@@ -49,6 +49,11 @@ $n, k \in \mathbb{N}$.
   `TauCeti.iteratedTopologicalSuspensionReducedHomologyIso_hom_naturality`: iterated suspension
   $\Sigma^k X$ and the natural iterated isomorphism
   $\widetilde{H}_{n+k}(\Sigma^k X; R) \cong \widetilde{H}_n(X; R)$ for all $n, k \in \mathbb{N}$.
+
+## References
+
+* Mauricio Chacón-Tirado, César Piceno, *Connectivity degrees of complements of closed sets in
+  continua*, arXiv:2403.15595 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -494,7 +499,7 @@ private lemma isOpen_upperCapHalfCyl : IsOpen (upperCapHalfCyl X) :=
 
 private def upperCapQuotMap : Unit ⊕ upperCapHalfCyl X → upperCap X :=
   Sum.elim (fun _ ↦ ⟨north X, north_mem_upperCap X⟩)
-    (fun p ↦ ⟨mkSusp X p.1, (mkSusp_mem_upperCap_iff X).2 p.2⟩)
+    (fun p ↦ ⟨mkSusp X p.val, (mkSusp_mem_upperCap_iff X).2 p.property⟩)
 
 private lemma isQuotientMap_upperCapQuotMap :
     IsQuotientMap (upperCapQuotMap X) := by
@@ -506,7 +511,7 @@ private lemma isQuotientMap_upperCapQuotMap :
     | hsouth => exact (hz rfl).elim
     | hmerid q => exact ⟨.inr ⟨q, (mkSusp_mem_upperCap_iff X).1 hz⟩, rfl⟩
   · exact fun hS ↦ hS.preimage (continuous_sum_dom.2 ⟨continuous_const,
-      ((mkSusp X).continuous.comp continuous_subtype_val).subtype_mk _⟩)
+      ((mkSusp X).continuous.comp continuous_subtypeVal).subtype_mk _⟩)
   · rw [← isOpen_compl_iff] at hS ⊢
     have hS' : IsOpen (upperCapQuotMap X ⁻¹' Sᶜ) := hS
     rw [isOpen_sum_iff] at hS'
@@ -514,7 +519,7 @@ private lemma isQuotientMap_upperCapQuotMap :
     let U : Set (TopologicalSuspension X) := Subtype.val '' Sᶜ
     suffices IsOpen U by
       have heq : Subtype.val ⁻¹' U = Sᶜ := preimage_image_eq Sᶜ Subtype.val_injective
-      exact heq ▸ this.preimage continuous_subtype_val
+      exact heq ▸ this.preimage continuous_subtypeVal
     rw [isOpen_iff_preimage]
     have hsub : mkSusp X ⁻¹' U ⊆ upperCapHalfCyl X := by
       rintro ⟨t, x⟩ ⟨⟨z, hz⟩, -, hzp⟩
@@ -526,29 +531,29 @@ private lemma isQuotientMap_upperCapQuotMap :
       ext p
       simp only [mem_preimage, upperCapQuotMap, Sum.elim_inr, U]
       refine ⟨fun ⟨s, hs, hsp⟩ ↦ ?_, fun hp ↦ ⟨_, hp, rfl⟩⟩
-      have heq : s = ⟨mkSusp X p.1, (mkSusp_mem_upperCap_iff X).2 p.2⟩ := Subtype.ext hsp
+      have heq : s = ⟨mkSusp X p.val, (mkSusp_mem_upperCap_iff X).2 p.property⟩ := Subtype.ext hsp
       exact heq ▸ hs
     have himg : (Subtype.val : upperCapHalfCyl X → I × X) ''
         ((Subtype.val : upperCapHalfCyl X → I × X) ⁻¹' (mkSusp X ⁻¹' U)) = mkSusp X ⁻¹' U := by
       ext p
       exact ⟨by rintro ⟨q, hq, rfl⟩; exact hq, fun hp ↦ ⟨⟨p, hsub hp⟩, hp, rfl⟩⟩
     rw [← himg]
-    exact (isOpen_upperCapHalfCyl X).isOpenMap_subtype_val _ (hpre ▸ hScyl)
+    exact (isOpen_upperCapHalfCyl X).isOpenMap_subtypeVal _ (hpre ▸ hScyl)
 
 private lemma convexComb_zero_ne_one {t s : I} (ht : t ≠ 1) :
     Icc.convexComb t 0 s ≠ 1 := by
   intro h1
-  have hlt : (t : ℝ) < 1 := lt_of_le_of_ne t.2.2 (Subtype.coe_ne_coe.2 ht)
+  have hlt : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 (Subtype.coe_ne_coe.2 ht)
   have hval : (Icc.convexComb t 0 s : ℝ) = 1 := congrArg Subtype.val h1
   rw [Icc.coe_convexComb, Icc.coe_zero, mul_zero, add_zero] at hval
-  nlinarith [s.2.1, s.2.2, t.2.1]
+  nlinarith [s.property.1, s.property.2, t.property.1]
 
 private def upperCapScaleRaw (s : I) :
     Unit ⊕ upperCapHalfCyl X → upperCap X
   | .inl _ => ⟨north X, north_mem_upperCap X⟩
   | .inr p =>
-    ⟨mkSusp X (Icc.convexComb p.1.1 0 s, p.1.2),
-      (mkSusp_mem_upperCap_iff X).2 (convexComb_zero_ne_one p.2)⟩
+    ⟨mkSusp X (Icc.convexComb p.val.1 0 s, p.val.2),
+      (mkSusp_mem_upperCap_iff X).2 (convexComb_zero_ne_one p.property)⟩
 
 private lemma upperCapScaleRaw_congr (s : I) {a b : Unit ⊕ upperCapHalfCyl X}
     (hab : upperCapQuotMap X a = upperCapQuotMap X b) :
@@ -583,9 +588,9 @@ private lemma continuous_upperCapHomotopyFun : Continuous (upperCapHomotopyFun X
   refine ⟨continuous_const, ?_⟩
   exact (((mkSusp X).continuous.comp
     ((Icc.continuous_convexComb_prod.comp
-      (((continuous_fst.comp continuous_subtype_val).comp continuous_snd).prodMk
+      (((continuous_fst.comp continuous_subtypeVal).comp continuous_snd).prodMk
         (continuous_const.prodMk continuous_fst))).prodMk
-      ((continuous_snd.comp continuous_subtype_val).comp continuous_snd)))).subtype_mk _
+      ((continuous_snd.comp continuous_subtypeVal).comp continuous_snd)))).subtype_mk _
 
 /-- The open upper cap $U_+ = \Sigma X \setminus \{S\}$ is contractible. -/
 instance contractibleSpace_upperCap : ContractibleSpace (upperCap X) := by
@@ -602,21 +607,21 @@ instance contractibleSpace_upperCap : ContractibleSpace (upperCap X) := by
       rcases a with ⟨⟩ | p <;> simp [upperCapScaleRaw] }⟩⟩
 
 private lemma symmHomeomorph_mem_lowerCap (u : upperCap X) :
-    symmHomeomorph X u.1 ∈ lowerCap X :=
-  fun h ↦ u.2 ((symmMap_involutive X u.1).symm.trans (congrArg (symmMap X) h))
+    symmHomeomorph X u.val ∈ lowerCap X :=
+  fun h ↦ u.property ((symmMap_involutive X u.val).symm.trans (congrArg (symmMap X) h))
 
 private lemma symmHomeomorph_mem_upperCap (v : lowerCap X) :
-    symmHomeomorph X v.1 ∈ upperCap X :=
-  fun h ↦ v.2 ((symmMap_involutive X v.1).symm.trans (congrArg (symmMap X) h))
+    symmHomeomorph X v.val ∈ upperCap X :=
+  fun h ↦ v.property ((symmMap_involutive X v.val).symm.trans (congrArg (symmMap X) h))
 
 /-- Pole reflection carries the upper cap $U_+$ homeomorphically onto the lower cap $U_-$. -/
 def upperCapHomeomorphLowerCap : upperCap X ≃ₜ lowerCap X where
-  toFun u := ⟨symmHomeomorph X u.1, symmHomeomorph_mem_lowerCap X u⟩
-  invFun v := ⟨symmHomeomorph X v.1, symmHomeomorph_mem_upperCap X v⟩
-  left_inv u := Subtype.ext (symmMap_involutive X u.1)
-  right_inv v := Subtype.ext (symmMap_involutive X v.1)
-  continuous_toFun := ((symmHomeomorph X).continuous.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := ((symmHomeomorph X).continuous.comp continuous_subtype_val).subtype_mk _
+  toFun u := ⟨symmHomeomorph X u.val, symmHomeomorph_mem_lowerCap X u⟩
+  invFun v := ⟨symmHomeomorph X v.val, symmHomeomorph_mem_upperCap X v⟩
+  left_inv u := Subtype.ext (symmMap_involutive X u.val)
+  right_inv v := Subtype.ext (symmMap_involutive X v.val)
+  continuous_toFun := ((symmHomeomorph X).continuous.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := ((symmHomeomorph X).continuous.comp continuous_subtypeVal).subtype_mk _
 
 /-- The open lower cap $U_- = \Sigma X \setminus \{N\}$ is contractible. -/
 instance contractibleSpace_lowerCap : ContractibleSpace (lowerCap X) :=
@@ -624,20 +629,20 @@ instance contractibleSpace_lowerCap : ContractibleSpace (lowerCap X) :=
 
 private lemma mem_Ioo_of_ne_zero_ne_one {t : I} (ht0 : t ≠ 0) (ht1 : t ≠ 1) :
     (t : ℝ) ∈ Set.Ioo (0 : ℝ) 1 :=
-  ⟨lt_of_le_of_ne t.2.1 (Subtype.coe_ne_coe.2 ht0).symm,
-    lt_of_le_of_ne t.2.2 (Subtype.coe_ne_coe.2 ht1)⟩
+  ⟨lt_of_le_of_ne t.property.1 (Subtype.coe_ne_coe.2 ht0).symm,
+    lt_of_le_of_ne t.property.2 (Subtype.coe_ne_coe.2 ht1)⟩
 
 private def openIntervalToUnit (t : Set.Ioo (0 : ℝ) 1) : I :=
-  ⟨t.1, le_of_lt t.2.1, le_of_lt t.2.2⟩
+  ⟨t.val, le_of_lt t.property.1, le_of_lt t.property.2⟩
 
 private lemma openIntervalToUnit_ne_zero (t : Set.Ioo (0 : ℝ) 1) : openIntervalToUnit t ≠ 0 :=
-  Subtype.coe_ne_coe.1 (ne_of_gt t.2.1)
+  Subtype.coe_ne_coe.1 (ne_of_gt t.property.1)
 
 private lemma openIntervalToUnit_ne_one (t : Set.Ioo (0 : ℝ) 1) : openIntervalToUnit t ≠ 1 :=
-  Subtype.coe_ne_coe.1 (ne_of_lt t.2.2)
+  Subtype.coe_ne_coe.1 (ne_of_lt t.property.2)
 
 private lemma continuous_openIntervalToUnit : Continuous openIntervalToUnit :=
-  continuous_subtype_val.subtype_mk _
+  continuous_subtypeVal.subtype_mk _
 
 private def capInterFromProd (p : Set.Ioo (0 : ℝ) 1 × X) :
     (upperCap X ∩ lowerCap X : Set (TopologicalSuspension X)) :=
@@ -680,19 +685,19 @@ private lemma isQuotientMap_capInterFromProd : IsQuotientMap (capInterFromProd X
   let U : Set (TopologicalSuspension X) := Subtype.val '' Sᶜ
   suffices IsOpen U by
     have heq : Subtype.val ⁻¹' U = Sᶜ := preimage_image_eq Sᶜ Subtype.val_injective
-    exact heq ▸ this.preimage continuous_subtype_val
+    exact heq ▸ this.preimage continuous_subtypeVal
   rw [isOpen_iff_preimage]
   let V : Set (I × X) := {p | (p.1 : ℝ) ∈ Set.Ioo (0 : ℝ) 1}
   have hV_open : IsOpen V :=
-    isOpen_Ioo.preimage (continuous_subtype_val.comp continuous_fst)
+    isOpen_Ioo.preimage (continuous_subtypeVal.comp continuous_fst)
   let eV : V ≃ₜ Set.Ioo (0 : ℝ) 1 × X :=
-    { toFun := fun p ↦ (⟨(p.1.1 : ℝ), p.2⟩, p.1.2)
-      invFun := fun q ↦ ⟨(openIntervalToUnit q.1, q.2), q.1.2⟩
+    { toFun := fun p ↦ (⟨(p.val.1 : ℝ), p.property⟩, p.val.2)
+      invFun := fun q ↦ ⟨(openIntervalToUnit q.1, q.2), q.1.property⟩
       left_inv := fun p ↦ Subtype.ext (Prod.ext (Subtype.ext rfl) rfl)
       right_inv := fun q ↦ Prod.ext (Subtype.ext rfl) rfl
       continuous_toFun :=
-        (((continuous_subtype_val.comp (continuous_fst.comp continuous_subtype_val)).subtype_mk
-          _).prodMk (continuous_snd.comp continuous_subtype_val))
+        (((continuous_subtypeVal.comp (continuous_fst.comp continuous_subtypeVal)).subtype_mk
+          _).prodMk (continuous_snd.comp continuous_subtypeVal))
       continuous_invFun :=
         ((continuous_openIntervalToUnit.comp continuous_fst).prodMk continuous_snd).subtype_mk _ }
   have hsub : mkSusp X ⁻¹' U ⊆ V := by
@@ -713,7 +718,7 @@ private lemma isQuotientMap_capInterFromProd : IsQuotientMap (capInterFromProd X
     ext p
     exact ⟨by rintro ⟨q, hq, rfl⟩; exact hq, fun hp ↦ ⟨⟨p, hsub hp⟩, hp, rfl⟩⟩
   rw [← himg]
-  exact hV_open.isOpenMap_subtype_val _ (hpre ▸ hS'.preimage eV.continuous)
+  exact hV_open.isOpenMap_subtypeVal _ (hpre ▸ hS'.preimage eV.continuous)
 
 /-- Explicit homeomorphism $(U_+ \cap U_-) \simeq_{\mathrm{t}} (0, 1) \times X$ between the
 intersection of the pole complements and the open equatorial cylinder, valid unconditionally for
@@ -728,7 +733,7 @@ point `mkSusp X (p.1, p.2)`. -/
 @[simp, grind =]
 lemma capInterHomeomorph_symm_apply_coe (p : Set.Ioo (0 : ℝ) 1 × X) :
     ((capInterHomeomorph X).symm p : TopologicalSuspension X) =
-      mkSusp X (⟨p.1.1, le_of_lt p.1.2.1, le_of_lt p.1.2.2⟩, p.2) := (rfl)
+      mkSusp X (⟨p.1.val, le_of_lt p.1.property.1, le_of_lt p.1.property.2⟩, p.2) := (rfl)
 
 /-- Evaluating `capInterHomeomorph X` at an interior meridian point `mkSusp X (t, x)` (`t ≠ 0, 1`)
 recovers `(t, x)`. -/
@@ -737,8 +742,8 @@ lemma capInterHomeomorph_mkSusp {t : I} (x : X) (ht0 : t ≠ 0) (ht1 : t ≠ 1) 
     capInterHomeomorph X
         ⟨mkSusp X (t, x), ⟨(mkSusp_mem_upperCap_iff X).2 ht1,
           (mkSusp_mem_lowerCap_iff X).2 ht0⟩⟩ =
-      (⟨(t : ℝ), lt_of_le_of_ne t.2.1 (Subtype.coe_ne_coe.2 ht0).symm,
-        lt_of_le_of_ne t.2.2 (Subtype.coe_ne_coe.2 ht1)⟩, x) := by
+      (⟨(t : ℝ), lt_of_le_of_ne t.property.1 (Subtype.coe_ne_coe.2 ht0).symm,
+        lt_of_le_of_ne t.property.2 (Subtype.coe_ne_coe.2 ht1)⟩, x) := by
   apply (capInterHomeomorph X).symm.injective
   rw [Homeomorph.symm_apply_apply]
   rfl
@@ -751,13 +756,13 @@ variable {X}
 lemma capInterHomeomorph_map {Y : Type v} [TopologicalSpace Y] (f : C(X, Y))
     (w : (upperCap X ∩ lowerCap X : Set (TopologicalSuspension X))) :
     capInterHomeomorph Y
-        ⟨map f w.1, ((mapsTo_map_upperCap f).inter_inter (mapsTo_map_lowerCap f)) w.2⟩ =
+        ⟨map f w.val, ((mapsTo_map_upperCap f).inter_inter (mapsTo_map_lowerCap f)) w.property⟩ =
       ((capInterHomeomorph X w).1, f (capInterHomeomorph X w).2) := by
   obtain ⟨p, rfl⟩ := (capInterHomeomorph X).symm.surjective w
   rw [Homeomorph.apply_symm_apply]
-  have hmap : (⟨map f ((capInterHomeomorph X).symm p).1,
+  have hmap : (⟨map f ((capInterHomeomorph X).symm p).val,
         ((mapsTo_map_upperCap f).inter_inter (mapsTo_map_lowerCap f))
-          ((capInterHomeomorph X).symm p).2⟩ :
+          ((capInterHomeomorph X).symm p).property⟩ :
         (upperCap Y ∩ lowerCap Y : Set (TopologicalSuspension Y))) =
       (capInterHomeomorph Y).symm (p.1, f p.2) := by
     apply Subtype.ext
@@ -854,24 +859,24 @@ def openIntervalProdHomotopyEquiv (X : Type w) [TopologicalSpace X] :
     toFun := fun q ↦
       (⟨(1 - (q.1 : ℝ)) * (q.2.1 : ℝ) + (q.1 : ℝ) * (1 / 2),
         by
-          rcases lt_or_eq_of_le (q.1.2.2 : (q.1 : ℝ) ≤ 1) with hs1 | hs1
-          · exact add_pos_of_pos_of_nonneg (mul_pos (sub_pos.2 hs1) q.2.1.2.1)
-              (mul_nonneg q.1.2.1 (by norm_num))
+          rcases lt_or_eq_of_le (q.1.property.2 : (q.1 : ℝ) ≤ 1) with hs1 | hs1
+          · exact add_pos_of_pos_of_nonneg (mul_pos (sub_pos.2 hs1) q.2.1.property.1)
+              (mul_nonneg q.1.property.1 (by norm_num))
           · rw [hs1]; norm_num,
         by
           have hsub : 1 - ((1 - (q.1 : ℝ)) * (q.2.1 : ℝ) + (q.1 : ℝ) * (1 / 2)) =
               (1 - (q.1 : ℝ)) * (1 - (q.2.1 : ℝ)) + (q.1 : ℝ) * (1 / 2) := by ring
           have hpos : 0 < (1 - (q.1 : ℝ)) * (1 - (q.2.1 : ℝ)) + (q.1 : ℝ) * (1 / 2) := by
-            rcases lt_or_eq_of_le (q.1.2.2 : (q.1 : ℝ) ≤ 1) with hs1 | hs1
+            rcases lt_or_eq_of_le (q.1.property.2 : (q.1 : ℝ) ≤ 1) with hs1 | hs1
             · exact add_pos_of_pos_of_nonneg
-                (mul_pos (sub_pos.2 hs1) (sub_pos.2 q.2.1.2.2))
-                (mul_nonneg q.1.2.1 (by norm_num))
+                (mul_pos (sub_pos.2 hs1) (sub_pos.2 q.2.1.property.2))
+                (mul_nonneg q.1.property.1 (by norm_num))
             · rw [hs1]; norm_num
           linarith⟩, q.2.2)
     continuous_toFun :=
-      ((((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul
-          (continuous_subtype_val.comp (continuous_fst.comp continuous_snd))).add
-        ((continuous_subtype_val.comp continuous_fst).mul continuous_const)).subtype_mk _).prodMk
+      ((((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
+          (continuous_subtypeVal.comp (continuous_fst.comp continuous_snd))).add
+        ((continuous_subtypeVal.comp continuous_fst).mul continuous_const)).subtype_mk _).prodMk
         (continuous_snd.comp continuous_snd)
     map_zero_left := fun p ↦ Prod.ext (Subtype.ext (by
       change (1 - ((0 : I) : ℝ)) * (p.1 : ℝ) + ((0 : I) : ℝ) * (1 / 2) = p.1

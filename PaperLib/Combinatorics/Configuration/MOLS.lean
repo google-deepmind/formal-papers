@@ -234,32 +234,33 @@ def Iso.residualIso (e : Iso P₁ L₁ P₂ L₂) (l₀ : L₁) :
     Iso (ResidualPoint P₁ l₀) (ResidualLine L₁ l₀)
       (ResidualPoint P₂ (e.lineEquiv l₀)) (ResidualLine L₂ (e.lineEquiv l₀)) where
   pointEquiv :=
-    { toFun := fun p ↦ ⟨e.pointEquiv p.1, mt e.mem_iff.mp p.2⟩
-      invFun := fun p ↦ ⟨e.pointEquiv.symm p.1, mt e.mem_lineEquiv_iff.mpr p.2⟩
-      left_inv := fun p ↦ Subtype.ext (e.pointEquiv.symm_apply_apply p.1)
-      right_inv := fun p ↦ Subtype.ext (e.pointEquiv.apply_symm_apply p.1) }
+    { toFun := fun p ↦ ⟨e.pointEquiv p.val, mt e.mem_iff.mp p.property⟩
+      invFun := fun p ↦ ⟨e.pointEquiv.symm p.val, mt e.mem_lineEquiv_iff.mpr p.property⟩
+      left_inv := fun p ↦ Subtype.ext (e.pointEquiv.symm_apply_apply p.val)
+      right_inv := fun p ↦ Subtype.ext (e.pointEquiv.apply_symm_apply p.val) }
   lineEquiv :=
-    { toFun := fun l ↦ ⟨e.lineEquiv l.1, e.lineEquiv.injective.ne l.2⟩
-      invFun := fun l ↦ ⟨e.lineEquiv.symm l.1, fun h ↦ l.2 (e.lineEquiv.symm_apply_eq.mp h)⟩
-      left_inv := fun l ↦ Subtype.ext (e.lineEquiv.symm_apply_apply l.1)
-      right_inv := fun l ↦ Subtype.ext (e.lineEquiv.apply_symm_apply l.1) }
+    { toFun := fun l ↦ ⟨e.lineEquiv l.val, e.lineEquiv.injective.ne l.property⟩
+      invFun := fun l ↦ ⟨e.lineEquiv.symm l.val, fun h ↦ l.property
+          (e.lineEquiv.symm_apply_eq.mp h)⟩
+      left_inv := fun l ↦ Subtype.ext (e.lineEquiv.symm_apply_apply l.val)
+      right_inv := fun l ↦ Subtype.ext (e.lineEquiv.apply_symm_apply l.val) }
   mem_iff' := e.mem_iff
 
 @[simp, grind =] lemma Iso.coe_residualIso_pointEquiv (e : Iso P₁ L₁ P₂ L₂) (l₀ : L₁)
     (p : ResidualPoint P₁ l₀) :
-    ((e.residualIso l₀).pointEquiv p : P₂) = e.pointEquiv p.1 := rfl
+    ((e.residualIso l₀).pointEquiv p : P₂) = e.pointEquiv p.val := rfl
 
 @[simp, grind =] lemma Iso.coe_residualIso_pointEquiv_symm (e : Iso P₁ L₁ P₂ L₂) (l₀ : L₁)
     (p : ResidualPoint P₂ (e.lineEquiv l₀)) :
-    ((e.residualIso l₀).pointEquiv.symm p : P₁) = e.pointEquiv.symm p.1 := rfl
+    ((e.residualIso l₀).pointEquiv.symm p : P₁) = e.pointEquiv.symm p.val := rfl
 
 @[simp, grind =] lemma Iso.coe_residualIso_lineEquiv (e : Iso P₁ L₁ P₂ L₂) (l₀ : L₁)
     (l : ResidualLine L₁ l₀) :
-    ((e.residualIso l₀).lineEquiv l : L₂) = e.lineEquiv l.1 := rfl
+    ((e.residualIso l₀).lineEquiv l : L₂) = e.lineEquiv l.val := rfl
 
 @[simp, grind =] lemma Iso.coe_residualIso_lineEquiv_symm (e : Iso P₁ L₁ P₂ L₂) (l₀ : L₁)
     (l : ResidualLine L₂ (e.lineEquiv l₀)) :
-    ((e.residualIso l₀).lineEquiv.symm l : L₁) = e.lineEquiv.symm l.1 := rfl
+    ((e.residualIso l₀).lineEquiv.symm l : L₁) = e.lineEquiv.symm l.val := rfl
 
 end Functoriality
 
@@ -273,28 +274,29 @@ variable [ProjectivePlane P L]
 /-- Parallel residual lines outside `l₀` meet `l₀` in the same projective point. -/
 theorem mkPoint_eq_of_parallel_residual {l₀ : L} {l₁ l₂ : ResidualLine L l₀}
     (hpar : Parallel (ResidualPoint P l₀) l₁ l₂) :
-    HasPoints.mkPoint (P := P) l₁.2 = HasPoints.mkPoint (P := P) l₂.2 := by
+    HasPoints.mkPoint (P := P) l₁.property = HasPoints.mkPoint (P := P) l₂.property := by
   rcases eq_or_ne l₁ l₂ with rfl | hne
   · rfl
   · have hq₀ : HasPoints.mkPoint (P := P) (Subtype.coe_ne_coe.mpr hne) ∈ l₀ :=
       (parallel_residual_iff_mkPoint_mem hne).mp hpar
     have hq := HasPoints.mkPoint_ax (P := P) (Subtype.coe_ne_coe.mpr hne)
-    have h₁ := HasPoints.mkPoint_ax (P := P) l₁.2
-    have h₂ := HasPoints.mkPoint_ax (P := P) l₂.2
-    exact (PartialLinear.eq_of_ne_line l₁.2 h₁.1 hq.1 h₁.2 hq₀).trans
-      (PartialLinear.eq_of_ne_line l₂.2 h₂.1 hq.2 h₂.2 hq₀).symm
+    have h₁ := HasPoints.mkPoint_ax (P := P) l₁.property
+    have h₂ := HasPoints.mkPoint_ax (P := P) l₂.property
+    exact (PartialLinear.eq_of_ne_line l₁.property h₁.1 hq.1 h₁.2 hq₀).trans
+      (PartialLinear.eq_of_ne_line l₂.property h₂.1 hq.2 h₂.2 hq₀).symm
 
 /-- Canonical bijection between the parallel classes of the residual affine plane outside `l₀` and
 the points lying on `l₀`, sending `[l]` to the projective intersection of `l` with `l₀`. -/
 noncomputable def residualDirectionEquivPointsOn (l₀ : L) :
     Direction (ResidualPoint P l₀) (ResidualLine L l₀) ≃ {p : P // p ∈ l₀} where
   toFun := Quotient.lift
-    (fun l : ResidualLine L l₀ ↦ ⟨HasPoints.mkPoint (P := P) l.2, (HasPoints.mkPoint_ax l.2).2⟩)
+    (fun l : ResidualLine L l₀ ↦ ⟨HasPoints.mkPoint (P :=
+        P) l.property, (HasPoints.mkPoint_ax l.property).2⟩)
     (fun _ _ hpar ↦ Subtype.ext (mkPoint_eq_of_parallel_residual hpar))
   invFun q :=
     let p₀ := (Nondegenerate.exists_point (P := P) l₀).choose
     have hp₀ : p₀ ∉ l₀ := (Nondegenerate.exists_point (P := P) l₀).choose_spec
-    have hne : p₀ ≠ q.1 := fun e ↦ hp₀ (e ▸ q.2)
+    have hne : p₀ ≠ q.val := fun e ↦ hp₀ (e ▸ q.property)
     directionOf (ResidualPoint P l₀)
       ⟨HasLines.mkLine hne, fun e ↦ hp₀ (Eq.mp (congrArg (p₀ ∈ ·) e) (HasLines.mkLine_ax hne).1)⟩
   left_inv d := by
@@ -302,9 +304,10 @@ noncomputable def residualDirectionEquivPointsOn (l₀ : L) :
     dsimp only
     set p₀ := (Nondegenerate.exists_point (P := P) l₀).choose
     have hp₀ : p₀ ∉ l₀ := (Nondegenerate.exists_point (P := P) l₀).choose_spec
-    have hq : HasPoints.mkPoint (P := P) l.2 ∈ l.1 ∧ HasPoints.mkPoint (P := P) l.2 ∈ l₀ :=
-      HasPoints.mkPoint_ax l.2
-    have hne : p₀ ≠ HasPoints.mkPoint (P := P) l.2 := fun e ↦ hp₀ (e ▸ hq.2)
+    have hq : HasPoints.mkPoint (P := P) l.property ∈ l.val ∧ HasPoints.mkPoint (P :=
+        P) l.property ∈ l₀ :=
+      HasPoints.mkPoint_ax l.property
+    have hne : p₀ ≠ HasPoints.mkPoint (P := P) l.property := fun e ↦ hp₀ (e ▸ hq.2)
     let m : ResidualLine L l₀ :=
       ⟨HasLines.mkLine hne, fun e ↦ hp₀ (Eq.mp (congrArg (p₀ ∈ ·) e) (HasLines.mkLine_ax hne).1)⟩
     change directionOf (ResidualPoint P l₀) m = directionOf (ResidualPoint P l₀) l
@@ -312,9 +315,9 @@ noncomputable def residualDirectionEquivPointsOn (l₀ : L) :
     by_cases hml : m = l
     · rw [hml]
     · rw [parallel_residual_iff_mkPoint_mem hml]
-      have hml' : m.1 ≠ l.1 := Subtype.coe_ne_coe.mpr hml
+      have hml' : m.val ≠ l.val := Subtype.coe_ne_coe.mpr hml
       have hmk := HasPoints.mkPoint_ax (P := P) hml'
-      have heq : HasPoints.mkPoint (P := P) hml' = HasPoints.mkPoint (P := P) l.2 :=
+      have heq : HasPoints.mkPoint (P := P) hml' = HasPoints.mkPoint (P := P) l.property :=
         PartialLinear.eq_of_ne_line hml' hmk.1 (HasLines.mkLine_ax hne).2 hmk.2 hq.1
       exact heq ▸ hq.2
   right_inv q := by
@@ -322,37 +325,37 @@ noncomputable def residualDirectionEquivPointsOn (l₀ : L) :
     dsimp only
     set p₀ := (Nondegenerate.exists_point (P := P) l₀).choose
     have hp₀ : p₀ ∉ l₀ := (Nondegenerate.exists_point (P := P) l₀).choose_spec
-    have hne : p₀ ≠ q.1 := fun e ↦ hp₀ (e ▸ q.2)
+    have hne : p₀ ≠ q.val := fun e ↦ hp₀ (e ▸ q.property)
     have hml₀ : HasLines.mkLine (L := L) hne ≠ l₀ :=
       fun e ↦ hp₀ (Eq.mp (congrArg (p₀ ∈ ·) e) (HasLines.mkLine_ax hne).1)
     have hmk := HasPoints.mkPoint_ax (P := P) hml₀
-    exact PartialLinear.eq_of_ne_line hml₀ hmk.1 (HasLines.mkLine_ax hne).2 hmk.2 q.2
+    exact PartialLinear.eq_of_ne_line hml₀ hmk.1 (HasLines.mkLine_ax hne).2 hmk.2 q.property
 
 @[simp, grind =] lemma coe_residualDirectionEquivPointsOn_directionOf (l₀ : L)
     (l : ResidualLine L l₀) :
     (residualDirectionEquivPointsOn l₀ (directionOf (ResidualPoint P l₀) l) : P) =
-      HasPoints.mkPoint (P := P) l.2 := rfl
+      HasPoints.mkPoint (P := P) l.property := rfl
 
 /-- A point at infinity corresponding to direction `d` lies on a residual line `l` iff `l` has
 direction `d`. -/
 lemma mem_iff_eq_residualDirectionEquivPointsOn (l₀ : L)
     (d : Direction (ResidualPoint P l₀) (ResidualLine L l₀)) (l : ResidualLine L l₀) :
-    (residualDirectionEquivPointsOn l₀ d : P) ∈ l.1 ↔
+    (residualDirectionEquivPointsOn l₀ d : P) ∈ l.val ↔
       directionOf (ResidualPoint P l₀) l = d := by
   obtain ⟨m, rfl⟩ := directionOf_surjective (P := ResidualPoint P l₀) d
   rw [coe_residualDirectionEquivPointsOn_directionOf, directionOf_eq_iff]
-  have hm := HasPoints.mkPoint_ax (P := P) m.2
+  have hm := HasPoints.mkPoint_ax (P := P) m.property
   refine ⟨fun hmem ↦ ?_, fun hpar ↦ ?_⟩
   · rcases eq_or_ne l m with rfl | hne
     · exact Parallel.refl l
     · rw [parallel_residual_iff_mkPoint_mem hne]
-      have hne' : l.1 ≠ m.1 := Subtype.coe_ne_coe.mpr hne
+      have hne' : l.val ≠ m.val := Subtype.coe_ne_coe.mpr hne
       have hmk := HasPoints.mkPoint_ax (P := P) hne'
-      have heq : HasPoints.mkPoint (P := P) hne' = HasPoints.mkPoint (P := P) m.2 :=
+      have heq : HasPoints.mkPoint (P := P) hne' = HasPoints.mkPoint (P := P) m.property :=
         PartialLinear.eq_of_ne_line hne' hmk.1 hmem hmk.2 hm.1
       exact heq ▸ hm.2
   · rw [← mkPoint_eq_of_parallel_residual hpar]
-    exact (HasPoints.mkPoint_ax (P := P) l.2).1
+    exact (HasPoints.mkPoint_ax (P := P) l.property).1
 
 /-- Canonical incidence isomorphism between the projective completion of the residual affine plane
 at `l₀` and the original projective plane `(P, L)`, valid for arbitrary (finite or infinite)
@@ -370,13 +373,13 @@ noncomputable def completionResidualIso (l₀ : L) :
   mem_iff' {p l} := by
     classical
     rcases p with p | d <;> rcases l with _ | l
-    · exact iff_false_intro p.2
+    · exact iff_false_intro p.property
     · exact Iff.rfl
-    · exact iff_true_intro (residualDirectionEquivPointsOn l₀ d).2
+    · exact iff_true_intro (residualDirectionEquivPointsOn l₀ d).property
     · exact mem_iff_eq_residualDirectionEquivPointsOn l₀ d l
 
 @[simp, grind =] lemma completionResidualIso_pointEquiv_inl (l₀ : L) (p : ResidualPoint P l₀) :
-    (completionResidualIso l₀).pointEquiv (Sum.inl p) = p.1 := rfl
+    (completionResidualIso l₀).pointEquiv (Sum.inl p) = p.val := rfl
 
 @[simp, grind =] lemma completionResidualIso_pointEquiv_inr (l₀ : L)
     (d : Direction (ResidualPoint P l₀) (ResidualLine L l₀)) :
@@ -384,7 +387,7 @@ noncomputable def completionResidualIso (l₀ : L) :
       (residualDirectionEquivPointsOn l₀ d : P) := rfl
 
 @[simp, grind =] lemma completionResidualIso_lineEquiv_some (l₀ : L) (l : ResidualLine L l₀) :
-    (completionResidualIso l₀).lineEquiv (some l) = l.1 := rfl
+    (completionResidualIso l₀).lineEquiv (some l) = l.val := rfl
 
 @[simp, grind =] lemma completionResidualIso_lineEquiv_none (l₀ : L) :
     (completionResidualIso l₀).lineEquiv none = l₀ := rfl
@@ -682,7 +685,7 @@ theorem affineOrder_mols {α ι : Type*} [Fintype α] {F : ι → LatinSquare α
   obtain ⟨⟨a, _⟩, -⟩ := AffinePlane.exists_noncollinear (P := α × α) (L := MOLSLine F)
   rw [AffinePlane.order_eq_pointCount (MOLSLine.vertical a : MOLSLine F), pointCount]
   let e : {p : α × α // p ∈ (MOLSLine.vertical a : MOLSLine F)} ≃ α :=
-    ⟨fun p ↦ p.1.2, fun y ↦ ⟨(a, y), rfl⟩,
+    ⟨fun p ↦ p.val.2, fun y ↦ ⟨(a, y), rfl⟩,
       fun ⟨⟨_, _⟩, hx⟩ ↦ Subtype.ext (Prod.ext hx.symm rfl), fun _ ↦ rfl⟩
   exact (Nat.card_congr e).trans Nat.card_eq_fintype_card
 
@@ -726,9 +729,9 @@ private noncomputable def latinSquareOfDirection {l₁ l₂ : L}
     let φ : Fin (AffinePlane.order P L) × Fin (AffinePlane.order P L) ≃ P :=
       (e₁.symm.prodCongr e₂.symm).trans (AffinePlane.pointEquivProd hnp).symm
     have hrow : ∀ j, parallelThrough (φ (i, j)) (directionOf P l₂) =
-        parallelThrough (e₁.symm i).1 (directionOf P l₂) := fun j ↦ by
+        parallelThrough (e₁.symm i).val (directionOf P l₂) := fun j ↦ by
       have hnp' := not_parallel_parallelThrough_parallelThrough
-        (fun h ↦ hnp (directionOf_eq_iff.mp h).symm) (e₁.symm i).1 (e₂.symm j).1
+        (fun h ↦ hnp (directionOf_eq_iff.mp h).symm) (e₁.symm i).val (e₂.symm j).val
       exact (eq_parallelThrough_iff.mpr
         ⟨AffinePlane.interPoint_mem_left hnp', directionOf_parallelThrough _ _⟩).symm
     have hproj : parallelThrough (φ (i, j₁)) d = parallelThrough (φ (i, j₂)) d :=
@@ -740,9 +743,9 @@ private noncomputable def latinSquareOfDirection {l₁ l₂ : L}
     let φ : Fin (AffinePlane.order P L) × Fin (AffinePlane.order P L) ≃ P :=
       (e₁.symm.prodCongr e₂.symm).trans (AffinePlane.pointEquivProd hnp).symm
     have hcol : ∀ i, parallelThrough (φ (i, j)) (directionOf P l₁) =
-        parallelThrough (e₂.symm j).1 (directionOf P l₁) := fun i ↦ by
+        parallelThrough (e₂.symm j).val (directionOf P l₁) := fun i ↦ by
       have hnp' := not_parallel_parallelThrough_parallelThrough
-        (fun h ↦ hnp (directionOf_eq_iff.mp h).symm) (e₁.symm i).1 (e₂.symm j).1
+        (fun h ↦ hnp (directionOf_eq_iff.mp h).symm) (e₁.symm i).val (e₂.symm j).val
       exact (eq_parallelThrough_iff.mpr
         ⟨AffinePlane.interPoint_mem_right hnp', directionOf_parallelThrough _ _⟩).symm
     have hproj : parallelThrough (φ (i₁, j)) d = parallelThrough (φ (i₂, j)) d :=
@@ -803,8 +806,10 @@ theorem AffinePlane.exists_completeMOLS [Finite P] [Finite L] :
           fun _ ↦ rfl, fun _ ↦ rfl⟩
     rw [heq, Fintype.card_subtype_compl, hdir, hpair]; omega
   let eD : Fin (AffinePlane.order P L - 1) ≃ D := (Fintype.equivFinOfCardEq hcardD).symm
-  refine ⟨fun k ↦ latinSquareOfDirection hnp e₁ e₂ (eD k).2.1 (eD k).2.2, fun j k hjk ↦ ?_⟩
-  exact orthogonal_latinSquareOfDirection hnp e₁ e₂ (eD j).2.1 (eD j).2.2 (eD k).2.1 (eD k).2.2
+  refine ⟨fun k ↦ latinSquareOfDirection hnp e₁ e₂ (eD k).property.1
+      (eD k).property.2, fun j k hjk ↦ ?_⟩
+  exact orthogonal_latinSquareOfDirection hnp e₁ e₂ (eD j).property.1 (eD j).property.2
+      (eD k).property.1 (eD k).property.2
     (Subtype.coe_ne_coe.mpr (eD.injective.ne hjk))
 
 variable (P L) in

@@ -24,6 +24,11 @@ hypothesis-sharpness witnesses under standard Lean axioms.
   `PaperLib.Group.thompsonNGroup_baseCase_alternatingGroup_fin_five`,
   `PaperLib.Group.thompsonNGroup_sharpness_zmod_three`,
   `PaperLib.Group.thompsonNGroup_sharpness_alternatingGroup_fin_eight`.
+
+## References
+
+* Marius Tărnăuceanu, *Finite groups with many normalizers*, arXiv:2503.22966 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,10 +74,10 @@ Thompson's seven-family $N$-group list. -/
 theorem exists_isThompsonNGroupFamily_subquotient_of_not_isSolvable {G : Type u}
     [Group G] [Finite G] (hnsolv : ¬ Group.IsSolvable G) :
     ∃ (K H : Subgroup G) (hKH : K.IsCompositionStep H),
-      have := hKH.normal_subgroupOf
+      have := hKH.normal
       Group.IsThompsonNGroupFamily (↥H ⧸ K.subgroupOf H) := by
   obtain ⟨K, H, hKH, hmin⟩ := Group.exists_isMinimalSimple_subquotient_of_not_isSolvable hnsolv
-  have := hKH.normal_subgroupOf
+  have := hKH.normal
   exact ⟨K, H, hKH, @isThompsonNGroupFamily_of_isMinimalSimple _ _ hmin⟩
 
 end PillarAndCorollaries

@@ -4,6 +4,7 @@ public import PaperLib.Analysis.SpecialFunctions.BinaryTower
 public import PaperLib.Combinatorics.Ramsey.HypergraphRamsey
 public import Mathlib.Data.Nat.Choose.Multinomial
 
+import Mathlib.Data.Nat.Choose.Bounds
 import PaperLib.Combinatorics.Ramsey.DiagonalBounds
 
 /-!
@@ -41,6 +42,11 @@ exponential tower `Real.binaryTower`:
 - `Finset.not_hypergraphRamsey_three_le_binaryTower_one`,
   `Finset.not_hypergraphRamsey_one_le_binaryTower_two`: hypothesis-sharpness witnesses at `k = 1`
   and `r = 1`.
+
+## References
+
+* Anurag Bishnoi, Gaurav Kucheriya, *Multicolor vector space Ramsey numbers over the binary
+  field*, arXiv:2607.17263 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -162,7 +168,7 @@ private lemma subset_castSucc_of_forall_lt {l : ℕ} (e : Finset (Fin (l + 1)))
     ∃ (e₀ : Finset (Fin l)) (j₀ : Fin l),
       j = j₀.castSucc ∧ e₀.map Fin.castSuccEmb = e ∧ e₀.card = e.card ∧ ∀ a ∈ e₀, a < j₀ := by
   have hj_lt : j < Fin.last l := lt_of_le_of_ne (Fin.le_last j) hjl
-  let j₀ : Fin l := ⟨j.1, hj_lt⟩
+  let j₀ : Fin l := ⟨j.val, hj_lt⟩
   have hj_eq : j = j₀.castSucc := Fin.ext rfl
   have hnot : Fin.last l ∉ e := fun hmem ↦ (lt_asymm (hlt _ hmem) hj_lt).elim
   obtain ⟨e₀, hmap, hcard⟩ := subset_castSucc_of_notMem_last e hnot
@@ -184,11 +190,11 @@ private lemma greedyOrdering_step_const {r k N l : ℕ} (hr : 1 ≤ r)
     {i₀ : {e : Finset (Fin l) // e.card = r - 1} → Fin k}
     (U' : Finset (Fin N)) (hU'mem : ∀ {w}, w ∈ U' → w ∈ U.erase v_l)
     (hU'eq : ∀ {w} (hw : w ∈ U') (e : {e : Finset (Fin l) // e.card = r - 1}),
-      c ⟨((e.1.map v).cons v_l (fun h ↦ by
+      c ⟨((e.val.map v).cons v_l (fun h ↦ by
             obtain ⟨j, -, hj⟩ := mem_map.mp h; exact hv_ne j hj)).cons w
           (by rw [mem_cons, not_or]; exact ⟨(mem_erase.mp (hU'mem hw)).1, fun h ↦ by
             obtain ⟨j, -, hj⟩ := mem_map.mp h; exact hvU j (hj ▸ (mem_erase.mp (hU'mem hw)).2)⟩),
-        by rw [card_cons, card_cons, card_map, e.2]; omega⟩ = i₀ e)
+        by rw [card_cons, card_cons, card_map, e.property]; omega⟩ = i₀ e)
     {e' : Finset (Fin (l + 1))} (he' : e'.card = r)
     {w₁ w₂ : Fin N} (hw₁ : w₁ ∈ U') (hw₂ : w₂ ∈ U')
     (h₁ : w₁ ∉ e'.map (extendEmb v v_l hv_ne)) (h₂ : w₂ ∉ e'.map (extendEmb v v_l hv_ne)) :
@@ -353,11 +359,11 @@ private lemma greedyOrdering_step {r k M N l : ℕ} (hr : 1 ≤ r) (hk : 1 ≤ k
   let ι := {e : Finset (Fin l) // e.card = r - 1}
   let φ : Fin N → (ι → Fin k) := fun w e ↦
     if hw : w ∈ U₁ then
-      c ⟨((e.1.map v).cons v_l (fun h ↦ by
+      c ⟨((e.val.map v).cons v_l (fun h ↦ by
             obtain ⟨j, -, hj⟩ := mem_map.mp h; exact hv_ne j hj)).cons w
           (by rw [mem_cons, not_or]; exact ⟨(mem_erase.mp hw).1, fun h ↦ by
             obtain ⟨j, -, hj⟩ := mem_map.mp h; exact hvU j (hj ▸ (mem_erase.mp hw).2)⟩),
-        by rw [card_cons, card_cons, card_map, e.2]; omega⟩
+        by rw [card_cons, card_cons, card_map, e.property]; omega⟩
     else ⟨0, hk⟩
   let I : Finset (ι → Fin k) := Finset.univ
   have hIcard : I.card ≤ B := by
@@ -448,10 +454,10 @@ theorem hypergraphRamsey_succ_le_two_pow_mul {r k s : ℕ} (hr : 1 ≤ r) (hk : 
   rw [Nat.sub_self, pow_zero] at hUcard
   obtain ⟨v_M, hv_MU⟩ := card_pos.mp (by omega : 0 < U.card)
   let c' : {e : Finset (Fin M) // e.card = r} → Fin k := fun e ↦
-    have hvM_not : v_M ∉ e.1.map v := fun h ↦ by
+    have hvM_not : v_M ∉ e.val.map v := fun h ↦ by
       obtain ⟨j, -, hj⟩ := mem_map.mp h
       exact hvU j (hj ▸ hv_MU)
-    c ⟨(e.1.map v).cons v_M hvM_not, by rw [card_cons, card_map, e.2]⟩
+    c ⟨(e.val.map v).cons v_M hvM_not, by rw [card_cons, card_map, e.property]⟩
   obtain ⟨i, S', hS'card, hS'mono⟩ :=
     isHypergraphRamsey_iff.mp (isHypergraphRamsey_hypergraphRamsey r (fun _ : Fin k ↦ s - 1)) c'
   have hvM_notS : v_M ∉ S'.map v := fun h ↦ by

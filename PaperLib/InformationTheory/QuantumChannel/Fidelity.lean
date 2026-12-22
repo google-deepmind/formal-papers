@@ -10,7 +10,7 @@ public import Mathlib.Data.Matrix.Block
 import PaperLib.Analysis.Matrix.SpectralPseudoinverse
 import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.Data.Matrix.ColumnRowPartitioned
-import TauCeti.Analysis.CStarAlgebra.MatrixOrder
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
@@ -77,6 +77,11 @@ with monotonicity (data-processing inequality) under finite-dimensional quantum 
   `QuantumInformation.QuantumChannel.buresDist_le`.
 - `Matrix.exists_uhlmannFidelity_not_jointlyConcave_fin_three`,
   `QuantumInformation.exists_quantumChannel_strict_fidelity_increase_fin_two`.
+
+## References
+
+* Mohammad Aamir Sohail, Mohsen Heidari, S. Sandeep Pradhan, *Quantum Natural Stochastic
+  Pairwise Coordinate Descent*, arXiv:2407.13858 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1156,7 +1161,7 @@ theorem QuantumChannel.rootUhlmannFidelity_le (Φ : QuantumChannel n k)
   have hσM : (CStarMatrix.ofMatrix.symm σ).PosSemidef := CStarMatrix.nonneg_iff_posSemidef.mp hσ
   obtain ⟨K, hK⟩ := Φ.toCP.exists_schrodingerKraus
   have hΦ_eq : Φ.toCP = CStarMatrix.schrodingerKrausMap K :=
-    CompletelyPositiveMap.ext fun X ↦ by simpa using hK X
+    _root_.PaperLib.Analysis.OperatorAlgebraClassification.ext fun X ↦ by simpa using hK X
   have hK_tp : ∑ s, (K s).conjTranspose * K s = 1 := by
     have htp := Φ.isTracePreserving
     rw [hΦ_eq] at htp

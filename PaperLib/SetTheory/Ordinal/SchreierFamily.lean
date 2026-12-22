@@ -62,6 +62,8 @@ All constructions and results are established under standard Lean axioms.
   doi:10.1007/3-7643-7360-1.
 * S. Todorčević, *Introduction to Ramsey Spaces*, Annals of Mathematics Studies **174**,
   Princeton University Press, 2010, ISBN 978-0-691-14541-9, doi:10.1515/9781400835409.
+* Florent P. Baudier, Christian Rosendal, *Abstract embeddability ranks*, arXiv:2305.13505
+  (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -220,13 +222,13 @@ theorem isEndExt_iff_erase_max' {A B : Finset ℕ} :
       (Finset.insert_erase (Finset.max'_mem A hA)).symm⟩
 
 /-- The strict end-extension relation $\prec^\star$ restricted to a family `ℱ : Set (Finset ℕ)`. -/
-@[expose] def EndExtRel (ℱ : Set (Finset ℕ)) : ℱ → ℱ → Prop := fun A B ↦ IsEndExt A.1 B.1
+@[expose] def EndExtRel (ℱ : Set (Finset ℕ)) : ℱ → ℱ → Prop := fun A B ↦ IsEndExt A.val B.val
 
 /-- Unfolding identity for `Finset.EndExtRel`. -/
-theorem endExtRel_def (ℱ : Set (Finset ℕ)) (A B : ℱ) : EndExtRel ℱ A B = IsEndExt A.1 B.1 := rfl
+theorem endExtRel_def (ℱ : Set (Finset ℕ)) (A B : ℱ) : EndExtRel ℱ A B = IsEndExt A.val B.val := rfl
 
 @[simp, grind =] theorem endExtRel_iff (ℱ : Set (Finset ℕ)) (A B : ℱ) :
-    EndExtRel ℱ A B ↔ IsEndExt A.1 B.1 := Iff.rfl
+    EndExtRel ℱ A B ↔ IsEndExt A.val B.val := Iff.rfl
 
 /-- Ordinal end-extension rank $\mathrm{rk}(\mathcal{F}, \prec^\star) =
 \bigsqcup_{A \in \mathcal{F}} (\mathrm{rank}_{(\mathcal{F}, \prec^\star)}(A) + 1)$. -/
@@ -245,13 +247,13 @@ private lemma lt_wfRank_iff {α : Type} {r : α → α → Prop} [hwf : WellFoun
 /-- Restriction of a well-founded end-extension relation to any subfamily remains well-founded. -/
 theorem wellFounded_endExtRel_of_subset {ℱ₁ ℱ₂ : Set (Finset ℕ)} (hsub : ℱ₁ ⊆ ℱ₂)
     (hwf : WellFounded (EndExtRel ℱ₂)) : WellFounded (EndExtRel ℱ₁) :=
-  InvImage.wf (fun A : ℱ₁ ↦ (⟨A.1, hsub A.2⟩ : ℱ₂)) hwf
+  InvImage.wf (fun A : ℱ₁ ↦ (⟨A.val, hsub A.property⟩ : ℱ₂)) hwf
 
 /-- Pointwise element ranks under `EndExtRel` are monotone with respect to family inclusion. -/
 theorem rank_le_rank_of_subset {ℱ₁ ℱ₂ : Set (Finset ℕ)} (hsub : ℱ₁ ⊆ ℱ₂)
     (hwf₂ : WellFounded (EndExtRel ℱ₂)) (hwf₁ : WellFounded (EndExtRel ℱ₁)) (A : ℱ₁) :
     WellFounded.rank (hwf := hwf₁) (EndExtRel ℱ₁) A ≤
-      WellFounded.rank (hwf := hwf₂) (EndExtRel ℱ₂) ⟨A.1, hsub A.2⟩ := by
+      WellFounded.rank (hwf := hwf₂) (EndExtRel ℱ₂) ⟨A.val, hsub A.property⟩ := by
   induction A using hwf₁.induction with | h A ih =>
     rw [WellFounded.rank_eq, Ordinal.iSup_le_iff]; rintro ⟨B, hBA⟩; rw [Order.succ_le_iff]
     exact (ih B hBA).trans_lt (WellFounded.rank_lt_of_rel (hwf := hwf₂) hBA)
@@ -275,14 +277,14 @@ theorem rank_le_rank_empty_of_hereditary {ℱ : Set (Finset ℕ)} (h0 : (∅ : F
     (hher : ∀ {A B : Finset ℕ}, B ∈ ℱ → A ⊆ B → A ∈ ℱ) (hwf : WellFounded (EndExtRel ℱ))
     (A : ℱ) : WellFounded.rank (hwf := hwf) (EndExtRel ℱ) A ≤
       WellFounded.rank (hwf := hwf) (EndExtRel ℱ) ⟨∅, h0⟩ := by
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, A.1.card = n := ⟨A.1.card, rfl⟩
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, A.val.card = n := ⟨A.val.card, rfl⟩
   induction n generalizing A with
   | zero => have hA0 : A = ⟨∅, h0⟩ := Subtype.ext (Finset.card_eq_zero.mp hn); rw [hA0]
   | succ n ih =>
-    have hAne : A.1.Nonempty := Finset.card_pos.mp (hn ▸ Nat.succ_pos n)
-    have hBmem : A.1.erase (A.1.max' hAne) ∈ ℱ := hher A.2 (Finset.erase_subset _ _)
-    have hBcard : (A.1.erase (A.1.max' hAne)).card = n := by
-      rw [Finset.card_erase_of_mem (Finset.max'_mem A.1 hAne), hn]; rfl
+    have hAne : A.val.Nonempty := Finset.card_pos.mp (hn ▸ Nat.succ_pos n)
+    have hBmem : A.val.erase (A.val.max' hAne) ∈ ℱ := hher A.property (Finset.erase_subset _ _)
+    have hBcard : (A.val.erase (A.val.max' hAne)).card = n := by
+      rw [Finset.card_erase_of_mem (Finset.max'_mem A.val hAne), hn]; rfl
     exact (WellFounded.rank_lt_of_rel (hwf := hwf)
       (isEndExt_iff_erase_max'.mpr ⟨hAne, rfl⟩ : EndExtRel ℱ A ⟨_, hBmem⟩)).le.trans
       (ih ⟨_, hBmem⟩ hBcard)
@@ -318,17 +320,19 @@ theorem exists_fundamentalSeq {α : Ordinal.{0}} (hα : α < ω₁) (hlim : Orde
   have hcnt := (Cardinal.countable_Iio_of_lt_omega_one hα).to_subtype
   have hne : Nonempty (Set.Iio α) := ⟨⟨0, hlim.bot_lt⟩⟩
   obtain ⟨e, he⟩ := exists_surjective_nat (Set.Iio α)
-  let f : ℕ → Ordinal.{0} := Nat.rec (e 0).1 fun n fn ↦ max (Order.succ fn) (e (n + 1)).1
+  let f : ℕ → Ordinal.{0} := Nat.rec (e 0).val fun n fn ↦ max (Order.succ fn) (e (n + 1)).val
   have hf_lt : ∀ n, f n < α := fun n ↦ by
-    induction n with | zero => exact (e 0).2 | succ n ih => exact max_lt (hlim.succ_lt ih) (e _).2
+    induction n with
+    | zero => exact (e 0).property
+    | succ n ih => exact max_lt (hlim.succ_lt ih) (e _).property
   have hf_mono : StrictMono f :=
     strictMono_nat_of_lt_succ fun n ↦ (Order.lt_succ (f n)).trans_le (le_max_left _ _)
-  have he_le : ∀ n, (e n).1 ≤ f n := fun n ↦ by
+  have he_le : ∀ n, (e n).val ≤ f n := fun n ↦ by
     cases n with | zero => exact le_rfl | succ n => exact le_max_right _ _
   refine ⟨f, hf_mono, hf_lt, le_antisymm (Ordinal.iSup_le_iff.mpr fun n ↦ (hf_lt n).le)
     (le_of_forall_lt fun β hβ ↦ ?_)⟩
   obtain ⟨n, hn⟩ := he ⟨β, hβ⟩
-  have hβ_eq : β = (e n).1 := congrArg Subtype.val hn.symm
+  have hβ_eq : β = (e n).val := congrArg Subtype.val hn.symm
   have hβ_le : β ≤ f n := by rw [hβ_eq]; exact he_le n
   exact (hβ_le.trans_lt (hf_mono (Nat.lt_succ_self n))).trans_le (Ordinal.le_iSup f (n + 1))
 
@@ -472,7 +476,7 @@ theorem mem_schreierFamily_one_iff (A : Finset ℕ) :
     exact hcard.trans (Nat.add_le_add_right (hf_le j₀ a hj₀) 1)
   · rintro (rfl | hcard); · exact Or.inl rfl
     by_cases hA : A = ∅; · exact Or.inl hA
-    have hpos : 0 < A.card := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hA)
+    have hpos : 0 < A.card := Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hA)
     let k := A.card - 1; have hk : A.card = k + 1 := (Nat.sub_add_cancel hpos).symm
     let g := A.orderEmbOfFin hk
     refine Or.inr ⟨k, fun j ↦ {g j}, fun _ ↦ by simp, fun j ↦ ?_, fun i j hij ↦ ?_, ?_⟩
@@ -520,7 +524,7 @@ private lemma schreierBlock_hereditary (α : Ordinal.{0}) (r : ℕ) {A B : Finse
     fun ⟨_, hx, _⟩ ↦ hx⟩
 
 private def padBlocks {p : ℕ} (q : ℕ) (g : Fin p → Finset ℕ) (j : Fin q) : Finset ℕ :=
-  if hj : j.1 < p then g ⟨j.1, hj⟩ else ∅
+  if hj : j.val < p then g ⟨j.val, hj⟩ else ∅
 
 private lemma padBlocks_props {α : Ordinal.{0}} {p : ℕ} (q : ℕ) (hpq : p ≤ q)
     {g : Fin p → Finset ℕ} (hg : ∀ j, g j ∈ schreierFamily α)
@@ -528,16 +532,16 @@ private lemma padBlocks_props {α : Ordinal.{0}} {p : ℕ} (q : ℕ) (hpq : p �
     (∀ j, padBlocks q g j ∈ schreierFamily α) ∧
     (∀ i j, i < j → Finset.StrictBefore (padBlocks q g i) (padBlocks q g j)) ∧
     Finset.univ.biUnion (padBlocks q g) = Finset.univ.biUnion g := by
-  refine ⟨fun j ↦ by by_cases hj : j.1 < p <;> simp [padBlocks, hj, hg], fun i j hij ↦ ?_, ?_⟩
-  · by_cases hj : j.1 < p
-    · have hi : i.1 < p := Nat.lt_trans hij hj
-      simp only [padBlocks, hi, hj, ↓reduceDIte]; exact hbef ⟨i.1, hi⟩ ⟨j.1, hj⟩ hij
+  refine ⟨fun j ↦ by by_cases hj : j.val < p <;> simp [padBlocks, hj, hg], fun i j hij ↦ ?_, ?_⟩
+  · by_cases hj : j.val < p
+    · have hi : i.val < p := Nat.lt_trans hij hj
+      simp only [padBlocks, hi, hj, ↓reduceDIte]; exact hbef ⟨i.val, hi⟩ ⟨j.val, hj⟩ hij
     · simp only [padBlocks, hj, ↓reduceDIte]; exact Finset.strictBefore_empty_right _
   · ext x; simp only [Finset.mem_biUnion, Finset.mem_univ, true_and]; constructor
-    · rintro ⟨j, hj⟩; by_cases hjp : j.1 < p
-      · simp only [padBlocks, hjp, ↓reduceDIte] at hj; exact ⟨⟨j.1, hjp⟩, hj⟩
+    · rintro ⟨j, hj⟩; by_cases hjp : j.val < p
+      · simp only [padBlocks, hjp, ↓reduceDIte] at hj; exact ⟨⟨j.val, hjp⟩, hj⟩
       · simp [padBlocks, hjp] at hj
-    · rintro ⟨j, hj⟩; exact ⟨⟨j.1, Nat.lt_of_lt_of_le j.isLt hpq⟩,
+    · rintro ⟨j, hj⟩; exact ⟨⟨j.val, Nat.lt_of_lt_of_le j.isLt hpq⟩,
         by simpa only [padBlocks, j.isLt, ↓reduceDIte] using hj⟩
 
 private lemma mem_schreierBlock_of_mem_add_one {α : Ordinal.{0}} {A : Finset ℕ}
@@ -597,7 +601,7 @@ private lemma schreierBlock_succ_split {α : Ordinal.{0}} {r : ℕ} {A : Finset 
     · intro hx; refine ⟨⟨0, hx⟩, ?_⟩; by_cases hB : B.Nonempty
       · simp only [t₁, hB, ↓reduceDIte]; obtain ⟨j', -, hj'⟩ := Finset.mem_biUnion.mp
           (Finset.min'_mem B hB)
-        exact hf_bef 0 j'.succ (Fin.lt_def.mpr (Nat.zero_lt_succ j'.1)) x hx _ hj'
+        exact hf_bef 0 j'.succ (Fin.lt_def.mpr (Nat.zero_lt_succ j'.val)) x hx _ hj'
       · simp only [t₁, hB, ↓reduceDIte]; exact (Finset.le_sup (f := id)
           (Finset.mem_biUnion.mpr ⟨0, Finset.mem_univ _, hx⟩)).trans_lt (Nat.lt_succ_self _)
   have ht₁_le_t := (maxCut_spec α _).2.2 t₁ ht₁_le (hf0_eq ▸ hf_mem 0)
@@ -646,7 +650,7 @@ private lemma maxCut_step_cases {α : Ordinal.{0}} {A' A : Finset ℕ} (hExt : F
   · intro hA_not
     have hA'_not : insert x A ∉ schreierFamily α :=
       fun h ↦ hA_not (schreierFamily_hereditary α h (Finset.subset_insert x A))
-    obtain ⟨b, hb⟩ := Finset.nonempty_iff_ne_empty.mpr
+    obtain ⟨b, hb⟩ := Finset.ne_empty_iff_nonempty.mp
       (fun h ↦ hA_not ((maxCut_suffix_empty_iff A).mp h) : A.filter (maxCut α A ≤ ·) ≠ ∅)
     have htA_lt_x : maxCut α A < x :=
       (Finset.mem_filter.mp hb).2.trans_lt (hx b (Finset.mem_filter.mp hb).1)
@@ -687,8 +691,9 @@ private lemma schreierBlock_wf_and_ub {α : Ordinal.{0}}
   induction r with
   | zero =>
     have h_abs : ∀ A B : schreierBlock α 0, Finset.EndExtRel (schreierBlock α 0) A B → False := by
-      rintro A B ⟨m, -, hAm⟩; obtain ⟨f', -, -, hf'⟩ := A.2; have hA_eq : A.1 = ∅ := by simp [hf']
-      exact Finset.notMem_empty m ((hAm.symm.trans hA_eq) ▸ Finset.mem_insert_self m B.1)
+      rintro A B ⟨m, -, hAm⟩; obtain ⟨f', -, -, hf'⟩ := A.property; have hA_eq : A.val = ∅ := by
+        simp [hf']
+      exact Finset.notMem_empty m ((hAm.symm.trans hA_eq) ▸ Finset.mem_insert_self m B.val)
     have hwf0 := Finset.wellFounded_endExtRel_of_strictMono (ℱ := schreierBlock α 0)
       (Φ := fun _ ↦ 0) fun A B h ↦ (h_abs A B h).elim
     refine ⟨hwf0, ?_⟩; simpa using Finset.rank_le_of_strictMono_endExtRel (Φ := fun _ ↦ 0)
@@ -698,29 +703,29 @@ private lemma schreierBlock_wf_and_ub {α : Ordinal.{0}}
     let rkα := WellFounded.rank (hwf := hwf_α) (Finset.EndExtRel (schreierFamily α))
     let rkr := WellFounded.rank (hwf := hwf_r) (Finset.EndExtRel (schreierBlock α r))
     let Ψ : schreierBlock α (r + 1) → Ordinal.{0} := fun A ↦
-      if h : A.1 ∈ schreierFamily α then Ordinal.omega0 ^ α * (r : Ordinal.{0}) + rkα ⟨A.1, h⟩
-      else rkr ⟨A.1.filter (maxCut α A.1 ≤ ·), schreierBlock_succ_split A.2⟩
+      if h : A.val ∈ schreierFamily α then Ordinal.omega0 ^ α * (r : Ordinal.{0}) + rkα ⟨A.val, h⟩
+      else rkr ⟨A.val.filter (maxCut α A.val ≤ ·), schreierBlock_succ_split A.property⟩
     have hΨ_mono : ∀ ⦃A' A : schreierBlock α (r + 1)⦄,
         Finset.EndExtRel (schreierBlock α (r + 1)) A' A → Ψ A' < Ψ A := by
       intro A' A hExt; have hstep := maxCut_step_cases (α := α) hExt
-      by_cases hA_mem : A.1 ∈ schreierFamily α
-      · by_cases hA'_mem : A'.1 ∈ schreierFamily α
+      by_cases hA_mem : A.val ∈ schreierFamily α
+      · by_cases hA'_mem : A'.val ∈ schreierFamily α
         · simp only [Ψ, hA'_mem, hA_mem, ↓reduceDIte, add_lt_add_iff_left]
-          exact WellFounded.rank_lt_of_rel (hwf := hwf_α) (a := ⟨A'.1, hA'_mem⟩)
-            (b := ⟨A.1, hA_mem⟩) (by simpa using hExt)
+          exact WellFounded.rank_lt_of_rel (hwf := hwf_α) (a := ⟨A'.val, hA'_mem⟩)
+            (b := ⟨A.val, hA_mem⟩) (by simpa using hExt)
         · obtain ⟨x, -, hsuf⟩ := hstep.1 ⟨hA_mem, hA'_mem⟩
           simp only [Ψ, hA'_mem, hA_mem, ↓reduceDIte]
-          have h_is_ext : Finset.IsEndExt (A'.1.filter (maxCut α A'.1 ≤ ·)) ∅ := by
+          have h_is_ext : Finset.IsEndExt (A'.val.filter (maxCut α A'.val ≤ ·)) ∅ := by
             rw [hsuf]; exact (Finset.isEndExt_empty_iff _).mpr ⟨x, rfl⟩
           have h_ext_x : Finset.EndExtRel (schreierBlock α r)
-              ⟨A'.1.filter (maxCut α A'.1 ≤ ·), schreierBlock_succ_split A'.2⟩
+              ⟨A'.val.filter (maxCut α A'.val ≤ ·), schreierBlock_succ_split A'.property⟩
               ⟨∅, empty_mem_schreierBlock α r⟩ := h_is_ext
           exact (WellFounded.rank_lt_of_rel (hwf := hwf_r) h_ext_x).trans_le
             (hub_r.trans le_self_add)
       · obtain ⟨hA'_mem, h_suf_ext⟩ := hstep.2 hA_mem; simp only [Ψ, hA'_mem, hA_mem, ↓reduceDIte]
         exact WellFounded.rank_lt_of_rel (hwf := hwf_r)
-          (a := ⟨A'.1.filter (maxCut α A'.1 ≤ ·), schreierBlock_succ_split A'.2⟩)
-          (b := ⟨A.1.filter (maxCut α A.1 ≤ ·), schreierBlock_succ_split A.2⟩)
+          (a := ⟨A'.val.filter (maxCut α A'.val ≤ ·), schreierBlock_succ_split A'.property⟩)
+          (b := ⟨A.val.filter (maxCut α A.val ≤ ·), schreierBlock_succ_split A.property⟩)
           ((Finset.endExtRel_iff _ _ _).mpr h_suf_ext)
     have hwf_succ := Finset.wellFounded_endExtRel_of_strictMono hΨ_mono; refine ⟨hwf_succ, ?_⟩
     have hle := Finset.rank_le_of_strictMono_endExtRel hΨ_mono hwf_succ
@@ -753,26 +758,26 @@ private lemma schreierAddOne_wf_and_ub {α : Ordinal.{0}}
   classical
   have hblk := fun r ↦ schreierBlock_wf_and_ub hwf_α h_ub_α r
   let Φ : schreierFamily (α + 1) → Ordinal.{0} := fun A ↦
-    if hAne : A.1.Nonempty then WellFounded.rank (hwf := (hblk (A.1.min' hAne + 1)).choose)
-      (Finset.EndExtRel (schreierBlock α (A.1.min' hAne + 1)))
-      ⟨A.1, mem_schreierBlock_of_mem_add_one A.2 hAne⟩
+    if hAne : A.val.Nonempty then WellFounded.rank (hwf := (hblk (A.val.min' hAne + 1)).choose)
+      (Finset.EndExtRel (schreierBlock α (A.val.min' hAne + 1)))
+      ⟨A.val, mem_schreierBlock_of_mem_add_one A.property hAne⟩
     else Ordinal.omega0 ^ (α + 1)
   have hΦ_mono : ∀ ⦃A' A : schreierFamily (α + 1)⦄,
       Finset.EndExtRel (schreierFamily (α + 1)) A' A → Φ A' < Φ A := by
-    intro A' A hExt; have hA'ne : A'.1.Nonempty := Finset.nonempty_of_isEndExt hExt
-    by_cases hAne : A.1.Nonempty
-    · have hmin_eq := Finset.min'_of_isEndExt hExt hAne; let m := A.1.min' hAne + 1
-      have hA'_blk : A'.1 ∈ schreierBlock α m := by
-        rw [show m = A'.1.min' hA'ne + 1 from congrArg (· + 1) hmin_eq.symm]
-        exact mem_schreierBlock_of_mem_add_one A'.2 hA'ne
+    intro A' A hExt; have hA'ne : A'.val.Nonempty := Finset.nonempty_of_isEndExt hExt
+    by_cases hAne : A.val.Nonempty
+    · have hmin_eq := Finset.min'_of_isEndExt hExt hAne; let m := A.val.min' hAne + 1
+      have hA'_blk : A'.val ∈ schreierBlock α m := by
+        rw [show m = A'.val.min' hA'ne + 1 from congrArg (· + 1) hmin_eq.symm]
+        exact mem_schreierBlock_of_mem_add_one A'.property hA'ne
       simp only [Φ, hA'ne, hAne, ↓reduceDIte]
       rw [rank_schreierBlock_congr hblk (congrArg (· + 1) hmin_eq) _ hA'_blk]
-      exact WellFounded.rank_lt_of_rel (hwf := (hblk m).choose) (a := ⟨A'.1, hA'_blk⟩)
-        (b := ⟨A.1, mem_schreierBlock_of_mem_add_one A.2 hAne⟩) (by simpa using hExt)
-    · simp only [Φ, hA'ne, hAne, ↓reduceDIte]; let m' := A'.1.min' hA'ne + 1
+      exact WellFounded.rank_lt_of_rel (hwf := (hblk m).choose) (a := ⟨A'.val, hA'_blk⟩)
+        (b := ⟨A.val, mem_schreierBlock_of_mem_add_one A.property hAne⟩) (by simpa using hExt)
+    · simp only [Φ, hA'ne, hAne, ↓reduceDIte]; let m' := A'.val.min' hA'ne + 1
       have hle_empty := Finset.rank_le_rank_empty_of_hereditary
         (empty_mem_schreierBlock α m') (schreierBlock_hereditary α m')
-        (hblk m').choose ⟨A'.1, mem_schreierBlock_of_mem_add_one A'.2 hA'ne⟩
+        (hblk m').choose ⟨A'.val, mem_schreierBlock_of_mem_add_one A'.property hA'ne⟩
       have hlt_pow : Ordinal.omega0 ^ α * (m' : Ordinal.{0}) < Ordinal.omega0 ^ (α + 1) := by
         rw [Ordinal.opow_add_one]; exact (Ordinal.isNormal_mul_right
           (Ordinal.opow_pos α Ordinal.omega0_pos)).strictMono (Ordinal.natCast_lt_omega0 m')
@@ -793,8 +798,8 @@ private lemma mem_schreierTail_of_blocks {α : Ordinal.{0}} {N M p : ℕ} (hNM :
   · rw [schreierFamily_add_one]
     obtain ⟨hm, hb, heq⟩ := padBlocks_props (α := α) (M + 1) hp hg_mem hg_bef
     refine Or.inr ⟨M, padBlocks (M + 1) g, hm, fun j ↦ ?_, hb, heq.symm⟩
-    by_cases hj : j.1 < p
-    · simp only [padBlocks, hj, ↓reduceDIte]; exact hg_le ⟨j.1, hj⟩
+    by_cases hj : j.val < p
+    · simp only [padBlocks, hj, ↓reduceDIte]; exact hg_le ⟨j.val, hj⟩
     · simp [padBlocks, hj]
   · obtain ⟨j, -, hj⟩ := Finset.mem_biUnion.mp ha; exact hNM.trans (hg_le j a hj)
 
@@ -859,38 +864,40 @@ private lemma schreierAddOne_tail_lb {α : Ordinal.{0}}
         have hwfL : WellFounded (Finset.EndExtRel (schreierTail α L)) :=
           Finset.wellFounded_endExtRel_of_subset (fun _ h ↦ h.1) hwf_α
         let rkL := WellFounded.rank (hwf := hwfL) (Finset.EndExtRel (schreierTail α L))
-        have h_inner : ∀ C : schreierTail α L, ∀ hBC : B ∪ C.1 ∈ schreierTail (α + 1) N,
-            Ordinal.omega0 ^ α * (r : Ordinal.{0}) + rkL C ≤ rkN ⟨B ∪ C.1, hBC⟩ := by
+        have h_inner : ∀ C : schreierTail α L, ∀ hBC : B ∪ C.val ∈ schreierTail (α + 1) N,
+            Ordinal.omega0 ^ α * (r : Ordinal.{0}) + rkL C ≤ rkN ⟨B ∪ C.val, hBC⟩ := by
           intro C hBC; induction C using hwfL.induction with | h C ihC =>
             refine le_of_forall_lt fun δ hδ ↦ ?_
             rcases lt_or_ge δ (Ordinal.omega0 ^ α * (r : Ordinal.{0})) with hδ_lt | hδ_ge
-            · obtain ⟨hm, hl, hb, heq⟩ := snocBlock_props g hg_mem hg_le hg_bef hML hBL C.2
-              have h_snoc := mem_schreierTail_of_blocks hNM (by omega) (snocBlock g C.1) hm hl hb
-              have h_ih_r := ih (p + 1) (by omega) (snocBlock g C.1) hm hl hb h_snoc
-              rw [show (⟨Finset.univ.biUnion (snocBlock g C.1), h_snoc⟩ :
-                schreierTail (α + 1) N) = ⟨B ∪ C.1, hBC⟩ from Subtype.ext heq.symm] at h_ih_r
+            · obtain ⟨hm, hl, hb, heq⟩ := snocBlock_props g hg_mem hg_le hg_bef hML hBL C.property
+              have h_snoc := mem_schreierTail_of_blocks hNM (by omega) (snocBlock g C.val) hm hl hb
+              have h_ih_r := ih (p + 1) (by omega) (snocBlock g C.val) hm hl hb h_snoc
+              rw [show (⟨Finset.univ.biUnion (snocBlock g C.val), h_snoc⟩ :
+                schreierTail (α + 1) N) = ⟨B ∪ C.val, hBC⟩ from Subtype.ext heq.symm] at h_ih_r
               exact hδ_lt.trans_le h_ih_r
             · have h_sub_lt : δ - Ordinal.omega0 ^ α * (r : Ordinal.{0}) < rkL C := by
                 rw [← add_lt_add_iff_left (Ordinal.omega0 ^ α * (r : Ordinal.{0})),
                   Ordinal.add_sub_cancel_of_le hδ_ge]; exact hδ
               obtain ⟨C', hC'C, hle_C'⟩ := Finset.lt_wfRank_iff.mp h_sub_lt
-              obtain ⟨hm', hl', hb', heq'⟩ := snocBlock_props g hg_mem hg_le hg_bef hML hBL C'.2
-              have hC'_union : B ∪ C'.1 ∈ schreierTail (α + 1) N :=
-                heq' ▸ mem_schreierTail_of_blocks hNM (by omega) (snocBlock g C'.1) hm' hl' hb'
+              obtain ⟨hm', hl', hb', heq'⟩ :=
+                snocBlock_props g hg_mem hg_le hg_bef hML hBL C'.property
+              have hC'_union : B ∪ C'.val ∈ schreierTail (α + 1) N :=
+                heq' ▸ mem_schreierTail_of_blocks hNM (by omega) (snocBlock g C'.val) hm' hl' hb'
               have h_ihC' := ihC C' hC'C hC'_union; obtain ⟨x, hx, hC'_eq⟩ := hC'C
               have hExt_BC : Finset.EndExtRel (schreierTail (α + 1) N)
-                  ⟨B ∪ C'.1, hC'_union⟩ ⟨B ∪ C.1, hBC⟩ := by
-                refine ⟨x, fun y hy ↦ ?_, by change B ∪ C'.1 = insert x (B ∪ C.1); simp [hC'_eq]⟩
+                  ⟨B ∪ C'.val, hC'_union⟩ ⟨B ∪ C.val, hBC⟩ := by
+                refine ⟨x, fun y hy ↦ ?_, by
+                  change B ∪ C'.val = insert x (B ∪ C.val); simp [hC'_eq]⟩
                 rcases Finset.mem_union.mp hy with hyB | hyC
                 · exact (Finset.le_sup (f := id) hyB).trans_lt (lt_of_lt_of_le hBL
-                    (C'.2.2 x (hC'_eq ▸ Finset.mem_insert_self x C.1)))
+                    (C'.property.2 x (hC'_eq ▸ Finset.mem_insert_self x C.val)))
                 · exact hx y hyC
               calc δ = Ordinal.omega0 ^ α * (r : Ordinal.{0}) +
                     (δ - Ordinal.omega0 ^ α * (r : Ordinal.{0})) :=
                     (Ordinal.add_sub_cancel_of_le hδ_ge).symm
                 _ ≤ Ordinal.omega0 ^ α * (r : Ordinal.{0}) + rkL C' := by gcongr
-                _ ≤ rkN ⟨B ∪ C'.1, hC'_union⟩ := h_ihC'
-                _ < rkN ⟨B ∪ C.1, hBC⟩ := WellFounded.rank_lt_of_rel (hwf := hwfN) hExt_BC
+                _ ≤ rkN ⟨B ∪ C'.val, hC'_union⟩ := h_ihC'
+                _ < rkN ⟨B ∪ C.val, hBC⟩ := WellFounded.rank_lt_of_rel (hwf := hwfN) hExt_BC
         have h_at_empty := h_inner ⟨∅, empty_mem_schreierTail α L⟩
           ((Finset.union_empty B).symm ▸ hB)
         rw [show (⟨B ∪ ∅, (Finset.union_empty B).symm ▸ hB⟩ : schreierTail (α + 1) N) =
@@ -981,45 +988,45 @@ private lemma schreierLimit_wf_and_ub {α : Ordinal.{0}} (hα : α < ω₁)
               (Ordinal.opow_pos _ Ordinal.omega0_pos)).strictMono (by simp)
     · simp only [term, h, ↓reduceDIte]; exact Ordinal.opow_pos _ Ordinal.omega0_pos
   let Φ : schreierFamily α → Ordinal.{0} := fun A ↦
-    if hAne : A.1.Nonempty then
-      Ordinal.naddList ((List.range (A.1.min' hAne + 1)).map fun n ↦ term n A.1)
+    if hAne : A.val.Nonempty then
+      Ordinal.naddList ((List.range (A.val.min' hAne + 1)).map fun n ↦ term n A.val)
     else Ordinal.omega0 ^ α
-  have hΦ_lt_of_ne : ∀ A : schreierFamily α, A.1.Nonempty → Φ A < Ordinal.omega0 ^ α := by
-    intro A hAne; simp only [Φ, hAne, ↓reduceDIte]; let m := A.1.min' hAne
+  have hΦ_lt_of_ne : ∀ A : schreierFamily α, A.val.Nonempty → Φ A < Ordinal.omega0 ^ α := by
+    intro A hAne; simp only [Φ, hAne, ↓reduceDIte]; let m := A.val.min' hAne
     exact (naddList_lt_omega0_opow_of_forall_lt fun x hx ↦ by
       obtain ⟨n, hn, rfl⟩ := List.mem_map.mp hx
-      exact hterm_lt n m (Nat.lt_succ_iff.mp (List.mem_range.mp hn)) A.1).trans
+      exact hterm_lt n m (Nat.lt_succ_iff.mp (List.mem_range.mp hn)) A.val).trans
       ((Ordinal.isNormal_opow Ordinal.one_lt_omega0).strictMono
         (hlim.succ_lt (fundamentalSeq_lt hα hlim m)))
   have hΦ_mono : ∀ ⦃A' A : schreierFamily α⦄, Finset.EndExtRel (schreierFamily α) A' A →
       Φ A' < Φ A := by
-    intro A' A hExt; have hA'ne : A'.1.Nonempty := Finset.nonempty_of_isEndExt hExt
-    by_cases hAne : A.1.Nonempty
+    intro A' A hExt; have hA'ne : A'.val.Nonempty := Finset.nonempty_of_isEndExt hExt
+    by_cases hAne : A.val.Nonempty
     · have hmin_eq := Finset.min'_of_isEndExt hExt hAne
       simp only [Φ, hA'ne, hAne, ↓reduceDIte, hmin_eq]
-      have h_le_all : ∀ n : ℕ, term n A'.1 ≤ term n A.1 := by
-        intro n; by_cases h' : A'.1 ∈ schreierFamily (fundamentalSeq α n)
+      have h_le_all : ∀ n : ℕ, term n A'.val ≤ term n A.val := by
+        intro n; by_cases h' : A'.val ∈ schreierFamily (fundamentalSeq α n)
         · have hA_mem := schreierFamily_hereditary _ h' (Finset.subset_of_isEndExt hExt)
           simp only [term, h', hA_mem, ↓reduceDIte]
           have hlt := WellFounded.rank_lt_of_rel (hwf := (ih n).choose)
-            (a := ⟨A'.1, h'⟩) (b := ⟨A.1, hA_mem⟩) (show Finset.EndExtRel
-              (schreierFamily (fundamentalSeq α n)) ⟨A'.1, h'⟩ ⟨A.1, hA_mem⟩ from hExt)
+            (a := ⟨A'.val, h'⟩) (b := ⟨A.val, hA_mem⟩) (show Finset.EndExtRel
+              (schreierFamily (fundamentalSeq α n)) ⟨A'.val, h'⟩ ⟨A.val, hA_mem⟩ from hExt)
           exact (Order.succ_le_of_lt hlt).trans (Order.lt_succ _).le
         · simp only [term, h', ↓reduceDIte]; exact zero_le
-      have hA'_mem : A'.1 ∈ {B : Finset ℕ | B = ∅ ∨ ∃ n : ℕ,
+      have hA'_mem : A'.val ∈ {B : Finset ℕ | B = ∅ ∨ ∃ n : ℕ,
           B ∈ schreierFamily (fundamentalSeq α n) ∧ Finset.NatLeFinset n B} := by
-        rw [← schreierFamily_limit hα hlim]; exact A'.2
+        rw [← schreierFamily_limit hα hlim]; exact A'.property
       rcases hA'_mem with h_empty | ⟨n₀, hn₀_mem, hn₀_le⟩
       · exact absurd h_empty hA'ne.ne_empty
-      · have hn₀_mem_range : n₀ ∈ List.range (A.1.min' hAne + 1) := by
+      · have hn₀_mem_range : n₀ ∈ List.range (A.val.min' hAne + 1) := by
           rw [List.mem_range, Nat.lt_succ_iff, ← hmin_eq]; exact hn₀_le _ (Finset.min'_mem _ hA'ne)
         have hA_n₀ := schreierFamily_hereditary _ hn₀_mem (Finset.subset_of_isEndExt hExt)
-        have hlt_n₀ : term n₀ A'.1 < term n₀ A.1 := by
+        have hlt_n₀ : term n₀ A'.val < term n₀ A.val := by
           simp only [term, hn₀_mem, hA_n₀, ↓reduceDIte]
           rw [← Order.succ_eq_add_one, ← Order.succ_eq_add_one, Order.succ_lt_succ_iff]
-          exact WellFounded.rank_lt_of_rel (hwf := (ih n₀).choose) (a := ⟨A'.1, hn₀_mem⟩)
-            (b := ⟨A.1, hA_n₀⟩) (show Finset.EndExtRel (schreierFamily (fundamentalSeq α n₀))
-              ⟨A'.1, hn₀_mem⟩ ⟨A.1, hA_n₀⟩ from hExt)
+          exact WellFounded.rank_lt_of_rel (hwf := (ih n₀).choose) (a := ⟨A'.val, hn₀_mem⟩)
+            (b := ⟨A.val, hA_n₀⟩) (show Finset.EndExtRel (schreierFamily (fundamentalSeq α n₀))
+              ⟨A'.val, hn₀_mem⟩ ⟨A.val, hA_n₀⟩ from hExt)
         exact naddList_map_lt_naddList_map (fun n _ ↦ h_le_all n) ⟨n₀, hn₀_mem_range, hlt_n₀⟩
     · simp only [Φ, hAne, ↓reduceDIte]; exact hΦ_lt_of_ne A' hA'ne
   have hwf := Finset.wellFounded_endExtRel_of_strictMono hΦ_mono
@@ -1058,13 +1065,13 @@ private lemma schreierFamily_rank_induction (α : Ordinal.{0}) :
           (Finset.EndExtRel (schreierTail α N)) ⟨∅, empty_mem_schreierTail α N⟩) := by
   induction α using Ordinal.limitRecOn with
   | zero =>
-    intro _; let Φ0 : schreierFamily 0 → Ordinal.{0} := fun A ↦ if A.1 = ∅ then 1 else 0
+    intro _; let Φ0 : schreierFamily 0 → Ordinal.{0} := fun A ↦ if A.val = ∅ then 1 else 0
     have hΦ0_mono : ∀ ⦃A' A : schreierFamily 0⦄, Finset.EndExtRel (schreierFamily 0) A' A →
         Φ0 A' < Φ0 A := by
       intro A' A hExt
-      have hcard' : A'.1.card ≤ 1 := by simpa [schreierFamily_zero] using A'.2
+      have hcard' : A'.val.card ≤ 1 := by simpa [schreierFamily_zero] using A'.property
       have hcard_eq := Finset.card_eq_succ_of_isEndExt hExt
-      have hA_eq : A.1 = ∅ := Finset.card_eq_zero.mp (by omega)
+      have hA_eq : A.val = ∅ := Finset.card_eq_zero.mp (by omega)
       simp [Φ0, hA_eq, (Finset.nonempty_of_isEndExt hExt).ne_empty]
     have hwf0 := Finset.wellFounded_endExtRel_of_strictMono hΦ0_mono
     refine ⟨hwf0, ?_, fun N hwfN ↦ ?_⟩
@@ -1161,12 +1168,12 @@ theorem isClosed_image_toCantor_of_hereditary {ℱ : Set (Finset ℕ)}
   have h_fin_prefix : ∀ M : ℕ, (Finset.range M).filter (fun n ↦ x n = true) ∈ ℱ := by
     intro M; let U : Set (ℕ → Bool) := {y | ∀ n < M, y n = x n}
     have hU_open : IsOpen U := by
-      have hU_eq : U = ⋂ n : Fin M, (fun y : ℕ → Bool ↦ y n.1) ⁻¹' {x n.1} := by
+      have hU_eq : U = ⋂ n : Fin M, (fun y : ℕ → Bool ↦ y n.val) ⁻¹' {x n.val} := by
         ext y; simp only [U, Set.mem_ofPred_eq, Set.mem_iInter, Set.mem_preimage,
           Set.mem_singleton_iff]
-        exact ⟨fun h n ↦ h n.1 n.2, fun h n hn ↦ h ⟨n, hn⟩⟩
+        exact ⟨fun h n ↦ h n.val n.isLt, fun h n hn ↦ h ⟨n, hn⟩⟩
       rw [hU_eq]; exact isOpen_iInter_of_finite fun n ↦
-        (continuous_apply n.1).isOpen_preimage _ (isOpen_discrete _)
+        (continuous_apply n.val).isOpen_preimage _ (isOpen_discrete _)
     obtain ⟨y, hyU, B, hB, rfl⟩ := mem_closure_iff.mp hx U hU_open (fun _ _ ↦ rfl)
     refine hher hB fun n hn ↦ ?_; obtain ⟨hnM, hxn⟩ := Finset.mem_filter.mp hn
     simpa [toCantor_apply, hxn] using hyU n (Finset.mem_range.mp hnM)

@@ -353,8 +353,8 @@ private lemma mem_algClosureFinset_rules :
     exact Or.inr ⟨a, ha, rfl⟩
 
 private noncomputable def canonTuple : Fin (algClosureFinset F Λ).card → D :=
-  fun j ↦ (((max ‖((algClosureFinset F Λ).equivFin.symm j).1‖ 1 : ℝ)⁻¹ : ℝ) : ℂ) •
-    ((algClosureFinset F Λ).equivFin.symm j).1
+  fun j ↦ (((max ‖((algClosureFinset F Λ).equivFin.symm j).val‖ 1 : ℝ)⁻¹ : ℝ) : ℂ) •
+    ((algClosureFinset F Λ).equivFin.symm j).val
 
 private lemma norm_canonTuple_le (j : Fin (algClosureFinset F Λ).card) :
     ‖canonTuple F Λ j‖ ≤ 1 := norm_inv_max_norm_one_complex_smul _
@@ -407,24 +407,24 @@ private noncomputable def defectTerms : List (CStarFormula (algClosureFinset F �
   [.norm (scaledClosureTerm F Λ 0 h.1),
    termDistFormula (scaledClosureTerm F Λ 1 h.2.1) .one] ++
   ((F ×ˢ F).attach.toList.map fun p ↦
-    let hp := Finset.mem_product.mp p.2
-    termDistFormula (scaledClosureTerm F Λ (p.1.1 + p.1.2) (h.2.2.2.1 _ hp.1 _ hp.2))
-      (.add (scaledClosureTerm F Λ p.1.1 (h.2.2.1 _ hp.1))
-        (scaledClosureTerm F Λ p.1.2 (h.2.2.1 _ hp.2)))) ++
+    let hp := Finset.mem_product.mp p.property
+    termDistFormula (scaledClosureTerm F Λ (p.val.1 + p.val.2) (h.2.2.2.1 _ hp.1 _ hp.2))
+      (.add (scaledClosureTerm F Λ p.val.1 (h.2.2.1 _ hp.1))
+        (scaledClosureTerm F Λ p.val.2 (h.2.2.1 _ hp.2)))) ++
   ((F ×ˢ F).attach.toList.map fun p ↦
-    let hp := Finset.mem_product.mp p.2
-    termDistFormula (scaledClosureTerm F Λ (p.1.1 * p.1.2) (h.2.2.2.2.1 _ hp.1 _ hp.2))
-      (.mul (scaledClosureTerm F Λ p.1.1 (h.2.2.1 _ hp.1))
-        (scaledClosureTerm F Λ p.1.2 (h.2.2.1 _ hp.2)))) ++
+    let hp := Finset.mem_product.mp p.property
+    termDistFormula (scaledClosureTerm F Λ (p.val.1 * p.val.2) (h.2.2.2.2.1 _ hp.1 _ hp.2))
+      (.mul (scaledClosureTerm F Λ p.val.1 (h.2.2.1 _ hp.1))
+        (scaledClosureTerm F Λ p.val.2 (h.2.2.1 _ hp.2)))) ++
   ((Λ ×ˢ F).attach.toList.map fun p ↦
-    let hp := Finset.mem_product.mp p.2
-    termDistFormula (scaledClosureTerm F Λ (p.1.1 • p.1.2) (h.2.2.2.2.2.1 _ hp.1 _ hp.2))
-      (.smul p.1.1 (scaledClosureTerm F Λ p.1.2 (h.2.2.1 _ hp.2)))) ++
+    let hp := Finset.mem_product.mp p.property
+    termDistFormula (scaledClosureTerm F Λ (p.val.1 • p.val.2) (h.2.2.2.2.2.1 _ hp.1 _ hp.2))
+      (.smul p.val.1 (scaledClosureTerm F Λ p.val.2 (h.2.2.1 _ hp.2)))) ++
   (F.attach.toList.map fun a ↦
-    termDistFormula (scaledClosureTerm F Λ (star a.1) (h.2.2.2.2.2.2 _ a.2))
-      (.star (scaledClosureTerm F Λ a.1 (h.2.2.1 _ a.2)))) ++
+    termDistFormula (scaledClosureTerm F Λ (star a.val) (h.2.2.2.2.2.2 _ a.property))
+      (.star (scaledClosureTerm F Λ a.val (h.2.2.1 _ a.property)))) ++
   (F.attach.toList.map fun a ↦
-    absNormSubConstFormula (scaledClosureTerm F Λ a.1 (h.2.2.1 _ a.2)) ‖a.1‖)
+    absNormSubConstFormula (scaledClosureTerm F Λ a.val (h.2.2.1 _ a.property)) ‖a.val‖)
 
 private noncomputable def defectFormula : CStarFormula (algClosureFinset F Λ).card :=
   listSumFormula (defectTerms F Λ)
@@ -600,8 +600,8 @@ private lemma exists_approx_hom_of_isExistentialCStarEmbedding
   let eC : C₀ ≃ Fin M_c := C₀.equivFin
   let diagTerm (c : {x // x ∈ C₀}) : CStarFormula (M_c + N) :=
     termDistFormula
-      ((scaledClosureTerm F' Λ (ι c.1) (hCF' c.1 c.2)).rename CStarFormula.idxBound)
-      (.smul ((max ‖c.1‖ 1 : ℝ) : ℂ) (.var (CStarFormula.idxFree (eC c))))
+      ((scaledClosureTerm F' Λ (ι c.val) (hCF' c.val c.property)).rename CStarFormula.idxBound)
+      (.smul ((max ‖c.val‖ 1 : ℝ) : ℂ) (.var (CStarFormula.idxFree (eC c))))
   let θ₁ : CStarFormula (M_c + N) := (defectFormula F' Λ).rename CStarFormula.idxBound
   let θ₂ : CStarFormula (M_c + N) := listSumFormula (C₀.attach.toList.map diagTerm)
   let θ : CStarFormula (M_c + N) := addFormula θ₁ θ₂
@@ -610,7 +610,7 @@ private lemma exists_approx_hom_of_isExistentialCStarEmbedding
     (listSumFormula_isQuantifierFree fun _ hm ↦ by
       rcases List.mem_map.mp hm with ⟨_, _, rfl⟩; exact .norm _)
   let ρ_A : Fin M_c → A := fun r ↦
-    (((max ‖(eC.symm r).1‖ 1 : ℝ)⁻¹ : ℝ) : ℂ) • (eC.symm r).1
+    (((max ‖(eC.symm r).val‖ 1 : ℝ)⁻¹ : ℝ) : ℂ) • (eC.symm r).val
   have hρ_A : ∀ r, ‖ρ_A r‖ ≤ 1 := fun _ ↦ norm_inv_max_norm_one_complex_smul _
   have hιρ_A : ∀ r, ‖(ι ∘ ρ_A) r‖ ≤ 1 := fun r ↦
     (NonUnitalStarAlgHom.norm_apply_le ι (ρ_A r)).trans (hρ_A r)
@@ -1121,7 +1121,7 @@ theorem exists_cstarInductiveLimit
   refine ⟨S_inf, instInf, j, hj_inj, fun m ↦ by ext a; exact hjAux_comp m a,
     Metric.dense_iff.mpr fun x r hr ↦ ?_⟩
   have hx : (x : CStarUltraproduct ω Fam) ∈ closure (⋃ m : ℕ, ((jAux m).range : Set _)) := by
-    rw [← hS_coe]; exact x.2
+    rw [← hS_coe]; exact x.property
   obtain ⟨_, hy, hdist⟩ := Metric.mem_closure_iff.mp hx r hr
   rcases Set.mem_iUnion.mp hy with ⟨m, a, rfl⟩
   exact ⟨j m a, Metric.mem_ball.mpr (by rwa [Subtype.dist_eq, dist_comm]),
@@ -1238,8 +1238,9 @@ private lemma exists_cls_approx_witness
   have hdef_ex : defFactor.IsExistential :=
     .of_isQuantifierFree (.connective _ _ _ fun _ ↦ defectFormula_isQuantifierFree F_i Λ)
   choose γ hγ_ex hγ_eval using fun p : { r // r ∈ Ψ } ↦
-    (p.1.hex.rename fun j ↦ (algClosureFinset F_i Λ).equivFin
-      ⟨p.1.tup j, hΨ_mem p.1 p.2 j⟩).exists_max_zero_sub_const (p.1.form.eval M p.1.tup - ε / 2)
+    (p.val.hex.rename fun j ↦ (algClosureFinset F_i Λ).equivFin
+      ⟨p.val.tup j, hΨ_mem p.val p.property j⟩).exists_max_zero_sub_const
+          (p.val.form.eval M p.val.tup - ε / 2)
   obtain ⟨χ, hχ_ex, hχ_prop⟩ := exists_isExistential_listMin hdef_ex (Ψ.attach.toList.map γ)
     fun _ hm ↦ by rcases List.mem_map.mp hm with ⟨p, _, rfl⟩; exact hγ_ex p
   let σ_i : CStarSentence := closeSSup χ
@@ -1283,8 +1284,9 @@ private lemma exists_cls_approx_witness
       rcases List.mem_map.mp hm with ⟨p, _, rfl⟩
       rw [hγ_eval p M (canonTuple F_i Λ) (norm_canonTuple_le F_i Λ), CStarFormula.eval_rename]
       have htup : (canonTuple F_i Λ ∘ fun j ↦ (algClosureFinset F_i Λ).equivFin
-          ⟨p.1.tup j, hΨ_mem p.1 p.2 j⟩) = p.1.tup :=
-        funext fun j ↦ canonTuple_apply_of_norm_le_one F_i Λ (hΨ_mem p.1 p.2 j) (p.1.htup j)
+          ⟨p.val.tup j, hΨ_mem p.val p.property j⟩) = p.val.tup :=
+        funext fun j ↦ canonTuple_apply_of_norm_le_one F_i Λ (hΨ_mem p.val p.property j)
+            (p.val.htup j)
       rw [htup]; exact le_max_of_le_right (by linarith)
   linarith
 

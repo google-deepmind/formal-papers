@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Statistics.Nonparametric.SignedRank
+public import PaperLib.Statistics.Resampling.PermutationTest
 public import Mathlib.GroupTheory.GroupAction.Basic
 public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.MeasureTheory.Group.Measure
@@ -8,8 +9,6 @@ public import Mathlib.MeasureTheory.Measure.MeasureSpaceDef
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Distributions.Binomial.Tail
 
-import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.MeasureTheory.Measure.Count
 import Mathlib.Tactic.FinCases
 
@@ -26,9 +25,11 @@ coordinatewise sign-flip invariance.
 ## Main declarations
 
 - `ProbabilityTheory.groupRandomizationPValue`, `ProbabilityTheory.groupRandomizationPValue_def`,
+  `ProbabilityTheory.groupRandomizationPValue_eq_randomizationPValue`,
   `ProbabilityTheory.card_filter_groupRandomizationPValue_le`,
   `ProbabilityTheory.measureReal_groupRandomizationPValue_le`: general finite-group orbit
-  randomization $p$-value, deterministic orbit-average super-uniformity, and null calibration.
+  randomization $p$-value (factored onto `ProbabilityTheory.randomizationPValue`), deterministic
+  orbit-average super-uniformity, and null calibration.
 - `ProbabilityTheory.coordSignFlip`, `ProbabilityTheory.isSignFlipInvariant_iff_map_coordSignFlip`,
   `ProbabilityTheory.IsGlobalSignFlipInvariant`,
   `ProbabilityTheory.isGlobalSignFlipInvariant_iff_isNegInvariant`,
@@ -55,6 +56,12 @@ coordinatewise sign-flip invariance.
   `ProbabilityTheory.exists_isGlobalSignFlipInvariant_pairedWilcoxon_violation`: global sign-flip
   randomization test and a permutation-coupled counterexample separating global from coordinatewise
   sign-flip invariance.
+
+## References
+
+* Angel Reyero-Lobo, Bertrand Thirion, Pierre Neuvial, *Semi-knockoffs: a model-agnostic
+  conditional independence testing method with finite-sample guarantees*, arXiv:2601.23124
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,113 +75,72 @@ namespace ProbabilityTheory
 
 section GroupRandomization
 
-private lemma measurable_card_filter_univ {α ι : Type*} [MeasurableSpace α] [Fintype ι]
-    {P : α → ι → Prop} [∀ a i, Decidable (P a i)] (hP : ∀ i, MeasurableSet {a : α | P a i}) :
-    Measurable fun a : α ↦ (Finset.univ.filter fun i : ι ↦ P a i).card := by
-  have hsum : (fun a : α ↦ (Finset.univ.filter fun i : ι ↦ P a i).card) =
-      fun a ↦ ∑ i : ι, if P a i then 1 else 0 := by
-    ext a; simp [Finset.sum_boole]
-  rw [hsum]
-  exact Finset.measurable_sum Finset.univ fun i _ ↦
-    Measurable.ite (hP i) measurable_const measurable_const
-
-private lemma card_self_rank_le {ι : Type*} [Fintype ι] (f : ι → ℝ) {c : ℝ} (hc : 0 ≤ c) :
-    ((Finset.univ.filter fun i : ι ↦
-        ((Finset.univ.filter fun j : ι ↦ f i ≤ f j).card : ℝ) ≤ c).card : ℝ) ≤ c := by
-  let S := Finset.univ.filter fun i : ι ↦ ((Finset.univ.filter fun j : ι ↦ f i ≤ f j).card : ℝ) ≤ c
-  change (S.card : ℝ) ≤ c
-  rcases S.eq_empty_or_nonempty with hS | hS
-  · simpa [hS] using hc
-  · obtain ⟨i₀, hi₀S, hi₀_min⟩ := S.exists_min_image f hS
-    have hsub : S ⊆ Finset.univ.filter fun j : ι ↦ f i₀ ≤ f j := fun j hj ↦ by
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      exact hi₀_min j hj
-    exact (Nat.cast_le.2 (Finset.card_le_card hsub)).trans (Finset.mem_filter.1 hi₀S).2
-
 /-- Finite-group randomization $p$-value
-$p_G(T; x) = |\{g \in G : T(x) \le T(g \cdot x)\}| / |G|$. -/
+$p_G(T; x) = |\{g \in G : T(x) \le T(g \cdot x)\}| / |G|$, factored onto
+`ProbabilityTheory.randomizationPValue`. -/
 def groupRandomizationPValue (G : Type*) [Group G] [Fintype G] {𝒳 : Type*} [MulAction G 𝒳]
     (T : 𝒳 → ℝ) (x : 𝒳) : ℝ :=
-  ((Finset.univ.filter fun g : G ↦ T x ≤ T (g • x)).card : ℝ) / (Fintype.card G : ℝ)
+  randomizationPValue G T x
+
+/-- Compatibility identity identifying `ProbabilityTheory.groupRandomizationPValue` with
+`ProbabilityTheory.randomizationPValue`. -/
+theorem groupRandomizationPValue_eq_randomizationPValue (G : Type*) [Group G] [Fintype G]
+    {𝒳 : Type*} [MulAction G 𝒳] (T : 𝒳 → ℝ) (x : 𝒳) :
+    groupRandomizationPValue G T x = randomizationPValue G T x := by
+  rfl
 
 /-- Definitional equation for `ProbabilityTheory.groupRandomizationPValue`. -/
-lemma groupRandomizationPValue_def (G : Type*) [Group G] [Fintype G] {𝒳 : Type*} [MulAction G 𝒳]
-    (T : 𝒳 → ℝ) (x : 𝒳) :
+lemma groupRandomizationPValue_def (G : Type*) [Group G] [Fintype G] {𝒳 : Type*}
+    [MulAction G 𝒳] (T : 𝒳 → ℝ) (x : 𝒳) :
     groupRandomizationPValue G T x =
-      ((Finset.univ.filter fun g : G ↦ T x ≤ T (g • x)).card : ℝ) / (Fintype.card G : ℝ) := by rfl
+      ((Finset.univ.filter fun g : G ↦ T x ≤ T (g • x)).card : ℝ) /
+        (Fintype.card G : ℝ) := by
+  classical
+  rw [groupRandomizationPValue, randomizationPValue_def, orbitGeCount_def]
 
 /-- For a constant statistic, `ProbabilityTheory.groupRandomizationPValue` equals `1`. -/
 @[simp]
-theorem groupRandomizationPValue_const (G : Type*) [Group G] [Fintype G] {𝒳 : Type*} [MulAction G 𝒳]
-    (c : ℝ) (x : 𝒳) : groupRandomizationPValue G (fun _ ↦ c) x = 1 := by
-  rw [groupRandomizationPValue_def, Finset.filter_true_of_mem fun _ _ ↦ le_rfl, Finset.card_univ,
-    div_self (Nat.cast_ne_zero.2 Fintype.card_ne_zero)]
+theorem groupRandomizationPValue_const (G : Type*) [Group G] [Fintype G] {𝒳 : Type*}
+    [MulAction G 𝒳] (c : ℝ) (x : 𝒳) : groupRandomizationPValue G (fun _ ↦ c) x = 1 :=
+  randomizationPValue_const G c x
 
-/-- Because $1_G \cdot x = x$, `ProbabilityTheory.groupRandomizationPValue` is at least `|G|⁻¹`. -/
+/-- Because $1_G \cdot x = x$, `ProbabilityTheory.groupRandomizationPValue` is at least
+`|G|⁻¹`. -/
 theorem inv_card_le_groupRandomizationPValue (G : Type*) [Group G] [Fintype G] {𝒳 : Type*}
     [MulAction G 𝒳] (T : 𝒳 → ℝ) (x : 𝒳) :
-    (Fintype.card G : ℝ)⁻¹ ≤ groupRandomizationPValue G T x := by
-  rw [groupRandomizationPValue_def, ← one_div]
-  have h1 : 1 ≤ (Finset.univ.filter fun g : G ↦ T x ≤ T (g • x)).card :=
-    Finset.one_le_card.2 ⟨1, Finset.mem_filter.2 ⟨Finset.mem_univ _, by rw [one_smul]⟩⟩
-  exact div_le_div_of_nonneg_right (by exact_mod_cast h1) (Nat.cast_nonneg _)
+    (Fintype.card G : ℝ)⁻¹ ≤ groupRandomizationPValue G T x :=
+  inv_card_le_randomizationPValue G T x
 
 /-- Nonnegativity of `ProbabilityTheory.groupRandomizationPValue`. -/
 theorem groupRandomizationPValue_nonneg (G : Type*) [Group G] [Fintype G] {𝒳 : Type*}
-    [MulAction G 𝒳] (T : 𝒳 → ℝ) (x : 𝒳) : 0 ≤ groupRandomizationPValue G T x := by
-  rw [groupRandomizationPValue_def]; positivity
+    [MulAction G 𝒳] (T : 𝒳 → ℝ) (x : 𝒳) : 0 ≤ groupRandomizationPValue G T x :=
+  randomizationPValue_nonneg G T x
 
 /-- Upper bound `groupRandomizationPValue G T x ≤ 1`. -/
 theorem groupRandomizationPValue_le_one (G : Type*) [Group G] [Fintype G] {𝒳 : Type*}
-    [MulAction G 𝒳] (T : 𝒳 → ℝ) (x : 𝒳) : groupRandomizationPValue G T x ≤ 1 := by
-  rw [groupRandomizationPValue_def, div_le_one (Nat.cast_pos.2 Fintype.card_pos)]
-  exact_mod_cast Finset.card_filter_le Finset.univ _
-
-private lemma groupRandomizationPValue_smul_eq (G : Type*) [Group G] [Fintype G] {𝒳 : Type*}
-    [MulAction G 𝒳] (T : 𝒳 → ℝ) (x : 𝒳) (h : G) :
-    groupRandomizationPValue G T (h • x) =
-      ((Finset.univ.filter fun k : G ↦ T (h • x) ≤ T (k • x)).card : ℝ) /
-        (Fintype.card G : ℝ) := by
-  rw [groupRandomizationPValue_def]
-  congr 2
-  refine Finset.card_bij (fun g _ ↦ g * h)
-    (fun g hg ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, by
-      rw [mul_smul]; exact (Finset.mem_filter.1 hg).2⟩)
-    (fun _ _ _ _ heq ↦ mul_right_cancel heq)
-    (fun k hk ↦ ⟨k * h⁻¹, Finset.mem_filter.2 ⟨Finset.mem_univ _, by
-      rw [← mul_smul, inv_mul_cancel_right]; exact (Finset.mem_filter.1 hk).2⟩,
-      inv_mul_cancel_right k h⟩)
+    [MulAction G 𝒳] (T : 𝒳 → ℝ) (x : 𝒳) : groupRandomizationPValue G T x ≤ 1 :=
+  randomizationPValue_le_one G T x
 
 /-- Deterministic orbit-average validity: along any $G$-orbit, at most $\alpha |G|$ elements
 satisfy $p_G(T; h \cdot x) \le \alpha$. -/
 theorem card_filter_groupRandomizationPValue_le (G : Type*) [Group G] [Fintype G]
     {𝒳 : Type*} [MulAction G 𝒳] (T : 𝒳 → ℝ) (x : 𝒳) {α : ℝ} (hα : 0 ≤ α) :
-    ((Finset.univ.filter fun h : G ↦ groupRandomizationPValue G T (h • x) ≤ α).card : ℝ) ≤
+    ((Finset.univ.filter fun h : G ↦
+        groupRandomizationPValue G T (h • x) ≤ α).card : ℝ) ≤
       α * (Fintype.card G : ℝ) := by
-  have hGpos : (0 : ℝ) < Fintype.card G := Nat.cast_pos.2 Fintype.card_pos
-  have hiff : ∀ h : G, groupRandomizationPValue G T (h • x) ≤ α ↔
-      ((Finset.univ.filter fun k : G ↦ T (h • x) ≤ T (k • x)).card : ℝ) ≤
-        α * (Fintype.card G : ℝ) := fun h ↦ by
-    rw [groupRandomizationPValue_smul_eq, div_le_iff₀ hGpos]
-  simp_rw [hiff]
-  exact card_self_rank_le (fun h : G ↦ T (h • x)) (mul_nonneg hα hGpos.le)
+  simp_rw [groupRandomizationPValue_eq_randomizationPValue]
+  convert card_randomizationPValue_smul_le G T x hα
 
 /-- Measurability of `ProbabilityTheory.groupRandomizationPValue G T` for measurable `T`. -/
 @[fun_prop]
 theorem measurable_groupRandomizationPValue (G : Type*) [Group G] [Fintype G] {𝒳 : Type*}
     [MeasurableSpace 𝒳] [MulAction G 𝒳] [MeasurableConstSMul G 𝒳]
-    {T : 𝒳 → ℝ} (hT : Measurable T) : Measurable (groupRandomizationPValue G T) := by
-  have hcomp : groupRandomizationPValue G T =
-      fun x ↦ ((Finset.univ.filter fun g : G ↦ T x ≤ T (g • x)).card : ℝ) /
-        (Fintype.card G : ℝ) := by rfl
-  rw [hcomp]
-  exact ((measurable_from_top (f := (Nat.cast : ℕ → ℝ))).comp
-    (measurable_card_filter_univ fun g ↦
-      measurableSet_le hT (hT.comp (measurable_const_smul g)))).div_const _
+    {T : 𝒳 → ℝ} (hT : Measurable T) : Measurable (groupRandomizationPValue G T) :=
+  measurable_randomizationPValue G hT
 
 /-- Null Type I error calibration for `ProbabilityTheory.groupRandomizationPValue`: if the law of
-`X` under `μ` is $G$-invariant, then `μ.real {ω | groupRandomizationPValue G T (X ω) ≤ α} ≤ α`
-for every `0 ≤ α`. -/
+`X` under `μ` is $G$-invariant, then
+`μ.real {ω | groupRandomizationPValue G T (X ω) ≤ α} ≤ α` for every `0 ≤ α`. -/
 theorem measureReal_groupRandomizationPValue_le (G : Type*) [Group G] [Fintype G]
     {Ω 𝒳 : Type*} [MeasurableSpace Ω] [MeasurableSpace 𝒳] [MulAction G 𝒳]
     [MeasurableConstSMul G 𝒳] {X : Ω → 𝒳} {T : 𝒳 → ℝ} {μ : Measure Ω}
@@ -182,33 +148,19 @@ theorem measureReal_groupRandomizationPValue_le (G : Type*) [Group G] [Fintype G
     (hinv : ∀ g : G, Measure.map (fun ω ↦ g • X ω) μ = Measure.map X μ)
     {α : ℝ} (hα : 0 ≤ α) :
     μ.real {ω | groupRandomizationPValue G T (X ω) ≤ α} ≤ α := by
-  have hGpos : (0 : ℝ) < Fintype.card G := Nat.cast_pos.2 Fintype.card_pos
-  let E : Set 𝒳 := {x | groupRandomizationPValue G T x ≤ α}
-  have hE : MeasurableSet E :=
-    measurableSet_le (measurable_groupRandomizationPValue G hT) measurable_const
-  have hmeas_g : ∀ g : G, Measurable fun ω ↦ g • X ω :=
-    fun g ↦ (measurable_const_smul g).comp hX
-  have hreal_g : ∀ g : G, μ.real ((fun ω ↦ g • X ω) ⁻¹' E) = μ.real (X ⁻¹' E) := fun g ↦ by
-    rw [Measure.real, Measure.real, ← Measure.map_apply (hmeas_g g) hE,
-      ← Measure.map_apply hX hE, hinv g]
-  have hint : ∀ g : G, Integrable (((fun ω ↦ g • X ω) ⁻¹' E).indicator (1 : Ω → ℝ)) μ :=
-    fun g ↦ (integrable_const (1 : ℝ)).indicator (hE.preimage (hmeas_g g))
-  have hsum : (Fintype.card G : ℝ) * μ.real (X ⁻¹' E) =
-      ∫ ω, (∑ g : G, ((fun ω ↦ g • X ω) ⁻¹' E).indicator (1 : Ω → ℝ) ω) ∂μ := by
-    rw [show (Fintype.card G : ℝ) * μ.real (X ⁻¹' E) =
-          ∑ g : G, μ.real ((fun ω ↦ g • X ω) ⁻¹' E) by simp [hreal_g],
-      Finset.sum_congr rfl fun g _ ↦ (integral_indicator_one (hE.preimage (hmeas_g g))).symm,
-      ← integral_finsetSum Finset.univ fun g _ ↦ hint g]
-  have hconst : ∫ _ω : Ω, α * (Fintype.card G : ℝ) ∂μ = α * (Fintype.card G : ℝ) := by simp
-  have hle : ∫ ω, (∑ g : G, ((fun ω ↦ g • X ω) ⁻¹' E).indicator (1 : Ω → ℝ) ω) ∂μ ≤
-      α * (Fintype.card G : ℝ) := by
-    refine (integral_mono (integrable_finsetSum Finset.univ fun g _ ↦ hint g)
-      (integrable_const _) fun ω ↦ ?_).trans_eq hconst
-    simpa [E, Set.indicator_apply, Finset.sum_boole] using
-      card_filter_groupRandomizationPValue_le G T (X ω) hα
-  change μ.real (X ⁻¹' E) ≤ α
-  have hmul : (Fintype.card G : ℝ) * μ.real (X ⁻¹' E) ≤ (Fintype.card G : ℝ) * α := by linarith
-  exact le_of_mul_le_mul_left hmul hGpos
+  have _ : IsProbabilityMeasure (Measure.map X μ) :=
+    ⟨by rw [Measure.map_apply hX MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+  have hlaw : IsGroupInvariantLaw G (Measure.map X μ) := fun g ↦ by
+    rw [Measure.map_map (measurable_const_smul g) hX]
+    exact hinv g
+  have hset : μ.real {ω | groupRandomizationPValue G T (X ω) ≤ α} =
+      (Measure.map X μ).real {x | randomizationPValue G T x ≤ α} := by
+    have hm : MeasurableSet {x : 𝒳 | randomizationPValue G T x ≤ α} :=
+      measurableSet_le (measurable_randomizationPValue G hT) measurable_const
+    rw [Measure.real, Measure.real, Measure.map_apply hX hm]
+    rfl
+  rw [hset]
+  exact measureReal_randomizationPValue_le G hlaw hT hα
 
 end GroupRandomization
 
@@ -347,24 +299,6 @@ private lemma isSignFlipInvariant_neg {Ω : Type*} [MeasurableSpace Ω] {n : ℕ
   have h2 : (fun ω ↦ -D ω) = (Neg.neg : (Fin n → ℝ) → (Fin n → ℝ)) ∘ D := by rfl
   rw [h1, h2, ← Measure.map_map measurable_neg hmeas, h ε hε, Measure.map_map measurable_neg hD]
 
-private lemma intUnits_smul_real_eq (u : ℤˣ) (x : ℝ) :
-    u • x = if u = -1 then -x else x := by
-  rcases Int.isUnit_eq_one_or u.isUnit with h | h
-  · have hu : u = 1 := Units.ext h
-    subst hu; simp
-  · have hu : u = -1 := Units.ext h
-    subst hu; simp [Units.smul_def]
-
-private instance instMeasurableConstSMulUnitsReal : MeasurableConstSMul ℤˣ ℝ where
-  measurable_const_smul u := by
-    simp_rw [intUnits_smul_real_eq]
-    split_ifs
-    exacts [measurable_neg, measurable_id]
-
-private instance instMeasurableConstSMulSignFlipPi (n : ℕ) :
-    MeasurableConstSMul (Fin n → ℤˣ) (Fin n → ℝ) where
-  measurable_const_smul u := measurable_pi_iff.2 fun i ↦ (measurable_pi_apply i).const_smul (u i)
-
 private def signFlipEquiv (n : ℕ) : Finset (Fin n) ≃ (Fin n → ℤˣ) where
   toFun s i := if i ∈ s then -1 else 1
   invFun u := Finset.univ.filter fun i ↦ u i = -1
@@ -418,6 +352,17 @@ private lemma measureReal_twoSidedPValue_le_of_oneSided {Ω : Type*} [Measurable
     exact ((measureReal_mono hsub).trans (measureReal_union_le _ _)).trans (by linarith)
 
 end SignFlipInvariance
+
+private lemma measurable_card_filter_univ {α ι : Type*} [MeasurableSpace α] [Fintype ι]
+    {P : α → ι → Prop} [∀ a i, Decidable (P a i)]
+    (hP : ∀ i, MeasurableSet {a : α | P a i}) :
+    Measurable fun a : α ↦ (Finset.univ.filter fun i : ι ↦ P a i).card := by
+  have hsum : (fun a : α ↦ (Finset.univ.filter fun i : ι ↦ P a i).card) =
+      fun a ↦ ∑ i : ι, if P a i then 1 else 0 := by
+    ext a; simp [Finset.sum_boole]
+  rw [hsum]
+  exact Finset.measurable_sum Finset.univ fun i _ ↦
+    Measurable.ite (hP i) measurable_const measurable_const
 
 section PairedSignTest
 
@@ -1353,7 +1298,7 @@ theorem exists_isGlobalSignFlipInvariant_pairedWilcoxon_violation.{u} :
       intro s hs
       rw [Finset.mem_singleton]
       by_contra hs_ne
-      obtain ⟨i₀, hi₀⟩ := Finset.nonempty_iff_ne_empty.2 hs_ne
+      obtain ⟨i₀, hi₀⟩ := Finset.ne_empty_iff_nonempty.1 hs_ne
       have hle : pairedWilcoxonStat (D ⟨0, k⟩) ≤
           pairedWilcoxonStat (coordSignFlip s (D ⟨0, k⟩)) := (Finset.mem_filter.1 hs).2
       have hsum_eq : pairedWilcoxonStat (D ⟨0, k⟩) = ∑ i : Fin 3, absMidRank (D ⟨0, k⟩) i := by

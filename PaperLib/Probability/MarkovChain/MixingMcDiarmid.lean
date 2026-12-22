@@ -42,6 +42,12 @@ state space `V`, reusing `ProbabilityTheory.tvDistVec` from
   Paulin's Markov chain McDiarmid inequalities.
 - `ProbabilityTheory.exists_counterexample_literal_mixingTime_mcdiarmid`:
   two-state reversible chain counterexample refuting the unscaled `mixingTime A μ (1 / 4)` factor.
+
+## References
+
+* Alec Koppel, Amrit Singh Bedi, Bhargav Ganguly, Vaneet Aggarwal, *Convergence Rates of
+  Average-Reward Multi-agent Reinforcement Learning via Randomized Linear Programming*,
+  arXiv:2110.12929 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -452,9 +458,9 @@ private def finFunCastEquiv {L₁ L₂ : ℕ} (h : L₁ = L₂) : (Fin L₁ → 
 private theorem abs_sub_le_sum_of_bounded_diff {L : ℕ} {g : (Fin L → V) → ℝ} {c : Fin L → ℝ}
     (hbd : ∀ x y : Fin L → V, ∀ i : Fin L, (∀ j, j ≠ i → x j = y j) → |g x - g y| ≤ c i)
     (x y : Fin L → V) : |g x - g y| ≤ ∑ i : Fin L, c i := by
-  let hybrid : Fin (L + 1) → Fin L → V := fun k j ↦ if j.1 < k.1 then x j else y j
+  let hybrid : Fin (L + 1) → Fin L → V := fun k j ↦ if j.val < k.val then x j else y j
   have htel (k : ℕ) (hk : k ≤ L) : g (hybrid ⟨k, Nat.lt_succ_of_le hk⟩) - g y =
-      ∑ i : Fin L, if i.1 < k then g (hybrid i.succ) - g (hybrid i.castSucc) else 0 := by
+      ∑ i : Fin L, if i.val < k then g (hybrid i.succ) - g (hybrid i.castSucc) else 0 := by
     induction k with
     | zero =>
       rw [show hybrid ⟨0, Nat.lt_succ_of_le hk⟩ = y from funext fun j ↦ by simp [hybrid], sub_self]
@@ -462,27 +468,27 @@ private theorem abs_sub_le_sum_of_bounded_diff {L : ℕ} {g : (Fin L → V) → 
     | succ k ih =>
       have hkL : k < L := hk
       have hpt (i : Fin L) :
-          (if i.1 < k + 1 then g (hybrid i.succ) - g (hybrid i.castSucc) else 0) =
-            (if i.1 < k then g (hybrid i.succ) - g (hybrid i.castSucc) else 0) +
+          (if i.val < k + 1 then g (hybrid i.succ) - g (hybrid i.castSucc) else 0) =
+            (if i.val < k then g (hybrid i.succ) - g (hybrid i.castSucc) else 0) +
               (if i = ⟨k, hkL⟩ then g (hybrid i.succ) - g (hybrid i.castSucc) else 0) := by
         by_cases hik : i = ⟨k, hkL⟩
         · subst hik; simp
-        · have : i.1 ≠ k := fun h ↦ hik (Fin.ext h)
+        · have : i.val ≠ k := fun h ↦ hik (Fin.ext h)
           simp only [hik, ↓reduceIte, add_zero]; split_ifs <;> first | rfl | omega
-      have hsum : (∑ i : Fin L, if i.1 < k + 1 then g (hybrid i.succ) - g (hybrid i.castSucc)
-            else 0) = (∑ i : Fin L, if i.1 < k then g (hybrid i.succ) - g (hybrid i.castSucc)
+      have hsum : (∑ i : Fin L, if i.val < k + 1 then g (hybrid i.succ) - g (hybrid i.castSucc)
+            else 0) = (∑ i : Fin L, if i.val < k then g (hybrid i.succ) - g (hybrid i.castSucc)
             else 0) + (g (hybrid ⟨k + 1, Nat.lt_succ_of_le hk⟩) -
               g (hybrid ⟨k, Nat.lt_succ_of_le (Nat.le_of_lt hkL)⟩)) := by
         simp_rw [hpt, Finset.sum_add_distrib, Finset.sum_ite_eq', ite_eq_left (Finset.mem_univ _)]
         rfl
       linarith [ih (Nat.le_of_lt hkL)]
   have hfull := htel L le_rfl
-  rw [show hybrid ⟨L, Nat.lt_succ_self L⟩ = x from funext fun j ↦ by simp [hybrid, j.2]] at hfull
+  rw [show hybrid ⟨L, Nat.lt_succ_self L⟩ = x from funext fun j ↦ by simp [hybrid, j.isLt]] at hfull
   rw [show g x - g y = ∑ i : Fin L, (g (hybrid i.succ) - g (hybrid i.castSucc)) by
     simpa [Fin.is_lt] using hfull]
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
   refine hbd (hybrid i.succ) (hybrid i.castSucc) i fun j hj ↦ ?_
-  have : j.1 ≠ i.1 := fun h ↦ hj (Fin.ext h)
+  have : j.val ≠ i.val := fun h ↦ hj (Fin.ext h)
   simp only [hybrid, Fin.val_succ, Fin.val_castSucc]; split_ifs <;> first | rfl | omega
 private theorem bd_append_left {a b : ℕ} {g : (Fin (a + b) → V) → ℝ} {c : Fin (a + b) → ℝ}
     (hbd : ∀ w w' i, (∀ j, j ≠ i → w j = w' j) → |g w - g w'| ≤ c i) (v : Fin b → V) :
@@ -702,8 +708,8 @@ private theorem abs_condSuffixExp_sub_le [DecidableEq V] {A : Matrix V V ℝ}
     ∀ (q : ℕ) (g : (Fin (q * (t₀ + 1)) → V) → ℝ) (c : Fin (q * (t₀ + 1)) → ℝ),
       (∀ i, 0 ≤ c i) → (∀ w w' i, (∀ j, j ≠ i → w j = w' j) → |g w - g w'| ≤ c i) →
       ∀ x x' : V, |condSuffixExp A x g - condSuffixExp A x' g| ≤
-        ∑ r : Fin q, pairwiseMixingDist A (t₀ + 1) ^ r.1 *
-          ∑ j : Fin (t₀ + 1), c ⟨r.1 * (t₀ + 1) + j.1, by nlinarith [r.2, j.2]⟩ := by
+        ∑ r : Fin q, pairwiseMixingDist A (t₀ + 1) ^ r.val *
+          ∑ j : Fin (t₀ + 1), c ⟨r.val * (t₀ + 1) + j.val, by nlinarith [r.isLt, j.isLt]⟩ := by
   intro q; induction q with
   | zero =>
     intro g c _ _ x x'
@@ -734,7 +740,8 @@ private theorem abs_condSuffixExp_sub_le [DecidableEq V] {A : Matrix V V ℝ}
       (Finset.sum_congr rfl fun u _ ↦ hJ_row u).trans (sum_suffixWeight_eq_one hA_row x t)
     let S0 : ℝ := ∑ j : Fin t, c' (Fin.castAdd (q * t) j)
     let Stail : ℝ :=
-      ∑ r : Fin q, ε ^ r.1 * ∑ j : Fin t, c' (Fin.natAdd t ⟨r.1 * t + j.1, by nlinarith [r.2, j.2]⟩)
+      ∑ r : Fin q, ε ^ r.val * ∑ j : Fin t, c' (Fin.natAdd t ⟨r.val * t +
+          j.val, by nlinarith [r.isLt, j.isLt]⟩)
     have hStail_nonneg : 0 ≤ Stail := Finset.sum_nonneg fun r _ ↦
       mul_nonneg (pow_nonneg (pairwiseMixingDist_nonneg A t) _)
         (Finset.sum_nonneg fun _ _ ↦ hc_nonneg _)
@@ -789,24 +796,25 @@ private theorem abs_condSuffixExp_sub_le [DecidableEq V] {A : Matrix V V ℝ}
       exact Finset.sum_congr rfl fun j _ ↦ by congr 1
     · rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun r _ ↦ ?_
       simp only [Fin.val_succ, pow_succ', mul_assoc]
-      change ε * (ε ^ r.1 * ∑ j : Fin t, c' (Fin.natAdd t ⟨r.1 * t + j.1, _⟩)) =
-        ε * (ε ^ r.1 * ∑ j : Fin t, c ⟨(r.1 + 1) * t + j.1, _⟩)
+      change ε * (ε ^ r.val * ∑ j : Fin t, c' (Fin.natAdd t ⟨r.val * t + j.val, _⟩)) =
+        ε * (ε ^ r.val * ∑ j : Fin t, c ⟨(r.val + 1) * t + j.val, _⟩)
       congr 2; refine Finset.sum_congr rfl fun j _ ↦ ?_
       dsimp only [c']; congr 1; ext; simp only [Fin.val_cast, Fin.val_natAdd]; ring
 end FiniteSums
 
 section SchurAndBlockMGF
 private theorem sum_schur_osc_sq_le {m : ℕ} {ε : ℝ} (hε0 : 0 ≤ ε) (hε1 : ε < 1) (C : Fin m → ℝ) :
-    ∑ k : Fin m, (C k + ∑ j : Fin m, if k.1 < j.1 then ε ^ (j.1 - k.1 - 1) * C j else 0) ^ 2 ≤
+    ∑ k : Fin m, (C k +
+        ∑ j : Fin m, if k.val < j.val then ε ^ (j.val - k.val - 1) * C j else 0) ^ 2 ≤
       ((2 - ε) / (1 - ε)) ^ 2 * ∑ k : Fin m, C k ^ 2 := by
   let K : Fin m → Fin m → ℝ := fun k j ↦
-    if k = j then 1 else if k.1 < j.1 then ε ^ (j.1 - k.1 - 1) else 0
+    if k = j then 1 else if k.val < j.val then ε ^ (j.val - k.val - 1) else 0
   have hK_nonneg (k j : Fin m) : 0 ≤ K k j := by
     dsimp only [K]; split_ifs <;> [exact zero_le_one; exact pow_nonneg hε0 _; exact le_rfl]
   have hD_eq (k : Fin m) : C k + ∑ j : Fin m,
-      (if k.1 < j.1 then ε ^ (j.1 - k.1 - 1) * C j else 0) = ∑ j : Fin m, K k j * C j := by
+      (if k.val < j.val then ε ^ (j.val - k.val - 1) * C j else 0) = ∑ j : Fin m, K k j * C j := by
     rw [show ∑ j : Fin m, K k j * C j = (∑ j : Fin m, if k = j then C j else 0) +
-          (∑ j : Fin m, if k.1 < j.1 then ε ^ (j.1 - k.1 - 1) * C j else 0) by
+          (∑ j : Fin m, if k.val < j.val then ε ^ (j.val - k.val - 1) * C j else 0) by
       rw [← Finset.sum_add_distrib]; refine Finset.sum_congr rfl fun j _ ↦ ?_
       dsimp only [K]; by_cases hkj : k = j <;>
         [simp [hkj]; (simp only [hkj, ↓reduceIte, zero_add]; split_ifs <;> ring)]]; simp
@@ -824,20 +832,20 @@ private theorem sum_schur_osc_sq_le {m : ℕ} {ε : ℝ} (hε0 : 0 ≤ ε) (hε1
       (fun _ _ _ ↦ pow_nonneg hε0 _)).trans hgeom)
   have hrow (k : Fin m) : ∑ j : Fin m, K k j ≤ (2 - ε) / (1 - ε) := by
     rw [← hR, show ∑ j : Fin m, K k j =
-        1 + ∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ k.1 < j.1), ε ^ (j.1 - k.1 - 1) by
+        1 + ∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ k.val < j.val), ε ^ (j.val - k.val - 1) by
       rw [Finset.sum_filter, show (1 : ℝ) = ∑ j : Fin m, if k = j then (1 : ℝ) else 0 by
         rw [Finset.sum_ite_eq, ite_eq_left (Finset.mem_univ k)], ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun j _ ↦ ?_; dsimp only [K]; by_cases hkj : k = j <;> simp [hkj]]
-    gcongr; exact hsum_sub _ (fun j ↦ j.1 - k.1 - 1) (fun j₁ hj₁ j₂ hj₂ _ ↦ by
+    gcongr; exact hsum_sub _ (fun j ↦ j.val - k.val - 1) (fun j₁ hj₁ j₂ hj₂ _ ↦ by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj₁ hj₂; ext; omega)
       (fun j hj ↦ by simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj; omega)
   have hcol (j : Fin m) : ∑ k : Fin m, K k j ≤ (2 - ε) / (1 - ε) := by
     rw [← hR, show ∑ k : Fin m, K k j =
-        1 + ∑ k ∈ Finset.univ.filter (fun k : Fin m ↦ k.1 < j.1), ε ^ (j.1 - k.1 - 1) by
+        1 + ∑ k ∈ Finset.univ.filter (fun k : Fin m ↦ k.val < j.val), ε ^ (j.val - k.val - 1) by
       rw [Finset.sum_filter, show (1 : ℝ) = ∑ k : Fin m, if k = j then (1 : ℝ) else 0 by
         rw [Finset.sum_ite_eq', ite_eq_left (Finset.mem_univ j)], ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun k _ ↦ ?_; dsimp only [K]; by_cases hkj : k = j <;> simp [hkj]]
-    gcongr; exact hsum_sub _ (fun k ↦ j.1 - k.1 - 1) (fun k₁ hk₁ k₂ hk₂ _ ↦ by
+    gcongr; exact hsum_sub _ (fun k ↦ j.val - k.val - 1) (fun k₁ hk₁ k₂ hk₂ _ ↦ by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk₁ hk₂; ext; omega)
       (fun k hk ↦ by simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk; omega)
   simp_rw [hD_eq]
@@ -880,9 +888,10 @@ private theorem sum_weight_mul_exp_sub_le {α : Type*} [Fintype α]
     (measurable_of_countable X).aemeasurable hosc lam
   rw [hint, hint] at hhoeff; refine hhoeff.trans (le_of_eq ?_); congr 1; ring
 private noncomputable def blockOsc {q t₀ : ℕ} (ε : ℝ) (c : Fin (q * (t₀ + 1)) → ℝ) (k : Fin q) :
-    ℝ := (∑ j : Fin (t₀ + 1), c ⟨k.1 * (t₀ + 1) + j.1, by nlinarith [k.2, j.2]⟩) +
-  ∑ r : Fin q, if k.1 < r.1 then
-    ε ^ (r.1 - k.1 - 1) * ∑ j : Fin (t₀ + 1), c ⟨r.1 * (t₀ + 1) + j.1, by nlinarith [r.2, j.2]⟩
+    ℝ := (∑ j : Fin (t₀ + 1), c ⟨k.val * (t₀ + 1) + j.val, by nlinarith [k.isLt, j.isLt]⟩) +
+  ∑ r : Fin q, if k.val < r.val then
+    ε ^ (r.val - k.val - 1) * ∑ j : Fin (t₀ + 1), c ⟨r.val * (t₀ + 1) +
+        j.val, by nlinarith [r.isLt, j.isLt]⟩
   else 0
 private theorem abs_first_block_cond_sub_le {V : Type*} [Fintype V] [DecidableEq V]
     {A : Matrix V V ℝ} (hA_nonneg : ∀ u v, 0 ≤ A u v) (hA_row : ∀ u, ∑ v, A u v = 1)
@@ -922,8 +931,8 @@ private theorem blockOsc_tail_eq {q t₀ : ℕ} (ε : ℝ) (c : Fin ((q + 1) * (
     blockOsc ε (fun k : Fin (q * (t₀ + 1)) ↦ c (Fin.cast hlen (Fin.natAdd (t₀ + 1) k))) r =
       blockOsc ε c r.succ := by
   have hC (s : Fin q) : (∑ j : Fin (t₀ + 1), c (Fin.cast hlen
-      (Fin.natAdd (t₀ + 1) ⟨s.1 * (t₀ + 1) + j.1, by nlinarith [s.2, j.2]⟩))) =
-      ∑ j : Fin (t₀ + 1), c ⟨(s.1 + 1) * (t₀ + 1) + j.1, by nlinarith [s.2, j.2]⟩ :=
+      (Fin.natAdd (t₀ + 1) ⟨s.val * (t₀ + 1) + j.val, by nlinarith [s.isLt, j.isLt]⟩))) =
+      ∑ j : Fin (t₀ + 1), c ⟨(s.val + 1) * (t₀ + 1) + j.val, by nlinarith [s.isLt, j.isLt]⟩ :=
     Finset.sum_congr rfl fun j _ ↦ by congr 1; ext; simp only [Fin.val_cast, Fin.val_natAdd]; ring
   dsimp only [blockOsc]; congr 1; · exact hC r
   · symm; rw [Fin.sum_univ_succ]
@@ -1050,7 +1059,7 @@ private theorem sum_pathWeight_mul_exp_sub_le {V : Type*} [Fintype V] [Decidable
   | succ q =>
     let t := t₀ + 1; let ε := pairwiseMixingDist A t
     let C : Fin (q + 1) → ℝ := fun k ↦
-      ∑ j : Fin (t₀ + 1), c ⟨k.1 * (t₀ + 1) + j.1, by nlinarith [k.2, j.2]⟩
+      ∑ j : Fin (t₀ + 1), c ⟨k.val * (t₀ + 1) + j.val, by nlinarith [k.isLt, j.isLt]⟩
     have hmgf_D : ∑ w : Fin ((q + 1) * t) → V,
           pathWeight ν A w * Real.exp (lam * (f w - ∑ w', pathWeight ν A w' * f w')) ≤
         Real.exp ((lam ^ 2 / 8) * ∑ k : Fin (q + 1), blockOsc ε c k ^ 2) := by
@@ -1065,13 +1074,13 @@ private theorem sum_pathWeight_mul_exp_sub_le {V : Type*} [Fintype V] [Decidable
       congr 2; exact Finset.sum_congr rfl fun r _ ↦ congrArg (· ^ 2) (blockOsc_tail_eq ε c hlen r)
     have hC_sq : ∑ k : Fin (q + 1), C k ^ 2 ≤ (t : ℝ) * ∑ i : Fin ((q + 1) * t), c i ^ 2 := by
       have hblock (k : Fin (q + 1)) : C k ^ 2 ≤ (t : ℝ) * ∑ j : Fin (t₀ + 1),
-          c ⟨k.1 * (t₀ + 1) + j.1, by nlinarith [k.2, j.2]⟩ ^ 2 := by
+          c ⟨k.val * (t₀ + 1) + j.val, by nlinarith [k.isLt, j.isLt]⟩ ^ 2 := by
         simpa [C, t] using Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (Fin (t₀ + 1)))
-          (fun _ ↦ (1 : ℝ)) (fun j ↦ c ⟨k.1 * (t₀ + 1) + j.1, by nlinarith [k.2, j.2]⟩)
+          (fun _ ↦ (1 : ℝ)) (fun j ↦ c ⟨k.val * (t₀ + 1) + j.val, by nlinarith [k.isLt, j.isLt]⟩)
       refine (Finset.sum_le_sum fun k _ ↦ hblock k).trans (le_of_eq ?_)
       rw [← Finset.mul_sum]; congr 1
       rw [← Fintype.sum_prod_type (f := fun p : Fin (q + 1) × Fin (t₀ + 1) ↦
-        c ⟨p.1.1 * (t₀ + 1) + p.2.1, by nlinarith [p.1.2, p.2.2]⟩ ^ 2)]
+        c ⟨p.1.val * (t₀ + 1) + p.2.val, by nlinarith [p.1.isLt, p.2.isLt]⟩ ^ 2)]
       exact Fintype.sum_equiv finProdFinEquiv _ (fun i ↦ c i ^ 2) fun p ↦ by
         congr 2; ext; simp [finProdFinEquiv]; ring
     have hD_sum_le : ∑ k : Fin (q + 1), blockOsc ε c k ^ 2 ≤
@@ -1098,7 +1107,7 @@ private theorem integral_markovChainLaw_eq_sum_pathWeight
       Fintype.sum_eq_single Fin.elim0 (fun w hw ↦ (hw (funext fun i ↦ Fin.elim0 i)).elim)]
     simp [pathWeight, Measure.real]
   | succ m =>
-    let proj : (ℕ → V) → (Fin (m + 1) → V) := fun ω i ↦ ω i.1
+    let proj : (ℕ → V) → (Fin (m + 1) → V) := fun ω i ↦ ω i.val
     have hproj : Measurable proj := by fun_prop
     rw [show (fun ω : ℕ → V ↦ h (fun i : Fin (m + 1) ↦ ω i)) = fun ω ↦ h (proj ω) from rfl,
       (integral_map hproj.aemeasurable (measurable_of_countable h).aestronglyMeasurable).symm,
@@ -1180,27 +1189,27 @@ private theorem markovChainLaw_measureReal_sub_integral_ge_le
     dsimp only [m]; have := Nat.div_add_mod n (t₀ + 1)
     have := Nat.mod_lt n (Nat.succ_pos t₀); nlinarith
   let fPad : (Fin (m * (t₀ + 1)) → V) → ℝ := fun w ↦ f (fun i ↦ w (Fin.castLE hnm i))
-  let cPad : Fin (m * (t₀ + 1)) → ℝ := fun i ↦ if h : i.1 < n then c ⟨i.1, h⟩ else 0
+  let cPad : Fin (m * (t₀ + 1)) → ℝ := fun i ↦ if h : i.val < n then c ⟨i.val, h⟩ else 0
   have hcPad_nonneg : ∀ i, 0 ≤ cPad i := fun i ↦ by
-    dsimp only [cPad]; split_ifs with h <;> [exact hc_nonneg ⟨i.1, h⟩; exact le_rfl]
+    dsimp only [cPad]; split_ifs with h <;> [exact hc_nonneg ⟨i.val, h⟩; exact le_rfl]
   have hbdPad : ∀ w w' i, (∀ j, j ≠ i → w j = w' j) → |fPad w - fPad w'| ≤ cPad i := by
     intro w w' i hdiff; dsimp only [fPad, cPad]
-    by_cases hi : i.1 < n
-    · rw [dite_eq_left hi]; refine hbd _ _ ⟨i.1, hi⟩ fun j hj ↦ hdiff (Fin.castLE hnm j) fun hEq ↦
+    by_cases hi : i.val < n
+    · rw [dite_eq_left hi]; refine hbd _ _ ⟨i.val, hi⟩ fun j hj ↦ hdiff (Fin.castLE hnm j) fun hEq ↦
         hj (by ext; simpa using congrArg Fin.val hEq)
     · rw [dite_eq_right hi, show (fun j : Fin n ↦ w (Fin.castLE hnm j)) =
           (fun j : Fin n ↦ w' (Fin.castLE hnm j)) from funext fun j ↦
         hdiff (Fin.castLE hnm j) fun hEq ↦ hi (by
-          have : j.1 = i.1 := by simpa using congrArg Fin.val hEq
+          have : j.val = i.val := by simpa using congrArg Fin.val hEq
           omega), sub_self, abs_zero]
   have hcPad_sq : ∑ i : Fin (m * (t₀ + 1)), cPad i ^ 2 = ∑ i : Fin n, c i ^ 2 := by
     rw [show ∑ i : Fin (m * (t₀ + 1)), cPad i ^ 2 =
-        ∑ i ∈ Finset.univ.filter (fun i : Fin (m * (t₀ + 1)) ↦ i.1 < n), cPad i ^ 2 by
+        ∑ i ∈ Finset.univ.filter (fun i : Fin (m * (t₀ + 1)) ↦ i.val < n), cPad i ^ 2 by
       rw [Finset.sum_filter]; refine Finset.sum_congr rfl fun i _ ↦ ?_; dsimp only [cPad]
       split_ifs <;> simp]
-    refine Finset.sum_bij (fun i hi ↦ ⟨i.1, (Finset.mem_filter.1 hi).2⟩)
+    refine Finset.sum_bij (fun i hi ↦ ⟨i.val, (Finset.mem_filter.1 hi).2⟩)
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ hEq ↦ by ext; simpa using congrArg Fin.val hEq)
-      (fun j _ ↦ ⟨Fin.castLE hnm j, Finset.mem_filter.2 ⟨Finset.mem_univ _, j.2⟩, by ext; rfl⟩)
+      (fun j _ ↦ ⟨Fin.castLE hnm j, Finset.mem_filter.2 ⟨Finset.mem_univ _, j.isLt⟩, by ext; rfl⟩)
       (fun i hi ↦ by simp [cPad, (Finset.mem_filter.1 hi).2])
   let V_eff : ℝ := ((t₀ + 1 : ℕ) : ℝ) * ((2 - ε) / (1 - ε)) ^ 2 * ∑ i : Fin n, c i ^ 2
   have hV_pos : 0 < V_eff := mul_pos (mul_pos (Nat.cast_pos.2 (Nat.succ_pos t₀)) (sq_pos_of_pos

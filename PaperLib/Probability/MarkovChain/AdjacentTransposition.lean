@@ -67,7 +67,7 @@ namespace ProbabilityTheory
 section BasicProperties
 
 private def adjSwap (n : ℕ) (i : Fin (n - 1)) : Equiv.Perm (Fin n) :=
-  Equiv.swap ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩
+  Equiv.swap ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩
 
 private lemma adjSwap_mul_self (n : ℕ) (i : Fin (n - 1)) :
     adjSwap n i * adjSwap n i = 1 :=
@@ -81,7 +81,7 @@ noncomputable def adjTranspositionMatrix (n : ℕ) :
   Matrix.of fun σ τ ↦
     (1 / ((n - 1 : ℕ) : ℝ)) *
       ((Finset.univ.filter fun i : Fin (n - 1) ↦
-        σ * Equiv.swap ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩ = τ).card : ℝ)
+        σ * Equiv.swap ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩ = τ).card : ℝ)
 
 /-- Definitional unfolding of `ProbabilityTheory.adjTranspositionMatrix`. -/
 lemma adjTranspositionMatrix_def (n : ℕ) :
@@ -89,7 +89,7 @@ lemma adjTranspositionMatrix_def (n : ℕ) :
       Matrix.of fun σ τ ↦
         (1 / ((n - 1 : ℕ) : ℝ)) *
           ((Finset.univ.filter fun i : Fin (n - 1) ↦
-            σ * Equiv.swap ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩ = τ).card : ℝ) := rfl
+            σ * Equiv.swap ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩ = τ).card : ℝ) := rfl
 
 /-- Entrywise evaluation of `ProbabilityTheory.adjTranspositionMatrix`. -/
 @[simp, grind =]
@@ -97,7 +97,7 @@ lemma adjTranspositionMatrix_apply (n : ℕ) (σ τ : Equiv.Perm (Fin n)) :
     adjTranspositionMatrix n σ τ =
       (1 / ((n - 1 : ℕ) : ℝ)) *
         ((Finset.univ.filter fun i : Fin (n - 1) ↦
-          σ * Equiv.swap ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩ = τ).card : ℝ) := rfl
+          σ * Equiv.swap ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩ = τ).card : ℝ) := rfl
 
 /-- Transition matrix of the $\frac{1}{2}$-lazy adjacent transposition shuffle on
 `Equiv.Perm (Fin n)`: stays at $\sigma$ with probability $\frac{1}{2}$ and takes an adjacent
@@ -148,11 +148,11 @@ theorem isStochasticMatrix_adjTranspositionMatrix {n : ℕ} (hn : 2 ≤ n) :
     have hsum :
         (∑ τ : Equiv.Perm (Fin n),
           (Finset.univ.filter fun i : Fin (n - 1) ↦
-            σ * Equiv.swap ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩ = τ).card) = n - 1 := by
+            σ * Equiv.swap ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩ = τ).card) = n - 1 := by
       have hfib := Finset.card_eq_sum_card_fiberwise
         (s := (Finset.univ : Finset (Fin (n - 1))))
         (t := (Finset.univ : Finset (Equiv.Perm (Fin n))))
-        (f := fun i : Fin (n - 1) ↦ σ * Equiv.swap ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩)
+        (f := fun i : Fin (n - 1) ↦ σ * Equiv.swap ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩)
         (fun _ _ ↦ Finset.mem_univ _)
       simp only [Finset.card_univ, Fintype.card_fin] at hfib
       exact hfib.symm
@@ -212,14 +212,15 @@ private lemma adjTranspositionMatrix_mul_adjSwap_pos {n : ℕ} (hn : 2 ≤ n)
     have hnat : (0 : ℝ) < ((n - 1 : ℕ) : ℝ) := by exact_mod_cast (by omega : 0 < n - 1)
     exact one_div_pos.mpr hnat
   have hmem : i ∈ Finset.univ.filter fun j : Fin (n - 1) ↦
-      σ * Equiv.swap ⟨j.1, by omega⟩ ⟨j.1 + 1, by omega⟩ = σ * adjSwap n i :=
+      σ * Equiv.swap ⟨j.val, by omega⟩ ⟨j.val + 1, by omega⟩ = σ * adjSwap n i :=
     Finset.mem_filter.mpr ⟨Finset.mem_univ i, rfl⟩
   have hcard : (0 : ℝ) < ((Finset.univ.filter fun j : Fin (n - 1) ↦
-      σ * Equiv.swap ⟨j.1, by omega⟩ ⟨j.1 + 1, by omega⟩ = σ * adjSwap n i).card : ℝ) := by
+      σ * Equiv.swap ⟨j.val, by omega⟩ ⟨j.val + 1, by omega⟩ = σ * adjSwap n i).card : ℝ) := by
     exact_mod_cast Finset.card_pos.mpr ⟨i, hmem⟩
   exact mul_pos hpos hcard
 
-private lemma swap_eq_conj_of_lt {n : ℕ} {a c b : Fin n} (hac : a.1 < c.1) (hcb : c.1 < b.1) :
+private lemma swap_eq_conj_of_lt {n : ℕ} {a c b : Fin n} (hac : a.val < c.val) (hcb : c.val
+    < b.val) :
     Equiv.swap a b = Equiv.swap c b * Equiv.swap a c * Equiv.swap c b := by
   have hab : a ≠ b := Fin.ne_of_val_ne (by omega)
   have hac_ne : a ≠ c := Fin.ne_of_val_ne (by omega)
@@ -230,23 +231,23 @@ private lemma swap_eq_conj_of_lt {n : ℕ} {a c b : Fin n} (hac : a.1 < c.1) (hc
 
 private lemma hasAccess_adjTranspositionMatrix_mul_swap_of_lt {n : ℕ} (hn : 2 ≤ n) :
     ∀ (d : ℕ) (σ : Equiv.Perm (Fin n)) (a b : Fin n),
-      b.1 = a.1 + d → 1 ≤ d →
+      b.val = a.val + d → 1 ≤ d →
       Matrix.HasAccess (adjTranspositionMatrix n) σ (σ * Equiv.swap a b)
   | 0, _, _, _, _, hd => by omega
   | 1, σ, a, b, hab, _ => by
-    have hi : a.1 < n - 1 := by omega
-    have hswap : Equiv.swap a b = adjSwap n ⟨a.1, hi⟩ := by
-      rw [show b = ⟨a.1 + 1, by omega⟩ from Fin.ext hab]
+    have hi : a.val < n - 1 := by omega
+    have hswap : Equiv.swap a b = adjSwap n ⟨a.val, hi⟩ := by
+      rw [show b = ⟨a.val + 1, by omega⟩ from Fin.ext hab]
       rfl
     rw [hswap]
-    exact Matrix.hasAccess_of_pos (adjTranspositionMatrix_mul_adjSwap_pos hn σ ⟨a.1, hi⟩)
+    exact Matrix.hasAccess_of_pos (adjTranspositionMatrix_mul_adjSwap_pos hn σ ⟨a.val, hi⟩)
   | d + 2, σ, a, b, hab, _ => by
     have hnn := (isStochasticMatrix_adjTranspositionMatrix hn).nonneg
-    let i : Fin (n - 1) := ⟨a.1 + d + 1, by omega⟩
-    let c : Fin n := ⟨i.1, by omega⟩
-    have hac : a.1 < c.1 := by dsimp [c, i]; omega
-    have hcb : c.1 < b.1 := by dsimp [c, i]; omega
-    have hb : b = ⟨i.1 + 1, by omega⟩ := Fin.ext (by dsimp [i]; omega)
+    let i : Fin (n - 1) := ⟨a.val + d + 1, by omega⟩
+    let c : Fin n := ⟨i.val, by omega⟩
+    have hac : a.val < c.val := by dsimp [c, i]; omega
+    have hcb : c.val < b.val := by dsimp [c, i]; omega
+    have hb : b = ⟨i.val + 1, by omega⟩ := Fin.ext (by dsimp [i]; omega)
     have hcb_adj : Equiv.swap c b = adjSwap n i := by
       rw [hb]
       rfl
@@ -285,15 +286,15 @@ private lemma hasAccess_adjTranspositionMatrix_self {n : ℕ} (hn : 2 ≤ n)
 private lemma hasAccess_adjTranspositionMatrix_mul_swap {n : ℕ} (hn : 2 ≤ n)
     (σ : Equiv.Perm (Fin n)) (a b : Fin n) :
     Matrix.HasAccess (adjTranspositionMatrix n) σ (σ * Equiv.swap a b) := by
-  rcases lt_trichotomy a.1 b.1 with hab | hab | hba
-  · exact hasAccess_adjTranspositionMatrix_mul_swap_of_lt hn (b.1 - a.1) σ a b
+  rcases lt_trichotomy a.val b.val with hab | hab | hba
+  · exact hasAccess_adjTranspositionMatrix_mul_swap_of_lt hn (b.val - a.val) σ a b
       (by omega) (by omega)
   · have heq : a = b := Fin.ext hab
     subst heq
     simp only [Equiv.swap_self]
     exact hasAccess_adjTranspositionMatrix_self hn σ
   · rw [Equiv.swap_comm]
-    exact hasAccess_adjTranspositionMatrix_mul_swap_of_lt hn (a.1 - b.1) σ b a
+    exact hasAccess_adjTranspositionMatrix_mul_swap_of_lt hn (a.val - b.val) σ b a
       (by omega) (by omega)
 
 /-- For $n \ge 2$, the adjacent transposition walk matrix `adjTranspositionMatrix n` is
@@ -482,7 +483,7 @@ private lemma adjTranspositionMatrix_two_apply (σ τ : Equiv.Perm (Fin 2)) :
     adjTranspositionMatrix 2 σ τ = if σ = τ then 0 else 1 := by
   rw [adjTranspositionMatrix_apply]
   have hswap_eq : ∀ i : Fin (2 - 1),
-      Equiv.swap (⟨i.1, by omega⟩ : Fin 2) ⟨i.1 + 1, by omega⟩ = swapFinTwo := by
+      Equiv.swap (⟨i.val, by omega⟩ : Fin 2) ⟨i.val + 1, by omega⟩ = swapFinTwo := by
     intro ⟨i, hi⟩
     have hi0 : i = 0 := by omega
     subst hi0

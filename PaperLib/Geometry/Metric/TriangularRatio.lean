@@ -43,6 +43,11 @@ on half-spaces and open unit balls in real inner product spaces.
 - `Metric.triangularRatio_ball_complex_ofReal`, `Metric.triangularRatio_ball_complex_half_zero`,
   `Metric.triangularRatio_upperHalfPlane_I_two_I`: exact real-axis formula on the open complex
   unit disk and concrete non-degenerate witnesses.
+
+## References
+
+* S. Nasyrov, *Distortion of the triangular ratio metric under Moebius transformations*,
+  arXiv:2605.25779 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -738,7 +743,7 @@ private lemma triangularRatio_ball_le_iSup_twoDim [Nontrivial E]
       triangularRatio {x : E | ⟪x, (e : E)⟫ < 1} u v) := by
     refine ⟨triangularRatio (ball (0 : E) 1) u v, ?_⟩
     rintro _ ⟨e, rfl⟩
-    exact triangularRatio_halfSpace_le_ball (mem_sphere_zero_iff_norm.mp e.2) hu
+    exact triangularRatio_halfSpace_le_ball (mem_sphere_zero_iff_norm.mp e.property) hu
   obtain ⟨e₀, he₀⟩ := NormedSpace.sphere_nonempty (x := (0 : E)) (r := (1 : ℝ)) |>.mpr zero_le_one
   set S : Submodule ℝ E := Submodule.span ℝ ({u, v, e₀} : Set E)
   have : FiniteDimensional ℝ S := FiniteDimensional.span_of_finite ℝ (by simp)
@@ -802,7 +807,7 @@ private lemma triangularRatio_ball_le_iSup_twoDim [Nontrivial E]
             _ = 1 := hw_norm
         have hproj_inner : ∀ x : S, ⟪(x : E), w⟫ = ⟪x, wS⟫ := fun x ↦ by
           have horth : ⟪w - S.starProjection w, (x : E)⟫ = 0 :=
-            S.starProjection_inner_eq_zero w x.1 x.2
+            S.starProjection_inner_eq_zero w x.val x.property
           rw [inner_sub_left, sub_eq_zero] at horth
           have hcoe : (wS : E) = S.starProjection w := S.coe_orthogonalProjectionOnto_apply w
           change ⟪(x : E), w⟫ = ⟪(x : E), (wS : E)⟫
@@ -897,7 +902,7 @@ theorem triangularRatio_ball_zero_one_eq_iSup_halfSpace [Nontrivial E]
   apply le_antisymm
   · exact triangularRatio_ball_le_iSup_twoDim hu hv
   · refine ciSup_le fun e ↦ ?_
-    exact triangularRatio_halfSpace_le_ball (mem_sphere_zero_iff_norm.mp e.2) hu
+    exact triangularRatio_halfSpace_le_ball (mem_sphere_zero_iff_norm.mp e.property) hu
 
 end UnitBall
 

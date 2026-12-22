@@ -52,6 +52,11 @@ identities, iterated-derivative extraction, and concrete Hilbert-space witnesses
   `Lagrange.exists_moduleInterpolate_cauchy_kernel_witness`,
   `Lagrange.exists_moduleInterpError_ne_zero_witness`: concrete witnesses on
   `EuclideanSpace ℂ (Fin 2)`.
+
+## References
+
+* Davide Pradovera, *Interpolatory rational model order reduction of parametric problems lacking
+  uniform inf-sup stability*, arXiv:1905.12954 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

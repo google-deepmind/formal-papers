@@ -55,6 +55,11 @@ open subsets of finite-dimensional real normed vector spaces:
 * Witnesses and sharpness: `ConvexOn.tendstoLocallyUniformly_one_add_inv_mul_norm_sq`,
   `ConvexOn.not_exists_ball_tendstoUniformlyOn_lp`,
   `ConvexOn.not_tendstoLocallyUniformlyOn_Icc_pow`
+
+## References
+
+* John M. Ball, Christopher L. Horner, *Extension of convex functions from a hyperplane to a
+  half-space*, arXiv:2311.02671 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -473,7 +478,7 @@ theorem not_exists_ball_tendstoUniformlyOn_lp :
   intro f
   have hconv : ∀ n : ℕ, ConvexOn ℝ univ (f n) := fun n ↦
     ⟨convex_univ, fun x _ y _ a b ha hb hab ↦ by
-      simp only [f, smul_eq_mul, lp.coeFn_add, lp.coeFn_smul, Pi.add_apply, Pi.smul_apply]
+      simp only [f, smul_eq_mul, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply]
       calc |a * x n + b * y n| ≤ |a * x n| + |b * y n| := abs_add_le _ _
         _ = a * |x n| + b * |y n| := by rw [abs_mul, abs_mul, abs_of_nonneg ha, abs_of_nonneg hb]⟩
   have hpt : ∀ x : lp (fun _ : ℕ ↦ ℝ) 2, Tendsto (fun n ↦ f n x) atTop (𝓝 0) := fun x ↦ by
@@ -514,7 +519,7 @@ theorem not_exists_ball_tendstoUniformlyOn_lp :
   have hfn_ge : r / 4 < f n y := by
     have hy_val : y n = x₀ n + r / 2 := by
       dsimp only [y]
-      rw [lp.coeFn_add, Pi.add_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+      rw [FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       simp [eₙ]
     have htri : r / 2 - |x₀ n| ≤ |x₀ n + r / 2| := by
       have := abs_sub_abs_le_abs_sub (r / 2) (-x₀ n)

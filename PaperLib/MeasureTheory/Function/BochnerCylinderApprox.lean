@@ -29,6 +29,11 @@ countably generated $\sigma$-algebras:
 * `MeasureTheory.cylinderAtom_pairwise_disjoint`
 * `MeasureTheory.simpleFunc_stronglyMeasurable_generateFrom`
 * `MeasureTheory.exists_cylinderAtom_union_symmDiff_le`
+
+## References
+
+* Syamantak Das, Tanmoy Paul, *A study on various generalizations of Generalized centers
+  $\bm{(GC)}$ in Banach spaces*, arXiv:2311.15818 (2023) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -43,11 +48,11 @@ namespace MeasureTheory
 /-- Finite cylinder atom determined by the first `N` generators `P 0, ..., P (N - 1)` and a
 Boolean pattern `mask : Fin N → Bool`. -/
 def cylinderAtom {Ω : Type*} (P : ℕ → Set Ω) (N : ℕ) (mask : Fin N → Bool) : Set Ω :=
-  ⋂ i : Fin N, if mask i then P i.1 else (P i.1)ᶜ
+  ⋂ i : Fin N, if mask i then P i.val else (P i.val)ᶜ
 
 /-- Defining intersection formula for `cylinderAtom`. -/
 theorem cylinderAtom_def {Ω : Type*} (P : ℕ → Set Ω) (N : ℕ) (mask : Fin N → Bool) :
-    cylinderAtom P N mask = ⋂ i : Fin N, if mask i then P i.1 else (P i.1)ᶜ := by
+    cylinderAtom P N mask = ⋂ i : Fin N, if mask i then P i.val else (P i.val)ᶜ := by
   rfl
 
 /-- Membership characterization for `cylinderAtom`. -/
@@ -55,7 +60,7 @@ theorem cylinderAtom_def {Ω : Type*} (P : ℕ → Set Ω) (N : ℕ) (mask : Fin
 theorem mem_cylinderAtom_iff {Ω : Type*} (P : ℕ → Set Ω) (N : ℕ) (mask : Fin N → Bool)
     (ω : Ω) :
     ω ∈ cylinderAtom P N mask ↔
-      ∀ i : Fin N, if mask i = true then ω ∈ P i.1 else ω ∉ P i.1 := by
+      ∀ i : Fin N, if mask i = true then ω ∈ P i.val else ω ∉ P i.val := by
   simp only [cylinderAtom, Set.mem_iInter]
   refine forall_congr' fun i ↦ ?_
   cases mask i <;> simp
@@ -67,8 +72,8 @@ theorem cylinderAtom_measurableSet {Ω : Type*} {P : ℕ → Set Ω} {m₀ : Mea
     MeasurableSet[m₀] (cylinderAtom P N mask) :=
   MeasurableSet.iInter fun i ↦ by
     cases h : mask i
-    · simp only [Bool.false_eq_true, ↓reduceIte]; exact (hP i.1).compl
-    · simp only [↓reduceIte]; exact hP i.1
+    · simp only [Bool.false_eq_true, ↓reduceIte]; exact (hP i.val).compl
+    · simp only [↓reduceIte]; exact hP i.val
 
 /-- Distinct masks of length `N` induce pairwise disjoint cylinder atoms. -/
 theorem cylinderAtom_pairwise_disjoint {Ω : Type*} (P : ℕ → Set Ω) (N : ℕ) :
@@ -132,13 +137,13 @@ theorem exists_cylinderAtom_union_symmDiff_le {Ω : Type*} [MeasurableSpace Ω] 
     rintro A ⟨N, M_set, rfl⟩
     refine ⟨N, Finset.univ \ M_set, ?_⟩
     ext ω
-    let mask₀ : Fin N → Bool := fun i ↦ decide (ω ∈ P i.1)
+    let mask₀ : Fin N → Bool := fun i ↦ decide (ω ∈ P i.val)
     have hω_mem : ω ∈ cylinderAtom P N mask₀ := (mem_cylinderAtom_iff P N mask₀ ω).mpr fun i ↦ by
-      by_cases h : ω ∈ P i.1 <;> simp [mask₀, h]
+      by_cases h : ω ∈ P i.val <;> simp [mask₀, h]
     have hω_uniq : ∀ mask : Fin N → Bool, ω ∈ cylinderAtom P N mask → mask = mask₀ :=
       fun mask hm ↦ funext fun i ↦ by
         have hmi := (mem_cylinderAtom_iff P N mask ω).mp hm i
-        by_cases h : ω ∈ P i.1
+        by_cases h : ω ∈ P i.val
         · simp only [mask₀, h, decide_true]
           cases hval : mask i
           · simp only [hval, Bool.false_eq_true, ↓reduceIte] at hmi; exact absurd h hmi
@@ -156,19 +161,19 @@ theorem exists_cylinderAtom_union_symmDiff_le {Ω : Type*} [MeasurableSpace Ω] 
     rintro A₁ A₂ ⟨N₁, M₁, rfl⟩ ⟨N₂, M₂, rfl⟩
     let N := max N₁ N₂
     let lift₁ : (Fin N → Bool) → (Fin N₁ → Bool) :=
-      fun mask i ↦ mask ⟨i.1, Nat.lt_of_lt_of_le i.2 (le_max_left N₁ N₂)⟩
+      fun mask i ↦ mask ⟨i.val, Nat.lt_of_lt_of_le i.isLt (le_max_left N₁ N₂)⟩
     let lift₂ : (Fin N → Bool) → (Fin N₂ → Bool) :=
-      fun mask i ↦ mask ⟨i.1, Nat.lt_of_lt_of_le i.2 (le_max_right N₁ N₂)⟩
+      fun mask i ↦ mask ⟨i.val, Nat.lt_of_lt_of_le i.isLt (le_max_right N₁ N₂)⟩
     refine ⟨N, (Finset.univ.filter fun mask ↦ lift₁ mask ∈ M₁ ∨ lift₂ mask ∈ M₂), ?_⟩
     ext ω
-    let mask₀ : Fin N → Bool := fun i ↦ decide (ω ∈ P i.1)
+    let mask₀ : Fin N → Bool := fun i ↦ decide (ω ∈ P i.val)
     have hω_mem : ∀ (K : ℕ) (m : Fin K → Bool),
-        (∀ i : Fin K, m i = decide (ω ∈ P i.1)) → ω ∈ cylinderAtom P K m := fun K m hm ↦
-      (mem_cylinderAtom_iff P K m ω).mpr fun i ↦ by rw [hm i]; by_cases h : ω ∈ P i.1 <;> simp [h]
+        (∀ i : Fin K, m i = decide (ω ∈ P i.val)) → ω ∈ cylinderAtom P K m := fun K m hm ↦
+      (mem_cylinderAtom_iff P K m ω).mpr fun i ↦ by rw [hm i]; by_cases h : ω ∈ P i.val <;> simp [h]
     have hω_only : ∀ (K : ℕ) (m : Fin K → Bool),
-        ω ∈ cylinderAtom P K m → ∀ i : Fin K, m i = decide (ω ∈ P i.1) := fun K m hm i ↦ by
+        ω ∈ cylinderAtom P K m → ∀ i : Fin K, m i = decide (ω ∈ P i.val) := fun K m hm i ↦ by
       have hmi := (mem_cylinderAtom_iff P K m ω).mp hm i
-      by_cases h : ω ∈ P i.1
+      by_cases h : ω ∈ P i.val
       · simp only [h, decide_true]
         cases hval : m i
         · simp only [hval, Bool.false_eq_true, ↓reduceIte] at hmi; exact absurd h hmi
@@ -194,10 +199,10 @@ theorem exists_cylinderAtom_union_symmDiff_le {Ω : Type*} [MeasurableSpace Ω] 
   have h_gen : ∀ m, IsAtomUnion (P m) := fun m ↦ by
     refine ⟨m + 1, Finset.univ.filter fun mask ↦ mask ⟨m, Nat.lt_succ_self m⟩ = true, ?_⟩
     ext ω
-    let mask₀ : Fin (m + 1) → Bool := fun i ↦ decide (ω ∈ P i.1)
+    let mask₀ : Fin (m + 1) → Bool := fun i ↦ decide (ω ∈ P i.val)
     simp only [Set.mem_iUnion, exists_prop, Finset.mem_filter, Finset.mem_univ, true_and]
     refine ⟨fun hω ↦ ⟨mask₀, by simp [mask₀, hω], (mem_cylinderAtom_iff P (m + 1) mask₀ ω).mpr
-      fun i ↦ by by_cases h : ω ∈ P i.1 <;> simp [mask₀, h]⟩, fun ⟨mask, hmask_t, hωm⟩ ↦ ?_⟩
+      fun i ↦ by by_cases h : ω ∈ P i.val <;> simp [mask₀, h]⟩, fun ⟨mask, hmask_t, hωm⟩ ↦ ?_⟩
     simpa [hmask_t] using (mem_cylinderAtom_iff P (m + 1) mask ω).mp hωm ⟨m, Nat.lt_succ_self m⟩
   have h_ind : ∀ (T : Set Ω) (_ : MeasurableSet[MeasurableSpace.generateFrom (Set.range P)] T),
       ∀ r : ℝ, 0 < r → ∃ A, IsAtomUnion A ∧ (μ (symmDiff T A)).toReal ≤ r := by
@@ -238,17 +243,17 @@ theorem exists_cylinderAtom_union_symmDiff_le {Ω : Type*} [MeasurableSpace Ω] 
         have h1 := hK K le_rfl
         rw [Real.dist_eq, sub_zero, abs_of_nonneg ENNReal.toReal_nonneg] at h1; exact h1.le
       choose A hA_u hA_le using fun n : Fin K ↦
-        ih n.1 (r / (2 * (K + 1 : ℝ))) (div_pos hr (by positivity))
+        ih n.val (r / (2 * (K + 1 : ℝ))) (div_pos hr (by positivity))
       let A_tot : Set Ω := ⋃ i : Fin K, A i
       have hAtot_u : IsAtomUnion A_tot := by
         have h_rec : ∀ m (hm : m ≤ K),
-            IsAtomUnion (⋃ i ∈ Finset.univ.filter (fun i : Fin K ↦ i.1 < m), A i) := by
+            IsAtomUnion (⋃ i ∈ Finset.univ.filter (fun i : Fin K ↦ i.val < m), A i) := by
           intro m; induction m with
           | zero => intro _; simp [h_emp]
           | succ m ihm =>
             intro hm
-            have h_split : (⋃ i ∈ Finset.univ.filter (fun i : Fin K ↦ i.1 < m + 1), A i) =
-                (⋃ i ∈ Finset.univ.filter (fun i : Fin K ↦ i.1 < m), A i) ∪ A ⟨m, hm⟩ := by
+            have h_split : (⋃ i ∈ Finset.univ.filter (fun i : Fin K ↦ i.val < m + 1), A i) =
+                (⋃ i ∈ Finset.univ.filter (fun i : Fin K ↦ i.val < m), A i) ∪ A ⟨m, hm⟩ := by
               ext ω; simp only [Set.mem_iUnion, exists_prop, Finset.mem_filter, Finset.mem_univ,
                 true_and, Set.mem_union]
               refine ⟨?_, ?_⟩
@@ -260,12 +265,12 @@ theorem exists_cylinderAtom_union_symmDiff_le {Ω : Type*} [MeasurableSpace Ω] 
                 · exact ⟨i, Nat.lt_succ_of_lt hi, hω⟩
                 · exact ⟨⟨m, hm⟩, Nat.lt_succ_self m, hω⟩
             rw [h_split]; exact h_union (ihm (Nat.le_of_succ_le hm)) (hA_u ⟨m, hm⟩)
-        have h_all : A_tot = ⋃ i ∈ Finset.univ.filter (fun i : Fin K ↦ i.1 < K), A i := by
+        have h_all : A_tot = ⋃ i ∈ Finset.univ.filter (fun i : Fin K ↦ i.val < K), A i := by
           ext ω; simp [A_tot]
         rw [h_all]; exact h_rec K le_rfl
       refine ⟨A_tot, hAtot_u, ?_⟩
       have h_sub_sd : symmDiff (⋃ n, f n) A_tot ⊆
-          symmDiff (⋃ n, f n) (t K) ∪ ⋃ i : Fin K, symmDiff (f i.1) (A i) := by
+          symmDiff (⋃ n, f n) (t K) ∪ ⋃ i : Fin K, symmDiff (f i.val) (A i) := by
         intro ω hω
         rcases Set.mem_symmDiff.mp hω with ⟨h1, h2⟩ | ⟨h1, h2⟩
         · by_cases ht : ω ∈ t K
@@ -277,21 +282,21 @@ theorem exists_cylinderAtom_union_symmDiff_le {Ω : Type*} [MeasurableSpace Ω] 
         · simp only [A_tot, Set.mem_iUnion] at h1
           rcases h1 with ⟨i, hωAi⟩
           exact Or.inr (Set.mem_iUnion.mpr ⟨i, Set.mem_symmDiff.mpr
-            (Or.inr ⟨hωAi, fun hωfi ↦ h2 (Set.mem_iUnion.mpr ⟨i.1, hωfi⟩)⟩)⟩)
+            (Or.inr ⟨hωAi, fun hωfi ↦ h2 (Set.mem_iUnion.mpr ⟨i.val, hωfi⟩)⟩)⟩)
       have h_meas_ub : μ (symmDiff (⋃ n, f n) A_tot) ≤
-          μ (symmDiff (⋃ n, f n) (t K)) + ∑ i : Fin K, μ (symmDiff (f i.1) (A i)) := by
+          μ (symmDiff (⋃ n, f n) (t K)) + ∑ i : Fin K, μ (symmDiff (f i.val) (A i)) := by
         refine (measure_mono h_sub_sd).trans ((measure_union_le _ _).trans ?_)
         gcongr; exact measure_iUnion_fintype_le μ _
-      have h_ne_top : ∀ i : Fin K, μ (symmDiff (f i.1) (A i)) ≠ ∞ :=
+      have h_ne_top : ∀ i : Fin K, μ (symmDiff (f i.val) (A i)) ≠ ∞ :=
         fun _ ↦ measure_ne_top μ _
-      have h_sum_ne_top : ∑ i : Fin K, μ (symmDiff (f i.1) (A i)) ≠ ∞ :=
+      have h_sum_ne_top : ∑ i : Fin K, μ (symmDiff (f i.val) (A i)) ≠ ∞ :=
         ENNReal.sum_ne_top.mpr fun i _ ↦ h_ne_top i
       calc (μ (symmDiff (⋃ n, f n) A_tot)).toReal
-        _ ≤ (μ (symmDiff (⋃ n, f n) (t K)) + ∑ i : Fin K, μ (symmDiff (f i.1) (A i))).toReal :=
+        _ ≤ (μ (symmDiff (⋃ n, f n) (t K)) + ∑ i : Fin K, μ (symmDiff (f i.val) (A i))).toReal :=
             ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨measure_ne_top μ _, h_sum_ne_top⟩)
               h_meas_ub
         _ = (μ (symmDiff (⋃ n, f n) (t K))).toReal +
-              ∑ i : Fin K, (μ (symmDiff (f i.1) (A i))).toReal := by
+              ∑ i : Fin K, (μ (symmDiff (f i.val) (A i))).toReal := by
             rw [ENNReal.toReal_add (measure_ne_top μ _) h_sum_ne_top,
               ENNReal.toReal_sum (fun i _ ↦ h_ne_top i)]
         _ ≤ r / 2 + ∑ _i : Fin K, (r / (2 * ((K : ℝ) + 1))) :=

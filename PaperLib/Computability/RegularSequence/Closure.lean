@@ -4,11 +4,13 @@ public import PaperLib.Computability.AutomaticSequence.Decimation
 public import PaperLib.Computability.RegularSequence.Basic
 public import Mathlib.RingTheory.Noetherian.Defs
 
+import PaperLib.Computability.AutomaticSequence.Basic
 import Mathlib.Algebra.EuclideanDomain.Int
 import Mathlib.Data.Nat.Multiplicity
 import Mathlib.RingTheory.Finiteness.Basic
 import Mathlib.RingTheory.Noetherian.Basic
 import Mathlib.RingTheory.PrincipalIdealDomain
+import TauCeti.Computability.AutomaticSequence.PowerBase
 
 /-!
 # Closure Properties, Shifts, Finite Modifications, and Dyadic Recurrences
@@ -16,22 +18,32 @@ import Mathlib.RingTheory.PrincipalIdealDomain
 This module develops structural closure properties of `(R, k)`-regular sequences over
 left-Noetherian rings on top of `PaperLib.Computability.RegularSequence.Basic`:
 
-- `PaperLib.Computability.isKRegular_iff_exists_submodule_fg`: over a left-Noetherian ring `R`
-  and any `k : ℕ`, a sequence `s : ℕ → M` is `(R, k)`-regular iff it lies in a finitely generated
-  `R`-submodule of `ℕ → M` closed under all decimations `b ↦ (n ↦ b (k * n + d))` (`d < k`).
+- `PaperLib.Computability.isKRegular_of_kernel_subset_fg`,
+  `PaperLib.Computability.isKRegular_iff_exists_fg_kernel_subset`,
+  `PaperLib.Computability.isKRegular_iff_exists_submodule_fg`: over a left-Noetherian ring `R`
+  and any `k : ℕ`, a sequence `s : ℕ → M` is `(R, k)`-regular iff its `k`-kernel lies in a finitely
+  generated `R`-submodule, iff `s` lies in a finitely generated `R`-submodule of `ℕ → M` closed
+  under all decimations `b ↦ (n ↦ b (k * n + d))` (`d < k`).
 - `PaperLib.Computability.regularSubmodule`, `PaperLib.Computability.mem_regularSubmodule`,
   `PaperLib.Computability.IsKRegular.add_of_isNoetherianRing`,
   `PaperLib.Computability.IsKRegular.sub_of_isNoetherianRing`,
-  `PaperLib.Computability.IsKRegular.finset_sum_of_isNoetherianRing`: module closure of
-  `(R, k)`-regular sequences over left-Noetherian rings and the commutative-ring submodule
-  of regular sequences into an arbitrary module.
+  `PaperLib.Computability.IsKRegular.finset_sum_of_isNoetherianRing`,
+  `PaperLib.Computability.isKRegular_pow_iff`: module closure and radix-power base invariance
+  (`k ^ m ↔ k`) of `(R, k)`-regular sequences over left-Noetherian rings and the commutative-ring
+  submodule of regular sequences into an arbitrary module.
 - `PaperLib.Computability.IsKRegular.comp_add_one_of_isNoetherianRing`,
   `PaperLib.Computability.IsKRegular.comp_add_of_isNoetherianRing`,
+  `PaperLib.Computability.IsKRegular.comp_add_left_of_isNoetherianRing`,
   `PaperLib.Computability.isKRegular_comp_add_iff`,
+  `PaperLib.Computability.isKRegular_comp_add_left_iff`,
   `PaperLib.Computability.IsKRegular.shiftRightPad`,
-  `PaperLib.Computability.isKRegular_shiftRightPad_iff`: forward and right-padded backward shift
-  invariance.
-- `PaperLib.Computability.isKRegular_congr_of_finite_ne`,
+  `PaperLib.Computability.isKRegular_shiftRightPad_iff`,
+  `PaperLib.Computability.IsKRegular.comp_sub`,
+  `PaperLib.Computability.isKRegular_comp_sub_iff`: forward and right-padded / truncated backward
+  shift invariance.
+- `PaperLib.Computability.isKRegular_of_finite_ne`,
+  `PaperLib.Computability.IsKRegular.of_finite_ne`,
+  `PaperLib.Computability.isKRegular_congr_of_finite_ne`,
   `PaperLib.Computability.isKRegular_congr_of_eventually_eq`: invariance under modifying finitely
   many terms.
 - `PaperLib.Computability.isKRegular_of_dyadic_recurrence`,
@@ -45,17 +57,26 @@ left-Noetherian rings on top of `PaperLib.Computability.RegularSequence.Basic`:
 
 ## Main results
 
-- `PaperLib.Computability.isKRegular_iff_exists_submodule_fg`
+- `PaperLib.Computability.isKRegular_of_finite_ne`
+- `PaperLib.Computability.isKRegular_of_kernel_subset_fg`,
+  `PaperLib.Computability.isKRegular_iff_exists_fg_kernel_subset`,
+  `PaperLib.Computability.isKRegular_iff_exists_submodule_fg`
 - `PaperLib.Computability.mem_regularSubmodule`
 - `PaperLib.Computability.IsKRegular.add_of_isNoetherianRing`,
   `PaperLib.Computability.IsKRegular.sub_of_isNoetherianRing`,
-  `PaperLib.Computability.IsKRegular.finset_sum_of_isNoetherianRing`
+  `PaperLib.Computability.IsKRegular.finset_sum_of_isNoetherianRing`,
+  `PaperLib.Computability.isKRegular_pow_iff`
 - `PaperLib.Computability.IsKRegular.comp_add_one_of_isNoetherianRing`,
   `PaperLib.Computability.IsKRegular.comp_add_of_isNoetherianRing`,
+  `PaperLib.Computability.IsKRegular.comp_add_left_of_isNoetherianRing`,
   `PaperLib.Computability.isKRegular_comp_add_iff`,
+  `PaperLib.Computability.isKRegular_comp_add_left_iff`,
   `PaperLib.Computability.IsKRegular.shiftRightPad`,
-  `PaperLib.Computability.isKRegular_shiftRightPad_iff`
-- `PaperLib.Computability.isKRegular_congr_of_finite_ne`,
+  `PaperLib.Computability.isKRegular_shiftRightPad_iff`,
+  `PaperLib.Computability.IsKRegular.comp_sub`,
+  `PaperLib.Computability.isKRegular_comp_sub_iff`
+- `PaperLib.Computability.IsKRegular.of_finite_ne`,
+  `PaperLib.Computability.isKRegular_congr_of_finite_ne`,
   `PaperLib.Computability.isKRegular_congr_of_eventually_eq`
 - `PaperLib.Computability.isKRegular_of_dyadic_recurrence`,
   `PaperLib.Computability.isKRegular_two_multiplicity`,
@@ -70,6 +91,8 @@ left-Noetherian rings on top of `PaperLib.Computability.RegularSequence.Basic`:
 - J.-P. Allouche and J. Shallit, *Automatic Sequences: Theory, Applications, Generalizations*,
   Cambridge University Press, Cambridge, 2003, Chapter 16, `doi:10.1017/cbo9780511546563`,
   ISBN 978-0-521-82332-6.
+* Anton Shakov, *A $2$-Regular Sequence That Counts The Divisors of $n^2 + 1$*, arXiv:2510.22805
+  (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -81,6 +104,21 @@ public section
 namespace PaperLib.Computability
 
 open TauCeti
+
+/-! ### Sequences agreeing with a constant outside a finite set -/
+
+section FiniteNeSemiring
+
+/-- Every sequence agreeing with a constant outside a finite index set is `(R, k)`-regular over
+any semiring `R` and any radix `k : ℕ`. -/
+theorem isKRegular_of_finite_ne {R : Type*} [Semiring R] {M : Type*} [AddCommMonoid M] [Module R M]
+    {k : ℕ} (c : M) {s : ℕ → M} (hfin : {n : ℕ | s n ≠ c}.Finite) : IsKRegular R k s := by
+  rcases eq_or_ne k 0 with rfl | hk0
+  · exact isKRegular_of_le_one (by omega) s
+  · have : NeZero k := ⟨hk0⟩
+    exact IsAutomatic.isKRegular (isAutomatic_of_finite_ne (c := c) hfin)
+
+end FiniteNeSemiring
 
 /-! ### Invariant finitely generated submodule characterization -/
 
@@ -95,19 +133,49 @@ private def decimateLinearMap (R : Type*) [Ring R] {M : Type*} [AddCommGroup M] 
 
 variable {R : Type*} [Ring R] {M : Type*} [AddCommGroup M] [Module R M]
 
+/-- Over a left-Noetherian ring `R`, any sequence whose `k`-kernel lies inside a finitely generated
+`R`-submodule of `ℕ → M` is `(R, k)`-regular. -/
+theorem isKRegular_of_kernel_subset_fg [IsNoetherianRing R] {k : ℕ} {s : ℕ → M}
+    {N : Submodule R (ℕ → M)} (hN : N.FG) (hsub : kernel k s ⊆ N) : IsKRegular R k s := by
+  have : IsNoetherian R N := isNoetherian_of_fg_of_noetherian N hN
+  have hle : Submodule.span R (kernel k s) ≤ N := Submodule.span_le.mpr hsub
+  have hfg : ((Submodule.span R (kernel k s)).comap N.subtype).FG := IsNoetherian.noetherian _
+  have hmap : Submodule.map N.subtype ((Submodule.span R (kernel k s)).comap N.subtype) =
+      Submodule.span R (kernel k s) :=
+    Submodule.map_comap_eq_self (by simpa only [Submodule.range_subtype] using hle)
+  rw [isKRegular_iff, ← hmap]
+  exact hfg.map N.subtype
+
+/-- Over a left-Noetherian ring `R`, `s : ℕ → M` is `(R, k)`-regular if and only if its `k`-kernel
+is contained in some finitely generated `R`-submodule of `ℕ → M`. -/
+theorem isKRegular_iff_exists_fg_kernel_subset [IsNoetherianRing R] {k : ℕ} {s : ℕ → M} :
+    IsKRegular R k s ↔ ∃ N : Submodule R (ℕ → M), N.FG ∧ kernel k s ⊆ N :=
+  ⟨fun hs ↦ ⟨Submodule.span R (kernel k s), hs, Submodule.subset_span⟩,
+    fun ⟨_, hN, hsub⟩ ↦ isKRegular_of_kernel_subset_fg hN hsub⟩
+
 /-- Over a left-Noetherian ring `R`, a sequence `s : ℕ → M` is `(R, k)`-regular if and only if
 there exists a finitely generated `R`-submodule `N` of `ℕ → M` containing `s` that is invariant
 under all decimation operators `b ↦ (n ↦ b (k * n + d))` for `d < k`. -/
 theorem isKRegular_iff_exists_submodule_fg [IsNoetherianRing R] {k : ℕ} {s : ℕ → M} :
     IsKRegular R k s ↔
       ∃ N : Submodule R (ℕ → M),
-        N.FG ∧ s ∈ N ∧ ∀ b ∈ N, ∀ d < k, (fun n ↦ b (k * n + d)) ∈ N :=
-  isKRegular_iff_isRegularSequence.trans
-    _root_.Computability.isRegularSequence_iff_exists_fg_invariant
+        N.FG ∧ s ∈ N ∧ ∀ b ∈ N, ∀ d < k, (fun n ↦ b (k * n + d)) ∈ N := by
+  constructor
+  · intro hs
+    refine ⟨Submodule.span R (kernel k s), hs,
+      Submodule.subset_span (self_mem_kernel k s), fun b hb d hd ↦ ?_⟩
+    have hcomap : Submodule.span R (kernel k s) ≤
+        (Submodule.span R (kernel k s)).comap
+          (LinearMap.funLeft R M (fun n ↦ k * n + d)) := by
+      refine Submodule.span_le.mpr fun g hg ↦ ?_
+      exact Submodule.subset_span (kernel_subset hg (apply_mul_add_mem_kernel hd))
+    exact hcomap hb
+  · rintro ⟨N, hN, hsN, hclosed⟩
+    exact isKRegular_of_kernel_subset_fg hN (kernel_subset_of_mem_of_forall hsN hclosed)
 
 end SubmoduleCharacterization
 
-/-! ### Module closure operations -/
+/-! ### Module closure operations and radix-power base change -/
 
 section ModuleClosure
 
@@ -118,26 +186,57 @@ variable {k : ℕ}
 ring `R`. -/
 theorem IsKRegular.add_of_isNoetherianRing {s t : ℕ → M} (hs : IsKRegular R k s)
     (ht : IsKRegular R k t) :
-    IsKRegular R k (s + t) :=
-  isKRegular_iff_isRegularSequence.mpr
-    ((isKRegular_iff_isRegularSequence.mp hs).add (isKRegular_iff_isRegularSequence.mp ht))
+    IsKRegular R k (s + t) := by
+  refine isKRegular_of_kernel_subset_fg (hs.sup ht) ?_
+  intro g hg
+  obtain ⟨e, r, hr, rfl⟩ := mem_kernel.mp hg
+  have h1 : (fun n ↦ s (k ^ e * n + r)) ∈ Submodule.span R (kernel k s) :=
+    Submodule.subset_span (mem_kernel.mpr ⟨e, r, hr, rfl⟩)
+  have h2 : (fun n ↦ t (k ^ e * n + r)) ∈ Submodule.span R (kernel k t) :=
+    Submodule.subset_span (mem_kernel.mpr ⟨e, r, hr, rfl⟩)
+  exact Submodule.add_mem _ (Submodule.mem_sup_left h1) (Submodule.mem_sup_right h2)
 
 /-- Pointwise difference of two `(R, k)`-regular sequences is `(R, k)`-regular over a
 left-Noetherian ring `R`. -/
 theorem IsKRegular.sub_of_isNoetherianRing {s t : ℕ → M} (hs : IsKRegular R k s)
     (ht : IsKRegular R k t) :
-    IsKRegular R k (s - t) :=
-  isKRegular_iff_isRegularSequence.mpr
-    ((isKRegular_iff_isRegularSequence.mp hs).sub (isKRegular_iff_isRegularSequence.mp ht))
+    IsKRegular R k (s - t) := by
+  rw [sub_eq_add_neg]
+  exact hs.add_of_isNoetherianRing ht.neg
 
 /-- Finite sums of `(R, k)`-regular sequences are `(R, k)`-regular over a left-Noetherian
 ring `R`. -/
 theorem IsKRegular.finset_sum_of_isNoetherianRing {ι : Type*} (I : Finset ι) {f : ι → ℕ → M}
     (hf : ∀ i ∈ I, IsKRegular R k (f i)) :
-    IsKRegular R k (∑ i ∈ I, f i) :=
-  isKRegular_iff_isRegularSequence.mpr
-    (_root_.Computability.IsRegularSequence.finset_sum I f fun i hi ↦
-      isKRegular_iff_isRegularSequence.mp (hf i hi))
+    IsKRegular R k (∑ i ∈ I, f i) := by
+  classical
+  induction I using Finset.induction_on with
+  | empty => simp [isKRegular_zero]
+  | @insert i I hi ih =>
+    rw [Finset.sum_insert hi]
+    exact (hf i (Finset.mem_insert_self i I)).add_of_isNoetherianRing
+      (ih fun j hj ↦ hf j (Finset.mem_insert_of_mem hj))
+
+/-- Over a left-Noetherian ring `R`, a sequence `s : ℕ → M` is `(R, k ^ m)`-regular if and only if
+it is `(R, k)`-regular (`[NeZero k]`, `0 < m`). -/
+theorem isKRegular_pow_iff {k m : ℕ} [NeZero k] (hm : 0 < m) {s : ℕ → M} :
+    IsKRegular R (k ^ m) s ↔ IsKRegular R k s := by
+  constructor
+  · intro hs
+    let S₀ := Submodule.span R (kernel (k ^ m) s)
+    let T (p : Σ j : Fin m, Fin (k ^ j.val)) : (ℕ → M) →ₗ[R] (ℕ → M) :=
+      LinearMap.funLeft R M (fun n ↦ k ^ p.1.val * n + p.2.val)
+    let N : Submodule R (ℕ → M) := ⨆ p, S₀.map (T p)
+    have hN : N.FG := Submodule.fg_iSup _ fun p ↦ hs.map (T p)
+    refine isKRegular_of_kernel_subset_fg hN ?_
+    intro b hb
+    obtain ⟨c, hc, j, hj, r, hr, rfl⟩ := (mem_kernel_iff_exists_mem_kernel_pow hm).mp hb
+    have hmem : T ⟨⟨j, hj⟩, ⟨r, hr⟩⟩ c ∈ S₀.map (T ⟨⟨j, hj⟩, ⟨r, hr⟩⟩) :=
+      Submodule.mem_map_of_mem (Submodule.subset_span hc)
+    exact Submodule.mem_iSup_of_mem ⟨⟨j, hj⟩, ⟨r, hr⟩⟩ hmem
+  · intro hs
+    exact isKRegular_of_kernel_subset_fg hs fun b hb ↦
+      Submodule.subset_span (kernel_pow_subset k m s hb)
 
 end ModuleClosure
 
@@ -170,35 +269,67 @@ variable {k : ℕ}
 /-- Shifting a `(R, k)`-regular sequence left by one step (`n ↦ s (n + 1)`) preserves
 `(R, k)`-regularity over a left-Noetherian ring `R`. -/
 theorem IsKRegular.comp_add_one_of_isNoetherianRing {s : ℕ → M} (hs : IsKRegular R k s) :
-    IsKRegular R k (fun n ↦ s (n + 1)) :=
-  isKRegular_iff_isRegularSequence.mpr (isKRegular_iff_isRegularSequence.mp hs).comp_add_one
+    IsKRegular R k (fun n ↦ s (n + 1)) := by
+  let S : (ℕ → M) →ₗ[R] (ℕ → M) := LinearMap.funLeft R M Nat.succ
+  refine isKRegular_of_kernel_subset_fg (hs.sup (hs.map S)) ?_
+  intro g hg
+  rcases kernel_add_one_subset s hg with hg0 | ⟨b, hb, rfl⟩
+  · exact Submodule.mem_sup_left (Submodule.subset_span hg0)
+  · exact Submodule.mem_sup_right (Submodule.mem_map_of_mem (Submodule.subset_span hb))
 
 /-- Shifting a `(R, k)`-regular sequence left by any offset `c : ℕ` (`n ↦ s (n + c)`) preserves
 `(R, k)`-regularity over a left-Noetherian ring `R`. -/
 theorem IsKRegular.comp_add_of_isNoetherianRing {s : ℕ → M} (hs : IsKRegular R k s) (c : ℕ) :
-    IsKRegular R k (fun n ↦ s (n + c)) :=
-  isKRegular_iff_isRegularSequence.mpr
-    ((isKRegular_iff_isRegularSequence.mp hs).comp_add_right c)
+    IsKRegular R k (fun n ↦ s (n + c)) := by
+  induction c with
+  | zero => simpa using hs
+  | succ c ih => simpa [Nat.add_assoc, Nat.add_comm 1 c] using ih.comp_add_one_of_isNoetherianRing
+
+/-- Left-added index translation `n ↦ s (c + n)` preserves `(R, k)`-regularity over a
+left-Noetherian ring `R`. -/
+theorem IsKRegular.comp_add_left_of_isNoetherianRing {s : ℕ → M} (hs : IsKRegular R k s) (c : ℕ) :
+    IsKRegular R k (fun n ↦ s (c + n)) := by
+  simpa [Nat.add_comm c] using hs.comp_add_of_isNoetherianRing c
+
+/-- Modifying an `(R, k)`-regular sequence on a finite set of indices preserves `(R, k)`-regularity
+over a left-Noetherian ring `R`. -/
+theorem IsKRegular.of_finite_ne {s t : ℕ → M} (hs : IsKRegular R k s)
+    (hfin : {n : ℕ | s n ≠ t n}.Finite) : IsKRegular R k t := by
+  have hdiff : IsKRegular R k (t - s) := by
+    refine isKRegular_of_finite_ne (0 : M) (hfin.subset fun n hn ↦ ?_)
+    exact fun hst ↦ hn (sub_eq_zero.mpr hst.symm)
+  simpa using hs.add_of_isNoetherianRing hdiff
 
 /-- Modifying a sequence on a finite set of indices preserves `(R, k)`-regularity over a
 left-Noetherian ring `R`. -/
 theorem isKRegular_congr_of_finite_ne {s t : ℕ → M} (h : {n | s n ≠ t n}.Finite) :
-    IsKRegular R k s ↔ IsKRegular R k t := by
-  rcases eq_or_ne k 0 with rfl | hk0
-  · exact ⟨fun _ ↦ isKRegular_of_le_one (by omega) t, fun _ ↦ isKRegular_of_le_one (by omega) s⟩
-  · have : NeZero k := ⟨hk0⟩
-    rw [isKRegular_iff_isRegularSequence, isKRegular_iff_isRegularSequence]
-    exact _root_.Computability.isRegularSequence_congr_of_finite_ne h
+    IsKRegular R k s ↔ IsKRegular R k t :=
+  ⟨fun hs ↦ hs.of_finite_ne h, fun ht ↦ ht.of_finite_ne (by simpa [ne_comm] using h)⟩
 
 /-- Eventually equal sequences are simultaneously `(R, k)`-regular over a left-Noetherian
 ring `R`. -/
 theorem isKRegular_congr_of_eventually_eq {s t : ℕ → M} (N : ℕ) (h : ∀ n ≥ N, s n = t n) :
-    IsKRegular R k s ↔ IsKRegular R k t := by
-  rcases eq_or_ne k 0 with rfl | hk0
-  · exact ⟨fun _ ↦ isKRegular_of_le_one (by omega) t, fun _ ↦ isKRegular_of_le_one (by omega) s⟩
-  · have : NeZero k := ⟨hk0⟩
-    rw [isKRegular_iff_isRegularSequence, isKRegular_iff_isRegularSequence]
-    exact _root_.Computability.isRegularSequence_congr_of_eventually_eq h
+    IsKRegular R k s ↔ IsKRegular R k t :=
+  isKRegular_congr_of_finite_ne <|
+    (Set.finite_lt_nat N).subset fun n hne ↦ by
+      by_contra hle
+      exact hne (h n (Nat.not_lt.mp hle))
+
+private lemma isKRegular_shiftRightPad_zero_one [NeZero k] {s : ℕ → M} (hs : IsKRegular R k s) :
+    IsKRegular R k (shiftRightPad 1 (0 : M) s) := by
+  let S : (ℕ → M) →ₗ[R] (ℕ → M) :=
+    { toFun := shiftRightPad 1 (0 : M)
+      map_add' := fun x y ↦ by
+        ext n
+        cases n <;> simp [shiftRightPad_def]
+      map_smul' := fun r x ↦ by
+        ext n
+        cases n <;> simp [shiftRightPad_def] }
+  refine isKRegular_of_kernel_subset_fg (hs.sup (hs.map S)) ?_
+  intro g hg
+  rcases kernel_shiftRightPad_one_subset (0 : M) s hg with hg0 | ⟨b, hb, rfl⟩
+  · exact Submodule.mem_sup_left (Submodule.subset_span hg0)
+  · exact Submodule.mem_sup_right (Submodule.mem_map_of_mem (Submodule.subset_span hb))
 
 /-- Right-shifting an `(R, k)`-regular sequence by `c` positions with arbitrary padding `x₀`
 preserves `(R, k)`-regularity over a left-Noetherian ring `R`. -/
@@ -207,28 +338,54 @@ theorem IsKRegular.shiftRightPad (c : ℕ) (x₀ : M) {s : ℕ → M} (hs : IsKR
   rcases eq_or_ne k 0 with rfl | hk0
   · exact isKRegular_of_le_one (by omega) _
   · have : NeZero k := ⟨hk0⟩
-    exact isKRegular_iff_isRegularSequence.mpr
-      ((isKRegular_iff_isRegularSequence.mp hs).shiftRightPad c x₀)
+    have hzero : IsKRegular R k (TauCeti.shiftRightPad c (0 : M) s) := by
+      induction c with
+      | zero => simpa using hs
+      | succ c ih =>
+        rw [shiftRightPad_succ]
+        exact isKRegular_shiftRightPad_zero_one ih
+    have hdiff : IsKRegular R k (fun n ↦ if n < c then x₀ else 0) :=
+      isKRegular_of_finite_ne (0 : M)
+        ((Set.finite_lt_nat c).subset fun n hn ↦ by
+          by_contra hle
+          exact hn (ite_eq_right (fun hlt ↦ hle hlt)))
+    convert hzero.add_of_isNoetherianRing hdiff using 1
+    ext n
+    by_cases hn : n < c <;> simp [TauCeti.shiftRightPad_def, hn]
 
 /-- A sequence is `(R, k)`-regular if and only if its right-padded shift `shiftRightPad c x₀ s`
 is `(R, k)`-regular over a left-Noetherian ring `R`. -/
 theorem isKRegular_shiftRightPad_iff (c : ℕ) (x₀ : M) {s : ℕ → M} :
-    IsKRegular R k (shiftRightPad c x₀ s) ↔ IsKRegular R k s := by
-  rcases eq_or_ne k 0 with rfl | hk0
-  · exact ⟨fun _ ↦ isKRegular_of_le_one (by omega) _, fun _ ↦ isKRegular_of_le_one (by omega) _⟩
-  · have : NeZero k := ⟨hk0⟩
-    rw [isKRegular_iff_isRegularSequence, isKRegular_iff_isRegularSequence]
-    exact _root_.Computability.isRegularSequence_shiftRightPad_iff c x₀
+    IsKRegular R k (shiftRightPad c x₀ s) ↔ IsKRegular R k s :=
+  ⟨fun h ↦ by simpa using h.comp_add_of_isNoetherianRing c, fun hs ↦ hs.shiftRightPad c x₀⟩
+
+/-- Precomposing an `(R, k)`-regular sequence with truncating subtraction `n ↦ n - c` preserves
+`(R, k)`-regularity over a left-Noetherian ring `R`. -/
+theorem IsKRegular.comp_sub {s : ℕ → M} (hs : IsKRegular R k s) (c : ℕ) :
+    IsKRegular R k (fun n ↦ s (n - c)) :=
+  (isKRegular_congr_of_eventually_eq c fun _ hn ↦
+    shiftRightPad_of_le hn (s 0) s).mp (hs.shiftRightPad c (s 0))
+
+/-- A sequence is `(R, k)`-regular if and only if `n ↦ s (n - c)` is `(R, k)`-regular over a
+left-Noetherian ring `R`. -/
+theorem isKRegular_comp_sub_iff (c : ℕ) {s : ℕ → M} :
+    IsKRegular R k (fun n ↦ s (n - c)) ↔ IsKRegular R k s :=
+  ⟨fun h ↦ by simpa using h.comp_add_of_isNoetherianRing c, fun hs ↦ hs.comp_sub c⟩
 
 /-- A sequence is `(R, k)`-regular if and only if its left shift `n ↦ s (n + c)` is
 `(R, k)`-regular over a left-Noetherian ring `R`. -/
 theorem isKRegular_comp_add_iff (c : ℕ) {s : ℕ → M} :
     IsKRegular R k (fun n ↦ s (n + c)) ↔ IsKRegular R k s := by
-  rcases eq_or_ne k 0 with rfl | hk0
-  · exact ⟨fun _ ↦ isKRegular_of_le_one (by omega) _, fun _ ↦ isKRegular_of_le_one (by omega) _⟩
-  · have : NeZero k := ⟨hk0⟩
-    rw [isKRegular_iff_isRegularSequence, isKRegular_iff_isRegularSequence]
-    exact _root_.Computability.isRegularSequence_comp_add_right_iff c
+  refine ⟨fun h ↦ ?_, fun hs ↦ hs.comp_add_of_isNoetherianRing c⟩
+  exact (isKRegular_congr_of_eventually_eq c fun n hn ↦
+    congrArg s (Nat.sub_add_cancel hn)).mp (h.comp_sub c)
+
+/-- A sequence is `(R, k)`-regular if and only if `n ↦ s (c + n)` is `(R, k)`-regular over a
+left-Noetherian ring `R`. -/
+theorem isKRegular_comp_add_left_iff (c : ℕ) {s : ℕ → M} :
+    IsKRegular R k (fun n ↦ s (c + n)) ↔ IsKRegular R k s := by
+  simp_rw [Nat.add_comm c]
+  exact isKRegular_comp_add_iff c
 
 end ShiftsAndFiniteModifications
 
@@ -248,8 +405,8 @@ theorem isKRegular_of_dyadic_recurrence {s : ℕ → M} {E N : ℕ} (hE : 1 ≤ 
   classical
   let W : Submodule R (ℕ → M) := Submodule.span R (boundedKernel 2 (E - 1) s)
   have hWFG : W.FG := Submodule.fg_span (finite_boundedKernel 2 (E - 1) s)
-  choose g hgW hgn using fun r : Fin (2 ^ E) ↦ hrec r.1 r.2
-  let dSeq : Fin (2 ^ E) → (ℕ → M) := fun r n ↦ s (2 ^ E * n + r.1) - g r n
+  choose g hgW hgn using fun r : Fin (2 ^ E) ↦ hrec r.val r.isLt
+  let dSeq : Fin (2 ^ E) → (ℕ → M) := fun r n ↦ s (2 ^ E * n + r.val) - g r n
   have hd_supp : ∀ r : Fin (2 ^ E), (dSeq r).support.Finite := fun r ↦ by
     refine (Set.finite_Iio N).subset fun n hn ↦ ?_
     by_contra hge

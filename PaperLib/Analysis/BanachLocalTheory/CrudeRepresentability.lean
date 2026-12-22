@@ -5,7 +5,8 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.RingTheory.Finiteness.Cofinite
 public import TauCeti.Analysis.Normed.Module.BanachMazur
-public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable
+public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable.Basic
+public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable.Lp
 
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.InnerProductSpace.l2Space
@@ -62,6 +63,12 @@ spaces:
 * `NormedSpace.isLocallyMinimal_l2`, `NormedSpace.isFinitelyCrudelyRepresentableInCof_l2`,
   `NormedSpace.not_isFinitelyCrudelyRepresentable_l1_l2`,
   `NormedSpace.not_isLocallyMinimal_l1_prod_l2`.
+
+## References
+
+* François Netillard, *Almost bi-Lipschitz embeddings and proper subsets of a Banach space -- An
+  extension of a theorem by M.I. Ostrovskii*, arXiv:2209.11828 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 open Filter Set TauCeti Topology
@@ -515,7 +522,7 @@ theorem isLocallyMinimal_iff_all_infiniteDimensional :
     intro x hx; rw [Submodule.topologicalClosure_coe] at hx
     have hrange : Set.range (Subtype.val ∘ ⇑ιZ) = (Z : Set X) := by
       ext y; simp only [Set.mem_range, Function.comp_apply, SetLike.mem_coe]
-      exact ⟨fun ⟨a, ha⟩ ↦ ha ▸ a.2, fun hy ↦ ⟨⟨y, hy⟩, rfl⟩⟩
+      exact ⟨fun ⟨a, ha⟩ ↦ ha ▸ a.property, fun hy ↦ ⟨⟨y, hy⟩, rfl⟩⟩
     exact hrange.symm ▸ hx
   have hFR : FinitelyRepresentable 𝕜 Zbar Z := ιZ.finitelyRepresentable_of_denseRange hιZ_dense
   intro E hE
@@ -664,13 +671,13 @@ theorem not_exists_sign_lower_bound_inner {H : Type*} [NormedAddCommGroup H]
 
 private lemma norm_sum_sign_single_l1 {n : ℕ} (s : Fin n → ℝ)
     (hs : ∀ i, s i = 1 ∨ s i = -1) :
-    ‖∑ i : Fin n, s i • lp.single (E := fun _ : ℕ ↦ ℝ) (1 : ℝ≥0∞) i.1 (1 : ℝ)‖ = n := by
-  let g := ∑ i : Fin n, lp.single (E := fun _ : ℕ ↦ ℝ) (1 : ℝ≥0∞) i.1 (s i)
-  have heq : ∑ i : Fin n, s i • lp.single (E := fun _ : ℕ ↦ ℝ) (1 : ℝ≥0∞) i.1 (1 : ℝ) = g := by
+    ‖∑ i : Fin n, s i • lp.single (E := fun _ : ℕ ↦ ℝ) (1 : ℝ≥0∞) i.val (1 : ℝ)‖ = n := by
+  let g := ∑ i : Fin n, lp.single (E := fun _ : ℕ ↦ ℝ) (1 : ℝ≥0∞) i.val (s i)
+  have heq : ∑ i : Fin n, s i • lp.single (E := fun _ : ℕ ↦ ℝ) (1 : ℝ≥0∞) i.val (1 : ℝ) = g := by
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     ext k
-    simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, lp.coeFn_single]
-    by_cases hki : k = i.1
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.coeFn_single]
+    by_cases hki : k = i.val
     · subst hki; simp
     · simp [Pi.single_eq_of_ne hki]
   rw [heq]
@@ -678,23 +685,23 @@ private lemma norm_sum_sign_single_l1 {n : ℕ} (s : Fin n → ℝ)
   have hvan : ∀ k ∉ Finset.range n, ‖g k‖ = 0 := fun k hk ↦ by
     rw [Finset.mem_range, not_lt] at hk
     have hzero : g k = 0 := by
-      dsimp [g]; rw [lp.coeFn_sum, Finset.sum_apply]
+      dsimp [g]; rw [FunLike.coe_sum, Finset.sum_apply]
       exact Finset.sum_eq_zero fun i _ ↦ by
-        rw [lp.coeFn_single]; exact Pi.single_eq_of_ne (i.2.trans_le hk).ne' _
+        rw [lp.coeFn_single]; exact Pi.single_eq_of_ne (i.isLt.trans_le hk).ne' _
     rw [hzero, norm_zero]
   have hfin : HasSum (fun k : ℕ ↦ ‖g k‖) (∑ k ∈ Finset.range n, ‖g k‖) :=
     hasSum_sum_of_ne_finset_zero hvan
   rw [hhas.unique hfin, ← Fin.sum_univ_eq_sum_range]
-  have hterm : ∀ i : Fin n, ‖g i.1‖ = 1 := fun i ↦ by
-    have hcoord : g i.1 = s i := by
-      dsimp [g]; rw [lp.coeFn_sum, Finset.sum_apply]
+  have hterm : ∀ i : Fin n, ‖g i.val‖ = 1 := fun i ↦ by
+    have hcoord : g i.val = s i := by
+      dsimp [g]; rw [FunLike.coe_sum, Finset.sum_apply]
       have hsingle : ∀ m : Fin n,
-          (lp.single (E := fun _ : ℕ ↦ ℝ) (1 : ℝ≥0∞) m.1 (s m) : ℕ → ℝ) i.1 =
+          (lp.single (E := fun _ : ℕ ↦ ℝ) (1 : ℝ≥0∞) m.val (s m) : ℕ → ℝ) i.val =
             if m = i then s i else 0 := fun m ↦ by
         rw [lp.coeFn_single]
         by_cases hm : m = i
         · subst hm; simp
-        · have hne : i.1 ≠ m.1 := fun heq ↦ hm (Fin.ext heq.symm)
+        · have hne : i.val ≠ m.val := fun heq ↦ hm (Fin.ext heq.symm)
           simp [hm, Pi.single_eq_of_ne hne]
       rw [Finset.sum_congr rfl fun m _ ↦ hsingle m, Finset.sum_ite_eq']
       simp
@@ -714,17 +721,17 @@ theorem not_isFinitelyCrudelyRepresentable_l1_l2 :
     linarith
   let E : Submodule ℝ (lp (fun _ : ℕ ↦ ℝ) 1) :=
     Submodule.span ℝ (Set.range fun i : Fin n ↦
-      lp.single (E := fun _ : ℕ ↦ ℝ) 1 i.1 (1 : ℝ))
+      lp.single (E := fun _ : ℕ ↦ ℝ) 1 i.val (1 : ℝ))
   have hE_fin : FiniteDimensional ℝ E := FiniteDimensional.span_of_finite ℝ (Set.finite_range _)
   obtain ⟨F, T, hT⟩ := hCR E hE_fin
   let e : Fin n → E := fun i ↦
-    ⟨lp.single (E := fun _ : ℕ ↦ ℝ) 1 i.1 (1 : ℝ), Submodule.subset_span ⟨i, rfl⟩⟩
+    ⟨lp.single (E := fun _ : ℕ ↦ ℝ) 1 i.val (1 : ℝ), Submodule.subset_span ⟨i, rfl⟩⟩
   let c : ℝ := ‖(T.symm : F →L[ℝ] E)‖
   let v : Fin n → lp (fun _ : ℕ ↦ ℝ) 2 := fun i ↦ c • (T (e i) : lp (fun _ : ℕ ↦ ℝ) 2)
   refine not_exists_sign_lower_bound_inner hn_pos hC2_lt_n v (fun i ↦ ?_) (fun s hs ↦ ?_)
   · have hc0 : 0 ≤ c := norm_nonneg (T.symm : F →L[ℝ] E)
     have hei : ‖e i‖ = 1 := by
-      change ‖lp.single (E := fun _ : ℕ ↦ ℝ) (1 : ℝ≥0∞) i.1 (1 : ℝ)‖ = 1; simp
+      change ‖lp.single (E := fun _ : ℕ ↦ ℝ) (1 : ℝ≥0∞) i.val (1 : ℝ)‖ = 1; simp
     calc ‖v i‖ = c * ‖T (e i)‖ := by simp [v, norm_smul, abs_of_nonneg hc0]
       _ ≤ c * (‖(T : E →L[ℝ] F)‖ * ‖e i‖) := by gcongr; exact (T : E →L[ℝ] F).le_opNorm _
       _ = ‖(T : E →L[ℝ] F)‖ * c := by rw [hei, mul_one, mul_comm]
@@ -734,7 +741,7 @@ theorem not_isFinitelyCrudelyRepresentable_l1_l2 :
       exact Finset.sum_congr rfl fun i _ ↦ by rw [map_smul, SetLike.val_smul, smul_comm]
     have hnorm_e : ‖∑ i, s i • e i‖ = n := by
       have hval : ((∑ i, s i • e i : E) : lp (fun _ : ℕ ↦ ℝ) 1) =
-          ∑ i : Fin n, s i • lp.single (E := fun _ : ℕ ↦ ℝ) (1 : ℝ≥0∞) i.1 (1 : ℝ) := by
+          ∑ i : Fin n, s i • lp.single (E := fun _ : ℕ ↦ ℝ) (1 : ℝ≥0∞) i.val (1 : ℝ) := by
         simp [e]
       rw [← Submodule.norm_coe, hval]
       exact norm_sum_sign_single_l1 s hs
@@ -755,7 +762,7 @@ theorem not_isLocallyMinimal_l1_prod_l2 :
   have hZc : IsClosed (Z : Set (lp (fun _ : ℕ ↦ ℝ) 1 × lp (fun _ : ℕ ↦ ℝ) 2)) :=
     fstCLM.isClosed_ker
   let eZ : lp (fun _ : ℕ ↦ ℝ) 2 ≃ₗᵢ[ℝ] Z :=
-    { toFun := fun y ↦ ⟨(0, y), rfl⟩, invFun := fun z ↦ z.1.2,
+    { toFun := fun y ↦ ⟨(0, y), rfl⟩, invFun := fun z ↦ z.val.2,
       map_add' := fun x y ↦ Subtype.ext (Prod.ext (add_zero (0 : lp (fun _ : ℕ ↦ ℝ) 1)).symm rfl),
       map_smul' := fun c y ↦ Subtype.ext (Prod.ext (smul_zero c).symm rfl),
       left_inv := fun _ ↦ rfl,

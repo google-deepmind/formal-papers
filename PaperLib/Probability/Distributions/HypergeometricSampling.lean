@@ -28,6 +28,12 @@ replacement, the permutation-class prefix marginal bridge, and Diaconis–Freedm
   `ProbabilityTheory.finTvDist_urnWithoutReplacementDist_le_two_mul`,
   `ProbabilityTheory.finTvDist_hypergeomProbDist_four_two_two`,
   `ProbabilityTheory.finTvDist_urnWithoutReplacementDist_two_two_two`.
+
+## References
+
+* Dor Tsur, Carol Xuan Long, Claudio Mayrink Verdun, Hsiang Hsu, Haim Permuter, et al.,
+  *Optimized Couplings for Watermarking Large Language Models*, arXiv:2505.08878 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -51,16 +57,16 @@ private lemma sum_vandermonde_choose (a b k : ℕ) :
 /-- Binomial probability distribution on `Fin (r + 1)` with parameter $p \in \mathbb{R}$,
 assigning to count $c \in \{0, \dots, r\}$ the value $\binom{r}{c} p^c (1 - p)^{r - c}$. -/
 def binomProbDist (r : ℕ) (p : ℝ) (c : Fin (r + 1)) : ℝ :=
-  (r.choose c.1 : ℝ) * p ^ c.1 * (1 - p) ^ (r - c.1)
+  (r.choose c.val : ℝ) * p ^ c.val * (1 - p) ^ (r - c.val)
 
 /-- Unfolding formula for `ProbabilityTheory.binomProbDist`. -/
 lemma binomProbDist_def (r : ℕ) (p : ℝ) : binomProbDist r p =
-    fun c : Fin (r + 1) ↦ (r.choose c.1 : ℝ) * p ^ c.1 * (1 - p) ^ (r - c.1) := rfl
+    fun c : Fin (r + 1) ↦ (r.choose c.val : ℝ) * p ^ c.val * (1 - p) ^ (r - c.val) := rfl
 
 /-- Pointwise evaluation of `ProbabilityTheory.binomProbDist`. -/
 @[simp, grind =]
 lemma binomProbDist_apply (r : ℕ) (p : ℝ) (c : Fin (r + 1)) :
-    binomProbDist r p c = (r.choose c.1 : ℝ) * p ^ c.1 * (1 - p) ^ (r - c.1) := rfl
+    binomProbDist r p c = (r.choose c.val : ℝ) * p ^ c.val * (1 - p) ^ (r - c.val) := rfl
 
 private def bNat (r : ℕ) (p : ℝ) (c : ℕ) : ℝ := (r.choose c : ℝ) * p ^ c * (1 - p) ^ (r - c)
 
@@ -73,14 +79,14 @@ valid probability distribution on `Fin (r + 1)`. -/
 theorem isProbDist_binomProbDist (r : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     IsProbDist (binomProbDist r p) := by
   refine isProbDist_iff.mpr ⟨fun _ ↦ by dsimp [binomProbDist]; positivity [sub_nonneg.mpr hp1], ?_⟩
-  change ∑ c : Fin (r + 1), bNat r p c.1 = 1
+  change ∑ c : Fin (r + 1), bNat r p c.val = 1
   rw [Fin.sum_univ_eq_sum_range (bNat r p), sum_bNat_eq_one]
 
 /-- First moment of the binomial count distribution:
 $\sum_{c=0}^r c \binom{r}{c} p^c (1 - p)^{r - c} = r p$. -/
 theorem sum_mul_binomProbDist (r : ℕ) (p : ℝ) :
-    ∑ c : Fin (r + 1), (c.1 : ℝ) * binomProbDist r p c = (r : ℝ) * p := by
-  change ∑ c : Fin (r + 1), (c.1 : ℝ) * bNat r p c.1 = (r : ℝ) * p
+    ∑ c : Fin (r + 1), (c.val : ℝ) * binomProbDist r p c = (r : ℝ) * p := by
+  change ∑ c : Fin (r + 1), (c.val : ℝ) * bNat r p c.val = (r : ℝ) * p
   rw [Fin.sum_univ_eq_sum_range (fun c ↦ (c : ℝ) * bNat r p c)]
   cases r with | zero => simp | succ r =>
     rw [Finset.sum_range_succ']; simp only [Nat.cast_zero, zero_mul, add_zero]
@@ -96,33 +102,33 @@ theorem sum_mul_binomProbDist (r : ℕ) (p : ℝ) :
 /-- Hypergeometric probability distribution on `Fin (r + 1)` with population size $m$, $N$ marked
 items, and sample size $r$: $c \mapsto \binom{N}{c}\binom{m - N}{r - c} / \binom{m}{r}$. -/
 noncomputable def hypergeomProbDist (m N r : ℕ) (c : Fin (r + 1)) : ℝ :=
-  ((N.choose c.1 * (m - N).choose (r - c.1) : ℕ) : ℝ) / (m.choose r : ℝ)
+  ((N.choose c.val * (m - N).choose (r - c.val) : ℕ) : ℝ) / (m.choose r : ℝ)
 
 /-- Unfolding formula for `ProbabilityTheory.hypergeomProbDist`. -/
 lemma hypergeomProbDist_def (m N r : ℕ) : hypergeomProbDist m N r = fun c : Fin (r + 1) ↦
-    ((N.choose c.1 * (m - N).choose (r - c.1) : ℕ) : ℝ) / (m.choose r : ℝ) := rfl
+    ((N.choose c.val * (m - N).choose (r - c.val) : ℕ) : ℝ) / (m.choose r : ℝ) := rfl
 
 /-- Pointwise evaluation of `ProbabilityTheory.hypergeomProbDist`. -/
 @[simp, grind =]
 lemma hypergeomProbDist_apply (m N r : ℕ) (c : Fin (r + 1)) : hypergeomProbDist m N r c =
-    ((N.choose c.1 * (m - N).choose (r - c.1) : ℕ) : ℝ) / (m.choose r : ℝ) := rfl
+    ((N.choose c.val * (m - N).choose (r - c.val) : ℕ) : ℝ) / (m.choose r : ℝ) := rfl
 
 /-- Whenever $N \le m$ and $r \le m$, `ProbabilityTheory.hypergeomProbDist m N r` is a valid
 probability distribution on `Fin (r + 1)`. -/
 theorem isProbDist_hypergeomProbDist {m N r : ℕ} (hNm : N ≤ m) (hrm : r ≤ m) :
     IsProbDist (hypergeomProbDist m N r) := by
   refine isProbDist_iff.mpr ⟨fun _ ↦ by dsimp [hypergeomProbDist]; positivity, ?_⟩
-  have hvan : ∑ c : Fin (r + 1), N.choose c.1 * (m - N).choose (r - c.1) = m.choose r := by
+  have hvan : ∑ c : Fin (r + 1), N.choose c.val * (m - N).choose (r - c.val) = m.choose r := by
     rw [Fin.sum_univ_eq_sum_range (fun c ↦ N.choose c * (m - N).choose (r - c)),
       sum_vandermonde_choose, Nat.add_sub_of_le hNm]
   simp_rw [hypergeomProbDist_apply, ← Finset.sum_div]
-  rw [show (∑ c : Fin (r + 1), ((N.choose c.1 * (m - N).choose (r - c.1) : ℕ) : ℝ)) =
+  rw [show (∑ c : Fin (r + 1), ((N.choose c.val * (m - N).choose (r - c.val) : ℕ) : ℝ)) =
       (m.choose r : ℝ) by exact_mod_cast hvan, div_self (by exact_mod_cast Nat.choose_ne_zero hrm)]
 
 /-- First moment of the hypergeometric count distribution:
 $\sum_{c=0}^r c \frac{\binom{N}{c}\binom{m - N}{r - c}}{\binom{m}{r}} = r \cdot \frac{N}{m}$. -/
 theorem sum_mul_hypergeomProbDist {m N r : ℕ} (hm : 1 ≤ m) (hNm : N ≤ m) (hrm : r ≤ m) :
-    ∑ c : Fin (r + 1), (c.1 : ℝ) * hypergeomProbDist m N r c = (r : ℝ) * ((N : ℝ) / (m : ℝ)) := by
+    ∑ c : Fin (r + 1), (c.val : ℝ) * hypergeomProbDist m N r c = (r : ℝ) * ((N : ℝ) / (m : ℝ)) := by
   simp_rw [hypergeomProbDist_apply]; cases r with | zero => simp | succ r =>
     have ht (c : ℕ) : (c + 1) * (N.choose (c + 1) * (m - N).choose (r + 1 - (c + 1))) =
         N * ((N - 1).choose c * (m - N).choose (r - c)) := by
@@ -137,7 +143,7 @@ theorem sum_mul_hypergeomProbDist {m N r : ℕ} (hm : 1 ≤ m) (hNm : N ≤ m) (
     have hchR : (m : ℝ) * ((m - 1).choose r : ℝ) = ((r + 1 : ℕ) : ℝ) * (m.choose (r + 1) : ℝ) :=
       by exact_mod_cast nat_mul_choose m (Nat.succ_pos r)
     have hnumR : ∑ c : Fin (r + 2),
-        (c.1 : ℝ) * ((N.choose c.1 * (m - N).choose (r + 1 - c.1) : ℕ) : ℝ) =
+        (c.val : ℝ) * ((N.choose c.val * (m - N).choose (r + 1 - c.val) : ℕ) : ℝ) =
         (N : ℝ) * ((m - 1).choose r : ℝ) := by
       rw [Fin.sum_univ_eq_sum_range (fun c ↦
         (c : ℝ) * ((N.choose c * (m - N).choose (r + 1 - c) : ℕ) : ℝ))]; exact_mod_cast hnum
@@ -150,11 +156,11 @@ theorem sum_mul_hypergeomProbDist {m N r : ℕ} (hm : 1 ≤ m) (hNm : N ≤ m) (
 $\sum_{c=0}^r (r - c)\,\frac{\binom{N}{c}\binom{m - N}{r - c}}{\binom{m}{r}} =
 r \cdot \frac{m - N}{m}$. -/
 theorem sum_sub_mul_hypergeomProbDist {m N r : ℕ} (hm : 1 ≤ m) (hNm : N ≤ m) (hrm : r ≤ m) :
-    ∑ c : Fin (r + 1), ((r - c.1 : ℕ) : ℝ) * hypergeomProbDist m N r c =
+    ∑ c : Fin (r + 1), ((r - c.val : ℕ) : ℝ) * hypergeomProbDist m N r c =
       (r : ℝ) * (((m - N : ℕ) : ℝ) / (m : ℝ)) := by
-  have hsum : ∑ c : Fin (r + 1), ((r - c.1 : ℕ) : ℝ) * hypergeomProbDist m N r c =
-      ∑ c : Fin (r + 1), ((r : ℝ) - (c.1 : ℝ)) * hypergeomProbDist m N r c :=
-    Finset.sum_congr rfl fun c _ ↦ by rw [Nat.cast_sub (Nat.lt_succ_iff.mp c.2)]
+  have hsum : ∑ c : Fin (r + 1), ((r - c.val : ℕ) : ℝ) * hypergeomProbDist m N r c =
+      ∑ c : Fin (r + 1), ((r : ℝ) - (c.val : ℝ)) * hypergeomProbDist m N r c :=
+    Finset.sum_congr rfl fun c _ ↦ by rw [Nat.cast_sub (Nat.lt_succ_iff.mp c.isLt)]
   rw [hsum]; simp_rw [sub_mul, Finset.sum_sub_distrib, ← Finset.mul_sum,
     (isProbDist_hypergeomProbDist hNm hrm).sum_eq_one, mul_one,
     sum_mul_hypergeomProbDist hm hNm hrm, Nat.cast_sub hNm]
@@ -472,14 +478,14 @@ theorem finTvDist_hypergeomProbDist_binomProbDist_le {m N r : ℕ}
     · simp [show hypergeomProbDist m N 0 = binomProbDist 0 ((N : ℝ) / (m : ℝ)) from
         funext fun c ↦ by fin_cases c; simp]
     · have heq : hypergeomProbDist m 0 r = binomProbDist r ((0 : ℝ) / (m : ℝ)) := by
-        ext c; rcases eq_or_ne c.1 0 with hc | hc <;>
+        ext c; rcases eq_or_ne c.val 0 with hc | hc <;>
           [simp [hc, (by exact_mod_cast Nat.choose_ne_zero hrm : (m.choose r : ℝ) ≠ 0)];
            simp [Nat.choose_eq_zero_of_lt (Nat.pos_of_ne_zero hc), hc]]
       simpa [heq] using div_nonneg (Nat.cast_nonneg r) hm_pos.le
     · have heq : hypergeomProbDist N N r = binomProbDist r ((N : ℝ) / (N : ℝ)) := by
         ext c; simp only [hypergeomProbDist_apply, binomProbDist_apply, Nat.sub_self,
           div_self hm_pos.ne', one_pow, mul_one, sub_self]
-        rcases eq_or_lt_of_le (Nat.lt_succ_iff.mp c.2) with hc | hc
+        rcases eq_or_lt_of_le (Nat.lt_succ_iff.mp c.isLt) with hc | hc
         · simp [hc, div_self (by exact_mod_cast Nat.choose_ne_zero hrm : (N.choose r : ℝ) ≠ 0)]
         · simp [Nat.sub_ne_zero_iff_lt.mpr hc, Nat.choose_eq_zero_of_lt (Nat.sub_pos_of_lt hc)]
       rw [heq, finTvDist_self]; exact div_nonneg (Nat.cast_nonneg r) hm_pos.le
@@ -503,24 +509,24 @@ theorem finTvDist_hypergeomProbDist_binomProbDist_le {m N r : ℕ}
   have htv_stein : finTvDist (hypergeomProbDist m N r) (binomProbDist r p) =
       ∑ c ∈ Finset.range (r + 1), h c * (((r - c : ℕ) : ℝ) * p * steinG r p f (c + 1) -
         (c : ℝ) * (1 - p) * steinG r p f c) := by
-    have hpt (c : Fin (r + 1)) : |h c.1 - bNat r p c.1| + (h c.1 - bNat r p c.1) =
-        2 * (h c.1 * f c.1 - bNat r p c.1 * f c.1) := by
-      by_cases hle : bNat r p c.1 ≤ h c.1
+    have hpt (c : Fin (r + 1)) : |h c.val - bNat r p c.val| + (h c.val - bNat r p c.val) =
+        2 * (h c.val * f c.val - bNat r p c.val * f c.val) := by
+      by_cases hle : bNat r p c.val ≤ h c.val
       · simp [f, hle, abs_of_nonneg (sub_nonneg.mpr hle)]; ring
       · simp [f, hle, abs_of_neg (sub_neg.mpr (not_le.mp hle))]
     have hs := Finset.sum_congr rfl fun c (_ : c ∈ Finset.univ) ↦ hpt c
     simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum] at hs
-    rw [show ∑ c : Fin (r + 1), h c.1 = 1 by
+    rw [show ∑ c : Fin (r + 1), h c.val = 1 by
           simpa [h, hypergeomProbDist_apply] using hprobH.sum_eq_one,
-      show ∑ c : Fin (r + 1), bNat r p c.1 = 1 by simpa [bNat, binomProbDist_apply] using
+      show ∑ c : Fin (r + 1), bNat r p c.val = 1 by simpa [bNat, binomProbDist_apply] using
         hprobB.sum_eq_one, sub_self, add_zero] at hs
     let μ := ∑ u ∈ Finset.range (r + 1), bNat r p u * f u
     have htv_eq : finTvDist (hypergeomProbDist m N r) (binomProbDist r p) =
         (∑ c ∈ Finset.range (r + 1), h c * f c) - μ := by
       rw [finTvDist_apply, ← Fin.sum_univ_eq_sum_range (fun c ↦ h c * f c),
-        show μ = ∑ c : Fin (r + 1), bNat r p c.1 * f c.1 from
+        show μ = ∑ c : Fin (r + 1), bNat r p c.val * f c.val from
           (Fin.sum_univ_eq_sum_range (fun c ↦ bNat r p c * f c) (r + 1)).symm]
-      change (1 / 2 : ℝ) * ∑ c : Fin (r + 1), |h c.1 - bNat r p c.1| = _; linarith
+      change (1 / 2 : ℝ) * ∑ c : Fin (r + 1), |h c.val - bNat r p c.val| = _; linarith
     rw [htv_eq, show (∑ c ∈ Finset.range (r + 1), h c * f c) - μ =
       ∑ c ∈ Finset.range (r + 1), h c * (f c - μ) by
         simp_rw [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hsum_h, one_mul]]
@@ -784,32 +790,33 @@ theorem urnWithoutReplacementDist_eq_sum_permClass {k m r : ℕ} (n : Fin k → 
           Nat.sub_add_cancel (hle s)).trans hn)
       rw [sum_cnt] at ha; omega
     let mapT : (Fin (m - r) → Fin k) → (Fin m → Fin k) := fun t i ↦
-      if h : i.1 < r then b₀ ⟨i.1, h⟩ else t ⟨i.1 - r, by have := i.2; omega⟩
+      if h : i.val < r then b₀ ⟨i.val, h⟩ else t ⟨i.val - r, by have := i.isLt; omega⟩
     have hcs (t : Fin (m - r) → Fin k) (s : Fin k) : cnt (mapT t) s = c s + cnt t s := by
       let e := finCongr (Nat.add_sub_of_le hr); simp only [cnt, c, Finset.card_filter]
       rw [← Fintype.sum_equiv e (fun i ↦ if mapT t (e i) = s then 1 else 0)
         (fun i : Fin m ↦ if mapT t i = s then 1 else 0) (fun _ ↦ rfl), Fin.sum_univ_add]
-      exact congrArg₂ (· + ·) (Finset.sum_congr rfl fun j _ ↦ by simp [e, mapT, j.2])
-        (Finset.sum_congr rfl fun j _ ↦ by simp [e, mapT, show ¬ r + j.1 < r by omega])
+      exact congrArg₂ (· + ·) (Finset.sum_congr rfl fun j _ ↦ by simp [e, mapT, j.isLt])
+        (Finset.sum_congr rfl fun j _ ↦ by simp [e, mapT, show ¬ r + j.val < r by omega])
     have hbi : (permClass (m := m) n).filter
         (fun b : Fin m → Fin k ↦ (fun i : Fin r ↦ b (i.castLE hr)) = b₀) =
         (permClass (m := m - r) n').image mapT := by
       ext b; simp only [Finset.mem_filter, Finset.mem_image, mem_permClass]; constructor
       · rintro ⟨hb, hpref⟩
-        let t : Fin (m - r) → Fin k := fun j ↦ b ⟨r + j.1, by have := j.2; omega⟩
+        let t : Fin (m - r) → Fin k := fun j ↦ b ⟨r + j.val, by have := j.isLt; omega⟩
         have hbt : mapT t = b := funext fun i ↦ by
-          by_cases h : i.1 < r
-          · simp only [mapT, h, dite_true]; exact (congr_fun hpref ⟨i.1, h⟩).symm
+          by_cases h : i.val < r
+          · simp only [mapT, h, dite_true]; exact (congr_fun hpref ⟨i.val, h⟩).symm
           · simp only [mapT, h, dite_false, t]
             exact congr_arg b (Fin.ext (Nat.add_sub_cancel' (le_of_not_gt h)))
         refine ⟨t, fun s ↦ ?_, hbt⟩
         have htot := hcs t s; rw [hbt] at htot; have hbs : cnt b s = n s := hb s
         change cnt t s = n s - c s; omega
-      · rintro ⟨t, ht, rfl⟩; refine ⟨fun s ↦ ?_, funext fun i ↦ by simp [mapT, i.2]⟩
+      · rintro ⟨t, ht, rfl⟩; refine ⟨fun s ↦ ?_, funext fun i ↦ by simp [mapT, i.isLt]⟩
         have htot := hcs t s; have hts : cnt t s = n' s := ht s
         have hles : c s ≤ n s := hle s; change cnt (mapT t) s = n s; dsimp [n'] at hts; omega
     have hinj : Function.Injective mapT := fun t₁ t₂ h ↦ funext fun j ↦ by
-      simpa [mapT, show ¬ r + j.1 < r by omega] using congr_fun h ⟨r + j.1, by have := j.2; omega⟩
+      simpa [mapT, show ¬ r + j.val < r by omega] using
+        congr_fun h ⟨r + j.val, by have := j.isLt; omega⟩
     have hnum_nat : #(permClass (m := m - r) n') * m.descFactorial r =
         (∏ s : Fin k, (n s).descFactorial (c s)) * #(permClass (m := m) n) := by
       have hdesc : (∏ s : Fin k, (n' s)!) * (∏ s : Fin k, (n s).descFactorial (c s)) =
@@ -882,23 +889,23 @@ private def urnExt {k' r : ℕ} (S : Finset (Fin r)) (b' : Fin (r - #S) → Fin 
   fun i ↦ if hi : i ∈ S then 0 else (b' ((urnCompl S).symm ⟨i, Finset.mem_compl.mpr hi⟩)).succ
 
 private lemma urnExt_compl {k' r : ℕ} (S : Finset (Fin r)) (b' : Fin (r - #S) → Fin (k' + 1))
-    (j : Fin (r - #S)) : urnExt S b' (urnCompl S j).1 = (b' j).succ := by
-  simp [urnExt, Finset.mem_compl.mp (urnCompl S j).2]
+    (j : Fin (r - #S)) : urnExt S b' (urnCompl S j).val = (b' j).succ := by
+  simp [urnExt, Finset.mem_compl.mp (urnCompl S j).property]
 
 private def urnExt_fiber_equiv {k' r : ℕ} (S : Finset (Fin r)) :
     (Fin (r - #S) → Fin (k' + 1)) ≃
       {b : Fin r → Fin (k' + 2) // Finset.univ.filter (fun i ↦ b i = 0) = S} where
   toFun b' := ⟨urnExt S b', by ext i; by_cases hi : i ∈ S <;> simp [urnExt, hi, Fin.succ_ne_zero]⟩
-  invFun b j := Fin.pred (b.1 ((urnCompl S j).1)) fun hz ↦ by
-    have hmem : (urnCompl S j).1 ∈ Finset.univ.filter (fun i ↦ b.1 i = 0) :=
+  invFun b j := Fin.pred (b.val ((urnCompl S j).val)) fun hz ↦ by
+    have hmem : (urnCompl S j).val ∈ Finset.univ.filter (fun i ↦ b.val i = 0) :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, hz⟩
-    rw [b.2] at hmem; exact (Finset.mem_compl.mp (urnCompl S j).2) hmem
+    rw [b.property] at hmem; exact (Finset.mem_compl.mp (urnCompl S j).property) hmem
   left_inv b' := funext fun j ↦ by simp [urnExt_compl]
   right_inv b := Subtype.ext (funext fun i ↦ by
     by_cases hi : i ∈ S
-    · simp [urnExt, hi, (Finset.mem_filter.mp (b.2.symm ▸ hi)).2]
+    · simp [urnExt, hi, (Finset.mem_filter.mp (b.property.symm ▸ hi)).2]
     · simp only [urnExt, hi, dite_false, Fin.succ_pred]
-      exact congr_arg b.1 (congr_arg Subtype.val
+      exact congr_arg b.val (congr_arg Subtype.val
         ((urnCompl S).apply_symm_apply ⟨i, Finset.mem_compl.mpr hi⟩)))
 
 private lemma urnExt_without_split {k' r : ℕ} (n : Fin (k' + 2) → ℕ)
@@ -919,7 +926,7 @@ private lemma urnExt_without_split {k' r : ℕ} (n : Fin (k' + 2) → ℕ)
       Finset.sum_eq_zero fun i hi ↦ by simp [urnExt, hi, (Fin.succ_ne_zero j).symm], zero_add,
       ← Finset.sum_coe_sort Sᶜ]
     exact (Fintype.sum_equiv (urnCompl S) (fun u ↦ if b' u = j then 1 else 0)
-      (fun x : ↥(Sᶜ) ↦ if urnExt S b' x.1 = j.succ then 1 else 0)
+      (fun x : ↥(Sᶜ) ↦ if urnExt S b' x.val = j.succ then 1 else 0)
       fun u ↦ by simp [urnExt_compl]).symm
   simp only [urnWithoutReplacementDist_apply, hypergeomProbDist_apply, cardFin]
   change ((∏ s, (n s).descFactorial (cnt (urnExt S b') s) : ℕ) : ℝ) / ((m.descFactorial r : ℕ) : ℝ)
@@ -982,7 +989,7 @@ private lemma urnExt_with_split {k' r : ℕ} (n : Fin (k' + 2) → ℕ)
         ∏ j : Fin (r - #S), (n' (b' j) : ℝ) / ((∑ u, n' u : ℕ) : ℝ) := by
     rw [← Finset.prod_coe_sort Sᶜ, (Fintype.prod_equiv (urnCompl S)
       (fun j ↦ (1 - (n 0 : ℝ) / (m : ℝ)) * ((n' (b' j) : ℝ) / ((∑ u, n' u : ℕ) : ℝ)))
-      (fun x : ↥(Sᶜ) ↦ (n (urnExt S b' x.1) : ℝ) / ((m : ℕ) : ℝ)) fun j ↦ by
+      (fun x : ↥(Sᶜ) ↦ (n (urnExt S b' x.val) : ℝ) / ((m : ℕ) : ℝ)) fun j ↦ by
         rw [urnExt_compl, h1p0]; simp only [n']; field_simp [hm_pos.ne', hm'_pos.ne']).symm,
       Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
   change (∏ i ∈ S, (n (urnExt S b' i) : ℝ) / (m : ℝ)) *
@@ -993,14 +1000,15 @@ private lemma urnExt_with_split {k' r : ℕ} (n : Fin (k' + 2) → ℕ)
 
 private lemma sum_powerset_div_choose (r : ℕ) (g : Fin (r + 1) → ℝ) :
     ∑ S : Finset (Fin r), g (cardFin S) / (r.choose #S : ℝ) = ∑ c : Fin (r + 1), g c := by
-  change ∑ S : Finset (Fin r), g (cardFin S) / (r.choose (cardFin S).1 : ℝ) = _
+  change ∑ S : Finset (Fin r), g (cardFin S) / (r.choose (cardFin S).val : ℝ) = _
   rw [← Finset.sum_fiberwise_of_maps_to (fun (S : Finset (Fin r)) _ ↦ Finset.mem_univ (cardFin S))]
   refine Finset.sum_congr rfl fun c _ ↦ ?_
   have hfib : (Finset.univ.filter fun S : Finset (Fin r) ↦ cardFin S = c) =
-      Finset.univ.powersetCard c.1 := by ext S; simp [cardFin, Finset.mem_powersetCard, Fin.ext_iff]
+      Finset.univ.powersetCard c.val := by
+          ext S; simp [cardFin, Finset.mem_powersetCard, Fin.ext_iff]
   rw [Finset.sum_congr rfl fun S hS ↦ by rw [(Finset.mem_filter.mp hS).2], Finset.sum_const,
     hfib, Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-    mul_div_cancel₀ _ (by exact_mod_cast (Nat.choose_pos (Nat.lt_succ_iff.mp c.2)).ne')]
+    mul_div_cancel₀ _ (by exact_mod_cast (Nat.choose_pos (Nat.lt_succ_iff.mp c.isLt)).ne')]
 
 /-- **Diaconis–Freedman (1980, Theorem 3)**: total variation distance between sampling $r$ balls
 without replacement and with replacement from a $k$-color urn of total size $m = \sum_s n(s)$ is at
@@ -1036,7 +1044,8 @@ theorem finTvDist_urnWithoutReplacementDist_le {k r : ℕ} (n : Fin k → ℕ)
           (fun b ↦ |P b - Q b|), Finset.mul_sum]
         refine Finset.sum_congr rfl fun S _ ↦ ?_; congr 1
         exact (Fintype.sum_equiv (urnExt_fiber_equiv S)
-          (fun b' ↦ |P (urnExt S b') - Q (urnExt S b')|) (fun b ↦ |P b.1 - Q b.1|) fun _ ↦ rfl).symm
+          (fun b' ↦ |P (urnExt S b') - Q (urnExt S b')|) (fun b ↦ |P b.val -
+              Q b.val|) fun _ ↦ rfl).symm
       have hfiber (S : Finset (Fin r)) :
           (1 / 2 : ℝ) * ∑ b', |P (urnExt S b') - Q (urnExt S b')| ≤ (H (cardFin S) *
             (if r - #S ≤ m' then (k' : ℝ) * ((r - #S : ℕ) : ℝ) / (m' : ℝ) else 0) +
@@ -1073,19 +1082,19 @@ theorem finTvDist_urnWithoutReplacementDist_le {k r : ℕ} (n : Fin k → ℕ)
         simp only [hW, bW, ← sub_div, abs_div,
           abs_of_nonneg (Nat.cast_nonneg (r.choose #S) : (0 : ℝ) ≤ _), mul_div_assoc, le_rfl]
       have hterm1 : ∑ c : Fin (r + 1),
-            H c * (if r - c.1 ≤ m' then (k' : ℝ) * ((r - c.1 : ℕ) : ℝ) / (m' : ℝ) else 0) =
-          ((k' : ℝ) / (m' : ℝ)) * ∑ c : Fin (r + 1), ((r - c.1 : ℕ) : ℝ) * H c := by
+            H c * (if r - c.val ≤ m' then (k' : ℝ) * ((r - c.val : ℕ) : ℝ) / (m' : ℝ) else 0) =
+          ((k' : ℝ) / (m' : ℝ)) * ∑ c : Fin (r + 1), ((r - c.val : ℕ) : ℝ) * H c := by
         rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun c _ ↦ ?_
-        by_cases hrm' : r - c.1 ≤ m'
+        by_cases hrm' : r - c.val ≤ m'
         · simp only [hrm', ite_true]; ring
         · simp [hrm', show H c = 0 by simp [H, hypergeomProbDist_apply, show m - n 0 = m' by omega,
-            Nat.choose_eq_zero_of_lt (by omega : m' < r - c.1)]]
+            Nat.choose_eq_zero_of_lt (by omega : m' < r - c.val)]]
       have hcol := sum_powerset_div_choose r (fun c : Fin (r + 1) ↦
-        H c * (if r - c.1 ≤ m' then (k' : ℝ) * ((r - c.1 : ℕ) : ℝ) / (m' : ℝ) else 0) +
+        H c * (if r - c.val ≤ m' then (k' : ℝ) * ((r - c.val : ℕ) : ℝ) / (m' : ℝ) else 0) +
           (1 / 2 : ℝ) * |H c - B c|)
       change finTvDist P Q ≤ _; rw [htv_eq]; refine (Finset.sum_le_sum fun S _ ↦ hfiber S).trans ?_
-      change (∑ S : Finset (Fin r), (H (cardFin S) * (if r - (cardFin S).1 ≤ m' then
-          (k' : ℝ) * ((r - (cardFin S).1 : ℕ) : ℝ) / (m' : ℝ) else 0) +
+      change (∑ S : Finset (Fin r), (H (cardFin S) * (if r - (cardFin S).val ≤ m' then
+          (k' : ℝ) * ((r - (cardFin S).val : ℕ) : ℝ) / (m' : ℝ) else 0) +
         (1 / 2 : ℝ) * |H (cardFin S) - B (cardFin S)|) / (r.choose #S : ℝ)) ≤ _
       rw [hcol, Finset.sum_add_distrib, hterm1,
         sum_sub_mul_hypergeomProbDist hm (by omega : n 0 ≤ m) hrm,

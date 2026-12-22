@@ -60,6 +60,9 @@ declarations live in `namespace PaperLib.NormedSpace.AsymptoticConvexity`.
 * V. I. Bogachev, *Measure Theory*, Springer, 2007, `doi:10.1007/978-3-540-34514-5`.
 * F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, 2nd ed., Graduate Texts in
   Mathematics **233**, Springer, 2016, `doi:10.1007/978-3-319-31557-7`.
+* Florent P. Baudier, *The Kadets--Werner modification of Bourgain--Rosenthal space is
+  asymptotically midpoint uniformly convex*, arXiv:2609.21283 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -198,7 +201,7 @@ private lemma amucModulus_nonneg {E : Type*} [SeminormedAddCommGroup E] [NormedS
     refine le_csInf (Set.insert_nonempty _ _) ?_
     rintro r (rfl | ⟨y, rfl⟩)
     · exact ht
-    · have hx1 : ‖(x : E)‖ = 1 := mem_sphere_zero_iff_norm.1 x.2
+    · have hx1 : ‖(x : E)‖ = 1 := mem_sphere_zero_iff_norm.1 x.property
       have htri : ‖((x : E) + t • (y : E)) + ((x : E) - t • (y : E))‖ ≤
           ‖(x : E) + t • (y : E)‖ + ‖(x : E) - t • (y : E)‖ := norm_add_le _ _
       have hsum : ((x : E) + t • (y : E)) + ((x : E) - t • (y : E)) = (2 : ℝ) • (x : E) := by
@@ -210,7 +213,7 @@ private lemma amucModulus_nonneg {E : Type*} [SeminormedAddCommGroup E] [NormedS
   rintro r (rfl | ⟨x, rfl⟩)
   · exact ht
   · let Y₀ : {Y : Submodule ℝ E // IsClosedFiniteCodim ℝ Y} := ⟨⊤, isClosedFiniteCodim_top⟩
-    refine le_csSup_of_le ⟨t, ?_⟩ (Set.mem_range_self Y₀) (hinner_nn x Y₀.1)
+    refine le_csSup_of_le ⟨t, ?_⟩ (Set.mem_range_self Y₀) (hinner_nn x Y₀.val)
     rintro _ ⟨Y, rfl⟩
     refine csInf_le ⟨-1, ?_⟩ (Or.inl rfl)
     rintro s (rfl | ⟨y, rfl⟩)
@@ -243,7 +246,7 @@ private lemma exists_forall_exists_lt_of_amucModulus_lt_of_le
       linarith
   have houter_bdd : BddBelow (insert t (Set.range fun x : Metric.sphere (0 : E) 1 ↦
       sSup (Set.range fun Y : {Y : Submodule ℝ E // IsClosedFiniteCodim ℝ Y} ↦
-        sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.1) 1 ↦
+        sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.val) 1 ↦
           max ‖(x : E) + t • (y : E)‖ ‖(x : E) - t • (y : E)‖ - 1))))) := by
     refine ⟨-1, ?_⟩
     rintro s (rfl | ⟨x, rfl⟩)
@@ -252,7 +255,7 @@ private lemma exists_forall_exists_lt_of_amucModulus_lt_of_le
       refine le_csSup_of_le ⟨t, ?_⟩ (Set.mem_range_self Y₀)
         (le_csInf (Set.insert_nonempty _ _) fun u hu ↦ ?_)
       · rintro _ ⟨Y, rfl⟩
-        exact csInf_le (hinner_bdd x Y.1) (Or.inl rfl)
+        exact csInf_le (hinner_bdd x Y.val) (Or.inl rfl)
       · rcases hu with (rfl | ⟨y, rfl⟩)
         · linarith
         · dsimp only
@@ -267,15 +270,15 @@ private lemma exists_forall_exists_lt_of_amucModulus_lt_of_le
   · refine ⟨x, fun Y hY ↦ ?_⟩
     have hmid_bdd :
         BddAbove (Set.range fun Y' : {Y' : Submodule ℝ E // IsClosedFiniteCodim ℝ Y'} ↦
-          sInf (insert t (Set.range fun y : Metric.sphere (0 : Y'.1) 1 ↦
+          sInf (insert t (Set.range fun y : Metric.sphere (0 : Y'.val) 1 ↦
             max ‖(x : E) + t • (y : E)‖ ‖(x : E) - t • (y : E)‖ - 1))) := by
       refine ⟨t, ?_⟩
       rintro _ ⟨Y', rfl⟩
-      exact csInf_le (hinner_bdd x Y'.1) (Or.inl rfl)
+      exact csInf_le (hinner_bdd x Y'.val) (Or.inl rfl)
     have hmem_Y : sInf (insert t (Set.range fun y : Metric.sphere (0 : Y) 1 ↦
         max ‖(x : E) + t • (y : E)‖ ‖(x : E) - t • (y : E)‖ - 1)) ∈
         Set.range (fun Y' : {Y' : Submodule ℝ E // IsClosedFiniteCodim ℝ Y'} ↦
-          sInf (insert t (Set.range fun y : Metric.sphere (0 : Y'.1) 1 ↦
+          sInf (insert t (Set.range fun y : Metric.sphere (0 : Y'.val) 1 ↦
             max ‖(x : E) + t • (y : E)‖ ‖(x : E) - t • (y : E)‖ - 1))) :=
       ⟨⟨Y, hY⟩, rfl⟩
     have hinf_lt : sInf (insert t (Set.range fun y : Metric.sphere (0 : Y) 1 ↦
@@ -322,7 +325,7 @@ private noncomputable def spiderPrefixSucc {E : Type*} [SeminormedAddCommGroup E
   let y : Metric.sphere (0 : Y) 1 := Classical.choose (hxY Y hY)
   have hy_lt : max ‖x + t • (y : E)‖ ‖x - t • (y : E)‖ < 1 + η :=
     Classical.choose_spec (hxY Y hY)
-  have hy_norm : ‖(y : E)‖ = 1 := mem_sphere_zero_iff_norm.1 y.2
+  have hy_norm : ‖(y : E)‖ = 1 := mem_sphere_zero_iff_norm.1 y.property
   have hy_ne : ‖(y : E)‖ ≠ 0 := by rw [hy_norm]; exact one_ne_zero
   let fNew : StrongDual ℝ E := Classical.choose (exists_dual_vector ℝ (y : E) hy_ne)
   have hfNew_spec := Classical.choose_spec (exists_dual_vector ℝ (y : E) hy_ne)
@@ -351,7 +354,7 @@ private noncomputable def spiderPrefixSucc {E : Type*} [SeminormedAddCommGroup E
       exact absurd hjk (Fin.le_last k).not_gt
     · refine Fin.lastCases ?_ (fun k' hjk ↦ ?_)
       · intro _
-        have hy_mem : (y : E) ∈ Y := y.1.2
+        have hy_mem : (y : E) ∈ Y := y.val.property
         rw [Submodule.mem_iInf] at hy_mem
         simpa using LinearMap.mem_ker.1 (hy_mem j')
       · simpa using p.f_orth (Fin.castSucc_lt_castSucc_iff.1 hjk)
@@ -383,12 +386,12 @@ private lemma spiderPrefixSeq_f_le {E : Type*} [SeminormedAddCommGroup E] [Norme
       ∃ y : Metric.sphere (0 : Y) 1,
         max ‖x + t • (y : E)‖ ‖x - t • (y : E)‖ < 1 + η)
     {m n : ℕ} (hmn : m ≤ n) (j : Fin m) :
-    (spiderPrefixSeq hxY n).f ⟨j.1, lt_of_lt_of_le j.2 hmn⟩ = (spiderPrefixSeq hxY m).f j := by
+    (spiderPrefixSeq hxY n).f ⟨j.val, lt_of_lt_of_le j.isLt hmn⟩ = (spiderPrefixSeq hxY m).f j := by
   induction hmn with
   | refl => rfl
   | @step k hmk ih =>
-    have hcast : (⟨j.1, Nat.lt_succ_of_lt (lt_of_lt_of_le j.2 hmk)⟩ : Fin (k + 1)) =
-        (⟨j.1, lt_of_lt_of_le j.2 hmk⟩ : Fin k).castSucc := rfl
+    have hcast : (⟨j.val, Nat.lt_succ_of_lt (lt_of_lt_of_le j.isLt hmk)⟩ : Fin (k + 1)) =
+        (⟨j.val, lt_of_lt_of_le j.isLt hmk⟩ : Fin k).castSucc := rfl
     rw [hcast, spiderPrefixSeq_f_castSucc hxY k, ih]
 
 private lemma exists_isSpiderRoot_of_forall_isClosedFiniteCodim
@@ -429,7 +432,7 @@ private lemma exists_isSpiderRoot_of_forall_isClosedFiniteCodim
   let x₀ : E := (1 + η)⁻¹ • (x : E)
   let y : ℕ → E := fun n ↦ (1 + η)⁻¹ • ((x : E) + t • w n)
   let z : ℕ → E := fun n ↦ (1 + η)⁻¹ • ((x : E) - t • w n)
-  have hx1 : ‖(x : E)‖ = 1 := mem_sphere_zero_iff_norm.1 x.2
+  have hx1 : ‖(x : E)‖ = 1 := mem_sphere_zero_iff_norm.1 x.property
   have hx₀_norm : ‖x₀‖ = (1 + η)⁻¹ := by
     rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 h1η_pos.le), hx1, mul_one]
   refine ⟨x₀, hx₀_norm, mem_closedBall_zero_iff.2 ?_, y, z, ?_, ?_, ?_, ?_⟩
@@ -1012,7 +1015,9 @@ theorem isRelativelyCompactInMeasure_iff_forall_seq_exists_subseq_tendstoInMeasu
     have hg_eLp : eLpNorm g p μ ≤ ENNReal.ofReal C' :=
       Lp.eLpNorm_le_of_ae_tendsto (Eventually.of_forall hbound)
         (fun j ↦ Lp.aestronglyMeasurable (u (ns (ms j))).toLp) hg_meas hae
-    have hg_memLp : MemLp g p μ := hg_eLp.trans_lt ENNReal.ofReal_lt_top
+    have hg_memLp : MemLp g p μ :=
+      (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le Fact.out)).mpr
+        (hg_eLp.trans_lt ENNReal.ofReal_lt_top)
     let gLp : Lp E p μ := hg_memLp.toLp g
     have hg_inm : TendstoInMeasure μ (fun k ↦ ((u (ns k)).toLp : α → E)) atTop gLp :=
       hg.congr_right hg_memLp.coeFn_toLp.symm

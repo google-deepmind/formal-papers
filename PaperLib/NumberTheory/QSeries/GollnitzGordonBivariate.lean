@@ -28,6 +28,11 @@ coupled `q`-difference recurrences for the generalized Göllnitz–Gordon theore
 - `PowerSeries.andrewsGGH_one_eq`, `PowerSeries.andrewsGGH_sub_pred`,
   `PowerSeries.andrewsGGJ_one_eq`, `PowerSeries.andrewsGGJ_sub_pred`: coupled `q`-difference
   recurrences for `andrewsGGH` and `andrewsGGJ`.
+
+## References
+
+* Mohammed L. Nadji, Moussa Ahmia, *$s$-Modular, $s$-congruent and $s$-duplicate partitions*,
+  arXiv:2408.13589 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

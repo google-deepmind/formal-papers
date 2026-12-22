@@ -400,30 +400,30 @@ theorem integral_hermite_mul_hermite_of_hasGaussianLaw_std
 matrix `O : Matrix.unitaryGroup (Fin r) ℝ` preserves
 `Measure.pi (fun _ : Fin r ↦ gaussianReal 0 1)`. -/
 theorem measurePreserving_mulVec_unitary {r : ℕ} (O : Matrix.unitaryGroup (Fin r) ℝ) :
-    MeasurePreserving (fun x : Fin r → ℝ ↦ O.1.mulVec x)
+    MeasurePreserving (fun x : Fin r → ℝ ↦ O.val.mulVec x)
       (Measure.pi fun _ : Fin r ↦ (gaussianReal 0 1 : Measure ℝ))
       (Measure.pi fun _ : Fin r ↦ (gaussianReal 0 1 : Measure ℝ)) := by
   let γr : Measure (Fin r → ℝ) := Measure.pi fun _ : Fin r ↦ (gaussianReal 0 1 : Measure ℝ)
-  let Oclm : (Fin r → ℝ) →L[ℝ] (Fin r → ℝ) := (Matrix.toLin' O.1).toContinuousLinearMap
-  have hOeq : (fun x : Fin r → ℝ ↦ O.1.mulVec x) = Oclm := rfl
+  let Oclm : (Fin r → ℝ) →L[ℝ] (Fin r → ℝ) := (Matrix.toLin' O.val).toContinuousLinearMap
+  have hOeq : (fun x : Fin r → ℝ ↦ O.val.mulVec x) = Oclm := rfl
   refine ⟨Oclm.continuous.measurable, Measure.ext_of_charFunDual (funext fun L ↦ ?_)⟩
   rw [hOeq, charFunDual_map Oclm, charFunDual_pi_gaussianReal (L.comp Oclm),
     charFunDual_pi_gaussianReal L]
   congr 2
-  have hsum : ∑ i : Fin r, (L (O.1.mulVec (Pi.single i 1))) ^ 2 =
+  have hsum : ∑ i : Fin r, (L (O.val.mulVec (Pi.single i 1))) ^ 2 =
       ∑ j : Fin r, (L (Pi.single j 1)) ^ 2 := by
     let a : Fin r → ℝ := fun j ↦ L (Pi.single j 1)
-    have hcoeff : ∀ i : Fin r, L (O.1.mulVec (Pi.single i 1)) = (O.1ᵀ.mulVec a) i := by
+    have hcoeff : ∀ i : Fin r, L (O.val.mulVec (Pi.single i 1)) = (O.valᵀ.mulVec a) i := by
       intro i
       rw [strongDual_apply_pi_eq_sum L]
       simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Pi.single_apply, mul_ite,
         mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true, a]
       exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
     simp_rw [hcoeff]
-    have hOO : O.1 * O.1ᵀ = 1 := by
-      have hmem := O.2.2
+    have hOO : O.val * O.valᵀ = 1 := by
+      have hmem := O.property.2
       simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using hmem
-    have hdot : dotProduct (O.1ᵀ.mulVec a) (O.1ᵀ.mulVec a) = dotProduct a a := by
+    have hdot : dotProduct (O.valᵀ.mulVec a) (O.valᵀ.mulVec a) = dotProduct a a := by
       rw [Matrix.dotProduct_mulVec, Matrix.vecMul_transpose, Matrix.mulVec_mulVec, hOO,
         Matrix.one_mulVec]
     simpa only [dotProduct, sq] using hdot
@@ -550,16 +550,16 @@ private lemma integral_prod_hermite_eq_of_diag_cov {Ω : Type*} [MeasurableSpace
   have hgpW : IsGaussianProcess (fun (p : (i : Fin r) × Bool) ω ↦ W p.1 p.2 ω) P := by
     refine ⟨fun I ↦ ?_⟩
     let L : (Fin r → ℝ) × (Fin r → ℝ) →L[ℝ] (I → ℝ) :=
-      { toFun uv p := if p.1.2 then uv.1 p.1.1 else uv.2 p.1.1
+      { toFun uv p := if p.val.2 then uv.1 p.val.1 else uv.2 p.val.1
         map_add' uv₁ uv₂ := by
-          ext p; dsimp only [Pi.add_apply, Prod.fst_add, Prod.snd_add]; cases p.1.2 <;> rfl
+          ext p; dsimp only [Pi.add_apply, Prod.fst_add, Prod.snd_add]; cases p.val.2 <;> rfl
         map_smul' c uv := by
           ext p; dsimp only [Pi.smul_apply, Prod.smul_fst, Prod.smul_snd, RingHom.id_apply]
-          cases p.1.2 <;> rfl
+          cases p.val.2 <;> rfl
         cont := continuous_pi fun p ↦ by
-          cases p.1.2
-          · exact (continuous_apply p.1.1).comp continuous_snd
-          · exact (continuous_apply p.1.1).comp continuous_fst }
+          cases p.val.2
+          · exact (continuous_apply p.val.1).comp continuous_snd
+          · exact (continuous_apply p.val.1).comp continuous_fst }
     exact hUV.map_fun L
   have hindW : iIndepFun (fun (i : Fin r) ω (b : Bool) ↦ W i b ω) P := by
     refine hgpW.iIndepFun_of_covariance_eq_zero (fun i b ↦ ?_) fun i j hij b₁ b₂ ↦ ?_
@@ -673,57 +673,57 @@ theorem abs_integral_mul_le_sum_sq_cov_mul_l2
   obtain ⟨O₁, O₂, hSVD⟩ := Matrix.exists_unitary_mul_diagonal_mul_unitary R
   set σ : Fin r → ℝ := fun i ↦ (Matrix.toEuclideanLin R).singularValues i
   have hσ_nonneg : ∀ i : Fin r, 0 ≤ σ i := fun i ↦ LinearMap.singularValues_nonneg _ i
-  have hO₁_left : O₁.1ᵀ * O₁.1 = 1 := by
-    have h := O₁.2.1
+  have hO₁_left : O₁.valᵀ * O₁.val = 1 := by
+    have h := O₁.property.1
     simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using h
-  have hO₁_right : O₁.1 * O₁.1ᵀ = 1 := by
-    have h := O₁.2.2
+  have hO₁_right : O₁.val * O₁.valᵀ = 1 := by
+    have h := O₁.property.2
     simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using h
-  have hO₂_left : O₂.1ᵀ * O₂.1 = 1 := by
-    have h := O₂.2.1
+  have hO₂_left : O₂.valᵀ * O₂.val = 1 := by
+    have h := O₂.property.1
     simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using h
-  have hO₂_right : O₂.1 * O₂.1ᵀ = 1 := by
-    have h := O₂.2.2
+  have hO₂_right : O₂.val * O₂.valᵀ = 1 := by
+    have h := O₂.property.2
     simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using h
   -- Rotate `U` and `V` to decouple coordinate pairs.
-  let U' : Ω → Fin r → ℝ := fun ω ↦ O₁.1ᵀ.mulVec (U ω)
-  let V' : Ω → Fin r → ℝ := fun ω ↦ O₂.1.mulVec (V ω)
-  let O₁t : Matrix.unitaryGroup (Fin r) ℝ := ⟨O₁.1ᵀ, by
+  let U' : Ω → Fin r → ℝ := fun ω ↦ O₁.valᵀ.mulVec (U ω)
+  let V' : Ω → Fin r → ℝ := fun ω ↦ O₂.val.mulVec (V ω)
+  let O₁t : Matrix.unitaryGroup (Fin r) ℝ := ⟨O₁.valᵀ, by
     constructor <;> simp [Matrix.star_eq_conjTranspose,
       Matrix.conjTranspose_eq_transpose_of_trivial, hO₁_left, hO₁_right]⟩
-  let O₂t : Matrix.unitaryGroup (Fin r) ℝ := ⟨O₂.1ᵀ, by
+  let O₂t : Matrix.unitaryGroup (Fin r) ℝ := ⟨O₂.valᵀ, by
     constructor <;> simp [Matrix.star_eq_conjTranspose,
       Matrix.conjTranspose_eq_transpose_of_trivial, hO₂_left, hO₂_right]⟩
   have hU'V' : HasGaussianLaw (fun ω ↦ (U' ω, V' ω)) P := by
     let L : (Fin r → ℝ) × (Fin r → ℝ) →L[ℝ] (Fin r → ℝ) × (Fin r → ℝ) :=
-      ((Matrix.toLin' O₁.1ᵀ).toContinuousLinearMap.comp (ContinuousLinearMap.fst ℝ _ _)).prod
-        ((Matrix.toLin' O₂.1).toContinuousLinearMap.comp (ContinuousLinearMap.snd ℝ _ _))
+      ((Matrix.toLin' O₁.valᵀ).toContinuousLinearMap.comp (ContinuousLinearMap.fst ℝ _ _)).prod
+        ((Matrix.toLin' O₂.val).toContinuousLinearMap.comp (ContinuousLinearMap.snd ℝ _ _))
     exact hUV.map_fun L
   have hU'_law : P.map U' = γr := by
     have hmp := measurePreserving_mulVec_unitary O₁t
-    have hcomp : U' = (fun x : Fin r → ℝ ↦ O₁t.1.mulVec x) ∘ U := rfl
+    have hcomp : U' = (fun x : Fin r → ℝ ↦ O₁t.val.mulVec x) ∘ U := rfl
     rw [hcomp, ← AEMeasurable.map_map_of_aemeasurable hmp.measurable.aemeasurable
       hUV.fst.aemeasurable, hU_law, hmp.map_eq]
   have hV'_law : P.map V' = γr := by
     have hmp := measurePreserving_mulVec_unitary O₂
-    have hcomp : V' = (fun x : Fin r → ℝ ↦ O₂.1.mulVec x) ∘ V := rfl
+    have hcomp : V' = (fun x : Fin r → ℝ ↦ O₂.val.mulVec x) ∘ V := rfl
     rw [hcomp, ← AEMeasurable.map_map_of_aemeasurable hmp.measurable.aemeasurable
       hUV.snd.aemeasurable, hV_law, hmp.map_eq]
   have hdiag : ∀ i j : Fin r,
       cov[fun ω ↦ U' ω i, fun ω ↦ V' ω j; P] = if i = j then σ i else 0 := by
     intro i j
-    have hU'i : (fun ω ↦ U' ω i) = ∑ a : Fin r, fun ω ↦ O₁.1 a i * U ω a := by
+    have hU'i : (fun ω ↦ U' ω i) = ∑ a : Fin r, fun ω ↦ O₁.val a i * U ω a := by
       ext ω; simp [U', Matrix.mulVec, dotProduct, Finset.sum_apply]
-    have hV'j : (fun ω ↦ V' ω j) = ∑ b : Fin r, fun ω ↦ O₂.1 j b * V ω b := by
+    have hV'j : (fun ω ↦ V' ω j) = ∑ b : Fin r, fun ω ↦ O₂.val j b * V ω b := by
       ext ω; simp [V', Matrix.mulVec, dotProduct, Finset.sum_apply]
     rw [hU'i, hV'j, covariance_sum_sum
       (fun a ↦ ((hUV.fst.eval a).memLp_two).const_mul _)
       (fun b ↦ ((hUV.snd.eval b).memLp_two).const_mul _)]
-    have hmat : (O₁.1ᵀ * R * O₂.1ᵀ) i j = if i = j then σ i else 0 := by
-      have hmul : O₁.1ᵀ * R * O₂.1ᵀ = Matrix.diagonal σ := by
+    have hmat : (O₁.valᵀ * R * O₂.valᵀ) i j = if i = j then σ i else 0 := by
+      have hmul : O₁.valᵀ * R * O₂.valᵀ = Matrix.diagonal σ := by
         rw [hSVD]
-        calc O₁.1ᵀ * (O₁.1 * Matrix.diagonal σ * O₂.1) * O₂.1ᵀ
-            = (O₁.1ᵀ * O₁.1) * Matrix.diagonal σ * (O₂.1 * O₂.1ᵀ) := by
+        calc O₁.valᵀ * (O₁.val * Matrix.diagonal σ * O₂.val) * O₂.valᵀ
+            = (O₁.valᵀ * O₁.val) * Matrix.diagonal σ * (O₂.val * O₂.valᵀ) := by
               simp only [Matrix.mul_assoc]
           _ = Matrix.diagonal σ := by rw [hO₁_left, hO₂_right, Matrix.one_mul, Matrix.mul_one]
       rw [hmul, Matrix.diagonal_apply]
@@ -735,7 +735,7 @@ theorem abs_integral_mul_le_sum_sq_cov_mul_l2
     refine Finset.sum_congr rfl fun b _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
     rw [covariance_const_mul_left, covariance_const_mul_right, Matrix.transpose_apply,
       Matrix.transpose_apply]
-    change O₁.1 a i * (O₂.1 j b * R a b) = O₁.1 a i * R a b * O₂.1 j b
+    change O₁.val a i * (O₂.val j b * R a b) = O₁.val a i * R a b * O₂.val j b
     ring
   have hσ_le_one : ∀ i : Fin r, σ i ≤ 1 := by
     intro i
@@ -761,14 +761,14 @@ theorem abs_integral_mul_le_sum_sq_cov_mul_l2
     rw [hdiag i i, ite_eq_left rfl] at hsq
     nlinarith [hσ_nonneg i]
   have hsum_σ_sq : ∑ i : Fin r, (σ i) ^ 2 = ∑ i : Fin r, ∑ j : Fin r, (R i j) ^ 2 := by
-    have hRR : R * Rᵀ = O₁.1 * Matrix.diagonal (fun i ↦ (σ i) ^ 2) * O₁.1ᵀ := by
+    have hRR : R * Rᵀ = O₁.val * Matrix.diagonal (fun i ↦ (σ i) ^ 2) * O₁.valᵀ := by
       rw [hSVD, Matrix.transpose_mul, Matrix.transpose_mul, Matrix.diagonal_transpose]
-      calc O₁.1 * Matrix.diagonal σ * O₂.1 * (O₂.1ᵀ * (Matrix.diagonal σ * O₁.1ᵀ))
-          = O₁.1 * Matrix.diagonal σ * (O₂.1 * O₂.1ᵀ) * Matrix.diagonal σ * O₁.1ᵀ := by
+      calc O₁.val * Matrix.diagonal σ * O₂.val * (O₂.valᵀ * (Matrix.diagonal σ * O₁.valᵀ))
+          = O₁.val * Matrix.diagonal σ * (O₂.val * O₂.valᵀ) * Matrix.diagonal σ * O₁.valᵀ := by
             simp only [Matrix.mul_assoc]
-        _ = O₁.1 * (Matrix.diagonal σ * Matrix.diagonal σ) * O₁.1ᵀ := by
+        _ = O₁.val * (Matrix.diagonal σ * Matrix.diagonal σ) * O₁.valᵀ := by
             rw [hO₂_right, Matrix.mul_one]; simp only [Matrix.mul_assoc]
-        _ = O₁.1 * Matrix.diagonal (fun i ↦ (σ i) ^ 2) * O₁.1ᵀ := by
+        _ = O₁.val * Matrix.diagonal (fun i ↦ (σ i) ^ 2) * O₁.valᵀ := by
             rw [Matrix.diagonal_mul_diagonal]
             have hsq_eq : (fun i : Fin r ↦ σ i * σ i) = fun i ↦ (σ i) ^ 2 :=
               funext fun i ↦ (sq (σ i)).symm
@@ -796,13 +796,13 @@ theorem abs_integral_mul_le_sum_sq_cov_mul_l2
     rw [hi₀]
     exact Finset.single_le_sum (fun i _ ↦ sq_nonneg (σ i)) (Finset.mem_univ i₀)
   -- Rotated functionals `h₁'`, `h₂'` preserve `L²` norm, mean 0, and first-chaos orthogonality.
-  let h₁' : (Fin r → ℝ) → ℝ := fun x ↦ h₁ (O₁.1.mulVec x)
-  let h₂' : (Fin r → ℝ) → ℝ := fun x ↦ h₂ (O₂.1ᵀ.mulVec x)
+  let h₁' : (Fin r → ℝ) → ℝ := fun x ↦ h₁ (O₁.val.mulVec x)
+  let h₂' : (Fin r → ℝ) → ℝ := fun x ↦ h₂ (O₂.valᵀ.mulVec x)
   have hmp₁ := measurePreserving_mulVec_unitary O₁
   have hmp₂ := measurePreserving_mulVec_unitary O₂t
-  have hid₁ : IdentDistrib (fun x : Fin r → ℝ ↦ O₁.1.mulVec x) id γr γr :=
+  have hid₁ : IdentDistrib (fun x : Fin r → ℝ ↦ O₁.val.mulVec x) id γr γr :=
     ⟨hmp₁.measurable.aemeasurable, measurable_id.aemeasurable, by rw [hmp₁.map_eq, Measure.map_id]⟩
-  have hid₂ : IdentDistrib (fun x : Fin r → ℝ ↦ O₂.1ᵀ.mulVec x) id γr γr :=
+  have hid₂ : IdentDistrib (fun x : Fin r → ℝ ↦ O₂.valᵀ.mulVec x) id γr γr :=
     ⟨hmp₂.measurable.aemeasurable, measurable_id.aemeasurable, by rw [hmp₂.map_eq, Measure.map_id]⟩
   have hh₁'_meas : Measurable h₁' := hh₁_meas.comp hmp₁.measurable
   have hh₂'_meas : Measurable h₂' := hh₂_meas.comp hmp₂.measurable
@@ -813,25 +813,25 @@ theorem abs_integral_mul_le_sum_sq_cov_mul_l2
   have hh₂'_norm : eLpNorm h₂' 2 γr = eLpNorm h₂ 2 γr :=
     eLpNorm_comp_measurePreserving hh₂_meas.aestronglyMeasurable hmp₂
   have hh₁'_mean : ∫ x, h₁' x ∂γr = 0 := by
-    change ∫ x, (h₁ ∘ fun y ↦ O₁.1.mulVec y) x ∂γr = 0
+    change ∫ x, (h₁ ∘ fun y ↦ O₁.val.mulVec y) x ∂γr = 0
     rw [(hid₁.comp hh₁_meas).integral_eq]; exact hh₁_mean
   have hh₂'_mean : ∫ x, h₂' x ∂γr = 0 := by
-    change ∫ x, (h₂ ∘ fun y ↦ O₂.1ᵀ.mulVec y) x ∂γr = 0
+    change ∫ x, (h₂ ∘ fun y ↦ O₂.valᵀ.mulVec y) x ∂γr = 0
     rw [(hid₂.comp hh₂_meas).integral_eq]; exact hh₂_mean
   have hh₁'_orth : ∀ i : Fin r, ∫ x, h₁' x * x i ∂γr = 0 := by
     intro i
     have hcomp : (fun x : Fin r → ℝ ↦ h₁' x * x i) =
-        (fun y ↦ h₁ y * (O₁.1ᵀ.mulVec y) i) ∘ fun x ↦ O₁.1.mulVec x := by
+        (fun y ↦ h₁ y * (O₁.valᵀ.mulVec y) i) ∘ fun x ↦ O₁.val.mulVec x := by
       ext x; simp only [Function.comp_apply, h₁']
       rw [Matrix.mulVec_mulVec, hO₁_left, Matrix.one_mulVec]
-    have hg_meas : Measurable (fun y : Fin r → ℝ ↦ h₁ y * (O₁.1ᵀ.mulVec y) i) :=
+    have hg_meas : Measurable (fun y : Fin r → ℝ ↦ h₁ y * (O₁.valᵀ.mulVec y) i) :=
       hh₁_meas.mul ((measurable_pi_apply i).comp (measurePreserving_mulVec_unitary O₁t).measurable)
     rw [hcomp, (hid₁.comp hg_meas).integral_eq]
-    have hexp : (fun y : Fin r → ℝ ↦ h₁ y * (O₁.1ᵀ.mulVec y) i) =
-        fun y ↦ ∑ j : Fin r, O₁.1 j i * (h₁ y * y j) := by
+    have hexp : (fun y : Fin r → ℝ ↦ h₁ y * (O₁.valᵀ.mulVec y) i) =
+        fun y ↦ ∑ j : Fin r, O₁.val j i * (h₁ y * y j) := by
       ext y; simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Finset.mul_sum]
       exact Finset.sum_congr rfl fun j _ ↦ by ring
-    have hint : ∀ j : Fin r, Integrable (fun y : Fin r → ℝ ↦ O₁.1 j i * (h₁ y * y j)) γr :=
+    have hint : ∀ j : Fin r, Integrable (fun y : Fin r → ℝ ↦ O₁.val j i * (h₁ y * y j)) γr :=
       fun j ↦ (hh₁_mem.integrable_mul
         ((IsGaussian.hasGaussianLaw_id (μ := gaussianReal 0 1)).memLp_two.comp_measurePreserving
           (measurePreserving_eval _ j))).const_mul _
@@ -841,17 +841,17 @@ theorem abs_integral_mul_le_sum_sq_cov_mul_l2
   have hh₂'_orth : ∀ i : Fin r, ∫ x, h₂' x * x i ∂γr = 0 := by
     intro i
     have hcomp : (fun x : Fin r → ℝ ↦ h₂' x * x i) =
-        (fun y ↦ h₂ y * (O₂.1.mulVec y) i) ∘ fun x ↦ O₂.1ᵀ.mulVec x := by
+        (fun y ↦ h₂ y * (O₂.val.mulVec y) i) ∘ fun x ↦ O₂.valᵀ.mulVec x := by
       ext x; simp only [Function.comp_apply, h₂']
       rw [Matrix.mulVec_mulVec, hO₂_right, Matrix.one_mulVec]
-    have hg_meas : Measurable (fun y : Fin r → ℝ ↦ h₂ y * (O₂.1.mulVec y) i) :=
+    have hg_meas : Measurable (fun y : Fin r → ℝ ↦ h₂ y * (O₂.val.mulVec y) i) :=
       hh₂_meas.mul ((measurable_pi_apply i).comp (measurePreserving_mulVec_unitary O₂).measurable)
     rw [hcomp, (hid₂.comp hg_meas).integral_eq]
-    have hexp : (fun y : Fin r → ℝ ↦ h₂ y * (O₂.1.mulVec y) i) =
-        fun y ↦ ∑ j : Fin r, O₂.1 i j * (h₂ y * y j) := by
+    have hexp : (fun y : Fin r → ℝ ↦ h₂ y * (O₂.val.mulVec y) i) =
+        fun y ↦ ∑ j : Fin r, O₂.val i j * (h₂ y * y j) := by
       ext y; simp only [Matrix.mulVec, dotProduct, Finset.mul_sum]
       exact Finset.sum_congr rfl fun j _ ↦ by ring
-    have hint : ∀ j : Fin r, Integrable (fun y : Fin r → ℝ ↦ O₂.1 i j * (h₂ y * y j)) γr :=
+    have hint : ∀ j : Fin r, Integrable (fun y : Fin r → ℝ ↦ O₂.val i j * (h₂ y * y j)) γr :=
       fun j ↦ (hh₂_mem.integrable_mul
         ((IsGaussian.hasGaussianLaw_id (μ := gaussianReal 0 1)).memLp_two.comp_measurePreserving
           (measurePreserving_eval _ j))).const_mul _
@@ -1112,16 +1112,16 @@ theorem abs_integral_mul_le_sum_sq_cov_mul_l2
         nlinarith [mul_nonneg (abs_nonneg (c₁ α)) (abs_nonneg (c₂ α))]
     have hcs_sum : ∑ α ∈ F, |c₁ α| * |c₂ α| ≤ ‖f₁‖ * ‖f₂‖ := by
       have h1 : ∑ α ∈ F, (c₁ α) ^ 2 ≤ ‖f₁‖ ^ 2 := by
-        have hparseval := b.tsum_norm_sq_inner f₁
-        have hsum_able := b.summable_norm_sq_inner f₁
+        have hparseval := b.tsum_norm_inner_sq f₁
+        have hsum_able := b.summable_norm_inner_sq f₁
         calc ∑ α ∈ F, (c₁ α) ^ 2
             = ∑ α ∈ F, ‖⟪b α, f₁⟫‖ ^ 2 := Finset.sum_congr rfl fun α _ ↦ by
                 simp [c₁, b.repr_apply_apply, Real.norm_eq_abs]
           _ ≤ ∑' α, ‖⟪b α, f₁⟫‖ ^ 2 := hsum_able.sum_le_tsum F (fun _ _ ↦ sq_nonneg _)
           _ = ‖f₁‖ ^ 2 := hparseval
       have h2 : ∑ α ∈ F, (c₂ α) ^ 2 ≤ ‖f₂‖ ^ 2 := by
-        have hparseval := b.tsum_norm_sq_inner f₂
-        have hsum_able := b.summable_norm_sq_inner f₂
+        have hparseval := b.tsum_norm_inner_sq f₂
+        have hsum_able := b.summable_norm_inner_sq f₂
         calc ∑ α ∈ F, (c₂ α) ^ 2
             = ∑ α ∈ F, ‖⟪b α, f₂⟫‖ ^ 2 := Finset.sum_congr rfl fun α _ ↦ by
                 simp [c₂, b.repr_apply_apply, Real.norm_eq_abs]
@@ -1268,11 +1268,11 @@ theorem exists_isotropic_reduction
   let S : Finset (Fin d) := Finset.univ.filter fun k ↦ 0 < lam k
   let r : ℕ := S.card
   let e : Fin r ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
-  have hlam_pos : ∀ a : Fin r, 0 < lam (e a).1 := fun a ↦ (Finset.mem_filter.mp (e a).2).2
+  have hlam_pos : ∀ a : Fin r, 0 < lam (e a).val := fun a ↦ (Finset.mem_filter.mp (e a).property).2
   let Y : ℕ → Ω → Fin r → ℝ := fun n ω a ↦
-    (Real.sqrt (lam (e a).1))⁻¹ * ∑ i : Fin d, (v (e a).1).ofLp i * X n ω i
+    (Real.sqrt (lam (e a).val))⁻¹ * ∑ i : Fin d, (v (e a).val).ofLp i * X n ω i
   let A : (Fin r → ℝ) → (Fin d → ℝ) := fun y i ↦
-    ∑ a : Fin r, Real.sqrt (lam (e a).1) * (v (e a).1).ofLp i * y a
+    ∑ a : Fin r, Real.sqrt (lam (e a).val) * (v (e a).val).ofLp i * y a
   let g : (Fin r → ℝ) → ℝ := f ∘ A
   have hA_meas : Measurable A :=
     measurable_pi_iff.mpr fun i ↦
@@ -1282,20 +1282,20 @@ theorem exists_isotropic_reduction
     refine ⟨fun I ↦ ?_⟩
     let J : Finset (ℕ × Fin d) := (I.image Prod.fst) ×ˢ (Finset.univ : Finset (Fin d))
     let L : (J → ℝ) →L[ℝ] (I → ℝ) :=
-      { toFun u q := (Real.sqrt (lam (e q.1.2).1))⁻¹ *
-          ∑ i : Fin d, (v (e q.1.2).1).ofLp i *
-            u ⟨(q.1.1, i), Finset.mem_product.mpr
-              ⟨Finset.mem_image.mpr ⟨q.1, q.2, rfl⟩, Finset.mem_univ i⟩⟩
+      { toFun u q := (Real.sqrt (lam (e q.val.2).val))⁻¹ *
+          ∑ i : Fin d, (v (e q.val.2).val).ofLp i *
+            u ⟨(q.val.1, i), Finset.mem_product.mpr
+              ⟨Finset.mem_image.mpr ⟨q.val, q.property, rfl⟩, Finset.mem_univ i⟩⟩
         map_add' u₁ u₂ := by
           ext q; simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib]
         map_smul' c u := by
           ext q; simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
-          have hsum_c : (∑ i : Fin d, (v (e q.1.2).1).ofLp i *
-              (c * u ⟨(q.1.1, i), Finset.mem_product.mpr
-                ⟨Finset.mem_image.mpr ⟨q.1, q.2, rfl⟩, Finset.mem_univ i⟩⟩)) =
-              c * ∑ i : Fin d, (v (e q.1.2).1).ofLp i *
-                u ⟨(q.1.1, i), Finset.mem_product.mpr
-                  ⟨Finset.mem_image.mpr ⟨q.1, q.2, rfl⟩, Finset.mem_univ i⟩⟩ := by
+          have hsum_c : (∑ i : Fin d, (v (e q.val.2).val).ofLp i *
+              (c * u ⟨(q.val.1, i), Finset.mem_product.mpr
+                ⟨Finset.mem_image.mpr ⟨q.val, q.property, rfl⟩, Finset.mem_univ i⟩⟩)) =
+              c * ∑ i : Fin d, (v (e q.val.2).val).ofLp i *
+                u ⟨(q.val.1, i), Finset.mem_product.mpr
+                  ⟨Finset.mem_image.mpr ⟨q.val, q.property, rfl⟩, Finset.mem_univ i⟩⟩ := by
             rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ ↦ by ring
           rw [hsum_c]; ring }
     exact (hgp.hasGaussianLaw J).map_fun L
@@ -1304,28 +1304,28 @@ theorem exists_isotropic_reduction
     intro n a
     simp only [Y, integral_const_mul]
     rw [integral_finsetSum _ fun i _ ↦ (hX_int n i).const_mul _]
-    have h0 : ∑ i : Fin d, ∫ ω, (v (e a).1).ofLp i * X n ω i ∂P = 0 :=
+    have h0 : ∑ i : Fin d, ∫ ω, (v (e a).val).ofLp i * X n ω i ∂P = 0 :=
       Finset.sum_eq_zero fun i _ ↦ by rw [integral_const_mul, hmean n i, mul_zero]
     rw [h0, mul_zero]
   -- 3. Covariance formula for `Y`.
   have hcovY : ∀ (m n : ℕ) (a b : Fin r),
       cov[fun ω ↦ Y m ω a, fun ω ↦ Y n ω b; P] =
-        (Real.sqrt (lam (e a).1))⁻¹ * (Real.sqrt (lam (e b).1))⁻¹ *
+        (Real.sqrt (lam (e a).val))⁻¹ * (Real.sqrt (lam (e b).val))⁻¹ *
           ∑ i : Fin d, ∑ j : Fin d,
-            (v (e a).1).ofLp i * (v (e b).1).ofLp j *
+            (v (e a).val).ofLp i * (v (e b).val).ofLp j *
               cov[fun ω ↦ X m ω i, fun ω ↦ X n ω j; P] := by
     intro m n a b
     simp only [Y]
     rw [covariance_const_mul_left, covariance_const_mul_right]
-    have h1 : (fun ω ↦ ∑ i : Fin d, (v (e a).1).ofLp i * X m ω i) =
-        ∑ i : Fin d, fun ω ↦ (v (e a).1).ofLp i * X m ω i := by ext ω; simp
-    have h2 : (fun ω ↦ ∑ j : Fin d, (v (e b).1).ofLp j * X n ω j) =
-        ∑ j : Fin d, fun ω ↦ (v (e b).1).ofLp j * X n ω j := by ext ω; simp
+    have h1 : (fun ω ↦ ∑ i : Fin d, (v (e a).val).ofLp i * X m ω i) =
+        ∑ i : Fin d, fun ω ↦ (v (e a).val).ofLp i * X m ω i := by ext ω; simp
+    have h2 : (fun ω ↦ ∑ j : Fin d, (v (e b).val).ofLp j * X n ω j) =
+        ∑ j : Fin d, fun ω ↦ (v (e b).val).ofLp j * X n ω j := by ext ω; simp
     rw [h1, h2, covariance_sum_sum (fun i ↦ (hX_mem m i).const_mul _)
       (fun j ↦ (hX_mem n j).const_mul _)]
     have hinner : (∑ i : Fin d, ∑ j : Fin d,
-        cov[fun ω ↦ (v (e a).1).ofLp i * X m ω i, fun ω ↦ (v (e b).1).ofLp j * X n ω j; P]) =
-        ∑ i : Fin d, ∑ j : Fin d, (v (e a).1).ofLp i * (v (e b).1).ofLp j *
+        cov[fun ω ↦ (v (e a).val).ofLp i * X m ω i, fun ω ↦ (v (e b).val).ofLp j * X n ω j; P]) =
+        ∑ i : Fin d, ∑ j : Fin d, (v (e a).val).ofLp i * (v (e b).val).ofLp j *
           cov[fun ω ↦ X m ω i, fun ω ↦ X n ω j; P] :=
       Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
         rw [covariance_const_mul_left, covariance_const_mul_right]; ring
@@ -1348,14 +1348,14 @@ theorem exists_isotropic_reduction
       cov[fun ω ↦ Y 0 ω a, fun ω ↦ Y 0 ω b; P] = if a = b then 1 else 0 := by
     intro a b
     simp only [Y]
-    rw [covariance_const_mul_left, covariance_const_mul_right, hcov_proj 0 (e a).1 (e b).1]
+    rw [covariance_const_mul_left, covariance_const_mul_right, hcov_proj 0 (e a).val (e b).val]
     by_cases hab : a = b
     · subst hab
       rw [ite_eq_left rfl, ite_eq_left rfl]
-      have hp : 0 < lam (e a).1 := hlam_pos a
+      have hp : 0 < lam (e a).val := hlam_pos a
       field_simp [Real.sqrt_ne_zero'.mpr hp]
       exact (Real.sq_sqrt hp.le).symm
-    · have hne : (e a).1 ≠ (e b).1 := fun h ↦ hab (e.injective (Subtype.ext h))
+    · have hne : (e a).val ≠ (e b).val := fun h ↦ hab (e.injective (Subtype.ext h))
       rw [ite_eq_right hne, ite_eq_right hab, mul_zero, mul_zero]
   have hY0_law : P.map (Y 0) = Measure.pi fun _ : Fin r ↦ (gaussianReal 0 1 : Measure ℝ) :=
     map_eq_pi_gaussianReal_of_hasGaussianLaw hY0_gauss (hmeanY 0) hY0_cov
@@ -1411,18 +1411,18 @@ theorem exists_isotropic_reduction
       intro k _ hk; rw [hω k hk, zero_mul]
     rw [hsplit]
     -- Reindex `S` via `e : Fin r ≃ S`.
-    change ∑ a : Fin r, Real.sqrt (lam (e a).1) * (v (e a).1).ofLp i *
-        ((Real.sqrt (lam (e a).1))⁻¹ * ∑ j : Fin d, (v (e a).1).ofLp j * X n ω j) = _
+    change ∑ a : Fin r, Real.sqrt (lam (e a).val) * (v (e a).val).ofLp i *
+        ((Real.sqrt (lam (e a).val))⁻¹ * ∑ j : Fin d, (v (e a).val).ofLp j * X n ω j) = _
     have hsimp : ∀ a : Fin r,
-        Real.sqrt (lam (e a).1) * (v (e a).1).ofLp i *
-          ((Real.sqrt (lam (e a).1))⁻¹ * ∑ j : Fin d, (v (e a).1).ofLp j * X n ω j) =
-        (∑ j : Fin d, (v (e a).1).ofLp j * X n ω j) * (v (e a).1).ofLp i := by
+        Real.sqrt (lam (e a).val) * (v (e a).val).ofLp i *
+          ((Real.sqrt (lam (e a).val))⁻¹ * ∑ j : Fin d, (v (e a).val).ofLp j * X n ω j) =
+        (∑ j : Fin d, (v (e a).val).ofLp j * X n ω j) * (v (e a).val).ofLp i := by
       intro a
-      have hne : Real.sqrt (lam (e a).1) ≠ 0 := Real.sqrt_ne_zero'.mpr (hlam_pos a)
+      have hne : Real.sqrt (lam (e a).val) ≠ 0 := Real.sqrt_ne_zero'.mpr (hlam_pos a)
       field_simp [hne]
     simp_rw [hsimp]
     rw [← Finset.sum_coe_sort S]
-    exact Equiv.sum_comp e fun s : S ↦ (∑ j : Fin d, (v s.1).ofLp j * X n ω j) * (v s.1).ofLp i
+    exact Equiv.sum_comp e fun s : S ↦ (∑ j : Fin d, (v s.val).ofLp j * X n ω j) * (v s.val).ofLp i
   have hg_ae : ∀ n : ℕ, ∀ᵐ ω ∂P, g (Y n ω) = f (X n ω) := fun n ↦ by
     filter_upwards [hA_ae n] with ω hω
     change f (A (Y n ω)) = f (X n ω); rw [hω]
@@ -1436,36 +1436,36 @@ theorem exists_isotropic_reduction
       filter_upwards [hg_ae 0] with ω hω; rw [hω]
     rw [hcongr]
     have hexp : (fun ω ↦ f (X 0 ω) * Y 0 ω a) =
-        fun ω ↦ (Real.sqrt (lam (e a).1))⁻¹ *
-          ∑ i : Fin d, (v (e a).1).ofLp i * (f (X 0 ω) * X 0 ω i) := by
+        fun ω ↦ (Real.sqrt (lam (e a).val))⁻¹ *
+          ∑ i : Fin d, (v (e a).val).ofLp i * (f (X 0 ω) * X 0 ω i) := by
       ext ω
       simp only [Y]
       rw [mul_left_comm, Finset.mul_sum]
       congr 1
       exact Finset.sum_congr rfl fun i _ ↦ by ring
     have hint_term : ∀ i : Fin d,
-        Integrable (fun ω ↦ (v (e a).1).ofLp i * (f (X 0 ω) * X 0 ω i)) P := fun i ↦
+        Integrable (fun ω ↦ (v (e a).val).ofLp i * (f (X 0 ω) * X 0 ω i)) P := fun i ↦
       (hf_mem.integrable_mul (hX_mem 0 i)).const_mul _
     rw [hexp, integral_const_mul, integral_finsetSum _ fun i _ ↦ hint_term i]
-    have h0 : ∑ i : Fin d, ∫ ω, (v (e a).1).ofLp i * (f (X 0 ω) * X 0 ω i) ∂P = 0 :=
+    have h0 : ∑ i : Fin d, ∫ ω, (v (e a).val).ofLp i * (f (X 0 ω) * X 0 ω i) ∂P = 0 :=
       Finset.sum_eq_zero fun i _ ↦ by rw [integral_const_mul, horth i, mul_zero]
     rw [h0, mul_zero]
   have hsumY : ∀ a b : Fin r,
       Summable (fun k : ℕ ↦ (cov[fun ω ↦ Y k ω a, fun ω ↦ Y 0 ω b; P]) ^ 2) := by
     intro a b
     have heq : (fun k : ℕ ↦ (cov[fun ω ↦ Y k ω a, fun ω ↦ Y 0 ω b; P]) ^ 2) =
-        fun k ↦ ((Real.sqrt (lam (e a).1))⁻¹ * (Real.sqrt (lam (e b).1))⁻¹) ^ 2 *
+        fun k ↦ ((Real.sqrt (lam (e a).val))⁻¹ * (Real.sqrt (lam (e b).val))⁻¹) ^ 2 *
           (∑ p : Fin d × Fin d,
-            (v (e a).1).ofLp p.1 * (v (e b).1).ofLp p.2 *
+            (v (e a).val).ofLp p.1 * (v (e b).val).ofLp p.2 *
               cov[fun ω ↦ X k ω p.1, fun ω ↦ X 0 ω p.2; P]) ^ 2 := by
       ext k
       rw [hcovY k 0 a b, mul_pow, ← Fintype.sum_prod_type']
     rw [heq]
     refine (summable_sq_finset_sum Finset.univ fun p _ ↦ ?_).mul_left _
     have hterm : (fun k : ℕ ↦
-        ((v (e a).1).ofLp p.1 * (v (e b).1).ofLp p.2 *
+        ((v (e a).val).ofLp p.1 * (v (e b).val).ofLp p.2 *
           cov[fun ω ↦ X k ω p.1, fun ω ↦ X 0 ω p.2; P]) ^ 2) =
-        fun k ↦ ((v (e a).1).ofLp p.1 * (v (e b).1).ofLp p.2) ^ 2 *
+        fun k ↦ ((v (e a).val).ofLp p.1 * (v (e b).val).ofLp p.2) ^ 2 *
           (cov[fun ω ↦ X k ω p.1, fun ω ↦ X 0 ω p.2; P]) ^ 2 := by
       ext k; ring
     rw [hterm]

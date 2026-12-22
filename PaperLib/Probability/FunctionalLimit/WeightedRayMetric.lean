@@ -59,6 +59,11 @@ continuous paths on the nonnegative real half-line $[0, \infty)$ taking values i
 * `ContinuousMap.exists_nontrivial_weightedRayDist_tendsto_zero_sup_one_witness`,
   `ContinuousMap.exists_nontrivial_weightedRayDist_not_tendsto_zero_witness`,
   `MeasureTheory.exists_nontrivial_tendstoInDistribution_weightedRay_witness`.
+
+## References
+
+* Jonas Latz, *The random timestep Euler method and its continuous dynamics*, arXiv:2408.01409
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

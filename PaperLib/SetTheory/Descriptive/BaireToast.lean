@@ -30,6 +30,11 @@ $G$-invariant meager Borel set for bounded-degree Borel graphs on Polish spaces
 - `Descriptive.intStepGraphToast`, `Descriptive.isBorelToast_intStepGraphToast`,
   `Descriptive.isToast_completeGraph_fin_three`: domain-authentic Borel toast witnesses on
   $\mathbb{Z}$ and finite graphs.
+
+## References
+
+* Felix Weilacher, *Computable vs Descriptive Combinatorics of Local Problems on Trees*,
+  arXiv:2208.06689 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -360,13 +365,13 @@ theorem IsInvariantSet.compl {G : SimpleGraph X} {M : Set X} (hM : G.IsInvariant
 
 /-- On a $G$-invariant subset `S : Set X`, induced graph distance equals ambient graph distance. -/
 theorem IsInvariantSet.edist_induce_eq {G : SimpleGraph X} {S : Set X} (hS : G.IsInvariantSet S)
-    (u v : S) : (G.induce S).edist u v = G.edist u.1 v.1 := by
+    (u v : S) : (G.induce S).edist u v = G.edist u.val v.val := by
   refine le_antisymm ?_ ((Embedding.induce S).toHom.edist_le u v)
-  rcases eq_or_ne (G.edist u.1 v.1) ⊤ with htop | hne
+  rcases eq_or_ne (G.edist u.val v.val) ⊤ with htop | hne
   · simp [htop]
   · obtain ⟨p, hp⟩ := G.exists_walk_of_edist_ne_top hne
     have hpS : ∀ z ∈ p.support, z ∈ S := fun z hz ↦ by
-      classical exact (hS.reachable_iff (p.takeUntil z hz).reachable).mp u.2
+      classical exact (hS.reachable_iff (p.takeUntil z hz).reachable).mp u.property
     let p' : (G.induce S).Walk u v := p.induce S hpS
     have hlen : p'.length = p.length := by
       have hmap : p'.map (Embedding.induce S).toHom = p := by simp [p']
@@ -375,21 +380,21 @@ theorem IsInvariantSet.edist_induce_eq {G : SimpleGraph X} {S : Set X} (hS : G.I
 
 /-- On a $G$-invariant subset `S : Set X`, reachability in `G.induce S` matches `G`. -/
 theorem IsInvariantSet.reachable_induce_iff {G : SimpleGraph X} {S : Set X}
-    (hS : G.IsInvariantSet S) (u v : S) : (G.induce S).Reachable u v ↔ G.Reachable u.1 v.1 := by
+    (hS : G.IsInvariantSet S) (u v : S) : (G.induce S).Reachable u v ↔ G.Reachable u.val v.val := by
   rw [← edist_ne_top_iff_reachable, ← edist_ne_top_iff_reachable, hS.edist_induce_eq]
 
 /-- Restricting a Borel graph `G` to any subset `S : Set X` yields a Borel graph on `S`. -/
 theorem IsBorelGraph.induce [MeasurableSpace X] {G : SimpleGraph X} (hG : G.IsBorelGraph)
     (S : Set X) : (G.induce S).IsBorelGraph :=
-  (measurable_subtype_coe.prodMap measurable_subtype_coe) hG
+  (measurable_subtypeVal.prodMap measurable_subtypeVal) hG
 
 /-- Restricting a bounded-degree graph `G` to any subset `S : Set X` preserves the degree bound. -/
 theorem HasBoundedDegree.induce {G : SimpleGraph X} {d : ℕ} (hd : G.HasBoundedDegree d)
     (S : Set X) : (G.induce S).HasBoundedDegree d := fun u ↦ by
-  have hsub : Subtype.val '' ((G.induce S).neighborSet u) ⊆ G.neighborSet u.1 := by
+  have hsub : Subtype.val '' ((G.induce S).neighborSet u) ⊆ G.neighborSet u.val := by
     rintro _ ⟨v, hv, rfl⟩; exact hv
   rw [← Subtype.coe_injective.encard_image]
-  exact (encard_le_encard hsub).trans (hd u.1)
+  exact (encard_le_encard hsub).trans (hd u.val)
 
 end InvariantSet
 
@@ -481,7 +486,7 @@ theorem isBorelToast_empty_of_isEmpty [StandardBorelSpace X] [IsEmpty X]
 private noncomputable def borelMaskSubset [StandardBorelSpace X] [Nonempty X]
     (k : ℕ) (m : Fin k → Bool) (B : BorelFinset X) : BorelFinset X := by
   classical
-  exact ⟨(Finset.univ.filter fun i : Fin k ↦ m i = true).image fun i ↦ finsetBorelElem i.1 B⟩
+  exact ⟨(Finset.univ.filter fun i : Fin k ↦ m i = true).image fun i ↦ finsetBorelElem i.val B⟩
 
 private lemma card_borelMaskSubset_eq [StandardBorelSpace X] [Nonempty X]
     {k : ℕ} (m : Fin k → Bool) {B : BorelFinset X} (hB : B.card = k) :
@@ -489,7 +494,7 @@ private lemma card_borelMaskSubset_eq [StandardBorelSpace X] [Nonempty X]
   classical
   let _ : LinearOrder X := borelLinearOrder X
   refine Finset.card_image_of_injOn fun i _ j _ hij ↦ ?_
-  have hi' : i.1 < B.card := hB ▸ i.2; have hj' : j.1 < B.card := hB ▸ j.2
+  have hi' : i.val < B.card := hB ▸ i.isLt; have hj' : j.val < B.card := hB ▸ j.isLt
   rw [finsetBorelElem_eq_orderEmbOfFin hi', finsetBorelElem_eq_orderEmbOfFin hj'] at hij
   exact Fin.ext (Fin.mk.inj_iff.mp ((B.toFinset.orderEmbOfFin rfl).injective hij))
 
@@ -501,12 +506,13 @@ private lemma measurable_borelMaskSubset_on_card [StandardBorelSpace X] [Nonempt
   refine measurable_borelFinset_of_measurableSet_mem (g := g) ?_ ?_
   · have hmem : {p : BorelFinset X × X | p.2 ∈ g p.1} =
         {p : BorelFinset X × X | p.1.card = k} ∩
-          ⋃ (i : Fin k) (_ : m i = true), {p : BorelFinset X × X | finsetBorelElem i.1 p.1 = p.2} :=
+          ⋃ (i : Fin k) (_ : m i = true), {p : BorelFinset X × X | finsetBorelElem i.val p.1 =
+              p.2} :=
       Set.ext fun ⟨B, x⟩ ↦ by by_cases hk : B.card = k <;> simp [g, hk, borelMaskSubset]
     rw [hmem]
     exact ((measurable_borelFinsetCard.comp measurable_fst) (measurableSet_singleton k)).inter
       (MeasurableSet.iUnion fun i ↦ MeasurableSet.iUnion fun _ ↦
-        ((measurable_finsetBorelElem i.1).comp measurable_fst).measurableSet_eq_of_standardBorel
+        ((measurable_finsetBorelElem i.val).comp measurable_fst).measurableSet_eq_of_standardBorel
           measurable_snd)
   · have hcard : (fun B : BorelFinset X ↦ (g B).card) = fun B ↦
         if B.card = k then (Finset.univ.filter fun i : Fin k ↦ m i = true).card else 0 :=
@@ -520,7 +526,7 @@ private lemma subset_toFinset_iff_exists_mask [StandardBorelSpace X] [Nonempty X
     {B : BorelFinset X} {k : ℕ} (hk : B.card = k) {E : Finset X} :
     E ⊆ B.toFinset ↔ ∃ m : Fin k → Bool, (borelMaskSubset k m B).toFinset = E := by
   classical
-  refine ⟨fun hEB ↦ ⟨fun i ↦ decide (finsetBorelElem i.1 B ∈ E), Finset.ext fun x ↦ ?_⟩, ?_⟩
+  refine ⟨fun hEB ↦ ⟨fun i ↦ decide (finsetBorelElem i.val B ∈ E), Finset.ext fun x ↦ ?_⟩, ?_⟩
   · simp only [borelMaskSubset, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and,
       decide_eq_true_eq]
     refine ⟨fun ⟨_, hiE, hx⟩ ↦ hx ▸ hiE, fun hxE ↦ ?_⟩
@@ -530,7 +536,7 @@ private lemma subset_toFinset_iff_exists_mask [StandardBorelSpace X] [Nonempty X
     simp only [borelMaskSubset, Finset.mem_image, Finset.mem_filter, Finset.mem_univ,
       true_and] at hx
     rcases hx with ⟨i, -, rfl⟩
-    exact mem_iff_exists_finsetBorelElem.mpr ⟨i.1, hk ▸ i.2, rfl⟩
+    exact mem_iff_exists_finsetBorelElem.mpr ⟨i.val, hk ▸ i.isLt, rfl⟩
 
 private lemma minPiece_rel_iff_mask [StandardBorelSpace X] [Nonempty X]
     {G : SimpleGraph X} {q : ℕ} {𝒞 : Set (Finset X)} (hT : G.IsToast q 𝒞)
@@ -681,7 +687,8 @@ private lemma isOpen_openBasisEnum {X : Type*} [TopologicalSpace X]
     [SecondCountableTopology X] (k : ℕ) : IsOpen (openBasisEnum X k) := by
   classical
   dsimp only [openBasisEnum]; split_ifs
-  · exact isOpen_of_mem_countableBasis ((exists_surjective_nat (countableBasis X)).choose k).2
+  · exact isOpen_of_mem_countableBasis ((exists_surjective_nat
+      (countableBasis X)).choose k).property
   · exact isOpen_empty
 
 private lemma exists_openBasisEnum_eq {X : Type*} [TopologicalSpace X]
@@ -747,11 +754,11 @@ private lemma finite_toastAnnexSet {X : Type*} {G : SimpleGraph X}
   let hit : Set (Set X) := {D ∈ ℱ | ∃ a ∈ A, ∃ d ∈ D, G.edist a d ≤ (r : ℕ)}
   have hball_fin : (G.setBall A r).Finite := G.finite_setBall_of_locallyFinite hlf hA r
   have hhit_fin : hit.Finite := by
-    choose f hf using fun D : hit ↦ show ∃ d : G.setBall A r, d.1 ∈ D.1 from
-      let ⟨_, a, ha, d, hd, had⟩ := D.2; ⟨⟨d, a, ha, had⟩, hd⟩
+    choose f hf using fun D : hit ↦ show ∃ d : G.setBall A r, d.val ∈ D.val from
+      let ⟨_, a, ha, d, hd, had⟩ := D.property; ⟨⟨d, a, ha, had⟩, hd⟩
     have hinj : Injective f := fun D₁ D₂ heq ↦ Subtype.ext <| by
       by_contra hne
-      exact Set.disjoint_left.mp (hℱ_disj D₁.2.1 D₂.2.1 hne) (hf D₁) (heq ▸ hf D₂)
+      exact Set.disjoint_left.mp (hℱ_disj D₁.property.1 D₂.property.1 hne) (hf D₁) (heq ▸ hf D₂)
     have : Finite (G.setBall A r) := hball_fin.to_subtype
     exact Finite.of_injective f hinj
   have heq : toastAnnexSet G r ℱ A = A ∪ ⋃ D ∈ hit, G.setBall D r := by
@@ -1000,7 +1007,7 @@ private lemma measurable_borelFinset_of_mem_graph {α β : Type*}
     have hcnt_tup : ∀ b : β,
         (verticalSection (orderedSectionTupleSet R k) b).Countable := fun b ↦ by
       have : Countable (verticalSection R b) := ((g b).toFinset.finite_toSet).countable.to_subtype
-      let φ : (Fin k → verticalSection R b) → (Fin k → α) := fun f i ↦ (f i).1
+      let φ : (Fin k → verticalSection R b) → (Fin k → α) := fun f i ↦ (f i).val
       have hsub : verticalSection (orderedSectionTupleSet R k) b ⊆ Set.range φ :=
         fun t ht ↦ ⟨fun i ↦ ⟨t i, ht.1 i⟩, rfl⟩
       exact (Set.countable_range φ).mono hsub
@@ -1045,14 +1052,15 @@ private lemma measurable_toastAnnexBorelFinset {X : Type*} [MeasurableSpace X]
     have hball_fin : (G.setBall (B.toFinset : Set X) r).Finite :=
       G.finite_setBall_of_locallyFinite hΔ.finite_neighborSet B.toFinset.finite_toSet r
     have hhit_fin : hit.Finite := by
-      choose f hf using fun D : hit ↦ show ∃ d : G.setBall (B.toFinset : Set X) r, d.1 ∈ D.1 from
-        let ⟨_, a, ha, d, hd, had⟩ := D.2; ⟨⟨d, a, ha, had⟩, hd⟩
+      choose f hf using fun D : hit ↦ show ∃ d : G.setBall
+          (B.toFinset : Set X) r, d.val ∈ D.val from
+        let ⟨_, a, ha, d, hd, had⟩ := D.property; ⟨⟨d, a, ha, had⟩, hd⟩
       have hinj : Injective f := fun D₁ D₂ heq ↦ Subtype.ext <| by
         by_contra hne
-        exact Set.disjoint_left.mp (hℱ_disj D₁.2.1 D₂.2.1 hne) (hf D₁) (heq ▸ hf D₂)
+        exact Set.disjoint_left.mp (hℱ_disj D₁.property.1 D₂.property.1 hne) (hf D₁) (heq ▸ hf D₂)
       have : Finite (G.setBall (B.toFinset : Set X) r) := hball_fin.to_subtype
       exact Finite.of_injective f hinj
-    let φ : hit → BorelFinset X := fun D ↦ BorelFinset.ofFinset (hℱ_fin D.1 D.2.1).toFinset
+    let φ : hit → BorelFinset X := fun D ↦ BorelFinset.ofFinset (hℱ_fin D.val D.property.1).toFinset
     have : Countable hit := hhit_fin.countable
     have hsub : verticalSection Q (B, y) ⊆ Set.range φ := by
       intro E ⟨hEℱ, hhitE, _⟩
@@ -1234,7 +1242,7 @@ private lemma measurableSet_and_isMeagre_compl_toastGoodVertexSet {X : Type*} [T
     obtain ⟨U, hU_open, hU_eq⟩ := (hA_meas R).compl.baireMeasurableSet.residualEq_isOpen
     have hU_empty : U = ∅ := by
       by_contra hUne
-      obtain ⟨x₀, hx₀U⟩ := nonempty_iff_ne_empty.mpr hUne
+      obtain ⟨x₀, hx₀U⟩ := ne_empty_iff_nonempty.mp hUne
       obtain ⟨V, hV_bas, hx₀V, hVU⟩ :=
         (isBasis_countableBasis X).exists_subset_of_mem_open hx₀U hU_open
       obtain ⟨k, hkV⟩ := exists_openBasisEnum_eq hV_bas
@@ -1275,11 +1283,11 @@ private lemma connected_induce_of_image_val_eq {X : Type*} {G : SimpleGraph X} {
   obtain ⟨u₀, hu₀C, rfl⟩ : x₀ ∈ Subtype.val '' (C : Set S) := hCP.symm ▸ hx₀P
   refine ((G.induce S).induce (C : Set S)).connected_iff_exists_forall_reachable.mpr
     ⟨⟨u₀, hu₀C⟩, fun ⟨v, hvC⟩ ↦ ?_⟩
-  have hvP : v.1 ∈ P := hCP ▸ mem_image_of_mem Subtype.val hvC
+  have hvP : v.val ∈ P := hCP ▸ mem_image_of_mem Subtype.val hvC
   suffices ∀ a b : P, (G.induce P).Reachable a b →
-      ∀ ua ub : (C : Set S), ua.1.1 = a.1 → ub.1.1 = b.1 →
+      ∀ ua ub : (C : Set S), ua.val.val = a.val → ub.val.val = b.val →
         ((G.induce S).induce (C : Set S)).Reachable ua ub from
-    this ⟨u₀.1, hCP ▸ mem_image_of_mem _ hu₀C⟩ ⟨v.1, hvP⟩ (hreachP ⟨v.1, hvP⟩)
+    this ⟨u₀.val, hCP ▸ mem_image_of_mem _ hu₀C⟩ ⟨v.val, hvP⟩ (hreachP ⟨v.val, hvP⟩)
       ⟨u₀, hu₀C⟩ ⟨v, hvC⟩ rfl rfl
   rintro a b ⟨p⟩
   induction p with
@@ -1288,9 +1296,9 @@ private lemma connected_induce_of_image_val_eq {X : Type*} {G : SimpleGraph X} {
     exact Subtype.ext (Subtype.ext (hua.trans hub.symm)) ▸ Reachable.refl _
   | @cons a₁ b₁ _ hadj _ ih =>
     intro ua uc hua huc
-    obtain ⟨ub₀, hub₀C, hub₀_eq⟩ : b₁.1 ∈ Subtype.val '' (C : Set S) := hCP.symm ▸ b₁.2
+    obtain ⟨ub₀, hub₀C, hub₀_eq⟩ : b₁.val ∈ Subtype.val '' (C : Set S) := hCP.symm ▸ b₁.property
     have hadj' : ((G.induce S).induce (C : Set S)).Adj ua ⟨ub₀, hub₀C⟩ := by
-      change G.Adj ua.1.1 ub₀.1; rwa [hua, hub₀_eq]
+      change G.Adj ua.val.val ub₀.val; rwa [hua, hub₀_eq]
     exact hadj'.reachable.trans (ih ⟨ub₀, hub₀C⟩ uc hub₀_eq huc)
 
 /-- **Generic bounded-degree Borel toast theorem**: for every Borel graph `G : SimpleGraph X` of
@@ -1302,14 +1310,14 @@ theorem IsBorelGraph.exists_meagre_invariant_isBorelToast {X : Type*} [Topologic
     {Δ : ℕ} (hΔ : G.HasBoundedDegree Δ) (q : ℕ) :
     ∃ (M : Set X) (hM : MeasurableSet M) (𝒞 : Set (Finset (↥Mᶜ))),
       IsMeagre M ∧ G.IsInvariantSet M ∧
-        @IsBorelToast (↥Mᶜ) _ (MeasurableEmbedding.subtype_coe hM.compl).standardBorel
+        @IsBorelToast (↥Mᶜ) _ (MeasurableEmbedding.subtypeVal hM.compl).standardBorel
           (G.induce Mᶜ) q 𝒞 := by
   let S := pickToastColorClass G Δ q
   let P := toastStagePieceRaw G Δ q
   let M : Set X := (toastGoodVertexSet G Δ q)ᶜ
   obtain ⟨hM_meas, hM_meagre, hM_inv⟩ :=
     measurableSet_and_isMeagre_compl_toastGoodVertexSet hG hΔ q
-  have : StandardBorelSpace (↥Mᶜ) := (MeasurableEmbedding.subtype_coe hM_meas.compl).standardBorel
+  have : StandardBorelSpace (↥Mᶜ) := (MeasurableEmbedding.subtypeVal hM_meas.compl).standardBorel
   let 𝒞 : Set (Finset (↥Mᶜ)) :=
     {C : Finset (↥Mᶜ) | ∃ n : ℕ, ∃ s ∈ S n, Subtype.val '' (C : Set (↥Mᶜ)) = P n s}
   refine ⟨M, hM_meas, 𝒞, hM_meagre, hM_inv, ⟨⟨?_, ?_, ?_⟩, ?_⟩⟩
@@ -1324,7 +1332,7 @@ theorem IsBorelGraph.exists_meagre_invariant_isBorelToast {X : Type*} [Topologic
         (G.induce Mᶜ).setBall (E : Set (↥Mᶜ)) q ⊆ (F : Set (↥Mᶜ)) := by
       intro E F ne nf se sf hEP hFP hsub u ⟨x, hxE, hxu⟩
       rw [hM_inv.compl.edist_induce_eq] at hxu
-      have huP : u.1 ∈ P nf sf := hsub ⟨x.1, hEP ▸ mem_image_of_mem Subtype.val hxE, hxu⟩
+      have huP : u.val ∈ P nf sf := hsub ⟨x.val, hEP ▸ mem_image_of_mem Subtype.val hxE, hxu⟩
       rcases hFP.symm ▸ huP with ⟨u', hu'F, hu'_eq⟩
       rwa [Subtype.ext hu'_eq.symm]
     have hconv_sep : ∀ {E F : Finset (↥Mᶜ)} {ne nf : ℕ} {se sf : X},
@@ -1332,7 +1340,7 @@ theorem IsBorelGraph.exists_meagre_invariant_isBorelToast {X : Type*} [Topologic
         (∀ x ∈ P ne se, ∀ y ∈ P nf sf, (q : ℕ∞) < G.edist x y) →
         ∀ x ∈ E, ∀ y ∈ F, (q : ℕ∞) < (G.induce Mᶜ).edist x y :=
       fun hEP hFP hsep x hxE y hyF ↦ hM_inv.compl.edist_induce_eq x y ▸
-        hsep x.1 (hEP ▸ mem_image_of_mem _ hxE) y.1 (hFP ▸ mem_image_of_mem _ hyF)
+        hsep x.val (hEP ▸ mem_image_of_mem _ hxE) y.val (hFP ▸ mem_image_of_mem _ hyF)
     rcases lt_trichotomy n₁ n₂ with hlt | rfl | hgt
     · exact ((toastStagePieceRaw_props hG hΔ q n₂).2.2.2.2.2.2 n₁ hlt s₂ hs₂ s₁ hs₁).imp
         (hconv_sub hCP₁ hDP₂) fun hsep ↦ Or.inr (hconv_sep hCP₁ hDP₂ hsep)
@@ -1347,16 +1355,16 @@ theorem IsBorelGraph.exists_meagre_invariant_isBorelToast {X : Type*} [Topologic
       · exact Or.inr (Or.inr (hconv_sep hCP₁ hDP₂ fun x hx y hy ↦
           G.edist_comm ▸ hsep y hy x hx))
   · intro u v huv
-    have huvG : G.Reachable u.1 v.1 := (hM_inv.compl.reachable_induce_iff u v).mp huv
+    have huvG : G.Reachable u.val v.val := (hM_inv.compl.reachable_induce_iff u v).mp huv
     obtain ⟨p, hp⟩ := G.exists_walk_of_edist_ne_top (G.edist_ne_top_iff_reachable.mpr huvG)
-    have huΩ : u.1 ∈ toastGoodVertexSet G Δ q := not_not.mp u.2
+    have huΩ : u.val ∈ toastGoodVertexSet G Δ q := not_not.mp u.property
     obtain ⟨n, s, hs, hball⟩ := mem_iUnion.mp (mem_iInter.mp huΩ p.length)
-    have hu_in_P : u.1 ∈ P n s := hball (G.self_subset_setBall {u.1} p.length rfl)
-    have hv_in_P : v.1 ∈ P n s := hball ⟨u.1, rfl, hp ▸ p.edist_le⟩
+    have hu_in_P : u.val ∈ P n s := hball (G.self_subset_setBall {u.val} p.length rfl)
+    have hv_in_P : v.val ∈ P n s := hball ⟨u.val, rfl, hp ▸ p.edist_le⟩
     have hP_sub : P n s ⊆ Mᶜ := fun y hyP ↦ by
       have hconn := (toastStagePieceRaw_props hG hΔ q n).2.2.2.1 s
       exact (hM_inv.compl.reachable_iff (Reachable.map (Embedding.induce (P n s)).toHom
-        (hconn.preconnected ⟨u.1, hu_in_P⟩ ⟨y, hyP⟩))).mp u.2
+        (hconn.preconnected ⟨u.val, hu_in_P⟩ ⟨y, hyP⟩))).mp u.property
     have hpre_fin : ((Subtype.val : ↥Mᶜ → X) ⁻¹' P n s).Finite :=
       ((toastStagePieceRaw_props hG hΔ q n).2.2.1 s).preimage Subtype.coe_injective.injOn
     refine ⟨hpre_fin.toFinset, ⟨n, s, hs, ?_⟩, hpre_fin.mem_toFinset.mpr hu_in_P,
@@ -1371,7 +1379,7 @@ theorem IsBorelGraph.exists_meagre_invariant_isBorelToast {X : Type*} [Topologic
         Finset.coe_map, emb, Function.Embedding.coeFn_mk, 𝒞, mem_image]
       exact exists_congr fun _ ↦ exists_congr fun _ ↦ and_congr_right fun _ ↦ eq_comm
     rw [hset_eq]
-    exact (BorelFinset.measurable_mapEmbedding measurable_subtype_coe)
+    exact (BorelFinset.measurable_mapEmbedding measurable_subtypeVal)
       (MeasurableSet.iUnion fun n ↦ (measurable_toastStageBorelFinset hG hΔ q n).2)
 
 end StagewiseBaireToast

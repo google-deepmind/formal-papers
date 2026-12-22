@@ -29,6 +29,11 @@ equipped with a `ℚ`-linear derivation `D : Derivation ℚ A A`.
   monomials `a ∂^n`, `∂`, and `∂⁻¹`.
 - `Derivation.PseudoDiffOperator.instRing`, `instAlgebraRat`: Non-commutative `ℚ`-algebra
   structure under the generalized Leibniz product.
+
+## References
+
+* Kelei Tian, Jingsong He, Jipeng Cheng, Yi Cheng, *Additional symmetries of constrained CKP and
+  BKP hierarchies*, arXiv:1007.2701 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section

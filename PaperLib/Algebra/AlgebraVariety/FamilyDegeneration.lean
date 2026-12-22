@@ -43,6 +43,12 @@ orbit families on finite-dimensional algebra varieties `AlgStruct K n`:
   `AlgebraVariety.isIrreducible_zariskiClosure_orbitUnion_polyFamily_aeval_ne_zero`
 - `AlgebraVariety.nullFiliformNovikovStruct`,
   `AlgebraVariety.nullFiliformNovikovStruct_mem_nilpotentNovikovVariety`
+
+## References
+
+* Jobir Adashev, Ivan Kaygorodov, Abror Khudoyberdiyev, Aloberdi Sattarov, *The algebraic and
+  geometric classification of nilpotent left-symmetric algebras*, arXiv:2106.00336 (2021)
+  (source licensed under CC0 1.0).
 -/
 
 open scoped Matrix

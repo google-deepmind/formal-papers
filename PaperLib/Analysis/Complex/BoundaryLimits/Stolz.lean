@@ -43,6 +43,11 @@ Cayley charts, and generalized radial arcs and Stolz angles relative to arbitrar
   `Complex.isPathConnected_uhpStolzAngle`, `Complex.isPathConnected_diskStolzAngle`,
   `Complex.isPathConnected_genStolzAngle`, `Complex.nhdsWithin_diskStolzAngle_eq_raw`,
   `Complex.exists_mem_genRadialSegment_inter_genStolzAngle`.
+
+## References
+
+* Anna Jové, *Periodic boundary points for simply connected Fatou components of transcendental
+  maps*, arXiv:2404.11094 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -855,8 +860,8 @@ private lemma isPathConnected_diskStolzAngle_one {α ρ : ℝ} (hα : α ∈ Ioo
   have hj1 : JoinedIn (diskStolzAngle α ρ 1) z w₁ := by
     refine ⟨⟨⟨fun s ↦ 1 - (((1 - (s : ℝ)) + (s : ℝ) * t₁ : ℝ) : ℂ) * u, by fun_prop⟩,
       by simp [u], by simp [w₁]⟩, fun s ↦ ?_⟩
-    have hs0 : (0 : ℝ) ≤ s := s.2.1
-    have hs1 : (s : ℝ) ≤ 1 := s.2.2
+    have hs0 : (0 : ℝ) ≤ s := s.property.1
+    have hs1 : (s : ℝ) ≤ 1 := s.property.2
     exact hz_t_mem ((1 - (s : ℝ)) + (s : ℝ) * t₁) (by nlinarith) (by nlinarith)
   have hw₁_mem : w₁ ∈ diskStolzAngle α ρ 1 := hz_t_mem t₁ ht₁_pos ht₁_le
   have hw₁_prop := (mem_diskStolzAngle_one_iff hα).mp hw₁_mem
@@ -864,8 +869,8 @@ private lemma isPathConnected_diskStolzAngle_one {α ρ : ℝ} (hα : α ∈ Ioo
     refine ⟨⟨⟨fun s ↦ (x₁ : ℂ) + (((1 - (s : ℝ)) * w₁.im : ℝ) : ℂ) * I, by fun_prop⟩,
       by simp [x₁, Complex.re_add_im w₁], by simp⟩, fun s ↦ ?_⟩
     rw [mem_diskStolzAngle_one_iff hα]
-    have hs0 : (0 : ℝ) ≤ s := s.2.1
-    have hs1 : (s : ℝ) ≤ 1 := s.2.2
+    have hs0 : (0 : ℝ) ≤ s := s.property.1
+    have hs1 : (s : ℝ) ≤ 1 := s.property.2
     set y : ℝ := (1 - (s : ℝ)) * w₁.im
     change 1 - ρ < ‖(x₁ : ℂ) + (y : ℂ) * I‖ ∧ ‖(x₁ : ℂ) + (y : ℂ) * I‖ ^ 2 <
         ((x₁ : ℂ) + (y : ℂ) * I).re ∧
@@ -895,8 +900,8 @@ private lemma isPathConnected_diskStolzAngle_one {α ρ : ℝ} (hα : α ∈ Ioo
   have hj3 : JoinedIn (diskStolzAngle α ρ 1) (x₁ : ℂ) (r₀ : ℂ) := by
     refine ⟨⟨⟨fun s ↦ (((1 - (s : ℝ)) * x₁ + (s : ℝ) * r₀ : ℝ) : ℂ), by fun_prop⟩,
       by simp, by simp⟩, fun s ↦ ?_⟩
-    have hs0 : (0 : ℝ) ≤ s := s.2.1
-    have hs1 : (s : ℝ) ≤ 1 := s.2.2
+    have hs0 : (0 : ℝ) ≤ s := s.property.1
+    have hs1 : (s : ℝ) ≤ 1 := s.property.2
     refine real_mem_diskStolzAngle_one hα ?_ ?_
     · rw [max_lt_iff]
       exact ⟨by nlinarith, by nlinarith⟩

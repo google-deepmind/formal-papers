@@ -66,6 +66,8 @@ Following Edson and Yayenie's reduction to a constant-coefficient recurrence, we
 * Graham Everest, Alf van der Poorten, Igor Shparlinski, and Thomas Ward, *Recurrence Sequences*,
   Mathematical Surveys and Monographs **104**, American Mathematical Society, 2003,
   `doi:10.1090/surv/104`.
+* N. A. Rather, Suhail Gulzar, *On annulus containing all the zeros of a polynomial*,
+  arXiv:1312.0135 (2013) (source licensed under CC-PDDC).
 
 ## Tags
 

@@ -67,6 +67,11 @@ bounds `|u n - supergoldenCoeff u * ψ ^ n| ≤ C * (1 / √ψ) ^ n` for every r
   `Real.exists_abs_sub_supergoldenCoeff_mul_pow_le_const`,
   `Real.tendsto_div_supergoldenRatio_pow`: leading coefficient, eigenmode identity, and
   quantitative Binet asymptotics for arbitrary real solutions of `u (n + 3) = u (n + 2) + u n`.
+
+## References
+
+* G. Abou-Elela, A. Elsonbaty, M. Anwar, *Two Problems on Narayana Numbers And Repeated Digit
+  Numbers*, arXiv:2303.01718 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

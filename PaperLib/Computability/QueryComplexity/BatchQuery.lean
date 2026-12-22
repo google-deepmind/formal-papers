@@ -138,14 +138,14 @@ and return the output vertex. -/
 def DetQueryAlg.run {t : ℕ} (A : DetQueryAlg V β t) (f : V → β) : V :=
   match A with
   | .halt out => out
-  | .query _ next => (next (fun x ↦ f x.1)).run f
+  | .query _ next => (next (fun x ↦ f x.val)).run f
 
 /-- Definitional equality for `QueryComplexity.DetQueryAlg.run`. -/
 lemma DetQueryAlg.run_def {t : ℕ} (A : DetQueryAlg V β t) (f : V → β) :
     A.run f =
       match A with
       | .halt out => out
-      | .query _ next => (next (fun x ↦ f x.1)).run f := by
+      | .query _ next => (next (fun x ↦ f x.val)).run f := by
   cases A <;> rfl
 
 /-- Executing `QueryComplexity.DetQueryAlg.halt` returns its output vertex. -/
@@ -159,7 +159,7 @@ continuation. -/
 @[simp, grind =]
 lemma DetQueryAlg.run_query {t : ℕ} (batch : Finset V) (next : (batch → β) → DetQueryAlg V β t)
     (f : V → β) :
-    (DetQueryAlg.query batch next).run f = (next (fun x ↦ f x.1)).run f :=
+    (DetQueryAlg.query batch next).run f = (next (fun x ↦ f x.val)).run f :=
   rfl
 
 /-- Total number of queries $\sum_{i=0}^{t-1} |B_i(A, f)|$ issued across all $t$ rounds by a
@@ -167,14 +167,14 @@ deterministic $t$-round algorithm $A$ on input $f : V \to \beta$. -/
 def DetQueryAlg.queryCount {t : ℕ} (A : DetQueryAlg V β t) (f : V → β) : ℕ :=
   match A with
   | .halt _ => 0
-  | .query batch next => batch.card + (next (fun x ↦ f x.1)).queryCount f
+  | .query batch next => batch.card + (next (fun x ↦ f x.val)).queryCount f
 
 /-- Definitional equality for `QueryComplexity.DetQueryAlg.queryCount`. -/
 lemma DetQueryAlg.queryCount_def {t : ℕ} (A : DetQueryAlg V β t) (f : V → β) :
     A.queryCount f =
       match A with
       | .halt _ => 0
-      | .query batch next => batch.card + (next (fun x ↦ f x.1)).queryCount f := by
+      | .query batch next => batch.card + (next (fun x ↦ f x.val)).queryCount f := by
   cases A <;> rfl
 
 /-- A $0$-round halting algorithm issues $0$ queries. -/
@@ -189,7 +189,7 @@ lemma DetQueryAlg.queryCount_halt (out : V) (f : V → β) :
 lemma DetQueryAlg.queryCount_query {t : ℕ} (batch : Finset V)
     (next : (batch → β) → DetQueryAlg V β t) (f : V → β) :
     (DetQueryAlg.query batch next).queryCount f =
-      batch.card + (next (fun x ↦ f x.1)).queryCount f :=
+      batch.card + (next (fun x ↦ f x.val)).queryCount f :=
   rfl
 
 /-- The batch of queries submitted by $A$ in round $i$ ($0$-indexed, and $\emptyset$ for $i \ge t$)
@@ -198,7 +198,7 @@ def DetQueryAlg.roundBatch {t : ℕ} (A : DetQueryAlg V β t) (i : ℕ) (f : V �
   match A, i with
   | .halt _, _ => ∅
   | .query batch _, 0 => batch
-  | .query _ next, i + 1 => (next (fun x ↦ f x.1)).roundBatch i f
+  | .query _ next, i + 1 => (next (fun x ↦ f x.val)).roundBatch i f
 
 /-- Definitional equality for `QueryComplexity.DetQueryAlg.roundBatch`. -/
 lemma DetQueryAlg.roundBatch_def {t : ℕ} (A : DetQueryAlg V β t) (i : ℕ) (f : V → β) :
@@ -206,7 +206,7 @@ lemma DetQueryAlg.roundBatch_def {t : ℕ} (A : DetQueryAlg V β t) (i : ℕ) (f
       match A, i with
       | .halt _, _ => ∅
       | .query batch _, 0 => batch
-      | .query _ next, i + 1 => (next (fun x ↦ f x.1)).roundBatch i f := by
+      | .query _ next, i + 1 => (next (fun x ↦ f x.val)).roundBatch i f := by
   cases A <;> cases i <;> rfl
 
 /-- A $0$-round halting algorithm submits the empty batch in every round $i$. -/
@@ -228,7 +228,7 @@ continuation. -/
 lemma DetQueryAlg.roundBatch_query_succ {t : ℕ} (batch : Finset V)
     (next : (batch → β) → DetQueryAlg V β t) (i : ℕ) (f : V → β) :
     (DetQueryAlg.query batch next).roundBatch (i + 1) f =
-      (next (fun x ↦ f x.1)).roundBatch i f :=
+      (next (fun x ↦ f x.val)).roundBatch i f :=
   rfl
 
 /-- For any round index $i \ge t$, a $t$-round algorithm submits the empty batch. -/
@@ -352,14 +352,14 @@ def DetQueryAlg.queriedSet {t : ℕ} (A : DetQueryAlg V β t) (f : V → β) :
     Finset V :=
   match A with
   | .halt _ => ∅
-  | .query batch next => batch ∪ (next (fun x ↦ f x.1)).queriedSet f
+  | .query batch next => batch ∪ (next (fun x ↦ f x.val)).queriedSet f
 
 /-- Definitional equality for `QueryComplexity.DetQueryAlg.queriedSet`. -/
 lemma DetQueryAlg.queriedSet_def {t : ℕ} (A : DetQueryAlg V β t) (f : V → β) :
     A.queriedSet f =
       match A with
       | .halt _ => ∅
-      | .query batch next => batch ∪ (next (fun x ↦ f x.1)).queriedSet f := by
+      | .query batch next => batch ∪ (next (fun x ↦ f x.val)).queriedSet f := by
   cases A <;> rfl
 
 /-- A $0$-round halting algorithm queries the empty set of vertices. -/
@@ -374,7 +374,7 @@ lemma DetQueryAlg.queriedSet_halt (out : V) (f : V → β) :
 lemma DetQueryAlg.queriedSet_query {t : ℕ} (batch : Finset V)
     (next : (batch → β) → DetQueryAlg V β t) (f : V → β) :
     (DetQueryAlg.queriedSet (DetQueryAlg.query batch next) f) =
-      batch ∪ (next (fun x ↦ f x.1)).queriedSet f :=
+      batch ∪ (next (fun x ↦ f x.val)).queriedSet f :=
   rfl
 
 /-- The cardinality of the set of queried vertices is at most the total number of queries issued. -/
@@ -413,10 +413,10 @@ lemma DetQueryAlg.run_eq_of_eq_on {t : ℕ} (A : DetQueryAlg V β t) {f₁ f₂ 
   induction A with
   | halt out => rfl
   | query batch next ih =>
-    have hbatch : (fun x : batch ↦ f₁ x.1) = (fun x : batch ↦ f₂ x.1) :=
-      funext fun x ↦ h x.1 (Finset.mem_union_left _ x.2)
+    have hbatch : (fun x : batch ↦ f₁ x.val) = (fun x : batch ↦ f₂ x.val) :=
+      funext fun x ↦ h x.val (Finset.mem_union_left _ x.property)
     simp only [run_query, hbatch]
-    refine ih (fun x ↦ f₂ x.1) (fun v hv ↦ h v ?_)
+    refine ih (fun x ↦ f₂ x.val) (fun v hv ↦ h v ?_)
     rw [queriedSet_query, hbatch]
     exact Finset.mem_union_right _ hv
 
@@ -431,10 +431,10 @@ lemma DetQueryAlg.roundBatch_eq_of_eq_on {t : ℕ} (A : DetQueryAlg V β t)
     cases i with
     | zero => rfl
     | succ i =>
-      have hbatch : (fun x : batch ↦ f₁ x.1) = (fun x : batch ↦ f₂ x.1) :=
-        funext fun x ↦ h x.1 (Finset.mem_union_left _ x.2)
+      have hbatch : (fun x : batch ↦ f₁ x.val) = (fun x : batch ↦ f₂ x.val) :=
+        funext fun x ↦ h x.val (Finset.mem_union_left _ x.property)
       simp only [roundBatch_query_succ, hbatch]
-      refine ih (fun x ↦ f₂ x.1) (fun v hv ↦ h v ?_) i
+      refine ih (fun x ↦ f₂ x.val) (fun v hv ↦ h v ?_) i
       rw [queriedSet_query, hbatch]
       exact Finset.mem_union_right _ hv
 
@@ -497,7 +497,7 @@ queried up to round $i$ by the continuation. -/
 lemma DetQueryAlg.queriedSetUpTo_query_succ {t : ℕ} (batch : Finset V)
     (next : (batch → β) → DetQueryAlg V β t) (i : ℕ) (f : V → β) :
     (DetQueryAlg.query batch next).queriedSetUpTo (i + 1) f =
-      batch ∪ (next (fun x ↦ f x.1)).queriedSetUpTo i f := by
+      batch ∪ (next (fun x ↦ f x.val)).queriedSetUpTo i f := by
   rw [queriedSetUpTo_def, queriedSetUpTo_def]
   ext v
   simp only [Finset.mem_biUnion, Finset.mem_range, Finset.mem_union]
@@ -571,13 +571,13 @@ lemma DetQueryAlg.roundBatch_eq_of_eq_on_queriedSetUpTo {t : ℕ}
       cases i with
       | zero => exact False.elim (Nat.not_succ_le_zero j hj)
       | succ i =>
-        have hbatch : (fun x : batch ↦ f₁ x.1) = (fun x : batch ↦ f₂ x.1) := by
+        have hbatch : (fun x : batch ↦ f₁ x.val) = (fun x : batch ↦ f₂ x.val) := by
           ext x
-          refine h x.1 ?_
+          refine h x.val ?_
           rw [queriedSetUpTo_query_succ]
-          exact Finset.mem_union_left _ x.2
+          exact Finset.mem_union_left _ x.property
         simp only [roundBatch_query_succ, hbatch]
-        refine ih (fun x ↦ f₂ x.1) (fun v hv ↦ h v ?_) (Nat.le_of_succ_le_succ hj)
+        refine ih (fun x ↦ f₂ x.val) (fun v hv ↦ h v ?_) (Nat.le_of_succ_le_succ hj)
         rw [queriedSetUpTo_query_succ, hbatch]
         exact Finset.mem_union_right _ hv
 

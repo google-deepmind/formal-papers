@@ -34,6 +34,11 @@ with Euclidean circle path-length realizations (OEIS A030077) when $n = 2^k$.
   `SimpleGraph.numRealizableEuclideanPathLengths_two_pow_eq`: Euclidean total lengths on $n$
   equally spaced points on the unit circle (OEIS A030077) and the McKay–Peters equality for
   powers of $2$ via irreducibility of $\Phi_{2^{k+1}}$.
+
+## References
+
+* Samuel C. Gutekunst, *Circulant TSP: Vertices of the Edge-Length Polytope and Superpolynomial
+  Lower Bounds*, arXiv:2506.10758 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -63,14 +68,14 @@ theorem cycleEdgeLength_mk {n : ℕ} (a b : Fin n) :
 theorem cycleEdgeLength_le_half {n : ℕ} (e : Sym2 (Fin n)) :
     cycleEdgeLength n e ≤ n / 2 := by
   induction e using Sym2.ind with
-  | h a b => simpa using cycleDist_le_half a b
+  | mk a b => simpa using cycleDist_le_half a b
 
 /-- Circular edge length vanishes iff the pair is a diagonal loop `s(a, a)`. -/
 @[simp, grind =]
 theorem cycleEdgeLength_eq_zero_iff {n : ℕ} (e : Sym2 (Fin n)) :
     cycleEdgeLength n e = 0 ↔ e.IsDiag := by
   induction e using Sym2.ind with
-  | h a b => simp [cycleDist_eq_zero_iff]
+  | mk a b => simp [cycleDist_eq_zero_iff]
 
 /-- Every non-diagonal pair in `Fin n` has strictly positive circular edge length. -/
 theorem cycleEdgeLength_pos_of_not_isDiag {n : ℕ} {e : Sym2 (Fin n)} (he : ¬ e.IsDiag) :
@@ -83,14 +88,14 @@ theorem one_le_cycleEdgeLength_of_mem_edgeSet {n : ℕ} {e : Sym2 (Fin n)}
     1 ≤ cycleEdgeLength n e ∧ cycleEdgeLength n e ≤ n / 2 := by
   refine ⟨cycleEdgeLength_pos_of_not_isDiag ?_, cycleEdgeLength_le_half e⟩
   induction e using Sym2.ind with
-  | h a b => simpa [Sym2.mk_isDiag_iff] using he
+  | mk a b => simpa [Sym2.mk_isDiag_iff] using he
 
 /-- Translating both endpoints of an edge by `+ c` preserves its circular edge length. -/
 @[simp]
 theorem cycleEdgeLength_map_addRight {n : ℕ} (c : Fin n) (e : Sym2 (Fin n)) :
     cycleEdgeLength n (e.map (fun x ↦ x + c)) = cycleEdgeLength n e := by
   induction e using Sym2.ind with
-  | h a b => simp
+  | mk a b => simp
 
 /-- Divisibility invariance across an edge whose circular length is divisible by `q ∣ n`. -/
 theorem mod_eq_of_dvd_cycleEdgeLength {n q : ℕ} (hq : q ∣ n) {a b : Fin n}
@@ -828,7 +833,7 @@ theorem sin_pi_div_two_pow_linearIndependent_rat (k : ℕ) (hk : 1 ≤ k) :
     have hexp_j : ζ ^ j =
         Complex.exp ((Real.pi * (j : ℝ) / (2 ^ k : ℕ) : ℝ) * Complex.I) := by
       dsimp [ζ]
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       congr 1
       push_cast
       have hpow2 : (2 : ℂ) ^ (k + 1) = 2 * (2 : ℂ) ^ k := by rw [pow_succ']

@@ -53,6 +53,11 @@ abelian group `M`.
   `PaperLib.Optimization.ManyBodyExpansion.mbePartialSum_restrictedSum_eq_iff`,
   `PaperLib.Optimization.ManyBodyExpansion.mbePartialSum_restrictedSum_eq`,
   `PaperLib.Optimization.ManyBodyExpansion.mbePartialSum_restrictedSum_eq_of_empty_eq_zero`.
+
+## References
+
+* Federico Zahariev, Amr Sabry, *Scaling Local Solvers with the Many-Body Expansion*,
+  arXiv:2610.30137 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,7 +95,7 @@ theorem clusterTerm_singleton (F : Finset I → M) (i : I) :
   have hp : ({i} : Finset I).powerset = {∅, {i}} := by
     ext T
     simp [Finset.subset_singleton_iff]
-  rw [clusterTerm, hp, Finset.sum_pair (Finset.empty_ne_singleton i)]
+  rw [clusterTerm, hp, Finset.sum_pair (Finset.singleton_nonempty i).ne_empty.symm]
   simp [sub_eq_neg_add]
 
 /-- The order-`p` many-body expansion partial sum of `F` over subsets of `U` (including the
@@ -166,9 +171,9 @@ theorem mbePartialSum_eq_mbePartialSum₀_sub_empty (F : Finset I → M) (U : Fi
     simp only [Finset.mem_erase, Finset.mem_filter, Finset.mem_powerset]
     constructor
     · rintro ⟨hne, hSU, hSp⟩
-      exact ⟨hSU, Nat.succ_le_of_lt (Finset.card_pos.2 (Finset.nonempty_iff_ne_empty.2 hne)), hSp⟩
+      exact ⟨hSU, Nat.succ_le_of_lt (Finset.card_pos.2 (Finset.ne_empty_iff_nonempty.1 hne)), hSp⟩
     · rintro ⟨hSU, h1, hSp⟩
-      exact ⟨Finset.nonempty_iff_ne_empty.1 (Finset.card_pos.1 (by omega)), hSU, hSp⟩
+      exact ⟨Finset.ne_empty_iff_nonempty.2 (Finset.card_pos.1 (by omega)), hSU, hSp⟩
   have hadd := Finset.add_sum_erase (U.powerset.filter (fun S ↦ S.card ≤ p)) (clusterTerm F) hempty
   rw [clusterTerm_empty, herase] at hadd
   exact eq_sub_of_add_eq' hadd
@@ -262,7 +267,7 @@ theorem sum_nonempty_clusterTerm_powerset (F : Finset I → M) (U : Finset I) :
   classical
   have hfilt : U.powerset.filter Finset.Nonempty = U.powerset.erase ∅ := by
     ext S
-    simp [Finset.nonempty_iff_ne_empty, and_comm]
+    simp [and_comm]
   rw [hfilt]
   have hadd := Finset.add_sum_erase U.powerset (clusterTerm F) (Finset.empty_mem_powerset U)
   rw [clusterTerm_empty, sum_clusterTerm_powerset] at hadd

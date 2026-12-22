@@ -29,6 +29,12 @@ weight, and transfer-matrix factorizations:
 ## Formalization notes
 
 None.
+
+## References
+
+* Parameshwar R. Pasnoori, *Quantum Knizhnik-Zamolodchikov Equations and Integrability of
+  Quantum Field Theories with Time-dependent Interaction Strength*, arXiv:2510.14764 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1021,10 +1027,10 @@ private lemma totalSpinZ_mul_spinOps {N : ℕ} (k : Fin N) :
 theorem totalSpinZ_mul_subMono {N : ℕ} (w : Fin N → ℂ) (u c : ℂ) (ks : List (Fin N))
     (a b : Fin 2) :
     totalSpinZ N * subMono w u c ks a b =
-      subMono w u c ks a b * (totalSpinZ N + ((a.1 : ℂ) - (b.1 : ℂ)) • 1) := by
+      subMono w u c ks a b * (totalSpinZ N + ((a.val : ℂ) - (b.val : ℂ)) • 1) := by
   have hlax : ∀ (k : Fin N) (a' b' : Fin 2),
       totalSpinZ N * laxMatrix (w k) u c k a' b' =
-        laxMatrix (w k) u c k a' b' * (totalSpinZ N + ((a'.1 : ℂ) - (b'.1 : ℂ)) • 1) := by
+        laxMatrix (w k) u c k a' b' * (totalSpinZ N + ((a'.val : ℂ) - (b'.val : ℂ)) • 1) := by
     intro k a' b'
     have hsp := totalSpinZ_mul_spinOps k
     rw [laxMatrix_apply]
@@ -1048,7 +1054,7 @@ theorem totalSpinZ_mul_subMono {N : ℕ} (w : Fin N → ℂ) (u c : ℂ) (ks : L
     have hstep : ∀ m : Fin 2,
         totalSpinZ N * (subMono w u c ks a m * laxMatrix (w k) u c k m b) =
           (subMono w u c ks a m * laxMatrix (w k) u c k m b) *
-            (totalSpinZ N + ((a.1 : ℂ) - (b.1 : ℂ)) • 1) := fun m ↦ by
+            (totalSpinZ N + ((a.val : ℂ) - (b.val : ℂ)) • 1) := fun m ↦ by
       rw [← mul_assoc, ih a m, mul_assoc, add_mul, smul_mul_assoc, one_mul, hlax k m b]
       simp only [mul_add, mul_smul_comm, mul_one, ← mul_assoc]
       module

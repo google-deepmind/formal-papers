@@ -39,6 +39,12 @@ and `C.survivalJointLaw μ`.
   `ProbabilityTheory.MultivariateCopula.cdf_map_orderStatistic_jointLaw`,
   `ProbabilityTheory.MultivariateCopula.cdf_map_orderStatistic_sub_one_jointLaw`:
   parallel, series, and general `m`-th order-statistic CDF and survival formulas.
+
+## References
+
+* Idir Arab, Milto Hadjikyriakou, Paulo Eduardo Oliveira, *Stochastic Ordering of Dependent
+  Systems under Transformation Models and Archimedean Copulas*, arXiv:2604.26026 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

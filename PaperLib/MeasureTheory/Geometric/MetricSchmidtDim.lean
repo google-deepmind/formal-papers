@@ -21,6 +21,12 @@ complete metric spaces.
 - `MetricSchmidtGame.IsWinning.dimH_inter_closedBall_eq_of_isAhlforsRegularUpTo`
 - `MetricSchmidtGame.IsWinning.dimH_inter_isOpen_eq_of_isAhlforsRegularUpTo`
 - `MetricSchmidtGame.IsWinning.dimH_eq_of_isAhlforsRegularUpTo`
+
+## References
+
+* David Lambert, David Simmons, Jiajie Zheng, *McMullen's game for equicontinuously-twisted
+  badly approximable points in continued fractions and beta expansions*, arXiv:2512.04236 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -466,8 +472,8 @@ private lemma exists_separated_children_of_isAhlforsRegularUpTo {X : Type*} [Met
   let N : ℕ := Nat.ceil ((c₁ / (c₂ * 2 ^ s)) * (m : ℝ) ^ s)
   obtain ⟨Q, hQP, hQ_card⟩ := Finset.exists_subset_card_eq (Nat.ceil_le.mpr hP_ge)
   let e : Fin N ≃ Q := (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hQ_card])).symm
-  refine ⟨fun j ↦ (e j).1, fun j ↦ hP_val.1 (e j).1 (hQP (e j).2), fun j₁ j₂ hne ↦ ?_⟩
-  exact hP_val.2 (e j₁).1 (hQP (e j₁).2) (e j₂).1 (hQP (e j₂).2) fun h ↦
+  refine ⟨fun j ↦ (e j).val, fun j ↦ hP_val.1 (e j).val (hQP (e j).property), fun j₁ j₂ hne ↦ ?_⟩
+  exact hP_val.2 (e j₁).val (hQP (e j₁).property) (e j₂).val (hQP (e j₂).property) fun h ↦
     hne (e.injective (Subtype.ext h))
 
 private noncomputable def childBallOfNode {X : Type*} [MetricSpace X] [MeasurableSpace X]
@@ -562,9 +568,9 @@ private noncomputable def metricGameBallTreeHist {X : Type*} [MetricSpace X] [Me
     let γ : ℝ := 1 / (4 * (m : ℝ))
     let ih := metricGameBallTreeHist hμ B₀ hB₀_pos h3B₀ hα0 hα1 hm τ hτ_leg k
       (fun i ↦ w i.castSucc)
-    let hPrev := ih.1
-    let hpre_k := ih.2.1
-    let hrad_k := ih.2.2
+    let hPrev := ih.val
+    let hpre_k := ih.property.1
+    let hrad_k := ih.property.2
     let hA_leg := hτ_leg k hPrev hpre_k
     let Bnext := childBallOfNode hμ B₀ hB₀_pos h3B₀ hα0 hα1 hm τ hτ_leg k hPrev hpre_k hrad_k
       (w (Fin.last k))
@@ -573,7 +579,7 @@ private noncomputable def metricGameBallTreeHist {X : Type*} [MetricSpace X] [Me
         (w (Fin.last k))
     let hCur : Fin (k + 2) → ClosedBall X := Fin.snoc (α := fun _ ↦ ClosedBall X) hPrev Bnext
     have hCur_cast : ∀ i : Fin (k + 1), hCur i.castSucc = hPrev i := fun i ↦ by simp [hCur]
-    have hCur_zero : hCur 0 = hPrev 0 := by simpa only [Fin.castSucc_zero'] using hCur_cast 0
+    have hCur_zero : hCur 0 = hPrev 0 := by simpa only [Fin.castSucc_zero] using hCur_cast 0
     have hpref_cast : ∀ j : Fin k, prefixAlice τ hCur j.castSucc = prefixAlice τ hPrev j :=
       fun j ↦ by
         rw [prefixAlice_apply, prefixAlice_apply]; congr 1; funext r
@@ -604,8 +610,9 @@ private lemma metricGameBallTreeHist_snoc_last {X : Type*} [MetricSpace X] [Meas
     (j : Fin (Nat.ceil ((c₁ / (c₂ * 2 ^ s)) * (m : ℝ) ^ s))) :
     let node := metricGameBallTreeHist hμ B₀ hB₀_pos h3B₀ hα0 hα1 hm τ hτ_leg k w
     (metricGameBallTreeHist hμ B₀ hB₀_pos h3B₀ hα0 hα1 hm τ hτ_leg (k + 1)
-      (Fin.snoc w j)).1 (Fin.last (k + 1)) =
-      childBallOfNode hμ B₀ hB₀_pos h3B₀ hα0 hα1 hm τ hτ_leg k node.1 node.2.1 node.2.2 j := by
+      (Fin.snoc w j)).val (Fin.last (k + 1)) =
+      childBallOfNode hμ B₀ hB₀_pos h3B₀ hα0 hα1 hm τ hτ_leg k node.val node.property.1
+          node.property.2 j := by
   have hw : (fun i : Fin k ↦ Fin.snoc (α := fun _ ↦ Fin _) w j i.castSucc) = w :=
     funext fun i ↦ by simp
   dsimp only [metricGameBallTreeHist]
@@ -620,9 +627,9 @@ private lemma metricGameBallTreeHist_prefix_agree {X : Type*} [MetricSpace X] [M
     (ω : ℕ → Fin (Nat.ceil ((c₁ / (c₂ * 2 ^ s)) * (m : ℝ) ^ s))) :
     ∀ (k : ℕ) (i : Fin (k + 1)),
       (metricGameBallTreeHist hμ B₀ hB₀_pos h3B₀ hα0 hα1 hm τ hτ_leg k
-          (fun r : Fin k ↦ ω r.val)).1 i =
+          (fun r : Fin k ↦ ω r.val)).val i =
         (metricGameBallTreeHist hμ B₀ hB₀_pos h3B₀ hα0 hα1 hm τ hτ_leg i.val
-          (fun r : Fin i.val ↦ ω r.val)).1 (Fin.last i.val)
+          (fun r : Fin i.val ↦ ω r.val)).val (Fin.last i.val)
   | 0, i => by obtain rfl : i = 0 := Fin.eq_zero i; rfl
   | k + 1, i => by
     cases i using Fin.lastCases with
@@ -632,9 +639,9 @@ private lemma metricGameBallTreeHist_prefix_agree {X : Type*} [MetricSpace X] [M
           fun r : Fin k ↦ ω r.val := rfl
       have hsnoc_cast :
           (metricGameBallTreeHist hμ B₀ hB₀_pos h3B₀ hα0 hα1 hm τ hτ_leg (k + 1)
-            (fun r : Fin (k + 1) ↦ ω r.val)).1 j.castSucc =
+            (fun r : Fin (k + 1) ↦ ω r.val)).val j.castSucc =
           (metricGameBallTreeHist hμ B₀ hB₀_pos h3B₀ hα0 hα1 hm τ hτ_leg k
-            (fun r : Fin k ↦ ω r.val)).1 j := by
+            (fun r : Fin k ↦ ω r.val)).val j := by
         dsimp only [metricGameBallTreeHist]
         rw [Fin.snoc_castSucc, hcast]
       rw [hsnoc_cast]
@@ -704,39 +711,39 @@ theorem IsAlphaWinning.ofReal_le_dimH_inter_closedBall_of_isAhlforsRegularUpTo
     obtain ⟨τ, hτ_leg, hτ_win⟩ := hS γ hγ0 hγ1
     let N : ℕ := Nat.ceil (C₀ * (m : ℝ) ^ s)
     let B : ∀ k : ℕ, (Fin k → Fin N) → ClosedBall X := fun k w ↦
-      (metricGameBallTreeHist hμ B₀ hB₀_pos h3R_init hα0 hα1.le hm8 τ hτ_leg k w).1
+      (metricGameBallTreeHist hμ B₀ hB₀_pos h3R_init hα0 hα1.le hm8 τ hτ_leg k w).val
         (Fin.last k)
     have hαγ1 : α * γ < 1 := (mul_lt_of_lt_one_left hγ0 hα1).trans hγ1
     have htree : ENNReal.ofReal (Real.log N / Real.log (α * γ)⁻¹) ≤
         dimH (S ∩ Metric.closedBall x₀ r₀) := by
       refine ofReal_le_dimH_of_ballTree hμ hN (mul_pos hα0 hγ0) hαγ1 hB₀_pos h3R_init B
         (fun k w ↦ (metricGameBallTreeHist hμ B₀ hB₀_pos h3R_init hα0 hα1.le hm8 τ hτ_leg
-          k w).2.2)
+          k w).property.2)
         (fun k w j ↦ ?_) (fun k w j₁ j₂ hne ↦ ?_) (fun ω ↦ ?_)
       · dsimp only [B]; rw [metricGameBallTreeHist_snoc_last]
         let hnode := metricGameBallTreeHist hμ B₀ hB₀_pos h3R_init hα0 hα1.le hm8 τ hτ_leg k w
         have hspec := childBallOfNode_spec hμ B₀ hB₀_pos h3R_init hα0 hα1.le hm8 τ hτ_leg k
-          hnode.1 hnode.2.1 hnode.2.2
-        exact (hspec.1 j).2.1.trans (hτ_leg k hnode.1 hnode.2.1).2.1
+          hnode.val hnode.property.1 hnode.property.2
+        exact (hspec.1 j).2.1.trans (hτ_leg k hnode.val hnode.property.1).2.1
       · dsimp only [B]; rw [metricGameBallTreeHist_snoc_last, metricGameBallTreeHist_snoc_last]
         let hnode := metricGameBallTreeHist hμ B₀ hB₀_pos h3R_init hα0 hα1.le hm8 τ hτ_leg k w
         exact (childBallOfNode_spec hμ B₀ hB₀_pos h3R_init hα0 hα1.le hm8 τ hτ_leg k
-          hnode.1 hnode.2.1 hnode.2.2).2 j₁ j₂ hne
+          hnode.val hnode.property.1 hnode.property.2).2 j₁ j₂ hne
       · let Bseq : ℕ → ClosedBall X := fun k ↦ B k (fun i : Fin k ↦ ω i.val)
         have hhist_seq : ∀ k, (metricGameBallTreeHist hμ B₀ hB₀_pos h3R_init hα0 hα1.le hm8
-            τ hτ_leg k (fun i : Fin k ↦ ω i.val)).1 = fun i : Fin (k + 1) ↦ Bseq i.val := fun k ↦
+            τ hτ_leg k (fun i : Fin k ↦ ω i.val)).val = fun i : Fin (k + 1) ↦ Bseq i.val := fun k ↦
           funext fun i ↦ metricGameBallTreeHist_prefix_agree hμ B₀ hB₀_pos h3R_init hα0 hα1.le
             hm8 τ hτ_leg ω k i
         have hplay : IsLegalPlay α γ Bseq (playAlice τ Bseq) :=
           ⟨(metricGameBallTreeHist hμ B₀ hB₀_pos h3R_init hα0 hα1.le hm8 τ hτ_leg 0
-              Fin.elim0).2.1.1,
+              Fin.elim0).property.1.1,
             fun k ↦ by
               have hk := (metricGameBallTreeHist hμ B₀ hB₀_pos h3R_init hα0 hα1.le hm8
-                τ hτ_leg (k + 1) (fun i : Fin (k + 1) ↦ ω i.val)).2.1.2.1 (Fin.last k)
+                τ hτ_leg (k + 1) (fun i : Fin (k + 1) ↦ ω i.val)).property.1.2.1 (Fin.last k)
               rw [hhist_seq (k + 1)] at hk; exact hk,
             fun k ↦ by
               have hk := (metricGameBallTreeHist hμ B₀ hB₀_pos h3R_init hα0 hα1.le hm8
-                τ hτ_leg (k + 1) (fun i : Fin (k + 1) ↦ ω i.val)).2.1.2.2 (Fin.last k)
+                τ hτ_leg (k + 1) (fun i : Fin (k + 1) ↦ ω i.val)).property.1.2.2 (Fin.last k)
               rw [hhist_seq (k + 1)] at hk; exact hk⟩
         intro x hx
         obtain ⟨y, hyB, hyS⟩ := hτ_win Bseq hplay

@@ -47,7 +47,7 @@ theorem lp_sum_apply {ι : Type*} (s : Finset ι) (u : ι → SymFock H) (n : �
   induction s using Finset.induction_on with
   | empty => simp
   | insert a r har ih =>
-    rw [Finset.sum_insert har, Finset.sum_insert har, lp.coeFn_add, Pi.add_apply, ih]
+    rw [Finset.sum_insert har, Finset.sum_insert har, FunLike.coe_add, Pi.add_apply, ih]
 
 theorem mem_shiftSqrt_of_mem_sqrt {Ψ : SymFock H}
     (hΨ : Ψ ∈ (numberOpSqrt (H := H)).domain) : Ψ ∈ (numberOpShiftSqrt (H := H)).domain := by
@@ -60,7 +60,7 @@ theorem mem_shiftSqrt_of_mem_sqrt {Ψ : SymFock H}
 /-- Linear map casting `numberOpSqrt.domain` to `numberOpShiftSqrt.domain`. -/
 def toShiftSqrtDomain :
     (numberOpSqrt (H := H)).domain →ₗ[ℂ] (numberOpShiftSqrt (H := H)).domain where
-  toFun Ψ := ⟨(Ψ : SymFock H), mem_shiftSqrt_of_mem_sqrt Ψ.2⟩
+  toFun Ψ := ⟨(Ψ : SymFock H), mem_shiftSqrt_of_mem_sqrt Ψ.property⟩
   map_add' _ _ := Subtype.ext rfl
   map_smul' _ _ := Subtype.ext rfl
 
@@ -81,7 +81,8 @@ theorem norm_sq_toShiftSqrtDomain (Ψ : (numberOpSqrt (H := H)).domain) :
     ‖numberOpShiftSqrt (toShiftSqrtDomain Ψ)‖ ^ 2 =
       ‖numberOpSqrt Ψ‖ ^ 2 + ‖(Ψ : SymFock H)‖ ^ 2 := by
   have heq : toShiftSqrtDomain Ψ =
-      ⟨(Ψ : SymFock H), (numberOpShiftSqrt_domain_eq_numberOpSqrt_domain (H := H)).symm ▸ Ψ.2⟩ :=
+      ⟨(Ψ : SymFock H), (numberOpShiftSqrt_domain_eq_numberOpSqrt_domain (H :=
+          H)).symm ▸ Ψ.property⟩ :=
     Subtype.ext rfl
   rw [heq, norm_sq_numberOpShiftSqrt_eq_add]
 
@@ -135,7 +136,7 @@ private lemma root_of_unity_sum {m : ℕ} (hm_pos : 0 < m) (ζ : Fin m → ℂ)
     have h1 : ∀ j : Fin m, ζ j ^ (m * q) = 1 := fun j ↦ by
       rw [pow_mul]
       have hexp : ζ j ^ m = 1 := by
-        rw [hζ j, ← Complex.exp_nat_mul]
+        rw [hζ j, ← Complex.exp_natCast_mul]
         have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm_pos.ne'
         rw [show (m : ℂ) * (2 * Real.pi * Complex.I * ((j : ℕ) : ℂ) / (m : ℂ)) =
           (((j : ℕ) : ℂ)) * (2 * Real.pi * Complex.I) by field_simp [hm0],
@@ -162,13 +163,13 @@ private lemma root_of_unity_sum {m : ℕ} (hm_pos : 0 < m) (ζ : Fin m → ℂ)
       lift k to ℕ using hnonneg
       exact hdiv ⟨k, Int.ofNat.inj (by simpa [mul_comm] using hkz)⟩
     have hω_m : ω ^ m = 1 := by
-      dsimp [ω]; rw [← Complex.exp_nat_mul]
+      dsimp [ω]; rw [← Complex.exp_natCast_mul]
       have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm_pos.ne'
       rw [show (m : ℂ) * (2 * Real.pi * Complex.I * (r : ℂ) / (m : ℂ)) =
         (r : ℂ) * (2 * Real.pi * Complex.I) by field_simp [hm0],
         Complex.exp_nat_mul_two_pi_mul_I]
     have hj : ∀ j : Fin m, ζ j ^ r = ω ^ (j : ℕ) := fun j ↦ by
-      rw [hζ j]; dsimp [ω]; rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul]; congr 1; ring
+      rw [hζ j]; dsimp [ω]; rw [← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul]; congr 1; ring
     simp_rw [hj, Fin.sum_univ_eq_sum_range (fun i ↦ ω ^ i), geom_sum_eq hω_ne, hω_m,
       sub_self, zero_div]
 
@@ -217,14 +218,14 @@ private theorem approx_symPow_shiftSqrt (n : ℕ) (g : H) {δ : ℝ} (hδ : 0 < 
         sectorIncl n (symPow n g) - ∑ j : Fin m, coeff j • expVec ((t : ℂ) • ζ j • g) := by
       change sectorIncl n (symPow n g) - (expComboDom c : SymFock H) = _
       rw [hexp_eq, Submodule.coe_sum]; rfl
-    rw [hDiff_val, lp.coeFn_sub, Pi.sub_apply, lp_sum_apply]
+    rw [hDiff_val, FunLike.coe_sub, Pi.sub_apply, lp_sum_apply]
     have hsum_k : ∑ j : Fin m, (coeff j • expVec ((t : ℂ) • ζ j • g)) k =
         ((((c_m n * t ^ n)⁻¹ * c_m k * t ^ k / (m : ℝ) : ℝ) : ℂ) *
           ∑ j : Fin m, conj (ζ j ^ n) * ζ j ^ k) • symPow k g := by
       have hterm : ∀ j : Fin m, (coeff j • expVec ((t : ℂ) • ζ j • g)) k =
           ((((c_m n * t ^ n)⁻¹ * c_m k * t ^ k / (m : ℝ) : ℝ) : ℂ) *
             (conj (ζ j ^ n) * ζ j ^ k)) • symPow k g := fun j ↦ by
-        rw [lp.coeFn_smul, Pi.smul_apply, expVec_apply, smul_smul, symPow_smul, symPow_smul,
+        rw [FunLike.coe_smul, Pi.smul_apply, expVec_apply, smul_smul, symPow_smul, symPow_smul,
           smul_smul, smul_smul]; congr 1; dsimp [coeff, c_m]; push_cast; ring
       simp_rw [hterm, ← Finset.sum_smul, Finset.mul_sum]
     have h1_unit : ∀ j : Fin m, conj (ζ j) * ζ j = 1 := fun j ↦ by
@@ -326,7 +327,7 @@ private theorem approx_symPow_shiftSqrt (n : ℕ) (g : H) {δ : ℝ} (hδ : 0 < 
       (t ^ 2 * (c_m n)⁻¹ ^ 2)).congr fun j ↦ ?_
     simp only [Nat.le_add_left, ↓reduceIte]; ring
   have hsum_lhs : Summable (fun k : ℕ ↦ ((k : ℝ) + 1) * ‖(Diff : SymFock H) k‖ ^ 2) :=
-    (mem_numberOpShiftSqrt_domain_iff _).mp (mem_shiftSqrt_of_mem_sqrt Diff.2)
+    (mem_numberOpShiftSqrt_domain_iff _).mp (mem_shiftSqrt_of_mem_sqrt Diff.property)
   have htsum_maj : (∑' k : ℕ,
       if n + m ≤ k then t ^ 2 * ((c_m n)⁻¹ ^ 2 * tailTerm k) else 0) = t ^ 2 * C_tail := by
     have hsplit := hmaj_sum.sum_add_tsum_nat_add (n + m)
@@ -404,24 +405,26 @@ private theorem approx_sectorIncl_shiftSqrt (k : ℕ) (ψ : SymSector H k) {δ :
           < ‖d g‖ * (δ' / ‖d g‖) := mul_lt_mul_of_pos_left hcg hnorm_pos
         _ = δ' := mul_div_cancel₀ _ hnorm_pos.ne'
   choose cf hcf using hexists
-  let c_tot : H →₀ ℂ := ∑ g ∈ d.support.attach, cf g.1 g.2
+  let c_tot : H →₀ ℂ := ∑ g ∈ d.support.attach, cf g.val g.property
   refine ⟨c_tot, ?_⟩
   have hφ_dom : sectorInclDom k (Finsupp.linearCombination ℂ (symPow k) d) =
-      ∑ g ∈ d.support.attach, d g.1 • sectorInclDom k (symPow k g.1) := by
+      ∑ g ∈ d.support.attach, d g.val • sectorInclDom k (symPow k g.val) := by
     rw [Finsupp.linearCombination_apply, Finsupp.sum, map_sum, ← Finset.sum_attach]
     exact Finset.sum_congr rfl fun g _ ↦ map_smul (sectorInclDom k) _ _
-  have hc_dom : expComboDom c_tot = ∑ g ∈ d.support.attach, expComboDom (cf g.1 g.2) :=
+  have hc_dom : expComboDom c_tot = ∑ g ∈ d.support.attach, expComboDom (cf g.val g.property) :=
     map_sum expComboDom _ _
   have hsplit : sectorInclDom k ψ - expComboDom c_tot =
       sectorInclDom k (ψ - Finsupp.linearCombination ℂ (symPow k) d) +
         ∑ g ∈ d.support.attach,
-          (d g.1 • sectorInclDom k (symPow k g.1) - expComboDom (cf g.1 g.2)) := by
+          (d g.val • sectorInclDom k (symPow k g.val) - expComboDom (cf g.val g.property)) := by
     rw [map_sub, hφ_dom, hc_dom, Finset.sum_sub_distrib]; abel
   rw [hsplit, map_add, map_sum]
   have hsum_le : ‖∑ g ∈ d.support.attach,
-      shiftSqrtMap (d g.1 • sectorInclDom k (symPow k g.1) - expComboDom (cf g.1 g.2))‖ ≤
+      shiftSqrtMap (d g.val • sectorInclDom k (symPow k g.val) -
+          expComboDom (cf g.val g.property))‖ ≤
       (N : ℝ) * δ' :=
-    (norm_sum_le _ _).trans <| (Finset.sum_le_sum fun g _ ↦ (hcf g.1 g.2).le).trans (by simp [N])
+    (norm_sum_le _ _).trans <| (Finset.sum_le_sum fun g _ ↦ (hcf g.val g.property).le).trans
+        (by simp [N])
   have hsum_lt : (N : ℝ) * δ' < δ / 2 := by
     have hpos : (0 : ℝ) < (N : ℝ) + 1 := by positivity
     calc (N : ℝ) * δ' = (δ / 2) * ((N : ℝ) / ((N : ℝ) + 1)) := by
@@ -432,7 +435,8 @@ private theorem approx_sectorIncl_shiftSqrt (k : ℕ) (ψ : SymSector H k) {δ :
   linarith [norm_add_le
       (shiftSqrtMap (sectorInclDom k (ψ - Finsupp.linearCombination ℂ (symPow k) d)))
     (∑ g ∈ d.support.attach,
-      shiftSqrtMap (d g.1 • sectorInclDom k (symPow k g.1) - expComboDom (cf g.1 g.2)))]
+      shiftSqrtMap (d g.val • sectorInclDom k (symPow k g.val) -
+          expComboDom (cf g.val g.property)))]
 
 /-- Core approximation: every `Ψ ∈ numberOpSqrt.domain` is arbitrarily close in the
 `numberOpShiftSqrt` graph norm to a finite linear combination of coherent vectors
@@ -440,7 +444,7 @@ private theorem approx_sectorIncl_shiftSqrt (k : ℕ) (ψ : SymSector H k) {δ :
 theorem exists_expCombo_approx_shiftSqrt (Ψ : (numberOpSqrt (H := H)).domain)
     {ε : ℝ} (hε : 0 < ε) : ∃ c : H →₀ ℂ, ‖shiftSqrtMap (Ψ - expComboDom c)‖ < ε := by
   have hs_shift : Summable (fun n : ℕ ↦ ((n : ℝ) + 1) * ‖(Ψ : SymFock H) n‖ ^ 2) :=
-    (mem_numberOpShiftSqrt_domain_iff _).mp (mem_shiftSqrt_of_mem_sqrt Ψ.2)
+    (mem_numberOpShiftSqrt_domain_iff _).mp (mem_shiftSqrt_of_mem_sqrt Ψ.property)
   have htend_tail : Tendsto (fun M : ℕ ↦
       (∑' n : ℕ, ((n : ℝ) + 1) * ‖(Ψ : SymFock H) n‖ ^ 2) -
         ∑ n ∈ Finset.range M, ((n : ℝ) + 1) * ‖(Ψ : SymFock H) n‖ ^ 2) atTop (𝓝 0) := by

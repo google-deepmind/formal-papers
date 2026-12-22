@@ -48,6 +48,11 @@ separates the nilpotent hypothesis from general contractions.
   `ContinuousLinearMap.opNorm_nilpotentShiftCLM_add_adjoint`,
   `ContinuousLinearMap.cos_pi_div_lt_numericalRadius_id_finOne`: sharpness and non-nilpotent
   separation witnesses.
+
+## References
+
+* Olaf Steinbach, Carolina Urzúa-Torres, Marco Zank, *Towards coercive boundary element methods
+  for the wave equation*, arXiv:2106.01646 (2021) (source licensed under CC BY 4.0).
 -/
 
 open scoped InnerProductSpace
@@ -89,8 +94,8 @@ private lemma cos_fejerNode_le_cos_alpha {n : ℕ} (hn : 2 ≤ n) (r : Fin (n + 
   have hα_le_pi : α ≤ Real.pi := by
     have hn1 : (1 : ℝ) ≤ (n : ℝ) + 1 := by linarith
     simpa [α] using div_le_self Real.pi_pos.le hn1
-  have hr_nonneg : (0 : ℝ) ≤ (r : ℝ) := Nat.cast_nonneg r.1
-  have hr_le : (r : ℝ) ≤ (n : ℝ) := by exact_mod_cast Nat.le_of_lt_succ r.2
+  have hr_nonneg : (0 : ℝ) ≤ (r : ℝ) := Nat.cast_nonneg r.val
+  have hr_le : (r : ℝ) ≤ (n : ℝ) := by exact_mod_cast Nat.le_of_lt_succ r.isLt
   have hnode_ge : α ≤ fejerNode n r := by
     rw [fejerNode]
     nlinarith
@@ -541,7 +546,7 @@ coordinate `i` to `x (i + 1)` when `i + 1 < n` and to `0` otherwise. -/
     EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n) :=
   LinearMap.toContinuousLinearMap
     { toFun := fun x ↦ WithLp.toLp 2 (fun i : Fin n ↦
-        if h : i.1 + 1 < n then x.ofLp ⟨i.1 + 1, h⟩ else 0)
+        if h : i.val + 1 < n then x.ofLp ⟨i.val + 1, h⟩ else 0)
       map_add' := fun x y ↦ by
         ext i
         simp only [WithLp.ofLp_add, Pi.add_apply]
@@ -553,26 +558,27 @@ coordinate `i` to `x (i + 1)` when `i + 1 < n` and to `0` otherwise. -/
 
 @[simp] public theorem nilpotentShiftCLM_apply (n : ℕ) (x : EuclideanSpace ℝ (Fin n))
     (i : Fin n) :
-    (nilpotentShiftCLM n x).ofLp i = if h : i.1 + 1 < n then x.ofLp ⟨i.1 + 1, h⟩ else 0 := rfl
+    (nilpotentShiftCLM n x).ofLp i = if h : i.val + 1 < n then x.ofLp ⟨i.val + 1, h⟩ else 0 := rfl
 
 private lemma nilpotentShiftCLM_pow_apply (n k : ℕ) (x : EuclideanSpace ℝ (Fin n)) (i : Fin n) :
-    ((nilpotentShiftCLM n ^ k) x).ofLp i = if h : i.1 + k < n then x.ofLp ⟨i.1 + k, h⟩ else 0 := by
+    ((nilpotentShiftCLM n ^ k) x).ofLp i =
+        if h : i.val + k < n then x.ofLp ⟨i.val + k, h⟩ else 0 := by
   induction k generalizing i with
   | zero =>
-    simp [i.2]
+    simp [i.isLt]
   | succ k ih =>
     rw [pow_succ', mul_apply_eq_comp, nilpotentShiftCLM_apply]
     split_ifs with h1 h2
-    · rw [ih ⟨i.1 + 1, h1⟩]
-      have h2' : i.1 + 1 + k < n := by omega
+    · rw [ih ⟨i.val + 1, h1⟩]
+      have h2' : i.val + 1 + k < n := by omega
       simp only [h2', ↓reduceDIte]
-      have heq : (⟨i.1 + 1 + k, h2'⟩ : Fin n) = ⟨i.1 + (k + 1), h2⟩ := by
+      have heq : (⟨i.val + 1 + k, h2'⟩ : Fin n) = ⟨i.val + (k + 1), h2⟩ := by
         ext
         dsimp
         omega
       rw [heq]
-    · rw [ih ⟨i.1 + 1, h1⟩]
-      have h2' : ¬ (i.1 + 1 + k < n) := by omega
+    · rw [ih ⟨i.val + 1, h1⟩]
+      have h2' : ¬ (i.val + 1 + k < n) := by omega
       simp only [h2', ↓reduceDIte]
     · omega
     · rfl
@@ -581,7 +587,7 @@ private lemma nilpotentShiftCLM_pow_apply (n k : ℕ) (x : EuclideanSpace ℝ (F
 public theorem nilpotentShiftCLM_pow_eq_zero (n : ℕ) : (nilpotentShiftCLM n) ^ n = 0 := by
   ext x i
   rw [nilpotentShiftCLM_pow_apply]
-  have hnot : ¬ (i.1 + n < n) := by omega
+  have hnot : ¬ (i.val + n < n) := by omega
   simp [hnot]
 
 /-- The `n`-dimensional nilpotent backward shift is a contraction: `‖nilpotentShiftCLM n‖ ≤ 1`. -/
@@ -604,11 +610,11 @@ public theorem opNorm_nilpotentShiftCLM_le_one (n : ℕ) : ‖nilpotentShiftCLM 
             ∑ i : Fin m, ‖x.ofLp i.succ‖ ^ 2 := by
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [nilpotentShiftCLM_apply]
-        have hi : i.castSucc.1 + 1 < m + 1 := by
+        have hi : i.castSucc.val + 1 < m + 1 := by
           simp only [Fin.val_castSucc]
           omega
         simp only [hi, ↓reduceDIte]
-        have heq : (⟨i.castSucc.1 + 1, hi⟩ : Fin (m + 1)) = i.succ := by
+        have heq : (⟨i.castSucc.val + 1, hi⟩ : Fin (m + 1)) = i.succ := by
           ext
           simp [Fin.val_castSucc, Fin.val_succ]
         rw [heq]
@@ -626,7 +632,7 @@ public theorem exists_unit_inner_nilpotentShiftCLM_eq_cos {n : ℕ} (hn : 1 ≤ 
   | succ m =>
     set α : ℝ := Real.pi / (((m + 1 : ℕ) : ℝ) + 1)
     set v : EuclideanSpace ℝ (Fin (m + 1)) :=
-      WithLp.toLp 2 (fun i : Fin (m + 1) ↦ Real.sin (((i.1 + 1 : ℕ) : ℝ) * α))
+      WithLp.toLp 2 (fun i : Fin (m + 1) ↦ Real.sin (((i.val + 1 : ℕ) : ℝ) * α))
     have hα_pos : 0 < α := by positivity
     have hα_lt_pi : α < Real.pi := by
       have h2 : (1 : ℝ) < ((m + 1 : ℕ) : ℝ) + 1 := by
@@ -649,10 +655,10 @@ public theorem exists_unit_inner_nilpotentShiftCLM_eq_cos {n : ℕ} (hn : 1 ≤ 
       rw [hlast, add_zero]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [nilpotentShiftCLM_apply]
-      have hi : i.castSucc.1 + 1 < m + 1 := by
+      have hi : i.castSucc.val + 1 < m + 1 := by
         simp only [Fin.val_castSucc]; omega
       simp only [hi, ↓reduceDIte]
-      have heq : (⟨i.castSucc.1 + 1, hi⟩ : Fin (m + 1)) = i.succ := by
+      have heq : (⟨i.castSucc.val + 1, hi⟩ : Fin (m + 1)) = i.succ := by
         ext
         simp [Fin.val_castSucc, Fin.val_succ]
       rw [heq]
@@ -660,27 +666,27 @@ public theorem exists_unit_inner_nilpotentShiftCLM_eq_cos {n : ℕ} (hn : 1 ≤ 
       rw [EuclideanSpace.norm_sq_eq, Finset.mul_sum]
       have hstep : ∀ k : Fin (m + 1),
           2 * Real.cos α * ‖v.ofLp k‖ ^ 2 =
-            v.ofLp k * Real.sin (((k.1 + 2 : ℕ) : ℝ) * α) +
-              v.ofLp k * Real.sin ((k.1 : ℝ) * α) := by
+            v.ofLp k * Real.sin (((k.val + 2 : ℕ) : ℝ) * α) +
+              v.ofLp k * Real.sin ((k.val : ℝ) * α) := by
         intro k
         have htrig :
-            2 * Real.cos α * Real.sin (((k.1 + 1 : ℕ) : ℝ) * α) =
-              Real.sin (((k.1 + 2 : ℕ) : ℝ) * α) + Real.sin ((k.1 : ℝ) * α) := by
-          have ha : ((k.1 + 2 : ℕ) : ℝ) * α = ((k.1 + 1 : ℕ) : ℝ) * α + α := by push_cast; ring
-          have hb : (k.1 : ℝ) * α = ((k.1 + 1 : ℕ) : ℝ) * α - α := by push_cast; ring
+            2 * Real.cos α * Real.sin (((k.val + 1 : ℕ) : ℝ) * α) =
+              Real.sin (((k.val + 2 : ℕ) : ℝ) * α) + Real.sin ((k.val : ℝ) * α) := by
+          have ha : ((k.val + 2 : ℕ) : ℝ) * α = ((k.val + 1 : ℕ) : ℝ) * α + α := by push_cast; ring
+          have hb : (k.val : ℝ) * α = ((k.val + 1 : ℕ) : ℝ) * α - α := by push_cast; ring
           rw [ha, hb, Real.sin_add, Real.sin_sub]
           ring
         rw [Real.norm_eq_abs, sq_abs]
-        have hvk : v.ofLp k = Real.sin (((k.1 + 1 : ℕ) : ℝ) * α) := rfl
+        have hvk : v.ofLp k = Real.sin (((k.val + 1 : ℕ) : ℝ) * α) := rfl
         rw [sq, ← mul_assoc, mul_comm (2 * Real.cos α) (v.ofLp k), mul_assoc, hvk, htrig]
         ring
       simp_rw [hstep, Finset.sum_add_distrib]
       have hfirst :
-          ∑ k : Fin (m + 1), v.ofLp k * Real.sin (((k.1 + 2 : ℕ) : ℝ) * α) =
+          ∑ k : Fin (m + 1), v.ofLp k * Real.sin (((k.val + 2 : ℕ) : ℝ) * α) =
             ∑ i : Fin m, v.ofLp i.succ * v.ofLp i.castSucc := by
         rw [Fin.sum_univ_castSucc]
-        have hlast : Real.sin ((((Fin.last m).1 + 2 : ℕ) : ℝ) * α) = 0 := by
-          have hpi : (((Fin.last m).1 + 2 : ℕ) : ℝ) * α = Real.pi := by
+        have hlast : Real.sin ((((Fin.last m).val + 2 : ℕ) : ℝ) * α) = 0 := by
+          have hpi : (((Fin.last m).val + 2 : ℕ) : ℝ) * α = Real.pi := by
             have hne : (((m + 1 : ℕ) : ℝ) + 1) ≠ 0 := by positivity
             simp only [Fin.val_last, α]
             push_cast
@@ -689,16 +695,16 @@ public theorem exists_unit_inner_nilpotentShiftCLM_eq_cos {n : ℕ} (hn : 1 ≤ 
           rw [hpi, Real.sin_pi]
         rw [hlast, mul_zero, add_zero]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        have hvi : v.ofLp i.succ = Real.sin (((i.castSucc.1 + 2 : ℕ) : ℝ) * α) := by
+        have hvi : v.ofLp i.succ = Real.sin (((i.castSucc.val + 2 : ℕ) : ℝ) * α) := by
           simp [v, Fin.val_castSucc, Fin.val_succ, add_assoc]
         rw [hvi, mul_comm]
       have hsecond :
-          ∑ k : Fin (m + 1), v.ofLp k * Real.sin ((k.1 : ℝ) * α) =
+          ∑ k : Fin (m + 1), v.ofLp k * Real.sin ((k.val : ℝ) * α) =
             ∑ i : Fin m, v.ofLp i.succ * v.ofLp i.castSucc := by
         rw [Fin.sum_univ_succ]
         simp only [Fin.val_zero, Nat.cast_zero, zero_mul, Real.sin_zero, mul_zero, zero_add]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        have hvi : v.ofLp i.castSucc = Real.sin (((i.succ.1 : ℕ) : ℝ) * α) := by
+        have hvi : v.ofLp i.castSucc = Real.sin (((i.succ.val : ℕ) : ℝ) * α) := by
           simp [v, Fin.val_castSucc, Fin.val_succ]
         rw [hvi]
       rw [hfirst, hsecond, hinner_eq]

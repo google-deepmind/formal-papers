@@ -26,6 +26,11 @@ on open subsets `Ω ⊆ ℝ^d` and Cartesian hyperrectangle partitions `openBox 
    (`asymptotic_exactness_of_superconvergence`, `asymptotic_exactness_of_superconvergence_pow`),
    and filter convergence of the effectivity index to `1`
    (`tendsto_effectivityIndex_one_of_superconvergence`).
+
+## References
+
+* Ferhat Sindy, Annalisa Buffa, Marco Picasso, *A Recovery-Based Error Indicator for Finite
+  Difference Methods*, arXiv:2601.11308 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

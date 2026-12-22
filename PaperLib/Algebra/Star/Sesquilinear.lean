@@ -614,7 +614,7 @@ variable {E V : Type*} [CommSemiring E] [StarRing E] [AddCommMonoid V] [Module E
 theorem map_orthogonalBilin_eq (hg : g ∈ B.unitaryIsometrySubgroup) (X : Submodule E V) :
     (X.orthogonalBilin B).map g.toLinearMap = (X.map g.toLinearMap).orthogonalBilin B := by
   ext w
-  simp only [mem_map, mem_orthogonalBilin, LinearEquiv.coe_coe]
+  simp only [mem_map, mem_orthogonalBilin, LinearEquiv.coe_toLinearMap]
   refine ⟨fun ⟨v, hv, hw⟩ y ⟨x, hx, hy⟩ ↦ hw ▸ hy ▸ (hg x v).trans (hv x hx), fun hw ↦ ?_⟩
   refine ⟨g.symm w, fun x hx ↦ ?_, g.apply_symm_apply w⟩
   have h₁ := hw (g x) ⟨x, hx, rfl⟩

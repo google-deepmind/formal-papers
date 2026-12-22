@@ -71,6 +71,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`):
 - C. D. Olds (1963), *Continued Fractions*, Mathematical Association of America,
   ISBN `978-0-88385-926-1`, `doi:10.5948/upo9780883859261`.
 - A. Ya. Khinchin (1963), *Continued Fractions*, University of Chicago Press.
+* Jeffrey Shallit, *Runs in Paperfolding Sequences*, arXiv:2412.17930 (2024) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 

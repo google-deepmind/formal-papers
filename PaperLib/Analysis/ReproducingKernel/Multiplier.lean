@@ -41,6 +41,11 @@ dimensional Euclidean spaces `EuclideanSpace 𝕜 (Fin n)`, and polynomial multi
   `convex_berezinSet_toEuclideanCLM_iff`.
 - Hardy-space monomial multipliers (`TauCeti.HardySpace`): `hardyBasis_zero_mem_multipliers`,
   `hardyBasis_one_mem_multipliers`, `hardyBasis_mem_multipliers`.
+
+## References
+
+* Carl C. Cowen, Christopher Felder, *Convexity of the Berezin range*, arXiv:2109.12095 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -425,20 +430,22 @@ theorem hardyBasis_one_mem_multipliers :
     TauCeti.hardyBasis 1 ∈ RKHS.multipliers HardySpace := by
   rw [RKHS.mem_multipliers_iff, RKHS.isScalarMultiplier_iff]
   intro f
-  let S : HardySpace →L[ℂ] HardySpace := TauCeti.toeplitz (fourierLp (T := 1) ∞ 1)
+  let S : HardySpace →L[ℂ] HardySpace := TauCeti.toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)
   refine ⟨S f, fun w ↦ ?_⟩
-  have hw : ‖(w : ℂ)‖ < 1 := by simpa only [Metric.mem_ball, dist_zero_right] using w.2
+  have hw : ‖(w : ℂ)‖ < 1 := by simpa only [Metric.mem_ball, dist_zero_right] using w.property
   rw [coe_rkhs_apply, coe_rkhs_apply, coe_rkhs_apply, diskFunction_hardyBasis, pow_one]
   have hS_sum := (S f).hasSum_diskFunction hw
   let term : ℕ → ℂ := fun n ↦
-    fourierCoeff ((S f : MeasureTheory.Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)))) n * (w : ℂ) ^ n
+    AddCircle.fourierCoeff ((S f : MeasureTheory.Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)))) n *
+      (w : ℂ) ^ n
   have hterm0 : term 0 = 0 := by
     simp only [term, S, TauCeti.coe_toeplitz_fourierLp_one_apply,
       TauCeti.fourierCoeff_fourierLp_smul, Nat.cast_zero, zero_sub,
       f.fourierCoeff_eq_zero (by norm_num : (-1 : ℤ) < 0), zero_mul]
   have hterm_succ : ∀ k : ℕ, term (k + 1) =
-      (w : ℂ) * (fourierCoeff
-        (f : MeasureTheory.Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) k * (w : ℂ) ^ k) := fun k ↦ by
+      (w : ℂ) * (AddCircle.fourierCoeff
+        (f : MeasureTheory.Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) k * (w : ℂ) ^ k) := by
+    intro k
     have hk : ((k + 1 : ℕ) : ℤ) - 1 = (k : ℤ) := by omega
     simp only [term, S, TauCeti.coe_toeplitz_fourierLp_one_apply,
       TauCeti.fourierCoeff_fourierLp_smul, hk, pow_succ']

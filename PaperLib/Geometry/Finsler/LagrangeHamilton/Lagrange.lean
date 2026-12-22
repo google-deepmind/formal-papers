@@ -62,6 +62,8 @@ associated to a first-order autonomous vector field `X : ℝⁿ → ℝⁿ`.
 - C. Udrişte, *Geometric Dynamics*, Springer Netherlands, 2000, DOI: `10.1007/978-94-011-4187-1`.
 - M. Crampin, *Tangent bundle geometry Lagrangian dynamics*, J. Phys. A: Math. Gen. 16 (1983),
   no. 16, 3755–3772, DOI: `10.1088/0305-4470/16/16/014`.
+* Ana-Maria Boldeanu, Mircea Neagu, *Lagrange-Hamilton geometry applied to a Lotka-Volterra
+  dynamical system*, arXiv:2510.09843 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

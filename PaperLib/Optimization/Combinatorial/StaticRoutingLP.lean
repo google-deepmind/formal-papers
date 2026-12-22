@@ -58,7 +58,7 @@ namespace PaperLib
 namespace RobustNetwork
 
 open Finset Matrix
-open Cslib.Complexity
+open PaperLib.Computability.PCSP (LPFeasibility)
 open PaperLib.Optimization.EllipsoidLP
 
 /-! ### 1. Computable dualized static-routing LP and approximation algorithm -/
@@ -143,7 +143,7 @@ Variables are laid out in four contiguous blocks:
 * `g` (`k * m` variables): backward unit flow `g_{h, e}`,
 * `π` (`m * R` variables): dual polytope multipliers `π_{e, r}`. -/
 @[expose] def staticRoutingLP (inst : EncodedLinearCostInstance) :
-    ℕ × List LinearInequality × List ℤ :=
+    ℕ × List PaperLib.Computability.PCSP.LinearInequality × List ℤ :=
   let m := inst.network.edges.length
   let k := inst.network.commodities.length
   let R := inst.polytope.constraints.length
@@ -153,9 +153,9 @@ Variables are laid out in four contiguous blocks:
   let zU := List.replicate m (0 : ℤ)
   let zFG := List.replicate (k * m) (0 : ℤ)
   let zPi := List.replicate (m * R) (0 : ℤ)
-  let nonnegRows : List LinearInequality :=
+  let nonnegRows : List PaperLib.Computability.PCSP.LinearInequality :=
     (List.range nVars).map fun idx => ⟨unitRow nVars idx (-1), 0⟩
-  let flowRows : List LinearInequality :=
+  let flowRows : List PaperLib.Computability.PCSP.LinearInequality :=
     (List.range k).flatMap fun h =>
       let st := inst.network.commodities.getD h (0, 0)
       let conn := isCommConnected inst.network st.1 st.2
@@ -172,7 +172,7 @@ Variables are laid out in four contiguous blocks:
         let negG := (List.range k).flatMap fun h' =>
           (List.range m).map fun e => if h' = h then edgeIncInt inst.network.edges e v else 0
         [⟨zU ++ posF ++ posG ++ zPi, rhs⟩, ⟨zU ++ negF ++ negG ++ zPi, -rhs⟩]
-  let demandRows : List LinearInequality :=
+  let demandRows : List PaperLib.Computability.PCSP.LinearInequality :=
     (List.range m).flatMap fun e =>
       (List.range k).map fun h =>
         let fg := gridUnitRow k m h e 1
@@ -180,7 +180,7 @@ Variables are laid out in four contiguous blocks:
           (List.range R).map fun r =>
             if e' = e then -((inst.polytope.constraints.getD r ⟨[], 0⟩).coeffs.getD h 0) else 0
         ⟨zU ++ fg ++ fg ++ piBlock, 0⟩
-  let auxRows : List LinearInequality :=
+  let auxRows : List PaperLib.Computability.PCSP.LinearInequality :=
     (List.range m).flatMap fun e =>
       (List.range A).flatMap fun a =>
         let posPi := (List.range m).flatMap fun e' =>
@@ -191,7 +191,7 @@ Variables are laid out in four contiguous blocks:
             if e' = e then -((inst.polytope.constraints.getD r ⟨[], 0⟩).coeffs.getD (k + a) 0)
             else 0
         [⟨zU ++ zFG ++ zFG ++ posPi, 0⟩, ⟨zU ++ zFG ++ zFG ++ negPi, 0⟩]
-  let capRows : List LinearInequality :=
+  let capRows : List PaperLib.Computability.PCSP.LinearInequality :=
     (List.range m).map fun e =>
       let piBlock := (List.range m).flatMap fun e' =>
         (List.range R).map fun r =>
@@ -421,13 +421,13 @@ theorem isCommConnected_iff_exists_path (N : EncodedNetwork) (s t : ℕ) :
     | refl => intro _ _ h; exact h
     | step _ ih => intro i hi h; exact hmono_round _ i hi (ih i hi h)
   have hmem_V : ∀ (e : Fin N.edges.length),
-      (∃ i < V.length, V.getD i 0 = N.edges[e.1].1) ∧
-      (∃ i < V.length, V.getD i 0 = N.edges[e.1].2) := by
+      (∃ i < V.length, V.getD i 0 = N.edges[e.val].1) ∧
+      (∃ i < V.length, V.getD i 0 = N.edges[e.val].2) := by
     intro e
-    have h1 : N.edges[e.1].1 ∈ V :=
-      List.mem_flatMap.mpr ⟨N.edges[e.1], List.getElem_mem e.2, by simp⟩
-    have h2 : N.edges[e.1].2 ∈ V :=
-      List.mem_flatMap.mpr ⟨N.edges[e.1], List.getElem_mem e.2, by simp⟩
+    have h1 : N.edges[e.val].1 ∈ V :=
+      List.mem_flatMap.mpr ⟨N.edges[e.val], List.getElem_mem e.isLt, by simp⟩
+    have h2 : N.edges[e.val].2 ∈ V :=
+      List.mem_flatMap.mpr ⟨N.edges[e.val], List.getElem_mem e.isLt, by simp⟩
     obtain ⟨i1, hi1, he1⟩ := List.getElem_of_mem h1
     obtain ⟨i2, hi2, he2⟩ := List.getElem_of_mem h2
     exact ⟨⟨i1, hi1, by rw [List.getD_eq_getElem _ _ hi1, he1]⟩,
@@ -450,8 +450,8 @@ theorem isCommConnected_iff_exists_path (N : EncodedNetwork) (s t : ℕ) :
         rw [orientedPathConnects_cons, orientedPathConnects_nil] at hlast
         simp only [EncodedNetwork.toNatNetwork_edgeSrc, EncodedNetwork.toNatNetwork_edgeDst]
           at hlast
-        have hu_edge : (N.edges[e.1].1 = u ∧ N.edges[e.1].2 = v) ∨
-            (N.edges[e.1].2 = u ∧ N.edges[e.1].1 = v) := by
+        have hu_edge : (N.edges[e.val].1 = u ∧ N.edges[e.val].2 = v) ∨
+            (N.edges[e.val].2 = u ∧ N.edges[e.val].1 = v) := by
           cases dir
           · exact Or.inl ⟨hlast.1, hlast.2⟩
           · exact Or.inr ⟨hlast.1, hlast.2⟩
@@ -473,14 +473,14 @@ theorem isCommConnected_iff_exists_path (N : EncodedNetwork) (s t : ℕ) :
               · rw [← hseq]; exact (hmem_V e).1
               · rw [← hseq]; exact (hmem_V e).2
             obtain ⟨i, hi, hVi⟩ := hs_in_V
-            refine ⟨i, hi, ?_, Or.inr ⟨N.edges[e.1], List.getElem_mem e.2, by
+            refine ⟨i, hi, ?_, Or.inr ⟨N.edges[e.val], List.getElem_mem e.isLt, by
               rw [hVi, hVj]; exact hu_edge⟩⟩
             simp only [List.length_nil, List.range_zero, List.foldl_nil, init]
             rw [List.getD_eq_getElem _ _ (by simp [hi]), List.getElem_map, decide_eq_true_eq]
             rwa [List.getD_eq_getElem _ _ hi] at hVi
         | cons x xs =>
             obtain ⟨i, hi, hVi, hRi⟩ := ih u (by simp) hPu
-            exact ⟨i, hi, hRi, Or.inr ⟨N.edges[e.1], List.getElem_mem e.2, by
+            exact ⟨i, hi, hRi, Or.inr ⟨N.edges[e.val], List.getElem_mem e.isLt, by
               rw [hVi, hVj]; exact hu_edge⟩⟩
   constructor
   · intro h
@@ -510,20 +510,20 @@ whenever `inst.WellFormed`. -/
 theorem demand_eq_zero_of_not_connected {inst : EncodedLinearCostInstance}
     (hwf : inst.WellFormed) {h : Fin inst.network.commodities.length}
     (hconn : isCommConnected inst.network
-      inst.network.commodities[h.1].1 inst.network.commodities[h.1].2 = false)
+      inst.network.commodities[h.val].1 inst.network.commodities[h.val].2 = false)
     {d : Fin inst.network.commodities.length → ℝ} (hd : d ∈ inst.demandSet) :
     d h = 0 := by
   have hwf' := (EncodedLinearCostInstance.wellFormed_iff inst).mp hwf
   have hv := (EncodedNetwork.validEndpoints_iff inst.network).mp hwf'.1
   obtain ⟨u0, hu0⟩ := hwf'.2.2.2.2.2.2.2
   have hrout := (mem_dynCapSet_iff.mp (EncodedLinearCostInstance.capSet_eq inst ▸ hu0)).2 d hd
-  let s := inst.network.commodities[h.1].1
-  let t := inst.network.commodities[h.1].2
+  let s := inst.network.commodities[h.val].1
+  let t := inst.network.commodities[h.val].2
   let S : Finset ℕ := (Finset.range inst.network.numVertices).filter fun v =>
     isCommConnected inst.network s v = true
   have hs_in : s ∈ S := by
     simp only [S, Finset.mem_filter, Finset.mem_range]
-    refine ⟨(hv.2 _ (List.getElem_mem h.2)).1, ?_⟩
+    refine ⟨(hv.2 _ (List.getElem_mem h.isLt)).1, ?_⟩
     exact (isCommConnected_iff_exists_path inst.network s s).mpr
       ⟨[], (orientedPathConnects_nil _ _ _).mpr rfl⟩
   have ht_not : t ∉ S := by
@@ -532,8 +532,8 @@ theorem demand_eq_zero_of_not_connected {inst : EncodedLinearCostInstance}
   have hno_cross : ∀ e : Fin inst.network.edges.length,
       ¬(inst.network.toNatNetwork.edgeSrc e ∈ S ↔ inst.network.toNatNetwork.edgeDst e ∉ S) := by
     intro e hcross
-    have he1 := hv.1 _ (List.getElem_mem e.2)
-    have hiff : inst.network.edges[e.1].1 ∈ S ↔ inst.network.edges[e.1].2 ∈ S := by
+    have he1 := hv.1 _ (List.getElem_mem e.isLt)
+    have hiff : inst.network.edges[e.val].1 ∈ S ↔ inst.network.edges[e.val].2 ∈ S := by
       simp only [S, Finset.mem_filter, Finset.mem_range, he1.1, he1.2, true_and,
         isCommConnected_iff_exists_path]
       constructor
@@ -564,83 +564,83 @@ theorem demand_eq_zero_of_not_connected {inst : EncodedLinearCostInstance}
 
 /-- Capacity block projection `u_e` from a flat LP variable vector. -/
 def staticU {K : Type*} {m k R : ℕ} (z : Fin (m + 2 * k * m + m * R) → K) (e : Fin m) : K :=
-  z ⟨e.1, by omega⟩
+  z ⟨e.val, by omega⟩
 
 /-- Forward unit-flow block projection `f_{h, e}` from a flat LP variable vector. -/
 def staticF {K : Type*} {m k R : ℕ} (z : Fin (m + 2 * k * m + m * R) → K)
     (h : Fin k) (e : Fin m) : K :=
-  z ⟨m + (h.1 * m + e.1), by
-    have h1 : h.1 * m + e.1 < k * m := by
-      have : (h.1 + 1) * m ≤ k * m := Nat.mul_le_mul_right m h.2
-      nlinarith [e.2]
+  z ⟨m + (h.val * m + e.val), by
+    have h1 : h.val * m + e.val < k * m := by
+      have : (h.val + 1) * m ≤ k * m := Nat.mul_le_mul_right m h.isLt
+      nlinarith [e.isLt]
     have h2 : 2 * k * m = k * m + k * m := by ring
     omega⟩
 
 /-- Backward unit-flow block projection `g_{h, e}` from a flat LP variable vector. -/
 def staticG {K : Type*} {m k R : ℕ} (z : Fin (m + 2 * k * m + m * R) → K)
     (h : Fin k) (e : Fin m) : K :=
-  z ⟨m + k * m + (h.1 * m + e.1), by
-    have h1 : h.1 * m + e.1 < k * m := by
-      have : (h.1 + 1) * m ≤ k * m := Nat.mul_le_mul_right m h.2
-      nlinarith [e.2]
+  z ⟨m + k * m + (h.val * m + e.val), by
+    have h1 : h.val * m + e.val < k * m := by
+      have : (h.val + 1) * m ≤ k * m := Nat.mul_le_mul_right m h.isLt
+      nlinarith [e.isLt]
     have h2 : 2 * k * m = k * m + k * m := by ring
     omega⟩
 
 /-- Dual multiplier block projection `π_{e, r}` from a flat LP variable vector. -/
 def staticPi {K : Type*} {m k R : ℕ} (z : Fin (m + 2 * k * m + m * R) → K)
     (e : Fin m) (r : Fin R) : K :=
-  z ⟨m + 2 * k * m + (e.1 * R + r.1), by
-    have h1 : e.1 * R + r.1 < m * R := by
-      have : (e.1 + 1) * R ≤ m * R := Nat.mul_le_mul_right R e.2
-      nlinarith [r.2]
+  z ⟨m + 2 * k * m + (e.val * R + r.val), by
+    have h1 : e.val * R + r.val < m * R := by
+      have : (e.val + 1) * R ≤ m * R := Nat.mul_le_mul_right R e.isLt
+      nlinarith [r.isLt]
     omega⟩
 
 /-- Pack `(u, f, g, π)` into a flat vector of length `m + 2 * k * m + m * R`. -/
 def staticPackVec {K : Type*} {m k R : ℕ} (u : Fin m → K) (f g : Fin k → Fin m → K)
     (pi : Fin m → Fin R → K) : Fin (m + 2 * k * m + m * R) → K := fun idx =>
-  if h1 : idx.1 < m then
-    u ⟨idx.1, h1⟩
-  else if h2 : idx.1 < m + k * m then
-    let off := idx.1 - m
+  if h1 : idx.val < m then
+    u ⟨idx.val, h1⟩
+  else if h2 : idx.val < m + k * m then
+    let off := idx.val - m
     have hm : 0 < m := by
       by_contra h0; simp only [Nat.not_lt, Nat.le_zero] at h0; subst h0; omega
     f ⟨off / m, Nat.div_lt_of_lt_mul (by rw [mul_comm]; omega)⟩ ⟨off % m, Nat.mod_lt _ hm⟩
-  else if h3 : idx.1 < m + 2 * k * m then
-    let off := idx.1 - (m + k * m)
+  else if h3 : idx.val < m + 2 * k * m then
+    let off := idx.val - (m + k * m)
     have hm : 0 < m := by
       by_contra h0; simp only [Nat.not_lt, Nat.le_zero] at h0; subst h0; omega
     have h2km : 2 * k * m = k * m + k * m := by ring
     g ⟨off / m, Nat.div_lt_of_lt_mul (by rw [mul_comm]; omega)⟩ ⟨off % m, Nat.mod_lt _ hm⟩
   else
-    let off := idx.1 - (m + 2 * k * m)
+    let off := idx.val - (m + 2 * k * m)
     have hR : 0 < R := by
-      by_contra h0; simp only [Nat.not_lt, Nat.le_zero] at h0; subst h0; have := idx.2; omega
-    pi ⟨off / R, Nat.div_lt_of_lt_mul (by rw [mul_comm]; have := idx.2; omega)⟩
+      by_contra h0; simp only [Nat.not_lt, Nat.le_zero] at h0; subst h0; have := idx.isLt; omega
+    pi ⟨off / R, Nat.div_lt_of_lt_mul (by rw [mul_comm]; have := idx.isLt; omega)⟩
       ⟨off % R, Nat.mod_lt _ hR⟩
 
 theorem staticU_apply {K : Type*} {m k R : ℕ} (z : Fin (m + 2 * k * m + m * R) → K) (e : Fin m) :
-    staticU z e = z ⟨e.1, by omega⟩ := by
+    staticU z e = z ⟨e.val, by omega⟩ := by
   simp [staticU]
 
 @[simp]
 theorem staticU_packVec {K : Type*} {m k R : ℕ} (u : Fin m → K) (f g : Fin k → Fin m → K)
     (pi : Fin m → Fin R → K) (e : Fin m) : staticU (staticPackVec u f g pi) e = u e := by
-  simp [staticU, staticPackVec, e.2]
+  simp [staticU, staticPackVec, e.isLt]
 
 @[simp]
 theorem staticF_packVec {K : Type*} {m k R : ℕ} (u : Fin m → K) (f g : Fin k → Fin m → K)
     (pi : Fin m → Fin R → K) (h : Fin k) (e : Fin m) :
     staticF (staticPackVec u f g pi) h e = f h e := by
   have hm : 0 < m := Nat.pos_of_ne_zero fun h0 => by subst h0; exact Fin.elim0 e
-  have h1 : h.1 * m + e.1 < k * m := by
-    have : (h.1 + 1) * m ≤ k * m := Nat.mul_le_mul_right m h.2; nlinarith [e.2]
-  have hnot1 : ¬(m + (h.1 * m + e.1) < m) := by omega
-  have h2 : m + (h.1 * m + e.1) < m + k * m := by omega
+  have h1 : h.val * m + e.val < k * m := by
+    have : (h.val + 1) * m ≤ k * m := Nat.mul_le_mul_right m h.isLt; nlinarith [e.isLt]
+  have hnot1 : ¬(m + (h.val * m + e.val) < m) := by omega
+  have h2 : m + (h.val * m + e.val) < m + k * m := by omega
   simp only [staticF, staticPackVec, hnot1, h2, ↓reduceDIte, Nat.add_sub_cancel_left]
-  have hdiv : (h.1 * m + e.1) / m = h.1 := by
-    rw [mul_comm, Nat.mul_add_div hm, Nat.div_eq_of_lt e.2, add_zero]
-  have hmod : (h.1 * m + e.1) % m = e.1 := by
-    rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt e.2]
+  have hdiv : (h.val * m + e.val) / m = h.val := by
+    rw [mul_comm, Nat.mul_add_div hm, Nat.div_eq_of_lt e.isLt, add_zero]
+  have hmod : (h.val * m + e.val) % m = e.val := by
+    rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt e.isLt]
   congr 1 <;> exact Fin.ext (by assumption)
 
 @[simp]
@@ -648,17 +648,17 @@ theorem staticG_packVec {K : Type*} {m k R : ℕ} (u : Fin m → K) (f g : Fin k
     (pi : Fin m → Fin R → K) (h : Fin k) (e : Fin m) :
     staticG (staticPackVec u f g pi) h e = g h e := by
   have hm : 0 < m := Nat.pos_of_ne_zero fun h0 => by subst h0; exact Fin.elim0 e
-  have h1 : h.1 * m + e.1 < k * m := by
-    have : (h.1 + 1) * m ≤ k * m := Nat.mul_le_mul_right m h.2; nlinarith [e.2]
+  have h1 : h.val * m + e.val < k * m := by
+    have : (h.val + 1) * m ≤ k * m := Nat.mul_le_mul_right m h.isLt; nlinarith [e.isLt]
   have h2km : 2 * k * m = k * m + k * m := by ring
-  have hnot1 : ¬(m + k * m + (h.1 * m + e.1) < m) := by omega
-  have hnot2 : ¬(m + k * m + (h.1 * m + e.1) < m + k * m) := by omega
-  have h3 : m + k * m + (h.1 * m + e.1) < m + 2 * k * m := by omega
+  have hnot1 : ¬(m + k * m + (h.val * m + e.val) < m) := by omega
+  have hnot2 : ¬(m + k * m + (h.val * m + e.val) < m + k * m) := by omega
+  have h3 : m + k * m + (h.val * m + e.val) < m + 2 * k * m := by omega
   simp only [staticG, staticPackVec, hnot1, hnot2, h3, ↓reduceDIte, Nat.add_sub_cancel_left]
-  have hdiv : (h.1 * m + e.1) / m = h.1 := by
-    rw [mul_comm, Nat.mul_add_div hm, Nat.div_eq_of_lt e.2, add_zero]
-  have hmod : (h.1 * m + e.1) % m = e.1 := by
-    rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt e.2]
+  have hdiv : (h.val * m + e.val) / m = h.val := by
+    rw [mul_comm, Nat.mul_add_div hm, Nat.div_eq_of_lt e.isLt, add_zero]
+  have hmod : (h.val * m + e.val) % m = e.val := by
+    rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt e.isLt]
   congr 1 <;> exact Fin.ext (by assumption)
 
 @[simp]
@@ -666,90 +666,90 @@ theorem staticPi_packVec {K : Type*} {m k R : ℕ} (u : Fin m → K) (f g : Fin 
     (pi : Fin m → Fin R → K) (e : Fin m) (r : Fin R) :
     staticPi (staticPackVec u f g pi) e r = pi e r := by
   have hR : 0 < R := Nat.pos_of_ne_zero fun h0 => by subst h0; exact Fin.elim0 r
-  have h1 : e.1 * R + r.1 < m * R := by
-    have : (e.1 + 1) * R ≤ m * R := Nat.mul_le_mul_right R e.2; nlinarith [r.2]
+  have h1 : e.val * R + r.val < m * R := by
+    have : (e.val + 1) * R ≤ m * R := Nat.mul_le_mul_right R e.isLt; nlinarith [r.isLt]
   have h2km : 2 * k * m = k * m + k * m := by ring
-  have hnot1 : ¬(m + 2 * k * m + (e.1 * R + r.1) < m) := by omega
-  have hnot2 : ¬(m + 2 * k * m + (e.1 * R + r.1) < m + k * m) := by omega
-  have hnot3 : ¬(m + 2 * k * m + (e.1 * R + r.1) < m + 2 * k * m) := by omega
+  have hnot1 : ¬(m + 2 * k * m + (e.val * R + r.val) < m) := by omega
+  have hnot2 : ¬(m + 2 * k * m + (e.val * R + r.val) < m + k * m) := by omega
+  have hnot3 : ¬(m + 2 * k * m + (e.val * R + r.val) < m + 2 * k * m) := by omega
   simp only [staticPi, staticPackVec, hnot1, hnot2, hnot3, ↓reduceDIte, Nat.add_sub_cancel_left]
-  have hdiv : (e.1 * R + r.1) / R = e.1 := by
-    rw [mul_comm, Nat.mul_add_div hR, Nat.div_eq_of_lt r.2, add_zero]
-  have hmod : (e.1 * R + r.1) % R = r.1 := by
-    rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt r.2]
+  have hdiv : (e.val * R + r.val) / R = e.val := by
+    rw [mul_comm, Nat.mul_add_div hR, Nat.div_eq_of_lt r.isLt, add_zero]
+  have hmod : (e.val * R + r.val) % R = r.val := by
+    rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt r.isLt]
   congr 1 <;> exact Fin.ext (by assumption)
 
 theorem sum_fin_add_split {M : Type*} [AddCommMonoid M] {a b : ℕ} (f : Fin (a + b) → M) :
     (∑ idx : Fin (a + b), f idx) =
-      (∑ i : Fin a, f ⟨i.1, by omega⟩) + ∑ j : Fin b, f ⟨a + j.1, by omega⟩ := by
+      (∑ i : Fin a, f ⟨i.val, by omega⟩) + ∑ j : Fin b, f ⟨a + j.val, by omega⟩ := by
   rw [Fin.sum_univ_add]
   rfl
 
 private theorem sum_fin_mul_split {M : Type*} [AddCommMonoid M] {a b : ℕ} (f : Fin (a * b) → M) :
     (∑ idx : Fin (a * b), f idx) =
-      ∑ i : Fin a, ∑ j : Fin b, f ⟨i.1 * b + j.1, by
-        have : (i.1 + 1) * b ≤ a * b := Nat.mul_le_mul_right b i.2
-        nlinarith [j.2]⟩ := by
+      ∑ i : Fin a, ∑ j : Fin b, f ⟨i.val * b + j.val, by
+        have : (i.val + 1) * b ≤ a * b := Nat.mul_le_mul_right b i.isLt
+        nlinarith [j.isLt]⟩ := by
   induction a with
   | zero => simp
   | succ a ih =>
       have hmul : (a + 1) * b = a * b + b := Nat.succ_mul a b
-      let f' : Fin (a * b + b) → M := fun idx => f ⟨idx.1, hmul.symm ▸ idx.2⟩
+      let f' : Fin (a * b + b) → M := fun idx => f ⟨idx.val, hmul.symm ▸ idx.isLt⟩
       have h1 : (∑ idx : Fin ((a + 1) * b), f idx) = ∑ idx : Fin (a * b + b), f' idx :=
         Fintype.sum_equiv (finCongr hmul) f f' fun _ => rfl
       rw [h1, sum_fin_add_split, Fin.sum_univ_castSucc]
       congr 1
-      exact ih fun idx => f ⟨idx.1, by omega⟩
+      exact ih fun idx => f ⟨idx.val, by omega⟩
 
 private theorem eval_blockRow {K : Type*} [CommRing K] {m k R : ℕ}
     (rowU rowF rowG rowPi : List ℤ)
     (hU : rowU.length = m) (hF : rowF.length = k * m) (hG : rowG.length = k * m)
     (z : Fin (m + 2 * k * m + m * R) → K) :
     (∑ idx : Fin (m + 2 * k * m + m * R),
-      (((rowU ++ rowF ++ rowG ++ rowPi).getD idx.1 0 : ℤ) : K) * z idx) =
-      (∑ e : Fin m, (rowU.getD e.1 0 : K) * staticU z e) +
-      (∑ h : Fin k, ∑ e : Fin m, (rowF.getD (h.1 * m + e.1) 0 : K) * staticF z h e) +
-      (∑ h : Fin k, ∑ e : Fin m, (rowG.getD (h.1 * m + e.1) 0 : K) * staticG z h e) +
-      (∑ e : Fin m, ∑ r : Fin R, (rowPi.getD (e.1 * R + r.1) 0 : K) * staticPi z e r) := by
+      (((rowU ++ rowF ++ rowG ++ rowPi).getD idx.val 0 : ℤ) : K) * z idx) =
+      (∑ e : Fin m, (rowU.getD e.val 0 : K) * staticU z e) +
+      (∑ h : Fin k, ∑ e : Fin m, (rowF.getD (h.val * m + e.val) 0 : K) * staticF z h e) +
+      (∑ h : Fin k, ∑ e : Fin m, (rowG.getD (h.val * m + e.val) 0 : K) * staticG z h e) +
+      (∑ e : Fin m, ∑ r : Fin R, (rowPi.getD (e.val * R + r.val) 0 : K) * staticPi z e r) := by
   have h2km : 2 * k * m = k * m + k * m := by ring
   rw [sum_fin_add_split]
   have hfirst :
       (∑ idx : Fin (m + 2 * k * m),
-        (((rowU ++ rowF ++ rowG ++ rowPi).getD idx.1 0 : ℤ) : K) *
-          z ⟨idx.1, by omega⟩) =
-      (∑ e : Fin m, (rowU.getD e.1 0 : K) * staticU z e) +
-      (∑ h : Fin k, ∑ e : Fin m, (rowF.getD (h.1 * m + e.1) 0 : K) * staticF z h e) +
-      (∑ h : Fin k, ∑ e : Fin m, (rowG.getD (h.1 * m + e.1) 0 : K) * staticG z h e) := by
+        (((rowU ++ rowF ++ rowG ++ rowPi).getD idx.val 0 : ℤ) : K) *
+          z ⟨idx.val, by omega⟩) =
+      (∑ e : Fin m, (rowU.getD e.val 0 : K) * staticU z e) +
+      (∑ h : Fin k, ∑ e : Fin m, (rowF.getD (h.val * m + e.val) 0 : K) * staticF z h e) +
+      (∑ h : Fin k, ∑ e : Fin m, (rowG.getD (h.val * m + e.val) 0 : K) * staticG z h e) := by
     have heq : m + 2 * k * m = m + (k * m + k * m) := by ring
     let f1 : Fin (m + 2 * k * m) → K := fun idx =>
-      (((rowU ++ rowF ++ rowG ++ rowPi).getD idx.1 0 : ℤ) : K) * z ⟨idx.1, by omega⟩
-    let f2 : Fin (m + (k * m + k * m)) → K := fun idx => f1 ⟨idx.1, by omega⟩
+      (((rowU ++ rowF ++ rowG ++ rowPi).getD idx.val 0 : ℤ) : K) * z ⟨idx.val, by omega⟩
+    let f2 : Fin (m + (k * m + k * m)) → K := fun idx => f1 ⟨idx.val, by omega⟩
     have hre : (∑ idx : Fin (m + 2 * k * m), f1 idx) = ∑ idx : Fin (m + (k * m + k * m)), f2 idx :=
       Fintype.sum_equiv (finCongr heq) f1 f2 fun _ => rfl
     rw [show (∑ idx : Fin (m + 2 * k * m),
-        (((rowU ++ rowF ++ rowG ++ rowPi).getD idx.1 0 : ℤ) : K) * z ⟨idx.1, by omega⟩) =
+        (((rowU ++ rowF ++ rowG ++ rowPi).getD idx.val 0 : ℤ) : K) * z ⟨idx.val, by omega⟩) =
         ∑ idx : Fin (m + 2 * k * m), f1 idx from rfl, hre, sum_fin_add_split, sum_fin_add_split,
         ← add_assoc]
     refine congrArg₂ (· + ·) (congrArg₂ (· + ·) ?_ ?_) ?_
     · refine Finset.sum_congr rfl fun e _ => ?_
-      have hget : (rowU ++ rowF ++ rowG ++ rowPi).getD e.1 0 = rowU.getD e.1 0 := by
+      have hget : (rowU ++ rowF ++ rowG ++ rowPi).getD e.val 0 = rowU.getD e.val 0 := by
         rw [List.append_assoc, List.append_assoc, List.getD_append _ _ _ _ (by omega)]
       simp only [f2, f1, hget, staticU]
     · rw [sum_fin_mul_split]
       refine Finset.sum_congr rfl fun h _ => Finset.sum_congr rfl fun e _ => ?_
-      have h1 : h.1 * m + e.1 < k * m := by
-        have : (h.1 + 1) * m ≤ k * m := Nat.mul_le_mul_right m h.2; nlinarith [e.2]
-      have hget : (rowU ++ rowF ++ rowG ++ rowPi).getD (m + (h.1 * m + e.1)) 0 =
-          rowF.getD (h.1 * m + e.1) 0 := by
+      have h1 : h.val * m + e.val < k * m := by
+        have : (h.val + 1) * m ≤ k * m := Nat.mul_le_mul_right m h.isLt; nlinarith [e.isLt]
+      have hget : (rowU ++ rowF ++ rowG ++ rowPi).getD (m + (h.val * m + e.val)) 0 =
+          rowF.getD (h.val * m + e.val) 0 := by
         rw [List.append_assoc, List.append_assoc, List.getD_append_right _ _ _ _ (by omega),
           hU, Nat.add_sub_cancel_left, List.getD_append _ _ _ _ (by omega)]
       simp only [f2, f1, hget, staticF]
     · rw [sum_fin_mul_split]
       refine Finset.sum_congr rfl fun h _ => Finset.sum_congr rfl fun e _ => ?_
-      have h1 : h.1 * m + e.1 < k * m := by
-        have : (h.1 + 1) * m ≤ k * m := Nat.mul_le_mul_right m h.2; nlinarith [e.2]
-      have hget : (rowU ++ rowF ++ rowG ++ rowPi).getD (m + (k * m + (h.1 * m + e.1))) 0 =
-          rowG.getD (h.1 * m + e.1) 0 := by
+      have h1 : h.val * m + e.val < k * m := by
+        have : (h.val + 1) * m ≤ k * m := Nat.mul_le_mul_right m h.isLt; nlinarith [e.isLt]
+      have hget : (rowU ++ rowF ++ rowG ++ rowPi).getD (m + (k * m + (h.val * m + e.val))) 0 =
+          rowG.getD (h.val * m + e.val) 0 := by
         rw [List.append_assoc, List.append_assoc, List.getD_append_right _ _ _ _ (by omega),
           hU, Nat.add_sub_cancel_left, List.getD_append_right _ _ _ _ (by omega),
           hF, Nat.add_sub_cancel_left, List.getD_append _ _ _ _ (by omega)]
@@ -761,8 +761,8 @@ private theorem eval_blockRow {K : Type*} [CommRing K] {m k R : ℕ}
   refine Finset.sum_congr rfl fun e _ => Finset.sum_congr rfl fun r _ => ?_
   have hlen : (rowU ++ rowF ++ rowG).length = m + 2 * k * m := by
     simp only [List.length_append, hU, hF, hG]; ring
-  have hget : (rowU ++ rowF ++ rowG ++ rowPi).getD (m + 2 * k * m + (e.1 * R + r.1)) 0 =
-      rowPi.getD (e.1 * R + r.1) 0 := by
+  have hget : (rowU ++ rowF ++ rowG ++ rowPi).getD (m + 2 * k * m + (e.val * R + r.val)) 0 =
+      rowPi.getD (e.val * R + r.val) 0 := by
     rw [List.getD_append_right _ _ _ _ (by omega), hlen, Nat.add_sub_cancel_left]
   simp only [hget, staticPi]
 
@@ -782,26 +782,26 @@ theorem staticRoutingLP_sat_iff {K : Type*} [CommRing K] [LinearOrder K]
         0 ≤ staticPi z e r) ∧
       (∀ (h : Fin inst.network.commodities.length), ∀ v ∈ activeVerts inst.network,
         (∑ e : Fin inst.network.edges.length,
-          ((if inst.network.edges[e.1].1 = v then (1 : K) else 0) -
-           (if inst.network.edges[e.1].2 = v then (1 : K) else 0)) *
+          ((if inst.network.edges[e.val].1 = v then (1 : K) else 0) -
+           (if inst.network.edges[e.val].2 = v then (1 : K) else 0)) *
           (staticF z h e - staticG z h e)) =
         if isCommConnected inst.network
-            inst.network.commodities[h.1].1 inst.network.commodities[h.1].2 then
-          (if inst.network.commodities[h.1].1 = v then (1 : K) else 0) -
-          (if inst.network.commodities[h.1].2 = v then (1 : K) else 0)
+            inst.network.commodities[h.val].1 inst.network.commodities[h.val].2 then
+          (if inst.network.commodities[h.val].1 = v then (1 : K) else 0) -
+          (if inst.network.commodities[h.val].2 = v then (1 : K) else 0)
         else 0) ∧
       (∀ (e : Fin inst.network.edges.length) (h : Fin inst.network.commodities.length),
         staticF z h e + staticG z h e ≤
           ∑ r : Fin inst.polytope.constraints.length,
-            (inst.polytope.constraints[r.1].coeffs.getD h.1 0 : K) * staticPi z e r) ∧
+            (inst.polytope.constraints[r.val].coeffs.getD h.val 0 : K) * staticPi z e r) ∧
       (∀ (e : Fin inst.network.edges.length)
          (a : Fin (activeAux inst.polytope inst.network.commodities.length)),
         (∑ r : Fin inst.polytope.constraints.length,
-          (inst.polytope.constraints[r.1].coeffs.getD
-            (inst.network.commodities.length + a.1) 0 : K) * staticPi z e r) = 0) ∧
+          (inst.polytope.constraints[r.val].coeffs.getD
+            (inst.network.commodities.length + a.val) 0 : K) * staticPi z e r) = 0) ∧
       (∀ e : Fin inst.network.edges.length,
         (∑ r : Fin inst.polytope.constraints.length,
-          (inst.polytope.constraints[r.1].bound : K) * staticPi z e r) ≤ staticU z e) := by
+          (inst.polytope.constraints[r.val].bound : K) * staticPi z e r) ≤ staticU z e) := by
   let m := inst.network.edges.length
   let k := inst.network.commodities.length
   let R := inst.polytope.constraints.length
@@ -812,13 +812,13 @@ theorem staticRoutingLP_sat_iff {K : Type*} [CommRing K] [LinearOrder K]
           (Int.cast : ℤ → K) *ᵥ z ≤
         fun i => (LPFeasibility.rhs (staticRoutingLP inst).2.1 i : K)) ↔
       ∀ ineq ∈ (staticRoutingLP inst).2.1,
-        (∑ idx : Fin nVars, (ineq.coeffs.getD idx.1 0 : K) * z idx) ≤ (ineq.bound : K) := by
+        (∑ idx : Fin nVars, (ineq.coeffs.getD idx.val 0 : K) * z idx) ≤ (ineq.bound : K) := by
     constructor
     · intro h ineq hineq
       obtain ⟨r, hr, rfl⟩ := List.getElem_of_mem hineq
       exact h ⟨r, hr⟩
     · intro h r
-      exact h _ (List.getElem_mem r.2)
+      exact h _ (List.getElem_mem r.isLt)
   rw [hmat_iff]
   have hlen_zU : (List.replicate m (0 : ℤ)).length = m := List.length_replicate
   have hlen_zFG : (List.replicate (k * m) (0 : ℤ)).length = k * m := List.length_replicate
@@ -830,22 +830,23 @@ theorem staticRoutingLP_sat_iff {K : Type*} [CommRing K] [LinearOrder K]
     fun F => by
       simp
   have hsum_rep0 : ∀ (n : ℕ) (g : Fin n → K),
-      (∑ i : Fin n, (((List.replicate n (0 : ℤ)).getD i.1 0 : ℤ) : K) * g i) = 0 := fun n g =>
-    Finset.sum_eq_zero fun i _ => by rw [List.getD_replicate _ i.2, Int.cast_zero, zero_mul]
+      (∑ i : Fin n, (((List.replicate n (0 : ℤ)).getD i.val 0 : ℤ) : K) * g i) = 0 := fun n g =>
+    Finset.sum_eq_zero fun i _ => by rw [List.getD_replicate _ i.isLt, Int.cast_zero, zero_mul]
   have hsum_rep0_2 : ∀ (a b : ℕ) (g : Fin a → Fin b → K),
       (∑ i : Fin a, ∑ j : Fin b,
-        (((List.replicate (a * b) (0 : ℤ)).getD (i.1 * b + j.1) 0 : ℤ) : K) * g i j) = 0 :=
+        (((List.replicate (a * b) (0 : ℤ)).getD (i.val * b + j.val) 0 : ℤ) : K) * g i j) = 0 :=
     fun a b g => Finset.sum_eq_zero fun i _ => Finset.sum_eq_zero fun j _ => by
-      have hlt : i.1 * b + j.1 < a * b := by
-        have : (i.1 + 1) * b ≤ a * b := Nat.mul_le_mul_right b i.2; nlinarith [j.2]
+      have hlt : i.val * b + j.val < a * b := by
+        have : (i.val + 1) * b ≤ a * b := Nat.mul_le_mul_right b i.isLt; nlinarith [j.isLt]
       rw [List.getD_replicate _ hlt, Int.cast_zero, zero_mul]
   have heval_nonneg : ∀ idx : Fin nVars,
-      (∑ t : Fin nVars, ((unitRow nVars idx.1 (-1)).getD t.1 0 : K) * z t) = -z idx := fun idx => by
+      (∑ t : Fin nVars, ((unitRow nVars idx.val (-1)).getD t.val 0 : K) * z t) = -z idx :=
+        fun idx => by
     rw [Finset.sum_eq_single idx]
-    · rw [unitRow_getD_of_lt _ _ _ idx.2]; simp
+    · rw [unitRow_getD_of_lt _ _ _ idx.isLt]; simp
     · intro t _ hne
-      rw [unitRow_getD_of_lt _ _ _ t.2]
-      have : t.1 ≠ idx.1 := fun h => hne (Fin.ext h)
+      rw [unitRow_getD_of_lt _ _ _ t.isLt]
+      have : t.val ≠ idx.val := fun h => hne (Fin.ext h)
       simp [this]
     · intro hm'; exact (hm' (Finset.mem_univ _)).elim
   have hnn_iff : (∀ idx : Fin nVars, 0 ≤ z idx) ↔
@@ -856,109 +857,110 @@ theorem staticRoutingLP_sat_iff {K : Type*} [CommRing K] [LinearOrder K]
     · intro hz
       exact ⟨fun e => hz _, fun h e => ⟨hz _, hz _⟩, fun e r => hz _⟩
     · rintro ⟨hu, hfg, hpi⟩ idx
-      by_cases h1 : idx.1 < m
-      · exact hu ⟨idx.1, h1⟩
-      · by_cases h2 : idx.1 < m + k * m
+      by_cases h1 : idx.val < m
+      · exact hu ⟨idx.val, h1⟩
+      · by_cases h2 : idx.val < m + k * m
         · have hm0 : 0 < m := by
             by_contra h0
             have hm0' : m = 0 := Nat.eq_zero_of_not_pos h0
             simp only [hm0', mul_zero, add_zero] at h1 h2
             omega
-          have hq : (idx.1 - m) / m < k :=
+          have hq : (idx.val - m) / m < k :=
             Nat.div_lt_of_lt_mul (by have : k * m = m * k := mul_comm k m; omega)
-          have hr : (idx.1 - m) % m < m := Nat.mod_lt _ hm0
-          have heq : m + ((idx.1 - m) / m * m + (idx.1 - m) % m) = idx.1 := by
-            have hdm := Nat.div_add_mod (idx.1 - m) m
+          have hr : (idx.val - m) % m < m := Nat.mod_lt _ hm0
+          have heq : m + ((idx.val - m) / m * m + (idx.val - m) % m) = idx.val := by
+            have hdm := Nat.div_add_mod (idx.val - m) m
             rw [mul_comm] at hdm
             omega
-          have h := (hfg ⟨(idx.1 - m) / m, hq⟩ ⟨(idx.1 - m) % m, hr⟩).1
+          have h := (hfg ⟨(idx.val - m) / m, hq⟩ ⟨(idx.val - m) % m, hr⟩).1
           exact (show staticF z ⟨_, hq⟩ ⟨_, hr⟩ = z idx from congrArg z (Fin.ext heq)) ▸ h
-        · by_cases h3 : idx.1 < m + 2 * k * m
+        · by_cases h3 : idx.val < m + 2 * k * m
           · have hm0 : 0 < m := by
               by_contra h0
               have hm0' : m = 0 := Nat.eq_zero_of_not_pos h0
               simp only [hm0', mul_zero, add_zero] at h2 h3
               omega
-            have hq : (idx.1 - (m + k * m)) / m < k :=
+            have hq : (idx.val - (m + k * m)) / m < k :=
               Nat.div_lt_of_lt_mul (by have : k * m = m * k := mul_comm k m; omega)
-            have hr : (idx.1 - (m + k * m)) % m < m := Nat.mod_lt _ hm0
-            have heq : m + k * m + ((idx.1 - (m + k * m)) / m * m + (idx.1 - (m + k * m)) % m) =
-                idx.1 := by
-              have hdm := Nat.div_add_mod (idx.1 - (m + k * m)) m
+            have hr : (idx.val - (m + k * m)) % m < m := Nat.mod_lt _ hm0
+            have heq : m + k * m + ((idx.val - (m + k * m)) / m * m + (idx.val - (m + k * m)) % m) =
+                idx.val := by
+              have hdm := Nat.div_add_mod (idx.val - (m + k * m)) m
               rw [mul_comm] at hdm
               omega
-            have h := (hfg ⟨(idx.1 - (m + k * m)) / m, hq⟩ ⟨(idx.1 - (m + k * m)) % m, hr⟩).2
+            have h := (hfg ⟨(idx.val - (m + k * m)) / m, hq⟩ ⟨(idx.val - (m + k * m)) % m, hr⟩).2
             exact (show staticG z ⟨_, hq⟩ ⟨_, hr⟩ = z idx from congrArg z (Fin.ext heq)) ▸ h
           · have hR0 : 0 < R := by
               by_contra h0
               have hR0' : R = 0 := Nat.eq_zero_of_not_pos h0
-              have hlt : idx.1 < m + 2 * k * m + m * R := idx.2
+              have hlt : idx.val < m + 2 * k * m + m * R := idx.isLt
               simp only [hR0', mul_zero, add_zero] at hlt
               omega
-            have hq : (idx.1 - (m + 2 * k * m)) / R < m :=
+            have hq : (idx.val - (m + 2 * k * m)) / R < m :=
               Nat.div_lt_of_lt_mul (by
-                have hlt : idx.1 < m + 2 * k * m + m * R := idx.2
+                have hlt : idx.val < m + 2 * k * m + m * R := idx.isLt
                 have : m * R = R * m := mul_comm m R
                 omega)
-            have hr : (idx.1 - (m + 2 * k * m)) % R < R := Nat.mod_lt _ hR0
-            have heq : m + 2 * k * m + ((idx.1 - (m + 2 * k * m)) / R * R +
-                (idx.1 - (m + 2 * k * m)) % R) = idx.1 := by
-              have hdm := Nat.div_add_mod (idx.1 - (m + 2 * k * m)) R
+            have hr : (idx.val - (m + 2 * k * m)) % R < R := Nat.mod_lt _ hR0
+            have heq : m + 2 * k * m + ((idx.val - (m + 2 * k * m)) / R * R +
+                (idx.val - (m + 2 * k * m)) % R) = idx.val := by
+              have hdm := Nat.div_add_mod (idx.val - (m + 2 * k * m)) R
               rw [mul_comm] at hdm
               omega
             have h :=
-              hpi ⟨(idx.1 - (m + 2 * k * m)) / R, hq⟩ ⟨(idx.1 - (m + 2 * k * m)) % R, hr⟩
+              hpi ⟨(idx.val - (m + 2 * k * m)) / R, hq⟩ ⟨(idx.val - (m + 2 * k * m)) % R, hr⟩
             exact (show staticPi z ⟨_, hq⟩ ⟨_, hr⟩ = z idx from congrArg z (Fin.ext heq)) ▸ h
   have heval_flow : ∀ (h : Fin k) (v : ℕ) (sgn : ℤ),
       let rowF := (List.range k).flatMap fun h' =>
-        (List.range m).map fun e => if h' = h.1 then sgn * edgeIncInt inst.network.edges e v else 0
+        (List.range m).map fun e => if h' =
+          h.val then sgn * edgeIncInt inst.network.edges e v else 0
       let rowG := (List.range k).flatMap fun h' =>
         (List.range m).map fun e =>
-          if h' = h.1 then -(sgn * edgeIncInt inst.network.edges e v) else 0
+          if h' = h.val then -(sgn * edgeIncInt inst.network.edges e v) else 0
       (∑ idx : Fin nVars,
         (((List.replicate m (0 : ℤ) ++ rowF ++ rowG ++ List.replicate (m * R) (0 : ℤ)).getD
-          idx.1 0 : ℤ) : K) * z idx) =
+          idx.val 0 : ℤ) : K) * z idx) =
       (sgn : K) * ∑ e : Fin m,
-        ((if inst.network.edges[e.1].1 = v then (1 : K) else 0) -
-         (if inst.network.edges[e.1].2 = v then (1 : K) else 0)) *
+        ((if inst.network.edges[e.val].1 = v then (1 : K) else 0) -
+         (if inst.network.edges[e.val].2 = v then (1 : K) else 0)) *
           (staticF z h e - staticG z h e) := by
     intro h v sgn rowF rowG
     rw [eval_blockRow _ _ _ _ hlen_zU (hlen_flow _) (hlen_flow _), hsum_rep0, hsum_rep0_2,
       zero_add, add_zero]
     have hFsum : (∑ h' : Fin k, ∑ e : Fin m,
-          (rowF.getD (h'.1 * m + e.1) 0 : K) * staticF z h' e) =
+          (rowF.getD (h'.val * m + e.val) 0 : K) * staticF z h' e) =
         (sgn : K) * ∑ e : Fin m,
-          ((if inst.network.edges[e.1].1 = v then (1 : K) else 0) -
-           (if inst.network.edges[e.1].2 = v then (1 : K) else 0)) * staticF z h e := by
+          ((if inst.network.edges[e.val].1 = v then (1 : K) else 0) -
+           (if inst.network.edges[e.val].2 = v then (1 : K) else 0)) * staticF z h e := by
       rw [Finset.sum_eq_single h]
       · rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun e _ => ?_
-        rw [getD_flatMap_range_map _ 0 k m h.2 e.2]
-        simp only [↓reduceIte, edgeIncInt, List.getD_eq_getElem _ _ e.2, Int.cast_mul,
+        rw [getD_flatMap_range_map _ 0 k m h.isLt e.isLt]
+        simp only [↓reduceIte, edgeIncInt, List.getD_eq_getElem _ _ e.isLt, Int.cast_mul,
           Int.cast_sub]
         split_ifs <;> simp
       · intro h' _ hne
         refine Finset.sum_eq_zero fun e _ => ?_
-        rw [getD_flatMap_range_map _ 0 k m h'.2 e.2]
-        have : h'.1 ≠ h.1 := fun he => hne (Fin.ext he)
+        rw [getD_flatMap_range_map _ 0 k m h'.isLt e.isLt]
+        have : h'.val ≠ h.val := fun he => hne (Fin.ext he)
         simp [this]
       · intro hm'; exact (hm' (Finset.mem_univ _)).elim
     have hGsum : (∑ h' : Fin k, ∑ e : Fin m,
-          (rowG.getD (h'.1 * m + e.1) 0 : K) * staticG z h' e) =
+          (rowG.getD (h'.val * m + e.val) 0 : K) * staticG z h' e) =
         -((sgn : K) * ∑ e : Fin m,
-          ((if inst.network.edges[e.1].1 = v then (1 : K) else 0) -
-           (if inst.network.edges[e.1].2 = v then (1 : K) else 0)) * staticG z h e) := by
+          ((if inst.network.edges[e.val].1 = v then (1 : K) else 0) -
+           (if inst.network.edges[e.val].2 = v then (1 : K) else 0)) * staticG z h e) := by
       rw [Finset.sum_eq_single h]
       · rw [Finset.mul_sum, ← Finset.sum_neg_distrib]
         refine Finset.sum_congr rfl fun e _ => ?_
-        rw [getD_flatMap_range_map _ 0 k m h.2 e.2]
-        simp only [↓reduceIte, edgeIncInt, List.getD_eq_getElem _ _ e.2, Int.cast_neg,
+        rw [getD_flatMap_range_map _ 0 k m h.isLt e.isLt]
+        simp only [↓reduceIte, edgeIncInt, List.getD_eq_getElem _ _ e.isLt, Int.cast_neg,
           Int.cast_mul, Int.cast_sub]
         split_ifs <;> simp
       · intro h' _ hne
         refine Finset.sum_eq_zero fun e _ => ?_
-        rw [getD_flatMap_range_map _ 0 k m h'.2 e.2]
-        have : h'.1 ≠ h.1 := fun he => hne (Fin.ext he)
+        rw [getD_flatMap_range_map _ 0 k m h'.isLt e.isLt]
+        have : h'.val ≠ h.val := fun he => hne (Fin.ext he)
         simp [this]
       · intro hm'; exact (hm' (Finset.mem_univ _)).elim
     rw [hFsum, hGsum, ← sub_eq_add_neg, ← mul_sub, ← Finset.sum_sub_distrib]
@@ -966,39 +968,39 @@ theorem staticRoutingLP_sat_iff {K : Type*} [CommRing K] [LinearOrder K]
     exact Finset.sum_congr rfl fun e _ => by ring
   have heval_grid : ∀ (h0 : Fin k) (e0 : Fin m) (F : Fin k → Fin m → K),
       (∑ h : Fin k, ∑ e : Fin m,
-        ((gridUnitRow k m h0.1 e0.1 1).getD (h.1 * m + e.1) 0 : K) * F h e) = F h0 e0 := by
+        ((gridUnitRow k m h0.val e0.val 1).getD (h.val * m + e.val) 0 : K) * F h e) = F h0 e0 := by
     intro h0 e0 F
     rw [Finset.sum_eq_single h0]
     · rw [Finset.sum_eq_single e0]
-      · rw [gridUnitRow, getD_flatMap_range_map _ 0 k m h0.2 e0.2]; simp
+      · rw [gridUnitRow, getD_flatMap_range_map _ 0 k m h0.isLt e0.isLt]; simp
       · intro e _ hne
-        rw [gridUnitRow, getD_flatMap_range_map _ 0 k m h0.2 e.2]
-        have : e.1 ≠ e0.1 := fun h => hne (Fin.ext h)
+        rw [gridUnitRow, getD_flatMap_range_map _ 0 k m h0.isLt e.isLt]
+        have : e.val ≠ e0.val := fun h => hne (Fin.ext h)
         simp [this]
       · intro hm'; exact (hm' (Finset.mem_univ _)).elim
     · intro h _ hne
       refine Finset.sum_eq_zero fun e _ => ?_
-      rw [gridUnitRow, getD_flatMap_range_map _ 0 k m h.2 e.2]
-      have : h.1 ≠ h0.1 := fun he => hne (Fin.ext he)
+      rw [gridUnitRow, getD_flatMap_range_map _ 0 k m h.isLt e.isLt]
+      have : h.val ≠ h0.val := fun he => hne (Fin.ext he)
       simp [this]
     · intro hm'; exact (hm' (Finset.mem_univ _)).elim
   have heval_pi : ∀ (e0 : Fin m) (val : ℕ → ℤ),
       (∑ e : Fin m, ∑ r : Fin R,
         ((((List.range m).flatMap fun e' =>
-          (List.range R).map fun r' => if e' = e0.1 then val r' else 0).getD
-            (e.1 * R + r.1) 0 : ℤ) : K) * staticPi z e r) =
-      ∑ r : Fin R, (val r.1 : K) * staticPi z e0 r := by
+          (List.range R).map fun r' => if e' = e0.val then val r' else 0).getD
+            (e.val * R + r.val) 0 : ℤ) : K) * staticPi z e r) =
+      ∑ r : Fin R, (val r.val : K) * staticPi z e0 r := by
     intro e0 val
     rw [Finset.sum_eq_single e0]
     · refine Finset.sum_congr rfl fun r _ => ?_
-      rw [getD_flatMap_range_map _ 0 m R e0.2 r.2]; simp
+      rw [getD_flatMap_range_map _ 0 m R e0.isLt r.isLt]; simp
     · intro e _ hne
       refine Finset.sum_eq_zero fun r _ => ?_
-      rw [getD_flatMap_range_map _ 0 m R e.2 r.2]
-      have : e.1 ≠ e0.1 := fun h => hne (Fin.ext h)
+      rw [getD_flatMap_range_map _ 0 m R e.isLt r.isLt]
+      have : e.val ≠ e0.val := fun h => hne (Fin.ext h)
       simp [this]
     · intro hm'; exact (hm' (Finset.mem_univ _)).elim
-  have hsplit_mem : ∀ ineq : LinearInequality,
+  have hsplit_mem : ∀ ineq : PaperLib.Computability.PCSP.LinearInequality,
       ineq ∈ (staticRoutingLP inst).2.1 ↔
         (∃ idx < nVars, ineq = ⟨unitRow nVars idx (-1), 0⟩) ∨
         (∃ h < k, ∃ v ∈ activeVerts inst.network,
@@ -1066,29 +1068,29 @@ theorem staticRoutingLP_sat_iff {K : Type*} [CommRing K] [LinearOrder K]
       · exact Or.inr ⟨e, he, rfl⟩
   have hcast_rhs : ∀ (h : Fin k) (v : ℕ),
       ((if isCommConnected inst.network
-          (inst.network.commodities.getD h.1 (0, 0)).1
-          (inst.network.commodities.getD h.1 (0, 0)).2 then
-          (if (inst.network.commodities.getD h.1 (0, 0)).1 = v then (1 : ℤ) else 0) -
-          (if (inst.network.commodities.getD h.1 (0, 0)).2 = v then (1 : ℤ) else 0)
+          (inst.network.commodities.getD h.val (0, 0)).1
+          (inst.network.commodities.getD h.val (0, 0)).2 then
+          (if (inst.network.commodities.getD h.val (0, 0)).1 = v then (1 : ℤ) else 0) -
+          (if (inst.network.commodities.getD h.val (0, 0)).2 = v then (1 : ℤ) else 0)
         else 0 : ℤ) : K) =
       if isCommConnected inst.network
-          inst.network.commodities[h.1].1 inst.network.commodities[h.1].2 then
-        (if inst.network.commodities[h.1].1 = v then (1 : K) else 0) -
-        (if inst.network.commodities[h.1].2 = v then (1 : K) else 0)
+          inst.network.commodities[h.val].1 inst.network.commodities[h.val].2 then
+        (if inst.network.commodities[h.val].1 = v then (1 : K) else 0) -
+        (if inst.network.commodities[h.val].2 = v then (1 : K) else 0)
       else 0 := fun h v => by
-    rw [List.getD_eq_getElem _ _ h.2]
+    rw [List.getD_eq_getElem _ _ h.isLt]
     split_ifs <;> simp
   constructor
   · intro hall
     have hz_nn : ∀ idx : Fin nVars, 0 ≤ z idx := fun idx => by
-      have h := hall _ ((hsplit_mem _).mpr (Or.inl ⟨idx.1, idx.2, rfl⟩))
+      have h := hall _ ((hsplit_mem _).mpr (Or.inl ⟨idx.val, idx.isLt, rfl⟩))
       rw [heval_nonneg idx, Int.cast_zero] at h
       exact neg_nonpos.mp h
     obtain ⟨hu_nn, hfg_nn, hpi_nn⟩ := hnn_iff.mp hz_nn
     refine ⟨hu_nn, hfg_nn, hpi_nn, ?_, ?_, ?_, ?_⟩
     · intro h v hv
-      have h1 := hall _ ((hsplit_mem _).mpr (Or.inr (Or.inl ⟨h.1, h.2, v, hv, Or.inl rfl⟩)))
-      have h2 := hall _ ((hsplit_mem _).mpr (Or.inr (Or.inl ⟨h.1, h.2, v, hv, Or.inr rfl⟩)))
+      have h1 := hall _ ((hsplit_mem _).mpr (Or.inr (Or.inl ⟨h.val, h.isLt, v, hv, Or.inl rfl⟩)))
+      have h2 := hall _ ((hsplit_mem _).mpr (Or.inr (Or.inl ⟨h.val, h.isLt, v, hv, Or.inr rfl⟩)))
       have he1 := heval_flow h v 1
       have he2 := heval_flow h v (-1)
       simp only [one_mul, Int.cast_one, Int.cast_neg, neg_mul, neg_neg] at he1 he2
@@ -1096,60 +1098,63 @@ theorem staticRoutingLP_sat_iff {K : Type*} [CommRing K] [LinearOrder K]
       rw [he2, Int.cast_neg, hcast_rhs h v] at h2
       exact le_antisymm h1 (neg_le_neg_iff.mp h2)
     · intro e h
-      have h1 := hall _ ((hsplit_mem _).mpr (Or.inr (Or.inr (Or.inl ⟨e.1, e.2, h.1, h.2, rfl⟩))))
+      have h1 := hall _ ((hsplit_mem _).mpr (Or.inr (Or.inr (Or.inl ⟨e.val, e.isLt, h.val, h.isLt,
+        rfl⟩))))
       rw [eval_blockRow _ _ _ _ hlen_zU (hlen_grid _ _) (hlen_grid _ _), hsum_rep0, zero_add,
         heval_grid h e (staticF z), heval_grid h e (staticG z), heval_pi e, Int.cast_zero] at h1
       have hpi_neg :
-          (∑ r : Fin R, ((-((inst.polytope.constraints.getD r.1 ⟨[], 0⟩).coeffs.getD h.1 0) : ℤ) :
+          (∑ r : Fin R, ((-((inst.polytope.constraints.getD r.val ⟨[],
+            0⟩).coeffs.getD h.val 0) : ℤ) :
             K) * staticPi z e r) =
           -(∑ r : Fin R,
-            (inst.polytope.constraints[r.1].coeffs.getD h.1 0 : K) * staticPi z e r) := by
+            (inst.polytope.constraints[r.val].coeffs.getD h.val 0 : K) * staticPi z e r) := by
         rw [← Finset.sum_neg_distrib]
         refine Finset.sum_congr rfl fun r _ => ?_
-        rw [List.getD_eq_getElem _ _ r.2, Int.cast_neg, neg_mul]
+        rw [List.getD_eq_getElem _ _ r.isLt, Int.cast_neg, neg_mul]
       rw [hpi_neg] at h1
       exact le_of_sub_nonpos (by simpa [sub_eq_add_neg] using h1)
     · intro e a
       have h1 := hall _ ((hsplit_mem _).mpr
-        (Or.inr (Or.inr (Or.inr (Or.inl ⟨e.1, e.2, a.1, a.2, Or.inl rfl⟩)))))
+        (Or.inr (Or.inr (Or.inr (Or.inl ⟨e.val, e.isLt, a.val, a.isLt, Or.inl rfl⟩)))))
       have h2 := hall _ ((hsplit_mem _).mpr
-        (Or.inr (Or.inr (Or.inr (Or.inl ⟨e.1, e.2, a.1, a.2, Or.inr rfl⟩)))))
+        (Or.inr (Or.inr (Or.inr (Or.inl ⟨e.val, e.isLt, a.val, a.isLt, Or.inr rfl⟩)))))
       rw [eval_blockRow _ _ _ _ hlen_zU hlen_zFG hlen_zFG, hsum_rep0, hsum_rep0_2, hsum_rep0_2,
         add_zero, add_zero, zero_add, heval_pi e, Int.cast_zero] at h1 h2
       have hp1 : (∑ r : Fin R,
-          (((inst.polytope.constraints.getD r.1 ⟨[], 0⟩).coeffs.getD (k + a.1) 0 : ℤ) : K) *
+          (((inst.polytope.constraints.getD r.val ⟨[], 0⟩).coeffs.getD (k + a.val) 0 : ℤ) : K) *
             staticPi z e r) =
           ∑ r : Fin R,
-            (inst.polytope.constraints[r.1].coeffs.getD (k + a.1) 0 : K) * staticPi z e r :=
-        Finset.sum_congr rfl fun r _ => by rw [List.getD_eq_getElem _ _ r.2]
+            (inst.polytope.constraints[r.val].coeffs.getD (k + a.val) 0 : K) * staticPi z e r :=
+        Finset.sum_congr rfl fun r _ => by rw [List.getD_eq_getElem _ _ r.isLt]
       have hp2 : (∑ r : Fin R,
-          ((-((inst.polytope.constraints.getD r.1 ⟨[], 0⟩).coeffs.getD (k + a.1) 0) : ℤ) : K) *
+          ((-((inst.polytope.constraints.getD r.val ⟨[], 0⟩).coeffs.getD (k + a.val) 0) : ℤ) : K) *
             staticPi z e r) =
           -(∑ r : Fin R,
-            (inst.polytope.constraints[r.1].coeffs.getD (k + a.1) 0 : K) * staticPi z e r) := by
+            (inst.polytope.constraints[r.val].coeffs.getD (k + a.val) 0 : K) * staticPi z e r) := by
         rw [← Finset.sum_neg_distrib]
         exact Finset.sum_congr rfl fun r _ => by
-          rw [List.getD_eq_getElem _ _ r.2, Int.cast_neg, neg_mul]
+          rw [List.getD_eq_getElem _ _ r.isLt, Int.cast_neg, neg_mul]
       rw [hp1] at h1; rw [hp2] at h2
       exact le_antisymm h1 (neg_nonpos.mp h2)
     · intro e
-      have h1 := hall _ ((hsplit_mem _).mpr (Or.inr (Or.inr (Or.inr (Or.inr ⟨e.1, e.2, rfl⟩)))))
-      rw [eval_blockRow _ _ _ _ (hlen_unit e.1) hlen_zFG hlen_zFG, hsum_rep0_2, hsum_rep0_2,
+      have h1 := hall _ ((hsplit_mem _).mpr (Or.inr (Or.inr (Or.inr (Or.inr ⟨e.val, e.isLt,
+        rfl⟩)))))
+      rw [eval_blockRow _ _ _ _ (hlen_unit e.val) hlen_zFG hlen_zFG, hsum_rep0_2, hsum_rep0_2,
         add_zero, add_zero, heval_pi e, Int.cast_zero] at h1
-      have hu_term : (∑ e' : Fin m, ((unitRow m e.1 (-1)).getD e'.1 0 : K) * staticU z e') =
+      have hu_term : (∑ e' : Fin m, ((unitRow m e.val (-1)).getD e'.val 0 : K) * staticU z e') =
         -staticU z e := by
         rw [Finset.sum_eq_single e]
-        · rw [unitRow_getD_of_lt _ _ _ e.2]; simp
+        · rw [unitRow_getD_of_lt _ _ _ e.isLt]; simp
         · intro e' _ hne
-          rw [unitRow_getD_of_lt _ _ _ e'.2]
-          have : e'.1 ≠ e.1 := fun h => hne (Fin.ext h)
+          rw [unitRow_getD_of_lt _ _ _ e'.isLt]
+          have : e'.val ≠ e.val := fun h => hne (Fin.ext h)
           simp [this]
         · intro hm'; exact (hm' (Finset.mem_univ _)).elim
       rw [hu_term] at h1
-      have hp : (∑ r : Fin R, ((inst.polytope.constraints.getD r.1 ⟨[], 0⟩).bound : K) *
+      have hp : (∑ r : Fin R, ((inst.polytope.constraints.getD r.val ⟨[], 0⟩).bound : K) *
           staticPi z e r) =
-          ∑ r : Fin R, (inst.polytope.constraints[r.1].bound : K) * staticPi z e r :=
-        Finset.sum_congr rfl fun r _ => by rw [List.getD_eq_getElem _ _ r.2]
+          ∑ r : Fin R, (inst.polytope.constraints[r.val].bound : K) * staticPi z e r :=
+        Finset.sum_congr rfl fun r _ => by rw [List.getD_eq_getElem _ _ r.isLt]
       rw [hp] at h1
       exact le_of_sub_nonpos (by simpa [sub_eq_add_neg, add_comm] using h1)
   · rintro ⟨hu_nn, hfg_nn, hpi_nn, hflow, hdem, haux, hcap⟩ ineq hineq
@@ -1171,44 +1176,44 @@ theorem staticRoutingLP_sat_iff {K : Type*} [CommRing K] [LinearOrder K]
         heval_grid ⟨h, hh⟩ ⟨e, he⟩ (staticF z), heval_grid ⟨h, hh⟩ ⟨e, he⟩ (staticG z),
         heval_pi ⟨e, he⟩, Int.cast_zero]
       have hpi_neg :
-          (∑ r : Fin R, ((-((inst.polytope.constraints.getD r.1 ⟨[], 0⟩).coeffs.getD h 0) : ℤ) :
+          (∑ r : Fin R, ((-((inst.polytope.constraints.getD r.val ⟨[], 0⟩).coeffs.getD h 0) : ℤ) :
             K) * staticPi z ⟨e, he⟩ r) =
           -(∑ r : Fin R,
-            (inst.polytope.constraints[r.1].coeffs.getD h 0 : K) * staticPi z ⟨e, he⟩ r) := by
+            (inst.polytope.constraints[r.val].coeffs.getD h 0 : K) * staticPi z ⟨e, he⟩ r) := by
         rw [← Finset.sum_neg_distrib]
         exact Finset.sum_congr rfl fun r _ => by
-          rw [List.getD_eq_getElem _ _ r.2, Int.cast_neg, neg_mul]
+          rw [List.getD_eq_getElem _ _ r.isLt, Int.cast_neg, neg_mul]
       rw [hpi_neg]
       have hd := hdem ⟨e, he⟩ ⟨h, hh⟩
       simpa [sub_eq_add_neg] using sub_nonpos.mpr hd
     · rw [eval_blockRow _ _ _ _ hlen_zU hlen_zFG hlen_zFG, hsum_rep0, hsum_rep0_2, hsum_rep0_2,
         add_zero, add_zero, zero_add, heval_pi ⟨e, he⟩, Int.cast_zero]
       have hp : (∑ r : Fin R,
-          (((inst.polytope.constraints.getD r.1 ⟨[], 0⟩).coeffs.getD (k + a) 0 : ℤ) : K) *
+          (((inst.polytope.constraints.getD r.val ⟨[], 0⟩).coeffs.getD (k + a) 0 : ℤ) : K) *
             staticPi z ⟨e, he⟩ r) = 0 := by
-        trans ∑ r : Fin R, (inst.polytope.constraints[r.1].coeffs.getD (k + a) 0 : K) *
+        trans ∑ r : Fin R, (inst.polytope.constraints[r.val].coeffs.getD (k + a) 0 : K) *
           staticPi z ⟨e, he⟩ r
-        · exact Finset.sum_congr rfl fun r _ => by rw [List.getD_eq_getElem _ _ r.2]
+        · exact Finset.sum_congr rfl fun r _ => by rw [List.getD_eq_getElem _ _ r.isLt]
         · exact haux ⟨e, he⟩ ⟨a, ha⟩
       rw [hp]
     · rw [eval_blockRow _ _ _ _ hlen_zU hlen_zFG hlen_zFG, hsum_rep0, hsum_rep0_2, hsum_rep0_2,
         add_zero, add_zero, zero_add, heval_pi ⟨e, he⟩, Int.cast_zero]
       have hp : (∑ r : Fin R,
-          ((-((inst.polytope.constraints.getD r.1 ⟨[], 0⟩).coeffs.getD (k + a) 0) : ℤ) : K) *
+          ((-((inst.polytope.constraints.getD r.val ⟨[], 0⟩).coeffs.getD (k + a) 0) : ℤ) : K) *
             staticPi z ⟨e, he⟩ r) = 0 := by
         have h0 := haux ⟨e, he⟩ ⟨a, ha⟩
         have h1 : (∑ r : Fin R,
-            (((inst.polytope.constraints.getD r.1 ⟨[], 0⟩).coeffs.getD (k + a) 0 : ℤ) : K) *
+            (((inst.polytope.constraints.getD r.val ⟨[], 0⟩).coeffs.getD (k + a) 0 : ℤ) : K) *
               staticPi z ⟨e, he⟩ r) = 0 := by
-          trans ∑ r : Fin R, (inst.polytope.constraints[r.1].coeffs.getD (k + a) 0 : K) *
+          trans ∑ r : Fin R, (inst.polytope.constraints[r.val].coeffs.getD (k + a) 0 : K) *
             staticPi z ⟨e, he⟩ r
-          · exact Finset.sum_congr rfl fun r _ => by rw [List.getD_eq_getElem _ _ r.2]
+          · exact Finset.sum_congr rfl fun r _ => by rw [List.getD_eq_getElem _ _ r.isLt]
           · exact h0
         have h2 : (∑ r : Fin R,
-            ((-((inst.polytope.constraints.getD r.1 ⟨[], 0⟩).coeffs.getD (k + a) 0) : ℤ) : K) *
+            ((-((inst.polytope.constraints.getD r.val ⟨[], 0⟩).coeffs.getD (k + a) 0) : ℤ) : K) *
               staticPi z ⟨e, he⟩ r) =
             -(∑ r : Fin R,
-              (((inst.polytope.constraints.getD r.1 ⟨[], 0⟩).coeffs.getD (k + a) 0 : ℤ) : K) *
+              (((inst.polytope.constraints.getD r.val ⟨[], 0⟩).coeffs.getD (k + a) 0 : ℤ) : K) *
                 staticPi z ⟨e, he⟩ r) := by
           rw [← Finset.sum_neg_distrib]
           exact Finset.sum_congr rfl fun r _ => by rw [Int.cast_neg, neg_mul]
@@ -1216,20 +1221,20 @@ theorem staticRoutingLP_sat_iff {K : Type*} [CommRing K] [LinearOrder K]
       rw [hp]
     · rw [eval_blockRow _ _ _ _ (hlen_unit e) hlen_zFG hlen_zFG, hsum_rep0_2, hsum_rep0_2,
         add_zero, add_zero, heval_pi ⟨e, he⟩, Int.cast_zero]
-      have hu_term : (∑ e' : Fin m, ((unitRow m e (-1)).getD e'.1 0 : K) * staticU z e') =
+      have hu_term : (∑ e' : Fin m, ((unitRow m e (-1)).getD e'.val 0 : K) * staticU z e') =
           -staticU z ⟨e, he⟩ := by
         rw [Finset.sum_eq_single ⟨e, he⟩]
         · rw [unitRow_getD_of_lt _ _ _ he]; simp
         · intro e' _ hne
-          rw [unitRow_getD_of_lt _ _ _ e'.2]
-          have : e'.1 ≠ e := fun h => hne (Fin.ext h)
+          rw [unitRow_getD_of_lt _ _ _ e'.isLt]
+          have : e'.val ≠ e := fun h => hne (Fin.ext h)
           simp [this]
         · intro hm'; exact (hm' (Finset.mem_univ _)).elim
       rw [hu_term]
-      have hp : (∑ r : Fin R, ((inst.polytope.constraints.getD r.1 ⟨[], 0⟩).bound : K) *
+      have hp : (∑ r : Fin R, ((inst.polytope.constraints.getD r.val ⟨[], 0⟩).bound : K) *
           staticPi z ⟨e, he⟩ r) =
-          ∑ r : Fin R, (inst.polytope.constraints[r.1].bound : K) * staticPi z ⟨e, he⟩ r :=
-        Finset.sum_congr rfl fun r _ => by rw [List.getD_eq_getElem _ _ r.2]
+          ∑ r : Fin R, (inst.polytope.constraints[r.val].bound : K) * staticPi z ⟨e, he⟩ r :=
+        Finset.sum_congr rfl fun r _ => by rw [List.getD_eq_getElem _ _ r.isLt]
       rw [hp]
       have hc := hcap ⟨e, he⟩
       rw [add_comm]
@@ -1269,8 +1274,8 @@ theorem staticRoutingLP_sound {inst : EncodedLinearCostInstance} (hwf : inst.Wel
                (if inst.network.toNatNetwork.edgeDst e = v then (1 : ℝ) else 0)) *
               (d h * staticF z h e - d h * staticG z h e)) =
             d h * ∑ e : Fin inst.network.edges.length,
-              ((if inst.network.edges[e.1].1 = v then (1 : ℝ) else 0) -
-               (if inst.network.edges[e.1].2 = v then (1 : ℝ) else 0)) *
+              ((if inst.network.edges[e.val].1 = v then (1 : ℝ) else 0) -
+               (if inst.network.edges[e.val].2 = v then (1 : ℝ) else 0)) *
               (staticF z h e - staticG z h e) := by
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun e _ => ?_
@@ -1278,7 +1283,7 @@ theorem staticRoutingLP_sound {inst : EncodedLinearCostInstance} (hwf : inst.Wel
           ring
         rw [hlhs, hc]
         cases hconn : isCommConnected inst.network
-            inst.network.commodities[h.1].1 inst.network.commodities[h.1].2 with
+            inst.network.commodities[h.val].1 inst.network.commodities[h.val].2 with
         | true =>
             simp only [↓reduceIte, EncodedNetwork.toNatNetwork_commSrc,
               EncodedNetwork.toNatNetwork_commDst]
@@ -1287,9 +1292,9 @@ theorem staticRoutingLP_sound {inst : EncodedLinearCostInstance} (hwf : inst.Wel
             have hdh0 : d h = 0 := demand_eq_zero_of_not_connected hwf hconn hd
             simp [hdh0]
       · have hno_inc : ∀ e : Fin inst.network.edges.length,
-            inst.network.edges[e.1].1 ≠ v ∧ inst.network.edges[e.1].2 ≠ v := fun e => by
+            inst.network.edges[e.val].1 ≠ v ∧ inst.network.edges[e.val].2 ≠ v := fun e => by
           constructor <;> intro heq <;> exact hv (List.mem_flatMap.mpr
-            ⟨inst.network.edges[e.1], List.getElem_mem e.2, by simp [heq]⟩)
+            ⟨inst.network.edges[e.val], List.getElem_mem e.isLt, by simp [heq]⟩)
         have hlhs : (∑ e : Fin inst.network.edges.length,
             ((if inst.network.toNatNetwork.edgeSrc e = v then (1 : ℝ) else 0) -
              (if inst.network.toNatNetwork.edgeDst e = v then (1 : ℝ) else 0)) *
@@ -1297,12 +1302,12 @@ theorem staticRoutingLP_sound {inst : EncodedLinearCostInstance} (hwf : inst.Wel
           Finset.sum_eq_zero fun e _ => by
             simp [(hno_inc e).1, (hno_inc e).2]
         rw [hlhs]
-        by_cases hst : inst.network.commodities[h.1].1 = inst.network.commodities[h.1].2
+        by_cases hst : inst.network.commodities[h.val].1 = inst.network.commodities[h.val].2
         · simp [EncodedNetwork.toNatNetwork_commSrc, EncodedNetwork.toNatNetwork_commDst, hst]
-        · by_cases hvs : inst.network.commodities[h.1].1 = v ∨
-              inst.network.commodities[h.1].2 = v
+        · by_cases hvs : inst.network.commodities[h.val].1 = v ∨
+              inst.network.commodities[h.val].2 = v
           · have hdisc : isCommConnected inst.network
-                inst.network.commodities[h.1].1 inst.network.commodities[h.1].2 = false := by
+                inst.network.commodities[h.val].1 inst.network.commodities[h.val].2 = false := by
               rw [Bool.eq_false_iff]
               intro hc
               obtain ⟨P, hP⟩ := (isCommConnected_iff_exists_path inst.network _ _).mp hc
@@ -1339,71 +1344,71 @@ theorem staticRoutingLP_sound {inst : EncodedLinearCostInstance} (hwf : inst.Wel
   rw [RoutingFlow.edgeLoad_eq_sum]
   have haux_full : ∀ a : Fin inst.polytope.numAux,
       (∑ r : Fin inst.polytope.constraints.length,
-        (inst.polytope.constraints[r.1].coeffs.getD
-          (inst.network.commodities.length + a.1) 0 : ℝ) * staticPi z e r) = 0 := by
+        (inst.polytope.constraints[r.val].coeffs.getD
+          (inst.network.commodities.length + a.val) 0 : ℝ) * staticPi z e r) = 0 := by
     intro a
-    by_cases ha : a.1 < activeAux inst.polytope inst.network.commodities.length
-    · exact haux e ⟨a.1, ha⟩
+    by_cases ha : a.val < activeAux inst.polytope inst.network.commodities.length
+    · exact haux e ⟨a.val, ha⟩
     · refine Finset.sum_eq_zero fun r _ => ?_
       rw [coeffs_getD_eq_zero_of_ge_activeAux inst.polytope inst.network.commodities.length
-        (List.getElem_mem r.2) (not_lt.mp ha) a.2]
+        (List.getElem_mem r.isLt) (not_lt.mp ha) a.isLt]
       simp
   calc ∑ h : Fin inst.network.commodities.length, (d h * staticF z h e + d h * staticG z h e)
       = ∑ h : Fin inst.network.commodities.length, d h * (staticF z h e + staticG z h e) :=
         Finset.sum_congr rfl fun h _ => by ring
     _ ≤ ∑ h : Fin inst.network.commodities.length, d h *
           (∑ r : Fin inst.polytope.constraints.length,
-            (inst.polytope.constraints[r.1].coeffs.getD h.1 0 : ℝ) * staticPi z e r) :=
+            (inst.polytope.constraints[r.val].coeffs.getD h.val 0 : ℝ) * staticPi z e r) :=
         Finset.sum_le_sum fun h _ => mul_le_mul_of_nonneg_left (hdem e h) (hd0 h)
     _ = ∑ r : Fin inst.polytope.constraints.length, staticPi z e r *
           (∑ h : Fin inst.network.commodities.length,
-            (inst.polytope.constraints[r.1].coeffs.getD h.1 0 : ℝ) * d h) := by
+            (inst.polytope.constraints[r.val].coeffs.getD h.val 0 : ℝ) * d h) := by
         simp_rw [Finset.mul_sum]
         rw [Finset.sum_comm]
         exact Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun h _ => by ring
     _ = ∑ r : Fin inst.polytope.constraints.length, staticPi z e r *
           ((∑ h : Fin inst.network.commodities.length,
-              (inst.polytope.constraints[r.1].coeffs.getD h.1 0 : ℝ) * d h) +
+              (inst.polytope.constraints[r.val].coeffs.getD h.val 0 : ℝ) * d h) +
            (∑ a : Fin inst.polytope.numAux,
-              (inst.polytope.constraints[r.1].coeffs.getD
-                (inst.network.commodities.length + a.1) 0 : ℝ) * ψ a)) := by
+              (inst.polytope.constraints[r.val].coeffs.getD
+                (inst.network.commodities.length + a.val) 0 : ℝ) * ψ a)) := by
         have hzero : (∑ r : Fin inst.polytope.constraints.length, staticPi z e r *
             (∑ a : Fin inst.polytope.numAux,
-              (inst.polytope.constraints[r.1].coeffs.getD
-                (inst.network.commodities.length + a.1) 0 : ℝ) * ψ a)) = 0 := by
+              (inst.polytope.constraints[r.val].coeffs.getD
+                (inst.network.commodities.length + a.val) 0 : ℝ) * ψ a)) = 0 := by
           simp_rw [Finset.mul_sum]
           rw [Finset.sum_comm]
           refine Finset.sum_eq_zero fun a _ => ?_
           have h1 : (∑ r : Fin inst.polytope.constraints.length, staticPi z e r *
-              ((inst.polytope.constraints[r.1].coeffs.getD
-                (inst.network.commodities.length + a.1) 0 : ℝ) * ψ a)) =
+              ((inst.polytope.constraints[r.val].coeffs.getD
+                (inst.network.commodities.length + a.val) 0 : ℝ) * ψ a)) =
               ψ a * (∑ r : Fin inst.polytope.constraints.length,
-                (inst.polytope.constraints[r.1].coeffs.getD
-                  (inst.network.commodities.length + a.1) 0 : ℝ) * staticPi z e r) := by
+                (inst.polytope.constraints[r.val].coeffs.getD
+                  (inst.network.commodities.length + a.val) 0 : ℝ) * staticPi z e r) := by
             rw [Finset.mul_sum]
             exact Finset.sum_congr rfl fun r _ => by ring
           rw [h1, haux_full a, mul_zero]
         have hadd : (∑ r : Fin inst.polytope.constraints.length, staticPi z e r *
             ((∑ h : Fin inst.network.commodities.length,
-                (inst.polytope.constraints[r.1].coeffs.getD h.1 0 : ℝ) * d h) +
+                (inst.polytope.constraints[r.val].coeffs.getD h.val 0 : ℝ) * d h) +
              (∑ a : Fin inst.polytope.numAux,
-                (inst.polytope.constraints[r.1].coeffs.getD
-                  (inst.network.commodities.length + a.1) 0 : ℝ) * ψ a))) =
+                (inst.polytope.constraints[r.val].coeffs.getD
+                  (inst.network.commodities.length + a.val) 0 : ℝ) * ψ a))) =
             (∑ r : Fin inst.polytope.constraints.length, staticPi z e r *
               (∑ h : Fin inst.network.commodities.length,
-                (inst.polytope.constraints[r.1].coeffs.getD h.1 0 : ℝ) * d h)) +
+                (inst.polytope.constraints[r.val].coeffs.getD h.val 0 : ℝ) * d h)) +
             (∑ r : Fin inst.polytope.constraints.length, staticPi z e r *
               (∑ a : Fin inst.polytope.numAux,
-                (inst.polytope.constraints[r.1].coeffs.getD
-                  (inst.network.commodities.length + a.1) 0 : ℝ) * ψ a)) := by
+                (inst.polytope.constraints[r.val].coeffs.getD
+                  (inst.network.commodities.length + a.val) 0 : ℝ) * ψ a)) := by
           rw [← Finset.sum_add_distrib]
           exact Finset.sum_congr rfl fun r _ => mul_add _ _ _
         rw [hadd, hzero, add_zero]
     _ ≤ ∑ r : Fin inst.polytope.constraints.length,
-          (inst.polytope.constraints[r.1].bound : ℝ) * staticPi z e r := by
+          (inst.polytope.constraints[r.val].bound : ℝ) * staticPi z e r := by
         refine Finset.sum_le_sum fun r _ => ?_
-        rw [mul_comm (inst.polytope.constraints[r.1].bound : ℝ)]
-        exact mul_le_mul_of_nonneg_left (hψ _ (List.getElem_mem r.2)) (hpi_nn e r)
+        rw [mul_comm (inst.polytope.constraints[r.val].bound : ℝ)]
+        exact mul_le_mul_of_nonneg_left (hψ _ (List.getElem_mem r.isLt)) (hpi_nn e r)
     _ ≤ staticU z e := hcap e
 
 end RobustNetwork

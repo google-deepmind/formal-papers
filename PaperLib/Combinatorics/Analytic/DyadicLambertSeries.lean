@@ -55,6 +55,11 @@ Fourier coefficients.
   `Combinatorics.Analytic.dyadicStripFourierCoeff`,
   `Combinatorics.Analytic.dyadicStripFourierCoeff_def`,
   `Combinatorics.Analytic.norm_dyadicStripFourierCoeff_le`.
+
+## References
+
+* Helmut Prodinger, *Weighted unary-binary trees, Hex-trees, marked ordered trees, and related
+  structures*, arXiv:2106.14782 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -166,7 +171,7 @@ theorem differentiableOn_dyadicHarmonicSum :
   linarith
 
 private def dyadicFiberEquiv : (Σ m : ℕ, Fin (multiplicity 2 (m + 1))) ≃ ℕ × ℕ where
-  toFun x := (x.2.1, (x.1 + 1) / 2 ^ (x.2.1 + 1) - 1)
+  toFun x := (x.2.val, (x.1 + 1) / 2 ^ (x.2.val + 1) - 1)
   invFun y :=
     ⟨(y.2 + 1) * 2 ^ (y.1 + 1) - 1,
       ⟨y.1, by
@@ -268,11 +273,11 @@ theorem dyadicHarmonicSum_sub_two_mul {w : ℂ} (hw : 0 < w.re) :
         Complex.exp (-(2 * w)) ^ (2 ^ (p + 1)) / (1 - Complex.exp (-(2 * w)) ^ (2 ^ (p + 1))) := by
     refine tsum_congr fun p ↦ ?_
     have hexp : Complex.exp (-w) ^ (2 ^ (p + 2)) = Complex.exp (-(2 * w)) ^ (2 ^ (p + 1)) := by
-      rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul]; congr 1; push_cast; ring
     rw [hexp]
   rw [htail, add_sub_cancel_right]
   have h0 : Complex.exp (-w) ^ (2 ^ (0 + 1)) = Complex.exp (-(2 * w)) := by
-    rw [← Complex.exp_nat_mul]; congr 1; ring
+    rw [← Complex.exp_natCast_mul]; congr 1; ring
   rw [h0, Complex.exp_neg (2 * w)]
   have hexp_ne : Complex.exp (2 * w) ≠ 0 := Complex.exp_ne_zero _
   have hexp_ne_one : Complex.exp (2 * w) - 1 ≠ 0 := by
@@ -311,7 +316,7 @@ private lemma boundaryWitness_prefix_norm_le {m : ℕ} (hm_ge : 2 ≤ m) :
   have hterm_le : ∀ p ∈ Finset.range (m - 1), ‖term p‖ ≤ (2 : ℝ) ^ (m - 1) := by
     intro p hp
     rw [Finset.mem_range] at hp
-    dsimp [term]; rw [← Complex.exp_nat_mul]
+    dsimp [term]; rw [← Complex.exp_natCast_mul]
     set r := (2 : ℝ) ^ (p + 1) / (8 : ℝ) ^ m
     set θ := (2 : ℝ) ^ (p + 1) * (2 * Real.pi / (2 : ℝ) ^ m)
     have hz_eq : Complex.exp ((2 ^ (p + 1) : ℕ) * (-w)) =
@@ -484,7 +489,7 @@ theorem not_sectorial_bound_along_imaginary_approach (M : ℝ) (hM : 0 < M) (δ 
       have hidx : q + (m - 1) + 1 = q + m := by omega
       have hexp_eq : Complex.exp (-w) ^ (2 ^ (q + (m - 1) + 1)) =
           ((Real.exp (-(2 ^ (q + m) / (8 : ℝ) ^ m)) : ℝ) : ℂ) := by
-        rw [hidx, ← Complex.exp_nat_mul]
+        rw [hidx, ← Complex.exp_natCast_mul]
         have harg : ((2 ^ (q + m) : ℕ) : ℂ) * (-w) =
             ((-(2 ^ (q + m) / (8 : ℝ) ^ m) : ℝ) : ℂ) -
               ((2 ^ q : ℕ) : ℂ) * (2 * Real.pi * Complex.I) := by

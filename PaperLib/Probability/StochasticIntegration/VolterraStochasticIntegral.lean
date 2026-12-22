@@ -53,6 +53,11 @@ filtered probability spaces `(Ω, ℱ, P)`:
   `ProbabilityTheory.volterraCompensatedPoissonIntegral_ae_eq`.
 * `ProbabilityTheory.exists_nontrivial_volterraItoIntegral_witness`,
   `ProbabilityTheory.exists_progressive_not_predictable_with_predictable_ae_version`.
+
+## References
+
+* Anas Dheyab Khalaf, Xiangjun Wang, *Stochastic Volterra integral equations with jumps and
+  non-Lipschitz coefficients*, arXiv:2009.06449 (2020) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -75,7 +80,7 @@ private lemma memLp_trim_iff_of_stronglyMeasurable {α E : Type*} {m₀ m : Meas
     [NormedAddCommGroup E] (hm : m₀ ≤ m) {μ : Measure α} {f : α → E}
     (hf : StronglyMeasurable[m₀] f) {p : ℝ≥0∞} :
     MemLp (m0 := m₀) f p (μ.trim hm) ↔ MemLp f p μ := by
-  simp only [memLp_iff, eLpNorm_trim hm hf]
+  simp only [memLp_iff, inhmgELpNorm_trim hm hf]
 
 private lemma exists_volterraItoIntegralScalar (hW : IsFilteredPreBrownianReal ℱ W P)
     (hc : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω)) {G : ℝ≥0 → ℝ≥0 → Ω → ℝ}
@@ -173,7 +178,7 @@ private lemma exists_volterraItoIntegralScalar (hW : IsFilteredPreBrownianReal �
         refine ⟨by
           let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
           exact stronglyMeasurable_const.indicator hmV, fun S ↦ ?_⟩
-        rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+        rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
         exact memLp_indicator_const 2 (ℱ.predictable_le_prod _ hmV).nullMeasurableSet 1
           (Or.inr (measure_lt_top _ _).ne)
       refine ⟨hW.itoIntegral (Function.curry fV),
@@ -190,7 +195,7 @@ private lemma exists_volterraItoIntegralScalar (hW : IsFilteredPreBrownianReal �
         refine ⟨by
           let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
           exact stronglyMeasurable_const.indicator MeasurableSet.univ, fun S ↦ ?_⟩
-        rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+        rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
         exact memLp_indicator_const 2 MeasurableSet.univ.nullMeasurableSet 1
           (Or.inr (measure_lt_top _ _).ne)
       refine ⟨hW.itoIntegral (Function.curry fU),
@@ -821,20 +826,20 @@ theorem exists_progressive_not_predictable_with_predictable_ae_version :
       (inferInstance : MeasurableSpace (Set.Iic T)).prod (ℱ T)
     by_cases hT : 1 ≤ T
     · have hFT : ℱ T = ⊤ := ite_eq_left hT
-      have hfst_val : Measurable (fun q : Set.Iic T × Bool ↦ (q.1.1 : ℝ≥0)) :=
-        measurable_subtype_coe.comp (@measurable_fst (Set.Iic T) Bool inferInstance (ℱ T))
-      have hm1 : MeasurableSet {q : Set.Iic T × Bool | 1 ≤ q.1.1} :=
+      have hfst_val : Measurable (fun q : Set.Iic T × Bool ↦ (q.1.val : ℝ≥0)) :=
+        measurable_subtypeVal.comp (@measurable_fst (Set.Iic T) Bool inferInstance (ℱ T))
+      have hm1 : MeasurableSet {q : Set.Iic T × Bool | 1 ≤ q.1.val} :=
         (measurableSet_Ici (a := (1 : ℝ≥0))).preimage hfst_val
       have hm2 : MeasurableSet {q : Set.Iic T × Bool | q.2 = true} := by
         have htop : MeasurableSet[ℱ T] ({true} : Set Bool) := by rw [hFT]; trivial
         exact htop.preimage (@measurable_snd (Set.Iic T) Bool inferInstance (ℱ T))
-      have hm : MeasurableSet {q : Set.Iic T × Bool | 1 ≤ q.1.1 ∧ q.2 = true} := hm1.inter hm2
-      have heq : (fun q : Set.Iic T × Bool ↦ X q.1.1 q.2) =
-          {q : Set.Iic T × Bool | 1 ≤ q.1.1 ∧ q.2 = true}.indicator fun _ ↦ (1 : ℝ) := by
-        ext q; by_cases hq : 1 ≤ q.1.1 ∧ q.2 = true <;> simp [X, hq]
+      have hm : MeasurableSet {q : Set.Iic T × Bool | 1 ≤ q.1.val ∧ q.2 = true} := hm1.inter hm2
+      have heq : (fun q : Set.Iic T × Bool ↦ X q.1.val q.2) =
+          {q : Set.Iic T × Bool | 1 ≤ q.1.val ∧ q.2 = true}.indicator fun _ ↦ (1 : ℝ) := by
+        ext q; by_cases hq : 1 ≤ q.1.val ∧ q.2 = true <;> simp [X, hq]
       rw [heq]; exact stronglyMeasurable_const.indicator hm
-    · have heq : (fun q : Set.Iic T × Bool ↦ X q.1.1 q.2) = 0 := by
-        ext q; have hq : ¬ (1 ≤ q.1.1) := fun h ↦ hT (h.trans q.1.2)
+    · have heq : (fun q : Set.Iic T × Bool ↦ X q.1.val q.2) = 0 := by
+        ext q; have hq : ¬ (1 ≤ q.1.val) := fun h ↦ hT (h.trans q.1.property)
         simp [X, hq]
       rw [heq]; exact stronglyMeasurable_zero
   have hX_not_pred : ¬ IsStronglyPredictable ℱ X := by

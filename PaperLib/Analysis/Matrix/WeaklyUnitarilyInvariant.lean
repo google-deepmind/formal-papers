@@ -63,6 +63,12 @@ establishes under standard Lean axioms:
 * `Matrix.exists_not_abs_add_le_and_unitary_abs_add_le_fin_two`,
   `Seminorm.IsSymmetricGauge.exists_quotientGauge_self_lt_fin_two`: explicit `Fin 2` non-vacuity
   and strict separation witnesses.
+
+## References
+
+* H. A. Issa, B. Mourad, H. Abbas, *New applications to combinatorics and invariant matrix norms
+  of an integral representation of natural powers of the numerical values*, arXiv:2106.03810
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,54 +103,6 @@ private lemma permMatrix_mul_diagonal_mul_conjTranspose {𝕜 : Type*} [RCLike �
   · simp
   · simp [hij]
 
-private lemma conjTranspose_mul_unitary_self {𝕜 m : Type*} [RCLike 𝕜] [Fintype m] [DecidableEq m]
-    (U : unitaryGroup m 𝕜) : (U : Matrix m m 𝕜)ᴴ * (U : Matrix m m 𝕜) = 1 :=
-  Unitary.coe_star_mul_self U
-
-private lemma eigenvalues₀_conj_unitary {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
-    (U : unitaryGroup (Fin n) 𝕜) {H : Matrix (Fin n) (Fin n) 𝕜} (hH : H.IsHermitian)
-    (hUHU :
-      ((U : Matrix (Fin n) (Fin n) 𝕜) * H * (U : Matrix (Fin n) (Fin n) 𝕜)ᴴ).IsHermitian) :
-    hUHU.eigenvalues₀ = hH.eigenvalues₀ := by
-  have hn : finrank 𝕜 (EuclideanSpace 𝕜 (Fin n)) = Fintype.card (Fin n) := finrank_euclideanSpace
-  let T_H := H.toEuclideanLin
-  let T_U := ((U : Matrix (Fin n) (Fin n) 𝕜) * H * (U : Matrix (Fin n) (Fin n) 𝕜)ᴴ).toEuclideanLin
-  have hT_H : T_H.IsSymmetric := isSymmetric_toEuclideanLin_iff.mpr hH
-  have hT_U : T_U.IsSymmetric := isSymmetric_toEuclideanLin_iff.mpr hUHU
-  let V := UnitaryGroup.toLinearIsometryEquiv U
-  let b := (hT_H.eigenvectorBasis hn).map V
-  have hb_eig : ∀ i : Fin (Fintype.card (Fin n)),
-      T_U (b i) = (hH.eigenvalues₀ i : 𝕜) • b i := fun i ↦ by
-    have hV_conj : T_U = (V : EuclideanSpace 𝕜 (Fin n) →ₗ[𝕜] EuclideanSpace 𝕜 (Fin n)) ∘ₗ T_H ∘ₗ
-        (V.symm : EuclideanSpace 𝕜 (Fin n) →ₗ[𝕜] EuclideanSpace 𝕜 (Fin n)) := by
-      ext x j
-      have h1 : (U : Matrix (Fin n) (Fin n) 𝕜) *ᵥ (V.symm x).ofLp = x.ofLp := by
-        have hV := congrArg WithLp.ofLp (V.apply_symm_apply x)
-        rwa [UnitaryGroup.toLinearIsometryEquiv_apply] at hV
-      have hV_symm : (V.symm x).ofLp = (U : Matrix (Fin n) (Fin n) 𝕜)ᴴ *ᵥ x.ofLp := by
-        calc (V.symm x).ofLp
-            = ((U : Matrix (Fin n) (Fin n) 𝕜)ᴴ * (U : Matrix (Fin n) (Fin n) 𝕜)) *ᵥ
-                (V.symm x).ofLp := by rw [conjTranspose_mul_unitary_self U, Matrix.one_mulVec]
-          _ = (U : Matrix (Fin n) (Fin n) 𝕜)ᴴ *ᵥ x.ofLp := by
-              rw [← Matrix.mulVec_mulVec, h1]
-      change (((U : Matrix (Fin n) (Fin n) 𝕜) * H *
-        (U : Matrix (Fin n) (Fin n) 𝕜)ᴴ) *ᵥ x.ofLp) j = (V (toEuclideanLin H (V.symm x))).ofLp j
-      rw [UnitaryGroup.toLinearIsometryEquiv_apply]
-      change (((U : Matrix (Fin n) (Fin n) 𝕜) * H *
-        (U : Matrix (Fin n) (Fin n) 𝕜)ᴴ) *ᵥ x.ofLp) j =
-        ((U : Matrix (Fin n) (Fin n) 𝕜) *ᵥ (H *ᵥ (V.symm x).ofLp)) j
-      rw [hV_symm, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, Matrix.mul_assoc]
-    have heig0 : T_H (hT_H.eigenvectorBasis hn i) =
-        (hH.eigenvalues₀ i : 𝕜) • hT_H.eigenvectorBasis hn i :=
-      hT_H.apply_eigenvectorBasis hn i
-    change T_U (V (hT_H.eigenvectorBasis hn i)) =
-      (hH.eigenvalues₀ i : 𝕜) • V (hT_H.eigenvectorBasis hn i)
-    rw [hV_conj]
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
-      LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.symm_apply_apply,
-      heig0, map_smul]
-  exact hT_U.eigenvalues_eq_of_eigenbasis finrank_euclideanSpace b hH.eigenvalues₀_antitone hb_eig
-
 private lemma eigenvalues₀_real_smul_perm {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
     {H : Matrix (Fin n) (Fin n) 𝕜} (hH : H.IsHermitian) (c : ℝ)
     (hcH : (c • H).IsHermitian) :
@@ -169,9 +127,11 @@ private lemma eigenvalues₀_real_smul_perm {𝕜 : Type*} [RCLike 𝕜] {n : �
       rw [Matrix.smul_apply, RCLike.real_smul_eq_coe_smul (K := 𝕜) c (H j k), smul_eq_mul,
         mul_assoc]
     rw [hTcH_eq, LinearMap.smul_apply, heig0, smul_smul, ← RCLike.ofReal_mul]; rfl
-  exact ⟨σ, hT_cH.eigenvalues_eq_of_eigenbasis finrank_euclideanSpace (b.reindex σ.symm)
+  exact ⟨σ, hT_cH.eigenvalues_eq_of_eigenbasis finrank_euclideanSpace (b.reindex σ.symm).toBasis
     (Tuple.antitone_sortDesc μ)
-    (fun i ↦ by simpa only [OrthonormalBasis.reindex_apply, Equiv.symm_symm] using hb_eig i)⟩
+    (fun i ↦ by
+      simpa only [OrthonormalBasis.coe_toBasis, OrthonormalBasis.reindex_apply, Equiv.symm_symm]
+        using hb_eig i)⟩
 
 private lemma eq_zero_of_comp_finCongr_eq_zero {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
     {H : Matrix (Fin n) (Fin n) 𝕜} (hH : H.IsHermitian)
@@ -473,7 +433,7 @@ theorem hermitianSchurSeminorm_conj_unitary {𝕜 : Type*} [RCLike 𝕜] {n : �
     rw [Matrix.IsHermitian.eigenvalues₀, Matrix.IsHermitian.eigenvalues₀]
     exact LinearMap.IsSymmetric.eigenvalues_congr hT _
       (isSymmetric_toEuclideanLin_iff.mpr hUHU) finrank_euclideanSpace
-  rw [heig, eigenvalues₀_conj_unitary U (isHermitian_half_add_conjTranspose A) hUHU]
+  rw [heig, (isHermitian_half_add_conjTranspose A).eigenvalues₀_mul_mul_star U.property hUHU]
 
 /-- **Li–Tsing converse characterization**: every Schur-convex norm `Φ` on `Fin n → ℝ` induces a
 subadditive, `ℝ`-homogeneous, Hermitian-definite, unitarily conjugation-invariant functional `N` on

@@ -39,6 +39,11 @@ argument over `ℂ`:
   of `classTraceLinearMap ℤ G (u : MonoidAlgebra ℤ G) (ConjClasses.mk 1)`.
 * `MonoidAlgebra.exists_normalizedUnits_isOfFinOrder_zmod_two`: concrete non-vacuity witness
   for `G = Multiplicative (ZMod 2)`.
+
+## References
+
+* Brecht F. Verbeken, *The N-Prime Graph Question is equivalent to the Prime Graph Question*,
+  arXiv:2607.29105 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -93,11 +98,11 @@ private lemma trace_mulLeft_eq {G : Type*} [Group G] [Finite G] (x : MonoidAlgeb
 
 private noncomputable def fourierProj {E : Type*} [Ring E] [Algebra ℂ E]
     {n : ℕ} (ζ : ℂ) (A : E) (k : Fin n) : E :=
-  (n : ℂ)⁻¹ • ∑ j : Fin n, (ζ⁻¹ ^ (k.1 * j.1)) • A ^ j.1
+  (n : ℂ)⁻¹ • ∑ j : Fin n, (ζ⁻¹ ^ (k.val * j.val)) • A ^ j.val
 
 private lemma sum_fin_pow_eq_zero_of_ne_one {n : ℕ} {w : ℂ}
     (hwn : w ^ n = 1) (hw : w ≠ 1) :
-    ∑ k : Fin n, w ^ k.1 = 0 := by
+    ∑ k : Fin n, w ^ k.val = 0 := by
   rw [Fin.sum_univ_eq_sum_range (fun k ↦ w ^ k)]
   have hmul : (∑ i ∈ Finset.range n, w ^ i) * (w - 1) = 0 := by
     rw [geom_sum_mul, hwn, sub_self]
@@ -109,20 +114,20 @@ private lemma fourierProj_sum_eq_one {E : Type*} [Ring E] [Algebra ℂ E]
   simp only [fourierProj, ← Finset.smul_sum]
   rw [Finset.sum_comm]
   have hinner (j : Fin n) :
-      (∑ k : Fin n, (ζ⁻¹ ^ (k.1 * j.1)) • A ^ j.1) =
-        if j.1 = 0 then (n : ℂ) • (1 : E) else 0 := by
-    have hpull : (∑ k : Fin n, (ζ⁻¹ ^ (k.1 * j.1)) • A ^ j.1) =
-        (∑ k : Fin n, (ζ⁻¹ ^ j.1) ^ k.1) • A ^ j.1 := by
+      (∑ k : Fin n, (ζ⁻¹ ^ (k.val * j.val)) • A ^ j.val) =
+        if j.val = 0 then (n : ℂ) • (1 : E) else 0 := by
+    have hpull : (∑ k : Fin n, (ζ⁻¹ ^ (k.val * j.val)) • A ^ j.val) =
+        (∑ k : Fin n, (ζ⁻¹ ^ j.val) ^ k.val) • A ^ j.val := by
       rw [Finset.sum_smul]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [mul_comm k.1 j.1, pow_mul]
+      rw [mul_comm k.val j.val, pow_mul]
     rw [hpull]
-    by_cases hj : j.1 = 0
+    by_cases hj : j.val = 0
     · simp [hj]
-    · have hw1 : ζ⁻¹ ^ j.1 ≠ 1 := by
+    · have hw1 : ζ⁻¹ ^ j.val ≠ 1 := by
         rw [inv_pow, inv_ne_one]
-        exact hζ.pow_ne_one_of_pos_of_lt hj j.2
-      have hwn : (ζ⁻¹ ^ j.1) ^ n = 1 := by
+        exact hζ.pow_ne_one_of_pos_of_lt hj j.isLt
+      have hwn : (ζ⁻¹ ^ j.val) ^ n = 1 := by
         rw [← pow_mul, mul_comm, pow_mul, inv_pow, hζ.pow_eq_one, inv_one, one_pow]
       rw [sum_fin_pow_eq_zero_of_ne_one hwn hw1, zero_smul]
       exact (ite_eq_right_iff.mpr fun h ↦ absurd h hj).symm
@@ -132,7 +137,7 @@ private lemma fourierProj_sum_eq_one {E : Type*} [Ring E] [Algebra ℂ E]
   rw [Finset.sum_eq_single k0]
   · simp [k0, smul_smul, hn0]
   · intro j _ hj0
-    have hjval : j.1 ≠ 0 := fun h ↦ hj0 (Fin.ext h)
+    have hjval : j.val ≠ 0 := fun h ↦ hj0 (Fin.ext h)
     simp [hjval]
   · intro hmem
     exact absurd (Finset.mem_univ k0) hmem
@@ -140,22 +145,22 @@ private lemma fourierProj_sum_eq_one {E : Type*} [Ring E] [Algebra ℂ E]
 private lemma mul_fourierProj_eq {E : Type*} [Ring E] [Algebra ℂ E]
     {n : ℕ} (hn : 0 < n) {ζ : ℂ} (hζ : IsPrimitiveRoot ζ n) {A : E} (hAn : A ^ n = 1)
     (k : Fin n) :
-    A * fourierProj ζ A k = (ζ ^ k.1) • fourierProj ζ A k := by
+    A * fourierProj ζ A k = (ζ ^ k.val) • fourierProj ζ A k := by
   have : NeZero n := ⟨hn.ne'⟩
   have hζinv_n : ζ⁻¹ ^ n = 1 := by rw [inv_pow, hζ.pow_eq_one, inv_one]
-  have hζk_inv_n : (ζ⁻¹ ^ k.1) ^ n = 1 := by
+  have hζk_inv_n : (ζ⁻¹ ^ k.val) ^ n = 1 := by
     rw [← pow_mul, mul_comm, pow_mul, hζinv_n, one_pow]
-  have hval_add (j : Fin n) : (j + 1 : Fin n).1 = (j.1 + 1) % n := by
+  have hval_add (j : Fin n) : (j + 1 : Fin n).val = (j.val + 1) % n := by
     rw [Fin.val_add, Fin.val_one']
-    exact Nat.add_mod_mod j.1 1 n
+    exact Nat.add_mod_mod j.val 1 n
   have hlhs : A * fourierProj ζ A k =
-      (n : ℂ)⁻¹ • ∑ j : Fin n, (ζ⁻¹ ^ (k.1 * j.1)) • A ^ (j.1 + 1) := by
+      (n : ℂ)⁻¹ • ∑ j : Fin n, (ζ⁻¹ ^ (k.val * j.val)) • A ^ (j.val + 1) := by
     simp only [fourierProj, Algebra.mul_smul_comm, Finset.mul_sum]
     congr 1
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [← pow_succ']
-  have hrhs : (ζ ^ k.1) • fourierProj ζ A k =
-      (n : ℂ)⁻¹ • ∑ j : Fin n, (ζ ^ k.1 * ζ⁻¹ ^ (k.1 * j.1)) • A ^ j.1 := by
+  have hrhs : (ζ ^ k.val) • fourierProj ζ A k =
+      (n : ℂ)⁻¹ • ∑ j : Fin n, (ζ ^ k.val * ζ⁻¹ ^ (k.val * j.val)) • A ^ j.val := by
     rw [fourierProj, smul_comm, Finset.smul_sum]
     congr 1
     refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -163,16 +168,16 @@ private lemma mul_fourierProj_eq {E : Type*} [Ring E] [Algebra ℂ E]
   rw [hlhs, hrhs]
   congr 1
   refine Fintype.sum_equiv (Equiv.addRight (1 : Fin n)) _ _ fun j ↦ ?_
-  change (ζ⁻¹ ^ (k.1 * j.1)) • A ^ (j.1 + 1) =
-    (ζ ^ k.1 * ζ⁻¹ ^ (k.1 * (j + 1 : Fin n).1)) • A ^ (j + 1 : Fin n).1
-  have hApow : A ^ (j + 1 : Fin n).1 = A ^ (j.1 + 1) := by
+  change (ζ⁻¹ ^ (k.val * j.val)) • A ^ (j.val + 1) =
+    (ζ ^ k.val * ζ⁻¹ ^ (k.val * (j + 1 : Fin n).val)) • A ^ (j + 1 : Fin n).val
+  have hApow : A ^ (j + 1 : Fin n).val = A ^ (j.val + 1) := by
     rw [hval_add, ← pow_eq_pow_mod _ hAn]
-  have hζpow : ζ⁻¹ ^ (k.1 * (j + 1 : Fin n).1) = ζ⁻¹ ^ (k.1 * (j.1 + 1)) := by
+  have hζpow : ζ⁻¹ ^ (k.val * (j + 1 : Fin n).val) = ζ⁻¹ ^ (k.val * (j.val + 1)) := by
     rw [hval_add, pow_mul, ← pow_eq_pow_mod _ hζk_inv_n, ← pow_mul]
-  have hcoeff : ζ ^ k.1 * ζ⁻¹ ^ (k.1 * (j.1 + 1)) = ζ⁻¹ ^ (k.1 * j.1) := by
+  have hcoeff : ζ ^ k.val * ζ⁻¹ ^ (k.val * (j.val + 1)) = ζ⁻¹ ^ (k.val * j.val) := by
     rw [mul_add, mul_one, pow_add, ← mul_assoc]
-    have h1 : ζ ^ k.1 * ζ⁻¹ ^ (k.1 * j.1) * ζ⁻¹ ^ k.1 =
-        (ζ * ζ⁻¹) ^ k.1 * ζ⁻¹ ^ (k.1 * j.1) := by
+    have h1 : ζ ^ k.val * ζ⁻¹ ^ (k.val * j.val) * ζ⁻¹ ^ k.val =
+        (ζ * ζ⁻¹) ^ k.val * ζ⁻¹ ^ (k.val * j.val) := by
       rw [mul_pow, mul_right_comm]
     rw [h1, mul_inv_cancel₀ (hζ.ne_zero hn.ne'), one_pow, one_mul]
   rw [hApow, hζpow, hcoeff]
@@ -180,7 +185,7 @@ private lemma mul_fourierProj_eq {E : Type*} [Ring E] [Algebra ℂ E]
 private lemma pow_mul_fourierProj_eq {E : Type*} [Ring E] [Algebra ℂ E]
     {n : ℕ} (hn : 0 < n) {ζ : ℂ} (hζ : IsPrimitiveRoot ζ n) {A : E} (hAn : A ^ n = 1)
     (k : Fin n) (m : ℕ) :
-    A ^ m * fourierProj ζ A k = ((ζ ^ k.1) ^ m) • fourierProj ζ A k := by
+    A ^ m * fourierProj ζ A k = ((ζ ^ k.val) ^ m) • fourierProj ζ A k := by
   induction m with
   | zero => simp
   | succ m ih =>
@@ -195,8 +200,8 @@ private lemma fourierProj_isIdempotentElem {E : Type*} [Ring E] [Algebra ℂ E]
   nth_rw 1 [fourierProj]
   rw [Algebra.smul_mul_assoc, Finset.sum_mul]
   have hterm (j : Fin n) :
-      ((ζ⁻¹ ^ (k.1 * j.1)) • A ^ j.1) * fourierProj ζ A k = fourierProj ζ A k := by
-    rw [Algebra.smul_mul_assoc, pow_mul_fourierProj_eq hn hζ hAn k j.1, smul_smul, pow_mul,
+      ((ζ⁻¹ ^ (k.val * j.val)) • A ^ j.val) * fourierProj ζ A k = fourierProj ζ A k := by
+    rw [Algebra.smul_mul_assoc, pow_mul_fourierProj_eq hn hζ hAn k j.val, smul_smul, pow_mul,
       ← mul_pow, ← mul_pow, inv_mul_cancel₀ (hζ.ne_zero hn.ne'), one_pow, one_pow, one_smul]
   have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
   simp_rw [hterm, Finset.sum_const, Finset.card_fin, ← Nat.cast_smul_eq_nsmul ℂ n, smul_smul]
@@ -204,12 +209,12 @@ private lemma fourierProj_isIdempotentElem {E : Type*} [Ring E] [Algebra ℂ E]
 
 private lemma eq_sum_smul_fourierProj {E : Type*} [Ring E] [Algebra ℂ E]
     {n : ℕ} (hn : 0 < n) {ζ : ℂ} (hζ : IsPrimitiveRoot ζ n) {A : E} (hAn : A ^ n = 1) :
-    A = ∑ k : Fin n, (ζ ^ k.1) • fourierProj ζ A k := by
+    A = ∑ k : Fin n, (ζ ^ k.val) • fourierProj ζ A k := by
   calc
     A = A * 1 := (mul_one A).symm
     _ = A * ∑ k : Fin n, fourierProj ζ A k := by rw [fourierProj_sum_eq_one hn hζ A]
     _ = ∑ k : Fin n, A * fourierProj ζ A k := Finset.mul_sum _ _ _
-    _ = ∑ k : Fin n, (ζ ^ k.1) • fourierProj ζ A k := by
+    _ = ∑ k : Fin n, (ζ ^ k.val) • fourierProj ζ A k := by
       refine Finset.sum_congr rfl fun k _ ↦ mul_fourierProj_eq hn hζ hAn k
 
 private lemma complex_eq_one_of_norm_eq_one_of_re_eq_one {z : ℂ}
@@ -263,7 +268,7 @@ theorem coeff_one_eq_zero_of_isOfFinOrder_units {G : Type*} [Group G] [Finite G]
   have hP_trace (k : Fin n) : LinearMap.trace ℂ V (P k) = (m k : ℂ) :=
     (LinearMap.IsIdempotentElem.isProj_range (P k) (hPid k)).trace
   have hsum_P : ∑ k : Fin n, P k = 1 := fourierProj_sum_eq_one hn hζ A
-  have hA_eq : A = ∑ k : Fin n, (ζ ^ k.1) • P k := eq_sum_smul_fourierProj hn hζ hAn
+  have hA_eq : A = ∑ k : Fin n, (ζ ^ k.val) • P k := eq_sum_smul_fourierProj hn hζ hAn
   have hsum_m : ∑ k : Fin n, m k = Nat.card G := by
     have htr := congrArg (LinearMap.trace ℂ V) hsum_P
     rw [map_sum, LinearMap.trace_one, hfinrankV] at htr
@@ -272,20 +277,20 @@ theorem coeff_one_eq_zero_of_isOfFinOrder_units {G : Type*} [Group G] [Finite G]
   let u1 : ℤ := (u : MonoidAlgebra ℤ G).coeff 1
   have huC_1 : uC.coeff 1 = (u1 : ℂ) := by
     simp [uC, φ, u1]
-  have htr_A : (Nat.card G : ℂ) * (u1 : ℂ) = ∑ k : Fin n, (m k : ℂ) * ζ ^ k.1 := by
+  have htr_A : (Nat.card G : ℂ) * (u1 : ℂ) = ∑ k : Fin n, (m k : ℂ) * ζ ^ k.val := by
     have htr := congrArg (LinearMap.trace ℂ V) hA_eq
     rw [trace_mulLeft_eq, huC_1, map_sum] at htr
     refine htr.trans (Finset.sum_congr rfl fun k _ ↦ ?_)
     rw [LinearMap.map_smul, hP_trace, smul_eq_mul, mul_comm]
-  have hnorm_ζ (k : Fin n) : ‖ζ ^ k.1‖ = 1 :=
+  have hnorm_ζ (k : Fin n) : ‖ζ ^ k.val‖ = 1 :=
     Complex.norm_eq_one_of_pow_eq_one (by rw [← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one,
       one_pow]) hn.ne'
   have hu1_bound : |u1| ≤ 1 := by
     have hnorm : ‖(Nat.card G : ℂ) * (u1 : ℂ)‖ ≤ (Nat.card G : ℝ) := by
       rw [htr_A]
       calc
-        ‖∑ k : Fin n, (m k : ℂ) * ζ ^ k.1‖
-            ≤ ∑ k : Fin n, ‖(m k : ℂ) * ζ ^ k.1‖ := norm_sum_le _ _
+        ‖∑ k : Fin n, (m k : ℂ) * ζ ^ k.val‖
+            ≤ ∑ k : Fin n, ‖(m k : ℂ) * ζ ^ k.val‖ := norm_sum_le _ _
         _ = ∑ k : Fin n, (m k : ℝ) := by
             refine Finset.sum_congr rfl fun k _ ↦ ?_
             rw [norm_mul, hnorm_ζ k, mul_one, Complex.norm_natCast]
@@ -301,41 +306,41 @@ theorem coeff_one_eq_zero_of_isOfFinOrder_units {G : Type*} [Group G] [Finite G]
     omega
   rcases hcases with hneg1 | hzero | hone
   · exfalso
-    have hre : -(Nat.card G : ℝ) = ∑ k : Fin n, (m k : ℝ) * (ζ ^ k.1).re := by
+    have hre : -(Nat.card G : ℝ) = ∑ k : Fin n, (m k : ℝ) * (ζ ^ k.val).re := by
       have := congrArg Complex.re htr_A
       simp only [hneg1, Int.cast_neg, Int.cast_one, mul_neg, mul_one, Complex.neg_re,
         Complex.natCast_re, Complex.re_sum, Complex.mul_re, Complex.natCast_im, zero_mul,
         sub_zero] at this
       exact this
-    have hsum_nonneg : ∑ k : Fin n, (m k : ℝ) * (1 + (ζ ^ k.1).re) = 0 := by
+    have hsum_nonneg : ∑ k : Fin n, (m k : ℝ) * (1 + (ζ ^ k.val).re) = 0 := by
       have hmR : (Nat.card G : ℝ) = ∑ k : Fin n, (m k : ℝ) := by exact_mod_cast hsum_m.symm
       calc
-        ∑ k : Fin n, (m k : ℝ) * (1 + (ζ ^ k.1).re)
-            = ∑ k : Fin n, ((m k : ℝ) + (m k : ℝ) * (ζ ^ k.1).re) := by
+        ∑ k : Fin n, (m k : ℝ) * (1 + (ζ ^ k.val).re)
+            = ∑ k : Fin n, ((m k : ℝ) + (m k : ℝ) * (ζ ^ k.val).re) := by
               refine Finset.sum_congr rfl fun k _ ↦ by ring
-        _ = (∑ k : Fin n, (m k : ℝ)) + ∑ k : Fin n, (m k : ℝ) * (ζ ^ k.1).re :=
+        _ = (∑ k : Fin n, (m k : ℝ)) + ∑ k : Fin n, (m k : ℝ) * (ζ ^ k.val).re :=
             Finset.sum_add_distrib
         _ = (Nat.card G : ℝ) + -(Nat.card G : ℝ) := by rw [← hmR, ← hre]
         _ = 0 := add_neg_cancel _
-    have hterm_zero : ∀ k : Fin n, (m k : ℝ) * (1 + (ζ ^ k.1).re) = 0 := by
+    have hterm_zero : ∀ k : Fin n, (m k : ℝ) * (1 + (ζ ^ k.val).re) = 0 := by
       rw [Finset.sum_eq_zero_iff_of_nonneg] at hsum_nonneg
       · exact fun k ↦ hsum_nonneg k (Finset.mem_univ k)
       · intro k _
-        have hre_ge : -1 ≤ (ζ ^ k.1).re := by
-          have := (abs_le.mp (Complex.abs_re_le_norm (ζ ^ k.1))).1
+        have hre_ge : -1 ≤ (ζ ^ k.val).re := by
+          have := (abs_le.mp (Complex.abs_re_le_norm (ζ ^ k.val))).1
           linarith [hnorm_ζ k]
         exact mul_nonneg (Nat.cast_nonneg _) (by linarith)
     have hA_neg_one : A = -1 := by
       rw [hA_eq]
-      have hterm (k : Fin n) : (ζ ^ k.1) • P k = (-1 : ℂ) • P k := by
+      have hterm (k : Fin n) : (ζ ^ k.val) • P k = (-1 : ℂ) • P k := by
         by_cases hmk : m k = 0
         · have hPk0 : P k = 0 := LinearMap.IsIdempotentElem.eq_zero_of_trace_eq_zero
             (hPid k) (by rw [hP_trace, hmk, Nat.cast_zero])
           simp [hPk0]
-        · have hre_eq : (ζ ^ k.1).re = -1 := by
+        · have hre_eq : (ζ ^ k.val).re = -1 := by
             have hk := hterm_zero k
             have hmkR : (m k : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hmk
-            have h1 : 1 + (ζ ^ k.1).re = 0 := (mul_eq_zero.mp hk).resolve_left hmkR
+            have h1 : 1 + (ζ ^ k.val).re = 0 := (mul_eq_zero.mp hk).resolve_left hmkR
             linarith
           rw [complex_eq_neg_one_of_norm_eq_one_of_re_eq_neg_one (hnorm_ζ k) hre_eq]
       simp_rw [hterm, ← Finset.smul_sum, hsum_P, neg_smul, one_smul]
@@ -350,32 +355,32 @@ theorem coeff_one_eq_zero_of_isOfFinOrder_units {G : Type*} [Group G] [Finite G]
     exact hneNeg (Units.ext hu_neg_one)
   · exact hzero
   · exfalso
-    have hre : (Nat.card G : ℝ) = ∑ k : Fin n, (m k : ℝ) * (ζ ^ k.1).re := by
+    have hre : (Nat.card G : ℝ) = ∑ k : Fin n, (m k : ℝ) * (ζ ^ k.val).re := by
       have := congrArg Complex.re htr_A
       simp only [hone, Int.cast_one, mul_one, Complex.natCast_re, Complex.re_sum,
         Complex.mul_re, Complex.natCast_im, zero_mul, sub_zero] at this
       exact this
-    have hsum_nonneg : ∑ k : Fin n, (m k : ℝ) * (1 - (ζ ^ k.1).re) = 0 := by
+    have hsum_nonneg : ∑ k : Fin n, (m k : ℝ) * (1 - (ζ ^ k.val).re) = 0 := by
       have hmR : (Nat.card G : ℝ) = ∑ k : Fin n, (m k : ℝ) := by exact_mod_cast hsum_m.symm
       calc
-        ∑ k : Fin n, (m k : ℝ) * (1 - (ζ ^ k.1).re)
-            = ∑ k : Fin n, ((m k : ℝ) - (m k : ℝ) * (ζ ^ k.1).re) := by
+        ∑ k : Fin n, (m k : ℝ) * (1 - (ζ ^ k.val).re)
+            = ∑ k : Fin n, ((m k : ℝ) - (m k : ℝ) * (ζ ^ k.val).re) := by
               refine Finset.sum_congr rfl fun k _ ↦ by ring
-        _ = (∑ k : Fin n, (m k : ℝ)) - ∑ k : Fin n, (m k : ℝ) * (ζ ^ k.1).re :=
-            Finset.sum_sub_distrib (fun k ↦ (m k : ℝ)) (fun k ↦ (m k : ℝ) * (ζ ^ k.1).re)
+        _ = (∑ k : Fin n, (m k : ℝ)) - ∑ k : Fin n, (m k : ℝ) * (ζ ^ k.val).re :=
+            Finset.sum_sub_distrib (fun k ↦ (m k : ℝ)) (fun k ↦ (m k : ℝ) * (ζ ^ k.val).re)
         _ = (Nat.card G : ℝ) - (Nat.card G : ℝ) := by rw [← hmR, ← hre]
         _ = 0 := sub_self _
-    have hterm_zero : ∀ k : Fin n, (m k : ℝ) * (1 - (ζ ^ k.1).re) = 0 := by
+    have hterm_zero : ∀ k : Fin n, (m k : ℝ) * (1 - (ζ ^ k.val).re) = 0 := by
       rw [Finset.sum_eq_zero_iff_of_nonneg] at hsum_nonneg
       · exact fun k ↦ hsum_nonneg k (Finset.mem_univ k)
       · intro k _
-        have hre_le : (ζ ^ k.1).re ≤ 1 := by
-          linarith [Complex.re_le_norm (ζ ^ k.1), hnorm_ζ k]
+        have hre_le : (ζ ^ k.val).re ≤ 1 := by
+          linarith [Complex.re_le_norm (ζ ^ k.val), hnorm_ζ k]
         exact mul_nonneg (Nat.cast_nonneg _) (by linarith)
-    have hPk_zero : ∀ k : Fin n, k.1 ≠ 0 → P k = 0 := by
+    have hPk_zero : ∀ k : Fin n, k.val ≠ 0 → P k = 0 := by
       intro k hk0
-      have hζk_ne : ζ ^ k.1 ≠ 1 := hζ.pow_ne_one_of_pos_of_lt hk0 k.2
-      have hre_ne : (ζ ^ k.1).re ≠ 1 := fun h ↦
+      have hζk_ne : ζ ^ k.val ≠ 1 := hζ.pow_ne_one_of_pos_of_lt hk0 k.isLt
+      have hre_ne : (ζ ^ k.val).re ≠ 1 := fun h ↦
         hζk_ne (complex_eq_one_of_norm_eq_one_of_re_eq_one (hnorm_ζ k) h)
       have hmkR : (m k : ℝ) = 0 :=
         (mul_eq_zero.mp (hterm_zero k)).resolve_right (sub_ne_zero.mpr (Ne.symm hre_ne))

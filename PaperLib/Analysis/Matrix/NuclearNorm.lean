@@ -3,7 +3,12 @@ module
 public import PaperLib.Analysis.Matrix.CompactSVD
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.LinearAlgebra.Matrix.Rank
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
+public import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
+public import TauCeti.Analysis.Convex.Subdifferential.Intrinsic
+public import TauCeti.Analysis.Convex.Subdifferential.MaxFormula
+public import TauCeti.Analysis.Convex.Subdifferential.Nonempty
+public import TauCeti.Analysis.Convex.Subdifferential.Quadratic
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.KyFan
 public import TauCeti.Analysis.Matrix.Frobenius
 
@@ -86,13 +91,13 @@ private lemma mul_diagonal_mul_transpose_apply {p q r : Type*} [Fintype r] [Deci
   exact Finset.sum_congr rfl fun k _ ↦ by rw [Matrix.mul_diagonal, Matrix.transpose_apply]
 
 private lemma sum_fin_castLE {a b : ℕ} (hab : a ≤ b) (f : Fin b → ℝ)
-    (hf : ∀ k : Fin b, a ≤ k.1 → f k = 0) :
+    (hf : ∀ k : Fin b, a ≤ k.val → f k = 0) :
     ∑ k : Fin b, f k = ∑ l : Fin a, f (Fin.castLE hab l) := by
   classical
   rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image (Fin.castLE hab)))]
   · exact Finset.sum_image fun _ _ _ _ h ↦ Fin.castLE_injective hab h
   · exact fun k _ hk ↦ hf k (by by_contra hlt; exact hk (Finset.mem_image.mpr
-      ⟨⟨k.1, Nat.lt_of_not_le hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩))
+      ⟨⟨k.val, Nat.lt_of_not_le hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩))
 
 private lemma sum_sq_le_sq_sum_nonneg {ι : Type*} {s : Finset ι} {f : ι → ℝ}
     (hf : ∀ i ∈ s, 0 ≤ f i) : ∑ i ∈ s, f i ^ 2 ≤ (∑ i ∈ s, f i) ^ 2 := by
@@ -128,7 +133,7 @@ private lemma mul_eq_of_opNorm_le_one_of_inner_eq_one
     rw [norm_sub_sq_real, real_inner_comm, hinner k, norm_col_eq_one_of_transpose_mul_self hU k]
     nlinarith [norm_nonneg (A.toEuclideanLin v)]
   have heq := sub_eq_zero.mp (norm_eq_zero.mp (by nlinarith [norm_nonneg (A.toEuclideanLin v - u)]))
-  simpa only [u, v, Matrix.toEuclideanLin, Matrix.toLpLin_toLp, Matrix.toLin'_apply,
+  simpa only [u, v, Matrix.toEuclideanLin, Matrix.toLpLin_toLp,
     Matrix.mulVec, dotProduct, Matrix.mul_apply, WithLp.ofLp_toLp] using
     congrFun (congrArg WithLp.ofLp heq) i
 
@@ -144,7 +149,7 @@ private lemma reindex_orthonormalCols {p : Type*} [Fintype p] {a b : ℕ} (hab :
   rw [Fintype.sum_equiv ep _ (fun i ↦ Q i (Fin.castLE hab x) * Q i (Fin.castLE hab y)) fun _ ↦ rfl]
   simpa only [Fin.castLE_inj] using hxy
 
-private lemma posSemidef_fromBlocks_gram {m n r : Type*} [Finite m] [Finite n] [Fintype r]
+private lemma posSemidef_fromBlocks_gram {m n r : Type*} [Fintype r]
     (L : Matrix m r ℝ) (R : Matrix n r ℝ) :
     (Matrix.fromBlocks (L * Lᵀ) (L * Rᵀ) (L * Rᵀ)ᵀ (R * Rᵀ)).PosSemidef := by
   let B : Matrix (m ⊕ n) r ℝ := Matrix.of fun p k ↦ match p with
@@ -393,20 +398,6 @@ end NuclearNormBasic
 
 section CompactSVDPos
 
-private lemma rank_submatrix_equiv {m n m' n' : Type*} [Fintype n] [Fintype n']
-    (X : Matrix m n ℝ) (em : m' ≃ m) (en : n' ≃ n) : (X.submatrix em en).rank = X.rank := by
-  have hcomp : (X.submatrix em en).mulVecLin =
-      (LinearEquiv.funCongrLeft ℝ ℝ em).toLinearMap ∘ₗ X.mulVecLin ∘ₗ
-        (LinearEquiv.funCongrLeft ℝ ℝ en.symm).toLinearMap := by
-    ext x i
-    simp only [Matrix.mulVecLin_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-      LinearEquiv.funCongrLeft_apply, Matrix.mulVec, dotProduct, Matrix.submatrix_apply]
-    exact Fintype.sum_equiv en _ (fun j ↦ X (em i) j * x (en.symm j)) fun j ↦ by simp
-  change Module.finrank ℝ (LinearMap.range (X.submatrix em en).mulVecLin) =
-    Module.finrank ℝ (LinearMap.range X.mulVecLin)
-  rw [hcomp, LinearMap.range_comp, LinearMap.range_comp, LinearEquiv.range, Submodule.map_top,
-    LinearEquiv.finrank_map_eq]
-
 /-- Every real matrix `X : Matrix m n ℝ` admits a strictly positive compact SVD of exact inner
 dimension `X.rank`: `X = U * diagonal σ * Vᵀ` with `Uᵀ * U = 1`, `Vᵀ * V = 1`, `∀ i, 0 < σ i`. -/
 theorem exists_compactSVD_pos {m n : Type*} [Fintype m] [Fintype n] (X : Matrix m n ℝ) :
@@ -414,7 +405,7 @@ theorem exists_compactSVD_pos {m n : Type*} [Fintype m] [Fintype n] (X : Matrix 
       Uᵀ * U = 1 ∧ Vᵀ * V = 1 ∧ (∀ i, 0 < σ i) ∧ X = U * Matrix.diagonal σ * Vᵀ := by
   let em := Fintype.equivFin m; let en := Fintype.equivFin n
   let X' := X.submatrix em.symm en.symm; let D := canonicalThinSVD X'
-  have hrank : X'.rank = X.rank := rank_submatrix_equiv X em.symm en.symm
+  have hrank : X'.rank = X.rank := Matrix.rank_submatrix X em.symm en.symm
   have hD : D.IsOrderedThinSVD X' := isOrderedThinSVD_canonicalThinSVD X'
   have hr_le : X.rank ≤ min (Fintype.card m) (Fintype.card n) :=
     le_min X.rank_le_card_height X.rank_le_card_width
@@ -448,8 +439,8 @@ private lemma trace_transpose_mul_svd_eq_sum {r : Type*} [Fintype r] [DecidableE
   have hentry (k : r) : ⟪WithLp.toLp 2 (fun i : m ↦ U i k),
       G.toEuclideanLin (WithLp.toLp 2 (fun j : n ↦ V j k))⟫_ℝ = (Vᵀ * Gᵀ * U) k k := by
     simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, Matrix.toEuclideanLin,
-      Matrix.toLpLin_toLp, Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Matrix.mul_apply,
-      Matrix.transpose_apply, Finset.sum_mul]
+      Matrix.toLpLin_toLp, Matrix.mulVec, dotProduct, Matrix.mul_apply, Matrix.transpose_apply,
+      Finset.sum_mul]
     exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
   calc (Gᵀ * (U * Matrix.diagonal σ * Vᵀ)).trace
       = (Gᵀ * U * Matrix.diagonal σ * Vᵀ).trace := by simp only [Matrix.mul_assoc]
@@ -644,16 +635,17 @@ open scoped Matrix.Norms.Frobenius in
 private lemma pad_sqrt_frobenius_sq {p : Type*} [Fintype p] {a r : ℕ} (hr : a ≤ r)
     (Q : Matrix p (Fin a) ℝ) (σ : Fin a → ℝ) (hQ : Qᵀ * Q = 1) (hσ : ∀ l, 0 ≤ σ l) :
     ‖Matrix.of (fun i (k : Fin r) ↦
-      if hk : k.1 < a then Q i ⟨k.1, hk⟩ * √(σ ⟨k.1, hk⟩) else 0)‖ ^ 2 = ∑ l : Fin a, σ l := by
+      if hk : k.val < a then Q i ⟨k.val, hk⟩ * √(σ ⟨k.val, hk⟩) else 0)‖ ^ 2 =
+          ∑ l : Fin a, σ l := by
   rw [← frobeniusBilin_self_eq_norm_sq, frobeniusBilin_apply, Finset.sum_comm,
     sum_fin_castLE hr _ fun k hk ↦ by simp [Nat.not_lt.mpr hk]]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
-  have hlt : (Fin.castLE hr l).1 < a := l.isLt
+  have hlt : (Fin.castLE hr l).val < a := l.isLt
   have hll : ∑ i : p, Q i l * Q i l = 1 := by
     simpa only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply_eq] using
       congrFun (congrFun hQ l) l
   simp only [Matrix.of_apply, hlt, ↓reduceDIte,
-    show (⟨(Fin.castLE hr l).1, hlt⟩ : Fin a) = l from Fin.ext rfl]
+    show (⟨(Fin.castLE hr l).val, hlt⟩ : Fin a) = l from Fin.ext rfl]
   calc ∑ i : p, Q i l * √(σ l) * (Q i l * √(σ l))
       = (√(σ l) * √(σ l)) * ∑ i : p, Q i l * Q i l := by
           rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
@@ -669,17 +661,17 @@ theorem exists_mul_transpose_half_frobenius_sq_eq_nuclearNorm
       L * Rᵀ = X ∧ (‖L‖ ^ 2 + ‖R‖ ^ 2) / 2 = nuclearNorm X := by
   obtain ⟨U, V, σ, hU, hV, hσ, hX⟩ := exists_compactSVD_pos X
   let L : Matrix m (Fin r) ℝ := Matrix.of fun i k ↦
-    if hk : k.1 < X.rank then U i ⟨k.1, hk⟩ * √(σ ⟨k.1, hk⟩) else 0
+    if hk : k.val < X.rank then U i ⟨k.val, hk⟩ * √(σ ⟨k.val, hk⟩) else 0
   let R : Matrix n (Fin r) ℝ := Matrix.of fun j k ↦
-    if hk : k.1 < X.rank then V j ⟨k.1, hk⟩ * √(σ ⟨k.1, hk⟩) else 0
+    if hk : k.val < X.rank then V j ⟨k.val, hk⟩ * √(σ ⟨k.val, hk⟩) else 0
   refine ⟨L, R, ?_, ?_⟩
   · ext i j; conv_rhs => rw [hX, mul_diagonal_mul_transpose_apply]
     rw [Matrix.mul_apply]; simp only [Matrix.transpose_apply, L, R, Matrix.of_apply]
     rw [sum_fin_castLE hr _ fun k hk ↦ by simp [Nat.not_lt.mpr hk]]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
-    have hlt : (Fin.castLE hr l).1 < X.rank := l.isLt
+    have hlt : (Fin.castLE hr l).val < X.rank := l.isLt
     simp only [hlt, ↓reduceDIte,
-      show (⟨(Fin.castLE hr l).1, hlt⟩ : Fin X.rank) = l from Fin.ext rfl]
+      show (⟨(Fin.castLE hr l).val, hlt⟩ : Fin X.rank) = l from Fin.ext rfl]
     calc U i l * √(σ l) * (V j l * √(σ l)) = U i l * (√(σ l) * √(σ l)) * V j l := by ring
       _ = U i l * σ l * V j l := by rw [Real.mul_self_sqrt (hσ l).le]
   · have hnn : nuclearNorm X = ∑ l : Fin X.rank, σ l := by

@@ -50,6 +50,12 @@ compositions, together with sharpness witnesses over nontrivial commutative ring
 - `TauCeti.AInfinityFunctor.exists_isStrictlyUnital_and_not_isStrictlyUnital_nontrivial`:
   nontriviality witness exhibiting both a strictly unital and a non-strictly-unital endofunctor of
   a strictly unital `A∞` category over any nontrivial commutative ring.
+
+## References
+
+* Xabier García-Martínez, Andrea Montoli, Diana Rodelo, Tim Van der Linden, *A comparison
+  between weakly protomodular and protomodular objects in unital categories*, arXiv:2409.19076
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,7 +85,7 @@ private theorem apply_eq_zero_of_domDomRestrict_eq_zero {M N : Type*}
     · rw [not_not] at hj
       subst hj
       simp [hi]
-  have hval := MultilinearMap.congr_fun hrest (fun j : {j : Fin n // j ≠ i} ↦ x j.1)
+  have hval := MultilinearMap.congr_fun hrest (fun j : {j : Fin n // j ≠ i} ↦ x j.val)
   rw [MultilinearMap.domDomRestrict_apply, zero_apply] at hval
   rwa [← hx] at hval
 
@@ -592,10 +598,10 @@ theorem isStrictlyUnital_id {eB : ∀ X : C, homModule (R := R) X X} (hB : ℬ.S
 private theorem taylor_of_tprod_eq_component_twist {M N : Type*}
     [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
     {ℳ : AInfinityAlgebra R M} {𝒩 : AInfinityAlgebra R N}
-    (f : AInfinityHom ℳ 𝒩) (n : {n : ℕ // 0 < n}) (x : Fin n.1 → M) :
+    (f : AInfinityHom ℳ 𝒩) (n : {n : ℕ // 0 < n}) (x : Fin n.val → M) :
     f.taylor (of R M n (PiTensorProduct.tprod R x)) =
-      f.component n.1 fun i ↦ ℳ.grading.koszulTwist ((n.1 : ℤ) - 1 - i) (x i) := by
-  rw [f.component_apply n.1 n.2]
+      f.component n.val fun i ↦ ℳ.grading.koszulTwist ((n.val : ℤ) - 1 - i) (x i) := by
+  rw [f.component_apply n.val n.property]
   simp only [InternalGrading.koszulTwist_koszulTwist]
 
 private theorem IsStrictlyUnital.taylor_of_tprod_eq_zero
@@ -603,7 +609,7 @@ private theorem IsStrictlyUnital.taylor_of_tprod_eq_zero
     {eB : ∀ X : C, homModule (R := R) X X} {eC : ∀ Y : D, homModule (R := R) Y Y}
     {hB : ℬ.StrictUnit eB} {hC : 𝒞.StrictUnit eC}
     (hℱ : ℱ.IsStrictlyUnital hB hC) (U : C)
-    (n : {n : ℕ // 0 < n}) (hn : n.1 ≠ 1) (x : Fin n.1 → TotalHom R C)
+    (n : {n : ℕ // 0 < n}) (hn : n.val ≠ 1) (x : Fin n.val → TotalHom R C)
     (hx : ∃ i, x i = homInclusion U U (eB U)) :
     ℱ.toAInfinityHom.taylor (of R _ n (PiTensorProduct.tprod R x)) = 0 := by
   rw [taylor_of_tprod_eq_component_twist]
@@ -618,7 +624,7 @@ private theorem IsStrictlyUnital.inducedHom_taylor_of_tprod_eq_zero
     {eC : ∀ Y : D, homModule (R := R) Y Y} {eD : ∀ Z : E, homModule (R := R) Z Z}
     {hC : 𝒞.StrictUnit eC} {hD : 𝒟.StrictUnit eD}
     (h𝒢 : 𝒢.IsStrictlyUnital hC hD) (U : C)
-    (n : {n : ℕ // 0 < n}) (hn : n.1 ≠ 1) (x : Fin n.1 → TotalHom R (InducedQuiver D ℱ.obj))
+    (n : {n : ℕ // 0 < n}) (hn : n.val ≠ 1) (x : Fin n.val → TotalHom R (InducedQuiver D ℱ.obj))
     (hx : ∃ i, x i =
       homInclusion (R := R) (C := InducedQuiver D ℱ.obj) ⟨U⟩ ⟨U⟩ (eC (ℱ.obj U))) :
     (𝒢.inducedHom ℱ.obj).taylor (of R _ n (PiTensorProduct.tprod R x)) = 0 := by
@@ -628,11 +634,11 @@ private theorem IsStrictlyUnital.inducedHom_taylor_of_tprod_eq_zero
       (𝒞.induced ℱ.obj).toAInfinityAlgebra.grading.piece 0 := by
     rw [(𝒞.induced ℱ.obj).grading_eq, homInclusion_mem_totalGrading_piece_iff]
     exact hC.degree_zero (ℱ.obj U)
-  have hyi : (𝒞.induced ℱ.obj).toAInfinityAlgebra.grading.koszulTwist ((n.1 : ℤ) - 1 - i) (x i) =
+  have hyi : (𝒞.induced ℱ.obj).toAInfinityAlgebra.grading.koszulTwist ((n.val : ℤ) - 1 - i) (x i) =
       homInclusion (R := R) (C := InducedQuiver D ℱ.obj) ⟨U⟩ ⟨U⟩ (eC (ℱ.obj U)) := by
     rw [hi, (𝒞.induced ℱ.obj).toAInfinityAlgebra.grading.koszulTwist_apply_of_mem_zero hdeg]
   refine pathCompatible_eq_zero_of_eq_homInclusion
-    (𝒢.isPathCompatible_component_inducedHom ℱ.obj n.1) hyi fun X g hgi ↦ ?_
+    (𝒢.isPathCompatible_component_inducedHom ℱ.obj n.val) hyi fun X g hgi ↦ ?_
   rw [𝒢.component_inducedHom_homInclusion ℱ.obj X g]
   have hmap : homInclusion (ℱ.obj (X i.rev.castSucc).obj) (ℱ.obj (X i.rev.succ).obj) (g i) =
       homInclusion (ℱ.obj U) (ℱ.obj U) (eC (ℱ.obj U)) := by

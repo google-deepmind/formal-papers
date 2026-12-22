@@ -54,6 +54,11 @@ $R(u/\tau; -1/\tau)$ to $R(u; \tau)$ and $h(u; \tau)$.
 - `ModularForm.two_mul_zwegersR_zero_I`, `ModularForm.mordellIntegral_zero_I_re_pos`,
   `ModularForm.mordellIntegral_zero_I_ne_zero`, `ModularForm.zwegersR_zero_I_ne_zero`: concrete
   non-vacuity witnesses at $u = 0$, $\tau = i$.
+
+## References
+
+* G. Shibukawa, S. Tsuchimi, *A generalization of Zwegers' multivariable $μ$-function*,
+  arXiv:2503.11955 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -488,7 +493,7 @@ theorem eq_zero_of_differentiable_quasiperiodic_pow {m : ℕ} (hm : 0 < m) {ω :
         ω.jacobiOddTheta (u - c)) ^ m =
         (-1 : ℂ) ^ m * cexp (-π * I * (m : ℂ) * (ω : ℂ) - 2 * π * I * (m : ℂ) * (u - c)) *
           (ω.jacobiOddTheta (u - c)) ^ m := by
-      rw [neg_mul, neg_eq_neg_one_mul, ← mul_assoc, mul_pow, mul_pow, ← Complex.exp_nat_mul]
+      rw [neg_mul, neg_eq_neg_one_mul, ← mul_assoc, mul_pow, mul_pow, ← exp_natCast_mul]
       congr 2; congr 1; ring
     have hmult : c₂ * cexp (2 * π * I * (m : ℂ) * u + b) * ((-1 : ℂ) ^ m *
         cexp (-π * I * (m : ℂ) * (ω : ℂ) - 2 * π * I * (m : ℂ) * (u - c))) = 1 := by

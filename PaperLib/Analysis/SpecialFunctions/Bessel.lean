@@ -1,11 +1,26 @@
 module
 
 public import PaperLib.Analysis.RadonTransform.BesselZero
-public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric
+public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Balance
+public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.CircleOfConvergence
+public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Contiguous
+public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.CubeArgument
+public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
+public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Elementary
+public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
+public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.LargeParameter
+public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.ProductZeroOne
+public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Saalschutz
+public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Shift
+public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.SquareArgument
+public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Terminating
+public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.UnitArgumentThreeTerm
+public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.WellPoisedSums
 
-import PaperLib.Analysis.SpecialFunctions.Airy
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter
 
 /-!
 # Bessel Functions of the First Kind, Integrals, and Jacobi–Anger Series
@@ -38,9 +53,15 @@ bound, and the Laurent generating series, Jacobi–Anger expansion, Bessel's int
 * `Real.besselJ_eq_poisson_integral`, `Real.abs_besselJ_le_div_Gamma`: Poisson's integral
   representation and Gamma upper bound.
 * `Complex.hasSum_besselJ_mul_zpow`, `Complex.hasSum_jacobiAnger`,
-  `Complex.besselJ_int_eq_integral`, `Real.besselJ_int_eq_integral`, `Real.abs_besselJ_int_le_one`,
+  `Complex.summable_besselJ_int_norm`, `Complex.besselJ_int_eq_integral`,
+  `Real.besselJ_int_eq_integral`, `Real.abs_besselJ_int_le_one`,
   `Complex.hasSum_besselJ_sq`, `Real.hasSum_besselJ_sq`: Laurent generating function, Jacobi–Anger
-  series, Bessel's integral, uniform bound, and Neumann's identity.
+  series, absolute summability, Bessel's integral, uniform bound, and Neumann's identity.
+
+## References
+
+* R. B. Paris, *On some F\'ejer-type trigonometric sums*, arXiv:2012.01423 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -158,26 +179,7 @@ theorem deriv_besselJ_eq_sub_div (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
 theorem hasDerivAt_besselJ_int (n : ℤ) (z : ℂ) :
     HasDerivAt (besselJ n) ((besselJ ((n : ℂ) - 1) z - besselJ ((n : ℂ) + 1) z) / 2) z := by
   refine (analyticAt_besselJ_int n z).differentiableAt.hasDerivAt.congr_deriv ?_
-  by_cases hz : z ∈ slitPlane
-  · exact deriv_besselJ_eq_sub_div n hz
-  have him : z.im = 0 := by rw [mem_slitPlane_iff, not_or, not_ne_iff] at hz; exact hz.2
-  have hcontL : ContinuousAt (deriv (besselJ n)) z :=
-    (analyticAt_besselJ_int n z).deriv.continuousAt
-  have hcontR : ContinuousAt
-      (fun w : ℂ ↦ (besselJ ((n : ℂ) - 1) w - besselJ ((n : ℂ) + 1) w) / 2) z := by
-    rw [show (n : ℂ) - 1 = ((n - 1 : ℤ) : ℂ) by push_cast; ring,
-      show (n : ℂ) + 1 = ((n + 1 : ℤ) : ℂ) by push_cast; ring]
-    exact ((analyticAt_besselJ_int (n - 1) z).continuousAt.sub
-      (analyticAt_besselJ_int (n + 1) z).continuousAt).div_const 2
-  let seq : ℕ → ℂ := fun k ↦ z + (((k : ℝ) + 1)⁻¹ : ℂ) * I
-  have htend : Tendsto seq atTop (𝓝 z) := by
-    simpa [seq] using tendsto_const_nhds.add
-      (((Complex.continuous_ofReal.tendsto 0).comp
-        tendsto_one_div_add_atTop_nhds_zero_nat).mul_const I)
-  have hmem (k : ℕ) : seq k ∈ slitPlane :=
-    mem_slitPlane_iff.mpr (Or.inr (by simp [seq, him, Nat.cast_add_one_ne_zero]))
-  exact tendsto_nhds_unique (hcontL.tendsto.comp htend)
-    ((hcontR.tendsto.comp htend).congr fun k ↦ (deriv_besselJ_eq_sub_div (n : ℂ) (hmem k)).symm)
+  rw [← two_mul_deriv_besselJ_int n z]; ring
 
 /-- Symmetric derivative formula for `Complex.besselJ n` (`n : ℤ`) at every `z : ℂ`. -/
 theorem deriv_besselJ_int_eq_sub_div (n : ℤ) (z : ℂ) :
@@ -654,7 +656,7 @@ theorem hasSum_besselJ_mul_zpow (z : ℂ) {t : ℂ} (ht : t ≠ 0) :
   rcases hm with rfl | rfl
   · let e : ℕ ≃ {p : ℕ × ℕ // fib p = (m : ℤ)} :=
       { toFun := fun j ↦ ⟨(j + m, j), by dsimp [fib]; omega⟩
-        invFun := fun p ↦ p.1.2
+        invFun := fun p ↦ p.val.2
         left_inv := fun _ ↦ rfl
         right_inv := fun ⟨⟨k, j⟩, hkj⟩ ↦ Subtype.ext <| Prod.ext
           (by have hk : (k : ℤ) - j = m := hkj; dsimp; omega) rfl }
@@ -666,7 +668,7 @@ theorem hasSum_besselJ_mul_zpow (z : ℂ) {t : ℂ} (ht : t ≠ 0) :
       show ((j + m : ℕ) : ℤ) - j = m by omega, mul_comm ((j + m).factorial : ℂ)]
   · let e : ℕ ≃ {p : ℕ × ℕ // fib p = -(m : ℤ)} :=
       { toFun := fun j ↦ ⟨(j, j + m), by dsimp [fib]; omega⟩
-        invFun := fun p ↦ p.1.1
+        invFun := fun p ↦ p.val.1
         left_inv := fun _ ↦ rfl
         right_inv := fun ⟨⟨k, j⟩, hkj⟩ ↦ Subtype.ext <| Prod.ext rfl
           (by have hk : (k : ℤ) - j = -m := hkj; dsimp; omega) }
@@ -691,9 +693,10 @@ theorem hasSum_jacobiAnger (z : ℂ) (θ : ℝ) :
     linear_combination z * (exp ((θ : ℂ) * I) - exp (-((θ : ℂ) * I))) / 2 * I_sq
   rw [hexp] at h
   refine h.congr_fun fun n ↦ ?_
-  rw [← exp_int_mul]; congr 2; ring
+  rw [← exp_intCast_mul]; congr 2; ring
 
-private theorem summable_norm_besselJ_int (z : ℂ) :
+/-- Absolute summability of integer-order complex Bessel functions `∑_{n ∈ ℤ} ‖J_n(z)‖`. -/
+theorem summable_besselJ_int_norm (z : ℂ) :
     Summable fun n : ℤ ↦ ‖besselJ n z‖ := by
   have hnat : Summable fun m : ℕ ↦ ‖besselJ (m : ℂ) z‖ := by
     set C : ℝ := Real.exp ((‖z‖ / 2) ^ 2)
@@ -734,7 +737,7 @@ theorem besselJ_int_eq_integral (n : ℤ) (z : ℂ) :
     refine intervalIntegral.hasSum_integral_of_dominated_convergence
       (fun m _ ↦ ‖besselJ m z‖) (fun m ↦ by fun_prop)
       (fun m ↦ ae_of_all _ fun θ _ ↦ ?_)
-      (ae_of_all _ fun _ _ ↦ summable_norm_besselJ_int z)
+      (ae_of_all _ fun _ _ ↦ summable_besselJ_int_norm z)
       intervalIntegrable_const (ae_of_all _ fun θ _ ↦ ?_)
     · rw [norm_mul, show ((m - n : ℤ) : ℂ) * θ * I = (((m - n : ℤ) * θ : ℝ) : ℂ) * I by
         push_cast; ring, norm_exp_ofReal_mul_I, mul_one]
@@ -757,7 +760,7 @@ theorem besselJ_int_eq_integral (n : ℤ) (z : ℂ) :
 /-- **Neumann's quadratic addition identity (complex form)**: `∑_{n ∈ ℤ} J_n(z)^2 = 1`. -/
 theorem hasSum_besselJ_sq (z : ℂ) :
     HasSum (fun n : ℤ ↦ (besselJ n z) ^ 2) 1 := by
-  have hsn := summable_norm_besselJ_int z
+  have hsn := summable_besselJ_int_norm z
   have hsn2 : Summable fun p : ℤ × ℤ ↦ ‖besselJ p.1 z‖ * ‖besselJ p.2 z‖ :=
     Summable.mul_of_nonneg hsn hsn (fun _ ↦ norm_nonneg _) (fun _ ↦ norm_nonneg _)
   have hdom : HasSum (fun p : ℤ × ℤ ↦ ∫ θ in (-Real.pi)..Real.pi,

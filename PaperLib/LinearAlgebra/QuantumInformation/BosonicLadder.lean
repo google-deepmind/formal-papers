@@ -51,6 +51,11 @@ Hadamard and Pauli matrix gates.
   `QuantumInformation.pauliYMat_mem_unitaryGroup`:
   single-qubit Hadamard and complexified Pauli unitary gates, together with `[Nontrivial]`
   Hermitian, unitary, and anharmonicity separation witnesses.
+
+## References
+
+* Ryan H. Vogt, N. Anders Petersson, *Binary Optimal Control Of Single-Flux-Quantum Pulse
+  Sequences*, arXiv:2106.10329 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

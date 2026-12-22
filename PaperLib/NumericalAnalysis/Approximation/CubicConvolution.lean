@@ -86,6 +86,12 @@ interpolant on $\mathbb{Z}^2$:
   `CubicConvolution.abs_bicubicConv2D_neg_half_le`
 * Concrete positive and negative witnesses for quadratic/linear/cubic reproduction, non-$C^2$
   regularity at $a = -1/2$, and sharpness of the $25/16$ bicubic Lebesgue constant.
+
+## References
+
+* Shuzhi Xu, Yifan Guo, Hiroki Kawabe, Kentaro Yaji, *Data-driven multifidelity and multiscale
+  topology optimization based on phasor-based evolutionary de-homogenization*, arXiv:2510.08830
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

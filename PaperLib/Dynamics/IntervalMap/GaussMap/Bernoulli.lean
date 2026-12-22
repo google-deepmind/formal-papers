@@ -9,7 +9,8 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Measure.MeasuredSets
 import TauCeti.MeasureTheory.MeasurableSpace.Finpartition
-import TauCeti.Probability.Ergodic.BernoulliShift
+import TauCeti.Probability.Ergodic.Bernoulli.Action
+import TauCeti.Probability.Ergodic.Bernoulli.Shift
 
 /-!
 # Continued-Fraction Bernoulli Measures and Typical Cylinders
@@ -45,6 +46,11 @@ $K_{B_0} \subseteq \mathbb{I} = (0, 1) \setminus \mathbb{Q}$:
   `kolmogorovSinaiEntropy_gaussMap_cfBernoulliMeasure`,
   `toReal_kolmogorovSinaiEntropy_gaussMap_cfBernoulliMeasure`.
 - `exists_typical_cylinders_of_ergodic`.
+
+## References
+
+* Hiroki Takahasi, *Hausdorff dimension of sets with restricted, slowly growing partial
+  quotients*, arXiv:2111.02694 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -63,7 +69,7 @@ sequence (`0 ↦ 1`, `k + 1 ↦ (ω k).1`). -/
 @[simp]
 def seqOfCode {B₀ : Finset ℕ} (ω : ℕ → B₀) : ℕ → ℕ
   | 0 => 1
-  | k + 1 => (ω k).1
+  | k + 1 => (ω k).val
 
 /-- Extends a finite length-`n` word `w : Fin n → ℕ` to a `1`-indexed sequence (`k ↦ w (k - 1)`
 for `1 ≤ k ≤ n`, and `1` elsewhere). -/
@@ -74,7 +80,7 @@ private lemma one_le_seqOfCode {B₀ : Finset ℕ} (hB₀ : ∀ k ∈ B₀, 1 �
     1 ≤ seqOfCode ω i := by
   cases i with
   | zero => exact le_rfl
-  | succ k => exact hB₀ (ω k).1 (ω k).2
+  | succ k => exact hB₀ (ω k).val (ω k).property
 
 private lemma infEvalInt_congr_pos (a₀ : ℤ) {a b : ℕ → ℕ}
     (ha : ∀ i, 1 ≤ i → 1 ≤ a i) (hb : ∀ i, 1 ≤ i → 1 ≤ b i)
@@ -97,10 +103,10 @@ private lemma one_le_extendFinWord {n : ℕ} {w : Fin n → ℕ} (hw : ∀ i, 1 
 /-- Evaluating `extendFinWord w` at a valid `1`-indexed position `i.1 + 1` recovers `w i`. -/
 @[simp]
 theorem extendFinWord_apply {n : ℕ} (w : Fin n → ℕ) (i : Fin n) :
-    extendFinWord w (i.1 + 1) = w i := by
+    extendFinWord w (i.val + 1) = w i := by
   unfold extendFinWord; split_ifs with h
   · congr 1
-  · exfalso; exact h ⟨Nat.succ_pos i.1, i.2⟩
+  · exfalso; exact h ⟨Nat.succ_pos i.val, i.isLt⟩
 
 private lemma cfDigit_iterate_gaussMap (x : ℝ) (j m : ℕ) :
     cfDigit (gaussMap^[j] x) (m + 1) = cfDigit x (j + m + 1) := by
@@ -138,9 +144,9 @@ private lemma measurable_gaussDigitFiber (B₀ : Finset ℕ) :
   let s : Set ℝ := {x : ℝ | x ∈ irrationalUnitInterval ∧ cfDigit x 1 ∈ B₀}
   have hpred : MeasurableSet s :=
     measurableSet_irrationalUnitInterval.inter ((measurable_cfDigit_pos le_rfl) B₀.measurableSet)
-  have hthen : Measurable (fun y : s ↦ (some ⟨cfDigit y.1 1, y.2.2⟩ : Option B₀)) :=
+  have hthen : Measurable (fun y : s ↦ (some ⟨cfDigit y.val 1, y.property.2⟩ : Option B₀)) :=
     (measurable_of_countable some).comp
-      (((measurable_cfDigit_pos le_rfl).comp measurable_subtype_coe).subtype_mk)
+      (((measurable_cfDigit_pos le_rfl).comp measurable_subtypeVal).subtype_mk)
   have heq : gaussDigitFiber B₀ =
       fun x ↦ if hx : x ∈ s then (some ⟨cfDigit x 1, hx.2⟩ : Option B₀) else none := by
     ext x; rfl
@@ -178,7 +184,7 @@ theorem cfCodingMap_mem_irrationalUnitInterval {B₀ : Finset ℕ} (hB₀ : ∀ 
 /-- For `1 ≤ n`, the `n`-th partial quotient of `cfCodingMap B₀ ω` is `(ω (n - 1)).1`. -/
 theorem cfDigit_cfCodingMap {B₀ : Finset ℕ} (hB₀ : ∀ k ∈ B₀, 1 ≤ k)
     (ω : ℕ → B₀) {n : ℕ} (hn : 1 ≤ n) :
-    cfDigit (cfCodingMap B₀ ω) n = (ω (n - 1)).1 := by
+    cfDigit (cfCodingMap B₀ ω) n = (ω (n - 1)).val := by
   rw [cfCodingMap_def, cfDigit_infEvalInt_zero (fun i _ ↦ one_le_seqOfCode hB₀ ω i) hn]
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
   rfl
@@ -288,7 +294,7 @@ theorem cfCodingLimitSet_eq {B₀ : Finset ℕ} (hB₀ : ∀ k ∈ B₀, 1 ≤ k
   · rintro ⟨ω, rfl⟩
     refine ⟨cfCodingMap_mem_irrationalUnitInterval hB₀ ω, fun n hn ↦ ?_⟩
     rw [cfDigit_cfCodingMap hB₀ ω hn]
-    exact (ω (n - 1)).2
+    exact (ω (n - 1)).property
   · rintro ⟨hx, hxB⟩
     let ω : ℕ → B₀ := fun k ↦ ⟨cfDigit x (k + 1), hxB (k + 1) (by omega)⟩
     refine ⟨ω, ?_⟩
@@ -370,7 +376,7 @@ theorem cfBernoulliMeasure_cylinder_of_mem {B₀ : Finset ℕ} (hB₀ : ∀ k �
     (p : Measure B₀) [IsProbabilityMeasure p] {n : ℕ} {w : ℕ → ℕ}
     (hw : ∀ j, 1 ≤ j → j ≤ n → w j ∈ B₀) :
     cfBernoulliMeasure B₀ p (cylinder w n) =
-      ∏ j : Fin n, p {⟨w (j.1 + 1), hw (j.1 + 1) (by omega) j.2⟩} := by
+      ∏ j : Fin n, p {⟨w (j.val + 1), hw (j.val + 1) (by omega) j.isLt⟩} := by
   rw [cfBernoulliMeasure_def,
     Measure.map_apply (continuous_cfCodingMap hB₀).measurable (measurableSet_cylinder w n)]
   have hw1 : ∀ j, 1 ≤ j → j ≤ n → 1 ≤ w j := fun j h1 h2 ↦ hB₀ (w j) (hw j h1 h2)
@@ -399,7 +405,7 @@ theorem cfBernoulliMeasure_cylinder_of_mem {B₀ : Finset ℕ} (hB₀ : ∀ k �
   rw [hpre, Measure.infinitePi_pi (fun _ : ℕ ↦ p) (fun _ _ ↦ MeasurableSet.of_discrete),
     ← Fin.prod_univ_eq_prod_range]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
-  rw [dite_eq_left j.2]
+  rw [dite_eq_left j.isLt]
 
 /-- If `w : ℕ → ℕ` has `1 ≤ w j` for `1 ≤ j ≤ n` but some digit lies outside `B₀`, then
 `cfBernoulliMeasure B₀ p (cylinder w n) = 0`. -/
@@ -420,15 +426,15 @@ theorem cfBernoulliMeasure_cylinder_of_not_forall {B₀ : Finset ℕ} (hB₀ : �
     refine hw fun j hj1 hjn ↦ ?_
     have hdj := hdig j hj1 hjn
     rw [cfDigit_cfCodingMap hB₀ ω hj1] at hdj
-    exact hdj ▸ (ω (j - 1)).2
+    exact hdj ▸ (ω (j - 1)).property
   rw [hpre, measure_empty]
 
 /-- Measure of a `1`-cylinder `cylinder (fun _ ↦ k) 1` for `k ∈ B₀`. -/
 theorem cfBernoulliMeasure_cylinder_one {B₀ : Finset ℕ} (hB₀ : ∀ k ∈ B₀, 1 ≤ k)
     (p : Measure B₀) [IsProbabilityMeasure p] (k : B₀) :
-    cfBernoulliMeasure B₀ p (cylinder (fun _ ↦ k.1) 1) = p {k} := by
-  have h := cfBernoulliMeasure_cylinder_of_mem hB₀ p (n := 1) (w := fun _ ↦ k.1)
-    (fun _ _ _ ↦ k.2)
+    cfBernoulliMeasure B₀ p (cylinder (fun _ ↦ k.val) 1) = p {k} := by
+  have h := cfBernoulliMeasure_cylinder_of_mem hB₀ p (n := 1) (w := fun _ ↦ k.val)
+    (fun _ _ _ ↦ k.property)
   simpa using h
 
 /-- `cfBernoulliMeasure B₀ p` is `gaussMap`-invariant. -/
@@ -498,16 +504,16 @@ theorem kolmogorovSinaiEntropy_gaussMap_cfBernoulliMeasure {B₀ : Finset ℕ}
       intro ω
       have hx := cfCodingMap_mem_irrationalUnitInterval hB₀ ω
       have hd := cfDigit_cfCodingMap hB₀ ω (n := 1) le_rfl
-      have hd0 : cfDigit (cfCodingMap B₀ ω) 1 = (ω 0).1 := by simpa using hd
+      have hd0 : cfDigit (cfCodingMap B₀ ω) 1 = (ω 0).val := by simpa using hd
       simp only [gaussDigitFiber]
-      rw [dite_eq_left ⟨hx, hd0 ▸ (ω 0).2⟩, Option.some.injEq]
+      rw [dite_eq_left ⟨hx, hd0 ▸ (ω 0).property⟩, Option.some.injEq]
       exact Subtype.ext hd0
     ext B
     simp only [Finpartition.mem_parts_preimage_iff, P, Q₀, gaussDigitPartition,
       Finpartition.mem_ofFibers_parts]
     refine ⟨?_, ?_⟩
     · rintro ⟨hBne, -, ⟨x, rfl⟩, rfl⟩
-      obtain ⟨ω, hω⟩ := Set.nonempty_iff_ne_empty.mpr hBne
+      obtain ⟨ω, hω⟩ := Set.ne_empty_iff_nonempty.mp hBne
       refine ⟨ω, ?_⟩
       ext η
       simp only [Set.mem_preimage, Set.mem_singleton_iff] at hω ⊢
@@ -515,7 +521,7 @@ theorem kolmogorovSinaiEntropy_gaussMap_cfBernoulliMeasure {B₀ : Finset ℕ}
       rw [hcomp ω] at hω
       exact hω ▸ Iff.rfl
     · rintro ⟨ω, rfl⟩
-      refine ⟨Set.nonempty_iff_ne_empty.mp ⟨ω, rfl⟩,
+      refine ⟨Set.ne_empty_iff_nonempty.mpr ⟨ω, rfl⟩,
         gaussDigitFiber B₀ ⁻¹' {gaussDigitFiber B₀ (cfCodingMap B₀ ω)},
         ⟨cfCodingMap B₀ ω, rfl⟩, ?_⟩
       ext η
@@ -543,14 +549,14 @@ theorem kolmogorovSinaiEntropy_gaussMap_cfBernoulliMeasure {B₀ : Finset ℕ}
         simp only [Finpartition.mem_parts_preimage_iff, R, Finpartition.mem_ofFibers_parts]
         refine ⟨?_, ?_⟩
         · rintro ⟨hBne, -, ⟨ω₀, rfl⟩, rfl⟩
-          obtain ⟨ω, hω⟩ := Set.nonempty_iff_ne_empty.mpr hBne
+          obtain ⟨ω, hω⟩ := Set.ne_empty_iff_nonempty.mp hBne
           refine ⟨ω, ?_⟩
           ext η
           simp only [Set.mem_preimage, Set.mem_singleton_iff,
             TauCeti.Probability.shift_iterate_apply, zero_add] at hω ⊢
           exact hω ▸ Iff.rfl
         · rintro ⟨ω, rfl⟩
-          refine ⟨Set.nonempty_iff_ne_empty.mp ⟨ω, rfl⟩,
+          refine ⟨Set.ne_empty_iff_nonempty.mpr ⟨ω, rfl⟩,
             (fun η : ℕ → B₀ ↦ η 0) ⁻¹' {ω j}, ⟨fun _ ↦ ω j, rfl⟩, ?_⟩
           ext η
           simp [TauCeti.Probability.shift_iterate_apply]
@@ -593,11 +599,11 @@ end BernoulliMeasures
 section TypicalCylinders
 
 private noncomputable def fiberAtomOfWord {B₀ : Finset ℕ} (n : ℕ) (w : Fin n → B₀) : Set ℝ :=
-  ⋂ j : Fin n, (gaussMap^[j.1]) ⁻¹' (gaussDigitFiber B₀ ⁻¹' {some (w j)})
+  ⋂ j : Fin n, (gaussMap^[j.val]) ⁻¹' (gaussDigitFiber B₀ ⁻¹' {some (w j)})
 
 private lemma mem_fiberAtomOfWord_iff {B₀ : Finset ℕ} {n : ℕ} {w : Fin n → B₀} {x : ℝ} :
     x ∈ fiberAtomOfWord n w ↔
-      ∀ j : Fin n, gaussDigitFiber B₀ (gaussMap^[j.1] x) = some (w j) := by
+      ∀ j : Fin n, gaussDigitFiber B₀ (gaussMap^[j.val] x) = some (w j) := by
   simp [fiberAtomOfWord]
 
 private lemma fiberAtomOfWord_mem_dynamicalRefinement {B₀ : Finset ℕ} :
@@ -606,7 +612,7 @@ private lemma fiberAtomOfWord_mem_dynamicalRefinement {B₀ : Finset ℕ} :
   | 0, w, ⟨x₀, _⟩ => by
     have hatom : fiberAtomOfWord 0 w = Set.univ := by ext x; simp [fiberAtomOfWord]
     rw [hatom, Finpartition.dynamicalRefinement_zero,
-      Finpartition.parts_top (Set.nonempty_iff_ne_empty.mp ⟨x₀, Set.mem_univ x₀⟩)]
+      Finpartition.parts_top (Set.ne_empty_iff_nonempty.mpr ⟨x₀, Set.mem_univ x₀⟩)]
     exact Finset.mem_singleton_self _
   | n + 1, w, ⟨x₀, hx₀⟩ => by
     let wTail : Fin n → B₀ := fun j ↦ w j.succ
@@ -631,10 +637,10 @@ private lemma fiberAtomOfWord_mem_dynamicalRefinement {B₀ : Finset ℕ} :
     have htail_part : gaussMap ⁻¹' (fiberAtomOfWord n wTail) ∈
         (((gaussDigitPartition B₀).dynamicalRefinement gaussMap n).preimage gaussMap).parts :=
       Finpartition.mem_parts_preimage_iff.mpr
-        ⟨Set.nonempty_iff_ne_empty.mp ⟨x₀, hx₀_split.2⟩, fiberAtomOfWord n wTail, ih, rfl⟩
+        ⟨Set.ne_empty_iff_nonempty.mpr ⟨x₀, hx₀_split.2⟩, fiberAtomOfWord n wTail, ih, rfl⟩
     rw [hsplit, Finpartition.dynamicalRefinement_succ, Finpartition.parts_inf,
       Finset.mem_erase, Finset.mem_image]
-    exact ⟨Set.nonempty_iff_ne_empty.mp ⟨x₀, hx₀_split⟩,
+    exact ⟨Set.ne_empty_iff_nonempty.mpr ⟨x₀, hx₀_split⟩,
       (gaussDigitFiber B₀ ⁻¹' {some (w 0)}, gaussMap ⁻¹' (fiberAtomOfWord n wTail)),
       Finset.mem_product.mpr ⟨hhead_part, htail_part⟩, rfl⟩
 
@@ -691,14 +697,14 @@ theorem exists_typical_cylinders_of_ergodic {B₀ : Finset ℕ} (hB₀ : ∀ k �
   have hK_pos : ∀ x ∈ K, ∀ m : ℕ, 1 ≤ m → 1 ≤ cfDigit x m := fun x hx m hm ↦
     hB₀ _ (hK_dig x hx m hm)
   have hatom_inter_K : ∀ (n : ℕ) (w : Fin n → B₀),
-      fiberAtomOfWord n w ∩ K = cylinder (extendFinWord fun i ↦ (w i).1) n ∩ K := by
+      fiberAtomOfWord n w ∩ K = cylinder (extendFinWord fun i ↦ (w i).val) n ∩ K := by
     intro n w
     ext x
     simp only [Set.mem_inter_iff, mem_fiberAtomOfWord_iff]
     refine ⟨fun ⟨hatom, hxK⟩ ↦ ⟨?_, hxK⟩, fun ⟨hcyl, hxK⟩ ↦ ⟨?_, hxK⟩⟩
     · obtain ⟨hx01, hxirr⟩ := mem_irrationalUnitInterval_iff.mp (hK_irr x hxK)
       rw [mem_cylinder_iff_of_irrational (Ioo_subset_Ico_self hx01) hxirr
-        (fun _ _ _ ↦ one_le_extendFinWord (fun i ↦ hB₀ (w i).1 (w i).2) _)]
+        (fun _ _ _ ↦ one_le_extendFinWord (fun i ↦ hB₀ (w i).val (w i).property) _)]
       intro m hm1 hmn
       obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hm1
       have hj_eq := hatom ⟨j, by omega⟩
@@ -711,35 +717,35 @@ theorem exists_typical_cylinders_of_ergodic {B₀ : Finset ℕ} (hB₀ : ∀ k �
         simp only [gaussDigitFiber]
         rw [dite_eq_left ⟨hK_irr _ hjK, hK_dig _ hjK 1 le_rfl⟩]
       rw [hj_fiber, Option.some.injEq, Subtype.ext_iff] at hj_eq
-      have hj_eq' : cfDigit (gaussMap^[j] x) 1 = (w ⟨j, by omega⟩).1 := hj_eq
+      have hj_eq' : cfDigit (gaussMap^[j] x) 1 = (w ⟨j, by omega⟩).val := hj_eq
       have hdig_shift : cfDigit (gaussMap^[j] x) 1 = cfDigit x (j + 1) :=
         cfDigit_iterate_gaussMap x j 0
-      rw [← hdig_shift, hj_eq', ← extendFinWord_apply (fun i ↦ (w i).1) ⟨j, by omega⟩]
+      rw [← hdig_shift, hj_eq', ← extendFinWord_apply (fun i ↦ (w i).val) ⟨j, by omega⟩]
     · intro j
       obtain ⟨hx01, hxirr⟩ := mem_irrationalUnitInterval_iff.mp (hK_irr x hxK)
-      have hjK : gaussMap^[j.1] x ∈ K := Set.mem_iInter.mpr fun r ↦ by
-        have := Set.mem_iInter.mp hxK (r + j.1)
+      have hjK : gaussMap^[j.val] x ∈ K := Set.mem_iInter.mpr fun r ↦ by
+        have := Set.mem_iInter.mp hxK (r + j.val)
         simp only [Set.mem_preimage, Function.iterate_add_apply] at this
         exact this
       have hdig := (mem_cylinder_iff_of_irrational (Ioo_subset_Ico_self hx01) hxirr
-        (fun _ _ _ ↦ one_le_extendFinWord (fun i ↦ hB₀ (w i).1 (w i).2) _)).mp hcyl
-        (j.1 + 1) (by omega) j.2
-      rw [extendFinWord_apply (fun i ↦ (w i).1) j] at hdig
-      have hdig_shift : cfDigit (gaussMap^[j.1] x) 1 = (w j).1 := by
-        have h0 : cfDigit (gaussMap^[j.1] x) 1 = cfDigit x (j.1 + 1) :=
-          cfDigit_iterate_gaussMap x j.1 0
+        (fun _ _ _ ↦ one_le_extendFinWord (fun i ↦ hB₀ (w i).val (w i).property) _)).mp hcyl
+        (j.val + 1) (by omega) j.isLt
+      rw [extendFinWord_apply (fun i ↦ (w i).val) j] at hdig
+      have hdig_shift : cfDigit (gaussMap^[j.val] x) 1 = (w j).val := by
+        have h0 : cfDigit (gaussMap^[j.val] x) 1 = cfDigit x (j.val + 1) :=
+          cfDigit_iterate_gaussMap x j.val 0
         exact h0.trans hdig
       simp only [gaussDigitFiber]
       rw [dite_eq_left ⟨hK_irr _ hjK, hK_dig _ hjK 1 le_rfl⟩, Option.some.injEq]
       exact Subtype.ext hdig_shift
   have hmeas_atom_eq : ∀ (n : ℕ) (w : Fin n → B₀),
-      μ.real (fiberAtomOfWord n w) = μ.real (cylinder (extendFinWord fun i ↦ (w i).1) n) := by
+      μ.real (fiberAtomOfWord n w) = μ.real (cylinder (extendFinWord fun i ↦ (w i).val) n) := by
     intro n w
     have h1 : μ (fiberAtomOfWord n w) = μ (fiberAtomOfWord n w ∩ K) :=
       (measure_inter_add_sdiff (fiberAtomOfWord n w) hK_meas).symm.trans <| by
         rw [measure_mono_null (Set.sdiff_subset_compl _ _) hK_compl, add_zero]
-    have h2 : μ (cylinder (extendFinWord fun i ↦ (w i).1) n) =
-        μ (cylinder (extendFinWord fun i ↦ (w i).1) n ∩ K) :=
+    have h2 : μ (cylinder (extendFinWord fun i ↦ (w i).val) n) =
+        μ (cylinder (extendFinWord fun i ↦ (w i).val) n ∩ K) :=
       (measure_inter_add_sdiff _ hK_meas).symm.trans <| by
         rw [measure_mono_null (Set.sdiff_subset_compl _ _) hK_compl, add_zero]
     simp only [Measure.real, h1, h2, hatom_inter_K]
@@ -797,7 +803,7 @@ theorem exists_typical_cylinders_of_ergodic {B₀ : Finset ℕ} (hB₀ : ∀ k �
         MeasurableSet[mGenInf] B' ∧ μ ((Ioo a b) ∆ B') = 0 := by
       intro a b
       let piece (m : ℕ) : Set ℝ :=
-        ⋃ (w : Fin (m + 1) → B₀) (_ : cylinder (extendFinWord fun i ↦ (w i).1) (m + 1) ⊆ Ioo a b),
+        ⋃ (w : Fin (m + 1) → B₀) (_ : cylinder (extendFinWord fun i ↦ (w i).val) (m + 1) ⊆ Ioo a b),
           fiberAtomOfWord (m + 1) w
       have hpiece_meas (m : ℕ) : MeasurableSet[mGenInf] (piece m) := by
         refine @MeasurableSet.iUnion ℝ _ mGenInf _ _ fun w ↦
@@ -814,39 +820,39 @@ theorem exists_typical_cylinders_of_ergodic {B₀ : Finset ℕ} (hB₀ : ∀ k �
           · obtain ⟨r, hr_pos, hr_ball⟩ := Metric.isOpen_iff.mp isOpen_Ioo x hxab
             obtain ⟨m, hm⟩ := exists_nat_one_div_lt hr_pos
             let w : Fin (m + 1) → B₀ := fun i ↦
-              ⟨cfDigit x (i.1 + 1), hK_dig x hxK (i.1 + 1) (by omega)⟩
+              ⟨cfDigit x (i.val + 1), hK_dig x hxK (i.val + 1) (by omega)⟩
             have hcongr : ∀ j, 1 ≤ j → j ≤ m + 1 →
-                extendFinWord (fun i ↦ (w i).1) j = cfDigit x j := by
+                extendFinWord (fun i ↦ (w i).val) j = cfDigit x j := by
               intro j hj1 hjn
               obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hj1
-              exact extendFinWord_apply (fun i ↦ (w i).1) ⟨k, by omega⟩
+              exact extendFinWord_apply (fun i ↦ (w i).val) ⟨k, by omega⟩
             have hw_pos : ∀ j, 1 ≤ j → j ≤ m + 1 →
-                1 ≤ extendFinWord (fun i ↦ (w i).1) j :=
+                1 ≤ extendFinWord (fun i ↦ (w i).val) j :=
               fun j h1 h2 ↦ (hcongr j h1 h2) ▸ hK_pos x hxK j h1
-            have hx_cyl : x ∈ cylinder (extendFinWord fun i ↦ (w i).1) (m + 1) := by
+            have hx_cyl : x ∈ cylinder (extendFinWord fun i ↦ (w i).val) (m + 1) := by
               rw [cylinder_congr hcongr,
                 mem_cylinder_iff_of_irrational (Ioo_subset_Ico_self hx01) hxirr
                   (fun j h1 _ ↦ hK_pos x hxK j h1)]
               intro _ _ _; rfl
-            have hcyl_sub : cylinder (extendFinWord fun i ↦ (w i).1) (m + 1) ⊆ Ioo a b := by
+            have hcyl_sub : cylinder (extendFinWord fun i ↦ (w i).val) (m + 1) ⊆ Ioo a b := by
               intro y hy
               refine hr_ball ?_
               rw [Metric.mem_ball]
               have hdist : dist y x ≤
-                  Metric.diam (cylinder (extendFinWord fun i ↦ (w i).1) (m + 1)) :=
+                  Metric.diam (cylinder (extendFinWord fun i ↦ (w i).val) (m + 1)) :=
                 Metric.dist_le_diam_of_mem (isBounded_cylinder _ _) hy hx_cyl
-              have hdiam : Metric.diam (cylinder (extendFinWord fun i ↦ (w i).1) (m + 1)) ≤
+              have hdiam : Metric.diam (cylinder (extendFinWord fun i ↦ (w i).val) (m + 1)) ≤
                   1 / ((m : ℝ) + 1) ^ 2 := by
                 refine (diam_cylinder_le_one_div_sq hw_pos).trans ?_
                 have hden :
-                    ((m : ℝ) + 1) ≤ (cfDenSeq (extendFinWord fun i ↦ (w i).1) (m + 1) : ℝ) := by
+                    ((m : ℝ) + 1) ≤ (cfDenSeq (extendFinWord fun i ↦ (w i).val) (m + 1) : ℝ) := by
                   exact_mod_cast le_cfDenSeq hw_pos
                 exact one_div_le_one_div_of_le (by positivity) (by nlinarith)
               have hsq : 1 / ((m : ℝ) + 1) ^ 2 ≤ 1 / ((m : ℝ) + 1) :=
                 one_div_le_one_div_of_le (by positivity) (by nlinarith [Nat.cast_nonneg (α := ℝ) m])
               exact lt_of_le_of_lt (hdist.trans (hdiam.trans hsq)) hm
             refine Set.mem_iUnion.mpr ⟨m, Set.mem_iUnion₂.mpr ⟨w, hcyl_sub, ?_⟩⟩
-            have hx_inter : x ∈ cylinder (extendFinWord fun i ↦ (w i).1) (m + 1) ∩ K :=
+            have hx_inter : x ∈ cylinder (extendFinWord fun i ↦ (w i).val) (m + 1) ∩ K :=
               ⟨hx_cyl, hxK⟩
             rw [← hatom_inter_K (m + 1) w] at hx_inter
             exact hx_inter.1
@@ -912,12 +918,12 @@ theorem exists_typical_cylinders_of_ergodic {B₀ : Finset ℕ} (hB₀ : ∀ k �
   have hae_pos_cyl : ∀ᵐ x ∂μ, ∀ n : ℕ, 1 ≤ n →
       0 < μ.real (cylinder (cfDigit x) n) := by
     have hcount : ∀ᵐ x ∂μ, ∀ p : (Σ n : ℕ, Fin n → B₀),
-        μ.real (cylinder (extendFinWord fun i ↦ (p.2 i).1) p.1) = 0 →
-          x ∉ cylinder (extendFinWord fun i ↦ (p.2 i).1) p.1 := by
+        μ.real (cylinder (extendFinWord fun i ↦ (p.2 i).val) p.1) = 0 →
+          x ∉ cylinder (extendFinWord fun i ↦ (p.2 i).val) p.1 := by
       rw [ae_all_iff]
       intro p
-      by_cases h0 : μ.real (cylinder (extendFinWord fun i ↦ (p.2 i).1) p.1) = 0
-      · have hmeas0 : μ (cylinder (extendFinWord fun i ↦ (p.2 i).1) p.1) = 0 :=
+      by_cases h0 : μ.real (cylinder (extendFinWord fun i ↦ (p.2 i).val) p.1) = 0
+      · have hmeas0 : μ (cylinder (extendFinWord fun i ↦ (p.2 i).val) p.1) = 0 :=
           (measureReal_eq_zero_iff (measure_ne_top μ _)).mp h0
         filter_upwards [compl_mem_ae_iff.mpr hmeas0] with x hx _ using hx
       · exact Eventually.of_forall fun _ hfalse ↦ absurd hfalse h0
@@ -925,14 +931,14 @@ theorem exists_typical_cylinders_of_ergodic {B₀ : Finset ℕ} (hB₀ : ∀ k �
     filter_upwards [hK_ae, hcount] with x hxK hcnt n hn
     have hne0 : μ.real (cylinder (cfDigit x) n) ≠ 0 := by
       intro h0
-      let w : Fin n → B₀ := fun i ↦ ⟨cfDigit x (i.1 + 1), hK_dig x hxK (i.1 + 1) (by omega)⟩
-      have hcongr : ∀ j, 1 ≤ j → j ≤ n → extendFinWord (fun i ↦ (w i).1) j = cfDigit x j := by
+      let w : Fin n → B₀ := fun i ↦ ⟨cfDigit x (i.val + 1), hK_dig x hxK (i.val + 1) (by omega)⟩
+      have hcongr : ∀ j, 1 ≤ j → j ≤ n → extendFinWord (fun i ↦ (w i).val) j = cfDigit x j := by
         intro j hj1 hjn
         obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hj1
-        exact extendFinWord_apply (fun i ↦ (w i).1) ⟨k, by omega⟩
-      have h0' : μ.real (cylinder (extendFinWord fun i ↦ (w i).1) n) = 0 := by
+        exact extendFinWord_apply (fun i ↦ (w i).val) ⟨k, by omega⟩
+      have h0' : μ.real (cylinder (extendFinWord fun i ↦ (w i).val) n) = 0 := by
         rwa [cylinder_congr hcongr]
-      have hx_in : x ∈ cylinder (extendFinWord fun i ↦ (w i).1) n := by
+      have hx_in : x ∈ cylinder (extendFinWord fun i ↦ (w i).val) n := by
         obtain ⟨hx01, hxirr⟩ := mem_irrationalUnitInterval_iff.mp (hK_irr x hxK)
         rw [cylinder_congr hcongr,
           mem_cylinder_iff_of_irrational (Ioo_subset_Ico_self hx01) hxirr
@@ -968,13 +974,13 @@ theorem exists_typical_cylinders_of_ergodic {B₀ : Finset ℕ} (hB₀ : ∀ k �
       let f_fin : (Fin n → ℕ) → ℝ := fun w ↦ μ.real (cylinder (extendFinWord w) n)
       have hf_fin : Measurable f_fin := measurable_of_countable f_fin
       have heq : (fun x : ℝ ↦ μ.real (cylinder (cfDigit x) n)) =
-          fun x : ℝ ↦ f_fin (fun i : Fin n ↦ cfDigit x (i.1 + 1)) := by
+          fun x : ℝ ↦ f_fin (fun i : Fin n ↦ cfDigit x (i.val + 1)) := by
         ext x
         dsimp only [f_fin]
         congr 1
         refine cylinder_congr fun j hj1 hjn ↦ ?_
         obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hj1
-        exact (extendFinWord_apply (fun i : Fin n ↦ cfDigit x (i.1 + 1)) ⟨k, by omega⟩).symm
+        exact (extendFinWord_apply (fun i : Fin n ↦ cfDigit x (i.val + 1)) ⟨k, by omega⟩).symm
       rw [heq]
       exact hf_fin.comp (Measurable.of_eval fun i ↦ measurable_cfDigit_pos (by omega))
     have hmeas_birk : Measurable (birkLog n) :=
@@ -1002,13 +1008,13 @@ theorem exists_typical_cylinders_of_ergodic {B₀ : Finset ℕ} (hB₀ : ∀ k �
       dsimp only [h]
       rw [hKS_eq]
       refine hsmb.congr' ((eventually_ge_atTop 1).mono fun n hn ↦ ?_)
-      let w : Fin n → B₀ := fun i ↦ ⟨cfDigit x (i.1 + 1), hK_dig x hxK (i.1 + 1) (by omega)⟩
-      have hcongr : ∀ j, 1 ≤ j → j ≤ n → extendFinWord (fun i ↦ (w i).1) j = cfDigit x j := by
+      let w : Fin n → B₀ := fun i ↦ ⟨cfDigit x (i.val + 1), hK_dig x hxK (i.val + 1) (by omega)⟩
+      have hcongr : ∀ j, 1 ≤ j → j ≤ n → extendFinWord (fun i ↦ (w i).val) j = cfDigit x j := by
         intro j hj1 hjn
         obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hj1
-        exact extendFinWord_apply (fun i ↦ (w i).1) ⟨k, by omega⟩
+        exact extendFinWord_apply (fun i ↦ (w i).val) ⟨k, by omega⟩
       have hx_atom : x ∈ fiberAtomOfWord n w := by
-        have hx_inter : x ∈ cylinder (extendFinWord fun i ↦ (w i).1) n ∩ K := by
+        have hx_inter : x ∈ cylinder (extendFinWord fun i ↦ (w i).val) n ∩ K := by
           obtain ⟨hx01, hxirr⟩ := mem_irrationalUnitInterval_iff.mp (hK_irr x hxK)
           refine ⟨?_, hxK⟩
           rw [cylinder_congr hcongr,
@@ -1074,25 +1080,25 @@ theorem exists_typical_cylinders_of_ergodic {B₀ : Finset ℕ} (hB₀ : ∀ k �
     exact (hN₀ ℓ ((le_max_left N₀ N₁).trans (le_max_left _ 1))).le.trans (measure_mono hF_sub)
   classical
   let allWords : Finset (Fin ℓ → ℕ) :=
-    (Finset.univ : Finset (Fin ℓ → B₀)).image fun w i ↦ (w i).1
+    (Finset.univ : Finset (Fin ℓ → B₀)).image fun w i ↦ (w i).val
   let A : Finset (Fin ℓ → ℕ) :=
     allWords.filter fun w ↦ (cylinder (extendFinWord w) ℓ ∩ G ℓ).Nonempty
   have hA_in_B₀ : ∀ w ∈ A, ∀ i : Fin ℓ, w i ∈ B₀ := by
     intro w hw i
     obtain ⟨w', _, rfl⟩ := Finset.mem_image.mp (Finset.mem_filter.mp hw).1
-    exact (w' i).2
+    exact (w' i).property
   have hA_pos : ∀ w ∈ A, ∀ j, 1 ≤ j → j ≤ ℓ → 1 ≤ extendFinWord w j :=
     fun w hw _ _ _ ↦ one_le_extendFinWord (fun i ↦ hB₀ (w i) (hA_in_B₀ w hw i)) _
   have hGℓ_cov : G ℓ ⊆ ⋃ w ∈ A, cylinder (extendFinWord w) ℓ := by
     intro x hxG
     have hxK : x ∈ K := hxG.1
     obtain ⟨hx01, hxirr⟩ := mem_irrationalUnitInterval_iff.mp (hK_irr x hxK)
-    let w : Fin ℓ → ℕ := fun i ↦ cfDigit x (i.1 + 1)
+    let w : Fin ℓ → ℕ := fun i ↦ cfDigit x (i.val + 1)
     have hw_all : w ∈ allWords := Finset.mem_image.mpr
-      ⟨fun i ↦ ⟨cfDigit x (i.1 + 1), hK_dig x hxK (i.1 + 1) (by omega)⟩, Finset.mem_univ _, rfl⟩
+      ⟨fun i ↦ ⟨cfDigit x (i.val + 1), hK_dig x hxK (i.val + 1) (by omega)⟩, Finset.mem_univ _, rfl⟩
     have hx_cyl : x ∈ cylinder (extendFinWord w) ℓ := by
       rw [mem_cylinder_iff_of_irrational (Ioo_subset_Ico_self hx01) hxirr
-        (fun j h1 _ ↦ one_le_extendFinWord (fun i ↦ hK_pos x hxK (i.1 + 1) (by omega)) j)]
+        (fun j h1 _ ↦ one_le_extendFinWord (fun i ↦ hK_pos x hxK (i.val + 1) (by omega)) j)]
       intro m hm1 hmℓ
       obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hm1
       exact (extendFinWord_apply w ⟨k, by omega⟩).symm
@@ -1103,7 +1109,7 @@ theorem exists_typical_cylinders_of_ergodic {B₀ : Finset ℕ} (hB₀ : ∀ k �
       by_contra hall; push Not at hall; exact hne (funext hall)
     obtain ⟨i, hi⟩ := hex
     refine disjoint_cylinder_of_exists_ne (hA_pos w₁ hw₁) (hA_pos w₂ hw₂)
-      ⟨i.1 + 1, by omega, i.2, ?_⟩
+      ⟨i.val + 1, by omega, i.isLt, ?_⟩
     rw [extendFinWord_apply w₁ i, extendFinWord_apply w₂ i]
     exact hi
   have hsum_ge_half : (1 / 2 : ℝ) ≤ ∑ w ∈ A, μ.real (cylinder (extendFinWord w) ℓ) := by
@@ -1242,7 +1248,7 @@ private theorem gauss_bernoulli_witness :
     rw [Finset.sum_const, Finset.card_univ, hcard, nsmul_eq_mul, Real.negMulLog, one_div,
       Real.log_inv]; ring
   have hsupp := cfBernoulliMeasure_union_cylinders_eq_one hB₀ p
-  have hcyl_pt : ∀ k : B₀, μ.real (cylinder (fun _ ↦ k.1) 1) = 1 / 2 := fun k ↦ by
+  have hcyl_pt : ∀ k : B₀, μ.real (cylinder (fun _ ↦ k.val) 1) = 1 / 2 := fun k ↦ by
     rw [Measure.real, cfBernoulliMeasure_cylinder_one hB₀ p k]; exact hp_pt k
   have h1r : μ.real (cylinder (fun _ ↦ 1) 1) = 1 / 2 := hcyl_pt ⟨1, by simp [B₀]⟩
   have h2r : μ.real (cylinder (fun _ ↦ 2) 1) = 1 / 2 := hcyl_pt ⟨2, by simp [B₀]⟩

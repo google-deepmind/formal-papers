@@ -48,6 +48,11 @@ standard Lean axioms:
   `ZFSet.IsAlphaTower.inter_limit_eq`, `ZFSet.IsAlphaTower.restrict`.
 * `ZFSet.isWOElemSubmodelIn_iUnion_of_isSuccLimit`, `ZFSet.exists_isAlphaTower`,
   `ZFSet.not_isAlphaTower_const`, `ZFSet.exists_isAlphaTower_and_exists_const_not_isAlphaTower`.
+
+## References
+
+* Mohammad Golshani, Rouholah Hoseini Naveh, *Adding Abraham clubs and $\alpha$-properness*,
+  arXiv:2409.09697 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -100,13 +105,13 @@ private def fEq {n : ℕ} (i j : Fin n) : Language.setTheory.BoundedFormula Empt
 
 private lemma realize_fMem_H {κ : Cardinal.{u}} (v : Empty → ↥((H_ κ).toSubstructure))
     {n : ℕ} (xs : Fin n → ↥((H_ κ).toSubstructure)) (i j : Fin n) :
-    (fMem i j).Realize v xs ↔ (xs i).1 ∈ (xs j).1 := by
+    (fMem i j).Realize v xs ↔ (xs i).val ∈ (xs j).val := by
   simp only [fMem, BoundedFormula.realize_rel₂, vRel]
   rfl
 
 private lemma realize_fEq_H {κ : Cardinal.{u}} (v : Empty → ↥((H_ κ).toSubstructure))
     {n : ℕ} (xs : Fin n → ↥((H_ κ).toSubstructure)) (i j : Fin n) :
-    (fEq i j).Realize v xs ↔ (xs i).1 = (xs j).1 := by
+    (fEq i j).Realize v xs ↔ (xs i).val = (xs j).val := by
   simp only [fEq, vRel, BoundedFormula.realize_bdEqual, Term.realize_var, Sum.elim_inr,
     Subtype.ext_iff]
 
@@ -116,18 +121,18 @@ private def fIsUpair {n : ℕ} (i j k : Fin n) : Language.setTheory.BoundedFormu
 
 private lemma realize_fIsUpair {κ : Cardinal.{u}} (v : Empty → ↥((H_ κ).toSubstructure))
     {n : ℕ} (xs : Fin n → ↥((H_ κ).toSubstructure)) (i j k : Fin n) :
-    (fIsUpair i j k).Realize v xs ↔ (xs k).1 = {(xs i).1, (xs j).1} := by
+    (fIsUpair i j k).Realize v xs ↔ (xs k).val = {(xs i).val, (xs j).val} := by
   have htr : ZFSet.IsTransitiveClass (H_ κ : Set ZFSet.{u}) :=
     (isTransitive_hereditarilyLt κ).isTransitiveClass
   simp only [fIsUpair, BoundedFormula.realize_all, BoundedFormula.realize_iff,
     BoundedFormula.realize_sup, realize_fMem_H, realize_fEq_H, Fin.snoc_last, Fin.snoc_castSucc]
   have h1 := ZFSet.IsTransitiveClass.forall_mem_iff_eq_or_eq_iff_eq_pair
     (M := (H_ κ : Set ZFSet.{u}))
-    (mem_toSubstructure_iff.mp (xs i).2) (mem_toSubstructure_iff.mp (xs j).2)
-    (mem_toSubstructure_iff.mp (xs k).2)
+    (mem_toSubstructure_iff.mp (xs i).property) (mem_toSubstructure_iff.mp (xs j).property)
+    (mem_toSubstructure_iff.mp (xs k).property)
   rw [← h1]
   exact ⟨fun h w hw ↦ h ⟨w, mem_toSubstructure_iff.mpr hw⟩,
-    fun h w ↦ h w.1 (mem_toSubstructure_iff.mp w.2)⟩
+    fun h w ↦ h w.val (mem_toSubstructure_iff.mp w.property)⟩
 
 private def fIsPair {n : ℕ} (i j k : Fin n) : Language.setTheory.BoundedFormula Empty n :=
   ∃' ∃' ((fIsUpair i.castSucc.castSucc i.castSucc.castSucc (Fin.last n).castSucc) ⊓
@@ -137,7 +142,7 @@ private def fIsPair {n : ℕ} (i j k : Fin n) : Language.setTheory.BoundedFormul
 private lemma realize_fIsPair {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ)
     (v : Empty → ↥((H_ κ).toSubstructure))
     {n : ℕ} (xs : Fin n → ↥((H_ κ).toSubstructure)) (i j k : Fin n) :
-    (fIsPair i j k).Realize v xs ↔ (xs k).1 = ZFSet.pair (xs i).1 (xs j).1 := by
+    (fIsPair i j k).Realize v xs ↔ (xs k).val = ZFSet.pair (xs i).val (xs j).val := by
   simp only [fIsPair, BoundedFormula.realize_ex, BoundedFormula.realize_inf, realize_fIsUpair,
     Fin.snoc_castSucc, Fin.snoc_last]
   constructor
@@ -145,10 +150,10 @@ private lemma realize_fIsPair {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ)
     rw [hk, ha, hb, ZFSet.pair_eq_singleton]
     rfl
   · intro hk
-    have hi : (xs i).1 ∈ H_ κ := mem_toSubstructure_iff.mp (xs i).2
-    have hj : (xs j).1 ∈ H_ κ := mem_toSubstructure_iff.mp (xs j).2
-    refine ⟨⟨{(xs i).1}, mem_toSubstructure_iff.mpr (singleton_mem_hereditarilyLt hκ hi)⟩,
-      ⟨{(xs i).1, (xs j).1}, mem_toSubstructure_iff.mpr (upair_mem_hereditarilyLt hκ hi hj)⟩,
+    have hi : (xs i).val ∈ H_ κ := mem_toSubstructure_iff.mp (xs i).property
+    have hj : (xs j).val ∈ H_ κ := mem_toSubstructure_iff.mp (xs j).property
+    refine ⟨⟨{(xs i).val}, mem_toSubstructure_iff.mpr (singleton_mem_hereditarilyLt hκ hi)⟩,
+      ⟨{(xs i).val, (xs j).val}, mem_toSubstructure_iff.mpr (upair_mem_hereditarilyLt hκ hi hj)⟩,
       ⟨?_, rfl⟩, ?_⟩
     · simp [ZFSet.pair_eq_singleton]
     · simp [hk, ZFSet.pair]
@@ -172,12 +177,12 @@ private def fIsFunc {n : ℕ} (i j k : Fin n) : Language.setTheory.BoundedFormul
 private lemma realize_fIsFunc {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ)
     (v : Empty → ↥((H_ κ).toSubstructure))
     {n : ℕ} (xs : Fin n → ↥((H_ κ).toSubstructure)) (i j k : Fin n) :
-    (fIsFunc i j k).Realize v xs ↔ IsFunc (xs i).1 (xs j).1 (xs k).1 := by
+    (fIsFunc i j k).Realize v xs ↔ IsFunc (xs i).val (xs j).val (xs k).val := by
   have htr : ZFSet.IsTransitiveClass (H_ κ : Set ZFSet.{u}) :=
     (isTransitive_hereditarilyLt κ).isTransitiveClass
-  have hiH : (xs i).1 ∈ H_ κ := mem_toSubstructure_iff.mp (xs i).2
-  have hjH : (xs j).1 ∈ H_ κ := mem_toSubstructure_iff.mp (xs j).2
-  have hkH : (xs k).1 ∈ H_ κ := mem_toSubstructure_iff.mp (xs k).2
+  have hiH : (xs i).val ∈ H_ κ := mem_toSubstructure_iff.mp (xs i).property
+  have hjH : (xs j).val ∈ H_ κ := mem_toSubstructure_iff.mp (xs j).property
+  have hkH : (xs k).val ∈ H_ κ := mem_toSubstructure_iff.mp (xs k).property
   simp only [fIsFunc, BoundedFormula.realize_inf, BoundedFormula.realize_all,
     BoundedFormula.realize_imp, BoundedFormula.realize_ex, realize_fMem_H, realize_fEq_H,
     realize_fIsPair hκ, Fin.snoc_last, Fin.snoc_castSucc]
@@ -186,11 +191,11 @@ private lemma realize_fIsFunc {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ)
     refine ⟨fun p hp ↦ ?_, fun a ha ↦ ?_⟩
     · have hpH : p ∈ H_ κ := htr.mem_of_mem hkH hp
       obtain ⟨a, b, ⟨⟨ha, hb⟩, hpeq⟩⟩ := hsub ⟨p, mem_toSubstructure_iff.mpr hpH⟩ hp
-      change p = pair a.1 b.1 at hpeq
+      change p = pair a.val b.val at hpeq
       exact hpeq ▸ pair_mem_prod.mpr ⟨ha, hb⟩
     · have haH : a ∈ H_ κ := htr.mem_of_mem hiH ha
       obtain ⟨b, ⟨_, c, hceq, hc⟩, huniq⟩ := htot ⟨a, mem_toSubstructure_iff.mpr haH⟩ ha
-      refine ⟨b.1, by dsimp only; rw [← hceq]; exact hc, fun b' hb' ↦ ?_⟩
+      refine ⟨b.val, by dsimp only; rw [← hceq]; exact hc, fun b' hb' ↦ ?_⟩
       have hb'H : b' ∈ H_ κ :=
         htr.mem_of_mem (htr.mem_of_mem hkH hb') (mem_insert_of_mem _ (mem_singleton.mpr rfl)) |>
           fun h ↦ htr.mem_of_mem h (mem_insert_of_mem _ (mem_singleton.mpr rfl))
@@ -202,14 +207,14 @@ private lemma realize_fIsFunc {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ)
     · obtain ⟨a, ha, b, hb, hpeq⟩ := mem_prod.mp (hsub hp)
       exact ⟨⟨a, mem_toSubstructure_iff.mpr (htr.mem_of_mem hiH ha)⟩,
         ⟨b, mem_toSubstructure_iff.mpr (htr.mem_of_mem hjH hb)⟩, ⟨⟨ha, hb⟩, hpeq⟩⟩
-    · obtain ⟨b, hpb, hbuniq⟩ := htot a.1 ha
+    · obtain ⟨b, hpb, hbuniq⟩ := htot a.val ha
       have hb_mem := (pair_mem_prod.mp (hsub hpb)).2
       have hbH : b ∈ H_ κ := htr.mem_of_mem hjH hb_mem
-      have haH : a.1 ∈ H_ κ := mem_toSubstructure_iff.mp a.2
-      have hpairH : pair a.1 b ∈ H_ κ := kuratowskiPair_mem_hereditarilyLt hκ haH hbH
+      have haH : a.val ∈ H_ κ := mem_toSubstructure_iff.mp a.property
+      have hpairH : pair a.val b ∈ H_ κ := kuratowskiPair_mem_hereditarilyLt hκ haH hbH
       refine ⟨⟨b, mem_toSubstructure_iff.mpr hbH⟩,
-        ⟨hb_mem, ⟨pair a.1 b, mem_toSubstructure_iff.mpr hpairH⟩, rfl, hpb⟩,
-        fun b' ⟨c, hceq, hcmem⟩ ↦ hbuniq b'.1 (by dsimp only; rw [← hceq]; exact hcmem)⟩
+        ⟨hb_mem, ⟨pair a.val b, mem_toSubstructure_iff.mpr hpairH⟩, rfl, hpb⟩,
+        fun b' ⟨c, hceq, hcmem⟩ ↦ hbuniq b'.val (by dsimp only; rw [← hceq]; exact hcmem)⟩
 
 private def fIsSurj {n : ℕ} (i j k : Fin n) : Language.setTheory.BoundedFormula Empty n :=
   fIsFunc i j k ⊓
@@ -223,12 +228,12 @@ private lemma realize_fIsSurj {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ)
     (v : Empty → ↥((H_ κ).toSubstructure))
     {n : ℕ} (xs : Fin n → ↥((H_ κ).toSubstructure)) (i j k : Fin n) :
     (fIsSurj i j k).Realize v xs ↔
-      IsFunc (xs i).1 (xs j).1 (xs k).1 ∧
-        ∀ b ∈ (xs j).1, ∃ a ∈ (xs i).1, pair a b ∈ (xs k).1 := by
+      IsFunc (xs i).val (xs j).val (xs k).val ∧
+        ∀ b ∈ (xs j).val, ∃ a ∈ (xs i).val, pair a b ∈ (xs k).val := by
   have htr : ZFSet.IsTransitiveClass (H_ κ : Set ZFSet.{u}) :=
     (isTransitive_hereditarilyLt κ).isTransitiveClass
-  have hiH : (xs i).1 ∈ H_ κ := mem_toSubstructure_iff.mp (xs i).2
-  have hjH : (xs j).1 ∈ H_ κ := mem_toSubstructure_iff.mp (xs j).2
+  have hiH : (xs i).val ∈ H_ κ := mem_toSubstructure_iff.mp (xs i).property
+  have hjH : (xs j).val ∈ H_ κ := mem_toSubstructure_iff.mp (xs j).property
   simp only [fIsSurj, BoundedFormula.realize_inf, realize_fIsFunc hκ,
     BoundedFormula.realize_all, BoundedFormula.realize_imp, BoundedFormula.realize_ex,
     realize_fMem_H, realize_fIsPair hκ, Fin.snoc_last, Fin.snoc_castSucc]
@@ -236,12 +241,12 @@ private lemma realize_fIsSurj {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ)
   · have hbH : b ∈ H_ κ := htr.mem_of_mem hjH hb
     obtain ⟨a, ha, p, hpeq, hpk⟩ := h ⟨b, mem_toSubstructure_iff.mpr hbH⟩ hb
     dsimp only at hpeq
-    exact ⟨a.1, ha, hpeq ▸ hpk⟩
-  · obtain ⟨a, ha, hpk⟩ := h b.1 hb
+    exact ⟨a.val, ha, hpeq ▸ hpk⟩
+  · obtain ⟨a, ha, hpk⟩ := h b.val hb
     have haH : a ∈ H_ κ := htr.mem_of_mem hiH ha
-    have hpH : pair a b.1 ∈ H_ κ :=
-      kuratowskiPair_mem_hereditarilyLt hκ haH (mem_toSubstructure_iff.mp b.2)
-    exact ⟨⟨a, mem_toSubstructure_iff.mpr haH⟩, ha, ⟨pair a b.1, mem_toSubstructure_iff.mpr hpH⟩,
+    have hpH : pair a b.val ∈ H_ κ :=
+      kuratowskiPair_mem_hereditarilyLt hκ haH (mem_toSubstructure_iff.mp b.property)
+    exact ⟨⟨a, mem_toSubstructure_iff.mpr haH⟩, ha, ⟨pair a b.val, mem_toSubstructure_iff.mpr hpH⟩,
       rfl, hpk⟩
 
 end Helpers
@@ -253,11 +258,11 @@ section TowerPrefix
 /-- The ZFC set encoding the initial segment $\langle N_\zeta : \zeta \le \xi \rangle$ as the
 set of Kuratowski pairs `ZFSet.pair ζ.toZFSet (N ζ)` for `ζ ≤ ξ`. -/
 noncomputable def towerPrefix (N : Ordinal.{u} → ZFSet.{u}) (ξ : Ordinal.{u}) : ZFSet.{u} :=
-  ZFSet.range fun ζ : Set.Iic ξ ↦ ZFSet.pair ζ.1.toZFSet (N ζ.1)
+  ZFSet.range fun ζ : Set.Iic ξ ↦ ZFSet.pair ζ.val.toZFSet (N ζ.val)
 
 /-- Definitional unfolding of `ZFSet.towerPrefix`. -/
 theorem towerPrefix_def (N : Ordinal.{u} → ZFSet.{u}) (ξ : Ordinal.{u}) :
-    towerPrefix N ξ = ZFSet.range fun ζ : Set.Iic ξ ↦ ZFSet.pair ζ.1.toZFSet (N ζ.1) :=
+    towerPrefix N ξ = ZFSet.range fun ζ : Set.Iic ξ ↦ ZFSet.pair ζ.val.toZFSet (N ζ.val) :=
   rfl
 
 /-- Membership characterization for `ZFSet.towerPrefix N ξ`. -/
@@ -265,7 +270,7 @@ theorem towerPrefix_def (N : Ordinal.{u} → ZFSet.{u}) (ξ : Ordinal.{u}) :
 theorem mem_towerPrefix_iff {N : Ordinal.{u} → ZFSet.{u}} {ξ : Ordinal.{u}} {z : ZFSet.{u}} :
     z ∈ towerPrefix N ξ ↔ ∃ ζ ≤ ξ, ZFSet.pair ζ.toZFSet (N ζ) = z := by
   rw [towerPrefix_def, mem_range]
-  exact ⟨fun ⟨ζ, hζ⟩ ↦ ⟨ζ.1, ζ.2, hζ⟩, fun ⟨ζ, hζ, hz⟩ ↦ ⟨⟨ζ, hζ⟩, hz⟩⟩
+  exact ⟨fun ⟨ζ, hζ⟩ ↦ ⟨ζ.val, ζ.property, hζ⟩, fun ⟨ζ, hζ, hz⟩ ↦ ⟨⟨ζ, hζ⟩, hz⟩⟩
 
 /-- Membership of a Kuratowski pair `(α.toZFSet, x)` in `ZFSet.towerPrefix N ξ`. -/
 theorem pair_mem_towerPrefix_iff {N : Ordinal.{u} → ZFSet.{u}} {ξ α : Ordinal.{u}}
@@ -332,7 +337,7 @@ structure IsAlphaTower (lam : Cardinal.{u}) (wo : ↥(H_ lam) → ↥(H_ lam) �
   /-- Successor membership: `N ζ ∈ N (ζ + 1)` for every `ζ < α`. -/
   succ_mem : ∀ ζ < α, N ζ ∈ N (ζ + 1)
   /-- Continuity at limits: `N δ = ⋃ ξ : Set.Iio δ, N ξ.1` for every limit `δ ≤ α`. -/
-  limit_eq : ∀ δ ≤ α, Order.IsSuccLimit δ → N δ = ⋃ ξ : Set.Iio δ, N ξ.1
+  limit_eq : ∀ δ ≤ α, Order.IsSuccLimit δ → N δ = ⋃ ξ : Set.Iio δ, N ξ.val
   /-- Initial-prefix membership: `towerPrefix N ξ ∈ N (ξ + 1)` for every `ξ < α`. -/
   prefix_mem : ∀ ξ < α, towerPrefix N ξ ∈ N (ξ + 1)
 
@@ -346,7 +351,7 @@ theorem isAlphaTower_iff {lam : Cardinal.{u}} {wo : ↥(H_ lam) → ↥(H_ lam) 
       (∀ ξ ≤ α, IsWOElemSubmodelIn lam wo (N ξ)) ∧
       α.toZFSet ∈ N 0 ∧
       (∀ ζ < α, N ζ ∈ N (ζ + 1)) ∧
-      (∀ δ ≤ α, Order.IsSuccLimit δ → N δ = ⋃ ξ : Set.Iio δ, N ξ.1) ∧
+      (∀ δ ≤ α, Order.IsSuccLimit δ → N δ = ⋃ ξ : Set.Iio δ, N ξ.val) ∧
       (∀ ξ < α, towerPrefix N ξ ∈ N (ξ + 1)) :=
   ⟨fun h ↦ ⟨h.reg, h.lt_omega_one, h.countable, h.elem, h.alpha_mem,
       h.succ_mem, h.limit_eq, h.prefix_mem⟩,
@@ -439,10 +444,10 @@ theorem IsElemSubmodelIn.subset_of_mem_of_card_le_aleph0 {lam : Cardinal.{u}}
   obtain ⟨hfunc', hsurj'⟩ := hc'
   obtain ⟨a, haω, hap⟩ := hsurj' y hy
   have haN₂ : a ∈ N₂ := hN₂.omega_subset h1.le haω
-  have hcN₂ : c.1.1 ∈ N₂ := c.2
+  have hcN₂ : c.val.val ∈ N₂ := c.property
   let φy : Language.setTheory.BoundedFormula Empty (2 + 1) :=
     ∃' (fIsPair 0 2 3 ⊓ fMem 3 1)
-  refine hN₂.mem_of_unique_formula φy ![a, c.1.1]
+  refine hN₂.mem_of_unique_formula φy ![a, c.val.val]
     (Fin.cases haN₂ (Fin.cases hcN₂ fun i ↦ i.elim0)) hyH ?_ ?_
   · simp only [φy, BoundedFormula.realize_ex, BoundedFormula.realize_inf, realize_fMem_H]
     refine ⟨⟨pair a y, mem_toSubstructure_iff.mpr
@@ -479,7 +484,7 @@ theorem ordHeight_mono {A B : ZFSet.{u}} (hAB : A ⊆ B) : ordHeight A ≤ ordHe
   by_cases hne : SA.Nonempty
   · exact csSup_le_csSup ⟨(Cardinal.aleph 1).ord, fun _ h ↦ h.1.le⟩ hne
       fun α hα ↦ ⟨hα.1, hAB hα.2⟩
-  · rw [Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty]
+  · rw [Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty]
     exact bot_le
 
 /-- Monotonicity of an `α`-tower: if `ℵ₁ ≤ lam` and `ξ ≤ η ≤ α`, then `N ξ ⊆ N η`. -/
@@ -502,7 +507,7 @@ theorem IsAlphaTower.subset_of_le {lam : Cardinal.{u}} (hlam : Cardinal.aleph 1 
             (hN.countable γ hγα) (hN.succ_mem γ (hγlt.trans_le hη))
         exact hsub1.trans hsub2
       · rw [hN.limit_eq η hη hlim]
-        exact subset_iUnion (fun ζ : Set.Iio η ↦ N ζ.1) ⟨ξ, hlt⟩
+        exact subset_iUnion (fun ζ : Set.Iio η ↦ N ζ.val) ⟨ξ, hlt⟩
 
 /-- Strict membership monotonicity of an `α`-tower: if `ℵ₁ ≤ lam` and `ξ < η ≤ α`, then
 `N ξ ∈ N η`. -/
@@ -529,7 +534,7 @@ theorem IsAlphaTower.ordHeight_limit {lam : Cardinal.{u}}
     {wo : ↥(H_ lam) → ↥(H_ lam) → Prop} {α : Ordinal.{u}} {N : Ordinal.{u} → ZFSet.{u}}
     (hN : IsAlphaTower lam wo α N) {δ : Ordinal.{u}} (hδ : δ ≤ α)
     (hlim : Order.IsSuccLimit δ) :
-    ordHeight (N δ) = ⨆ ξ : Set.Iio δ, ordHeight (N ξ.1) := by
+    ordHeight (N δ) = ⨆ ξ : Set.Iio δ, ordHeight (N ξ.val) := by
   refine le_antisymm ?_ (ciSup_le' fun ξ ↦ ordHeight_mono ?_)
   · rw [ordHeight_def]
     let S : Set Ordinal.{u} :=
@@ -539,13 +544,13 @@ theorem IsAlphaTower.ordHeight_limit {lam : Cardinal.{u}}
     · refine csSup_le hne fun γ ⟨hγ1, hγmem⟩ ↦ ?_
       rw [hN.limit_eq δ hδ hlim, mem_iUnion] at hγmem
       obtain ⟨ξ, hξmem⟩ := hγmem
-      have hγ_le : γ ≤ ordHeight (N ξ.1) :=
+      have hγ_le : γ ≤ ordHeight (N ξ.val) :=
         le_csSup ⟨(Cardinal.aleph 1).ord, fun _ h ↦ h.1.le⟩ ⟨hγ1, hξmem⟩
       exact hγ_le.trans (le_ciSup Ordinal.bddAbove_of_small ξ)
-    · rw [Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty]
+    · rw [Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty]
       exact bot_le
   · rw [hN.limit_eq δ hδ hlim]
-    exact subset_iUnion (fun ζ : Set.Iio δ ↦ N ζ.1) ξ
+    exact subset_iUnion (fun ζ : Set.Iio δ ↦ N ζ.val) ξ
 
 /-- Projecting any stage `N ξ` (`ξ ≤ α`) of an `α`-tower to `H_ ℵ₁` yields an element of
 `countableElemSubmodels`. -/
@@ -572,7 +577,7 @@ theorem IsAlphaTower.inter_limit_eq {lam : Cardinal.{u}}
     {wo : ↥(H_ lam) → ↥(H_ lam) → Prop} {α : Ordinal.{u}} {N : Ordinal.{u} → ZFSet.{u}}
     (hN : IsAlphaTower lam wo α N) {δ : Ordinal.{u}} (hδ : δ ≤ α)
     (hlim : Order.IsSuccLimit δ) :
-    N δ ∩ H_ (Cardinal.aleph 1) = ⋃ ξ : Set.Iio δ, N ξ.1 ∩ H_ (Cardinal.aleph 1) := by
+    N δ ∩ H_ (Cardinal.aleph 1) = ⋃ ξ : Set.Iio δ, N ξ.val ∩ H_ (Cardinal.aleph 1) := by
   ext z
   rw [hN.limit_eq δ hδ hlim, mem_inter, mem_iUnion, mem_iUnion]
   exact ⟨fun ⟨⟨ξ, hξ⟩, hz⟩ ↦ ⟨ξ, mem_inter.mpr ⟨hξ, hz⟩⟩,
@@ -607,19 +612,19 @@ theorem isWOElemSubmodelIn_iUnion_of_isSuccLimit {lam : Cardinal.{u}}
     {M : Ordinal.{u} → ZFSet.{u}}
     (hM_elem : ∀ ξ < δ, IsWOElemSubmodelIn lam wo (M ξ))
     (hM_mono : ∀ ⦃ξ η : Ordinal.{u}⦄, ξ ≤ η → η < δ → M ξ ⊆ M η) :
-    IsWOElemSubmodelIn lam wo (⋃ ξ : Set.Iio δ, M ξ.1) := by
+    IsWOElemSubmodelIn lam wo (⋃ ξ : Set.Iio δ, M ξ.val) := by
   refine ⟨fun z hz ↦ ?_, Substructure.isElementary_of_exists _ fun n φ x a hφ ↦ ?_⟩
   · obtain ⟨ξ, hξ⟩ := mem_iUnion.mp hz
-    exact (hM_elem ξ.1 ξ.2).1 hξ
+    exact (hM_elem ξ.val ξ.property).1 hξ
   · have hne : Nonempty (Set.Iio δ) := ⟨⟨0, hlim.bot_lt⟩⟩
-    have hex : ∀ i : Fin n, ∃ ξ : Set.Iio δ, (x i).1.val ∈ M ξ.1 := fun i ↦
-      mem_iUnion.mp (x i).2
+    have hex : ∀ i : Fin n, ∃ ξ : Set.Iio δ, (x i).val.val ∈ M ξ.val := fun i ↦
+      mem_iUnion.mp (x i).property
     choose ξ hξ using hex
     obtain ⟨ξ_max, hξ_max⟩ := exists_fin_upper_bound ξ
     let E : Language.setTheoryWO.ElementarySubstructure (HCarrier lam wo) :=
-      ⟨HCarrier.substructure lam wo (M ξ_max.1), (hM_elem ξ_max.1 ξ_max.2).2⟩
+      ⟨HCarrier.substructure lam wo (M ξ_max.val), (hM_elem ξ_max.val ξ_max.property).2⟩
     let xE : Fin n → E := fun i ↦
-      ⟨(x i).1, hM_mono (hξ_max i) ξ_max.2 (hξ i)⟩
+      ⟨(x i).val, hM_mono (hξ_max i) ξ_max.property (hξ i)⟩
     have hx_eq : E.subtype ∘ xE = Subtype.val ∘ x := rfl
     have hexE : φ.ex.Realize (E.subtype ∘ Empty.elim) (E.subtype ∘ xE) :=
       BoundedFormula.realize_ex.mpr ⟨a, by
@@ -630,7 +635,7 @@ theorem isWOElemSubmodelIn_iUnion_of_isSuccLimit {lam : Cardinal.{u}}
     have hc' := (E.subtype.map_boundedFormula φ Empty.elim (Fin.snoc xE c)).mpr hc
     rw [Fin.comp_snoc, hx_eq,
       Subsingleton.elim (E.subtype ∘ Empty.elim) (default : Empty → HCarrier lam wo)] at hc'
-    exact ⟨⟨c.1, mem_iUnion.mpr ⟨ξ_max, c.2⟩⟩, hc'⟩
+    exact ⟨⟨c.val, mem_iUnion.mpr ⟨ξ_max, c.property⟩⟩, hc'⟩
 
 /-- Existence of `α`-towers: for any regular `lam ≥ ℵ₁`, any relation `wo` on `H_ lam`, any
 countable ordinal `α < ω₁`, and any countable subset `S ⊆ H_ lam`, there exists an `α`-tower `N`
@@ -659,7 +664,7 @@ theorem exists_isAlphaTower {lam : Cardinal.{u}} (hlam_reg : lam.IsRegular)
     else ∅
   let F : ∀ η : Ordinal.{u}, (∀ ζ < η, ZFSet.{u}) → ZFSet.{u} := fun η f ↦
     if η = 0 then N₀
-    else if Order.IsSuccLimit η then ⋃ ξ : Set.Iio η, f ξ.1 (Set.mem_Iio.mp ξ.2)
+    else if Order.IsSuccLimit η then ⋃ ξ : Set.Iio η, f ξ.val (Set.mem_Iio.mp ξ.property)
     else stepSucc (Ordinal.pred η) (fun ζ ↦ if hζ : ζ < η then f ζ hζ else ∅)
   let N : Ordinal.{u} → ZFSet.{u} := WellFoundedLT.fix F
   have hN_zero : N 0 = N₀ := by
@@ -677,7 +682,7 @@ theorem exists_isAlphaTower {lam : Cardinal.{u}} (hlam_reg : lam.IsRegular)
     dsimp only [F]
     simp only [hne0, hnlim, hpred, ↓reduceIte]
     rfl
-  have hN_limit : ∀ δ : Ordinal.{u}, Order.IsSuccLimit δ → N δ = ⋃ ξ : Set.Iio δ, N ξ.1 := by
+  have hN_limit : ∀ δ : Ordinal.{u}, Order.IsSuccLimit δ → N δ = ⋃ ξ : Set.Iio δ, N ξ.val := by
     intro δ hlim
     change WellFoundedLT.fix F δ = _
     rw [WellFoundedLT.fix_eq]
@@ -717,7 +722,7 @@ theorem exists_isAlphaTower {lam : Cardinal.{u}} (hlam_reg : lam.IsRegular)
       intro hη
       rcases Ordinal.zero_or_succ_or_isSuccLimit η with rfl | ⟨γ, rfl⟩ | hlim
       · refine ⟨hN_zero ▸ hN₀.2.1, hN_zero ▸ hN₀.2.2, fun ξ hξ ↦ ?_⟩
-        obtain rfl : ξ = 0 := le_zero_iff.mp hξ
+        obtain rfl : ξ = 0 := nonpos_iff_eq_zero.mp hξ
         exact fun _ hx ↦ hx
       · have hγlt : γ < γ + 1 := Order.lt_add_one_iff.mpr le_rfl
         have hγα : γ ≤ α := hγlt.le.trans hη
@@ -739,7 +744,7 @@ theorem exists_isAlphaTower {lam : Cardinal.{u}} (hlam_reg : lam.IsRegular)
             hNγ1_elem.isElemSubmodelIn.subset_of_mem_of_card_le_aleph0 hlam1
               (ih γ hγlt hγα).1 hNγ_in
           exact hsub1.trans hsub2
-      · have hNη_eq : N η = ⋃ ξ : Set.Iio η, N ξ.1 := hN_limit η hlim
+      · have hNη_eq : N η = ⋃ ξ : Set.Iio η, N ξ.val := hN_limit η hlim
         have hcnt : (N η).card ≤ ℵ₀ := by
           refine card_le_aleph0_of_countable_coe ?_
           rw [hNη_eq, coe_iUnion]
@@ -750,7 +755,7 @@ theorem exists_isAlphaTower {lam : Cardinal.{u}} (hlam_reg : lam.IsRegular)
             exact Cardinal.countable_Iio_of_lt_omega_one hη_ω1
           have : Countable (Set.Iio η) := hIio.to_subtype
           exact Set.countable_iUnion fun ξ ↦
-            countable_coe_of_card_le_aleph0 (ih ξ.1 ξ.2 (ξ.2.le.trans hη)).1
+            countable_coe_of_card_le_aleph0 (ih ξ.val ξ.property (ξ.property.le.trans hη)).1
         have helem : IsWOElemSubmodelIn lam wo (N η) := by
           rw [hNη_eq]
           exact isWOElemSubmodelIn_iUnion_of_isSuccLimit hlim
@@ -760,7 +765,7 @@ theorem exists_isAlphaTower {lam : Cardinal.{u}} (hlam_reg : lam.IsRegular)
         rcases eq_or_lt_of_le hξ with rfl | hξlt
         · exact fun _ hx ↦ hx
         · rw [hNη_eq]
-          exact subset_iUnion (fun ζ : Set.Iio η ↦ N ζ.1) ⟨ξ, hξlt⟩
+          exact subset_iUnion (fun ζ : Set.Iio η ↦ N ζ.val) ⟨ξ, hξlt⟩
   have hsucc_and_pref : ∀ ξ < α, N ξ ∈ N (ξ + 1) ∧ towerPrefix N ξ ∈ N (ξ + 1) := by
     intro ξ hξ
     have hξ_mem : N ξ ∈ H_ lam :=

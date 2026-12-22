@@ -46,6 +46,11 @@ connected-component characterizations for clique factors.
   `SimpleGraph.support_eq_univ_of_top_fin_isSpanningHFactor`,
   `SimpleGraph.witness_hasHFactor_top_fin_four_fin_two`,
   `SimpleGraph.witness_not_hasHFactor_top_fin_three_fin_two`.
+
+## References
+
+* Agnijo Banerjee, Lawrence Hollom, *Uniformly balanced $H$-factors in multicoloured complete
+  graphs*, arXiv:2601.18789 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -521,13 +526,13 @@ within-copy vertex permutations `σ : S → Equiv.Perm W`, and a pattern graph `
 def subfactorGraph {G : SimpleGraph V}
     (S : Finset ((⊤ : SimpleGraph W).Copy G))
     (σ : S → Equiv.Perm W) (H : SimpleGraph W) : SimpleGraph V :=
-  ⨆ f : S, H.map ((σ f).toEmbedding.trans f.1.toEmbedding)
+  ⨆ f : S, H.map ((σ f).toEmbedding.trans f.val.toEmbedding)
 
 /-- Definitional expansion of `SimpleGraph.subfactorGraph`. -/
 theorem subfactorGraph_def {G : SimpleGraph V}
     (S : Finset ((⊤ : SimpleGraph W).Copy G))
     (σ : S → Equiv.Perm W) (H : SimpleGraph W) :
-    subfactorGraph S σ H = ⨆ f : S, H.map ((σ f).toEmbedding.trans f.1.toEmbedding) := by rfl
+    subfactorGraph S σ H = ⨆ f : S, H.map ((σ f).toEmbedding.trans f.val.toEmbedding) := by rfl
 
 /-- Adjacency characterization for `SimpleGraph.subfactorGraph`. -/
 @[simp]
@@ -535,7 +540,7 @@ theorem subfactorGraph_adj {G : SimpleGraph V}
     (S : Finset ((⊤ : SimpleGraph W).Copy G))
     (σ : S → Equiv.Perm W) (H : SimpleGraph W) (u v : V) :
     (subfactorGraph S σ H).Adj u v ↔
-      ∃ f : S, ∃ x y : W, H.Adj x y ∧ f.1 (σ f x) = u ∧ f.1 (σ f y) = v := by
+      ∃ f : S, ∃ x y : W, H.Adj x y ∧ f.val (σ f x) = u ∧ f.val (σ f y) = v := by
   simp_rw [subfactorGraph_def, iSup_adj, map_adj]; simp [Copy.toEmbedding]
 
 /-- `subfactorGraph` of the edgeless graph `⊥` is `⊥`. -/
@@ -561,13 +566,13 @@ theorem subfactorGraph_mono {G : SimpleGraph V}
 private def subfactorCopy {G : SimpleGraph V} {S : Finset ((⊤ : SimpleGraph W).Copy G)}
     (σ : S → Equiv.Perm W) (H : SimpleGraph W) (f : S) : H.Copy G where
   toHom :=
-    { toFun := fun w ↦ f.1 (σ f w)
-      map_rel' := fun hxy ↦ f.1.toHom.map_adj ((σ f).injective.ne hxy.ne) }
-  injective' := f.1.injective.comp (σ f).injective
+    { toFun := fun w ↦ f.val (σ f w)
+      map_rel' := fun hxy ↦ f.val.toHom.map_adj ((σ f).injective.ne hxy.ne) }
+  injective' := f.val.injective.comp (σ f).injective
 
 private lemma subfactorCopy_range {G : SimpleGraph V} {S : Finset ((⊤ : SimpleGraph W).Copy G)}
     (σ : S → Equiv.Perm W) (H : SimpleGraph W) (f : S) :
-    Set.range (subfactorCopy σ H f) = Set.range f.1 := by
+    Set.range (subfactorCopy σ H f) = Set.range f.val := by
   ext v
   exact ⟨fun ⟨w, h⟩ ↦ ⟨σ f w, h⟩, fun ⟨w, h⟩ ↦ ⟨(σ f).symm w, by simp [subfactorCopy, h]⟩⟩
 
@@ -580,7 +585,7 @@ private lemma subfactorCopy_pairwise {G : SimpleGraph V}
       (fun f₁ f₂ ↦ Disjoint (Set.range f₁) (Set.range f₂)) := by
   rintro _ ⟨f₁, rfl⟩ _ ⟨f₂, rfl⟩ hne
   rw [subfactorCopy_range, subfactorCopy_range]
-  exact hpair f₁.2 f₂.2 (fun h ↦ hne (congrArg (subfactorCopy σ H) (Subtype.ext h)))
+  exact hpair f₁.property f₂.property (fun h ↦ hne (congrArg (subfactorCopy σ H) (Subtype.ext h)))
 
 private lemma subfactorGraph_eq_biSup {G : SimpleGraph V}
     (S : Finset ((⊤ : SimpleGraph W).Copy G)) (σ : S → Equiv.Perm W) (H : SimpleGraph W) :
@@ -600,7 +605,7 @@ theorem isSpanningHFactor_subfactorGraph {G : SimpleGraph V}
     G.IsSpanningHFactor (subfactorGraph S σ H) H := by
   have hle : subfactorGraph S σ H ≤ G := fun u v huv ↦ by
     obtain ⟨f, x, y, hxy, rfl, rfl⟩ := (subfactorGraph_adj S σ H u v).mp huv
-    exact f.1.toHom.map_adj ((σ f).injective.ne hxy.ne)
+    exact f.val.toHom.map_adj ((σ f).injective.ne hxy.ne)
   refine ⟨hle, Set.range (subfactorCopy σ H), subfactorCopy_pairwise hpair σ H, ?_,
     subfactorGraph_eq_biSup S σ H⟩
   ext v; simp only [Set.mem_iUnion, Set.mem_range, Set.mem_univ, iff_true]
@@ -616,7 +621,7 @@ theorem subfactorGraph_le {G : SimpleGraph V}
   intro u v huv
   obtain ⟨f, x, y, hxy, rfl, rfl⟩ := (subfactorGraph_adj S σ H u v).mp huv
   simp only [iSup_adj, map_adj, top_adj, ne_eq]
-  exact ⟨f.1, f.2, σ f x, σ f y, (σ f).injective.ne hxy.ne, rfl, rfl⟩
+  exact ⟨f.val, f.property, σ f x, σ f y, (σ f).injective.ne hxy.ne, rfl, rfl⟩
 
 /-- Summing a function `φ : Sym2 V → M` over the edges of `subfactorGraph S σ H` decomposes over
 `f : S` and `e ∈ H.edgeFinset`. -/
@@ -627,11 +632,11 @@ theorem sum_edgeFinset_subfactorGraph {M : Type*} [AddCommMonoid M] {G : SimpleG
     (σ : S → Equiv.Perm W) (H : SimpleGraph W)
     [Fintype (subfactorGraph S σ H).edgeSet] [Fintype H.edgeSet] (φ : Sym2 V → M) :
     ∑ e ∈ (subfactorGraph S σ H).edgeFinset, φ e =
-      ∑ f : S, ∑ e ∈ H.edgeFinset, φ (Sym2.map (fun w ↦ f.1 (σ f w)) e) := by
+      ∑ f : S, ∑ e ∈ H.edgeFinset, φ (Sym2.map (fun w ↦ f.val (σ f w)) e) := by
   classical
   have hemb_inj : Injective (subfactorCopy σ H) := fun f₁ f₂ h ↦ by
     by_contra hne
-    have hdisj := hpair f₁.2 f₂.2 (fun heq ↦ hne (Subtype.ext heq))
+    have hdisj := hpair f₁.property f₂.property (fun heq ↦ hne (Subtype.ext heq))
     rcases isEmpty_or_nonempty W with _ | ⟨⟨x₀⟩⟩
     · exact hne (Subtype.ext (Copy.ext isEmptyElim))
     · exact Set.disjoint_left.mp hdisj ⟨σ f₁ x₀, rfl⟩

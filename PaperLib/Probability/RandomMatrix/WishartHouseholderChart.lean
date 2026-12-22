@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Function.Jacobian
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Probability.Distributions.Gamma
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Measure.MvPolynomialZeroLocus
 import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Congruence
@@ -33,6 +34,11 @@ for standard real nonsingular Wishart matrices (`TauCeti.Probability.nonsingular
   characterization of `wishartMinEigenvalue`.
 * `TauCeti.Probability.lintegral_minEigenvalue_nonsingularWishartMeasure_eq`: exact Householder
   marginal formula for $\int g(\lambda_{\min}(W))\,d\mathrm{Wishart}_{m+1}(m + 1 + p, I)$.
+
+## References
+
+* Maya Ramchandran, Rajarshi Mukherjee, *On Ensembling vs Merging: Least Squares and Random
+  Forests under Covariate Shift*, arXiv:2106.02589 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,7 +78,7 @@ theorem continuous_wishartMinEigenvalue (k : ℕ) : Continuous (wishartMinEigenv
   cases k with
   | zero => exact continuous_const
   | succ m => exact (continuous_apply _).comp (Matrix.continuous_eigenvalues₀.comp
-      (continuous_subtype_val.subtype_mk fun W ↦ selfAdjoint.isHermitian_coe W))
+      (continuous_subtypeVal.subtype_mk fun W ↦ selfAdjoint.isHermitian_coe W))
 /-- `wishartMinEigenvalue` is Borel measurable on the symmetric subspace. -/
 @[fun_prop]
 theorem measurable_wishartMinEigenvalue (k : ℕ) : Measurable (wishartMinEigenvalue (k := k)) :=
@@ -291,8 +297,8 @@ private def symmSplitEquiv (m : ℕ) : (ℝ × (Fin m → ℝ) × Sym m) ≃L[�
 private lemma measurePreserving_symmSplitEquiv (m : ℕ) :
     MeasurePreserving (symmSplitEquiv m)
       (volume.prod (volume.prod (symmetricLebesgue m))) (symmetricLebesgue (m + 1)) := by
-  let P0 : upperTriangle (m + 1) → Prop := fun x ↦ x.1.1 = 0 ∧ x.1.2 = 0
-  let P1 : {x : upperTriangle (m + 1) // ¬ P0 x} → Prop := fun x ↦ x.1.1.1 = 0
+  let P0 : upperTriangle (m + 1) → Prop := fun x ↦ x.val.1 = 0 ∧ x.val.2 = 0
+  let P1 : {x : upperTriangle (m + 1) // ¬ P0 x} → Prop := fun x ↦ x.val.val.1 = 0
   let e0 : {x : upperTriangle (m + 1) // P0 x} ≃ Unit :=
     { toFun := fun _ ↦ (), invFun := fun _ ↦ ⟨⟨(0, 0), le_rfl⟩, ⟨rfl, rfl⟩⟩
       left_inv := fun ⟨⟨⟨_, _⟩, _⟩, hi, hj⟩ ↦ Subtype.ext (Subtype.ext (Prod.ext hi.symm hj.symm))
@@ -562,7 +568,7 @@ private lemma posDef_mem_householderImage_of_krylov_ne_zero {m : ℕ} {A : Sym (
     (hA : (A : Mat (m + 1)).PosDef)
     (hkry : MvPolynomial.eval (symmetricCoordinates (m + 1) A) (krylovDetPoly m) ≠ 0) :
     A ∈ householderChart '' householderDomain m := by
-  set M : Mat (m + 1) := A.1; set C : Mat m := Matrix.of fun i j ↦ M i.succ j.succ
+  set M : Mat (m + 1) := A.val; set C : Mat m := Matrix.of fun i j ↦ M i.succ j.succ
   set a : Fin m → ℝ := fun i ↦ M 0 i.succ
   have hC_symm : Cᵀ = C := by ext i j; simp [C, M, selfAdjoint.coe_apply_comm A]
   have hdetK : (Matrix.of fun i (j : Fin m) ↦ ((C ^ (j : ℕ)) *ᵥ a) i).det ≠ 0 := by
@@ -887,7 +893,7 @@ private lemma hasFDerivAt_householderChart_det {m : ℕ} (p : ℝ × (Fin m → 
   rcases p with ⟨lam, y, B⟩
   obtain ⟨dQ, hdQ, hdQ_symm, hdQ_skew, hdQ_col⟩ := hasFDerivAt_householderRefl y
   set Q := householderRefl y; have hQ2 : Q * Q = 1 := householderRefl_mul_self y
-  have hQt : Qᵀ = Q := householderRefl_transpose y; set M : Mat (m + 1) := (diagBlockSym lam B).1
+  have hQt : Qᵀ = Q := householderRefl_transpose y; set M : Mat (m + 1) := (diagBlockSym lam B).val
   have hM_symm : Mᵀ = M := selfAdjoint.transpose_coe (diagBlockSym lam B)
   let comm : (Fin m → ℝ) →ₗ[ℝ] Sym (m + 1) :=
     { toFun := fun h ↦ ⟨Q * dQ h * M - M * (Q * dQ h), by
@@ -918,7 +924,7 @@ private lemma hasFDerivAt_householderChart_det {m : ℕ} (p : ℝ × (Fin m → 
         (symmSplitEquiv m).symm.hasFDerivAt).congr_fderiv (ContinuousLinearMap.ext fun _ ↦ rfl)
     open scoped Matrix.Norms.Elementwise in
     have hQMQ : HasFDerivAt (fun q : ℝ × (Fin m → ℝ) × Sym m ↦
-        householderRefl q.2.1 * (diagBlockSym q.1 q.2.2).1 * householderRefl q.2.1)
+        householderRefl q.2.1 * (diagBlockSym q.1 q.2.2).val * householderRefl q.2.1)
         ((Sym (m + 1)).subtypeL.comp
           ((Matrix.symmetricCongruenceLinearMap Q).comp Tlin).toContinuousLinearMap)
         (lam, y, B) := by
@@ -946,15 +952,15 @@ private lemma hasFDerivAt_householderChart_det {m : ℕ} (p : ℝ × (Fin m → 
         ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', Submodule.subtypeL_apply,
         LinearMap.comp_apply, LinearMap.add_apply, LinearMap.coe_fst, LinearMap.coe_snd,
         Matrix.coe_symmetricCongruenceLinearMap_apply, Submodule.coe_add]
-      change (dQ v.2.1 * M + Q * (diagBlockSym v.1 v.2.2).1) * Q + Q * M * dQ v.2.1 =
-        Q * ((diagBlockSym v.1 v.2.2).1 + (Q * dQ v.2.1 * M - M * (Q * dQ v.2.1))) * Qᵀ
+      change (dQ v.2.1 * M + Q * (diagBlockSym v.1 v.2.2).val) * Q + Q * M * dQ v.2.1 =
+        Q * ((diagBlockSym v.1 v.2.2).val + (Q * dQ v.2.1 * M - M * (Q * dQ v.2.1))) * Qᵀ
       rw [hQt, Matrix.mul_add, Matrix.add_mul, Matrix.add_mul, hterm]; abel
     let projS : Mat (m + 1) →L[ℝ] Sym (m + 1) := selfAdjointPartL ℝ (Mat (m + 1))
     have hprojS : ∀ X : Sym (m + 1), projS (X : Mat (m + 1)) = X := fun X ↦
-      Subtype.ext (IsSelfAdjoint.coe_selfAdjointPart_apply ℝ X.2)
+      Subtype.ext (IsSelfAdjoint.coe_selfAdjointPart_apply ℝ X.property)
     have hback := projS.hasFDerivAt.comp (lam, y, B) hQMQ
     rw [show (⇑projS ∘ fun q : ℝ × (Fin m → ℝ) × Sym m ↦ householderRefl q.2.1 *
-        (diagBlockSym q.1 q.2.2).1 * householderRefl q.2.1) = householderChart from funext fun q ↦
+        (diagBlockSym q.1 q.2.2).val * householderRefl q.2.1) = householderChart from funext fun q ↦
       by simp only [Function.comp_apply, ← coe_householderChart q, hprojS]] at hback
     exact hback.congr_fderiv (ContinuousLinearMap.ext fun _ ↦ hprojS _)
   have hD_det : |D.det| = ((B : Mat m) - lam • 1).det *
@@ -1038,7 +1044,7 @@ private lemma hasFDerivAt_householderChart_det {m : ℕ} (p : ℝ × (Fin m → 
           have : 0 ≤ ∑ j : Fin m, y j ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _; linarith) _)
       linarith
     let D0 : Module.End ℝ (ℝ × (Fin m → ℝ) × Sym m) :=
-      LinearMap.prodMap LinearMap.id (LinearMap.prodMap (Matrix.toLin' A0) LinearMap.id)
+      LinearMap.prodMap LinearMap.id (LinearMap.prodMap A0.mulVecLin LinearMap.id)
     let U : Module.End ℝ (ℝ × (Fin m → ℝ) × Sym m) :=
       { toFun := fun v ↦ (v.1, v.2.1, v.2.2 + W (A0⁻¹ *ᵥ v.2.1))
         map_add' := fun _ _ ↦ Prod.ext rfl (Prod.ext rfl (by
@@ -1065,19 +1071,17 @@ private lemma hasFDerivAt_householderChart_det {m : ℕ} (p : ℝ × (Fin m → 
       have hblock : M_U = Matrix.fromBlocks (1 : Matrix _ _ ℝ) 0
           (Matrix.of fun i2 j1 ↦ M_U (Sum.inr i2) (Sum.inl j1)) (1 : Matrix _ _ ℝ) := by
         ext i j; rcases i with i1 | i2 <;> rcases j with j1 | j2
-        · simp [M_U, LinearMap.toMatrix_apply, b, eProd, U, Finsupp.single_apply,
-            Matrix.one_apply, eq_comm]
+        · simp [M_U, LinearMap.toMatrix_apply, b, eProd, U, Finsupp.single_apply, Matrix.one_apply]
         · simp only [M_U, LinearMap.toMatrix_apply, b, Module.Basis.prod_apply,
-            Module.Basis.prod_repr_inl, LinearMap.comp_apply, LinearEquiv.coe_coe, eProd, U,
+            Module.Basis.prod_repr_inl, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, eProd, U,
             Matrix.fromBlocks_apply₁₂, Matrix.zero_apply]
           change ((Module.Free.chooseBasis ℝ E1).repr 0) i1 = 0; simp
         · simp [Matrix.fromBlocks_apply₂₁]
-        · simp [M_U, LinearMap.toMatrix_apply, b, eProd, U, Finsupp.single_apply,
-            Matrix.one_apply, eq_comm]
+        · simp [M_U, LinearMap.toMatrix_apply, b, eProd, U, Finsupp.single_apply, Matrix.one_apply]
       rw [hblock, Matrix.det_fromBlocks_zero₁₂, Matrix.det_one, Matrix.det_one, mul_one]
     change |LinearMap.det F| = _
     rw [hF_eq, LinearMap.det_comp, hU_det, one_mul, LinearMap.det_prodMap, LinearMap.det_id,
-      one_mul, LinearMap.det_prodMap, LinearMap.det_id, mul_one, LinearMap.det_toLin']
+      one_mul, LinearMap.det_prodMap, LinearMap.det_id, mul_one, Matrix.det_mulVecLin]
     exact hA0_det
   exact ⟨D, hD_fderiv, hD_det⟩
 private lemma lintegral_Ioi_rpow_mul_exp {a c : ℝ} (ha : 0 < a) (hc : 0 < c) :
@@ -1176,16 +1180,16 @@ private lemma householder_const_eq (m p : ℕ) :
     2 ^ (((p : ℝ) - 1) / 2) * Real.Gamma (((m + 1 + p : ℝ) + 1) / 2) /
       (Real.Gamma ((m + 1 : ℝ) / 2) * Real.Gamma ((p : ℝ) + 1)) := by
   set n : ℝ := (m : ℝ) + 1 + p; have hp0 : (0 : ℝ) ≤ p := Nat.cast_nonneg p
-  have hGprod : Real.Gamma ((n + 1) / 2) * (∏ i : Fin m, Real.Gamma (n / 2 - (i.1 : ℝ) / 2)) =
-      (∏ j : Fin m, Real.Gamma ((n + 1) / 2 - (j.1 : ℝ) / 2)) *
+  have hGprod : Real.Gamma ((n + 1) / 2) * (∏ i : Fin m, Real.Gamma (n / 2 - (i.val : ℝ) / 2)) =
+      (∏ j : Fin m, Real.Gamma ((n + 1) / 2 - (j.val : ℝ) / 2)) *
         Real.Gamma (((p : ℝ) + 2) / 2) := by
-    have h1 : ∏ k : Fin (m + 1), Real.Gamma ((n + 1) / 2 - (k.1 : ℝ) / 2) =
-        Real.Gamma ((n + 1) / 2) * ∏ i : Fin m, Real.Gamma (n / 2 - (i.1 : ℝ) / 2) := by
+    have h1 : ∏ k : Fin (m + 1), Real.Gamma ((n + 1) / 2 - (k.val : ℝ) / 2) =
+        Real.Gamma ((n + 1) / 2) * ∏ i : Fin m, Real.Gamma (n / 2 - (i.val : ℝ) / 2) := by
       rw [Fin.prod_univ_succ]; simp only [Fin.val_zero, Nat.cast_zero, zero_div, sub_zero]
       congr 1; exact Finset.prod_congr rfl fun i _ ↦ congrArg Real.Gamma (by
         simp only [Fin.val_succ, Nat.cast_add, Nat.cast_one]; ring)
-    have h2 : ∏ k : Fin (m + 1), Real.Gamma ((n + 1) / 2 - (k.1 : ℝ) / 2) =
-        (∏ j : Fin m, Real.Gamma ((n + 1) / 2 - (j.1 : ℝ) / 2)) *
+    have h2 : ∏ k : Fin (m + 1), Real.Gamma ((n + 1) / 2 - (k.val : ℝ) / 2) =
+        (∏ j : Fin m, Real.Gamma ((n + 1) / 2 - (j.val : ℝ) / 2)) *
           Real.Gamma (((p : ℝ) + 2) / 2) := by
       rw [Fin.prod_univ_castSucc]; simp only [Fin.val_castSucc, Fin.val_last]
       congr 2; simp only [n]; ring
@@ -1270,8 +1274,8 @@ private lemma lintegral_householder_pullback {m : ℕ} (n : ℝ) (hn1 : ((m + 1 
         rw [nonsingularWishartPDF_of_not_posDef n 1 hW, mul_zero]; rfl, add_zero, hΨ_img]
     exact (setLIntegral_congr hae).symm
   choose f' hf' hdet' using fun (x : {x // x ∈ S}) ↦
-    hasFDerivAt_householderChart_det ((symmSplitEquiv m).symm x.1) (by
-      rcases x.2 with ⟨q, hq, hqx⟩; rwa [← hqx, ContinuousLinearEquiv.symm_apply_apply])
+    hasFDerivAt_householderChart_det ((symmSplitEquiv m).symm x.val) (by
+      rcases x.property with ⟨q, hq, hqx⟩; rwa [← hqx, ContinuousLinearEquiv.symm_apply_apply])
   let Dmap x := if hx : x ∈ S then f' ⟨x, hx⟩ else 0
   have hDmap : ∀ x ∈ S, HasFDerivWithinAt Ψ (Dmap x) S x := fun x hx ↦ by
     simp only [Dmap, dite_eq_left hx]
@@ -1367,10 +1371,10 @@ private lemma measurable_det_sub_div_det (m : ℕ) :
   rw [heq]
   have hdet1 : Measurable fun p : ℝ × Sym m ↦ ((p.2 : Mat m) - p.1 • 1).det :=
     (Continuous.matrix_det continuous_id).measurable.comp
-      ((continuous_subtype_val.comp continuous_snd).sub
+      ((continuous_subtypeVal.comp continuous_snd).sub
         (continuous_fst.smul continuous_const)).measurable
   exact ((hdet1.div ((Continuous.matrix_det continuous_id).measurable.comp
-      (continuous_subtype_val.comp continuous_snd).measurable)).ennreal_ofReal).indicator
+      (continuous_subtypeVal.comp continuous_snd).measurable)).ennreal_ofReal).indicator
     hopen.measurableSet
 private lemma lintegral_householder_tonelli {m : ℕ} {c : ℝ≥0∞} (hc : c ≠ ⊤)
     {f : ℝ → ℝ≥0∞} (hf : Measurable f) {H : ℝ → Sym m → ℝ≥0∞}

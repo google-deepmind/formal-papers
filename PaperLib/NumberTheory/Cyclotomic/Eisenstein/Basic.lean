@@ -59,6 +59,11 @@ integers $\mathbb{Z}[\omega] = \mathrm{QuadraticAlgebra}\,\mathbb{Z}\,(-1)\,(-1)
   `PaperLib.EisensteinInt.exists_eisensteinNorm_eq_prime_of_mod_three_eq_one`,
   `PaperLib.EisensteinInt.exists_factor_of_eisensteinNorm_eq_mul`: rational prime splitting in
   $\mathbb{Z}[\omega]$ and constructive norm-factorization peeling.
+
+## References
+
+* Christian Aebi, Grant Cairns, *Equable Parallelograms on the Eisenstein Lattice*,
+  arXiv:2401.08827 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -639,7 +644,7 @@ theorem even_factorization_eisensteinNorm_of_mod_three_eq_two {z : EisensteinInt
           have := (eisensteinNorm_eq_zero_iff w).not.mpr hw0
           have := eisensteinNorm_nonneg w
           omega
-        rw [hnw, Nat.factorization_mul (pow_pos hp.pos 2).ne' hwnz, Finsupp.coe_add, Pi.add_apply,
+        rw [hnw, Nat.factorization_mul (pow_pos hp.pos 2).ne' hwnz, FunLike.coe_add, Pi.add_apply,
           hp.factorization_pow, Finsupp.single_eq_same]
       rw [hfact]
       exact Even.add ⟨1, rfl⟩ (ih _ hlt w hw0 rfl)

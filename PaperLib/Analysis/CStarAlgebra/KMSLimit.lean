@@ -45,6 +45,9 @@ convergence on a norm-dense subset.
   second edition, Springer, 1997, Proposition 5.3.23.
 - O. Bratteli and D. W. Robinson, *Operator Algebras and Quantum Statistical Mechanics 1*,
   second edition, Springer, 1987, Section 2.5.3.
+* Arka Adhikari, Joscha Henheik, Marius Lemm, Tom Wessel, *Uniform-in-temperature locality
+  estimates for weakly interacting quantum systems*, arXiv:2508.15907 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

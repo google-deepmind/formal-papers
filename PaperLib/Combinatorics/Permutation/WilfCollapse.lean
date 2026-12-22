@@ -38,6 +38,11 @@ skew-merged permutations, and the open Wilf-collapse questions of Albert, Jelín
 - **Skew-merged permutations and open Wilf-collapse conjectures**: `PatternPerm.IsSkewMerged`,
   `PatternPerm.skewMergedClass`, `PatternPerm.isPermClass_skewMergedClass`,
   `PatternPerm.Av321WilfCollapseConjecture`, `PatternPerm.SkewMergedWilfCollapseConjecture`.
+
+## References
+
+* Michael Albert, Vít Jelínek, Michal Opler, *Wilf collapse in permutation classes*,
+  arXiv:1909.13348 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -145,7 +150,8 @@ theorem growthFn_pos_of_infinite {C : Set PatternPerm} (hC : IsPermClass C) (hin
     exact hπnot (Set.mem_biUnion (Finset.mem_range.mpr (not_le.mp hlt))
       (mem_permsOfSize.mpr rfl))
   let S : Finset (Fin π.size) :=
-    (Finset.range n).attach.map ⟨fun i ↦ ⟨i.1, lt_of_lt_of_le (Finset.mem_range.mp i.2) hsz⟩,
+    (Finset.range n).attach.map ⟨fun i ↦ ⟨i.val, lt_of_lt_of_le
+        (Finset.mem_range.mp i.property) hsz⟩,
       fun i j h ↦ Subtype.ext (Fin.mk.inj h)⟩
   have hScard : S.card = n := by simp [S]
   have hSne : S.Nonempty := Finset.card_pos.mp (hScard ▸ hn)
@@ -236,9 +242,9 @@ theorem le_directSumList_of_mem {x a : PatternPerm} {l : List PatternPerm}
     · exact (ih hmem).trans (le_directSum_right a (directSumList b l))
 
 private lemma size_snd_sumFirstSplit_lt (π : PatternPerm) (hπ : π.IsSumReducible) :
-    (sumFirstSplitEquiv ⟨π, hπ⟩).1.2.size < π.size := by
+    (sumFirstSplitEquiv ⟨π, hπ⟩).val.2.size < π.size := by
   have heq := congrArg PatternPerm.size (directSum_sumFirstSplitEquiv ⟨π, hπ⟩)
-  have hpos := (sumFirstSplitEquiv ⟨π, hπ⟩).1.1.size_pos
+  have hpos := (sumFirstSplitEquiv ⟨π, hπ⟩).val.1.size_pos
   simp only [size_directSum] at heq
   omega
 
@@ -246,7 +252,7 @@ private lemma size_snd_sumFirstSplit_lt (π : PatternPerm) (hπ : π.IsSumReduci
 `π = α₁ ⊕ ⋯ ⊕ α_k`. -/
 def sumComponents (π : PatternPerm) : List PatternPerm :=
   if h : π.IsSumReducible then
-    (sumFirstSplitEquiv ⟨π, h⟩).1.1 :: sumComponents (sumFirstSplitEquiv ⟨π, h⟩).1.2
+    (sumFirstSplitEquiv ⟨π, h⟩).val.1 :: sumComponents (sumFirstSplitEquiv ⟨π, h⟩).val.2
   else
     [π]
 termination_by π.size
@@ -264,7 +270,7 @@ theorem isSumIrreducible_of_mem_sumComponents {π α : PatternPerm}
     rw [sumComponents.eq_def] at hα
     split_ifs at hα with hred
     · rcases List.mem_cons.mp hα with rfl | htail
-      · exact (sumFirstSplitEquiv ⟨π, hred⟩).2
+      · exact (sumFirstSplitEquiv ⟨π, hred⟩).property
       · exact ih _ (size_snd_sumFirstSplit_lt π hred) htail
     · rcases List.mem_singleton.mp hα with rfl
       exact hred
@@ -277,15 +283,15 @@ theorem directSumList_sumComponents (π : PatternPerm) :
     have hcomp := sumComponents.eq_def π
     by_cases hred : π.IsSumReducible
     · have hsc : π.sumComponents =
-          (sumFirstSplitEquiv ⟨π, hred⟩).1.1 ::
-            sumComponents (sumFirstSplitEquiv ⟨π, hred⟩).1.2 := by
+          (sumFirstSplitEquiv ⟨π, hred⟩).val.1 ::
+            sumComponents (sumFirstSplitEquiv ⟨π, hred⟩).val.2 := by
         rw [hcomp, dite_eq_left hred]
       have hhd : π.sumComponents.head (sumComponents_ne_nil π) =
-          (sumFirstSplitEquiv ⟨π, hred⟩).1.1 := by simp [hsc]
+          (sumFirstSplitEquiv ⟨π, hred⟩).val.1 := by simp [hsc]
       have htl : π.sumComponents.tail =
-          sumComponents (sumFirstSplitEquiv ⟨π, hred⟩).1.2 := by simp [hsc]
+          sumComponents (sumFirstSplitEquiv ⟨π, hred⟩).val.2 := by simp [hsc]
       rw [hhd, htl]
-      let rem := (sumFirstSplitEquiv ⟨π, hred⟩).1.2
+      let rem := (sumFirstSplitEquiv ⟨π, hred⟩).val.2
       rw [← List.cons_head_tail (sumComponents_ne_nil rem), directSumList_cons,
         ih rem (size_snd_sumFirstSplit_lt π hred)]
       exact directSum_sumFirstSplitEquiv ⟨π, hred⟩
@@ -319,11 +325,11 @@ theorem mem_sumComponents_le {π α : PatternPerm} (hα : α ∈ π.sumComponent
   induction σ using WellFounded.induction (InvImage.wf PatternPerm.size Nat.lt_wfRel.wf) with
   | h σ ih =>
     by_cases hred : σ.IsSumReducible
-    · have hστ : (sumFirstSplitEquiv ⟨σ, hred⟩).1.1.directSum
-          (sumFirstSplitEquiv ⟨σ, hred⟩).1.2 = σ := directSum_sumFirstSplitEquiv ⟨σ, hred⟩
+    · have hστ : (sumFirstSplitEquiv ⟨σ, hred⟩).val.1.directSum
+          (sumFirstSplitEquiv ⟨σ, hred⟩).val.2 = σ := directSum_sumFirstSplitEquiv ⟨σ, hred⟩
       conv_lhs => rw [← hστ, directSum_assoc, sumComponents.eq_def]
       rw [dite_eq_left (isSumReducible_directSum _ _),
-        sumFirstSplitEquiv_directSum (sumFirstSplitEquiv ⟨σ, hred⟩).2]
+        sumFirstSplitEquiv_directSum (sumFirstSplitEquiv ⟨σ, hred⟩).property]
       dsimp only
       rw [ih _ (size_snd_sumFirstSplit_lt σ hred)]
       conv_rhs => rw [sumComponents.eq_def, dite_eq_left hred, List.cons_append]
@@ -684,11 +690,11 @@ theorem isWilfEquivIn_of_orderIso {C : Set PatternPerm} (φ : PatternPerm ≃o P
 
 /-- Setoid of relative Wilf-equivalence `IsWilfEquivIn C` restricted to `classSlice C n`. -/
 def wilfSetoid (C : Set PatternPerm) (n : ℕ) : Setoid (classSlice C n) where
-  r x y := IsWilfEquivIn C x.1 y.1
-  iseqv := ⟨fun x ↦ IsWilfEquivIn.refl C x.1, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
+  r x y := IsWilfEquivIn C x.val y.val
+  iseqv := ⟨fun x ↦ IsWilfEquivIn.refl C x.val, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
 
 @[simp, grind =] theorem wilfSetoid_rel_iff {C : Set PatternPerm} {n : ℕ}
-    {x y : classSlice C n} : (wilfSetoid C n).r x y ↔ IsWilfEquivIn C x.1 y.1 := by rfl
+    {x y : classSlice C n} : (wilfSetoid C n).r x y ↔ IsWilfEquivIn C x.val y.val := by rfl
 
 /-- Number `w_n` of relative Wilf-equivalence classes formed by the permutations of size `n`
 in `C`. -/
@@ -720,7 +726,7 @@ theorem wilfClassCount_le_growthFn (C : Set PatternPerm) (n : ℕ) :
   rw [wilfClassCount_def, growthFn_def]
   let fq : Fintype (Quotient (wilfSetoid C n)) := Quotient.fintype (wilfSetoid C n)
   rw [@Fintype.card_pos_iff _ fq, Finset.card_pos]
-  exact ⟨fun ⟨q⟩ ↦ Quotient.inductionOn q fun x ↦ ⟨x.1, x.2⟩,
+  exact ⟨fun ⟨q⟩ ↦ Quotient.inductionOn q fun x ↦ ⟨x.val, x.property⟩,
     fun ⟨π, hπ⟩ ↦ ⟨Quotient.mk _ ⟨π, hπ⟩⟩⟩
 
 /-- A class `C` exhibits a *Wilf collapse* when `C_n` is eventually nonempty (`c_n > 0` for large

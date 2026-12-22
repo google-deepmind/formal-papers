@@ -49,6 +49,8 @@ smooth real Lie groups modeled on `EuclideanSpace ℝ (Fin d)` (`d ≥ 0`):
   Applications*, Cambridge University Press, 1990, Theorem 1.2.1 and Corollary 1.2.2.
 - V. S. Varadarajan, *Lie Groups, Lie Algebras, and Their Representations*, Graduate Texts in
   Mathematics **102**, Springer, 1984, Theorem 3.6.2.
+* Charlotte Deconinck, Karel Dekimpe, *Nielsen numbers of affine n-valued maps on nilmanifolds*,
+  arXiv:2304.04438 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,7 +112,7 @@ private instance instSimplyConnectedSpaceBCHModel (d : ℕ) {L : Type*} [LieRing
         left_inv := ⟨{
           toFun := fun p ↦ ⟨(p.1 : ℝ) • p.2.val⟩
           continuous_toFun := continuous_induced_rng.mpr <|
-            (continuous_subtype_val.comp continuous_fst).smul
+            (continuous_subtypeVal.comp continuous_fst).smul
               (continuous_induced_dom.comp continuous_snd)
           map_zero_left := fun x ↦ by
             apply BCHModel.ext
@@ -1307,7 +1309,7 @@ theorem lowerCentralFiltration_quotientMap (d : ℕ) (G : Type*) [Group G]
                 (LeftInvariantDerivation (𝓡 d) G) i).toSubmodule.subtype)),
         (∀ x y, π (x * y) = π x + π y) ∧
         IsOpenQuotientMap π ∧
-        ∀ x, π x = 0 ↔ x.1 ∈ Group.lowerCentralFiltration G (i + 1) := by
+        ∀ x, π x = 0 ↔ x.val ∈ Group.lowerCentralFiltration G (i + 1) := by
   let _ : FiniteDimensional ℝ (LeftInvariantDerivation (𝓡 d) G) :=
     finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
   let _ : LieModule.IsNilpotent (LeftInvariantDerivation (𝓡 d) G)
@@ -1330,38 +1332,40 @@ theorem lowerCentralFiltration_quotientMap (d : ℕ) (G : Type*) [Group G]
   refine ⟨hpre ▸ hclosed_L.preimage hlog_sm.continuous, ?_⟩
   let q_L : L_i → (L_i ⧸ L_succ.comap L_i.subtype) := Submodule.Quotient.mk
   let h_homeo : Group.lowerCentralFiltration G i ≃ₜ L_i :=
-    { toFun := fun x ↦ ⟨log x.1, (mem_lowerCentralFiltration_iff_log_mem hleft hright i x.1).mp x.2⟩
-      invFun := fun u ↦ ⟨lieExp (I := 𝓡 d) u.1,
-        (mem_lowerCentralFiltration_iff_log_mem hleft hright i (lieExp (I := 𝓡 d) u.1)).mpr
-          (by rw [hleft u.1]; exact u.2)⟩
-      left_inv := fun x ↦ Subtype.ext (hright x.1)
-      right_inv := fun u ↦ Subtype.ext (hleft u.1)
+    { toFun := fun x ↦
+        ⟨log x.val, (mem_lowerCentralFiltration_iff_log_mem hleft hright i x.val).mp x.property⟩
+      invFun := fun u ↦
+        ⟨lieExp (I := 𝓡 d) u.val,
+          (mem_lowerCentralFiltration_iff_log_mem hleft hright i (lieExp (I := 𝓡 d) u.val)).mpr
+            (by rw [hleft u.val]; exact u.property)⟩
+      left_inv := fun x ↦ Subtype.ext (hright x.val)
+      right_inv := fun u ↦ Subtype.ext (hleft u.val)
       continuous_toFun :=
-        Continuous.subtype_mk (hlog_sm.continuous.comp continuous_subtype_val) _
+        Continuous.subtype_mk (hlog_sm.continuous.comp continuous_subtypeVal) _
       continuous_invFun :=
         Continuous.subtype_mk
-          ((contMDiff_lieExp (I := 𝓡 d) (G := G)).continuous.comp continuous_subtype_val) _ }
+          ((contMDiff_lieExp (I := 𝓡 d) (G := G)).continuous.comp continuous_subtypeVal) _ }
   let π := q_L ∘ h_homeo
   refine ⟨π, fun x y ↦ ?_, ?_, fun x ↦ ?_⟩
   · dsimp only [π, Function.comp_apply, q_L, h_homeo]
     rw [← Submodule.Quotient.mk_add, Submodule.Quotient.eq]
-    change (log (x.1 * y.1) - (log x.1 + log y.1)) ∈ L_succ
-    have hlog_mul : log (x.1 * y.1) = _root_.LieAlgebra.bch (log x.1) (log y.1) :=
+    change (log (x.val * y.val) - (log x.val + log y.val)) ∈ L_succ
+    have hlog_mul : log (x.val * y.val) = _root_.LieAlgebra.bch (log x.val) (log y.val) :=
       hleft.injective (by
         conv_lhs => rw [hright]
         conv_rhs =>
-          rw [← (LieAlgebra.bchConverges_of_isNilpotent (log x.1)
-            (log y.1)).lieExp_mul_lieExp_eq_bch, hright, hright])
+          rw [← (LieAlgebra.bchConverges_of_isNilpotent (log x.val)
+            (log y.val)).lieExp_mul_lieExp_eq_bch, hright, hright])
     rw [hlog_mul]
     rcases Nat.eq_zero_or_pos i with rfl | hi_pos
     · simp [L_succ]
-    · have hsum : _root_.LieAlgebra.bch (log x.1) (log y.1) - (log x.1 + log y.1) =
-          ∑ n ∈ Finset.Ico 2 (s + 1), _root_.LieAlgebra.bchTerm n (log x.1) (log y.1) := by
+    · have hsum : _root_.LieAlgebra.bch (log x.val) (log y.val) - (log x.val + log y.val) =
+          ∑ n ∈ Finset.Ico 2 (s + 1), _root_.LieAlgebra.bchTerm n (log x.val) (log y.val) := by
         rw [LieAlgebra.bch_eq_sum_of_lowerCentral_eq_bot hbot]
         rcases le_or_gt (s + 1) 2 with hs2 | hs2
         · have h02 : ∑ n ∈ Finset.range (s + 1),
-              _root_.LieAlgebra.bchTerm n (log x.1) (log y.1) =
-              ∑ n ∈ Finset.range 2, _root_.LieAlgebra.bchTerm n (log x.1) (log y.1) := by
+              _root_.LieAlgebra.bchTerm n (log x.val) (log y.val) =
+              ∑ n ∈ Finset.range 2, _root_.LieAlgebra.bchTerm n (log x.val) (log y.val) := by
             refine Finset.sum_subset (Finset.range_mono hs2) fun n _ hns ↦ ?_
             rw [Finset.mem_range, not_lt] at hns
             exact LieAlgebra.bchTerm_eq_zero_of_lowerCentral_eq_bot hbot _ _ hns
@@ -1379,11 +1383,11 @@ theorem lowerCentralFiltration_quotientMap (d : ℕ) (G : Type*) [Group G]
       dsimp only [L_succ]
       rw [_root_.LieAlgebra.lowerCentralFiltration_succ_of_pos hi_pos]
       exact bchTerm_mem_comm_lieIdeal _
-        ((mem_lowerCentralFiltration_iff_log_mem hleft hright i x.1).mp x.2)
-        ((mem_lowerCentralFiltration_iff_log_mem hleft hright i y.1).mp y.2) n hn2
+        ((mem_lowerCentralFiltration_iff_log_mem hleft hright i x.val).mp x.property)
+        ((mem_lowerCentralFiltration_iff_log_mem hleft hright i y.val).mp y.property) n hn2
   · exact QuotientAddGroup.isOpenQuotientMap_mk.comp h_homeo.isOpenQuotientMap
   · simp only [π, Function.comp_apply, q_L, Submodule.Quotient.mk_eq_zero]
-    exact (mem_lowerCentralFiltration_iff_log_mem hleft hright (i + 1) x.1).symm
+    exact (mem_lowerCentralFiltration_iff_log_mem hleft hright (i + 1) x.val).symm
 
 end GlobalLogAndLowerCentral
 

@@ -8,6 +8,7 @@ public import Mathlib.GroupTheory.MonoidLocalization.GrothendieckGroup
 import PaperLib.Algebra.Algebra.PartitionSubalgebra
 import Mathlib.Algebra.Field.ULift
 import Mathlib.Data.Finsupp.Notation
+import Mathlib.GroupTheory.MonoidLocalization.Finite
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 
 /-!
@@ -67,7 +68,6 @@ product-of-domains decompositions over algebraically closed fields:
   `MonoidAlgebra.exists_injective_algHom_pi_field_of_fg`.
 - **Cancellative commutative monoids (`Algebra.GrothendieckGroup`, `MonoidAlgebra`)**:
   `MonoidAlgebra.injective_mapDomainAlgHom_grothendieckGroup`,
-  `Algebra.GrothendieckGroup.fg_of_fg`,
   `MonoidAlgebra.finite_finiteDimensional_subalgebra_of_cancel_fg`,
   `MonoidAlgebra.exists_injective_algHom_pi_field_of_cancel_fg`.
 - **Affine Zariski Chinese Remainder decomposition (`MvPolynomial`)**:
@@ -209,12 +209,13 @@ theorem finite_finiteDimensional_pi_of_isDomain {K ι : Type*} {D : ι → Type*
   have : Finite (Subalgebra K (ι → K)) := Subalgebra.finite_pi_of_field K ι
   let φ : (ι → K) →ₐ[K] ∀ i, D i := Pi.algebraMapAlgHom K D
   refine Finite.of_injective (fun S : {S : Subalgebra K (∀ i, D i) // FiniteDimensional K S} ↦
-      S.1.comap φ) fun S₁ S₂ hcomap ↦ Subtype.ext ?_
+      S.val.comap φ) fun S₁ S₂ hcomap ↦ Subtype.ext ?_
   dsimp only at hcomap
   have hrec (S : {S : Subalgebra K (∀ i, D i) // FiniteDimensional K S}) :
-      (S.1.comap φ).map φ = S.1 := by
-    have : FiniteDimensional K S.1 := S.2
-    have hle : S.1 ≤ φ.range := le_range_algebraMapAlgHom_of_finiteDimensional_pi_of_isDomain S.1
+      (S.val.comap φ).map φ = S.val := by
+    have : FiniteDimensional K S.val := S.property
+    have hle : S.val ≤ φ.range :=
+        le_range_algebraMapAlgHom_of_finiteDimensional_pi_of_isDomain S.val
     ext x
     constructor
     · rintro ⟨y, hy, rfl⟩; exact hy
@@ -231,14 +232,14 @@ theorem finite_finiteDimensional_of_injective {K A B : Type*} [Field K] [Ring A]
     Finite {S : Subalgebra K A // FiniteDimensional K S} := by
   let mapSub : {S : Subalgebra K A // FiniteDimensional K S} →
       {T : Subalgebra K B // FiniteDimensional K T} := fun S ↦
-    ⟨S.1.map f, by
-      have : FiniteDimensional K S.1 := S.2
-      have : Module.Finite K (Subalgebra.toSubmodule (S.1.map f)) := by
+    ⟨S.val.map f, by
+      have : FiniteDimensional K S.val := S.property
+      have : Module.Finite K (Subalgebra.toSubmodule (S.val.map f)) := by
         rw [Subalgebra.map_toSubmodule]
-        exact Module.Finite.map S.1.toSubmodule f.toLinearMap
+        exact Module.Finite.map S.val.toSubmodule f.toLinearMap
       exact this⟩
   refine Finite.of_injective mapSub fun S₁ S₂ hmap ↦ Subtype.ext ?_
-  have hmap_eq : S₁.1.map f = S₂.1.map f := congrArg Subtype.val hmap
+  have hmap_eq : S₁.val.map f = S₂.val.map f := congrArg Subtype.val hmap
   ext x
   constructor
   · intro hx
@@ -405,42 +406,7 @@ theorem exists_injective_algHom_pi_field_of_fg (K : Type u) (G : Type v) [Field 
 
 end FGAbelian
 
-end MonoidAlgebra
-
 /-! ### 3. Cancellative commutative monoids via Grothendieck groups -/
-
-namespace Algebra.GrothendieckGroup
-
-/-- If a commutative monoid `M` is finitely generated (`(⊤ : Submonoid M).FG`), then its
-Grothendieck group `Algebra.GrothendieckGroup M` is a finitely generated abelian group. -/
-theorem fg_of_fg {M : Type*} [CommMonoid M] (hM : (⊤ : Submonoid M).FG) :
-    Group.FG (Algebra.GrothendieckGroup M) := by
-  classical
-  obtain ⟨S, hS, hSfin⟩ := (Submonoid.fg_iff _).mp hM
-  let gens : Set (GrothendieckGroup M) := of '' S
-  refine Group.fg_iff.mpr ⟨gens, ?_, hSfin.image of⟩
-  rw [Subgroup.eq_top_iff']
-  intro x
-  have hof (m : M) : of m ∈ Subgroup.closure gens := by
-    have hm : m ∈ Submonoid.closure S := hS.symm ▸ Submonoid.mem_top m
-    refine Submonoid.closure_induction (fun a ha ↦ ?_) ?_ (fun a b _ _ ha hb ↦ ?_) hm
-    · exact Subgroup.subset_closure ⟨a, ha, rfl⟩
-    · rw [map_one]; exact Subgroup.one_mem _
-    · rw [map_mul]; exact Subgroup.mul_mem _ ha hb
-  induction x using Localization.ind with
-  | H p =>
-    rcases p with ⟨m, t⟩
-    have hmk : Localization.mk m t = of m * (of t.1)⁻¹ := by
-      have hmul := Localization.mk_mul (S := (⊤ : Submonoid M)) m 1 1 t
-      rw [mul_one, one_mul] at hmul
-      rw [← hmul, Localization.mk_one_eq_monoidOf_mk]
-      congr 1
-    rw [hmk]
-    exact Subgroup.mul_mem _ (hof m) (Subgroup.inv_mem _ (hof t.1))
-
-end Algebra.GrothendieckGroup
-
-namespace MonoidAlgebra
 
 section CancelMonoid
 
@@ -458,7 +424,7 @@ finitely many finite-dimensional `K`-subalgebras. -/
 theorem finite_finiteDimensional_subalgebra_of_cancel_fg (K M : Type*) [Field K] [IsAlgClosed K]
     [CharZero K] [CommMonoid M] [IsCancelMul M] (hM : (⊤ : Submonoid M).FG) :
     Finite {S : Subalgebra K (MonoidAlgebra K M) // FiniteDimensional K S} := by
-  have : Group.FG (Algebra.GrothendieckGroup M) := Algebra.GrothendieckGroup.fg_of_fg hM
+  have : IsMulFG M := Submonoid.isMulFG_top_iff.mp hM
   have : Finite {T : Subalgebra K (MonoidAlgebra K (Algebra.GrothendieckGroup M)) //
       FiniteDimensional K T} :=
     finite_finiteDimensional_subalgebra_of_fg K (Algebra.GrothendieckGroup M)
@@ -473,7 +439,7 @@ theorem exists_injective_algHom_pi_field_of_cancel_fg (K : Type u) (M : Type v) 
     [IsAlgClosed K] [CharZero K] [CommMonoid M] [IsCancelMul M] (hM : (⊤ : Submonoid M).FG) :
     ∃ (m : ℕ) (L : Fin m → Type (max u v)) (_ : ∀ i, Field (L i)) (_ : ∀ i, Algebra K (L i))
       (f : MonoidAlgebra K M →ₐ[K] ∀ i, L i), Function.Injective f := by
-  have : Group.FG (Algebra.GrothendieckGroup M) := Algebra.GrothendieckGroup.fg_of_fg hM
+  have : IsMulFG M := Submonoid.isMulFG_top_iff.mp hM
   obtain ⟨m, L, hF, hA, g, hg⟩ :=
     exists_injective_algHom_pi_field_of_fg K (Algebra.GrothendieckGroup M)
   exact ⟨m, L, hF, hA, g.comp (mapDomainAlgHom K K (Algebra.GrothendieckGroup.of (M := M))),
@@ -547,8 +513,8 @@ noncomputable def quotientAlgEquivPiQuotientVanishingIdeal {K σ ι : Type*} [Fi
   let hcop : Pairwise (IsCoprime on fun i ↦ vanishingIdeal K (V i)) := fun _ _ hij ↦
     isCoprime_vanishingIdeal_of_disjoint (hclosed _) (hclosed _) (hdisj hij)
   (Ideal.quotientEquivAlgOfEq K hIeq).trans <|
-    AlgEquiv.ofRingEquiv
-      (f := Ideal.quotientInfRingEquivPiQuotient (fun i ↦ vanishingIdeal K (V i)) hcop)
+    AlgEquiv.ofCommutes
+      (e := Ideal.quotientInfRingEquivPiQuotient (fun i ↦ vanishingIdeal K (V i)) hcop)
       fun c ↦ by ext i; rfl
 
 @[simp]

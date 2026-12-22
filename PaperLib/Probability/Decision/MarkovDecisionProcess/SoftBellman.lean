@@ -31,6 +31,12 @@ and approximation sandwich bounds relative to `optValue`.
   `ProbabilityTheory.softOptValue_unique`, `ProbabilityTheory.softOptValue_le_of_softBellmanOp_le`,
   `ProbabilityTheory.optValue_le_softOptValue`, `ProbabilityTheory.softOptValue_le_optValue_add`:
   soft Bellman contraction, unique soft optimal value vector, and temperature sandwich bounds.
+
+## References
+
+* Pierre Clavier, Stéphanie Allassonière, Erwan Le Pennec, *Robust Reinforcement Learning with
+  Distributional Risk-averse formulation*, arXiv:2206.06841 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -317,7 +323,7 @@ theorem norm_softBellmanOp_sub_le {γ : ℝ} (hγ₀ : 0 ≤ γ) {τ : ℝ} (hτ
 `S → ℝ`. -/
 theorem contractingWith_softBellmanOp {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) {τ : ℝ}
     (hτ : 0 < τ) : ContractingWith (⟨γ, hγ₀⟩ : ℝ≥0) (softBellmanOp P r γ τ) := by
-  refine ⟨Subtype.mk_lt_mk.mpr hγ₁, LipschitzWith.of_dist_le_mul fun v w ↦ ?_⟩
+  refine ⟨Nonneg.mk_lt_mk.mpr hγ₁, LipschitzWith.of_dist_le_mul fun v w ↦ ?_⟩
   change dist (softBellmanOp P r γ τ v) (softBellmanOp P r γ τ w) ≤ γ * dist v w
   simpa only [dist_eq_norm] using norm_softBellmanOp_sub_le P r hγ₀ hτ v w
 

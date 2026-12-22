@@ -526,7 +526,7 @@ theorem exists_isLineWalshIntegralFor_of_causal
               if a < p.1.1 ∧ p.1.1 ≤ b then φ p.1.2 * Y p.2 else 0) 2 (ν.prod μ)),
             0 ≤ a ∧ a ≤ b ∧ b ≤ T ∧ MemLp φ 2 (volume : Measure ℝ) ∧ Measurable[ℱ a] Y ∧
               MemLp Y ⊤ μ ∧ u = h_lp.toLp _} : Set (Lp ℝ 2 (ν.prod μ))) := by
-      have hx : (x : Lp ℝ 2 (ν.prod μ)) ∈ lineWalshPredictableSubspace μ ℱ T := x.2
+      have hx : (x : Lp ℝ 2 (ν.prod μ)) ∈ lineWalshPredictableSubspace μ ℱ T := x.property
       rw [lineWalshPredictableSubspace_def] at hx
       exact hx
     obtain ⟨y, hy_span, hy_dist⟩ := Metric.mem_closure_iff.mp hx_cl r hr
@@ -636,7 +636,7 @@ theorem exists_isLineWalshIntegralFor_of_causal
   · -- det_eq
     intro ψ hψ hsupp
     let g := WalshGen.det (ℱ := ℱ) (μ := μ) ψ hψ hsupp
-    refine (hJ_eq (H := fun z _ ↦ ψ z) g.memLp g.toSub.2).trans ?_
+    refine (hJ_eq (H := fun z _ ↦ ψ z) g.memLp g.toSub.property).trans ?_
     change (L g.toSub : Ω → ℝ) =ᵐ[μ] W ψ
     rw [hL_gen g]
     exact (g.valMemLp hW).coeFn_toLp
@@ -644,7 +644,7 @@ theorem exists_isLineWalshIntegralFor_of_causal
     intro a b ha hab hbT φ hφ Y hYm hYinf
     let g := WalshGen.rect (ℱ := ℱ) (μ := μ) (T := T) a b ha hab hbT φ hφ Y hYm hYinf
     refine (hJ_eq (H := fun z om ↦ if a < z.1 ∧ z.1 ≤ b then φ z.2 * Y om else 0)
-      g.memLp g.toSub.2).trans ?_
+      g.memLp g.toSub.property).trans ?_
     change (L g.toSub : Ω → ℝ) =ᵐ[μ] _
     rw [hL_gen g]
     exact (g.valMemLp hW).coeFn_toLp
@@ -834,7 +834,7 @@ theorem exists_isLineWalshIntegralFor.{u} (T : ℝ) :
       · simp [hvz (not_le.mp hle)]
     -- Independence against every finite subcollection S : Finset (pastH t)
     let mFin : Finset (pastH t) → MeasurableSpace Ω := fun S ↦
-      ⨆ v ∈ S, MeasurableSpace.comap (fun om : Ω ↦ om v.1) inferInstance
+      ⨆ v ∈ S, MeasurableSpace.comap (fun om : Ω ↦ om v.val) inferInstance
     have hInd_fin : ∀ S : Finset (pastH t),
         Indep (MeasurableSpace.comap (W ψ) inferInstance) (mFin S) μ := fun S ↦ by
       let I : Finset UH := insert u₀ (S.image Subtype.val)
@@ -842,22 +842,22 @@ theorem exists_isLineWalshIntegralFor.{u} (T : ℝ) :
       let Llin : (I → ℝ) →ₗ[ℝ] (Unit → ℝ) × (S → ℝ) :=
         { toFun := fun x ↦
             (fun _ ↦ x ⟨u₀, Finset.mem_insert_self _ _⟩,
-             fun v ↦ x ⟨v.1.1, Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ v.2)⟩)
+             fun v ↦ x ⟨v.val.val, Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ v.property)⟩)
           map_add' := fun x y ↦ by ext <;> rfl
           map_smul' := fun c x ↦ by ext <;> rfl }
       let Lc : (I → ℝ) →L[ℝ] (Unit → ℝ) × (S → ℝ) := Llin.toContinuousLinearMap
-      have hG : HasGaussianLaw (fun om : Ω ↦ (fun _ : Unit ↦ om u₀, fun v : S ↦ om v.1.1)) μ :=
+      have hG : HasGaussianLaw (fun om : Ω ↦ (fun _ : Unit ↦ om u₀, fun v : S ↦ om v.val.val)) μ :=
         hI.map_of_measurable Lc Lc.continuous.measurable
       have hIndFun : IndepFun (fun om : Ω ↦ fun _ : Unit ↦ om u₀)
-          (fun om : Ω ↦ fun v : S ↦ om v.1.1) μ :=
+          (fun om : Ω ↦ fun v : S ↦ om v.val.val) μ :=
         HasGaussianLaw.indepFun_of_covariance_eval hG fun _ v ↦ by
-          rw [hcov_eval u₀ v.1.1]; exact horth v.1.1 v.1.2
-      have h1 : IndepFun (W ψ) (fun om : Ω ↦ fun v : S ↦ om v.1.1) μ :=
+          rw [hcov_eval u₀ v.val.val]; exact horth v.val.val v.val.property
+      have h1 : IndepFun (W ψ) (fun om : Ω ↦ fun v : S ↦ om v.val.val) μ :=
         hIndFun.comp (measurable_pi_apply ()) measurable_id
       refine indep_of_indep_of_le_right h1 ?_
       refine iSup₂_le fun v hv ↦ ?_
-      have hproj : (fun om : Ω ↦ om v.1) = (fun f : S → ℝ ↦ f ⟨v, hv⟩) ∘
-          (fun om : Ω ↦ fun w : S ↦ om w.1.1) := rfl
+      have hproj : (fun om : Ω ↦ om v.val) = (fun f : S → ℝ ↦ f ⟨v, hv⟩) ∘
+          (fun om : Ω ↦ fun w : S ↦ om w.val.val) := rfl
       rw [hproj, ← MeasurableSpace.comap_comp]
       exact MeasurableSpace.comap_mono (measurable_pi_apply (⟨v, hv⟩ : S)).comap_le
     -- Lift to the supremum ℱ t via indep_iSup_of_directed_le
@@ -866,23 +866,23 @@ theorem exists_isLineWalshIntegralFor.{u} (T : ℝ) :
       · refine iSup₂_le fun v hv ↦ ?_
         refine le_iSup_of_le ({⟨v, hv⟩} : Finset (pastH t)) ?_
         exact le_iSup₂ (f := fun (w : pastH t) (_ : w ∈ ({⟨v, hv⟩} : Finset (pastH t))) ↦
-          MeasurableSpace.comap (fun om : Ω ↦ om w.1) inferInstance) ⟨v, hv⟩
+          MeasurableSpace.comap (fun om : Ω ↦ om w.val) inferInstance) ⟨v, hv⟩
           (Finset.mem_singleton_self _)
       · refine iSup_le fun S ↦ iSup₂_le fun v _ ↦ ?_
         exact le_iSup₂ (f := fun (u : UH) (_ : u ∈ pastH t) ↦
-          MeasurableSpace.comap (fun om : Ω ↦ om u) inferInstance) v.1 v.2
+          MeasurableSpace.comap (fun om : Ω ↦ om u) inferInstance) v.val v.property
     have hdir : Directed (· ≤ ·) mFin := fun S₁ S₂ ↦
       ⟨S₁ ∪ S₂,
         iSup₂_le fun v hv ↦ le_iSup₂ (f := fun (w : pastH t) (_ : w ∈ S₁ ∪ S₂) ↦
-          MeasurableSpace.comap (fun om : Ω ↦ om w.1) inferInstance) v
+          MeasurableSpace.comap (fun om : Ω ↦ om w.val) inferInstance) v
           (Finset.mem_union_left S₂ hv),
         iSup₂_le fun v hv ↦ le_iSup₂ (f := fun (w : pastH t) (_ : w ∈ S₁ ∪ S₂) ↦
-          MeasurableSpace.comap (fun om : Ω ↦ om w.1) inferInstance) v
+          MeasurableSpace.comap (fun om : Ω ↦ om w.val) inferInstance) v
           (Finset.mem_union_right S₁ hv)⟩
     have hInd_full : Indep (MeasurableSpace.comap (W ψ) inferInstance) (ℱ t) μ := by
       rw [hℱ_eq]
       exact (indep_iSup_of_directed_le (fun S ↦ (hInd_fin S).symm)
-        (fun S ↦ iSup₂_le fun v _ ↦ (measurable_pi_apply v.1).comap_le)
+        (fun S ↦ iSup₂_le fun v _ ↦ (measurable_pi_apply v.val).comap_le)
         (measurable_pi_apply u₀).comap_le hdir).symm
     intro A hA
     exact indep_of_indep_of_le_right hInd_full (measurable_const.indicator hA).comap_le
@@ -1043,38 +1043,39 @@ theorem IsLineWalshIntegralFor.inner_eq (hJ : IsLineWalshIntegralFor μ ℱ T W 
 Walsh integrand. -/
 lemma isLinePredictableWalshIntegrand_curry_coe
     (u : lineWalshPredictableSubspace μ ℱ T) :
-    IsLinePredictableWalshIntegrand μ ℱ T (Function.curry (u.1 : (ℝ × ℝ) × Ω → ℝ)) := by
-  refine ⟨Lp.memLp u.1, ?_⟩
-  change (Lp.memLp u.1).toLp (u.1 : (ℝ × ℝ) × Ω → ℝ) ∈ lineWalshPredictableSubspace μ ℱ T
-  rw [Lp.toLp_coeFn u.1 (Lp.memLp u.1)]
-  exact u.2
+    IsLinePredictableWalshIntegrand μ ℱ T (Function.curry (u.val : (ℝ × ℝ) × Ω → ℝ)) := by
+  refine ⟨Lp.memLp u.val, ?_⟩
+  change (Lp.memLp u.val).toLp (u.val : (ℝ × ℝ) × Ω → ℝ) ∈ lineWalshPredictableSubspace μ ℱ T
+  rw [Lp.toLp_coeFn u.val (Lp.memLp u.val)]
+  exact u.property
 
 /-- Linear isometry $L_J : \mathcal{P}_T \to_{\mathrm{li}} L^2(\mu)$ induced by any adapted
 Walsh integral operator $J$. -/
 noncomputable def IsLineWalshIntegralFor.toLpIsometry (hJ : IsLineWalshIntegralFor μ ℱ T W J) :
     lineWalshPredictableSubspace μ ℱ T →ₗᵢ[ℝ] Lp ℝ 2 μ :=
   { toFun := fun u ↦ (hJ.isometry _ (isLinePredictableWalshIntegrand_curry_coe u)).1.toLp
-      (J (Function.curry (u.1 : (ℝ × ℝ) × Ω → ℝ)))
+      (J (Function.curry (u.val : (ℝ × ℝ) × Ω → ℝ)))
     map_add' := fun u v ↦ by
       let ν := posHalfLineSpaceTimeMeasure
       let hpred := fun w : lineWalshPredictableSubspace μ ℱ T ↦
         isLinePredictableWalshIntegrand_curry_coe w
       refine Lp.ext ?_
-      have hsum_ae : Function.uncurry (Function.curry ((u + v).1 : (ℝ × ℝ) × Ω → ℝ)) =ᵐ[ν.prod μ]
-          Function.uncurry (Function.curry (u.1 : (ℝ × ℝ) × Ω → ℝ) +
-            Function.curry (v.1 : (ℝ × ℝ) × Ω → ℝ)) := by
-        filter_upwards [Lp.coeFn_add u.1 v.1] with p hp; exact hp
+      have hsum_ae : Function.uncurry (Function.curry ((u + v).val : (ℝ × ℝ) × Ω → ℝ)) =ᵐ[ν.prod μ]
+          Function.uncurry (Function.curry (u.val : (ℝ × ℝ) × Ω → ℝ) +
+            Function.curry (v.val : (ℝ × ℝ) × Ω → ℝ)) := by
+        filter_upwards [Lp.coeFn_add u.val v.val] with p hp; exact hp
       have hadd_pred : IsLinePredictableWalshIntegrand μ ℱ T
-          (Function.curry (u.1 : (ℝ × ℝ) × Ω → ℝ) + Function.curry (v.1 : (ℝ × ℝ) × Ω → ℝ)) := by
-        refine ⟨(Lp.memLp u.1).add (Lp.memLp v.1), ?_⟩
-        have hto : ((Lp.memLp u.1).add (Lp.memLp v.1)).toLp
-            (Function.uncurry (Function.curry (u.1 : (ℝ × ℝ) × Ω → ℝ) +
-              Function.curry (v.1 : (ℝ × ℝ) × Ω → ℝ))) = u.1 + v.1 := by
+          (Function.curry (u.val : (ℝ × ℝ) × Ω → ℝ) + Function.curry (v.val : (ℝ × ℝ) × Ω →
+              ℝ)) := by
+        refine ⟨(Lp.memLp u.val).add (Lp.memLp v.val), ?_⟩
+        have hto : ((Lp.memLp u.val).add (Lp.memLp v.val)).toLp
+            (Function.uncurry (Function.curry (u.val : (ℝ × ℝ) × Ω → ℝ) +
+              Function.curry (v.val : (ℝ × ℝ) × Ω → ℝ))) = u.val + v.val := by
           refine Lp.ext ?_
-          filter_upwards [((Lp.memLp u.1).add (Lp.memLp v.1)).coeFn_toLp,
-            Lp.coeFn_add u.1 v.1] with p h1 h2
+          filter_upwards [((Lp.memLp u.val).add (Lp.memLp v.val)).coeFn_toLp,
+            Lp.coeFn_add u.val v.val] with p h1 h2
           exact h1.trans h2.symm
-        rw [hto]; exact (lineWalshPredictableSubspace μ ℱ T).add_mem u.2 v.2
+        rw [hto]; exact (lineWalshPredictableSubspace μ ℱ T).add_mem u.property v.property
       filter_upwards [(hJ.isometry _ (hpred (u + v))).1.coeFn_toLp,
         Lp.coeFn_add ((hJ.isometry _ (hpred u)).1.toLp _) ((hJ.isometry _ (hpred v)).1.toLp _),
         (hJ.isometry _ (hpred u)).1.coeFn_toLp, (hJ.isometry _ (hpred v)).1.coeFn_toLp,
@@ -1087,19 +1088,19 @@ noncomputable def IsLineWalshIntegralFor.toLpIsometry (hJ : IsLineWalshIntegralF
       let hpred := fun w : lineWalshPredictableSubspace μ ℱ T ↦
         isLinePredictableWalshIntegrand_curry_coe w
       refine Lp.ext ?_
-      have hsm_ae : Function.uncurry (Function.curry ((c • u).1 : (ℝ × ℝ) × Ω → ℝ)) =ᵐ[ν.prod μ]
-          Function.uncurry (c • Function.curry (u.1 : (ℝ × ℝ) × Ω → ℝ)) := by
-        filter_upwards [Lp.coeFn_smul c u.1] with p hp; exact hp
+      have hsm_ae : Function.uncurry (Function.curry ((c • u).val : (ℝ × ℝ) × Ω → ℝ)) =ᵐ[ν.prod μ]
+          Function.uncurry (c • Function.curry (u.val : (ℝ × ℝ) × Ω → ℝ)) := by
+        filter_upwards [Lp.coeFn_smul c u.val] with p hp; exact hp
       have hsm_pred : IsLinePredictableWalshIntegrand μ ℱ T
-          (c • Function.curry (u.1 : (ℝ × ℝ) × Ω → ℝ)) := by
-        refine ⟨(Lp.memLp u.1).const_smul c, ?_⟩
-        have hto : ((Lp.memLp u.1).const_smul c).toLp
-            (Function.uncurry (c • Function.curry (u.1 : (ℝ × ℝ) × Ω → ℝ))) = c • u.1 := by
+          (c • Function.curry (u.val : (ℝ × ℝ) × Ω → ℝ)) := by
+        refine ⟨(Lp.memLp u.val).const_smul c, ?_⟩
+        have hto : ((Lp.memLp u.val).const_smul c).toLp
+            (Function.uncurry (c • Function.curry (u.val : (ℝ × ℝ) × Ω → ℝ))) = c • u.val := by
           refine Lp.ext ?_
-          filter_upwards [((Lp.memLp u.1).const_smul c).coeFn_toLp,
-            Lp.coeFn_smul c u.1] with p h1 h2
+          filter_upwards [((Lp.memLp u.val).const_smul c).coeFn_toLp,
+            Lp.coeFn_smul c u.val] with p h1 h2
           exact h1.trans h2.symm
-        rw [hto]; exact (lineWalshPredictableSubspace μ ℱ T).smul_mem c u.2
+        rw [hto]; exact (lineWalshPredictableSubspace μ ℱ T).smul_mem c u.property
       filter_upwards [(hJ.isometry _ (hpred (c • u))).1.coeFn_toLp,
         Lp.coeFn_smul c ((hJ.isometry _ (hpred u)).1.toLp _),
         (hJ.isometry _ (hpred u)).1.coeFn_toLp,
@@ -1112,15 +1113,15 @@ noncomputable def IsLineWalshIntegralFor.toLpIsometry (hJ : IsLineWalshIntegralF
       let hpred := fun w : lineWalshPredictableSubspace μ ℱ T ↦
         isLinePredictableWalshIntegrand_curry_coe w
       have hsq : ‖(hJ.isometry _ (hpred u)).1.toLp
-          (J (Function.curry (u.1 : (ℝ × ℝ) × Ω → ℝ)))‖ ^ 2 = ‖u‖ ^ 2 := by
+          (J (Function.curry (u.val : (ℝ × ℝ) × Ω → ℝ)))‖ ^ 2 = ‖u‖ ^ 2 := by
         rw [lp_norm_sq_eq_integral_sq]
         have h1 : ∫ om, (((hJ.isometry _ (hpred u)).1.toLp _) om) ^ 2 ∂μ =
-            ∫ om, (J (Function.curry (u.1 : (ℝ × ℝ) × Ω → ℝ)) om) ^ 2 ∂μ := by
+            ∫ om, (J (Function.curry (u.val : (ℝ × ℝ) × Ω → ℝ)) om) ^ 2 ∂μ := by
           refine integral_congr_ae ?_
           filter_upwards [(hJ.isometry _ (hpred u)).1.coeFn_toLp] with om hom
           rw [hom]
         rw [h1, (hJ.isometry _ (hpred u)).2.2]
-        exact (lp_norm_sq_eq_integral_sq u.1).symm
+        exact (lp_norm_sq_eq_integral_sq u.val).symm
       dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
       nlinarith [norm_nonneg ((hJ.isometry _ (hpred u)).1.toLp _), norm_nonneg u] }
 
@@ -1132,9 +1133,9 @@ theorem IsLineWalshIntegralFor.toLpIsometry_coeFn_ae (hJ : IsLineWalshIntegralFo
     (hJ.toLpIsometry ⟨hH.toLp (Function.uncurry H), hm⟩ : Ω → ℝ) =ᵐ[μ] J H := by
   let u : lineWalshPredictableSubspace μ ℱ T := ⟨hH.toLp (Function.uncurry H), hm⟩
   have hpred_u := isLinePredictableWalshIntegrand_curry_coe u
-  have h1 : (hJ.toLpIsometry u : Ω → ℝ) =ᵐ[μ] J (Function.curry (u.1 : (ℝ × ℝ) × Ω → ℝ)) :=
+  have h1 : (hJ.toLpIsometry u : Ω → ℝ) =ᵐ[μ] J (Function.curry (u.val : (ℝ × ℝ) × Ω → ℝ)) :=
     (hJ.isometry _ hpred_u).1.coeFn_toLp
-  have h2 : J (Function.curry (u.1 : (ℝ × ℝ) × Ω → ℝ)) =ᵐ[μ] J H :=
+  have h2 : J (Function.curry (u.val : (ℝ × ℝ) × Ω → ℝ)) =ᵐ[μ] J H :=
     hJ.ae_eq_of_ae_eq hpred_u ⟨hH, hm⟩ hH.coeFn_toLp
   exact h1.trans h2
 
@@ -1143,7 +1144,7 @@ theorem IsLineWalshIntegralFor.toLpIsometry_coeFn_ae (hJ : IsLineWalshIntegralFo
     (hJ : IsLineWalshIntegralFor μ ℱ T W J) (u : lineWalshPredictableSubspace μ ℱ T) :
     ∫ om, (hJ.toLpIsometry u) om ∂μ = 0 := by
   have hpred_u := isLinePredictableWalshIntegrand_curry_coe u
-  have h1 : (hJ.toLpIsometry u : Ω → ℝ) =ᵐ[μ] J (Function.curry (u.1 : (ℝ × ℝ) × Ω → ℝ)) :=
+  have h1 : (hJ.toLpIsometry u : Ω → ℝ) =ᵐ[μ] J (Function.curry (u.val : (ℝ × ℝ) × Ω → ℝ)) :=
     (hJ.isometry _ hpred_u).1.coeFn_toLp
   rw [integral_congr_ae h1]
   exact (hJ.isometry _ hpred_u).2.1
@@ -1216,7 +1217,7 @@ theorem IsLineWalshIntegralFor.toLpIsometry_eq_of_same_whiteNoise
         v ∈ closure (Submodule.span ℝ S : Set (Lp ℝ 2 (ν.prod μ))) := fun v hv ↦ by
       rw [lineWalshPredictableSubspace_def] at hv
       exact hv
-    exact hmem u.1 u.2
+    exact hmem u.val u.property
   have hu_K : u ∈ K := by
     change u ∈ (K : Set P)
     rw [← hK_closed.closure_eq, Metric.mem_closure_iff]

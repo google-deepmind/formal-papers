@@ -490,35 +490,36 @@ theorem mem_of_forall_eval_pos_of_isArchimedeanQuadraticModule {σ : Type*} [Fin
     exact abs_le_of_sq_le_sq' (by nlinarith) (by positivity)
   have hZ_compact : IsCompact (B ∩ {x | eval x f ≤ 0}) :=
     hB_compact.inter_right (isClosed_le (continuous_eval f) continuous_const)
-  obtain ⟨J, hJ⟩ := hZ_compact.elim_finite_subcover (fun q : M ↦ {x | eval x q.1 < 0})
-    (fun q ↦ isOpen_lt (continuous_eval q.1) continuous_const) fun x ⟨_, hxf⟩ ↦ by
+  obtain ⟨J, hJ⟩ := hZ_compact.elim_finite_subcover (fun q : M ↦ {x | eval x q.val < 0})
+    (fun q ↦ isOpen_lt (continuous_eval q.val) continuous_const) fun x ⟨_, hxf⟩ ↦ by
       by_contra hx_not; simp only [mem_iUnion, mem_ofPred_eq, not_exists, not_lt] at hx_not
       exact (hf x fun q hq ↦ hx_not ⟨q, hq⟩).not_ge hxf
   have hscale (q : M) : ∃ g ∈ M, (∀ x ∈ B, eval x g ≤ 1) ∧
-      ∀ x : σ → ℝ, eval x q.1 < 0 ↔ eval x g < 0 := by
-    obtain ⟨U, hU⟩ := (hB_compact.image (continuous_eval q.1)).bddAbove
+      ∀ x : σ → ℝ, eval x q.val < 0 ↔ eval x g < 0 := by
+    obtain ⟨U, hU⟩ := (hB_compact.image (continuous_eval q.val)).bddAbove
     let S : ℝ := max U 0 + 1
     have hS_pos : 0 < S := by dsimp [S]; positivity
-    refine ⟨C S⁻¹ * q.1, hC_mul (inv_nonneg.mpr hS_pos.le) q.2, fun x hxB ↦ ?_, fun x ↦ ?_⟩
+    refine ⟨C S⁻¹ * q.val, hC_mul (inv_nonneg.mpr hS_pos.le) q.property, fun x hxB ↦ ?_, fun x ↦ ?_⟩
     · rw [map_mul, eval_C, inv_mul_le_iff₀ hS_pos]
-      have hle : eval x q.1 ≤ U := hU ⟨x, hxB, rfl⟩; dsimp [S]; linarith [le_max_left U 0]
+      have hle : eval x q.val ≤ U := hU ⟨x, hxB, rfl⟩; dsimp [S]; linarith [le_max_left U 0]
     · rw [map_mul, eval_C]
       exact ⟨mul_neg_of_pos_of_neg (inv_pos.mpr hS_pos),
         fun hlt ↦ neg_of_mul_neg_right hlt (inv_nonneg.mpr hS_pos.le)⟩
   let m : ℕ := J.card
   let eJ : Fin m ≃ J := J.equivFin.symm
-  let g : Fin m → MvPolynomial σ ℝ := fun j ↦ (hscale (eJ j).1).choose
-  have hg_mem (j : Fin m) : g j ∈ M := (hscale (eJ j).1).choose_spec.1
+  let g : Fin m → MvPolynomial σ ℝ := fun j ↦ (hscale (eJ j).val).choose
+  have hg_mem (j : Fin m) : g j ∈ M := (hscale (eJ j).val).choose_spec.1
   have hg_le1 (j : Fin m) (x : σ → ℝ) (hxB : x ∈ B) : eval x (g j) ≤ 1 :=
-    (hscale (eJ j).1).choose_spec.2.1 x hxB
+    (hscale (eJ j).val).choose_spec.2.1 x hxB
   have hK_pos (x : σ → ℝ) (hxB : x ∈ B) (hall : ∀ j : Fin m, 0 ≤ eval x (g j)) :
       0 < eval x f := by
     by_contra! hxf
     have hxU := hJ ⟨hxB, hxf⟩; simp only [mem_iUnion, mem_ofPred_eq] at hxU
     obtain ⟨q, hqJ, hqx⟩ := hxU
     let j : Fin m := eJ.symm ⟨q, hqJ⟩
-    have hj_eq : (eJ j).1 = q := congrArg Subtype.val (eJ.apply_symm_apply ⟨q, hqJ⟩)
-    have hiff : eval x (eJ j).1.1 < 0 ↔ eval x (g j) < 0 := (hscale (eJ j).1).choose_spec.2.2 x
+    have hj_eq : (eJ j).val = q := congrArg Subtype.val (eJ.apply_symm_apply ⟨q, hqJ⟩)
+    have hiff : eval x (eJ j).val.val < 0 ↔ eval x (g j) < 0 :=
+        (hscale (eJ j).val).choose_spec.2.2 x
     rw [hj_eq] at hiff; exact (hiff.mp hqx).not_ge (hall j)
   let Kset : Set (σ → ℝ) := B ∩ ⋂ j : Fin m, {x | 0 ≤ eval x (g j)}
   have hK_compact : IsCompact Kset := hB_compact.inter_right
@@ -535,11 +536,11 @@ theorem mem_of_forall_eval_pos_of_isArchimedeanQuadraticModule {σ : Type*} [Fin
     hB_compact.inter_right (isClosed_le (continuous_eval f) continuous_const)
   obtain ⟨η, hη_pos, hη_Bε⟩ :
       ∃ η : ℝ, 0 < η ∧ ∀ x ∈ Bε, ∃ j : Fin m, eval x (g j) ≤ -η := by
-    have hpt (x : Bε) : ∃ η_x : ℝ, 0 < η_x ∧ ∃ j : Fin m, eval x.1 (g j) < -η_x := by
-      have hnotK : ¬ ∀ j : Fin m, 0 ≤ eval x.1 (g j) := fun hall ↦
-        (hε_K x.1 ⟨x.2.1, mem_iInter.mpr hall⟩).not_ge x.2.2
+    have hpt (x : Bε) : ∃ η_x : ℝ, 0 < η_x ∧ ∃ j : Fin m, eval x.val (g j) < -η_x := by
+      have hnotK : ¬ ∀ j : Fin m, 0 ≤ eval x.val (g j) := fun hall ↦
+        (hε_K x.val ⟨x.property.1, mem_iInter.mpr hall⟩).not_ge x.property.2
       push Not at hnotK; obtain ⟨j, hj⟩ := hnotK
-      exact ⟨-eval x.1 (g j) / 2, by linarith, j, by linarith⟩
+      exact ⟨-eval x.val (g j) / 2, by linarith, j, by linarith⟩
     let U_open : Bε → Set (σ → ℝ) := fun x ↦
       {y | eval y (g (hpt x).choose_spec.2.choose) < -(hpt x).choose}
     obtain ⟨F, hF⟩ := hBε_compact.elim_finite_subcover U_open

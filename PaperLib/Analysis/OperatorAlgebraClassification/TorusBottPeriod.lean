@@ -66,7 +66,7 @@ variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
 into $NK_0(A^{+1}) \simeq K_0(A^{+1})$. -/
 theorem nk0_map_inr_eq_unitalEquiv_symm (g : NK0 A) :
     NK0.map (Unitization.inrNonUnitalStarAlgHom ℂ A) g =
-      (NK0.unitalEquiv (Unitization ℂ A)).symm g.1 := by
+      (NK0.unitalEquiv (Unitization ℂ A)).symm g.val := by
   apply (NK0.unitalEquiv (Unitization ℂ A)).injective
   rw [(NK0.unitalEquiv (Unitization ℂ A)).apply_symm_apply]
   rw [NK0.unitalEquiv_apply, NK0.coe_map]
@@ -86,14 +86,14 @@ theorem nk0_map_inr_eq_unitalEquiv_symm (g : NK0 A) :
       map_star' := map_star ψ₂ }
   let φ₃ : (Unitization ℂ A × ℂ) →⋆ₙ+* Unitization ℂ A :=
     StarProjection.ProjectionMonoid.fstStarRingHom
-  have h1 : StarProjection.OrderedK0.map ψ₁ g.1 = StarProjection.OrderedK0.map φ₁ g.1 :=
-    DFunLike.congr_fun (StarProjection.OrderedK0.map_congr fun _ ↦ rfl) g.1
-  have h2 : StarProjection.OrderedK0.map ψ₂ (StarProjection.OrderedK0.map φ₁ g.1) =
-      StarProjection.OrderedK0.map φ₂ (StarProjection.OrderedK0.map φ₁ g.1) :=
+  have h1 : StarProjection.OrderedK0.map ψ₁ g.val = StarProjection.OrderedK0.map φ₁ g.val :=
+    DFunLike.congr_fun (StarProjection.OrderedK0.map_congr fun _ ↦ rfl) g.val
+  have h2 : StarProjection.OrderedK0.map ψ₂ (StarProjection.OrderedK0.map φ₁ g.val) =
+      StarProjection.OrderedK0.map φ₂ (StarProjection.OrderedK0.map φ₁ g.val) :=
     DFunLike.congr_fun (StarProjection.OrderedK0.map_congr fun _ ↦ rfl) _
   rw [h1, h2]
   change StarProjection.OrderedK0.map φ₃
-      (StarProjection.OrderedK0.map φ₂ (StarProjection.OrderedK0.map φ₁ g.1)) = g.1
+      (StarProjection.OrderedK0.map φ₂ (StarProjection.OrderedK0.map φ₁ g.val)) = g.val
   rw [← AddMonoidHom.comp_apply, ← StarProjection.OrderedK0.map_comp,
     ← AddMonoidHom.comp_apply, ← StarProjection.OrderedK0.map_comp]
   have hcomp : ∀ x : Unitization ℂ A,
@@ -106,7 +106,7 @@ theorem nk0_map_inr_eq_unitalEquiv_symm (g : NK0 A) :
       Unitization.fst_add, Unitization.fst_inl, Unitization.fst_inr, add_zero]
     rw [add_comm]
     exact Unitization.inl_fst_add_inr_snd_eq x
-  exact (DFunLike.congr_fun (StarProjection.OrderedK0.map_congr hcomp) g.1).trans
+  exact (DFunLike.congr_fun (StarProjection.OrderedK0.map_congr hcomp) g.val).trans
     (by simp)
 
 variable (A) in
@@ -133,12 +133,13 @@ theorem suspension_unitization_nk1_split_exact :
     simp
   exact nk1_split_exact hj hex hsplit
 
-/-- The suspended scalar projection annihilates `unitalBottEquiv (Unitization ℂ A) g.1`. -/
-lemma nk1_map_susp_fst_unitalBottEquiv (g : NK0 A) :
+/-- The suspended scalar projection annihilates `unitalBottEquiv (Unitization ℂ A) g.val`. -/
+lemma nk1_map_susp_fst_unitalBottEquiv
+    [PartialOrder (Unitization ℂ A)] [StarOrderedRing (Unitization ℂ A)] (g : NK0 A) :
     NK1.map (Suspension.map (unitizationFstHom A).toNonUnitalStarAlgHom)
-      (unitalBottEquiv (Unitization ℂ A) g.1) = 0 := by
-  rw [unitalBottEquiv_natural (unitizationFstHom A) g.1]
-  have hg : StarProjection.OrderedK0.map (unitizationFstHom A) g.1 = 0 := g.2
+      (unitalBottEquiv (Unitization ℂ A) g.val) = 0 := by
+  rw [unitalBottEquiv_natural (unitizationFstHom A) g.val]
+  have hg : StarProjection.OrderedK0.map (unitizationFstHom A) g.val = 0 := g.property
   rw [hg, map_zero]
 
 variable (A) in
@@ -146,11 +147,13 @@ variable (A) in
 $C^*$-algebra $A$. -/
 noncomputable def bottIso :
     NK0 A ≃+ NK1 (Suspension A) := by
+  let _ : PartialOrder (Unitization ℂ A) := CStarAlgebra.spectralOrder (Unitization ℂ A)
+  let _ : StarOrderedRing (Unitization ℂ A) := CStarAlgebra.spectralOrderedRing (Unitization ℂ A)
   have ⟨hinj, _, hex⟩ := suspension_unitization_nk1_split_exact A
   have hex_g : ∀ g : NK0 A, ∃ z : NK1 (Suspension A),
       NK1.map (Suspension.map (Unitization.inrNonUnitalStarAlgHom ℂ A)) z =
-        unitalBottEquiv (Unitization ℂ A) g.1 := fun g ↦
-    (hex (unitalBottEquiv (Unitization ℂ A) g.1)).mp (nk1_map_susp_fst_unitalBottEquiv g)
+        unitalBottEquiv (Unitization ℂ A) g.val := fun g ↦
+    (hex (unitalBottEquiv (Unitization ℂ A) g.val)).mp (nk1_map_susp_fst_unitalBottEquiv g)
   let β : NK0 A →+ NK1 (Suspension A) :=
     { toFun := fun g ↦ (hex_g g).choose
       map_zero' := hinj (by rw [(hex_g 0).choose_spec, map_zero]; exact map_zero _)
@@ -159,7 +162,7 @@ noncomputable def bottIso :
           (hex_g g₂).choose_spec, AddSubgroup.coe_add, map_add]) }
   have hβ_spec : ∀ g : NK0 A,
       NK1.map (Suspension.map (Unitization.inrNonUnitalStarAlgHom ℂ A)) (β g) =
-        unitalBottEquiv (Unitization ℂ A) g.1 := fun g ↦ (hex_g g).choose_spec
+        unitalBottEquiv (Unitization ℂ A) g.val := fun g ↦ (hex_g g).choose_spec
   refine AddEquiv.ofBijective β ⟨?_, ?_⟩
   · intro g₁ g₂ h
     have h' := congrArg
@@ -180,17 +183,42 @@ noncomputable def bottIso :
     exact (unitalBottEquiv (Unitization ℂ A)).apply_symm_apply y
 
 /-- Characterization of `bottIso A` via the suspension of `Unitization.inr`. -/
-theorem map_inr_bottEquiv (g : NK0 A) :
+theorem map_inr_bottEquiv
+    [PartialOrder (Unitization ℂ A)] [StarOrderedRing (Unitization ℂ A)] (g : NK0 A) :
     NK1.map (Suspension.map (Unitization.inrNonUnitalStarAlgHom ℂ A)) (bottIso A g) =
-      unitalBottEquiv (Unitization ℂ A) g.1 :=
-  Classical.choose_spec
-    ((suspension_unitization_nk1_split_exact A).2.2
-      (unitalBottEquiv (Unitization ℂ A) g.1) |>.mp (nk1_map_susp_fst_unitalBottEquiv g))
+      unitalBottEquiv (Unitization ℂ A) g.val := by
+  have hspec :
+      NK1.map (Suspension.map (Unitization.inrNonUnitalStarAlgHom ℂ A)) (bottIso A g) =
+        @unitalBottEquiv (Unitization ℂ A) _ (CStarAlgebra.spectralOrder (Unitization ℂ A))
+          (CStarAlgebra.spectralOrderedRing (Unitization ℂ A)) g.val :=
+    let _ : PartialOrder (Unitization ℂ A) := CStarAlgebra.spectralOrder (Unitization ℂ A)
+    let _ : StarOrderedRing (Unitization ℂ A) := CStarAlgebra.spectralOrderedRing (Unitization ℂ A)
+    Classical.choose_spec
+      ((suspension_unitization_nk1_split_exact A).2.2
+        (unitalBottEquiv (Unitization ℂ A) g.val) |>.mp (nk1_map_susp_fst_unitalBottEquiv g))
+  have hnat := @unitalBottEquiv_natural (Unitization ℂ A) (Unitization ℂ A) _
+    (CStarAlgebra.spectralOrder (Unitization ℂ A))
+    (CStarAlgebra.spectralOrderedRing (Unitization ℂ A)) _ _ _
+    (StarAlgHom.id ℂ (Unitization ℂ A)) g.val
+  have hid_susp : Suspension.map (StarAlgHom.id ℂ (Unitization ℂ A)).toNonUnitalStarAlgHom =
+      NonUnitalStarAlgHom.id ℂ (Suspension (Unitization ℂ A)) :=
+    NonUnitalStarAlgHom.ext fun _ ↦ Suspension.ext fun _ ↦ rfl
+  have hid_k0 : StarProjection.OrderedK0.map (StarAlgHom.id ℂ (Unitization ℂ A)) g.val = g.val := by
+    have h := StarProjection.OrderedK0.map_congr
+      (φ := StarAlgHom.id ℂ (Unitization ℂ A))
+      (ψ := NonUnitalStarRingHom.id (Unitization ℂ A)) (fun _ ↦ rfl)
+    exact (DFunLike.congr_fun h g.val).trans (by simp)
+  rw [hid_susp, NK1.map_id, AddMonoidHom.id_apply, hid_k0] at hnat
+  exact hspec.trans hnat
 
 /-- **Naturality of `bottIso`**: $NK_1(S\varphi) \circ \beta_A = \beta_B \circ NK_0(\varphi)$. -/
 theorem bottIso_natural (φ : A →⋆ₙₐ[ℂ] B) :
     (NK1.map (Suspension.map φ)).comp (bottIso A).toAddMonoidHom =
       (bottIso B).toAddMonoidHom.comp (NK0.map φ) := by
+  let _ : PartialOrder (Unitization ℂ A) := CStarAlgebra.spectralOrder (Unitization ℂ A)
+  let _ : StarOrderedRing (Unitization ℂ A) := CStarAlgebra.spectralOrderedRing (Unitization ℂ A)
+  let _ : PartialOrder (Unitization ℂ B) := CStarAlgebra.spectralOrder (Unitization ℂ B)
+  let _ : StarOrderedRing (Unitization ℂ B) := CStarAlgebra.spectralOrderedRing (Unitization ℂ B)
   refine AddMonoidHom.ext fun g ↦ ?_
   apply (suspension_unitization_nk1_split_exact B).1
   change NK1.map (Suspension.map (Unitization.inrNonUnitalStarAlgHom ℂ B))
@@ -206,7 +234,7 @@ theorem bottIso_natural (φ : A →⋆ₙₐ[ℂ] B) :
       Unitization.starMap φ (Unitization.inr (f.toContinuousMap t))
     exact (Unitization.starMap_inr φ (f.toContinuousMap t)).symm
   rw [hsq, NK1.map_comp, AddMonoidHom.comp_apply, map_inr_bottEquiv,
-    unitalBottEquiv_natural (Unitization.starMap φ) g.1]
+    unitalBottEquiv_natural (Unitization.starMap φ) g.val]
 
 end NonUnitalBott
 
@@ -634,30 +662,30 @@ lemma coordIncl_comp_rep_comp_coordEval_mem_compactSubalgebra {A : Type*}
   let M : NonUnitalMatrix (N + 1) A :=
     nonUnitalMatrixMk (N + 1) A
       (CStarMatrix.ofMatrix (Matrix.of fun r s : Fin (N + 1) ↦
-        if r.1 = i ∧ s.1 = j then (Unitization.inr a : Unitization ℂ A) else 0))
+        if r.val = i ∧ s.val = j then (Unitization.inr a : Unitization ℂ A) else 0))
       (fun r s ↦ by
         change unitizationFstHom A
-          (if r.1 = i ∧ s.1 = j then (Unitization.inr a : Unitization ℂ A) else 0) = 0
+          (if r.val = i ∧ s.val = j then (Unitization.inr a : Unitization ℂ A) else 0) = 0
         split_ifs <;> simp)
   have heq : compactEmbed π (N + 1) M =
       (coordIncl H i).comp ((π a).comp (coordEval H j)) := by
     change ∑ r : Fin (N + 1), ∑ s : Fin (N + 1),
-        (coordIncl H r.1).comp
-          ((π (if r.1 = i ∧ s.1 = j then (Unitization.inr a : Unitization ℂ A) else 0).snd).comp
-            (coordEval H s.1)) = _
+        (coordIncl H r.val).comp
+          ((π (if r.val = i ∧ s.val = j then (Unitization.inr a : Unitization ℂ A) else 0).snd).comp
+            (coordEval H s.val)) = _
     rw [Finset.sum_eq_single (⟨i, hi⟩ : Fin (N + 1))]
     · rw [Finset.sum_eq_single (⟨j, hj⟩ : Fin (N + 1))]
       · simp
       · intro s _ hs
-        have hs' : s.1 ≠ j := fun h ↦ hs (Fin.ext h)
+        have hs' : s.val ≠ j := fun h ↦ hs (Fin.ext h)
         simp [hs']
       · intro h; exact absurd (Finset.mem_univ _) h
     · intro r _ hr
-      have hr' : r.1 ≠ i := fun h ↦ hr (Fin.ext h)
+      have hr' : r.val ≠ i := fun h ↦ hr (Fin.ext h)
       simp [hr']
     · intro h; exact absurd (Finset.mem_univ _) h
   rw [← heq]
-  exact (compactStage π N M).2
+  exact (compactStage π N M).property
 
 /-- Corner conjugation `conjEmbed H` maps `compactSubalgebra π` into the compact subalgebra
 of `unitizeRep π`. -/
@@ -676,27 +704,27 @@ lemma conjEmbed_mem_compactSubalgebra {A : Type*} [NonUnitalCStarAlgebra A]
     rintro _ ⟨M, rfl⟩
     change conjEmbed H (compactEmbed π (n + 1) M) ∈ compactSubalgebra uπ
     change conjEmbed H (∑ i : Fin (n + 1), ∑ j : Fin (n + 1),
-      (coordIncl H i.1).comp
-        ((π (nonUnitalMatrixVal (n + 1) A M i j).snd).comp (coordEval H j.1))) ∈ _
+      (coordIncl H i.val).comp
+        ((π (nonUnitalMatrixVal (n + 1) A M i j).snd).comp (coordEval H j.val))) ∈ _
     rw [map_sum]
     refine sum_mem fun i _ ↦ ?_
     rw [map_sum]
     refine sum_mem fun j _ ↦ ?_
-    have hterm : conjEmbed H ((coordIncl H i.1).comp
-          ((π (nonUnitalMatrixVal (n + 1) A M i j).snd).comp (coordEval H j.1))) =
-        (coordIncl (WithLp 2 (H × ℂ)) i.1).comp
+    have hterm : conjEmbed H ((coordIncl H i.val).comp
+          ((π (nonUnitalMatrixVal (n + 1) A M i j).snd).comp (coordEval H j.val))) =
+        (coordIncl (WithLp 2 (H × ℂ)) i.val).comp
           ((uπ (Unitization.inr (nonUnitalMatrixVal (n + 1) A M i j).snd)).comp
-            (coordEval (WithLp 2 (H × ℂ)) j.1)) := by
+            (coordEval (WithLp 2 (H × ℂ)) j.val)) := by
       ext η k
-      change embedL H ((coordIncl H i.1
-          (π (nonUnitalMatrixVal (n + 1) A M i j).snd (projL H (η j.1)))) k) =
-        (coordIncl (WithLp 2 (H × ℂ)) i.1
-          (uπ (Unitization.inr (nonUnitalMatrixVal (n + 1) A M i j).snd) (η j.1))) k
+      change embedL H ((coordIncl H i.val
+          (π (nonUnitalMatrixVal (n + 1) A M i j).snd (projL H (η j.val)))) k) =
+        (coordIncl (WithLp 2 (H × ℂ)) i.val
+          (uπ (Unitization.inr (nonUnitalMatrixVal (n + 1) A M i j).snd) (η j.val))) k
       rw [unitizeRep_inr]
       simp only [coordIncl_apply, ContinuousLinearMap.comp_apply, lp.single_apply, Pi.single_apply]
       split_ifs <;> simp
     rw [hterm]
-    exact coordIncl_comp_rep_comp_coordEval_mem_compactSubalgebra uπ i.1 j.1 _
+    exact coordIncl_comp_rep_comp_coordEval_mem_compactSubalgebra uπ i.val j.val _
   exact hle hT
 
 omit [CompleteSpace H] in
@@ -811,7 +839,7 @@ noncomputable def unitizeCompactIncl {A : Type*} [NonUnitalCStarAlgebra A]
     (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) :
     CompactStabAlg π →⋆ₙₐ[ℂ] CompactStabAlg (toNonUnitalRep (unitizeRep π)) where
   toFun k := compactMk (toNonUnitalRep (unitizeRep π)) (conjEmbed H (compactVal π k))
-    (conjEmbed_mem_compactSubalgebra π k.2)
+    (conjEmbed_mem_compactSubalgebra π k.property)
   map_zero' := compactVal_injective _ (by rw [compactVal_mk, map_zero, map_zero, map_zero])
   map_add' _ _ := compactVal_injective _ (by
     rw [compactVal_mk, map_add, map_add, map_add, compactVal_mk, compactVal_mk])
@@ -840,7 +868,7 @@ noncomputable def unitizeToeplitzIncl {A : Type*} [NonUnitalCStarAlgebra A]
             (LoopCStar.ofSuspension A (TrivialToeplitzZero.sym π x)) :=
         LoopCStar.ext fun _ ↦ rfl
       rw [hloop, ← conjEmbed_toeplitzOp π, ← map_sub]
-      exact conjEmbed_mem_compactSubalgebra π x.2)
+      exact conjEmbed_mem_compactSubalgebra π x.property)
   map_zero' := TrivialToeplitz.ext (unitizeRep π) (map_zero _) (by simp)
   map_add' _ _ := TrivialToeplitz.ext (unitizeRep π) (map_add _ _ _) (by simp)
   map_smul' _ _ := TrivialToeplitz.ext (unitizeRep π) (map_smul _ _ _) (by simp)
@@ -905,7 +933,7 @@ theorem indexHom_trivialToeplitzZero_bottEquiv {A : Type*}
     (bottIso A g)
   have hfB_bott : NK1.map fB (bottIso A g) =
       (NK1.unitalEquiv (UnitalLoop (Unitization ℂ A))).symm
-        (unitalBottLoop (Unitization ℂ A) g.1) := by
+        (unitalBottLoop (Unitization ℂ A) g.val) := by
     dsimp only [fB]
     rw [NK1.map_comp, NK1.map_comp, AddMonoidHom.comp_apply, AddMonoidHom.comp_apply,
       map_inr_bottEquiv, map_ofSuspension_unitalBottEquiv,
@@ -920,9 +948,9 @@ theorem indexHom_trivialToeplitzZero_bottEquiv {A : Type*}
         = indexHom (TrivialToeplitz.incl_injective (unitizeRep π))
             (TrivialToeplitz.symHom_surjective (unitizeRep π))
             (TrivialToeplitz.exact (unitizeRep π)) (NK1.map fB (bottIso A g)) := hnat
-      _ = -NK0.map (compactTopLeft uπ) ((NK0.unitalEquiv (Unitization ℂ A)).symm g.1) := by
+      _ = -NK0.map (compactTopLeft uπ) ((NK0.unitalEquiv (Unitization ℂ A)).symm g.val) := by
           rw [hfB_bott]
-          exact indexHom_trivialToeplitz_unitalBottLoop (unitizeRep π) g.1
+          exact indexHom_trivialToeplitz_unitalBottLoop (unitizeRep π) g.val
       _ = -NK0.map (compactTopLeft uπ) (NK0.map (Unitization.inrNonUnitalStarAlgHom ℂ A) g) := by
           rw [nk0_map_inr_eq_unitalEquiv_symm]
       _ = -NK0.map (unitizeCompactIncl π) (NK0.map (compactTopLeft π) g) := by

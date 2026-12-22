@@ -64,6 +64,8 @@ also provided when $L^r$-integrability and boundedness hold.
   Springer, New York, 2008, `doi:10.1007/b13794`.
 - M. J. Wainwright, *High-Dimensional Statistics: A Non-Asymptotic Viewpoint*, Cambridge
   University Press, 2019, `doi:10.1017/9781108627771`.
+* Nora Serdyukova, *Pointwise minimax lower bounds under a multi-index constraint: the price of
+  an unknown orientation*, arXiv:2610.19208 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -585,16 +587,16 @@ theorem minimax_erisk_ge_of_many_hypotheses_chiSq {Θ : Set β} (P : β → Meas
     {Estim : Set (Ω → E)} (hEstim : Estim.Nonempty)
     (hmeas : ∀ θhat ∈ Estim, Measurable fun ω ↦ dist (θhat ω) (T θ₀)) :
     ENNReal.ofReal (klpMinimaxFactor c * lam) ≤
-      ⨅ θhat : Estim, ⨆ θ' : Θ, estimatorLpERisk (P θ'.1) (T θ'.1) r θhat.1 := by
+      ⨅ θhat : Estim, ⨆ θ' : Θ, estimatorLpERisk (P θ'.val) (T θ'.val) r θhat.val := by
   have _ : Nonempty Estim := hEstim.to_subtype
   have _ : IsProbabilityMeasure (P θ₀) := hP θ₀ hθ₀
   have hPj : ∀ j, IsProbabilityMeasure (P (θ j)) := fun j ↦ hP (θ j) (hθ j)
   refine le_ciInf fun θhat ↦ ?_
   have hcore := many_hypotheses_chiSq_lower_bound hN (P θ₀) (fun j ↦ P (θ j)) hPj Z hZ_meas
-    hZ_nn hZ_dens hlam hr hsep hZ_int hZ_bound θhat.1 (hmeas θhat.1 θhat.2)
+    hZ_nn hZ_dens hlam hr hsep hZ_int hZ_bound θhat.val (hmeas θhat.val θhat.property)
   refine hcore.trans (max_le ?_ (iSup_le fun j ↦ ?_))
-  · exact le_iSup (fun θ' : Θ ↦ estimatorLpERisk (P θ'.1) (T θ'.1) r θhat.1) ⟨θ₀, hθ₀⟩
-  · exact le_iSup (fun θ' : Θ ↦ estimatorLpERisk (P θ'.1) (T θ'.1) r θhat.1) ⟨θ j, hθ j⟩
+  · exact le_iSup (fun θ' : Θ ↦ estimatorLpERisk (P θ'.val) (T θ'.val) r θhat.val) ⟨θ₀, hθ₀⟩
+  · exact le_iSup (fun θ' : Θ ↦ estimatorLpERisk (P θ'.val) (T θ'.val) r θhat.val) ⟨θ j, hθ j⟩
 
 /-- Specialization of `minimax_erisk_ge_of_many_hypotheses_chiSq` to the class of all measurable
 estimators `Estim = {θhat : Ω → E | Measurable θhat}` when `[MeasurableSpace E]` carries
@@ -610,7 +612,7 @@ theorem minimax_erisk_ge_of_many_hypotheses_chiSq_measurable [MeasurableSpace E]
     (hZ_bound : ∫ ω, ((N : ℝ)⁻¹ * ∑ j : Fin N, Z j ω) ^ 2 ∂(P θ₀) ≤ c) :
     ENNReal.ofReal (klpMinimaxFactor c * lam) ≤
       ⨅ θhat : {θhat : Ω → E | Measurable θhat},
-        ⨆ θ' : Θ, estimatorLpERisk (P θ'.1) (T θ'.1) r θhat.1 :=
+        ⨆ θ' : Θ, estimatorLpERisk (P θ'.val) (T θ'.val) r θhat.val :=
   minimax_erisk_ge_of_many_hypotheses_chiSq P hP T hN hθ₀ hθ Z hZ_meas hZ_nn hZ_dens hlam hr
     hsep hZ_int hZ_bound ⟨fun _ ↦ T θ₀, measurable_const⟩ fun _ hθhat ↦
       (continuous_id.dist continuous_const).measurable.comp hθhat
@@ -629,32 +631,32 @@ theorem minimax_risk_ge_of_many_hypotheses_chiSq {Θ : Set β} (P : β → Measu
     (hmeas : ∀ θhat ∈ Estim, Measurable fun ω ↦ dist (θhat ω) (T θ₀))
     (hint : ∀ θhat ∈ Estim, ∀ θ' ∈ Θ, Integrable (fun ω ↦ dist (θhat ω) (T θ') ^ r) (P θ'))
     (hbdd : ∀ θhat ∈ Estim,
-      BddAbove (range fun θ' : Θ ↦ estimatorLpRisk (P θ'.1) (T θ'.1) r θhat)) :
+      BddAbove (range fun θ' : Θ ↦ estimatorLpRisk (P θ'.val) (T θ'.val) r θhat)) :
     klpMinimaxFactor c * lam ≤
-      ⨅ θhat : Estim, ⨆ θ' : Θ, estimatorLpRisk (P θ'.1) (T θ'.1) r θhat.1 := by
+      ⨅ θhat : Estim, ⨆ θ' : Θ, estimatorLpRisk (P θ'.val) (T θ'.val) r θhat.val := by
   have hr_pos : 0 < r := lt_of_lt_of_le zero_lt_one hr
   have _ : Nonempty Estim := hEstim.to_subtype
   have _ : IsProbabilityMeasure (P θ₀) := hP θ₀ hθ₀
   have hPj : ∀ j, IsProbabilityMeasure (P (θ j)) := fun j ↦ hP (θ j) (hθ j)
   refine le_ciInf fun θhat ↦ ?_
   have hcore := many_hypotheses_chiSq_lower_bound hN (P θ₀) (fun j ↦ P (θ j)) hPj Z hZ_meas
-    hZ_nn hZ_dens hlam hr hsep hZ_int hZ_bound θhat.1 (hmeas θhat.1 θhat.2)
+    hZ_nn hZ_dens hlam hr hsep hZ_int hZ_bound θhat.val (hmeas θhat.val θhat.property)
   have htoReal : ∀ θ' ∈ Θ,
-      estimatorLpERisk (P θ') (T θ') r θhat.1 =
-        ENNReal.ofReal (estimatorLpRisk (P θ') (T θ') r θhat.1) := fun θ' hθ' ↦
-    (ofReal_estimatorLpRisk_eq_estimatorLpERisk hr_pos (hint θhat.1 θhat.2 θ' hθ')).symm
+      estimatorLpERisk (P θ') (T θ') r θhat.val =
+        ENNReal.ofReal (estimatorLpRisk (P θ') (T θ') r θhat.val) := fun θ' hθ' ↦
+    (ofReal_estimatorLpRisk_eq_estimatorLpERisk hr_pos (hint θhat.val θhat.property θ' hθ')).symm
   have hsup_le :
-      max (estimatorLpERisk (P θ₀) (T θ₀) r θhat.1)
-          (⨆ j : Fin N, estimatorLpERisk (P (θ j)) (T (θ j)) r θhat.1) ≤
-        ENNReal.ofReal (⨆ θ' : Θ, estimatorLpRisk (P θ'.1) (T θ'.1) r θhat.1) := by
+      max (estimatorLpERisk (P θ₀) (T θ₀) r θhat.val)
+          (⨆ j : Fin N, estimatorLpERisk (P (θ j)) (T (θ j)) r θhat.val) ≤
+        ENNReal.ofReal (⨆ θ' : Θ, estimatorLpRisk (P θ'.val) (T θ'.val) r θhat.val) := by
     refine max_le ?_ (iSup_le fun j ↦ ?_)
     · rw [htoReal θ₀ hθ₀]
-      exact ENNReal.ofReal_le_ofReal (le_ciSup (hbdd θhat.1 θhat.2) ⟨θ₀, hθ₀⟩)
+      exact ENNReal.ofReal_le_ofReal (le_ciSup (hbdd θhat.val θhat.property) ⟨θ₀, hθ₀⟩)
     · rw [htoReal (θ j) (hθ j)]
-      exact ENNReal.ofReal_le_ofReal (le_ciSup (hbdd θhat.1 θhat.2) ⟨θ j, hθ j⟩)
+      exact ENNReal.ofReal_le_ofReal (le_ciSup (hbdd θhat.val θhat.property) ⟨θ j, hθ j⟩)
   have hcomb := hcore.trans hsup_le
-  have hnonneg : 0 ≤ ⨆ θ' : Θ, estimatorLpRisk (P θ'.1) (T θ'.1) r θhat.1 := by
-    refine le_ciSup_of_le (hbdd θhat.1 θhat.2) ⟨θ₀, hθ₀⟩ ?_
+  have hnonneg : 0 ≤ ⨆ θ' : Θ, estimatorLpRisk (P θ'.val) (T θ'.val) r θhat.val := by
+    refine le_ciSup_of_le (hbdd θhat.val θhat.property) ⟨θ₀, hθ₀⟩ ?_
     exact Real.rpow_nonneg (integral_nonneg fun _ ↦ Real.rpow_nonneg dist_nonneg _) _
   by_cases hklp_nn : 0 ≤ klpMinimaxFactor c * lam
   · exact (ENNReal.ofReal_le_ofReal_iff hnonneg).mp hcomb
@@ -710,7 +712,7 @@ theorem many_hypotheses_klp_gaussian_two_witness {r : ℝ} (hr : 1 ≤ r) :
     let Estim : Set (ℝ → ℝ) := {θhat | Measurable θhat}
     0 < klpMinimaxFactor (Real.exp 1) ∧
     ENNReal.ofReal (klpMinimaxFactor (Real.exp 1)) ≤
-      ⨅ θhat : Estim, ⨆ θ' : Θ, estimatorLpERisk (gaussianReal θ'.1 1) θ'.1 r θhat.1 := by
+      ⨅ θhat : Estim, ⨆ θ' : Θ, estimatorLpERisk (gaussianReal θ'.val 1) θ'.val r θhat.val := by
   intro Θ Estim
   have hc_ge : 1 ≤ Real.exp 1 := Real.one_le_exp zero_le_one
   refine ⟨klpMinimaxFactor_pos hc_ge, ?_⟩
@@ -760,12 +762,12 @@ measurable estimator `0` achieves `0` extended-real $L^r$-risk for every `r ≥ 
 theorem many_hypotheses_sharpness_equal_targets {r : ℝ} (hr : 0 < r) :
     let Θ : Set ℝ := {0}
     let Estim : Set (ℝ → ℝ) := {θhat | Measurable θhat}
-    (⨅ θhat : Estim, ⨆ θ' : Θ, estimatorLpERisk (gaussianReal θ'.1 1) θ'.1 r θhat.1) = 0 := by
+    (⨅ θhat : Estim, ⨆ θ' : Θ, estimatorLpERisk (gaussianReal θ'.val 1) θ'.val r θhat.val) = 0 := by
   intro Θ Estim
   refine le_antisymm ?_ (OrderBot.bot_le _)
   refine ciInf_le_of_le (OrderBot.bddBelow _) ⟨fun _ ↦ 0, measurable_const⟩ ?_
   refine iSup_le fun θ' ↦ ?_
-  rw [mem_singleton_iff.mp θ'.2, estimatorLpERisk_def]
+  rw [mem_singleton_iff.mp θ'.property, estimatorLpERisk_def]
   simp only [dist_self, Real.zero_rpow hr.ne', ENNReal.ofReal_zero, lintegral_zero]
   rw [ENNReal.zero_rpow_of_pos (one_div_pos.mpr hr)]
 

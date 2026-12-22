@@ -27,6 +27,12 @@ necessity of continuity for $q$-variation polygonal convergence.
   `pVariationSeminorm_halfStep_Icc`, `half_le_pVariationSeminorm_piecewiseLinear_halfStep_sub`,
   `not_tendsto_pVariationSeminorm_piecewiseLinear_halfStep_sub`: step-function obstruction on
   `[0, 1]` showing necessity of continuity for $q$-variation polygonal convergence.
+
+## References
+
+* Aloïs Duguet, Margarida Carvalho, Gabriele Dragotto, Sandra Ulrich Ngueveu, *Computing
+  Approximate Nash Equilibria for Integer Programming Games*, arXiv:2402.04250 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -342,7 +348,7 @@ theorem ePVariationOn_piecewiseLinear_univ (P : IntervalSubdivision a b) (γ : �
   have hcomp : P.piecewiseLinear γ ∘ φ = P.piecewiseLinear γ :=
     funext fun t ↦ P.piecewiseLinear_projIcc γ t
   have himg : φ '' univ = Icc a b :=
-    Subset.antisymm (fun _ ⟨t, _, ht⟩ ↦ ht ▸ (projIcc a b P.hab t).2) fun t ht ↦
+    Subset.antisymm (fun _ ⟨t, _, ht⟩ ↦ ht ▸ (projIcc a b P.hab t).property) fun t ht ↦
       ⟨t, mem_univ t, congrArg Subtype.val (projIcc_of_mem P.hab ht)⟩
   have hmono : MonotoneOn φ univ := fun _ _ _ _ hxy ↦
     Subtype.coe_le_coe.mpr (monotone_projIcc P.hab hxy)

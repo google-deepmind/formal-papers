@@ -1,8 +1,8 @@
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+public import PaperLib.Analysis.BanachLocalTheory.Auerbach
 
-import PaperLib.Analysis.BanachLocalTheory.Auerbach
 import TauCeti.Analysis.Normed.Module.KadecSnobar
 
 /-!
@@ -11,9 +11,10 @@ import TauCeti.Analysis.Normed.Module.KadecSnobar
 This module develops normalized biorthogonal systems (*Auerbach systems*) and *relative projection
 constants* of subspaces in seminormed and normed spaces:
 
-1. **Auerbach systems (`NormedSpace.IsAuerbachSystem`)**: linear independence, coordinate
-   expansion on finite spans, dual functional bounds, two-sided `ℓ^∞`–`ℓ^1` norm bounds for linear
-   combinations, and transport along surjective linear isometries.
+1. **Auerbach systems (`NormedSpace.IsAuerbachSystem`, factored onto `TauCeti.IsAuerbachSystem`)**:
+   linear independence, coordinate expansion on finite spans, dual functional bounds, two-sided
+   `ℓ^∞`–`ℓ^1` norm bounds for linear combinations, and transport along surjective linear
+   isometries.
 2. **Auerbach–Taylor theorem (`NormedSpace.exists_isAuerbachSystem`)**: every finite-dimensional
    normed space over `ℝ` or `ℂ` admits an Auerbach basis, obtained by delegating to
    `TauCeti.exists_isAuerbach_basis` from `PaperLib.Analysis.BanachLocalTheory.Auerbach`.
@@ -27,8 +28,8 @@ constants* of subspaces in seminormed and normed spaces:
 
 ## Main declarations
 
-* `NormedSpace.IsAuerbachSystem`: predicate that `e : ι → E` and `f : ι → StrongDual 𝕜 E` form a
-  normalized biorthogonal system (`‖e i‖ = 1`, `‖f i‖ = 1`, `f i (e j) = δ_{ij}`).
+* `NormedSpace.IsAuerbachSystem`: alias for `TauCeti.IsAuerbachSystem` (`‖e i‖ = 1`, `‖f i‖ = 1`,
+  `f i (e j) = δ_{ij}`).
 * `NormedSpace.IsAuerbachSystem.linearIndependent`: linear independence of any Auerbach family.
 * `NormedSpace.IsAuerbachSystem.sum_apply_smul_eq`: unique coordinate expansion on finite spans.
 * `NormedSpace.IsAuerbachSystem.norm_le_norm_sum_smul`,
@@ -52,6 +53,12 @@ constants* of subspaces in seminormed and normed spaces:
 * `Submodule.realRelativeProjectionConstant_eq_one_of_hasOrthogonalProjection`,
   `Submodule.realRelativeProjectionConstant_eq_one_of_isClosed`: Hilbert-space optimality
   `M.realRelativeProjectionConstant 𝕜 = 1` for nonzero orthocomplemented and closed subspaces.
+
+## References
+
+* Tomasz Kobos, Grzegorz Lewicki, *$2$-strong uniqueness of a best approximation and of minimal
+  projections in complex polytope norms and their duals*, arXiv:2504.03542 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,18 +74,17 @@ variable (𝕜 : Type*) {E ι : Type*} [NontriviallyNormedField 𝕜]
 
 /-- Families `e : ι → E` and `f : ι → StrongDual 𝕜 E` form an *Auerbach system* in `E` over `𝕜`
 if every vector `e i` and every dual functional `f i` has norm `1`, and `f i (e j) = δ_{ij}` for
-all `i, j : ι`. -/
-def IsAuerbachSystem (e : ι → E) (f : ι → StrongDual 𝕜 E) : Prop :=
-  by classical exact (∀ i, ‖e i‖ = 1) ∧ (∀ i, ‖f i‖ = 1) ∧ ∀ i j, f i (e j) = if i = j then 1 else 0
+all `i, j : ι` (factored onto `TauCeti.IsAuerbachSystem`). -/
+abbrev IsAuerbachSystem (e : ι → E) (f : ι → StrongDual 𝕜 E) : Prop :=
+  TauCeti.IsAuerbachSystem e f
 
 variable {𝕜}
 
 /-- Defining characterization of `IsAuerbachSystem` under decidable index equality. -/
 theorem isAuerbachSystem_def [DecidableEq ι] {e : ι → E} {f : ι → StrongDual 𝕜 E} :
     IsAuerbachSystem 𝕜 e f ↔
-      (∀ i, ‖e i‖ = 1) ∧ (∀ i, ‖f i‖ = 1) ∧ ∀ i j, f i (e j) = if i = j then 1 else 0 := by
-  refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ forall₂_congr fun i j ↦ ?_
-  by_cases hij : i = j <;> simp [hij]
+      (∀ i, ‖e i‖ = 1) ∧ (∀ i, ‖f i‖ = 1) ∧ ∀ i j, f i (e j) = if i = j then 1 else 0 :=
+  TauCeti.isAuerbachSystem_def e f
 
 /-- Characterization of `IsAuerbachSystem` without `DecidableEq` via diagonal and off-diagonal
 pairings. -/
@@ -103,29 +109,29 @@ namespace IsAuerbachSystem
 /-- Every vector in an Auerbach system has unit norm. -/
 theorem norm_vec {e : ι → E} {f : ι → StrongDual 𝕜 E} (h : IsAuerbachSystem 𝕜 e f) (i : ι) :
     ‖e i‖ = 1 :=
-  h.1 i
+  TauCeti.IsAuerbachSystem.norm_left h i
 
 /-- Every dual functional in an Auerbach system has unit operator norm. -/
 theorem norm_dual {e : ι → E} {f : ι → StrongDual 𝕜 E} (h : IsAuerbachSystem 𝕜 e f) (i : ι) :
     ‖f i‖ = 1 :=
-  h.2.1 i
+  TauCeti.IsAuerbachSystem.norm_right h i
 
 /-- Kronecker-delta pairing formula for an Auerbach system. -/
 theorem apply_eq [DecidableEq ι] {e : ι → E} {f : ι → StrongDual 𝕜 E}
     (h : IsAuerbachSystem 𝕜 e f) (i j : ι) :
     f i (e j) = if i = j then 1 else 0 :=
-  (isAuerbachSystem_def.1 h).2.2 i j
+  TauCeti.IsAuerbachSystem.apply h i j
 
 /-- Diagonal pairing `f i (e i) = 1` in an Auerbach system. -/
 theorem apply_self {e : ι → E} {f : ι → StrongDual 𝕜 E} (h : IsAuerbachSystem 𝕜 e f) (i : ι) :
     f i (e i) = 1 :=
-  (isAuerbachSystem_iff.1 h).2.2.1 i
+  TauCeti.IsAuerbachSystem.apply_self h i
 
 /-- Off-diagonal pairing `f i (e j) = 0` for `i ≠ j` in an Auerbach system. -/
 theorem apply_ne {e : ι → E} {f : ι → StrongDual 𝕜 E} (h : IsAuerbachSystem 𝕜 e f)
     {i j : ι} (hij : i ≠ j) :
     f i (e j) = 0 :=
-  (isAuerbachSystem_iff.1 h).2.2.2 hij
+  TauCeti.IsAuerbachSystem.apply_ne h hij
 
 /-- Each dual functional in an Auerbach system is `1`-bounded: `‖f i x‖ ≤ ‖x‖`. -/
 theorem norm_apply_le {e : ι → E} {f : ι → StrongDual 𝕜 E} (h : IsAuerbachSystem 𝕜 e f)
@@ -147,16 +153,11 @@ theorem apply_sum_smul {e : ι → E} {f : ι → StrongDual 𝕜 E} (h : IsAuer
       split_ifs <;> simp
     _ = c j := by simp [hj]
 
-private theorem isAuerbachSystem_iff_tauCeti {e : ι → E} {f : ι → StrongDual 𝕜 E} :
-    IsAuerbachSystem 𝕜 e f ↔ TauCeti.IsAuerbachSystem e f := by
-  classical
-  rw [isAuerbachSystem_def, TauCeti.isAuerbachSystem_def]
-
 /-- **Linear independence of Auerbach systems**: the vector family `e` of any Auerbach system over
 `𝕜` is `𝕜`-linearly independent. -/
 theorem linearIndependent {e : ι → E} {f : ι → StrongDual 𝕜 E} (h : IsAuerbachSystem 𝕜 e f) :
     LinearIndependent 𝕜 e :=
-  (isAuerbachSystem_iff_tauCeti.1 h).linearIndependent
+  TauCeti.IsAuerbachSystem.linearIndependent h
 
 section Fintype
 
@@ -205,7 +206,7 @@ theorem map {F : Type*} [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
     {e : ι → E} {f : ι → StrongDual 𝕜 E} (h : IsAuerbachSystem 𝕜 e f) (T : E ≃ₗᵢ[𝕜] F) :
     IsAuerbachSystem 𝕜 (fun i ↦ T (e i))
       (fun i ↦ (f i).comp T.symm.toLinearIsometry.toContinuousLinearMap) :=
-  isAuerbachSystem_iff_tauCeti.2 ((isAuerbachSystem_iff_tauCeti.1 h).map T)
+  TauCeti.IsAuerbachSystem.map h T
 
 end IsAuerbachSystem
 
@@ -246,8 +247,7 @@ theorem exists_isAuerbachSystem [FiniteDimensional 𝕜 E] :
       (f : Fin (Module.finrank 𝕜 E) → StrongDual 𝕜 E),
       IsAuerbachSystem 𝕜 b f := by
   obtain ⟨b, hb⟩ := TauCeti.exists_isAuerbach_basis (𝕜 := 𝕜) (E := E)
-  exact ⟨b, fun i ↦ (b.coord i).toContinuousLinearMap,
-    IsAuerbachSystem.isAuerbachSystem_iff_tauCeti.2 hb.isAuerbachSystem⟩
+  exact ⟨b, fun i ↦ (b.coord i).toContinuousLinearMap, hb.isAuerbachSystem⟩
 
 end AuerbachTaylor
 
@@ -465,7 +465,7 @@ theorem realRelativeProjectionConstant_le_sqrt_finrank (M : Submodule 𝕜 E) [F
     ext x
     constructor
     · rintro ⟨y, rfl⟩
-      exact (Q y).2
+      exact (Q y).property
     · intro hx
       refine ⟨x, ?_⟩
       change (Q x : E) = x

@@ -12,6 +12,7 @@ import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaBounds
 import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaLogDeriv
 import PaperLib.NumberTheory.RiemannZeta.ZetaDerivativeMoments.PerronSquared
 import PaperLib.NumberTheory.RiemannZeta.ZetaDerivativeMoments.SelbergContour
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Curve.Rectangle
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.LogDeriv
@@ -39,8 +40,10 @@ pointwise upper bound for `‖deriv riemannZeta ρ‖` at critical-strip zeros
   zeta-function*, *Mathematika* 66(2), 475–497, DOI: `10.1112/mtk.12008`, Lemma 5.1.
 
 *:
-  `\label{sec:zdm-pdb}`,
-  `\label{thm:zdm-pdb-general}` (`exists_norm_deriv_riemannZeta_le_exp_sum`).
+
+ (`exists_norm_deriv_riemannZeta_le_exp_sum`).
+* Peng Gao, *Sharp lower bounds for moments of $\zeta'(\rho)$*, arXiv:2106.03057 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -173,8 +176,7 @@ private lemma pointwise_contour_shift_bound (hRH : RiemannHypothesis)
       · linarith
   -- Apply the residue theorem on `[-1/2, 3] × [-H, H]`.
   have hres := TauCeti.Contour.classicalResidueTheorem_nullHomologous hU_open hF_diff
-    (fun z _ _ ↦ hF_mero z)
-    (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr)
+    (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr).absolutelyContinuousOnInterval
     (fun t _ ↦ hRect_sub (Complex.rectBoundary_mem_rectangle t))
     (by simp)
     (fun t _ ↦ hfront_off _ (Complex.rectBoundary_mem_frontier t))
@@ -292,7 +294,9 @@ private lemma pointwise_contour_shift_bound (hRH : RiemannHypothesis)
       ⟨hRect_sub ((Complex.isClosed_rectangle z_bl w_tr).frontier_subset hz), hfront_off z hz⟩
   have hrect_int := Complex.integral_rectBoundary hF_cont_front
   rw [hz_re, hw_re, hz_im, hw_im] at hrect_int
-  rw [hrect_int, hsum_res] at hres
+  rw [hrect_int] at hres
+  simp only [smul_eq_mul] at hres
+  rw [hsum_res] at hres
   set I_bot : ℂ := ∫ u in (-1 / 2 : ℝ)..(3 : ℝ), F ((u : ℂ) + ((-H : ℝ) : ℂ) * I)
   set I_top : ℂ := ∫ u in (-1 / 2 : ℝ)..(3 : ℝ), F ((u : ℂ) + (H : ℂ) * I)
   set I_left : ℂ := ∫ y in (-H)..H, F (((-1 / 2 : ℝ) : ℂ) + (y : ℂ) * I)
@@ -307,7 +311,7 @@ private lemma pointwise_contour_shift_bound (hRH : RiemannHypothesis)
         2 * (π : ℂ) * I * (-logDeriv riemannZeta s + K₁ (1 - s) -
           ∑ ρ' ∈ RiemannZeta.zetaZerosInBox 0 H,
             (RiemannZeta.zetaZeroOrder ρ' : ℂ) * K₁ (ρ' - s)) := by
-      simpa only [I_bot, I_top, I_left, I_right, smul_eq_mul, ofReal_neg, ofReal_div,
+      simpa only [I_bot, I_top, I_left, I_right, ofReal_neg, ofReal_div,
         ofReal_one, ofReal_ofNat] using hres
     have hmul := congrArg (fun u ↦ (2 * (π : ℂ) * I)⁻¹ * u) hres'
     have hright_c : (2 * (π : ℂ) * I)⁻¹ * (I * I_right) = ((2 * π : ℝ) : ℂ)⁻¹ * I_right := by

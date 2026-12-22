@@ -41,6 +41,8 @@ with the open Arithmetic Kakeya Conjecture formulated as a `Prop` predicate
 * N. H. Katz and T. Tao, *New bounds for Kakeya problems*, J. Anal. Math. **87** (2002), 231–263.
 * B. Green and I. Z. Ruzsa, *On the arithmetic Kakeya conjecture of Katz and Tao*, Period. Math.
   Hungar. **78** (2019), no. 2, 135–151.
+* Pitchayut Saengrungkongka, *Sparse $k$-AP Covering Sets and the Arithmetic Kakeya Conjecture*,
+  arXiv:2609.02041 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

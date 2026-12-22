@@ -91,6 +91,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   University Press, 1997, `doi:10.1017/cbo9780511574719`.
 * P. Frankl and N. Tokushige, *Extremal Problems for Finite Sets*, Student Mathematical Library
   **86**, American Mathematical Society, 2018, `doi:10.1090/stml/086`.
+* Jan Petr, Pavel Turek, *Towards odd-sunflowers: temperate families and lightnings*,
+  arXiv:2406.18437 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -513,46 +515,46 @@ private lemma card_subtype_eq_card {γ : Type*} [DecidableEq γ] {A B : Finset �
 
 private lemma isPrefix_iff_fst_isPrefix_of_subset {A B : Finset α} (hBA : B ⊆ A)
     (f : Numbering.prefixed A) :
-    f.1.IsPrefix B ↔ (Numbering.prefixedEquiv A f).1.IsPrefix (B.subtype (· ∈ A)) := by
+    f.val.IsPrefix B ↔ (Numbering.prefixedEquiv A f).1.IsPrefix (B.subtype (· ∈ A)) := by
   have hcardB : #(B.subtype (· ∈ A)) = #B := card_subtype_eq_card hBA
   have hBS : #B ≤ #A := card_le_card hBA
-  have hfA : f.1.IsPrefix A := Numbering.mem_prefixed.mp f.2
-  have hfst_val : ∀ x : A, ((Numbering.prefixedEquiv A f).1 x : ℕ) = (f.1 x : ℕ) := fun _ ↦ rfl
+  have hfA : f.val.IsPrefix A := Numbering.mem_prefixed.mp f.property
+  have hfst_val : ∀ x : A, ((Numbering.prefixedEquiv A f).1 x : ℕ) = (f.val x : ℕ) := fun _ ↦ rfl
   constructor
   · intro hfB x
     rw [mem_subtype, hcardB, hfst_val]
-    exact hfB x.1
+    exact hfB x.val
   · intro hgB z
     by_cases hzA : z ∈ A
     · have hg := hgB ⟨z, hzA⟩
       rwa [mem_subtype, hcardB, hfst_val] at hg
-    · have hge : #A ≤ (f.1 z : ℕ) := not_lt.mp (mt (hfA z).mpr hzA)
+    · have hge : #A ≤ (f.val z : ℕ) := not_lt.mp (mt (hfA z).mpr hzA)
       have hzB : z ∉ B := fun h ↦ hzA (hBA h)
       exact ⟨fun h ↦ (hzB h).elim, fun hlt ↦ (not_lt_of_ge (hBS.trans hge) hlt).elim⟩
 
 private lemma isPrefix_iff_snd_isPrefix_of_subset {A D : Finset α} (hAD : A ⊆ D)
     (f : Numbering.prefixed A) :
-    f.1.IsPrefix D ↔ (Numbering.prefixedEquiv A f).2.IsPrefix ((D \ A).subtype (· ∈ Aᶜ)) := by
+    f.val.IsPrefix D ↔ (Numbering.prefixedEquiv A f).2.IsPrefix ((D \ A).subtype (· ∈ Aᶜ)) := by
   have hsub_compl : D \ A ⊆ Aᶜ := fun z hz ↦ mem_compl.mpr (mem_sdiff.mp hz).2
   have hcardD : #((D \ A).subtype (· ∈ Aᶜ)) = #D - #A := by
     rw [card_subtype_eq_card hsub_compl, card_sdiff_of_subset hAD]
   have hAS : #A ≤ #D := card_le_card hAD
-  have hfA : f.1.IsPrefix A := Numbering.mem_prefixed.mp f.2
-  have hsnd_val : ∀ y : ↑(Aᶜ), ((Numbering.prefixedEquiv A f).2 y : ℕ) = (f.1 y : ℕ) - #A :=
+  have hfA : f.val.IsPrefix A := Numbering.mem_prefixed.mp f.property
+  have hsnd_val : ∀ y : ↑(Aᶜ), ((Numbering.prefixedEquiv A f).2 y : ℕ) = (f.val y : ℕ) - #A :=
     fun _ ↦ rfl
   constructor
   · intro hfD y
-    have hy_notA : (y : α) ∉ A := mem_compl.mp y.2
-    have hge : #A ≤ (f.1 y : ℕ) := not_lt.mp (mt (hfA y).mpr hy_notA)
+    have hy_notA : (y : α) ∉ A := mem_compl.mp y.property
+    have hge : #A ≤ (f.val y : ℕ) := not_lt.mp (mt (hfA y).mpr hy_notA)
     rw [mem_subtype, mem_sdiff, and_iff_left hy_notA, hcardD, hsnd_val, hfD y]
     omega
   · intro hgD z
     by_cases hzA : z ∈ A
     · exact ⟨fun _ ↦ ((hfA z).mp hzA).trans_le hAS, fun _ ↦ hAD hzA⟩
     · have hg := hgD ⟨z, mem_compl.mpr hzA⟩
-      have hge : #A ≤ (f.1 z : ℕ) := not_lt.mp (mt (hfA z).mpr hzA)
+      have hge : #A ≤ (f.val z : ℕ) := not_lt.mp (mt (hfA z).mpr hzA)
       have hsnd_z :
-          ((Numbering.prefixedEquiv A f).2 ⟨z, mem_compl.mpr hzA⟩ : ℕ) = (f.1 z : ℕ) - #A := rfl
+          ((Numbering.prefixedEquiv A f).2 ⟨z, mem_compl.mpr hzA⟩ : ℕ) = (f.val z : ℕ) - #A := rfl
       rw [mem_subtype, mem_sdiff, and_iff_left hzA, hcardD, hsnd_z] at hg
       rw [hg]
       omega
@@ -577,7 +579,7 @@ theorem card_prefixed_filter_isPrefix_of_subset {A B : Finset α} (hBA : B ⊆ A
     · intro p hp
       rw [mem_product] at hp
       let f_sub := (Numbering.prefixedEquiv A).symm p
-      refine ⟨f_sub.1, mem_filter.mpr ⟨f_sub.2, ?_⟩, Equiv.apply_symm_apply _ _⟩
+      refine ⟨f_sub.val, mem_filter.mpr ⟨f_sub.property, ?_⟩, Equiv.apply_symm_apply _ _⟩
       refine (isPrefix_iff_fst_isPrefix_of_subset hBA f_sub).mpr ?_
       rw [Equiv.apply_symm_apply]
       exact Numbering.mem_prefixed.mp hp.1
@@ -588,7 +590,7 @@ theorem card_prefixed_filter_isPrefix_of_subset {A B : Finset α} (hBA : B ⊆ A
 private lemma card_filter_chainMax?_and_pred {ℱ : Finset (Finset α)} {A : Finset α}
     (hA : A ∈ ℱ) (P : Numbering A → Prop) (P₀ : Numbering α → Prop)
     [DecidablePred P₀]
-    (hP : ∀ f : Numbering.prefixed A, P₀ f.1 ↔ P (Numbering.prefixedEquiv A f).1)
+    (hP : ∀ f : Numbering.prefixed A, P₀ f.val ↔ P (Numbering.prefixedEquiv A f).1)
     (S : Finset (Numbering A)) (hS : ∀ g : Numbering A, g ∈ S ↔ P g) :
     ((univ : Finset (Numbering α)).filter fun f ↦ chainMax? ℱ f = some A ∧ P₀ f).card =
       #S * ((univ : Finset (Numbering ↑(Aᶜ))).filter fun g' ↦
@@ -598,7 +600,7 @@ private lemma card_filter_chainMax?_and_pred {ℱ : Finset (Finset α)} {A : Fin
       ∀ D ∈ ℱ, A ⊂ D → ¬ g'.IsPrefix ((D \ A).subtype (· ∈ Aᶜ))
   -- Step 1: Express proper-superset avoidance in terms of the second coordinate.
   have hQ_iff : ∀ f : Numbering.prefixed A,
-      (∀ D ∈ ℱ, A ⊂ D → ¬ f.1.IsPrefix D) ↔ (Numbering.prefixedEquiv A f).2 ∈ Q := by
+      (∀ D ∈ ℱ, A ⊂ D → ¬ f.val.IsPrefix D) ↔ (Numbering.prefixedEquiv A f).2 ∈ Q := by
     intro f
     simp only [Q, mem_filter, mem_univ, true_and]
     refine forall₂_congr fun D _ ↦ imp_congr_right fun hAD ↦ not_congr ?_
@@ -619,8 +621,8 @@ private lemma card_filter_chainMax?_and_pred {ℱ : Finset (Finset α)} {A : Fin
     · intro p hp
       rw [mem_product] at hp
       let f_sub := (Numbering.prefixedEquiv A).symm p
-      refine ⟨f_sub.1, mem_filter.mpr ⟨mem_univ _, ⟨(chainMax?_eq_some_iff ℱ f_sub.1 A).mpr
-        ⟨hA, Numbering.mem_prefixed.mp f_sub.2, ?_⟩, ?_⟩⟩, Equiv.apply_symm_apply _ _⟩
+      refine ⟨f_sub.val, mem_filter.mpr ⟨mem_univ _, ⟨(chainMax?_eq_some_iff ℱ f_sub.val A).mpr
+        ⟨hA, Numbering.mem_prefixed.mp f_sub.property, ?_⟩, ?_⟩⟩, Equiv.apply_symm_apply _ _⟩
       · refine (hQ_iff f_sub).mpr ?_
         rw [Equiv.apply_symm_apply]
         exact hp.2

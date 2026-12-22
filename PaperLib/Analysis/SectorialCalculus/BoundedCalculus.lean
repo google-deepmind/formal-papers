@@ -30,7 +30,7 @@ and Hilbert spaces, built on `PaperLib.Analysis.SectorialCalculus.DunfordCalculu
 ## Source correspondence
 
 - Haase Ch. 2 & 5; Hytönen–van Neerven–Veraar–Weis Vol. II Ch. 10; Chen–Sun arXiv:1207.1174 §1.2
-  (Definition 1.2 `\label{def:HinftyCalculus}`, Remark 1.3 `\label{rk:HinftyFunctDuality}`).
+  (Definition 1.2 Remark 1.3 ).
 -/
 
 public section
@@ -63,7 +63,8 @@ private lemma dunfordSectorIntegral_eq_rayOp {X : Type*} [NormedAddCommGroup X] 
   simp only [LinearPMap.dunfordSectorIntegral_def, rayOp, Complex.ofReal_neg, neg_mul]
 
 private lemma neg_one_mem_resolventSet {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
-    {A : X →ₗ.[ℂ] X} {ω : ℝ} (hA : A.IsSectorialOfAngle ω) : (-1 : ℂ) ∈ A.resolventSet := by
+    {A : X →ₗ.[ℂ] X} {ω : ℝ} (hA : A.IsSectorialOfAngle ω) :
+    (-1 : ℂ) ∈ A.continuousResolventSet := by
   simpa using hA.neg_ofReal_mem_resolventSet zero_lt_one
 
 private lemma integrableOn_rayOp_pm {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
@@ -207,7 +208,7 @@ private lemma exp_notMem_closedSector_of_im_mem_Icc {α γ : ℝ} (hγ0 : 0 < γ
   rw [Complex.mem_closedSector_iff, not_or, not_le]; refine ⟨Complex.exp_ne_zero w, ?_⟩
   rw [show Complex.exp w = Complex.sectorRay w.im (Real.exp w.re) by
       rw [sectorRay_eq_exp, Complex.re_add_im],
-    Complex.sectorRay_def, Complex.arg_real_mul _ (Real.exp_pos _), Complex.exp_mul_I]
+    Complex.sectorRay_def, Complex.arg_ofReal_mul (Real.exp_pos _), Complex.exp_mul_I]
   rcases le_or_gt w.im Real.pi with hpi | hpi
   · rw [Complex.arg_cos_add_sin_mul_I ⟨by linarith [hw.1, Real.pi_pos], hpi⟩,
       abs_of_pos (lt_of_lt_of_le hγ0 hw.1)]; linarith [hw.1]
@@ -356,7 +357,7 @@ private lemma rectBoundaryInt_exp_div_one_add_exp {γ : ℝ} (hγ0 : 0 < γ) (h�
             congr 2; push_cast; ring]
         congr 1; rw [← neg_mul, Complex.exp_mul_I, Complex.exp_mul_I, Complex.cos_neg,
           Complex.sin_neg, ← Complex.ofReal_cos]; push_cast; ring
-      rw [hfac, Complex.arg_real_mul _ (mul_pos two_pos
+      rw [hfac, Complex.arg_ofReal_mul (mul_pos two_pos
         (Real.cos_pos_of_mem_Ioo ⟨by linarith [Real.pi_pos], by linarith⟩)), Complex.exp_mul_I]
       exact Complex.arg_cos_add_sin_mul_I ⟨by linarith [Real.pi_pos], by linarith⟩
     rw [show 1 + Complex.exp (-((γ : ℂ) * Complex.I)) =
@@ -465,7 +466,7 @@ variable {A : X →ₗ.[ℂ] X} {ω : ℝ}
 /-- Every resolvent $R(\zeta, A)$ ($\zeta \in \rho(A)$) commutes with $f(A)$ for
 $f \in H^\infty_0(\Sigma_\theta)$. -/
 theorem sectorCalc_comm_resolvent [CompleteSpace X] (hA : A.IsSectorialOfAngle ω) {θ : ℝ}
-    (hωθ : ω < θ) (hθ : θ ≤ Real.pi) {ζ : ℂ} (hζ : ζ ∈ A.resolventSet)
+    (hωθ : ω < θ) (hθ : θ ≤ Real.pi) {ζ : ℂ} (hζ : ζ ∈ A.continuousResolventSet)
     {f : ℂ → ℂ} (hf_diff : DifferentiableOn ℂ f (Complex.openSector θ))
     (hf_dec : Complex.IsSectorDecay θ f) :
     (A.resolvent ζ).comp (A.sectorCalc ω θ f) = (A.sectorCalc ω θ f).comp (A.resolvent ζ) := by
@@ -485,7 +486,7 @@ theorem sectorCalc_comm_resolvent [CompleteSpace X] (hA : A.IsSectorialOfAngle �
   rw [← (ContinuousLinearMap.compL ℂ X X X (A.resolvent ζ)).integral_comp_comm hint,
     ← ((ContinuousLinearMap.compL ℂ X X X).flip (A.resolvent ζ)).integral_comp_comm hint]
   refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
-  have hres : ∀ α : ℝ, |α| = γ → Complex.sectorRay α t ∈ A.resolventSet := fun α hα ↦
+  have hres : ∀ α : ℝ, |α| = γ → Complex.sectorRay α t ∈ A.continuousResolventSet := fun α hα ↦
     hA.mem_resolventSet (Complex.sectorRay_notMem_closedSector ht (by linarith) (by linarith))
   change (A.resolvent ζ).comp (rayOp A (-γ) f t - rayOp A γ f t) =
     (rayOp A (-γ) f t - rayOp A γ f t).comp (A.resolvent ζ)
@@ -516,7 +517,7 @@ private lemma rectBoundaryInt_sectorRegularizer_eq [CompleteSpace X]
       have h := resolvent_sub_resolvent
         (hA.mem_resolventSet (exp_notMem_closedSector_of_im_mem_Icc hγ0 hωγ hw))
         (neg_one_mem_resolventSet hA)
-      rw [show (-1 : ℂ) - Complex.exp w = -(1 + Complex.exp w) by ring, neg_smul] at h
+      rw [show (-1 : ℂ) - Complex.exp w = -(1 + Complex.exp w) by ring, _root_.neg_smul] at h
       exact (sub_eq_iff_eq_add.mp h).trans (by abel)
     have hres2 : A.resolvent (Complex.exp w) = R - (1 + Complex.exp w) • (R.comp R) +
         ((1 + Complex.exp w) ^ 2) • ((A.resolvent (Complex.exp w)).comp (R.comp R)) := by
@@ -536,7 +537,7 @@ private lemma rectBoundaryInt_sectorRegularizer_eq [CompleteSpace X]
           1 - (1 + Complex.exp w)⁻¹ by field_simp [h1ne]; ring,
         show Complex.exp w / (1 + Complex.exp w) ^ 2 =
           (1 + Complex.exp w)⁻¹ - ((1 + Complex.exp w) ^ 2)⁻¹ by field_simp [h1ne]; ring,
-        sub_smul, sub_smul, one_smul, neg_smul]; abel
+        sub_smul, sub_smul, one_smul, _root_.neg_smul]; abel
     dsimp only [F, T₁, T₂, T₃]; rw [mul_comm, ← smul_smul, halg, smul_add, smul_add, smul_smul,
       smul_smul]; congr 1; congr 1 <;> (congr 1; ring)
   have hrect_T3 : rectBoundaryInt T₃ (-a) a γ (2 * Real.pi - γ) = 0 :=
@@ -603,21 +604,21 @@ private lemma rectBoundaryInt_sectorRegularizer_eq [CompleteSpace X]
 ($\omega < \theta < \pi$), $\varphi(A) = A (1 + A)^{-2} = -R(-1, A) - R(-1, A)^2$. -/
 theorem sectorCalc_sectorRegularizer [CompleteSpace X] (hA : A.IsSectorialOfAngle ω)
     {θ : ℝ} (hωθ : ω < θ) (hθ : θ < Real.pi) :
-    A.sectorCalc ω θ (Complex.bcfZeroExtend (Complex.sectorRegularizer θ hθ).1) =
+    A.sectorCalc ω θ (Complex.bcfZeroExtend (Complex.sectorRegularizer θ hθ).val) =
       -(A.resolvent (-1)) - (A.resolvent (-1)).comp (A.resolvent (-1)) := by
   set γ : ℝ := (ω + θ) / 2; set φ : ℂ → ℂ := fun z ↦ z / (1 + z) ^ 2
   have hωγ : ω < γ := by dsimp only [γ]; linarith
   have hγθ : γ < θ := by dsimp only [γ]; linarith
   have hγ0 : 0 < γ := lt_of_le_of_lt hA.nonneg hωγ
   have hφ_eq : ∀ z ∈ Complex.openSector θ,
-      Complex.bcfZeroExtend (Complex.sectorRegularizer θ hθ).1 z = φ z := fun z hz ↦ by
+      Complex.bcfZeroExtend (Complex.sectorRegularizer θ hθ).val z = φ z := fun z hz ↦ by
     rw [Complex.bcfZeroExtend_of_mem _ hz, Complex.coe_sectorRegularizer_apply]
   rw [sectorCalc_def, dunfordSectorIntegral_congr (g := φ) (by rwa [abs_of_pos hγ0]) hφ_eq]
   set F : ℂ → X →L[ℂ] X := fun w ↦ (φ (Complex.exp w) * Complex.exp w) • A.resolvent (Complex.exp w)
   have ⟨hint_neg, hint_pos⟩ := integrableOn_rayOp_pm hA hωγ hγθ hθ.le
     (isSectorDecay_congr (Complex.mem_hInftyZeroIdeal_iff.mp
       (Complex.sectorRegularizer_mem_hInftyZeroIdeal θ hθ)) hφ_eq)
-    ((Complex.sectorRegularizer θ hθ).2.continuousOn.congr fun z hz ↦ (hφ_eq z hz).symm)
+    ((Complex.sectorRegularizer θ hθ).property.continuousOn.congr fun z hz ↦ (hφ_eq z hz).symm)
   have htop_lim : Tendsto (fun n : ℕ ↦ ∫ x : ℝ in -(n : ℝ)..(n : ℝ),
       F (x + ((2 * Real.pi - γ : ℝ) : ℂ) * Complex.I)) atTop
       (𝓝 (∫ t in Set.Ioi (0 : ℝ), rayOp A (-γ) φ t)) :=
@@ -673,12 +674,13 @@ theorem sectorCalc_sectorRegularizer [CompleteSpace X] (hA : A.IsSectorialOfAngl
     show (∫ t in Set.Ioi (0 : ℝ), rayOp A (-γ) φ t) - _ =
       -((∫ t in Set.Ioi (0 : ℝ), rayOp A γ φ t) -
         (∫ t in Set.Ioi (0 : ℝ), rayOp A (-γ) φ t)) by abel,
-    hdiff_eq, smul_neg, smul_smul, inv_mul_cancel₀ h2pi_ne, one_smul, neg_add, sub_eq_add_neg]
+    hdiff_eq, _root_.smul_neg, smul_smul, inv_mul_cancel₀ h2pi_ne, one_smul, neg_add,
+    sub_eq_add_neg]
 
 /-- Pointwise action of the regularizer $\varphi(A)$ as $A (1 + A)^{-2} x = A (R(-1, A)^2 x)$. -/
 theorem sectorCalc_sectorRegularizer_apply [CompleteSpace X] (hA : A.IsSectorialOfAngle ω)
     {θ : ℝ} (hωθ : ω < θ) (hθ : θ < Real.pi) (x : X) :
-    A.sectorCalc ω θ (Complex.bcfZeroExtend (Complex.sectorRegularizer θ hθ).1) x =
+    A.sectorCalc ω θ (Complex.bcfZeroExtend (Complex.sectorRegularizer θ hθ).val) x =
       A ⟨A.resolvent (-1) (A.resolvent (-1) x),
         resolvent_mem_domain (by simpa using hA.neg_ofReal_mem_resolventSet zero_lt_one) _⟩ := by
   rw [hA.sectorCalc_sectorRegularizer hωθ hθ, apply_resolvent (neg_one_mem_resolventSet hA)]
@@ -687,7 +689,7 @@ theorem sectorCalc_sectorRegularizer_apply [CompleteSpace X] (hA : A.IsSectorial
 /-- On $u \in D(A)$, the regularizer acts as $\varphi(A) u = R(-1, A)^2 (A u)$. -/
 theorem sectorCalc_sectorRegularizer_apply_of_mem_domain [CompleteSpace X]
     (hA : A.IsSectorialOfAngle ω) {θ : ℝ} (hωθ : ω < θ) (hθ : θ < Real.pi) (u : A.domain) :
-    A.sectorCalc ω θ (Complex.bcfZeroExtend (Complex.sectorRegularizer θ hθ).1) (u : X) =
+    A.sectorCalc ω θ (Complex.bcfZeroExtend (Complex.sectorRegularizer θ hθ).val) (u : X) =
       A.resolvent (-1) (A.resolvent (-1) (A u)) := by
   have hres := neg_one_mem_resolventSet hA
   rw [hA.sectorCalc_sectorRegularizer_apply hωθ hθ (u : X),
@@ -704,14 +706,14 @@ theorem ker_eq_bot_of_dense_range (hA : A.IsSectorialOfAngle ω)
 theorem ker_sectorCalc_sectorRegularizer_eq_bot [CompleteSpace X] (hA : A.IsSectorialOfAngle ω)
     {θ : ℝ} (hωθ : ω < θ) (hθ : θ < Real.pi) (hker : A.ker = ⊥) :
     LinearMap.ker (A.sectorCalc ω θ
-      (Complex.bcfZeroExtend (Complex.sectorRegularizer θ hθ).1) : X →ₗ[ℂ] X) = ⊥ := by
+      (Complex.bcfZeroExtend (Complex.sectorRegularizer θ hθ).val) : X →ₗ[ℂ] X) = ⊥ := by
   have hres := neg_one_mem_resolventSet hA
   have hR_inj : ∀ y : X, A.resolvent (-1) y = 0 → y = 0 := fun y hy ↦ by
     have h := smul_sub_apply_resolvent hres y
     have hsub : (⟨A.resolvent (-1) y, resolvent_mem_domain hres y⟩ : A.domain) = 0 := Subtype.ext hy
     rw [hsub, A.map_zero, sub_zero, hy, smul_zero] at h; exact h.symm
   rw [eq_bot_iff]; intro x hx
-  change A.sectorCalc ω θ (Complex.bcfZeroExtend (Complex.sectorRegularizer θ hθ).1) x = 0 at hx
+  change A.sectorCalc ω θ (Complex.bcfZeroExtend (Complex.sectorRegularizer θ hθ).val) x = 0 at hx
   rw [hA.sectorCalc_sectorRegularizer_apply hωθ hθ x] at hx
   have hmem : A.resolvent (-1) (A.resolvent (-1) x) ∈ A.ker :=
     mem_ker_iff.mpr ⟨⟨A.resolvent (-1) (A.resolvent (-1) x), resolvent_mem_domain hres _⟩, rfl, hx⟩
@@ -722,14 +724,14 @@ theorem ker_sectorCalc_sectorRegularizer_eq_bot_of_dense_range [CompleteSpace X]
     (hA : A.IsSectorialOfAngle ω) {θ : ℝ} (hωθ : ω < θ) (hθ : θ < Real.pi)
     (hrange : Dense (LinearMap.range A.toFun : Set X)) :
     LinearMap.ker (A.sectorCalc ω θ
-      (Complex.bcfZeroExtend (Complex.sectorRegularizer θ hθ).1) : X →ₗ[ℂ] X) = ⊥ :=
+      (Complex.bcfZeroExtend (Complex.sectorRegularizer θ hθ).val) : X →ₗ[ℂ] X) = ⊥ :=
   hA.ker_sectorCalc_sectorRegularizer_eq_bot hωθ hθ (hA.ker_eq_bot_of_dense_range hrange)
 
 /-- The range of the regularizer $\varphi(A) = A(1+A)^{-2}$ equals $D(A) \cap \mathrm{ran}\, A$. -/
 theorem range_sectorCalc_sectorRegularizer_eq_domain_inf_range [CompleteSpace X]
     (hA : A.IsSectorialOfAngle ω) {θ : ℝ} (hωθ : ω < θ) (hθ : θ < Real.pi) :
     LinearMap.range (A.sectorCalc ω θ
-      (Complex.bcfZeroExtend (Complex.sectorRegularizer θ hθ).1) : X →ₗ[ℂ] X) =
+      (Complex.bcfZeroExtend (Complex.sectorRegularizer θ hθ).val) : X →ₗ[ℂ] X) =
       A.domain ⊓ LinearMap.range A.toFun := by
   have hres := neg_one_mem_resolventSet hA
   refine le_antisymm ?_ ?_
@@ -741,7 +743,7 @@ theorem range_sectorCalc_sectorRegularizer_eq_domain_inf_range [CompleteSpace X]
       rw [hA.sectorCalc_sectorRegularizer_apply hωθ hθ x]; exact LinearMap.mem_range.mpr ⟨_, rfl⟩
   · rintro y ⟨hy_dom, hy_ran⟩; obtain ⟨u, rfl⟩ := LinearMap.mem_range.mp hy_ran
     let v : A.domain :=
-      ⟨(-1 : ℂ) • (u : X) - A u, A.domain.sub_mem (A.domain.smul_mem _ u.2) hy_dom⟩
+      ⟨(-1 : ℂ) • (u : X) - A u, A.domain.sub_mem (A.domain.smul_mem _ u.property) hy_dom⟩
     refine LinearMap.mem_range.mpr ⟨(-1 : ℂ) • (v : X) - A v, ?_⟩
     change A.sectorCalc ω θ _ _ = A u; rw [hA.sectorCalc_sectorRegularizer_apply hωθ hθ]
     congr 1; apply Subtype.ext; rw [resolvent_smul_sub_apply hres v]
@@ -752,7 +754,7 @@ theorem dense_range_sectorCalc_sectorRegularizer [CompleteSpace X]
     (hA : A.IsSectorialOfAngle ω) {θ : ℝ} (hωθ : ω < θ) (hθ : θ < Real.pi)
     (hrange : Dense (LinearMap.range A.toFun : Set X)) :
     Dense (LinearMap.range (A.sectorCalc ω θ
-      (Complex.bcfZeroExtend (Complex.sectorRegularizer θ hθ).1) : X →ₗ[ℂ] X) : Set X) := by
+      (Complex.bcfZeroExtend (Complex.sectorRegularizer θ hθ).val) : X →ₗ[ℂ] X) : Set X) := by
   rw [hA.range_sectorCalc_sectorRegularizer_eq_domain_inf_range hωθ hθ]
   exact hA.dense_domain_inf_range hrange
 
@@ -760,8 +762,8 @@ theorem dense_range_sectorCalc_sectorRegularizer [CompleteSpace X]
 lemma sectorCalc_hInftyDilate_eq (hA : A.IsSectorialOfAngle ω) {θ α : ℝ}
     (hα : α < θ - ω) (hθ : θ ≤ Real.pi) {z : ℂ} (hz : z ∈ Complex.openSector α)
     (F : Complex.HInftyBanachAlg (Complex.openSector θ)) :
-    A.sectorCalc ω (θ - α) (Complex.bcfZeroExtend (Complex.hInftyDilate hθ hz F).1) =
-      A.sectorCalc ω (θ - α) (fun w ↦ Complex.bcfZeroExtend F.1 (z * w)) :=
+    A.sectorCalc ω (θ - α) (Complex.bcfZeroExtend (Complex.hInftyDilate hθ hz F).val) =
+      A.sectorCalc ω (θ - α) (fun w ↦ Complex.bcfZeroExtend F.val (z * w)) :=
   sectorCalc_congr hA.nonneg (by linarith) fun w hw ↦ by
     rw [Complex.bcfZeroExtend_of_mem _ hw, Complex.coe_hInftyDilate_apply,
       Complex.bcfZeroExtend_of_mem _
@@ -770,8 +772,8 @@ lemma sectorCalc_hInftyDilate_eq (hA : A.IsSectorialOfAngle ω) {θ α : ℝ}
 /-- Evaluating `sectorCalc` on `Complex.hInftyRealDilate` coincides with $w \mapsto F(tw)$. -/
 lemma sectorCalc_hInftyRealDilate_eq (hA : A.IsSectorialOfAngle ω) {θ t : ℝ}
     (hωθ : ω < θ) (ht : 0 < t) (F : Complex.HInftyBanachAlg (Complex.openSector θ)) :
-    A.sectorCalc ω θ (Complex.bcfZeroExtend (Complex.hInftyRealDilate ht F).1) =
-      A.sectorCalc ω θ (fun w ↦ Complex.bcfZeroExtend F.1 ((t : ℂ) * w)) :=
+    A.sectorCalc ω θ (Complex.bcfZeroExtend (Complex.hInftyRealDilate ht F).val) =
+      A.sectorCalc ω θ (fun w ↦ Complex.bcfZeroExtend F.val ((t : ℂ) * w)) :=
   sectorCalc_congr hA.nonneg hωθ fun w hw ↦ by
     rw [Complex.bcfZeroExtend_of_mem _ hw, Complex.coe_hInftyRealDilate_apply,
       Complex.bcfZeroExtend_of_mem _ ((Complex.ofReal_mul_mem_openSector_iff ht).mpr hw)]
@@ -784,11 +786,11 @@ theorem differentiableOn_sectorCalc_dilate (hA : A.IsSectorialOfAngle ω)
     {F : Complex.HInftyBanachAlg (Complex.openSector θ)}
     (hF : F ∈ Complex.HInftyZeroIdeal θ) :
     DifferentiableOn ℂ
-      (fun z : ℂ ↦ A.sectorCalc ω (θ - α) (fun w ↦ Complex.bcfZeroExtend F.1 (z * w)))
+      (fun z : ℂ ↦ A.sectorCalc ω (θ - α) (fun w ↦ Complex.bcfZeroExtend F.val (z * w)))
       (Complex.openSector α) := by
   intro z₀ hz₀
   obtain ⟨hz₀_ne, hz₀_arg⟩ := Complex.mem_openSector_iff.mp hz₀
-  set γ : ℝ := (ω + (θ - α)) / 2; set f : ℂ → ℂ := Complex.bcfZeroExtend F.1
+  set γ : ℝ := (ω + (θ - α)) / 2; set f : ℂ → ℂ := Complex.bcfZeroExtend F.val
   set α' : ℝ := (|z₀.arg| + α) / 2; set θ' : ℝ := (α' + γ + θ) / 2
   have hωγ : ω < γ := by dsimp only [γ]; linarith
   have hγθ : γ < θ - α := by dsimp only [γ]; linarith
@@ -797,7 +799,7 @@ theorem differentiableOn_sectorCalc_dilate (hA : A.IsSectorialOfAngle ω)
   have hθ'_lt : θ' < θ := by dsimp only [θ', α']; linarith
   have hθ'_gt : α' + γ < θ' := by dsimp only [θ', α']; linarith
   obtain ⟨s, hs, C, hC, hderiv_bd⟩ := norm_mul_deriv_le_of_isSectorDecay
-    (by dsimp only [θ', α']; linarith [abs_nonneg z₀.arg]) hθ'_lt hθ F.2
+    (by dsimp only [θ', α']; linarith [abs_nonneg z₀.arg]) hθ'_lt hθ F.property
     (Complex.mem_hInftyZeroIdeal_iff.mp hF)
   obtain ⟨r₁, hr₁, hball₁⟩ := Metric.isOpen_iff.mp (Complex.isOpen_openSector α') z₀
     (Complex.mem_openSector_iff.mpr ⟨hz₀_ne, by dsimp only [α']; linarith⟩)
@@ -820,8 +822,8 @@ theorem differentiableOn_sectorCalc_dilate (hA : A.IsSectorialOfAngle ω)
         (Complex.hInftyDilate_mem_hInftyZeroIdeal hθ hz hF)) fun w hw ↦ by
         rw [Complex.bcfZeroExtend_of_mem _ hw, Complex.coe_hInftyDilate_apply]
         dsimp only [f]
-        exact (Complex.bcfZeroExtend_of_mem F.1 (hm w hw)).symm,
-      F.2.continuousOn.comp (continuous_const.mul continuous_id).continuousOn hm⟩
+        exact (Complex.bcfZeroExtend_of_mem F.val (hm w hw)).symm,
+      F.property.continuousOn.comp (continuous_const.mul continuous_id).continuousOn hm⟩
   have hray_diff : ∀ β : ℝ, |β| = γ → DifferentiableAt ℂ
       (fun z : ℂ ↦ ∫ t in Set.Ioi (0 : ℝ), rayOp A β (fun w ↦ f (z * w)) t) z₀ := fun β hβ ↦ by
     set G : ℂ → ℝ → X →L[ℂ] X := fun z t ↦ rayOp A β (fun w ↦ f (z * w)) t
@@ -843,12 +845,13 @@ theorem differentiableOn_sectorCalc_dilate (hA : A.IsSectorialOfAngle ω)
       (bound := fun t ↦ (C * Mz * K / (‖z₀‖ / 2)) * (min (t ^ s) (t ^ (-s)) / t))
       ?_ ?_ ?_ ?_ ((integrableOn_min_rpow_div hs).const_mul _) ?_).2.differentiableAt
     · filter_upwards [Metric.ball_mem_nhds z₀ hr_pos] with z hz
-      exact (((F.2.continuousOn.comp (continuous_const.mul (continuous_sectorRay β)).continuousOn
+      exact (((F.property.continuousOn.comp (continuous_const.mul
+          (continuous_sectorRay β)).continuousOn
         fun t ht ↦ Complex.openSector_mono hθ'_lt.le (hzw_mem z hz t ht)).mul
         continuousOn_const).smul hres_cont).aestronglyMeasurable measurableSet_Ioi
     · exact hA.integrableOn_dunfordRay (γ := β) (by linarith) (by linarith) (by linarith)
         (hdil_dec hz₀).1 (hdil_dec hz₀).2
-    · exact (((((F.2.deriv (Complex.isOpen_openSector θ)).continuousOn.comp
+    · exact (((((F.property.deriv (Complex.isOpen_openSector θ)).continuousOn.comp
         (continuous_const.mul (continuous_sectorRay β)).continuousOn fun t ht ↦
         Complex.openSector_mono hθ'_lt.le (hzw_mem z₀ (Metric.mem_ball_self hr_pos) t ht)).mul
         (continuous_sectorRay β).continuousOn).mul continuousOn_const).smul
@@ -885,7 +888,7 @@ theorem differentiableOn_sectorCalc_dilate (hA : A.IsSectorialOfAngle ω)
       exact (mul_le_mul hder_est ((le_div_iff₀' ht).mpr hres) (norm_nonneg _)
         (by positivity)).trans_eq (by ring)
     · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t) z hz
-      exact ((((F.2.differentiableAt ((Complex.isOpen_openSector θ).mem_nhds
+      exact ((((F.property.differentiableAt ((Complex.isOpen_openSector θ).mem_nhds
         (Complex.openSector_mono hθ'_lt.le (hzw_mem z hz t ht)))).hasDerivAt.comp z
         (by simpa using (hasDerivAt_id z).mul_const (Complex.sectorRay β t) :
           HasDerivAt (fun w : ℂ ↦ w * Complex.sectorRay β t) (Complex.sectorRay β t) z)).mul_const
@@ -906,7 +909,7 @@ theorem continuousOn_sectorCalc_dilate (hA : A.IsSectorialOfAngle ω)
     {F : Complex.HInftyBanachAlg (Complex.openSector θ)}
     (hF : F ∈ Complex.HInftyZeroIdeal θ) :
     ContinuousOn
-      (fun z : ℂ ↦ A.sectorCalc ω (θ - α) (fun w ↦ Complex.bcfZeroExtend F.1 (z * w)))
+      (fun z : ℂ ↦ A.sectorCalc ω (θ - α) (fun w ↦ Complex.bcfZeroExtend F.val (z * w)))
       (Complex.openSector α) :=
   (hA.differentiableOn_sectorCalc_dilate hα0 hα hθ hF).continuousOn
 
@@ -917,7 +920,7 @@ theorem continuousOn_sectorCalc_realDilate [CompleteSpace X] (hA : A.IsSectorial
     {F : Complex.HInftyBanachAlg (Complex.openSector θ)}
     (hF : F ∈ Complex.HInftyZeroIdeal θ) :
     ContinuousOn
-      (fun t : ℝ ↦ A.sectorCalc ω θ (fun w ↦ Complex.bcfZeroExtend F.1 ((t : ℂ) * w)))
+      (fun t : ℝ ↦ A.sectorCalc ω θ (fun w ↦ Complex.bcfZeroExtend F.val ((t : ℂ) * w)))
       (Set.Ioi (0 : ℝ)) := by
   set α : ℝ := (θ - ω) / 2
   have hα0 : 0 < α := by dsimp only [α]; linarith
@@ -925,13 +928,13 @@ theorem continuousOn_sectorCalc_realDilate [CompleteSpace X] (hA : A.IsSectorial
     Complex.continuous_ofReal.continuousOn fun t ht ↦ Complex.ofReal_mem_openSector ht hα0).congr
     fun t (ht : 0 < t) ↦ (hA.sectorCalc_eq_of_angle le_rfl (by dsimp only [α]; linarith) hωθ
       (by dsimp only [α]; linarith) hθ
-      (F.2.comp ((differentiableOn_const (t : ℂ)).mul differentiableOn_id) fun w hw ↦
+      (F.property.comp ((differentiableOn_const (t : ℂ)).mul differentiableOn_id) fun w hw ↦
         (Complex.ofReal_mul_mem_openSector_iff ht).mpr hw)
       (isSectorDecay_congr (Complex.mem_hInftyZeroIdeal_iff.mp
         (Complex.hInftyRealDilate_mem_hInftyZeroIdeal ht hF)) fun w hw ↦ by
         rw [Complex.bcfZeroExtend_of_mem _ hw, Complex.coe_hInftyRealDilate_apply]
         dsimp only [Function.comp_apply, Pi.mul_apply, id_eq]
-        exact (Complex.bcfZeroExtend_of_mem F.1
+        exact (Complex.bcfZeroExtend_of_mem F.val
           ((Complex.ofReal_mul_mem_openSector_iff ht).mpr hw)).symm)).symm
 
 end IsSectorialOfAngle
@@ -951,14 +954,14 @@ $f \in H^\infty_0(\Sigma_\theta)$. -/
 def HasBoundedHInftyCalculus (A : X →ₗ.[ℂ] X) (ω θ : ℝ) : Prop :=
   A.IsSectorialOfAngle ω ∧ ω < θ ∧ θ < Real.pi ∧
     ∃ K > 0, ∀ f ∈ Complex.HInftyZeroIdeal θ,
-      ‖A.sectorCalc ω θ (Complex.bcfZeroExtend f.1)‖ ≤ K * ‖f‖
+      ‖A.sectorCalc ω θ (Complex.bcfZeroExtend f.val)‖ ≤ K * ‖f‖
 
 @[simp, grind =]
 lemma hasBoundedHInftyCalculus_iff (A : X →ₗ.[ℂ] X) (ω θ : ℝ) :
     A.HasBoundedHInftyCalculus ω θ ↔
       A.IsSectorialOfAngle ω ∧ ω < θ ∧ θ < Real.pi ∧
         ∃ K > 0, ∀ f ∈ Complex.HInftyZeroIdeal θ,
-          ‖A.sectorCalc ω θ (Complex.bcfZeroExtend f.1)‖ ≤ K * ‖f‖ := by rfl
+          ‖A.sectorCalc ω θ (Complex.bcfZeroExtend f.val)‖ ≤ K * ‖f‖ := by rfl
 
 namespace HasBoundedHInftyCalculus
 
@@ -972,7 +975,7 @@ lemma lt_pi (h : A.HasBoundedHInftyCalculus ω θ) : θ < Real.pi := h.2.2.1
 
 lemma exists_bound (h : A.HasBoundedHInftyCalculus ω θ) :
     ∃ K > 0, ∀ f ∈ Complex.HInftyZeroIdeal θ,
-      ‖A.sectorCalc ω θ (Complex.bcfZeroExtend f.1)‖ ≤ K * ‖f‖ := h.2.2.2
+      ‖A.sectorCalc ω θ (Complex.bcfZeroExtend f.val)‖ ≤ K * ‖f‖ := h.2.2.2
 
 /-- Monotonicity of bounded $H^\infty$-calculus in the calculus angle $\theta \le \theta' < \pi$. -/
 theorem mono_angle [CompleteSpace X] (h : A.HasBoundedHInftyCalculus ω θ)
@@ -988,7 +991,8 @@ theorem mono_sectorial_angle [CompleteSpace X] (h : A.HasBoundedHInftyCalculus �
     {ω' : ℝ} (hωω' : ω ≤ ω') (hω'θ : ω' < θ) : A.HasBoundedHInftyCalculus ω' θ := by
   obtain ⟨K, hK, hbound⟩ := h.exists_bound
   refine ⟨h.isSectorialOfAngle.mono hωω' (hω'θ.trans h.lt_pi), hω'θ, h.lt_pi, K, hK, fun f hf ↦ ?_⟩
-  rw [← h.isSectorialOfAngle.sectorCalc_eq_of_angle hωω' h.angle_lt hω'θ le_rfl h.lt_pi.le f.2
+  rw [← h.isSectorialOfAngle.sectorCalc_eq_of_angle hωω' h.angle_lt hω'θ le_rfl h.lt_pi.le
+      f.property
     (Complex.mem_hInftyZeroIdeal_iff.mp hf)]
   exact hbound f hf
 
@@ -999,14 +1003,14 @@ if $A$ is sectorial of angle $\omega$, $0 \in \rho(A)$, and $A$ agrees with $T \
 on $D(A)$, then $A$ has a bounded $H^\infty(\Sigma_\theta)$ calculus for $\omega < \theta < \pi$. -/
 theorem IsSectorialOfAngle.hasBoundedHInftyCalculus_of_bounded_invertible [CompleteSpace X]
     {A : X →ₗ.[ℂ] X} {ω θ : ℝ} (hA : A.IsSectorialOfAngle ω) (hωθ : ω < θ) (hθ : θ < Real.pi)
-    (h0 : (0 : ℂ) ∈ A.resolventSet) {T : X →L[ℂ] X} (hT : ∀ u : A.domain, A u = T u) :
+    (h0 : (0 : ℂ) ∈ A.continuousResolventSet) {T : X →L[ℂ] X} (hT : ∀ u : A.domain, A u = T u) :
     A.HasBoundedHInftyCalculus ω θ := by
   have hdom : ∀ x : X, x ∈ A.domain := fun x ↦ by
     have hg : Continuous (fun y : X ↦ (y, T y)) := continuous_id.prodMk T.continuous
     have hmem : (x, T x) ∈ (A.graph : Set (X × X)) := hA.isClosed.closure_eq ▸
       (closure_mono (by rintro _ ⟨u, hu, rfl⟩; exact (mem_graph_iff A).mpr ⟨⟨u, hu⟩, rfl, hT _⟩))
         (image_closure_subset_closure_image hg ⟨x, hA.dense_domain x, rfl⟩)
-    obtain ⟨u, hu, _⟩ := (mem_graph_iff A).mp hmem; dsimp only at hu; exact hu ▸ u.2
+    obtain ⟨u, hu, _⟩ := (mem_graph_iff A).mp hmem; dsimp only at hu; exact hu ▸ u.property
   let M : X →L[ℂ] X := -ContinuousLinearMap.id ℂ X - T
   let S : X →L[ℂ] X := M.comp (M.comp (-(A.resolvent 0)))
   set φ := Complex.sectorRegularizer θ hθ
@@ -1015,7 +1019,7 @@ theorem IsSectorialOfAngle.hasBoundedHInftyCalculus_of_bounded_invertible [Compl
     have h := resolvent_smul_sub_apply (neg_one_mem_resolventSet hA) ⟨y, hdom y⟩
     rw [hT, neg_one_smul] at h
     simpa only [M, _root_.sub_apply, _root_.neg_apply, ContinuousLinearMap.id_apply] using h
-  have hφS : (A.sectorCalc ω θ (Complex.bcfZeroExtend φ.1)).comp S =
+  have hφS : (A.sectorCalc ω θ (Complex.bcfZeroExtend φ.val)).comp S =
       ContinuousLinearMap.id ℂ X := by
     ext x; simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, S]
     rw [hA.sectorCalc_sectorRegularizer_apply hωθ hθ, hT]; dsimp only
@@ -1026,31 +1030,32 @@ theorem IsSectorialOfAngle.hasBoundedHInftyCalculus_of_bounded_invertible [Compl
   have hγθ : γ < θ := by dsimp only [γ]; linarith
   have hγ0 : 0 < γ := lt_of_le_of_lt hA.nonneg hωγ
   have ⟨hi1, hi2⟩ := integrableOn_rayOp_pm hA hωγ hγθ hθ.le (Complex.mem_hInftyZeroIdeal_iff.mp hφ)
-    φ.2.continuousOn
-  set Iφ : ℝ := ∫ t in Set.Ioi (0 : ℝ), (‖rayOp A (-γ) (Complex.bcfZeroExtend φ.1) t‖ +
-    ‖rayOp A γ (Complex.bcfZeroExtend φ.1) t‖)
+    φ.property.continuousOn
+  set Iφ : ℝ := ∫ t in Set.Ioi (0 : ℝ), (‖rayOp A (-γ) (Complex.bcfZeroExtend φ.val) t‖ +
+    ‖rayOp A γ (Complex.bcfZeroExtend φ.val) t‖)
   set C : ℝ := (2 * Real.pi)⁻¹ * Iφ * ‖S‖ + 1
   have hIφ0 : 0 ≤ Iφ := setIntegral_nonneg measurableSet_Ioi fun _ _ ↦ by positivity
   have hC_pos : 0 < C := by
     have : 0 ≤ 2 * Real.pi := by linarith [Real.pi_pos]
     dsimp only [C]; positivity
   refine ⟨hA, hωθ, hθ, C, hC_pos, fun f hf ↦ ?_⟩
-  have hfac : A.sectorCalc ω θ (Complex.bcfZeroExtend f.1) =
-      (A.sectorCalc ω θ (Complex.bcfZeroExtend (f * φ).1)).comp S := by
+  have hfac : A.sectorCalc ω θ (Complex.bcfZeroExtend f.val) =
+      (A.sectorCalc ω θ (Complex.bcfZeroExtend (f * φ).val)).comp S := by
     rw [hA.sectorCalc_mul hωθ hθ.le hf hφ, ContinuousLinearMap.comp_assoc, hφS,
       ContinuousLinearMap.comp_id]
-  have hfφ_le : ‖A.sectorCalc ω θ (Complex.bcfZeroExtend (f * φ).1)‖ ≤
+  have hfφ_le : ‖A.sectorCalc ω θ (Complex.bcfZeroExtend (f * φ).val)‖ ≤
       (2 * Real.pi)⁻¹ * Iφ * ‖f‖ := by
     have ⟨hj1, hj2⟩ := integrableOn_rayOp_pm hA hωγ hγθ hθ.le
-      (Complex.mem_hInftyZeroIdeal_iff.mp (Ideal.mul_mem_right φ _ hf)) (f * φ).2.continuousOn
+      (Complex.mem_hInftyZeroIdeal_iff.mp (Ideal.mul_mem_right φ _ hf))
+          (f * φ).property.continuousOn
     rw [sectorCalc_def, dunfordSectorIntegral_eq_rayOp, norm_smul, norm_inv, norm_mul, norm_mul,
       Complex.norm_ofNat, Complex.norm_real, Real.norm_of_nonneg Real.pi_pos.le, Complex.norm_I,
       mul_one, mul_assoc]
     refine mul_le_mul_of_nonneg_left ((norm_integral_le_integral_norm _).trans <|
       (setIntegral_mono_on (hj1.sub hj2).norm ((hi1.norm.add hi2.norm).const_mul ‖f‖)
         measurableSet_Ioi fun t (ht : 0 < t) ↦ (norm_sub_le _ _).trans <| by
-          have hpt : ∀ α : ℝ, |α| = γ → ‖rayOp A α (Complex.bcfZeroExtend (f * φ).1) t‖ ≤
-              ‖f‖ * ‖rayOp A α (Complex.bcfZeroExtend φ.1) t‖ := fun α hα ↦ by
+          have hpt : ∀ α : ℝ, |α| = γ → ‖rayOp A α (Complex.bcfZeroExtend (f * φ).val) t‖ ≤
+              ‖f‖ * ‖rayOp A α (Complex.bcfZeroExtend φ.val) t‖ := fun α hα ↦ by
             have hz := Complex.sectorRay_mem_openSector (γ := α) (θ := θ) ht (by linarith)
             dsimp only [rayOp]
             rw [Complex.bcfZeroExtend_mul_of_mem f φ hz, mul_assoc, ← smul_smul, norm_smul]
@@ -1083,16 +1088,17 @@ $f \in H^\infty_0(\Sigma_\theta)$ ($\omega < \theta \le \pi$),
 $f^\#(A^\dagger) = f(A)^\dagger$ where $f^\#(z) = \overline{f(\bar z)}$. -/
 theorem sectorCalc_adjoint (hA : A.IsSectorialOfAngle ω) {θ : ℝ} (hωθ : ω < θ) (hθ : θ ≤ Real.pi)
     {f : Complex.HInftyBanachAlg (Complex.openSector θ)} (hf : f ∈ Complex.HInftyZeroIdeal θ) :
-    A.adjoint.sectorCalc ω θ (Complex.bcfZeroExtend (Complex.hInftyConjReflect θ f).1) =
-      (A.sectorCalc ω θ (Complex.bcfZeroExtend f.1)).adjoint := by
+    A.adjoint.sectorCalc ω θ (Complex.bcfZeroExtend (Complex.hInftyConjReflect θ f).val) =
+      (A.sectorCalc ω θ (Complex.bcfZeroExtend f.val)).adjoint := by
   set γ : ℝ := (ω + θ) / 2
   have hωγ : ω < γ := by dsimp only [γ]; linarith
   have hγθ : γ < θ := by dsimp only [γ]; linarith
   have hγ0 : 0 < γ := lt_of_le_of_lt hA.nonneg hωγ
   have ⟨hi1, hi2⟩ :=
-    integrableOn_rayOp_pm hA hωγ hγθ hθ (Complex.mem_hInftyZeroIdeal_iff.mp hf) f.2.continuousOn
-  have hint : IntegrableOn (fun t : ℝ ↦ rayOp A (-γ) (Complex.bcfZeroExtend f.1) t -
-      rayOp A γ (Complex.bcfZeroExtend f.1) t) (Set.Ioi 0) := hi1.sub hi2
+    integrableOn_rayOp_pm hA hωγ hγθ hθ
+        (Complex.mem_hInftyZeroIdeal_iff.mp hf) f.property.continuousOn
+  have hint : IntegrableOn (fun t : ℝ ↦ rayOp A (-γ) (Complex.bcfZeroExtend f.val) t -
+      rayOp A γ (Complex.bcfZeroExtend f.val) t) (Set.Ioi 0) := hi1.sub hi2
   let adjR : (H →L[ℂ] H) →L[ℝ] (H →L[ℂ] H) :=
     { toFun := fun T ↦ T.adjoint
       map_add' := fun T S ↦ _root_.map_add ContinuousLinearMap.adjoint T S
@@ -1105,16 +1111,16 @@ theorem sectorCalc_adjoint (hA : A.IsSectorialOfAngle ω) {θ : ℝ} (hωθ : ω
       rw [Complex.sectorRay_def, Complex.sectorRay_def, map_mul, Complex.conj_ofReal,
         ← Complex.exp_conj, map_mul, Complex.conj_ofReal, Complex.conj_I]; congr 2; push_cast; ring
   have hconj_rayOp : ∀ α : ℝ, |α| = γ → ∀ t ∈ Set.Ioi (0 : ℝ),
-      (rayOp A α (Complex.bcfZeroExtend f.1) t).adjoint =
-        rayOp A.adjoint (-α) (Complex.bcfZeroExtend (Complex.hInftyConjReflect θ f).1) t :=
+      (rayOp A α (Complex.bcfZeroExtend f.val) t).adjoint =
+        rayOp A.adjoint (-α) (Complex.bcfZeroExtend (Complex.hInftyConjReflect θ f).val) t :=
     fun α hα t ht ↦ by
       have hres_α := hA.mem_resolventSet
         (Complex.sectorRay_notMem_closedSector ht (by linarith) (by linarith))
       dsimp only [rayOp]
       rw [LinearIsometryEquiv.map_smulₛₗ, map_mul,
         ← adjoint_resolvent_eq hA.dense_domain hA.isClosed hres_α, hconj_ray α t,
-        Complex.bcfZeroExtend_of_mem f.1 (Complex.sectorRay_mem_openSector ht (by rwa [hα])),
-        Complex.bcfZeroExtend_of_mem (Complex.hInftyConjReflect θ f).1
+        Complex.bcfZeroExtend_of_mem f.val (Complex.sectorRay_mem_openSector ht (by rwa [hα])),
+        Complex.bcfZeroExtend_of_mem (Complex.hInftyConjReflect θ f).val
           (Complex.sectorRay_mem_openSector ht (by rwa [abs_neg, hα])),
         Complex.coe_hInftyConjReflect_apply, ← Complex.exp_conj, map_mul, Complex.conj_ofReal,
         Complex.conj_I]
@@ -1125,7 +1131,7 @@ theorem sectorCalc_adjoint (hA : A.IsSectorialOfAngle ω) {θ : ℝ} (hωθ : ω
     dunfordSectorIntegral_eq_rayOp, LinearIsometryEquiv.map_smulₛₗ,
     show starRingEnd ℂ (2 * Real.pi * Complex.I : ℂ)⁻¹ = -(2 * Real.pi * Complex.I : ℂ)⁻¹ by
       rw [map_inv₀, map_mul, map_mul, map_ofNat, Complex.conj_ofReal, Complex.conj_I,
-        mul_neg, inv_neg], neg_smul, ← smul_neg]
+        mul_neg, inv_neg], _root_.neg_smul, ← _root_.smul_neg]
   congr 1; change _ = -(adjR (∫ t in Set.Ioi (0 : ℝ), _))
   rw [← adjR.integral_comp_comm hint, ← integral_neg]
   refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
@@ -1151,7 +1157,7 @@ $A^\dagger$ does. -/
 theorem hasBoundedHInftyCalculus_adjoint_iff (hA : A.IsSectorialOfAngle ω) {θ : ℝ} :
     A.adjoint.HasBoundedHInftyCalculus ω θ ↔ A.HasBoundedHInftyCalculus ω θ :=
   ⟨fun h ↦ by have h2 := hA.adjoint.hasBoundedHInftyCalculus_adjoint h
-              rwa [adjoint_adjoint_eq hA.dense_domain hA.isClosed] at h2,
+              rwa [adjoint_adjoint hA.isClosed hA.dense_domain] at h2,
    hA.hasBoundedHInftyCalculus_adjoint⟩
 
 end IsSectorialOfAngle
@@ -1176,19 +1182,19 @@ theorem hasBoundedHInftyCalculus_diagOneTwoPMap {θ : ℝ} (hθ0 : 0 < θ) (hθ 
       map_smul' := fun c x ↦ by
         simpa using diagOneTwoPMap.map_smul c ⟨x, hdom ▸ Submodule.mem_top⟩ }
   have hT_eq : ∀ u : diagOneTwoPMap.domain, diagOneTwoPMap u = T u := fun u ↦ by
-    change diagOneTwoPMap u = diagOneTwoPMap ⟨u.1, _⟩; congr 1
+    change diagOneTwoPMap u = diagOneTwoPMap ⟨u.val, _⟩; congr 1
   have hT_inj : Function.Injective T := LinearMap.ker_eq_bot.mp <| eq_bot_iff.mpr fun x hx ↦ by
     have hmem : x ∈ diagOneTwoPMap.ker := mem_ker_iff.mpr ⟨⟨x, hdom ▸ Submodule.mem_top⟩, rfl, hx⟩
     rwa [ker_diagOneTwoPMap] at hmem
   let eT : E ≃ₗ[ℂ] E := LinearEquiv.ofBijective T.toLinearMap
     ⟨hT_inj, LinearMap.injective_iff_surjective.mp hT_inj⟩
-  have h0 : (0 : ℂ) ∈ diagOneTwoPMap.resolventSet := mem_resolventSet_iff.mpr
+  have h0 : (0 : ℂ) ∈ diagOneTwoPMap.continuousResolventSet := mem_continuousResolventSet_iff.mpr
     ⟨-eT.symm.toLinearMap.toContinuousLinearMap, fun _ ↦ hdom ▸ Submodule.mem_top, fun y ↦ by
       rw [hT_eq, zero_smul, zero_sub]
       change -T (-(eT.symm y)) = y; rw [T.map_neg, neg_neg]; exact eT.apply_symm_apply y, fun x ↦ by
       rw [hT_eq, zero_smul, zero_sub]
-      change -(eT.symm (-T x.1)) = x.1; rw [_root_.map_neg eT.symm, neg_neg]
-      exact eT.symm_apply_apply x.1⟩
+      change -(eT.symm (-T x.val)) = x.val; rw [_root_.map_neg eT.symm, neg_neg]
+      exact eT.symm_apply_apply x.val⟩
   exact hA.hasBoundedHInftyCalculus_of_bounded_invertible hθ0 hθ h0 hT_eq
 
 /-- Negative witness: on any nontrivial complex normed space `X`, `negIdPMap X` ($-I$) fails to

@@ -173,7 +173,7 @@ variable [CommSemiring R]
 
 /-- On class functions, `TauCeti.groupConv` coincides with `TauCeti.ClassFunction.conv`. -/
 theorem groupConv_eq_classFunction_conv (f₁ f₂ : ClassFunction R G) :
-    groupConv f₁.1 f₂.1 = (ClassFunction.conv f₁ f₂).1 := by
+    groupConv f₁.val f₂.val = (ClassFunction.conv f₁ f₂).val := by
   funext x; rw [groupConv_apply, ClassFunction.conv_apply]
 
 private lemma isConjInvariant_groupConvPow [DecidableEq G] {f : G → R}
@@ -192,7 +192,7 @@ private lemma isConjInvariant_groupConvPow [DecidableEq G] {f : G → R}
     intro s t; rw [groupConvPow_succ]
     have h := ClassFunction.mem_iff.mp
       (ClassFunction.conv ⟨f, ClassFunction.mem_iff.mpr hf⟩
-        ⟨groupConvPow f k, ClassFunction.mem_iff.mpr ih⟩).2 s t
+        ⟨groupConvPow f k, ClassFunction.mem_iff.mpr ih⟩).property s t
     rwa [ClassFunction.conv_apply, ClassFunction.conv_apply] at h
 end CommSemiring
 
@@ -250,7 +250,8 @@ private lemma exists_rep_ne_one_of_isEmpty_equiv_trivial [FiniteDimensional ℂ 
     have hmem : v ∈ U.toSubmodule := Submodule.subset_span (Set.mem_singleton v)
     rwa [h, Subrepresentation.toSubmodule_bot, Submodule.mem_bot] at hmem)
   have hspan : Submodule.span ℂ {v} = ⊤ := by
-    simpa [U] using congrArg Subrepresentation.toSubmodule ((hρ.2 U).resolve_left hUbot)
+    simpa [U] using congrArg Subrepresentation.toSubmodule
+        ((hρ.eq_bot_or_eq_top U).resolve_left hUbot)
   have hdim1 : Module.finrank ℂ V = 1 := by
     have hfin := finrank_span_singleton (K := ℂ) hv; rwa [hspan, finrank_top] at hfin
   have b : Module.Basis (Fin 1) ℂ V := (Module.finBasis ℂ V).reindex (finCongr hdim1)
@@ -445,11 +446,11 @@ theorem schur_orthogonality_matrix_entry_of_isEmpty_equiv
   have hentry := congrArg (fun L : V →ₗ[ℂ] W ↦ c.repr (L (b d')) a)
     (sum_comp_comp_inv_eq_zero_of_isEmpty_equiv ρ σ hne T)
   simp only [LinearMap.sum_apply, LinearMap.comp_apply, map_sum, LinearMap.zero_apply,
-    map_zero, Finsupp.zero_apply, Finsupp.coe_finsetSum, Finset.sum_apply] at hentry
+    map_zero, zero_apply, FunLike.coe_sum, Finset.sum_apply] at hentry
   rw [← hentry]; refine Finset.sum_congr rfl fun s _ ↦ ?_
   have hT : T (ρ s⁻¹ (b d')) = LinearMap.toMatrix b b (ρ s⁻¹) c' d' • c b' := by
     simp [T, LinearMap.toMatrix_apply]
-  rw [hT, map_smul, map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+  rw [hT, map_smul, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
     ← LinearMap.toMatrix_apply, mul_comm]
 variable [FiniteDimensional ℂ V]
 private lemma card_inv_smul_sum_conj_eq_trace_div_finrank
@@ -490,7 +491,7 @@ theorem schur_orthogonality_matrix_entry_self {κ : Type*} [Fintype κ] [Decidab
     have hdiag : ∀ x : κ, Matrix.diag (LinearMap.toMatrix b b T) x =
         if x = c ∧ x = d then 1 else 0 := fun x ↦ by
       simp only [Matrix.diag_apply, LinearMap.toMatrix_apply, T, LinearMap.smulRight_apply,
-        Module.Basis.coord_apply, Module.Basis.repr_self, map_smul, Finsupp.smul_apply,
+        Module.Basis.coord_apply, Module.Basis.repr_self, map_smul, smul_apply,
         Finsupp.single_apply, smul_eq_mul]
       by_cases hxc : x = c <;> by_cases hxd : x = d <;> simp [hxc, hxd, eq_comm]
     simp_rw [hdiag]
@@ -502,17 +503,17 @@ theorem schur_orthogonality_matrix_entry_self {κ : Type*} [Fintype κ] [Decidab
   have hentry := congrArg (fun L : V →ₗ[ℂ] V ↦ b.repr (L (b b')) a)
     (card_inv_smul_sum_conj_eq_trace_div_finrank ρ T)
   simp only [LinearMap.smul_apply, LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.id_apply,
-    map_smul, map_sum, Finsupp.coe_smul, Finsupp.coe_finsetSum, Finset.sum_apply, Pi.smul_apply,
+    map_smul, map_sum, FunLike.coe_smul, FunLike.coe_sum, Finset.sum_apply, Pi.smul_apply,
     smul_eq_mul, Module.Basis.repr_self, Finsupp.single_apply, htrT] at hentry
   have hlhs : ∑ s : G, LinearMap.toMatrix b b (ρ s) a c * LinearMap.toMatrix b b (ρ s⁻¹) d b' =
       ∑ s : G, (b.repr (ρ s (T (ρ s⁻¹ (b b'))))) a := by
     refine Finset.sum_congr rfl fun s _ ↦ ?_
     have hT : T (ρ s⁻¹ (b b')) = LinearMap.toMatrix b b (ρ s⁻¹) d b' • b c := by
       simp [T, LinearMap.toMatrix_apply]
-    rw [hT, map_smul, map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+    rw [hT, map_smul, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       ← LinearMap.toMatrix_apply, mul_comm]
   rw [hlhs, hentry]
-  by_cases hab : a = b' <;> by_cases hcd : c = d <;> simp [hab, hcd, one_div, eq_comm]
+  by_cases hab : a = b' <;> by_cases hcd : c = d <;> simp [hab, hcd, one_div]
 end SchurMatrixOrthogonality
 
 section UnitarySchur
@@ -926,7 +927,9 @@ theorem hasEigenvalue_rightWalkMatrix_of_fourierTransform [DecidableEq G]
   let u : G → ℂ := fun s ↦ φ (ρ s v₀)
   have hu0 : u ≠ 0 := fun h ↦ hv₀ (by simpa [u] using congrFun h 1)
   have heig : Matrix.toLin' (rightWalkMatrix ν) u = μ • u := by
-    funext s; rw [Matrix.toLin'_apply, rightWalkMatrix_mulVec, Pi.smul_apply, smul_eq_mul]
+    funext s
+    rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply, rightWalkMatrix_mulVec, Pi.smul_apply,
+      smul_eq_mul]
     calc ∑ r : G, ν r * φ (ρ (r * s) v₀)
         = ∑ r : G, φ (ν r • ρ r (ρ s v₀)) := Finset.sum_congr rfl fun r _ ↦ by
             rw [map_smul, smul_eq_mul, map_mul, mul_apply_eq_comp]
@@ -947,7 +950,8 @@ theorem hasEigenvalue_rightWalkMatrix_iff_abelian
       Matrix.toLin' (rightWalkMatrix ν) (fun s : H ↦ (χ s : ℂ)) =
         (∑ r : H, ν r * (χ r : ℂ)) • (fun s : H ↦ (χ s : ℂ)) := fun χ ↦ by
     funext s
-    rw [Matrix.toLin'_apply, rightWalkMatrix_mulVec, Pi.smul_apply, smul_eq_mul, Finset.sum_mul]
+    rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply, rightWalkMatrix_mulVec, Pi.smul_apply,
+      smul_eq_mul, Finset.sum_mul]
     exact Finset.sum_congr rfl fun r _ ↦ by rw [map_mul, Units.val_mul, mul_assoc]
   constructor
   · intro hμ
@@ -988,7 +992,8 @@ theorem hasEigenvalue_rightWalkMatrix_iff_abelian
       exact Finset.sum_congr rfl fun s _ ↦ by simp [Pi.smul_apply, smul_eq_mul, mul_assoc]
     have hlhs : ∑ s : H, (Matrix.toLin' (rightWalkMatrix ν) u s) * (χ s : ℂ)⁻¹ =
         (∑ r : H, ν r * (χ r : ℂ)) * ∑ t : H, u t * (χ t : ℂ)⁻¹ := by
-      simp_rw [Matrix.toLin'_apply, rightWalkMatrix_mulVec, Finset.sum_mul]
+      simp_rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply, rightWalkMatrix_mulVec,
+        Finset.sum_mul]
       rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun r _ ↦ ?_
       rw [Finset.mul_sum]
       refine (Fintype.sum_equiv (Equiv.mulLeft r⁻¹) _ _ fun t ↦ ?_).symm

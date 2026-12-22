@@ -11,6 +11,7 @@ import Mathlib.FieldTheory.Finite.Trace
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.Symmetric
 import Mathlib.LinearAlgebra.SesquilinearForm.Basic
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Symplectic and Hermitian Polar Spaces, Generators, Scalar Extension, and Symplectic Spreads
@@ -228,20 +229,20 @@ theorem finrank_le_of_isHermitianPolarIsotropic {σ : E →+* E}
   let b : Module.Basis (Fin d) E U :=
     (Module.finBasis E U).reindex (Fintype.equivFinOfCardEq (by simp [d]))
   let T : ((n → E) × (n → E)) →ₗ[E] (Fin d → E) :=
-    { toFun := fun v i ↦ hermitianPolarForm σ (b i).1 v
+    { toFun := fun v i ↦ hermitianPolarForm σ (b i).val v
       map_add' := fun v w ↦ by ext i; exact hermitianPolarForm_add_right σ _ v w
       map_smul' := fun c v ↦ by ext i; exact hermitianPolarForm_smul_right σ c _ v }
   have hU_le : U ≤ LinearMap.ker T := by
     intro v hv
     rw [LinearMap.mem_ker]
     ext i
-    exact hU (b i).1 (b i).2 v hv
+    exact hU (b i).val (b i).property v hv
   let M : Matrix (n ⊕ n) (Fin d) E :=
-    Matrix.of fun x i ↦ Sum.elim (b i).1.1 (b i).1.2 x
+    Matrix.of fun x i ↦ Sum.elim (b i).val.1 (b i).val.2 x
   have hM_li : LinearIndependent E M.col := by
     rw [Fintype.linearIndependent_iff]
     intro g hg i
-    have hsum : (∑ j : Fin d, g j • (b j).1) = 0 := by
+    have hsum : (∑ j : Fin d, g j • (b j).val) = 0 := by
       refine Prod.ext (funext fun k ↦ ?_) (funext fun k ↦ ?_)
       · have h1 := congr_fun hg (Sum.inl k)
         simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, M, Matrix.col,
@@ -258,8 +259,8 @@ theorem finrank_le_of_isHermitianPolarIsotropic {σ : E →+* E}
       simpa using hsum
     exact Fintype.linearIndependent_iff.mp b.linearIndependent g hsumU i
   have hM_rank : M.rank = d := by
-    rw [Matrix.rank_eq_finrank_span_cols, finrank_span_eq_card hM_li, Fintype.card_fin]
-  have hMσ_rank : (M.map σ).rank = d := (RankMetric.rank_map_ringHom σ M).trans hM_rank
+    rw [← Matrix.finrank_span_range_col, finrank_span_eq_card hM_li, Fintype.card_fin]
+  have hMσ_rank : (M.map σ).rank = d := (Matrix.rank_map M σ).trans hM_rank
   -- Express `T` via `(M.map σ)ᵀ` composed with the symplectic twist `(u, w) ↦ (w, -u)`.
   let twist : ((n → E) × (n → E)) ≃ₗ[E] (n ⊕ n → E) :=
     { toFun := fun v ↦ Sum.elim v.2 (-v.1)
@@ -279,9 +280,8 @@ theorem finrank_le_of_isHermitianPolarIsotropic {σ : E →+* E}
       twist, Pi.neg_apply, mul_neg, Finset.sum_neg_distrib, hermitianPolarForm]
     ring
   have hrange : Module.finrank E (LinearMap.range T) = d := by
-    rw [hT_eq, LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range twist)]
-    change ((M.map σ)ᵀ).rank = d
-    rw [Matrix.rank_transpose, hMσ_rank]
+    rw [hT_eq, LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range twist),
+      Matrix.finrank_range_mulVecLin, Matrix.rank_transpose, hMσ_rank]
   have hrn := LinearMap.finrank_range_add_finrank_ker T
   rw [hrange] at hrn
   have hdom : Module.finrank E ((n → E) × (n → E)) = 2 * Fintype.card n := by
@@ -404,15 +404,16 @@ theorem exists_hermitianPolar_isometry_of_disjoint_generators {σ : E →+* E}
   let b₁ : Module.Basis n E Winf :=
     (Module.finBasis E Winf).reindex (Fintype.equivOfCardEq (by simp [hWinf.2]))
   -- The pairing matrix `G i j := B_σ(b₀ i, b₁ j)` is invertible!
-  let G : Matrix n n E := Matrix.of fun i j ↦ hermitianPolarForm σ (b₀ i).1 (b₁ j).1
+  let G : Matrix n n E := Matrix.of fun i j ↦ hermitianPolarForm σ (b₀ i).val (b₁ j).val
   have hG_inj : Function.Injective G.mulVec := by
     change Function.Injective G.mulVecLin
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
     intro c hc
     rw [LinearMap.mem_ker] at hc
     -- Let `w := ∑ j, c j • (b₁ j).1 ∈ Winf`. Then `B_σ(u, w) = 0` for all `u ∈ W₀ ⊔ Winf`.
-    let w : (n → E) × (n → E) := ∑ j : n, c j • (b₁ j).1
-    have hw_inf : w ∈ Winf := Submodule.sum_mem Winf fun j _ ↦ Submodule.smul_mem Winf _ (b₁ j).2
+    let w : (n → E) × (n → E) := ∑ j : n, c j • (b₁ j).val
+    have hw_inf : w ∈ Winf :=
+        Submodule.sum_mem Winf fun j _ ↦ Submodule.smul_mem Winf _ (b₁ j).property
     have hWsup : W₀ ⊔ Winf = ⊤ := by
       refine Submodule.eq_top_of_finrank_eq ?_
       have hgrass := Submodule.finrank_sup_add_finrank_inf_eq W₀ Winf
@@ -425,7 +426,7 @@ theorem exists_hermitianPolar_isometry_of_disjoint_generators {σ : E →+* E}
       rcases Submodule.mem_sup.mp hv_sup with ⟨u₀, hu₀, u₁, hu₁, rfl⟩
       rw [hermitianPolarForm_add_left, hWinf.1 u₁ hu₁ w hw_inf, add_zero]
       -- Expand `u₀ = ∑ i, a_i • (b₀ i).1`.
-      have hu₀_rep : u₀ = ∑ i : n, b₀.repr ⟨u₀, hu₀⟩ i • (b₀ i).1 := by
+      have hu₀_rep : u₀ = ∑ i : n, b₀.repr ⟨u₀, hu₀⟩ i • (b₀ i).val := by
         have h := congrArg Subtype.val (b₀.sum_repr ⟨u₀, hu₀⟩).symm
         simpa only [Submodule.coe_sum, SetLike.val_smul] using h
       rw [hu₀_rep]
@@ -439,13 +440,13 @@ theorem exists_hermitianPolar_isometry_of_disjoint_generators {σ : E →+* E}
       refine Finset.sum_eq_zero fun i _ ↦ ?_
       rw [hermitianPolarForm_smul_left]
       have hsumR : ∀ (s : Finset n) (f : n → (n → E) × (n → E)),
-          hermitianPolarForm σ (b₀ i).1 (∑ j ∈ s, f j) =
-            ∑ j ∈ s, hermitianPolarForm σ (b₀ i).1 (f j) := by
+          hermitianPolarForm σ (b₀ i).val (∑ j ∈ s, f j) =
+            ∑ j ∈ s, hermitianPolarForm σ (b₀ i).val (f j) := by
         intro s f
         refine Finset.induction_on s (by simp [hermitianPolarForm]) ?_
         intro a s ha ih
         rw [Finset.sum_insert ha, hermitianPolarForm_add_right, ih, Finset.sum_insert ha]
-      have hBiw : hermitianPolarForm σ (b₀ i).1 w = 0 := by
+      have hBiw : hermitianPolarForm σ (b₀ i).val w = 0 := by
         dsimp only [w]
         rw [hsumR]
         have hci := congr_fun hc i
@@ -480,14 +481,14 @@ theorem exists_hermitianPolar_isometry_of_disjoint_generators {σ : E →+* E}
   let Ginv : Matrix n n E := G⁻¹
   have hGGinv : G * Ginv = 1 :=
     Matrix.mul_nonsing_inv G ((Matrix.isUnit_iff_isUnit_det G).mp hG_unit)
-  let e₁ : n → (n → E) × (n → E) := fun j ↦ ∑ k : n, Ginv k j • (b₁ k).1
+  let e₁ : n → (n → E) × (n → E) := fun j ↦ ∑ k : n, Ginv k j • (b₁ k).val
   have he₁_mem : ∀ j : n, e₁ j ∈ Winf := fun j ↦
-    Submodule.sum_mem Winf fun k _ ↦ Submodule.smul_mem Winf _ (b₁ k).2
-  have hpair : ∀ i j : n, hermitianPolarForm σ (b₀ i).1 (e₁ j) = if i = j then 1 else 0 := by
+    Submodule.sum_mem Winf fun k _ ↦ Submodule.smul_mem Winf _ (b₁ k).property
+  have hpair : ∀ i j : n, hermitianPolarForm σ (b₀ i).val (e₁ j) = if i = j then 1 else 0 := by
     intro i j
     have hsumR : ∀ (s : Finset n) (f : n → (n → E) × (n → E)),
-        hermitianPolarForm σ (b₀ i).1 (∑ k ∈ s, f k) =
-          ∑ k ∈ s, hermitianPolarForm σ (b₀ i).1 (f k) := by
+        hermitianPolarForm σ (b₀ i).val (∑ k ∈ s, f k) =
+          ∑ k ∈ s, hermitianPolarForm σ (b₀ i).val (f k) := by
       intro s f
       refine Finset.induction_on s (by simp [hermitianPolarForm]) ?_
       intro a s ha ih
@@ -503,7 +504,7 @@ theorem exists_hermitianPolar_isometry_of_disjoint_generators {σ : E →+* E}
   -- Define `ψ : ((n → E) × (n → E)) →ₗ[E] ((n → E) × (n → E))` sending
   -- `(u, w) ↦ ∑ i, u i • (b₀ i).1 + ∑ j, w j • e₁ j`, then set `φ = ψ⁻¹`.
   let ψ : ((n → E) × (n → E)) →ₗ[E] ((n → E) × (n → E)) :=
-    { toFun := fun v ↦ (∑ i : n, v.1 i • (b₀ i).1) + (∑ j : n, v.2 j • e₁ j)
+    { toFun := fun v ↦ (∑ i : n, v.1 i • (b₀ i).val) + (∑ j : n, v.2 j • e₁ j)
       map_add' := fun u v ↦ by
         simp only [Prod.fst_add, Prod.snd_add, Pi.add_apply, add_smul, Finset.sum_add_distrib]
         abel
@@ -526,13 +527,13 @@ theorem exists_hermitianPolar_isometry_of_disjoint_generators {σ : E →+* E}
       rw [Finset.sum_insert ha, hermitianPolarForm_add_right, ih, Finset.sum_insert ha]
     dsimp only [ψ, LinearMap.coe_mk, AddHom.coe_mk]
     rw [hermitianPolarForm_add_left, hermitianPolarForm_add_right, hermitianPolarForm_add_right]
-    have h00 : hermitianPolarForm σ (∑ i : n, v₁.1 i • (b₀ i).1) (∑ j : n, v₂.1 j • (b₀ j).1) =
-        0 := hW₀.1 _ (Submodule.sum_mem W₀ fun i _ ↦ Submodule.smul_mem W₀ _ (b₀ i).2)
-      _ (Submodule.sum_mem W₀ fun j _ ↦ Submodule.smul_mem W₀ _ (b₀ j).2)
+    have h00 : hermitianPolarForm σ (∑ i : n, v₁.1 i • (b₀ i).val) (∑ j : n, v₂.1 j • (b₀ j).val) =
+        0 := hW₀.1 _ (Submodule.sum_mem W₀ fun i _ ↦ Submodule.smul_mem W₀ _ (b₀ i).property)
+      _ (Submodule.sum_mem W₀ fun j _ ↦ Submodule.smul_mem W₀ _ (b₀ j).property)
     have h11 : hermitianPolarForm σ (∑ i : n, v₁.2 i • e₁ i) (∑ j : n, v₂.2 j • e₁ j) = 0 :=
       hWinf.1 _ (Submodule.sum_mem Winf fun i _ ↦ Submodule.smul_mem Winf _ (he₁_mem i))
         _ (Submodule.sum_mem Winf fun j _ ↦ Submodule.smul_mem Winf _ (he₁_mem j))
-    have h01 : hermitianPolarForm σ (∑ i : n, v₁.1 i • (b₀ i).1) (∑ j : n, v₂.2 j • e₁ j) =
+    have h01 : hermitianPolarForm σ (∑ i : n, v₁.1 i • (b₀ i).val) (∑ j : n, v₂.2 j • e₁ j) =
         dotProduct (σ ∘ v₁.1) v₂.2 := by
       rw [hsumL]
       simp only [dotProduct, Function.comp_apply]
@@ -540,17 +541,17 @@ theorem exists_hermitianPolar_isometry_of_disjoint_generators {σ : E →+* E}
       rw [hermitianPolarForm_smul_left, hsumR]
       simp only [hermitianPolarForm_smul_right, hpair, mul_ite, mul_one, mul_zero,
         Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
-    have h10 : hermitianPolarForm σ (∑ i : n, v₁.2 i • e₁ i) (∑ j : n, v₂.1 j • (b₀ j).1) =
+    have h10 : hermitianPolarForm σ (∑ i : n, v₁.2 i • e₁ i) (∑ j : n, v₂.1 j • (b₀ j).val) =
         -dotProduct (σ ∘ v₁.2) v₂.1 := by
       rw [hsumL]
       simp only [dotProduct, Function.comp_apply, ← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [hermitianPolarForm_smul_left, hsumR]
-      have hpair_rev : ∀ j : n, hermitianPolarForm σ (e₁ i) (b₀ j).1 =
+      have hpair_rev : ∀ j : n, hermitianPolarForm σ (e₁ i) (b₀ j).val =
           if j = i then -1 else 0 := fun j ↦ by
-        have h1 := map_hermitianPolarForm hσ (b₀ j).1 (e₁ i)
+        have h1 := map_hermitianPolarForm hσ (b₀ j).val (e₁ i)
         rw [hpair j i] at h1
-        have h2 : hermitianPolarForm σ (e₁ i) (b₀ j).1 = -σ (if j = i then 1 else 0) := by
+        have h2 : hermitianPolarForm σ (e₁ i) (b₀ j).val = -σ (if j = i then 1 else 0) := by
           have := congrArg Neg.neg h1; simpa using this.symm
         rw [h2]; split_ifs <;> simp
       simp only [hermitianPolarForm_smul_right, hpair_rev, mul_ite, mul_neg, mul_one, mul_zero,
@@ -589,10 +590,10 @@ theorem exists_hermitianPolar_isometry_of_disjoint_generators {σ : E →+* E}
       refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
       · rintro _ ⟨v, hv, rfl⟩
         rw [SetLike.mem_coe, mem_graphSubspace_iff, Matrix.zero_mulVec] at hv
-        change (∑ i : n, v.1 i • (b₀ i).1) + (∑ j : n, v.2 j • e₁ j) ∈ W₀
+        change (∑ i : n, v.1 i • (b₀ i).val) + (∑ j : n, v.2 j • e₁ j) ∈ W₀
         rw [hv]
         simp only [Pi.zero_apply, zero_smul, Finset.sum_const_zero, add_zero]
-        exact Submodule.sum_mem W₀ fun i _ ↦ Submodule.smul_mem W₀ _ (b₀ i).2
+        exact Submodule.sum_mem W₀ fun i _ ↦ Submodule.smul_mem W₀ _ (b₀ i).property
       · rw [LinearEquiv.finrank_map_eq, finrank_graphSubspace, hW₀.2]
     rw [← hS0]
     ext x; simp
@@ -600,7 +601,7 @@ theorem exists_hermitianPolar_isometry_of_disjoint_generators {σ : E →+* E}
       refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
       · rintro _ ⟨v, hv, rfl⟩
         rw [SetLike.mem_coe, mem_inftySubspace_iff] at hv
-        change (∑ i : n, v.1 i • (b₀ i).1) + (∑ j : n, v.2 j • e₁ j) ∈ Winf
+        change (∑ i : n, v.1 i • (b₀ i).val) + (∑ j : n, v.2 j • e₁ j) ∈ Winf
         rw [hv]
         simp only [Pi.zero_apply, zero_smul, Finset.sum_const_zero, zero_add]
         exact Submodule.sum_mem Winf fun j _ ↦ Submodule.smul_mem Winf _ (he₁_mem j)
@@ -813,15 +814,8 @@ theorem exists_symplectic_semifield_spreadSet (F : Type*) [Field F] [Fintype F]
 /-- Helper: a square matrix over a field has full rank iff its determinant is nonzero. -/
 private lemma rank_eq_card_iff_det_ne_zero {F n : Type*} [Field F] [Fintype n] [DecidableEq n]
     (M : Matrix n n F) : M.rank = Fintype.card n ↔ M.det ≠ 0 := by
-  constructor
-  · intro hr
-    have htop : LinearMap.range M.mulVecLin = ⊤ :=
-      Submodule.eq_top_of_finrank_eq (by change M.rank = _; rw [hr, Module.finrank_pi])
-    have hinj : Function.Injective M.mulVec :=
-      LinearMap.injective_iff_surjective.mpr (LinearMap.range_eq_top.mp htop)
-    exact isUnit_iff_ne_zero.mp ((Matrix.isUnit_iff_isUnit_det M).mp
-      (Matrix.mulVec_injective_iff_isUnit.mp hinj))
-  · exact Matrix.rank_of_det_ne_zero
+  rw [Matrix.rank_eq_card_iff_mulVec_injective, Matrix.mulVec_injective_iff_isUnit,
+    Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero]
 
 /-- For a $2 \times 2$ partial spread set $U \subseteq M_2(F)$ of full size $|F|^2$ over a finite
 field $F$, every nonzero vector $v \in F^2$ and every $w \in F^2$ satisfy $B v = w$ for a unique
@@ -833,7 +827,7 @@ private lemma exists_mulVec_eq_of_spreadSet_two {F : Type*} [Field F] [Fintype F
     {v : Fin 2 → F} (hv : v ≠ 0) (w : Fin 2 → F) :
     ∃ B ∈ U, B.mulVec v = w := by
   classical
-  let f : U → (Fin 2 → F) := fun B ↦ B.1.mulVec v
+  let f : U → (Fin 2 → F) := fun B ↦ B.val.mulVec v
   have hfinU : U.Finite := Set.toFinite U
   have hf_inj : Function.Injective f := by
     intro ⟨B₁, hB₁⟩ ⟨B₂, hB₂⟩ heq
@@ -1243,7 +1237,7 @@ theorem isMaximalPartialSpreadWithin_hermitianPolar_two_of_symm_spreadSet
     have hsub : B₁.map (algebraMap F E) - B₂.map (algebraMap F E) =
         (B₁ - B₂).map (algebraMap F E) := by
       ext i j; simp
-    rw [hsub, RankMetric.rank_map_ringHom]
+    rw [hsub, Matrix.rank_map]
     exact hUdiff B₁ hB₁ B₂ hB₂ hBne
   refine ⟨?_, isPartialSpread_augmentedGraphSpread_iff.mpr hUdiffE, ?_⟩
   · rintro W (rfl | ⟨_, ⟨B, hB, rfl⟩, rfl⟩)

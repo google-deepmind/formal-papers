@@ -1427,7 +1427,7 @@ theorem exists_isViscousConservationSolutionOn :
     ∃ (F : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2)) (ε : ℝ)
       (u₀ : ℝ → EuclideanSpace ℝ (Fin 2))
       (uε : {u : ℝ → ℝ → EuclideanSpace ℝ (Fin 2) // u 0 0 ≠ u 0 1}),
-      IsViscousConservationSolutionOn F ε u₀ uε.1 := by
+      IsViscousConservationSolutionOn F ε u₀ uε.val := by
   refine ⟨counterPropFlux, 1, counterPropViscousExp 1 0,
     ⟨counterPropViscousExp 1, fun h ↦ ?_⟩,
     isViscousConservationSolutionOn_counterPropViscousExp zero_lt_one⟩

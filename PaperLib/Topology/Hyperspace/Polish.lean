@@ -15,10 +15,9 @@ import TauCeti.Topology.MetricSpace.Polish.GDelta
 This module establishes the metrizability, complete metrizability, and Polishness equivalences for
 Mathlib's Vietoris compact hyperspaces `TopologicalSpace.Compacts X` and
 `TopologicalSpace.NonemptyCompacts X`, introduces coanalytic subsets (`MeasureTheory.CoanalyticSet`)
-and coanalytic topological spaces (`CoanalyticSpace`) together with their closure laws, Lusin Borel
-separation and Suslin Borel criteria, and Hilbert cube embedding characterization, and proves that
-the compact hyperspaces of every countable metrizable space (in particular $\mathbb{Q}$) are
-coanalytic spaces.
+and coanalytic topological spaces (`CoanalyticSpace`) together with their closure laws, Suslin
+Borel criteria, and Hilbert cube embedding characterization, and proves that the compact
+hyperspaces of every countable metrizable space (in particular $\mathbb{Q}$) are coanalytic spaces.
 
 ## Main declarations
 
@@ -44,8 +43,7 @@ coanalytic spaces.
 - `MeasureTheory.CoanalyticSet`: coanalytic subsets $C \subseteq X$ (subsets whose complement
   $C^{\mathrm{c}}$ is `MeasureTheory.AnalyticSet`), with countable and binary intersection/union
   closure laws, continuous preimages from Polish spaces into Hausdorff spaces, Borel-set bridges,
-  Lusin Borel separation (`MeasureTheory.AnalyticSet.exists_measurableSet_separating`), and
-  Suslin's Borel criterion (`MeasureTheory.AnalyticSet.measurableSet_of_coanalyticSet`,
+  and Suslin's Borel criterion (`MeasureTheory.AnalyticSet.measurableSet_of_coanalyticSet`,
   `MeasureTheory.measurableSet_iff_analyticSet_and_coanalyticSet`).
 - `CoanalyticSpace`, `coanalyticSpace_iff`, `coanalyticSpace_iff_exists_embedding_hilbertCube`:
   topological spaces admitting a topological embedding with coanalytic range into a Polish space
@@ -60,6 +58,11 @@ coanalytic spaces.
   `TopologicalSpace.coanalyticSpace_compacts_rat_prod_hilbertCube`:
   coanalyticity of pushforward ranges and Vietoris compact hyperspaces of countable metrizable
   spaces, with explicit instances and product corollaries for $\mathbb{Q}$.
+
+## References
+
+* Riccardo Camerlo, Carla Massaza, *Reducibility by polynomial functions*, arXiv:2301.12771
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -386,17 +389,6 @@ theorem _root_.MeasurableSet.analyticSet_and_coanalyticSet {P : Type*} [Topologi
     AnalyticSet B ∧ CoanalyticSet B :=
   ⟨hB.analyticSet, hB.coanalyticSet⟩
 
-/-- **Lusin Borel separation theorem**: in any Hausdorff topological space $X$ equipped with a
-measurable structure containing the open sets (`OpensMeasurableSpace X`), any two disjoint analytic
-subsets $A, B \subseteq X$ admit a separating measurable set $E$ with $A \subseteq E$ and
-`Disjoint E B`. -/
-theorem AnalyticSet.exists_measurableSet_separating {X : Type*} [TopologicalSpace X] [T2Space X]
-    [MeasurableSpace X] [OpensMeasurableSpace X] {A B : Set X}
-    (hA : AnalyticSet A) (hB : AnalyticSet B) (hAB : Disjoint A B) :
-    ∃ E : Set X, MeasurableSet E ∧ A ⊆ E ∧ Disjoint E B := by
-  obtain ⟨E, hAE, hBE, hE⟩ := hA.measurablySeparable hB hAB
-  exact ⟨E, hE, hAE, hBE.symm⟩
-
 /-- **Suslin's Borel criterion**: in any Hausdorff space $X$ with `OpensMeasurableSpace X`, every
 subset $C \subseteq X$ that is both analytic and coanalytic is measurable. -/
 theorem AnalyticSet.measurableSet_of_coanalyticSet {X : Type*} [TopologicalSpace X] [T2Space X]
@@ -707,7 +699,8 @@ theorem TopologicalSpace.exists_nontrivial_coanalyticSpace :
   ⟨Compacts ℚ, inferInstance,
     ⟨⊥, {0}, fun h ↦ by
       have hcoe := congrArg (SetLike.coe : Compacts ℚ → Set ℚ) h
-      simp at hcoe⟩,
+      simp only [Compacts.coe_bot, Compacts.coe_singleton] at hcoe
+      exact (Set.singleton_nonempty (0 : ℚ)).ne_empty hcoe.symm⟩,
     inferInstance⟩
 
 /-- Negative non-tautology witness for `CoanalyticSpace`: the nontrivial indiscrete space

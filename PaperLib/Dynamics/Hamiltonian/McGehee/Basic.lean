@@ -37,6 +37,11 @@ an arbitrary real inner-product space $E$:
 - `Dynamics.hasDerivAt_massInner`, `Dynamics.hasDerivAt_massNormSq`,
   `Dynamics.hasDerivAt_massNorm`: time derivatives of the mass inner product, squared mass norm,
   and mass norm along differentiable curves.
+
+## References
+
+* Alexei Tsygvintsev, *On some collinear configurations in the planar three-body problem*,
+  arXiv:2211.02512 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

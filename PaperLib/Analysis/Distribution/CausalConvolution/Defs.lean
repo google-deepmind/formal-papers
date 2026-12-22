@@ -37,6 +37,11 @@ and local integrability properties of whole-line Lebesgue convolution on left-su
   `Distribution.locallyIntegrable_convolution_of_ae_eq_zero_Iio`: causal support propagation to
   `Iio (a + b)` and local integrability for whole-line convolutions of left-supported locally
   integrable functions.
+
+## References
+
+* Ceren Özden, Arran Fernandez, *Unique axiomatisation of fractional integral operators on the
+  real line*, arXiv:2608.00021 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

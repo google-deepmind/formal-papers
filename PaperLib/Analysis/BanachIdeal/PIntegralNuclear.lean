@@ -20,7 +20,6 @@ import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.Adjoint
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Analysis.Normed.Operator.WeaklyCompact.Basic
-import TauCeti.MeasureTheory.Function.L1Space.Dual
 import TauCeti.MeasureTheory.Function.Lp.Dual
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -52,6 +51,9 @@ $1 \le p < \infty$:
 
 * J. Diestel, H. Jarchow, and A. Tonge, *Absolutely Summing Operators*, Cambridge Univ. Press,
   1995, §§5.24, 5.26, 5.27.
+* M. G. Cabrera-Padilla, A. Jiménez-Vargas, D. Ruiz-Casternado, *On composition ideals and dual
+  ideals of bounded holomorphic mappings*, arXiv:2209.02956 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -112,14 +114,15 @@ private lemma pIntegral_of_pNuclearFactorization {p : ℝ≥0∞} [Fact (1 ≤ p
         map_add' x y := Lp.ext ((hB_mem (x + y)).coeFn_toLp.trans <| by
           filter_upwards [(hB_mem x).coeFn_toLp, (hB_mem y).coeFn_toLp,
             Lp.coeFn_add ((hB_mem x).toLp _) ((hB_mem y).toLp _)] with n hx hy hadd
-          rw [hadd, Pi.add_apply, hx, hy, map_add, lp.coeFn_add, Pi.add_apply])
+          rw [hadd, Pi.add_apply, hx, hy, map_add, FunLike.coe_add, Pi.add_apply])
         map_smul' c x := Lp.ext ((hB_mem (c • x)).coeFn_toLp.trans <| by
           filter_upwards [(hB_mem x).coeFn_toLp,
             Lp.coeFn_smul c ((hB_mem x).toLp _)] with n hx hsm
-          rw [RingHom.id_apply, hsm, Pi.smul_apply, hx, map_smul, lp.coeFn_smul, Pi.smul_apply]) }
+          rw [RingHom.id_apply, hsm, Pi.smul_apply, hx, map_smul,
+            FunLike.coe_smul, Pi.smul_apply]) }
       ‖B‖ fun x ↦ by
         rw [LinearMap.coe_mk, AddHom.coe_mk]
-        refine Lp.norm_top_le_of_ae_bound (mul_nonneg (norm_nonneg B) (norm_nonneg x)) ?_
+        refine Lp.norm_le_of_ae_bound_top (mul_nonneg (norm_nonneg B) (norm_nonneg x)) ?_
         filter_upwards [(hB_mem x).coeFn_toLp] with n hn
         rw [hn]
         exact (lp.norm_apply_le_norm ENNReal.top_ne_zero (B x) n).trans (B.le_opNorm x)
@@ -222,7 +225,7 @@ private lemma pIntegral_of_pNuclearFactorization {p : ℝ≥0∞} [Fact (1 ≤ p
     rw [smul_apply, ← map_smul]
     congr 1
     ext n
-    simp only [lp.diagInftyToLp_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+    simp only [lp.diagInftyToLp_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     symm
     change ((‖lam‖ : ℝ) : ℂ) * J_val (Lp.inclusionCLM ℂ μ (le_top : p ≤ ∞) (B' x)) n =
       lam n * B x n
@@ -310,9 +313,11 @@ private lemma exists_simpleFunc_approx_dual {Ω : Type*} [MeasurableSpace Ω] (�
           rw [← ofReal_norm, ENNReal.ofReal_mul hε.le]
   rcases eq_or_lt_of_le (Fact.out : 1 ≤ p) with rfl | hp1
   · have : (∞ : ℝ≥0∞).HolderConjugate 1 := ENNReal.HolderConjugate.top_one
-    let g : Lp ℂ ∞ μ := (Lp.dualOneEquiv ℂ μ).symm Λ
+    let g : Lp ℂ ∞ μ := (Lp.dualEquiv ℂ μ ∞ 1 ENNReal.one_ne_top).symm Λ
     have hg (f : Lp ℂ 1 μ) : Λ f = ∫ ω, g ω * f ω ∂μ :=
-      (Lp.integral_dualOneEquiv_symm_mul Λ f).symm
+      (DFunLike.congr_fun
+        ((Lp.dualEquiv ℂ μ ∞ 1 ENNReal.one_ne_top).apply_symm_apply Λ) f).symm.trans
+        (Lp.dualEquiv_apply ENNReal.one_ne_top g f)
     let C : ℝ := ‖g‖
     let f' : Ω → ℂ := (Lp.aestronglyMeasurable g).mk g
     let f₀ : Ω → ℂ := fun ω ↦ if ‖f' ω‖ ≤ C then f' ω else 0
@@ -354,9 +359,9 @@ private lemma exists_simpleFunc_approx_dual {Ω : Type*} [MeasurableSpace Ω] (�
     have hp_conj_ne_top : q ≠ ∞ := by
       dsimp only [q, ENNReal.conjExponent]
       exact ENNReal.add_ne_top.2 ⟨ENNReal.one_ne_top, ENNReal.inv_ne_top.2 (tsub_pos_of_lt hp1).ne'⟩
-    let g : Lp ℂ q μ := (Lp.dualEquiv ℂ μ q p hp1 hp).symm Λ
+    let g : Lp ℂ q μ := (Lp.dualEquiv ℂ μ q p hp).symm Λ
     have hg (f : Lp ℂ p μ) : Λ f = ∫ ω, g ω * f ω ∂μ :=
-      (Lp.integral_dualEquiv_symm_mul hp1 hp Λ f).symm
+      (Lp.integral_dualEquiv_symm_mul hp Λ f).symm
     obtain ⟨s, hs, _⟩ := (Lp.memLp g).exists_simpleFunc_eLpNorm_sub_lt hp_conj_ne_top
       (ENNReal.ofReal_pos.2 hε).ne'
     exact ⟨s, hbound_of_approx hg hs.le⟩
@@ -559,16 +564,16 @@ private lemma pNuclear_comp_partitionProj {Ω F : Type*} [MeasurableSpace Ω] (�
               (fun _ _ _ ↦ Real.rpow_nonneg (norm_nonneg _) _)
     refine hle_range.trans_eq ?_
     rw [← Fin.sum_univ_eq_sum_range (fun n ↦ ‖lam_val n‖ ^ p.toReal)]
-    calc ∑ j : Fin m, ‖lam_val j.1‖ ^ p.toReal
+    calc ∑ j : Fin m, ‖lam_val j.val‖ ^ p.toReal
         = ∑ j : Fin m, μ.real (c ⁻¹' {j}) := Finset.sum_congr rfl fun j _ ↦ by
-          simp only [lam_val, j.2, ↓reduceDIte, Fin.eta, Complex.norm_real,
+          simp only [lam_val, j.isLt, ↓reduceDIte, Fin.eta, Complex.norm_real,
             Real.norm_of_nonneg (Real.rpow_nonneg measureReal_nonneg _),
             ← Real.rpow_mul measureReal_nonneg, one_div_mul_cancel hp0_r.ne', Real.rpow_one]
       _ = 1 := hsum_real
   let lam : lp (fun _ : ℕ ↦ ℂ) p := ⟨lam_val, memℓp_gen' hlam_sum⟩
   have hlam_norm : ‖lam‖ ≤ 1 := by
     refine lp.norm_le_of_forall_sum_le hp0_r zero_le_one fun s ↦ ?_
-    simpa only [Real.one_rpow] using hlam_sum s
+    simpa only [Real.one_rpow, lam, lp.coe_mk] using hlam_sum s
   have hB_bound (h : Lp ℂ ∞ μ) (n : ℕ) :
       ‖if hlt : n < m then partitionPieceCoeff μ c ⟨n, hlt⟩
           (Lp.inclusionCLM ℂ μ (le_top : p ≤ ∞) h) else 0‖ ≤ ‖h‖ := by
@@ -609,7 +614,7 @@ private lemma pNuclear_comp_partitionProj {Ω F : Type*} [MeasurableSpace Ω] (�
         map_add' h₁ h₂ := by
           have hint (g : Lp ℂ p μ) : Integrable (g : Ω → ℂ) μ := (Lp.memLp g).integrable Fact.out
           ext n
-          simp only [lp.coeFn_add, Pi.add_apply]
+          simp only [FunLike.coe_add, Pi.add_apply, lp.coe_mk]
           split_ifs with hlt
           · dsimp only [partitionPieceCoeff]
             split_ifs with hμ
@@ -628,7 +633,7 @@ private lemma pNuclear_comp_partitionProj {Ω F : Type*} [MeasurableSpace Ω] (�
           · simp
         map_smul' a h := by
           ext n
-          simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+          simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, lp.coe_mk]
           split_ifs with hlt
           · dsimp only [partitionPieceCoeff]
             split_ifs with hμ
@@ -648,31 +653,31 @@ private lemma pNuclear_comp_partitionProj {Ω F : Type*} [MeasurableSpace Ω] (�
   have hB₀_norm : ‖B₀‖ ≤ 1 := LinearMap.mkContinuous_norm_le _ zero_le_one _
   let A_fun (z : lp (fun _ : ℕ ↦ ℂ) p) (ω : Ω) : ℂ :=
     if μ (c ⁻¹' {c ω}) = 0 then 0 else
-      ((μ.real (c ⁻¹' {c ω}) ^ (-(1 / p.toReal)) : ℝ) : ℂ) * z (c ω).1
+      ((μ.real (c ⁻¹' {c ω}) ^ (-(1 / p.toReal)) : ℝ) : ℂ) * z (c ω).val
   have hA_mem (z : lp (fun _ : ℕ ↦ ℂ) p) : MemLp (A_fun z) p μ :=
     MemLp.of_bound
       ((Measurable.of_discrete (f := fun j : Fin m ↦ if μ (c ⁻¹' {j}) = 0 then 0 else
-        ((μ.real (c ⁻¹' {j}) ^ (-(1 / p.toReal)) : ℝ) : ℂ) * z j.1)).comp
+        ((μ.real (c ⁻¹' {j}) ^ (-(1 / p.toReal)) : ℝ) : ℂ) * z j.val)).comp
         hc).stronglyMeasurable.aestronglyMeasurable
       (Finset.univ.sum fun j : Fin m ↦
         ‖if μ (c ⁻¹' {j}) = 0 then 0 else
-          ((μ.real (c ⁻¹' {j}) ^ (-(1 / p.toReal)) : ℝ) : ℂ) * z j.1‖)
+          ((μ.real (c ⁻¹' {j}) ^ (-(1 / p.toReal)) : ℝ) : ℂ) * z j.val‖)
       (ae_of_all _ fun ω ↦ Finset.single_le_sum
         (f := fun j : Fin m ↦ ‖if μ (c ⁻¹' {j}) = 0 then 0 else
-          ((μ.real (c ⁻¹' {j}) ^ (-(1 / p.toReal)) : ℝ) : ℂ) * z j.1‖)
+          ((μ.real (c ⁻¹' {j}) ^ (-(1 / p.toReal)) : ℝ) : ℂ) * z j.val‖)
         (fun _ _ ↦ norm_nonneg _) (Finset.mem_univ (c ω)))
   have hA_norm_le (z : lp (fun _ : ℕ ↦ ℂ) p) : ‖(hA_mem z).toLp (A_fun z)‖ ≤ ‖z‖ := by
     have hA_int : Integrable (fun ω ↦ ‖A_fun z ω‖ ^ p.toReal) μ :=
       (hA_mem z).integrable_norm_rpow hp0 hp
     have hpiece (j : Fin m) :
-        ∫ ω in c ⁻¹' {j}, ‖A_fun z ω‖ ^ p.toReal ∂μ ≤ ‖z j.1‖ ^ p.toReal := by
+        ∫ ω in c ⁻¹' {j}, ‖A_fun z ω‖ ^ p.toReal ∂μ ≤ ‖z j.val‖ ^ p.toReal := by
       by_cases hμj : μ (c ⁻¹' {j}) = 0
       · rw [setIntegral_measure_zero _ hμj]
         exact Real.rpow_nonneg (norm_nonneg _) _
       · have hpos : 0 < μ.real (c ⁻¹' {j}) := ENNReal.toReal_pos hμj (measure_ne_top μ _)
         have hcongr : ∫ ω in c ⁻¹' {j}, ‖A_fun z ω‖ ^ p.toReal ∂μ =
             ∫ _ in c ⁻¹' {j},
-              ‖((μ.real (c ⁻¹' {j}) ^ (-(1 / p.toReal)) : ℝ) : ℂ) * z j.1‖ ^ p.toReal ∂μ :=
+              ‖((μ.real (c ⁻¹' {j}) ^ (-(1 / p.toReal)) : ℝ) : ℂ) * z j.val‖ ^ p.toReal ∂μ :=
           setIntegral_congr_fun (hc (measurableSet_singleton j)) fun ω hω ↦ by
             simp only [Set.mem_preimage, Set.mem_singleton_iff] at hω
             simp [A_fun, hω, hμj]
@@ -692,7 +697,7 @@ private lemma pNuclear_comp_partitionProj {Ω F : Type*} [MeasurableSpace Ω] (�
         integral_biUnion_finset Finset.univ (fun j _ ↦ hc (measurableSet_singleton j))
           hdisj (fun _ _ ↦ hA_int.integrableOn)]
       calc ∑ j : Fin m, ∫ ω in c ⁻¹' {j}, ‖A_fun z ω‖ ^ p.toReal ∂μ
-          ≤ ∑ j : Fin m, ‖z j.1‖ ^ p.toReal := Finset.sum_le_sum fun j _ ↦ hpiece j
+          ≤ ∑ j : Fin m, ‖z j.val‖ ^ p.toReal := Finset.sum_le_sum fun j _ ↦ hpiece j
         _ = ∑ n ∈ (Finset.univ : Finset (Fin m)).image Fin.val, ‖z n‖ ^ p.toReal :=
             (Finset.sum_image (f := fun n : ℕ ↦ ‖z n‖ ^ p.toReal)
               (fun _ _ _ _ h ↦ Fin.ext h)).symm
@@ -737,11 +742,11 @@ private lemma pNuclear_comp_partitionProj {Ω F : Type*} [MeasurableSpace Ω] (�
     split_ifs with hμ
     · simp [partitionPieceCoeff, hμ]
     · have hpos : 0 < μ.real (c ⁻¹' {c ω}) := ENNReal.toReal_pos hμ (measure_ne_top μ _)
-      have hlam_eq : lam (c ω).1 = ((μ.real (c ⁻¹' {c ω}) ^ (1 / p.toReal) : ℝ) : ℂ) := by
-        simp [lam, lam_val, (c ω).2]
-      have hB_eq : (B₀ h) (c ω).1 =
+      have hlam_eq : lam (c ω).val = ((μ.real (c ⁻¹' {c ω}) ^ (1 / p.toReal) : ℝ) : ℂ) := by
+        simp [lam, lam_val, (c ω).isLt]
+      have hB_eq : (B₀ h) (c ω).val =
           partitionPieceCoeff μ c (c ω) (Lp.inclusionCLM ℂ μ (le_top : p ≤ ∞) h) := by
-        simp [B₀, (c ω).2]
+        simp [B₀, (c ω).isLt]
       rw [lp.diagInftyToLp_apply, hlam_eq, hB_eq, ← mul_assoc]
       have h1 : ((μ.real (c ⁻¹' {c ω}) ^ (-(1 / p.toReal)) : ℝ) : ℂ) *
           ((μ.real (c ⁻¹' {c ω}) ^ (1 / p.toReal) : ℝ) : ℂ) = 1 := by
@@ -827,7 +832,7 @@ private lemma exists_partition_norm_sub_le {Ω F : Type*} [MeasurableSpace Ω] (
   have : Finite t := ht.to_subtype
   have : Fintype t := Fintype.ofFinite t
   choose s hs using fun Λ : t ↦
-    exists_simpleFunc_approx_dual μ hp Λ.1 (ε := ε / 4) (by positivity)
+    exists_simpleFunc_approx_dual μ hp Λ.val (ε := ε / 4) (by positivity)
   let ι := Fin m₀ × Π Λ : t, ↥((s Λ).range)
   let e : ι ≃ Fin (Fintype.card ι) := Fintype.equivFin ι
   let c : Ω → Fin (Fintype.card ι) :=
@@ -973,7 +978,7 @@ private lemma pNuclear_of_compact_comp_inclusionCLM {E F : Type*}
     have hδ : 0 < δ := by positivity
     let step (n : ℕ) (S : Σ m : ℕ, {c : Ω → Fin m // Measurable c}) :
         Σ m : ℕ, {c : Ω → Fin m // Measurable c} :=
-      let ex := exists_partition_norm_sub_le μ hp hV S.2.2 (ε := δ * (1 / 2 : ℝ) ^ (n + 1))
+      let ex := exists_partition_norm_sub_le μ hp hV S.2.property (ε := δ * (1 / 2 : ℝ) ^ (n + 1))
         (by positivity)
       ⟨ex.choose, ex.choose_spec.choose, ex.choose_spec.choose_spec.choose⟩
     let c₀ : Ω → Fin 1 := fun _ ↦ 0
@@ -983,23 +988,25 @@ private lemma pNuclear_of_compact_comp_inclusionCLM {E F : Type*}
       Nat.rec ⟨P0.choose, P0.choose_spec.choose, P0.choose_spec.choose_spec.choose⟩
         fun n prev ↦ step (n + 1) prev
     have hseq_err (n : ℕ) :
-        ‖V - V.comp (partitionProj μ (seq n).2.2 p hp)‖ ≤ δ * (1 / 2 : ℝ) ^ (n + 1) := by
+        ‖V - V.comp (partitionProj μ (seq n).2.property p hp)‖ ≤ δ * (1 / 2 : ℝ) ^ (n + 1) := by
       cases n with
       | zero =>
         simpa only [zero_add, pow_one] using P0.choose_spec.choose_spec.choose_spec.choose_spec.2
       | succ n =>
-        exact (exists_partition_norm_sub_le μ hp hV (seq n).2.2 (ε := δ * (1 / 2 : ℝ) ^ (n + 2))
+        exact (exists_partition_norm_sub_le μ hp hV (seq n).2.property
+          (ε := δ * (1 / 2 : ℝ) ^ (n + 2))
           (by positivity)).choose_spec.choose_spec.choose_spec.choose_spec.2
     have hseq_ref (n : ℕ) :
-        ∃ φ : Fin (seq (n + 1)).1 → Fin (seq n).1, (seq n).2.1 = φ ∘ (seq (n + 1)).2.1 :=
-      ⟨_, (exists_partition_norm_sub_le μ hp hV (seq n).2.2 (ε := δ * (1 / 2 : ℝ) ^ (n + 2))
+        ∃ φ : Fin (seq (n + 1)).1 → Fin (seq n).1, (seq n).2.val = φ ∘ (seq (n + 1)).2.val :=
+      ⟨_, (exists_partition_norm_sub_le μ hp hV (seq n).2.property
+        (ε := δ * (1 / 2 : ℝ) ^ (n + 2))
         (by positivity)).choose_spec.choose_spec.choose_spec.choose_spec.1⟩
     let Q (n : ℕ) : E →L[ℂ] F :=
-      (V.comp (partitionProj μ (seq n).2.2 p hp)).comp
+      (V.comp (partitionProj μ (seq n).2.property p hp)).comp
         ((Lp.inclusionCLM ℂ μ (le_top : p ≤ ∞)).comp B)
     let D : ℕ → E →L[ℂ] F | 0 => Q 0 | n + 1 => Q (n + 1) - Q n
     have hQ0 : (Q 0).IsPNuclearOperator p ∧ (Q 0).pNuclearNorm p ≤ ‖V‖ * ‖B‖ := by
-      obtain ⟨hQn, hQnorm⟩ := pNuclear_comp_partitionProj μ (seq 0).2.2 p hp V
+      obtain ⟨hQn, hQnorm⟩ := pNuclear_comp_partitionProj μ (seq 0).2.property p hp V
       refine ⟨hQn.comp_clm B, ?_⟩
       have hle := pNuclearNorm_comp_le (ContinuousLinearMap.id ℂ F) hQn B
       simp only [id_comp] at hle
@@ -1010,17 +1017,18 @@ private lemma pNuclear_of_compact_comp_inclusionCLM {E F : Type*}
         (D (n + 1)).IsPNuclearOperator p ∧
           (D (n + 1)).pNuclearNorm p ≤ (δ * (1 / 2 : ℝ) ^ (n + 1)) * ‖B‖ := by
       obtain ⟨φ, hφ⟩ := hseq_ref n
-      have hcomp := partitionProj_comp_of_refines μ (seq n).2.2 (seq (n + 1)).2.2 hφ p hp
+      have hcomp := partitionProj_comp_of_refines μ (seq n).2.property (seq (n + 1)).2.property
+        hφ p hp
       have hdiff_fac : D (n + 1) =
-          (((V - V.comp (partitionProj μ (seq n).2.2 p hp)).comp
-            (partitionProj μ (seq (n + 1)).2.2 p hp)).comp
+          (((V - V.comp (partitionProj μ (seq n).2.property p hp)).comp
+            (partitionProj μ (seq (n + 1)).2.property p hp)).comp
             (Lp.inclusionCLM ℂ μ (le_top : p ≤ ∞))).comp B := by
         ext1 x
         have heq := DFunLike.congr_fun hcomp ((Lp.inclusionCLM ℂ μ (le_top : p ≤ ∞)) (B x))
         simp only [comp_apply] at heq
         simp only [D, Q, comp_apply, sub_apply, heq]
-      obtain ⟨hWn, hWnorm⟩ := pNuclear_comp_partitionProj μ (seq (n + 1)).2.2 p hp
-        (V - V.comp (partitionProj μ (seq n).2.2 p hp))
+      obtain ⟨hWn, hWnorm⟩ := pNuclear_comp_partitionProj μ (seq (n + 1)).2.property p hp
+        (V - V.comp (partitionProj μ (seq n).2.property p hp))
       refine ⟨hdiff_fac ▸ hWn.comp_clm B, ?_⟩
       rw [hdiff_fac]
       have hle := pNuclearNorm_comp_le (ContinuousLinearMap.id ℂ F) hWn B
@@ -1053,13 +1061,13 @@ private lemma pNuclear_of_compact_comp_inclusionCLM {E F : Type*}
           (by norm_num) (by norm_num)).const_mul (δ * (1 / 2 : ℝ) * ‖B‖))
       rw [norm_sub_rev]
       have hdiff_Q : T - Q n =
-          (V - V.comp (partitionProj μ (seq n).2.2 p hp)).comp
+          (V - V.comp (partitionProj μ (seq n).2.property p hp)).comp
             ((Lp.inclusionCLM ℂ μ (le_top : p ≤ ∞)).comp B) := by
         ext1 x; simp [T, Q]
       rw [hdiff_Q]
-      calc ‖(V - V.comp (partitionProj μ (seq n).2.2 p hp)).comp
+      calc ‖(V - V.comp (partitionProj μ (seq n).2.property p hp)).comp
               ((Lp.inclusionCLM ℂ μ (le_top : p ≤ ∞)).comp B)‖
-          ≤ ‖V - V.comp (partitionProj μ (seq n).2.2 p hp)‖ *
+          ≤ ‖V - V.comp (partitionProj μ (seq n).2.property p hp)‖ *
               ‖(Lp.inclusionCLM ℂ μ (le_top : p ≤ ∞)).comp B‖ := opNorm_comp_le _ _
         _ ≤ (δ * (1 / 2 : ℝ) ^ (n + 1)) *
               (‖Lp.inclusionCLM ℂ μ (le_top : p ≤ ∞)‖ * ‖B‖) :=

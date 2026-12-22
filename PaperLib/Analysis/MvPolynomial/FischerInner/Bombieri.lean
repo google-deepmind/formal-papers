@@ -39,6 +39,11 @@ inequalities for homogeneous polynomials, and Beauzamy's weighted coefficient bo
 - `MvPolynomial.fischerNorm_monomial`, `MvPolynomial.fischerNorm_sum_le`,
   `MvPolynomial.fischerNorm_mul_le_beauzamy_of_isHomogeneous`,
   `MvPolynomial.fischerNorm_mul_le_beauzamy`
+
+## References
+
+* J. M. Aldaz, H. Render, *Fischer decompositions for entire functions of sufficiently low
+  order*, arXiv:2403.10419 (2024) (source licensed under CC BY 4.0).
 -/
 
 namespace MvPolynomial
@@ -95,7 +100,7 @@ private lemma fischerInner_mul_right (p f g : MvPolynomial σ 𝕜) :
 private lemma hasseDeriv_eq_zero_of_forall_not_le {P : MvPolynomial σ 𝕜} {γ : σ →₀ ℕ}
     (hγ : ∀ α ∈ P.support, ¬ γ ≤ α) : hasseDeriv γ P = 0 := by
   ext m
-  rw [hasseDeriv_coeff, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+  rw [hasseDeriv_coeff, AddMonoidAlgebra.coeff_zero, zero_apply]
   by_cases hm : P.coeff (m + γ) = 0
   · rw [hm, mul_zero]
   · exact False.elim (hγ (m + γ) (mem_support_iff.mpr hm) le_add_self)
@@ -124,11 +129,6 @@ private lemma mem_supportDownset_of_le [DecidableEq σ] {P : MvPolynomial σ �
     (hα : α ∈ P.support) (hγα : γ ≤ α) : γ ∈ supportDownset P :=
   Finset.mem_biUnion.mpr ⟨α, hα, Finset.mem_Iic.mpr hγα⟩
 
-private lemma hasseDeriv_map_star (γ : σ →₀ ℕ) (P : MvPolynomial σ 𝕜) :
-    hasseDeriv γ (map (starRingEnd 𝕜) P) = map (starRingEnd 𝕜) (hasseDeriv γ P) := by
-  ext m
-  rw [hasseDeriv_coeff, coeff_map, coeff_map, hasseDeriv_coeff, map_mul, map_natCast]
-
 private lemma fischerInner_mul_polarized_aux [DecidableEq σ]
     (P₁ P₂ Q₁ Q₂ : MvPolynomial σ 𝕜) :
     fischerInner (P₁ * Q₁) (P₂ * Q₂) =
@@ -140,9 +140,9 @@ private lemma fischerInner_mul_polarized_aux [DecidableEq σ]
       rcases Finset.mem_biUnion.mp hγ with ⟨α, hα, hγα⟩
       have hα0 : α = 0 := by
         by_contra hne
-        exact mem_support_iff.mp hα (by simp [coeff_C, Ne.symm hne])
+        exact mem_support_iff.mp hα (by simp [coeff_C, hne])
       subst hα0
-      exact Finset.mem_singleton.mpr (le_zero_iff.mp (Finset.mem_Iic.mp hγα))
+      exact Finset.mem_singleton.mpr (nonpos_iff_eq_zero.mp (Finset.mem_Iic.mp hγα))
     rw [sum_wickTerm_eq_of_subset hsub (fun _ hα _ hγα ↦ mem_supportDownset_of_le hα hγα),
       Finset.sum_singleton]
     simp only [wickTerm, multiFactorial_zero, Nat.cast_one, one_mul, hasseDeriv_zero,
@@ -184,7 +184,7 @@ private lemma fischerInner_mul_polarized_aux [DecidableEq σ]
         have hx2_ne : (X i : MvPolynomial σ 𝕜).coeff x.2 ≠ 0 := right_ne_zero_of_mul hx_ne
         have hx2 : x.2 = Finsupp.single i 1 := by
           by_contra hne
-          exact hx2_ne (by rw [coeff_X, ite_eq_right (Ne.symm hne)])
+          exact hx2_ne (by rw [coeff_X, ite_eq_right hne])
         refine Finset.mem_image.mpr ⟨x.1, hx1, ?_⟩
         rw [← hx2, Finset.mem_antidiagonal.mp hx_anti]
       rcases Finset.mem_image.mp hα_supp with ⟨β, hβ, rfl⟩
@@ -198,12 +198,12 @@ private lemma fischerInner_mul_polarized_aux [DecidableEq σ]
           mem_supportDownset_of_le hβ (Finsupp.le_def.mpr fun j ↦ ?_), ?_⟩)
         · have hj := Finsupp.le_def.mp hγα' j
           rcases eq_or_ne j i with rfl | hji
-          · simp only [Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.single_eq_same] at hj ⊢
+          · simp only [Finsupp.tsub_apply, add_apply, Finsupp.single_eq_same] at hj ⊢
             omega
           · simpa [Finsupp.single_eq_of_ne hji] using hj
         · ext j
           rcases eq_or_ne j i with rfl | hji
-          · simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]
+          · simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]
             omega
           · simp [Finsupp.single_eq_of_ne hji]
     have h1 := sum_wickTerm_eq_of_subset (P₁ := P₁' * X i) (P₂ := P₂) (Q₁ := Q₁) (Q₂ := Q₂)
@@ -241,7 +241,7 @@ private lemma fischerInner_mul_polarized_aux [DecidableEq σ]
           diffOp (map (starRingEnd 𝕜) (hasseDeriv γ P₁')) ((pderiv i).toLinearMap Q₂)
         rw [← diffOp_X, ← mul_apply_eq_comp, ← diffOp_mul, mul_comm, diffOp_mul,
           mul_apply_eq_comp, diffOp_X]
-      · rw [hasseDeriv_map_star, hcomp_single, smul_eq_C_mul, map_mul, map_C, ← smul_eq_C_mul,
+      · rw [hasseDeriv_map, hcomp_single, smul_eq_C_mul, map_mul, map_C, ← smul_eq_C_mul,
           map_smul, LinearMap.smul_apply, fischerInner_smul_left, RCLike.star_def,
           map_natCast, map_natCast, ← mul_assoc, ← Nat.cast_mul, mul_comm (multiFactorial γ),
           ← multiFactorial_add_single]
@@ -284,7 +284,7 @@ private lemma fischerInner_mul_polarized_aux [DecidableEq σ]
               mem_supportDownset_of_le hα hle, ?_⟩
             ext j
             rcases eq_or_ne j i with rfl | hji
-            · simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
+            · simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
             · simp [Finsupp.single_eq_of_ne hji])
     rw [hhd, map_add, map_add, LinearMap.add_apply, fischerInner_add_right]
     split_ifs <;> simp [mul_add, add_comm]
@@ -338,7 +338,7 @@ private lemma hasseDeriv_eq_C_of_isHomogeneous {P : MvPolynomial σ 𝕜} {k : �
         ⟨j, Finsupp.mem_support_iff.mpr hj, Nat.pos_of_ne_zero hj⟩
     have hdeg : (m + γ).degree ≠ k := by
       rw [map_add, hγ]; omega
-    rw [ite_eq_right (Ne.symm hm), hP.coeff_eq_zero hdeg, mul_zero]
+    rw [ite_eq_right hm, hP.coeff_eq_zero hdeg, mul_zero]
 
 /-- **Bombieri's supermultiplicative lower bound**: for any homogeneous polynomial `P` of degree
 `k` and any polynomial `Q` (not necessarily homogeneous), `‖P‖_F * ‖Q‖_F ≤ ‖P * Q‖_F`. -/
@@ -379,11 +379,11 @@ private lemma multiFactorial_eq_mul_prod_choose {α β ν : σ →₀ ℕ}
       multiFactorial α * multiFactorial β * ∏ i ∈ ν.support, (ν i).choose (α i) := by
   classical
   have hα : α.support ⊆ ν.support := fun i hi ↦ by
-    rw [Finsupp.mem_support_iff, ← h, Finsupp.add_apply]
+    rw [Finsupp.mem_support_iff, ← h, add_apply]
     have := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hi)
     omega
   have hβ : β.support ⊆ ν.support := fun i hi ↦ by
-    rw [Finsupp.mem_support_iff, ← h, Finsupp.add_apply]
+    rw [Finsupp.mem_support_iff, ← h, add_apply]
     have := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hi)
     omega
   rw [multiFactorial_def, multiFactorial_def, multiFactorial_def,
@@ -392,7 +392,7 @@ private lemma multiFactorial_eq_mul_prod_choose {α β ν : σ →₀ ℕ}
     Finsupp.prod_of_support_subset ν Finset.Subset.rfl _ (fun _ _ ↦ Nat.factorial_zero),
     ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  have hi : α i + β i = ν i := by rw [← Finsupp.add_apply, h]
+  have hi : α i + β i = ν i := by rw [← add_apply, h]
   have hle : α i ≤ ν i := hi ▸ Nat.le_add_right _ _
   have hsub : ν i - α i = β i := by omega
   have hch := Nat.choose_mul_factorial_mul_factorial hle
@@ -412,12 +412,13 @@ private lemma sum_Iic_filter_degree_prod_choose [DecidableEq σ] (s : Finset σ)
     · subst hk
       have hfilt : (Finset.Iic (0 : σ →₀ ℕ)).filter (fun α ↦ α.degree = 0) = {0} := by
         ext α
-        simp only [Finset.mem_filter, Finset.mem_Iic, le_zero_iff, Finset.mem_singleton]
+        simp only [Finset.mem_filter, Finset.mem_Iic, nonpos_iff_eq_zero, Finset.mem_singleton]
         exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, by simp [h]⟩⟩
       rw [hfilt]; simp
     · have hfilt : (Finset.Iic (0 : σ →₀ ℕ)).filter (fun α ↦ α.degree = k) = ∅ := by
         ext α
-        simp only [Finset.mem_filter, Finset.mem_Iic, le_zero_iff, Finset.notMem_empty, iff_false]
+        simp only [Finset.mem_filter, Finset.mem_Iic, nonpos_iff_eq_zero, Finset.notMem_empty,
+            iff_false]
         rintro ⟨rfl, hdeg⟩
         exact hk hdeg.symm
       rw [hfilt, Finset.sum_empty, Nat.choose_eq_zero_of_lt (Nat.pos_of_ne_zero hk)]
@@ -500,7 +501,7 @@ private lemma sum_Iic_filter_degree_prod_choose [DecidableEq σ] (s : Finset σ)
           refine ⟨Finsupp.le_def.mpr fun i ↦ ?_, hα_deg⟩
           rcases eq_or_ne i a with rfl | hia
           · rw [hα_a]; exact hmem.1.2
-          · simp only [α, Finsupp.add_apply, Finsupp.single_eq_of_ne hia, add_zero]
+          · simp only [α, add_apply, Finsupp.single_eq_of_ne hia, add_zero]
             have := Finsupp.le_def.mp hmem.2.1 i
             simpa [ν₀, Finsupp.erase_ne hia] using this
         · refine Sigma.ext (Prod.ext ?_ hα_a) (heq_of_eq hα_er)

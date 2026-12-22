@@ -32,6 +32,11 @@ spectra, and proves the Bochner–Fejér approximation theorem in Stepanoff $S^1
 * `Fourier.bohrFejerKernel`, `Fourier.IsStepanoffAlmostPeriodic.exists_bochnerFejer_approx`,
   `Fourier.IsStepanoffAlmostPeriodic.exists_bochnerFejer_seq`: multidimensional Fejér kernels on
   $\mathbb{Q}$-independent bases and the Bochner–Fejér approximation theorem.
+
+## References
+
+* João Fontinha, Jorge Buescu, Jaouen Ramalho, *Laplace measure transitions and ghosts for
+  meromorphic functions*, arXiv:2604.04162 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -470,7 +475,7 @@ theorem isStepanoffAlmostPeriodic_of_periodic [CompleteSpace E] {f : ℝ → E} 
   let S : Finset ℝ := (Finset.Ioo (-(N : ℤ)) N).image (fun k : ℤ ↦ 2 * Real.pi * k / P)
   let c : ℝ → E := fun lam ↦
     ((1 - |(lam * P / (2 * Real.pi))| / N : ℝ) : ℂ) •
-      fourierCoeff g (Int.floor (lam * P / (2 * Real.pi) + 1 / 2))
+      AddCircle.fourierCoeff g (Int.floor (lam * P / (2 * Real.pi) + 1 / 2))
   have hinj : Function.Injective (fun k : ℤ ↦ 2 * Real.pi * k / P) := fun k₁ k₂ hk ↦ by
     have hmul := congrArg (fun x ↦ x * P / (2 * Real.pi)) hk
     field_simp [hP.ne', Real.two_pi_pos.ne'] at hmul
@@ -486,8 +491,8 @@ theorem isStepanoffAlmostPeriodic_of_periodic [CompleteSpace E] {f : ℝ → E} 
     have hfl : Int.floor ((k : ℝ) + 1 / 2) = k :=
       Int.floor_eq_iff.mpr ⟨by linarith, by linarith⟩
     have hexp : Complex.exp (((2 * Real.pi * k / P : ℝ) : ℂ) * Complex.I * (t : ℂ)) =
-        fourier k (t : AddCircle P) := by
-      rw [fourier_coe_apply]; congr 1; push_cast; ring
+        AddCircle.fourier k (t : AddCircle P) := by
+      rw [AddCircle.fourier_coe_apply]; congr 1; push_cast; ring
     dsimp only [c]; rw [harg, hfl, hexp, smul_comm]
   have hbound (t : ℝ) : ‖f t - trigPolynomial S c t‖ ≤ ε / 2 := by
     rw [htrig]
@@ -836,7 +841,7 @@ private lemma fejer1D_norm_sq_eq_sum {M : ℕ} (hM : 0 < M) (α u : ℝ) :
   have hz_conj : starRingEnd ℂ z = z⁻¹ :=
     eq_inv_of_mul_eq_one_right (by rw [Complex.mul_conj', hz_norm]; norm_num)
   have hterm (m : ℕ) : Complex.exp ((m : ℂ) * (α : ℂ) * Complex.I * (u : ℂ)) = z ^ m := by
-    rw [← Complex.exp_nat_mul]; congr 1; ring
+    rw [← Complex.exp_natCast_mul]; congr 1; ring
   have hsq : ((‖∑ m ∈ Finset.range M, z ^ m‖ ^ 2 : ℝ) : ℂ) =
       ∑ m ∈ Finset.range M, ∑ n ∈ Finset.range M, z ^ ((m : ℤ) - (n : ℤ)) := by
     rw [Complex.ofReal_pow, ← Complex.mul_conj', map_sum, Finset.sum_mul]
@@ -868,7 +873,7 @@ private lemma fejer1D_norm_sq_eq_sum {M : ℕ} (hM : 0 < M) (α u : ℝ) :
   have hcoef : (M : ℝ)⁻¹ * ((M - k.natAbs : ℕ) : ℝ) = 1 - |(k : ℝ)| / M := by
     rw [Nat.cast_sub (by omega : k.natAbs ≤ M), Nat.cast_natAbs, Int.cast_abs]; field_simp [hM_ne]
   have hz_k : z ^ k = Complex.exp ((k : ℂ) * (α : ℂ) * Complex.I * (u : ℂ)) := by
-    rw [← Complex.exp_int_mul]; congr 1; ring
+    rw [← Complex.exp_intCast_mul]; congr 1; ring
   rw [← mul_assoc, ← Complex.ofReal_natCast, ← Complex.ofReal_mul, hcoef, hz_k]
 
 /-- Finite trigonometric polynomial expansion of `Fourier.bohrFejerKernel`. -/
@@ -892,9 +897,10 @@ private lemma exists_rat_basis_repr (S : Finset ℝ) :
   let r : ℕ := Module.finrank ℚ V
   let b : Module.Basis (Fin r) ℚ V := Module.finBasis ℚ V
   let β : Fin r → ℝ := fun j ↦ (b j : ℝ)
-  let D : ℕ := ∏ lam ∈ S.attach, ∏ j : Fin r, (b.repr ⟨lam.1, Submodule.subset_span lam.2⟩ j).den
+  let D : ℕ := ∏ lam ∈ S.attach, ∏ j : Fin r,
+      (b.repr ⟨lam.val, Submodule.subset_span lam.property⟩ j).den
   have hD_pos : 0 < D := Finset.prod_pos fun lam _ ↦ Finset.prod_pos fun j _ ↦
-    (b.repr ⟨lam.1, Submodule.subset_span lam.2⟩ j).den_pos
+    (b.repr ⟨lam.val, Submodule.subset_span lam.property⟩ j).den_pos
   have hD_ne : (D : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hD_pos.ne'
   let ω : Fin r → ℝ := fun j ↦ β j / (D : ℝ)
   let m : ℝ → Fin r → ℤ := fun lam j ↦
@@ -924,7 +930,7 @@ private lemma exists_rat_basis_repr (S : Finset ℝ) :
     set q : ℚ := b.repr ⟨lam, Submodule.subset_span hlam⟩ j
     have hdvd : q.den ∣ D := (Finset.dvd_prod_of_mem _ (Finset.mem_univ j)).trans
       (Finset.dvd_prod_of_mem (fun x : {y // y ∈ S} ↦ ∏ i : Fin r,
-        (b.repr ⟨x.1, Submodule.subset_span x.2⟩ i).den) (Finset.mem_attach S ⟨lam, hlam⟩))
+        (b.repr ⟨x.val, Submodule.subset_span x.property⟩ i).den) (Finset.mem_attach S ⟨lam, hlam⟩))
     have hq_eq : ((m lam j : ℤ) : ℚ) / (D : ℚ) = q := by
       have hm_eq : m lam j = q.num * ((D / q.den : ℕ) : ℤ) := by
         simp only [m, hlam, ↓reduceDIte]; rfl

@@ -67,6 +67,8 @@ This module formalizes the order-theoretic foundations of monotone co-design:
   Compositionality*, Cambridge University Press, 2019, `doi:10.1017/9781108668804`.
 * B. A. Davey and H. A. Priestley, *Introduction to Lattices and Order*, 2nd ed., Cambridge
   University Press, 2002, `doi:10.1017/cbo9780511809088`, `ISBN 0-521-78451-4`, `MR1902334`.
+* Yujun Huang, Marius Furter, Gioele Zardini, *On Composable and Parametric Uncertainty in
+  Systems Co-Design*, arXiv:2504.02766 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

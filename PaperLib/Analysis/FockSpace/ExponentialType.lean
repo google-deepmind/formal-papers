@@ -41,6 +41,11 @@ on $\mathbb{C}^d$, together with their one-variable specializations (`IsExponent
   estimates, and Taylor-polynomial approximation in $q_s$ for $s > r$.
 * `Complex.ExponentialTypeSpace.instNontrivial`, `Complex.not_isExponentialType1_exp_sq`:
   non-vacuity witness $z \mapsto \exp(\sum_j z_j)$ and negative witness $z \mapsto \exp(z^2)$.
+
+## References
+
+* Jan Wiegerinck, *A Laplace transform of irregular growth*, arXiv:2511.00275 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -483,11 +488,11 @@ theorem ext {d : ℕ} {r : ℝ} {U V : ExponentialTypeSpace d r} (h : ∀ z, U z
 
 /-- Every element of `ExponentialTypeSpace d r` is entire. -/
 theorem differentiable {d : ℕ} {r : ℝ} (U : ExponentialTypeSpace d r) :
-    Differentiable ℂ (U : (Fin d → ℂ) → ℂ) := U.2.1
+    Differentiable ℂ (U : (Fin d → ℂ) → ℂ) := U.property.1
 
 /-- Every element of `ExponentialTypeSpace d r` satisfies `HasFiniteDerivTypeNorm r`. -/
 theorem hasFiniteDerivTypeNorm {d : ℕ} {r : ℝ} (U : ExponentialTypeSpace d r) :
-    HasFiniteDerivTypeNorm r (U : (Fin d → ℂ) → ℂ) := U.2
+    HasFiniteDerivTypeNorm r (U : (Fin d → ℂ) → ℂ) := U.property
 
 /-- Zero element of `ExponentialTypeSpace d r`. -/
 instance instZero {d : ℕ} {r : ℝ} : Zero (ExponentialTypeSpace d r) :=
@@ -501,19 +506,19 @@ variable {d : ℕ} {r : ℝ} [hr : Fact (0 < r)]
 
 /-- Addition on `ExponentialTypeSpace d r`. -/
 instance instAdd : Add (ExponentialTypeSpace d r) :=
-  ⟨fun U V ↦ ⟨U.1 + V.1, hasFiniteDerivTypeNorm_add hr.out U.2 V.2⟩⟩
+  ⟨fun U V ↦ ⟨U.val + V.val, hasFiniteDerivTypeNorm_add hr.out U.property V.property⟩⟩
 
 /-- Negation on `ExponentialTypeSpace d r`. -/
 instance instNeg : Neg (ExponentialTypeSpace d r) :=
-  ⟨fun U ↦ ⟨-U.1, hasFiniteDerivTypeNorm_neg hr.out U.2⟩⟩
+  ⟨fun U ↦ ⟨-U.val, hasFiniteDerivTypeNorm_neg hr.out U.property⟩⟩
 
 /-- Subtraction on `ExponentialTypeSpace d r`. -/
 instance instSub : Sub (ExponentialTypeSpace d r) :=
-  ⟨fun U V ↦ ⟨U.1 - V.1, hasFiniteDerivTypeNorm_sub hr.out U.2 V.2⟩⟩
+  ⟨fun U V ↦ ⟨U.val - V.val, hasFiniteDerivTypeNorm_sub hr.out U.property V.property⟩⟩
 
 /-- Complex scalar multiplication on `ExponentialTypeSpace d r`. -/
 instance instSMul : SMul ℂ (ExponentialTypeSpace d r) :=
-  ⟨fun c U ↦ ⟨c • U.1, hasFiniteDerivTypeNorm_smul hr.out c U.2⟩⟩
+  ⟨fun c U ↦ ⟨c • U.val, hasFiniteDerivTypeNorm_smul hr.out c U.property⟩⟩
 
 /-- Natural-number scalar multiplication on `ExponentialTypeSpace d r`. -/
 instance instNSMul : SMul ℕ (ExponentialTypeSpace d r) := ⟨fun n U ↦ (n : ℂ) • U⟩
@@ -523,39 +528,39 @@ instance instZSMul : SMul ℤ (ExponentialTypeSpace d r) := ⟨fun n U ↦ (n : 
 
 /-- Coercion of addition in `ExponentialTypeSpace d r`. -/
 @[simp] theorem coe_add (U V : ExponentialTypeSpace d r) :
-    ((U + V : ExponentialTypeSpace d r) : (Fin d → ℂ) → ℂ) = U.1 + V.1 := rfl
+    ((U + V : ExponentialTypeSpace d r) : (Fin d → ℂ) → ℂ) = U.val + V.val := rfl
 
 /-- Coercion of negation in `ExponentialTypeSpace d r`. -/
 @[simp] theorem coe_neg (U : ExponentialTypeSpace d r) :
-    ((-U : ExponentialTypeSpace d r) : (Fin d → ℂ) → ℂ) = -U.1 := rfl
+    ((-U : ExponentialTypeSpace d r) : (Fin d → ℂ) → ℂ) = -U.val := rfl
 
 /-- Coercion of subtraction in `ExponentialTypeSpace d r`. -/
 @[simp] theorem coe_sub (U V : ExponentialTypeSpace d r) :
-    ((U - V : ExponentialTypeSpace d r) : (Fin d → ℂ) → ℂ) = U.1 - V.1 := rfl
+    ((U - V : ExponentialTypeSpace d r) : (Fin d → ℂ) → ℂ) = U.val - V.val := rfl
 
 /-- Coercion of scalar multiplication in `ExponentialTypeSpace d r`. -/
 @[simp] theorem coe_smul (c : ℂ) (U : ExponentialTypeSpace d r) :
-    ((c • U : ExponentialTypeSpace d r) : (Fin d → ℂ) → ℂ) = c • U.1 := rfl
+    ((c • U : ExponentialTypeSpace d r) : (Fin d → ℂ) → ℂ) = c • U.val := rfl
 
 /-- Additive commutative group structure on `ExponentialTypeSpace d r`. -/
 instance instAddCommGroup : AddCommGroup (ExponentialTypeSpace d r) :=
   Function.Injective.addCommGroup Subtype.val Subtype.val_injective
     rfl (fun _ _ ↦ rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
-    (fun U n ↦ funext fun z ↦ by change (n : ℂ) * U.1 z = n • U.1 z; rw [nsmul_eq_mul])
-    (fun U n ↦ funext fun z ↦ by change (n : ℂ) * U.1 z = n • U.1 z; rw [zsmul_eq_mul])
+    (fun U n ↦ funext fun z ↦ by change (n : ℂ) * U.val z = n • U.val z; rw [nsmul_eq_mul])
+    (fun U n ↦ funext fun z ↦ by change (n : ℂ) * U.val z = n • U.val z; rw [zsmul_eq_mul])
 
 /-- `NormedAddCommGroup` structure on `ExponentialTypeSpace d r` induced by `derivTypeNorm r`. -/
 noncomputable instance instNormedAddCommGroup : NormedAddCommGroup (ExponentialTypeSpace d r) :=
   AddGroupNorm.toNormedAddCommGroup
-    { toFun := fun U ↦ derivTypeNorm r U.1
+    { toFun := fun U ↦ derivTypeNorm r U.val
       map_zero' := derivTypeNorm_zero r
-      add_le' := fun U V ↦ derivTypeNorm_add_le hr.out U.2 V.2
-      neg' := fun U ↦ derivTypeNorm_neg r U.1
+      add_le' := fun U V ↦ derivTypeNorm_add_le hr.out U.property V.property
+      neg' := fun U ↦ derivTypeNorm_neg r U.val
       eq_zero_of_map_eq_zero' := fun U h0 ↦
-        Subtype.ext (eq_zero_of_derivTypeNorm_eq_zero hr.out U.2 h0) }
+        Subtype.ext (eq_zero_of_derivTypeNorm_eq_zero hr.out U.property h0) }
 
 /-- The norm on `ExponentialTypeSpace d r` equals `derivTypeNorm r`. -/
-@[simp] theorem norm_eq (U : ExponentialTypeSpace d r) : ‖U‖ = derivTypeNorm r U.1 := rfl
+@[simp] theorem norm_eq (U : ExponentialTypeSpace d r) : ‖U‖ = derivTypeNorm r U.val := rfl
 
 /-- Complex vector space structure on `ExponentialTypeSpace d r`. -/
 instance instModule : Module ℂ (ExponentialTypeSpace d r) :=
@@ -565,7 +570,7 @@ instance instModule : Module ℂ (ExponentialTypeSpace d r) :=
 
 /-- `NormedSpace ℂ` structure on `ExponentialTypeSpace d r`. -/
 noncomputable instance instNormedSpace : NormedSpace ℂ (ExponentialTypeSpace d r) where
-  norm_smul_le c U := (derivTypeNorm_smul r c U.1).le
+  norm_smul_le c U := (derivTypeNorm_smul r c U.val).le
 
 end ExponentialTypeSpace
 
@@ -644,11 +649,11 @@ synthesizes the entire Taylor series
 `z ↦ ∑' α, (a α * r ^ (∑ j, α j) / (∏ j, (α j)!)) * ∏ j, z j ^ α j`. -/
 noncomputable def exponentialTypeEquivLp (d : ℕ) (r : ℝ) [hr : Fact (0 < r)] :
     ExponentialTypeSpace d r ≃ₗᵢ[ℂ] lp (fun _ : Fin d → ℕ ↦ ℂ) ∞ where
-  toFun U := ⟨fun α ↦ multiPartialDeriv α U.1 0 / (r : ℂ) ^ (∑ j, α j), by
-    change Memℓp _ ∞; rw [memℓp_infty_iff]; refine ⟨derivTypeNorm r U.1, ?_⟩
+  toFun U := ⟨fun α ↦ multiPartialDeriv α U.val 0 / (r : ℂ) ^ (∑ j, α j), by
+    rw [memℓp_infty_iff]; refine ⟨derivTypeNorm r U.val, ?_⟩
     rintro _ ⟨α, rfl⟩; dsimp only
     rw [norm_div, norm_pow, norm_real, Real.norm_of_nonneg hr.out.le]
-    exact (div_le_iff₀ (pow_pos hr.out _)).mpr (norm_multiPartialDeriv_zero_le hr.out U.2 α)⟩
+    exact (div_le_iff₀ (pow_pos hr.out _)).mpr (norm_multiPartialDeriv_zero_le hr.out U.property α)⟩
   invFun a :=
     ⟨fun z ↦ ∑' α : Fin d → ℕ,
       (a α * (r : ℂ) ^ (∑ j, α j) / (∏ j, (α j).factorial : ℂ)) * ∏ j, z j ^ α j, by
@@ -666,14 +671,14 @@ noncomputable def exponentialTypeEquivLp (d : ℕ) (r : ℝ) [hr : Fact (0 < r)]
   left_inv U := by
     ext z
     change (∑' α : Fin d → ℕ,
-      ((multiPartialDeriv α U.1 0 / (r : ℂ) ^ (∑ j, α j)) * (r : ℂ) ^ (∑ j, α j) /
-        (∏ j, (α j).factorial : ℂ)) * ∏ j, z j ^ α j) = U.1 z
+      ((multiPartialDeriv α U.val 0 / (r : ℂ) ^ (∑ j, α j)) * (r : ℂ) ^ (∑ j, α j) /
+        (∏ j, (α j).factorial : ℂ)) * ∏ j, z j ^ α j) = U.val z
     rw [show (fun α : Fin d → ℕ ↦
-        ((multiPartialDeriv α U.1 0 / (r : ℂ) ^ (∑ j, α j)) * (r : ℂ) ^ (∑ j, α j) /
+        ((multiPartialDeriv α U.val 0 / (r : ℂ) ^ (∑ j, α j)) * (r : ℂ) ^ (∑ j, α j) /
           (∏ j, (α j).factorial : ℂ)) * ∏ j, z j ^ α j) =
-        fun α ↦ (multiPartialDeriv α U.1 0 / (∏ j, (α j).factorial : ℂ)) * ∏ j, z j ^ α j by
+        fun α ↦ (multiPartialDeriv α U.val 0 / (∏ j, (α j).factorial : ℂ)) * ∏ j, z j ^ α j by
       ext α; rw [div_mul_cancel₀ _ (pow_ne_zero _ (Complex.ofReal_ne_zero.mpr hr.out.ne'))]]
-    exact (hasSum_multiPartialDeriv_zero U.2.1 z).tsum_eq
+    exact (hasSum_multiPartialDeriv_zero U.property.1 z).tsum_eq
   right_inv a := by
     ext α
     obtain ⟨_, hderiv⟩ := synth_series_props hr.out a
@@ -688,27 +693,27 @@ noncomputable def exponentialTypeEquivLp (d : ℕ) (r : ℝ) [hr : Fact (0 < r)]
       hderiv α, mul_div_cancel_right₀ _ (pow_ne_zero _ (Complex.ofReal_ne_zero.mpr hr.out.ne'))]
   map_add' U V := by
     ext α
-    change multiPartialDeriv α (U.1 + V.1) 0 / (r : ℂ) ^ (∑ j, α j) =
-      multiPartialDeriv α U.1 0 / (r : ℂ) ^ (∑ j, α j) +
-      multiPartialDeriv α V.1 0 / (r : ℂ) ^ (∑ j, α j)
-    rw [multiPartialDeriv_add α U.2.1 V.2.1, Pi.add_apply, add_div]
+    change multiPartialDeriv α (U.val + V.val) 0 / (r : ℂ) ^ (∑ j, α j) =
+      multiPartialDeriv α U.val 0 / (r : ℂ) ^ (∑ j, α j) +
+      multiPartialDeriv α V.val 0 / (r : ℂ) ^ (∑ j, α j)
+    rw [multiPartialDeriv_add α U.property.1 V.property.1, Pi.add_apply, add_div]
   map_smul' c U := by
     ext α
-    change multiPartialDeriv α (c • U.1) 0 / (r : ℂ) ^ (∑ j, α j) =
-      c * (multiPartialDeriv α U.1 0 / (r : ℂ) ^ (∑ j, α j))
+    change multiPartialDeriv α (c • U.val) 0 / (r : ℂ) ^ (∑ j, α j) =
+      c * (multiPartialDeriv α U.val 0 / (r : ℂ) ^ (∑ j, α j))
     rw [multiPartialDeriv_const_smul, Pi.smul_apply, smul_eq_mul, mul_div_assoc]
   norm_map' U := by
     rw [lp.norm_eq_ciSup, ExponentialTypeSpace.norm_eq, derivTypeNorm_def]
     refine iSup_congr fun α ↦ ?_
-    change ‖multiPartialDeriv α U.1 0 / (r : ℂ) ^ (∑ j, α j)‖ =
-      ‖multiPartialDeriv α U.1 0‖ / r ^ (∑ j, α j)
+    change ‖multiPartialDeriv α U.val 0 / (r : ℂ) ^ (∑ j, α j)‖ =
+      ‖multiPartialDeriv α U.val 0‖ / r ^ (∑ j, α j)
     rw [norm_div, norm_pow, norm_real, Real.norm_of_nonneg hr.out.le]
 
 /-- Forward evaluation formula for `Complex.exponentialTypeEquivLp`. -/
 @[simp]
 theorem exponentialTypeEquivLp_apply (d : ℕ) (r : ℝ) [Fact (0 < r)]
     (U : ExponentialTypeSpace d r) (α : Fin d → ℕ) :
-    exponentialTypeEquivLp d r U α = multiPartialDeriv α U.1 0 / (r : ℂ) ^ (∑ j, α j) := by
+    exponentialTypeEquivLp d r U α = multiPartialDeriv α U.val 0 / (r : ℂ) ^ (∑ j, α j) := by
   rw [exponentialTypeEquivLp]; rfl
 
 /-- Inverse evaluation formula for `Complex.exponentialTypeEquivLp`. -/
@@ -810,7 +815,7 @@ private lemma norm_multiPartialDeriv_zero_le_of_exp_bound {d : ℕ} {U : (Fin d 
             (by positivity) (by positivity)
       _ = C * Real.exp (a * (d : ℝ) * ε) * (Real.exp 1 * a) ^ (∑ j, α j) := by
           rw [Real.exp_add, show Real.exp (∑ j : Fin d, (α j : ℝ)) = Real.exp 1 ^ (∑ j, α j) by
-            rw [← Real.exp_nat_mul, mul_one, Nat.cast_sum], mul_pow]; ring
+            rw [← Real.exp_natCast_mul, mul_one, Nat.cast_sum], mul_pow]; ring
   have htend : Tendsto (fun n : ℕ ↦
       C * Real.exp (a * (d : ℝ) * (1 / ((n : ℝ) + 1))) * (Real.exp 1 * a) ^ (∑ j, α j))
       atTop (𝓝 (C * (Real.exp 1 * a) ^ (∑ j, α j))) := by

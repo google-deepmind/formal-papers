@@ -275,12 +275,12 @@ theorem pfaffian_transpose_mul_mul {m : ℕ} {A : Matrix (Fin (2 * m)) (Fin (2 *
   have hBAB_diag := diag_transpose_mul_mul_of_isAlt hA hd B
   rw [pfaffian_eq_of_isAlt hBAB_tr hBAB_diag, pfaffian_eq_of_isAlt hA hd]
   have hcomp : Matrix.toBilin' (Bᵀ * A * B) =
-      (Matrix.toBilin' A).compl₁₂ (Matrix.toLin' B) (Matrix.toLin' B) :=
+      (Matrix.toBilin' A).compl₁₂ B.mulVecLin B.mulVecLin :=
     (Matrix.toBilin'_comp A B B).symm
   rw [LinearMap.IsAlt.pfaffian_congr (isAlt_toBilin'_of_isAlt hBAB_tr hBAB_diag)
-      ((isAlt_toBilin'_of_isAlt hA hd).comp (Matrix.toLin' B)) hcomp
+      ((isAlt_toBilin'_of_isAlt hA hd).comp B.mulVecLin) hcomp
       (Pi.basisFun R (Fin (2 * m))),
-    LinearMap.IsAlt.pfaffian_comp, LinearMap.det_toLin']
+    LinearMap.IsAlt.pfaffian_comp, Matrix.det_mulVecLin]
 
 /-- Reindexing a `2m × 2m` matrix along a permutation `σ : Equiv.Perm (Fin (2 * m))` multiplies
 the Pfaffian of an alternating matrix by `Equiv.Perm.sign σ`. -/

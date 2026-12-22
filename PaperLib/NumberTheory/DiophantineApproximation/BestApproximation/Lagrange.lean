@@ -46,6 +46,11 @@ of the second kind and best approximation denominators on top of
 - `Real.IsBestApproxSecondKind.natAbs_det_eq_one_of_consecutive`,
   `Real.IsBestApproxSecondKind.abs_det_eq_one_of_consecutive`: unimodular determinant of
   consecutive best approximations of the second kind.
+
+## References
+
+* Jasem Hamoud, *Duality in Biperiodic Fibonacci Words: Substitution, Frequencies and
+  Combinatorial Invariants*, arXiv:2607.16844 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,12 +84,6 @@ private lemma abs_sub_lt_of_abs_sub_lt_half {x : ℝ} {m p' : ℤ}
 private lemma num_convergent_zero (ξ : ℝ) : (ξ.convergent 0).num = ⌊ξ⌋ := by simp [convergent_zero]
 
 private lemma den_convergent_zero (ξ : ℝ) : (ξ.convergent 0).den = 1 := by simp [convergent_zero]
-
-private lemma convergent_eq_of_terminatedAt {ξ : ℝ} {k m : ℕ} (hkm : k ≤ m)
-    (ht : (of ξ).TerminatedAt k) : ξ.convergent m = ξ.convergent k := by
-  apply Rat.cast_injective (α := ℝ)
-  rw [← convs_eq_convergent, ← convs_eq_convergent]
-  exact convs_stable_of_terminated hkm ht
 
 private lemma den_convergent_mul_sub_num_eq_zero_of_terminatedAt {ξ : ℝ} {k : ℕ}
     (ht : (of ξ).TerminatedAt k) :
@@ -626,7 +625,7 @@ theorem IsBestApproxSecondKind.exists_eq_convergent {ξ : ℝ} {p : ℤ} {q : �
     rw [hmk] at hm_spec
     have hk_le : (ξ.convergent k).den ≤ q := not_lt.mp (Nat.find_min hex (by omega : k < m))
     have htk : ¬(of ξ).TerminatedAt k := fun ht ↦ by
-      rw [convergent_eq_of_terminatedAt k.le_succ ht] at hm_spec
+      rw [convergent_eq_of_terminatedAt ht k.le_succ] at hm_spec
       exact hm_spec.not_ge hk_le
     refine ⟨k, ?_⟩
     by_contra hne
@@ -684,7 +683,7 @@ theorem isBestApproxDen_den_convergent (ξ : ℝ) (k : ℕ) :
     have hj_ne0 : j ≠ 0 := fun hj0 ↦ by
       rw [hj0, den_convergent_zero] at hj_eq; exact hne1 hj_eq.symm
     have hnot : ¬(of ξ).TerminatedAt (j - 1) := fun ht ↦ by
-      have hstab := convergent_eq_of_terminatedAt (by omega : j - 1 ≤ j) ht
+      have hstab := convergent_eq_of_terminatedAt ht (by omega : j - 1 ≤ j)
       exact Nat.find_min hex (by omega : j - 1 < j) (congrArg Rat.den hstab.symm |>.trans hj_eq)
     rw [← hj_eq]
     exact (isBestApproxSecondKind_convergent_of_one_le (by omega) hnot).isBestApproxDen
@@ -746,7 +745,7 @@ theorem IsBestApproxSecondKind.natAbs_det_eq_one_of_consecutive {ξ : ℝ} {p p'
   rw [hmk] at hm_spec
   have hk_le : (ξ.convergent k).den ≤ q := not_lt.mp (Nat.find_min hex (by omega : k < m))
   have htk : ¬(of ξ).TerminatedAt k := fun ht ↦ by
-    rw [convergent_eq_of_terminatedAt k.le_succ ht] at hm_spec
+    rw [convergent_eq_of_terminatedAt ht k.le_succ] at hm_spec
     exact hm_spec.not_ge hk_le
   have hkk₀ : (ξ.convergent k).den = q := by
     refine le_antisymm hk_le ?_
@@ -759,7 +758,7 @@ theorem IsBestApproxSecondKind.natAbs_det_eq_one_of_consecutive {ξ : ℝ} {p p'
     · by_contra hne
       have hconv_ne : ξ.convergent k₀ ≠ ξ.convergent k := fun hc ↦ hne (hp0.trans (congrArg _ hc))
       have htk₀ : ¬(of ξ).TerminatedAt k₀ := fun ht ↦
-        hconv_ne (convergent_eq_of_terminatedAt hle ht).symm
+        hconv_ne (convergent_eq_of_terminatedAt ht hle).symm
       have herr_lt := abs_den_convergent_succ_mul_sub_num_lt htk₀
       have hle_k : k₀ + 1 ≤ k :=
         Nat.succ_le_of_lt (lt_of_le_of_ne hle fun he ↦ hconv_ne (he ▸ rfl))

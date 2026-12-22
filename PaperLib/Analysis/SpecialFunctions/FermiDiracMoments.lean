@@ -1,11 +1,14 @@
 module
 
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import PaperLib.Analysis.SpecialFunctions.Polygamma
 public import Mathlib.NumberTheory.BernoulliPolynomials
 
 import PaperLib.Analysis.SpecialFunctions.LogCosine
 import Mathlib.NumberTheory.ZetaValues
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Addition
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Sign
 import TauCeti.MeasureTheory.Integral.RpowLaplace
 
 /-!
@@ -24,7 +27,7 @@ This module develops three interconnected analytic ingredients on $(0, \infty)$ 
    and the positive Mittag–Leffler remainder series giving strict sign alternation and enveloping
    upper bounds for the truncated odd-$t$ power expansion.
 3. **Iterated cotangent derivatives, polygamma reflection, and discrete Bernoulli-cosine sums**:
-   smoothness and low-order derivatives of $\cot$, higher-order reflection relating
+   smoothness and low-order iterated derivatives of $\cot$, higher-order reflection relating
    $\psi^{(m)}(x) + (-1)^{m + 1} \psi^{(m)}(1 - x)$ and $\cot^{(m)}(\pi x)$ off $\mathbb{Z}$,
    strict negativity of $\cot^{(2 r - 1)}(\pi x)$ on $(0, 1)$, midpoint evaluations at $x = 1 / 2$,
    the finite Fourier-cosine representation of $\cot^{(2 r - 1)}(\pi \nu / n)$ via Bernoulli
@@ -45,7 +48,7 @@ This module develops three interconnected analytic ingredients on $(0, \infty)$ 
   `Real.sinh_div_cosh_sub_cos_rem_hasSum`, `Real.sinh_div_cosh_sub_cos_rem_pos`,
   `Real.sinh_div_cosh_sub_cos_rem_lt`: Mittag–Leffler partial-fraction series and strict enveloping
   remainder bounds for $\sinh t / (\cosh t - \cos \theta)$.
-* `Real.contDiffAt_cot`, `Real.deriv_cot`, `Real.iteratedDeriv_cot_one`,
+* `Real.contDiffAt_cot`, `Real.iteratedDeriv_cot_one`,
   `Real.iteratedDeriv_cot_two`, `Real.iteratedDeriv_cot_three`, `Real.polygamma_reflection`,
   `Real.polygamma_odd_reflection`, `Real.iteratedDeriv_cot_odd_neg`,
   `Real.polygamma_odd_one_half`, `Real.iteratedDeriv_cot_odd_pi_div_two`,
@@ -56,6 +59,11 @@ This module develops three interconnected analytic ingredients on $(0, \infty)$ 
   `Real.integrableOn_sinh_div_cosh_sub_cos_div_exp_add_one_Ioi`,
   `Real.exists_fermiDirac_sinh_div_cosh_sub_cos_expansion`: lattice-to-cotangent bridges and the
   strict enveloping expansion ($0 < \lambda < 1$) for the Fermi–Dirac hyperbolic-Poisson integral.
+
+## References
+
+* Iaroslav V. Blagouchine, *On a generalization of Watson's trigonometric sum (on Dowker's sum
+  of order one half)*, arXiv:2407.19223 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -255,7 +263,7 @@ theorem integral_pow_div_exp_sub_one {r : ℕ} (hr : 1 ≤ r) {c : ℝ} (hc : 0 
         t ^ (2 * r - 1) / (Real.exp (c * t) - 1) by
           rw [Real.exp_neg]; field_simp [hne, (Real.exp_pos (c * t)).ne']] at hg
     exact (hg.congr_fun fun n ↦ by
-      dsimp only [F]; rw [← Real.exp_nat_mul, mul_assoc, ← Real.exp_add]; congr 2; ring).tsum_eq
+      dsimp only [F]; rw [← exp_natCast_mul, mul_assoc, ← Real.exp_add]; congr 2; ring).tsum_eq
   rw [← hcongr, ← htsum.tsum_eq]
   simp_rw [hF_val, tsum_mul_left, hzeta.tsum_eq]
   have hpow2 : (2 : ℝ) ^ (2 * r) = 2 * (2 : ℝ) ^ (2 * r - 1) := by
@@ -602,17 +610,6 @@ theorem contDiffAt_cot {n : WithTop ℕ∞} {φ : ℝ} (hφ : Real.sin φ ≠ 0)
   (Real.contDiff_cos.contDiffAt.div Real.contDiff_sin.contDiffAt hφ).congr_of_eventuallyEq
     (Eventually.of_forall fun ψ ↦ by simp [cot_eq_cos_div_sin])
 
-private lemma hasDerivAt_cot {φ : ℝ} (hφ : Real.sin φ ≠ 0) :
-    HasDerivAt Real.cot (-(Real.sin φ ^ 2)⁻¹) φ := by
-  refine (((hasDerivAt_cos φ).div (hasDerivAt_sin φ) hφ).congr_of_eventuallyEq
-    (Eventually.of_forall fun ψ ↦ by simp [cot_eq_cos_div_sin])).congr_deriv ?_
-  field_simp [hφ]; linear_combination -cos_sq_add_sin_sq φ
-
-/-- First derivative of `Real.cot` away from `π ℤ`: `deriv Real.cot φ = -(Real.sin φ ^ 2)⁻¹`. -/
-theorem deriv_cot {φ : ℝ} (hφ : Real.sin φ ≠ 0) :
-    deriv Real.cot φ = -(Real.sin φ ^ 2)⁻¹ :=
-  (hasDerivAt_cot hφ).deriv
-
 private lemma isOpen_sin_ne_zero : IsOpen {φ : ℝ | Real.sin φ ≠ 0} :=
   isOpen_compl_singleton.preimage continuous_sin
 
@@ -631,17 +628,16 @@ private lemma differentiableAt_iteratedDeriv_cot (m : ℕ) {φ : ℝ} (hφ : Rea
 /-- First iterated derivative of `Real.cot` away from `π ℤ`. -/
 theorem iteratedDeriv_cot_one {φ : ℝ} (hφ : Real.sin φ ≠ 0) :
     iteratedDeriv 1 Real.cot φ = -(Real.sin φ) ^ (-2 : ℤ) := by
-  rw [iteratedDeriv_one, deriv_cot hφ, show (-2 : ℤ) = -((2 : ℕ) : ℤ) from rfl, zpow_neg,
-    zpow_natCast]
+  rw [iteratedDeriv_one, (hasDerivAt_cot hφ).deriv, show (-2 : ℤ) = -((2 : ℕ) : ℤ) from rfl,
+    zpow_neg, zpow_natCast]
 
 /-- Second iterated derivative of `Real.cot` away from `π ℤ`:
 `iteratedDeriv 2 Real.cot φ = 2 * Real.cos φ / Real.sin φ ^ 3`. -/
 theorem iteratedDeriv_cot_two {φ : ℝ} (hφ : Real.sin φ ≠ 0) :
     iteratedDeriv 2 Real.cot φ = 2 * Real.cos φ / Real.sin φ ^ 3 := by
   rw [iteratedDeriv_succ]
-  have hev : iteratedDeriv 1 Real.cot =ᶠ[𝓝 φ] fun ψ : ℝ ↦ -1 / Real.sin ψ ^ 2 := by
-    filter_upwards [isOpen_sin_ne_zero.mem_nhds hφ] with ψ hψ
-    rw [iteratedDeriv_one, deriv_cot hψ, neg_div, one_div]
+  have hev : iteratedDeriv 1 Real.cot =ᶠ[𝓝 φ] fun ψ : ℝ ↦ -1 / Real.sin ψ ^ 2 :=
+    Eventually.of_forall fun ψ ↦ by dsimp only; rw [iteratedDeriv_one, deriv_cot, neg_div, one_div]
   rw [hev.deriv_eq]
   refine ((hasDerivAt_const φ (-1 : ℝ)).div ((hasDerivAt_sin φ).fun_pow 2)
     (pow_ne_zero 2 hφ)).deriv.trans ?_
@@ -679,8 +675,7 @@ theorem polygamma_reflection {m : ℕ} (hm : 1 ≤ m) {x : ℝ} (hx : ∀ k : �
   clear hm
   induction n generalizing x with
   | zero =>
-    have hsin : Real.sin (Real.pi * x) ≠ 0 := sin_pi_mul_ne_zero_iff.mpr hx
-    rw [iteratedDeriv_one, deriv_cot hsin]
+    rw [iteratedDeriv_one, deriv_cot]
     simp only [zero_add, show (-1 : ℝ) ^ (1 + 1) = 1 by norm_num, one_mul]
     rw [add_comm, Real.polygamma_one_one_sub_add hx, div_pow]; ring
   | succ n ih =>

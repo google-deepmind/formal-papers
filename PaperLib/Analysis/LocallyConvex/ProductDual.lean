@@ -35,6 +35,11 @@ nontrivially normed field `𝕜`:
   `ψ.comp (ContinuousLinearMap.proj i)`.
 - `StrongDual.piEquivDirectSumDual_comp_proj`: evaluates `piEquivDirectSumDual` on
   `ψ.comp (ContinuousLinearMap.proj i)`.
+
+## References
+
+* Xinxing Wu, Guting Wang, *Shadowing and metric expansivity on Fréchet spaces*,
+  arXiv:2607.28705 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

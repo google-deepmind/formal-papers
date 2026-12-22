@@ -73,7 +73,7 @@ private lemma eVariationOn_iUnion_of_monotone {E : Type*} [PseudoEMetricSpace E]
   refine le_antisymm ?_ (iSup_le fun n ↦ eVariationOn.mono u (subset_iUnion s n))
   rw [← ePVariationOn_one, ePVariationOn_le_iff]
   intro m p hp hpm
-  choose k hk using fun i : Fin (m + 1) ↦ mem_iUnion.mp (hpm i (Nat.lt_succ_iff.mp i.2))
+  choose k hk using fun i : Fin (m + 1) ↦ mem_iUnion.mp (hpm i (Nat.lt_succ_iff.mp i.isLt))
   let N : ℕ := Finset.univ.sup k
   refine le_iSup_of_le N ?_
   simpa only [ENNReal.rpow_one, ePVariationOn_one] using
@@ -610,19 +610,20 @@ theorem totalVariationOn_weakDeriv_le_liminf {ι : Type*} {l : Filter ι} {μ : 
   have hdψ_coe : ∀ x, (dψ : ℝ → ℝ) x = lineDeriv ℝ (ψ : ℝ → ℝ) x 1 := fun _ ↦
     TestFunction.lineDerivCLM_apply_of_le le_top
   have hbound : ∀ w : ℝ → ℝ, ‖∫ x, (dψ : ℝ → ℝ) x * w x ∂μ‖ₑ ≤
-      ‖(dψ : BoundedContinuousFunction ℝ ℝ)‖ₑ * ∫⁻ x in tsupport dψ, ‖w x‖ₑ ∂μ := fun w ↦ by
+      ‖dψ.toBoundedContinuousFunction‖ₑ * ∫⁻ x in tsupport dψ, ‖w x‖ₑ ∂μ := fun w ↦ by
     rw [← lintegral_const_mul' _ _ eNorm_ne_top,
       ← lintegral_indicator (isClosed_tsupport _).measurableSet]
     refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun x ↦ ?_)
     by_cases hx : x ∈ tsupport dψ
     · rw [Set.indicator_of_mem hx, eNorm_mul]; gcongr
       exact eNorm_le_iff_norm_le.mpr <| by
-        simpa using (dψ : BoundedContinuousFunction ℝ ℝ).norm_coe_le_norm x
+        simpa [dψ.coe_toBoundedContinuousFunction] using
+          dψ.toBoundedContinuousFunction.norm_coe_le_norm x
     · simp [image_eq_zero_of_notMem_tsupport hx]
   have hlim_dψ : Tendsto (fun i ↦ ∫ x, (dψ : ℝ → ℝ) x * fₙ i x ∂μ) l
       (𝓝 (∫ x, (dψ : ℝ → ℝ) x * f x ∂μ)) := by
     rw [tendsto_iff_edist_tendsto_0]
-    have hlim := ENNReal.Tendsto.const_mul (a := ‖(dψ : BoundedContinuousFunction ℝ ℝ)‖ₑ)
+    have hlim := ENNReal.Tendsto.const_mul (a := ‖dψ.toBoundedContinuousFunction‖ₑ)
       (hconv _ dψ.hasCompactSupport.isCompact dψ.tsupport_subset) (Or.inr eNorm_ne_top)
     rw [mul_zero] at hlim
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim

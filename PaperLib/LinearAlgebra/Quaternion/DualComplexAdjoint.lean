@@ -22,6 +22,11 @@ representation of dual-quaternion matrices, and the dual quaternionic trace.
   `Matrix.isSimUnitarySimilar_quatDual_iff`, `Matrix.isUnitarySimilar_quatDual_iff`
 * `Matrix.symplecticConj`, `Matrix.dualSymplecticConj`, `Matrix.dualQuatToComplex`,
   `Matrix.quatTrace`, `Matrix.dualQuatTrace`
+
+## References
+
+* Cailing Yao, Bingzhe Hou, Xiaoqi Feng, *Unitary similarity for dual complex matrices and dual
+  quaternion matrices*, arXiv:2610.30060 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

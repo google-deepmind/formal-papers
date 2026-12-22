@@ -409,8 +409,8 @@ theorem trigPolyBohr_apply (a : ℝ →₀ ℂ) (χ : BohrReal) :
     trigPolyBohr a χ = ∑ t ∈ a.support, a t * (χ (-t) : ℂ) := by
   change (Finsupp.linearCombination ℂ
     (fun t : ℝ ↦ PontryaginDual.toContinuousMapℂ (bohrEvalChar t)⁻¹) a) χ = _
-  rw [Finsupp.linearCombination_apply, Finsupp.sum, ContinuousMap.coe_sum]
-  simp only [Finset.sum_apply, ContinuousMap.smul_apply, smul_eq_mul,
+  rw [Finsupp.linearCombination_apply, Finsupp.sum, FunLike.coe_sum]
+  simp only [Finset.sum_apply, smul_apply, smul_eq_mul,
     PontryaginDual.toContinuousMapℂ_apply]
   exact Finset.sum_congr rfl fun t _ ↦ by congr 2; exact (χ.map_neg t).symm
 
@@ -576,7 +576,7 @@ theorem exists_strongDual_fourierStieltjes_indicator_zero :
     { toFun f := ∫ χ, f χ ∂m
       map_add' f g := integral_add (hint f) (hint g)
       map_smul' c f := by
-        simp only [ContinuousMap.smul_apply, smul_eq_mul, RingHom.id_apply]
+        simp only [smul_apply, smul_eq_mul, RingHom.id_apply]
         exact integral_const_mul c _ }
   let μ : StrongDual ℂ C(BohrReal, ℂ) := μ₀.mkContinuous 1 fun f ↦ by
     rw [one_mul]

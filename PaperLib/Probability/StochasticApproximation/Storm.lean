@@ -72,6 +72,12 @@ Reusable probability and optimization infrastructure for momentum-based variance
   `ProbabilityTheory.not_forall_integral_rpow_le_of_one_lt`,
   `ProbabilityTheory.exists_biased_noise_violating_condExp_storm_error_sq_le`: positive and
   sharpness witnesses on `Bool`.
+
+## References
+
+* Wei Jiang, Sifan Yang, Yibo Wang, Lijun Zhang, *Adaptive Variance Reduction for Stochastic
+  Optimization under Weaker Assumptions*, arXiv:2406.01959 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -109,10 +115,9 @@ private lemma measurable_sub_const_borel {E : Type*} [TopologicalSpace E] [Sub E
 
 private lemma memLp_norm_of_memLp {Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
     [SeminormedAddCommGroup E] {f : Ω → E} {p : ℝ≥0∞} (hf : MemLp f p P) :
-    MemLp (fun ω ↦ ‖f ω‖) p P := by
-  rw [MemLp, eLpNorm_congr_eNorm_ae hf.aestronglyMeasurable.norm hf.aestronglyMeasurable
-    (Eventually.of_forall fun _ ↦ eNorm_norm _)]
-  exact hf
+    MemLp (fun ω ↦ ‖f ω‖) p P :=
+  (memLp_congr_eNorm hf.aestronglyMeasurable.norm hf.aestronglyMeasurable
+    (Eventually.of_forall fun _ ↦ eNorm_norm _)).2 hf
 
 /-- **Independent-innovation `L²` pushforward:** if `X` is `m`-measurable, `Z` is independent of
 `m`, `φ : α → 𝓧 → E` is jointly strongly measurable, and `∫ z, ‖φ a z‖ ^ 2 ∂(P.map Z) ≤ M a`

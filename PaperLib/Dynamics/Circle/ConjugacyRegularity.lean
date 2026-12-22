@@ -47,6 +47,12 @@ Lean axioms.
   `Dynamics.weightedTransferOp_circleMulMap_sinTwoPi`,
   `Dynamics.norm_weightedTransferOp_sinCosExpandingMap_le`: linear, affine, and non-linearizable
   analytic witnesses.
+
+## References
+
+* Kostiantyn Drach, Zhi Fu, Vadim Kaloshin, Zhiqiang Li, Carlangelo Liverani, *Normal
+  distribution of Lyapunov exponents of periodic orbits for expanding circle maps*,
+  arXiv:2511.15662 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,27 +112,27 @@ private lemma contDiff_expandingBranch_two {f : UnitAddCircle → UnitAddCircle}
 private lemma expandingBranch_comp_one {f : UnitAddCircle → UnitAddCircle}
     (hf : IsExpandingCircleMap 2 f) (n : ℕ) (i : Fin (expandingDeg f))
     (k : Fin (expandingDeg f ^ n)) (x : ℝ) :
-    expandingBranch (circleMapLift f) n k.1 (expandingBranch (circleMapLift f) 1 i.1 x) =
-      expandingBranch (circleMapLift f) (n + 1) (i.1 + expandingDeg f * k.1) x := by
+    expandingBranch (circleMapLift f) n k.val (expandingBranch (circleMapLift f) 1 i.val x) =
+      expandingBranch (circleMapLift f) (n + 1) (i.val + expandingDeg f * k.val) x := by
   have hF := isCircleMapLift_circleMapLift hf.continuous; have hd := hf.one_lt_deriv_circleMapLift
   refine ((bijective_of_one_lt_deriv hd).iterate (n + 1)).1 ?_
   rw [iterate_expandingBranch hd (n + 1) _ x, Function.iterate_succ_apply',
-    iterate_expandingBranch hd n k.1 _, show (k.1 : ℝ) = ((k.1 : ℤ) : ℝ) by norm_cast,
-    hF.map_add_int_eq_add_mul_degree _ (k.1 : ℤ), ← hF.circleMapDegree_eq,
-    ← hf.coe_expandingDeg, show circleMapLift f (expandingBranch (circleMapLift f) 1 i.1 x) =
-      x + (i.1 : ℝ) by simpa using iterate_expandingBranch hd 1 i.1 x]; push_cast; ring
+    iterate_expandingBranch hd n k.val _, show (k.val : ℝ) = ((k.val : ℤ) : ℝ) by norm_cast,
+    hF.map_add_int_eq_add_mul_degree _ (k.val : ℤ), ← hF.circleMapDegree_eq,
+    ← hf.coe_expandingDeg, show circleMapLift f (expandingBranch (circleMapLift f) 1 i.val x) =
+      x + (i.val : ℝ) by simpa using iterate_expandingBranch hd 1 i.val x]; push_cast; ring
 
 private lemma deriv_expandingBranch_comp_one {f : UnitAddCircle → UnitAddCircle}
     (hf : IsExpandingCircleMap 2 f) (n : ℕ) (i : Fin (expandingDeg f))
     (k : Fin (expandingDeg f ^ n)) (x : ℝ) :
-    deriv (expandingBranch (circleMapLift f) n k.1)
-        (expandingBranch (circleMapLift f) 1 i.1 x) *
-        deriv (expandingBranch (circleMapLift f) 1 i.1) x =
-      deriv (expandingBranch (circleMapLift f) (n + 1) (i.1 + expandingDeg f * k.1)) x := by
-  have hc := (deriv_comp x ((contDiff_expandingBranch_two hf n k.1).differentiable (by decide) _)
-    ((contDiff_expandingBranch_two hf 1 i.1).differentiable (by decide) x)).symm
-  rwa [show expandingBranch (circleMapLift f) n k.1 ∘ expandingBranch (circleMapLift f) 1 i.1 =
-    expandingBranch (circleMapLift f) (n + 1) (i.1 + expandingDeg f * k.1) from
+    deriv (expandingBranch (circleMapLift f) n k.val)
+        (expandingBranch (circleMapLift f) 1 i.val x) *
+        deriv (expandingBranch (circleMapLift f) 1 i.val) x =
+      deriv (expandingBranch (circleMapLift f) (n + 1) (i.val + expandingDeg f * k.val)) x := by
+  have hc := (deriv_comp x ((contDiff_expandingBranch_two hf n k.val).differentiable (by decide) _)
+    ((contDiff_expandingBranch_two hf 1 i.val).differentiable (by decide) x)).symm
+  rwa [show expandingBranch (circleMapLift f) n k.val ∘ expandingBranch (circleMapLift f) 1 i.val =
+    expandingBranch (circleMapLift f) (n + 1) (i.val + expandingDeg f * k.val) from
     funext (expandingBranch_comp_one hf n i k)] at hc
 
 private lemma deriv_expandingBranch_le_pow {f : UnitAddCircle → UnitAddCircle}
@@ -161,21 +167,21 @@ private lemma abs_deriv_deriv_expandingBranch_le {f : UnitAddCircle → UnitAddC
 
 private noncomputable def rawWeightedSum (f : UnitAddCircle → UnitAddCircle) (k : ℕ)
     (φ : ℝ → ℝ) (x : ℝ) : ℝ :=
-  ∑ j : Fin (expandingDeg f), (deriv (expandingBranch (circleMapLift f) 1 j.1) x) ^ (k + 1) *
-    φ (expandingBranch (circleMapLift f) 1 j.1 x)
+  ∑ j : Fin (expandingDeg f), (deriv (expandingBranch (circleMapLift f) 1 j.val) x) ^ (k + 1) *
+    φ (expandingBranch (circleMapLift f) 1 j.val x)
 
 private noncomputable def rawWeightedRemStep (f : UnitAddCircle → UnitAddCircle) (k : ℕ)
     (φ : ℝ → ℝ) (x : ℝ) : ℝ :=
   ∑ j : Fin (expandingDeg f), (k + 1 : ℝ) *
-    (deriv (expandingBranch (circleMapLift f) 1 j.1) x) ^ k *
-    deriv (deriv (expandingBranch (circleMapLift f) 1 j.1)) x *
-    φ (expandingBranch (circleMapLift f) 1 j.1 x)
+    (deriv (expandingBranch (circleMapLift f) 1 j.val) x) ^ k *
+    deriv (deriv (expandingBranch (circleMapLift f) 1 j.val)) x *
+    φ (expandingBranch (circleMapLift f) 1 j.val x)
 
 private lemma rawWeightedSum_iterate_apply {f : UnitAddCircle → UnitAddCircle}
     (hf : IsExpandingCircleMap 2 f) (k n : ℕ) (φ : ℝ → ℝ) (x : ℝ) :
     (rawWeightedSum f k)^[n] φ x = ∑ j : Fin (expandingDeg f ^ n),
-      (deriv (expandingBranch (circleMapLift f) n j.1) x) ^ (k + 1) *
-        φ (expandingBranch (circleMapLift f) n j.1 x) := by
+      (deriv (expandingBranch (circleMapLift f) n j.val) x) ^ (k + 1) *
+        φ (expandingBranch (circleMapLift f) n j.val x) := by
   induction n generalizing x with
   | zero => rw [Function.iterate_zero_apply, pow_zero, Fin.sum_univ_one, Fin.val_zero,
       expandingBranch_zero_zero f]; simp
@@ -203,16 +209,16 @@ private lemma periodic_rawWeightedSum_of_periodic {f : UnitAddCircle → UnitAdd
   have hF := isCircleMapLift_circleMapLift hf.continuous
   let ψc : UnitAddCircle → ℝ := fun p ↦ (circleDeriv f p)⁻¹ ^ (k + 1) * hφ.lift p
   have hrew (u : ℝ) : rawWeightedSum f k φ u = ∑ j : Fin (expandingDeg f),
-      ψc ((expandingBranch (circleMapLift f) 1 j.1 u : ℝ) : UnitAddCircle) :=
+      ψc ((expandingBranch (circleMapLift f) 1 j.val u : ℝ) : UnitAddCircle) :=
     Finset.sum_congr rfl fun j _ ↦ by simp only [ψc, hφ.lift_coe,
-      deriv_expandingBranch_eq_inv_circleDeriv hf 1 j.1 u, Function.iterate_one]
+      deriv_expandingBranch_eq_inv_circleDeriv hf 1 j.val u, Function.iterate_one]
   rw [hrew (x + 1), hrew x, ← sum_preimage_singleton_eq hf hF (x + 1) ψc,
     ← sum_preimage_singleton_eq hf hF x ψc, AddCircle.coe_add_period]
 
 private lemma contDiff_rawWeightedSum {f : UnitAddCircle → UnitAddCircle}
     (hf : IsExpandingCircleMap 2 f) (k : ℕ) (η : CircleC1VectorField) :
     ContDiff ℝ 1 (rawWeightedSum f k ⇑η) := ContDiff.sum fun j _ ↦ by
-  have hbr := contDiff_expandingBranch_two hf 1 j.1
+  have hbr := contDiff_expandingBranch_two hf 1 j.val
   exact (((contDiff_succ_iff_deriv.mp (hbr : ContDiff ℝ ((1 : ℕ) + 1 : ℕ∞ω) _)).2.2).pow
     (k + 1)).mul (η.contDiff.comp (hbr.of_le (by decide)))
 
@@ -240,10 +246,10 @@ private lemma hasDerivAt_rawWeightedSum {f : UnitAddCircle → UnitAddCircle}
     HasDerivAt (rawWeightedSum f k φ)
       (rawWeightedSum f (k + 1) (deriv φ) x + rawWeightedRemStep f k φ x) x := by
   have hsum := HasDerivAt.fun_sum (u := Finset.univ)
-    fun (j : Fin (expandingDeg f)) _ ↦ hasDerivAt_weightedTerm hf k 1 j.1 hφ x
+    fun (j : Fin (expandingDeg f)) _ ↦ hasDerivAt_weightedTerm hf k 1 j.val hφ x
   change HasDerivAt (fun u ↦ ∑ j : Fin (expandingDeg f),
-    (deriv (expandingBranch (circleMapLift f) 1 j.1) u) ^ (k + 1) *
-      φ (expandingBranch (circleMapLift f) 1 j.1 u)) _ x
+    (deriv (expandingBranch (circleMapLift f) 1 j.val) u) ^ (k + 1) *
+      φ (expandingBranch (circleMapLift f) 1 j.val u)) _ x
   convert hsum using 1; simp only [rawWeightedSum, rawWeightedRemStep, Finset.sum_add_distrib]
 
 private lemma abs_rawWeightedSum_iterate_le {f : UnitAddCircle → UnitAddCircle}
@@ -255,10 +261,10 @@ private lemma abs_rawWeightedSum_iterate_le {f : UnitAddCircle → UnitAddCircle
   rw [rawWeightedSum_iterate_apply hf k n φ x]
   refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum
     (g := fun j : Fin (expandingDeg f ^ n) ↦ (circleMinExpansion f)⁻¹ ^ (k * n) * C *
-      deriv (expandingBranch (circleMapLift f) n j.1) x) fun j _ ↦ by
-    have hpos := deriv_expandingBranch_pos hf n j.1 x
+      deriv (expandingBranch (circleMapLift f) n j.val) x) fun j _ ↦ by
+    have hpos := deriv_expandingBranch_pos hf n j.val x
     rw [abs_mul, abs_pow, abs_of_pos hpos, pow_succ, mul_assoc]
-    exact (mul_le_mul (pow_deriv_expandingBranch_le hf k n j.1 x) (mul_le_mul_of_nonneg_left
+    exact (mul_le_mul (pow_deriv_expandingBranch_le hf k n j.val x) (mul_le_mul_of_nonneg_left
       (hφ _) hpos.le) (by positivity) (by positivity)).trans_eq (by ring)).trans ?_)
   rw [← Finset.mul_sum]; exact (mul_le_mul_of_nonneg_left
     (sum_deriv_expandingBranch_le hf n x) (by positivity)).trans_eq (by ring)
@@ -273,18 +279,18 @@ private lemma norm_rawWeightedSum_iterate_c1_le {f : UnitAddCircle → UnitAddCi
   refine ⟨fun x ↦ abs_rawWeightedSum_iterate_le hf k n (norm_nonneg η) η.abs_apply_le_norm x,
     fun x ↦ ?_⟩
   rw [funext (rawWeightedSum_iterate_apply hf k n ⇑η), (HasDerivAt.fun_sum (u := Finset.univ)
-    fun j _ ↦ hasDerivAt_weightedTerm hf k n j.1 η.differentiable_coe x).deriv]
+    fun j _ ↦ hasDerivAt_weightedTerm hf k n j.val η.differentiable_coe x).deriv]
   have hlam := one_lt_circleMinExpansion hf; have hD := expandingDistortionConst_nonneg f
   have hlam_inv_le : (circleMinExpansion f)⁻¹ ^ n ≤ 1 :=
     pow_le_one₀ (inv_pos.mpr (zero_lt_one.trans hlam)).le (inv_lt_one_of_one_lt₀ hlam).le
   refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum
     (g := fun j : Fin (expandingDeg f ^ n) ↦
       ((k + 1 : ℝ) * expandingDistortionConst f + 1) * (circleMinExpansion f)⁻¹ ^ (k * n) *
-        ‖η‖ * deriv (expandingBranch (circleMapLift f) n j.1) x) fun j _ ↦ by
-    set ψ := expandingBranch (circleMapLift f) n j.1
-    have hpos := deriv_expandingBranch_pos hf n j.1 x
-    have hpow := pow_deriv_expandingBranch_le hf k n j.1 x
-    have hd1 : deriv ψ x ≤ 1 := (deriv_expandingBranch_le_pow hf n j.1 x).trans hlam_inv_le
+        ‖η‖ * deriv (expandingBranch (circleMapLift f) n j.val) x) fun j _ ↦ by
+    set ψ := expandingBranch (circleMapLift f) n j.val
+    have hpos := deriv_expandingBranch_pos hf n j.val x
+    have hpow := pow_deriv_expandingBranch_le hf k n j.val x
+    have hd1 : deriv ψ x ≤ 1 := (deriv_expandingBranch_le_pow hf n j.val x).trans hlam_inv_le
     refine (abs_add_le _ _).trans ?_
     rw [abs_mul, abs_pow, abs_of_pos hpos, abs_mul, abs_mul, abs_mul, abs_pow,
       abs_of_pos (by positivity : (0 : ℝ) < k + 1), abs_of_pos hpos,
@@ -293,7 +299,7 @@ private lemma norm_rawWeightedSum_iterate_c1_le {f : UnitAddCircle → UnitAddCi
         (mul_le_mul_of_nonneg_left (η.abs_deriv_le_norm (ψ x)) hpos.le) (by positivity)
         (by positivity),
       mul_le_mul (mul_le_mul_of_nonneg_left hpow (by positivity : (0 : ℝ) ≤ k + 1))
-        (mul_le_mul (abs_deriv_deriv_expandingBranch_le hf n j.1 x) (η.abs_apply_le_norm (ψ x))
+        (mul_le_mul (abs_deriv_deriv_expandingBranch_le hf n j.val x) (η.abs_apply_le_norm (ψ x))
           (abs_nonneg _) (by positivity)) (by positivity) (by positivity)]).trans ?_)
   rw [← Finset.mul_sum]; exact (mul_le_mul_of_nonneg_left
     (sum_deriv_expandingBranch_le hf n x) (by positivity)).trans_eq (by ring)
@@ -332,8 +338,8 @@ theorem weightedTransferOp_of_not_isExpandingCircleMap {f : UnitAddCircle → Un
 theorem weightedTransferOp_apply {f : UnitAddCircle → UnitAddCircle}
     (hf : IsExpandingCircleMap 2 f) (k : ℕ) (η : CircleC1VectorField) (x : ℝ) :
     weightedTransferOp f k η x = ∑ j : Fin (expandingDeg f),
-      (deriv (expandingBranch (circleMapLift f) 1 j.1) x) ^ (k + 1) *
-        η (expandingBranch (circleMapLift f) 1 j.1 x) := by
+      (deriv (expandingBranch (circleMapLift f) 1 j.val) x) ^ (k + 1) *
+        η (expandingBranch (circleMapLift f) 1 j.val x) := by
   rw [weightedTransferOp, dite_eq_left_of_eq_true (eq_true hf)]; rfl
 
 /-- Definitional characterization of `Dynamics.weightedTransferOp`. -/
@@ -342,8 +348,8 @@ lemma weightedTransferOp_def (f : UnitAddCircle → UnitAddCircle) (k : ℕ)
     weightedTransferOp f k η x =
       @dite _ (IsExpandingCircleMap 2 f) (Classical.propDecidable _)
         (fun _ ↦ ∑ j : Fin (expandingDeg f),
-          (deriv (expandingBranch (circleMapLift f) 1 j.1) x) ^ (k + 1) *
-            η (expandingBranch (circleMapLift f) 1 j.1 x))
+          (deriv (expandingBranch (circleMapLift f) 1 j.val) x) ^ (k + 1) *
+            η (expandingBranch (circleMapLift f) 1 j.val x))
         (fun _ ↦ 0) := by
   by_cases hf : IsExpandingCircleMap 2 f
   · rw [dite_eq_left_of_eq_true (eq_true hf), weightedTransferOp_apply hf]
@@ -363,8 +369,8 @@ private lemma weightedTransferOp_iterate_coe_eq {f : UnitAddCircle → UnitAddCi
 theorem weightedTransferOp_iterate_apply {f : UnitAddCircle → UnitAddCircle}
     (hf : IsExpandingCircleMap 2 f) (k n : ℕ) (η : CircleC1VectorField) (x : ℝ) :
     (weightedTransferOp f k)^[n] η x = ∑ j : Fin (expandingDeg f ^ n),
-      (deriv (expandingBranch (circleMapLift f) n j.1) x) ^ (k + 1) *
-        η (expandingBranch (circleMapLift f) n j.1 x) := by
+      (deriv (expandingBranch (circleMapLift f) n j.val) x) ^ (k + 1) *
+        η (expandingBranch (circleMapLift f) n j.val x) := by
   rw [weightedTransferOp_iterate_coe_eq hf k n η, rawWeightedSum_iterate_apply hf k n ⇑η x]
 
 /-- Uniform $C^1$-contraction bound for iterates of `weightedTransferOp f k`:
@@ -468,10 +474,10 @@ private lemma contDiff_branch_rem_decomp {m : ℕ} (hm : 2 ≤ m)
       rw [iteratedDeriv_succ]; dsimp only [R']; linarith [hU]
     have hrem_cd : ContDiff ℝ ((k - j : ℕ) : ℕ∞ω)
         (rawWeightedRemStep f j (iteratedDeriv j (deriv Ψ))) := ContDiff.sum fun i _ ↦ by
-      set ψ := expandingBranch (circleMapLift f) 1 i.1
+      set ψ := expandingBranch (circleMapLift f) 1 i.val
       have hψ : ContDiff ℝ ((k + 2 : ℕ) : ℕ∞ω) ψ := contDiff_expandingBranch
         (by exact_mod_cast (by omega : k + 2 ≠ 0))
-        hf_k2.contDiff_circleMapLift hf_k2.one_lt_deriv_circleMapLift 1 i.1
+        hf_k2.contDiff_circleMapLift hf_k2.one_lt_deriv_circleMapLift 1 i.val
       have hψ1 := (contDiff_succ_iff_deriv.mp (by exact_mod_cast hψ :
         ContDiff ℝ (((k + 1 : ℕ) : ℕ∞ω) + 1) ψ)).2.2
       have hψ2 := (contDiff_succ_iff_deriv.mp (by exact_mod_cast hψ1 :
@@ -573,7 +579,7 @@ private lemma tendstoUniformly_jacobianSum_of_two {r : ℕ∞ω} {f : UnitAddCir
     (hΨ_pos : ∀ x : ℝ, 0 < deriv Ψ x)
     (hΨ_eq : ∀ x : ℝ, Ψ (circleMapLift f x) = (expandingDeg f : ℝ) * Ψ x) :
     TendstoUniformly (fun n : ℕ ↦ fun x : ℝ ↦
-      ∑ j : Fin (expandingDeg f ^ n), deriv (expandingBranch (circleMapLift f) n j.1) x)
+      ∑ j : Fin (expandingDeg f ^ n), deriv (expandingBranch (circleMapLift f) n j.val) x)
       (deriv Ψ) atTop := by
   have hg_cd : ContDiff ℝ 1 (deriv Ψ) :=
     (contDiff_succ_iff_deriv.mp (hΨ_cd : ContDiff ℝ ((1 : ℕ) + 1 : ℕ∞ω) Ψ)).2.2
@@ -584,18 +590,18 @@ private lemma tendstoUniformly_jacobianSum_of_two {r : ℕ∞ω} {f : UnitAddCir
   have hK : (0 : ℝ) < expandingDeg f := by linarith
   let c : ℝ := ∫ p : UnitAddCircle, invG.toCircle p ∂(expandingCircleMME f)
   have hdecomp (n : ℕ) (hn : 1 ≤ n) (x : ℝ) :
-      (∑ j : Fin (expandingDeg f ^ n), deriv (expandingBranch (circleMapLift f) n j.1) x) -
+      (∑ j : Fin (expandingDeg f ^ n), deriv (expandingBranch (circleMapLift f) n j.val) x) -
         c * deriv Ψ x =
       deriv Ψ x * (((expandingDeg f : ℝ)⁻¹ ^ n • (expandingSpectralRem f)^[n] invG) x) := by
     have hjac : (∑ j : Fin (expandingDeg f ^ n),
-          deriv (expandingBranch (circleMapLift f) n j.1) x) =
+          deriv (expandingBranch (circleMapLift f) n j.val) x) =
         deriv Ψ x * (((expandingDeg f : ℝ)⁻¹ ^ n • (expandingTransferOp f)^[n] invG) x) := by
       rw [CircleC1VectorField.smul_apply, expandingTransferOp_iterate_apply hf2, Finset.mul_sum,
         Finset.mul_sum]; refine Finset.sum_congr rfl fun j _ ↦ ?_
       simp only [invG, gField, CircleC1VectorField.inv_apply, CircleC1VectorField.coe_mk, inv_pow]
       field_simp [(hΨ_pos _).ne', (pow_pos hK n).ne']; rw [mul_right_comm]
       exact (eq_div_iff (pow_pos hK n).ne').mp
-        (deriv_expandingBranch_mul_deriv_lift hf hΨ_cd hΨ_per hΨ_eq n j.1 x)
+        (deriv_expandingBranch_mul_deriv_lift hf hΨ_cd hΨ_per hΨ_eq n j.val x)
     rw [hjac, expandingTransferOp_iterate_eq f hn invG, smul_add, CircleC1VectorField.add_apply,
       expandingSpectralProj_apply hf2 invG, smul_smul, inv_pow,
       inv_mul_cancel₀ (pow_ne_zero n hK.ne'), one_smul, CircleC1VectorField.const_apply]
@@ -608,10 +614,10 @@ private lemma tendstoUniformly_jacobianSum_of_two {r : ℕ∞ω} {f : UnitAddCir
         (by decide) x).hasDerivAt) (hg_cd.continuous.intervalIntegrable 0 1),
         show (1 : ℝ) = 0 + 1 by norm_num, hΨ_per 0]; ring
     have hint_L : ∫ x in (0 : ℝ)..1, ((∑ j : Fin (expandingDeg f ^ n),
-        deriv (expandingBranch (circleMapLift f) n j.1) x) - c * deriv Ψ x) = 1 - c := by
+        deriv (expandingBranch (circleMapLift f) n j.val) x) - c * deriv Ψ x) = 1 - c := by
       rw [intervalIntegral.integral_sub ((continuous_finsetSum _ fun j _ ↦
         (contDiff_expandingBranch one_ne_zero (hf.contDiff_circleMapLift.of_le hf.one_le)
-          hf.one_lt_deriv_circleMapLift n j.1).continuous_deriv_one).intervalIntegrable 0 1)
+          hf.one_lt_deriv_circleMapLift n j.val).continuous_deriv_one).intervalIntegrable 0 1)
         ((hg_cd.continuous.const_mul c).intervalIntegrable 0 1),
         sum_deriv_expandingBranch_eq_one_integral hf n,
         intervalIntegral.integral_const_mul, hint_g, mul_one]
@@ -1107,7 +1113,7 @@ private lemma norm_deriv_complexBranch_le_aux {f : UnitAddCircle → UnitAddCirc
 private lemma norm_sum_deriv_complexBranch_le {f : UnitAddCircle → UnitAddCircle}
     (hf : IsExpandingCircleMap ω f) (d : ComplexStripData f) (n : ℕ) {w : ℂ}
     (hw : |w.im| < stripWidth d) :
-    ‖∑ j : Fin (expandingDeg f ^ n), deriv (complexBranch hf d n j.1) w‖ ≤
+    ‖∑ j : Fin (expandingDeg f ^ n), deriv (complexBranch hf d n j.val) w‖ ≤
       Real.exp ((d.M₂ / d.lam₁) * (d.lam₁ - 1)⁻¹ * stripWidth d +
         expandingDistortionConst f) := by
   have hM₂ := d.M₂_nn; have hlam : 0 < d.lam₁ := zero_lt_one.trans d.one_lt_lam₁
@@ -1119,10 +1125,10 @@ private lemma norm_sum_deriv_complexBranch_le {f : UnitAddCircle → UnitAddCirc
       Complex.norm_real, Complex.norm_I, mul_one, Real.norm_eq_abs]; exact hw.le
   have hf2 := hf.mono_regularity (r₁ := 2) (by decide) le_top; rw [Real.exp_add]
   refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun j _ ↦
-    (norm_deriv_complexBranch_le_aux hf d n j.1 j.isLt w hw w.re).trans
+    (norm_deriv_complexBranch_le_aux hf d n j.val j.isLt w hw w.re).trans
       (mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr (mul_le_mul (mul_le_mul_of_nonneg_left
         hgeom (by positivity)) hnorm_w (norm_nonneg _) (by positivity)))
-        (deriv_expandingBranch_pos hf2 n j.1 w.re).le)).trans ?_)
+        (deriv_expandingBranch_pos hf2 n j.val w.re).le)).trans ?_)
   rw [← Finset.mul_sum]; exact mul_le_mul_of_nonneg_left
     (sum_deriv_expandingBranch_le hf2 n w.re) (by positivity)
 
@@ -1146,11 +1152,11 @@ private lemma contDiff_conjLift_omega {f : UnitAddCircle → UnitAddCircle}
   let M : ℝ := Real.exp ((d.M₂ / d.lam₁) * (d.lam₁ - 1)⁻¹ * stripWidth d +
     expandingDistortionConst f); have hM0 : 0 < M := Real.exp_pos _
   let A : ℕ → ℂ → ℂ := fun n z ↦
-    ∑ j : Fin (expandingDeg f ^ n), deriv (complexBranch hf d n j.1) z
+    ∑ j : Fin (expandingDeg f ^ n), deriv (complexBranch hf d n j.val) z
   let aFn : ℕ → ℝ → ℝ := fun n x ↦
-    ∑ j : Fin (expandingDeg f ^ n), deriv (expandingBranch (circleMapLift f) n j.1) x
+    ∑ j : Fin (expandingDeg f ^ n), deriv (expandingBranch (circleMapLift f) n j.val) x
   have hA_diff (n : ℕ) : DifferentiableOn ℂ (A n) S := DifferentiableOn.fun_sum fun j _ ↦
-    ((differentiableOn_complexBranch hf d n j.1).analyticOnNhd
+    ((differentiableOn_complexBranch hf d n j.val).analyticOnNhd
       (isOpen_imStrip (stripWidth d))).deriv.differentiableOn
   have hcb_sub : Metric.closedBall (x₀ : ℂ) R ⊆ S := fun z hz ↦
     ((by simpa using Complex.abs_im_le_norm (z - (x₀ : ℂ)) : |z.im| ≤ ‖z - (x₀ : ℂ)‖).trans
@@ -1158,9 +1164,9 @@ private lemma contDiff_conjLift_omega {f : UnitAddCircle → UnitAddCircle}
   have hA_real (n : ℕ) (x : ℝ) : A n (x : ℂ) = (aFn n x : ℂ) := by
     simp only [A, aFn, Complex.ofReal_sum]
     exact Finset.sum_congr rfl fun j _ ↦ deriv_complex_ofReal_eq (isOpen_imStrip (stripWidth d))
-      (differentiableOn_complexBranch hf d n j.1) ((contDiff_expandingBranch (r := 1) one_ne_zero
+      (differentiableOn_complexBranch hf d n j.val) ((contDiff_expandingBranch (r := 1) one_ne_zero
         (hf.contDiff_circleMapLift.of_le hf.one_le) hf.one_lt_deriv_circleMapLift n
-        j.1).differentiable one_ne_zero) (complexBranch_real hf d n j.1 j.isLt) x
+        j.val).differentiable one_ne_zero) (complexBranch_real hf d n j.val j.isLt) x
       (by simpa [S] using hsw_pos)
   have hcauchy_An (n k : ℕ) : ‖iteratedDeriv k (A n) (x₀ : ℂ)‖ ≤ k.factorial * M / R ^ k :=
     Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le k hR_pos ((hA_diff n).mono

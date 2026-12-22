@@ -39,6 +39,11 @@ equivalence, and spectral-idempotent uniqueness; and exhibits complex algebra an
   `isDrazinInvertible_peirce_tfae`, `eq_drazinSpectralIdempotent_of_isUnit_add`.
 * `drazinSpectralIdempotent_complex_prod_one_zero`, `complexProdNilpotentEnd`,
   `complexRightShiftEnd`, `not_isDrazinInvertible_complexRightShiftEnd`.
+
+## References
+
+* Huanyin Chen, Dayong Liu, Marjan Sheibani, *Group invertibility of the sum in rings and its
+  applications*, arXiv:2203.07582 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -686,21 +691,21 @@ theorem isDrazinInvertible_peirce_tfae (a : A) :
     rintro ⟨p, hp, hcp, hnil, hc⟩
     have hnil' : IsNilpotent (a * p) := by rwa [← hcp.eq, mul_assoc, hp.eq] at hnil
     rcases hc with ⟨wu, hwu⟩
-    let w : A := (↑wu⁻¹ : hp.one_sub.Corner).1
+    let w : A := (↑wu⁻¹ : hp.one_sub.Corner).val
     have h1pw : (1 - p) * w = w := hp.one_sub.mul_corner_val ↑wu⁻¹
     have hw1p : w * (1 - p) = w := hp.one_sub.corner_val_mul ↑wu⁻¹
     have hpw : p * w = 0 := by rw [← h1pw, ← mul_assoc, hp.mul_one_sub_self, zero_mul]
     have hwp : w * p = 0 := by rw [← hw1p, mul_assoc, hp.one_sub_mul_self, mul_zero]
     have hcp' : Commute a (1 - p) := (Commute.one_right a).sub_right hcp
     have hw₁ : a * w = 1 - p := by
-      have hmul : (hp.one_sub.compress a).1 * w = 1 - p := by
+      have hmul : (hp.one_sub.compress a).val * w = 1 - p := by
         simpa only [hwu, IsIdempotentElem.Corner.val_mul, IsIdempotentElem.Corner.val_one] using
           congrArg Subtype.val (Units.mul_inv wu)
       rw [IsIdempotentElem.val_compress, hcp'.symm.eq, mul_assoc a (1 - p) (1 - p),
         hp.one_sub.eq, mul_assoc, h1pw] at hmul
       exact hmul
     have hw₂ : w * a = 1 - p := by
-      have hmul : w * (hp.one_sub.compress a).1 = 1 - p := by
+      have hmul : w * (hp.one_sub.compress a).val = 1 - p := by
         simpa only [hwu, IsIdempotentElem.Corner.val_mul, IsIdempotentElem.Corner.val_one] using
           congrArg Subtype.val (Units.inv_mul wu)
       rw [IsIdempotentElem.val_compress, mul_assoc (1 - p) a (1 - p), ← hcp'.symm.eq,

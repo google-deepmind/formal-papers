@@ -7,6 +7,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.ContinuousMap.Basic
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ParametricIntegral
@@ -49,6 +50,11 @@ $\{t \mapsto e^{-c(t - \omega)^2} : \omega \in \Omega\}$ on $[a, b]$ ($a < b$, $
   `Gabor.dense_span_gaussian_translate_Icc_nat`,
   `Gabor.not_dense_span_gaussian_translate_Icc_two_pow`: Gaussian translates, divergence shift
   invariance, Zalik's theorem, and dense/non-dense witnesses.
+
+## References
+
+* Matthias Wellershoff, *Injectivity of sampled Gabor phase retrieval in spaces with general
+  integrability conditions*, arXiv:2112.10136 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -283,7 +289,7 @@ private lemma norm_weierstrassFactor_le_exp {ω : ℝ} (hω : ω ≠ 0) (z : ℂ
   have h1 : ‖sincSinh |ω|⁻¹ z‖ ^ 9 ≤ Real.exp (9 * |ω|⁻¹ * ‖z‖) := by
     calc ‖sincSinh |ω|⁻¹ z‖ ^ 9 ≤ (Real.exp (|ω|⁻¹ * ‖z‖)) ^ 9 :=
           pow_le_pow_left₀ (norm_nonneg _) (norm_sincSinh_le (inv_nonneg.mpr habs_pos.le) z) 9
-      _ = Real.exp (9 * |ω|⁻¹ * ‖z‖) := by rw [← Real.exp_nat_mul]; ring_nf
+      _ = Real.exp (9 * |ω|⁻¹ * ‖z‖) := by rw [← Real.exp_natCast_mul]; ring_nf
   have h2 : ‖1 - z / (ω : ℂ)‖ ≤ Real.exp (|ω|⁻¹ * ‖z‖) := by
     have hsub : ‖1 - z / (ω : ℂ)‖ ≤ 1 + |ω|⁻¹ * ‖z‖ := by
       simpa [norm_div, Complex.norm_real, Real.norm_eq_abs, div_eq_inv_mul] using
@@ -359,9 +365,9 @@ private lemma norm_weierstrassFactor_strip_le {ω X : ℝ} (hX : 0 ≤ X)
       calc z.re * ω⁻¹ ≤ |ω|⁻¹ * |z.re| := by
             rw [← abs_inv, ← abs_mul, mul_comm]; exact le_abs_self _
         _ ≤ 1 / 2 := (mul_le_mul_of_nonneg_left hzX hinv_pos.le).trans hX_half
-    have hexp10 : (Real.exp (1 / 2)) ^ 10 = Real.exp 5 := by rw [← Real.exp_nat_mul]; norm_num
+    have hexp10 : (Real.exp (1 / 2)) ^ 10 = Real.exp 5 := by rw [← Real.exp_natCast_mul]; norm_num
     have hexp5 : Real.exp 5 ≤ 3 ^ 5 := by
-      calc Real.exp 5 = (Real.exp 1) ^ 5 := by rw [← Real.exp_nat_mul]; norm_num
+      calc Real.exp 5 = (Real.exp 1) ^ 5 := by rw [← Real.exp_natCast_mul]; norm_num
         _ ≤ 3 ^ 5 := pow_le_pow_left₀ (Real.exp_pos _).le (by linarith [Real.exp_one_lt_d9]) 5
     rw [weierstrassFactor, norm_mul, norm_pow, norm_mul, ← mul_assoc]
     calc ‖sincSinh |ω|⁻¹ z‖ ^ 9 * ‖1 - z / (ω : ℂ)‖ * ‖Complex.exp (z / (ω : ℂ))‖
@@ -482,49 +488,50 @@ private lemma norm_weierstrassFactor_sub_one_le {ω : ℝ} (hω : ω ≠ 0)
     _ ≤ 21000 * u ^ 2 := by nlinarith [sq_nonneg u]
 
 private noncomputable def weierstrassProd (S : Set ℝ) (z : ℂ) : ℂ :=
-  ∏' ω : S, weierstrassFactor ω.1 z
+  ∏' ω : S, weierstrassFactor ω.val z
 
 private lemma hasProdUniformlyOn_weierstrassProd {S : Set ℝ} (hS0 : ∀ ω ∈ S, ω ≠ 0)
-    (hsum : Summable (fun ω : S ↦ |ω.1|⁻¹)) {R : ℝ} (hR : 0 < R) :
-    HasProdUniformlyOn (fun ω : S ↦ fun z ↦ weierstrassFactor ω.1 z)
+    (hsum : Summable (fun ω : S ↦ |ω.val|⁻¹)) {R : ℝ} (hR : 0 < R) :
+    HasProdUniformlyOn (fun ω : S ↦ fun z ↦ weierstrassFactor ω.val z)
       (weierstrassProd S) (Metric.closedBall 0 R) := by
-  have hconv : HasProdUniformlyOn (fun ω : S ↦ fun z ↦ 1 + (weierstrassFactor ω.1 z - 1))
-      (fun z ↦ ∏' ω : S, (1 + (weierstrassFactor ω.1 z - 1))) (Metric.closedBall 0 R) := by
+  have hconv : HasProdUniformlyOn (fun ω : S ↦ fun z ↦ 1 + (weierstrassFactor ω.val z - 1))
+      (fun z ↦ ∏' ω : S, (1 + (weierstrassFactor ω.val z - 1))) (Metric.closedBall 0 R) := by
     refine Summable.hasProdUniformlyOn_one_add (isCompact_closedBall 0 R)
       (hsum.mul_left (21000 * R ^ 2)) ?_ fun ω ↦
-      ((differentiable_weierstrassFactor ω.1).continuous.sub continuous_const).continuousOn
+      ((differentiable_weierstrassFactor ω.val).continuous.sub continuous_const).continuousOn
     filter_upwards [hsum.tendsto_cofinite_zero.eventually_le_const (lt_min zero_lt_one
       (div_pos one_pos (mul_pos two_pos hR)))] with ω hω z hz
-    have habs_pos : 0 < |ω.1| := abs_pos.mpr (hS0 ω.1 ω.2)
-    have hle1 : |ω.1|⁻¹ ≤ 1 := hω.trans (min_le_left _ _)
-    have hleR : ‖z‖ ≤ |ω.1| / 2 := by
+    have habs_pos : 0 < |ω.val| := abs_pos.mpr (hS0 ω.val ω.property)
+    have hle1 : |ω.val|⁻¹ ≤ 1 := hω.trans (min_le_left _ _)
+    have hleR : ‖z‖ ≤ |ω.val| / 2 := by
       rw [mem_closedBall_zero_iff] at hz
-      have h1 : |ω.1|⁻¹ * (2 * R) ≤ 1 := (mul_le_mul_of_nonneg_right (hω.trans (min_le_right _ _))
+      have h1 : |ω.val|⁻¹ * (2 * R) ≤ 1 := (mul_le_mul_of_nonneg_right (hω.trans (min_le_right _ _))
         (by positivity)).trans (le_of_eq (one_div_mul_cancel (ne_of_gt (mul_pos two_pos hR))))
       rw [inv_mul_le_iff₀ habs_pos] at h1; linarith
     have hzR : ‖z‖ ≤ R := mem_closedBall_zero_iff.mp hz
-    calc ‖weierstrassFactor ω.1 z - 1‖
-        ≤ 21000 * (|ω.1|⁻¹ * ‖z‖) ^ 2 := norm_weierstrassFactor_sub_one_le (hS0 ω.1 ω.2) hleR
-      _ ≤ 21000 * R ^ 2 * (|ω.1|⁻¹ * |ω.1|⁻¹) := by
-          have : (|ω.1|⁻¹ * ‖z‖) ^ 2 ≤ (|ω.1|⁻¹ * R) ^ 2 := by gcongr
+    calc ‖weierstrassFactor ω.val z - 1‖
+        ≤ 21000 * (|ω.val|⁻¹ * ‖z‖) ^ 2 :=
+          norm_weierstrassFactor_sub_one_le (hS0 ω.val ω.property) hleR
+      _ ≤ 21000 * R ^ 2 * (|ω.val|⁻¹ * |ω.val|⁻¹) := by
+          have : (|ω.val|⁻¹ * ‖z‖) ^ 2 ≤ (|ω.val|⁻¹ * R) ^ 2 := by gcongr
           nlinarith
-      _ ≤ 21000 * R ^ 2 * |ω.1|⁻¹ := by
-          have : |ω.1|⁻¹ * |ω.1|⁻¹ ≤ 1 * |ω.1|⁻¹ := by gcongr
+      _ ≤ 21000 * R ^ 2 * |ω.val|⁻¹ := by
+          have : |ω.val|⁻¹ * |ω.val|⁻¹ ≤ 1 * |ω.val|⁻¹ := by gcongr
           nlinarith [sq_nonneg R]
-  have hfn : (fun ω : S ↦ fun z ↦ 1 + (weierstrassFactor ω.1 z - 1)) =
-      fun ω : S ↦ fun z ↦ weierstrassFactor ω.1 z := by ext ω z; ring
-  have heq : (fun z ↦ ∏' ω : S, (1 + (weierstrassFactor ω.1 z - 1))) = weierstrassProd S := by
+  have hfn : (fun ω : S ↦ fun z ↦ 1 + (weierstrassFactor ω.val z - 1)) =
+      fun ω : S ↦ fun z ↦ weierstrassFactor ω.val z := by ext ω z; ring
+  have heq : (fun z ↦ ∏' ω : S, (1 + (weierstrassFactor ω.val z - 1))) = weierstrassProd S := by
     ext z; simp only [weierstrassProd, add_sub_cancel]
   rwa [hfn, heq] at hconv
 
 private lemma differentiable_weierstrassProd {S : Set ℝ} (hS0 : ∀ ω ∈ S, ω ≠ 0)
-    (hsum : Summable (fun ω : S ↦ |ω.1|⁻¹)) : Differentiable ℂ (weierstrassProd S) := by
+    (hsum : Summable (fun ω : S ↦ |ω.val|⁻¹)) : Differentiable ℂ (weierstrassProd S) := by
   intro z₀
   have hp := hasProdUniformlyOn_iff_tendstoUniformlyOn.mp
     (hasProdUniformlyOn_weierstrassProd hS0 hsum
       (add_pos_of_nonneg_of_pos (norm_nonneg z₀) two_pos))
   have htend :
-      TendstoLocallyUniformlyOn (fun F : Finset S ↦ fun z ↦ ∏ ω ∈ F, weierstrassFactor ω.1 z)
+      TendstoLocallyUniformlyOn (fun F : Finset S ↦ fun z ↦ ∏ ω ∈ F, weierstrassFactor ω.val z)
         (weierstrassProd S) (SummationFilter.unconditional S).filter (Metric.ball z₀ 1) :=
     (hp.mono fun z hz ↦ by
       rw [mem_ball, dist_eq_norm] at hz; rw [mem_closedBall_zero_iff]
@@ -533,24 +540,24 @@ private lemma differentiable_weierstrassProd {S : Set ℝ} (hS0 : ∀ ω ∈ S, 
         _ ≤ ‖z₀‖ + 2 := by linarith).tendstoLocallyUniformlyOn
   refine (htend.differentiableOn (Eventually.of_forall fun F ↦ ?_)
     Metric.isOpen_ball).differentiableAt (Metric.ball_mem_nhds z₀ zero_lt_one)
-  have hdiffF : Differentiable ℂ (fun z ↦ ∏ ω ∈ F, weierstrassFactor ω.1 z) := by
+  have hdiffF : Differentiable ℂ (fun z ↦ ∏ ω ∈ F, weierstrassFactor ω.val z) := by
     induction F using Finset.induction_on with
     | empty => simp [differentiable_const]
     | insert ω F hω ih =>
       intro z; simp_rw [Finset.prod_insert hω]
-      exact (differentiable_weierstrassFactor ω.1 z).mul (ih z)
+      exact (differentiable_weierstrassFactor ω.val z).mul (ih z)
   exact hdiffF.differentiableOn
 
 private lemma weierstrassProd_eq_zero_of_mem {S : Set ℝ} (hS0 : ∀ ω ∈ S, ω ≠ 0)
-    (hsum : Summable (fun ω : S ↦ |ω.1|⁻¹)) {ω₀ : ℝ} (hω₀ : ω₀ ∈ S) :
+    (hsum : Summable (fun ω : S ↦ |ω.val|⁻¹)) {ω₀ : ℝ} (hω₀ : ω₀ ∈ S) :
     weierstrassProd S (ω₀ : ℂ) = 0 := by
   set R₀ : ℝ := ‖(ω₀ : ℂ)‖ + 1
   have hR₀ : 0 < R₀ := add_pos_of_nonneg_of_pos (norm_nonneg _) zero_lt_one
   have hp := (hasProdUniformlyOn_weierstrassProd hS0 hsum hR₀).hasProd
     (mem_closedBall_zero_iff.mpr (le_add_of_nonneg_right zero_le_one))
-  have hp0 : HasProd (fun ω : S ↦ weierstrassFactor ω.1 (ω₀ : ℂ)) 0 := by
+  have hp0 : HasProd (fun ω : S ↦ weierstrassFactor ω.val (ω₀ : ℂ)) 0 := by
     rw [HasProd, SummationFilter.unconditional_filter]
-    have hev : ∀ᶠ F : Finset S in atTop, (∏ ω ∈ F, weierstrassFactor ω.1 (ω₀ : ℂ)) = 0 :=
+    have hev : ∀ᶠ F : Finset S in atTop, (∏ ω ∈ F, weierstrassFactor ω.val (ω₀ : ℂ)) = 0 :=
       Filter.eventually_atTop.mpr ⟨{⟨ω₀, hω₀⟩}, fun F hF ↦
         Finset.prod_eq_zero (s := F) (i := ⟨ω₀, hω₀⟩) (hF (Finset.mem_singleton_self _))
           (weierstrassFactor_self_eq_zero (hS0 ω₀ hω₀))⟩
@@ -558,33 +565,33 @@ private lemma weierstrassProd_eq_zero_of_mem {S : Set ℝ} (hS0 : ∀ ω ∈ S, 
   exact hp.unique hp0
 
 private lemma weierstrassProd_ofReal_ne_zero {S : Set ℝ} (hS0 : ∀ ω ∈ S, ω ≠ 0)
-    (hsum : Summable (fun ω : S ↦ |ω.1|⁻¹)) {x : ℝ} (hx : x ∉ S) :
+    (hsum : Summable (fun ω : S ↦ |ω.val|⁻¹)) {x : ℝ} (hx : x ∉ S) :
     weierstrassProd S (x : ℂ) ≠ 0 := by
-  let a : S → ℂ := fun ω ↦ weierstrassFactor ω.1 (x : ℂ)
+  let a : S → ℂ := fun ω ↦ weierstrassFactor ω.val (x : ℂ)
   have ha_ne : ∀ ω : S, a ω ≠ 0 := fun ω ↦
-    weierstrassFactor_ofReal_ne_zero (hS0 ω.1 ω.2) (fun h ↦ hx (h ▸ ω.2))
+    weierstrassFactor_ofReal_ne_zero (hS0 ω.val ω.property) (fun h ↦ hx (h ▸ ω.property))
   set R₀ : ℝ := ‖(x : ℂ)‖ + 1
   have hR₀ : 0 < R₀ := add_pos_of_nonneg_of_pos (norm_nonneg _) zero_lt_one
   have hp := (hasProdUniformlyOn_weierstrassProd hS0 hsum hR₀).hasProd
     (mem_closedBall_zero_iff.mpr (le_add_of_nonneg_right zero_le_one))
   have hsum_a : Summable (fun ω : S ↦ ‖a ω - 1‖) := by
-    refine Summable.of_norm_bounded_eventually (g := fun ω : S ↦ 21000 * |x| ^ 2 * |ω.1|⁻¹)
+    refine Summable.of_norm_bounded_eventually (g := fun ω : S ↦ 21000 * |x| ^ 2 * |ω.val|⁻¹)
       (hsum.mul_left _) ?_
     filter_upwards [hsum.tendsto_cofinite_zero.eventually_le_const (lt_min zero_lt_one
       (div_pos one_pos (by positivity : 0 < 2 * (|x| + 1))))] with ω hω
-    have habs_pos : 0 < |ω.1| := abs_pos.mpr (hS0 ω.1 ω.2)
-    have hle : ‖(x : ℂ)‖ ≤ |ω.1| / 2 := by
-      have h1 : |ω.1|⁻¹ * (2 * (|x| + 1)) ≤ 1 := (mul_le_mul_of_nonneg_right
+    have habs_pos : 0 < |ω.val| := abs_pos.mpr (hS0 ω.val ω.property)
+    have hle : ‖(x : ℂ)‖ ≤ |ω.val| / 2 := by
+      have h1 : |ω.val|⁻¹ * (2 * (|x| + 1)) ≤ 1 := (mul_le_mul_of_nonneg_right
         (hω.trans (min_le_right _ _)) (by positivity)).trans
         (le_of_eq (one_div_mul_cancel (ne_of_gt (by positivity : 0 < 2 * (|x| + 1)))))
       rw [inv_mul_le_iff₀ habs_pos] at h1; rw [Complex.norm_real, Real.norm_eq_abs]; linarith
-    have hle1 : |ω.1|⁻¹ ≤ 1 := hω.trans (min_le_left _ _)
+    have hle1 : |ω.val|⁻¹ ≤ 1 := hω.trans (min_le_left _ _)
     rw [Real.norm_of_nonneg (norm_nonneg _)]
-    calc ‖a ω - 1‖ ≤ 21000 * (|ω.1|⁻¹ * |x|) ^ 2 := by
-          simpa [a] using norm_weierstrassFactor_sub_one_le (hS0 ω.1 ω.2) hle
-      _ = 21000 * |x| ^ 2 * (|ω.1|⁻¹ * |ω.1|⁻¹) := by ring
-      _ ≤ 21000 * |x| ^ 2 * |ω.1|⁻¹ := by
-          have : |ω.1|⁻¹ * |ω.1|⁻¹ ≤ 1 * |ω.1|⁻¹ := by gcongr
+    calc ‖a ω - 1‖ ≤ 21000 * (|ω.val|⁻¹ * |x|) ^ 2 := by
+          simpa [a] using norm_weierstrassFactor_sub_one_le (hS0 ω.val ω.property) hle
+      _ = 21000 * |x| ^ 2 * (|ω.val|⁻¹ * |ω.val|⁻¹) := by ring
+      _ ≤ 21000 * |x| ^ 2 * |ω.val|⁻¹ := by
+          have : |ω.val|⁻¹ * |ω.val|⁻¹ ≤ 1 * |ω.val|⁻¹ := by gcongr
           nlinarith [sq_nonneg |x|]
   have hev_half : ∀ᶠ ω : S in cofinite, ‖a ω - 1‖ ≤ 1 / 2 :=
     hsum_a.tendsto_cofinite_zero.eventually_le_const (by norm_num)
@@ -620,37 +627,37 @@ private lemma weierstrassProd_ofReal_ne_zero {S : Set ℝ} (hS0 : ∀ ω ∈ S, 
   exact norm_pos_iff.mp (hc₀_pos.trans_le (ge_of_tendsto hp.norm hlow))
 
 private lemma norm_weierstrassProd_le_exp {S : Set ℝ} (hS0 : ∀ ω ∈ S, ω ≠ 0)
-    (hsum : Summable (fun ω : S ↦ |ω.1|⁻¹)) (z : ℂ) :
-    ‖weierstrassProd S z‖ ≤ Real.exp (11 * (∑' ω : S, |ω.1|⁻¹) * ‖z‖) := by
+    (hsum : Summable (fun ω : S ↦ |ω.val|⁻¹)) (z : ℂ) :
+    ‖weierstrassProd S z‖ ≤ Real.exp (11 * (∑' ω : S, |ω.val|⁻¹) * ‖z‖) := by
   set R₀ : ℝ := ‖z‖ + 1
   have hR₀ : 0 < R₀ := add_pos_of_nonneg_of_pos (norm_nonneg _) zero_lt_one
   have hp := (hasProdUniformlyOn_weierstrassProd hS0 hsum hR₀).hasProd
     (mem_closedBall_zero_iff.mpr (le_add_of_nonneg_right zero_le_one))
   refine le_of_tendsto hp.norm (Eventually.of_forall fun F ↦ ?_)
-  calc ‖∏ ω ∈ F, weierstrassFactor ω.1 z‖
-      = ∏ ω ∈ F, ‖weierstrassFactor ω.1 z‖ := norm_prod _ _
-    _ ≤ ∏ ω ∈ F, Real.exp (11 * |ω.1|⁻¹ * ‖z‖) := by
+  calc ‖∏ ω ∈ F, weierstrassFactor ω.val z‖
+      = ∏ ω ∈ F, ‖weierstrassFactor ω.val z‖ := norm_prod _ _
+    _ ≤ ∏ ω ∈ F, Real.exp (11 * |ω.val|⁻¹ * ‖z‖) := by
         gcongr with ω _
-        exact norm_weierstrassFactor_le_exp (hS0 ω.1 ω.2) z
-    _ = Real.exp (11 * (∑ ω ∈ F, |ω.1|⁻¹) * ‖z‖) := by
+        exact norm_weierstrassFactor_le_exp (hS0 ω.val ω.property) z
+    _ = Real.exp (11 * (∑ ω ∈ F, |ω.val|⁻¹) * ‖z‖) := by
         rw [← Real.exp_sum]; congr 1; simp [Finset.mul_sum, Finset.sum_mul]
-    _ ≤ Real.exp (11 * (∑' ω : S, |ω.1|⁻¹) * ‖z‖) := by
+    _ ≤ Real.exp (11 * (∑' ω : S, |ω.val|⁻¹) * ‖z‖) := by
         gcongr; exact hsum.sum_le_tsum F fun _ _ ↦ inv_nonneg.mpr (abs_nonneg _)
 
 private lemma exists_strip_bound_weierstrassProd {S : Set ℝ} (hS0 : ∀ ω ∈ S, ω ≠ 0)
-    (hsum : Summable (fun ω : S ↦ |ω.1|⁻¹)) {X : ℝ} (hX : 0 ≤ X) :
+    (hsum : Summable (fun ω : S ↦ |ω.val|⁻¹)) {X : ℝ} (hX : 0 ≤ X) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ z : ℂ, |z.re| ≤ X → ‖weierstrassProd S z‖ ≤ C := by
-  have hev : ∀ᶠ ω : S in cofinite, 2 * (X + 1) ≤ |ω.1| := by
+  have hev : ∀ᶠ ω : S in cofinite, 2 * (X + 1) ≤ |ω.val| := by
     filter_upwards [hsum.tendsto_cofinite_zero.eventually_le_const
       (div_pos one_pos (by positivity : 0 < 2 * (X + 1)))] with ω hω
-    have habs_pos : 0 < |ω.1| := abs_pos.mpr (hS0 ω.1 ω.2)
-    have h1 : |ω.1|⁻¹ * (2 * (X + 1)) ≤ 1 := (mul_le_mul_of_nonneg_right hω (by positivity)).trans
+    have habs_pos : 0 < |ω.val| := abs_pos.mpr (hS0 ω.val ω.property)
+    have h1 : |ω.val|⁻¹ * (2 * (X + 1)) ≤ 1 := (mul_le_mul_of_nonneg_right hω (by positivity)).trans
       (le_of_eq (one_div_mul_cancel (ne_of_gt (by positivity : 0 < 2 * (X + 1)))))
     rw [inv_mul_le_iff₀ habs_pos, mul_one] at h1; exact h1
   rw [Filter.eventually_cofinite] at hev
   let F₀ : Finset S := hev.toFinset
-  let C₀ : ℝ := (∏ ω ∈ F₀, (2 + |ω.1|⁻¹ * X) * Real.exp (11 * (|ω.1|⁻¹ * X + 1))) *
-    Real.exp (Real.exp 55 * X * ∑' ω : S, |ω.1|⁻¹)
+  let C₀ : ℝ := (∏ ω ∈ F₀, (2 + |ω.val|⁻¹ * X) * Real.exp (11 * (|ω.val|⁻¹ * X + 1))) *
+    Real.exp (Real.exp 55 * X * ∑' ω : S, |ω.val|⁻¹)
   refine ⟨C₀, by positivity, fun z hzX ↦ ?_⟩
   set R₀ : ℝ := ‖z‖ + 1
   have hR₀ : 0 < R₀ := add_pos_of_nonneg_of_pos (norm_nonneg _) zero_lt_one
@@ -658,74 +665,76 @@ private lemma exists_strip_bound_weierstrassProd {S : Set ℝ} (hS0 : ∀ ω ∈
     (mem_closedBall_zero_iff.mpr (le_add_of_nonneg_right zero_le_one))
   refine le_of_tendsto hp.norm (Filter.eventually_atTop.mpr ⟨F₀, fun F hF ↦ ?_⟩)
   rw [← Finset.prod_sdiff hF, norm_mul, mul_comm]
-  have hF₀_bd : ‖∏ ω ∈ F₀, weierstrassFactor ω.1 z‖ ≤
-      ∏ ω ∈ F₀, (2 + |ω.1|⁻¹ * X) * Real.exp (11 * (|ω.1|⁻¹ * X + 1)) := by
+  have hF₀_bd : ‖∏ ω ∈ F₀, weierstrassFactor ω.val z‖ ≤
+      ∏ ω ∈ F₀, (2 + |ω.val|⁻¹ * X) * Real.exp (11 * (|ω.val|⁻¹ * X + 1)) := by
     rw [norm_prod]
     gcongr with ω _
-    have habs_pos : 0 < |ω.1| := abs_pos.mpr (hS0 ω.1 ω.2)
-    have hinv_pos : 0 < |ω.1|⁻¹ := inv_pos.mpr habs_pos
-    by_cases him1 : 1 ≤ |ω.1|⁻¹ * |z.im|
+    have habs_pos : 0 < |ω.val| := abs_pos.mpr (hS0 ω.val ω.property)
+    have hinv_pos : 0 < |ω.val|⁻¹ := inv_pos.mpr habs_pos
+    by_cases him1 : 1 ≤ |ω.val|⁻¹ * |z.im|
     · have hzim0 : z.im ≠ 0 := fun h0 ↦ by rw [h0, abs_zero, mul_zero] at him1; linarith
-      have hs2 : ‖1 - z / (ω.1 : ℂ)‖ ≤ (2 + |ω.1|⁻¹ * X) * (|ω.1|⁻¹ * |z.im|) := by
-        have h1 : ‖1 - z / (ω.1 : ℂ)‖ ≤ 1 + |ω.1|⁻¹ * (|z.re| + |z.im|) := by
-          calc ‖1 - z / (ω.1 : ℂ)‖ ≤ 1 + |ω.1|⁻¹ * ‖z‖ := by
+      have hs2 : ‖1 - z / (ω.val : ℂ)‖ ≤ (2 + |ω.val|⁻¹ * X) * (|ω.val|⁻¹ * |z.im|) := by
+        have h1 : ‖1 - z / (ω.val : ℂ)‖ ≤ 1 + |ω.val|⁻¹ * (|z.re| + |z.im|) := by
+          calc ‖1 - z / (ω.val : ℂ)‖ ≤ 1 + |ω.val|⁻¹ * ‖z‖ := by
                 simpa [norm_div, Complex.norm_real, Real.norm_eq_abs, div_eq_inv_mul] using
-                  norm_sub_le (1 : ℂ) (z / (ω.1 : ℂ))
-            _ ≤ 1 + |ω.1|⁻¹ * (|z.re| + |z.im|) := by
+                  norm_sub_le (1 : ℂ) (z / (ω.val : ℂ))
+            _ ≤ 1 + |ω.val|⁻¹ * (|z.re| + |z.im|) := by
                 gcongr; exact Complex.norm_le_abs_re_add_abs_im z
-        have : |ω.1|⁻¹ * |z.re| ≤ |ω.1|⁻¹ * X := mul_le_mul_of_nonneg_left hzX hinv_pos.le
+        have : |ω.val|⁻¹ * |z.re| ≤ |ω.val|⁻¹ * X := mul_le_mul_of_nonneg_left hzX hinv_pos.le
         nlinarith [mul_nonneg hinv_pos.le hX]
-      have hs3 : ‖Complex.exp (z / (ω.1 : ℂ))‖ ≤ Real.exp (|ω.1|⁻¹ * X) := by
+      have hs3 : ‖Complex.exp (z / (ω.val : ℂ))‖ ≤ Real.exp (|ω.val|⁻¹ * X) := by
         rw [Complex.norm_exp]; refine Real.exp_le_exp.mpr ?_
-        have hre : (z / (ω.1 : ℂ)).re = z.re * ω.1⁻¹ := by
+        have hre : (z / (ω.val : ℂ)).re = z.re * ω.val⁻¹ := by
           rw [div_eq_mul_inv, ← Complex.ofReal_inv]; simp
         rw [hre]
-        calc z.re * ω.1⁻¹ ≤ |ω.1|⁻¹ * |z.re| := by
+        calc z.re * ω.val⁻¹ ≤ |ω.val|⁻¹ * |z.re| := by
               rw [← abs_inv, ← abs_mul, mul_comm]; exact le_abs_self _
-          _ ≤ |ω.1|⁻¹ * X := mul_le_mul_of_nonneg_left hzX hinv_pos.le
-      have h9 : ‖sincSinh |ω.1|⁻¹ z‖ ^ 9 ≤ Real.exp (9 * |ω.1|⁻¹ * X) / (|ω.1|⁻¹ * |z.im|) := by
-        have hbase : ‖sincSinh |ω.1|⁻¹ z‖ ≤ Real.exp (|ω.1|⁻¹ * X) / (|ω.1|⁻¹ * |z.im|) :=
+          _ ≤ |ω.val|⁻¹ * X := mul_le_mul_of_nonneg_left hzX hinv_pos.le
+      have h9 : ‖sincSinh |ω.val|⁻¹ z‖ ^ 9 ≤
+          Real.exp (9 * |ω.val|⁻¹ * X) / (|ω.val|⁻¹ * |z.im|) := by
+        have hbase : ‖sincSinh |ω.val|⁻¹ z‖ ≤ Real.exp (|ω.val|⁻¹ * X) / (|ω.val|⁻¹ * |z.im|) :=
           (norm_sincSinh_le_div_abs_im hinv_pos hzim0).trans (div_le_div_of_nonneg_right
             (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hzX hinv_pos.le)) (by positivity))
-        calc ‖sincSinh |ω.1|⁻¹ z‖ ^ 9
-            ≤ (Real.exp (|ω.1|⁻¹ * X) / (|ω.1|⁻¹ * |z.im|)) ^ 9 :=
+        calc ‖sincSinh |ω.val|⁻¹ z‖ ^ 9
+            ≤ (Real.exp (|ω.val|⁻¹ * X) / (|ω.val|⁻¹ * |z.im|)) ^ 9 :=
               pow_le_pow_left₀ (norm_nonneg _) hbase 9
-          _ = Real.exp (9 * |ω.1|⁻¹ * X) / (|ω.1|⁻¹ * |z.im|) ^ 9 := by
-              rw [div_pow, ← Real.exp_nat_mul]; ring_nf
-          _ ≤ Real.exp (9 * |ω.1|⁻¹ * X) / (|ω.1|⁻¹ * |z.im|) :=
+          _ = Real.exp (9 * |ω.val|⁻¹ * X) / (|ω.val|⁻¹ * |z.im|) ^ 9 := by
+              rw [div_pow, ← Real.exp_natCast_mul]; ring_nf
+          _ ≤ Real.exp (9 * |ω.val|⁻¹ * X) / (|ω.val|⁻¹ * |z.im|) :=
               div_le_div_of_nonneg_left (Real.exp_pos _).le (by positivity)
                 (le_self_pow₀ him1 (by omega))
       rw [weierstrassFactor, norm_mul, norm_pow, norm_mul, ← mul_assoc]
-      calc ‖sincSinh |ω.1|⁻¹ z‖ ^ 9 * ‖1 - z / (ω.1 : ℂ)‖ * ‖Complex.exp (z / (ω.1 : ℂ))‖
-          ≤ (Real.exp (9 * |ω.1|⁻¹ * X) / (|ω.1|⁻¹ * |z.im|)) *
-              ((2 + |ω.1|⁻¹ * X) * (|ω.1|⁻¹ * |z.im|)) * Real.exp (|ω.1|⁻¹ * X) := by gcongr
-        _ = (2 + |ω.1|⁻¹ * X) * (Real.exp (9 * |ω.1|⁻¹ * X) * Real.exp (|ω.1|⁻¹ * X)) := by
-            have ht0 : |ω.1|⁻¹ * |z.im| ≠ 0 := by linarith
+      calc ‖sincSinh |ω.val|⁻¹ z‖ ^ 9 * ‖1 - z / (ω.val : ℂ)‖ * ‖Complex.exp (z / (ω.val : ℂ))‖
+          ≤ (Real.exp (9 * |ω.val|⁻¹ * X) / (|ω.val|⁻¹ * |z.im|)) *
+              ((2 + |ω.val|⁻¹ * X) * (|ω.val|⁻¹ * |z.im|)) * Real.exp (|ω.val|⁻¹ * X) := by gcongr
+        _ = (2 + |ω.val|⁻¹ * X) * (Real.exp (9 * |ω.val|⁻¹ * X) * Real.exp (|ω.val|⁻¹ * X)) := by
+            have ht0 : |ω.val|⁻¹ * |z.im| ≠ 0 := by linarith
             field_simp [ht0]
-        _ ≤ (2 + |ω.1|⁻¹ * X) * Real.exp (11 * (|ω.1|⁻¹ * X + 1)) := by
+        _ ≤ (2 + |ω.val|⁻¹ * X) * Real.exp (11 * (|ω.val|⁻¹ * X + 1)) := by
             rw [← Real.exp_add]; gcongr; linarith [mul_nonneg hinv_pos.le hX]
     · push Not at him1
-      have hzim : |z.im| ≤ |ω.1| := by linarith [(inv_mul_lt_iff₀ habs_pos).mp him1]
-      have hzn : ‖z‖ ≤ X + |ω.1| := (Complex.norm_le_abs_re_add_abs_im z).trans (by linarith)
-      calc ‖weierstrassFactor ω.1 z‖ ≤ Real.exp (11 * |ω.1|⁻¹ * ‖z‖) :=
-            norm_weierstrassFactor_le_exp (hS0 ω.1 ω.2) z
-        _ ≤ Real.exp (11 * |ω.1|⁻¹ * (X + |ω.1|)) := by gcongr
-        _ = Real.exp (11 * (|ω.1|⁻¹ * X + 1)) := by
-            rw [show 11 * |ω.1|⁻¹ * (X + |ω.1|) = 11 * (|ω.1|⁻¹ * X) + 11 * (|ω.1|⁻¹ * |ω.1|) by
+      have hzim : |z.im| ≤ |ω.val| := by linarith [(inv_mul_lt_iff₀ habs_pos).mp him1]
+      have hzn : ‖z‖ ≤ X + |ω.val| := (Complex.norm_le_abs_re_add_abs_im z).trans (by linarith)
+      calc ‖weierstrassFactor ω.val z‖ ≤ Real.exp (11 * |ω.val|⁻¹ * ‖z‖) :=
+            norm_weierstrassFactor_le_exp (hS0 ω.val ω.property) z
+        _ ≤ Real.exp (11 * |ω.val|⁻¹ * (X + |ω.val|)) := by gcongr
+        _ = Real.exp (11 * (|ω.val|⁻¹ * X + 1)) := by
+            rw [show 11 * |ω.val|⁻¹ * (X + |ω.val|) =
+                11 * (|ω.val|⁻¹ * X) + 11 * (|ω.val|⁻¹ * |ω.val|) by
               ring, inv_mul_cancel₀ habs_pos.ne']; ring_nf
-        _ ≤ (2 + |ω.1|⁻¹ * X) * Real.exp (11 * (|ω.1|⁻¹ * X + 1)) := by
-            nlinarith [Real.exp_pos (11 * (|ω.1|⁻¹ * X + 1)), mul_nonneg hinv_pos.le hX]
-  have htail_bd : ‖∏ ω ∈ F \ F₀, weierstrassFactor ω.1 z‖ ≤
-      Real.exp (Real.exp 55 * X * ∑' ω : S, |ω.1|⁻¹) := by
+        _ ≤ (2 + |ω.val|⁻¹ * X) * Real.exp (11 * (|ω.val|⁻¹ * X + 1)) := by
+            nlinarith [Real.exp_pos (11 * (|ω.val|⁻¹ * X + 1)), mul_nonneg hinv_pos.le hX]
+  have htail_bd : ‖∏ ω ∈ F \ F₀, weierstrassFactor ω.val z‖ ≤
+      Real.exp (Real.exp 55 * X * ∑' ω : S, |ω.val|⁻¹) := by
     rw [norm_prod]
-    calc ∏ ω ∈ F \ F₀, ‖weierstrassFactor ω.1 z‖
-        ≤ ∏ ω ∈ F \ F₀, Real.exp (Real.exp 55 * X / |ω.1|) := by
+    calc ∏ ω ∈ F \ F₀, ‖weierstrassFactor ω.val z‖
+        ≤ ∏ ω ∈ F \ F₀, Real.exp (Real.exp 55 * X / |ω.val|) := by
           gcongr with ω hω
           exact norm_weierstrassFactor_strip_le hX
             (by by_contra hlt; exact (Finset.mem_sdiff.mp hω).2 (hev.mem_toFinset.mpr hlt)) hzX
-      _ = Real.exp (Real.exp 55 * X * ∑ ω ∈ F \ F₀, |ω.1|⁻¹) := by
+      _ = Real.exp (Real.exp 55 * X * ∑ ω ∈ F \ F₀, |ω.val|⁻¹) := by
           rw [← Real.exp_sum]; congr 1; simp [div_eq_mul_inv, Finset.mul_sum]
-      _ ≤ Real.exp (Real.exp 55 * X * ∑' ω : S, |ω.1|⁻¹) := by
+      _ ≤ Real.exp (Real.exp 55 * X * ∑' ω : S, |ω.val|⁻¹) := by
           gcongr; exact hsum.sum_le_tsum (F \ F₀) fun _ _ ↦ inv_nonneg.mpr (abs_nonneg _)
   exact mul_le_mul hF₀_bd htail_bd (norm_nonneg _) (by positivity)
 
@@ -753,7 +762,7 @@ private lemma exists_finset_prod_sub_bounds (F : Finset ℝ) {L : ℝ} (hL : 0 <
     have h3 : (1 + δ * ‖z‖) ^ F.card ≤ Real.exp ((L / 4) * ‖z‖) := by
       calc (1 + δ * ‖z‖) ^ F.card ≤ (Real.exp (δ * ‖z‖)) ^ F.card :=
             pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (δ * ‖z‖)]) F.card
-        _ = Real.exp ((F.card : ℝ) * δ * ‖z‖) := by rw [← Real.exp_nat_mul, mul_assoc]
+        _ = Real.exp ((F.card : ℝ) * δ * ‖z‖) := by rw [← Real.exp_natCast_mul, mul_assoc]
         _ ≤ Real.exp ((L / 4) * ‖z‖) := Real.exp_le_exp.mpr
             (mul_le_mul_of_nonneg_right ((mul_le_mul_of_nonneg_right (by linarith) hδ_pos.le).trans
               (mul_div_cancel₀ (L / 4) (by positivity : ((F.card : ℝ) + 1) ≠ 0)).le)
@@ -778,7 +787,7 @@ private lemma exists_finset_prod_sub_bounds (F : Finset ℝ) {L : ℝ} (hL : 0 <
 
 private lemma exists_entire_expType_vanish_of_summable {L : ℝ} (hL : 0 < L)
     {Ω : Set ℝ} (hΩ : Ω.Countable)
-    (hsum : Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ 0} ↦ |ω.1|⁻¹)) :
+    (hsum : Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ 0} ↦ |ω.val|⁻¹)) :
     ∃ H : ℂ → ℂ,
       Differentiable ℂ H ∧
       (∀ ω ∈ Ω, H (ω : ℂ) = 0) ∧
@@ -787,7 +796,7 @@ private lemma exists_entire_expType_vanish_of_summable {L : ℝ} (hL : 0 < L)
       (∀ X : ℝ, 0 ≤ X → ∃ C₁ : ℝ, 0 ≤ C₁ ∧ ∀ z : ℂ, |z.re| ≤ X → ‖H z‖ ≤ C₁ / (1 + z.im ^ 2)) := by
   classical
   let ι := {ω : ℝ // ω ∈ Ω ∧ ω ≠ 0}
-  obtain ⟨F₁, hF₁⟩ : ∃ F₁ : Finset ι, (∑' ω : ι, |ω.1|⁻¹) - L / 44 < ∑ ω ∈ F₁, |ω.1|⁻¹ :=
+  obtain ⟨F₁, hF₁⟩ : ∃ F₁ : Finset ι, (∑' ω : ι, |ω.val|⁻¹) - L / 44 < ∑ ω ∈ F₁, |ω.val|⁻¹ :=
     ((tendsto_order.mp (Summable.hasSum hsum)).1 _
       (sub_lt_self _ (by positivity : 0 < L / 44))).exists
   let F_vals : Finset ℝ := F₁.image Subtype.val ∪ if 0 ∈ Ω then {0} else ∅
@@ -795,20 +804,21 @@ private lemma exists_entire_expType_vanish_of_summable {L : ℝ} (hL : 0 < L)
   have hS0 : ∀ ω ∈ S, ω ≠ 0 := fun ω hω h0 ↦ by
     rcases hω with ⟨h0Ω, hnot⟩; subst h0
     exact hnot (Finset.mem_coe.mpr (Finset.mem_union_right _ (by simp [h0Ω])))
-  let emb : S → ι := fun ω ↦ ⟨ω.1, ω.2.1, hS0 ω.1 ω.2⟩
+  let emb : S → ι := fun ω ↦ ⟨ω.val, ω.property.1, hS0 ω.val ω.property⟩
   have hemb_inj : Function.Injective emb := fun _ _ h ↦
     Subtype.ext (congrArg (Subtype.val : ι → ℝ) h)
-  have hS_sum : Summable (fun ω : S ↦ |ω.1|⁻¹) := hsum.comp_injective hemb_inj
-  have hS_tsum : 11 * (∑' ω : S, |ω.1|⁻¹) ≤ L / 4 := by
+  have hS_sum : Summable (fun ω : S ↦ |ω.val|⁻¹) := hsum.comp_injective hemb_inj
+  have hS_tsum : 11 * (∑' ω : S, |ω.val|⁻¹) ≤ L / 4 := by
     have hdisj : ∀ ω : S, emb ω ∉ F₁ := fun ω hmem ↦
-      ω.2.2 (Finset.mem_coe.mpr (Finset.mem_union_left _ (Finset.mem_image.mpr ⟨emb ω, hmem, rfl⟩)))
-    have hcompl : (∑' ω : S, |ω.1|⁻¹) ≤ ∑' ω : {x : ι // x ∉ F₁}, |ω.1.1|⁻¹ :=
+      ω.property.2 (Finset.mem_coe.mpr
+        (Finset.mem_union_left _ (Finset.mem_image.mpr ⟨emb ω, hmem, rfl⟩)))
+    have hcompl : (∑' ω : S, |ω.val|⁻¹) ≤ ∑' ω : {x : ι // x ∉ F₁}, |ω.val.val|⁻¹ :=
       hS_sum.tsum_le_tsum_of_inj (fun ω : S ↦ (⟨emb ω, hdisj ω⟩ : {x : ι | x ∉ F₁}))
         (fun _ _ h ↦ hemb_inj (congrArg Subtype.val h))
         (fun _ _ ↦ inv_nonneg.mpr (abs_nonneg _)) (fun _ ↦ le_rfl)
         (hsum.subtype (fun x : ι ↦ x ∉ F₁))
     have hsplit_sum := hsum.sum_add_tsum_compl (s := F₁)
-    change (∑' ω : S, |ω.1|⁻¹) ≤ ∑' x : ↑(F₁ : Set ι)ᶜ, |x.1.1|⁻¹ at hcompl
+    change (∑' ω : S, |ω.val|⁻¹) ≤ ∑' x : ↑(F₁ : Set ι)ᶜ, |x.val.val|⁻¹ at hcompl
     linarith
   obtain ⟨⟨CP, hCP, hP_exp⟩, hP_strip_ex⟩ := exists_finset_prod_sub_bounds F_vals hL
   set m : ℕ := F_vals.card
@@ -851,7 +861,7 @@ private lemma exists_entire_expType_vanish_of_summable {L : ℝ} (hL : 0 < L)
         (mul_le_mul_of_nonneg_right hS_tsum (norm_nonneg z)))
     have hM_bd : ‖M z‖ ≤ Real.exp ((L / 2) * ‖z‖) := by
       rw [norm_pow, ← show (k : ℝ) * (r / k * ‖z‖) = (L / 2) * ‖z‖ by
-        rw [← mul_assoc, mul_div_cancel₀ r hk_pos.ne'], Real.exp_nat_mul]
+        rw [← mul_assoc, mul_div_cancel₀ r hk_pos.ne'], Real.exp_natCast_mul]
       exact pow_le_pow_left₀ (norm_nonneg _) (norm_sincSinh_le hrk_pos.le z) k
     rw [norm_mul, norm_mul]
     calc ‖P z‖ * ‖weierstrassProd S z‖ * ‖M z‖
@@ -925,7 +935,7 @@ nonzero continuous weight `w ∈ C(Set.Icc A B, ℂ)` orthogonal to `x ↦ (x : 
 `Set.Icc A B` for every `ω ∈ Ω`. -/
 theorem exists_continuous_weight_orthogonal_rpow {A B : ℝ} (hA : 0 < A) (hAB : A < B)
     {Ω : Set ℝ} (hΩ : Ω.Countable)
-    (hsum : Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ 0} ↦ |ω.1|⁻¹)) :
+    (hsum : Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ 0} ↦ |ω.val|⁻¹)) :
     ∃ w : C(Set.Icc A B, ℂ), w ≠ 0 ∧
       ∀ ω ∈ Ω, (∫ x in Set.Icc A B, ((x : ℂ) ^ (ω : ℂ)) * extendIccZero w x) = 0 := by
   let L : ℝ := (Real.log B - Real.log A) / 2
@@ -967,11 +977,11 @@ theorem exists_continuous_weight_orthogonal_rpow {A B : ℝ} (hA : 0 < A) (hAB :
       congr with y; simp only [smul_eq_mul]; congr 2; push_cast; ring
     exact hh_cont.fourier_fourierInv_eq hh_int (by rw [hfh]; exact hg_int.comp_neg)
   let w : C(Set.Icc A B, ℂ) :=
-    ⟨fun x : Set.Icc A B ↦ g (Real.log x.1 - m) * ((x.1 : ℂ)⁻¹), by
-      refine (hg_cont.comp ((Real.continuousOn_log.comp_continuous continuous_subtype_val
-        fun x ↦ (lt_of_lt_of_le hA x.2.1).ne').sub continuous_const)).mul ?_
-      exact (Complex.continuous_ofReal.comp continuous_subtype_val).inv₀
-        fun x ↦ Complex.ofReal_ne_zero.mpr (lt_of_lt_of_le hA x.2.1).ne'⟩
+    ⟨fun x : Set.Icc A B ↦ g (Real.log x.val - m) * ((x.val : ℂ)⁻¹), by
+      refine (hg_cont.comp ((Real.continuousOn_log.comp_continuous continuous_subtypeVal
+        fun x ↦ (lt_of_lt_of_le hA x.property.1).ne').sub continuous_const)).mul ?_
+      exact (Complex.continuous_ofReal.comp continuous_subtypeVal).inv₀
+        fun x ↦ Complex.ofReal_ne_zero.mpr (lt_of_lt_of_le hA x.property.1).ne'⟩
   let F : ℂ → ℂ := fun z ↦ ∫ u in Set.Icc (-L) L, Complex.exp (z * ((u + m : ℝ) : ℂ)) * g u
   let G : ℂ → ℂ := fun z ↦ Complex.exp (z * (m : ℂ)) * H z
   have hcov : ∀ z : ℂ, (∫ x in Set.Icc A B, ((x : ℂ) ^ z) * extendIccZero w x) = F z := by
@@ -1049,11 +1059,11 @@ theorem dense_span_rpow_Icc_iff_continuous {A B : ℝ} (hA : 0 < A) (hAB : A < B
     {Ω : Set ℝ} (hΩ : Ω.Countable) :
     Submodule.topologicalClosure (Submodule.span ℂ
       (Set.range (rpowContinuousMap A B ∘ Subtype.val : Ω → C(Set.Icc A B, ℂ)))) = ⊤ ↔
-    ¬ Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ 0} ↦ |ω.1|⁻¹) := by
+    ¬ Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ 0} ↦ |ω.val|⁻¹) := by
   refine ⟨fun hdense hsum ↦ ?_, dense_span_rpow_Icc_of_not_summable hA hAB.le hΩ⟩
   obtain ⟨w, hw_ne, hw_orth⟩ := exists_continuous_weight_orthogonal_rpow hA hAB hΩ hsum
   exact not_dense_span_continuous_of_exists_orthogonal hAB _ hw_ne (fun ω ↦ by
-    rw [← hw_orth ω.1 ω.2]
+    rw [← hw_orth ω.val ω.property]
     refine setIntegral_congr_fun measurableSet_Icc fun x hx ↦ ?_
     rw [Function.comp_apply, extendIccZero_of_mem _ hx, rpowContinuousMap_apply hA]) hdense
 
@@ -1065,13 +1075,13 @@ theorem dense_span_rpow_Icc_iff_lp {A B : ℝ} (hA : 0 < A) (hAB : A < B)
     Submodule.topologicalClosure (Submodule.span ℂ
       (Set.range (rpowLp A B p ∘ Subtype.val : Ω →
         Lp ℂ p (volume.restrict (Set.Icc A B))))) = ⊤ ↔
-    ¬ Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ 0} ↦ |ω.1|⁻¹) := by
+    ¬ Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ 0} ↦ |ω.val|⁻¹) := by
   refine ⟨fun hdense hsum ↦ ?_, dense_span_rpow_Icc_lp_of_not_summable hA hAB.le hp hΩ⟩
   obtain ⟨w, hw_ne, hw_orth⟩ := exists_continuous_weight_orthogonal_rpow hA hAB hΩ hsum
   exact not_dense_span_lp_of_exists_orthogonal hAB _ hw_ne (fun ω ↦ by
-    rw [← hw_orth ω.1 ω.2]
+    rw [← hw_orth ω.val ω.property]
     refine setIntegral_congr_ae measurableSet_Icc ?_
-    filter_upwards [ae_imp_of_ae_restrict (rpowLp_coeFn_ae_eq hA p ω.1)] with x hx hmem
+    filter_upwards [ae_imp_of_ae_restrict (rpowLp_coeFn_ae_eq hA p ω.val)] with x hx hmem
     rw [Function.comp_apply, hx hmem]) hdense
 
 end MainTheorems
@@ -1082,21 +1092,21 @@ namespace Gabor
 
 section Definitions
 
-/-- The continuous Gaussian translate `t ↦ Complex.exp (-c * (t.1 - ω) ^ 2)` on `Set.Icc a b`. -/
+/-- The continuous Gaussian translate `t ↦ Complex.exp (-c * (t.val - ω) ^ 2)` on `Set.Icc a b`. -/
 noncomputable def gaussianTranslateContinuousMap (a b c ω : ℝ) : C(Set.Icc a b, ℂ) :=
-  ⟨fun t : Set.Icc a b ↦ Complex.exp (-(c : ℂ) * ((t.1 : ℂ) - (ω : ℂ)) ^ 2), by fun_prop⟩
+  ⟨fun t : Set.Icc a b ↦ Complex.exp (-(c : ℂ) * ((t.val : ℂ) - (ω : ℂ)) ^ 2), by fun_prop⟩
 
 /-- Definitional equation for `Gabor.gaussianTranslateContinuousMap`. -/
 theorem gaussianTranslateContinuousMap_def (a b c ω : ℝ) :
     gaussianTranslateContinuousMap a b c ω =
-      ⟨fun t : Set.Icc a b ↦ Complex.exp (-(c : ℂ) * ((t.1 : ℂ) - (ω : ℂ)) ^ 2), by fun_prop⟩ :=
+      ⟨fun t : Set.Icc a b ↦ Complex.exp (-(c : ℂ) * ((t.val : ℂ) - (ω : ℂ)) ^ 2), by fun_prop⟩ :=
   rfl
 
 /-- Evaluation of `Gabor.gaussianTranslateContinuousMap a b c ω` at `t ∈ Set.Icc a b`. -/
 @[simp, grind =]
 theorem gaussianTranslateContinuousMap_apply (a b c ω : ℝ) (t : Set.Icc a b) :
     gaussianTranslateContinuousMap a b c ω t =
-      Complex.exp (-(c : ℂ) * ((t.1 : ℂ) - (ω : ℂ)) ^ 2) :=
+      Complex.exp (-(c : ℂ) * ((t.val : ℂ) - (ω : ℂ)) ^ 2) :=
   rfl
 
 /-- The `L^p(Set.Icc a b)` element corresponding to `t ↦ Complex.exp (-c * (t - ω) ^ 2)`. -/
@@ -1129,88 +1139,91 @@ end Definitions
 section Helpers
 
 private noncomputable def expIcc {a b : ℝ} (t : Set.Icc a b) : Set.Icc (Real.exp a) (Real.exp b) :=
-  ⟨Real.exp t.1, ⟨Real.exp_le_exp.mpr t.2.1, Real.exp_le_exp.mpr t.2.2⟩⟩
+  ⟨Real.exp t.val, ⟨Real.exp_le_exp.mpr t.property.1, Real.exp_le_exp.mpr t.property.2⟩⟩
 
 private lemma summable_inv_abs_sub_imp {Ω : Set ℝ} {a b : ℝ}
-    (hsum : Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ a} ↦ |ω.1 - a|⁻¹)) :
-    Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ b} ↦ |ω.1 - b|⁻¹) := by
+    (hsum : Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ a} ↦ |ω.val - a|⁻¹)) :
+    Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ b} ↦ |ω.val - b|⁻¹) := by
   let R : ℝ := 2 * (|a| + |b| + 1)
   have hR : 0 < R := by positivity
   have hba : |b - a| ≤ |a| + |b| := (abs_sub b a).trans (add_comm _ _).le
-  have hfar : Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ b ∧ R ≤ |ω - b|} ↦ |ω.1 - b|⁻¹) := by
-    have hne_a : ∀ ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ b ∧ R ≤ |ω - b|}, ω.1 ≠ a := fun ω h0 ↦ by
-      have : |ω.1 - b| = |b - a| := by rw [h0, abs_sub_comm]
-      linarith [ω.2.2.2]
+  have hfar : Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ b ∧ R ≤ |ω - b|} ↦ |ω.val - b|⁻¹) := by
+    have hne_a : ∀ ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ b ∧ R ≤ |ω - b|}, ω.val ≠ a := fun ω h0 ↦ by
+      have : |ω.val - b| = |b - a| := by rw [h0, abs_sub_comm]
+      linarith [ω.property.2.2]
     let emb : {ω : ℝ // ω ∈ Ω ∧ ω ≠ b ∧ R ≤ |ω - b|} → {ω : ℝ // ω ∈ Ω ∧ ω ≠ a} :=
-      fun ω ↦ ⟨ω.1, ω.2.1, hne_a ω⟩
+      fun ω ↦ ⟨ω.val, ω.property.1, hne_a ω⟩
     have hemb : Function.Injective emb := fun _ _ h ↦
-      Subtype.ext (congrArg (fun x : {ω : ℝ // ω ∈ Ω ∧ ω ≠ a} ↦ x.1) h)
+      Subtype.ext (congrArg (fun x : {ω : ℝ // ω ∈ Ω ∧ ω ≠ a} ↦ x.val) h)
     refine ((hsum.comp_injective hemb).mul_left 2).of_nonneg_of_le (fun _ ↦ by positivity)
       fun ω ↦ ?_
-    have htri : |ω.1 - a| ≤ |ω.1 - b| + |b - a| := by
-      simpa [sub_add_sub_cancel] using abs_add_le (ω.1 - b) (b - a)
-    have hhalf : |ω.1 - a| ≤ 2 * |ω.1 - b| := by have := ω.2.2.2; dsimp [R] at this; linarith
-    have hapos : 0 < |ω.1 - a| := abs_pos.mpr (sub_ne_zero.mpr (hne_a ω))
-    have hbpos : 0 < |ω.1 - b| := abs_pos.mpr (sub_ne_zero.mpr ω.2.2.1)
+    have htri : |ω.val - a| ≤ |ω.val - b| + |b - a| := by
+      simpa [sub_add_sub_cancel] using abs_add_le (ω.val - b) (b - a)
+    have hhalf : |ω.val - a| ≤ 2 * |ω.val - b| := by
+      have := ω.property.2.2; dsimp [R] at this; linarith
+    have hapos : 0 < |ω.val - a| := abs_pos.mpr (sub_ne_zero.mpr (hne_a ω))
+    have hbpos : 0 < |ω.val - b| := abs_pos.mpr (sub_ne_zero.mpr ω.property.2.1)
     dsimp [Function.comp_def, emb]
-    rw [← one_div |ω.1 - b|, ← one_div |ω.1 - a|, mul_one_div, div_le_div_iff₀ hbpos hapos]
+    rw [← one_div |ω.val - b|, ← one_div |ω.val - a|, mul_one_div, div_le_div_iff₀ hbpos hapos]
     linarith
-  have hnear : Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ b ∧ |ω - b| < R} ↦ |ω.1 - b|⁻¹) := by
+  have hnear : Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ b ∧ |ω - b| < R} ↦ |ω.val - b|⁻¹) := by
     let M : ℝ := R + |a| + |b| + 1
     have hM : 0 < M := by positivity
     have hev := hsum.tendsto_cofinite_zero.eventually_lt_const (inv_pos.mpr hM)
     rw [Filter.eventually_cofinite] at hev
     let F₀ : Finset {ω : ℝ // ω ∈ Ω ∧ ω ≠ a} := hev.toFinset
-    have hsub : Set.range (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ b ∧ |ω - b| < R} ↦ ω.1) ⊆
+    have hsub : Set.range (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ b ∧ |ω - b| < R} ↦ ω.val) ⊆
         insert a ((F₀.image Subtype.val : Finset ℝ) : Set ℝ) := by
       rintro _ ⟨ω, rfl⟩
-      by_cases ha : ω.1 = a
+      by_cases ha : ω.val = a
       · exact Or.inl ha
-      · refine Or.inr (Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨⟨ω.1, ω.2.1, ha⟩, ?_, rfl⟩))
+      · refine Or.inr (Finset.mem_coe.mpr
+          (Finset.mem_image.mpr ⟨⟨ω.val, ω.property.1, ha⟩, ?_, rfl⟩))
         refine hev.mem_toFinset.mpr fun hlt ↦ ?_
-        have htri : |ω.1 - a| ≤ |ω.1 - b| + (|a| + |b|) := by
-          simpa [sub_add_sub_cancel] using (abs_add_le (ω.1 - b) (b - a)).trans (by linarith)
-        have hltM : |ω.1 - a| < M := by have := ω.2.2.2; dsimp [M]; linarith
+        have htri : |ω.val - a| ≤ |ω.val - b| + (|a| + |b|) := by
+          simpa [sub_add_sub_cancel] using (abs_add_le (ω.val - b) (b - a)).trans (by linarith)
+        have hltM : |ω.val - a| < M := by have := ω.property.2.2; dsimp [M]; linarith
         linarith [(inv_lt_inv₀ hM (abs_pos.mpr (sub_ne_zero.mpr ha))).mpr hltM]
-    have hfin_img : (Set.range (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ b ∧ |ω - b| < R} ↦ ω.1)).Finite :=
+    have hfin_img : (Set.range (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ b ∧ |ω - b| < R} ↦ ω.val)).Finite :=
       ((F₀.image Subtype.val).finite_toSet.insert a).subset hsub
     have : Finite {ω : ℝ // ω ∈ Ω ∧ ω ≠ b ∧ |ω - b| < R} :=
       @Finite.of_injective _ _ hfin_img.to_subtype
         (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ b ∧ |ω - b| < R} ↦
-          (⟨ω.1, ⟨ω, rfl⟩⟩ : Set.range (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ b ∧ |ω - b| < R} ↦ ω.1)))
-        (fun _ _ h ↦ Subtype.ext (congrArg (fun x : Set.range _ ↦ x.1) h))
+          (⟨ω.val, ⟨ω, rfl⟩⟩ : Set.range (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ b ∧ |ω - b| < R} ↦ ω.val)))
+        (fun _ _ h ↦ Subtype.ext (congrArg (fun x : Set.range _ ↦ x.val) h))
     exact Summable.of_finite
   let e : {ω : ℝ // ω ∈ Ω ∧ ω ≠ b} ≃
       {ω : ℝ // ω ∈ Ω ∧ ω ≠ b ∧ R ≤ |ω - b|} ⊕ {ω : ℝ // ω ∈ Ω ∧ ω ≠ b ∧ |ω - b| < R} :=
-    { toFun := fun ω ↦ if h : R ≤ |ω.1 - b| then Sum.inl ⟨ω.1, ω.2.1, ω.2.2, h⟩
-        else Sum.inr ⟨ω.1, ω.2.1, ω.2.2, not_le.mp h⟩
+    { toFun := fun ω ↦ if h : R ≤ |ω.val - b| then Sum.inl ⟨ω.val, ω.property.1, ω.property.2, h⟩
+        else Sum.inr ⟨ω.val, ω.property.1, ω.property.2, not_le.mp h⟩
       invFun := fun s ↦ match s with
-        | Sum.inl ω => ⟨ω.1, ω.2.1, ω.2.2.1⟩ | Sum.inr ω => ⟨ω.1, ω.2.1, ω.2.2.1⟩
+        | Sum.inl ω => ⟨ω.val, ω.property.1, ω.property.2.1⟩
+        | Sum.inr ω => ⟨ω.val, ω.property.1, ω.property.2.1⟩
       left_inv := fun ω ↦ by dsimp only; split_ifs <;> rfl
-      right_inv := fun s ↦ by rcases s with ω | ω <;> simp [ω.2.2.2, not_le.mpr] }
+      right_inv := fun s ↦ by rcases s with ω | ω <;> simp [ω.property.2.2, not_le.mpr] }
   have hsum_lr : Summable
       (fun s : {ω : ℝ // ω ∈ Ω ∧ ω ≠ b ∧ R ≤ |ω - b|} ⊕ {ω : ℝ // ω ∈ Ω ∧ ω ≠ b ∧ |ω - b| < R} ↦
-        match s with | Sum.inl ω => |ω.1 - b|⁻¹ | Sum.inr ω => |ω.1 - b|⁻¹) :=
+        match s with | Sum.inl ω => |ω.val - b|⁻¹ | Sum.inr ω => |ω.val - b|⁻¹) :=
     Summable.sum _ hfar hnear
   refine ((Equiv.summable_iff e).mpr hsum_lr).congr fun ω ↦ ?_
   dsimp only [Function.comp_def, e, Equiv.coe_fn_mk]; split_ifs <;> rfl
 
 private lemma summable_inv_abs_mul_iff {c : ℝ} (hc : 0 < c) (Ω : Set ℝ) :
-    Summable (fun μ : {μ : ℝ // μ ∈ (fun ω : ℝ ↦ 2 * c * ω) '' Ω ∧ μ ≠ 0} ↦ |μ.1|⁻¹) ↔
-    Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ 0} ↦ |ω.1|⁻¹) := by
+    Summable (fun μ : {μ : ℝ // μ ∈ (fun ω : ℝ ↦ 2 * c * ω) '' Ω ∧ μ ≠ 0} ↦ |μ.val|⁻¹) ↔
+    Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ 0} ↦ |ω.val|⁻¹) := by
   have h2c : 0 < 2 * c := by positivity
   let e : {ω : ℝ // ω ∈ Ω ∧ ω ≠ 0} ≃
       {μ : ℝ // μ ∈ (fun ω : ℝ ↦ 2 * c * ω) '' Ω ∧ μ ≠ 0} :=
-    { toFun := fun ω ↦ ⟨2 * c * ω.1, ⟨ω.1, ω.2.1, rfl⟩, mul_ne_zero h2c.ne' ω.2.2⟩
-      invFun := fun μ ↦ ⟨(2 * c)⁻¹ * μ.1, by
-        rcases μ.2.1 with ⟨ω, hω, hωμ⟩
+    { toFun := fun ω ↦ ⟨2 * c * ω.val, ⟨ω.val, ω.property.1, rfl⟩, mul_ne_zero h2c.ne' ω.property.2⟩
+      invFun := fun μ ↦ ⟨(2 * c)⁻¹ * μ.val, by
+        rcases μ.property.1 with ⟨ω, hω, hωμ⟩
         rw [← hωμ, inv_mul_cancel_left₀ h2c.ne']; exact hω,
-        mul_ne_zero (inv_ne_zero h2c.ne') μ.2.2⟩
-      left_inv := fun ω ↦ Subtype.ext (inv_mul_cancel_left₀ h2c.ne' ω.1)
-      right_inv := fun μ ↦ Subtype.ext (mul_inv_cancel_left₀ h2c.ne' μ.1) }
+        mul_ne_zero (inv_ne_zero h2c.ne') μ.property.2⟩
+      left_inv := fun ω ↦ Subtype.ext (inv_mul_cancel_left₀ h2c.ne' ω.val)
+      right_inv := fun μ ↦ Subtype.ext (mul_inv_cancel_left₀ h2c.ne' μ.val) }
   rw [← Equiv.summable_iff e]
-  have heq : ((fun μ : {μ : ℝ // μ ∈ (fun ω : ℝ ↦ 2 * c * ω) '' Ω ∧ μ ≠ 0} ↦ |μ.1|⁻¹) ∘ e) =
-      fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ 0} ↦ (2 * c)⁻¹ * |ω.1|⁻¹ := by
+  have heq : ((fun μ : {μ : ℝ // μ ∈ (fun ω : ℝ ↦ 2 * c * ω) '' Ω ∧ μ ≠ 0} ↦ |μ.val|⁻¹) ∘ e) =
+      fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ 0} ↦ (2 * c)⁻¹ * |ω.val|⁻¹ := by
     ext ω; dsimp [Function.comp_def, e]; rw [abs_mul, abs_of_pos h2c, mul_inv, mul_comm]
   rw [heq]
   exact ⟨fun h ↦ (h.mul_left (2 * c)).congr fun ω ↦ mul_inv_cancel_left₀ h2c.ne' _,
@@ -1218,7 +1231,7 @@ private lemma summable_inv_abs_mul_iff {c : ℝ} (hc : 0 < c) (Ω : Set ℝ) :
 
 private lemma exists_continuous_weight_orthogonal_gaussian {a b c : ℝ} (hab : a < b) (hc : 0 < c)
     {Ω : Set ℝ} (hΩ : Ω.Countable)
-    (hsum : Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ 0} ↦ |ω.1|⁻¹)) :
+    (hsum : Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ 0} ↦ |ω.val|⁻¹)) :
     ∃ w : C(Set.Icc a b, ℂ), w ≠ 0 ∧
       ∀ ω ∈ Ω, (∫ t in Set.Icc a b,
         Complex.exp (-(c : ℂ) * ((t : ℂ) - (ω : ℂ)) ^ 2) * MuntzSzasz.extendIccZero w t) = 0 := by
@@ -1230,17 +1243,19 @@ private lemma exists_continuous_weight_orthogonal_gaussian {a b c : ℝ} (hab : 
     (hΩ.image _) ((summable_inv_abs_mul_iff hc Ω).mpr hsum)
   let wG : C(Set.Icc a b, ℂ) :=
     ⟨fun t : Set.Icc a b ↦
-      w (expIcc t) * ((Real.exp t.1 : ℝ) : ℂ) * Complex.exp ((c : ℂ) * (t.1 : ℂ) ^ 2), by
+      w (expIcc t) * ((Real.exp t.val : ℝ) : ℂ) * Complex.exp ((c : ℂ) * (t.val : ℂ) ^ 2), by
       refine ((w.continuous.comp (Continuous.subtype_mk (Real.continuous_exp.comp
-        continuous_subtype_val) _)).mul (Complex.continuous_ofReal.comp
-        (Real.continuous_exp.comp continuous_subtype_val))).mul (by fun_prop)⟩
+        continuous_subtypeVal) _)).mul (Complex.continuous_ofReal.comp
+        (Real.continuous_exp.comp continuous_subtypeVal))).mul (by fun_prop)⟩
   refine ⟨wG, ?_, fun ω hω ↦ ?_⟩
   · intro hwG0
     apply hw_ne; ext x
-    have hx_pos : 0 < x.1 := lt_of_lt_of_le hA x.2.1
-    let t : Set.Icc a b := ⟨Real.log x.1,
-      ⟨(Real.le_log_iff_exp_le hx_pos).mpr x.2.1, (Real.log_le_iff_le_exp hx_pos).mpr x.2.2⟩⟩
-    have h0 : w (expIcc t) * ((Real.exp t.1 : ℝ) : ℂ) * Complex.exp ((c : ℂ) * (t.1 : ℂ) ^ 2) = 0 :=
+    have hx_pos : 0 < x.val := lt_of_lt_of_le hA x.property.1
+    let t : Set.Icc a b := ⟨Real.log x.val,
+      ⟨(Real.le_log_iff_exp_le hx_pos).mpr x.property.1,
+        (Real.log_le_iff_le_exp hx_pos).mpr x.property.2⟩⟩
+    have h0 : w (expIcc t) * ((Real.exp t.val : ℝ) : ℂ) *
+        Complex.exp ((c : ℂ) * (t.val : ℂ) ^ 2) = 0 :=
       congrFun (congrArg DFunLike.coe hwG0) t
     rw [show expIcc t = x from Subtype.ext (Real.exp_log hx_pos)] at h0
     exact (mul_eq_zero.mp ((mul_eq_zero.mp h0).resolve_right (Complex.exp_ne_zero _))).resolve_right
@@ -1292,8 +1307,8 @@ section MainTheorems
 /-- Translation invariance of the Müntz divergence condition: for any `Ω : Set ℝ` and `t₀ : ℝ`,
 `∑_{ω ∈ Ω \ {t₀}} |ω - t₀|⁻¹ = ∞` if and only if `∑_{ω ∈ Ω \ {0}} |ω|⁻¹ = ∞`. -/
 theorem not_summable_inv_abs_sub (Ω : Set ℝ) (t₀ : ℝ) :
-    (¬ Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ t₀} ↦ |ω.1 - t₀|⁻¹)) ↔
-    (¬ Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ 0} ↦ |ω.1|⁻¹)) :=
+    (¬ Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ t₀} ↦ |ω.val - t₀|⁻¹)) ↔
+    (¬ Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ 0} ↦ |ω.val|⁻¹)) :=
   not_iff_not.mpr
     ⟨fun h ↦ by simpa only [sub_zero] using summable_inv_abs_sub_imp (a := t₀) (b := 0) h,
      fun h ↦ summable_inv_abs_sub_imp (a := 0) (b := t₀) (by simpa only [sub_zero] using h)⟩
@@ -1307,12 +1322,12 @@ theorem dense_span_gaussian_translate_Icc_iff_continuous {a b c : ℝ} (hab : a 
     Submodule.topologicalClosure (Submodule.span ℂ
       (Set.range (gaussianTranslateContinuousMap a b c ∘ Subtype.val :
         Ω → C(Set.Icc a b, ℂ)))) = ⊤ ↔
-    ¬ Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ 0} ↦ |ω.1|⁻¹) := by
+    ¬ Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ 0} ↦ |ω.val|⁻¹) := by
   constructor
   · intro hdense hsum
     obtain ⟨wG, hwG_ne, hwG_orth⟩ := exists_continuous_weight_orthogonal_gaussian hab hc hΩ hsum
     exact MuntzSzasz.not_dense_span_continuous_of_exists_orthogonal hab _ hwG_ne (fun ω ↦ by
-      rw [← hwG_orth ω.1 ω.2]
+      rw [← hwG_orth ω.val ω.property]
       refine setIntegral_congr_fun measurableSet_Icc fun t ht ↦ ?_
       rw [Function.comp_apply, MuntzSzasz.extendIccZero_of_mem _ ht,
         gaussianTranslateContinuousMap_apply]) hdense
@@ -1320,51 +1335,52 @@ theorem dense_span_gaussian_translate_Icc_iff_continuous {a b c : ℝ} (hab : a 
     let A : ℝ := Real.exp a; let B : ℝ := Real.exp b
     have hA : 0 < A := Real.exp_pos a; have hAB : A < B := Real.exp_lt_exp.mpr hab
     let Ω' : Set ℝ := (fun ω : ℝ ↦ 2 * c * ω) '' Ω
-    have hdiv' : ¬ Summable (fun μ : {μ : ℝ // μ ∈ Ω' ∧ μ ≠ 0} ↦ |μ.1|⁻¹) :=
+    have hdiv' : ¬ Summable (fun μ : {μ : ℝ // μ ∈ Ω' ∧ μ ≠ 0} ↦ |μ.val|⁻¹) :=
       fun hsum' ↦ hdiv ((summable_inv_abs_mul_iff hc Ω).mp hsum')
     let Φ : C(Set.Icc A B, ℂ) →L[ℂ] C(Set.Icc a b, ℂ) :=
       LinearMap.mkContinuous
         { toFun := fun g ↦ ⟨fun t : Set.Icc a b ↦
-            Complex.exp (-(c : ℂ) * (t.1 : ℂ) ^ 2) * g (expIcc t),
+            Complex.exp (-(c : ℂ) * (t.val : ℂ) ^ 2) * g (expIcc t),
             (by fun_prop : Continuous fun t : Set.Icc a b ↦
-              Complex.exp (-(c : ℂ) * (t.1 : ℂ) ^ 2)).mul
+              Complex.exp (-(c : ℂ) * (t.val : ℂ) ^ 2)).mul
               (g.continuous.comp (Continuous.subtype_mk
-                (Real.continuous_exp.comp continuous_subtype_val) _))⟩
+                (Real.continuous_exp.comp continuous_subtypeVal) _))⟩
           map_add' := fun _ _ ↦ by ext t; simp [mul_add]
           map_smul' := fun _ _ ↦ by ext t; simp [smul_eq_mul, mul_left_comm] }
         (Real.exp (|c| * max (a ^ 2) (b ^ 2)))
         (fun g ↦ by
           rw [ContinuousMap.norm_le _ (by positivity)]; intro t
-          change ‖Complex.exp (-(c : ℂ) * (t.1 : ℂ) ^ 2) * g (expIcc t)‖ ≤ _
+          change ‖Complex.exp (-(c : ℂ) * (t.val : ℂ) ^ 2) * g (expIcc t)‖ ≤ _
           rw [norm_mul, Complex.norm_exp]
-          have hre : (-(c : ℂ) * (t.1 : ℂ) ^ 2).re = -c * t.1 ^ 2 := by
+          have hre : (-(c : ℂ) * (t.val : ℂ) ^ 2).re = -c * t.val ^ 2 := by
             rw [← Complex.ofReal_pow, ← Complex.ofReal_neg, ← Complex.ofReal_mul, Complex.ofReal_re]
-          have hsq : t.1 ^ 2 ≤ max (a ^ 2) (b ^ 2) := by
-            rcases le_or_gt 0 t.1 with ht0 | ht0
-            · exact (pow_le_pow_left₀ ht0 t.2.2 2).trans (le_max_right _ _)
-            · simpa using (pow_le_pow_left₀ (by linarith) (by linarith [t.2.1]) 2 :
-                (-t.1) ^ 2 ≤ (-a) ^ 2).trans (le_max_left _ _)
-          have hbd : (-(c : ℂ) * (t.1 : ℂ) ^ 2).re ≤ |c| * max (a ^ 2) (b ^ 2) := by
-            rw [hre]; nlinarith [neg_le_abs c, abs_nonneg c, sq_nonneg t.1]
+          have hsq : t.val ^ 2 ≤ max (a ^ 2) (b ^ 2) := by
+            rcases le_or_gt 0 t.val with ht0 | ht0
+            · exact (pow_le_pow_left₀ ht0 t.property.2 2).trans (le_max_right _ _)
+            · simpa using (pow_le_pow_left₀ (by linarith) (by linarith [t.property.1]) 2 :
+                (-t.val) ^ 2 ≤ (-a) ^ 2).trans (le_max_left _ _)
+          have hbd : (-(c : ℂ) * (t.val : ℂ) ^ 2).re ≤ |c| * max (a ^ 2) (b ^ 2) := by
+            rw [hre]; nlinarith [neg_le_abs c, abs_nonneg c, sq_nonneg t.val]
           exact mul_le_mul (Real.exp_le_exp.mpr hbd) (g.norm_coe_le_norm _)
             (norm_nonneg _) (Real.exp_pos _).le)
     have hΦ_surj : Function.Surjective Φ := by
       intro f
-      have hlog : Continuous fun x : Set.Icc A B ↦ Real.log x.1 :=
-        Real.continuousOn_log.comp_continuous continuous_subtype_val
-          fun x ↦ (lt_of_lt_of_le hA x.2.1).ne'
+      have hlog : Continuous fun x : Set.Icc A B ↦ Real.log x.val :=
+        Real.continuousOn_log.comp_continuous continuous_subtypeVal
+          fun x ↦ (lt_of_lt_of_le hA x.property.1).ne'
       refine ⟨⟨fun x : Set.Icc A B ↦
-        Complex.exp ((c : ℂ) * ((Real.log x.1 : ℝ) : ℂ) ^ 2) *
-          f ⟨Real.log x.1, ⟨(Real.le_log_iff_exp_le (lt_of_lt_of_le hA x.2.1)).mpr x.2.1,
-            (Real.log_le_iff_le_exp (lt_of_lt_of_le hA x.2.1)).mpr x.2.2⟩⟩, by
+        Complex.exp ((c : ℂ) * ((Real.log x.val : ℝ) : ℂ) ^ 2) *
+          f ⟨Real.log x.val,
+            ⟨(Real.le_log_iff_exp_le (lt_of_lt_of_le hA x.property.1)).mpr x.property.1,
+            (Real.log_le_iff_le_exp (lt_of_lt_of_le hA x.property.1)).mpr x.property.2⟩⟩, by
         exact (Complex.continuous_exp.comp (continuous_const.mul
           ((Complex.continuous_ofReal.comp hlog).pow 2))).mul
           (f.continuous.comp (Continuous.subtype_mk hlog _))⟩, ?_⟩
       ext t
       simp only [Φ, expIcc, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk,
         ContinuousMap.coe_mk, Real.log_exp]
-      rw [← mul_assoc, ← Complex.exp_add, show -(c : ℂ) * (t.1 : ℂ) ^ 2 +
-        (c : ℂ) * (t.1 : ℂ) ^ 2 = 0 by ring, Complex.exp_zero, one_mul]
+      rw [← mul_assoc, ← Complex.exp_add, show -(c : ℂ) * (t.val : ℂ) ^ 2 +
+        (c : ℂ) * (t.val : ℂ) ^ 2 = 0 by ring, Complex.exp_zero, one_mul]
     let S_rpow := Submodule.span ℂ
       (Set.range (MuntzSzasz.rpowContinuousMap A B ∘ Subtype.val : Ω' → C(Set.Icc A B, ℂ)))
     let S_gauss := Submodule.span ℂ
@@ -1380,7 +1396,7 @@ theorem dense_span_gaussian_translate_Icc_iff_continuous {a b c : ℝ} (hab : a 
         have hrel : Φ.toLinearMap (MuntzSzasz.rpowContinuousMap A B (2 * c * ω)) =
             Complex.exp ((c : ℂ) * (ω : ℂ) ^ 2) • gaussianTranslateContinuousMap a b c ω := by
           ext t
-          change Complex.exp (-(c : ℂ) * (t.1 : ℂ) ^ 2) *
+          change Complex.exp (-(c : ℂ) * (t.val : ℂ) ^ 2) *
             MuntzSzasz.rpowContinuousMap A B (2 * c * ω) (expIcc t) =
             Complex.exp ((c : ℂ) * (ω : ℂ) ^ 2) * gaussianTranslateContinuousMap a b c ω t
           rw [MuntzSzasz.rpowContinuousMap_apply hA, gaussianTranslateContinuousMap_apply]
@@ -1403,14 +1419,14 @@ theorem dense_span_gaussian_translate_Icc_iff_lp {a b c : ℝ} (hab : a < b) (hc
     Submodule.topologicalClosure (Submodule.span ℂ
       (Set.range (gaussianTranslateLp a b p c ∘ Subtype.val :
         Ω → Lp ℂ p (volume.restrict (Set.Icc a b))))) = ⊤ ↔
-    ¬ Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ 0} ↦ |ω.1|⁻¹) := by
+    ¬ Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ 0} ↦ |ω.val|⁻¹) := by
   constructor
   · intro hdense hsum
     obtain ⟨wG, hwG_ne, hwG_orth⟩ := exists_continuous_weight_orthogonal_gaussian hab hc hΩ hsum
     exact MuntzSzasz.not_dense_span_lp_of_exists_orthogonal hab _ hwG_ne (fun ω ↦ by
-      rw [← hwG_orth ω.1 ω.2]
+      rw [← hwG_orth ω.val ω.property]
       refine setIntegral_congr_ae measurableSet_Icc ?_
-      filter_upwards [ae_imp_of_ae_restrict (gaussianTranslateLp_coeFn_ae_eq a b p c ω.1)] with
+      filter_upwards [ae_imp_of_ae_restrict (gaussianTranslateLp_coeFn_ae_eq a b p c ω.val)] with
         t ht hmem
       rw [Function.comp_apply, ht hmem]) hdense
   · intro hdiv
@@ -1440,12 +1456,12 @@ theorem dense_span_gaussian_translate_Icc_nat {a b c : ℝ} (hab : a < b) (hc : 
         (Set.range (Nat.cast : ℕ → ℝ)) → C(Set.Icc a b, ℂ)))) = ⊤ := by
   rw [dense_span_gaussian_translate_Icc_iff_continuous hab hc (Set.countable_range _)]; intro hsum
   let emb : {n : ℕ // n ≠ 0} → {ω : ℝ // ω ∈ Set.range (Nat.cast : ℕ → ℝ) ∧ ω ≠ 0} :=
-    fun n ↦ ⟨(n.1 : ℝ), ⟨n.1, rfl⟩, Nat.cast_ne_zero.mpr n.2⟩
+    fun n ↦ ⟨(n.val : ℝ), ⟨n.val, rfl⟩, Nat.cast_ne_zero.mpr n.property⟩
   have hemb_inj : Function.Injective emb := fun _ _ h ↦
     Subtype.ext (Nat.cast_injective (congrArg Subtype.val h))
-  have hsub : Summable (fun n : {n : ℕ // n ≠ 0} ↦ ((n.1 : ℝ))⁻¹) := by
+  have hsub : Summable (fun n : {n : ℕ // n ≠ 0} ↦ ((n.val : ℝ))⁻¹) := by
     refine (hsum.comp_injective hemb_inj).congr fun n ↦ ?_
-    have hn0 : (0 : ℝ) ≤ (n.1 : ℝ) := Nat.cast_nonneg n.1; simp [emb, abs_of_nonneg hn0]
+    have hn0 : (0 : ℝ) ≤ (n.val : ℝ) := Nat.cast_nonneg n.val; simp [emb, abs_of_nonneg hn0]
   have hsub_ind : Summable ({n : ℕ | n ≠ 0}.indicator fun n : ℕ ↦ ((n : ℝ))⁻¹) :=
     (summable_subtype_iff_indicator (s := {n : ℕ | n ≠ 0})).mp hsub
   refine Real.not_summable_natCast_inv (hsub_ind.congr fun n ↦ ?_)
@@ -1469,7 +1485,7 @@ theorem not_dense_span_gaussian_translate_Icc_two_pow {a b c : ℝ} (hab : a < b
   rw [← Equiv.summable_iff (Equiv.ofBijective f ⟨hinj, hsurj⟩)]
   refine summable_geometric_two.congr fun n ↦ ?_
   have hpos : (0 : ℝ) < (2 : ℝ) ^ n := pow_pos (by norm_num) n
-  change (1 / 2 : ℝ) ^ n = |(f n).1|⁻¹; dsimp only [f]; rw [abs_of_pos hpos, one_div, inv_pow]
+  change (1 / 2 : ℝ) ^ n = |(f n).val|⁻¹; dsimp only [f]; rw [abs_of_pos hpos, one_div, inv_pow]
 
 end MainTheorems
 

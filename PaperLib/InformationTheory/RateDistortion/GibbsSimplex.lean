@@ -30,6 +30,12 @@ interior simplex Karush–Kuhn–Tucker stationarity, and non-vacuity witnesses 
   `differentiableAt_channelMutualInfoSum`, `exists_rowMultiplier_of_zeroSumDeriv`,
   `exists_rowMultiplier_of_isLocalMin_simplex`, `gibbsChannel_eq_of_isLocalMin_rateDistortion`,
   `exists_bool_gibbsChannel_minimizer`.
+
+## References
+
+* Fangfang Liu, Wanjie Tong, Yang Yang, Zhengfen Sun, Caili Guo, *Task-Oriented Image Semantic
+  Communication Based on Rate-Distortion Theory*, arXiv:2201.10929 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

@@ -61,6 +61,12 @@ unique existence of $\mathcal{D}(X)$-pullback attractors for inclusion-closed un
   `PaperLib.Dynamics.not_exists_isPullbackAttractor_of_not_isInclusionClosed`,
   `PaperLib.Dynamics.forcedShiftCocycle`,
   `PaperLib.Dynamics.existsUnique_isPullbackAttractor_forcedShiftCocycle`.
+
+## References
+
+* Anhui Gu, Yangrong Li, *Sufficient Criteria for Existence of Pullback Attractors for
+  Stochastic Lattice Dynamical Systems with Deterministic Non-autonomous Terms*, arXiv:1404.0488
+  (2014) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -402,7 +408,7 @@ private lemma isEffrosMeasurable_of_measurable_infDist {Z X : Type*} [Measurable
       linarith
     exact mem_iUnion₂.mpr ⟨(m, k), hsub, Metric.mem_ball.mpr (by simpa [dist_comm] using hm)⟩
   have hpre : SetValuedMap.preimage M U =
-      ⋃ p : P, {z : Z | Metric.infDist (q p.1.1) (M z) < (2 : ℝ)⁻¹ ^ p.1.2} := by
+      ⋃ p : P, {z : Z | Metric.infDist (q p.val.1) (M z) < (2 : ℝ)⁻¹ ^ p.val.2} := by
     ext z
     simp only [SetValuedMap.mem_preimage_iff, mem_iUnion, Set.mem_ofPred_eq,
       Metric.infDist_lt_iff (hne z)]
@@ -414,7 +420,7 @@ private lemma isEffrosMeasurable_of_measurable_infDist {Z X : Type*} [Measurable
     · rintro ⟨⟨p, hp⟩, y, hyM, hyB⟩
       exact ⟨y, hyM, hp (Metric.mem_ball.mpr (by simpa [dist_comm] using hyB))⟩
   rw [hpre]
-  exact MeasurableSet.iUnion fun p ↦ (hM (q p.1.1)) measurableSet_Iio
+  exact MeasurableSet.iUnion fun p ↦ (hM (q p.val.1)) measurableSet_Iio
 
 /-- **Castaing measurable selector theorem (Borel form)**: on a complete separable metric space `X`,
 every closed nonempty random set `M : Z → Set X` with measurable distance functions

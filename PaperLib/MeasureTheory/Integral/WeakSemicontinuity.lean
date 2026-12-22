@@ -82,6 +82,11 @@ equivalences for probability measures supported on measurable subsets.
   `MeasureTheory.exists_mem_supportedOn_unitIcc_and_notMem`,
   `MeasureTheory.boolHalfProbabilityMeasure`,
   `MeasureTheory.eq_sum_dirac_boolHalfProbabilityMeasure`.
+
+## References
+
+* Monica Patriche, *On the maximal reduction of games*, arXiv:1303.6991 (2013) (source licensed
+  under CC BY 3.0).
 -/
 
 public section
@@ -168,7 +173,8 @@ theorem upperSemicontinuous_integral_probabilityMeasure {X : Type*}
     convert hbdd using 1
     ext r
     simp only [Set.mem_range, Set.mem_image, Subtype.exists, exists_prop]
-  · exact (ProbabilityMeasure.continuous_integral_continuousMap (φ : C(X, ℝ))).upperSemicontinuous
+  · exact (ProbabilityMeasure.continuous_integral_of_compactSpace
+      (φ : C(X, ℝ))).upperSemicontinuous
 
 /-- Nonnegative specialization of
 `UpperSemicontinuous.upperSemicontinuous_integral_probabilityMeasure`: if $u : X \to \mathbb{R}$ is
@@ -215,7 +221,7 @@ theorem continuous_integral_probabilityMeasure {X : Type*} [TopologicalSpace X]
     [CompactSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] {u : X → ℝ}
     (hu : Continuous u) :
     Continuous fun μ : ProbabilityMeasure X ↦ ∫ x, u x ∂(μ : Measure X) :=
-  ProbabilityMeasure.continuous_integral_continuousMap (ContinuousMap.mk u hu)
+  ProbabilityMeasure.continuous_integral_of_continuous_of_compactSpace hu
 
 end Continuous
 
@@ -472,8 +478,7 @@ private lemma ae_eq_integral_of_mem_closure_range_diracProba {X : Type*} [Topolo
   let Φ : ProbabilityMeasure X → ℝ := fun ν ↦
     ∫ x, ((f ^ 2 : X →ᵇ ℝ) x) ∂(ν : Measure X) - (∫ x, f x ∂(ν : Measure X)) ^ 2
   have hΦ_cont : Continuous Φ :=
-    (continuous_integral_boundedContinuousFunction (f ^ 2)).sub
-      ((continuous_integral_boundedContinuousFunction f).pow 2)
+    (continuous_integral (f ^ 2)).sub ((continuous_integral f).pow 2)
   have hΦ_zero_range : ∀ ν ∈ Set.range (diracProba : X → ProbabilityMeasure X), Φ ν = 0 := by
     rintro _ ⟨x, rfl⟩
     simp only [Φ, toMeasure_diracProba]
@@ -524,7 +529,7 @@ private lemma exists_mem_diracProba_of_mem_closure_range_diracProba_of_isClosed 
     (hμ_supp : (μ : Measure X) Sᶜ = 0) :
     ∃ x₀ ∈ S, μ = diracProba x₀ := by
   have hemb : MeasurableEmbedding ((↑) : S → X) :=
-    MeasurableEmbedding.subtype_coe hS_closed.measurableSet
+    MeasurableEmbedding.subtypeVal hS_closed.measurableSet
   have hae_range : ∀ᵐ a ∂(μ : Measure X), a ∈ Set.range ((↑) : S → X) := by
     rw [Subtype.range_val]
     exact mem_ae_iff.mpr hμ_supp
@@ -562,10 +567,10 @@ private lemma exists_mem_diracProba_of_mem_closure_range_diracProba_of_isClosed 
       norm_num
     have hνU₁ : 0 < ν (((↑) : S → X) ⁻¹' U₁) :=
       (Measure.mem_support_iff_forall y₁).mp hy₁ _
-        ((hU₁_open.preimage continuous_subtype_val).mem_nhds hy₁U₁)
+        ((hU₁_open.preimage continuous_subtypeVal).mem_nhds hy₁U₁)
     have hνU₂ : 0 < ν (((↑) : S → X) ⁻¹' U₂) :=
       (Measure.mem_support_iff_forall y₂).mp hy₂ _
-        ((hU₂_open.preimage continuous_subtype_val).mem_nhds hy₂U₂)
+        ((hU₂_open.preimage continuous_subtypeVal).mem_nhds hy₂U₂)
     have hμU₁ : 0 < (μ : Measure X) U₁ := by
       refine hνU₁.trans_le ?_
       change ((μ : Measure X).comap ((↑) : S → X)) (((↑) : S → X) ⁻¹' U₁) ≤ (μ : Measure X) U₁
@@ -605,12 +610,12 @@ private lemma exists_mem_diracProba_of_mem_closure_range_diracProba_of_isClosed 
     · rw [Measure.dirac_apply' _ ht, Set.indicator_of_notMem hy₀t]
       have ht_sub : t ⊆ {y₀}ᶜ := Set.subset_compl_singleton_iff.mpr hy₀t
       exact measure_mono_null ht_sub hy₀_compl
-  refine ⟨y₀, y₀.2, toMeasure_injective ?_⟩
+  refine ⟨y₀, y₀.property, toMeasure_injective ?_⟩
   have hmap : ν.map ((↑) : S → X) = (μ : Measure X) := by
-    rw [map_comap_subtype_coe hS_closed.measurableSet]
+    rw [map_comap_subtypeVal hS_closed.measurableSet]
     exact Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.mpr hμ_supp)
   rw [toMeasure_diracProba, ← hmap, hν_dirac,
-    Measure.map_dirac' continuous_subtype_val.measurable y₀]
+    Measure.map_dirac' continuous_subtypeVal.measurable y₀]
 
 /-- Sequential closedness of the range of `MeasureTheory.diracProba` in any metric space with its
 Borel $\sigma$-algebra (without any separability assumption). -/
@@ -822,37 +827,37 @@ noncomputable def supportedOnEquiv (H : Set X) (hH : MeasurableSet H) :
   toFun ν :=
     ⟨ν.map ((↑) : H → X), by
       rw [mem_supportedOn_iff, toMeasure_map,
-        Measure.map_apply measurable_subtype_coe hH.compl]
+        Measure.map_apply measurable_subtypeVal hH.compl]
       simp⟩
   invFun μ :=
-    ⟨(μ.1 : Measure X).comap ((↑) : H → X), by
-      refine (MeasurableEmbedding.subtype_coe hH).isProbabilityMeasure_comap ?_
+    ⟨(μ.val : Measure X).comap ((↑) : H → X), by
+      refine (MeasurableEmbedding.subtypeVal hH).isProbabilityMeasure_comap ?_
       rw [Subtype.range_val]
-      exact mem_ae_iff.mpr μ.2⟩
+      exact mem_ae_iff.mpr μ.property⟩
   left_inv ν := by
     apply toMeasure_injective
-    exact (MeasurableEmbedding.subtype_coe hH).comap_map (ν : Measure H)
+    exact (MeasurableEmbedding.subtypeVal hH).comap_map (ν : Measure H)
   right_inv μ := by
     apply Subtype.ext
     apply toMeasure_injective
-    change ((μ.1 : Measure X).comap ((↑) : H → X)).map ((↑) : H → X) = (μ.1 : Measure X)
-    rw [map_comap_subtype_coe hH]
-    exact Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.mpr μ.2)
+    change ((μ.val : Measure X).comap ((↑) : H → X)).map ((↑) : H → X) = (μ.val : Measure X)
+    rw [map_comap_subtypeVal hH]
+    exact Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.mpr μ.property)
   measurable_toFun := by
     refine Measurable.subtype_mk (Measurable.subtype_mk ?_)
-    exact (Measure.measurable_map ((↑) : H → X) measurable_subtype_coe).comp
-      measurable_subtype_coe
+    exact (Measure.measurable_map ((↑) : H → X) measurable_subtypeVal).comp
+      measurable_subtypeVal
   measurable_invFun := by
     refine Measurable.subtype_mk (Measure.measurable_of_measurable_coe _ fun s hs ↦ ?_)
     have hfun :
-        (fun μ : SupportedOn H ↦ ((μ.1 : Measure X).comap ((↑) : H → X)) s) =
-          fun μ : SupportedOn H ↦ (μ.1 : Measure X) (((↑) : H → X) '' s) :=
-      funext fun μ ↦ (MeasurableEmbedding.subtype_coe hH).comap_apply (μ.1 : Measure X) s
+        (fun μ : SupportedOn H ↦ ((μ.val : Measure X).comap ((↑) : H → X)) s) =
+          fun μ : SupportedOn H ↦ (μ.val : Measure X) (((↑) : H → X) '' s) :=
+      funext fun μ ↦ (MeasurableEmbedding.subtypeVal hH).comap_apply (μ.val : Measure X) s
     rw [hfun]
     have hs_im : MeasurableSet (((↑) : H → X) '' s) :=
-      (MeasurableEmbedding.subtype_coe hH).measurableSet_image' hs
+      (MeasurableEmbedding.subtypeVal hH).measurableSet_image' hs
     exact (Measure.measurable_coe hs_im).comp
-      (measurable_subtype_coe.comp measurable_subtype_coe)
+      (measurable_subtypeVal.comp measurable_subtypeVal)
 
 /-- The underlying measure of `supportedOnEquiv H hH ν` is the pushforward along `Subtype.val`. -/
 @[simp, grind =]
@@ -870,7 +875,7 @@ theorem supportedOnEquiv_apply_toMeasure {H : Set X} (hH : MeasurableSet H)
 theorem supportedOnEquiv_symm_apply_toMeasure {H : Set X} (hH : MeasurableSet H)
     (μ : SupportedOn H) :
     (((supportedOnEquiv H hH).symm μ : ProbabilityMeasure H) : Measure H) =
-      (μ.1 : Measure X).comap ((↑) : H → X) := by
+      (μ.val : Measure X).comap ((↑) : H → X) := by
   rfl
 
 /-- `ProbabilityMeasure.supportedOnEquiv` sends a Dirac measure on `H` to the corresponding Dirac
@@ -880,7 +885,7 @@ theorem supportedOnEquiv_diracProba {H : Set X} (hH : MeasurableSet H) (x : H) :
     (supportedOnEquiv H hH (diracProba x) : ProbabilityMeasure X) = diracProba (x : X) := by
   apply toMeasure_injective
   rw [supportedOnEquiv_apply_toMeasure, toMeasure_diracProba, toMeasure_diracProba,
-    Measure.map_dirac' measurable_subtype_coe x]
+    Measure.map_dirac' measurable_subtypeVal x]
 
 /-- Integral preservation for `ProbabilityMeasure.supportedOnEquiv`: integrating `f ∘ Subtype.val`
 against `ν : ProbabilityMeasure H` equals integrating `f` against `supportedOnEquiv H hH ν`. -/
@@ -890,19 +895,19 @@ theorem integral_subtype_eq {H : Set X} (hH : MeasurableSet H) {E : Type*}
     ∫ x : H, f (x : X) ∂(ν : Measure H) =
       ∫ x : X, f x ∂((supportedOnEquiv H hH ν : ProbabilityMeasure X) : Measure X) := by
   rw [supportedOnEquiv_apply_toMeasure]
-  exact ((MeasurableEmbedding.subtype_coe hH).integral_map f).symm
+  exact ((MeasurableEmbedding.subtypeVal hH).integral_map f).symm
 
 /-- Inverse integral preservation for `ProbabilityMeasure.supportedOnEquiv`. -/
 theorem integral_supportedOnEquiv_symm_eq {H : Set X} (hH : MeasurableSet H) {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E]
     (μ : SupportedOn H) (f : X → E) :
     ∫ x : H, f (x : X) ∂(((supportedOnEquiv H hH).symm μ : ProbabilityMeasure H) : Measure H) =
-      ∫ x : X, f x ∂(μ.1 : Measure X) := by
+      ∫ x : X, f x ∂(μ.val : Measure X) := by
   calc
     ∫ x : H, f (x : X) ∂(((supportedOnEquiv H hH).symm μ : ProbabilityMeasure H) : Measure H)
         = ∫ x : X, f x ∂((supportedOnEquiv H hH ((supportedOnEquiv H hH).symm μ) :
             ProbabilityMeasure X) : Measure X) := integral_subtype_eq hH _ f
-    _ = ∫ x : X, f x ∂(μ.1 : Measure X) := by simp
+    _ = ∫ x : X, f x ∂(μ.val : Measure X) := by simp
 
 /-- Integral preservation for any `μ ∈ SupportedOn H` along the subtype `comap` measure. -/
 theorem integral_subtype_eq_of_mem_supportedOn {H : Set X} (hH : MeasurableSet H) {E : Type*}

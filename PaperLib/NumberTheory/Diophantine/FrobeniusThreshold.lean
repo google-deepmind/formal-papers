@@ -42,6 +42,11 @@ that every multiple of `S.gcd id` that is at least `N` lies in `AddSubmonoid.clo
   `Nat.one_not_mem_closure_two_three`, `Nat.frobeniusConductor_one_two`: Sylvester's two-generator
   conductor theorem `frobeniusConductor {a, b} = (a - 1) * (b - 1)` for coprime `0 < a, b` and
   concrete positive/negative witnesses.
+
+## References
+
+* Asaf Cohen Antonir, Asaf Shapira, *Exact Limit Theorems for Restricted Integer Partitions*,
+  arXiv:2104.02692 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

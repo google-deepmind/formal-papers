@@ -45,6 +45,12 @@ and nontrivial positive/negative witnesses.
   `TauCeti.PDE.exists_affine_z_of_axisymmetric_harmonic_mul_log`.
 * `TauCeti.PDE.axisymmetricLaplacian_fst_sq`, `TauCeti.PDE.not_isAxisymmetricHarmonicOn_fst_sq`,
   `TauCeti.PDE.axisymmetricLaplacian_snd_sq`, `TauCeti.PDE.not_isAxisymmetricHarmonicOn_snd_sq`.
+
+## References
+
+* Marcus Khuri, Gilbert Weinstein, Sumio Yamada, *Balancing Static Vacuum Black Holes with
+  Signed Masses in 4 and 5 Dimensions*, arXiv:2105.13260 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

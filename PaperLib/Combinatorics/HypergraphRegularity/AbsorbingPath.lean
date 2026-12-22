@@ -703,8 +703,8 @@ theorem exists_absorbing_path {η₀ τ ν : ℝ}
   exact h3.trans (card_le_card inter_subset_left)
  set s : ℕ := #𝒜'
  let e : Fin s ≃ 𝒜' := 𝒜'.equivFin.symm
- let gs : Fin s → (Fin r_abs → V) := fun i ↦ (e i).1
- have hn : ∀ i : Fin s, gs i ∈ 𝒜' := fun i ↦ (e i).2
+ let gs : Fin s → (Fin r_abs → V) := fun i ↦ (e i).val
+ have hn : ∀ i : Fin s, gs i ∈ 𝒜' := fun i ↦ (e i).property
  have h1w : Function.Injective gs := fun i j h ↦ e.injective (Subtype.ext h)
  have he : ∀ i : Fin s, Function.Injective (gs i) := fun i ↦ h2r _ (hr (hn i))
  have hs : ∀ i j : Fin s, i ≠ j → ∀ a b : Fin r_abs, gs i a ≠ gs j b := fun i j hij ↦

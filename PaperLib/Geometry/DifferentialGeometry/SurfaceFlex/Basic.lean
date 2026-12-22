@@ -65,6 +65,11 @@ hierarchy of quadratic partial differential equations:
   `Manifold.isFirstOrderFlex_iff_symm_inner_mfderiv_eq_zero`,
   `Manifold.isSecondOrderFlex_iff_inner_mfderiv_eq_zero`,
   `Manifold.isFirstOrderFlex_iff_coordPDE`.
+
+## References
+
+* Victor Alexandrov, *A note on the first-order flexes of smooth surfaces which are tangent to
+  the set of all nonrigid surfaces*, arXiv:2109.03503 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -83,17 +88,17 @@ $x_t(p) = x(p) + \sum_{k=0}^{n-1} 2 t^{k+1} \xi_k(p)$ associated with `x : M →
 `ξ : Fin n → M → V`. -/
 def polyDeformation {M V : Type*} [AddCommMonoid V] [Module ℝ V] (x : M → V) {n : ℕ}
     (ξ : Fin n → M → V) (t : ℝ) (p : M) : V :=
-  x p + ∑ k : Fin n, (2 * t ^ (k.1 + 1)) • ξ k p
+  x p + ∑ k : Fin n, (2 * t ^ (k.val + 1)) • ξ k p
 
 /-- Definitional unfolding of `Manifold.polyDeformation`. -/
 theorem polyDeformation_def {M V : Type*} [AddCommMonoid V] [Module ℝ V] (x : M → V) {n : ℕ}
     (ξ : Fin n → M → V) (t : ℝ) (p : M) :
-    polyDeformation x ξ t p = x p + ∑ k : Fin n, (2 * t ^ (k.1 + 1)) • ξ k p := rfl
+    polyDeformation x ξ t p = x p + ∑ k : Fin n, (2 * t ^ (k.val + 1)) • ξ k p := rfl
 
 @[simp, grind =]
 theorem polyDeformation_apply {M V : Type*} [AddCommMonoid V] [Module ℝ V] (x : M → V) {n : ℕ}
     (ξ : Fin n → M → V) (t : ℝ) (p : M) :
-    polyDeformation x ξ t p = x p + ∑ k : Fin n, (2 * t ^ (k.1 + 1)) • ξ k p := rfl
+    polyDeformation x ξ t p = x p + ∑ k : Fin n, (2 * t ^ (k.val + 1)) • ξ k p := rfl
 
 @[simp]
 theorem polyDeformation_zero_time {M V : Type*} [AddCommMonoid V] [Module ℝ V] (x : M → V)
@@ -128,10 +133,10 @@ theorem contMDiff_polyDeformation {r : ℕ∞ω} {x : M → V} {n : ℕ} {ξ : F
     (hx : ContMDiff I 𝓘(ℝ, V) r x) (hξ : ∀ k : Fin n, ContMDiff I 𝓘(ℝ, V) r (ξ k)) (t : ℝ) :
     ContMDiff I 𝓘(ℝ, V) r (polyDeformation x ξ t) := by
   have heq : polyDeformation x ξ t =
-      fun p ↦ x p + ∑ k ∈ Finset.univ, ((fun w : V ↦ (2 * t ^ (k.1 + 1)) • w) ∘ ξ k) p := rfl
+      fun p ↦ x p + ∑ k ∈ Finset.univ, ((fun w : V ↦ (2 * t ^ (k.val + 1)) • w) ∘ ξ k) p := rfl
   rw [heq]
   exact hx.add (ContMDiff.sum fun k _ ↦
-    (contMDiff_iff_contDiff.mpr (contDiff_const_smul (2 * t ^ (k.1 + 1)))).comp (hξ k))
+    (contMDiff_iff_contDiff.mpr (contDiff_const_smul (2 * t ^ (k.val + 1)))).comp (hξ k))
 
 /-- Linearity of the manifold differential across `polyDeformation`:
 $d(x_t)_p(v) = dx_p(v) + \sum_{k=0}^{n-1} 2 t^{k+1} d(\xi_k)_p(v)$. -/
@@ -140,18 +145,18 @@ theorem mfderiv_polyDeformation {x : M → V} {n : ℕ} {ξ : Fin n → M → V}
     (hξ : ∀ k : Fin n, MDifferentiableAt I 𝓘(ℝ, V) (ξ k) p) (t : ℝ) (v : TangentSpace I p) :
     (by exact mfderiv I 𝓘(ℝ, V) (polyDeformation x ξ t) p v) =
       (by exact mfderiv I 𝓘(ℝ, V) x p v) +
-        ∑ k : Fin n, (2 * t ^ (k.1 + 1)) • (mfderiv I 𝓘(ℝ, V) (ξ k) p v : V) := by
-  have heq : polyDeformation x ξ t = x + ∑ k : Fin n, (2 * t ^ (k.1 + 1)) • ξ k := by
+        ∑ k : Fin n, (2 * t ^ (k.val + 1)) • (mfderiv I 𝓘(ℝ, V) (ξ k) p v : V) := by
+  have heq : polyDeformation x ξ t = x + ∑ k : Fin n, (2 * t ^ (k.val + 1)) • ξ k := by
     funext q; simp [Finset.sum_apply]
   let Lx : TangentSpace I p →L[ℝ] V := mfderiv I 𝓘(ℝ, V) x p
   let Lξ : Fin n → TangentSpace I p →L[ℝ] V := fun k ↦ mfderiv I 𝓘(ℝ, V) (ξ k) p
   let Lp : TangentSpace I p →L[ℝ] V := mfderiv I 𝓘(ℝ, V) (polyDeformation x ξ t) p
   have hd : HasMFDerivAt I 𝓘(ℝ, V) (polyDeformation x ξ t) p
-      (Lx + ∑ k : Fin n, (2 * t ^ (k.1 + 1)) • Lξ k) := by
+      (Lx + ∑ k : Fin n, (2 * t ^ (k.val + 1)) • Lξ k) := by
     rw [heq]
     exact hx.hasMFDerivAt.add
-      (HasMFDerivAt.sum fun k _ ↦ (hξ k).hasMFDerivAt.const_smul (2 * t ^ (k.1 + 1)))
-  have hmf : Lp = Lx + ∑ k : Fin n, (2 * t ^ (k.1 + 1)) • Lξ k := hd.mfderiv
+      (HasMFDerivAt.sum fun k _ ↦ (hξ k).hasMFDerivAt.const_smul (2 * t ^ (k.val + 1)))
+  have hmf : Lp = Lx + ∑ k : Fin n, (2 * t ^ (k.val + 1)) • Lξ k := hd.mfderiv
   have hv := DFunLike.congr_fun hmf v
   simp only [add_apply, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply] at hv
   exact hv
@@ -257,7 +262,7 @@ section VectorExpansion
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
 private def vecRembsQuad (v₀ : V) {n : ℕ} (w : Fin n → V) (m : Fin n) : ℝ :=
-  ⟪v₀, w m⟫_ℝ + ∑ j : Fin m.1, ⟪w ⟨j.1, j.2.trans m.2⟩, w ⟨m.1 - 1 - j.1, by omega⟩⟫_ℝ
+  ⟪v₀, w m⟫_ℝ + ∑ j : Fin m.val, ⟪w ⟨j.val, j.isLt.trans m.isLt⟩, w ⟨m.val - 1 - j.val, by omega⟩⟫_ℝ
 
 private theorem isLittleO_pow_of_abs_le_mul_pow {f : ℝ → ℝ} {m : ℕ} {C : ℝ}
     (hf : ∀ᶠ t in 𝓝 0, |f t| ≤ C * |t| ^ (m + 1)) : f =o[𝓝 0] (fun t ↦ t ^ m) := by
@@ -283,81 +288,84 @@ private theorem tendsto_div_pow_nhdsNE_zero_of_isLittleO {f : ℝ → ℝ} {n m 
   rw [hpow, div_mul_eq_div_div, div_mul_cancel₀ _ (pow_ne_zero _ ht0)]
 
 private theorem norm_sq_add_poly_sum_sub (v₀ : V) {n : ℕ} (w : Fin n → V) (t : ℝ) :
-    ‖v₀ + ∑ k : Fin n, (2 * t ^ (k.1 + 1)) • w k‖ ^ 2 - ‖v₀‖ ^ 2 =
-      (∑ m : Fin n, 4 * t ^ (m.1 + 1) * vecRembsQuad v₀ w m) +
+    ‖v₀ + ∑ k : Fin n, (2 * t ^ (k.val + 1)) • w k‖ ^ 2 - ‖v₀‖ ^ 2 =
+      (∑ m : Fin n, 4 * t ^ (m.val + 1) * vecRembsQuad v₀ w m) +
         t ^ (n + 1) *
           ∑ q ∈ ((Finset.univ : Finset (Fin n)) ×ˢ Finset.univ).filter
-              (fun q : Fin n × Fin n ↦ n ≤ q.1.1 + q.2.1 + 1),
-            4 * t ^ (q.1.1 + q.2.1 + 1 - n) * ⟪w q.1, w q.2⟫_ℝ := by
+              (fun q : Fin n × Fin n ↦ n ≤ q.1.val + q.2.val + 1),
+            4 * t ^ (q.1.val + q.2.val + 1 - n) * ⟪w q.1, w q.2⟫_ℝ := by
   rw [norm_add_sq_real, add_assoc, add_sub_cancel_left]
-  have hlin : 2 * ⟪v₀, ∑ k : Fin n, (2 * t ^ (k.1 + 1)) • w k⟫_ℝ =
-      ∑ m : Fin n, 4 * t ^ (m.1 + 1) * ⟪v₀, w m⟫_ℝ := by
+  have hlin : 2 * ⟪v₀, ∑ k : Fin n, (2 * t ^ (k.val + 1)) • w k⟫_ℝ =
+      ∑ m : Fin n, 4 * t ^ (m.val + 1) * ⟪v₀, w m⟫_ℝ := by
     rw [inner_sum, Finset.mul_sum]
     exact Finset.sum_congr rfl fun m _ ↦ by rw [real_inner_smul_right]; ring
-  have hquad : ‖∑ k : Fin n, (2 * t ^ (k.1 + 1)) • w k‖ ^ 2 =
+  have hquad : ‖∑ k : Fin n, (2 * t ^ (k.val + 1)) • w k‖ ^ 2 =
       ∑ q ∈ (Finset.univ : Finset (Fin n)) ×ˢ (Finset.univ : Finset (Fin n)),
-        4 * t ^ (q.1.1 + q.2.1 + 2) * ⟪w q.1, w q.2⟫_ℝ := by
+        4 * t ^ (q.1.val + q.2.val + 2) * ⟪w q.1, w q.2⟫_ℝ := by
     rw [← real_inner_self_eq_norm_sq, sum_inner]; simp_rw [inner_sum]; rw [← Finset.sum_product']
     refine Finset.sum_congr rfl fun q _ ↦ ?_
     rw [real_inner_smul_left, real_inner_smul_right]
-    have hpow : t ^ (q.1.1 + 1) * t ^ (q.2.1 + 1) = t ^ (q.1.1 + q.2.1 + 2) := by
+    have hpow : t ^ (q.1.val + 1) * t ^ (q.2.val + 1) = t ^ (q.1.val + q.2.val + 2) := by
       rw [← pow_add]; congr 1; omega
     linear_combination 4 * ⟪w q.1, w q.2⟫_ℝ * hpow
   rw [hlin, hquad, ← Finset.sum_filter_add_sum_filter_not (Finset.univ ×ˢ Finset.univ)
-    (fun q : Fin n × Fin n ↦ q.1.1 + q.2.1 + 1 < n)]
+    (fun q : Fin n × Fin n ↦ q.1.val + q.2.val + 1 < n)]
   have hlow : (∑ q ∈ (Finset.univ ×ˢ Finset.univ).filter
-        (fun q : Fin n × Fin n ↦ q.1.1 + q.2.1 + 1 < n),
-          4 * t ^ (q.1.1 + q.2.1 + 2) * ⟪w q.1, w q.2⟫_ℝ) =
-      ∑ m : Fin n, 4 * t ^ (m.1 + 1) *
-        ∑ j : Fin m.1, ⟪w ⟨j.1, j.2.trans m.2⟩, w ⟨m.1 - 1 - j.1, by omega⟩⟫_ℝ := by
+        (fun q : Fin n × Fin n ↦ q.1.val + q.2.val + 1 < n),
+          4 * t ^ (q.1.val + q.2.val + 2) * ⟪w q.1, w q.2⟫_ℝ) =
+      ∑ m : Fin n, 4 * t ^ (m.val + 1) *
+        ∑ j : Fin m.val, ⟪w ⟨j.val, j.isLt.trans m.isLt⟩, w ⟨m.val - 1 - j.val, by omega⟩⟫_ℝ := by
     symm; simp_rw [Finset.mul_sum]
     refine (Finset.sum_sigma (Finset.univ : Finset (Fin n))
-      (fun m : Fin n ↦ (Finset.univ : Finset (Fin m.1)))
-      (fun x ↦ 4 * t ^ (x.1.1 + 1) *
-        ⟪w ⟨x.2.1, x.2.2.trans x.1.2⟩, w ⟨x.1.1 - 1 - x.2.1, by omega⟩⟫_ℝ)).symm.trans ?_
+      (fun m : Fin n ↦ (Finset.univ : Finset (Fin m.val)))
+      (fun x ↦ 4 * t ^ (x.1.val + 1) *
+        ⟪w ⟨x.2.val, x.2.isLt.trans x.1.isLt⟩, w ⟨x.1.val - 1 -
+          x.2.val, by omega⟩⟫_ℝ)).symm.trans ?_
     refine Finset.sum_bij
-      (fun x _ ↦ (⟨x.2.1, x.2.2.trans x.1.2⟩, ⟨x.1.1 - 1 - x.2.1, by omega⟩))
+      (fun x _ ↦ (⟨x.2.val, x.2.isLt.trans x.1.isLt⟩, ⟨x.1.val - 1 - x.2.val, by omega⟩))
       (fun x _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨Finset.mem_univ _,
-        Finset.mem_univ _⟩, by dsimp; have := x.2.2; have := x.1.2; omega⟩)
+        Finset.mem_univ _⟩, by dsimp; have := x.2.isLt; have := x.1.isLt; omega⟩)
       (fun x₁ _ x₂ _ h ↦ by
-        have h1 : x₁.2.1 = x₂.2.1 := congrArg (fun q : Fin n × Fin n ↦ q.1.1) h
-        have h2 : x₁.1.1 - 1 - x₁.2.1 = x₂.1.1 - 1 - x₂.2.1 :=
-          congrArg (fun q : Fin n × Fin n ↦ q.2.1) h
-        have := x₁.2.2; have := x₂.2.2
+        have h1 : x₁.2.val = x₂.2.val := congrArg (fun q : Fin n × Fin n ↦ q.1.val) h
+        have h2 : x₁.1.val - 1 - x₁.2.val = x₂.1.val - 1 - x₂.2.val :=
+          congrArg (fun q : Fin n × Fin n ↦ q.2.val) h
+        have := x₁.2.isLt; have := x₂.2.isLt
         have hm : x₁.1 = x₂.1 := Fin.ext (by omega)
         cases x₁; cases x₂; cases hm
         exact Sigma.mk.inj_iff.mpr ⟨rfl, heq_of_eq (Fin.ext h1)⟩)
       (fun q hq ↦ by
-        have hlt : q.1.1 + q.2.1 + 1 < n := (Finset.mem_filter.mp hq).2
-        refine ⟨⟨⟨q.1.1 + q.2.1 + 1, hlt⟩, ⟨q.1.1, Nat.lt_succ_of_le (Nat.le_add_right _ _)⟩⟩,
+        have hlt : q.1.val + q.2.val + 1 < n := (Finset.mem_filter.mp hq).2
+        refine ⟨⟨⟨q.1.val + q.2.val + 1, hlt⟩, ⟨q.1.val, Nat.lt_succ_of_le (Nat.le_add_right _ _)⟩⟩,
           Finset.mem_sigma.mpr ⟨Finset.mem_univ _, Finset.mem_univ _⟩, ?_⟩
         refine Prod.ext (Fin.ext rfl) (Fin.ext ?_); dsimp; omega)
-      (fun x _ ↦ by have := x.2.2; rw [show x.1.1 + 1 = x.2.1 + (x.1.1 - 1 - x.2.1) + 2 by omega])
+      (fun x _ ↦ by
+        have := x.2.isLt
+        rw [show x.1.val + 1 = x.2.val + (x.1.val - 1 - x.2.val) + 2 by omega])
   have hhigh : (∑ q ∈ (Finset.univ ×ˢ Finset.univ).filter
-        (fun q : Fin n × Fin n ↦ ¬ q.1.1 + q.2.1 + 1 < n),
-          4 * t ^ (q.1.1 + q.2.1 + 2) * ⟪w q.1, w q.2⟫_ℝ) =
+        (fun q : Fin n × Fin n ↦ ¬ q.1.val + q.2.val + 1 < n),
+          4 * t ^ (q.1.val + q.2.val + 2) * ⟪w q.1, w q.2⟫_ℝ) =
       t ^ (n + 1) *
         ∑ q ∈ (Finset.univ ×ˢ Finset.univ).filter
-            (fun q : Fin n × Fin n ↦ n ≤ q.1.1 + q.2.1 + 1),
-          4 * t ^ (q.1.1 + q.2.1 + 1 - n) * ⟪w q.1, w q.2⟫_ℝ := by
+            (fun q : Fin n × Fin n ↦ n ≤ q.1.val + q.2.val + 1),
+          4 * t ^ (q.1.val + q.2.val + 1 - n) * ⟪w q.1, w q.2⟫_ℝ := by
     rw [Finset.mul_sum]
     refine Finset.sum_congr (by ext q; simp [not_lt]) fun q hq ↦ ?_
-    have hle : n ≤ q.1.1 + q.2.1 + 1 := (Finset.mem_filter.mp hq).2
-    have hpow : t ^ (n + 1) * t ^ (q.1.1 + q.2.1 + 1 - n) = t ^ (q.1.1 + q.2.1 + 2) := by
+    have hle : n ≤ q.1.val + q.2.val + 1 := (Finset.mem_filter.mp hq).2
+    have hpow : t ^ (n + 1) * t ^ (q.1.val + q.2.val + 1 - n) = t ^ (q.1.val + q.2.val + 2) := by
       rw [← pow_add]; congr 1; omega
     linear_combination 4 * ⟪w q.1, w q.2⟫_ℝ * hpow.symm
   rw [hlow, hhigh, ← add_assoc, ← Finset.sum_add_distrib]; congr 1
   exact Finset.sum_congr rfl fun m _ ↦ by dsimp [vecRembsQuad]; ring
 
 private theorem coeff_eq_zero_of_poly_isLittleO {n : ℕ} {c : Fin n → ℝ}
-    (ho : (fun t : ℝ ↦ ∑ m : Fin n, c m * t ^ (m.1 + 1)) =o[𝓝 0] (fun t ↦ t ^ n)) :
+    (ho : (fun t : ℝ ↦ ∑ m : Fin n, c m * t ^ (m.val + 1)) =o[𝓝 0] (fun t ↦ t ^ n)) :
     ∀ m : Fin n, c m = 0 := by
   intro ⟨m, hm⟩
   induction m using Nat.strongRecOn with
   | ind m ih =>
     have hdiv := tendsto_div_pow_nhdsNE_zero_of_isLittleO hm ho
     let rest : ℝ → ℝ := fun t ↦
-      ∑ k ∈ Finset.univ.filter (fun k : Fin n ↦ m < k.1), c k * t ^ (k.1 - m)
+      ∑ k ∈ Finset.univ.filter (fun k : Fin n ↦ m < k.val), c k * t ^ (k.val - m)
     have hrest : Tendsto rest (𝓝[≠] 0) (𝓝 0) := by
       have hcont : Continuous rest := by fun_prop
       have h0 : rest 0 = 0 := Finset.sum_eq_zero fun k hk ↦ by
@@ -365,26 +373,27 @@ private theorem coeff_eq_zero_of_poly_isLittleO {n : ℕ} {c : Fin n → ℝ}
       simpa only [h0] using
         (hcont.continuousAt (x := 0)).tendsto.mono_left (nhdsWithin_le_nhds (s := {0}ᶜ))
     have heq : (fun t : ℝ ↦ c ⟨m, hm⟩ + rest t) =ᶠ[𝓝[≠] 0]
-        fun t ↦ (∑ k : Fin n, c k * t ^ (k.1 + 1)) / t ^ (m + 1) := by
+        fun t ↦ (∑ k : Fin n, c k * t ^ (k.val + 1)) / t ^ (m + 1) := by
       filter_upwards [self_mem_nhdsWithin] with t ht
       have ht0 : t ≠ 0 := ht
       rw [Finset.sum_div, ← Finset.add_sum_erase _ _ (Finset.mem_univ (⟨m, hm⟩ : Fin n)),
         mul_div_cancel_right₀ _ (pow_ne_zero _ ht0)]
       congr 1
       rw [← Finset.sum_filter_add_sum_filter_not (Finset.univ.erase ⟨m, hm⟩)
-        (fun k : Fin n ↦ k.1 < m)]
-      have hlt0 : (∑ k ∈ (Finset.univ.erase ⟨m, hm⟩).filter (fun k : Fin n ↦ k.1 < m),
-          c k * t ^ (k.1 + 1) / t ^ (m + 1)) = 0 :=
+        (fun k : Fin n ↦ k.val < m)]
+      have hlt0 : (∑ k ∈ (Finset.univ.erase ⟨m, hm⟩).filter (fun k : Fin n ↦ k.val < m),
+          c k * t ^ (k.val + 1) / t ^ (m + 1)) = 0 :=
         Finset.sum_eq_zero fun k hk ↦ by
-          rw [ih k.1 (Finset.mem_filter.mp hk).2 k.2, zero_mul, zero_div]
+          rw [ih k.val (Finset.mem_filter.mp hk).2 k.isLt, zero_mul, zero_div]
       rw [hlt0, zero_add]
-      change (∑ k ∈ Finset.univ.filter (fun k : Fin n ↦ m < k.1), c k * t ^ (k.1 - m)) =
-        ∑ k ∈ (Finset.univ.erase ⟨m, hm⟩).filter (fun k : Fin n ↦ ¬ k.1 < m),
-          c k * t ^ (k.1 + 1) / t ^ (m + 1)
+      change (∑ k ∈ Finset.univ.filter (fun k : Fin n ↦ m < k.val), c k * t ^ (k.val - m)) =
+        ∑ k ∈ (Finset.univ.erase ⟨m, hm⟩).filter (fun k : Fin n ↦ ¬ k.val < m),
+          c k * t ^ (k.val + 1) / t ^ (m + 1)
       symm
       refine Finset.sum_congr (by ext k; simp [Fin.ext_iff]; omega) fun k hk ↦ ?_
-      have hgt : m < k.1 := (Finset.mem_filter.mp hk).2
-      have hpow : t ^ (k.1 + 1) = t ^ (k.1 - m) * t ^ (m + 1) := by rw [← pow_add]; congr 1; omega
+      have hgt : m < k.val := (Finset.mem_filter.mp hk).2
+      have hpow : t ^ (k.val + 1) = t ^ (k.val - m) * t ^ (m + 1) := by
+        rw [← pow_add]; congr 1; omega
       rw [hpow, ← mul_assoc, mul_div_cancel_right₀ _ (pow_ne_zero _ ht0)]
     have hlim : Tendsto (fun t : ℝ ↦ c ⟨m, hm⟩ + rest t) (𝓝[≠] 0) (𝓝 (c ⟨m, hm⟩ + 0)) :=
       tendsto_const_nhds.add hrest
@@ -394,10 +403,10 @@ private theorem coeff_eq_zero_of_poly_isLittleO {n : ℕ} {c : Fin n → ℝ}
 private theorem abs_sum_high_inner_le {n : ℕ} (w : Fin n → V) (e : Fin n × Fin n → ℕ)
     {A t : ℝ} (hA : 0 ≤ A) (ht : |t| ≤ 1) (hw : ∀ k : Fin n, ‖w k‖ ≤ A) :
     |∑ q ∈ ((Finset.univ : Finset (Fin n)) ×ˢ (Finset.univ : Finset (Fin n))).filter
-        (fun q : Fin n × Fin n ↦ n ≤ q.1.1 + q.2.1 + 1),
+        (fun q : Fin n × Fin n ↦ n ≤ q.1.val + q.2.val + 1),
       4 * t ^ e q * ⟪w q.1, w q.2⟫_ℝ| ≤ 4 * (n : ℝ) ^ 2 * A ^ 2 := by
   let S := ((Finset.univ : Finset (Fin n)) ×ˢ (Finset.univ : Finset (Fin n))).filter
-    (fun q : Fin n × Fin n ↦ n ≤ q.1.1 + q.2.1 + 1)
+    (fun q : Fin n × Fin n ↦ n ≤ q.1.val + q.2.val + 1)
   have hcard : (S.card : ℝ) ≤ (n : ℝ) ^ 2 := by
     have hle : S.card ≤
         ((Finset.univ : Finset (Fin n)) ×ˢ (Finset.univ : Finset (Fin n))).card :=
@@ -423,24 +432,24 @@ private theorem abs_sum_high_inner_le {n : ℕ} (w : Fin n → V) (e : Fin n × 
 private theorem abs_norm_add_poly_sum_sub_le (v₀ : V) {n : ℕ} (w : Fin n → V) {K t : ℝ}
     (hK : 0 ≤ K) (ht : |t| ≤ 1) (hw : ∀ k : Fin n, ‖w k‖ ≤ K * ‖v₀‖)
     (hq : ∀ m : Fin n, vecRembsQuad v₀ w m = 0) :
-    |‖v₀ + ∑ k : Fin n, (2 * t ^ (k.1 + 1)) • w k‖ - ‖v₀‖| ≤
+    |‖v₀ + ∑ k : Fin n, (2 * t ^ (k.val + 1)) • w k‖ - ‖v₀‖| ≤
       (4 * (n : ℝ) ^ 2 * K ^ 2 * |t| ^ (n + 1)) * ‖v₀‖ := by
   by_cases hv0 : v₀ = 0
   · have hw0 : ∀ k : Fin n, w k = 0 := fun k ↦ by
       have := hw k; rw [hv0, norm_zero, mul_zero, norm_le_zero_iff] at this; exact this
     simp [hv0, hw0]
   have hv_pos : 0 < ‖v₀‖ := norm_pos_iff.mpr hv0
-  have hsq_bd : |‖v₀ + ∑ k : Fin n, (2 * t ^ (k.1 + 1)) • w k‖ ^ 2 - ‖v₀‖ ^ 2| ≤
+  have hsq_bd : |‖v₀ + ∑ k : Fin n, (2 * t ^ (k.val + 1)) • w k‖ ^ 2 - ‖v₀‖ ^ 2| ≤
       4 * (n : ℝ) ^ 2 * K ^ 2 * |t| ^ (n + 1) * ‖v₀‖ ^ 2 := by
     rw [norm_sq_add_poly_sum_sub]
     simp only [hq, mul_zero, Finset.sum_const_zero, zero_add, abs_mul, abs_pow]
-    have hsum := abs_sum_high_inner_le w (fun q ↦ q.1.1 + q.2.1 + 1 - n)
+    have hsum := abs_sum_high_inner_le w (fun q ↦ q.1.val + q.2.val + 1 - n)
       (mul_nonneg hK (norm_nonneg v₀)) ht hw
     calc
       |t| ^ (n + 1) * _ ≤ |t| ^ (n + 1) * (4 * (n : ℝ) ^ 2 * (K * ‖v₀‖) ^ 2) :=
         mul_le_mul_of_nonneg_left hsum (pow_nonneg (abs_nonneg t) _)
       _ = 4 * (n : ℝ) ^ 2 * K ^ 2 * |t| ^ (n + 1) * ‖v₀‖ ^ 2 := by ring
-  let vt := v₀ + ∑ k : Fin n, (2 * t ^ (k.1 + 1)) • w k
+  let vt := v₀ + ∑ k : Fin n, (2 * t ^ (k.val + 1)) • w k
   have hmul : |‖vt‖ - ‖v₀‖| * ‖v₀‖ ≤
       ((4 * (n : ℝ) ^ 2 * K ^ 2 * |t| ^ (n + 1)) * ‖v₀‖) * ‖v₀‖ := by
     calc
@@ -457,8 +466,8 @@ private theorem abs_norm_add_poly_sum_sub_le (v₀ : V) {n : ℕ} (w : Fin n →
 private theorem abs_div_norm_add_poly_sum_sub_le (v₀ : V) {n : ℕ} (w : Fin n → V) {m : ℕ}
     (hm : m < n) {c₀ M t : ℝ} (hc₀ : 0 < c₀) (hv_low : c₀ ≤ ‖v₀‖) (hv_up : ‖v₀‖ ≤ M)
     (hw : ∀ k : Fin n, ‖w k‖ ≤ M) (ht0 : t ≠ 0) (ht1 : |t| ≤ 1)
-    (hq_lt : ∀ r : Fin n, r.1 < m → vecRembsQuad v₀ w r = 0) :
-    |(‖v₀ + ∑ k : Fin n, (2 * t ^ (k.1 + 1)) • w k‖ - ‖v₀‖) / t ^ (m + 1) -
+    (hq_lt : ∀ r : Fin n, r.val < m → vecRembsQuad v₀ w r = 0) :
+    |(‖v₀ + ∑ k : Fin n, (2 * t ^ (k.val + 1)) • w k‖ - ‖v₀‖) / t ^ (m + 1) -
         (4 * vecRembsQuad v₀ w ⟨m, hm⟩) / (2 * ‖v₀‖)| ≤
       ((4 * ((n + 1 : ℝ) * M ^ 2)) * (2 * (n : ℝ) * M) / (2 * c₀ ^ 2) +
         (4 * (n : ℝ) * ((n + 1 : ℝ) * M ^ 2) + 4 * (n : ℝ) ^ 2 * M ^ 2) / c₀) * |t| := by
@@ -468,83 +477,84 @@ private theorem abs_div_norm_add_poly_sum_sub_le (v₀ : V) {n : ℕ} (w : Fin n
     have h1 : |⟪v₀, w r⟫_ℝ| ≤ M ^ 2 := by
       simpa [sq] using (abs_real_inner_le_norm _ _).trans
         (mul_le_mul hv_up (hw r) (norm_nonneg _) hM_nn)
-    have h2 : |∑ j : Fin r.1, ⟪w ⟨j.1, j.2.trans r.2⟩, w ⟨r.1 - 1 - j.1, by omega⟩⟫_ℝ| ≤
+    have h2 : |∑ j : Fin r.val, ⟪w ⟨j.val, j.isLt.trans r.isLt⟩, w ⟨r.val - 1 -
+      j.val, by omega⟩⟫_ℝ| ≤
         (n : ℝ) * M ^ 2 := by
       refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
       calc
-        ∑ j : Fin r.1, |⟪w ⟨j.1, j.2.trans r.2⟩, w ⟨r.1 - 1 - j.1, by omega⟩⟫_ℝ|
-            ≤ ∑ _j : Fin r.1, M ^ 2 := Finset.sum_le_sum fun _ _ ↦ by
+        ∑ j : Fin r.val, |⟪w ⟨j.val, j.isLt.trans r.isLt⟩, w ⟨r.val - 1 - j.val, by omega⟩⟫_ℝ|
+            ≤ ∑ _j : Fin r.val, M ^ 2 := Finset.sum_le_sum fun _ _ ↦ by
           simpa [sq] using (abs_real_inner_le_norm _ _).trans
             (mul_le_mul (hw _) (hw _) (norm_nonneg _) hM_nn)
-        _ = (r.1 : ℝ) * M ^ 2 := by simp
-        _ ≤ (n : ℝ) * M ^ 2 := mul_le_mul_of_nonneg_right (Nat.cast_le.mpr r.2.le) (sq_nonneg M)
+        _ = (r.val : ℝ) * M ^ 2 := by simp
+        _ ≤ (n : ℝ) * M ^ 2 := mul_le_mul_of_nonneg_right (Nat.cast_le.mpr r.isLt.le) (sq_nonneg M)
     dsimp [vecRembsQuad, Mq]; linarith [abs_add_le ⟪v₀, w r⟫_ℝ
-      (∑ j : Fin r.1, ⟪w ⟨j.1, j.2.trans r.2⟩, w ⟨r.1 - 1 - j.1, by omega⟩⟫_ℝ)]
-  let vt : V := v₀ + ∑ k : Fin n, (2 * t ^ (k.1 + 1)) • w k
+      (∑ j : Fin r.val, ⟪w ⟨j.val, j.isLt.trans r.isLt⟩, w ⟨r.val - 1 - j.val, by omega⟩⟫_ℝ)]
+  let vt : V := v₀ + ∑ k : Fin n, (2 * t ^ (k.val + 1)) • w k
   have hv_diff : |‖vt‖ - ‖v₀‖| ≤ 2 * (n : ℝ) * M * |t| := by
-    have htri : |‖vt‖ - ‖v₀‖| ≤ ‖∑ k : Fin n, (2 * t ^ (k.1 + 1)) • w k‖ := by
+    have htri : |‖vt‖ - ‖v₀‖| ≤ ‖∑ k : Fin n, (2 * t ^ (k.val + 1)) • w k‖ := by
       simpa only [vt, add_sub_cancel_left] using abs_norm_sub_norm_le vt v₀
     refine htri.trans ((norm_sum_le _ _).trans ?_)
     calc
-      ∑ k : Fin n, ‖(2 * t ^ (k.1 + 1)) • w k‖ ≤ ∑ _k : Fin n, 2 * |t| * M :=
+      ∑ k : Fin n, ‖(2 * t ^ (k.val + 1)) • w k‖ ≤ ∑ _k : Fin n, 2 * |t| * M :=
         Finset.sum_le_sum fun k _ ↦ by
           rw [norm_smul, Real.norm_eq_abs, abs_mul, abs_of_nonneg zero_le_two, abs_pow]
-          have htp : |t| ^ (k.1 + 1) ≤ |t| := by
-            simpa using pow_le_pow_of_le_one (abs_nonneg t) ht1 (Nat.succ_pos k.1)
+          have htp : |t| ^ (k.val + 1) ≤ |t| := by
+            simpa using pow_le_pow_of_le_one (abs_nonneg t) ht1 (Nat.succ_pos k.val)
           exact mul_le_mul (mul_le_mul_of_nonneg_left htp zero_le_two) (hw k)
             (norm_nonneg _) (by positivity)
       _ = 2 * (n : ℝ) * M * |t| := by simp [Finset.sum_const]; ring
-  let S_gt := Finset.univ.filter (fun r : Fin n ↦ m < r.1)
+  let S_gt := Finset.univ.filter (fun r : Fin n ↦ m < r.val)
   let S_high := ((Finset.univ : Finset (Fin n)) ×ˢ (Finset.univ : Finset (Fin n))).filter
-    (fun q : Fin n × Fin n ↦ n ≤ q.1.1 + q.2.1 + 1)
-  let R : ℝ := (∑ r ∈ S_gt, 4 * t ^ (r.1 - m - 1) * vecRembsQuad v₀ w r) +
-    ∑ q ∈ S_high, 4 * t ^ (q.1.1 + q.2.1 - m) * ⟪w q.1, w q.2⟫_ℝ
+    (fun q : Fin n × Fin n ↦ n ≤ q.1.val + q.2.val + 1)
+  let R : ℝ := (∑ r ∈ S_gt, 4 * t ^ (r.val - m - 1) * vecRembsQuad v₀ w r) +
+    ∑ q ∈ S_high, 4 * t ^ (q.1.val + q.2.val - m) * ⟪w q.1, w q.2⟫_ℝ
   let gm : ℝ := 4 * vecRembsQuad v₀ w ⟨m, hm⟩
   have hsq_exp : ‖vt‖ ^ 2 - ‖v₀‖ ^ 2 = t ^ (m + 1) * gm + t ^ (m + 2) * R := by
     rw [norm_sq_add_poly_sum_sub]
-    have hsplit1 : (∑ r : Fin n, 4 * t ^ (r.1 + 1) * vecRembsQuad v₀ w r) =
+    have hsplit1 : (∑ r : Fin n, 4 * t ^ (r.val + 1) * vecRembsQuad v₀ w r) =
         t ^ (m + 1) * gm +
-          t ^ (m + 2) * ∑ r ∈ S_gt, 4 * t ^ (r.1 - m - 1) * vecRembsQuad v₀ w r := by
+          t ^ (m + 2) * ∑ r ∈ S_gt, 4 * t ^ (r.val - m - 1) * vecRembsQuad v₀ w r := by
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (⟨m, hm⟩ : Fin n))]
-      have hhead : 4 * t ^ ((⟨m, hm⟩ : Fin n).1 + 1) * vecRembsQuad v₀ w ⟨m, hm⟩ =
+      have hhead : 4 * t ^ ((⟨m, hm⟩ : Fin n).val + 1) * vecRembsQuad v₀ w ⟨m, hm⟩ =
           t ^ (m + 1) * gm := by dsimp [gm]; ring
       rw [hhead]; congr 1
       rw [← Finset.sum_filter_add_sum_filter_not (Finset.univ.erase ⟨m, hm⟩)
-        (fun r : Fin n ↦ r.1 < m)]
-      have hlt0 : (∑ r ∈ (Finset.univ.erase ⟨m, hm⟩).filter (fun r : Fin n ↦ r.1 < m),
-          4 * t ^ (r.1 + 1) * vecRembsQuad v₀ w r) = 0 :=
+        (fun r : Fin n ↦ r.val < m)]
+      have hlt0 : (∑ r ∈ (Finset.univ.erase ⟨m, hm⟩).filter (fun r : Fin n ↦ r.val < m),
+          4 * t ^ (r.val + 1) * vecRembsQuad v₀ w r) = 0 :=
         Finset.sum_eq_zero fun r hr ↦ by rw [hq_lt r (Finset.mem_filter.mp hr).2, mul_zero]
       rw [hlt0, zero_add, Finset.mul_sum]
       refine Finset.sum_congr (by ext r; simp [S_gt, Fin.ext_iff]; omega) fun r hr ↦ ?_
-      have hgt : m < r.1 := (Finset.mem_filter.mp hr).2
-      have hpow : t ^ (m + 2) * t ^ (r.1 - m - 1) = t ^ (r.1 + 1) := by
+      have hgt : m < r.val := (Finset.mem_filter.mp hr).2
+      have hpow : t ^ (m + 2) * t ^ (r.val - m - 1) = t ^ (r.val + 1) := by
         rw [← pow_add]; congr 1; omega
       linear_combination 4 * vecRembsQuad v₀ w r * hpow.symm
     have hsplit2 : t ^ (n + 1) *
-          (∑ q ∈ S_high, 4 * t ^ (q.1.1 + q.2.1 + 1 - n) * ⟪w q.1, w q.2⟫_ℝ) =
-        t ^ (m + 2) * ∑ q ∈ S_high, 4 * t ^ (q.1.1 + q.2.1 - m) * ⟪w q.1, w q.2⟫_ℝ := by
+          (∑ q ∈ S_high, 4 * t ^ (q.1.val + q.2.val + 1 - n) * ⟪w q.1, w q.2⟫_ℝ) =
+        t ^ (m + 2) * ∑ q ∈ S_high, 4 * t ^ (q.1.val + q.2.val - m) * ⟪w q.1, w q.2⟫_ℝ := by
       rw [Finset.mul_sum, Finset.mul_sum]
       refine Finset.sum_congr rfl fun q hq ↦ ?_
-      have hle : n ≤ q.1.1 + q.2.1 + 1 := (Finset.mem_filter.mp hq).2
-      have hpow : t ^ (n + 1) * t ^ (q.1.1 + q.2.1 + 1 - n) =
-          t ^ (m + 2) * t ^ (q.1.1 + q.2.1 - m) := by rw [← pow_add, ← pow_add]; congr 1; omega
+      have hle : n ≤ q.1.val + q.2.val + 1 := (Finset.mem_filter.mp hq).2
+      have hpow : t ^ (n + 1) * t ^ (q.1.val + q.2.val + 1 - n) =
+          t ^ (m + 2) * t ^ (q.1.val + q.2.val - m) := by rw [← pow_add, ← pow_add]; congr 1; omega
       linear_combination 4 * ⟪w q.1, w q.2⟫_ℝ * hpow
     rw [hsplit1, hsplit2]; dsimp [R]; ring
   let B : ℝ := 4 * (n : ℝ) * Mq + 4 * (n : ℝ) ^ 2 * M ^ 2
   have hR_bd : |R| ≤ B := by
     dsimp [R, B]
     refine (abs_add_le _ _).trans (add_le_add ?_
-      (abs_sum_high_inner_le w (fun q ↦ q.1.1 + q.2.1 - m) hM_nn ht1 hw))
+      (abs_sum_high_inner_le w (fun q ↦ q.1.val + q.2.val - m) hM_nn ht1 hw))
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
     have hcard : (S_gt.card : ℝ) ≤ n :=
       Nat.cast_le.mpr ((Finset.card_filter_le _ _).trans (by simp))
     calc
-      ∑ r ∈ S_gt, |4 * t ^ (r.1 - m - 1) * vecRembsQuad v₀ w r|
+      ∑ r ∈ S_gt, |4 * t ^ (r.val - m - 1) * vecRembsQuad v₀ w r|
           ≤ ∑ _r ∈ S_gt, 4 * Mq := Finset.sum_le_sum fun r _ ↦ by
         rw [abs_mul, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 4), abs_pow]
-        have htp : |t| ^ (r.1 - m - 1) ≤ 1 := pow_le_one₀ (abs_nonneg t) ht1
+        have htp : |t| ^ (r.val - m - 1) ≤ 1 := pow_le_one₀ (abs_nonneg t) ht1
         calc
-          4 * |t| ^ (r.1 - m - 1) * |vecRembsQuad v₀ w r| ≤ 4 * 1 * Mq := by
+          4 * |t| ^ (r.val - m - 1) * |vecRembsQuad v₀ w r| ≤ 4 * 1 * Mq := by
             gcongr; exact hq_bd r
           _ = 4 * Mq := by ring
       _ = (S_gt.card : ℝ) * (4 * Mq) := by simp
@@ -639,18 +649,18 @@ $\langle dx_p(v), d(\xi_m)_p(v)\rangle_{\mathbb{R}} +
 noncomputable def rembsJetQuad (x : M → V) {n : ℕ} (ξ : Fin n → M → V) (m : Fin n) (p : M)
     (v : TangentSpace I p) : ℝ :=
   ⟪mfderiv I 𝓘(ℝ, V) x p v, mfderiv I 𝓘(ℝ, V) (ξ m) p v⟫_ℝ +
-    ∑ j : Fin m.1,
-      ⟪mfderiv I 𝓘(ℝ, V) (ξ ⟨j.1, j.2.trans m.2⟩) p v,
-        mfderiv I 𝓘(ℝ, V) (ξ ⟨m.1 - 1 - j.1, by omega⟩) p v⟫_ℝ
+    ∑ j : Fin m.val,
+      ⟪mfderiv I 𝓘(ℝ, V) (ξ ⟨j.val, j.isLt.trans m.isLt⟩) p v,
+        mfderiv I 𝓘(ℝ, V) (ξ ⟨m.val - 1 - j.val, by omega⟩) p v⟫_ℝ
 
 /-- Definitional unfolding of `Manifold.rembsJetQuad`. -/
 theorem rembsJetQuad_def (x : M → V) {n : ℕ} (ξ : Fin n → M → V) (m : Fin n) (p : M)
     (v : TangentSpace I p) :
     rembsJetQuad I x ξ m p v =
       ⟪mfderiv I 𝓘(ℝ, V) x p v, mfderiv I 𝓘(ℝ, V) (ξ m) p v⟫_ℝ +
-        ∑ j : Fin m.1,
-          ⟪mfderiv I 𝓘(ℝ, V) (ξ ⟨j.1, j.2.trans m.2⟩) p v,
-            mfderiv I 𝓘(ℝ, V) (ξ ⟨m.1 - 1 - j.1, by omega⟩) p v⟫_ℝ := rfl
+        ∑ j : Fin m.val,
+          ⟪mfderiv I 𝓘(ℝ, V) (ξ ⟨j.val, j.isLt.trans m.isLt⟩) p v,
+            mfderiv I 𝓘(ℝ, V) (ξ ⟨m.val - 1 - j.val, by omega⟩) p v⟫_ℝ := rfl
 
 @[simp]
 theorem rembsJetQuad_fin_one (x : M → V) (ξ : Fin 1 → M → V) (m : Fin 1) (p : M)
@@ -695,18 +705,18 @@ private theorem norm_mfderiv_sq_sub_eq {x : M → V} {n : ℕ} {ξ : Fin n → M
     (hx : MDifferentiableAt I 𝓘(ℝ, V) x p)
     (hξ : ∀ k : Fin n, MDifferentiableAt I 𝓘(ℝ, V) (ξ k) p) (t : ℝ) (v : TangentSpace I p) :
     ‖mfderiv I 𝓘(ℝ, V) (polyDeformation x ξ t) p v‖ ^ 2 - ‖mfderiv I 𝓘(ℝ, V) x p v‖ ^ 2 =
-      (∑ m : Fin n, 4 * t ^ (m.1 + 1) * rembsJetQuad I x ξ m p v) +
+      (∑ m : Fin n, 4 * t ^ (m.val + 1) * rembsJetQuad I x ξ m p v) +
         t ^ (n + 1) *
           ∑ q ∈ ((Finset.univ : Finset (Fin n)) ×ˢ Finset.univ).filter
-              (fun q : Fin n × Fin n ↦ n ≤ q.1.1 + q.2.1 + 1),
-            4 * t ^ (q.1.1 + q.2.1 + 1 - n) *
+              (fun q : Fin n × Fin n ↦ n ≤ q.1.val + q.2.val + 1),
+            4 * t ^ (q.1.val + q.2.val + 1 - n) *
               ⟪NormedSpace.fromTangentSpace (ξ q.1 p) (mfderiv I 𝓘(ℝ, V) (ξ q.1) p v),
                 NormedSpace.fromTangentSpace (ξ q.2 p) (mfderiv I 𝓘(ℝ, V) (ξ q.2) p v)⟫_ℝ := by
   rw [norm_tangentSpace_vectorSpace, norm_tangentSpace_vectorSpace]
   have hm : (NormedSpace.fromTangentSpace (polyDeformation x ξ t p))
       (mfderiv I 𝓘(ℝ, V) (polyDeformation x ξ t) p v) =
       (NormedSpace.fromTangentSpace (x p)) (mfderiv I 𝓘(ℝ, V) x p v) +
-        ∑ k : Fin n, (2 * t ^ (k.1 + 1)) •
+        ∑ k : Fin n, (2 * t ^ (k.val + 1)) •
           (NormedSpace.fromTangentSpace (ξ k p)) (mfderiv I 𝓘(ℝ, V) (ξ k) p v) :=
     mfderiv_polyDeformation hx hξ t v
   rw [hm, norm_sq_add_poly_sum_sub]; rfl
@@ -725,8 +735,8 @@ theorem isNthOrderFlexDiffEq_iff_firstFundForm_isLittleO {x : M → V} {n : ℕ}
   refine and_congr_right fun hξ ↦ ?_
   let P (p : M) (v : TangentSpace I p) (t : ℝ) : ℝ :=
     ∑ q ∈ ((Finset.univ : Finset (Fin n)) ×ˢ Finset.univ).filter
-        (fun q : Fin n × Fin n ↦ n ≤ q.1.1 + q.2.1 + 1),
-      4 * t ^ (q.1.1 + q.2.1 + 1 - n) *
+        (fun q : Fin n × Fin n ↦ n ≤ q.1.val + q.2.val + 1),
+      4 * t ^ (q.1.val + q.2.val + 1 - n) *
         ⟪NormedSpace.fromTangentSpace (ξ q.1 p) (mfderiv I 𝓘(ℝ, V) (ξ q.1) p v),
           NormedSpace.fromTangentSpace (ξ q.2 p) (mfderiv I 𝓘(ℝ, V) (ξ q.2) p v)⟫_ℝ
   have hrem : ∀ (p : M) (v : TangentSpace I p),
@@ -744,7 +754,7 @@ theorem isNthOrderFlexDiffEq_iff_firstFundForm_isLittleO {x : M → V} {n : ℕ}
       (fun k ↦ (hξ k p).mdifferentiableAt (by simp)) t v]
     simp only [hrembs, mul_zero, Finset.sum_const_zero, zero_add]
     rfl
-  · have hsum_o : (fun t : ℝ ↦ ∑ r : Fin n, (4 * rembsJetQuad I x ξ r p v) * t ^ (r.1 + 1))
+  · have hsum_o : (fun t : ℝ ↦ ∑ r : Fin n, (4 * rembsJetQuad I x ξ r p v) * t ^ (r.val + 1))
         =o[𝓝 0] (fun t ↦ t ^ n) := by
       refine ((ho p v).sub (hrem p v)).congr' (Eventually.of_forall fun t ↦ ?_) EventuallyEq.rfl
       dsimp only
@@ -889,7 +899,7 @@ private theorem isNthOrderFlex_of_diffEq {x : M → V} {n : ℕ} {ξ : Fin n →
     have hm : NormedSpace.fromTangentSpace (polyDeformation x ξ t (γ s))
         (mfderiv I 𝓘(ℝ, V) (polyDeformation x ξ t) (γ s) u) =
         NormedSpace.fromTangentSpace (x (γ s)) (mfderiv I 𝓘(ℝ, V) x (γ s) u) +
-          ∑ k : Fin n, (2 * t ^ (k.1 + 1)) •
+          ∑ k : Fin n, (2 * t ^ (k.val + 1)) •
             NormedSpace.fromTangentSpace (ξ k (γ s)) (mfderiv I 𝓘(ℝ, V) (ξ k) (γ s) u) :=
       mfderiv_polyDeformation ((hx.contMDiff (γ s)).mdifferentiableAt (by simp))
         (fun k ↦ (h.1 k (γ s)).mdifferentiableAt (by simp)) t u
@@ -1127,13 +1137,13 @@ private theorem isNthOrderFlexDiffEq_of_forall_contMDiff {x : M → V} {n : ℕ}
             C₁ * |t| := fun s hs ↦ by
         have hs_mem : s ∈ Set.Icc 0 ε₀ := ⟨hs.1.le, hs.2.le⟩
         have hd_t : deriv (polyDeformation x ξ t ∘ γ) s =
-            v₀ s + ∑ k : Fin n, (2 * t ^ (k.1 + 1)) • w k s := by
+            v₀ s + ∑ k : Fin n, (2 * t ^ (k.val + 1)) • w k s := by
           rw [deriv_comp_eq_mfderiv (contMDiff_polyDeformation hx.contMDiff hξ t) (hγ s)]
           have hm_eq : NormedSpace.fromTangentSpace (polyDeformation x ξ t (γ s))
               (mfderiv I 𝓘(ℝ, V) (polyDeformation x ξ t) (γ s) (mfderiv 𝓘(ℝ, ℝ) I γ s 1)) =
               NormedSpace.fromTangentSpace (x (γ s))
                 (mfderiv I 𝓘(ℝ, V) x (γ s) (mfderiv 𝓘(ℝ, ℝ) I γ s 1)) +
-                ∑ k : Fin n, (2 * t ^ (k.1 + 1)) •
+                ∑ k : Fin n, (2 * t ^ (k.val + 1)) •
                   NormedSpace.fromTangentSpace (ξ k (γ s))
                     (mfderiv I 𝓘(ℝ, V) (ξ k) (γ s) (mfderiv 𝓘(ℝ, ℝ) I γ s 1)) :=
             mfderiv_polyDeformation ((hx.contMDiff (γ s)).mdifferentiableAt (by simp))
@@ -1143,7 +1153,7 @@ private theorem isNthOrderFlexDiffEq_of_forall_contMDiff {x : M → V} {n : ℕ}
         rw [hd_t]
         exact abs_div_norm_add_poly_sum_sub_le (v₀ s) (fun k ↦ w k s) hm hc₀_pos (hs_c₀ s hs_mem)
           (hMv s hs_mem) (hMw s hs_mem) ht0 ht1 fun r hr ↦ by
-            rw [hg_rembs s r]; exact ih r.1 hr r.2 (γ s) (mfderiv 𝓘(ℝ, ℝ) I γ s 1)
+            rw [hg_rembs s r]; exact ih r.val hr r.isLt (γ s) (mfderiv 𝓘(ℝ, ℝ) I γ s 1)
       have hfin_oo : volume (Set.Ioo 0 ε₀) ≠ ⊤ :=
         ((measure_mono Set.Ioo_subset_Icc_self).trans_lt isCompact_Icc.measure_lt_top).ne
       have hint_diff : IntegrableOn

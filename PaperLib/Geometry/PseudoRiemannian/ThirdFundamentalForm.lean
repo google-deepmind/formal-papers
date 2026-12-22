@@ -45,6 +45,11 @@ $E_\varepsilon^m = (\mathbb{R}^m, \langle \cdot, \cdot \rangle_\varepsilon)$, bu
   `PseudoEuclidean.thirdFundLaplacianVec_comp_isometry`
 - Concrete Euclidean and Lorentzian witnesses (`exists_sphere_thirdFundLaplacian`,
   `exists_hyperbolicPlane_thirdFundLaplacian`, `exists_flatPlane_thirdFundForm_zero`).
+
+## References
+
+* Hassan Al-Zoubi, Alev Kelleci, Tareq Hamadneh, *Surfaces of coordinate finite type in the
+  Lorentz-Minkowski 3-space*, arXiv:2208.12578 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

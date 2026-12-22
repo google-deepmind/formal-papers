@@ -43,6 +43,11 @@ $$X_a^S(t, \omega) = a t + \int_{(0, t] \times (S \cap (0, \infty))} u \, \omega
   `ProbabilityTheory.integral_abs_fvPrmProcess_zero_le`:
   first-moment $L^1$ bounds for driftless jump bands (including small jumps of any
   finite-variation Lévy measure).
+
+## References
+
+* Viktor Khamzin, Mikhail Lifshits, *Estimates of $mm$-entropy of a stable Lévy process*,
+  arXiv:2605.28204 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -343,7 +348,7 @@ private lemma poissonMeasure_ge_two_le (r : ℝ≥0) :
   have hadd : ENNReal.ofReal (Real.exp (-(r : ℝ))) +
       ENNReal.ofReal (Real.exp (-(r : ℝ)) * (r : ℝ)) =
       ENNReal.ofReal (Real.exp (-(r : ℝ)) + Real.exp (-(r : ℝ)) * (r : ℝ)) :=
-    (ENNReal.ofReal_add (Real.exp_nonneg _) (mul_nonneg (Real.exp_nonneg _) r.2)).symm
+    (ENNReal.ofReal_add (Real.exp_nonneg _) (mul_nonneg (Real.exp_nonneg _) r.val_nonneg)).symm
   rw [hadd, ← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ (by positivity)]
   exact ENNReal.ofReal_le_ofReal (by linarith)
 
@@ -747,7 +752,7 @@ theorem isCadlag_fvPrmProcess (a : ℝ) (S : Set ℝ) (ω : Measure (ℝ × ℝ)
         fun t : ℝ≥0 ↦ a * (t : ℝ) +
           (∫⁻ p in Ioc (0 : ℝ) (t : ℝ) ×ˢ (S ∩ Ioi 0), ENNReal.ofReal p.2 ∂ω).toReal -
           (∫⁻ p in Ioc (0 : ℝ) (t : ℝ) ×ˢ (S ∩ Iio 0), ENNReal.ofReal (-p.2) ∂ω).toReal :=
-      funext fun t ↦ fvPrmProcess_pos hS t.2 hω
+      funext fun t ↦ fvPrmProcess_pos hS t.val_nonneg hω
     rw [heq]
     exact (hcad_drift.add hcad_pos).sub hcad_neg
   · convert IsCadlag.const (c := (0 : ℝ)) using 1
@@ -764,8 +769,8 @@ section LevyAndIndep
 
 private lemma cadlagOnIcc_of_isCadlag_nnreal {f : ℝ → ℝ}
     (hf : IsCadlag (fun t : ℝ≥0 ↦ f (t : ℝ))) : IsCadlagOnIcc (fun t : I ↦ f (t : ℝ)) := by
-  let ι : I → ℝ≥0 := fun t ↦ ⟨(t : ℝ), t.2.1⟩
-  have hι : Continuous ι := continuous_subtype_val.subtype_mk _
+  let ι : I → ℝ≥0 := fun t ↦ ⟨(t : ℝ), t.property.1⟩
+  have hι : Continuous ι := continuous_subtypeVal.nonnegMk _
   refine ⟨fun t _ ↦ (hf.isRightContinuous (ι t)).tendsto.comp
       (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within ι
         ((hι.tendsto t).mono_left nhdsWithin_le_nhds)
@@ -829,7 +834,7 @@ theorem isLevyProcess_fvPrmProcess {ν : Measure ℝ} [SigmaFinite ν]
       measurable_const.add (measurable_fvPrmProcess 0 S _)
     refine (hres.comp φ hφm).congr fun i ↦ ?_
     filter_upwards [ae_fvPrmGood hν] with ω hω
-    exact (fvPrmProcess_sub_eq_restrict_time a hS (t i.castSucc).2
+    exact (fvPrmProcess_sub_eq_restrict_time a hS (t i.castSucc).val_nonneg
       (NNReal.coe_le_coe.mpr (ht (Fin.castSucc_le_succ i))) hω).symm
   have hstat : ∀ ⦃s t : ℝ⦄, 0 ≤ s → s ≤ t →
       P.map (fun ω ↦ X t ω - X s ω) = P.map (X (t - s)) := by
@@ -971,12 +976,12 @@ theorem fvPrmD01_zero (a : ℝ) (S : Set ℝ) (ω : Measure (ℝ × ℝ)) :
 theorem fvPrmD01_add_disjoint (a₁ a₂ : ℝ) {S₁ S₂ : Set ℝ} (hS₁ : MeasurableSet S₁)
     (hS₂ : MeasurableSet S₂) (hdisj : Disjoint S₁ S₂) (ω : Measure (ℝ × ℝ)) :
     fvPrmD01 (a₁ + a₂) (S₁ ∪ S₂) ω = fvPrmD01 a₁ S₁ ω + fvPrmD01 a₂ S₂ ω := by
-  ext t; exact fvPrmProcess_add_disjoint a₁ a₂ hS₁ hS₂ hdisj t.1 ω
+  ext t; exact fvPrmProcess_add_disjoint a₁ a₂ hS₁ hS₂ hdisj t.val ω
 
 /-- Decomposition of `fvPrmD01 a univ` into the jump bands `S` and `Sᶜ`. -/
 theorem fvPrmD01_eq_add_split (a : ℝ) {S : Set ℝ} (hS : MeasurableSet S)
     (ω : Measure (ℝ × ℝ)) : fvPrmD01 a Set.univ ω = fvPrmD01 a S ω + fvPrmD01 0 Sᶜ ω := by
-  ext t; exact fvPrmProcess_eq_add_split a hS t.1 ω
+  ext t; exact fvPrmProcess_eq_add_split a hS t.val ω
 
 /-- Borel measurability of `fvPrmD01 a S` into `SkorokhodD01`. -/
 @[fun_prop]
@@ -995,9 +1000,9 @@ theorem indepFun_fvPrmD01_of_disjoint {ν : Measure ℝ} [SigmaFinite ν]
     (MeasurableSet.univ.prod hS₁) (MeasurableSet.univ.prod hS₂) hdisj_prod
   refine (hind.comp (measurable_fvPrmD01 a₁ S₁) (measurable_fvPrmD01 a₂ S₂)).congr ?_ ?_
   · filter_upwards [ae_fvPrmGood hν] with ω hω
-    ext t; simp [fvPrmProcess_restrict_space a₁ hS₁ hS₁ t.1 hω]
+    ext t; simp [fvPrmProcess_restrict_space a₁ hS₁ hS₁ t.val hω]
   · filter_upwards [ae_fvPrmGood hν] with ω hω
-    ext t; simp [fvPrmProcess_restrict_space a₂ hS₂ hS₂ t.1 hω]
+    ext t; simp [fvPrmProcess_restrict_space a₂ hS₂ hS₂ t.val hω]
 
 end LevyAndIndep
 

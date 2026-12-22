@@ -26,6 +26,11 @@ induced connected components, clique minimal separators, and clique separator de
 - `SimpleGraph.IsMonophonicConvex.isMinVertexSep_iff_induce`
 - `SimpleGraph.IsMonophonicConvex.exists_isCliqueSepDecomp_of_hasCliqueMinimalSeparatorIn`
 - `SimpleGraph.IsMonophonicConvex.of_induce`
+
+## References
+
+* Pei Heng, Yi Sun, Jianhua Guo, *An efficient recursive decomposition algorithm for undirected
+  graphs*, arXiv:2602.19189 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -167,29 +172,29 @@ theorem IsMonophonicConvex.exists_walk_support_subset_inter {H : Set V}
   have hz_map : z ∈ (q₀.map (Embedding.induce S).toHom).support := hz
   rw [Walk.support_map, List.mem_map] at hz_map
   obtain ⟨w, -, rfl⟩ := hz_map
-  exact w.2
+  exact w.property
 
-/-- If `H` is monophonically convex in `G`, then `Subtype.val '' S₀` separates `x.1` and `y.1` in
-`G` if and only if `S₀` separates `x` and `y` in `G.induce H`. -/
+/-- If `H` is monophonically convex in `G`, then `Subtype.val '' S₀` separates `x.val` and `y.val`
+in `G` if and only if `S₀` separates `x` and `y` in `G.induce H`. -/
 theorem IsMonophonicConvex.isVertexSep_iff_induce {H : Set V}
     (hH : G.IsMonophonicConvex H) {x y : H} {S₀ : Set H} :
-    G.IsVertexSep x.1 y.1 (Subtype.val '' S₀) ↔ (G.induce H).IsVertexSep x y S₀ := by
+    G.IsVertexSep x.val y.val (Subtype.val '' S₀) ↔ (G.induce H).IsVertexSep x y S₀ := by
   simp only [SimpleGraph.isVertexSep_iff, Set.mem_image, Subtype.val_injective.eq_iff,
     exists_eq_right]
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ ⟨fun h p ↦ ?_, fun h p ↦ ?_⟩
   · obtain ⟨w, hw, z, hzS₀, hwz⟩ := h (p.map (Embedding.induce H).toHom)
     obtain ⟨z', hz', rfl⟩ := List.mem_map.mp (Walk.support_map (Embedding.induce H).toHom p ▸ hw)
     exact ⟨z', hz', Subtype.ext hwz.symm ▸ hzS₀⟩
-  · obtain ⟨q, hq⟩ := hH.exists_walk_support_subset_inter x.2 y.2 p
+  · obtain ⟨q, hq⟩ := hH.exists_walk_support_subset_inter x.property y.property p
     have hqH : ∀ z ∈ q.support, z ∈ H := fun z hz ↦ (hq z hz).2
     obtain ⟨w, hw, hwS₀⟩ := h (q.induce H hqH)
-    exact ⟨w.1, (hq w.1 (Walk.mem_support_of_mem_support_induce hqH hw)).1, w, hwS₀, rfl⟩
+    exact ⟨w.val, (hq w.val (Walk.mem_support_of_mem_support_induce hqH hw)).1, w, hwS₀, rfl⟩
 
-/-- If `H` is monophonically convex in `G`, then `Subtype.val '' S₀` is a minimal `x.1`–`y.1`
+/-- If `H` is monophonically convex in `G`, then `Subtype.val '' S₀` is a minimal `x.val`–`y.val`
 separator in `G` if and only if `S₀` is a minimal `x`–`y` separator in `G.induce H`. -/
 theorem IsMonophonicConvex.isMinVertexSep_iff_induce {H : Set V}
     (hH : G.IsMonophonicConvex H) {x y : H} {S₀ : Set H} :
-    G.IsMinVertexSep x.1 y.1 (Subtype.val '' S₀) ↔ (G.induce H).IsMinVertexSep x y S₀ := by
+    G.IsMinVertexSep x.val y.val (Subtype.val '' S₀) ↔ (G.induce H).IsMinVertexSep x y S₀ := by
   simp only [SimpleGraph.isMinVertexSep_iff, hH.isVertexSep_iff_induce]
   refine and_congr_right fun _ ↦ ⟨fun h T₀ hT₀ hsep ↦ ?_, fun h T hT hsep ↦ ?_⟩
   · exact Set.image_injective.mpr Subtype.val_injective <|
@@ -211,18 +216,19 @@ theorem IsMonophonicConvex.exists_isCliqueSepDecomp_of_hasCliqueMinimalSeparator
   obtain ⟨hS₀min, hcl₀⟩ := isCliqueMinimalSeparator_iff.mp hS₀
   obtain ⟨x, y, hmin₀⟩ := SimpleGraph.isMinimalSeparator_iff.mp hS₀min
   let S : Set V := Subtype.val '' S₀
-  have hSH : S ⊆ H := by rintro _ ⟨z, -, rfl⟩; exact z.2
-  have hmin : G.IsMinVertexSep x.1 y.1 S := hH.isMinVertexSep_iff_induce.mpr hmin₀
+  have hSH : S ⊆ H := by rintro _ ⟨z, -, rfl⟩; exact z.property
+  have hmin : G.IsMinVertexSep x.val y.val S := hH.isMinVertexSep_iff_induce.mpr hmin₀
   have hcl : G.IsClique S := by
     rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hne; exact hcl₀ ha hb (Subtype.coe_ne_coe.mp hne)
   obtain ⟨Cu, Cv, hCu, hCv, hdisj, hxu, hyv⟩ :=
     SimpleGraph.isMinVertexSep_iff_exists_isFullComponentOf.mp hmin
   refine ⟨Cu, (Cu ∪ S)ᶜ, S,
     isCliqueSepDecomp_iff.mpr
-      ⟨isCliqueMinimalSeparator_iff.mpr ⟨SimpleGraph.isMinimalSeparator_iff.mpr ⟨x.1, y.1, hmin⟩,
-        hcl⟩, hCu, rfl⟩,
-    hSH, ⟨x.1, hxu, x.2⟩,
-    ⟨y.1, fun h ↦ h.elim (fun hyCu ↦ Set.disjoint_left.mp hdisj hyCu hyv) (hCv.1 hyv), y.2⟩⟩
+      ⟨isCliqueMinimalSeparator_iff.mpr
+        ⟨SimpleGraph.isMinimalSeparator_iff.mpr ⟨x.val, y.val, hmin⟩, hcl⟩, hCu, rfl⟩,
+    hSH, ⟨x.val, hxu, x.property⟩,
+    ⟨y.val, fun h ↦ h.elim (fun hyCu ↦ Set.disjoint_left.mp hdisj hyCu hyv) (hCv.1 hyv),
+      y.property⟩⟩
 
 /-- Transitivity of monophonic convexity under induced subgraphs: if `U` is monophonically convex
 in `G` and `C ⊆ U` is monophonically convex in `G.induce U`, then `C` is monophonically convex in

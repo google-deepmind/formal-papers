@@ -75,6 +75,11 @@ degree-at-most-one representations in monic quadratic `AdjoinRoot` algebras:
   `AdjoinRoot.linear_rep_eq_zero_iff`, `AdjoinRoot.existsUnique_linear_rep`,
   `AdjoinRoot.root_notMem_range_algebraMap`: injectivity of `algebraMap` and unique linear
   representation in monic quadratic `AdjoinRoot` algebras.
+
+## References
+
+* Will Burstein, *Group Action Approaches in Erdos Quotient Set Problem*, arXiv:2402.17141
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -491,7 +496,7 @@ private lemma linear_rep_eq_of_eq {f : K[X]} (hf : f.Monic) (hdeg : f.natDegree 
   simp only [map_add, map_smul, Module.Basis.repr_self] at hrepr
   have h0 := congrArg (fun g : Fin pb.dim →₀ K ↦ g i₀) hrepr
   have h1 := congrArg (fun g : Fin pb.dim →₀ K ↦ g i₁) hrepr
-  simp only [Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+  simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
     Finsupp.single_eq_same, Finsupp.single_eq_of_ne hi₀₁, Finsupp.single_eq_of_ne hi₀₁.symm,
     mul_one, mul_zero, add_zero, zero_add] at h0 h1
   exact ⟨h0, h1⟩

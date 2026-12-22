@@ -35,6 +35,11 @@ height-zero closed-cone slices, and `ConvexBody E` bundling.
   `AddSubmonoid.zero_slice_closure_okounkovCone_eq_singleton`, `AddSubmonoid.toConvexBody`:
   directed unions, superadditivity, Veronese homogeneity, rational density, height-one and
   height-zero closed-cone slices, and `ConvexBody E` bundling.
+
+## References
+
+* Alexey Yashunsky, Dmitrii Tabalin, *Value distributions for read-once polynomials on finite
+  fields*, arXiv:2608.00081 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -230,7 +235,7 @@ theorem okounkovEmbed_mem_okounkovCone {S : AddSubmonoid (M × ℕ)} (ι : M →
 theorem snd_nonneg_of_mem_okounkovCone {S : AddSubmonoid (M × ℕ)} {ι : M →+ E} {p : E × ℝ}
     (hp : p ∈ S.okounkovCone ι) : 0 ≤ p.2 :=
   Submodule.span_induction (fun _ ⟨q, _, hq⟩ ↦ hq ▸ Nat.cast_nonneg q.2) (by simp)
-    (fun _ _ _ _ ha hb ↦ add_nonneg ha hb) (fun c _ _ ha ↦ mul_nonneg c.2 ha) hp
+    (fun _ _ _ _ ha hb ↦ add_nonneg ha hb) (fun c _ _ ha ↦ mul_nonneg c.val_nonneg ha) hp
 
 /-- Every `u ∈ S.rescaledPoints ι` embeds at height `1` into `S.okounkovCone ι`. -/
 theorem mem_okounkovCone_one_of_mem_rescaledPoints {S : AddSubmonoid (M × ℕ)} {ι : M →+ E}
@@ -341,11 +346,12 @@ theorem newtonOkounkovCore_eq_iUnion_convexHull (S : AddSubmonoid (M × ℕ)) (�
     S.newtonOkounkovCore ι = ⋃ (m : ℕ) (_ : 1 ≤ m), convexHull ℝ (S.scaledLevel ι m) := by
   refine Subset.antisymm (convexHull_min (iUnion₂_mono fun m _ ↦ subset_convexHull ℝ _) ?_)
     (iUnion₂_subset fun m hm ↦ convexHull_mono (S.scaledLevel_subset_rescaledPoints ι hm))
-  have hconv : Convex ℝ (⋃ p : {m : ℕ // 1 ≤ m}, convexHull ℝ (S.scaledLevel ι p.1)) := by
+  have hconv : Convex ℝ (⋃ p : {m : ℕ // 1 ≤ m}, convexHull ℝ (S.scaledLevel ι p.val)) := by
     refine Directed.convex_iUnion ?_ (fun _ ↦ convex_convexHull ℝ _)
-    exact fun p₁ p₂ ↦ ⟨⟨p₁.1 * p₂.1, Nat.mul_le_mul p₁.2 p₂.2⟩,
-      convexHull_mono (by simpa only [mul_comm] using S.scaledLevel_subset_mul ι p₁.2 p₂.2),
-      convexHull_mono (S.scaledLevel_subset_mul ι p₂.2 p₁.2)⟩
+    exact fun p₁ p₂ ↦ ⟨⟨p₁.val * p₂.val, Nat.mul_le_mul p₁.property p₂.property⟩,
+      convexHull_mono (by simpa only [mul_comm] using
+        S.scaledLevel_subset_mul ι p₁.property p₂.property),
+      convexHull_mono (S.scaledLevel_subset_mul ι p₂.property p₁.property)⟩
   simpa only [iUnion_subtype] using hconv
 
 /-- Rescaled levels of `S.veronese p` scale by `(p : ℝ)` (`1 ≤ p`). -/
@@ -469,7 +475,7 @@ private theorem rat_smul_sum_mem_rescaledPoints [AddCommMonoid E] [Module ℝ E]
   have hXN : (X, N) ∈ S := by
     have hsum : ∑ i ∈ s, a i • g i ∈ S := S.sum_mem fun i hi ↦ S.nsmul_mem (hg i hi) (a i)
     have heq : ∑ i ∈ s, a i • g i = (X, N) :=
-      Prod.ext (by simp [X, Prod.fst_sum]) (by simp [N, Prod.snd_sum, smul_eq_mul])
+      Prod.ext (by simp [X, Prod.fst_sum]) (by simp [N, Prod.snd_sum])
     rwa [heq] at hsum
   have hN_real : (N : ℝ) = (D : ℝ) * ∑ i ∈ s, (q i : ℝ) * ((g i).2 : ℝ) := by
     simp only [N, Nat.cast_sum, Nat.cast_mul, Finset.mul_sum]
@@ -640,7 +646,7 @@ theorem norm_le_mul_of_mem_okounkovCone {S : AddSubmonoid (M × ℕ)} {ι : M �
   · rintro ⟨w₁, t₁⟩ ⟨w₂, t₂⟩ _ _ hw₁ hw₂
     exact (norm_add_le _ _).trans ((add_le_add hw₁ hw₂).trans_eq (mul_add B t₁ t₂).symm)
   · rintro c ⟨w, t⟩ _ hw
-    have hc : 0 ≤ (c : ℝ) := c.2
+    have hc : 0 ≤ (c : ℝ) := c.val_nonneg
     calc ‖(c : ℝ) • w‖ = (c : ℝ) * ‖w‖ := by rw [norm_smul, Real.norm_of_nonneg hc]
       _ ≤ (c : ℝ) * (B * t) := mul_le_mul_of_nonneg_left hw hc
       _ = B * ((c : ℝ) * t) := by ring

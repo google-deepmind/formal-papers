@@ -1,25 +1,28 @@
 module
 
+public import TauCeti.Analysis.Holder.CompLinear
 public import TauCeti.Analysis.Holder.Inclusion
-public import TauCeti.Analysis.Holder.Little
+public import TauCeti.Analysis.Holder.Little.Basic
+public import TauCeti.Analysis.Holder.Little.Cusp
+public import TauCeti.Analysis.Holder.Little.Cutoff
+public import TauCeti.Analysis.Holder.Little.Distribution
+public import TauCeti.Analysis.Holder.Little.OpenSet
 public import TauCeti.Analysis.Holder.Localization
 
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Holder.CompLinear
 
 /-!
 # Scale Inclusions and Higher-Order Little Hölder Spaces
 
 This module develops unbounded-domain exponent and order-lowering embeddings for bounded Hölder
 spaces `TauCeti.HolderSpace` ($C_b^{0,\alpha}(X, Y)$) and higher-order bounded jet spaces
-`TauCeti.CkHolderSpace` ($C_b^{k,\alpha}(E, F)$), introduces the closed subspaces
-`TauCeti.CkHolderSpace.littleHolder` ($h^{k,\alpha}(E, F)$) of higher-order little Hölder maps,
-proves their properness across all orders $k \in \mathbb{N}$ and exponents $0 < \alpha \le 1$ on
-nontrivial normed spaces, and establishes scale-separation witnesses across
-$0 < \beta < \alpha \le 1$.
+`TauCeti.CkHolderSpace` ($C_b^{k,\alpha}(E, F)$), proves scale embeddings into the higher-order
+little Hölder subspaces `TauCeti.CkHolderSpace.littleHolder` ($h^{k,\alpha}(E, F)$), proves their
+properness across all orders $k \in \mathbb{N}$ and exponents $0 < \alpha \le 1$ on nontrivial
+normed spaces, and establishes scale-separation witnesses across $0 < \beta < \alpha \le 1$.
 
 ## Main declarations
 
@@ -34,8 +37,7 @@ $0 < \beta < \alpha \le 1$.
 - `TauCeti.HolderSpace.exists_scale_separation`,
   `TauCeti.HolderSpace.exists_scale_separation_real`: strict separation witnesses between bounded
   Hölder spaces and little Hölder subspaces across exponents $0 < \beta < \alpha \le 1$.
-- `TauCeti.CkHolderSpace.coe_sub`, `TauCeti.CkHolderSpace.sub_apply`: pointwise subtraction
-  evaluation on $C_b^{k,\alpha}(E, F)$.
+- `TauCeti.CkHolderSpace.sub_apply`: pointwise subtraction evaluation on $C_b^{k,\alpha}(E, F)$.
 - `TauCeti.CkHolderSpace.ofExponentLeL`: bounded linear exponent inclusion
   $C_b^{k,\alpha}(E, F) \hookrightarrow C_b^{k,\beta}(E, F)$ of norm at most $3$ for
   $\beta \le \alpha$.
@@ -43,15 +45,14 @@ $0 < \beta < \alpha \le 1$.
   ($C_b^{k+1,\alpha} \hookrightarrow C_b^{k,\beta}$, $\beta \le 1$) and multi-step
   ($C_b^{m,\alpha} \hookrightarrow C_b^{k,\alpha}$, $k \le m$, $\alpha \le 1$) order-lowering
   bounded linear embeddings of norm at most $3$.
-- `TauCeti.CkHolderSpace.compLeftL`: bounded linear postcomposition with $T \in \mathcal{L}(F, F')$
-  on $C_b^{k,\alpha}(E, F)$ of operator norm at most $\|T\|$.
-- `TauCeti.CkHolderSpace.littleHolder`, `TauCeti.CkHolderSpace.isClosed_littleHolder`,
+- `TauCeti.CkHolderSpace.compLeftL_def`, `TauCeti.CkHolderSpace.norm_compLeftL_apply_le`:
+  auxiliary formulas and pointwise bounds for `TauCeti.CkHolderSpace.compLeftL`.
+- `TauCeti.CkHolderSpace.littleHolder_eq_comap`,
   `TauCeti.CkHolderSpace.ofExponentLeL_mem_littleHolder`,
   `TauCeti.CkHolderSpace.ofSuccOrderL_mem_littleHolder`,
-  `TauCeti.CkHolderSpace.littleHolder_ne_top`: higher-order little Hölder Banach subspaces
-  $h^{k,\alpha}(E, F) \subseteq C_b^{k,\alpha}(E, F)$, scale embeddings into $h^{k,\beta}$, and
-  properness $h^{k,\alpha}(E, F) \ne C_b^{k,\alpha}(E, F)$ for all $k \in \mathbb{N}$ and
-  $0 < \alpha \le 1$ when $E$ and $F$ are nontrivial.
+  `TauCeti.CkHolderSpace.littleHolder_ne_top`: scale embeddings into $h^{k,\beta}$ and properness
+  $h^{k,\alpha}(E, F) \ne C_b^{k,\alpha}(E, F)$ for all $k \in \mathbb{N}$ and $0 < \alpha \le 1$
+  when $E$ and $F$ are nontrivial.
 -/
 
 public section
@@ -199,28 +200,15 @@ end ExponentInclusion
 
 section ScaleSeparation
 
-private def truncatedCusp {E : Type*} [NormedAddCommGroup E]
-    {γ : ℝ≥0} (hγ0 : 0 < γ) (hγ1 : γ ≤ 1) : HolderSpace γ E ℝ :=
-  have hc : HolderWith 1 γ (fun x : E ↦ min (‖x‖ ^ (γ : ℝ)) 1) := by
-    have h := (LipschitzWith.id.min_const 1).holderWith.comp (holderWith_norm_rpow (E := E) hγ1)
-    rwa [NNReal.one_rpow, mul_one, one_mul] at h
-  have hcb : ∀ x : E, ‖min (‖x‖ ^ (γ : ℝ)) 1‖ ≤ 1 := fun x ↦ by
-    rw [Real.norm_of_nonneg (le_min (Real.rpow_nonneg (norm_nonneg x) _) zero_le_one)]
-    exact min_le_right _ _
-  ofBoundedContinuousFunction
-    (.ofNormedAddCommGroup (fun x : E ↦ min (‖x‖ ^ (γ : ℝ)) 1) (hc.continuous hγ0) 1 hcb)
-    hc.memHolder
-
 private theorem truncatedCusp_not_mem_littleHolder {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [Nontrivial E]
     {γ : ℝ≥0} (hγ0 : 0 < γ) (hγ1 : γ ≤ 1) :
-    truncatedCusp (E := E) hγ0 hγ1 ∉ littleHolder γ E ℝ := by
+    truncatedCusp (E := E) hγ0 hγ1 (norm_one (α := ℝ)) ∉ littleHolder γ E ℝ := by
   rw [mem_littleHolder_iff]
   refine not_memLittleHolder_of_eqOn_norm_rpow hγ0 one_pos fun x hx ↦ ?_
-  have hval : truncatedCusp (E := E) hγ0 hγ1 x = min (‖x‖ ^ (γ : ℝ)) 1 :=
-    (ofBoundedContinuousFunction_apply _ _ x).trans (by simp)
-  exact hval.trans (min_eq_left
-    (Real.rpow_le_one (norm_nonneg x) (mem_ball_zero_iff.1 hx).le γ.coe_nonneg))
+  rw [truncatedCusp_apply, smul_eq_mul, mul_one]
+  exact min_eq_left
+    (Real.rpow_le_one (norm_nonneg x) (mem_ball_zero_iff.1 hx).le γ.coe_nonneg)
 
 /-- **Strict separation of Hölder scales and little Hölder subspaces.** On any nontrivial real
 normed space `E`, for `0 < β < α ≤ 1` there exist `f ∈ C_b^{0,α}(E, ℝ) \ h^{0,α}(E, ℝ)` whose
@@ -235,9 +223,11 @@ theorem exists_scale_separation {α β : ℝ≥0} {E : Type*}
         g ∉ littleHolder β E ℝ ∧ ¬ MemHolder α (g : E → ℝ) := by
   have hα0 : 0 < α := hβ0.trans hβα
   have hβ1 : β ≤ 1 := hβα.le.trans hα1
-  refine ⟨⟨truncatedCusp hα0 hα1, truncatedCusp_not_mem_littleHolder hα0 hα1,
-    ofExponentLeL_mem_littleHolder hβα _⟩,
-    ⟨truncatedCusp hβ0 hβ1, truncatedCusp_not_mem_littleHolder hβ0 hβ1, fun hgα ↦ ?_⟩⟩
+  refine ⟨⟨truncatedCusp hα0 hα1 (norm_one (α := ℝ)),
+      truncatedCusp_not_mem_littleHolder hα0 hα1,
+      ofExponentLeL_mem_littleHolder hβα _⟩,
+    ⟨truncatedCusp hβ0 hβ1 (norm_one (α := ℝ)),
+      truncatedCusp_not_mem_littleHolder hβ0 hβ1, fun hgα ↦ ?_⟩⟩
   exact truncatedCusp_not_mem_littleHolder hβ0 hβ1
     (mem_littleHolder_iff.2 (hgα.holderWith.memLittleHolder hβα))
 
@@ -269,10 +259,6 @@ section AlgebraicApply
 
 variable {k : ℕ} {α : ℝ≥0} {E F : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- Coercion to functions commutes with subtraction on `CkHolderSpace`. -/
-theorem coe_sub (f g : CkHolderSpace k α E F) : ⇑(f - g) = ⇑f - ⇑g := by
-  rw [sub_eq_add_neg, ← neg_one_smul ℝ g, coe_add, coe_smul, neg_one_smul, ← sub_eq_add_neg]
 
 /-- Evaluation of a difference of `CkHolderSpace` maps is pointwise subtraction. -/
 @[simp]
@@ -500,13 +486,13 @@ private theorem norm_ofOrderLe_le (hkm : k ≤ m) (hα : α ≤ 1) (f : CkHolder
       (fun i hi ↦ ⟨‖f‖, f.norm_iteratedFDeriv_apply_le (i := i) (hi.trans hlt.le)⟩)
       (f.holderWith_iteratedFDeriv_of_le hα hlt.le).memHolder
     let emb : Fin (k + 1) ↪ Fin (m + 1) :=
-      ⟨fun i ↦ ⟨i.1, by omega⟩, fun i j h ↦ Fin.ext (by simpa using congrArg Fin.val h)⟩
+      ⟨fun i ↦ ⟨i.val, by omega⟩, fun i j h ↦ Fin.ext (by simpa using congrArg Fin.val h)⟩
     let w : Fin (m + 1) → ℝ := fun j ↦ ‖f.iteratedFDeriv j‖
     have hw0 (j : Fin (m + 1)) : 0 ≤ w j := norm_nonneg (f.iteratedFDeriv j)
     have hfield (i : Fin (k + 1)) : ‖g.iteratedFDeriv i‖ = w (emb i) := by
-      have heq : g.iteratedFDeriv i = f.iteratedFDeriv ⟨i.1, by omega⟩ := by
+      have heq : g.iteratedFDeriv i = f.iteratedFDeriv ⟨i.val, by omega⟩ := by
         ext1 x
-        rw [← iteratedFDeriv_eq g i x, ← iteratedFDeriv_eq f ⟨i.1, by omega⟩ x, coe_ofContDiff]
+        rw [← iteratedFDeriv_eq g i x, ← iteratedFDeriv_eq f ⟨i.val, by omega⟩ x, coe_ofContDiff]
       exact congrArg norm heq
     let ik : Fin (m + 1) := ⟨k, by omega⟩
     let ik1 : Fin (m + 1) := ⟨k + 1, by omega⟩
@@ -520,7 +506,7 @@ private theorem norm_ofOrderLe_le (hkm : k ≤ m) (hα : α ≤ 1) (f : CkHolder
         isOpen_univ convex_univ hlt hα (hbd ik) (hbd ik1))).nnholderNorm_le
     have hnotmem : ik1 ∉ Finset.univ.map emb := by
       simp only [Finset.mem_map, Finset.mem_univ, true_and, not_exists]
-      exact fun i hi ↦ by have : i.1 = k + 1 := congrArg Fin.val hi; omega
+      exact fun i hi ↦ by have : i.val = k + 1 := congrArg Fin.val hi; omega
     have hsum_add : (∑ i : Fin (k + 1), w (emb i)) + w ik1 ≤ ∑ j : Fin (m + 1), w j := by
       rw [← Finset.sum_map Finset.univ emb w, add_comm, ← Finset.sum_insert hnotmem]
       exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun j _ _ ↦ hw0 j
@@ -607,9 +593,9 @@ end OrderInclusion
 
 section CompLeft
 
-variable {k : ℕ} {α : ℝ≥0} {E F F' F'' : Type*}
+variable {k : ℕ} {α : ℝ≥0} {E F F' : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [NormedAddCommGroup F'] [NormedSpace ℝ F'] [NormedAddCommGroup F''] [NormedSpace ℝ F'']
+  [NormedAddCommGroup F'] [NormedSpace ℝ F']
 
 /-- Pointwise bound on iterated derivatives of `T ∘ f` for `T : F →L[ℝ] F'` and
 `f ∈ C_b^{k,α}(E, F)`. -/
@@ -638,77 +624,19 @@ theorem holderWith_iteratedFDeriv_compLeft (T : F →L[ℝ] F') (f : CkHolderSpa
     funext fun x ↦ T.iteratedFDeriv_comp_left f.contDiff.contDiffAt le_rfl
   rwa [heq]
 
-private theorem norm_compLeft_le (T : F →L[ℝ] F') (f : CkHolderSpace k α E F) :
-    ‖ofContDiff (T ∘ f) (T.contDiff.comp f.contDiff)
-        (fun i hi ↦ ⟨‖T‖ * ‖f‖, norm_iteratedFDeriv_compLeft_le T f (i := i) hi⟩)
-        (holderWith_iteratedFDeriv_compLeft T f).memHolder‖ ≤ ‖T‖ * ‖f‖ := by
-  let g := ofContDiff (T ∘ f) (T.contDiff.comp f.contDiff)
-    (fun i hi ↦ ⟨‖T‖ * ‖f‖, norm_iteratedFDeriv_compLeft_le T f (i := i) hi⟩)
-    (holderWith_iteratedFDeriv_compLeft T f).memHolder
-  have hfield (i : Fin (k + 1)) : ‖g.iteratedFDeriv i‖ ≤ ‖T‖ * ‖f.iteratedFDeriv i‖ := by
-    refine (BoundedContinuousFunction.norm_le (by positivity)).2 fun x ↦ ?_
-    rw [← iteratedFDeriv_eq, coe_ofContDiff]
-    refine (T.norm_iteratedFDeriv_comp_left f.contDiff.contDiffAt
-      (by exact_mod_cast i.is_le)).trans ?_
-    rw [iteratedFDeriv_eq f i]
-    exact mul_le_mul_of_nonneg_left ((f.iteratedFDeriv i).norm_coe_le_norm x) (norm_nonneg T)
-  have hsem : (nnHolderNorm α (_root_.iteratedFDeriv ℝ k g) : ℝ) ≤
-      ‖T‖ * nnHolderNorm α (_root_.iteratedFDeriv ℝ k f) := by
-    rw [coe_ofContDiff]
-    exact_mod_cast (holderWith_iteratedFDeriv_compLeft T f).nnholderNorm_le
-  rw [norm_eq g, norm_eq f, mul_add, Finset.mul_sum]
-  exact add_le_add (Finset.sum_le_sum fun i _ ↦ hfield i) hsem
-
-/-- Postcomposition with a continuous `ℝ`-linear map `T : F →L[ℝ] F'` as a bounded linear operator
-`C_b^{k,α}(E, F) →L[ℝ] C_b^{k,α}(E, F')` of norm at most `‖T‖`. -/
-def compLeftL (T : F →L[ℝ] F') : CkHolderSpace k α E F →L[ℝ] CkHolderSpace k α E F' :=
-  LinearMap.mkContinuous
-    { toFun f := ofContDiff (T ∘ f) (T.contDiff.comp f.contDiff)
-        (fun i hi ↦ ⟨‖T‖ * ‖f‖, norm_iteratedFDeriv_compLeft_le T f (i := i) hi⟩)
-        (holderWith_iteratedFDeriv_compLeft T f).memHolder
-      map_add' f g := ext fun x ↦ by simp
-      map_smul' c f := ext fun x ↦ by simp }
-    ‖T‖ (norm_compLeft_le T)
-
 /-- Explicit formula for `CkHolderSpace.compLeftL` via `ofContDiff`. -/
 theorem compLeftL_def (T : F →L[ℝ] F') (f : CkHolderSpace k α E F) :
     compLeftL T f =
       ofContDiff (T ∘ f) (T.contDiff.comp f.contDiff)
         (fun i hi ↦ ⟨‖T‖ * ‖f‖, norm_iteratedFDeriv_compLeft_le T f (i := i) hi⟩)
-        (holderWith_iteratedFDeriv_compLeft T f).memHolder := by rfl
-
-@[simp, grind =]
-theorem coe_compLeftL (T : F →L[ℝ] F') (f : CkHolderSpace k α E F) :
-    ⇑(compLeftL T f) = T ∘ f := coe_ofContDiff _ _ _ _
-
-@[simp, grind =]
-theorem compLeftL_apply (T : F →L[ℝ] F') (f : CkHolderSpace k α E F) (x : E) :
-    compLeftL T f x = T (f x) := congrFun (coe_compLeftL T f) x
-
-@[simp, grind =]
-theorem iteratedFDeriv_compLeftL (T : F →L[ℝ] F') (f : CkHolderSpace k α E F)
-    (i : Fin (k + 1)) (x : E) :
-    (compLeftL T f).iteratedFDeriv i x =
-      T.compContinuousMultilinearMap (f.iteratedFDeriv i x) := by
-  rw [← iteratedFDeriv_eq, ← iteratedFDeriv_eq, coe_compLeftL]
-  exact T.iteratedFDeriv_comp_left f.contDiff.contDiffAt (by exact_mod_cast i.is_le)
-
-@[simp, grind =]
-theorem compLeftL_id (f : CkHolderSpace k α E F) :
-    compLeftL (ContinuousLinearMap.id ℝ F) f = f := ext fun x ↦ by simp
-
-@[simp, grind =]
-theorem compLeftL_compLeftL (S : F' →L[ℝ] F'') (T : F →L[ℝ] F') (f : CkHolderSpace k α E F) :
-    compLeftL S (compLeftL T f) = compLeftL (S.comp T) f := ext fun x ↦ by simp
+        (holderWith_iteratedFDeriv_compLeft T f).memHolder :=
+  ext fun x ↦ by simp
 
 /-- Postcomposition with `T : F →L[ℝ] F'` satisfies `‖T ∘ f‖_{C^{k,α}} ≤ ‖T‖ ‖f‖_{C^{k,α}}`. -/
 theorem norm_compLeftL_apply_le (T : F →L[ℝ] F') (f : CkHolderSpace k α E F) :
-    ‖compLeftL T f‖ ≤ ‖T‖ * ‖f‖ := norm_compLeft_le T f
-
-/-- Postcomposition with `T : F →L[ℝ] F'` on `C_b^{k,α}(E, F)` has operator norm at most `‖T‖`. -/
-theorem norm_compLeftL_le (T : F →L[ℝ] F') :
-    ‖compLeftL (k := k) (α := α) (E := E) T‖ ≤ ‖T‖ :=
-  LinearMap.mkContinuous_norm_le _ (norm_nonneg T) _
+    ‖compLeftL T f‖ ≤ ‖T‖ * ‖f‖ :=
+  (ContinuousLinearMap.le_opNorm _ f).trans
+    (mul_le_mul_of_nonneg_right (norm_compLeftL_le T) (norm_nonneg f))
 
 end CompLeft
 
@@ -717,43 +645,16 @@ section LittleHolder
 variable (k : ℕ) (α : ℝ≥0) (E F : Type*)
   [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- The **higher-order little Hölder subspace** `h^{k,α}(E, F) ⊆ C_b^{k,α}(E, F)`, consisting of
-bounded `C^{k,α}` maps whose `k`-th iterated Fréchet derivative `D^k f` has vanishing `α`-Hölder
-difference quotients at small scales. -/
-def littleHolder : Submodule ℝ (CkHolderSpace k α E F) :=
-  (HolderSpace.littleHolder α E (E [×k]→L[ℝ] F)).comap
-    (iteratedFDerivHolderL (k := k) (α := α) (E := E) (F := F)).toLinearMap
-
 /-- Characterization of `CkHolderSpace.littleHolder` as the preimage of `HolderSpace.littleHolder`
 under `iteratedFDerivHolderL`. -/
 theorem littleHolder_eq_comap :
     littleHolder k α E F =
       (HolderSpace.littleHolder α E (E [×k]→L[ℝ] F)).comap
-        (iteratedFDerivHolderL (k := k) (α := α) (E := E) (F := F)).toLinearMap := by rfl
+        (iteratedFDerivHolderL (k := k) (α := α) (E := E) (F := F)).toLinearMap := by
+  ext f
+  simp [mem_littleHolder_iff, HolderSpace.mem_littleHolder_iff]
 
 variable {k α E F}
-
-@[simp, grind =]
-theorem mem_littleHolder_iff {f : CkHolderSpace k α E F} :
-    f ∈ littleHolder k α E F ↔ MemLittleHolder α (_root_.iteratedFDeriv ℝ k f) := by
-  rw [littleHolder_eq_comap, Submodule.mem_comap, ContinuousLinearMap.coe_coe,
-    iteratedFDerivHolderL_apply, HolderSpace.mem_littleHolder_iff, coe_iteratedFDerivHolder]
-
-/-- The higher-order little Hölder subspace `h^{k,α}(E, F)` is closed in `C_b^{k,α}(E, F)`. -/
-theorem isClosed_littleHolder :
-    IsClosed (littleHolder k α E F : Set (CkHolderSpace k α E F)) := by
-  have hset : (littleHolder k α E F : Set (CkHolderSpace k α E F)) =
-      (iteratedFDerivHolderL (k := k) (α := α) (E := E) (F := F)) ⁻¹'
-        (HolderSpace.littleHolder α E (E [×k]→L[ℝ] F) : Set _) := by
-    ext f; simp [littleHolder_eq_comap]
-  rw [hset]
-  exact HolderSpace.isClosed_littleHolder.preimage
-    (iteratedFDerivHolderL (k := k) (α := α) (E := E) (F := F)).continuous
-
-/-- When `F` is complete, `h^{k,α}(E, F)` is a Banach space. -/
-instance instCompleteSpaceLittleHolder [CompleteSpace F] :
-    CompleteSpace (littleHolder k α E F) :=
-  isClosed_littleHolder.completeSpace_coe
 
 /-- For `β < α`, the higher-order exponent inclusion maps `C_b^{k,α}(E, F)` into
 `h^{k,β}(E, F)`. -/

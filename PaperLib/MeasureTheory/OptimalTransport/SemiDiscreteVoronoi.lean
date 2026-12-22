@@ -353,13 +353,13 @@ section SemiDiscreteVoronoi
 variable {X : Type*} [PseudoMetricSpace X]
 
 private lemma biUnion_subtype_disjointVoronoiCellIn (Ω : Set X) {S : Finset X} (hS : S.Nonempty) :
-    (⋃ z : S, disjointVoronoiCellIn Ω S z.1) = Ω := by
+    (⋃ z : S, disjointVoronoiCellIn Ω S z.val) = Ω := by
   rw [← biUnion_disjointVoronoiCellIn Ω hS]
   ext x
   simp [mem_iUnion, Subtype.exists]
 
 private lemma pairwise_disjoint_subtype_disjointVoronoiCellIn (Ω : Set X) (S : Finset X) :
-    Pairwise (Disjoint on fun z : S ↦ disjointVoronoiCellIn Ω S z.1) := fun _ _ hne ↦
+    Pairwise (Disjoint on fun z : S ↦ disjointVoronoiCellIn Ω S z.val) := fun _ _ hne ↦
   pairwiseDisjoint_disjointVoronoiCellIn Ω S (by exact Subtype.coe_prop _)
     (by exact Subtype.coe_prop _) (Subtype.coe_ne_coe.2 hne)
 
@@ -416,7 +416,7 @@ theorem voronoiQuantizedMeasure_def (Ω : Set X) (S : Finset X) (μ : Measure X)
 `S` using disjointified Voronoi cells. -/
 theorem voronoiQuantizedMeasure_eq_quantizedMeasure (Ω : Set X) (S : Finset X) (μ : Measure X) :
     voronoiQuantizedMeasure Ω S μ =
-      quantizedMeasure μ (fun z : S ↦ disjointVoronoiCellIn Ω S z.1) Subtype.val := by
+      quantizedMeasure μ (fun z : S ↦ disjointVoronoiCellIn Ω S z.val) Subtype.val := by
   rw [voronoiQuantizedMeasure_def, quantizedMeasure_def, ← Finset.sum_coe_sort S]
 
 /-- When all pairwise bisectors on `Ω` have `μ`-measure zero, `voronoiQuantizedMeasure Ω S μ`
@@ -437,7 +437,7 @@ theorem isProbabilityMeasure_voronoiQuantizedMeasure [OpensMeasurableSpace X] {�
     IsProbabilityMeasure (voronoiQuantizedMeasure Ω S μ) := by
   rw [voronoiQuantizedMeasure_eq_quantizedMeasure]
   exact isProbabilityMeasure_quantizedMeasure
-    (fun z ↦ measurableSet_disjointVoronoiCellIn hΩ S z.1)
+    (fun z ↦ measurableSet_disjointVoronoiCellIn hΩ S z.val)
     (pairwise_disjoint_subtype_disjointVoronoiCellIn Ω S)
     (by rwa [biUnion_subtype_disjointVoronoiCellIn Ω hS]) Subtype.val
 
@@ -480,23 +480,24 @@ theorem wassersteinEDist_voronoiQuantizedMeasure_eq_eLpNorm_infEDist {q : ℝ≥
       (mem_ae_iff.2 (voronoiQuantizedMeasure_compl_eq_zero Ω S μ)) q)
   refine (ENNReal.rpow_le_rpow_iff hq_pos).1 ?_
   rw [voronoiQuantizedMeasure_eq_quantizedMeasure]
-  have hcover : μ (⋃ z : S, disjointVoronoiCellIn Ω S z.1)ᶜ = 0 := by
+  have hcover : μ (⋃ z : S, disjointVoronoiCellIn Ω S z.val)ᶜ = 0 := by
     rwa [biUnion_subtype_disjointVoronoiCellIn Ω hS]
   have hle := wassersteinEDist_quantizedMeasure_rpow_le hq0 hq
-    (fun z : S ↦ measurableSet_disjointVoronoiCellIn hΩ S z.1)
+    (fun z : S ↦ measurableSet_disjointVoronoiCellIn hΩ S z.val)
     (pairwise_disjoint_subtype_disjointVoronoiCellIn Ω S) hcover Subtype.val
   refine hle.trans_eq ?_
   rw [TauCeti.eLpNorm_rpow_eq_lintegral hq0 hq
     (Metric.continuous_infEDist (s := (S : Set X))).measurable.aemeasurable]
-  have hres : μ.restrict (⋃ z : S, disjointVoronoiCellIn Ω S z.1) = μ :=
+  have hres : μ.restrict (⋃ z : S, disjointVoronoiCellIn Ω S z.val) = μ :=
     Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 hcover)
   have hcell : ∀ z : S,
-      ∫⁻ x in disjointVoronoiCellIn Ω S z.1, edist x z.1 ^ q.toReal ∂μ =
-        ∫⁻ x in disjointVoronoiCellIn Ω S z.1, Metric.infEDist x (S : Set X) ^ q.toReal ∂μ := by
+      ∫⁻ x in disjointVoronoiCellIn Ω S z.val, edist x z.val ^ q.toReal ∂μ =
+        ∫⁻ x in disjointVoronoiCellIn Ω S z.val, Metric.infEDist x (S : Set X) ^ q.toReal ∂μ := by
     intro z
-    refine setLIntegral_congr_fun (measurableSet_disjointVoronoiCellIn hΩ S z.1) fun x hx ↦ ?_
-    have hdist : edist x z.1 = Metric.infEDist x (S : Set X) := by
-      refine le_antisymm (Metric.le_infEDist.2 fun w hw ↦ ?_) (Metric.infEDist_le_edist_of_mem z.2)
+    refine setLIntegral_congr_fun (measurableSet_disjointVoronoiCellIn hΩ S z.val) fun x hx ↦ ?_
+    have hdist : edist x z.val = Metric.infEDist x (S : Set X) := by
+      refine le_antisymm (Metric.le_infEDist.2 fun w hw ↦ ?_)
+          (Metric.infEDist_le_edist_of_mem z.property)
       rw [edist_dist, edist_dist]
       exact ENNReal.ofReal_le_ofReal (hx.2.1 w hw)
     rw [hdist]
@@ -548,10 +549,10 @@ theorem wassersteinEDist_voronoiQuantizedMeasure_toReal_rpow_eq_sum_disjointVoro
   have hint := integrable_inf'_dist_rpow hp hS hμ
   calc
     ∫ x in Ω, (S.inf' hS fun z ↦ dist x z) ^ p ∂μ
-        = ∫ x in ⋃ z : S, disjointVoronoiCellIn Ω S z.1, (S.inf' hS fun z ↦ dist x z) ^ p ∂μ := by
+        = ∫ x in ⋃ z : S, disjointVoronoiCellIn Ω S z.val, (S.inf' hS fun z ↦ dist x z) ^ p ∂μ := by
           rw [biUnion_subtype_disjointVoronoiCellIn Ω hS]
-    _ = ∑ z : S, ∫ x in disjointVoronoiCellIn Ω S z.1, (S.inf' hS fun w ↦ dist x w) ^ p ∂μ :=
-          integral_iUnion_fintype (fun z : S ↦ measurableSet_disjointVoronoiCellIn hΩ S z.1)
+    _ = ∑ z : S, ∫ x in disjointVoronoiCellIn Ω S z.val, (S.inf' hS fun w ↦ dist x w) ^ p ∂μ :=
+          integral_iUnion_fintype (fun z : S ↦ measurableSet_disjointVoronoiCellIn hΩ S z.val)
             (pairwise_disjoint_subtype_disjointVoronoiCellIn Ω S) (fun _ ↦ hint.integrableOn)
     _ = ∑ z ∈ S, ∫ x in disjointVoronoiCellIn Ω S z, (S.inf' hS fun w ↦ dist x w) ^ p ∂μ :=
           Finset.sum_coe_sort S fun z ↦

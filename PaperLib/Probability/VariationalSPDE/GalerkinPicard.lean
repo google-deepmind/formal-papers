@@ -1,7 +1,6 @@
 module
 
 public import PaperLib.Probability.VariationalSPDE.CylindricalIto
-public import PaperLib.Probability.VariationalSPDE.GalerkinBasis
 
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -39,13 +38,13 @@ private lemma continuousOn_setIntegral_Icc_nnreal [NormedSpace ℝ E] {T : ℝ�
     (hg : IntegrableOn g (Icc (0 : ℝ) T)) :
     ContinuousOn (fun t : ℝ≥0 ↦ ∫ s in Icc (0 : ℝ) t, g s) (Iic T) := by
   have hInt : IntervalIntegrable g volume (0 : ℝ) (T : ℝ) :=
-    (intervalIntegrable_iff_integrableOn_Icc_of_le T.2).mpr hg
+    (intervalIntegrable_iff_integrableOn_Icc_of_le T.val_nonneg).mpr hg
   have hcontR : ContinuousOn (fun x : ℝ ↦ ∫ s in (0 : ℝ)..x, g s) (Icc (0 : ℝ) T) := by
     have h := intervalIntegral.continuousOn_primitive_interval' hInt
       (left_mem_uIcc (a := (0 : ℝ)) (b := (T : ℝ)))
     rwa [uIcc_of_le (NNReal.coe_nonneg T)] at h
   have hcomp : ContinuousOn (fun t : ℝ≥0 ↦ ∫ s in (0 : ℝ)..(t : ℝ), g s) (Iic T) :=
-    hcontR.comp NNReal.continuous_coe.continuousOn fun t ht ↦ ⟨t.2, by exact_mod_cast ht⟩
+    hcontR.comp NNReal.continuous_coe.continuousOn fun t ht ↦ ⟨t.val_nonneg, by exact_mod_cast ht⟩
   refine hcomp.congr fun t _ ↦ ?_
   dsimp only
   rw [integral_Icc_eq_integral_Ioc, intervalIntegral.integral_of_le (NNReal.coe_nonneg t)]
@@ -72,6 +71,35 @@ private lemma integrableOn_of_progressive_bound {ℱ : Filtration ℝ≥0 mΩ} {
     (stronglyMeasurable_eval_of_progressive hf ω) ?_
   filter_upwards [ae_restrict_mem measurableSet_Icc] with s hs
   exact hbd s.toNNReal (Real.toNNReal_le_iff_le_coe.mpr hs.2) ω
+
+private lemma isStronglyProgressiveOn_comp_caratheodory
+    {F : Type*} [NormedAddCommGroup F] {ℱ : Filtration ℝ≥0 mΩ} {T : ℝ≥0}
+    {G : ℝ≥0 → Ω → E → F} {X : ℝ≥0 → Ω → E}
+    (hG_prog : ∀ x : E, IsStronglyProgressiveOn ℱ T (fun t ω ↦ G t ω x))
+    (hG_cont : ∀ t ≤ T, ∀ ω, Continuous (G t ω))
+    (hX_prog : IsStronglyProgressiveOn ℱ T X) :
+    IsStronglyProgressiveOn ℱ T (fun t ω ↦ G t ω (X t ω)) := by
+  intro t ht
+  let _ : MeasurableSpace (Iic t × Ω) := Subtype.instMeasurableSpace.prod (ℱ t)
+  have hX : StronglyMeasurable (fun p : Iic t × Ω ↦ X p.1 p.2) := hX_prog t ht
+  refine stronglyMeasurable_of_tendsto atTop
+    (f := fun n (p : Iic t × Ω) ↦ G p.1 p.2 (hX.approx n p)) (fun n ↦ ?_) ?_
+  · have heq : (fun p : Iic t × Ω ↦ G p.1 p.2 (hX.approx n p)) =
+        fun p ↦ ∑ x ∈ (hX.approx n).range,
+          ((hX.approx n) ⁻¹' {x}).indicator (fun q : Iic t × Ω ↦ G q.1 q.2 x) p := by
+      funext p
+      rw [Finset.sum_eq_single (hX.approx n p)]
+      · rw [Set.indicator_of_mem (Set.mem_preimage.mpr (Set.mem_singleton _))]
+      · intro x _ hne
+        exact Set.indicator_of_notMem (by simp [Ne.symm hne]) _
+      · intro hnm
+        exact (hnm ((hX.approx n).mem_range_self p)).elim
+    rw [heq]
+    exact Finset.stronglyMeasurable_fun_sum _ fun x _ ↦
+      (hG_prog x t ht).indicator ((hX.approx n).measurableSet_fiber x)
+  · rw [tendsto_pi_nhds]
+    intro p
+    exact (hG_cont p.1 (p.1.property.trans ht) p.2).continuousAt.tendsto.comp (hX.tendsto_approx p)
 
 private lemma sq_setIntegral_Icc_le_mul {t : ℝ≥0} {g : ℝ → ℝ}
     (hg : IntegrableOn g (Icc (0 : ℝ) t)) (hg2 : IntegrableOn (fun s ↦ g s ^ 2) (Icc (0 : ℝ) t)) :
@@ -806,12 +834,12 @@ theorem exists_globalLipschitz_hilbert_sde
   let step : {X : ℝ≥0 → Ω → E // HasContinuousSupMoment ℱ P T 2 X} →
       {X : ℝ≥0 → Ω → E // HasContinuousSupMoment ℱ P T 2 X} := fun s ↦
     let hex := exists_picard_step hβ e T hξ_meas hξ_lp hC0 hL hb_prog hσ_prog hσ_hs hb_bd hσ_bd
-      hb_lip hσ_lip s.2
+      hb_lip hσ_lip s.property
     ⟨hex.choose, hex.choose_spec.choose_spec.1⟩
   let seq : ℕ → {X : ℝ≥0 → Ω → E // HasContinuousSupMoment ℱ P T 2 X} :=
     Nat.rec ⟨fun _ ω ↦ ξ ω, hξ_sup⟩ (fun _ s ↦ step s)
-  let Xseq : ℕ → ℝ≥0 → Ω → E := fun k ↦ (seq k).1
-  have hXseq (k : ℕ) : HasContinuousSupMoment ℱ P T 2 (Xseq k) := (seq k).2
+  let Xseq : ℕ → ℝ≥0 → Ω → E := fun k ↦ (seq k).val
+  have hXseq (k : ℕ) : HasContinuousSupMoment ℱ P T 2 (Xseq k) := (seq k).property
   let Iseq : ℕ → ℝ≥0 → Ω → E := fun k ↦
     (exists_picard_step hβ e T hξ_meas hξ_lp hC0 hL hb_prog hσ_prog hσ_hs hb_bd hσ_bd
       hb_lip hσ_lip (hXseq k)).choose_spec.choose

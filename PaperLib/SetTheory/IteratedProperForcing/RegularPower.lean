@@ -44,8 +44,8 @@ private noncomputable def zeroToType' {θ : Cardinal.{u}} (hθ : θ.IsRegular) :
 
 private noncomputable def succToType' {θ : Cardinal.{u}} (hθ : θ.IsRegular)
     (a : θ.ord.ToType) : θ.ord.ToType :=
-  let o := ((Ordinal.ToType.mk (o := θ.ord)).symm a).1
-  have ho : o < θ.ord := ((Ordinal.ToType.mk (o := θ.ord)).symm a).2
+  let o := ((Ordinal.ToType.mk (o := θ.ord)).symm a).val
+  have ho : o < θ.ord := ((Ordinal.ToType.mk (o := θ.ord)).symm a).property
   Ordinal.ToType.mk ⟨o + 1, (isSuccLimit_ord hθ.aleph0_le).add_one_lt ho⟩
 
 private lemma lt_succToType' {θ : Cardinal.{u}} (hθ : θ.IsRegular) (a : θ.ord.ToType) :
@@ -62,11 +62,11 @@ private lemma lt_succΩ₁' (a : Ω₁.{u}) : a < succΩ₁' a :=
   lt_succToType' Cardinal.isRegular_aleph_one a
 
 private lemma omegaOneEquivIio_val' (a : Ω₁.{u}) :
-    (omegaOneEquivIio a).1 =
-      ((Ordinal.ToType.mk (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm a).1 := rfl
+    (omegaOneEquivIio a).val =
+      ((Ordinal.ToType.mk (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm a).val := rfl
 
 private lemma omegaOneEquivIio_succ' (z : Ω₁.{u}) :
-    (omegaOneEquivIio (succΩ₁' z)).1 = (omegaOneEquivIio z).1 + 1 := by
+    (omegaOneEquivIio (succΩ₁' z)).val = (omegaOneEquivIio z).val + 1 := by
   rw [omegaOneEquivIio_val', omegaOneEquivIio_val']
   dsimp only [succΩ₁', succToType']
   rw [OrderIso.symm_apply_apply]
@@ -96,13 +96,13 @@ private noncomputable def omegaOneEmb {lam : Cardinal.{u}} (h2 : Cardinal.aleph 
     Cardinal.ord_lt_ord.mpr (aleph_one_lt_of_aleph_two_le h2)
   { toFun := fun α ↦
       Ordinal.ToType.mk
-        ⟨((Ordinal.ToType.mk (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm α).1,
+        ⟨((Ordinal.ToType.mk (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm α).val,
          lt_trans
            (Set.mem_Iio.mp
-             ((Ordinal.ToType.mk (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm α).2)
+             ((Ordinal.ToType.mk (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm α).property)
            hord⟩
     inj' := fun α β h ↦ by
-      have h1 := congrArg (fun x ↦ ((Ordinal.ToType.mk (o := lam.ord)).symm x).1) h
+      have h1 := congrArg (fun x ↦ ((Ordinal.ToType.mk (o := lam.ord)).symm x).val) h
       simp only [OrderIso.symm_apply_apply] at h1
       exact (Ordinal.ToType.mk (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm.injective
         (Subtype.ext h1)
@@ -120,7 +120,8 @@ private noncomputable def omegaOneBound {lam : Cardinal.{u}} (h2 : Cardinal.alep
 private lemma omegaOneEmb_lt_bound {lam : Cardinal.{u}} (h2 : Cardinal.aleph 2 ≤ lam)
     (α : Ω₁.{u}) : omegaOneEmb h2 α < omegaOneBound h2 :=
   (Ordinal.ToType.mk (o := lam.ord)).lt_iff_lt.mpr <| Subtype.mk_lt_mk.mpr <|
-    Set.mem_Iio.mp ((Ordinal.ToType.mk (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm α).2
+    Set.mem_Iio.mp ((Ordinal.ToType.mk (o :=
+        (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm α).property
 
 /-- Coding family $S_f \subseteq [\lambda]^{\le\omega}$ associated to `f : ℕ → lam.ord.ToType`,
 a stationary partition `S_nat` of `Ω₁`, and pairwise disjoint stationary sets `E_lam` in
@@ -288,10 +289,10 @@ private lemma isProjectiveStationary_codingSet {lam : Cardinal.{u}} (hreg : lam.
         else ih)
       (fun o _ ih ↦
         if ho : o < Ordinal.omega 1 then
-          ⟨⋃ β : Set.Iio o, (ih β.1 β.2 : Set lam.ord.ToType),
+          ⟨⋃ β : Set.Iio o, (ih β.val β.property : Set lam.ord.ToType),
             have : Countable (Set.Iio o) :=
               Set.countable_coe_iff.mpr (Cardinal.countable_Iio_of_lt_omega_one ho)
-            Set.countable_iUnion fun β ↦ (ih β.1 β.2).2⟩
+            Set.countable_iUnion fun β ↦ (ih β.val β.property).countable'⟩
         else CountableSubset.skolemClosure h base)
   have hchain_zero : chain 0 = CountableSubset.skolemClosure h base := by simp [chain]
   have hchain_succ : ∀ {β : Ordinal.{u}} (hβ : β < Ordinal.omega 1),
@@ -303,7 +304,7 @@ private lemma isProjectiveStationary_codingSet {lam : Cardinal.{u}} (hreg : lam.
       ∀ z : lam.ord.ToType, z ∈ chain o ↔ ∃ β < o, z ∈ chain β := by
     intro o ho holt z
     simp only [chain, Ordinal.limitRecOn_limit _ _ _ _ ho, holt, ↓reduceDIte]
-    change z ∈ ⋃ β : Set.Iio o, (chain β.1 : Set lam.ord.ToType) ↔ ∃ β < o, z ∈ chain β
+    change z ∈ ⋃ β : Set.Iio o, (chain β.val : Set lam.ord.ToType) ↔ ∃ β < o, z ∈ chain β
     simp [Set.mem_iUnion]
   have hchain_mono : ∀ {o₁ o₂ : Ordinal.{u}}, o₁ ≤ o₂ → o₂ < Ordinal.omega 1 →
       chain o₁ ≤ chain o₂ := by
@@ -364,16 +365,16 @@ private lemma isProjectiveStationary_codingSet {lam : Cardinal.{u}} (hreg : lam.
           · exact hchain_mono (le_max_left _ _) ((max_lt hβ₁o hβ₂o).trans ho) (hβ₁ z hzas)
       obtain ⟨β, hβo, hβu⟩ := hlist u hu
       exact (ih β hβo (hβo.trans ho) u hβu).trans (hchain_mono hβo.le ho)
-  let x (α : Ω₁.{u}) : CountableSubset lam.ord.ToType := chain (e α).1
+  let x (α : Ω₁.{u}) : CountableSubset lam.ord.ToType := chain (e α).val
   have hx_mono : Monotone x := fun α β hαβ ↦
-    hchain_mono (Subtype.coe_le_coe.mpr (e.monotone hαβ)) (e β).2
+    hchain_mono (Subtype.coe_le_coe.mpr (e.monotone hαβ)) (e β).property
   have hx_cont : ∀ δ : Ω₁.{u}, Order.IsLimitElement δ → ∀ z : lam.ord.ToType,
       z ∈ x δ ↔ ∃ α < δ, z ∈ x α := fun δ hδlim z ↦ by
-    have hlim' : Order.IsSuccLimit (e δ).1 := (isLimitElement_iff_isSuccLimit δ).mp hδlim
-    rw [show x δ = chain (e δ).1 from rfl, hchain_lim hlim' (e δ).2 z]
+    have hlim' : Order.IsSuccLimit (e δ).val := (isLimitElement_iff_isSuccLimit δ).mp hδlim
+    rw [show x δ = chain (e δ).val from rfl, hchain_lim hlim' (e δ).property z]
     refine ⟨fun ⟨β, hβδ, hz⟩ ↦ ?_, fun ⟨α, hαδ, hz⟩ ↦
-      ⟨(e α).1, Subtype.coe_lt_coe.mpr (e.strictMono hαδ), hz⟩⟩
-    let α : Ω₁.{u} := e.symm ⟨β, hβδ.trans (e δ).2⟩
+      ⟨(e α).val, Subtype.coe_lt_coe.mpr (e.strictMono hαδ), hz⟩⟩
+    let α : Ω₁.{u} := e.symm ⟨β, hβδ.trans (e δ).property⟩
     have hαδ : α < δ := by
       rw [← e.lt_iff_lt, e.apply_symm_apply]
       exact Subtype.mk_lt_mk.mpr hβδ
@@ -381,22 +382,22 @@ private lemma isProjectiveStationary_codingSet {lam : Cardinal.{u}} (hreg : lam.
     simpa [x, α, e.apply_symm_apply] using hz
   have hx_cov : ∀ α : Ω₁.{u}, ∃ β : Ω₁.{u}, omegaOneEmb h2 α ∈ x β := fun α ↦ by
     refine ⟨succΩ₁' α, ?_⟩
-    change omegaOneEmb h2 α ∈ chain (e (succΩ₁' α)).1
-    rw [omegaOneEquivIio_succ' α, hchain_succ (e α).2]
+    change omegaOneEmb h2 α ∈ chain (e (succΩ₁' α)).val
+    rw [omegaOneEquivIio_succ' α, hchain_succ (e α).property]
     refine CountableSubset.le_skolemClosure h _ (CountableSubset.mem_sup_iff.mpr (Or.inr ?_))
-    have hEq : e.symm ⟨(e α).1, (e α).2⟩ = α := e.symm_apply_apply α
+    have hEq : e.symm ⟨(e α).val, (e α).property⟩ = α := e.symm_apply_apply α
     exact CountableSubset.mem_singleton_iff.mpr (by rw [hEq])
   have hD₁ : IsClub {δ : Ω₁.{u} | omegaOneEmb h2 ⁻¹' (x δ : Set lam.ord.ToType) = Set.Iio δ} :=
     isClub_preimage_eq_Iio_of_continuous_chain (omegaOneEmb h2).injective hx_mono hx_cont hx_cov
   obtain ⟨δ, ⟨hδT, hδSn⟩, hδD₁⟩ := hTn_stat hD₁
   have hxδ_lub : IsLUB (x δ : Set lam.ord.ToType) η := by
-    refine ⟨fun z hz ↦ (hchain_lt (e δ).2 z hz).le, fun u hu ↦ hγ_lub.2 ?_⟩
+    refine ⟨fun z hz ↦ (hchain_lt (e δ).property z hz).le, fun u hu ↦ hγ_lub.2 ?_⟩
     rintro _ ⟨k, rfl⟩
     have hmem0 : γ k ∈ chain 0 := by
       rw [hchain_zero]
       exact CountableSubset.le_skolemClosure h base ⟨k, rfl⟩
-    exact hu (hchain_mono (zero_le : (0 : Ordinal.{u}) ≤ _) (e δ).2 hmem0)
-  exact ⟨x δ, ⟨⟨δ, hδD₁, n, hδSn, η, hηE, hxδ_lub⟩, δ, hδT, hδD₁⟩, hh𝒞 (hchain_cl (e δ).2)⟩
+    exact hu (hchain_mono (zero_le : (0 : Ordinal.{u}) ≤ _) (e δ).property hmem0)
+  exact ⟨x δ, ⟨⟨δ, hδD₁, n, hδSn, η, hηE, hxδ_lub⟩, δ, hδT, hδD₁⟩, hh𝒞 (hchain_cl (e δ).property)⟩
 
 /-- Property of `β : lam.ord.ToType` admitting a continuous monotone strictly-below cofinal
 `Ω₁`-sequence. -/

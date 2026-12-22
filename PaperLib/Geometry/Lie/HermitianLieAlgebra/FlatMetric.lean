@@ -40,6 +40,11 @@ established via the metric Lie algebra curvature tensor `LieAlgebra.metricCurvat
 * `PaperLib.LieAlgebra.Milnor3.isFlatMetricLieAlgebra_zero_one_one`,
   `PaperLib.LieAlgebra.Milnor3.not_isLieAbelian_zero_one_one`,
   `PaperLib.LieAlgebra.Milnor3.not_isFlatMetricLieAlgebra_two_two_two`.
+
+## References
+
+* Dongmei Zhang, Fangyang Zheng, *Flat Hermitian Lie algebras are Kähler*, arXiv:2504.08512
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -288,7 +293,7 @@ private instance instNormedLieRingLieIdeal (I : LieIdeal ℝ L) :
   leibniz_lie := leibniz_lie
   exists_norm_lie_le :=
     let ⟨C, hCpos, hC⟩ := PaperLib.NormedLieRing.exists_norm_lie_le (𝔤 := L)
-    ⟨C, hCpos, fun x y ↦ hC x.1 y.1⟩
+    ⟨C, hCpos, fun x y ↦ hC x.val y.val⟩
 
 private instance instInnerProductLieAlgebraLieIdeal (I : LieIdeal ℝ L) :
     InnerProductLieAlgebra ℝ I where
@@ -311,13 +316,13 @@ private lemma isFlatMetricLieAlgebra_derivedSeries_one
         metricLeviCivita (x : L) (y : L) := by
     intro x y
     let val : L := metricLeviCivita (x : L) (y : L)
-    have hval_mem : val ∈ u := metricLeviCivita_mem_derivedSeries_one hflat x.1 y.1
+    have hval_mem : val ∈ u := metricLeviCivita_mem_derivedSeries_one hflat x.val y.val
     have hres : @metricLeviCivita u (instNormedLieRingLieIdeal u)
         (instInnerProductLieAlgebraLieIdeal u) _ x y = ⟨val, hval_mem⟩ := by
       refine (@eq_metricLeviCivita_of_torsionFree_of_metricCompatible u
         (instNormedLieRingLieIdeal u) (instInnerProductLieAlgebraLieIdeal u) _
         (fun a b ↦ ⟨metricLeviCivita (a : L) (b : L),
-          metricLeviCivita_mem_derivedSeries_one hflat a.1 b.1⟩)
+          metricLeviCivita_mem_derivedSeries_one hflat a.val b.val⟩)
         (fun a b ↦ Subtype.ext (metricLeviCivita_sub_swap (a : L) (b : L)))
         (fun a b c ↦ by
           change ⟪metricLeviCivita (a : L) (b : L), (c : L)⟫ +
@@ -688,10 +693,10 @@ theorem isFlatMetricLieAlgebra_iff_bdf :
           Function.Injective f ∧
           (∀ i : Fin p, ∃ x : h, f x i ≠ 0) ∧
           ∀ (x : h) (i : Fin p),
-            ⁅(x : L), (ε ⟨2 * i.1, by omega⟩ : L)⁆ =
-              f x i • (ε ⟨2 * i.1 + 1, by omega⟩ : L) ∧
-            ⁅(x : L), (ε ⟨2 * i.1 + 1, by omega⟩ : L)⁆ =
-              -(f x i) • (ε ⟨2 * i.1, by omega⟩ : L) := by
+            ⁅(x : L), (ε ⟨2 * i.val, by omega⟩ : L)⁆ =
+              f x i • (ε ⟨2 * i.val + 1, by omega⟩ : L) ∧
+            ⁅(x : L), (ε ⟨2 * i.val + 1, by omega⟩ : L)⁆ =
+              -(f x i) • (ε ⟨2 * i.val, by omega⟩ : L) := by
   let u := derivedSeries ℝ L 1
   let _ : FiniteDimensional ℝ u := FiniteDimensional.finiteDimensional_submodule _
   constructor
@@ -726,18 +731,19 @@ theorem isFlatMetricLieAlgebra_iff_bdf :
       exact (Submodule.mem_orthogonal _ _).mp (hcent_le hx) y hy
     let ρ : h →ₗ[ℝ] Module.End ℝ u :=
       { toFun := fun x ↦
-          { toFun := fun y ↦ ⟨⁅(x : L), (y : L)⁆, u.lie_mem y.2⟩
+          { toFun := fun y ↦ ⟨⁅(x : L), (y : L)⁆, u.lie_mem y.property⟩
             map_add' := fun y₁ y₂ ↦ Subtype.ext (lie_add _ _ _)
             map_smul' := fun c y ↦ Subtype.ext (lie_smul _ _ _) }
         map_add' := fun x₁ x₂ ↦ LinearMap.ext fun y ↦ Subtype.ext (add_lie _ _ _)
         map_smul' := fun c x ↦ LinearMap.ext fun y ↦ Subtype.ext (smul_lie _ _ _) }
     have hρ_skew : ∀ x : h, ∀ y₁ y₂ : u, ⟪ρ x y₁, y₂⟫ + ⟪y₁, ρ x y₂⟫ = 0 := fun x y₁ y₂ ↦ by
       change ⟪⁅(x : L), (y₁ : L)⁆, (y₂ : L)⟫ + ⟪(y₁ : L), ⁅(x : L), (y₂ : L)⁆⟫ = 0
-      exact hflat.skewAdjoint_ad_of_mem_orthogonal_derivedSeries_one (hhSub_le x.2) y₁.1 y₂.1
+      exact hflat.skewAdjoint_ad_of_mem_orthogonal_derivedSeries_one
+          (hhSub_le x.property) y₁.val y₂.val
     have hρ_comm : ∀ x₁ x₂ : h, ρ x₁ ∘ₗ ρ x₂ = ρ x₂ ∘ₗ ρ x₁ := fun x₁ x₂ ↦ by
       refine LinearMap.ext fun y ↦ Subtype.ext ?_
       change ⁅(x₁ : L), ⁅(x₂ : L), (y : L)⁆⁆ = ⁅(x₂ : L), ⁅(x₁ : L), (y : L)⁆⁆
-      have h12 : ⁅(x₁ : L), (x₂ : L)⁆ = 0 := hclosed x₁.1 x₂.1 x₁.2 x₂.2
+      have h12 : ⁅(x₁ : L), (x₂ : L)⁆ = 0 := hclosed x₁.val x₂.val x₁.property x₂.property
       have hj := leibniz_lie (x₁ : L) (x₂ : L) (y : L)
       rw [h12, zero_lie, zero_add] at hj
       exact hj
@@ -751,11 +757,11 @@ theorem isFlatMetricLieAlgebra_iff_bdf :
             w ∈ (h.toSubmodule ⊔ (center ℝ L).toSubmodule) ⊔ u.toSubmodule)
         obtain ⟨x, hx, z, hz, rfl⟩ := Submodule.mem_sup.mp hx₀
         have hxv : ⁅x, (v : L)⁆ = 0 := congrArg Subtype.val (hv ⟨x, hx⟩)
-        have hzv : ⁅z, (v : L)⁆ = 0 := by rw [← lie_skew]; simp [hz v.1]
+        have hzv : ⁅z, (v : L)⁆ = 0 := by rw [← lie_skew]; simp [hz v.val]
         have hyv : ⁅y₀, (v : L)⁆ = 0 := congrArg Subtype.val
           (LieModule.IsTrivial.trivial (⟨y₀, hy₀⟩ : u) v)
         rw [add_lie, add_lie, hxv, hzv, hyv, add_zero, add_zero]
-      have hv_norm : ⟪(v : L), (v : L)⟫ = 0 := horth_zu v.1 hv_cent v.1 v.2
+      have hv_norm : ⟪(v : L), (v : L)⟫ = 0 := horth_zu v.val hv_cent v.val v.property
       exact Subtype.ext (inner_self_eq_zero.mp hv_norm)
     let _ : FiniteDimensional ℝ h := FiniteDimensional.finiteDimensional_submodule _
     obtain ⟨p, ε, f, hf_ne, hf_act⟩ :=
@@ -765,13 +771,13 @@ theorem isFlatMetricLieAlgebra_iff_bdf :
       have hxu : ∀ y : u, ⁅(x : L), (y : L)⁆ = 0 := by
         intro y
         rw [← ε.sum_repr y]
-        have hy_sum : (∑ k : Fin (2 * p), ε.repr y k • ε k : u).1 =
+        have hy_sum : (∑ k : Fin (2 * p), ε.repr y k • ε k : u).val =
             ∑ k : Fin (2 * p), ε.repr y k • (ε k : L) := by simp
         rw [hy_sum, lie_sum]
         refine Finset.sum_eq_zero fun k _ ↦ ?_
         rw [lie_smul]
         have hk : ⁅(x : L), (ε k : L)⁆ = 0 := by
-          rcases Nat.even_or_odd' k.1 with ⟨i, hi | hi⟩
+          rcases Nat.even_or_odd' k.val with ⟨i, hi | hi⟩
           · have hik : k = ⟨2 * i, by omega⟩ := Fin.ext hi
             have hi_lt : i < p := by omega
             have hact := (hf_act x ⟨i, hi_lt⟩).1
@@ -791,12 +797,12 @@ theorem isFlatMetricLieAlgebra_iff_bdf :
           Submodule.mem_sup.mp (hsup_top ▸ Submodule.mem_top :
             w ∈ (h.toSubmodule ⊔ (center ℝ L).toSubmodule) ⊔ u.toSubmodule)
         obtain ⟨x', hx', z, hz, rfl⟩ := Submodule.mem_sup.mp hx₀
-        have hxx' : ⁅(x : L), x'⁆ = 0 := hclosed x.1 x' x.2 hx'
-        have hxz : ⁅(x : L), z⁆ = 0 := by rw [← lie_skew]; simp [hz x.1]
+        have hxx' : ⁅(x : L), x'⁆ = 0 := hclosed x.val x' x.property hx'
+        have hxz : ⁅(x : L), z⁆ = 0 := by rw [← lie_skew]; simp [hz x.val]
         have hxy : ⁅(x : L), y₀⁆ = 0 := hxu ⟨y₀, hy₀⟩
-        rw [add_lie, add_lie, ← lie_skew x' x.1, hxx', neg_zero,
-          ← lie_skew z x.1, hxz, neg_zero, ← lie_skew y₀ x.1, hxy, neg_zero, add_zero, add_zero]
-      have hx_norm : ⟪(x : L), (x : L)⟫ = 0 := horth_hz x.1 x.2 x.1 hx_cent
+        rw [add_lie, add_lie, ← lie_skew x' x.val, hxx', neg_zero,
+          ← lie_skew z x.val, hxz, neg_zero, ← lie_skew y₀ x.val, hxy, neg_zero, add_zero, add_zero]
+      have hx_norm : ⟪(x : L), (x : L)⟫ = 0 := horth_hz x.val x.property x.val hx_cent
       exact Subtype.ext (inner_self_eq_zero.mp hx_norm)
     refine ⟨hu_ab, h, hh_ab, hsup_top, horth_hz, horth_hu, horth_zu, p, ε, f, hf_inj, hf_ne,
       fun x i ↦ ?_⟩
@@ -848,8 +854,8 @@ theorem isFlatMetricLieAlgebra_iff_bdf :
       have hact_pair : ∀ k₁ k₂ : Fin (2 * p),
           ⟪⁅x, (ε k₁ : L)⁆, (ε k₂ : L)⟫ + ⟪(ε k₁ : L), ⁅x, (ε k₂ : L)⁆⟫ = 0 := by
         intro k₁ k₂
-        rcases Nat.even_or_odd' k₁.1 with ⟨i₁, hi₁ | hi₁⟩ <;>
-          rcases Nat.even_or_odd' k₂.1 with ⟨i₂, hi₂ | hi₂⟩
+        rcases Nat.even_or_odd' k₁.val with ⟨i₁, hi₁ | hi₁⟩ <;>
+          rcases Nat.even_or_odd' k₂.val with ⟨i₂, hi₂ | hi₂⟩
         · have h1 : k₁ = ⟨2 * i₁, by omega⟩ := Fin.ext hi₁
           have h2 : k₂ = ⟨2 * i₂, by omega⟩ := Fin.ext hi₂
           rw [h1, h2, (hf_act ⟨x, hx⟩ ⟨i₁, by omega⟩).1, (hf_act ⟨x, hx⟩ ⟨i₂, by omega⟩).1,

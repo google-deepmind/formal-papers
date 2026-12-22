@@ -47,9 +47,14 @@ approximation on linear forms over `UnitAddTorus ι = (ℝ / ℤ)^ι`:
   `Int.card_lattice_mem_openBox_sub_le`, `DiophantineApproximation.openCube`,
   `DiophantineApproximation.tsum_volume_openCube_inter_add_int_le`,
   `DiophantineApproximation.tsum_volume_real_openCube_inter_add_int_le`
+
+## References
+
+* Seongmin Kim, *Inhomogeneous Khintchine-Groshev theorem without monotonicity*,
+  arXiv:2411.07932 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Function MeasureTheory Measure Set
 open scoped ENNReal Topology
@@ -59,7 +64,7 @@ open scoped ENNReal Topology
 namespace DiophantineApproximation
 
 /-- The half-open unit cube $[0, 1)^\iota \subseteq \mathbb{R}^\iota$. -/
-def unitCube (ι : Type*) : Set (ι → ℝ) := Set.univ.pi fun _ ↦ Set.Ico (0 : ℝ) 1
+@[expose] def unitCube (ι : Type*) : Set (ι → ℝ) := Set.univ.pi fun _ ↦ Set.Ico (0 : ℝ) 1
 
 lemma unitCube_def (ι : Type*) : unitCube ι = Set.univ.pi fun _ ↦ Set.Ico (0 : ℝ) 1 := rfl
 
@@ -83,7 +88,8 @@ theorem isProbabilityMeasure_volume_restrict_unitCube (ι : Type*) [Fintype ι] 
   ⟨by rw [Measure.restrict_apply_univ, volume_unitCube]⟩
 
 /-- The coordinatewise quotient map `(ι → ℝ) → UnitAddTorus ι` reducing each coordinate mod `1`. -/
-def toUnitAddTorus (ι : Type*) (x : ι → ℝ) : UnitAddTorus ι := fun p ↦ (x p : UnitAddCircle)
+@[expose] def toUnitAddTorus (ι : Type*) (x : ι → ℝ) : UnitAddTorus ι :=
+  fun p ↦ (x p : UnitAddCircle)
 
 lemma toUnitAddTorus_def (ι : Type*) (x : ι → ℝ) :
     toUnitAddTorus ι x = fun p ↦ (x p : UnitAddCircle) := rfl
@@ -122,7 +128,7 @@ variable {ι : Type*} [Fintype ι]
 
 /-- The $\ell^\infty$ (supremum) norm of `q : ι → ℤ`, i.e., `max_i (q i).natAbs` (`0` if `ι` is
 empty). -/
-def supNorm (q : ι → ℤ) : ℕ := Finset.univ.sup fun i ↦ (q i).natAbs
+@[expose] def supNorm (q : ι → ℤ) : ℕ := Finset.univ.sup fun i ↦ (q i).natAbs
 
 lemma supNorm_def (q : ι → ℤ) : supNorm q = Finset.univ.sup fun i ↦ (q i).natAbs := rfl
 
@@ -181,7 +187,7 @@ private lemma mem_Icc_of_natAbs_le {z : ℤ} {k : ℕ} (h : z.natAbs ≤ k) :
   Finset.mem_Icc.mpr (abs_le.mp (by rw [← Int.natCast_natAbs]; exact_mod_cast h))
 
 /-- The finite shell of integer vectors `q : ι → ℤ` having supremum norm equal to `k`. -/
-noncomputable def shellFinset (ι : Type*) [Fintype ι] (k : ℕ) : Finset (ι → ℤ) :=
+@[expose] noncomputable def shellFinset (ι : Type*) [Fintype ι] (k : ℕ) : Finset (ι → ℤ) :=
   let _ := Classical.decEq ι
   (Fintype.piFinset fun _ : ι ↦ Finset.Icc (-(k : ℤ)) (k : ℤ)).filter fun q ↦ supNorm q = k
 
@@ -337,13 +343,13 @@ theorem card_shellFinset_fin_two_vecGcd_eq_le {q d : ℕ} (hq : 1 ≤ q) (hdq : 
 
 /-- Two integer vectors `q, r : ι → ℤ` are parallel if `a • q = b • r` for some
 `(a, b) ≠ (0, 0)`. -/
-def AreParallel {ι : Type*} (q r : ι → ℤ) : Prop :=
+@[expose] def AreParallel {ι : Type*} (q r : ι → ℤ) : Prop :=
   ∃ a b : ℤ, (a ≠ 0 ∨ b ≠ 0) ∧ a • q = b • r
 
 lemma areParallel_def {ι : Type*} (q r : ι → ℤ) :
     AreParallel q r = (∃ a b : ℤ, (a ≠ 0 ∨ b ≠ 0) ∧ a • q = b • r) := rfl
 
-@[simp, grind =] lemma areParallel_iff {ι : Type*} {q r : ι → ℤ} :
+@[grind =] lemma areParallel_iff {ι : Type*} {q r : ι → ℤ} :
     AreParallel q r ↔ ∃ a b : ℤ, (a ≠ 0 ∨ b ≠ 0) ∧ a • q = b • r := Iff.rfl
 
 /-- Every integer vector is parallel to itself. -/
@@ -426,14 +432,12 @@ theorem exists_det_ne_zero_of_not_areParallel {ι : Type*} {q r : ι → ℤ} (h
   · subst heq; simp [mul_comm]
   · have h0 := hdet i₁ i₂ heq; simp only [Pi.smul_apply, smul_eq_mul]; linarith
 
-/-- Positive `[Nontrivial]` witness for `Int.AreParallel` on `Fin 2`. -/
-theorem areParallel_fin_two_witness :
-    AreParallel (![1, 2] : Fin 2 → ℤ) (![2, 4] : Fin 2 → ℤ) :=
+-- Positive `[Nontrivial]` witness for `Int.AreParallel` on `Fin 2`.
+example : AreParallel (![1, 2] : Fin 2 → ℤ) (![2, 4] : Fin 2 → ℤ) :=
   ⟨2, 1, Or.inl (by decide), by decide⟩
 
-/-- Negative `[Nontrivial]` witness for `Int.AreParallel` on `Fin 2`. -/
-theorem not_areParallel_fin_two_witness :
-    ¬ AreParallel (![1, 0] : Fin 2 → ℤ) (![0, 1] : Fin 2 → ℤ) := by
+-- Negative `[Nontrivial]` witness for `Int.AreParallel` on `Fin 2`.
+example : ¬ AreParallel (![1, 0] : Fin 2 → ℤ) (![0, 1] : Fin 2 → ℤ) := by
   rintro ⟨a, b, hab, heq⟩
   have h0 := congrFun heq 0; have h1 := congrFun heq 1
   simp only [Pi.smul_apply, smul_eq_mul, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -447,7 +451,7 @@ end Int
 namespace DiophantineApproximation
 
 /-- The real linear form `(q · x)_j = ∑ i, q_i x_{i, j}` on `Fin n × Fin m → ℝ`. -/
-def realLinearForm {n m : ℕ} (q : Fin n → ℤ) (x : Fin n × Fin m → ℝ) : Fin m → ℝ :=
+@[expose] def realLinearForm {n m : ℕ} (q : Fin n → ℤ) (x : Fin n × Fin m → ℝ) : Fin m → ℝ :=
   fun j ↦ ∑ i : Fin n, (q i : ℝ) * x (i, j)
 
 lemma realLinearForm_def {n m : ℕ} (q : Fin n → ℤ) (x : Fin n × Fin m → ℝ) :
@@ -463,7 +467,7 @@ lemma realLinearForm_def {n m : ℕ} (q : Fin n → ℤ) (x : Fin n × Fin m →
   fun_prop
 
 /-- The toral linear form `(q · x)_j = ∑ i, q_i • x_{i, j}` on `UnitAddTorus (Fin n × Fin m)`. -/
-def torusLinearForm {n m : ℕ} (q : Fin n → ℤ) (x : UnitAddTorus (Fin n × Fin m)) :
+@[expose] def torusLinearForm {n m : ℕ} (q : Fin n → ℤ) (x : UnitAddTorus (Fin n × Fin m)) :
     UnitAddTorus (Fin m) := fun j ↦ ∑ i : Fin n, q i • x (i, j)
 
 lemma torusLinearForm_def {n m : ℕ} (q : Fin n → ℤ) (x : UnitAddTorus (Fin n × Fin m)) :
@@ -915,7 +919,7 @@ end Int
 namespace DiophantineApproximation
 
 /-- The symmetric open cube `(-δ, δ)^m ⊆ ℝ^m`. -/
-def openCube (m : ℕ) (δ : ℝ) : Set (Fin m → ℝ) := Set.univ.pi fun _ ↦ Set.Ioo (-δ) δ
+@[expose] def openCube (m : ℕ) (δ : ℝ) : Set (Fin m → ℝ) := Set.univ.pi fun _ ↦ Set.Ioo (-δ) δ
 
 lemma openCube_def (m : ℕ) (δ : ℝ) : openCube m δ = Set.univ.pi fun _ ↦ Set.Ioo (-δ) δ := rfl
 
@@ -1009,7 +1013,7 @@ translates of `openCube m b` is at most `ENNReal.ofReal ((8 * a * b) ^ m)`. -/
 theorem tsum_volume_openCube_inter_add_int_le {m : ℕ} {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
     ∑' k : {k : Fin m → ℤ // k ≠ 0},
         (volume : Measure (Fin m → ℝ))
-          (openCube m a ∩ ((fun y : Fin m → ℝ ↦ y + fun j ↦ (k.1 j : ℝ)) '' openCube m b)) ≤
+          (openCube m a ∩ ((fun y : Fin m → ℝ ↦ y + fun j ↦ (k.val j : ℝ)) '' openCube m b)) ≤
       ENNReal.ofReal ((8 * a * b) ^ m) := by
   let f : ℤ → ℝ≥0∞ := fun k ↦
     (volume : Measure ℝ) (Set.Ioo (-a) a ∩ Set.Ioo ((k : ℝ) - b) ((k : ℝ) + b))
@@ -1029,7 +1033,7 @@ theorem tsum_volume_openCube_inter_add_int_le {m : ℕ} {a b : ℝ} (ha : 0 ≤ 
     rw [hinter, MeasureTheory.volume_pi_pi]
   simp_rw [hvol]
   by_cases hab : a + b ≤ 1
-  · have hzero : ∀ k : {k : Fin m → ℤ // k ≠ 0}, ∏ j : Fin m, f (k.1 j) = 0 := fun ⟨k, hk⟩ ↦ by
+  · have hzero : ∀ k : {k : Fin m → ℤ // k ≠ 0}, ∏ j : Fin m, f (k.val j) = 0 := fun ⟨k, hk⟩ ↦ by
       obtain ⟨j, hj⟩ : ∃ j : Fin m, k j ≠ 0 := by
         by_contra hall; push Not at hall; exact hk (funext hall)
       refine Finset.prod_eq_zero (Finset.mem_univ j) (by
@@ -1043,19 +1047,19 @@ theorem tsum_volume_openCube_inter_add_int_le {m : ℕ} {a b : ℝ} (ha : 0 ≤ 
         simp [f, hempty])
     simp [hzero]
   · push Not at hab
-    have hsub_le : (∑' k : {k : Fin m → ℤ // k ≠ 0}, ∏ j : Fin m, f (k.1 j)) ≤
+    have hsub_le : (∑' k : {k : Fin m → ℤ // k ≠ 0}, ∏ j : Fin m, f (k.val j)) ≤
         ∑' k : Fin m → ℤ, ∏ j : Fin m, f (k j) := by
-      change (∑' k : ↑{k : Fin m → ℤ | k ≠ 0}, ∏ j : Fin m, f (k.1 j)) ≤ _
+      change (∑' k : ↑{k : Fin m → ℤ | k ≠ 0}, ∏ j : Fin m, f (k.val j)) ≤ _
       rw [tsum_subtype {k : Fin m → ℤ | k ≠ 0} (fun k ↦ ∏ j : Fin m, f (k j))]
       exact tsum_le_tsum fun k ↦ Set.indicator_le_self' (fun _ _ ↦ bot_le) k
     exact (hsub_le.trans_eq (tsum_fin_prod_ennreal m f)).trans
-      ((pow_le_pow_left' (tsum_volume_Ioo_inter_le_eight ha hb hab) m).trans_eq
+      ((pow_le_pow_left (tsum_volume_Ioo_inter_le_eight ha hb hab) m).trans_eq
         (ENNReal.ofReal_pow (by positivity) m).symm)
 
 /-- Summability guard for the `volume.real` form of Gallagher's overlap lemma. -/
 theorem summable_volume_real_openCube_inter_add_int {m : ℕ} {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
     Summable fun k : {k : Fin m → ℤ // k ≠ 0} ↦ (volume : Measure (Fin m → ℝ)).real
-      (openCube m a ∩ ((fun y : Fin m → ℝ ↦ y + fun j ↦ (k.1 j : ℝ)) '' openCube m b)) := by
+      (openCube m a ∩ ((fun y : Fin m → ℝ ↦ y + fun j ↦ (k.val j : ℝ)) '' openCube m b)) := by
   simpa only [Measure.real] using ENNReal.summable_toReal
     (ne_top_of_le_ne_top ENNReal.ofReal_ne_top (tsum_volume_openCube_inter_add_int_le ha hb))
 
@@ -1064,10 +1068,10 @@ theorem summable_volume_real_openCube_inter_add_int {m : ℕ} {a b : ℝ} (ha : 
 most `(8 * a * b) ^ m`. -/
 theorem tsum_volume_real_openCube_inter_add_int_le {m : ℕ} {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
     ∑' k : {k : Fin m → ℤ // k ≠ 0}, (volume : Measure (Fin m → ℝ)).real
-        (openCube m a ∩ ((fun y : Fin m → ℝ ↦ y + fun j ↦ (k.1 j : ℝ)) '' openCube m b)) ≤
+        (openCube m a ∩ ((fun y : Fin m → ℝ ↦ y + fun j ↦ (k.val j : ℝ)) '' openCube m b)) ≤
       (8 * a * b) ^ m := by
   have hfin (k : {k : Fin m → ℤ // k ≠ 0}) : (volume : Measure (Fin m → ℝ))
-      (openCube m a ∩ ((fun y : Fin m → ℝ ↦ y + fun j ↦ (k.1 j : ℝ)) '' openCube m b)) ≠ ⊤ :=
+      (openCube m a ∩ ((fun y : Fin m → ℝ ↦ y + fun j ↦ (k.val j : ℝ)) '' openCube m b)) ≠ ⊤ :=
     ne_top_of_le_ne_top (by rw [volume_openCube m ha]; exact ENNReal.ofReal_ne_top)
       (measure_mono Set.inter_subset_left)
   simp only [Measure.real]; rw [← ENNReal.tsum_toReal_eq hfin]

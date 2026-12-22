@@ -46,6 +46,11 @@ regime over finite division rings, and arithmetic sharpness counterexamples:
   `AffineSubspace.exists_prime_incidences_gt_stevens_de_zeeuw`,
   `AffineSubspace.exists_prime_galoisField_incidences_gt_stevens_de_zeeuw`,
   `AffineSubspace.exists_prime_ncard_richLines_singleton_zero_one_gt`.
+
+## References
+
+* Ben Lund, Thang Pham, Vu Thi Huong Thu, *Radial projection theorems in finite spaces*,
+  arXiv:2205.07431 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -53,6 +53,8 @@ determinant, and establishes absolute irreducibility in characteristic zero.
   Multidimensional Determinants*, Birkhäuser, 1994, `doi:10.1007/978-0-8176-4771-1`.
 * D. A. Cox, J. Little, and D. O'Shea, *Using Algebraic Geometry*, 2nd ed., Graduate Texts in
   Mathematics 185, Springer, 2005, `doi:10.1007/b138611`.
+* Projesh Nath Choudhury, Krushnachandra Panigrahy, *Positivity of GCD tensors and their
+  determinants*, arXiv:2506.24053 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,8 +82,8 @@ private lemma resultantPolySplitEquiv_X_last {n : ℕ} (hn : 1 ≤ n) (d : Fin n
 
 private lemma resultantPolySplitEquiv_X_base {n : ℕ} (hn : 1 ≤ n) (d : Fin n → ℕ)
     (R : Type*) [CommSemiring R] (v : ResultantBaseVar hn d) :
-    resultantPolySplitEquiv hn d R (X v.1) = Polynomial.C (X v) := by
-  simp [resultantPolySplitEquiv, v.2]
+    resultantPolySplitEquiv hn d R (X v.val) = Polynomial.C (X v) := by
+  simp [resultantPolySplitEquiv, v.property]
 
 private lemma map_resultantPolySplitEquiv {n : ℕ} (hn : 1 ≤ n) (d : Fin n → ℕ)
     {R S : Type*} [CommSemiring R] [CommSemiring S] (φ : R →+* S)
@@ -120,7 +122,7 @@ private lemma resultantIncHom_symm_split {n : ℕ} (hn : 1 ≤ n) (d : Fin n →
     · intro v; change resultantIncHom hn d R
           ((resultantPolySplitEquiv hn d R).symm (Polynomial.C (X v))) =
         Polynomial.eval₂ _ _ (Polynomial.C (X v))
-      rw [show (resultantPolySplitEquiv hn d R).symm (Polynomial.C (X v)) = X v.1 by
+      rw [show (resultantPolySplitEquiv hn d R).symm (Polynomial.C (X v)) = X v.val by
         simp [resultantPolySplitEquiv]]; simp
   · change resultantIncHom hn d R ((resultantPolySplitEquiv hn d R).symm Polynomial.X) =
       Polynomial.eval₂ _ _ Polynomial.X
@@ -132,7 +134,7 @@ private lemma resultantIncHom_symm_split {n : ℕ} (hn : 1 ≤ n) (d : Fin n →
 
 private lemma irreducible_of_ringEquiv {A B : Type*} [CommRing A] [CommRing B]
     (e : A ≃+* B) {a : A} (ha : Irreducible a) : Irreducible (e a) := by
-  refine ⟨fun hu ↦ ha.1 (by simpa using hu.map e.symm.toRingHom), fun x y hxy ↦ ?_⟩
+  refine ⟨fun hu ↦ ha.not_isUnit (by simpa using hu.map e.symm.toRingHom), fun x y hxy ↦ ?_⟩
   rcases ha.isUnit_or_isUnit (by simpa [map_mul] using congrArg e.symm hxy) with hx | hy
   · left; simpa using hx.map e.toRingHom
   · right; simpa using hy.map e.toRingHom
@@ -458,8 +460,8 @@ private lemma evalResultantCoeffs_eq_zero_of_isUnit_lastIdx {n : ℕ} (hn : 1 �
   have hy_root : ∀ i : Fin n, eval y (F i) = 0 := fun i ↦ by
     rw [eval_smul_of_isHomogeneous (hF i), hx_root i, mul_zero]
   let evInc : MvPolynomial (ResultantIncVar hn d) R →ₐ[R] R :=
-    aeval (Sum.elim (fun j : Fin (n - 1) ↦ y ⟨j.1, by omega⟩)
-      (fun w : ResultantOffCornerVar hn d ↦ (F w.1.1).coeff w.1.2.1))
+    aeval (Sum.elim (fun j : Fin (n - 1) ↦ y ⟨j.val, by omega⟩)
+      (fun w : ResultantOffCornerVar hn d ↦ (F w.val.1).coeff w.val.2.val))
   have hcomp : evInc.comp (resultantIncHom hn d R) = evalResultantCoeffs (d := d) F := by
     apply MvPolynomial.algHom_ext; intro v
     rw [AlgHom.comp_apply, evalResultantCoeffs_X]
@@ -468,12 +470,12 @@ private lemma evalResultantCoeffs_eq_zero_of_isUnit_lastIdx {n : ℕ} (hn : 1 �
       rw [resultantIncHom_X_corner]; dsimp only [evInc]; rw [aeval_chartCornerFormula]
       have h0 := hy_root i
       have hexp : eval y (F i) = ∑ m : HomogMonomial n (d i),
-          (F i).coeff m.1 * ∏ k : Fin n, y k ^ m.1 k := by
+          (F i).coeff m.val * ∏ k : Fin n, y k ^ m.val k := by
         rw [eval_eq']
         refine (Finset.sum_bij'
           (fun m hm ↦ ⟨m, by
             rw [Finsupp.degree_eq_weight_one, ← Pi.one_def]; exact hF i (mem_support_iff.mp hm)⟩)
-          (fun m _ ↦ m.1) (fun m hm ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, hm⟩)
+          (fun m _ ↦ m.val) (fun m hm ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, hm⟩)
           (fun _ hm ↦ (Finset.mem_filter.mp hm).2)
           (fun _ _ ↦ rfl) (fun _ _ ↦ Subtype.ext rfl)
           (fun m _ ↦ rfl : ∀ m _, (F i).coeff m * ∏ k, y k ^ m k =
@@ -483,7 +485,7 @@ private lemma evalResultantCoeffs_eq_zero_of_isUnit_lastIdx {n : ℕ} (hn : 1 �
               zero_mul])
       rw [hexp, ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ (cornerMonomial hn d i))]
         at h0
-      have hcorner1 : (∏ k : Fin n, y k ^ (cornerMonomial hn d i).1 k) = 1 := by
+      have hcorner1 : (∏ k : Fin n, y k ^ (cornerMonomial hn d i).val k) = 1 := by
         rw [Finset.prod_eq_single (lastIdx hn)]
         · simp [hy_last]
         · intro k _ hk; rw [coe_cornerMonomial, Finsupp.single_eq_of_ne hk, pow_zero]
@@ -496,10 +498,11 @@ private lemma evalResultantCoeffs_eq_zero_of_isUnit_lastIdx {n : ℕ} (hn : 1 �
       rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ (lastIdx hn)),
         hy_last, one_pow, one_mul, ← Finset.prod_coe_sort (Finset.univ.erase (lastIdx hn))]
       refine Fintype.prod_equiv
-        { toFun := fun j ↦ ⟨⟨j.1, by omega⟩,
+        { toFun := fun j ↦ ⟨⟨j.val, by omega⟩,
             Finset.mem_erase.mpr ⟨Fin.ne_of_val_ne (by dsimp; omega), Finset.mem_univ _⟩⟩
-          invFun := fun k ↦ ⟨k.1.1, by
-            have hval : k.1.1 ≠ n - 1 := fun h ↦ (Finset.mem_erase.mp k.2).1 (Fin.ext h); omega⟩
+          invFun := fun k ↦ ⟨k.val.val, by
+            have hval : k.val.val ≠ n - 1 :=
+                fun h ↦ (Finset.mem_erase.mp k.property).1 (Fin.ext h); omega⟩
           left_inv := fun _ ↦ Fin.ext rfl
           right_inv := fun _ ↦ Subtype.ext (Fin.ext rfl) } _ _ fun _ ↦ rfl
     · rw [resultantIncHom_X_of_ne hn d R hv]; simp [evInc]
@@ -549,7 +552,7 @@ private lemma evalResultantCoeffs_eq_zero_of_exists_root {n : ℕ} (hn : 1 ≤ n
     (((hF i).map Polynomial.C).C_mul _).sub ((isHomogeneous_X_pow p₁ (d i)).C_mul _)
   let c_poly : Polynomial K := x_poly p₁ ^ Dsum
   let A_var : ResultantVar n d → Polynomial K := fun v ↦
-    x_poly p₁ ^ (Dsum - d v.1) * (F_poly v.1).coeff v.2.1
+    x_poly p₁ ^ (Dsum - d v.1) * (F_poly v.1).coeff v.2.val
   let N : ℕ := P.totalDegree
   let P_clear : Polynomial K := ∑ e ∈ P.support,
     Polynomial.C (P.coeff e) * c_poly ^ (N - e.degree) * ∏ v ∈ e.support, A_var v ^ e v
@@ -588,7 +591,7 @@ private lemma evalResultantCoeffs_eq_zero_of_exists_root {n : ℕ} (hn : 1 ≤ n
       have hBt_P : evalResultantCoeffs (d := d) Bt P = 0 :=
         evalResultantCoeffs_eq_zero_of_isUnit_lastIdx hn hP
           (fun i ↦ (((hF_poly_hom i).map _).C_mul _)) (right_ne_zero_of_mul hGt).isUnit hBt_root
-      rw [hP_clear_eval t (fun v ↦ (Bt v.1).coeff v.2.1) fun v ↦ by
+      rw [hP_clear_eval t (fun v ↦ (Bt v.1).coeff v.2.val) fun v ↦ by
         simp only [A_var, Bt, c_poly, Polynomial.eval_mul, Polynomial.eval_pow, coeff_C_mul,
           coeff_map, Polynomial.coe_evalRingHom]
         change ct ^ (Dsum - d v.1) * _ = ct ^ Dsum * ((ct ^ d v.1)⁻¹ * _)
@@ -598,15 +601,15 @@ private lemma evalResultantCoeffs_eq_zero_of_exists_root {n : ℕ} (hn : 1 ≤ n
         ← evalResultantCoeffs_def, hBt_P, mul_zero]
   have hev0 := congrArg (Polynomial.eval 0)
     ((mul_eq_zero.mp hGP_zero).resolve_left (mul_ne_zero hxp1_ne hxlast_ne))
-  rw [Polynomial.eval_zero, hP_clear_eval 0 (fun v ↦ (F v.1).coeff v.2.1) fun v ↦ by
+  rw [Polynomial.eval_zero, hP_clear_eval 0 (fun v ↦ (F v.1).coeff v.2.val) fun v ↦ by
     have hev_F0 : (eval x_poly ((F v.1).map Polynomial.C)).eval 0 = 0 := by
       rw [← Polynomial.coe_evalRingHom, map_eval, MvPolynomial.map_map,
         show (Polynomial.evalRingHom (0 : K)).comp Polynomial.C = RingHom.id K by ext c; simp,
         MvPolynomial.map_id, show (Polynomial.evalRingHom 0 ∘ x_poly) = x from
           _root_.funext hx_eval_zero, hx_root v.1]
-    simp only [A_var, F_poly, c_poly, Polynomial.eval_sub, Polynomial.eval_mul,
-      Polynomial.eval_pow, hx_eval_zero, coeff_sub, coeff_C_mul, coeff_map, hev_F0,
-      zero_mul, sub_zero, Polynomial.eval_C]
+    simp only [A_var, F_poly, c_poly, Polynomial.eval_mul, Polynomial.eval_pow, hx_eval_zero,
+      AddMonoidAlgebra.coeff_sub, sub_apply, Polynomial.eval_sub, coeff_C_mul, coeff_map,
+      hev_F0, zero_mul, sub_zero, Polynomial.eval_C]
     rw [← mul_assoc, ← pow_add, Nat.sub_add_cancel (hd_le v.1)]] at hev0
   rw [evalResultantCoeffs_def]
   exact (mul_eq_zero.mp hev0).resolve_left (by
@@ -681,23 +684,23 @@ private lemma notMem_radical_map_fractionRing {σ R₀ : Type*} [CommRing R₀] 
     classical
     choose frac hfrac using fun e : σ →₀ ℕ ↦
       IsLocalization.surj (nonZeroDivisors R₀) (a.coeff e)
-    let d₀ : R₀ := ∏ e ∈ a.support, (frac e).2.1
+    let d₀ : R₀ := ∏ e ∈ a.support, (frac e).2.val
     let b : MvPolynomial σ R₀ := ∑ e ∈ a.support,
-      monomial e ((frac e).1 * ∏ e' ∈ a.support.erase e, (frac e').2.1)
-    refine ⟨d₀, Submonoid.prod_mem _ fun e _ ↦ (frac e).2.2, b, ?_⟩
-    ext e; rw [coeff_smul, smul_eq_mul, coeff_map]
+      monomial e ((frac e).1 * ∏ e' ∈ a.support.erase e, (frac e').2.val)
+    refine ⟨d₀, Submonoid.prod_mem _ fun e _ ↦ (frac e).2.property, b, ?_⟩
+    ext e; rw [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, coeff_map]
     by_cases he : e ∈ a.support
-    · have hbe : b.coeff e = (frac e).1 * ∏ e' ∈ a.support.erase e, (frac e').2.1 := by
+    · have hbe : b.coeff e = (frac e).1 * ∏ e' ∈ a.support.erase e, (frac e').2.val := by
         simp only [b, coeff_sum]; rw [Finset.sum_eq_single e]
         · simp [coeff_monomial]
-        · intro e' _ hne; simp [coeff_monomial, hne]
+        · intro e' _ hne; simp [coeff_monomial, hne.symm]
         · exact fun habs ↦ absurd he habs
       dsimp only [d₀]
-      rw [hbe, ← Finset.mul_prod_erase a.support (fun e' ↦ (frac e').2.1) he, map_mul, map_mul,
+      rw [hbe, ← Finset.mul_prod_erase a.support (fun e' ↦ (frac e').2.val) he, map_mul, map_mul,
         mul_right_comm, mul_comm (algebraMap R₀ k₀ _), hfrac e]
     · have hbe : b.coeff e = 0 := by
         simp only [b, coeff_sum]; refine Finset.sum_eq_zero fun e' he' ↦ ?_
-        have hne : e' ≠ e := fun h ↦ he (h ▸ he'); simp [coeff_monomial, hne]
+        have hne : e' ≠ e := fun h ↦ he (h ▸ he'); simp [coeff_monomial, hne.symm]
       rw [hbe, map_zero, notMem_support_iff.mp he, mul_zero]
   have hspan : ∀ P ∈ Q₀.map ιPoly,
       ∃ d₀ ∈ nonZeroDivisors R₀, ∃ q ∈ Q₀, algebraMap R₀ k₀ d₀ • P = ιPoly q := fun P hP ↦ by
@@ -730,7 +733,7 @@ private theorem exists_root_of_multivariateResultant_eq_zero {n : ℕ} (hn : 1 �
   let 𝒜 := homogeneousSubmodule (Fin n) R_univ
   have hsurj0 : Function.Surjective (algebraMap R_univ (𝒜 0)) := fun y ↦ by
     have hy : (y : A_ring) ∈ (Algebra.linearMap R_univ A_ring).range := by
-      rw [← Submodule.one_eq_range, ← homogeneousSubmodule_zero (Fin n)]; exact y.2
+      rw [← Submodule.one_eq_range, ← homogeneousSubmodule_zero (Fin n)]; exact y.property
     obtain ⟨r, hr⟩ := hy; exact ⟨r, Subtype.ext hr⟩
   have hClosedMap : IsClosedMap (AlgebraicGeometry.Proj.toSpecCoeff 𝒜) :=
     @AlgebraicGeometry.Scheme.Hom.isClosedMap _ _ (AlgebraicGeometry.Proj.toSpecCoeff 𝒜)
@@ -895,7 +898,7 @@ theorem univResultant_one_eq_det {n : ℕ} (hn : 1 ≤ n) (hd : ∀ _ : Fin n, 1
   let K := AlgebraicClosure ℚ
   let diagHom : MvPolynomial (ResultantVar n (fun _ ↦ 1)) ℤ →+* MvPolynomial (Fin n) K :=
     eval₂Hom (C.comp (Int.castRingHom K)) fun v ↦
-      if v.2.1 = Finsupp.single v.1 1 then X v.1 else 0
+      if v.2.val = Finsupp.single v.1 1 then X v.1 else 0
   let P_diag : MvPolynomial (Fin n) K := diagHom R₁
   have hP_diag_deg_le : P_diag.totalDegree ≤ R₁.totalDegree := by
     dsimp only [P_diag, diagHom]; conv_lhs => rw [R₁.as_sum]
@@ -904,7 +907,7 @@ theorem univResultant_one_eq_det {n : ℕ} (hn : 1 ≤ n) (hd : ∀ _ : Fin n, 1
     refine (totalDegree_mul _ _).trans ?_
     rw [totalDegree_C, zero_add]; refine (totalDegree_finsetProd _ _).trans ?_
     have hterm_le : ∀ v ∈ s.support,
-        ((if v.2.1 = Finsupp.single v.1 1 then (X v.1 : MvPolynomial (Fin n) K) else 0) ^
+        ((if v.2.val = Finsupp.single v.1 1 then (X v.1 : MvPolynomial (Fin n) K) else 0) ^
           s v).totalDegree ≤ s v := fun v _ ↦ by
       refine (totalDegree_pow _ _).trans ?_; split_ifs <;> simp
     exact (Finset.sum_le_sum hterm_le).trans (le_totalDegree hs)
@@ -917,12 +920,11 @@ theorem univResultant_one_eq_det {n : ℕ} (hn : 1 ≤ n) (hd : ∀ _ : Fin n, 1
     suffices lhs = rhs from RingHom.congr_fun this R₁
     apply MvPolynomial.ringHom_ext
     · intro r; simp [lhs, rhs, diagHom]
-    · intro v; by_cases hv : v.2.1 = Finsupp.single v.1 1
+    · intro v; by_cases hv : v.2.val = Finsupp.single v.1 1
       · simp [lhs, rhs, diagHom, hv]
-      · have hv' : Finsupp.single v.1 1 ≠ v.2.1 := Ne.symm hv
-        simp only [lhs, rhs, diagHom, RingHom.comp_apply, eval₂Hom_X', hv, ↓reduceIte, map_zero,
+      · simp only [lhs, rhs, diagHom, RingHom.comp_apply, eval₂Hom_X', hv, ↓reduceIte, map_zero,
           AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_X, evalResultantCoeffs_X, coeff_C_mul,
-          coeff_X, ite_eq_right hv', mul_zero]
+          coeff_X, mul_zero]
   have hP_diag_ne : P_diag ≠ 0 := fun h0 ↦ by
     have h1 := hP_diag_eval (fun _ ↦ 1); simp only [h0, map_zero, map_one, one_mul] at h1
     rw [show (fun i : Fin n ↦ (X i : MvPolynomial (Fin n) K)) =
@@ -965,13 +967,13 @@ theorem univResultant_one_eq_det {n : ℕ} (hn : 1 ≤ n) (hd : ∀ _ : Fin n, 1
           ite_eq_left rfl]
       · intro s _ hne; dsimp only [kill_i₀]; rw [aeval_monomial, algebraMap_eq]
         by_cases hsi : s i₀ = 0
-        · rw [hprod_z hsi, C_mul_monomial, mul_one, coeff_monomial, ite_eq_right hne]
+        · rw [hprod_z hsi, C_mul_monomial, mul_one, coeff_monomial, ite_eq_right hne.symm]
         · rw [Finsupp.prod, Finset.prod_eq_zero (Finsupp.mem_support_iff.mpr hsi)
             (by simp [zero_pow hsi]), mul_zero]
-          simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+          simp only [AddMonoidAlgebra.coeff_zero, zero_apply]
       · exact fun habs ↦ absurd hm₀ habs
     rw [hkill_zero] at hcoeff_kill
-    simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hcoeff_kill
+    simp only [AddMonoidAlgebra.coeff_zero, zero_apply] at hcoeff_kill
     exact mem_support_iff.mp hm₀ hcoeff_kill.symm
   have hn_le_R₁ : n ≤ R₁.totalDegree := by
     calc n = ∑ _ : Fin n, 1 := by simp
@@ -1082,7 +1084,7 @@ private lemma irreducible_map_univResultant_algClosed {n : ℕ} (hn : 1 ≤ n) {
     have haeval_eq : ∀ P : MvPolynomial (ResultantVar n d) K,
         aeval u P = evalResultantCoeffs (d := d) F_u P := fun P ↦ by
       congr 1; apply MvPolynomial.algHom_ext; rintro ⟨i, β⟩
-      simp [F_u, coeff_map, coeff_univHomogPoly, β.2]
+      simp [F_u, coeff_map, coeff_univHomogPoly, β.property]
     obtain ⟨x, hx_ne, hx_root⟩ := (multivariateResultant_eq_zero_iff hn hd hFu_hom).mp
       (by rw [multivariateResultant_def, ← haeval_eq R_ZK]; exact hu_RZK)
     rw [haeval_eq R_K]

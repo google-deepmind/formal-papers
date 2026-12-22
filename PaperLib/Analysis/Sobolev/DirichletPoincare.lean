@@ -13,6 +13,7 @@ import TauCeti.Analysis.Fourier.TwistedWirtinger
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+public import TauCeti.Analysis.PDE.Spectrum.Interval.Basic
 
 /-!
 # One-Dimensional Dirichlet--Wirtinger and Modified Poincaré Inequalities
@@ -63,6 +64,11 @@ formulations and sharpness witnesses:
   `Sobolev.le_const_of_forall_wirtinger_poincare`, `Sobolev.modified_poincare_eq_const`,
   `Sobolev.const_one_strict_gt_wirtinger_poincare_zero_one`,
   `Sobolev.not_exists_wirtinger_poincare_without_boundary`: sharpness and counterexamples.
+
+## References
+
+* Markus Faulhuber, Stefan Steinerberger, *Maximal Polarization for Periodic Configurations on
+  the Real Line*, arXiv:2305.01532 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -312,8 +318,8 @@ private lemma memLp_clampTail_deriv {a b M : ℝ} (hab : a ≤ b) {f f' : ℝ �
     MemLp (fun t ↦ if M < |f t| then f' t else 0) 2 (volume.restrict (Ioc a b)) := by
   let fext : ℝ → ℝ := fun t ↦ f (projIcc a b hab t)
   have hfext_cont : Continuous fext :=
-    hf_cont.comp_continuous (continuous_subtype_val.comp continuous_projIcc) fun t ↦
-      (projIcc a b hab t).2
+    hf_cont.comp_continuous (continuous_subtypeVal.comp continuous_projIcc) fun t ↦
+      (projIcc a b hab t).property
   have hopen : IsOpen {t : ℝ | M < |fext t|} := isOpen_lt continuous_const hfext_cont.abs
   have hae : {t : ℝ | M < |fext t|}.indicator f' =ᵐ[volume.restrict (Ioc a b)]
       fun t ↦ if M < |f t| then f' t else 0 := by
@@ -562,20 +568,6 @@ theorem integral_value_sq_le_of_intervalTraceL_eq_zero {a b : ℝ} (hab : a < b)
       (congrArg Prod.snd htr).symm
   rw [intervalIntegral_value_sq_eq_representative hab u]
   exact Sobolev.wirtinger_poincare_ac_of_eq_zero hab hw_ac hw_der hg_mem hwa hwb
-
-/-- **Sharp `L²` norm Poincaré inequality on `W^{1,2}_0(a, b)`**:
-`‖W1p.value u‖ ≤ ((b - a) / Real.pi) * ‖W1p.gradient u‖`. -/
-theorem norm_value_le_div_pi_mul_norm_gradient_of_mem_w1p0Submodule {a b : ℝ} (hab : a < b)
-    {u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2}
-    (hu : u ∈ w1p0Submodule volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
-    ‖W1p.value u‖ ≤ ((b - a) / Real.pi) * ‖W1p.gradient u‖ := by
-  have htr : W1p.intervalTraceL hab u = 0 :=
-    W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule hab hu
-  have hsq := integral_value_sq_le_of_intervalTraceL_eq_zero hab u htr
-  rw [intervalIntegral_value_sq_eq_norm_sq hab u,
-    intervalIntegral_gradient_sq_eq_norm_sq hab u, ← mul_pow] at hsq
-  have hba : 0 ≤ (b - a) / Real.pi := div_nonneg (sub_pos.2 hab).le Real.pi_pos.le
-  exact (abs_le_of_sq_le_sq' hsq (mul_nonneg hba (norm_nonneg _))).2
 
 /-- **Modified Poincaré inequality for `u ∈ W^{1,2}(a, b)`** whose endpoint traces satisfy
 `|(W1p.intervalTraceL hab u).1| ≤ M` and `|(W1p.intervalTraceL hab u).2| ≤ M` (`0 ≤ M`). -/

@@ -36,6 +36,11 @@ barycentric evaluators on shifted equispaced grids $\phi_k = \phi_0 + \pi k / m$
   `Trigonometric.henriciBarycentricEval_eq_bmcLongitudeEval`:
   interpolation, periodicity/antiperiodicity, constant reproduction, $C^\infty$ smoothness,
   removable-singularity limits, and the exact Henrici parity decomposition.
+
+## References
+
+* Michael Chiwere, Grady B. Wright, *Barycentric interpolation formulas for the sphere and the
+  disk*, arXiv:2410.05439 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

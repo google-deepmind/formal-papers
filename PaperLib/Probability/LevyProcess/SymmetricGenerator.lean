@@ -41,6 +41,11 @@ on $\mathbb{R}^d$ (`EuclideanSpace ℝ (Fin d)`), building on
   `ProbabilityTheory.integrable_norm_sq_levyKhintchineSemigroup_smallJump`,
   `ProbabilityTheory.integral_norm_sq_levyKhintchineSemigroup_smallJump_le`.
 * `ProbabilityTheory.uniform_tendsto_semigroup_generator_closedBall`.
+
+## References
+
+* Michal Ryznar, *On the mean exit time from a ball for a symmetric stable process*,
+  arXiv:2503.12272 (2025) (source licensed under CC0 1.0).
 -/
 
 public section

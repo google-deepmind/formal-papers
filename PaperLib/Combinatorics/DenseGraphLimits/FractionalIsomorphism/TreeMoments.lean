@@ -54,6 +54,11 @@ regularity and separation witnesses.
   `DenseGraphLimits.not_areFractionallyIsomorphic_const_zero_half`:
   regular tree-density evaluation and concrete non-vacuity and separation witnesses comparing the
   constant `1/2` graphon, the complete `K₂` graphon, and the constant `0` graphon.
+
+## References
+
+* Jan Hladký, Daniel Iľkovič, Jared León, Xichao Shu, *On cospectral graphons*, arXiv:2411.13229
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -484,8 +489,8 @@ root to a child's root, or an edge inside one of the child subtrees. -/
 def edgeSetNodeEquiv (cs : List RootedTree) :
     (RootedTree.node cs).toGraph.edgeSet ≃
       Fin cs.length ⊕ (Σ i : Fin cs.length, (cs[i]).toGraph.edgeSet) where
-  toFun e := (Sym2.lift ⟨edgeClassifier cs, edgeClassifier_symm cs⟩ e.1).get
-    (edgeClassifier_isSome cs e.2)
+  toFun e := (Sym2.lift ⟨edgeClassifier cs, edgeClassifier_symm cs⟩ e.val).get
+    (edgeClassifier_isSome cs e.property)
   invFun
     | Sum.inl i =>
       ⟨s(.root cs, .child i (cs[i]).root), (toGraph_adj_root_child cs i _).2 rfl⟩
@@ -643,63 +648,6 @@ theorem AreFractionallyIsomorphic.homDensity_toGraph_eq {U : Graphon Ω₁ μ₁
   h.homDensity_eq T.toGraph T.isTree_toGraph
 
 end FractionalIsomorphism
-
-section PiSplitAt
-
-variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
-
-omit [MeasurableSpace Ω] in
-private theorem piSplitAtMeasurableEquiv_symm_apply_root {V : Type*} [DecidableEq V] (r : V)
-    (x : Ω) (y : {w : V // w ≠ r} → Ω) :
-    (Equiv.piSplitAt r (fun _ : V ↦ Ω)).symm (x, y) r = x := by
-  simp [Equiv.piSplitAt_symm_apply]
-
-omit [MeasurableSpace Ω] in
-private theorem piSplitAtMeasurableEquiv_symm_apply_ne {V : Type*} [DecidableEq V] (r : V)
-    (x : Ω) (y : {w : V // w ≠ r} → Ω) {v : V} (hv : v ≠ r) :
-    (Equiv.piSplitAt r (fun _ : V ↦ Ω)).symm (x, y) v = y ⟨v, hv⟩ := by
-  simp [Equiv.piSplitAt_symm_apply, hv]
-
-private theorem measurable_piSplitAt_symm {V : Type*} [DecidableEq V] (r : V) :
-    Measurable (Equiv.piSplitAt r (fun _ : V ↦ Ω)).symm := by
-  refine measurable_pi_iff.mpr fun v ↦ ?_
-  by_cases hv : v = r
-  · subst hv
-    simpa [Equiv.piSplitAt_symm_apply] using measurable_fst
-  · have hfun : (fun p : Ω × ({w : V // w ≠ r} → Ω) ↦
-        (Equiv.piSplitAt r (fun _ : V ↦ Ω)).symm p v) =
-        fun p ↦ p.2 ⟨v, hv⟩ := by
-      funext p
-      exact piSplitAtMeasurableEquiv_symm_apply_ne r p.1 p.2 hv
-    rw [hfun]
-    exact (measurable_pi_apply (⟨v, hv⟩ : {w : V // w ≠ r})).comp measurable_snd
-
-private def piSplitAtMeasurableEquiv {V : Type*} [DecidableEq V] (r : V) :
-    (V → Ω) ≃ᵐ Ω × ({w : V // w ≠ r} → Ω) where
-  toEquiv := Equiv.piSplitAt r (fun _ : V ↦ Ω)
-  measurable_toFun :=
-    (measurable_pi_apply r).prodMk
-      (measurable_pi_iff.mpr fun ⟨w, _⟩ ↦ measurable_pi_apply w)
-  measurable_invFun := measurable_piSplitAt_symm r
-
-private theorem piSplitAtMeasurableEquiv_symm_root {V : Type*} [DecidableEq V] (r : V)
-    (x : Ω) (y : {w : V // w ≠ r} → Ω) :
-    (piSplitAtMeasurableEquiv r).symm (x, y) r = x :=
-  piSplitAtMeasurableEquiv_symm_apply_root r x y
-
-private theorem piSplitAtMeasurableEquiv_symm_ne {V : Type*} [DecidableEq V] (r : V)
-    (x : Ω) (y : {w : V // w ≠ r} → Ω) {v : V} (hv : v ≠ r) :
-    (piSplitAtMeasurableEquiv r).symm (x, y) v = y ⟨v, hv⟩ :=
-  piSplitAtMeasurableEquiv_symm_apply_ne r x y hv
-
-private theorem measurePreserving_piSplitAtMeasurableEquiv {V : Type*} [Fintype V] [DecidableEq V]
-    (r : V) :
-    MeasurePreserving (piSplitAtMeasurableEquiv (Ω := Ω) r)
-      (Measure.pi fun _ : V ↦ μ)
-      (μ.prod (Measure.pi fun _ : {w : V // w ≠ r} ↦ μ)) :=
-  TauCeti.measurePreserving_piSplitAt (fun _ : V ↦ μ) r
-
-end PiSplitAt
 
 namespace RootedTree
 
@@ -889,20 +837,21 @@ theorem treeDensity_eq_integral (T : RootedTree) (W : Graphon Ω μ) (x₀ : Ω)
       hCurry.comp hCongr
     have hsplit : ∀ (z : ∀ i : Fin cs.length, (cs[i]).Vertex → Ω),
         (∏ e ∈ (RootedTree.node cs).toGraph.edgeFinset,
-            edgeFactor W ((piSplitAtMeasurableEquiv (.root cs)).symm (x₀, eAll.symm z)) e) =
+            edgeFactor W
+              ((MeasurableEquiv.piSplitAt (.root cs) (fun _ ↦ Ω)).symm (x₀, eAll.symm z)) e) =
           ∏ i : Fin cs.length,
             (W x₀ (z i (cs[i]).root) *
               ∏ e ∈ (cs[i]).toGraph.edgeFinset, edgeFactor W (z i) e) := by
       intro z
       let φ : (RootedTree.node cs).Vertex → Ω :=
-        (piSplitAtMeasurableEquiv (.root cs)).symm (x₀, eAll.symm z)
-      have hφ_root : φ (.root cs) = x₀ := piSplitAtMeasurableEquiv_symm_root _ _ _
+        (MeasurableEquiv.piSplitAt (.root cs) (fun _ ↦ Ω)).symm (x₀, eAll.symm z)
+      have hφ_root : φ (.root cs) = x₀ := MeasurableEquiv.piSplitAt_symm_apply_self _ _
       have hφ_child : ∀ (i : Fin cs.length) (w : (cs[i]).Vertex),
           φ (.child i w) = z i w := by
         intro i w
         have hne : Vertex.child i w ≠ Vertex.root cs := fun h ↦ by cases h
         have h1 : φ (.child i w) = (eAll.symm z) ⟨.child i w, hne⟩ :=
-          piSplitAtMeasurableEquiv_symm_ne _ _ _ hne
+          MeasurableEquiv.piSplitAt_symm_apply_ne _ _ _ hne
         rw [h1]
         rfl
       rw [Finset.prod_subtype (RootedTree.node cs).toGraph.edgeFinset
@@ -918,7 +867,7 @@ theorem treeDensity_eq_integral (T : RootedTree) (W : Graphon Ω μ) (x₀ : Ω)
           rw [Finset.prod_subtype (cs[i]).toGraph.edgeFinset
             (fun _ ↦ SimpleGraph.mem_edgeFinset) (fun e ↦ edgeFactor W (z i) e)]
         refine Finset.prod_congr rfl fun e _ ↦ ?_
-        change edgeFactor W φ (Sym2.map (childHom cs i) e.1) = edgeFactor W (z i) e.1
+        change edgeFactor W φ (Sym2.map (childHom cs i) e.val) = edgeFactor W (z i) e.val
         rw [edgeFactor_map]
         refine edgeFactor_congr W fun w _ ↦ ?_
         exact hφ_child i w
@@ -932,33 +881,34 @@ theorem treeDensity_eq_integral (T : RootedTree) (W : Graphon Ω μ) (x₀ : Ω)
       _ = ∏ i : Fin cs.length, ∫ zᵢ : (cs[i]).Vertex → Ω, childIntegrand i zᵢ
               ∂(Measure.pi fun _ ↦ μ) := by
           refine Finset.prod_congr rfl fun i _ ↦ ?_
-          have hmp := measurePreserving_piSplitAtMeasurableEquiv (Ω := Ω) (μ := μ) (cs[i]).root
+          have hmp := TauCeti.measurePreserving_piSplitAt (fun _ : (cs[i]).Vertex ↦ μ) (cs[i]).root
+          let eSplit := MeasurableEquiv.piSplitAt (cs[i]).root (fun _ : (cs[i]).Vertex ↦ Ω)
           let g : Ω × ({w : (cs[i]).Vertex // w ≠ (cs[i]).root} → Ω) → ℝ := fun p ↦
-            W x₀ p.1 * ∏ e ∈ (cs[i]).toGraph.edgeFinset,
-              edgeFactor W ((piSplitAtMeasurableEquiv (cs[i]).root).symm p) e
+            W x₀ p.1 * ∏ e ∈ (cs[i]).toGraph.edgeFinset, edgeFactor W (eSplit.symm p) e
           have hg_meas : Measurable g :=
             ((W.measurable.comp measurable_prodMk_left).comp measurable_fst).mul
-              ((measurable_prod_edgeFactor _ _).comp
-                (piSplitAtMeasurableEquiv (cs[i]).root).symm.measurable)
+              ((measurable_prod_edgeFactor _ _).comp eSplit.symm.measurable)
           have hg_int : Integrable g (μ.prod (Measure.pi fun _ ↦ μ)) := by
             refine (integrable_const (1 : ℝ)).mono' hg_meas.aestronglyMeasurable
               (ae_of_all _ fun p ↦ ?_)
             have hm := mul_mem_Icc_of_mem_Icc (W.mem_Icc x₀ p.1)
-              ⟨homDensity_integrand_nonneg (cs[i]).toGraph W
-                  ((piSplitAtMeasurableEquiv (cs[i]).root).symm p),
-                homDensity_integrand_le_one (cs[i]).toGraph W
-                  ((piSplitAtMeasurableEquiv (cs[i]).root).symm p)⟩
+              ⟨homDensity_integrand_nonneg (cs[i]).toGraph W (eSplit.symm p),
+                homDensity_integrand_le_one (cs[i]).toGraph W (eSplit.symm p)⟩
             rw [Real.norm_eq_abs, abs_of_nonneg hm.1]
             exact hm.2
-          have hcomp : ∀ zᵢ : (cs[i]).Vertex → Ω,
-              g (piSplitAtMeasurableEquiv (cs[i]).root zᵢ) = childIntegrand i zᵢ := by
+          have hcomp : ∀ zᵢ : (cs[i]).Vertex → Ω, g (eSplit zᵢ) = childIntegrand i zᵢ := by
             intro zᵢ
             simp only [g, childIntegrand, MeasurableEquiv.symm_apply_apply]
-            rfl
+            rw [show (eSplit zᵢ).1 = zᵢ (cs[i]).root by
+              simp [eSplit, MeasurableEquiv.piSplitAt_apply]]
           simp_rw [← hcomp]
           rw [hmp.integral_comp' g, integral_prod _ hg_int]
           refine integral_congr_ae (ae_of_all _ fun y₀ ↦ ?_)
-          simp only [g, ih i y₀, integral_const_mul]; rfl
+          have heq_symm : ∀ z', eSplit.symm (y₀, z') =
+              (Equiv.piSplitAt (cs[i]).root (fun _ : (cs[i]).Vertex ↦ Ω)).symm (y₀, z') :=
+            fun z' ↦ congrArg (fun e ↦ e.symm (y₀, z'))
+              (MeasurableEquiv.piSplitAt_toEquiv (cs[i]).root (fun _ : (cs[i]).Vertex ↦ Ω))
+          simp only [g, ih i y₀, integral_const_mul, heq_symm]
       _ = ∫ z : ∀ i : Fin cs.length, (cs[i]).Vertex → Ω, ∏ i : Fin cs.length, childIntegrand i (z i)
             ∂(Measure.pi fun i : Fin cs.length ↦ Measure.pi fun _ : (cs[i]).Vertex ↦ μ) :=
           (@MeasureTheory.integral_fintype_prod_eq_prod ℝ (Fin cs.length) _ _
@@ -968,11 +918,16 @@ theorem treeDensity_eq_integral (T : RootedTree) (W : Graphon Ω μ) (x₀ : Ω)
             (fun i ↦ MeasureTheory.Measure.pi.sigmaFinite _)).symm
       _ = ∫ y : {v : (RootedTree.node cs).Vertex // v ≠ .root cs} → Ω,
             ∏ e ∈ (RootedTree.node cs).toGraph.edgeFinset,
-              edgeFactor W ((piSplitAtMeasurableEquiv (.root cs)).symm (x₀, y)) e
+              edgeFactor W ((Equiv.piSplitAt (.root cs) (fun _ ↦ Ω)).symm (x₀, y)) e
             ∂(Measure.pi fun _ ↦ μ) := by
           have : ∀ i : Fin cs.length, SigmaFinite (Measure.pi fun _ : (cs[i]).Vertex ↦ μ) :=
             fun i ↦ MeasureTheory.Measure.pi.sigmaFinite _
-          simp_rw [childIntegrand, ← hsplit]
+          have heq_symm : ∀ y,
+              (MeasurableEquiv.piSplitAt (Vertex.root cs) (fun _ ↦ Ω)).symm (x₀, y) =
+                (Equiv.piSplitAt (Vertex.root cs) (fun _ ↦ Ω)).symm (x₀, y) :=
+            fun y ↦ congrArg (fun e ↦ e.symm (x₀, y))
+              (MeasurableEquiv.piSplitAt_toEquiv (Vertex.root cs) (fun _ ↦ Ω))
+          simp_rw [childIntegrand, ← hsplit, heq_symm]
           rw [← hmpAll.symm.integral_comp']
   termination_by sizeOf T
   decreasing_by exact sizeOf_getElem_lt_node cs i
@@ -981,13 +936,12 @@ theorem treeDensity_eq_integral (T : RootedTree) (W : Graphon Ω μ) (x₀ : Ω)
 density of the corresponding tree `T.toGraph`. -/
 theorem integral_treeDensity_eq_homDensity (T : RootedTree) (W : Graphon Ω μ) :
     ∫ x, T.treeDensity W x ∂μ = homDensity T.toGraph W := by
-  have hmp := measurePreserving_piSplitAtMeasurableEquiv (Ω := Ω) (μ := μ) T.root
+  have hmp := TauCeti.measurePreserving_piSplitAt (fun _ : T.Vertex ↦ μ) T.root
+  let eSplit := MeasurableEquiv.piSplitAt T.root (fun _ : T.Vertex ↦ Ω)
   let g : Ω × ({v : T.Vertex // v ≠ T.root} → Ω) → ℝ := fun p ↦
-    ∏ e ∈ T.toGraph.edgeFinset,
-      edgeFactor W ((piSplitAtMeasurableEquiv T.root).symm p) e
+    ∏ e ∈ T.toGraph.edgeFinset, edgeFactor W (eSplit.symm p) e
   have hg_meas : Measurable g :=
-    (measurable_prod_edgeFactor T.toGraph.edgeFinset fun _ ↦ W).comp
-      (piSplitAtMeasurableEquiv T.root).symm.measurable
+    (measurable_prod_edgeFactor T.toGraph.edgeFinset fun _ ↦ W).comp eSplit.symm.measurable
   have hg_int : Integrable g (μ.prod (Measure.pi fun _ ↦ μ)) := by
     refine (integrable_const (1 : ℝ)).mono' hg_meas.aestronglyMeasurable
       (ae_of_all _ fun p ↦ ?_)
@@ -997,10 +951,13 @@ theorem integral_treeDensity_eq_homDensity (T : RootedTree) (W : Graphon Ω μ) 
     ∫ x, T.treeDensity W x ∂μ
         = ∫ x, ∫ y, g (x, y) ∂(Measure.pi fun _ ↦ μ) ∂μ := by
           refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-          exact T.treeDensity_eq_integral W x
+          have heq_symm : ∀ y, eSplit.symm (x, y) =
+              (Equiv.piSplitAt T.root (fun _ : T.Vertex ↦ Ω)).symm (x, y) :=
+            fun y ↦ congrArg (fun e ↦ e.symm (x, y))
+              (MeasurableEquiv.piSplitAt_toEquiv T.root (fun _ : T.Vertex ↦ Ω))
+          simpa only [g, heq_symm] using T.treeDensity_eq_integral W x
     _ = ∫ p, g p ∂(μ.prod (Measure.pi fun _ ↦ μ)) := (integral_prod _ hg_int).symm
-    _ = ∫ z, g (piSplitAtMeasurableEquiv T.root z) ∂(Measure.pi fun _ ↦ μ) :=
-        (hmp.integral_comp' g).symm
+    _ = ∫ z, g (eSplit z) ∂(Measure.pi fun _ ↦ μ) := (hmp.integral_comp' g).symm
     _ = homDensity T.toGraph W := by
         rw [homDensity_def]
         refine integral_congr_ae (ae_of_all _ fun z ↦ ?_)
@@ -1100,8 +1057,8 @@ section TreeProfileLawEq
 open BoundedContinuousFunction
 
 private def treeCoordBCF (T : RootedTree) : (RootedTree → I) →ᵇ ℝ :=
-  mkOfBound ⟨fun φ ↦ (φ T : ℝ), continuous_subtype_val.comp (continuous_apply T)⟩ 1 fun φ ψ ↦
-    Real.dist_le_of_mem_Icc_01 (φ T).2 (ψ T).2
+  mkOfBound ⟨fun φ ↦ (φ T : ℝ), continuous_subtypeVal.comp (continuous_apply T)⟩ 1 fun φ ψ ↦
+    Real.dist_le_of_mem_Icc_01 (φ T).property (ψ T).property
 
 private theorem treeCoordBCF_apply (T : RootedTree) (φ : RootedTree → I) :
     treeCoordBCF T φ = (φ T : ℝ) := by rfl
@@ -1115,7 +1072,7 @@ private theorem integral_listProd_treeProfileLaw {Ω : Type*} [MeasurableSpace �
     | nil => simp [measurable_const]
     | cons T ts ih =>
       simp only [List.map_cons, List.prod_cons]
-      exact (continuous_subtype_val.comp (continuous_apply T)).measurable.mul ih
+      exact (continuous_subtypeVal.comp (continuous_apply T)).measurable.mul ih
   rw [Graphon.treeProfileLaw_def, integral_map W.measurable_treeProfile.aemeasurable
     hmeas.aestronglyMeasurable]
   have heq : (fun x ↦ (ts.map fun T ↦ (W.treeProfile x T : ℝ)).prod) =
@@ -1234,7 +1191,7 @@ theorem homDensity_fin_isTree_of_forall_integral_eq {Ω : Type*} [MeasurableSpac
         dsimp only [ι, Function.Embedding.coeFn_mk] at hvin
         rw [Sym2.mem_map] at hvin
         obtain ⟨w, _, hw⟩ := hvin
-        exact w.2 hw
+        exact w.property hw
       have hedge_eq : F.edgeFinset = insert s(v, u) (F'.edgeFinset.map ι) := by
         ext e
         induction e using Sym2.ind with
@@ -1271,7 +1228,7 @@ theorem homDensity_fin_isTree_of_forall_integral_eq {Ω : Type*} [MeasurableSpac
                 · exact he'.symm
       have hcard_edge : F.edgeFinset.card = F'.edgeFinset.card + 1 := by
         rw [hedge_eq, Finset.card_insert_of_notMem hnotMem, Finset.card_map]
-      let hmp := measurePreserving_piSplitAtMeasurableEquiv (Ω := Ω) (μ := μ) v
+      let hmp := TauCeti.measurePreserving_piSplitAt (fun _ : Fin n ↦ μ) v
       let g : Ω × ({w : Fin n // w ≠ v} → Ω) → ℝ := fun p ↦
         W p.1 (p.2 ⟨u, huv⟩) *
           ∏ e' ∈ F'.edgeFinset, edgeFactor W p.2 e'
@@ -1290,10 +1247,11 @@ theorem homDensity_fin_isTree_of_forall_integral_eq {Ω : Type*} [MeasurableSpac
         exact h1
       have hprod_eq : ∀ z : Fin n → Ω,
           (∏ e ∈ F.edgeFinset, edgeFactor W z e) =
-            g (piSplitAtMeasurableEquiv v z) := by
+            g (MeasurableEquiv.piSplitAt v (fun _ : Fin n ↦ Ω) z) := by
         intro z
         rw [hedge_eq, Finset.prod_insert hnotMem, Finset.prod_map]
-        simp only [g, ι, Function.Embedding.coeFn_mk, edgeFactor_mk]
+        simp only [g, ι, Function.Embedding.coeFn_mk, edgeFactor_mk,
+          MeasurableEquiv.piSplitAt_apply]
         simp_rw [edgeFactor_map]
         rfl
       rw [homDensity_def]

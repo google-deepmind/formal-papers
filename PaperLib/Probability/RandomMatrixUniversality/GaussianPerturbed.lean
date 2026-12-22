@@ -117,7 +117,7 @@ theorem scaledSemicircleCauchy_eq_neg_resolventTransform {t : ℝ} (ht : t < 1) 
     exact mul_nonneg (inv_nonneg.mpr (by positivity)) (Real.sqrt_nonneg _)
   let d : ℝ → ℝ≥0 := fun x ↦ ⟨scaledSemicircleDensity t x, hd_nn x⟩
   have hd_meas : Measurable d := by
-    refine Measurable.subtype_mk ?_
+    refine Measurable.nnreal_mk ?_
     have hcont : Continuous (scaledSemicircleDensity t) := by
       have : scaledSemicircleDensity t =
           fun x ↦ (2 * Real.pi * (1 - t))⁻¹ * Real.sqrt (4 * (1 - t) - x ^ 2) := by
@@ -202,7 +202,7 @@ private lemma norm_entry_le_l2_opNorm {N : ℕ} (D : Matrix (Fin N) (Fin N) ℂ)
       · intro hj; exact (hj (Finset.mem_univ j)).elim
     rw [hsum, Real.sqrt_one]
   have hval : (Matrix.toEuclideanLin D e) i = D i j := by
-    simp [Matrix.mulVec, dotProduct, e, Pi.single_apply]
+    simp [Matrix.mulVec, dotProduct, e]
   have h1 : ‖D i j‖ ≤ ‖Matrix.toEuclideanLin D e‖ := by
     rw [← hval, EuclideanSpace.norm_eq]
     have hsq : ‖(Matrix.toEuclideanLin D e) i‖ ^ 2 ≤
@@ -566,7 +566,7 @@ private lemma kN_properties {R₀ R₂ : ℝ} (hR₀ : 0 < R₀) (hR₂ : R₀ <
     have hexp := Real.exp_le_exp.mpr hlog_ge
     rw [Real.exp_log (by positivity), show (2 * (k : ℝ)) * Real.log (R₂ / R₀) =
         ((2 * k : ℕ) : ℝ) * Real.log (R₂ / R₀) by push_cast; ring,
-      Real.exp_nat_mul, Real.exp_log (div_pos (hR₀.trans hR₂) hR₀), div_pow] at hexp
+      Real.exp_natCast_mul, Real.exp_log (div_pos (hR₀.trans hR₂) hR₀), div_pow] at hexp
     have hmul := mul_le_mul_of_nonneg_right hexp (pow_nonneg hR₀.le (2 * k))
     rw [div_mul_cancel₀ _ (pow_ne_zero _ hR₀.ne')] at hmul; linarith
 

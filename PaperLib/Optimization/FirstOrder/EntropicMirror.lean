@@ -1,6 +1,7 @@
 module
 
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.InformationTheory.KullbackLeibler.KLFun
 
 import Mathlib.Analysis.ODE.Gronwall
@@ -41,6 +42,12 @@ sublevel compactness, and sharpness bounds and counterexamples.
   `Optimization.exists_swapped_kl_deriv_ne`, `Optimization.klDivergenceScalar_zero_right_neg`,
   `Optimization.klDivergenceScalar_two_mul_eq_tangent`,
   `Optimization.exists_klDivergenceScalar_lt_sub`: positive and negative sharpness witnesses.
+
+## References
+
+* Waïss Azizian, Franck Iutzeler, Jérôme Malick, Panayotis Mertikopoulos, *The Rate of
+  Convergence of Bregman Proximal Methods: Local Geometry Versus Regularity Versus Sharpness*,
+  arXiv:2211.08043 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

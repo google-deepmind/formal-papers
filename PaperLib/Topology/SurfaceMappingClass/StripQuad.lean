@@ -40,7 +40,8 @@ private lemma stripArc_im_mem_Icc {α : C(I, ℂ)}
   · subst ht0; simp [h0]
   · by_cases ht1 : t = 1
     · subst ht1; simp [h1]
-    · have ht := hopen t ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 ht1⟩
+    · have ht := hopen t ⟨lt_of_le_of_ne t.property.1
+        (Ne.symm ht0), lt_of_le_of_ne t.property.2 ht1⟩
       exact ⟨ht.1.le, ht.2.le⟩
 
 private lemma stripArc_eq_zero_of_im_eq_zero {α : C(I, ℂ)}
@@ -49,7 +50,8 @@ private lemma stripArc_eq_zero_of_im_eq_zero {α : C(I, ℂ)}
   by_contra h0
   by_cases ht1 : t = 1
   · subst ht1; linarith
-  · linarith [(hopen t ⟨lt_of_le_of_ne t.2.1 (Ne.symm h0), lt_of_le_of_ne t.2.2 ht1⟩).1]
+  · linarith [(hopen t ⟨lt_of_le_of_ne t.property.1
+      (Ne.symm h0), lt_of_le_of_ne t.property.2 ht1⟩).1]
 
 private lemma stripArc_eq_one_of_im_eq_one {α : C(I, ℂ)}
     (h0 : (α 0).im = 0) (hopen : ∀ t ∈ Ioo (0 : I) 1, (α t).im ∈ Ioo (0 : ℝ) 1)
@@ -57,7 +59,8 @@ private lemma stripArc_eq_one_of_im_eq_one {α : C(I, ℂ)}
   by_contra h1
   by_cases ht0 : t = 0
   · subst ht0; linarith
-  · linarith [(hopen t ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 h1⟩).2]
+  · linarith [(hopen t ⟨lt_of_le_of_ne t.property.1
+      (Ne.symm ht0), lt_of_le_of_ne t.property.2 h1⟩).2]
 
 /-- Construct an element of `Circle` from a complex number of unit norm. -/
 def mkCircle (z : ℂ) (hz : ‖z‖ = 1) : Circle :=

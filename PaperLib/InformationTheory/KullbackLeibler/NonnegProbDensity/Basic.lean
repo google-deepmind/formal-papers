@@ -84,6 +84,8 @@ counterpart (`InformationTheory.klDiv`, `InformationTheory.jensenShannonDiv`,
 - S. Amari and H. Nagaoka, *Methods of Information Geometry*, Translations of Mathematical
   Monographs 191, American Mathematical Society (2007), `doi:10.1090/mmono/191`.
 - V. I. Bogachev, *Measure Theory*, Springer (2007), `doi:10.1007/978-3-540-34514-5`.
+* Masanari Kimura, Hideitsu Hino, *$\alpha$-Geodesical Skew Divergence*, arXiv:2103.17060 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

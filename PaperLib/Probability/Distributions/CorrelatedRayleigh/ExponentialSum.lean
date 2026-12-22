@@ -48,6 +48,11 @@ scales `δ k` are the eigenvalues of `F * E` (equivalently of its positive defin
   `ProbabilityTheory.map_sum_corrExpMeasure_zero_lam`,
   `ProbabilityTheory.exists_corrExpSum_lauricellaPhi2`,
   `ProbabilityTheory.not_posDef_corrExpCorrMatrix_const_one`.
+
+## References
+
+* Zheng Shi, Haichuan Ding, Shaodan Ma, Kam-Weng Tam, *Analysis of HARQ-IR over Time-Correlated
+  Rayleigh Fading Channels*, arXiv:2209.14767 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

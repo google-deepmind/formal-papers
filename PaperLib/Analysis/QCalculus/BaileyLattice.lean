@@ -35,7 +35,7 @@ parameter shift, and the $k$-fold Agarwal--Andrews--Bressoud Bailey lattice.
 
 namespace QCalculus
 
-open TauCeti (qPochhammer qPochhammerInf qPochhammer_zero qPochhammer_succ qPochhammer_succ_left
+open TauCeti (qPochhammer qPochhammerInf qPochhammer_zero qPochhammer_succ qPochhammer_succ'
   qPochhammerInf_ne_zero_of_norm_lt_one)
 
 section ConfluentTransforms
@@ -71,7 +71,7 @@ private lemma qPochhammer_cube_div_self {q : 𝕜} (hq : ‖q‖ < 1) (n : ℕ) 
   have hden := qPochhammer_ne_zero_of_qPochhammerInf_ne_zero (norm_sq_lt_one hq)
     (qPochhammerInf_ne_zero_of_norm_lt_one (norm_sq_lt_one hq) hq) n
   have hL : qPochhammer q (q ^ 2) (n + 1) = (1 - q) * qPochhammer (q ^ 3) (q ^ 2) n := by
-    rw [qPochhammer_succ_left, show q * q ^ 2 = q ^ 3 by ring]
+    rw [qPochhammer_succ', show q * q ^ 2 = q ^ 3 by ring]
   have hR : qPochhammer q (q ^ 2) (n + 1) = qPochhammer q (q ^ 2) n * (1 - q ^ (2 * n + 1)) := by
     rw [qPochhammer_succ, ← pow_mul, ← pow_succ']
   rw [div_eq_div_iff hden h1q]; linear_combination hR - hL
@@ -310,7 +310,7 @@ theorem IsBaileyPair.shiftParam {a q : F} {α β : ℕ → F} (hpair : IsBaileyP
     Finset.sum_congr rfl fun r hr ↦ by
       have hrle : r ≤ n + 1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)
       have hCr : (1 - a) * C r = D r * (1 - a * q ^ (n + 1 + r)) := by
-        dsimp only [C, D]; rw [← mul_assoc, ← qPochhammer_succ_left, qPochhammer_succ]; ring
+        dsimp only [C, D]; rw [← mul_assoc, ← qPochhammer_succ', qPochhammer_succ]; ring
       have hDr : D r ≠ 0 := mul_ne_zero (ha (n + 1 + r)) (hq (n + 1 - r))
       have hCn : C r ≠ 0 := right_ne_zero_of_mul
         (hCr.symm ▸ mul_ne_zero hDr (one_sub_mul_pow_ne_zero_of_qPochhammer ha (n + 1 + r)))
@@ -364,9 +364,9 @@ theorem suffixSum_def {k : ℕ} (d : Fin k → ℕ) (i : Fin k) :
   Finset.sum_le_sum_of_subset (Finset.Ici_subset_Ici.mpr h)
 
 @[simp, grind =] theorem suffixSum_sub_succ {k : ℕ} (d : Fin k → ℕ) (i : Fin (k - 1)) :
-    suffixSum d ⟨i.1, by omega⟩ - suffixSum d ⟨i.1 + 1, by omega⟩ = d ⟨i.1, by omega⟩ := by
-  rw [suffixSum_def, suffixSum_def, show Finset.Ici (⟨i.1, by omega⟩ : Fin k) =
-      insert ⟨i.1, by omega⟩ (Finset.Ici ⟨i.1 + 1, by omega⟩) by
+    suffixSum d ⟨i.val, by omega⟩ - suffixSum d ⟨i.val + 1, by omega⟩ = d ⟨i.val, by omega⟩ := by
+  rw [suffixSum_def, suffixSum_def, show Finset.Ici (⟨i.val, by omega⟩ : Fin k) =
+      insert ⟨i.val, by omega⟩ (Finset.Ici ⟨i.val + 1, by omega⟩) by
     ext s; simp only [Finset.mem_Ici, Finset.mem_insert, Fin.le_def, Fin.ext_iff]; omega,
     Finset.sum_insert (by simp only [Finset.mem_Ici, Fin.le_def]; omega), Nat.add_sub_cancel]
 
@@ -379,17 +379,18 @@ theorem suffixSum_def {k : ℕ} (d : Fin k → ℕ) (i : Fin k) :
 /-- Canonical bijection between `Fin k → ℕ` and `{N : Fin k → ℕ // Antitone N}` via `suffixSum`. -/
 def baileyChainEquiv (k : ℕ) : (Fin k → ℕ) ≃ {N : Fin k → ℕ // Antitone N} where
   toFun d := ⟨suffixSum d, suffixSum_antitone d⟩
-  invFun N i := if h : i.1 + 1 < k then N.1 i - N.1 ⟨i.1 + 1, h⟩ else N.1 i
+  invFun N i := if h : i.val + 1 < k then N.val i - N.val ⟨i.val + 1, h⟩ else N.val i
   left_inv d := funext fun i ↦ by
     dsimp only; split_ifs with h
-    · exact suffixSum_sub_succ d ⟨i.1, by omega⟩
+    · exact suffixSum_sub_succ d ⟨i.val, by omega⟩
     · rw [show i = ⟨k - 1, by omega⟩ by ext; dsimp; omega, suffixSum_last (by omega)]
   right_inv N := Subtype.ext (funext fun i ↦ by
     suffices ∀ m (hm : m < k),
-        suffixSum (fun j : Fin k ↦ if h : j.1 + 1 < k then N.1 j - N.1 ⟨j.1 + 1, h⟩ else N.1 j)
-          ⟨k - 1 - m, by omega⟩ = N.1 ⟨k - 1 - m, by omega⟩ by
-      simpa only [show k - 1 - (k - 1 - i.1) = i.1 by omega, Fin.eta] using
-        this (k - 1 - i.1) (by omega)
+        suffixSum (fun j : Fin k ↦ if h : j.val + 1 < k then N.val j - N.val ⟨j.val +
+            1, h⟩ else N.val j)
+          ⟨k - 1 - m, by omega⟩ = N.val ⟨k - 1 - m, by omega⟩ by
+      simpa only [show k - 1 - (k - 1 - i.val) = i.val by omega, Fin.eta] using
+        this (k - 1 - i.val) (by omega)
     intro m hm; induction m with
     | zero =>
       rw [show (⟨k - 1 - 0, by omega⟩ : Fin k) = ⟨k - 1, by omega⟩ by ext; simp,
@@ -402,15 +403,15 @@ def baileyChainEquiv (k : ℕ) : (Fin k → ℕ) ≃ {N : Fin k → ℕ // Antit
         Finset.sum_insert (by simp only [Finset.mem_Ici, Fin.le_def]; omega), ← suffixSum_def,
         ih (by omega), dite_eq_left_of_eq_true (eq_true hlt),
         show (⟨k - 1 - (m + 1) + 1, hlt⟩ : Fin k) = ⟨k - 1 - m, by omega⟩ by ext; dsimp; omega]
-      exact Nat.sub_add_cancel (N.2 (Fin.le_def.mpr (by dsimp; omega))))
+      exact Nat.sub_add_cancel (N.property (Fin.le_def.mpr (by dsimp; omega))))
 
 @[simp, grind =] theorem baileyChainEquiv_apply {k : ℕ} (d : Fin k → ℕ) (i : Fin k) :
-    (baileyChainEquiv k d).1 i = suffixSum d i := rfl
+    (baileyChainEquiv k d).val i = suffixSum d i := rfl
 
 @[simp, grind =]
 theorem baileyChainEquiv_symm_apply {k : ℕ} (N : {N : Fin k → ℕ // Antitone N}) (i : Fin k) :
     (baileyChainEquiv k).symm N i =
-      if h : i.1 + 1 < k then N.1 i - N.1 ⟨i.1 + 1, h⟩ else N.1 i := rfl
+      if h : i.val + 1 < k then N.val i - N.val ⟨i.val + 1, h⟩ else N.val i := rfl
 
 end SuffixSum
 
@@ -418,16 +419,16 @@ section BaileyLattice
 variable {𝕜 : Type*} [NormedField 𝕜]
 
 private lemma card_fin_lt {k m : ℕ} (hm : m ≤ k) :
-    (Finset.univ.filter (fun i : Fin k ↦ i.1 < m)).card = m :=
-  (Finset.card_bij (fun i _ ↦ i.1) (fun _ h ↦ Finset.mem_range.mpr (Finset.mem_filter.mp h).2)
+    (Finset.univ.filter (fun i : Fin k ↦ i.val < m)).card = m :=
+  (Finset.card_bij (fun i _ ↦ i.val) (fun _ h ↦ Finset.mem_range.mpr (Finset.mem_filter.mp h).2)
     (fun _ _ _ _ h ↦ Fin.ext h) (fun t ht ↦ ⟨⟨t, by have := Finset.mem_range.mp ht; omega⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_range.mp ht⟩, rfl⟩)).trans
     (Finset.card_range m)
 
 private lemma chain_exp_bound {k j : ℕ} (hj : j ≤ k) (r : ℕ) (s : Fin k → ℕ) :
     (k * r ^ 2 - j * r) + (∑ i : Fin k, (s i ^ 2 - s i)) ≤
-      (∑ i : Fin k, (r + s i) ^ 2) - ∑ i ∈ Finset.univ.filter (·.1 < j), (r + s i) := by
-  have hsum_filt : (∑ i ∈ Finset.univ.filter (fun i : Fin k ↦ i.1 < j), (r + s i)) ≤
+      (∑ i : Fin k, (r + s i) ^ 2) - ∑ i ∈ Finset.univ.filter (·.val < j), (r + s i) := by
+  have hsum_filt : (∑ i ∈ Finset.univ.filter (fun i : Fin k ↦ i.val < j), (r + s i)) ≤
       j * r + ∑ i : Fin k, s i := by
     rw [Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul, card_fin_lt hj]
     exact Nat.add_le_add_left (Finset.sum_le_univ_sum_of_nonneg fun _ ↦ Nat.zero_le _) _
@@ -444,23 +445,24 @@ private lemma chain_exp_bound {k j : ℕ} (hj : j ≤ k) (r : ℕ) (s : Fin k �
 
 private noncomputable def latticeChainTerm {k : ℕ} (hk : 1 ≤ k) (j : ℕ) (a q : 𝕜) (β : ℕ → 𝕜)
     (N : {N : Fin k → ℕ // Antitone N}) : 𝕜 :=
-  q ^ ((∑ i : Fin k, N.1 i ^ 2) - ∑ i ∈ Finset.univ.filter (·.1 < j), N.1 i) *
-    a ^ (∑ i : Fin k, N.1 i) /
-    (∏ i : Fin (k - 1), qPochhammer q q (N.1 ⟨i.1, by omega⟩ - N.1 ⟨i.1 + 1, by omega⟩)) *
-    β (N.1 ⟨k - 1, by omega⟩)
+  q ^ ((∑ i : Fin k, N.val i ^ 2) - ∑ i ∈ Finset.univ.filter (·.val < j), N.val i) *
+    a ^ (∑ i : Fin k, N.val i) /
+    (∏ i : Fin (k - 1),
+      qPochhammer q q (N.val ⟨i.val, by omega⟩ - N.val ⟨i.val + 1, by omega⟩)) *
+    β (N.val ⟨k - 1, by omega⟩)
 
 private lemma latticeChainTerm_shift_param {k : ℕ} (hk : 1 ≤ k) {a q : 𝕜} (hq0 : q ≠ 0)
     (β : ℕ → 𝕜) (N : {N : Fin k → ℕ // Antitone N}) :
     latticeChainTerm hk k a q β N = latticeChainTerm hk 0 (a / q) q β N := by
   dsimp only [latticeChainTerm]
-  rw [show Finset.univ.filter (fun i : Fin k ↦ i.1 < k) = Finset.univ by ext i; simp,
-    show Finset.univ.filter (fun i : Fin k ↦ i.1 < 0) = ∅ by ext i; simp,
+  rw [show Finset.univ.filter (fun i : Fin k ↦ i.val < k) = Finset.univ by ext i; simp,
+    show Finset.univ.filter (fun i : Fin k ↦ i.val < 0) = ∅ by ext i; simp,
     Finset.sum_empty, Nat.sub_zero, div_pow]
-  have hpow : q ^ ((∑ i : Fin k, N.1 i ^ 2) - ∑ i : Fin k, N.1 i) * q ^ (∑ i : Fin k, N.1 i) =
-      q ^ (∑ i : Fin k, N.1 i ^ 2) := by
+  have hpow : q ^ ((∑ i : Fin k, N.val i ^ 2) - ∑ i : Fin k, N.val i) * q ^ (∑ i : Fin k, N.val i) =
+      q ^ (∑ i : Fin k, N.val i ^ 2) := by
     rw [← pow_add, Nat.sub_add_cancel (Finset.sum_le_sum fun _ _ ↦ by nlinarith)]
-  rw [show q ^ ((∑ i : Fin k, N.1 i ^ 2) - ∑ i : Fin k, N.1 i) * a ^ (∑ i : Fin k, N.1 i) =
-      q ^ (∑ i : Fin k, N.1 i ^ 2) * (a ^ (∑ i : Fin k, N.1 i) / q ^ (∑ i : Fin k, N.1 i)) by
+  rw [show q ^ ((∑ i : Fin k, N.val i ^ 2) - ∑ i : Fin k, N.val i) * a ^ (∑ i : Fin k, N.val i) =
+      q ^ (∑ i : Fin k, N.val i ^ 2) * (a ^ (∑ i : Fin k, N.val i) / q ^ (∑ i : Fin k, N.val i)) by
     rw [← hpow]; field_simp [pow_ne_zero _ hq0]]
 
 private lemma tsum_bailey_lattice_chain_diag_zero_q {k : ℕ} (hk : 1 ≤ k)
@@ -470,58 +472,58 @@ private lemma tsum_bailey_lattice_chain_diag_zero_q {k : ℕ} (hk : 1 ≤ k)
         ((1 - a ^ (k + 1) * (0 : 𝕜) ^ (2 * r * (k + 1))) / (1 - a * (0 : 𝕜) ^ (2 * r))) * α r := by
   have h1a : 1 - a ≠ 0 := by simpa using ha
   have hβ1 : β 1 = α 0 + α 1 := by
-    simpa [Finset.sum_range_succ, TauCeti.qPochhammer_zero_right_succ] using hpair 1
+    simpa [Finset.sum_range_succ, TauCeti.qPochhammer_base_zero_succ] using hpair 1
   let c : Fin (k + 1) → {N : Fin k → ℕ // Antitone N} :=
-    fun m ↦ ⟨fun i ↦ if i.1 < m.1 then 1 else 0, fun i₁ i₂ h ↦ by
+    fun m ↦ ⟨fun i ↦ if i.val < m.val then 1 else 0, fun i₁ i₂ h ↦ by
       have := Fin.le_def.mp h; dsimp only; split_ifs <;> omega⟩
-  have hsum1 : ∀ m : Fin (k + 1), (∑ i : Fin k, (c m).1 i) = m.1 := fun m ↦ by
+  have hsum1 : ∀ m : Fin (k + 1), (∑ i : Fin k, (c m).val i) = m.val := fun m ↦ by
     dsimp only [c]; rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one,
       card_fin_lt (by omega)]
   have hcinj : Function.Injective c := fun m₁ m₂ h ↦
     Fin.ext (by rw [← hsum1 m₁, ← hsum1 m₂, h])
   have hsupp : ∀ N, N ∉ Finset.univ.image c → latticeChainTerm hk k a 0 β N = 0 := fun N hN ↦ by
     dsimp only [latticeChainTerm]
-    rw [show Finset.univ.filter (fun i : Fin k ↦ i.1 < k) = Finset.univ by ext i; simp]
-    suffices hpos : (∑ i : Fin k, N.1 i ^ 2) - ∑ i : Fin k, N.1 i ≠ 0 by simp [zero_pow hpos]
+    rw [show Finset.univ.filter (fun i : Fin k ↦ i.val < k) = Finset.univ by ext i; simp]
+    suffices hpos : (∑ i : Fin k, N.val i ^ 2) - ∑ i : Fin k, N.val i ≠ 0 by simp [zero_pow hpos]
     intro hzero
-    have h01 : ∀ i : Fin k, N.1 i ≤ 1 := fun i ↦ by
+    have h01 : ∀ i : Fin k, N.val i ≤ 1 := fun i ↦ by
       by_contra hgt
-      have := Finset.sum_lt_sum (s := Finset.univ) (f := N.1) (g := fun s ↦ N.1 s ^ 2)
+      have := Finset.sum_lt_sum (s := Finset.univ) (f := N.val) (g := fun s ↦ N.val s ^ 2)
         (fun _ _ ↦ by nlinarith) ⟨i, Finset.mem_univ i, by nlinarith⟩; omega
-    let s : Finset (Fin k) := Finset.univ.filter fun i : Fin k ↦ N.1 i = 1
+    let s : Finset (Fin k) := Finset.univ.filter fun i : Fin k ↦ N.val i = 1
     rcases s.eq_empty_or_nonempty with hs | hs
     · exact hN (Finset.mem_image.mpr ⟨0, Finset.mem_univ _, Subtype.ext (funext fun i ↦ by
-        have hne : N.1 i ≠ 1 := fun h1 ↦ by
+        have hne : N.val i ≠ 1 := fun h1 ↦ by
           have hmem : i ∈ s := Finset.mem_filter.mpr ⟨Finset.mem_univ i, h1⟩
           rw [hs] at hmem; exact absurd hmem (Finset.notMem_empty i)
         have := h01 i; simp [c]; omega)⟩)
     · let i₀ := s.max' hs
-      have hi₀1 : N.1 i₀ = 1 := (Finset.mem_filter.mp (s.max'_mem hs)).2
-      refine hN (Finset.mem_image.mpr ⟨⟨i₀.1 + 1, by omega⟩, Finset.mem_univ _,
+      have hi₀1 : N.val i₀ = 1 := (Finset.mem_filter.mp (s.max'_mem hs)).2
+      refine hN (Finset.mem_image.mpr ⟨⟨i₀.val + 1, by omega⟩, Finset.mem_univ _,
         Subtype.ext (funext fun i ↦ ?_)⟩)
       dsimp only [c]; split_ifs with hi
-      · have := h01 i; have := hi₀1 ▸ N.2 (Fin.le_def.mpr (by omega : i.1 ≤ i₀.1)); omega
+      · have := h01 i; have := hi₀1 ▸ N.property (Fin.le_def.mpr (by omega : i.val ≤ i₀.val)); omega
       · have hnot : i ∉ s := fun hmem ↦ by have := Fin.le_def.mp (s.le_max' i hmem); omega
-        have hne : N.1 i ≠ 1 := fun h1 ↦ hnot (Finset.mem_filter.mpr ⟨Finset.mem_univ i, h1⟩)
+        have hne : N.val i ≠ 1 := fun h1 ↦ hnot (Finset.mem_filter.mpr ⟨Finset.mem_univ i, h1⟩)
         have := h01 i; omega
   have hval : ∀ m : Fin (k + 1), latticeChainTerm hk k a 0 β (c m) =
-      a ^ m.1 * (if m.1 = k then β 1 else β 0) := fun m ↦ by
+      a ^ m.val * (if m.val = k then β 1 else β 0) := fun m ↦ by
     dsimp only [latticeChainTerm]
-    rw [show Finset.univ.filter (fun i : Fin k ↦ i.1 < k) = Finset.univ by ext i; simp,
+    rw [show Finset.univ.filter (fun i : Fin k ↦ i.val < k) = Finset.univ by ext i; simp,
       Finset.sum_congr rfl fun i _ ↦ (by dsimp only [c]; split_ifs <;> simp :
-        (c m).1 i ^ 2 = (c m).1 i),
+        (c m).val i ^ 2 = (c m).val i),
       hsum1 m, Nat.sub_self, pow_zero, one_mul, Finset.prod_eq_one fun _ _ ↦ by
         rw [TauCeti.qPochhammer_zero_right]; dsimp only [c]; split_ifs <;> simp, div_one]
-    dsimp only [c]; by_cases hmk : m.1 = k
+    dsimp only [c]; by_cases hmk : m.val = k
     · simp [hmk, show k - 1 < k by omega]
-    · simp [hmk, show ¬ (k - 1 < m.1) by omega]
+    · simp [hmk, show ¬ (k - 1 < m.val) by omega]
   rw [tsum_eq_sum hsupp, Finset.sum_image (fun _ _ _ _ h ↦ hcinj h),
     Finset.sum_congr rfl fun m _ ↦ hval m, Fin.sum_univ_castSucc]
   simp only [Fin.val_castSucc, Fin.val_last, ↓reduceIte,
-    show ∀ i : Fin k, i.1 ≠ k from fun i ↦ Nat.ne_of_lt i.2, hpair.beta_zero, hβ1, mul_add,
+    show ∀ i : Fin k, i.val ≠ k from fun i ↦ Nat.ne_of_lt i.isLt, hpair.beta_zero, hβ1, mul_add,
     mul_zero, TauCeti.qPochhammerInf_zero_left, inv_one, one_mul]
-  have hgeom : (∑ i : Fin k, a ^ i.1) + a ^ k = (1 - a ^ (k + 1)) / (1 - a) := by
-    have h := Fin.sum_univ_castSucc (fun m : Fin (k + 1) ↦ a ^ m.1)
+  have hgeom : (∑ i : Fin k, a ^ i.val) + a ^ k = (1 - a ^ (k + 1)) / (1 - a) := by
+    have h := Fin.sum_univ_castSucc (fun m : Fin (k + 1) ↦ a ^ m.val)
     simp only [Fin.val_castSucc, Fin.val_last] at h
     rw [← h, Fin.sum_univ_eq_sum_range, geom_sum_eq (sub_ne_zero.mp h1a).symm,
       ← neg_div_neg_eq, neg_sub, neg_sub]
@@ -603,60 +605,63 @@ private lemma summable_norm_latticeChainTerm {k j : ℕ} (hk : 1 ≤ k) (hj : j 
     (hα.mul_left (Ba * Bq ^ k)).mul_of_nonneg (summable_pi_prod_real (k := k)
       (fun _ ↦ by positivity) (summable_norm_pow_sq_sub_mul_pow hq a))
       (fun _ ↦ by positivity) (fun _ ↦ Finset.prod_nonneg fun _ _ ↦ by positivity)
-  let ψ : (Σ N : {N : Fin k → ℕ // Antitone N}, Fin (N.1 ⟨k - 1, by omega⟩ + 1)) →
-      ℕ × (Fin k → ℕ) := fun p ↦ (p.2.1, fun i ↦ p.1.1 i - p.2.1)
+  let ψ : (Σ N : {N : Fin k → ℕ // Antitone N}, Fin (N.val ⟨k - 1, by omega⟩ + 1)) →
+      ℕ × (Fin k → ℕ) := fun p ↦ (p.2.val, fun i ↦ p.1.val i - p.2.val)
   have hψ : Function.Injective ψ := by
     rintro ⟨N₁, r₁, hr₁⟩ ⟨N₂, r₂, hr₂⟩ heq
     simp only [ψ, Prod.mk.injEq] at heq; obtain ⟨rfl, hfun⟩ := heq
     have hN : N₁ = N₂ := Subtype.ext (funext fun i ↦ by
-      have h1 : r₁ ≤ N₁.1 i :=
-        (Nat.lt_succ_iff.mp hr₁).trans (N₁.2 (Fin.le_def.mpr (by dsimp; omega)))
-      have h2 : r₁ ≤ N₂.1 i :=
-        (Nat.lt_succ_iff.mp hr₂).trans (N₂.2 (Fin.le_def.mpr (by dsimp; omega)))
+      have h1 : r₁ ≤ N₁.val i :=
+        (Nat.lt_succ_iff.mp hr₁).trans (N₁.property (Fin.le_def.mpr (by dsimp; omega)))
+      have h2 : r₁ ≤ N₂.val i :=
+        (Nat.lt_succ_iff.mp hr₂).trans (N₂.property (Fin.le_def.mpr (by dsimp; omega)))
       rw [← Nat.sub_add_cancel h1, ← Nat.sub_add_cancel h2, congr_fun hfun i])
     subst hN; rfl
-  have hg : Summable fun p : Σ N : {N : Fin k → ℕ // Antitone N}, Fin (N.1 ⟨k - 1, by omega⟩ + 1) ↦
-      (Ba * Bq ^ k) * ‖α p.2.1‖ *
-        ‖q‖ ^ ((∑ i : Fin k, p.1.1 i ^ 2) - ∑ i ∈ Finset.univ.filter (·.1 < j), p.1.1 i) *
-        ‖a‖ ^ (∑ i : Fin k, p.1.1 i) := by
+  have hg : Summable fun p : Σ N : {N : Fin k →
+      ℕ // Antitone N}, Fin (N.val ⟨k - 1, by omega⟩ + 1) ↦
+      (Ba * Bq ^ k) * ‖α p.2.val‖ *
+        ‖q‖ ^ ((∑ i : Fin k, p.1.val i ^ 2) - ∑ i ∈ Finset.univ.filter (·.val < j), p.1.val i) *
+        ‖a‖ ^ (∑ i : Fin k, p.1.val i) := by
     refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun ⟨N, r, hr⟩ ↦ ?_)
       (hM.comp_injective hψ)
     dsimp only [Function.comp_apply, ψ]
-    have hEq : ∀ i : Fin k, N.1 i = r + (N.1 i - r) := fun i ↦ (Nat.add_sub_of_le
-      ((Nat.lt_succ_iff.mp hr).trans (N.2 (Fin.le_def.mpr (by dsimp; omega))))).symm
-    have hsumN : (∑ i : Fin k, N.1 i) = k * r + ∑ i : Fin k, (N.1 i - r) := by
+    have hEq : ∀ i : Fin k, N.val i = r + (N.val i - r) := fun i ↦ (Nat.add_sub_of_le
+      ((Nat.lt_succ_iff.mp hr).trans (N.property (Fin.le_def.mpr (by dsimp; omega))))).symm
+    have hsumN : (∑ i : Fin k, N.val i) = k * r + ∑ i : Fin k, (N.val i - r) := by
       rw [Finset.sum_congr (s₁ := Finset.univ) rfl fun i _ ↦ hEq i,
         Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
-    have hqle : ‖q‖ ^ ((∑ i : Fin k, N.1 i ^ 2) - ∑ i ∈ Finset.univ.filter (·.1 < j), N.1 i) ≤
-        ‖q‖ ^ (k * r ^ 2 - j * r) * ∏ i : Fin k, ‖q‖ ^ ((N.1 i - r) ^ 2 - (N.1 i - r)) := by
+    have hqle : ‖q‖ ^ ((∑ i : Fin k, N.val i ^ 2) - ∑ i ∈ Finset.univ.filter (·.val < j), N.val i) ≤
+        ‖q‖ ^ (k * r ^ 2 - j * r) * ∏ i : Fin k, ‖q‖ ^ ((N.val i - r) ^ 2 - (N.val i - r)) := by
       rw [Finset.prod_pow_eq_pow_sum, ← pow_add]
       refine pow_le_pow_of_le_one (norm_nonneg q) hq.le ?_
-      have hexp := chain_exp_bound hj r (fun i ↦ N.1 i - r)
-      rwa [Finset.sum_congr rfl fun i _ ↦ show (r + (N.1 i - r)) ^ 2 = N.1 i ^ 2 by rw [← hEq i],
+      have hexp := chain_exp_bound hj r (fun i ↦ N.val i - r)
+      rwa [Finset.sum_congr rfl fun i _ ↦ show (r + (N.val i - r)) ^ 2 =
+          N.val i ^ 2 by rw [← hEq i],
         Finset.sum_congr rfl fun i _ ↦ (hEq i).symm] at hexp
     rw [hsumN, pow_add ‖a‖, Finset.prod_mul_distrib, ← Finset.prod_pow_eq_pow_sum]
     calc _ ≤ (Ba * Bq ^ k) * ‖α r‖ *
-            (‖q‖ ^ (k * r ^ 2 - j * r) * ∏ i : Fin k, ‖q‖ ^ ((N.1 i - r) ^ 2 - (N.1 i - r))) *
-            (‖a‖ ^ (k * r) * ∏ i : Fin k, ‖a‖ ^ (N.1 i - r)) := by gcongr
+            (‖q‖ ^ (k * r ^ 2 - j * r) * ∏ i : Fin k, ‖q‖ ^ ((N.val i - r) ^ 2 - (N.val i - r))) *
+            (‖a‖ ^ (k * r) * ∏ i : Fin k, ‖a‖ ^ (N.val i - r)) := by gcongr
       _ = _ := by ring
   refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun N ↦ ?_) hg.sigma
   rw [tsum_fintype, Fin.sum_univ_eq_sum_range (fun r ↦ (Ba * Bq ^ k) * ‖α r‖ *
-      ‖q‖ ^ ((∑ i : Fin k, N.1 i ^ 2) - ∑ i ∈ Finset.univ.filter (·.1 < j), N.1 i) *
-      ‖a‖ ^ (∑ i : Fin k, N.1 i)),
-    latticeChainTerm, hpair (N.1 ⟨k - 1, by omega⟩), Finset.mul_sum]
+      ‖q‖ ^ ((∑ i : Fin k, N.val i ^ 2) - ∑ i ∈ Finset.univ.filter (·.val < j), N.val i) *
+      ‖a‖ ^ (∑ i : Fin k, N.val i)),
+    latticeChainTerm, hpair (N.val ⟨k - 1, by omega⟩), Finset.mul_sum]
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun r _ ↦ ?_)
   have hinv_prod : ‖(∏ i : Fin (k - 1),
-      qPochhammer q q (N.1 ⟨i.1, by omega⟩ - N.1 ⟨i.1 + 1, by omega⟩))⁻¹‖ ≤ Bq ^ (k - 1) := by
+      qPochhammer q q (N.val ⟨i.val, by omega⟩ - N.val ⟨i.val + 1, by omega⟩))⁻¹‖ ≤
+      Bq ^ (k - 1) := by
     rw [norm_inv, norm_prod, ← Finset.prod_inv_distrib]
     calc _ ≤ ∏ _i : Fin (k - 1), Bq := by
             gcongr with i _; rw [← norm_inv]; exact norm_inv_qPochhammer_le hq hqinf _
       _ = Bq ^ (k - 1) := by simp
-  have hinv_a := norm_inv_qPochhammer_le hq haq (N.1 ⟨k - 1, by omega⟩ + r)
-  have hinv_q := norm_inv_qPochhammer_le hq hqinf (N.1 ⟨k - 1, by omega⟩ - r)
+  have hinv_a := norm_inv_qPochhammer_le hq haq (N.val ⟨k - 1, by omega⟩ + r)
+  have hinv_q := norm_inv_qPochhammer_le hq hqinf (N.val ⟨k - 1, by omega⟩ - r)
   rw [div_eq_mul_inv, div_eq_mul_inv, mul_inv, norm_mul, norm_mul, norm_mul, norm_mul, norm_mul,
     norm_pow, norm_pow]
-  calc _ ≤ ‖q‖ ^ ((∑ i : Fin k, N.1 i ^ 2) - ∑ i ∈ Finset.univ.filter (·.1 < j), N.1 i) *
-          ‖a‖ ^ (∑ i : Fin k, N.1 i) * Bq ^ (k - 1) * (‖α r‖ * (Ba * Bq)) := by gcongr
+  calc _ ≤ ‖q‖ ^ ((∑ i : Fin k, N.val i ^ 2) - ∑ i ∈ Finset.univ.filter (·.val < j), N.val i) *
+          ‖a‖ ^ (∑ i : Fin k, N.val i) * Bq ^ (k - 1) * (‖α r‖ * (Ba * Bq)) := by gcongr
     _ = _ := by
         rw [← show Bq ^ (k - 1) * Bq = Bq ^ k by rw [← pow_succ, Nat.sub_add_cancel hk]]; ring
 
@@ -666,10 +671,11 @@ theorem summable_bailey_lattice_chain {k j : ℕ} (hk : 1 ≤ k) (hj : j ≤ k)
     (ha : qPochhammerInf a q ≠ 0)
     (hα : Summable fun r : ℕ ↦ ‖α r‖ * (‖a‖ ^ (k * r) * ‖q‖ ^ (k * r ^ 2 - j * r))) :
     Summable fun N : {N : Fin k → ℕ // Antitone N} ↦
-      q ^ ((∑ i : Fin k, N.1 i ^ 2) - ∑ i ∈ Finset.univ.filter (·.1 < j), N.1 i) *
-        a ^ (∑ i : Fin k, N.1 i) /
-        (∏ i : Fin (k - 1), qPochhammer q q (N.1 ⟨i.1, by omega⟩ - N.1 ⟨i.1 + 1, by omega⟩)) *
-        β (N.1 ⟨k - 1, by omega⟩) :=
+      q ^ ((∑ i : Fin k, N.val i ^ 2) - ∑ i ∈ Finset.univ.filter (·.val < j), N.val i) *
+        a ^ (∑ i : Fin k, N.val i) /
+        (∏ i : Fin (k - 1),
+          qPochhammer q q (N.val ⟨i.val, by omega⟩ - N.val ⟨i.val + 1, by omega⟩)) *
+        β (N.val ⟨k - 1, by omega⟩) :=
   (summable_norm_latticeChainTerm hk hj hpair hq (qPochhammerInf_mul_ne_zero hq ha) hα).of_norm
 
 /-- Summability of the unconstrained-increment $k$-fold Bailey lattice series. -/
@@ -679,13 +685,14 @@ theorem summable_bailey_lattice {k j : ℕ} (hk : 1 ≤ k) (hj : j ≤ k)
     (hα : Summable fun r : ℕ ↦ ‖α r‖ * (‖a‖ ^ (k * r) * ‖q‖ ^ (k * r ^ 2 - j * r))) :
     Summable fun d : Fin k → ℕ ↦
       q ^ ((∑ i : Fin k, suffixSum d i ^ 2) -
-          ∑ i ∈ Finset.univ.filter (·.1 < j), suffixSum d i) *
+          ∑ i ∈ Finset.univ.filter (·.val < j), suffixSum d i) *
         a ^ (∑ i : Fin k, suffixSum d i) /
-        (∏ i : Fin (k - 1), qPochhammer q q (d ⟨i.1, by omega⟩)) *
+        (∏ i : Fin (k - 1), qPochhammer q q (d ⟨i.val, by omega⟩)) *
         β (d ⟨k - 1, by omega⟩) :=
   ((baileyChainEquiv k).summable_iff.mpr (summable_bailey_lattice_chain hk hj hpair hq ha hα)).congr
     fun d ↦ by
-      simp only [Function.comp_apply, baileyChainEquiv_apply, suffixSum_sub_succ, suffixSum_last hk]
+      simp only [Function.comp_apply, baileyChainEquiv_apply, suffixSum_sub_succ,
+        suffixSum_last hk]
 
 private lemma chain_peel_step {m j : ℕ} (hj : j ≤ m + 1)
     {a q : 𝕜} {α β : ℕ → 𝕜} (hpair : IsBaileyPair a q α β) (hq : ‖q‖ < 1)
@@ -697,23 +704,24 @@ private lemma chain_peel_step {m j : ℕ} (hj : j ≤ m + 1)
       ∑' M : {M : Fin (m + 1) → ℕ // Antitone M},
         latticeChainTerm (by omega : 1 ≤ m + 1) j a q (weakBaileyStepBeta a q β) M := by
   have hsum := summable_norm_latticeChainTerm (k := m + 2) (by omega) (by omega) hpair hq haq hα
-  let e : (Σ M : {M : Fin (m + 1) → ℕ // Antitone M}, Fin (M.1 (Fin.last m) + 1)) ≃
+  let e : (Σ M : {M : Fin (m + 1) → ℕ // Antitone M}, Fin (M.val (Fin.last m) + 1)) ≃
       {N : Fin (m + 2) → ℕ // Antitone N} :=
-    { toFun := fun ⟨M, s⟩ ↦ ⟨Fin.snoc M.1 s.1, fun i₁ i₂ h ↦ by
+    { toFun := fun ⟨M, s⟩ ↦ ⟨Fin.snoc M.val s.val, fun i₁ i₂ h ↦ by
         revert h; refine Fin.lastCases (fun h ↦ ?_) (fun i₂' h ↦ ?_) i₂
         · revert h; refine Fin.lastCases (fun _ ↦ le_rfl) (fun i₁' _ ↦ ?_) i₁
           simp only [Fin.snoc_last, Fin.snoc_castSucc]
-          exact (Nat.lt_succ_iff.mp s.2).trans (M.2 (Fin.le_last i₁'))
+          exact (Nat.lt_succ_iff.mp s.isLt).trans (M.property (Fin.le_last i₁'))
         · revert h; refine Fin.lastCases (fun h' ↦ ?_) (fun i₁' h' ↦ ?_) i₁
           · exfalso; have := Fin.le_def.mp h'; simp at this; omega
-          · simp only [Fin.snoc_castSucc]; exact M.2 (Fin.castSucc_le_castSucc_iff.mp h')⟩
-      invFun := fun N ↦ ⟨⟨Fin.init N.1, fun _ _ h ↦ N.2 (Fin.castSucc_le_castSucc_iff.mpr h)⟩,
-        ⟨N.1 (Fin.last (m + 1)), Nat.lt_succ_of_le (N.2 (Fin.le_last _))⟩⟩
+          · simp only [Fin.snoc_castSucc]; exact M.property (Fin.castSucc_le_castSucc_iff.mp h')⟩
+      invFun := fun N ↦ ⟨⟨Fin.init N.val, fun _ _ h ↦ N.property
+          (Fin.castSucc_le_castSucc_iff.mpr h)⟩,
+        ⟨N.val (Fin.last (m + 1)), Nat.lt_succ_of_le (N.property (Fin.le_last _))⟩⟩
       left_inv := fun ⟨M, s⟩ ↦ by
-        have hinit : Fin.init (Fin.snoc (α := fun _ ↦ ℕ) M.1 s.1) = M.1 := by simp
+        have hinit : Fin.init (Fin.snoc (α := fun _ ↦ ℕ) M.val s.val) = M.val := by simp
         exact Sigma.ext (Subtype.ext hinit)
           ((Fin.heq_ext_iff (by dsimp only; rw [hinit])).mpr (by simp))
-      right_inv := fun N ↦ Subtype.ext (Fin.snoc_init_self N.1) }
+      right_inv := fun N ↦ Subtype.ext (Fin.snoc_init_self N.val) }
   have hsum_e : Summable fun p ↦ latticeChainTerm (by omega : 1 ≤ m + 2) j a q β (e p) :=
     e.summable_iff.mpr hsum.of_norm
   rw [← e.tsum_eq, hsum_e.tsum_sigma' (fun _ ↦ Summable.of_finite)]
@@ -722,30 +730,33 @@ private lemma chain_peel_step {m j : ℕ} (hj : j ≤ m + 1)
   rw [show (⟨m + 1 - 1, by omega⟩ : Fin (m + 1)) = Fin.last m from rfl, ← Fin.sum_univ_eq_sum_range]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
   dsimp only [latticeChainTerm, e, Equiv.coe_fn_mk]
-  have hsum_sq : (∑ i : Fin (m + 2), Fin.snoc M.1 s.1 i ^ 2) =
-      (∑ i : Fin (m + 1), M.1 i ^ 2) + s.1 ^ 2 := by rw [Fin.sum_univ_castSucc]; simp
-  have hsum_lin : (∑ i : Fin (m + 2), Fin.snoc M.1 s.1 i) =
-      (∑ i : Fin (m + 1), M.1 i) + s.1 := by rw [Fin.sum_univ_castSucc]; simp
+  have hsum_sq : (∑ i : Fin (m + 2), Fin.snoc M.val s.val i ^ 2) =
+      (∑ i : Fin (m + 1), M.val i ^ 2) + s.val ^ 2 := by rw [Fin.sum_univ_castSucc]; simp
+  have hsum_lin : (∑ i : Fin (m + 2), Fin.snoc M.val s.val i) =
+      (∑ i : Fin (m + 1), M.val i) + s.val := by rw [Fin.sum_univ_castSucc]; simp
   have hsum_flt :
-      (∑ i ∈ Finset.univ.filter (fun i : Fin (m + 2) ↦ i.1 < j), Fin.snoc M.1 s.1 i) =
-        ∑ i ∈ Finset.univ.filter (fun i : Fin (m + 1) ↦ i.1 < j), M.1 i := by
+      (∑ i ∈ Finset.univ.filter (fun i : Fin (m + 2) ↦ i.val < j), Fin.snoc M.val s.val i) =
+        ∑ i ∈ Finset.univ.filter (fun i : Fin (m + 1) ↦ i.val < j), M.val i := by
     rw [Finset.sum_filter, Finset.sum_filter, Fin.sum_univ_castSucc]
     simp [show ¬ (m + 1 < j) by omega]
   have hprod : (∏ i : Fin (m + 2 - 1),
-      qPochhammer q q (Fin.snoc (α := fun _ ↦ ℕ) M.1 s.1 ⟨i.1, by omega⟩ -
-        Fin.snoc (α := fun _ ↦ ℕ) M.1 s.1 ⟨i.1 + 1, by omega⟩)) =
-      (∏ i : Fin (m + 1 - 1), qPochhammer q q (M.1 ⟨i.1, by omega⟩ - M.1 ⟨i.1 + 1, by omega⟩)) *
-        qPochhammer q q (M.1 (Fin.last m) - s.1) := by
+      qPochhammer q q (Fin.snoc (α := fun _ ↦ ℕ) M.val s.val ⟨i.val, by omega⟩ -
+        Fin.snoc (α := fun _ ↦ ℕ) M.val s.val ⟨i.val + 1, by omega⟩)) =
+      (∏ i : Fin (m + 1 - 1),
+        qPochhammer q q (M.val ⟨i.val, by omega⟩ - M.val ⟨i.val + 1, by omega⟩)) *
+        qPochhammer q q (M.val (Fin.last m) - s.val) := by
     refine (Fin.prod_univ_castSucc _).trans (congrArg₂ (· * ·)
       (Finset.prod_congr rfl fun i _ ↦ ?_) ?_)
-    · change qPochhammer q q (Fin.snoc (α := fun _ ↦ ℕ) M.1 s.1 (Fin.castSucc ⟨i.1, by omega⟩) -
-        Fin.snoc (α := fun _ ↦ ℕ) M.1 s.1 (Fin.castSucc ⟨i.1 + 1, by omega⟩)) = _
+    · change qPochhammer q q
+        (Fin.snoc (α := fun _ ↦ ℕ) M.val s.val (Fin.castSucc ⟨i.val, by omega⟩) -
+          Fin.snoc (α := fun _ ↦ ℕ) M.val s.val (Fin.castSucc ⟨i.val + 1, by omega⟩)) = _
       rw [Fin.snoc_castSucc, Fin.snoc_castSucc]
-    · change qPochhammer q q (Fin.snoc (α := fun _ ↦ ℕ) M.1 s.1 (Fin.castSucc (Fin.last m)) -
-        Fin.snoc (α := fun _ ↦ ℕ) M.1 s.1 (Fin.last (m + 1))) = _
+    · change qPochhammer q q
+        (Fin.snoc (α := fun _ ↦ ℕ) M.val s.val (Fin.castSucc (Fin.last m)) -
+          Fin.snoc (α := fun _ ↦ ℕ) M.val s.val (Fin.last (m + 1))) = _
       rw [Fin.snoc_castSucc, Fin.snoc_last]
-  have hflt_le : (∑ i ∈ Finset.univ.filter (fun i : Fin (m + 1) ↦ i.1 < j), M.1 i) ≤
-      ∑ i : Fin (m + 1), M.1 i ^ 2 :=
+  have hflt_le : (∑ i ∈ Finset.univ.filter (fun i : Fin (m + 1) ↦ i.val < j), M.val i) ≤
+      ∑ i : Fin (m + 1), M.val i ^ 2 :=
     (Finset.sum_le_univ_sum_of_nonneg fun _ ↦ Nat.zero_le _).trans
       (Finset.sum_le_sum fun _ _ ↦ by nlinarith)
   rw [hsum_sq, hsum_lin, hsum_flt, hprod,
@@ -762,7 +773,7 @@ private lemma tsum_bailey_lattice_chain_zero_j {k : ℕ} (hk : 1 ≤ k) {a q : �
   | succ m ih => cases m with
     | zero =>
       let e1 : ℕ ≃ {N : Fin 1 → ℕ // Antitone N} :=
-        { toFun := fun n ↦ ⟨fun _ ↦ n, fun _ _ _ ↦ le_rfl⟩, invFun := fun N ↦ N.1 0,
+        { toFun := fun n ↦ ⟨fun _ ↦ n, fun _ _ _ ↦ le_rfl⟩, invFun := fun N ↦ N.val 0,
           left_inv := fun _ ↦ rfl,
           right_inv := fun N ↦ Subtype.ext (funext fun i ↦ by rw [Fin.eq_zero i]) }
       rw [← e1.tsum_eq, tsum_congr (fun n ↦ by simp [latticeChainTerm, e1, mul_comm] :
@@ -881,10 +892,11 @@ theorem tsum_bailey_lattice_chain {k j : ℕ} (hk : 1 ≤ k) (hj : j ≤ k)
     (ha : qPochhammerInf a q ≠ 0)
     (hα : Summable fun r : ℕ ↦ ‖α r‖ * (‖a‖ ^ (k * r) * ‖q‖ ^ (k * r ^ 2 - j * r))) :
     (∑' N : {N : Fin k → ℕ // Antitone N},
-        q ^ ((∑ i : Fin k, N.1 i ^ 2) - ∑ i ∈ Finset.univ.filter (·.1 < j), N.1 i) *
-          a ^ (∑ i : Fin k, N.1 i) /
-          (∏ i : Fin (k - 1), qPochhammer q q (N.1 ⟨i.1, by omega⟩ - N.1 ⟨i.1 + 1, by omega⟩)) *
-          β (N.1 ⟨k - 1, by omega⟩)) =
+        q ^ ((∑ i : Fin k, N.val i ^ 2) - ∑ i ∈ Finset.univ.filter (·.val < j), N.val i) *
+          a ^ (∑ i : Fin k, N.val i) /
+          (∏ i : Fin (k - 1),
+            qPochhammer q q (N.val ⟨i.val, by omega⟩ - N.val ⟨i.val + 1, by omega⟩)) *
+          β (N.val ⟨k - 1, by omega⟩)) =
       (qPochhammerInf (a * q) q)⁻¹ *
         ∑' r : ℕ, a ^ (k * r) * q ^ (k * r ^ 2 - j * r) *
           ((1 - a ^ (j + 1) * q ^ (2 * r * (j + 1))) / (1 - a * q ^ (2 * r))) * α r := by
@@ -933,9 +945,9 @@ theorem tsum_bailey_lattice {k j : ℕ} (hk : 1 ≤ k) (hj : j ≤ k)
     (hα : Summable fun r : ℕ ↦ ‖α r‖ * (‖a‖ ^ (k * r) * ‖q‖ ^ (k * r ^ 2 - j * r))) :
     (∑' d : Fin k → ℕ,
         q ^ ((∑ i : Fin k, suffixSum d i ^ 2) -
-            ∑ i ∈ Finset.univ.filter (·.1 < j), suffixSum d i) *
+            ∑ i ∈ Finset.univ.filter (·.val < j), suffixSum d i) *
           a ^ (∑ i : Fin k, suffixSum d i) /
-          (∏ i : Fin (k - 1), qPochhammer q q (d ⟨i.1, by omega⟩)) *
+          (∏ i : Fin (k - 1), qPochhammer q q (d ⟨i.val, by omega⟩)) *
           β (d ⟨k - 1, by omega⟩)) =
       (qPochhammerInf (a * q) q)⁻¹ *
         ∑' r : ℕ, a ^ (k * r) * q ^ (k * r ^ 2 - j * r) *
@@ -952,9 +964,9 @@ section Witnesses
 theorem tsum_bailey_lattice_unit_witness :
     (∑' d : Fin 2 → ℕ,
         (1 / 2 : ℝ) ^ ((∑ i : Fin 2, suffixSum d i ^ 2) -
-            ∑ i ∈ Finset.univ.filter (·.1 < 1), suffixSum d i) *
+            ∑ i ∈ Finset.univ.filter (·.val < 1), suffixSum d i) *
           (1 / 4 : ℝ) ^ (∑ i : Fin 2, suffixSum d i) /
-          (∏ i : Fin 1, qPochhammer (1 / 2 : ℝ) (1 / 2) (d ⟨i.1, by omega⟩)) *
+          (∏ i : Fin 1, qPochhammer (1 / 2 : ℝ) (1 / 2) (d ⟨i.val, by omega⟩)) *
           unitBaileyBeta (1 / 4 : ℝ) (1 / 2) (d ⟨1, by omega⟩)) =
       (qPochhammerInf (1 / 8 : ℝ) (1 / 2))⁻¹ * (5 / 4 : ℝ) ∧
       (qPochhammerInf (1 / 8 : ℝ) (1 / 2))⁻¹ * (5 / 4 : ℝ) ≠ 0 := by

@@ -318,21 +318,21 @@ theorem boolFieldOp_listProd_apply_vacuum_snd {ι : Type*}
     (ζ : ι → H) (T : ι → H →ₗ[ℂ] H) (lam : ι → ℂ) (w : List ι) :
     ((w.map fun i ↦ boolFieldOp (ζ i) (T i) (lam i)).prod boolVacuum).snd =
       ∑ k : Fin w.length,
-        boolVacuumState (((w.drop (k.1 + 1)).map fun i ↦ boolFieldOp (ζ i) (T i) (lam i)).prod) •
-          (((w.take k.1).map T).prod (ζ (w.get k))) := by
+        boolVacuumState (((w.drop (k.val + 1)).map fun i ↦ boolFieldOp (ζ i) (T i) (lam i)).prod) •
+          (((w.take k.val).map T).prod (ζ (w.get k))) := by
   induction w with
   | nil => simp
   | cons a rest ih =>
     let f : Fin (rest.length + 1) → H := fun k ↦
       boolVacuumState
-        ((((a :: rest).drop (k.1 + 1)).map fun i ↦ boolFieldOp (ζ i) (T i) (lam i)).prod) •
-        ((((a :: rest).take k.1).map T).prod (ζ ((a :: rest).get k)))
+        ((((a :: rest).drop (k.val + 1)).map fun i ↦ boolFieldOp (ζ i) (T i) (lam i)).prod) •
+        ((((a :: rest).take k.val).map T).prod (ζ ((a :: rest).get k)))
     have hrhs : (∑ k : Fin (a :: rest).length, f k) =
         boolVacuumState ((rest.map fun i ↦ boolFieldOp (ζ i) (T i) (lam i)).prod) • ζ a +
           ∑ k : Fin rest.length,
             boolVacuumState
-              (((rest.drop (k.1 + 1)).map fun i ↦ boolFieldOp (ζ i) (T i) (lam i)).prod) •
-              (T a (((rest.take k.1).map T).prod (ζ (rest.get k)))) := by
+              (((rest.drop (k.val + 1)).map fun i ↦ boolFieldOp (ζ i) (T i) (lam i)).prod) •
+              (T a (((rest.take k.val).map T).prod (ζ (rest.get k)))) := by
       change (∑ k : Fin (rest.length + 1), f k) = _
       rw [Fin.sum_univ_succ]
       refine congrArg₂ (· + ·) rfl (Finset.sum_congr rfl fun k _ ↦ ?_)
@@ -353,9 +353,9 @@ theorem boolVacuumState_listProd_cons {ι : Type*}
     boolVacuumState (((a :: rest).map fun i ↦ boolFieldOp (ζ i) (T i) (lam i)).prod) =
       lam a * boolVacuumState ((rest.map fun i ↦ boolFieldOp (ζ i) (T i) (lam i)).prod) +
         ∑ k : Fin rest.length,
-          boolCumulantWeight ζ T lam (a :: rest.take (k.1 + 1)) *
+          boolCumulantWeight ζ T lam (a :: rest.take (k.val + 1)) *
             boolVacuumState
-              (((rest.drop (k.1 + 1)).map fun i ↦ boolFieldOp (ζ i) (T i) (lam i)).prod) := by
+              (((rest.drop (k.val + 1)).map fun i ↦ boolFieldOp (ζ i) (T i) (lam i)).prod) := by
   simp only [boolVacuumState_apply, List.map_cons, List.prod_cons, mul_apply_eq_comp,
     boolFieldOp_fst]
   rw [boolFieldOp_listProd_apply_vacuum_snd, inner_sum]
@@ -363,9 +363,9 @@ theorem boolVacuumState_listProd_cons {ι : Type*}
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [inner_smul_right, mul_comm, boolVacuumState_apply]
   congr 1
-  have htake : rest.take (k.1 + 1) = rest.take k.1 ++ [rest.get k] := by
+  have htake : rest.take (k.val + 1) = rest.take k.val ++ [rest.get k] := by
     simp [List.get_eq_getElem]
-  cases h : rest.take (k.1 + 1) with
+  cases h : rest.take (k.val + 1) with
   | nil =>
     have hlen := congrArg List.length h
     simp at hlen
@@ -375,7 +375,7 @@ theorem boolVacuumState_listProd_cons {ι : Type*}
       have := congrArg (fun l ↦ l.getLast?) h
       rw [htake, List.getLast?_append_of_ne_nil _ (List.cons_ne_nil _ _)] at this
       simpa [List.getLast?_eq_some_getLast] using this.symm
-    have hdrop : (b :: tail).dropLast = rest.take k.1 := by
+    have hdrop : (b :: tail).dropLast = rest.take k.val := by
       have := congrArg List.dropLast h
       rw [htake, List.dropLast_append_of_ne_nil (List.cons_ne_nil _ _)] at this
       simpa using this.symm

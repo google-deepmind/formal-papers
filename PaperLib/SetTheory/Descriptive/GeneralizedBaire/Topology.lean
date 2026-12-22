@@ -43,6 +43,12 @@ $\kappa : \mathrm{Cardinal}.\{u\}$:
 - `Topology.powersetCyl`, `Topology.isClopen_powersetCyl`,
   `Topology.exists_powersetCyl_subset_of_isOpen`, `Topology.isTopologicalBasis_powersetCyl`,
   `Topology.mk_powersetCylBasis_le`, `Topology.largePowersetHomeomorphStrictMonoBaire`.
+
+## References
+
+* Ayelet Amsalem, Adi Jarden, Michał Pawlikowski, Piotr Szewczak, Boaz Tsaban, et al.,
+  *Combinatorial covering properties in an uncountable setting: canonical examples*,
+  arXiv:2606.16937 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -214,7 +220,7 @@ private lemma power_le_self_of_isInaccessible {κ μ ν : Cardinal.{u}} (hκ : �
       let Φ : (ν.ord.ToType → κ.ord.ToType) → Σ α : κ.ord.ToType, ν.ord.ToType → Set.Iio α :=
         fun f ↦ ⟨bound f, fun b ↦ ⟨f b, hbound f b⟩⟩
       have hΦ : Function.Injective Φ := fun _ _ h ↦ funext fun b ↦
-        congr_arg (fun p : Σ α : κ.ord.ToType, ν.ord.ToType → Set.Iio α ↦ (p.2 b).1) h
+        congr_arg (fun p : Σ α : κ.ord.ToType, ν.ord.ToType → Set.Iio α ↦ (p.2 b).val) h
       have hpiece : ∀ α : κ.ord.ToType, #(ν.ord.ToType → Set.Iio α) < κ := fun α ↦ by
         rw [Cardinal.mk_arrow, Cardinal.lift_id, Cardinal.lift_id, Cardinal.mk_ord_toType]
         exact power_lt_of_lt_of_isInaccessible hκ ((Cardinal.mk_Iio_lt α
@@ -243,7 +249,7 @@ theorem exists_clopen_basis_card_le_of_kappaProdTopology {κ : Cardinal.{u}}
   classical
   let : TopologicalSpace (∀ i, X i) := kappaProdTopology κ X
   let ℬ : Set (Set (∀ i, X i)) :=
-    {B | ∃ (S : Set ι) (c : ∀ i : S, X i.1), #S < κ ∧ B = {f : ∀ i, X i | ∀ i : S, f i.1 = c i}}
+    {B | ∃ (S : Set ι) (c : ∀ i : S, X i.val), #S < κ ∧ B = {f : ∀ i, X i | ∀ i : S, f i.val = c i}}
   have hℬ_clopen : ∀ B ∈ ℬ, IsClopen B := by
     rintro B ⟨S, c, hS, rfl⟩
     refine isClopen_of_mem_kappaProdBoxes
@@ -255,7 +261,7 @@ theorem exists_clopen_basis_card_le_of_kappaProdTopology {κ : Cardinal.{u}}
     (isTopologicalBasis_kappaProdBoxes hκ.isRegular X).isTopologicalBasis_of_exists_subset
       (fun B hB ↦ (hℬ_clopen B hB).isOpen) fun _ ⟨S, _, hS, _, hBeq⟩ f hf ↦ by
         rw [hBeq] at hf ⊢
-        exact ⟨{g : ∀ i, X i | ∀ i : S, g i.1 = f i.1}, ⟨S, fun i ↦ f i.1, hS, rfl⟩,
+        exact ⟨{g : ∀ i, X i | ∀ i : S, g i.val = f i.val}, ⟨S, fun i ↦ f i.val, hS, rfl⟩,
           fun _ ↦ rfl, fun g hg i hi ↦ by rw [hg ⟨i, hi⟩]; exact hf i hi⟩
   let Φ : (Σ α : κ.ord.ToType, Set.Iio α → Σ i : ι, X i) → Set (∀ i, X i) :=
     fun p ↦ {f | ∀ t : Set.Iio p.1, f (p.2 t).1 = (p.2 t).2}
@@ -265,7 +271,7 @@ theorem exists_clopen_basis_card_le_of_kappaProdTopology {κ : Cardinal.{u}}
       (by rw [Ordinal.type_toType, Cardinal.ord_lt_ord]; exact hS)
     have hmk : #(Set.Iio α) = #S := by rw [← Cardinal.card_ord #S, ← hα, Ordinal.card_typein]; rfl
     obtain ⟨e⟩ := Cardinal.eq.mp hmk
-    refine ⟨⟨α, fun t ↦ ⟨(e t).1, c (e t)⟩⟩, ?_⟩
+    refine ⟨⟨α, fun t ↦ ⟨(e t).val, c (e t)⟩⟩, ?_⟩
     ext f; simp only [Φ, Set.mem_ofPred_eq]
     refine ⟨fun h i ↦ ?_, fun h t ↦ h (e t)⟩
     have hm := h (e.symm i)
@@ -947,8 +953,9 @@ private lemma isCofinal_of_mk_eq {κ : Cardinal.{u}} {x : Set κ.ord.ToType}
 private noncomputable def largePowersetToBaire {κ : Cardinal.{u}} (hκ : κ.IsRegular)
     (x : {x : KappaPowerset κ | #x = κ}) : {f : KappaBaire κ | StrictMono f} :=
   let : IsRegularCardinalOrder κ.ord.ToType := isRegularCardinalOrder_ord_toType hκ
-  ⟨KappaBaire.ofFun (Subtype.val ∘ Order.enum x.1.toSet (isCofinal_of_mk_eq x.2)),
-    (Subtype.strictMono_coe _).comp (Order.enum x.1.toSet (isCofinal_of_mk_eq x.2)).strictMono⟩
+  ⟨KappaBaire.ofFun (Subtype.val ∘ Order.enum x.val.toSet (isCofinal_of_mk_eq x.property)),
+    (Subtype.val_strictMono _).comp
+      (Order.enum x.val.toSet (isCofinal_of_mk_eq x.property)).strictMono⟩
 
 private lemma continuous_largePowersetToBaire {κ : Cardinal.{u}} (hκ : κ.IsRegular) :
     Continuous (largePowersetToBaire hκ) := by
@@ -958,75 +965,75 @@ private lemma continuous_largePowersetToBaire {κ : Cardinal.{u}} (hκ : κ.IsRe
   rintro _ ⟨S, V, hS, rfl⟩; rw [isOpen_iff_mem_nhds]; intro x hx
   have hScof : #S < Order.cof κ.ord.ToType := by rw [Ordinal.cof_toType, hκ.cof_ord]; exact hS
   obtain ⟨α, hα⟩ := not_isCofinal_iff.mp fun hcof ↦ (Order.cof_le hcof).not_gt hScof
-  let f₀ : κ.ord.ToType → κ.ord.ToType := (largePowersetToBaire hκ x).1
-  refine Filter.mem_of_superset (((isClopen_powersetCyl x.1.toSet (f₀ α)).isOpen.preimage
-    continuous_subtype_val).mem_nhds (self_mem_powersetCyl _ _)) fun y hy β hβS ↦ ?_
-  have heq_lt : ∀ δ < α, (largePowersetToBaire hκ y).1 δ = f₀ δ := fun δ hδα ↦ by
+  let f₀ : κ.ord.ToType → κ.ord.ToType := (largePowersetToBaire hκ x).val
+  refine Filter.mem_of_superset (((isClopen_powersetCyl x.val.toSet (f₀ α)).isOpen.preimage
+    continuous_subtypeVal).mem_nhds (self_mem_powersetCyl _ _)) fun y hy β hβS ↦ ?_
+  have heq_lt : ∀ δ < α, (largePowersetToBaire hκ y).val δ = f₀ δ := fun δ hδα ↦ by
     induction δ using WellFoundedLT.induction with | ind δ IH =>
-    let g₀ : κ.ord.ToType → κ.ord.ToType := (largePowersetToBaire hκ y).1
-    have hfδ_lt : f₀ δ < f₀ α := (largePowersetToBaire hκ x).2 hδα
-    have hfδ_in_y : f₀ δ ∈ y.1.toSet := by
-      have hm : f₀ δ ∈ y.1.toSet ∩ Set.Iio (f₀ α) ↔ f₀ δ ∈ x.1.toSet ∩ Set.Iio (f₀ α) := by
+    let g₀ : κ.ord.ToType → κ.ord.ToType := (largePowersetToBaire hκ y).val
+    have hfδ_lt : f₀ δ < f₀ α := (largePowersetToBaire hκ x).property hδα
+    have hfδ_in_y : f₀ δ ∈ y.val.toSet := by
+      have hm : f₀ δ ∈ y.val.toSet ∩ Set.Iio (f₀ α) ↔ f₀ δ ∈ x.val.toSet ∩ Set.Iio (f₀ α) := by
         rw [hy]
-      exact (hm.mpr ⟨(Order.enum _ _ δ).2, hfδ_lt⟩).1
+      exact (hm.mpr ⟨(Order.enum _ _ δ).property, hfδ_lt⟩).1
     have hgle : g₀ δ ≤ f₀ δ := Order.enum_le_of_forall_lt hfδ_in_y fun ε hε ↦ by
       have hIH : g₀ ε = f₀ ε := IH ε hε (hε.trans hδα)
       change g₀ ε < f₀ δ
       rw [hIH]
-      exact (largePowersetToBaire hκ x).2 hε
-    have hgδ_in_x : g₀ δ ∈ x.1.toSet := by
-      have hm : g₀ δ ∈ y.1.toSet ∩ Set.Iio (f₀ α) ↔ g₀ δ ∈ x.1.toSet ∩ Set.Iio (f₀ α) := by
+      exact (largePowersetToBaire hκ x).property hε
+    have hgδ_in_x : g₀ δ ∈ x.val.toSet := by
+      have hm : g₀ δ ∈ y.val.toSet ∩ Set.Iio (f₀ α) ↔ g₀ δ ∈ x.val.toSet ∩ Set.Iio (f₀ α) := by
         rw [hy]
-      exact (hm.mp ⟨(Order.enum _ _ δ).2, hgle.trans_lt hfδ_lt⟩).1
+      exact (hm.mp ⟨(Order.enum _ _ δ).property, hgle.trans_lt hfδ_lt⟩).1
     have hfle : f₀ δ ≤ g₀ δ := Order.enum_le_of_forall_lt hgδ_in_x fun ε hε ↦ by
       have hIH : g₀ ε = f₀ ε := IH ε hε (hε.trans hδα)
       change f₀ ε < g₀ δ
       rw [← hIH]
-      exact (largePowersetToBaire hκ y).2 hε
+      exact (largePowersetToBaire hκ y).property hε
     exact le_antisymm hgle hfle
-  change (largePowersetToBaire hκ y).1 β ∈ V β
+  change (largePowersetToBaire hκ y).val β ∈ V β
   rw [heq_lt β (hα β hβS)]; exact hx β hβS
 
 private lemma continuous_strictMonoBaireToPowerset {κ : Cardinal.{u}} (hκ : κ.IsRegular) :
     Continuous (fun f : {f : KappaBaire κ | StrictMono f} ↦ (⟨KappaPowerset.ofSet
-      (Set.range (f.1 : κ.ord.ToType → κ.ord.ToType)), by
-        change #(Set.range (f.1 : κ.ord.ToType → κ.ord.ToType)) = κ
-        rw [Cardinal.mk_range_eq _ f.2.injective, Cardinal.mk_ord_toType]⟩ :
+      (Set.range (f.val : κ.ord.ToType → κ.ord.ToType)), by
+        change #(Set.range (f.val : κ.ord.ToType → κ.ord.ToType)) = κ
+        rw [Cardinal.mk_range_eq _ f.property.injective, Cardinal.mk_ord_toType]⟩ :
       {x : KappaPowerset κ | #x = κ})) := by
   refine Continuous.subtype_mk ?_ _
   let e := kappaPowersetHomeomorphKappaCantor κ
   rw [e.isInducing.continuous_iff]
   change Continuous (fun f : {f : KappaBaire κ | StrictMono f} ↦
-    e (KappaPowerset.ofSet (Set.range (f.1 : κ.ord.ToType → κ.ord.ToType))))
+    e (KappaPowerset.ofSet (Set.range (f.val : κ.ord.ToType → κ.ord.ToType))))
   rw [(KappaCantor.isTopologicalBasis_boxes hκ).continuous_iff]
   rintro _ ⟨S, V, hS, rfl⟩; rw [isOpen_iff_mem_nhds]; intro f hf
   have hScof : #S < Order.cof κ.ord.ToType := by rw [Ordinal.cof_toType, hκ.cof_ord]; exact hS
   obtain ⟨α, hα⟩ := not_isCofinal_iff.mp fun hcof ↦ (Order.cof_le hcof).not_gt hScof
-  have hUo : IsOpen {g : KappaBaire κ | ∀ β ∈ Set.Iio α, g β ∈ ({f.1 β} : Set _)} :=
+  have hUo : IsOpen {g : KappaBaire κ | ∀ β ∈ Set.Iio α, g β ∈ ({f.val β} : Set _)} :=
     KappaBaire.isOpen_box ((Cardinal.mk_Iio_lt α
       (by rw [Cardinal.mk_ord_toType, Ordinal.type_toType])).trans_eq (Cardinal.mk_ord_toType κ))
-  refine Filter.mem_of_superset ((hUo.preimage continuous_subtype_val).mem_nhds
+  refine Filter.mem_of_superset ((hUo.preimage continuous_subtypeVal).mem_nhds
     (fun _ _ ↦ rfl)) fun g hg γ hγS ↦ ?_
   have hγα := hα γ hγS
-  have hrange : γ ∈ Set.range (g.1 : κ.ord.ToType → κ.ord.ToType) ↔
-      γ ∈ Set.range (f.1 : κ.ord.ToType → κ.ord.ToType) := by
+  have hrange : γ ∈ Set.range (g.val : κ.ord.ToType → κ.ord.ToType) ↔
+      γ ∈ Set.range (f.val : κ.ord.ToType → κ.ord.ToType) := by
     constructor
     · rintro ⟨β, hβ⟩
-      have hg_mono : StrictMono (g.1 : κ.ord.ToType → κ.ord.ToType) := g.2
+      have hg_mono : StrictMono (g.val : κ.ord.ToType → κ.ord.ToType) := g.property
       have hβα : β < α := (hg_mono.le_apply (x := β)).trans_lt (hβ.symm ▸ hγα)
       exact ⟨β, (hg β hβα).symm.trans hβ⟩
     · rintro ⟨β, hβ⟩
-      have hf_mono : StrictMono (f.1 : κ.ord.ToType → κ.ord.ToType) := f.2
+      have hf_mono : StrictMono (f.val : κ.ord.ToType → κ.ord.ToType) := f.property
       have hβα : β < α := (hf_mono.le_apply (x := β)).trans_lt (hβ.symm ▸ hγα)
       exact ⟨β, (hg β hβα).trans hβ⟩
-  have heq : (e (KappaPowerset.ofSet (Set.range (g.1 : κ.ord.ToType → κ.ord.ToType)))) γ =
-      (e (KappaPowerset.ofSet (Set.range (f.1 : κ.ord.ToType → κ.ord.ToType)))) γ := by
+  have heq : (e (KappaPowerset.ofSet (Set.range (g.val : κ.ord.ToType → κ.ord.ToType)))) γ =
+      (e (KappaPowerset.ofSet (Set.range (f.val : κ.ord.ToType → κ.ord.ToType)))) γ := by
     classical
     change ((KappaCantor.equivSet κ).symm
-        (Set.range (g.1 : κ.ord.ToType → κ.ord.ToType))) γ =
-      ((KappaCantor.equivSet κ).symm (Set.range (f.1 : κ.ord.ToType → κ.ord.ToType))) γ
+        (Set.range (g.val : κ.ord.ToType → κ.ord.ToType))) γ =
+      ((KappaCantor.equivSet κ).symm (Set.range (f.val : κ.ord.ToType → κ.ord.ToType))) γ
     simp [KappaCantor.equivSet_symm_apply, hrange]
-  change (e (KappaPowerset.ofSet (Set.range (g.1 : κ.ord.ToType → κ.ord.ToType)))) γ ∈ V γ
+  change (e (KappaPowerset.ofSet (Set.range (g.val : κ.ord.ToType → κ.ord.ToType)))) γ ∈ V γ
   rw [heq]; exact hf γ hγS
 
 /-- Coincidence of topologies on $[\kappa]^\kappa$: for regular `κ`,
@@ -1036,59 +1043,59 @@ noncomputable def largePowersetHomeomorphStrictMonoBaire {κ : Cardinal.{u}} (h�
     {x : KappaPowerset κ | #x = κ} ≃ₜ {f : KappaBaire κ | StrictMono f} :=
   let : IsRegularCardinalOrder κ.ord.ToType := isRegularCardinalOrder_ord_toType hκ
   { toFun := largePowersetToBaire hκ,
-    invFun := fun f ↦ ⟨KappaPowerset.ofSet (Set.range (f.1 : κ.ord.ToType → κ.ord.ToType)), by
-      change #(Set.range (f.1 : κ.ord.ToType → κ.ord.ToType)) = κ
-      rw [Cardinal.mk_range_eq _ f.2.injective, Cardinal.mk_ord_toType]⟩,
+    invFun := fun f ↦ ⟨KappaPowerset.ofSet (Set.range (f.val : κ.ord.ToType → κ.ord.ToType)), by
+      change #(Set.range (f.val : κ.ord.ToType → κ.ord.ToType)) = κ
+      rw [Cardinal.mk_range_eq _ f.property.injective, Cardinal.mk_ord_toType]⟩,
     left_inv := fun x ↦ Subtype.ext <| by
       change KappaPowerset.ofSet
-        (Set.range (Subtype.val ∘ Order.enum x.1.toSet (isCofinal_of_mk_eq x.2))) = x.1
+        (Set.range (Subtype.val ∘ Order.enum x.val.toSet (isCofinal_of_mk_eq x.property))) = x.val
       rw [Set.range_comp, (Order.enum _ _).range_eq, Set.image_univ, Subtype.range_coe]
-      exact KappaPowerset.ofSet_toSet x.1,
+      exact KappaPowerset.ofSet_toSet x.val,
     right_inv := fun f ↦ Subtype.ext <| KappaBaire.ext fun α ↦
-      congrFun (Order.enum_eq_iff.mpr ⟨f.2, rfl⟩) α,
+      congrFun (Order.enum_eq_iff.mpr ⟨f.property, rfl⟩) α,
     continuous_toFun := continuous_largePowersetToBaire hκ,
     continuous_invFun := continuous_strictMonoBaireToPowerset hκ }
 
 @[simp, grind =] theorem range_largePowersetHomeomorphStrictMonoBaire {κ : Cardinal.{u}}
     (hκ : κ.IsRegular) (x : {x : KappaPowerset κ | #x = κ}) :
-    Set.range ((largePowersetHomeomorphStrictMonoBaire hκ x).1 : κ.ord.ToType → κ.ord.ToType) =
-      x.1.toSet := by
-  have h := congrArg (fun p : {x : KappaPowerset κ | #x = κ} ↦ p.1.toSet)
+    Set.range ((largePowersetHomeomorphStrictMonoBaire hκ x).val : κ.ord.ToType → κ.ord.ToType) =
+      x.val.toSet := by
+  have h := congrArg (fun p : {x : KappaPowerset κ | #x = κ} ↦ p.val.toSet)
     ((largePowersetHomeomorphStrictMonoBaire hκ).left_inv x)
   change ((largePowersetHomeomorphStrictMonoBaire hκ).symm
-    (largePowersetHomeomorphStrictMonoBaire hκ x)).1.toSet = x.1.toSet at h
-  change Set.range ((largePowersetHomeomorphStrictMonoBaire hκ x).1 :
-    κ.ord.ToType → κ.ord.ToType) = x.1.toSet
+    (largePowersetHomeomorphStrictMonoBaire hκ x)).val.toSet = x.val.toSet at h
+  change Set.range ((largePowersetHomeomorphStrictMonoBaire hκ x).val :
+    κ.ord.ToType → κ.ord.ToType) = x.val.toSet
   rw [← h]; unfold largePowersetHomeomorphStrictMonoBaire; rfl
 
 /-- `(largePowersetHomeomorphStrictMonoBaire hκ x).1` is strictly increasing. -/
 theorem strictMono_largePowersetHomeomorphStrictMonoBaire {κ : Cardinal.{u}} (hκ : κ.IsRegular)
     (x : {x : KappaPowerset κ | #x = κ}) :
-    StrictMono ((largePowersetHomeomorphStrictMonoBaire hκ x).1 : κ.ord.ToType → κ.ord.ToType) :=
-  (largePowersetHomeomorphStrictMonoBaire hκ x).2
+    StrictMono ((largePowersetHomeomorphStrictMonoBaire hκ x).val : κ.ord.ToType → κ.ord.ToType) :=
+  (largePowersetHomeomorphStrictMonoBaire hκ x).property
 
 @[simp, grind =] theorem largePowersetHomeomorphStrictMonoBaire_symm_apply_coe
     {κ : Cardinal.{u}} (hκ : κ.IsRegular) (f : {f : KappaBaire κ | StrictMono f}) :
-    ((largePowersetHomeomorphStrictMonoBaire hκ).symm f).1 =
-      KappaPowerset.ofSet (Set.range (f.1 : κ.ord.ToType → κ.ord.ToType)) := by
+    ((largePowersetHomeomorphStrictMonoBaire hκ).symm f).val =
+      KappaPowerset.ofSet (Set.range (f.val : κ.ord.ToType → κ.ord.ToType)) := by
   unfold largePowersetHomeomorphStrictMonoBaire; rfl
 
 /-- Evaluation at `α` on `{x : KappaPowerset κ | #x = κ}` is continuous into discrete `⊥`. -/
 theorem continuous_eval_largePowerset_discrete {κ : Cardinal.{u}} (hκ : κ.IsRegular)
     (α : κ.ord.ToType) :
     @Continuous {x : KappaPowerset κ | #x = κ} κ.ord.ToType _ ⊥
-      (fun x ↦ (largePowersetHomeomorphStrictMonoBaire hκ x).1 α) :=
+      (fun x ↦ (largePowersetHomeomorphStrictMonoBaire hκ x).val α) :=
   @Continuous.comp _ _ _ _ _ ⊥ _ _ (KappaBaire.continuous_eval_discrete α)
-    (continuous_subtype_val.comp (largePowersetHomeomorphStrictMonoBaire hκ).continuous)
+    (continuous_subtypeVal.comp (largePowersetHomeomorphStrictMonoBaire hκ).continuous)
 
 /-- Evaluation at `α` on `{x : KappaPowerset κ | #x = κ}` is continuous into the order topology. -/
 theorem continuous_eval_largePowerset_order {κ : Cardinal.{u}} (hκ : κ.IsRegular)
     (α : κ.ord.ToType) :
     @Continuous {x : KappaPowerset κ | #x = κ} κ.ord.ToType _ (Preorder.topology κ.ord.ToType)
-      (fun x ↦ (largePowersetHomeomorphStrictMonoBaire hκ x).1 α) :=
+      (fun x ↦ (largePowersetHomeomorphStrictMonoBaire hκ x).val α) :=
   @Continuous.comp _ _ _ _ _ (Preorder.topology κ.ord.ToType) _ _
     (KappaBaire.continuous_eval_order α)
-    (continuous_subtype_val.comp (largePowersetHomeomorphStrictMonoBaire hκ).continuous)
+    (continuous_subtypeVal.comp (largePowersetHomeomorphStrictMonoBaire hκ).continuous)
 
 end CanonicalSpaces
 

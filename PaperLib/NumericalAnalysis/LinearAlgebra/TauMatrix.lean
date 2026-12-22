@@ -42,6 +42,12 @@ invertibility, extremal eigenvalue, and diagonal-dominance theorems, and `Fin 3`
 ## Formalization notes
 
 None.
+
+## References
+
+* Xuelei Lin, Jiamei Dong, Sean Hon, *A single-sided all-at-once preconditioning for linear
+  system from a non-local evolutionary equation with weakly singular kernels*, arXiv:2404.13974
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -55,15 +61,15 @@ section SineTransform
 /-- The `m × m` Type-I discrete sine transform (DST-I) matrix with `(j, k)`-entry
 `√(2 / (m + 1)) * sin (π (j + 1) (k + 1) / (m + 1))`. -/
 noncomputable def sineTransform (m : ℕ) : Matrix (Fin m) (Fin m) ℝ := Matrix.of fun j k ↦
-  Real.sqrt (2 / (m + 1 : ℝ)) * Real.sin (Real.pi * (j.1 + 1 : ℝ) * (k.1 + 1 : ℝ) / (m + 1 : ℝ))
+  Real.sqrt (2 / (m + 1 : ℝ)) * Real.sin (Real.pi * (j.val + 1 : ℝ) * (k.val + 1 : ℝ) / (m + 1 : ℝ))
 
 theorem sineTransform_def (m : ℕ) : sineTransform m = Matrix.of fun j k ↦
   Real.sqrt (2 / (m + 1 : ℝ)) *
-    Real.sin (Real.pi * (j.1 + 1 : ℝ) * (k.1 + 1 : ℝ) / (m + 1 : ℝ)) := rfl
+    Real.sin (Real.pi * (j.val + 1 : ℝ) * (k.val + 1 : ℝ) / (m + 1 : ℝ)) := rfl
 
 @[simp, grind =] theorem sineTransform_apply (m : ℕ) (j k : Fin m) :
     sineTransform m j k = Real.sqrt (2 / (m + 1 : ℝ)) *
-      Real.sin (Real.pi * (j.1 + 1 : ℝ) * (k.1 + 1 : ℝ) / (m + 1 : ℝ)) := rfl
+      Real.sin (Real.pi * (j.val + 1 : ℝ) * (k.val + 1 : ℝ) / (m + 1 : ℝ)) := rfl
 
 /-- `Matrix.sineTransform m` is symmetric. -/
 theorem isSymm_sineTransform (m : ℕ) : (sineTransform m).IsSymm := by
@@ -126,28 +132,29 @@ theorem sineTransform_mul_self (m : ℕ) : sineTransform m * sineTransform m = 1
     Real.mul_self_sqrt (by positivity)
   have hprod : ∑ k : Fin m, sineTransform m j k * sineTransform m k l =
       (m + 1 : ℝ)⁻¹ * ∑ k ∈ Finset.range m,
-        (Real.cos ((((j.1 + 1 : ℤ) - (l.1 + 1 : ℤ) : ℤ) : ℝ) * Real.pi / (m + 1 : ℝ) * (k + 1)) -
-          Real.cos ((((j.1 + 1 : ℤ) + (l.1 + 1 : ℤ) : ℤ) : ℝ) * Real.pi /
+        (Real.cos ((((j.val + 1 : ℤ) - (l.val + 1 : ℤ) : ℤ) : ℝ) * Real.pi / (m + 1 : ℝ) * (k +
+            1)) -
+          Real.cos ((((j.val + 1 : ℤ) + (l.val + 1 : ℤ) : ℤ) : ℝ) * Real.pi /
             (m + 1 : ℝ) * (k + 1))) := by
     rw [← Fin.sum_univ_eq_sum_range, Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ ↦ ?_
     simp only [sineTransform_apply]
     have htrig := Real.two_mul_sin_mul_sin
-      (Real.pi * (j.1 + 1 : ℝ) * (k.1 + 1 : ℝ) / (m + 1 : ℝ))
-      (Real.pi * (k.1 + 1 : ℝ) * (l.1 + 1 : ℝ) / (m + 1 : ℝ))
+      (Real.pi * (j.val + 1 : ℝ) * (k.val + 1 : ℝ) / (m + 1 : ℝ))
+      (Real.pi * (k.val + 1 : ℝ) * (l.val + 1 : ℝ) / (m + 1 : ℝ))
     have hmul : Real.sqrt (2 / (m + 1 : ℝ)) *
-        Real.sin (Real.pi * (j.1 + 1 : ℝ) * (k.1 + 1 : ℝ) / (m + 1 : ℝ)) *
+        Real.sin (Real.pi * (j.val + 1 : ℝ) * (k.val + 1 : ℝ) / (m + 1 : ℝ)) *
         (Real.sqrt (2 / (m + 1 : ℝ)) *
-          Real.sin (Real.pi * (k.1 + 1 : ℝ) * (l.1 + 1 : ℝ) / (m + 1 : ℝ))) =
-        (m + 1 : ℝ)⁻¹ * (2 * Real.sin (Real.pi * (j.1 + 1 : ℝ) * (k.1 + 1 : ℝ) / (m + 1 : ℝ)) *
-          Real.sin (Real.pi * (k.1 + 1 : ℝ) * (l.1 + 1 : ℝ) / (m + 1 : ℝ))) := by
+          Real.sin (Real.pi * (k.val + 1 : ℝ) * (l.val + 1 : ℝ) / (m + 1 : ℝ))) =
+        (m + 1 : ℝ)⁻¹ * (2 * Real.sin (Real.pi * (j.val + 1 : ℝ) * (k.val + 1 : ℝ) / (m + 1 : ℝ)) *
+          Real.sin (Real.pi * (k.val + 1 : ℝ) * (l.val + 1 : ℝ) / (m + 1 : ℝ))) := by
       linear_combination (norm := ring)
-        Real.sin (Real.pi * (j.1 + 1 : ℝ) * (k.1 + 1 : ℝ) / (m + 1 : ℝ)) *
-        Real.sin (Real.pi * (k.1 + 1 : ℝ) * (l.1 + 1 : ℝ) / (m + 1 : ℝ)) * hsqrt
+        Real.sin (Real.pi * (j.val + 1 : ℝ) * (k.val + 1 : ℝ) / (m + 1 : ℝ)) *
+        Real.sin (Real.pi * (k.val + 1 : ℝ) * (l.val + 1 : ℝ) / (m + 1 : ℝ)) * hsqrt
     rw [hmul, htrig]; push_cast; congr 1; congr 1 <;> congr 1 <;> ring
   rw [hprod, Finset.sum_sub_distrib]
-  have hadd_ndvd : ¬ (2 * ((m : ℤ) + 1)) ∣ ((j.1 + 1 : ℤ) + (l.1 + 1 : ℤ)) := by
-    intro ⟨q, hq⟩; have hj : (j.1 : ℤ) < m := by exact_mod_cast j.2
-    have hl : (l.1 : ℤ) < m := by exact_mod_cast l.2
+  have hadd_ndvd : ¬ (2 * ((m : ℤ) + 1)) ∣ ((j.val + 1 : ℤ) + (l.val + 1 : ℤ)) := by
+    intro ⟨q, hq⟩; have hj : (j.val : ℤ) < m := by exact_mod_cast j.isLt
+    have hl : (l.val : ℤ) < m := by exact_mod_cast l.isLt
     have : 0 < q := by nlinarith
     have : q < 1 := by nlinarith
     omega
@@ -155,20 +162,20 @@ theorem sineTransform_mul_self (m : ℕ) : sineTransform m * sineTransform m = 1
   split_ifs with hjl
   · subst hjl
     have hsub_zero : ∑ k ∈ Finset.range m,
-        Real.cos ((((j.1 + 1 : ℤ) - (j.1 + 1 : ℤ) : ℤ) : ℝ) * Real.pi /
+        Real.cos ((((j.val + 1 : ℤ) - (j.val + 1 : ℤ) : ℤ) : ℝ) * Real.pi /
           (m + 1 : ℝ) * ((k : ℝ) + 1)) = (m : ℝ) := by simp
-    rw [ite_eq_left ⟨(j.1 + 1 : ℤ), by ring⟩] at hsum_add
+    rw [ite_eq_left ⟨(j.val + 1 : ℤ), by ring⟩] at hsum_add
     rw [hsub_zero, hsum_add]; field_simp; ring
-  · have hsub_ndvd : ¬ (2 * ((m : ℤ) + 1)) ∣ ((j.1 + 1 : ℤ) - (l.1 + 1 : ℤ)) := by
+  · have hsub_ndvd : ¬ (2 * ((m : ℤ) + 1)) ∣ ((j.val + 1 : ℤ) - (l.val + 1 : ℤ)) := by
       intro ⟨q, hq⟩
-      have hne : (j.1 : ℤ) ≠ (l.1 : ℤ) := fun h ↦ hjl (Fin.ext (by exact_mod_cast h))
-      have hj : (j.1 : ℤ) < m := by exact_mod_cast j.2
-      have hl : (l.1 : ℤ) < m := by exact_mod_cast l.2
+      have hne : (j.val : ℤ) ≠ (l.val : ℤ) := fun h ↦ hjl (Fin.ext (by exact_mod_cast h))
+      have hj : (j.val : ℤ) < m := by exact_mod_cast j.isLt
+      have hl : (l.val : ℤ) < m := by exact_mod_cast l.isLt
       have hq0 : q ≠ 0 := by intro h0; rw [h0, mul_zero] at hq; omega
       rcases lt_or_gt_of_ne hq0 with _ | _ <;> nlinarith
     have hsum_sub := sum_cos_succ_mul_pi_div m hsub_ndvd
     have heven_iff :
-        Even ((j.1 + 1 : ℤ) - (l.1 + 1 : ℤ)) ↔ Even ((j.1 + 1 : ℤ) + (l.1 + 1 : ℤ)) := by
+        Even ((j.val + 1 : ℤ) - (l.val + 1 : ℤ)) ↔ Even ((j.val + 1 : ℤ) + (l.val + 1 : ℤ)) := by
       simp only [Int.even_sub, Int.even_add]
     simp only [hsum_sub, hsum_add, heven_iff, sub_self, mul_zero]
 
@@ -204,20 +211,20 @@ theorem symmToeplitz_neg (m : ℕ) (w : ℕ → ℝ) : symmToeplitz m (-w) = -sy
 
 /-- The `m × m` Bini–Capovani Hankel boundary-correction matrix associated with `w : ℕ → ℝ`. -/
 def tauHankel (m : ℕ) (w : ℕ → ℝ) : Matrix (Fin m) (Fin m) ℝ := Matrix.of fun i j ↦
-  if i.1 + j.1 + 3 ≤ m then w (i.1 + j.1 + 2)
-  else if m + 1 ≤ i.1 + j.1 then w (2 * m - (i.1 + j.1)) else 0
+  if i.val + j.val + 3 ≤ m then w (i.val + j.val + 2)
+  else if m + 1 ≤ i.val + j.val then w (2 * m - (i.val + j.val)) else 0
 
 theorem tauHankel_def (m : ℕ) (w : ℕ → ℝ) : tauHankel m w = Matrix.of fun i j ↦
-    if i.1 + j.1 + 3 ≤ m then w (i.1 + j.1 + 2)
-    else if m + 1 ≤ i.1 + j.1 then w (2 * m - (i.1 + j.1)) else 0 := rfl
+    if i.val + j.val + 3 ≤ m then w (i.val + j.val + 2)
+    else if m + 1 ≤ i.val + j.val then w (2 * m - (i.val + j.val)) else 0 := rfl
 
 @[simp, grind =] theorem tauHankel_apply (m : ℕ) (w : ℕ → ℝ) (i j : Fin m) :
-    tauHankel m w i j = if i.1 + j.1 + 3 ≤ m then w (i.1 + j.1 + 2)
-      else if m + 1 ≤ i.1 + j.1 then w (2 * m - (i.1 + j.1)) else 0 := rfl
+    tauHankel m w i j = if i.val + j.val + 3 ≤ m then w (i.val + j.val + 2)
+      else if m + 1 ≤ i.val + j.val then w (2 * m - (i.val + j.val)) else 0 := rfl
 
 /-- `Matrix.tauHankel m w` is symmetric. -/
 theorem isSymm_tauHankel (m : ℕ) (w : ℕ → ℝ) : (tauHankel m w).IsSymm := by
-  ext i j; simp only [transpose_apply, tauHankel_apply, add_comm j.1 i.1]
+  ext i j; simp only [transpose_apply, tauHankel_apply, add_comm j.val i.val]
 
 theorem isHermitian_tauHankel (m : ℕ) (w : ℕ → ℝ) : (tauHankel m w).IsHermitian :=
   isHermitian_iff_isSymm.mpr (isSymm_tauHankel m w)
@@ -246,7 +253,7 @@ theorem tauHankel_eq_zero_of_tridiag {m : ℕ} {w : ℕ → ℝ}
     (hw : ∀ k ∈ Finset.Ico 2 m, w k = 0) : tauHankel m w = 0 := by
   ext i j; simp only [Matrix.zero_apply, tauHankel_apply]; split_ifs
   · exact hw _ (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)
-  · exact hw _ (Finset.mem_Ico.mpr ⟨by have := i.2; have := j.2; omega, by omega⟩)
+  · exact hw _ (Finset.mem_Ico.mpr ⟨by have := i.isLt; have := j.isLt; omega, by omega⟩)
   · rfl
 
 /-- The `m × m` Bini–Capovani `τ`-matrix `symmToeplitz m w - tauHankel m w`. -/
@@ -255,9 +262,9 @@ def tauMatrix (m : ℕ) (w : ℕ → ℝ) : Matrix (Fin m) (Fin m) ℝ := symmTo
 theorem tauMatrix_def (m : ℕ) (w : ℕ → ℝ) : tauMatrix m w = symmToeplitz m w - tauHankel m w := rfl
 
 @[simp, grind =] theorem tauMatrix_apply (m : ℕ) (w : ℕ → ℝ) (i j : Fin m) :
-    tauMatrix m w i j = w (Int.natAbs ((i.1 : ℤ) - j.1)) -
-      (if i.1 + j.1 + 3 ≤ m then w (i.1 + j.1 + 2)
-      else if m + 1 ≤ i.1 + j.1 then w (2 * m - (i.1 + j.1)) else 0) := rfl
+    tauMatrix m w i j = w (Int.natAbs ((i.val : ℤ) - j.val)) -
+      (if i.val + j.val + 3 ≤ m then w (i.val + j.val + 2)
+      else if m + 1 ≤ i.val + j.val then w (2 * m - (i.val + j.val)) else 0) := rfl
 
 /-- `Matrix.tauMatrix m w` is symmetric. -/
 theorem isSymm_tauMatrix (m : ℕ) (w : ℕ → ℝ) : (tauMatrix m w).IsSymm :=
@@ -291,15 +298,16 @@ theorem tauMatrix_eq_symmToeplitz_of_tridiag {m : ℕ} {w : ℕ → ℝ}
 
 /-- The spectral symbol eigenvalues of `Matrix.tauMatrix m w`, indexed by `i : Fin m`. -/
 noncomputable def tauEigenvalues (m : ℕ) (w : ℕ → ℝ) (i : Fin m) : ℝ :=
-  w 0 + 2 * ∑ k ∈ Finset.Ico 1 m, w k * Real.cos (Real.pi * (i.1 + 1 : ℝ) * k / (m + 1 : ℝ))
+  w 0 + 2 * ∑ k ∈ Finset.Ico 1 m, w k * Real.cos (Real.pi * (i.val + 1 : ℝ) * k / (m + 1 : ℝ))
 
 theorem tauEigenvalues_def (m : ℕ) (w : ℕ → ℝ) : tauEigenvalues m w = fun i : Fin m ↦
-    w 0 + 2 * ∑ k ∈ Finset.Ico 1 m, w k * Real.cos (Real.pi * (i.1 + 1 : ℝ) * k / (m + 1 : ℝ)) :=
+    w 0 + 2 * ∑ k ∈ Finset.Ico 1 m, w k * Real.cos (Real.pi * (i.val + 1 : ℝ) * k / (m + 1 : ℝ)) :=
   rfl
 
 @[simp, grind =] theorem tauEigenvalues_apply (m : ℕ) (w : ℕ → ℝ) (i : Fin m) :
     tauEigenvalues m w i =
-      w 0 + 2 * ∑ k ∈ Finset.Ico 1 m, w k * Real.cos (Real.pi * (i.1 + 1 : ℝ) * k / (m + 1 : ℝ)) :=
+      w 0 + 2 * ∑ k ∈ Finset.Ico 1 m, w k * Real.cos (Real.pi * (i.val + 1 : ℝ) * k / (m +
+          1 : ℝ)) :=
   rfl
 
 @[simp] theorem tauEigenvalues_zero (m : ℕ) : tauEigenvalues m 0 = 0 := by ext i; simp
@@ -344,56 +352,57 @@ private lemma ite_signed_eq_sub {P Q : Prop} [Decidable P] [Decidable Q] (h : ¬
 
 private lemma tauEntry_eq_indicator_sum {m : ℕ} (w : ℕ → ℝ) (j l : Fin m) :
     (if l = j then w 0 else 0) + ∑ k ∈ Finset.Ico 1 m, w k *
-        ((if (j.1 + 1 : ℤ) - k = l.1 + 1 then (1 : ℝ)
-          else if (j.1 + 1 : ℤ) - k = -(l.1 + 1 : ℤ) then -1 else 0) +
-        (if (j.1 + 1 : ℤ) + k = l.1 + 1 then (1 : ℝ)
-          else if (j.1 + 1 : ℤ) + k = 2 * ((m : ℤ) + 1) - (l.1 + 1 : ℤ) then -1 else 0)) =
+        ((if (j.val + 1 : ℤ) - k = l.val + 1 then (1 : ℝ)
+          else if (j.val + 1 : ℤ) - k = -(l.val + 1 : ℤ) then -1 else 0) +
+        (if (j.val + 1 : ℤ) + k = l.val + 1 then (1 : ℝ)
+          else if (j.val + 1 : ℤ) + k = 2 * ((m : ℤ) + 1) - (l.val + 1 : ℤ) then -1 else 0)) =
       tauMatrix m w j l := by
-  have hj_lt : j.1 < m := j.2; have hl_lt : l.1 < m := l.2
+  have hj_lt : j.val < m := j.isLt; have hl_lt : l.val < m := l.isLt
   have hsplit : ∀ k ∈ Finset.Ico 1 m,
-      w k * ((if (j.1 + 1 : ℤ) - k = l.1 + 1 then (1 : ℝ)
-          else if (j.1 + 1 : ℤ) - k = -(l.1 + 1 : ℤ) then -1 else 0) +
-        (if (j.1 + 1 : ℤ) + k = l.1 + 1 then (1 : ℝ)
-          else if (j.1 + 1 : ℤ) + k = 2 * ((m : ℤ) + 1) - (l.1 + 1 : ℤ) then -1 else 0)) =
-      ((if (j.1 + 1 : ℤ) - k = l.1 + 1 then w k else 0) +
-        (if (j.1 + 1 : ℤ) + k = l.1 + 1 then w k else 0)) -
-      ((if (j.1 + 1 : ℤ) - k = -(l.1 + 1 : ℤ) then w k else 0) +
-        (if (j.1 + 1 : ℤ) + k = 2 * ((m : ℤ) + 1) - (l.1 + 1 : ℤ) then w k else 0)) := fun k _ ↦ by
+      w k * ((if (j.val + 1 : ℤ) - k = l.val + 1 then (1 : ℝ)
+          else if (j.val + 1 : ℤ) - k = -(l.val + 1 : ℤ) then -1 else 0) +
+        (if (j.val + 1 : ℤ) + k = l.val + 1 then (1 : ℝ)
+          else if (j.val + 1 : ℤ) + k = 2 * ((m : ℤ) + 1) - (l.val + 1 : ℤ) then -1 else 0)) =
+      ((if (j.val + 1 : ℤ) - k = l.val + 1 then w k else 0) +
+        (if (j.val + 1 : ℤ) + k = l.val + 1 then w k else 0)) -
+      ((if (j.val + 1 : ℤ) - k = -(l.val + 1 : ℤ) then w k else 0) +
+        (if (j.val + 1 : ℤ) + k = 2 * ((m : ℤ) + 1) - (l.val + 1 : ℤ) then w k else 0)) :=
+            fun k _ ↦ by
     rw [ite_signed_eq_sub (fun ⟨_, _⟩ ↦ by omega), ite_signed_eq_sub (fun ⟨_, _⟩ ↦ by omega)]
     simp only [mul_add, mul_sub, mul_ite, mul_one, mul_zero]; ring
   rw [Finset.sum_congr rfl hsplit, Finset.sum_sub_distrib, Finset.sum_add_distrib,
     Finset.sum_add_distrib, tauMatrix_apply]
   have htoep : (if l = j then w 0 else 0) +
-        ((∑ k ∈ Finset.Ico 1 m, if (j.1 + 1 : ℤ) - k = l.1 + 1 then w k else 0) +
-          (∑ k ∈ Finset.Ico 1 m, if (j.1 + 1 : ℤ) + k = l.1 + 1 then w k else 0)) =
-      w (Int.natAbs ((j.1 : ℤ) - l.1)) := by
-    rcases lt_trichotomy l.1 j.1 with hlj | hlj | hjl
-    · rw [ite_eq_right (fun h ↦ hlj.ne (congrArg Fin.val h)), sum_Ico_ite_eq w _ (j.1 - l.1)
+        ((∑ k ∈ Finset.Ico 1 m, if (j.val + 1 : ℤ) - k = l.val + 1 then w k else 0) +
+          (∑ k ∈ Finset.Ico 1 m, if (j.val + 1 : ℤ) + k = l.val + 1 then w k else 0)) =
+      w (Int.natAbs ((j.val : ℤ) - l.val)) := by
+    rcases lt_trichotomy l.val j.val with hlj | hlj | hjl
+    · rw [ite_eq_right (fun h ↦ hlj.ne (congrArg Fin.val h)), sum_Ico_ite_eq w _ (j.val - l.val)
         (Finset.mem_Ico.mpr ⟨by omega, by omega⟩) (fun k _ ↦ by omega),
         sum_Ico_ite_zero w _ (fun k hk ↦ by have := (Finset.mem_Ico.mp hk).1; omega),
-        zero_add, add_zero, show Int.natAbs ((j.1 : ℤ) - l.1) = j.1 - l.1 by omega]
+        zero_add, add_zero, show Int.natAbs ((j.val : ℤ) - l.val) = j.val - l.val by omega]
     · rw [ite_eq_left (Fin.ext hlj),
         sum_Ico_ite_zero w _ (fun k hk ↦ by have := (Finset.mem_Ico.mp hk).1; omega),
         sum_Ico_ite_zero w _ (fun k hk ↦ by have := (Finset.mem_Ico.mp hk).1; omega),
-        add_zero, add_zero, show Int.natAbs ((j.1 : ℤ) - l.1) = 0 by omega]
+        add_zero, add_zero, show Int.natAbs ((j.val : ℤ) - l.val) = 0 by omega]
     · rw [ite_eq_right (fun h ↦ hjl.ne' (congrArg Fin.val h)),
         sum_Ico_ite_zero w _ (fun k hk ↦ by have := (Finset.mem_Ico.mp hk).1; omega),
-        sum_Ico_ite_eq w _ (l.1 - j.1) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)
+        sum_Ico_ite_eq w _ (l.val - j.val) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)
           (fun k _ ↦ by omega),
-        zero_add, zero_add, show Int.natAbs ((j.1 : ℤ) - l.1) = l.1 - j.1 by omega]
-  have hhank : (∑ k ∈ Finset.Ico 1 m, if (j.1 + 1 : ℤ) - k = -(l.1 + 1 : ℤ) then w k else 0) +
+        zero_add, zero_add, show Int.natAbs ((j.val : ℤ) - l.val) = l.val - j.val by omega]
+  have hhank : (∑ k ∈ Finset.Ico 1 m, if (j.val + 1 : ℤ) - k = -(l.val + 1 : ℤ) then w k else 0) +
         (∑ k ∈ Finset.Ico 1 m,
-          if (j.1 + 1 : ℤ) + k = 2 * ((m : ℤ) + 1) - (l.1 + 1 : ℤ) then w k else 0) =
-      if j.1 + l.1 + 3 ≤ m then w (j.1 + l.1 + 2)
-      else if m + 1 ≤ j.1 + l.1 then w (2 * m - (j.1 + l.1)) else 0 := by
-    by_cases hlow : j.1 + l.1 + 3 ≤ m
-    · rw [ite_eq_left hlow, sum_Ico_ite_eq w _ (j.1 + l.1 + 2)
+          if (j.val + 1 : ℤ) + k = 2 * ((m : ℤ) + 1) - (l.val + 1 : ℤ) then w k else 0) =
+      if j.val + l.val + 3 ≤ m then w (j.val + l.val + 2)
+      else if m + 1 ≤ j.val + l.val then w (2 * m - (j.val + l.val)) else 0 := by
+    by_cases hlow : j.val + l.val + 3 ≤ m
+    · rw [ite_eq_left hlow, sum_Ico_ite_eq w _ (j.val + l.val + 2)
         (Finset.mem_Ico.mpr ⟨by omega, by omega⟩) (fun k _ ↦ by omega),
         sum_Ico_ite_zero w _ (fun k hk ↦ by have := (Finset.mem_Ico.mp hk).2; omega), add_zero]
-    · by_cases hhigh : m + 1 ≤ j.1 + l.1
+    · by_cases hhigh : m + 1 ≤ j.val + l.val
       · rw [ite_eq_right hlow, ite_eq_left hhigh,
           sum_Ico_ite_zero w _ (fun k hk ↦ by have := (Finset.mem_Ico.mp hk).2; omega),
-          sum_Ico_ite_eq w _ (2 * m - (j.1 + l.1)) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)
+          sum_Ico_ite_eq w _ (2 * m - (j.val + l.val)) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)
             (fun k _ ↦ by omega), zero_add]
       · rw [ite_eq_right hlow, ite_eq_right hhigh,
           sum_Ico_ite_zero w _ (fun k hk ↦ by have := (Finset.mem_Ico.mp hk).2; omega),
@@ -401,26 +410,29 @@ private lemma tauEntry_eq_indicator_sum {m : ℕ} (w : ℕ → ℝ) (j l : Fin m
   linarith
 
 private lemma sum_fin_ite_signed {m : ℕ} (s : ℤ → ℝ) (a : ℤ) (c : Fin m → ℤ)
-    (hs_neg : ∀ l : Fin m, s (c l) = -s (l.1 + 1))
+    (hs_neg : ∀ l : Fin m, s (c l) = -s (l.val + 1))
     (hc_disj : ∀ l : Fin m, c l ≤ 0 ∨ (m : ℤ) + 1 ≤ c l) :
-    (∀ l₀ : Fin m, a = (l₀.1 + 1 : ℤ) → ∑ l : Fin m,
-        (if a = (l.1 + 1 : ℤ) then (1 : ℝ) else if a = c l then -1 else 0) * s (l.1 + 1) = s a) ∧
+    (∀ l₀ : Fin m, a = (l₀.val + 1 : ℤ) → ∑ l : Fin m,
+        (if a = (l.val + 1 : ℤ) then (1 : ℝ) else if a = c l then -1 else 0) * s (l.val + 1) =
+            s a) ∧
     (∀ l₀ : Fin m, a = c l₀ → (∀ l : Fin m, c l = c l₀ → l = l₀) → ∑ l : Fin m,
-        (if a = (l.1 + 1 : ℤ) then (1 : ℝ) else if a = c l then -1 else 0) * s (l.1 + 1) = s a) ∧
-    (s a = 0 → (∀ l : Fin m, a ≠ (l.1 + 1 : ℤ)) → (∀ l : Fin m, a ≠ c l) → ∑ l : Fin m,
-      (if a = (l.1 + 1 : ℤ) then (1 : ℝ) else if a = c l then -1 else 0) * s (l.1 + 1) = s a) := by
+        (if a = (l.val + 1 : ℤ) then (1 : ℝ) else if a = c l then -1 else 0) * s (l.val + 1) =
+            s a) ∧
+    (s a = 0 → (∀ l : Fin m, a ≠ (l.val + 1 : ℤ)) → (∀ l : Fin m, a ≠ c l) → ∑ l : Fin m,
+      (if a = (l.val + 1 : ℤ) then (1 : ℝ) else if a = c l then -1 else 0) * s (l.val + 1) =
+          s a) := by
   refine ⟨fun l₀ ha ↦ ?_, fun l₀ ha hinj ↦ ?_, fun hsa h1 h2 ↦ ?_⟩
   · rw [Finset.sum_eq_single l₀]
     · simp [ha]
     · intro l _ hl; have := fun h ↦ hl (Fin.ext (by exact_mod_cast h))
-      have := l.2; have := l₀.2; rcases hc_disj l with _ | _ <;>
+      have := l.isLt; have := l₀.isLt; rcases hc_disj l with _ | _ <;>
         rw [ite_eq_right (fun h ↦ by omega), ite_eq_right (fun h ↦ by omega), zero_mul]
     · intro h; exact absurd (Finset.mem_univ l₀) h
   · rw [Finset.sum_eq_single l₀]
-    · have := l₀.2; have hneq : a ≠ (l₀.1 + 1 : ℤ) := by rcases hc_disj l₀ with _ | _ <;> omega
+    · have := l₀.isLt; have hneq : a ≠ (l₀.val + 1 : ℤ) := by rcases hc_disj l₀ with _ | _ <;> omega
       rw [ite_eq_right hneq, ite_eq_left ha, neg_one_mul, ← hs_neg l₀, ← ha]
-    · intro l _ hl; have := l.2; have hne_c : a ≠ c l := fun h ↦ hl (hinj l (ha ▸ h.symm))
-      have hneq : a ≠ (l.1 + 1 : ℤ) := by rcases hc_disj l₀ with _ | _ <;> omega
+    · intro l _ hl; have := l.isLt; have hne_c : a ≠ c l := fun h ↦ hl (hinj l (ha ▸ h.symm))
+      have hneq : a ≠ (l.val + 1 : ℤ) := by rcases hc_disj l₀ with _ | _ <;> omega
       rw [ite_eq_right hneq, ite_eq_right hne_c, zero_mul]
     · intro h; exact absurd (Finset.mem_univ l₀) h
   · rw [hsa]
@@ -431,83 +443,84 @@ private lemma sum_fin_ite_signed {m : ℕ} (s : ℤ → ℝ) (a : ℤ) (c : Fin 
 theorem tauMatrix_mul_sineTransform (m : ℕ) (w : ℕ → ℝ) :
     tauMatrix m w * sineTransform m = sineTransform m * diagonal (tauEigenvalues m w) := by
   ext j i; rw [Matrix.mul_apply, Matrix.mul_diagonal]
-  set θ : ℝ := Real.pi * (i.1 + 1 : ℝ) / (m + 1 : ℝ)
+  set θ : ℝ := Real.pi * (i.val + 1 : ℝ) / (m + 1 : ℝ)
   let s : ℤ → ℝ := fun r ↦ Real.sin ((r : ℝ) * θ)
   have hs0 : s 0 = 0 := by simp [s]
   have hsneg : ∀ r : ℤ, s (-r) = -s r := fun r ↦ by simp [s, Real.sin_neg]
   have hm1 : (m + 1 : ℝ) ≠ 0 := by positivity
   have hsm1 : s ((m : ℤ) + 1) = 0 := by
-    have hang : (((m : ℤ) + 1 : ℤ) : ℝ) * θ = ((i.1 + 1 : ℕ) : ℝ) * Real.pi := by
+    have hang : (((m : ℤ) + 1 : ℤ) : ℝ) * θ = ((i.val + 1 : ℕ) : ℝ) * Real.pi := by
       simp only [θ]; push_cast; field_simp
     simp only [s, hang, Real.sin_nat_mul_pi]
   have hsrefl : ∀ r : ℤ, s (2 * ((m : ℤ) + 1) - r) = -s r := fun r ↦ by
     have hang : ((2 * ((m : ℤ) + 1) - r : ℤ) : ℝ) * θ =
-        ((2 * (i.1 + 1) : ℕ) : ℝ) * Real.pi - (r : ℝ) * θ := by
+        ((2 * (i.val + 1) : ℕ) : ℝ) * Real.pi - (r : ℝ) * θ := by
       simp only [θ]; push_cast; field_simp
     simp only [s, hang, Real.sin_sub, Real.sin_nat_mul_pi, Real.cos_nat_mul_pi]
     rw [pow_mul, neg_one_sq, one_pow]; ring
-  have hs_sub : ∀ k ∈ Finset.Ico 1 m, s ((j.1 + 1 : ℤ) - k) =
-      ∑ l : Fin m, (if (j.1 + 1 : ℤ) - k = l.1 + 1 then (1 : ℝ)
-        else if (j.1 + 1 : ℤ) - k = -(l.1 + 1 : ℤ) then -1 else 0) * s (l.1 + 1) := by
-    intro k hk; have := (Finset.mem_Ico.mp hk).1; have := (Finset.mem_Ico.mp hk).2; have := j.2
-    have hS := sum_fin_ite_signed s ((j.1 + 1 : ℤ) - k) (fun l : Fin m ↦ -(l.1 + 1 : ℤ))
+  have hs_sub : ∀ k ∈ Finset.Ico 1 m, s ((j.val + 1 : ℤ) - k) =
+      ∑ l : Fin m, (if (j.val + 1 : ℤ) - k = l.val + 1 then (1 : ℝ)
+        else if (j.val + 1 : ℤ) - k = -(l.val + 1 : ℤ) then -1 else 0) * s (l.val + 1) := by
+    intro k hk; have := (Finset.mem_Ico.mp hk).1; have := (Finset.mem_Ico.mp hk).2; have := j.isLt
+    have hS := sum_fin_ite_signed s ((j.val + 1 : ℤ) - k) (fun l : Fin m ↦ -(l.val + 1 : ℤ))
       (fun _ ↦ hsneg _) (fun _ ↦ Or.inl (by omega))
-    rcases lt_trichotomy ((j.1 + 1 : ℤ) - k) 0 with hneg | hzero | hpos
-    · exact (hS.2.1 ⟨k - (j.1 + 1) - 1, by omega⟩ (by simp; omega)
+    rcases lt_trichotomy ((j.val + 1 : ℤ) - k) 0 with hneg | hzero | hpos
+    · exact (hS.2.1 ⟨k - (j.val + 1) - 1, by omega⟩ (by simp; omega)
         (fun l hl ↦ Fin.ext (by omega))).symm
     · exact (hS.2.2 (hzero ▸ hs0) (fun _ ↦ by omega) (fun _ ↦ by omega)).symm
-    · exact (hS.1 ⟨j.1 + 1 - k - 1, by omega⟩ (by simp; omega)).symm
-  have hs_add : ∀ k ∈ Finset.Ico 1 m, s ((j.1 + 1 : ℤ) + k) =
-      ∑ l : Fin m, (if (j.1 + 1 : ℤ) + k = l.1 + 1 then (1 : ℝ)
-        else if (j.1 + 1 : ℤ) + k = 2 * ((m : ℤ) + 1) - (l.1 + 1 : ℤ) then -1 else 0) *
-          s (l.1 + 1) := by
-    intro k hk; have := (Finset.mem_Ico.mp hk).1; have := (Finset.mem_Ico.mp hk).2; have := j.2
-    have hS := sum_fin_ite_signed s ((j.1 + 1 : ℤ) + k)
-      (fun l : Fin m ↦ 2 * ((m : ℤ) + 1) - (l.1 + 1 : ℤ))
-      (fun _ ↦ hsrefl _) (fun l ↦ Or.inr (by have := l.2; omega))
-    rcases lt_trichotomy ((j.1 + 1 : ℤ) + k) ((m : ℤ) + 1) with hlt | heq | hgt
-    · exact (hS.1 ⟨j.1 + k, by omega⟩ (by push_cast; ring)).symm
-    · exact (hS.2.2 (heq ▸ hsm1) (fun l ↦ by have := l.2; omega)
-        (fun l ↦ by have := l.2; omega)).symm
-    · exact (hS.2.1 ⟨2 * m + 1 - (j.1 + 1 + k), by omega⟩ (by simp; omega)
+    · exact (hS.1 ⟨j.val + 1 - k - 1, by omega⟩ (by simp; omega)).symm
+  have hs_add : ∀ k ∈ Finset.Ico 1 m, s ((j.val + 1 : ℤ) + k) =
+      ∑ l : Fin m, (if (j.val + 1 : ℤ) + k = l.val + 1 then (1 : ℝ)
+        else if (j.val + 1 : ℤ) + k = 2 * ((m : ℤ) + 1) - (l.val + 1 : ℤ) then -1 else 0) *
+          s (l.val + 1) := by
+    intro k hk; have := (Finset.mem_Ico.mp hk).1; have := (Finset.mem_Ico.mp hk).2; have := j.isLt
+    have hS := sum_fin_ite_signed s ((j.val + 1 : ℤ) + k)
+      (fun l : Fin m ↦ 2 * ((m : ℤ) + 1) - (l.val + 1 : ℤ))
+      (fun _ ↦ hsrefl _) (fun l ↦ Or.inr (by have := l.isLt; omega))
+    rcases lt_trichotomy ((j.val + 1 : ℤ) + k) ((m : ℤ) + 1) with hlt | heq | hgt
+    · exact (hS.1 ⟨j.val + k, by omega⟩ (by push_cast; ring)).symm
+    · exact (hS.2.2 (heq ▸ hsm1) (fun l ↦ by have := l.isLt; omega)
+        (fun l ↦ by have := l.isLt; omega)).symm
+    · exact (hS.2.1 ⟨2 * m + 1 - (j.val + 1 + k), by omega⟩ (by simp; omega)
         (fun l hl ↦ Fin.ext (by omega))).symm
   have htrig : ∀ k : ℕ,
-      2 * s (j.1 + 1 : ℤ) * Real.cos (Real.pi * (i.1 + 1 : ℝ) * k / (m + 1 : ℝ)) =
-        s ((j.1 + 1 : ℤ) - k) + s ((j.1 + 1 : ℤ) + k) := fun k ↦ by
-    simp only [s, show (((j.1 + 1 : ℤ) - k : ℤ) : ℝ) * θ = ((j.1 + 1 : ℤ) : ℝ) * θ - (k : ℝ) * θ by
+      2 * s (j.val + 1 : ℤ) * Real.cos (Real.pi * (i.val + 1 : ℝ) * k / (m + 1 : ℝ)) =
+        s ((j.val + 1 : ℤ) - k) + s ((j.val + 1 : ℤ) + k) := fun k ↦ by
+    simp only [s, show (((j.val + 1 : ℤ) - k : ℤ) : ℝ) * θ =
+        ((j.val + 1 : ℤ) : ℝ) * θ - (k : ℝ) * θ by
         push_cast; ring,
-      show (((j.1 + 1 : ℤ) + k : ℤ) : ℝ) * θ = ((j.1 + 1 : ℤ) : ℝ) * θ + (k : ℝ) * θ by
+      show (((j.val + 1 : ℤ) + k : ℤ) : ℝ) * θ = ((j.val + 1 : ℤ) : ℝ) * θ + (k : ℝ) * θ by
         push_cast; ring,
-      show Real.pi * (i.1 + 1 : ℝ) * k / (m + 1 : ℝ) = (k : ℝ) * θ by simp only [θ]; ring,
+      show Real.pi * (i.val + 1 : ℝ) * k / (m + 1 : ℝ) = (k : ℝ) * θ by simp only [θ]; ring,
       Real.sin_sub, Real.sin_add]; ring
-  have hsum_eq : s (j.1 + 1 : ℤ) * tauEigenvalues m w i =
-      ∑ l : Fin m, tauMatrix m w j l * s (l.1 + 1 : ℤ) := by
-    calc s (j.1 + 1 : ℤ) * tauEigenvalues m w i
-        = w 0 * s (j.1 + 1 : ℤ) + ∑ k ∈ Finset.Ico 1 m,
-            w k * (s ((j.1 + 1 : ℤ) - k) + s ((j.1 + 1 : ℤ) + k)) := by
+  have hsum_eq : s (j.val + 1 : ℤ) * tauEigenvalues m w i =
+      ∑ l : Fin m, tauMatrix m w j l * s (l.val + 1 : ℤ) := by
+    calc s (j.val + 1 : ℤ) * tauEigenvalues m w i
+        = w 0 * s (j.val + 1 : ℤ) + ∑ k ∈ Finset.Ico 1 m,
+            w k * (s ((j.val + 1 : ℤ) - k) + s ((j.val + 1 : ℤ) + k)) := by
           rw [tauEigenvalues_apply, mul_add, ← mul_assoc, Finset.mul_sum]
           refine congrArg₂ (· + ·) (mul_comm _ _) (Finset.sum_congr rfl fun k _ ↦ ?_)
           linear_combination w k * htrig k
-      _ = (∑ l : Fin m, (if l = j then w 0 else 0) * s (l.1 + 1 : ℤ)) +
+      _ = (∑ l : Fin m, (if l = j then w 0 else 0) * s (l.val + 1 : ℤ)) +
             ∑ k ∈ Finset.Ico 1 m, ∑ l : Fin m, w k *
-              ((if (j.1 + 1 : ℤ) - k = l.1 + 1 then (1 : ℝ)
-                else if (j.1 + 1 : ℤ) - k = -(l.1 + 1 : ℤ) then -1 else 0) +
-              (if (j.1 + 1 : ℤ) + k = l.1 + 1 then (1 : ℝ)
-                else if (j.1 + 1 : ℤ) + k = 2 * ((m : ℤ) + 1) - (l.1 + 1 : ℤ)
-                  then -1 else 0)) * s (l.1 + 1 : ℤ) := by
+              ((if (j.val + 1 : ℤ) - k = l.val + 1 then (1 : ℝ)
+                else if (j.val + 1 : ℤ) - k = -(l.val + 1 : ℤ) then -1 else 0) +
+              (if (j.val + 1 : ℤ) + k = l.val + 1 then (1 : ℝ)
+                else if (j.val + 1 : ℤ) + k = 2 * ((m : ℤ) + 1) - (l.val + 1 : ℤ)
+                  then -1 else 0)) * s (l.val + 1 : ℤ) := by
           refine congrArg₂ (· + ·) (by simp [Finset.sum_ite_eq'])
             (Finset.sum_congr rfl fun k hk ↦ ?_)
           rw [hs_sub k hk, hs_add k hk, ← Finset.sum_add_distrib, Finset.mul_sum]
           exact Finset.sum_congr rfl fun _ _ ↦ by ring
-      _ = ∑ l : Fin m, tauMatrix m w j l * s (l.1 + 1 : ℤ) := by
+      _ = ∑ l : Fin m, tauMatrix m w j l * s (l.val + 1 : ℤ) := by
           rw [Finset.sum_comm, ← Finset.sum_add_distrib]
           exact Finset.sum_congr rfl fun _ _ ↦ by
             rw [← Finset.sum_mul, ← add_mul, tauEntry_eq_indicator_sum]
   have hsine_apply : ∀ l : Fin m,
-      sineTransform m l i = Real.sqrt (2 / (m + 1 : ℝ)) * s (l.1 + 1 : ℤ) := fun l ↦ by
+      sineTransform m l i = Real.sqrt (2 / (m + 1 : ℝ)) * s (l.val + 1 : ℤ) := fun l ↦ by
     simp only [sineTransform_apply, s, θ]; congr 2; push_cast; ring
   calc ∑ l : Fin m, tauMatrix m w j l * sineTransform m l i
-      = Real.sqrt (2 / (m + 1 : ℝ)) * ∑ l : Fin m, tauMatrix m w j l * s (l.1 + 1 : ℤ) := by
+      = Real.sqrt (2 / (m + 1 : ℝ)) * ∑ l : Fin m, tauMatrix m w j l * s (l.val + 1 : ℤ) := by
         rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun l _ ↦ by rw [hsine_apply l]; ring
     _ = sineTransform m j i * tauEigenvalues m w i := by rw [← hsum_eq, hsine_apply j]; ring
 
@@ -879,14 +892,14 @@ theorem tauMatrix_indefinite_fin_four_witness :
   have h0 : tauEigenvalues 4 w 0 < 0 := by
     rw [tauEigenvalues_apply, hIco4, Finset.sum_insert (by decide), Finset.sum_pair (by decide),
       show w 0 = 1 from rfl, show w 1 = -2 from rfl, show w 2 = -(1 / 4) from rfl,
-      show w 3 = 0 from rfl, show ((0 : Fin 4).1 : ℝ) = 0 by simp]; push_cast
+      show w 3 = 0 from rfl, show ((0 : Fin 4).val : ℝ) = 0 by simp]; push_cast
     rw [show Real.pi * (0 + 1 : ℝ) * 1 / (4 + 1 : ℝ) = Real.pi / 5 by ring,
       show Real.pi * (0 + 1 : ℝ) * 2 / (4 + 1 : ℝ) = 2 * Real.pi / 5 by ring]
     linarith [(abs_le.mp (Real.abs_cos_le_one (2 * Real.pi / 5))).1]
   have h3 : 0 < tauEigenvalues 4 w 3 := by
     rw [tauEigenvalues_apply, hIco4, Finset.sum_insert (by decide), Finset.sum_pair (by decide),
       show w 0 = 1 from rfl, show w 1 = -2 from rfl, show w 2 = -(1 / 4) from rfl,
-      show w 3 = 0 from rfl, show ((3 : Fin 4).1 : ℝ) = 3 by simp]; push_cast
+      show w 3 = 0 from rfl, show ((3 : Fin 4).val : ℝ) = 3 by simp]; push_cast
     rw [show Real.pi * (3 + 1 : ℝ) * 1 / (4 + 1 : ℝ) = 4 * Real.pi / 5 by ring,
       show Real.pi * (3 + 1 : ℝ) * 2 / (4 + 1 : ℝ) = 8 * Real.pi / 5 by ring, hcos4]
     linarith [(abs_le.mp (Real.abs_cos_le_one (8 * Real.pi / 5))).2]

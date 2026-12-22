@@ -8,7 +8,7 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
-import TauCeti.MeasureTheory.Function.L1Space.Dual
+import TauCeti.MeasureTheory.Function.Lp.Dual
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -48,6 +48,11 @@ Hardy space theory in `PaperLib.Analysis.Fourier.CompactAbelianHardy`, this modu
   `CompactAbelianHardy.hankelOp_charToLinfty_least_inv`,
   `CompactAbelianHardy.exists_ne_zero_isCompactOperator_hankelOp_iff`,
   `CompactAbelianHardy.circle_compact_hankel_witness`
+
+## References
+
+* A. R. Mirotin, *$\mu$-Hankel Operators on Compact Abelian Groups*, arXiv:2208.06215 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -134,7 +139,7 @@ theorem norm_hankelOp_le (φ : Lp ℂ ∞ (TauCeti.haarProb G)) : ‖hankelOp G 
         (φ • (f : Lp ℂ 2 (TauCeti.haarProb G)))‖
       ≤ ‖φ • (f : Lp ℂ 2 (TauCeti.haarProb G))‖ :=
         (negHardySubmodule G).norm_orthogonalProjectionOnto_apply_le _
-    _ ≤ ‖φ‖ * ‖(f : Lp ℂ 2 (TauCeti.haarProb G))‖ := Lp.norm_smul_le φ f.1
+    _ ≤ ‖φ‖ * ‖(f : Lp ℂ 2 (TauCeti.haarProb G))‖ := Lp.norm_smul_le φ f.val
     _ = ‖φ‖ * ‖f‖ := by rw [norm_coe]
 
 variable (G) in
@@ -215,14 +220,14 @@ variable [IsOrderedMonoid (PontryaginDual G)]
 theorem inner_negHardyBasis_hankelOp_hardyBasis (φ : Lp ℂ ∞ (TauCeti.haarProb G))
     (ξ : {ξ : PontryaginDual G // 1 < ξ}) (χ : positiveCone G) :
     ⟪negHardyBasis G ξ, hankelOp G φ (hardyBasis G χ)⟫_ℂ =
-      PontryaginDual.fourierCoeff (φ : G → ℂ) (χ.1 * ξ.1)⁻¹ := by
+      PontryaginDual.fourierCoeff (φ : G → ℂ) (χ.val * ξ.val)⁻¹ := by
   rw [hankelOp_apply, ← Lp.multiplicationOperator_apply, projMinus_def,
     Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left, coe_negHardyBasis, coe_hardyBasis,
     L2.inner_def, PontryaginDual.fourierCoeff_def]
   refine integral_congr_ae ?_
-  filter_upwards [PontryaginDual.coeFn_toLp ξ.1⁻¹,
-    Lp.multiplicationOperator_ae φ (PontryaginDual.toLp χ.1),
-    PontryaginDual.coeFn_toLp χ.1] with g hξ hm hχ
+  filter_upwards [PontryaginDual.coeFn_toLp ξ.val⁻¹,
+    Lp.multiplicationOperator_ae φ (PontryaginDual.toLp χ.val),
+    PontryaginDual.coeFn_toLp χ.val] with g hξ hm hχ
   rw [RCLike.inner_apply, hξ, hm, smul_eq_mul, hχ]
   simp only [PontryaginDual.mul_apply, PontryaginDual.inv_apply, Circle.coe_mul,
     Circle.coe_inv_eq_conj, ← Complex.star_def, star_mul, star_star]
@@ -235,16 +240,17 @@ theorem hankelOp_eq_zero_iff (φ : Lp ℂ ∞ (TauCeti.haarProb G)) :
   · intro hφ
     rw [mem_hInftySubmodule_iff]
     intro η hη
-    have hinv : 1 < η⁻¹ := one_lt_inv'.mpr hη
+    have hinv : 1 < η⁻¹ := one_lt_inv.mpr hη
     have h0 := congrArg (fun T ↦ ⟪negHardyBasis G ⟨η⁻¹, hinv⟩, T (hardyBasis G 1)⟫_ℂ) hφ
     rw [zero_apply, inner_zero_right, inner_negHardyBasis_hankelOp_hardyBasis] at h0
     simpa using h0
   · intro hφ
     refine (hardyBasis G).ext_inner_apply (negHardyBasis G) fun ξ χ ↦ ?_
     rw [zero_apply, inner_zero_right, inner_negHardyBasis_hankelOp_hardyBasis]
-    have hgt : 1 < χ.1 * ξ.1 :=
-      lt_of_lt_of_le ξ.2 (le_mul_of_one_le_left' ((mem_positiveCone_iff G _).mp χ.2))
-    exact (mem_hInftySubmodule_iff φ).mp hφ (χ.1 * ξ.1)⁻¹ (inv_lt_one_iff_one_lt.mpr hgt)
+    have hgt : 1 < χ.val * ξ.val :=
+      lt_of_lt_of_le ξ.property
+        (le_mul_of_one_le_left' ((mem_positiveCone_iff G _).mp χ.property))
+    exact (mem_hInftySubmodule_iff φ).mp hφ (χ.val * ξ.val)⁻¹ (inv_lt_one_iff_one_lt.mpr hgt)
 
 /-- Two bounded symbols induce the same Hankel operator iff their difference lies in
 `hInftySubmodule G`. -/
@@ -262,13 +268,13 @@ theorem hankelOp_eq_of_sub_mem_hInfty {φ₁ φ₂ : Lp ℂ ∞ (TauCeti.haarPro
 for every $\chi \in \widehat{G}_+$. -/
 def IsHankelEq (H : HardySpace G →L[ℂ] NegHardySpace G) : Prop :=
   ∀ χ : positiveCone G,
-    H ∘L posShift χ = projMinus G ∘L bilateralShift χ.1 ∘L (negHardySubmodule G).subtypeL ∘L H
+    H ∘L posShift χ = projMinus G ∘L bilateralShift χ.val ∘L (negHardySubmodule G).subtypeL ∘L H
 
 /-- Definitional unfolding of `IsHankelEq`. -/
 theorem isHankelEq_def (H : HardySpace G →L[ℂ] NegHardySpace G) :
     IsHankelEq H ↔ ∀ χ : positiveCone G,
       H ∘L posShift χ =
-        projMinus G ∘L bilateralShift χ.1 ∘L (negHardySubmodule G).subtypeL ∘L H := by
+        projMinus G ∘L bilateralShift χ.val ∘L (negHardySubmodule G).subtypeL ∘L H := by
   rfl
 
 /-- Every Hankel operator `hankelOp G φ` satisfies the Hankel equation `IsHankelEq`. -/
@@ -278,7 +284,7 @@ theorem isHankelEq_hankelOp (φ : Lp ℂ ∞ (TauCeti.haarProb G)) :
   refine (hardyBasis G).ext_inner_apply (negHardyBasis G) fun ξ ψ ↦ ?_
   rw [ContinuousLinearMap.comp_apply, posShift_hardyBasis,
     inner_negHardyBasis_hankelOp_hardyBasis]
-  have hadj : (projMinus G ∘L bilateralShift χ.1 ∘L (negHardySubmodule G).subtypeL ∘L
+  have hadj : (projMinus G ∘L bilateralShift χ.val ∘L (negHardySubmodule G).subtypeL ∘L
         hankelOp G φ) (hardyBasis G ψ) =
       (ContinuousLinearMap.adjoint (negShift χ)) (hankelOp G φ (hardyBasis G ψ)) := by
     rw [adjoint_negShift χ]
@@ -289,7 +295,7 @@ theorem isHankelEq_hankelOp (φ : Lp ℂ ∞ (TauCeti.haarProb G)) :
   rw [Submonoid.coe_mul]
   dsimp only
   rw [mul_assoc]
-  exact mul_left_comm χ.1 ψ.1 ξ.1
+  exact mul_left_comm χ.val ψ.val ξ.val
 
 end OrderedMonoid
 
@@ -335,9 +341,10 @@ private lemma hardyMultOp_hardyBasis {Ψ : Lp ℂ ∞ (TauCeti.haarProb G)}
   apply Subtype.ext
   rw [coe_hardyMultOp_apply, coe_posShift_apply, coe_hardyBasis, bilateralShift_def]
   apply Lp.ext
-  filter_upwards [Lp.multiplicationOperator_ae Ψ (PontryaginDual.toLp χ.1),
-    PontryaginDual.coeFn_toLp χ.1, Lp.multiplicationOperator_ae (charToLinfty χ.1) (toLp2OfInfty Ψ),
-    coeFn_charToLinfty χ.1, coeFn_toLp2OfInfty Ψ] with g h1 h2 h3 h4 h5
+  filter_upwards [Lp.multiplicationOperator_ae Ψ (PontryaginDual.toLp χ.val),
+    PontryaginDual.coeFn_toLp χ.val,
+    Lp.multiplicationOperator_ae (charToLinfty χ.val) (toLp2OfInfty Ψ),
+    coeFn_charToLinfty χ.val, coeFn_toLp2OfInfty Ψ] with g h1 h2 h3 h4 h5
   rw [h1, smul_eq_mul, h2, h3, smul_eq_mul, h4, h5, mul_comm]
 
 private lemma hardyMultOp_toLp2OfInfty_eq_one {Φ Ψ : Lp ℂ ∞ (TauCeti.haarProb G)}
@@ -393,16 +400,16 @@ private lemma integral_char_mul_hInfty_hankel_eq {H : HardySpace G →L[ℂ] Neg
     have hleft : ∫ g : G, (η g : ℂ) * ((hardyBasis G χ : Lp ℂ 2 μ) : G → ℂ) g *
           ((H u : Lp ℂ 2 μ) : G → ℂ) g ∂μ =
         ⟪negHardyBasis G ⟨η, hη⟩,
-          projMinus G (bilateralShift χ.1 ((H u : NegHardySpace G) : Lp ℂ 2 μ))⟫_ℂ := by
+          projMinus G (bilateralShift χ.val ((H u : NegHardySpace G) : Lp ℂ 2 μ))⟫_ℂ := by
       rw [projMinus_def, Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left,
         coe_negHardyBasis, L2.inner_def, coe_hardyBasis]
       refine integral_congr_ae ?_
-      filter_upwards [PontryaginDual.coeFn_toLp η⁻¹, coeFn_bilateralShift χ.1 (H u : Lp ℂ 2 μ),
-        PontryaginDual.coeFn_toLp χ.1] with g hηinv hb hχ
+      filter_upwards [PontryaginDual.coeFn_toLp η⁻¹, coeFn_bilateralShift χ.val (H u : Lp ℂ 2 μ),
+        PontryaginDual.coeFn_toLp χ.val] with g hηinv hb hχ
       rw [RCLike.inner_apply, ← Complex.star_def, hηinv, hb, hχ, PontryaginDual.inv_apply,
         Circle.coe_inv_eq_conj, ← Complex.star_def, star_star]
       ring
-    have hright : projMinus G (bilateralShift χ.1 ((H u : NegHardySpace G) : Lp ℂ 2 μ)) =
+    have hright : projMinus G (bilateralShift χ.val ((H u : NegHardySpace G) : Lp ℂ 2 μ)) =
         H (hardyMultOp hΨ (hardyBasis G χ)) := by
       have hcomm := congrArg (fun T ↦ T u) (hH χ)
       rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
@@ -475,11 +482,11 @@ private lemma integral_trigPoly_mul_hInfty_hankel_eq {H : HardySpace G →L[ℂ]
     have hL : (fun g : G ↦ (q₁ + q₂) g * (Φ : G → ℂ) g * ((H u : NegHardySpace G) : G → ℂ) g) =
         fun g : G ↦ q₁ g * ((Φ : G → ℂ) g * ((H u : NegHardySpace G) : G → ℂ) g) +
           q₂ g * ((Φ : G → ℂ) g * ((H u : NegHardySpace G) : G → ℂ) g) :=
-      funext fun g ↦ by simp only [ContinuousMap.add_apply]; ring
+      funext fun g ↦ by simp only [add_apply]; ring
     have hR : (fun g : G ↦ (q₁ + q₂) g * ((H (hardyBasis G 1) : NegHardySpace G) : G → ℂ) g) =
         fun g : G ↦ q₁ g * ((H (hardyBasis G 1) : NegHardySpace G) : G → ℂ) g +
           q₂ g * ((H (hardyBasis G 1) : NegHardySpace G) : G → ℂ) g :=
-      funext fun g ↦ by simp only [ContinuousMap.add_apply]; ring
+      funext fun g ↦ by simp only [add_apply]; ring
     rw [hL, hR, integral_add hi₁ hi₂, integral_add hj₁ hj₂]
     have hq₁' : ∫ g : G, q₁ g * ((Φ : G → ℂ) g * ((H u : NegHardySpace G) : G → ℂ) g) ∂μ =
         ∫ g : G, q₁ g * (Φ : G → ℂ) g * ((H u : NegHardySpace G) : G → ℂ) g ∂μ := by
@@ -491,10 +498,10 @@ private lemma integral_trigPoly_mul_hInfty_hankel_eq {H : HardySpace G →L[ℂ]
   · intro c q _ hq
     have hL : (fun g : G ↦ (c • q) g * (Φ : G → ℂ) g * ((H u : NegHardySpace G) : G → ℂ) g) =
         fun g : G ↦ c * (q g * (Φ : G → ℂ) g * ((H u : NegHardySpace G) : G → ℂ) g) :=
-      funext fun g ↦ by simp only [ContinuousMap.smul_apply, smul_eq_mul]; ring
+      funext fun g ↦ by simp only [smul_apply, smul_eq_mul]; ring
     have hR : (fun g : G ↦ (c • q) g * ((H (hardyBasis G 1) : NegHardySpace G) : G → ℂ) g) =
         fun g : G ↦ c * (q g * ((H (hardyBasis G 1) : NegHardySpace G) : G → ℂ) g) :=
-      funext fun g ↦ by simp only [ContinuousMap.smul_apply, smul_eq_mul]; ring
+      funext fun g ↦ by simp only [smul_apply, smul_eq_mul]; ring
     rw [hL, hR, integral_const_mul, integral_const_mul, hq]
 
 private lemma norm_integral_strictPosTrigPoly_mul_le (H : HardySpace G →L[ℂ] NegHardySpace G)
@@ -593,63 +600,65 @@ theorem exists_hankelOp_eq_of_hankelEq {H : HardySpace G →L[ℂ] NegHardySpace
   let ι₁ : C(G, ℂ) →L[ℂ] Lp ℂ 1 μ := ContinuousMap.toLp 1 μ ℂ
   let S₁ : Submodule ℂ (Lp ℂ 1 μ) := (strictPosTrigPoly G).map ι₁.toLinearMap
   let h₁ : Lp ℂ 2 μ := (H (hardyBasis G 1) : Lp ℂ 2 μ)
-  have hmem2 : ∀ f : S₁, MemLp (f.1 : G → ℂ) 2 μ := fun ⟨f, hf⟩ ↦ by
+  have hmem2 : ∀ f : S₁, MemLp (f.val : G → ℂ) 2 μ := fun ⟨f, hf⟩ ↦ by
     obtain ⟨p, -, rfl⟩ := Submodule.mem_map.mp hf
     have hae : (ι₁ p : G → ℂ) =ᵐ[μ] (ContinuousMap.toLp 2 μ ℂ p : G → ℂ) :=
       (ContinuousMap.coeFn_toLp (E := ℂ) (p := 1) (𝕜 := ℂ) μ p).trans
         (ContinuousMap.coeFn_toLp (E := ℂ) (p := 2) (𝕜 := ℂ) μ p).symm
     exact (Lp.memLp (ContinuousMap.toLp 2 μ ℂ p)).ae_eq hae.symm
   let Λ₀ : S₁ →ₗ[ℂ] ℂ :=
-    { toFun := fun f ↦ ∫ g : G, (f.1 : G → ℂ) g * h₁ g ∂μ
+    { toFun := fun f ↦ ∫ g : G, (f.val : G → ℂ) g * h₁ g ∂μ
       map_add' := fun f₁ f₂ ↦ by
-        have hi₁ : Integrable (fun g : G ↦ (f₁.1 : G → ℂ) g * h₁ g) μ :=
+        have hi₁ : Integrable (fun g : G ↦ (f₁.val : G → ℂ) g * h₁ g) μ :=
           (hmem2 f₁).integrable_mul (Lp.memLp h₁)
-        have hi₂ : Integrable (fun g : G ↦ (f₂.1 : G → ℂ) g * h₁ g) μ :=
+        have hi₂ : Integrable (fun g : G ↦ (f₂.val : G → ℂ) g * h₁ g) μ :=
           (hmem2 f₂).integrable_mul (Lp.memLp h₁)
-        calc ∫ g : G, ((f₁.1 + f₂.1 : Lp ℂ 1 μ) : G → ℂ) g * h₁ g ∂μ
-            = ∫ g : G, ((f₁.1 : G → ℂ) g * h₁ g + (f₂.1 : G → ℂ) g * h₁ g) ∂μ :=
-              integral_congr_ae <| (Lp.coeFn_add f₁.1 f₂.1).mono fun g hg ↦ by
+        calc ∫ g : G, ((f₁.val + f₂.val : Lp ℂ 1 μ) : G → ℂ) g * h₁ g ∂μ
+            = ∫ g : G, ((f₁.val : G → ℂ) g * h₁ g + (f₂.val : G → ℂ) g * h₁ g) ∂μ :=
+              integral_congr_ae <| (Lp.coeFn_add f₁.val f₂.val).mono fun g hg ↦ by
                 dsimp only; rw [hg, Pi.add_apply, add_mul]
-          _ = (∫ g : G, (f₁.1 : G → ℂ) g * h₁ g ∂μ) +
-              (∫ g : G, (f₂.1 : G → ℂ) g * h₁ g ∂μ) := integral_add hi₁ hi₂
+          _ = (∫ g : G, (f₁.val : G → ℂ) g * h₁ g ∂μ) +
+              (∫ g : G, (f₂.val : G → ℂ) g * h₁ g ∂μ) := integral_add hi₁ hi₂
       map_smul' := fun c f ↦ by
-        calc ∫ g : G, ((c • f.1 : Lp ℂ 1 μ) : G → ℂ) g * h₁ g ∂μ
-            = ∫ g : G, c * ((f.1 : G → ℂ) g * h₁ g) ∂μ :=
-              integral_congr_ae <| (Lp.coeFn_smul c f.1).mono fun g hg ↦ by
+        calc ∫ g : G, ((c • f.val : Lp ℂ 1 μ) : G → ℂ) g * h₁ g ∂μ
+            = ∫ g : G, c * ((f.val : G → ℂ) g * h₁ g) ∂μ :=
+              integral_congr_ae <| (Lp.coeFn_smul c f.val).mono fun g hg ↦ by
                 dsimp only; rw [hg, Pi.smul_apply, smul_eq_mul, mul_assoc]
-          _ = c * ∫ g : G, (f.1 : G → ℂ) g * h₁ g ∂μ := integral_const_mul c _ }
+          _ = c * ∫ g : G, (f.val : G → ℂ) g * h₁ g ∂μ := integral_const_mul c _ }
   let Λ : StrongDual ℂ S₁ := LinearMap.mkContinuous Λ₀ ‖H‖ fun f ↦ by
-    obtain ⟨p, hp, hfp⟩ := Submodule.mem_map.mp f.2
-    have hae : (f.1 : G → ℂ) =ᵐ[μ] p := by
+    obtain ⟨p, hp, hfp⟩ := Submodule.mem_map.mp f.property
+    have hae : (f.val : G → ℂ) =ᵐ[μ] p := by
       rw [← hfp]
       exact ContinuousMap.coeFn_toLp (E := ℂ) (p := 1) (𝕜 := ℂ) μ p
-    have hcongr : ∫ g : G, (f.1 : G → ℂ) g * h₁ g ∂μ = ∫ g : G, p g * h₁ g ∂μ :=
+    have hcongr : ∫ g : G, (f.val : G → ℂ) g * h₁ g ∂μ = ∫ g : G, p g * h₁ g ∂μ :=
       integral_congr_ae (hae.mono fun g hg ↦ by dsimp only; rw [hg])
-    change ‖∫ g : G, (f.1 : G → ℂ) g * h₁ g ∂μ‖ ≤ ‖H‖ * ‖f‖
+    change ‖∫ g : G, (f.val : G → ℂ) g * h₁ g ∂μ‖ ≤ ‖H‖ * ‖f‖
     rw [hcongr, ← norm_coe, ← hfp]
     dsimp [ι₁]
     rw [norm_toLp_one_eq_integral p]
     exact norm_integral_strictPosTrigPoly_mul_le H hH hp
   obtain ⟨Λext, hΛext_eq, hΛext_norm⟩ := exists_extension_norm_eq S₁ Λ
-  let φ : Lp ℂ ∞ μ := (MeasureTheory.Lp.dualOneEquiv ℂ μ).symm Λext
+  let φ : Lp ℂ ∞ μ := (MeasureTheory.Lp.dualEquiv ℂ μ ∞ 1 ENNReal.one_ne_top).symm Λext
   refine ⟨φ, ?_, ?_⟩
   · refine (hardyBasis G).ext_inner_apply (negHardyBasis G) fun ξ χ ↦ ?_
-    have hη : 1 < χ.1 * ξ.1 :=
-      lt_of_lt_of_le ξ.2 (le_mul_of_one_le_left' ((mem_positiveCone_iff G _).mp χ.2))
-    let pη : C(G, ℂ) := PontryaginDual.toContinuousMap (χ.1 * ξ.1)
+    have hη : 1 < χ.val * ξ.val :=
+      lt_of_lt_of_le ξ.property
+        (le_mul_of_one_le_left' ((mem_positiveCone_iff G _).mp χ.property))
+    let pη : C(G, ℂ) := PontryaginDual.toContinuousMap (χ.val * ξ.val)
     have hpη_mem : ι₁ pη ∈ S₁ := Submodule.mem_map_of_mem <|
-      Submodule.subset_span ⟨χ.1 * ξ.1, hη, rfl⟩
+      Submodule.subset_span ⟨χ.val * ξ.val, hη, rfl⟩
     have hL : ⟪negHardyBasis G ξ, hankelOp G φ (hardyBasis G χ)⟫_ℂ =
         ∫ g : G, pη g * h₁ g ∂μ := by
       rw [inner_negHardyBasis_hankelOp_hardyBasis, PontryaginDual.fourierCoeff_def]
-      calc ∫ g : G, star (((χ.1 * ξ.1)⁻¹ : PontryaginDual G) g : ℂ) * (φ : G → ℂ) g ∂μ
+      calc ∫ g : G, star (((χ.val * ξ.val)⁻¹ : PontryaginDual G) g : ℂ) * (φ : G → ℂ) g ∂μ
           = ∫ g : G, (φ : G → ℂ) g * (ι₁ pη : G → ℂ) g ∂μ := by
             refine integral_congr_ae ?_
             filter_upwards [ContinuousMap.coeFn_toLp (E := ℂ) (p := 1) (𝕜 := ℂ) μ pη] with
               g hpg
             rw [hpg, PontryaginDual.inv_apply, Circle.coe_inv_eq_conj, ← Complex.star_def,
               star_star, PontryaginDual.toContinuousMap_apply, mul_comm]
-        _ = Λext (ι₁ pη) := MeasureTheory.Lp.integral_dualOneEquiv_symm_mul Λext (ι₁ pη)
+        _ = Λext (ι₁ pη) :=
+          MeasureTheory.Lp.integral_dualEquiv_symm_mul (p := ∞) ENNReal.one_ne_top Λext (ι₁ pη)
         _ = Λ ⟨ι₁ pη, hpη_mem⟩ := hΛext_eq ⟨ι₁ pη, hpη_mem⟩
         _ = ∫ g : G, pη g * h₁ g ∂μ := by
             change ∫ g : G, (ι₁ pη : G → ℂ) g * h₁ g ∂μ = _
@@ -670,12 +679,13 @@ theorem exists_hankelOp_eq_of_hankelEq {H : HardySpace G →L[ℂ] NegHardySpace
       rw [← hadj, ContinuousLinearMap.adjoint_inner_right, negShift_negHardyBasis,
         Submodule.coe_inner, coe_negHardyBasis, L2.inner_def]
       refine integral_congr_ae ?_
-      filter_upwards [PontryaginDual.coeFn_toLp (χ.1 * ξ.1)⁻¹] with g hinv
+      filter_upwards [PontryaginDual.coeFn_toLp (χ.val * ξ.val)⁻¹] with g hinv
       rw [RCLike.inner_apply, ← Complex.star_def, hinv, PontryaginDual.inv_apply,
         Circle.coe_inv_eq_conj, ← Complex.star_def, star_star,
         PontryaginDual.toContinuousMap_apply, mul_comm]
     rw [hL, hR]
-  · calc ‖φ‖ = ‖Λext‖ := (MeasureTheory.Lp.dualOneEquiv ℂ μ).symm.norm_map Λext
+  · calc ‖φ‖ = ‖Λext‖ :=
+          (MeasureTheory.Lp.dualEquiv ℂ μ ∞ 1 ENNReal.one_ne_top).symm.norm_map Λext
       _ = ‖Λ‖ := hΛext_norm
       _ ≤ ‖H‖ := LinearMap.mkContinuous_norm_le Λ₀ (norm_nonneg H) _
 
@@ -725,32 +735,32 @@ in `positiveCone G` lies strictly above every power `χ₁ ^ n` and forms a semi
 `positiveCone G`. -/
 theorem positiveCone_sdiff_powers_isIdeal {χ₁ : PontryaginDual G}
     (hχ₁ : IsLeast (strictPosCone G) χ₁) {χ : positiveCone G}
-    (hχ : χ.1 ∉ Set.range (fun n : ℕ ↦ χ₁ ^ n)) :
-    (∀ n : ℕ, χ₁ ^ n < χ.1) ∧
-      ∀ ξ : positiveCone G, (ξ * χ).1 ∉ Set.range (fun n : ℕ ↦ χ₁ ^ n) := by
-  have hpow : ∀ n : ℕ, χ₁ ^ n < χ.1 := by
+    (hχ : χ.val ∉ Set.range (fun n : ℕ ↦ χ₁ ^ n)) :
+    (∀ n : ℕ, χ₁ ^ n < χ.val) ∧
+      ∀ ξ : positiveCone G, (ξ * χ).val ∉ Set.range (fun n : ℕ ↦ χ₁ ^ n) := by
+  have hpow : ∀ n : ℕ, χ₁ ^ n < χ.val := by
     intro n
     induction n with
     | zero =>
       rw [pow_zero]
-      exact lt_of_le_of_ne ((mem_positiveCone_iff G _).mp χ.2) fun h ↦ hχ ⟨0, by simp [h]⟩
+      exact lt_of_le_of_ne ((mem_positiveCone_iff G _).mp χ.property) fun h ↦ hχ ⟨0, by simp [h]⟩
     | succ n ih =>
-      have hpos : 1 < (χ₁ ^ n)⁻¹ * χ.1 := by
+      have hpos : 1 < (χ₁ ^ n)⁻¹ * χ.val := by
         have hle := mul_le_mul_right ih.le (χ₁ ^ n)⁻¹
         rw [inv_mul_cancel] at hle
         exact lt_of_le_of_ne hle fun h ↦ ih.ne <| by
           have hmul := congrArg (fun x ↦ χ₁ ^ n * x) h
           simpa using hmul
-      have hge : χ₁ ≤ (χ₁ ^ n)⁻¹ * χ.1 := hχ₁.2 ((mem_strictPosCone_iff G _).mpr hpos)
-      have hle_succ : χ₁ ^ (n + 1) ≤ χ.1 := by
+      have hge : χ₁ ≤ (χ₁ ^ n)⁻¹ * χ.val := hχ₁.2 ((mem_strictPosCone_iff G _).mpr hpos)
+      have hle_succ : χ₁ ^ (n + 1) ≤ χ.val := by
         calc χ₁ ^ (n + 1) = χ₁ ^ n * χ₁ := pow_succ χ₁ n
-          _ ≤ χ₁ ^ n * ((χ₁ ^ n)⁻¹ * χ.1) := mul_le_mul_right hge (χ₁ ^ n)
-          _ = χ.1 := by rw [← mul_assoc, mul_inv_cancel, one_mul]
+          _ ≤ χ₁ ^ n * ((χ₁ ^ n)⁻¹ * χ.val) := mul_le_mul_right hge (χ₁ ^ n)
+          _ = χ.val := by rw [← mul_assoc, mul_inv_cancel, one_mul]
       exact lt_of_le_of_ne hle_succ fun h ↦ hχ ⟨n + 1, h⟩
   refine ⟨hpow, fun ξ ⟨n, hn⟩ ↦ ?_⟩
-  have hle : χ.1 ≤ χ₁ ^ n := by
-    calc χ.1 = 1 * χ.1 := (one_mul _).symm
-      _ ≤ ξ.1 * χ.1 := mul_le_mul_left ((mem_positiveCone_iff G _).mp ξ.2) χ.1
+  have hle : χ.val ≤ χ₁ ^ n := by
+    calc χ.val = 1 * χ.val := (one_mul _).symm
+      _ ≤ ξ.val * χ.val := mul_le_mul_left ((mem_positiveCone_iff G _).mp ξ.property) χ.val
       _ = χ₁ ^ n := hn.symm
   exact (hpow n).not_ge hle
 
@@ -843,18 +853,18 @@ theorem posShift_comp_adjoint_least {χ₁ : PontryaginDual G}
     have h11 : ⟪hardyBasis G 1, hardyBasis G 1⟫_ℂ = 1 := by
       rw [inner_self_eq_norm_sq_to_K, (hardyBasis G).orthonormal.norm_eq_one 1]; norm_num
     rw [adjoint_posShift_hardyBasis_one hχ₁, map_zero, h11, one_smul, sub_self]
-  · have hgt : 1 < ψ.1 := lt_of_le_of_ne ((mem_positiveCone_iff G _).mp ψ.2)
+  · have hgt : 1 < ψ.val := lt_of_le_of_ne ((mem_positiveCone_iff G _).mp ψ.property)
       fun h ↦ hψ (Subtype.ext h.symm)
-    have hge : χ₁ ≤ ψ.1 := hχ₁.2 ((mem_strictPosCone_iff G _).mpr hgt)
-    have hge_inv : 1 ≤ χ₁⁻¹ * ψ.1 := by
+    have hge : χ₁ ≤ ψ.val := hχ₁.2 ((mem_strictPosCone_iff G _).mpr hgt)
+    have hge_inv : 1 ≤ χ₁⁻¹ * ψ.val := by
       have h := mul_le_mul_right hge χ₁⁻¹
       rwa [inv_mul_cancel] at h
-    let ψ' : positiveCone G := ⟨χ₁⁻¹ * ψ.1, (mem_positiveCone_iff G _).mpr hge_inv⟩
+    let ψ' : positiveCone G := ⟨χ₁⁻¹ * ψ.val, (mem_positiveCone_iff G _).mpr hge_inv⟩
     have hadj : ContinuousLinearMap.adjoint (posShift χ₁Pos) (hardyBasis G ψ) =
         hardyBasis G ψ' := by
       rw [adjoint_posShift, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
         Submodule.subtypeL_apply, coe_hardyBasis, bilateralShift_toLp]
-      have hmul' : χ₁Pos.1⁻¹ * ψ.1 = ψ'.1 := rfl
+      have hmul' : χ₁Pos.val⁻¹ * ψ.val = ψ'.val := rfl
       rw [hmul', ← coe_hardyBasis ψ']
       exact projPlus_mem_subspace_eq_self (hardyBasis G ψ')
     have hmul : χ₁Pos * ψ' = ψ := Subtype.ext (by simp [χ₁Pos, ψ'])
@@ -889,27 +899,27 @@ theorem negShift_comp_adjoint_least {χ₁ : PontryaginDual G}
     have hss : ⟪negHardyBasis G χ₁Strict, negHardyBasis G χ₁Strict⟫_ℂ = 1 := by
       rw [inner_self_eq_norm_sq_to_K, (negHardyBasis G).orthonormal.norm_eq_one χ₁Strict]; norm_num
     rw [adjoint_negShift_negHardyBasis_least hχ₁, map_zero, hss, one_smul, sub_self]
-  · have hge : χ₁ ≤ ξ.1 := hχ₁.2 ((mem_strictPosCone_iff G _).mpr ξ.2)
-    have hgt : χ₁ < ξ.1 := lt_of_le_of_ne hge fun h ↦ hξ (Subtype.ext h.symm)
-    have hgt_inv : 1 < χ₁⁻¹ * ξ.1 := by
+  · have hge : χ₁ ≤ ξ.val := hχ₁.2 ((mem_strictPosCone_iff G _).mpr ξ.property)
+    have hgt : χ₁ < ξ.val := lt_of_le_of_ne hge fun h ↦ hξ (Subtype.ext h.symm)
+    have hgt_inv : 1 < χ₁⁻¹ * ξ.val := by
       have h := mul_le_mul_right hgt.le χ₁⁻¹
       rw [inv_mul_cancel] at h
       exact lt_of_le_of_ne h fun heq ↦ hgt.ne <| by
         have hm := congrArg (fun x ↦ χ₁ * x) heq
         simpa using hm
-    let ξ' : {ξ : PontryaginDual G // 1 < ξ} := ⟨χ₁⁻¹ * ξ.1, hgt_inv⟩
+    let ξ' : {ξ : PontryaginDual G // 1 < ξ} := ⟨χ₁⁻¹ * ξ.val, hgt_inv⟩
     have hadj : ContinuousLinearMap.adjoint (negShift χ₁Pos) (negHardyBasis G ξ) =
         negHardyBasis G ξ' := by
       rw [adjoint_negShift, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
         Submodule.subtypeL_apply, coe_negHardyBasis, bilateralShift_toLp]
-      have hinv : χ₁Pos.1 * ξ.1⁻¹ = ξ'.1⁻¹ := by
+      have hinv : χ₁Pos.val * ξ.val⁻¹ = ξ'.val⁻¹ := by
         dsimp [χ₁Pos, ξ']
         rw [mul_inv_rev, inv_inv, mul_comm]
       rw [hinv, ← coe_negHardyBasis ξ']
       exact projMinus_mem_subspace_eq_self (negHardyBasis G ξ')
     rw [hadj, negShift_negHardyBasis]
-    have hsub : (⟨χ₁Pos.1 * ξ'.1, lt_of_lt_of_le ξ'.2
-        (le_mul_of_one_le_left' ((mem_positiveCone_iff G _).mp χ₁Pos.2))⟩ :
+    have hsub : (⟨χ₁Pos.val * ξ'.val, lt_of_lt_of_le ξ'.property
+        (le_mul_of_one_le_left' ((mem_positiveCone_iff G _).mp χ₁Pos.property))⟩ :
         {ξ : PontryaginDual G // 1 < ξ}) = ξ := Subtype.ext (by simp [χ₁Pos, ξ'])
     rw [hsub, (negHardyBasis G).orthonormal.inner_eq_zero (Ne.symm hξ), zero_smul, sub_zero]
 
@@ -945,13 +955,13 @@ theorem hankelOp_charToLinfty_least_inv {χ₁ : PontryaginDual G}
           simpa using inv_injective h)) h2]
   · rw [(hardyBasis G).orthonormal.inner_eq_zero (Ne.symm h1), zero_mul,
       ite_eq_right_iff.mpr fun h ↦ ?_]
-    have hmul : χ.1 * ξ.1 = χ₁ := inv_injective h
-    have hle : χ₁ ≤ ξ.1 := hχ₁.2 ((mem_strictPosCone_iff G _).mpr ξ.2)
-    have hge : ξ.1 ≤ χ₁ := by
-      calc ξ.1 = 1 * ξ.1 := (one_mul _).symm
-        _ ≤ χ.1 * ξ.1 := mul_le_mul_left ((mem_positiveCone_iff G _).mp χ.2) ξ.1
+    have hmul : χ.val * ξ.val = χ₁ := inv_injective h
+    have hle : χ₁ ≤ ξ.val := hχ₁.2 ((mem_strictPosCone_iff G _).mpr ξ.property)
+    have hge : ξ.val ≤ χ₁ := by
+      calc ξ.val = 1 * ξ.val := (one_mul _).symm
+        _ ≤ χ.val * ξ.val := mul_le_mul_left ((mem_positiveCone_iff G _).mp χ.property) ξ.val
         _ = χ₁ := hmul
-    have hξeq : ξ.1 = χ₁ := le_antisymm hge hle
+    have hξeq : ξ.val = χ₁ := le_antisymm hge hle
     rw [hξeq] at hmul
     exact absurd (Subtype.ext (mul_right_cancel (hmul.trans (one_mul χ₁).symm))) h1
 
@@ -974,7 +984,7 @@ theorem exists_ne_zero_isCompactOperator_hankelOp_iff (G : Type*) [CommGroup G]
     push Not at hnotmem
     obtain ⟨ζ₀, hζ₀_lt, hc⟩ := hnotmem
     let η : PontryaginDual G := ζ₀⁻¹
-    have hη : 1 < η := one_lt_inv'.mpr hζ₀_lt
+    have hη : 1 < η := one_lt_inv.mpr hζ₀_lt
     let c : ℂ := PontryaginDual.fourierCoeff (φ : G → ℂ) η⁻¹
     have hc' : c ≠ 0 := by simpa [c, η] using hc
     have hstep : ∀ x : PontryaginDual G, 1 < x → ∃ y : PontryaginDual G, 1 < y ∧ y < x := by
@@ -984,37 +994,37 @@ theorem exists_ne_zero_isCompactOperator_hankelOp_iff (G : Type*) [CommGroup G]
       exact hno ⟨x, (mem_strictPosCone_iff G _).mpr hx,
         fun y hy ↦ hnone y ((mem_strictPosCone_iff G _).mp hy)⟩
     let stepFn : {x : PontryaginDual G // 1 < x} → {x : PontryaginDual G // 1 < x} :=
-      fun x ↦ ⟨(hstep x.1 x.2).choose, (hstep x.1 x.2).choose_spec.1⟩
-    have hstepFn : ∀ x : {x : PontryaginDual G // 1 < x}, (stepFn x).1 < x.1 :=
-      fun x ↦ (hstep x.1 x.2).choose_spec.2
+      fun x ↦ ⟨(hstep x.val x.property).choose, (hstep x.val x.property).choose_spec.1⟩
+    have hstepFn : ∀ x : {x : PontryaginDual G // 1 < x}, (stepFn x).val < x.val :=
+      fun x ↦ (hstep x.val x.property).choose_spec.2
     let seq : ℕ → {x : PontryaginDual G // 1 < x} := Nat.rec (stepFn ⟨η, hη⟩) fun _ x ↦ stepFn x
-    have hseq_succ : ∀ n : ℕ, (seq (n + 1)).1 < (seq n).1 := fun n ↦ hstepFn (seq n)
-    have hseq_lt_η : ∀ n : ℕ, (seq n).1 < η := by
+    have hseq_succ : ∀ n : ℕ, (seq (n + 1)).val < (seq n).val := fun n ↦ hstepFn (seq n)
+    have hseq_lt_η : ∀ n : ℕ, (seq n).val < η := by
       intro n
       induction n with
       | zero => exact hstepFn ⟨η, hη⟩
       | succ n ih => exact (hseq_succ n).trans ih
-    have hseq_anti : StrictAnti fun n ↦ (seq n).1 := strictAnti_nat_of_succ_lt hseq_succ
+    have hseq_anti : StrictAnti fun n ↦ (seq n).val := strictAnti_nat_of_succ_lt hseq_succ
     let idxNeg : ℕ → {ξ : PontryaginDual G // 1 < ξ} := fun n ↦
-      ⟨η * (seq n).1⁻¹, by
-        have h := mul_le_mul_left (hseq_lt_η n).le (seq n).1⁻¹
+      ⟨η * (seq n).val⁻¹, by
+        have h := mul_le_mul_left (hseq_lt_η n).le (seq n).val⁻¹
         rw [mul_inv_cancel] at h
         exact lt_of_le_of_ne h fun heq ↦ (hseq_lt_η n).ne <| by
-          have hm := congrArg (fun x ↦ x * (seq n).1) heq
+          have hm := congrArg (fun x ↦ x * (seq n).val) heq
           simpa using hm⟩
     have hidx_inj : Function.Injective idxNeg := by
       intro m n hmn
-      have heq : η * (seq m).1⁻¹ = η * (seq n).1⁻¹ := congrArg Subtype.val hmn
+      have heq : η * (seq m).val⁻¹ = η * (seq n).val⁻¹ := congrArg Subtype.val hmn
       exact hseq_anti.injective (inv_injective (mul_left_cancel heq))
     let e : ℕ → NegHardySpace G := fun n ↦ negHardyBasis G (idxNeg n)
     have he_ortho : Orthonormal ℂ e := (negHardyBasis G).orthonormal.comp idxNeg hidx_inj
     let f : ℕ → HardySpace G := fun n ↦
-      hardyBasis G ⟨(seq n).1, (mem_positiveCone_iff G _).mpr (le_of_lt (seq n).2)⟩
+      hardyBasis G ⟨(seq n).val, (mem_positiveCone_iff G _).mpr (le_of_lt (seq n).property)⟩
     let u : ℕ → NegHardySpace G := fun n ↦ hankelOp G φ (f n)
     have hu_inner (n : ℕ) : ⟪e n, u n⟫_ℂ = c := by
       change ⟪negHardyBasis G (idxNeg n),
-        hankelOp G φ (hardyBasis G ⟨(seq n).1, (mem_positiveCone_iff G _).mpr
-          (le_of_lt (seq n).2)⟩)⟫_ℂ = c
+        hankelOp G φ (hardyBasis G ⟨(seq n).val, (mem_positiveCone_iff G _).mpr
+          (le_of_lt (seq n).property)⟩)⟫_ℂ = c
       rw [inner_negHardyBasis_hankelOp_hardyBasis]
       simp [idxNeg, c, η]
     have hK_compact : IsCompact (closure (hankelOp G φ '' Metric.closedBall 0 1)) :=

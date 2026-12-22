@@ -67,6 +67,11 @@ inequality for $\chi^2_k$:
   `ProbabilityTheory.laurent_massart_two_sided_dim_one_witness`,
   `ProbabilityTheory.chiSquaredMeasure_psi_dim_one_witness`: $d = 0$ sharpness refutation and
   explicit $d = 1$ non-vacuity witnesses.
+
+## References
+
+* Hirofumi Ota, Masaaki Imaizumi, *Finite-Sample Inference for Sparsely Permuted Linear
+  Regression*, arXiv:2601.14872 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

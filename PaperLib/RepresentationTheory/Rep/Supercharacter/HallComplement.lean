@@ -10,7 +10,7 @@ This module proves the universal Hall-complement `Δ`-product criterion
 `isSupernormal_hall_complement_of_prime`) for `C_n = Multiplicative (ZMod n)` (`n = p ^ a * q`,
 `p` prime, `1 ≤ a`, `1 < q`, `gcd(p ^ a, q) = 1`), together with the reusable degree-two kernel
 obstruction `false_of_pPowFlat_rad_of_three_le_or_four_le`
-(`\label{subsec:rt-rep-sc-hall-complement}`).
+.
 -/
 
 public section
@@ -693,12 +693,12 @@ theorem isNontrivialDeltaProduct_hall_complement_of_prime {p a q : ℕ}
       rw [show zmodSubgroup (p ^ a * q) p = zmodSubgroup (p ^ a * q) (p * 1) by rw [mul_one]]
       exact mem_zmodSubgroup_mul_iff_prod hcop hp_pa (one_dvd q) w
   -- Largest `𝒯`-supernormal subgroup `Q_sub < C_q`:
-  let Q_sub := ⨆ (H : {H : Subgroup C_n // H ≤ C_q ∧ 𝒯.IsSupernormal H}), H.1
-  have hQ_sup : 𝒯.IsSupernormal Q_sub := isSupernormal_iSup_of_commGroup fun H ↦ H.2.2
-  have hQ_le : Q_sub ≤ C_q := iSup_le fun H ↦ H.2.1
+  let Q_sub := ⨆ (H : {H : Subgroup C_n // H ≤ C_q ∧ 𝒯.IsSupernormal H}), H.val
+  have hQ_sup : 𝒯.IsSupernormal Q_sub := isSupernormal_iSup_of_commGroup fun H ↦ H.property.2
+  have hQ_le : Q_sub ≤ C_q := iSup_le fun H ↦ H.property.1
   have hQ_max : ∀ H : Subgroup C_n, 𝒯.IsSupernormal H → H ≤ C_q → H ≤ Q_sub :=
     fun H hHs hHle ↦
-      le_iSup (fun (S₀ : {H : Subgroup C_n // H ≤ C_q ∧ 𝒯.IsSupernormal H}) ↦ S₀.1)
+      le_iSup (fun (S₀ : {H : Subgroup C_n // H ≤ C_q ∧ 𝒯.IsSupernormal H}) ↦ S₀.val)
         ⟨H, hHle, hHs⟩
   obtain ⟨hqstar_n, hQ_eq⟩ := eq_zmodSubgroup_card Q_sub
   set q_star := Nat.card Q_sub
@@ -720,13 +720,13 @@ theorem isNontrivialDeltaProduct_hall_complement_of_prime {p a q : ℕ}
     rw [card_zmodSubgroup hpaq_n, Subgroup.card_top, hCn] at hc
     have hpa0 : 0 < p ^ a := pow_pos hp.pos a
     nlinarith
-  let M := ⨆ (H : {H : Subgroup C_n // H ≤ M_amb ∧ 𝒯.IsSupernormal H}), H.1
-  have hM_sup : 𝒯.IsSupernormal M := isSupernormal_iSup_of_commGroup fun H ↦ H.2.2
-  have hM_le : M ≤ M_amb := iSup_le fun H ↦ H.2.1
+  let M := ⨆ (H : {H : Subgroup C_n // H ≤ M_amb ∧ 𝒯.IsSupernormal H}), H.val
+  have hM_sup : 𝒯.IsSupernormal M := isSupernormal_iSup_of_commGroup fun H ↦ H.property.2
+  have hM_le : M ≤ M_amb := iSup_le fun H ↦ H.property.1
   have hM_top : M ≠ ⊤ := fun ht ↦ hMamb_top (top_unique (ht ▸ hM_le))
   have hM_max : ∀ H : Subgroup C_n, 𝒯.IsSupernormal H → H ≤ M_amb → H ≤ M :=
     fun H hHs hHle ↦
-      le_iSup (fun (S₀ : {H : Subgroup C_n // H ≤ M_amb ∧ 𝒯.IsSupernormal H}) ↦ S₀.1)
+      le_iSup (fun (S₀ : {H : Subgroup C_n // H ≤ M_amb ∧ 𝒯.IsSupernormal H}) ↦ S₀.val)
         ⟨H, hHle, hHs⟩
   have hP_Mamb : P ≤ M_amb := fun w hw ↦ by
     obtain ⟨t, ht_eq⟩ := dvd_trans hp_pa (dvd_mul_right (p ^ a) q_star)

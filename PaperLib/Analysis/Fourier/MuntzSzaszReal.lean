@@ -11,6 +11,7 @@ public import Mathlib.Topology.ContinuousMap.Basic
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import Mathlib.Topology.ContinuousMap.Compact
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Complex.AbsMax
@@ -60,6 +61,11 @@ the complex linear span of $\{x^\omega : \omega \in \Omega\}$ is dense in both $
   `MuntzSzasz.not_dense_span_lp_of_exists_orthogonal`, `MuntzSzasz.paleyWiener_support_le`,
   `MuntzSzasz.differentiable_int_exp_mul_Icc`: non-density criteria, Paley--Wiener strip support
   localization, and holomorphy of compactly supported exponential transforms.
+
+## References
+
+* Matthias Wellershoff, *Injectivity of sampled Gabor phase retrieval in spaces with general
+  integrability conditions*, arXiv:2112.10136 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,26 +82,26 @@ when `0 < A` and `0` otherwise). -/
 @[expose]
 noncomputable def rpowContinuousMap (A B : ℝ) (ω : ℝ) : C(Set.Icc A B, ℂ) :=
   if hA : 0 < A then
-    ⟨fun x : Set.Icc A B ↦ ((Real.rpow x.1 ω : ℝ) : ℂ),
-      Complex.continuous_ofReal.comp (Continuous.rpow continuous_subtype_val continuous_const
-        (fun x ↦ Or.inl (lt_of_lt_of_le hA x.2.1).ne'))⟩
+    ⟨fun x : Set.Icc A B ↦ ((Real.rpow x.val ω : ℝ) : ℂ),
+      Complex.continuous_ofReal.comp (Continuous.rpow continuous_subtypeVal continuous_const
+        (fun x ↦ Or.inl (lt_of_lt_of_le hA x.property.1).ne'))⟩
   else 0
 
 /-- Definitional equation for `MuntzSzasz.rpowContinuousMap`. -/
 theorem rpowContinuousMap_def (A B : ℝ) (ω : ℝ) :
     rpowContinuousMap A B ω =
       if hA : 0 < A then
-        ⟨fun x : Set.Icc A B ↦ ((Real.rpow x.1 ω : ℝ) : ℂ),
-          Complex.continuous_ofReal.comp (Continuous.rpow continuous_subtype_val continuous_const
-            (fun x ↦ Or.inl (lt_of_lt_of_le hA x.2.1).ne'))⟩
+        ⟨fun x : Set.Icc A B ↦ ((Real.rpow x.val ω : ℝ) : ℂ),
+          Complex.continuous_ofReal.comp (Continuous.rpow continuous_subtypeVal continuous_const
+            (fun x ↦ Or.inl (lt_of_lt_of_le hA x.property.1).ne'))⟩
       else 0 := rfl
 
 /-- Evaluation of `MuntzSzasz.rpowContinuousMap A B ω` at `x ∈ Set.Icc A B` for `0 < A`. -/
 @[simp, grind =]
 theorem rpowContinuousMap_apply {A B : ℝ} (hA : 0 < A) (ω : ℝ) (x : Set.Icc A B) :
-    rpowContinuousMap A B ω x = ((x.1 : ℂ) ^ (ω : ℂ)) := by
+    rpowContinuousMap A B ω x = ((x.val : ℂ) ^ (ω : ℂ)) := by
   simp only [rpowContinuousMap, hA, ↓reduceDIte, ContinuousMap.coe_mk]
-  exact Complex.ofReal_cpow (le_of_lt (lt_of_lt_of_le hA x.2.1)) ω
+  exact Complex.ofReal_cpow (le_of_lt (lt_of_lt_of_le hA x.property.1)) ω
 
 /-- Zero-extension of a continuous function on `Set.Icc A B` to `ℝ`. -/
 @[expose]
@@ -119,7 +125,7 @@ theorem extendIccZero_of_notMem {A B : ℝ} (f : C(Set.Icc A B, ℂ)) {x : ℝ} 
 private lemma aestronglyMeasurable_extendIccZero {A B : ℝ} (f : C(Set.Icc A B, ℂ)) :
     AEStronglyMeasurable (extendIccZero f) (volume.restrict (Set.Icc A B)) :=
   (continuousOn_iff_continuous_domRestrict.mpr
-    ((funext fun x ↦ by simp [extendIccZero, Set.domRestrict, x.2] :
+    ((funext fun x ↦ by simp [extendIccZero, Set.domRestrict, x.property] :
       (Set.Icc A B).domRestrict (extendIccZero f) = f) ▸ f.continuous)).aestronglyMeasurable
     measurableSet_Icc
 
@@ -172,7 +178,7 @@ theorem denseRange_toLpIcc (A B : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp : p
     (μ := volume.restrict (Set.Icc A B)) ℂ hp).mono ?_
   rintro _ ⟨g, rfl⟩
   let gIcc : C(Set.Icc A B, ℂ) :=
-    ⟨fun x : Set.Icc A B ↦ g x.1, g.continuous.comp continuous_subtype_val⟩
+    ⟨fun x : Set.Icc A B ↦ g x.val, g.continuous.comp continuous_subtypeVal⟩
   refine ⟨gIcc, Lp.ext ?_⟩
   change ((memLp_extendIccZero p gIcc).toLp (extendIccZero gIcc) : ℝ → ℂ) =ᵐ[_] _
   filter_upwards [(memLp_extendIccZero p gIcc).coeFn_toLp,
@@ -270,7 +276,7 @@ private lemma strongDual_eq_zero_of_vanish_nat_rpow {A B : ℝ} (hA : 0 < A)
       ext x
       rw [ContinuousMap.coe_mk, Polynomial.toContinuousMapOn_apply,
         Polynomial.toContinuousMap_apply, P.eval_eq_sum, Polynomial.sum_def,
-        Complex.ofReal_sum, ContinuousMap.coe_sum, Finset.sum_apply]
+        Complex.ofReal_sum, FunLike.coe_sum, Finset.sum_apply]
       exact Finset.sum_congr rfl fun i _ ↦ by simp [rpowContinuousMap_apply hA]
     rw [hdecomp, map_sum]
     exact Finset.sum_eq_zero fun i _ ↦ by rw [map_smul, hvan i, smul_zero]
@@ -284,7 +290,7 @@ private lemma strongDual_eq_zero_of_vanish_nat_rpow {A B : ℝ} (hA : 0 < A)
     have hdiff_norm : ‖liftReal (P.toContinuousMapOn (Set.Icc A B)) - liftReal g‖ ≤
         ‖P.toContinuousMapOn (Set.Icc A B) - g‖ := by
       rw [ContinuousMap.norm_le _ (norm_nonneg _)]; intro x
-      simp only [liftReal, ContinuousMap.sub_apply, ContinuousMap.coe_mk, ← Complex.ofReal_sub,
+      simp only [liftReal, sub_apply, ContinuousMap.coe_mk, ← Complex.ofReal_sub,
         Complex.norm_real, Real.norm_eq_abs]
       exact ContinuousMap.norm_coe_le_norm (P.toContinuousMapOn (Set.Icc A B) - g) x
     calc ‖Λ (liftReal g)‖
@@ -301,7 +307,7 @@ private lemma strongDual_eq_zero_of_vanish_nat_rpow {A B : ℝ} (hA : 0 < A)
   let fim : C(Set.Icc A B, ℝ) := ⟨fun x ↦ (f x).im, Complex.continuous_im.comp f.continuous⟩
   have hf : f = liftReal fre + Complex.I • liftReal fim := by
     ext x
-    simp only [liftReal, fre, fim, ContinuousMap.add_apply, ContinuousMap.smul_apply,
+    simp only [liftReal, fre, fim, add_apply, smul_apply,
       ContinuousMap.coe_mk, smul_eq_mul, mul_comm Complex.I]
     exact (Complex.re_add_im (f x)).symm
   rw [hf, map_add, map_smul, hvan_real fre, hvan_real fim, smul_zero, add_zero, zero_apply]
@@ -614,15 +620,15 @@ private lemma eq_zero_of_bounded_rightHalfPlane_of_vanish_seq {f : ℂ → ℂ}
 
 private noncomputable def expLogContinuousMap {A B : ℝ} (hA : 0 < A) (z : ℂ) :
     C(Set.Icc A B, ℂ) :=
-  ⟨fun x : Set.Icc A B ↦ Complex.exp (z * (Real.log x.1 : ℂ)),
+  ⟨fun x : Set.Icc A B ↦ Complex.exp (z * (Real.log x.val : ℂ)),
     Complex.continuous_exp.comp (continuous_const.mul (Complex.continuous_ofReal.comp
-      (continuous_subtype_val.log fun x ↦ (lt_of_lt_of_le hA x.2.1).ne')))⟩
+      (continuous_subtypeVal.log fun x ↦ (lt_of_lt_of_le hA x.property.1).ne')))⟩
 
 private lemma expLogContinuousMap_ofReal {A B : ℝ} (hA : 0 < A) (ω : ℝ) :
     expLogContinuousMap (B := B) hA (ω : ℂ) = rpowContinuousMap A B ω := by
   ext x; rw [rpowContinuousMap_apply hA]
-  change Complex.exp ((ω : ℂ) * (Real.log x.1 : ℂ)) = (x.1 : ℂ) ^ (ω : ℂ)
-  have hx : 0 < x.1 := lt_of_lt_of_le hA x.2.1
+  change Complex.exp ((ω : ℂ) * (Real.log x.val : ℂ)) = (x.val : ℂ) ^ (ω : ℂ)
+  have hx : 0 < x.val := lt_of_lt_of_le hA x.property.1
   rw [Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hx.ne'),
     ← Complex.ofReal_log hx.le, mul_comm]
 
@@ -630,21 +636,21 @@ private lemma differentiable_expLogContinuousMap {A B : ℝ} (hA : 0 < A) :
     Differentiable ℂ (expLogContinuousMap (B := B) hA) := by
   intro z₀
   let Lmax : ℝ := max |Real.log A| |Real.log B|
-  have hL_bound : ∀ x : Set.Icc A B, |Real.log x.1| ≤ Lmax := by
-    intro x; have hx0 : 0 < x.1 := lt_of_lt_of_le hA x.2.1
-    rcases le_or_gt 1 x.1 with hx1 | hx1
+  have hL_bound : ∀ x : Set.Icc A B, |Real.log x.val| ≤ Lmax := by
+    intro x; have hx0 : 0 < x.val := lt_of_lt_of_le hA x.property.1
+    rcases le_or_gt 1 x.val with hx1 | hx1
     · rw [abs_of_nonneg (Real.log_nonneg hx1)]
-      exact (Real.log_le_log (zero_lt_one.trans_le hx1) x.2.2).trans
+      exact (Real.log_le_log (zero_lt_one.trans_le hx1) x.property.2).trans
         ((le_abs_self _).trans (le_max_right _ _))
     · rw [abs_of_nonpos (Real.log_nonpos hx0.le hx1.le)]
-      exact (neg_le_neg (Real.log_le_log hA x.2.1)).trans
-        ((abs_of_nonpos (Real.log_nonpos hA.le (x.2.1.trans hx1.le))).symm.le.trans
+      exact (neg_le_neg (Real.log_le_log hA x.property.1)).trans
+        ((abs_of_nonpos (Real.log_nonpos hA.le (x.property.1.trans hx1.le))).symm.le.trans
           (le_max_left _ _))
   let D : C(Set.Icc A B, ℂ) :=
-    ⟨fun x : Set.Icc A B ↦ (Real.log x.1 : ℂ) * Complex.exp (z₀ * (Real.log x.1 : ℂ)), by
-      have hlog : Continuous (fun x : Set.Icc A B ↦ (Real.log x.1 : ℂ)) :=
+    ⟨fun x : Set.Icc A B ↦ (Real.log x.val : ℂ) * Complex.exp (z₀ * (Real.log x.val : ℂ)), by
+      have hlog : Continuous (fun x : Set.Icc A B ↦ (Real.log x.val : ℂ)) :=
         Complex.continuous_ofReal.comp
-          (continuous_subtype_val.log fun x ↦ (lt_of_lt_of_le hA x.2.1).ne')
+          (continuous_subtypeVal.log fun x ↦ (lt_of_lt_of_le hA x.property.1).ne')
       exact hlog.mul (Complex.continuous_exp.comp (continuous_const.mul hlog))⟩
   let M₀ : ℝ := Real.exp (‖z₀‖ * Lmax)
   have hhas : HasDerivAt (expLogContinuousMap (B := B) hA) D z₀ := by
@@ -656,41 +662,41 @@ private lemma differentiable_expLogContinuousMap {A B : ℝ} (hA : 0 < A) :
     rw [mem_ball_zero_iff] at hh
     rw [ContinuousMap.norm_le _ (mul_nonneg hc.le (norm_nonneg h))]
     intro x
-    have hLx : ‖(Real.log x.1 : ℂ)‖ ≤ Lmax := by
+    have hLx : ‖(Real.log x.val : ℂ)‖ ≤ Lmax := by
       rw [Complex.norm_real, Real.norm_eq_abs]; exact hL_bound x
     have hL0 : 0 ≤ Lmax := (abs_nonneg _).trans (le_max_left _ _)
-    have hhL : ‖h * (Real.log x.1 : ℂ)‖ ≤ 1 := by
+    have hhL : ‖h * (Real.log x.val : ℂ)‖ ≤ 1 := by
       rw [norm_mul]
-      calc ‖h‖ * ‖(Real.log x.1 : ℂ)‖ ≤ (1 / (Lmax + 1)) * Lmax :=
+      calc ‖h‖ * ‖(Real.log x.val : ℂ)‖ ≤ (1 / (Lmax + 1)) * Lmax :=
             mul_le_mul (hh.trans_le (min_le_left _ _)).le hLx (norm_nonneg _) (by positivity)
         _ ≤ 1 := by rw [one_div, inv_mul_le_iff₀ (by positivity)]; linarith
-    have hexp_z₀ : ‖Complex.exp (z₀ * (Real.log x.1 : ℂ))‖ ≤ M₀ := by
+    have hexp_z₀ : ‖Complex.exp (z₀ * (Real.log x.val : ℂ))‖ ≤ M₀ := by
       rw [Complex.norm_exp]; refine Real.exp_le_exp.mpr ?_
-      calc (z₀ * (Real.log x.1 : ℂ)).re ≤ ‖z₀‖ * ‖(Real.log x.1 : ℂ)‖ :=
+      calc (z₀ * (Real.log x.val : ℂ)).re ≤ ‖z₀‖ * ‖(Real.log x.val : ℂ)‖ :=
             (Complex.re_le_norm _).trans_eq (norm_mul _ _)
         _ ≤ ‖z₀‖ * Lmax := mul_le_mul_of_nonneg_left hLx (norm_nonneg _)
-    have htaylor : ‖Complex.exp (h * (Real.log x.1 : ℂ)) - 1 - h * (Real.log x.1 : ℂ)‖ ≤
-        ‖h * (Real.log x.1 : ℂ)‖ ^ 2 * Real.exp 1 := by
+    have htaylor : ‖Complex.exp (h * (Real.log x.val : ℂ)) - 1 - h * (Real.log x.val : ℂ)‖ ≤
+        ‖h * (Real.log x.val : ℂ)‖ ^ 2 * Real.exp 1 := by
       have h1 := Complex.norm_exp_sub_one_sub_id_le hhL
       have h2 : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp zero_le_one
-      nlinarith [sq_nonneg ‖h * (Real.log x.1 : ℂ)‖]
+      nlinarith [sq_nonneg ‖h * (Real.log x.val : ℂ)‖]
     change ‖expLogContinuousMap (B := B) hA (z₀ + h) x -
       expLogContinuousMap (B := B) hA z₀ x - (h • D) x‖ ≤ c * ‖h‖
     have hident :
         expLogContinuousMap (B := B) hA (z₀ + h) x -
             expLogContinuousMap (B := B) hA z₀ x - (h • D) x =
-          Complex.exp (z₀ * (Real.log x.1 : ℂ)) *
-            (Complex.exp (h * (Real.log x.1 : ℂ)) - 1 - h * (Real.log x.1 : ℂ)) := by
-      simp only [expLogContinuousMap, D, ContinuousMap.coe_mk, ContinuousMap.smul_apply,
+          Complex.exp (z₀ * (Real.log x.val : ℂ)) *
+            (Complex.exp (h * (Real.log x.val : ℂ)) - 1 - h * (Real.log x.val : ℂ)) := by
+      simp only [expLogContinuousMap, D, ContinuousMap.coe_mk, smul_apply,
         smul_eq_mul]
       rw [add_mul, Complex.exp_add]; ring
     rw [hident, norm_mul]
-    calc ‖Complex.exp (z₀ * (Real.log x.1 : ℂ))‖ *
-            ‖Complex.exp (h * (Real.log x.1 : ℂ)) - 1 - h * (Real.log x.1 : ℂ)‖
-        ≤ M₀ * (‖h * (Real.log x.1 : ℂ)‖ ^ 2 * Real.exp 1) :=
+    calc ‖Complex.exp (z₀ * (Real.log x.val : ℂ))‖ *
+            ‖Complex.exp (h * (Real.log x.val : ℂ)) - 1 - h * (Real.log x.val : ℂ)‖
+        ≤ M₀ * (‖h * (Real.log x.val : ℂ)‖ ^ 2 * Real.exp 1) :=
           mul_le_mul hexp_z₀ htaylor (norm_nonneg _) (Real.exp_pos _).le
       _ ≤ M₀ * ((‖h‖ * (Lmax + 1)) ^ 2 * Real.exp 1) := by
-          have : ‖h * (Real.log x.1 : ℂ)‖ ≤ ‖h‖ * (Lmax + 1) := by
+          have : ‖h * (Real.log x.val : ℂ)‖ ≤ ‖h‖ * (Lmax + 1) := by
             rw [norm_mul]; exact mul_le_mul_of_nonneg_left (by linarith) (norm_nonneg _)
           gcongr
       _ = (M₀ * (Lmax + 1) ^ 2 * Real.exp 1 * ‖h‖) * ‖h‖ := by ring
@@ -710,15 +716,15 @@ private lemma norm_expLogContinuousMap_le_of_re_nonneg {A B : ℝ} (hA : 0 < A)
     {z : ℂ} (hz : 0 ≤ z.re) :
     ‖expLogContinuousMap (B := B) hA z‖ ≤ Real.exp (z.re * Real.log B) := by
   rw [ContinuousMap.norm_le _ (Real.exp_pos _).le]; intro x
-  change ‖Complex.exp (z * (Real.log x.1 : ℂ))‖ ≤ Real.exp (z.re * Real.log B)
+  change ‖Complex.exp (z * (Real.log x.val : ℂ))‖ ≤ Real.exp (z.re * Real.log B)
   rw [Complex.norm_exp]; refine Real.exp_le_exp.mpr ?_
-  have hx : 0 < x.1 := lt_of_lt_of_le hA x.2.1
-  have hre : (z * (Real.log x.1 : ℂ)).re = z.re * Real.log x.1 := by simp
-  rw [hre]; exact mul_le_mul_of_nonneg_left (Real.log_le_log hx x.2.2) hz
+  have hx : 0 < x.val := lt_of_lt_of_le hA x.property.1
+  have hre : (z * (Real.log x.val : ℂ)).re = z.re * Real.log x.val := by simp
+  rw [hre]; exact mul_le_mul_of_nonneg_left (Real.log_le_log hx x.property.2) hz
 
 private lemma eq_zero_of_strongDual_vanish_pos_div {A B : ℝ} (hA : 0 < A)
     {Ω : Set ℝ} (hΩ : Ω.Countable)
-    (hdiv : ¬ Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ 0 < ω} ↦ (ω.1)⁻¹))
+    (hdiv : ¬ Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ 0 < ω} ↦ (ω.val)⁻¹))
     (Λ : StrongDual ℂ C(Set.Icc A B, ℂ))
     (hvan : ∀ ω ∈ Ω, Λ (rpowContinuousMap A B ω) = 0) :
     Λ = 0 := by
@@ -745,20 +751,20 @@ private lemma eq_zero_of_strongDual_vanish_pos_div {A B : ℝ} (hA : 0 < A)
       exact funext fun z ↦ hΦ_anal.eqOn_zero_of_preconnected_of_frequently_eq_zero
         isPreconnected_univ (mem_univ _) (htend.frequently hfreqR) (mem_univ z)
     · push Not at hinf
-      have hdiv_gt1 : ¬ Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ 1 < ω} ↦ (ω.1)⁻¹) := by
+      have hdiv_gt1 : ¬ Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ 1 < ω} ↦ (ω.val)⁻¹) := by
         intro hsum_gt1; apply hdiv
         have : Finite {ω : ℝ // ω ∈ Ω ∧ 0 < ω ∧ ω ≤ 1} := hinf
         let e : {ω : ℝ // ω ∈ Ω ∧ 0 < ω} ≃
             {ω : ℝ // ω ∈ Ω ∧ 0 < ω ∧ ω ≤ 1} ⊕ {ω : ℝ // ω ∈ Ω ∧ 1 < ω} :=
-          { toFun := fun ω ↦ if h : ω.1 ≤ 1 then Sum.inl ⟨ω.1, ω.2.1, ω.2.2, h⟩
-              else Sum.inr ⟨ω.1, ω.2.1, lt_of_not_ge h⟩
+          { toFun := fun ω ↦ if h : ω.val ≤ 1 then Sum.inl ⟨ω.val, ω.property.1, ω.property.2, h⟩
+              else Sum.inr ⟨ω.val, ω.property.1, lt_of_not_ge h⟩
             invFun := fun s ↦ match s with
-              | Sum.inl ω => ⟨ω.1, ω.2.1, ω.2.2.1⟩
-              | Sum.inr ω => ⟨ω.1, ω.2.1, zero_lt_one.trans ω.2.2⟩
+              | Sum.inl ω => ⟨ω.val, ω.property.1, ω.property.2.1⟩
+              | Sum.inr ω => ⟨ω.val, ω.property.1, zero_lt_one.trans ω.property.2⟩
             left_inv := fun ω ↦ by dsimp only; split_ifs <;> rfl
-            right_inv := fun s ↦ by rcases s with ω | ω <;> simp [ω.2.2] }
+            right_inv := fun s ↦ by rcases s with ω | ω <;> simp [ω.property.2] }
         let fsum : {ω : ℝ // ω ∈ Ω ∧ 0 < ω ∧ ω ≤ 1} ⊕ {ω : ℝ // ω ∈ Ω ∧ 1 < ω} → ℝ :=
-          fun s ↦ match s with | Sum.inl ω => (ω.1)⁻¹ | Sum.inr ω => (ω.1)⁻¹
+          fun s ↦ match s with | Sum.inl ω => (ω.val)⁻¹ | Sum.inr ω => (ω.val)⁻¹
         refine ((Equiv.summable_iff e).mpr (Summable.sum fsum Summable.of_finite hsum_gt1)).congr
           fun ω ↦ ?_
         dsimp only [Function.comp_def, e, fsum, Equiv.coe_fn_mk]; split_ifs <;> rfl
@@ -771,7 +777,7 @@ private lemma eq_zero_of_strongDual_vanish_pos_div {A B : ℝ} (hA : 0 < A)
       have : Infinite {ω : ℝ // ω ∈ Ω ∧ 1 < ω} := Set.infinite_coe_iff.mpr hinf_gt1
       let e_nat : ℕ ≃ {ω : ℝ // ω ∈ Ω ∧ 1 < ω} :=
         (Denumerable.ofEncodableOfInfinite {ω : ℝ // ω ∈ Ω ∧ 1 < ω}).eqv.symm
-      let lam : ℕ → ℝ := fun k ↦ (e_nat k).1
+      let lam : ℕ → ℝ := fun k ↦ (e_nat k).val
       let Ψ : ℂ → ℂ := fun z ↦ Φ z * Complex.exp (-z * (Real.log B : ℂ))
       have hΨ_diff : Differentiable ℂ Ψ :=
         hΦ_diff.mul (Complex.differentiable_exp.comp (differentiable_id.neg.mul_const _))
@@ -789,9 +795,9 @@ private lemma eq_zero_of_strongDual_vanish_pos_div {A B : ℝ} (hA : 0 < A)
                 show z.re * Real.log B + -z.re * Real.log B = 0 by ring, Real.exp_zero, mul_one]
       have hΨ_zero_open := eq_zero_of_bounded_rightHalfPlane_of_vanish_seq
         hΨ_diff.continuous.continuousOn hΨ_diff.differentiableOn ⟨‖Λ‖, hΨ_bdd⟩
-        (fun k ↦ (e_nat k).2.2) (fun _ _ h ↦ e_nat.injective (Subtype.ext h))
+        (fun k ↦ (e_nat k).property.2) (fun _ _ h ↦ e_nat.injective (Subtype.ext h))
         (fun hsum ↦ hdiv_gt1 ((Equiv.summable_iff e_nat).mp hsum))
-        (fun k ↦ by simp [Ψ, hΦ_van (e_nat k).1 (e_nat k).2.1])
+        (fun k ↦ by simp [Ψ, hΦ_van (e_nat k).val (e_nat k).property.1])
       have hfreq : ∃ᶠ z in 𝓝[≠] (1 : ℂ), Φ z = 0 := by
         have hopen : {z : ℂ | 0 < z.re} ∈ 𝓝 (1 : ℂ) :=
           (isOpen_lt continuous_const Complex.continuous_re).mem_nhds (by simp)
@@ -805,17 +811,19 @@ private lemma eq_zero_of_strongDual_vanish_pos_div {A B : ℝ} (hA : 0 < A)
 
 private noncomputable def invHomeoIcc {A B : ℝ} (hA : 0 < A) (hAB : A ≤ B) :
     Set.Icc A B ≃ₜ Set.Icc B⁻¹ A⁻¹ where
-  toFun x := ⟨x.1⁻¹, inv_anti₀ (lt_of_lt_of_le hA x.2.1) x.2.2, inv_anti₀ hA x.2.1⟩
+  toFun x := ⟨x.val⁻¹, inv_anti₀ (lt_of_lt_of_le hA x.property.1) x.property.2,
+    inv_anti₀ hA x.property.1⟩
   invFun y :=
-    let hy0 : 0 < y.1 := lt_of_lt_of_le (inv_pos.mpr (hA.trans_le hAB)) y.2.1
-    ⟨y.1⁻¹, (le_inv_comm₀ hA hy0).mpr y.2.2, (inv_le_comm₀ hy0 (hA.trans_le hAB)).mpr y.2.1⟩
-  left_inv x := Subtype.ext (inv_inv x.1)
-  right_inv y := Subtype.ext (inv_inv y.1)
+    let hy0 : 0 < y.val := lt_of_lt_of_le (inv_pos.mpr (hA.trans_le hAB)) y.property.1
+    ⟨y.val⁻¹, (le_inv_comm₀ hA hy0).mpr y.property.2,
+      (inv_le_comm₀ hy0 (hA.trans_le hAB)).mpr y.property.1⟩
+  left_inv x := Subtype.ext (inv_inv x.val)
+  right_inv y := Subtype.ext (inv_inv y.val)
   continuous_toFun := Continuous.subtype_mk
-    (continuous_subtype_val.inv₀ fun x ↦ (lt_of_lt_of_le hA x.2.1).ne') _
+    (continuous_subtypeVal.inv₀ fun x ↦ (lt_of_lt_of_le hA x.property.1).ne') _
   continuous_invFun := Continuous.subtype_mk
-    (continuous_subtype_val.inv₀ fun y ↦
-      (lt_of_lt_of_le (inv_pos.mpr (hA.trans_le hAB)) y.2.1).ne') _
+    (continuous_subtypeVal.inv₀ fun y ↦
+      (lt_of_lt_of_le (inv_pos.mpr (hA.trans_le hAB)) y.property.1).ne') _
 
 end SufficiencyHelpers
 
@@ -826,32 +834,32 @@ if `0 < A ≤ B` and `Ω ⊆ ℝ` is countable with `∑_{ω ∈ Ω \ {0}} |ω|�
 `span_ℂ {x ↦ x^ω : ω ∈ Ω}` is dense in `C(Set.Icc A B, ℂ)`. -/
 theorem dense_span_rpow_Icc_of_not_summable {A B : ℝ} (hA : 0 < A) (hAB : A ≤ B)
     {Ω : Set ℝ} (hΩ : Ω.Countable)
-    (hdiv : ¬ Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ 0} ↦ |ω.1|⁻¹)) :
+    (hdiv : ¬ Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ 0} ↦ |ω.val|⁻¹)) :
     Submodule.topologicalClosure (Submodule.span ℂ
       (Set.range (rpowContinuousMap A B ∘ Subtype.val : Ω → C(Set.Icc A B, ℂ)))) = ⊤ := by
   by_contra hne
   obtain ⟨Λ, hΛ_ne, hΛ_van⟩ := exists_complex_strongDual_annihilating_of_ne_top hne
   have hvan_Ω : ∀ ω ∈ Ω, Λ (rpowContinuousMap A B ω) = 0 := fun ω hω ↦
     hΛ_van _ (Submodule.subset_span ⟨⟨ω, hω⟩, rfl⟩)
-  have hsplit : (¬ Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ 0 < ω} ↦ (ω.1)⁻¹)) ∨
-      (¬ Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω < 0} ↦ (-ω.1)⁻¹)) := by
+  have hsplit : (¬ Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ 0 < ω} ↦ (ω.val)⁻¹)) ∨
+      (¬ Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω < 0} ↦ (-ω.val)⁻¹)) := by
     by_contra hboth; push Not at hboth; apply hdiv
     let e : {ω : ℝ // ω ∈ Ω ∧ ω ≠ 0} ≃
         {ω : ℝ // ω ∈ Ω ∧ 0 < ω} ⊕ {ω : ℝ // ω ∈ Ω ∧ ω < 0} :=
-      { toFun := fun ω ↦ if h : 0 < ω.1 then Sum.inl ⟨ω.1, ω.2.1, h⟩
-          else Sum.inr ⟨ω.1, ω.2.1, lt_of_le_of_ne (le_of_not_gt h) ω.2.2⟩
+      { toFun := fun ω ↦ if h : 0 < ω.val then Sum.inl ⟨ω.val, ω.property.1, h⟩
+          else Sum.inr ⟨ω.val, ω.property.1, lt_of_le_of_ne (le_of_not_gt h) ω.property.2⟩
         invFun := fun s ↦ match s with
-          | Sum.inl ω => ⟨ω.1, ω.2.1, ω.2.2.ne'⟩
-          | Sum.inr ω => ⟨ω.1, ω.2.1, ω.2.2.ne⟩
+          | Sum.inl ω => ⟨ω.val, ω.property.1, ω.property.2.ne'⟩
+          | Sum.inr ω => ⟨ω.val, ω.property.1, ω.property.2.ne⟩
         left_inv := fun ω ↦ by dsimp only; split_ifs <;> rfl
-        right_inv := fun s ↦ by rcases s with ω | ω <;> simp [ω.2.2, not_lt_of_gt] }
+        right_inv := fun s ↦ by rcases s with ω | ω <;> simp [ω.property.2, not_lt_of_gt] }
     let fsum : {ω : ℝ // ω ∈ Ω ∧ 0 < ω} ⊕ {ω : ℝ // ω ∈ Ω ∧ ω < 0} → ℝ :=
-      fun s ↦ match s with | Sum.inl ω => (ω.1)⁻¹ | Sum.inr ω => (-ω.1)⁻¹
+      fun s ↦ match s with | Sum.inl ω => (ω.val)⁻¹ | Sum.inr ω => (-ω.val)⁻¹
     refine ((Equiv.summable_iff e).mpr (Summable.sum fsum hboth.1 hboth.2)).congr fun ω ↦ ?_
     dsimp only [Function.comp_def, e, fsum, Equiv.coe_fn_mk]
     split_ifs with h
     · simp [abs_of_pos h]
-    · simp [abs_of_neg (lt_of_le_of_ne (le_of_not_gt h) ω.2.2)]
+    · simp [abs_of_neg (lt_of_le_of_ne (le_of_not_gt h) ω.property.2)]
   rcases hsplit with hdiv_pos | hdiv_neg
   · exact hΛ_ne (eq_zero_of_strongDual_vanish_pos_div hA hΩ hdiv_pos Λ hvan_Ω)
   · have hBinv : 0 < B⁻¹ := inv_pos.mpr (hA.trans_le hAB)
@@ -872,20 +880,21 @@ theorem dense_span_rpow_Icc_of_not_summable {A B : ℝ} (hA : 0 < A) (hAB : A �
     have hpull_rpow : ∀ ω : ℝ,
         pull (rpowContinuousMap B⁻¹ A⁻¹ (-ω)) = rpowContinuousMap A B ω := by
       intro ω; ext x
-      have hval : ((invHomeoIcc hA hAB x : Set.Icc B⁻¹ A⁻¹) : ℝ) = x.1⁻¹ := rfl
+      have hval : ((invHomeoIcc hA hAB x : Set.Icc B⁻¹ A⁻¹) : ℝ) = x.val⁻¹ := rfl
       change rpowContinuousMap B⁻¹ A⁻¹ (-ω) (invHomeoIcc hA hAB x) = rpowContinuousMap A B ω x
       rw [rpowContinuousMap_apply hBinv, rpowContinuousMap_apply hA, hval]
-      have hx : 0 < x.1 := lt_of_lt_of_le hA x.2.1
+      have hx : 0 < x.val := lt_of_lt_of_le hA x.property.1
       rw [← Complex.ofReal_cpow (inv_nonneg.mpr hx.le), ← Complex.ofReal_cpow hx.le]
       congr 1; rw [Real.inv_rpow hx.le, Real.rpow_neg hx.le, inv_inv]
-    have hdiv_neg' : ¬ Summable (fun μ : {μ : ℝ // μ ∈ Neg.neg '' Ω ∧ 0 < μ} ↦ (μ.1)⁻¹) := by
+    have hdiv_neg' : ¬ Summable (fun μ : {μ : ℝ // μ ∈ Neg.neg '' Ω ∧ 0 < μ} ↦ (μ.val)⁻¹) := by
       intro hsum_neg'; apply hdiv_neg
       let e : {ω : ℝ // ω ∈ Ω ∧ ω < 0} ≃ {μ : ℝ // μ ∈ Neg.neg '' Ω ∧ 0 < μ} :=
-        { toFun := fun ω ↦ ⟨-ω.1, ⟨ω.1, ω.2.1, rfl⟩, neg_pos.mpr ω.2.2⟩
-          invFun := fun μ ↦ ⟨-μ.1, by
-            rcases μ.2.1 with ⟨ω, hω, hωμ⟩; simpa [← hωμ] using hω, neg_lt_zero.mpr μ.2.2⟩
-          left_inv := fun ω ↦ Subtype.ext (neg_neg ω.1)
-          right_inv := fun μ ↦ Subtype.ext (neg_neg μ.1) }
+        { toFun := fun ω ↦ ⟨-ω.val, ⟨ω.val, ω.property.1, rfl⟩, neg_pos.mpr ω.property.2⟩
+          invFun := fun μ ↦ ⟨-μ.val, by
+            rcases μ.property.1 with ⟨ω, hω, hωμ⟩; simpa [← hωμ] using hω,
+              neg_lt_zero.mpr μ.property.2⟩
+          left_inv := fun ω ↦ Subtype.ext (neg_neg ω.val)
+          right_inv := fun μ ↦ Subtype.ext (neg_neg μ.val) }
       exact (Equiv.summable_iff e).mpr hsum_neg'
     have hvan_neg : ∀ μ ∈ Neg.neg '' Ω, Λ' (rpowContinuousMap B⁻¹ A⁻¹ μ) = 0 := by
       rintro _ ⟨ω, hω, rfl⟩; change Λ (pull (rpowContinuousMap B⁻¹ A⁻¹ (-ω))) = 0
@@ -897,7 +906,7 @@ if `0 < A ≤ B`, `1 ≤ p < ∞`, and `Ω ⊆ ℝ` is countable with `∑_{ω �
 `span_ℂ {x ↦ x^ω : ω ∈ Ω}` is dense in `Lp ℂ p (volume.restrict (Set.Icc A B))`. -/
 theorem dense_span_rpow_Icc_lp_of_not_summable {A B : ℝ} (hA : 0 < A) (hAB : A ≤ B)
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) {Ω : Set ℝ} (hΩ : Ω.Countable)
-    (hdiv : ¬ Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ 0} ↦ |ω.1|⁻¹)) :
+    (hdiv : ¬ Summable (fun ω : {ω : ℝ // ω ∈ Ω ∧ ω ≠ 0} ↦ |ω.val|⁻¹)) :
     Submodule.topologicalClosure (Submodule.span ℂ
       (Set.range (rpowLp A B p ∘ Subtype.val : Ω →
         Lp ℂ p (volume.restrict (Set.Icc A B))))) = ⊤ := by
@@ -1013,7 +1022,7 @@ private lemma paleyWiener_upperHalfPlane_bound {H : ℂ → ℂ} (hH_diff : Diff
         calc (y + 1) ^ 2 ≤ ((3 / (2 * π * δ) + 1) * Real.exp ((2 * π * δ) * y / 3)) ^ 2 :=
               pow_le_pow_left₀ (by positivity) hy_le 2
           _ = K_im * Real.exp (2 * ((2 * π * δ) * y / 3)) := by
-              rw [mul_pow, ← Real.exp_nat_mul]; dsimp only [K_im]; norm_num
+              rw [mul_pow, ← exp_natCast_mul]; dsimp only [K_im]; norm_num
           _ ≤ K_im * Real.exp ((2 * π * δ) * y) := by
               have : 2 * ((2 * π * δ) * y / 3) ≤ (2 * π * δ) * y := by
                 linarith [mul_nonneg hc.le hy]
@@ -1043,7 +1052,7 @@ private lemma paleyWiener_upperHalfPlane_bound {H : ℂ → ℂ} (hH_diff : Diff
             (by linarith [Real.add_one_le_exp ‖w‖])
         calc ‖(w + Complex.I) ^ 2‖ ≤ (Real.exp ‖w‖) ^ 2 :=
               (norm_pow _ 2).trans_le (pow_le_pow_left₀ (norm_nonneg _) this 2)
-          _ = Real.exp (2 * ‖w‖) := by rw [← Real.exp_nat_mul]; ring_nf
+          _ = Real.exp (2 * ‖w‖) := by rw [← exp_natCast_mul]; ring_nf
       have h2 : ‖Complex.exp (2 * π * Complex.I * ((L + δ : ℝ) : ℂ) * w)‖ ≤
           Real.exp (2 * π * (L + δ) * ‖w‖) := by
         rw [Complex.norm_exp, re_two_pi_I_mul_ofReal]; refine Real.exp_le_exp.mpr ?_
@@ -1292,7 +1301,7 @@ theorem differentiable_int_exp_mul_Icc {L m : ℝ} {g : ℝ → ℂ} (hg : Conti
 private lemma continuousOn_extendIccZero {a b : ℝ} (w : C(Set.Icc a b, ℂ)) :
     ContinuousOn (extendIccZero w) (Set.Icc a b) :=
   continuousOn_iff_continuous_domRestrict.mpr
-    ((funext fun x ↦ extendIccZero_of_mem w x.2 :
+    ((funext fun x ↦ extendIccZero_of_mem w x.property :
       (Set.Icc a b).domRestrict (extendIccZero w) = w) ▸ w.continuous)
 
 private lemma eq_zero_of_setIntegral_mul_conj_eq_zero {a b : ℝ} (hab : a < b)
@@ -1377,11 +1386,11 @@ theorem not_dense_span_continuous_of_exists_orthogonal {a b : ℝ} (hab : a < b)
       map_add' := fun u v ↦ by
         rw [← integral_add (hint u) (hint v)]
         exact setIntegral_congr_fun measurableSet_Icc fun x hx ↦ by
-          simp only [extendIccZero_of_mem _ hx, ContinuousMap.add_apply, add_mul]
+          simp only [extendIccZero_of_mem _ hx, add_apply, add_mul]
       map_smul' := fun c u ↦ by
         rw [RingHom.id_apply, ← integral_smul]
         exact setIntegral_congr_fun measurableSet_Icc fun x hx ↦ by
-          simp only [extendIccZero_of_mem _ hx, ContinuousMap.smul_apply, smul_eq_mul, mul_assoc] }
+          simp only [extendIccZero_of_mem _ hx, smul_apply, smul_eq_mul, mul_assoc] }
     (‖w‖ * (volume (Set.Icc a b)).toReal) (fun u ↦ by
       calc ‖∫ x in Set.Icc a b, extendIccZero u x * extendIccZero w x‖
           ≤ ∫ x in Set.Icc a b, ‖extendIccZero u x * extendIccZero w x‖ :=

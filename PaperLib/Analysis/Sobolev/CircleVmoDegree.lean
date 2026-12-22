@@ -4,6 +4,8 @@ public import PaperLib.Topology.Circle.MapDegree
 public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
+
 /-!
 # Brezis–Nirenberg VMO Winding Degree on the Additive Circle
 
@@ -36,10 +38,15 @@ radial projection has a scale-independent topological winding degree `vmoDegree 
   `AddCircle.vmoDegree_star`, `AddCircle.vmoDegree_fourier_mul`: Brezis–Nirenberg VMO degree.
 * `AddCircle.vmoDegree_eq_of_circleBallAvg_dist_lt`,
   `AddCircle.exists_vmoModulus_eLpNorm_vmoDegree_eq`: local constancy under `VMO + L^p`
-  perturbations (`1 ≤ p < ∞`).
+  perturbations (`1 ≤ p ≤ ∞`).
 * `AddCircle.memVMO_fourier`, `AddCircle.vmoDegree_fourier`, `AddCircle.halfCircleStep`,
   `AddCircle.isCircleValuedAE_halfCircleStep`, `AddCircle.memBMO_halfCircleStep`,
   `AddCircle.not_memVMO_halfCircleStep`: Fourier character and BMO-not-VMO sharpness witnesses.
+
+## References
+
+* Michał Cieszyński, *Nonexistence of universal Fourier summation formulas for the degree below
+  the Hölder threshold $α=1/3$*, arXiv:2607.23598 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -279,7 +286,7 @@ theorem haarAddCircle_sphere_eq_zero (x : AddCircle T) (r : ℝ) :
     intro y hy
     simp only [Set.mem_ofPred_eq] at hy
     let t : ℝ := equivIoc T (-(T / 2)) (y - x)
-    have ht_mem : t ∈ Set.Ioc (-(T / 2)) (-(T / 2) + T) := (equivIoc T (-(T / 2)) (y - x)).2
+    have ht_mem : t ∈ Set.Ioc (-(T / 2)) (-(T / 2) + T) := (equivIoc T (-(T / 2)) (y - x)).property
     have ht_coe : (t : AddCircle T) = y - x :=
       (equivIoc T (-(T / 2))).symm_apply_apply (y - x)
     have htabs : |t| ≤ |T| / 2 := by
@@ -538,17 +545,17 @@ theorem coe_circleBallAvgCircleMap_apply {f : AddCircle T → ℂ} (hf : Integra
 /-- Topological winding degree of a continuous map `f : C(AddCircle T, Circle)`, transported from
 `ContinuousMap.circleDegree` along `(AddCircle.homeomorphCircle _).symm`. -/
 def circleMapDegree (f : C(AddCircle T, Circle)) : ℤ :=
-  (f.comp ((homeomorphCircle hT.out.ne').symm : C(Circle, AddCircle T))).circleDegree
+  (f.comp (homeomorphCircle hT.out.ne').symm.toContinuousMap).circleDegree
 
 /-- Definitional unfolding of `AddCircle.circleMapDegree`. -/
 theorem circleMapDegree_def (f : C(AddCircle T, Circle)) :
     circleMapDegree f =
-      (f.comp ((homeomorphCircle hT.out.ne').symm : C(Circle, AddCircle T))).circleDegree := by rfl
+      (f.comp (homeomorphCircle hT.out.ne').symm.toContinuousMap).circleDegree := by rfl
 
 @[simp]
 theorem circleMapDegree_one : circleMapDegree (1 : C(AddCircle T, Circle)) = 0 := by
   have h : (1 : C(AddCircle T, Circle)).comp
-      ((homeomorphCircle hT.out.ne').symm : C(Circle, AddCircle T)) = 1 := by ext; rfl
+      (homeomorphCircle hT.out.ne').symm.toContinuousMap = 1 := by ext; rfl
   rw [circleMapDegree_def, h, ContinuousMap.circleDegree_one]
 
 @[simp]
@@ -559,7 +566,7 @@ theorem circleMapDegree_const (c : Circle) :
 @[simp]
 theorem circleMapDegree_mul (f g : C(AddCircle T, Circle)) :
     circleMapDegree (f * g) = circleMapDegree f + circleMapDegree g := by
-  let e : C(Circle, AddCircle T) := (homeomorphCircle hT.out.ne').symm
+  let e : C(Circle, AddCircle T) := (homeomorphCircle hT.out.ne').symm.toContinuousMap
   have h : (f * g).comp e = f.comp e * g.comp e := by ext; rfl
   rw [circleMapDegree_def, circleMapDegree_def, circleMapDegree_def, h,
     ContinuousMap.circleDegree_mul]
@@ -567,9 +574,11 @@ theorem circleMapDegree_mul (f g : C(AddCircle T, Circle)) :
 @[simp]
 theorem circleMapDegree_inv (f : C(AddCircle T, Circle)) :
     circleMapDegree f⁻¹ = -circleMapDegree f := by
-  let e : C(Circle, AddCircle T) := (homeomorphCircle hT.out.ne').symm
-  have h : f⁻¹.comp e = (f.comp e)⁻¹ := by ext; rfl
-  rw [circleMapDegree_def, circleMapDegree_def, h, ContinuousMap.circleDegree_inv]
+  have hmul : circleMapDegree (f⁻¹ * f) = circleMapDegree f⁻¹ + circleMapDegree f :=
+    circleMapDegree_mul f⁻¹ f
+  have h1 : f⁻¹ * f = 1 := by ext x; simp
+  rw [h1, circleMapDegree_one] at hmul
+  linarith
 
 @[simp]
 theorem circleMapDegree_div (f g : C(AddCircle T, Circle)) :
@@ -579,21 +588,21 @@ theorem circleMapDegree_div (f g : C(AddCircle T, Circle)) :
 @[simp]
 theorem circleMapDegree_pow (f : C(AddCircle T, Circle)) (n : ℕ) :
     circleMapDegree (f ^ n) = n * circleMapDegree f := by
-  let e : C(Circle, AddCircle T) := (homeomorphCircle hT.out.ne').symm
+  let e : C(Circle, AddCircle T) := (homeomorphCircle hT.out.ne').symm.toContinuousMap
   have h : (f ^ n).comp e = (f.comp e) ^ n := by ext; simp
   rw [circleMapDegree_def, circleMapDegree_def, h, ContinuousMap.circleDegree_pow]
 
 @[simp]
 theorem circleMapDegree_zpow (f : C(AddCircle T, Circle)) (n : ℤ) :
     circleMapDegree (f ^ n) = n * circleMapDegree f := by
-  let e : C(Circle, AddCircle T) := (homeomorphCircle hT.out.ne').symm
+  let e : C(Circle, AddCircle T) := (homeomorphCircle hT.out.ne').symm.toContinuousMap
   have h : (f ^ n).comp e = (f.comp e) ^ n := by ext; simp
   rw [circleMapDegree_def, circleMapDegree_def, h, PaperLib.Topology.Circle.circleDegree_zpow]
 
 @[simp]
 theorem circleMapDegree_neg (f : C(AddCircle T, Circle)) :
     circleMapDegree (-f) = circleMapDegree f := by
-  let e : C(Circle, AddCircle T) := (homeomorphCircle hT.out.ne').symm
+  let e : C(Circle, AddCircle T) := (homeomorphCircle hT.out.ne').symm.toContinuousMap
   have h : (-f).comp e = -(f.comp e) := by ext; rfl
   rw [circleMapDegree_def, circleMapDegree_def, h, ContinuousMap.circleDegree_neg]
 
@@ -603,11 +612,11 @@ theorem circleMapDegree_fourierCircle (n : ℤ) :
     circleMapDegree (fourierCircle (T := T) n) = n := by
   rw [circleMapDegree_def]
   have heq : (fourierCircle (T := T) n).comp
-      ((homeomorphCircle hT.out.ne').symm : C(Circle, AddCircle T)) =
+      (homeomorphCircle hT.out.ne').symm.toContinuousMap =
         Circle.zpowContinuousMap n := by
     ext z
-    simp only [ContinuousMap.comp_apply, ContinuousMap.coe_ofClass, fourierCircle_apply,
-      toCircle_zsmul, Circle.zpowContinuousMap_apply]
+    simp only [ContinuousMap.comp_apply, fourierCircle_apply, toCircle_zsmul,
+      Circle.zpowContinuousMap_apply, Homeomorph.coe_toContinuousMap]
     rw [← homeomorphCircle_apply hT.out.ne', Homeomorph.apply_symm_apply]
   rw [heq, ContinuousMap.circleDegree_zpowContinuousMap]
 
@@ -656,10 +665,10 @@ theorem circleMapDegree_eq_of_norm_sub_lt {f g : C(AddCircle T, Circle)}
 theorem exists_continuous_circleLift (f : C(AddCircle T, Circle)) :
     ∃ φ : ℝ → ℝ, Continuous φ ∧ ∀ t : ℝ, Circle.exp (φ t) = f (t : AddCircle T) := by
   obtain ⟨F, hF⟩ :=
-    (f.comp ((homeomorphCircle hT.out.ne').symm : C(Circle, AddCircle T))).exists_isCircleLift
+    (f.comp (homeomorphCircle hT.out.ne').symm.toContinuousMap).exists_isCircleLift
   refine ⟨fun t ↦ F (2 * π / T * t), hF.continuous.comp (continuous_const.mul continuous_id),
     fun t ↦ ?_⟩
-  rw [hF.exp_eq, ContinuousMap.comp_apply, ContinuousMap.coe_ofClass,
+  rw [hF.exp_eq, ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap,
     homeomorphCircle_symm_exp hT.out.ne']
 
 /-- **Angle-lift increment formula on `[a, a + T]`.** Any continuous angle lift `φ` of
@@ -670,11 +679,11 @@ theorem sub_eq_circleMapDegree_mul_of_lift_Icc {f : C(AddCircle T, Circle)} {φ 
     (hφ : ∀ t ∈ Set.Icc a (a + T), Circle.exp (φ t) = f (t : AddCircle T)) :
     φ (a + T) - φ a = circleMapDegree f * (2 * π) := by
   obtain ⟨F, hF⟩ :=
-    (f.comp ((homeomorphCircle hT.out.ne').symm : C(Circle, AddCircle T))).exists_isCircleLift
+    (f.comp (homeomorphCircle hT.out.ne').symm.toContinuousMap).exists_isCircleLift
   let G : ℝ → ℝ := fun t ↦ F (2 * π / T * t)
   have hGc : Continuous G := hF.continuous.comp (continuous_const.mul continuous_id)
   have hGexp (t : ℝ) : Circle.exp (G t) = f (t : AddCircle T) := by
-    rw [hF.exp_eq, ContinuousMap.comp_apply, ContinuousMap.coe_ofClass,
+    rw [hF.exp_eq, ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap,
       homeomorphCircle_symm_exp hT.out.ne']
   have hGsub : G (a + T) - G a = circleMapDegree f * (2 * π) := by
     have hstep : 2 * π / T * (a + T) = 2 * π / T * a + 2 * π := by field_simp [hT.out.ne']
@@ -684,8 +693,8 @@ theorem sub_eq_circleMapDegree_mul_of_lift_Icc {f : C(AddCircle T, Circle)} {φ 
   have : PreconnectedSpace (Set.Icc a (a + T)) := Subtype.preconnectedSpace isPreconnected_Icc
   obtain ⟨c, hc⟩ := Circle.exists_forall_eq_add_of_exp_eq
     (G := Set.Icc a (a + T) |>.domRestrict φ) (G' := fun t : Set.Icc a (a + T) ↦ G t)
-    (continuousOn_iff_continuous_domRestrict.mp hφc) (hGc.comp continuous_subtype_val)
-    (fun t ↦ (hφ t t.2).trans (hGexp t).symm)
+    (continuousOn_iff_continuous_domRestrict.mp hφc) (hGc.comp continuous_subtypeVal)
+    (fun t ↦ (hφ t t.property).trans (hGexp t).symm)
   have h1 := hc ⟨a, ⟨le_rfl, by linarith [hT.out]⟩⟩
   have h2 := hc ⟨a + T, ⟨by linarith [hT.out], le_rfl⟩⟩
   simp only [Set.domRestrict_apply] at h1 h2
@@ -727,19 +736,19 @@ theorem circleMapDegree_circleBallAvgCircleMap_eq {f : AddCircle T → ℂ}
   have hrad_pos (s : unitInterval) : 0 < rad s := (lt_min hr₁ hr₂).trans_le <| by
     calc min r₁ r₂ = (1 - (s : ℝ)) * min r₁ r₂ + (s : ℝ) * min r₁ r₂ := by ring
       _ ≤ rad s := add_le_add
-        (mul_le_mul_of_nonneg_left (min_le_left r₁ r₂) (sub_nonneg.mpr s.2.2))
-        (mul_le_mul_of_nonneg_left (min_le_right r₁ r₂) s.2.1)
+        (mul_le_mul_of_nonneg_left (min_le_left r₁ r₂) (sub_nonneg.mpr s.property.2))
+        (mul_le_mul_of_nonneg_left (min_le_right r₁ r₂) s.property.1)
   have hrad_vmo (s : unitInterval) : TauCeti.vmoModulus f haarAddCircle (rad s) < 1 / 2 := by
     have hmax : rad s ≤ max r₁ r₂ := by
       calc rad s ≤ (1 - (s : ℝ)) * max r₁ r₂ + (s : ℝ) * max r₁ r₂ := add_le_add
-            (mul_le_mul_of_nonneg_left (le_max_left r₁ r₂) (sub_nonneg.mpr s.2.2))
-            (mul_le_mul_of_nonneg_left (le_max_right r₁ r₂) s.2.1)
+            (mul_le_mul_of_nonneg_left (le_max_left r₁ r₂) (sub_nonneg.mpr s.property.2))
+            (mul_le_mul_of_nonneg_left (le_max_right r₁ r₂) s.property.1)
         _ = max r₁ r₂ := by ring
     refine (TauCeti.monotone_vmoModulus f haarAddCircle hmax).trans_lt ?_
     rcases max_choice r₁ r₂ with h | h <;> rwa [h]
   have hrad_cont : Continuous rad :=
-    ((continuous_const.sub continuous_subtype_val).mul continuous_const).add
-      (continuous_subtype_val.mul continuous_const)
+    ((continuous_const.sub continuous_subtypeVal).mul continuous_const).add
+      (continuous_subtypeVal.mul continuous_const)
   let Z : unitInterval × AddCircle T → ℂ :=
     (fun q : AddCircle T × ℝ ↦ circleBallAvg T f q.2 q.1) ∘ fun p ↦ (p.2, rad p.1)
   have hZcont : Continuous Z := (continuousOn_circleBallAvg hf).comp_continuous
@@ -838,7 +847,7 @@ theorem memVMO_of_continuous {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ
 theorem vmoDegree_eq_circleMapDegree_of_continuous (f : C(AddCircle T, Circle)) :
     vmoDegree (fun x ↦ (f x : ℂ)) = circleMapDegree f := by
   set g : AddCircle T → ℂ := fun x ↦ (f x : ℂ)
-  have hg_cont : Continuous g := continuous_subtype_val.comp f.continuous
+  have hg_cont : Continuous g := continuous_subtypeVal.comp f.continuous
   have hg_vmo : TauCeti.MemVMO g haarAddCircle := memVMO_of_continuous hg_cont
   have hg_circ : IsCircleValuedAE T g := isCircleValuedAE_continuousMap f
   obtain ⟨δ, hδ, hfδ⟩ := Metric.uniformContinuous_iff.mp
@@ -1036,7 +1045,7 @@ theorem vmoDegree_mul {f g : AddCircle T → ℂ}
   refine circleMapDegree_eq_of_norm_sub_lt (z := circleBallAvg T (f * g) r)
     (w := fun x ↦ circleBallAvg T f r x * circleBallAvg T g r x) (fun _ ↦ rfl)
     (fun x ↦ by
-      simp only [ContinuousMap.mul_apply, Circle.coe_mul, coe_circleBallAvgCircleMap_apply,
+      simp only [mul_apply, Circle.coe_mul, coe_circleBallAvgCircleMap_apply,
         norm_mul, Complex.ofReal_mul]
       exact (mul_div_mul_comm _ _ _ _).symm) fun x ↦ ?_
   set a := circleBallAvg T f r x
@@ -1070,7 +1079,7 @@ theorem vmoDegree_star (f : AddCircle T → ℂ) : vmoDegree (star f) = -vmoDegr
     rw [vmoDegree_eq_circleMapDegree_of_vmoModulus_lt hsf.1 hsf.2 hr hvmo_s,
       vmoDegree_eq_circleMapDegree_of_vmoModulus_lt hf.1 hf.2 hr hvmo, ← circleMapDegree_inv]
     congr 1; ext x
-    simp only [circleBallAvgCircleMap_apply, ContinuousMap.inv_apply]
+    simp only [circleBallAvgCircleMap_apply, inv_apply]
     have heq : circleBallAvg T (star f) r x = conj (circleBallAvg T f r x) :=
       circleBallAvg_star f r x
     rw [← circleUnitProj_conj (circleBallAvg_ne_zero_of_vmoModulus_lt hr hf.2 hvmo x)]
@@ -1131,13 +1140,13 @@ theorem vmoDegree_eq_of_circleBallAvg_dist_lt {f g : AddCircle T → ℂ}
   rw [norm_sub_rev]
   linarith [hdist x]
 
-/-- **Quantitative local constancy of `vmoDegree` in `VMO + L^p` (`1 ≤ p < ∞`).** Given
-`f ∈ VMO` circle-valued a.e. and `1 ≤ p < ∞`, there exist `r > 0` and `δ > 0` with
+/-- **Quantitative local constancy of `vmoDegree` in `VMO + L^p` (`1 ≤ p ≤ ∞`).** Given
+`f ∈ VMO` circle-valued a.e. and `1 ≤ p ≤ ∞`, there exist `r > 0` and `δ > 0` with
 `η_f(r) < 1 / 4` such that every circle-valued `g ∈ VMO` satisfying `η_g(r) < 1 / 4` and
 `‖g - f‖_{L^p} < δ` has `vmoDegree g = vmoDegree f`. -/
 theorem exists_vmoModulus_eLpNorm_vmoDegree_eq {f : AddCircle T → ℂ}
     (hf : TauCeti.MemVMO f haarAddCircle) (hcf : IsCircleValuedAE T f)
-    {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ∞) :
+    {p : ℝ≥0∞} (hp : 1 ≤ p) :
     ∃ r > 0, ∃ δ > 0, TauCeti.vmoModulus f haarAddCircle r < 1 / 4 ∧
       ∀ g : AddCircle T → ℂ, TauCeti.MemVMO g haarAddCircle → IsCircleValuedAE T g →
         TauCeti.vmoModulus g haarAddCircle r < 1 / 4 →
@@ -1168,7 +1177,7 @@ theorem exists_vmoModulus_eLpNorm_vmoDegree_eq {f : AddCircle T → ℂ}
     calc ‖⨍ y in Metric.ball x r, (g - f) y ∂haarAddCircle‖ₑ
         ≤ haarAddCircle (Metric.ball x r) ^ (-(p.toReal)⁻¹) *
             eLpNorm (g - f) p (haarAddCircle.restrict (Metric.ball x r)) :=
-          TauCeti.enorm_setAverage_le hp hp'
+          TauCeti.enorm_setAverage_le hp
       _ ≤ K * eLpNorm (g - f) p haarAddCircle := by
           rw [Measure.addHaar_ball_center haarAddCircle x r]; gcongr
           exact Measure.le_iff'.mp Measure.restrict_le_self
@@ -1219,7 +1228,7 @@ theorem isCircleValuedAE_halfCircleStep : IsCircleValuedAE T (halfCircleStep T) 
 
 private theorem measurable_halfCircleStep : Measurable (halfCircleStep T) :=
   Measurable.ite
-    (measurableSet_lt (measurable_subtype_coe.comp (measurableEquivIco T 0).measurable)
+    (measurableSet_lt (measurable_subtypeVal.comp (measurableEquivIco T 0).measurable)
       measurable_const)
     measurable_const measurable_const
 

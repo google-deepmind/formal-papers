@@ -3,8 +3,10 @@ module
 public import PaperLib.Analysis.Gabor.ZakTransform
 
 import PaperLib.Analysis.Gabor.RonShen
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
-import TauCeti.MeasureTheory.Function.Lp.Multiplication
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Eigenspace
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -32,6 +34,11 @@ non-vacuity and sharpness witnesses.
   `upperFrameBound_indicator_Ico_one_one`, `canonicalDualWindowLp_indicator_Ico_one_one`,
   `lowerFrameBound_indicator_Ico_two_one`, `stepWindow`, `lowerFrameBound_stepWindow`,
   `upperFrameBound_stepWindow`.
+
+## References
+
+* Yurii Belov, Aleksei Kulikov, Yurii Lyubarskii, *Gabor frame operator for the Cauchy kernel*,
+  arXiv:2212.08915 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -709,8 +716,9 @@ theorem hasSum_canonicalDualWindowLp_reconstruct {g : Lp ℂ 2 (volume : Measure
     refine ContinuousLinearMap.ext fun c ↦ ext_inner_right ℂ fun y ↦ ?_
     rw [InnerProductSpace.IsBesselFamily.inner_synthesisCLM_left,
       InnerProductSpace.IsBesselFamily.inner_synthesisCLM_left]
-    exact congrArg (⟪c, ·⟫_ℂ) (Subtype.ext (funext fun km ↦ by
-      simp [InnerProductSpace.IsBesselFamily.analysisCLM_apply, dualFamily_optimal_eq hf]))
+    exact congrArg (⟪c, ·⟫_ℂ) (by
+      ext km
+      simp [InnerProductSpace.IsBesselFamily.analysisCLM_apply, dualFamily_optimal_eq hf])
   have hs := hdual.isBesselFamily.hasSum_synthesisCLM
     (hf.isHilbertFrame_optimal.isBesselFamily.analysisCLM f)
   rw [hsyn, hf.isHilbertFrame_optimal.dualFamily_synthesisCLM_analysisCLM] at hs
@@ -724,9 +732,9 @@ theorem norm_analysisCLM_canonicalDualWindowLp_le {g : Lp ℂ 2 (volume : Measur
         f‖ ≤ ‖c‖ := by
   have heq :
       (isGaborFrameLp_canonicalDualWindowLp hf).isHilbertFrame_optimal.isBesselFamily.analysisCLM
-          f = hf.isHilbertFrame_optimal.isHilbertFrame_dualFamily.isBesselFamily.analysisCLM f :=
-    Subtype.ext (funext fun km ↦ by
-      simp [InnerProductSpace.IsBesselFamily.analysisCLM_apply, dualFamily_optimal_eq hf])
+          f = hf.isHilbertFrame_optimal.isHilbertFrame_dualFamily.isBesselFamily.analysisCLM f := by
+    ext km
+    simp [InnerProductSpace.IsBesselFamily.analysisCLM_apply, dualFamily_optimal_eq hf]
   rw [heq]; exact hf.isHilbertFrame_optimal.norm_dualFamily_analysisCLM_le hc
 
 /-! ### 4. Scaled Zak transform and critical-hyperbola diagonalization -/

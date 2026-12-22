@@ -41,6 +41,11 @@ non-vacuity and sharpness witnesses on matrix rings.
   `Matrix.prodTranspose_jordan_neither_hom_nor_anti`,
   `Matrix.blockTranspose_jordan_neither_hom_nor_anti`: non-vacuity and sharpness witnesses on
   `2 × 2` and `4 × 4` rational matrix rings.
+
+## References
+
+* Francois Schulz, *Banach algebra mappings preserving the invertibility of linear pencils*,
+  arXiv:2402.03950 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -401,19 +406,18 @@ either to an algebra isomorphism `e : A ≃ₐ[K] B` or to an algebra anti-isomo
 `e : A ≃ₐ[K] Bᵐᵒᵖ`. -/
 theorem exists_algEquiv_or_algEquivMulOpposite_of_map_sq {K : Type*} {A : Type*} {B : Type*}
     [CommRing K] [Ring A] [Algebra K A] [Ring B] [Algebra K B] [IsPrimeRing B]
-    (J : A ≃ₗ[K] B) (h1 : J 1 = 1) (h2 : IsUnit (2 : K))
+    (J : A ≃ₗ[K] B) (_h1 : J 1 = 1) (h2 : IsUnit (2 : K))
     (hsq : ∀ a : A, J (a ^ 2) = J a ^ 2) :
     (∃ e : A ≃ₐ[K] B, ∀ a : A, e a = J a) ∨
       (∃ e : A ≃ₐ[K] Bᵐᵒᵖ, ∀ a : A, MulOpposite.unop (e a) = J a) := by
   rcases J.toLinearMap.mul_or_mul_swap_of_isPrimeRing h2 J.surjective hsq with hmul | hrev
   · left
-    exact ⟨AlgEquiv.ofLinearEquiv J h1 hmul, fun _ ↦ rfl⟩
+    exact ⟨AlgEquiv.ofLinearEquiv J hmul, fun _ ↦ rfl⟩
   · right
     let Jop : A ≃ₗ[K] Bᵐᵒᵖ := J.trans (MulOpposite.opLinearEquiv K)
-    have h1op : Jop 1 = 1 := (congrArg MulOpposite.op h1).trans MulOpposite.op_one
     have hmulop : ∀ a b : A, Jop (a * b) = Jop a * Jop b :=
       fun a b ↦ (congrArg MulOpposite.op (hrev a b)).trans (MulOpposite.op_mul (J b) (J a))
-    exact ⟨AlgEquiv.ofLinearEquiv Jop h1op hmulop, fun _ ↦ rfl⟩
+    exact ⟨AlgEquiv.ofLinearEquiv Jop hmulop, fun _ ↦ rfl⟩
 
 end LinearEquiv
 

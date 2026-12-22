@@ -28,9 +28,14 @@ Bochner–Minkowski $L^p(\mathbb{R}^2)$ ($1 \le p \le \infty$) Jacobian stabilit
   `lagrangianDeformationGrad`, `eLpNorm_lagrangianFlow_pullback_sub_le`,
   `eLpNorm_lagrangianFlow_diff_le`, `planarShearMatrix`, `planarRotationMatrix`,
   `rankLossProjection2`.
+
+## References
+
+* Sagbo Marcel Zodji, *Discontinuous solutions for the Navier-Stokes equations with
+  density-dependent viscosity*, arXiv:2312.07578 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 noncomputable section
 namespace TauCeti.PDE
 open Filter Function MeasureTheory Set
@@ -42,7 +47,7 @@ local notation "Mat₂" => Matrix (Fin 2) (Fin 2) ℝ
 /-! ### Section 1: 2D Adjugate, Inverse, and Determinant Perturbation Algebra -/
 section MatrixPerturbation
 /-- Frobenius norm $\sqrt{\sum_{i,j} (M_{ij})^2}$ on finite real matrices. -/
-def frobeniusNorm {m n : Type*} [Fintype m] [Fintype n] (M : Matrix m n ℝ) : ℝ := ‖M‖
+@[expose] def frobeniusNorm {m n : Type*} [Fintype m] [Fintype n] (M : Matrix m n ℝ) : ℝ := ‖M‖
 
 lemma frobeniusNorm_def {m n : Type*} [Fintype m] [Fintype n] (M : Matrix m n ℝ) :
     frobeniusNorm M = ‖M‖ := rfl
@@ -67,12 +72,6 @@ lemma frobeniusNorm_sq_fin_two (M : Mat₂) :
 lemma frobeniusNorm_nonneg {m n : Type*} [Fintype m] [Fintype n] (M : Matrix m n ℝ) :
     0 ≤ frobeniusNorm M := norm_nonneg M
 
-private lemma frobeniusNorm_sub_comm {m n : Type*} [Fintype m] [Fintype n] (A B : Matrix m n ℝ) :
-    frobeniusNorm (A - B) = frobeniusNorm (B - A) := norm_sub_rev A B
-
-private lemma frobeniusNorm_add_le {m n : Type*} [Fintype m] [Fintype n] (A B : Matrix m n ℝ) :
-    frobeniusNorm (A + B) ≤ frobeniusNorm A + frobeniusNorm B := norm_add_le A B
-
 @[simp] lemma frobeniusNorm_smul {m n : Type*} [Fintype m] [Fintype n] (c : ℝ) (M : Matrix m n ℝ) :
     frobeniusNorm (c • M) = |c| * frobeniusNorm M := by
   rw [frobeniusNorm_def, frobeniusNorm_def, norm_smul, Real.norm_eq_abs]
@@ -87,25 +86,25 @@ lemma frobeniusNorm_mul_le {l m n : Type*} [Fintype l] [Fintype m] [Fintype n]
 @[simp] lemma frobeniusNorm_one_fin_two : frobeniusNorm (1 : Mat₂) = Real.sqrt 2 := by
   rw [← Real.sqrt_sq (frobeniusNorm_nonneg _), frobeniusNorm_sq_fin_two]; norm_num
 
-/-- Explicit $2 \times 2$ adjugate matrix `![![M 1 1, -M 0 1], ![-M 1 0, M 0 0]]`. -/
-def adjugate2 (M : Mat₂) : Mat₂ := Matrix.of fun i j ↦
-  match i, j with | 0, 0 => M 1 1 | 0, 1 => -M 0 1 | 1, 0 => -M 1 0 | 1, 1 => M 0 0
+/-- Planar $2 \times 2$ adjugate matrix `Matrix.adjugate M`, coinciding entrywise with
+`![![M 1 1, -M 0 1], ![-M 1 0, M 0 0]]`. -/
+@[expose] def adjugate2 (M : Mat₂) : Mat₂ := Matrix.adjugate M
 
 lemma adjugate2_def (M : Mat₂) : adjugate2 M = Matrix.of fun i j ↦
-    match i, j with | 0, 0 => M 1 1 | 0, 1 => -M 0 1 | 1, 0 => -M 1 0 | 1, 1 => M 0 0 := rfl
+    match i, j with | 0, 0 => M 1 1 | 0, 1 => -M 0 1 | 1, 0 => -M 1 0 | 1, 1 => M 0 0 := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [adjugate2, Matrix.adjugate_fin_two]
 
 @[simp, grind =] lemma adjugate2_apply (M : Mat₂) (i j : Fin 2) : adjugate2 M i j =
-    match i, j with | 0, 0 => M 1 1 | 0, 1 => -M 0 1 | 1, 0 => -M 1 0 | 1, 1 => M 0 0 := rfl
+    match i, j with | 0, 0 => M 1 1 | 0, 1 => -M 0 1 | 1, 0 => -M 1 0 | 1, 1 => M 0 0 := by
+  fin_cases i <;> fin_cases j <;> simp [adjugate2, Matrix.adjugate_fin_two]
 
 /-- `adjugate2 M` equals `Matrix.adjugate M`. -/
-theorem adjugate2_eq_adjugate (M : Mat₂) : adjugate2 M = Matrix.adjugate M := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.adjugate_fin_two]
+theorem adjugate2_eq_adjugate (M : Mat₂) : adjugate2 M = Matrix.adjugate M := rfl
 
-@[simp, grind =] lemma adjugate2_one : adjugate2 1 = 1 := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp
+@[simp, grind =] lemma adjugate2_one : adjugate2 1 = 1 := Matrix.adjugate_one
 
 @[simp, grind =] lemma adjugate2_adjugate2 (M : Mat₂) : adjugate2 (adjugate2 M) = M := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp
+  simpa [adjugate2] using Matrix.adjugate_adjugate' M
 
 @[simp, grind =] lemma adjugate2_add (M N : Mat₂) :
     adjugate2 (M + N) = adjugate2 M + adjugate2 N := by
@@ -116,7 +115,7 @@ theorem adjugate2_eq_adjugate (M : Mat₂) : adjugate2 M = Matrix.adjugate M := 
   ext i j; fin_cases i <;> fin_cases j <;> simp <;> ring
 
 @[simp, grind =] lemma adjugate2_smul (c : ℝ) (M : Mat₂) : adjugate2 (c • M) = c • adjugate2 M := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp
+  simpa [adjugate2] using Matrix.adjugate_smul c M
 
 /-- `adjugate2` preserves the Frobenius norm. -/
 @[simp, grind =] theorem frobeniusNorm_adjugate2 (M : Mat₂) :
@@ -125,7 +124,7 @@ theorem adjugate2_eq_adjugate (M : Mat₂) : adjugate2 M = Matrix.adjugate M := 
     frobeniusNorm_sq_fin_two, frobeniusNorm_sq_fin_two]; simp only [adjugate2_apply]; ring_nf
 
 /-- Bundled $\mathbb{R}$-linear equivalence realizing `adjugate2` as a Frobenius linear isometry. -/
-def adjugate2LinearIsometryEquiv : Mat₂ ≃ₗᵢ[ℝ] Mat₂ where
+@[expose] def adjugate2LinearIsometryEquiv : Mat₂ ≃ₗᵢ[ℝ] Mat₂ where
   toFun := adjugate2; map_add' := adjugate2_add; map_smul' := adjugate2_smul
   invFun := adjugate2; left_inv := adjugate2_adjugate2; right_inv := adjugate2_adjugate2
   norm_map' := frobeniusNorm_adjugate2
@@ -143,11 +142,11 @@ theorem frobeniusNorm_adjugate2_sub (M₁ M₂ : Mat₂) :
 
 /-- Right Cramer identity `M * adjugate2 M = (Matrix.det M) • 1`. -/
 theorem mul_adjugate2 (M : Mat₂) : M * adjugate2 M = (Matrix.det M) • 1 :=
-  adjugate2_eq_adjugate M ▸ Matrix.mul_adjugate M
+  Matrix.mul_adjugate M
 
 /-- Left Cramer identity `adjugate2 M * M = (Matrix.det M) • 1`. -/
 theorem adjugate2_mul (M : Mat₂) : adjugate2 M * M = (Matrix.det M) • 1 :=
-  adjugate2_eq_adjugate M ▸ Matrix.adjugate_mul M
+  Matrix.adjugate_mul M
 
 /-- Explicit $2 \times 2$ inverse formula `M⁻¹ = (Matrix.det M)⁻¹ • adjugate2 M`. -/
 theorem inv_eq_inv_det_smul_adjugate2 (M : Mat₂) : M⁻¹ = (Matrix.det M)⁻¹ • adjugate2 M := by
@@ -184,7 +183,8 @@ theorem abs_det_sub_le_half_add_frobeniusNorm_mul (M₁ M₂ : Mat₂) : |Matrix
   have habs := Real.sqrt_le_sqrt hcs
   rw [Real.sqrt_sq (by positivity),
     Real.sqrt_sq (mul_nonneg (frobeniusNorm_nonneg S) (frobeniusNorm_nonneg H))] at habs
-  nlinarith [frobeniusNorm_add_le M₁ M₂, frobeniusNorm_nonneg H]
+  have hS : frobeniusNorm S ≤ frobeniusNorm M₁ + frobeniusNorm M₂ := norm_add_le M₁ M₂
+  nlinarith [hS, frobeniusNorm_nonneg H]
 
 private lemma abs_trace_le_sqrt_two_frobeniusNorm (E : Mat₂) :
     |E 0 0 + E 1 1| ≤ Real.sqrt 2 * frobeniusNorm E := by
@@ -197,7 +197,9 @@ private lemma abs_trace_le_sqrt_two_frobeniusNorm (E : Mat₂) :
 private lemma frobeniusNorm_le_sqrt_two_add {M : Mat₂} {k : ℝ} (h : frobeniusNorm (M - 1) ≤ k) :
     frobeniusNorm M ≤ Real.sqrt 2 + k := by
   rw [show M = 1 + (M - 1) by simp]
-  exact (frobeniusNorm_add_le _ _).trans (by rw [frobeniusNorm_one_fin_two]; linarith)
+  exact (norm_add_le (1 : Mat₂) (M - 1)).trans (by
+    change frobeniusNorm 1 + frobeniusNorm (M - 1) ≤ _
+    rw [frobeniusNorm_one_fin_two]; linarith)
 
 /-- Universal lower and upper bounds for `Matrix.det M` in terms of `frobeniusNorm (M - 1)`. -/
 theorem det_bounds_of_frobeniusNorm_sub_one (M : Mat₂) :
@@ -264,7 +266,8 @@ theorem frobeniusNorm_inv_and_sub_one_le {M : Mat₂} {k : ℝ}
   refine ⟨hinv_le, ?_⟩
   rw [show M⁻¹ - 1 = M⁻¹ * (1 - M) by rw [mul_sub, mul_one, hinv_mul]]
   exact (frobeniusNorm_mul_le _ _).trans <| by
-    rw [frobeniusNorm_sub_comm]; exact mul_le_mul_of_nonneg_right hinv_le (frobeniusNorm_nonneg _)
+    change frobeniusNorm M⁻¹ * ‖1 - M‖ ≤ _
+    rw [norm_sub_rev]; exact mul_le_mul_of_nonneg_right hinv_le (frobeniusNorm_nonneg _)
 
 /-- Quantitative Lipschitz stability for `Matrix.det`, `(Matrix.det)⁻¹`, and `M⁻¹`. -/
 theorem lipschitz_det_inv_of_frobeniusNorm_sub_one_le {M₁ M₂ : Mat₂} {k : ℝ}
@@ -303,7 +306,8 @@ theorem lipschitz_det_inv_of_frobeniusNorm_sub_one_le {M₁ M₂ : Mat₂} {k : 
       _ = M₁⁻¹ * (M₂ - M₁) * M₂⁻¹ := by simp only [Matrix.mul_assoc, ← sub_mul, ← mul_sub]]
   exact ((frobeniusNorm_mul_le _ _).trans
     (mul_le_mul_of_nonneg_right (frobeniusNorm_mul_le _ _) (frobeniusNorm_nonneg _))).trans (by
-      rw [frobeniusNorm_sub_comm M₂ M₁, mul_right_comm]
+      change frobeniusNorm M₁⁻¹ * ‖M₂ - M₁‖ * frobeniusNorm M₂⁻¹ ≤ _
+      rw [norm_sub_rev M₂ M₁, mul_right_comm]
       exact (mul_le_mul_of_nonneg_right
         (mul_le_mul hinv₁_le hinv₂_le (frobeniusNorm_nonneg _) (by positivity))
         (frobeniusNorm_nonneg _)).trans_eq (by field_simp [h1k.ne']; ring))
@@ -312,7 +316,7 @@ end MatrixPerturbation
 /-! ### Section 2: Pullback Strain and Divergence Operators -/
 section PullbackOperators
 /-- Pullback symmetric strain `(1 / 2 : ℝ) • (Dz * A + Aᵀ * Dzᵀ)` on $2 \times 2$ matrices. -/
-def pullbackSymmStrain (A Dz : Mat₂) : Mat₂ := (1 / 2 : ℝ) • (Dz * A + Aᵀ * Dzᵀ)
+@[expose] def pullbackSymmStrain (A Dz : Mat₂) : Mat₂ := (1 / 2 : ℝ) • (Dz * A + Aᵀ * Dzᵀ)
 
 lemma pullbackSymmStrain_def (A Dz : Mat₂) :
     pullbackSymmStrain A Dz = (1 / 2 : ℝ) • (Dz * A + Aᵀ * Dzᵀ) := rfl
@@ -335,7 +339,7 @@ lemma pullbackSymmStrain_sub_left (A₁ A₂ Dz : Mat₂) :
   congr 1; abel
 
 /-- Pullback scalar divergence $\mathrm{div}_A(G) = \mathrm{tr}(G A)$. -/
-def pullbackDiv (A Dz : Mat₂) : ℝ := Matrix.trace (Dz * A)
+@[expose] def pullbackDiv (A Dz : Mat₂) : ℝ := Matrix.trace (Dz * A)
 
 lemma pullbackDiv_def (A Dz : Mat₂) : pullbackDiv A Dz = Matrix.trace (Dz * A) := rfl
 
@@ -353,7 +357,9 @@ theorem frobeniusNorm_pullbackSymmStrain_le (A Dz : Mat₂) :
   have h1 := frobeniusNorm_mul_le Dz A
   have h2 : frobeniusNorm (Aᵀ * Dzᵀ) ≤ frobeniusNorm Dz * frobeniusNorm A := by
     rw [← Matrix.transpose_mul, frobeniusNorm_transpose]; exact h1
-  linarith [frobeniusNorm_add_le (Dz * A) (Aᵀ * Dzᵀ)]
+  have hadd : frobeniusNorm (Dz * A + Aᵀ * Dzᵀ) ≤
+      frobeniusNorm (Dz * A) + frobeniusNorm (Aᵀ * Dzᵀ) := norm_add_le (Dz * A) (Aᵀ * Dzᵀ)
+  linarith
 
 /-- Pointwise bilinear difference bound for `pullbackSymmStrain` in the metric `A`. -/
 theorem frobeniusNorm_pullbackSymmStrain_sub_left_le (A₁ A₂ Dz : Mat₂) :
@@ -399,9 +405,14 @@ theorem frobeniusNorm_adjugate2_mul_pullbackSymmStrain_sub_le (M A Dz : Mat₂) 
       adjugate2 (M - 1) * pullbackSymmStrain A Dz + pullbackSymmStrain (A - 1) Dz by
     rw [adjugate2_sub, adjugate2_one, sub_mul, one_mul, ← pullbackSymmStrain_one_left Dz,
       ← pullbackSymmStrain_sub_left]; abel]
-  exact (frobeniusNorm_add_le _ _).trans
-    ((by linarith : _ ≤ (frobeniusNorm (M - 1) * frobeniusNorm A + frobeniusNorm (A - 1)) *
-      frobeniusNorm Dz).trans (mul_le_mul_of_nonneg_right hlin (frobeniusNorm_nonneg Dz)))
+  have hadd : frobeniusNorm (adjugate2 (M - 1) * pullbackSymmStrain A Dz +
+      pullbackSymmStrain (A - 1) Dz) ≤
+      frobeniusNorm (adjugate2 (M - 1) * pullbackSymmStrain A Dz) +
+        frobeniusNorm (pullbackSymmStrain (A - 1) Dz) :=
+    norm_add_le _ _
+  exact hadd.trans ((by linarith : _ ≤ (frobeniusNorm (M - 1) * frobeniusNorm A +
+      frobeniusNorm (A - 1)) * frobeniusNorm Dz).trans
+    (mul_le_mul_of_nonneg_right hlin (frobeniusNorm_nonneg Dz)))
 
 /-- Pointwise adjugate-weighted perturbation bound for `pullbackDiv`. -/
 theorem frobeniusNorm_pullbackDiv_smul_adjugate2_sub_le (M A Dz : Mat₂) :
@@ -424,10 +435,14 @@ theorem frobeniusNorm_pullbackDiv_smul_adjugate2_sub_le (M A Dz : Mat₂) :
       pullbackDiv A Dz • adjugate2 (M - 1) + pullbackDiv (A - 1) Dz • 1 by
     rw [adjugate2_sub, adjugate2_one, smul_sub, ← pullbackDiv_one_left Dz, ← pullbackDiv_sub_left,
       sub_smul]; abel]
-  exact (frobeniusNorm_add_le _ _).trans
-    ((by linarith : _ ≤ (frobeniusNorm (M - 1) * frobeniusNorm A +
+  have hadd : frobeniusNorm (pullbackDiv A Dz • adjugate2 (M - 1) +
+      pullbackDiv (A - 1) Dz • (1 : Mat₂)) ≤
+      frobeniusNorm (pullbackDiv A Dz • adjugate2 (M - 1)) +
+        frobeniusNorm (pullbackDiv (A - 1) Dz • (1 : Mat₂)) :=
+    norm_add_le _ _
+  exact hadd.trans ((by linarith : _ ≤ (frobeniusNorm (M - 1) * frobeniusNorm A +
       Real.sqrt 2 * frobeniusNorm (A - 1)) * frobeniusNorm Dz).trans
-      (mul_le_mul_of_nonneg_right hlin (frobeniusNorm_nonneg Dz)))
+    (mul_le_mul_of_nonneg_right hlin (frobeniusNorm_nonneg Dz)))
 
 private lemma eLpNorm_le_const_mul_sum_top_mul_eLpNorm {α F₁ F₂ : Type*} [MeasurableSpace α]
     {μ : Measure α} [NormedAddCommGroup F₁] [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
@@ -630,7 +645,7 @@ theorem eLpNorm_integral_prod_left_le {α β F : Type*} [MeasurableSpace α] [Me
         (eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top hτ).symm))
 
 /-- Time-integrated Lagrangian deformation gradient $D X_w(t, y) = I_2 + \int_0^t G_w(\tau, y)$. -/
-def lagrangianDeformationGrad (G : ℝ → E₂ → Mat₂) (t : ℝ) (y : E₂) : Mat₂ :=
+@[expose] def lagrangianDeformationGrad (G : ℝ → E₂ → Mat₂) (t : ℝ) (y : E₂) : Mat₂ :=
   1 + ∫ τ in Ioo 0 t, G τ y
 
 lemma lagrangianDeformationGrad_def (G : ℝ → E₂ → Mat₂) (t : ℝ) (y : E₂) :
@@ -644,7 +659,7 @@ lemma lagrangianDeformationGrad_sub_one (G : ℝ → E₂ → Mat₂) (t : ℝ) 
   simp [lagrangianDeformationGrad]
 
 /-- Universal perturbation constant $C_k = \frac{4(\sqrt{2} + 2)^2}{(1 - k^2)^2} > 0$. -/
-def lagrangianFlowConst (k : ℝ) : ℝ := 4 * (Real.sqrt 2 + 2) ^ 2 / (1 - k ^ 2) ^ 2
+@[expose] def lagrangianFlowConst (k : ℝ) : ℝ := 4 * (Real.sqrt 2 + 2) ^ 2 / (1 - k ^ 2) ^ 2
 
 lemma lagrangianFlowConst_def (k : ℝ) :
     lagrangianFlowConst k = 4 * (Real.sqrt 2 + 2) ^ 2 / (1 - k ^ 2) ^ 2 := rfl
@@ -836,7 +851,7 @@ end FlowPerturbation
 /-! ### Section 4: standard Lean axioms Shear, Rotation, and Rank-Loss Sharpness Witnesses -/
 section Witnesses
 /-- Planar Couette shear matrix `![![1, γ], ![0, 1]]`. -/
-def planarShearMatrix (γ : ℝ) : Mat₂ :=
+@[expose] def planarShearMatrix (γ : ℝ) : Mat₂ :=
   Matrix.of fun i j ↦ match i, j with | 0, 0 => 1 | 0, 1 => γ | 1, 0 => 0 | 1, 1 => 1
 
 lemma planarShearMatrix_def (γ : ℝ) : planarShearMatrix γ = Matrix.of fun i j ↦
@@ -857,7 +872,7 @@ theorem planarShearMatrix_det_inv_and_frobeniusNorm (γ : ℝ) :
     ext i j; fin_cases i <;> fin_cases j <;> simp
 
 /-- Planar rigid rotation matrix `![![cos θ, -sin θ], ![sin θ, cos θ]]`. -/
-def planarRotationMatrix (θ : ℝ) : Mat₂ := Matrix.of fun i j ↦ match i, j with
+@[expose] def planarRotationMatrix (θ : ℝ) : Mat₂ := Matrix.of fun i j ↦ match i, j with
   | 0, 0 => Real.cos θ | 0, 1 => -Real.sin θ | 1, 0 => Real.sin θ | 1, 1 => Real.cos θ
 
 lemma planarRotationMatrix_def (θ : ℝ) : planarRotationMatrix θ = Matrix.of fun i j ↦
@@ -878,7 +893,7 @@ theorem planarRotationMatrix_det_and_inv (θ : ℝ) : Matrix.det (planarRotation
                    fin_cases i <;> fin_cases j <;> simp⟩
 
 /-- Rank-one projection `![![0, 0], ![0, 1]]` witnessing rank loss at unit perturbation. -/
-def rankLossProjection2 : Mat₂ :=
+@[expose] def rankLossProjection2 : Mat₂ :=
   Matrix.of fun i j ↦ match i, j with | 0, 0 => 0 | 0, 1 => 0 | 1, 0 => 0 | 1, 1 => 1
 
 lemma rankLossProjection2_def : rankLossProjection2 = Matrix.of fun i j ↦

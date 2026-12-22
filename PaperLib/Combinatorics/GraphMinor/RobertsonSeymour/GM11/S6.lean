@@ -67,7 +67,7 @@ theorem IsClosedDisc.frontier_eq_discBd (hS : IsClosedSurface S) {D : Set S} (hD
     obtain ⟨U, hU, hxU, ⟨f⟩⟩ := hS.2.2 x
     classical
     let G : ℂ → S := fun w =>
-      if hw : complexPlane w ∈ OpenUnitDisc then (f.symm ⟨_, hw⟩).1 else x
+      if hw : complexPlane w ∈ OpenUnitDisc then (f.symm ⟨_, hw⟩).val else x
     let M : Set ℂ := complexPlane ⁻¹' OpenUnitDisc
     have hMo : IsOpen M := by
       have : IsOpen OpenUnitDisc := by
@@ -76,17 +76,17 @@ theorem IsClosedDisc.frontier_eq_discBd (hS : IsClosedSurface S) {D : Set S} (hD
         ext y
         simp [OpenUnitDisc]
       exact this.preimage complexPlane.continuous
-    have hG : ∀ w (hw : w ∈ M), G w = (f.symm ⟨_, hw⟩).1 := fun w hw => by
+    have hG : ∀ w (hw : w ∈ M), G w = (f.symm ⟨_, hw⟩).val := fun w hw => by
       have hw' : complexPlane w ∈ OpenUnitDisc := hw
       simp only [G, hw', dite_true]
     have hGc : ContinuousOn G M := by
       rw [continuousOn_iff_continuous_domRestrict]
-      have : M.domRestrict G = fun w : M => (f.symm ⟨complexPlane w.1, w.2⟩).1 := by
+      have : M.domRestrict G = fun w : M => (f.symm ⟨complexPlane w.val, w.property⟩).val := by
         ext w
-        exact hG w.1 w.2
+        exact hG w.val w.property
       rw [this]
-      refine continuous_subtype_val.comp (f.symm.continuous.comp ?_)
-      exact Continuous.subtype_mk (complexPlane.continuous.comp continuous_subtype_val) _
+      refine continuous_subtypeVal.comp (f.symm.continuous.comp ?_)
+      exact Continuous.subtype_mk (complexPlane.continuous.comp continuous_subtypeVal) _
     have hGi : InjOn G M := by
       intro a ha b hb hab
       rw [hG a ha, hG b hb] at hab
@@ -102,11 +102,11 @@ theorem IsClosedDisc.frontier_eq_discBd (hS : IsClosedSurface S) {D : Set S} (hD
       have := congrArg g hab
       simpa [c.gh (hBD ha), c.gh (hBD hb)] using this
     have hOpen := isOpen_image_of_injOn hBo hHc hHi
-    set w₀ : ℂ := complexPlane.symm (f ⟨x, hxU⟩).1 with hw₀
+    set w₀ : ℂ := complexPlane.symm (f ⟨x, hxU⟩).val with hw₀
     have hw₀M : w₀ ∈ M := by
       change complexPlane w₀ ∈ OpenUnitDisc
       rw [hw₀, LinearIsometryEquiv.apply_symm_apply]
-      exact (f ⟨x, hxU⟩).2
+      exact (f ⟨x, hxU⟩).property
     have hGw : G w₀ = x := by
       rw [hG w₀ hw₀M]
       have : (⟨complexPlane w₀, hw₀M⟩ : OpenUnitDisc) = f ⟨x, hxU⟩ := by
@@ -165,12 +165,12 @@ theorem cover_of_discBd_eq [ConnectedSpace S] (hS : IsClosedSurface S) {Δ₁ Δ
 theorem IsLineWithEnds.isPreconnected_sdiff_pair {L : Set S} {a b : S} (h : IsLineWithEnds L a b) :
     IsPreconnected (L \ {a, b}) := by
   obtain ⟨f, hf0, hf1⟩ := h
-  have hEq : L \ {a, b} = (fun t => (f t).1) '' Ioo (0 : unitInterval) 1 := by
+  have hEq : L \ {a, b} = (fun t => (f t).val) '' Ioo (0 : unitInterval) 1 := by
     ext x
     constructor
     · rintro ⟨hxL, hx⟩
       obtain ⟨t, ht⟩ := f.surjective ⟨x, hxL⟩
-      have hx' : (f t).1 = x := by rw [ht]
+      have hx' : (f t).val = x := by rw [ht]
       refine ⟨t, ⟨lt_of_le_of_ne unitInterval.nonneg' ?_, lt_of_le_of_ne unitInterval.le_one' ?_⟩,
           hx'⟩
       · rintro rfl
@@ -178,7 +178,7 @@ theorem IsLineWithEnds.isPreconnected_sdiff_pair {L : Set S} {a b : S} (h : IsLi
       · rintro rfl
         exact hx (Or.inr (hx'.symm.trans hf1))
     · rintro ⟨t, ⟨h0, h1⟩, rfl⟩
-      refine ⟨(f t).2, ?_⟩
+      refine ⟨(f t).property, ?_⟩
       rintro (h' | h')
       · have := f.injective (Subtype.ext (h'.trans hf0.symm))
         exact h0.ne this.symm
@@ -991,19 +991,19 @@ theorem circuits_of_small (hS : IsClosedSurface S) (hf : RegionFacts Γ Γ')
   set N := boundaryDrawing Γ' (PaintingOrDrawing.regionsIncludingEdge Γ' A) with hN
   have hNs : N.IsSubdrawing Γ' := Drawing.span_isSubdrawing Γ' _ _
   have hex : ∀ e : A.edgeSet, ∃ C : Drawing S, C.IsCircuit ∧ C.IsSubdrawing N ∧
-      C.length < 2 * θ ∧ e.1 ⊆ ins C := by
+      C.length < 2 * θ ∧ e.val ⊆ ins C := by
     intro e
-    have heΓ : e.1 ∈ Γ.E := Γ.toHypergraph_edgeSet ▸ hsep.left_le.edgeSet_subset e.2
+    have heΓ : e.val ∈ Γ.E := Γ.toHypergraph_edgeSet ▸ hsep.left_le.edgeSet_subset e.property
     obtain ⟨hp, hd, hU, x, hx⟩ := Γ.edge_props heΓ
-    have hoff : ∀ y ∈ e.1, y ∉ Γ'.U := fun y hy hyU => by
+    have hoff : ∀ y ∈ e.val, y ∉ Γ'.U := fun y hy hyU => by
       have : y ∈ Γ.U ∩ Γ'.U := ⟨hU hy, hyU⟩
       rw [hrad] at this
       exact disjoint_left.mp hd hy this
     have hr : connectedComponentIn (univ \ Γ'.U) x ∈ Γ'.R :=
       (mem_R_iff Γ').mpr ⟨x, hoff x hx, rfl⟩
-    have hsub : e.1 ⊆ connectedComponentIn (univ \ Γ'.U) x :=
+    have hsub : e.val ⊆ connectedComponentIn (univ \ Γ'.U) x :=
       hp.subset_connectedComponentIn hx fun y hy => ⟨mem_univ y, hoff y hy⟩
-    obtain ⟨C, hC, hCs, hl, hin⟩ := hsm.2 _ ⟨hr, e.1, e.2, hsub⟩
+    obtain ⟨C, hC, hCs, hl, hin⟩ := hsm.2 _ ⟨hr, e.val, e.property, hsub⟩
     exact ⟨C, hC, hCs, hl, hsub.trans hin⟩
   choose C' hC' using hex
   have : Fintype A.edgeSet := A.edgeSet_finite.fintype

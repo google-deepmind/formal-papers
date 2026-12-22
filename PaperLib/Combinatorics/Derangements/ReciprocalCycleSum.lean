@@ -32,6 +32,12 @@ reciprocal-difference cycle sums over fields.
   `Equiv.Perm.prod_sign_cycleCoverPartition_eq_one_iff_odd_card`,
   `Equiv.Perm.derangements_sign_one_inv_diff_sum_eq_sum_odd_cycleCoverPartitions`,
   `Equiv.Perm.derangements_sign_inv_diff_sum_eq_zero`
+
+## References
+
+* Xuejun Guo, Xin Li, Zhengyu Tao, Tao Wei, *The eigenvectors-eigenvalues identity and Sun's
+  conjectures on determinants and permanents*, arXiv:2206.02592 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -79,39 +85,40 @@ theorem fullCyclesFinset_eq_filter_isSpanningCycle {α : Type*} [Fintype α] [De
 
 private lemma insertCycle_apply_left {α : Type*} [DecidableEq α] (u₀ : α)
     (c : Perm {u : α // u ≠ u₀}) (y : {u : α // u ≠ u₀}) :
-    (ofSubtype c * Equiv.swap u₀ y.1) u₀ = (c y).1 := by
+    (ofSubtype c * Equiv.swap u₀ y.val) u₀ = (c y).val := by
   rw [mul_apply, Equiv.swap_apply_left, ofSubtype_apply_coe]
 
 private lemma insertCycle_apply_right {α : Type*} [DecidableEq α] (u₀ : α)
     (c : Perm {u : α // u ≠ u₀}) (y : {u : α // u ≠ u₀}) :
-    (ofSubtype c * Equiv.swap u₀ y.1) y.1 = u₀ := by
+    (ofSubtype c * Equiv.swap u₀ y.val) y.val = u₀ := by
   rw [mul_apply, Equiv.swap_apply_right, ofSubtype_apply_of_not_mem _ (by simp)]
 
 private lemma insertCycle_apply_of_ne {α : Type*} [DecidableEq α] (u₀ : α)
     (c : Perm {u : α // u ≠ u₀}) {y w : {u : α // u ≠ u₀}} (hwy : w ≠ y) :
-    (ofSubtype c * Equiv.swap u₀ y.1) w.1 = (c w).1 := by
-  rw [mul_apply, Equiv.swap_apply_of_ne_of_ne w.2 (fun h ↦ hwy (Subtype.ext h)),
+    (ofSubtype c * Equiv.swap u₀ y.val) w.val = (c w).val := by
+  rw [mul_apply, Equiv.swap_apply_of_ne_of_ne w.property (fun h ↦ hwy (Subtype.ext h)),
     ofSubtype_apply_coe]
 
 private lemma insertCycle_mem_fullCyclesFinset {α : Type*} [Fintype α] [DecidableEq α] (u₀ : α)
     {c : Perm {u : α // u ≠ u₀}} (hc : c ∈ fullCyclesFinset {u : α // u ≠ u₀})
-    (y : {u : α // u ≠ u₀}) : ofSubtype c * Equiv.swap u₀ y.1 ∈ fullCyclesFinset α := by
-  set τ : Perm α := ofSubtype c * Equiv.swap u₀ y.1
+    (y : {u : α // u ≠ u₀}) : ofSubtype c * Equiv.swap u₀ y.val ∈ fullCyclesFinset α := by
+  set τ : Perm α := ofSubtype c * Equiv.swap u₀ y.val
   obtain ⟨hc_cycle, hc_ne⟩ := mem_fullCyclesFinset_iff.mp hc
   have hτ_ne : ∀ j : α, τ j ≠ j := fun j ↦ by
     by_cases hju : j = u₀
-    · subst hju; rw [insertCycle_apply_left]; exact (c y).2
+    · subst hju; rw [insertCycle_apply_left]; exact (c y).property
     · by_cases hwy : (⟨j, hju⟩ : {u : α // u ≠ u₀}) = y
-      · rw [show j = y.1 from congrArg Subtype.val hwy, insertCycle_apply_right]; exact y.2.symm
-      · change τ (⟨j, hju⟩ : {u : α // u ≠ u₀}).1 ≠ (⟨j, hju⟩ : {u : α // u ≠ u₀}).1
+      · rw [show j = y.val from congrArg Subtype.val hwy, insertCycle_apply_right]
+        exact y.property.symm
+      · change τ (⟨j, hju⟩ : {u : α // u ≠ u₀}).val ≠ (⟨j, hju⟩ : {u : α // u ≠ u₀}).val
         rw [insertCycle_apply_of_ne u₀ c hwy]; exact fun h ↦ hc_ne ⟨j, hju⟩ (Subtype.ext h)
   rw [mem_fullCyclesFinset_iff]; refine ⟨⟨u₀, hτ_ne u₀, fun a _ ↦ ?_⟩, hτ_ne⟩
   by_cases hau : a = u₀
   · rw [hau]
   · obtain ⟨k, hk_lt, hk_eq⟩ := (hc_cycle.sameCycle (hc_ne (c y))
-      (hc_ne ⟨a, hau⟩)).exists_pow_eq_of_mem_support (mem_support.mpr (hc_ne (c y)))
+      (hc_ne ⟨a, hau⟩)).exists_pow_eq_of_mem_supportFinset (mem_supportFinset_iff.mpr (hc_ne (c y)))
     rw [hc_cycle.cycleOf_eq (hc_ne (c y))] at hk_lt
-    have hpow : ∀ i : ℕ, i ≤ k → (τ ^ (i + 1)) u₀ = ((c ^ i) (c y)).1 := fun i hi ↦ by
+    have hpow : ∀ i : ℕ, i ≤ k → (τ ^ (i + 1)) u₀ = ((c ^ i) (c y)).val := fun i hi ↦ by
       induction i with
       | zero => rw [Nat.zero_add, pow_one, pow_zero]; exact insertCycle_apply_left u₀ c y
       | succ i ih =>
@@ -128,7 +135,7 @@ private lemma extractCycle_data {α : Type*} [Fintype α] [DecidableEq α]
     (hcard : 2 < Fintype.card α) (u₀ : α) {τ : Perm α} (hτ : τ ∈ fullCyclesFinset α) :
     let y : {u : α // u ≠ u₀} :=
       ⟨τ⁻¹ u₀, fun h ↦ (mem_fullCyclesFinset_iff.mp hτ).2 u₀ (inv_eq_iff_eq.mp h).symm⟩
-    let σ : Perm α := τ * Equiv.swap u₀ y.1
+    let σ : Perm α := τ * Equiv.swap u₀ y.val
     (∀ a : α, σ a ≠ u₀ ↔ a ≠ u₀) ∧
       subtypePerm σ (fun a ↦ σ.injective.ne_iff' (by simp [σ, y])) ∈
         fullCyclesFinset {u : α // u ≠ u₀} := by
@@ -136,24 +143,24 @@ private lemma extractCycle_data {α : Type*} [Fintype α] [DecidableEq α]
   have hσ_inv : ∀ a : α, σ a ≠ u₀ ↔ a ≠ u₀ := fun a ↦ σ.injective.ne_iff' (by simp [σ, y])
   refine ⟨hσ_inv, ?_⟩; let c : Perm {u : α // u ≠ u₀} := subtypePerm σ hσ_inv
   have hττ : τ (τ u₀) ≠ u₀ := fun h ↦ by
-    have hcs : τ.support.card = 2 := by
+    have hcs : τ.supportFinset.card = 2 := by
       rw [hτ_cycle.eq_swap_of_apply_apply_eq_self (hτ_ne u₀) h,
-        card_support_swap (hτ_ne u₀).symm]
-    have hsupp : τ.support = Finset.univ := Finset.ext fun j ↦ by simp [hτ_ne j]
+        card_supportFinset_swap (hτ_ne u₀).symm]
+    have hsupp : τ.supportFinset = Finset.univ := Finset.ext fun j ↦ by simp [hτ_ne j]
     rw [hsupp, Finset.card_univ] at hcs; omega
   have hc_ne : ∀ w : {u : α // u ≠ u₀}, c w ≠ w := fun w heq ↦ by
-    have hval : σ w.1 = w.1 := congrArg Subtype.val heq
+    have hval : σ w.val = w.val := congrArg Subtype.val heq
     by_cases hwy : w = y
     · subst hwy
-      have h0 : τ u₀ = y.1 := by simpa [σ, mul_apply, Equiv.swap_apply_right] using hval
+      have h0 : τ u₀ = y.val := by simpa [σ, mul_apply, Equiv.swap_apply_right] using hval
       exact hττ (by simpa [y] using congrArg τ h0)
-    · have hsw := Equiv.swap_apply_of_ne_of_ne w.2 (fun h ↦ hwy (Subtype.ext h))
-      exact hτ_ne w.1 (by simpa [σ, mul_apply, hsw] using hval)
+    · have hsw := Equiv.swap_apply_of_ne_of_ne w.property (fun h ↦ hwy (Subtype.ext h))
+      exact hτ_ne w.val (by simpa [σ, mul_apply, hsw] using hval)
   rw [mem_fullCyclesFinset_iff]; refine ⟨⟨y, hc_ne y, fun w _ ↦ ?_⟩, hc_ne⟩
   obtain ⟨k, hk_lt, hk_eq⟩ := (hτ_cycle.sameCycle (hτ_ne (τ u₀))
-    (hτ_ne w.1)).exists_pow_eq_of_mem_support (mem_support.mpr (hτ_ne (τ u₀)))
+    (hτ_ne w.val)).exists_pow_eq_of_mem_supportFinset (mem_supportFinset_iff.mpr (hτ_ne (τ u₀)))
   rw [hτ_cycle.cycleOf_eq (hτ_ne (τ u₀))] at hk_lt
-  have hpow : ∀ i : ℕ, i ≤ k → ((c ^ i) (c y)).1 = (τ ^ i) (τ u₀) := fun i hi ↦ by
+  have hpow : ∀ i : ℕ, i ≤ k → ((c ^ i) (c y)).val = (τ ^ i) (τ u₀) := fun i hi ↦ by
     induction i with
     | zero => simp [c, σ, mul_apply, Equiv.swap_apply_right]
     | succ i ih =>
@@ -162,7 +169,7 @@ private lemma extractCycle_data {α : Type*} [Fintype α] [DecidableEq α]
           (hτ_cycle.pow_eq_one_iff' (hτ_ne u₀)).mpr (by simpa [pow_succ] using heq)
         have hle := Nat.le_of_dvd (Nat.succ_pos i) (orderOf_dvd_iff_pow_eq_one.mpr hp1)
         rw [hτ_cycle.orderOf] at hle; omega
-      have hne_y : (τ ^ i) (τ u₀) ≠ y.1 := fun heq ↦ by
+      have hne_y : (τ ^ i) (τ u₀) ≠ y.val := fun heq ↦ by
         have hap : τ ((τ ^ i) (τ u₀)) = u₀ := by simpa [y] using congrArg τ heq
         by_cases hlt : i + 1 < k
         · have hp1 : τ ^ (i + 2) = 1 := (hτ_cycle.pow_eq_one_iff' (hτ_ne u₀)).mpr (by
@@ -170,8 +177,8 @@ private lemma extractCycle_data {α : Type*} [Fintype α] [DecidableEq α]
           have hle := Nat.le_of_dvd (Nat.succ_pos (i + 1)) (orderOf_dvd_iff_pow_eq_one.mpr hp1)
           rw [hτ_cycle.orderOf] at hle; omega
         · have heqk : i + 1 = k := by omega
-          exact w.2 (hk_eq ▸ (by rw [← heqk, pow_succ', mul_apply]; exact hap))
-      rw [pow_succ', mul_apply]; change σ ((c ^ i) (c y)).1 = (τ ^ (i + 1)) (τ u₀)
+          exact w.property (hk_eq ▸ (by rw [← heqk, pow_succ', mul_apply]; exact hap))
+      rw [pow_succ', mul_apply]; change σ ((c ^ i) (c y)).val = (τ ^ (i + 1)) (τ u₀)
       rw [ih (Nat.le_of_lt hi)]; dsimp only [σ]
       rw [mul_apply, Equiv.swap_apply_of_ne_of_ne hne_u₀ hne_y, ← mul_apply, ← pow_succ']
   exact ⟨((k + 1 : ℕ) : ℤ), Subtype.ext (by
@@ -186,12 +193,12 @@ theorem cycle_inv_diff_sum_eq_zero {K α : Type*} [Field K] [Fintype α] [Decida
   let β := {u : α // u ≠ u₀}
   obtain ⟨y₀_val, _, hy₀_ne⟩ :=
     Finset.exists_mem_ne (show 1 < (Finset.univ : Finset α).card by simpa using by omega) u₀
-  let fwd : Perm β × β → Perm α := fun p ↦ ofSubtype p.1 * Equiv.swap u₀ p.2.1
+  let fwd : Perm β × β → Perm α := fun p ↦ ofSubtype p.1 * Equiv.swap u₀ p.2.val
   let bwd : Perm α → Perm β × β := fun τ ↦
     if hτ : τ ∈ fullCyclesFinset α then
       let y : β := ⟨τ⁻¹ u₀, fun h ↦ (mem_fullCyclesFinset_iff.mp hτ).2 u₀
         (inv_eq_iff_eq.mp h).symm⟩
-      (subtypePerm (τ * Equiv.swap u₀ y.1) (extractCycle_data hcard u₀ hτ).1, y)
+      (subtypePerm (τ * Equiv.swap u₀ y.val) (extractCycle_data hcard u₀ hτ).1, y)
     else (1, ⟨y₀_val, hy₀_ne⟩)
   have hsum_eq : ∑ τ ∈ fullCyclesFinset α, ∏ j : α, (x (τ j) - x j)⁻¹ =
       ∑ p ∈ (fullCyclesFinset β) ×ˢ (Finset.univ : Finset β), ∏ j : α, (x (fwd p j) - x j)⁻¹ := by
@@ -201,55 +208,56 @@ theorem cycle_inv_diff_sum_eq_zero {K α : Type*} [Field K] [Fintype α] [Decida
       rw [dite_eq_left_of_eq_true (eq_true hτ)]; exact ⟨(extractCycle_data hcard u₀ hτ).2, by simp⟩
     · rintro ⟨c, y⟩ hp
       have hmem := insertCycle_mem_fullCyclesFinset u₀ (Finset.mem_product.mp hp).1 y
-      have hy_eq : (fwd (c, y))⁻¹ u₀ = y.1 := by
+      have hy_eq : (fwd (c, y))⁻¹ u₀ = y.val := by
         simp only [fwd, mul_inv_rev, mul_apply, Equiv.swap_inv, ← MonoidHom.map_inv]
         rw [ofSubtype_apply_of_not_mem _ (by simp), Equiv.swap_apply_left]
       dsimp only [bwd]; rw [dite_eq_left_of_eq_true (eq_true hmem)]
       refine Prod.ext (Perm.ext fun w ↦ Subtype.ext ?_) (Subtype.ext hy_eq)
       rw [subtypePerm_apply]
-      change (fwd (c, y) * Equiv.swap u₀ ((fwd (c, y))⁻¹ u₀)) w.1 = (c w).1
+      change (fwd (c, y) * Equiv.swap u₀ ((fwd (c, y))⁻¹ u₀)) w.val = (c w).val
       rw [hy_eq, mul_apply]
       by_cases hwy : w = y
       · subst hwy; rw [Equiv.swap_apply_right, insertCycle_apply_left]
-      · rw [Equiv.swap_apply_of_ne_of_ne w.2 (fun h ↦ hwy (Subtype.ext h)),
+      · rw [Equiv.swap_apply_of_ne_of_ne w.property (fun h ↦ hwy (Subtype.ext h)),
           insertCycle_apply_of_ne u₀ c hwy]
     · intro τ hτ; dsimp only [bwd, fwd]; rw [dite_eq_left_of_eq_true (eq_true hτ)]
       let y : β := ⟨τ⁻¹ u₀, fun h ↦ (mem_fullCyclesFinset_iff.mp hτ).2 u₀
         (inv_eq_iff_eq.mp h).symm⟩
       dsimp only
       have hof : ofSubtype (p := fun u ↦ u ≠ u₀)
-          (subtypePerm (τ * Equiv.swap u₀ y.1)
-            (extractCycle_data hcard u₀ hτ).1) = τ * Equiv.swap u₀ y.1 :=
+          (subtypePerm (τ * Equiv.swap u₀ y.val)
+            (extractCycle_data hcard u₀ hτ).1) = τ * Equiv.swap u₀ y.val :=
         ofSubtype_subtypePerm _ fun a ha heq ↦ ha (by rw [heq]; simp [y])
-      change ofSubtype (subtypePerm (τ * Equiv.swap u₀ y.1) _) * Equiv.swap u₀ y.1 = τ
+      change ofSubtype (subtypePerm (τ * Equiv.swap u₀ y.val) _) * Equiv.swap u₀ y.val = τ
       rw [hof, mul_assoc, Equiv.swap_mul_self, mul_one]
     · intro _ _; rfl
   rw [hsum_eq, Finset.sum_product]; refine Finset.sum_eq_zero fun c hc ↦ ?_
   have hc_ne := (mem_fullCyclesFinset_iff.mp hc).2
-  let P : K := ∏ w : β, (x (c w).1 - x w.1)⁻¹
+  let P : K := ∏ w : β, (x (c w).val - x w.val)⁻¹
   have hterm : ∀ y : β, ∏ j : α, (x (fwd (c, y) j) - x j)⁻¹ =
-      P * ((x u₀ - x y.1)⁻¹ - (x u₀ - x (c y).1)⁻¹) := fun y ↦ by
+      P * ((x u₀ - x y.val)⁻¹ - (x u₀ - x (c y).val)⁻¹) := fun y ↦ by
     rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ u₀),
       Finset.prod_subtype (p := fun u : α ↦ u ≠ u₀) (Finset.univ.erase u₀) (fun _ ↦ by simp)
         (fun j ↦ (x (fwd (c, y) j) - x j)⁻¹),
       ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ y)]
-    have hcongr : ∏ w ∈ Finset.univ.erase y, (x (fwd (c, y) w.1) - x w.1)⁻¹ =
-        ∏ w ∈ Finset.univ.erase y, (x (c w).1 - x w.1)⁻¹ :=
+    have hcongr : ∏ w ∈ Finset.univ.erase y, (x (fwd (c, y) w.val) - x w.val)⁻¹ =
+        ∏ w ∈ Finset.univ.erase y, (x (c w).val - x w.val)⁻¹ :=
       Finset.prod_congr rfl fun w hw ↦ by
         simp only [fwd, insertCycle_apply_of_ne u₀ c (Finset.mem_erase.mp hw).1]
-    have hP : (x (c y).1 - x y.1)⁻¹ * ∏ w ∈ Finset.univ.erase y, (x (c w).1 - x w.1)⁻¹ = P :=
-      Finset.mul_prod_erase Finset.univ (fun w : β ↦ (x (c w).1 - x w.1)⁻¹) (Finset.mem_univ y)
-    have hcy_ne : x (c y).1 - x y.1 ≠ 0 :=
+    have hP : (x (c y).val - x y.val)⁻¹ * ∏ w ∈ Finset.univ.erase y, (x (c w).val - x w.val)⁻¹ =
+        P :=
+      Finset.mul_prod_erase Finset.univ (fun w : β ↦ (x (c w).val - x w.val)⁻¹) (Finset.mem_univ y)
+    have hcy_ne : x (c y).val - x y.val ≠ 0 :=
       sub_ne_zero.mpr (hx.ne (fun h ↦ hc_ne y (Subtype.ext h)))
-    have hQ : ∏ w ∈ Finset.univ.erase y, (x (c w).1 - x w.1)⁻¹ = (x (c y).1 - x y.1) * P := by
-      rw [← hP, ← mul_assoc, mul_inv_cancel₀ hcy_ne, one_mul]
+    have hQ : ∏ w ∈ Finset.univ.erase y, (x (c w).val - x w.val)⁻¹ = (x (c y).val - x y.val) * P :=
+      by rw [← hP, ← mul_assoc, mul_inv_cancel₀ hcy_ne, one_mul]
     rw [hcongr, hQ]; simp only [fwd, insertCycle_apply_left, insertCycle_apply_right]
-    have h1 : x u₀ - x y.1 ≠ 0 := sub_ne_zero.mpr (hx.ne y.2.symm)
-    have h2 : x u₀ - x (c y).1 ≠ 0 := sub_ne_zero.mpr (hx.ne (c y).2.symm)
-    have h3 : x (c y).1 - x u₀ ≠ 0 := sub_ne_zero.mpr (hx.ne (c y).2)
+    have h1 : x u₀ - x y.val ≠ 0 := sub_ne_zero.mpr (hx.ne y.property.symm)
+    have h2 : x u₀ - x (c y).val ≠ 0 := sub_ne_zero.mpr (hx.ne (c y).property.symm)
+    have h3 : x (c y).val - x u₀ ≠ 0 := sub_ne_zero.mpr (hx.ne (c y).property)
     field_simp; ring
   simp_rw [hterm, ← Finset.mul_sum, Finset.sum_sub_distrib]
-  rw [Fintype.sum_equiv c (fun y : β ↦ (x u₀ - x (c y).1)⁻¹) (fun y : β ↦ (x u₀ - x y.1)⁻¹)
+  rw [Fintype.sum_equiv c (fun y : β ↦ (x u₀ - x (c y).val)⁻¹) (fun y : β ↦ (x u₀ - x y.val)⁻¹)
     (fun _ ↦ rfl), sub_self, mul_zero]
 
 /-- Vanishing of the reciprocal difference sum over all spanning cycles
@@ -293,33 +301,33 @@ instance instDecidablePredIsCycleCoverPartition {β : Type*} [Fintype β] [Decid
 @[expose]
 noncomputable def cycleSumOnFinset {K β : Type*} [Field K] [DecidableEq β]
     (x : β → K) (S : Finset β) : K :=
-  ∑ c ∈ fullCyclesFinset S, ∏ j : S, (x (c j).1 - x j.1)⁻¹
+  ∑ c ∈ fullCyclesFinset S, ∏ j : S, (x (c j).val - x j.val)⁻¹
 
 /-- Definitional equality for `cycleSumOnFinset`. -/
 theorem cycleSumOnFinset_def {K β : Type*} [Field K] [DecidableEq β]
     (x : β → K) (S : Finset β) :
-    cycleSumOnFinset x S = ∑ c ∈ fullCyclesFinset S, ∏ j : S, (x (c j).1 - x j.1)⁻¹ :=
+    cycleSumOnFinset x S = ∑ c ∈ fullCyclesFinset S, ∏ j : S, (x (c j).val - x j.val)⁻¹ :=
   rfl
 
 /-- Applied evaluation of `cycleSumOnFinset`. -/
 theorem cycleSumOnFinset_apply {K β : Type*} [Field K] [DecidableEq β]
     (x : β → K) (S : Finset β) :
-    cycleSumOnFinset x S = ∑ c ∈ fullCyclesFinset S, ∏ j : S, (x (c j).1 - x j.1)⁻¹ :=
+    cycleSumOnFinset x S = ∑ c ∈ fullCyclesFinset S, ∏ j : S, (x (c j).val - x j.val)⁻¹ :=
   rfl
 
 section CyclePartition
 
 private def cyclePartition {β : Type*} [Fintype β] [DecidableEq β] (τ : Perm β) :
     Finset (Finset β) :=
-  τ.cycleFactorsFinset.image Perm.support
+  τ.cycleFactorsFinset.image Perm.supportFinset
 
 private lemma support_injOn_cycleFactorsFinset {β : Type*} [Fintype β] [DecidableEq β]
-    (τ : Perm β) : Set.InjOn Perm.support (τ.cycleFactorsFinset : Set (Perm β)) :=
+    (τ : Perm β) : Set.InjOn Perm.supportFinset (τ.cycleFactorsFinset : Set (Perm β)) :=
   fun _ hc₁ _ hc₂ heq ↦ by
     by_contra hne
-    have hdisj := (τ.cycleFactorsFinset_pairwise_disjoint hc₁ hc₂ hne).disjoint_support
+    have hdisj := (τ.cycleFactorsFinset_pairwise_disjoint hc₁ hc₂ hne).disjoint_supportFinset
     rw [heq, disjoint_self, Finset.bot_eq_empty] at hdisj
-    exact (mem_cycleFactorsFinset_iff.mp hc₂).1.ne_one (support_eq_empty_iff.mp hdisj)
+    exact (mem_cycleFactorsFinset_iff.mp hc₂).1.ne_one (supportFinset_eq_empty_iff.mp hdisj)
 
 private lemma sign_eq_prod_cyclePartition {β : Type*} [Fintype β] [DecidableEq β]
     (τ : Perm β) : τ.sign = ∏ S ∈ cyclePartition τ, -(-1 : ℤˣ) ^ S.card := by
@@ -329,43 +337,44 @@ private lemma sign_eq_prod_cyclePartition {β : Type*} [Fintype β] [DecidableEq
 
 private lemma mem_support_iff_mem_biUnion_cyclePartition {β : Type*} [Fintype β]
     [DecidableEq β] (τ : Perm β) (j : β) :
-    j ∈ τ.support ↔ ∃ S ∈ cyclePartition τ, j ∈ S := by
-  rw [mem_support_iff_mem_support_of_mem_cycleFactorsFinset]; simp [cyclePartition]
+    j ∈ τ.supportFinset ↔ ∃ S ∈ cyclePartition τ, j ∈ S := by
+  rw [mem_supportFinset_iff_mem_supportFinset_of_mem_cycleFactorsFinset]; simp [cyclePartition]
 
 private lemma isCycleCoverPartition_cyclePartition {β : Type*} [Fintype β] [DecidableEq β]
     {τ : Perm β} (hder : ∀ j, τ j ≠ j) : IsCycleCoverPartition (cyclePartition τ) := by
   rw [isCycleCoverPartition_iff]; refine ⟨fun S hS ↦ ?_, fun S₁ hS₁ S₂ hS₂ hne ↦ ?_, ?_⟩
   · obtain ⟨c, hc, rfl⟩ := Finset.mem_image.mp hS
-    exact (mem_cycleFactorsFinset_iff.mp hc).1.two_le_card_support
+    exact (mem_cycleFactorsFinset_iff.mp hc).1.two_le_card_supportFinset
   · obtain ⟨c₁, hc₁, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hS₁)
     obtain ⟨c₂, hc₂, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hS₂)
     exact (τ.cycleFactorsFinset_pairwise_disjoint hc₁ hc₂
-      (fun h ↦ hne (congrArg Perm.support h))).disjoint_support
+      (fun h ↦ hne (congrArg Perm.supportFinset h))).disjoint_supportFinset
   · ext j; simp only [Finset.mem_biUnion, id_eq, Finset.mem_univ, iff_true]
-    rw [← mem_support_iff_mem_biUnion_cyclePartition, mem_support]; exact hder j
+    rw [← mem_support_iff_mem_biUnion_cyclePartition, mem_supportFinset_iff]; exact hder j
 
 private lemma der_and_sign_of_cyclePartition_eq {β : Type*} [Fintype β] [DecidableEq β]
     {P : Finset (Finset β)} (hP : IsCycleCoverPartition P) {ε : ℤˣ}
     (hsign : ∏ S ∈ P, -(-1 : ℤˣ) ^ S.card = ε) {τ : Perm β} (hpart : cyclePartition τ = P) :
     (∀ j, τ j ≠ j) ∧ τ.sign = ε := by
   refine ⟨fun j ↦ ?_, by rw [sign_eq_prod_cyclePartition, hpart, hsign]⟩
-  rw [← mem_support, mem_support_iff_mem_biUnion_cyclePartition, hpart]
+  rw [← mem_supportFinset_iff, mem_support_iff_mem_biUnion_cyclePartition, hpart]
   have hj : j ∈ P.biUnion id := by rw [(isCycleCoverPartition_iff.mp hP).2.2]; apply Finset.mem_univ
   simpa using Finset.mem_biUnion.mp hj
 
 private lemma support_ofSubtype_fullCycle {β : Type*} [Fintype β] [DecidableEq β]
     {S : Finset β} {c₀ : Perm S} (hc₀ : c₀ ∈ fullCyclesFinset S) :
-    (ofSubtype c₀).support = S := by
-  ext a; rw [mem_support_ofSubtype]; exact ⟨Exists.fst, fun ha ↦ ⟨ha, by
-    convert mem_support.mpr ((mem_fullCyclesFinset_iff.mp hc₀).2 ⟨a, ha⟩)⟩⟩
+    (ofSubtype c₀).supportFinset = S := by
+  ext a; rw [mem_supportFinset_ofSubtype]; exact ⟨Exists.fst, fun ha ↦ ⟨ha, by
+    convert mem_supportFinset_iff.mpr ((mem_fullCyclesFinset_iff.mp hc₀).2 ⟨a, ha⟩)⟩⟩
 
 private noncomputable def sigmaBlockEquiv {β : Type*} [Fintype β] [DecidableEq β]
-    {P : Finset (Finset β)} (hP : IsCycleCoverPartition P) : (Σ S : P, S.1) ≃ β :=
-  Equiv.ofBijective (fun p ↦ p.2.1) ⟨fun ⟨S₁, a₁⟩ ⟨S₂, a₂⟩ heq ↦ by
+    {P : Finset (Finset β)} (hP : IsCycleCoverPartition P) : (Σ S : P, S.val) ≃ β :=
+  Equiv.ofBijective (fun p ↦ p.snd.val) ⟨fun ⟨S₁, a₁⟩ ⟨S₂, a₂⟩ heq ↦ by
       dsimp only at heq
       have hSub : S₁ = S₂ := Subtype.ext <| by
         by_contra hne; exact Finset.disjoint_left.mp
-          ((isCycleCoverPartition_iff.mp hP).2.1 S₁.2 S₂.2 hne) a₁.2 (heq ▸ a₂.2)
+          ((isCycleCoverPartition_iff.mp hP).2.1 S₁.property S₂.property hne)
+          a₁.property (heq ▸ a₂.property)
       subst hSub; exact Sigma.ext rfl (heq_of_eq (Subtype.ext heq)),
     fun b ↦ by
       have hb : b ∈ P.biUnion id := by
@@ -373,28 +382,29 @@ private noncomputable def sigmaBlockEquiv {β : Type*} [Fintype β] [DecidableEq
       obtain ⟨S, hS, hbS⟩ := Finset.mem_biUnion.mp hb; exact ⟨⟨⟨S, hS⟩, ⟨b, hbS⟩⟩, rfl⟩⟩
 
 private lemma gluePerm_apply_coe {β : Type*} [Fintype β] [DecidableEq β]
-    {P : Finset (Finset β)} (hP : IsCycleCoverPartition P) (f : ∀ S : P, Perm S.1)
-    (S : P) (a : S.1) :
-    ((sigmaBlockEquiv hP).permCongr (Equiv.sigmaCongrRight f)) a.1 = (f S a).1 := by
-  have hsymm : (sigmaBlockEquiv hP).symm a.1 = ⟨S, a⟩ := (sigmaBlockEquiv hP).symm_apply_eq.mpr rfl
+    {P : Finset (Finset β)} (hP : IsCycleCoverPartition P) (f : ∀ S : P, Perm S.val)
+    (S : P) (a : S.val) :
+    ((sigmaBlockEquiv hP).permCongr (Equiv.sigmaCongrRight f)) a.val = (f S a).val := by
+  have hsymm : (sigmaBlockEquiv hP).symm a.val = ⟨S, a⟩ :=
+    (sigmaBlockEquiv hP).symm_apply_eq.mpr rfl
   rw [Equiv.permCongr_apply, hsymm, Equiv.sigmaCongrRight_apply]; rfl
 
 private lemma gluePerm_cyclePartition {β : Type*} [Fintype β] [DecidableEq β]
-    {P : Finset (Finset β)} (hP : IsCycleCoverPartition P) {f : ∀ S : P, Perm S.1}
-    (hf : ∀ S : P, f S ∈ fullCyclesFinset S.1) :
+    {P : Finset (Finset β)} (hP : IsCycleCoverPartition P) {f : ∀ S : P, Perm S.val}
+    (hf : ∀ S : P, f S ∈ fullCyclesFinset S.val) :
     cyclePartition ((sigmaBlockEquiv hP).permCongr (Equiv.sigmaCongrRight f)) = P := by
   let τ := (sigmaBlockEquiv hP).permCongr (Equiv.sigmaCongrRight f)
   have hcf_mem : ∀ S : P, ofSubtype (f S) ∈ τ.cycleFactorsFinset := fun S ↦ by
     obtain ⟨⟨x₀, hx₀_ne, hx₀⟩, _⟩ := mem_fullCyclesFinset_iff.mp (hf S)
     have hcyc : (ofSubtype (f S)).IsCycle := by
-      refine ⟨x₀.1, fun h ↦ hx₀_ne (Subtype.ext (by simpa using h)), fun y hy ↦ ?_⟩
-      have hyS : y ∈ S.1 := by
+      refine ⟨x₀.val, fun h ↦ hx₀_ne (Subtype.ext (by simpa using h)), fun y hy ↦ ?_⟩
+      have hyS : y ∈ S.val := by
         by_contra hnot; exact hy (ofSubtype_apply_of_not_mem (f S) hnot)
       obtain ⟨k, hk⟩ := hx₀ fun heq ↦
         hy ((ofSubtype_apply_of_mem (f S) hyS).trans (congrArg Subtype.val heq))
       exact ⟨k, by rw [← MonoidHom.map_zpow, ofSubtype_apply_coe, hk]⟩
     rw [mem_cycleFactorsFinset_iff]; refine ⟨hcyc, fun b hb ↦ ?_⟩
-    have hbS : b ∈ S.1 := by rwa [support_ofSubtype_fullCycle (hf S)] at hb
+    have hbS : b ∈ S.val := by rwa [support_ofSubtype_fullCycle (hf S)] at hb
     rw [ofSubtype_apply_of_mem (f S) hbS]
     exact (gluePerm_apply_coe hP f S ⟨b, hbS⟩).symm
   ext T; simp only [cyclePartition, Finset.mem_image]
@@ -403,10 +413,10 @@ private lemma gluePerm_cyclePartition {β : Type*} [Fintype β] [DecidableEq β]
   rintro ⟨c, hc_mem, rfl⟩
   obtain ⟨b, hb_ne, _⟩ := (mem_cycleFactorsFinset_iff.mp hc_mem).1
   obtain ⟨⟨S, a⟩, rfl⟩ := (sigmaBlockEquiv hP).surjective b
-  have hb_of : (sigmaBlockEquiv hP ⟨S, a⟩) ∈ (ofSubtype (f S)).support := by
-    rw [support_ofSubtype_fullCycle (hf S)]; exact a.2
-  rw [cycle_is_cycleOf (mem_support.mpr hb_ne) hc_mem,
-    ← cycle_is_cycleOf hb_of (hcf_mem S), support_ofSubtype_fullCycle (hf S)]; exact S.2
+  have hb_of : (sigmaBlockEquiv hP ⟨S, a⟩) ∈ (ofSubtype (f S)).supportFinset := by
+    rw [support_ofSubtype_fullCycle (hf S)]; exact a.property
+  rw [cycle_is_cycleOf (mem_supportFinset_iff.mpr hb_ne) hc_mem,
+    ← cycle_is_cycleOf hb_of (hcf_mem S), support_ofSubtype_fullCycle (hf S)]; exact S.property
 
 private lemma fiber_sum_eq_prod_cycleSumOnFinset {K β : Type*} [Field K] [Fintype β]
     [DecidableEq β] (x : β → K) {P : Finset (Finset β)} (hP : IsCycleCoverPartition P) :
@@ -414,19 +424,20 @@ private lemma fiber_sum_eq_prod_cycleSumOnFinset {K β : Type*} [Field K] [Finty
         ∏ j : β, (x (τ j) - x j)⁻¹ = ∏ S ∈ P, cycleSumOnFinset x S := by
   classical
   let e := sigmaBlockEquiv hP
-  let fwd : (∀ S : P, Perm S.1) → Perm β := fun f ↦ e.permCongr (Equiv.sigmaCongrRight f)
+  let fwd : (∀ S : P, Perm S.val) → Perm β := fun f ↦ e.permCongr (Equiv.sigmaCongrRight f)
   have hinv_block : ∀ {τ : Perm β}, cyclePartition τ = P → ∀ S : P, ∀ b : β,
-      τ b ∈ S.1 ↔ b ∈ S.1 := fun {τ} hpart S ↦ by
-    obtain ⟨c, hc_mem, hc_supp⟩ := Finset.mem_image.mp (hpart ▸ S.2 : S.1 ∈ cyclePartition τ)
+      τ b ∈ S.val ↔ b ∈ S.val := fun {τ} hpart S ↦ by
+    obtain ⟨c, hc_mem, hc_supp⟩ :=
+      Finset.mem_image.mp (hpart ▸ S.property : S.val ∈ cyclePartition τ)
     refine mem_invariant_iff_of_subset fun b hb ↦ ?_
-    have hb' : b ∈ c.support := hc_supp.symm ▸ hb
+    have hb' : b ∈ c.supportFinset := hc_supp.symm ▸ hb
     rw [← (mem_cycleFactorsFinset_iff.mp hc_mem).2 b hb', ← hc_supp]
-    exact apply_mem_support.mpr hb'
-  let bwd : Perm β → ∀ S : P, Perm S.1 := fun τ ↦
+    exact apply_mem_supportFinset.mpr hb'
+  let bwd : Perm β → ∀ S : P, Perm S.val := fun τ ↦
     if hpart : cyclePartition τ = P then fun S ↦ τ.subtypePerm (hinv_block hpart S) else fun _ ↦ 1
   have hbij : ∑ τ ∈ Finset.univ.filter (fun τ : Perm β ↦ cyclePartition τ = P),
         ∏ j : β, (x (τ j) - x j)⁻¹ =
-      ∑ f ∈ Fintype.piFinset (fun S : P ↦ fullCyclesFinset S.1),
+      ∑ f ∈ Fintype.piFinset (fun S : P ↦ fullCyclesFinset S.val),
         ∏ j : β, (x (fwd f j) - x j)⁻¹ := by
     refine (Finset.sum_nbij' fwd bwd ?_ ?_ ?_ ?_ ?_).symm
     · intro f hf; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,
@@ -434,17 +445,18 @@ private lemma fiber_sum_eq_prod_cycleSumOnFinset {K β : Type*} [Field K] [Finty
     · intro τ hτ
       have hpart : cyclePartition τ = P := (Finset.mem_filter.mp hτ).2
       dsimp only [bwd]; rw [dite_eq_left_of_eq_true (eq_true hpart), Fintype.mem_piFinset]; intro S
-      obtain ⟨c, hc_mem, hc_supp⟩ := Finset.mem_image.mp (hpart ▸ S.2 : S.1 ∈ cyclePartition τ)
+      obtain ⟨c, hc_mem, hc_supp⟩ :=
+        Finset.mem_image.mp (hpart ▸ S.property : S.val ∈ cyclePartition τ)
       obtain ⟨⟨x₀, hx₀_ne, hx₀⟩, hc_eq⟩ := mem_cycleFactorsFinset_iff.mp hc_mem
       have hsub_eq : τ.subtypePerm (hinv_block hpart S) =
-          c.subtypePerm (isInvariant_of_support_le (le_of_eq hc_supp)) := by
-        ext a; simp only [subtypePerm_apply]; exact (hc_eq a.1 (hc_supp.symm ▸ a.2)).symm
+          c.subtypePerm (isInvariant_of_supportFinset_subset (le_of_eq hc_supp)) := by
+        ext a; simp only [subtypePerm_apply]; exact (hc_eq a.val (hc_supp.symm ▸ a.property)).symm
       rw [hsub_eq, mem_fullCyclesFinset_iff]
-      refine ⟨⟨⟨x₀, hc_supp ▸ mem_support.mpr hx₀_ne⟩,
+      refine ⟨⟨⟨x₀, hc_supp ▸ mem_supportFinset_iff.mpr hx₀_ne⟩,
         fun heq ↦ hx₀_ne (congrArg Subtype.val heq), fun y hy ↦ ?_⟩, fun a heq ↦ ?_⟩
       · obtain ⟨k, hk⟩ := hx₀ (fun h ↦ hy (Subtype.ext h))
         exact ⟨k, Subtype.ext (by simpa [subtypePerm_zpow] using hk)⟩
-      · exact (hc_supp ▸ notMem_support.mpr (congrArg Subtype.val heq)) a.2
+      · exact (hc_supp ▸ notMem_supportFinset_iff.mpr (congrArg Subtype.val heq)) a.property
     · intro f hf
       have hpart := gluePerm_cyclePartition hP (Fintype.mem_piFinset.mp hf)
       dsimp only [bwd]; rw [dite_eq_left_of_eq_true (eq_true hpart)]
@@ -453,19 +465,21 @@ private lemma fiber_sum_eq_prod_cycleSumOnFinset {K β : Type*} [Field K] [Finty
       have hpart : cyclePartition τ = P := (Finset.mem_filter.mp hτ).2
       dsimp only [bwd]; rw [dite_eq_left_of_eq_true (eq_true hpart)]
       ext b; obtain ⟨⟨S, a⟩, rfl⟩ := e.surjective b
-      change fwd (fun S' ↦ τ.subtypePerm (hinv_block hpart S')) a.1 = τ a.1
+      change fwd (fun S' ↦ τ.subtypePerm (hinv_block hpart S')) a.val = τ a.val
       rw [gluePerm_apply_coe hP _ S a, subtypePerm_apply]
     · intro _ _; rfl
   rw [hbij]
-  have hterm : ∀ f ∈ Fintype.piFinset (fun S : P ↦ fullCyclesFinset S.1),
-      ∏ j : β, (x (fwd f j) - x j)⁻¹ = ∏ S : P, ∏ a : S.1, (x (f S a).1 - x a.1)⁻¹ := fun f _ ↦ by
-    rw [← Fintype.prod_equiv e (fun p ↦ (x (fwd f (e p)) - x (e p))⁻¹)
-      (fun j ↦ (x (fwd f j) - x j)⁻¹) (fun _ ↦ rfl), Fintype.prod_sigma]
-    refine Finset.prod_congr rfl fun S _ ↦ Finset.prod_congr rfl fun a _ ↦ ?_
-    change (x (fwd f a.1) - x a.1)⁻¹ = (x (f S a).1 - x a.1)⁻¹; rw [gluePerm_apply_coe hP f S a]
+  have hterm : ∀ f ∈ Fintype.piFinset (fun S : P ↦ fullCyclesFinset S.val),
+      ∏ j : β, (x (fwd f j) - x j)⁻¹ = ∏ S : P, ∏ a : S.val, (x (f S a).val - x a.val)⁻¹ :=
+    fun f _ ↦ by
+      rw [← Fintype.prod_equiv e (fun p ↦ (x (fwd f (e p)) - x (e p))⁻¹)
+        (fun j ↦ (x (fwd f j) - x j)⁻¹) (fun _ ↦ rfl), Fintype.prod_sigma]
+      refine Finset.prod_congr rfl fun S _ ↦ Finset.prod_congr rfl fun a _ ↦ ?_
+      change (x (fwd f a.val) - x a.val)⁻¹ = (x (f S a).val - x a.val)⁻¹
+      rw [gluePerm_apply_coe hP f S a]
   rw [Finset.sum_congr rfl hterm,
-    ← Finset.prod_univ_sum (fun S : P ↦ fullCyclesFinset S.1)
-      (fun S c ↦ ∏ a : S.1, (x (c a).1 - x a.1)⁻¹),
+    ← Finset.prod_univ_sum (fun S : P ↦ fullCyclesFinset S.val)
+      (fun S c ↦ ∏ a : S.val, (x (c a).val - x a.val)⁻¹),
     ← Finset.prod_coe_sort P (cycleSumOnFinset x)]; rfl
 
 end CyclePartition
@@ -529,7 +543,7 @@ sign `ε` possesses a cycle of length greater than `2`. -/
 theorem derangements_sign_inv_diff_sum_eq_zero {K β : Type*} [Field K] [Fintype β]
     [DecidableEq β] (x : β → K) (hx : Function.Injective x) (ε : ℤˣ)
     (hgt : ∀ τ : Perm β, (∀ j, τ j ≠ j) → τ.sign = ε →
-      ∃ c ∈ τ.cycleFactorsFinset, 2 < c.support.card) :
+      ∃ c ∈ τ.cycleFactorsFinset, 2 < c.supportFinset.card) :
     ∑ τ ∈ Finset.univ.filter (fun τ : Perm β ↦ (∀ j, τ j ≠ j) ∧ τ.sign = ε),
       ∏ j : β, (x (τ j) - x j)⁻¹ = 0 := by
   classical
@@ -542,10 +556,11 @@ theorem derangements_sign_inv_diff_sum_eq_zero {K β : Type*} [Field K] [Fintype
   · have hpart : cyclePartition τ₀ = P := (Finset.mem_filter.mp hτ₀).2
     obtain ⟨hder, hsign⟩ := der_and_sign_of_cyclePartition_eq hP_cov hP_sign hpart
     obtain ⟨c₀, hc₀_mem, hc₀_card⟩ := hgt τ₀ hder hsign
-    have hS₀_mem : c₀.support ∈ P := hpart ▸ Finset.mem_image_of_mem Perm.support hc₀_mem
+    have hS₀_mem : c₀.supportFinset ∈ P :=
+      hpart ▸ Finset.mem_image_of_mem Perm.supportFinset hc₀_mem
     refine Finset.prod_eq_zero hS₀_mem ?_; rw [cycleSumOnFinset_def]
-    have hcard_coe : 2 < Fintype.card c₀.support := by rwa [Fintype.card_coe]
-    exact cycle_inv_diff_sum_eq_zero hcard_coe (fun a : c₀.support ↦ x a.1)
+    have hcard_coe : 2 < Fintype.card c₀.supportFinset := by rwa [Fintype.card_coe]
+    exact cycle_inv_diff_sum_eq_zero hcard_coe (fun a : c₀.supportFinset ↦ x a.val)
       (hx.comp Subtype.val_injective)
 
 end Equiv.Perm

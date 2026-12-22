@@ -451,7 +451,7 @@ theorem isTiling_iff_existsUnique {A B : Finset (ZMod M)} :
   rw [isTiling_iff_isComplement, AddSubgroup.isComplement_iff_existsUnique]
   refine forall_congr' fun x ↦
     ⟨fun ⟨⟨a, b⟩, hsum, huniq⟩ ↦ ?_, fun ⟨⟨a, b⟩, ⟨hab, hsum⟩, huniq⟩ ↦ ?_⟩
-  · refine ⟨(a.1, b.1), ⟨Finset.mem_product.mpr ⟨a.2, b.2⟩, hsum⟩, ?_⟩
+  · refine ⟨(a.val, b.val), ⟨Finset.mem_product.mpr ⟨a.property, b.property⟩, hsum⟩, ?_⟩
     rintro ⟨a', b'⟩ ⟨hab', hsum'⟩
     rcases Finset.mem_product.mp hab' with ⟨ha', hb'⟩
     have heq := huniq (⟨a', ha'⟩, ⟨b', hb'⟩) hsum'
@@ -916,9 +916,7 @@ private lemma prod_eval_one_primePowDivisors [NeZero M] :
     ⟨(Finset.mem_filter.mp hs).2.ne_one, (Finset.mem_filter.mp hs).1⟩) fun s hs hnot ↦ ?_
   rcases Finset.mem_erase.mp hs with ⟨hs1, hsM⟩
   have hnotP : ¬ IsPrimePow s := fun hP ↦ hnot (Finset.mem_filter.mpr ⟨hsM, hP⟩)
-  refine eval_one_cyclotomic_not_prime_pow fun {p} hp k hpk ↦ hnotP ?_
-  subst hpk
-  exact hp.isPrimePow.pow (fun hk0 ↦ hs1 (by subst hk0; rfl))
+  exact eval_one_cyclotomic_of_not_isPrimePow hs1 hnotP
 
 private lemma prod_eval_one_primePowCyclotomicDivisors_dvd [NeZero M] (A : Finset (ZMod M)) :
     (∏ s ∈ primePowCyclotomicDivisors A, (Polynomial.cyclotomic s ℤ).eval 1) ∣ (A.card : ℤ) := by
@@ -973,7 +971,7 @@ theorem IsTiling.disjoint_primePowCyclotomicDivisors [NeZero M] {A B : Finset (Z
     nlinarith
   rw [Finset.disjoint_iff_inter_eq_empty]
   by_contra hne
-  obtain ⟨s₀, hs₀⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+  obtain ⟨s₀, hs₀⟩ := Finset.ne_empty_iff_nonempty.mp hne
   have hs₀P : IsPrimePow s₀ :=
     (mem_primePowCyclotomicDivisors_iff.mp (Finset.mem_of_mem_inter_left hs₀)).2.1
   have hs₀_ge : (2 : ℤ) ≤ (Polynomial.cyclotomic s₀ ℤ).eval 1 := by

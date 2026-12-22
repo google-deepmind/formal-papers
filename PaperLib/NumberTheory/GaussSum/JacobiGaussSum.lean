@@ -53,6 +53,8 @@ sum decomposition in both factored ($c = 2^\ell c'$) and canonical $2$-adic (`c.
   Mathematical Society Series of Monographs and Advanced Texts, John Wiley & Sons, New York, 1998.
 - Tom M. Apostol, *Introduction to Analytic Number Theory*, Undergraduate Texts in Mathematics,
   Springer, New York, 1976, `doi:10.1007/978-1-4757-5579-4`.
+* Helen W. J. Zhang, Ying Zhong, *Asymptotics for k-crank of k-colored partitions*,
+  arXiv:2304.06316 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

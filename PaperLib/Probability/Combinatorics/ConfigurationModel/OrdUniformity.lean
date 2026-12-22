@@ -105,20 +105,20 @@ private theorem list_filter_ofFn_succAbove {α : Type*} :
 private noncomputable def equivPeelTwo {α : Type*} [Fintype α] [DecidableEq α] {n : ℕ}
     (hcard : Fintype.card α = n + 2) (a₀ : α) :
     (Fin (n + 2) ≃ α) ≃
-      Fin (n + 2) × Σ b : {x : α // x ≠ a₀}, (Fin n ≃ {x : α // x ≠ a₀ ∧ x ≠ b.1}) :=
+      Fin (n + 2) × Σ b : {x : α // x ≠ a₀}, (Fin n ≃ {x : α // x ≠ a₀ ∧ x ≠ b.val}) :=
   let toF : (Fin (n + 2) ≃ α) →
-      Fin (n + 2) × Σ b : {x : α // x ≠ a₀}, (Fin n ≃ {x : α // x ≠ a₀ ∧ x ≠ b.1}) := fun ord ↦
+      Fin (n + 2) × Σ b : {x : α // x ≠ a₀}, (Fin n ≃ {x : α // x ≠ a₀ ∧ x ≠ b.val}) := fun ord ↦
     let p := ord.symm a₀
     let b : {x : α // x ≠ a₀} :=
       ⟨ord (p.succAbove 0),
         fun h ↦ p.succAbove_ne 0 (ord.injective (h.trans (ord.apply_symm_apply a₀).symm))⟩
-    let f : Fin n → {x : α // x ≠ a₀ ∧ x ≠ b.1} := fun i ↦
+    let f : Fin n → {x : α // x ≠ a₀ ∧ x ≠ b.val} := fun i ↦
       ⟨ord (p.succAbove i.succ),
         fun h ↦ p.succAbove_ne i.succ (ord.injective (h.trans (ord.apply_symm_apply a₀).symm)),
         fun h ↦ Fin.succ_ne_zero i (Fin.succAbove_right_injective (ord.injective h))⟩
     have hfinj : Function.Injective f := fun _ _ h ↦
       Fin.succ_injective _ (Fin.succAbove_right_injective (ord.injective (congrArg Subtype.val h)))
-    have hcard2 : Fintype.card {x : α // x ≠ a₀ ∧ x ≠ b.1} = n := by
+    have hcard2 : Fintype.card {x : α // x ≠ a₀ ∧ x ≠ b.val} = n := by
       rw [FixedPointFreeInvolution.card_compl_pair, hcard]; omega
     (p, ⟨b, Equiv.ofBijective f
       ((Fintype.bijective_iff_injective_and_card f).mpr ⟨hfinj, by rw [Fintype.card_fin, hcard2]⟩)⟩)
@@ -126,15 +126,16 @@ private noncomputable def equivPeelTwo {α : Type*} [Fintype α] [DecidableEq α
     have hp : ord₁.symm a₀ = ord₂.symm a₀ := congrArg Prod.fst h
     have hsnd : (toF ord₁).2 = (toF ord₂).2 := congrArg Prod.snd h
     have hb : ord₁ ((ord₁.symm a₀).succAbove 0) = ord₂ ((ord₂.symm a₀).succAbove 0) :=
-      congrArg (fun q ↦ q.1.1) hsnd
+      congrArg (fun q ↦ q.1.val) hsnd
     have htail : ∀ i : Fin n,
         ord₁ ((ord₁.symm a₀).succAbove i.succ) = ord₂ ((ord₂.symm a₀).succAbove i.succ) :=
           fun i ↦ by
       have h3 : ∀ {b₁ b₂ : {x : α // x ≠ a₀}}
-          {f₁ : Fin n ≃ {x : α // x ≠ a₀ ∧ x ≠ b₁.1}}
-          {f₂ : Fin n ≃ {x : α // x ≠ a₀ ∧ x ≠ b₂.1}},
-          (⟨b₁, f₁⟩ : Σ b : {x : α // x ≠ a₀}, Fin n ≃ {x : α // x ≠ a₀ ∧ x ≠ b.1}) = ⟨b₂, f₂⟩ →
-          (f₁ i).1 = (f₂ i).1 := by intro _ _ _ _ heq; cases heq; rfl
+          {f₁ : Fin n ≃ {x : α // x ≠ a₀ ∧ x ≠ b₁.val}}
+          {f₂ : Fin n ≃ {x : α // x ≠ a₀ ∧ x ≠ b₂.val}},
+          (⟨b₁, f₁⟩ : Σ b : {x : α // x ≠ a₀}, Fin n ≃ {x : α // x ≠ a₀ ∧ x ≠ b.val}) =
+            ⟨b₂, f₂⟩ →
+          (f₁ i).val = (f₂ i).val := by intro _ _ _ _ heq; cases heq; rfl
       simpa [toF, Equiv.ofBijective_apply] using h3 hsnd
     ext j; by_cases hj : j = ord₁.symm a₀
     · rw [hj, ord₁.apply_symm_apply, hp, ord₂.apply_symm_apply]
@@ -144,11 +145,11 @@ private noncomputable def equivPeelTwo {α : Type*} [Fintype α] [DecidableEq α
       · intro i; simpa [hp] using htail i
   have hcards : Fintype.card (Fin (n + 2) ≃ α) =
       Fintype.card (Fin (n + 2) ×
-        Σ b : {x : α // x ≠ a₀}, (Fin n ≃ {x : α // x ≠ a₀ ∧ x ≠ b.1})) := by
+        Σ b : {x : α // x ≠ a₀}, (Fin n ≃ {x : α // x ≠ a₀ ∧ x ≠ b.val})) := by
     rw [card_equiv_eq_factorial (Fintype.card_fin _) hcard, Fintype.card_prod, Fintype.card_fin,
       Fintype.card_sigma]
     have hsub : ∀ b : {x : α // x ≠ a₀},
-        Fintype.card (Fin n ≃ {x : α // x ≠ a₀ ∧ x ≠ b.1}) = n.factorial := fun b ↦
+        Fintype.card (Fin n ≃ {x : α // x ≠ a₀ ∧ x ≠ b.val}) = n.factorial := fun b ↦
       card_equiv_eq_factorial (Fintype.card_fin n)
         (by rw [FixedPointFreeInvolution.card_compl_pair, hcard]; omega)
     simp_rw [hsub, sum_const, card_univ, smul_eq_mul, Fintype.card_subtype_compl,
@@ -327,7 +328,7 @@ private theorem runSeq_end_of_mem {st : ExplorationState d} (hI : RemStateInv st
     obtain ⟨t, ht⟩ := hev0; omega
 
 private def listOfEquiv {S : Finset (Stub d)} {n : ℕ} (ord : Fin n ≃ ↥S) : List (Stub d) :=
-  List.ofFn fun i : Fin n ↦ (ord i).1
+  List.ofFn fun i : Fin n ↦ (ord i).val
 
 private def fpfOfRun (st : ExplorationState d) (hI : RemStateInv st) {k : ℕ}
     (hcard : #(remFinset st) = 2 * k) (ord : Fin (2 * k) ≃ ↥(remFinset st)) :
@@ -336,17 +337,20 @@ private def fpfOfRun (st : ExplorationState d) (hI : RemStateInv st) {k : ℕ}
   have hEnd : remFinset fin = ∅ := runSeq_end_of_mem hI hcard fun x hx ↦
     List.mem_ofFn.mpr ⟨ord.symm ⟨x, (mem_remFinset_iff st x).mpr (Or.inl hx)⟩, by simp⟩
   have hInv := runSeq_inv hI (listOfEquiv ord)
-  have hClosed : ∀ x : ↥(remFinset st), fin.partner x.1 ∈ remFinset st := fun x ↦ by
+  have hClosed : ∀ x : ↥(remFinset st), fin.partner x.val ∈ remFinset st := fun x ↦ by
     by_contra hnot
-    have hpx : st.partner (fin.partner x.1) = x.1 :=
-      (hInv.2.2.2 (fin.partner x.1) hnot).symm.trans (hInv.1.partner_inv x.1)
-    have hstx : st.partner x.1 = x.1 := (hI.partner_fix x.1).mpr ((mem_remFinset_iff st x.1).mp x.2)
-    have hEq : fin.partner x.1 = x.1 := by rw [← hI.partner_inv (fin.partner x.1), hpx, hstx]
-    exact notMem_empty _ (hEnd ▸ (mem_remFinset_iff fin x.1).mpr ((hInv.1.partner_fix x.1).mp hEq))
-  FixedPointFreeInvolution.ofFun (fun x ↦ ⟨fin.partner x.1, hClosed x⟩)
-    (fun x ↦ Subtype.ext (hInv.1.partner_inv x.1))
-    (fun x h ↦ notMem_empty _ (hEnd ▸ (mem_remFinset_iff fin x.1).mpr
-      ((hInv.1.partner_fix x.1).mp (congrArg Subtype.val h))))
+    have hpx : st.partner (fin.partner x.val) = x.val :=
+      (hInv.2.2.2 (fin.partner x.val) hnot).symm.trans (hInv.1.partner_inv x.val)
+    have hstx : st.partner x.val = x.val :=
+      (hI.partner_fix x.val).mpr ((mem_remFinset_iff st x.val).mp x.property)
+    have hEq : fin.partner x.val = x.val := by
+      rw [← hI.partner_inv (fin.partner x.val), hpx, hstx]
+    exact notMem_empty _ (hEnd ▸ (mem_remFinset_iff fin x.val).mpr
+      ((hInv.1.partner_fix x.val).mp hEq))
+  FixedPointFreeInvolution.ofFun (fun x ↦ ⟨fin.partner x.val, hClosed x⟩)
+    (fun x ↦ Subtype.ext (hInv.1.partner_inv x.val))
+    (fun x h ↦ notMem_empty _ (hEnd ▸ (mem_remFinset_iff fin x.val).mpr
+      ((hInv.1.partner_fix x.val).mp (congrArg Subtype.val h))))
 
 private theorem sum_fpfOfRun_eq (k : ℕ) :
     ∀ (st : ExplorationState d) (hI : RemStateInv st) (hcard : #(remFinset st) = 2 * k)
@@ -359,7 +363,7 @@ private theorem sum_fpfOfRun_eq (k : ℕ) :
     intro st hI hcard g
     have hempty : IsEmpty ↥(remFinset st) := by
       rw [← Fintype.card_eq_zero_iff, Fintype.card_coe, hcard]
-    have hempty0 : IsEmpty (Fin (2 * 0)) := ⟨fun i ↦ Nat.not_lt_zero i.1 i.2⟩
+    have hempty0 : IsEmpty (Fin (2 * 0)) := ⟨fun i ↦ Nat.not_lt_zero i.val i.isLt⟩
     have : Unique (Fin (2 * 0) ≃ ↥(remFinset st)) :=
       ⟨⟨@Equiv.equivOfIsEmpty _ _ hempty0 hempty⟩, fun e ↦ Equiv.ext fun i ↦ hempty0.elim i⟩
     have : Unique (FixedPointFreeInvolution ↥(remFinset st)) :=
@@ -381,47 +385,47 @@ private theorem sum_fpfOfRun_eq (k : ℕ) :
     have ha₀L : a₀ ∉ st.living := hI.inHand_not_living a₀ ha₀
     let ePeel : (Fin (2 * (k + 1)) ≃ ↥(remFinset st)) ≃
         Fin (2 * (k + 1)) × Σ b : {x : ↥(remFinset st) // x ≠ a₀'},
-          (Fin (2 * k) ≃ {x : ↥(remFinset st) // x ≠ a₀' ∧ x ≠ b.1}) :=
+          (Fin (2 * k) ≃ {x : ↥(remFinset st) // x ≠ a₀' ∧ x ≠ b.val}) :=
       equivPeelTwo (n := 2 * k) (by rw [Fintype.card_coe, hcard]; rfl) a₀'
     rw [(Fintype.sum_equiv ePeel.symm _ _ fun _ ↦ rfl).symm, Fintype.sum_prod_type]
     have hinner : ∀ p : Fin (2 * (k + 1)),
         ∑ s : Σ b : {x : ↥(remFinset st) // x ≠ a₀'},
-            (Fin (2 * k) ≃ {x : ↥(remFinset st) // x ≠ a₀' ∧ x ≠ b.1}),
+            (Fin (2 * k) ≃ {x : ↥(remFinset st) // x ≠ a₀' ∧ x ≠ b.val}),
           g (fpfOfRun st hI hcard (ePeel.symm (p, s))) =
         ((2 ^ k * k.factorial : ℕ) : ℝ) *
           ∑ τ : FixedPointFreeInvolution ↥(remFinset st), g τ := by
       intro p; rw [Fintype.sum_sigma]
       have hterm : ∀ b : {x : ↥(remFinset st) // x ≠ a₀'},
-          ∑ ord' : Fin (2 * k) ≃ {x : ↥(remFinset st) // x ≠ a₀' ∧ x ≠ b.1},
+          ∑ ord' : Fin (2 * k) ≃ {x : ↥(remFinset st) // x ≠ a₀' ∧ x ≠ b.val},
             g (fpfOfRun st hI hcard (ePeel.symm (p, ⟨b, ord'⟩))) =
           ((2 ^ k * k.factorial : ℕ) : ℝ) *
-            ∑ τ : FixedPointFreeInvolution {x : ↥(remFinset st) // x ≠ a₀' ∧ x ≠ b.1},
-              g (FixedPointFreeInvolution.extendPair a₀' b.1 b.2 τ) := by
+            ∑ τ : FixedPointFreeInvolution {x : ↥(remFinset st) // x ≠ a₀' ∧ x ≠ b.val},
+              g (FixedPointFreeInvolution.extendPair a₀' b.val b.property τ) := by
         intro b
-        have hbL : b.1.1 ∈ st.living :=
-          ((mem_remFinset_iff st b.1.1).mp b.1.2).resolve_right
-            (by rw [ha₀]; exact fun h ↦ b.2 (Subtype.ext (Option.some.inj h).symm))
-        let st1 := stepState st b.1.1
-        have hI1 : RemStateInv st1 := (remStateInv_stepState hI b.1.1).1
-        have hRem1 : remFinset st1 = ((remFinset st).erase a₀).erase b.1.1 :=
+        have hbL : b.val.val ∈ st.living :=
+          ((mem_remFinset_iff st b.val.val).mp b.val.property).resolve_right
+            (by rw [ha₀]; exact fun h ↦ b.property (Subtype.ext (Option.some.inj h).symm))
+        let st1 := stepState st b.val.val
+        have hI1 : RemStateInv st1 := (remStateInv_stepState hI b.val.val).1
+        have hRem1 : remFinset st1 = ((remFinset st).erase a₀).erase b.val.val :=
           (remFinset_stepState_of_mem hI hbL ha₀).2
         have hcard1 : #(remFinset st1) = 2 * k := by
-          have hbE : b.1.1 ∈ (remFinset st).erase a₀ :=
-            mem_erase.mpr ⟨fun h ↦ b.2 (Subtype.ext h), b.1.2⟩
-          rw [hRem1, card_erase_of_mem hbE, card_erase_of_mem a₀'.2, hcard]; omega
-        let eRem : {x : ↥(remFinset st) // x ≠ a₀' ∧ x ≠ b.1} ≃ ↥(remFinset st1) :=
-          { toFun := fun x ↦ ⟨x.1.1, by
-              rw [hRem1]; exact mem_erase.mpr ⟨fun h ↦ x.2.2 (Subtype.ext h),
-                mem_erase.mpr ⟨fun h ↦ x.2.1 (Subtype.ext h), x.1.2⟩⟩⟩
+          have hbE : b.val.val ∈ (remFinset st).erase a₀ :=
+            mem_erase.mpr ⟨fun h ↦ b.property (Subtype.ext h), b.val.property⟩
+          rw [hRem1, card_erase_of_mem hbE, card_erase_of_mem a₀'.property, hcard]; omega
+        let eRem : {x : ↥(remFinset st) // x ≠ a₀' ∧ x ≠ b.val} ≃ ↥(remFinset st1) :=
+          { toFun := fun x ↦ ⟨x.val.val, by
+              rw [hRem1]; exact mem_erase.mpr ⟨fun h ↦ x.property.2 (Subtype.ext h),
+                mem_erase.mpr ⟨fun h ↦ x.property.1 (Subtype.ext h), x.val.property⟩⟩⟩
             invFun := fun x ↦
-              have hx : x.1 ∈ ((remFinset st).erase a₀).erase b.1.1 := hRem1 ▸ x.2
-              ⟨⟨x.1, mem_of_mem_erase (mem_of_mem_erase hx)⟩,
+              have hx : x.val ∈ ((remFinset st).erase a₀).erase b.val.val := hRem1 ▸ x.property
+              ⟨⟨x.val, mem_of_mem_erase (mem_of_mem_erase hx)⟩,
                 fun h ↦ ne_of_mem_erase (mem_of_mem_erase hx) (congrArg Subtype.val h),
                 fun h ↦ ne_of_mem_erase hx (congrArg Subtype.val h)⟩
             left_inv := fun ⟨⟨_, _⟩, _, _⟩ ↦ rfl, right_inv := fun ⟨_, _⟩ ↦ rfl }
-        have hcongr : ∀ ord' : Fin (2 * k) ≃ {x : ↥(remFinset st) // x ≠ a₀' ∧ x ≠ b.1},
+        have hcongr : ∀ ord' : Fin (2 * k) ≃ {x : ↥(remFinset st) // x ≠ a₀' ∧ x ≠ b.val},
             fpfOfRun st hI hcard (ePeel.symm (p, ⟨b, ord'⟩)) =
-              FixedPointFreeInvolution.extendPair a₀' b.1 b.2
+              FixedPointFreeInvolution.extendPair a₀' b.val b.property
                 ((fpfCongr eRem.symm) (fpfOfRun st1 hI1 hcard1 (ord'.trans eRem))) := by
           intro ord'
           set ord := ePeel.symm (p, ⟨b, ord'⟩)
@@ -429,32 +433,32 @@ private theorem sum_fpfOfRun_eq (k : ℕ) :
           have hp_eq : ord p = a₀' := by
             have h1 : ord.symm a₀' = p := congrArg Prod.fst hpe
             rw [← h1, ord.apply_symm_apply]
-          have hb_eq : b.1 = ord (p.succAbove 0) := by
+          have hb_eq : b.val = ord (p.succAbove 0) := by
             have h1 : ord.symm a₀' = p := congrArg Prod.fst hpe
-            have h2 := congrArg (fun q ↦ q.2.1.1) hpe
+            have h2 := congrArg (fun q ↦ q.2.1.val) hpe
             simpa [ePeel, equivPeelTwo, Equiv.ofBijective_apply, h1] using h2.symm
-          have hord'_eq : ∀ i : Fin (2 * k), (ord' i).1 = ord (p.succAbove i.succ) := fun i ↦ by
+          have hord'_eq : ∀ i : Fin (2 * k), (ord' i).val = ord (p.succAbove i.succ) := fun i ↦ by
             have h1 : ord.symm a₀' = p := congrArg Prod.fst hpe
             have h3 : ∀ {b₁ b₂ : {x : ↥(remFinset st) // x ≠ a₀'}}
-                {f₁ : Fin (2 * k) ≃ {x : ↥(remFinset st) // x ≠ a₀' ∧ x ≠ b₁.1}}
-                {f₂ : Fin (2 * k) ≃ {x : ↥(remFinset st) // x ≠ a₀' ∧ x ≠ b₂.1}},
+                {f₁ : Fin (2 * k) ≃ {x : ↥(remFinset st) // x ≠ a₀' ∧ x ≠ b₁.val}}
+                {f₂ : Fin (2 * k) ≃ {x : ↥(remFinset st) // x ≠ a₀' ∧ x ≠ b₂.val}},
                 (⟨b₁, f₁⟩ : Σ b : {x : ↥(remFinset st) // x ≠ a₀'},
-                  Fin (2 * k) ≃ {x : ↥(remFinset st) // x ≠ a₀' ∧ x ≠ b.1}) = ⟨b₂, f₂⟩ →
-                (f₁ i).1 = (f₂ i).1 := by intro _ _ _ _ heq; cases heq; rfl
+                  Fin (2 * k) ≃ {x : ↥(remFinset st) // x ≠ a₀' ∧ x ≠ b.val}) = ⟨b₂, f₂⟩ →
+                (f₁ i).val = (f₂ i).val := by intro _ _ _ _ heq; cases heq; rfl
             have h4 := h3 (congrArg Prod.snd hpe)
-            have h5 : ((ePeel ord).2.2 i).1 = ord (p.succAbove i.succ) := by
+            have h5 : ((ePeel ord).2.2 i).val = ord (p.succAbove i.succ) := by
               rw [← h1]; rfl
             exact h4.symm.trans h5
           have ha_not1 : a₀ ∉ remFinset st1 := by
             rw [hRem1]; exact fun h ↦ notMem_erase a₀ (remFinset st) (mem_of_mem_erase h)
-          have hb_not1 : b.1.1 ∉ remFinset st1 := by rw [hRem1]; exact notMem_erase _ _
+          have hb_not1 : b.val.val ∉ remFinset st1 := by rw [hRem1]; exact notMem_erase _ _
           have hrun_eq : runSeq st (listOfEquiv ord) =
               runSeq st1 (listOfEquiv (ord'.trans eRem)) := by
             have hlist_filt : (listOfEquiv ord).filter (fun x ↦ decide (x ∈ remFinset st1)) =
                 listOfEquiv (ord'.trans eRem) := by
               have hP1 : (listOfEquiv ord).filter (fun x ↦ decide (x ≠ a₀)) =
-                  List.ofFn (fun i : Fin (2 * k + 1) ↦ (ord (p.succAbove i)).1) := by
-                refine list_filter_ofFn_succAbove (fun j : Fin (2 * (k + 1)) ↦ (ord j).1) p
+                  List.ofFn (fun i : Fin (2 * k + 1) ↦ (ord (p.succAbove i)).val) := by
+                refine list_filter_ofFn_succAbove (fun j : Fin (2 * (k + 1)) ↦ (ord j).val) p
                   (fun x ↦ decide (x ≠ a₀)) (by simp [hp_eq, a₀']) fun i ↦ ?_
                 simp only [decide_eq_true_eq]
                 exact fun h ↦ p.succAbove_ne i (ord.injective ((Subtype.ext h).trans hp_eq.symm))
@@ -466,16 +470,16 @@ private theorem sum_fpfOfRun_eq (k : ℕ) :
                 · simp [hx, ne_of_mem_erase (mem_of_mem_erase (hRem1 ▸ hx))]
                 · simp [hx]
               rw [hfilt_eq, hP1, List.ofFn_succ, List.filter_cons]
-              have hbn : (ord (p.succAbove 0)).1 ∉ remFinset st1 := hb_eq ▸ hb_not1
+              have hbn : (ord (p.succAbove 0)).val ∉ remFinset st1 := hb_eq ▸ hb_not1
               simp only [hbn, decide_false]
-              have hall : ∀ x ∈ List.ofFn (fun i : Fin (2 * k) ↦ (ord (p.succAbove i.succ)).1),
+              have hall : ∀ x ∈ List.ofFn (fun i : Fin (2 * k) ↦ (ord (p.succAbove i.succ)).val),
                   decide (x ∈ remFinset st1) = true := by
                 rintro _ hx; obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hx
                 simp only [decide_eq_true_eq, hRem1, mem_erase]
                 refine ⟨fun h ↦ Fin.succ_ne_zero i (Fin.succAbove_right_injective
                   (ord.injective ((Subtype.ext h).trans hb_eq))),
                   fun h ↦ p.succAbove_ne i.succ (ord.injective ((Subtype.ext h).trans hp_eq.symm)),
-                  (ord (p.succAbove i.succ)).2⟩
+                  (ord (p.succAbove i.succ)).property⟩
               rw [List.filter_eq_self.mpr hall]
               unfold listOfEquiv; apply congrArg List.ofFn; funext i
               exact congrArg Subtype.val (hord'_eq i).symm
@@ -483,41 +487,44 @@ private theorem sum_fpfOfRun_eq (k : ℕ) :
               fun x hx ↦ (mem_remFinset_iff st1 x).mpr (Or.inl hx)
             rw [← hlist_filt]; unfold listOfEquiv; rw [List.ofFn_succ, runSeq]
             by_cases hp0 : p = 0
-            · have hord0 : (ord 0).1 = a₀ := congrArg Subtype.val (hp0 ▸ hp_eq)
-              have hord1 : (ord (Fin.succ 0)).1 = b.1.1 := by rw [hb_eq, hp0, Fin.succAbove_zero]
+            · have hord0 : (ord 0).val = a₀ := congrArg Subtype.val (hp0 ▸ hp_eq)
+              have hord1 : (ord (Fin.succ 0)).val = b.val.val := by
+                rw [hb_eq, hp0, Fin.succAbove_zero]
               rw [hord0, stepState_of_notMem st ha₀L, List.ofFn_succ, runSeq, hord1,
                 ← runSeq_filter hI1 hsub1]
               congr 1; simp only [List.filter_cons, ha_not1, hb_not1, decide_false,
                 Bool.false_eq_true, ↓reduceIte]
-            · have hord0 : (ord 0).1 = b.1.1 := by
+            · have hord0 : (ord 0).val = b.val.val := by
                 rw [hb_eq, Fin.succAbove_of_castSucc_lt _ _ (Fin.pos_of_ne_zero hp0)]; rfl
               rw [hord0, ← runSeq_filter hI1 hsub1]
               congr 1; simp only [List.filter_cons, hb_not1, decide_false, Bool.false_eq_true,
                 ↓reduceIte]
           apply FixedPointFreeInvolution.ext; intro x; apply Subtype.ext
           have hst1_p := (stepState_of_mem st hbL ha₀).2.2.1
-          have hne_ab : a₀ ≠ b.1.1 := fun h ↦ b.2 (Subtype.ext h.symm)
+          have hne_ab : a₀ ≠ b.val.val := fun h ↦ b.property (Subtype.ext h.symm)
           by_cases hxa : x = a₀'
           · subst hxa; simp only [FixedPointFreeInvolution.extendPair_apply_left]
-            change (runSeq st (listOfEquiv ord)).partner a₀ = b.1.1
+            change (runSeq st (listOfEquiv ord)).partner a₀ = b.val.val
             rw [hrun_eq, (runSeq_inv hI1 _).2.2.2 a₀ ha_not1, hst1_p,
               Function.update_of_ne hne_ab, Function.update_self]
-          · by_cases hxb : x = b.1
+          · by_cases hxb : x = b.val
             · subst hxb; simp only [FixedPointFreeInvolution.extendPair_apply_right]
-              change (runSeq st (listOfEquiv ord)).partner b.1.1 = a₀
-              rw [hrun_eq, (runSeq_inv hI1 _).2.2.2 b.1.1 hb_not1, hst1_p, Function.update_self]
-            · simp only [FixedPointFreeInvolution.extendPair_apply_of_ne a₀' b.1 b.2 _ ⟨hxa, hxb⟩]
-              change (runSeq st (listOfEquiv ord)).partner x.1 =
-                (runSeq st1 (listOfEquiv (ord'.trans eRem))).partner x.1
+              change (runSeq st (listOfEquiv ord)).partner b.val.val = a₀
+              rw [hrun_eq, (runSeq_inv hI1 _).2.2.2 b.val.val hb_not1, hst1_p, Function.update_self]
+            · simp only [FixedPointFreeInvolution.extendPair_apply_of_ne a₀' b.val b.property _
+                ⟨hxa, hxb⟩]
+              change (runSeq st (listOfEquiv ord)).partner x.val =
+                (runSeq st1 (listOfEquiv (ord'.trans eRem))).partner x.val
               rw [hrun_eq]
         simp_rw [hcongr]
         have heqOrd := Fintype.sum_equiv (Equiv.equivCongr (Equiv.refl _) eRem)
-          (fun ord' ↦ g (FixedPointFreeInvolution.extendPair a₀' b.1 b.2
+          (fun ord' ↦ g (FixedPointFreeInvolution.extendPair a₀' b.val b.property
             ((fpfCongr eRem.symm) (fpfOfRun st1 hI1 hcard1 (ord'.trans eRem)))))
-          (fun ord1 ↦ g (FixedPointFreeInvolution.extendPair a₀' b.1 b.2
+          (fun ord1 ↦ g (FixedPointFreeInvolution.extendPair a₀' b.val b.property
             ((fpfCongr eRem.symm) (fpfOfRun st1 hI1 hcard1 ord1)))) (fun _ ↦ by congr 2)
         rw [heqOrd, ih st1 hI1 hcard1
-          (fun τ ↦ g (FixedPointFreeInvolution.extendPair a₀' b.1 b.2 ((fpfCongr eRem.symm) τ)))]
+          (fun τ ↦ g (FixedPointFreeInvolution.extendPair a₀' b.val b.property
+            ((fpfCongr eRem.symm) τ)))]
         exact congrArg _ (Fintype.sum_equiv (fpfCongr eRem.symm) _ _ fun _ ↦ rfl)
       simp_rw [hterm, ← mul_sum]; congr 1
       have hpeel := Fintype.sum_equiv (FixedPointFreeInvolution.peelEquiv a₀') g
@@ -538,13 +545,13 @@ variable {V : Type*} [Fintype V] [LinearOrder V] {d : V → ℕ} {m : ℕ}
 private theorem runExplore_eq_runSeq_slice (v₀ : V) (ord : StubOrder d m)
     {a k : ℕ} (hak : a + k ≤ 2 * m) :
     runExplore d v₀ ord (a + k) =
-      runSeq (runExplore d v₀ ord a) (List.ofFn fun i : Fin k ↦ ord ⟨a + i.1, by omega⟩) := by
+      runSeq (runExplore d v₀ ord a) (List.ofFn fun i : Fin k ↦ ord ⟨a + i.val, by omega⟩) := by
   induction k generalizing a with
   | zero => simp [runSeq]
   | succ k ih =>
     rw [List.ofFn_succ, runSeq]
     have ha : a < 2 * m := by omega
-    have h0 : (⟨a + (0 : Fin (k + 1)).1, by omega⟩ : Fin (2 * m)) = ⟨a, ha⟩ :=
+    have h0 : (⟨a + (0 : Fin (k + 1)).val, by omega⟩ : Fin (2 * m)) = ⟨a, ha⟩ :=
       Fin.ext (Nat.add_zero a)
     rw [h0, ← runExplore_succ_of_lt d v₀ ord ha, show a + (k + 1) = a + 1 + k by omega,
       ih (a := a + 1) (by omega)]
@@ -621,7 +628,7 @@ private theorem mem_filter_c {α : Type*} {p : α → Prop} {s : Finset α} {x :
 /-- First component-completion rank at or after `r_lo`, or `none` if none exists. -/
 noncomputable def firstCompEndFrom (v₀ : V) (ord : StubOrder d m) (r_lo : ℕ) :
     Option (Fin (2 * m)) :=
-  if h : (@Finset.filter _ (fun r : Fin (2 * m) ↦ r_lo ≤ r.1 ∧ isCompEnd v₀ ord r.1)
+  if h : (@Finset.filter _ (fun r : Fin (2 * m) ↦ r_lo ≤ r.val ∧ isCompEnd v₀ ord r.val)
       (Classical.decPred _) univ).Nonempty then
     some (Finset.min' _ h)
   else none
@@ -630,7 +637,7 @@ noncomputable def firstCompEndFrom (v₀ : V) (ord : StubOrder d m) (r_lo : ℕ)
 @[simp] theorem firstCompEndFrom_of_ge (v₀ : V) (ord : StubOrder d m) {r_lo : ℕ}
     (h : 2 * m ≤ r_lo) : firstCompEndFrom v₀ ord r_lo = none := by
   unfold firstCompEndFrom
-  have hempty : ¬(@Finset.filter _ (fun r : Fin (2 * m) ↦ r_lo ≤ r.1 ∧ isCompEnd v₀ ord r.1)
+  have hempty : ¬(@Finset.filter _ (fun r : Fin (2 * m) ↦ r_lo ≤ r.val ∧ isCompEnd v₀ ord r.val)
       (Classical.decPred _) univ).Nonempty := by
     rintro ⟨r, hr⟩; have := (mem_filter_c.mp hr).2.1; omega
   simp only [hempty, ↓reduceDIte]
@@ -639,18 +646,18 @@ noncomputable def firstCompEndFrom (v₀ : V) (ord : StubOrder d m) (r_lo : ℕ)
 theorem firstCompEndFrom_eq_some_iff (v₀ : V) (ord : StubOrder d m) (r_lo : ℕ)
     (r : Fin (2 * m)) :
     firstCompEndFrom v₀ ord r_lo = some r ↔
-      r_lo ≤ r.1 ∧ isCompEnd v₀ ord r.1 ∧
-        ∀ u, r_lo ≤ u → u < r.1 → ¬ isCompEnd v₀ ord u := by
+      r_lo ≤ r.val ∧ isCompEnd v₀ ord r.val ∧
+        ∀ u, r_lo ≤ u → u < r.val → ¬ isCompEnd v₀ ord u := by
   unfold firstCompEndFrom
-  set S := @Finset.filter _ (fun x : Fin (2 * m) ↦ r_lo ≤ x.1 ∧ isCompEnd v₀ ord x.1)
+  set S := @Finset.filter _ (fun x : Fin (2 * m) ↦ r_lo ≤ x.val ∧ isCompEnd v₀ ord x.val)
     (Classical.decPred _) univ
   constructor
   · intro h; split_ifs at h with hne
     have hr : S.min' hne = r := Option.some.inj h
     have hmem := mem_filter_c.mp (hr ▸ min'_mem S hne)
     refine ⟨hmem.2.1, hmem.2.2, fun u hu1 hu2 hce ↦ ?_⟩
-    exact not_lt_of_ge (hr ▸ min'_le S ⟨u, hu2.trans r.2⟩ (mem_filter_c.mpr ⟨mem_univ _, hu1, hce⟩))
-      hu2
+    exact not_lt_of_ge
+      (hr ▸ min'_le S ⟨u, hu2.trans r.isLt⟩ (mem_filter_c.mpr ⟨mem_univ _, hu1, hce⟩)) hu2
   · rintro ⟨hr1, hr2, hno⟩
     have hmem : r ∈ S := mem_filter_c.mpr ⟨mem_univ _, hr1, hr2⟩
     have hne : S.Nonempty := ⟨r, hmem⟩
@@ -658,7 +665,7 @@ theorem firstCompEndFrom_eq_some_iff (v₀ : V) (ord : StubOrder d m) (r_lo : �
     refine le_antisymm (min'_le S r hmem) ?_
     by_contra hlt
     have hmin_mem := mem_filter_c.mp (min'_mem S hne)
-    exact hno (S.min' hne).1 hmin_mem.2.1 (lt_of_not_ge hlt) hmin_mem.2.2
+    exact hno (S.min' hne).val hmin_mem.2.1 (lt_of_not_ge hlt) hmin_mem.2.2
 
 /-- Whenever `r_lo < 2 * m` and a stub is held in hand at rank `r_lo`, a component completion
 occurs at or after `r_lo`. -/
@@ -669,36 +676,36 @@ theorem firstCompEndFrom_isSome (v₀ : V) (ord : StubOrder d m) {r_lo : ℕ}
     rw [← card_stub, ← Fintype.card_congr ord, Fintype.card_fin]
   obtain ⟨_, R₂, _, hloR₂, hR₂lt, _, hR₂ce, _⟩ :=
     comp_of_active_interval hm v₀ ord le_rfl hr_lo (fun _ h1 h2 ↦ by omega) hact
-  have hne : (@Finset.filter _ (fun r : Fin (2 * m) ↦ r_lo ≤ r.1 ∧ isCompEnd v₀ ord r.1)
+  have hne : (@Finset.filter _ (fun r : Fin (2 * m) ↦ r_lo ≤ r.val ∧ isCompEnd v₀ ord r.val)
       (Classical.decPred _) univ).Nonempty :=
     ⟨⟨R₂, hR₂lt⟩, mem_filter_c.mpr ⟨mem_univ _, hloR₂, hR₂ce⟩⟩
   unfold firstCompEndFrom; simp only [hne, ↓reduceDIte]; rfl
 
 /-- Prefix measurability of the stopping event `firstCompEndFrom v₀ ord r_lo = some r`. -/
 theorem firstCompEndFrom_prefix_dep (v₀ : V) (ord₁ ord₂ : StubOrder d m) (r_lo : ℕ)
-    (r : Fin (2 * m)) (h : ∀ i : Fin (2 * m), i.1 ≤ r.1 → ord₁ i = ord₂ i) :
+    (r : Fin (2 * m)) (h : ∀ i : Fin (2 * m), i.val ≤ r.val → ord₁ i = ord₂ i) :
     firstCompEndFrom v₀ ord₁ r_lo = some r ↔ firstCompEndFrom v₀ ord₂ r_lo = some r := by
-  have hce_eq : ∀ u ≤ r.1, isCompEnd v₀ ord₁ u ↔ isCompEnd v₀ ord₂ u := fun u hu ↦ by
-    have hlt : u < 2 * m := hu.trans_lt r.2
+  have hce_eq : ∀ u ≤ r.val, isCompEnd v₀ ord₁ u ↔ isCompEnd v₀ ord₂ u := fun u hu ↦ by
+    have hlt : u < 2 * m := hu.trans_lt r.isLt
     have hrun := runExplore_congr_prefix v₀ ord₁ ord₂ fun i hi ↦ h i (hi.le.trans hu)
     have hord := h ⟨u, hlt⟩ hu
     rw [isCompEnd_iff, isCompEnd_iff]; simp only [hlt, exists_true_left, hrun, hord]
-  rw [firstCompEndFrom_eq_some_iff, firstCompEndFrom_eq_some_iff, hce_eq r.1 le_rfl]
+  rw [firstCompEndFrom_eq_some_iff, firstCompEndFrom_eq_some_iff, hce_eq r.val le_rfl]
   exact and_congr_right fun _ ↦ and_congr_right fun _ ↦
     forall_congr' fun u ↦ imp_congr_right fun _ ↦ imp_congr_right fun hu ↦
       not_congr (hce_eq u hu.le)
 
 /-- Degree sequence restricted to a subset `W : Finset V` of vertices. -/
 abbrev remDeg {V : Type*} (d : V → ℕ) (W : Finset V) : {v : V // v ∈ W} → ℕ :=
-  fun v ↦ d v.1
+  fun v ↦ d v.val
 
 private theorem livingMid_eq_filter_sdiff (hm : degreeSequenceSum d = 2 * m)
-    (v₀ : V) (ord : StubOrder d m) {r : Fin (2 * m)} (hce : isCompEnd v₀ ord r.1) :
-    livingMid v₀ ord r.1 =
-      univ.filter fun s : Stub d ↦ s.1 ∈ univ \ awakeMid v₀ ord r.1 := by
+    (v₀ : V) (ord : StubOrder d m) {r : Fin (2 * m)} (hce : isCompEnd v₀ ord r.val) :
+    livingMid v₀ ord r.val =
+      univ.filter fun s : Stub d ↦ s.1 ∈ univ \ awakeMid v₀ ord r.val := by
   obtain ⟨hr, hs, hE⟩ := (isCompEnd_iff _ _ _).mp hce
   have hI := runExplore_invariants hm v₀ ord hr.le
-  have haw : awakeMid v₀ ord r.1 = insert (ord r).1 (runExplore d v₀ ord r.1).awake := by
+  have haw : awakeMid v₀ ord r.val = insert (ord r).1 (runExplore d v₀ ord r.val).awake := by
     rw [awakeMid_def]; simp only [hr, ↓reduceDIte, hs, ↓reduceIte]
   rw [livingMid_def]; simp only [hr, ↓reduceDIte]
   ext ⟨v, i⟩; simp only [mem_erase, mem_filter, mem_univ, true_and, mem_sdiff, haw]
@@ -707,93 +714,94 @@ private theorem livingMid_eq_filter_sdiff (hm : degreeSequenceSum d = 2 * m)
       hI.2.2.2.1 v (fun h ↦ hv (mem_insert_of_mem h)) i⟩⟩
 
 /-- At a component-completion rank `r`, the total remaining degree on `univ \ awakeMid` equals
-`#(livingMid v₀ ord r.1)` and is even. -/
+`#(livingMid v₀ ord r.val)` and is even. -/
 theorem degreeSequenceSum_remDeg_eq (hm : degreeSequenceSum d = 2 * m)
-    (v₀ : V) (ord : StubOrder d m) {r : Fin (2 * m)} (hce : isCompEnd v₀ ord r.1) :
-    degreeSequenceSum (remDeg d (univ \ awakeMid v₀ ord r.1)) = #(livingMid v₀ ord r.1) ∧
-      Even (degreeSequenceSum (remDeg d (univ \ awakeMid v₀ ord r.1))) := by
-  set W := univ \ awakeMid v₀ ord r.1
-  have hsum : degreeSequenceSum (remDeg d W) = #(livingMid v₀ ord r.1) := by
+    (v₀ : V) (ord : StubOrder d m) {r : Fin (2 * m)} (hce : isCompEnd v₀ ord r.val) :
+    degreeSequenceSum (remDeg d (univ \ awakeMid v₀ ord r.val)) = #(livingMid v₀ ord r.val) ∧
+      Even (degreeSequenceSum (remDeg d (univ \ awakeMid v₀ ord r.val))) := by
+  set W := univ \ awakeMid v₀ ord r.val
+  have hsum : degreeSequenceSum (remDeg d W) = #(livingMid v₀ ord r.val) := by
     rw [livingMid_eq_filter_sdiff hm v₀ ord hce, card_filter_stub_fst_mem,
       degreeSequenceSum_def, sum_coe_sort W d]
   refine ⟨hsum, ?_⟩
   rw [hsum]; obtain ⟨hr, hs, _⟩ := (isCompEnd_iff _ _ _).mp hce
   have hI := runExplore_invariants hm v₀ ord hr.le
-  have hev : Even (nRem (runExplore d v₀ ord r.1)) := hI.2.2.2.2.2.1
+  have hev : Even (nRem (runExplore d v₀ ord r.val)) := hI.2.2.2.2.2.1
   rw [nRem_def] at hev; simp only [hI.2.1 ⟨_, hs⟩, ↓reduceIte] at hev
   rw [livingMid_def]; simp only [hr, ↓reduceDIte, card_erase_of_mem hs]
-  obtain ⟨k, hk⟩ := hev; have : 1 ≤ #(runExplore d v₀ ord r.1).living := card_pos.mpr ⟨_, hs⟩
+  obtain ⟨k, hk⟩ := hev; have : 1 ≤ #(runExplore d v₀ ord r.val).living := card_pos.mpr ⟨_, hs⟩
   exact ⟨k - 1, by omega⟩
 
 private theorem configOfOrd_mem_sdiff_of_isCompEnd (hm : degreeSequenceSum d = 2 * m)
-    (v₀ : V) (ord : StubOrder d m) {r : Fin (2 * m)} (hce : isCompEnd v₀ ord r.1)
-    {s : Stub d} (hs : s.1 ∈ univ \ awakeMid v₀ ord r.1) :
-    (configOfOrd hm v₀ ord s).1 ∈ univ \ awakeMid v₀ ord r.1 := by
+    (v₀ : V) (ord : StubOrder d m) {r : Fin (2 * m)} (hce : isCompEnd v₀ ord r.val)
+    {s : Stub d} (hs : s.1 ∈ univ \ awakeMid v₀ ord r.val) :
+    (configOfOrd hm v₀ ord s).1 ∈ univ \ awakeMid v₀ ord r.val := by
   by_cases heq : (configOfOrd hm v₀ ord s).1 = s.1
   · exact heq ▸ hs
   · refine mem_sdiff.mpr ⟨mem_univ _, fun hmem ↦ (mem_sdiff.mp hs).2 ?_⟩
     exact awakeMid_closed_of_isCompEnd hm v₀ ord hce hmem
       ((Configuration.toSimpleGraph_adj _ _ _).mpr ⟨Ne.symm heq, s.2, rfl⟩).symm
 
-/-- Restriction of `configOfOrd hm v₀ ord` to the unexplored vertices `univ \ awakeMid v₀ ord r.1`
+/-- Restriction of `configOfOrd hm v₀ ord` to the unexplored vertices `univ \ awakeMid v₀ ord r.val`
 at a component-completion rank `r`. -/
 def restrictConfigOfCompEnd (hm : degreeSequenceSum d = 2 * m)
-    (v₀ : V) (ord : StubOrder d m) {r : Fin (2 * m)} (hce : isCompEnd v₀ ord r.1) :
-    Configuration (remDeg d (univ \ awakeMid v₀ ord r.1)) :=
+    (v₀ : V) (ord : StubOrder d m) {r : Fin (2 * m)} (hce : isCompEnd v₀ ord r.val) :
+    Configuration (remDeg d (univ \ awakeMid v₀ ord r.val)) :=
   FixedPointFreeInvolution.ofFun
     (fun s ↦
-      let t := configOfOrd hm v₀ ord ⟨s.1.1, s.2⟩
-      ⟨⟨t.1, configOfOrd_mem_sdiff_of_isCompEnd hm v₀ ord hce s.1.2⟩, t.2⟩)
+      let t := configOfOrd hm v₀ ord ⟨s.1.val, s.2⟩
+      ⟨⟨t.1, configOfOrd_mem_sdiff_of_isCompEnd hm v₀ ord hce s.1.property⟩, t.2⟩)
     (fun s ↦ by
-      have h := (configOfOrd hm v₀ ord).apply_apply ⟨s.1.1, s.2⟩
+      have h := (configOfOrd hm v₀ ord).apply_apply ⟨s.1.val, s.2⟩
       rcases s with ⟨⟨v, hv⟩, i⟩
       exact Sigma.ext (Subtype.ext (congrArg Sigma.fst h)) (Sigma.ext_iff.mp h).2)
-    (fun s h ↦ (configOfOrd hm v₀ ord).apply_ne_self ⟨s.1.1, s.2⟩
-      (Sigma.ext (congrArg (fun x : Stub (remDeg d _) ↦ x.1.1) h) (Sigma.ext_iff.mp h).2))
+    (fun s h ↦ (configOfOrd hm v₀ ord).apply_ne_self ⟨s.1.val, s.2⟩
+      (Sigma.ext (congrArg (fun x : Stub (remDeg d _) ↦ x.1.val) h) (Sigma.ext_iff.mp h).2))
 
 /-- The host vertex and local stub index of `restrictConfigOfCompEnd` agree with `configOfOrd`. -/
 theorem restrictConfigOfCompEnd_val (hm : degreeSequenceSum d = 2 * m)
-    (v₀ : V) (ord : StubOrder d m) {r : Fin (2 * m)} (hce : isCompEnd v₀ ord r.1)
-    (s : Stub (remDeg d (univ \ awakeMid v₀ ord r.1))) :
-    (⟨(restrictConfigOfCompEnd hm v₀ ord hce s).1.1,
+    (v₀ : V) (ord : StubOrder d m) {r : Fin (2 * m)} (hce : isCompEnd v₀ ord r.val)
+    (s : Stub (remDeg d (univ \ awakeMid v₀ ord r.val))) :
+    (⟨(restrictConfigOfCompEnd hm v₀ ord hce s).1.val,
       (restrictConfigOfCompEnd hm v₀ ord hce s).2⟩ : Stub d) =
-      configOfOrd hm v₀ ord ⟨s.1.1, s.2⟩ := by rfl
+      configOfOrd hm v₀ ord ⟨s.1.val, s.2⟩ := by rfl
 
 /-- Host vertex projection of `restrictConfigOfCompEnd`. -/
 @[simp] theorem restrictConfigOfCompEnd_fst (hm : degreeSequenceSum d = 2 * m)
-    (v₀ : V) (ord : StubOrder d m) {r : Fin (2 * m)} (hce : isCompEnd v₀ ord r.1)
-    (s : Stub (remDeg d (univ \ awakeMid v₀ ord r.1))) :
-    (restrictConfigOfCompEnd hm v₀ ord hce s).1.1 = (configOfOrd hm v₀ ord ⟨s.1.1, s.2⟩).1 := by
+    (v₀ : V) (ord : StubOrder d m) {r : Fin (2 * m)} (hce : isCompEnd v₀ ord r.val)
+    (s : Stub (remDeg d (univ \ awakeMid v₀ ord r.val))) :
+    (restrictConfigOfCompEnd hm v₀ ord hce s).1.val =
+      (configOfOrd hm v₀ ord ⟨s.1.val, s.2⟩).1 := by
   rfl
 
 /-- Adjacency in the restricted configuration coincides with adjacency in `configOfOrd`. -/
 theorem restrictConfigOfCompEnd_adj_iff (hm : degreeSequenceSum d = 2 * m)
-    (v₀ : V) (ord : StubOrder d m) {r : Fin (2 * m)} (hce : isCompEnd v₀ ord r.1)
-    (u v : {x : V // x ∈ univ \ awakeMid v₀ ord r.1}) :
+    (v₀ : V) (ord : StubOrder d m) {r : Fin (2 * m)} (hce : isCompEnd v₀ ord r.val)
+    (u v : {x : V // x ∈ univ \ awakeMid v₀ ord r.val}) :
     (restrictConfigOfCompEnd hm v₀ ord hce).toSimpleGraph.Adj u v ↔
-      (configOfOrd hm v₀ ord).toSimpleGraph.Adj u.1 v.1 := by
+      (configOfOrd hm v₀ ord).toSimpleGraph.Adj u.val v.val := by
   rw [Configuration.toSimpleGraph_adj, Configuration.toSimpleGraph_adj]
   refine and_congr (not_congr Subtype.ext_iff) (exists_congr fun i ↦ ?_)
   have hval := restrictConfigOfCompEnd_fst hm v₀ ord hce ⟨u, i⟩
   exact ⟨fun h ↦ hval.symm.trans (congrArg Subtype.val h), fun h ↦ Subtype.ext (hval.trans h)⟩
 
-/-- Any connected component of `configOfOrd` contained in `univ \ awakeMid v₀ ord r.1` appears
+/-- Any connected component of `configOfOrd` contained in `univ \ awakeMid v₀ ord r.val` appears
 with identical cardinality as a connected component of `restrictConfigOfCompEnd`. -/
 theorem restrictConfigOfCompEnd_comp_card (hm : degreeSequenceSum d = 2 * m)
-    (v₀ : V) (ord : StubOrder d m) {r : Fin (2 * m)} (hce : isCompEnd v₀ ord r.1)
+    (v₀ : V) (ord : StubOrder d m) {r : Fin (2 * m)} (hce : isCompEnd v₀ ord r.val)
     (K : (configOfOrd hm v₀ ord).toSimpleGraph.ConnectedComponent)
-    (hKW : ∀ v ∈ K.supp, v ∈ univ \ awakeMid v₀ ord r.1) :
+    (hKW : ∀ v ∈ K.supp, v ∈ univ \ awakeMid v₀ ord r.val) :
     ∃ K' : (restrictConfigOfCompEnd hm v₀ ord hce).toSimpleGraph.ConnectedComponent,
       #(@Finset.filter _ (· ∈ K'.supp) (Classical.decPred _) univ) =
         #(@Finset.filter _ (· ∈ K.supp) (Classical.decPred _) univ) := by
   let G := (configOfOrd hm v₀ ord).toSimpleGraph
   let G' := (restrictConfigOfCompEnd hm v₀ ord hce).toSimpleGraph
   obtain ⟨v₁, hK⟩ := K.exists_rep
-  have hv₁W : v₁ ∈ univ \ awakeMid v₀ ord r.1 :=
+  have hv₁W : v₁ ∈ univ \ awakeMid v₀ ord r.val :=
     hKW v₁ (hK ▸ (rfl : G.connectedComponentMk v₁ = G.connectedComponentMk v₁))
   refine ⟨G'.connectedComponentMk ⟨v₁, hv₁W⟩, ?_⟩
-  have hwalk1 : ∀ {a b : {x : V // x ∈ univ \ awakeMid v₀ ord r.1}},
-      G'.Walk a b → G.Reachable a.1 b.1 := by
+  have hwalk1 : ∀ {a b : {x : V // x ∈ univ \ awakeMid v₀ ord r.val}},
+      G'.Walk a b → G.Reachable a.val b.val := by
     intro a b p; induction p with
     | nil => exact SimpleGraph.Reachable.refl _
     | @cons x y _ hadj _ ih =>
@@ -805,20 +813,20 @@ theorem restrictConfigOfCompEnd_comp_card (hm : degreeSequenceSum d = 2 * m)
     | @cons x y _ hadj _ ih =>
       intro hrx hx hz
       have hry : G.Reachable v₁ y := hrx.trans hadj.reachable
-      have hy : y ∈ univ \ awakeMid v₀ ord r.1 :=
+      have hy : y ∈ univ \ awakeMid v₀ ord r.val :=
         hKW y (by rw [← hK]; exact SimpleGraph.ConnectedComponent.eq.mpr hry.symm)
       exact ((restrictConfigOfCompEnd_adj_iff hm v₀ ord hce ⟨x, hx⟩ ⟨y, hy⟩).mpr
         hadj).reachable.trans (ih hry hy hz)
-  have hsupp : ∀ u : {x : V // x ∈ univ \ awakeMid v₀ ord r.1},
-      u ∈ (G'.connectedComponentMk ⟨v₁, hv₁W⟩).supp ↔ u.1 ∈ K.supp := by
+  have hsupp : ∀ u : {x : V // x ∈ univ \ awakeMid v₀ ord r.val},
+      u ∈ (G'.connectedComponentMk ⟨v₁, hv₁W⟩).supp ↔ u.val ∈ K.supp := by
     intro u; rw [← hK]
     change G'.connectedComponentMk u = G'.connectedComponentMk ⟨v₁, hv₁W⟩ ↔
-      G.connectedComponentMk u.1 = G.connectedComponentMk v₁
+      G.connectedComponentMk u.val = G.connectedComponentMk v₁
     rw [SimpleGraph.ConnectedComponent.eq, SimpleGraph.ConnectedComponent.eq]
     refine ⟨fun ⟨p⟩ ↦ hwalk1 p, fun h ↦ ?_⟩
     obtain ⟨p⟩ := h.symm
-    exact (hwalk2 p (SimpleGraph.Reachable.refl v₁) hv₁W u.2).symm
-  refine card_bij (fun u _ ↦ u.1)
+    exact (hwalk2 p (SimpleGraph.Reachable.refl v₁) hv₁W u.property).symm
+  refine card_bij (fun u _ ↦ u.val)
     (fun u hu ↦ mem_filter_c.mpr ⟨mem_univ _, (hsupp u).mp (mem_filter_c.mp hu).2⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h) (fun v hv ↦ ?_)
   have hvK := (mem_filter_c.mp hv).2
@@ -830,28 +838,28 @@ private noncomputable def subOrderEquiv {α : Type*} [DecidableEq α] {U L₀ : 
     (hLU : L₀ ⊆ U) {N M : ℕ} (hN : #U = N) (hM : #L₀ = M) :
     (Fin N ≃ ↥U) ≃
       Σ I : {I : Finset (Fin N) // #I = M},
-        (Fin M ≃ ↥L₀) × ({i : Fin N // i ∉ I.1} ≃ {x : ↥U // x.1 ∉ L₀}) :=
+        (Fin M ≃ ↥L₀) × ({i : Fin N // i ∉ I.val} ≃ {x : ↥U // x.val ∉ L₀}) :=
   let toF : (Fin N ≃ ↥U) → Σ I : {I : Finset (Fin N) // #I = M},
-      (Fin M ≃ ↥L₀) × ({i : Fin N // i ∉ I.1} ≃ {x : ↥U // x.1 ∉ L₀}) := fun suf ↦
-    let I : Finset (Fin N) := univ.filter fun i : Fin N ↦ (suf i).1 ∈ L₀
+      (Fin M ≃ ↥L₀) × ({i : Fin N // i ∉ I.val} ≃ {x : ↥U // x.val ∉ L₀}) := fun suf ↦
+    let I : Finset (Fin N) := univ.filter fun i : Fin N ↦ (suf i).val ∈ L₀
     have hI : #I = M := by
-      rw [← hM]; exact card_bij (fun i _ ↦ (suf i).1) (fun _ hi ↦ (mem_filter.mp hi).2)
+      rw [← hM]; exact card_bij (fun i _ ↦ (suf i).val) (fun _ hi ↦ (mem_filter.mp hi).2)
         (fun _ _ _ _ h ↦ suf.injective (Subtype.ext h))
         (fun x hx ↦ ⟨suf.symm ⟨x, hLU hx⟩, mem_filter.mpr ⟨mem_univ _, by simp [hx]⟩, by simp⟩)
-    let fL : Fin M → ↥L₀ := fun j ↦ ⟨(suf (I.orderIsoOfFin hI j).1).1,
-      (mem_filter.mp (I.orderIsoOfFin hI j).2).2⟩
+    let fL : Fin M → ↥L₀ := fun j ↦ ⟨(suf (I.orderIsoOfFin hI j).val).val,
+      (mem_filter.mp (I.orderIsoOfFin hI j).property).2⟩
     have hfL : Function.Injective fL := fun j₁ j₂ h ↦ by
-      have h1 : (fL j₁).1 = (fL j₂).1 := congrArg Subtype.val h
+      have h1 : (fL j₁).val = (fL j₂).val := congrArg Subtype.val h
       exact (I.orderIsoOfFin hI).injective (Subtype.ext (suf.injective (Subtype.ext h1)))
-    let fR : {i : Fin N // i ∉ I} → {x : ↥U // x.1 ∉ L₀} :=
-      fun i ↦ ⟨suf i.1, fun h ↦ i.2 (mem_filter.mpr ⟨mem_univ _, h⟩)⟩
+    let fR : {i : Fin N // i ∉ I} → {x : ↥U // x.val ∉ L₀} :=
+      fun i ↦ ⟨suf i.val, fun h ↦ i.property (mem_filter.mpr ⟨mem_univ _, h⟩)⟩
     have hfR : Function.Injective fR :=
       fun _ _ h ↦ Subtype.ext (suf.injective (congrArg Subtype.val h))
     have hcR1 : Fintype.card {i : Fin N // i ∉ I} = N - M := by
       rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_coe, hI]
-    have hcR2 : Fintype.card {x : ↥U // x.1 ∉ L₀} = N - M := by
-      have heq : Fintype.card {x : ↥U // x.1 ∈ L₀} = M := by
-        rw [← hM, Fintype.card_subtype]; exact card_bij (fun x _ ↦ x.1)
+    have hcR2 : Fintype.card {x : ↥U // x.val ∉ L₀} = N - M := by
+      have heq : Fintype.card {x : ↥U // x.val ∈ L₀} = M := by
+        rw [← hM, Fintype.card_subtype]; exact card_bij (fun x _ ↦ x.val)
           (fun _ hx ↦ (mem_filter.mp hx).2) (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun x hx ↦ ⟨⟨x, hLU hx⟩, mem_filter.mpr ⟨mem_univ _, hx⟩, rfl⟩)
       rw [Fintype.card_subtype_compl, Fintype.card_coe, hN, heq]
@@ -863,38 +871,39 @@ private noncomputable def subOrderEquiv {α : Type*} [DecidableEq α] {U L₀ : 
   have hinj : Function.Injective toF := fun suf₁ suf₂ h ↦ by
     have hIeq : (toF suf₁).1 = (toF suf₂).1 := congrArg Sigma.fst h
     have h3 : ∀ {J₁ J₂ : {I : Finset (Fin N) // #I = M}}
-        {p₁ : (Fin M ≃ ↥L₀) × ({i : Fin N // i ∉ J₁.1} ≃ {x : ↥U // x.1 ∉ L₀})}
-        {p₂ : (Fin M ≃ ↥L₀) × ({i : Fin N // i ∉ J₂.1} ≃ {x : ↥U // x.1 ∉ L₀})},
+        {p₁ : (Fin M ≃ ↥L₀) × ({i : Fin N // i ∉ J₁.val} ≃ {x : ↥U // x.val ∉ L₀})}
+        {p₂ : (Fin M ≃ ↥L₀) × ({i : Fin N // i ∉ J₂.val} ≃ {x : ↥U // x.val ∉ L₀})},
         (⟨J₁, p₁⟩ : Σ I : {I : Finset (Fin N) // #I = M},
-          (Fin M ≃ ↥L₀) × ({i : Fin N // i ∉ I.1} ≃ {x : ↥U // x.1 ∉ L₀})) = ⟨J₂, p₂⟩ →
-        (∀ j, (p₁.1 j).1 = (p₂.1 j).1) ∧ ∀ i h1 h2, (p₁.2 ⟨i, h1⟩).1 = (p₂.2 ⟨i, h2⟩).1 := by
+          (Fin M ≃ ↥L₀) × ({i : Fin N // i ∉ I.val} ≃ {x : ↥U // x.val ∉ L₀})) = ⟨J₂, p₂⟩ →
+        (∀ j, (p₁.1 j).val = (p₂.1 j).val) ∧
+          ∀ i h1 h2, (p₁.2 ⟨i, h1⟩).val = (p₂.2 ⟨i, h2⟩).val := by
       intro _ _ _ _ heq; cases heq; exact ⟨fun _ ↦ rfl, fun _ _ _ ↦ rfl⟩
     obtain ⟨hL, hR⟩ := h3 h
     apply Equiv.ext; intro i; apply Subtype.ext
-    by_cases hi : i ∈ (toF suf₁).1.1
-    · have hi2 : i ∈ (toF suf₂).1.1 := congrArg Subtype.val hIeq ▸ hi
-      let j := ((toF suf₁).1.1.orderIsoOfFin (toF suf₁).1.2).symm ⟨i, hi⟩
+    by_cases hi : i ∈ (toF suf₁).1.val
+    · have hi2 : i ∈ (toF suf₂).1.val := congrArg Subtype.val hIeq ▸ hi
+      let j := ((toF suf₁).1.val.orderIsoOfFin (toF suf₁).1.property).symm ⟨i, hi⟩
       have hordEq : ∀ (J₁ J₂ : Finset (Fin N)) (hJ : J₁ = J₂) (h1 : #J₁ = M) (h2 : #J₂ = M),
-          (J₁.orderIsoOfFin h1 j).1 = (J₂.orderIsoOfFin h2 j).1 := by
+          (J₁.orderIsoOfFin h1 j).val = (J₂.orderIsoOfFin h2 j).val := by
         intro _ _ hJ _ _; subst hJ; rfl
-      have hj1 : ((toF suf₁).1.1.orderIsoOfFin (toF suf₁).1.2 j).1 = i :=
+      have hj1 : ((toF suf₁).1.val.orderIsoOfFin (toF suf₁).1.property j).val = i :=
         congrArg Subtype.val (OrderIso.apply_symm_apply _ ⟨i, hi⟩)
-      have hj2 : ((toF suf₂).1.1.orderIsoOfFin (toF suf₂).1.2 j).1 = i :=
+      have hj2 : ((toF suf₂).1.val.orderIsoOfFin (toF suf₂).1.property j).val = i :=
         (hordEq _ _ (congrArg Subtype.val hIeq).symm _ _).trans hj1
       have hLj := hL j
-      change (suf₁ ((toF suf₁).1.1.orderIsoOfFin (toF suf₁).1.2 j).1).1 =
-        (suf₂ ((toF suf₂).1.1.orderIsoOfFin (toF suf₂).1.2 j).1).1 at hLj
+      change (suf₁ ((toF suf₁).1.val.orderIsoOfFin (toF suf₁).1.property j).val).val =
+        (suf₂ ((toF suf₂).1.val.orderIsoOfFin (toF suf₂).1.property j).val).val at hLj
       rwa [hj1, hj2] at hLj
-    · have hi2 : i ∉ (toF suf₂).1.1 := congrArg Subtype.val hIeq ▸ hi
+    · have hi2 : i ∉ (toF suf₂).1.val := congrArg Subtype.val hIeq ▸ hi
       exact congrArg Subtype.val (hR i hi hi2)
   have hcards : Fintype.card (Fin N ≃ ↥U) =
       @Fintype.card (Σ I : {I : Finset (Fin N) // #I = M},
-        (Fin M ≃ ↥L₀) × ({i : Fin N // i ∉ I.1} ≃ {x : ↥U // x.1 ∉ L₀})) Sigma.instFintype := by
+        (Fin M ≃ ↥L₀) × ({i : Fin N // i ∉ I.val} ≃ {x : ↥U // x.val ∉ L₀})) Sigma.instFintype := by
     let _ : Fintype (Σ I : {I : Finset (Fin N) // #I = M},
-      (Fin M ≃ ↥L₀) × ({i : Fin N // i ∉ I.1} ≃ {x : ↥U // x.1 ∉ L₀})) := Sigma.instFintype
-    have hcR2 : Fintype.card {x : ↥U // x.1 ∉ L₀} = N - M := by
-      have heq : Fintype.card {x : ↥U // x.1 ∈ L₀} = M := by
-        rw [← hM, Fintype.card_subtype]; exact card_bij (fun x _ ↦ x.1)
+      (Fin M ≃ ↥L₀) × ({i : Fin N // i ∉ I.val} ≃ {x : ↥U // x.val ∉ L₀})) := Sigma.instFintype
+    have hcR2 : Fintype.card {x : ↥U // x.val ∉ L₀} = N - M := by
+      have heq : Fintype.card {x : ↥U // x.val ∈ L₀} = M := by
+        rw [← hM, Fintype.card_subtype]; exact card_bij (fun x _ ↦ x.val)
           (fun _ hx ↦ (mem_filter.mp hx).2) (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun x hx ↦ ⟨⟨x, hLU hx⟩, mem_filter.mpr ⟨mem_univ _, hx⟩, rfl⟩)
       rw [Fintype.card_subtype_compl, Fintype.card_coe, hN, heq]
@@ -902,12 +911,12 @@ private noncomputable def subOrderEquiv {α : Type*} [DecidableEq α] {U L₀ : 
     rw [card_equiv_eq_factorial (Fintype.card_fin N) (by rw [Fintype.card_coe, hN]),
       Fintype.card_sigma]
     have hterm : ∀ I : {I : Finset (Fin N) // #I = M},
-        Fintype.card ((Fin M ≃ ↥L₀) × ({i : Fin N // i ∉ I.1} ≃ {x : ↥U // x.1 ∉ L₀})) =
+        Fintype.card ((Fin M ≃ ↥L₀) × ({i : Fin N // i ∉ I.val} ≃ {x : ↥U // x.val ∉ L₀})) =
           M.factorial * (N - M).factorial := fun I ↦ by
       rw [Fintype.card_prod,
         card_equiv_eq_factorial (Fintype.card_fin M) (by rw [Fintype.card_coe, hM]),
         card_equiv_eq_factorial
-          (by rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_coe, I.2]) hcR2]
+          (by rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_coe, I.property]) hcR2]
     simp_rw [hterm, sum_const, card_univ, smul_eq_mul]
     have hcI : Fintype.card {I : Finset (Fin N) // #I = M} = N.choose M := by
       rw [Fintype.card_subtype,
@@ -915,107 +924,112 @@ private noncomputable def subOrderEquiv {α : Type*} [DecidableEq α] {U L₀ : 
           ext I; simp [mem_powersetCard], card_powersetCard, card_univ, Fintype.card_fin]
     rw [hcI, ← mul_assoc, Nat.choose_mul_factorial_mul_factorial hMleN]
   let _ : Fintype (Σ I : {I : Finset (Fin N) // #I = M},
-    (Fin M ≃ ↥L₀) × ({i : Fin N // i ∉ I.1} ≃ {x : ↥U // x.1 ∉ L₀})) := Sigma.instFintype
+    (Fin M ≃ ↥L₀) × ({i : Fin N // i ∉ I.val} ≃ {x : ↥U // x.val ∉ L₀})) := Sigma.instFintype
   Equiv.ofBijective toF ((Fintype.bijective_iff_injective_and_card toF).mpr ⟨hinj, hcards⟩)
 
 private theorem list_filter_subOrderEquiv {α : Type*} [DecidableEq α] {U L₀ : Finset α}
     (hLU : L₀ ⊆ U) {N M : ℕ} (hN : #U = N) (hM : #L₀ = M) (suf : Fin N ≃ ↥U) :
-    (List.ofFn fun i : Fin N ↦ (suf i).1).filter (fun x ↦ decide (x ∈ L₀)) =
-      List.ofFn fun j : Fin M ↦ ((subOrderEquiv hLU hN hM suf).2.1 j).1 := by
-  let I : Finset (Fin N) := univ.filter fun i : Fin N ↦ (suf i).1 ∈ L₀
-  have hI : #I = M := (subOrderEquiv hLU hN hM suf).1.2
+    (List.ofFn fun i : Fin N ↦ (suf i).val).filter (fun x ↦ decide (x ∈ L₀)) =
+      List.ofFn fun j : Fin M ↦ ((subOrderEquiv hLU hN hM suf).2.1 j).val := by
+  let I : Finset (Fin N) := univ.filter fun i : Fin N ↦ (suf i).val ∈ L₀
+  have hI : #I = M := (subOrderEquiv hLU hN hM suf).1.property
   have hfin : (List.finRange N).filter (fun i ↦ decide (i ∈ I)) =
-      List.ofFn fun j : Fin M ↦ (I.orderIsoOfFin hI j).1 := by
+      List.ofFn fun j : Fin M ↦ (I.orderIsoOfFin hI j).val := by
     refine list_eq_of_pairwise_lt ((List.pairwise_lt_finRange N).filter _)
       (List.pairwise_ofFn.mpr fun _ _ hj ↦ (I.orderIsoOfFin hI).strictMono hj) fun i ↦ ?_
     simp only [List.mem_filter, List.mem_finRange, true_and, decide_eq_true_eq, List.mem_ofFn]
     exact ⟨fun hi ↦ ⟨(I.orderIsoOfFin hI).symm ⟨i, hi⟩, by simp⟩,
-      fun ⟨j, hj⟩ ↦ hj ▸ (I.orderIsoOfFin hI j).2⟩
+      fun ⟨j, hj⟩ ↦ hj ▸ (I.orderIsoOfFin hI j).property⟩
   rw [List.ofFn_eq_map, List.filter_map,
-    show ((fun x ↦ decide (x ∈ L₀)) ∘ fun i : Fin N ↦ (suf i).1) = fun i : Fin N ↦ decide (i ∈ I)
-      from funext fun i ↦ by simp [I], hfin, List.map_ofFn]
+    show ((fun x ↦ decide (x ∈ L₀)) ∘ fun i : Fin N ↦ (suf i).val) =
+      fun i : Fin N ↦ decide (i ∈ I) from funext fun i ↦ by simp [I], hfin, List.map_ofFn]
   rfl
 
 private noncomputable def prefixFiberEquiv (hm : degreeSequenceSum d = 2 * m) (r : Fin (2 * m))
-    (pref : Fin (r.1 + 1) → Stub d) (hinj : Function.Injective pref) :
-    ↥(univ.filter fun ord : StubOrder d m ↦ (fun i : Fin (r.1 + 1) ↦ ord ⟨i.1, by omega⟩) = pref) ≃
-      (Fin (2 * m - (r.1 + 1)) ≃ ↥(univ \ univ.image pref)) where
+    (pref : Fin (r.val + 1) → Stub d) (hinj : Function.Injective pref) :
+    ↥(univ.filter fun ord : StubOrder d m ↦
+        (fun i : Fin (r.val + 1) ↦ ord ⟨i.val, by omega⟩) = pref) ≃
+      (Fin (2 * m - (r.val + 1)) ≃ ↥(univ \ univ.image pref)) where
   toFun ord :=
-    have hge : ∀ x : ↥(univ \ univ.image pref), r.1 + 1 ≤ (ord.1.symm x.1).1 := fun x ↦ by
+    have hge : ∀ x : ↥(univ \ univ.image pref), r.val + 1 ≤ (ord.val.symm x.val).val := fun x ↦ by
       by_contra hlt; push Not at hlt
-      refine (mem_sdiff.mp x.2).2 (mem_image.mpr ⟨⟨(ord.1.symm x.1).1, hlt⟩, mem_univ _, ?_⟩)
-      simpa using (congrFun (mem_filter.mp ord.2).2 ⟨(ord.1.symm x.1).1, hlt⟩).symm
-    { toFun := fun j ↦ ⟨ord.1 ⟨r.1 + 1 + j.1, by omega⟩, mem_sdiff.mpr ⟨mem_univ _, fun hm' ↦ by
+      refine (mem_sdiff.mp x.property).2
+        (mem_image.mpr ⟨⟨(ord.val.symm x.val).val, hlt⟩, mem_univ _, ?_⟩)
+      simpa using (congrFun (mem_filter.mp ord.property).2 ⟨(ord.val.symm x.val).val, hlt⟩).symm
+    { toFun := fun j ↦ ⟨ord.val ⟨r.val + 1 + j.val, by omega⟩, mem_sdiff.mpr ⟨mem_univ _,
+        fun hm' ↦ by
         obtain ⟨i, _, hi⟩ := mem_image.mp hm'
         have h2 := congrArg Fin.val
-          (ord.1.injective ((congrFun (mem_filter.mp ord.2).2 i).trans hi))
+          (ord.val.injective ((congrFun (mem_filter.mp ord.property).2 i).trans hi))
         dsimp only at h2; omega⟩⟩
-      invFun := fun x ↦ ⟨(ord.1.symm x.1).1 - (r.1 + 1), by have := hge x; omega⟩
+      invFun := fun x ↦ ⟨(ord.val.symm x.val).val - (r.val + 1), by have := hge x; omega⟩
       left_inv := fun j ↦ Fin.ext (by simp)
       right_inv := fun x ↦ Subtype.ext (by
         have hgx := hge x
-        have hidx : (⟨r.1 + 1 + ((ord.1.symm x.1).1 - (r.1 + 1)), by omega⟩ : Fin (2 * m)) =
-            ord.1.symm x.1 := Fin.ext (by dsimp only; omega)
-        change ord.1 ⟨r.1 + 1 + ((ord.1.symm x.1).1 - (r.1 + 1)), by omega⟩ = x.1
+        have hidx : (⟨r.val + 1 + ((ord.val.symm x.val).val - (r.val + 1)), by omega⟩ :
+              Fin (2 * m)) = ord.val.symm x.val := Fin.ext (by dsimp only; omega)
+        change ord.val ⟨r.val + 1 + ((ord.val.symm x.val).val - (r.val + 1)), by omega⟩ = x.val
         rw [hidx, Equiv.apply_symm_apply]) }
   invFun suf :=
     let f : Fin (2 * m) → Stub d := fun i ↦
-      if hi : i.1 < r.1 + 1 then pref ⟨i.1, hi⟩ else (suf ⟨i.1 - (r.1 + 1), by omega⟩).1
+      if hi : i.val < r.val + 1 then pref ⟨i.val, hi⟩
+      else (suf ⟨i.val - (r.val + 1), by omega⟩).val
     have hf_inj : Function.Injective f := fun i j hij ↦ by
       dsimp only [f] at hij; split_ifs at hij with hi hj hj
       · have h1 := congrArg Fin.val (hinj hij); exact Fin.ext h1
-      · exact absurd (mem_image.mpr ⟨⟨i.1, hi⟩, mem_univ _, hij⟩)
-          (mem_sdiff.mp (suf ⟨j.1 - (r.1 + 1), by omega⟩).2).2
-      · exact absurd (mem_image.mpr ⟨⟨j.1, hj⟩, mem_univ _, hij.symm⟩)
-          (mem_sdiff.mp (suf ⟨i.1 - (r.1 + 1), by omega⟩).2).2
+      · exact absurd (mem_image.mpr ⟨⟨i.val, hi⟩, mem_univ _, hij⟩)
+          (mem_sdiff.mp (suf ⟨j.val - (r.val + 1), by omega⟩).property).2
+      · exact absurd (mem_image.mpr ⟨⟨j.val, hj⟩, mem_univ _, hij.symm⟩)
+          (mem_sdiff.mp (suf ⟨i.val - (r.val + 1), by omega⟩).property).2
       · have h1 := congrArg Fin.val (suf.injective (Subtype.ext hij)); dsimp only at h1
         exact Fin.ext (by omega)
     ⟨Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).mpr
         ⟨hf_inj, by rw [Fintype.card_fin, card_stub, hm]⟩),
       mem_filter.mpr ⟨mem_univ _, funext fun i ↦ by
-        change f ⟨i.1, by omega⟩ = pref i; simp only [f, i.2, ↓reduceDIte]⟩⟩
+        change f ⟨i.val, by omega⟩ = pref i; simp only [f, i.isLt, ↓reduceDIte]⟩⟩
   left_inv := fun ⟨ord, hord⟩ ↦ by
     apply Subtype.ext; apply Equiv.ext; intro i
-    change (if hi : i.1 < r.1 + 1 then pref ⟨i.1, hi⟩ else ord ⟨r.1 + 1 + (i.1 - (r.1 + 1)), _⟩) =
-      ord i
+    change (if hi : i.val < r.val + 1 then pref ⟨i.val, hi⟩
+      else ord ⟨r.val + 1 + (i.val - (r.val + 1)), _⟩) = ord i
     split_ifs with hi
-    · exact (congrFun (mem_filter.mp hord).2 ⟨i.1, hi⟩).symm
+    · exact (congrFun (mem_filter.mp hord).2 ⟨i.val, hi⟩).symm
     · exact congrArg ord (Fin.ext (by dsimp only; omega))
   right_inv := fun suf ↦ by
     apply Equiv.ext; intro j; apply Subtype.ext
-    change (if hi : r.1 + 1 + j.1 < r.1 + 1 then _ else (suf ⟨r.1 + 1 + j.1 - (r.1 + 1), _⟩).1) =
-      (suf j).1
-    have hnot : ¬ (r.1 + 1 + j.1 < r.1 + 1) := by omega
+    change (if hi : r.val + 1 + j.val < r.val + 1 then _
+      else (suf ⟨r.val + 1 + j.val - (r.val + 1), _⟩).val) = (suf j).val
+    have hnot : ¬ (r.val + 1 + j.val < r.val + 1) := by omega
     simp only [hnot, ↓reduceDIte]
-    exact congrArg (fun k ↦ (suf k).1) (Fin.ext (by dsimp only; omega))
+    exact congrArg (fun k ↦ (suf k).val) (Fin.ext (by dsimp only; omega))
 
 private theorem fiber_bound_of_compEnd (hm : degreeSequenceSum d = 2 * m)
     (v₀ : V) (r_lo : ℕ) (Q : ∀ (W : Finset V), Configuration (remDeg d W) → Prop)
-    (δ : ℝ) (r : Fin (2 * m)) (pref : Fin (r.1 + 1) → Stub d)
-    (ord₀ : StubOrder d m) (hpref₀ : (fun i : Fin (r.1 + 1) ↦ ord₀ ⟨i.1, by omega⟩) = pref)
+    (δ : ℝ) (r : Fin (2 * m)) (pref : Fin (r.val + 1) → Stub d)
+    (ord₀ : StubOrder d m) (hpref₀ : (fun i : Fin (r.val + 1) ↦ ord₀ ⟨i.val, by omega⟩) = pref)
     (hfirst₀ : firstCompEndFrom v₀ ord₀ r_lo = some r)
-    (hbound : @configProb _ _ _ (remDeg d (univ \ awakeMid v₀ ord₀ r.1))
-      (Q (univ \ awakeMid v₀ ord₀ r.1)) (Classical.decPred _) ≤ δ) :
+    (hbound : @configProb _ _ _ (remDeg d (univ \ awakeMid v₀ ord₀ r.val))
+      (Q (univ \ awakeMid v₀ ord₀ r.val)) (Classical.decPred _) ≤ δ) :
     let F := univ.filter fun ord : StubOrder d m ↦
-      (fun i : Fin (r.1 + 1) ↦ ord ⟨i.1, by omega⟩) = pref
-    (#(@Finset.filter _ (fun ord : StubOrder d m ↦ ∃ (hce : isCompEnd v₀ ord r.1),
-        Q (univ \ awakeMid v₀ ord r.1) (restrictConfigOfCompEnd hm v₀ ord hce))
+      (fun i : Fin (r.val + 1) ↦ ord ⟨i.val, by omega⟩) = pref
+    (#(@Finset.filter _ (fun ord : StubOrder d m ↦ ∃ (hce : isCompEnd v₀ ord r.val),
+        Q (univ \ awakeMid v₀ ord r.val) (restrictConfigOfCompEnd hm v₀ ord hce))
         (Classical.decPred _) F) : ℝ) ≤ δ * (#F : ℝ) := by
   classical
   intro F
-  have hagree : ∀ ord ∈ F, ∀ i : Fin (2 * m), i.1 ≤ r.1 → ord i = ord₀ i := fun ord hord i hi ↦ by
-    simpa using congrFun ((mem_filter.mp hord).2.trans hpref₀.symm) ⟨i.1, Nat.lt_succ_of_le hi⟩
-  have hce₀ : isCompEnd v₀ ord₀ r.1 := ((firstCompEndFrom_eq_some_iff _ _ _ _).mp hfirst₀).2.1
-  set W := univ \ awakeMid v₀ ord₀ r.1; set L₀ := livingMid v₀ ord₀ r.1
-  set st1 := runExplore d v₀ ord₀ (r.1 + 1)
-  have hI1 : RemStateInv st1 := remStateInv_runExplore hm v₀ ord₀ (Nat.succ_le_of_lt r.2)
+  have hagree : ∀ ord ∈ F, ∀ i : Fin (2 * m), i.val ≤ r.val → ord i = ord₀ i :=
+    fun ord hord i hi ↦ by
+      simpa using congrFun ((mem_filter.mp hord).2.trans hpref₀.symm) ⟨i.val, Nat.lt_succ_of_le hi⟩
+  have hce₀ : isCompEnd v₀ ord₀ r.val := ((firstCompEndFrom_eq_some_iff _ _ _ _).mp hfirst₀).2.1
+  set W := univ \ awakeMid v₀ ord₀ r.val; set L₀ := livingMid v₀ ord₀ r.val
+  set st1 := runExplore d v₀ ord₀ (r.val + 1)
+  have hI1 : RemStateInv st1 := remStateInv_runExplore hm v₀ ord₀ (Nat.succ_le_of_lt r.isLt)
   have hRem1 : remFinset st1 = L₀ := by
     obtain ⟨hr, hs, _⟩ := (isCompEnd_iff _ _ _).mp hce₀
     have hIr := remStateInv_runExplore hm v₀ ord₀ hr.le
     obtain ⟨a, ha⟩ := Option.isSome_iff_exists.mp (hIr.living_imp_inHand ⟨_, hs⟩)
-    rw [show st1 = stepState (runExplore d v₀ ord₀ r.1) (ord₀ r) from
+    rw [show st1 = stepState (runExplore d v₀ ord₀ r.val) (ord₀ r) from
       runExplore_succ_of_lt d v₀ ord₀ hr, (remFinset_stepState_of_mem hIr hs ha).1]
-    change (runExplore d v₀ ord₀ r.1).living.erase (ord₀ r) = livingMid v₀ ord₀ r.1
+    change (runExplore d v₀ ord₀ r.val).living.erase (ord₀ r) = livingMid v₀ ord₀ r.val
     rw [livingMid_def]; simp only [hr, ↓reduceDIte]
   obtain ⟨hdegL₀, ⟨k, hk⟩⟩ := degreeSequenceSum_remDeg_eq hm v₀ ord₀ hce₀
   change degreeSequenceSum (remDeg d W) = #L₀ at hdegL₀
@@ -1026,17 +1040,17 @@ private theorem fiber_bound_of_compEnd (hm : degreeSequenceSum d = 2 * m)
   have hinj : Function.Injective pref := by
     rw [← hpref₀]; intro i j h; have h1 := congrArg Fin.val (ord₀.injective h); exact Fin.ext h1
   let U : Finset (Stub d) := univ \ univ.image pref
-  have hcardU : #U = 2 * m - (r.1 + 1) := by
+  have hcardU : #U = 2 * m - (r.val + 1) := by
     rw [card_sdiff, inter_univ, card_univ, card_stub, hm,
       card_image_of_injective _ hinj, card_univ, Fintype.card_fin]
   have hLU : L₀ ⊆ U := by
-    intro s hs; have hIr := runExplore_invariants hm v₀ ord₀ r.2.le
-    have hs' : s ∈ (runExplore d v₀ ord₀ r.1).living.erase (ord₀ r) := by
-      have : L₀ = (runExplore d v₀ ord₀ r.1).living.erase (ord₀ r) := by
-        change livingMid v₀ ord₀ r.1 = _; rw [livingMid_def]; simp only [r.2, ↓reduceDIte]
+    intro s hs; have hIr := runExplore_invariants hm v₀ ord₀ r.isLt.le
+    have hs' : s ∈ (runExplore d v₀ ord₀ r.val).living.erase (ord₀ r) := by
+      have : L₀ = (runExplore d v₀ ord₀ r.val).living.erase (ord₀ r) := by
+        change livingMid v₀ ord₀ r.val = _; rw [livingMid_def]; simp only [r.isLt, ↓reduceDIte]
       exact this ▸ hs
     have hge := hIr.2.2.1 s (mem_of_mem_erase hs')
-    have hne : (ord₀.symm s).1 ≠ r.1 := fun h ↦
+    have hne : (ord₀.symm s).val ≠ r.val := fun h ↦
       ne_of_mem_erase hs' (by simpa using congrArg ord₀ (Fin.ext h : ord₀.symm s = r))
     refine mem_sdiff.mpr ⟨mem_univ _, fun hmem ↦ ?_⟩
     obtain ⟨j, _, hj⟩ := mem_image.mp hmem; rw [← hpref₀] at hj
@@ -1047,50 +1061,54 @@ private theorem fiber_bound_of_compEnd (hm : degreeSequenceSum d = 2 * m)
     livingMid_eq_filter_sdiff hm v₀ ord₀ hce₀
   let eStub : ↥(remFinset st1) ≃ Stub (remDeg d W) :=
     { toFun := fun s ↦
-        have hs2 : s.1 ∈ univ.filter (fun x : Stub d ↦ x.1 ∈ W) := by
-          rw [← hLfilt, ← hRem1]; exact s.2
-        ⟨⟨s.1.1, (mem_filter.mp hs2).2⟩, s.1.2⟩
-      invFun := fun s ↦ ⟨⟨s.1.1, s.2⟩, by rw [hRem1, hLfilt]; exact mem_filter.mpr ⟨mem_univ _,
-        s.1.2⟩⟩
+        have hs2 : s.val ∈ univ.filter (fun x : Stub d ↦ x.1 ∈ W) := by
+          rw [← hLfilt, ← hRem1]; exact s.property
+        ⟨⟨s.val.1, (mem_filter.mp hs2).2⟩, s.val.2⟩
+      invFun := fun s ↦ ⟨⟨s.1.val, s.2⟩, by rw [hRem1, hLfilt]; exact mem_filter.mpr ⟨mem_univ _,
+        s.1.property⟩⟩
       left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl, right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl }
   let eRemL : ↥L₀ ≃ ↥(remFinset st1) :=
-    { toFun := fun x ↦ ⟨x.1, hRem1.symm ▸ x.2⟩, invFun := fun x ↦ ⟨x.1, hRem1 ▸ x.2⟩,
+    { toFun := fun x ↦ ⟨x.val, hRem1.symm ▸ x.property⟩,
+      invFun := fun x ↦ ⟨x.val, hRem1 ▸ x.property⟩,
       left_inv := fun ⟨_, _⟩ ↦ rfl, right_inv := fun ⟨_, _⟩ ↦ rfl }
   have hpred : ∀ ord : ↥F,
-      (∃ (hce : isCompEnd v₀ ord.1 r.1),
-        Q (univ \ awakeMid v₀ ord.1 r.1) (restrictConfigOfCompEnd hm v₀ ord.1 hce)) ↔
+      (∃ (hce : isCompEnd v₀ ord.val r.val),
+        Q (univ \ awakeMid v₀ ord.val r.val) (restrictConfigOfCompEnd hm v₀ ord.val hce)) ↔
       Q W ((fpfCongr eStub) (fpfOfRun st1 hI1 hcard1
         (((subOrderEquiv hLU hcardU hcardL₀ (eF ord)).2.1).trans eRemL))) := by
     intro ord
-    have hrun_r := runExplore_congr_prefix v₀ ord.1 ord₀ fun i hi ↦ hagree ord.1 ord.2 i hi.le
-    have hrun_r1 : runExplore d v₀ ord.1 (r.1 + 1) = st1 :=
-      runExplore_congr_prefix v₀ ord.1 ord₀ fun i hi ↦ hagree ord.1 ord.2 i (Nat.lt_succ_iff.mp hi)
-    have hord_r : ord.1 r = ord₀ r := hagree ord.1 ord.2 r le_rfl
-    have hce_ord : isCompEnd v₀ ord.1 r.1 := by
-      rw [isCompEnd_iff] at hce₀ ⊢; simp only [r.2, exists_true_left, hrun_r, hord_r] at hce₀ ⊢
+    have hrun_r := runExplore_congr_prefix v₀ ord.val ord₀ fun i hi ↦
+      hagree ord.val ord.property i hi.le
+    have hrun_r1 : runExplore d v₀ ord.val (r.val + 1) = st1 :=
+      runExplore_congr_prefix v₀ ord.val ord₀ fun i hi ↦
+        hagree ord.val ord.property i (Nat.lt_succ_iff.mp hi)
+    have hord_r : ord.val r = ord₀ r := hagree ord.val ord.property r le_rfl
+    have hce_ord : isCompEnd v₀ ord.val r.val := by
+      rw [isCompEnd_iff] at hce₀ ⊢
+      simp only [r.isLt, exists_true_left, hrun_r, hord_r] at hce₀ ⊢
       exact hce₀
-    have haw_eq : awakeMid v₀ ord.1 r.1 = awakeMid v₀ ord₀ r.1 := by
-      rw [awakeMid_def, awakeMid_def]; simp only [r.2, ↓reduceDIte, hrun_r, hord_r]
-    have hrun_end : runExplore d v₀ ord.1 (2 * m) =
+    have haw_eq : awakeMid v₀ ord.val r.val = awakeMid v₀ ord₀ r.val := by
+      rw [awakeMid_def, awakeMid_def]; simp only [r.isLt, ↓reduceDIte, hrun_r, hord_r]
+    have hrun_end : runExplore d v₀ ord.val (2 * m) =
         runSeq st1 (listOfEquiv (((subOrderEquiv hLU hcardU hcardL₀ (eF ord)).2.1).trans eRemL))
           := by
-      have h2m : runExplore d v₀ ord.1 (2 * m) =
-          runExplore d v₀ ord.1 (r.1 + 1 + (2 * m - (r.1 + 1))) :=
-        congrArg (runExplore d v₀ ord.1) (by omega)
-      rw [h2m, runExplore_eq_runSeq_slice v₀ ord.1 (a := r.1 + 1) (k :=
-        2 * m - (r.1 + 1)) (by omega),
+      have h2m : runExplore d v₀ ord.val (2 * m) =
+          runExplore d v₀ ord.val (r.val + 1 + (2 * m - (r.val + 1))) :=
+        congrArg (runExplore d v₀ ord.val) (by omega)
+      rw [h2m, runExplore_eq_runSeq_slice v₀ ord.val (a := r.val + 1) (k :=
+        2 * m - (r.val + 1)) (by omega),
         hrun_r1, ← runSeq_filter hI1 (hRem1 ▸ fun x hx ↦ (mem_remFinset_iff st1 x).mpr (Or.inl hx))]
       exact congrArg (runSeq st1) (list_filter_subOrderEquiv hLU hcardU hcardL₀ (eF ord))
-    have hcfg_eq : ∀ (hce : isCompEnd v₀ ord.1 r.1),
-        (⟨univ \ awakeMid v₀ ord.1 r.1, restrictConfigOfCompEnd hm v₀ ord.1 hce⟩ :
+    have hcfg_eq : ∀ (hce : isCompEnd v₀ ord.val r.val),
+        (⟨univ \ awakeMid v₀ ord.val r.val, restrictConfigOfCompEnd hm v₀ ord.val hce⟩ :
           Σ W' : Finset V, Configuration (remDeg d W')) =
         ⟨W, (fpfCongr eStub) (fpfOfRun st1 hI1 hcard1
           (((subOrderEquiv hLU hcardU hcardL₀ (eF ord)).2.1).trans eRemL))⟩ := fun hce ↦ by
       refine Sigma.ext (by simp [W, haw_eq]) ?_
       have hheq : ∀ {W₁ W₂ : Finset V} (hW : W₁ = W₂)
           (C₁ : Configuration (remDeg d W₁)) (C₂ : Configuration (remDeg d W₂)),
-          (∀ v hv1 hv2 i, (⟨(C₁ ⟨⟨v, hv1⟩, i⟩).1.1, (C₁ ⟨⟨v, hv1⟩, i⟩).2⟩ : Stub d) =
-            ⟨(C₂ ⟨⟨v, hv2⟩, i⟩).1.1, (C₂ ⟨⟨v, hv2⟩, i⟩).2⟩) → C₁ ≍ C₂ := by
+          (∀ v hv1 hv2 i, (⟨(C₁ ⟨⟨v, hv1⟩, i⟩).1.val, (C₁ ⟨⟨v, hv1⟩, i⟩).2⟩ : Stub d) =
+            ⟨(C₂ ⟨⟨v, hv2⟩, i⟩).1.val, (C₂ ⟨⟨v, hv2⟩, i⟩).2⟩) → C₁ ≍ C₂ := by
         intro _ _ hW C₁ C₂ hval; subst hW
         refine heq_of_eq (FixedPointFreeInvolution.ext fun ⟨⟨v, hv⟩, i⟩ ↦ ?_)
         have h := hval v hv hv i
@@ -1099,17 +1117,17 @@ private theorem fiber_bound_of_compEnd (hm : degreeSequenceSum d = 2 * m)
       rw [restrictConfigOfCompEnd_val, configOfOrd_apply, hrun_end]; rfl
     refine ⟨fun ⟨hce, hQ⟩ ↦ ?_, fun hQ ↦ ⟨hce_ord, ?_⟩⟩
     · have h1 : (fun p : Σ W' : Finset V, Configuration (remDeg d W') ↦ Q p.1 p.2)
-          ⟨univ \ awakeMid v₀ ord.1 r.1, restrictConfigOfCompEnd hm v₀ ord.1 hce⟩ := hQ
+          ⟨univ \ awakeMid v₀ ord.val r.val, restrictConfigOfCompEnd hm v₀ ord.val hce⟩ := hQ
       rwa [hcfg_eq hce] at h1
     · have h1 : (fun p : Σ W' : Finset V, Configuration (remDeg d W') ↦ Q p.1 p.2)
           ⟨W, (fpfCongr eStub) (fpfOfRun st1 hI1 hcard1
             (((subOrderEquiv hLU hcardU hcardL₀ (eF ord)).2.1).trans eRemL))⟩ := hQ
       rwa [← hcfg_eq hce_ord] at h1
   let P_ord : ↥F → Prop := fun ord ↦
-    ∃ (hce : isCompEnd v₀ ord.1 r.1),
-      Q (univ \ awakeMid v₀ ord.1 r.1) (restrictConfigOfCompEnd hm v₀ ord.1 hce)
-  have hLHS : (#(@Finset.filter _ (fun ord : StubOrder d m ↦ ∃ (hce : isCompEnd v₀ ord r.1),
-      Q (univ \ awakeMid v₀ ord r.1) (restrictConfigOfCompEnd hm v₀ ord hce))
+    ∃ (hce : isCompEnd v₀ ord.val r.val),
+      Q (univ \ awakeMid v₀ ord.val r.val) (restrictConfigOfCompEnd hm v₀ ord.val hce)
+  have hLHS : (#(@Finset.filter _ (fun ord : StubOrder d m ↦ ∃ (hce : isCompEnd v₀ ord r.val),
+      Q (univ \ awakeMid v₀ ord r.val) (restrictConfigOfCompEnd hm v₀ ord hce))
       (Classical.decPred _) F) : ℝ) = ∑ ord : ↥F, if P_ord ord then (1 : ℝ) else 0 := by
     rw [sum_boole, Nat.cast_inj]
     refine card_bij (fun ord h ↦ ⟨ord, (mem_filter_c.mp h).1⟩)
@@ -1118,8 +1136,9 @@ private theorem fiber_bound_of_compEnd (hm : degreeSequenceSum d = 2 * m)
       (fun ⟨ord, hF⟩ h ↦ ⟨ord, mem_filter_c.mpr ⟨hF, (mem_filter.mp h).2⟩, rfl⟩)
   rw [hLHS, show (#F : ℝ) = ∑ _ord : ↥F, (1 : ℝ) by simp, mul_sum]
   let eAll := eF.trans (subOrderEquiv hLU hcardU hcardL₀)
-  let _ : Fintype (Σ I : {I : Finset (Fin (2 * m - (r.1 + 1))) // #I = 2 * k},
-      (Fin (2 * k) ≃ ↥L₀) × ({i : Fin (2 * m - (r.1 + 1)) // i ∉ I.1} ≃ {x : ↥U // x.1 ∉ L₀})) :=
+  let _ : Fintype (Σ I : {I : Finset (Fin (2 * m - (r.val + 1))) // #I = 2 * k},
+      (Fin (2 * k) ≃ ↥L₀) ×
+        ({i : Fin (2 * m - (r.val + 1)) // i ∉ I.val} ≃ {x : ↥U // x.val ∉ L₀})) :=
     Sigma.instFintype
   rw [Fintype.sum_equiv eAll _ (fun q ↦ if Q W ((fpfCongr eStub)
         (fpfOfRun st1 hI1 hcard1 (q.2.1.trans eRemL))) then (1 : ℝ) else 0)
@@ -1156,28 +1175,28 @@ a `Good` rank and satisfying `Q` on the remaining configuration is at most `δ`.
 theorem ordProb_cond_compEnd_le (hm : degreeSequenceSum d = 2 * m)
     (v₀ : V) (r_lo : ℕ) (Good : StubOrder d m → Fin (2 * m) → Prop)
     (hGood_prefix : ∀ ord₁ ord₂ r,
-      (∀ i : Fin (2 * m), i.1 ≤ r.1 → ord₁ i = ord₂ i) → (Good ord₁ r ↔ Good ord₂ r))
+      (∀ i : Fin (2 * m), i.val ≤ r.val → ord₁ i = ord₂ i) → (Good ord₁ r ↔ Good ord₂ r))
     (Q : ∀ (W : Finset V), Configuration (remDeg d W) → Prop)
     (δ : ℝ) (hδ : 0 ≤ δ)
     (hbound : ∀ (ord : StubOrder d m) (r : Fin (2 * m)),
       firstCompEndFrom v₀ ord r_lo = some r → Good ord r →
-      @configProb _ _ _ (remDeg d (univ \ awakeMid v₀ ord r.1))
-        (Q (univ \ awakeMid v₀ ord r.1)) (Classical.decPred _) ≤ δ) :
+      @configProb _ _ _ (remDeg d (univ \ awakeMid v₀ ord r.val))
+        (Q (univ \ awakeMid v₀ ord r.val)) (Classical.decPred _) ≤ δ) :
     @ordProb _ _ _ d m (fun ord ↦
-      ∃ (r : Fin (2 * m)) (hce : isCompEnd v₀ ord r.1),
+      ∃ (r : Fin (2 * m)) (hce : isCompEnd v₀ ord r.val),
         firstCompEndFrom v₀ ord r_lo = some r ∧ Good ord r ∧
-          Q (univ \ awakeMid v₀ ord r.1) (restrictConfigOfCompEnd hm v₀ ord hce))
+          Q (univ \ awakeMid v₀ ord r.val) (restrictConfigOfCompEnd hm v₀ ord hce))
       (Classical.decPred _) ≤ δ := by
   classical
   let Ev : StubOrder d m → Prop := fun ord ↦
-    ∃ (r : Fin (2 * m)) (hce : isCompEnd v₀ ord r.1),
+    ∃ (r : Fin (2 * m)) (hce : isCompEnd v₀ ord r.val),
       firstCompEndFrom v₀ ord r_lo = some r ∧ Good ord r ∧
-        Q (univ \ awakeMid v₀ ord r.1) (restrictConfigOfCompEnd hm v₀ ord hce)
+        Q (univ \ awakeMid v₀ ord r.val) (restrictConfigOfCompEnd hm v₀ ord hce)
   let G_r : Fin (2 * m) → Finset (StubOrder d m) := fun r ↦
     univ.filter fun ord ↦ firstCompEndFrom v₀ ord r_lo = some r ∧ Good ord r
   let E_r : Fin (2 * m) → Finset (StubOrder d m) := fun r ↦
-    (G_r r).filter fun ord ↦ ∃ (hce : isCompEnd v₀ ord r.1),
-      Q (univ \ awakeMid v₀ ord r.1) (restrictConfigOfCompEnd hm v₀ ord hce)
+    (G_r r).filter fun ord ↦ ∃ (hce : isCompEnd v₀ ord r.val),
+      Q (univ \ awakeMid v₀ ord r.val) (restrictConfigOfCompEnd hm v₀ ord hce)
   have hdisjG : Set.PairwiseDisjoint (univ : Finset (Fin (2 * m))) G_r := fun _ _ _ _ hne ↦ by
     rw [Function.onFun, Finset.disjoint_left]; intro _ h1 h2
     exact hne (Option.some.inj ((mem_filter.mp h1).2.1.symm.trans (mem_filter.mp h2).2.1))
@@ -1188,7 +1207,7 @@ theorem ordProb_cond_compEnd_le (hm : degreeSequenceSum d = 2 * m)
     exact ⟨fun ⟨r, hce, hf, hg, hQ⟩ ↦ ⟨r, ⟨hf, hg⟩, hce, hQ⟩,
       fun ⟨r, ⟨hf, hg⟩, hce, hQ⟩ ↦ ⟨r, hce, hf, hg, hQ⟩⟩
   have hbound_r : ∀ r : Fin (2 * m), (#(E_r r) : ℝ) ≤ δ * (#(G_r r) : ℝ) := fun r ↦ by
-    let pfun : StubOrder d m → (Fin (r.1 + 1) → Stub d) := fun ord i ↦ ord ⟨i.1, by omega⟩
+    let pfun : StubOrder d m → (Fin (r.val + 1) → Stub d) := fun ord i ↦ ord ⟨i.val, by omega⟩
     let Prefs := (G_r r).image pfun
     have hEqG : #(G_r r) = ∑ pref ∈ Prefs, #((G_r r).filter fun ord ↦ pfun ord = pref) :=
       card_eq_sum_card_fiberwise (fun _ h ↦ mem_image_of_mem pfun h)
@@ -1202,13 +1221,13 @@ theorem ordProb_cond_compEnd_le (hm : degreeSequenceSum d = 2 * m)
     have hG_eq : (G_r r).filter (fun ord ↦ pfun ord = pref) = F := by
       ext ord; simp only [mem_filter, mem_univ, true_and, G_r, F]
       refine ⟨fun h ↦ h.2, fun hp ↦ ⟨?_, hp⟩⟩
-      have hagree : ∀ i : Fin (2 * m), i.1 ≤ r.1 → ord i = ord₀ i := fun i hi ↦ by
-        simpa [pfun] using congrFun (hp.trans hpref₀.symm) ⟨i.1, Nat.lt_succ_of_le hi⟩
+      have hagree : ∀ i : Fin (2 * m), i.val ≤ r.val → ord i = ord₀ i := fun i hi ↦ by
+        simpa [pfun] using congrFun (hp.trans hpref₀.symm) ⟨i.val, Nat.lt_succ_of_le hi⟩
       exact ⟨(firstCompEndFrom_prefix_dep v₀ ord ord₀ r_lo r hagree).mpr hfirst₀,
         (hGood_prefix ord ord₀ r hagree).mpr hGood₀⟩
     have hE_eq : (E_r r).filter (fun ord ↦ pfun ord = pref) =
-        @Finset.filter _ (fun ord : StubOrder d m ↦ ∃ (hce : isCompEnd v₀ ord r.1),
-          Q (univ \ awakeMid v₀ ord r.1) (restrictConfigOfCompEnd hm v₀ ord hce))
+        @Finset.filter _ (fun ord : StubOrder d m ↦ ∃ (hce : isCompEnd v₀ ord r.val),
+          Q (univ \ awakeMid v₀ ord r.val) (restrictConfigOfCompEnd hm v₀ ord hce))
           (Classical.decPred _) F := by
       ext ord; simp only [mem_filter, E_r, ← hG_eq]; tauto
     rw [hG_eq, hE_eq]

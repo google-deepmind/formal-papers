@@ -53,6 +53,12 @@ estimates:
   `Dynamics.convexOn_limsupEnvelope`, `Dynamics.lipschitzWith_limsupEnvelope`,
   `Dynamics.limsupEnvelope_sub_ge`, `Dynamics.strictMonoOn_limsupEnvelope_Ici`,
   `Dynamics.exists_limsupEnvelope_eq`.
+
+## References
+
+* Adam Czornik, Evgenii Makarov, Michal Niezabitowski, Svetlana Popova, Vasilii Zaitsev,
+  *Lyapunov spectra behavior for linear discrete-time systems under small perturbations*,
+  arXiv:2106.14691 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

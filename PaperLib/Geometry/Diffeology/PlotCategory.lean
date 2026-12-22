@@ -42,6 +42,11 @@ characterization:
 * `Diffeology.exists_isCatIso_addPlotFunctor_prod_real`,
   `Diffeology.exists_nonSplitting_diffeology_prod_real`,
   `Diffeology.plotCat_sum_factorization`, `Diffeology.isEmpty_hom_plotCat_sum_inl_inr`.
+
+## References
+
+* Ekaterina Pervova, *Finite-dimensional diffeological vector spaces being and not being
+  coproducts*, arXiv:2212.02297 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -132,28 +137,29 @@ section ContDiffEquiv
 theorem dSmooth_iff_contDiffOn {U V : Cart}
     {f : EuclideanSpace ℝ (Fin U.dim) → EuclideanSpace ℝ (Fin V.dim)}
     (hmaps : MapsTo f U.opens V.opens) :
-    DSmooth (fun x : U.opens ↦ (⟨f x.1, hmaps x.2⟩ : V.opens)) ↔ ContDiffOn ℝ ∞ f U.opens := by
+    DSmooth (fun x : U.opens ↦ (⟨f x.val, hmaps x.property⟩ : V.opens)) ↔
+        ContDiffOn ℝ ∞ f U.opens := by
   rw [dSmooth_inducedDiffeology_rng Subtype.val]; exact dSmooth_open_iff_contDiffOn U.opens.isOpen
 
 /-- Construct a `Cart` morphism from a `C^∞` map `f` on `U.opens` mapping into `V.opens`. -/
 def ofContDiffOn {U V : Cart}
     {f : EuclideanSpace ℝ (Fin U.dim) → EuclideanSpace ℝ (Fin V.dim)}
     (hf : ContDiffOn ℝ ∞ f U.opens) (hmaps : MapsTo f U.opens V.opens) : U ⟶ V :=
-  ofHom ⟨fun x ↦ ⟨f x.1, hmaps x.2⟩, (dSmooth_iff_contDiffOn hmaps).mpr hf⟩
+  ofHom ⟨fun x ↦ ⟨f x.val, hmaps x.property⟩, (dSmooth_iff_contDiffOn hmaps).mpr hf⟩
 
 @[simp] theorem ofContDiffOn_apply {U V : Cart}
     {f : EuclideanSpace ℝ (Fin U.dim) → EuclideanSpace ℝ (Fin V.dim)}
     (hf : ContDiffOn ℝ ∞ f U.opens) (hmaps : MapsTo f U.opens V.opens) (x : U.opens) :
-    (ofContDiffOn hf hmaps x : EuclideanSpace ℝ (Fin V.dim)) = f x.1 := rfl
+    (ofContDiffOn hf hmaps x : EuclideanSpace ℝ (Fin V.dim)) = f x.val := rfl
 
 /-- Ambient Euclidean extension of `f : U ⟶ V` by `0` outside `U.opens`. -/
 def toAmbientFun {U V : Cart} (f : U ⟶ V) :
     EuclideanSpace ℝ (Fin U.dim) → EuclideanSpace ℝ (Fin V.dim) := by
   classical
-  exact fun x ↦ if hx : x ∈ U.opens then (f ⟨x, hx⟩).1 else 0
+  exact fun x ↦ if hx : x ∈ U.opens then (f ⟨x, hx⟩).val else 0
 
 @[simp] theorem toAmbientFun_mem {U V : Cart} (f : U ⟶ V) {x : EuclideanSpace ℝ (Fin U.dim)}
-    (hx : x ∈ U.opens) : toAmbientFun f x = (f ⟨x, hx⟩).1 := by
+    (hx : x ∈ U.opens) : toAmbientFun f x = (f ⟨x, hx⟩).val := by
   classical
   simp [toAmbientFun, hx]
 
@@ -164,14 +170,15 @@ def toAmbientFun {U V : Cart} (f : U ⟶ V) :
 
 /-- The ambient extension of a `Cart`-morphism maps `U.opens` into `V.opens`. -/
 theorem mapsTo_toAmbientFun {U V : Cart} (f : U ⟶ V) : MapsTo (toAmbientFun f) U.opens V.opens :=
-  fun x hx ↦ (toAmbientFun_mem f hx).symm ▸ (f ⟨x, hx⟩).2
+  fun x hx ↦ (toAmbientFun_mem f hx).symm ▸ (f ⟨x, hx⟩).property
 
 /-- The ambient extension of a `Cart`-morphism is `C^∞` on `U.opens`. -/
 theorem contDiffOn_toAmbientFun {U V : Cart} (f : U ⟶ V) :
     ContDiffOn ℝ ∞ (toAmbientFun f) U.opens := by
   rw [← dSmooth_iff_contDiffOn (mapsTo_toAmbientFun f)]
-  exact (funext fun x ↦ Subtype.ext (toAmbientFun_mem f x.2) :
-    (fun x : U.opens ↦ (⟨toAmbientFun f x.1, mapsTo_toAmbientFun f x.2⟩ : V.opens)) = f.hom) ▸
+  exact (funext fun x ↦ Subtype.ext (toAmbientFun_mem f x.property) :
+    (fun x : U.opens ↦ (⟨toAmbientFun f x.val, mapsTo_toAmbientFun f x.property⟩ : V.opens)) =
+        f.hom) ▸
     f.hom.dSmooth
 
 /-- Equivalence identifying `U ⟶ V` in `Cart` with `C^∞` maps `U.opens → V.opens` extended
@@ -181,12 +188,12 @@ def homEquivContDiffOn (U V : Cart) :
       ContDiffOn ℝ ∞ g U.opens ∧ MapsTo g U.opens V.opens ∧ ∀ x ∉ U.opens, g x = 0 } where
   toFun f := ⟨toAmbientFun f, contDiffOn_toAmbientFun f, mapsTo_toAmbientFun f,
     fun _ hx ↦ toAmbientFun_notMem f hx⟩
-  invFun g := ofContDiffOn g.2.1 g.2.2.1
-  left_inv f := hom_ext_apply fun x ↦ Subtype.ext (toAmbientFun_mem f x.2)
+  invFun g := ofContDiffOn g.property.1 g.property.2.1
+  left_inv f := hom_ext_apply fun x ↦ Subtype.ext (toAmbientFun_mem f x.property)
   right_inv g := Subtype.ext <| funext fun x ↦ by
     by_cases hx : x ∈ U.opens
     · exact toAmbientFun_mem _ hx
-    · exact (toAmbientFun_notMem _ hx).trans (g.2.2.2 x hx).symm
+    · exact (toAmbientFun_notMem _ hx).trans (g.property.2.2 x hx).symm
 
 end ContDiffEquiv
 end Cart
@@ -208,7 +215,7 @@ variable {X : Type u} [DiffeologicalSpace X]
 
 /-- Construct a `PlotCat X` object from a global plot `p : EuclideanSpace ℝ (Fin n) → X`. -/
 def ofPlot {n : ℕ} (p : EuclideanSpace ℝ (Fin n) → X) (hp : IsPlot p) : PlotCat X :=
-  ⟨Cart.univ n, ⟨fun x ↦ p x.1, hp.dSmooth.comp dSmooth_subtype_val⟩⟩
+  ⟨Cart.univ n, ⟨fun x ↦ p x.val, hp.dSmooth.comp dSmooth_subtype_val⟩⟩
 
 instance instCoeSort : CoeSort (PlotCat X) Type := ⟨fun p ↦ p.dom.opens⟩
 
@@ -231,12 +238,12 @@ abbrev HomSubtype (p q : PlotCat X) : Type :=
 
 instance instFunLikeHomSubtype (p q : PlotCat X) :
     FunLike (HomSubtype p q) p.dom.opens q.dom.opens where
-  coe f := f.1
+  coe f := f.val
   coe_injective _ _ h := Subtype.ext (DFunLike.coe_injective h)
 
 instance instConcreteCategory : ConcreteCategory.{0} (PlotCat X) HomSubtype where
   hom f := ⟨f.hom'.hom, f.comm⟩
-  ofHom f := ⟨Cart.ofHom f.1, f.2⟩
+  ofHom f := ⟨Cart.ofHom f.val, f.property⟩
 
 @[simp] theorem hom'_id (p : PlotCat X) : (𝟙 p : p ⟶ p).hom' = 𝟙 p.dom := rfl
 
@@ -660,7 +667,8 @@ theorem addPlotFunctor_isCatIso_iff :
         (eqToHom (congrArg PlotCat.dom hobj).symm).hom ⟨0, Set.mem_univ 0⟩
       have hsum : ((G.obj qv).fst x0 : V) + ((G.obj qv).snd x0 : V) = v :=
         DFunLike.congr_fun (eqToHom hobj).comm.symm x0
-      rw [← hsum]; exact Submodule.add_mem_sup ((G.obj qv).fst x0).2 ((G.obj qv).snd x0).2
+      rw [← hsum]; exact Submodule.add_mem_sup ((G.obj qv).fst x0).property
+          ((G.obj qv).snd x0).property
     have hcompl : IsCompl V₁ V₂ := ⟨hdisj, hcodisj⟩
     have hproj_point : ∀ (q : PlotCat V) (x : q.dom.opens),
         ∃ (hdom : (G.obj q).dom = q.dom),
@@ -697,11 +705,11 @@ theorem addPlotFunctor_isCatIso_iff :
       exact ⟨hc1.trans hleft, hc2.trans hright⟩
     refine ⟨hcompl, dSmooth_of_plot_eval _ fun n p hp ↦ ?_,
         dSmooth_of_plot_eval _ fun n p hp ↦ ?_⟩
-    · let q : PlotCat V := ⟨Cart.univ n, ⟨fun x ↦ p x.1, hp.dSmooth.comp dSmooth_subtype_val⟩⟩
+    · let q : PlotCat V := ⟨Cart.univ n, ⟨fun x ↦ p x.val, hp.dSmooth.comp dSmooth_subtype_val⟩⟩
       have hdom : (G.obj q).dom = Cart.univ n := congrArg PlotCat.dom (Functor.congr_obj hR q)
       refine ⟨(G.obj q).fst.comp (eqToHom hdom.symm).hom, fun z ↦ ?_⟩
       obtain ⟨_, h1, _⟩ := hproj_point q ⟨z, Set.mem_univ z⟩; simpa [q] using h1.symm
-    · let q : PlotCat V := ⟨Cart.univ n, ⟨fun x ↦ p x.1, hp.dSmooth.comp dSmooth_subtype_val⟩⟩
+    · let q : PlotCat V := ⟨Cart.univ n, ⟨fun x ↦ p x.val, hp.dSmooth.comp dSmooth_subtype_val⟩⟩
       have hdom : (G.obj q).dom = Cart.univ n := congrArg PlotCat.dom (Functor.congr_obj hR q)
       refine ⟨(G.obj q).snd.comp (eqToHom hdom.symm).hom, fun z ↦ ?_⟩
       obtain ⟨_, _, h2⟩ := hproj_point q ⟨z, Set.mem_univ z⟩; simpa [q] using h2.symm
@@ -749,7 +757,7 @@ theorem dSmoothLinearEquiv_isCompl_iff :
       rw [← he (e.symm v).1 (e.symm v).2, e.apply_symm_apply v]
     have hcodisj : Codisjoint V₁ V₂ := by
       rw [codisjoint_iff, eq_top_iff]; intro v _
-      exact hsum v ▸ Submodule.add_mem_sup (e.symm v).1.2 (e.symm v).2.2
+      exact hsum v ▸ Submodule.add_mem_sup (e.symm v).1.property (e.symm v).2.property
     have hcompl : IsCompl V₁ V₂ := ⟨hdisj, hcodisj⟩
     have hfst : ⇑(V₁.projectionOnto V₂ hcompl) = fun v ↦ (e.symm v).1 := funext fun v ↦ by
       have h := congrArg (V₁.projectionOnto V₂ hcompl) (hsum v)
@@ -837,12 +845,12 @@ theorem exists_nonSplitting_diffeology_prod_real :
   refine ⟨d, hd, isCompl_prod_ker, ⟨?_⟩, ⟨?_⟩, ?_⟩
   · exact
       { toLinearEquiv :=
-          { toFun := fun u ↦ u.1.1, invFun := fun x ↦ ⟨(x, 0), rfl⟩
+          { toFun := fun u ↦ u.val.1, invFun := fun x ↦ ⟨(x, 0), rfl⟩
             left_inv := fun ⟨⟨x, y⟩, hy⟩ ↦ Subtype.ext (Prod.ext rfl (Eq.symm hy))
             right_inv := fun _ ↦ rfl, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
         dSmooth_toFun := fun n p hp ↦ by
-          rw [show (fun u : V₁ ↦ u.1.1) ∘ p = φ ∘ Subtype.val ∘ p from funext fun z ↦ by
-            have hz : (p z).1.2 = 0 := (p z).2; dsimp [φ]; rw [hz, sub_zero]]
+          rw [show (fun u : V₁ ↦ u.val.1) ∘ p = φ ∘ Subtype.val ∘ p from funext fun z ↦ by
+            have hz : (p z).val.2 = 0 := (p z).property; dsimp [φ]; rw [hz, sub_zero]]
           exact (@isPlot_inducedDiffeology_iff ℝ (ℝ × ℝ) _ φ n _).mp
             ((@isPlot_subtype_iff (ℝ × ℝ) d (· ∈ V₁) n p).mp hp)
         dSmooth_invFun := fun n q hq ↦ by
@@ -852,12 +860,13 @@ theorem exists_nonSplitting_diffeology_prod_real :
           exact hq }
   · exact
       { toLinearEquiv :=
-          { toFun := fun u ↦ u.1.2, invFun := fun y ↦ ⟨(0, y), rfl⟩
+          { toFun := fun u ↦ u.val.2, invFun := fun y ↦ ⟨(0, y), rfl⟩
             left_inv := fun ⟨⟨x, y⟩, hx⟩ ↦ Subtype.ext (Prod.ext (Eq.symm hx) rfl)
             right_inv := fun _ ↦ rfl, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
         dSmooth_toFun := fun n p hp ↦ by
-          rw [show (fun u : V₂ ↦ u.1.2) ∘ p = Neg.neg ∘ (φ ∘ Subtype.val ∘ p) from funext fun z ↦ by
-            have hz : (p z).1.1 = 0 := (p z).2; dsimp [φ]; rw [hz, zero_sub, neg_neg]]
+          rw [show (fun u : V₂ ↦ u.val.2) ∘ p =
+              Neg.neg ∘ (φ ∘ Subtype.val ∘ p) from funext fun z ↦ by
+            have hz : (p z).val.1 = 0 := (p z).property; dsimp [φ]; rw [hz, zero_sub, neg_neg]]
           exact dSmooth_neg n _ ((@isPlot_inducedDiffeology_iff ℝ (ℝ × ℝ) _ φ n _).mp
             ((@isPlot_subtype_iff (ℝ × ℝ) d (· ∈ V₂) n p).mp hp))
         dSmooth_invFun := fun n q hq ↦ by
@@ -882,7 +891,7 @@ theorem exists_nonSplitting_diffeology_prod_real :
       by_cases hz : z = 0
       · have hproj11 : (V₁.projectionOnto V₂ hcompl (1, 1) : ℝ × ℝ) = (1, 0) := by
           have h := congrArg (V₁.projectionOnto V₂ hcompl)
-            (by simp : ((1, 1) : ℝ × ℝ) = (⟨(1, 0), rfl⟩ : V₁).1 + (⟨(0, 1), rfl⟩ : V₂).1)
+            (by simp : ((1, 1) : ℝ × ℝ) = (⟨(1, 0), rfl⟩ : V₁).val + (⟨(0, 1), rfl⟩ : V₂).val)
           rw [map_add, Submodule.projectionOnto_apply_left,
             Submodule.projectionOnto_apply_right, add_zero] at h
           exact congrArg Subtype.val h

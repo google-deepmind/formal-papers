@@ -39,6 +39,12 @@ enjoying majority tail-counting bounds and a `1 / 2` finite-sample breakdown thr
 - `ProbabilityTheory.exists_coordinateSampleMedian_majority_invariance`,
   `ProbabilityTheory.exists_coordinateSampleMedian_half_breakdown`: single-outlier invariance on
   `Fin 3` versus breakdown at exact half-sample contamination on `Fin 2`.
+
+## References
+
+* Momin Abbas, Ali Falahati, Hossein Goli, Mohammad Mohammadi Amiri, *Medix: Out-of-Distribution
+  Detection from Unlabeled Wild Data via Robust Gradient Statistics*, arXiv:2510.06505 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,7 +101,7 @@ lemma finsetSampleMedian_singleton (i : ι) (x : ι → ℝ) :
   have hconst : (fun k : Fin ({i} : Finset ι).card ↦
       x (({i} : Finset ι).equivFin.symm k)) = fun _ ↦ x i := by
     ext k
-    have hmem := (({i} : Finset ι).equivFin.symm k).2
+    have hmem := (({i} : Finset ι).equivFin.symm k).property
     rw [Finset.mem_singleton] at hmem
     exact congrArg x hmem
   rw [hconst, centralSampleMedian_const]
@@ -115,7 +121,7 @@ theorem finsetSampleMedian_congr {s : Finset ι} {x y : ι → ℝ} (h : ∀ i �
       finsetSampleMedian_eq_centralSampleMedian hs y s.equivFin.symm]
     congr 1
     ext k
-    exact h _ (s.equivFin.symm k).2
+    exact h _ (s.equivFin.symm k).property
   · rw [Finset.not_nonempty_iff_eq_empty.mp hs, finsetSampleMedian_empty, finsetSampleMedian_empty]
 
 private lemma centralSampleMedian_congr_fin {m n : ℕ} [NeZero m] [NeZero n] (hmn : m = n)
@@ -131,17 +137,17 @@ theorem finsetSampleMedian_map {ι' : Type*} (f : ι ↪ ι') (s : Finset ι) (x
   · have hmap : (s.map f).Nonempty := hs.map
     have hcard : (s.map f).card = s.card := Finset.card_map f
     let eSub : s ≃ s.map f :=
-      { toFun := fun i ↦ ⟨f i.1, Finset.mem_map.mpr ⟨i.1, i.2, rfl⟩⟩
+      { toFun := fun i ↦ ⟨f i.val, Finset.mem_map.mpr ⟨i.val, i.property, rfl⟩⟩
         invFun := fun j ↦
-          ⟨Classical.choose (Finset.mem_map.mp j.2),
-            (Classical.choose_spec (Finset.mem_map.mp j.2)).1⟩
+          ⟨Classical.choose (Finset.mem_map.mp j.property),
+            (Classical.choose_spec (Finset.mem_map.mp j.property)).1⟩
         left_inv := fun i ↦ by
           ext
-          have hmem : f i.1 ∈ s.map f := Finset.mem_map.mpr ⟨i.1, i.2, rfl⟩
+          have hmem : f i.val ∈ s.map f := Finset.mem_map.mpr ⟨i.val, i.property, rfl⟩
           exact f.injective (Classical.choose_spec (Finset.mem_map.mp hmem)).2
         right_inv := fun j ↦ by
           ext
-          exact (Classical.choose_spec (Finset.mem_map.mp j.2)).2 }
+          exact (Classical.choose_spec (Finset.mem_map.mp j.property)).2 }
     let eFin : Fin (s.map f).card ≃ s.map f :=
       (finCongr hcard).trans (s.equivFin.symm.trans eSub)
     rw [finsetSampleMedian_eq_centralSampleMedian hmap x eFin,
@@ -159,7 +165,7 @@ theorem finsetSampleMedian_mono {s : Finset ι} {x y : ι → ℝ} (h : ∀ i �
   · rw [finsetSampleMedian_eq_centralSampleMedian hs x s.equivFin.symm,
       finsetSampleMedian_eq_centralSampleMedian hs y s.equivFin.symm]
     let _ : NeZero s.card := ⟨Finset.card_ne_zero.mpr hs⟩
-    exact centralSampleMedian_mono fun k ↦ h _ (s.equivFin.symm k).2
+    exact centralSampleMedian_mono fun k ↦ h _ (s.equivFin.symm k).property
   · rw [Finset.not_nonempty_iff_eq_empty.mp hs, finsetSampleMedian_empty, finsetSampleMedian_empty]
 
 /-- Positive affine equivariance of `finsetSampleMedian` on nonempty finite subsets. -/
@@ -243,10 +249,10 @@ private lemma card_filter_equiv_fin {s : Finset ι} (e : Fin s.card ≃ s) (p : 
     (Finset.univ.filter fun k : Fin s.card ↦ p (x (e k))).card =
       (s.filter fun i ↦ p (x i)).card := by
   classical
-  refine Finset.card_bij (fun k _ ↦ (e k).1) ?_ ?_ ?_
+  refine Finset.card_bij (fun k _ ↦ (e k).val) ?_ ?_ ?_
   · intro k hk
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk
-    exact Finset.mem_filter.mpr ⟨(e k).2, hk⟩
+    exact Finset.mem_filter.mpr ⟨(e k).property, hk⟩
   · intro k₁ _ k₂ _ hval
     exact e.injective (Subtype.ext hval)
   · intro i hi

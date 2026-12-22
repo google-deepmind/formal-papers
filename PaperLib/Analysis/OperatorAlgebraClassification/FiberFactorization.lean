@@ -118,12 +118,12 @@ lemma denseRange_fiberDenseSubmodule_subtype (sk : CountableSkeleton H N) (x : C
 /-- Choice of finitely supported witness representing `u : fiberDenseSubmodule sk x`. -/
 noncomputable def fiberSubWitness (sk : CountableSkeleton H N) (x : CantorSpace)
     (u : fiberDenseSubmodule sk x) : ℕ →₀ ℂ :=
-  Classical.choose (exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x u.2)
+  Classical.choose (exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x u.property)
 
 lemma fiberSpanMap_fiberSubWitness (sk : CountableSkeleton H N) (x : CantorSpace)
     (u : fiberDenseSubmodule sk x) :
     fiberSpanMap sk x (fiberSubWitness sk x u) = (u : lp (fun _ : ℕ ↦ ℂ) 2) :=
-  Classical.choose_spec (exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x u.2)
+  Classical.choose_spec (exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x u.property)
 
 /-- Pre-operator on the dense fiber subspace induced by skeleton generator `sk.a₀ a`. -/
 noncomputable def fiberPreOpLM {sk : CountableSkeleton H N} {x : CantorSpace}
@@ -199,7 +199,7 @@ lemma norm_fiberOp_le {sk : CountableSkeleton H N} {x : CantorSpace}
     intro w
     refine DenseRange.induction_on (denseRange_fiberDenseSubmodule_subtype sk x) w
       (isClosed_le hcont continuous_const) fun u ↦ ?_
-    obtain ⟨f, hf⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x u.2
+    obtain ⟨f, hf⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x u.property
     have hu_eq : (fiberDenseSubmodule sk x).subtypeL u = fiberSpanVec sk x f := by
       ext1; exact hf.symm
     rw [hu_eq, fiberOp_apply_spanVec hgood a f]
@@ -220,7 +220,7 @@ lemma fiberOp_one {sk : CountableSkeleton H N} {x : CantorSpace}
   have hdense := denseRange_fiberDenseSubmodule_subtype sk x
   refine ContinuousLinearMap.coeFn_injective
     (hdense.equalizer (fiberOp sk x hgood sk.oneIdx).continuous continuous_id (funext fun u ↦ ?_))
-  obtain ⟨f, hf⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x u.2
+  obtain ⟨f, hf⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x u.property
   have hu_eq : (fiberDenseSubmodule sk x).subtypeL u = fiberSpanVec sk x f := by
     ext1; exact hf.symm
   change fiberOp sk x hgood sk.oneIdx ((fiberDenseSubmodule sk x).subtypeL u) =
@@ -317,7 +317,7 @@ lemma fiberOp_ext_single {sk : CountableSkeleton H N} {x : CantorSpace}
     have hd_all : ∀ w : fiberSubspace sk x, ⟪d, w⟫_ℂ = 0 := fun w ↦ by
       refine DenseRange.induction_on (denseRange_fiberDenseSubmodule_subtype sk x) w
         (isClosed_eq (continuous_const.inner continuous_id) continuous_const) fun u ↦ ?_
-      obtain ⟨f, hf⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x u.2
+      obtain ⟨f, hf⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x u.property
       have hu : (fiberDenseSubmodule sk x).subtypeL u = fiberSpanVec sk x f := by
         ext1; exact hf.symm
       rw [hu, hd_span]
@@ -325,7 +325,7 @@ lemma fiberOp_ext_single {sk : CountableSkeleton H N} {x : CantorSpace}
   refine ContinuousLinearMap.coeFn_injective
     ((denseRange_fiberDenseSubmodule_subtype sk x).equalizer S.continuous T.continuous
       (funext fun u ↦ ?_))
-  obtain ⟨f, hf⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x u.2
+  obtain ⟨f, hf⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x u.property
   have hu : (fiberDenseSubmodule sk x).subtypeL u = fiberSpanVec sk x f := by
     ext1; exact hf.symm
   dsimp only [Function.comp_def]
@@ -474,13 +474,13 @@ private lemma gramRem_apply_eq_zero_of_lt {G : ℕ → ℕ → ℂ} :
                 ∑ k ∈ Finset.range (N + 1),
                   (gramForm G (gramBasis G k) (Finsupp.single (N + 1) 1) •
                     gramBasis G k) i :=
-              map_sum (Finsupp.applyAddHom (ι := ℕ) (M := ℂ) i) _ _
-            rw [Finsupp.sub_apply, Finsupp.single_apply,
+              by rw [sum_apply]
+            rw [sub_apply, Finsupp.single_apply,
               ite_eq_right_iff.mpr fun h ↦ by omega, zero_sub, neg_eq_zero, hsum]
             refine Finset.sum_eq_zero fun k hk ↦ ?_
             have hk_le : k ≤ N := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
             change (gramForm G (gramBasis G k) (Finsupp.single (N + 1) 1) • gramBasis G k) i = 0
-            rw [Finsupp.smul_apply, smul_eq_mul, (ih k hk_le i (by omega)).2, mul_zero]
+            rw [smul_apply, smul_eq_mul, (ih k hk_le i (by omega)).2, mul_zero]
           refine ⟨hrem, ?_⟩
           rw [gramBasis_eq]
           split_ifs
@@ -567,9 +567,9 @@ lemma measurable_gramBasis_coord (G : CantorSpace → ℕ → ℕ → ℂ)
                   ∑ k ∈ Finset.range (N + 1),
                     (gramForm (G x) (gramBasis (G x) k) (Finsupp.single (N + 1) 1) •
                       gramBasis (G x) k) i :=
-                map_sum (Finsupp.applyAddHom (ι := ℕ) (M := ℂ) i) _ _
-              rw [Finsupp.sub_apply, hsum]
-              simp only [Finsupp.smul_apply, smul_eq_mul]
+                by rw [sum_apply]
+              rw [sub_apply, hsum]
+              simp only [smul_apply, smul_eq_mul]
             rw [heq]
             refine measurable_const.sub (Finset.measurable_sum _ fun k hk ↦ ?_)
             have hk_le : k ≤ N := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
@@ -805,7 +805,7 @@ lemma tendsto_fiberOrthoProj {sk : CountableSkeleton H N} {x : CantorSpace}
     ((denseRange_fiberDenseSubmodule_subtype sk x).closure_range ▸ Set.mem_univ u)
     (ε / 3) (by positivity)
   rcases hv_sub with ⟨w, rfl⟩
-  obtain ⟨f, hf⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x w.2
+  obtain ⟨f, hf⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x w.property
   have hw_eq : (fiberDenseSubmodule sk x).subtypeL w = fiberSpanVec sk x f := by
     ext1; exact hf.symm
   let K₀ := f.support.sup (· + 1)
@@ -888,7 +888,7 @@ lemma exists_isStarProjection_center_of_not_isFactor {K : Type*} [NormedAddCommG
       exact absurd (hall q hq hqc hnot01.1) hnot01.2
     have hx_comm : ∀ y : M, Commute y x := fun y ↦ by
       have ha_comm : Commute y a :=
-        Subtype.ext (mem_commutant_iff.mp ((mem_center_iff.mp hac).2) y.1 y.2)
+        Subtype.ext (mem_commutant_iff.mp ((mem_center_iff.mp hac).2) y.val y.property)
       exact ha_comm.add_right ((Commute.one_right y).smul_right ((‖a‖ : ℝ) : ℂ))
     let S : Set ℝ := {lam : ℝ | spectralProjLe x hx_nonneg lam = 1}
     have hS_ne : S.Nonempty := ⟨‖x‖, spectralProjLe_eq_one_of_le hx_nonneg
@@ -923,7 +923,7 @@ lemma exists_isStarProjection_center_of_not_isFactor {K : Type*} [NormedAddCommG
       have hnotS : s₀ - ε ∉ S := notMem_of_lt_csInf (by linarith) hS_bdd
       have hq0 : spectralProjLe x hx_nonneg (s₀ - ε) = 0 := by
         have hcent : (spectralProjLe x hx_nonneg (s₀ - ε) : K →L[ℂ] K) ∈ M.center :=
-          mem_center_iff.mpr ⟨(spectralProjLe x hx_nonneg (s₀ - ε)).2,
+          mem_center_iff.mpr ⟨(spectralProjLe x hx_nonneg (s₀ - ε)).property,
             mem_commutant_iff.mpr fun y hy ↦
               congrArg Subtype.val ((commute_spectralProjLe_of_commute hx_nonneg
                 (hx_comm ⟨y, hy⟩) (s₀ - ε)).eq)⟩

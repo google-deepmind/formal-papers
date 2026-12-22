@@ -6,6 +6,7 @@ public import TauCeti.Analysis.Contour.Winding.Number.Degree
 
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Analytic.Order
+import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Argument.Lift
 import TauCeti.Analysis.Contour.NullHomologous
 import TauCeti.Analysis.Contour.Winding.Number.Circle.Basic
@@ -45,6 +46,11 @@ ray-crossing bounds, and the disk-boundary argument-principle bridge:
   `Complex.exists_root_closedBall_of_phase_mul_windingDeg_lt`,
   `Complex.ne_zero_closedBall_of_analyticOnNhd_of_windingDeg_eq_zero`.
 * `Complex.windingDeg_circleMap_one`, `Complex.windingDeg_shifted_circleMap_zero`.
+
+## References
+
+* Janardhan Chevala, Sachin Bhalekar, *Stability Regions and Bifurcations for Higher-Order
+  Fractional Difference Equations*, arXiv:2603.23090 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -109,10 +115,11 @@ theorem exists_int_forall_eq_add_of_isArgLift {f : ℝ → ℂ} {a b : ℝ} (hab
     intro t
     apply Subtype.ext
     simp only [Circle.coe_exp]
-    have hnorm : (‖f t‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr (hne t t.2))
+    have hnorm : (‖f t‖ : ℂ) ≠ 0 :=
+      Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr (hne t t.property))
     have h3 : (‖f t‖ : ℂ) * Complex.exp ((θ₁ t : ℂ) * Complex.I) =
         (‖f t‖ : ℂ) * Complex.exp ((θ₂ t : ℂ) * Complex.I) :=
-      (h₁.2 t t.2).symm.trans (h₂.2 t t.2)
+      (h₁.2 t t.property).symm.trans (h₂.2 t t.property)
     exact mul_left_cancel₀ hnorm h3
   obtain ⟨m, hm⟩ := Circle.exists_int_forall_eq_add_of_exp_eq hcont₁ hcont₂ hexp
   exact ⟨m, fun t ht ↦ hm ⟨t, ht⟩⟩
@@ -135,15 +142,16 @@ def directionLoop {f : ℝ → ℂ} {a b : ℝ} (hab : a < b) (hf : ContinuousOn
     Path (unitDirPoint (f a) (hne a (left_mem_Icc.mpr hab.le)))
       (unitDirPoint (f a) (hne a (left_mem_Icc.mpr hab.le))) where
   toFun t := unitDirPoint (f (a + (t : ℝ) * (b - a)))
-    (hne _ ⟨by nlinarith [t.2.1, hab], by nlinarith [t.2.2, hab]⟩)
+    (hne _ ⟨by nlinarith [t.property.1, hab], by nlinarith [t.property.2, hab]⟩)
   continuous_toFun := by
     refine Continuous.subtype_mk ?_ _
     have hmap : Continuous (fun t : I ↦ a + (t : ℝ) * (b - a)) := by fun_prop
     have hfI : Continuous (fun t : I ↦ f (a + (t : ℝ) * (b - a))) :=
-      hf.comp_continuous hmap fun t ↦ ⟨by nlinarith [t.2.1, hab], by nlinarith [t.2.2, hab]⟩
+      hf.comp_continuous hmap fun t ↦ ⟨by nlinarith [t.property.1, hab], by nlinarith [t.property.2,
+        hab]⟩
     refine hfI.div (Complex.continuous_ofReal.comp hfI.norm) fun t ↦ ?_
     have ht : a + (t : ℝ) * (b - a) ∈ Icc a b :=
-      ⟨by nlinarith [t.2.1, hab], by nlinarith [t.2.2, hab]⟩
+      ⟨by nlinarith [t.property.1, hab], by nlinarith [t.property.2, hab]⟩
     exact Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr (hne _ ht))
   source' := by ext; simp [coe_unitDirPoint]
   target' := by ext; simp [coe_unitDirPoint, hclosed]
@@ -181,12 +189,12 @@ theorem IsArgLift.sub_eq_windingDeg_mul {f : ℝ → ℂ} {a b : ℝ} {θ : ℝ 
   let θI : I → ℝ := fun t ↦ θ (a + (t : ℝ) * (b - a))
   have hθI_cont : Continuous θI :=
     hθ.1.comp_continuous (by fun_prop) fun t ↦
-      ⟨by nlinarith [t.2.1, hab], by nlinarith [t.2.2, hab]⟩
+      ⟨by nlinarith [t.property.1, hab], by nlinarith [t.property.2, hab]⟩
   have hθI_lift : ∀ t : I, Circle.exp (θI t) = directionLoop hab hf hclosed hne t := by
     intro t
     apply Subtype.ext
     have ht : a + (t : ℝ) * (b - a) ∈ Icc a b :=
-      ⟨by nlinarith [t.2.1, hab], by nlinarith [t.2.2, hab]⟩
+      ⟨by nlinarith [t.property.1, hab], by nlinarith [t.property.2, hab]⟩
     have hnorm : (‖f (a + (t : ℝ) * (b - a))‖ : ℂ) ≠ 0 :=
       Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr (hne _ ht))
     rw [Circle.coe_exp, coe_directionLoop_apply]
@@ -287,7 +295,7 @@ theorem windingDeg_eq_zero_of_avoid_ray {f : ℝ → ℂ} {a b : ℝ} (hab : a <
   refine Circle.degree_eq_zero_of_forall_ne (c := unitDirPoint u hu)
     (directionLoop hab hf hclosed hne) fun t hEq ↦ ?_
   have ht : a + (t : ℝ) * (b - a) ∈ Icc a b :=
-    ⟨by nlinarith [t.2.1, hab], by nlinarith [t.2.2, hab]⟩
+    ⟨by nlinarith [t.property.1, hab], by nlinarith [t.property.2, hab]⟩
   have hval := congrArg (fun c : Circle ↦ (c : ℂ)) hEq
   rw [coe_directionLoop_apply, coe_unitDirPoint] at hval
   have hnorm_f : 0 < ‖f (a + (t : ℝ) * (b - a))‖ := norm_pos_iff.mpr (hne _ ht)
@@ -576,22 +584,24 @@ theorem exists_root_ball_of_windingDeg_ne_zero {Ψ : ℂ → ℂ}
     { toFun := fun st ↦
         let z := ((st.1 : ℝ) : ℂ) * circleMap 0 1 (2 * Real.pi * (st.2 : ℝ))
         have hz : z ∈ closedBall 0 1 := by
-          rw [mem_closedBall_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg st.1.2.1,
+          rw [mem_closedBall_zero_iff, norm_mul, Complex.norm_real,
+            Real.norm_of_nonneg st.1.property.1,
             norm_circleMap_zero, abs_one, mul_one]
-          exact st.1.2.2
+          exact st.1.property.2
         unitDirPoint (Ψ z) (hball_ne z hz)
       continuous_toFun := by
         refine Continuous.subtype_mk ?_ _
         have hz_cont : Continuous (fun st : I × I ↦
             ((st.1 : ℝ) : ℂ) * circleMap 0 1 (2 * Real.pi * (st.2 : ℝ))) :=
-          (Complex.continuous_ofReal.comp continuous_subtype_val.fst').mul
-            ((continuous_circleMap 0 1).comp (continuous_const.mul continuous_subtype_val.snd'))
+          (Complex.continuous_ofReal.comp continuous_subtypeVal.fst').mul
+            ((continuous_circleMap 0 1).comp (continuous_const.mul continuous_subtypeVal.snd'))
         have hmaps : ∀ st : I × I,
             ((st.1 : ℝ) : ℂ) * circleMap 0 1 (2 * Real.pi * (st.2 : ℝ)) ∈ closedBall 0 1 := by
           intro st
-          rw [mem_closedBall_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg st.1.2.1,
+          rw [mem_closedBall_zero_iff, norm_mul, Complex.norm_real,
+            Real.norm_of_nonneg st.1.property.1,
             norm_circleMap_zero, abs_one, mul_one]
-          exact st.1.2.2
+          exact st.1.property.2
         have hΨ_comp := hcont.comp_continuous hz_cont hmaps
         refine hΨ_comp.div (Complex.continuous_ofReal.comp hΨ_comp.norm) fun st ↦ ?_
         exact Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr (hball_ne _ (hmaps st))) }
@@ -653,7 +663,7 @@ theorem exists_root_closedBall_of_phase_mul_windingDeg_lt {Ψ : ℂ → ℂ} {Φ
         ⟨(continuous_const.mul continuous_id).continuousOn, fun θ _ ↦ ?_⟩ ?_
       · have hnorm : ‖(circleMap 0 1 θ) ^ N‖ = 1 := by simp [norm_circleMap_zero]
         rw [hnorm, Complex.ofReal_one, one_mul]
-        simp only [circleMap, zero_add, Complex.ofReal_one, one_mul, ← Complex.exp_nat_mul]
+        simp only [circleMap, zero_add, Complex.ofReal_one, one_mul, ← exp_natCast_mul]
         congr 1
         rw [Complex.ofReal_mul, Complex.ofReal_natCast]
         ring
@@ -762,7 +772,7 @@ theorem ne_zero_closedBall_of_analyticOnNhd_of_windingDeg_eq_zero {Ψ : ℂ → 
           let r : ℝ := r₀ + (st.1 : ℝ) * (1 - r₀)
           let z := circleMap 0 r (2 * Real.pi * (st.2 : ℝ))
           have hr_mem : r ∈ Icc r₀ 1 :=
-            ⟨by nlinarith [st.1.2.1, hr₀_lt_one], by nlinarith [st.1.2.2, hr₀_lt_one]⟩
+            ⟨by nlinarith [st.1.property.1, hr₀_lt_one], by nlinarith [st.1.property.2, hr₀_lt_one]⟩
           unitDirPoint (Ψ z) (hann_ne r hr_mem _)
         continuous_toFun := by
           refine Continuous.subtype_mk ?_ _
@@ -775,14 +785,15 @@ theorem ne_zero_closedBall_of_analyticOnNhd_of_windingDeg_eq_zero {Ψ : ℂ → 
                 closedBall 0 1 := by
             intro st
             have hr_mem : r₀ + (st.1 : ℝ) * (1 - r₀) ∈ Icc r₀ 1 :=
-              ⟨by nlinarith [st.1.2.1, hr₀_lt_one], by nlinarith [st.1.2.2, hr₀_lt_one]⟩
+              ⟨by nlinarith [st.1.property.1, hr₀_lt_one], by nlinarith [st.1.property.2,
+                hr₀_lt_one]⟩
             rw [mem_closedBall_zero_iff, norm_circleMap_zero,
               abs_of_nonneg (hr₀_pos.le.trans hr_mem.1)]
             exact hr_mem.2
           have hΨ_comp := hcont.comp_continuous hz_cont hmaps
           refine hΨ_comp.div (Complex.continuous_ofReal.comp hΨ_comp.norm) fun st ↦ ?_
           have hr_mem : r₀ + (st.1 : ℝ) * (1 - r₀) ∈ Icc r₀ 1 :=
-            ⟨by nlinarith [st.1.2.1, hr₀_lt_one], by nlinarith [st.1.2.2, hr₀_lt_one]⟩
+            ⟨by nlinarith [st.1.property.1, hr₀_lt_one], by nlinarith [st.1.property.2, hr₀_lt_one]⟩
           exact Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr (hann_ne _ hr_mem _)) }
     have hH_apply (s t : I) : ((H (s, t) : Circle) : ℂ) =
         Ψ (circleMap 0 (r₀ + (s : ℝ) * (1 - r₀)) (2 * Real.pi * (t : ℝ))) /
@@ -846,8 +857,8 @@ theorem ne_zero_closedBall_of_analyticOnNhd_of_windingDeg_eq_zero {Ψ : ℂ → 
   let γ : ℝ → ℂ := fun t ↦ circleMap 0 r₀ (2 * Real.pi * t)
   have hγ_contdiff : ContDiff ℝ 1 γ :=
     (contDiff_circleMap 0 r₀).comp (contDiff_const.mul contDiff_id)
-  have hγ_c1 : TauCeti.IsPiecewiseC1On γ 0 1 :=
-    TauCeti.IsPiecewiseC1On.of_contDiffOn hγ_contdiff.contDiffOn
+  have hγ_ac : AbsolutelyContinuousOnInterval γ 0 1 :=
+    hγ_contdiff.contDiffOn.absolutelyContinuousOnInterval
   have hγ_in : ∀ t ∈ [[(0 : ℝ), 1]], γ t ∈ ball (0 : ℂ) r' := by
     intro t _
     rw [mem_ball_zero_iff, show γ t = circleMap 0 r₀ (2 * Real.pi * t) from rfl,
@@ -871,56 +882,45 @@ theorem ne_zero_closedBall_of_analyticOnNhd_of_windingDeg_eq_zero {Ψ : ℂ → 
         TauCeti.Contour.windingNumber (circleMap 0 r₀) 0 (2 * Real.pi) z := by
       have hre := TauCeti.Contour.windingNumber_comp_mul_add (γ := circleMap 0 r₀)
         (a := 0) (b := 1) (r := 2 * Real.pi) (s := 0) (z₀ := z)
-        (fun u _ ↦ (contDiff_circleMap 0 r₀).differentiable one_ne_zero u)
-        (by
-          have hderiv : deriv (circleMap 0 r₀) = fun θ ↦ circleMap 0 r₀ θ * Complex.I := by
-            ext θ; exact deriv_circleMap 0 r₀ θ
-          rw [hderiv]
-          exact ((continuous_circleMap 0 r₀).mul continuous_const).continuousOn)
-        (fun u _ heq ↦ by
-          have h1 : r₀ = dist z 0 := by
-            rw [dist_zero_right, ← heq, norm_circleMap_zero, abs_of_pos hr₀_pos]
-          linarith)
       simpa [γ, Function.comp_def] using hre
     rw [hreparam]
     exact TauCeti.Contour.windingNumber_circleMap_eq_zero_of_lt_dist hr₀_pos.le hdist
   have hnull : TauCeti.Contour.IsNullHomologous γ 0 1 (ball (0 : ℂ) r') :=
     TauCeti.Contour.isNullHomologous_iff.mpr hγ_wind_eq
   have hap := TauCeti.argumentPrinciple_windingNumber_of_analyticOnNhd isOpen_ball
-    (han.mono (ball_subset_ball hr'_lt_one.le)) hS_zeros hγ_c1 hγ_in hγ_closed hγ_off hnull
+    (han.mono (ball_subset_ball hr'_lt_one.le)) hS_zeros hγ_ac hγ_in hγ_closed hγ_off hnull
   -- Evaluate LHS of `hap` via `Circle.degree` and RHS at `w ∈ S`.
   let x₀ : ℂ := Ψ (γ 0)
   let γ_path : Path x₀ x₀ :=
     { toFun := fun t ↦ Ψ (γ (t : ℝ))
       continuous_toFun := by
-        refine hcont.comp_continuous (hγ_contdiff.continuous.comp continuous_subtype_val)
+        refine hcont.comp_continuous (hγ_contdiff.continuous.comp continuous_subtypeVal)
           fun t ↦ ?_
         rw [mem_closedBall_zero_iff, show γ (t : ℝ) = circleMap 0 r₀ (2 * Real.pi * t) from rfl,
           norm_circleMap_zero, abs_of_pos hr₀_pos]
         exact hr₀_lt_one.le
       source' := rfl
       target' := by simp [x₀, hγ_closed] }
-  have hΨγ_c1 : TauCeti.IsPiecewiseC1On γ_path.extend 0 1 := by
+  have hΨγ_ac : AbsolutelyContinuousOnInterval γ_path.extend 0 1 := by
     have hdiff_ball : ContDiffOn ℝ 1 (fun t : ℝ ↦ Ψ (γ t)) (uIcc 0 1) := by
       have hΨ_c1 : ContDiffOn ℝ 1 Ψ (ball 0 1) :=
         (han.contDiffOn_of_completeSpace (n := (1 : ℕ))).restrict_scalars ℝ
       exact hΨ_c1.comp hγ_contdiff.contDiffOn fun t ht ↦
         ball_subset_ball hr'_lt_one.le (hγ_in t ht)
-    exact (TauCeti.IsPiecewiseC1On.of_contDiffOn hdiff_ball).congr
+    exact hdiff_ball.absolutelyContinuousOnInterval.congr
       (fun t ht ↦ by rw [Path.extend_apply γ_path (by simpa using ht)]; rfl)
   let p_loop : Path (unitDirPoint x₀ (hγ_off 0 (by simp)))
       (unitDirPoint x₀ (hγ_off 0 (by simp))) :=
     { toFun := fun t ↦ unitDirPoint (γ_path t)
-        (hγ_off (t : ℝ) (by rw [uIcc_of_le zero_le_one]; exact t.2))
+        (hγ_off (t : ℝ) (by rw [uIcc_of_le zero_le_one]; exact t.property))
       continuous_toFun := by
         refine Continuous.subtype_mk ?_ _
         refine γ_path.continuous.div (Complex.continuous_ofReal.comp γ_path.continuous.norm)
           fun t ↦ Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr
-            (hγ_off (t : ℝ) (by rw [uIcc_of_le zero_le_one]; exact t.2)))
+            (hγ_off (t : ℝ) (by rw [uIcc_of_le zero_le_one]; exact t.property)))
       source' := by ext; rfl
       target' := by ext; simp [coe_unitDirPoint, γ_path.target] }
-  have hdeg_eq := TauCeti.Contour.windingNumber_eq_degree_of_eq_div_norm γ_path p_loop hΨγ_c1
-    (fun t ↦ hγ_off (t : ℝ) (by rw [uIcc_of_le zero_le_one]; exact t.2))
+  have hdeg_eq := TauCeti.Contour.windingNumber_eq_degree_of_eq_div_norm γ_path p_loop hΨγ_ac
     (fun t ↦ by rw [sub_zero]; rfl)
   have hp_deg : Circle.degree p_loop = 0 := by
     have hcongr := Circle.degree_congr p_loop (directionLoop h2pi hr₀_cont hr₀_closed hr₀_sp_ne)
@@ -971,16 +971,6 @@ theorem ne_zero_closedBall_of_analyticOnNhd_of_windingDeg_eq_zero {Ψ : ℂ → 
         TauCeti.Contour.windingNumber (circleMap 0 r₀) 0 (2 * Real.pi) z := by
       have hre := TauCeti.Contour.windingNumber_comp_mul_add (γ := circleMap 0 r₀)
         (a := 0) (b := 1) (r := 2 * Real.pi) (s := 0) (z₀ := z)
-        (fun u _ ↦ (contDiff_circleMap 0 r₀).differentiable one_ne_zero u)
-        (by
-          have hderiv : deriv (circleMap 0 r₀) = fun θ ↦ circleMap 0 r₀ θ * Complex.I := by
-            ext θ; exact deriv_circleMap 0 r₀ θ
-          rw [hderiv]
-          exact ((continuous_circleMap 0 r₀).mul continuous_const).continuousOn)
-        (fun u _ heq ↦ by
-          have h1 : ‖z‖ = r₀ := by
-            rw [← heq, norm_circleMap_zero, abs_of_pos hr₀_pos]
-          linarith [mem_ball_zero_iff.mp hz_ball])
       simpa [γ, Function.comp_def] using hre
     rw [hreparam, TauCeti.Contour.windingNumber_circleMap_eq_one_of_dist_lt
       (by simpa [dist_zero_right] using mem_ball_zero_iff.mp hz_ball), one_mul]

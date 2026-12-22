@@ -454,10 +454,10 @@ private lemma doob_weak_max_ineq_piCondExp {n : ℕ} {E : Type*} [MeasurableSpac
       measurableSet_le measurable_const (hM_meas k.val)
     have h2 : MeasurableSet {y | ∀ j : Fin (n + 1), j < k → M j.val y < t} := by
       have heq : {y | ∀ j : Fin (n + 1), j < k → M j.val y < t} =
-          ⋂ j : {j : Fin (n + 1) // j < k}, {y | M j.1.val y < t} := by
+          ⋂ j : {j : Fin (n + 1) // j < k}, {y | M j.val.val y < t} := by
         ext y; simp
       rw [heq]
-      exact MeasurableSet.iInter fun j ↦ measurableSet_lt (hM_meas j.1.val) measurable_const
+      exact MeasurableSet.iInter fun j ↦ measurableSet_lt (hM_meas j.val.val) measurable_const
     exact h1.inter h2
   have hA_disj : Pairwise (Disjoint on A) := fun i j hij ↦
       Set.disjoint_left.2 fun y hyi hyj ↦ by
@@ -799,19 +799,19 @@ private lemma doob_const_le_four {m : ℕ} (hm : 1 ≤ m) :
         ≤ (Real.exp (1 / ((2 * m : ℝ) - 1))) ^ (2 * m) :=
           pow_le_pow_left₀ (by positivity) hexp _
       _ = Real.exp ((2 * m : ℝ) / ((2 * m : ℝ) - 1)) := by
-          rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+          rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
       _ ≤ Real.exp (4 / 3 : ℝ) := by
           refine Real.exp_le_exp.2 ?_
           rw [div_le_div_iff₀ hden (by norm_num : (0 : ℝ) < 3)]; linarith
       _ ≤ 4 := by
           have h2 : Real.exp (4 / 3 : ℝ) ^ 3 = Real.exp 4 := by
-            rw [← Real.exp_nat_mul]; norm_num
+            rw [← Real.exp_natCast_mul]; norm_num
           have h3 : Real.exp 1 < 3 := Real.exp_one_lt_d9.trans (by norm_num)
           have h4 : Real.exp 4 < 4 ^ 3 := by
             have h12 : Real.exp 1 ^ 4 < (2.72 : ℝ) ^ 4 :=
               pow_lt_pow_left₀ (Real.exp_one_lt_d9.trans (by norm_num)) (Real.exp_pos 1).le
                 (by norm_num)
-            have he4 : Real.exp 4 = Real.exp 1 ^ 4 := by rw [← Real.exp_nat_mul]; norm_num
+            have he4 : Real.exp 4 = Real.exp 1 ^ 4 := by rw [← Real.exp_natCast_mul]; norm_num
             rw [he4]; linarith [h12, show (2.72 : ℝ) ^ 4 < 4 ^ 3 by norm_num]
           nlinarith [Real.exp_pos (4 / 3 : ℝ), sq_nonneg (Real.exp (4 / 3 : ℝ) - 4),
             show Real.exp (4 / 3 : ℝ) ^ 3 < 4 ^ 3 from h2.symm ▸ h4]

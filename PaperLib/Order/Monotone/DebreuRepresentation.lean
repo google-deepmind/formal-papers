@@ -3,6 +3,7 @@ module
 public import Mathlib.Topology.Instances.Real.Lemmas
 
 import Mathlib.Analysis.Real.Cardinality
+import Mathlib.LinearAlgebra.AffineSpace.Ordered
 import Mathlib.Topology.UrysohnsLemma
 
 /-!
@@ -37,6 +38,11 @@ of the lexicographic plane $\mathbb{R} \times_{\mathrm{lex}} \mathbb{R}$ under s
 - `Order.not_isPerfectlySeparable_lex_real`,
   `Order.not_exists_representsTotalPreorder_lex_real`,
   `Order.not_exists_strictMono_lex_real`: lexicographic plane non-separability witnesses.
+
+## References
+
+* Asier Estevan Muguerza, *A new approach on distributed systems: orderings and
+  representability*, arXiv:2306.16888 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -281,7 +287,7 @@ lemma isPerfectlySeparable_of_countable [Countable X] (R : X → X → Prop) [St
 
 private lemma exists_countable_witness_set {ι α : Type*} [Countable ι] (P : ι → α → Prop) :
     ∃ S : Set α, S.Countable ∧ ∀ i : ι, (∃ a : α, P i a) → ∃ d ∈ S, P i d := by
-  let f : {i : ι // ∃ a : α, P i a} → α := fun j ↦ j.2.choose
+  let f : {i : ι // ∃ a : α, P i a} → α := fun j ↦ j.property.choose
   exact ⟨Set.range f, Set.countable_range f, fun i hi ↦ ⟨f ⟨i, hi⟩, ⟨⟨i, hi⟩, rfl⟩, hi.choose_spec⟩⟩
 
 private lemma exists_countable_left_bracket_of_real_map (u : X → ℝ) :

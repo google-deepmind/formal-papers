@@ -62,6 +62,12 @@ on real inner product spaces, building on `Optimization.linearLagrangian`,
   `Optimization.existsUnique_closest_linearCompositeDualMax`.
 - **Non-vacuity witness**:
   `Optimization.hasLinearCompositeSlater_zero_id`.
+
+## References
+
+* Matthew X. Burns, Jiaming Liang, *Improved Analysis of Restarted Accelerated Gradient and
+  Augmented Lagrangian Methods via Inexact Proximal Point Frameworks*, arXiv:2602.17878 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -438,7 +444,7 @@ theorem exists_linearCompositeDualMax_of_slater {f : E → ℝ} {h : E → EReal
     have hlim_sub : Tendsto (fun k ↦ s (φ_sub k + K₀)) atTop (𝓝 q) := hlim.comp hshift
     have hu_eq : (q.1 : F) = A xLim - b := by
       have h1 : Tendsto (fun k ↦ ((s (φ_sub k + K₀)).1 : F)) atTop (𝓝 (q.1 : F)) :=
-        (continuous_subtype_val.comp continuous_fst).continuousAt.tendsto.comp hlim_sub
+        (continuous_subtypeVal.comp continuous_fst).continuousAt.tendsto.comp hlim_sub
       have h2 : Tendsto (fun k ↦ A (xseq (φ_sub k)) - b) atTop (𝓝 (A xLim - b)) :=
         (A.continuous.sub continuous_const).continuousAt.tendsto.comp hxLim_tend
       rw [show (fun k ↦ ((s (φ_sub k + K₀)).1 : F)) = fun k ↦ A (xseq (φ_sub k)) - b from
@@ -545,7 +551,7 @@ theorem exists_linearCompositeDualMax_of_slater {f : E → ℝ} {h : E → EReal
         direction_affineSpan ℝ {x : E | h x ≠ ⊤}
       have hnhds := TauCeti.setOf_add_mem_mem_nhds_of_mem_intrinsicInterior hx₀_ri
       let A_V : (affineSpan ℝ {x : E | h x ≠ ⊤}).direction →ₗ[ℝ] Y :=
-        { toFun := fun v ↦ ⟨A (v : E), ⟨(v : E), hdir ▸ v.2, rfl⟩⟩
+        { toFun := fun v ↦ ⟨A (v : E), ⟨(v : E), hdir ▸ v.property, rfl⟩⟩
           map_add' := fun _ _ ↦ Subtype.ext (map_add A _ _)
           map_smul' := fun c _ ↦ Subtype.ext (map_smul A c _) }
       have hA_surj : Function.Surjective A_V := fun ⟨_, v, hv, hAv⟩ ↦
@@ -715,7 +721,8 @@ theorem hasLinearCompositeSlater_zero_id :
         exact absurd hys (EReal.coe_ne_top s)
     · simp only [h, hx, ↓reduceIte, top_le_iff] at hxr
       exact absurd hxr (EReal.coe_ne_top r)
-  have hh : IsClosedProperConvex h := isClosedProperConvex_iff.2 ⟨hh_prop, hh_epi, hh_lsc⟩
+  have hh : IsClosedProperConvex h :=
+    isClosedProperConvex_iff.2 ⟨hh_prop, hh_epi, hh_lsc⟩
   have hbdd : Bornology.IsBounded {x : E | h x ≠ ⊤} :=
     hdom_eq ▸ Metric.isBounded_closedBall
   have hsl : HasLinearCompositeSlater h A 0 := by

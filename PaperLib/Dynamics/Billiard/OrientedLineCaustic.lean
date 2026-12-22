@@ -68,6 +68,11 @@ planar symplectic maps fixing $f$ and determines $2$-jet matching.
   `Dynamics.isOrdinaryInflectionPoint_cubic_witness`,
   `Dynamics.not_isInflectionPoint_const_witness`, `Dynamics.not_hasMatchingThreeJetVia_cubic_zero`:
   positive and negative witnesses on $\mathbb{R} \times \mathbb{R}$.
+
+## References
+
+* Gil Bor, Mark Spivakovsky, Serge Tabachnikov, *Cusps of caustics by reflection in ellipses*,
+  arXiv:2406.11074 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -36,6 +36,12 @@ bipartite matching on `G : SimpleGraph (U ⊕ V)` under standard Lean axioms.
   `Optimization.exists_matching_and_int_dualOptimal`.
 - `Optimization.bipartiteWitnessComplete2`, `Optimization.bipartiteWitnessComplete2_primal_dual`,
   `Optimization.bipartiteWitnessComplete2_fractional_not_indicator`.
+
+## References
+
+* Yuga Kanaya, Kenjiro Takazawa, *On the Equivalence of the Graph-Structural and
+  Optimization-Based Characterizations of Popular Matchings*, arXiv:2508.00349 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -116,21 +122,21 @@ lemma rightIncidentSum_nonneg [Fintype U] {G : SimpleGraph (U ⊕ V)}
 
 lemma apply_le_leftIncidentSum [Fintype V] {G : SimpleGraph (U ⊕ V)}
     {x : BipartiteEdge G → ℝ} (hx : ∀ e, 0 ≤ x e) (e : BipartiteEdge G) :
-    x e ≤ leftIncidentSum G x e.1.1 := by
+    x e ≤ leftIncidentSum G x e.val.1 := by
   classical
   rw [leftIncidentSum_def]
   refine le_trans ?_ (Finset.single_le_sum (fun v _ ↦ by
-    split_ifs with h <;> [exact hx _; exact le_rfl]) (Finset.mem_univ e.1.2))
-  split_ifs with h <;> [exact le_rfl; exact absurd e.2 h]
+    split_ifs with h <;> [exact hx _; exact le_rfl]) (Finset.mem_univ e.val.2))
+  split_ifs with h <;> [exact le_rfl; exact absurd e.property h]
 
 lemma apply_le_rightIncidentSum [Fintype U] {G : SimpleGraph (U ⊕ V)}
     {x : BipartiteEdge G → ℝ} (hx : ∀ e, 0 ≤ x e) (e : BipartiteEdge G) :
-    x e ≤ rightIncidentSum G x e.1.2 := by
+    x e ≤ rightIncidentSum G x e.val.2 := by
   classical
   rw [rightIncidentSum_def]
   refine le_trans ?_ (Finset.single_le_sum (fun u _ ↦ by
-    split_ifs with h <;> [exact hx _; exact le_rfl]) (Finset.mem_univ e.1.1))
-  split_ifs with h <;> [exact le_rfl; exact absurd e.2 h]
+    split_ifs with h <;> [exact hx _; exact le_rfl]) (Finset.mem_univ e.val.1))
+  split_ifs with h <;> [exact le_rfl; exact absurd e.property h]
 
 private lemma sum_filter_dite_eq {α : Type*} [Fintype α] (p : α → Prop) [DecidablePred p]
     (f : ∀ a, p a → ℝ) :
@@ -144,29 +150,29 @@ private lemma sum_filter_dite_eq {α : Type*} [Fintype α] (p : α → Prop) [De
 
 lemma leftIncidentSum_eq_sum [Fintype V] {G : SimpleGraph (U ⊕ V)} [Fintype (BipartiteEdge G)]
     [DecidableEq U] (x : BipartiteEdge G → ℝ) (u : U) :
-    leftIncidentSum G x u = ∑ e : BipartiteEdge G, if e.1.1 = u then x e else 0 := by
+    leftIncidentSum G x u = ∑ e : BipartiteEdge G, if e.val.1 = u then x e else 0 := by
   classical
   rw [leftIncidentSum_def, sum_filter_dite_eq (fun v ↦ G.Adj (.inl u) (.inr v)),
     ← Finset.sum_filter]
   refine Finset.sum_bij (fun v hv ↦ ⟨(u, v), (Finset.mem_filter.mp hv).2⟩)
     (fun _ _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩)
-    (fun _ _ _ _ h ↦ congrArg (fun z : BipartiteEdge G ↦ z.1.2) h)
-    (fun e he ↦ ⟨e.1.2, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-      (Finset.mem_filter.mp he).2 ▸ e.2⟩,
+    (fun _ _ _ _ h ↦ congrArg (fun z : BipartiteEdge G ↦ z.val.2) h)
+    (fun e he ↦ ⟨e.val.2, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+      (Finset.mem_filter.mp he).2 ▸ e.property⟩,
       Subtype.ext (Prod.ext (Finset.mem_filter.mp he).2.symm rfl)⟩)
     (fun v hv ↦ by simp [dite_eq_left (Finset.mem_filter.mp hv).2])
 
 lemma rightIncidentSum_eq_sum [Fintype U] {G : SimpleGraph (U ⊕ V)} [Fintype (BipartiteEdge G)]
     [DecidableEq V] (x : BipartiteEdge G → ℝ) (v : V) :
-    rightIncidentSum G x v = ∑ e : BipartiteEdge G, if e.1.2 = v then x e else 0 := by
+    rightIncidentSum G x v = ∑ e : BipartiteEdge G, if e.val.2 = v then x e else 0 := by
   classical
   rw [rightIncidentSum_def, sum_filter_dite_eq (fun u ↦ G.Adj (.inl u) (.inr v)),
     ← Finset.sum_filter]
   refine Finset.sum_bij (fun u hu ↦ ⟨(u, v), (Finset.mem_filter.mp hu).2⟩)
     (fun _ _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩)
-    (fun _ _ _ _ h ↦ congrArg (fun z : BipartiteEdge G ↦ z.1.1) h)
-    (fun e he ↦ ⟨e.1.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-      (Finset.mem_filter.mp he).2 ▸ e.2⟩,
+    (fun _ _ _ _ h ↦ congrArg (fun z : BipartiteEdge G ↦ z.val.1) h)
+    (fun e he ↦ ⟨e.val.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+      (Finset.mem_filter.mp he).2 ▸ e.property⟩,
       Subtype.ext (Prod.ext rfl (Finset.mem_filter.mp he).2.symm)⟩)
     (fun u hu ↦ by simp [dite_eq_left (Finset.mem_filter.mp hu).2])
 
@@ -176,11 +182,11 @@ lemma matchingWeight_eq_sum {G : SimpleGraph (U ⊕ V)} [Fintype U] [Fintype V]
   classical
   rw [matchingWeight_def, ← Fintype.sum_prod_type',
     sum_filter_dite_eq (fun p : U × V ↦ G.Adj (.inl p.1) (.inr p.2))]
-  refine (Finset.sum_bij (fun (e : BipartiteEdge G) _ ↦ e.1)
-    (fun e _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, e.2⟩)
+  refine (Finset.sum_bij (fun (e : BipartiteEdge G) _ ↦ e.val)
+    (fun e _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, e.property⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun p hp ↦ ⟨⟨p, (Finset.mem_filter.mp hp).2⟩, Finset.mem_univ _, rfl⟩)
-    fun e _ ↦ by split_ifs with h <;> [rfl; exact absurd e.2 h]).symm
+    fun e _ ↦ by split_ifs with h <;> [rfl; exact absurd e.property h]).symm
 
 lemma matchingWeight_eq_dotProduct {G : SimpleGraph (U ⊕ V)} [Fintype U] [Fintype V]
     [Fintype (BipartiteEdge G)] (w x : BipartiteEdge G → ℝ) : matchingWeight w x = w ⬝ᵥ x :=
@@ -198,19 +204,19 @@ lemma sum_leftIncidentSum_eq_sum_rightIncidentSum [Fintype U] [Fintype V]
 /-- Exact dual-to-primal sum-exchange identity. -/
 theorem matchingWeight_add_eq {G : SimpleGraph (U ⊕ V)} [Fintype U] [Fintype V]
     (yU : U → ℝ) (yV : V → ℝ) (x : BipartiteEdge G → ℝ) :
-    matchingWeight (fun e ↦ yU e.1.1 + yV e.1.2) x =
+    matchingWeight (fun e ↦ yU e.val.1 + yV e.val.2) x =
       ∑ u : U, leftIncidentSum G x u * yU u + ∑ v : V, rightIncidentSum G x v * yV v := by
   classical
   let _ := Fintype.ofFinite (BipartiteEdge G)
   rw [matchingWeight_eq_sum]
-  have h1 : ∑ e : BipartiteEdge G, (yU e.1.1 + yV e.1.2) * x e =
-      (∑ e : BipartiteEdge G, x e * yU e.1.1) + ∑ e : BipartiteEdge G, x e * yV e.1.2 := by
+  have h1 : ∑ e : BipartiteEdge G, (yU e.val.1 + yV e.val.2) * x e =
+      (∑ e : BipartiteEdge G, x e * yU e.val.1) + ∑ e : BipartiteEdge G, x e * yV e.val.2 := by
     simp_rw [add_mul, Finset.sum_add_distrib]
     congr 1 <;> exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
-  have hL : ∑ e : BipartiteEdge G, x e * yU e.1.1 = ∑ u : U, leftIncidentSum G x u * yU u := by
+  have hL : ∑ e : BipartiteEdge G, x e * yU e.val.1 = ∑ u : U, leftIncidentSum G x u * yU u := by
     simp_rw [leftIncidentSum_eq_sum, Finset.sum_mul]; rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun _ _ ↦ by simp
-  have hR : ∑ e : BipartiteEdge G, x e * yV e.1.2 = ∑ v : V, rightIncidentSum G x v * yV v := by
+  have hR : ∑ e : BipartiteEdge G, x e * yV e.val.2 = ∑ v : V, rightIncidentSum G x v * yV v := by
     simp_rw [rightIncidentSum_eq_sum, Finset.sum_mul]; rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun _ _ ↦ by simp
   rw [h1, hL, hR]
@@ -221,21 +227,21 @@ theorem matchingWeight_add_eq {G : SimpleGraph (U ⊕ V)} [Fintype U] [Fintype V
 noncomputable def matchingIndicator (G : SimpleGraph (U ⊕ V))
     (M : G.Subgraph) : BipartiteEdge G → ℝ :=
   let _ := Classical.propDecidable
-  fun e ↦ if M.Adj (.inl e.1.1) (.inr e.1.2) then 1 else 0
+  fun e ↦ if M.Adj (.inl e.val.1) (.inr e.val.2) then 1 else 0
 
 lemma matchingIndicator_def (G : SimpleGraph (U ⊕ V)) (M : G.Subgraph) (e : BipartiteEdge G) :
     matchingIndicator G M e =
-      @ite ℝ (M.Adj (.inl e.1.1) (.inr e.1.2)) (Classical.propDecidable _) 1 0 := by
+      @ite ℝ (M.Adj (.inl e.val.1) (.inr e.val.2)) (Classical.propDecidable _) 1 0 := by
   rw [matchingIndicator]
 
 @[simp, grind =] lemma matchingIndicator_eq_one_iff {G : SimpleGraph (U ⊕ V)}
     {M : G.Subgraph} {e : BipartiteEdge G} :
-    matchingIndicator G M e = 1 ↔ M.Adj (.inl e.1.1) (.inr e.1.2) := by
+    matchingIndicator G M e = 1 ↔ M.Adj (.inl e.val.1) (.inr e.val.2) := by
   rw [matchingIndicator_def]; split_ifs with h <;> simp [h]
 
 @[simp, grind =] lemma matchingIndicator_eq_zero_iff {G : SimpleGraph (U ⊕ V)}
     {M : G.Subgraph} {e : BipartiteEdge G} :
-    matchingIndicator G M e = 0 ↔ ¬ M.Adj (.inl e.1.1) (.inr e.1.2) := by
+    matchingIndicator G M e = 0 ↔ ¬ M.Adj (.inl e.val.1) (.inr e.val.2) := by
   rw [matchingIndicator_def]; split_ifs with h <;> simp [h]
 
 lemma matchingIndicator_zero_or_one (G : SimpleGraph (U ⊕ V)) (M : G.Subgraph)
@@ -305,10 +311,10 @@ lemma matchingIndicator_matchingSubgraphOfIndicator {G : SimpleGraph (U ⊕ V)}
   ext e; rcases hbin e with h0 | h1
   · rw [h0]; refine matchingIndicator_eq_zero_iff.mpr fun hadj ↦ ?_
     obtain ⟨h, hx1⟩ := (matchingSubgraphOfIndicator_adj_inl_inr_iff _ _ _).mp hadj
-    have heq : (⟨(e.1.1, e.1.2), h⟩ : BipartiteEdge G) = e := Subtype.ext (Prod.ext rfl rfl)
+    have heq : (⟨(e.val.1, e.val.2), h⟩ : BipartiteEdge G) = e := Subtype.ext (Prod.ext rfl rfl)
     rw [heq, h0] at hx1; norm_num at hx1
   · rw [h1]; exact matchingIndicator_eq_one_iff.mpr
-      ((matchingSubgraphOfIndicator_adj_inl_inr_iff _ _ _).mpr ⟨e.2, h1⟩)
+      ((matchingSubgraphOfIndicator_adj_inl_inr_iff _ _ _).mpr ⟨e.property, h1⟩)
 
 lemma matchingSubgraphOfIndicator_matchingIndicator {G : SimpleGraph (U ⊕ V)}
     (hG : G.IsBipartiteWith (Set.range Sum.inl) (Set.range Sum.inr))
@@ -350,45 +356,45 @@ noncomputable def bipartiteIncidenceMatrix (G : SimpleGraph (U ⊕ V)) :
   let _ := Classical.decEq U; let _ := Classical.decEq V
   Matrix.of fun r e ↦
     match r with
-    | .inl u => if e.1.1 = u then 1 else 0
-    | .inr v => if e.1.2 = v then 1 else 0
+    | .inl u => if e.val.1 = u then 1 else 0
+    | .inr v => if e.val.2 = v then 1 else 0
 
 lemma bipartiteIncidenceMatrix_def (G : SimpleGraph (U ⊕ V))
     (r : U ⊕ V) (e : BipartiteEdge G) :
     bipartiteIncidenceMatrix G r e =
       match r with
-      | .inl u => @ite ℤ (e.1.1 = u) (Classical.decEq U _ _) 1 0
-      | .inr v => @ite ℤ (e.1.2 = v) (Classical.decEq V _ _) 1 0 := by
+      | .inl u => @ite ℤ (e.val.1 = u) (Classical.decEq U _ _) 1 0
+      | .inr v => @ite ℤ (e.val.2 = v) (Classical.decEq V _ _) 1 0 := by
   rw [bipartiteIncidenceMatrix, Matrix.of_apply]; cases r <;> rfl
 
 section IncidenceAPI
 variable {G : SimpleGraph (U ⊕ V)}
 
 lemma bipartiteIncidenceMatrix_apply_inl [DecidableEq U] (u : U) (e : BipartiteEdge G) :
-    bipartiteIncidenceMatrix G (.inl u) e = if e.1.1 = u then 1 else 0 := by
-  rw [bipartiteIncidenceMatrix_def]; dsimp; by_cases h : e.1.1 = u <;> simp [h]
+    bipartiteIncidenceMatrix G (.inl u) e = if e.val.1 = u then 1 else 0 := by
+  rw [bipartiteIncidenceMatrix_def]; dsimp; by_cases h : e.val.1 = u <;> simp [h]
 
 lemma bipartiteIncidenceMatrix_apply_inr [DecidableEq V] (v : V) (e : BipartiteEdge G) :
-    bipartiteIncidenceMatrix G (.inr v) e = if e.1.2 = v then 1 else 0 := by
-  rw [bipartiteIncidenceMatrix_def]; dsimp; by_cases h : e.1.2 = v <;> simp [h]
+    bipartiteIncidenceMatrix G (.inr v) e = if e.val.2 = v then 1 else 0 := by
+  rw [bipartiteIncidenceMatrix_def]; dsimp; by_cases h : e.val.2 = v <;> simp [h]
 
 @[simp, grind =] lemma bipartiteIncidenceMatrix_inl_of_eq {u : U} {e : BipartiteEdge G}
-    (h : e.1.1 = u) : bipartiteIncidenceMatrix G (.inl u) e = 1 := by
+    (h : e.val.1 = u) : bipartiteIncidenceMatrix G (.inl u) e = 1 := by
   classical
   rw [bipartiteIncidenceMatrix_apply_inl, ite_eq_left h]
 
 @[simp, grind =] lemma bipartiteIncidenceMatrix_inl_of_ne {u : U} {e : BipartiteEdge G}
-    (h : e.1.1 ≠ u) : bipartiteIncidenceMatrix G (.inl u) e = 0 := by
+    (h : e.val.1 ≠ u) : bipartiteIncidenceMatrix G (.inl u) e = 0 := by
   classical
   rw [bipartiteIncidenceMatrix_apply_inl, ite_eq_right h]
 
 @[simp, grind =] lemma bipartiteIncidenceMatrix_inr_of_eq {v : V} {e : BipartiteEdge G}
-    (h : e.1.2 = v) : bipartiteIncidenceMatrix G (.inr v) e = 1 := by
+    (h : e.val.2 = v) : bipartiteIncidenceMatrix G (.inr v) e = 1 := by
   classical
   rw [bipartiteIncidenceMatrix_apply_inr, ite_eq_left h]
 
 @[simp, grind =] lemma bipartiteIncidenceMatrix_inr_of_ne {v : V} {e : BipartiteEdge G}
-    (h : e.1.2 ≠ v) : bipartiteIncidenceMatrix G (.inr v) e = 0 := by
+    (h : e.val.2 ≠ v) : bipartiteIncidenceMatrix G (.inr v) e = 0 := by
   classical
   rw [bipartiteIncidenceMatrix_apply_inr, ite_eq_right h]
 
@@ -413,15 +419,15 @@ lemma bipartiteIncidenceMatrix_map_mulVec_inr [Fintype U] [Fintype (BipartiteEdg
 lemma bipartiteIncidenceMatrix_map_transpose_mulVec [Fintype U] [Fintype V]
     (yU : U → ℝ) (yV : V → ℝ) (e : BipartiteEdge G) :
     (((bipartiteIncidenceMatrix G).map (Int.cast : ℤ → ℝ))ᵀ *ᵥ Sum.elim yU yV) e =
-      yU e.1.1 + yV e.1.2 := by
+      yU e.val.1 + yV e.val.2 := by
   classical
   simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Matrix.map_apply,
     Fintype.sum_sum_type, bipartiteIncidenceMatrix_apply_inl, bipartiteIncidenceMatrix_apply_inr,
     Sum.elim_inl, Sum.elim_inr]
   congr 1
-  · rw [Finset.sum_eq_single e.1.1 (fun _ _ h ↦ by simp [h.symm])
+  · rw [Finset.sum_eq_single e.val.1 (fun _ _ h ↦ by simp [h.symm])
       (fun h ↦ absurd (Finset.mem_univ _) h)]; simp
-  · rw [Finset.sum_eq_single e.1.2 (fun _ _ h ↦ by simp [h.symm])
+  · rw [Finset.sum_eq_single e.val.2 (fun _ _ h ↦ by simp [h.symm])
       (fun h ↦ absurd (Finset.mem_univ _) h)]; simp
 
 end IncidenceAPI
@@ -436,22 +442,22 @@ theorem isTotallyUnimodular_bipartiteIncidenceMatrix (G : SimpleGraph (U ⊕ V))
     Matrix.of fun e r ↦ (bipartiteIncidenceMatrix G)ᵀ e r * (s r : ℤ)
   have hB_tu : B.IsTotallyUnimodular := by
     refine Matrix.isTotallyUnimodular_of_differenceOrUnitRows fun e ↦
-      ⟨some (.inl e.1.1), some (.inr e.1.2), funext fun r ↦ ?_⟩
+      ⟨some (.inl e.val.1), some (.inr e.val.2), funext fun r ↦ ?_⟩
     cases r with
     | inl u =>
       simp only [B, Matrix.of_apply, Matrix.transpose_apply, bipartiteIncidenceMatrix_apply_inl,
         s, Sum.elim_inl, SignType.coe_one, mul_one, Pi.sub_apply, Matrix.optionSingle_some,
         Pi.single_apply]
-      by_cases h : u = e.1.1
+      by_cases h : u = e.val.1
       · subst h; simp
-      · have h' : e.1.1 ≠ u := fun h1 ↦ h h1.symm; simp [h, h']
+      · have h' : e.val.1 ≠ u := fun h1 ↦ h h1.symm; simp [h, h']
     | inr v =>
       simp only [B, Matrix.of_apply, Matrix.transpose_apply, bipartiteIncidenceMatrix_apply_inr,
         s, Sum.elim_inr, SignType.coe_neg, SignType.coe_one, mul_neg, mul_one, Pi.sub_apply,
         Matrix.optionSingle_some, Pi.single_apply]
-      by_cases h : v = e.1.2
+      by_cases h : v = e.val.2
       · subst h; simp
-      · have h' : e.1.2 ≠ v := fun h1 ↦ h h1.symm; simp [h, h']
+      · have h' : e.val.2 ≠ v := fun h1 ↦ h h1.symm; simp [h, h']
   have hT : (bipartiteIncidenceMatrix G)ᵀ = Matrix.of fun e r ↦ B e r * (s r : ℤ) := by
     ext e r; cases r <;> simp [B, s]
   rw [← Matrix.transpose_isTotallyUnimodular_iff, hT]
@@ -532,7 +538,7 @@ variable {U V : Type*}
 /-- Dual feasibility for the general bipartite matching LP (`0 ≤ yU`, `0 ≤ yV`, edge cover). -/
 def IsBipartiteMatchingLPDualFeasible (G : SimpleGraph (U ⊕ V))
     (w : BipartiteEdge G → ℝ) (yU : U → ℝ) (yV : V → ℝ) : Prop :=
-  (∀ u, 0 ≤ yU u) ∧ (∀ v, 0 ≤ yV v) ∧ ∀ e : BipartiteEdge G, w e ≤ yU e.1.1 + yV e.1.2
+  (∀ u, 0 ≤ yU u) ∧ (∀ v, 0 ≤ yV v) ∧ ∀ e : BipartiteEdge G, w e ≤ yU e.val.1 + yV e.val.2
 
 section
 variable {G : SimpleGraph (U ⊕ V)} {w : BipartiteEdge G → ℝ} {yU : U → ℝ} {yV : V → ℝ}
@@ -540,12 +546,13 @@ variable {G : SimpleGraph (U ⊕ V)} {w : BipartiteEdge G → ℝ} {yU : U → �
 lemma isBipartiteMatchingLPDualFeasible_def (G : SimpleGraph (U ⊕ V))
     (w : BipartiteEdge G → ℝ) (yU : U → ℝ) (yV : V → ℝ) :
     IsBipartiteMatchingLPDualFeasible G w yU yV =
-      ((∀ u, 0 ≤ yU u) ∧ (∀ v, 0 ≤ yV v) ∧ ∀ e : BipartiteEdge G, w e ≤ yU e.1.1 + yV e.1.2) := by
+      ((∀ u, 0 ≤ yU u) ∧ (∀ v, 0 ≤ yV v) ∧
+          ∀ e : BipartiteEdge G, w e ≤ yU e.val.1 + yV e.val.2) := by
   rw [IsBipartiteMatchingLPDualFeasible]
 
 @[simp, grind =] lemma isBipartiteMatchingLPDualFeasible_iff :
     IsBipartiteMatchingLPDualFeasible G w yU yV ↔
-      (∀ u, 0 ≤ yU u) ∧ (∀ v, 0 ≤ yV v) ∧ ∀ e : BipartiteEdge G, w e ≤ yU e.1.1 + yV e.1.2 := by
+      (∀ u, 0 ≤ yU u) ∧ (∀ v, 0 ≤ yV v) ∧ ∀ e : BipartiteEdge G, w e ≤ yU e.val.1 + yV e.val.2 := by
   rw [isBipartiteMatchingLPDualFeasible_def]
 
 lemma IsBipartiteMatchingLPDualFeasible.nonneg_left
@@ -556,7 +563,7 @@ lemma IsBipartiteMatchingLPDualFeasible.nonneg_right
 
 lemma IsBipartiteMatchingLPDualFeasible.le_add
     (hy : IsBipartiteMatchingLPDualFeasible G w yU yV) (e : BipartiteEdge G) :
-    w e ≤ yU e.1.1 + yV e.1.2 := hy.2.2 e
+    w e ≤ yU e.val.1 + yV e.val.2 := hy.2.2 e
 end
 
 end GeneralDefs
@@ -605,7 +612,7 @@ lemma IsBipartiteMatchingLPFeasible.sum_right_le (hx : IsBipartiteMatchingLPFeas
 
 lemma IsBipartiteMatchingLPFeasible.le_one (hx : IsBipartiteMatchingLPFeasible G x)
     (e : BipartiteEdge G) : x e ≤ 1 :=
-  (apply_le_leftIncidentSum hx.nonneg e).trans (hx.sum_left_le e.1.1)
+  (apply_le_leftIncidentSum hx.nonneg e).trans (hx.sum_left_le e.val.1)
 
 lemma isBipartiteMatchingLPFeasible_zero (G : SimpleGraph (U ⊕ V)) :
     IsBipartiteMatchingLPFeasible G 0 :=
@@ -614,8 +621,8 @@ lemma isBipartiteMatchingLPFeasible_zero (G : SimpleGraph (U ⊕ V)) :
 lemma isBipartiteMatchingLPFeasible_iff_sum_edge [Fintype (BipartiteEdge G)]
     [DecidableEq U] [DecidableEq V] :
     IsBipartiteMatchingLPFeasible G x ↔
-      (∀ e, 0 ≤ x e) ∧ (∀ u, (∑ e : BipartiteEdge G, if e.1.1 = u then x e else 0) ≤ 1) ∧
-        (∀ v, (∑ e : BipartiteEdge G, if e.1.2 = v then x e else 0) ≤ 1) := by
+      (∀ e, 0 ≤ x e) ∧ (∀ u, (∑ e : BipartiteEdge G, if e.val.1 = u then x e else 0) ≤ 1) ∧
+        (∀ v, (∑ e : BipartiteEdge G, if e.val.2 = v then x e else 0) ≤ 1) := by
   simp only [isBipartiteMatchingLPFeasible_iff, leftIncidentSum_eq_sum, rightIncidentSum_eq_sum]
 
 lemma isBipartiteMatchingLPPrimalOptimal_def (G : SimpleGraph (U ⊕ V))
@@ -667,13 +674,13 @@ end
 theorem bipartiteMatchingLP_dualObj_sub_primalObj_eq {G : SimpleGraph (U ⊕ V)}
     (w x : BipartiteEdge G → ℝ) (yU : U → ℝ) (yV : V → ℝ) :
     dualCoverObj yU yV - matchingWeight w x =
-      matchingWeight (fun e ↦ yU e.1.1 + yV e.1.2 - w e) x +
+      matchingWeight (fun e ↦ yU e.val.1 + yV e.val.2 - w e) x +
         (∑ u : U, (1 - leftIncidentSum G x u) * yU u +
           ∑ v : V, (1 - rightIncidentSum G x v) * yV v) := by
   classical
   let _ := Fintype.ofFinite (BipartiteEdge G)
-  have h1 : matchingWeight (fun e ↦ yU e.1.1 + yV e.1.2 - w e) x =
-      matchingWeight (fun e ↦ yU e.1.1 + yV e.1.2) x - matchingWeight w x := by
+  have h1 : matchingWeight (fun e ↦ yU e.val.1 + yV e.val.2 - w e) x =
+      matchingWeight (fun e ↦ yU e.val.1 + yV e.val.2) x - matchingWeight w x := by
     simp only [matchingWeight_eq_sum, sub_mul, Finset.sum_sub_distrib]
   have h2 := matchingWeight_add_eq yU yV x
   have hL : ∑ u : U, (1 - leftIncidentSum G x u) * yU u =
@@ -692,7 +699,7 @@ theorem bipartiteMatchingLP_weak_duality {G : SimpleGraph (U ⊕ V)} {w x : Bipa
   classical
   let _ := Fintype.ofFinite (BipartiteEdge G)
   have hgap := bipartiteMatchingLP_dualObj_sub_primalObj_eq w x yU yV
-  have ht1 : 0 ≤ matchingWeight (fun e ↦ yU e.1.1 + yV e.1.2 - w e) x := by
+  have ht1 : 0 ≤ matchingWeight (fun e ↦ yU e.val.1 + yV e.val.2 - w e) x := by
     rw [matchingWeight_eq_sum]
     exact Finset.sum_nonneg fun e _ ↦ mul_nonneg (sub_nonneg.mpr (hy.le_add e)) (hx.nonneg e)
   have ht2 : 0 ≤ ∑ u : U, (1 - leftIncidentSum G x u) * yU u :=
@@ -707,12 +714,12 @@ theorem bipartiteMatchingLP_complementary_slackness_iff {G : SimpleGraph (U ⊕ 
     (hx : IsBipartiteMatchingLPFeasible G x)
     (hy : IsBipartiteMatchingLPDualFeasible G w yU yV) :
     matchingWeight w x = dualCoverObj yU yV ↔
-      (∀ e : BipartiteEdge G, (yU e.1.1 + yV e.1.2 - w e) * x e = 0) ∧
+      (∀ e : BipartiteEdge G, (yU e.val.1 + yV e.val.2 - w e) * x e = 0) ∧
         (∀ u, (1 - leftIncidentSum G x u) * yU u = 0) ∧
         (∀ v, (1 - rightIncidentSum G x v) * yV v = 0) := by
   classical
   let _ := Fintype.ofFinite (BipartiteEdge G)
-  have ht1 : 0 ≤ matchingWeight (fun e ↦ yU e.1.1 + yV e.1.2 - w e) x := by
+  have ht1 : 0 ≤ matchingWeight (fun e ↦ yU e.val.1 + yV e.val.2 - w e) x := by
     rw [matchingWeight_eq_sum]
     exact Finset.sum_nonneg fun e _ ↦ mul_nonneg (sub_nonneg.mpr (hy.le_add e)) (hx.nonneg e)
   have ht2 : 0 ≤ ∑ u : U, (1 - leftIncidentSum G x u) * yU u :=
@@ -754,11 +761,11 @@ theorem isBipartiteMatchingLPFeasible_matchingIndicator {G : SimpleGraph (U ⊕ 
   let _ := Fintype.ofFinite (BipartiteEdge G)
   rw [isBipartiteMatchingLPFeasible_iff_sum_edge]
   refine ⟨matchingIndicator_nonneg G M, fun u ↦ ?_, fun v ↦ ?_⟩
-  · refine sum_ite_matchingIndicator_le_one M (fun e ↦ e.1.1 = u) fun e₁ e₂ h1 h2 m1 m2 ↦ ?_
+  · refine sum_ite_matchingIndicator_le_one M (fun e ↦ e.val.1 = u) fun e₁ e₂ h1 h2 m1 m2 ↦ ?_
     have heqv := hM.eq_of_adj_left (h1 ▸ matchingIndicator_eq_one_iff.mp m1)
       (h2 ▸ matchingIndicator_eq_one_iff.mp m2)
     exact Subtype.ext (Prod.ext (h1.trans h2.symm) (Sum.inr.inj heqv))
-  · refine sum_ite_matchingIndicator_le_one M (fun e ↦ e.1.2 = v) fun e₁ e₂ h1 h2 m1 m2 ↦ ?_
+  · refine sum_ite_matchingIndicator_le_one M (fun e ↦ e.val.2 = v) fun e₁ e₂ h1 h2 m1 m2 ↦ ?_
     have hequ := hM.eq_of_adj_right (h1 ▸ matchingIndicator_eq_one_iff.mp m1)
       (h2 ▸ matchingIndicator_eq_one_iff.mp m2)
     exact Subtype.ext (Prod.ext (Sum.inl.inj hequ) (h1.trans h2.symm))
@@ -777,9 +784,9 @@ theorem isMatching_matchingSubgraphOfIndicator {G : SimpleGraph (U ⊕ V)}
     · obtain ⟨hv', hxv'⟩ := (matchingSubgraphOfIndicator_adj_inl_inr_iff x u v').mp hadj
       congr 1; by_contra hne
       have hne_e : (⟨(u, v), hv⟩ : BipartiteEdge G) ≠ ⟨(u, v'), hv'⟩ :=
-        fun h ↦ hne (congrArg (fun z : BipartiteEdge G ↦ z.1.2) h).symm
+        fun h ↦ hne (congrArg (fun z : BipartiteEdge G ↦ z.val.2) h).symm
       have hpair : ∑ e ∈ ({⟨(u, v), hv⟩, ⟨(u, v'), hv'⟩} : Finset (BipartiteEdge G)),
-          (if e.1.1 = u then x e else 0) ≤ leftIncidentSum G x u := by
+          (if e.val.1 = u then x e else 0) ≤ leftIncidentSum G x u := by
         rw [leftIncidentSum_eq_sum]
         exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun e _ _ ↦ by
           split_ifs <;> [exact hx.nonneg e; exact le_rfl]
@@ -791,9 +798,9 @@ theorem isMatching_matchingSubgraphOfIndicator {G : SimpleGraph (U ⊕ V)}
     · obtain ⟨hu', hxu'⟩ := (matchingSubgraphOfIndicator_adj_inr_inl_iff x v u').mp hadj
       congr 1; by_contra hne
       have hne_e : (⟨(u, v), hu⟩ : BipartiteEdge G) ≠ ⟨(u', v), hu'⟩ :=
-        fun h ↦ hne (congrArg (fun z : BipartiteEdge G ↦ z.1.1) h).symm
+        fun h ↦ hne (congrArg (fun z : BipartiteEdge G ↦ z.val.1) h).symm
       have hpair : ∑ e ∈ ({⟨(u, v), hu⟩, ⟨(u', v), hu'⟩} : Finset (BipartiteEdge G)),
-          (if e.1.2 = v then x e else 0) ≤ rightIncidentSum G x v := by
+          (if e.val.2 = v then x e else 0) ≤ rightIncidentSum G x v := by
         rw [rightIncidentSum_eq_sum]
         exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun e _ _ ↦ by
           split_ifs <;> [exact hx.nonneg e; exact le_rfl]
@@ -817,24 +824,26 @@ noncomputable def matchingSubgraphEquivBinaryFeasible {G : SimpleGraph (U ⊕ V)
     (hG : G.IsBipartiteWith (Set.range Sum.inl) (Set.range Sum.inr)) :
     {M : G.Subgraph // M.IsMatching} ≃
       {x : BipartiteEdge G → ℝ // IsBipartiteMatchingLPFeasible G x ∧ ∀ e, x e = 0 ∨ x e = 1} where
-  toFun M := ⟨matchingIndicator G M.1,
-    isBipartiteMatchingLPFeasible_matchingIndicator M.2, matchingIndicator_zero_or_one G M.1⟩
-  invFun x := ⟨matchingSubgraphOfIndicator G x.1, isMatching_matchingSubgraphOfIndicator x.2.1⟩
-  left_inv M := Subtype.ext (matchingSubgraphOfIndicator_matchingIndicator hG M.2)
-  right_inv x := Subtype.ext (matchingIndicator_matchingSubgraphOfIndicator x.2.2)
+  toFun M := ⟨matchingIndicator G M.val,
+    isBipartiteMatchingLPFeasible_matchingIndicator M.property, matchingIndicator_zero_or_one G
+        M.val⟩
+  invFun x := ⟨matchingSubgraphOfIndicator G x.val, isMatching_matchingSubgraphOfIndicator
+      x.property.1⟩
+  left_inv M := Subtype.ext (matchingSubgraphOfIndicator_matchingIndicator hG M.property)
+  right_inv x := Subtype.ext (matchingIndicator_matchingSubgraphOfIndicator x.property.2)
 
 @[simp] lemma matchingSubgraphEquivBinaryFeasible_apply {G : SimpleGraph (U ⊕ V)}
     (hG : G.IsBipartiteWith (Set.range Sum.inl) (Set.range Sum.inr))
     (M : {M : G.Subgraph // M.IsMatching}) :
-    (matchingSubgraphEquivBinaryFeasible hG M).1 = matchingIndicator G M.1 := by
+    (matchingSubgraphEquivBinaryFeasible hG M).val = matchingIndicator G M.val := by
   rw [matchingSubgraphEquivBinaryFeasible]; rfl
 
 @[simp] lemma matchingSubgraphEquivBinaryFeasible_symm_apply {G : SimpleGraph (U ⊕ V)}
     (hG : G.IsBipartiteWith (Set.range Sum.inl) (Set.range Sum.inr))
     (x : {x : BipartiteEdge G → ℝ //
       IsBipartiteMatchingLPFeasible G x ∧ ∀ e, x e = 0 ∨ x e = 1}) :
-    ((matchingSubgraphEquivBinaryFeasible hG).symm x).1 =
-      matchingSubgraphOfIndicator G x.1 := by rw [matchingSubgraphEquivBinaryFeasible]; rfl
+    ((matchingSubgraphEquivBinaryFeasible hG).symm x).val =
+      matchingSubgraphOfIndicator G x.val := by rw [matchingSubgraphEquivBinaryFeasible]; rfl
 
 private lemma generalMatchingFeasible_eq_box_inter
     (G : SimpleGraph (U ⊕ V)) [Fintype (BipartiteEdge G)] :
@@ -850,7 +859,7 @@ private lemma generalMatchingFeasible_eq_box_inter
     Int.cast_one, Sum.forall, bipartiteIncidenceMatrix_map_mulVec_inl,
     bipartiteIncidenceMatrix_map_mulVec_inr]
   refine ⟨fun ⟨hnn, hL, hR⟩ ↦
-      ⟨hnn, fun e ↦ (apply_le_leftIncidentSum hnn e).trans (hL e.1.1),
+      ⟨hnn, fun e ↦ (apply_le_leftIncidentSum hnn e).trans (hL e.val.1),
         ⟨fun u ↦ leftIncidentSum_nonneg hnn u, fun v ↦ rightIncidentSum_nonneg hnn v⟩, hL, hR⟩,
     fun ⟨hnn, _, ⟨_, _⟩, hL, hR⟩ ↦ ⟨hnn, hL, hR⟩⟩
 
@@ -971,15 +980,15 @@ theorem exists_int_bipartiteDual_of_bounded {G : SimpleGraph (U ⊕ V)}
     (wZ : BipartiteEdge G → ℤ) (ℓU uU : U → ℤ) (ℓV uV : V → ℤ) {yU : U → ℝ} {yV : V → ℝ}
     (hbU : ∀ u, (ℓU u : ℝ) ≤ yU u ∧ yU u ≤ (uU u : ℝ))
     (hbV : ∀ v, (ℓV v : ℝ) ≤ yV v ∧ yV v ≤ (uV v : ℝ))
-    (hcov : ∀ e : BipartiteEdge G, (wZ e : ℝ) ≤ yU e.1.1 + yV e.1.2) :
+    (hcov : ∀ e : BipartiteEdge G, (wZ e : ℝ) ≤ yU e.val.1 + yV e.val.2) :
     ∃ (yUZ : U → ℤ) (yVZ : V → ℤ),
       (∀ u, ℓU u ≤ yUZ u ∧ yUZ u ≤ uU u) ∧ (∀ v, ℓV v ≤ yVZ v ∧ yVZ v ≤ uV v) ∧
-      (∀ e : BipartiteEdge G, wZ e ≤ yUZ e.1.1 + yVZ e.1.2) ∧
+      (∀ e : BipartiteEdge G, wZ e ≤ yUZ e.val.1 + yVZ e.val.2) ∧
       dualCoverObj (fun u ↦ (yUZ u : ℝ)) (fun v ↦ (yVZ v : ℝ)) ≤ dualCoverObj yU yV := by
   classical
   let _ := Fintype.ofFinite (BipartiteEdge G)
-  let pos : BipartiteEdge G → Option (U ⊕ V) := fun e ↦ some (.inr e.1.2)
-  let neg : BipartiteEdge G → Option (U ⊕ V) := fun e ↦ some (.inl e.1.1)
+  let pos : BipartiteEdge G → Option (U ⊕ V) := fun e ↦ some (.inr e.val.2)
+  let neg : BipartiteEdge G → Option (U ⊕ V) := fun e ↦ some (.inl e.val.1)
   let c : BipartiteEdge G → ℤ := fun e ↦ -wZ e
   let ℓ : U ⊕ V → ℤ := Sum.elim ℓU (-uV); let uB : U ⊕ V → ℤ := Sum.elim uU (-ℓV)
   let P : Set (U ⊕ V → ℝ) := Matrix.differencePolyhedron pos neg (fun e ↦ (c e : ℝ))
@@ -1011,9 +1020,9 @@ theorem exists_int_bipartiteDual_of_bounded {G : SimpleGraph (U ⊕ V)}
     have hvZ : -uV v ≤ ζ (.inr v) ∧ ζ (.inr v) ≤ -ℓV v := by exact_mod_cast hv
     exact ⟨by dsimp [yVZ]; omega, by dsimp [yVZ]; omega⟩
   · have he := hzInt_P.2 e
-    simp only [pos, neg, c, Matrix.evalOption_some, ← hζ (.inl e.1.1),
-      ← hζ (.inr e.1.2), Int.cast_neg] at he
-    have heZ : ζ (.inr e.1.2) - ζ (.inl e.1.1) ≤ -wZ e := by exact_mod_cast he
+    simp only [pos, neg, c, Matrix.evalOption_some, ← hζ (.inl e.val.1),
+      ← hζ (.inr e.val.2), Int.cast_neg] at he
+    have heZ : ζ (.inr e.val.2) - ζ (.inl e.val.1) ≤ -wZ e := by exact_mod_cast he
     dsimp [yUZ, yVZ]; omega
   · have h1 : dualCoverObj (fun u ↦ (yUZ u : ℝ)) (fun v ↦ (yVZ v : ℝ)) = objVec ⬝ᵥ zInt := by
       rw [hobj_eq]; congr 1 <;> ext r <;> [exact hζ (.inl r); simp [yVZ, hζ (.inr r)]]
@@ -1041,10 +1050,10 @@ theorem exists_int_isBipartiteMatchingLPDualOptimal
     refine ⟨fun u ↦ le_min (hy₀.feasible.nonneg_left u) hWmax_nonneg,
       fun v ↦ le_min (hy₀.feasible.nonneg_right v) hWmax_nonneg, fun e ↦ ?_⟩
     have hW := hWmax_ge e
-    have h0U := hy₀.feasible.nonneg_left e.1.1; have h0V := hy₀.feasible.nonneg_right e.1.2
+    have h0U := hy₀.feasible.nonneg_left e.val.1; have h0V := hy₀.feasible.nonneg_right e.val.2
     have hle := hy₀.feasible.le_add e
-    rcases min_cases (yU₀ e.1.1) (Wmax : ℝ) with ⟨hU, _⟩ | ⟨hU, _⟩ <;>
-      rcases min_cases (yV₀ e.1.2) (Wmax : ℝ) with ⟨hV, _⟩ | ⟨hV, _⟩ <;>
+    rcases min_cases (yU₀ e.val.1) (Wmax : ℝ) with ⟨hU, _⟩ | ⟨hU, _⟩ <;>
+      rcases min_cases (yV₀ e.val.2) (Wmax : ℝ) with ⟨hV, _⟩ | ⟨hV, _⟩ <;>
       dsimp [yU₁, yV₁] <;> rw [hU, hV] <;> linarith
   have hy₁_opt : IsBipartiteMatchingLPDualOptimal G w yU₁ yV₁ := by
     refine ⟨hy₁_feas, fun yU' yV' hy' ↦ ?_⟩
@@ -1131,7 +1140,7 @@ private lemma diag2Matching_isMatching : bipartiteWitnessComplete2DiagMatching.I
 dual cover `yU = (3, 3), yV = (0, 1)`. -/
 theorem bipartiteWitnessComplete2_primal_dual :
     let w : BipartiteEdge bipartiteWitnessComplete2 → ℝ :=
-      fun e ↦ if e.1.1 = e.1.2 then (if e.1.1 = 0 then 3 else 4) else 2
+      fun e ↦ if e.val.1 = e.val.2 then (if e.val.1 = 0 then 3 else 4) else 2
     let x := matchingIndicator bipartiteWitnessComplete2 bipartiteWitnessComplete2DiagMatching
     let yU : Fin 2 → ℤ := ![3, 3]
     let yV : Fin 2 → ℤ := ![0, 1]

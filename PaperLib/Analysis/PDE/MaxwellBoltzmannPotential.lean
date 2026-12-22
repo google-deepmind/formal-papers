@@ -33,6 +33,12 @@ $\mathcal{E}(\phi) = \frac{1}{2}\int_{\mathbb{R}} (\phi')^2 + \int_{\mathbb{R}} 
   `TauCeti.PDE.bckPotential_le_electrostaticEnergy`,
   `TauCeti.PDE.exp_phi_bounds_of_electrostaticEnergy`, `TauCeti.PDE.cauchyLorentzPotential`:
   one-dimensional Bogomol'nyi energy-to-$L^\infty$ bounds and smooth Cauchy–Lorentz example.
+
+## References
+
+* Young-Pil Choi, Dong-ha Kim, Dowan Koo, Eitan Tadmor, *Critical thresholds in pressureless
+  Euler--Poisson equations with background states*, arXiv:2402.12839 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -312,7 +318,7 @@ theorem sq_div_two_le_bckPotentialPos {z : ℝ} (hz : 0 ≤ z) : z ^ 2 / 2 ≤ b
     (Real.sqrt_le_sqrt (by linarith [sq_div_two_le_maxwellBoltzmannU hr.1]))
 
 private lemma sqrt_exp_eq_exp_div_two (r : ℝ) : √(Real.exp r) = Real.exp (r / 2) := by
-  rw [← Real.sqrt_sq (Real.exp_pos (r / 2)).le, ← Real.exp_nat_mul]; ring_nf
+  rw [← Real.sqrt_sq (Real.exp_pos (r / 2)).le, ← Real.exp_natCast_mul]; ring_nf
 
 /-- Upper quadratic-exponential bound $V_+(z) \le (z^2 / 2) e^{z / 2}$ for $z \ge 0$. -/
 theorem bckPotentialPos_le_sq_div_two_mul_exp {z : ℝ} (hz : 0 ≤ z) :
@@ -534,7 +540,7 @@ theorem sqrt_two_mul_sub_half_le_bckPotentialPosInv {h : ℝ} (hh : 0 ≤ h) :
     nlinarith [mul_le_mul_of_nonneg_right hv (Real.exp_pos (-z / 2)).le]
   have hsqrt_le : √(2 * h) * Real.exp (-z / 4) ≤ z := by
     have hexp_sq : (√(2 * h) * Real.exp (-z / 4)) ^ 2 = 2 * h * Real.exp (-z / 2) := by
-      rw [mul_pow, Real.sq_sqrt (by positivity), ← Real.exp_nat_mul]; ring_nf
+      rw [mul_pow, Real.sq_sqrt (by positivity), ← Real.exp_natCast_mul]; ring_nf
     rw [← Real.sqrt_sq (show 0 ≤ √(2 * h) * Real.exp (-z / 4) by positivity), hexp_sq]
     exact (Real.sqrt_le_sqrt hmul).trans_eq (Real.sqrt_sq hz)
   have hlin := mul_le_mul_of_nonneg_left
@@ -582,7 +588,7 @@ theorem neg_sqrt_two_mul_sub_two_mul_le_bckPotentialNegInv {h : ℝ}
     nlinarith [mul_le_mul_of_nonneg_right hv (Real.exp_pos (-z / 2)).le]
   have hnz_le_exp : -z ≤ √(2 * h) * Real.exp (-z / 4) := by
     have hexp_sq : (√(2 * h) * Real.exp (-z / 4)) ^ 2 = 2 * h * Real.exp (-z / 2) := by
-      rw [mul_pow, Real.sq_sqrt (by positivity), ← Real.exp_nat_mul]; ring_nf
+      rw [mul_pow, Real.sq_sqrt (by positivity), ← Real.exp_natCast_mul]; ring_nf
     calc -z = √((-z) ^ 2) := (Real.sqrt_sq (neg_nonneg.mpr hz_nonpos)).symm
       _ ≤ √(2 * h * Real.exp (-z / 2)) := Real.sqrt_le_sqrt hmul
       _ = √((√(2 * h) * Real.exp (-z / 4)) ^ 2) := by rw [hexp_sq]

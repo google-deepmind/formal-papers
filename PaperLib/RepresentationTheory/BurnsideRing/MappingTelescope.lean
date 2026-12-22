@@ -146,7 +146,7 @@ theorem nontrivial_subringInvPrime (p : ℕ) : Nontrivial (subringInvPrime p) :=
 $x \in \mathbb{Z}[1/p]$, there exists $y \in \mathbb{Z}[1/p]$ such that $p \cdot y = x$. -/
 theorem exists_nsmul_eq_of_subringInvPrime {p : ℕ} (hp : p.Prime) (x : subringInvPrime p) :
     ∃ y : subringInvPrime p, p • y = x := by
-  obtain ⟨a, k, hx⟩ := (mem_subringInvPrime_iff_exists_div_pow hp).mp x.2
+  obtain ⟨a, k, hx⟩ := (mem_subringInvPrime_iff_exists_div_pow hp).mp x.property
   refine ⟨⟨(a : ℚ) / (p : ℚ) ^ (k + 1), div_pow_mem_subringInvPrime hp a (k + 1)⟩, ?_⟩
   ext
   have hpq : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne_zero
@@ -230,7 +230,7 @@ theorem singleCoordToInvPrime_injective {p : ℕ} (hp : p.Prime) (k : ℕ) :
 $\mathbb{Z}[1/p]$. -/
 theorem singleCoordToInvPrime_surjective {p : ℕ} (hp : p.Prime) (x : subringInvPrime p) :
     ∃ k : ℕ, ∃ a : ℤ, singleCoordToInvPrime hp k a = x := by
-  obtain ⟨a, k, hx⟩ := (mem_subringInvPrime_iff_exists_div_pow hp).mp x.2
+  obtain ⟨a, k, hx⟩ := (mem_subringInvPrime_iff_exists_div_pow hp).mp x.property
   exact ⟨k, a, Subtype.ext hx.symm⟩
 
 end Rat
@@ -406,8 +406,8 @@ countable. -/
 theorem countable_of_exact_countable {H E Q : Type*} [AddGroup H] [AddGroup E] [AddGroup Q]
     [Countable H] [Countable Q] (i : H →+ E) (q : E →+ Q)
     (hexact : ∀ x : E, q x = 0 → x ∈ Set.range i) : Countable E := by
-  let sec : Set.range q → E := fun y ↦ Classical.choose y.2
-  have hsec : ∀ y : Set.range q, q (sec y) = y.1 := fun y ↦ Classical.choose_spec y.2
+  let sec : Set.range q → E := fun y ↦ Classical.choose y.property
+  have hsec : ∀ y : Set.range q, q (sec y) = y.val := fun y ↦ Classical.choose_spec y.property
   have hmem : ∀ x : E, x - sec ⟨q x, x, rfl⟩ ∈ Set.range i := fun x ↦
     hexact _ (by rw [map_sub, hsec ⟨q x, x, rfl⟩, sub_self])
   refine Function.Injective.countable (f := fun x : E ↦ (Classical.choose (hmem x), q x)) ?_
@@ -506,8 +506,8 @@ theorem ofBoolSeq_injective (p : ℕ) [hp : Fact p.Prime] :
     · simpa [h1, h2] using dvd_neg.mpr hdvd
     · exact (hk (h1.trans h2.symm)).elim
   have hdvd_nat : p ^ (k + 1) ∣ p ^ k := by exact_mod_cast hdvd_pow
-  exact not_lt_of_ge (Nat.le_of_dvd (pow_pos hp.1.pos k) hdvd_nat)
-    (Nat.pow_lt_pow_right hp.1.one_lt (Nat.lt_succ_self k))
+  exact not_lt_of_ge (Nat.le_of_dvd (pow_pos hp.out.pos k) hdvd_nat)
+    (Nat.pow_lt_pow_right hp.out.one_lt (Nat.lt_succ_self k))
 
 /-- For every prime $p$, the ring of $p$-adic integers $\mathbb{Z}_p^\wedge$ (`ℤ_[p]`) is
 uncountable. -/

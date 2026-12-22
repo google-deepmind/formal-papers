@@ -54,6 +54,11 @@ All manifold charts are modeled on the canonical Euclidean space
 * `Matrix.SpecialUnitaryGroup.connectedSpace_glSpecialUnitary_fin_two`,
   `Matrix.SpecialUnitaryGroup.glSpecialUnitary_fin_two_witness`: connectedness, closedness,
   finite center, and infinitude of `TauCeti.GLSpecialUnitary (Fin 2) ℂ`.
+
+## References
+
+* Lorenzo Mattioli, Adam Sawicki, *On the universality and membership problems for quantum
+  gates*, arXiv:2110.04210 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -223,19 +228,19 @@ private def suEquivLieSubalgebraLinfty :
   toFun X :=
     ⟨(unitsLieAlgebraLieEquiv (R := Matrix N N ℂ)).symm (X : Matrix N N ℂ),
       (unitsLieAlgebraLieEquiv_symm_mem_GLSpecialUnitary_lieSubalgebra_iff
-        (X : Matrix N N ℂ)).mpr (LieAlgebra.Unitary.mem_su.mp X.2)⟩
+        (X : Matrix N N ℂ)).mpr (LieAlgebra.Unitary.mem_su.mp X.property)⟩
   invFun Y := ⟨unitsLieAlgebraLieEquiv (R := Matrix N N ℂ)
     (Y : LeftInvariantDerivation _ _), by
-    have hY := Y.2
-    rw [← (unitsLieAlgebraLieEquiv (R := Matrix N N ℂ)).symm_apply_apply Y.1,
+    have hY := Y.property
+    rw [← (unitsLieAlgebraLieEquiv (R := Matrix N N ℂ)).symm_apply_apply Y.val,
       unitsLieAlgebraLieEquiv_symm_mem_GLSpecialUnitary_lieSubalgebra_iff] at hY
     exact LieAlgebra.Unitary.mem_su.mpr hY⟩
   map_add' _ _ := Subtype.ext (by simp)
   map_smul' _ _ := Subtype.ext (by simp)
   map_lie' {X Y} := Subtype.ext (by
-    change (unitsLieAlgebraLieEquiv (R := Matrix N N ℂ)).symm ⁅(X : Matrix N N ℂ), Y.1⁆ =
-      ⁅(unitsLieAlgebraLieEquiv (R := Matrix N N ℂ)).symm X.1,
-        (unitsLieAlgebraLieEquiv (R := Matrix N N ℂ)).symm Y.1⁆
+    change (unitsLieAlgebraLieEquiv (R := Matrix N N ℂ)).symm ⁅(X : Matrix N N ℂ), Y.val⁆ =
+      ⁅(unitsLieAlgebraLieEquiv (R := Matrix N N ℂ)).symm X.val,
+        (unitsLieAlgebraLieEquiv (R := Matrix N N ℂ)).symm Y.val⁆
     exact (unitsLieAlgebraLieEquiv (R := Matrix N N ℂ)).symm.map_lie _ _)
   left_inv X := Subtype.ext (LieEquiv.apply_symm_apply _ _)
   right_inv Y := Subtype.ext (LieEquiv.symm_apply_apply _ _)
@@ -300,7 +305,7 @@ private def suEquivGLLinftyDerivation :
     finiteDimensional_lieSubalgebraOfSubgroup _
   let eComp := contMDiffMonoidMorphism_lieEquiv_chartedSpaceComp
     (TauCeti.GLSpecialUnitary N ℂ : Subgroup (Matrix N N ℂ)ˣ) (suToEuclideanCLE N)
-  let φ_cont := ContinuousMonoidHom.toContinuousMonoidHom (glLinftyToGL N)
+  let φ_cont := ContinuousMonoidHom.ofClass (glLinftyToGL N)
   let φ_smooth := φ_cont.toContMDiffMonoidMorphism 𝓘(ℝ, E) 𝓘(ℝ, E)
   let Φ_diff := (glLinftyToGL N).toHomeomorph.pullbackDiffeomorph 𝓘(ℝ, E) ∞
   have h_eq : (Φ_diff : _ → _) = φ_smooth := funext fun x ↦ by
@@ -350,7 +355,7 @@ private lemma coe_lieExp_suEquivGLLinftyDerivation (X : LieAlgebra.Unitary.su N)
   let _ : FiniteDimensional ℝ M₁ := finiteDimensional_lieSubalgebraOfSubgroup _
   let eComp := contMDiffMonoidMorphism_lieEquiv_chartedSpaceComp
     (TauCeti.GLSpecialUnitary N ℂ : Subgroup (Matrix N N ℂ)ˣ) (suToEuclideanCLE N)
-  let φ_cont := ContinuousMonoidHom.toContinuousMonoidHom (glLinftyToGL N)
+  let φ_cont := ContinuousMonoidHom.ofClass (glLinftyToGL N)
   let φ_smooth := φ_cont.toContMDiffMonoidMorphism 𝓘(ℝ, E) 𝓘(ℝ, E)
   let Φ_diff := (glLinftyToGL N).toHomeomorph.pullbackDiffeomorph 𝓘(ℝ, E) ∞
   have h_eq : (Φ_diff : _ → _) = φ_smooth := funext fun x ↦ by
@@ -456,16 +461,16 @@ end GLPiInstances
     Matrix.specialUnitaryGroup N ℂ ≃ₜ*
       (TauCeti.GLSpecialUnitary N ℂ : Subgroup (Matrix N N ℂ)ˣ) where
   toFun U := ⟨Unitary.toUnits (Submonoid.inclusion Matrix.specialUnitaryGroup_le_unitaryGroup U),
-    TauCeti.GLSpecialUnitary.mem_iff_mem_specialUnitaryGroup.mpr U.2⟩
+    TauCeti.GLSpecialUnitary.mem_iff_mem_specialUnitaryGroup.mpr U.property⟩
   invFun g := ⟨((g : (Matrix N N ℂ)ˣ) : Matrix N N ℂ),
-    TauCeti.GLSpecialUnitary.mem_iff_mem_specialUnitaryGroup.mp g.2⟩
+    TauCeti.GLSpecialUnitary.mem_iff_mem_specialUnitaryGroup.mp g.property⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext (Units.ext rfl)
   map_mul' _ _ := Subtype.ext (Units.ext rfl)
   continuous_toFun := Continuous.subtype_mk
     (Unitary.continuous_toUnits.comp
       (continuous_inclusion Matrix.specialUnitaryGroup_le_unitaryGroup)) _
-  continuous_invFun := Continuous.subtype_mk (Units.continuous_val.comp continuous_subtype_val) _
+  continuous_invFun := Continuous.subtype_mk (Units.continuous_val.comp continuous_subtypeVal) _
 
 /-- Definitional underlying matrix coercion of `specialUnitaryGroupMulEquivGL`. -/
 theorem specialUnitaryGroupMulEquivGL_def (U : Matrix.specialUnitaryGroup N ℂ) :
@@ -512,7 +517,7 @@ theorem units_conj_mem_su (U : (TauCeti.GLSpecialUnitary N ℂ : Subgroup (Matri
       LieAlgebra.Unitary.su N := by
   have hX' := LieAlgebra.Unitary.mem_su.mp hX
   have hU_unit := Matrix.specialUnitaryGroup_le_unitaryGroup
-    (TauCeti.GLSpecialUnitary.mem_iff_mem_specialUnitaryGroup.mp U.2)
+    (TauCeti.GLSpecialUnitary.mem_iff_mem_specialUnitaryGroup.mp U.property)
   have hmul : (((U : (Matrix N N ℂ)ˣ)⁻¹ : (Matrix N N ℂ)ˣ) : Matrix N N ℂ) *
       ((U : (Matrix N N ℂ)ˣ) : Matrix N N ℂ) = 1 := Units.inv_mul _
   have hU_inv : (((U : (Matrix N N ℂ)ˣ)⁻¹ : (Matrix N N ℂ)ˣ) : Matrix N N ℂ) =
@@ -561,7 +566,7 @@ def suGroupLieEquivGL :
         𝓘(ℝ, EuclideanSpace ℝ (Fin (Module.finrank ℝ (LieAlgebra.Unitary.su N))))
         (TauCeti.GLSpecialUnitary N ℂ : Subgroup (Matrix N N ℂ)ˣ) :=
   let E := EuclideanSpace ℝ (Fin (Module.finrank ℝ (LieAlgebra.Unitary.su N)))
-  let φ_cont := ContinuousMonoidHom.toContinuousMonoidHom (specialUnitaryGroupMulEquivGL N)
+  let φ_cont := ContinuousMonoidHom.ofClass (specialUnitaryGroupMulEquivGL N)
   let φ_smooth := φ_cont.toContMDiffMonoidMorphism 𝓘(ℝ, E) 𝓘(ℝ, E)
   let Φ_diff := (specialUnitaryGroupMulEquivGL N).toHomeomorph.pullbackDiffeomorph 𝓘(ℝ, E) ∞
   have h_eq : (Φ_diff : _ → _) = φ_smooth := funext fun x ↦ by
@@ -577,7 +582,7 @@ theorem suGroupLieEquivGL_apply
     suGroupLieEquivGL N X = ContinuousMonoidHom.lieMap
       (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin (Module.finrank ℝ (LieAlgebra.Unitary.su N)))))
       (I' := 𝓘(ℝ, EuclideanSpace ℝ (Fin (Module.finrank ℝ (LieAlgebra.Unitary.su N)))))
-      (ContinuousMonoidHom.toContinuousMonoidHom (specialUnitaryGroupMulEquivGL N)) X := by
+      (ContinuousMonoidHom.ofClass (specialUnitaryGroupMulEquivGL N)) X := by
   rw [ContinuousMonoidHom.lieMap_def]
   exact lieEquivOfIsLocalDiffeomorphAt_apply _ _ X
 
@@ -590,7 +595,7 @@ private noncomputable def glLinftyLieEquivPi :
         (TauCeti.GLSpecialUnitary N ℂ : Subgroup (Matrix N N ℂ)ˣ) :=
   let E := EuclideanSpace ℝ (Fin (Module.finrank ℝ (LieAlgebra.Unitary.su N)))
   let e_inv := (glPiToLinftyMulEquiv N).symm
-  let φ_cont := ContinuousMonoidHom.toContinuousMonoidHom e_inv
+  let φ_cont := ContinuousMonoidHom.ofClass e_inv
   let φ_smooth := φ_cont.toContMDiffMonoidMorphism 𝓘(ℝ, E) 𝓘(ℝ, E)
   let Φ_diff := ((glPiToLinftyMulEquiv N).toHomeomorph.pullbackDiffeomorph 𝓘(ℝ, E) ∞).symm
   have h_eq : (Φ_diff : _ → _) = φ_smooth := funext fun x ↦ by
@@ -626,7 +631,7 @@ private lemma coe_lieExp_suEquivGLPiDerivation (X : LieAlgebra.Unitary.su N) :
       expPi (X : Matrix N N ℂ) := by
   let E := EuclideanSpace ℝ (Fin (Module.finrank ℝ (LieAlgebra.Unitary.su N)))
   let e_inv := (glPiToLinftyMulEquiv N).symm
-  let φ_cont := ContinuousMonoidHom.toContinuousMonoidHom e_inv
+  let φ_cont := ContinuousMonoidHom.ofClass e_inv
   let φ_smooth := φ_cont.toContMDiffMonoidMorphism 𝓘(ℝ, E) 𝓘(ℝ, E)
   let Z_lin := suEquivGLLinftyDerivation N X
   let Z_pi := suEquivGLPiDerivation N X
@@ -658,7 +663,7 @@ theorem coe_lieExp_suEquivLeftInvariantDerivation (X : LieAlgebra.Unitary.su N) 
       Matrix.specialUnitaryGroup N ℂ) : Matrix N N ℂ) =
       NormedSpace.exp (X : Matrix N N ℂ) := by
   let E := EuclideanSpace ℝ (Fin (Module.finrank ℝ (LieAlgebra.Unitary.su N)))
-  let φ_cont := ContinuousMonoidHom.toContinuousMonoidHom (specialUnitaryGroupMulEquivGL N)
+  let φ_cont := ContinuousMonoidHom.ofClass (specialUnitaryGroupMulEquivGL N)
   let φ_smooth := φ_cont.toContMDiffMonoidMorphism 𝓘(ℝ, E) 𝓘(ℝ, E)
   let Z := suEquivLeftInvariantDerivation N X
   have hZ : _root_.lieMap φ_smooth Z = suEquivGLPiDerivation N X := by
@@ -684,7 +689,7 @@ theorem Ad_suEquivLeftInvariantDerivation (U : Matrix.specialUnitaryGroup N ℂ)
         (suEquivLeftInvariantDerivation N X) =
       suEquivLeftInvariantDerivation N ⟨(U : Matrix N N ℂ) * (X : Matrix N N ℂ) *
         ((U⁻¹ : Matrix.specialUnitaryGroup N ℂ) : Matrix N N ℂ),
-        specialUnitaryGroup_conj_mem_su N U X.2⟩ := by
+        specialUnitaryGroup_conj_mem_su N U X.property⟩ := by
   let E := EuclideanSpace ℝ (Fin (Module.finrank ℝ (LieAlgebra.Unitary.su N)))
   let _ : T2Space (Matrix.specialUnitaryGroup N ℂ) := inferInstance
   apply oneParameterSubgroup_injective (I := 𝓘(ℝ, E)) (G := Matrix.specialUnitaryGroup N ℂ)
@@ -696,7 +701,7 @@ theorem Ad_suEquivLeftInvariantDerivation (U : Matrix.specialUnitaryGroup N ℂ)
   let Xconj : LieAlgebra.Unitary.su N :=
     ⟨(U : Matrix N N ℂ) * (X : Matrix N N ℂ) *
       ((U⁻¹ : Matrix.specialUnitaryGroup N ℂ) : Matrix N N ℂ),
-      specialUnitaryGroup_conj_mem_su N U X.2⟩
+      specialUnitaryGroup_conj_mem_su N U X.property⟩
   rw [hs1, ← conj_lieExp (I := 𝓘(ℝ, E))]
   ext i j
   change (((U * lieExp (I := 𝓘(ℝ, E))
@@ -745,7 +750,7 @@ private local instance instPathConnectedSpaceSpecialUnitaryFinTwo :
   obtain ⟨u, hu⟩ := isConj_iff.mp hconj.symm
   exact ⟨{ toFun := fun t ↦ u * TauCeti.SU2.torusExp ((t : ℝ) * θ) * u⁻¹
            continuous_toFun := (continuous_const.mul (TauCeti.SU2.continuous_torusExp.comp
-             (continuous_subtype_val.mul continuous_const))).mul continuous_const
+             (continuous_subtypeVal.mul continuous_const))).mul continuous_const
            source' := by simp, target' := by simpa using hu }, fun _ ↦ Set.mem_univ _⟩
 
 /-- `TauCeti.GLSpecialUnitary (Fin 2) ℂ` is connected. -/
@@ -788,9 +793,9 @@ theorem glSpecialUnitary_fin_two_witness :
       (G := (TauCeti.GLSpecialUnitary (Fin 2) ℂ : Subgroup (Matrix (Fin 2) (Fin 2) ℂ)ˣ)) hcenter
   · have _ : Infinite (Set.Ioo (0 : ℝ) 1) := (Set.Ioo_infinite zero_lt_one).to_subtype
     refine Infinite.of_injective (fun t : Set.Ioo (0 : ℝ) 1 ↦
-      specialUnitaryGroupMulEquivGL (Fin 2) (TauCeti.SU2.torusExp t.1)) fun a b hab ↦ ?_
+      specialUnitaryGroupMulEquivGL (Fin 2) (TauCeti.SU2.torusExp t.val)) fun a b hab ↦ ?_
     have htor := (specialUnitaryGroupMulEquivGL (Fin 2)).injective hab
-    have hsub : TauCeti.SU2.torusExp (a.1 - b.1) = 1 := by
+    have hsub : TauCeti.SU2.torusExp (a.val - b.val) = 1 := by
       rw [sub_eq_add_neg, TauCeti.SU2.torusExp_add, TauCeti.SU2.torusExp_neg, htor, mul_inv_cancel]
     obtain ⟨n, hn⟩ := TauCeti.SU2.torusExp_eq_one_iff.mp hsub
     have hn0 : n = 0 := by
@@ -798,9 +803,9 @@ theorem glSpecialUnitary_fin_two_witness :
       have hpi : (1 : ℝ) < 2 * Real.pi := by linarith [Real.two_le_pi]
       rcases lt_or_gt_of_ne hn_ne with hlt | hgt
       · have hn_le : (n : ℝ) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt hlt
-        nlinarith [a.2.1, a.2.2, b.2.1, b.2.2]
+        nlinarith [a.property.1, a.property.2, b.property.1, b.property.2]
       · have hn_ge : (1 : ℝ) ≤ n := by exact_mod_cast hgt
-        nlinarith [a.2.1, a.2.2, b.2.1, b.2.2]
+        nlinarith [a.property.1, a.property.2, b.property.1, b.property.2]
     exact Subtype.ext (sub_eq_zero.mp (by rw [hn, hn0, Int.cast_zero, zero_mul]))
 
 end FinTwoWitness

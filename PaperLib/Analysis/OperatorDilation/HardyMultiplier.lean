@@ -448,9 +448,9 @@ theorem isBeurlingQuotientModule_of_exists_inner {E₁ : Type w} [NormedAddCommG
     j.isometry.isUniformInducing.isComplete_range.isClosed.completeSpace_coe
   let e : E₁ ≃ₗᵢ[ℂ] E₁' :=
     { toFun := fun x ↦ ⟨j x, ⟨x, rfl⟩⟩
-      invFun := fun y ↦ Classical.choose y.2
+      invFun := fun y ↦ Classical.choose y.property
       left_inv := fun x ↦ j.injective (Classical.choose_spec (⟨x, rfl⟩ : j x ∈ E₁'))
-      right_inv := fun y ↦ Subtype.ext (Classical.choose_spec y.2)
+      right_inv := fun y ↦ Subtype.ext (Classical.choose_spec y.property)
       map_add' := fun x y ↦ Subtype.ext (map_add j x y)
       map_smul' := fun c x ↦ Subtype.ext (map_smul j c x)
       norm_map' := fun x ↦ j.norm_map x }
@@ -502,7 +502,8 @@ private lemma wandering_orthogonalFamily {H : Type*} [NormedAddCommGroup H]
   classical
   obtain ⟨hR_comm, -⟩ := OperatorDilation.isDoublyCommuting_iff.mp hdc
   have hker : ∀ (u : Estar) (i : ι), ((R i)†) (u : H) = 0 := fun u i ↦
-    LinearMap.mem_ker.mp ((Submodule.mem_iInf _).mp ((SetLike.ext_iff.mp hEstar u.1).mp u.2) i)
+    LinearMap.mem_ker.mp
+      ((Submodule.mem_iInf _).mp ((SetLike.ext_iff.mp hEstar u.val).mp u.property) i)
   have hV_orth_aux : ∀ {α β : ι →₀ ℕ}, α ⊓ β = 0 → β ≠ 0 → ∀ (u v : Estar),
       ⟪wanderingMap hR_iso hdc Estar α u, wanderingMap hR_iso hdc Estar β v⟫_ℂ = 0 := by
     intro α β hdisj hβne u v
@@ -514,18 +515,18 @@ private lemma wandering_orthogonalFamily {H : Type*} [NormedAddCommGroup H]
       have h0 : (α ⊓ β) j = 0 := by rw [hdisj]; rfl
       simp only [Finsupp.inf_apply] at h0; omega
     have hdisj_j : Finsupp.single j 1 ⊓ α = 0 := by
-      ext k; simp only [Finsupp.inf_apply, Finsupp.coe_zero, Pi.zero_apply]
+      ext k; simp only [Finsupp.inf_apply, FunLike.coe_zero, Pi.zero_apply]
       by_cases hkj : k = j
       · subst hkj; simp [hαj]
       · rw [Finsupp.single_eq_of_ne hkj]; simp
-    have hcomm_j : ((R j)†) (OperatorDilation.monomialOp R α u.1) =
-        OperatorDilation.monomialOp R α (((R j)†) u.1) := by
+    have hcomm_j : ((R j)†) (OperatorDilation.monomialOp R α u.val) =
+        OperatorDilation.monomialOp R α (((R j)†) u.val) := by
       have hc : ((R j)†) ∘L OperatorDilation.monomialOp R α =
           OperatorDilation.monomialOp R α ∘L ((R j)†) := by
         simpa only [OperatorDilation.monomialOp_single_one] using
           OperatorDilation.monomialOp_comm_adjoint_of_disjoint hdc hdisj_j
-      exact congrArg (fun A : H →L[ℂ] H ↦ A u.1) hc
-    change ⟪OperatorDilation.monomialOp R α u.1, OperatorDilation.monomialOp R β v.1⟫_ℂ = 0
+      exact congrArg (fun A : H →L[ℂ] H ↦ A u.val) hc
+    change ⟪OperatorDilation.monomialOp R α u.val, OperatorDilation.monomialOp R β v.val⟫_ℂ = 0
     rw [hβsplit, OperatorDilation.monomialOp_add hR_comm, OperatorDilation.monomialOp_single_one,
       comp_apply, ← adjoint_inner_left (R j), hcomm_j, hker u j, map_zero, inner_zero_left]
   intro α β hab u v
@@ -537,12 +538,12 @@ private lemma wandering_orthogonalFamily {H : Type*} [NormedAddCommGroup H]
     (isometry_iff_adjoint_comp_self _).mp (OperatorDilation.isometry_monomialOp hR_comm hR_iso γ)
   have hred : ⟪wanderingMap hR_iso hdc Estar α u, wanderingMap hR_iso hdc Estar β v⟫_ℂ =
       ⟪wanderingMap hR_iso hdc Estar α' u, wanderingMap hR_iso hdc Estar β' v⟫_ℂ := by
-    change ⟪OperatorDilation.monomialOp R α u.1, OperatorDilation.monomialOp R β v.1⟫_ℂ = _
+    change ⟪OperatorDilation.monomialOp R α u.val, OperatorDilation.monomialOp R β v.val⟫_ℂ = _
     rw [hα, hβ, OperatorDilation.monomialOp_add hR_comm, OperatorDilation.monomialOp_add hR_comm,
       comp_apply, comp_apply, ← adjoint_inner_left,
       show ((OperatorDilation.monomialOp R γ)†) (OperatorDilation.monomialOp R γ
-        (OperatorDilation.monomialOp R α' u.1)) = OperatorDilation.monomialOp R α' u.1 from
-        congrArg (fun A : H →L[ℂ] H ↦ A (OperatorDilation.monomialOp R α' u.1)) hγ_iso]; rfl
+        (OperatorDilation.monomialOp R α' u.val)) = OperatorDilation.monomialOp R α' u.val from
+        congrArg (fun A : H →L[ℂ] H ↦ A (OperatorDilation.monomialOp R α' u.val)) hγ_iso]; rfl
   rw [hred]
   by_cases hβ' : β' = 0
   · have hα' : α' ≠ 0 := fun h0 ↦ hab (by rw [hα, hβ, h0, hβ'])
@@ -563,7 +564,8 @@ private lemma wandering_isometry_intertwine {H : Type*} [NormedAddCommGroup H]
   classical
   obtain ⟨hR_comm, -⟩ := OperatorDilation.isDoublyCommuting_iff.mp hdc
   have hker : ∀ (u : Estar) (i : ι), ((R i)†) (u : H) = 0 := fun u i ↦
-    LinearMap.mem_ker.mp ((Submodule.mem_iInf _).mp ((SetLike.ext_iff.mp hEstar u.1).mp u.2) i)
+    LinearMap.mem_ker.mp
+      ((Submodule.mem_iInf _).mp ((SetLike.ext_iff.mp hEstar u.val).mp u.property) i)
   have hM₀_mono : ∀ (α : ι →₀ ℕ) (u : Estar),
       hV_orth.linearIsometry (monomialVec ι α u) = OperatorDilation.monomialOp R α (u : H) :=
     fun α u ↦ by rw [monomialVec_def]; exact hV_orth.linearIsometry_apply_single u
@@ -582,18 +584,18 @@ private lemma wandering_isometry_intertwine {H : Type*} [NormedAddCommGroup H]
       have hα : α = Finsupp.single i 1 + (α - Finsupp.single i 1) := by
         rw [add_comm, tsub_add_cancel_of_le (Finsupp.single_le_iff.mpr hαi)]
       have hRi : (R i)† ∘L R i = 1 := (isometry_iff_adjoint_comp_self (R i)).mp (hR_iso i)
-      have hstep : OperatorDilation.monomialOp R α u.1 =
-          R i (OperatorDilation.monomialOp R (α - Finsupp.single i 1) u.1) := by
+      have hstep : OperatorDilation.monomialOp R α u.val =
+          R i (OperatorDilation.monomialOp R (α - Finsupp.single i 1) u.val) := by
         have := OperatorDilation.monomialOp_add hR_comm (Finsupp.single i 1)
           (α - Finsupp.single i 1)
         rw [← hα, OperatorDilation.monomialOp_single_one] at this
-        exact congrArg (fun A : H →L[ℂ] H ↦ A u.1) this
+        exact congrArg (fun A : H →L[ℂ] H ↦ A u.val) this
       rw [hstep]
       exact congrArg (fun A : H →L[ℂ] H ↦
-        A (OperatorDilation.monomialOp R (α - Finsupp.single i 1) u.1)) hRi
+        A (OperatorDilation.monomialOp R (α - Finsupp.single i 1) u.val)) hRi
     · simp only [hαi, ↓reduceIte, map_zero]
       have hdisj : Finsupp.single i 1 ⊓ α = 0 := by
-        ext k; simp only [Finsupp.inf_apply, Finsupp.coe_zero, Pi.zero_apply]
+        ext k; simp only [Finsupp.inf_apply, FunLike.coe_zero, Pi.zero_apply]
         by_cases hki : k = i
         · subst hki; simp; omega
         · rw [Finsupp.single_eq_of_ne hki]; simp
@@ -601,9 +603,9 @@ private lemma wandering_isometry_intertwine {H : Type*} [NormedAddCommGroup H]
           OperatorDilation.monomialOp R α ∘L ((R i)†) := by
         simpa only [OperatorDilation.monomialOp_single_one] using
           OperatorDilation.monomialOp_comm_adjoint_of_disjoint hdc hdisj
-      rw [show ((R i)†) (OperatorDilation.monomialOp R α u.1) =
-          OperatorDilation.monomialOp R α (((R i)†) u.1) from
-        congrArg (fun A : H →L[ℂ] H ↦ A u.1) hcomm_i, hker u i, map_zero]
+      rw [show ((R i)†) (OperatorDilation.monomialOp R α u.val) =
+          OperatorDilation.monomialOp R α (((R i)†) u.val) from
+        congrArg (fun A : H →L[ℂ] H ↦ A u.val) hcomm_i, hker u i, map_zero]
 
 omit [CompleteSpace E] in
 private lemma eq_zero_of_doublyCommuting_trivial_wandering {H : Type*} [NormedAddCommGroup H]
@@ -660,7 +662,7 @@ private lemma eq_zero_of_doublyCommuting_trivial_wandering {H : Type*} [NormedAd
   have hmin : ∀ (h : H) (γ : ι →₀ ℕ), γ.sum (fun _ n ↦ n) < d → ιH h γ = 0 := fun h γ hlt ↦ by
     by_contra hne0; exact Nat.find_min hex hlt ⟨h, γ, rfl, hne0⟩
   have hQi_coeff : ∀ (i : ι) (h : H), ιH ((1 - T i ∘L (T i)†) h) β = ιH h β := fun i h ↦ by
-    rw [sub_apply, one_apply_eq_self, comp_apply, map_sub, hT_int i, lp.coeFn_sub, Pi.sub_apply,
+    rw [sub_apply, one_apply_eq_self, comp_apply, map_sub, hT_int i, FunLike.coe_sub, Pi.sub_apply,
       coordShift_apply_coe]
     by_cases hbi : 1 ≤ β i
     · rw [ite_eq_left hbi, hmin (((T i)†) h) (β - Finsupp.single i 1)
@@ -727,22 +729,23 @@ private lemma exists_wandering_isometry_of_doublyCommuting {H : Type*} [NormedAd
   have hT_dc : OperatorDilation.IsDoublyCommuting T :=
     OperatorDilation.isDoublyCommuting_iff.mpr
       ⟨fun i j ↦ ContinuousLinearMap.ext fun x ↦ Subtype.ext <|
-          congrArg (fun A : H →L[ℂ] H ↦ A x.1) (hR_comm i j),
+          congrArg (fun A : H →L[ℂ] H ↦ A x.val) (hR_comm i j),
        fun i j hij ↦ ContinuousLinearMap.ext fun x ↦ Subtype.ext <| by
           simp only [comp_apply, hT_adj, coe_restrict_apply]
-          exact congrArg (fun A : H →L[ℂ] H ↦ A x.1) (hR_dc i j hij)⟩
+          exact congrArg (fun A : H →L[ℂ] H ↦ A x.val) (hR_dc i j hij)⟩
   have hT_ker : ∀ x : S₁, (∀ i, ((T i)†) x = 0) → x = 0 := fun x hx ↦ by
-    have hxE : x.1 ∈ Estar := (Submodule.mem_iInf _).mpr fun i ↦
+    have hxE : x.val ∈ Estar := (Submodule.mem_iInf _).mpr fun i ↦
       LinearMap.mem_ker.mpr (by simpa [hT_adj i] using congrArg Subtype.val (hx i))
-    have hxS₀ : x.1 ∈ S₀ := ⟨constVec ι ⟨x.1, hxE⟩, by
-      change hV_orth.linearIsometry (monomialVec ι 0 ⟨x.1, hxE⟩) = x.1
+    have hxS₀ : x.val ∈ S₀ := ⟨constVec ι ⟨x.val, hxE⟩, by
+      change hV_orth.linearIsometry (monomialVec ι 0 ⟨x.val, hxE⟩) = x.val
       rw [monomialVec_def, hV_orth.linearIsometry_apply_single]
-      change OperatorDilation.monomialOp R 0 x.1 = x.1
+      change OperatorDilation.monomialOp R 0 x.val = x.val
       rw [OperatorDilation.monomialOp_zero]; rfl⟩
-    exact Subtype.ext (inner_self_eq_zero.mp ((Submodule.mem_orthogonal' S₀ _).mp x.2 _ hxS₀))
+    exact Subtype.ext
+      (inner_self_eq_zero.mp ((Submodule.mem_orthogonal' S₀ _).mp x.property _ hxS₀))
   have hS₁_bot : S₁ = ⊥ := (Submodule.eq_bot_iff _).mpr fun x hx ↦
     congrArg Subtype.val (eq_zero_of_doublyCommuting_trivial_wandering (ιH.comp S₁.subtypeₗᵢ)
-      (fun i y ↦ hιH i y.1) hT_dc hT_ker ⟨x, hx⟩)
+      (fun i y ↦ hιH i y.val) hT_dc hT_ker ⟨x, hx⟩)
   have hS₀_top : S₀ = ⊤ := by
     rw [← S₀.orthogonal_orthogonal, show S₀ᗮ = S₁ from rfl, hS₁_bot,
       Submodule.bot_orthogonal_eq_top]
@@ -755,7 +758,7 @@ private lemma submodule_eq_range_subtypeL_comp {V W : Type*} [NormedAddCommGroup
     S = LinearMap.range (S.subtypeL ∘L L).toLinearMap := by
   ext x; constructor
   · intro hx; obtain ⟨v, hv⟩ := hL ⟨x, hx⟩; exact ⟨v, congrArg Subtype.val hv⟩
-  · rintro ⟨v, rfl⟩; exact (L v).2
+  · rintro ⟨v, rfl⟩; exact (L v).property
 
 /-- **Mandrekar / Dan–Guo / Sarkar–Wick / Olofsson characterization of Beurling quotient modules.**
 A quotient module `Q` of `HardySpace ι E` is a Beurling quotient module if and only if the
@@ -772,8 +775,8 @@ theorem isBeurlingQuotientModule_iff_isDoublyCommuting_orthogonal
     have hint := (exists_isBoundedHolomorphic_isMultiplier_iff_intertwine M).mpr ⟨Φ, hΦ, hmult⟩
     have hmem_range : ∀ f : HardySpace ι E₁, M f ∈ Qᗮ := fun f ↦ by
       rw [hrange]; exact LinearMap.mem_range_self M.toLinearMap f
-    have hex_pre : ∀ y : Qᗮ, ∃ f : HardySpace ι E₁, M f = y.1 := fun y ↦
-      (SetLike.ext_iff.mp hrange y.1).mp y.2
+    have hex_pre : ∀ y : Qᗮ, ∃ f : HardySpace ι E₁, M f = y.val := fun y ↦
+      (SetLike.ext_iff.mp hrange y.val).mp y.property
     let U : HardySpace ι E₁ ≃ₗᵢ[ℂ] Qᗮ :=
       { toFun := fun f ↦ ⟨M f, hmem_range f⟩
         invFun := fun y ↦ Classical.choose (hex_pre y)
@@ -784,7 +787,7 @@ theorem isBeurlingQuotientModule_iff_isDoublyCommuting_orthogonal
         norm_map' := fun f ↦ hM.norm_map_of_map_zero (map_zero M) f }
     have hconj : R = fun i ↦ U.conjStarAlgEquiv (coordShift ι E₁ i) := by
       funext i; refine ContinuousLinearMap.ext fun y ↦ Subtype.ext ?_
-      change coordShift ι E i y.1 = M (coordShift ι E₁ i (U.symm y))
+      change coordShift ι E i y.val = M (coordShift ι E₁ i (U.symm y))
       rw [show M (coordShift ι E₁ i (U.symm y)) = coordShift ι E i (M (U.symm y)) from
         congrArg (fun A : HardySpace ι E₁ →L[ℂ] HardySpace ι E ↦ A (U.symm y)) (hint i)]
       exact congrArg (coordShift ι E i) (congrArg Subtype.val (U.apply_symm_apply y)).symm
@@ -904,7 +907,7 @@ private lemma splitMultiIndexEquiv_symm_single_inl (e : ι ≃ ι₁ ⊕ ι₂) 
       · rw [Finsupp.single_eq_of_ne h,
           Finsupp.single_eq_of_ne (fun h' ↦ h (Sum.inl.inj (e.symm.injective h')))])
     (fun j₂ ↦ by
-      rw [splitMultiIndexEquiv_symm_apply_inr, Finsupp.coe_zero, Pi.zero_apply,
+      rw [splitMultiIndexEquiv_symm_apply_inr, FunLike.coe_zero, Pi.zero_apply,
         Finsupp.single_eq_of_ne (fun h' ↦ Sum.inr_ne_inl (e.symm.injective h'))])
 
 private lemma splitMultiIndexEquiv_symm_single_inr (e : ι ≃ ι₁ ⊕ ι₂) (i₂ : ι₂) (n : ℕ) :
@@ -912,7 +915,7 @@ private lemma splitMultiIndexEquiv_symm_single_inr (e : ι ≃ ι₁ ⊕ ι₂) 
       Finsupp.single (e.symm (Sum.inr i₂)) n :=
   splitMultiIndexEquiv_symm_ext e
     (fun j₁ ↦ by
-      rw [splitMultiIndexEquiv_symm_apply_inl, Finsupp.coe_zero, Pi.zero_apply,
+      rw [splitMultiIndexEquiv_symm_apply_inl, FunLike.coe_zero, Pi.zero_apply,
         Finsupp.single_eq_of_ne (fun h' ↦ Sum.inl_ne_inr (e.symm.injective h'))])
     (fun j₂ ↦ by
       rw [splitMultiIndexEquiv_symm_apply_inr]
@@ -1299,7 +1302,7 @@ private lemma degLeOneSubmodule_isQuotientModule : IsQuotientModule degLeOneSubm
       isClosed_singleton.preimage (lp.evalCLM ℂ (fun _ : Fin 2 →₀ ℕ ↦ ℂ) 2 γ).continuous
   · rw [coordShift_adjoint_apply_coe]
     refine hf _ ?_
-    simp only [Finsupp.add_apply]
+    simp only [add_apply]
     omega
 
 private lemma not_doublyCommuting_of_witness {ι : Type*} {H : Type*} [NormedAddCommGroup H]
@@ -1330,13 +1333,13 @@ private lemma not_beurling_of_monomial_witness {ι : Type*} {E : Type*} [NormedA
     (x := (⟨monomialVec ι α e, hα⟩ : Qᗮ)) (y := (⟨monomialVec ι β e, hβ⟩ : Qᗮ))
     (fun w ↦ ?_) ?_ hdc
   · rw [Submodule.coe_inner, coe_restrict_apply]
-    change ⟪monomialVec ι α e, coordShift ι E j w.1⟫_ℂ = 0
+    change ⟪monomialVec ι α e, coordShift ι E j w.val⟫_ℂ = 0
     have hαj : 1 ≤ α j := by simp [α]
     have hsub : α - Finsupp.single j 1 = Finsupp.single i 1 := by
       simp [α, add_tsub_cancel_right]
     rw [inner_monomialVec_left, coordShift_apply_coe, ite_eq_left hαj, hsub,
       ← inner_monomialVec_left]
-    exact (Submodule.mem_orthogonal Q _).mp w.2 _ h1
+    exact (Submodule.mem_orthogonal Q _).mp w.property _ h1
   · rw [Submodule.coe_inner, coe_restrict_apply, coe_restrict_apply]
     change ⟪coordShift ι E i (monomialVec ι α e), coordShift ι E j (monomialVec ι β e)⟫_ℂ ≠ 0
     have hidx : α + Finsupp.single i 1 = β + Finsupp.single j 1 := by

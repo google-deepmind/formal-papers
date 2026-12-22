@@ -543,15 +543,15 @@ theorem ofConvexSubgroup_mono {H₁ H₂ : TauCeti.ConvexSubgroup (A.ValueGroup)
 inclusion). -/
 noncomputable def overringOrderIsoConvexSubgroup :
     {S : ValuationSubring K // A ≤ S} ≃o TauCeti.ConvexSubgroup (A.ValueGroup)ˣ where
-  toFun S := A.convexSubgroupOfLE S.1 S.2
+  toFun S := A.convexSubgroupOfLE S.val S.property
   invFun H := ⟨A.ofConvexSubgroup H, A.le_ofConvexSubgroup H⟩
-  left_inv S := Subtype.ext (A.ofConvexSubgroup_convexSubgroupOfLE S.1 S.2)
+  left_inv S := Subtype.ext (A.ofConvexSubgroup_convexSubgroupOfLE S.val S.property)
   right_inv H := A.convexSubgroupOfLE_ofConvexSubgroup H
   map_rel_iff' {S₁ S₂} := by
     constructor
     · intro h
-      have hle : A.ofConvexSubgroup (A.convexSubgroupOfLE S₁.1 S₁.2) ≤
-          A.ofConvexSubgroup (A.convexSubgroupOfLE S₂.1 S₂.2) :=
+      have hle : A.ofConvexSubgroup (A.convexSubgroupOfLE S₁.val S₁.property) ≤
+          A.ofConvexSubgroup (A.convexSubgroupOfLE S₂.val S₂.property) :=
         A.ofConvexSubgroup_mono h
       rwa [A.ofConvexSubgroup_convexSubgroupOfLE, A.ofConvexSubgroup_convexSubgroupOfLE] at hle
     · exact fun h ↦ A.convexSubgroupOfLE_mono h
@@ -559,7 +559,7 @@ noncomputable def overringOrderIsoConvexSubgroup :
 /-- Evaluation of `A.overringOrderIsoConvexSubgroup` on a valuation overring `S ≥ A`. -/
 @[simp]
 theorem overringOrderIsoConvexSubgroup_apply (S : {S : ValuationSubring K // A ≤ S}) :
-    A.overringOrderIsoConvexSubgroup S = A.convexSubgroupOfLE S.1 S.2 := by
+    A.overringOrderIsoConvexSubgroup S = A.convexSubgroupOfLE S.val S.property := by
   rfl
 
 /-- Evaluation of the inverse of `A.overringOrderIsoConvexSubgroup` on a convex subgroup `H`. -/

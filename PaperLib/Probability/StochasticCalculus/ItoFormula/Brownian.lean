@@ -1,7 +1,9 @@
 module
 
 public import PaperLib.Probability.StochasticCalculus.ItoFormula.Pathwise
-public import TauCeti.Probability.BrownianMotion.QuadraticVariation
+public import TauCeti.Probability.BrownianMotion.QuadraticVariation.Basic
+public import TauCeti.Probability.BrownianMotion.QuadraticVariation.Directional
+public import TauCeti.Probability.BrownianMotion.QuadraticVariation.Uniform
 
 import PaperLib.Probability.FunctionalLimit.Donsker
 import TauCeti.Probability.Moments.Chebyshev
@@ -69,26 +71,27 @@ private lemma exists_strictMono_ae_forall_countable {Ω α : Type*} [MeasurableS
       ((h (e k)).comp hψ.tendsto_atTop).exists_seq_tendsto_ae
     let Ψ : ℕ → {ψ : ℕ → ℕ // StrictMono ψ} :=
       Nat.rec ⟨id, strictMono_id⟩ fun k prev ↦
-        ⟨prev.1 ∘ (hstep k prev.1 prev.2).choose,
-          prev.2.comp (hstep k prev.1 prev.2).choose_spec.1⟩
+        ⟨prev.val ∘ (hstep k prev.val prev.property).choose,
+          prev.property.comp (hstep k prev.val prev.property).choose_spec.1⟩
     have hΨ_succ (k m : ℕ) :
-        (Ψ (k + 1)).1 m = (Ψ k).1 ((hstep k (Ψ k).1 (Ψ k).2).choose m) := rfl
-    let φ : ℕ → ℕ := fun m ↦ (Ψ m).1 m
+        (Ψ (k + 1)).val m = (Ψ k).val ((hstep k (Ψ k).val (Ψ k).property).choose m) := rfl
+    let φ : ℕ → ℕ := fun m ↦ (Ψ m).val m
     have hφ : StrictMono φ := strictMono_nat_of_lt_succ fun m ↦ by
-      have hχ := (hstep m (Ψ m).1 (Ψ m).2).choose_spec.1
-      rw [show φ (m + 1) = (Ψ (m + 1)).1 (m + 1) from rfl, hΨ_succ]
-      exact (Ψ m).2 ((Nat.lt_succ_self m).trans_le (hχ.id_le (m + 1)))
-    have hfactor : ∀ ⦃j m : ℕ⦄, j ≤ m → ∀ x : ℕ, ∃ r ≥ x, (Ψ m).1 x = (Ψ j).1 r := by
+      have hχ := (hstep m (Ψ m).val (Ψ m).property).choose_spec.1
+      rw [show φ (m + 1) = (Ψ (m + 1)).val (m + 1) from rfl, hΨ_succ]
+      exact (Ψ m).property ((Nat.lt_succ_self m).trans_le (hχ.id_le (m + 1)))
+    have hfactor : ∀ ⦃j m : ℕ⦄, j ≤ m → ∀ x : ℕ, ∃ r ≥ x, (Ψ m).val x = (Ψ j).val r := by
       intro j m hjm; induction hjm with
       | refl => exact fun x ↦ ⟨x, le_rfl, rfl⟩
       | @step m _ ih =>
-        intro x; have hχ := (hstep m (Ψ m).1 (Ψ m).2).choose_spec.1
-        obtain ⟨r, hr, heq⟩ := ih ((hstep m (Ψ m).1 (Ψ m).2).choose x)
+        intro x; have hχ := (hstep m (Ψ m).val (Ψ m).property).choose_spec.1
+        obtain ⟨r, hr, heq⟩ := ih ((hstep m (Ψ m).val (Ψ m).property).choose x)
         exact ⟨r, (hχ.id_le x).trans hr, (hΨ_succ m x).trans heq⟩
     refine ⟨φ, hφ, ?_⟩
-    filter_upwards [ae_all_iff.mpr fun k ↦ (hstep k (Ψ k).1 (Ψ k).2).choose_spec.2] with ω hω q
+    filter_upwards [ae_all_iff.mpr fun k ↦ (hstep k (Ψ k).val
+        (Ψ k).property).choose_spec.2] with ω hω q
     obtain ⟨k, rfl⟩ := he q
-    have hex (m : ℕ) : ∃ r : ℕ, k + 1 ≤ m → m ≤ r ∧ φ m = (Ψ (k + 1)).1 r := by
+    have hex (m : ℕ) : ∃ r : ℕ, k + 1 ≤ m → m ≤ r ∧ φ m = (Ψ (k + 1)).val r := by
       by_cases hkm : k + 1 ≤ m
       · obtain ⟨r, hr, heq⟩ := hfactor hkm m; exact ⟨r, fun _ ↦ ⟨hr, heq⟩⟩
       · exact ⟨0, fun hc ↦ absurd hc hkm⟩
@@ -248,12 +251,12 @@ theorem IsBrownianReal.exists_strictMono_ae_hasPathwiseQuadVarAlong
       (fun m i ↦ clipped_grid_mesh (hgrid_mono m) (hmesh m) u i) hδ
     rwa [NNReal.coe_zero, sub_zero] at htm
   let uOf (idx : Unit ⊕ {q : ℚ // (q : ℝ) ∈ Icc 0 (T : ℝ)}) : ℝ≥0 :=
-    idx.elim (fun _ ↦ T) fun q ↦ ⟨q.1, q.2.1⟩
+    idx.elim (fun _ ↦ T) fun q ↦ ⟨q.val, q.property.1⟩
   obtain ⟨φ, hφ, hae⟩ := exists_strictMono_ae_forall_countable (P := P)
     (f := fun idx m ↦ TauCeti.Probability.quadraticSum W (fun i ↦ min (grid m i) (uOf idx)))
     (g := fun idx _ ↦ (uOf idx : ℝ))
     (fun idx ↦ hclip_prob (uOf idx)
-      (idx.casesOn (fun _ ↦ le_rfl) fun q ↦ NNReal.coe_le_coe.mp q.2.2))
+      (idx.casesOn (fun _ ↦ le_rfl) fun q ↦ NNReal.coe_le_coe.mp q.property.2))
   refine ⟨φ, hφ, ?_⟩
   filter_upwards [hW.cont, hae] with ω hcont hω
   have hω_T := hω (.inl ())
@@ -338,7 +341,7 @@ private lemma ae_tendsto_of_geometric_integral_sq
     have hε : 0 < ε := by positivity
     let s (m : ℕ) : Set Ω := {ω | ε ≤ |Z m ω|}
     have hs_le (m : ℕ) : P (s m) ≤ ENNReal.ofReal ((C / ε ^ 2) * (1 / 2 : ℝ) ^ m) := by
-      have hm := TauCeti.meas_ge_le_integral_norm_sq_div_sq (hZ m).norm.integrable_sq hε
+      have hm := TauCeti.meas_ge_le_integral_sq_div_sq (hZ m).norm.integrable_sq hε
       simp only [Real.norm_eq_abs, sq_abs] at hm
       exact hm.trans (ENNReal.ofReal_le_ofReal
         ((div_le_div_of_nonneg_right (hbound m) (sq_nonneg ε)).trans_eq (by ring)))
@@ -395,9 +398,9 @@ theorem exists_hasPathwiseQuadVarAlong_id_uniformGrid_one :
     filter_upwards [ae_tendsto_of_geometric_integral_sq hZ_lp (by norm_num) hZ_bd] with ω hω
     simpa [Z] using hω.add_const (u : ℝ)
   let uOf (idx : Unit ⊕ {q : ℚ // (q : ℝ) ∈ Icc 0 (1 : ℝ)}) : ℝ≥0 :=
-    idx.elim (fun _ ↦ 1) fun q ↦ ⟨q.1, q.2.1⟩
+    idx.elim (fun _ ↦ 1) fun q ↦ ⟨q.val, q.property.1⟩
   obtain ⟨ω₀, hω₀⟩ := (ae_all_iff.mpr fun idx ↦ hclip_ae (uOf idx)
-    (idx.casesOn (fun _ ↦ le_rfl) fun q ↦ NNReal.coe_le_coe.mp q.2.2)).exists
+    (idx.casesOn (fun _ ↦ le_rfl) fun q ↦ NNReal.coe_le_coe.mp q.property.2)).exists
   have hω₀_T := hω₀ (.inl ())
   simp only [TauCeti.Probability.quadraticSum_def, uOf] at hω₀_T
   have hω₀_q (q : ℚ) (hq : (q : ℝ) ∈ Icc 0 (1 : ℝ)) := hω₀ (.inr ⟨q, hq⟩)

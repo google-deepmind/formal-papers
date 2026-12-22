@@ -468,7 +468,7 @@ theorem exists_isStoppingTime_not_isPredictableStoppingTime :
   let τ : Bool → WithTop ℕ := fun b ↦ if b then (1 : ℕ) else (2 : ℕ)
   have hnot_bot (h : MeasurableSet[(⊥ : MeasurableSpace Bool)] ({true} : Set Bool)) : False := by
     rcases MeasurableSpace.measurableSet_bot_iff.mp h with hempty | huniv
-    · exact singleton_ne_empty true hempty
+    · exact (singleton_nonempty true).ne_empty hempty
     · have hf : false ∈ ({true} : Set Bool) := huniv ▸ mem_univ false; simp at hf
   refine ⟨ℱ, τ, fun | 0 => ?_ | _ + 1 => trivial, fun hp ↦ hnot_bot
     ((show {b : Bool | τ b ≤ ((0 + 1 : ℕ) : WithTop ℕ)} = {true} by ext b; cases b <;> simp [τ]) ▸
@@ -483,26 +483,27 @@ section OpenHittingTimes
 
 variable {Ω ι E : Type*} {m : MeasurableSpace Ω}
 
-/-- When `t ≤ a`, the strict before-horizon entrance event `{ω | hittingAfter X U a ω < t}` is
-empty. -/
+/-- When `t ≤ a`, the strict before-horizon entrance event
+`{ω | Function.hittingAfter (X · ω) U a < t}` is empty. -/
 theorem hittingAfter_lt_eq_empty_of_le [ConditionallyCompleteLinearOrder ι]
     (X : ι → Ω → E) (U : Set E) {a t : ι} (hta : t ≤ a) :
-    {ω | hittingAfter X U a ω < (t : WithTop ι)} = ∅ := by
+    {ω | Function.hittingAfter (X · ω) U a < (t : WithTop ι)} = ∅ := by
   ext ω
   simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false, not_lt]
-  exact (WithTop.coe_le_coe.mpr hta).trans (le_hittingAfter ω)
+  exact (WithTop.coe_le_coe.mpr hta).trans (Function.start_le_hittingAfter (X · ω) U a)
 
 /-- **Strict-before-horizon dense-set identity**: on a densely ordered conditionally complete
 linear order with the order topology, for every dense subset `D ⊆ ι`, open set `U ⊆ E`, right-
-continuous process `X`, and `a, t : ι`, `{ω | hittingAfter X U a ω < t}` equals
+continuous process `X`, and `a, t : ι`, `{ω | Function.hittingAfter (X · ω) U a < t}` equals
 `⋃ q ∈ D ∩ Ico a t, {ω | X q ω ∈ U}`. -/
 theorem hittingAfter_lt_eq_biUnion_of_dense_of_isOpen [ConditionallyCompleteLinearOrder ι]
     [TopologicalSpace ι] [OrderTopology ι] [DenselyOrdered ι] [TopologicalSpace E]
     {X : ι → Ω → E} {U : Set E} (hU : IsOpen U)
     (hc : ∀ ω, IsRightContinuous (fun t ↦ X t ω)) {D : Set ι} (hD : Dense D) (a t : ι) :
-    {ω | hittingAfter X U a ω < (t : WithTop ι)} = ⋃ q ∈ D ∩ Ico a t, {ω | X q ω ∈ U} := by
+    {ω | Function.hittingAfter (X · ω) U a < (t : WithTop ι)} =
+      ⋃ q ∈ D ∩ Ico a t, {ω | X q ω ∈ U} := by
   ext ω
-  simp only [mem_ofPred_eq, hittingAfter_lt_iff, mem_iUnion, mem_inter_iff]
+  simp only [mem_ofPred_eq, Function.hittingAfter_lt_iff, mem_iUnion, mem_inter_iff]
   refine ⟨?_, fun ⟨q, ⟨_, hq⟩, hqU⟩ ↦ ⟨q, hq, hqU⟩⟩
   rintro ⟨s, ⟨has, hst⟩, hsU⟩
   have : (𝓝[>] s).NeBot := nhdsGT_neBot_of_exists_gt ⟨t, hst⟩
@@ -512,19 +513,20 @@ theorem hittingAfter_lt_eq_biUnion_of_dense_of_isOpen [ConditionallyCompleteLine
   exact ⟨q, ⟨hqD, has.trans hqIoo.1.le, (hr hqIoo).2.2⟩, (hr hqIoo).1⟩
 
 /-- Without assuming `[DenselyOrdered ι]`, on any second-countable conditionally complete linear
-order, strict entrance `hittingAfter X U a ω < t` into an open set `U` is witnessed on a fixed
-countable set `S ⊆ ι` independent of `ω`. -/
+order, strict entrance `Function.hittingAfter (X · ω) U a < t` into an open set `U` is witnessed
+on a fixed countable set `S ⊆ ι` independent of `ω`. -/
 theorem hittingAfter_lt_iff_countable_of_isOpen_of_isRightContinuous
     [ConditionallyCompleteLinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
     [SecondCountableTopology ι] [TopologicalSpace E]
     {X : ι → Ω → E} {U : Set E} (hU : IsOpen U)
     (hc : ∀ ω, IsRightContinuous (fun t ↦ X t ω)) (a t : ι) :
     ∃ S : Set ι, S.Countable ∧ ∀ ω,
-      (hittingAfter X U a ω < (t : WithTop ι) ↔ ∃ q ∈ S ∩ Ico a t, X q ω ∈ U) := by
+      (Function.hittingAfter (X · ω) U a < (t : WithTop ι) ↔
+        ∃ q ∈ S ∩ Ico a t, X q ω ∈ U) := by
   obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense ι
   let S : Set ι := D ∪ {s : ι | ∃ r, s ⋖ r}
   have hSc : S.Countable := hDc.union countable_setOfPred_covBy_right
-  refine ⟨S, hSc, fun ω ↦ ?_⟩; rw [hittingAfter_lt_iff]
+  refine ⟨S, hSc, fun ω ↦ ?_⟩; rw [Function.hittingAfter_lt_iff]
   refine ⟨?_, fun ⟨q, ⟨_, hq⟩, hqU⟩ ↦ ⟨q, hq, hqU⟩⟩; rintro ⟨u, ⟨hau, hut⟩, huU⟩
   obtain ⟨v, huv, hv⟩ := (mem_nhdsGT_iff_exists_Ioo_subset' hut).mp
     (Filter.inter_mem ((hc ω u) (hU.mem_nhds huU)) (Ioo_mem_nhdsGT hut))
@@ -536,16 +538,17 @@ theorem hittingAfter_lt_iff_countable_of_isOpen_of_isRightContinuous
 
 /-- **Strict-before-horizon `ℱ t`-measurability on raw filtrations**: for any `ℱ`-adapted process
 `X` with everywhere right-continuous paths on a second-countable conditionally complete linear
-order and any open set `U`, `{ω | hittingAfter X U a ω < t} ∈ ℱ t` holds for every `t : ι` without
-assuming `[DenselyOrdered ι]`, `[NoMaxOrder ι]`, or `[ℱ.IsRightContinuous]`. -/
+order and any open set `U`, `{ω | Function.hittingAfter (X · ω) U a < t} ∈ ℱ t` holds for every
+`t : ι` without assuming `[DenselyOrdered ι]`, `[NoMaxOrder ι]`, or `[ℱ.IsRightContinuous]`. -/
 theorem Adapted.measurableSet_hittingAfter_lt_of_isOpen
     [ConditionallyCompleteLinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
     [SecondCountableTopology ι] [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
     {ℱ : Filtration ι m} {X : ι → Ω → E} (hX : Adapted ℱ X)
     (hc : ∀ ω, IsRightContinuous (fun t ↦ X t ω)) {U : Set E} (hU : IsOpen U) (a t : ι) :
-    MeasurableSet[ℱ t] {ω | hittingAfter X U a ω < (t : WithTop ι)} := by
+    MeasurableSet[ℱ t] {ω | Function.hittingAfter (X · ω) U a < (t : WithTop ι)} := by
   obtain ⟨S, hSc, hiff⟩ := hittingAfter_lt_iff_countable_of_isOpen_of_isRightContinuous hU hc a t
-  exact (show {ω | hittingAfter X U a ω < (t : WithTop ι)} = ⋃ q ∈ S ∩ Ico a t, X q ⁻¹' U by
+  exact (show {ω | Function.hittingAfter (X · ω) U a < (t : WithTop ι)} =
+      ⋃ q ∈ S ∩ Ico a t, X q ⁻¹' U by
     ext ω; simpa only [mem_ofPred_eq, mem_iUnion, mem_preimage, exists_prop] using hiff ω) ▸
     MeasurableSet.biUnion (hSc.mono inter_subset_left) fun q hq ↦
       ℱ.mono hq.2.2.le _ (hX q hU.measurableSet)
@@ -559,33 +562,37 @@ theorem Adapted.isStoppingTime_rightCont_hittingAfter_of_isOpen
     [OpensMeasurableSpace E] {ℱ : Filtration ι m} {X : ι → Ω → E}
     (hX : Adapted ℱ X) (hc : ∀ ω, IsRightContinuous (fun t ↦ X t ω))
     {U : Set E} (hU : IsOpen U) (a : ι) :
-    IsStoppingTime ℱ.rightCont (hittingAfter X U a) := by
-  have hlt (t : ι) : MeasurableSet[ℱ.rightCont t] {ω | hittingAfter X U a ω < (t : WithTop ι)} :=
+    IsStoppingTime ℱ.rightCont (fun ω ↦ Function.hittingAfter (X · ω) U a) := by
+  have hlt (t : ι) :
+      MeasurableSet[ℱ.rightCont t] {ω | Function.hittingAfter (X · ω) U a < (t : WithTop ι)} :=
     ℱ.le_rightCont t _ (hX.measurableSet_hittingAfter_lt_of_isOpen hc hU a t)
   refine isStoppingTime_of_measurableSet_lt_of_isRightContinuous' hlt fun t ht_bot ↦ ?_
   have hmax : IsMax t := by
     rw [isMax_iff_forall_not_lt]; intro u htu
     exact (nhdsGT_neBot_of_exists_gt ⟨u, htu⟩).ne ht_bot
   by_cases hat : a ≤ t
-  · have heq : {ω | hittingAfter X U a ω = (t : WithTop ι)} =
-        {ω | hittingAfter X U a ω < (t : WithTop ι)}ᶜ ∩ (X t ⁻¹' U) := by
+  · have heq : {ω | Function.hittingAfter (X · ω) U a = (t : WithTop ι)} =
+        {ω | Function.hittingAfter (X · ω) U a < (t : WithTop ι)}ᶜ ∩ (X t ⁻¹' U) := by
       ext ω
       simp only [mem_ofPred_eq, mem_inter_iff, mem_compl_iff, not_lt, mem_preimage]
-      refine ⟨fun h ↦ ⟨h.ge, ?_⟩, fun ⟨hge, hXt⟩ ↦ le_antisymm (hittingAfter_le_of_mem hat hXt) hge⟩
-      have hle_t : hittingAfter X U a ω ≤ t := h.le
-      have hne_top : hittingAfter X U a ω ≠ ⊤ := ne_top_of_le_ne_top WithTop.coe_ne_top hle_t
-      rw [ne_eq, hittingAfter_eq_top_iff] at hne_top; push Not at hne_top
+      refine ⟨fun h ↦ ⟨h.ge, ?_⟩,
+        fun ⟨hge, hXt⟩ ↦ le_antisymm (Function.hittingAfter_le_of_mem hat hXt) hge⟩
+      have hle_t : Function.hittingAfter (X · ω) U a ≤ t := h.le
+      have hne_top : Function.hittingAfter (X · ω) U a ≠ ⊤ :=
+        ne_top_of_le_ne_top WithTop.coe_ne_top hle_t
+      rw [ne_eq, Function.hittingAfter_eq_top_iff] at hne_top; push Not at hne_top
       obtain ⟨j, haj, hjU⟩ := hne_top
       rcases (hmax.isTop j).lt_or_eq with hjt | rfl
-      · exact False.elim ((hittingAfter_le_of_mem haj hjU).trans_lt
+      · exact False.elim ((Function.hittingAfter_le_of_mem haj hjU).trans_lt
           (WithTop.coe_lt_coe.mpr hjt) |>.ne h)
       · exact hjU
     rw [heq]
     exact (hlt t).compl.inter (ℱ.le_rightCont t _ (hX t hU.measurableSet))
   · push Not at hat
-    have heq : {ω | hittingAfter X U a ω = (t : WithTop ι)} = ∅ := by
+    have heq : {ω | Function.hittingAfter (X · ω) U a = (t : WithTop ι)} = ∅ := by
       ext ω; simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false]
-      exact ((WithTop.coe_lt_coe.mpr hat).trans_le (le_hittingAfter ω)).ne'
+      exact ((WithTop.coe_lt_coe.mpr hat).trans_le
+        (Function.start_le_hittingAfter (X · ω) U a)).ne'
     rw [heq]; exact @MeasurableSet.empty Ω (ℱ.rightCont t)
 
 /-- **Open-set hitting time is an `ℱ`-stopping time under `[ℱ.IsRightContinuous]`** on any densely
@@ -596,7 +603,7 @@ theorem Adapted.isStoppingTime_hittingAfter_of_isOpen
     [OpensMeasurableSpace E] {ℱ : Filtration ι m} [ℱ.IsRightContinuous] {X : ι → Ω → E}
     (hX : Adapted ℱ X) (hc : ∀ ω, IsRightContinuous (fun t ↦ X t ω))
     {U : Set E} (hU : IsOpen U) (a : ι) :
-    IsStoppingTime ℱ (hittingAfter X U a) :=
+    IsStoppingTime ℱ (fun ω ↦ Function.hittingAfter (X · ω) U a) :=
   Filtration.IsRightContinuous.eq (𝓕 := ℱ) ▸
     Adapted.isStoppingTime_rightCont_hittingAfter_of_isOpen hX hc hU a
 

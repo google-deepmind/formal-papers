@@ -8,21 +8,30 @@ import Mathlib.Tactic.Positivity
 /-!
 # Shortest-Path Counting and Betweenness Centrality
 
-This module formalizes geodesic counting (`SimpleGraph.shortestPathCount`,
-`SimpleGraph.shortestPathThroughCount`), the geodesic splitting factorization law
-(`SimpleGraph.shortestPathThroughCount_eq_mul`), and Freeman betweenness centrality
-(`SimpleGraph.betweennessCentrality`) on finite simple graphs.
+This module formalizes general shortest-walk counting (`SimpleGraph.instFiniteShortestWalk`,
+`SimpleGraph.shortestWalkCount`), finite geodesic walk finsets (`SimpleGraph.geodesicWalksFinset`),
+shortest-path counting (`SimpleGraph.shortestPathCount`, `SimpleGraph.shortestPathThroughCount`),
+the geodesic splitting factorization law (`SimpleGraph.shortestPathThroughCount_eq_mul`), and
+Freeman betweenness centrality (`SimpleGraph.betweennessCentrality`) on simple graphs.
 
 ## Main declarations
 
-* `SimpleGraph.shortestPathCount`, `SimpleGraph.shortestPathCount_def`,
-  `SimpleGraph.shortestPathCount_apply`, `SimpleGraph.shortestPathCount_pos_iff`,
-  `SimpleGraph.shortestPathCount_bot`, `SimpleGraph.shortestPathCount_top`.
+* `SimpleGraph.instFiniteShortestWalk`, `SimpleGraph.shortestWalkCount`,
+  `SimpleGraph.shortestWalkCount_def`, `SimpleGraph.shortestWalkCount_eq_card_isPath`,
+  `SimpleGraph.shortestWalkCount_self`, `SimpleGraph.shortestWalkCount_comm`,
+  `SimpleGraph.shortestWalkCount_eq_zero_of_not_reachable`,
+  `SimpleGraph.shortestWalkCount_pos_iff`, `SimpleGraph.shortestWalkCount_of_adj`,
+  `SimpleGraph.Iso.shortestWalkCount_eq`.
+* `SimpleGraph.geodesicWalksFinset`, `SimpleGraph.shortestPathCount`,
+  `SimpleGraph.shortestPathCount_def`, `SimpleGraph.shortestPathCount_apply`,
+  `SimpleGraph.shortestPathCount_pos_iff`, `SimpleGraph.shortestPathCount_bot`,
+  `SimpleGraph.shortestPathCount_top`, `SimpleGraph.Iso.shortestPathCount_eq`.
 * `SimpleGraph.shortestPathThroughCount`, `SimpleGraph.shortestPathThroughCount_def`,
   `SimpleGraph.shortestPathThroughCount_apply`, `SimpleGraph.shortestPathThroughCount_le`,
   `SimpleGraph.shortestPathThroughCount_eq_mul`,
   `SimpleGraph.shortestPathThroughCount_eq_zero_of_not_geodesic`,
-  `SimpleGraph.shortestPathThroughCount_bot`, `SimpleGraph.shortestPathThroughCount_top`.
+  `SimpleGraph.shortestPathThroughCount_bot`, `SimpleGraph.shortestPathThroughCount_top`,
+  `SimpleGraph.Iso.shortestPathThroughCount_eq`.
 * `SimpleGraph.betweennessCentrality`, `SimpleGraph.betweennessCentrality_def`,
   `SimpleGraph.betweennessCentrality_apply`, `SimpleGraph.betweennessCentrality_bot`,
   `SimpleGraph.betweennessCentrality_top`, `SimpleGraph.betweennessCentrality_nonneg`.
@@ -33,25 +42,196 @@ This module formalizes geodesic counting (`SimpleGraph.shortestPathCount`,
   35–41.
 * L. C. Freeman, *Centrality in social networks: Conceptual clarification*, Social Networks 1
   (1978), 215–239.
+* M. E. J. Newman, *Networks* (2nd ed.), Oxford University Press, 2018.
 
 This formalization relies only on standard Lean axioms.
+* Gabriel Istrate, Cosmin Bonchiş, *Being Central on the Cheap: Stability in Heterogeneous
+  Multiagent Centrality Games*, arXiv:2011.13163 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 namespace SimpleGraph
 
+section ShortestWalkCount
+
+variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
+
+private lemma finite_list_length {V : Type*} [Finite V] (n : ℕ) :
+    Finite {l : List V // l.length = n} := by
+  refine Finite.of_injective
+    (fun l : {l : List V // l.length =
+      n} ↦ fun i : Fin n ↦ l.val[i.val]'(by rw [l.property]; exact i.isLt)) ?_
+  intro l₁ l₂ h
+  apply Subtype.ext
+  refine List.ext_getElem (l₁.property.trans l₂.property.symm) fun i hi₁ _ ↦ ?_
+  exact congrFun h ⟨i, by rw [← l₁.property]; exact hi₁⟩
+
+/-- For a graph on a finite vertex type, there are only finitely many shortest walks between any
+two vertices `u` and `v`. -/
+instance instFiniteShortestWalk [Finite V] (G : SimpleGraph V) (u v : V) :
+    Finite {p : G.Walk u v // (p.length : ℕ∞) = G.edist u v} := by
+  have hfin : Finite {l : List V // l.length = G.dist u v + 1} :=
+    finite_list_length (G.dist u v + 1)
+  refine Finite.of_injective
+    (fun p : {p : G.Walk u v // (p.length : ℕ∞) = G.edist u v} ↦
+      (⟨p.val.support, by
+        have hp : p.val.length = G.dist u v := by
+          simpa [dist] using congrArg ENat.toNat p.property
+        rw [Walk.length_support, hp]⟩ :
+        {l : List V // l.length = G.dist u v + 1}))
+    fun p q h ↦ Subtype.ext (Walk.support_injective (congrArg Subtype.val h))
+
+/-- The number of shortest walks from `u` to `v` in `G`. Because every shortest walk is
+automatically a simple path, this coincides with the number of shortest simple `u`--`v` paths.
+Returns `0` when `u` and `v` are unreachable (or when infinitely many shortest walks exist). -/
+noncomputable def shortestWalkCount (G : SimpleGraph V) (u v : V) : ℕ :=
+  Nat.card {p : G.Walk u v // (p.length : ℕ∞) = G.edist u v}
+
+/-- Definitional expansion of `SimpleGraph.shortestWalkCount`. -/
+lemma shortestWalkCount_def (G : SimpleGraph V) (u v : V) :
+    G.shortestWalkCount u v =
+      Nat.card {p : G.Walk u v // (p.length : ℕ∞) = G.edist u v} := by rfl
+
+/-- `G.shortestWalkCount u v` equals the number of shortest simple `u`--`v` paths in `G`. -/
+theorem shortestWalkCount_eq_card_isPath (G : SimpleGraph V) (u v : V) :
+    G.shortestWalkCount u v =
+      Nat.card {p : G.Walk u v // p.IsPath ∧ (p.length : ℕ∞) = G.edist u v} := by
+  rw [shortestWalkCount_def]
+  refine Nat.card_congr
+    { toFun := fun p ↦
+        ⟨p.val,
+          p.val.isPath_of_length_eq_dist
+            (Nat.cast_injective (p.property.trans (Reachable.coe_dist_eq_edist ⟨p.val⟩).symm)),
+          p.property⟩
+      invFun := fun p ↦ ⟨p.val, p.property.2⟩
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl }
+
+/-- There is a unique shortest walk from any vertex `u` to itself, namely the trivial walk. -/
+@[simp]
+theorem shortestWalkCount_self (G : SimpleGraph V) (u : V) : G.shortestWalkCount u u = 1 := by
+  have : Unique {p : G.Walk u u // (p.length : ℕ∞) = G.edist u u} :=
+    { default := ⟨Walk.nil, by simp⟩
+      uniq := by
+        rintro ⟨p, hp⟩
+        apply Subtype.ext
+        cases p with
+        | nil => rfl
+        | cons _ _ => simp at hp }
+  exact Nat.card_unique
+
+/-- Shortest-walk counts are symmetric in the two endpoints. -/
+theorem shortestWalkCount_comm (G : SimpleGraph V) (u v : V) :
+    G.shortestWalkCount u v = G.shortestWalkCount v u := by
+  rw [shortestWalkCount_def, shortestWalkCount_def]
+  refine Nat.card_congr
+    { toFun := fun p ↦ ⟨p.val.reverse, by rw [Walk.length_reverse, p.property, edist_comm]⟩
+      invFun := fun q ↦ ⟨q.val.reverse, by rw [Walk.length_reverse, q.property, edist_comm]⟩
+      left_inv := fun p ↦ Subtype.ext (Walk.reverse_reverse p.val)
+      right_inv := fun q ↦ Subtype.ext (Walk.reverse_reverse q.val) }
+
+/-- Unreachable pairs of vertices have zero shortest walks between them. -/
+theorem shortestWalkCount_eq_zero_of_not_reachable {u v : V} (h : ¬ G.Reachable u v) :
+    G.shortestWalkCount u v = 0 := by
+  have : IsEmpty {p : G.Walk u v // (p.length : ℕ∞) = G.edist u v} :=
+    ⟨fun p ↦ h ⟨p.val⟩⟩
+  rw [shortestWalkCount_def, Nat.card_of_isEmpty]
+
+/-- On a finite vertex type, `G.shortestWalkCount u v` is positive if and only if `u` and `v` are
+reachable from each other in `G`. -/
+theorem shortestWalkCount_pos_iff [Finite V] {u v : V} :
+    0 < G.shortestWalkCount u v ↔ G.Reachable u v := by
+  rw [shortestWalkCount_def, Nat.card_pos_iff]
+  refine ⟨fun ⟨⟨⟨p, _⟩⟩, _⟩ ↦ ⟨p⟩, fun huv ↦ ⟨?_, inferInstance⟩⟩
+  obtain ⟨p, hp⟩ := huv.exists_walk_length_eq_edist
+  exact ⟨⟨p, hp⟩⟩
+
+/-- Adjacent vertices have a unique shortest walk between them, of length `1`. -/
+theorem shortestWalkCount_of_adj {u v : V} (h : G.Adj u v) : G.shortestWalkCount u v = 1 := by
+  have : Unique {p : G.Walk u v // (p.length : ℕ∞) = G.edist u v} :=
+    { default := ⟨h.toWalk, by simp [edist_eq_one_iff_adj.mpr h]⟩
+      uniq := by
+        rintro ⟨p, hp⟩
+        apply Subtype.ext
+        have hp1 : p.length = 1 := by
+          simpa using congrArg ENat.toNat (hp.trans (edist_eq_one_iff_adj.mpr h))
+        exact Walk.eq_of_length_le_one hp1.le (by simp) }
+  exact Nat.card_unique
+
+/-- Graph isomorphisms preserve shortest-walk counts. -/
+@[simp]
+theorem Iso.shortestWalkCount_eq (φ : G ≃g H) (u v : V) :
+    H.shortestWalkCount (φ u) (φ v) = G.shortestWalkCount u v := by
+  rw [shortestWalkCount_def, shortestWalkCount_def]
+  refine Nat.card_congr
+    { toFun := fun q ↦
+        ⟨(q.val.map φ.symm.toHom).copy (φ.symm_apply_apply u) (φ.symm_apply_apply v),
+          by rw [Walk.length_copy, Walk.length_map, q.property, φ.edist_eq]⟩
+      invFun := fun p ↦ ⟨p.val.map φ.toHom, by rw [Walk.length_map, p.property, φ.edist_eq]⟩
+      left_inv := fun q ↦ Subtype.ext <| Walk.ext_support <| by
+        dsimp only
+        rw [Walk.support_map, Walk.support_copy, Walk.support_map, List.map_map]
+        simp
+      right_inv := fun p ↦ Subtype.ext <| Walk.ext_support <| by
+        dsimp only
+        rw [Walk.support_copy, Walk.support_map, Walk.support_map, List.map_map]
+        simp }
+
+end ShortestWalkCount
+
 variable {V : Type*} [Fintype V]
 
 section BetweennessCentrality
 
+/-- The finite set of all shortest (geodesic) walks from `s` to `t` in a finite simple graph `G`.
+When `s` and `t` are not reachable (and `s ≠ t`), `G.dist s t = 0` so this finset is empty. -/
+noncomputable def geodesicWalksFinset (G : SimpleGraph V) (s t : V) :
+    Finset (G.Walk s t) :=
+  @SimpleGraph.finsetWalkLength V G (Classical.decEq V) (fun _ ↦ Fintype.ofFinite _)
+    (G.dist s t) s t
+
+/-- Membership in `G.geodesicWalksFinset s t` holds iff `p.length = G.dist s t`. -/
+theorem mem_geodesicWalksFinset_iff_length (G : SimpleGraph V) {s t : V} (p : G.Walk s t) :
+    p ∈ G.geodesicWalksFinset s t ↔ p.length = G.dist s t :=
+  @SimpleGraph.mem_finsetWalkLength_iff V G (Classical.decEq V)
+    (fun _ ↦ Fintype.ofFinite _) (G.dist s t) s t p
+
 /-- Number of shortest walks (equivalently shortest simple paths) between `y` and `z` in `G`
 (`0` when `y` and `z` lie in distinct connected components). -/
 noncomputable def shortestPathCount (G : SimpleGraph V) (y z : V) : ℕ :=
-  let _ : DecidableEq V := Classical.decEq V
-  let _ : DecidableRel G.Adj := Classical.decRel G.Adj
-  @ite ℕ (G.Reachable y z) (Classical.propDecidable _)
-    (G.finsetWalkLength (G.dist y z) y z).card 0
+  (G.geodesicWalksFinset y z).card
+
+/-- On finite graphs, `SimpleGraph.shortestPathCount` coincides with
+`SimpleGraph.shortestWalkCount`. -/
+theorem shortestPathCount_eq_shortestWalkCount (G : SimpleGraph V) (y z : V) :
+    G.shortestPathCount y z = G.shortestWalkCount y z := by
+  by_cases h : G.Reachable y z
+  · have hbij :
+        ↥(G.geodesicWalksFinset y z) ≃
+          {p : G.Walk y z // (p.length : ℕ∞) = G.edist y z} :=
+      { toFun := fun p ↦ ⟨p.val, (congrArg Nat.cast
+          ((G.mem_geodesicWalksFinset_iff_length p.val).mp p.property)).trans h.coe_dist_eq_edist⟩
+        invFun := fun p ↦ ⟨p.val, (G.mem_geodesicWalksFinset_iff_length p.val).mpr <|
+          Nat.cast_injective (p.property.trans h.coe_dist_eq_edist.symm)⟩
+        left_inv := fun _ ↦ rfl
+        right_inv := fun _ ↦ rfl }
+    rw [shortestPathCount, ← Fintype.card_coe, ← Nat.card_eq_fintype_card,
+      Nat.card_congr hbij, shortestWalkCount_def]
+  · rw [shortestWalkCount_eq_zero_of_not_reachable h, shortestPathCount, Finset.card_eq_zero,
+      Finset.eq_empty_iff_forall_notMem]
+    intro w _
+    exact h w.reachable
+
+/-- Evaluation of `SimpleGraph.shortestPathCount` under arbitrary `[DecidableEq V]` and
+`[DecidableRel G.Adj]` instances. -/
+theorem shortestPathCount_apply [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (y z : V) :
+    G.shortestPathCount y z = (G.finsetWalkLength (G.dist y z) y z).card := by
+  rw [shortestPathCount]
+  congr 1
+  ext w
+  rw [mem_geodesicWalksFinset_iff_length, mem_finsetWalkLength_iff]
 
 /-- Definitional expansion of `SimpleGraph.shortestPathCount`. -/
 theorem shortestPathCount_def (G : SimpleGraph V) (y z : V) :
@@ -59,85 +239,47 @@ theorem shortestPathCount_def (G : SimpleGraph V) (y z : V) :
       let _ : DecidableEq V := Classical.decEq V
       let _ : DecidableRel G.Adj := Classical.decRel G.Adj
       @ite ℕ (G.Reachable y z) (Classical.propDecidable _)
-        (G.finsetWalkLength (G.dist y z) y z).card 0 := by rfl
-
-/-- Evaluation of `SimpleGraph.shortestPathCount` under arbitrary `[DecidableEq V]` and
-`[DecidableRel G.Adj]` instances. -/
-theorem shortestPathCount_apply [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (y z : V) :
-    G.shortestPathCount y z = (G.finsetWalkLength (G.dist y z) y z).card := by
-  classical
-  rw [shortestPathCount_def]
+        (G.finsetWalkLength (G.dist y z) y z).card 0 := by
+  let _ : DecidableEq V := Classical.decEq V
+  let _ : DecidableRel G.Adj := Classical.decRel G.Adj
   by_cases h : G.Reachable y z
   · simp only [h, ↓reduceIte]
-    convert rfl
+    exact G.shortestPathCount_apply y z
   · simp only [h, ↓reduceIte]
-    symm
-    rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
-    intro w _
-    exact h w.reachable
+    rw [shortestPathCount_eq_shortestWalkCount, shortestWalkCount_eq_zero_of_not_reachable h]
 
 /-- `G.shortestPathCount y z` is strictly positive if and only if `G.Reachable y z`. -/
 theorem shortestPathCount_pos_iff (G : SimpleGraph V) (y z : V) :
     0 < G.shortestPathCount y z ↔ G.Reachable y z := by
-  classical
-  rw [shortestPathCount_apply]
-  constructor
-  · intro hpos
-    obtain ⟨p, _⟩ := Finset.card_pos.mp hpos
-    exact p.reachable
-  · intro hr
-    obtain ⟨p, hp⟩ := hr.exists_walk_length_eq_dist
-    exact Finset.card_pos.mpr ⟨p, mem_finsetWalkLength_iff.mpr hp⟩
+  rw [shortestPathCount_eq_shortestWalkCount]
+  exact shortestWalkCount_pos_iff
 
 /-- Shortest-path count on the empty graph `⊥` is `1` when `y = z` and `0` otherwise. -/
 @[simp, grind =]
 theorem shortestPathCount_bot [DecidableEq V] (y z : V) :
     (⊥ : SimpleGraph V).shortestPathCount y z = if y = z then 1 else 0 := by
-  classical
-  rw [shortestPathCount_apply]
+  rw [shortestPathCount_eq_shortestWalkCount]
   split_ifs with h
   · subst h
-    have hcard : (⊥ : SimpleGraph V).finsetWalkLength ((⊥ : SimpleGraph V).dist y y) y y =
-        {Walk.nil} := by
-      ext w
-      simp [mem_finsetWalkLength_iff, Walk.length_eq_zero_iff]
-    rw [hcard, Finset.card_singleton]
-  · have hbot : (⊥ : SimpleGraph V).finsetWalkLength ((⊥ : SimpleGraph V).dist y z) y z = ∅ := by
-      rw [Finset.eq_empty_iff_forall_notMem]
-      intro w _
-      exact h (reachable_bot.mp w.reachable)
-    rw [hbot, Finset.card_empty]
+    exact shortestWalkCount_self _ _
+  · exact shortestWalkCount_eq_zero_of_not_reachable fun hr ↦ h (reachable_bot.mp hr)
 
 /-- Shortest-path count on the complete graph `⊤` is identically `1`. -/
 @[simp, grind =]
 theorem shortestPathCount_top (y z : V) :
     (⊤ : SimpleGraph V).shortestPathCount y z = 1 := by
-  classical
-  rw [shortestPathCount_apply]
+  rw [shortestPathCount_eq_shortestWalkCount]
   by_cases h : y = z
   · subst h
-    have hcard : (⊤ : SimpleGraph V).finsetWalkLength ((⊤ : SimpleGraph V).dist y y) y y =
-        {Walk.nil} := by
-      ext w
-      simp [mem_finsetWalkLength_iff, Walk.length_eq_zero_iff]
-    rw [hcard, Finset.card_singleton]
-  · have hadj : (⊤ : SimpleGraph V).Adj y z := (top_adj y z).mpr h
-    have hcard : (⊤ : SimpleGraph V).finsetWalkLength ((⊤ : SimpleGraph V).dist y z) y z =
-        {hadj.toWalk} := by
-      ext w
-      rw [mem_finsetWalkLength_iff, Finset.mem_singleton, dist_top_of_ne h]
-      constructor
-      · intro hlen
-        cases w with
-        | nil => exact absurd rfl h
-        | @cons u v w' huv hw' =>
-          cases hw' with
-          | nil => rfl
-          | cons _ _ => simp [Walk.length_cons] at hlen
-      · rintro rfl
-        simp
-    rw [hcard, Finset.card_singleton]
+    exact shortestWalkCount_self _ _
+  · exact shortestWalkCount_of_adj ((top_adj y z).mpr h)
+
+/-- Graph isomorphisms preserve `SimpleGraph.shortestPathCount`. -/
+theorem Iso.shortestPathCount_eq {W : Type*} [Fintype W] {G : SimpleGraph V}
+    {H : SimpleGraph W} (e : G ≃g H) (y z : V) :
+    H.shortestPathCount (e y) (e z) = G.shortestPathCount y z := by
+  rw [shortestPathCount_eq_shortestWalkCount, shortestPathCount_eq_shortestWalkCount]
+  exact e.shortestWalkCount_eq y z
 
 /-- Number of shortest paths between `y` and `z` whose vertex support contains `i`. -/
 noncomputable def shortestPathThroughCount (G : SimpleGraph V) (y z i : V) : ℕ :=
@@ -337,6 +479,34 @@ theorem shortestPathThroughCount_top [DecidableEq V] (y z i : V) :
             List.not_mem_nil, or_false] at hi
           exact h hi
         | cons _ _ => simp [Walk.length_cons] at hw
+
+/-- Graph isomorphisms preserve `SimpleGraph.shortestPathThroughCount`. -/
+theorem Iso.shortestPathThroughCount_eq {W : Type*} [Fintype W] {G : SimpleGraph V}
+    {H : SimpleGraph W} (e : G ≃g H) (y z i : V) :
+    H.shortestPathThroughCount (e y) (e z) (e i) = G.shortestPathThroughCount y z i := by
+  classical
+  rw [shortestPathThroughCount_apply, shortestPathThroughCount_apply]
+  refine Finset.card_bij
+    (fun p _ ↦ (p.map e.symm.toHom).copy (e.symm_apply_apply y) (e.symm_apply_apply z))
+    (fun p hp ↦ ?_) ?_ ?_
+  · rw [Finset.mem_filter, mem_finsetWalkLength_iff] at hp
+    rw [Finset.mem_filter, mem_finsetWalkLength_iff, Walk.length_copy, Walk.length_map,
+      ← e.dist_eq y z]
+    refine ⟨hp.1, ?_⟩
+    rw [Walk.support_copy, Walk.support_map]
+    exact List.mem_map.mpr ⟨e i, hp.2, e.symm_apply_apply i⟩
+  · intro p₁ _ p₂ _ h
+    have hs := congrArg Walk.support h
+    simp only [Walk.support_copy, Walk.support_map] at hs
+    exact Walk.ext_support ((List.map_injective_iff.mpr e.symm.injective) hs)
+  · intro q hq
+    rw [Finset.mem_filter, mem_finsetWalkLength_iff] at hq
+    refine ⟨q.map e.toHom, ?_, ?_⟩
+    · rw [Finset.mem_filter, mem_finsetWalkLength_iff, Walk.length_map, e.dist_eq y z]
+      exact ⟨hq.1, by rw [Walk.support_map]; exact List.mem_map.mpr ⟨i, hq.2, rfl⟩⟩
+    · apply Walk.ext_support
+      rw [Walk.support_copy, Walk.support_map, Walk.support_map, List.map_map]
+      simp [Function.comp_def, e.symm_apply_apply]
 
 /-- **Betweenness centrality** (Freeman 1977, 1978): sum over ordered pairs `(y, z)` of distinct
 vertices distinct from `i` of the fraction of shortest `(y, z)`-paths passing through `i`. -/

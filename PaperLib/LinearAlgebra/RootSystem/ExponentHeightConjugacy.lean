@@ -7,7 +7,8 @@ module
 
 public import PaperLib.LinearAlgebra.RootSystem.ExceptionalExponents
 public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
-public import TauCeti.LinearAlgebra.RootSystem.Isomorphism
+public import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Basic
+public import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Pairing
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Assembly
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Rational
@@ -32,6 +33,11 @@ with the exceptional types from `PaperLib.LinearAlgebra.RootSystem.ExceptionalEx
 transfers to arbitrary finite crystallographic root systems via base change and isomorphism, proves
 `RootPairing.Base.rootHeightPartition_conjugate`, and deduces telescoping and Macdonald product
 identities.
+
+## References
+
+* Gennadiy Ilyuta, *The generalized Gassert-Shor formula as combinatorial Stokes theorem*,
+  arXiv:2012.11505 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,49 +59,51 @@ private lemma sum_fin_congr {a b : ℕ} (hab : a = b) (f : Fin a → ℤ) (g : F
   rw [← Equiv.sum_comp (finCongr hab).symm f]; exact Finset.sum_congr rfl fun i _ ↦ hfg i
 
 private lemma card_filter_fin_ge_Ico (n a b : ℕ) (p : Fin n → Prop) [DecidablePred p]
-    (hp : ∀ i : Fin n, p i ↔ a ≤ i.1 ∧ i.1 < b) (hbn : b ≤ n) :
+    (hp : ∀ i : Fin n, p i ↔ a ≤ i.val ∧ i.val < b) (hbn : b ≤ n) :
     (Finset.univ.filter p).card = (Finset.Ico a b).card :=
-  Finset.card_bij (fun i _ ↦ i.1)
+  Finset.card_bij (fun i _ ↦ i.val)
     (fun i hi ↦ Finset.mem_Ico.mpr ((hp i).mp (Finset.mem_filter.mp hi).2))
     (fun _ _ _ _ h ↦ Fin.ext h) fun x hx ↦ ⟨⟨x, lt_of_lt_of_le (Finset.mem_Ico.mp hx).2 hbn⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hp _).mpr (Finset.mem_Ico.mp hx)⟩, rfl⟩
 
 private lemma card_filter_two_mul_add_one (n j : ℕ) :
-    (Finset.univ.filter (fun i : Fin n ↦ j ≤ 2 * i.1 + 1)).card = n - j / 2 := by
+    (Finset.univ.filter (fun i : Fin n ↦ j ≤ 2 * i.val + 1)).card = n - j / 2 := by
   rw [card_filter_fin_ge_Ico n (j / 2) n _ (fun i ↦ by have := i.isLt; omega) le_rfl, Nat.card_Ico]
 
 private lemma card_pair_sub_eq (m j : ℕ) (hj : 1 ≤ j) :
     (Finset.univ.filter (fun p : {p : Fin m × Fin m // p.1 < p.2} ↦
-      p.1.2.1 - p.1.1.1 = j)).card = if j < m then m - j else 0 := by
+      p.val.2.val - p.val.1.val = j)).card = if j < m then m - j else 0 := by
   split_ifs with hjm
   · rw [← Finset.card_fin (m - j)]
-    refine Finset.card_bij (fun p hp ↦ (⟨p.1.1.1, by
+    refine Finset.card_bij (fun p hp ↦ (⟨p.val.1.val, by
         have := (Finset.mem_filter.mp hp).2
-        have : p.1.1.1 < p.1.2.1 := p.2; have := p.1.2.isLt; omega⟩ : Fin (m - j)))
+        have : p.val.1.val < p.val.2.val := p.property; have := p.val.2.isLt; omega⟩ : Fin (m - j)))
       (fun _ _ ↦ Finset.mem_univ _)
       (fun p₁ hp₁ p₂ hp₂ heq ↦ by
         have := (Finset.mem_filter.mp hp₁).2; have := (Finset.mem_filter.mp hp₂).2
-        have : p₁.1.1.1 < p₁.1.2.1 := p₁.2; have : p₂.1.1.1 < p₂.1.2.1 := p₂.2
-        have hval : p₁.1.1.1 = p₂.1.1.1 := congrArg (Fin.val (n := m - j)) heq
+        have : p₁.val.1.val < p₁.val.2.val := p₁.property; have : p₂.val.1.val < p₂.val.2.val :=
+            p₂.property
+        have hval : p₁.val.1.val = p₂.val.1.val := congrArg (Fin.val (n := m - j)) heq
         exact Subtype.ext (Prod.ext (Fin.ext hval) (Fin.ext (by omega))))
-      (fun a _ ↦ ⟨⟨(⟨a.1, by have := a.isLt; omega⟩, ⟨a.1 + j, by have := a.isLt; omega⟩),
+      (fun a _ ↦ ⟨⟨(⟨a.val, by have := a.isLt; omega⟩, ⟨a.val + j, by have := a.isLt; omega⟩),
         by simp [Fin.lt_def]; omega⟩, by simp, rfl⟩)
   · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-    intro p _ _; have := p.1.2.isLt; have : p.1.1.1 < p.1.2.1 := p.2; omega
+    intro p _ _; have := p.val.2.isLt; have : p.val.1.val < p.val.2.val := p.property; omega
 
 private lemma card_pair_add_eq {n c : ℕ} (hc : c = 0 ∨ c = 2) (hn : 1 ≤ n) (j : ℕ) :
     (Finset.univ.filter (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦
-      2 * n - c - p.1.1.1 - p.1.2.1 = j)).card =
+      2 * n - c - p.val.1.val - p.val.2.val = j)).card =
       (Finset.Ico (max (1 - c / 2) (j + c / 2 - n)) ((j + 1) / 2)).card :=
-  Finset.card_bij (fun (p : {p : Fin n × Fin n // p.1 < p.2}) _ ↦ n - c / 2 - p.1.2.1)
+  Finset.card_bij (fun (p : {p : Fin n × Fin n // p.1 < p.2}) _ ↦ n - c / 2 - p.val.2.val)
     (fun p hp ↦ by
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
-      have : p.1.1.1 < p.1.2.1 := p.2; have := p.1.2.isLt
+      have : p.val.1.val < p.val.2.val := p.property; have := p.val.2.isLt
       rcases hc with rfl | rfl <;> exact Finset.mem_Ico.mpr ⟨by omega, by omega⟩)
     (fun p₁ hp₁ p₂ hp₂ heq ↦ by
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp₁ hp₂
-      have := p₁.1.2.isLt; have := p₂.1.2.isLt
-      have : p₁.1.1.1 < p₁.1.2.1 := p₁.2; have : p₂.1.1.1 < p₂.1.2.1 := p₂.2
+      have := p₁.val.2.isLt; have := p₂.val.2.isLt
+      have : p₁.val.1.val < p₁.val.2.val := p₁.property; have : p₂.val.1.val < p₂.val.2.val :=
+          p₂.property
       rcases hc with rfl | rfl <;>
         exact Subtype.ext (Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))))
     fun y hy ↦ by
@@ -118,7 +126,10 @@ private lemma card_lt_pairs_mul_two (n : ℕ) :
       {p : Fin n × Fin n // p.1 < p.2} ⊕ {p : Fin n × Fin n // p.1 < p.2} ⊕ Fin n :=
     { toFun := fun p ↦ if h1 : p.1 < p.2 then .inl ⟨p, h1⟩
         else if h2 : p.2 < p.1 then .inr (.inl ⟨(p.2, p.1), h2⟩) else .inr (.inr p.1)
-      invFun := fun | .inl p => p.1 | .inr (.inl p) => (p.1.2, p.1.1) | .inr (.inr a) => (a, a)
+      invFun := fun
+        | .inl p => p.val
+        | .inr (.inl p) => (p.val.2, p.val.1)
+        | .inr (.inr a) => (a, a)
       left_inv := fun p ↦ by
         dsimp; split_ifs with h1 h2
         · rfl
@@ -133,25 +144,26 @@ private lemma card_lt_pairs_mul_two (n : ℕ) :
   simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin] at hc; omega
 
 private lemma pair_add_inj {n : ℕ} {k : ℤ} (hk : k ≠ 0) {p q : {p : Fin n × Fin n // p.1 < p.2}}
-    (h : ∀ c : Fin n, (if p.1.1 = c then k else 0) + (if p.1.2 = c then k else 0) =
-      (if q.1.1 = c then k else 0) + (if q.1.2 = c then k else 0)) : p = q := by
-  have h1 := h p.1.1; have h2 := h p.1.2
-  simp only [ite_true, ite_eq_right p.2.ne', ite_eq_right p.2.ne] at h1 h2
-  have hq1 : q.1.1 = p.1.1 ∨ q.1.2 = p.1.1 := by
+    (h : ∀ c : Fin n, (if p.val.1 = c then k else 0) + (if p.val.2 = c then k else 0) =
+      (if q.val.1 = c then k else 0) + (if q.val.2 = c then k else 0)) : p = q := by
+  have h1 := h p.val.1; have h2 := h p.val.2
+  simp only [ite_true, ite_eq_right p.property.ne', ite_eq_right p.property.ne] at h1 h2
+  have hq1 : q.val.1 = p.val.1 ∨ q.val.2 = p.val.1 := by
     by_contra hc; push Not at hc; simp only [hc.1, hc.2, ↓reduceIte, add_zero] at h1; exact hk h1
-  have hq2 : q.1.1 = p.1.2 ∨ q.1.2 = p.1.2 := by
+  have hq2 : q.val.1 = p.val.2 ∨ q.val.2 = p.val.2 := by
     by_contra hc; push Not at hc; simp only [hc.1, hc.2, ↓reduceIte, zero_add] at h2; exact hk h2
   rcases hq1 with h1' | h1' <;> rcases hq2 with h2' | h2'
-  · exact absurd (h1'.symm.trans h2') p.2.ne
+  · exact absurd (h1'.symm.trans h2') p.property.ne
   · exact Subtype.ext (Prod.ext h1'.symm h2'.symm)
-  · have : p.1.1 < p.1.2 := p.2; have : q.1.1 < q.1.2 := q.2; rw [← h1', ← h2'] at *; omega
-  · exact absurd (h1'.symm.trans h2') p.2.ne
+  · have : p.val.1 < p.val.2 := p.property; have : q.val.1 < q.val.2 :=
+      q.property; rw [← h1', ← h2'] at *; omega
+  · exact absurd (h1'.symm.trans h2') p.property.ne
 
 private lemma pair_sub_inj {n : ℕ} {k : ℤ} (hk : k ≠ 0) {p q : {p : Fin n × Fin n // p.1 < p.2}}
-    (h : ∀ c : Fin n, (if p.1.1 = c then k else 0) - (if p.1.2 = c then k else 0) =
-      (if q.1.1 = c then k else 0) - (if q.1.2 = c then k else 0)) : p = q := by
-  have h1 := h p.1.1; have h2 := h p.1.2
-  simp only [ite_true, ite_eq_right p.2.ne', ite_eq_right p.2.ne] at h1 h2
+    (h : ∀ c : Fin n, (if p.val.1 = c then k else 0) - (if p.val.2 = c then k else 0) =
+      (if q.val.1 = c then k else 0) - (if q.val.2 = c then k else 0)) : p = q := by
+  have h1 := h p.val.1; have h2 := h p.val.2
+  simp only [ite_true, ite_eq_right p.property.ne', ite_eq_right p.property.ne] at h1 h2
   exact Subtype.ext (Prod.ext (Eq.symm (by by_contra hc; split_ifs at h1 <;> omega))
     (Eq.symm (by by_contra hc; split_ifs at h2 <;> omega)))
 
@@ -160,7 +172,8 @@ end SharedHelpers
 section TypeA
 
 private lemma height_typeAIndexEquiv {n : ℕ} (ht : (A n).Valid) {a b : Fin (n + 1)} (hab : a ≠ b) :
-    ((A n).simplyConnectedBase ht).height (typeAIndexEquiv n ⟨(a, b), hab⟩) = (b.1 : ℤ) - a.1 := by
+    ((A n).simplyConnectedBase ht).height (typeAIndexEquiv n ⟨(a, b), hab⟩) =
+        (b.val : ℤ) - a.val := by
   let r : Fin (A n).numRoots := typeAIndexEquiv n ⟨(a, b), hab⟩
   have hsum := sum_fin_congr (rank_A n) (((A n).simplyConnectedRootDatum ht).coroot r)
     ((typeASimplyConnectedRootDatum n).coroot r) fun i ↦ congrFun (congrArg
@@ -170,8 +183,8 @@ private lemma height_typeAIndexEquiv {n : ℕ} (ht : (A n).Valid) {a b : Fin (n 
   simp_rw [r, coroot_typeAIndexEquiv, Finset.sum_sub_distrib, ← Finset.sum_filter,
     Finset.sum_const, nsmul_eq_mul, mul_one]
   have hc : ∀ x : Fin (n + 1), (Finset.univ.filter (fun i : Fin n ↦ x ≤ i.castSucc)).card =
-      n - x.1 := fun x ↦ by
-    rw [card_filter_fin_ge_Ico n x.1 n _ (fun i ↦ by simp [Fin.le_def]) le_rfl, Nat.card_Ico]
+      n - x.val := fun x ↦ by
+    rw [card_filter_fin_ge_Ico n x.val n _ (fun i ↦ by simp [Fin.le_def]) le_rfl, Nat.card_Ico]
   rw [hc a, hc b]; have := a.isLt; have := b.isLt; omega
 
 private theorem simplyConnected_card_posRootsFinset_height_eq_A (n : ℕ) (ht : (A n).Valid)
@@ -180,7 +193,7 @@ private theorem simplyConnected_card_posRootsFinset_height_eq_A (n : ℕ) (ht : 
       (fun r ↦ ((A n).simplyConnectedBase ht).height r = (j : ℤ))).card =
       (Finset.univ.filter (fun i : Fin (A n).rank ↦ j ≤ (A n).exponent i)).card := by
   let toFun : {p : Fin (n + 1) × Fin (n + 1) // p.1 < p.2} → Fin (A n).numRoots :=
-    fun p ↦ typeAIndexEquiv n ⟨p.1, p.2.ne⟩
+    fun p ↦ typeAIndexEquiv n ⟨p.val, p.property.ne⟩
   have hcard : Fintype.card {p : Fin (n + 1) × Fin (n + 1) // p.1 < p.2} =
       (posRootsFinset ((A n).simplyConnectedRootDatum ht)
         ((A n).simplyConnectedBase ht)).card := by
@@ -194,11 +207,12 @@ private theorem simplyConnected_card_posRootsFinset_height_eq_A (n : ℕ) (ht : 
     rw [hlin] at hmul; rw [card_posRootsFinset_simplyConnected (A n) ht, numRoots_A]; omega
   rw [RootPairing.Base.card_filter_height_eq_of_bij toFun
       (fun _ _ h ↦ Subtype.ext (congrArg
-        (fun z : TypeAIndex n ↦ z.1) ((typeAIndexEquiv n).injective h)))
-    (fun p ↦ p.1.2.1 - p.1.1.1)
-    (fun p ↦ by rw [height_typeAIndexEquiv ht p.2.ne]; have : p.1.1.1 < p.1.2.1 := p.2; omega)
-    (fun p ↦ Nat.sub_pos_of_lt p.2) hcard j, card_pair_sub_eq (n + 1) j hj,
-    card_filter_exponent_congr (rank_A n) (fun i : Fin n ↦ i.1 + 1) (fun _ ↦ rfl)]
+        (fun z : TypeAIndex n ↦ z.val) ((typeAIndexEquiv n).injective h)))
+    (fun p ↦ p.val.2.val - p.val.1.val)
+    (fun p ↦ by rw [height_typeAIndexEquiv ht p.property.ne]; have : p.val.1.val < p.val.2.val :=
+        p.property; omega)
+    (fun p ↦ Nat.sub_pos_of_lt p.property) hcard j, card_pair_sub_eq (n + 1) j hj,
+    card_filter_exponent_congr (rank_A n) (fun i : Fin n ↦ i.val + 1) (fun _ ↦ rfl)]
   split_ifs with hjn
   · rw [card_filter_fin_ge_Ico n (j - 1) n _ (fun i ↦ by have := i.isLt; omega) le_rfl,
       Nat.card_Ico]; omega
@@ -246,26 +260,27 @@ private abbrev BPosIndex (n : ℕ) : Type :=
   Fin n ⊕ {p : Fin n × Fin n // p.1 < p.2} ⊕ {p : Fin n × Fin n // p.1 < p.2}
 
 private def bPosVec {n : ℕ} : BPosIndex n → (Fin n → ℤ)
-  | .inl a => TypeB.weight n a.1
-  | .inr (.inl p) => TypeB.weight n p.1.1.1 - TypeB.weight n p.1.2.1
-  | .inr (.inr p) => TypeB.weight n p.1.1.1 + TypeB.weight n p.1.2.1
+  | .inl a => TypeB.weight n a.val
+  | .inr (.inl p) => TypeB.weight n p.val.1.val - TypeB.weight n p.val.2.val
+  | .inr (.inr p) => TypeB.weight n p.val.1.val + TypeB.weight n p.val.2.val
 
 private def bPosDeg (n : ℕ) : BPosIndex n → ℕ
-  | .inl a => n - a.1 | .inr (.inl p) => p.1.2.1 - p.1.1.1
-  | .inr (.inr p) => 2 * n - p.1.1.1 - p.1.2.1
+  | .inl a => n - a.val | .inr (.inl p) => p.val.2.val - p.val.1.val
+  | .inr (.inr p) => 2 * n - p.val.1.val - p.val.2.val
 
 private lemma bPosVec_dot {n : ℕ} (x : BPosIndex n) (c : Fin n) :
-    bPosVec x ⬝ᵥ TypeB.coweight n c.1 = match x with
+    bPosVec x ⬝ᵥ TypeB.coweight n c.val = match x with
       | .inl a => if a = c then 2 else 0
-      | .inr (.inl p) => (if p.1.1 = c then 2 else 0) - (if p.1.2 = c then 2 else 0)
-      | .inr (.inr p) => (if p.1.1 = c then 2 else 0) + (if p.1.2 = c then 2 else 0) := by
+      | .inr (.inl p) => (if p.val.1 = c then 2 else 0) - (if p.val.2 = c then 2 else 0)
+      | .inr (.inr p) => (if p.val.1 = c then 2 else 0) + (if p.val.2 = c then 2 else 0) := by
   rcases x with a | p | p <;>
     simp [bPosVec, sub_dotProduct, add_dotProduct, TypeB.weight_dotProduct_coweight, Fin.ext_iff]
 
 private lemma bPosVec_injective {n : ℕ} : Function.Injective (bPosVec (n := n)) := by
   intro x y hxy
   have hall : ∀ c : Fin n,
-      bPosVec x ⬝ᵥ TypeB.coweight n c.1 = bPosVec y ⬝ᵥ TypeB.coweight n c.1 := fun c ↦ by rw [hxy]
+      bPosVec x ⬝ᵥ TypeB.coweight n c.val = bPosVec y ⬝ᵥ TypeB.coweight n c.val :=
+          fun c ↦ by rw [hxy]
   have hsum := congrArg (Finset.univ.sum ·) (funext hall)
   rcases x with a | p | p <;> rcases y with b | q | q <;> first
     | (have ha := hall a; simp only [bPosVec_dot, ite_true] at ha
@@ -280,19 +295,19 @@ private lemma bPosVec_mem_range {n : ℕ} (x : BPosIndex n) :
     bPosVec x ∈ Set.range (typeBSimplyConnectedRootDatum n).root := by
   rw [mem_range_root_typeBSimplyConnectedRootDatum_iff]
   rcases x with a | ⟨⟨a, b⟩, hab⟩ | ⟨⟨a, b⟩, hab⟩
-  · refine ⟨⟨a.1, by omega⟩, ⟨a.1, by omega⟩, (TypeB.isPair_iff _ _).mpr (Or.inl rfl), ?_⟩
+  · refine ⟨⟨a.val, by omega⟩, ⟨a.val, by omega⟩, (TypeB.isPair_iff _ _).mpr (Or.inl rfl), ?_⟩
     rw [TypeB.rootOfPair_self, TypeB.signedWeight_def]
     simp [TypeB.sgn_def, TypeB.axis_def, a.isLt, bPosVec]
-  · have hne : (⟨a.1, by omega⟩ : Fin (2 * n)) ≠ ⟨n + b.1, by omega⟩ := by
+  · have hne : (⟨a.val, by omega⟩ : Fin (2 * n)) ≠ ⟨n + b.val, by omega⟩ := by
       simp [Fin.ext_iff]; omega
-    refine ⟨⟨a.1, by omega⟩, ⟨n + b.1, by omega⟩, (TypeB.isPair_iff _ _).mpr (Or.inr ?_), ?_⟩
-    · simp [TypeB.axis_def, a.isLt, show ¬n + b.1 < n by omega, Fin.val_ne_of_ne hab.ne]
+    refine ⟨⟨a.val, by omega⟩, ⟨n + b.val, by omega⟩, (TypeB.isPair_iff _ _).mpr (Or.inr ?_), ?_⟩
+    · simp [TypeB.axis_def, a.isLt, show ¬n + b.val < n by omega, Fin.val_ne_of_ne hab.ne]
     · rw [TypeB.rootOfPair_of_ne hne, TypeB.signedWeight_def, TypeB.signedWeight_def]
-      simp [TypeB.sgn_def, TypeB.axis_def, a.isLt, show ¬n + b.1 < n by omega,
+      simp [TypeB.sgn_def, TypeB.axis_def, a.isLt, show ¬n + b.val < n by omega,
         bPosVec, sub_eq_add_neg]
-  · have hne : (⟨a.1, by omega⟩ : Fin (2 * n)) ≠ ⟨b.1, by omega⟩ := by
+  · have hne : (⟨a.val, by omega⟩ : Fin (2 * n)) ≠ ⟨b.val, by omega⟩ := by
       simp [Fin.ext_iff, Fin.val_ne_of_ne hab.ne]
-    refine ⟨⟨a.1, by omega⟩, ⟨b.1, by omega⟩, (TypeB.isPair_iff _ _).mpr (Or.inr ?_), ?_⟩
+    refine ⟨⟨a.val, by omega⟩, ⟨b.val, by omega⟩, (TypeB.isPair_iff _ _).mpr (Or.inr ?_), ?_⟩
     · simp [TypeB.axis_def, a.isLt, b.isLt, Fin.val_ne_of_ne hab.ne]
     · rw [TypeB.rootOfPair_of_ne hne, TypeB.signedWeight_def, TypeB.signedWeight_def]
       simp [TypeB.sgn_def, TypeB.axis_def, a.isLt, b.isLt, bPosVec]
@@ -302,11 +317,11 @@ private lemma wdB_bPosVec {n : ℕ} (ht : (B n).Valid) (x : BPosIndex n) :
   rcases x with a | ⟨⟨a, b⟩, hab⟩ | ⟨⟨a, b⟩, hab⟩
   · simp only [bPosVec, bPosDeg, wdB_weight_lt ht a.isLt, Nat.cast_sub a.isLt.le]
   · simp only [bPosVec, bPosDeg, map_sub, wdB_weight_lt ht a.isLt, wdB_weight_lt ht b.isLt,
-      Nat.cast_sub (hab : a.1 < b.1).le]; ring
+      Nat.cast_sub (hab : a.val < b.val).le]; ring
   · have ha := a.isLt; have hb := b.isLt
     simp only [bPosVec, bPosDeg, map_add, wdB_weight_lt ht ha, wdB_weight_lt ht hb,
-      show 2 * n - a.1 - b.1 = 2 * n - (a.1 + b.1) by omega,
-      Nat.cast_sub (show a.1 + b.1 ≤ 2 * n by omega)]; push_cast; ring
+      show 2 * n - a.val - b.val = 2 * n - (a.val + b.val) by omega,
+      Nat.cast_sub (show a.val + b.val ≤ 2 * n by omega)]; push_cast; ring
 
 private theorem simplyConnected_card_posRootsFinset_height_eq_B (n : ℕ) (ht : (B n).Valid)
     (j : ℕ) (hj : 1 ≤ j) :
@@ -334,13 +349,14 @@ private theorem simplyConnected_card_posRootsFinset_height_eq_B (n : ℕ) (ht : 
   rw [RootPairing.Base.card_filter_height_eq_of_bij idx
     (fun x y h ↦ bPosVec_injective (by rw [← hspec x, ← hspec y, h])) (bPosDeg n) hht hpos hcard j]
   have hsum : (Finset.univ.filter (fun x : BPosIndex n ↦ bPosDeg n x = j)).card =
-      (Finset.univ.filter (fun a : Fin n ↦ n - a.1 = j)).card +
+      (Finset.univ.filter (fun a : Fin n ↦ n - a.val = j)).card +
       ((Finset.univ.filter (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦
-        p.1.2.1 - p.1.1.1 = j)).card +
+        p.val.2.val - p.val.1.val = j)).card +
        (Finset.univ.filter (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦
-        2 * n - 0 - p.1.1.1 - p.1.2.1 = j)).card) := by
+        2 * n - 0 - p.val.1.val - p.val.2.val = j)).card) := by
     simp only [Finset.card_filter, Fintype.sum_sum_type, Nat.sub_zero]; rfl
-  have hS1 : (Finset.univ.filter (fun a : Fin n ↦ n - a.1 = j)).card = if j ≤ n then 1 else 0 := by
+  have hS1 : (Finset.univ.filter (fun a : Fin n ↦ n - a.val = j)).card =
+      if j ≤ n then 1 else 0 := by
     split_ifs with hjn
     · exact Finset.card_eq_one.mpr ⟨⟨n - j, by omega⟩, Finset.eq_singleton_iff_unique_mem.mpr
         ⟨by simp; omega, fun a ha ↦ Fin.ext (by
@@ -348,7 +364,7 @@ private theorem simplyConnected_card_posRootsFinset_height_eq_B (n : ℕ) (ht : 
     · exact Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr fun a _ ↦ by
         have := a.isLt; omega)
   rw [hsum, hS1, card_pair_sub_eq n j hj, card_pair_add_eq (Or.inl rfl) (by omega) j,
-    Nat.card_Ico, card_filter_exponent_congr (rank_B n) (fun i : Fin n ↦ 2 * i.1 + 1)
+    Nat.card_Ico, card_filter_exponent_congr (rank_B n) (fun i : Fin n ↦ 2 * i.val + 1)
     (fun _ ↦ rfl), card_filter_two_mul_add_one]
   rcases Nat.even_or_odd j with ⟨k, rfl⟩ | ⟨k, rfl⟩
   · by_cases h1 : k + k ≤ n <;> by_cases h2 : k + k < n <;> simp [h1, h2] <;> omega
@@ -405,24 +421,24 @@ private lemma wdC_weight_lt {n : ℕ} (ht : (C n).Valid) {a : ℕ} (ha : a < n) 
 
 private lemma wdC_signedWeight {n : ℕ} (ht : (C n).Valid) (x : TypeC.Signed n) :
     wdC ht (TypeC.signedWeight x) =
-      (if x.2 then (-1 : ℚ) else 1) * ((n : ℚ) - (x.1.1 : ℚ) - 1 / 2) := by
+      (if x.2 then (-1 : ℚ) else 1) * ((n : ℚ) - (x.1.val : ℚ) - 1 / 2) := by
   obtain ⟨a, s⟩ := x; cases s
   · simpa [TypeC.signedWeight_false] using wdC_weight_lt ht a.isLt
   · simp only [TypeC.signedWeight_true, map_neg, wdC_weight_lt ht a.isLt, ↓reduceIte]; ring
 
 private lemma wdC_typeCIndex {n : ℕ} (ht : (C n).Valid) (p : TypeCIndex n) :
     wdC ht ((typeCSimplyConnectedRootDatum n).root (typeCIndexEquiv n p)) =
-      (if p.2.2 then (-1 : ℚ) else 1) * if p.1 < p.2.1 then ((p.2.1.1 - p.1.1 : ℕ) : ℚ)
-        else ((2 * n - 1 - p.1.1 - p.2.1.1 : ℕ) : ℚ) := by
+      (if p.2.2 then (-1 : ℚ) else 1) * if p.1 < p.2.1 then ((p.2.1.val - p.1.val : ℕ) : ℚ)
+        else ((2 * n - 1 - p.1.val - p.2.1.val : ℕ) : ℚ) := by
   obtain ⟨a, b, s⟩ := p; have ha := a.isLt; have hb := b.isLt
   by_cases hab : a < b
   · rw [root_typeCIndexEquiv_of_lt hab s, map_sub, wdC_signedWeight ht, wdC_signedWeight ht,
       ite_eq_left_iff.mpr fun h ↦ absurd hab h]
-    cases s <;> simp [Nat.cast_sub (hab : a.1 < b.1).le]
+    cases s <;> simp [Nat.cast_sub (hab : a.val < b.val).le]
   · rw [root_typeCIndexEquiv_of_not_lt hab s, map_add, wdC_signedWeight ht, wdC_signedWeight ht,
       ite_eq_right_iff.mpr fun h ↦ absurd h hab]
-    rw [show 2 * n - 1 - a.1 - b.1 = 2 * n - 1 - (a.1 + b.1) by omega,
-      Nat.cast_sub (by omega : a.1 + b.1 ≤ 2 * n - 1), Nat.cast_add,
+    rw [show 2 * n - 1 - a.val - b.val = 2 * n - 1 - (a.val + b.val) by omega,
+      Nat.cast_sub (by omega : a.val + b.val ≤ 2 * n - 1), Nat.cast_add,
       Nat.cast_sub (by omega : 1 ≤ 2 * n), Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
     (cases s <;> simp only [Bool.false_eq_true, ↓reduceIte, one_mul, neg_one_mul]) <;> ring
 
@@ -434,7 +450,7 @@ private theorem simplyConnected_card_posRootsFinset_height_eq_C (n : ℕ) (ht : 
   classical
   have hn : 3 ≤ n := valid_C.mp ht
   let degC : Fin n × Fin n → ℕ :=
-    fun p ↦ if p.1 < p.2 then p.2.1 - p.1.1 else 2 * n - 1 - p.1.1 - p.2.1
+    fun p ↦ if p.1 < p.2 then p.2.val - p.1.val else 2 * n - 1 - p.1.val - p.2.val
   let toFun : Fin n × Fin n → Fin (C n).numRoots := fun p ↦ typeCIndexEquiv n (p.1, p.2, false)
   have hinj : Function.Injective toFun := fun p q h ↦ by
     have h' := (typeCIndexEquiv n).injective h
@@ -447,7 +463,7 @@ private theorem simplyConnected_card_posRootsFinset_height_eq_C (n : ℕ) (ht : 
     exact Int.cast_injective (α := ℚ) (h1.trans (by dsimp [degC]; split_ifs <;> simp))
   have hpos : ∀ p : Fin n × Fin n, 0 < degC p := fun p ↦ by
     have := p.1.isLt; have := p.2.isLt; dsimp [degC]
-    split_ifs with h <;> have h' : p.1.1 < p.2.1 ↔ p.1 < p.2 := Iff.rfl <;> omega
+    split_ifs with h <;> have h' : p.1.val < p.2.val ↔ p.1 < p.2 := Iff.rfl <;> omega
   have hcard : Fintype.card (Fin n × Fin n) =
       (posRootsFinset ((C n).simplyConnectedRootDatum ht) ((C n).simplyConnectedBase ht)).card := by
     rw [card_posRootsFinset_simplyConnected (C n) ht, numRoots_C, Fintype.card_prod,
@@ -464,15 +480,15 @@ private theorem simplyConnected_card_posRootsFinset_height_eq_C (n : ℕ) (ht : 
         have hp' := Finset.mem_filter.mp hp; have hdeg := (Finset.mem_filter.mp hp'.1).2
         simpa [degC, hp'.2] using hdeg⟩)
       (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun p hp ↦ ⟨p.1, Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-        by simpa [degC, p.2] using (Finset.mem_filter.mp hp).2⟩, p.2⟩, rfl⟩)
+      (fun p hp ↦ ⟨p.val, Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+        by simpa [degC, p.property] using (Finset.mem_filter.mp hp).2⟩, p.property⟩, rfl⟩)
   have hnot : ∀ p : Fin n × Fin n, p ∈ S.filter (fun p ↦ ¬ p.1 < p.2) →
-      p.2.1 ≤ p.1.1 ∧ 2 * n - 1 - p.1.1 - p.2.1 = j := fun p hp ↦ by
+      p.2.val ≤ p.1.val ∧ 2 * n - 1 - p.1.val - p.2.val = j := fun p hp ↦ by
     simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, degC] at hp
     exact ⟨Fin.not_lt.mp hp.2, by rw [ite_eq_right_iff.mpr fun h ↦ absurd h hp.2] at hp; exact hp.1⟩
   have hS2 : (S.filter (fun p ↦ ¬ p.1 < p.2)).card =
       (Finset.Ico (max 1 (j + 1 - n)) ((j + 3) / 2)).card :=
-    Finset.card_bij (fun p _ ↦ n - p.1.1)
+    Finset.card_bij (fun p _ ↦ n - p.1.val)
       (fun p hp ↦ by
         obtain ⟨_, _⟩ := hnot p hp; have := p.1.isLt
         exact Finset.mem_Ico.mpr ⟨by omega, by omega⟩)
@@ -492,7 +508,7 @@ private theorem simplyConnected_card_posRootsFinset_height_eq_C (n : ℕ) (ht : 
         · exact absurd (show n - y < n - (j + 1 - y) from hlt) (by omega)
         · omega)
   rw [hsplit, hS1, hS2, Nat.card_Ico,
-    card_filter_exponent_congr (rank_C n) (fun i : Fin n ↦ 2 * i.1 + 1) (fun _ ↦ rfl),
+    card_filter_exponent_congr (rank_C n) (fun i : Fin n ↦ 2 * i.val + 1) (fun _ ↦ rfl),
     card_filter_two_mul_add_one]
   rcases Nat.even_or_odd j with ⟨k, rfl⟩ | ⟨k, rfl⟩
   · by_cases h1 : k + k < n <;> simp [h1] <;> omega
@@ -504,68 +520,74 @@ end TypeC
 
 section TypeD
 
-private lemma typeD_sub_eq_sum {n : ℕ} (hn : 4 ≤ n) {a b : Fin n} (hab : a < b) :
-    ∑ i : Fin n, (if a.1 ≤ i.1 ∧ i.1 < b.1 then (1 : ℤ) else 0) • typeDSimpleRoot n hn i =
+private lemma typeD_sub_eq_sum {n : ℕ} (hn : 2 ≤ n) {a b : Fin n} (hab : a < b) :
+    ∑ i : Fin n, (if a.val ≤ i.val ∧ i.val < b.val then (1 : ℤ) else 0) •
+        typeDBourbakiSimpleRoot n hn i =
       Pi.single a 1 - Pi.single b 1 := by
   ext k; rw [Finset.sum_apply]; simp_rw [Pi.smul_apply, smul_eq_mul, ite_mul, zero_mul, one_mul]
-  have hterm : ∑ i : Fin n, (if a.1 ≤ i.1 ∧ i.1 < b.1 then typeDSimpleRoot n hn i k else 0) =
-      ∑ i ∈ Finset.Ico a.1 b.1,
-        ((if i = k.1 then (1 : ℤ) else 0) - (if i + 1 = k.1 then 1 else 0)) := by
+  have hterm : ∑ i : Fin n, (if a.val ≤ i.val ∧
+      i.val < b.val then typeDBourbakiSimpleRoot n hn i k else 0) =
+      ∑ i ∈ Finset.Ico a.val b.val,
+        ((if i = k.val then (1 : ℤ) else 0) - (if i + 1 = k.val then 1 else 0)) := by
     rw [← Finset.sum_filter]
-    exact Finset.sum_bij (fun i _ ↦ i.1)
+    exact Finset.sum_bij (fun i _ ↦ i.val)
       (fun i hi ↦ Finset.mem_Ico.mpr (Finset.mem_filter.mp hi).2) (fun _ _ _ _ h ↦ Fin.ext h)
       (fun x hx ↦ ⟨⟨x, lt_of_lt_of_le (Finset.mem_Ico.mp hx).2 b.isLt.le⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_Ico.mp hx⟩, rfl⟩)
       (fun i hi ↦ by
-        rw [typeDSimpleRoot_of_add_one_lt hn (lt_of_le_of_lt (Finset.mem_filter.mp hi).2.2 b.isLt)]
+        rw [typeDBourbakiSimpleRoot_of_add_one_lt hn
+          (lt_of_le_of_lt (Finset.mem_filter.mp hi).2.2 b.isLt)]
         simp [Pi.single_apply, Fin.ext_iff, eq_comm])
-  have hneg : ∑ i ∈ Finset.Ico a.1 b.1,
-      ((if i = k.1 then (1 : ℤ) else 0) - (if i + 1 = k.1 then 1 else 0)) =
-      -(∑ i ∈ Finset.Ico a.1 b.1,
-        ((if i + 1 = k.1 then (1 : ℤ) else 0) - (if i = k.1 then 1 else 0))) := by
+  have hneg : ∑ i ∈ Finset.Ico a.val b.val,
+      ((if i = k.val then (1 : ℤ) else 0) - (if i + 1 = k.val then 1 else 0)) =
+      -(∑ i ∈ Finset.Ico a.val b.val,
+        ((if i + 1 = k.val then (1 : ℤ) else 0) - (if i = k.val then 1 else 0))) := by
     rw [← Finset.sum_neg_distrib]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
   rw [hterm, hneg,
-    Finset.sum_Ico_sub (fun i ↦ if i = k.1 then (1 : ℤ) else 0) (Fin.lt_def.mp hab).le]
+    Finset.sum_Ico_sub (fun i ↦ if i = k.val then (1 : ℤ) else 0) (Fin.lt_def.mp hab).le]
   simp [Pi.single_apply, Fin.ext_iff, eq_comm]
 
-private lemma typeD_add_eq_sum {n : ℕ} (hn : 4 ≤ n) {a b : Fin n} (hab : a < b) :
-    ∑ i : Fin n, ((if a.1 ≤ i.1 ∧ i.1 < n - 2 then (1 : ℤ) else 0) +
-        (if b.1 ≤ i.1 ∧ i.1 < n - 1 then 1 else 0) +
-        (if i.1 = n - 1 then 1 else 0)) • typeDSimpleRoot n hn i =
+private lemma typeD_add_eq_sum {n : ℕ} (hn : 2 ≤ n) {a b : Fin n} (hab : a < b) :
+    ∑ i : Fin n, ((if a.val ≤ i.val ∧ i.val < n - 2 then (1 : ℤ) else 0) +
+        (if b.val ≤ i.val ∧ i.val < n - 1 then 1 else 0) +
+        (if i.val = n - 1 then 1 else 0)) • typeDBourbakiSimpleRoot n hn i =
       Pi.single a 1 + Pi.single b 1 := by
-  have hseg : ∀ (x : Fin n) (k : ℕ), x.1 ≤ k → (hkn : k < n) →
-      ∑ i : Fin n, (if x.1 ≤ i.1 ∧ i.1 < k then (1 : ℤ) else 0) • typeDSimpleRoot n hn i =
+  have hseg : ∀ (x : Fin n) (k : ℕ), x.val ≤ k → (hkn : k < n) →
+      ∑ i : Fin n, (if x.val ≤ i.val ∧ i.val < k then (1 : ℤ) else 0) •
+          typeDBourbakiSimpleRoot n hn i =
         Pi.single x 1 - Pi.single ⟨k, hkn⟩ 1 := fun x k hxk hkn ↦ by
     rcases eq_or_lt_of_le hxk with h | h
     · rw [Finset.sum_eq_zero (fun i _ ↦ by rw [ite_eq_right_iff.mpr (by omega), zero_smul]),
         show x = ⟨k, hkn⟩ from Fin.ext h, sub_self]
     · exact typeD_sub_eq_sum hn (a := x) (b := ⟨k, hkn⟩) h
-  have h3 : ∑ i : Fin n, (if i.1 = n - 1 then (1 : ℤ) else 0) • typeDSimpleRoot n hn i =
+  have h3 : ∑ i : Fin n, (if i.val = n - 1 then (1 : ℤ) else 0) •
+        typeDBourbakiSimpleRoot n hn i =
       Pi.single ⟨n - 2, by omega⟩ 1 + Pi.single ⟨n - 1, by omega⟩ 1 := by
     rw [Finset.sum_eq_single ⟨n - 1, by omega⟩
       (fun i _ hne ↦ by split_ifs with h <;> [exact absurd (Fin.ext h) hne; simp])
       (fun h ↦ (h (Finset.mem_univ _)).elim), ite_eq_left_iff.mpr (fun h ↦ absurd rfl h),
-      one_smul, typeDSimpleRoot_of_not_add_one_lt hn (by dsimp; omega)]
-  have := a.isLt; have := b.isLt; have : a.1 < b.1 := hab
+      one_smul, typeDBourbakiSimpleRoot_of_not_add_one_lt hn (by dsimp; omega)]
+  have := a.isLt; have := b.isLt; have : a.val < b.val := hab
   simp_rw [add_smul, Finset.sum_add_distrib]
   rw [hseg a (n - 2) (by omega) (by omega), hseg b (n - 1) (by omega) (by omega), h3]; abel
 
 private lemma height_typeD_eq_sum_coords {n : ℕ} (ht : (D n).Valid) (k : Fin (D n).numRoots) :
     ((D n).simplyConnectedBase ht).height k =
-      ∑ i : Fin n, typeDSimpleRootCoordinates n (valid_D.mp ht)
-        (typeDRootEquiv n (valid_D.mp ht) k).1 i := by
+      ∑ i : Fin n, typeDBourbakiSimpleRootCoordinates n (le_trans (by decide) (valid_D.mp ht))
+        (typeDRootEquiv n (valid_D.mp ht) k).val i := by
   have hn := valid_D.mp ht
-  have hk' : k.1 < 2 * n * (n - 1) := by simpa only [numRoots_D] using k.isLt
+  have hk' : k.val < 2 * n * (n - 1) := by simpa only [numRoots_D] using k.isLt
   have hsum := sum_fin_congr (rank_D n) (((D n).simplyConnectedRootDatum ht).coroot k)
-    ((typeDSimplyConnectedRootDatum n hn).coroot ⟨k.1, hk'⟩) fun i ↦ congrFun (congrArg
+    ((typeDSimplyConnectedRootDatum n hn).coroot ⟨k.val, hk'⟩) fun i ↦ congrFun (congrArg
       (fun P : RootDatum (Fin (2 * n * (n - 1))) (Fin n → ℤ) (Fin n → ℤ) ↦ P.coroot k)
       (simplyConnectedRootDatum_D n ht)) i
   rw [height_simplyLaced (D n) ht (isSimplyLaced_D n) k, hsum]
-  simp_rw [coroot_typeDSimplyConnectedRootDatum]; rfl
+  simp_rw [coroot_typeDSimplyConnectedRootDatum, typeDSimpleRootCoordinates_apply]
+  exact Equiv.sum_comp Fin.revPerm _
 
 private lemma typeD_sum_ite_Ico {n : ℕ} (a b : ℕ) (hab : a ≤ b) (hbn : b ≤ n) :
-    ∑ i : Fin n, (if a ≤ i.1 ∧ i.1 < b then (1 : ℤ) else 0) = (b : ℤ) - (a : ℤ) := by
-  have h1 : (Finset.univ.filter (fun i : Fin n ↦ a ≤ i.1 ∧ i.1 < b)).card = b - a := by
+    ∑ i : Fin n, (if a ≤ i.val ∧ i.val < b then (1 : ℤ) else 0) = (b : ℤ) - (a : ℤ) := by
+  have h1 : (Finset.univ.filter (fun i : Fin n ↦ a ≤ i.val ∧ i.val < b)).card = b - a := by
     rw [card_filter_fin_ge_Ico n a b _ (fun _ ↦ Iff.rfl) hbn, Nat.card_Ico]
   rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one, h1]; omega
 
@@ -576,24 +598,28 @@ private theorem simplyConnected_card_posRootsFinset_height_eq_D (n : ℕ) (ht : 
       (Finset.univ.filter (fun i : Fin (D n).rank ↦ j ≤ (D n).exponent i)).card := by
   classical
   have hn : 4 ≤ n := valid_D.mp ht
+  have hn2 : 2 ≤ n := by omega
   have hpos_sub : ∀ {a b : Fin n} (hab : a < b) (x : TypeDRoot n),
-      x.1 = Pi.single a 1 - Pi.single b 1 →
-        ∑ i, typeDSimpleRootCoordinates n hn x.1 i = (b.1 : ℤ) - a.1 := fun {a b} hab x hx ↦ by
-    rw [typeDSimpleRootCoordinates_eq_of_sum_smul_eq hn ((typeD_sub_eq_sum hn hab).trans hx.symm)]
+      x.val = Pi.single a 1 - Pi.single b 1 →
+        ∑ i, typeDBourbakiSimpleRootCoordinates n hn2 x.val i = (b.val : ℤ) - a.val :=
+            fun {a b} hab x hx ↦ by
+    rw [typeDBourbakiSimpleRootCoordinates_eq_of_sum_smul_eq hn2
+      ((typeD_sub_eq_sum hn2 hab).trans hx.symm)]
     exact typeD_sum_ite_Ico _ _ hab.le b.isLt.le
   have hpos_add : ∀ {a b : Fin n} (hab : a < b) (x : TypeDRoot n),
-      x.1 = Pi.single a 1 + Pi.single b 1 →
-        ∑ i, typeDSimpleRootCoordinates n hn x.1 i = 2 * (n : ℤ) - 2 - a.1 - b.1 :=
+      x.val = Pi.single a 1 + Pi.single b 1 →
+        ∑ i, typeDBourbakiSimpleRootCoordinates n hn2 x.val i = 2 * (n : ℤ) - 2 - a.val - b.val :=
     fun {a b} hab x hx ↦ by
-      rw [typeDSimpleRootCoordinates_eq_of_sum_smul_eq hn ((typeD_add_eq_sum hn hab).trans hx.symm)]
-      have := b.isLt; have : a.1 < b.1 := hab
-      have h3 : ∑ i : Fin n, (if i.1 = n - 1 then (1 : ℤ) else 0) = 1 := by
+      rw [typeDBourbakiSimpleRootCoordinates_eq_of_sum_smul_eq hn2
+        ((typeD_add_eq_sum hn2 hab).trans hx.symm)]
+      have := b.isLt; have : a.val < b.val := hab
+      have h3 : ∑ i : Fin n, (if i.val = n - 1 then (1 : ℤ) else 0) = 1 := by
         rw [Finset.sum_eq_single ⟨n - 1, by omega⟩
           (fun i _ hne ↦ by split_ifs with h <;> [exact absurd (Fin.ext h) hne; rfl])
           (fun h ↦ (h (Finset.mem_univ _)).elim)]; simp
       simp only [Finset.sum_add_distrib,
-        typeD_sum_ite_Ico (n := n) a.1 (n - 2) (by omega) (by omega),
-        typeD_sum_ite_Ico (n := n) b.1 (n - 1) (by omega) (by omega), h3]; omega
+        typeD_sum_ite_Ico (n := n) a.val (n - 2) (by omega) (by omega),
+        typeD_sum_ite_Ico (n := n) b.val (n - 1) (by omega) (by omega), h3]; omega
   have hdot : ∀ {a b : Fin n} (hab : a ≠ b) (s : ℤ), s = 1 ∨ s = -1 →
       ((Pi.single a (1 : ℤ) : Fin n → ℤ) + s • (Pi.single b (1 : ℤ) : Fin n → ℤ)) ⬝ᵥ
         ((Pi.single a (1 : ℤ) : Fin n → ℤ) + s • (Pi.single b (1 : ℤ) : Fin n → ℤ)) = 2 :=
@@ -603,11 +629,12 @@ private theorem simplyConnected_card_posRootsFinset_height_eq_D (n : ℕ) (ht : 
         Pi.single_eq_of_ne hab]; rcases hs with rfl | rfl <;> ring
   let DIdx := {p : Fin n × Fin n // p.1 < p.2} ⊕ {p : Fin n × Fin n // p.1 < p.2}
   let vec : DIdx → TypeDRoot n
-    | .inl p => ⟨Pi.single p.1.1 1 - Pi.single p.1.2 1, by
-        simpa [sub_eq_add_neg, neg_one_smul] using hdot p.2.ne (-1) (Or.inr rfl)⟩
-    | .inr p => ⟨Pi.single p.1.1 1 + Pi.single p.1.2 1, by simpa using hdot p.2.ne 1 (Or.inl rfl)⟩
+    | .inl p => ⟨Pi.single p.val.1 1 - Pi.single p.val.2 1, by
+        simpa [sub_eq_add_neg, neg_one_smul] using hdot p.property.ne (-1) (Or.inr rfl)⟩
+    | .inr p => ⟨Pi.single p.val.1 1 +
+        Pi.single p.val.2 1, by simpa using hdot p.property.ne 1 (Or.inl rfl)⟩
   have hvec_inj : Function.Injective vec := fun x y hxy ↦ by
-    have hv : (vec x).1 = (vec y).1 := congrArg Subtype.val hxy
+    have hv : (vec x).val = (vec y).val := congrArg Subtype.val hxy
     have hsum := congrArg (Finset.univ.sum ·) hv
     rcases x with p | p <;> rcases y with q | q <;> first
       | exact congrArg Sum.inl (pair_sub_inj one_ne_zero fun c ↦ by
@@ -616,17 +643,21 @@ private theorem simplyConnected_card_posRootsFinset_height_eq_D (n : ℕ) (ht : 
           simpa [vec, Pi.single_apply, eq_comm] using congrFun hv c)
       | simp [vec, Finset.sum_sub_distrib, Finset.sum_add_distrib] at hsum
   let toFun : DIdx → Fin (D n).numRoots := fun x ↦ (typeDRootEquiv n hn).symm (vec x)
-  let degD : DIdx → ℕ | .inl p => p.1.2.1 - p.1.1.1 | .inr p => 2 * n - 2 - p.1.1.1 - p.1.2.1
+  let degD : DIdx →
+      ℕ | .inl p => p.val.2.val - p.val.1.val | .inr p => 2 * n - 2 - p.val.1.val - p.val.2.val
   have hht : ∀ x : DIdx,
       ((D n).simplyConnectedBase ht).height (toFun x) = (degD x : ℤ) := fun x ↦ by
     rw [height_typeD_eq_sum_coords ht, Equiv.apply_symm_apply]; rcases x with p | p
-    · rw [hpos_sub p.2 (vec (.inl p)) rfl]; have : p.1.1.1 < p.1.2.1 := p.2; dsimp [degD]; omega
-    · rw [hpos_add p.2 (vec (.inr p)) rfl]
-      have := p.1.1.isLt; have := p.1.2.isLt; have : p.1.1.1 < p.1.2.1 := p.2; dsimp [degD]; omega
+    · rw [hpos_sub p.property (vec (.inl p)) rfl]; have : p.val.1.val < p.val.2.val :=
+        p.property; dsimp [degD]; omega
+    · rw [hpos_add p.property (vec (.inr p)) rfl]
+      have := p.val.1.isLt; have := p.val.2.isLt; have : p.val.1.val < p.val.2.val :=
+          p.property; dsimp [degD]; omega
   have hpos_deg : ∀ x : DIdx, 0 < degD x := fun x ↦ by
     rcases x with p | p
-    · exact Nat.sub_pos_of_lt p.2
-    · have := p.1.1.isLt; have := p.1.2.isLt; have : p.1.1.1 < p.1.2.1 := p.2; dsimp [degD]; omega
+    · exact Nat.sub_pos_of_lt p.property
+    · have := p.val.1.isLt; have := p.val.2.isLt; have : p.val.1.val < p.val.2.val :=
+        p.property; dsimp [degD]; omega
   have hcard : Fintype.card DIdx =
       (posRootsFinset ((D n).simplyConnectedRootDatum ht) ((D n).simplyConnectedBase ht)).card := by
     have hmul := card_lt_pairs_mul_two n
@@ -639,22 +670,22 @@ private theorem simplyConnected_card_posRootsFinset_height_eq_D (n : ℕ) (ht : 
   rw [RootPairing.Base.card_filter_height_eq_of_bij toFun
       ((typeDRootEquiv n hn).symm.injective.comp hvec_inj)
       degD hht hpos_deg hcard j, card_filter_exponent_congr (rank_D n)
-      (fun i : Fin n ↦ if i.1 + 1 < n then 2 * i.1 + 1 else n - 1) (fun _ ↦ rfl)]
+      (fun i : Fin n ↦ if i.val + 1 < n then 2 * i.val + 1 else n - 1) (fun _ ↦ rfl)]
   have hsum : (Finset.univ.filter (fun x : DIdx ↦ degD x = j)).card =
       (Finset.univ.filter (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦
-        p.1.2.1 - p.1.1.1 = j)).card +
+        p.val.2.val - p.val.1.val = j)).card +
       (Finset.univ.filter (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦
-        2 * n - 2 - p.1.1.1 - p.1.2.1 = j)).card := by
+        2 * n - 2 - p.val.1.val - p.val.2.val = j)).card := by
     simp only [Finset.card_filter]; exact Fintype.sum_sum_type _
   have hRHS : (Finset.univ.filter
-      (fun i : Fin n ↦ j ≤ if i.1 + 1 < n then 2 * i.1 + 1 else n - 1)).card =
+      (fun i : Fin n ↦ j ≤ if i.val + 1 < n then 2 * i.val + 1 else n - 1)).card =
       (n - 1 - j / 2) + (if j ≤ n - 1 then 1 else 0) := by
     rcases Nat.exists_eq_add_one_of_ne_zero (by omega : n ≠ 0) with ⟨m, rfl⟩
     simp only [Finset.card_filter, Fin.sum_univ_castSucc, Fin.val_castSucc, Fin.val_last,
       Nat.add_sub_cancel]
-    have hi (i : Fin m) : (if i.1 + 1 < m + 1 then 2 * i.1 + 1 else m) = 2 * i.1 + 1 :=
+    have hi (i : Fin m) : (if i.val + 1 < m + 1 then 2 * i.val + 1 else m) = 2 * i.val + 1 :=
       ite_eq_left_iff.mpr fun h ↦ absurd i.isLt (by omega)
-    have h1 : (∑ i : Fin m, if j ≤ if i.1 + 1 < m + 1 then 2 * i.1 + 1 else m then 1 else 0) =
+    have h1 : (∑ i : Fin m, if j ≤ if i.val + 1 < m + 1 then 2 * i.val + 1 else m then 1 else 0) =
         m - j / 2 := by
       simp_rw [hi]; rw [← Finset.card_filter, card_filter_two_mul_add_one]
     rw [h1, ite_eq_right_iff.mpr fun h ↦ absurd h (lt_irrefl _)]

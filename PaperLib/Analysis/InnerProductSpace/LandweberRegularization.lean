@@ -940,7 +940,7 @@ private theorem one_sub_pow_mul_rpow_le {t s : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤
   have hu0 : 0 ≤ u := mul_nonneg hm_pos.le ht0
   have hexp_1mt : (1 - t) ^ m ≤ Real.exp (-u) :=
     (pow_le_pow_left₀ h1mt0 (show 1 - t ≤ Real.exp (-t) by linarith [Real.add_one_le_exp (-t)])
-      m).trans_eq (by rw [← Real.exp_nat_mul]; congr 1; simp only [u]; ring)
+      m).trans_eq (by rw [← Real.exp_natCast_mul]; congr 1; simp only [u]; ring)
   have hlin : u / s ≤ Real.exp (u / s - 1) := by linarith [Real.add_one_le_exp (u / s - 1)]
   have hrpow : (u / s) ^ s ≤ Real.exp (u - s) :=
     (Real.rpow_le_rpow (div_nonneg hu0 hs.le) hlin hs.le).trans_eq

@@ -29,6 +29,11 @@ canonical `Mathlib` `SimpleGraph` carriers.
   `SimpleGraph.subdivideLeafNeighbors_adj_inr_inr`,
   `SimpleGraph.ncard_leafNeighbors_eq_zero_of_subdivideLeafNeighbors`,
   `SimpleGraph.ncard_leafNeighbors_le_one_of_subdivideLeafNeighbors`.
+
+## References
+
+* Fahimeh Khosh-Ahang Ghasr, *Bounds for (strong) Roman k-dominations*, arXiv:2604.06818 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -423,10 +428,10 @@ private theorem two_le_ncard_leafNeighbors_induce_compl [Finite V] {G : SimpleGr
     _ ≤ _ := Set.ncard_le_ncard himg (Set.toFinite _)
 
 private theorem neighborFinset_sum_induce_compl_eq (G : SimpleGraph V) (w : V) (g : V → ℕ)
-    (hgw : g w = 0) (u : ↥({w} : Set V)ᶜ) [Fintype (G.neighborSet u.1)]
+    (hgw : g w = 0) (u : ↥({w} : Set V)ᶜ) [Fintype (G.neighborSet u.val)]
     [Fintype ((G.induce ({w} : Set V)ᶜ).neighborSet u)] :
-    ∑ y ∈ G.neighborFinset u.1, g y =
-      ∑ y ∈ (G.induce ({w} : Set V)ᶜ).neighborFinset u, g y.1 := by
+    ∑ y ∈ G.neighborFinset u.val, g y =
+      ∑ y ∈ (G.induce ({w} : Set V)ᶜ).neighborFinset u, g y.val := by
   classical
   let H := G.induce ({w} : Set V)ᶜ
   have hmap := Finset.sum_map (H.neighborFinset u) ⟨Subtype.val, Subtype.val_injective⟩ g
@@ -435,19 +440,20 @@ private theorem neighborFinset_sum_induce_compl_eq (G : SimpleGraph V) (w : V) (
   refine (Finset.sum_subset_zero_on_sdiff (fun z hz ↦ ?_) (fun z hz ↦ ?_)
     (fun _ _ ↦ rfl)).symm
   · obtain ⟨y, hy, rfl⟩ := Finset.mem_map.mp hz
-    exact (mem_neighborFinset G u.1 y.1).mpr ((mem_neighborFinset H u y).mp hy)
+    exact (mem_neighborFinset G u.val y.val).mpr ((mem_neighborFinset H u y).mp hy)
   · rcases Finset.mem_sdiff.mp hz with ⟨hzG, hzH⟩
     by_cases hzw : z = w
     · exact hzw ▸ hgw
     · exact absurd (Finset.mem_map.mpr ⟨(⟨z, hzw⟩ : ↥({w} : Set V)ᶜ),
-        (mem_neighborFinset H u ⟨z, hzw⟩).mpr ((mem_neighborFinset G u.1 z).mp hzG), rfl⟩) hzH
+        (mem_neighborFinset H u ⟨z, hzw⟩).mpr ((mem_neighborFinset G u.val z).mp hzG), rfl⟩) hzH
 
 private theorem sum_induce_compl_eq_sum [Fintype V] [DecidableEq V] (w : V) (f : V → ℕ)
-    (hfw : f w = 0) : ∑ x : ↥({w} : Set V)ᶜ, f x.1 = ∑ x : V, f x := by
+    (hfw : f w = 0) : ∑ x : ↥({w} : Set V)ᶜ, f x.val = ∑ x : V, f x := by
   have hsub := (Finset.add_sum_erase Finset.univ f (Finset.mem_univ w)).symm
   rw [hfw, zero_add] at hsub
   rw [hsub]
-  refine Finset.sum_bij (fun x _ ↦ x.1) (fun x _ ↦ Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ _⟩)
+  refine Finset.sum_bij (fun x _ ↦ x.val)
+      (fun x _ ↦ Finset.mem_erase.mpr ⟨x.property, Finset.mem_univ _⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun y hy ↦ ⟨⟨y, (Finset.mem_erase.mp hy).1⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
 
@@ -462,18 +468,18 @@ theorem romanKDominationNumber_induce_compl_leaf_eq [Fintype V] [DecidableEq V] 
   have hr2 : 2 ≤ (G.leafNeighbors v).ncard := by omega
   apply le_antisymm
   · obtain ⟨f, hf, hsum, _, hfw⟩ := G.exists_isRomanDomFunc_eq_and_leaf_eq_zero k hr2
-    let f' : ↥({w} : Set V)ᶜ → ℕ := fun x ↦ f x.1
+    let f' : ↥({w} : Set V)ᶜ → ℕ := fun x ↦ f x.val
     have hf' : H.IsRomanDomFunc k f' := by
       rw [isRomanDomFunc_iff]
-      refine ⟨fun x ↦ hf.le x.1, fun u hu ↦ ?_⟩
-      have hdom := (isRomanDomFunc_iff.mp hf).2 u.1 hu
+      refine ⟨fun x ↦ hf.le x.val, fun u hu ↦ ?_⟩
+      have hdom := (isRomanDomFunc_iff.mp hf).2 u.val hu
       rwa [neighborFinset_sum_induce_compl_eq G w f (hfw w hw) u] at hdom
     exact (romanKDominationNumber_le_of_isRomanDomFunc hf').trans_eq
       ((sum_induce_compl_eq_sum w f (hfw w hw)).trans hsum)
   · obtain ⟨f', hf', hsum', hfv', _⟩ := H.exists_isRomanDomFunc_eq_and_leaf_eq_zero k hH_r
     let f : V → ℕ := fun x ↦ if hx : x = w then 0 else f' ⟨x, hx⟩
-    have hf_val : ∀ x : ↥({w} : Set V)ᶜ, f x.1 = f' x := fun x ↦ by
-      dsimp [f]; split_ifs with h <;> [exact absurd h x.2; rfl]
+    have hf_val : ∀ x : ↥({w} : Set V)ᶜ, f x.val = f' x := fun x ↦ by
+      dsimp [f]; split_ifs with h <;> [exact absurd h x.property; rfl]
     have hf : G.IsRomanDomFunc k f := by
       rw [isRomanDomFunc_iff]
       refine ⟨fun x ↦ by dsimp [f]; split_ifs <;> [exact Nat.zero_le _; exact hf'.le _],
@@ -493,7 +499,7 @@ theorem romanKDominationNumber_induce_compl_leaf_eq [Fintype V] [DecidableEq V] 
         rw [← hsum_eq, ← hfu] at hdom
         exact hdom
     refine (romanKDominationNumber_le_of_isRomanDomFunc hf).trans_eq ?_
-    calc ∑ x : V, f x = ∑ x : ↥({w} : Set V)ᶜ, f x.1 :=
+    calc ∑ x : V, f x = ∑ x : ↥({w} : Set V)ᶜ, f x.val :=
           (sum_induce_compl_eq_sum w f (by simp [f])).symm
       _ = ∑ x : ↥({w} : Set V)ᶜ, f' x := Finset.sum_congr rfl fun x _ ↦ hf_val x
       _ = H.romanKDominationNumber k := hsum'
@@ -511,19 +517,19 @@ theorem strongRomanDominationNumber_induce_compl_leaf_eq [Fintype V] [DecidableE
   have hr2 : 2 ≤ (G.leafNeighbors v).ncard := by omega
   apply le_antisymm
   · obtain ⟨f, hf, hsum, _, hfw⟩ := G.exists_isStrongRomanDomFunc_eq_and_leaf_eq_zero k hr2
-    let f' : ↥({w} : Set V)ᶜ → ℕ := fun x ↦ f x.1
+    let f' : ↥({w} : Set V)ᶜ → ℕ := fun x ↦ f x.val
     have hf' : H.IsStrongRomanDomFunc k f' := by
       rw [isStrongRomanDomFunc_iff]
-      refine ⟨fun x ↦ hf.le x.1, fun u hu ↦ ?_⟩
-      have hdom := (isStrongRomanDomFunc_iff.mp hf).2 u.1 hu
+      refine ⟨fun x ↦ hf.le x.val, fun u hu ↦ ?_⟩
+      have hdom := (isStrongRomanDomFunc_iff.mp hf).2 u.val hu
       rwa [neighborFinset_sum_induce_compl_eq G w (fun y ↦ if k < 2 * f y then f y else 0)
         (by simp [hfw w hw]) u] at hdom
     exact (strongRomanDominationNumber_le_of_isStrongRomanDomFunc hf').trans_eq
       ((sum_induce_compl_eq_sum w f (hfw w hw)).trans hsum)
   · obtain ⟨f', hf', hsum', hfv', _⟩ := H.exists_isStrongRomanDomFunc_eq_and_leaf_eq_zero k hH_r
     let f : V → ℕ := fun x ↦ if hx : x = w then 0 else f' ⟨x, hx⟩
-    have hf_val : ∀ x : ↥({w} : Set V)ᶜ, f x.1 = f' x := fun x ↦ by
-      dsimp [f]; split_ifs with h <;> [exact absurd h x.2; rfl]
+    have hf_val : ∀ x : ↥({w} : Set V)ᶜ, f x.val = f' x := fun x ↦ by
+      dsimp [f]; split_ifs with h <;> [exact absurd h x.property; rfl]
     have hf : G.IsStrongRomanDomFunc k f := by
       rw [isStrongRomanDomFunc_iff]
       refine ⟨fun x ↦ by dsimp [f]; split_ifs <;> [exact Nat.zero_le _; exact hf'.le _],
@@ -550,7 +556,7 @@ theorem strongRomanDominationNumber_induce_compl_leaf_eq [Fintype V] [DecidableE
         rw [← hsum_eq, ← hfu] at hdom
         exact hdom
     refine (strongRomanDominationNumber_le_of_isStrongRomanDomFunc hf).trans_eq ?_
-    calc ∑ x : V, f x = ∑ x : ↥({w} : Set V)ᶜ, f x.1 :=
+    calc ∑ x : V, f x = ∑ x : ↥({w} : Set V)ᶜ, f x.val :=
           (sum_induce_compl_eq_sum w f (by simp [f])).symm
       _ = ∑ x : ↥({w} : Set V)ᶜ, f' x := Finset.sum_congr rfl fun x _ ↦ hf_val x
       _ = H.strongRomanDominationNumber k := hsum'
@@ -570,8 +576,8 @@ def subdivideLeafNeighbors (H : SimpleGraph W) (u : W) :
   Adj
     | Sum.inl x, Sum.inl y =>
         H.Adj x y ∧ ¬ (x = u ∧ y ∈ H.leafNeighbors u) ∧ ¬ (y = u ∧ x ∈ H.leafNeighbors u)
-    | Sum.inl x, Sum.inr w => x = u ∨ x = w.1
-    | Sum.inr w, Sum.inl x => x = u ∨ x = w.1
+    | Sum.inl x, Sum.inr w => x = u ∨ x = w.val
+    | Sum.inr w, Sum.inl x => x = u ∨ x = w.val
     | Sum.inr _, Sum.inr _ => False
   symm := ⟨by
     rintro (x | w) (y | z) h
@@ -588,8 +594,8 @@ theorem subdivideLeafNeighbors_def (H : SimpleGraph W) (u : W) :
     (H.subdivideLeafNeighbors u).Adj = fun x y ↦ match x, y with
       | Sum.inl a, Sum.inl b =>
           H.Adj a b ∧ ¬ (a = u ∧ b ∈ H.leafNeighbors u) ∧ ¬ (b = u ∧ a ∈ H.leafNeighbors u)
-      | Sum.inl a, Sum.inr w => a = u ∨ a = w.1
-      | Sum.inr w, Sum.inl a => a = u ∨ a = w.1
+      | Sum.inl a, Sum.inr w => a = u ∨ a = w.val
+      | Sum.inr w, Sum.inl a => a = u ∨ a = w.val
       | Sum.inr _, Sum.inr _ => False := rfl
 
 @[simp, grind =]
@@ -601,12 +607,12 @@ theorem subdivideLeafNeighbors_adj_inl_inl (H : SimpleGraph W) (u x y : W) :
 @[simp, grind =]
 theorem subdivideLeafNeighbors_adj_inl_inr (H : SimpleGraph W) (u x : W)
     (w : H.leafNeighbors u) :
-    (H.subdivideLeafNeighbors u).Adj (Sum.inl x) (Sum.inr w) ↔ x = u ∨ x = w.1 := Iff.rfl
+    (H.subdivideLeafNeighbors u).Adj (Sum.inl x) (Sum.inr w) ↔ x = u ∨ x = w.val := Iff.rfl
 
 @[simp, grind =]
 theorem subdivideLeafNeighbors_adj_inr_inl (H : SimpleGraph W) (u : W)
     (w : H.leafNeighbors u) (x : W) :
-    (H.subdivideLeafNeighbors u).Adj (Sum.inr w) (Sum.inl x) ↔ x = u ∨ x = w.1 := Iff.rfl
+    (H.subdivideLeafNeighbors u).Adj (Sum.inr w) (Sum.inl x) ↔ x = u ∨ x = w.val := Iff.rfl
 
 @[simp, grind =]
 theorem subdivideLeafNeighbors_adj_inr_inr (H : SimpleGraph W) (u : W)
@@ -615,23 +621,23 @@ theorem subdivideLeafNeighbors_adj_inr_inr (H : SimpleGraph W) (u : W)
 
 private theorem neighborFinset_subdivideLeafNeighbors_inl_leaf (H : SimpleGraph W) (u : W)
     (w : H.leafNeighbors u)
-    [Fintype ((H.subdivideLeafNeighbors u).neighborSet (Sum.inl w.1))] :
-    (H.subdivideLeafNeighbors u).neighborFinset (Sum.inl w.1) = {Sum.inr w} := by
+    [Fintype ((H.subdivideLeafNeighbors u).neighborSet (Sum.inl w.val))] :
+    (H.subdivideLeafNeighbors u).neighborFinset (Sum.inl w.val) = {Sum.inr w} := by
   classical
   ext (x | q)
   · simp only [mem_neighborFinset, subdivideLeafNeighbors_adj_inl_inl, Finset.mem_singleton,
       reduceCtorEq, iff_false, not_and]
     intro hwx _ h
-    exact h (w.2.2.eq_of_adj hwx w.2.1.symm) w.2
+    exact h (w.property.2.eq_of_adj hwx w.property.1.symm) w.property
   · simp only [mem_neighborFinset, subdivideLeafNeighbors_adj_inl_inr, Finset.mem_singleton,
       Sum.inr.injEq, Subtype.ext_iff]
-    exact ⟨fun h ↦ h.elim (fun hwu ↦ absurd hwu (H.ne_of_adj w.2.1.symm)) Eq.symm,
+    exact ⟨fun h ↦ h.elim (fun hwu ↦ absurd hwu (H.ne_of_adj w.property.1.symm)) Eq.symm,
       fun h ↦ Or.inr h.symm⟩
 
 private theorem neighborFinset_subdivideLeafNeighbors_inr [DecidableEq W]
     (H : SimpleGraph W) (u : W) (w : H.leafNeighbors u)
     [Fintype ((H.subdivideLeafNeighbors u).neighborSet (Sum.inr w))] :
-    (H.subdivideLeafNeighbors u).neighborFinset (Sum.inr w) = {Sum.inl u, Sum.inl w.1} := by
+    (H.subdivideLeafNeighbors u).neighborFinset (Sum.inr w) = {Sum.inl u, Sum.inl w.val} := by
   ext (x | q) <;> simp only [mem_neighborFinset, subdivideLeafNeighbors_adj_inr_inl,
     subdivideLeafNeighbors_adj_inr_inr, Finset.mem_insert, Finset.mem_singleton, Sum.inl.injEq,
     reduceCtorEq, or_self]
@@ -641,7 +647,7 @@ private theorem sum_subdivideLeafNeighbors_split [Fintype W] (H : SimpleGraph W)
     (hsRest : ∀ x : W, x ∈ sRest ↔ x ≠ u ∧ x ∉ H.leafNeighbors u)
     (g : W ⊕ H.leafNeighbors u → ℕ) :
     ∑ z : W ⊕ H.leafNeighbors u, g z =
-      g (Sum.inl u) + ∑ w : H.leafNeighbors u, (g (Sum.inr w) + g (Sum.inl w.1)) +
+      g (Sum.inl u) + ∑ w : H.leafNeighbors u, (g (Sum.inr w) + g (Sum.inl w.val)) +
         ∑ x ∈ sRest, g (Sum.inl x) := by
   classical
   rw [Fintype.sum_sum_type]
@@ -660,8 +666,8 @@ private theorem sum_subdivideLeafNeighbors_split [Fintype W] (H : SimpleGraph W)
       g (Sum.inl u) + (∑ x ∈ sL, g (Sum.inl x)) + ∑ x ∈ sRest, g (Sum.inl x) := by
     rw [← huniv, Finset.sum_union (Finset.disjoint_insert_left.mpr ⟨hdisj_uR, hdisj_LR⟩),
       Finset.sum_insert hdisj_uL]
-  have hL : ∑ w : H.leafNeighbors u, g (Sum.inl w.1) = ∑ x ∈ sL, g (Sum.inl x) := by
-    refine Finset.sum_bij (fun w _ ↦ w.1) (fun w _ ↦ (Set.mem_toFinset).mpr w.2)
+  have hL : ∑ w : H.leafNeighbors u, g (Sum.inl w.val) = ∑ x ∈ sL, g (Sum.inl x) := by
+    refine Finset.sum_bij (fun w _ ↦ w.val) (fun w _ ↦ (Set.mem_toFinset).mpr w.property)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun x hx ↦ ⟨⟨x, (Set.mem_toFinset).mp hx⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
   rw [hW, ← hL, Finset.sum_add_distrib]
@@ -688,14 +694,14 @@ theorem ncard_leafNeighbors_eq_zero_of_subdivideLeafNeighbors [Fintype W]
   obtain ⟨f, hf, hsum⟩ := G.exists_isRomanDomFunc_sum_eq k
   have hfu_lt : 2 * f (Sum.inl u) < k := hu f hf hsum
   have hfu_le : f (Sum.inl u) ≤ m := by omega
-  have hpair : ∀ w : H.leafNeighbors u, k - f (Sum.inl u) ≤ f (Sum.inr w) + f (Sum.inl w.1) := by
+  have hpair : ∀ w : H.leafNeighbors u, k - f (Sum.inl u) ≤ f (Sum.inr w) + f (Sum.inl w.val) := by
     intro w
     have hnb_w := neighborFinset_subdivideLeafNeighbors_inl_leaf H u w
     have hnb_v := neighborFinset_subdivideLeafNeighbors_inr H u w
-    have hne_uw : Sum.inl u ≠ (Sum.inl w.1 : W ⊕ H.leafNeighbors u) := fun h ↦
-      H.ne_of_adj w.2.1 (Sum.inl.inj h)
-    by_cases hw_lt : 2 * f (Sum.inl w.1) < k
-    · have hd := (isRomanDomFunc_iff.mp hf).2 (Sum.inl w.1) hw_lt
+    have hne_uw : Sum.inl u ≠ (Sum.inl w.val : W ⊕ H.leafNeighbors u) := fun h ↦
+      H.ne_of_adj w.property.1 (Sum.inl.inj h)
+    by_cases hw_lt : 2 * f (Sum.inl w.val) < k
+    · have hd := (isRomanDomFunc_iff.mp hf).2 (Sum.inl w.val) hw_lt
       rw [hnb_w, Finset.sum_singleton] at hd
       omega
     · by_cases hv_lt : 2 * f (Sum.inr w) < k
@@ -738,11 +744,11 @@ theorem ncard_leafNeighbors_eq_zero_of_subdivideLeafNeighbors [Fintype W]
         · simp only [G, subdivideLeafNeighbors_adj_inl_inr] at hy
           rcases hy with rfl | rfl
           · exact absurd rfl hne_u
-          · exact absurd q.2 hne_L
-      · have hne_uw : Sum.inl u ≠ (Sum.inl w.1 : W ⊕ H.leafNeighbors u) := fun h ↦
-          H.ne_of_adj w.2.1 (Sum.inl.inj h)
+          · exact absurd q.property hne_L
+      · have hne_uw : Sum.inl u ≠ (Sum.inl w.val : W ⊕ H.leafNeighbors u) := fun h ↦
+          H.ne_of_adj w.property.1 (Sum.inl.inj h)
         rw [neighborFinset_subdivideLeafNeighbors_inr H u w, Finset.sum_pair hne_uw, hf'_u,
-          hf'_L w.1 w.2]
+          hf'_L w.val w.property]
         omega
   have hsum_le : ∑ z : W ⊕ H.leafNeighbors u, f' z ≤ ∑ z : W ⊕ H.leafNeighbors u, f z := by
     let sRest : Finset W := Finset.univ.filter fun x : W ↦ x ≠ u ∧ x ∉ H.leafNeighbors u
@@ -753,21 +759,21 @@ theorem ncard_leafNeighbors_eq_zero_of_subdivideLeafNeighbors [Fintype W]
     have hrest : ∑ x ∈ sRest, f' (Sum.inl x) = ∑ x ∈ sRest, f (Sum.inl x) :=
       Finset.sum_congr rfl fun x hx ↦ hf'_out x ((hsRest x).mp hx).1 ((hsRest x).mp hx).2
     have hsub_f' : f' (Sum.inl u) +
-        ∑ w : H.leafNeighbors u, (f' (Sum.inr w) + f' (Sum.inl w.1)) =
+        ∑ w : H.leafNeighbors u, (f' (Sum.inr w) + f' (Sum.inl w.val)) =
         m + Fintype.card (H.leafNeighbors u) * m := by
       rw [hf'_u]
-      have hsum_w : ∑ w : H.leafNeighbors u, (f' (Sum.inr w) + f' (Sum.inl w.1)) =
+      have hsum_w : ∑ w : H.leafNeighbors u, (f' (Sum.inr w) + f' (Sum.inl w.val)) =
           ∑ _w : H.leafNeighbors u, m := Finset.sum_congr rfl fun w _ ↦ by
-        change 0 + f' (Sum.inl w.1) = m
-        rw [zero_add, hf'_L w.1 w.2]
+        change 0 + f' (Sum.inl w.val) = m
+        rw [zero_add, hf'_L w.val w.property]
       rw [hsum_w, Finset.sum_const, Finset.card_univ, smul_eq_mul]
     have hsub_f : m + Fintype.card (H.leafNeighbors u) * m ≤
-        f (Sum.inl u) + ∑ w : H.leafNeighbors u, (f (Sum.inr w) + f (Sum.inl w.1)) := by
+        f (Sum.inl u) + ∑ w : H.leafNeighbors u, (f (Sum.inr w) + f (Sum.inl w.val)) := by
       have hsum_ge : Fintype.card (H.leafNeighbors u) * (k - f (Sum.inl u)) ≤
-          ∑ w : H.leafNeighbors u, (f (Sum.inr w) + f (Sum.inl w.1)) := by
+          ∑ w : H.leafNeighbors u, (f (Sum.inr w) + f (Sum.inl w.val)) := by
         calc Fintype.card (H.leafNeighbors u) * (k - f (Sum.inl u))
             = ∑ _w : H.leafNeighbors u, (k - f (Sum.inl u)) := by simp
-          _ ≤ ∑ w : H.leafNeighbors u, (f (Sum.inr w) + f (Sum.inl w.1)) :=
+          _ ≤ ∑ w : H.leafNeighbors u, (f (Sum.inr w) + f (Sum.inl w.val)) :=
               Finset.sum_le_sum fun w _ ↦ hpair w
       have halg : m + Fintype.card (H.leafNeighbors u) * m ≤
           f (Sum.inl u) + Fintype.card (H.leafNeighbors u) * (k - f (Sum.inl u)) := by
@@ -809,14 +815,14 @@ theorem ncard_leafNeighbors_le_one_of_subdivideLeafNeighbors [Fintype W]
   obtain ⟨f, hf, hsum, hnorm⟩ := G.exists_isStrongRomanDomFunc_zero_or_two_mul_ge k
   have hfu_lt : 2 * f (Sum.inl u) < k := hu f hf hsum
   have hfu0 : f (Sum.inl u) = 0 := (hnorm (Sum.inl u)).resolve_right (by omega)
-  have hpair : ∀ w : H.leafNeighbors u, k ≤ f (Sum.inr w) + f (Sum.inl w.1) := by
+  have hpair : ∀ w : H.leafNeighbors u, k ≤ f (Sum.inr w) + f (Sum.inl w.val) := by
     intro w
     have hnb_w := neighborFinset_subdivideLeafNeighbors_inl_leaf H u w
     have hnb_v := neighborFinset_subdivideLeafNeighbors_inr H u w
-    have hne_uw : Sum.inl u ≠ (Sum.inl w.1 : W ⊕ H.leafNeighbors u) := fun h' ↦
-      H.ne_of_adj w.2.1 (Sum.inl.inj h')
-    by_cases hw_lt : 2 * f (Sum.inl w.1) < k
-    · have hd := (isStrongRomanDomFunc_iff.mp hf).2 (Sum.inl w.1) hw_lt
+    have hne_uw : Sum.inl u ≠ (Sum.inl w.val : W ⊕ H.leafNeighbors u) := fun h' ↦
+      H.ne_of_adj w.property.1 (Sum.inl.inj h')
+    by_cases hw_lt : 2 * f (Sum.inl w.val) < k
+    · have hd := (isStrongRomanDomFunc_iff.mp hf).2 (Sum.inl w.val) hw_lt
       rw [hnb_w, Finset.sum_singleton] at hd
       split_ifs at hd <;> omega
     · by_cases hv_lt : 2 * f (Sum.inr w) < k
@@ -859,11 +865,11 @@ theorem ncard_leafNeighbors_le_one_of_subdivideLeafNeighbors [Fintype W]
         · simp only [G, subdivideLeafNeighbors_adj_inl_inr] at hy
           rcases hy with rfl | rfl
           · exact absurd rfl hne_u
-          · exact absurd q.2 hne_L
-      · have hne_uw : Sum.inl u ≠ (Sum.inl w.1 : W ⊕ H.leafNeighbors u) := fun h' ↦
-          H.ne_of_adj w.2.1 (Sum.inl.inj h')
+          · exact absurd q.property hne_L
+      · have hne_uw : Sum.inl u ≠ (Sum.inl w.val : W ⊕ H.leafNeighbors u) := fun h' ↦
+          H.ne_of_adj w.property.1 (Sum.inl.inj h')
         rw [neighborFinset_subdivideLeafNeighbors_inr H u w, Finset.sum_pair hne_uw, hf'_u,
-          hf'_L w.1 w.2]
+          hf'_L w.val w.property]
         simp only [hk_lt_2h, ↓reduceIte]
         dsimp [h]
         omega
@@ -876,21 +882,21 @@ theorem ncard_leafNeighbors_le_one_of_subdivideLeafNeighbors [Fintype W]
     have hrest : ∑ x ∈ sRest, f' (Sum.inl x) = ∑ x ∈ sRest, f (Sum.inl x) :=
       Finset.sum_congr rfl fun x hx ↦ hf'_out x ((hsRest x).mp hx).1 ((hsRest x).mp hx).2
     have hsub_f' : f' (Sum.inl u) +
-        ∑ w : H.leafNeighbors u, (f' (Sum.inr w) + f' (Sum.inl w.1)) =
+        ∑ w : H.leafNeighbors u, (f' (Sum.inr w) + f' (Sum.inl w.val)) =
         h + Fintype.card (H.leafNeighbors u) * h := by
       rw [hf'_u]
-      have hsum_w : ∑ w : H.leafNeighbors u, (f' (Sum.inr w) + f' (Sum.inl w.1)) =
+      have hsum_w : ∑ w : H.leafNeighbors u, (f' (Sum.inr w) + f' (Sum.inl w.val)) =
           ∑ _w : H.leafNeighbors u, h := Finset.sum_congr rfl fun w _ ↦ by
-        change 0 + f' (Sum.inl w.1) = h
-        rw [zero_add, hf'_L w.1 w.2]
+        change 0 + f' (Sum.inl w.val) = h
+        rw [zero_add, hf'_L w.val w.property]
       rw [hsum_w, Finset.sum_const, Finset.card_univ, smul_eq_mul]
     have hsub_f : h + Fintype.card (H.leafNeighbors u) * h ≤
-        f (Sum.inl u) + ∑ w : H.leafNeighbors u, (f (Sum.inr w) + f (Sum.inl w.1)) := by
+        f (Sum.inl u) + ∑ w : H.leafNeighbors u, (f (Sum.inr w) + f (Sum.inl w.val)) := by
       have hsum_ge : Fintype.card (H.leafNeighbors u) * k ≤
-          ∑ w : H.leafNeighbors u, (f (Sum.inr w) + f (Sum.inl w.1)) := by
+          ∑ w : H.leafNeighbors u, (f (Sum.inr w) + f (Sum.inl w.val)) := by
         calc Fintype.card (H.leafNeighbors u) * k
             = ∑ _w : H.leafNeighbors u, k := by simp
-          _ ≤ ∑ w : H.leafNeighbors u, (f (Sum.inr w) + f (Sum.inl w.1)) :=
+          _ ≤ ∑ w : H.leafNeighbors u, (f (Sum.inr w) + f (Sum.inl w.val)) :=
               Finset.sum_le_sum fun w _ ↦ hpair w
       have halg : h + Fintype.card (H.leafNeighbors u) * h ≤
           Fintype.card (H.leafNeighbors u) * k := by

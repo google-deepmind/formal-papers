@@ -61,6 +61,11 @@ minimum `B`-norm least-squares properties, together with the Schur-complement in
 * Witnesses: `ContinuousLinearMap.witness_weightedMoorePenrose_finTwo`,
   `ContinuousLinearMap.witness_weightedMoorePenrose_lp`,
   `ContinuousLinearMap.witness_nonStrictlyPositive_diagFinTwo`.
+
+## References
+
+* Xavier Claeys, *A new perspective on the fictitious space lemma*, arXiv:2207.03865 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -929,7 +934,7 @@ theorem witness_weightedMoorePenrose_lp :
       rw [one_mul, RCLike.re_to_real, lp.inner_eq_tsum, norm_sq_eq_re_inner (𝕜 := ℝ),
         RCLike.re_to_real, lp.inner_eq_tsum]
       refine Summable.tsum_le_tsum (fun n ↦ ?_) ?_ ?_
-      · simp only [B, lp.diagonalCLM_apply, b, RCLike.inner_apply, conj_trivial]
+      · simp only [B, lp.diagonalCLM_apply, b, lp.coe_mk, RCLike.inner_apply, conj_trivial]
         nlinarith [sq_nonneg (x n), show (0 : ℝ) < (n + 1 : ℝ)⁻¹ by positivity]
       · exact lp.summable_inner (𝕜 := ℝ) x x
       · exact lp.summable_inner (𝕜 := ℝ) x (B x)
@@ -990,7 +995,7 @@ theorem witness_weightedMoorePenrose_lp :
   have hBinv : Ring.inverse B = lp.diagonalCLM (p := 2) bInv := by
     have hmul : lp.diagonalCLM (p := 2) bInv * B = 1 := by
       ext x n
-      simp only [mul_apply_eq_comp, B, lp.diagonalCLM_apply, bInv, b, one_apply_eq_self]
+      simp only [mul_apply_eq_comp, B, lp.diagonalCLM_apply, bInv, b, lp.coe_mk, one_apply_eq_self]
       have hne : (1 + (n + 1 : ℝ)⁻¹) ≠ 0 := by positivity
       rw [← mul_assoc, inv_mul_cancel₀ hne, one_mul]
     calc Ring.inverse B = (lp.diagonalCLM (p := 2) bInv * B) * Ring.inverse B := by

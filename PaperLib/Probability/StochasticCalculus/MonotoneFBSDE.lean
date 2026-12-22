@@ -33,6 +33,12 @@ $\beta_2 > 0$ (without Lipschitz continuity).
 * `ProbabilityTheory.monotoneFBSDE_energy_sub_le`: a priori $L^2$ Peng--Wu energy stability bound.
 * `ProbabilityTheory.monotoneFBSDESolution_indist`: global uniqueness up to indistinguishability of
   `X`, `Y` and `((timeMeasure T).prod P)`-a.e. equality of `Z`.
+
+## References
+
+* Shaolin Ji, Shige Peng, Ying Peng, Xichuan Zhang, *A Novel Control Method for Solving
+  High-Dimensional Hamiltonian Systems Through Deep Neural Networks*, arXiv:2111.02636 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

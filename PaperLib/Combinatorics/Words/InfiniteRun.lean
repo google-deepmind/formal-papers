@@ -68,6 +68,11 @@ This module develops maximal contiguous runs on `1`-indexed infinite sequences `
   `InfiniteWord.runIndex_one`, `InfiniteWord.runIndex_runEnd`,
   `InfiniteWord.runIndex_succ_eq_self`, `InfiniteWord.runIndex_succ_eq_succ`,
   `InfiniteWord.runIndex_eq_one_add_sum`.
+
+## References
+
+* Jeffrey Shallit, *Cloitre's Self-Generating Sequence*, arXiv:2501.00784 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

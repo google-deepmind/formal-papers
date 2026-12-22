@@ -75,6 +75,9 @@ cases together with the planar quadratic sharpness counterexample:
   and Sub-Riemannian Geometry*, Springer, 2014, `doi:10.1007/978-3-319-02132-4`.
 - G. Conte, C. H. Moog, and A. M. Perdon, *Nonlinear Control Systems*, Springer, 1999,
   `doi:10.1007/bfb0109765`.
+* Xin Mao, Anqi Dong, Ziqin He, Yidan Mei, Shenghan Mei, et al., *Tensor-based homogeneous
+  polynomial dynamical system analysis from data*, arXiv:2503.17774 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -272,24 +275,24 @@ private lemma exists_small_time_steering {d n m : ℕ} {𝒜 : (Fin (d + 1) → 
     ⟨hg_maps.restrict g _ _, hg_cont.mapsToRestrict hg_maps⟩
   obtain ⟨ξ_star, hξ_star⟩ :=
     TauCeti.brouwerFixedPoint_closedBall (0 : Fin n → ℝ) zero_le_one f_map
-  have hfix : g ξ_star.1 = ξ_star.1 := congrArg Subtype.val hξ_star
-  have hhit : Φ₁ ξ_star.1 T₁ = x₁ := by
+  have hfix : g ξ_star.val = ξ_star.val := congrArg Subtype.val hξ_star
+  have hhit : Φ₁ ξ_star.val T₁ = x₁ := by
     dsimp [g] at hfix
     ext i
     have hi := congrFun hfix i
     simp only [Pi.sub_apply, Pi.add_apply] at hi
     linarith
-  obtain ⟨hΦ₁_0, htraj₁, _⟩ := hΦ₁_s ξ_star.1 ξ_star.2
-  let x_tot : ℝ → Fin n → ℝ := concatControlAffine T₀ (φ₀ x₀ 1) (Φ₁ ξ_star.1)
+  obtain ⟨hΦ₁_0, htraj₁, _⟩ := hΦ₁_s ξ_star.val ξ_star.property
+  let x_tot : ℝ → Fin n → ℝ := concatControlAffine T₀ (φ₀ x₀ 1) (Φ₁ ξ_star.val)
   let u_tot : ℝ → Fin m → ℝ :=
-    concatControlAffine T₀ (fun t ↦ u₀ (1, t)) (fun t ↦ u₁ (ξ_star.1, t))
+    concatControlAffine T₀ (fun t ↦ u₀ (1, t)) (fun t ↦ u₁ (ξ_star.val, t))
   have hgt : T₀ < T₀ + T₁ := by linarith [hT₁.1]
   refine ⟨T₀ + T₁, ⟨by linarith [hT₀.1, hT₁.1], by linarith [hT₀.2, hT₁.2]⟩,
     x_tot, u_tot,
     by simp [u_tot, hT₀.1.le, (hu₀_e 1).1],
-    by simp [u_tot, hgt, (hu₁_e ξ_star.1).2],
+    by simp [u_tot, hgt, (hu₁_e ξ_star.val).2],
     isControlAffineTrajectoryOn_concatControlAffine hT₀.1 hT₁.1 htraj₀ htraj₁ hΦ₁_0.symm
-      (hu₀_e 1).2 (hu₁_e ξ_star.1).1,
+      (hu₀_e 1).2 (hu₁_e ξ_star.val).1,
     by simp [x_tot, hT₀.1.le, hφ₀_0],
     by simp [x_tot, hgt, hhit]⟩
 

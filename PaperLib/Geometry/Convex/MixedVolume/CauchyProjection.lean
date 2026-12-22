@@ -113,7 +113,7 @@ projection `P ∈ Gr_{n-1, n}` with `P v = 0`, and `t ≥ 0`,
 theorem volume_real_add_smul_symmSegment {n : ℕ}
     (K : ConvexBody (EuclideanSpace ℝ (Fin n)))
     {v : EuclideanSpace ℝ (Fin n)} (hv : ‖v‖ = 1)
-    {P : projectionGrassmannian (EuclideanSpace ℝ (Fin n)) (n - 1)} (hPv : P.1 v = 0)
+    {P : projectionGrassmannian (EuclideanSpace ℝ (Fin n)) (n - 1)} (hPv : P.val v = 0)
     {t : ℝ} (ht : 0 ≤ t) :
     (volume : Measure (EuclideanSpace ℝ (Fin n))).real
         ((K + t • symmSegment v : ConvexBody (EuclideanSpace ℝ (Fin n))) : Set _) =
@@ -128,20 +128,20 @@ theorem volume_real_add_smul_symmSegment {n : ℕ}
     have h0v : v = 0 := Subsingleton.elim v 0
     simp [h0v] at hv
   let W : Submodule ℝ E := (ℝ ∙ v)ᗮ
-  have hrange : LinearMap.range P.1.toLinearMap = W := by
+  have hrange : LinearMap.range P.val.toLinearMap = W := by
     refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
     · rintro _ ⟨x, rfl⟩
       rw [Submodule.mem_orthogonal_singleton_iff_inner_left]
-      exact ((ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp P.2.1) x v).trans
-        (by change ⟪x, P.1 v⟫ = 0; rw [hPv, inner_zero_right])
+      exact ((ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp P.property.1) x v).trans
+        (by change ⟪x, P.val v⟫ = 0; rw [hPv, inner_zero_right])
     · have hW : Module.finrank ℝ W = n - 1 := by
         have hsum : Module.finrank ℝ (ℝ ∙ v) + Module.finrank ℝ W =
             Module.finrank ℝ E := Submodule.finrank_add_finrank_orthogonal (ℝ ∙ v)
         have hv0 : v ≠ 0 := by intro h; simp [h] at hv
         rw [finrank_euclideanSpace_fin, finrank_span_singleton hv0] at hsum; omega
-      rw [finrank_range_of_mem_projectionGrassmannian P.2, hW]
-  have hPstar : P.1 = W.starProjection :=
-    (starProjection_range_eq_self_of_mem_projectionGrassmannian P.2).symm.trans
+      rw [finrank_range_of_mem_projectionGrassmannian P.property, hW]
+  have hPstar : P.val = W.starProjection :=
+    (starProjection_range_eq_self_of_mem_projectionGrassmannian P.property).symm.trans
       (starProjection_congr_subspace hrange)
   let shadow : Set W := {y : W | ∃ s : ℝ, (y : E) + s • v ∈ (K : Set E)}
   have hspan_proj (x : E) : (ℝ ∙ v).starProjection x = ⟪v, x⟫ • v := by
@@ -152,30 +152,30 @@ theorem volume_real_add_smul_symmSegment {n : ℕ}
     rw [inner_sub_left, real_inner_smul_right, real_inner_smul_right, real_inner_smul_left,
       real_inner_self_eq_norm_sq, hv, one_pow, mul_one, real_inner_comm x v]
     ring
-  have hdecomp (x : E) : P.1 x + ⟪v, x⟫ • v = x := by
+  have hdecomp (x : E) : P.val x + ⟪v, x⟫ • v = x := by
     have horth : (ℝ ∙ v).starProjection x + W.starProjection x = x :=
       Submodule.starProjection_add_starProjection_orthogonal x
     rwa [← hPstar, hspan_proj, add_comm] at horth
   have hshadow_eq_proj :
-      (Subtype.val '' shadow : Set E) = P.1 '' (K : Set E) := by
+      (Subtype.val '' shadow : Set E) = P.val '' (K : Set E) := by
     ext z; simp only [Set.mem_image, shadow, Set.mem_ofPred_eq]
     constructor
     · rintro ⟨y, ⟨s, hs⟩, rfl⟩
       refine ⟨(y : E) + s • v, hs, ?_⟩
-      have hyP : P.1 y.1 = y.1 := by
-        rw [hPstar]; exact Submodule.starProjection_eq_self_iff.mpr y.2
+      have hyP : P.val y.val = y.val := by
+        rw [hPstar]; exact Submodule.starProjection_eq_self_iff.mpr y.property
       rw [map_add, map_smul, hyP, hPv, smul_zero, add_zero]
     · rintro ⟨x, hx, rfl⟩
-      exact ⟨⟨P.1 x, hrange ▸ ⟨x, rfl⟩⟩, ⟨⟪v, x⟫, by rwa [hdecomp x]⟩, rfl⟩
+      exact ⟨⟨P.val x, hrange ▸ ⟨x, rfl⟩⟩, ⟨⟪v, x⟫, by rwa [hdecomp x]⟩, rfl⟩
   have hvol_shadow : (volume : Measure W).real shadow = K.projVol P := by
     rw [projVol_def]
-    let eW : LinearMap.range P.1.toLinearMap ≃ₗᵢ[ℝ] W := LinearIsometryEquiv.ofEq _ _ hrange
+    let eW : LinearMap.range P.val.toLinearMap ≃ₗᵢ[ℝ] W := LinearIsometryEquiv.ofEq _ _ hrange
     have hpre : eW.toMeasurableEquiv ⁻¹' shadow =
-        (Subtype.val ⁻¹' (P.1 '' (K : Set E)) : Set (LinearMap.range P.1.toLinearMap)) := by
+        (Subtype.val ⁻¹' (P.val '' (K : Set E)) : Set (LinearMap.range P.val.toLinearMap)) := by
       ext y; simp only [Set.mem_preimage, LinearIsometryEquiv.coe_toMeasurableEquiv]
       constructor
       · intro hy
-        have hmem : ((eW y : W) : E) ∈ P.1 '' (K : Set E) := by
+        have hmem : ((eW y : W) : E) ∈ P.val '' (K : Set E) := by
           rw [← hshadow_eq_proj]; exact ⟨eW y, hy, rfl⟩
         simpa [eW] using hmem
       · intro hy
@@ -191,12 +191,12 @@ theorem volume_real_add_smul_symmSegment {n : ℕ}
     have himg : shadow = projW '' (K : Set E) := by
       ext y; constructor
       · intro hy
-        have hy' : (y : E) ∈ P.1 '' (K : Set E) := by
+        have hy' : (y : E) ∈ P.val '' (K : Set E) := by
           rw [← hshadow_eq_proj]; exact ⟨y, hy, rfl⟩
         rcases hy' with ⟨x, hx, hxy⟩
         exact ⟨x, hx, Subtype.ext (by simpa [projW, hPstar] using hxy)⟩
       · rintro ⟨x, hx, rfl⟩
-        have hmem : (P.1 x : E) ∈ Subtype.val '' shadow := by
+        have hmem : (P.val x : E) ∈ Subtype.val '' shadow := by
           rw [hshadow_eq_proj]; exact ⟨x, hx, rfl⟩
         rcases hmem with ⟨w, hw, hweq⟩
         rwa [show projW x = w from Subtype.ext (by simpa [projW, hPstar] using hweq.symm)]
@@ -212,10 +212,10 @@ theorem volume_real_add_smul_symmSegment {n : ℕ}
     constructor
     · rintro ⟨x, hx, _, ⟨_, ⟨r, ⟨hr1, hr2⟩, rfl⟩, rfl⟩, hsum⟩
       rw [smul_smul] at hsum
-      have hx_orth : P.1 x = y.1 := by
-        have h := congrArg P.1 hsum
-        have hyP : P.1 y.1 = y.1 := by
-          rw [hPstar]; exact Submodule.starProjection_eq_self_iff.mpr y.2
+      have hx_orth : P.val x = y.val := by
+        have h := congrArg P.val hsum
+        have hyP : P.val y.val = y.val := by
+          rw [hPstar]; exact Submodule.starProjection_eq_self_iff.mpr y.property
         rw [map_add, map_add, map_smul, map_smul, hyP, hPv, smul_zero, smul_zero,
           add_zero, add_zero] at h
         exact h
@@ -223,7 +223,8 @@ theorem volume_real_add_smul_symmSegment {n : ℕ}
         have h := (hdecomp x).symm; rwa [hx_orth] at h
       have hs_eq : s = ⟪v, x⟫ + t * r := by
         have h := congrArg (inner ℝ v) hsum
-        have hy0 : ⟪v, (y : E)⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.2
+        have hy0 : ⟪v, (y : E)⟫ = 0 :=
+            Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.property
         rw [inner_add_right, inner_add_right, real_inner_smul_right, real_inner_smul_right,
           real_inner_self_eq_norm_sq, hv, one_pow, mul_one, mul_one, hy0, zero_add] at h
         exact h.symm
@@ -347,7 +348,7 @@ theorem hasDerivWithinAt_volume_real_add_smul {n : ℕ} (hn : 1 ≤ n)
     HasDerivWithinAt
       (fun t : ℝ ↦ (volume : Measure (EuclideanSpace ℝ (Fin n))).real
         ((K + max t 0 • L : ConvexBody (EuclideanSpace ℝ (Fin n))) : Set _))
-      ((n : ℝ) * mixedVolume (fun r : Fin n ↦ if r.1 < n - 1 then K else L))
+      ((n : ℝ) * mixedVolume (fun r : Fin n ↦ if r.val < n - 1 then K else L))
       (Set.Ici 0) 0 := by
   let E := EuclideanSpace ℝ (Fin n)
   let coeff (k : ℕ) : ℝ :=
@@ -375,7 +376,7 @@ theorem hasDerivWithinAt_volume_real_add_smul {n : ℕ} (hn : 1 ≤ n)
       rw [Finset.sum_ite_eq', ite_eq_left (Finset.mem_range.mpr (by omega))]
     rwa [hval] at hsum
   have hcoeff1 : coeff 1 =
-      (n : ℝ) * mixedVolume (fun r : Fin n ↦ if r.1 < n - 1 then K else L) := by
+      (n : ℝ) * mixedVolume (fun r : Fin n ↦ if r.val < n - 1 then K else L) := by
     dsimp [coeff]
     have hfn : (fun i : Fin n ↦ if (i : ℕ) < 1 then (L : Set E) else (K : Set E)) =
         fun i : Fin n ↦ ((if (i : ℕ) < 1 then L else K : ConvexBody E) : Set E) :=
@@ -387,15 +388,15 @@ theorem hasDerivWithinAt_volume_real_add_smul {n : ℕ} (hn : 1 ≤ n)
     congr 1; funext r; simp only [Function.comp_apply]
     by_cases hr : r = last
     · subst hr; simp [last]
-    · have hlt : r.1 < n - 1 := by
-        have : r.1 ≠ n - 1 := fun h ↦ hr (Fin.ext h); omega
+    · have hlt : r.val < n - 1 := by
+        have : r.val ≠ n - 1 := fun h ↦ hr (Fin.ext h); omega
       by_cases hr0 : r = ⟨0, hn⟩
       · subst hr0
-        have hlast : ¬ (last.1 < 1) := by dsimp [last]; omega
+        have hlast : ¬ (last.val < 1) := by dsimp [last]; omega
         simp [hlt, Equiv.swap_apply_left, hlast]
       · rw [Equiv.swap_apply_of_ne_of_ne hr0 hr]
-        have hr1 : ¬ (r.1 < 1) := by
-          have : r.1 ≠ 0 := fun h ↦ hr0 (Fin.ext h); omega
+        have hr1 : ¬ (r.val < 1) := by
+          have : r.val ≠ 0 := fun h ↦ hr0 (Fin.ext h); omega
         simp [hlt, hr1]
   rw [← hcoeff1]
   exact hderiv.hasDerivWithinAt.congr hpoly_eq (hpoly_eq 0 (le_rfl : (0 : ℝ) ≤ 0))
@@ -406,8 +407,8 @@ and hyperplane projection `P ∈ Gr_{n-1, n}` orthogonal to `v` (`P.1 v = 0`),
 theorem cauchy_projection_formula {n : ℕ}
     (K : ConvexBody (EuclideanSpace ℝ (Fin n)))
     {v : EuclideanSpace ℝ (Fin n)} (hv : ‖v‖ = 1)
-    {P : projectionGrassmannian (EuclideanSpace ℝ (Fin n)) (n - 1)} (hPv : P.1 v = 0) :
-    (n : ℝ) * mixedVolume (fun r : Fin n ↦ if r.1 < n - 1 then K else symmSegment v) =
+    {P : projectionGrassmannian (EuclideanSpace ℝ (Fin n)) (n - 1)} (hPv : P.val v = 0) :
+    (n : ℝ) * mixedVolume (fun r : Fin n ↦ if r.val < n - 1 then K else symmSegment v) =
       2 * K.projVol P := by
   have hn1 : 1 ≤ n := by
     by_contra h0
@@ -446,12 +447,12 @@ def orthHyperplaneProj {n : ℕ} {v : EuclideanSpace ℝ (Fin n)} (hv : ‖v‖ 
 /-- Underlying continuous linear map of `orthHyperplaneProj hv`. -/
 @[simp, grind =]
 theorem coe_orthHyperplaneProj {n : ℕ} {v : EuclideanSpace ℝ (Fin n)} (hv : ‖v‖ = 1) :
-    (orthHyperplaneProj hv).1 = (ℝ ∙ v)ᗮ.starProjection := (rfl)
+    (orthHyperplaneProj hv).val = (ℝ ∙ v)ᗮ.starProjection := (rfl)
 
 /-- `orthHyperplaneProj hv` annihilates `v`. -/
 @[grind =]
 theorem orthHyperplaneProj_apply_self {n : ℕ} {v : EuclideanSpace ℝ (Fin n)} (hv : ‖v‖ = 1) :
-    (orthHyperplaneProj hv).1 v = 0 := by
+    (orthHyperplaneProj hv).val v = 0 := by
   rw [coe_orthHyperplaneProj, Submodule.starProjection_orthogonal_val,
     Submodule.starProjection_eq_self_iff.mpr (Submodule.mem_span_singleton_self v), sub_self]
 
@@ -463,7 +464,8 @@ theorem integral_abs_inner_toSphere {n : ℕ} (w : EuclideanSpace ℝ (Fin n)) :
       2 * unitBallVol (n - 1) * ‖w‖ := by
   rcases Nat.eq_zero_or_pos n with rfl | hn1
   · have : IsEmpty (Metric.sphere (0 : EuclideanSpace ℝ (Fin 0)) 1) :=
-      ⟨fun v ↦ by have h := mem_sphere_zero_iff_norm.mp v.2; simp [Subsingleton.elim v.1 0] at h⟩
+      ⟨fun v ↦ by have h :=
+          mem_sphere_zero_iff_norm.mp v.property; simp [Subsingleton.elim v.val 0] at h⟩
     simp [Subsingleton.elim w 0]
   by_cases hw0 : w = 0
   · subst hw0; simp
@@ -485,24 +487,29 @@ theorem integral_abs_inner_toSphere {n : ℕ} (w : EuclideanSpace ℝ (Fin n)) :
       |⟪w₀, (v : EuclideanSpace ℝ (Fin n))⟫|
       ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere = 2 * unitBallVol (n - 1) by
     rw [this]; ring
-  have hcauchy := cauchy_projection_formula (unitBall n) hw₀ (orthHyperplaneProj_apply_self hw₀)
-  rw [unitBall_def, projVol_closedBall, one_pow, mul_one, ← unitBall_def] at hcauchy
-  have hperm : mixedVolume (fun r : Fin n ↦ if r.1 < n - 1 then unitBall n else symmSegment w₀) =
-      mixedVolume (consBody (symmSegment w₀) (fun _ : Fin (n - 1) ↦ unitBall n)) := by
+  let B : ConvexBody (EuclideanSpace ℝ (Fin n)) := closedUnitBall (EuclideanSpace ℝ (Fin n))
+  have hcauchy := cauchy_projection_formula B hw₀ (orthHyperplaneProj_apply_self hw₀)
+  have hproj : B.projVol (orthHyperplaneProj hw₀) = unitBallVol (n - 1) := by
+    rw [show B = closedBall 0 1 zero_le_one from
+      SetLike.ext' (coe_closedUnitBall.trans (coe_closedBall 0 1 zero_le_one).symm),
+      projVol_closedBall, one_pow, mul_one]
+  rw [hproj] at hcauchy
+  have hperm : mixedVolume (fun r : Fin n ↦ if r.val < n - 1 then B else symmSegment w₀) =
+      mixedVolume (consBody (symmSegment w₀) (fun _ : Fin (n - 1) ↦ B)) := by
     let last : Fin n := ⟨n - 1, by omega⟩
-    rw [← mixedVolume_comp_perm (consBody (symmSegment w₀) (fun _ : Fin (n - 1) ↦ unitBall n))
+    rw [← mixedVolume_comp_perm (consBody (symmSegment w₀) (fun _ : Fin (n - 1) ↦ B))
       (Equiv.swap ⟨0, hn1⟩ last)]
     congr 1; funext r; simp only [Function.comp_apply]
     by_cases hr : r = last
     · subst hr; rw [Equiv.swap_apply_right, consBody_zero hn1]; simp [last]
-    · have hlt : r.1 < n - 1 := by
-        have : r.1 ≠ n - 1 := fun h ↦ hr (Fin.ext h); omega
+    · have hlt : r.val < n - 1 := by
+        have : r.val ≠ n - 1 := fun h ↦ hr (Fin.ext h); omega
       by_cases hr0 : r = ⟨0, hn1⟩
       · subst hr0
-        have hlast0 : last.1 ≠ 0 := by dsimp [last]; omega
+        have hlast0 : last.val ≠ 0 := by dsimp [last]; omega
         rw [Equiv.swap_apply_left]; simp [hlt, consBody_def, hlast0]
       · rw [Equiv.swap_apply_of_ne_of_ne hr0 hr]
-        have hr0' : r.1 ≠ 0 := fun h ↦ hr0 (Fin.ext h)
+        have hr0' : r.val ≠ 0 := fun h ↦ hr0 (Fin.ext h)
         simp [hlt, consBody_def, hr0']
   rw [hperm, mixedVolume_eq_inv_mul_integral_mixedAreaMeasure hn1, mixedAreaMeasure_unitBall hn1,
     mul_inv_cancel_left₀ (Nat.cast_ne_zero.mpr (by omega))] at hcauchy
@@ -513,12 +520,20 @@ end CauchyProjection
 section Witnesses
 
 /-- Concrete planar witness (`n = 2`): for every unit vector `v ∈ S¹`,
-`2 * V(unitBall 2, symmSegment v) = 4`. -/
+`2 * V(closedUnitBall (EuclideanSpace ℝ (Fin 2)), symmSegment v) = 4`. -/
 theorem cauchy_projection_formula_unitBall_two
     {v : EuclideanSpace ℝ (Fin 2)} (hv : ‖v‖ = 1) :
-    (2 : ℝ) * mixedVolume (fun r : Fin 2 ↦ if r.1 < 1 then unitBall 2 else symmSegment v) = 4 := by
-  have hc := cauchy_projection_formula (unitBall 2) hv (orthHyperplaneProj_apply_self hv)
-  rw [unitBall_def, projVol_unitBall_two_one, ← unitBall_def] at hc
+    (2 : ℝ) * mixedVolume
+        (fun r : Fin 2 ↦
+          if r.val < 1 then closedUnitBall (EuclideanSpace ℝ (Fin 2)) else symmSegment v) =
+        4 := by
+  have hc := cauchy_projection_formula (closedUnitBall (EuclideanSpace ℝ (Fin 2))) hv
+    (orthHyperplaneProj_apply_self hv)
+  have hproj : (closedUnitBall (EuclideanSpace ℝ (Fin 2))).projVol
+      (orthHyperplaneProj hv) = 2 := by
+    rw [SetLike.ext' (coe_closedUnitBall.trans (coe_closedBall 0 1 zero_le_one).symm),
+      projVol_unitBall_two_one]
+  rw [hproj] at hc
   norm_num at hc ⊢
   linarith
 

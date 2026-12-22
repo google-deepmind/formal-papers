@@ -48,6 +48,11 @@ determinant `(Matrix.mvPolynomialX m m R).det` in `MvPolynomial (m × m) R`:
   `PaperLib.Matrix.not_irreducible_det_mvPolynomialX_isEmpty`,
   `PaperLib.Matrix.not_isRelPrime_X_det_mvPolynomialX_fin_one`: positive and boundary-sharpness
   witnesses.
+
+## References
+
+* Darij Grinberg, *A double Sylvester determinant*, arXiv:1901.11109 (2019) (source licensed
+  under CC0 1.0).
 -/
 
 public section
@@ -97,14 +102,15 @@ theorem coeff_diag_det_mvPolynomialX {m R : Type*} [Fintype m] [DecidableEq m] [
     exfalso
     apply hσ
     ext i
-    have hpos : 0 < Finsupp.applyAddHom (σ i, i) (∑ j : m, Finsupp.single (σ j, j) 1) := by
+    have hpos : 0 < FunLike.evalAddMonoidHom (m × m →₀ ℕ) (σ i, i)
+        (∑ j : m, Finsupp.single (σ j, j) 1) := by
       rw [map_sum]
       exact Finset.sum_pos' (fun j _ ↦ Nat.zero_le _) ⟨i, Finset.mem_univ i, by simp⟩
-    rw [heq, map_sum] at hpos
+    rw [← heq, map_sum] at hpos
     obtain ⟨j, _, hj⟩ := Finset.exists_ne_zero_of_sum_ne_zero (ne_of_gt hpos)
     have hdiag : (σ i, i) = (j, j) := by
       by_contra hne
-      rw [Finsupp.applyAddHom_apply, Finsupp.single_eq_of_ne hne] at hj
+      rw [FunLike.evalAddMonoidHom_apply, Finsupp.single_eq_of_ne hne] at hj
       exact hj rfl
     exact (Prod.ext_iff.mp hdiag).1.trans (Prod.ext_iff.mp hdiag).2.symm
   · intro h

@@ -95,7 +95,8 @@ private theorem one_div_twelve_sub_inv_360_lt_binetMu {x : ℝ} (hx : 0 < x) :
     1 / (12 * x) - 1 / (360 * x ^ 3) < binetMu x := by
   have h2 := neg_one_pow_mul_binetMu_sub_sum_pos hx 2
   have hb4 : bernoulli 4 = -1 / 30 := by
-    rw [bernoulli_eq_bernoulli'_of_ne_one (by decide), bernoulli'_four]
+    rw [bernoulli_four]
+    norm_num
   simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add,
     mul_zero, mul_one, Nat.reduceAdd, Nat.reduceMul, pow_one, bernoulli_two, hb4] at h2
   norm_num at h2
@@ -226,7 +227,8 @@ private theorem binetKernel_gt_twelve_sub {t : ℝ} (ht : 0 < t) :
     1 / 12 - t ^ 2 / 720 < binetKernel t := by
   have h := neg_one_pow_mul_binetKernelRem_lt 1 ht
   have hb4 : bernoulli 4 = -1 / 30 := by
-    rw [bernoulli_eq_bernoulli'_of_ne_one (by decide), bernoulli'_four]
+    rw [bernoulli_four]
+    norm_num
   have hf4 : (Nat.factorial 4 : ℝ) = 24 := by norm_num [Nat.factorial]
   simp only [pow_one, binetKernelRem_def, Finset.sum_range_one, mul_zero, pow_zero, mul_one,
     zero_add, Nat.reduceAdd, Nat.reduceMul, bernoulli_two, Nat.factorial_two, hf4, hb4] at h

@@ -31,6 +31,11 @@ zero integral over `ℤ` admits a uniformly definable family of arbitrarily larg
 - Witnesses: `FirstOrder.Ring.hasArbitrarilyLargeFiniteDefinableFamily_int`,
   `FirstOrder.Ring.isUndecidable_completeTheory_int`,
   `FirstOrder.Ring.not_hasArbitrarilyLargeFiniteDefinableFamily_zmod_two`.
+
+## References
+
+* Caleb Springer, *Definability and decidability for rings of integers in totally imaginary
+  fields*, arXiv:2207.00140 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -188,7 +193,7 @@ theorem exists_not_isCoprime_iff_mem (S T : Finset R) (hTS : T ⊆ S) :
     simpa [cNat, h] using (exists_pos_nat_dvd (sub_ne_zero.mpr h)).choose_spec.2
   let B : ℕ := (S ×ˢ S).sup cNat; obtain ⟨hlp, hlm, hlt⟩ := largePrimeSeq_spec B
   let e : Fin T.card ≃ T := (Fintype.equivFinOfCardEq (Fintype.card_coe T)).symm
-  let pFun : R → ℕ := fun t ↦ if ht : t ∈ T then largePrimeSeq B (e.symm ⟨t, ht⟩).1 else 2
+  let pFun : R → ℕ := fun t ↦ if ht : t ∈ T then largePrimeSeq B (e.symm ⟨t, ht⟩).val else 2
   have hp_p : ∀ t ∈ T, (pFun t).Prime := fun t ht ↦ by simpa [pFun, ht] using hlp _
   have hp_gt : ∀ t ∈ T, B < pFun t := fun t ht ↦ by simpa [pFun, ht] using hlt _
   have hp_ne : ∀ t₁ ∈ T, ∀ t₂ ∈ T, t₁ ≠ t₂ → pFun t₁ ≠ pFun t₂ := fun t₁ ht₁ t₂ ht₂ hne heq ↦ by
@@ -714,7 +719,7 @@ private lemma realize_substFree_formula {R : Type*} [Language.ring.Structure R] 
 private def substFreeTermCode {m k : ℕ} (n : ℕ) (f : Fin m → ℕ) :
     Language.ring.Term (Fin m ⊕ Fin k) → ℕ
   | .var (.inl i) => varCode (2 * f i + 1)
-  | .var (.inr j) => varCode (2 * (n + j.1) + 1)
+  | .var (.inr j) => varCode (2 * (n + j.val) + 1)
   | .func (l := l) fn ts => funcCode l (ComputableLanguage.encodeFunc fn)
       (Encodable.encode (List.ofFn fun i ↦ substFreeTermCode n f (ts i)))
 private def substFreeCode {m k : ℕ} (n : ℕ) (f : Fin m → ℕ) :
@@ -724,17 +729,17 @@ private def substFreeCode {m k : ℕ} (n : ℕ) (f : Fin m → ℕ) :
   | .rel R _ => R.elim
   | .imp ψ₁ ψ₂ => impCode (substFreeCode n f ψ₁) (substFreeCode n f ψ₂)
   | .all ψ => allCode (substFreeCode n f ψ)
-private lemma encode_fin_val {r : ℕ} (j : Fin r) : Encodable.encode j = j.1 := rfl
+private lemma encode_fin_val {r : ℕ} (j : Fin r) : Encodable.encode j = j.val := rfl
 private lemma encodeTerm_substFreeTerm {m n k : ℕ} (σ : Fin m → Fin n)
     (t : Language.ring.Term (Fin m ⊕ Fin k)) :
-    encodeTerm (substFreeTerm σ t) = substFreeTermCode n (fun i ↦ (σ i).1) t := by
+    encodeTerm (substFreeTerm σ t) = substFreeTermCode n (fun i ↦ (σ i).val) t := by
   induction t with
   | var x =>
     rcases x with i | j <;> simp [substFreeTerm, substFreeTermCode, encodeTerm_var, encode_fin_val]
   | func _ _ ih => simp only [substFreeTerm, substFreeTermCode, encodeTerm_func, ih]
 private lemma encodeBoundedFormula_substFree {m n k : ℕ} (σ : Fin m → Fin n)
     (ψ : Language.ring.BoundedFormula (Fin m) k) :
-    encodeBoundedFormula (substFree σ ψ) = substFreeCode n (fun i ↦ (σ i).1) ψ := by
+    encodeBoundedFormula (substFree σ ψ) = substFreeCode n (fun i ↦ (σ i).val) ψ := by
   induction ψ with
   | falsum => rfl
   | equal _ _ =>
@@ -759,7 +764,7 @@ private lemma primrec_substFreeTermCode {α : Type*} [Primcodable α] {m k : ℕ
     · exact (primrec_varCode.comp
         (Primrec.succ.comp (Primrec.nat_mul.comp (Primrec.const 2) (hgf i)))).of_eq fun _ ↦ rfl
     · exact (primrec_varCode.comp (Primrec.succ.comp (Primrec.nat_mul.comp (Primrec.const 2)
-        (Primrec.nat_add.comp hgn (Primrec.const j.1))))).of_eq fun _ ↦ rfl
+        (Primrec.nat_add.comp hgn (Primrec.const j.val))))).of_eq fun _ ↦ rfl
   | @func l fn _ ih =>
     exact (primrec_funcCode.comp ((Primrec.const (l, ComputableLanguage.encodeFunc fn)).pair
       (Primrec.encode.comp (primrec_list_ofFn ih)))).of_eq fun _ ↦ rfl
@@ -798,7 +803,7 @@ private lemma realize_notCoprimeF {R α : Type*} [CommRing R] [CompatibleRing R]
 
 private def segOfParams {R : Type*} [CommRing R] [CompatibleRing R] {k : ℕ}
     (φ : Language.ring.Formula (Fin k ⊕ Fin 1)) (params : Fin (k + 12) → R) : SegStruct R where
-  V := {x : R | φ.Realize (Sum.elim (fun i ↦ params ⟨i.1, by omega⟩) (fun _ ↦ x)) ∧
+  V := {x : R | φ.Realize (Sum.elim (fun i ↦ params ⟨i.val, by omega⟩) (fun _ ↦ x)) ∧
     ¬ IsCoprime (params ⟨k + 1, by omega⟩ - x) (params ⟨k + 2, by omega⟩)}
   z₀ := params ⟨k, by omega⟩
   le := fun x y ↦ ¬ IsCoprime
@@ -808,13 +813,13 @@ private def segOfParams {R : Type*} [CommRing R] [CompatibleRing R] {k : ℕ}
   mulR := fun x y z ↦ ¬ IsCoprime (params ⟨k + 9, by omega⟩ -
     (x + params ⟨k + 4, by omega⟩ * (y + params ⟨k + 3, by omega⟩ * z))) (params ⟨k + 10, by omega⟩)
 private def paramsOf {R : Type*} {k n : ℕ} (hP : k + 12 ≤ n) (xs : Fin n → R) :
-    Fin (k + 12) → R := fun i ↦ xs ⟨i.1, lt_of_lt_of_le i.2 hP⟩
+    Fin (k + 12) → R := fun i ↦ xs ⟨i.val, lt_of_lt_of_le i.isLt hP⟩
 private lemma paramsOf_snoc {R : Type*} {k n : ℕ} (hP : k + 12 ≤ n) (hP' : k + 12 ≤ n + 1)
     (xs : Fin n → R) (a : R) : paramsOf hP' (Fin.snoc xs a) = paramsOf hP xs :=
-  funext fun i ↦ Fin.snoc_castSucc (α := fun _ ↦ R) a xs ⟨i.1, lt_of_lt_of_le i.2 hP⟩
+  funext fun i ↦ Fin.snoc_castSucc (α := fun _ ↦ R) a xs ⟨i.val, lt_of_lt_of_le i.isLt hP⟩
 private lemma paramsOf_append {R : Type*} {k n m : ℕ} (hP : k + 12 ≤ n) (hPm : k + 12 ≤ n + m)
     (xs : Fin n → R) (ws : Fin m → R) : paramsOf hPm (Fin.append xs ws) = paramsOf hP xs :=
-  funext fun i ↦ Fin.append_left xs ws ⟨i.1, lt_of_lt_of_le i.2 hP⟩
+  funext fun i ↦ Fin.append_left xs ws ⟨i.val, lt_of_lt_of_le i.isLt hP⟩
 private lemma fin_snoc_castLE {α : Type*} {m n : ℕ} (h : m ≤ n) (h' : m ≤ n + 1)
     (xs : Fin n → α) (a : α) (i : Fin m) :
     Fin.snoc (α := fun _ ↦ α) xs a (Fin.castLE h' i) = xs (Fin.castLE h i) :=
@@ -830,7 +835,7 @@ private def phiFlat {k : ℕ} (φ : Language.ring.Formula (Fin k ⊕ Fin 1)) :
     Language.ring.Formula (Fin (k + 1)) := φ.relabel (Sum.elim Fin.castSucc (fun _ ↦ Fin.last k))
 private def memV {k : ℕ} (φ : Language.ring.Formula (Fin k ⊕ Fin 1)) {n : ℕ} (hP : k + 12 ≤ n)
     (x : Fin n) : Language.ring.BoundedFormula Empty n :=
-  substFree (Fin.snoc (fun i : Fin k ↦ ⟨i.1, by omega⟩) x) (phiFlat φ) ⊓
+  substFree (Fin.snoc (fun i : Fin k ↦ ⟨i.val, by omega⟩) x) (phiFlat φ) ⊓
     notCoprimeF (bV ⟨k + 1, by omega⟩ + -bV x) (bV ⟨k + 2, by omega⟩)
 private def leF (k : ℕ) {n : ℕ} (hP : k + 12 ≤ n) (x y : Fin n) :
     Language.ring.BoundedFormula Empty n :=
@@ -859,9 +864,9 @@ private lemma realize_memV {n : ℕ} (hP : k + 12 ≤ n) (x : Fin n) (xs : Fin n
     (memV φ hP x).Realize Empty.elim xs ↔ xs x ∈ (segOfParams φ (paramsOf hP xs)).V := by
   rw [memV, BoundedFormula.realize_inf, realize_substFree_formula, phiFlat,
     Formula.realize_relabel, realize_notCoprimeF]
-  have h1 : (xs ∘ Fin.snoc (fun i : Fin k ↦ (⟨i.1, by omega⟩ : Fin n)) x) ∘
+  have h1 : (xs ∘ Fin.snoc (fun i : Fin k ↦ (⟨i.val, by omega⟩ : Fin n)) x) ∘
       Sum.elim Fin.castSucc (fun _ : Fin 1 ↦ Fin.last k) =
-      Sum.elim (fun i : Fin k ↦ paramsOf hP xs ⟨i.1, by omega⟩) (fun _ ↦ xs x) := by
+      Sum.elim (fun i : Fin k ↦ paramsOf hP xs ⟨i.val, by omega⟩) (fun _ ↦ xs x) := by
     ext j; rcases j with i | i <;> simp [paramsOf]
   rw [h1]; simp only [bV, FirstOrder.Ring.realize_add, FirstOrder.Ring.realize_neg,
     Term.realize_var, Sum.elim_inr, ← sub_eq_add_neg, segOfParams, paramsOf, Set.mem_ofPred_eq]
@@ -1047,15 +1052,15 @@ private def stepClosed {k : ℕ} (φ : Language.ring.Formula (Fin k ⊕ Fin 1)) 
     Language.ring.Formula (Fin (k + 14)) :=
   let v (j : ℕ) (hj : j < k + 14) : Language.ring.Term (Fin (k + 14) ⊕ Fin 0) :=
     Term.var (Sum.inl ⟨j, hj⟩)
-  (φ.relabel (Sum.elim (fun i : Fin k ↦ ⟨i.1, by omega⟩) (fun _ : Fin 1 ↦ ⟨k + 12, by omega⟩))) ⊓
+  (φ.relabel (Sum.elim (fun i : Fin k ↦ ⟨i.val, by omega⟩) (fun _ : Fin 1 ↦ ⟨k + 12, by omega⟩))) ⊓
   notCoprimeF (v (k + 1) (by omega) + -v (k + 12) (by omega)) (v (k + 2) (by omega)) ⊓
-  (φ.relabel (Sum.elim (fun i : Fin k ↦ ⟨i.1, by omega⟩) (fun _ : Fin 1 ↦ ⟨k + 13, by omega⟩))) ⊓
+  (φ.relabel (Sum.elim (fun i : Fin k ↦ ⟨i.val, by omega⟩) (fun _ : Fin 1 ↦ ⟨k + 13, by omega⟩))) ⊓
   notCoprimeF (v (k + 1) (by omega) + -v (k + 13) (by omega)) (v (k + 2) (by omega)) ⊓
   notCoprimeF (v (k + 7) (by omega) + -(v (k + 12) (by omega) + v (k + 4) (by omega) *
     (v (k + 11) (by omega) + v (k + 3) (by omega) * v (k + 13) (by omega)))) (v (k + 8) (by omega))
 private def stepIdx (k e : ℕ) (i : Fin e) : Fin (k + 14) → Fin ((k + 13) + (e + 1)) :=
-  fun j ↦ if h : j.1 < k + 12 then ⟨j.1, by omega⟩
-    else if j.1 = k + 12 then Fin.natAdd (k + 13) i.castSucc else Fin.natAdd (k + 13) i.succ
+  fun j ↦ if h : j.val < k + 12 then ⟨j.val, by omega⟩
+    else if j.val = k + 12 then Fin.natAdd (k + 13) i.castSucc else Fin.natAdd (k + 13) i.succ
 private lemma realize_stepClosed {R : Type*} [CommRing R] [CompatibleRing R] {k e : ℕ}
     (φ : Language.ring.Formula (Fin k ⊕ Fin 1)) (i : Fin e)
     (xs : Fin (k + 13) → R) (ys : Fin (e + 1) → R) :
@@ -1065,24 +1070,25 @@ private lemma realize_stepClosed {R : Type*} [CommRing R] [CompatibleRing R] {k 
       ys i.castSucc ∈ S.V ∧ ys i.succ ∈ S.V ∧
         S.addR (ys i.castSucc) (xs ⟨k + 11, by omega⟩) (ys i.succ) := by
   rw [realize_substFree_formula]
-  have hf : ∀ (j : Fin (k + 12)), Fin.append xs ys (stepIdx k e i ⟨j.1, by omega⟩) =
+  have hf : ∀ (j : Fin (k + 12)), Fin.append xs ys (stepIdx k e i ⟨j.val, by omega⟩) =
       paramsOf (Nat.le_succ (k + 12)) xs j := fun j ↦ by
-    rw [show stepIdx k e i ⟨j.1, by omega⟩ = Fin.castAdd (e + 1) ⟨j.1, Nat.lt_succ_of_lt j.2⟩ from
-      Fin.ext (by simp [stepIdx, j.2]), Fin.append_left]; rfl
+    rw [show stepIdx k e i ⟨j.val, by omega⟩ =
+        Fin.castAdd (e + 1) ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩ from
+      Fin.ext (by simp [stepIdx, j.isLt]), Fin.append_left]; rfl
   have hx : Fin.append xs ys (stepIdx k e i ⟨k + 12, by omega⟩) = ys i.castSucc := by
     simp [stepIdx, Fin.append_right]
   have hy : Fin.append xs ys (stepIdx k e i ⟨k + 13, by omega⟩) = ys i.succ := by
     simp [stepIdx, Fin.append_right]
   have hrel : ∀ (q : Fin (k + 14)) (v : R), Fin.append xs ys (stepIdx k e i q) = v →
       (BoundedFormula.Realize (M := R)
-        (Formula.relabel (Sum.elim (fun r : Fin k ↦ ⟨r.1, by omega⟩) (fun _ : Fin 1 ↦ q)) φ)
+        (Formula.relabel (Sum.elim (fun r : Fin k ↦ ⟨r.val, by omega⟩) (fun _ : Fin 1 ↦ q)) φ)
         (Fin.append xs ys ∘ stepIdx k e i) default ↔
-      φ.Realize (Sum.elim (fun r : Fin k ↦ paramsOf (Nat.le_succ (k + 12)) xs ⟨r.1, by omega⟩)
+      φ.Realize (Sum.elim (fun r : Fin k ↦ paramsOf (Nat.le_succ (k + 12)) xs ⟨r.val, by omega⟩)
         (fun _ ↦ v))) := fun q v hqv ↦ by
     rw [show BoundedFormula.Realize (M := R) (Formula.relabel _ φ) _ default ↔ _ from
       Formula.realize_relabel]
     refine iff_of_eq (congrArg φ.Realize ?_); ext r; rcases r with r | r
-    · exact hf ⟨r.1, by omega⟩
+    · exact hf ⟨r.val, by omega⟩
     · exact hqv
   simp only [stepClosed, Formula.Realize, BoundedFormula.realize_inf, realize_notCoprimeF,
     FirstOrder.Ring.realize_add, FirstOrder.Ring.realize_neg, FirstOrder.Ring.realize_mul,
@@ -1121,13 +1127,13 @@ private lemma realize_isNatFlat {R : Type*} [CommRing R] [CompatibleRing R] {k :
         exact (S.embed_succ_iff hS j _).mpr ⟨ys ⟨j, by omega⟩, ih (Nat.le_of_succ_le hj),
           (S.add_s1_iff_isSucc hS hs1 hxV hyV).mp hadd⟩
     exact (hind e le_rfl).trans (congrArg some he)
-  · have hex : ∀ j : Fin (e + 1), ∃ y, S.embed j.1 = some y := fun j ↦
-      S.embed_isSome_of_le hS (Nat.lt_succ_iff.mp j.2) he
+  · have hex : ∀ j : Fin (e + 1), ∃ y, S.embed j.val = some y := fun j ↦
+      S.embed_isSome_of_le hS (Nat.lt_succ_iff.mp j.isLt) he
     let ys : Fin (e + 1) → R := fun j ↦ (hex j).choose
-    have hys : ∀ j : Fin (e + 1), S.embed j.1 = some (ys j) := fun j ↦ (hex j).choose_spec
+    have hys : ∀ j : Fin (e + 1), S.embed j.val = some (ys j) := fun j ↦ (hex j).choose_spec
     refine ⟨ys, ⟨Option.some.inj (hys ⟨0, Nat.succ_pos e⟩).symm,
       Option.some.inj ((hys (Fin.last e)).symm.trans he)⟩, fun i ↦ ?_⟩
-    obtain ⟨x, hx, hsucc⟩ := (S.embed_succ_iff hS i.1 (ys i.succ)).mp (hys i.succ)
+    obtain ⟨x, hx, hsucc⟩ := (S.embed_succ_iff hS i.val (ys i.succ)).mp (hys i.succ)
     have hsucc' : S.IsSucc (ys i.castSucc) (ys i.succ) :=
       (Option.some.inj (hx.symm.trans (hys i.castSucc))) ▸ hsucc
     exact ⟨hsucc'.1, hsucc'.2.1, (S.add_s1_iff_isSucc hS hs1 hsucc'.1 hsucc'.2.1).mpr hsucc'⟩
@@ -1151,7 +1157,8 @@ private lemma primrec_encode_isNatFlat {k : ℕ} (φ : Language.ring.Formula (Fi
   let eqC (x y : ℕ) : ℕ := equalCode (varCode (2 * x + 1)) (varCode (2 * y + 1))
   let stepC (e i : ℕ) : ℕ := substFreeCode (n0 + (e + 1))
     (fun j : Fin (k + 14) ↦
-      if j.1 < k + 12 then j.1 else if j.1 = k + 12 then n0 + i else n0 + (i + 1)) (stepClosed φ)
+      if j.val < k + 12 then j.val else if j.val =
+          k + 12 then n0 + i else n0 + (i + 1)) (stepClosed φ)
   have hcode_flat : ∀ e : ℕ, encodeBoundedFormula (isNatFlat φ e) =
       exCode^[e + 1] (andCode (andCode (eqC n0 k) (eqC (n0 + e) (k + 12)))
         (((List.range e).map (stepC e)).foldr andCode topCode)) := fun e ↦ by
@@ -1159,8 +1166,8 @@ private lemma primrec_encode_isNatFlat {k : ℕ} (φ : Language.ring.Formula (Fi
     simp only [encodeBoundedFormula_inf, encodeBoundedFormula_foldr_inf, eqVar, bV,
       encodeBoundedFormula_bdEqual, encodeTerm_var, eqC]
     have henc : ∀ {m : ℕ} (j : Fin m),
-        Encodable.encode (Sum.inr j : Empty ⊕ Fin m) = 2 * j.1 + 1 := fun j ↦ by
-      change Nat.bit true j.1 = 2 * j.1 + 1; simp [Nat.bit]
+        Encodable.encode (Sum.inr j : Empty ⊕ Fin m) = 2 * j.val + 1 := fun j ↦ by
+      change Nat.bit true j.val = 2 * j.val + 1; simp [Nat.bit]
     have hfr : (List.finRange e).map Fin.val = List.range e :=
       List.ext_getElem (by simp) fun _ _ _ ↦ by simp
     have hlist : ((List.finRange e).map fun i ↦
@@ -1175,12 +1182,12 @@ private lemma primrec_encode_isNatFlat {k : ℕ} (φ : Language.ring.Formula (Fi
   have hp_step : Primrec₂ stepC :=
     (primrec_substFreeCode (α := ℕ × ℕ) (gn := fun p ↦ n0 + (p.1 + 1))
       (gf := fun j p ↦
-        if j.1 < k + 12 then j.1 else if j.1 = k + 12 then n0 + p.2 else n0 + (p.2 + 1))
+        if j.val < k + 12 then j.val else if j.val = k + 12 then n0 + p.2 else n0 + (p.2 + 1))
       (Primrec.nat_add.comp (Primrec.const n0) (Primrec.succ.comp Primrec.fst))
       (fun j ↦ by
-        by_cases h1 : j.1 < k + 12
+        by_cases h1 : j.val < k + 12
         · simp [h1, Primrec.const]
-        · by_cases h2 : j.1 = k + 12
+        · by_cases h2 : j.val = k + 12
           · simp [h2, Primrec.nat_add.comp (Primrec.const n0) Primrec.snd]
           · simp [h1, h2, Primrec.nat_add.comp (Primrec.const n0) (Primrec.succ.comp Primrec.snd)])
       (stepClosed φ)).to₂
@@ -1269,11 +1276,11 @@ private lemma exists_coded_finite_segment {R : Type*} [CommRing R] [IsDomain R] 
   obtain ⟨Vfin, hVsub, hVcard⟩ := Finset.exists_subset_card_eq (by
     simpa [Sfin, Set.ncard_eq_toFinset_card _ hfin] using hcard : M + 1 ≤ Sfin.card)
   let bij : Fin (M + 1) ≃ Vfin := (Fintype.equivFinOfCardEq (by simp [hVcard])).symm
-  let idx (x : R) : ℕ := if hx : x ∈ Vfin then (bij.symm ⟨x, hx⟩).1 else 0
+  let idx (x : R) : ℕ := if hx : x ∈ Vfin then (bij.symm ⟨x, hx⟩).val else 0
   have hidx_lt : ∀ {x}, x ∈ Vfin → idx x < M + 1 := fun hx ↦ by
-    simp only [idx, hx, ↓reduceDIte]; exact (bij.symm ⟨_, hx⟩).2
-  have hidx_bij : ∀ (m : ℕ) (hm : m < M + 1), idx (bij ⟨m, hm⟩).1 = m := fun m hm ↦ by
-    simp [idx, (bij ⟨m, hm⟩).2]
+    simp only [idx, hx, ↓reduceDIte]; exact (bij.symm ⟨_, hx⟩).isLt
+  have hidx_bij : ∀ (m : ℕ) (hm : m < M + 1), idx (bij ⟨m, hm⟩).val = m := fun m hm ↦ by
+    simp [idx, (bij ⟨m, hm⟩).property]
   have hidx_inj : ∀ {x y}, x ∈ Vfin → y ∈ Vfin → idx x = idx y → x = y := fun hx hy h ↦ by
     simp only [idx, hx, hy, ↓reduceDIte] at h
     exact congrArg Subtype.val (bij.symm.injective (Fin.ext h))
@@ -1281,15 +1288,16 @@ private lemma exists_coded_finite_segment {R : Type*} [CommRing R] [IsDomain R] 
   obtain ⟨c₁, c₂, aLe, qLe, aAdd, qAdd, aMul, qMul, hLe, hAdd, hMul⟩ := exists_shared_coding Vfin
     (fun x y ↦ idx x ≤ idx y) (fun x y z ↦ idx x + idx y = idx z)
     (fun x y z ↦ idx x * idx y = idx z)
-  let z₀ : R := (bij ⟨0, Nat.succ_pos M⟩).1; let s₁ : R := (bij ⟨1, by omega⟩).1
-  let params : Fin (k + 12) → R := fun i ↦ if h : i.1 < k then p ⟨i.1, h⟩
-    else match i.1 - k with
+  let z₀ : R := (bij ⟨0, Nat.succ_pos M⟩).val; let s₁ : R := (bij ⟨1, by omega⟩).val
+  let params : Fin (k + 12) → R := fun i ↦ if h : i.val < k then p ⟨i.val, h⟩
+    else match i.val - k with
       | 0 => z₀ | 1 => aV | 2 => qV | 3 => c₁ | 4 => c₂ | 5 => aLe
       | 6 => qLe | 7 => aAdd | 8 => qAdd | 9 => aMul | 10 => qMul | _ => s₁
   set S := segOfParams φ params
-  have hp_eq : (fun i : Fin k ↦ params ⟨i.1, by omega⟩) = p := funext fun i ↦ by simp [params, i.2]
+  have hp_eq : (fun i : Fin k ↦ params ⟨i.val, by omega⟩) = p :=
+      funext fun i ↦ by simp [params, i.isLt]
   have hV_eq : ∀ x : R, x ∈ S.V ↔ x ∈ Vfin := fun x ↦ by
-    change (φ.Realize (Sum.elim (fun i : Fin k ↦ params ⟨i.1, by omega⟩) (fun _ ↦ x)) ∧
+    change (φ.Realize (Sum.elim (fun i : Fin k ↦ params ⟨i.val, by omega⟩) (fun _ ↦ x)) ∧
       ¬ IsCoprime (params ⟨k + 1, by omega⟩ - x) (params ⟨k + 2, by omega⟩)) ↔ x ∈ Vfin
     have h1 : params ⟨k + 1, by omega⟩ = aV := by simp [params]
     have h2 : params ⟨k + 2, by omega⟩ = qV := by simp [params]
@@ -1314,11 +1322,12 @@ private lemma exists_coded_finite_segment {R : Type*} [CommRing R] [IsDomain R] 
           omega)⟩⟩
     have hle := (hle_eq hx hy).mp hxy; have hne' : idx x ≠ idx y := fun h ↦ hne (hidx_inj hx hy h)
     have hltM : idx x + 1 < M + 1 := by have := hidx_lt hy; omega
-    let w := bij ⟨idx x + 1, hltM⟩; have hw_idx : idx w.1 = idx x + 1 := hidx_bij _ hltM
-    have hyw := (hle_eq hy w.2).mp (hmin w.1 w.2 ((hle_eq hx w.2).mpr (by omega))
+    let w := bij ⟨idx x + 1, hltM⟩; have hw_idx : idx w.val = idx x + 1 := hidx_bij _ hltM
+    have hyw := (hle_eq hy w.property).mp (hmin w.val w.property ((hle_eq hx w.property).mpr
+        (by omega))
       (fun h ↦ by rw [h] at hw_idx; omega))
     omega
-  have hz₀_mem : z₀ ∈ Vfin := (bij ⟨0, Nat.succ_pos M⟩).2
+  have hz₀_mem : z₀ ∈ Vfin := (bij ⟨0, Nat.succ_pos M⟩).property
   have hz₀_idx : idx z₀ = 0 := hidx_bij 0 (Nat.succ_pos M)
   have hAx : S.SatisfiesAxioms := by
     simp only [SegStruct.SatisfiesAxioms, hV_eq, hz₀_eq, hisSucc]
@@ -1332,15 +1341,15 @@ private lemma exists_coded_finite_segment {R : Type*} [CommRing R] [IsDomain R] 
     · intro x hx; by_cases htop : idx x = M
       · exact Or.inl fun y hy ↦ (hle_eq hy hx).mpr (by have := hidx_lt hy; omega)
       · let y := bij ⟨idx x + 1, by have := hidx_lt hx; omega⟩
-        exact Or.inr ⟨y.1, y.2, hx, y.2, hidx_bij _ _⟩
+        exact Or.inr ⟨y.val, y.property, hx, y.property, hidx_bij _ _⟩
     · intro x hx z hz; rw [hadd_eq hx hz₀_mem hz, hz₀_idx, Nat.add_zero]
       exact ⟨fun h ↦ (hidx_inj hx hz h).symm, fun h ↦ by rw [h]⟩
     · intro x hx y hy y' hy' z hz ⟨_, _, hy'v⟩; rw [hadd_eq hx hy' hz]
       refine ⟨fun hsum ↦ ?_, fun ⟨w, hw, ha, _, _, hsw⟩ ↦ by
         have h1 := (hadd_eq hx hy hw).mp ha; omega⟩
       let w := bij ⟨idx x + idx y, by have := hidx_lt hz; omega⟩
-      exact ⟨w.1, w.2, (hadd_eq hx hy w.2).mpr (hidx_bij _ _).symm,
-        w.2, hz, by rw [hidx_bij]; omega⟩
+      exact ⟨w.val, w.property, (hadd_eq hx hy w.property).mpr (hidx_bij _ _).symm,
+        w.property, hz, by rw [hidx_bij]; omega⟩
     · intro x hx z hz; rw [hmul_eq hx hz₀_mem hz, hz₀_idx, Nat.mul_zero]
       exact ⟨fun h ↦ hidx_inj hz hz₀_mem (h.symm.trans hz₀_idx.symm), fun h ↦ by rw [h, hz₀_idx]⟩
     · intro x hx y hy y' hy' z hz ⟨_, _, hy'v⟩; rw [hmul_eq hx hy' hz]
@@ -1348,22 +1357,24 @@ private lemma exists_coded_finite_segment {R : Type*} [CommRing R] [IsDomain R] 
         rw [hy'v, Nat.mul_succ, (hmul_eq hx hy hw).mp hm, (hadd_eq hw hx hz).mp ha]⟩
       let w := bij ⟨idx x * idx y, by
         have := hidx_lt hz; have := Nat.mul_le_mul_left (idx x) (by omega : idx y ≤ idx y'); omega⟩
-      exact ⟨w.1, w.2, (hmul_eq hx hy w.2).mpr (hidx_bij _ _).symm,
-        (hadd_eq w.2 hx hz).mpr (by rw [hy'v, Nat.mul_succ] at hprod; rw [hidx_bij]; exact hprod)⟩
+      exact ⟨w.val, w.property, (hmul_eq hx hy w.property).mpr (hidx_bij _ _).symm,
+        (hadd_eq w.property hx hz).mpr
+            (by rw [hy'v, Nat.mul_succ] at hprod; rw [hidx_bij]; exact hprod)⟩
   have hs1 : S.IsSucc S.z₀ (params ⟨k + 11, by omega⟩) := by
     rw [hz₀_eq, show params ⟨k + 11, by omega⟩ = s₁ by simp [params], hisSucc]
-    exact ⟨hz₀_mem, (bij ⟨1, by omega⟩).2, by rw [hidx_bij 1 (by omega), hz₀_idx]⟩
-  have hembed : ∀ j : ℕ, (hj : j ≤ M) → S.embed j = some (bij ⟨j, Nat.lt_succ_of_le hj⟩).1 := by
+    exact ⟨hz₀_mem, (bij ⟨1, by omega⟩).property, by rw [hidx_bij 1 (by omega), hz₀_idx]⟩
+  have hembed : ∀ j : ℕ, (hj : j ≤ M) → S.embed j = some (bij ⟨j, Nat.lt_succ_of_le hj⟩).val := by
     intro j; induction j with
     | zero => intro _; simp [SegStruct.embed, hz₀_eq, z₀]
     | succ j ih =>
-      intro hj; exact (S.embed_succ_iff hAx j _).mpr ⟨(bij ⟨j, by omega⟩).1,
-        ih (Nat.le_of_succ_le hj), hisSucc.mpr ⟨(bij ⟨j, by omega⟩).2, (bij ⟨j + 1, by omega⟩).2,
+      intro hj; exact (S.embed_succ_iff hAx j _).mpr ⟨(bij ⟨j, by omega⟩).val,
+        ih (Nat.le_of_succ_le hj), hisSucc.mpr ⟨(bij ⟨j, by omega⟩).property, (bij ⟨j +
+            1, by omega⟩).property,
           by rw [hidx_bij, hidx_bij]⟩⟩
-  refine ⟨params, ⟨hAx, hs1⟩, ⟨(bij ⟨M, Nat.lt_succ_self M⟩).1, hembed M le_rfl⟩, fun x hx ↦ ?_⟩
+  refine ⟨params, ⟨hAx, hs1⟩, ⟨(bij ⟨M, Nat.lt_succ_self M⟩).val, hembed M le_rfl⟩, fun x hx ↦ ?_⟩
   have hx' := (hV_eq x).mp hx; refine ⟨idx x, Nat.lt_succ_iff.mp (hidx_lt hx'), ?_⟩
   rw [hembed _ (Nat.lt_succ_iff.mp (hidx_lt hx'))]
-  exact congrArg some (hidx_inj (bij ⟨idx x, hidx_lt hx'⟩).2 hx' (hidx_bij _ _))
+  exact congrArg some (hidx_inj (bij ⟨idx x, hidx_lt hx'⟩).property hx' (hidx_bij _ _))
 
 /-- **Henson's Criterion**: if an integral domain `R` of characteristic zero that is integral over
 `ℤ` admits a uniformly definable family of arbitrarily large finite subsets in `Language.ring`,
@@ -1447,12 +1458,12 @@ theorem hasArbitrarilyLargeFiniteDefinableFamily_int :
     · exact Or.inl ⟨x.natAbs, habs, h.symm⟩
     · exact Or.inr ⟨x.natAbs, habs, by omega⟩
   refine ⟨fun _ ↦ (M : ℤ), hfin, ?_⟩
-  let img : Set ℤ := Set.range (fun i : Fin N ↦ ((i.1 + 1 : ℕ) : ℤ))
+  let img : Set ℤ := Set.range (fun i : Fin N ↦ ((i.val + 1 : ℕ) : ℤ))
   have himg_sub : img ⊆ {x : ℤ | φ.Realize (Sum.elim (fun _ ↦ (M : ℤ)) (fun _ ↦ x))} := by
     rintro _ ⟨i, rfl⟩
     exact (hφ_iff (M : ℤ) _).mpr ⟨Int.natCast_ne_zero.mpr hM_pos.ne',
-      Int.ofNat_dvd.mpr (Nat.dvd_factorial (Nat.succ_pos i.1) (by omega : i.1 + 1 ≤ N + 1))⟩
-  have hinj : Function.Injective (fun i : Fin N ↦ ((i.1 + 1 : ℕ) : ℤ)) := fun i j h ↦
+      Int.ofNat_dvd.mpr (Nat.dvd_factorial (Nat.succ_pos i.val) (by omega : i.val + 1 ≤ N + 1))⟩
+  have hinj : Function.Injective (fun i : Fin N ↦ ((i.val + 1 : ℕ) : ℤ)) := fun i j h ↦
     Fin.ext (Nat.succ.inj (Nat.cast_injective h))
   exact (by rw [Set.ncard_range_of_injective hinj, Nat.card_fin] : img.ncard = N) ▸
     Set.ncard_le_ncard himg_sub hfin

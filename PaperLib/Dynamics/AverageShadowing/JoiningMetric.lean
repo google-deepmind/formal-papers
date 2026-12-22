@@ -141,7 +141,7 @@ private lemma probToWeakDual_apply {Ω : Type*} [TopologicalSpace Ω] [CompactSp
 private lemma probToWeakDual_continuous {Ω : Type*} [TopologicalSpace Ω] [CompactSpace Ω]
     [MeasurableSpace Ω] [OpensMeasurableSpace Ω] : Continuous (probToWeakDual (Ω := Ω)) :=
   WeakBilin.continuous_of_continuous_eval _ fun f ↦
-    (ProbabilityMeasure.continuous_integral_continuousMap (X := Ω) f).congr
+    (ProbabilityMeasure.continuous_integral_of_compactSpace (X := Ω) f).congr
       fun ν ↦ (probToWeakDual_apply ν f).symm
 
 private lemma probToWeakDual_injective {Ω : Type*} [MetricSpace Ω] [CompactSpace Ω]
@@ -182,7 +182,7 @@ private lemma isClosed_joinings_prob {X : Type*} [MetricSpace X] [CompactSpace X
           f.continuous.aestronglyMeasurable],
         fun h ↦ prob_map_eq_of_forall_integral_eq hπ ρ ⟨η, inferInstance⟩ h⟩]
     exact isClosed_iInter fun f ↦ isClosed_eq
-      (ProbabilityMeasure.continuous_integral_continuousMap (f.comp ⟨π, hπ⟩)) continuous_const
+      (ProbabilityMeasure.continuous_integral_of_compactSpace (f.comp ⟨π, hπ⟩)) continuous_const
   have hinv : IsClosed {ρ : P | (ρ : Measure (X × X)).map (Prod.map T T) = ρ} := by
     rw [show {ρ : P | (ρ : Measure (X × X)).map (Prod.map T T) = ρ} = ⋂ f : C(X × X, ℝ),
         {ρ : P | ∫ z, f (Prod.map T T z) ∂(ρ : Measure (X × X)) =
@@ -194,8 +194,9 @@ private lemma isClosed_joinings_prob {X : Type*} [MetricSpace X] [CompactSpace X
             f.continuous.aestronglyMeasurable],
         fun h ↦ prob_map_eq_of_forall_integral_eq (hT.prodMap hT) ρ ρ h⟩]
     exact isClosed_iInter fun f ↦ isClosed_eq
-      (ProbabilityMeasure.continuous_integral_continuousMap (f.comp ⟨Prod.map T T, hT.prodMap hT⟩))
-      (ProbabilityMeasure.continuous_integral_continuousMap f)
+      (ProbabilityMeasure.continuous_integral_of_compactSpace
+        (f.comp ⟨Prod.map T T, hT.prodMap hT⟩))
+      (ProbabilityMeasure.continuous_integral_of_compactSpace f)
   rw [show {ρ : P | IsJoining T T μ ν (ρ : Measure (X × X))} =
       {ρ : P | (ρ : Measure (X × X)).map Prod.fst = μ} ∩
         {ρ : P | (ρ : Measure (X × X)).map Prod.snd = ν} ∩
@@ -218,7 +219,7 @@ theorem exists_extremePoint_joinings_integral_dist_eq
   have hS_cp : IsCompact S := (isClosed_joinings_prob hT).isCompact.image probToWeakDual_continuous
   let dCont : C(X × X, ℝ) := ⟨fun z ↦ dist z.1 z.2, continuous_dist⟩
   let Φ : WeakDual ℝ C(X × X, ℝ) → ℝ := fun w ↦ w dCont
-  have hΦ_cont : Continuous Φ := WeakBilin.eval_continuous _ dCont
+  have hΦ_cont : Continuous Φ := WeakDual.continuous_eval continuous_id dCont
   obtain ⟨w_min, hw_min_S, hw_min_isMin⟩ := hS_cp.exists_isMinOn ⟨probToWeakDual ⟨μ.prod ν,
     inferInstance⟩, ⟨⟨μ.prod ν, inferInstance⟩, hμ.isJoining_prod hν, rfl⟩⟩ hΦ_cont.continuousOn
   have hmin_eq : Φ w_min = joiningDist T μ ν := by
@@ -400,7 +401,7 @@ private lemma map_eq_of_tendsto_map_const {Ω₁ Ω₂ : Type*} [MetricSpace Ω�
   refine prob_map_eq_of_forall_integral_eq hπ lam ⟨η, inferInstance⟩ fun f ↦ ?_
   have hconst_int : ∀ k, ∫ w, f (π w) ∂(σ (ψ k) : Measure Ω₁) = ∫ y, f y ∂η := fun k ↦ by
     rw [← hconst k, integral_map hπ.measurable.aemeasurable f.continuous.aestronglyMeasurable]
-  exact tendsto_nhds_unique ((ProbabilityMeasure.continuous_integral_continuousMap
+  exact tendsto_nhds_unique ((ProbabilityMeasure.continuous_integral_of_compactSpace
     (f.comp ⟨π, hπ⟩)).tendsto lam |>.comp hlim)
     (tendsto_const_nhds.congr fun k ↦ (hconst_int k).symm)
 
@@ -438,9 +439,9 @@ private lemma map_eq_self_of_tendsto_cesaro_orbit {Ω : Type*} [MetricSpace Ω] 
         (integrable_const _) fun w ↦ fc.norm_coe_le_norm w).trans (by simp))
     exact div_le_div_of_nonneg_right ((abs_sub _ _).trans (by linarith [hle (N + 1), hle 0]))
       (by positivity)
-  have hlim0 := tendsto_nhds_unique (((ProbabilityMeasure.continuous_integral_continuousMap
+  have hlim0 := tendsto_nhds_unique (((ProbabilityMeasure.continuous_integral_of_compactSpace
     (f.comp ⟨F, hF⟩)).tendsto lam |>.comp hlim).sub
-    ((ProbabilityMeasure.continuous_integral_continuousMap f).tendsto lam |>.comp hlim))
+    ((ProbabilityMeasure.continuous_integral_of_compactSpace f).tendsto lam |>.comp hlim))
     (tendsto_zero_iff_norm_tendsto_zero.mpr <| tendsto_of_tendsto_of_tendsto_of_le_of_le
       tendsto_const_nhds (tendsto_const_nhds.div_atTop ((tendsto_natCast_atTop_atTop.comp
         hψ).atTop_add tendsto_const_nhds)) (fun _ ↦ norm_nonneg _)
@@ -531,7 +532,7 @@ theorem joiningDist_triangle
     map_eq_self_of_tendsto_cesaro_orbit (hT.prodMap hT) hγ_prob (fun j ↦ by
       rw [Measure.map_map hTm (hTm.iterate j), ← Function.iterate_succ']) (fun _ ↦ rfl)
       hφ_mono.tendsto_atTop hφ_lim⟩)).trans <| le_of_tendsto
-    ((ProbabilityMeasure.continuous_integral_continuousMap (⟨fun w : X × X ↦ dist w.1 w.2,
+    ((ProbabilityMeasure.continuous_integral_of_compactSpace (⟨fun w : X × X ↦ dist w.1 w.2,
       continuous_dist⟩ : C(X × X, ℝ))).tendsto lam₁₃ |>.comp hφ_lim)
     (Eventually.of_forall fun k ↦ ?_)
   change ∫ w : X × X, dist w.1 w.2 ∂(((φ k + 1 : ℝ≥0∞)⁻¹) • ∑ j ∈ Finset.range (φ k + 1), γ j) ≤ _
@@ -873,7 +874,7 @@ private lemma exists_besicovitch_clusterPoint
     (fun _ ↦ Measure.dirac.isProbabilityMeasure) (fun j ↦ by
       simp [Measure.map_dirac' (hT.measurable.prodMap hT.measurable), Function.iterate_succ_apply'])
     (fun N ↦ by simp [ρ, occupationProbMeasure_def, occupationMeasure_def]) hψ_top hι_lim,
-    (tendsto_nhds_unique ((ProbabilityMeasure.continuous_integral_continuousMap
+    (tendsto_nhds_unique ((ProbabilityMeasure.continuous_integral_of_compactSpace
       (⟨fun w : X × X ↦ dist w.1 w.2, continuous_dist⟩ : C(X × X, ℝ))).tendsto lam |>.comp
       hι_lim) ((hφ_lim.comp hι_mono.tendsto_atTop).congr fun k ↦ by
         change _ = ∫ w : X × X, dist w.1 w.2 ∂(occupationMeasure _ (φ (ι k) + 1))
@@ -888,7 +889,7 @@ private lemma map_eq_of_isGenericPoint_subseq
     (hlim : Tendsto (fun k ↦ occupationProbMeasure (fun j ↦ (T^[j] x, T^[j] y)) (ψ k))
       atTop (𝓝 lam)) : (lam : Measure (X × X)).map π = γ :=
   MeasureTheory.prob_map_eq_of_forall_integral_eq hπ lam γ fun f ↦ tendsto_nhds_unique
-    ((ProbabilityMeasure.continuous_integral_continuousMap (f.comp ⟨π, hπ⟩)).tendsto lam |>.comp
+    ((ProbabilityMeasure.continuous_integral_of_compactSpace (f.comp ⟨π, hπ⟩)).tendsto lam |>.comp
       hlim)
     (((ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mp (isGenericPoint_iff.mp hz)
       (BoundedContinuousFunction.mkOfCompact f)).comp hψ).congr fun k ↦ by

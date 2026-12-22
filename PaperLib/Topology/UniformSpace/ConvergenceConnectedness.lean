@@ -54,6 +54,8 @@ connectedness of unions with nonempty intersection, and transfinite iterated adh
   Analysis*, Springer, 2002, doi:10.1007/978-94-015-9942-9.
 - Szymon Dolecki and Frédéric Mynard, *Convergence Foundations of Topology*, World Scientific,
   2013, doi:10.1142/9012.
+* Bryan Castro Herrejón, Frédéric Mynard, *On connected subsets of a convergence space*,
+  arXiv:2506.10939 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -184,7 +186,7 @@ lemma image_val_mem_grill_map_iff {A : Set X} {F : Filter A} {B : Set A} :
       simpa only [Subtype.val_injective.preimage_image] using hS)
     exact ⟨b, Subtype.val_injective hcb ▸ hcS, hbB⟩
   · obtain ⟨b, hbS, hbB⟩ := h (Subtype.val ⁻¹' S) hS
-    exact ⟨b.1, hbS, ⟨b, hbB, rfl⟩⟩
+    exact ⟨b.val, hbS, ⟨b, hbB, rfl⟩⟩
 
 /-- Adherence in a subspace `subspace L A` equals the preimage of the ambient adherence of the
 embedded set when `L` is a preconvergence. -/
@@ -201,7 +203,7 @@ lemma adherence_subspace {L : Filter X → Set X} (hL : IsPreconvergence L) (A :
   refine ⟨F, ?_, ?_⟩
   · rw [← image_val_mem_grill_map_iff, hmap, Filter.mem_grill_iff_inf_principal_neBot,
       inf_assoc, inf_of_le_right (Filter.principal_mono.mpr
-        (by rintro _ ⟨b, _, rfl⟩; exact b.2))]
+        (by rintro _ ⟨b, _, rfl⟩; exact b.property))]
     exact Filter.mem_grill_iff_inf_principal_neBot.mp hBG
   · rw [hmap]
     exact hL inf_le_left ha
@@ -221,7 +223,7 @@ private lemma preimage_val_mem_grill_of_mem_grill_map {A : Set X} {F : Filter A}
   rw [← image_val_mem_grill_map_iff, Set.image_preimage_eq_inter_range, Subtype.range_val]
   intro T hT
   have hTA : T ∩ A ∈ Filter.map Subtype.val F :=
-    Filter.inter_mem hT (Filter.mem_map.mpr (Filter.univ_mem' fun b ↦ b.2))
+    Filter.inter_mem hT (Filter.mem_map.mpr (Filter.univ_mem' fun b ↦ b.property))
   obtain ⟨x, ⟨hxT, hxA⟩, hxS⟩ := hS (T ∩ A) hTA
   exact ⟨x, hxT, hxS, hxA⟩
 
@@ -480,7 +482,7 @@ lemma isConnectedSubset_univ (L : Filter X → Set X) :
       obtain ⟨b, hbU, hba⟩ := hcl hF' ha
       exact Subtype.ext hba.symm ▸ hbU
     · have hmem : (e '' U) ∈ Filter.map Subtype.val F :=
-        hop ⟨a.1, ha, ⟨a, haU, rfl⟩⟩
+        hop ⟨a.val, ha, ⟨a, haU, rfl⟩⟩
       exact Filter.mem_of_superset (Filter.mem_map.mp hmem) fun b ⟨c, hcU, hcb⟩ ↦
         Subtype.ext hcb.symm ▸ hcU
   refine ⟨fun h U hU ↦ ?_, fun h U hU ↦ ?_⟩
@@ -568,7 +570,7 @@ private lemma isClosed_image_val_of_isClosed {L : Filter X → Set X} (hL : IsPr
   rw [isClosed_iff_adherence_subset]
   intro x hx
   have hxC : x ∈ C := isClosed_iff_adherence_subset.mp hC <|
-    (isAdherenceOp_adherence L).monotone (by rintro _ ⟨b, _, rfl⟩; exact b.2) hx
+    (isAdherenceOp_adherence L).monotone (by rintro _ ⟨b, _, rfl⟩; exact b.property) hx
   have hadh : (⟨x, hxC⟩ : C) ∈ adherence (subspace L C) V := by
     rw [adherence_subspace hL]
     exact hx
@@ -584,7 +586,7 @@ theorem IsConnectedSubset.of_subset_adherence {L : Filter X → Set X} (hL : IsK
       (hAV : A ⊆ Subtype.val '' V) : ∀ b : B, b ∈ V := fun b ↦
     isClosed_iff_adherence_subset.mp hV <| by
       rw [adherence_subspace hL.1]
-      exact (isAdherenceOp_adherence L).monotone hAV (hBadh b.2)
+      exact (isAdherenceOp_adherence L).monotone hAV (hBadh b.property)
   rcases hA (Set.inclusion hAB ⁻¹' U) (isClopen_subspace_preimage_inclusion hAB hU) with
     hEmpty | hUniv
   · left
@@ -675,15 +677,15 @@ theorem IsConnectedSubset.closure {L : Filter X → Set X} (hL : IsKentSpace L) 
       ext a
       simp only [Set.mem_univ, iff_true]
       by_contra haU
-      exact Set.eq_empty_iff_forall_notMem.mp h2 a.1
-        ⟨a.2, fun ⟨b, hbU, hba⟩ ↦ haU (Subtype.ext hba ▸ hbU)⟩
+      exact Set.eq_empty_iff_forall_notMem.mp h2 a.val
+        ⟨a.property, fun ⟨b, hbU, hba⟩ ↦ haU (Subtype.ext hba ▸ hbU)⟩
   · left
     rw [Set.not_nonempty_iff_eq_empty] at h1
     ext a
     simp only [Set.mem_empty_iff_false, iff_false]
     intro haU
-    exact Set.eq_empty_iff_forall_notMem.mp h1 a.1
-      ⟨a.2, fun ⟨b, hbUc, hba⟩ ↦ hbUc (Subtype.ext hba ▸ haU)⟩
+    exact Set.eq_empty_iff_forall_notMem.mp h1 a.val
+      ⟨a.property, fun ⟨b, hbUc, hba⟩ ↦ hbUc (Subtype.ext hba ▸ haU)⟩
 
 /-- If `{A i : i : ι}` is a family of connected subsets of `(X, L)` with nonempty intersection,
 then `⋃ i, A i` is also connected in `L`. -/
@@ -695,7 +697,7 @@ theorem isConnectedSubset_iUnion {ι : Sort*} {L : Filter X → Set X} {A : ι �
   have hmem_of_clopen {V : Set (⋃ j, A j)} (hV : IsClopen (subspace L (⋃ j, A j)) V)
       (i : ι) (hx₀i : x₀ ∈ A i)
       (hx₀V : (⟨x₀, Set.mem_iUnion.mpr ⟨i, hx₀i⟩⟩ : (⋃ j, A j)) ∈ V) :
-      ∀ a : A i, (⟨a.1, Set.mem_iUnion.mpr ⟨i, a.2⟩⟩ : (⋃ j, A j)) ∈ V := by
+      ∀ a : A i, (⟨a.val, Set.mem_iUnion.mpr ⟨i, a.property⟩⟩ : (⋃ j, A j)) ∈ V := by
     have hsub : A i ⊆ ⋃ j, A j := Set.subset_iUnion A i
     rcases hA i (Set.inclusion hsub ⁻¹' V) (isClopen_subspace_preimage_inclusion hsub hV) with
       hEmpty | hUniv
@@ -869,13 +871,13 @@ theorem IsConnectedSubset.iteratedAdherence {L : Filter X → Set X} (hL : IsKen
     · rw [Ordinal.bot_eq_zero] at hpos
       rw [iteratedAdherence_pos L hpos A]
       let ι := {β : Ordinal.{u} // β < α}
-      let B : ι → Set X := fun β ↦ FilterConvergence.iteratedAdherence L β.1 A
-      have hBconn : ∀ β : ι, IsConnectedSubset L (B β) := fun β ↦ ih β.1 β.2
+      let B : ι → Set X := fun β ↦ FilterConvergence.iteratedAdherence L β.val A
+      have hBconn : ∀ β : ι, IsConnectedSubset L (B β) := fun β ↦ ih β.val β.property
       have hBne : (⋂ β : ι, B β).Nonempty := by
         obtain ⟨x₀, hx₀⟩ := hneA
         refine ⟨x₀, Set.mem_iInter.mpr fun β ↦ ?_⟩
         have h0 : x₀ ∈ FilterConvergence.iteratedAdherence L 0 A := by simpa using hx₀
-        exact iteratedAdherence_mono_ordinal hL.2 (bot_le : (0 : Ordinal.{u}) ≤ β.1) A h0
+        exact iteratedAdherence_mono_ordinal hL.2 (bot_le : (0 : Ordinal.{u}) ≤ β.val) A h0
       have hunion_eq : (⋃ (β : Ordinal.{u}) (_ : β < α),
           FilterConvergence.iteratedAdherence L β A) = ⋃ β : ι, B β := by
         ext x

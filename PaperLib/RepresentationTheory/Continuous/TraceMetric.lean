@@ -96,7 +96,7 @@ noncomputable def circleZPowIrrepModel (n : ℤ) : IrrepModel ℂ Circle where
   continuous_rep := by
     change Continuous fun z : Circle ↦
       ((z : ℂ) ^ n) • ContinuousLinearMap.id ℂ (EuclideanSpace ℂ (Fin 1))
-    exact (continuous_subtype_val.zpow₀ n fun z ↦ Or.inl (Circle.coe_ne_zero z)).smul
+    exact (continuous_subtypeVal.zpow₀ n fun z ↦ Or.inl (Circle.coe_ne_zero z)).smul
       continuous_const
   isUnitary := (ContRepresentation.isUnitary_iff_norm_map _).mpr fun z v ↦ by
     change ‖((z : ℂ) ^ n) • v‖ = ‖v‖
@@ -328,7 +328,7 @@ theorem continuous_traceDistSq {k : ℕ} (Δ : Fin k → IrrepModel ℂ G) :
         RCLike.re ∘ ContRepresentation.character (Δ m).rep (Δ m).continuous_rep by
       ext g; simp [← hcoe]]
     exact RCLike.continuous_re.comp
-      (ContRepresentation.character (Δ m).rep (Δ m).continuous_rep).2
+      (ContRepresentation.character (Δ m).rep (Δ m).continuous_rep).continuous_toFun
   rw [traceDistSq_def]
   fun_prop
 
@@ -553,7 +553,7 @@ theorem exists_isJointlyFaithful_of_hasNoSmallSubgroups [IsTopologicalGroup G] [
   obtain ⟨U', hU'_nhds, hU'_sub⟩ := hnss
   obtain ⟨U, hUU', hU_open, h1U⟩ := mem_nhds_iff.mp hU'_nhds
   have hK_comp : IsCompact Uᶜ := hU_open.isClosed_compl.isCompact
-  have hex : ∀ x : ↥(Uᶜ), ∃ M : IrrepModel ℂ G, M.rep x.1 ≠ 1 := fun ⟨x, hx⟩ ↦
+  have hex : ∀ x : ↥(Uᶜ), ∃ M : IrrepModel ℂ G, M.rep x.val ≠ 1 := fun ⟨x, hx⟩ ↦
     exists_irrepModel_apply_ne_one (fun hx1 : x = 1 ↦ hx (hx1 ▸ h1U))
   choose MX hMX_ne using hex
   let V : ↥(Uᶜ) → Set G := fun x ↦ {g : G | (MX x).rep g ≠ 1}
@@ -562,7 +562,7 @@ theorem exists_isJointlyFaithful_of_hasNoSmallSubgroups [IsTopologicalGroup G] [
   have hcov : Uᶜ ⊆ ⋃ x : ↥(Uᶜ), V x := fun g hg ↦ Set.mem_iUnion.mpr ⟨⟨g, hg⟩, hMX_ne ⟨g, hg⟩⟩
   obtain ⟨S, hScov⟩ := hK_comp.elim_finite_subcover V hV_open hcov
   let e := S.equivFin
-  let Δ : Fin S.card → IrrepModel ℂ G := fun m ↦ MX (e.symm m).1
+  let Δ : Fin S.card → IrrepModel ℂ G := fun m ↦ MX (e.symm m).val
   refine ⟨S.card, Δ, fun g hg ↦ ?_⟩
   let H : Subgroup G := ⨅ m : Fin S.card, (Δ m).rep.toMonoidHom.ker
   have hHU' : (H : Set G) ⊆ U' := fun x hxH ↦ hUU' (by
@@ -570,7 +570,7 @@ theorem exists_isJointlyFaithful_of_hasNoSmallSubgroups [IsTopologicalGroup G] [
     obtain ⟨y, hyS, hxy⟩ := Set.mem_iUnion₂.mp (hScov hxU)
     have hm : (Δ (e ⟨y, hyS⟩)).rep x = 1 :=
       MonoidHom.mem_ker.mp (Subgroup.mem_iInf.mp hxH (e ⟨y, hyS⟩))
-    have hyeq : (e.symm (e ⟨y, hyS⟩)).1 = y :=
+    have hyeq : (e.symm (e ⟨y, hyS⟩)).val = y :=
       congrArg Subtype.val (e.symm_apply_apply ⟨y, hyS⟩)
     exact (hyeq ▸ hxy) hm)
   have hgH : g ∈ H := Subgroup.mem_iInf.mpr fun m ↦ MonoidHom.mem_ker.mpr (hg m)

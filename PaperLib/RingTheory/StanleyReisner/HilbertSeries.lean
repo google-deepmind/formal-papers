@@ -68,6 +68,9 @@ Stanley–Reisner rings over fields.
   London, 2011, `doi:10.1007/978-0-85729-106-6`.
 - G. A. Reisner, *Cohen–Macaulay quotients of polynomial rings*, Adv. in Math. 21 (1976),
   30–49, `doi:10.1016/0001-8708(76)90114-6`.
+* Mohammad Farrokhi Derakhshandeh Ghouchan, Ali Akbar Yazdan Pour, *Gröbner basis and Krull
+  dimension of Lovász-Saks-Sherijver ideal associated to a tree*, arXiv:2305.18587 (2023)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -115,8 +118,8 @@ private noncomputable def quotientPieceFactorMap (I J : Ideal A) (hIJ : I ≤ J)
   ((Ideal.Quotient.factorₐ k hIJ).toLinearMap.domRestrict
       (TauCeti.GradedAlgebra.quotientPiece 𝒜 I n)).codRestrict
     (TauCeti.GradedAlgebra.quotientPiece 𝒜 J n) fun x ↦ by
-      obtain ⟨a, ha, hxa⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 I).mp x.2
-      change Ideal.Quotient.factorₐ k hIJ x.1 ∈ TauCeti.GradedAlgebra.quotientPiece 𝒜 J n
+      obtain ⟨a, ha, hxa⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 I).mp x.property
+      change Ideal.Quotient.factorₐ k hIJ x.val ∈ TauCeti.GradedAlgebra.quotientPiece 𝒜 J n
       rw [← hxa]
       change Ideal.Quotient.mk J a ∈ TauCeti.GradedAlgebra.quotientPiece 𝒜 J n
       exact TauCeti.GradedAlgebra.mk_mem_quotientPiece 𝒜 J ha
@@ -125,7 +128,7 @@ omit [GradedAlgebra 𝒜] in
 private lemma quotientPieceFactorMap_surjective (I J : Ideal A) (hIJ : I ≤ J) (n : ℕ) :
     Function.Surjective (quotientPieceFactorMap 𝒜 I J hIJ n) := by
   intro y
-  obtain ⟨a, ha, hya⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 J).mp y.2
+  obtain ⟨a, ha, hya⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 J).mp y.property
   refine ⟨⟨Ideal.Quotient.mk I a, TauCeti.GradedAlgebra.mk_mem_quotientPiece 𝒜 I ha⟩, ?_⟩
   apply Subtype.ext
   simpa [quotientPieceFactorMap] using hya
@@ -133,10 +136,10 @@ private lemma quotientPieceFactorMap_surjective (I J : Ideal A) (hIJ : I ≤ J) 
 omit [GradedAlgebra 𝒜] in
 private lemma mem_ker_quotientPieceFactorMap_iff {I J : Ideal A} (hIJ : I ≤ J) {n : ℕ}
     {x : TauCeti.GradedAlgebra.quotientPiece 𝒜 I n} {a : A}
-    (hxa : Ideal.Quotient.mk I a = x.1) :
+    (hxa : Ideal.Quotient.mk I a = x.val) :
     x ∈ LinearMap.ker (quotientPieceFactorMap 𝒜 I J hIJ n) ↔ a ∈ J := by
   rw [LinearMap.mem_ker, Subtype.ext_iff]
-  change Ideal.Quotient.factorₐ k hIJ x.1 = 0 ↔ a ∈ J
+  change Ideal.Quotient.factorₐ k hIJ x.val = 0 ↔ a ∈ J
   rw [← hxa]
   exact Ideal.Quotient.eq_zero_iff_mem
 
@@ -159,20 +162,20 @@ theorem finrank_quotientPiece_add_eq_colon_add_sup [∀ n, Module.Finite k (𝒜
         (TauCeti.GradedAlgebra.quotientPiece 𝒜 I m)).codRestrict
       (TauCeti.GradedAlgebra.quotientPiece 𝒜 I (d + m)) fun x ↦
         TauCeti.GradedAlgebra.mul_mem_quotientPiece 𝒜 I
-          (TauCeti.GradedAlgebra.mk_mem_quotientPiece 𝒜 I hu) x.2
+          (TauCeti.GradedAlgebra.mk_mem_quotientPiece 𝒜 I hu) x.property
   let φ := quotientPieceFactorMap 𝒜 I (I.colon ({u} : Set A)) hleColon m
   let ψ := quotientPieceFactorMap 𝒜 I (I ⊔ Ideal.span {u}) le_sup_left (d + m)
   -- Step 2: Identify `ker μ = ker φ` and `ker ψ = range μ`.
   have hker : LinearMap.ker μ = LinearMap.ker φ := by
     ext x
-    obtain ⟨a, _, hxa⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 I).mp x.2
+    obtain ⟨a, _, hxa⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 I).mp x.property
     rw [mem_ker_quotientPieceFactorMap_iff 𝒜 hleColon hxa, LinearMap.mem_ker, Subtype.ext_iff]
-    change Ideal.Quotient.mk I u * x.1 = 0 ↔ a ∈ I.colon ({u} : Set A)
+    change Ideal.Quotient.mk I u * x.val = 0 ↔ a ∈ I.colon ({u} : Set A)
     rw [← hxa, ← map_mul, Ideal.Quotient.eq_zero_iff_mem, Submodule.mem_colon_singleton,
       smul_eq_mul, mul_comm]
   have hkerψ : LinearMap.ker ψ = LinearMap.range μ := by
     ext y
-    obtain ⟨z, hz, hyz⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 I).mp y.2
+    obtain ⟨z, hz, hyz⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 I).mp y.property
     rw [mem_ker_quotientPieceFactorMap_iff 𝒜 le_sup_left hyz, LinearMap.mem_range]
     refine ⟨fun hzmem ↦ ?_, fun ⟨x, hx⟩ ↦ ?_⟩
     · rw [Submodule.mem_sup] at hzmem
@@ -184,12 +187,12 @@ theorem finrank_quotientPiece_add_eq_colon_add_sup [∀ n, Module.Finite k (𝒜
         DirectSum.decompose_of_mem_same 𝒜 hz] at hproj
       refine ⟨⟨Ideal.Quotient.mk I (GradedRing.proj 𝒜 m q),
         TauCeti.GradedAlgebra.mk_mem_quotientPiece 𝒜 I
-          (DirectSum.decompose 𝒜 q m).2⟩, Subtype.ext ?_⟩
-      change Ideal.Quotient.mk I u * Ideal.Quotient.mk I (GradedRing.proj 𝒜 m q) = y.1
+          (DirectSum.decompose 𝒜 q m).property⟩, Subtype.ext ?_⟩
+      change Ideal.Quotient.mk I u * Ideal.Quotient.mk I (GradedRing.proj 𝒜 m q) = y.val
       rw [← hyz, ← hproj, map_add, ← map_mul, GradedRing.proj_apply,
         mul_comm u _, Ideal.Quotient.eq_zero_iff_mem.mpr (hI (d + m) hb), zero_add]
-    · obtain ⟨a, _, hxa⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 I).mp x.2
-      have hmux : (μ x).1 = Ideal.Quotient.mk I u * x.1 := rfl
+    · obtain ⟨a, _, hxa⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 I).mp x.property
+      have hmux : (μ x).val = Ideal.Quotient.mk I u * x.val := rfl
       have hyeq : Ideal.Quotient.mk I z = Ideal.Quotient.mk I (u * a) := by
         rw [hyz, ← hx, hmux, ← hxa, map_mul]
       have hsub : z - u * a ∈ I := Ideal.Quotient.eq.mp hyeq
@@ -221,7 +224,7 @@ theorem finrank_quotientPiece_sup_singleton_of_lt {I : Ideal A} (hI : I.IsHomoge
       quotientPieceFactorMap_surjective 𝒜 I (I ⊔ Ideal.span {u}) le_sup_left n⟩
     rw [eq_bot_iff]
     intro y hy
-    obtain ⟨z, hz, hyz⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 I).mp y.2
+    obtain ⟨z, hz, hyz⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 I).mp y.property
     rw [mem_ker_quotientPieceFactorMap_iff 𝒜 le_sup_left hyz, Submodule.mem_sup] at hy
     obtain ⟨b, hb, w, hw, hbw⟩ := hy
     obtain ⟨q, rfl⟩ := Ideal.mem_span_singleton.mp hw
@@ -263,16 +266,6 @@ section QuotientRegularSequence
 variable {k A : Type*} [Field k] [CommRing A] [Algebra k A]
   (𝒜 : ℕ → Submodule k A) [GradedAlgebra 𝒜]
 
-private lemma ideal_ofList_map_mk (I : Ideal A) (xs : List A) :
-    Ideal.ofList (xs.map (Ideal.Quotient.mk I)) =
-      (Ideal.ofList xs).map (Ideal.Quotient.mkₐ k I) := by
-  induction xs with
-  | nil => simp
-  | cons a as ih =>
-    rw [List.map_cons, Ideal.ofList_cons, Ideal.ofList_cons, Ideal.map_sup, ih]
-    congr 1
-    rw [← Ideal.Quotient.mkₐ_eq_mk k I, Ideal.map_span, Set.image_singleton]
-
 /-- **Quotient Hilbert series by a regular sequence modulo `I`**: if `I` is homogeneous and
 `u₁ + I, …, uᵣ + I` is an `(A ⧸ I)`-weakly regular sequence of homogeneous elements of degrees
 `d₁, …, dᵣ`, then `Hilb(A / (I + (u₁, …, uᵣ)), t) = Hilb(A / I, t) * ∏ᵢ (1 - t^{dᵢ})`. -/
@@ -301,7 +294,7 @@ theorem hilbertSeries_quotientPiece_sup_ofList_of_isWeaklyRegular
     simp [fs', List.map_map, Function.comp_def]
   have hofList : Ideal.ofList (fs'.map Prod.fst) =
       (Ideal.ofList (fs.map Prod.fst)).map (Ideal.Quotient.mkₐ k I) := by
-    rw [hfs'_fst, ← ideal_ofList_map_mk I (fs.map Prod.fst), List.map_map]
+    rw [Ideal.map_ofList, hfs'_fst, List.map_map]
     rfl
   have hdim (n : ℕ) :
       Module.finrank k
@@ -485,13 +478,13 @@ private noncomputable def stanleyReisnerQuotientPieceEquivFinsupp
           (stanleyReisnerIdeal k Δ.toSetLowerSet) n →ₗ[k]
         AddMonoidAlgebra.supported k k S :=
     { toFun := fun x ↦
-        ⟨(stanleyReisnerLinearEquiv k Δ.toSetLowerSet x.1 : MvPolynomial V k), by
+        ⟨(stanleyReisnerLinearEquiv k Δ.toSetLowerSet x.val : MvPolynomial V k), by
           rw [AddMonoidAlgebra.mem_supported]
           obtain ⟨f, hf, hfx⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff
-            (homogeneousSubmodule V k) (stanleyReisnerIdeal k Δ.toSetLowerSet)).mp x.2
-          have hmk : x.1 = stanleyReisnerMk k Δ.toSetLowerSet f := by
+            (homogeneousSubmodule V k) (stanleyReisnerIdeal k Δ.toSetLowerSet)).mp x.property
+          have hmk : x.val = stanleyReisnerMk k Δ.toSetLowerSet f := by
             rw [← hfx, stanleyReisnerMk_def, Ideal.Quotient.mkₐ_eq_mk]
-          have hval : (stanleyReisnerLinearEquiv k Δ.toSetLowerSet x.1 : MvPolynomial V k) =
+          have hval : (stanleyReisnerLinearEquiv k Δ.toSetLowerSet x.val : MvPolynomial V k) =
               faceTruncate k Δ.toSetLowerSet f := by
             rw [hmk, coe_stanleyReisnerLinearEquiv_mk]
           intro m hm
@@ -513,12 +506,12 @@ private noncomputable def stanleyReisnerQuotientPieceEquivFinsupp
         TauCeti.GradedAlgebra.quotientPiece (homogeneousSubmodule V k)
           (stanleyReisnerIdeal k Δ.toSetLowerSet) n :=
     { toFun := fun g ↦
-        ⟨stanleyReisnerMk k Δ.toSetLowerSet g.1, by
+        ⟨stanleyReisnerMk k Δ.toSetLowerSet g.val, by
           rw [stanleyReisnerMk_def, Ideal.Quotient.mkₐ_eq_mk]
           refine TauCeti.GradedAlgebra.mk_mem_quotientPiece (homogeneousSubmodule V k) _ ?_
           rw [mem_homogeneousSubmodule]
           intro m hm
-          have hdeg := ((AddMonoidAlgebra.mem_supported.mp g.2) (mem_support_iff.mpr hm)).2
+          have hdeg := ((AddMonoidAlgebra.mem_supported.mp g.property) (mem_support_iff.mpr hm)).2
           rw [Finsupp.degree_eq_weight_one] at hdeg
           exact hdeg⟩
       map_add' := fun g h ↦ Subtype.ext (by simp)
@@ -526,16 +519,16 @@ private noncomputable def stanleyReisnerQuotientPieceEquivFinsupp
   -- Step 3: Verify mutual inverses and compose with `AddMonoidAlgebra.supportedEquivFinsupp`.
   have hleft : ∀ x, invSupp (toSupp x) = x := fun x ↦ Subtype.ext <| by
     change stanleyReisnerMk k Δ.toSetLowerSet
-        (stanleyReisnerLinearEquiv k Δ.toSetLowerSet x.1 : MvPolynomial V k) = x.1
+        (stanleyReisnerLinearEquiv k Δ.toSetLowerSet x.val : MvPolynomial V k) = x.val
     rw [← stanleyReisnerLinearEquiv_symm_apply, LinearEquiv.symm_apply_apply]
   have hright : ∀ g, toSupp (invSupp g) = g := fun g ↦ Subtype.ext <| by
     change (stanleyReisnerLinearEquiv k Δ.toSetLowerSet
-        (stanleyReisnerMk k Δ.toSetLowerSet g.1) : MvPolynomial V k) = g.1
+        (stanleyReisnerMk k Δ.toSetLowerSet g.val) : MvPolynomial V k) = g.val
     rw [coe_stanleyReisnerLinearEquiv_mk]
     refine faceTruncate_eq_self_of_mem k ?_
     rw [mem_faceSupportedSubmodule_iff]
     intro m hm
-    exact LowerSet.mem_toSetLowerSet_coe.mpr ((AddMonoidAlgebra.mem_supported.mp g.2) hm).1
+    exact LowerSet.mem_toSetLowerSet_coe.mpr ((AddMonoidAlgebra.mem_supported.mp g.property) hm).1
   let e₁ : TauCeti.GradedAlgebra.quotientPiece (homogeneousSubmodule V k)
         (stanleyReisnerIdeal k Δ.toSetLowerSet) n ≃ₗ[k]
       AddMonoidAlgebra.supported k k S :=
@@ -548,9 +541,11 @@ private noncomputable def stanleyReisnerQuotientPieceEquivFinsupp
 private noncomputable def supportFaceEquivSigma {V : Type*} [Fintype V]
     (Δ : LowerSet (Finset V)) (n : ℕ) :
     {m : V →₀ ℕ // m.support ∈ Δ ∧ m.degree = n} ≃
-      (σ : Δ.facesFinset) × {m : V →₀ ℕ // m.support = σ.1 ∧ m.degree = n} where
-  toFun m := ⟨⟨m.1.support, LowerSet.mem_facesFinset.mpr m.2.1⟩, ⟨m.1, rfl, m.2.2⟩⟩
-  invFun p := ⟨p.2.1, by rw [p.2.2.1]; exact LowerSet.mem_facesFinset.mp p.1.2, p.2.2.2⟩
+      (σ : Δ.facesFinset) × {m : V →₀ ℕ // m.support = σ.val ∧ m.degree = n} where
+  toFun m := ⟨⟨m.val.support, LowerSet.mem_facesFinset.mpr m.property.1⟩, ⟨m.val, rfl,
+      m.property.2⟩⟩
+  invFun p := ⟨p.2.val, by rw [p.2.property.1]; exact LowerSet.mem_facesFinset.mp p.1.property,
+      p.2.property.2⟩
   left_inv _ := rfl
   right_inv | ⟨⟨_, _⟩, ⟨_, rfl, _⟩⟩ => rfl
 
@@ -570,60 +565,61 @@ private noncomputable def finsuppSupportEqEquiv {V : Type*} (σ : Finset V) (n :
     {m : V →₀ ℕ // m.support = σ ∧ m.degree = n} ≃
       {m' : ↥σ →₀ ℕ // m'.degree + σ.card = n} where
   toFun m :=
-    ⟨Finsupp.equivFunOnFinite.symm fun v : ↥σ ↦ m.1 v.1 - 1, by
-      have hsub : ∀ v ∈ σ, 1 ≤ m.1 v := fun v hv ↦
-        Nat.succ_le_of_lt (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp (m.2.1.symm ▸ hv)))
+    ⟨Finsupp.equivFunOnFinite.symm fun v : ↥σ ↦ m.val v.val - 1, by
+      have hsub : ∀ v ∈ σ, 1 ≤ m.val v := fun v hv ↦
+        Nat.succ_le_of_lt (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp (m.property.1.symm ▸ hv)))
       have hfn (v : ↥σ) :
-          (Finsupp.equivFunOnFinite.symm fun w : ↥σ ↦ m.1 w.1 - 1) v = m.1 v.1 - 1 := by
+          (Finsupp.equivFunOnFinite.symm fun w : ↥σ ↦ m.val w.val - 1) v = m.val v.val - 1 := by
         rw [← Finsupp.equivFunOnFinite_apply, Equiv.apply_symm_apply]
-      have hdeg : (Finsupp.equivFunOnFinite.symm fun v : ↥σ ↦ m.1 v.1 - 1).degree + σ.card =
-          ∑ v : ↥σ, ((m.1 v.1 - 1) + 1) := by
+      have hdeg : (Finsupp.equivFunOnFinite.symm fun v : ↥σ ↦ m.val v.val - 1).degree + σ.card =
+          ∑ v : ↥σ, ((m.val v.val - 1) + 1) := by
         rw [Finsupp.degree_eq_sum, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
           Fintype.card_coe, smul_eq_mul, mul_one]
         simp_rw [hfn]
       rw [hdeg]
       calc
-        ∑ v : ↥σ, ((m.1 v.1 - 1) + 1) = ∑ v : ↥σ, m.1 v.1 :=
-          Finset.sum_congr rfl fun v _ ↦ Nat.sub_add_cancel (hsub v.1 v.2)
-        _ = ∑ v ∈ σ, m.1 v := Finset.sum_coe_sort σ (fun v ↦ m.1 v)
-        _ = ∑ v ∈ m.1.support, m.1 v := by rw [m.2.1]
-        _ = m.1.degree := rfl
-        _ = n := m.2.2⟩
+        ∑ v : ↥σ, ((m.val v.val - 1) + 1) = ∑ v : ↥σ, m.val v.val :=
+          Finset.sum_congr rfl fun v _ ↦ Nat.sub_add_cancel (hsub v.val v.property)
+        _ = ∑ v ∈ σ, m.val v := Finset.sum_coe_sort σ (fun v ↦ m.val v)
+        _ = ∑ v ∈ m.val.support, m.val v := by rw [m.property.1]
+        _ = m.val.degree := rfl
+        _ = n := m.property.2⟩
   invFun m' :=
-    ⟨shiftUpFinsupp σ m'.1, support_shiftUpFinsupp σ m'.1, by
+    ⟨shiftUpFinsupp σ m'.val, support_shiftUpFinsupp σ m'.val, by
       classical
-      change (∑ v ∈ (shiftUpFinsupp σ m'.1).support, shiftUpFinsupp σ m'.1 v) = n
+      change (∑ v ∈ (shiftUpFinsupp σ m'.val).support, shiftUpFinsupp σ m'.val v) = n
       rw [support_shiftUpFinsupp]
       calc
-        ∑ v ∈ σ, shiftUpFinsupp σ m'.1 v
-          = ∑ v : ↥σ, (m'.1 v + 1) := by
+        ∑ v ∈ σ, shiftUpFinsupp σ m'.val v
+          = ∑ v : ↥σ, (m'.val v + 1) := by
             rw [← Finset.sum_coe_sort σ]
             refine Finset.sum_congr rfl fun v _ ↦ ?_
-            simp [shiftUpFinsupp, Finsupp.onFinset_apply, v.2]
-        _ = (∑ v : ↥σ, m'.1 v) + σ.card := by
+            simp [shiftUpFinsupp, Finsupp.onFinset_apply, v.property]
+        _ = (∑ v : ↥σ, m'.val v) + σ.card := by
             rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
               Fintype.card_coe, smul_eq_mul, mul_one]
-        _ = m'.1.degree + σ.card := by rw [Finsupp.degree_eq_sum]
-        _ = n := m'.2⟩
+        _ = m'.val.degree + σ.card := by rw [Finsupp.degree_eq_sum]
+        _ = n := m'.property⟩
   left_inv m := by
     apply Subtype.ext
     ext v
     classical
     simp only [shiftUpFinsupp, Finsupp.onFinset_apply]
     split_ifs with hv
-    · have hfn : (Finsupp.equivFunOnFinite.symm fun w : ↥σ ↦ m.1 w.1 - 1) ⟨v, hv⟩ =
-          m.1 v - 1 := by
+    · have hfn : (Finsupp.equivFunOnFinite.symm fun w : ↥σ ↦ m.val w.val - 1) ⟨v, hv⟩ =
+          m.val v - 1 := by
         rw [← Finsupp.equivFunOnFinite_apply, Equiv.apply_symm_apply]
       rw [hfn]
       exact Nat.sub_add_cancel
-        (Nat.succ_le_of_lt (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp (m.2.1.symm ▸ hv))))
-    · exact (Finsupp.notMem_support_iff.mp (m.2.1.symm ▸ hv)).symm
+        (Nat.succ_le_of_lt (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp
+            (m.property.1.symm ▸ hv))))
+    · exact (Finsupp.notMem_support_iff.mp (m.property.1.symm ▸ hv)).symm
   right_inv m' := by
     apply Subtype.ext
     ext v
     classical
     rw [← Finsupp.equivFunOnFinite_apply, Equiv.apply_symm_apply]
-    simp [shiftUpFinsupp, Finsupp.onFinset_apply, v.2]
+    simp [shiftUpFinsupp, Finsupp.onFinset_apply, v.property]
 
 private lemma finite_finsuppSupportEq {V : Type*} (σ : Finset V) (n : ℕ) :
     Finite {m : V →₀ ℕ // m.support = σ ∧ m.degree = n} := by
@@ -632,24 +628,24 @@ private lemma finite_finsuppSupportEq {V : Type*} (σ : Finset V) (n : ℕ) :
     by_cases hcn : σ.card ≤ n
     · let e : {m' : ↥σ →₀ ℕ // m'.degree + σ.card = n} ≃
           (Finset.univ.finsuppAntidiag (n - σ.card) : Finset (↥σ →₀ ℕ)) :=
-        { toFun := fun m' ↦ ⟨m'.1, by
+        { toFun := fun m' ↦ ⟨m'.val, by
             rw [Finset.mem_finsuppAntidiag]
             refine ⟨?_, fun _ _ ↦ Finset.mem_univ _⟩
-            have h := m'.2
+            have h := m'.property
             rw [Finsupp.degree_eq_sum] at h
-            change (∑ x : ↥σ, m'.1 x) = n - σ.card
+            change (∑ x : ↥σ, m'.val x) = n - σ.card
             omega⟩
-          invFun := fun m' ↦ ⟨m'.1, by
-            have hm := (Finset.mem_finsuppAntidiag.mp m'.2).1
+          invFun := fun m' ↦ ⟨m'.val, by
+            have hm := (Finset.mem_finsuppAntidiag.mp m'.property).1
             rw [Finsupp.degree_eq_sum]
-            change (∑ x : ↥σ, m'.1 x) + σ.card = n
+            change (∑ x : ↥σ, m'.val x) + σ.card = n
             rw [hm]
             omega⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       exact Finite.of_equiv _ e.symm
     · have : IsEmpty {m' : ↥σ →₀ ℕ // m'.degree + σ.card = n} := ⟨fun m' ↦ by
-        have := m'.2; omega⟩
+        have := m'.property; omega⟩
       infer_instance
   exact Finite.of_equiv _ (finsuppSupportEqEquiv σ n).symm
 
@@ -662,15 +658,15 @@ private lemma natCard_finsuppSupportEq {V : Type*} (σ : Finset V) (n : ℕ) :
   split_ifs with hcn
   · let e : {m' : ↥σ →₀ ℕ // m'.degree + σ.card = n} ≃
         {m' : ↥σ →₀ ℕ | m'.degree = n - σ.card} :=
-      { toFun := fun m' ↦ ⟨m'.1, by change m'.1.degree = n - σ.card; have := m'.2; omega⟩
-        invFun := fun m' ↦ ⟨m'.1, by have h : m'.1.degree = n - σ.card := m'.2; omega⟩
+      { toFun := fun m' ↦ ⟨m'.val, by change m'.val.degree = n - σ.card; have := m'.property; omega⟩
+        invFun := fun m' ↦ ⟨m'.val, by have h : m'.val.degree = n - σ.card := m'.property; omega⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [Nat.card_congr e, ← TauCeti.finrank_homogeneousSubmodule ↥σ ℚ (n - σ.card),
       TauCeti.finrank_homogeneousSubmodule_eq_multichoose, Fintype.card_coe,
       ← mk_multichoose_eq_invOfUnit_pow, PowerSeries.coeff_mk]
   · have : IsEmpty {m' : ↥σ →₀ ℕ // m'.degree + σ.card = n} := ⟨fun m' ↦ by
-      have := m'.2; omega⟩
+      have := m'.property; omega⟩
     simp [Nat.card_of_isEmpty]
 
 private lemma finrank_quotientPiece_stanleyReisnerIdeal_eq_sum
@@ -679,14 +675,14 @@ private lemma finrank_quotientPiece_stanleyReisnerIdeal_eq_sum
         (stanleyReisnerIdeal k Δ.toSetLowerSet) n) : ℤ) =
       ∑ σ ∈ Δ.facesFinset, PowerSeries.coeff n
         ((PowerSeries.X * PowerSeries.invOfUnit (1 - PowerSeries.X) 1) ^ σ.card) := by
-  have : ∀ σ : Δ.facesFinset, Finite {m : V →₀ ℕ // m.support = σ.1 ∧ m.degree = n} :=
-    fun σ ↦ finite_finsuppSupportEq σ.1 n
+  have : ∀ σ : Δ.facesFinset, Finite {m : V →₀ ℕ // m.support = σ.val ∧ m.degree = n} :=
+    fun σ ↦ finite_finsuppSupportEq σ.val n
   have eBasis := stanleyReisnerQuotientPieceEquivFinsupp k Δ n
   rw [eBasis.finrank_eq, Module.finrank_eq_nat_card_basis (Finsupp.basisSingleOne),
     Nat.card_congr (supportFaceEquivSigma Δ n), Nat.card_sigma, Nat.cast_sum,
     ← Finset.sum_coe_sort Δ.facesFinset]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
-  rw [natCard_finsuppSupportEq σ.1 n, mul_pow]
+  rw [natCard_finsuppSupportEq σ.val n, mul_pow]
 
 /-- **Stanley–Reisner Hilbert series (bounded-cardinality form)**: if every face of `Δ` has
 cardinality at most `r`, then in `PowerSeries ℤ`

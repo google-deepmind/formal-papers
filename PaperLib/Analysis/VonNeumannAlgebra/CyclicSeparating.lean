@@ -27,6 +27,11 @@ for concrete von Neumann algebras `M : VonNeumannAlgebra H` on a complex Hilbert
   `VonNeumannAlgebra.starProjection_ker_orthogonal_mem`,
   `VonNeumannAlgebra.starProjection_topologicalClosure_range_mem`.
 - `VonNeumannAlgebra.diagTwoStarAlgHom`, `VonNeumannAlgebra.diagVonNeumannAlgebra`.
+
+## References
+
+* Mikaël Pichot, Erik Séguin, *Positive definite maps on amenable groups*, arXiv:2202.00597
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -287,7 +292,7 @@ theorem polarFactor_mem {M : VonNeumannAlgebra H} {T : H →L[ℂ] H} (hT : T �
       ((v : M.commutant.toStarSubalgebra) : H →L[ℂ] H) * T.polarFactor =
         T.polarFactor * ((v : M.commutant.toStarSubalgebra) : H →L[ℂ] H) := by
     let V : H →L[ℂ] H := (v : M.commutant.toStarSubalgebra)
-    have hV : V ∈ M.commutant := (v : M.commutant.toStarSubalgebra).2
+    have hV : V ∈ M.commutant := (v : M.commutant.toStarSubalgebra).property
     have hV_star_mul : star V * V = 1 := congrArg Subtype.val (Unitary.coe_star_mul_self v)
     have hV_mul_star : V * star V = 1 := congrArg Subtype.val (Unitary.coe_mul_star_self v)
     have hTV : T * V = V * T := mem_commutant_iff.mp hV T hT

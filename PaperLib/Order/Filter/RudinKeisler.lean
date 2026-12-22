@@ -66,9 +66,14 @@ $3$-coloring and fixed-point theorem, and the Katětov–Rudin–Keisler antisym
   `Ultrafilter.rudinKeislerLt_map_iff_not_isInjMod`,
   `Ultrafilter.rudinKeislerLt_pure_hyperfilter_nat`,
   `Ultrafilter.not_rudinKeislerLt_pure_zero_one`.
+
+## References
+
+* David Victor Feldman, Alexander Wilce, *Maximal Filters in the Lattice of Partitions of an
+  Infinite Set*, arXiv:2609.26201 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 section InjModFilter
 
@@ -78,7 +83,7 @@ variable {α β γ : Type*}
 
 /-- A map $\pi : \alpha \to \beta$ is *one-to-one modulo a filter* $F$ (or *injective modulo* $F$)
 if there exists a member $X \in F$ on which $\pi$ is injective (`Set.InjOn π X`). -/
-def IsInjMod (F : Filter α) (π : α → β) : Prop :=
+@[expose] def IsInjMod (F : Filter α) (π : α → β) : Prop :=
   ∃ X ∈ F, Set.InjOn π X
 
 /-- Definitional unfolding of `Filter.IsInjMod`. -/
@@ -173,7 +178,7 @@ variable {α β γ : Type*}
 
 /-- The Rudin–Keisler preorder $U \le_{\mathrm{RK}} V$ on ultrafilters: there exists a map
 $\pi : \beta \to \alpha$ pushing $V$ forward to $U$ (`Ultrafilter.map π V = U`). -/
-def RudinKeislerLe (U : Ultrafilter α) (V : Ultrafilter β) : Prop :=
+@[expose] def RudinKeislerLe (U : Ultrafilter α) (V : Ultrafilter β) : Prop :=
   ∃ π : β → α, Ultrafilter.map π V = U
 
 /-- Definitional unfolding of `Ultrafilter.RudinKeislerLe`. -/
@@ -255,7 +260,7 @@ theorem not_rudinKeislerLe_hyperfilter_pure_nat :
 /-- Rudin–Keisler equivalence $U \equiv_{\mathrm{RK}} V$ on ultrafilters: there exists a map
 $f : \beta \to \alpha$ and a member $Y \in V$ on which $f$ is injective with
 `Ultrafilter.map f V = U`. -/
-def RudinKeislerEquiv (U : Ultrafilter α) (V : Ultrafilter β) : Prop :=
+@[expose] def RudinKeislerEquiv (U : Ultrafilter α) (V : Ultrafilter β) : Prop :=
   ∃ f : β → α, ∃ Y ∈ V, Set.InjOn f Y ∧ Ultrafilter.map f V = U
 
 /-- Definitional unfolding of `Ultrafilter.RudinKeislerEquiv`. -/
@@ -356,7 +361,7 @@ lemma RudinKeislerEquiv.symm {U : Ultrafilter α} {V : Ultrafilter β}
       have h' : e.symm ⟨(e ⟨y, hy⟩ : α), hx⟩ = ⟨y, hy⟩ := by rw [heq_sub, e.symm_apply_apply]
       exact ⟨by simpa only [h'] using hsymm, hy⟩
     · rintro ⟨hyT, hyY⟩
-      refine ⟨hyY, (e ⟨y, hyY⟩).2, ?_⟩
+      refine ⟨hyY, (e ⟨y, hyY⟩).property, ?_⟩
       simpa only [Subtype.coe_eta, e.symm_apply_apply] using hyT
   rw [← hEq, ← hmem S]
 
@@ -399,7 +404,7 @@ private lemma stitch_nat_equiv {Y S : Set ℕ} {f : ℕ → ℕ}
   let e₁ : (Yᶜ : Set ℕ) ≃ (Sᶜ : Set ℕ) :=
     (Nat.Subtype.orderIsoOfNat Yᶜ).toEquiv.symm.trans (Nat.Subtype.orderIsoOfNat Sᶜ).toEquiv
   let epair := (Equiv.Set.compl hbij.equiv).symm e₁
-  exact ⟨epair.1, fun y hy ↦ epair.2 ⟨y, hy⟩⟩
+  exact ⟨epair.val, fun y hy ↦ epair.property ⟨y, hy⟩⟩
 
 /-- Global permutation characterization of Rudin–Keisler equivalence on $\mathbb{N}$: for all
 ultrafilters $U, V$ on $\mathbb{N}$ (both principal and nonprincipal), $U \equiv_{\mathrm{RK}} V$
@@ -850,7 +855,7 @@ theorem rudinKeislerEquiv_map_iff_isInjMod (f : β → α) (V : Ultrafilter β) 
 
 /-- Strict Rudin–Keisler inequality $U <_{\mathrm{RK}} V$: $U$ is Rudin–Keisler reducible to $V$,
 and $V$ is not Rudin–Keisler reducible to $U$. -/
-def RudinKeislerLt (U : Ultrafilter α) (V : Ultrafilter β) : Prop :=
+@[expose] def RudinKeislerLt (U : Ultrafilter α) (V : Ultrafilter β) : Prop :=
   U.RudinKeislerLe V ∧ ¬ V.RudinKeislerLe U
 
 /-- Definitional unfolding of `Ultrafilter.RudinKeislerLt`. -/

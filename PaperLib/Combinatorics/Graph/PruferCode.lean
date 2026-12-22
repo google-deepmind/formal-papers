@@ -62,8 +62,10 @@ private lemma isLeafIn_iff_degree_induce_eq_one {V : Type*} {T : SimpleGraph V} 
     {v : V} (hv : v ∈ S) [Fintype ↑((T.induce (S : Set V)).neighborSet ⟨v, hv⟩)] :
     IsLeafIn T S v ↔ (T.induce (S : Set V)).degree ⟨v, hv⟩ = 1 := by
   rw [degree_eq_one_iff_existsUnique_adj]
-  exact ⟨fun ⟨_, w, ⟨hwS, hvw⟩, hu⟩ ↦ ⟨⟨w, hwS⟩, hvw, fun u h ↦ Subtype.ext (hu u.1 ⟨u.2, h⟩)⟩,
-    fun ⟨w, hvw, hu⟩ ↦ ⟨hv, w.1, ⟨w.2, hvw⟩, fun u h ↦ congrArg Subtype.val (hu ⟨u, h.1⟩ h.2)⟩⟩
+  exact ⟨fun ⟨_, w, ⟨hwS, hvw⟩, hu⟩ ↦ ⟨⟨w, hwS⟩, hvw, fun u h ↦ Subtype.ext (hu u.val ⟨u.property,
+    h⟩)⟩,
+    fun ⟨w, hvw, hu⟩ ↦ ⟨hv, w.val, ⟨w.property, hvw⟩, fun u h ↦ congrArg Subtype.val (hu ⟨u,
+      h.1⟩ h.2)⟩⟩
 
 private lemma isLeafIn_iff_card_filter_eq_one {V : Type*} {T : SimpleGraph V} {S : Finset V}
     {v : V} (hv : v ∈ S) [DecidablePred (T.Adj v)] :
@@ -80,16 +82,17 @@ private lemma exists_two_leaves_of_isTree_induce {V : Type*} {T : SimpleGraph V}
   classical
   have : Nontrivial (S : Set V) := by rw [← Fintype.one_lt_card_iff_nontrivial]; simp; omega
   obtain ⟨u, v, huv, hu, hv⟩ := hT.exists_ne_and_degree_eq_one
-  exact ⟨u.1, v.1, fun h ↦ huv (Subtype.ext h),
-    (isLeafIn_iff_degree_induce_eq_one u.2).mpr hu, (isLeafIn_iff_degree_induce_eq_one v.2).mpr hv⟩
+  exact ⟨u.val, v.val, fun h ↦ huv (Subtype.ext h),
+    (isLeafIn_iff_degree_induce_eq_one u.property).mpr hu,
+      (isLeafIn_iff_degree_induce_eq_one v.property).mpr hv⟩
 
 private def induceEraseIso {V : Type*} [DecidableEq V] (T : SimpleGraph V) (S : Finset V)
     {ℓ : V} (hℓ : ℓ ∈ S) :
     T.induce ((S.erase ℓ : Finset V) : Set V) ≃g
       (T.induce (S : Set V)).induce ({⟨ℓ, hℓ⟩}ᶜ : Set (S : Set V)) where
-  toFun x := ⟨⟨x.1, Finset.mem_of_mem_erase x.2⟩,
-    fun h ↦ Finset.ne_of_mem_erase x.2 (congrArg Subtype.val h)⟩
-  invFun y := ⟨y.1.1, Finset.mem_erase.mpr ⟨fun h ↦ y.2 (Subtype.ext h), y.1.2⟩⟩
+  toFun x := ⟨⟨x.val, Finset.mem_of_mem_erase x.property⟩,
+    fun h ↦ Finset.ne_of_mem_erase x.property (congrArg Subtype.val h)⟩
+  invFun y := ⟨y.val.val, Finset.mem_erase.mpr ⟨fun h ↦ y.property (Subtype.ext h), y.val.property⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -110,18 +113,18 @@ private lemma isTree_induce_of_isTree_induce_erase {V : Type*} [DecidableEq V] {
   have hp_er : p ∈ S.erase ℓ := Finset.mem_erase.mpr ⟨hℓp.ne', hpS⟩
   have : Nonempty (S : Set V) := ⟨⟨p, hpS⟩⟩
   let inc : T.induce ((S.erase ℓ : Finset V) : Set V) →g T.induce (S : Set V) :=
-    ⟨fun z ↦ ⟨z.1, Finset.mem_of_mem_erase z.2⟩, fun h ↦ h⟩
+    ⟨fun z ↦ ⟨z.val, Finset.mem_of_mem_erase z.property⟩, fun h ↦ h⟩
   have hreach : ∀ x : (S : Set V), (T.induce (S : Set V)).Reachable x ⟨p, hpS⟩ := fun x ↦ by
-    by_cases hx : x.1 = ℓ
+    by_cases hx : x.val = ℓ
     · have : x = ⟨ℓ, hℓ.1⟩ := Subtype.ext hx; rw [this]; exact Adj.reachable hℓp
-    · exact (hT.connected ⟨x.1, Finset.mem_erase.mpr ⟨hx, x.2⟩⟩ ⟨p, hp_er⟩).map inc
+    · exact (hT.connected ⟨x.val, Finset.mem_erase.mpr ⟨hx, x.property⟩⟩ ⟨p, hp_er⟩).map inc
   refine ⟨⟨fun x y ↦ (hreach x).trans (hreach y).symm⟩, fun v c hc ↦ ?_⟩
   have hnot : (⟨ℓ, hℓ.1⟩ : (S : Set V)) ∉ c.support := fun hmem ↦ by
     let c' := c.rotate ⟨ℓ, hℓ.1⟩ hmem
     have hc' : c'.IsCycle := hc.rotate hmem
     exact hc'.snd_ne_penultimate <| Subtype.ext <|
-      (hp_uniq _ ⟨c'.snd.2, c'.adj_snd hc'.not_nil⟩).trans
-        (hp_uniq _ ⟨c'.penultimate.2, (c'.adj_penultimate hc'.not_nil).symm⟩).symm
+      (hp_uniq _ ⟨c'.snd.property, c'.adj_snd hc'.not_nil⟩).trans
+        (hp_uniq _ ⟨c'.penultimate.property, (c'.adj_penultimate hc'.not_nil).symm⟩).symm
   exact ((induceEraseIso T S hℓ.1).isTree_iff.mp hT).isAcyclic _
     (Walk.IsCycle.of_map (f := (Embedding.induce _).toHom) (by rw [Walk.map_induce]; exact hc) :
       (c.induce ({⟨ℓ, hℓ.1⟩}ᶜ : Set (S : Set V)) (fun _ hz h ↦ hnot (h ▸ hz))).IsCycle)
@@ -154,7 +157,7 @@ private lemma isTree_induce_of_card_eq_two {V : Type*} {T : SimpleGraph V} {S : 
   obtain ⟨u, hu⟩ := nonempty_of_card_two hcard
   have : Nonempty (S : Set V) := ⟨⟨u, hu⟩⟩
   refine ⟨⟨fun x y ↦ if h : x = y then h ▸ Reachable.refl _ else
-      Adj.reachable (hadj x.1 x.2 y.1 y.2 (fun he ↦ h (Subtype.ext he)))⟩,
+      Adj.reachable (hadj x.val x.property y.val y.property (fun he ↦ h (Subtype.ext he)))⟩,
     IsAcyclic.of_card_le_two (by rw [ENat.card_eq_coe_fintype_card]; simp [hcard])⟩
 
 private lemma adj_of_isTree_induce_card_two {V : Type*} {T : SimpleGraph V}
@@ -165,9 +168,9 @@ private lemma adj_of_isTree_induce_card_two {V : Type*} {T : SimpleGraph V}
     (fun _ hx ↦ (Finset.mem_insert.mp hx).elim (· ▸ hu) (Finset.mem_singleton.mp · ▸ hv))
     (by rw [Finset.card_pair hne, hcard])).symm
   obtain ⟨p, _⟩ := hT.connected.exists_isPath ⟨u, hu⟩ ⟨v, hv⟩
-  have hadj : T.Adj u p.snd.1 :=
+  have hadj : T.Adj u p.snd.val :=
     p.adj_snd (Walk.not_nil_of_ne (fun h ↦ hne (congrArg Subtype.val h)))
-  exact (Finset.mem_insert.mp (show p.snd.1 ∈ ({u, v} : Finset V) from hS ▸ p.snd.2)).elim
+  exact (Finset.mem_insert.mp (show p.snd.val ∈ ({u, v} : Finset V) from hS ▸ p.snd.property)).elim
     (fun h ↦ absurd h hadj.ne') (fun h ↦ Finset.mem_singleton.mp h ▸ hadj)
 
 end InducedTreeHelpers
@@ -180,15 +183,16 @@ private def IsPeeling {n : ℕ} (G : SimpleGraph (Fin (n + 2)))
     (S : (k : ℕ) → k ≤ n → Finset (Fin (n + 2))) (ℓ p : Fin n → Fin (n + 2)) : Prop :=
   (S n le_rfl).card = 2 ∧
   (∀ u ∈ S n le_rfl, ∀ v ∈ S n le_rfl, u ≠ v → G.Adj u v) ∧
-  (∀ i : Fin n, S (i.1 + 1) i.2 = (S i.1 i.2.le).erase (ℓ i)) ∧
-  (∀ i : Fin n, ℓ i ∈ S i.1 i.2.le ∧ p i ∈ S i.1 i.2.le ∧ G.Adj (ℓ i) (p i) ∧
-    ∀ w ∈ S i.1 i.2.le, G.Adj (ℓ i) w → w = p i) ∧
-  (∀ i m : Fin n, i.1 ≤ m.1 → p m ≠ ℓ i)
+  (∀ i : Fin n, S (i.val + 1) i.isLt = (S i.val i.isLt.le).erase (ℓ i)) ∧
+  (∀ i : Fin n, ℓ i ∈ S i.val i.isLt.le ∧ p i ∈ S i.val i.isLt.le ∧ G.Adj (ℓ i) (p i) ∧
+    ∀ w ∈ S i.val i.isLt.le, G.Adj (ℓ i) w → w = p i) ∧
+  (∀ i m : Fin n, i.val ≤ m.val → p m ≠ ℓ i)
 
 variable {n : ℕ} {G : SimpleGraph (Fin (n + 2))}
   {S : (k : ℕ) → k ≤ n → Finset (Fin (n + 2))} {ℓ p : Fin n → Fin (n + 2)}
 
-private lemma peeling_subset (hstep : ∀ i : Fin n, S (i.1 + 1) i.2 = (S i.1 i.2.le).erase (ℓ i))
+private lemma peeling_subset (hstep : ∀ i : Fin n, S (i.val + 1) i.isLt =
+    (S i.val i.isLt.le).erase (ℓ i))
     {j k : ℕ} (hjk : j ≤ k) (hk : k ≤ n) : S k hk ⊆ S j (hjk.trans hk) := by
   induction k with
   | zero => obtain rfl : j = 0 := Nat.eq_zero_of_le_zero hjk; exact Finset.Subset.rfl
@@ -199,13 +203,13 @@ private lemma peeling_subset (hstep : ∀ i : Fin n, S (i.1 + 1) i.2 = (S i.1 i.
         (ih (Nat.le_of_lt_succ hlt) (Nat.le_of_succ_le hk))
 
 private lemma peeling_notMem_of_lt
-    (hstep : ∀ i : Fin n, S (i.1 + 1) i.2 = (S i.1 i.2.le).erase (ℓ i))
-    {i : Fin n} {k : ℕ} (hik : i.1 < k) (hk : k ≤ n) : ℓ i ∉ S k hk := fun hmem ↦
+    (hstep : ∀ i : Fin n, S (i.val + 1) i.isLt = (S i.val i.isLt.le).erase (ℓ i))
+    {i : Fin n} {k : ℕ} (hik : i.val < k) (hk : k ≤ n) : ℓ i ∉ S k hk := fun hmem ↦
   (Finset.notMem_erase _ _) ((hstep i) ▸ peeling_subset hstep hik hk hmem)
 
 private lemma peeling_notMem_pair
-    (hstep : ∀ i : Fin n, S (i.1 + 1) i.2 = (S i.1 i.2.le).erase (ℓ i))
-    {i : Fin n} {k : ℕ} (hik : i.1 < k) (hk : k ≤ n) {a b : Fin (n + 2)}
+    (hstep : ∀ i : Fin n, S (i.val + 1) i.isLt = (S i.val i.isLt.le).erase (ℓ i))
+    {i : Fin n} {k : ℕ} (hik : i.val < k) (hk : k ≤ n) {a b : Fin (n + 2)}
     (ha : a ∈ S k hk) (hb : b ∈ S k hk) : ℓ i ∉ s(a, b) := fun hmem ↦
   (Sym2.mem_iff.mp hmem).elim
     (fun h ↦ peeling_notMem_of_lt hstep hik hk (h ▸ ha))
@@ -214,13 +218,13 @@ private lemma peeling_notMem_pair
 private lemma peeling_degree (hP : IsPeeling G S ℓ p) [DecidableRel G.Adj] :
     ∀ (k : ℕ) (hk : k ≤ n) (v : Fin (n + 2)), v ∈ S k hk →
       ((S k hk).filter (G.Adj v)).card =
-        (Finset.univ.filter (fun m : Fin n ↦ k ≤ m.1 ∧ p m = v)).card + 1 := by
+        (Finset.univ.filter (fun m : Fin n ↦ k ≤ m.val ∧ p m = v)).card + 1 := by
   obtain ⟨hlast_card, hlast_adj, hstep, hleaf, hnotmem⟩ := hP
   refine nat_down_ind (P := fun k hk ↦ ∀ v ∈ S k hk,
       ((S k hk).filter (G.Adj v)).card =
-        (Finset.univ.filter (fun m : Fin n ↦ k ≤ m.1 ∧ p m = v)).card + 1) ?_ ?_
+        (Finset.univ.filter (fun m : Fin n ↦ k ≤ m.val ∧ p m = v)).card + 1) ?_ ?_
   · intro v hv
-    have hE : Finset.univ.filter (fun m : Fin n ↦ n ≤ m.1 ∧ p m = v) = ∅ :=
+    have hE : Finset.univ.filter (fun m : Fin n ↦ n ≤ m.val ∧ p m = v) = ∅ :=
       Finset.filter_eq_empty_iff.mpr fun m _ ⟨h, _⟩ ↦ by omega
     have hF : (S n le_rfl).filter (G.Adj v) = (S n le_rfl).erase v := Finset.ext fun w ↦ by
       simp only [Finset.mem_filter, Finset.mem_erase]
@@ -238,8 +242,8 @@ private lemma peeling_degree (hP : IsPeeling G S ℓ p) [DecidableRel G.Adj] :
     · have hih := ih v (hstep idx ▸ Finset.mem_erase.mpr ⟨hvℓ, hv⟩)
       have hL_er : ((S k hk.le).filter (G.Adj v)).erase (ℓ idx) =
           (S (k + 1) hk).filter (G.Adj v) := by rw [hstep idx, Finset.filter_erase]
-      have hR_er : (Finset.univ.filter (fun m : Fin n ↦ k ≤ m.1 ∧ p m = v)).erase idx =
-          Finset.univ.filter (fun m : Fin n ↦ k + 1 ≤ m.1 ∧ p m = v) := Finset.ext fun m ↦ by
+      have hR_er : (Finset.univ.filter (fun m : Fin n ↦ k ≤ m.val ∧ p m = v)).erase idx =
+          Finset.univ.filter (fun m : Fin n ↦ k + 1 ≤ m.val ∧ p m = v) := Finset.ext fun m ↦ by
         simp only [Finset.mem_erase, Finset.mem_filter, Finset.mem_univ, true_and]
         exact ⟨fun ⟨hne, hle, hm⟩ ↦ ⟨lt_of_le_of_ne hle (fun h ↦ hne (Fin.ext h.symm)), hm⟩,
           fun ⟨hle, hm⟩ ↦ ⟨fun h ↦ by rw [h] at hle; exact Nat.not_succ_le_self k hle,
@@ -247,7 +251,7 @@ private lemma peeling_degree (hP : IsPeeling G S ℓ p) [DecidableRel G.Adj] :
       have hL_mem : ℓ idx ∈ (S k hk.le).filter (G.Adj v) ↔ p idx = v := by
         rw [Finset.mem_filter]
         exact ⟨fun ⟨_, h⟩ ↦ (huniq v hv h.symm).symm, fun h ↦ ⟨hℓS, h ▸ hℓp.symm⟩⟩
-      have hR_mem : idx ∈ Finset.univ.filter (fun m : Fin n ↦ k ≤ m.1 ∧ p m = v) ↔ p idx = v := by
+      have hR_mem : idx ∈ Finset.univ.filter (fun m : Fin n ↦ k ≤ m.val ∧ p m = v) ↔ p idx = v := by
         simp [idx]
       by_cases hpi : p idx = v
       · rw [← Finset.card_erase_add_one (hL_mem.mpr hpi),
@@ -257,7 +261,7 @@ private lemma peeling_degree (hP : IsPeeling G S ℓ p) [DecidableRel G.Adj] :
 
 private lemma peeling_isLeafIn_iff (hP : IsPeeling G S ℓ p) {k : ℕ} (hk : k ≤ n)
     {v : Fin (n + 2)} (hv : v ∈ S k hk) :
-    IsLeafIn G (S k hk) v ↔ ∀ m : Fin n, k ≤ m.1 → p m ≠ v := by
+    IsLeafIn G (S k hk) v ↔ ∀ m : Fin n, k ≤ m.val → p m ≠ v := by
   classical
   rw [isLeafIn_iff_card_filter_eq_one hv, peeling_degree hP k hk v hv]
   simp only [Nat.add_eq_right, Finset.card_eq_zero, Finset.filter_eq_empty_iff, Finset.mem_univ,
@@ -267,15 +271,15 @@ private lemma peeling_mem_edgeSet_iff (hP : IsPeeling G S ℓ p) :
     ∀ (k : ℕ) (hk : k ≤ n) (e : Sym2 (Fin (n + 2))), (∀ u ∈ e, u ∈ S k hk) →
       (e ∈ G.edgeSet ↔ e = s((S n le_rfl).min' (nonempty_of_card_two hP.1),
           (S n le_rfl).max' (nonempty_of_card_two hP.1)) ∨
-        ∃ m : Fin n, k ≤ m.1 ∧ e = s(ℓ m, p m)) := by
+        ∃ m : Fin n, k ≤ m.val ∧ e = s(ℓ m, p m)) := by
   obtain ⟨hlast_card, hlast_adj, hstep, hleaf, _⟩ := hP
   refine nat_down_ind (P := fun k hk ↦ ∀ e : Sym2 (Fin (n + 2)), (∀ u ∈ e, u ∈ S k hk) →
       (e ∈ G.edgeSet ↔ e = s((S n le_rfl).min' (nonempty_of_card_two hlast_card),
           (S n le_rfl).max' (nonempty_of_card_two hlast_card)) ∨
-        ∃ m : Fin n, k ≤ m.1 ∧ e = s(ℓ m, p m))) ?_ ?_
+        ∃ m : Fin n, k ≤ m.val ∧ e = s(ℓ m, p m))) ?_ ?_
   · intro e he; obtain ⟨a, b⟩ := e
     have hlt := (card_two_eq_pair_min'_max' hlast_card).2
-    have hno : ¬ ∃ m : Fin n, n ≤ m.1 ∧ s(a, b) = s(ℓ m, p m) := fun ⟨m, h, _⟩ ↦ by omega
+    have hno : ¬ ∃ m : Fin n, n ≤ m.val ∧ s(a, b) = s(ℓ m, p m) := fun ⟨m, h, _⟩ ↦ by omega
     simp only [hno, or_false, mem_edgeSet]
     exact ⟨fun hab ↦ pair_eq_min'_max'_of_card_two hlast_card (he a (by simp)) (he b (by simp))
         hab.ne, fun heq ↦ (Sym2.eq_iff.mp heq).elim
@@ -294,7 +298,7 @@ private lemma peeling_mem_edgeSet_iff (hP : IsPeeling G S ℓ p) :
         · obtain rfl : m = idx := Fin.ext hkm.symm
           exact (Sym2.eq_iff.mp heq).elim (fun ⟨_, h⟩ ↦ h ▸ hℓp) (fun ⟨h, _⟩ ↦ absurd h hℓp.ne)
         · exact absurd (heq ▸ Sym2.mem_mk_left (ℓ idx) w)
-            (peeling_notMem_pair hstep hkm m.2.le (hleaf m).1 (hleaf m).2.1)
+            (peeling_notMem_pair hstep hkm m.isLt.le (hleaf m).1 (hleaf m).2.1)
     · rw [ih e (fun u hu ↦ hstep idx ▸ Finset.mem_erase.mpr ⟨fun h ↦ hmem (h ▸ hu), he u hu⟩)]
       refine ⟨fun h ↦ h.imp id (fun ⟨m, hle, hm⟩ ↦ ⟨m, Nat.le_of_succ_le hle, hm⟩), ?_⟩
       rintro (h | ⟨m, hle, hm⟩)
@@ -308,11 +312,11 @@ private lemma peeling_edges_distinct (hP : IsPeeling G S ℓ p) :
       ∀ i : Fin n, s(ℓ i, p i) ≠ s((S n le_rfl).min' (nonempty_of_card_two hP.1),
         (S n le_rfl).max' (nonempty_of_card_two hP.1)) := by
   obtain ⟨_, _, hstep, hleaf, _⟩ := hP
-  have hne : ∀ a b : Fin n, a.1 < b.1 → s(ℓ a, p a) ≠ s(ℓ b, p b) := fun a b h heq ↦
-    peeling_notMem_pair hstep h b.2.le (hleaf b).1 (hleaf b).2.1 (heq ▸ Sym2.mem_mk_left _ _)
-  exact ⟨fun i j hij ↦ (lt_trichotomy i.1 j.1).elim (fun h ↦ absurd hij (hne i j h))
+  have hne : ∀ a b : Fin n, a.val < b.val → s(ℓ a, p a) ≠ s(ℓ b, p b) := fun a b h heq ↦
+    peeling_notMem_pair hstep h b.isLt.le (hleaf b).1 (hleaf b).2.1 (heq ▸ Sym2.mem_mk_left _ _)
+  exact ⟨fun i j hij ↦ (lt_trichotomy i.val j.val).elim (fun h ↦ absurd hij (hne i j h))
       fun h ↦ h.elim Fin.ext (fun h ↦ absurd hij.symm (hne j i h)),
-    fun i heq ↦ peeling_notMem_pair hstep i.2 le_rfl (Finset.min'_mem _ _) (Finset.max'_mem _ _)
+    fun i heq ↦ peeling_notMem_pair hstep i.isLt le_rfl (Finset.min'_mem _ _) (Finset.max'_mem _ _)
       (heq ▸ Sym2.mem_mk_left _ _)⟩
 
 end PeelingInvariant
@@ -347,28 +351,29 @@ private noncomputable def pruferRem : (k : ℕ) → k ≤ n →
       rw [Finset.coe_univ]; exact (induceUnivIso T).isTree_iff.mpr hT, by simp⟩
   | k + 1, hk =>
     let prev := pruferRem k (Nat.le_of_succ_le hk)
-    have hcard : 2 ≤ prev.1.card := by have := prev.2.2; omega
-    have hℓ := (minLeaf_spec T prev.1 prev.2.1 hcard).1
-    ⟨prev.1.erase (minLeaf T prev.1 prev.2.1 hcard), isTree_induce_erase_of_isLeafIn prev.2.1 hℓ,
-      by have := Finset.card_erase_add_one hℓ.1; have := prev.2.2; omega⟩
+    have hcard : 2 ≤ prev.val.card := by have := prev.property.2; omega
+    have hℓ := (minLeaf_spec T prev.val prev.property.1 hcard).1
+    ⟨prev.val.erase (minLeaf T prev.val prev.property.1 hcard),
+      isTree_induce_erase_of_isLeafIn prev.property.1 hℓ,
+      by have := Finset.card_erase_add_one hℓ.1; have := prev.property.2; omega⟩
 
 private noncomputable def pruferRemSet (k : ℕ) (hk : k ≤ n) : Finset (Fin (n + 2)) :=
-  (pruferRem T hT k hk).1
+  (pruferRem T hT k hk).val
 
 /-- The sequence of `n` vertices deleted as minimum-label leaves during the Prüfer encoding of a
 tree `T` on `Fin (n + 2)`. -/
 noncomputable def pruferLeafSeq (i : Fin n) : Fin (n + 2) :=
-  let prev := pruferRem T hT i.1 i.2.le
-  minLeaf T prev.1 prev.2.1 (by have := prev.2.2; omega)
+  let prev := pruferRem T hT i.val i.isLt.le
+  minLeaf T prev.val prev.property.1 (by have := prev.property.2; omega)
 
 /-- The Prüfer code of a tree `T` on `Fin (n + 2)`: at step `i : Fin n`, the unique neighbor of
 the deleted minimum-label leaf `pruferLeafSeq T hT i` among the remaining vertices. -/
 noncomputable def pruferCode (i : Fin n) : Fin (n + 2) :=
-  let prev := pruferRem T hT i.1 i.2.le
-  (minLeaf_spec T prev.1 prev.2.1 (by have := prev.2.2; omega)).1.2.choose
+  let prev := pruferRem T hT i.val i.isLt.le
+  (minLeaf_spec T prev.val prev.property.1 (by have := prev.property.2; omega)).1.2.choose
 
 private lemma pruferRemSet_last_card : (pruferRemSet T hT n le_rfl).card = 2 := by
-  have := (pruferRem T hT n le_rfl).2.2; dsimp [pruferRemSet]; omega
+  have := (pruferRem T hT n le_rfl).property.2; dsimp [pruferRemSet]; omega
 
 /-- The unique edge remaining between the final two vertices after `n` minimum-leaf deletions from
 a tree `T` on `Fin (n + 2)`. -/
@@ -378,21 +383,21 @@ noncomputable def pruferLastEdge : Sym2 (Fin (n + 2)) :=
 
 private lemma prufer_isPeeling :
     IsPeeling T (pruferRemSet T hT) (pruferLeafSeq T hT) (pruferCode T hT) := by
-  have hstep : ∀ i : Fin n, pruferRemSet T hT (i.1 + 1) i.2 =
-      (pruferRemSet T hT i.1 i.2.le).erase (pruferLeafSeq T hT i) := fun _ ↦ rfl
+  have hstep : ∀ i : Fin n, pruferRemSet T hT (i.val + 1) i.isLt =
+      (pruferRemSet T hT i.val i.isLt.le).erase (pruferLeafSeq T hT i) := fun _ ↦ rfl
   have hleaf := fun i : Fin n ↦
-    (minLeaf_spec T (pruferRem T hT i.1 i.2.le).1 (pruferRem T hT i.1 i.2.le).2.1
-      (by have := (pruferRem T hT i.1 i.2.le).2.2; omega)).1
+    (minLeaf_spec T (pruferRem T hT i.val i.isLt.le).val (pruferRem T hT i.val i.isLt.le).property.1
+      (by have := (pruferRem T hT i.val i.isLt.le).property.2; omega)).1
   refine ⟨pruferRemSet_last_card T hT, fun _ hu _ hv hne ↦
-    adj_of_isTree_induce_card_two (pruferRem T hT n le_rfl).2.1 (pruferRemSet_last_card T hT)
+    adj_of_isTree_induce_card_two (pruferRem T hT n le_rfl).property.1 (pruferRemSet_last_card T hT)
       hu hv hne, hstep, fun i ↦ ⟨(hleaf i).1, (hleaf i).2.choose_spec.1.1,
     (hleaf i).2.choose_spec.1.2, fun w hw h ↦ (hleaf i).2.choose_spec.2 w ⟨hw, h⟩⟩,
-    fun i m him heq ↦ peeling_notMem_of_lt hstep (Nat.lt_succ_self i.1) i.2 (heq ▸
-      peeling_subset hstep (Nat.succ_le_succ him) m.2 (Finset.mem_erase.mpr
+    fun i m him heq ↦ peeling_notMem_of_lt hstep (Nat.lt_succ_self i.val) i.isLt (heq ▸
+      peeling_subset hstep (Nat.succ_le_succ him) m.isLt (Finset.mem_erase.mpr
         ⟨(hleaf m).2.choose_spec.1.2.ne', (hleaf m).2.choose_spec.1.1⟩))⟩
 
 private lemma mem_pruferRemSet_iff (k : ℕ) (hk : k ≤ n) (v : Fin (n + 2)) :
-    v ∈ pruferRemSet T hT k hk ↔ ∀ j : Fin n, j.1 < k → pruferLeafSeq T hT j ≠ v := by
+    v ∈ pruferRemSet T hT k hk ↔ ∀ j : Fin n, j.val < k → pruferLeafSeq T hT j ≠ v := by
   induction k with
   | zero => simp [pruferRemSet, pruferRem]
   | succ k ih =>
@@ -411,17 +416,17 @@ private lemma mem_edgeSet_iff_prufer (e : Sym2 (Fin (n + 2))) :
 /-- The `n` deleted leaves `pruferLeafSeq T hT` are pairwise distinct. -/
 theorem pruferLeafSeq_injective : Function.Injective (pruferLeafSeq T hT) := fun i j hij ↦ by
   have hP := prufer_isPeeling T hT
-  rcases lt_trichotomy i.1 j.1 with hlt | heq | hlt
-  · exact absurd (hij ▸ (hP.2.2.2.1 j).1) (peeling_notMem_of_lt hP.2.2.1 hlt j.2.le)
+  rcases lt_trichotomy i.val j.val with hlt | heq | hlt
+  · exact absurd (hij ▸ (hP.2.2.2.1 j).1) (peeling_notMem_of_lt hP.2.2.1 hlt j.isLt.le)
   · exact Fin.ext heq
-  · exact absurd (hij.symm ▸ (hP.2.2.2.1 i).1) (peeling_notMem_of_lt hP.2.2.1 hlt i.2.le)
+  · exact absurd (hij.symm ▸ (hP.2.2.2.1 i).1) (peeling_notMem_of_lt hP.2.2.1 hlt i.isLt.le)
 
 /-- The largest-label vertex `Fin.last (n + 1)` is never deleted during the Prüfer encoding. -/
 theorem pruferLeafSeq_ne_last (i : Fin n) : pruferLeafSeq T hT i ≠ Fin.last (n + 1) := fun heq ↦ by
-  let prev := pruferRem T hT i.1 i.2.le
-  have hcard : 2 ≤ prev.1.card := by have := prev.2.2; omega
-  obtain ⟨u, v, huv, hu, hv⟩ := exists_two_leaves_of_isTree_induce prev.2.1 hcard
-  have hmin := (minLeaf_spec T prev.1 prev.2.1 hcard).2
+  let prev := pruferRem T hT i.val i.isLt.le
+  have hcard : 2 ≤ prev.val.card := by have := prev.property.2; omega
+  obtain ⟨u, v, huv, hu, hv⟩ := exists_two_leaves_of_isTree_induce prev.property.1 hcard
+  have hmin := (minLeaf_spec T prev.val prev.property.1 hcard).2
   exact huv ((le_antisymm (Fin.le_last u) (heq ▸ hmin u hu)).trans
     (le_antisymm (Fin.le_last v) (heq ▸ hmin v hv)).symm)
 
@@ -443,13 +448,13 @@ theorem pruferLeafSeq_def (i : Fin n) :
     IsLeast {v : Fin (n + 2) | (∀ j : Fin n, j < i → pruferLeafSeq T hT j ≠ v) ∧
       ∃! w, (∀ j : Fin n, j < i → pruferLeafSeq T hT j ≠ w) ∧ T.Adj v w}
       (pruferLeafSeq T hT i) := by
-  let prev := pruferRem T hT i.1 i.2.le
-  have hspec := minLeaf_spec T prev.1 prev.2.1 (by have := prev.2.2; omega)
-  have hiff : ∀ v, IsLeafIn T prev.1 v ↔ (∀ j : Fin n, j < i → pruferLeafSeq T hT j ≠ v) ∧
+  let prev := pruferRem T hT i.val i.isLt.le
+  have hspec := minLeaf_spec T prev.val prev.property.1 (by have := prev.property.2; omega)
+  have hiff : ∀ v, IsLeafIn T prev.val v ↔ (∀ j : Fin n, j < i → pruferLeafSeq T hT j ≠ v) ∧
       ∃! w, (∀ j : Fin n, j < i → pruferLeafSeq T hT j ≠ w) ∧ T.Adj v w := fun v ↦ by
-    change (v ∈ pruferRemSet T hT i.1 i.2.le ∧
-      ∃! w, w ∈ pruferRemSet T hT i.1 i.2.le ∧ T.Adj v w) ↔ _
-    simp only [Fin.lt_def, mem_pruferRemSet_iff T hT i.1 i.2.le]
+    change (v ∈ pruferRemSet T hT i.val i.isLt.le ∧
+      ∃! w, w ∈ pruferRemSet T hT i.val i.isLt.le ∧ T.Adj v w) ↔ _
+    simp only [Fin.lt_def, mem_pruferRemSet_iff T hT i.val i.isLt.le]
   exact ⟨(hiff _).mp hspec.1, fun v hv ↦ hspec.2 v ((hiff v).mpr hv)⟩
 
 /-- Definitional characterization of `pruferCode T hT i` as the unique remaining neighbor of
@@ -458,7 +463,7 @@ theorem pruferCode_def (i : Fin n) (w : Fin (n + 2)) :
     ((∀ j : Fin n, j < i → pruferLeafSeq T hT j ≠ w) ∧ T.Adj (pruferLeafSeq T hT i) w) ↔
       w = pruferCode T hT i := by
   have hspec := (prufer_isPeeling T hT).2.2.2.1 i
-  simp only [Fin.lt_def, ← mem_pruferRemSet_iff T hT i.1 i.2.le]
+  simp only [Fin.lt_def, ← mem_pruferRemSet_iff T hT i.val i.isLt.le]
   exact ⟨fun ⟨hw, hadj⟩ ↦ hspec.2.2.2 w hw hadj, fun h ↦ h ▸ ⟨hspec.2.1, hspec.2.2.1⟩⟩
 
 /-- The largest-label vertex `Fin.last (n + 1)` belongs to `pruferLastEdge T hT`. -/
@@ -483,7 +488,7 @@ theorem pruferLastEdge_def (u v : Fin (n + 2)) :
   have hlt := (card_two_eq_pair_min'_max' hcard).2
   have hmem : ∀ x, x ∈ pruferRemSet T hT n le_rfl ↔ x ∉ Set.range (pruferLeafSeq T hT) := fun x ↦ by
     rw [mem_pruferRemSet_iff T hT n le_rfl, Set.mem_range]; push Not
-    exact ⟨fun h j ↦ h j j.2, fun h j _ ↦ h j⟩
+    exact ⟨fun h j ↦ h j j.isLt, fun h j _ ↦ h j⟩
   unfold pruferLastEdge
   exact ⟨fun heq ↦ (Sym2.eq_iff.mp heq).elim
       (fun ⟨h1, h2⟩ ↦ ⟨h1 ▸ h2 ▸ hlt.ne, (hmem _).mp (h1 ▸ Finset.min'_mem _ _),
@@ -581,12 +586,12 @@ section DecodingAndBijection
 
 private lemma decodeAvail_nonempty {n : ℕ} (f : Fin n → Fin (n + 2)) {S : Finset (Fin (n + 2))}
     {k : ℕ} (hk : k < n) (hcard : S.card + k = n + 2) :
-    (S.filter (fun v ↦ ∀ m : Fin n, k ≤ m.1 → f m ≠ v)).Nonempty := by
-  let tail : Finset (Fin n) := Finset.univ.filter (fun m : Fin n ↦ k ≤ m.1)
-  rw [show S.filter (fun v ↦ ∀ m : Fin n, k ≤ m.1 → f m ≠ v) = S \ tail.image f from
+    (S.filter (fun v ↦ ∀ m : Fin n, k ≤ m.val → f m ≠ v)).Nonempty := by
+  let tail : Finset (Fin n) := Finset.univ.filter (fun m : Fin n ↦ k ≤ m.val)
+  rw [show S.filter (fun v ↦ ∀ m : Fin n, k ≤ m.val → f m ≠ v) = S \ tail.image f from
     Finset.ext fun _ ↦ by simp [tail]]
   have htail : tail.card ≤ n - k := (Nat.card_Ico k n) ▸ Finset.card_le_card_of_injOn Fin.val
-    (fun m hm ↦ Finset.mem_Ico.mpr ⟨(Finset.mem_filter.mp hm).2, m.2⟩) (fun _ _ _ _ ↦ Fin.ext)
+    (fun m hm ↦ Finset.mem_Ico.mpr ⟨(Finset.mem_filter.mp hm).2, m.isLt⟩) (fun _ _ _ _ ↦ Fin.ext)
   have := (Finset.card_image_le (f := f) (s := tail)).trans htail
   have := Finset.le_card_sdiff (tail.image f) S
   exact Finset.card_pos.mp (by omega)
@@ -597,32 +602,35 @@ private def decodeRem : (k : ℕ) → k ≤ n → {S : Finset (Fin (n + 2)) // S
   | 0, _ => ⟨Finset.univ, by simp⟩
   | k + 1, hk =>
     let prev := decodeRem k (Nat.le_of_succ_le hk)
-    let avail := prev.1.filter (fun v ↦ ∀ m : Fin n, k ≤ m.1 → f m ≠ v)
-    have hne := decodeAvail_nonempty f hk prev.2
-    have hℓ : avail.min' hne ∈ prev.1 := (Finset.mem_filter.mp (Finset.min'_mem avail hne)).1
-    ⟨prev.1.erase (avail.min' hne), by have := Finset.card_erase_add_one hℓ; have := prev.2; omega⟩
+    let avail := prev.val.filter (fun v ↦ ∀ m : Fin n, k ≤ m.val → f m ≠ v)
+    have hne := decodeAvail_nonempty f hk prev.property
+    have hℓ : avail.min' hne ∈ prev.val := (Finset.mem_filter.mp (Finset.min'_mem avail hne)).1
+    ⟨prev.val.erase (avail.min' hne), by
+      have := Finset.card_erase_add_one hℓ
+      have := prev.property
+      omega⟩
 
-private def decodeRemSet (k : ℕ) (hk : k ≤ n) : Finset (Fin (n + 2)) := (decodeRem f k hk).1
+private def decodeRemSet (k : ℕ) (hk : k ≤ n) : Finset (Fin (n + 2)) := (decodeRem f k hk).val
 
 private def decodeLeaf (i : Fin n) : Fin (n + 2) :=
-  let prev := decodeRem f i.1 i.2.le
-  (prev.1.filter (fun v ↦ ∀ m : Fin n, i.1 ≤ m.1 → f m ≠ v)).min'
-    (decodeAvail_nonempty f i.2 prev.2)
+  let prev := decodeRem f i.val i.isLt.le
+  (prev.val.filter (fun v ↦ ∀ m : Fin n, i.val ≤ m.val → f m ≠ v)).min'
+    (decodeAvail_nonempty f i.isLt prev.property)
 
 private lemma decodeRemSet_last_card : (decodeRemSet f n le_rfl).card = 2 := by
-  have := (decodeRem f n le_rfl).2; dsimp [decodeRemSet]; omega
+  have := (decodeRem f n le_rfl).property; dsimp [decodeRemSet]; omega
 
 private def decodeLastEdge : Sym2 (Fin (n + 2)) :=
   s((decodeRemSet f n le_rfl).min' (nonempty_of_card_two (decodeRemSet_last_card f)),
     (decodeRemSet f n le_rfl).max' (nonempty_of_card_two (decodeRemSet_last_card f)))
 
 private lemma decodeLeaf_spec (i : Fin n) :
-    decodeLeaf f i ∈ decodeRemSet f i.1 i.2.le ∧
-      ∀ m : Fin n, i.1 ≤ m.1 → f m ≠ decodeLeaf f i :=
+    decodeLeaf f i ∈ decodeRemSet f i.val i.isLt.le ∧
+      ∀ m : Fin n, i.val ≤ m.val → f m ≠ decodeLeaf f i :=
   Finset.mem_filter.mp (Finset.min'_mem _ _)
 
 private lemma decodeCode_mem_rem :
-    ∀ (k : ℕ) (hk : k ≤ n) (m : Fin n), k ≤ m.1 → f m ∈ decodeRemSet f k hk := by
+    ∀ (k : ℕ) (hk : k ≤ n) (m : Fin n), k ≤ m.val → f m ∈ decodeRemSet f k hk := by
   intro k hk; induction k with
   | zero => exact fun _ _ ↦ Finset.mem_univ _
   | succ k ih =>
@@ -641,28 +649,28 @@ def ofPruferCode : SimpleGraph (Fin (n + 2)) :=
 private lemma decode_isPeeling :
     IsPeeling (ofPruferCode f) (decodeRemSet f) (decodeLeaf f) f := by
   have hstep : ∀ i : Fin n,
-      decodeRemSet f (i.1 + 1) i.2 = (decodeRemSet f i.1 i.2.le).erase (decodeLeaf f i) :=
+      decodeRemSet f (i.val + 1) i.isLt = (decodeRemSet f i.val i.isLt.le).erase (decodeLeaf f i) :=
     fun _ ↦ rfl
   refine ⟨decodeRemSet_last_card f, fun u hu v hv huv ↦
       ⟨Or.inl (pair_eq_min'_max'_of_card_two (decodeRemSet_last_card f) hu hv huv), huv⟩,
     hstep, fun i ↦ ?_, fun i m him ↦ (decodeLeaf_spec f i).2 m him⟩
   have hℓ := decodeLeaf_spec f i
   have hℓ_ne : decodeLeaf f i ≠ f i := (hℓ.2 i le_rfl).symm
-  refine ⟨hℓ.1, decodeCode_mem_rem f i.1 i.2.le i le_rfl, ⟨Or.inr ⟨i, rfl⟩, hℓ_ne⟩,
+  refine ⟨hℓ.1, decodeCode_mem_rem f i.val i.isLt.le i le_rfl, ⟨Or.inr ⟨i, rfl⟩, hℓ_ne⟩,
     fun w hwS hlw ↦ ?_⟩
   rcases hlw.1 with hlast | ⟨m, hm⟩
   · exact absurd (hlast ▸ Sym2.mem_mk_left (decodeLeaf f i) w)
-      (peeling_notMem_pair hstep i.2 le_rfl (Finset.min'_mem _ _) (Finset.max'_mem _ _))
+      (peeling_notMem_pair hstep i.isLt le_rfl (Finset.min'_mem _ _) (Finset.max'_mem _ _))
   · have hm' : s(decodeLeaf f m, f m) = s(decodeLeaf f i, w) := hm
-    rcases lt_trichotomy m.1 i.1 with hlt | heq | hgt
+    rcases lt_trichotomy m.val i.val with hlt | heq | hgt
     · exact absurd (hm' ▸ Sym2.mem_mk_left (decodeLeaf f m) (f m))
-        (peeling_notMem_pair hstep hlt i.2.le hℓ.1 hwS)
+        (peeling_notMem_pair hstep hlt i.isLt.le hℓ.1 hwS)
     · obtain rfl : m = i := Fin.ext heq
       exact (Sym2.eq_iff.mp hm').elim (·.2.symm) (fun h ↦ absurd h.2 hℓ_ne.symm)
     · exact absurd (hm'.symm ▸ Sym2.mem_mk_left (decodeLeaf f i) w)
-        (peeling_notMem_pair hstep (Nat.lt_succ_self i.1) i.2
-          (peeling_subset hstep hgt m.2.le (decodeLeaf_spec f m).1)
-          (decodeCode_mem_rem f (i.1 + 1) i.2 m hgt))
+        (peeling_notMem_pair hstep (Nat.lt_succ_self i.val) i.isLt
+          (peeling_subset hstep hgt m.isLt.le (decodeLeaf_spec f m).1)
+          (decodeCode_mem_rem f (i.val + 1) i.isLt m hgt))
 
 /-- Every Prüfer sequence `f : Fin n → Fin (n + 2)` decodes to a tree `ofPruferCode f` on
 `Fin (n + 2)`. -/
@@ -683,15 +691,17 @@ private lemma rem_and_leaf_eq_of_peeling {T : SimpleGraph (Fin (n + 2))} (hT : T
       IsPeeling T (decodeRemSet f) (decodeLeaf f) f) :
     (∀ (k : ℕ) (hk : k ≤ n), decodeRemSet f k hk = pruferRemSet T hT k hk) ∧
       ∀ i : Fin n, decodeLeaf f i = pruferLeafSeq T hT i := by
-  have hstep : ∀ i : Fin n, decodeRemSet f i.1 i.2.le = pruferRemSet T hT i.1 i.2.le →
+  have hstep : ∀ i : Fin n, decodeRemSet f i.val i.isLt.le = pruferRemSet T hT i.val i.isLt.le →
       decodeLeaf f i = pruferLeafSeq T hT i := fun i hprev ↦ by
     classical
-    have hfilt : (decodeRemSet f i.1 i.2.le).filter (fun v ↦ ∀ m : Fin n, i.1 ≤ m.1 → f m ≠ v) =
-        (pruferRemSet T hT i.1 i.2.le).filter (IsLeafIn T (pruferRemSet T hT i.1 i.2.le)) :=
+    have hfilt : (decodeRemSet f i.val i.isLt.le).filter (fun v ↦ ∀ m : Fin n, i.val ≤ m.val →
+      f m ≠ v) =
+        (pruferRemSet T hT i.val i.isLt.le).filter (IsLeafIn T (pruferRemSet T hT i.val i.isLt.le))
+          :=
       Finset.ext fun v ↦ by
         rcases hP with h | h <;> [rw [hprev]; rw [← hprev]] <;>
           simp only [Finset.mem_filter, and_congr_right_iff] <;>
-          exact fun hv ↦ (peeling_isLeafIn_iff h i.2.le hv).symm
+          exact fun hv ↦ (peeling_isLeafIn_iff h i.isLt.le hv).symm
     unfold decodeLeaf pruferLeafSeq minLeaf; exact min'_congr hfilt _ _
   have hrem : ∀ (k : ℕ) (hk : k ≤ n), decodeRemSet f k hk = pruferRemSet T hT k hk := fun k hk ↦ by
     induction k with
@@ -701,7 +711,7 @@ private lemma rem_and_leaf_eq_of_peeling {T : SimpleGraph (Fin (n + 2))} (hT : T
       change (decodeRemSet f k _).erase (decodeLeaf f ⟨k, hk⟩) =
         (pruferRemSet T hT k _).erase (pruferLeafSeq T hT ⟨k, hk⟩)
       rw [hp, hstep ⟨k, hk⟩ hp]
-  exact ⟨hrem, fun i ↦ hstep i (hrem i.1 i.2.le)⟩
+  exact ⟨hrem, fun i ↦ hstep i (hrem i.val i.isLt.le)⟩
 
 /-- Reconstructing a tree from the Prüfer code of `T` recovers `T`. -/
 @[simp, grind =]
@@ -721,7 +731,7 @@ theorem pruferCode_ofPruferCode : pruferCode (ofPruferCode f) (isTree_ofPruferCo
   funext i
   have hs := (prufer_isPeeling (ofPruferCode f) (isTree_ofPruferCode f)).2.2.2.1 i
   have hd := (decode_isPeeling f).2.2.2.1 i
-  exact (hs.2.2.2 (f i) ((hrem i.1 i.2.le) ▸ hd.2.1) ((hleaf_eq i) ▸ hd.2.2.1)).symm
+  exact (hs.2.2.2 (f i) ((hrem i.val i.isLt.le) ▸ hd.2.1) ((hleaf_eq i) ▸ hd.2.2.1)).symm
 
 /-- Definitional edge-set characterization of `ofPruferCode f` in terms of its leaf-deletion edges
 and final edge. -/
@@ -748,15 +758,15 @@ theorem ofPruferCode_zero (f : Fin 0 → Fin 2) : ofPruferCode f = ⊤ := by
 length-`n` sequences over `Fin (n + 2)`. -/
 noncomputable def pruferEquiv (n : ℕ) :
     {T : SimpleGraph (Fin (n + 2)) // T.IsTree} ≃ (Fin n → Fin (n + 2)) where
-  toFun T := pruferCode T.1 T.2
+  toFun T := pruferCode T.val T.property
   invFun f := ⟨ofPruferCode f, isTree_ofPruferCode f⟩
-  left_inv T := Subtype.ext (ofPruferCode_pruferCode T.1 T.2)
+  left_inv T := Subtype.ext (ofPruferCode_pruferCode T.val T.property)
   right_inv f := pruferCode_ofPruferCode f
 
 /-- Forward evaluation of `pruferEquiv`. -/
 @[simp, grind =]
 theorem pruferEquiv_apply (n : ℕ) (T : {T : SimpleGraph (Fin (n + 2)) // T.IsTree}) :
-    pruferEquiv n T = pruferCode T.1 T.2 := by rfl
+    pruferEquiv n T = pruferCode T.val T.property := by rfl
 
 /-- Inverse evaluation of `pruferEquiv`. -/
 @[simp, grind =]

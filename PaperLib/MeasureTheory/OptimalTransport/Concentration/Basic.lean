@@ -813,8 +813,8 @@ private lemma exists_lipschitz_kyFanEDist_le_of_box {X Y : Type*} [PseudoMetricS
       linarith [(ENNReal.ofReal_le_ofReal_iff (by positivity)).mp h1']
   have hf_sub : ∀ s t : I, f (φ s) - f (φ t) ≤ dist (φ s) (φ t) := fun s t ↦
     (le_abs_self _).trans <| by simpa [Real.dist_eq] using hf.dist_le_mul (φ s) (φ t)
-  let g : Y → ℝ := fun y ↦ ⨅ s : I₀, (f (φ s.1) + dist y (ψ s.1))
-  have hbdd : ∀ y : Y, BddBelow (range fun s : I₀ ↦ f (φ s.1) + dist y (ψ s.1)) := fun y ↦
+  let g : Y → ℝ := fun y ↦ ⨅ s : I₀, (f (φ s.val) + dist y (ψ s.val))
+  have hbdd : ∀ y : Y, BddBelow (range fun s : I₀ ↦ f (φ s.val) + dist y (ψ s.val)) := fun y ↦
     ⟨f (φ s₀) - ε.toReal - dist y (ψ s₀), by
       rintro _ ⟨⟨s, hs⟩, rfl⟩
       have htri := dist_triangle (ψ s₀) y (ψ s); rw [dist_comm (ψ s₀) y] at htri
@@ -824,7 +824,7 @@ private lemma exists_lipschitz_kyFanEDist_le_of_box {X Y : Type*} [PseudoMetricS
     rw [NNReal.coe_one, one_mul, Real.dist_eq, abs_le]
     have hsub : ∀ a b : Y, g a ≤ g b + dist a b := fun a b ↦ by
       have : g a - dist a b ≤ g b := le_ciInf fun s ↦ by
-        linarith [ciInf_le (hbdd a) s, dist_triangle a b (ψ s.1)]
+        linarith [ciInf_le (hbdd a) s, dist_triangle a b (ψ s.val)]
       linarith
     exact ⟨by linarith [hsub y₂ y₁, dist_comm y₂ y₁], by linarith [hsub y₁ y₂]⟩
   refine ⟨g, hg_lip, kyFanEDist_le_iff.mpr <| (measure_mono (t := I₀ᶜ) fun s hs hsI₀ ↦ ?_).trans <|
@@ -832,7 +832,7 @@ private lemma exists_lipschitz_kyFanEDist_le_of_box {X Y : Type*} [PseudoMetricS
   have hupper : g (ψ s) ≤ f (φ s) := by
     simpa only [dist_self, add_zero] using ciInf_le (hbdd (ψ s)) ⟨s, hsI₀⟩
   have hlower : f (φ s) - ε.toReal ≤ g (ψ s) :=
-    le_ciInf fun t ↦ by linarith [hd_real s hsI₀ t.1 t.2, hf_sub s t.1]
+    le_ciInf fun t ↦ by linarith [hd_real s hsI₀ t.val t.property, hf_sub s t.val]
   exact (not_le.mpr (show ε < edist (f (φ s)) (g (ψ s)) from hs)) <| by
     rw [edist_dist, Real.dist_eq, ← ENNReal.ofReal_toReal hεtop]
     exact ENNReal.ofReal_le_ofReal (abs_sub_le_iff.mpr ⟨by linarith, by linarith⟩)

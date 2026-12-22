@@ -52,6 +52,11 @@ $P = (F, f, G, g)$ under standard Lean axioms:
   `LinearBilevelProgram.exists_dual_eq_of_isLowerOptimal`,
   `LinearBilevelProgram.mem_inducibleRegion_iff_exists_dual`,
   `LinearBilevelProgram.isOptimisticOptimum_iff_exists_dual`.
+
+## References
+
+* Dhaval Pujara, Ankur Sinha, *A Review of Bilevel Optimization: Methods, Emerging Applications,
+  and Recent Advancements*, arXiv:2511.03448 (2025) (source licensed under CC BY 4.0).
 -/
 
 open Filter Set

@@ -53,6 +53,8 @@ $f^*$ and $S(f)$ in terms of supporting faces, unit slopes, and linear growth of
 
 * D. W. Hoffmann, *The Newton polygon of a product of power series*, Manuscripta Math. 85 (1994),
   109–118, §1.
+* Rishu Garg, Jitender Singh, *Some factorization results for formal power series*,
+  arXiv:2501.05375 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -466,7 +468,7 @@ theorem hoffmannMaxSlope_eq_iSup_unitSlope
     · obtain ⟨i, hi, rfl⟩ := (hoffmannSlopeWidth_coe_ne_zero_iff hf0 ha r).mp hs
       exact le_iSup (fun j : finiteEdges (f.newtonPolygon v) ↦
         (unitSlope (f.newtonPolygon v) j : EReal)) ⟨i, hi⟩
-  · exact (hoffmannSlopeWidth_coe_ne_zero_iff hf0 ha _).mpr ⟨i.1, i.2, rfl⟩
+  · exact (hoffmannSlopeWidth_coe_ne_zero_iff hf0 ha _).mpr ⟨i.val, i.property, rfl⟩
 
 /-- For a nonzero admissible series with infinite support, `S(f)` equals the lower linear
 growth of its coefficient valuations. -/
@@ -504,7 +506,7 @@ theorem exists_isFiniteFace_of_coe_lt_hoffmannMaxSlope (hv : ∀ x : K, v x = �
     rw [hoffmannMaxSlope_eq_iSup_unitSlope hf0 ha hinf] at hr
     obtain ⟨i, hi⟩ := lt_iSup_iff.mp hr
     obtain ⟨l, u, hface, _⟩ :=
-      hcv.exists_isFiniteFace_of_lt_unitSlope i.2 (EReal.coe_lt_coe_iff.mp hi)
+      hcv.exists_isFiniteFace_of_lt_unitSlope i.property (EReal.coe_lt_coe_iff.mp hi)
     exact ⟨l, u, hface⟩
 
 /-- For a nonzero formal power series whose coefficients all have nonnegative valuation

@@ -75,6 +75,11 @@ partitioned matrices `fromBlocks A B C D`:
 * `Matrix.exists_fromBlocks_rank_ne_add_of_not_mul_eq`,
   `Matrix.exists_fromBlocks_rank_and_signature_witnesses`: sharpness and active inertia witnesses
   on `Fin 1 ⊕ Fin 1`.
+
+## References
+
+* Aiping Deng, Alexander Kelmans, Juan Meng, *Laplacian Spectra of Regular Graph
+  Transformations*, arXiv:1705.05011 (2017) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -468,8 +473,9 @@ section RankOverField
 
 variable {K : Type*} [Field K]
 
-private theorem rank_eq_zero_iff_of_field {m n : Type*} [Fintype n] {A : Matrix m n K} :
+private theorem rank_eq_zero_iff_of_field {m n : Type*} [Finite n] {A : Matrix m n K} :
     A.rank = 0 ↔ A = 0 := by
+  let := Fintype.ofFinite n
   rw [← Nat.le_zero, A.rank_le_iff_exists_eq_mul 0]
   refine ⟨?_, fun h ↦ ⟨0, 0, by simp [h]⟩⟩
   rintro ⟨L, R, rfl⟩
@@ -479,9 +485,11 @@ private theorem rank_eq_zero_iff_of_field {m n : Type*} [Fintype n] {A : Matrix 
 /-- **Block-diagonal rank additivity**: over a field, the rank of `fromBlocks A 0 0 D` is the sum of
 the ranks of `A` and `D`, with no decidability or row-finiteness hypotheses. -/
 @[simp]
-theorem rank_fromBlocks_zero {m n p q : Type*} [Fintype n] [Fintype q]
+theorem rank_fromBlocks_zero {m n p q : Type*} [Finite n] [Finite q]
     (A : Matrix m n K) (D : Matrix p q K) :
     (fromBlocks A (0 : Matrix m q K) (0 : Matrix p n K) D).rank = A.rank + D.rank := by
+  let := Fintype.ofFinite n
+  let := Fintype.ofFinite q
   let eDom := LinearEquiv.sumArrowLequivProdArrow n q K K
   let eCod := LinearEquiv.sumArrowLequivProdArrow m p K K
   let M := fromBlocks A (0 : Matrix m q K) (0 : Matrix p n K) D
@@ -501,31 +509,34 @@ theorem rank_fromBlocks_zero {m n p q : Type*} [Fintype n] [Fintype q]
   let pA := LinearMap.range A.mulVecLin
   let pD := LinearMap.range D.mulVecLin
   let eProd : ↥(pA.prod pD) ≃ₗ[K] pA × pD :=
-    { toFun := fun x ↦ (⟨x.1.1, x.2.1⟩, ⟨x.1.2, x.2.2⟩)
-      invFun := fun x ↦ ⟨(x.1.1, x.2.1), x.1.2, x.2.2⟩
+    { toFun := fun x ↦ (⟨x.val.1, x.property.1⟩, ⟨x.val.2, x.property.2⟩)
+      invFun := fun x ↦ ⟨(x.1.val, x.2.val), x.1.property, x.2.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   calc
-    M.rank = Module.finrank K (LinearMap.range M.mulVecLin) := rfl
+    M.rank = Module.finrank K (LinearMap.range M.mulVecLin) :=
+      (Matrix.finrank_range_mulVecLin M).symm
     _ = Module.finrank K
           ((LinearMap.range M.mulVecLin).map (eCod : (m ⊕ p → K) →ₗ[K] (m → K) × (p → K))) :=
       (eCod.finrank_map_eq _).symm
     _ = Module.finrank K ↥(pA.prod pD) := by rw [hrange]
     _ = Module.finrank K (pA × pD) := eProd.finrank_eq
     _ = Module.finrank K pA + Module.finrank K pD := Module.finrank_prod
-    _ = A.rank + D.rank := rfl
+    _ = A.rank + D.rank := by
+      rw [Matrix.finrank_range_mulVecLin A, Matrix.finrank_range_mulVecLin D]
 
 /-- **Carlson–Haynsworth–Markham generalized Schur-complement rank additivity**: over a field, if
 `C * G * A = C` and `A * G * B = B`, then
 `(fromBlocks A B C D).rank = A.rank + (D - C * G * B).rank`. -/
 theorem rank_fromBlocks_of_mul_eq {m n p q : Type*} [Fintype m] [Fintype n] [Finite p]
-    [Fintype q] {A : Matrix m n K} {B : Matrix m q K} {C : Matrix p n K} (D : Matrix p q K)
+    [Finite q] {A : Matrix m n K} {B : Matrix m q K} {C : Matrix p n K} (D : Matrix p q K)
     {G : Matrix n m K} (hC : C * G * A = C) (hB : A * G * B = B) :
     (fromBlocks A B C D).rank = A.rank + (D - C * G * B).rank := by
   classical
   cases nonempty_fintype p
+  cases nonempty_fintype q
   have hL : IsUnit (blockLowerShear (-(C * G))).det := by
     rw [det_blockLowerShear]
     exact isUnit_one
@@ -539,12 +550,13 @@ theorem rank_fromBlocks_of_mul_eq {m n p q : Type*} [Fintype m] [Fintype n] [Fin
 
 /-- Dual `(2,2)` Carlson–Haynsworth–Markham rank additivity: over a field, if `B * H * D = B` and
 `D * H * C = C`, then `(fromBlocks A B C D).rank = (A - B * H * C).rank + D.rank`. -/
-theorem rank_fromBlocks_of_mul_eq₂₂ {m n p q : Type*} [Finite m] [Fintype n] [Fintype p]
+theorem rank_fromBlocks_of_mul_eq₂₂ {m n p q : Type*} [Finite m] [Finite n] [Fintype p]
     [Fintype q] (A : Matrix m n K) {B : Matrix m q K} {C : Matrix p n K}
     {D : Matrix p q K} {H : Matrix q p K} (hB : B * H * D = B) (hC : D * H * C = C) :
     (fromBlocks A B C D).rank = (A - B * H * C).rank + D.rank := by
   classical
   cases nonempty_fintype m
+  cases nonempty_fintype n
   have hL : IsUnit (blockUpperShear (-(B * H))).det := by
     rw [det_blockUpperShear]
     exact isUnit_one
@@ -559,7 +571,7 @@ theorem rank_fromBlocks_of_mul_eq₂₂ {m n p q : Type*} [Finite m] [Fintype n]
 /-- **Guttman's rank additivity theorem** around an invertible `(1,1)` block `A`:
 `(fromBlocks A B C D).rank = A.rank + (D - C * A⁻¹ * B).rank`. -/
 theorem rank_fromBlocks_of_isUnit₁₁ {m p q : Type*} [Fintype m] [DecidableEq m] [Finite p]
-    [Fintype q] {A : Matrix m m K} (B : Matrix m q K) (C : Matrix p m K) (D : Matrix p q K)
+    [Finite q] {A : Matrix m m K} (B : Matrix m q K) (C : Matrix p m K) (D : Matrix p q K)
     (hA : IsUnit A) :
     (fromBlocks A B C D).rank = A.rank + (D - C * A⁻¹ * B).rank := by
   have hAdet : IsUnit A.det := (isUnit_iff_isUnit_det A).mp hA
@@ -569,7 +581,7 @@ theorem rank_fromBlocks_of_isUnit₁₁ {m p q : Type*} [Fintype m] [DecidableEq
 /-- **Guttman's rank additivity theorem** around an invertible `(1,1)` block `A`, stated in terms
 of `Fintype.card m`: `(fromBlocks A B C D).rank = Fintype.card m + (D - C * A⁻¹ * B).rank`. -/
 theorem rank_fromBlocks_eq_card_add_of_isUnit₁₁ {m p q : Type*} [Fintype m] [DecidableEq m]
-    [Finite p] [Fintype q] {A : Matrix m m K} (B : Matrix m q K) (C : Matrix p m K)
+    [Finite p] [Finite q] {A : Matrix m m K} (B : Matrix m q K) (C : Matrix p m K)
     (D : Matrix p q K) (hA : IsUnit A) :
     (fromBlocks A B C D).rank = Fintype.card m + (D - C * A⁻¹ * B).rank := by
   rw [rank_fromBlocks_of_isUnit₁₁ B C D hA, rank_of_isUnit A hA]
@@ -577,7 +589,7 @@ theorem rank_fromBlocks_eq_card_add_of_isUnit₁₁ {m p q : Type*} [Fintype m] 
 /-- Minimal block rank characterization around an invertible `(1,1)` block: when `IsUnit A`,
 `(fromBlocks A B C D).rank = A.rank` if and only if `D = C * A⁻¹ * B`. -/
 theorem rank_fromBlocks_eq_rank_iff_of_isUnit₁₁ {m p q : Type*} [Fintype m] [DecidableEq m]
-    [Finite p] [Fintype q] {A : Matrix m m K} {B : Matrix m q K} {C : Matrix p m K}
+    [Finite p] [Finite q] {A : Matrix m m K} {B : Matrix m q K} {C : Matrix p m K}
     {D : Matrix p q K} (hA : IsUnit A) :
     (fromBlocks A B C D).rank = A.rank ↔ D = C * A⁻¹ * B := by
   rw [rank_fromBlocks_of_isUnit₁₁ B C D hA, Nat.add_eq_left, rank_eq_zero_iff_of_field,
@@ -585,7 +597,7 @@ theorem rank_fromBlocks_eq_rank_iff_of_isUnit₁₁ {m p q : Type*} [Fintype m] 
 
 /-- Dual `(2,2)` **Guttman rank additivity theorem** around an invertible `(2,2)` block `D`:
 `(fromBlocks A B C D).rank = (A - B * D⁻¹ * C).rank + D.rank`. -/
-theorem rank_fromBlocks_of_isUnit₂₂ {m n q : Type*} [Finite m] [Fintype n] [Fintype q]
+theorem rank_fromBlocks_of_isUnit₂₂ {m n q : Type*} [Finite m] [Finite n] [Fintype q]
     [DecidableEq q] (A : Matrix m n K) (B : Matrix m q K) (C : Matrix q n K) {D : Matrix q q K}
     (hD : IsUnit D) :
     (fromBlocks A B C D).rank = (A - B * D⁻¹ * C).rank + D.rank := by
@@ -595,7 +607,7 @@ theorem rank_fromBlocks_of_isUnit₂₂ {m n q : Type*} [Finite m] [Fintype n] [
 
 /-- Dual `(2,2)` **Guttman rank additivity theorem** stated with `Fintype.card q`:
 `(fromBlocks A B C D).rank = (A - B * D⁻¹ * C).rank + Fintype.card q`. -/
-theorem rank_fromBlocks_eq_add_card_of_isUnit₂₂ {m n q : Type*} [Finite m] [Fintype n]
+theorem rank_fromBlocks_eq_add_card_of_isUnit₂₂ {m n q : Type*} [Finite m] [Finite n]
     [Fintype q] [DecidableEq q] (A : Matrix m n K) (B : Matrix m q K) (C : Matrix q n K)
     {D : Matrix q q K} (hD : IsUnit D) :
     (fromBlocks A B C D).rank = (A - B * D⁻¹ * C).rank + Fintype.card q := by
@@ -603,7 +615,7 @@ theorem rank_fromBlocks_eq_add_card_of_isUnit₂₂ {m n q : Type*} [Finite m] [
 
 /-- Dual `(2,2)` minimal block rank characterization: when `IsUnit D`,
 `(fromBlocks A B C D).rank = D.rank` if and only if `A = B * D⁻¹ * C`. -/
-theorem rank_fromBlocks_eq_rank_iff_of_isUnit₂₂ {m n q : Type*} [Finite m] [Fintype n]
+theorem rank_fromBlocks_eq_rank_iff_of_isUnit₂₂ {m n q : Type*} [Finite m] [Finite n]
     [Fintype q] [DecidableEq q] {A : Matrix m n K} {B : Matrix m q K} {C : Matrix q n K}
     {D : Matrix q q K} (hD : IsUnit D) :
     (fromBlocks A B C D).rank = D.rank ↔ A = B * D⁻¹ * C := by
@@ -613,6 +625,8 @@ theorem rank_fromBlocks_eq_rank_iff_of_isUnit₂₂ {m n q : Type*} [Finite m] [
 end RankOverField
 
 section PosSemidefRank
+
+section PosSemidefRank₁₁
 
 variable {R m n : Type*} [Field R] [PartialOrder R] [StarRing R] [StarOrderedRing R]
   [Fintype m]
@@ -646,24 +660,25 @@ theorem PosSemidef.mul_eq_of_mul_eq {A P : Matrix m m R} {B : Matrix m n R} {D :
   have hleft := congrArg Matrix.conjTranspose (h.conjTranspose_mul_eq_of_mul_eq hAPA)
   simpa [conjTranspose_mul, hA.eq, hP.eq, Matrix.mul_assoc] using hleft
 
-variable [Fintype n]
-
 /-- **Positive-semidefinite Hermitian Schur-complement rank additivity** around the `(1,1)` block:
 over any star-ordered field, if `(fromBlocks A B Bᴴ D).PosSemidef`, `P.IsHermitian`, and
 `A * P * A = A`, then `(fromBlocks A B Bᴴ D).rank = A.rank + (D - Bᴴ * P * B).rank` with no
 separate column-space inclusion assumption on `B`. -/
-theorem PosSemidef.rank_fromBlocks_eq_add_schurComplement₁₁ {A P : Matrix m m R}
+theorem PosSemidef.rank_fromBlocks_eq_add_schurComplement₁₁ [Finite n] {A P : Matrix m m R}
     {B : Matrix m n R} {D : Matrix n n R} (h : (fromBlocks A B Bᴴ D).PosSemidef)
     (hP : P.IsHermitian) (hAPA : A * P * A = A) :
     (fromBlocks A B Bᴴ D).rank = A.rank + (D - Bᴴ * P * B).rank :=
   rank_fromBlocks_of_mul_eq D (h.conjTranspose_mul_eq_of_mul_eq hAPA) (h.mul_eq_of_mul_eq hP hAPA)
 
+end PosSemidefRank₁₁
+
 /-- **Positive-semidefinite Hermitian Schur-complement rank additivity** around the `(2,2)` block:
 over any star-ordered field, if `(fromBlocks A B Bᴴ D).PosSemidef`, `Q.IsHermitian`, and
 `D * Q * D = D`, then `(fromBlocks A B Bᴴ D).rank = (A - B * Q * Bᴴ).rank + D.rank`. -/
-theorem PosSemidef.rank_fromBlocks_eq_add_schurComplement₂₂ {A : Matrix m m R}
-    {B : Matrix m n R} {D Q : Matrix n n R} (h : (fromBlocks A B Bᴴ D).PosSemidef)
-    (hQ : Q.IsHermitian) (hDQD : D * Q * D = D) :
+theorem PosSemidef.rank_fromBlocks_eq_add_schurComplement₂₂ {R m n : Type*} [Field R]
+    [PartialOrder R] [StarRing R] [StarOrderedRing R] [Finite m] [Fintype n]
+    {A : Matrix m m R} {B : Matrix m n R} {D Q : Matrix n n R}
+    (h : (fromBlocks A B Bᴴ D).PosSemidef) (hQ : Q.IsHermitian) (hDQD : D * Q * D = D) :
     (fromBlocks A B Bᴴ D).rank = (A - B * Q * Bᴴ).rank + D.rank := by
   have hswap := h.submatrix (Equiv.sumComm n m)
   rw [Equiv.sumComm_apply, fromBlocks_submatrix_sum_swap_sum_swap] at hswap

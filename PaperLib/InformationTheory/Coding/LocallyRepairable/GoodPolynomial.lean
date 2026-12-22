@@ -46,6 +46,11 @@ Lagrange local recovery.
   `InformationTheory.tamoBargCode_eval_eq_sum_of_bijOn_erase`,
   `InformationTheory.tamoBargCode_eq_of_bijOn_erase`: weighted Tamo–Barg codes, dimension `k * r`,
   distance bound, local recovery, and `ZMod 7` witness.
+
+## References
+
+* Xiangliang Kong, *Locally repairable convertible codes with optimal access costs*,
+  arXiv:2308.06802 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -206,7 +211,8 @@ theorem isGoodPoly_iff {κ : Type*} {B : κ → Finset F} {r : ℕ} {g : F[X]} :
     IsGoodPoly B r g ↔ g.natDegree = r + 1 ∧ (∀ i : κ, (B i).card = r + 1) ∧
       (Pairwise fun i j ↦ Disjoint (B i) (B j)) ∧
       (∀ i : κ, ∀ x ∈ B i, ∀ y ∈ B i, g.eval x = g.eval y) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
+  ⟨fun h ↦ ⟨h.natDegree_eq, h.card_block, h.pairwiseDisjoint, h.const_on_block⟩, fun ⟨h1, h2, h3,
+      h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
 
 namespace IsGoodPoly
 /-- Every block `B i` of a good polynomial family is nonempty (`#B_i = r + 1 ≥ 1`). -/
@@ -272,15 +278,15 @@ variable [DecidableEq F]
 /-- Finite subset `{((a * u : Fˣ) : F) | u ∈ H} ⊆ F` corresponding to the left coset `a • H` of a
 finite subgroup `H ≤ Fˣ`. -/
 def mulCosetBlock (H : Subgroup Fˣ) [Fintype H] (a : Fˣ) : Finset F :=
-  Finset.univ.image fun u : H ↦ ((a * u.1 : Fˣ) : F)
+  Finset.univ.image fun u : H ↦ ((a * u.val : Fˣ) : F)
 
 /-- Explicit `Finset.image` formula for `mulCosetBlock`. -/
 theorem mulCosetBlock_def (H : Subgroup Fˣ) [Fintype H] (a : Fˣ) :
-    mulCosetBlock H a = Finset.univ.image fun u : H ↦ ((a * u.1 : Fˣ) : F) := (rfl)
+    mulCosetBlock H a = Finset.univ.image fun u : H ↦ ((a * u.val : Fˣ) : F) := (rfl)
 
 @[simp, grind =]
 theorem mem_mulCosetBlock {H : Subgroup Fˣ} [Fintype H] {a : Fˣ} {x : F} :
-    x ∈ mulCosetBlock H a ↔ ∃ u : H, ((a * u.1 : Fˣ) : F) = x := by
+    x ∈ mulCosetBlock H a ↔ ∃ u : H, ((a * u.val : Fˣ) : F) = x := by
   simp [mulCosetBlock_def]
 
 @[simp]
@@ -305,12 +311,12 @@ theorem disjoint_mulCosetBlock_iff {H : Subgroup Fˣ} [Fintype H] {x y : Fˣ} :
   · intro hnot z hzx hzy
     obtain ⟨u₁, rfl⟩ := mem_mulCosetBlock.mp hzx
     obtain ⟨u₂, heq⟩ := mem_mulCosetBlock.mp hzy
-    have hu : x * u₁.1 = y * u₂.1 := Units.ext heq.symm
-    have hxy : x⁻¹ * y = u₁.1 * (u₂.1)⁻¹ := by
-      calc x⁻¹ * y = x⁻¹ * (y * u₂.1) * (u₂.1)⁻¹ := by group
-        _ = x⁻¹ * (x * u₁.1) * (u₂.1)⁻¹ := by rw [hu]
-        _ = u₁.1 * (u₂.1)⁻¹ := by group
-    exact hnot (hxy ▸ H.mul_mem u₁.2 (H.inv_mem u₂.2))
+    have hu : x * u₁.val = y * u₂.val := Units.ext heq.symm
+    have hxy : x⁻¹ * y = u₁.val * (u₂.val)⁻¹ := by
+      calc x⁻¹ * y = x⁻¹ * (y * u₂.val) * (u₂.val)⁻¹ := by group
+        _ = x⁻¹ * (x * u₁.val) * (u₂.val)⁻¹ := by rw [hu]
+        _ = u₁.val * (u₂.val)⁻¹ := by group
+    exact hnot (hxy ▸ H.mul_mem u₁.property (H.inv_mem u₂.property))
 
 /-- On every element `x ∈ mulCosetBlock H a`, `X ^ Fintype.card H` evaluates to `(a : F) ^ |H|`. -/
 theorem eval_X_pow_of_mem_mulCosetBlock {H : Subgroup Fˣ} [Fintype H] {a : Fˣ} {x : F}
@@ -318,8 +324,8 @@ theorem eval_X_pow_of_mem_mulCosetBlock {H : Subgroup Fˣ} [Fintype H] {a : Fˣ}
     (Polynomial.X ^ Fintype.card H : F[X]).eval x = (a : F) ^ Fintype.card H := by
   obtain ⟨u, rfl⟩ := mem_mulCosetBlock.mp hx
   have hu_pow : u ^ Fintype.card H = 1 := pow_card_eq_one
-  have hu_val : ((u.1 : Fˣ) : F) ^ Fintype.card H = 1 := by
-    have h1 : (u.1 : Fˣ) ^ Fintype.card H = 1 := congrArg Subtype.val hu_pow
+  have hu_val : ((u.val : Fˣ) : F) ^ Fintype.card H = 1 := by
+    have h1 : (u.val : Fˣ) ^ Fintype.card H = 1 := congrArg Subtype.val hu_pow
     rw [← Units.val_pow_eq_pow_val, h1, Units.val_one]
   rw [Polynomial.eval_pow, Polynomial.eval_X, Units.val_mul, mul_pow, hu_val, mul_one]
 
@@ -351,22 +357,22 @@ theorem blockVal_isGoodPoly_X_pow_mulCosetBlock {κ : Type*} {H : Subgroup Fˣ} 
 /-- Finite subset `{b + w | w ∈ W} ⊆ F` corresponding to the additive coset `b + W` of a finite
 additive subgroup `W ≤ F`. -/
 def addCosetBlock (W : AddSubgroup F) [Fintype W] (b : F) : Finset F :=
-  Finset.univ.image fun w : W ↦ b + w.1
+  Finset.univ.image fun w : W ↦ b + w.val
 
 /-- Explicit `Finset.image` formula for `addCosetBlock`. -/
 theorem addCosetBlock_def (W : AddSubgroup F) [Fintype W] (b : F) :
-    addCosetBlock W b = Finset.univ.image fun w : W ↦ b + w.1 := (rfl)
+    addCosetBlock W b = Finset.univ.image fun w : W ↦ b + w.val := (rfl)
 
 @[simp, grind =]
 theorem mem_addCosetBlock {W : AddSubgroup F} [Fintype W] {b x : F} :
-    x ∈ addCosetBlock W b ↔ ∃ w : W, b + w.1 = x := by
+    x ∈ addCosetBlock W b ↔ ∃ w : W, b + w.val = x := by
   simp [addCosetBlock_def]
 
 /-- Membership in `addCosetBlock W 0` coincides with membership in the additive subgroup `W`. -/
 theorem mem_addCosetBlock_zero {W : AddSubgroup F} [Fintype W] {x : F} :
     x ∈ addCosetBlock W 0 ↔ x ∈ W := by
   rw [mem_addCosetBlock]
-  exact ⟨fun ⟨w, hw⟩ ↦ by rw [← hw, zero_add]; exact w.2, fun hx ↦ ⟨⟨x, hx⟩, zero_add x⟩⟩
+  exact ⟨fun ⟨w, hw⟩ ↦ by rw [← hw, zero_add]; exact w.property, fun hx ↦ ⟨⟨x, hx⟩, zero_add x⟩⟩
 
 @[simp]
 theorem card_addCosetBlock (W : AddSubgroup F) [Fintype W] (b : F) :
@@ -390,24 +396,24 @@ theorem disjoint_addCosetBlock_iff {W : AddSubgroup F} [Fintype W] {x y : F} :
   · intro hnot z hzx hzy
     obtain ⟨w₁, rfl⟩ := mem_addCosetBlock.mp hzx
     obtain ⟨w₂, heq⟩ := mem_addCosetBlock.mp hzy
-    have hyx : y - x = w₁.1 - w₂.1 := by
-      calc y - x = (y + w₂.1) - x - w₂.1 := by ring
-        _ = (x + w₁.1) - x - w₂.1 := by rw [heq]
-        _ = w₁.1 - w₂.1 := by ring
-    exact hnot (hyx ▸ W.sub_mem w₁.2 w₂.2)
+    have hyx : y - x = w₁.val - w₂.val := by
+      calc y - x = (y + w₂.val) - x - w₂.val := by ring
+        _ = (x + w₁.val) - x - w₂.val := by rw [heq]
+        _ = w₁.val - w₂.val := by ring
+    exact hnot (hyx ▸ W.sub_mem w₁.property w₂.property)
 
 /-- Additive translation invariance of the subgroup annihilator polynomial
 `annihilatorPoly (addCosetBlock W 0)` along `W`: evaluating at `b + w₀` equals evaluating at `b`. -/
 theorem eval_annihilatorPoly_addCosetBlock_zero_add {W : AddSubgroup F} [Fintype W]
     (b : F) (w₀ : W) :
-    (annihilatorPoly (addCosetBlock W 0)).eval (b + w₀.1) =
+    (annihilatorPoly (addCosetBlock W 0)).eval (b + w₀.val) =
       (annihilatorPoly (addCosetBlock W 0)).eval b := by
-  have hinj : Function.Injective (fun w : W ↦ (0 : F) + w.1) :=
+  have hinj : Function.Injective (fun w : W ↦ (0 : F) + w.val) :=
     fun _ _ h ↦ Subtype.ext (add_left_cancel h)
   rw [eval_annihilatorPoly, eval_annihilatorPoly, addCosetBlock_def,
     Finset.prod_image (fun _ _ _ _ h ↦ hinj h), Finset.prod_image (fun _ _ _ _ h ↦ hinj h)]
   refine (Finset.prod_congr rfl fun w _ ↦ ?_).trans
-    ((Equiv.prod_comp (Equiv.subRight w₀) (fun v : W ↦ b - v.1)).trans
+    ((Equiv.prod_comp (Equiv.subRight w₀) (fun v : W ↦ b - v.val)).trans
       (Finset.prod_congr rfl fun v _ ↦ by rw [zero_add]))
   simp only [zero_add, Equiv.subRight_apply, AddSubgroup.coe_sub]
   ring
@@ -927,21 +933,21 @@ variable {F ι : Type*} [Field F]
 /-- The **weighted Tamo–Barg evaluation linear map** `goodPolySubmodule g k r →ₗ[F] (ι → F)`. -/
 def tamoBargEvalLinearMap (α : ι → F) (v : ι → Fˣ) (g : F[X]) (k r : ℕ) :
     goodPolySubmodule g k r →ₗ[F] (ι → F) where
-  toFun f idx := (v idx : F) * f.1.eval (α idx)
+  toFun f idx := (v idx : F) * f.val.eval (α idx)
   map_add' _ _ := by ext idx; simp [mul_add]
   map_smul' _ _ := by ext idx; simp [mul_left_comm]
 
 /-- Explicit linear-map constructor equation for `tamoBargEvalLinearMap`. -/
 theorem tamoBargEvalLinearMap_def (α : ι → F) (v : ι → Fˣ) (g : F[X]) (k r : ℕ) :
     tamoBargEvalLinearMap α v g k r =
-      { toFun := fun f idx ↦ (v idx : F) * f.1.eval (α idx)
+      { toFun := fun f idx ↦ (v idx : F) * f.val.eval (α idx)
         map_add' := fun _ _ ↦ by ext idx; simp [mul_add]
         map_smul' := fun _ _ ↦ by ext idx; simp [mul_left_comm] } := (rfl)
 
 @[simp, grind =]
 theorem tamoBargEvalLinearMap_apply (α : ι → F) (v : ι → Fˣ) (g : F[X]) (k r : ℕ)
     (f : goodPolySubmodule g k r) (idx : ι) :
-    tamoBargEvalLinearMap α v g k r f idx = (v idx : F) * f.1.eval (α idx) := (rfl)
+    tamoBargEvalLinearMap α v g k r f idx = (v idx : F) * f.val.eval (α idx) := (rfl)
 
 /-- The **weighted Tamo–Barg locally repairable code** `tamoBargCode α v g k r ≤ ι → F`
 (specializing at `v = 1` to the unweighted Tamo–Barg evaluation code). -/
@@ -1055,7 +1061,7 @@ theorem coe_tamoBargEncodingEquiv_apply {α : ι → F} (hα : Function.Injectiv
 theorem tamoBargEvalLinearMap_tamoBargEncodingEquiv_symm {α : ι → F} (hα : Function.Injective α)
     (v : ι → Fˣ) {g : F[X]} {k r : ℕ} (hg : g.natDegree = r + 1)
     (hn : k * (r + 1) ≤ Fintype.card ι) (c : tamoBargCode α v g k r) :
-    tamoBargEvalLinearMap α v g k r ((tamoBargEncodingEquiv hα v hg hn).symm c) = c.1 := by
+    tamoBargEvalLinearMap α v g k r ((tamoBargEncodingEquiv hα v hg hn).symm c) = c.val := by
   rw [← coe_tamoBargEncodingEquiv_apply hα v hg hn, LinearEquiv.apply_symm_apply]
 
 /-- **Exact dimension of Tamo–Barg codes**: when `α` is injective, `g.natDegree = r + 1`, and
@@ -1084,12 +1090,12 @@ theorem card_sub_le_hammingNorm_tamoBargEvalLinearMap [DecidableEq F]
     {g : F[X]} {k r : ℕ} (hg : g.natDegree = r + 1) (hn : k * (r + 1) ≤ Fintype.card ι)
     {f : goodPolySubmodule g k r} (hf0 : f ≠ 0) :
     Fintype.card ι - k * (r + 1) + 2 ≤ hammingNorm (tamoBargEvalLinearMap α v g k r f) := by
-  have hf_val : f.1 ≠ 0 := Subtype.coe_injective.ne hf0
-  have hk : 1 ≤ k := Nat.pos_of_ne_zero fun hk0 ↦ hf_val (by subst hk0; simpa using f.2)
-  have hr : 1 ≤ r := Nat.pos_of_ne_zero fun hr0 ↦ hf_val (by subst hr0; simpa using f.2)
+  have hf_val : f.val ≠ 0 := Subtype.coe_injective.ne hf0
+  have hk : 1 ≤ k := Nat.pos_of_ne_zero fun hk0 ↦ hf_val (by subst hk0; simpa using f.property)
+  have hr : 1 ≤ r := Nat.pos_of_ne_zero fun hr0 ↦ hf_val (by subst hr0; simpa using f.property)
   have hkr2 : 2 ≤ k * (r + 1) := by nlinarith
   let f_grs : Polynomial.degreeLT F (k * (r + 1) - 1) :=
-    ⟨f.1, goodPolySubmodule_le_degreeLT hk hr hg f.2⟩
+    ⟨f.val, goodPolySubmodule_le_degreeLT hk hr hg f.property⟩
   have hf_grs0 : f_grs ≠ 0 := fun h ↦ hf_val (congrArg Subtype.val h)
   have hbound := card_sub_add_one_le_hammingNorm_grsEvalLinearMap hα v
     (k := k * (r + 1) - 1) (by omega) (by omega) hf_grs0

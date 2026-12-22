@@ -44,6 +44,11 @@ Writing `h := Nat.gcd m n`, `m' := m / h`, and `n' := n / h`, coprimality of `m'
   `Nat.gcd_pow_add_one_zero_exp_sharpness_witness`,
   `Nat.gcd_pow_sub_one_pow_add_one_zero_base_sharpness_witness`: concrete numerical evaluations
   and boundary-sharpness witnesses.
+
+## References
+
+* Vishnuram Arumugam, *Large Ree groups acting point and line-primitively on finite generalised
+  quadrangles*, arXiv:2610.39690 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -24,6 +24,12 @@ $(\sigma_1, \sigma_2)$: average-slope and Dini-derivative lower bounds, pointwis
 Marcelli–Papalini integral-slope upper bounds, characteristic roots `charSlopePlus` /
 `charSlopeMinus`, endpoint slope asymptotics for `rightZeroSol` and `rightNegSol`, and sharp
 polynomial benchmarks.
+
+## References
+
+* Diego Berti, Andrea Corli, Luisa Malaguti, *Diffusion-convection reaction equations with
+  sign-changing diffusivity and bistable reaction term*, arXiv:2107.10530 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

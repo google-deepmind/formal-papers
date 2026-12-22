@@ -60,6 +60,8 @@ left $(m, n)$-seminearrings), $(m, n)$-semirings, absorbing zeros, and canonical
   DOI:10.1007/978-94-015-9333-5.
 - W. A. Dudek and K. Głazek, *Around the Hosszú–Gluskin theorem for $n$-ary groups*,
   Discrete Mathematics **308** (2008), 4861–4876, DOI:10.1016/j.disc.2007.09.005.
+* M. S. L. Liedokto, *Structures of $(m,n)$-seminearring*, arXiv:2501.02678 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

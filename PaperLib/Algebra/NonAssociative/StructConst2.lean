@@ -410,7 +410,7 @@ theorem exists_iso_of_finrank_eq_two {A : Type*} [NonUnitalNonAssocRing A] [Modu
           abel
         ext <;>
         · rw [hxy]
-          simp only [map_add, map_smul, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
+          simp only [map_add, map_smul, add_apply, smul_apply, smul_eq_mul,
             mul_fst, mul_snd, M]
           ring
       map_add' := fun x y ↦ by ext <;> simp [map_add]

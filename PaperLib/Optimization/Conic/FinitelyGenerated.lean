@@ -57,6 +57,11 @@ and perturbation-stability theory of finitely generated convex cones:
   `ProperCone.phaseOneOptVal_eq_zero_iff`,
   `ProperCone.isSalient_orthantAugmented_of_phaseOneOptVal_eq_zero`,
   `ProperCone.isSalient_orthantAugmented_iff_phaseOneOptVal_eq_zero`.
+
+## References
+
+* Zahed Shahmoradi, Taewoo Lee, *Quantile Inverse Optimization: Improving Stability in Inverse
+  Linear Programming*, arXiv:1908.02376 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -116,7 +121,7 @@ lemma fgSpan_def {ι : Type*} [Fintype ι] (g : ι → E) :
 @[simp, grind =] lemma mem_fgSpan_iff {ι : Type*} [Fintype ι] {g : ι → E} {z : E} :
     z ∈ fgSpan g ↔ ∃ lam : ι → ℝ, (∀ j, 0 ≤ lam j) ∧ ∑ j, lam j • g j = z := by
   rw [fgSpan_def, mem_ofFG_iff, PointedCone.hull, Submodule.mem_span_range_iff_exists_fun]
-  exact ⟨fun ⟨c, hc⟩ ↦ ⟨fun j ↦ (c j : ℝ), fun j ↦ (c j).2, hc⟩,
+  exact ⟨fun ⟨c, hc⟩ ↦ ⟨fun j ↦ (c j : ℝ), fun j ↦ (c j).val_nonneg, hc⟩,
     fun ⟨lam, hlam, hsum⟩ ↦ ⟨fun j ↦ ⟨lam j, hlam j⟩, hsum⟩⟩
 
 /-- Every generator `g j` belongs to `ProperCone.fgSpan g`. -/

@@ -40,6 +40,8 @@ uniqueness of `1`-dimensional vanishing curves under arbitrary field extensions 
   (1982), 1–14, `doi:10.1007/bf01399308`.
 * H. Hakopian, K. Jetter, and G. Zimmermann, *The Gasca–Maeztu conjecture for n = 5*, Numer. Math.
   127 (2013), 685–713, `doi:10.1007/s00211-013-0599-4`.
+* Hakop Hakopian, Harutyun Kloyan, *On the dimension of spaces of algebraic curves passing
+  through $n$-independent nodes*, arXiv:1903.10874 (2019) (source licensed under CC BY 4.0).
 -/
 
 open Module
@@ -94,11 +96,11 @@ over `L`. -/
 @[expose] noncomputable def mapRestrictTotalDegree (k : ℕ) :
     MvPolynomial.restrictTotalDegree (Fin 2) K k →ₛₗ[algebraMap K L]
       MvPolynomial.restrictTotalDegree (Fin 2) L k where
-  toFun p := ⟨MvPolynomial.map (algebraMap K L) p.1,
+  toFun p := ⟨MvPolynomial.map (algebraMap K L) p.val,
     (MvPolynomial.mem_restrictTotalDegree (Fin 2) k _).mpr <|
       (Finset.sup_mono (MvPolynomial.support_map_subset _ _)).trans
-        ((MvPolynomial.mem_restrictTotalDegree (Fin 2) k p.1).mp p.2)⟩
-  map_add' p q := Subtype.ext (map_add (MvPolynomial.map (algebraMap K L)) p.1 q.1)
+        ((MvPolynomial.mem_restrictTotalDegree (Fin 2) k p.val).mp p.property)⟩
+  map_add' p q := Subtype.ext (map_add (MvPolynomial.map (algebraMap K L)) p.val q.val)
   map_smul' c p := Subtype.ext <| by
     simp [Algebra.smul_def]
 
@@ -106,7 +108,7 @@ over `L`. -/
 theorem coe_mapRestrictTotalDegree (k : ℕ)
     (p : MvPolynomial.restrictTotalDegree (Fin 2) K k) :
     (mapRestrictTotalDegree (L := L) k p : MvPolynomial (Fin 2) L) =
-      MvPolynomial.map (algebraMap K L) p.1 := rfl
+      MvPolynomial.map (algebraMap K L) p.val := rfl
 
 end PolyMap
 
@@ -116,13 +118,13 @@ variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 
 private noncomputable def evalPointEquiv [DecidableEq L] (X : Finset (Fin 2 → K)) :
     X ≃ X.image (embedPoint K L) where
-  toFun x := ⟨embedPoint K L x.1, Finset.mem_image_of_mem _ x.2⟩
-  invFun y := ⟨Classical.choose (Finset.mem_image.mp y.2),
-    (Classical.choose_spec (Finset.mem_image.mp y.2)).1⟩
+  toFun x := ⟨embedPoint K L x.val, Finset.mem_image_of_mem _ x.property⟩
+  invFun y := ⟨Classical.choose (Finset.mem_image.mp y.property),
+    (Classical.choose_spec (Finset.mem_image.mp y.property)).1⟩
   left_inv x := Subtype.ext <| embedPoint_injective
-    (Classical.choose_spec (Finset.mem_image.mp (Finset.mem_image_of_mem _ x.2))).2
+    (Classical.choose_spec (Finset.mem_image.mp (Finset.mem_image_of_mem _ x.property))).2
   right_inv y := Subtype.ext
-    (Classical.choose_spec (Finset.mem_image.mp y.2)).2
+    (Classical.choose_spec (Finset.mem_image.mp y.property)).2
 
 private noncomputable def embedTargetFun [DecidableEq L] (X : Finset (Fin 2 → K)) :
     (X → K) →ₗ[K] (X.image (embedPoint K L) → L) where
@@ -135,7 +137,7 @@ private theorem embedTargetFun_evalMap [DecidableEq L] {k : ℕ} (X : Finset (Fi
     evalMap L k (X.image (embedPoint K L)) (mapRestrictTotalDegree k p) =
       embedTargetFun X (evalMap K k X p) := by
   ext y
-  have hy : embedPoint K L ((evalPointEquiv (L := L) X).symm y).1 = y.1 :=
+  have hy : embedPoint K L ((evalPointEquiv (L := L) X).symm y).val = y.val :=
     Subtype.ext_iff.mp ((evalPointEquiv (L := L) X).apply_symm_apply y)
   simp only [evalMap_apply, coe_mapRestrictTotalDegree, embedTargetFun, LinearMap.coe_mk,
     AddHom.coe_mk]
@@ -189,10 +191,10 @@ theorem finrank_range_evalMap_embedPoint [DecidableEq L] (k : ℕ) (X : Finset (
   let R_L := LinearMap.range (evalMap L k (X.image (embedPoint K L)))
   let b_K := Module.Basis.ofVectorSpace K R_K
   let f : Module.Basis.ofVectorSpaceIndex K R_K → R_L := fun α ↦
-    ⟨embedTargetFun X (b_K α).1,
-      let p := Classical.choose (b_K α).2
+    ⟨embedTargetFun X (b_K α).val,
+      let p := Classical.choose (b_K α).property
       ⟨mapRestrictTotalDegree k p, by
-        rw [embedTargetFun_evalMap, Classical.choose_spec (b_K α).2]⟩⟩
+        rw [embedTargetFun_evalMap, Classical.choose_spec (b_K α).property]⟩⟩
   have hf_ind : LinearIndependent L f := by
     have hcoe : (fun α ↦ (f α : X.image (embedPoint K L) → L)) =
         fun α ↦ embedTargetFun X (b_K α : X → K) := rfl
@@ -203,7 +205,7 @@ theorem finrank_range_evalMap_embedPoint [DecidableEq L] (k : ℕ) (X : Finset (
     exact LinearIndependent.of_comp R_L.subtype h_ind_L
   have hf_span : ⊤ ≤ Submodule.span L (Set.range f) := by
     intro w _
-    obtain ⟨q, hq⟩ := w.2
+    obtain ⟨q, hq⟩ := w.property
     let b_mon := MvPolynomial.basisRestrictTotalDegree (Fin 2) L k
     have hmem : ∀ s : {s : Fin 2 →₀ ℕ // s.degree ≤ k},
         (⟨evalMap L k (X.image (embedPoint K L)) (b_mon s),
@@ -222,12 +224,12 @@ theorem finrank_range_evalMap_embedPoint [DecidableEq L] (k : ℕ) (X : Finset (
           ∑ α ∈ (b_K.repr yK).support, algebraMap K L (b_K.repr yK α) • f α := by
         ext1
         have heval : evalMap L k (X.image (embedPoint K L)) (b_mon s) =
-            embedTargetFun X yK.1 := by
+            embedTargetFun X yK.val := by
           rw [← hms_map, embedTargetFun_evalMap]
         change evalMap L k (X.image (embedPoint K L)) (b_mon s) =
-          (∑ α ∈ (b_K.repr yK).support, algebraMap K L (b_K.repr yK α) • f α).1
+          (∑ α ∈ (b_K.repr yK).support, algebraMap K L (b_K.repr yK α) • f α).val
         rw [heval]
-        have hyK_coe : yK.1 = ∑ α ∈ (b_K.repr yK).support, b_K.repr yK α • (b_K α : X → K) := by
+        have hyK_coe : yK.val = ∑ α ∈ (b_K.repr yK).support, b_K.repr yK α • (b_K α : X → K) := by
           simpa using congrArg Subtype.val hyK_eq
         rw [hyK_coe, map_sum]
         simp only [Submodule.coe_sum, SetLike.val_smul]
@@ -286,7 +288,7 @@ theorem exists_mem_vanishingSubspace_mul_eq_of_finrank_eq_one [DecidableEq L] {k
     {μL : MvPolynomial.restrictTotalDegree (Fin 2) L k}
     (hμL_mem : μL ∈ vanishingSubspace L k (X.image (embedPoint K L))) (hμL_ne : μL ≠ 0) :
     ∃ μK ∈ vanishingSubspace K k X, ∃ c : L, c ≠ 0 ∧
-      MvPolynomial.map (algebraMap K L) μK.1 = MvPolynomial.C c * μL.1 := by
+      MvPolynomial.map (algebraMap K L) μK.val = MvPolynomial.C c * μL.val := by
   have hdimK : finrank K (vanishingSubspace K k X) = 1 := by
     rwa [← finrank_vanishingSubspace_embedPoint (L := L)]
   have hne_bot : vanishingSubspace K k X ≠ ⊥ := fun hbot ↦ by
@@ -318,7 +320,7 @@ theorem exists_mem_vanishingSubspace_mul_eq_of_finrank_eq_one [DecidableEq L] {k
     refine ⟨b * a⁻¹, ?_⟩
     rw [← hb, ← ha, smul_smul, mul_assoc, inv_mul_cancel₀ ha_ne, mul_one]
   obtain ⟨c, hc⟩ := hspan_all μK_sub
-  have hμK_map_ne : MvPolynomial.map (algebraMap K L) μK.1 ≠ 0 := by
+  have hμK_map_ne : MvPolynomial.map (algebraMap K L) μK.val ≠ 0 := by
     intro hzero
     apply hμK_ne
     apply Subtype.ext
@@ -327,10 +329,10 @@ theorem exists_mem_vanishingSubspace_mul_eq_of_finrank_eq_one [DecidableEq L] {k
   have hc_ne : c ≠ 0 := by
     rintro rfl
     rw [zero_smul] at hc
-    have hval := congrArg (fun z ↦ (z.1 : MvPolynomial.restrictTotalDegree (Fin 2) L k).1) hc
+    have hval := congrArg (fun z ↦ (z.val : MvPolynomial.restrictTotalDegree (Fin 2) L k).val) hc
     exact hμK_map_ne (by simpa [μK_sub] using hval.symm)
   refine ⟨μK, hμK_mem, c, hc_ne, ?_⟩
-  have hval := congrArg (fun z ↦ (z.1 : MvPolynomial.restrictTotalDegree (Fin 2) L k).1) hc
+  have hval := congrArg (fun z ↦ (z.val : MvPolynomial.restrictTotalDegree (Fin 2) L k).val) hc
   simpa [μK_sub, μL_sub, MvPolynomial.smul_eq_C_mul] using hval.symm
 
 end FieldExtension

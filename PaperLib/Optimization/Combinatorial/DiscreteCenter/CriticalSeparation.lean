@@ -28,6 +28,12 @@ facilities, proved under standard Lean axioms:
 
 - `Optimization.DiscreteCenter.critical_facility_maximizes`
 - `Optimization.DiscreteCenter.exists_critical_facility`
+
+## References
+
+* Christof Brandstetter, Markus Sinnl, *Mixed-integer linear programming approaches for nested
+  $p$-center problems with absolute and relative regret objectives*, arXiv:2409.11346 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -272,13 +278,13 @@ theorem exists_critical_facility {κ : Type*} [Fintype κ] [Nonempty κ] (c : κ
   have htStarLe : 1 ≤ ∑ s ∈ Finset.univ.filter (· ≤ tStar), y (π s) :=
     (Finset.mem_filter.mp (cand.min'_mem hCandNonempty)).2
   have htStarLt : ∑ s ∈ Finset.univ.filter (· < tStar), y (π s) < 1 := by
-    by_cases ht0 : tStar.1 = 0
+    by_cases ht0 : tStar.val = 0
     · have hEmpty : Finset.univ.filter (· < tStar) = ∅ := by
         ext s; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty,
           iff_false, Fin.lt_def]; omega
       rw [hEmpty, Finset.sum_empty]
       exact zero_lt_one
-    · let prev : Fin (Fintype.card κ) := ⟨tStar.1 - 1, by omega⟩
+    · let prev : Fin (Fintype.card κ) := ⟨tStar.val - 1, by omega⟩
       have hPrevNotMem : prev ∉ cand := fun hMem ↦ by
         have hMin := cand.min'_le prev hMem
         change tStar ≤ prev at hMin

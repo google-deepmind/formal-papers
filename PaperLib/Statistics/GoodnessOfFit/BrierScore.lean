@@ -46,6 +46,11 @@ deterministic and stochastic $50\%$ Option-1 baselines.
   `Statistics.exists_nontrivial_equal_accuracy_brier_separation`,
   `Statistics.exists_nontrivial_orderAgreement_zero_and_one`: `[Nontrivial]` witnesses on `Fin 2`
   and `ℝ`.
+
+## References
+
+* Jiewei Feng, Ken R. Duffy, Muriel Médard, *Leveraging Code Structure to Improve Soft Output
+  for GRAND, GCD, OSD, and SCL*, arXiv:2503.16677 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

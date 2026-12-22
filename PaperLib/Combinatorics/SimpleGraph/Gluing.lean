@@ -40,6 +40,12 @@ classes and its specialization to gluing along a graph with automorphism group o
   `SimpleGraph.card_gluingClasses_eq_two_of_card_aut_eq_two`: dichotomy for `|Aut(H)| = 2`.
 * `SimpleGraph.triangleHandleIso`, `SimpleGraph.pathThreeGraph`, `SimpleGraph.pathThreeHandleIso`:
   nontrivial witnesses realizing `1` and `2` gluing classes along `K₂`.
+
+## References
+
+* Shahbaz Ali, Raúl M. Falcón, Muhammad Khalid Mahmood, *Local fractional metric dimension of
+  rotationally symmetric planar graphs arisen from planar chorded cycles*, arXiv:2105.07808
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -132,11 +138,11 @@ theorem gluingInr_injective : Function.Injective (gluingInr φ) := fun _ _ h ↦
     gluingInr φ b = gluingInl φ a ↔ ∃ (ha : a ∈ S₁) (hb : b ∈ S₂), φ ⟨a, ha⟩ = ⟨b, hb⟩ :=
   Quotient.eq (r := gluingSetoid φ)
 
-lemma gluingInl_apply_eq_gluingInr (a : S₁) : gluingInl φ a.1 = gluingInr φ (φ a).1 :=
-  (gluingInl_eq_gluingInr_iff φ).mpr ⟨a.2, (φ a).2, rfl⟩
+lemma gluingInl_apply_eq_gluingInr (a : S₁) : gluingInl φ a.val = gluingInr φ (φ a).val :=
+  (gluingInl_eq_gluingInr_iff φ).mpr ⟨a.property, (φ a).property, rfl⟩
 
-lemma gluingInr_apply_eq_gluingInl (b : S₂) : gluingInr φ b.1 = gluingInl φ (φ.symm b).1 :=
-  (gluingInr_eq_gluingInl_iff φ).mpr ⟨(φ.symm b).2, b.2, φ.apply_symm_apply b⟩
+lemma gluingInr_apply_eq_gluingInl (b : S₂) : gluingInr φ b.val = gluingInl φ (φ.symm b).val :=
+  (gluingInr_eq_gluingInl_iff φ).mpr ⟨(φ.symm b).property, b.property, φ.apply_symm_apply b⟩
 
 lemma gluingVertex_eq_inl_or_inr (u : GluingVertex φ) :
     (∃ a : V₁, gluingInl φ a = u) ∨ (∃ b : V₂, gluingInr φ b = u) :=
@@ -153,9 +159,10 @@ theorem range_gluingInl_union_range_gluingInr :
 theorem image_gluingInl_eq_image_gluingInr : gluingInl φ '' S₁ = gluingInr φ '' S₂ := by
   ext u; refine ⟨?_, ?_⟩
   · rintro ⟨a, ha, rfl⟩
-    exact ⟨(φ ⟨a, ha⟩).1, (φ ⟨a, ha⟩).2, (gluingInl_apply_eq_gluingInr φ ⟨a, ha⟩).symm⟩
+    exact ⟨(φ ⟨a, ha⟩).val, (φ ⟨a, ha⟩).property, (gluingInl_apply_eq_gluingInr φ ⟨a, ha⟩).symm⟩
   · rintro ⟨b, hb, rfl⟩
-    exact ⟨(φ.symm ⟨b, hb⟩).1, (φ.symm ⟨b, hb⟩).2, (gluingInr_apply_eq_gluingInl φ ⟨b, hb⟩).symm⟩
+    exact ⟨(φ.symm ⟨b, hb⟩).val, (φ.symm ⟨b, hb⟩).property, (gluingInr_apply_eq_gluingInl φ ⟨b,
+      hb⟩).symm⟩
 
 theorem range_gluingInl_inter_range_gluingInr :
     Set.range (gluingInl φ) ∩ Set.range (gluingInr φ) = gluingInl φ '' S₁ := by
@@ -163,7 +170,7 @@ theorem range_gluingInl_inter_range_gluingInr :
   · rintro ⟨⟨a, rfl⟩, ⟨b, hb⟩⟩
     obtain ⟨ha, _, _⟩ := (gluingInr_eq_gluingInl_iff φ).mp hb; exact ⟨a, ha, rfl⟩
   · rintro ⟨a, ha, rfl⟩
-    exact ⟨⟨a, rfl⟩, ⟨(φ ⟨a, ha⟩).1, (gluingInl_apply_eq_gluingInr φ ⟨a, ha⟩).symm⟩⟩
+    exact ⟨⟨a, rfl⟩, ⟨(φ ⟨a, ha⟩).val, (gluingInl_apply_eq_gluingInr φ ⟨a, ha⟩).symm⟩⟩
 
 theorem range_gluingInl_inter_range_gluingInr_right :
     Set.range (gluingInl φ) ∩ Set.range (gluingInr φ) = gluingInr φ '' S₂ := by
@@ -241,7 +248,7 @@ noncomputable def gluingVertexEquivSum : GluingVertex φ ≃ V₁ ⊕ {b : V₂ 
     { toFun := Quotient.lift
         (fun x ↦ match x with
           | .inl a => .inl a
-          | .inr b => if hb : b ∈ S₂ then .inl (φ.symm ⟨b, hb⟩).1 else .inr ⟨b, hb⟩)
+          | .inr b => if hb : b ∈ S₂ then .inl (φ.symm ⟨b, hb⟩).val else .inr ⟨b, hb⟩)
         (by
           rintro (a₁ | b₁) (a₂ | b₂) h
           · simp only [gluingSetoid_inl_inl] at h; rw [h]
@@ -273,7 +280,7 @@ noncomputable def gluingVertexEquivSum : GluingVertex φ ≃ V₁ ⊕ {b : V₂ 
     gluingVertexEquivSum φ (gluingInl φ a) = .inl a := rfl
 
 @[simp, grind =] lemma gluingVertexEquivSum_inr_of_mem {b : V₂} (hb : b ∈ S₂) :
-    gluingVertexEquivSum φ (gluingInr φ b) = .inl (φ.symm ⟨b, hb⟩).1 :=
+    gluingVertexEquivSum φ (gluingInr φ b) = .inl (φ.symm ⟨b, hb⟩).val :=
   (Equiv.eq_symm_apply _).mp (gluingInr_apply_eq_gluingInl φ ⟨b, hb⟩)
 
 @[simp, grind =] lemma gluingVertexEquivSum_inr_of_notMem {b : V₂} (hb : b ∉ S₂) :
@@ -284,7 +291,7 @@ noncomputable def gluingVertexEquivSum : GluingVertex φ ≃ V₁ ⊕ {b : V₂ 
     (gluingVertexEquivSum φ).symm (.inl a) = gluingInl φ a := rfl
 
 @[simp, grind =] lemma gluingVertexEquivSum_symm_inr (b : {b : V₂ // b ∉ S₂}) :
-    (gluingVertexEquivSum φ).symm (.inr b) = gluingInr φ b.1 := rfl
+    (gluingVertexEquivSum φ).symm (.inr b) = gluingInr φ b.val := rfl
 
 /-- Finite vertex-count identity for induced-subgraph gluing:
 `|V(A ∪_φ B)| + |S₁| = |V₁| + |V₂|`. -/
@@ -339,12 +346,12 @@ lemma bijOn_of_mem_setStabilizer {S : Set V} {α : G ≃g G} (hα : α ∈ G.set
 `Aut(G.induce S)`. -/
 def setStabilizerRestrict (G : SimpleGraph V) (S : Set V) :
     G.setStabilizer S →* (G.induce S ≃g G.induce S) where
-  toFun α := α.1.induce (bijOn_of_mem_setStabilizer α.2)
+  toFun α := α.val.induce (bijOn_of_mem_setStabilizer α.property)
   map_one' := by ext x; rfl
   map_mul' _ _ := by ext x; rfl
 
 @[simp, grind =] lemma setStabilizerRestrict_apply_val (G : SimpleGraph V) (S : Set V)
-    (α : G.setStabilizer S) (x : S) : (G.setStabilizerRestrict S α x : V) = α.1 x.1 := rfl
+    (α : G.setStabilizer S) (x : S) : (G.setStabilizerRestrict S α x : V) = α.val x.val := rfl
 
 /-- Conjugation by a graph isomorphism `γ : H ≃g G'` induces a group isomorphism
 `(G' ≃g G') ≃* (H ≃g H)` sending `f` to `γ⁻¹ ∘ f ∘ γ`. -/
@@ -468,19 +475,19 @@ def glueCongr : glue φ₁ ≃g glue φ₂ := by
       GluingVertex ψ₁ → GluingVertex ψ₂ := fun {ψ₁ ψ₂} α' β' hc ↦
     Quotient.lift
       (fun x ↦ match x with
-        | .inl a => gluingInl ψ₂ (α'.1 a)
-        | .inr b => gluingInr ψ₂ (β'.1 b))
+        | .inl a => gluingInl ψ₂ (α'.val a)
+        | .inr b => gluingInr ψ₂ (β'.val b))
       (by
         rintro (a₁ | b₁) (a₂ | b₂) h
         · simp only [gluingSetoid_inl_inl] at h; rw [h]
         · obtain ⟨ha, hb, hψ⟩ := h; have hc' := hc ⟨a₁, ha⟩; rw [hψ] at hc'
           exact (gluingInl_eq_gluingInr_iff ψ₂).mpr
-            ⟨(A.setStabilizerRestrict S₁ α' ⟨a₁, ha⟩).2,
-              (B.setStabilizerRestrict S₂ β' ⟨b₂, hb⟩).2, hc'⟩
+            ⟨(A.setStabilizerRestrict S₁ α' ⟨a₁, ha⟩).property,
+              (B.setStabilizerRestrict S₂ β' ⟨b₂, hb⟩).property, hc'⟩
         · obtain ⟨ha, hb, hψ⟩ := h; have hc' := hc ⟨a₂, ha⟩; rw [hψ] at hc'
           exact (gluingInr_eq_gluingInl_iff ψ₂).mpr
-            ⟨(A.setStabilizerRestrict S₁ α' ⟨a₂, ha⟩).2,
-              (B.setStabilizerRestrict S₂ β' ⟨b₁, hb⟩).2, hc'⟩
+            ⟨(A.setStabilizerRestrict S₁ α' ⟨a₂, ha⟩).property,
+              (B.setStabilizerRestrict S₂ β' ⟨b₁, hb⟩).property, hc'⟩
         · simp only [gluingSetoid_inr_inr] at h; rw [h])
   have hcompatInv : ∀ x : S₁,
       φ₁ (A.setStabilizerRestrict S₁ α⁻¹ x) = B.setStabilizerRestrict S₂ β⁻¹ (φ₂ x) := fun x ↦ by
@@ -494,13 +501,13 @@ def glueCongr : glue φ₁ ≃g glue φ₂ := by
   have hleft : ∀ u, liftMap α⁻¹ β⁻¹ hcompatInv (liftMap α β hcompat u) = u := fun u ↦
     Quotient.inductionOn u fun x ↦ by
       rcases x with a | b
-      · change gluingInl φ₁ (α.1.symm (α.1 a)) = gluingInl φ₁ a; simp
-      · change gluingInr φ₁ (β.1.symm (β.1 b)) = gluingInr φ₁ b; simp
+      · change gluingInl φ₁ (α.val.symm (α.val a)) = gluingInl φ₁ a; simp
+      · change gluingInr φ₁ (β.val.symm (β.val b)) = gluingInr φ₁ b; simp
   have hright : ∀ u, liftMap α β hcompat (liftMap α⁻¹ β⁻¹ hcompatInv u) = u := fun u ↦
     Quotient.inductionOn u fun x ↦ by
       rcases x with a | b
-      · change gluingInl φ₂ (α.1 (α.1.symm a)) = gluingInl φ₂ a; simp
-      · change gluingInr φ₂ (β.1 (β.1.symm b)) = gluingInr φ₂ b; simp
+      · change gluingInl φ₂ (α.val (α.val.symm a)) = gluingInl φ₂ a; simp
+      · change gluingInr φ₂ (β.val (β.val.symm b)) = gluingInr φ₂ b; simp
   refine
     { toFun := liftMap α β hcompat
       invFun := liftMap α⁻¹ β⁻¹ hcompatInv
@@ -512,30 +519,30 @@ def glueCongr : glue φ₁ ≃g glue φ₂ := by
       rcases h with ⟨a₁, a₂, h₁, h₂, hadj⟩ | ⟨b₁, b₂, h₁, h₂, hadj⟩
       · change gluingInl φ₂ a₁ = liftMap α β hcompat u at h₁
         change gluingInl φ₂ a₂ = liftMap α β hcompat v at h₂
-        rw [← h₁, ← h₂]; exact (glue_adj_inl_inl φ₁ _ _).mpr (α.1.symm.map_adj_iff.mpr hadj)
+        rw [← h₁, ← h₂]; exact (glue_adj_inl_inl φ₁ _ _).mpr (α.val.symm.map_adj_iff.mpr hadj)
       · change gluingInr φ₂ b₁ = liftMap α β hcompat u at h₁
         change gluingInr φ₂ b₂ = liftMap α β hcompat v at h₂
-        rw [← h₁, ← h₂]; exact (glue_adj_inr_inr φ₁ _ _).mpr (β.1.symm.map_adj_iff.mpr hadj)
+        rw [← h₁, ← h₂]; exact (glue_adj_inr_inr φ₁ _ _).mpr (β.val.symm.map_adj_iff.mpr hadj)
     rwa [hleft u, hleft v] at hback
   · rcases h with ⟨a₁, a₂, rfl, rfl, hadj⟩ | ⟨b₁, b₂, rfl, rfl, hadj⟩
-    · exact (glue_adj_inl_inl φ₂ _ _).mpr (α.1.map_adj_iff.mpr hadj)
-    · exact (glue_adj_inr_inr φ₂ _ _).mpr (β.1.map_adj_iff.mpr hadj)
+    · exact (glue_adj_inl_inl φ₂ _ _).mpr (α.val.map_adj_iff.mpr hadj)
+    · exact (glue_adj_inr_inr φ₂ _ _).mpr (β.val.map_adj_iff.mpr hadj)
 
 @[simp, grind =] lemma glueCongr_inl (a : V₁) :
-    glueCongr α β hcompat (gluingInl φ₁ a) = gluingInl φ₂ (α.1 a) := rfl
+    glueCongr α β hcompat (gluingInl φ₁ a) = gluingInl φ₂ (α.val a) := rfl
 
 @[simp, grind =] lemma glueCongr_inr (b : V₂) :
-    glueCongr α β hcompat (gluingInr φ₁ b) = gluingInr φ₂ (β.1 b) := rfl
+    glueCongr α β hcompat (gluingInr φ₁ b) = gluingInr φ₂ (β.val b) := rfl
 
 lemma glueCongr_image_range_inl :
     glueCongr α β hcompat '' Set.range (gluingInl φ₁) = Set.range (gluingInl φ₂) := by
-  ext u; refine ⟨?_, fun ⟨a, ha⟩ ↦ ⟨gluingInl φ₁ (α.1.symm a), ⟨α.1.symm a, rfl⟩, by simp [ha]⟩⟩
-  rintro ⟨_, ⟨a, rfl⟩, rfl⟩; exact ⟨α.1 a, rfl⟩
+  ext u; refine ⟨?_, fun ⟨a, ha⟩ ↦ ⟨gluingInl φ₁ (α.val.symm a), ⟨α.val.symm a, rfl⟩, by simp [ha]⟩⟩
+  rintro ⟨_, ⟨a, rfl⟩, rfl⟩; exact ⟨α.val a, rfl⟩
 
 lemma glueCongr_image_range_inr :
     glueCongr α β hcompat '' Set.range (gluingInr φ₁) = Set.range (gluingInr φ₂) := by
-  ext u; refine ⟨?_, fun ⟨b, hb⟩ ↦ ⟨gluingInr φ₁ (β.1.symm b), ⟨β.1.symm b, rfl⟩, by simp [hb]⟩⟩
-  rintro ⟨_, ⟨b, rfl⟩, rfl⟩; exact ⟨β.1 b, rfl⟩
+  ext u; refine ⟨?_, fun ⟨b, hb⟩ ↦ ⟨gluingInr φ₁ (β.val.symm b), ⟨β.val.symm b, rfl⟩, by simp [hb]⟩⟩
+  rintro ⟨_, ⟨b, rfl⟩, rfl⟩; exact ⟨β.val b, rfl⟩
 
 end GlueCongr
 
@@ -589,15 +596,15 @@ theorem gluingEquiv_iff_exists_setStabilizer (g₁ g₂ : H ≃g H) :
         Set.image_comp, ← range_gluingInl_inter_range_gluingInr_right φ₁, hinter,
         range_gluingInl_inter_range_gluingInr_right φ₂]
     refine ⟨⟨α, hαmem⟩, ⟨β, hβmem⟩, RelIso.ext fun w ↦ ?_⟩
-    have hgl₁ : gluingInl φ₁ (γ₁ w).1 = gluingInr φ₁ (γ₂ (g₁ w)).1 := by
+    have hgl₁ : gluingInl φ₁ (γ₁ w).val = gluingInr φ₁ (γ₂ (g₁ w)).val := by
       have h := gluingInl_apply_eq_gluingInr φ₁ (γ₁ w)
       simp only [φ₁, gluingIso_apply, RelIso.symm_apply_apply] at h; exact h
     obtain ⟨ha', hb', hφ₂⟩ := (gluingInl_eq_gluingInr_iff φ₂).mp
       ((hαspec _).trans ((congrArg ψ hgl₁).trans (hβspec _).symm))
     apply γ₂.injective
-    have hsub₁ : (⟨α (γ₁ w).1, ha'⟩ : S₁) = A.setStabilizerRestrict S₁ ⟨α, hαmem⟩ (γ₁ w) :=
+    have hsub₁ : (⟨α (γ₁ w).val, ha'⟩ : S₁) = A.setStabilizerRestrict S₁ ⟨α, hαmem⟩ (γ₁ w) :=
       Subtype.ext rfl
-    have hsub₂ : (⟨β (γ₂ (g₁ w)).1, hb'⟩ : S₂) =
+    have hsub₂ : (⟨β (γ₂ (g₁ w)).val, hb'⟩ : S₂) =
         B.setStabilizerRestrict S₂ ⟨β, hβmem⟩ (γ₂ (g₁ w)) := Subtype.ext rfl
     rw [hsub₁, hsub₂] at hφ₂
     simpa [φ₂, RelIso.mul_apply, isoConj_apply] using hφ₂
@@ -854,7 +861,7 @@ theorem natCard_aut_completeGraph_fin_two :
 def triangleHandleIso :
     (⊤ : SimpleGraph (Fin 2)) ≃g (⊤ : SimpleGraph (Fin 3)).induce ({0, 1} : Set (Fin 3)) where
   toFun | 0 => ⟨0, by simp⟩ | 1 => ⟨1, by simp⟩
-  invFun x := if x.1 = 0 then 0 else 1
+  invFun x := if x.val = 0 then 0 else 1
   left_inv i := by fin_cases i <;> rfl
   right_inv := by
     rintro ⟨x, hx⟩; simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
@@ -928,7 +935,7 @@ def pathThreeGraph : SimpleGraph (Fin 3) where
 def pathThreeHandleIso :
     (⊤ : SimpleGraph (Fin 2)) ≃g pathThreeGraph.induce ({0, 1} : Set (Fin 3)) where
   toFun | 0 => ⟨0, by simp⟩ | 1 => ⟨1, by simp⟩
-  invFun x := if x.1 = 0 then 0 else 1
+  invFun x := if x.val = 0 then 0 else 1
   left_inv i := by fin_cases i <;> rfl
   right_inv := by
     rintro ⟨x, hx⟩; simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
@@ -962,9 +969,9 @@ theorem stabilizerImage_pathThreeHandleIso_eq_bot : stabilizerImage pathThreeHan
     exact hm.resolve_right fun h1 ↦ absurd (α.injective (h1.trans hα1.symm)) (by decide)
   refine RelIso.ext fun w ↦ ?_
   fin_cases w
-  · have hc0 := hcomm 0; change (pathThreeHandleIso (h 0)).1 = α 0 at hc0; rw [hα0] at hc0
+  · have hc0 := hcomm 0; change (pathThreeHandleIso (h 0)).val = α 0 at hc0; rw [hα0] at hc0
     exact pathThreeHandleIso.injective (Subtype.ext hc0)
-  · have hc1 := hcomm 1; change (pathThreeHandleIso (h 1)).1 = α 1 at hc1; rw [hα1] at hc1
+  · have hc1 := hcomm 1; change (pathThreeHandleIso (h 1)).val = α 1 at hc1; rw [hα1] at hc1
     exact pathThreeHandleIso.injective (Subtype.ext hc1)
 
 /-- Negative witness for `GluingEquiv`: the identity gluing (`K_{1,3}`) and swap gluing (`P_4`) of

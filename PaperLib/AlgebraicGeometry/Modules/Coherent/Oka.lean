@@ -260,11 +260,11 @@ theorem Modules.tilde_finsupp_nat_quasicoherent_not_isFiniteType (R : Type u) [C
     rintro ⟨s, hs⟩
     obtain ⟨i, hi⟩ := Infinite.exists_notMem_finset (s.biUnion Finsupp.support)
     have hvan : ∀ v ∈ (s : Set (ℕ →₀ R)),
-        (Finsupp.lapply (R := R) (M := R) i) v = 0 := fun v hv ↦ by
+        (FunLike.evalLinearMap R (ℕ →₀ R) i) v = 0 := fun v hv ↦ by
       by_contra hne
       exact hi (Finset.mem_biUnion.mpr ⟨v, hv, Finsupp.mem_support_iff.mpr hne⟩)
     have hker : (⊤ : Submodule R (ℕ →₀ R)) ≤
-        LinearMap.ker (Finsupp.lapply (R := R) (M := R) i) := by
+        LinearMap.ker (FunLike.evalLinearMap R (ℕ →₀ R) i) := by
       rw [← hs, Submodule.span_le]
       exact hvan
     have h10 : (1 : R) = 0 := by

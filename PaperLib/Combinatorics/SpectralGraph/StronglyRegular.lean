@@ -5,26 +5,30 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Combinatorics.SpectralGraph.SpectralProjection
-public import PaperLib.Combinatorics.SpectralGraph.ThreeEigenvalues
 public import Mathlib.Combinatorics.SimpleGraph.StronglyRegular
+public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 
 import PaperLib.Combinatorics.DistanceRegular.EdgeRegular
+import Mathlib.Analysis.InnerProductSpace.GramMatrix
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 
 /-!
 # Spectral Theory and Euclidean Representations of Strongly Regular Graphs
 
 Spectral theory, orthogonal spectral projections, cosine sequences, and canonical unit-vector
 Euclidean representations of strongly regular graphs on top of Mathlib's `SimpleGraph.IsSRGWith`,
-`PaperLib.Combinatorics.SpectralGraph.SpectralProjection`, and
-`PaperLib.Combinatorics.SpectralGraph.ThreeEigenvalues`:
+TauCeti's `SimpleGraph.adjSpectrum` / `SimpleGraph.adjEigenvalues`
+(`TauCeti.Combinatorics.SimpleGraph.Spectrum`, `TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic`),
+and `PaperLib.Combinatorics.SpectralGraph.SpectralProjection`:
 
-1. **Matrix identities, connectedness, and parameter bounds**: `A * J = J * A = k • J`,
+1. **Matrix identities, connectedness, and parameter bounds**:
    `A ^ 2 + (μ - ℓ) • A + (μ - k) • 1 = μ • J`; when `0 < μ` and `k + 1 < n`, `G` is connected and
    non-complete with `0 < k`, `ℓ + 1 < k`, `μ ≤ k`, and strictly positive discriminant
    `srgDiscriminant k ℓ μ = (ℓ - μ) ^ 2 + 4 * (k - μ) = (ℓ - μ + 2) ^ 2 + 4 * (k - ℓ - 1) > 0`.
-2. **Exact eigenvalues and multiplicities**: `G.HasThreeEigenvalues k r s` with `s < r < k`,
-   multiplicity sum `1 + f + g = n`, trace identity `k + f * r + g * s = 0`, closed-form
-   multiplicities, and `Module.finrank ℝ (G.adjEuclideanEigenspace θ) = G.eigenvalueMultiplicity θ`.
+2. **Exact eigenvalues and multiplicities**: `G.adjSpectrum` has support `{k, r, s}` with
+   `s < r < k`, principal multiplicity `G.adjSpectrum.count k = 1`, multiplicity sum
+   `1 + f + g = n`, trace identity `k + f * r + g * s = 0`, closed-form multiplicities, and
+   `Module.finrank ℝ (G.adjEuclideanEigenspace θ) = G.adjSpectrum.count θ`.
 3. **Explicit spectral projections and Euclidean representations**:
    `E_k = (1 / n) • J`, `E_θ = (1 / (θ - θ')) • (A - θ' • 1 - ((k - θ') / n) • J)`, distance-only
    entry formulas, canonical unit-vector representation `G.srgRep θ`, cosine sequence `(1, θ / k,
@@ -34,22 +38,23 @@ Euclidean representations of strongly regular graphs on top of Mathlib's `Simple
 
 ## Main declarations
 
-- `SimpleGraph.IsSRGWith.adjMatrix_mul_allOnes`, `SimpleGraph.IsSRGWith.allOnes_mul_adjMatrix`,
-  `SimpleGraph.IsSRGWith.adjMatrix_sq_add_smul_adjMatrix`, `SimpleGraph.IsSRGWith.ne_top`,
+- `SimpleGraph.IsSRGWith.adjMatrix_sq_add_smul_adjMatrix`, `SimpleGraph.IsSRGWith.ne_top`,
   `SimpleGraph.IsSRGWith.connected`, `SimpleGraph.IsSRGWith.k_pos`,
   `SimpleGraph.IsSRGWith.add_one_lt_k`, `SimpleGraph.IsSRGWith.μ_le_k`,
   `SimpleGraph.IsSRGWith.param_eq_real`.
 - `SimpleGraph.srgDiscriminant`, `SimpleGraph.srgEigPos`, `SimpleGraph.srgEigNeg`,
   `SimpleGraph.IsSRGWith.srgDiscriminant_pos`, `SimpleGraph.IsSRGWith.srgEigNeg_lt_srgEigPos`,
-  `SimpleGraph.IsSRGWith.srgEigPos_lt_k`, `SimpleGraph.IsSRGWith.hasThreeEigenvalues`,
-  `SimpleGraph.IsSRGWith.eigenvalueMultiplicity_k`,
-  `SimpleGraph.IsSRGWith.sum_eigenvalueMultiplicity`,
-  `SimpleGraph.IsSRGWith.trace_eigenvalueMultiplicity_eq`,
-  `SimpleGraph.IsSRGWith.eigenvalueMultiplicity_srgEigPos_eq_div`,
-  `SimpleGraph.IsSRGWith.eigenvalueMultiplicity_srgEigPos_eq`,
-  `SimpleGraph.IsSRGWith.eigenvalueMultiplicity_srgEigNeg_eq_div`,
-  `SimpleGraph.IsSRGWith.eigenvalueMultiplicity_srgEigNeg_eq`,
-  `SimpleGraph.finrank_adjEuclideanEigenspace_eq_eigenvalueMultiplicity`.
+  `SimpleGraph.IsSRGWith.srgEigPos_lt_k`, `SimpleGraph.IsSRGWith.count_adjSpectrum_k`,
+  `SimpleGraph.IsSRGWith.adjSpectrum_eq`, `SimpleGraph.IsSRGWith.sum_count_adjSpectrum`,
+  `SimpleGraph.IsSRGWith.trace_count_adjSpectrum_eq`,
+  `SimpleGraph.IsSRGWith.count_adjSpectrum_srgEigPos_eq_div`,
+  `SimpleGraph.IsSRGWith.count_adjSpectrum_srgEigPos_eq`,
+  `SimpleGraph.IsSRGWith.count_adjSpectrum_srgEigNeg_eq_div`,
+  `SimpleGraph.IsSRGWith.count_adjSpectrum_srgEigNeg_eq`,
+  `SimpleGraph.IsSRGWith.count_adjSpectrum_srgEigPos_pos`,
+  `SimpleGraph.IsSRGWith.count_adjSpectrum_srgEigNeg_pos`,
+  `SimpleGraph.IsSRGWith.mem_adjSpectrum_iff`,
+  `SimpleGraph.finrank_adjEuclideanEigenspace_eq_count_adjSpectrum`.
 - `SimpleGraph.IsSRGWith.spectralProj_k`, `SimpleGraph.IsSRGWith.spectralProj_eq`,
   `SimpleGraph.IsSRGWith.spectralProj_diag`, `SimpleGraph.IsSRGWith.spectralProj_diag_pos`,
   `SimpleGraph.IsSRGWith.spectralProj_apply_of_adj`,
@@ -62,12 +67,17 @@ Euclidean representations of strongly regular graphs on top of Mathlib's `Simple
   `SimpleGraph.IsSRGWith.span_range_srgRep`, `SimpleGraph.sum_neighborFinset_srgRep`,
   `SimpleGraph.posSemidef_gram_srgRep`, `SimpleGraph.rank_gram_srgRep_le`.
 - `SimpleGraph.srgEigPos_two_zero_two`, `SimpleGraph.srgEigNeg_two_zero_two`,
-  `SimpleGraph.hasThreeEigenvalues_cycleGraph_four`,
-  `SimpleGraph.eigenvalueMultiplicity_cycleGraph_four_zero`,
-  `SimpleGraph.eigenvalueMultiplicity_cycleGraph_four_neg_two`,
-  `SimpleGraph.isSRGWith_cycleGraph_five`, `SimpleGraph.hasThreeEigenvalues_cycleGraph_five`,
-  `SimpleGraph.eigenvalueMultiplicity_cycleGraph_five_pos`,
-  `SimpleGraph.eigenvalueMultiplicity_cycleGraph_five_neg`.
+  `SimpleGraph.adjSpectrum_cycleGraph_four`,
+  `SimpleGraph.count_adjSpectrum_cycleGraph_four_zero`,
+  `SimpleGraph.count_adjSpectrum_cycleGraph_four_neg_two`,
+  `SimpleGraph.isSRGWith_cycleGraph_five`, `SimpleGraph.adjSpectrum_cycleGraph_five`,
+  `SimpleGraph.count_adjSpectrum_cycleGraph_five_pos`,
+  `SimpleGraph.count_adjSpectrum_cycleGraph_five_neg`.
+
+## References
+
+* Valentino Smaldore, *Bent functions and strongly regular graphs*, arXiv:2212.11325 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,34 +96,6 @@ private lemma exists_nonadj_of_ne_top {V : Type*} {G : SimpleGraph V} (hntop : G
 section MatrixAndConnectedness
 
 variable {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj] {n k ℓ μ : ℕ}
-
-/-- For a strongly regular graph `G` of valency `k`, multiplying the adjacency matrix on the right
-by the all-ones matrix scales it by `k`. -/
-theorem IsSRGWith.adjMatrix_mul_allOnes (R : Type*) [Semiring R] (hG : G.IsSRGWith n k ℓ μ) :
-    G.adjMatrix R * Matrix.of (fun _ _ ↦ (1 : R)) = (k : R) • Matrix.of (fun _ _ ↦ (1 : R)) := by
-  ext u v
-  rw [Matrix.mul_apply, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul, mul_one]
-  have hterm : ∀ w : V, G.adjMatrix R u w * Matrix.of (fun _ _ ↦ (1 : R)) w v =
-      if G.Adj u w then (1 : R) else 0 := fun w ↦ by
-    by_cases hw : G.Adj u w <;> simp [adjMatrix_apply, hw]
-  simp_rw [hterm, Finset.sum_boole]
-  have hcard : (Finset.univ.filter fun w ↦ G.Adj u w).card = k := by
-    simpa [← G.card_neighborFinset_eq_degree, neighborFinset_def] using hG.regular u
-  rw [hcard]
-
-/-- For a strongly regular graph `G` of valency `k`, multiplying the all-ones matrix on the right
-by the adjacency matrix scales it by `k`. -/
-theorem IsSRGWith.allOnes_mul_adjMatrix (R : Type*) [Semiring R] (hG : G.IsSRGWith n k ℓ μ) :
-    Matrix.of (fun _ _ ↦ (1 : R)) * G.adjMatrix R = (k : R) • Matrix.of (fun _ _ ↦ (1 : R)) := by
-  ext u v
-  rw [Matrix.mul_apply, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul, mul_one]
-  have hterm : ∀ w : V, Matrix.of (fun _ _ ↦ (1 : R)) u w * G.adjMatrix R w v =
-      if G.Adj v w then (1 : R) else 0 := fun w ↦ by
-    by_cases hw : G.Adj v w <;> simp [adjMatrix_apply, adj_comm, hw]
-  simp_rw [hterm, Finset.sum_boole]
-  have hcard : (Finset.univ.filter fun w ↦ G.Adj v w).card = k := by
-    simpa [← G.card_neighborFinset_eq_degree, neighborFinset_def] using hG.regular v
-  rw [hcard]
 
 /-- The quadratic adjacency matrix identity of a strongly regular graph with parameters
 `(n, k, ℓ, μ)` over any ring `R`:
@@ -299,140 +281,249 @@ theorem IsSRGWith.srgEigNeg_lt_srgEigPos (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 
     rw [srgEigPos_sub_srgEigNeg]; exact Real.sqrt_pos.mpr (hG.srgDiscriminant_pos hμ hkn)
   linarith
 
+/-- For a strongly regular graph with `0 < μ` and `k + 1 < n`, `srgEigPos k ℓ μ < (k : ℝ)`. -/
+theorem IsSRGWith.srgEigPos_lt_k (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ) (hkn : k + 1 < n) :
+    srgEigPos k ℓ μ < (k : ℝ) := by
+  have hlk : (ℓ : ℝ) + 1 < (k : ℝ) := by exact_mod_cast hG.add_one_lt_k hμ hkn
+  have hk : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr (hG.k_pos hμ hkn)
+  have hμR : (0 : ℝ) < (μ : ℝ) := Nat.cast_pos.mpr hμ
+  have hrhs_pos : 0 < 2 * (k : ℝ) - (ℓ : ℝ) + (μ : ℝ) := by linarith
+  have hlt : srgDiscriminant k ℓ μ < (2 * (k : ℝ) - (ℓ : ℝ) + (μ : ℝ)) ^ 2 := by
+    rw [srgDiscriminant_def]
+    nlinarith
+  have hsqrt : Real.sqrt (srgDiscriminant k ℓ μ) < 2 * (k : ℝ) - (ℓ : ℝ) + (μ : ℝ) :=
+    (Real.sqrt_lt' hrhs_pos).mpr hlt
+  rw [srgEigPos_def]
+  linarith
+
+private lemma IsSRGWith.srgEigPos_nonneg_aux (hG : G.IsSRGWith n k ℓ μ) (hkn : k + 1 < n) :
+    0 ≤ srgEigPos k ℓ μ := by
+  have hμk : (μ : ℝ) ≤ (k : ℝ) := by exact_mod_cast hG.μ_le_k hkn
+  have hle : ((ℓ : ℝ) - (μ : ℝ)) ^ 2 ≤ srgDiscriminant k ℓ μ := by
+    rw [srgDiscriminant_def]; linarith
+  have habs : |(ℓ : ℝ) - (μ : ℝ)| ≤ Real.sqrt (srgDiscriminant k ℓ μ) := by
+    rw [← Real.sqrt_sq_eq_abs]; exact Real.sqrt_le_sqrt hle
+  rw [srgEigPos_def]
+  linarith [neg_le_abs ((ℓ : ℝ) - (μ : ℝ))]
+
+private lemma IsSRGWith.srgEigNeg_lt_neg_one_aux (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ)
+    (hkn : k + 1 < n) :
+    srgEigNeg k ℓ μ < -1 := by
+  have hlk : (ℓ : ℝ) + 1 < (k : ℝ) := by exact_mod_cast hG.add_one_lt_k hμ hkn
+  have hlt : ((ℓ : ℝ) - (μ : ℝ) + 2) ^ 2 < srgDiscriminant k ℓ μ := by
+    rw [srgDiscriminant_eq_sq_add]; linarith
+  have hpos : 0 < Real.sqrt (srgDiscriminant k ℓ μ) :=
+    Real.sqrt_pos.mpr (hG.srgDiscriminant_pos hμ hkn)
+  have habs : |(ℓ : ℝ) - (μ : ℝ) + 2| < Real.sqrt (srgDiscriminant k ℓ μ) := by
+    rw [← Real.sqrt_sq_eq_abs]
+    exact Real.sqrt_lt_sqrt (sq_nonneg _) hlt
+  rw [srgEigNeg_def]
+  linarith [le_abs_self ((ℓ : ℝ) - (μ : ℝ) + 2)]
+
 end NoDecidableEq
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
-/-- The geometric multiplicity `Module.finrank ℝ (G.adjEuclideanEigenspace θ)` equals the algebraic
-multiplicity `G.eigenvalueMultiplicity θ`. -/
-theorem finrank_adjEuclideanEigenspace_eq_eigenvalueMultiplicity (G : SimpleGraph V)
+/-- The geometric multiplicity `Module.finrank ℝ (G.adjEuclideanEigenspace θ)` equals the
+multiplicity `G.adjSpectrum.count θ` in TauCeti's `SimpleGraph.adjSpectrum`. -/
+theorem finrank_adjEuclideanEigenspace_eq_count_adjSpectrum (G : SimpleGraph V)
     [DecidableRel G.Adj] (θ : ℝ) :
-    Module.finrank ℝ (G.adjEuclideanEigenspace θ) = G.eigenvalueMultiplicity θ := by
-  rw [G.finrank_adjEuclideanEigenspace_eq_count_roots, eigenvalueMultiplicity_def,
-    spectrumMultiset_def]
+    Module.finrank ℝ (G.adjEuclideanEigenspace θ) = G.adjSpectrum.count θ := by
+  rw [G.finrank_adjEuclideanEigenspace_eq_count_roots, G.adjSpectrum_eq_roots_charpoly]
 
 variable {G : SimpleGraph V} [DecidableRel G.Adj] {n k ℓ μ : ℕ}
 
-/-- **Spectrum of a strongly regular graph**: if `G.IsSRGWith n k ℓ μ` with `0 < μ` and
-`k + 1 < n`, then `G` is a connected graph with three distinct eigenvalues
-`k > srgEigPos k ℓ μ > srgEigNeg k ℓ μ`. -/
-theorem IsSRGWith.hasThreeEigenvalues (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ) (hkn : k + 1 < n) :
-    G.HasThreeEigenvalues (k : ℝ) (srgEigPos k ℓ μ) (srgEigNeg k ℓ μ) := by
-  have hconn := hG.connected hμ hkn
-  have hntop := hG.ne_top hkn
-  have hΔ := hG.srgDiscriminant_pos hμ hkn
-  have hsr := hG.srgEigNeg_lt_srgEigPos hμ hkn
-  let α : V → ℝ := Function.const V (Real.sqrt (μ : ℝ))
-  have hμ_pos : (0 : ℝ) < (μ : ℝ) := Nat.cast_pos.mpr hμ
-  have hα_pos : ∀ x : V, 0 < α x := fun _ ↦ Real.sqrt_pos.mpr hμ_pos
-  have hquad : (G.adjMatrix ℝ) ^ 2 - (srgEigPos k ℓ μ + srgEigNeg k ℓ μ) • G.adjMatrix ℝ +
-      (srgEigPos k ℓ μ * srgEigNeg k ℓ μ) • 1 = Matrix.vecMulVec α α := by
-    rw [srgEigPos_add_srgEigNeg, srgEigPos_mul_srgEigNeg hΔ.le]
+private lemma IsSRGWith.adjMatrix_cubic_eq_zero (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ)
+    (hkn : k + 1 < n) :
+    (G.adjMatrix ℝ - (k : ℝ) • 1) *
+        ((G.adjMatrix ℝ - srgEigPos k ℓ μ • 1) * (G.adjMatrix ℝ - srgEigNeg k ℓ μ • 1)) = 0 := by
+  have hΔ := (hG.srgDiscriminant_pos hμ hkn).le
+  have hquad : (G.adjMatrix ℝ - srgEigPos k ℓ μ • 1) *
+      (G.adjMatrix ℝ - srgEigNeg k ℓ μ • 1) = (μ : ℝ) • Matrix.of (fun _ _ ↦ (1 : ℝ)) := by
     have hmat := hG.adjMatrix_sq_add_smul_adjMatrix ℝ
-    have hvec : Matrix.vecMulVec α α = (μ : ℝ) • Matrix.of (fun _ _ ↦ (1 : ℝ)) := by
+    have hsum := srgEigPos_add_srgEigNeg k ℓ μ
+    have hmul := srgEigPos_mul_srgEigNeg hΔ
+    have hleft : (G.adjMatrix ℝ - srgEigPos k ℓ μ • 1) *
+        (G.adjMatrix ℝ - srgEigNeg k ℓ μ • 1) =
+        (G.adjMatrix ℝ) ^ 2 + ((μ : ℝ) - (ℓ : ℝ)) • G.adjMatrix ℝ + ((μ : ℝ) - (k : ℝ)) • 1 := by
+      simp only [sub_mul, mul_sub, Matrix.mul_smul, Matrix.smul_mul, mul_one, one_mul, smul_smul,
+        ← sq]
       ext u v
-      simp only [Matrix.vecMulVec_apply, α, Function.const_apply, Matrix.smul_apply,
-        Matrix.of_apply, smul_eq_mul, mul_one, Real.mul_self_sqrt hμ_pos.le]
-    rw [hvec, ← hmat]
-    ext u v
-    simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
-    ring
-  obtain ⟨θ₀, hthree, hα_eig, _⟩ :=
-    hasThreeEigenvalues_of_rank_one hconn hntop hsr hα_pos hquad
-  obtain ⟨x₀⟩ := hconn.nonempty
-  have hreg_eig : G.adjMatrix ℝ *ᵥ α = (k : ℝ) • α := by
-    ext x
-    simp [α, hG.regular x]
-  have hθ₀ : θ₀ = (k : ℝ) := by
-    have hx := congrFun (hα_eig.symm.trans hreg_eig) x₀
-    simp only [Pi.smul_apply, smul_eq_mul] at hx
-    exact mul_right_cancel₀ (hα_pos x₀).ne' hx
-  rwa [hθ₀] at hthree
+      simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
+      linear_combination -(G.adjMatrix ℝ u v) * hsum + (1 : Matrix V V ℝ) u v * hmul
+    rw [hleft, hmat]
+  rw [hquad, Matrix.mul_smul, hG.regular.adjMatrix_sub_smul_one_mul_of_one, smul_zero]
 
-omit [DecidableEq V] in
-/-- For a strongly regular graph with `0 < μ` and `k + 1 < n`, `srgEigPos k ℓ μ < (k : ℝ)`. -/
-theorem IsSRGWith.srgEigPos_lt_k (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ) (hkn : k + 1 < n) :
-    srgEigPos k ℓ μ < (k : ℝ) := by
-  classical
-  exact (hG.hasThreeEigenvalues hμ hkn).lt_right
+private lemma IsSRGWith.mem_adjSpectrum_imp (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ)
+    (hkn : k + 1 < n) {θ : ℝ} (hθ : θ ∈ G.adjSpectrum) :
+    θ = (k : ℝ) ∨ θ = srgEigPos k ℓ μ ∨ θ = srgEigNeg k ℓ μ := by
+  have : Nonempty V := (hG.connected hμ hkn).nonempty
+  rw [G.mem_adjSpectrum_iff] at hθ
+  let p : Polynomial ℝ :=
+    (Polynomial.X - Polynomial.C (k : ℝ)) *
+      ((Polynomial.X - Polynomial.C (srgEigPos k ℓ μ)) *
+        (Polynomial.X - Polynomial.C (srgEigNeg k ℓ μ)))
+  have hp : Polynomial.aeval (G.adjMatrix ℝ) p = 0 := by
+    simpa only [p, map_mul, map_sub, Polynomial.aeval_X, Polynomial.aeval_C,
+      Algebra.algebraMap_eq_smul_one] using hG.adjMatrix_cubic_eq_zero hμ hkn
+  have h0 := spectrum.subset_polynomial_aeval (G.adjMatrix ℝ) p ⟨θ, hθ, rfl⟩
+  rw [hp, spectrum.zero_eq, Set.mem_singleton_iff] at h0
+  simp only [p, Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C,
+    mul_eq_zero, sub_eq_zero] at h0
+  exact h0
 
 /-- The principal eigenvalue `k` of a strongly regular graph with `0 < μ` and `k + 1 < n` has
-multiplicity `1`. -/
-theorem IsSRGWith.eigenvalueMultiplicity_k (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ)
-    (hkn : k + 1 < n) :
-    G.eigenvalueMultiplicity (k : ℝ) = 1 :=
-  (hG.hasThreeEigenvalues hμ hkn).eigenvalueMultiplicity_θ₀
+multiplicity `1` in `G.adjSpectrum`. -/
+theorem IsSRGWith.count_adjSpectrum_k (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ) (hkn : k + 1 < n) :
+    G.adjSpectrum.count (k : ℝ) = 1 := by
+  have hcount : G.adjSpectrum.count (k : ℝ) =
+      (Finset.univ.filter fun i ↦ G.adjEigenvalues i = (k : ℝ)).card := by
+    rw [G.adjSpectrum_def, Multiset.count_map]
+    simp_rw [eq_comm (a := (k : ℝ))]
+    rw [← Finset.filter_val, Finset.card_val]
+  rw [hcount, G.card_adjEigenvalues_eq_degree hG.regular,
+    G.card_connectedComponent_eq_one_iff.mpr (hG.connected hμ hkn)]
+
+/-- Exact multiset decomposition of `G.adjSpectrum` for a strongly regular graph with `0 < μ` and
+`k + 1 < n`. -/
+theorem IsSRGWith.adjSpectrum_eq (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ) (hkn : k + 1 < n) :
+    G.adjSpectrum =
+      Multiset.replicate 1 (k : ℝ) +
+        Multiset.replicate (G.adjSpectrum.count (srgEigPos k ℓ μ)) (srgEigPos k ℓ μ) +
+        Multiset.replicate (G.adjSpectrum.count (srgEigNeg k ℓ μ)) (srgEigNeg k ℓ μ) := by
+  have hsr := hG.srgEigNeg_lt_srgEigPos hμ hkn
+  have hrk := hG.srgEigPos_lt_k hμ hkn
+  have hkr : (k : ℝ) ≠ srgEigPos k ℓ μ := hrk.ne'
+  have hks : (k : ℝ) ≠ srgEigNeg k ℓ μ := (hsr.trans hrk).ne'
+  have hrs : srgEigPos k ℓ μ ≠ srgEigNeg k ℓ μ := hsr.ne'
+  ext θ
+  simp only [Multiset.count_add, Multiset.count_replicate]
+  by_cases h1 : θ = (k : ℝ)
+  · subst h1; simp [hG.count_adjSpectrum_k hμ hkn, hkr.symm, hks.symm]
+  · by_cases h2 : θ = srgEigPos k ℓ μ
+    · subst h2; simp [hkr, hrs.symm]
+    · by_cases h3 : θ = srgEigNeg k ℓ μ
+      · subst h3; simp [hks, hrs]
+      · have hnot : θ ∉ G.adjSpectrum := fun hm ↦ by
+          rcases hG.mem_adjSpectrum_imp hμ hkn hm with rfl | rfl | rfl <;> contradiction
+        simp [Multiset.count_eq_zero.mpr hnot, Ne.symm h1, Ne.symm h2, Ne.symm h3]
 
 /-- The multiplicities `1`, `f`, and `g` of `k`, `r`, and `s` sum to `n`. -/
-theorem IsSRGWith.sum_eigenvalueMultiplicity (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ)
+theorem IsSRGWith.sum_count_adjSpectrum (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ)
     (hkn : k + 1 < n) :
-    1 + G.eigenvalueMultiplicity (srgEigPos k ℓ μ) +
-      G.eigenvalueMultiplicity (srgEigNeg k ℓ μ) = n := by
-  simpa [hG.card] using (hG.hasThreeEigenvalues hμ hkn).sum_eigenvalueMultiplicity
+    1 + G.adjSpectrum.count (srgEigPos k ℓ μ) + G.adjSpectrum.count (srgEigNeg k ℓ μ) = n := by
+  have hcard := congrArg Multiset.card (hG.adjSpectrum_eq hμ hkn)
+  simp only [G.card_adjSpectrum, hG.card, Multiset.card_add, Multiset.card_replicate] at hcard
+  exact hcard.symm
 
 /-- The trace identity `k + f * r + g * s = 0` for a strongly regular graph with `0 < μ` and
 `k + 1 < n`. -/
-theorem IsSRGWith.trace_eigenvalueMultiplicity_eq (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ)
+theorem IsSRGWith.trace_count_adjSpectrum_eq (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ)
     (hkn : k + 1 < n) :
-    (k : ℝ) + (G.eigenvalueMultiplicity (srgEigPos k ℓ μ) : ℝ) * srgEigPos k ℓ μ +
-      (G.eigenvalueMultiplicity (srgEigNeg k ℓ μ) : ℝ) * srgEigNeg k ℓ μ = 0 :=
-  (hG.hasThreeEigenvalues hμ hkn).trace_eq
+    (k : ℝ) + (G.adjSpectrum.count (srgEigPos k ℓ μ) : ℝ) * srgEigPos k ℓ μ +
+      (G.adjSpectrum.count (srgEigNeg k ℓ μ) : ℝ) * srgEigNeg k ℓ μ = 0 := by
+  have hsum := congrArg Multiset.sum (hG.adjSpectrum_eq hμ hkn)
+  have h0 : G.adjSpectrum.sum = 0 := by
+    rw [G.adjSpectrum_def]
+    exact G.sum_adjEigenvalues
+  simp only [h0, Multiset.sum_add, Multiset.sum_replicate, nsmul_eq_mul, Nat.cast_one,
+    one_mul] at hsum
+  exact hsum.symm
 
 /-- Multiplicity of `r = srgEigPos k ℓ μ` in terms of `r` and `s`:
 `f = ((n - 1) * (-s) - k) / (r - s)`. -/
-theorem IsSRGWith.eigenvalueMultiplicity_srgEigPos_eq_div (hG : G.IsSRGWith n k ℓ μ)
+theorem IsSRGWith.count_adjSpectrum_srgEigPos_eq_div (hG : G.IsSRGWith n k ℓ μ)
     (hμ : 0 < μ) (hkn : k + 1 < n) :
-    (G.eigenvalueMultiplicity (srgEigPos k ℓ μ) : ℝ) =
+    (G.adjSpectrum.count (srgEigPos k ℓ μ) : ℝ) =
       (((n : ℝ) - 1) * (-srgEigNeg k ℓ μ) - (k : ℝ)) /
         (srgEigPos k ℓ μ - srgEigNeg k ℓ μ) := by
   have hdiff : srgEigPos k ℓ μ - srgEigNeg k ℓ μ ≠ 0 :=
     sub_ne_zero.mpr (hG.srgEigNeg_lt_srgEigPos hμ hkn).ne'
-  have hsum : (1 : ℝ) + (G.eigenvalueMultiplicity (srgEigPos k ℓ μ) : ℝ) +
-      (G.eigenvalueMultiplicity (srgEigNeg k ℓ μ) : ℝ) = (n : ℝ) := by
-    exact_mod_cast hG.sum_eigenvalueMultiplicity hμ hkn
-  have htr := hG.trace_eigenvalueMultiplicity_eq hμ hkn
+  have hsum : (1 : ℝ) + (G.adjSpectrum.count (srgEigPos k ℓ μ) : ℝ) +
+      (G.adjSpectrum.count (srgEigNeg k ℓ μ) : ℝ) = (n : ℝ) := by
+    exact_mod_cast hG.sum_count_adjSpectrum hμ hkn
+  have htr := hG.trace_count_adjSpectrum_eq hμ hkn
   rw [eq_div_iff hdiff]; linear_combination htr - srgEigNeg k ℓ μ * hsum
 
 /-- Explicit closed-form multiplicity of `r = srgEigPos k ℓ μ`:
 `f = (1 / 2) * ((n - 1) - (2 * k + (n - 1) * (ℓ - μ)) / √Δ)`. -/
-theorem IsSRGWith.eigenvalueMultiplicity_srgEigPos_eq (hG : G.IsSRGWith n k ℓ μ)
+theorem IsSRGWith.count_adjSpectrum_srgEigPos_eq (hG : G.IsSRGWith n k ℓ μ)
     (hμ : 0 < μ) (hkn : k + 1 < n) :
-    (G.eigenvalueMultiplicity (srgEigPos k ℓ μ) : ℝ) =
+    (G.adjSpectrum.count (srgEigPos k ℓ μ) : ℝ) =
       1 / 2 * (((n : ℝ) - 1) -
         (2 * (k : ℝ) + ((n : ℝ) - 1) * ((ℓ : ℝ) - (μ : ℝ))) /
           Real.sqrt (srgDiscriminant k ℓ μ)) := by
   have hsqrt : Real.sqrt (srgDiscriminant k ℓ μ) ≠ 0 :=
     (Real.sqrt_pos.mpr (hG.srgDiscriminant_pos hμ hkn)).ne'
-  rw [hG.eigenvalueMultiplicity_srgEigPos_eq_div hμ hkn, srgEigPos_sub_srgEigNeg, srgEigNeg_def]
+  rw [hG.count_adjSpectrum_srgEigPos_eq_div hμ hkn, srgEigPos_sub_srgEigNeg, srgEigNeg_def]
   field_simp [hsqrt]; ring
 
 /-- Multiplicity of `s = srgEigNeg k ℓ μ` in terms of `r` and `s`:
 `g = ((n - 1) * r + k) / (r - s)`. -/
-theorem IsSRGWith.eigenvalueMultiplicity_srgEigNeg_eq_div (hG : G.IsSRGWith n k ℓ μ)
+theorem IsSRGWith.count_adjSpectrum_srgEigNeg_eq_div (hG : G.IsSRGWith n k ℓ μ)
     (hμ : 0 < μ) (hkn : k + 1 < n) :
-    (G.eigenvalueMultiplicity (srgEigNeg k ℓ μ) : ℝ) =
+    (G.adjSpectrum.count (srgEigNeg k ℓ μ) : ℝ) =
       (((n : ℝ) - 1) * srgEigPos k ℓ μ + (k : ℝ)) /
         (srgEigPos k ℓ μ - srgEigNeg k ℓ μ) := by
   have hdiff : srgEigPos k ℓ μ - srgEigNeg k ℓ μ ≠ 0 :=
     sub_ne_zero.mpr (hG.srgEigNeg_lt_srgEigPos hμ hkn).ne'
-  have hsum : (1 : ℝ) + (G.eigenvalueMultiplicity (srgEigPos k ℓ μ) : ℝ) +
-      (G.eigenvalueMultiplicity (srgEigNeg k ℓ μ) : ℝ) = (n : ℝ) := by
-    exact_mod_cast hG.sum_eigenvalueMultiplicity hμ hkn
-  have htr := hG.trace_eigenvalueMultiplicity_eq hμ hkn
+  have hsum : (1 : ℝ) + (G.adjSpectrum.count (srgEigPos k ℓ μ) : ℝ) +
+      (G.adjSpectrum.count (srgEigNeg k ℓ μ) : ℝ) = (n : ℝ) := by
+    exact_mod_cast hG.sum_count_adjSpectrum hμ hkn
+  have htr := hG.trace_count_adjSpectrum_eq hμ hkn
   rw [eq_div_iff hdiff]; linear_combination srgEigPos k ℓ μ * hsum - htr
 
 /-- Explicit closed-form multiplicity of `s = srgEigNeg k ℓ μ`:
 `g = (1 / 2) * ((n - 1) + (2 * k + (n - 1) * (ℓ - μ)) / √Δ)`. -/
-theorem IsSRGWith.eigenvalueMultiplicity_srgEigNeg_eq (hG : G.IsSRGWith n k ℓ μ)
+theorem IsSRGWith.count_adjSpectrum_srgEigNeg_eq (hG : G.IsSRGWith n k ℓ μ)
     (hμ : 0 < μ) (hkn : k + 1 < n) :
-    (G.eigenvalueMultiplicity (srgEigNeg k ℓ μ) : ℝ) =
+    (G.adjSpectrum.count (srgEigNeg k ℓ μ) : ℝ) =
       1 / 2 * (((n : ℝ) - 1) +
         (2 * (k : ℝ) + ((n : ℝ) - 1) * ((ℓ : ℝ) - (μ : ℝ))) /
           Real.sqrt (srgDiscriminant k ℓ μ)) := by
   have hsqrt : Real.sqrt (srgDiscriminant k ℓ μ) ≠ 0 :=
     (Real.sqrt_pos.mpr (hG.srgDiscriminant_pos hμ hkn)).ne'
-  rw [hG.eigenvalueMultiplicity_srgEigNeg_eq_div hμ hkn, srgEigPos_sub_srgEigNeg, srgEigPos_def]
+  rw [hG.count_adjSpectrum_srgEigNeg_eq_div hμ hkn, srgEigPos_sub_srgEigNeg, srgEigPos_def]
   field_simp [hsqrt]; ring
+
+/-- The larger non-principal eigenvalue `srgEigPos k ℓ μ` has strictly positive multiplicity. -/
+theorem IsSRGWith.count_adjSpectrum_srgEigPos_pos (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ)
+    (hkn : k + 1 < n) :
+    0 < G.adjSpectrum.count (srgEigPos k ℓ μ) := by
+  have hcast : (0 : ℝ) < (G.adjSpectrum.count (srgEigPos k ℓ μ) : ℝ) := by
+    rw [hG.count_adjSpectrum_srgEigPos_eq_div hμ hkn]
+    have hdiff : 0 < srgEigPos k ℓ μ - srgEigNeg k ℓ μ :=
+      sub_pos.mpr (hG.srgEigNeg_lt_srgEigPos hμ hkn)
+    have hs : srgEigNeg k ℓ μ < -1 := hG.srgEigNeg_lt_neg_one_aux hμ hkn
+    have hknR : (k : ℝ) + 1 < (n : ℝ) := by exact_mod_cast hkn
+    have hk : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr (hG.k_pos hμ hkn)
+    exact div_pos (by nlinarith) hdiff
+  exact_mod_cast hcast
+
+/-- The smaller non-principal eigenvalue `srgEigNeg k ℓ μ` has strictly positive multiplicity. -/
+theorem IsSRGWith.count_adjSpectrum_srgEigNeg_pos (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ)
+    (hkn : k + 1 < n) :
+    0 < G.adjSpectrum.count (srgEigNeg k ℓ μ) := by
+  have hcast : (0 : ℝ) < (G.adjSpectrum.count (srgEigNeg k ℓ μ) : ℝ) := by
+    rw [hG.count_adjSpectrum_srgEigNeg_eq_div hμ hkn]
+    have hdiff : 0 < srgEigPos k ℓ μ - srgEigNeg k ℓ μ :=
+      sub_pos.mpr (hG.srgEigNeg_lt_srgEigPos hμ hkn)
+    have hr : 0 ≤ srgEigPos k ℓ μ := hG.srgEigPos_nonneg_aux hkn
+    have hknR : (k : ℝ) + 1 < (n : ℝ) := by exact_mod_cast hkn
+    have hk : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr (hG.k_pos hμ hkn)
+    exact div_pos (by nlinarith) hdiff
+  exact_mod_cast hcast
+
+/-- Exact support of `G.adjSpectrum` for a strongly regular graph with `0 < μ` and `k + 1 < n`:
+`θ ∈ G.adjSpectrum ↔ θ = k ∨ θ = srgEigPos k ℓ μ ∨ θ = srgEigNeg k ℓ μ`. -/
+theorem IsSRGWith.mem_adjSpectrum_iff (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ) (hkn : k + 1 < n)
+    (θ : ℝ) :
+    θ ∈ G.adjSpectrum ↔ θ = (k : ℝ) ∨ θ = srgEigPos k ℓ μ ∨ θ = srgEigNeg k ℓ μ := by
+  refine ⟨hG.mem_adjSpectrum_imp hμ hkn, ?_⟩
+  rintro (rfl | rfl | rfl)
+  · exact Multiset.count_pos.mp (by rw [hG.count_adjSpectrum_k hμ hkn]; decide)
+  · exact Multiset.count_pos.mp (hG.count_adjSpectrum_srgEigPos_pos hμ hkn)
+  · exact Multiset.count_pos.mp (hG.count_adjSpectrum_srgEigNeg_pos hμ hkn)
 
 end SpectrumAndMultiplicities
 
@@ -442,25 +533,24 @@ section SpectralProjectionsAndRepresentations
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
-private lemma roots_toFinset_of_hasThreeEigenvalues {G : SimpleGraph V} [DecidableRel G.Adj]
-    {θ₀ θ₁ θ₂ : ℝ} (h : G.HasThreeEigenvalues θ₀ θ₁ θ₂) :
-    ((G.adjMatrix ℝ).charpoly).roots.toFinset = {θ₀, θ₁, θ₂} := by
-  rw [← G.spectrumMultiset_def]; ext θ
-  simp only [Multiset.mem_toFinset, Finset.mem_insert, Finset.mem_singleton]
-  exact ⟨h.mem_spectrum_imp θ, fun hθ ↦ by
-    rcases hθ with rfl | rfl | rfl <;> [exact h.mem_θ₀; exact h.mem_θ₁; exact h.mem_θ₂]⟩
-
 section SRGProjections
 
 variable {G : SimpleGraph V} [DecidableRel G.Adj] {n k ℓ μ : ℕ}
+
+private lemma IsSRGWith.roots_toFinset_eq (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ)
+    (hkn : k + 1 < n) :
+    ((G.adjMatrix ℝ).charpoly).roots.toFinset = {(k : ℝ), srgEigPos k ℓ μ, srgEigNeg k ℓ μ} := by
+  rw [← G.adjSpectrum_eq_roots_charpoly]
+  ext θ
+  simp [hG.mem_adjSpectrum_iff hμ hkn]
 
 /-- The principal spectral projection of a strongly regular graph with `0 < μ` and `k + 1 < n`
 equals `(1 / n) • J`. -/
 theorem IsSRGWith.spectralProj_k (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ) (hkn : k + 1 < n) :
     G.spectralProj (k : ℝ) = (1 / (n : ℝ)) • Matrix.of (fun _ _ ↦ (1 : ℝ)) := by
   have hcnt : ((G.adjMatrix ℝ).charpoly).roots.count (k : ℝ) = 1 := by
-    simpa [eigenvalueMultiplicity_def, spectrumMultiset_def] using
-      hG.eigenvalueMultiplicity_k hμ hkn
+    rw [← G.adjSpectrum_eq_roots_charpoly]
+    exact hG.count_adjSpectrum_k hμ hkn
   let ones : V → ℝ := Function.const V 1
   obtain ⟨x₀⟩ := (hG.connected hμ hkn).nonempty
   have hones_ne : ones ≠ 0 := fun h0 ↦ one_ne_zero (congrFun h0 x₀)
@@ -482,13 +572,14 @@ theorem IsSRGWith.spectralProj_eq (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ) (
       (1 / (θ - θ')) •
         (G.adjMatrix ℝ - θ' • (1 : Matrix V V ℝ) -
           (((k : ℝ) - θ') / (n : ℝ)) • Matrix.of (fun _ _ ↦ (1 : ℝ))) := by
-  have hthree := hG.hasThreeEigenvalues hμ hkn
-  have hkr : (k : ℝ) ≠ srgEigPos k ℓ μ := hthree.lt_right.ne'
-  have hks : (k : ℝ) ≠ srgEigNeg k ℓ μ := (hthree.lt_left.trans hthree.lt_right).ne'
-  have hrs : srgEigPos k ℓ μ ≠ srgEigNeg k ℓ μ := hthree.lt_left.ne'
+  have hsr := hG.srgEigNeg_lt_srgEigPos hμ hkn
+  have hrk := hG.srgEigPos_lt_k hμ hkn
+  have hkr : (k : ℝ) ≠ srgEigPos k ℓ μ := hrk.ne'
+  have hks : (k : ℝ) ≠ srgEigNeg k ℓ μ := (hsr.trans hrk).ne'
+  have hrs : srgEigPos k ℓ μ ≠ srgEigNeg k ℓ μ := hsr.ne'
   have hsum1 := G.sum_spectralProj_eq_one
   have hsumA := G.sum_smul_spectralProj_eq_adjMatrix
-  rw [roots_toFinset_of_hasThreeEigenvalues hthree, Finset.sum_insert (by simp [hkr, hks]),
+  rw [hG.roots_toFinset_eq hμ hkn, Finset.sum_insert (by simp [hkr, hks]),
     Finset.sum_insert (by simp [hrs]), Finset.sum_singleton] at hsum1 hsumA
   have hEk := hG.spectralProj_k hμ hkn
   have hne : θ - θ' ≠ 0 := by
@@ -520,10 +611,10 @@ private lemma IsSRGWith.exists_spectralProj_eq (hG : G.IsSRGWith n k ℓ μ) (h�
   · exact ⟨srgEigPos k ℓ μ, hG.spectralProj_eq hμ hkn (Or.inr ⟨rfl, rfl⟩)⟩
 
 /-- Every diagonal entry of a non-principal spectral projection `G.spectralProj θ` equals
-`G.eigenvalueMultiplicity θ / n`. -/
+`G.adjSpectrum.count θ / n`. -/
 theorem IsSRGWith.spectralProj_diag (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ) (hkn : k + 1 < n)
     {θ : ℝ} (hθ : θ = srgEigPos k ℓ μ ∨ θ = srgEigNeg k ℓ μ) (u : V) :
-    G.spectralProj θ u u = (G.eigenvalueMultiplicity θ : ℝ) / (n : ℝ) := by
+    G.spectralProj θ u u = (G.adjSpectrum.count θ : ℝ) / (n : ℝ) := by
   obtain ⟨θ', hE⟩ := hG.exists_spectralProj_eq hμ hkn hθ
   have hconst : ∀ w : V, G.spectralProj θ w w = G.spectralProj θ u u := fun w ↦ by
     have hw := congrArg (fun M : Matrix V V ℝ ↦ M w w) hE
@@ -536,7 +627,7 @@ theorem IsSRGWith.spectralProj_diag (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ)
   simp only [Matrix.diag_apply, hconst, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
     hG.card] at htr
   rw [eq_div_iff (by exact_mod_cast (by omega : n ≠ 0) : (n : ℝ) ≠ 0), mul_comm, htr,
-    eigenvalueMultiplicity_def, spectrumMultiset_def]
+    G.adjSpectrum_eq_roots_charpoly]
 
 /-- Every diagonal entry of a non-principal spectral projection `G.spectralProj θ` is strictly
 positive. -/
@@ -544,18 +635,17 @@ theorem IsSRGWith.spectralProj_diag_pos (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 <
     (hkn : k + 1 < n) {θ : ℝ} (hθ : θ = srgEigPos k ℓ μ ∨ θ = srgEigNeg k ℓ μ) (u : V) :
     0 < G.spectralProj θ u u := by
   rw [hG.spectralProj_diag hμ hkn hθ u]
-  have hthree := hG.hasThreeEigenvalues hμ hkn
   refine div_pos (Nat.cast_pos.mpr ?_) (Nat.cast_pos.mpr (by omega))
   rcases hθ with rfl | rfl
-  · exact hthree.eigenvalueMultiplicity_θ₁_pos
-  · exact hthree.eigenvalueMultiplicity_θ₂_pos
+  · exact hG.count_adjSpectrum_srgEigPos_pos hμ hkn
+  · exact hG.count_adjSpectrum_srgEigNeg_pos hμ hkn
 
 /-- For adjacent vertices `u` and `v`, the `(u, v)` entry of a non-principal spectral projection
 `G.spectralProj θ` equals `(m_θ / n) * (θ / k)`. -/
 theorem IsSRGWith.spectralProj_apply_of_adj (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ)
     (hkn : k + 1 < n) {θ : ℝ} (hθ : θ = srgEigPos k ℓ μ ∨ θ = srgEigNeg k ℓ μ)
     {u v : V} (hadj : G.Adj u v) :
-    G.spectralProj θ u v = ((G.eigenvalueMultiplicity θ : ℝ) / (n : ℝ)) * (θ / (k : ℝ)) := by
+    G.spectralProj θ u v = ((G.adjSpectrum.count θ : ℝ) / (n : ℝ)) * (θ / (k : ℝ)) := by
   obtain ⟨θ', hE⟩ := hG.exists_spectralProj_eq hμ hkn hθ
   have hconst_adj : ∀ w : V, G.Adj u w → G.spectralProj θ w u = G.spectralProj θ u v := by
     intro w hw
@@ -586,7 +676,7 @@ theorem IsSRGWith.spectralProj_apply_of_ne_of_not_adj_eq (hG : G.IsSRGWith n k �
     (hkn : k + 1 < n) {θ : ℝ} (hθ : θ = srgEigPos k ℓ μ ∨ θ = srgEigNeg k ℓ μ)
     {u v : V} (hne : u ≠ v) (hnadj : ¬ G.Adj u v) :
     G.spectralProj θ u v =
-      ((G.eigenvalueMultiplicity θ : ℝ) / (n : ℝ)) * (-(θ + 1) / ((n : ℝ) - (k : ℝ) - 1)) := by
+      ((G.adjSpectrum.count θ : ℝ) / (n : ℝ)) * (-(θ + 1) / ((n : ℝ) - (k : ℝ) - 1)) := by
   obtain ⟨θ', hE⟩ := hG.exists_spectralProj_eq hμ hkn hθ
   have hconst : ∀ w : V, w ≠ u → ¬ G.Adj u w → G.spectralProj θ w u = G.spectralProj θ u v := by
     intro w hwu hnw
@@ -597,10 +687,11 @@ theorem IsSRGWith.spectralProj_apply_of_ne_of_not_adj_eq (hG : G.IsSRGWith n k �
       Matrix.one_apply_ne hne, adjMatrix_apply, hnw', hnadj, ↓reduceIte] at hw1 hv1
     rw [hw1, hv1]
   have hne_k : (k : ℝ) ≠ θ := by
-    have hthree := hG.hasThreeEigenvalues hμ hkn
+    have hsr := hG.srgEigNeg_lt_srgEigPos hμ hkn
+    have hrk := hG.srgEigPos_lt_k hμ hkn
     rcases hθ with rfl | rfl
-    · exact hthree.lt_right.ne'
-    · exact (hthree.lt_left.trans hthree.lt_right).ne'
+    · exact hrk.ne'
+    · exact (hsr.trans hrk).ne'
   have hcol : ∑ w : V, G.spectralProj θ w u = 0 := by
     have hmul := G.spectralProj_mul_spectralProj_of_ne hne_k
     rw [hG.spectralProj_k hμ hkn, Matrix.smul_mul] at hmul
@@ -617,7 +708,7 @@ theorem IsSRGWith.spectralProj_apply_of_ne_of_not_adj_eq (hG : G.IsSRGWith n k �
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ u), add_assoc, ← Finset.sum_sdiff hN_sub,
       add_comm (∑ w ∈ S, _)]
   have hsumN : ∑ w ∈ N, G.spectralProj θ w u =
-      θ * ((G.eigenvalueMultiplicity θ : ℝ) / (n : ℝ)) := by
+      θ * ((G.adjSpectrum.count θ : ℝ) / (n : ℝ)) := by
     have hAE := congrArg (fun M : Matrix V V ℝ ↦ M u u) (G.adjMatrix_mul_spectralProj θ)
     rw [Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul, hG.spectralProj_diag hμ hkn hθ u] at hAE
     rw [← hAE]
@@ -649,7 +740,7 @@ theorem IsSRGWith.spectralProj_apply_of_ne_of_not_adj (hG : G.IsSRGWith n k ℓ 
     (hkn : k + 1 < n) {θ : ℝ} (hθ : θ = srgEigPos k ℓ μ ∨ θ = srgEigNeg k ℓ μ)
     {u v : V} (hne : u ≠ v) (hnadj : ¬ G.Adj u v) :
     G.spectralProj θ u v =
-      ((G.eigenvalueMultiplicity θ : ℝ) / (n : ℝ)) *
+      ((G.adjSpectrum.count θ : ℝ) / (n : ℝ)) *
         ((θ ^ 2 - (ℓ : ℝ) * θ - (k : ℝ)) / ((k : ℝ) * ((k : ℝ) - (ℓ : ℝ) - 1))) := by
   rw [hG.spectralProj_apply_of_ne_of_not_adj_eq hμ hkn hθ hne hnadj,
     srgEig_sq_sub_mul_sub (hG.srgDiscriminant_pos hμ hkn).le hθ, hG.param_eq_real hμ hkn]
@@ -668,20 +759,20 @@ section EuclideanRepresentation
 `√(|V| / m_θ) • (E_θ e_u)` in `EuclideanSpace ℝ V`. -/
 noncomputable def srgRep (G : SimpleGraph V) [DecidableRel G.Adj] (θ : ℝ) (u : V) :
     EuclideanSpace ℝ V :=
-  Real.sqrt ((Fintype.card V : ℝ) / (G.eigenvalueMultiplicity θ : ℝ)) •
+  Real.sqrt ((Fintype.card V : ℝ) / (G.adjSpectrum.count θ : ℝ)) •
     WithLp.toLp 2 (G.spectralProj θ *ᵥ Pi.single u 1)
 
 /-- Definitional expansion of `SimpleGraph.srgRep`. -/
 theorem srgRep_def (G : SimpleGraph V) [DecidableRel G.Adj] (θ : ℝ) (u : V) :
     G.srgRep θ u =
-      Real.sqrt ((Fintype.card V : ℝ) / (G.eigenvalueMultiplicity θ : ℝ)) •
+      Real.sqrt ((Fintype.card V : ℝ) / (G.adjSpectrum.count θ : ℝ)) •
         WithLp.toLp 2 (G.spectralProj θ *ᵥ Pi.single u 1) := rfl
 
 /-- Coordinatewise evaluation of `G.srgRep θ u`. -/
 @[simp, grind =]
 theorem srgRep_apply (G : SimpleGraph V) [DecidableRel G.Adj] (θ : ℝ) (u w : V) :
     (G.srgRep θ u) w =
-      Real.sqrt ((Fintype.card V : ℝ) / (G.eigenvalueMultiplicity θ : ℝ)) *
+      Real.sqrt ((Fintype.card V : ℝ) / (G.adjSpectrum.count θ : ℝ)) *
         G.spectralProj θ w u := by
   simp [srgRep_def]
 
@@ -697,8 +788,8 @@ theorem srgRep_mem_adjEuclideanEigenspace (G : SimpleGraph V) [DecidableRel G.Ad
 `⟪G.srgRep θ u, G.srgRep θ v⟫_ℝ = (|V| / m_θ) * (E_θ)_{u, v}`. -/
 theorem inner_srgRep (G : SimpleGraph V) [DecidableRel G.Adj] (θ : ℝ) (u v : V) :
     ⟪G.srgRep θ u, G.srgRep θ v⟫_ℝ =
-      ((Fintype.card V : ℝ) / (G.eigenvalueMultiplicity θ : ℝ)) * G.spectralProj θ u v := by
-  let r : ℝ := (Fintype.card V : ℝ) / (G.eigenvalueMultiplicity θ : ℝ)
+      ((Fintype.card V : ℝ) / (G.adjSpectrum.count θ : ℝ)) * G.spectralProj θ u v := by
+  let r : ℝ := (Fintype.card V : ℝ) / (G.adjSpectrum.count θ : ℝ)
   have hsq : Real.sqrt r * Real.sqrt r = r :=
     Real.mul_self_sqrt (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
   have hmul : ∑ w : V, G.spectralProj θ w u * G.spectralProj θ w v = G.spectralProj θ u v := by
@@ -735,20 +826,20 @@ theorem sum_neighborFinset_srgRep (G : SimpleGraph V) [DecidableRel G.Adj] (θ :
       Finset.univ_inter]
   rw [hsum]; ring
 
-/-- Whenever `θ` is an eigenvalue of `G` (`0 < G.eigenvalueMultiplicity θ`), the representation
+/-- Whenever `θ` is an eigenvalue of `G` (`0 < G.adjSpectrum.count θ`), the representation
 vectors `{G.srgRep θ u | u ∈ V}` span the entire Euclidean eigenspace `G.adjEuclideanEigenspace θ`.
 -/
 theorem span_range_srgRep (G : SimpleGraph V) [DecidableRel G.Adj] {θ : ℝ}
-    (hm : 0 < G.eigenvalueMultiplicity θ) :
+    (hm : 0 < G.adjSpectrum.count θ) :
     Submodule.span ℝ (Set.range (G.srgRep θ)) = G.adjEuclideanEigenspace θ := by
   refine le_antisymm (Submodule.span_le.mpr ?_) ?_
   · rintro _ ⟨u, rfl⟩
     exact G.srgRep_mem_adjEuclideanEigenspace θ u
   intro x hx
   have hcard_pos : 0 < Fintype.card V := by
-    rw [← G.card_spectrumMultiset]
-    exact lt_of_lt_of_le hm (by rw [eigenvalueMultiplicity_def]; exact Multiset.count_le_card _ _)
-  let c : ℝ := Real.sqrt ((Fintype.card V : ℝ) / (G.eigenvalueMultiplicity θ : ℝ))
+    rw [← G.card_adjSpectrum]
+    exact lt_of_lt_of_le hm (Multiset.count_le_card _ _)
+  let c : ℝ := Real.sqrt ((Fintype.card V : ℝ) / (G.adjSpectrum.count θ : ℝ))
   have hc_ne : c ≠ 0 :=
     (Real.sqrt_pos.mpr (div_pos (Nat.cast_pos.mpr hcard_pos) (Nat.cast_pos.mpr hm))).ne'
   have hfix := G.spectralProj_mulVec_eq_self ((G.mem_adjEuclideanEigenspace_iff θ x).mp hx)
@@ -769,11 +860,11 @@ theorem posSemidef_gram_srgRep {ι : Type*} (G : SimpleGraph V) [DecidableRel G.
   Matrix.posSemidef_gram ℝ (fun i ↦ G.srgRep θ (t i))
 
 /-- For any finite family of vertices `t : ι → V`, the rank of the Gram matrix of `G.srgRep θ ∘ t`
-is at most `G.eigenvalueMultiplicity θ`. -/
-theorem rank_gram_srgRep_le {ι : Type*} [Fintype ι] (G : SimpleGraph V) [DecidableRel G.Adj]
+is at most `G.adjSpectrum.count θ`. -/
+theorem rank_gram_srgRep_le {ι : Type*} [Finite ι] (G : SimpleGraph V) [DecidableRel G.Adj]
     (θ : ℝ) (t : ι → V) :
     (Matrix.of fun i j : ι ↦ ⟪G.srgRep θ (t i), G.srgRep θ (t j)⟫_ℝ).rank ≤
-      G.eigenvalueMultiplicity θ := by
+      G.adjSpectrum.count θ := by
   let B : Matrix V ι ℝ := Matrix.of fun v i ↦ (G.srgRep θ (t i)) v
   have hgram : Matrix.of (fun i j : ι ↦ ⟪G.srgRep θ (t i), G.srgRep θ (t j)⟫_ℝ) = Bᵀ * B := by
     ext i j
@@ -782,13 +873,13 @@ theorem rank_gram_srgRep_le {ι : Type*} [Fintype ι] (G : SimpleGraph V) [Decid
     simp [B, mul_comm]
   rw [hgram]
   have hle1 : (Bᵀ * B).rank ≤ B.rank := Matrix.rank_mul_le_right Bᵀ B
-  have hle2 : B.rank ≤ G.eigenvalueMultiplicity θ := by
-    rw [Matrix.rank_eq_finrank_span_cols, ← G.finrank_eigenspace_eq_eigenvalueMultiplicity θ]
+  have hle2 : B.rank ≤ G.adjSpectrum.count θ := by
+    rw [← Matrix.finrank_span_range_col, G.count_adjSpectrum θ]
     refine Submodule.finrank_mono (Submodule.span_le.mpr ?_)
     rintro _ ⟨i, rfl⟩
     have hmem := (G.mem_adjEuclideanEigenspace_iff θ (G.srgRep θ (t i))).mp
       (G.srgRep_mem_adjEuclideanEigenspace θ (t i))
-    exact (G.mem_eigenspace_iff θ _).mpr hmem
+    exact Module.End.mem_eigenspace_iff.mpr hmem
   exact hle1.trans hle2
 
 section SRGCosineSequence
@@ -797,14 +888,13 @@ variable {G : SimpleGraph V} [DecidableRel G.Adj] {n k ℓ μ : ℕ}
 
 private lemma IsSRGWith.inner_srgRep_eq_of_spectralProj (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ)
     (hkn : k + 1 < n) {θ : ℝ} (hθ : θ = srgEigPos k ℓ μ ∨ θ = srgEigNeg k ℓ μ) {u v : V}
-    {c : ℝ} (hE : G.spectralProj θ u v = ((G.eigenvalueMultiplicity θ : ℝ) / (n : ℝ)) * c) :
+    {c : ℝ} (hE : G.spectralProj θ u v = ((G.adjSpectrum.count θ : ℝ) / (n : ℝ)) * c) :
     ⟪G.srgRep θ u, G.srgRep θ v⟫_ℝ = c := by
   rw [G.inner_srgRep, hG.card, hE]
-  have hthree := hG.hasThreeEigenvalues hμ hkn
-  have hm_ne : (G.eigenvalueMultiplicity θ : ℝ) ≠ 0 := by
+  have hm_ne : (G.adjSpectrum.count θ : ℝ) ≠ 0 := by
     rcases hθ with rfl | rfl
-    · exact (Nat.cast_pos.mpr hthree.eigenvalueMultiplicity_θ₁_pos).ne'
-    · exact (Nat.cast_pos.mpr hthree.eigenvalueMultiplicity_θ₂_pos).ne'
+    · exact (Nat.cast_pos.mpr (hG.count_adjSpectrum_srgEigPos_pos hμ hkn)).ne'
+    · exact (Nat.cast_pos.mpr (hG.count_adjSpectrum_srgEigNeg_pos hμ hkn)).ne'
   have hn_ne : (n : ℝ) ≠ 0 := by exact_mod_cast (by omega : n ≠ 0)
   field_simp [hm_ne, hn_ne]
 
@@ -849,11 +939,10 @@ vectors `G.srgRep θ u` span `G.adjEuclideanEigenspace θ`. -/
 theorem IsSRGWith.span_range_srgRep (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ) (hkn : k + 1 < n)
     {θ : ℝ} (hθ : θ = srgEigPos k ℓ μ ∨ θ = srgEigNeg k ℓ μ) :
     Submodule.span ℝ (Set.range (G.srgRep θ)) = G.adjEuclideanEigenspace θ := by
-  have hthree := hG.hasThreeEigenvalues hμ hkn
   refine G.span_range_srgRep ?_
   rcases hθ with rfl | rfl
-  · exact hthree.eigenvalueMultiplicity_θ₁_pos
-  · exact hthree.eigenvalueMultiplicity_θ₂_pos
+  · exact hG.count_adjSpectrum_srgEigPos_pos hμ hkn
+  · exact hG.count_adjSpectrum_srgEigNeg_pos hμ hkn
 
 end SRGCosineSequence
 
@@ -876,24 +965,29 @@ theorem srgEigPos_two_zero_two : srgEigPos 2 0 2 = 0 := by
 theorem srgEigNeg_two_zero_two : srgEigNeg 2 0 2 = -2 := by
   rw [srgEigNeg_def, srgDiscriminant_def]; norm_num [sqrt_four]
 
-/-- The `4`-cycle `cycleGraph 4` has three distinct eigenvalues `2 > 0 > -2`. -/
-theorem hasThreeEigenvalues_cycleGraph_four : (cycleGraph 4).HasThreeEigenvalues 2 0 (-2) := by
-  have h := isSRGWith_cycleGraph_four.hasThreeEigenvalues (by decide) (by decide)
-  rwa [srgEigPos_two_zero_two, srgEigNeg_two_zero_two, Nat.cast_ofNat] at h
-
 /-- The eigenvalue `0` of `cycleGraph 4` has multiplicity `2`. -/
-theorem eigenvalueMultiplicity_cycleGraph_four_zero :
-    (cycleGraph 4).eigenvalueMultiplicity 0 = 2 := by
-  have h := isSRGWith_cycleGraph_four.eigenvalueMultiplicity_srgEigPos_eq (by decide) (by decide)
+theorem count_adjSpectrum_cycleGraph_four_zero :
+    (cycleGraph 4).adjSpectrum.count 0 = 2 := by
+  have h := isSRGWith_cycleGraph_four.count_adjSpectrum_srgEigPos_eq (by decide) (by decide)
   rw [srgEigPos_two_zero_two, srgDiscriminant_def] at h
   norm_num [sqrt_four] at h; exact_mod_cast h
 
 /-- The eigenvalue `-2` of `cycleGraph 4` has multiplicity `1`. -/
-theorem eigenvalueMultiplicity_cycleGraph_four_neg_two :
-    (cycleGraph 4).eigenvalueMultiplicity (-2) = 1 := by
-  have h := isSRGWith_cycleGraph_four.eigenvalueMultiplicity_srgEigNeg_eq (by decide) (by decide)
+theorem count_adjSpectrum_cycleGraph_four_neg_two :
+    (cycleGraph 4).adjSpectrum.count (-2) = 1 := by
+  have h := isSRGWith_cycleGraph_four.count_adjSpectrum_srgEigNeg_eq (by decide) (by decide)
   rw [srgEigNeg_two_zero_two, srgDiscriminant_def] at h
   norm_num [sqrt_four] at h; exact_mod_cast h
+
+/-- The `4`-cycle `cycleGraph 4` has adjacency spectrum `{2, 0, 0, -2}`. -/
+theorem adjSpectrum_cycleGraph_four :
+    (cycleGraph 4).adjSpectrum = {2, 0, 0, -2} := by
+  have h := isSRGWith_cycleGraph_four.adjSpectrum_eq (by decide) (by decide)
+  rw [srgEigPos_two_zero_two, srgEigNeg_two_zero_two, Nat.cast_ofNat,
+    count_adjSpectrum_cycleGraph_four_zero, count_adjSpectrum_cycleGraph_four_neg_two] at h
+  rw [h]
+  simp only [Multiset.replicate_succ, Multiset.replicate_zero, Multiset.cons_add,
+    Multiset.zero_add]; rfl
 
 /-- The `5`-cycle `cycleGraph 5` is strongly regular with parameters `(5, 2, 0, 1)`, witnessing the
 strict inequality `μ < k`. -/
@@ -911,26 +1005,32 @@ private lemma srgEigPos_two_zero_one : srgEigPos 2 0 1 = (Real.sqrt 5 - 1) / 2 :
 private lemma srgEigNeg_two_zero_one : srgEigNeg 2 0 1 = (-1 - Real.sqrt 5) / 2 := by
   rw [srgEigNeg_def, srgDiscriminant_def]; norm_num
 
-/-- The `5`-cycle `cycleGraph 5` has three distinct eigenvalues
-`2 > (√5 - 1) / 2 > (-1 - √5) / 2`. -/
-theorem hasThreeEigenvalues_cycleGraph_five :
-    (cycleGraph 5).HasThreeEigenvalues 2 ((Real.sqrt 5 - 1) / 2) ((-1 - Real.sqrt 5) / 2) := by
-  have h := isSRGWith_cycleGraph_five.hasThreeEigenvalues (by decide) (by decide)
-  rwa [srgEigPos_two_zero_one, srgEigNeg_two_zero_one, Nat.cast_ofNat] at h
-
 /-- The eigenvalue `(√5 - 1) / 2` of `cycleGraph 5` has multiplicity `2`. -/
-theorem eigenvalueMultiplicity_cycleGraph_five_pos :
-    (cycleGraph 5).eigenvalueMultiplicity ((Real.sqrt 5 - 1) / 2) = 2 := by
-  have h := isSRGWith_cycleGraph_five.eigenvalueMultiplicity_srgEigPos_eq (by decide) (by decide)
+theorem count_adjSpectrum_cycleGraph_five_pos :
+    (cycleGraph 5).adjSpectrum.count ((Real.sqrt 5 - 1) / 2) = 2 := by
+  have h := isSRGWith_cycleGraph_five.count_adjSpectrum_srgEigPos_eq (by decide) (by decide)
   rw [srgEigPos_two_zero_one, srgDiscriminant_def] at h
   norm_num at h; exact_mod_cast h
 
 /-- The eigenvalue `(-1 - √5) / 2` of `cycleGraph 5` has multiplicity `2`. -/
-theorem eigenvalueMultiplicity_cycleGraph_five_neg :
-    (cycleGraph 5).eigenvalueMultiplicity ((-1 - Real.sqrt 5) / 2) = 2 := by
-  have h := isSRGWith_cycleGraph_five.eigenvalueMultiplicity_srgEigNeg_eq (by decide) (by decide)
+theorem count_adjSpectrum_cycleGraph_five_neg :
+    (cycleGraph 5).adjSpectrum.count ((-1 - Real.sqrt 5) / 2) = 2 := by
+  have h := isSRGWith_cycleGraph_five.count_adjSpectrum_srgEigNeg_eq (by decide) (by decide)
   rw [srgEigNeg_two_zero_one, srgDiscriminant_def] at h
   norm_num at h; exact_mod_cast h
+
+/-- The `5`-cycle `cycleGraph 5` has adjacency spectrum
+`{2, (√5 - 1) / 2, (√5 - 1) / 2, (-1 - √5) / 2, (-1 - √5) / 2}`. -/
+theorem adjSpectrum_cycleGraph_five :
+    (cycleGraph 5).adjSpectrum =
+      {2, (Real.sqrt 5 - 1) / 2, (Real.sqrt 5 - 1) / 2, (-1 - Real.sqrt 5) / 2,
+        (-1 - Real.sqrt 5) / 2} := by
+  have h := isSRGWith_cycleGraph_five.adjSpectrum_eq (by decide) (by decide)
+  rw [srgEigPos_two_zero_one, srgEigNeg_two_zero_one, Nat.cast_ofNat,
+    count_adjSpectrum_cycleGraph_five_pos, count_adjSpectrum_cycleGraph_five_neg] at h
+  rw [h]
+  simp only [Multiset.replicate_succ, Multiset.replicate_zero, Multiset.cons_add,
+    Multiset.zero_add]; rfl
 
 end ConcreteWitnesses
 

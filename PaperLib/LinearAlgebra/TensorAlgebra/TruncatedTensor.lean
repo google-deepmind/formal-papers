@@ -990,7 +990,7 @@ def antipodeOpAlgEquiv (R : Type*) [CommRing R] (ι : Type*) (k : ℕ) :
   right_inv C := by simp
   map_mul' X Y := by simp [antipode_mul]
   map_add' X Y := by simp
-  commutes' r := MulOpposite.unop_injective <| by ext j w; by_cases hj : j = 0 <;> simp [hj]
+  map_smul' r C := by simp
 
 /-- Definitional unfolding of `TruncatedTensor.antipodeOpAlgEquiv R ι k`. -/
 lemma antipodeOpAlgEquiv_def (R : Type*) [CommRing R] (ι : Type*) (k : ℕ) :
@@ -1001,7 +1001,7 @@ lemma antipodeOpAlgEquiv_def (R : Type*) [CommRing R] (ι : Type*) (k : ℕ) :
         right_inv := (antipodeOpAlgEquiv R ι k).right_inv,
         map_mul' := (antipodeOpAlgEquiv R ι k).map_mul',
         map_add' := (antipodeOpAlgEquiv R ι k).map_add',
-        commutes' := (antipodeOpAlgEquiv R ι k).commutes' } := rfl
+        map_smul' := (antipodeOpAlgEquiv R ι k).map_smul' } := rfl
 
 /-- Applying `TruncatedTensor.antipodeOpAlgEquiv R ι k` to `C` yields
 `MulOpposite.op C.antipode`. -/

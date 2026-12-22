@@ -36,6 +36,12 @@ Riemannian gradient and Laplace–Beltrami operator on `HypSpace m`.
   `laplaceBeltrami_hypPolarAt`, `exists_Icc_support_hypPolarAt`, `contMDiff_hypRadialDeriv`,
   `contMDiff_comp_hypDist`, `mgradient_comp_hypDist`, `laplaceBeltrami_comp_hypDist`,
   `laplaceBeltrami_hypTime_witness`, `polar_nonradial_sq_witness`.
+
+## References
+
+* Elvise Berchio, Debdip Ganguly, Prasun Roychowdhury, *Hardy-Rellich and second order
+  Poincar\'e identities on the hyperbolic space via Bessel pairs*, arXiv:2106.03166 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -457,30 +463,30 @@ private lemma lintegral_hypSpace_eq_polar_origin {m : ℕ} {F : HypSpace m → �
       map_ofWithMetric_riemannianVolume_hypSpace,
       lintegral_withDensity_eq_lintegral_mul₀' hdm.aemeasurable hF'.aemeasurable]; rfl
   have hdrop0 : ∫⁻ v : E, g v ∂volume =
-      ∫⁻ v : ({(0 : E)}ᶜ : Set E), g v.1 ∂((volume : Measure E).comap Subtype.val) := by
+      ∫⁻ v : ({(0 : E)}ᶜ : Set E), g v.val ∂((volume : Measure E).comap Subtype.val) := by
     rw [lintegral_subtype_comap (measurableSet_singleton _).compl g,
       restrict_compl_singleton (μ := (volume : Measure E)) (0 : E)]
   have hmp := Measure.measurePreserving_homeomorphUnitSphereProd (μ := (volume : Measure E))
   rw [show Module.finrank ℝ E - 1 = m by simp [E]] at hmp
-  let G : S × Ioi (0 : ℝ) → ℝ≥0∞ := fun p ↦ g (p.2.1 • (p.1 : E))
-  have hG : Measurable G := (hdm.mul hF').comp (((continuous_subtype_val.comp continuous_snd).smul
-    (continuous_subtype_val.comp continuous_fst)).measurable)
-  have hd : Measurable (fun t : Ioi (0 : ℝ) ↦ ENNReal.ofReal (t.1 ^ m)) :=
-    (ENNReal.continuous_ofReal.comp (continuous_subtype_val.pow m)).measurable
+  let G : S × Ioi (0 : ℝ) → ℝ≥0∞ := fun p ↦ g (p.2.val • (p.1 : E))
+  have hG : Measurable G := (hdm.mul hF').comp (((continuous_subtypeVal.comp continuous_snd).smul
+    (continuous_subtypeVal.comp continuous_fst)).measurable)
+  have hd : Measurable (fun t : Ioi (0 : ℝ) ↦ ENNReal.ofReal (t.val ^ m)) :=
+    (ENNReal.continuous_ofReal.comp (continuous_subtypeVal.pow m)).measurable
   rw [hcomp, hdrop0,
-    show (fun z : ({(0 : E)}ᶜ : Set E) ↦ g z.1) = fun z ↦ G (homeomorphUnitSphereProd E z) from
+    show (fun z : ({(0 : E)}ᶜ : Set E) ↦ g z.val) = fun z ↦ G (homeomorphUnitSphereProd E z) from
       funext fun z ↦ congrArg g <| by
         rw [homeomorphUnitSphereProd_apply_fst_coe, homeomorphUnitSphereProd_apply_snd_coe,
-          smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr z.2), one_smul],
+          smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr z.property), one_smul],
     hmp.lintegral_comp_emb (Homeomorph.measurableEmbedding _) G,
     lintegral_prod_symm G hG.aemeasurable,
     show Measure.volumeIoiPow m =
         ((volume : Measure ℝ).comap (Subtype.val : Ioi (0 : ℝ) → ℝ)).withDensity
-          (fun t : Ioi (0 : ℝ) ↦ ENNReal.ofReal (t.1 ^ m)) from rfl,
+          (fun t : Ioi (0 : ℝ) ↦ ENNReal.ofReal (t.val ^ m)) from rfl,
     lintegral_withDensity_eq_lintegral_mul₀' hd.aemeasurable hG.lintegral_prod_left.aemeasurable]
   let H : ℝ → ℝ≥0∞ := fun t ↦
     ENNReal.ofReal (t ^ m) * ∫⁻ θ : S, g (t • (θ : E)) ∂(volume : Measure E).toSphere
-  rw [show ∫⁻ t : Ioi (0 : ℝ), ((fun t : Ioi (0 : ℝ) ↦ ENNReal.ofReal (t.1 ^ m)) *
+  rw [show ∫⁻ t : Ioi (0 : ℝ), ((fun t : Ioi (0 : ℝ) ↦ ENNReal.ofReal (t.val ^ m)) *
         fun t : Ioi (0 : ℝ) ↦ ∫⁻ θ : S, G (θ, t) ∂(volume : Measure E).toSphere) t
       ∂((volume : Measure ℝ).comap Subtype.val) = ∫⁻ t in Ioi (0 : ℝ), H t by
       rw [← lintegral_subtype_comap measurableSet_Ioi H]; rfl,
@@ -490,7 +496,7 @@ private lemma lintegral_hypSpace_eq_polar_origin {m : ℕ} {F : HypSpace m → �
   refine setLIntegral_congr_fun measurableSet_Ioi fun r _ ↦ ?_
   have hch : 0 < Real.cosh r := Real.cosh_pos r
   have hpc : Continuous (hypPolarOrigin (m := m) r) := WithMetric.continuous_toWithMetric.comp
-    ((continuous_const (y := Real.sinh r)).smul continuous_subtype_val)
+    ((continuous_const (y := Real.sinh r)).smul continuous_subtypeVal)
   have hθ : ∫⁻ θ : S, g (Real.sinh r • (θ : E)) ∂(volume : Measure E).toSphere =
       ENNReal.ofReal (Real.cosh r)⁻¹ *
         ∫⁻ θ : S, F (hypPolarOrigin r θ) ∂(volume : Measure E).toSphere := by

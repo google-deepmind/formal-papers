@@ -44,6 +44,11 @@ Reusable combinatorial optimization infrastructure for ATSP and STSP on `Digraph
   `Optimization.jvCycle_shifted_isMin_of_directedCycle_isMin`
 - `Optimization.tspWitnessCost`, `Optimization.jvCycle_tspWitnessCost_opt_isMin`,
   `Optimization.directedCycleWeight_zeroIncomingWeight_tspWitnessCost`
+
+## References
+
+* Robin Houston, *Tackling the Minimal Superpermutation Problem*, arXiv:1408.5108 (2014) (source
+  licensed under CC BY 3.0).
 -/
 
 public section
@@ -884,8 +889,8 @@ private lemma jv_aligned_extract [Fintype V] [DecidableEq V] {W : Type*} [AddCom
         rw [← SimpleGraph.Walk.getVert_dropLast (by omega : 2 * k' < p'.length),
           ← SimpleGraph.Walk.getVert_dropLast (by omega : 2 * k' + 2 < p'.length)] at hv
         have := hp'.isCycle.isPath_dropLast.getVert_injOn
-          (by rw [Set.mem_ofPred_eq, hp_drop]; omega)
-          (by rw [Set.mem_ofPred_eq, hp_drop]; omega) hv
+          (by rw [Set.mem_Iic, hp_drop]; omega)
+          (by rw [Set.mem_Iic, hp_drop]; omega) hv
         omega
       obtain ⟨dy, hdy_mem, hdy_swap, hdy_proj⟩ := hexists_match y
       have hdy_fst : dy.fst = .inl y := by
@@ -925,8 +930,8 @@ private lemma jv_aligned_extract [Fintype V] [DecidableEq V] {W : Type*} [AddCom
     rw [← SimpleGraph.Walk.getVert_dropLast (by omega : 2 * k₁ < p'.length),
       ← SimpleGraph.Walk.getVert_dropLast (by omega : 2 * k₂ < p'.length)] at hv
     have := hp'.isCycle.isPath_dropLast.getVert_injOn
-      (by rw [Set.mem_ofPred_eq, hp_drop]; omega)
-      (by rw [Set.mem_ofPred_eq, hp_drop]; omega) hv
+      (by rw [Set.mem_Iic, hp_drop]; omega)
+      (by rw [Set.mem_Iic, hp_drop]; omega) hv
     omega
   have hCtop : (⊤ : Digraph V).IsDirectedCycle C :=
     ⟨List.ne_nil_of_length_pos (by omega), hCnd, List.isChain_iff_getElem.mpr fun _ _ ↦ trivial,
@@ -1405,7 +1410,7 @@ theorem jvCycle_tspWitnessCost_opt (M K : ℕ) :
       simpleWalkWeight (jvWeight tspWitnessCost M K) (jvCycle hC) = 3 * M + 3 := by
   intro hC; refine ⟨jvCycle_isHamiltonianCycle hC (by decide) rfl, ?_⟩
   rw [simpleWalkWeight_jvCycle tspWitnessCost M K hC (by decide),
-    directedCycleWeight_tspWitnessCost_opt]; simp [smul_eq_mul]
+    directedCycleWeight_tspWitnessCost_opt]; simp
 
 /-- The Jonker–Volgenant lift of `[0, 2, 1]` is a Hamiltonian cycle of weight `3 * M + 6`. -/
 theorem jvCycle_tspWitnessCost_subopt (M K : ℕ) :
@@ -1414,7 +1419,7 @@ theorem jvCycle_tspWitnessCost_subopt (M K : ℕ) :
       simpleWalkWeight (jvWeight tspWitnessCost M K) (jvCycle hC) = 3 * M + 6 := by
   intro hC; refine ⟨jvCycle_isHamiltonianCycle hC (by decide) rfl, ?_⟩
   rw [simpleWalkWeight_jvCycle tspWitnessCost M K hC (by decide),
-    directedCycleWeight_tspWitnessCost_subopt]; simp [smul_eq_mul]
+    directedCycleWeight_tspWitnessCost_subopt]; simp
 
 /-- Global optimality witness: for `M = 7`, `K = 14`, `jvCycle` of `[0, 1, 2]` has weight `24`
 and minimizes `simpleWalkWeight (jvWeight tspWitnessCost 7 14)` over all Hamiltonian cycles. -/
@@ -1440,7 +1445,7 @@ theorem jvCycle_tspWitnessCost_opt_isMin :
     isDirectedCycle_tspWitness_012 rfl hmin
   have h24 : simpleWalkWeight (jvWeight tspWitnessCost 7 14)
       (jvCycle (isDirectedCycle_tspWitness_012.mono (Digraph.loopless_le _))) = 24 := by
-    rw [hwt, directedCycleWeight_tspWitnessCost_opt]; simp [smul_eq_mul]
+    rw [hwt, directedCycleWeight_tspWitnessCost_opt]; simp
   refine ⟨hham, h24, fun b q hq' ↦ h24 ▸ hq q hq'⟩
 
 /-- Vertex-anchored path-to-cycle witness on `Fin 3`: zeroing incoming weights at `0` recovers

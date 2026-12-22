@@ -11,10 +11,11 @@ import Mathlib.Data.Nat.Prime.Infinite
 # Möbius Exponential Sums over Finite Fields (Porritt / Bienvenu–Lê Theorem)
 
 This module defines the discrete Fourier transform `Polynomial.moebiusFourier` of the polynomial
-Möbius function `μ : F[X] → ℤ` over the monic degree-`n` stratum `monicPolysOfNatDegree F n`
-(together with its `F[X]`-periodic descent `Polynomial.moebiusFourierTorus` to the function-field
-torus `LaurentSeries.InfTorus F`), proves unconditionally under standard Lean axioms (`propext`,
-`Classical.choice`, `Quot.sound`) the explicit $L^\infty$ exponential-sum bound
+Möbius function `μ : F[X] → ℤ` over the monic degree-`n` stratum
+`TauCeti.Polynomial.monicsOfDegree F n` (together with its `F[X]`-periodic descent
+`Polynomial.moebiusFourierTorus` to the function-field torus `LaurentSeries.InfTorus F`), proves
+unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`) the
+explicit $L^\infty$ exponential-sum bound
 `‖moebiusFourier F n ξ‖ ≤ 24 ^ n * |F| ^ ((3 / 4) * n)` for all finite fields `F`, degrees
 `n ≥ 2`, and frequencies `ξ ∈ LaurentSeries F` via Dirichlet approximation in `LaurentSeries F`,
 Hayes character expansion, the top-coefficient shift saving, and the unconditional Weil–Rhin
@@ -52,6 +53,8 @@ counterexample refuting the bound when `2 ≤ n` is dropped.
   Finite Fields Appl. 51 (2018), 298–305, Theorem 1.
 * P.-Y. Bienvenu and T. H. Lê, *Linear and quadratic uniformity of the Möbius function over
   $\mathbb{F}_q[t]$*, Mathematika 65(3) (2019), 505–529, Theorem 1.2.
+* Lior Bary-Soroker, Noam Goldgraber, *Full Galois groups of polynomials with slowly growing
+  coefficients*, arXiv:2404.13559 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,6 +62,7 @@ public section
 namespace Polynomial
 
 open PaperLib.Polynomial
+open TauCeti.Polynomial (monicsOfDegree mem_monicsOfDegree card_monicsOfDegree)
 
 /-! ### 1. Möbius Fourier Transform and Low-Degree Evaluations -/
 
@@ -68,7 +72,7 @@ variable (F : Type*) [Field F] [Finite F]
 
 /-- Discrete Fourier transform of the polynomial Möbius function over monic degree-`n` polynomials
 in `F[X]`, evaluated at `ξ ∈ LaurentSeries F`:
-`μ̂_{F, n}(ξ) = ∑ G ∈ monicPolysOfNatDegree F n, μ(G) * e_F(ξ * G)`. -/
+`μ̂_{F, n}(ξ) = ∑ G ∈ monicsOfDegree F n, μ(G) * e_F(ξ * G)`. -/
 noncomputable def moebiusFourier (n : ℕ) (ξ : LaurentSeries F) : ℂ :=
   monicFourier n (fun f : F[X] ↦ (UniqueFactorizationMonoid.moebius f : ℂ)) ξ
 
@@ -100,13 +104,13 @@ theorem moebiusFourierTorus_mk (n : ℕ) (ξ : LaurentSeries F) :
     moebiusFourierTorus F n (Submodule.Quotient.mk ξ) = moebiusFourier F n ξ := by
   unfold moebiusFourierTorus; rfl
 
-/-- At degree `n = 0`, `monicPolysOfNatDegree F 0 = {1}` and
-`moebiusFourier F 0 ξ = LaurentSeries.ffAddChar ξ`. -/
+/-- At degree `n = 0`, `monicsOfDegree F 0 = {1}` and
+`moebiusFourier F 0 ξ = LaurentSeries.ffAddChar F ξ`. -/
 theorem moebiusFourier_zero_degree (ξ : LaurentSeries F) :
-    moebiusFourier F 0 ξ = LaurentSeries.ffAddChar ξ := by
-  have hset : monicPolysOfNatDegree F 0 = {1} := by
+    moebiusFourier F 0 ξ = LaurentSeries.ffAddChar F ξ := by
+  have hset : monicsOfDegree F 0 = {1} := by
     ext g
-    rw [mem_monicPolysOfNatDegree, Finset.mem_singleton]
+    rw [mem_monicsOfDegree, Finset.mem_singleton]
     exact ⟨fun ⟨hgm, hdeg⟩ ↦ eq_one_of_monic_natDegree_zero hgm hdeg,
       fun h ↦ h ▸ ⟨monic_one, natDegree_one⟩⟩
   rw [moebiusFourier_def, monicFourier_eq_sum_toLaurentInf, hset, Finset.sum_singleton,
@@ -123,13 +127,13 @@ with `μ(X + c) = -1`, so `moebiusFourier F 1 0 = -(Nat.card F : ℂ)`. -/
 theorem moebiusFourier_one_zero :
     moebiusFourier F 1 0 = -(Nat.card F : ℂ) := by
   rw [moebiusFourier_def, monicFourier_zero_point]
-  have hterm : ∀ G ∈ monicPolysOfNatDegree F 1,
+  have hterm : ∀ G ∈ monicsOfDegree F 1,
       (UniqueFactorizationMonoid.moebius G : ℂ) = -1 := fun G hG ↦ by
-    obtain ⟨_, hdeg⟩ := (mem_monicPolysOfNatDegree 1).mp hG
+    obtain ⟨_, hdeg⟩ := mem_monicsOfDegree.mp hG
     have hirr : Irreducible G := Polynomial.irreducible_of_degree_eq_one
       (Polynomial.degree_eq_iff_natDegree_eq_of_pos one_pos |>.mpr hdeg)
     rw [hirr.moebius_eq, Int.cast_neg, Int.cast_one]
-  rw [Finset.sum_congr rfl hterm, Finset.sum_const, card_monicPolysOfNatDegree, pow_one,
+  rw [Finset.sum_congr rfl hterm, Finset.sum_const, card_monicsOfDegree, pow_one,
     nsmul_eq_mul, mul_neg, mul_one]
 
 /-- At degree `n = 1` and frequency `ξ = 0`, `‖moebiusFourier F 1 0‖ = (Nat.card F : ℝ)`. -/
@@ -167,53 +171,57 @@ private theorem monic_eq_of_dvd_of_dvd {F : Type*} [Field F] {a b : F[X]}
     rw [hc0, C_1]
   rw [hu, hu_eq, mul_one]
 
+private theorem monicsOfDegree_eq_monicPolysOfNatDegree (F : Type*) [Field F] [Finite F] (n : ℕ) :
+    monicsOfDegree F n = monicPolysOfNatDegree F n :=
+  Finset.ext fun _ ↦ by rw [mem_monicsOfDegree, mem_monicPolysOfNatDegree]
+
 private theorem moebiusFourier_eq_sum_monicDivisors {F : Type*} [Field F] [Finite F]
     {r : F[X]} (hr : r.Monic) (n : ℕ) (ξ : LaurentSeries F)
     [DecidablePred (fun g : F[X] ↦ IsCoprime g r)] :
     moebiusFourier F n ξ =
       ∑ d ∈ (monicDivisors r).filter (fun d ↦ d.natDegree ≤ n),
         (UniqueFactorizationMonoid.moebius d : ℂ) *
-          ∑ g ∈ (monicPolysOfNatDegree F (n - d.natDegree)).filter (fun g ↦ IsCoprime g r),
+          ∑ g ∈ (monicsOfDegree F (n - d.natDegree)).filter (fun g ↦ IsCoprime g r),
             (UniqueFactorizationMonoid.moebius g : ℂ) *
-              LaurentSeries.ffAddChar (ξ * LaurentSeries.polyToLaurentInf F (d * g)) := by
+              LaurentSeries.ffAddChar F (ξ * LaurentSeries.polyToLaurentInf F (d * g)) := by
   classical
   rw [moebiusFourier_def, monicFourier_def]
-  set S : Finset F[X] := (monicPolysOfNatDegree F n).filter Squarefree
+  set S : Finset F[X] := (monicsOfDegree F n).filter Squarefree
   have hLHS :
-      ∑ f ∈ monicPolysOfNatDegree F n,
+      ∑ f ∈ monicsOfDegree F n,
         (UniqueFactorizationMonoid.moebius f : ℂ) *
-          LaurentSeries.ffAddChar (ξ * LaurentSeries.polyToLaurentInf F f) =
+          LaurentSeries.ffAddChar F (ξ * LaurentSeries.polyToLaurentInf F f) =
       ∑ f ∈ S,
         (UniqueFactorizationMonoid.moebius f : ℂ) *
-          LaurentSeries.ffAddChar (ξ * LaurentSeries.polyToLaurentInf F f) := by
+          LaurentSeries.ffAddChar F (ξ * LaurentSeries.polyToLaurentInf F f) := by
     symm
     refine Finset.sum_subset (Finset.filter_subset _ _) fun f hf hnotS ↦ ?_
     have hnsf : ¬ Squarefree f := fun hsf ↦ hnotS (Finset.mem_filter.mpr ⟨hf, hsf⟩)
     rw [(moebius_eq_zero_iff_not_squarefree f).mpr hnsf, Int.cast_zero, zero_mul]
   let T₀ : Finset (Σ _ : F[X], F[X]) :=
     ((monicDivisors r).filter (fun d ↦ d.natDegree ≤ n)).sigma fun d ↦
-      (monicPolysOfNatDegree F (n - d.natDegree)).filter (fun g ↦ IsCoprime g r)
+      (monicsOfDegree F (n - d.natDegree)).filter (fun g ↦ IsCoprime g r)
   set T : Finset (Σ _ : F[X], F[X]) := T₀.filter fun x ↦ Squarefree x.1 ∧ Squarefree x.2
   have hRHS :
       ∑ d ∈ (monicDivisors r).filter (fun d ↦ d.natDegree ≤ n),
         (UniqueFactorizationMonoid.moebius d : ℂ) *
-          ∑ g ∈ (monicPolysOfNatDegree F (n - d.natDegree)).filter (fun g ↦ IsCoprime g r),
+          ∑ g ∈ (monicsOfDegree F (n - d.natDegree)).filter (fun g ↦ IsCoprime g r),
             (UniqueFactorizationMonoid.moebius g : ℂ) *
-              LaurentSeries.ffAddChar (ξ * LaurentSeries.polyToLaurentInf F (d * g)) =
+              LaurentSeries.ffAddChar F (ξ * LaurentSeries.polyToLaurentInf F (d * g)) =
       ∑ x ∈ T,
         (UniqueFactorizationMonoid.moebius x.1 : ℂ) *
           ((UniqueFactorizationMonoid.moebius x.2 : ℂ) *
-            LaurentSeries.ffAddChar (ξ * LaurentSeries.polyToLaurentInf F (x.1 * x.2))) := by
+            LaurentSeries.ffAddChar F (ξ * LaurentSeries.polyToLaurentInf F (x.1 * x.2))) := by
     have hsig :
         ∑ d ∈ (monicDivisors r).filter (fun d ↦ d.natDegree ≤ n),
           (UniqueFactorizationMonoid.moebius d : ℂ) *
-            ∑ g ∈ (monicPolysOfNatDegree F (n - d.natDegree)).filter (fun g ↦ IsCoprime g r),
+            ∑ g ∈ (monicsOfDegree F (n - d.natDegree)).filter (fun g ↦ IsCoprime g r),
               (UniqueFactorizationMonoid.moebius g : ℂ) *
-                LaurentSeries.ffAddChar (ξ * LaurentSeries.polyToLaurentInf F (d * g)) =
+                LaurentSeries.ffAddChar F (ξ * LaurentSeries.polyToLaurentInf F (d * g)) =
         ∑ x ∈ T₀,
           (UniqueFactorizationMonoid.moebius x.1 : ℂ) *
             ((UniqueFactorizationMonoid.moebius x.2 : ℂ) *
-              LaurentSeries.ffAddChar (ξ * LaurentSeries.polyToLaurentInf F (x.1 * x.2))) := by
+              LaurentSeries.ffAddChar F (ξ * LaurentSeries.polyToLaurentInf F (x.1 * x.2))) := by
       simp_rw [Finset.mul_sum]
       simp only [T₀, Finset.sum_sigma']
     rw [hsig]
@@ -230,7 +238,7 @@ private theorem moebiusFourier_eq_sum_monicDivisors {F : Type*} [Field F] [Finit
   refine Finset.sum_bij (s := T) (t := S) (fun x _ ↦ x.1 * x.2) ?_ ?_ ?_ ?_
   · intro ⟨d, g⟩ hx
     simp only [T, T₀, Finset.mem_filter, Finset.mem_sigma, mem_monicDivisors_of_ne_zero hr.ne_zero,
-      mem_monicPolysOfNatDegree] at hx
+      mem_monicsOfDegree] at hx
     obtain ⟨⟨⟨⟨hdm, hd_dvd⟩, hd_le⟩, ⟨hgm, hg_deg⟩, hgr⟩, hd_sf, hg_sf⟩ := hx
     have hcop_dg : IsCoprime d g := by
       obtain ⟨r', hr'⟩ := hd_dvd
@@ -246,11 +254,11 @@ private theorem moebiusFourier_eq_sum_monicDivisors {F : Type*} [Field F] [Finit
     have hsf_mul : Squarefree (d * g) := by
       by_contra hnsf
       exact hmu_ne0 ((moebius_eq_zero_iff_not_squarefree (d * g)).mpr hnsf)
-    simp only [S, Finset.mem_filter, mem_monicPolysOfNatDegree]
+    simp only [S, Finset.mem_filter, mem_monicsOfDegree]
     exact ⟨⟨hdm.mul hgm, by rw [natDegree_mul hdm.ne_zero hgm.ne_zero, hg_deg]; omega⟩, hsf_mul⟩
   · intro ⟨d₁, g₁⟩ hx₁ ⟨d₂, g₂⟩ hx₂ heq
     simp only [T, T₀, Finset.mem_filter, Finset.mem_sigma, mem_monicDivisors_of_ne_zero hr.ne_zero,
-      mem_monicPolysOfNatDegree] at hx₁ hx₂
+      mem_monicsOfDegree] at hx₁ hx₂
     obtain ⟨⟨⟨⟨hd₁m, hd₁_dvd⟩, _⟩, ⟨_, _⟩, hg₁r⟩, _, _⟩ := hx₁
     obtain ⟨⟨⟨⟨hd₂m, hd₂_dvd⟩, _⟩, ⟨_, _⟩, hg₂r⟩, _, _⟩ := hx₂
     have hd₁_cop_g₂ : IsCoprime d₁ g₂ := by
@@ -269,7 +277,7 @@ private theorem moebiusFourier_eq_sum_monicDivisors {F : Type*} [Field F] [Finit
     subst hg_eq
     rfl
   · intro f hf
-    simp only [S, Finset.mem_filter, mem_monicPolysOfNatDegree] at hf
+    simp only [S, Finset.mem_filter, mem_monicsOfDegree] at hf
     obtain ⟨⟨hfm, hf_deg⟩, hf_sf⟩ := hf
     set d₀ : F[X] := EuclideanDomain.gcd f r
     have hd₀_ne : d₀ ≠ 0 := fun h0 ↦ hr.ne_zero (by
@@ -338,11 +346,11 @@ private theorem moebiusFourier_eq_sum_monicDivisors {F : Type*} [Field F] [Finit
         exact hP_irr.not_isUnit hP_unit
     refine ⟨⟨d, g⟩, ?_, hfg.symm⟩
     simp only [T, T₀, Finset.mem_filter, Finset.mem_sigma, mem_monicDivisors_of_ne_zero hr.ne_zero,
-      mem_monicPolysOfNatDegree]
+      mem_monicsOfDegree]
     exact ⟨⟨⟨⟨hd_monic, hd_dvd_r⟩, hd_le⟩, ⟨hg_monic, hg_deg⟩, hgr⟩, hd_sf, hg_sf⟩
   · intro ⟨d, g⟩ hx
     simp only [T, T₀, Finset.mem_filter, Finset.mem_sigma, mem_monicDivisors_of_ne_zero hr.ne_zero,
-      mem_monicPolysOfNatDegree] at hx
+      mem_monicsOfDegree] at hx
     obtain ⟨⟨⟨⟨_, hd_dvd⟩, _⟩, _, hgr⟩, _, _⟩ := hx
     have hcop_dg : IsCoprime d g := by
       obtain ⟨r', hr'⟩ := hd_dvd
@@ -385,7 +393,7 @@ private theorem resInf_mul_polyToLaurentInf_of_monic {F : Type*} [Field F]
 private noncomputable def modAddChar {F : Type*} [Field F] [Finite F]
     {r : F[X]} (hr : r.Monic) (a d : F[X]) (x : F[X] ⧸ Ideal.span {r}) : ℂ :=
   Quotient.liftOn' x
-    (fun g : F[X] ↦ LaurentSeries.ffAddChar
+    (fun g : F[X] ↦ LaurentSeries.ffAddChar F
       (LaurentSeries.polyToLaurentInf F a * (LaurentSeries.polyToLaurentInf F r)⁻¹ *
         LaurentSeries.polyToLaurentInf F (d * g)))
     (fun g₁ g₂ hrel ↦ by
@@ -422,7 +430,7 @@ private noncomputable def modAddChar {F : Type*} [Field F] [Finite F]
 private theorem modAddChar_mk {F : Type*} [Field F] [Finite F]
     {r : F[X]} (hr : r.Monic) (a d g : F[X]) :
     modAddChar hr a d (Ideal.Quotient.mk (Ideal.span {r}) g) =
-      LaurentSeries.ffAddChar
+      LaurentSeries.ffAddChar F
         (LaurentSeries.polyToLaurentInf F a * (LaurentSeries.polyToLaurentInf F r)⁻¹ *
           LaurentSeries.polyToLaurentInf F (d * g)) := rfl
 
@@ -436,27 +444,27 @@ private theorem sum_monicPolys_coprime_eq_hayesFourier {F : Type*} [Field F] [Fi
     {ℓ m : ℕ} {r : F[X]} (hr : r.Monic) [Fintype (MonicModHayes F ℓ r)ˣ]
     [DecidablePred (fun g : F[X] ↦ IsCoprime g r)]
     (Φ : (MonicModHayes F ℓ r)ˣ → ℂ) (w : F[X] → ℂ)
-    (hw : ∀ g ∈ (monicPolysOfNatDegree F m).filter (fun g ↦ IsCoprime g r),
+    (hw : ∀ g ∈ (monicsOfDegree F m).filter (fun g ↦ IsCoprime g r),
       ∀ (hg : g.Monic) (hcop : IsCoprime g r),
         w g = Φ ((isUnit_hayesQuotMk_iff ℓ hr.ne_zero ⟨g, hg⟩).mpr hcop).unit) :
-    ∑ g ∈ (monicPolysOfNatDegree F m).filter (fun g ↦ IsCoprime g r),
+    ∑ g ∈ (monicsOfDegree F m).filter (fun g ↦ IsCoprime g r),
         (UniqueFactorizationMonoid.moebius g : ℂ) * w g =
       ((Nat.card F ^ ℓ * polyTotient r : ℂ))⁻¹ *
         ∑ χ ∈ hayesCharactersFinset F ℓ r,
           hayesUnitFourier Φ χ *
-            ∑ g ∈ monicPolysOfNatDegree F m,
+            ∑ g ∈ monicsOfDegree F m,
               (UniqueFactorizationMonoid.moebius g : ℂ) * χ.evalPoly g := by
   classical
   have hrew :
-      ∑ g ∈ (monicPolysOfNatDegree F m).filter (fun g ↦ IsCoprime g r),
+      ∑ g ∈ (monicsOfDegree F m).filter (fun g ↦ IsCoprime g r),
         (UniqueFactorizationMonoid.moebius g : ℂ) * w g =
-      ∑ g ∈ (monicPolysOfNatDegree F m).filter (fun g ↦ IsCoprime g r),
+      ∑ g ∈ (monicsOfDegree F m).filter (fun g ↦ IsCoprime g r),
         ((Nat.card F ^ ℓ * polyTotient r : ℂ))⁻¹ *
           ∑ χ ∈ hayesCharactersFinset F ℓ r,
             hayesUnitFourier Φ χ * ((UniqueFactorizationMonoid.moebius g : ℂ) * χ.evalPoly g) := by
     refine Finset.sum_congr rfl fun g hg ↦ ?_
     obtain ⟨hgm_mem, hcop⟩ := Finset.mem_filter.mp hg
-    obtain ⟨hgm, _⟩ := (mem_monicPolysOfNatDegree m).mp hgm_mem
+    obtain ⟨hgm, _⟩ := mem_monicsOfDegree.mp hgm_mem
     set u : (MonicModHayes F ℓ r)ˣ :=
       ((isUnit_hayesQuotMk_iff ℓ hr.ne_zero ⟨g, hgm⟩).mpr hcop).unit
     rw [hw g hg hgm hcop, hayesUnitFourier_inversion hr.ne_zero Φ u, mul_left_comm, Finset.mul_sum]
@@ -511,9 +519,9 @@ private theorem norm_moebius_inner_sum_le {F : Type u} [Field F] [Finite F]
     [DecidablePred (fun g : F[X] ↦ IsCoprime g r)]
     {β : LaurentSeries F}
     (hβ : β = 0 ∨ LaurentSeries.infDeg β ≤ -((r.natDegree : ℤ) + (n / 2 : ℕ) + 1)) :
-    ‖∑ g ∈ (monicPolysOfNatDegree F (n - d.natDegree)).filter (fun g ↦ IsCoprime g r),
+    ‖∑ g ∈ (monicsOfDegree F (n - d.natDegree)).filter (fun g ↦ IsCoprime g r),
         (UniqueFactorizationMonoid.moebius g : ℂ) *
-          LaurentSeries.ffAddChar
+          LaurentSeries.ffAddChar F
             ((LaurentSeries.polyToLaurentInf F a * (LaurentSeries.polyToLaurentInf F r)⁻¹ + β) *
               LaurentSeries.polyToLaurentInf F (d * g))‖ ≤
       3 * (2 : ℝ) ^ (2 * n) * (Nat.card F : ℝ) ^ ((3 : ℝ) / 4 * n) := by
@@ -539,23 +547,23 @@ private theorem norm_moebius_inner_sum_le {F : Type u} [Field F] [Finite F]
     exact_mod_cast h1
   by_cases hm0 : m = 0
   · rw [hm0]
-    have hsub : (monicPolysOfNatDegree F 0).filter (fun g ↦ IsCoprime g r) ⊆ {1} := by
+    have hsub : (monicsOfDegree F 0).filter (fun g ↦ IsCoprime g r) ⊆ {1} := by
       intro g hg
-      obtain ⟨hgm, hgd⟩ := (mem_monicPolysOfNatDegree 0).mp (Finset.mem_filter.mp hg).1
+      obtain ⟨hgm, hgd⟩ := mem_monicsOfDegree.mp (Finset.mem_filter.mp hg).1
       exact Finset.mem_singleton.mpr (eq_one_of_monic_natDegree_zero hgm hgd)
-    calc ‖∑ g ∈ (monicPolysOfNatDegree F 0).filter (fun g ↦ IsCoprime g r),
+    calc ‖∑ g ∈ (monicsOfDegree F 0).filter (fun g ↦ IsCoprime g r),
             (UniqueFactorizationMonoid.moebius g : ℂ) *
-              LaurentSeries.ffAddChar
+              LaurentSeries.ffAddChar F
                 ((LaurentSeries.polyToLaurentInf F a *
                     (LaurentSeries.polyToLaurentInf F r)⁻¹ + β) *
                   LaurentSeries.polyToLaurentInf F (d * g))‖
-        ≤ ∑ g ∈ (monicPolysOfNatDegree F 0).filter (fun g ↦ IsCoprime g r),
+        ≤ ∑ g ∈ (monicsOfDegree F 0).filter (fun g ↦ IsCoprime g r),
             ‖(UniqueFactorizationMonoid.moebius g : ℂ) *
-              LaurentSeries.ffAddChar
+              LaurentSeries.ffAddChar F
                 ((LaurentSeries.polyToLaurentInf F a *
                     (LaurentSeries.polyToLaurentInf F r)⁻¹ + β) *
                   LaurentSeries.polyToLaurentInf F (d * g))‖ := norm_sum_le _ _
-      _ ≤ ∑ _g ∈ (monicPolysOfNatDegree F 0).filter (fun g ↦ IsCoprime g r), (1 : ℝ) := by
+      _ ≤ ∑ _g ∈ (monicsOfDegree F 0).filter (fun g ↦ IsCoprime g r), (1 : ℝ) := by
           refine Finset.sum_le_sum fun g _ ↦ ?_
           rw [norm_mul, LaurentSeries.norm_ffAddChar, mul_one, Complex.norm_intCast]
           have hle : |UniqueFactorizationMonoid.moebius g| ≤ 1 := by
@@ -566,7 +574,7 @@ private theorem norm_moebius_inner_sum_le {F : Type u} [Field F] [Finite F]
           exact_mod_cast hle
       _ ≤ 1 := by
           rw [Finset.sum_const, nsmul_eq_mul, mul_one]
-          have hcard : ((monicPolysOfNatDegree F 0).filter (fun g ↦ IsCoprime g r)).card ≤ 1 := by
+          have hcard : ((monicsOfDegree F 0).filter (fun g ↦ IsCoprime g r)).card ≤ 1 := by
             simpa using Finset.card_le_card hsub
           exact_mod_cast hcard
       _ ≤ 3 * (2 : ℝ) ^ (2 * n) * q ^ ((3 : ℝ) / 4 * n) := by
@@ -577,14 +585,14 @@ private theorem norm_moebius_inner_sum_le {F : Type u} [Field F] [Finite F]
   obtain ⟨hdm, hd_dvd⟩ := (mem_monicDivisors_of_ne_zero hr.ne_zero).mp hd
   set γ : LaurentSeries F := β * LaurentSeries.polyToLaurentInf F d
   have hsplit_char : ∀ g : F[X],
-      LaurentSeries.ffAddChar
+      LaurentSeries.ffAddChar F
         ((LaurentSeries.polyToLaurentInf F a * (LaurentSeries.polyToLaurentInf F r)⁻¹ + β) *
           LaurentSeries.polyToLaurentInf F (d * g)) =
-      LaurentSeries.ffAddChar
+      LaurentSeries.ffAddChar F
         (LaurentSeries.polyToLaurentInf F a * (LaurentSeries.polyToLaurentInf F r)⁻¹ *
           LaurentSeries.polyToLaurentInf F (d * g)) *
-      LaurentSeries.ffAddChar (γ * LaurentSeries.polyToLaurentInf F g) := fun g ↦ by
-    rw [add_mul, LaurentSeries.ffAddChar_add]
+      LaurentSeries.ffAddChar F (γ * LaurentSeries.polyToLaurentInf F g) := fun g ↦ by
+    rw [add_mul, AddChar.map_add_eq_mul]
     congr 2
     rw [map_mul, ← mul_assoc]
   by_cases hsmall : γ = 0 ∨ LaurentSeries.infDeg γ ≤ -((m : ℤ) + 1)
@@ -594,7 +602,7 @@ private theorem norm_moebius_inner_sum_le {F : Type u} [Field F] [Finite F]
       · by_cases hγ0 : γ = 0
         · rw [hγ0, HahnSeries.coeff_zero]
         · exact (LaurentSeries.infDeg_le_iff_forall_coeff_eq_zero hγ0).mp hdeg _ (by omega)
-    set c₀ : ℂ := LaurentSeries.ffAddChar (HahnSeries.single 1 (γ.coeff ((m : ℤ) + 1)))
+    set c₀ : ℂ := LaurentSeries.ffAddChar F (HahnSeries.single 1 (γ.coeff ((m : ℤ) + 1)))
     have hc₀_norm : ‖c₀‖ = 1 := LaurentSeries.norm_ffAddChar _
     have _ := finite_monicModHayes_units (F := F) 0 hr.ne_zero
     have _ : Fintype (MonicModHayes F 0 r)ˣ :=
@@ -603,19 +611,19 @@ private theorem norm_moebius_inner_sum_le {F : Type u} [Field F] [Finite F]
       modAddChar hr a d (monicModHayesEquivProd 0 hr.ne_zero (u : MonicModHayes F 0 r)).2
     have hΦ_norm : ∀ u, ‖Φ u‖ = 1 := fun u ↦ norm_modAddChar hr a d _
     have hsum_eq :
-        ∑ g ∈ (monicPolysOfNatDegree F m).filter (fun g ↦ IsCoprime g r),
+        ∑ g ∈ (monicsOfDegree F m).filter (fun g ↦ IsCoprime g r),
           (UniqueFactorizationMonoid.moebius g : ℂ) *
-            LaurentSeries.ffAddChar
+            LaurentSeries.ffAddChar F
               ((LaurentSeries.polyToLaurentInf F a * (LaurentSeries.polyToLaurentInf F r)⁻¹ + β) *
                 LaurentSeries.polyToLaurentInf F (d * g)) =
-        c₀ * ∑ g ∈ (monicPolysOfNatDegree F m).filter (fun g ↦ IsCoprime g r),
+        c₀ * ∑ g ∈ (monicsOfDegree F m).filter (fun g ↦ IsCoprime g r),
           (UniqueFactorizationMonoid.moebius g : ℂ) *
-            LaurentSeries.ffAddChar
+            LaurentSeries.ffAddChar F
               (LaurentSeries.polyToLaurentInf F a * (LaurentSeries.polyToLaurentInf F r)⁻¹ *
                 LaurentSeries.polyToLaurentInf F (d * g)) := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun g hg ↦ ?_
-      obtain ⟨hgm, hgd⟩ := (mem_monicPolysOfNatDegree m).mp (Finset.mem_filter.mp hg).1
+      obtain ⟨hgm, hgd⟩ := mem_monicsOfDegree.mp (Finset.mem_filter.mp hg).1
       rw [hsplit_char g,
         LaurentSeries.ffAddChar_eq_single_one (γ * LaurentSeries.polyToLaurentInf F g),
         resInf_mul_polyToLaurentInf_of_monic γ hgm hgd]
@@ -626,7 +634,7 @@ private theorem norm_moebius_inner_sum_le {F : Type u} [Field F] [Finite F]
       ring
     rw [hsum_eq, norm_mul, hc₀_norm, one_mul]
     have hinv := sum_monicPolys_coprime_eq_hayesFourier (ℓ := 0) (m := m) hr Φ
-      (fun g ↦ LaurentSeries.ffAddChar
+      (fun g ↦ LaurentSeries.ffAddChar F
         (LaurentSeries.polyToLaurentInf F a * (LaurentSeries.polyToLaurentInf F r)⁻¹ *
           LaurentSeries.polyToLaurentInf F (d * g)))
       (fun g _ hgm hcop ↦ by
@@ -638,25 +646,25 @@ private theorem norm_moebius_inner_sum_le {F : Type u} [Field F] [Finite F]
     have hsplit1 :
         ∑ χ ∈ hayesCharactersFinset F 0 r,
           hayesUnitFourier Φ χ *
-            ∑ g ∈ monicPolysOfNatDegree F m,
+            ∑ g ∈ monicsOfDegree F m,
               (UniqueFactorizationMonoid.moebius g : ℂ) * χ.evalPoly g =
         hayesUnitFourier Φ 1 *
-          ∑ g ∈ monicPolysOfNatDegree F m,
+          ∑ g ∈ monicsOfDegree F m,
             (UniqueFactorizationMonoid.moebius g : ℂ) *
               (1 : HayesCharacter F ℂ 0 r).evalPoly g +
         ∑ χ ∈ (hayesCharactersFinset F 0 r).erase 1,
           hayesUnitFourier Φ χ *
-            ∑ g ∈ monicPolysOfNatDegree F m,
+            ∑ g ∈ monicsOfDegree F m,
               (UniqueFactorizationMonoid.moebius g : ℂ) * χ.evalPoly g :=
       (Finset.add_sum_erase _ _ (mem_hayesCharactersFinset hr.ne_zero 1)).symm
     rw [hsplit1]
     have htriv_bd :
         ‖hayesUnitFourier Φ 1 *
-          ∑ g ∈ monicPolysOfNatDegree F m,
+          ∑ g ∈ monicsOfDegree F m,
             (UniqueFactorizationMonoid.moebius g : ℂ) *
               (1 : HayesCharacter F ℂ 0 r).evalPoly g‖ ≤
         (polyTotient r : ℝ) * (2 * q * (2 : ℝ) ^ (m + r.natDegree)) := by
-      rw [norm_mul]
+      rw [norm_mul, monicsOfDegree_eq_monicPolysOfNatDegree]
       refine mul_le_mul ?_ (norm_sum_moebius_coprime_le hr.ne_zero hm1)
         (norm_nonneg _) (Nat.cast_nonneg _)
       rw [hayesUnitFourier_def]
@@ -674,22 +682,22 @@ private theorem norm_moebius_inner_sum_le {F : Type u} [Field F] [Finite F]
     have hnontriv_bd :
         ‖∑ χ ∈ (hayesCharactersFinset F 0 r).erase 1,
           hayesUnitFourier Φ χ *
-            ∑ g ∈ monicPolysOfNatDegree F m,
+            ∑ g ∈ monicsOfDegree F m,
               (UniqueFactorizationMonoid.moebius g : ℂ) * χ.evalPoly g‖ ≤
         Real.sqrt (polyTotient r : ℝ) * (polyTotient r : ℝ) *
           ((2 : ℝ) ^ (m + r.natDegree) * q ^ ((m : ℝ) / 2)) := by
       calc ‖∑ χ ∈ (hayesCharactersFinset F 0 r).erase 1,
               hayesUnitFourier Φ χ *
-                ∑ g ∈ monicPolysOfNatDegree F m,
+                ∑ g ∈ monicsOfDegree F m,
                   (UniqueFactorizationMonoid.moebius g : ℂ) * χ.evalPoly g‖
           ≤ ∑ χ ∈ (hayesCharactersFinset F 0 r).erase 1,
               ‖hayesUnitFourier Φ χ *
-                ∑ g ∈ monicPolysOfNatDegree F m,
+                ∑ g ∈ monicsOfDegree F m,
                   (UniqueFactorizationMonoid.moebius g : ℂ) * χ.evalPoly g‖ := norm_sum_le _ _
         _ ≤ ∑ χ ∈ (hayesCharactersFinset F 0 r).erase 1,
               ‖hayesUnitFourier Φ χ‖ * ((2 : ℝ) ^ (m + r.natDegree) * q ^ ((m : ℝ) / 2)) := by
             refine Finset.sum_le_sum fun χ hχ ↦ ?_
-            rw [norm_mul]
+            rw [norm_mul, monicsOfDegree_eq_monicPolysOfNatDegree]
             refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
             have hne1 : χ ≠ 1 := (Finset.mem_erase.mp hχ).1
             simpa only [add_zero] using norm_sum_moebius_mul_hayesCharacter_le hr.ne_zero hne1 m
@@ -727,12 +735,12 @@ private theorem norm_moebius_inner_sum_le {F : Type u} [Field F] [Finite F]
         _ ≤ q ^ ((3 : ℝ) / 4 * n) := Real.rpow_le_rpow_of_exponent_le hq1 hexp_le
     calc (polyTotient r : ℝ)⁻¹ *
           ‖hayesUnitFourier Φ 1 *
-              ∑ g ∈ monicPolysOfNatDegree F m,
+              ∑ g ∈ monicsOfDegree F m,
                 (UniqueFactorizationMonoid.moebius g : ℂ) *
                   (1 : HayesCharacter F ℂ 0 r).evalPoly g +
             ∑ χ ∈ (hayesCharactersFinset F 0 r).erase 1,
               hayesUnitFourier Φ χ *
-                ∑ g ∈ monicPolysOfNatDegree F m,
+                ∑ g ∈ monicsOfDegree F m,
                   (UniqueFactorizationMonoid.moebius g : ℂ) * χ.evalPoly g‖
         ≤ (polyTotient r : ℝ)⁻¹ *
             ((polyTotient r : ℝ) * (2 * q * (2 : ℝ) ^ (m + r.natDegree)) +
@@ -793,18 +801,18 @@ private theorem norm_moebius_inner_sum_le {F : Type u} [Field F] [Finite F]
     let Φ : (MonicModHayes F ℓ r)ˣ → ℂ := fun u ↦
       let p := monicModHayesEquivProd ℓ hr.ne_zero (u : MonicModHayes F ℓ r)
       modAddChar hr a d p.2 *
-        LaurentSeries.ffAddChar (HahnSeries.single 1
-          (γ.coeff ((m : ℤ) + 1) + ∑ j : Fin ℓ, p.1 j * γ.coeff ((m : ℤ) - j.1)))
+        LaurentSeries.ffAddChar F (HahnSeries.single 1
+          (γ.coeff ((m : ℤ) + 1) + ∑ j : Fin ℓ, p.1 j * γ.coeff ((m : ℤ) - j.val)))
     have hΦ_norm : ∀ u, ‖Φ u‖ = 1 := fun u ↦ by
       simp only [Φ, norm_mul, norm_modAddChar, LaurentSeries.norm_ffAddChar, mul_one]
     have hΦ_shift : ∀ (t : F) (u : (MonicModHayes F ℓ r)ˣ),
         Φ (hayesTopShift hℓ_pos hr.ne_zero t * u) =
-          LaurentSeries.ffAddChar (HahnSeries.single 1 (t * c)) * Φ u := fun t u ↦ by
+          LaurentSeries.ffAddChar F (HahnSeries.single 1 (t * c)) * Φ u := fun t u ↦ by
       simp only [Φ, monicModHayesEquivProd_hayesTopShift_mul]
       set p := monicModHayesEquivProd ℓ hr.ne_zero (u : MonicModHayes F ℓ r)
       have hsum_shift :
-          ∑ j : Fin ℓ, (p.1 j + if j.1 + 1 = ℓ then t else 0) * γ.coeff ((m : ℤ) - j.1) =
-            (∑ j : Fin ℓ, p.1 j * γ.coeff ((m : ℤ) - j.1)) + t * c := by
+          ∑ j : Fin ℓ, (p.1 j + if j.val + 1 = ℓ then t else 0) * γ.coeff ((m : ℤ) - j.val) =
+            (∑ j : Fin ℓ, p.1 j * γ.coeff ((m : ℤ) - j.val)) + t * c := by
         simp_rw [add_mul, Finset.sum_add_distrib]
         congr 1
         rw [Finset.sum_eq_single ⟨ℓ - 1, by omega⟩]
@@ -812,19 +820,19 @@ private theorem norm_moebius_inner_sum_le {F : Type u} [Field F] [Finite F]
           have harg : (m : ℤ) - ((ℓ - 1 : ℕ) : ℤ) = -b := by omega
           rw [ite_eq_left hidx, harg]
         · intro j _ hjne
-          have hne : j.1 + 1 ≠ ℓ := fun h ↦ hjne (Fin.ext (show j.1 = ℓ - 1 by omega))
+          have hne : j.val + 1 ≠ ℓ := fun h ↦ hjne (Fin.ext (show j.val = ℓ - 1 by omega))
           rw [ite_eq_right hne, zero_mul]
         · intro hnot; exact absurd (Finset.mem_univ _) hnot
       rw [hsum_shift, ← add_assoc, add_comm (γ.coeff ((m : ℤ) + 1) + _) (t * c),
-        HahnSeries.single_add, LaurentSeries.ffAddChar_add]
+        HahnSeries.single_add, AddChar.map_add_eq_mul]
       ring
     have htop := norm_sum_hayesUnitFourier_le_of_topShift hℓ_pos hr.ne_zero hc_ne Φ hΦ_norm hΦ_shift
     have hinv := sum_monicPolys_coprime_eq_hayesFourier (ℓ := ℓ) (m := m) hr Φ
-      (fun g ↦ LaurentSeries.ffAddChar
+      (fun g ↦ LaurentSeries.ffAddChar F
         ((LaurentSeries.polyToLaurentInf F a * (LaurentSeries.polyToLaurentInf F r)⁻¹ + β) *
           LaurentSeries.polyToLaurentInf F (d * g)))
       (fun g hg hgm hcop ↦ by
-        obtain ⟨_, hgd⟩ := (mem_monicPolysOfNatDegree m).mp (Finset.mem_filter.mp hg).1
+        obtain ⟨_, hgd⟩ := mem_monicsOfDegree.mp (Finset.mem_filter.mp hg).1
         simp only [Φ]
         have hval : (((isUnit_hayesQuotMk_iff ℓ hr.ne_zero ⟨g, hgm⟩).mpr hcop).unit :
             MonicModHayes F ℓ r) = hayesQuotMk ℓ r ⟨g, hgm⟩ := rfl
@@ -854,22 +862,22 @@ private theorem norm_moebius_inner_sum_le {F : Type u} [Field F] [Finite F]
     have hsum_bd :
         ‖∑ χ ∈ hayesCharactersFinset F ℓ r,
           hayesUnitFourier Φ χ *
-            ∑ g ∈ monicPolysOfNatDegree F m,
+            ∑ g ∈ monicsOfDegree F m,
               (UniqueFactorizationMonoid.moebius g : ℂ) * χ.evalPoly g‖ ≤
         Real.sqrt (q ^ (ℓ - 1) * (polyTotient r : ℝ)) * (q ^ ℓ * (polyTotient r : ℝ)) *
           ((2 : ℝ) ^ (m + ℓ + r.natDegree) * q ^ ((m : ℝ) / 2)) := by
       calc ‖∑ χ ∈ hayesCharactersFinset F ℓ r,
               hayesUnitFourier Φ χ *
-                ∑ g ∈ monicPolysOfNatDegree F m,
+                ∑ g ∈ monicsOfDegree F m,
                   (UniqueFactorizationMonoid.moebius g : ℂ) * χ.evalPoly g‖
           ≤ ∑ χ ∈ hayesCharactersFinset F ℓ r,
               ‖hayesUnitFourier Φ χ *
-                ∑ g ∈ monicPolysOfNatDegree F m,
+                ∑ g ∈ monicsOfDegree F m,
                   (UniqueFactorizationMonoid.moebius g : ℂ) * χ.evalPoly g‖ := norm_sum_le _ _
         _ ≤ ∑ χ ∈ hayesCharactersFinset F ℓ r,
               ‖hayesUnitFourier Φ χ‖ * ((2 : ℝ) ^ (m + ℓ + r.natDegree) * q ^ ((m : ℝ) / 2)) := by
             refine Finset.sum_le_sum fun χ _ ↦ ?_
-            rw [norm_mul]
+            rw [norm_mul, monicsOfDegree_eq_monicPolysOfNatDegree]
             by_cases hχ1 : χ = 1
             · rw [hχ1, htop.1, norm_zero, zero_mul, zero_mul]
             · exact mul_le_mul_of_nonneg_left
@@ -907,7 +915,7 @@ private theorem norm_moebius_inner_sum_le {F : Type u} [Field F] [Finite F]
     calc (q ^ ℓ * (polyTotient r : ℝ))⁻¹ *
           ‖∑ χ ∈ hayesCharactersFinset F ℓ r,
             hayesUnitFourier Φ χ *
-              ∑ g ∈ monicPolysOfNatDegree F m,
+              ∑ g ∈ monicsOfDegree F m,
                 (UniqueFactorizationMonoid.moebius g : ℂ) * χ.evalPoly g‖
         ≤ (q ^ ℓ * (polyTotient r : ℝ))⁻¹ *
             (Real.sqrt (q ^ (ℓ - 1) * (polyTotient r : ℝ)) * (q ^ ℓ * (polyTotient r : ℝ)) *
@@ -941,14 +949,14 @@ theorem norm_moebiusFourier_le_pow_three_fourths (F : Type u) [Field F] [Finite 
   rw [moebiusFourier_eq_sum_monicDivisors hr n ξ]
   calc ‖∑ d ∈ (monicDivisors r).filter (fun d ↦ d.natDegree ≤ n),
           (UniqueFactorizationMonoid.moebius d : ℂ) *
-            ∑ g ∈ (monicPolysOfNatDegree F (n - d.natDegree)).filter (fun g ↦ IsCoprime g r),
+            ∑ g ∈ (monicsOfDegree F (n - d.natDegree)).filter (fun g ↦ IsCoprime g r),
               (UniqueFactorizationMonoid.moebius g : ℂ) *
-                LaurentSeries.ffAddChar (ξ * LaurentSeries.polyToLaurentInf F (d * g))‖
+                LaurentSeries.ffAddChar F (ξ * LaurentSeries.polyToLaurentInf F (d * g))‖
       ≤ ∑ d ∈ (monicDivisors r).filter (fun d ↦ d.natDegree ≤ n),
           ‖(UniqueFactorizationMonoid.moebius d : ℂ) *
-            ∑ g ∈ (monicPolysOfNatDegree F (n - d.natDegree)).filter (fun g ↦ IsCoprime g r),
+            ∑ g ∈ (monicsOfDegree F (n - d.natDegree)).filter (fun g ↦ IsCoprime g r),
               (UniqueFactorizationMonoid.moebius g : ℂ) *
-                LaurentSeries.ffAddChar (ξ * LaurentSeries.polyToLaurentInf F (d * g))‖ :=
+                LaurentSeries.ffAddChar F (ξ * LaurentSeries.polyToLaurentInf F (d * g))‖ :=
         norm_sum_le _ _
     _ ≤ ∑ _d ∈ (monicDivisors r).filter (fun d ↦ d.natDegree ≤ n),
           (3 * (2 : ℝ) ^ (2 * n) * (Nat.card F : ℝ) ^ ((3 : ℝ) / 4 * n)) := by
@@ -963,9 +971,9 @@ theorem norm_moebiusFourier_le_pow_three_fourths (F : Type u) [Field F] [Finite 
             nlinarith [sq_abs (UniqueFactorizationMonoid.moebius d)]
           exact_mod_cast habs
         calc (|(UniqueFactorizationMonoid.moebius d : ℤ)| : ℝ) *
-              ‖∑ g ∈ (monicPolysOfNatDegree F (n - d.natDegree)).filter (fun g ↦ IsCoprime g r),
+              ‖∑ g ∈ (monicsOfDegree F (n - d.natDegree)).filter (fun g ↦ IsCoprime g r),
                 (UniqueFactorizationMonoid.moebius g : ℂ) *
-                  LaurentSeries.ffAddChar
+                  LaurentSeries.ffAddChar F
                     ((LaurentSeries.polyToLaurentInf F a *
                         (LaurentSeries.polyToLaurentInf F r)⁻¹ + β) *
                       LaurentSeries.polyToLaurentInf F (d * g))‖
@@ -1108,8 +1116,8 @@ theorem moebiusFourier_two_zero_eq_zero (F : Type*) [Field F] [Finite F]
   have _ : Fintype F := Fintype.ofFinite F
   rw [moebiusFourier_def, monicFourier_zero_point]
   let mkQuad : F × F → F[X] := fun bc ↦ X ^ 2 + C bc.1 * X + C bc.2
-  have hmkQuad_mem : ∀ bc : F × F, mkQuad bc ∈ monicPolysOfNatDegree F 2 := fun ⟨b, c⟩ ↦ by
-    rw [mem_monicPolysOfNatDegree]
+  have hmkQuad_mem : ∀ bc : F × F, mkQuad bc ∈ monicsOfDegree F 2 := fun ⟨b, c⟩ ↦ by
+    rw [mem_monicsOfDegree]
     have hlt : (C b * X + C c : F[X]).degree < (X ^ 2 : F[X]).degree := by
       rw [degree_X_pow]
       refine (degree_add_le _ _).trans_lt (max_lt ?_ ?_)
@@ -1121,13 +1129,13 @@ theorem moebiusFourier_two_zero_eq_zero (F : Type*) [Field F] [Finite F]
     simpa only [mkQuad, add_assoc] using ⟨hmon, hdeg⟩
   have hmkQuad_discr : ∀ bc : F × F, (mkQuad bc).discr = bc.1 ^ 2 - 4 * bc.2 := fun ⟨b, c⟩ ↦ by
     have hdeg : (mkQuad (b, c)).natDegree = 2 :=
-      ((mem_monicPolysOfNatDegree 2).mp (hmkQuad_mem (b, c))).2
+      (mem_monicsOfDegree.mp (hmkQuad_mem (b, c))).2
     have hdeg' : (mkQuad (b, c)).degree = 2 := by
-      rw [Polynomial.degree_eq_natDegree ((mem_monicPolysOfNatDegree 2).mp
+      rw [Polynomial.degree_eq_natDegree (mem_monicsOfDegree.mp
         (hmkQuad_mem (b, c))).1.ne_zero, hdeg]; rfl
     rw [Polynomial.discr_of_degree_eq_two hdeg']
     simp [mkQuad]
-  have hbij : ∑ G ∈ monicPolysOfNatDegree F 2,
+  have hbij : ∑ G ∈ monicsOfDegree F 2,
         (UniqueFactorizationMonoid.moebius G : ℂ) =
       ∑ bc : F × F, (UniqueFactorizationMonoid.moebius (mkQuad bc) : ℂ) := by
     symm
@@ -1139,7 +1147,7 @@ theorem moebiusFourier_two_zero_eq_zero (F : Type*) [Field F] [Finite F]
       simp only [mkQuad, coeff_add, coeff_X_pow, coeff_C_mul, coeff_X, coeff_C] at h1 h0
       exact Prod.ext (by simpa using h1) (by simpa using h0)
     · intro G hG
-      obtain ⟨hGm, hGdeg⟩ := (mem_monicPolysOfNatDegree 2).mp hG
+      obtain ⟨hGm, hGdeg⟩ := mem_monicsOfDegree.mp hG
       refine ⟨(G.coeff 1, G.coeff 0), Finset.mem_univ _, ?_⟩
       ext m
       simp only [mkQuad, coeff_add, coeff_X_pow, coeff_C_mul, coeff_X, coeff_C]
@@ -1161,7 +1169,7 @@ theorem moebiusFourier_two_zero_eq_zero (F : Type*) [Field F] [Finite F]
   have hterm : ∀ c : F,
       (UniqueFactorizationMonoid.moebius (mkQuad (b, c)) : ℂ) =
         (quadraticChar F (b ^ 2 - 4 * c) : ℂ) := fun c ↦ by
-    obtain ⟨hmon, hdeg⟩ := (mem_monicPolysOfNatDegree 2).mp (hmkQuad_mem (b, c))
+    obtain ⟨hmon, hdeg⟩ := mem_monicsOfDegree.mp (hmkQuad_mem (b, c))
     have hss := hmon.quadraticChar_discr hchar
     rw [hdeg, hmkQuad_discr (b, c)] at hss
     have hss' : quadraticChar F (b ^ 2 - 4 * c) =

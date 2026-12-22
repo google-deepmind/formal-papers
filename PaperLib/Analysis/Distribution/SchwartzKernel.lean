@@ -45,6 +45,11 @@ non-vacuity witnesses on the real line.
   `Distribution.dsupport_diagSchwartzKernel_subset_diagonal`,
   `Distribution.diagSchwartzKernel_ne_zero`, `Distribution.exists_continuous_separable_kernel`:
   nontrivial singular and continuous kernel witnesses on `ℝ`.
+
+## References
+
+* Giovanni Covi, *Uniqueness for the fractional Calderón problem with quasilocal perturbations*,
+  arXiv:2110.11063 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -116,9 +121,8 @@ open scoped Distributions ContDiff
 
 section Uniqueness
 
-variable {E₁ E₂ : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [FiniteDimensional ℝ E₁]
-  [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [FiniteDimensional ℝ E₂]
-  {Ω₁ : Opens E₁} {Ω₂ : Opens E₂}
+variable {E₁ E₂ : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁]
+  [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] {Ω₁ : Opens E₁} {Ω₂ : Opens E₂}
 
 /-- Two real-valued distributions on `Ω₁ ×ˢ Ω₂` that agree on every separable test function
 `prodSMulCLM ψ subset_rfl φ` are equal. -/
@@ -268,8 +272,8 @@ private theorem HasLocalSeminormBound.comp_transportTestFunction
     (e₂ : E₂' ≃L[ℝ] E₂) (h₂ : MapsTo e₂ Ω₂' Ω₂)
     {B : 𝓓(Ω₁, ℝ) →ₗ[ℝ] 𝓓(Ω₂, ℝ) →ₗ[ℝ] ℝ} (hB : HasLocalSeminormBound B) :
     HasLocalSeminormBound
-      (B.compl₁₂ (e₁.transportTestFunction h₁).toLinearMap
-        (e₂.transportTestFunction h₂).toLinearMap) := by
+      (B.compl₁₂ (e₁.transportTestFunction ℝ h₁).toLinearMap
+        (e₂.transportTestFunction ℝ h₂).toLinearMap) := by
   intro K₁' hK₁' K₂' hK₂'
   let K₁ : Compacts E₁ := K₁'.map e₁ e₁.continuous
   let K₂ : Compacts E₂ := K₂'.map e₂ e₂.continuous
@@ -280,8 +284,8 @@ private theorem HasLocalSeminormBound.comp_transportTestFunction
     rw [Compacts.coe_map]
     exact image_subset_iff.2 fun y hy ↦ h₂ (hK₂' hy)
   obtain ⟨C, k, hC, hCk⟩ := hB K₁ hK₁ K₂ hK₂
-  let τ₁ := e₁.transportSupportedIn (n := ⊤) (F := ℝ) K₁'
-  let τ₂ := e₂.transportSupportedIn (n := ⊤) (F := ℝ) K₂'
+  let τ₁ := e₁.transportSupportedIn ℝ (n := ⊤) (F := ℝ) K₁'
+  let τ₂ := e₂.transportSupportedIn ℝ (n := ⊤) (F := ℝ) K₂'
   have hc₁ : Continuous ((ContDiffMapSupportedIn.supSeminorm ℝ E₁ ℝ ⊤ K₁ k).comp τ₁.toLinearMap) :=
     ((ContDiffMapSupportedIn.withSeminorms' ℝ E₁ ℝ ⊤ K₁).continuous_seminorm k).comp τ₁.continuous
   have hc₂ : Continuous ((ContDiffMapSupportedIn.supSeminorm ℝ E₂ ℝ ⊤ K₂ k).comp τ₂.toLinearMap) :=
@@ -298,10 +302,10 @@ private theorem HasLocalSeminormBound.comp_transportTestFunction
   have hs₂ : s₂ ⊆ Finset.Iic m := fun i hi ↦
     Finset.mem_Iic.2 ((Finset.le_sup (f := id) hi).trans (le_max_right _ _))
   refine ⟨C * (D₁ : ℝ) * (D₂ : ℝ), m, by positivity, fun φ ψ ↦ ?_⟩
-  have heq₁ : e₁.transportTestFunction h₁ (ofSupportedIn hK₁' φ) = ofSupportedIn hK₁ (τ₁ φ) := by
+  have heq₁ : e₁.transportTestFunction ℝ h₁ (ofSupportedIn hK₁' φ) = ofSupportedIn hK₁ (τ₁ φ) := by
     ext x
     simp [τ₁, coe_ofSupportedIn, e₁.transportSupportedIn_apply]
-  have heq₂ : e₂.transportTestFunction h₂ (ofSupportedIn hK₂' ψ) = ofSupportedIn hK₂ (τ₂ ψ) := by
+  have heq₂ : e₂.transportTestFunction ℝ h₂ (ofSupportedIn hK₂' ψ) = ofSupportedIn hK₂ (τ₂ ψ) := by
     ext y
     simp [τ₂, coe_ofSupportedIn, e₂.transportSupportedIn_apply]
   have hsup₁ : s₁.sup (ContDiffMapSupportedIn.seminorm ℝ E₁' ℝ ⊤ K₁') φ ≤
@@ -585,16 +589,16 @@ private theorem exists_schwartzKernel_coord
       K (prodMul φ ψ) = B φ ψ := by
   classical
   -- For each `p = (x, y) ∈ Ω₁ ×ˢ Ω₂`, choose radii `0 < r₁, r₂ < 1 / 6` with `closedBall` in `Ωᵢ`.
-  have hrad₁ (x : Ω₁) : ∃ r₁ : ℝ, 0 < r₁ ∧ r₁ < 1 / 6 ∧ closedBall x.1 (2 * r₁) ⊆ Ω₁ := by
-    obtain ⟨δ, hδ0, hδ⟩ := Metric.isOpen_iff.1 Ω₁.isOpen x.1 x.2
+  have hrad₁ (x : Ω₁) : ∃ r₁ : ℝ, 0 < r₁ ∧ r₁ < 1 / 6 ∧ closedBall x.val (2 * r₁) ⊆ Ω₁ := by
+    obtain ⟨δ, hδ0, hδ⟩ := Metric.isOpen_iff.1 Ω₁.isOpen x.val x.property
     let r₁ := min (δ / 4) (1 / 12)
     have hr₁0 : 0 < r₁ := lt_min (by positivity) (by norm_num)
     refine ⟨r₁, hr₁0, (min_le_right _ _).trans_lt (by norm_num), ?_⟩
     exact (closedBall_subset_ball (by
       have : r₁ ≤ δ / 4 := min_le_left _ _
       linarith)).trans hδ
-  have hrad₂ (y : Ω₂) : ∃ r₂ : ℝ, 0 < r₂ ∧ r₂ < 1 / 6 ∧ closedBall y.1 (2 * r₂) ⊆ Ω₂ := by
-    obtain ⟨δ, hδ0, hδ⟩ := Metric.isOpen_iff.1 Ω₂.isOpen y.1 y.2
+  have hrad₂ (y : Ω₂) : ∃ r₂ : ℝ, 0 < r₂ ∧ r₂ < 1 / 6 ∧ closedBall y.val (2 * r₂) ⊆ Ω₂ := by
+    obtain ⟨δ, hδ0, hδ⟩ := Metric.isOpen_iff.1 Ω₂.isOpen y.val y.property
     let r₂ := min (δ / 4) (1 / 12)
     have hr₂0 : 0 < r₂ := lt_min (by positivity) (by norm_num)
     refine ⟨r₂, hr₂0, (min_le_right _ _).trans_lt (by norm_num), ?_⟩
@@ -603,8 +607,8 @@ private theorem exists_schwartzKernel_coord
       linarith)).trans hδ
   choose r₁ hr₁0 hr₁lt hball₁ using hrad₁
   choose r₂ hr₂0 hr₂lt hball₂ using hrad₂
-  let U₁ (x : Ω₁) : Opens (a → ℝ) := ⟨ball x.1 (r₁ x), isOpen_ball⟩
-  let U₂ (y : Ω₂) : Opens (b → ℝ) := ⟨ball y.1 (r₂ y), isOpen_ball⟩
+  let U₁ (x : Ω₁) : Opens (a → ℝ) := ⟨ball x.val (r₁ x), isOpen_ball⟩
+  let U₂ (y : Ω₂) : Opens (b → ℝ) := ⟨ball y.val (r₂ y), isOpen_ball⟩
   let W (p : Ω₁ × Ω₂) : Opens ((a → ℝ) × (b → ℝ)) := U₁ p.1 ×ˢ U₂ p.2
   have hU₁Ω (x : Ω₁) : U₁ x ≤ Ω₁ :=
     ball_subset_closedBall.trans ((closedBall_subset_closedBall
@@ -682,16 +686,16 @@ private theorem exists_schwartzKernel_coord
   obtain ⟨s₂, ψs, hψs_supp, hψs_sum, -⟩ :=
     ψ.exists_sum_subordinate (fun y : Ω₂ ↦ (U₂ y : Set (b → ℝ)))
       (fun y ↦ (U₂ y).isOpen) (ψ.tsupport_subset.trans hcov₂)
-  let φloc (i : s₁) : 𝓓(U₁ i.1, ℝ) :=
+  let φloc (i : s₁) : 𝓓(U₁ i.val, ℝ) :=
     ⟨φs i, (φs i).contDiff, (φs i).hasCompactSupport, hφs_supp i⟩
-  let ψloc (j : s₂) : 𝓓(U₂ j.1, ℝ) :=
+  let ψloc (j : s₂) : 𝓓(U₂ j.val, ℝ) :=
     ⟨ψs j, (ψs j).contDiff, (ψs j).hasCompactSupport, hψs_supp j⟩
   have hφmono (i : s₁) : (monoCLM ℝ (φloc i) : 𝓓(Ω₁, ℝ)) = φs i := by
     ext z
-    simp [φloc, monoCLM_apply, hU₁Ω i.1]
+    simp [φloc, monoCLM_apply, hU₁Ω i.val]
   have hψmono (j : s₂) : (monoCLM ℝ (ψloc j) : 𝓓(Ω₂, ℝ)) = ψs j := by
     ext w
-    simp [ψloc, monoCLM_apply, hU₂Ω j.1]
+    simp [ψloc, monoCLM_apply, hU₂Ω j.val]
   have hprod_sum : prodMul φ ψ =
       ∑ i : s₁, ∑ j : s₂,
         (monoCLM ℝ (prodMul (φloc i) (ψloc j)) : 𝓓(Ω₁ ×ˢ Ω₂, ℝ)) := by
@@ -708,17 +712,17 @@ private theorem exists_schwartzKernel_coord
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [sum_apply]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hWΩ : U₁ i.1 ×ˢ U₂ j.1 ≤ Ω₁ ×ˢ Ω₂ := Set.prod_mono (hU₁Ω i.1) (hU₂Ω j.1)
+    have hWΩ : U₁ i.val ×ˢ U₂ j.val ≤ Ω₁ ×ˢ Ω₂ := Set.prod_mono (hU₁Ω i.val) (hU₂Ω j.val)
     simp [monoCLM_apply, hWΩ, φloc, ψloc]
   change S (prodMul φ ψ) = B φ ψ
   rw [hprod_sum, map_sum]
   simp_rw [map_sum]
   have hterm (i : s₁) (j : s₂) :
       S (monoCLM ℝ (prodMul (φloc i) (ψloc j))) = B (φs i) (ψs j) := by
-    have hg := DFunLike.congr_fun (hSglue (i.1, j.1)) (prodMul (φloc i) (ψloc j))
+    have hg := DFunLike.congr_fun (hSglue (i.val, j.val)) (prodMul (φloc i) (ψloc j))
     rw [ContinuousLinearMap.comp_apply] at hg
     rw [hg]
-    exact (hTloc (i.1, j.1) (φloc i) (ψloc j)).trans (by rw [hφmono i, hψmono j])
+    exact (hTloc (i.val, j.val) (φloc i) (ψloc j)).trans (by rw [hφmono i, hψmono j])
   simp_rw [hterm]
   rw [← hφs_sum, ← hψs_sum, map_sum]
   simp_rw [map_sum, LinearMap.sum_apply]
@@ -749,8 +753,8 @@ theorem existsUnique_schwartzKernel {B : 𝓓(Ω₁, ℝ) →ₗ[ℝ] 𝓓(Ω₂
   let Ω₂' : Opens (Fin (Module.finrank ℝ E₂) → ℝ) := e₂.toHomeomorph.opensCongr Ω₂
   have h₁ : MapsTo e₁.symm Ω₁' Ω₁ := fun x hx ↦ hx
   have h₂ : MapsTo e₂.symm Ω₂' Ω₂ := fun y hy ↦ hy
-  let B' := B.compl₁₂ (e₁.symm.transportTestFunction h₁).toLinearMap
-    (e₂.symm.transportTestFunction h₂).toLinearMap
+  let B' := B.compl₁₂ (e₁.symm.transportTestFunction ℝ h₁).toLinearMap
+    (e₂.symm.transportTestFunction ℝ h₂).toLinearMap
   have hB' : HasLocalSeminormBound B' := hB.comp_transportTestFunction e₁.symm h₁ e₂.symm h₂
   obtain ⟨K', hK'⟩ := exists_schwartzKernel_coord hB'
   let eProd : (E₁ × E₂) ≃L[ℝ] (Fin (Module.finrank ℝ E₁) → ℝ) × (Fin (Module.finrank ℝ E₂) → ℝ) :=
@@ -771,18 +775,18 @@ theorem existsUnique_schwartzKernel {B : 𝓓(Ω₁, ℝ) →ₗ[ℝ] 𝓓(Ω₂
     have h₂' : MapsTo e₂ Ω₂ Ω₂' := fun y hy ↦ by
       change e₂.symm (e₂ y) ∈ Ω₂
       simpa using hy
-    let φ' : 𝓓(Ω₁', ℝ) := e₁.transportTestFunction h₁' φ
-    let ψ' : 𝓓(Ω₂', ℝ) := e₂.transportTestFunction h₂' ψ
+    let φ' : 𝓓(Ω₁', ℝ) := e₁.transportTestFunction ℝ h₁' φ
+    let ψ' : 𝓓(Ω₂', ℝ) := e₂.transportTestFunction ℝ h₂' ψ
     have htrans_prod :
-        eProd.transportTestFunction heProd (prodSMulCLM (V := Ω₁ ×ˢ Ω₂) ψ subset_rfl φ) =
+        eProd.transportTestFunction ℝ heProd (prodSMulCLM (V := Ω₁ ×ˢ Ω₂) ψ subset_rfl φ) =
           prodMul φ' ψ' := by
       ext ⟨x, y⟩
       simp [eProd, φ', ψ', prodMul_apply, prodSMulCLM_apply, mul_comm]
     rw [transportCLM_apply, htrans_prod, hK' φ' ψ']
     simp only [B', LinearMap.compl₁₂_apply, ContinuousLinearMap.coe_coe]
-    have hφ_inv : e₁.symm.transportTestFunction h₁ φ' = φ := by
+    have hφ_inv : e₁.symm.transportTestFunction ℝ h₁ φ' = φ := by
       ext x; simp [φ']
-    have hψ_inv : e₂.symm.transportTestFunction h₂ ψ' = ψ := by
+    have hψ_inv : e₂.symm.transportTestFunction ℝ h₂ ψ' = ψ := by
       ext y; simp [ψ']
     rw [hφ_inv, hψ_inv]
   exact ⟨K, hK, fun K₂ hK₂ ↦ eq_of_forall_prodSMulCLM fun φ ψ ↦ (hK₂ φ ψ).trans (hK φ ψ).symm⟩
@@ -993,14 +997,14 @@ open scoped RealInnerProductSpace
 
 /-- The `L²(ℝ)` diagonal bilinear pairing `(φ, ψ) ↦ ∫ x : ℝ, φ x * ψ x` on `𝓓(⊤, ℝ)`. -/
 def diagInnerBilin : 𝓓((⊤ : Opens ℝ), ℝ) →ₗ[ℝ] 𝓓((⊤ : Opens ℝ), ℝ) →ₗ[ℝ] ℝ :=
-  normedBilin (TestFunction.ambientToLp 2 (volume : Measure ℝ))
-    (TestFunction.ambientToLp 2 (volume : Measure ℝ)) (innerSL ℝ)
+  normedBilin (TestFunction.ambientToLp ℝ 2 (volume : Measure ℝ))
+    (TestFunction.ambientToLp ℝ 2 (volume : Measure ℝ)) (innerSL ℝ)
 
 /-- Definitional unfolding of `Distribution.diagInnerBilin`. -/
 theorem diagInnerBilin_def :
     diagInnerBilin =
-      normedBilin (TestFunction.ambientToLp 2 (volume : Measure ℝ))
-        (TestFunction.ambientToLp 2 (volume : Measure ℝ)) (innerSL ℝ) :=
+      normedBilin (TestFunction.ambientToLp ℝ 2 (volume : Measure ℝ))
+        (TestFunction.ambientToLp ℝ 2 (volume : Measure ℝ)) (innerSL ℝ) :=
   rfl
 
 @[simp]
@@ -1008,7 +1012,8 @@ theorem diagInnerBilin_apply (φ ψ : 𝓓((⊤ : Opens ℝ), ℝ)) :
     diagInnerBilin φ ψ = ∫ x : ℝ, φ x * ψ x := by
   rw [diagInnerBilin_def, normedBilin_apply, innerSL_apply_apply, TestFunction.inner_ambientToLp]
   refine integral_congr_ae ?_
-  filter_upwards [TestFunction.coeFn_ambientToLp (p := 2) (ν := (volume : Measure ℝ)) φ] with x hx
+  filter_upwards
+    [TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := 2) (ν := (volume : Measure ℝ)) φ] with x hx
   rw [hx, real_inner_eq_re_inner, RCLike.inner_apply, conj_trivial, RCLike.re_to_real, mul_comm]
 
 theorem hasLocalSeminormBound_diagInnerBilin : HasLocalSeminormBound diagInnerBilin :=

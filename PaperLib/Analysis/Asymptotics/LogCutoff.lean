@@ -96,6 +96,11 @@ parameter `ε → 0⁺`.
 * `MeasureTheory.tendsto_setIntegral_Ioc_excision_inv_div_abs_log_const_witness`,
   `MeasureTheory.not_integrableOn_inv_Ioc_zero_one_witness`,
   `MeasureTheory.tendsto_setIntegral_Ioc_excision_abs_log_inv_div_abs_log_atTop_witness`.
+
+## References
+
+* Xia Huang, Dong Ye, *On Sharp Anisotropic Hardy Inequalities*, arXiv:2411.12322 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -52,6 +52,12 @@ spheres `PaperLib.FiniteFieldDistance.sphere`, normalized discrete Fourier trans
 - `FiniteFieldIncidence.card_euclidDistSet_planar_ge`,
   `FiniteFieldIncidence.exists_const_card_euclidDistSet_planar_ge`,
   `FiniteFieldIncidence.witness_zmod5_euclidDistSet`.
+
+## References
+
+* Clément Francois, Hossein Nassajian Mojarrad, Duc Hiep Pham, Chun-Yen Shen, *On the
+  two-parameter Erdős-Falconer distance problem over finite fields*, arXiv:2101.10959 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

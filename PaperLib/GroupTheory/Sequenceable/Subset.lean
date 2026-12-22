@@ -43,6 +43,11 @@ Costa–Morini–Pasotti–Pellegrini (CMPP) conjecture.
 - `GrahamSubsetConjectureFor`, `GrahamSubsetConjecture`, `GrahamPrimeSubsetConjecture`,
   `CmppConjectureFor`, `CmppConjecture`: canonical `Prop` formulations of Graham's / Alspach's
   conjecture and the CMPP conjecture.
+
+## References
+
+* Simone Costa, Stefano Della Fiore, Mattia Fontana, Lluís Vena, *Graham conjecture on small
+  sets in abelian groups*, arXiv:2603.20961 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,7 +91,7 @@ sequencing of `A : Set G` (`IsAddSubsetSequencing A a`) if `a` is an injective e
 with pairwise distinct partial sums and `partialSum a i ≠ 0` for all `i` with `i.1 + 1 < n`. -/]
 def IsSubsetSequencing (A : Set G) {n : ℕ} (a : Fin n → G) : Prop :=
   Function.Injective a ∧ Set.range a = A ∧ Function.Injective (partialProd a) ∧
-    ∀ i : Fin n, i.1 + 1 < n → partialProd a i ≠ 1
+    ∀ i : Fin n, i.val + 1 < n → partialProd a i ≠ 1
 
 /-- A subset `A : Set G` is sequenceable (`IsSubsetSequenceable A`) if it admits a subset
 sequencing `a : Fin n → G`. -/
@@ -98,7 +103,7 @@ def IsSubsetSequenceable (A : Set G) : Prop :=
 @[to_additive (attr := simp, grind =) isAddSubsetSequencing_iff]
 lemma isSubsetSequencing_iff (A : Set G) {n : ℕ} (a : Fin n → G) :
     IsSubsetSequencing A a ↔ Function.Injective a ∧ Set.range a = A ∧
-      Function.Injective (partialProd a) ∧ ∀ i : Fin n, i.1 + 1 < n → partialProd a i ≠ 1 :=
+      Function.Injective (partialProd a) ∧ ∀ i : Fin n, i.val + 1 < n → partialProd a i ≠ 1 :=
   Iff.rfl
 
 @[to_additive]
@@ -115,7 +120,7 @@ lemma IsSubsetSequencing.partialProd_injective {A : Set G} {n : ℕ} {a : Fin n 
 
 @[to_additive]
 lemma IsSubsetSequencing.partialProd_ne_one {A : Set G} {n : ℕ} {a : Fin n → G}
-    (ha : IsSubsetSequencing A a) {i : Fin n} (hi : i.1 + 1 < n) : partialProd a i ≠ 1 :=
+    (ha : IsSubsetSequencing A a) {i : Fin n} (hi : i.val + 1 < n) : partialProd a i ≠ 1 :=
   ha.2.2.2 i hi
 
 @[to_additive]
@@ -241,7 +246,7 @@ section IntervalAndBase
 @[to_additive]
 private lemma partialProd_eq_prod_Icc {G : Type*} [CommGroup G] {n : ℕ} (a : Fin n → G)
     (j : Fin n) :
-    partialProd a j = ∏ l ∈ Finset.Icc (⟨0, Nat.zero_lt_of_lt j.2⟩ : Fin n) j, a l := by
+    partialProd a j = ∏ l ∈ Finset.Icc (⟨0, Nat.zero_lt_of_lt j.isLt⟩ : Fin n) j, a l := by
   rcases j with ⟨k, hk⟩
   induction k with
   | zero =>
@@ -263,20 +268,20 @@ private lemma partialProd_eq_prod_Icc {G : Type*} [CommGroup G] {n : ℕ} (a : F
 
 @[to_additive]
 private lemma partialProd_pred_mul_Icc {G : Type*} [CommGroup G] {n : ℕ} (a : Fin n → G)
-    {i j : Fin n} (hi : 0 < i.1) (hij : i ≤ j) :
-    partialProd a ⟨i.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.2⟩ *
+    {i j : Fin n} (hi : 0 < i.val) (hij : i ≤ j) :
+    partialProd a ⟨i.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩ *
         (∏ l ∈ Finset.Icc i j, a l) = partialProd a j := by
-  have hn : 0 < n := Nat.zero_lt_of_lt i.2
+  have hn : 0 < n := Nat.zero_lt_of_lt i.isLt
   rw [partialProd_eq_prod_Icc, partialProd_eq_prod_Icc]
   have hunion : Finset.Icc (⟨0, hn⟩ : Fin n)
-        ⟨i.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.2⟩ ∪
+        ⟨i.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩ ∪
       Finset.Icc i j = Finset.Icc (⟨0, hn⟩ : Fin n) j := by
     ext l
     simp only [Finset.mem_union, Finset.mem_Icc, Fin.le_def]
-    have hle : i.1 ≤ j.1 := hij
+    have hle : i.val ≤ j.val := hij
     omega
   have hdisj : Disjoint
-      (Finset.Icc (⟨0, hn⟩ : Fin n) ⟨i.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.2⟩)
+      (Finset.Icc (⟨0, hn⟩ : Fin n) ⟨i.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩)
       (Finset.Icc i j) := by
     rw [Finset.disjoint_left]
     intro l hl1 hl2
@@ -293,23 +298,23 @@ private lemma partialProd_pred_mul_Icc {G : Type*} [CommGroup G] {n : ℕ} (a : 
   `(i.1, j.1) ≠ (0, n - 1)`) has sum `≠ 0`. -/]
 theorem isSubsetSequencing_iff_forall_subinterval_prod_ne_one {G : Type*} [CommGroup G]
     {n : ℕ} (a : Fin n → G) :
-    (Function.Injective (partialProd a) ∧ ∀ i : Fin n, i.1 + 1 < n → partialProd a i ≠ 1) ↔
-      ∀ i j : Fin n, i ≤ j → ¬(i.1 = 0 ∧ j.1 + 1 = n) → ∏ l ∈ Finset.Icc i j, a l ≠ 1 := by
+    (Function.Injective (partialProd a) ∧ ∀ i : Fin n, i.val + 1 < n → partialProd a i ≠ 1) ↔
+      ∀ i j : Fin n, i ≤ j → ¬(i.val = 0 ∧ j.val + 1 = n) → ∏ l ∈ Finset.Icc i j, a l ≠ 1 := by
   constructor
   · rintro ⟨hinj, hne⟩ i j hij hnot hprod
-    by_cases hi0 : i.1 = 0
-    · have hjlt : j.1 + 1 < n := by
-        have := j.2
+    by_cases hi0 : i.val = 0
+    · have hjlt : j.val + 1 < n := by
+        have := j.isLt
         omega
-      have hi_eq : i = ⟨0, Nat.zero_lt_of_lt j.2⟩ := Fin.ext hi0
+      have hi_eq : i = ⟨0, Nat.zero_lt_of_lt j.isLt⟩ := Fin.ext hi0
       apply hne j hjlt
       rw [partialProd_eq_prod_Icc, ← hi_eq, hprod]
-    · have hipos : 0 < i.1 := Nat.pos_of_ne_zero hi0
+    · have hipos : 0 < i.val := Nat.pos_of_ne_zero hi0
       have hmul := partialProd_pred_mul_Icc a hipos hij
       rw [hprod, mul_one] at hmul
       have heq := hinj hmul
-      have h1 : i.1 - 1 = j.1 := congrArg Fin.val heq
-      have h2 : i.1 ≤ j.1 := hij
+      have h1 : i.val - 1 = j.val := congrArg Fin.val heq
+      have h2 : i.val ≤ j.val := hij
       omega
   · intro hsub
     refine ⟨fun i' j hij ↦ ?_, fun j hj ↦ ?_⟩
@@ -318,20 +323,20 @@ theorem isSubsetSequencing_iff_forall_subinterval_prod_ne_one {G : Type*} [CommG
       rcases eq_or_lt_of_le hle with rfl | hlt
       · rfl
       · exfalso
-        let i : Fin n := ⟨i'.1 + 1, lt_of_le_of_lt hlt j.2⟩
-        have hipos : 0 < i.1 := Nat.succ_pos i'.1
+        let i : Fin n := ⟨i'.val + 1, lt_of_le_of_lt hlt j.isLt⟩
+        have hipos : 0 < i.val := Nat.succ_pos i'.val
         have hij_le : i ≤ j := hlt
-        have hnot : ¬(i.1 = 0 ∧ j.1 + 1 = n) := by simp [i]
+        have hnot : ¬(i.val = 0 ∧ j.val + 1 = n) := by simp [i]
         apply hsub i j hij_le hnot
         have hmul := partialProd_pred_mul_Icc a hipos hij_le
-        have hpred : (⟨i.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.2⟩ : Fin n) = i' :=
+        have hpred : (⟨i.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩ : Fin n) = i' :=
           Fin.ext rfl
         rw [hpred, hij] at hmul
         exact mul_left_cancel (by rw [hmul, mul_one])
-    · have hi0 : (⟨0, Nat.zero_lt_of_lt j.2⟩ : Fin n) ≤ j := Fin.le_def.mpr (Nat.zero_le j.1)
-      have hnot : ¬((⟨0, Nat.zero_lt_of_lt j.2⟩ : Fin n).1 = 0 ∧ j.1 + 1 = n) := by omega
+    · have hi0 : (⟨0, Nat.zero_lt_of_lt j.isLt⟩ : Fin n) ≤ j := Fin.le_def.mpr (Nat.zero_le j.val)
+      have hnot : ¬((⟨0, Nat.zero_lt_of_lt j.isLt⟩ : Fin n).val = 0 ∧ j.val + 1 = n) := by omega
       rw [partialProd_eq_prod_Icc]
-      exact hsub ⟨0, Nat.zero_lt_of_lt j.2⟩ j hi0 hnot
+      exact hsub ⟨0, Nat.zero_lt_of_lt j.isLt⟩ j hi0 hnot
 
 section BaseCases
 
@@ -486,7 +491,7 @@ theorem IsRSequencing.isSubsetSequencing_rConsecutiveQuotient {G : Type*} [Group
       subst hm_eq
       change partialProd (rConsecutiveQuotient g) ⟨0, one_pos⟩ = 1
       rw [partialProd_mk_zero, rConsecutiveQuotient_apply]
-      have hidx : (⟨((⟨0, one_pos⟩ : Fin 1).1 + 1) % 1, Nat.mod_lt _ Nat.one_pos⟩ : Fin 1) =
+      have hidx : (⟨((⟨0, one_pos⟩ : Fin 1).val + 1) % 1, Nat.mod_lt _ Nat.one_pos⟩ : Fin 1) =
           ⟨0, one_pos⟩ := Subsingleton.elim _ _
       rw [hidx, inv_mul_cancel]
     · have hm_pred : (m - 2) + 1 < m := by omega
@@ -496,7 +501,7 @@ theorem IsRSequencing.isSubsetSequencing_rConsecutiveQuotient {G : Type*} [Group
           ⟨(m - 2) + 1, by omega⟩ := Fin.ext hsub1.symm
       rw [hmk, partialProd_mk_succ, hprev, rConsecutiveQuotient_apply, mul_assoc,
         mul_inv_cancel_left]
-      have hmod : (⟨((⟨(m - 2) + 1, by omega⟩ : Fin m).1 + 1) % m,
+      have hmod : (⟨((⟨(m - 2) + 1, by omega⟩ : Fin m).val + 1) % m,
           Nat.mod_lt _ hm⟩ : Fin m) = ⟨0, hm⟩ := by
         ext
         change ((m - 2) + 1 + 1) % m = 0
@@ -558,7 +563,7 @@ theorem Subgroup.isSubsetSequenceable_sdiff_one {G : Type*} [Group G] (H : Subgr
       SetLike.mem_coe, Set.mem_singleton_iff]
     constructor
     · rintro ⟨i, rfl⟩
-      refine ⟨(a i).2, fun h1 ↦ ?_⟩
+      refine ⟨(a i).property, fun h1 ↦ ?_⟩
       have hmem : a i ∈ Set.range a := ⟨i, rfl⟩
       rw [ha.range_eq] at hmem
       exact hmem (Subtype.ext h1)
@@ -583,7 +588,8 @@ zigzag partial-sum sequence `0, 1, -1, 2, -2, ..., -(k - 1), k`. -/
 theorem isAddSequenceable_zmod_two_mul {k : ℕ} (hk : 0 < k) : IsAddSequenceable (ZMod (2 * k)) := by
   have _ : NeZero (2 * k) := ⟨by omega⟩
   let g : Fin (2 * k) → ZMod (2 * k) := fun i ↦
-    if i.1 % 2 = 0 then -((i.1 / 2 : ℕ) : ZMod (2 * k)) else ((i.1 / 2 + 1 : ℕ) : ZMod (2 * k))
+    if i.val % 2 =
+        0 then -((i.val / 2 : ℕ) : ZMod (2 * k)) else ((i.val / 2 + 1 : ℕ) : ZMod (2 * k))
   have hg_inj : Function.Injective g := by
     intro ⟨a, ha⟩ ⟨b, hb⟩ hij
     by_cases hae : a % 2 = 0 <;> by_cases hbe : b % 2 = 0

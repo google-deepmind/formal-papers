@@ -16,7 +16,7 @@ additive vector measure, proves the Bartle–Dunford–Schwartz subset norm sand
 countable subadditivity and sequential continuity of semivariation at $\emptyset$.
 
 Given a measurable space $X$ and a real normed space $E$, Mathlib defines
-`MeasureTheory.VectorMeasure.semivariation` of $\mu : \Sigma \to E$ on $s \subseteq X$ as
+`MeasureTheory.VectorMeasure.semivariation` of $\mu: \Sigma \to E$ on $s \subseteq X$ as
 $\sup_{\lVert \ell \rVert \le 1} |\ell \circ \mu|(s) \in [0, \infty]$ (accessed here via
 `import all` and exported through `MeasureTheory.VectorMeasure.semivariation_def`). Building on
 Mathlib and `TauCeti` vector-measure operations, we establish:
@@ -49,8 +49,8 @@ Mathlib and `TauCeti` vector-measure operations, we establish:
 
 ## Source correspondence
 
-- Subsection (`\label{subsec:semivariation-and-bounded-variation}`):
-  - Definition (`\label{def:semivariation-properties}`): `semivariation_def`,
+- Subsection:
+  - Definition: `semivariation_def`,
     `variation_mapRange_le_semivariation`, `variation_mapRange_le_semivariation_of_norm_le_one`,
     `semivariation_empty`, `semivariation_zero`, `semivariation_zero_apply`, `semivariation_neg`,
     `semivariation_neg_apply`, `semivariation_add_le`, `semivariation_sub_le`,
@@ -59,10 +59,15 @@ Mathlib and `TauCeti` vector-measure operations, we establish:
     `semivariation_dirac_of_notMem`, `semivariation_dirac'`, `semivariation_dirac`,
     `semivariation_lt_top`, `semivariation_ne_top`, `semivariation_eq_variation`,
     `exists_semivariation_pos_lt_top`
-  - Proposition (`\label{prop:semivariation-subset-sandwich}`):
+  - Proposition:
     `iSup_enorm_subset_le_semivariation`, `semivariation_le_two_mul_iSup_enorm_subset`,
     `semivariation_eq_zero_iff`, `semivariation_univ_eq_zero_iff`, `semivariation_iUnion_le`,
     `tendsto_semivariation_of_antitone_iInter_empty`
+
+## References
+
+* Serhii Favorov, *Local Versions of the Wiener-Levi Theorem*, arXiv:1912.11298 (2019) (source
+  licensed under CC0 1.0).
 -/
 
 public section

@@ -17,13 +17,13 @@ star-algebras and complex matrix groups, translation and interval-clamping invar
 two-parameter propagators, left-ordered products with grid factorization and Fréchet product rules,
 and Frobenius-adjoint backward/running pullback calculus for discrete matrix evolutions:
 
-1. **Unitary Dyson propagators and shifted interval evolutions**: for a continuous skew-adjoint
-   path `p : ℝ → B`, `TauCeti.star_dysonSeriesLeft_eq_dysonSeries_neg` identifies the adjoint of
-   `dysonSeriesLeft p t` with `dysonSeries (-p) t`, yielding unitarity of `dysonSeriesLeft`,
-   `linearPropagator`, their `extendIcc` clampings, and specializations to `Matrix.unitaryGroup`
-   and `NormedSpace.exp (t • A)`. We also establish `TauCeti.extendIcc_add`,
-   `TauCeti.dysonSeriesLeft_shift`, `TauCeti.linearPropagator_extendIcc_eq_dysonSeriesLeft_shift`,
-   and `Set.EqOn` propagator coincidence theorems on compact intervals.
+1. **Unitary Dyson propagators and shifted interval evolutions**: using upstream
+   `TauCeti.star_dysonSeriesLeft` and `TauCeti.dysonSeriesLeft_mem_unitary` for a continuous
+   skew-adjoint path `p : ℝ → B`, we derive unitarity of `linearPropagator`, `extendIcc` clampings,
+   and specializations to `Matrix.unitaryGroup` and `NormedSpace.exp (t • A)`. We also establish
+   `TauCeti.extendIcc_add`, `TauCeti.dysonSeriesLeft_shift`,
+   `TauCeti.linearPropagator_extendIcc_eq_dysonSeriesLeft_shift`, and `Set.EqOn` propagator
+   coincidence theorems on compact intervals.
 2. **Left-ordered products, grid factorization, and differentiation**: we define
    `TauCeti.leftOrderedProd` and `TauCeti.leftSegmentProd`, prove unitarity closure and propagator
    grid factorization (`TauCeti.linearPropagator_grid_eq_leftOrderedProd`,
@@ -34,8 +34,8 @@ and Frobenius-adjoint backward/running pullback calculus for discrete matrix evo
    `Matrix.Norms.Frobenius` in strictly separated sections to avoid norm diamonds, we prove
    operator-norm trace Fréchet derivatives (`Matrix.hasFDerivAt_trace_conjTranspose_mul_right`,
    `Matrix.hasFDerivAt_norm_sq_trace_conjTranspose_mul_right`,
-   `Matrix.hasFDerivAt_re_trace_conjTranspose_mul_hermitian`), Frobenius inner-product adjoint
-   identities, backward and running discrete adjoint recursions (`Matrix.backwardAdjoint`,
+   `Matrix.hasFDerivAt_re_trace_conjTranspose_mul_hermitian`), Hermitian Frobenius symmetry,
+   backward and running discrete adjoint recursions (`Matrix.backwardAdjoint`,
    `Matrix.runningAdjoint`) with exact pullback theorems, and entrywise Fréchet derivative bridges.
 4. **Nontrivial `Fin 2` witnesses**: we exhibit a skew-Hermitian `2 × 2` generator yielding
    unitary Dyson propagators, a non-unitary `Matrix.shearFinTwo` counterexample, and concrete
@@ -43,8 +43,7 @@ and Frobenius-adjoint backward/running pullback calculus for discrete matrix evo
 
 ## Main declarations
 
-* `TauCeti.star_dysonSeriesLeft_eq_dysonSeries_neg`, `TauCeti.dysonSeriesLeft_mem_unitary`,
-  `TauCeti.linearPropagator_mem_unitary`, `TauCeti.dysonSeriesLeft_extendIcc_mem_unitary`,
+* `TauCeti.linearPropagator_mem_unitary`, `TauCeti.dysonSeriesLeft_extendIcc_mem_unitary`,
   `TauCeti.linearPropagator_extendIcc_mem_unitary`.
 * `Matrix.dysonSeriesLeft_mem_unitaryGroup`, `Matrix.linearPropagator_mem_unitaryGroup`,
   `Matrix.dysonSeriesLeft_extendIcc_mem_unitaryGroup`,
@@ -65,8 +64,7 @@ and Frobenius-adjoint backward/running pullback calculus for discrete matrix evo
   `Matrix.hasFDerivAt_trace_conjTranspose_mul_right`,
   `Matrix.hasFDerivAt_norm_sq_trace_conjTranspose_mul_right`,
   `Matrix.hasFDerivAt_re_trace_conjTranspose_mul_hermitian`.
-* `Matrix.backwardAdjoint`, `Matrix.runningAdjoint`, `Matrix.frobenius_inner_mul_left`,
-  `Matrix.frobenius_inner_mul_right`, `Matrix.frobenius_inner_isHermitian_re_comm`,
+* `Matrix.backwardAdjoint`, `Matrix.runningAdjoint`, `Matrix.frobenius_inner_isHermitian_re_comm`,
   `Matrix.frobenius_inner_leftSegmentProd_mul_eq_backwardAdjoint`,
   `Matrix.sum_smul_frobenius_inner_leftSegmentProd_eq_runningAdjoint`,
   `Matrix.entrywiseMatrixCLM`, `Matrix.frobeniusInnerLeftCLM`,
@@ -77,6 +75,11 @@ and Frobenius-adjoint backward/running pullback calculus for discrete matrix evo
   `Matrix.linearPropagator_unitaryRotGenFinTwo_mem_unitaryGroup`,
   `Matrix.not_dysonSeriesLeft_shearFinTwo_mem_unitaryGroup`,
   `Matrix.backwardAdjoint_finTwo_witness`, `Matrix.runningAdjoint_finTwo_witness`.
+
+## References
+
+* Ryan H. Vogt, N. Anders Petersson, *Binary Optimal Control Of Single-Flux-Quantum Pulse
+  Sequences*, arXiv:2106.10329 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -95,33 +98,13 @@ section UnitaryDyson
 variable {B : Type*} [NormedRing B] [NormedAlgebra ℝ B] [CompleteSpace B]
   [StarRing B] [ContinuousStar B]
 
-/-- For a continuous skew-adjoint path `p : ℝ → B` (`∀ t, star (p t) = -p t`), the star-adjoint
-of `dysonSeriesLeft p t` equals the right Dyson series `dysonSeries (-p) t`. -/
-theorem star_dysonSeriesLeft_eq_dysonSeries_neg {p : ℝ → B} (hp : Continuous p)
-    (hskew : ∀ t, star (p t) = -p t) (t : ℝ) :
-    star (dysonSeriesLeft p t) = dysonSeries (-p) t := by
-  have : StarModule ℝ B :=
-    ⟨fun r x ↦ by simpa using map_real_smul (starAddEquiv : B ≃+ B) continuous_star r x⟩
-  have hderiv : ∀ s : ℝ, HasDerivAt (fun τ ↦ star (dysonSeriesLeft p τ))
-      (star (dysonSeriesLeft p s) * (-p) s) s := fun s ↦ by
-    refine (hasDerivAt_dysonSeriesLeft hp s).star.congr_deriv ?_
-    simp [star_mul, hskew s]
-  simpa using eq_mul_dysonSeries hp.neg hderiv t
-
-/-- The left Dyson series of a continuous skew-adjoint path `p : ℝ → B` takes unitary values at
-every time `t : ℝ`. -/
-theorem dysonSeriesLeft_mem_unitary {p : ℝ → B} (hp : Continuous p)
-    (hskew : ∀ t, star (p t) = -p t) (t : ℝ) :
-    dysonSeriesLeft p t ∈ unitary B := by
-  rw [Unitary.mem_iff, star_dysonSeriesLeft_eq_dysonSeries_neg hp hskew t]
-  exact ⟨dysonSeries_neg_mul_dysonSeriesLeft hp t, dysonSeriesLeft_mul_dysonSeries_neg hp t⟩
-
 /-- The two-parameter linear propagator of a continuous skew-adjoint path `p : ℝ → B` takes
 unitary values for all `t, s : ℝ`. -/
 theorem linearPropagator_mem_unitary {p : ℝ → B} (hp : Continuous p)
     (hskew : ∀ r, star (p r) = -p r) (t s : ℝ) :
     linearPropagator p t s ∈ unitary B := by
-  rw [linearPropagator_def, ← star_dysonSeriesLeft_eq_dysonSeries_neg hp hskew s]
+  rw [linearPropagator_def, ← show (fun r ↦ star (p r)) = -p from funext hskew,
+    ← star_dysonSeriesLeft hp s]
   exact (unitary B).mul_mem (dysonSeriesLeft_mem_unitary hp hskew t)
     (Unitary.star_mem (dysonSeriesLeft_mem_unitary hp hskew s))
 
@@ -131,7 +114,7 @@ theorem dysonSeriesLeft_extendIcc_mem_unitary {a b : ℝ} (hab : a ≤ b) {M : �
     (hM : ContinuousOn M (Icc a b)) (hskew : ∀ r ∈ Icc a b, star (M r) = -M r) (t : ℝ) :
     dysonSeriesLeft (extendIcc a b hab M) t ∈ unitary B :=
   dysonSeriesLeft_mem_unitary (continuous_extendIcc_of_continuousOn hab hM)
-    (fun r ↦ by rw [extendIcc_apply]; exact hskew _ (Set.projIcc a b hab r).2) t
+    (fun r ↦ by rw [extendIcc_apply]; exact hskew _ (Set.projIcc a b hab r).property) t
 
 /-- The two-parameter linear propagator of the clamped extension `extendIcc a b hab M` of a
 continuous skew-adjoint path on `[a, b]` is unitary for all `t, s : ℝ`. -/
@@ -139,7 +122,7 @@ theorem linearPropagator_extendIcc_mem_unitary {a b : ℝ} (hab : a ≤ b) {M : 
     (hM : ContinuousOn M (Icc a b)) (hskew : ∀ r ∈ Icc a b, star (M r) = -M r) (t s : ℝ) :
     linearPropagator (extendIcc a b hab M) t s ∈ unitary B :=
   linearPropagator_mem_unitary (continuous_extendIcc_of_continuousOn hab hM)
-    (fun r ↦ by rw [extendIcc_apply]; exact hskew _ (Set.projIcc a b hab r).2) t s
+    (fun r ↦ by rw [extendIcc_apply]; exact hskew _ (Set.projIcc a b hab r).property) t s
 
 end UnitaryDyson
 
@@ -829,22 +812,6 @@ open scoped Matrix Matrix.Norms.Frobenius InnerProductSpace
 
 section AdjointPullbacks
 
-/-- Left multiplication moves across the Frobenius inner product via the conjugate transpose:
-`⟪M * X, Y⟫_𝕜 = ⟪X, Mᴴ * Y⟫_𝕜`. -/
-theorem frobenius_inner_mul_left {𝕜 l m k : Type*} [RCLike 𝕜] [Fintype l] [Fintype m]
-    [Fintype k] (M : Matrix l m 𝕜) (X : Matrix m k 𝕜) (Y : Matrix l k 𝕜) :
-    ⟪M * X, Y⟫_𝕜 = ⟪X, Mᴴ * Y⟫_𝕜 := by
-  rw [frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_mul, Matrix.mul_assoc,
-    ← frobenius_inner_eq_trace_conjTranspose_mul]
-
-/-- Right multiplication moves across the Frobenius inner product via the conjugate transpose:
-`⟪X * M, Y⟫_𝕜 = ⟪X, Y * Mᴴ⟫_𝕜`. -/
-theorem frobenius_inner_mul_right {𝕜 l m k : Type*} [RCLike 𝕜] [Fintype l] [Fintype m]
-    [Fintype k] (X : Matrix l m 𝕜) (M : Matrix m k 𝕜) (Y : Matrix l k 𝕜) :
-    ⟪X * M, Y⟫_𝕜 = ⟪X, Y * Mᴴ⟫_𝕜 := by
-  rw [frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_mul, Matrix.mul_assoc,
-    trace_mul_comm Mᴴ, Matrix.mul_assoc, ← frobenius_inner_eq_trace_conjTranspose_mul]
-
 /-- When `W : Matrix m m ℂ` is Hermitian, `(⟪X, W * Y⟫_ℂ).re = (⟪Y, W * X⟫_ℂ).re`. -/
 theorem frobenius_inner_isHermitian_re_comm {m k : Type*} [Fintype m] [Fintype k]
     {W : Matrix m m ℂ} (hW : W.IsHermitian) (X Y : Matrix m k ℂ) :
@@ -852,8 +819,8 @@ theorem frobenius_inner_isHermitian_re_comm {m k : Type*} [Fintype m] [Fintype k
   calc (⟪X, W * Y⟫_ℂ).re
       = (starRingEnd ℂ ⟪X, W * Y⟫_ℂ).re := (Complex.conj_re _).symm
     _ = (⟪W * Y, X⟫_ℂ).re := by rw [inner_conj_symm]
-    _ = (⟪Y, Wᴴ * X⟫_ℂ).re := by rw [frobenius_inner_mul_left]
-    _ = (⟪Y, W * X⟫_ℂ).re := by rw [hW.eq]
+    _ = (⟪Wᴴ * Y, X⟫_ℂ).re := by rw [hW.eq]
+    _ = (⟪Y, W * X⟫_ℂ).re := by rw [frobenius_inner_conjTranspose_mul_left]
 
 /-- **Backward discrete adjoint pullback identity.** For `j ≤ p`,
 `⟪TauCeti.leftSegmentProd A j p * X, V⟫_ℂ = ⟪X, Matrix.backwardAdjoint A V p j⟫_ℂ`. -/
@@ -871,8 +838,8 @@ theorem frobenius_inner_leftSegmentProd_mul_eq_backwardAdjoint {m k : Type*} [Fi
     have hlt : j < p := by omega
     have hstep : p = d + (j + 1) := by omega
     rw [TauCeti.leftSegmentProd_succ_left A hlt, Matrix.mul_assoc,
-      ih (A j * X) (by omega) hstep, frobenius_inner_mul_left,
-      ← backwardAdjoint_succ A V hlt]
+      ih (A j * X) (by omega) hstep, ← conjTranspose_conjTranspose (A j),
+      frobenius_inner_conjTranspose_mul_left, ← backwardAdjoint_succ A V hlt]
 
 /-- **Running discrete adjoint pullback identity.** For `lo ≤ p`,
 `∑ j ∈ Finset.Icc lo p, (w j : ℂ) * ⟪TauCeti.leftSegmentProd A lo j * X,
@@ -910,7 +877,8 @@ theorem sum_smul_frobenius_inner_leftSegmentProd_eq_runningAdjoint {m k : Type*}
           have := (Finset.mem_Icc.mp hj).1
           omega
         rw [TauCeti.leftSegmentProd_succ_left A hlo_lt, Matrix.mul_assoc]
-      rw [hcongr, ih (A lo * X) (by omega) hstep, frobenius_inner_mul_left]
+      rw [hcongr, ih (A lo * X) (by omega) hstep, ← frobenius_inner_conjTranspose_mul_left,
+        conjTranspose_conjTranspose]
     rw [htail, TauCeti.leftSegmentProd_self, Matrix.one_mul, runningAdjoint_succ A W P w hlt]
     simp only [frobenius_inner_eq_trace_conjTranspose_mul, Matrix.mul_add, trace_add,
       Matrix.mul_smul, trace_smul, smul_eq_mul]

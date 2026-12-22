@@ -50,6 +50,12 @@ summability and $[0, 2]$ bounds on all pole-series critical exponents:
   `Dynamics.poleSeriesCriticalExponentOn_mem_Icc`,
   `Dynamics.poleSeriesCriticalExponentLE_mem_Icc`,
   `Dynamics.poleSeriesCriticalExponent_mem_Icc`
+
+## References
+
+* Volker Mayer, Mariusz Urbański, *The exact value of Hausdorff dimension of escaping sets of
+  class $\mathcal{B}$ meromorphic functions*, arXiv:2103.02254 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -706,47 +712,47 @@ theorem exists_poleTract_inverse_branches {f : ℂ → ℂ} (hf : InClassB f) {R
     by_contra hge
     exact hpow_lt.not_ge (pow_le_pow_left₀ (by positivity) (not_lt.mp hge) m)
   let ω : Fin m → ℂ := fun k ↦
-    Complex.exp (2 * Real.pi * Complex.I * (k.1 : ℂ) / (m : ℂ))
+    Complex.exp (2 * Real.pi * Complex.I * (k.val : ℂ) / (m : ℂ))
   have hω_norm : ∀ k : Fin m, ‖ω k‖ = 1 := fun k ↦ by
-    have harg : 2 * (Real.pi : ℂ) * Complex.I * (k.1 : ℂ) / (m : ℂ) =
-        ((2 * Real.pi * (k.1 : ℝ) / (m : ℝ) : ℝ) : ℂ) * Complex.I := by
+    have harg : 2 * (Real.pi : ℂ) * Complex.I * (k.val : ℂ) / (m : ℂ) =
+        ((2 * Real.pi * (k.val : ℝ) / (m : ℝ) : ℝ) : ℂ) * Complex.I := by
       push_cast; ring
     dsimp only [ω]; rw [harg]; exact Complex.norm_exp_ofReal_mul_I _
   have hω_pow : ∀ k : Fin m, ω k ^ m = 1 := fun k ↦ by
     dsimp only [ω]
-    rw [← Complex.exp_nat_mul]
-    have hmul : (m : ℂ) * (2 * Real.pi * Complex.I * (k.1 : ℂ) / (m : ℂ)) =
-        ((k.1 : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
+    rw [← Complex.exp_natCast_mul]
+    have hmul : (m : ℂ) * (2 * Real.pi * Complex.I * (k.val : ℂ) / (m : ℂ)) =
+        ((k.val : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
       push_cast; field_simp [hm_c_ne]
     rw [hmul, Complex.exp_int_mul_two_pi_mul_I]
   have hω_inj : Function.Injective ω := by
     intro k₁ k₂ heq
     obtain ⟨n, hn⟩ := Complex.exp_eq_exp_iff_exists_int.mp heq
-    have him : 2 * Real.pi * (k₁.1 : ℝ) / (m : ℝ) =
-        2 * Real.pi * (k₂.1 : ℝ) / (m : ℝ) + (n : ℝ) * (2 * Real.pi) := by
+    have him : 2 * Real.pi * (k₁.val : ℝ) / (m : ℝ) =
+        2 * Real.pi * (k₂.val : ℝ) / (m : ℝ) + (n : ℝ) * (2 * Real.pi) := by
       have h1 := congrArg Complex.im hn
-      have him1 : (2 * (Real.pi : ℂ) * Complex.I * (k₁.1 : ℂ) / (m : ℂ)).im =
-          2 * Real.pi * (k₁.1 : ℝ) / (m : ℝ) := by
-        have hrew : 2 * (Real.pi : ℂ) * Complex.I * (k₁.1 : ℂ) / (m : ℂ) =
-            ((2 * Real.pi * (k₁.1 : ℝ) / (m : ℝ) : ℝ) : ℂ) * Complex.I := by push_cast; ring
+      have him1 : (2 * (Real.pi : ℂ) * Complex.I * (k₁.val : ℂ) / (m : ℂ)).im =
+          2 * Real.pi * (k₁.val : ℝ) / (m : ℝ) := by
+        have hrew : 2 * (Real.pi : ℂ) * Complex.I * (k₁.val : ℂ) / (m : ℂ) =
+            ((2 * Real.pi * (k₁.val : ℝ) / (m : ℝ) : ℝ) : ℂ) * Complex.I := by push_cast; ring
         rw [hrew]; simp
-      have him2 : (2 * (Real.pi : ℂ) * Complex.I * (k₂.1 : ℂ) / (m : ℂ) +
+      have him2 : (2 * (Real.pi : ℂ) * Complex.I * (k₂.val : ℂ) / (m : ℂ) +
           (n : ℂ) * (2 * Real.pi * Complex.I)).im =
-          2 * Real.pi * (k₂.1 : ℝ) / (m : ℝ) + (n : ℝ) * (2 * Real.pi) := by
-        have hrew : 2 * (Real.pi : ℂ) * Complex.I * (k₂.1 : ℂ) / (m : ℂ) +
+          2 * Real.pi * (k₂.val : ℝ) / (m : ℝ) + (n : ℝ) * (2 * Real.pi) := by
+        have hrew : 2 * (Real.pi : ℂ) * Complex.I * (k₂.val : ℂ) / (m : ℂ) +
             (n : ℂ) * (2 * Real.pi * Complex.I) =
-            ((2 * Real.pi * (k₂.1 : ℝ) / (m : ℝ) + (n : ℝ) * (2 * Real.pi) : ℝ) : ℂ) *
+            ((2 * Real.pi * (k₂.val : ℝ) / (m : ℝ) + (n : ℝ) * (2 * Real.pi) : ℝ) : ℂ) *
               Complex.I := by push_cast; ring
         rw [hrew]; simp
       rwa [him1, him2] at h1
     have h2pi_ne : (2 * Real.pi : ℝ) ≠ 0 := mul_ne_zero two_ne_zero Real.pi_ne_zero
-    have hrel_r : (k₁.1 : ℝ) - (k₂.1 : ℝ) = (n : ℝ) * (m : ℝ) := by
+    have hrel_r : (k₁.val : ℝ) - (k₂.val : ℝ) = (n : ℝ) * (m : ℝ) := by
       have hdiv := congrArg (fun x : ℝ ↦ x * (m : ℝ) / (2 * Real.pi)) him
       field_simp [hm_real_pos.ne', h2pi_ne] at hdiv
       linarith
-    have hrel_z : (k₁.1 : ℤ) - (k₂.1 : ℤ) = n * (m : ℤ) := by exact_mod_cast hrel_r
-    have hk₁_lt : (k₁.1 : ℤ) < (m : ℤ) := Int.ofNat_lt.mpr k₁.2
-    have hk₂_lt : (k₂.1 : ℤ) < (m : ℤ) := Int.ofNat_lt.mpr k₂.2
+    have hrel_z : (k₁.val : ℤ) - (k₂.val : ℤ) = n * (m : ℤ) := by exact_mod_cast hrel_r
+    have hk₁_lt : (k₁.val : ℤ) < (m : ℤ) := Int.ofNat_lt.mpr k₁.isLt
+    have hk₂_lt : (k₂.val : ℤ) < (m : ℤ) := Int.ofNat_lt.mpr k₂.isLt
     have hn0 : n = 0 := by nlinarith
     subst hn0; simp at hrel_z; ext; omega
   let r₀ : ℝ := R₀ ^ (-1 / (m : ℝ))
@@ -803,7 +809,7 @@ theorem exists_poleTract_inverse_branches {f : ℂ → ℂ} (hf : InClassB f) {R
         dsimp [q]; rw [div_pow, hpow_eq, div_self (pow_ne_zero m (hρ_ne _ hfzV))]
       have hq_ne : q ≠ 0 := fun h0 ↦ by rw [h0, zero_pow hm_ne] at hq_pow; exact zero_ne_one hq_pow
       have hlog_exp : Complex.exp ((m : ℂ) * Complex.log q) = Complex.exp 0 := by
-        rw [Complex.exp_zero, Complex.exp_nat_mul, Complex.exp_log hq_ne, hq_pow]
+        rw [Complex.exp_zero, Complex.exp_natCast_mul, Complex.exp_log hq_ne, hq_pow]
       obtain ⟨n, hn⟩ := Complex.exp_eq_exp_iff_exists_int.mp hlog_exp
       rw [zero_add] at hn
       have hq_exp : q = Complex.exp (2 * Real.pi * Complex.I * (n : ℂ) / (m : ℂ)) := by
@@ -860,19 +866,21 @@ theorem exists_poleTract_inverse_branches {f : ℂ → ℂ} (hf : InClassB f) {R
       subst hw'_eq
       exact ⟨k, heq_hw.symm⟩
     let q_map : ↥V → ↥(Set.range ω) := fun w ↦
-      ⟨Ψ (h w.1) / ρ w.1, by
-        obtain ⟨k, hk⟩ := hcov w.1 w.2
+      ⟨Ψ (h w.val) / ρ w.val, by
+        obtain ⟨k, hk⟩ := hcov w.val w.property
         refine ⟨k, ?_⟩
         rw [hk]; dsimp [g]
-        rw [hleft (hDR_sub (hωρ_DR k w.2)), mul_div_cancel_right₀ _ (hρ_ne w.1 w.2)]⟩
+        rw [hleft (hDR_sub (hωρ_DR k w.property)), mul_div_cancel_right₀ _
+            (hρ_ne w.val w.property)]⟩
     have hq_cont : Continuous q_map := by
       refine Continuous.subtype_mk ?_ _
-      have hΨh_cont : Continuous fun w : ↥V ↦ Ψ (h w.1) :=
+      have hΨh_cont : Continuous fun w : ↥V ↦ Ψ (h w.val) :=
         (hΨ_an.mono (antitone_poleTract f a hR)).continuousOn.comp_continuous
-          (hh_cont.comp_continuous continuous_subtype_val fun w ↦ w.2) fun w ↦ hh_maps w.2
-      have hρ_cont : Continuous fun w : ↥V ↦ ρ w.1 :=
-        hρ_an.continuousOn.comp_continuous continuous_subtype_val fun w ↦ w.2
-      exact hΨh_cont.div hρ_cont fun w ↦ hρ_ne w.1 w.2
+          (hh_cont.comp_continuous continuous_subtypeVal fun w ↦ w.property) fun w ↦ hh_maps
+              w.property
+      have hρ_cont : Continuous fun w : ↥V ↦ ρ w.val :=
+        hρ_an.continuousOn.comp_continuous continuous_subtypeVal fun w ↦ w.property
+      exact hΨh_cont.div hρ_cont fun w ↦ hρ_ne w.val w.property
     have : Finite ↥(Set.range ω) := Set.finite_range ω
     have : DiscreteTopology ↥(Set.range ω) := Finite.instDiscreteTopology
     have : PreconnectedSpace ↥V :=
@@ -880,7 +888,7 @@ theorem exists_poleTract_inverse_branches {f : ℂ → ℂ} (hf : InClassB f) {R
     have hq_loc : IsLocallyConstant q_map := fun s ↦ (isOpen_discrete s).preimage hq_cont
     have hq_const : ∀ w : ↥V, q_map w = q_map ⟨w₀, hw₀V⟩ := fun w ↦
       hq_loc.apply_eq_of_preconnectedSpace w ⟨w₀, hw₀V⟩
-    obtain ⟨k₀, hk₀_eq⟩ := (q_map ⟨w₀, hw₀V⟩).2
+    obtain ⟨k₀, hk₀_eq⟩ := (q_map ⟨w₀, hw₀V⟩).property
     refine ⟨k₀, fun w hw ↦ ?_, fun k₁ hk₁ ↦ ?_⟩
     · have hqw : Ψ (h w) / ρ w = ω k₀ :=
         (congrArg Subtype.val (hq_const ⟨w, hw⟩)).trans hk₀_eq.symm
@@ -1009,10 +1017,10 @@ theorem summable_poleScale_div_norm_mul_log_sq {f : ℂ → ℂ} (hf : InClassB 
               ← ENNReal.ofReal_mul (by positivity)]
             congr 1
             have hexp_sq1 : Real.exp ((k + 1 : ℕ) : ℝ) ^ 2 = Real.exp (2 * ((k + 1 : ℕ) : ℝ)) := by
-              rw [← Real.exp_nat_mul]; push_cast; rfl
+              rw [← Real.exp_natCast_mul]; push_cast; rfl
             have hexp_sq2 : Real.exp ((k + 2 : ℕ) : ℝ) ^ 2 =
                 Real.exp (2 * ((k + 1 : ℕ) : ℝ)) * Real.exp 2 := by
-              rw [← Real.exp_nat_mul, ← Real.exp_add]
+              rw [← Real.exp_natCast_mul, ← Real.exp_add]
               congr 1; push_cast; ring
             have hexp_ne : Real.exp (2 * ((k + 1 : ℕ) : ℝ)) ≠ 0 := (Real.exp_pos _).ne'
             have hk_ne : ((k + 1 : ℕ) : ℝ) ^ 2 ≠ 0 := by positivity
@@ -1112,11 +1120,13 @@ theorem summable_poleScale_div_norm_mul_log_sq {f : ℂ → ℂ} (hf : InClassB 
             (Metric.ball (a₂ : ℂ) (r_fn a₂)) := by
         intro a₁ _ a₂ _ hne
         have ha₁0 : (a₁ : ℂ) ≠ 0 :=
-          norm_ne_zero_iff.mp ((by positivity : 0 < 2 * Real.exp 1).trans_le a₁.2.2).ne'
+          norm_ne_zero_iff.mp ((by positivity : 0 < 2 * Real.exp 1).trans_le a₁.property.2).ne'
         have ha₂0 : (a₂ : ℂ) ≠ 0 :=
-          norm_ne_zero_iff.mp ((by positivity : 0 < 2 * Real.exp 1).trans_le a₂.2.2).ne'
-        exact (disjoint_poleTract hf hR₀_pos hS a₁.2.1 a₂.2.1 (Subtype.coe_ne_coe.mpr hne)
-          hR₀_le_star).mono (hball_in_tract a₁ a₁.2.1 ha₁0).1 (hball_in_tract a₂ a₂.2.1 ha₂0).1
+          norm_ne_zero_iff.mp ((by positivity : 0 < 2 * Real.exp 1).trans_le a₂.property.2).ne'
+        exact (disjoint_poleTract hf hR₀_pos hS a₁.property.1 a₂.property.1
+            (Subtype.coe_ne_coe.mpr hne)
+          hR₀_le_star).mono (hball_in_tract a₁ a₁.property.1 ha₁0).1
+              (hball_in_tract a₂ a₂.property.1 ha₂0).1
       have hle_enn : ENNReal.ofReal (∑ a ∈ s, c_const * g_term a) ≤ ∫⁻ z in E, w_wt z := by
         rw [ENNReal.ofReal_sum_of_nonneg fun a _ ↦ mul_nonneg hc_pos.le (sq_nonneg _)]
         calc ∑ a ∈ s, ENNReal.ofReal (c_const * g_term a)
@@ -1182,7 +1192,7 @@ theorem poleSeriesSummable_two {f : ℂ → ℂ} (hf : InClassB f) {S : Set ℂ}
         (div_nonneg (poleScale_nonneg f a) (Real.rpow_nonneg (norm_nonneg _) _)) _)
       (fun a ↦ ?_) hlog_far
     dsimp [u_term]; rw [Real.rpow_two]
-    have ha_ge2 : 2 ≤ ‖(a : ℂ)‖ := a.2.2
+    have ha_ge2 : 2 ≤ ‖(a : ℂ)‖ := a.property.2
     have ha_pos : 0 < ‖(a : ℂ)‖ := by linarith
     have hlog_pos : 0 < Real.log ‖(a : ℂ)‖ := Real.log_pos (by linarith)
     have hlog_le_rpow : Real.log ‖(a : ℂ)‖ ≤ (μ : ℝ) * ‖(a : ℂ)‖ ^ (1 / (μ : ℝ)) := by
@@ -1239,16 +1249,17 @@ theorem poleSeriesSummable_mono_exponent {f : ℂ → ℂ} {S : Set ℂ} {μ : �
   have hfin_compl : B_smallᶜ.Finite := Filter.eventually_cofinite.mp hev_lt1
   let v_term : ↥(S \ {0}) → ℝ := fun a ↦ x a ^ t₂
   have hsum_small : Summable (fun a : ↥B_small ↦ v_term a) := by
-    have hsub1 : Summable (fun a : ↥B_small ↦ x a.1 ^ t₁) :=
+    have hsub1 : Summable (fun a : ↥B_small ↦ x a.val ^ t₁) :=
       (h.comp_injective Subtype.val_injective).congr fun _ ↦ rfl
-    refine Summable.of_nonneg_of_le (fun a ↦ Real.rpow_nonneg (hx_nonneg a.1) _) (fun a ↦ ?_) hsub1
+    refine Summable.of_nonneg_of_le (fun a ↦ Real.rpow_nonneg (hx_nonneg a.val) _)
+        (fun a ↦ ?_) hsub1
     dsimp [v_term]
-    rcases eq_or_lt_of_le (hx_nonneg a.1) with h0 | hpos
+    rcases eq_or_lt_of_le (hx_nonneg a.val) with h0 | hpos
     · rw [← h0, Real.zero_rpow ht₁.ne', Real.zero_rpow (ht₁.trans_le hle).ne']
-    · have hx_le1 : x a.1 ≤ 1 := by
+    · have hx_le1 : x a.val ≤ 1 := by
         by_contra hgt
-        have hge1 : 1 ≤ x a.1 ^ t₁ := Real.one_le_rpow (le_of_lt (not_le.mp hgt)) ht₁.le
-        exact a.2.not_ge hge1
+        have hge1 : 1 ≤ x a.val ^ t₁ := Real.one_le_rpow (le_of_lt (not_le.mp hgt)) ht₁.le
+        exact a.property.not_ge hge1
       exact Real.rpow_le_rpow_of_exponent_ge hpos hx_le1 hle
   have hsum_small' : Summable (B_small.indicator v_term) :=
     summable_subtype_iff_indicator.mp hsum_small
@@ -1278,8 +1289,8 @@ theorem InClassB.not_poleSeriesSummable_of_nonpos {f : ℂ → ℂ} (hf : InClas
     rw [poleSeriesSummable_iff] at hsum_t hsum2
     let x : ↥(S \ {0}) → ℝ := fun a ↦ poleScale f (a : ℂ) / ‖(a : ℂ)‖ ^ (1 + 1 / (μ : ℝ))
     have hx_pos : ∀ a : ↥(S \ {0}), 0 < x a := fun a ↦
-      div_pos (poleScale_pos hf.meromorphicOn (hS_sub a.2.1))
-        (Real.rpow_pos_of_pos (norm_pos_iff.mpr a.2.2) _)
+      div_pos (poleScale_pos hf.meromorphicOn (hS_sub a.property.1))
+        (Real.rpow_pos_of_pos (norm_pos_iff.mpr a.property.2) _)
     have hev1 : ∀ᶠ a : ↥(S \ {0}) in Filter.cofinite, x a ^ (2 : ℝ) < 1 :=
       hsum2.tendsto_cofinite_zero.eventually (gt_mem_nhds one_pos)
     have hev2 : ∀ᶠ a : ↥(S \ {0}) in Filter.cofinite, x a ^ t < 1 :=

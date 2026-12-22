@@ -26,6 +26,11 @@ universe-polymorphic quiver `V` (`Quiver.{v} V`).
   `Quiver.Path.eq_of_isPrimitiveClosed_periodicInfinitePath_eq`,
   `Quiver.Path.existsUnique_isPrimitiveClosed_eq_loopPow`,
   `Quiver.Path.eq_loopPow_of_prependPath_periodicInfinitePath_eq`.
+
+## References
+
+* Shigeru Kuroda, Tran Giang Nam, *Anick type automorphisms and new irreducible representations
+  of Leavitt path algebras*, arXiv:2103.00698 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -41,11 +46,6 @@ namespace Path
 section PrefixAndLoopPow
 
 variable {V : Type u} [Quiver.{v} V]
-
-/-- Casting a path along vertex equalities preserves its length. -/
-theorem length_cast {a a' b b' : V} (ha : a = a') (hb : b = b') (p : Path a b) :
-    (p.cast ha hb).length = p.length := by
-  subst ha hb; rfl
 
 /-- Casting a path along vertex equalities preserves its bundled arrow list `toTotalList`. -/
 @[simp]
@@ -67,10 +67,6 @@ private lemma comp_cast_right {a b c c' : V} (p : Path a b) (q : Path b c) (hc :
 theorem loopPow_succ' {a : V} (c : Path a a) (n : ℕ) :
     c.loopPow (n + 1) = c.comp (c.loopPow n) := by
   rw [Nat.add_comm, loopPow_add, loopPow_succ, loopPow_zero, Path.nil_comp]
-
-/-- `c.loopPow 1` simplifies to `c`. -/
-theorem loopPow_one {a : V} (c : Path a a) : c.loopPow 1 = c := by
-  rw [loopPow_succ, loopPow_zero, Path.nil_comp]
 
 /-- Nested loop powers multiply exponents: `(r^k)^m = r^(k * m)`. -/
 theorem loopPow_loopPow {a : V} (r : Path a a) (k m : ℕ) :

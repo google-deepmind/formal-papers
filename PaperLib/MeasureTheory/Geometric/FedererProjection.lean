@@ -14,7 +14,10 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 import Mathlib.MeasureTheory.Measure.Count
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
-import TauCeti.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
+import TauCeti.Analysis.InnerProductSpace.NormDet.Compression
+import TauCeti.Analysis.InnerProductSpace.NormDet.Derivative
+import TauCeti.Analysis.InnerProductSpace.NormDet.Hyperplane
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.Geometry.MeasureTheory.Rectifiable.Bilipschitz
 import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
@@ -84,6 +87,11 @@ finite-dimensional real inner product spaces:
 ## Source correspondence
 
 - H. Federer, *Geometric Measure Theory*, Springer, 1969, §3.2.27.
+
+## References
+
+* Rosemarie Bongers, Paige Bright, Caleb Marshall, Krystal Taylor, *Applications of Nonlinear
+  Projections to Rectifiable 1-sets*, arXiv:2608.10253 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -550,7 +558,7 @@ theorem toReal_federer_projection_inequality {V : Type*} [NormedAddCommGroup V]
         _ = ((∑ i : Fin d, a i ^ 2) ^ (1 / 2 : ℝ)) ^ 2 := by
           rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
           norm_num
-        _ ≤ (μH[1] E) ^ 2 := pow_le_pow_left' hlo 2
+        _ ≤ (μH[1] E) ^ 2 := pow_le_pow_left hlo 2
     rw [hj, ENNReal.top_pow (by norm_num)] at hle
     exact (ENNReal.pow_ne_top hEfin.ne) (top_unique hle)
   refine ⟨?_, ?_⟩

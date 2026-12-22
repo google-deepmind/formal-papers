@@ -40,6 +40,9 @@ domains `S ⊂ EuclideanSpace ℝ (Fin d)`:
   Arch. Rational Mech. Anal. 5 (1960), 286–292.
 * M. Bebendorf, *A note on the Poincaré inequality for convex domains*,
   Arch. Math. 80 (2003), 394–398.
+* Mats K. Brun, Elyes Ahmed, Jan Martin Nordbotten, Nils Christian Stenseth, *Modeling the
+  process of speciation using a multi-scale framework including error estimates*,
+  arXiv:2102.04746 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -43,6 +43,11 @@ orientation theorem (1960):
   `Sym2.pairCutCapacity_pairSplitOff`, `Sym2.pairCutCapacity_singleton_pairSplitOff`: splitting off
   two edges incident with `s`.
 * `Sym2.exists_pairSplitOff_le_pairCutCapacity`: **Lovász's even-degree splitting-off lemma**.
+
+## References
+
+* János Barát, Zoltán L. Blázsik, *Improved upper bound on the Frank number of
+  $3$-edge-connected graphs*, arXiv:2305.19050 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

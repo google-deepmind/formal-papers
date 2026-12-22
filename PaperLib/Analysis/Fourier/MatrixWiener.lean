@@ -6,6 +6,7 @@ public import Mathlib.Analysis.Matrix.PosDef
 
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Matrix-Valued Wiener Algebras, Matrix $1/f$ Invertibility, and One-Sided Block Toeplitz Inversion
@@ -22,9 +23,8 @@ Toeplitz--Hankel factorization and Neumann series, and exhibits separating $2 \t
 
 ## Main declarations
 
-* `Matrix.HasAbsSummableFourier`, `Matrix.entry_norm_le_l2_opNorm`,
-  `Matrix.l2_opNorm_le_sum_entry_norm`, `Matrix.fourierCoeff_apply`,
-  `Matrix.hasAbsSummableFourier_iff_summable_norm`,
+* `Matrix.HasAbsSummableFourier`, `Matrix.l2_opNorm_le_sum_entry_norm`,
+  `Matrix.fourierCoeff_apply`, `Matrix.hasAbsSummableFourier_iff_summable_norm`,
   `Matrix.continuous_and_hasAbsSummableFourier_iff`,
   `Matrix.continuous_and_hasAbsSummableFourier_iff_tsum`: entrywise and operator-norm
   characterizations of the matrix-valued Wiener class.
@@ -34,8 +34,8 @@ Toeplitz--Hankel factorization and Neumann series, and exhibits separating $2 \t
   synthesis, the unital $\star$-subalgebra isomorphism with
   `Matrix d d (AddCircle.wienerSubalgebra T)`, and the Fourier convolution identity for products.
 * `Matrix.wienerSubalgebra_isUnit_iff`, `Matrix.wienerSubalgebra_isUnit_iff_det_ne_zero`,
-  `Matrix.HasAbsSummableFourier.inv`, `Matrix.HasAbsSummableFourier.inv_of_det_ne_zero`,
-  `Matrix.continuous_inv_of_forall_isUnit`: the matrix Wiener $1/f$ invertibility theorem.
+  `Matrix.HasAbsSummableFourier.inv`, `Matrix.HasAbsSummableFourier.inv_of_det_ne_zero`: the matrix
+  Wiener $1/f$ invertibility theorem.
 * `Matrix.inner_toEuclideanCLM_eq_dotProduct`, `Matrix.HasAbsSummableFourier.inv_of_posDef`,
   `Matrix.exists_pos_coercive_of_continuous_posDef`: Wiener invertibility and uniform coercivity for
   continuous positive-definite Hermitian matrix symbols.
@@ -47,6 +47,11 @@ Toeplitz--Hankel factorization and Neumann series, and exhibits separating $2 \t
   inversion theorems for one-sided block Toeplitz equations in both index conventions.
 * `Matrix.unitTrigPosDefMatrix`, `Matrix.unitSingularTrigMatrix`, `Matrix.unitHalfStepMatrix`:
   explicit $2 \times 2$ separating witnesses on `UnitAddCircle`.
+
+## References
+
+* Akihiko Inoue, *Explicit formulas for the inverses of Toeplitz matrices, with applications*,
+  arXiv:2105.01165 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,10 +112,10 @@ theorem HasAbsSummableFourier.neg {w : AddCircle T → Matrix d d ℂ}
     (hw : Matrix.HasAbsSummableFourier w) :
     Matrix.HasAbsSummableFourier (fun t ↦ -w t) := fun i j ↦ by
   rw [AddCircle.hasAbsSummableFourier_iff]
-  have hneg (k : ℤ) : ‖fourierCoeff (fun t ↦ -(w t i j)) k‖ =
-      ‖fourierCoeff (fun t ↦ w t i j) k‖ := by
+  have hneg (k : ℤ) : ‖AddCircle.fourierCoeff (fun t ↦ -(w t i j)) k‖ =
+      ‖AddCircle.fourierCoeff (fun t ↦ w t i j) k‖ := by
     have h : (fun t ↦ -(w t i j)) = (-1 : ℂ) • (fun t ↦ w t i j) := by ext t; simp
-    rw [h, fourierCoeff.const_smul, norm_smul, norm_neg, norm_one, one_mul]
+    rw [h, AddCircle.fourierCoeff_const_smul, norm_smul, norm_neg, norm_one, one_mul]
   simpa only [Matrix.neg_apply, hneg] using (AddCircle.hasAbsSummableFourier_iff _).1 (hw i j)
 
 /-- Closure of `Matrix.HasAbsSummableFourier` under pointwise conjugate transpose for continuous
@@ -126,9 +131,9 @@ theorem HasAbsSummableFourier.smul (c : ℂ) {w : AddCircle T → Matrix d d ℂ
     (hw : Matrix.HasAbsSummableFourier w) :
     Matrix.HasAbsSummableFourier (fun t ↦ c • w t) := fun i j ↦ by
   rw [AddCircle.hasAbsSummableFourier_iff]
-  have hsmul (k : ℤ) : ‖fourierCoeff (fun t ↦ c * w t i j) k‖ =
-      ‖c‖ * ‖fourierCoeff (fun t ↦ w t i j) k‖ := by
-    rw [fourierCoeff.const_mul, norm_mul]
+  have hsmul (k : ℤ) : ‖AddCircle.fourierCoeff (fun t ↦ c * w t i j) k‖ =
+      ‖c‖ * ‖AddCircle.fourierCoeff (fun t ↦ w t i j) k‖ := by
+    rw [AddCircle.fourierCoeff_const_mul, norm_mul]
   simpa only [Matrix.smul_apply, smul_eq_mul, hsmul] using
     ((AddCircle.hasAbsSummableFourier_iff _).1 (hw i j)).mul_left ‖c‖
 
@@ -137,8 +142,8 @@ theorem HasAbsSummableFourier.comp_neg {w : AddCircle T → Matrix d d ℂ}
     (hw : Matrix.HasAbsSummableFourier w) :
     Matrix.HasAbsSummableFourier (fun t ↦ w (-t)) := fun i j ↦ by
   rw [AddCircle.hasAbsSummableFourier_iff]
-  have hfn : (fun n : ℤ ↦ ‖fourierCoeff (fun t ↦ w (-t) i j) n‖) =
-      (fun n : ℤ ↦ ‖fourierCoeff (fun t ↦ w t i j) n‖) ∘ Neg.neg := by
+  have hfn : (fun n : ℤ ↦ ‖AddCircle.fourierCoeff (fun t ↦ w (-t) i j) n‖) =
+      (fun n : ℤ ↦ ‖AddCircle.fourierCoeff (fun t ↦ w t i j) n‖) ∘ Neg.neg := by
     ext n; exact congrArg norm (TauCeti.fourierCoeff_comp_neg (fun t ↦ w t i j) n)
   rw [hfn]
   exact ((AddCircle.hasAbsSummableFourier_iff _).1 (hw i j)).comp_injective neg_injective
@@ -163,20 +168,6 @@ end Basic
 section FiniteMatrix
 
 variable {d : Type*} [Fintype d] [DecidableEq d]
-
-/-- Every entry of `A : Matrix d d ℂ` has modulus at most its $\ell^2$ operator norm `‖A‖`. -/
-theorem entry_norm_le_l2_opNorm (A : Matrix d d ℂ) (i j : d) : ‖A i j‖ ≤ ‖A‖ := by
-  let ej : EuclideanSpace ℂ d := WithLp.toLp 2 (Pi.single j (1 : ℂ))
-  have hej : ‖ej‖ = 1 := by simp [ej, PiLp.norm_single]
-  have h1 : ‖A i j‖ = ‖(Matrix.toEuclideanCLM (𝕜 := ℂ) A ej).ofLp i‖ := by
-    simp [ej, Matrix.mulVec_single]
-  have h2 : ‖(Matrix.toEuclideanCLM (𝕜 := ℂ) A ej).ofLp i‖ ≤
-      ‖Matrix.toEuclideanCLM (𝕜 := ℂ) A ej‖ :=
-    PiLp.norm_apply_le (Matrix.toEuclideanCLM (𝕜 := ℂ) A ej) i
-  have h3 : ‖Matrix.toEuclideanCLM (𝕜 := ℂ) A ej‖ ≤ ‖A‖ * ‖ej‖ :=
-    (Matrix.toEuclideanCLM (𝕜 := ℂ) A).le_opNorm ej
-  rw [h1]
-  exact h2.trans (h3.trans_eq (by rw [hej, mul_one]))
 
 /-- The $\ell^2$ operator norm of `A : Matrix d d ℂ` is bounded by the sum of its entry norms. -/
 theorem l2_opNorm_le_sum_entry_norm (A : Matrix d d ℂ) :
@@ -210,7 +201,7 @@ private def entryCLM (i j : d) : Matrix d d ℂ →L[ℂ] ℂ :=
     1 fun A ↦ by
       change ‖A i j‖ ≤ 1 * ‖A‖
       rw [one_mul]
-      exact entry_norm_le_l2_opNorm A i j
+      exact Matrix.norm_apply_le_l2_opNorm A i j
 
 @[simp]
 private theorem entryCLM_apply (i j : d) (A : Matrix d d ℂ) : entryCLM i j A = A i j := rfl
@@ -223,47 +214,48 @@ variable {T : ℝ} [Fact (0 < T)]
 entrywise: `(fourierCoeff w k) i j = fourierCoeff (fun t ↦ w t i j) k`. -/
 theorem fourierCoeff_apply {w : AddCircle T → Matrix d d ℂ}
     (hw : Integrable w haarAddCircle) (k : ℤ) (i j : d) :
-    fourierCoeff w k i j = fourierCoeff (fun t ↦ w t i j) k :=
+    AddCircle.fourierCoeff w k i j = AddCircle.fourierCoeff (fun t ↦ w t i j) k :=
   ((entryCLM i j).fourierCoeff_comp hw k).symm
 
 /-- For an integrable matrix-valued map `w`, entrywise absolute Fourier summability is equivalent
-to operator-norm summability `Summable (fun k : ℤ ↦ ‖fourierCoeff w k‖)`. -/
+to operator-norm summability `Summable (fun k : ℤ ↦ ‖AddCircle.fourierCoeff w k‖)`. -/
 theorem hasAbsSummableFourier_iff_summable_norm {w : AddCircle T → Matrix d d ℂ}
     (hw : Integrable w haarAddCircle) :
-    Matrix.HasAbsSummableFourier w ↔ Summable fun k : ℤ ↦ ‖fourierCoeff w k‖ := by
+    Matrix.HasAbsSummableFourier w ↔ Summable fun k : ℤ ↦ ‖AddCircle.fourierCoeff w k‖ := by
   constructor
   · intro h
     refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _)
-      (fun k ↦ l2_opNorm_le_sum_entry_norm (fourierCoeff w k)) ?_
+      (fun k ↦ l2_opNorm_le_sum_entry_norm (AddCircle.fourierCoeff w k)) ?_
     refine summable_sum fun i _ ↦ summable_sum fun j _ ↦ ?_
     simpa only [fourierCoeff_apply hw] using (AddCircle.hasAbsSummableFourier_iff _).1 (h i j)
   · intro h i j
     rw [AddCircle.hasAbsSummableFourier_iff]
     refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun k ↦ ?_) h
     rw [← fourierCoeff_apply hw k i j]
-    exact entry_norm_le_l2_opNorm (fourierCoeff w k) i j
+    exact Matrix.norm_apply_le_l2_opNorm (AddCircle.fourierCoeff w k) i j
 
 /-- Continuous matrix-valued maps with `Matrix.HasAbsSummableFourier` have operator-norm summable
 Fourier coefficients. -/
 theorem HasAbsSummableFourier.summable_norm {w : AddCircle T → Matrix d d ℂ}
     (hw : Matrix.HasAbsSummableFourier w) (hc : Continuous w) :
-    Summable fun k : ℤ ↦ ‖fourierCoeff w k‖ :=
+    Summable fun k : ℤ ↦ ‖AddCircle.fourierCoeff w k‖ :=
   (hasAbsSummableFourier_iff_summable_norm
     (hc.integrable_of_hasCompactSupport (.of_compactSpace _))).1 hw
 
 /-- Pointwise unconditional Fourier expansion of a continuous map in the matrix Wiener class. -/
 theorem HasAbsSummableFourier.hasSum_fourier {w : AddCircle T → Matrix d d ℂ}
     (hw : Matrix.HasAbsSummableFourier w) (hc : Continuous w) (t : AddCircle T) :
-    HasSum (fun k : ℤ ↦ fourier k t • fourierCoeff w k) (w t) := by
+    HasSum (fun k : ℤ ↦ AddCircle.fourier k t • AddCircle.fourierCoeff w k) (w t) := by
   have hint : Integrable w haarAddCircle := hc.integrable_of_hasCompactSupport (.of_compactSpace _)
-  have hsum : Summable fun k : ℤ ↦ fourier k t • fourierCoeff w k :=
+  have hsum : Summable fun k : ℤ ↦ AddCircle.fourier k t • AddCircle.fourierCoeff w k :=
     Summable.of_norm <| by
-      simpa only [norm_smul, fourier_apply, Circle.norm_coe, one_mul] using hw.summable_norm hc
-  have heq : (∑' k : ℤ, fourier k t • fourierCoeff w k) = w t := by
+      simpa only [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul] using
+        hw.summable_norm hc
+  have heq : (∑' k : ℤ, AddCircle.fourier k t • AddCircle.fourierCoeff w k) = w t := by
     ext i j
     have hcoord := hsum.hasSum.mapL (entryCLM i j)
-    have hterm (k : ℤ) : entryCLM i j (fourier k t • fourierCoeff w k) =
-        fourierCoeff (fun s ↦ w s i j) k * fourier k t := by
+    have hterm (k : ℤ) : entryCLM i j (AddCircle.fourier k t • AddCircle.fourierCoeff w k) =
+        AddCircle.fourierCoeff (fun s ↦ w s i j) k * AddCircle.fourier k t := by
       simp [entryCLM_apply, fourierCoeff_apply hint, mul_comm]
     simp only [hterm] at hcoord
     let f : C(AddCircle T, ℂ) := ⟨fun s ↦ w s i j, (entryCLM i j).continuous.comp hc⟩
@@ -276,18 +268,19 @@ theorem HasAbsSummableFourier.hasSum_fourier {w : AddCircle T → Matrix d d ℂ
     exact hcoord.tsum_eq.symm.trans hsynth
   exact heq ▸ hsum.hasSum
 
-/-- Pointwise Fourier series identity `∑' k, fourier k t • fourierCoeff w k = w t` for continuous
-matrix Wiener maps. -/
+/-- Pointwise Fourier series identity
+`∑' k, AddCircle.fourier k t • AddCircle.fourierCoeff w k = w t` for continuous matrix Wiener
+maps. -/
 theorem HasAbsSummableFourier.tsum_fourier {w : AddCircle T → Matrix d d ℂ}
     (hw : Matrix.HasAbsSummableFourier w) (hc : Continuous w) (t : AddCircle T) :
-    ∑' k : ℤ, fourier k t • fourierCoeff w k = w t :=
+    ∑' k : ℤ, AddCircle.fourier k t • AddCircle.fourierCoeff w k = w t :=
   (hw.hasSum_fourier hc t).tsum_eq
 
 /-- Continuity together with `Matrix.HasAbsSummableFourier` is equivalent to continuity together
 with operator-norm summability of the matrix Fourier coefficients. -/
 theorem continuous_and_hasAbsSummableFourier_iff (w : AddCircle T → Matrix d d ℂ) :
     (Continuous w ∧ Matrix.HasAbsSummableFourier w) ↔
-      (Continuous w ∧ Summable fun k : ℤ ↦ ‖fourierCoeff w k‖) :=
+      (Continuous w ∧ Summable fun k : ℤ ↦ ‖AddCircle.fourierCoeff w k‖) :=
   ⟨fun ⟨hc, hw⟩ ↦ ⟨hc, hw.summable_norm hc⟩,
     fun ⟨hc, hs⟩ ↦ ⟨hc, (hasAbsSummableFourier_iff_summable_norm
       (hc.integrable_of_hasCompactSupport (.of_compactSpace _))).2 hs⟩⟩
@@ -296,16 +289,18 @@ theorem continuous_and_hasAbsSummableFourier_iff (w : AddCircle T → Matrix d d
 summability of the matrix Fourier coefficients together with pointwise Fourier synthesis. -/
 theorem continuous_and_hasAbsSummableFourier_iff_tsum (w : AddCircle T → Matrix d d ℂ) :
     (Continuous w ∧ Matrix.HasAbsSummableFourier w) ↔
-      (Summable (fun k : ℤ ↦ ‖fourierCoeff w k‖) ∧
-        ∀ t : AddCircle T, w t = ∑' k : ℤ, fourier k t • fourierCoeff w k) := by
+      (Summable (fun k : ℤ ↦ ‖AddCircle.fourierCoeff w k‖) ∧
+        ∀ t : AddCircle T, w t = ∑' k : ℤ, AddCircle.fourier k t • AddCircle.fourierCoeff w k) := by
   constructor
   · rintro ⟨hc, hw⟩
     exact ⟨hw.summable_norm hc, fun t ↦ (hw.tsum_fourier hc t).symm⟩
   · rintro ⟨hs, htsum⟩
     have hc : Continuous w := by
-      rw [show w = fun t ↦ ∑' k : ℤ, fourier k t • fourierCoeff w k from funext htsum]
-      exact continuous_tsum (fun k ↦ (fourier (T := T) k).continuous.smul continuous_const) hs
-        fun k t ↦ by rw [norm_smul, fourier_apply, Circle.norm_coe, one_mul]
+      rw [show w = fun t ↦ ∑' k : ℤ, AddCircle.fourier k t • AddCircle.fourierCoeff w k from
+        funext htsum]
+      exact continuous_tsum
+        (fun k ↦ (AddCircle.fourier (T := T) k).continuous.smul continuous_const) hs
+        fun k t ↦ by rw [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
     exact (continuous_and_hasAbsSummableFourier_iff w).2 ⟨hc, hs⟩
 
 end FourierChar
@@ -316,46 +311,46 @@ section Synthesis
 
 variable (T : ℝ)
 
-/-- Continuous matrix-valued Fourier synthesis `t ↦ ∑' k : ℤ, fourier k t • c k` for an
+/-- Continuous matrix-valued Fourier synthesis `t ↦ ∑' k : ℤ, AddCircle.fourier k t • c k` for an
 operator-norm summable coefficient family `c : ℤ → Matrix d d ℂ`. -/
 def fourierSynthesis (c : ℤ → Matrix d d ℂ) (hc : Summable fun k : ℤ ↦ ‖c k‖) :
     C(AddCircle T, Matrix d d ℂ) :=
-  ⟨fun t ↦ ∑' k : ℤ, fourier k t • c k,
-    continuous_tsum (fun k ↦ (fourier (T := T) k).continuous.smul continuous_const) hc
-      fun k t ↦ by rw [norm_smul, fourier_apply, Circle.norm_coe, one_mul]⟩
+  ⟨fun t ↦ ∑' k : ℤ, AddCircle.fourier k t • c k,
+    continuous_tsum (fun k ↦ (AddCircle.fourier (T := T) k).continuous.smul continuous_const) hc
+      fun k t ↦ by rw [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]⟩
 
 /-- Definitional equation for `Matrix.fourierSynthesis`. -/
 theorem fourierSynthesis_def (c : ℤ → Matrix d d ℂ) (hc : Summable fun k : ℤ ↦ ‖c k‖) :
     (fourierSynthesis T c hc : AddCircle T → Matrix d d ℂ) =
-      fun t ↦ ∑' k : ℤ, fourier k t • c k := (rfl)
+      fun t ↦ ∑' k : ℤ, AddCircle.fourier k t • c k := (rfl)
 
 /-- Pointwise evaluation of `Matrix.fourierSynthesis`. -/
 @[simp, grind =]
 theorem fourierSynthesis_apply (c : ℤ → Matrix d d ℂ) (hc : Summable fun k : ℤ ↦ ‖c k‖)
     (t : AddCircle T) :
-    fourierSynthesis T c hc t = ∑' k : ℤ, fourier k t • c k := (rfl)
+    fourierSynthesis T c hc t = ∑' k : ℤ, AddCircle.fourier k t • c k := (rfl)
 
 /-- Pointwise unconditional convergence of `Matrix.fourierSynthesis`. -/
 theorem hasSum_fourierSynthesis (c : ℤ → Matrix d d ℂ) (hc : Summable fun k : ℤ ↦ ‖c k‖)
     (t : AddCircle T) :
-    HasSum (fun k : ℤ ↦ fourier k t • c k) (fourierSynthesis T c hc t) :=
+    HasSum (fun k : ℤ ↦ AddCircle.fourier k t • c k) (fourierSynthesis T c hc t) :=
   (Summable.of_norm <| by
-    simpa only [norm_smul, fourier_apply, Circle.norm_coe, one_mul] using hc).hasSum
+    simpa only [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul] using hc).hasSum
 
 /-- Uniform operator-norm bound `‖fourierSynthesis T c hc t‖ ≤ ∑' k, ‖c k‖`. -/
 theorem norm_fourierSynthesis_le (c : ℤ → Matrix d d ℂ) (hc : Summable fun k : ℤ ↦ ‖c k‖)
     (t : AddCircle T) :
     ‖fourierSynthesis T c hc t‖ ≤ ∑' k : ℤ, ‖c k‖ :=
   (norm_tsum_le_tsum_norm <| by
-    simpa only [norm_smul, fourier_apply, Circle.norm_coe, one_mul] using hc).trans_eq <|
-    tsum_congr fun k ↦ by rw [norm_smul, fourier_apply, Circle.norm_coe, one_mul]
+    simpa only [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul] using hc).trans_eq <|
+    tsum_congr fun k ↦ by rw [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
 
 /-- The $k$-th Fourier coefficient of `Matrix.fourierSynthesis T c hc` recovers `c k`. -/
 @[simp]
 theorem fourierCoeff_fourierSynthesis [Fact (0 < T)] (c : ℤ → Matrix d d ℂ)
     (hc : Summable fun k : ℤ ↦ ‖c k‖) (k : ℤ) :
-    fourierCoeff (fourierSynthesis T c hc : AddCircle T → Matrix d d ℂ) k = c k :=
-  congrFun (fourierCoeff_tsum_fourier_smul hc) k
+    AddCircle.fourierCoeff (fourierSynthesis T c hc : AddCircle T → Matrix d d ℂ) k = c k :=
+  congrFun (AddCircle.fourierCoeff_tsum_fourier_smul hc) k
 
 /-- Every synthesized matrix function `Matrix.fourierSynthesis T c hc` has
 `Matrix.HasAbsSummableFourier`. -/
@@ -369,7 +364,7 @@ theorem hasAbsSummableFourier_fourierSynthesis [Fact (0 < T)] (c : ℤ → Matri
 /-- Synthesizing the Fourier coefficients of a continuous matrix Wiener map recovers `w`. -/
 theorem fourierSynthesis_fourierCoeff [Fact (0 < T)] {w : C(AddCircle T, Matrix d d ℂ)}
     (hw : Matrix.HasAbsSummableFourier (w : AddCircle T → Matrix d d ℂ)) :
-    fourierSynthesis T (fourierCoeff (w : AddCircle T → Matrix d d ℂ))
+    fourierSynthesis T (AddCircle.fourierCoeff (w : AddCircle T → Matrix d d ℂ))
       (hw.summable_norm w.continuous) = w := by
   ext t i j
   exact congrFun (congrFun (hw.tsum_fourier w.continuous t) i) j
@@ -407,28 +402,30 @@ variable (d T) in
 def wienerSubalgebraStarAlgEquiv :
     wienerSubalgebra d T ≃⋆ₐ[ℂ] Matrix d d (AddCircle.wienerSubalgebra T) where
   toFun w := Matrix.of fun i j ↦
-    ⟨entryMap w.1 i j, (AddCircle.mem_wienerSubalgebra_iff _).2 (w.2 i j)⟩
+    ⟨entryMap w.val i j, (AddCircle.mem_wienerSubalgebra_iff _).2 (w.property i j)⟩
   invFun W :=
     ⟨⟨fun t ↦ Matrix.of fun i j ↦ (W i j : C(AddCircle T, ℂ)) t,
       continuous_pi fun i ↦ continuous_pi fun j ↦ (W i j : C(AddCircle T, ℂ)).continuous⟩,
-      fun i j ↦ (AddCircle.mem_wienerSubalgebra_iff _).1 (W i j).2⟩
+      fun i j ↦ (AddCircle.mem_wienerSubalgebra_iff _).1 (W i j).property⟩
   left_inv w := by ext t i j; rfl
   right_inv W := by ext i j t; rfl
   map_mul' w₁ w₂ := by
     ext i j t
     have hmul : (((w₁ * w₂ : wienerSubalgebra d T) : C(AddCircle T, Matrix d d ℂ)) t) i j =
-        ∑ l : d, w₁.1 t i l * w₂.1 t l j := by
+        ∑ l : d, w₁.val t i l * w₂.val t l j := by
       simp [Matrix.mul_apply]
-    have hrhs : ((((Matrix.of fun r c ↦ (⟨entryMap w₁.1 r c,
-        (AddCircle.mem_wienerSubalgebra_iff _).2 (w₁.2 r c)⟩ : AddCircle.wienerSubalgebra T)) *
-        (Matrix.of fun r c ↦ (⟨entryMap w₂.1 r c,
-          (AddCircle.mem_wienerSubalgebra_iff _).2 (w₂.2 r c)⟩ :
+    have hrhs : ((((Matrix.of fun r c ↦ (⟨entryMap w₁.val r c,
+        (AddCircle.mem_wienerSubalgebra_iff _).2
+            (w₁.property r c)⟩ : AddCircle.wienerSubalgebra T)) *
+        (Matrix.of fun r c ↦ (⟨entryMap w₂.val r c,
+          (AddCircle.mem_wienerSubalgebra_iff _).2 (w₂.property r c)⟩ :
             AddCircle.wienerSubalgebra T))) i j : AddCircle.wienerSubalgebra T) :
-          C(AddCircle T, ℂ)) t = ∑ l : d, w₁.1 t i l * w₂.1 t l j := by
-      change (∑ l : d, (⟨entryMap w₁.1 i l,
-        (AddCircle.mem_wienerSubalgebra_iff _).2 (w₁.2 i l)⟩ : AddCircle.wienerSubalgebra T) *
-        (⟨entryMap w₂.1 l j, (AddCircle.mem_wienerSubalgebra_iff _).2 (w₂.2 l j)⟩ :
-          AddCircle.wienerSubalgebra T) : AddCircle.wienerSubalgebra T).1 t = _
+          C(AddCircle T, ℂ)) t = ∑ l : d, w₁.val t i l * w₂.val t l j := by
+      change (∑ l : d, (⟨entryMap w₁.val i l,
+        (AddCircle.mem_wienerSubalgebra_iff _).2
+            (w₁.property i l)⟩ : AddCircle.wienerSubalgebra T) *
+        (⟨entryMap w₂.val l j, (AddCircle.mem_wienerSubalgebra_iff _).2 (w₂.property l j)⟩ :
+          AddCircle.wienerSubalgebra T) : AddCircle.wienerSubalgebra T).val t = _
       simp [entryMap]
     exact hmul.trans hrhs.symm
   map_add' _ _ := by ext i j t; rfl
@@ -453,9 +450,9 @@ theorem wienerSubalgebraStarAlgEquiv_symm_apply (W : Matrix d d (AddCircle.wiene
 theorem fourierCoeff_mul {w₁ w₂ : C(AddCircle T, Matrix d d ℂ)}
     (h₁ : Matrix.HasAbsSummableFourier (w₁ : AddCircle T → Matrix d d ℂ))
     (h₂ : Matrix.HasAbsSummableFourier (w₂ : AddCircle T → Matrix d d ℂ)) (k : ℤ) :
-    fourierCoeff (fun t ↦ w₁ t * w₂ t) k =
-      ∑' m : ℤ, fourierCoeff (w₁ : AddCircle T → Matrix d d ℂ) m *
-        fourierCoeff (w₂ : AddCircle T → Matrix d d ℂ) (k - m) := by
+    AddCircle.fourierCoeff (fun t ↦ w₁ t * w₂ t) k =
+      ∑' m : ℤ, AddCircle.fourierCoeff (w₁ : AddCircle T → Matrix d d ℂ) m *
+        AddCircle.fourierCoeff (w₂ : AddCircle T → Matrix d d ℂ) (k - m) := by
   have hint₁ : Integrable (w₁ : AddCircle T → Matrix d d ℂ) haarAddCircle :=
     w₁.continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
   have hint₂ : Integrable (w₂ : AddCircle T → Matrix d d ℂ) haarAddCircle :=
@@ -465,23 +462,23 @@ theorem fourierCoeff_mul {w₁ w₂ : C(AddCircle T, Matrix d d ℂ)}
   have hs₁ := h₁.summable_norm w₁.continuous
   have hs₂ := h₂.summable_norm w₂.continuous
   have hprod_sum : Summable fun m : ℤ ↦
-      fourierCoeff (w₁ : AddCircle T → Matrix d d ℂ) m *
-        fourierCoeff (w₂ : AddCircle T → Matrix d d ℂ) (k - m) := by
+      AddCircle.fourierCoeff (w₁ : AddCircle T → Matrix d d ℂ) m *
+        AddCircle.fourierCoeff (w₂ : AddCircle T → Matrix d d ℂ) (k - m) := by
     refine Summable.of_norm <| Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun m ↦ ?_)
-      (hs₁.mul_right (∑' n : ℤ, ‖fourierCoeff (w₂ : AddCircle T → Matrix d d ℂ) n‖))
+      (hs₁.mul_right (∑' n : ℤ, ‖AddCircle.fourierCoeff (w₂ : AddCircle T → Matrix d d ℂ) n‖))
     exact (Matrix.l2_opNorm_mul _ _).trans <|
       mul_le_mul_of_nonneg_left (hs₂.le_tsum (k - m) (fun _ _ ↦ norm_nonneg _)) (norm_nonneg _)
   ext i j
-  have hcoord : (∑' m : ℤ, fourierCoeff (w₁ : AddCircle T → Matrix d d ℂ) m *
-      fourierCoeff (w₂ : AddCircle T → Matrix d d ℂ) (k - m)) i j =
-      ∑' m : ℤ, (fourierCoeff (w₁ : AddCircle T → Matrix d d ℂ) m *
-        fourierCoeff (w₂ : AddCircle T → Matrix d d ℂ) (k - m)) i j := by
+  have hcoord : (∑' m : ℤ, AddCircle.fourierCoeff (w₁ : AddCircle T → Matrix d d ℂ) m *
+      AddCircle.fourierCoeff (w₂ : AddCircle T → Matrix d d ℂ) (k - m)) i j =
+      ∑' m : ℤ, (AddCircle.fourierCoeff (w₁ : AddCircle T → Matrix d d ℂ) m *
+        AddCircle.fourierCoeff (w₂ : AddCircle T → Matrix d d ℂ) (k - m)) i j := by
     simpa only [entryCLM_apply] using (hprod_sum.hasSum.mapL (entryCLM i j)).tsum_eq.symm
   rw [hcoord, fourierCoeff_apply hint₁₂]
   have hterm_entry (l : d) :
-      fourierCoeff (fun t ↦ w₁ t i l * w₂ t l j) k =
-        ∑' m : ℤ, fourierCoeff (fun t ↦ w₁ t i l) m *
-          fourierCoeff (fun t ↦ w₂ t l j) (k - m) := by
+      AddCircle.fourierCoeff (fun t ↦ w₁ t i l * w₂ t l j) k =
+        ∑' m : ℤ, AddCircle.fourierCoeff (fun t ↦ w₁ t i l) m *
+          AddCircle.fourierCoeff (fun t ↦ w₂ t l j) (k - m) := by
     let f : AddCircle.wienerSubalgebra T :=
       ⟨entryMap w₁ i l, (AddCircle.mem_wienerSubalgebra_iff _).2 (h₁ i l)⟩
     let g : AddCircle.wienerSubalgebra T :=
@@ -498,7 +495,8 @@ theorem fourierCoeff_mul {w₁ w₂ : C(AddCircle T, Matrix d d ℂ)}
     (entryMap w₁ i l * entryMap w₂ l j).continuous.integrable_of_hasCompactSupport
       (.of_compactSpace _)
   have hprod_entry_sum (l : d) : Summable fun m : ℤ ↦
-      fourierCoeff (fun t ↦ w₁ t i l) m * fourierCoeff (fun t ↦ w₂ t l j) (k - m) := by
+      AddCircle.fourierCoeff (fun t ↦ w₁ t i l) m *
+        AddCircle.fourierCoeff (fun t ↦ w₂ t l j) (k - m) := by
     let f : AddCircle.wienerSubalgebra T :=
       ⟨entryMap w₁ i l, (AddCircle.mem_wienerSubalgebra_iff _).2 (h₁ i l)⟩
     let g : AddCircle.wienerSubalgebra T :=
@@ -510,20 +508,20 @@ theorem fourierCoeff_mul {w₁ w₂ : C(AddCircle T, Matrix d d ℂ)}
         ((AddCircle.fourierSynthesisStarAlgEquiv T).symm f)
         ((AddCircle.fourierSynthesisStarAlgEquiv T).symm g) k
   calc
-    fourierCoeff (fun t ↦ (w₁ t * w₂ t) i j) k
-        = fourierCoeff (∑ l : d, fun t ↦ w₁ t i l * w₂ t l j) k := by
+    AddCircle.fourierCoeff (fun t ↦ (w₁ t * w₂ t) i j) k
+        = AddCircle.fourierCoeff (∑ l : d, fun t ↦ w₁ t i l * w₂ t l j) k := by
           congr 1; ext t; simp [Matrix.mul_apply]
-    _ = ∑ l : d, fourierCoeff (fun t ↦ w₁ t i l * w₂ t l j) k := by
-          rw [fourierCoeff.sum Finset.univ (fun l t ↦ w₁ t i l * w₂ t l j)
+    _ = ∑ l : d, AddCircle.fourierCoeff (fun t ↦ w₁ t i l * w₂ t l j) k := by
+          rw [AddCircle.fourierCoeff_sum Finset.univ (fun l t ↦ w₁ t i l * w₂ t l j)
             (fun l _ ↦ hsum_int l)]
           simp
-    _ = ∑ l : d, ∑' m : ℤ, fourierCoeff (fun t ↦ w₁ t i l) m *
-          fourierCoeff (fun t ↦ w₂ t l j) (k - m) := by simp_rw [hterm_entry]
-    _ = ∑' m : ℤ, ∑ l : d, fourierCoeff (fun t ↦ w₁ t i l) m *
-          fourierCoeff (fun t ↦ w₂ t l j) (k - m) :=
+    _ = ∑ l : d, ∑' m : ℤ, AddCircle.fourierCoeff (fun t ↦ w₁ t i l) m *
+          AddCircle.fourierCoeff (fun t ↦ w₂ t l j) (k - m) := by simp_rw [hterm_entry]
+    _ = ∑' m : ℤ, ∑ l : d, AddCircle.fourierCoeff (fun t ↦ w₁ t i l) m *
+          AddCircle.fourierCoeff (fun t ↦ w₂ t l j) (k - m) :=
           (Summable.tsum_finsetSum fun l _ ↦ hprod_entry_sum l).symm
-    _ = ∑' m : ℤ, (fourierCoeff (w₁ : AddCircle T → Matrix d d ℂ) m *
-          fourierCoeff (w₂ : AddCircle T → Matrix d d ℂ) (k - m)) i j :=
+    _ = ∑' m : ℤ, (AddCircle.fourierCoeff (w₁ : AddCircle T → Matrix d d ℂ) m *
+          AddCircle.fourierCoeff (w₂ : AddCircle T → Matrix d d ℂ) (k - m)) i j :=
           tsum_congr fun m ↦ by
             simp only [Matrix.mul_apply, fourierCoeff_apply hint₁, fourierCoeff_apply hint₂]
 
@@ -532,26 +530,6 @@ end Subalgebra
 /-! ### Matrix Wiener $1/f$ invertibility theorem and positive-definite corollary -/
 
 section MatrixWienerInv
-
-/-- Pointwise inversion of a continuous everywhere-invertible matrix map on `AddCircle T` is
-continuous. -/
-theorem continuous_inv_of_forall_isUnit {T : ℝ} {w : C(AddCircle T, Matrix d d ℂ)}
-    (hu : ∀ t : AddCircle T, IsUnit (w t)) :
-    Continuous (fun t : AddCircle T ↦ (w t)⁻¹) := by
-  have hinv_eq : (fun t : AddCircle T ↦ (w t)⁻¹) =
-      fun t ↦ ((w t).det)⁻¹ • (w t).adjugate := by
-    ext t i j; rw [Matrix.inv_def, Ring.inverse_eq_inv']
-  rw [hinv_eq]
-  have hdet_ne : ∀ t : AddCircle T, (w t).det ≠ 0 := fun t ↦
-    isUnit_iff_ne_zero.1 ((Matrix.isUnit_iff_isUnit_det _).1 (hu t))
-  have hadj_cont : Continuous fun t : AddCircle T ↦ (w t).adjugate := by
-    refine continuous_pi fun i ↦ continuous_pi fun j ↦ ?_
-    simp_rw [Matrix.adjugate_apply]
-    refine Continuous.matrix_det <| continuous_pi fun r ↦ continuous_pi fun c ↦ ?_
-    by_cases hr : r = j
-    · subst hr; simp only [Matrix.updateRow_self]; exact continuous_const
-    · simp only [Matrix.updateRow_ne hr]; exact (entryCLM r c).continuous.comp w.continuous
-  exact (w.continuous.matrix_det.inv₀ hdet_ne).smul hadj_cont
 
 /-- The Euclidean inner product `⟪x, toEuclideanCLM (𝕜 := ℂ) A y⟫_ℂ` equals
 `star x.ofLp ⬝ᵥ (A *ᵥ y.ofLp)`. -/
@@ -674,7 +652,7 @@ theorem HasAbsSummableFourier.inv {w : C(AddCircle T, Matrix d d ℂ)}
     have hwt : w t * g t = 1 := by simpa using DFunLike.congr_fun hmul t
     exact congrFun (congrFun (Matrix.inv_eq_right_inv hwt) i) j
   rw [heq]
-  exact (↑u⁻¹ : wienerSubalgebra d T).2
+  exact (↑u⁻¹ : wienerSubalgebra d T).property
 
 /-- **Matrix Wiener $1/f$ theorem (determinant form).** -/
 theorem HasAbsSummableFourier.inv_of_det_ne_zero {w : C(AddCircle T, Matrix d d ℂ)}
@@ -725,12 +703,10 @@ private theorem norm_tsum_kernel_mul_le {K : ℕ → Matrix d d ℂ} {z : ℕ �
 
 private def lpOneToLpTwo : MatSeq d 1 →L[ℂ] MatSeq d 2 :=
   LinearMap.mkContinuous
-    { toFun z := ⟨z.1, z.2.of_exponent_ge (by norm_num)⟩
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
+    (lp.inclusionLinearMap ℂ (fun _ : ℕ ↦ Matrix d d ℂ) (by norm_num : (1 : ℝ≥0∞) ≤ 2))
     1 fun z ↦ by
       rw [one_mul]
-      exact lp.norm_le_norm_of_exponent_le one_ne_zero (by norm_num) fun _ ↦ rfl
+      exact lp.norm_le_norm_of_exponent_le one_ne_zero (by norm_num) fun _ ↦ le_rfl
 
 private theorem schur_bound_of_injective {c : ℤ → Matrix d d ℂ}
     (hc : Summable fun k : ℤ ↦ ‖c k‖) {f : ℕ → ℤ} (hf : Function.Injective f) :
@@ -815,15 +791,16 @@ private def schurCLM₁ {K : ℕ → ℕ → Matrix d d ℂ} {B : ℝ}
     { toFun z := ⟨fun s ↦ ∑' t : ℕ, K s t * z t,
         memℓp_gen (by simpa using (schur_seq_one hcol (lp.hasSum_norm_one z).summable).1)⟩
       map_add' z₁ z₂ := by
-        apply Subtype.ext; funext s
-        simpa only [lp.coeFn_add, Pi.add_apply, mul_add] using
+        apply lp.ext; funext s
+        simpa only [lp.coe_mk, FunLike.coe_add, Pi.add_apply, mul_add] using
           (summable_kernel_mul_of_bdd (hrow s)
             (fun t ↦ lp.norm_apply_le_norm one_ne_zero z₁ t)).tsum_add
             (summable_kernel_mul_of_bdd (hrow s)
               (fun t ↦ lp.norm_apply_le_norm one_ne_zero z₂ t))
       map_smul' c z := by
-        apply Subtype.ext; funext s
-        simpa only [lp.coeFn_smul, Pi.smul_apply, mul_smul_comm, RingHom.id_apply] using
+        apply lp.ext; funext s
+        simpa only [lp.coe_mk, FunLike.coe_smul, Pi.smul_apply, mul_smul_comm,
+          RingHom.id_apply] using
           (summable_kernel_mul_of_bdd (hrow s)
             (fun t ↦ lp.norm_apply_le_norm one_ne_zero z t)).tsum_const_smul c }
     B fun z ↦ by
@@ -906,15 +883,16 @@ private def schurCLM₂ {K : ℕ → ℕ → Matrix d d ℂ} {B : ℝ} (hB : 0 �
           (schur_seq_two hB hrow hcol (fun t ↦ lp.norm_apply_le_norm (by norm_num) z t)
             (lp_two_norm_sq z).1).1)⟩
       map_add' z₁ z₂ := by
-        apply Subtype.ext; funext s
-        simpa only [lp.coeFn_add, Pi.add_apply, mul_add] using
+        apply lp.ext; funext s
+        simpa only [lp.coe_mk, FunLike.coe_add, Pi.add_apply, mul_add] using
           (summable_kernel_mul_of_bdd (hrow s).1
             (fun t ↦ lp.norm_apply_le_norm (by norm_num) z₁ t)).tsum_add
             (summable_kernel_mul_of_bdd (hrow s).1
               (fun t ↦ lp.norm_apply_le_norm (by norm_num) z₂ t))
       map_smul' c z := by
-        apply Subtype.ext; funext s
-        simpa only [lp.coeFn_smul, Pi.smul_apply, mul_smul_comm, RingHom.id_apply] using
+        apply lp.ext; funext s
+        simpa only [lp.coe_mk, FunLike.coe_smul, Pi.smul_apply, mul_smul_comm,
+          RingHom.id_apply] using
           (summable_kernel_mul_of_bdd (hrow s).1
             (fun t ↦ lp.norm_apply_le_norm (by norm_num) z t)).tsum_const_smul c }
     B fun z ↦ by
@@ -1179,7 +1157,7 @@ private theorem wiener_baxter_seq {a b : ℤ → Matrix d d ℂ}
         rw [hhN_zero r hr, norm_zero]⟩
   let z₁ : MatSeq d 1 := Ha₁ hN₁ + Ta₁ y₁
   have hEq₂ : ((1 : MatSeq d 2 →L[ℂ] MatSeq d 2) - L₂) x₂ = lpOneToLpTwo z₁ := by
-    apply Subtype.ext; funext s
+    apply lp.ext; funext s
     have hTH := toeplitz_hankel_identity ha hb hinv_conv hx_bdd s
     simp_rw [heq] at hTH
     have hsplit_r (r : ℕ) :
@@ -1244,10 +1222,12 @@ theorem summable_norm_of_toeplitz_eq_of_isUnit {w : C(AddCircle T, Matrix d d �
     (hw : Matrix.HasAbsSummableFourier (w : AddCircle T → Matrix d d ℂ))
     (hu : ∀ t : AddCircle T, IsUnit (w t)) {x y : ℕ → Matrix d d ℂ}
     (hx : Summable fun k : ℕ ↦ ‖x k‖ ^ 2) (hy : Summable fun k : ℕ ↦ ‖y k‖)
-    (heq : ∀ s : ℕ, ∑' t : ℕ, fourierCoeff (w : AddCircle T → Matrix d d ℂ) ((s : ℤ) - t) * x t =
-      y s) :
+    (heq : ∀ s : ℕ, ∑' t : ℕ,
+      AddCircle.fourierCoeff (w : AddCircle T → Matrix d d ℂ) ((s : ℤ) - t) * x t = y s) :
     Summable fun k : ℕ ↦ ‖x k‖ := by
-  let u : C(AddCircle T, Matrix d d ℂ) := ⟨fun t ↦ (w t)⁻¹, continuous_inv_of_forall_isUnit hu⟩
+  let u : C(AddCircle T, Matrix d d ℂ) :=
+    ⟨fun t ↦ (w t)⁻¹, w.continuous.matrix_inv fun t ↦
+      isUnit_iff_ne_zero.1 ((Matrix.isUnit_iff_isUnit_det _).1 (hu t))⟩
   have hu_wiener : Matrix.HasAbsSummableFourier (u : AddCircle T → Matrix d d ℂ) := hw.inv hu
   refine wiener_baxter_seq (hu_wiener.summable_norm u.continuous) (hw.summable_norm w.continuous)
     (fun n ↦ ?_) hx hy heq
@@ -1257,19 +1237,20 @@ theorem summable_norm_of_toeplitz_eq_of_isUnit {w : C(AddCircle T, Matrix d d �
       Matrix.nonsing_inv_mul (w t) ((Matrix.isUnit_iff_isUnit_det _).1 (hu t))
     exact congrFun (congrFun h1 i) j
   have hfc := fourierCoeff_mul hu_wiener hw n
-  rw [hprod, fourierCoeff_const] at hfc
+  rw [hprod, AddCircle.fourierCoeff_const] at hfc
   simpa [Pi.single_apply, eq_comm] using hfc.symm
 
 /-- **standard Lean axioms Matrix Wiener--Baxter $\ell^1_+$ Inversion Theorem (reflected index
 convention).**
 Same conclusion as `summable_norm_of_toeplitz_eq_of_isUnit` for the reflected Toeplitz kernel
-`γ k = fourierCoeff w (-k)`, i.e., `∑' t : ℕ, fourierCoeff w (-((s : ℤ) - t)) * x t = y s`. -/
+`γ k = AddCircle.fourierCoeff w (-k)`, i.e.,
+`∑' t : ℕ, AddCircle.fourierCoeff w (-((s : ℤ) - t)) * x t = y s`. -/
 theorem summable_norm_of_toeplitz_neg_eq_of_isUnit {w : C(AddCircle T, Matrix d d ℂ)}
     (hw : Matrix.HasAbsSummableFourier (w : AddCircle T → Matrix d d ℂ))
     (hu : ∀ t : AddCircle T, IsUnit (w t)) {x y : ℕ → Matrix d d ℂ}
     (hx : Summable fun k : ℕ ↦ ‖x k‖ ^ 2) (hy : Summable fun k : ℕ ↦ ‖y k‖)
-    (heq : ∀ s : ℕ, ∑' t : ℕ, fourierCoeff (w : AddCircle T → Matrix d d ℂ) (-((s : ℤ) - t)) * x t =
-      y s) :
+    (heq : ∀ s : ℕ, ∑' t : ℕ,
+      AddCircle.fourierCoeff (w : AddCircle T → Matrix d d ℂ) (-((s : ℤ) - t)) * x t = y s) :
     Summable fun k : ℕ ↦ ‖x k‖ := by
   let wNeg : C(AddCircle T, Matrix d d ℂ) := ⟨fun t ↦ w (-t), w.continuous.comp continuous_neg⟩
   refine summable_norm_of_toeplitz_eq_of_isUnit (w := wNeg) hw.comp_neg (fun t ↦ hu (-t)) hx hy
@@ -1281,8 +1262,8 @@ theorem summable_norm_of_toeplitz_eq_of_posDef {w : C(AddCircle T, Matrix d d �
     (hw : Matrix.HasAbsSummableFourier (w : AddCircle T → Matrix d d ℂ))
     (hpos : ∀ t : AddCircle T, (w t).PosDef) {x y : ℕ → Matrix d d ℂ}
     (hx : Summable fun k : ℕ ↦ ‖x k‖ ^ 2) (hy : Summable fun k : ℕ ↦ ‖y k‖)
-    (heq : ∀ s : ℕ, ∑' t : ℕ, fourierCoeff (w : AddCircle T → Matrix d d ℂ) ((s : ℤ) - t) * x t =
-      y s) :
+    (heq : ∀ s : ℕ, ∑' t : ℕ,
+      AddCircle.fourierCoeff (w : AddCircle T → Matrix d d ℂ) ((s : ℤ) - t) * x t = y s) :
     Summable fun k : ℕ ↦ ‖x k‖ :=
   summable_norm_of_toeplitz_eq_of_isUnit hw (fun t ↦ (hpos t).isUnit) hx hy heq
 
@@ -1292,8 +1273,8 @@ theorem summable_norm_of_toeplitz_neg_eq_of_posDef {w : C(AddCircle T, Matrix d 
     (hw : Matrix.HasAbsSummableFourier (w : AddCircle T → Matrix d d ℂ))
     (hpos : ∀ t : AddCircle T, (w t).PosDef) {x y : ℕ → Matrix d d ℂ}
     (hx : Summable fun k : ℕ ↦ ‖x k‖ ^ 2) (hy : Summable fun k : ℕ ↦ ‖y k‖)
-    (heq : ∀ s : ℕ, ∑' t : ℕ, fourierCoeff (w : AddCircle T → Matrix d d ℂ) (-((s : ℤ) - t)) * x t =
-      y s) :
+    (heq : ∀ s : ℕ, ∑' t : ℕ,
+      AddCircle.fourierCoeff (w : AddCircle T → Matrix d d ℂ) (-((s : ℤ) - t)) * x t = y s) :
     Summable fun k : ℕ ↦ ‖x k‖ :=
   summable_norm_of_toeplitz_neg_eq_of_isUnit hw (fun t ↦ (hpos t).isUnit) hx hy heq
 
@@ -1306,22 +1287,24 @@ end FiniteMatrix
 section Witnesses
 
 /-- An explicit non-diagonal $2 \times 2$ positive-definite trigonometric polynomial on
-`UnitAddCircle`: `[[3, fourier 1 t], [fourier (-1) t, 3]]`. -/
+`UnitAddCircle`: `[[3, AddCircle.fourier 1 t], [AddCircle.fourier (-1) t, 3]]`. -/
 def unitTrigPosDefMatrix : C(UnitAddCircle, Matrix (Fin 2) (Fin 2) ℂ) :=
   ⟨fun t ↦ Matrix.of fun i j ↦
-    if i = j then (3 : ℂ) else if i = 0 then fourier (1 : ℤ) t else fourier (-1 : ℤ) t,
+    if i = j then (3 : ℂ) else if i = 0 then AddCircle.fourier (1 : ℤ) t
+      else AddCircle.fourier (-1 : ℤ) t,
     continuous_pi fun i ↦ continuous_pi fun j ↦ by
       fin_cases i <;> fin_cases j
       · exact continuous_const
-      · exact (fourier (1 : ℤ)).continuous
-      · exact (fourier (-1 : ℤ)).continuous
+      · exact (AddCircle.fourier (1 : ℤ)).continuous
+      · exact (AddCircle.fourier (-1 : ℤ)).continuous
       · exact continuous_const⟩
 
 /-- Entrywise evaluation of `unitTrigPosDefMatrix`. -/
 @[simp, grind =]
 theorem unitTrigPosDefMatrix_apply (t : UnitAddCircle) (i j : Fin 2) :
     unitTrigPosDefMatrix t i j =
-      if i = j then (3 : ℂ) else if i = 0 then fourier (1 : ℤ) t else fourier (-1 : ℤ) t := (rfl)
+      if i = j then (3 : ℂ) else if i = 0 then AddCircle.fourier (1 : ℤ) t
+        else AddCircle.fourier (-1 : ℤ) t := (rfl)
 
 /-- `unitTrigPosDefMatrix` belongs to `Matrix.wienerSubalgebra (Fin 2) 1`. -/
 theorem unitTrigPosDefMatrix_mem_wienerSubalgebra :
@@ -1330,25 +1313,29 @@ theorem unitTrigPosDefMatrix_mem_wienerSubalgebra :
   fin_cases i <;> fin_cases j
   · exact (AddCircle.mem_wienerSubalgebra_iff (ContinuousMap.const _ (3 : ℂ))).1
       ((AddCircle.wienerSubalgebra 1).algebraMap_mem (3 : ℂ))
-  · exact (AddCircle.mem_wienerSubalgebra_iff (fourier (1 : ℤ))).1
+  · exact (AddCircle.mem_wienerSubalgebra_iff (AddCircle.fourier (1 : ℤ))).1
       (AddCircle.fourier_mem_wienerSubalgebra 1)
-  · exact (AddCircle.mem_wienerSubalgebra_iff (fourier (-1 : ℤ))).1
+  · exact (AddCircle.mem_wienerSubalgebra_iff (AddCircle.fourier (-1 : ℤ))).1
       (AddCircle.fourier_mem_wienerSubalgebra (-1))
   · exact (AddCircle.mem_wienerSubalgebra_iff (ContinuousMap.const _ (3 : ℂ))).1
       ((AddCircle.wienerSubalgebra 1).algebraMap_mem (3 : ℂ))
 
 /-- At every `t : UnitAddCircle`, `unitTrigPosDefMatrix t` is Hermitian positive definite. -/
 theorem unitTrigPosDefMatrix_posDef (t : UnitAddCircle) : (unitTrigPosDefMatrix t).PosDef := by
-  have hconj : star (fourier (1 : ℤ) t) = fourier (-1 : ℤ) t := by
-    simpa only [RCLike.star_def] using (fourier_neg (T := 1) (n := 1) (x := t)).symm
+  have hconj : star (AddCircle.fourier (1 : ℤ) t) = AddCircle.fourier (-1 : ℤ) t := by
+    simpa only [RCLike.star_def] using (AddCircle.fourier_neg (T := 1) (n := 1) (x := t)).symm
   refine Matrix.PosDef.of_dotProduct_mulVec_pos ?_ fun v hv ↦ ?_
   · ext i j
-    fin_cases i <;> fin_cases j <;> simp [Matrix.conjTranspose_apply, ← hconj]
+    fin_cases i <;> fin_cases j
+    · simp [Matrix.conjTranspose_apply]
+    · simpa [Matrix.conjTranspose_apply] using congrArg star hconj.symm
+    · simpa [Matrix.conjTranspose_apply] using hconj
+    · simp [Matrix.conjTranspose_apply]
   · have h10 : (1 : Fin 2) ≠ 0 := by decide
     have hquad : star v ⬝ᵥ (unitTrigPosDefMatrix t *ᵥ v) =
         3 * (star (v 0) * v 0 + star (v 1) * v 1) +
-          (star (v 0) * fourier (1 : ℤ) t * v 1 +
-            star (star (v 0) * fourier (1 : ℤ) t * v 1)) := by
+          (star (v 0) * AddCircle.fourier (1 : ℤ) t * v 1 +
+            star (star (v 0) * AddCircle.fourier (1 : ℤ) t * v 1)) := by
       simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_two, Pi.star_apply,
         unitTrigPosDefMatrix_apply, ite_true, Fin.isValue, Fin.zero_ne_one, h10, ite_false,
         star_mul', star_star, hconj]
@@ -1362,10 +1349,10 @@ theorem unitTrigPosDefMatrix_posDef (t : UnitAddCircle) : (unitTrigPosDefMatrix 
       have h1 : (star (v 1) * v 1).re = ‖v 1‖ ^ 2 := by
         rw [RCLike.star_def, mul_comm, Complex.mul_conj, Complex.ofReal_re,
           Complex.normSq_eq_norm_sq]
-      set z : ℂ := star (v 0) * fourier (1 : ℤ) t * v 1
+      set z : ℂ := star (v 0) * AddCircle.fourier (1 : ℤ) t * v 1
       have hz_re : (z + star z).re = 2 * z.re := by simp [RCLike.star_def, two_mul]
       have hz_le : |z.re| ≤ ‖v 0‖ * ‖v 1‖ :=
-        (Complex.abs_re_le_norm z).trans_eq (by simp [z, fourier_apply])
+        (Complex.abs_re_le_norm z).trans_eq (by simp [z, AddCircle.fourier_apply])
       have hre_z : -(‖v 0‖ ^ 2 + ‖v 1‖ ^ 2) ≤ 2 * z.re := by
         have h1' : -(‖v 0‖ * ‖v 1‖) ≤ z.re := (abs_le.1 hz_le).1
         nlinarith [sq_nonneg (‖v 0‖ - ‖v 1‖)]
@@ -1378,10 +1365,10 @@ theorem unitTrigPosDefMatrix_posDef (t : UnitAddCircle) : (unitTrigPosDefMatrix 
         rw [RCLike.star_def, mul_comm, Complex.mul_conj, Complex.ofReal_im]
       have h1 : (star (v 1) * v 1).im = 0 := by
         rw [RCLike.star_def, mul_comm, Complex.mul_conj, Complex.ofReal_im]
-      set z : ℂ := star (v 0) * fourier (1 : ℤ) t * v 1
+      set z : ℂ := star (v 0) * AddCircle.fourier (1 : ℤ) t * v 1
       have hz_im : (z + star z).im = 0 := by simp [RCLike.star_def]
-      simp only [Complex.add_im, Complex.mul_im, Complex.re_ofNat, Complex.im_ofNat, zero_mul,
-        add_zero, h0, h1, hz_im, mul_zero]
+      simp only [Complex.add_im, Complex.mul_im, Complex.im_ofNat, zero_mul, add_zero, h0, h1,
+        hz_im, mul_zero]
     have hnorm_pos : 0 < ‖v 0‖ ^ 2 + ‖v 1‖ ^ 2 := by
       by_contra hle
       push Not at hle
@@ -1400,14 +1387,14 @@ theorem hasAbsSummableFourier_inv_unitTrigPosDefMatrix :
     unitTrigPosDefMatrix_posDef |>.2
 
 /-- An explicit $2 \times 2$ trigonometric matrix symbol in `Matrix.wienerSubalgebra (Fin 2) 1`
-that is singular at `0 : UnitAddCircle`: `diag (1 - fourier 1 t, 1)`. -/
+that is singular at `0 : UnitAddCircle`: `diag (1 - AddCircle.fourier 1 t, 1)`. -/
 def unitSingularTrigMatrix : C(UnitAddCircle, Matrix (Fin 2) (Fin 2) ℂ) :=
   ⟨fun t ↦ Matrix.of fun i j ↦
-    if i = 0 ∧ j = 0 then (1 : ℂ) - fourier (1 : ℤ) t
+    if i = 0 ∧ j = 0 then (1 : ℂ) - AddCircle.fourier (1 : ℤ) t
     else if i = 1 ∧ j = 1 then (1 : ℂ) else 0,
     continuous_pi fun i ↦ continuous_pi fun j ↦ by
       fin_cases i <;> fin_cases j
-      · exact continuous_const.sub (fourier (1 : ℤ)).continuous
+      · exact continuous_const.sub (AddCircle.fourier (1 : ℤ)).continuous
       · exact continuous_const
       · exact continuous_const
       · exact continuous_const⟩
@@ -1416,7 +1403,7 @@ def unitSingularTrigMatrix : C(UnitAddCircle, Matrix (Fin 2) (Fin 2) ℂ) :=
 @[simp, grind =]
 theorem unitSingularTrigMatrix_apply (t : UnitAddCircle) (i j : Fin 2) :
     unitSingularTrigMatrix t i j =
-      if i = 0 ∧ j = 0 then (1 : ℂ) - fourier (1 : ℤ) t
+      if i = 0 ∧ j = 0 then (1 : ℂ) - AddCircle.fourier (1 : ℤ) t
       else if i = 1 ∧ j = 1 then (1 : ℂ) else 0 := (rfl)
 
 /-- `unitSingularTrigMatrix` belongs to `Matrix.wienerSubalgebra (Fin 2) 1`. -/
@@ -1424,7 +1411,7 @@ theorem unitSingularTrigMatrix_mem_wienerSubalgebra :
     unitSingularTrigMatrix ∈ wienerSubalgebra (Fin 2) 1 := by
   intro i j
   fin_cases i <;> fin_cases j
-  · exact (AddCircle.mem_wienerSubalgebra_iff (1 - fourier (1 : ℤ))).1
+  · exact (AddCircle.mem_wienerSubalgebra_iff (1 - AddCircle.fourier (1 : ℤ))).1
       AddCircle.one_sub_fourier_one_mem_wienerSubalgebra
   · exact (AddCircle.mem_wienerSubalgebra_iff (0 : C(UnitAddCircle, ℂ))).1
       (AddCircle.wienerSubalgebra 1).zero_mem

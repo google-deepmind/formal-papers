@@ -53,6 +53,11 @@ sharpness witnesses.
   `Group.isVirtuallyAbelian_multiplicative_int_prod`, `DihedralGroup.isVirtuallyAbelian`,
   `Group.dihedralGroup_three_virtuallyAbelian_witness`,
   `Group.not_isVirtuallyAbelian_freeGroup_two`.
+
+## References
+
+* Shin-ichi Matsumura, Chenghao Qing, *On compact K\"ahler manifolds with pseudo-effective
+  tangent bundle*, arXiv:2502.00623 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -128,8 +133,8 @@ theorem IsVirtuallyAbelian.of_range_finiteIndex {G H : Type*} [Group G] [Group H
     exact mul_ne_zero hmap_fi.index_ne_zero Subgroup.index_ne_zero⟩
   have hsub_comm : IsMulCommutative ↥((K.map f.rangeRestrict).map f.range.subtype) := by
     refine ⟨⟨fun a b ↦ Subtype.ext ?_⟩⟩
-    obtain ⟨a', ha', ha_eq⟩ := a.2
-    obtain ⟨b', hb', hb_eq⟩ := b.2
+    obtain ⟨a', ha', ha_eq⟩ := a.property
+    obtain ⟨b', hb', hb_eq⟩ := b.property
     obtain ⟨x, hx, hx_eq⟩ := ha'
     obtain ⟨y, hy, hy_eq⟩ := hb'
     have hxy : (⟨x, hx⟩ : K) * ⟨y, hy⟩ = ⟨y, hy⟩ * ⟨x, hx⟩ :=
@@ -153,7 +158,7 @@ theorem IsVirtuallyAbelian.exists_normal_finiteIndex_isMulCommutative {G : Type*
   have : H.FiniteIndex := hH_fi
   have hN_comm : IsMulCommutative H.normalCore :=
     ⟨⟨fun a b ↦ Subtype.ext <| congrArg (Subtype.val : H → G) <|
-      mul_comm' (⟨a.1, H.normalCore_le a.2⟩ : H) ⟨b.1, H.normalCore_le b.2⟩⟩⟩
+      mul_comm' (⟨a.val, H.normalCore_le a.property⟩ : H) ⟨b.val, H.normalCore_le b.property⟩⟩⟩
   exact ⟨H.normalCore, H.normalCore_normal, inferInstance, hN_comm⟩
 
 /-- Every virtually abelian group is virtually nilpotent. -/
@@ -286,14 +291,14 @@ theorem isVirtuallyAbelian_fundamentalGroup_of_serreFibration {E B : TopCat.{u}}
     (hp : serreFibrations p) {b : B} {e : p.fiber b}
     [Subsingleton (FundamentalGroup (p.fiber b) e)]
     (hB : Group.IsVirtuallyAbelian (FundamentalGroup B b)) :
-    Group.IsVirtuallyAbelian (FundamentalGroup E e.1) := by
+    Group.IsVirtuallyAbelian (FundamentalGroup E e.val) := by
   have hsub : Subsingleton (HomotopyGroup (Fin 1) (p.fiber b) e) :=
     (HomotopyGroup.pi1EquivFundamentalGroup (X := p.fiber b) (x := e)).subsingleton
   have hinj1 : Function.Injective
-      (HomotopyGroup.map (N := Fin 1) p.hom (Set.mem_singleton_iff.1 e.2)) :=
+      (HomotopyGroup.map (N := Fin 1) p.hom (Set.mem_singleton_iff.1 e.property)) :=
     injective_homotopyGroupMap_of_subsingleton hp
   have hinj :
-      Function.Injective (FundamentalGroup.mapOfEq p.hom (Set.mem_singleton_iff.1 e.2)) := by
+      Function.Injective (FundamentalGroup.mapOfEq p.hom (Set.mem_singleton_iff.1 e.property)) := by
     intro x y hxy
     apply HomotopyGroup.pi1EquivFundamentalGroup.symm.injective
     apply hinj1

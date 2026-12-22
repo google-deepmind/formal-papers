@@ -33,6 +33,11 @@ parametric linear systems `∂_t v(t, μ) = M(t, μ) *ᵥ v(t, μ)`, `v(t₀, μ
   periodicity of `star v`.
 * `ODE.parametricPeriodicWitnessMatrix`, `ODE.parametricPeriodicWitnessSol`,
   `ODE.exists_parametricPeriodicWitness`: explicit nonautonomous `2 × 2` `2π`-periodic witness.
+
+## References
+
+* Hanwen Zhang, *Constructing optimal Wannier functions via potential theory: isolated single
+  band for matrix models*, arXiv:2502.08641 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -203,7 +208,7 @@ private lemma clmToMat_mul {n : Type*} [Fintype n] [DecidableEq n]
   LinearMap.toMatrix'_comp S.toLinearMap T.toLinearMap
 
 private lemma clmToMat_matToCLM {n : Type*} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) :
-    clmToMat (matToCLM A) = A := LinearMap.toMatrix'_toLin' A
+    clmToMat (matToCLM A) = A := Matrix.toMatrix'_mulVecLin A
 
 private def clmToMatCLM (n : Type*) [Fintype n] [DecidableEq n] :
     ((n → ℂ) →L[ℂ] (n → ℂ)) →L[ℝ] Matrix n n ℂ :=
@@ -219,7 +224,7 @@ private lemma continuous_matToCLM {n : Type*} [Fintype n] [DecidableEq n] :
   have : FiniteDimensional ℝ (Matrix n n ℂ) := Module.Finite.trans ℂ (Matrix n n ℂ)
   let f : Matrix n n ℂ →ₗ[ℝ] ((n → ℂ) →L[ℂ] (n → ℂ)) :=
     { toFun := matToCLM, map_add' := fun _ _ ↦ by ext v i; simp [matToCLM]
-      map_smul' := fun _ _ ↦ by ext v i; simp [matToCLM, Matrix.smul_mulVec] }
+      map_smul' := fun _ _ ↦ by ext v i; simp [matToCLM] }
   exact f.continuous_of_finiteDimensional
 
 private lemma exists_global_fundamentalMatrix_fixed_param {n : Type*} [Fintype n] [DecidableEq n]
@@ -623,7 +628,7 @@ theorem exists_unique_parametric_fundamentalMatrix_analytic
         Set.EqOn Ψ Φ (I ×ˢ U) := by
   classical
   have hex_μ : ∀ μ : U, ∃ Φ_μ : ℝ → Matrix n n ℂ, Φ_μ t₀ = 1 ∧ (∀ t ∈ I, IsUnit (Φ_μ t)) ∧
-      ∀ t ∈ I, HasDerivAt Φ_μ (M (t, μ.1) * Φ_μ t) t := fun ⟨μ, hμ⟩ ↦
+      ∀ t ∈ I, HasDerivAt Φ_μ (M (t, μ.val) * Φ_μ t) t := fun ⟨μ, hμ⟩ ↦
     exists_global_fundamentalMatrix_fixed_param hI hI_conv ht₀
       (hM.continuousOn.comp (continuousOn_id.prodMk continuousOn_const) fun _ ht ↦ ⟨ht, hμ⟩)
   choose Φ_μ hΦ0 hΦu hΦd using hex_μ

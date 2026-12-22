@@ -32,6 +32,11 @@ standard Lean axioms:
   constructing an adapted inner-product contraction norm in the interior of the `2 × 2` Schur–Cohn
   triangle, and real unstable eigenvalue/eigenvector existence across the flip and saddle
   boundaries.
+
+## References
+
+* Ivan Polekhin, *Asymptotically Stable Non-Falling Solutions of the Kapitza-Whitney Pendulum*,
+  arXiv:2205.12057 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

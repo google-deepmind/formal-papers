@@ -71,6 +71,11 @@ right ideals, and proper two-sided ideals:
   `NonUnitalSubring.leftIdealCoveringNumber_quotient_eq_of_cover`,
   `NonUnitalSubring.rightIdealCoveringNumber_quotient_eq_of_cover`,
   `TwoSidedIdeal.coveringNumber_quotient_eq_of_cover`.
+
+## References
+
+* Malcolm Hoong Wai Chen, *Rings as unions of proper ideals*, arXiv:2508.05455 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -965,8 +970,7 @@ theorem coveringNumber_quotient_le_of_cover {n : ℕ} (I : TwoSidedIdeal R)
       rw [comap_map_quotientMk (J i) I, sup_eq_left.mpr (hI i)]
     rw [← hcm, htop, comap_top]
   · ext q; obtain ⟨r, rfl⟩ := hmk_surj q
-    simp only [Set.mem_iUnion, SetLike.mem_coe, coe_map_of_surjective (Quotient.mk I) hmk_surj,
-      Set.mem_image, Set.mem_univ, iff_true]
+    simp only [Set.mem_iUnion, coe_map_of_surjective hmk_surj, Set.mem_univ, iff_true]
     obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hcov.symm ▸ Set.mem_univ r)
     exact ⟨i, r, hi, rfl⟩
 

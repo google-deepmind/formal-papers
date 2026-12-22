@@ -1,90 +1,282 @@
 module
 
-public import PaperLib.Analysis.Spectral.HolomorphicCalculus
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
+public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Basic
+public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Spectrum
 import Mathlib.Analysis.Complex.RemovableSingularity
+import Mathlib.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.Analysis.Contour.Cycle.Fubini
+import TauCeti.Analysis.Contour.Cycle.Grid
+import TauCeti.Analysis.Contour.Cycle.Residue
+import TauCeti.Analysis.Contour.Cycle.Winding
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.FunctionalCalculus
-import TauCeti.Analysis.Normed.Algebra.MatrixExponential
+import TauCeti.Analysis.Matrix.Sqrt
+import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.PowerSeries
 
 /-!
-# Primary Matrix Functions via Riesz–Dunford Holomorphic Functional Calculus
+# Primary Matrix Functions via Holomorphic Functional Calculus
 
-For finite square complex matrices `A : Matrix n n ℂ`, this module defines the primary matrix
-function `PaperLib.Matrix.primaryFun U f A` by transporting the Riesz–Dunford holomorphic
-functional calculus `PaperLib.ContinuousLinearMap.holoCalc` across the canonical `StarAlgEquiv`
-`Matrix.toEuclideanCLM`, and establishes its full algebraic, spectral, compatibility, duality, and
-positive-definite reduction theory.
+Using `TauCeti.holomorphicCalculus` on complete complex normed algebras—and in particular on
+`Matrix n n ℂ` under the `L²`-operator C*-algebra norm (`Matrix.Norms.L2Operator`)—this module
+establishes exponential compatibility, similarity equivariance, and the general composition theorem
+for `TauCeti.holomorphicCalculus`, together with matrix-specific eigenvector, diagonal,
+diagonalizable, Hermitian `cfc`-compatibility, duality, and positive-definite square-root
+reduction theorems.
 
 ## Main declarations
 
-* `PaperLib.ContinuousLinearMap.holoCalc_exp`: `holoCalc Set.univ Complex.exp T = NormedSpace.exp T`
-  on any complex Banach space.
-* `PaperLib.Matrix.spectrum_toEuclideanCLM`, `PaperLib.Matrix.spectrum_diagonal`: spectral
-  identification across `Matrix.toEuclideanCLM` and for diagonal matrices.
-* `PaperLib.Matrix.primaryFun`, `PaperLib.Matrix.toEuclideanCLM_primaryFun`: primary matrix
-  function and its defining Euclidean-operator characterization.
-* `PaperLib.Matrix.primaryFun_congr`, `PaperLib.Matrix.primaryFun_domain_indep`,
-  `PaperLib.Matrix.primaryFun_one`, `PaperLib.Matrix.primaryFun_const`,
-  `PaperLib.Matrix.primaryFun_id`, `PaperLib.Matrix.primaryFun_add`,
-  `PaperLib.Matrix.primaryFun_sub`, `PaperLib.Matrix.primaryFun_smul`,
-  `PaperLib.Matrix.primaryFun_mul`, `PaperLib.Matrix.primaryFun_fun_pow`,
-  `PaperLib.Matrix.primaryFun_pow`, `PaperLib.Matrix.primaryFun_polynomial`,
-  `PaperLib.Matrix.primaryFun_inv`, `PaperLib.Matrix.primaryFun_sub_inv`,
-  `PaperLib.Matrix.primaryFun_const_div`: domain invariance and unital algebra homomorphism laws.
-* `PaperLib.Matrix.primaryFun_comm`, `PaperLib.Matrix.primaryFun_conj`,
-  `PaperLib.Matrix.primaryFun_mulVec_of_mulVec_eq_smul`, `PaperLib.Matrix.primaryFun_diagonal`,
-  `PaperLib.Matrix.primaryFun_eq_conj_diagonal`,
-  `PaperLib.Matrix.primaryFun_eq_cfc_of_isHermitian`, `PaperLib.Matrix.primaryFun_exp`,
-  `PaperLib.Matrix.spectrum_primaryFun`, `PaperLib.Matrix.primaryFun_comp`: commutation,
-  similarity equivariance, eigenvector and diagonalizable formulas, Hermitian `cfc` compatibility,
-  matrix exponential agreement, spectral mapping, and composition.
+* `PaperLib.holomorphicCalculus_exp`: `TauCeti.holomorphicCalculus a (ofFun Complex.exp _) =
+  NormedSpace.exp a` in any complete complex normed algebra.
+* `PaperLib.holomorphicCalculus_units_conj`: similarity equivariance under conjugation by a unit
+  in any complete complex normed algebra.
+* `PaperLib.holomorphicCalculus_comp`, `PaperLib.holomorphicCalculus_comp_ofFun`,
+  `PaperLib.holomorphicCalculus_ofFun_congr_left`: composition theorem and left congruence for
+  `TauCeti.holomorphicCalculus` in any complete complex normed algebra.
+* `PaperLib.Matrix.spectrum_toEuclideanCLM`, `PaperLib.Matrix.spectrum_conj_eq`: spectral
+  identification across `Matrix.toEuclideanCLM` and under invertible matrix conjugation.
+* `PaperLib.Matrix.holomorphicCalculus_conj`,
+  `PaperLib.Matrix.holomorphicCalculus_mulVec_of_mulVec_eq_smul`,
+  `PaperLib.Matrix.holomorphicCalculus_diagonal`,
+  `PaperLib.Matrix.holomorphicCalculus_eq_conj_diagonal`,
+  `PaperLib.Matrix.holomorphicCalculus_eq_cfc_of_isHermitian`: similarity equivariance,
+  eigenvector action, diagonal and diagonalizable formulas, and Hermitian `cfc` compatibility for
+  primary matrix functions.
 * `PaperLib.Matrix.dualScalar`, `PaperLib.Matrix.dualScalar_apply`,
   `PaperLib.Matrix.dualScalar_dualScalar`, `PaperLib.Matrix.differentiableOn_dualScalar`,
+  `PaperLib.Matrix.analyticOnNhd_dualScalar`, `PaperLib.Matrix.analyticOnNhd_dualScalar_of_inv_mul`,
   `PaperLib.Matrix.spectrum_inv_mul_eq_inv_spectrum_inv_mul`,
-  `PaperLib.Matrix.mul_primaryFun_inv_mul_eq_mul_primaryFun_dualScalar`: dual scalar function and
-  the matrix duality identity `A * f(A⁻¹ B) = B * dualScalar(f)(B⁻¹ A)`.
+  `PaperLib.Matrix.mul_holomorphicCalculus_inv_mul_eq_mul_holomorphicCalculus_dualScalar`: dual
+  scalar transform and the matrix duality identity `A * f(A⁻¹ B) = B * dualScalar(f)(B⁻¹ A)`.
 * `PaperLib.Matrix.PosDef.inv_mul_eq_conj_hermitian`,
-  `PaperLib.Matrix.isHermitian_inv_sqrt_mul_mul_inv_sqrt`,
   `PaperLib.Matrix.PosDef.exists_isUnit_conj_diagonal_of_isHermitian`,
   `PaperLib.Matrix.PosDef.spectrum_inv_mul_eq_ofReal_image`,
-  `PaperLib.Matrix.PosDef.mul_primaryFun_inv_mul_eq_sqrt_mul`:
-  square-root similarity of `A⁻¹ * B` (`A` positive definite, `B` Hermitian) to a Hermitian matrix,
-  real diagonalizability, and primary-function reduction.
+  `PaperLib.Matrix.PosDef.spectrum_inv_sqrt_mul_mul_inv_sqrt`,
+  `PaperLib.Matrix.PosDef.mul_holomorphicCalculus_inv_mul_eq_sqrt_mul`: square-root similarity
+  of `A⁻¹ * B` (`A` positive definite, `B` Hermitian) to a Hermitian matrix, real
+  diagonalizability, and primary-function reduction.
+
+## References
+
+* Dario A. Bini, Massimiliano Fasi, Bruno Iannazzo, *Computing matrix functions associated with
+  a Hermitian-definite pencil*, arXiv:2510.16473 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 noncomputable section
 
-open Complex ContinuousLinearMap Filter Matrix Metric Polynomial Set Topology
+open Complex Matrix Metric Set
 
-namespace PaperLib.ContinuousLinearMap
+namespace PaperLib
 
-/-- On a complex Banach space, the Riesz–Dunford functional calculus of `Complex.exp` on
-`Set.univ` coincides with the Banach-algebra exponential `NormedSpace.exp`. -/
-theorem holoCalc_exp {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
-    (T : E →L[ℂ] E) : holoCalc Set.univ Complex.exp T = NormedSpace.exp T := by
-  have hTR : spectrum ℂ T ⊆ Metric.ball (0 : ℂ) (‖T‖ + 1) := fun z hz ↦ by
-    have hnorm : ‖z‖ ≤ ‖T‖ :=
-      (_root_.spectrum.norm_le_norm_mul_of_mem hz).trans
-        (mul_le_of_le_one_right (norm_nonneg T) norm_id_le)
-    simpa [Metric.mem_ball, dist_zero_right] using hnorm.trans_lt (lt_add_one ‖T‖)
-  have hsum : ∀ z ∈ Metric.ball (0 : ℂ) (‖T‖ + 1),
-      HasSum (fun k : ℕ ↦ (k.factorial⁻¹ : ℂ) * z ^ k) (Complex.exp z) := fun z _ ↦ by
-    simpa [Complex.exp_eq_exp_ℂ, smul_eq_mul] using NormedSpace.exp_series_hasSum_exp' (𝕂 := ℂ) z
-  have hcalc := holoCalc_hasSum_pow isOpen_univ (subset_univ _) hTR
-    Complex.differentiable_exp.differentiableOn hsum
-  exact hcalc.unique (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℂ) T)
+/-! ## General theorems for `TauCeti.holomorphicCalculus` -/
 
-end PaperLib.ContinuousLinearMap
+section BanachAlgebra
+
+variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
+
+/-- In any complete complex normed algebra, the holomorphic functional calculus of `Complex.exp`
+coincides with the Banach-algebra exponential `NormedSpace.exp`. -/
+theorem holomorphicCalculus_exp (a : A)
+    (hexp : AnalyticOnNhd ℂ Complex.exp (spectrum ℂ a) :=
+      (Complex.differentiable_exp.differentiableOn.analyticOnNhd isOpen_univ).mono
+        (subset_univ _)) :
+    TauCeti.holomorphicCalculus a (TauCeti.holomorphicGerms.ofFun Complex.exp hexp) =
+      NormedSpace.exp a := by
+  have hps : HasFPowerSeriesOnBall Complex.exp (NormedSpace.expSeries ℂ ℂ) 0 ⊤ := by
+    simpa only [Complex.exp_eq_exp_ℂ] using
+      (NormedSpace.exp_hasFPowerSeriesOnBall (𝕂 := ℂ) (𝔸 := ℂ))
+  have hsum := TauCeti.hasSum_holomorphicCalculus_of_hasFPowerSeriesOnBall a hps
+    (by simp [Metric.eball_top])
+  have hsum' : HasSum (fun k : ℕ ↦ ((k.factorial : ℂ)⁻¹) • a ^ k)
+      (TauCeti.holomorphicCalculus a (TauCeti.holomorphicGerms.ofFun Complex.exp hexp)) := by
+    refine hsum.congr_fun fun k ↦ ?_
+    have hc : (NormedSpace.expSeries ℂ ℂ).coeff k = (k.factorial : ℂ)⁻¹ := by
+      change NormedSpace.expSeries ℂ ℂ k (fun _ ↦ (1 : ℂ)) = _
+      rw [NormedSpace.expSeries_apply_eq]
+      simp
+    rw [hc, map_zero, sub_zero]
+  exact hsum'.unique (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℂ) a)
+
+/-- **Similarity equivariance** for `TauCeti.holomorphicCalculus`: conjugation by any unit commutes
+with the holomorphic functional calculus. -/
+theorem holomorphicCalculus_units_conj (u : Aˣ) (a : A)
+    (g : TauCeti.holomorphicGerms (spectrum ℂ a)) :
+    TauCeti.holomorphicCalculus (u * a * u⁻¹ : A)
+        (TauCeti.holomorphicGerms.restrict
+          (spectrum.units_conjugate (a := a) (u := u)).le g) =
+      u * TauCeti.holomorphicCalculus a g * u⁻¹ := by
+  let φ : A →ₐ[ℂ] A :=
+    { toFun := fun x ↦ u * x * u⁻¹
+      map_one' := by simp
+      map_mul' := fun x y ↦ by simp [mul_assoc]
+      map_zero' := by simp
+      map_add' := fun x y ↦ by simp [mul_add, add_mul]
+      commutes' := fun c ↦ by simp [Algebra.algebraMap_eq_smul_one] }
+  have hcont : Continuous φ :=
+    (continuous_const.mul continuous_id).mul continuous_const
+  exact (AlgHom.map_holomorphicCalculus φ hcont a g).symm
+
+/-- **Composition Theorem** for `TauCeti.holomorphicCalculus` on germs. -/
+theorem holomorphicCalculus_comp (a : A)
+    (g : TauCeti.holomorphicGerms (spectrum ℂ a))
+    (f : TauCeti.holomorphicGerms (spectrum ℂ (TauCeti.holomorphicCalculus a g))) :
+    TauCeti.holomorphicCalculus (TauCeti.holomorphicCalculus a g) f =
+      TauCeti.holomorphicCalculus a
+        (TauCeti.holomorphicGerms.comp g (TauCeti.spectrum_holomorphicCalculus a g).ge f) := by
+  obtain ⟨g0, hg0, rfl⟩ := TauCeti.holomorphicGerms.exists_ofFun_eq g
+  obtain ⟨f0, hf0, rfl⟩ := TauCeti.holomorphicGerms.exists_ofFun_eq f
+  set b : A := TauCeti.holomorphicCalculus a (TauCeti.holomorphicGerms.ofFun g0 hg0)
+  have hspec_b : spectrum ℂ b = g0 '' spectrum ℂ a := by
+    rw [TauCeti.spectrum_holomorphicCalculus_ofFun]
+  let V : Set ℂ := {w | AnalyticAt ℂ f0 w}
+  have hV_open : IsOpen V := isOpen_analyticAt ℂ f0
+  have hbV : spectrum ℂ b ⊆ V := fun w hw ↦ hf0 w hw
+  have hf0_diff : DifferentiableOn ℂ f0 V := fun w hw ↦ hw.differentiableAt.differentiableWithinAt
+  let U : Set ℂ := {z | AnalyticAt ℂ g0 z}
+  have hU_open : IsOpen U := isOpen_analyticAt ℂ g0
+  have haU : spectrum ℂ a ⊆ U := fun z hz ↦ hg0 z hz
+  have hg0_diff : DifferentiableOn ℂ g0 U := fun z hz ↦ hz.differentiableAt.differentiableWithinAt
+  have hcomp_eq : TauCeti.holomorphicGerms.comp (TauCeti.holomorphicGerms.ofFun g0 hg0)
+        (TauCeti.spectrum_holomorphicCalculus a _).ge (TauCeti.holomorphicGerms.ofFun f0 hf0) =
+      TauCeti.holomorphicGerms.ofFun (f0 ∘ g0)
+        (hf0.comp hg0 fun z hz ↦ hspec_b.symm ▸ ⟨z, hz, rfl⟩) := by
+    rw [TauCeti.holomorphicGerms.comp_ofFun]
+  rw [hcomp_eq]
+  obtain ⟨Γ₂, hΓ₂_in, hΓ₂_null, hΓ₂_wind⟩ :=
+    (spectrum.isCompact ℂ b).exists_cycle_windingNumber_eq_one hV_open hbV
+  have hΓ₂_sub : Γ₂.trace ⊆ V \ spectrum ℂ b := TauCeti.Contour.Cycle.isIn_iff.mp hΓ₂_in
+  let U₀ : Set ℂ := U ∩ g0 ⁻¹' (V ∩ (Γ₂.windingOneOpen : Set ℂ))
+  have hU₀_open : IsOpen U₀ :=
+    hg0_diff.continuousOn.isOpen_inter_preimage hU_open (hV_open.inter Γ₂.windingOneOpen.isOpen)
+  have haU₀ : spectrum ℂ a ⊆ U₀ := by
+    intro z hz
+    have hgz : g0 z ∈ spectrum ℂ b := hspec_b.symm ▸ ⟨z, hz, rfl⟩
+    refine ⟨haU hz, hbV hgz, ?_⟩
+    exact TauCeti.Contour.Cycle.mem_windingOneOpen.mpr
+      ⟨fun htr ↦ (hΓ₂_sub htr).2 hgz, hΓ₂_wind _ hgz⟩
+  obtain ⟨Γ₁, hΓ₁_in, hΓ₁_null, hΓ₁_wind⟩ :=
+    (spectrum.isCompact ℂ a).exists_cycle_windingNumber_eq_one hU₀_open haU₀
+  have hΓ₁_sub : Γ₁.trace ⊆ U₀ \ spectrum ℂ a := TauCeti.Contour.Cycle.isIn_iff.mp hΓ₁_in
+  have hcomp_diff : DifferentiableOn ℂ (f0 ∘ g0) U₀ :=
+    hf0_diff.comp (hg0_diff.mono Set.inter_subset_left) fun z hz ↦ hz.2.1
+  have hLHS := TauCeti.holomorphicCalculus_ofFun_eq_integral b hV_open hbV f0 hf0_diff Γ₂
+    hΓ₂_in hΓ₂_null hΓ₂_wind
+  have hRHS := TauCeti.holomorphicCalculus_ofFun_eq_integral a hU₀_open haU₀ (f0 ∘ g0) hcomp_diff Γ₁
+    hΓ₁_in hΓ₁_null hΓ₁_wind
+  rw [hLHS, hRHS]
+  have h2pi : (2 * (Real.pi : ℂ) * Complex.I) ≠ 0 := by
+    simp [Real.pi_ne_zero, Complex.I_ne_zero]
+  have hcauchy : ∀ z ∈ Γ₁.trace,
+      f0 (g0 z) = (2 * (Real.pi : ℂ) * Complex.I)⁻¹ •
+        Γ₂.integral (fun w ↦ f0 w / (w - g0 z)) := by
+    intro z hz
+    have hgz_w1 : g0 z ∉ Γ₂.trace ∧ Γ₂.windingNumber (g0 z) = 1 :=
+      TauCeti.Contour.Cycle.mem_windingOneOpen.mp (hΓ₁_sub hz).1.2.2
+    have hcif := TauCeti.Contour.Cycle.cauchyIntegralFormula_nullHomologous hV_open hf0_diff
+      (hΓ₂_in.mono Set.sdiff_subset) hΓ₂_null hgz_w1.1
+    rw [hgz_w1.2, mul_one] at hcif
+    rw [hcif, smul_eq_mul, inv_mul_cancel_left₀ h2pi]
+  have hF_cont : ContinuousOn
+      (Function.uncurry fun z w : ℂ ↦ (f0 w / (w - g0 z)) • resolvent a z)
+      (Γ₁.trace ×ˢ Γ₂.trace) := by
+    have hg0_cont : ContinuousOn (fun p : ℂ × ℂ ↦ g0 p.1) (Γ₁.trace ×ˢ Γ₂.trace) :=
+      (hg0_diff.continuousOn.mono fun z hz ↦ (hΓ₁_sub hz).1.1).comp continuousOn_fst
+        fun _ hp ↦ hp.1
+    have hf0_cont : ContinuousOn (fun p : ℂ × ℂ ↦ f0 p.2) (Γ₁.trace ×ˢ Γ₂.trace) :=
+      (hf0_diff.continuousOn.mono fun w hw ↦ (hΓ₂_sub hw).1).comp continuousOn_snd
+        fun _ hp ↦ hp.2
+    have hsub_ne : ∀ p ∈ Γ₁.trace ×ˢ Γ₂.trace, p.2 - g0 p.1 ≠ 0 := by
+      rintro ⟨z, w⟩ ⟨hz, hw⟩ h0
+      have hgz_w1 : g0 z ∉ Γ₂.trace ∧ Γ₂.windingNumber (g0 z) = 1 :=
+        TauCeti.Contour.Cycle.mem_windingOneOpen.mp (hΓ₁_sub hz).1.2.2
+      exact hgz_w1.1 (sub_eq_zero.mp h0 ▸ hw)
+    have hres_cont : ContinuousOn (fun p : ℂ × ℂ ↦ resolvent a p.1) (Γ₁.trace ×ˢ Γ₂.trace) := by
+      have hΓ₁_res : Γ₁.IsIn (resolventSet ℂ a) :=
+        hΓ₁_in.mono fun _ hz ↦ by simpa [spectrum] using hz.2
+      exact (TauCeti.Contour.Cycle.continuousOn_resolvent hΓ₁_res).comp continuousOn_fst
+        fun _ hp ↦ hp.1
+    exact (hf0_cont.div (continuousOn_snd.sub hg0_cont) hsub_ne).smul hres_cont
+  have hinner : ∀ w ∈ Γ₂.trace,
+      (2 * (Real.pi : ℂ) * Complex.I)⁻¹ •
+          Γ₁.integral (fun z ↦ (f0 w / (w - g0 z)) • resolvent a z) =
+        f0 w • resolvent b w := by
+    intro w hw
+    have hw_not : ∀ z ∈ U₀, w - g0 z ≠ 0 := by
+      intro z hz h0
+      have hgz_w1 : g0 z ∉ Γ₂.trace ∧ Γ₂.windingNumber (g0 z) = 1 :=
+        TauCeti.Contour.Cycle.mem_windingOneOpen.mp hz.2.2
+      exact hgz_w1.1 (sub_eq_zero.mp h0 ▸ hw)
+    have hdiff_inv : DifferentiableOn ℂ (fun z ↦ (w - g0 z)⁻¹) U₀ :=
+      ((differentiableOn_const w).sub (hg0_diff.mono Set.inter_subset_left)).inv hw_not
+    have hspec_ne : ∀ z ∈ spectrum ℂ a, w - g0 z ≠ 0 := fun z hz ↦ hw_not z (haU₀ hz)
+    have hsub_an : AnalyticOnNhd ℂ (fun z ↦ w - g0 z) (spectrum ℂ a) :=
+      analyticOnNhd_const.sub hg0
+    have hcalc_inv := TauCeti.holomorphicCalculus_ofFun_eq_integral a hU₀_open haU₀
+      (fun z ↦ (w - g0 z)⁻¹) hdiff_inv Γ₁ hΓ₁_in hΓ₁_null hΓ₁_wind
+    have hcalc_res : TauCeti.holomorphicCalculus a
+        (TauCeti.holomorphicGerms.ofFun (fun z ↦ (w - g0 z)⁻¹)
+          ((hdiff_inv.analyticOnNhd hU₀_open).mono haU₀)) = resolvent b w := by
+      rw [TauCeti.holomorphicCalculus_ofFun_inv a (fun z ↦ w - g0 z) hsub_an hspec_ne]
+      have hsub_eq : TauCeti.holomorphicGerms.ofFun (fun z ↦ w - g0 z) hsub_an =
+          algebraMap ℂ _ w - TauCeti.holomorphicGerms.ofFun g0 hg0 := by
+        rw [← TauCeti.holomorphicGerms.ofFun_const, ← TauCeti.holomorphicGerms.ofFun_sub]
+        rfl
+      rw [hsub_eq, map_sub, AlgHom.commutes]
+      rfl
+    have hpull : Γ₁.integral (fun z ↦ (f0 w / (w - g0 z)) • resolvent a z) =
+        f0 w • Γ₁.integral (fun z ↦ (w - g0 z)⁻¹ • resolvent a z) := by
+      rw [← TauCeti.Contour.Cycle.integral_smul]
+      refine TauCeti.Contour.Cycle.integral_congr fun z _ ↦ ?_
+      rw [div_eq_mul_inv, mul_smul]
+    rw [hpull, smul_comm, ← hcalc_inv, hcalc_res]
+  have hstep1 : Γ₁.integral (fun z ↦ (f0 ∘ g0) z • resolvent a z) =
+      (2 * (Real.pi : ℂ) * Complex.I)⁻¹ •
+        Γ₁.integral (fun z ↦ Γ₂.integral (fun w ↦ (f0 w / (w - g0 z)) • resolvent a z)) := by
+    rw [← TauCeti.Contour.Cycle.integral_smul]
+    refine TauCeti.Contour.Cycle.integral_congr fun z hz ↦ ?_
+    rw [Function.comp_apply, hcauchy z hz, smul_assoc,
+      TauCeti.Contour.Cycle.integral_smul_const]
+  rw [hstep1, TauCeti.Contour.Cycle.integral_integral_swap hF_cont]
+  congr 1
+  rw [← TauCeti.Contour.Cycle.integral_smul]
+  exact (TauCeti.Contour.Cycle.integral_congr hinner).symm
+
+/-- **Composition Theorem** for `TauCeti.holomorphicCalculus` on concrete analytic functions. -/
+theorem holomorphicCalculus_comp_ofFun (a : A) {g f : ℂ → ℂ}
+    (hg : AnalyticOnNhd ℂ g (spectrum ℂ a))
+    (hf : AnalyticOnNhd ℂ f
+      (spectrum ℂ (TauCeti.holomorphicCalculus a (TauCeti.holomorphicGerms.ofFun g hg)))) :
+    TauCeti.holomorphicCalculus
+        (TauCeti.holomorphicCalculus a (TauCeti.holomorphicGerms.ofFun g hg))
+        (TauCeti.holomorphicGerms.ofFun f hf) =
+      TauCeti.holomorphicCalculus a (TauCeti.holomorphicGerms.ofFun (f ∘ g)
+        (hf.comp hg fun _ hz ↦
+          (TauCeti.spectrum_holomorphicCalculus_ofFun a g hg).symm ▸ ⟨_, hz, rfl⟩)) := by
+  rw [holomorphicCalculus_comp, TauCeti.holomorphicGerms.comp_ofFun]
+
+/-- Congruence in the algebra element for `TauCeti.holomorphicCalculus` on concrete functions. -/
+theorem holomorphicCalculus_ofFun_congr_left {a b : A} (hab : a = b) {f : ℂ → ℂ}
+    (ha : AnalyticOnNhd ℂ f (spectrum ℂ a)) (hb : AnalyticOnNhd ℂ f (spectrum ℂ b)) :
+    TauCeti.holomorphicCalculus a (TauCeti.holomorphicGerms.ofFun f ha) =
+      TauCeti.holomorphicCalculus b (TauCeti.holomorphicGerms.ofFun f hb) := by
+  subst hab
+  rfl
+
+end BanachAlgebra
+
+end PaperLib
 
 namespace PaperLib.Matrix
 
-/-! ## Spectrum across `toEuclideanCLM` and primary matrix functions -/
+/-! ## Spectrum across `toEuclideanCLM` and matrix holomorphic functional calculus -/
 
 section PrimaryFun
+
+open scoped Matrix.Norms.L2Operator
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
@@ -93,267 +285,85 @@ theorem spectrum_toEuclideanCLM {𝕜 : Type*} [RCLike 𝕜] (A : Matrix n n �
     spectrum 𝕜 (toEuclideanCLM (n := n) (𝕜 := 𝕜) A) = spectrum 𝕜 A :=
   AlgEquiv.spectrum_eq (toEuclideanCLM (n := n) (𝕜 := 𝕜)).toAlgEquiv A
 
-/-- The spectrum of a diagonal matrix over a field is the range of its diagonal entries. -/
-theorem spectrum_diagonal {𝕜 : Type*} [Field 𝕜] (d : n → 𝕜) :
-    spectrum 𝕜 (diagonal d) = Set.range d := by
-  ext z
-  have hsub : algebraMap 𝕜 (Matrix n n 𝕜) z - diagonal d = diagonal (fun i ↦ z - d i) := by
-    ext i j
-    by_cases hij : i = j <;> simp [Algebra.algebraMap_eq_smul_one, hij]
-  rw [spectrum.mem_iff, hsub, isUnit_diagonal]
-  simp [Pi.isUnit_iff, sub_eq_zero, eq_comm]
-
-/-- The **primary matrix function** `f(A)` of a square complex matrix `A : Matrix n n ℂ`, defined
-for `f` holomorphic on an open neighborhood `U ⊇ spectrum ℂ A` via the Riesz–Dunford holomorphic
-functional calculus of `Matrix.toEuclideanCLM A` (and `0` otherwise). -/
-def primaryFun (U : Set ℂ) (f : ℂ → ℂ) (A : Matrix n n ℂ) : Matrix n n ℂ :=
-  (toEuclideanCLM (n := n) (𝕜 := ℂ)).symm
-    (ContinuousLinearMap.holoCalc U f (toEuclideanCLM (n := n) (𝕜 := ℂ) A))
-
-/-- Applying `Matrix.toEuclideanCLM` to `primaryFun U f A` yields `holoCalc` of
-`toEuclideanCLM A`. -/
-@[simp, grind =]
-theorem toEuclideanCLM_primaryFun (U : Set ℂ) (f : ℂ → ℂ) (A : Matrix n n ℂ) :
-    toEuclideanCLM (n := n) (𝕜 := ℂ) (primaryFun U f A) =
-      ContinuousLinearMap.holoCalc U f (toEuclideanCLM (n := n) (𝕜 := ℂ) A) := by
-  rw [primaryFun, StarAlgEquiv.apply_symm_apply]
-
-private theorem eq_of_toEuclideanCLM_eq {A B : Matrix n n ℂ}
-    (h : toEuclideanCLM (n := n) (𝕜 := ℂ) A = toEuclideanCLM (n := n) (𝕜 := ℂ) B) : A = B :=
-  (toEuclideanCLM (n := n) (𝕜 := ℂ)).injective h
-
-/-- `primaryFun U f A` depends only on the values of `f` on `U`. -/
-theorem primaryFun_congr {U : Set ℂ} {f g : ℂ → ℂ} {A : Matrix n n ℂ}
-    (hU : IsOpen U) (hAU : spectrum ℂ A ⊆ U) (h : Set.EqOn f g U) :
-    primaryFun U f A = primaryFun U g A :=
-  eq_of_toEuclideanCLM_eq <| by
-    simpa only [toEuclideanCLM_primaryFun] using
-      ContinuousLinearMap.holoCalc_congr hU (by simpa using hAU) h
-
-/-- **Open-domain independence** for `PaperLib.Matrix.primaryFun`. -/
-theorem primaryFun_domain_indep {U₁ U₂ : Set ℂ} {f : ℂ → ℂ} {A : Matrix n n ℂ}
-    (hU₁ : IsOpen U₁) (hU₂ : IsOpen U₂) (hAU₁ : spectrum ℂ A ⊆ U₁) (hAU₂ : spectrum ℂ A ⊆ U₂)
-    (hf₁ : DifferentiableOn ℂ f U₁) (hf₂ : DifferentiableOn ℂ f U₂) :
-    primaryFun U₁ f A = primaryFun U₂ f A :=
-  eq_of_toEuclideanCLM_eq <| by
-    simpa only [toEuclideanCLM_primaryFun] using
-      ContinuousLinearMap.holoCalc_domain_indep hU₁ hU₂ (by simpa using hAU₁)
-        (by simpa using hAU₂) hf₁ hf₂
-
-/-- `primaryFun` maps the constant function `1` to the identity matrix `1`. -/
-theorem primaryFun_one {U : Set ℂ} {A : Matrix n n ℂ} (hU : IsOpen U) (hAU : spectrum ℂ A ⊆ U) :
-    primaryFun U (fun _ ↦ 1) A = 1 :=
-  eq_of_toEuclideanCLM_eq <| by
-    simpa only [toEuclideanCLM_primaryFun, map_one] using
-      ContinuousLinearMap.holoCalc_one hU (by simpa using hAU)
-
-/-- `primaryFun` maps a constant function `c` to `c • 1`. -/
-theorem primaryFun_const {U : Set ℂ} (c : ℂ) {A : Matrix n n ℂ}
-    (hU : IsOpen U) (hAU : spectrum ℂ A ⊆ U) :
-    primaryFun U (fun _ ↦ c) A = c • 1 :=
-  eq_of_toEuclideanCLM_eq <| by
-    simpa only [toEuclideanCLM_primaryFun, map_smul, map_one] using
-      ContinuousLinearMap.holoCalc_const c hU (by simpa using hAU)
-
-/-- `primaryFun` maps the identity function `id` to `A`. -/
-theorem primaryFun_id {U : Set ℂ} {A : Matrix n n ℂ} (hU : IsOpen U) (hAU : spectrum ℂ A ⊆ U) :
-    primaryFun U id A = A :=
-  eq_of_toEuclideanCLM_eq <| by
-    simpa only [toEuclideanCLM_primaryFun] using
-      ContinuousLinearMap.holoCalc_id hU (by simpa using hAU)
-
-/-- Additivity of `PaperLib.Matrix.primaryFun` in the holomorphic scalar function. -/
-theorem primaryFun_add {U : Set ℂ} {f g : ℂ → ℂ} {A : Matrix n n ℂ}
-    (hU : IsOpen U) (hAU : spectrum ℂ A ⊆ U)
-    (hf : DifferentiableOn ℂ f U) (hg : DifferentiableOn ℂ g U) :
-    primaryFun U (fun z ↦ f z + g z) A = primaryFun U f A + primaryFun U g A :=
-  eq_of_toEuclideanCLM_eq <| by
-    simpa only [toEuclideanCLM_primaryFun, map_add] using
-      ContinuousLinearMap.holoCalc_add hU (by simpa using hAU) hf hg
-
-/-- Subtractivity of `PaperLib.Matrix.primaryFun` in the holomorphic scalar function. -/
-theorem primaryFun_sub {U : Set ℂ} {f g : ℂ → ℂ} {A : Matrix n n ℂ}
-    (hU : IsOpen U) (hAU : spectrum ℂ A ⊆ U)
-    (hf : DifferentiableOn ℂ f U) (hg : DifferentiableOn ℂ g U) :
-    primaryFun U (fun z ↦ f z - g z) A = primaryFun U f A - primaryFun U g A :=
-  eq_of_toEuclideanCLM_eq <| by
-    simpa only [toEuclideanCLM_primaryFun, map_sub] using
-      ContinuousLinearMap.holoCalc_sub hU (by simpa using hAU) hf hg
-
-/-- Scalar multiplication law for `PaperLib.Matrix.primaryFun`. -/
-theorem primaryFun_smul (U : Set ℂ) (c : ℂ) (f : ℂ → ℂ) (A : Matrix n n ℂ) :
-    primaryFun U (fun z ↦ c * f z) A = c • primaryFun U f A :=
-  eq_of_toEuclideanCLM_eq <| by
-    simpa only [toEuclideanCLM_primaryFun, map_smul] using
-      ContinuousLinearMap.holoCalc_smul U c f (toEuclideanCLM (n := n) (𝕜 := ℂ) A)
-
-/-- Multiplicativity of `Matrix.primaryFun`. -/
-theorem primaryFun_mul {U : Set ℂ} {f g : ℂ → ℂ} {A : Matrix n n ℂ}
-    (hU : IsOpen U) (hAU : spectrum ℂ A ⊆ U)
-    (hf : DifferentiableOn ℂ f U) (hg : DifferentiableOn ℂ g U) :
-    primaryFun U (fun z ↦ f z * g z) A = primaryFun U f A * primaryFun U g A :=
-  eq_of_toEuclideanCLM_eq <| by
-    simpa only [toEuclideanCLM_primaryFun, map_mul] using
-      ContinuousLinearMap.holoCalc_mul hU (by simpa using hAU) hf hg
-
-/-- `primaryFun` maps `z ↦ f z ^ k` to `(primaryFun U f A) ^ k`. -/
-theorem primaryFun_fun_pow {U : Set ℂ} {f : ℂ → ℂ} {A : Matrix n n ℂ}
-    (hU : IsOpen U) (hAU : spectrum ℂ A ⊆ U) (hf : DifferentiableOn ℂ f U) (k : ℕ) :
-    primaryFun U (fun z ↦ f z ^ k) A = primaryFun U f A ^ k :=
-  eq_of_toEuclideanCLM_eq <| by
-    simpa only [toEuclideanCLM_primaryFun, map_pow] using
-      ContinuousLinearMap.holoCalc_fun_pow hU (by simpa using hAU) hf k
-
-/-- `primaryFun` maps the monomial `z ↦ z ^ k` to `A ^ k`. -/
-theorem primaryFun_pow {U : Set ℂ} {A : Matrix n n ℂ} (hU : IsOpen U) (hAU : spectrum ℂ A ⊆ U)
-    (k : ℕ) : primaryFun U (fun z ↦ z ^ k) A = A ^ k :=
-  eq_of_toEuclideanCLM_eq <| by
-    simpa only [toEuclideanCLM_primaryFun, map_pow] using
-      ContinuousLinearMap.holoCalc_pow hU (by simpa using hAU) k
-
-/-- `primaryFun` agrees with `Polynomial.aeval A` on complex polynomials. -/
-theorem primaryFun_polynomial {U : Set ℂ} {A : Matrix n n ℂ}
-    (hU : IsOpen U) (hAU : spectrum ℂ A ⊆ U) (p : ℂ[X]) :
-    primaryFun U (fun z ↦ p.eval z) A = Polynomial.aeval A p :=
-  eq_of_toEuclideanCLM_eq <| by
-    rw [toEuclideanCLM_primaryFun,
-      ContinuousLinearMap.holoCalc_polynomial hU (by simpa using hAU) p,
-      ← Polynomial.aeval_algHom_apply (toEuclideanCLM (n := n) (𝕜 := ℂ)) A p]
-
-/-- If `w ∉ U`, then `w • 1 - A` is invertible and `primaryFun U (fun z ↦ (w - z)⁻¹) A` is its
-matrix inverse `(w • 1 - A)⁻¹`. -/
-theorem primaryFun_sub_inv {U : Set ℂ} {w : ℂ} {A : Matrix n n ℂ}
-    (hU : IsOpen U) (hAU : spectrum ℂ A ⊆ U) (hw : w ∉ U) :
-    IsUnit (w • (1 : Matrix n n ℂ) - A) ∧
-      primaryFun U (fun z ↦ (w - z)⁻¹) A = (w • (1 : Matrix n n ℂ) - A)⁻¹ := by
-  have h := ContinuousLinearMap.holoCalc_sub_inv hU
-    (T := toEuclideanCLM (n := n) (𝕜 := ℂ) A) (by simpa using hAU) hw
-  have hmap : toEuclideanCLM (n := n) (𝕜 := ℂ) (w • (1 : Matrix n n ℂ) - A) =
-      w • 1 - toEuclideanCLM (n := n) (𝕜 := ℂ) A := by
-    simp
-  have hunit : IsUnit (w • (1 : Matrix n n ℂ) - A) := by
-    have h' := h.1.map (toEuclideanCLM (n := n) (𝕜 := ℂ)).symm.toMonoidHom
-    change IsUnit ((toEuclideanCLM (n := n) (𝕜 := ℂ)).symm
-      (w • 1 - toEuclideanCLM (n := n) (𝕜 := ℂ) A)) at h'
-    rwa [← hmap, StarAlgEquiv.symm_apply_apply] at h'
-  have hdet : IsUnit (w • (1 : Matrix n n ℂ) - A).det :=
-    (Matrix.isUnit_iff_isUnit_det _).mp hunit
-  refine ⟨hunit, eq_of_toEuclideanCLM_eq ?_⟩
-  rw [toEuclideanCLM_primaryFun, h.2]
-  have hmul : (w • (1 : EuclideanSpace ℂ n →L[ℂ] EuclideanSpace ℂ n) -
-      toEuclideanCLM (n := n) (𝕜 := ℂ) A) *
-      toEuclideanCLM (n := n) (𝕜 := ℂ) (w • (1 : Matrix n n ℂ) - A)⁻¹ = 1 := by
-    rw [← hmap, ← map_mul, Matrix.mul_nonsing_inv _ hdet, map_one]
-  calc Ring.inverse (w • (1 : EuclideanSpace ℂ n →L[ℂ] EuclideanSpace ℂ n) -
-        toEuclideanCLM (n := n) (𝕜 := ℂ) A)
-      = Ring.inverse (w • 1 - toEuclideanCLM (n := n) (𝕜 := ℂ) A) *
-          ((w • 1 - toEuclideanCLM (n := n) (𝕜 := ℂ) A) *
-            toEuclideanCLM (n := n) (𝕜 := ℂ) (w • (1 : Matrix n n ℂ) - A)⁻¹) := by
-        rw [hmul, mul_one]
-    _ = toEuclideanCLM (n := n) (𝕜 := ℂ) (w • (1 : Matrix n n ℂ) - A)⁻¹ := by
-        rw [← mul_assoc, Ring.inverse_mul_cancel _ h.1, one_mul]
-
-/-- If `0 ∉ U`, then `A` is invertible and `primaryFun U (·⁻¹) A = A⁻¹`. -/
-theorem primaryFun_inv {U : Set ℂ} {A : Matrix n n ℂ}
-    (hU : IsOpen U) (hAU : spectrum ℂ A ⊆ U) (h0 : (0 : ℂ) ∉ U) :
-    IsUnit A ∧ primaryFun U (·⁻¹) A = A⁻¹ := by
-  have h := ContinuousLinearMap.holoCalc_inv hU
-    (T := toEuclideanCLM (n := n) (𝕜 := ℂ) A) (by simpa using hAU) h0
-  have hunit : IsUnit A := by
-    simpa using h.1.map (toEuclideanCLM (n := n) (𝕜 := ℂ)).symm.toMonoidHom
-  have hdet : IsUnit A.det := (Matrix.isUnit_iff_isUnit_det A).mp hunit
-  refine ⟨hunit, eq_of_toEuclideanCLM_eq ?_⟩
-  rw [toEuclideanCLM_primaryFun, h.2]
-  have hmul : toEuclideanCLM (n := n) (𝕜 := ℂ) A * toEuclideanCLM (n := n) (𝕜 := ℂ) A⁻¹ = 1 := by
-    rw [← map_mul, Matrix.mul_nonsing_inv _ hdet, map_one]
-  calc Ring.inverse (toEuclideanCLM (n := n) (𝕜 := ℂ) A)
-      = Ring.inverse (toEuclideanCLM (n := n) (𝕜 := ℂ) A) *
-          (toEuclideanCLM (n := n) (𝕜 := ℂ) A * toEuclideanCLM (n := n) (𝕜 := ℂ) A⁻¹) := by
-        rw [hmul, mul_one]
-    _ = toEuclideanCLM (n := n) (𝕜 := ℂ) A⁻¹ := by
-        rw [← mul_assoc, Ring.inverse_mul_cancel _ h.1, one_mul]
-
-/-- If `0 ∉ U`, then `primaryFun U (fun z ↦ c / z) A = c • A⁻¹`. -/
-theorem primaryFun_const_div {U : Set ℂ} (c : ℂ) {A : Matrix n n ℂ}
-    (hU : IsOpen U) (hAU : spectrum ℂ A ⊆ U) (h0 : (0 : ℂ) ∉ U) :
-    primaryFun U (fun z ↦ c / z) A = c • A⁻¹ := by
-  simpa only [div_eq_mul_inv, primaryFun_smul] using congrArg (c • ·) (primaryFun_inv hU hAU h0).2
-
-/-- Any matrix commuting with `A` commutes with `primaryFun U f A`. -/
-theorem primaryFun_comm {U : Set ℂ} {f : ℂ → ℂ} {A B : Matrix n n ℂ}
-    (hU : IsOpen U) (hAU : spectrum ℂ A ⊆ U) (hf : DifferentiableOn ℂ f U) (hBA : B * A = A * B) :
-    B * primaryFun U f A = primaryFun U f A * B := by
-  refine eq_of_toEuclideanCLM_eq ?_
-  have hcomm : toEuclideanCLM (n := n) (𝕜 := ℂ) B ∘L toEuclideanCLM (n := n) (𝕜 := ℂ) A =
-      toEuclideanCLM (n := n) (𝕜 := ℂ) A ∘L toEuclideanCLM (n := n) (𝕜 := ℂ) B := by
-    change toEuclideanCLM (n := n) (𝕜 := ℂ) B * toEuclideanCLM (n := n) (𝕜 := ℂ) A =
-      toEuclideanCLM (n := n) (𝕜 := ℂ) A * toEuclideanCLM (n := n) (𝕜 := ℂ) B
-    rw [← map_mul, ← map_mul, hBA]
-  have h := ContinuousLinearMap.holoCalc_comm hU (by simpa using hAU) hf hcomm
-  change toEuclideanCLM (n := n) (𝕜 := ℂ) B *
-      ContinuousLinearMap.holoCalc U f (toEuclideanCLM (n := n) (𝕜 := ℂ) A) =
-      ContinuousLinearMap.holoCalc U f (toEuclideanCLM (n := n) (𝕜 := ℂ) A) *
-      toEuclideanCLM (n := n) (𝕜 := ℂ) B at h
-  simpa only [map_mul, toEuclideanCLM_primaryFun] using h
+/-- Conjugation by an invertible matrix preserves the spectrum. -/
+theorem spectrum_conj_eq {𝕜 : Type*} [Field 𝕜] {P A : Matrix n n 𝕜} (hP : IsUnit P) :
+    spectrum 𝕜 (P * A * P⁻¹) = spectrum 𝕜 A := by
+  have hinv : ((hP.unit⁻¹ : (Matrix n n 𝕜)ˣ) : Matrix n n 𝕜) = P⁻¹ := by
+    simp [Matrix.nonsing_inv_eq_ringInverse]
+  have h := spectrum.units_conjugate (R := 𝕜) (a := A) (u := hP.unit)
+  rwa [hinv] at h
 
 /-- **Similarity equivariance:** for an invertible matrix `P`,
-`primaryFun U f (P * A * P⁻¹) = P * primaryFun U f A * P⁻¹`. -/
-theorem primaryFun_conj {U : Set ℂ} {f : ℂ → ℂ} {P A : Matrix n n ℂ}
-    (hP : IsUnit P) (hU : IsOpen U) (hAU : spectrum ℂ A ⊆ U) (hf : DifferentiableOn ℂ f U) :
-    primaryFun U f (P * A * P⁻¹) = P * primaryFun U f A * P⁻¹ := by
-  have hPdet : P.det ≠ 0 := ((Matrix.isUnit_iff_isUnit_det P).mp hP).ne_zero
-  let S : EuclideanSpace ℂ n ≃L[ℂ] EuclideanSpace ℂ n := P.toEuclideanCLE hPdet
-  have hS : S.toContinuousLinearMap = toEuclideanCLM (n := n) (𝕜 := ℂ) P :=
-    Matrix.coe_toEuclideanCLE P hPdet
-  have hSinv : S.symm.toContinuousLinearMap = toEuclideanCLM (n := n) (𝕜 := ℂ) P⁻¹ := by
-    ext x
-    simp [S, Matrix.toEuclideanCLE_symm_apply]
-  have hconj := ContinuousLinearMap.holoCalc_conj S hU
-    (T := toEuclideanCLM (n := n) (𝕜 := ℂ) A) (by simpa using hAU) hf
-  refine eq_of_toEuclideanCLM_eq ?_
-  have hL : toEuclideanCLM (n := n) (𝕜 := ℂ) (P * A * P⁻¹) =
-      S.toContinuousLinearMap ∘L toEuclideanCLM (n := n) (𝕜 := ℂ) A ∘L
-        S.symm.toContinuousLinearMap := by
-    change toEuclideanCLM (n := n) (𝕜 := ℂ) (P * A * P⁻¹) =
-      S.toContinuousLinearMap * toEuclideanCLM (n := n) (𝕜 := ℂ) A * S.symm.toContinuousLinearMap
-    rw [hS, hSinv, map_mul, map_mul]
-  have hR : toEuclideanCLM (n := n) (𝕜 := ℂ) (P * primaryFun U f A * P⁻¹) =
-      S.toContinuousLinearMap ∘L
-        ContinuousLinearMap.holoCalc U f (toEuclideanCLM (n := n) (𝕜 := ℂ) A) ∘L
-        S.symm.toContinuousLinearMap := by
-    change toEuclideanCLM (n := n) (𝕜 := ℂ) (P * primaryFun U f A * P⁻¹) =
-      S.toContinuousLinearMap *
-        ContinuousLinearMap.holoCalc U f (toEuclideanCLM (n := n) (𝕜 := ℂ) A) *
-        S.symm.toContinuousLinearMap
-    rw [hS, hSinv, map_mul, map_mul, toEuclideanCLM_primaryFun]
-  rw [toEuclideanCLM_primaryFun, hL, hconj, ← hR]
+`holomorphicCalculus (P * A * P⁻¹) (ofFun f _) = P * holomorphicCalculus A (ofFun f hf) * P⁻¹`. -/
+theorem holomorphicCalculus_conj {f : ℂ → ℂ} {P A : Matrix n n ℂ}
+    (hP : IsUnit P) (hf : AnalyticOnNhd ℂ f (spectrum ℂ A)) :
+    TauCeti.holomorphicCalculus (P * A * P⁻¹)
+        (TauCeti.holomorphicGerms.ofFun f ((spectrum_conj_eq hP).symm ▸ hf)) =
+      P * TauCeti.holomorphicCalculus A (TauCeti.holomorphicGerms.ofFun f hf) * P⁻¹ := by
+  have hinv : ((hP.unit⁻¹ : (Matrix n n ℂ)ˣ) : Matrix n n ℂ) = P⁻¹ := by
+    simp [Matrix.nonsing_inv_eq_ringInverse]
+  have hconj : P * A * P⁻¹ = (hP.unit : Matrix n n ℂ) * A * ((hP.unit⁻¹ : (Matrix n n ℂ)ˣ) :
+      Matrix n n ℂ) := by
+    simp [hinv]
+  have h := PaperLib.holomorphicCalculus_units_conj hP.unit A
+    (TauCeti.holomorphicGerms.ofFun f hf)
+  rw [TauCeti.holomorphicGerms.restrict_ofFun] at h
+  rw [PaperLib.holomorphicCalculus_ofFun_congr_left hconj ((spectrum_conj_eq hP).symm ▸ hf)
+      ((spectrum.units_conjugate (R := ℂ) (a := A) (u := hP.unit)).symm ▸ hf)]
+  simpa only [IsUnit.unit_spec, hinv] using h
 
-/-- **Eigenvector action:** if `A *ᵥ v = μ • v`, then `primaryFun U f A *ᵥ v = f μ • v`. -/
-theorem primaryFun_mulVec_of_mulVec_eq_smul {U : Set ℂ} {f : ℂ → ℂ} {A : Matrix n n ℂ}
-    {μ : ℂ} {v : n → ℂ} (hU : IsOpen U) (hAU : spectrum ℂ A ⊆ U)
-    (hf : DifferentiableOn ℂ f U) (hv : A *ᵥ v = μ • v) :
-    primaryFun U f A *ᵥ v = f μ • v := by
-  have hCLM : toEuclideanCLM (n := n) (𝕜 := ℂ) A (WithLp.toLp 2 v) = μ • WithLp.toLp 2 v := by
-    rw [toEuclideanCLM_toLp, hv, WithLp.toLp_smul]
-  have heig := ContinuousLinearMap.holoCalc_apply_eigenvector hU (by simpa using hAU) hf hCLM
-  rw [← toEuclideanCLM_primaryFun] at heig
-  have hof := congrArg WithLp.ofLp heig
-  simpa only [ofLp_toEuclideanCLM, WithLp.ofLp_smul] using hof
+/-- **Eigenvector action:** if `A *ᵥ v = μ • v`, then
+`TauCeti.holomorphicCalculus A (ofFun f hf) *ᵥ v = f μ • v`. -/
+theorem holomorphicCalculus_mulVec_of_mulVec_eq_smul {f : ℂ → ℂ} {A : Matrix n n ℂ}
+    {μ : ℂ} {v : n → ℂ} (hf : AnalyticOnNhd ℂ f (spectrum ℂ A)) (hv : A *ᵥ v = μ • v) :
+    TauCeti.holomorphicCalculus A (TauCeti.holomorphicGerms.ofFun f hf) *ᵥ v = f μ • v := by
+  by_cases hv0 : v = 0
+  · simp [hv0]
+  have hμ : μ ∈ spectrum ℂ A := by
+    rw [spectrum.mem_iff]
+    intro hunit
+    have hzero : (algebraMap ℂ (Matrix n n ℂ) μ - A) *ᵥ v = 0 := by
+      rw [Algebra.algebraMap_eq_smul_one, Matrix.sub_mulVec, Matrix.smul_mulVec,
+        Matrix.one_mulVec, hv, sub_self]
+    have hdet : IsUnit (algebraMap ℂ (Matrix n n ℂ) μ - A).det :=
+      (Matrix.isUnit_iff_isUnit_det _).mp hunit
+    have hv' : v = 0 := by
+      calc v = ((algebraMap ℂ (Matrix n n ℂ) μ - A)⁻¹ *
+              (algebraMap ℂ (Matrix n n ℂ) μ - A)) *ᵥ v := by
+            rw [Matrix.nonsing_inv_mul _ hdet, Matrix.one_mulVec]
+        _ = (algebraMap ℂ (Matrix n n ℂ) μ - A)⁻¹ *ᵥ
+              ((algebraMap ℂ (Matrix n n ℂ) μ - A) *ᵥ v) := by
+            rw [Matrix.mulVec_mulVec]
+        _ = 0 := by rw [hzero, Matrix.mulVec_zero]
+    exact hv0 hv'
+  set g : TauCeti.holomorphicGerms (spectrum ℂ A) := TauCeti.holomorphicGerms.ofFun f hf
+  have heval : TauCeti.holomorphicGerms.eval μ hμ (g - algebraMap ℂ _ (f μ)) = 0 := by
+    simp [g, TauCeti.holomorphicGerms.eval_ofFun]
+  obtain ⟨q, hq⟩ := (TauCeti.holomorphicGerms.dvd_iff_eval_eq_zero hμ _).mpr heval
+  rw [mul_comm] at hq
+  have hmap := congrArg (TauCeti.holomorphicCalculus A) hq
+  rw [map_sub, map_mul, map_sub, TauCeti.holomorphicCalculus_id, AlgHom.commutes,
+    AlgHom.commutes] at hmap
+  have hmul : (TauCeti.holomorphicCalculus A g - algebraMap ℂ (Matrix n n ℂ) (f μ)) *ᵥ v = 0 := by
+    rw [hmap, ← Matrix.mulVec_mulVec]
+    have hAv : (A - algebraMap ℂ (Matrix n n ℂ) μ) *ᵥ v = 0 := by
+      rw [Matrix.sub_mulVec, Algebra.algebraMap_eq_smul_one, Matrix.smul_mulVec,
+        Matrix.one_mulVec, hv, sub_self]
+    rw [hAv, Matrix.mulVec_zero]
+  rw [Matrix.sub_mulVec, Algebra.algebraMap_eq_smul_one, Matrix.smul_mulVec,
+    Matrix.one_mulVec, sub_eq_zero] at hmul
+  exact hmul
 
-/-- **Diagonal formula:** `primaryFun U f (diagonal d) = diagonal (f ∘ d)` whenever every
-diagonal entry lies in `U`. -/
-theorem primaryFun_diagonal {U : Set ℂ} {f : ℂ → ℂ} {d : n → ℂ}
-    (hU : IsOpen U) (hd : ∀ i, d i ∈ U) (hf : DifferentiableOn ℂ f U) :
-    primaryFun U f (diagonal d) = diagonal (f ∘ d) := by
-  have hspec : spectrum ℂ (diagonal d) ⊆ U := by
-    rw [spectrum_diagonal]
-    rintro _ ⟨i, rfl⟩
-    exact hd i
+/-- **Diagonal formula:** `holomorphicCalculus (diagonal d) (ofFun f hf) = diagonal (f ∘ d)`. -/
+theorem holomorphicCalculus_diagonal {f : ℂ → ℂ} {d : n → ℂ}
+    (hf : AnalyticOnNhd ℂ f (spectrum ℂ (diagonal d))) :
+    TauCeti.holomorphicCalculus (diagonal d) (TauCeti.holomorphicGerms.ofFun f hf) =
+      diagonal (f ∘ d) := by
   ext i j
   have hmul : diagonal d *ᵥ Pi.single j (1 : ℂ) = d j • Pi.single j (1 : ℂ) := by
     ext k
     by_cases hkj : k = j <;> simp [hkj, mulVec_diagonal]
-  have hcol := primaryFun_mulVec_of_mulVec_eq_smul hU hspec hf hmul
+  have hcol := holomorphicCalculus_mulVec_of_mulVec_eq_smul hf hmul
   have hi := congrFun hcol i
   by_cases hij : i = j
   · subst hij
@@ -361,89 +371,59 @@ theorem primaryFun_diagonal {U : Set ℂ} {f : ℂ → ℂ} {d : n → ℂ}
   · simpa [hij] using hi
 
 /-- **Diagonalizable formula:** for `A = Z * diagonal d * Z⁻¹` with `IsUnit Z`,
-`primaryFun U f A = Z * diagonal (f ∘ d) * Z⁻¹`. -/
-theorem primaryFun_eq_conj_diagonal {U : Set ℂ} {f : ℂ → ℂ} {A Z : Matrix n n ℂ} {d : n → ℂ}
+`holomorphicCalculus A (ofFun f hf) = Z * diagonal (f ∘ d) * Z⁻¹`. -/
+theorem holomorphicCalculus_eq_conj_diagonal {f : ℂ → ℂ} {A Z : Matrix n n ℂ} {d : n → ℂ}
     (hZ : IsUnit Z) (hA : A = Z * diagonal d * Z⁻¹)
-    (hU : IsOpen U) (hd : ∀ i, d i ∈ U) (hf : DifferentiableOn ℂ f U) :
-    primaryFun U f A = Z * diagonal (f ∘ d) * Z⁻¹ := by
-  have hspec : spectrum ℂ (diagonal d) ⊆ U := by
-    rw [spectrum_diagonal]
-    rintro _ ⟨i, rfl⟩
-    exact hd i
-  rw [hA, primaryFun_conj hZ hU hspec hf, primaryFun_diagonal hU hd hf]
+    (hf : AnalyticOnNhd ℂ f (spectrum ℂ A)) :
+    TauCeti.holomorphicCalculus A (TauCeti.holomorphicGerms.ofFun f hf) =
+      Z * diagonal (f ∘ d) * Z⁻¹ := by
+  subst hA
+  have hfd : AnalyticOnNhd ℂ f (spectrum ℂ (diagonal d)) := by
+    rwa [spectrum_conj_eq hZ] at hf
+  rw [holomorphicCalculus_conj hZ hfd, holomorphicCalculus_diagonal hfd]
 
 /-- **Compatibility with Hermitian continuous functional calculus:** for Hermitian `A`,
-`primaryFun U f A = cfc g A` whenever `f (x : ℂ) = (g x : ℂ)` on `spectrum ℝ A`. -/
-theorem primaryFun_eq_cfc_of_isHermitian {U : Set ℂ} {f : ℂ → ℂ} {g : ℝ → ℝ} {A : Matrix n n ℂ}
-    (hA : A.IsHermitian) (hU : IsOpen U) (hAU : spectrum ℂ A ⊆ U) (hf : DifferentiableOn ℂ f U)
+`holomorphicCalculus A (ofFun f hf) = cfc g A` whenever `f (x : ℂ) = (g x : ℂ)` on
+`spectrum ℝ A`. -/
+theorem holomorphicCalculus_eq_cfc_of_isHermitian {f : ℂ → ℂ} {g : ℝ → ℝ} {A : Matrix n n ℂ}
+    (hA : A.IsHermitian) (hf : AnalyticOnNhd ℂ f (spectrum ℂ A))
     (hfg : ∀ x ∈ spectrum ℝ A, f (x : ℂ) = (g x : ℂ)) :
-    primaryFun U f A = cfc g A := by
-  refine eq_of_toEuclideanCLM_eq ?_
+    TauCeti.holomorphicCalculus A (TauCeti.holomorphicGerms.ofFun f hf) = cfc g A := by
+  apply (toEuclideanCLM (n := n) (𝕜 := ℂ)).injective
   apply ContinuousLinearMap.coe_injective
   apply hA.eigenvectorBasis.toBasis.ext
   intro j
-  change toEuclideanCLM (n := n) (𝕜 := ℂ) (primaryFun U f A) (hA.eigenvectorBasis j) =
+  change toEuclideanCLM (n := n) (𝕜 := ℂ)
+      (TauCeti.holomorphicCalculus A (TauCeti.holomorphicGerms.ofFun f hf))
+      (hA.eigenvectorBasis j) =
     toEuclideanCLM (n := n) (𝕜 := ℂ) (cfc g A) (hA.eigenvectorBasis j)
+  have hv : A *ᵥ WithLp.ofLp (hA.eigenvectorBasis j) =
+      (hA.eigenvalues j : ℂ) • WithLp.ofLp (hA.eigenvectorBasis j) := by
+    simpa [RCLike.real_smul_eq_coe_smul] using hA.mulVec_eigenvectorBasis j
   have h1 : toEuclideanCLM (n := n) (𝕜 := ℂ) A (hA.eigenvectorBasis j) =
       (hA.eigenvalues j : ℂ) • hA.eigenvectorBasis j := by
     rw [toEuclideanCLM_apply, toLpLin_apply, hA.mulVec_eigenvectorBasis,
       RCLike.real_smul_eq_coe_smul (K := ℂ), WithLp.toLp_smul]
     rfl
-  have h2 := ContinuousLinearMap.holoCalc_apply_eigenvector hU (by simpa using hAU) hf h1
-  rw [← toEuclideanCLM_primaryFun] at h2
+  have h2 : toEuclideanCLM (n := n) (𝕜 := ℂ)
+      (TauCeti.holomorphicCalculus A (TauCeti.holomorphicGerms.ofFun f hf))
+      (hA.eigenvectorBasis j) =
+      f (hA.eigenvalues j : ℂ) • hA.eigenvectorBasis j := by
+    apply WithLp.ofLp_injective 2
+    rw [ofLp_toEuclideanCLM, WithLp.ofLp_smul,
+      holomorphicCalculus_mulVec_of_mulVec_eq_smul hf hv]
   rw [h2, toEuclideanCLM_apply,
     hA.toEuclideanLin_cfc_apply_of_apply_eq_smul g (by simpa [toEuclideanCLM_apply] using h1),
     hfg (hA.eigenvalues j) (hA.eigenvalues_mem_spectrum_real j)]
   rfl
-
-/-- **Exponential compatibility:** `primaryFun Set.univ Complex.exp A = NormedSpace.exp A`. -/
-theorem primaryFun_exp (A : Matrix n n ℂ) :
-    primaryFun Set.univ Complex.exp A = NormedSpace.exp A := by
-  refine eq_of_toEuclideanCLM_eq ?_
-  rw [toEuclideanCLM_primaryFun, ContinuousLinearMap.holoCalc_exp]
-  have hsum_mat : HasSum (fun k : ℕ ↦ (k.factorial⁻¹ : ℂ) • A ^ k) (NormedSpace.exp A) := by
-    refine Pi.hasSum.mpr fun i ↦ Pi.hasSum.mpr fun j ↦ ?_
-    refine (exp_series_hasSum_exp_apply A i j).congr_fun fun k ↦ ?_
-    simp only [Matrix.smul_apply, smul_eq_mul, Rat.smul_def]
-    push_cast
-    rfl
-  have hsum_clm : HasSum
-      (fun k : ℕ ↦ (k.factorial⁻¹ : ℂ) • (toEuclideanCLM (n := n) (𝕜 := ℂ) A) ^ k)
-      (toEuclideanCLM (n := n) (𝕜 := ℂ) (NormedSpace.exp A)) := by
-    have hmap := hsum_mat.map (toEuclideanCLM (n := n) (𝕜 := ℂ)).toAddMonoidHom
-      continuous_toEuclideanCLM
-    refine hmap.congr_fun fun k ↦ ?_
-    change (k.factorial⁻¹ : ℂ) • (toEuclideanCLM (n := n) (𝕜 := ℂ) A) ^ k =
-      toEuclideanCLM (n := n) (𝕜 := ℂ) ((k.factorial⁻¹ : ℂ) • A ^ k)
-    rw [map_smul, map_pow]
-  exact (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℂ)
-    (toEuclideanCLM (n := n) (𝕜 := ℂ) A)).unique hsum_clm
-
-/-- **Spectral Mapping Theorem** for `PaperLib.Matrix.primaryFun`:
-`spectrum ℂ (primaryFun U f A) = f '' spectrum ℂ A`. -/
-theorem spectrum_primaryFun {U : Set ℂ} {f : ℂ → ℂ} {A : Matrix n n ℂ}
-    (hU : IsOpen U) (hAU : spectrum ℂ A ⊆ U) (hf : DifferentiableOn ℂ f U) :
-    spectrum ℂ (primaryFun U f A) = f '' spectrum ℂ A := by
-  rw [← spectrum_toEuclideanCLM (primaryFun U f A), toEuclideanCLM_primaryFun,
-    ContinuousLinearMap.spectrum_holoCalc hU (by simpa using hAU) hf, spectrum_toEuclideanCLM]
-
-/-- **Composition Theorem** for `PaperLib.Matrix.primaryFun`. -/
-theorem primaryFun_comp {U V : Set ℂ} {f g : ℂ → ℂ} {A : Matrix n n ℂ}
-    (hU : IsOpen U) (hV : IsOpen V) (hAU : spectrum ℂ A ⊆ U)
-    (hg : DifferentiableOn ℂ g U) (hUV : Set.MapsTo g U V) (hf : DifferentiableOn ℂ f V) :
-    spectrum ℂ (primaryFun U g A) ⊆ V ∧
-      primaryFun U (f ∘ g) A = primaryFun V f (primaryFun U g A) := by
-  have hcomp := ContinuousLinearMap.holoCalc_comp hU hV (T := toEuclideanCLM (n := n) (𝕜 := ℂ) A)
-    (by simpa using hAU) hg hUV hf
-  refine ⟨?_, eq_of_toEuclideanCLM_eq ?_⟩
-  · simpa only [← spectrum_toEuclideanCLM, toEuclideanCLM_primaryFun] using hcomp.1
-  · simpa only [toEuclideanCLM_primaryFun] using hcomp.2
 
 end PrimaryFun
 
 /-! ## Dual scalar function and matrix duality identity -/
 
 section Duality
+
+open scoped Matrix.Norms.L2Operator
 
 /-- The **dual scalar transform** `(dualScalar f)(z) = z * f(z⁻¹)`. -/
 def dualScalar (f : ℂ → ℂ) (z : ℂ) : ℂ :=
@@ -460,7 +440,8 @@ theorem dualScalar_dualScalar (f : ℂ → ℂ) {z : ℂ} (hz : z ≠ 0) :
     dualScalar (dualScalar f) z = f z := by
   simp [dualScalar_apply, inv_inv, ← mul_assoc, mul_inv_cancel₀ hz]
 
-/-- If `f` is holomorphic on `U`, then `dualScalar f` is holomorphic on `{z | z ≠ 0 ∧ z⁻¹ ∈ U}`. -/
+/-- If `f` is holomorphic on `U`, then `dualScalar f` is holomorphic on
+`{z | z ≠ 0 ∧ z⁻¹ ∈ U}`. -/
 theorem differentiableOn_dualScalar {U : Set ℂ} {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f U) :
     DifferentiableOn ℂ (dualScalar f) {z : ℂ | z ≠ 0 ∧ z⁻¹ ∈ U} := by
   have hinv : DifferentiableOn ℂ (fun z : ℂ ↦ z⁻¹) {z : ℂ | z ≠ 0 ∧ z⁻¹ ∈ U} :=
@@ -469,6 +450,17 @@ theorem differentiableOn_dualScalar {U : Set ℂ} {f : ℂ → ℂ} (hf : Differ
     hf.comp hinv fun _ hz ↦ hz.2
   have hfun : dualScalar f = fun z ↦ z * f z⁻¹ := rfl
   simpa only [hfun, id_eq] using differentiableOn_id.fun_mul hcomp
+
+/-- If `s` avoids `0` and `f` is analytic on `Inv.inv '' s`, then `dualScalar f` is analytic
+on `s`. -/
+theorem analyticOnNhd_dualScalar {s : Set ℂ} {f : ℂ → ℂ}
+    (hs : ∀ z ∈ s, z ≠ 0) (hf : AnalyticOnNhd ℂ f (Inv.inv '' s)) :
+    AnalyticOnNhd ℂ (dualScalar f) s := by
+  have hinv : AnalyticOnNhd ℂ (fun z : ℂ ↦ z⁻¹) s :=
+    fun z hz ↦ analyticAt_id.inv (hs z hz)
+  have hcomp : AnalyticOnNhd ℂ (fun z : ℂ ↦ f z⁻¹) s :=
+    hf.comp hinv fun z hz ↦ ⟨z, hz, rfl⟩
+  exact analyticOnNhd_id.mul hcomp
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
@@ -486,48 +478,67 @@ theorem spectrum_inv_mul_eq_inv_spectrum_inv_mul {𝕜 : Type*} [Field 𝕜] {A 
   ext z
   simp [Set.mem_inv]
 
+/-- If `A` and `B` are invertible and `f` is analytic on `spectrum ℂ (A⁻¹ * B)`, then
+`dualScalar f` is analytic on `spectrum ℂ (B⁻¹ * A)`. -/
+theorem analyticOnNhd_dualScalar_of_inv_mul {f : ℂ → ℂ} {A B : Matrix n n ℂ}
+    (hA : IsUnit A) (hB : IsUnit B) (hf : AnalyticOnNhd ℂ f (spectrum ℂ (A⁻¹ * B))) :
+    AnalyticOnNhd ℂ (dualScalar f) (spectrum ℂ (B⁻¹ * A)) := by
+  have hYunit : IsUnit (B⁻¹ * A) := (Matrix.isUnit_nonsing_inv_iff.mpr hB).mul hA
+  have hspec_eq : Inv.inv '' spectrum ℂ (B⁻¹ * A) = spectrum ℂ (A⁻¹ * B) := by
+    rw [spectrum_inv_mul_eq_inv_spectrum_inv_mul hA hB, ← Set.image_comp]
+    simp
+  exact analyticOnNhd_dualScalar
+    (fun z hz h0 ↦ spectrum.zero_notMem ℂ hYunit (h0 ▸ hz))
+    (hspec_eq.symm ▸ hf)
+
 /-- **Duality identity for primary matrix functions:** for invertible `A, B : Matrix n n ℂ` and `f`
-holomorphic on an open neighborhood `U` of `spectrum ℂ (A⁻¹ * B)`,
-`A * primaryFun U f (A⁻¹ * B) = B * primaryFun {z | z ≠ 0 ∧ z⁻¹ ∈ U} (dualScalar f) (B⁻¹ * A)`. -/
-theorem mul_primaryFun_inv_mul_eq_mul_primaryFun_dualScalar {U : Set ℂ} {f : ℂ → ℂ}
-    {A B : Matrix n n ℂ} (hA : IsUnit A) (hB : IsUnit B) (hU : IsOpen U)
-    (hspec : spectrum ℂ (A⁻¹ * B) ⊆ U) (hf : DifferentiableOn ℂ f U) :
-    A * primaryFun U f (A⁻¹ * B) =
-      B * primaryFun {z : ℂ | z ≠ 0 ∧ z⁻¹ ∈ U} (dualScalar f) (B⁻¹ * A) := by
+analytic on `spectrum ℂ (A⁻¹ * B)`,
+`A * f(A⁻¹ * B) = B * dualScalar(f)(B⁻¹ * A)`. -/
+theorem mul_holomorphicCalculus_inv_mul_eq_mul_holomorphicCalculus_dualScalar
+    {f : ℂ → ℂ} {A B : Matrix n n ℂ} (hA : IsUnit A) (hB : IsUnit B)
+    (hf : AnalyticOnNhd ℂ f (spectrum ℂ (A⁻¹ * B))) :
+    A * TauCeti.holomorphicCalculus (A⁻¹ * B) (TauCeti.holomorphicGerms.ofFun f hf) =
+      B * TauCeti.holomorphicCalculus (B⁻¹ * A)
+        (TauCeti.holomorphicGerms.ofFun (dualScalar f)
+          (analyticOnNhd_dualScalar_of_inv_mul hA hB hf)) := by
   have hBdet : IsUnit B.det := (Matrix.isUnit_iff_isUnit_det B).mp hB
-  have hAinv : IsUnit A⁻¹ := Matrix.isUnit_nonsing_inv_iff.mpr hA
-  have hXunit : IsUnit (A⁻¹ * B) := hAinv.mul hB
+  have hYunit : IsUnit (B⁻¹ * A) := (Matrix.isUnit_nonsing_inv_iff.mpr hB).mul hA
   have hYinv : (B⁻¹ * A)⁻¹ = A⁻¹ * B := by
     rw [Matrix.mul_inv_rev, Matrix.nonsing_inv_nonsing_inv _ hBdet]
-  let U₀ : Set ℂ := U \ {0}
-  let V : Set ℂ := {z : ℂ | z ≠ 0 ∧ z⁻¹ ∈ U}
-  have hU₀ : IsOpen U₀ := hU.sdiff isClosed_singleton
-  have hV_eq : V = ({0} : Set ℂ)ᶜ ∩ ((·⁻¹) ⁻¹' U) := rfl
-  have hV_open : IsOpen V := by
-    rw [hV_eq]
-    exact continuousOn_inv₀.isOpen_inter_preimage isOpen_compl_singleton hU
-  have hspec₀ : spectrum ℂ (A⁻¹ * B) ⊆ U₀ := fun z hz ↦
-    ⟨hspec hz, fun h0 ↦ spectrum.zero_notMem ℂ hXunit (h0 ▸ hz)⟩
-  have hYspec : spectrum ℂ (B⁻¹ * A) ⊆ V := by
-    rw [spectrum_inv_mul_eq_inv_spectrum_inv_mul hA hB]
-    rintro _ ⟨w, hw, rfl⟩
-    have hw0 : w ≠ 0 := fun h0 ↦ spectrum.zero_notMem ℂ hXunit (h0 ▸ hw)
-    exact ⟨inv_ne_zero hw0, by simpa only [inv_inv] using hspec hw⟩
-  have hinv_diff : DifferentiableOn ℂ (fun z : ℂ ↦ z⁻¹) V :=
-    differentiableOn_id.inv fun _ hz ↦ hz.1
-  have hmaps : Set.MapsTo (fun z : ℂ ↦ z⁻¹) V U₀ := fun _ hz ↦ ⟨hz.2, inv_ne_zero hz.1⟩
-  have hcomp := (primaryFun_comp hV_open hU₀ hYspec hinv_diff hmaps (hf.mono Set.sdiff_subset)).2
-  have hinv_mat : primaryFun V (fun z : ℂ ↦ z⁻¹) (B⁻¹ * A) = A⁻¹ * B := by
-    rw [(primaryFun_inv hV_open hYspec (fun h0 ↦ h0.1 rfl)).2, hYinv]
-  have hdual : primaryFun V (dualScalar f) (B⁻¹ * A) =
-      (B⁻¹ * A) * primaryFun U f (A⁻¹ * B) := by
-    have hmul := primaryFun_mul hV_open hYspec differentiableOn_id
-      ((hf.mono Set.sdiff_subset).comp hinv_diff hmaps)
-    have hcongr : primaryFun V (dualScalar f) (B⁻¹ * A) =
-        primaryFun V (fun z ↦ id z * (f ∘ fun z ↦ z⁻¹) z) (B⁻¹ * A) :=
-      primaryFun_congr hV_open hYspec fun _ _ ↦ dualScalar_apply f _
-    rw [hcongr, hmul, primaryFun_id hV_open hYspec, hcomp, hinv_mat,
-      primaryFun_domain_indep hU hU₀ hspec hspec₀ hf (hf.mono Set.sdiff_subset)]
+  have h0Y : ∀ z ∈ spectrum ℂ (B⁻¹ * A), z ≠ 0 :=
+    fun z hz h0 ↦ spectrum.zero_notMem ℂ hYunit (h0 ▸ hz)
+  have hinv_an : AnalyticOnNhd ℂ (fun z : ℂ ↦ z⁻¹) (spectrum ℂ (B⁻¹ * A)) :=
+    fun z hz ↦ analyticAt_id.inv (h0Y z hz)
+  have hinv_calc : TauCeti.holomorphicCalculus (B⁻¹ * A)
+      (TauCeti.holomorphicGerms.ofFun (fun z : ℂ ↦ z⁻¹) hinv_an) = A⁻¹ * B := by
+    have h := TauCeti.holomorphicCalculus_ofFun_inv (B⁻¹ * A) id analyticOnNhd_id h0Y
+    rw [TauCeti.holomorphicCalculus_id, ← Matrix.nonsing_inv_eq_ringInverse, hYinv] at h
+    exact h
+  have hf_comp_an : AnalyticOnNhd ℂ (f ∘ fun z : ℂ ↦ z⁻¹) (spectrum ℂ (B⁻¹ * A)) := by
+    refine hf.comp hinv_an ?_
+    intro z hz
+    rw [spectrum_inv_mul_eq_inv_spectrum_inv_mul hA hB] at hz
+    rcases hz with ⟨w, hw, rfl⟩
+    simpa only [inv_inv] using hw
+  have hcomp_calc : TauCeti.holomorphicCalculus (B⁻¹ * A)
+      (TauCeti.holomorphicGerms.ofFun (f ∘ fun z : ℂ ↦ z⁻¹) hf_comp_an) =
+      TauCeti.holomorphicCalculus (A⁻¹ * B) (TauCeti.holomorphicGerms.ofFun f hf) := by
+    have hf' : AnalyticOnNhd ℂ f (spectrum ℂ (TauCeti.holomorphicCalculus (B⁻¹ * A)
+        (TauCeti.holomorphicGerms.ofFun (fun z : ℂ ↦ z⁻¹) hinv_an))) := by
+      rwa [hinv_calc]
+    rw [← PaperLib.holomorphicCalculus_comp_ofFun (B⁻¹ * A) hinv_an hf']
+    exact PaperLib.holomorphicCalculus_ofFun_congr_left hinv_calc hf' hf
+  have hfd : AnalyticOnNhd ℂ (dualScalar f) (spectrum ℂ (B⁻¹ * A)) :=
+    analyticOnNhd_dualScalar_of_inv_mul hA hB hf
+  have hdual_eq : TauCeti.holomorphicGerms.ofFun (dualScalar f) hfd =
+      TauCeti.holomorphicGerms.ofFun id analyticOnNhd_id *
+        TauCeti.holomorphicGerms.ofFun (f ∘ fun z : ℂ ↦ z⁻¹) hf_comp_an := by
+    rw [← TauCeti.holomorphicGerms.ofFun_mul]
+    rfl
+  have hdual : TauCeti.holomorphicCalculus (B⁻¹ * A)
+      (TauCeti.holomorphicGerms.ofFun (dualScalar f) hfd) =
+      (B⁻¹ * A) * TauCeti.holomorphicCalculus (A⁻¹ * B) (TauCeti.holomorphicGerms.ofFun f hf) := by
+    rw [hdual_eq, map_mul, TauCeti.holomorphicCalculus_id, hcomp_calc]
   rw [hdual, ← Matrix.mul_assoc, ← Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hBdet, Matrix.one_mul]
 
 end Duality
@@ -536,7 +547,7 @@ end Duality
 
 section PosDefReduction
 
-open scoped ComplexOrder MatrixOrder
+open scoped ComplexOrder MatrixOrder Matrix.Norms.L2Operator
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
@@ -545,29 +556,13 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 theorem PosDef.inv_mul_eq_conj_hermitian {𝕜 : Type*} [RCLike 𝕜] {A : Matrix n n 𝕜}
     (hA : A.PosDef) (B : Matrix n n 𝕜) :
     A⁻¹ * B = (CFC.sqrt A)⁻¹ * ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹) * CFC.sqrt A := by
-  have hsqrt_sq : CFC.sqrt A * CFC.sqrt A = A := CFC.sqrt_mul_sqrt_self A hA.posSemidef.nonneg
-  have hsqrt_unit : IsUnit (CFC.sqrt A) :=
-    open scoped Matrix.Norms.L2Operator in hA.isStrictlyPositive.isUnit_cfcSqrt A
-  have hsqrt_det : IsUnit (CFC.sqrt A).det :=
-    (Matrix.isUnit_iff_isUnit_det (CFC.sqrt A)).mp hsqrt_unit
+  have hsqrt_det : IsUnit (CFC.sqrt A).det := hA.isUnit_det_sqrt
   calc A⁻¹ * B
-      = (CFC.sqrt A * CFC.sqrt A)⁻¹ * B := by rw [hsqrt_sq]
-    _ = ((CFC.sqrt A)⁻¹ * (CFC.sqrt A)⁻¹) * B := by rw [Matrix.mul_inv_rev]
+      = ((CFC.sqrt A)⁻¹ * (CFC.sqrt A)⁻¹) * B := by rw [hA.posSemidef.inv_sqrt_mul_inv_sqrt]
     _ = ((CFC.sqrt A)⁻¹ * (CFC.sqrt A)⁻¹ * B) * ((CFC.sqrt A)⁻¹ * CFC.sqrt A) := by
         rw [Matrix.nonsing_inv_mul _ hsqrt_det, Matrix.mul_one]
     _ = (CFC.sqrt A)⁻¹ * ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹) * CFC.sqrt A := by
         simp only [Matrix.mul_assoc]
-
-/-- For any `A` and Hermitian `B`, the sandwiched matrix
-`(CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹` is Hermitian. -/
-theorem isHermitian_inv_sqrt_mul_mul_inv_sqrt {𝕜 : Type*} [RCLike 𝕜] (A : Matrix n n 𝕜)
-    {B : Matrix n n 𝕜} (hB : B.IsHermitian) :
-    ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹).IsHermitian := by
-  have hsqrt_herm : (CFC.sqrt A).IsHermitian :=
-    (Matrix.nonneg_iff_posSemidef.1 (CFC.sqrt_nonneg A)).isHermitian
-  have hinv_herm : (CFC.sqrt A)⁻¹.IsHermitian := by
-    rw [IsHermitian, Matrix.conjTranspose_nonsing_inv, hsqrt_herm.eq]
-  simpa only [hinv_herm.eq] using isHermitian_conjTranspose_mul_mul (CFC.sqrt A)⁻¹ hB
 
 /-- If `A` is positive definite and `B` is Hermitian, then `A⁻¹ * B` is diagonalizable with real
 eigenvalues. -/
@@ -576,18 +571,16 @@ theorem PosDef.exists_isUnit_conj_diagonal_of_isHermitian {𝕜 : Type*} [RCLike
     ∃ (Z : Matrix n n 𝕜) (d : n → ℝ),
       IsUnit Z ∧ A⁻¹ * B = Z * diagonal (RCLike.ofReal ∘ d) * Z⁻¹ := by
   let H := (CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹
-  have hH : H.IsHermitian := isHermitian_inv_sqrt_mul_mul_inv_sqrt A hB
+  have hH : H.IsHermitian := Matrix.isHermitian_inv_sqrt_mul_mul_inv_sqrt A hB
   let U : Matrix n n 𝕜 := hH.eigenvectorUnitary
   have hU_unit : IsUnit U := Unitary.isUnit_coe
-  have hsqrt_unit : IsUnit (CFC.sqrt A) :=
-    open scoped Matrix.Norms.L2Operator in hA.isStrictlyPositive.isUnit_cfcSqrt A
+  have hsqrt_det : IsUnit (CFC.sqrt A).det := hA.isUnit_det_sqrt
+  have hsqrt_unit : IsUnit (CFC.sqrt A) := (Matrix.isUnit_iff_isUnit_det _).mpr hsqrt_det
   have hinv_unit : IsUnit (CFC.sqrt A)⁻¹ := Matrix.isUnit_nonsing_inv_iff.mpr hsqrt_unit
   let Z : Matrix n n 𝕜 := (CFC.sqrt A)⁻¹ * U
   have hZ_unit : IsUnit Z := hinv_unit.mul hU_unit
   have hU_inv : U⁻¹ = star U := Matrix.inv_eq_right_inv (Unitary.coe_mul_star_self _)
   have hZ_inv : Z⁻¹ = star U * CFC.sqrt A := by
-    have hsqrt_det : IsUnit (CFC.sqrt A).det :=
-      (Matrix.isUnit_iff_isUnit_det (CFC.sqrt A)).mp hsqrt_unit
     rw [Matrix.mul_inv_rev, hU_inv, Matrix.nonsing_inv_nonsing_inv _ hsqrt_det]
   refine ⟨Z, hH.eigenvalues, hZ_unit, ?_⟩
   rw [PosDef.inv_mul_eq_conj_hermitian hA B, hZ_inv]
@@ -602,11 +595,9 @@ theorem PosDef.spectrum_inv_mul_eq_ofReal_image {𝕜 : Type*} [RCLike 𝕜] {A 
     (hA : A.PosDef) (hB : B.IsHermitian) :
     spectrum 𝕜 (A⁻¹ * B) =
       RCLike.ofReal '' spectrum ℝ ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹) := by
-  have hsqrt_unit : IsUnit (CFC.sqrt A) :=
-    open scoped Matrix.Norms.L2Operator in hA.isStrictlyPositive.isUnit_cfcSqrt A
+  have hsqrt_det : IsUnit (CFC.sqrt A).det := hA.isUnit_det_sqrt
+  have hsqrt_unit : IsUnit (CFC.sqrt A) := (Matrix.isUnit_iff_isUnit_det _).mpr hsqrt_det
   have hinv_unit : IsUnit (CFC.sqrt A)⁻¹ := Matrix.isUnit_nonsing_inv_iff.mpr hsqrt_unit
-  have hsqrt_det : IsUnit (CFC.sqrt A).det :=
-    (Matrix.isUnit_iff_isUnit_det (CFC.sqrt A)).mp hsqrt_unit
   have hconj : A⁻¹ * B =
       ((hinv_unit.unit : Matrix n n 𝕜) *
         ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹) *
@@ -616,57 +607,69 @@ theorem PosDef.spectrum_inv_mul_eq_ofReal_image {𝕜 : Type*} [RCLike 𝕜] {A 
     rw [hinv_eq]
     exact PosDef.inv_mul_eq_conj_hermitian hA B
   rw [hconj, spectrum.units_conjugate,
-    (isHermitian_inv_sqrt_mul_mul_inv_sqrt A hB).spectrum_eq_image_range,
-    (isHermitian_inv_sqrt_mul_mul_inv_sqrt A hB).spectrum_real_eq_range_eigenvalues]
+    (Matrix.isHermitian_inv_sqrt_mul_mul_inv_sqrt A hB).spectrum_eq_image_range,
+    (Matrix.isHermitian_inv_sqrt_mul_mul_inv_sqrt A hB).spectrum_real_eq_range_eigenvalues]
+
+/-- For positive-definite `A : Matrix n n ℂ` and any `B : Matrix n n ℂ`,
+`(CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹` has the same complex spectrum as `A⁻¹ * B`. -/
+theorem PosDef.spectrum_inv_sqrt_mul_mul_inv_sqrt {A : Matrix n n ℂ}
+    (hA : A.PosDef) (B : Matrix n n ℂ) :
+    spectrum ℂ ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹) = spectrum ℂ (A⁻¹ * B) := by
+  have hsqrt_det : IsUnit (CFC.sqrt A).det := hA.isUnit_det_sqrt
+  have hsqrt_unit : IsUnit (CFC.sqrt A) := (Matrix.isUnit_iff_isUnit_det _).mpr hsqrt_det
+  have hinv_unit : IsUnit (CFC.sqrt A)⁻¹ := Matrix.isUnit_nonsing_inv_iff.mpr hsqrt_unit
+  have hinv_inv : ((CFC.sqrt A)⁻¹)⁻¹ = CFC.sqrt A := Matrix.nonsing_inv_nonsing_inv _ hsqrt_det
+  have h := spectrum_conj_eq (A := (CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹) hinv_unit
+  rw [hinv_inv, ← PosDef.inv_mul_eq_conj_hermitian hA B] at h
+  exact h.symm
 
 /-- **Square-root reduction for primary matrix functions:** for positive-definite `A : Matrix n n ℂ`
 and any `B : Matrix n n ℂ`,
-`A * primaryFun U f (A⁻¹ * B) = CFC.sqrt A * primaryFun U f H * CFC.sqrt A` where
-`H = (CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹`. -/
-theorem PosDef.mul_primaryFun_inv_mul_eq_sqrt_mul {U : Set ℂ} {f : ℂ → ℂ} {A : Matrix n n ℂ}
-    (hA : A.PosDef) (B : Matrix n n ℂ) (hU : IsOpen U)
-    (hspec : spectrum ℂ (A⁻¹ * B) ⊆ U) (hf : DifferentiableOn ℂ f U) :
-    A * primaryFun U f (A⁻¹ * B) =
-      CFC.sqrt A * primaryFun U f ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹) * CFC.sqrt A := by
-  have hsqrt_unit : IsUnit (CFC.sqrt A) :=
-    open scoped Matrix.Norms.L2Operator in hA.isStrictlyPositive.isUnit_cfcSqrt A
+`A * f(A⁻¹ * B) = CFC.sqrt A * f((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹) * CFC.sqrt A`. -/
+theorem PosDef.mul_holomorphicCalculus_inv_mul_eq_sqrt_mul {f : ℂ → ℂ} {A : Matrix n n ℂ}
+    (hA : A.PosDef) (B : Matrix n n ℂ)
+    (hf : AnalyticOnNhd ℂ f (spectrum ℂ (A⁻¹ * B))) :
+    A * TauCeti.holomorphicCalculus (A⁻¹ * B) (TauCeti.holomorphicGerms.ofFun f hf) =
+      CFC.sqrt A *
+        TauCeti.holomorphicCalculus ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹)
+          (TauCeti.holomorphicGerms.ofFun f
+            ((PosDef.spectrum_inv_sqrt_mul_mul_inv_sqrt hA B).symm ▸ hf)) *
+        CFC.sqrt A := by
+  have hsqrt_det : IsUnit (CFC.sqrt A).det := hA.isUnit_det_sqrt
+  have hsqrt_unit : IsUnit (CFC.sqrt A) := (Matrix.isUnit_iff_isUnit_det _).mpr hsqrt_det
   have hinv_unit : IsUnit (CFC.sqrt A)⁻¹ := Matrix.isUnit_nonsing_inv_iff.mpr hsqrt_unit
-  have hsqrt_det : IsUnit (CFC.sqrt A).det :=
-    (Matrix.isUnit_iff_isUnit_det (CFC.sqrt A)).mp hsqrt_unit
   have hsqrt_sq : CFC.sqrt A * CFC.sqrt A = A := CFC.sqrt_mul_sqrt_self A hA.posSemidef.nonneg
-  have hspec_H : spectrum ℂ ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹) ⊆ U := by
-    have hconj : (CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹ =
-        ((hsqrt_unit.unit : Matrix n n ℂ) * (A⁻¹ * B) *
-          ((hsqrt_unit.unit⁻¹ : (Matrix n n ℂ)ˣ) : Matrix n n ℂ)) := by
-      have hinv_eq : ((hsqrt_unit.unit⁻¹ : (Matrix n n ℂ)ˣ) : Matrix n n ℂ) = (CFC.sqrt A)⁻¹ := by
-        simp
-      rw [hinv_eq]
-      calc (CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹
-          = (CFC.sqrt A * (CFC.sqrt A)⁻¹) * ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹) := by
-            rw [Matrix.mul_nonsing_inv _ hsqrt_det, Matrix.one_mul]
-        _ = CFC.sqrt A * (((CFC.sqrt A)⁻¹ * (CFC.sqrt A)⁻¹) * B) * (CFC.sqrt A)⁻¹ := by
-            simp only [Matrix.mul_assoc]
-        _ = CFC.sqrt A * (A⁻¹ * B) * (CFC.sqrt A)⁻¹ := by
-            rw [← Matrix.mul_inv_rev, hsqrt_sq]
-    rwa [hconj, spectrum.units_conjugate]
   have hinv_inv : ((CFC.sqrt A)⁻¹)⁻¹ = CFC.sqrt A := Matrix.nonsing_inv_nonsing_inv _ hsqrt_det
-  have hconj_pf : primaryFun U f ((CFC.sqrt A)⁻¹ * ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹) *
-        ((CFC.sqrt A)⁻¹)⁻¹) =
-      (CFC.sqrt A)⁻¹ * primaryFun U f ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹) *
-        ((CFC.sqrt A)⁻¹)⁻¹ :=
-    primaryFun_conj hinv_unit hU hspec_H hf
-  rw [hinv_inv] at hconj_pf
-  calc A * primaryFun U f (A⁻¹ * B)
+  have hfH : AnalyticOnNhd ℂ f (spectrum ℂ ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹)) :=
+    (PosDef.spectrum_inv_sqrt_mul_mul_inv_sqrt hA B).symm ▸ hf
+  have hconj_eq : A⁻¹ * B = (CFC.sqrt A)⁻¹ * ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹) *
+      ((CFC.sqrt A)⁻¹)⁻¹ := by
+    rw [hinv_inv]
+    exact PosDef.inv_mul_eq_conj_hermitian hA B
+  have hconj_pf : TauCeti.holomorphicCalculus (A⁻¹ * B) (TauCeti.holomorphicGerms.ofFun f hf) =
+      (CFC.sqrt A)⁻¹ *
+        TauCeti.holomorphicCalculus ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹)
+          (TauCeti.holomorphicGerms.ofFun f hfH) *
+        CFC.sqrt A := by
+    rw [PaperLib.holomorphicCalculus_ofFun_congr_left hconj_eq hf
+        ((spectrum_conj_eq hinv_unit).symm ▸ hfH),
+      holomorphicCalculus_conj hinv_unit hfH, hinv_inv]
+  calc A * TauCeti.holomorphicCalculus (A⁻¹ * B) (TauCeti.holomorphicGerms.ofFun f hf)
       = (CFC.sqrt A * CFC.sqrt A) *
-          primaryFun U f ((CFC.sqrt A)⁻¹ * ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹) * CFC.sqrt A) := by
-        rw [hsqrt_sq, PosDef.inv_mul_eq_conj_hermitian hA B]
-    _ = (CFC.sqrt A * CFC.sqrt A) *
-          ((CFC.sqrt A)⁻¹ * primaryFun U f ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹) * CFC.sqrt A) := by
-        rw [hconj_pf]
+          ((CFC.sqrt A)⁻¹ *
+            TauCeti.holomorphicCalculus ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹)
+              (TauCeti.holomorphicGerms.ofFun f hfH) *
+            CFC.sqrt A) := by
+        rw [hsqrt_sq, hconj_pf]
     _ = CFC.sqrt A * (CFC.sqrt A * (CFC.sqrt A)⁻¹) *
-          primaryFun U f ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹) * CFC.sqrt A := by
+          TauCeti.holomorphicCalculus ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹)
+            (TauCeti.holomorphicGerms.ofFun f hfH) *
+          CFC.sqrt A := by
         simp only [Matrix.mul_assoc]
-    _ = CFC.sqrt A * primaryFun U f ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹) * CFC.sqrt A := by
+    _ = CFC.sqrt A *
+          TauCeti.holomorphicCalculus ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹)
+            (TauCeti.holomorphicGerms.ofFun f hfH) *
+          CFC.sqrt A := by
         rw [Matrix.mul_nonsing_inv _ hsqrt_det, Matrix.mul_one]
 
 end PosDefReduction
@@ -675,7 +678,7 @@ end PosDefReduction
 
 section Witnesses
 
-open scoped ComplexOrder MatrixOrder
+open scoped ComplexOrder MatrixOrder Matrix.Norms.L2Operator
 
 /-- Upper unitriangular similarity matrix `[[1, 1], [0, 1]]` for the diagonalizable witness. -/
 private def diagWitnessZFin2 : Matrix (Fin 2) (Fin 2) ℂ :=
@@ -725,38 +728,29 @@ private theorem diagWitnessFin2_eq :
   norm_num
 
 -- Diagonalizable non-normal `Fin 2` witness: `diagWitnessFin2` is non-normal, has spectrum
--- `{2, 5}`, and `primaryFun U f diagWitnessFin2` has `(0, 1)` entry `f 5 - f 2`.
-example {U : Set ℂ} {f : ℂ → ℂ} (hU : IsOpen U) (h2 : (2 : ℂ) ∈ U) (h5 : (5 : ℂ) ∈ U)
-    (hf : DifferentiableOn ℂ f U) :
+-- `{2, 5}`, and `TauCeti.holomorphicCalculus diagWitnessFin2 (ofFun f hf)` has `(0, 1)` entry
+-- `f 5 - f 2`.
+example {f : ℂ → ℂ} (hf : AnalyticOnNhd ℂ f (spectrum ℂ diagWitnessFin2)) :
     diagWitnessFin2 * diagWitnessFin2ᴴ ≠ diagWitnessFin2ᴴ * diagWitnessFin2 ∧
       spectrum ℂ diagWitnessFin2 = {2, 5} ∧
-      primaryFun U f diagWitnessFin2 =
+      TauCeti.holomorphicCalculus diagWitnessFin2 (TauCeti.holomorphicGerms.ofFun f hf) =
         diagWitnessZFin2 * diagonal (f ∘ ![2, 5]) * diagWitnessZFin2⁻¹ ∧
-      primaryFun U f diagWitnessFin2 0 1 = f 5 - f 2 := by
+      TauCeti.holomorphicCalculus diagWitnessFin2 (TauCeti.holomorphicGerms.ofFun f hf) 0 1 =
+        f 5 - f 2 := by
   have hnn : diagWitnessFin2 * diagWitnessFin2ᴴ ≠ diagWitnessFin2ᴴ * diagWitnessFin2 := by
     intro h
     have h00 := congrFun (congrFun h 0) 0
     simp [Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_two,
       diagWitnessFin2_apply] at h00
-    norm_num [Complex.ext_iff] at h00
   have hspec : spectrum ℂ diagWitnessFin2 = {2, 5} := by
-    rw [diagWitnessFin2_eq]
-    have hconj := spectrum.units_conjugate (R := ℂ) (a := diagonal (![(2 : ℂ), 5]))
-      (u := isUnit_diagWitnessZFin2.unit)
-    have hinv_u : ((isUnit_diagWitnessZFin2.unit⁻¹ : (Matrix (Fin 2) (Fin 2) ℂ)ˣ) :
-        Matrix (Fin 2) (Fin 2) ℂ) = diagWitnessZFin2⁻¹ := by
-      simp [Matrix.nonsing_inv_eq_ringInverse]
-    rw [hinv_u] at hconj
-    change spectrum ℂ (diagWitnessZFin2 * diagonal ![2, 5] * diagWitnessZFin2⁻¹) =
-      spectrum ℂ (diagonal ![2, 5]) at hconj
-    rw [hconj, spectrum_diagonal]
+    rw [diagWitnessFin2_eq, spectrum_conj_eq isUnit_diagWitnessZFin2, spectrum_diagonal]
     ext z
     simp only [Set.mem_range, Fin.exists_fin_two, Fin.isValue, Matrix.cons_val_zero,
       Matrix.cons_val_one, Set.mem_insert_iff, Set.mem_singleton_iff]
     tauto
-  have hd : ∀ i : Fin 2, (![(2 : ℂ), 5] i) ∈ U := fun i ↦ by fin_cases i <;> assumption
-  have hpf := primaryFun_eq_conj_diagonal isUnit_diagWitnessZFin2 diagWitnessFin2_eq hU hd hf
-  have h01 : primaryFun U f diagWitnessFin2 0 1 = f 5 - f 2 := by
+  have hpf := holomorphicCalculus_eq_conj_diagonal isUnit_diagWitnessZFin2 diagWitnessFin2_eq hf
+  have h01 : TauCeti.holomorphicCalculus diagWitnessFin2
+      (TauCeti.holomorphicGerms.ofFun f hf) 0 1 = f 5 - f 2 := by
     rw [hpf, diagWitnessZFin2_inv]
     simp only [Matrix.mul_apply, Fin.sum_univ_two, diagonal_apply]
     simp [diagWitnessZFin2_apply]
@@ -789,30 +783,27 @@ private theorem spectrum_jordanBlockFin2 : spectrum ℂ jordanBlockFin2 = {0} :=
 
 -- Non-diagonalizable Jordan-block `Fin 2` witness: `jordanBlockFin2` is nilpotent with
 -- spectrum `{0}`, is not diagonalizable, and satisfies
--- `primaryFun U f jordanBlockFin2 = f 0 • 1 + deriv f 0 • jordanBlockFin2` (in particular
--- `primaryFun Set.univ Complex.exp jordanBlockFin2 = 1 + jordanBlockFin2`).
-example {U : Set ℂ} {f : ℂ → ℂ} (hU : IsOpen U) (h0 : (0 : ℂ) ∈ U) (hf : DifferentiableOn ℂ f U) :
+-- `holomorphicCalculus jordanBlockFin2 (ofFun f hf) = f 0 • 1 + deriv f 0 • jordanBlockFin2`
+-- (in particular `exp(jordanBlockFin2) = 1 + jordanBlockFin2`).
+example {f : ℂ → ℂ} (hf : AnalyticOnNhd ℂ f (spectrum ℂ jordanBlockFin2)) :
     jordanBlockFin2 ^ 2 = 0 ∧
       spectrum ℂ jordanBlockFin2 = {0} ∧
       (¬ ∃ (Z : Matrix (Fin 2) (Fin 2) ℂ) (d : Fin 2 → ℂ),
         IsUnit Z ∧ jordanBlockFin2 = Z * diagonal d * Z⁻¹) ∧
-      primaryFun U f jordanBlockFin2 = f 0 • 1 + deriv f 0 • jordanBlockFin2 ∧
-      primaryFun Set.univ Complex.exp jordanBlockFin2 = (1 : Matrix (Fin 2) (Fin 2) ℂ) +
-        jordanBlockFin2 := by
+      TauCeti.holomorphicCalculus jordanBlockFin2 (TauCeti.holomorphicGerms.ofFun f hf) =
+        f 0 • 1 + deriv f 0 • jordanBlockFin2 ∧
+      TauCeti.holomorphicCalculus jordanBlockFin2
+          (TauCeti.holomorphicGerms.ofFun Complex.exp
+            ((Complex.differentiable_exp.differentiableOn.analyticOnNhd isOpen_univ).mono
+              (subset_univ _))) =
+        (1 : Matrix (Fin 2) (Fin 2) ℂ) + jordanBlockFin2 := by
   have hJ2 : jordanBlockFin2 ^ 2 = 0 := jordanBlockFin2_sq
   have hspec : spectrum ℂ jordanBlockFin2 = {0} := spectrum_jordanBlockFin2
   have hnot_diag : ¬ ∃ (Z : Matrix (Fin 2) (Fin 2) ℂ) (d : Fin 2 → ℂ),
       IsUnit Z ∧ jordanBlockFin2 = Z * diagonal d * Z⁻¹ := by
     rintro ⟨Z, d, hZ, hEq⟩
     have hspec_d : spectrum ℂ (diagonal d) = {0} := by
-      have hconj := spectrum.units_conjugate (R := ℂ) (a := diagonal d) (u := hZ.unit)
-      have hinv_u : ((hZ.unit⁻¹ : (Matrix (Fin 2) (Fin 2) ℂ)ˣ) :
-          Matrix (Fin 2) (Fin 2) ℂ) = Z⁻¹ := by
-        simp [Matrix.nonsing_inv_eq_ringInverse]
-      rw [hinv_u] at hconj
-      change spectrum ℂ (Z * diagonal d * Z⁻¹) = spectrum ℂ (diagonal d) at hconj
-      rw [← hEq, hspec] at hconj
-      exact hconj.symm
+      rw [← spectrum_conj_eq hZ, ← hEq, hspec]
     have hd0 : d = 0 := by
       ext i
       have hi : d i ∈ ({0} : Set ℂ) := by
@@ -823,33 +814,54 @@ example {U : Set ℂ} {f : ℂ → ℂ} (hU : IsOpen U) (h0 : (0 : ℂ) ∈ U) (
     rw [hd0, hdiag0, Matrix.mul_zero, Matrix.zero_mul] at hEq
     have h01 := congrFun (congrFun hEq 0) 1
     simp [jordanBlockFin2_apply] at h01
-  have hformula : ∀ {V : Set ℂ} {φ : ℂ → ℂ}, IsOpen V → (0 : ℂ) ∈ V →
-      DifferentiableOn ℂ φ V →
-      primaryFun V φ jordanBlockFin2 = φ 0 • 1 + deriv φ 0 • jordanBlockFin2 := by
-    intro V φ hV h0V hφV
+  have hformula : ∀ {φ : ℂ → ℂ} (hφ : AnalyticOnNhd ℂ φ (spectrum ℂ jordanBlockFin2)),
+      TauCeti.holomorphicCalculus jordanBlockFin2 (TauCeti.holomorphicGerms.ofFun φ hφ) =
+        φ 0 • 1 + deriv φ 0 • jordanBlockFin2 := by
+    intro φ hφ
+    let V : Set ℂ := {z | AnalyticAt ℂ φ z}
+    have hV : IsOpen V := isOpen_analyticAt ℂ φ
+    have h0V : (0 : ℂ) ∈ V := hφ 0 (hspec ▸ rfl)
+    have hJV : spectrum ℂ jordanBlockFin2 ⊆ V := fun z hz ↦ hφ z hz
+    have hφV : DifferentiableOn ℂ φ V := fun z hz ↦ hz.differentiableAt.differentiableWithinAt
     have hd1 : DifferentiableOn ℂ (dslope φ 0) V :=
       (Complex.differentiableOn_dslope (hV.mem_nhds h0V)).mpr hφV
     have hd2 : DifferentiableOn ℂ (dslope (dslope φ 0) 0) V :=
       (Complex.differentiableOn_dslope (hV.mem_nhds h0V)).mpr hd1
-    have hexp : Set.EqOn φ (fun z ↦ (φ 0 + deriv φ 0 * id z) +
+    have hd2_an : AnalyticOnNhd ℂ (dslope (dslope φ 0) 0) (spectrum ℂ jordanBlockFin2) :=
+      (hd2.analyticOnNhd hV).mono hJV
+    have hsq_an : AnalyticOnNhd ℂ (fun z : ℂ ↦ z ^ 2) (spectrum ℂ jordanBlockFin2) :=
+      analyticOnNhd_id.pow 2
+    have hlin_an : AnalyticOnNhd ℂ (fun z : ℂ ↦ φ 0 + deriv φ 0 * z)
+        (spectrum ℂ jordanBlockFin2) :=
+      analyticOnNhd_const.add (analyticOnNhd_const.mul analyticOnNhd_id)
+    have hrem_an : AnalyticOnNhd ℂ (fun z : ℂ ↦ z ^ 2 * dslope (dslope φ 0) 0 z)
+        (spectrum ℂ jordanBlockFin2) :=
+      hsq_an.mul hd2_an
+    have hexp : Set.EqOn φ (fun z ↦ (φ 0 + deriv φ 0 * z) +
         z ^ 2 * dslope (dslope φ 0) 0 z) V := fun z _ ↦ by
       have h1 := sub_smul_dslope φ 0 z
       have h2 := sub_smul_dslope (dslope φ 0) 0 z
-      simp only [sub_zero, smul_eq_mul, dslope_same, id_eq] at h1 h2 ⊢
+      simp only [sub_zero, smul_eq_mul, dslope_same] at h1 h2 ⊢
       linear_combination -h1 - z * h2
-    have hlin : DifferentiableOn ℂ (fun z : ℂ ↦ φ 0 + deriv φ 0 * id z) V :=
-      (differentiableOn_const _).fun_add (differentiableOn_id.const_mul _)
-    have hsq : DifferentiableOn ℂ (fun z : ℂ ↦ z ^ 2) V := (differentiable_pow 2).differentiableOn
-    have hJV : spectrum ℂ jordanBlockFin2 ⊆ V := hspec ▸ Set.singleton_subset_iff.mpr h0V
-    rw [primaryFun_congr hV hJV hexp, primaryFun_add hV hJV hlin (hsq.fun_mul hd2),
-      primaryFun_add hV hJV (differentiableOn_const _) (differentiableOn_id.const_mul _),
-      primaryFun_const (φ 0) hV hJV, primaryFun_smul, primaryFun_id hV hJV,
-      primaryFun_mul hV hJV hsq hd2, primaryFun_pow hV hJV 2, hJ2, Matrix.zero_mul, add_zero]
-  have hpf := hformula hU h0 hf
-  have hexp_J : primaryFun Set.univ Complex.exp jordanBlockFin2 =
+    have hgerm : TauCeti.holomorphicGerms.ofFun φ hφ =
+        algebraMap ℂ _ (φ 0) + deriv φ 0 • TauCeti.holomorphicGerms.ofFun id analyticOnNhd_id +
+          TauCeti.holomorphicGerms.ofFun id analyticOnNhd_id ^ 2 *
+            TauCeti.holomorphicGerms.ofFun (dslope (dslope φ 0) 0) hd2_an := by
+      rw [TauCeti.holomorphicGerms.ofFun_eq_of_eqOn hφ (hlin_an.add hrem_an) hV hJV hexp]
+      rw [← TauCeti.holomorphicGerms.ofFun_const, ← TauCeti.holomorphicGerms.ofFun_smul,
+        ← TauCeti.holomorphicGerms.ofFun_pow, ← TauCeti.holomorphicGerms.ofFun_mul,
+        ← TauCeti.holomorphicGerms.ofFun_add, ← TauCeti.holomorphicGerms.ofFun_add]
+      rfl
+    rw [hgerm, map_add, map_add, map_smul, map_mul, map_pow, AlgHom.commutes,
+      TauCeti.holomorphicCalculus_id, Algebra.algebraMap_eq_smul_one, hJ2, Matrix.zero_mul,
+      add_zero]
+  have hpf := hformula hf
+  have hexp_J : TauCeti.holomorphicCalculus jordanBlockFin2
+      (TauCeti.holomorphicGerms.ofFun Complex.exp
+        ((Complex.differentiable_exp.differentiableOn.analyticOnNhd isOpen_univ).mono
+          (subset_univ _))) =
       (1 : Matrix (Fin 2) (Fin 2) ℂ) + jordanBlockFin2 := by
-    rw [hformula isOpen_univ (Set.mem_univ 0) Complex.differentiable_exp.differentiableOn,
-      Complex.exp_zero, one_smul, Complex.deriv_exp, Complex.exp_zero, one_smul]
+    rw [hformula, Complex.exp_zero, one_smul, Complex.deriv_exp, Complex.exp_zero, one_smul]
   exact ⟨hJ2, hspec, hnot_diag, hpf, hexp_J⟩
 
 /-- Diagonal positive-definite `2 × 2` matrix `diag(1, 2)` for the non-commuting dual witness. -/
@@ -874,23 +886,30 @@ private theorem dualWitnessBFin2_apply (i j : Fin 2) :
 -- Non-commuting dual-identity `Fin 2` witness: `dualWitnessAFin2` and `dualWitnessBFin2`
 -- are invertible positive-definite matrices that do not commute (`A * B ≠ B * A` and
 -- `A⁻¹ * B ≠ B⁻¹ * A`), satisfying the dual identity
--- `A * primaryFun U f (A⁻¹ * B) = B * primaryFun {z | z ≠ 0 ∧ z⁻¹ ∈ U} (dualScalar f) (B⁻¹ * A)`
--- and the square-root Hermitian similarity reduction.
-example {U : Set ℂ} {f : ℂ → ℂ} (hU : IsOpen U)
-    (hspec : spectrum ℂ (dualWitnessAFin2⁻¹ * dualWitnessBFin2) ⊆ U)
-    (hf : DifferentiableOn ℂ f U) :
+-- `A * f(A⁻¹ * B) = B * dualScalar(f)(B⁻¹ * A)` and the square-root Hermitian similarity reduction.
+example {f : ℂ → ℂ} (hf : AnalyticOnNhd ℂ f (spectrum ℂ (dualWitnessAFin2⁻¹ * dualWitnessBFin2))) :
     IsUnit dualWitnessAFin2 ∧ IsUnit dualWitnessBFin2 ∧
       dualWitnessAFin2.PosDef ∧ dualWitnessBFin2.IsHermitian ∧
       dualWitnessAFin2 * dualWitnessBFin2 ≠ dualWitnessBFin2 * dualWitnessAFin2 ∧
       dualWitnessAFin2⁻¹ * dualWitnessBFin2 ≠ dualWitnessBFin2⁻¹ * dualWitnessAFin2 ∧
-      dualWitnessAFin2 * primaryFun U f (dualWitnessAFin2⁻¹ * dualWitnessBFin2) =
-        dualWitnessBFin2 *
-          primaryFun {z : ℂ | z ≠ 0 ∧ z⁻¹ ∈ U} (dualScalar f)
-            (dualWitnessBFin2⁻¹ * dualWitnessAFin2) ∧
-      dualWitnessAFin2 * primaryFun U f (dualWitnessAFin2⁻¹ * dualWitnessBFin2) =
-        CFC.sqrt dualWitnessAFin2 *
-          primaryFun U f ((CFC.sqrt dualWitnessAFin2)⁻¹ * dualWitnessBFin2 *
-            (CFC.sqrt dualWitnessAFin2)⁻¹) * CFC.sqrt dualWitnessAFin2 := by
+      (∃ hfd : AnalyticOnNhd ℂ (dualScalar f) (spectrum ℂ (dualWitnessBFin2⁻¹ * dualWitnessAFin2)),
+        dualWitnessAFin2 *
+            TauCeti.holomorphicCalculus (dualWitnessAFin2⁻¹ * dualWitnessBFin2)
+              (TauCeti.holomorphicGerms.ofFun f hf) =
+          dualWitnessBFin2 *
+            TauCeti.holomorphicCalculus (dualWitnessBFin2⁻¹ * dualWitnessAFin2)
+              (TauCeti.holomorphicGerms.ofFun (dualScalar f) hfd)) ∧
+      (∃ hfH : AnalyticOnNhd ℂ f
+          (spectrum ℂ ((CFC.sqrt dualWitnessAFin2)⁻¹ * dualWitnessBFin2 *
+            (CFC.sqrt dualWitnessAFin2)⁻¹)),
+        dualWitnessAFin2 *
+            TauCeti.holomorphicCalculus (dualWitnessAFin2⁻¹ * dualWitnessBFin2)
+              (TauCeti.holomorphicGerms.ofFun f hf) =
+          CFC.sqrt dualWitnessAFin2 *
+            TauCeti.holomorphicCalculus ((CFC.sqrt dualWitnessAFin2)⁻¹ * dualWitnessBFin2 *
+              (CFC.sqrt dualWitnessAFin2)⁻¹)
+              (TauCeti.holomorphicGerms.ofFun f hfH) *
+            CFC.sqrt dualWitnessAFin2) := by
   have hA_unit : IsUnit dualWitnessAFin2 := by
     rw [Matrix.isUnit_iff_isUnit_det, dualWitnessAFin2, Matrix.det_diagonal]
     simp [Fin.prod_univ_two, isUnit_iff_ne_zero]
@@ -927,8 +946,8 @@ example {U : Set ℂ} {f : ℂ → ℂ} (hU : IsOpen U)
       dualWitnessBFin2_apply] at h01
     norm_num at h01
   exact ⟨hA_unit, hB_unit, hA_pos, hB_herm, hnc1, hnc2,
-    mul_primaryFun_inv_mul_eq_mul_primaryFun_dualScalar hA_unit hB_unit hU hspec hf,
-    PosDef.mul_primaryFun_inv_mul_eq_sqrt_mul hA_pos dualWitnessBFin2 hU hspec hf⟩
+    ⟨_, mul_holomorphicCalculus_inv_mul_eq_mul_holomorphicCalculus_dualScalar hA_unit hB_unit hf⟩,
+    ⟨_, PosDef.mul_holomorphicCalculus_inv_mul_eq_sqrt_mul hA_pos dualWitnessBFin2 hf⟩⟩
 
 end Witnesses
 

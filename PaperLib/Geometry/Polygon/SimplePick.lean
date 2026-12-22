@@ -52,6 +52,11 @@ polygons in `EuclideanSpace ℝ (Fin 2)` (and `ℂ`) under standard Lean axioms,
   `Polygon.ncard_latticePoints_boundary_latticeDartPolygon`.
 * `Polygon.ncard_latticePoints_openEnclosedRegion_dartPolygon`,
   `Polygon.ncard_latticePoints_boundary_dartPolygon`, `Polygon.dartPolygon_fails_pick`.
+
+## References
+
+* Mizan R. Khan, Riaz R. Khan, *To count clean triangles we count on $imph(n)$*,
+  arXiv:2012.11081 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

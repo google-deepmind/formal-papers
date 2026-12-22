@@ -53,6 +53,9 @@ two-dimensional non-diagonal witness.
   4353–4368, Lemma 2.
 * L. Isserlis, *On a formula for the product-moment coefficient of any order of a normal
   frequency distribution in any number of variables*, Biometrika 12 (1918), 134–139.
+* Thien Duc Hua, Mohammadali Mohammadi, Hien Quoc Ngo, Michail Matthaiou, *Cell-Free Massive
+  MIMO SWIPT with Beyond Diagonal Reconfigurable Intelligent Surfaces*, arXiv:2402.00646 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

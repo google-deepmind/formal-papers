@@ -25,6 +25,12 @@ recurrences with nonzero leading coefficient) satisfying
 - `LinearMultistep.exists_complex_recurrence_bound_of_leading_ne_zero`: uniform finite-horizon
   stability estimate for complex-coefficient recurrences `∑ j, c j * u (m + j) = 0` with
   `c (Fin.last d) ≠ 0`.
+
+## References
+
+* Shu-Lin Wu, Tao Zhou, Zhi Zhou, *Stability implies robust convergence of a class of
+  preconditioned parallel-in-time iterative algorithms*, arXiv:2102.04646 (2021) (source
+  licensed under CC0 1.0).
 -/
 
 open Polynomial

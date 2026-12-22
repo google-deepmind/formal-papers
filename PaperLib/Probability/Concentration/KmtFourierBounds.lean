@@ -700,7 +700,7 @@ private lemma charFun_central_alg {σ2h κ3h ρ₃ ρ₄ C₄ t : ℝ} {z : ℂ}
         linarith [Real.add_one_le_exp (σ2h * t ^ 2 / 2)]
       have hsq2 : ‖(1 : ℂ) - Complex.I * (((κ3h / 6 : ℝ) : ℂ) * (t : ℂ) ^ 3)‖ ^ 2 ≤
           (Real.exp (σ2h * t ^ 2 / 4)) ^ 2 := by
-        rw [hlin_sq, ← Real.exp_nat_mul]
+        rw [hlin_sq, ← exp_natCast_mul]
         have h2e : ((2 : ℕ) : ℝ) * (σ2h * t ^ 2 / 4) = σ2h * t ^ 2 / 2 := by push_cast; ring
         rw [h2e]; exact hsq_le
       exact le_of_sq_le_sq hsq2 (Real.exp_pos _).le
@@ -971,7 +971,7 @@ lemma exists_nat_mul_pow_le_div_sq {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) :
   have hr_eq : r ^ (n - 1) = Real.exp (-α * (n : ℝ)) / r := by
     have h1 : Real.exp (-α * (n : ℝ)) = r ^ n := by
       dsimp only [α]
-      rw [neg_neg, mul_comm, Real.exp_nat_mul, Real.exp_log hrpos]
+      rw [neg_neg, mul_comm, exp_natCast_mul, Real.exp_log hrpos]
     rw [h1]
     have hpow : r ^ n = r ^ (n - 1) * r := by
       rw [← pow_succ, Nat.sub_add_cancel hn]

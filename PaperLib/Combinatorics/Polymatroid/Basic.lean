@@ -792,8 +792,8 @@ lemma image_inter_ground (e : P.Iso Q) (X : Set α) : e.image (X ∩ P.E) = e.im
 
 @[simp] lemma image_ground (e : P.Iso Q) : e.image P.E = Q.E := by
   ext y; simp only [image_def, mem_image, Subtype.exists]
-  exact ⟨fun ⟨_, h, _, rfl⟩ ↦ h, fun hy ↦ ⟨y, hy, ⟨(e.toEquiv.symm ⟨y, hy⟩).1,
-    (e.toEquiv.symm ⟨y, hy⟩).2, (e.toEquiv.symm ⟨y, hy⟩).2, by simp⟩, rfl⟩⟩
+  exact ⟨fun ⟨_, h, _, rfl⟩ ↦ h, fun hy ↦ ⟨y, hy, ⟨(e.toEquiv.symm ⟨y, hy⟩).val,
+    (e.toEquiv.symm ⟨y, hy⟩).property, (e.toEquiv.symm ⟨y, hy⟩).property, by simp⟩, rfl⟩⟩
 
 @[simp] lemma image_union (e : P.Iso Q) (X Y : Set α) :
     e.image (X ∪ Y) = e.image X ∪ e.image Y := by
@@ -816,7 +816,7 @@ lemma image_singleton (e : P.Iso Q) {x : α} (hx : x ∈ P.E) :
     e.image {x} = {(e.toEquiv ⟨x, hx⟩ : β)} := by
   ext y; simp only [image_def, mem_image, mem_preimage, mem_singleton_iff, Subtype.exists]
   exact ⟨fun ⟨_, _, ⟨_, _, rfl, hab⟩, rfl⟩ ↦ congr_arg Subtype.val hab.symm,
-    fun h ↦ h ▸ ⟨_, (e.toEquiv ⟨x, hx⟩).2, ⟨x, hx, rfl, rfl⟩, rfl⟩⟩
+    fun h ↦ h ▸ ⟨_, (e.toEquiv ⟨x, hx⟩).property, ⟨x, hx, rfl, rfl⟩, rfl⟩⟩
 
 private lemma preimage_image_eq (e : P.Iso Q) (X : Set α) :
     Q.E ↓∩ e.image X = e.toEquiv '' (P.E ↓∩ X) := Subtype.val_injective.preimage_image _
@@ -887,9 +887,9 @@ protected def trans (e₁ : P.Iso Q) (e₂ : Q.Iso R) : P.Iso R where
 lemma isKPolymatroid_iff (e : P.Iso Q) (k : ℕ) : P.IsKPolymatroid k ↔ Q.IsKPolymatroid k := by
   refine ⟨fun hP y hy ↦ ?_, fun hQ x hx ↦ ?_⟩
   · rw [show y = (e.toEquiv (e.toEquiv.symm ⟨y, hy⟩) : β) by simp,
-      ← e.image_singleton (e.toEquiv.symm ⟨y, hy⟩).2, e.rk_image]
-    exact hP _ (e.toEquiv.symm ⟨y, hy⟩).2
-  · rw [← e.rk_image {x}, e.image_singleton hx]; exact hQ _ (e.toEquiv ⟨x, hx⟩).2
+      ← e.image_singleton (e.toEquiv.symm ⟨y, hy⟩).property, e.rk_image]
+    exact hP _ (e.toEquiv.symm ⟨y, hy⟩).property
+  · rw [← e.rk_image {x}, e.image_singleton hx]; exact hQ _ (e.toEquiv ⟨x, hx⟩).property
 
 /-- Construct an isomorphism from `f : α ≃ β` mapping `P.E` onto `Q.E` and preserving `rk`. -/
 def ofEquiv (f : α ≃ β) (hE : f '' P.E = Q.E)
@@ -914,12 +914,12 @@ def ofEquivUniv (f : α ≃ β) (hP : P.E = univ) (hQ : Q.E = univ)
 /-- Induced equivalence between `E₀ ⊆ P.E` and `E₁ = e.image E₀` along `e : P.Iso Q`. -/
 def subEquiv (e : P.Iso Q) {E₀ : Set α} {E₁ : Set β} (h₀ : E₀ ⊆ P.E)
     (h₁ : E₁ = e.image E₀) : E₀ ≃ E₁ where
-  toFun x := ⟨(e.toEquiv ⟨x.1, h₀ x.2⟩).1,
-    h₁.symm ▸ ⟨e.toEquiv ⟨x.1, h₀ x.2⟩, ⟨⟨x.1, h₀ x.2⟩, x.2, rfl⟩, rfl⟩⟩
-  invFun y := ⟨(e.toEquiv.symm ⟨y.1, e.image_subset_ground E₀ (h₁ ▸ y.2)⟩).1, by
-    have hy : y.1 ∈ e.image E₀ := h₁ ▸ y.2
+  toFun x := ⟨(e.toEquiv ⟨x.val, h₀ x.property⟩).val,
+    h₁.symm ▸ ⟨e.toEquiv ⟨x.val, h₀ x.property⟩, ⟨⟨x.val, h₀ x.property⟩, x.property, rfl⟩, rfl⟩⟩
+  invFun y := ⟨(e.toEquiv.symm ⟨y.val, e.image_subset_ground E₀ (h₁ ▸ y.property)⟩).val, by
+    have hy : y.val ∈ e.image E₀ := h₁ ▸ y.property
     obtain ⟨_, ⟨z, hz, rfl⟩, hv⟩ := hy
-    have hze : (⟨y.1, e.image_subset_ground E₀ (h₁ ▸ y.2)⟩ : Q.E) = e.toEquiv z :=
+    have hze : (⟨y.val, e.image_subset_ground E₀ (h₁ ▸ y.property)⟩ : Q.E) = e.toEquiv z :=
       Subtype.ext hv.symm
     rwa [hze, Equiv.symm_apply_apply]⟩
   left_inv _ := by ext; simp

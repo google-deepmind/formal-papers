@@ -40,6 +40,11 @@ equivalence for precedence-restricted alternating Subset Avoider–Enforcer game
   `Combinatorics.restrictedAvoiderWins_iff_avoiderWins`
 - `Combinatorics.exists_not_avoiderWins_of_reversed_subsetGameDominates`,
   `Combinatorics.exists_not_avoiderWins_of_reversed_subsetVertexDominates`
+
+## References
+
+* Tillmann Miltzow, Miloš Stojaković, *Avoider-Enforcer Game is NP-hard*, arXiv:2208.06687
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -566,7 +571,7 @@ private lemma restrictedEnforcerWinsFrom_iff_not_restrictedAvoiderWinsFrom_aux {
     by_cases hEmpty : B \ (A ∪ E) = ∅
     · rw [restrictedEnforcerWinsFrom_terminal_iff hEmpty,
         restrictedAvoiderWinsFrom_terminal_iff hEmpty, not_not]
-    · have hne : (B \ (A ∪ E)).Nonempty := Finset.nonempty_iff_ne_empty.mpr hEmpty
+    · have hne : (B \ (A ∪ E)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEmpty
       have _ := nonempty_legalMoves_of_nonempty r hIrrefl hTrans hne
       cases turn
       · rw [restrictedEnforcerWinsFrom_false_iff hne, restrictedAvoiderWinsFrom_false_iff hne]
@@ -608,7 +613,7 @@ private lemma avoiderWinsFrom_imp_restrictedAvoiderWinsFrom {B : Finset X}
     intro turn A E hk h
     by_cases hEmpty : B \ (A ∪ E) = ∅
     · exact RestrictedAvoiderWinsFrom.terminal hEmpty ((avoiderWinsFrom_terminal_iff hEmpty).mp h)
-    · have hne : (B \ (A ∪ E)).Nonempty := Finset.nonempty_iff_ne_empty.mpr hEmpty
+    · have hne : (B \ (A ∪ E)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEmpty
       cases turn
       · rw [avoiderWinsFrom_false_iff hne] at h
         exact RestrictedAvoiderWinsFrom.enforcerStep hne fun e he ↦
@@ -636,7 +641,7 @@ private lemma enforcerWinsFrom_imp_restrictedEnforcerWinsFrom {B : Finset X}
     intro turn A E hk h
     by_cases hEmpty : B \ (A ∪ E) = ∅
     · exact RestrictedEnforcerWinsFrom.terminal hEmpty ((enforcerWinsFrom_terminal_iff hEmpty).mp h)
-    · have hne : (B \ (A ∪ E)).Nonempty := Finset.nonempty_iff_ne_empty.mpr hEmpty
+    · have hne : (B \ (A ∪ E)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEmpty
       cases turn
       · rw [enforcerWinsFrom_false_iff hne] at h
         obtain ⟨e, he, heNext⟩ := h

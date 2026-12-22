@@ -1414,7 +1414,7 @@ theorem optimal_local_semicircle_law {c₁ c₂ c₃ ε τ D C_K σ : ℝ}
         IsAsymptoticWignerMatrix H P c₁ c₂ c₃ →
         IsRealSymmetricEnsemble H →
         (∀ p : {ij : Fin N × Fin N // ij.1 ≤ ij.2},
-          HasSubgaussianMGF (fun ω ↦ (H ω p.1.1 p.1.2).re) K P) →
+          HasSubgaussianMGF (fun ω ↦ (H ω p.val.1 p.val.2).re) K P) →
         (N : ℝ) * (K : ℝ) ≤ C_K * (N : ℝ) ^ σ →
         let η_min : ℝ := (N : ℝ) ^ (-(1 : ℝ) + ε)
         let η_max : ℝ := localLawEtaMax c₁ c₂
@@ -1439,11 +1439,11 @@ theorem optimal_local_semicircle_law {c₁ c₂ c₃ ε τ D C_K σ : ℝ}
   refine ⟨N₀, fun N hN {Ω} _ {P} _ H {K} hW hR hsub hNK ↦ ?_⟩
   intro η_min η_max
   let ν : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → Measure ℝ :=
-    fun p ↦ P.map fun ω ↦ (H ω p.1.1 p.1.2).re
+    fun p ↦ P.map fun ω ↦ (H ω p.val.1 p.val.2).re
   rcases (isAsymptoticWignerMatrix_def H P c₁ c₂ c₃).mp hW with
     ⟨_, _, _, hherm, hmeas, _, _, _, hrow_H, hlo_H, hhi_H⟩
-  have hm (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) : Measurable fun ω ↦ (H ω p.1.1 p.1.2).re :=
-    Complex.continuous_re.measurable.comp (hmeas p.1.1 p.1.2)
+  have hm (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) : Measurable fun ω ↦ (H ω p.val.1 p.val.2).re :=
+    Complex.continuous_re.measurable.comp (hmeas p.val.1 p.val.2)
   have hν_prob (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) : IsProbabilityMeasure (ν p) :=
     (marginal_moments_of_wigner hW hR p).1
   have hmean (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) : ∫ r, r ∂(ν p) = 0 :=
@@ -1464,11 +1464,11 @@ theorem optimal_local_semicircle_law {c₁ c₂ c₃ ε τ D C_K σ : ℝ}
   have hsub_pi (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) : HasSubgaussianMGF id K (ν p) :=
     { integrable_exp_mul := fun t ↦ by
         change Integrable (fun r : ℝ ↦ Real.exp (t * r))
-          (P.map fun ω ↦ (H ω p.1.1 p.1.2).re)
+          (P.map fun ω ↦ (H ω p.val.1 p.val.2).re)
         rw [integrable_map_measure (hcont t).aestronglyMeasurable (hm p).aemeasurable]
         exact (hsub p).integrable_exp_mul t
       mgf_le := fun t ↦ by
-        change ∫ r : ℝ, Real.exp (t * r) ∂(P.map fun ω ↦ (H ω p.1.1 p.1.2).re) ≤ _
+        change ∫ r : ℝ, Real.exp (t * r) ∂(P.map fun ω ↦ (H ω p.val.1 p.val.2).re) ≤ _
         rw [integral_map (hm p).aemeasurable (hcont t).aestronglyMeasurable]
         exact (hsub p).mgf_le t }
   obtain ⟨Ω_pi, hΩ_meas, hΩ_prob, hΩ_law⟩ := @hN₀ N hN ν hν_prob K hsub_pi hmean

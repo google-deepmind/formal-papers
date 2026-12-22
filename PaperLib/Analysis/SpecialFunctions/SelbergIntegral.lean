@@ -47,6 +47,11 @@ to product-measure Beta factorization.
   integrability and Gamma-product evaluation of Selberg's integral on $[0, 1]^M$.
 * `Real.selberg_integral_two_one_one_one`, `Real.selberg_integral_three_one_one_one`,
   `Real.not_integrableOn_selberg_Icc_of_nonpos_left`: concrete witnesses and endpoint sharpness.
+
+## References
+
+* Christopher D. Sinclair, Jonathan M. Wells, *Hyperpfaffian Correlations for Beta-Ensembles:
+  Beta an Even Square Integer*, arXiv:2509.05487 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -428,7 +433,7 @@ private noncomputable def andersonJacMatrix {n : ℕ} (a : Fin (n + 1) → ℝ)
 private lemma hasFDerivAt_andersonMap {n : ℕ} {a : Fin (n + 1) → ℝ} (ha : StrictMono a)
     {y : Fin n → ℝ} (hy : y ∈ dixonInterlacingBox a) :
     HasFDerivAt (andersonMap a)
-      (LinearMap.toContinuousLinearMap (Matrix.toLin' (andersonJacMatrix a y))) y := by
+      (LinearMap.toContinuousLinearMap (andersonJacMatrix a y).mulVecLin) y := by
   let proj : Fin n → ((Fin n → ℝ) →L[ℝ] ℝ) := fun i ↦ ContinuousLinearMap.proj i
   have hcoord : ∀ j : Fin n, HasFDerivAt (fun z : Fin n → ℝ ↦ andersonMap a z j)
       (∑ i : Fin n, (andersonJacMatrix a y j i) • proj i) y := fun j ↦ by
@@ -476,7 +481,7 @@ private lemma hasFDerivAt_andersonMap {n : ℕ} {a : Fin (n + 1) → ℝ} (ha : 
     have hsub2 : y i - a (Fin.last n) ≠ 0 := sub_ne_zero.mpr (by intro h; apply hβ; linarith)
     field_simp [hα, hβ, hsub1, hsub2]; ring
   refine (hasFDerivAt_pi.mpr hcoord).congr_fderiv ?_
-  ext v j; simp [proj, Matrix.toLin'_apply, Matrix.mulVec, dotProduct]
+  ext v j; simp [proj, Matrix.mulVec, dotProduct]
 
 private lemma prod_rpow_of_nonneg {ι : Type*} (s : Finset ι) {f : ι → ℝ}
     (hf : ∀ i ∈ s, 0 ≤ f i) (p : ℝ) : (∏ i ∈ s, f i) ^ p = ∏ i ∈ s, f i ^ p := by
@@ -682,13 +687,13 @@ theorem dixon_lintegral {n : ℕ} {a s : Fin (n + 1) → ℝ}
     rpow_pos_of_pos (sub_pos.mpr (ha (Finset.mem_Ioi.mp hl))) _
   have hrhs_congr : ∫⁻ y in dixonInterlacingBox a,
       ENNReal.ofReal
-          |(LinearMap.toContinuousLinearMap (Matrix.toLin' (andersonJacMatrix a y))).det| *
+          |(LinearMap.toContinuousLinearMap (andersonJacMatrix a y).mulVecLin).det| *
         ENNReal.ofReal (simplexBetaIntegrand s (andersonMap a y)) =
       ENNReal.ofReal V⁻¹ *
         ∫⁻ y in dixonInterlacingBox a, ENNReal.ofReal (dixonIntegrand a s y) := by
     rw [← lintegral_const_mul _ ((measurable_dixonIntegrand a s).ennreal_ofReal)]
     refine setLIntegral_congr_fun hs_box fun y hy ↦ ?_
-    rw [LinearMap.det_toContinuousLinearMap, LinearMap.det_toLin' (andersonJacMatrix a y),
+    rw [LinearMap.det_toContinuousLinearMap, Matrix.det_mulVecLin (andersonJacMatrix a y),
       ← ENNReal.ofReal_mul (abs_nonneg _), pullback_simplexBetaIntegrand_eq ha hy,
       div_eq_inv_mul, ENNReal.ofReal_mul (inv_nonneg.mpr hV_pos.le)]
   rw [hlhs_eval, hrhs_congr] at hcov

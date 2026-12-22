@@ -151,7 +151,7 @@ theorem regularPolyParam_mem_regularPolygon (n : ℕ) [NeZero n] (i : Fin n) (t 
   have hconv : Convex ℝ (regularPolygon n) := convex_convexHull ℝ _
   exact hconv (regularPolyVertex_mem_regularPolygon n i)
     (regularPolyVertex_mem_regularPolygon n (i + 1))
-    (sub_nonneg.mpr t.2.2) t.2.1 (sub_add_cancel 1 (t : ℝ))
+    (sub_nonneg.mpr t.property.2) t.property.1 (sub_add_cancel 1 (t : ℝ))
 
 theorem continuous_regularPolyParam (n : ℕ) [NeZero n] (i : Fin n) :
     Continuous (regularPolyParam n i) := by
@@ -165,8 +165,8 @@ theorem isCompact_regularPolygon (n : ℕ) : IsCompact (regularPolygon n) :=
 side `commPair g i` at `1 - t` (reversing boundary orientation). -/
 def commPolygonRel (g : ℕ) [NeZero g] (x y : regularPolygon (4 * g)) : Prop :=
   ∃ (i : Fin (4 * g)) (t : I),
-    x.1 = regularPolyParam (4 * g) i t ∧
-    y.1 = regularPolyParam (4 * g) (commPair g i) (unitInterval.symm t)
+    x.val = regularPolyParam (4 * g) i t ∧
+    y.val = regularPolyParam (4 * g) (commPair g i) (unitInterval.symm t)
 
 /-- The commutator side-pairing equivalence relation on the regular `4g`-gon. -/
 def commPolygonSetoid (g : ℕ) [NeZero g] : Setoid (regularPolygon (4 * g)) :=

@@ -2,9 +2,12 @@ module
 
 public import PaperLib.CategoryTheory.InfinityCategory.OppositeDuality.Basic
 public import Mathlib.AlgebraicTopology.SimplicialSet.CoherentIso
+public import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn.Basic
+public import TauCeti.AlgebraicTopology.Quasicategory.Slice
 public import TauCeti.AlgebraicTopology.SimplicialSet.Coslice
 
-import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn
+import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn.Parametrized
+import TauCeti.AlgebraicTopology.SimplicialSet.Horn
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Groupoid
 import TauCeti.CategoryTheory.Codiscrete
 
@@ -12,42 +15,33 @@ import TauCeti.CategoryTheory.Codiscrete
 # Left Fibrations, Coslices of Quasicategories, and Joyal's Special Final Outer Horn Theorem
 
 Building on the horn-reversal and opposite-duality foundation in
-`PaperLib.CategoryTheory.InfinityCategory.OppositeDuality.Basic`, this module develops the dual
-theory of left fibrations, coslices of quasicategories, and special final outer horns:
+`PaperLib.CategoryTheory.InfinityCategory.OppositeDuality.Basic` and the upstream `TauCeti`
+slice/coslice and outer-horn modules, this module develops additional opposite-duality results for
+left fibrations, coslices of quasicategories, and special final outer horns:
 
-1. **Left fibrations and coslices of quasicategories**: left fibrations from quasicategories
-   reflect equivalences (`SSet.Edge.isEquivalence_map_iff_of_leftFibration`) and lift equivalences
-   with prescribed target (`SSet.LeftFibration.hasLift_of_isEquivalence`). For a quasicategory `C`
-   and diagram `p : K ⟶ C`, the coslice projection `SSet.coslice.π p` and restriction along any
-   monomorphism `j : L ⟶ K` are left fibrations (`SSet.coslice.leftFibration_π`,
-   `SSet.coslice.leftFibration_map`), and `SSet.coslice p` is a quasicategory
-   (`SSet.coslice.quasicategory`).
-2. **Joyal's theorem on special final outer horns**: in a quasicategory `C`, every final outer horn
-   `Λ[n + 2, Fin.last (n + 2)] ⟶ C` whose final edge `(n + 1) → (n + 2)` is an equivalence admits
-   a filler (`SSet.Quasicategory.hornFilling_last`), and an edge of `C` is an equivalence if and
-   only if all such final outer horns with that final edge admit fillers
-   (`SSet.Edge.isEquivalence_iff_hornFilling_last`). Nontrivial witnesses on `Δ[1]` and
-   `coherentIso` demonstrate both non-vacuity and sharpness of the equivalence hypothesis as well
-   as strict separation between left and right fibrations.
+1. **Left fibrations and coslices of quasicategories**: horn-lifting forms for left fibrations
+   (`SSet.Edge.exists_compStruct_of_hasLiftingProperty_horn₂₀`,
+   `SSet.Edge.exists_edge_of_hasLiftingProperty_horn₁₀`) and lifting equivalences with prescribed
+   target (`SSet.LeftFibration.hasLift_of_isEquivalence`), together with the natural
+   opposite-duality identification `SSet.coslice.opCosliceToSlice` and `SSet.slice.mapIso`.
+2. **Sharpness and separating witnesses**: nontrivial witnesses on `Δ[1]` and `coherentIso`
+   demonstrating non-vacuity and sharpness of the equivalence hypothesis in
+   `SSet.Quasicategory.hornFilling_last` as well as strict separation between left and right
+   fibrations.
 
 ## Main declarations
 
 - `SSet.Edge.exists_compStruct_of_hasLiftingProperty_horn₂₀`,
   `SSet.Edge.exists_edge_of_hasLiftingProperty_horn₁₀`,
-  `SSet.Edge.isEquivalence_map_iff_of_leftFibration`,
-  `SSet.LeftFibration.hasLift_of_isEquivalence`: horn-lifting forms, reflection, and
-  target-prescribed lifting of equivalences along left fibrations.
+  `SSet.LeftFibration.hasLift_of_isEquivalence`: horn-lifting forms and target-prescribed lifting of
+  equivalences along left fibrations.
 - `SSet.join.yonedaEquiv_stdSimplexIso_inv_map_hom`: explicit vertex formula for `join.map`
   conjugated by `SSet.join.stdSimplexIso`.
-- `SSet.slice.mapIso`, `SSet.slice.hasLiftingProperty_map_horn_ι`,
-  `SSet.coslice.opCosliceToSlice`, `SSet.coslice.isIso_opCosliceToSlice`,
+- `SSet.slice.mapIso`, `SSet.coslice.opCosliceToSlice`, `SSet.coslice.isIso_opCosliceToSlice`,
   `SSet.coslice.opCosliceToSlice_map`, `SSet.coslice.hasLiftingProperty_horn_ι_π`,
-  `SSet.coslice.leftFibration_π`, `SSet.coslice.quasicategory`,
-  `SSet.coslice.leftFibration_map`, `SSet.coslice.hasLift_of_isEquivalence`: natural
-  opposite-duality identification of coslices with opposite slices, slice functoriality on
-  isomorphisms, and left-fibration/quasicategory structure of coslices.
-- `SSet.Quasicategory.hornFilling_last`, `SSet.Edge.isEquivalence_iff_hornFilling_last`: Joyal's
-  special final outer horn theorem and characterization of equivalences.
+  `SSet.coslice.quasicategory_iff`, `SSet.coslice.hasLiftingProperty_horn_ι_map`,
+  `SSet.coslice.hasLift_of_isEquivalence`: natural opposite-duality identification of coslices with
+  opposite slices, slice functoriality on isomorphisms, and lifting properties of coslices.
 - `SSet.stdSimplex.nontrivial_obj_zero`, `SSet.coherentIso.nontrivial_obj_zero`,
   `SSet.stdSimplex.exists_horn₂₂_no_filler`, `SSet.coherentIso.hornFilling_last`,
   `SSet.coslice.not_rightFibration_π_const_one`, `SSet.slice.not_leftFibration_π_const_zero`:
@@ -77,14 +71,17 @@ lemma exists_compStruct_of_hasLiftingProperty_horn₂₀ (q : X ⟶ Y)
     (h₂ : Y.δ 2 s = q.app _ e₀₁.edge) (h₁ : Y.δ 1 s = q.app _ e₀₂.edge) :
     ∃ e₁₂ : Edge x₁ x₂, Nonempty (CompStruct e₀₁ e₁₂ e₀₂) ∧ q.app _ e₁₂.edge = Y.δ 0 s := by
   have : HasLiftingProperty Λ[2, 2].ι (opFunctor.map q) :=
-    (hasLiftingProperty_horn_ι_op_iff q (2 : Fin 3)).2 ‹_›
+    (hasLiftingProperty_horn_ι_opFunctor_map_iff q (2 : Fin 3)).2 ‹_›
   obtain ⟨e', ⟨c'⟩, he'⟩ := exists_compStruct_of_hasLiftingProperty_horn₂₂ (opFunctor.map q)
     (Edge.opEquiv e₀₁) (Edge.opEquiv e₀₂) (Y.opObjEquiv.symm s)
     (by simp [opFunctor_map, h₂]) (by simp [opFunctor_map, h₁])
   refine ⟨Edge.opEquiv.symm e', ⟨CompStruct.opEquiv.symm
     (c'.ofEq (congrArg Edge.edge (Edge.opEquiv.apply_symm_apply e')).symm rfl rfl)⟩, ?_⟩
+  have hedge : (Edge.opEquiv.symm e').edge = X.opObjEquiv e'.edge :=
+    X.opObjEquiv.symm.injective <| by
+      rw [Equiv.symm_apply_apply, ← Edge.opEquiv_edge, Edge.opEquiv.apply_symm_apply]
   apply Y.opObjEquiv.symm.injective
-  simpa [opFunctor_map, op_δ] using he'
+  simpa [hedge, opFunctor_map, op_δ] using he'
 
 /-- If `q : X ⟶ Y` has the right lifting property with respect to `Λ[1, 0] ⟶ Δ[1]`, every edge of
 `Y` starting at the image of a vertex `x` of `X` lifts to an edge of `X` starting at `x`. -/
@@ -92,7 +89,7 @@ lemma exists_edge_of_hasLiftingProperty_horn₁₀ (q : X ⟶ Y) [HasLiftingProp
     (x : X _⦋0⦌) (f : Y _⦋1⦌) (hf : Y.δ 1 f = q.app _ x) :
     ∃ g : X _⦋1⦌, X.δ 1 g = x ∧ q.app _ g = f := by
   have : HasLiftingProperty Λ[1, 1].ι (opFunctor.map q) :=
-    (hasLiftingProperty_horn_ι_op_iff q (1 : Fin 2)).2 ‹_›
+    (hasLiftingProperty_horn_ι_opFunctor_map_iff q (1 : Fin 2)).2 ‹_›
   obtain ⟨g', hg'₀, hg'q⟩ := exists_edge_of_hasLiftingProperty_horn₁₁ (opFunctor.map q)
     (X.opObjEquiv.symm x) (Y.opObjEquiv.symm f)
     (by rw [op_δ, opFunctor_map, Equiv.apply_symm_apply]; exact congrArg Y.opObjEquiv.symm hf)
@@ -101,19 +98,6 @@ lemma exists_edge_of_hasLiftingProperty_horn₁₀ (q : X ⟶ Y) [HasLiftingProp
     simpa [op_δ] using hg'₀
   · apply Y.opObjEquiv.symm.injective
     simpa [opFunctor_map] using hg'q
-
-/-- **Left fibrations reflect equivalences**: for a left fibration `q : X ⟶ Y` whose source `X` is
-a quasicategory, an edge of `X` is an equivalence if and only if its image in `Y` is an
-equivalence. -/
-theorem isEquivalence_map_iff_of_leftFibration [Quasicategory X] (q : X ⟶ Y)
-    [LeftFibration q] (e : Edge x₀ x₁) : (e.map q).IsEquivalence ↔ e.IsEquivalence := by
-  refine (isEquivalence_opEquiv_iff (e.map q)).symm.trans ?_
-  refine (isEquivalence_iff_of_edge_eq
-    (e := Edge.opEquiv (e.map q)) (e' := (Edge.opEquiv e).map (opFunctor.map q))
-    (by rw [Edge.opEquiv_edge, Edge.map_edge, Edge.map_edge, opFunctor_map, Edge.opEquiv_edge,
-      Equiv.apply_symm_apply])).trans ?_
-  exact (isEquivalence_map_iff_of_rightFibration (opFunctor.map q) (Edge.opEquiv e)).trans
-    (isEquivalence_opEquiv_iff e)
 
 end Edge
 
@@ -257,41 +241,6 @@ lemma slice.mapIso_inv {K L C D : SSet.{u}} {p : K ⟶ C} {q : L ⟶ D}
     (slice.mapIso i g h).inv = slice.map i.inv g.inv (by rw [← h]; simp) :=
   (rfl)
 
-/-- For a quasicategory `C`, a simplex `σ : Δ[m] ⟶ C`, and `i < Fin.last m`, the restriction of
-cones `C_{/σ} ⟶ C_{/Λ[m, i].ι ≫ σ}` is a trivial fibration: it has the right lifting property with
-respect to every monomorphism `j : X ⟶ Y`. -/
-theorem slice.hasLiftingProperty_map_horn_ι [Quasicategory C] (hi : i < Fin.last m)
-    (σ : Δ[m] ⟶ C) {X Y : SSet.{u}} (j : X ⟶ Y) [Mono j] :
-    HasLiftingProperty j
-      (slice.map Λ[m, i].ι (𝟙 C) (by simp) : slice σ ⟶ slice (Λ[m, i].ι ≫ σ)) := by
-  suffices (monomorphisms SSet.{u}).rlp
-      (slice.map Λ[m, i].ι (𝟙 C) (by simp) : slice σ ⟶ slice (Λ[m, i].ι ≫ σ)) from
-    this j (monomorphisms.infer_property j)
-  rw [rlp_monomorphisms]
-  rintro _ _ _ ⟨n⟩
-  refine ⟨fun {a b} sq ↦ ?_⟩
-  have hw : join.map ∂Δ[n].ι (𝟙 _) ≫ (slice.homEquiv b).1 =
-      join.map (𝟙 _) Λ[m, i].ι ≫ (slice.homEquiv a).1 := by
-    simpa using (congrArg (fun F ↦ (slice.homEquiv F).1) sq.w).symm
-  have hpush := Subcomplex.unionJoin.isPushout ∂Δ[n] Λ[m, i]
-  have := join.innerAnodyneExtensions_unionJoin_boundary_horn n hi (terminal.from C)
-    (mem_innerFibrations _)
-  have sq' : CommSq (hpush.desc (slice.homEquiv a).1 (slice.homEquiv b).1 hw.symm)
-      ((∂Δ[n] : (Δ[n] : SSet.{u}).Subcomplex).unionJoin Λ[m, i]).ι
-      (terminal.from C) (terminal.from _) :=
-    ⟨Subsingleton.elim _ _⟩
-  have h₁ : join.map ∂Δ[n].ι (𝟙 _) ≫ sq'.lift = (slice.homEquiv a).1 := by
-    rw [← Subcomplex.unionJoin.ι₁_ι, Category.assoc, sq'.fac_left, IsPushout.inl_desc]
-  have h₂ : join.map (𝟙 _) Λ[m, i].ι ≫ sq'.lift = (slice.homEquiv b).1 := by
-    rw [← Subcomplex.unionJoin.ι₂_ι, Category.assoc, sq'.fac_left, IsPushout.inr_desc]
-  refine ⟨⟨⟨slice.homEquiv.symm ⟨sq'.lift, ?_⟩, ?_, ?_⟩⟩⟩
-  · calc join.inr _ _ ≫ sq'.lift = join.inr _ _ ≫ join.map ∂Δ[n].ι (𝟙 _) ≫ sq'.lift := by
-          rw [join.inr_map_assoc, Category.id_comp]
-      _ = σ := by rw [h₁, (slice.homEquiv a).2]
-  · exact slice.hom_ext (by rw [slice.homEquiv_comp_coe, Equiv.apply_symm_apply, h₁])
-  · exact slice.hom_ext (by
-      rw [slice.homEquiv_comp_map_coe, Equiv.apply_symm_apply, Category.comp_id, h₂])
-
 namespace coslice
 
 /-- The canonical comparison morphism `(C_{p/})ᵒᵖ ⟶ Cᵒᵖ_{/pᵒᵖ}` sending the universal cocone
@@ -299,17 +248,17 @@ namespace coslice
 noncomputable def opCosliceToSlice {K C : SSet.{u}} (p : K ⟶ C) :
     opFunctor.obj (coslice p) ⟶ slice (opFunctor.map p) :=
   slice.homEquiv.symm
-    ⟨(join.opIso K (coslice p)).inv ≫ opFunctor.map (homEquiv (𝟙 (coslice p))).1, by
+    ⟨(join.opIso K (coslice p)).inv ≫ opFunctor.map (homEquiv (𝟙 (coslice p))).val, by
       rw [← join.opFunctor_map_inl_comp_opIso_hom_assoc, Iso.hom_inv_id_assoc,
-        ← opFunctor.map_comp, (homEquiv (𝟙 (coslice p))).2]⟩
+        ← opFunctor.map_comp, (homEquiv (𝟙 (coslice p))).property]⟩
 
 /-- Propositional unfolding of `SSet.coslice.opCosliceToSlice`. -/
 lemma opCosliceToSlice_def {K C : SSet.{u}} (p : K ⟶ C) :
     opCosliceToSlice p =
       slice.homEquiv.symm
-        ⟨(join.opIso K (coslice p)).inv ≫ opFunctor.map (homEquiv (𝟙 (coslice p))).1, by
+        ⟨(join.opIso K (coslice p)).inv ≫ opFunctor.map (homEquiv (𝟙 (coslice p))).val, by
           rw [← join.opFunctor_map_inl_comp_opIso_hom_assoc, Iso.hom_inv_id_assoc,
-            ← opFunctor.map_comp, (homEquiv (𝟙 (coslice p))).2]⟩ :=
+            ← opFunctor.map_comp, (homEquiv (𝟙 (coslice p))).property]⟩ :=
   (rfl)
 
 /-- The comparison morphism `(C_{p/})ᵒᵖ ⟶ Cᵒᵖ_{/pᵒᵖ}` intertwines the opposite coslice projection
@@ -326,8 +275,8 @@ lemma opCosliceToSlice_π {K C : SSet.{u}} (p : K ⟶ C) :
 with `SSet.coslice.opCosliceToSlice p` reverses the corresponding join map `K ⋆ Y ⟶ C` along
 `SSet.join.opIso K Y`. -/
 lemma homEquiv_comp_opCosliceToSlice {Y K C : SSet.{u}} (p : K ⟶ C) (F : Y ⟶ coslice p) :
-    (slice.homEquiv (opFunctor.map F ≫ opCosliceToSlice p)).1 =
-      (join.opIso K Y).inv ≫ opFunctor.map (homEquiv F).1 := by
+    (slice.homEquiv (opFunctor.map F ≫ opCosliceToSlice p)).val =
+      (join.opIso K Y).inv ≫ opFunctor.map (homEquiv F).val := by
   dsimp [opCosliceToSlice]
   rw [slice.homEquiv_comp_coe, Equiv.apply_symm_apply, ← cancel_epi (join.opIso K Y).hom,
     Iso.hom_inv_id_assoc, ← CategoryTheory.Functor.map_id opFunctor K,
@@ -347,26 +296,26 @@ instance isIso_opCosliceToSlice {K C : SSet.{u}} (p : K ⟶ C) :
       rw [Functor.map_preimage, Iso.inv_hom_id_app_assoc]
     rw [hg' f₁, hg' f₂] at h ⊢
     rw [Category.assoc, Category.assoc, cancel_epi] at h
-    have h' := congrArg (fun F ↦ (slice.homEquiv F).1) h
+    have h' := congrArg (fun F ↦ (slice.homEquiv F).val) h
     rw [homEquiv_comp_opCosliceToSlice, homEquiv_comp_opCosliceToSlice, cancel_epi] at h'
     rw [hom_ext (opFunctor.map_injective h')]
   · let τ' : join K Y.op ⟶ C :=
       opFunctor.preimage ((join.opIso K Y.op).hom ≫
-        join.map (opFunctorCompOpFunctorIso.hom.app Y) (𝟙 K.op) ≫ (slice.homEquiv g).1)
+        join.map (opFunctorCompOpFunctorIso.hom.app Y) (𝟙 K.op) ≫ (slice.homEquiv g).val)
     have hτ' : join.inl K Y.op ≫ τ' = p := by
       apply opFunctor.map_injective
       dsimp [τ']
       rw [opFunctor.map_comp, Functor.map_preimage, join.opFunctor_map_inl_comp_opIso_hom_assoc,
-        join.inr_map_assoc, Category.id_comp, (slice.homEquiv g).2]
+        join.inr_map_assoc, Category.id_comp, (slice.homEquiv g).property]
     let f' : Y.op ⟶ coslice p := homEquiv.symm ⟨τ', hτ'⟩
     refine ⟨opFunctorCompOpFunctorIso.inv.app Y ≫ opFunctor.map f', slice.hom_ext ?_⟩
     change (slice.homEquiv ((opFunctorCompOpFunctorIso.inv.app Y ≫ opFunctor.map f') ≫
-      opCosliceToSlice p)).1 = (slice.homEquiv g).1
+      opCosliceToSlice p)).val = (slice.homEquiv g).val
     rw [Category.assoc, slice.homEquiv_comp_coe, homEquiv_comp_opCosliceToSlice]
     dsimp [f', τ']
     rw [Equiv.apply_symm_apply, Functor.map_preimage, Iso.inv_hom_id_assoc,
       ← join.map_comp_assoc, Iso.inv_hom_id_app, Category.comp_id]
-    change join.map (𝟙 Y) (𝟙 K.op) ≫ (slice.homEquiv g).1 = (slice.homEquiv g).1
+    change join.map (𝟙 Y) (𝟙 K.op) ≫ (slice.homEquiv g).val = (slice.homEquiv g).val
     rw [join.map_id, Category.id_comp]
 
 /-- The comparison isomorphism `SSet.coslice.opCosliceToSlice` is natural with respect to
@@ -387,32 +336,11 @@ lemma opCosliceToSlice_map {K L C D : SSet.{u}} {p : K ⟶ C} {q : L ⟶ D}
     ← CategoryTheory.Functor.map_id opFunctor (coslice p),
     ← join.opFunctor_map_map_comp_opIso_hom_assoc, Iso.hom_inv_id_assoc]
 
-/-- For a quasicategory `C` and `i < Fin.last m`, the projection `C_{p/} ⟶ C` of a coslice has the
-right lifting property with respect to the left horn inclusion `Λ[m, i] ⟶ Δ[m]`. -/
+/-- The projection `C_{p/} ⟶ C` from the coslice of a quasicategory has the right lifting
+property with respect to the left horn inclusion `Λ[m, i] ⟶ Δ[m]` for `i < Fin.last m`. -/
 theorem hasLiftingProperty_horn_ι_π [Quasicategory C] (p : K ⟶ C) (hi : i < Fin.last m) :
-    HasLiftingProperty Λ[m, i].ι (π p) := by
-  refine ⟨fun {a b} sq ↦ ?_⟩
-  have ha : join.inr K _ ≫ (homEquiv a).1 = Λ[m, i].ι ≫ b := by rw [← comp_π, sq.w]
-  have sq' : CommSq (Subcomplex.isInitialBot.to (slice b)) (⊥ : K.Subcomplex).ι
-      (slice.map Λ[m, i].ι (𝟙 C) (by simp))
-      (slice.homEquiv.symm ⟨(homEquiv a).1, ha⟩) :=
-    ⟨Subcomplex.isInitialBot.hom_ext _ _⟩
-  have := slice.hasLiftingProperty_map_horn_ι hi b (⊥ : K.Subcomplex).ι
-  have h : join.map (𝟙 K) Λ[m, i].ι ≫ (slice.homEquiv sq'.lift).1 = (homEquiv a).1 := by
-    have h := congrArg (fun F ↦ (slice.homEquiv F).1) sq'.fac_right
-    rwa [slice.homEquiv_comp_map_coe, Equiv.apply_symm_apply, Category.comp_id] at h
-  refine ⟨⟨⟨homEquiv.symm ⟨(slice.homEquiv sq'.lift).1, ?_⟩, ?_, ?_⟩⟩⟩
-  · calc join.inl _ _ ≫ (slice.homEquiv sq'.lift).1 =
-          join.inl _ _ ≫ join.map (𝟙 K) Λ[m, i].ι ≫ (slice.homEquiv sq'.lift).1 := by
-          rw [join.inl_map_assoc, Category.id_comp]
-      _ = p := by rw [h, (homEquiv a).2]
-  · exact hom_ext (by rw [homEquiv_comp_coe, Equiv.apply_symm_apply, h])
-  · rw [comp_π, Equiv.apply_symm_apply]
-    exact (slice.homEquiv sq'.lift).2
-
-/-- The projection `C_{p/} ⟶ C` from the coslice of a quasicategory is a left fibration. -/
-instance leftFibration_π [Quasicategory C] (p : K ⟶ C) : LeftFibration (π p) :=
-  (leftFibration_iff_hasLiftingProperty _).2 fun _ _ hn ↦ hasLiftingProperty_horn_ι_π p hn
+    HasLiftingProperty Λ[m, i].ι (π p) :=
+  (leftFibration_iff_hasLiftingProperty (π p)).1 inferInstance i hi
 
 /-- Under `SSet.coslice.opSliceIso`, the coslice `C_{p/}` is a quasicategory if and only if the
 opposite slice `Cᵒᵖ_{/pᵒᵖ}` is a quasicategory. -/
@@ -423,48 +351,13 @@ theorem quasicategory_iff (p : K ⟶ C) :
   exact innerFibrations.arrow_mk_iso_iff
     (Arrow.isoMk (opSliceIso p) (Iso.refl _) (terminalIsTerminal.hom_ext _ _))
 
-/-- The coslice `C_{p/}` of a quasicategory `C` under a diagram `p : K ⟶ C` is a quasicategory,
-transported from `SSet.slice.quasicategory` on `C.op` via `SSet.coslice.opSliceIso`. -/
-instance quasicategory [Quasicategory C] (p : K ⟶ C) : Quasicategory (coslice p) :=
-  (quasicategory_iff p).2 inferInstance
-
 /-- For a quasicategory `C`, a diagram `p : K ⟶ C`, a monomorphism `j : L ⟶ K`, and
 `i < Fin.last m`, the restriction of cocones `C_{p/} ⟶ C_{j ≫ p/}` has the right lifting property
 with respect to `Λ[m, i] ⟶ Δ[m]`. -/
 theorem hasLiftingProperty_horn_ι_map [Quasicategory C] (p : K ⟶ C) (j : L ⟶ K) [Mono j]
     (hi : i < Fin.last m) :
-    HasLiftingProperty Λ[m, i].ι (map j (𝟙 C) (by simp) : coslice p ⟶ coslice (j ≫ p)) := by
-  refine ⟨fun {a b} sq ↦ ?_⟩
-  have ha : join.inr K _ ≫ (homEquiv a).1 = Λ[m, i].ι ≫ join.inr L _ ≫ (homEquiv b).1 := by
-    rw [← comp_π, ← comp_π, ← Category.comp_id (π p), ← map_π (q := j ≫ p) j (𝟙 C) (by simp),
-      reassoc_of% sq.w]
-  have sq' : CommSq (slice.homEquiv.symm ⟨(homEquiv b).1, rfl⟩) j
-      (slice.map Λ[m, i].ι (𝟙 C) (by simp)) (slice.homEquiv.symm ⟨(homEquiv a).1, ha⟩) :=
-    ⟨slice.hom_ext (by
-      have := congrArg (fun F ↦ (homEquiv F).1) sq.w
-      rw [homEquiv_comp_map_coe, homEquiv_comp_coe, Category.comp_id] at this
-      rw [slice.homEquiv_comp_map_coe, slice.homEquiv_comp_coe, Equiv.apply_symm_apply,
-        Equiv.apply_symm_apply, Category.comp_id, this])⟩
-  have := slice.hasLiftingProperty_map_horn_ι hi (join.inr L _ ≫ (homEquiv b).1) j
-  have h₁ : join.map (𝟙 K) Λ[m, i].ι ≫ (slice.homEquiv sq'.lift).1 = (homEquiv a).1 := by
-    have h := congrArg (fun F ↦ (slice.homEquiv F).1) sq'.fac_right
-    rwa [slice.homEquiv_comp_map_coe, Equiv.apply_symm_apply, Category.comp_id] at h
-  have h₂ : join.map j (𝟙 _) ≫ (slice.homEquiv sq'.lift).1 = (homEquiv b).1 := by
-    have h := congrArg (fun F ↦ (slice.homEquiv F).1) sq'.fac_left
-    rwa [slice.homEquiv_comp_coe, Equiv.apply_symm_apply] at h
-  refine ⟨⟨⟨homEquiv.symm ⟨(slice.homEquiv sq'.lift).1, ?_⟩, ?_, ?_⟩⟩⟩
-  · calc join.inl _ _ ≫ (slice.homEquiv sq'.lift).1 =
-          join.inl _ _ ≫ join.map (𝟙 K) Λ[m, i].ι ≫ (slice.homEquiv sq'.lift).1 := by
-          rw [join.inl_map_assoc, Category.id_comp]
-      _ = p := by rw [h₁, (homEquiv a).2]
-  · exact hom_ext (by rw [homEquiv_comp_coe, Equiv.apply_symm_apply, h₁])
-  · exact hom_ext (by rw [homEquiv_comp_map_coe, Equiv.apply_symm_apply, Category.comp_id, h₂])
-
-/-- For a quasicategory `C` and a monomorphism `j : L ⟶ K`, the restriction of cocones
-`C_{p/} ⟶ C_{j ≫ p/}` is a left fibration. -/
-instance leftFibration_map [Quasicategory C] (p : K ⟶ C) (j : L ⟶ K) [Mono j] :
-    LeftFibration (map j (𝟙 C) (by simp) : coslice p ⟶ coslice (j ≫ p)) :=
-  (leftFibration_iff_hasLiftingProperty _).2 fun _ _ hn ↦ hasLiftingProperty_horn_ι_map p j hn
+    HasLiftingProperty Λ[m, i].ι (map j (𝟙 C) (by simp) : coslice p ⟶ coslice (j ≫ p)) :=
+  (leftFibration_iff_hasLiftingProperty _).1 inferInstance i hi
 
 /-- For a quasicategory `C`, a diagram `p : K ⟶ C`, and a monomorphism `j : L ⟶ K`, the
 restriction of cocones `C_{p/} ⟶ C_{j ≫ p/}` lifts, with prescribed target, every edge whose
@@ -481,75 +374,6 @@ theorem hasLift_of_isEquivalence [Quasicategory C] (p : K ⟶ C) (j : L ⟶ K) [
 end coslice
 
 end Coslice
-
-/-! ### Joyal's theorem on special final outer horns -/
-
-section FinalOuterHorn
-
-/-- Equivalence between final outer horns `Λ[n + 2, Fin.last (n + 2)] ⟶ C` in `C` and initial
-outer horns `Λ[n + 2, 0] ⟶ C.op` in `C.op`. -/
-private noncomputable def finalHornOpEquiv (C : SSet.{u}) (n : ℕ) :
-    ((Λ[n + 2, Fin.last (n + 2)] : SSet.{u}) ⟶ C) ≃ ((Λ[n + 2, 0] : SSet.{u}) ⟶ C.op) where
-  toFun σ₀ := (horn.opIsoLast (n + 2)).inv ≫ opFunctor.map σ₀
-  invFun τ₀ := opFunctor.preimage ((horn.opIsoLast (n + 2)).hom ≫ τ₀)
-  left_inv σ₀ := opFunctor.map_injective (by simp)
-  right_inv τ₀ := by simp
-
-private lemma finalHornOpEquiv_edge {C : SSet.{u}} {n : ℕ}
-    (σ₀ : (Λ[n + 2, Fin.last (n + 2)] : SSet.{u}) ⟶ C) :
-    (finalHornOpEquiv C n σ₀).app (op ⦋1⦌)
-      (horn.edge (n + 2) 0 0 1 (Fin.zero_le _) (by simp)) =
-      C.opObjEquiv.symm (σ₀.app (op ⦋1⦌) (horn.edge (n + 2) (Fin.last (n + 2))
-        (Fin.castSucc (Fin.last (n + 1))) (Fin.last (n + 2)) (Fin.le_last _) (by simp))) := by
-  dsimp [finalHornOpEquiv]
-  rw [horn.opIsoLast_inv_app_edge (n + 2) 0 1 (Fin.zero_le _) (by simp)
-      (by
-        have h0 : (0 : Fin (n + 3)).rev = Fin.last (n + 2) := rfl
-        have h1 : (1 : Fin (n + 3)).rev = (Fin.last (n + 1)).castSucc := rfl
-        rw [h0, h1]
-        simp),
-    opFunctor_map, Equiv.apply_symm_apply]
-  rfl
-
-private lemma exists_extension_finalHornOpEquiv_iff {C : SSet.{u}} {n : ℕ}
-    (σ₀ : (Λ[n + 2, Fin.last (n + 2)] : SSet.{u}) ⟶ C) :
-    (∃ σ : Δ[n + 2] ⟶ C, σ₀ = Λ[n + 2, Fin.last (n + 2)].ι ≫ σ) ↔
-      ∃ τ : Δ[n + 2] ⟶ C.op, finalHornOpEquiv C n σ₀ = Λ[n + 2, 0].ι ≫ τ :=
-  horn.exists_extension_last_iff_op σ₀
-
-/-- **Joyal's theorem on special final outer horns**: in a quasicategory `C`, every final outer
-horn `Λ[n + 2, Fin.last (n + 2)] ⟶ C` whose final edge `(n + 1) → (n + 2)` is an equivalence
-admits a filler `Δ[n + 2] ⟶ C`. -/
-theorem Quasicategory.hornFilling_last {C : SSet.{u}} [Quasicategory C] {n : ℕ}
-    (σ₀ : (Λ[n + 2, Fin.last (n + 2)] : SSet) ⟶ C)
-    (h : (Edge.mk' (σ₀.app _ (horn.edge (n + 2) (Fin.last (n + 2))
-      (Fin.castSucc (Fin.last (n + 1))) (Fin.last (n + 2))
-      (Fin.le_last _) (by simp)))).IsEquivalence) :
-    ∃ σ : Δ[n + 2] ⟶ C, σ₀ = Λ[n + 2, Fin.last (n + 2)].ι ≫ σ := by
-  rw [exists_extension_finalHornOpEquiv_iff]
-  refine Quasicategory.hornFilling_zero _ ?_
-  exact ((Edge.isEquivalence_iff_of_edge_eq
-    (e := Edge.mk' ((finalHornOpEquiv C n σ₀).app _ _))
-    (e' := Edge.mk' (C.opObjEquiv.symm _)) (finalHornOpEquiv_edge σ₀)).trans
-    (Edge.isEquivalence_mk'_opObjEquiv_symm_iff _)).2 h
-
-/-- **Joyal's characterization of equivalences by special final outer horns**: in a quasicategory
-`C`, an edge `e : x ⟶ y` is an equivalence if and only if every final outer horn
-`Λ[n + 2, Fin.last (n + 2)] ⟶ C` whose final edge `(n + 1) → (n + 2)` equals `e.edge` can be
-filled. -/
-theorem Edge.isEquivalence_iff_hornFilling_last {C : SSet.{u}} [Quasicategory C]
-    {x y : C _⦋0⦌} (e : Edge x y) :
-    e.IsEquivalence ↔ ∀ (n : ℕ) (σ₀ : (Λ[n + 2, Fin.last (n + 2)] : SSet) ⟶ C),
-      σ₀.app _ (horn.edge (n + 2) (Fin.last (n + 2))
-        (Fin.castSucc (Fin.last (n + 1))) (Fin.last (n + 2))
-        (Fin.le_last _) (by simp)) = e.edge →
-          ∃ σ : Δ[n + 2] ⟶ C, σ₀ = Λ[n + 2, Fin.last (n + 2)].ι ≫ σ := by
-  rw [← Edge.isEquivalence_opEquiv_iff e, Edge.isEquivalence_iff_hornFilling_zero]
-  refine forall_congr' fun n ↦ ((finalHornOpEquiv C n).forall_congr fun σ₀ ↦ ?_).symm
-  rw [finalHornOpEquiv_edge, Edge.opEquiv_edge, C.opObjEquiv.symm.injective.eq_iff,
-    exists_extension_finalHornOpEquiv_iff]
-
-end FinalOuterHorn
 
 /-! ### Non-vacuity and separating witnesses on nontrivial carriers -/
 
@@ -655,7 +479,7 @@ theorem coslice.not_rightFibration_π_const_one :
       rw [hc₁]
       exact stdSimplex.ext _ _ fun i ↦ by fin_cases i; rfl)
   let c₀ : (coslice p) _⦋0⦌ := (coslice p).δ 1 g
-  have hc₀ : join.inr Δ[0] Δ[0] ≫ (coslice.objEquiv c₀).1 = SSet.const v₀ := by
+  have hc₀ : join.inr Δ[0] Δ[0] ≫ (coslice.objEquiv c₀).val = SSet.const v₀ := by
     have hπ : (coslice.π p).app _ c₀ = v₀ := by
       rw [show (coslice.π p).app _ c₀ = (Δ[1] : SSet.{u}).δ 1 ((coslice.π p).app _ g) from
         δ_naturality_apply (coslice.π p) 1 g, hg]
@@ -663,7 +487,7 @@ theorem coslice.not_rightFibration_π_const_one :
     apply yonedaEquiv.injective
     rw [← coslice.π_app, hπ, yonedaEquiv_const]
   have hne : Nonempty (Edge v₁ v₀) :=
-    ⟨join.coneEdgeEquiv v₀ v₁ ⟨(coslice.objEquiv c₀).1, (coslice.objEquiv c₀).2, hc₀⟩⟩
+    ⟨join.coneEdgeEquiv v₀ v₁ ⟨(coslice.objEquiv c₀).val, (coslice.objEquiv c₀).property, hc₀⟩⟩
   rw [stdSimplex.nonempty_edge_iff] at hne
   exact absurd hne (by decide)
 
@@ -687,7 +511,7 @@ theorem slice.not_leftFibration_π_const_zero :
       rw [hc₀]
       exact stdSimplex.ext _ _ fun i ↦ by fin_cases i; rfl)
   let c₁ : (slice q) _⦋0⦌ := (slice q).δ 0 g
-  have hc₁ : join.inl Δ[0] Δ[0] ≫ (slice.objEquiv c₁).1 = SSet.const v₁ := by
+  have hc₁ : join.inl Δ[0] Δ[0] ≫ (slice.objEquiv c₁).val = SSet.const v₁ := by
     have hπ : (slice.π q).app _ c₁ = v₁ := by
       rw [show (slice.π q).app _ c₁ = (Δ[1] : SSet.{u}).δ 0 ((slice.π q).app _ g) from
         δ_naturality_apply (slice.π q) 0 g, hg]
@@ -695,7 +519,7 @@ theorem slice.not_leftFibration_π_const_zero :
     apply yonedaEquiv.injective
     rw [← slice.π_app, hπ, yonedaEquiv_const]
   have hne : Nonempty (Edge v₁ v₀) :=
-    ⟨join.coneEdgeEquiv v₀ v₁ ⟨(slice.objEquiv c₁).1, hc₁, (slice.objEquiv c₁).2⟩⟩
+    ⟨join.coneEdgeEquiv v₀ v₁ ⟨(slice.objEquiv c₁).val, hc₁, (slice.objEquiv c₁).property⟩⟩
   rw [stdSimplex.nonempty_edge_iff] at hne
   exact absurd hne (by decide)
 

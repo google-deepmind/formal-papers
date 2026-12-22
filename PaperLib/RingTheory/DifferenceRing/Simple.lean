@@ -459,7 +459,7 @@ theorem isField_eqLocus (h : σ.IsSimpleDifferenceRing) :
   mul_comm := mul_comm
   mul_inv_cancel {a} ha := by
     have ha0 : (a : R) ≠ 0 := fun h0 ↦ ha (Subtype.ext h0)
-    have ha_eq : σ (a : R) = (a : R) := a.2
+    have ha_eq : σ (a : R) = (a : R) := a.property
     obtain ⟨u, hcu, hσu⟩ := h.exists_mul_eq_one_of_eq ha_eq ha0
     exact ⟨⟨u, hσu⟩, Subtype.ext hcu⟩
 

@@ -52,6 +52,11 @@ and compute the edge and co-tree counts of spanning forests.
   `Graph.exists_isSpanningForest`, `Graph.connected_iff_exists_isSpanningTree`,
   `Graph.IsSpanningForest.ncard_sdiff_edgeSet_eq_cyclomaticNumber`: forest-restriction helpers,
   Zorn spanning forests, spanning trees, and co-tree rank.
+
+## References
+
+* Shuchi Chawla, Kira Goldner, Anna R. Karlin, J. Benjamin Miller, *Non-Adaptive Matroid Prophet
+  Inequalities*, arXiv:2011.09406 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -207,8 +212,8 @@ theorem IsSpanningForest.componentCount_eq (h : F.IsSpanningForest G) :
     rw [toSimpleGraph_connectedComponentMk_eq_iff, h.reachable_iff]
     exact (map_toSimpleGraphHomOfLE_connectedComponentMk_eq_map_iff hle).mp hCD
   · induction C using SimpleGraph.ConnectedComponent.ind with | h z => ?_
-    exact ⟨F.toSimpleGraph.connectedComponentMk ⟨z.1, h.vertexSet_eq.symm ▸ z.2⟩,
-      (map_toSimpleGraphHomOfLE_connectedComponentMk_eq_iff hle).mpr (Reachable.refl z.2)⟩
+    exact ⟨F.toSimpleGraph.connectedComponentMk ⟨z.val, h.vertexSet_eq.symm ▸ z.property⟩,
+      (map_toSimpleGraphHomOfLE_connectedComponentMk_eq_iff hle).mpr (Reachable.refl z.property)⟩
 
 /-- A spanning forest of `G` is connected if and only if `G` is connected. -/
 theorem IsSpanningForest.connected_iff (h : F.IsSpanningForest G) : F.Connected ↔ G.Connected := by
@@ -423,10 +428,10 @@ variable {G : Graph α β} {H : Graph α' β'}
 theorem Iso.connected (f : Iso G H) (hG : G.Connected) : H.Connected := by
   rw [connected_iff_forall_reachable]
   obtain ⟨x₀, hx₀⟩ := hG.nonempty
-  refine ⟨⟨(f.vertexEquiv ⟨x₀, hx₀⟩).1, (f.vertexEquiv ⟨x₀, hx₀⟩).2⟩, fun x y hx hy ↦ ?_⟩
+  refine ⟨⟨(f.vertexEquiv ⟨x₀, hx₀⟩).val, (f.vertexEquiv ⟨x₀, hx₀⟩).property⟩, fun x y hx hy ↦ ?_⟩
   let x' : V(G) := f.vertexEquiv.symm ⟨x, hx⟩
   let y' : V(G) := f.vertexEquiv.symm ⟨y, hy⟩
-  simpa [x', y'] using (f.reachable_iff x' y').mpr (hG.reachable x'.2 y'.2)
+  simpa [x', y'] using (f.reachable_iff x' y').mpr (hG.reachable x'.property y'.property)
 
 /-- Being a tree is invariant under multigraph isomorphism. -/
 theorem Iso.isTree_iff (f : Iso G H) : G.IsTree ↔ H.IsTree :=

@@ -1,18 +1,20 @@
 module
 
+public import PaperLib.Geometry.SubRiemannian.ChowRashevsky
 public import Mathlib.Analysis.Calculus.VectorField
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.ODE.GlobalSolution
 
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.ContinuousMap.Compact
 import TauCeti.Analysis.Calculus.ParametricPullback
 import TauCeti.Analysis.ODE.InitialCondition
+import TauCeti.Geometry.Manifold.IntegralCurve.Maximal
+import TauCeti.Geometry.Manifold.VectorField.LieBracket
 
 /-!
 # Euclidean Orbit Theorem, Chow–Rashevskii Reachability, and Constant-Speed Steering
@@ -46,6 +48,11 @@ benchmarks.
 - `VectorField.heisenbergControlField`, `VectorField.isLieBracketGenerating_heisenbergControlField`,
   `VectorField.planarRankOneField`, `VectorField.not_isLieBracketGenerating_planarRankOneField`,
   `VectorField.not_exists_pos_norm_control_fin_zero`: Heisenberg and sharpness witnesses.
+
+## References
+
+* Clara Leparoux, Riccardo Bonalli, Bruno Hérissé, Frédéric Jean, *Statistical Linearization for
+  Robust Motion Planning*, arXiv:2303.01288 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -262,20 +269,44 @@ theorem IsLieBracketGenerating.nonempty_index [Nontrivial E] {f : ι → E → E
     ext w; simp [hrange, not_inLieClosure_empty]
   have h0 := hf 0; rw [lieAlgebraSpanAt_def, hset, Submodule.span_empty] at h0
   exact bot_ne_top h0
+
+section
+open scoped Manifold
+
+private theorem mlieBracket_model_space (V W : E → E) :
+    let V' : Π x : E, TangentSpace 𝓘(ℝ, E) x := V
+    let W' : Π x : E, TangentSpace 𝓘(ℝ, E) x := W
+    VectorField.mlieBracket 𝓘(ℝ, E) V' W' = VectorField.lieBracket ℝ V W :=
+  VectorField.mlieBracket_eq_lieBracket
+
+/-- Every vector field in `VectorField.InLieClosure S` belongs to the manifold Lie-bracket closure
+`Manifold.InBracketClosure 𝓘(ℝ, E) S`. -/
+theorem InLieClosure.inBracketClosure {S : Set (E → E)} {W : E → E} (hW : InLieClosure S W) :
+    Manifold.InBracketClosure 𝓘(ℝ, E) S W := by
+  induction hW with
+  | base hV => exact .of_mem hV
+  | bracket _ _ ihU ihV => rw [← mlieBracket_model_space]; exact .bracket ihU ihV
+
+/-- A Lie-bracket-generating family `f` on `E` satisfies `Manifold.IsBracketGeneratingFamily`
+for `Set.range f` on the model manifold `𝓘(ℝ, E)`. -/
+theorem IsLieBracketGenerating.isBracketGeneratingFamily {f : ι → E → E}
+    (hf : IsLieBracketGenerating f) :
+    Manifold.IsBracketGeneratingFamily 𝓘(ℝ, E) (Set.range f) := by
+  intro q
+  refine top_unique fun (w : E) _ ↦ ?_
+  have hw : w ∈ lieAlgebraSpanAt f q := by rw [hf q]; exact Submodule.mem_top
+  let ℱ : Set (Π x : E, TangentSpace 𝓘(ℝ, E) x) := Set.range f
+  have hsub : {v : E | ∃ W, InLieClosure (Set.range f) W ∧ W q = v} ⊆
+      {v : E | ∃ W, Manifold.InBracketClosure 𝓘(ℝ, E) ℱ W ∧ W q = v} :=
+    fun _ ⟨W, hW, hWq⟩ ↦ ⟨W, hW.inBracketClosure, hWq⟩
+  exact Submodule.span_mono hsub hw
+end
 end LieClosure
 
 /-! ### 2. Global diffeomorphism flows, finite flow words, and reachable orbits -/
 
 section GlobalFlows
-variable {ι E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-/-- A differentiable vector field on `E` with uniformly bounded Fréchet derivative norm is globally
-Lipschitz. -/
-theorem lipschitzWith_of_fderiv_norm_le {v : E → E} {L : ℝ}
-    (hv_diff : Differentiable ℝ v) (hL : 0 ≤ L) (hv_bound : ∀ x : E, ‖fderiv ℝ v x‖ ≤ L) :
-    LipschitzWith (Real.toNNReal L) v :=
-  lipschitzWith_of_nnNorm_fderiv_le hv_diff fun x ↦ by
-    rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal L hL]; exact hv_bound x
-variable [CompleteSpace E]
+variable {ι E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
 /-- Global flow `vectorFieldFlow v t x` of `v : E → E` at time `t` from `x`, coinciding with
 `ODE.globalSolution` whenever `v` is globally Lipschitz and defaulting to `x` otherwise. -/
@@ -353,20 +384,9 @@ theorem continuous_vectorFieldFlow_apply {v : E → E} {K : ℝ≥0} (hv : Lipsc
 `E ≃L[ℝ] E`, with inverse `fderiv ℝ (vectorFieldFlow v (-t)) (vectorFieldFlow v t x)`. -/
 def vectorFieldFlowFDerivEquiv {v : E → E} {K : ℝ≥0} (hv : LipschitzWith K v)
     (hvs : ContDiff ℝ ∞ v) (t : ℝ) (x : E) : E ≃L[ℝ] E :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (fderiv ℝ (vectorFieldFlow v t) x) (fderiv ℝ (vectorFieldFlow v (-t)) (vectorFieldFlow v t x))
-    (fun w ↦ by
-      have hd₁ : DifferentiableAt ℝ (vectorFieldFlow v t) x :=
-        ((contDiff_vectorFieldFlow_apply hv hvs t).contDiffAt (x := x)).differentiableAt (by simp)
-      have hd₂ : DifferentiableAt ℝ (vectorFieldFlow v (-t)) (vectorFieldFlow v t x) :=
-        ((contDiff_vectorFieldFlow_apply hv hvs (-t)).contDiffAt
-          (x := vectorFieldFlow v t x)).differentiableAt (by simp)
-      have hcomp := hd₂.hasFDerivAt.comp x hd₁.hasFDerivAt
-      have hid : vectorFieldFlow v (-t) ∘ vectorFieldFlow v t = fun z ↦ z :=
-        funext fun z ↦ vectorFieldFlow_neg_apply_self hv t z
-      rw [hid] at hcomp
-      exact congrArg (fun L : E →L[ℝ] E ↦ L w) (hcomp.unique (hasFDerivAt_id x)))
-    (fun w ↦ by
+    (by
       set y := vectorFieldFlow v t x
       have hy : vectorFieldFlow v (-t) y = x := vectorFieldFlow_neg_apply_self hv t x
       have hd₁ : DifferentiableAt ℝ (vectorFieldFlow v (-t)) y :=
@@ -380,7 +400,18 @@ def vectorFieldFlowFDerivEquiv {v : E → E} {K : ℝ≥0} (hv : LipschitzWith K
       have hid : vectorFieldFlow v t ∘ vectorFieldFlow v (-t) = fun z ↦ z :=
         funext fun z ↦ vectorFieldFlow_apply_neg_self hv t z
       rw [hid, hy] at hcomp
-      exact congrArg (fun L : E →L[ℝ] E ↦ L w) (hcomp.unique (hasFDerivAt_id y)))
+      exact hcomp.unique (hasFDerivAt_id y))
+    (by
+      have hd₁ : DifferentiableAt ℝ (vectorFieldFlow v t) x :=
+        ((contDiff_vectorFieldFlow_apply hv hvs t).contDiffAt (x := x)).differentiableAt (by simp)
+      have hd₂ : DifferentiableAt ℝ (vectorFieldFlow v (-t)) (vectorFieldFlow v t x) :=
+        ((contDiff_vectorFieldFlow_apply hv hvs (-t)).contDiffAt
+          (x := vectorFieldFlow v t x)).differentiableAt (by simp)
+      have hcomp := hd₂.hasFDerivAt.comp x hd₁.hasFDerivAt
+      have hid : vectorFieldFlow v (-t) ∘ vectorFieldFlow v t = fun z ↦ z :=
+        funext fun z ↦ vectorFieldFlow_neg_apply_self hv t z
+      rw [hid] at hcomp
+      exact hcomp.unique (hasFDerivAt_id x))
 /-- Forward coercion of `vectorFieldFlowFDerivEquiv` is `fderiv ℝ (vectorFieldFlow v t) x`. -/
 @[simp] theorem coe_vectorFieldFlowFDerivEquiv {v : E → E} {K : ℝ≥0} (hv : LipschitzWith K v)
     (hvs : ContDiff ℝ ∞ v) (t : ℝ) (x : E) :
@@ -514,190 +545,104 @@ end GlobalFlows
 /-! ### 3. Sussmann orbit openness and global Chow–Rashevskii reachability -/
 
 section OrbitAndChowRashevskii
+open scoped Manifold
+
+private lemma isMIntegralCurve_vectorFieldFlow {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {v : E → E} {K : ℝ≥0} (hv : LipschitzWith K v) (x : E) :
+    IsMIntegralCurve (I := 𝓘(ℝ, E)) (fun t ↦ vectorFieldFlow v t x)
+      (v : Π y : E, TangentSpace 𝓘(ℝ, E) y) := by
+  intro t
+  exact (hasDerivAt_vectorFieldFlow hv x t).hasFDerivAt.hasMFDerivAt
+
+private lemma mem_flowDomain_of_lipschitzWith {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {v : E → E} {K : ℝ≥0} (hv : LipschitzWith K v)
+    (t : ℝ) (x : E) :
+    let v' : Π y : E, TangentSpace 𝓘(ℝ, E) y := v
+    (t, x) ∈ TauCeti.flowDomain (I := 𝓘(ℝ, E)) v' := by
+  intro v'
+  rw [TauCeti.mem_flowDomain (v := v'),
+    (isMIntegralCurve_vectorFieldFlow hv x).maximalIntegralCurveInterval_eq_univ
+      (vectorFieldFlow_zero v x)]
+  exact Set.mem_univ t
+
+private lemma flowOf_eq_vectorFieldFlow {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {v : E → E} {K : ℝ≥0} (hv : LipschitzWith K v)
+    (hvs : ContDiff ℝ ∞ v) (t : ℝ) (x : E) :
+    TauCeti.flowOf (I := 𝓘(ℝ, E)) (v : Π y : E, TangentSpace 𝓘(ℝ, E) y) t x =
+      vectorFieldFlow v t x := by
+  let v' : Π y : E, TangentSpace 𝓘(ℝ, E) y := v
+  have hv1 : CMDiff 1 (T% v') :=
+    ((contMDiff_vectorSpace_iff_contDiff (n := ∞) (V := v')).2 hvs).of_le (by simp)
+  simpa [v', vectorFieldFlow_zero] using
+    TauCeti.flowOf_eq_of_isMIntegralCurve (I := 𝓘(ℝ, E)) hv1
+      (isMIntegralCurve_vectorFieldFlow hv x) t
+
+/-- For `C^∞`, globally Lipschitz generators `f`, the Euclidean `controlOrbit f x₀` coincides
+with the manifold `Manifold.flowOrbit 𝓘(ℝ, E) (Set.range f) x₀`. -/
+theorem controlOrbit_eq_flowOrbit {ι E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {f : ι → E → E}
+    (hf_smooth : ∀ i, ContDiff ℝ ∞ (f i)) (hf_lip : ∀ i, ∃ K : ℝ≥0, LipschitzWith K (f i))
+    (x₀ : E) : controlOrbit f x₀ = Manifold.flowOrbit 𝓘(ℝ, E) (Set.range f) x₀ := by
+  ext y
+  rw [mem_controlOrbit_iff, Manifold.mem_flowOrbit]
+  constructor
+  · rintro ⟨m, idx, t, rfl⟩
+    induction m with
+    | zero => exact Manifold.FlowReachable.refl x₀
+    | succ m ih =>
+      obtain ⟨K, hK⟩ := hf_lip (idx 0)
+      have hf0 : (f (idx 0) : Π z : E, TangentSpace 𝓘(ℝ, E) z) ∈
+          (Set.range f : Set (Π z : E, TangentSpace 𝓘(ℝ, E) z)) := ⟨idx 0, rfl⟩
+      have hstep := Manifold.FlowReachable.single (I := 𝓘(ℝ, E)) hf0
+        (mem_flowDomain_of_lipschitzWith hK (t 0) (flowWord f m (idx ∘ Fin.succ) (t ∘ Fin.succ) x₀))
+      rw [flowOf_eq_vectorFieldFlow hK (hf_smooth (idx 0))] at hstep
+      exact (ih (idx ∘ Fin.succ) (t ∘ Fin.succ)).trans hstep
+  · intro hy
+    induction hy with
+    | refl => exact self_mem_controlOrbit f x₀
+    | @tail b c _ hstep ih =>
+      rcases hstep with ⟨X, ⟨i, rfl⟩, t, _, rfl⟩
+      obtain ⟨K, hK⟩ := hf_lip i
+      have hstep' : TauCeti.flowOf (I := 𝓘(ℝ, E))
+          (f i : Π z : E, TangentSpace 𝓘(ℝ, E) z) t b ∈ controlOrbit f b :=
+        ⟨1, fun _ ↦ i, fun _ ↦ t, by
+          simp [flowWord_succ, flowOf_eq_vectorFieldFlow hK (hf_smooth i)]⟩
+      exact controlOrbit_trans ih hstep'
+
 variable {ι E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-private def wordRank (f : ι → E → E) (x₀ : E) (m : ℕ) (idx : Fin m → ι) (t : Fin m → ℝ) : ℕ :=
-  Module.finrank ℝ (LinearMap.range (fderiv ℝ (fun s ↦ flowWord f m idx s x₀) t).toLinearMap)
-private theorem consZeroCLM_apply {m : ℕ} :
-    ∃ L : (Fin m → ℝ) →L[ℝ] (Fin (m + 1) → ℝ), ∀ u : Fin m → ℝ, L u = Fin.cons (0 : ℝ) u :=
-  ⟨LinearMap.toContinuousLinearMap
-    { toFun := fun u ↦ Fin.cons 0 u
-      map_add' := fun u v ↦ by ext j; refine Fin.cases ?_ ?_ j <;> simp
-      map_smul' := fun c u ↦ by ext j; refine Fin.cases ?_ ?_ j <;> simp }, fun _ ↦ rfl⟩
-private theorem hasFDerivAt_cons_const {m : ℕ} (τ : ℝ) (t : Fin m → ℝ)
-    {L : (Fin m → ℝ) →L[ℝ] (Fin (m + 1) → ℝ)} (hL : ∀ u, L u = Fin.cons (0 : ℝ) u) :
-    HasFDerivAt (fun u : Fin m → ℝ ↦ Fin.cons τ u) L t := by
-  have heq : (fun u : Fin m → ℝ ↦ Fin.cons τ u) = fun u ↦ Fin.cons τ 0 + L u := by
-    ext u j; rw [hL]; refine Fin.cases ?_ ?_ j <;> simp
-  rw [heq]; simpa using (hasFDerivAt_const (Fin.cons τ (0 : Fin m → ℝ)) t).add L.hasFDerivAt
-private theorem deriv_mem_closed_submodule {P : Submodule ℝ E} {γ : ℝ → E} {v : E}
-    (hd : HasDerivAt γ v 0) (hmem : ∀ τ : ℝ, γ τ ∈ P) : v ∈ P := by
-  have hseq : Tendsto (fun n : ℕ ↦ 1 / ((n : ℝ) + 1)) atTop (𝓝[≠] (0 : ℝ)) :=
-    tendsto_nhdsWithin_iff.mpr ⟨tendsto_one_div_add_atTop_nhds_zero_nat,
-      .of_forall fun n ↦ (by positivity : (0 : ℝ) < 1 / ((n : ℝ) + 1)).ne'⟩
-  exact P.isClosed_of_finiteDimensional.mem_of_tendsto
-    ((hasDerivAt_iff_tendsto_slope_zero.mp hd).comp hseq)
-    (.of_forall fun n ↦ P.smul_mem _ (P.sub_mem (hmem _) (hmem 0)))
+
+private theorem isClopen_controlOrbit {f : ι → E → E}
+    (hf_smooth : ∀ i, ContDiff ℝ ∞ (f i)) (hf_lip : ∀ i, ∃ K : ℝ≥0, LipschitzWith K (f i))
+    (hf_gen : IsLieBracketGenerating f) (x₀ : E) : IsClopen (controlOrbit f x₀) := by
+  have hcomplete : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  rw [controlOrbit_eq_flowOrbit hf_smooth hf_lip x₀]
+  refine Manifold.isClopen_flowOrbit (I := 𝓘(ℝ, E)) (fun X hX ↦ ?_)
+    hf_gen.isBracketGeneratingFamily x₀
+  rcases hX with ⟨i, rfl⟩
+  exact (contMDiff_vectorSpace_iff_contDiff (n := ∞) (V := f i)).2 (hf_smooth i)
+
 /-- **Euclidean Sussmann Orbit Openness Theorem**: if a family `f` of `C^∞`, globally Lipschitz
 vector fields on a finite-dimensional real normed space `E` satisfies `IsLieBracketGenerating f`,
 then every reachable orbit `controlOrbit f x₀` is open in `E`. -/
 theorem isOpen_controlOrbit {f : ι → E → E}
     (hf_smooth : ∀ i, ContDiff ℝ ∞ (f i)) (hf_lip : ∀ i, ∃ K : ℝ≥0, LipschitzWith K (f i))
-    (hf_gen : IsLieBracketGenerating f) (x₀ : E) : IsOpen (controlOrbit f x₀) := by
-  rw [isOpen_iff_mem_nhds]
-  suffices hnhds : ∀ x : E, controlOrbit f x ∈ 𝓝 x by
-    intro y hy; rw [← controlOrbit_eq_of_mem hf_lip hy]; exact hnhds y
-  intro x
-  let R : Set ℕ := {r : ℕ | ∃ (m : ℕ) (idx : Fin m → ι) (t : Fin m → ℝ), wordRank f x m idx t = r}
-  have hR_ne : R.Nonempty := ⟨wordRank f x 0 Fin.elim0 Fin.elim0, 0, Fin.elim0, Fin.elim0, rfl⟩
-  have hR_bdd : BddAbove R := ⟨Module.finrank ℝ E, by
-    rintro r ⟨m, idx, t, rfl⟩; exact Submodule.finrank_le _⟩
-  set r_max := sSup R
-  have hle_max : ∀ (m : ℕ) (idx : Fin m → ι) (t : Fin m → ℝ), wordRank f x m idx t ≤ r_max :=
-    fun m idx t ↦ le_csSup hR_bdd ⟨m, idx, t, rfl⟩
-  obtain ⟨m₀, idx₀, t₀, hr₀⟩ := Nat.sSup_mem hR_ne hR_bdd
-  let Fset : Set (E → E) := {W : E → E | ContDiff ℝ ∞ W ∧
-    ∀ (m : ℕ) (idx : Fin m → ι) (t : Fin m → ℝ), wordRank f x m idx t = r_max →
-      W (flowWord f m idx t x) ∈
-        LinearMap.range (fderiv ℝ (fun s ↦ flowWord f m idx s x) t).toLinearMap}
-  have hgen_F : ∀ i : ι, f i ∈ Fset := by
-    intro i; refine ⟨hf_smooth i, fun m idx t hrank ↦ ?_⟩
-    obtain ⟨L₀, hL₀⟩ := consZeroCLM_apply (m := m)
-    set Ψ : (Fin m → ℝ) → E := fun s ↦ flowWord f m idx s x
-    set Ψ' : (Fin (m + 1) → ℝ) → E := fun s' ↦ flowWord f (m + 1) (Fin.cons i idx) s' x
-    set t' : Fin (m + 1) → ℝ := Fin.cons 0 t
-    set P : Submodule ℝ E := LinearMap.range (fderiv ℝ Ψ t).toLinearMap
-    set P' : Submodule ℝ E := LinearMap.range (fderiv ℝ Ψ' t').toLinearMap
-    have hΨ'_diff : DifferentiableAt ℝ Ψ' t' :=
-      ((contDiff_flowWord hf_smooth hf_lip (m + 1) (Fin.cons i idx) x).contDiffAt
-        (x := t')).differentiableAt (by simp)
-    have hcomp_zero : Ψ' ∘ (fun u ↦ Fin.cons 0 u) = Ψ := by ext u; simp [Ψ', Ψ]
-    have hd_zero := (hΨ'_diff.hasFDerivAt.comp t (hasFDerivAt_cons_const 0 t hL₀)).fderiv
-    rw [hcomp_zero] at hd_zero
-    have hP_le : P ≤ P' := by rintro w ⟨v, rfl⟩; exact ⟨L₀ v, by simp [hd_zero]⟩
-    obtain ⟨Ki, hKi⟩ := hf_lip i
-    let e₁ : Fin (m + 1) → ℝ := Fin.cons (1 : ℝ) (0 : Fin m → ℝ)
-    have hγ_eq : (fun τ : ℝ ↦ Fin.cons τ t) = fun τ : ℝ ↦ t' + id τ • e₁ := by
-      ext τ j; refine Fin.cases ?_ ?_ j <;> simp [t', e₁]
-    have hγ_deriv : HasDerivAt (fun τ : ℝ ↦ Fin.cons τ t) e₁ 0 := by
-      rw [hγ_eq]; simpa only [one_smul] using ((hasDerivAt_id (0 : ℝ)).smul_const e₁).const_add t'
-    have hd₁ := hΨ'_diff.hasFDerivAt.comp_hasDerivAt 0 hγ_deriv
-    have hd₂ : HasDerivAt (Ψ' ∘ fun τ : ℝ ↦ Fin.cons τ t) (f i (Ψ t)) 0 := by
-      simpa [Function.comp_def, Ψ', Ψ, vectorFieldFlow_zero] using
-        hasDerivAt_vectorFieldFlow hKi (Ψ t) 0
-    have hfi_mem : f i (Ψ t) ∈ P' := ⟨e₁, hd₁.unique hd₂⟩
-    have hP_eq : P = P' := Submodule.eq_of_le_of_finrank_le hP_le
-      ((hle_max (m + 1) (Fin.cons i idx) t').trans_eq hrank.symm)
-    rwa [hP_eq]
-  have hbrack_F : ∀ (i : ι) {W : E → E}, W ∈ Fset → VectorField.lieBracket ℝ (f i) W ∈ Fset := by
-    intro i W ⟨hCW, hW_mem⟩
-    refine ⟨(hf_smooth i).lieBracket_vectorField hCW (by simp), fun m idx t hrank ↦ ?_⟩
-    obtain ⟨L₀, hL₀⟩ := consZeroCLM_apply (m := m); obtain ⟨Ki, hKi⟩ := hf_lip i
-    set Ψ : (Fin m → ℝ) → E := fun s ↦ flowWord f m idx s x; set y : E := Ψ t
-    set P : Submodule ℝ E := LinearMap.range (fderiv ℝ Ψ t).toLinearMap
-    set Ψ' : (Fin (m + 1) → ℝ) → E := fun s' ↦ flowWord f (m + 1) (Fin.cons i idx) s' x
-    have hΨ_diff : DifferentiableAt ℝ Ψ t :=
-      ((contDiff_flowWord hf_smooth hf_lip m idx x).contDiffAt (x := t)).differentiableAt (by simp)
-    have hpull_mem : ∀ τ : ℝ, VectorField.pullback ℝ (vectorFieldFlow (f i) τ) W y ∈ P := by
-      intro τ
-      set t_τ : Fin (m + 1) → ℝ := Fin.cons τ t
-      set P_τ : Submodule ℝ E := LinearMap.range (fderiv ℝ Ψ' t_τ).toLinearMap
-      set e_τ : E ≃L[ℝ] E := vectorFieldFlowFDerivEquiv hKi (hf_smooth i) τ y
-      have hΨ'_diff : DifferentiableAt ℝ Ψ' t_τ :=
-        ((contDiff_flowWord hf_smooth hf_lip (m + 1) (Fin.cons i idx) x).contDiffAt
-          (x := t_τ)).differentiableAt (by simp)
-      have hφ_diff : DifferentiableAt ℝ (vectorFieldFlow (f i) τ) y :=
-        ((contDiff_vectorFieldFlow_apply hKi (hf_smooth i) τ).contDiffAt
-          (x := y)).differentiableAt (by simp)
-      have hcomp_τ : Ψ' ∘ (fun u ↦ Fin.cons τ u) = (vectorFieldFlow (f i) τ) ∘ Ψ := rfl
-      have hd_left := (hΨ'_diff.hasFDerivAt.comp t (hasFDerivAt_cons_const τ t hL₀)).fderiv
-      have hd_right := (hφ_diff.hasFDerivAt.comp t hΨ_diff.hasFDerivAt).fderiv
-      rw [hcomp_τ, hd_right] at hd_left
-      have hcoe := coe_vectorFieldFlowFDerivEquiv hKi (hf_smooth i) τ y
-      have hmap_le : Submodule.map e_τ.toLinearEquiv.toLinearMap P ≤ P_τ := by
-        rintro w ⟨z, ⟨v, rfl⟩, rfl⟩; refine ⟨L₀ v, ?_⟩
-        have happ : fderiv ℝ Ψ' t_τ (L₀ v) =
-            fderiv ℝ (vectorFieldFlow (f i) τ) y (fderiv ℝ Ψ t v) := by
-          simpa only [ContinuousLinearMap.comp_apply] using
-            (congrArg (fun L : (Fin m → ℝ) →L[ℝ] E ↦ L v) hd_left).symm
-        exact happ.trans (congrArg (fun L : E →L[ℝ] E ↦ L (fderiv ℝ Ψ t v)) hcoe).symm
-      have hmap_rank : Module.finrank ℝ (Submodule.map e_τ.toLinearEquiv.toLinearMap P) = r_max :=
-        (e_τ.toLinearEquiv.finrank_map_eq P).trans hrank
-      have hrank_τ_le : Module.finrank ℝ P_τ ≤ r_max := hle_max (m + 1) (Fin.cons i idx) t_τ
-      have hrank_τ : wordRank f x (m + 1) (Fin.cons i idx) t_τ = r_max :=
-        le_antisymm hrank_τ_le (hmap_rank ▸ Submodule.finrank_mono hmap_le)
-      have hmap_eq : Submodule.map e_τ.toLinearEquiv.toLinearMap P = P_τ :=
-        Submodule.eq_of_le_of_finrank_le hmap_le (hrank_τ_le.trans_eq hmap_rank.symm)
-      have hW_τ : W (vectorFieldFlow (f i) τ y) ∈ P_τ :=
-        hW_mem (m + 1) (Fin.cons i idx) t_τ hrank_τ
-      rw [← hmap_eq] at hW_τ; rcases hW_τ with ⟨z, hzP, hz_eq⟩
-      have hpull_eq : VectorField.pullback ℝ (vectorFieldFlow (f i) τ) W y = z := by
-        rw [VectorField.pullback_eq_of_fderiv_eq hcoe, ← hz_eq]; exact e_τ.symm_apply_apply z
-      rwa [hpull_eq]
-    exact deriv_mem_closed_submodule
-      (hasDerivAt_pullback_vectorFieldFlow_zero hKi (hf_smooth i)
-        ((hCW.contDiffAt (x := y)).differentiableAt (by simp))) hpull_mem
-  have hlayer_F : ∀ (m : ℕ) {W : E → E}, W ∈ iteratedLieBracketSet f m → W ∈ Fset := by
-    intro m; induction m with
-    | zero => rintro W ⟨i, rfl⟩; exact hgen_F i
-    | succ m ih => rintro W (hW | ⟨i, V, hV, rfl⟩); exacts [ih hW, hbrack_F i (ih hV)]
-  have hspan_F : ∀ {W : E → E}, W ∈ lieAlgebraSubmodule f → W ∈ Fset := by
-    rw [← iteratedLieSpan_eq_lieAlgebraSubmodule hf_smooth]; intro W hW
-    induction hW using Submodule.span_induction with
-    | mem V hV => rcases mem_iUnion.mp hV with ⟨m, hm⟩; exact hlayer_F m hm
-    | zero => exact ⟨contDiff_const, fun _ _ _ _ ↦ zero_mem _⟩
-    | add _ _ _ _ ih₁ ih₂ =>
-      exact ⟨ih₁.1.add ih₂.1, fun m idx t hr ↦ add_mem (ih₁.2 m idx t hr) (ih₂.2 m idx t hr)⟩
-    | smul c _ _ ih =>
-      exact ⟨contDiff_const.smul ih.1,
-        fun m idx t hr ↦ Submodule.smul_mem _ c (ih.2 m idx t hr)⟩
-  set Ψ₀ : (Fin m₀ → ℝ) → E := fun s ↦ flowWord f m₀ idx₀ s x; set y₀ : E := Ψ₀ t₀
-  have htop_le : (⊤ : Submodule ℝ E) ≤ LinearMap.range (fderiv ℝ Ψ₀ t₀).toLinearMap := by
-    rw [← hf_gen y₀, lieAlgebraSpanAt_def, Submodule.span_le]
-    rintro w ⟨W, hW, rfl⟩; exact (hspan_F (Submodule.subset_span hW)).2 m₀ idx₀ t₀ hr₀
-  obtain ⟨R_lin, hR_lin⟩ := LinearMap.exists_rightInverse_of_surjective _ (top_unique htop_le)
-  let R_clm : E →L[ℝ] (Fin m₀ → ℝ) := R_lin.toContinuousLinearMap
-  let ψ : E → E := fun v ↦ Ψ₀ (t₀ + R_clm v)
-  have hψ_smooth : ContDiff ℝ ∞ ψ :=
-    (contDiff_flowWord hf_smooth hf_lip m₀ idx₀ x).comp (contDiff_const.add R_clm.contDiff)
-  have hΨ₀_diff : DifferentiableAt ℝ Ψ₀ t₀ :=
-    ((contDiff_flowWord hf_smooth hf_lip m₀ idx₀ x).contDiffAt (x := t₀)).differentiableAt (by simp)
-  have hψ_fderiv : HasFDerivAt ψ (ContinuousLinearEquiv.refl ℝ E : E →L[ℝ] E) 0 := by
-    have hinner : HasFDerivAt (fun v : E ↦ t₀ + R_clm v) R_clm 0 := by
-      simpa using (hasFDerivAt_const t₀ (0 : E)).add R_clm.hasFDerivAt
-    have hbase : HasFDerivAt Ψ₀ (fderiv ℝ Ψ₀ t₀) (t₀ + R_clm 0) := by
-      simpa using hΨ₀_diff.hasFDerivAt
-    refine (hbase.comp 0 hinner).congr_fderiv ?_; ext v; exact LinearMap.congr_fun hR_lin v
-  have hstrict := (hψ_smooth.contDiffAt (x := 0)).hasStrictFDerivAt hψ_fderiv (by simp)
-  have hmap_nhds : Filter.map ψ (𝓝 0) = 𝓝 y₀ := by simpa [ψ] using hstrict.map_nhds_eq_of_equiv
-  have horbit_y₀ : controlOrbit f x ∈ 𝓝 y₀ := by
-    rw [← hmap_nhds, Filter.mem_map]
-    exact Filter.mem_of_superset Filter.univ_mem fun v _ ↦ ⟨m₀, idx₀, t₀ + R_clm v, rfl⟩
-  let Φ : E → E := fun z ↦ flowWord f m₀ idx₀ t₀ z
-  have hpre : Φ ⁻¹' controlOrbit f x ∈ 𝓝 x :=
-    (continuous_flowWord_apply hf_lip m₀ idx₀ t₀).continuousAt.preimage_mem_nhds
-      (by simpa [Φ, y₀, Ψ₀] using horbit_y₀)
-  exact Filter.mem_of_superset hpre fun z hz ↦
-    controlOrbit_trans hz (controlOrbit_symm hf_lip ⟨m₀, idx₀, t₀, rfl⟩)
+    (hf_gen : IsLieBracketGenerating f) (x₀ : E) : IsOpen (controlOrbit f x₀) :=
+  (isClopen_controlOrbit hf_smooth hf_lip hf_gen x₀).isOpen
+
 /-- Every control orbit `controlOrbit f x₀` of a smooth, globally Lipschitz, Lie-bracket-generating
 family on a finite-dimensional real normed space is closed. -/
 theorem isClosed_controlOrbit {f : ι → E → E}
     (hf_smooth : ∀ i, ContDiff ℝ ∞ (f i)) (hf_lip : ∀ i, ∃ K : ℝ≥0, LipschitzWith K (f i))
-    (hf_gen : IsLieBracketGenerating f) (x₀ : E) : IsClosed (controlOrbit f x₀) := by
-  rw [← isOpen_compl_iff]
-  have hcompl : (controlOrbit f x₀)ᶜ = ⋃ y ∈ (controlOrbit f x₀)ᶜ, controlOrbit f y := by
-    ext z; simp only [mem_compl_iff, mem_iUnion, exists_prop]
-    exact ⟨fun hz ↦ ⟨z, hz, self_mem_controlOrbit f z⟩,
-      fun ⟨y, hy, hzy⟩ hzx ↦ hy (controlOrbit_trans hzx (controlOrbit_symm hf_lip hzy))⟩
-  rw [hcompl]; exact isOpen_biUnion fun y _ ↦ isOpen_controlOrbit hf_smooth hf_lip hf_gen y
+    (hf_gen : IsLieBracketGenerating f) (x₀ : E) : IsClosed (controlOrbit f x₀) :=
+  (isClopen_controlOrbit hf_smooth hf_lip hf_gen x₀).isClosed
+
 /-- **Euclidean Chow–Rashevskii Global Reachability Theorem**: if `f` is a family of `C^∞`,
 globally Lipschitz vector fields on a finite-dimensional real normed space `E` satisfying
 `IsLieBracketGenerating f`, then `controlOrbit f x₀ = Set.univ` for every `x₀ : E`. -/
 theorem controlOrbit_eq_univ {f : ι → E → E}
     (hf_smooth : ∀ i, ContDiff ℝ ∞ (f i)) (hf_lip : ∀ i, ∃ K : ℝ≥0, LipschitzWith K (f i))
     (hf_gen : IsLieBracketGenerating f) (x₀ : E) : controlOrbit f x₀ = Set.univ :=
-  IsClopen.eq_univ
-    ⟨isClosed_controlOrbit hf_smooth hf_lip hf_gen x₀,
-      isOpen_controlOrbit hf_smooth hf_lip hf_gen x₀⟩ ⟨x₀, self_mem_controlOrbit f x₀⟩
+  (isClopen_controlOrbit hf_smooth hf_lip hf_gen x₀).eq_univ ⟨x₀, self_mem_controlOrbit f x₀⟩
 /-- Explicit finite flow-word reachability between any two points `x₀, x_f : E`. -/
 theorem exists_flowWord_eq {f : ι → E → E}
     (hf_smooth : ∀ i, ContDiff ℝ ∞ (f i)) (hf_lip : ∀ i, ∃ K : ℝ≥0, LipschitzWith K (f i))
@@ -714,7 +659,8 @@ theorem controlOrbit_eq_univ_of_fderiv_le {f : ι → E → E} {L : ℝ}
     (hf_gen : IsLieBracketGenerating f) (x₀ : E) : controlOrbit f x₀ = Set.univ :=
   controlOrbit_eq_univ hf_smooth
     (fun i ↦ ⟨Real.toNNReal L,
-      lipschitzWith_of_fderiv_norm_le ((hf_smooth i).differentiable (by simp)) hL (hf_bound i)⟩)
+      lipschitzWith_of_nnNorm_fderiv_le ((hf_smooth i).differentiable (by simp)) fun x ↦ by
+        rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal L hL]; exact hf_bound i x⟩)
     hf_gen x₀
 end OrbitAndChowRashevskii
 
@@ -750,11 +696,11 @@ private theorem continuousOn_Icc_if_le {a b : ℝ}
     (hg₂ : ContinuousOn g₂ (Set.Icc a b)) (h_eq : g₁ a = g₂ a) :
     ContinuousOn (fun t ↦ if t ≤ a then g₁ t else g₂ t) (Set.Icc 0 b) := by
   rw [continuousOn_iff_continuous_domRestrict]
-  have hf₁ : ContinuousOn (fun x : Set.Icc 0 b ↦ g₁ x.1) {x : Set.Icc 0 b | x.1 ≤ a} :=
-    hg₁.comp continuous_subtype_val.continuousOn fun x hx ↦ ⟨x.2.1, hx⟩
-  have hf₂ : ContinuousOn (fun x : Set.Icc 0 b ↦ g₂ x.1) {x : Set.Icc 0 b | a ≤ x.1} :=
-    hg₂.comp continuous_subtype_val.continuousOn fun x hx ↦ ⟨hx, x.2.2⟩
-  exact continuous_if_le continuous_subtype_val continuous_const hf₁ hf₂
+  have hf₁ : ContinuousOn (fun x : Set.Icc 0 b ↦ g₁ x.val) {x : Set.Icc 0 b | x.val ≤ a} :=
+    hg₁.comp continuous_subtypeVal.continuousOn fun x hx ↦ ⟨x.property.1, hx⟩
+  have hf₂ : ContinuousOn (fun x : Set.Icc 0 b ↦ g₂ x.val) {x : Set.Icc 0 b | a ≤ x.val} :=
+    hg₂.comp continuous_subtypeVal.continuousOn fun x hx ↦ ⟨hx, x.property.2⟩
+  exact continuous_if_le continuous_subtypeVal continuous_const hf₁ hf₂
     fun x hx ↦ by rw [hx, h_eq]
 omit [NormedSpace ℝ E] in
 private theorem integrableOn_finset_sum_pt {ι' : Type*} (S : Finset ι') {a b : ℝ}
@@ -826,7 +772,7 @@ private noncomputable def shortPicardOp {k : ℕ} {f : Fin k → E → E} {K : �
     (hf_lip : ∀ i, LipschitzWith K (f i)) {u : ℝ → EuclideanSpace ℝ (Fin k)}
     {a b : ℝ} (hab : a ≤ b) (hu : IntegrableOn u (Set.Icc a b) volume)
     (x_a : E) (y : C(Set.Icc a b, E)) : C(Set.Icc a b, E) where
-  toFun t := x_a + ∫ s in a..t.1, ∑ i : Fin k, u s i • f i (IccExtend hab y s)
+  toFun t := x_a + ∫ s in a..t.val, ∑ i : Fin k, u s i • f i (IccExtend hab y s)
   continuous_toFun := by
     have hI : IntegrableOn (fun s ↦ ∑ i : Fin k, u s i • f i (IccExtend hab y s))
         (uIcc a b) volume := by
@@ -835,7 +781,7 @@ private noncomputable def shortPicardOp {k : ℕ} {f : Fin k → E → E} {K : �
         y.continuous.Icc_extend'.continuousOn
     have hprim := intervalIntegral.continuousOn_primitive_interval hI
     rw [uIcc_of_le hab] at hprim
-    exact (continuousOn_const.add hprim).comp_continuous continuous_subtype_val Subtype.prop
+    exact (continuousOn_const.add hprim).comp_continuous continuous_subtypeVal Subtype.prop
 private theorem contractingWith_shortPicardOp {k : ℕ} {f : Fin k → E → E}
     {K : ℝ≥0} (hf_lip : ∀ i, LipschitzWith K (f i)) {u : ℝ → EuclideanSpace ℝ (Fin k)}
     {a b : ℝ} (hab : a ≤ b) (hu : IntegrableOn u (Set.Icc a b) volume)
@@ -845,25 +791,25 @@ private theorem contractingWith_shortPicardOp {k : ℕ} {f : Fin k → E → E}
   have hcast : ((1 / 2 : ℝ≥0) : ℝ) = 1 / 2 := by norm_num
   rw [hcast, ContinuousMap.dist_le (by positivity)]; intro t
   have hint : ∀ y : C(Set.Icc a b, E), IntervalIntegrable
-      (fun s ↦ ∑ i : Fin k, u s i • f i (IccExtend hab y s)) volume a t.1 := fun y ↦
-    (intervalIntegrable_iff_integrableOn_Icc_of_le t.2.1).2
+      (fun s ↦ ∑ i : Fin k, u s i • f i (IccExtend hab y s)) volume a t.val := fun y ↦
+    (intervalIntegrable_iff_integrableOn_Icc_of_le t.property.1).2
       ((integrableOn_controlRHS (fun i ↦ (hf_lip i).continuous) hu
-        y.continuous.Icc_extend'.continuousOn).mono_set (Icc_subset_Icc_right t.2.2))
-  have hunorm_at : IntervalIntegrable (fun s ↦ ‖u s‖) volume a t.1 :=
-    (intervalIntegrable_iff_integrableOn_Icc_of_le t.2.1).2
-      ((hu.mono_set (Icc_subset_Icc_right t.2.2)).norm)
+        y.continuous.Icc_extend'.continuousOn).mono_set (Icc_subset_Icc_right t.property.2))
+  have hunorm_at : IntervalIntegrable (fun s ↦ ‖u s‖) volume a t.val :=
+    (intervalIntegrable_iff_integrableOn_Icc_of_le t.property.1).2
+      ((hu.mono_set (Icc_subset_Icc_right t.property.2)).norm)
   have hunorm_int_ab : IntervalIntegrable (fun s ↦ ‖u s‖) volume a b :=
     (intervalIntegrable_iff_integrableOn_Icc_of_le hab).2 hu.norm
   rw [dist_eq_norm]
-  change ‖(x_a + ∫ s in a..t.1, ∑ i : Fin k, u s i • f i (IccExtend hab y₁ s)) -
-      (x_a + ∫ s in a..t.1, ∑ i : Fin k, u s i • f i (IccExtend hab y₂ s))‖ ≤ _
+  change ‖(x_a + ∫ s in a..t.val, ∑ i : Fin k, u s i • f i (IccExtend hab y₁ s)) -
+      (x_a + ∫ s in a..t.val, ∑ i : Fin k, u s i • f i (IccExtend hab y₂ s))‖ ≤ _
   rw [add_sub_add_left_eq_sub, ← intervalIntegral.integral_sub (hint y₁) (hint y₂)]
-  calc ‖∫ s in a..t.1, (∑ i : Fin k, u s i • f i (IccExtend hab y₁ s) -
+  calc ‖∫ s in a..t.val, (∑ i : Fin k, u s i • f i (IccExtend hab y₁ s) -
           ∑ i : Fin k, u s i • f i (IccExtend hab y₂ s))‖
-      ≤ ∫ s in a..t.1, ((k : ℝ) * (K : ℝ) * dist y₁ y₂) * ‖u s‖ := by
-        refine intervalIntegral.norm_integral_le_of_norm_le t.2.1 ?_ (hunorm_at.const_mul _)
+      ≤ ∫ s in a..t.val, ((k : ℝ) * (K : ℝ) * dist y₁ y₂) * ‖u s‖ := by
+        refine intervalIntegral.norm_integral_le_of_norm_le t.property.1 ?_ (hunorm_at.const_mul _)
         refine Filter.Eventually.of_forall fun s hs ↦ ?_
-        have hs' : s ∈ Set.Icc a b := ⟨hs.1.le, hs.2.trans t.2.2⟩
+        have hs' : s ∈ Set.Icc a b := ⟨hs.1.le, hs.2.trans t.property.2⟩
         rw [← Finset.sum_sub_distrib]; refine (norm_sum_le _ _).trans ?_
         have hterm : ∀ i : Fin k,
             ‖u s i • f i (IccExtend hab y₁ s) - u s i • f i (IccExtend hab y₂ s)‖ ≤
@@ -883,11 +829,11 @@ private theorem contractingWith_shortPicardOp {k : ℕ} {f : Fin k → E → E}
         calc ∑ i : Fin k, ‖u s i • f i (IccExtend hab y₁ s) - u s i • f i (IccExtend hab y₂ s)‖
             ≤ ∑ _i : Fin k, ((K : ℝ) * dist y₁ y₂ * ‖u s‖) := Finset.sum_le_sum fun i _ ↦ hterm i
           _ = ((k : ℝ) * (K : ℝ) * dist y₁ y₂) * ‖u s‖ := by simp [mul_assoc]
-    _ = (((k : ℝ) * (K : ℝ)) * ∫ s in a..t.1, ‖u s‖) * dist y₁ y₂ := by
+    _ = (((k : ℝ) * (K : ℝ)) * ∫ s in a..t.val, ‖u s‖) * dist y₁ y₂ := by
         rw [intervalIntegral.integral_const_mul]; ring
     _ ≤ (((k : ℝ) * (K : ℝ)) * ∫ s in a..b, ‖u s‖) * dist y₁ y₂ := by
-        have hint_mono : ∫ s in a..t.1, ‖u s‖ ≤ ∫ s in a..b, ‖u s‖ :=
-          intervalIntegral.integral_mono_interval le_rfl t.2.1 t.2.2
+        have hint_mono : ∫ s in a..t.val, ‖u s‖ ≤ ∫ s in a..b, ‖u s‖ :=
+          intervalIntegral.integral_mono_interval le_rfl t.property.1 t.property.2
             (Filter.Eventually.of_forall fun s ↦ norm_nonneg _) hunorm_int_ab
         gcongr
     _ ≤ 1 / 2 * dist y₁ y₂ := mul_le_mul_of_nonneg_right hsmall dist_nonneg
@@ -921,10 +867,10 @@ private theorem unique_short_controlLinear {k : ℕ} {f : Fin k → E → E}
         (ContinuousMap.mk ((Set.Icc a b).domRestrict g) hg.domRestrict) := by
     intro g hg hsol; ext t
     let y_g : C(Set.Icc a b, E) := ContinuousMap.mk ((Set.Icc a b).domRestrict g) hg.domRestrict
-    change x_a + ∫ s in a..t.1, ∑ i : Fin k, u s i • f i (IccExtend hab y_g s) = g t.1
-    rw [hsol t.1 t.2]; congr 1
+    change x_a + ∫ s in a..t.val, ∑ i : Fin k, u s i • f i (IccExtend hab y_g s) = g t.val
+    rw [hsol t.val t.property]; congr 1
     refine intervalIntegral.integral_congr fun s hs ↦ ?_
-    have hs' : s ∈ Set.Icc a b := uIcc_subset_Icc ⟨le_rfl, hab⟩ t.2 hs
+    have hs' : s ∈ Set.Icc a b := uIcc_subset_Icc ⟨le_rfl, hab⟩ t.property hs
     simp [y_g, IccExtend_of_mem hab _ hs']
   have heq := hc.fixedPoint_unique' (hfp hg₁ h₁) (hfp hg₂ h₂)
   exact fun t ht ↦ congrArg (fun w : C(Set.Icc a b, E) ↦ w ⟨t, ht⟩) heq
@@ -1271,7 +1217,8 @@ theorem exists_const_norm_control_steering_euclidean {n k : ℕ} (hk : 0 < k)
       IsControlLinearTrajectory f u 1 x₀ m ∧ m 0 = x₀ ∧ m 1 = x_f :=
   exists_const_norm_control_steering hk hf_smooth
     (fun i ↦ ⟨Real.toNNReal L,
-      lipschitzWith_of_fderiv_norm_le ((hf_smooth i).differentiable (by simp)) hL (hf_bound i)⟩)
+      lipschitzWith_of_nnNorm_fderiv_le ((hf_smooth i).differentiable (by simp)) fun x ↦ by
+        rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal L hL]; exact hf_bound i x⟩)
     hf_gen x₀ x_f
 end ConstantSpeedSteering
 end ControlLinearODE

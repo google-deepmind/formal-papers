@@ -15,8 +15,17 @@ import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.Order.Atoms.Finite
 import TauCeti.Algebra.Module.ZMod.Dual
-import TauCeti.GroupTheory.Commutator
-import TauCeti.GroupTheory.PGroup
+import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.GroupTheory.Commutator.Map
+import TauCeti.GroupTheory.Commutator.Product
+import TauCeti.GroupTheory.Commutator.Subgroup
+import TauCeti.GroupTheory.PGroup.Basic
+import TauCeti.GroupTheory.PGroup.ConjugateElements
+import TauCeti.GroupTheory.PGroup.Coset
+import TauCeti.GroupTheory.PGroup.Extraspecial
+import TauCeti.GroupTheory.PGroup.FixedPointSum
+import TauCeti.GroupTheory.PGroup.Quotient
+import TauCeti.GroupTheory.PGroup.StableChiefSeries
 
 /-!
 # Semi-Extraspecial and Ultraspecial $p$-Groups
@@ -64,6 +73,11 @@ Chevalley–Warning.
   `Group.not_isExtraspecialPGroup_heisenbergGroup_galoisField_two`,
   `Group.isUltraspecialPGroup_two_dihedralGroup_four`,
   `Group.not_isSemiExtraspecialPGroup_two_dihedralGroup_eight`.
+
+## References
+
+* Mark L. Lewis, *A lower bound on the size of maximal abelian subgroups*, arXiv:2402.12221
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -158,11 +172,11 @@ private lemma map_center_mulEquiv (e : G ≃* H) :
 
 private def centerMulEquiv (e : G ≃* H) :
     ↥(Subgroup.center G) ≃* ↥(Subgroup.center H) where
-  toFun z := ⟨e z.1, map_center_mulEquiv e ▸ ⟨z.1, z.2, rfl⟩⟩
-  invFun w := ⟨e.symm w.1, map_center_mulEquiv e.symm ▸ ⟨w.1, w.2, rfl⟩⟩
-  left_inv z := Subtype.ext (e.symm_apply_apply z.1)
-  right_inv w := Subtype.ext (e.apply_symm_apply w.1)
-  map_mul' z₁ z₂ := Subtype.ext (map_mul e z₁.1 z₂.1)
+  toFun z := ⟨e z.val, map_center_mulEquiv e ▸ ⟨z.val, z.property, rfl⟩⟩
+  invFun w := ⟨e.symm w.val, map_center_mulEquiv e.symm ▸ ⟨w.val, w.property, rfl⟩⟩
+  left_inv z := Subtype.ext (e.symm_apply_apply z.val)
+  right_inv w := Subtype.ext (e.apply_symm_apply w.val)
+  map_mul' z₁ z₂ := Subtype.ext (map_mul e z₁.val z₂.val)
 
 private lemma map_center_map_subtype (e : G ≃* H) (N : Subgroup ↥(Subgroup.center G)) :
     (N.map (Subgroup.center G).subtype).map (e : G →* H) =
@@ -173,7 +187,7 @@ private lemma map_center_map_subtype (e : G ≃* H) (N : Subgroup ↥(Subgroup.c
   · rintro ⟨x, ⟨z, hzN, rfl⟩, rfl⟩
     exact ⟨centerMulEquiv e z, ⟨z, hzN, rfl⟩, rfl⟩
   · rintro ⟨w, ⟨z, hzN, rfl⟩, rfl⟩
-    exact ⟨z.1, ⟨z, hzN, rfl⟩, rfl⟩
+    exact ⟨z.val, ⟨z, hzN, rfl⟩, rfl⟩
 
 /-- `Group.IsSemiExtraspecialPGroup` transfers along multiplicative equivalences. -/
 theorem IsSemiExtraspecialPGroup.of_mulEquiv (hG : IsSemiExtraspecialPGroup p G)
@@ -296,7 +310,7 @@ private lemma map_center_eq_center_quotient (hG : IsSemiExtraspecialPGroup p G)
       fun hzN ↦ ⟨z, hzN, rfl⟩⟩
   have hrange : φ.range = (Subgroup.center G).map π := by
     ext y
-    exact ⟨fun ⟨z, hz⟩ ↦ ⟨z.1, z.2, hz⟩, fun ⟨x, hx, hxy⟩ ↦ ⟨⟨x, hx⟩, hxy⟩⟩
+    exact ⟨fun ⟨z, hz⟩ ↦ ⟨z.val, z.property, hz⟩, fun ⟨x, hx, hxy⟩ ↦ ⟨⟨x, hx⟩, hxy⟩⟩
   have hcard_map : Nat.card ↥((Subgroup.center G).map π) = p := by
     rw [← hrange, ← Nat.card_congr (QuotientGroup.quotientKerEquivRange φ).toEquiv,
       hker_res, ← Subgroup.index_eq_card, hNidx]
@@ -558,7 +572,7 @@ private lemma commutatorBilin_apply_mk (hG : IsSemiExtraspecialPGroup p G) :
     let _ : Module (ZMod p) (Additive ↥(Subgroup.center G)) := modZ hG
     ∀ x y : G,
       (commutatorBilin hG (Additive.ofMul (x : G ⧸ Subgroup.center G))
-        (Additive.ofMul (y : G ⧸ Subgroup.center G))).toMul.1 = ⁅x, y⁆ := by
+        (Additive.ofMul (y : G ⧸ Subgroup.center G))).toMul.val = ⁅x, y⁆ := by
   intro _ _ _ _ x y
   rfl
 
@@ -754,7 +768,7 @@ theorem relIndex_center_map_centralizer_le_natCard_center (hG : IsSemiExtraspeci
             = (k.val : ZMod p) • Additive.ofMul (y : Q) := by rw [hk]
           _ = k.val • Additive.ofMul (y : Q) := Nat.cast_smul_eq_nsmul (ZMod p) k.val _
           _ = Additive.ofMul ((y ^ k.val : G) : Q) := by rw [← ofMul_pow, QuotientGroup.mk_pow] }
-  have horth : ∀ u : ZC, ∀ w ∈ WC, B (Additive.ofMul (u.1 : Q)) w = 0 := by
+  have horth : ∀ u : ZC, ∀ w ∈ WC, B (Additive.ofMul (u.val : Q)) w = 0 := by
     rintro ⟨u, ⟨⟨u', hu'⟩, huZ, rfl⟩⟩ w ⟨y, hy, rfl⟩
     have hcomm_u : (⟨u', hu'⟩ : C) * ⟨y, hy⟩ = ⟨y, hy⟩ * ⟨u', hu'⟩ :=
       (Subgroup.mem_center_iff.mp huZ ⟨y, hy⟩).symm
@@ -763,12 +777,12 @@ theorem relIndex_center_map_centralizer_le_natCard_center (hG : IsSemiExtraspeci
     have hcu : c (Additive.ofMul (u' : Q)) (Additive.ofMul (y : Q)) = 0 := by
       apply Additive.toMul.injective
       apply Subtype.ext
-      change (c (Additive.ofMul (u' : Q)) (Additive.ofMul (y : Q))).toMul.1 = (1 : G)
+      change (c (Additive.ofMul (u' : Q)) (Additive.ofMul (y : Q))).toMul.val = (1 : G)
       rw [commutatorBilin_apply_mk, hcomm_G]
     change lam (c (Additive.ofMul (u' : Q)) (Additive.ofMul (y : Q))) = 0
     rw [hcu, map_zero]
   let liftFn (u : ZC) : Module.Dual (ZMod p) (V ⧸ WC) :=
-    WC.liftQ (B (Additive.ofMul (u.1 : Q))) fun w hw ↦ by
+    WC.liftQ (B (Additive.ofMul (u.val : Q))) fun w hw ↦ by
       rw [LinearMap.mem_ker]
       exact horth u w hw
   let Φ : ↥ZC →* Multiplicative (Module.Dual (ZMod p) (V ⧸ WC)) :=
@@ -1047,7 +1061,7 @@ theorem isUltraspecialPGroup_heisenbergGroup_field {p : ℕ} [Fact p.Prime]
       TauCeti.HeisenbergGroup.one_z] at hz1 hz2
     exact ⟨hz1, hz2⟩
   let eZ : ↥(Subgroup.center G) ≃ K :=
-    { toFun := fun a ↦ a.1.z
+    { toFun := fun a ↦ a.val.z
       invFun := fun z ↦
         ⟨⟨0, 0, z⟩, hZ.symm ▸ TauCeti.HeisenbergGroup.mem_zAxis_iff.mpr ⟨rfl, rfl⟩⟩
       left_inv := fun ⟨a, ha⟩ ↦ by
@@ -1142,7 +1156,7 @@ theorem isUltraspecialPGroup_heisenbergGroup_field {p : ℕ} [Fact p.Prime]
     have hrange : φ.range = Subgroup.center (G ⧸ N') := by
       rw [hZQ]
       ext q
-      exact ⟨fun ⟨z, hz⟩ ↦ ⟨z.1, z.2, hz⟩, fun ⟨x, hx, hxy⟩ ↦ ⟨⟨x, hx⟩, hxy⟩⟩
+      exact ⟨fun ⟨z, hz⟩ ↦ ⟨z.val, z.property, hz⟩, fun ⟨x, hx, hxy⟩ ↦ ⟨⟨x, hx⟩, hxy⟩⟩
     have hNidx : N.index = p :=
       ((hGP.to_subgroup (Subgroup.center G)).normal_and_index_eq_prime_of_isCoatom hN).2
     rw [← hrange, ← Nat.card_congr (QuotientGroup.quotientKerEquivRange φ).toEquiv,

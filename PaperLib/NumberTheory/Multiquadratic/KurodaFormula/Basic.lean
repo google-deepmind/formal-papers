@@ -10,6 +10,7 @@ import PaperLib.NumberTheory.Multiquadratic.DedekindZeta.DirichletConvolution
 import PaperLib.NumberTheory.Multiquadratic.DedekindZeta.Factorization
 import PaperLib.NumberTheory.Multiquadratic.DedekindZeta.LocalCounts
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 import TauCeti.NumberTheory.NumberField.Units.Torsion
 import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 
@@ -70,9 +71,10 @@ theorem sqrt_abs_discr_eq_prod_quadraticSubfields {K : Type*} [Field K] [NumberF
 theorem torsionOrder_dvd_of_intermediateField {K : Type*} [Field K] [NumberField K]
     (F : IntermediateField ℚ K) : torsionOrder F ∣ torsionOrder K := by
   let f : torsion F →* torsion K :=
-    { toFun := fun u ↦ ⟨subfieldUnitHom F u.1, MonoidHom.isOfFinOrder (subfieldUnitHom F) u.2⟩
+    { toFun := fun u ↦ ⟨subfieldUnitHom F u.val, MonoidHom.isOfFinOrder
+        (subfieldUnitHom F) u.property⟩
       map_one' := Subtype.ext (map_one _)
-      map_mul' := fun u v ↦ Subtype.ext (map_mul _ u.1 v.1) }
+      map_mul' := fun u v ↦ Subtype.ext (map_mul _ u.val v.val) }
   exact Subgroup.card_dvd_of_injective f fun _ _ huv ↦
     Subtype.ext <| subfieldUnitHom_injective F (congrArg Subtype.val huv)
 
@@ -106,8 +108,11 @@ theorem torsionOrder_eq_two_iff_forall_sq_ne {K : Type*} [Field K] [NumberField 
     have hμ4 := hζ.pow (torsionOrder_pos K) (a := k) (b := 4) (by rw [hk, mul_comm])
     exact hno1 (ζ ^ k) (hμ4.pow (by norm_num) (a := 2) (b := 2) rfl).eq_neg_one_of_two_right
   have hnot6 : ¬ 6 ∣ torsionOrder K := fun ⟨k, hk⟩ ↦ by
-    have hcyc := TauCeti.isPrimitiveRoot_six_iff.mp
-      (hζ.pow (torsionOrder_pos K) (a := k) (b := 6) (by rw [hk, mul_comm]))
+    have hcyc := (hζ.pow (torsionOrder_pos K) (a := k) (b := 6)
+      (by rw [hk, mul_comm])).isRoot_cyclotomic (by norm_num)
+    rw [Polynomial.IsRoot, Polynomial.cyclotomic_six] at hcyc
+    simp only [Polynomial.eval_add, Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
+      Polynomial.eval_one] at hcyc
     exact hno3 (2 * ζ ^ k - 1) (by linear_combination 4 * hcyc)
   simp only [Finset.mem_insert, Finset.mem_singleton] at hmem
   rcases hmem with h | h | h | h | h | h <;> omega
@@ -136,7 +141,7 @@ theorem torsionOrder_eq_two_iff_forall_quadraticSubfields {K : Type*} [Field K] 
 end ResidueAndTorsionPreliminaries
 
 /-! ### 2. Kuroda's class number formula for totally real multiquadratic fields
-(`\label{thm:mq-kuroda-totally-real}`) -/
+-/
 
 section KurodaTotallyReal
 
@@ -178,7 +183,7 @@ theorem regulator_mul_classNumber_of_isTotallyReal {K : Type*} [Field K] [Number
     (by linear_combination -hK)
 
 /-- **Kuroda's Class Number Formula for Totally Real Multiquadratic Fields**
-(`\label{thm:mq-kuroda-totally-real}`): for $[K : \mathbb{Q}] = 2^n$ ($n \ge 1$), $2^{n(2^{n-1} -
+: for $[K: \mathbb{Q}] = 2^n$ ($n \ge 1$), $2^{n(2^{n-1} -
 1)} h(K) = Q(K) \prod_{F \in \mathcal{Q}(K)} h(F)$. -/
 theorem kuroda_classNumber_of_isTotallyReal {K : Type*} [Field K] [NumberField K]
     [IsGalois ℚ K] [IsTotallyReal K] (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2)
@@ -196,7 +201,7 @@ theorem kuroda_classNumber_of_isTotallyReal {K : Type*} [Field K] [NumberField K
 end KurodaTotallyReal
 
 /-! ### 3. Kuroda's class number formula for imaginary multiquadratic fields
-(`\label{thm:mq-kuroda-totally-complex}`) -/
+-/
 
 section KurodaTotallyComplex
 
@@ -222,7 +227,7 @@ private lemma complex_regulator_exponent_split {n : ℕ} (hn : 1 ≤ n) :
     rw [hpow, Nat.mul_sub_left_distrib, mul_one]; omega
 
 /-- **Kuroda's Class Number Formula for Imaginary Multiquadratic Fields, universal
-torsion-weighted form** (`\label{thm:mq-kuroda-totally-complex}`(a)): for $[K : \mathbb{Q}] = 2^n$
+torsion-weighted form** ( (a)): for $[K: \mathbb{Q}] = 2^n$
 ($n \ge 1$), $2^{(n - 1)(2^{n - 2} - 1)} \bigl(\prod_{F \in \mathcal{Q}_{\mathrm{imag}}(K)}
 w(F)\bigr) h(K) = w(K)\, Q(K) \prod_{F \in \mathcal{Q}(K)} h(F)$. -/
 theorem kuroda_classNumber_of_isTotallyComplex {K : Type*} [Field K] [NumberField K]
@@ -316,7 +321,7 @@ theorem kuroda_classNumber_of_isTotallyComplex {K : Type*} [Field K] [NumberFiel
     (∏ F ∈ S_neg, (torsionOrder F : ℝ)) * (classNumber K : ℝ) * hreg
 
 /-- **Kuroda's Class Number Formula for Imaginary Multiquadratic Fields, generic torsion-minimal
-specialization** (`\label{thm:mq-kuroda-totally-complex}`(b)): if $[K : \mathbb{Q}] = 2^n$ ($n \ge
+specialization** ( (b)): if $[K: \mathbb{Q}] = 2^n$ ($n \ge
 2$) and $w(K) = 2$, then $2^{(n - 1)(2^{n - 2} - 1) + 2^{n - 1} - 1} h(K) = Q(K) \prod_{F \in
 \mathcal{Q}(K)} h(F)$. -/
 theorem kuroda_classNumber_of_isTotallyComplex_of_torsionOrder_eq_two {K : Type*} [Field K]
@@ -346,7 +351,7 @@ theorem kuroda_classNumber_of_isTotallyComplex_of_torsionOrder_eq_two {K : Type*
   exact Nat.eq_of_mul_eq_mul_left two_pos (by linear_combination hmain)
 
 /-- **Radical-free form of Kuroda's torsion-minimal imaginary class number formula**
-(`\label{thm:mq-kuroda-totally-complex}`(b)) when $i \notin K$ and $\sqrt{-3} \notin K$. -/
+( (b)) when $i \notin K$ and $\sqrt{-3} \notin K$. -/
 theorem kuroda_classNumber_of_isTotallyComplex_of_forall_sq_ne {K : Type*} [Field K]
     [NumberField K] [IsGalois ℚ K] [IsTotallyComplex K]
     (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2) {n : ℕ} (hn : 2 ≤ n)
@@ -359,12 +364,12 @@ theorem kuroda_classNumber_of_isTotallyComplex_of_forall_sq_ne {K : Type*} [Fiel
 end KurodaTotallyComplex
 
 /-! ### 4. Herglotz's biquadratic class number formulas
-(`\label{cor:mq-herglotz-biquadratic}`(a)–(b)) -/
+( (a)–(b)) -/
 
 section HerglotzBiquadratic
 
 /-- **Herglotz's class number formula for totally real biquadratic fields**
-(`\label{cor:mq-herglotz-biquadratic}`(a)): $4\, h(K) = Q(K) \prod_{F \in \mathcal{Q}(K)} h(F)$. -/
+( (a)): $4\, h(K) = Q(K) \prod_{F \in \mathcal{Q}(K)} h(F)$. -/
 theorem herglotz_classNumber_of_isTotallyReal {K : Type*} [Field K] [NumberField K]
     [IsGalois ℚ K] [IsTotallyReal K] (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2)
     (hdeg : finrank ℚ K = 4) :
@@ -434,7 +439,7 @@ theorem mem_quadraticSubfields_iff_of_adjoin_pair_eq_top {K : Type*} [Field K] [
     have := Finset.card_le_two (a := ℚ⟮x⟯) (b := ℚ⟮x * y⟯); omega
 
 /-- **Herglotz's totally real biquadratic class number formula in explicit three-subfield form**
-(`\label{cor:mq-herglotz-biquadratic}`(a)): $Q(K) \in \{1, 2, 4\}$ and $4\, h(K) = Q(K)\,
+( (a)): $Q(K) \in \{1, 2, 4\}$ and $4\, h(K) = Q(K)\,
 h(\mathbb{Q}(x))\, h(\mathbb{Q}(y))\, h(\mathbb{Q}(x y))$. -/
 theorem herglotz_classNumber_biquadratic_of_isTotallyReal {K : Type*} [Field K] [NumberField K]
     [IsGalois ℚ K] [IsTotallyReal K] {a b : ℚ} {x y : K}
@@ -453,7 +458,7 @@ theorem herglotz_classNumber_biquadratic_of_isTotallyReal {K : Type*} [Field K] 
   exact hmain.trans (by ring)
 
 /-- **Herglotz's class number formula for imaginary biquadratic fields**
-(`\label{cor:mq-herglotz-biquadratic}`(b)). -/
+( (b)). -/
 theorem herglotz_classNumber_of_isTotallyComplex {K : Type*} [Field K] [NumberField K]
     [IsGalois ℚ K] [IsTotallyComplex K] (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2)
     (hdeg : finrank ℚ K = 4) :
@@ -465,7 +470,7 @@ theorem herglotz_classNumber_of_isTotallyComplex {K : Type*} [Field K] [NumberFi
     (by rw [hdeg]; norm_num)
 
 /-- **Herglotz's imaginary biquadratic class number formula in ordered three-subfield form**
-(`\label{cor:mq-herglotz-biquadratic}`(b)): for $K = \mathbb{Q}(x, y)$ with $x^2 = a > 0$ and $y^2
+( (b)): for $K = \mathbb{Q}(x, y)$ with $x^2 = a > 0$ and $y^2
 = b < 0$, $Q(K) \in \{1, 2\}$ and $w(\mathbb{Q}(y))\, w(\mathbb{Q}(x y))\, h(K) = w(K)\, Q(K)\,
 h(\mathbb{Q}(x))\, h(\mathbb{Q}(y))\, h(\mathbb{Q}(x y))$. -/
 theorem herglotz_classNumber_biquadratic_of_isTotallyComplex {K : Type*} [Field K] [NumberField K]
@@ -514,7 +519,7 @@ theorem herglotz_classNumber_biquadratic_of_isTotallyComplex {K : Type*} [Field 
   exact hmain.trans (by ring)
 
 /-- **Herglotz's torsion-minimal imaginary biquadratic class number formula**
-(`\label{cor:mq-herglotz-biquadratic}`(b)): $2\, h(K) = Q(K) \prod_{F \in \mathcal{Q}(K)} h(F)$
+( (b)): $2\, h(K) = Q(K) \prod_{F \in \mathcal{Q}(K)} h(F)$
 when $w(K) = 2$. -/
 theorem herglotz_classNumber_of_isTotallyComplex_of_torsionOrder_eq_two {K : Type*} [Field K]
     [NumberField K] [IsGalois ℚ K] [IsTotallyComplex K]
@@ -524,7 +529,7 @@ theorem herglotz_classNumber_of_isTotallyComplex_of_torsionOrder_eq_two {K : Typ
     (by rw [hdeg]; norm_num) hw
 
 /-- **Radical-free form of Herglotz's torsion-minimal imaginary biquadratic class number formula**
-(`\label{cor:mq-herglotz-biquadratic}`(b)): when $i \notin K$ and $\sqrt{-3} \notin K$, $2\, h(K)
+( (b)): when $i \notin K$ and $\sqrt{-3} \notin K$, $2\, h(K)
 = Q(K) \prod_{F \in \mathcal{Q}(K)} h(F)$. -/
 theorem herglotz_classNumber_of_isTotallyComplex_of_forall_sq_ne {K : Type*} [Field K]
     [NumberField K] [IsGalois ℚ K] [IsTotallyComplex K]

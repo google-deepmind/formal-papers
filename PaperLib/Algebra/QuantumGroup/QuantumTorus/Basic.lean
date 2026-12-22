@@ -142,7 +142,7 @@ theorem eq_iff_coeff {q : Rˣ} {f g : QuantumTorus q} :
 
 @[simp, grind =] theorem coeff_basis {q : Rˣ} (a₁ b₁ a₂ b₂ : ℤ) :
     coeff a₂ b₂ (basis a₁ b₁ : QuantumTorus q) = if a₁ = a₂ ∧ b₁ = b₂ then 1 else 0 := by
-  simp [coeff_def, basis_def, Finsupp.single_apply]
+  simp [coeff_def, basis_def, Finsupp.single_apply, eq_comm]
 
 theorem coeff_basis_self {q : Rˣ} (a b : ℤ) : coeff a b (basis a b : QuantumTorus q) = 1 := by simp
 

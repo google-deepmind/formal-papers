@@ -3,7 +3,6 @@ module
 public import PaperLib.Geometry.SymplecticFloer.ConleyZehnder.Defs
 
 import Mathlib.Topology.Homotopy.Product
-import all TauCeti.Analysis.Matrix.UnitaryGroup.Maslov
 import TauCeti.Analysis.Matrix.UnitaryGroup.Maslov.Multiplicity
 
 /-!
@@ -18,8 +17,6 @@ left and right recapping loop shift laws, and block-diagonal direct-sum additivi
 
 ## Main declarations
 
-- `Matrix.spectralAngleSum_submatrix_equiv`: invariance of the spectral angle sum under index
-  reindexing.
 - `PaperLib.SymplecticFloer.ConleyZehnder.conleyZehnderIndex_eq_of_homotopic`,
   `PaperLib.SymplecticFloer.ConleyZehnder.conleyZehnderIndex_congr`,
   `PaperLib.SymplecticFloer.ConleyZehnder.conleyZehnderIndex_cast`,
@@ -50,24 +47,15 @@ open scoped MatrixOrder ComplexOrder unitInterval ComplexConjugate
 
 namespace Matrix
 
-section ReindexMaslov
+namespace UnitaryGroup
+
+section Reindex
 
 variable {p q : Type*} [Fintype p] [DecidableEq p] [Fintype q] [DecidableEq q]
 
-/-- Reindexing rows and columns simultaneously along an equivalence of finite index types preserves
-the spectral angle sum. -/
-@[simp]
-theorem spectralAngleSum_submatrix_equiv (e : p ≃ q) (W : Matrix q q ℂ) :
-    spectralAngleSum (W.submatrix e e) = spectralAngleSum W := by
-  have hchar : (W.submatrix e e).charpoly = W.charpoly := by
-    simpa [Matrix.reindex_apply] using Matrix.charpoly_reindex e.symm W
-  exact congrArg (fun P : Polynomial ℂ ↦ (P.roots.map _).sum) hchar
-
-namespace UnitaryGroup
-
 private def reindexMulEquiv (e : p ≃ q) : unitaryGroup p ℂ ≃* unitaryGroup q ℂ where
-  toFun U := ⟨(U : Matrix p p ℂ).submatrix e.symm e.symm, submatrix_equiv_mem_unitary.2 U.2⟩
-  invFun V := ⟨(V : Matrix q q ℂ).submatrix e e, submatrix_equiv_mem_unitary.2 V.2⟩
+  toFun U := ⟨(U : Matrix p p ℂ).submatrix e.symm e.symm, submatrix_equiv_mem_unitary.2 U.property⟩
+  invFun V := ⟨(V : Matrix q q ℂ).submatrix e e, submatrix_equiv_mem_unitary.2 V.property⟩
   left_inv U := Subtype.ext (by simp)
   right_inv V := Subtype.ext (by simp)
   map_mul' U V := Subtype.ext (by simp [submatrix_mul_equiv])
@@ -75,31 +63,9 @@ private def reindexMulEquiv (e : p ≃ q) : unitaryGroup p ℂ ≃* unitaryGroup
 private theorem coe_reindexMulEquiv (e : p ≃ q) (U : unitaryGroup p ℂ) :
     (reindexMulEquiv e U : Matrix q q ℂ) = (U : Matrix p p ℂ).submatrix e.symm e.symm := rfl
 
-private theorem continuous_reindexMulEquiv (e : p ≃ q) :
-    Continuous (reindexMulEquiv e : unitaryGroup p ℂ → unitaryGroup q ℂ) :=
-  Continuous.subtype_mk (continuous_subtype_val.matrix_submatrix _ _) _
-
-private theorem souriau_reindexMulEquiv (e : p ≃ q) (U : unitaryGroup p ℂ) :
-    souriau (reindexMulEquiv e U) = reindexMulEquiv e (souriau U) :=
-  Subtype.ext (by simp [coe_souriau, coe_reindexMulEquiv, transpose_submatrix, submatrix_mul_equiv])
-
-private theorem detCircle_reindexMulEquiv (e : p ≃ q) (U : unitaryGroup p ℂ) :
-    detCircle (reindexMulEquiv e U) = detCircle U :=
-  Circle.ext (by simp [coe_detCircle, coe_reindexMulEquiv, det_submatrix_equiv_self])
-
-private theorem maslovIndex_map_reindexMulEquiv (e : p ≃ q) {U V : unitaryGroup p ℂ}
-    (γ : Path U V) :
-    maslovIndex (γ.map (continuous_reindexMulEquiv e)) = maslovIndex γ := by
-  have hpath : Circle.angleChange (detSouriauPath (γ.map (continuous_reindexMulEquiv e))) =
-      Circle.angleChange (detSouriauPath γ) :=
-    Circle.angleChange_congr _ _ fun t ↦ by
-      simp [souriau_reindexMulEquiv, detCircle_reindexMulEquiv]
-  rw [maslovIndex_def, maslovIndex_def, hpath]
-  simp [souriau_reindexMulEquiv, coe_reindexMulEquiv]
+end Reindex
 
 end UnitaryGroup
-
-end ReindexMaslov
 
 end Matrix
 
@@ -210,7 +176,7 @@ theorem conleyZehnderIndex_eq_zero_of_forall_det_one_sub_ne_zero {A B : GLSymple
       (Matrix.toLin' ((Ψ t : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)) 1 = ⊥ := by
     rw [Submodule.eq_bot_iff]
     intro x hx
-    rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply, one_smul] at hx
+    rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply', Matrix.mulVecLin_apply, one_smul] at hx
     have hsub : (1 - ((Ψ t : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)) *ᵥ x = 0 := by
       rw [sub_mulVec, one_mulVec, hx, sub_self]
     exact Matrix.eq_zero_of_mulVec_eq_zero (h t) hsub
@@ -405,23 +371,18 @@ theorem conleyZehnderIndex_sum {A₁ B₁ : GLSymplectic n ℝ} {A₂ B₂ : GLS
     (Ψ₁ : Path A₁ B₁) (Ψ₂ : Path A₂ B₂) :
     conleyZehnderIndex ((Ψ₁.prod Ψ₂).map continuous_sum) =
       conleyZehnderIndex Ψ₁ + conleyZehnderIndex Ψ₂ := by
-  let e := (Equiv.sumSumSumComm n m n m).symm
   let γ₁ := Ψ₁.map continuous_relativeGraphUnitaryFrame
   let γ₂ := Ψ₂.map continuous_relativeGraphUnitaryFrame
   let γsum := (γ₁.prod γ₂).map Matrix.UnitaryGroup.continuous_sum
-  have hsouriau (t : I) :
-      Matrix.UnitaryGroup.souriau
-        ((((Ψ₁.prod Ψ₂).map continuous_sum).map continuous_relativeGraphUnitaryFrame) t) =
-      Matrix.UnitaryGroup.souriau
-        (γsum.map (Matrix.UnitaryGroup.continuous_reindexMulEquiv e) t) := by
-    refine congrArg Matrix.UnitaryGroup.souriau (Subtype.ext ?_)
-    simp only [Path.map_coe, Function.comp_apply, Path.prod_coe,
-      Matrix.UnitaryGroup.coe_reindexMulEquiv, Matrix.UnitaryGroup.coe_sum, γsum, γ₁, γ₂, e,
-      Equiv.symm_symm]
-    exact coe_relativeGraphUnitaryFrame_sum (Ψ₁ t) (Ψ₂ t)
+  have hsub (t : I) :
+      ((((Ψ₁.prod Ψ₂).map continuous_sum).map continuous_relativeGraphUnitaryFrame) t :
+          Matrix ((n ⊕ m) ⊕ (n ⊕ m)) ((n ⊕ m) ⊕ (n ⊕ m)) ℂ) =
+        (γsum t : Matrix ((n ⊕ n) ⊕ (m ⊕ m)) ((n ⊕ n) ⊕ (m ⊕ m)) ℂ).submatrix
+          (Equiv.sumSumSumComm n m n m) (Equiv.sumSumSumComm n m n m) := by
+    simpa [γsum, γ₁, γ₂, Matrix.UnitaryGroup.coe_sum] using
+      coe_relativeGraphUnitaryFrame_sum (Ψ₁ t) (Ψ₂ t)
   rw [conleyZehnderIndex_def,
-    Matrix.UnitaryGroup.maslovIndex_eq_of_souriau_eq _ _ hsouriau,
-    Matrix.UnitaryGroup.maslovIndex_map_reindexMulEquiv,
+    Matrix.UnitaryGroup.maslovIndex_eq_of_coe_eq_submatrix γsum _ _ hsub,
     Matrix.UnitaryGroup.maslovIndex_sum, ← conleyZehnderIndex_def, ← conleyZehnderIndex_def]
 
 end DirectSum

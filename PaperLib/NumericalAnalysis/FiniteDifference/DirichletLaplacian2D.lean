@@ -87,6 +87,12 @@ with step sizes `h₁, h₂`, and its spectral, positivity, and consistency theo
   `PaperLib.NumericalAnalysis.isStieltjes_poissonKronecker2D`,
   `PaperLib.NumericalAnalysis.isNonsingularMMatrix_poissonKronecker2D`,
   `PaperLib.NumericalAnalysis.nnz_poissonKronecker2D_lt`.
+
+## References
+
+* Petr N. Vabishchevich, *Approximate solution of the Cauchy problem for a first-order
+  integrodifferential equation with solution derivative memory*, arXiv:2111.05121 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -424,83 +430,83 @@ extension on `Fin m₁ × Fin m₂`:
 `- (u(i₁, i₂+1) - 2 u(i₁, i₂) + u(i₁, i₂-1)) / h₂²`. -/
 noncomputable def dirichletLaplacian2DApply (m₁ m₂ : ℕ) (h₁ h₂ : ℝ)
     (u : Fin m₁ × Fin m₂ → ℝ) (p : Fin m₁ × Fin m₂) : ℝ :=
-  let uXp := if h : p.1.1 + 1 < m₁ then u (⟨p.1.1 + 1, h⟩, p.2) else 0;
-  let uXm := if h : 0 < p.1.1 then u (⟨p.1.1 - 1, by omega⟩, p.2) else 0;
-  let uYp := if h : p.2.1 + 1 < m₂ then u (p.1, ⟨p.2.1 + 1, h⟩) else 0;
-  let uYm := if h : 0 < p.2.1 then u (p.1, ⟨p.2.1 - 1, by omega⟩) else 0;
+  let uXp := if h : p.1.val + 1 < m₁ then u (⟨p.1.val + 1, h⟩, p.2) else 0;
+  let uXm := if h : 0 < p.1.val then u (⟨p.1.val - 1, by omega⟩, p.2) else 0;
+  let uYp := if h : p.2.val + 1 < m₂ then u (p.1, ⟨p.2.val + 1, h⟩) else 0;
+  let uYm := if h : 0 < p.2.val then u (p.1, ⟨p.2.val - 1, by omega⟩) else 0;
   -(uXp - 2 * u p + uXm) / h₁ ^ 2 - (uYp - 2 * u p + uYm) / h₂ ^ 2
 
 /-- Definitional unfolding of `NumericalAnalysis.dirichletLaplacian2DApply`. -/
 theorem dirichletLaplacian2DApply_def (m₁ m₂ : ℕ) (h₁ h₂ : ℝ)
     (u : Fin m₁ × Fin m₂ → ℝ) (p : Fin m₁ × Fin m₂) :
     dirichletLaplacian2DApply m₁ m₂ h₁ h₂ u p =
-      -((if h : p.1.1 + 1 < m₁ then u (⟨p.1.1 + 1, h⟩, p.2) else 0) - 2 * u p +
-          (if h : 0 < p.1.1 then u (⟨p.1.1 - 1, by omega⟩, p.2) else 0)) / h₁ ^ 2 -
-        ((if h : p.2.1 + 1 < m₂ then u (p.1, ⟨p.2.1 + 1, h⟩) else 0) - 2 * u p +
-          (if h : 0 < p.2.1 then u (p.1, ⟨p.2.1 - 1, by omega⟩) else 0)) / h₂ ^ 2 :=
+      -((if h : p.1.val + 1 < m₁ then u (⟨p.1.val + 1, h⟩, p.2) else 0) - 2 * u p +
+          (if h : 0 < p.1.val then u (⟨p.1.val - 1, by omega⟩, p.2) else 0)) / h₁ ^ 2 -
+        ((if h : p.2.val + 1 < m₂ then u (p.1, ⟨p.2.val + 1, h⟩) else 0) - 2 * u p +
+          (if h : 0 < p.2.val then u (p.1, ⟨p.2.val - 1, by omega⟩) else 0)) / h₂ ^ 2 :=
   rfl
 
 private lemma dirichletLaplacian1D_mulVec_apply (m : ℕ) (h : ℝ) (x : Fin m → ℝ) (i : Fin m) :
     (Matrix.dirichletLaplacian1D m h *ᵥ x) i =
-      -((if hi : i.1 + 1 < m then x ⟨i.1 + 1, hi⟩ else 0) - 2 * x i +
-          (if hi : 0 < i.1 then x ⟨i.1 - 1, by omega⟩ else 0)) / h ^ 2 := by
-  let xR : ℝ := if hi : i.1 + 1 < m then x ⟨i.1 + 1, hi⟩ else 0
-  let xL : ℝ := if hi : 0 < i.1 then x ⟨i.1 - 1, by omega⟩ else 0
-  have h1 : (∑ j : Fin m, (if i.1 = j.1 then (2 : ℝ) else 0) * x j) = 2 * x i := by
-    have hpt : ∀ j : Fin m, (if i.1 = j.1 then (2 : ℝ) else 0) * x j =
+      -((if hi : i.val + 1 < m then x ⟨i.val + 1, hi⟩ else 0) - 2 * x i +
+          (if hi : 0 < i.val then x ⟨i.val - 1, by omega⟩ else 0)) / h ^ 2 := by
+  let xR : ℝ := if hi : i.val + 1 < m then x ⟨i.val + 1, hi⟩ else 0
+  let xL : ℝ := if hi : 0 < i.val then x ⟨i.val - 1, by omega⟩ else 0
+  have h1 : (∑ j : Fin m, (if i.val = j.val then (2 : ℝ) else 0) * x j) = 2 * x i := by
+    have hpt : ∀ j : Fin m, (if i.val = j.val then (2 : ℝ) else 0) * x j =
         if j = i then 2 * x j else 0 := fun j ↦ by
       by_cases hj : j = i
       · subst hj; simp
-      · have hne : i.1 ≠ j.1 := fun he ↦ hj (Fin.ext he.symm)
+      · have hne : i.val ≠ j.val := fun he ↦ hj (Fin.ext he.symm)
         simp [hj, hne]
     simp_rw [hpt, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-  have h2 : (∑ j : Fin m, (if i.1 + 1 = j.1 then (-1 : ℝ) else 0) * x j) = -xR := by
-    by_cases hi : i.1 + 1 < m
-    · let jR : Fin m := ⟨i.1 + 1, hi⟩
+  have h2 : (∑ j : Fin m, (if i.val + 1 = j.val then (-1 : ℝ) else 0) * x j) = -xR := by
+    by_cases hi : i.val + 1 < m
+    · let jR : Fin m := ⟨i.val + 1, hi⟩
       have hjR : xR = x jR := by dsimp [xR]; split_ifs; rfl
-      have hpt : ∀ j : Fin m, (if i.1 + 1 = j.1 then (-1 : ℝ) else 0) * x j =
+      have hpt : ∀ j : Fin m, (if i.val + 1 = j.val then (-1 : ℝ) else 0) * x j =
           if j = jR then -x j else 0 := fun j ↦ by
         by_cases hj : j = jR
         · subst hj; simp [jR]
-        · have hne : i.1 + 1 ≠ j.1 := fun he ↦ hj (Fin.ext he.symm)
+        · have hne : i.val + 1 ≠ j.val := fun he ↦ hj (Fin.ext he.symm)
           simp [hj, hne]
       rw [hjR]
       simp_rw [hpt, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
     · have hxR : xR = 0 := by dsimp [xR]; split_ifs; rfl
-      have hpt : ∀ j : Fin m, (if i.1 + 1 = j.1 then (-1 : ℝ) else 0) * x j = 0 := fun j ↦ by
-        have hne : i.1 + 1 ≠ j.1 := fun he ↦ hi (he ▸ j.isLt)
+      have hpt : ∀ j : Fin m, (if i.val + 1 = j.val then (-1 : ℝ) else 0) * x j = 0 := fun j ↦ by
+        have hne : i.val + 1 ≠ j.val := fun he ↦ hi (he ▸ j.isLt)
         simp [hne]
       rw [hxR, neg_zero]
       simp [hpt]
-  have h3 : (∑ j : Fin m, (if j.1 + 1 = i.1 then (-1 : ℝ) else 0) * x j) = -xL := by
-    by_cases hi : 0 < i.1
-    · let jL : Fin m := ⟨i.1 - 1, by omega⟩
+  have h3 : (∑ j : Fin m, (if j.val + 1 = i.val then (-1 : ℝ) else 0) * x j) = -xL := by
+    by_cases hi : 0 < i.val
+    · let jL : Fin m := ⟨i.val - 1, by omega⟩
       have hjL : xL = x jL := by dsimp [xL]; split_ifs; rfl
-      have hpt : ∀ j : Fin m, (if j.1 + 1 = i.1 then (-1 : ℝ) else 0) * x j =
+      have hpt : ∀ j : Fin m, (if j.val + 1 = i.val then (-1 : ℝ) else 0) * x j =
           if j = jL then -x j else 0 := fun j ↦ by
         by_cases hj : j = jL
         · subst hj; simp [jL, Nat.sub_add_cancel hi]
-        · have hne : j.1 + 1 ≠ i.1 := fun he ↦ hj (Fin.ext (by dsimp [jL]; omega))
+        · have hne : j.val + 1 ≠ i.val := fun he ↦ hj (Fin.ext (by dsimp [jL]; omega))
           simp [hj, hne]
       rw [hjL]
       simp_rw [hpt, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
     · have hxL : xL = 0 := by dsimp [xL]; split_ifs; rfl
-      have hpt : ∀ j : Fin m, (if j.1 + 1 = i.1 then (-1 : ℝ) else 0) * x j = 0 := fun j ↦ by
-        have hne : j.1 + 1 ≠ i.1 := by omega
+      have hpt : ∀ j : Fin m, (if j.val + 1 = i.val then (-1 : ℝ) else 0) * x j = 0 := fun j ↦ by
+        have hne : j.val + 1 ≠ i.val := by omega
         simp [hne]
       rw [hxL, neg_zero]
       simp [hpt]
   have hpt : ∀ j : Fin m, Matrix.poissonTridiag m i j * x j =
-      (if i.1 = j.1 then (2 : ℝ) else 0) * x j +
-        (if i.1 + 1 = j.1 then (-1 : ℝ) else 0) * x j +
-        (if j.1 + 1 = i.1 then (-1 : ℝ) else 0) * x j := fun j ↦ by
+      (if i.val = j.val then (2 : ℝ) else 0) * x j +
+        (if i.val + 1 = j.val then (-1 : ℝ) else 0) * x j +
+        (if j.val + 1 = i.val then (-1 : ℝ) else 0) * x j := fun j ↦ by
     rw [Matrix.poissonTridiag_apply]
-    by_cases ha : i.1 = j.1
+    by_cases ha : i.val = j.val
     · simp [ha]
-    · by_cases hb : i.1 + 1 = j.1
-      · have hc : j.1 + 1 ≠ i.1 := by omega
+    · by_cases hb : i.val + 1 = j.val
+      · have hc : j.val + 1 ≠ i.val := by omega
         simp [ha, hb, hc]
-      · by_cases hc : j.1 + 1 = i.1
+      · by_cases hc : j.val + 1 = i.val
         · simp [ha, hb, hc]
         · simp [ha, hb, hc]
   have hsum : (∑ j : Fin m, Matrix.poissonTridiag m i j * x j) = 2 * x i - xR - xL := by
@@ -643,33 +649,33 @@ private lemma dotProduct_dirichletLaplacian1D_ge (m : ℕ) (h : ℝ) (x : Fin m 
   refine Finset.sum_le_sum fun k _ ↦ ?_
   have ha0 : 0 ≤ Real.pi / (2 * ((m : ℝ) + 1)) := by positivity
   have hak :
-      Real.pi / (2 * ((m : ℝ) + 1)) ≤ ((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)) := by
+      Real.pi / (2 * ((m : ℝ) + 1)) ≤ ((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)) := by
     refine div_le_div_of_nonneg_right ?_ (by positivity)
-    nlinarith [Real.pi_pos, (Nat.cast_nonneg k.1 : (0 : ℝ) ≤ k.1)]
-  have hkm : ((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)) ≤ Real.pi / 2 := by
+    nlinarith [Real.pi_pos, (Nat.cast_nonneg k.val : (0 : ℝ) ≤ k.val)]
+  have hkm : ((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)) ≤ Real.pi / 2 := by
     rw [div_le_div_iff₀ (by positivity) two_pos]
-    have hk_nat : k.1 + 1 ≤ m + 1 := Nat.le_succ_of_le (Nat.succ_le_of_lt k.isLt)
-    have hk : (k.1 : ℝ) + 1 ≤ (m : ℝ) + 1 := by exact_mod_cast hk_nat
+    have hk_nat : k.val + 1 ≤ m + 1 := Nat.le_succ_of_le (Nat.succ_le_of_lt k.isLt)
+    have hk : (k.val : ℝ) + 1 ≤ (m : ℝ) + 1 := by exact_mod_cast hk_nat
     nlinarith [Real.pi_pos]
   have hsin_le :
       Real.sin (Real.pi / (2 * ((m : ℝ) + 1))) ≤
-        Real.sin (((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) :=
+        Real.sin (((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) :=
     Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith [Real.pi_pos]) hkm hak
   have hsin0 : 0 ≤ Real.sin (Real.pi / (2 * ((m : ℝ) + 1))) :=
     Real.sin_nonneg_of_nonneg_of_le_pi ha0 (by linarith [hak.trans hkm, Real.pi_pos])
   have hsin_sq :
       Real.sin (Real.pi / (2 * ((m : ℝ) + 1))) ^ 2 ≤
-        Real.sin (((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2 :=
+        Real.sin (((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2 :=
     pow_le_pow_left₀ hsin0 hsin_le 2
   have hd_le : (4 / h ^ 2) * Real.sin (Real.pi / (2 * ((m : ℝ) + 1))) ^ 2 ≤ d k := by
     dsimp [d]
     rw [Matrix.poissonTridiagEig_def]
     have hcoeff : 0 ≤ 4 / h ^ 2 := by positivity
     calc (4 / h ^ 2) * Real.sin (Real.pi / (2 * ((m : ℝ) + 1))) ^ 2
-        ≤ (4 / h ^ 2) * Real.sin (((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2 :=
+        ≤ (4 / h ^ 2) * Real.sin (((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2 :=
           mul_le_mul_of_nonneg_left hsin_sq hcoeff
       _ = (1 / h ^ 2) *
-            (4 * Real.sin (((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2) := by
+            (4 * Real.sin (((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2) := by
           ring
   exact mul_le_mul_of_nonneg_right hd_le (sq_nonneg _)
 
@@ -900,7 +906,7 @@ private lemma unitInterval_node_mem (m : ℕ) (i : Fin m) :
     ((i : ℝ) + 1) * (1 / ((m : ℝ) + 1)) ∈ Set.Icc (0 : ℝ) 1 := by
   have hm_pos : (0 : ℝ) < (m : ℝ) + 1 := by positivity
   have hi_le : (i : ℝ) + 1 ≤ (m : ℝ) + 1 := by
-    have : i.1 + 1 ≤ m + 1 := Nat.le_succ_of_le (Nat.succ_le_of_lt i.isLt)
+    have : i.val + 1 ≤ m + 1 := Nat.le_succ_of_le (Nat.succ_le_of_lt i.isLt)
     exact_mod_cast this
   refine ⟨by positivity, ?_⟩
   calc ((i : ℝ) + 1) * (1 / ((m : ℝ) + 1))
@@ -914,14 +920,14 @@ private lemma unitInterval_grid_stencil_error {f : ℝ → ℝ} (m : ℕ) (M₄ 
     let h : ℝ := 1 / ((m : ℝ) + 1)
     let x : ℝ := ((i : ℝ) + 1) * h
     let g : Fin m → ℝ := fun j ↦ f (((j : ℝ) + 1) * h)
-    let fR : ℝ := if hi : i.1 + 1 < m then g ⟨i.1 + 1, hi⟩ else 0
-    let fL : ℝ := if hi : 0 < i.1 then g ⟨i.1 - 1, by omega⟩ else 0
+    let fR : ℝ := if hi : i.val + 1 < m then g ⟨i.val + 1, hi⟩ else 0
+    let fL : ℝ := if hi : 0 < i.val then g ⟨i.val - 1, by omega⟩ else 0
     |(fR - 2 * g i + fL) / h ^ 2 - iteratedDeriv 2 f x| ≤ (M₄ / 12) * h ^ 2 := by
   intro h x g fR fL
   have hh_pos : 0 < h := by dsimp [h]; positivity
   have hm_ne : (m : ℝ) + 1 ≠ 0 := by positivity
   have hx_lo : 0 ≤ x - h := by
-    have : (0 : ℝ) ≤ (i : ℝ) := Nat.cast_nonneg i.1
+    have : (0 : ℝ) ≤ (i : ℝ) := Nat.cast_nonneg i.val
     dsimp [x]
     nlinarith
   have hx_hi : x + h ≤ 1 := by
@@ -934,14 +940,14 @@ private lemma unitInterval_grid_stencil_error {f : ℝ → ℝ} (m : ℕ) (M₄ 
   have hsub : Set.Icc (x - h) (x + h) ⊆ Set.Icc 0 1 := Set.Icc_subset_Icc hx_lo hx_hi
   have hfR : fR = f (x + h) := by
     dsimp [fR]
-    by_cases hi : i.1 + 1 < m
+    by_cases hi : i.val + 1 < m
     · split_ifs
       dsimp [g, x]
       congr 1
       push_cast
       ring
     · split_ifs
-      have him : i.1 + 1 = m := by omega
+      have him : i.val + 1 = m := by omega
       have hx_end : x + h = 1 := by
         dsimp [x, h]
         have : ((i : ℝ) + 1) + 1 = (m : ℝ) + 1 := by exact_mod_cast congrArg Nat.succ him
@@ -952,14 +958,14 @@ private lemma unitInterval_grid_stencil_error {f : ℝ → ℝ} (m : ℕ) (M₄ 
       rw [hx_end, hf1]
   have hfL : fL = f (x - h) := by
     dsimp [fL]
-    by_cases hi : 0 < i.1
+    by_cases hi : 0 < i.val
     · split_ifs
       dsimp [g, x]
       congr 1
       rw [Nat.cast_pred hi]
       ring
     · split_ifs
-      have hi0 : i.1 = 0 := by omega
+      have hi0 : i.val = 0 := by omega
       have hx_start : x - h = 0 := by dsimp [x]; rw [hi0]; simp
       rw [hx_start, hf0]
   have hgi : g i = f x := rfl
@@ -1004,11 +1010,11 @@ theorem dirichletLaplacian2DApply_consistency (m₁ m₂ : ℕ) (u : ℝ × ℝ 
     (hbc_bot x₁ hx₁_mem) (hbc_top x₁ hx₁_mem) (huy x₁ hx₁_mem)
     (fun t ht ↦ hM_y x₁ hx₁_mem t ht) i₂
   let dx : ℝ :=
-    ((if h : i₁.1 + 1 < m₁ then uGrid (⟨i₁.1 + 1, h⟩, i₂) else 0) - 2 * uGrid (i₁, i₂) +
-      (if h : 0 < i₁.1 then uGrid (⟨i₁.1 - 1, by omega⟩, i₂) else 0)) / h₁ ^ 2
+    ((if h : i₁.val + 1 < m₁ then uGrid (⟨i₁.val + 1, h⟩, i₂) else 0) - 2 * uGrid (i₁, i₂) +
+      (if h : 0 < i₁.val then uGrid (⟨i₁.val - 1, by omega⟩, i₂) else 0)) / h₁ ^ 2
   let dy : ℝ :=
-    ((if h : i₂.1 + 1 < m₂ then uGrid (i₁, ⟨i₂.1 + 1, h⟩) else 0) - 2 * uGrid (i₁, i₂) +
-      (if h : 0 < i₂.1 then uGrid (i₁, ⟨i₂.1 - 1, by omega⟩) else 0)) / h₂ ^ 2
+    ((if h : i₂.val + 1 < m₂ then uGrid (i₁, ⟨i₂.val + 1, h⟩) else 0) - 2 * uGrid (i₁, i₂) +
+      (if h : 0 < i₂.val then uGrid (i₁, ⟨i₂.val - 1, by omega⟩) else 0)) / h₂ ^ 2
   have hdef : dirichletLaplacian2DApply m₁ m₂ h₁ h₂ uGrid (i₁, i₂) = -dx - dy := by
     rw [dirichletLaplacian2DApply_def]
     dsimp only [dx, dy]
@@ -1174,43 +1180,43 @@ theorem nnz_le_of_fivePoint_support {m₁ m₂ : ℕ}
     (A : Matrix (Fin m₁ × Fin m₂) (Fin m₁ × Fin m₂) ℝ)
     (hsupp : ∀ p q : Fin m₁ × Fin m₂, A p q ≠ 0 →
       p = q ∨
-        (p.1 = q.1 ∧ p.2.1 + 1 = q.2.1) ∨ (p.1 = q.1 ∧ q.2.1 + 1 = p.2.1) ∨
-        (p.2 = q.2 ∧ p.1.1 + 1 = q.1.1) ∨ (p.2 = q.2 ∧ q.1.1 + 1 = p.1.1)) :
+        (p.1 = q.1 ∧ p.2.val + 1 = q.2.val) ∨ (p.1 = q.1 ∧ q.2.val + 1 = p.2.val) ∨
+        (p.2 = q.2 ∧ p.1.val + 1 = q.1.val) ∨ (p.2 = q.2 ∧ q.1.val + 1 = p.1.val)) :
     A.nnz ≤ m₁ * m₂ + 2 * (m₁ * (m₂ - 1)) + 2 * ((m₁ - 1) * m₂) := by
   let F₀ : Finset ((Fin m₁ × Fin m₂) × (Fin m₁ × Fin m₂)) :=
     Finset.univ.image fun p : Fin m₁ × Fin m₂ ↦ (p, p)
   let F₁ : Finset ((Fin m₁ × Fin m₂) × (Fin m₁ × Fin m₂)) :=
     Finset.univ.image fun pk : Fin m₁ × Fin (m₂ - 1) ↦
-      ((pk.1, ⟨pk.2.1, by omega⟩), (pk.1, ⟨pk.2.1 + 1, by omega⟩))
+      ((pk.1, ⟨pk.2.val, by omega⟩), (pk.1, ⟨pk.2.val + 1, by omega⟩))
   let F₂ : Finset ((Fin m₁ × Fin m₂) × (Fin m₁ × Fin m₂)) :=
     Finset.univ.image fun pk : Fin m₁ × Fin (m₂ - 1) ↦
-      ((pk.1, ⟨pk.2.1 + 1, by omega⟩), (pk.1, ⟨pk.2.1, by omega⟩))
+      ((pk.1, ⟨pk.2.val + 1, by omega⟩), (pk.1, ⟨pk.2.val, by omega⟩))
   let F₃ : Finset ((Fin m₁ × Fin m₂) × (Fin m₁ × Fin m₂)) :=
     Finset.univ.image fun rk : Fin (m₁ - 1) × Fin m₂ ↦
-      ((⟨rk.1.1, by omega⟩, rk.2), (⟨rk.1.1 + 1, by omega⟩, rk.2))
+      ((⟨rk.1.val, by omega⟩, rk.2), (⟨rk.1.val + 1, by omega⟩, rk.2))
   let F₄ : Finset ((Fin m₁ × Fin m₂) × (Fin m₁ × Fin m₂)) :=
     Finset.univ.image fun rk : Fin (m₁ - 1) × Fin m₂ ↦
-      ((⟨rk.1.1 + 1, by omega⟩, rk.2), (⟨rk.1.1, by omega⟩, rk.2))
+      ((⟨rk.1.val + 1, by omega⟩, rk.2), (⟨rk.1.val, by omega⟩, rk.2))
   let F : Finset ((Fin m₁ × Fin m₂) × (Fin m₁ × Fin m₂)) := F₀ ∪ F₁ ∪ F₂ ∪ F₃ ∪ F₄
-  have hsub : A.supportPattern ⊆ (F : Set ((Fin m₁ × Fin m₂) × (Fin m₁ × Fin m₂))) := by
+  have hsub : A.sparsityPattern ⊆ (F : Set ((Fin m₁ × Fin m₂) × (Fin m₁ × Fin m₂))) := by
     rintro ⟨p, q⟩ hpq
-    rw [mem_supportPattern_iff] at hpq
+    rw [mem_sparsityPattern_iff] at hpq
     rw [Finset.mem_coe]
     rcases hsupp p q hpq with rfl | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
     · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_left _
         (Finset.mem_union_left _ (Finset.mem_image.mpr ⟨p, Finset.mem_univ p, rfl⟩))))
     · refine Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_left _
         (Finset.mem_union_right _ (Finset.mem_image.mpr
-          ⟨(p.1, ⟨p.2.1, by omega⟩), Finset.mem_univ _, ?_⟩))))
+          ⟨(p.1, ⟨p.2.val, by omega⟩), Finset.mem_univ _, ?_⟩))))
       ext <;> simp [h1, h2]
     · refine Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_right _
-        (Finset.mem_image.mpr ⟨(p.1, ⟨q.2.1, by omega⟩), Finset.mem_univ _, ?_⟩)))
+        (Finset.mem_image.mpr ⟨(p.1, ⟨q.2.val, by omega⟩), Finset.mem_univ _, ?_⟩)))
       ext <;> simp [h1, h2]
     · refine Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_image.mpr
-        ⟨(⟨p.1.1, by omega⟩, p.2), Finset.mem_univ _, ?_⟩))
+        ⟨(⟨p.1.val, by omega⟩, p.2), Finset.mem_univ _, ?_⟩))
       ext <;> simp [h1, h2]
     · refine Finset.mem_union_right _ (Finset.mem_image.mpr
-        ⟨(⟨q.1.1, by omega⟩, p.2), Finset.mem_univ _, ?_⟩)
+        ⟨(⟨q.1.val, by omega⟩, p.2), Finset.mem_univ _, ?_⟩)
       ext <;> simp [h1, h2]
   have hncard : A.nnz ≤ F.card := by
     rw [nnz_def, ← Set.ncard_coe_finset F]
@@ -1288,7 +1294,7 @@ private lemma isZMatrix_poissonTridiag (m : ℕ) : (poissonTridiag m).IsZMatrix 
   rw [isZMatrix_iff]
   intro i j hij
   simp only [poissonTridiag_apply]
-  by_cases heq : i.1 = j.1
+  by_cases heq : i.val = j.val
   · exact absurd (Fin.ext heq) hij
   · rw [ite_eq_right_iff.mpr (fun h ↦ (heq h).elim)]
     split_ifs <;> norm_num
@@ -1323,30 +1329,30 @@ theorem isNonsingularMMatrix_poissonKronecker2D (m₁ m₂ : ℕ) :
 private lemma support_poissonKronecker2D (m₁ m₂ : ℕ) (p q : Fin m₁ × Fin m₂)
     (hpq : poissonKronecker2D m₁ m₂ p q ≠ 0) :
     p = q ∨
-      (p.1 = q.1 ∧ p.2.1 + 1 = q.2.1) ∨ (p.1 = q.1 ∧ q.2.1 + 1 = p.2.1) ∨
-      (p.2 = q.2 ∧ p.1.1 + 1 = q.1.1) ∨ (p.2 = q.2 ∧ q.1.1 + 1 = p.1.1) := by
+      (p.1 = q.1 ∧ p.2.val + 1 = q.2.val) ∨ (p.1 = q.1 ∧ q.2.val + 1 = p.2.val) ∨
+      (p.2 = q.2 ∧ p.1.val + 1 = q.1.val) ∨ (p.2 = q.2 ∧ q.1.val + 1 = p.1.val) := by
   by_cases heq : p = q
   · exact Or.inl heq
   · right
     rw [poissonKronecker2D_apply] at hpq
     by_cases h1 : p.1 = q.1
     · have h2 : p.2 ≠ q.2 := fun h ↦ heq (Prod.ext h1 h)
-      have h2v : p.2.1 ≠ q.2.1 := fun h ↦ h2 (Fin.ext h)
+      have h2v : p.2.val ≠ q.2.val := fun h ↦ h2 (Fin.ext h)
       have hp2 : poissonTridiag m₂ p.2 q.2 ≠ 0 := fun h0 ↦
         hpq (by rw [ite_eq_right h2, ite_eq_left h1, h0, add_zero])
       simp only [poissonTridiag_apply, h2v, ite_false] at hp2
-      have hadj : p.2.1 + 1 = q.2.1 ∨ q.2.1 + 1 = p.2.1 := by
+      have hadj : p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val := by
         by_contra hnot
         exact hp2 (ite_eq_right hnot)
       rcases hadj with ha | ha
       · exact Or.inl ⟨h1, ha⟩
       · exact Or.inr (Or.inl ⟨h1, ha⟩)
     · by_cases h2 : p.2 = q.2
-      · have h1v : p.1.1 ≠ q.1.1 := fun h ↦ h1 (Fin.ext h)
+      · have h1v : p.1.val ≠ q.1.val := fun h ↦ h1 (Fin.ext h)
         have hp1 : poissonTridiag m₁ p.1 q.1 ≠ 0 := fun h0 ↦
           hpq (by rw [ite_eq_left h2, ite_eq_right h1, h0, zero_add])
         simp only [poissonTridiag_apply, h1v, ite_false] at hp1
-        have hadj : p.1.1 + 1 = q.1.1 ∨ q.1.1 + 1 = p.1.1 := by
+        have hadj : p.1.val + 1 = q.1.val ∨ q.1.val + 1 = p.1.val := by
           by_contra hnot
           exact hp1 (ite_eq_right hnot)
         rcases hadj with ha | ha

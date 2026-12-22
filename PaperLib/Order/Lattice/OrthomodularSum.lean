@@ -38,6 +38,11 @@ their canonical involution, pseudo-Kleene, and orthomodular structures:
   `ModularM.card_invLatticeCon_sum`, `ModularM.isSimpleOrder_invLatticeCon_fin_two`,
   `ModularM.not_isSimpleOrder_invLatticeCon_unit_sum_unit`: involution congruence simplicity for
   $|\kappa| \ge 2$ and failure at $|\kappa| = 1$.
+
+## References
+
+* Dominika Burešová, *A countable Boolean algebra that is Reichenbach's common cause complete*,
+  arXiv:2501.14567 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

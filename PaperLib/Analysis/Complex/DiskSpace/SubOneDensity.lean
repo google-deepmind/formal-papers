@@ -17,7 +17,7 @@ import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.Complex.BranchLogRoot
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 
 /-!
 # Contractive Inclusions, Sub-Unit Polynomial Density, Power Sharpness, and $H^\infty$ Non-Density
@@ -69,6 +69,11 @@ in $H^\infty(\mathbb{D})$:
   `Complex.singularInnerExp`, `Complex.norm_singularInnerExp_le_one`,
   `Complex.norm_singularInnerExp`, `Complex.not_mem_closure_range_polynomialToHInfty`,
   `Complex.not_dense_range_polynomialToHInfty`, `Complex.not_dense_span_hInftyCoord_pow`
+
+## References
+
+* C. Pandis, *Some results of topological genericity*, arXiv:2309.15042 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -259,12 +264,12 @@ theorem toSmaller_comp (p q r : ℝ) [Fact (0 < p)] [Fact (0 < q)] [Fact (0 < r)
 `0 < p < ∞`. -/
 theorem satisfiesHardyBound_bcfZeroExtend (p : ℝ) [Fact (0 < p)]
     (F : HInftyBanachAlg (Metric.ball (0 : ℂ) 1)) :
-    DiskHardySpace.SatisfiesHardyBound p (bcfZeroExtend F.1) := by
+    DiskHardySpace.SatisfiesHardyBound p (bcfZeroExtend F.val) := by
   have hp0 : 0 < p := Fact.out
   refine (DiskHardySpace.satisfiesHardyBound_iff p _).mpr ⟨‖F‖ ^ p, fun r hr ↦ ?_⟩
   rw [DiskHardySpace.radialMean_def]
   calc
-    ∫ θ, ‖bcfZeroExtend F.1 ((r : ℂ) * circleChar θ)‖ ^ p ∂unitCircleMeasure
+    ∫ θ, ‖bcfZeroExtend F.val ((r : ℂ) * circleChar θ)‖ ^ p ∂unitCircleMeasure
         ≤ ∫ _ : AddCircle (1 : ℝ), ‖F‖ ^ p ∂unitCircleMeasure :=
           integral_mono (integrable_radialSlice_norm_rpow
               (isBoundedHolomorphicOn_bcfZeroExtend F).1.continuousOn hp0.le hr.1 hr.2)
@@ -276,19 +281,19 @@ theorem satisfiesHardyBound_bcfZeroExtend (p : ℝ) [Fact (0 < p)]
 `DiskHardyFSpace p`. -/
 noncomputable def ofHInftyFun (p : ℝ) [Fact (0 < p)]
     (F : HInftyBanachAlg (Metric.ball (0 : ℂ) 1)) : DiskHardyFSpace p :=
-  mkOfDifferentiableOn (bcfZeroExtend F.1) (isBoundedHolomorphicOn_bcfZeroExtend F).1
+  mkOfDifferentiableOn (bcfZeroExtend F.val) (isBoundedHolomorphicOn_bcfZeroExtend F).1
     (satisfiesHardyBound_bcfZeroExtend p F)
 
 private lemma ofHInftyFun_apply_of_mem (p : ℝ) [Fact (0 < p)]
     (F : HInftyBanachAlg (Metric.ball (0 : ℂ) 1)) {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) 1) :
-    ofHInftyFun p F z = F.1 ⟨z, hz⟩ :=
-  (mkOfDifferentiableOn_apply_of_mem _ _ hz).trans (bcfZeroExtend_of_mem F.1 hz)
+    ofHInftyFun p F z = F.val ⟨z, hz⟩ :=
+  (mkOfDifferentiableOn_apply_of_mem _ _ hz).trans (bcfZeroExtend_of_mem F.val hz)
 
 private lemma norm_ofHInftyFun_le (p : ℝ) [Fact (0 < p)]
     (F : HInftyBanachAlg (Metric.ball (0 : ℂ) 1)) : ‖ofHInftyFun p F‖ ≤ ‖F‖ := by
   refine (ofHInftyFun p F).norm_le_of_forall_apply_le (_root_.norm_nonneg F) fun z hz ↦ ?_
   rw [ofHInftyFun_apply_of_mem p F hz]
-  exact BoundedContinuousFunction.norm_coe_le_norm F.1 ⟨z, hz⟩
+  exact BoundedContinuousFunction.norm_coe_le_norm F.val ⟨z, hz⟩
 
 /-- Contractive continuous `ℂ`-linear inclusion
 `HInftyBanachAlg (Metric.ball (0 : ℂ) 1) →L[ℂ] DiskHardyFSpace p` for all `0 < p < ∞`. -/
@@ -309,7 +314,7 @@ noncomputable def ofHInfty (p : ℝ) [Fact (0 < p)] :
 @[simp]
 theorem ofHInfty_apply_of_mem (p : ℝ) [Fact (0 < p)]
     (F : HInftyBanachAlg (Metric.ball (0 : ℂ) 1)) {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) 1) :
-    ofHInfty p F z = F.1 ⟨z, hz⟩ :=
+    ofHInfty p F z = F.val ⟨z, hz⟩ :=
   ofHInftyFun_apply_of_mem p F hz
 
 @[simp]
@@ -321,10 +326,10 @@ theorem ofHInfty_apply_of_notMem (p : ℝ) [Fact (0 < p)]
 /-- Unconditional evaluation of `ofHInfty p F` on `ℂ` as `bcfZeroExtend F.1`. -/
 theorem ofHInfty_apply (p : ℝ) [Fact (0 < p)]
     (F : HInftyBanachAlg (Metric.ball (0 : ℂ) 1)) (z : ℂ) :
-    ofHInfty p F z = bcfZeroExtend F.1 z := by
+    ofHInfty p F z = bcfZeroExtend F.val z := by
   by_cases hz : z ∈ Metric.ball (0 : ℂ) 1
-  · rw [ofHInfty_apply_of_mem p F hz, bcfZeroExtend_of_mem F.1 hz]
-  · rw [ofHInfty_apply_of_notMem p F hz, bcfZeroExtend_of_notMem F.1 hz]
+  · rw [ofHInfty_apply_of_mem p F hz, bcfZeroExtend_of_mem F.val hz]
+  · rw [ofHInfty_apply_of_notMem p F hz, bcfZeroExtend_of_notMem F.val hz]
 
 /-- Contractivity of `ofHInfty`: `‖ofHInfty p F‖ ≤ ‖F‖`. -/
 theorem norm_ofHInfty_le (p : ℝ) [Fact (0 < p)]
@@ -346,7 +351,7 @@ section RadialDensityAndRieszFactorization
 private lemma circleChar_eq_toCircle (t : AddCircle (1 : ℝ)) :
     circleChar t = (AddCircle.toCircle t : ℂ) := by
   let _ : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
-  rw [circleChar_def, fourier_apply, one_zsmul]
+  rw [circleChar_def, AddCircle.fourier_apply, one_zsmul]
 
 private lemma lintegral_radialSlice_enorm_rpow {g : ℂ → ℂ}
     (hg : ContinuousOn g (Metric.ball (0 : ℂ) 1)) {q r : ℝ} (hq : 0 ≤ q) (hr0 : 0 ≤ r)
@@ -503,7 +508,7 @@ theorem exists_riesz_sqrt_factorization {p : ℝ} [Fact (0 < p)] (f : DiskHardyF
       have hw : z₀ / (ρ n : ℂ) ∈ ball (0 : ℂ) 1 := by
         rw [mem_ball_zero_iff, norm_div, Complex.norm_real, Real.norm_of_nonneg (hρ_pos n).le]
         exact (div_lt_one (hρ_pos n)).mpr (hρ_mem n).1
-      have hev : Fn.1 ⟨z₀ / (ρ n : ℂ), hw⟩ = 0 := by rw [h0]; rfl
+      have hev : Fn.val ⟨z₀ / (ρ n : ℂ), hw⟩ = 0 := by rw [h0]; rfl
       rw [coe_toHInftyBanachAlg_apply,
         mul_div_cancel₀ _ (Complex.ofReal_ne_zero.mpr (hρ_pos n).ne')] at hev
       exact hfz₀ hev
@@ -511,7 +516,7 @@ theorem exists_riesz_sqrt_factorization {p : ℝ} [Fact (0 < p)] (f : DiskHardyF
     have hBn_diff := (isBoundedHolomorphicOn_bcfZeroExtend Bn).1
     have hGn_diff := (isBoundedHolomorphicOn_bcfZeroExtend Gn).1
     have hGn_mean : ∀ r ∈ Ico (0 : ℝ) 1,
-        DiskHardySpace.radialMean p (bcfZeroExtend Gn.1) r ≤ ‖f‖ ^ p := fun r hr ↦ by
+        DiskHardySpace.radialMean p (bcfZeroExtend Gn.val) r ≤ ‖f‖ ^ p := fun r hr ↦ by
       have hvol_eq : (volume : Measure UnitAddCircle) = μ := by
         dsimp [μ]; rw [unitCircleMeasure_def]; simp [AddCircle.volume_eq_smul_haarAddCircle]
       have hae_B := hBn_bl.isInnerElement.ae_tendsto_norm_radial_one
@@ -520,7 +525,7 @@ theorem exists_riesz_sqrt_factorization {p : ℝ} [Fact (0 < p)] (f : DiskHardyF
       obtain ⟨hs_mem, hs_tend⟩ := tendsto_one_sub_div_add_two hr.2
       set sSeq : ℕ → ℝ := fun k ↦ 1 - (1 - r) / ((k : ℝ) + 2)
       have hae_lim : ∀ᵐ t ∂μ, Tendsto (fun k ↦
-          ‖bcfZeroExtend Gn.1 ((sSeq k : ℂ) * circleChar t)‖ ^ p) atTop
+          ‖bcfZeroExtend Gn.val ((sSeq k : ℂ) * circleChar t)‖ ^ p) atTop
           (𝓝 (‖f ((ρ n : ℂ) * circleChar t)‖ ^ p)) := by
         filter_upwards [hae_B, hae_G] with t htB ⟨LG, htG⟩
         have htG' := (continuous_norm.tendsto LG).comp (htG.comp hs_tend)
@@ -534,20 +539,20 @@ theorem exists_riesz_sqrt_factorization {p : ℝ} [Fact (0 < p)] (f : DiskHardyF
           ((hasRadialBoundaryLimitAt_toHInftyBanachAlg_of_continuousAt hFn_bh hFn_cont).comp
             hs_tend)
         have hprod' : Tendsto (fun k ↦
-            ‖bcfZeroExtend Fn.1 ((sSeq k : ℂ) * (AddCircle.toCircle t : ℂ))‖)
+            ‖bcfZeroExtend Fn.val ((sSeq k : ℂ) * (AddCircle.toCircle t : ℂ))‖)
             atTop (𝓝 ‖LG‖) := hprod_lim.congr fun k ↦ by
           have hm : (sSeq k : ℂ) * (AddCircle.toCircle t : ℂ) ∈ ball (0 : ℂ) 1 :=
             circleChar_eq_toCircle t ▸
               mul_circleChar_mem_ball (hr.1.trans (hs_mem k).1.le) (hs_mem k).2 t
           dsimp only [Function.comp_def]
-          rw [← norm_mul, bcfZeroExtend_of_mem Bn.1 hm, bcfZeroExtend_of_mem Gn.1 hm,
-            bcfZeroExtend_of_mem Fn.1 hm, hFn_eq]; rfl
+          rw [← norm_mul, bcfZeroExtend_of_mem Bn.val hm, bcfZeroExtend_of_mem Gn.val hm,
+            bcfZeroExtend_of_mem Fn.val hm, hFn_eq]; rfl
         have hLG_eq : ‖LG‖ = ‖f ((ρ n : ℂ) * circleChar t)‖ := by
           rw [circleChar_eq_toCircle]; exact tendsto_nhds_unique hprod' htF
         simpa [Function.comp_def, ← circleChar_eq_toCircle, hLG_eq] using
           ((Real.continuous_rpow_const hp0.le).tendsto ‖LG‖).comp htG'
       have hdct : Tendsto (fun k ↦
-          DiskHardySpace.radialMean p (bcfZeroExtend Gn.1) (sSeq k)) atTop
+          DiskHardySpace.radialMean p (bcfZeroExtend Gn.val) (sSeq k)) atTop
           (𝓝 (DiskHardySpace.radialMean p f (ρ n))) := by
         simp only [DiskHardySpace.radialMean_def]
         exact tendsto_integral_of_dominated_convergence (fun _ ↦ ‖Gn‖ ^ p)
@@ -562,36 +567,36 @@ theorem exists_riesz_sqrt_factorization {p : ℝ} [Fact (0 < p)] (f : DiskHardyF
         (f.radialMean_le_norm_rpow ⟨(hρ_pos n).le, (hρ_mem n).2⟩)
     obtain ⟨g_sq, hg_sq_diff, hg_sq_eq⟩ := TauCeti.exists_differentiableOn_pow_eq hsc
       isOpen_ball hGn_diff (by
-        rintro ⟨z, hz, hz0⟩; rw [bcfZeroExtend_of_mem Gn.1 hz] at hz0
+        rintro ⟨z, hz, hz0⟩; rw [bcfZeroExtend_of_mem Gn.val hz] at hz0
         exact hGn_nz ⟨z, hz⟩ hz0) (two_ne_zero : (2 : ℕ) ≠ 0)
     have h_mean_sq : ∀ r ∈ Ico (0 : ℝ) 1,
         DiskHardySpace.radialMean (2 * p) g_sq r ≤ ‖f‖ ^ p := fun r hr ↦ by
       have heq_mean : DiskHardySpace.radialMean (2 * p) g_sq r =
-          DiskHardySpace.radialMean p (bcfZeroExtend Gn.1) r := by
+          DiskHardySpace.radialMean p (bcfZeroExtend Gn.val) r := by
         simp only [DiskHardySpace.radialMean_def]; congr 1; funext θ
         rw [← hg_sq_eq (mul_circleChar_mem_ball hr.1 hr.2 θ), norm_pow, ← Real.rpow_natCast,
           ← Real.rpow_mul (_root_.norm_nonneg _), Nat.cast_ofNat]
       rw [heq_mean]; exact hGn_mean r hr
     have h_mean_Bsq : ∀ r ∈ Ico (0 : ℝ) 1,
-        DiskHardySpace.radialMean (2 * p) (fun z ↦ bcfZeroExtend Bn.1 z * g_sq z) r ≤
+        DiskHardySpace.radialMean (2 * p) (fun z ↦ bcfZeroExtend Bn.val z * g_sq z) r ≤
           ‖f‖ ^ p := fun r hr ↦ by
       refine (integral_mono (integrable_radialSlice_norm_rpow
         (hBn_diff.mul hg_sq_diff).continuousOn (by positivity) hr.1 hr.2)
         (integrable_radialSlice_norm_rpow hg_sq_diff.continuousOn (by positivity) hr.1 hr.2)
         fun θ ↦ ?_).trans (h_mean_sq r hr)
-      change ‖bcfZeroExtend Bn.1 _ * g_sq _‖ ^ (2 * p) ≤ _; rw [norm_mul]
+      change ‖bcfZeroExtend Bn.val _ * g_sq _‖ ^ (2 * p) ≤ _; rw [norm_mul]
       exact Real.rpow_le_rpow (mul_nonneg (_root_.norm_nonneg _) (_root_.norm_nonneg _))
         (mul_le_of_le_one_left (_root_.norm_nonneg _)
           ((norm_bcfZeroExtend_le_norm Bn _).trans hBn_bl.isInnerElement.norm_le_one))
         (by positivity)
     obtain ⟨h₁, hh₁_norm, hh₁_val⟩ :=
-      hmk_h (fun z ↦ bcfZeroExtend Bn.1 z * g_sq z) (hBn_diff.mul hg_sq_diff) h_mean_Bsq
+      hmk_h (fun z ↦ bcfZeroExtend Bn.val z * g_sq z) (hBn_diff.mul hg_sq_diff) h_mean_Bsq
     obtain ⟨h₂, hh₂_norm, hh₂_val⟩ := hmk_h g_sq hg_sq_diff h_mean_sq
     refine ⟨h₁, h₂, hh₁_norm, hh₂_norm, fun z hz ↦ ?_⟩
     rw [hh₁_val z hz, hh₂_val z hz, mul_assoc, ← sq]
-    change f ((ρ n : ℂ) * z) = bcfZeroExtend Bn.1 z * (fun w ↦ g_sq w ^ 2) z
-    rw [hg_sq_eq hz, bcfZeroExtend_of_mem Bn.1 hz, bcfZeroExtend_of_mem Gn.1 hz]
-    have hmul : (Fn.1 ⟨z, hz⟩ : ℂ) = Bn.1 ⟨z, hz⟩ * Gn.1 ⟨z, hz⟩ := by rw [hFn_eq]; rfl
+    change f ((ρ n : ℂ) * z) = bcfZeroExtend Bn.val z * (fun w ↦ g_sq w ^ 2) z
+    rw [hg_sq_eq hz, bcfZeroExtend_of_mem Bn.val hz, bcfZeroExtend_of_mem Gn.val hz]
+    have hmul : (Fn.val ⟨z, hz⟩ : ℂ) = Bn.val ⟨z, hz⟩ * Gn.val ⟨z, hz⟩ := by rw [hFn_eq]; rfl
     rw [← hmul, coe_toHInftyBanachAlg_apply]
   choose h₁ h₂ hh₁_norm hh₂_norm hh_prod using hstep
   have hlb : ∀ H : ℕ → DiskHardyFSpace (2 * p),
@@ -947,28 +952,28 @@ noncomputable def polynomialToHInfty :
 theorem polynomialToHInfty_def : polynomialToHInfty = Polynomial.aeval hInftyCoord := rfl
 
 private lemma coe_hInftyCoord_pow_apply (n : ℕ) (z : Metric.ball (0 : ℂ) 1) :
-    (hInftyCoord ^ n).1 z = z.1 ^ n := by
+    (hInftyCoord ^ n).val z = z.val ^ n := by
   induction n with
   | zero => simp
   | succ n ih =>
-    change ((hInftyCoord ^ n).1 z) * (hInftyCoord.1 z) = z.1 ^ (n + 1)
+    change ((hInftyCoord ^ n).val z) * (hInftyCoord.val z) = z.val ^ (n + 1)
     rw [ih, coe_hInftyCoord_apply, pow_succ]
 
 /-- Evaluating `polynomialToHInfty P` at `z : Metric.ball (0 : ℂ) 1` equals `P.eval z.1`. -/
 @[simp]
 theorem coe_polynomialToHInfty_apply (P : Polynomial ℂ) (z : Metric.ball (0 : ℂ) 1) :
-    (polynomialToHInfty P).1 z = P.eval z.1 := by
+    (polynomialToHInfty P).val z = P.eval z.val := by
   induction P using Polynomial.induction_on' with
   | add p q hp hq => rw [map_add, Polynomial.eval_add, ← hp, ← hq]; rfl
   | monomial n a =>
     rw [polynomialToHInfty_def, Polynomial.aeval_monomial, Algebra.algebraMap_eq_smul_one,
       smul_mul_assoc, one_mul, Polynomial.eval_monomial]
-    change a * (hInftyCoord ^ n).1 z = a * z.1 ^ n; rw [coe_hInftyCoord_pow_apply]
+    change a * (hInftyCoord ^ n).val z = a * z.val ^ n; rw [coe_hInftyCoord_pow_apply]
 
 /-- Zero-extended evaluation of `polynomialToHInfty P` on `Metric.ball (0 : ℂ) 1`. -/
 theorem bcfZeroExtend_polynomialToHInfty_of_mem (P : Polynomial ℂ) {z : ℂ}
     (hz : z ∈ Metric.ball (0 : ℂ) 1) :
-    bcfZeroExtend (polynomialToHInfty P).1 z = P.eval z := by
+    bcfZeroExtend (polynomialToHInfty P).val z = P.eval z := by
   rw [bcfZeroExtend_of_mem _ hz, coe_polynomialToHInfty_apply]
 
 /-- The image of `polynomialToHInfty` coincides with the `ℂ`-linear span of `{hInftyCoord ^ n}`. -/
@@ -1028,18 +1033,18 @@ noncomputable def singularInnerExp : HInftyBanachAlg (Metric.ball (0 : ℂ) 1) :
 
 @[simp]
 theorem coe_singularInnerExp_apply (z : Metric.ball (0 : ℂ) 1) :
-    singularInnerExp.1 z = Complex.exp ((z.1 + 1) / (z.1 - 1)) := rfl
+    singularInnerExp.val z = Complex.exp ((z.val + 1) / (z.val - 1)) := rfl
 
 theorem bcfZeroExtend_singularInnerExp_of_mem {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) 1) :
-    bcfZeroExtend singularInnerExp.1 z = Complex.exp ((z + 1) / (z - 1)) := by
+    bcfZeroExtend singularInnerExp.val z = Complex.exp ((z + 1) / (z - 1)) := by
   rw [bcfZeroExtend_of_mem _ hz, coe_singularInnerExp_apply]
 
 /-- `singularInnerExp` has $H^\infty$ norm bounded above by `1`. -/
 theorem norm_singularInnerExp_le_one : ‖singularInnerExp‖ ≤ 1 := by
   refine (BoundedContinuousFunction.norm_le zero_le_one).mpr fun z ↦ ?_
-  change ‖singularInnerExp.1 z‖ ≤ 1
+  change ‖singularInnerExp.val z‖ ≤ 1
   rw [coe_singularInnerExp_apply, Complex.norm_exp]
-  exact Real.exp_le_one_iff.mpr (re_add_one_div_sub_one_neg_of_mem_ball z.2).le
+  exact Real.exp_le_one_iff.mpr (re_add_one_div_sub_one_neg_of_mem_ball z.property).le
 
 private noncomputable def cayleyLeft (ζ : ℂ) : ℂ := (ζ + 1) / (ζ - 1)
 
@@ -1066,7 +1071,7 @@ private lemma cayleyLeft_involutive {ζ : ℂ} (hζ : ζ.re < 0) :
   rw [h1, h2]; field_simp [hne]
 
 private lemma singularInnerExp_cayleyLeft {ζ : ℂ} (hζ : ζ.re < 0) :
-    singularInnerExp.1 ⟨cayleyLeft ζ, cayleyLeft_mem_ball hζ⟩ = Complex.exp ζ := by
+    singularInnerExp.val ⟨cayleyLeft ζ, cayleyLeft_mem_ball hζ⟩ = Complex.exp ζ := by
   rw [coe_singularInnerExp_apply, cayleyLeft_involutive hζ]
 
 private lemma norm_cayleyLeft_sub_one {ζ : ℂ} (hζ : ζ.re < 0) :
@@ -1084,7 +1089,7 @@ private lemma tendsto_inv_add_two : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 2)⁻�
 private lemma exists_tangential_cayley_seq :
     ∃ (w : ℕ → ℂ) (hw : ∀ n, w n ∈ Metric.ball (0 : ℂ) 1),
       Tendsto w atTop (𝓝 1) ∧
-      Tendsto (fun n : ℕ ↦ ‖singularInnerExp.1 ⟨w n, hw n⟩‖) atTop (𝓝 1) := by
+      Tendsto (fun n : ℕ ↦ ‖singularInnerExp.val ⟨w n, hw n⟩‖) atTop (𝓝 1) := by
   set a : ℕ → ℝ := fun n ↦ (n : ℝ) + 2
   have ha_pos : ∀ n : ℕ, 0 < a n := fun n ↦ by dsimp [a]; positivity
   set ζ : ℕ → ℂ := fun n ↦ -(((a n)⁻¹ : ℝ) : ℂ) + (a n : ℂ) * Complex.I
@@ -1105,7 +1110,7 @@ private lemma exists_tangential_cayley_seq :
       rwa [h2, abs_of_pos (ha_pos n)] at h1
     exact mul_le_mul_of_nonneg_left (inv_anti₀ (ha_pos n) him) zero_le_two
   · have hcongr : (fun n : ℕ ↦
-        ‖singularInnerExp.1 ⟨cayleyLeft (ζ n), cayleyLeft_mem_ball (hζ_neg n)⟩‖) =
+        ‖singularInnerExp.val ⟨cayleyLeft (ζ n), cayleyLeft_mem_ball (hζ_neg n)⟩‖) =
         fun n : ℕ ↦ Real.exp (-(a n)⁻¹) := funext fun n ↦ by
       rw [singularInnerExp_cayleyLeft (hζ_neg n), Complex.norm_exp, hζ_re n]
     rw [hcongr]
@@ -1118,7 +1123,7 @@ theorem norm_singularInnerExp : ‖singularInnerExp‖ = 1 := by
   obtain ⟨w, hw, -, hFw⟩ := exists_tangential_cayley_seq
   exact le_antisymm norm_singularInnerExp_le_one (le_of_tendsto hFw
     (Eventually.of_forall fun n ↦
-      BoundedContinuousFunction.norm_coe_le_norm singularInnerExp.1 ⟨w n, hw n⟩))
+      BoundedContinuousFunction.norm_coe_le_norm singularInnerExp.val ⟨w n, hw n⟩))
 
 /-- **Singular inner witness against polynomial approximation**: `singularInnerExp` does not belong
 to the $H^\infty(\mathbb{D})$ norm-closure of `Set.range polynomialToHInfty`. -/
@@ -1150,33 +1155,33 @@ theorem not_mem_closure_range_polynomialToHInfty :
   have hP_diff : Tendsto (fun n : ℕ ↦ ‖P.eval (w n) - P.eval (z n)‖) atTop (𝓝 0) := by
     simpa only [Function.comp_def, sub_self, _root_.norm_zero] using
       (((P.continuous.tendsto 1).comp hw_lim).sub ((P.continuous.tendsto 1).comp hz_lim)).norm
-  have hFz_lim : Tendsto (fun n : ℕ ↦ ‖singularInnerExp.1 ⟨z n, hz_mem n⟩‖) atTop (𝓝 0) := by
-    have hcongr : (fun n : ℕ ↦ ‖singularInnerExp.1 ⟨z n, hz_mem n⟩‖) =
+  have hFz_lim : Tendsto (fun n : ℕ ↦ ‖singularInnerExp.val ⟨z n, hz_mem n⟩‖) atTop (𝓝 0) := by
+    have hcongr : (fun n : ℕ ↦ ‖singularInnerExp.val ⟨z n, hz_mem n⟩‖) =
         fun n : ℕ ↦ Real.exp (-a n) := funext fun n ↦ by
       rw [singularInnerExp_cayleyLeft (hη_neg n), Complex.norm_exp, hη_re n]
     rw [hcongr]
     exact Real.tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp
       (tendsto_atTop_add_const_right atTop 2 tendsto_natCast_atTop_atTop))
   have hstep_le : ∀ n : ℕ,
-      ‖singularInnerExp.1 ⟨w n, hw_mem n⟩‖ - ‖singularInnerExp.1 ⟨z n, hz_mem n⟩‖ ≤
+      ‖singularInnerExp.val ⟨w n, hw_mem n⟩‖ - ‖singularInnerExp.val ⟨z n, hz_mem n⟩‖ ≤
         1 / 2 + ‖P.eval (w n) - P.eval (z n)‖ := fun n ↦ by
     have happrox : ∀ u : Metric.ball (0 : ℂ) 1,
-        ‖singularInnerExp.1 u - P.eval u.1‖ ≤ 1 / 4 := fun u ↦ by
+        ‖singularInnerExp.val u - P.eval u.val‖ ≤ 1 / 4 := fun u ↦ by
       rw [← coe_polynomialToHInfty_apply P u]
       exact (BoundedContinuousFunction.norm_coe_le_norm
-        (singularInnerExp - polynomialToHInfty P).1 u).trans hdist.le
+        (singularInnerExp - polynomialToHInfty P).val u).trans hdist.le
     have hw_bd := happrox ⟨w n, hw_mem n⟩
     have hz_bd := norm_sub_rev (P.eval (z n)) _ ▸ happrox ⟨z n, hz_mem n⟩
-    have htri1 := norm_sub_norm_le (singularInnerExp.1 ⟨w n, hw_mem n⟩)
-      (singularInnerExp.1 ⟨z n, hz_mem n⟩)
-    have htri2 : ‖singularInnerExp.1 ⟨w n, hw_mem n⟩ - singularInnerExp.1 ⟨z n, hz_mem n⟩‖ ≤
-        ‖singularInnerExp.1 ⟨w n, hw_mem n⟩ - P.eval (w n)‖ +
+    have htri1 := norm_sub_norm_le (singularInnerExp.val ⟨w n, hw_mem n⟩)
+      (singularInnerExp.val ⟨z n, hz_mem n⟩)
+    have htri2 : ‖singularInnerExp.val ⟨w n, hw_mem n⟩ - singularInnerExp.val ⟨z n, hz_mem n⟩‖ ≤
+        ‖singularInnerExp.val ⟨w n, hw_mem n⟩ - P.eval (w n)‖ +
           (‖P.eval (w n) - P.eval (z n)‖ +
-            ‖P.eval (z n) - singularInnerExp.1 ⟨z n, hz_mem n⟩‖) := by
-      rw [show singularInnerExp.1 ⟨w n, hw_mem n⟩ - singularInnerExp.1 ⟨z n, hz_mem n⟩ =
-          (singularInnerExp.1 ⟨w n, hw_mem n⟩ - P.eval (w n)) +
+            ‖P.eval (z n) - singularInnerExp.val ⟨z n, hz_mem n⟩‖) := by
+      rw [show singularInnerExp.val ⟨w n, hw_mem n⟩ - singularInnerExp.val ⟨z n, hz_mem n⟩ =
+          (singularInnerExp.val ⟨w n, hw_mem n⟩ - P.eval (w n)) +
             ((P.eval (w n) - P.eval (z n)) +
-              (P.eval (z n) - singularInnerExp.1 ⟨z n, hz_mem n⟩)) by ring]
+              (P.eval (z n) - singularInnerExp.val ⟨z n, hz_mem n⟩)) by ring]
       exact (norm_add_le _ _).trans (add_le_add le_rfl (norm_add_le _ _))
     linarith
   have h1le := le_of_tendsto_of_tendsto (hFw_lim.sub hFz_lim) (tendsto_const_nhds.add hP_diff)

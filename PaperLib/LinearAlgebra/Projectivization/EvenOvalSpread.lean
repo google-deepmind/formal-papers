@@ -58,6 +58,8 @@ in cubic degree `E = GaloisField 2 6`, under standard Lean axioms (`propext`, `C
   J. Combin. Theory Ser. A **129** (2015), 105–121.
 * J. A. Thas, *Regular pseudo-hyperovals and regular pseudo-ovals in even characteristic*,
   Innov. Incidence Geom. **17** (2019), no. 2, 77–84.
+* Sam Adriaensen, Simeon Ball, *On additive MDS codes with linear projections*, arXiv:2209.09767
+  (2022) (CC BY 4.0).
 -/
 
 public section
@@ -113,7 +115,8 @@ private lemma conjLmulAlgHom_eq_of_proj_map
       (projSystemProj π m ⟨j, hj⟩).map θ.toLinearMap = ((π j).comap Φ.toLinearMap).map M :=
     fun j hj ↦ by
       ext p
-      simp only [projSystemProj_apply, Submodule.mem_map, Submodule.mem_comap, LinearEquiv.coe_coe]
+      simp only [projSystemProj_apply, Submodule.mem_map, Submodule.mem_comap,
+          LinearEquiv.coe_toLinearMap]
       constructor
       · rintro ⟨q, ⟨x, hx, rfl⟩, rfl⟩
         refine ⟨Φ.symm x, by simpa using hx, ?_⟩
@@ -273,19 +276,20 @@ theorem exists_even_pseudoOval_proj_embeddings
         exact ⟨v 0, ((hmem₃ v).mp hv).2.symm, rfl⟩
       · rintro ⟨x, rfl, rfl⟩
         exact ⟨![x, x, x], (hmem₃ _).mpr ⟨rfl, rfl⟩, by simp [M₂]⟩
-    have hM₂_U : ∀ r : RAll, ((π r.1).comap Φ.toLinearMap).map M₂ =
-        range (prod (f r.1) 1 : E →ₗ[F] E × E) := fun r ↦ by
+    have hM₂_U : ∀ r : RAll, ((π r.val).comap Φ.toLinearMap).map M₂ =
+        range (prod (f r.val) 1 : E →ₗ[F] E × E) := fun r ↦ by
       ext ⟨a, b⟩
       simp only [Submodule.mem_map, Submodule.mem_comap, mem_range, LinearMap.prod_apply,
         Function.prod_apply, one_apply_eq_self, Prod.ext_iff]
       constructor
       · rintro ⟨v, hv, rfl, rfl⟩
-        exact ⟨v 0, ((hmem r.1 r.2.1 r.2.2.1 r.2.2.2 v).mp hv).2.symm, rfl⟩
+        exact ⟨v 0, ((hmem r.val r.property.1 r.property.2.1 r.property.2.2 v).mp hv).2.symm, rfl⟩
       · rintro ⟨x, rfl, rfl⟩
-        exact ⟨![x, c r.1 * x, f r.1 x],
-          (hmem r.1 r.2.1 r.2.2.1 r.2.2.2 _).mpr ⟨rfl, rfl⟩, by simp [M₂]⟩
+        exact ⟨![x, c r.val * x, f r.val x],
+          (hmem r.val r.property.1 r.property.2.1 r.property.2.2 _).mpr ⟨rfl, rfl⟩, by simp [M₂]⟩
     obtain ⟨β, hβ⟩ := conjLmulAlgHom_eq_of_proj_map (hproj i₂) Φ M₂ hM₂_surj hM₂_ker
-      hi₀₂ hi₁₂ hi₂₃.symm hM₂_₀ hM₂_₁ hM₂_₃ Subtype.val (fun r ↦ r.2.2.2) (fun r ↦ f r.1) hM₂_U
+      hi₀₂ hi₁₂ hi₂₃.symm hM₂_₀ hM₂_₁ hM₂_₃ Subtype.val (fun r ↦ r.property.2.2)
+          (fun r ↦ f r.val) hM₂_U
     exact ⟨β, fun i hi₀ hi₁ hi₂ ↦ hβ ⟨i, hi₀, hi₁, hi₂⟩⟩
   · -- Part 2: projection from π i₁
     let M₁ : (Fin 3 → E) →ₗ[F] (E × E) := (proj (2 : Fin 3)).prod (proj (1 : Fin 3))
@@ -320,26 +324,27 @@ theorem exists_even_pseudoOval_proj_embeddings
         exact ⟨v 1, (h3.2.trans h3.1.symm).symm, rfl⟩
       · rintro ⟨x, rfl, rfl⟩
         exact ⟨![x, x, x], (hmem₃ _).mpr ⟨rfl, rfl⟩, by simp [M₁]⟩
-    let U₁ : RAll → Module.End F E := fun r ↦ (f r.1).comp (Algebra.lmul F E (c r.1)⁻¹)
-    have hM₁_U : ∀ r : RAll, ((π r.1).comap Φ.toLinearMap).map M₁ =
+    let U₁ : RAll → Module.End F E := fun r ↦ (f r.val).comp (Algebra.lmul F E (c r.val)⁻¹)
+    have hM₁_U : ∀ r : RAll, ((π r.val).comap Φ.toLinearMap).map M₁ =
         range (prod (U₁ r) 1 : E →ₗ[F] E × E) := fun r ↦ by
-      have hcr : c r.1 ≠ 0 := hc_ne r.1 r.2.1 r.2.2.1 r.2.2.2
+      have hcr : c r.val ≠ 0 := hc_ne r.val r.property.1 r.property.2.1 r.property.2.2
       ext ⟨a, b⟩
       simp only [Submodule.mem_map, Submodule.mem_comap, mem_range, LinearMap.prod_apply,
         Function.prod_apply, one_apply_eq_self, Prod.ext_iff]
       constructor
       · rintro ⟨v, hv, rfl, rfl⟩
-        obtain ⟨hv1, hv2⟩ := (hmem r.1 r.2.1 r.2.2.1 r.2.2.2 v).mp hv
+        obtain ⟨hv1, hv2⟩ := (hmem r.val r.property.1 r.property.2.1 r.property.2.2 v).mp hv
         refine ⟨v 1, ?_, rfl⟩
         simp only [U₁, comp_apply, Algebra.coe_lmul_eq_mul, mul_apply']
         rw [hv1, ← mul_assoc, inv_mul_cancel₀ hcr, one_mul]
         exact hv2.symm
       · rintro ⟨y, rfl, rfl⟩
-        refine ⟨![(c r.1)⁻¹ * y, y, U₁ r y], (hmem r.1 r.2.1 r.2.2.1 r.2.2.2 _).mpr ?_,
+        refine ⟨![(c r.val)⁻¹ * y, y, U₁ r y],
+            (hmem r.val r.property.1 r.property.2.1 r.property.2.2 _).mpr ?_,
           by simp [M₁]⟩
         exact ⟨by simp [← mul_assoc, mul_inv_cancel₀ hcr], by simp [U₁, Algebra.coe_lmul_eq_mul]⟩
     obtain ⟨β₁, hβ₁⟩ := conjLmulAlgHom_eq_of_proj_map (hproj i₁) Φ M₁ hM₁_surj hM₁_ker
-      hi₀₁ hi₁₂.symm hi₁₃.symm hM₁_₀ hM₁_₂ hM₁_₃ Subtype.val (fun r ↦ r.2.2.1) U₁ hM₁_U
+      hi₀₁ hi₁₂.symm hi₁₃.symm hM₁_₀ hM₁_₂ hM₁_₃ Subtype.val (fun r ↦ r.property.2.1) U₁ hM₁_U
     refine ⟨conjLmulAlgHom β₁, fun i hi₀ hi₁ hi₂ ↦ ?_⟩
     have hta : (U₁ ⟨i, hi₀, hi₁, hi₂⟩).traceAdjoint = (Algebra.lmul F E (c i)⁻¹).comp (g i) := by
       simp only [U₁, g, traceAdjoint_comp, traceAdjoint_lmul]
@@ -370,7 +375,7 @@ theorem exists_even_pseudoOval_proj_embeddings
     have hM_k_ker : ∀ v : Fin 3 → E, M_k v = 0 ↔ Φ v ∈ π k := fun v ↦ by
       rw [hmem k hk₀ hk₁ hk₂ v, Prod.ext_iff]
       simp only [M_k, LinearMap.prod_apply, Function.prod_apply, LinearMap.sub_apply, proj_apply,
-        comp_apply, LinearEquiv.coe_coe, Algebra.coe_lmul_eq_mul, mul_apply', Prod.fst_zero,
+        comp_apply, LinearEquiv.coe_toLinearMap, Algebra.coe_lmul_eq_mul, mul_apply', Prod.fst_zero,
         Prod.snd_zero, sub_eq_zero]
       constructor
       · rintro ⟨h02, h01⟩
@@ -417,43 +422,45 @@ theorem exists_even_pseudoOval_proj_embeddings
     let Rk := {i : ι // i ≠ i₀ ∧ i ≠ i₁ ∧ i ≠ i₂ ∧ i ≠ k}
     let Uk : Rk → Module.End F E := fun r ↦
       fkEquiv.symm.toLinearMap.comp
-        ((f k - f r.1).comp
-          ((Algebra.lmul F E (c k - c r.1)⁻¹).comp (Algebra.lmul F E (c k))))
-    have hM_k_U : ∀ r : Rk, ((π r.1).comap Φ.toLinearMap).map M_k =
+        ((f k - f r.val).comp
+          ((Algebra.lmul F E (c k - c r.val)⁻¹).comp (Algebra.lmul F E (c k))))
+    have hM_k_U : ∀ r : Rk, ((π r.val).comap Φ.toLinearMap).map M_k =
         range (prod (Uk r) 1 : E →ₗ[F] E × E) := fun r ↦ by
-      have hdiff : c k - c r.1 ≠ 0 :=
-        sub_ne_zero.mpr (hc_inj k r.1 hk₀ hk₁ hk₂ r.2.1 r.2.2.1 r.2.2.2.1 r.2.2.2.2.symm)
+      have hdiff : c k - c r.val ≠ 0 :=
+        sub_ne_zero.mpr (hc_inj k r.val hk₀ hk₁ hk₂ r.property.1 r.property.2.1 r.property.2.2.1
+            r.property.2.2.2.symm)
       ext ⟨a, b⟩
       simp only [Submodule.mem_map, Submodule.mem_comap, mem_range, LinearMap.prod_apply,
         Function.prod_apply, one_apply_eq_self, Prod.ext_iff]
       constructor
       · rintro ⟨v, hv, rfl, rfl⟩
-        obtain ⟨hv1, hv2⟩ := (hmem r.1 r.2.1 r.2.2.1 r.2.2.2.1 v).mp hv
-        have hsnd : (M_k v).2 = (c k)⁻¹ * (c k - c r.1) * v 0 := by
-          change v 0 - (c k)⁻¹ * v 1 = (c k)⁻¹ * (c k - c r.1) * v 0
+        obtain ⟨hv1, hv2⟩ := (hmem r.val r.property.1 r.property.2.1 r.property.2.2.1 v).mp hv
+        have hsnd : (M_k v).2 = (c k)⁻¹ * (c k - c r.val) * v 0 := by
+          change v 0 - (c k)⁻¹ * v 1 = (c k)⁻¹ * (c k - c r.val) * v 0
           rw [hv1]
           field_simp [hck]
-        refine ⟨(c k)⁻¹ * (c k - c r.1) * v 0, ?_, hsnd.symm⟩
-        have harg : (c k - c r.1)⁻¹ * (c k * ((c k)⁻¹ * (c k - c r.1) * v 0)) = v 0 := by
+        refine ⟨(c k)⁻¹ * (c k - c r.val) * v 0, ?_, hsnd.symm⟩
+        have harg : (c k - c r.val)⁻¹ * (c k * ((c k)⁻¹ * (c k - c r.val) * v 0)) = v 0 := by
           field_simp [hck, hdiff]
-        change fkEquiv.symm ((f k - f r.1) ((c k - c r.1)⁻¹ *
-          (c k * ((c k)⁻¹ * (c k - c r.1) * v 0)))) = v 0 - fkEquiv.symm (v 2)
+        change fkEquiv.symm ((f k - f r.val) ((c k - c r.val)⁻¹ *
+          (c k * ((c k)⁻¹ * (c k - c r.val) * v 0)))) = v 0 - fkEquiv.symm (v 2)
         rw [harg, LinearMap.sub_apply, map_sub,
           show f k (v 0) = fkEquiv (v 0) from rfl, fkEquiv.symm_apply_apply, hv2]
       · rintro ⟨w, rfl, rfl⟩
-        let v₀ : E := c k * ((c k - c r.1)⁻¹ * w)
-        refine ⟨![v₀, c r.1 * v₀, f r.1 v₀],
-          (hmem r.1 r.2.1 r.2.2.1 r.2.2.2.1 _).mpr ⟨rfl, rfl⟩, ?_, ?_⟩
-        · have harg : (c k - c r.1)⁻¹ * (c k * w) = v₀ := by simp only [v₀]; ring
-          change v₀ - fkEquiv.symm (f r.1 v₀) =
-            fkEquiv.symm ((f k - f r.1) ((c k - c r.1)⁻¹ * (c k * w)))
+        let v₀ : E := c k * ((c k - c r.val)⁻¹ * w)
+        refine ⟨![v₀, c r.val * v₀, f r.val v₀],
+          (hmem r.val r.property.1 r.property.2.1 r.property.2.2.1 _).mpr ⟨rfl, rfl⟩, ?_, ?_⟩
+        · have harg : (c k - c r.val)⁻¹ * (c k * w) = v₀ := by simp only [v₀]; ring
+          change v₀ - fkEquiv.symm (f r.val v₀) =
+            fkEquiv.symm ((f k - f r.val) ((c k - c r.val)⁻¹ * (c k * w)))
           rw [harg, LinearMap.sub_apply, map_sub,
             show f k v₀ = fkEquiv v₀ from rfl, fkEquiv.symm_apply_apply]
-        · change v₀ - (c k)⁻¹ * (c r.1 * v₀) = w
+        · change v₀ - (c k)⁻¹ * (c r.val * v₀) = w
           dsimp only [v₀]
           field_simp [hck, hdiff]
     obtain ⟨βk, hβk⟩ := conjLmulAlgHom_eq_of_proj_map (hproj k) Φ M_k hM_k_surj hM_k_ker
-      hk₀.symm hk₂.symm hk₁.symm hM_k_₀ hM_k_₂ hM_k_₁ Subtype.val (fun r ↦ r.2.2.2.2) Uk hM_k_U
+      hk₀.symm hk₂.symm hk₁.symm hM_k_₀ hM_k_₂ hM_k_₁ Subtype.val
+          (fun r ↦ r.property.2.2.2) Uk hM_k_U
     refine ⟨gk, conjLmulAlgHom βk, hgk_coe, fun i hi₀ hi₁ hi₂ hik ↦ ?_⟩
     have hta : (Uk ⟨i, hi₀, hi₁, hi₂, hik⟩).traceAdjoint =
         (Algebra.lmul F E (c k)).comp
@@ -470,24 +477,17 @@ end ProjEmbeddings
 
 section MissingSlope
 
-private lemma two_eq_zero_of_even_natCard (F E : Type*) [Field F] [Finite F]
-    [Field E] [Algebra F E] (heven : Even (Nat.card F)) : (2 : E) = 0 := by
+private lemma charP_two_field_ext (F E : Type*) [Field F] [Finite F]
+    [Field E] [Algebra F E] (heven : Even (Nat.card F)) : CharP E 2 := by
   have : CharP F 2 := charP_two_of_even_natCard heven
-  have h2F : (2 : F) = 0 := CharTwo.two_eq_zero
-  rw [← map_ofNat (algebraMap F E) 2, h2F, map_zero]
+  exact (RingHom.charP_iff (algebraMap F E) (algebraMap F E).injective 2).mp this
 
 private lemma inv_prod_of_missing_unit_char_two {E κ : Type*} [Field E] [Finite E]
-    [Fintype κ] (h2E : (2 : E) = 0) {u : κ → Eˣ} (hu : Function.Injective u)
+    [Fintype κ] [CharP E 2] {u : κ → Eˣ} (hu : Function.Injective u)
     {c : Eˣ} (hc : c ∉ Set.range u) (hcard : Fintype.card κ + 1 = Nat.card Eˣ) :
     (∏ x : κ, (u x : E))⁻¹ = (c : E) := by
   classical
   let _ := Fintype.ofFinite E
-  have : CharP E 2 := ⟨fun n ↦
-    ⟨fun hn ↦ by
-      rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
-      · exact ⟨k, rfl⟩
-      · simp [h2E] at hn,
-     fun ⟨k, hk⟩ ↦ by simp [hk, h2E]⟩⟩
   have himg_eq : Finset.univ.image u = Finset.univ.erase c := Finset.eq_of_subset_of_card_le
     (fun y hy ↦ Finset.mem_erase.mpr
       ⟨fun hcy ↦ by obtain ⟨x, _, hx⟩ := Finset.mem_image.mp (hcy ▸ hy); exact hc ⟨x, hx⟩,
@@ -497,29 +497,6 @@ private lemma inv_prod_of_missing_unit_char_two {E κ : Type*} [Field E] [Finite
         Finset.card_univ, Finset.card_univ, ← Nat.card_eq_fintype_card (α := Eˣ)]; omega)
   rw [← Finset.prod_image (f := fun y : Eˣ ↦ (y : E)) (fun x _ y _ hxy ↦ hu hxy), himg_eq]
   exact inv_prod_erase_units_char_two c
-
-private lemma neg_eq_self_of_two_eq_zero {E : Type*} [Ring E] (h2 : (2 : E) = 0) (x : E) :
-    -x = x := by
-  have h : x + x = 0 := by
-    calc x + x = 2 * x := (two_mul x).symm
-      _ = 0 := by rw [h2, zero_mul]
-  exact neg_eq_of_add_eq_zero_left h
-
-private lemma sub_eq_add_of_two_eq_zero {E : Type*} [Ring E] (h2 : (2 : E) = 0) (x y : E) :
-    x - y = x + y := by
-  rw [sub_eq_add_neg, neg_eq_self_of_two_eq_zero h2 y]
-
-private lemma add_pow_two_pow {E : Type*} [CommRing E] (h2 : (2 : E) = 0) :
-    ∀ (k : ℕ) (x y : E), (x + y) ^ (2 ^ k) = x ^ (2 ^ k) + y ^ (2 ^ k)
-  | 0, x, y => by simp
-  | k + 1, x, y => by
-    rw [pow_succ, pow_mul, pow_mul, pow_mul, add_pow_two_pow h2 k x y]
-    have hexp : ∀ u v : E, (u + v) ^ 2 = u ^ 2 + v ^ 2 + 2 * (u * v) := fun u v ↦ by ring
-    rw [hexp, h2, zero_mul, add_zero]
-
-private lemma sub_pow_two_pow {E : Type*} [CommRing E] (h2 : (2 : E) = 0)
-    (k : ℕ) (x y : E) : (x - y) ^ (2 ^ k) = x ^ (2 ^ k) - y ^ (2 ^ k) := by
-  rw [sub_eq_add_of_two_eq_zero h2, sub_eq_add_of_two_eq_zero h2, add_pow_two_pow h2]
 
 private lemma exists_unique_missing_unit {E κ : Type*} [Field E] [Finite E] [Fintype κ]
     (u : κ → Eˣ) (hu : Function.Injective u) (hcard : Fintype.card κ + 1 = Nat.card Eˣ) :
@@ -546,7 +523,7 @@ private lemma exists_unique_missing_unit {E κ : Type*} [Field E] [Finite E] [Fi
 
 private lemma bijOn_subspace_of_wilson_char_two
     {F E κ : Type*} [Field F] [Finite F] [Field E] [Finite E] [Algebra F E] [Fintype κ]
-    (h2E : (2 : E) = 0) (β : E ≃ₗ[F] E) (ψ : E ≃ E) (k cInf : E) (hcInf_ne : cInf ≠ k)
+    [CharP E 2] (β : E ≃ₗ[F] E) (ψ : E ≃ E) (k cInf : E) (hcInf_ne : cInf ≠ k)
     (uMap : κ → E) (hu_inj : Function.Injective uMap)
     (hu_nek : ∀ x : κ, uMap x ≠ k) (hu_nec : ∀ x : κ, uMap x ≠ cInf)
     (hcard : Fintype.card κ + 1 = Nat.card Eˣ)
@@ -584,7 +561,7 @@ private lemma bijOn_subspace_of_wilson_char_two
     by_cases hy0 : y = 0
     · subst hy0; simp [Tfun]
     · have hprod_u : (∏ x : κ, (uMap x - k))⁻¹ = cInf - k := by
-        simpa [uDiffU] using inv_prod_of_missing_unit_char_two h2E huDiffU_inj hcDiff_not hcard
+        simpa [uDiffU] using inv_prod_of_missing_unit_char_two huDiffU_inj hcDiff_not hcard
       let gDiffU : κ → Eˣ := fun x ↦
         Units.mk0 (conjLmulAlgHom β (ψ (uMap x) - ψ k) (β y)) <| by
           simp only [conjLmulAlgHom_apply, β.symm_apply_apply]
@@ -610,7 +587,7 @@ private lemma bijOn_subspace_of_wilson_char_two
       have hprod_g : (∏ x : κ, conjLmulAlgHom β (ψ (uMap x) - ψ k) (β y))⁻¹ =
           conjLmulAlgHom β (ψ cInf - ψ k) (β y) := by
         simpa [gDiffU, gInfU] using
-          inv_prod_of_missing_unit_char_two h2E hgDiffU_inj hgInf_not hcard
+          inv_prod_of_missing_unit_char_two hgDiffU_inj hgInf_not hcard
       let eTU : κ → Eˣ := fun x ↦ Units.mk0 (e_lin (tMap x : E) y) (he_ne _ (tMap x).ne_zero y hy0)
       have heTU_inj : Function.Injective eTU := fun x₁ x₂ h ↦ by
         have hval : e_lin ((tMap x₁ : E) - (tMap x₂ : E)) y = 0 := by
@@ -626,7 +603,7 @@ private lemma bijOn_subspace_of_wilson_char_two
           simpa [eTU, eInfU] using congrArg Units.val hx
         exact he_ne _ (sub_ne_zero.mpr fun heq ↦ htInf_not ⟨x, Units.ext heq⟩) y hy0 hval
       have hprod_e : (∏ x : κ, e_lin (tMap x : E) y)⁻¹ = e_lin (tInf : E) y := by
-        simpa [eTU, eInfU] using inv_prod_of_missing_unit_char_two h2E heTU_inj heInf_not hcard
+        simpa [eTU, eInfU] using inv_prod_of_missing_unit_char_two heTU_inj heInf_not hcard
       have hprod_rel : (∏ x : κ, e_lin (tMap x : E) y) =
           (∏ x : κ, (uMap x - k)⁻¹) * ∏ x : κ, conjLmulAlgHom β (ψ (uMap x) - ψ k) (β y) := by
         rw [← Finset.prod_mul_distrib]
@@ -754,7 +731,7 @@ theorem exists_even_pseudoOval_subspaces_completed
   classical
   let _ := Fintype.ofFinite F
   let _ := Fintype.ofFinite E
-  have h2E : (2 : E) = 0 := two_eq_zero_of_even_natCard F E heven
+  have : CharP E 2 := charP_two_field_ext F E heven
   have hq2 : 2 ≤ Nat.card F := Finite.one_lt_card (α := F)
   have hcardE : Nat.card E = Nat.card F ^ Module.finrank F E :=
     Module.natCard_eq_pow_finrank (K := F) (V := E)
@@ -788,45 +765,48 @@ theorem exists_even_pseudoOval_subspaces_completed
     have hcardE_units : Nat.card Eˣ = Nat.card E - 1 := by
       rw [Nat.card_eq_fintype_card, Fintype.card_units, ← Nat.card_eq_fintype_card]
     omega
-  let cU : ι' → Eˣ := fun i ↦ Units.mk0 (c i.1) (hc_ne i.1 i.2.1 i.2.2.1 i.2.2.2)
+  let cU : ι' → Eˣ :=
+      fun i ↦ Units.mk0 (c i.val) (hc_ne i.val i.property.1 i.property.2.1 i.property.2.2)
   have hcU_inj : Function.Injective cU := fun i j h ↦ by
     by_contra hij
-    exact hc_inj i.1 j.1 i.2.1 i.2.2.1 i.2.2.2 j.2.1 j.2.2.1 j.2.2.2
+    exact hc_inj i.val j.val i.property.1 i.property.2.1 i.property.2.2 j.property.1
+        j.property.2.1 j.property.2.2
       (fun heq ↦ hij (Subtype.ext heq)) (congrArg Units.val h)
   obtain ⟨cInfU, hcInf_not, hcInf_uniq⟩ := exists_unique_missing_unit cU hcU_inj hcard_ι'
-  let α₀ : ι' → E := fun i ↦ (hβ_ran i.1 i.2.1 i.2.2.1 i.2.2.2).choose
-  have hα₀_spec : ∀ i : ι', conjLmulAlgHom β (α₀ i) = g i.1 :=
-    fun i ↦ (hβ_ran i.1 i.2.1 i.2.2.1 i.2.2.2).choose_spec
+  let α₀ : ι' → E := fun i ↦ (hβ_ran i.val i.property.1 i.property.2.1 i.property.2.2).choose
+  have hα₀_spec : ∀ i : ι', conjLmulAlgHom β (α₀ i) = g i.val :=
+    fun i ↦ (hβ_ran i.val i.property.1 i.property.2.1 i.property.2.2).choose_spec
   have hα₀_ne : ∀ i : ι', α₀ i ≠ 0 := fun i h0 ↦ by
-    have hg0 : g i.1 = 0 := by rw [← hα₀_spec i, h0, map_zero]
-    exact one_ne_zero (hg_inj i.1 i.2.1 i.2.2.1 i.2.2.2 (by simp [g, hg0]))
+    have hg0 : g i.val = 0 := by rw [← hα₀_spec i, h0, map_zero]
+    exact one_ne_zero (hg_inj i.val i.property.1 i.property.2.1 i.property.2.2 (by simp [g, hg0]))
   let αU : ι' → Eˣ := fun i ↦ Units.mk0 (α₀ i) (hα₀_ne i)
   have hαU_inj : Function.Injective αU := fun i j h ↦ by
     by_contra hij
-    have hgi_j : g i.1 = g j.1 := by
+    have hgi_j : g i.val = g j.val := by
       rw [← hα₀_spec i, ← hα₀_spec j]
       exact congrArg (conjLmulAlgHom β) (congrArg Units.val h)
-    exact one_ne_zero (hg_sub_inj i.1 j.1 i.2.1 i.2.2.1 i.2.2.2 j.2.1 j.2.2.1 j.2.2.2
+    exact one_ne_zero (hg_sub_inj i.val j.val i.property.1 i.property.2.1 i.property.2.2
+        j.property.1 j.property.2.1 j.property.2.2
       (fun heq ↦ hij (Subtype.ext heq)) (by simp [g, hgi_j]))
   obtain ⟨αInfU, hαInf_not, hαInf_uniq⟩ := exists_unique_missing_unit αU hαU_inj hcard_ι'
   let ψfun : E → E := fun u ↦
     if u = 0 then 0
-    else if hu : ∃ i : ι', c i.1 = u then α₀ hu.choose
+    else if hu : ∃ i : ι', c i.val = u then α₀ hu.choose
     else (αInfU : E)
   have hψfun_inj : Function.Injective ψfun := fun u₁ u₂ h ↦ by
     dsimp only [ψfun] at h
     by_cases h10 : u₁ = 0 <;> by_cases h20 : u₂ = 0
     · rw [h10, h20]
     · simp only [h10, ↓reduceIte, h20] at h
-      by_cases h2 : ∃ i : ι', c i.1 = u₂
+      by_cases h2 : ∃ i : ι', c i.val = u₂
       · simp only [h2, ↓reduceDIte] at h; exact False.elim (hα₀_ne _ h.symm)
       · simp only [h2, ↓reduceDIte] at h; exact False.elim (αInfU.ne_zero h.symm)
     · simp only [h10, ↓reduceIte, h20] at h
-      by_cases h1 : ∃ i : ι', c i.1 = u₁
+      by_cases h1 : ∃ i : ι', c i.val = u₁
       · simp only [h1, ↓reduceDIte] at h; exact False.elim (hα₀_ne _ h)
       · simp only [h1, ↓reduceDIte] at h; exact False.elim (αInfU.ne_zero h)
     · simp only [h10, ↓reduceIte, h20] at h
-      by_cases h1 : ∃ i : ι', c i.1 = u₁ <;> by_cases h2 : ∃ i : ι', c i.1 = u₂
+      by_cases h1 : ∃ i : ι', c i.val = u₁ <;> by_cases h2 : ∃ i : ι', c i.val = u₂
       · simp only [h1, h2, ↓reduceDIte] at h
         have hα_eq : αU h1.choose = αU h2.choose := Units.ext h
         rw [← h1.choose_spec, ← h2.choose_spec, hαU_inj hα_eq]
@@ -842,18 +822,19 @@ theorem exists_even_pseudoOval_subspaces_completed
         exact congrArg Units.val ((hcInf_uniq _ hnot₁).trans (hcInf_uniq _ hnot₂).symm)
   let ψ : E ≃ E := Equiv.ofBijective ψfun ⟨hψfun_inj, Finite.injective_iff_surjective.mp hψfun_inj⟩
   have hψ_0 : ψ 0 = 0 := by simp [ψ, ψfun]
-  have hψ_c : ∀ i : ι', ψ (c i.1) = α₀ i := fun i ↦ by
-    have hne : c i.1 ≠ 0 := hc_ne i.1 i.2.1 i.2.2.1 i.2.2.2
-    have hex : ∃ j : ι', c j.1 = c i.1 := ⟨i, rfl⟩
-    change ψfun (c i.1) = α₀ i
+  have hψ_c : ∀ i : ι', ψ (c i.val) = α₀ i := fun i ↦ by
+    have hne : c i.val ≠ 0 := hc_ne i.val i.property.1 i.property.2.1 i.property.2.2
+    have hex : ∃ j : ι', c j.val = c i.val := ⟨i, rfl⟩
+    change ψfun (c i.val) = α₀ i
     simp only [ψfun, hne, ↓reduceIte, hex, ↓reduceDIte]
     have hidx : hex.choose = i := by
       by_contra hne_i
-      exact hc_inj _ _ hex.choose.2.1 hex.choose.2.2.1 hex.choose.2.2.2 i.2.1 i.2.2.1 i.2.2.2
+      exact hc_inj _ _ hex.choose.property.1 hex.choose.property.2.1 hex.choose.property.2.2
+          i.property.1 i.property.2.1 i.property.2.2
         (fun heq ↦ hne_i (Subtype.ext heq)) hex.choose_spec
     rw [hidx]
   have hψ_cInf : ψ (cInfU : E) = (αInfU : E) := by
-    have hex : ¬ ∃ i : ι', c i.1 = (cInfU : E) := fun ⟨i, hi⟩ ↦ hcInf_not ⟨i, Units.ext hi⟩
+    have hex : ¬ ∃ i : ι', c i.val = (cInfU : E) := fun ⟨i, hi⟩ ↦ hcInf_not ⟨i, Units.ext hi⟩
     change ψfun (cInfU : E) = (αInfU : E)
     simp [ψfun, cInfU.ne_zero, hex]
   -- Part (2): W₀ via Wilson completion
@@ -870,44 +851,49 @@ theorem exists_even_pseudoOval_subspaces_completed
         rw [hmul, ← map_mul, inv_mul_cancel₀ hz, map_one, one_apply_eq_self]
       exact happ ▸ h'
     exact hy (β.injective (hβy.trans (map_zero β).symm))
-  let t₀ : ι' → E := fun i ↦ (hψ₁_ran i.1 i.2.1 i.2.2.1 i.2.2.2).choose
-  have ht₀_spec : ∀ i : ι', ψ₁ (t₀ i) = (Algebra.lmul F E (c i.1)⁻¹).comp (g i.1) :=
-    fun i ↦ (hψ₁_ran i.1 i.2.1 i.2.2.1 i.2.2.2).choose_spec
+  let t₀ : ι' → E := fun i ↦ (hψ₁_ran i.val i.property.1 i.property.2.1 i.property.2.2).choose
+  have ht₀_spec : ∀ i : ι', ψ₁ (t₀ i) = (Algebra.lmul F E (c i.val)⁻¹).comp (g i.val) :=
+    fun i ↦ (hψ₁_ran i.val i.property.1 i.property.2.1 i.property.2.2).choose_spec
   have ht₀_ne : ∀ i : ι', t₀ i ≠ 0 := fun i h0 ↦ by
-    have hcomp0 : (Algebra.lmul F E (c i.1)⁻¹).comp (g i.1) = 0 := by
+    have hcomp0 : (Algebra.lmul F E (c i.val)⁻¹).comp (g i.val) = 0 := by
       rw [← ht₀_spec i, h0, map_zero]
-    have h1 := congrArg (fun T : Module.End F E ↦ c i.1 * T 1) hcomp0
+    have h1 := congrArg (fun T : Module.End F E ↦ c i.val * T 1) hcomp0
     simp only [comp_apply, Algebra.coe_lmul_eq_mul, mul_apply', LinearMap.zero_apply, mul_zero,
-      ← mul_assoc, mul_inv_cancel₀ (hc_ne i.1 i.2.1 i.2.2.1 i.2.2.2), one_mul] at h1
-    exact one_ne_zero (hg_inj i.1 i.2.1 i.2.2.1 i.2.2.2 (by simp [g, h1]))
+      ← mul_assoc, mul_inv_cancel₀
+          (hc_ne i.val i.property.1 i.property.2.1 i.property.2.2), one_mul] at h1
+    exact one_ne_zero (hg_inj i.val i.property.1 i.property.2.1 i.property.2.2 (by simp [g, h1]))
   let t₀U : ι' → Eˣ := fun i ↦ Units.mk0 (t₀ i) (ht₀_ne i)
   have ht₀U_inj : Function.Injective t₀U := fun i j h ↦ by
     by_contra hij
-    have heq : (Algebra.lmul F E (c i.1)⁻¹).comp (g i.1) =
-        (Algebra.lmul F E (c j.1)⁻¹).comp (g j.1) := by
+    have heq : (Algebra.lmul F E (c i.val)⁻¹).comp (g i.val) =
+        (Algebra.lmul F E (c j.val)⁻¹).comp (g j.val) := by
       rw [← ht₀_spec i, ← ht₀_spec j,
         show t₀ i = (t₀U i : E) from rfl, show t₀ j = (t₀U j : E) from rfl, h]
-    have h1 := congrArg (fun T : Module.End F E ↦ (c i.1 * c j.1) * T 1) heq
+    have h1 := congrArg (fun T : Module.End F E ↦ (c i.val * c j.val) * T 1) heq
     simp only [comp_apply, Algebra.coe_lmul_eq_mul, mul_apply'] at h1
-    have hci := hc_ne i.1 i.2.1 i.2.2.1 i.2.2.2
-    have hcj := hc_ne j.1 j.2.1 j.2.2.1 j.2.2.2
-    have hdiff0 : c j.1 * g i.1 1 - c i.1 * g j.1 1 = 0 := by
-      calc c j.1 * g i.1 1 - c i.1 * g j.1 1
-          = (c i.1 * c j.1) * ((c i.1)⁻¹ * g i.1 1) -
-              (c i.1 * c j.1) * ((c j.1)⁻¹ * g j.1 1) := by
-              rw [show (c i.1 * c j.1) * ((c i.1)⁻¹ * g i.1 1) =
-                (c i.1 * (c i.1)⁻¹) * (c j.1 * g i.1 1) by ring, mul_inv_cancel₀ hci, one_mul,
-                show (c i.1 * c j.1) * ((c j.1)⁻¹ * g j.1 1) =
-                (c j.1 * (c j.1)⁻¹) * (c i.1 * g j.1 1) by ring, mul_inv_cancel₀ hcj, one_mul]
+    have hci := hc_ne i.val i.property.1 i.property.2.1 i.property.2.2
+    have hcj := hc_ne j.val j.property.1 j.property.2.1 j.property.2.2
+    have hdiff0 : c j.val * g i.val 1 - c i.val * g j.val 1 = 0 := by
+      calc c j.val * g i.val 1 - c i.val * g j.val 1
+          = (c i.val * c j.val) * ((c i.val)⁻¹ * g i.val 1) -
+              (c i.val * c j.val) * ((c j.val)⁻¹ * g j.val 1) := by
+              rw [show (c i.val * c j.val) * ((c i.val)⁻¹ * g i.val 1) =
+                (c i.val * (c i.val)⁻¹) *
+                    (c j.val * g i.val 1) by ring, mul_inv_cancel₀ hci, one_mul,
+                show (c i.val * c j.val) * ((c j.val)⁻¹ * g j.val 1) =
+                (c j.val * (c j.val)⁻¹) *
+                    (c i.val * g j.val 1) by ring, mul_inv_cancel₀ hcj, one_mul]
         _ = 0 := sub_eq_zero.mpr h1
-    exact one_ne_zero (hg_mul_inj i.1 j.1 i.2.1 i.2.2.1 i.2.2.2 j.2.1 j.2.2.1 j.2.2.2
+    exact one_ne_zero (hg_mul_inj i.val j.val i.property.1 i.property.2.1 i.property.2.2
+        j.property.1 j.property.2.1 j.property.2.2
       (fun heq' ↦ hij (Subtype.ext heq')) (by simpa [g] using hdiff0))
-  have hW₀_res := bijOn_subspace_of_wilson_char_two h2E β ψ 0 (cInfU : E) cInfU.ne_zero
-    (fun i : ι' ↦ c i.1) (fun i j hij ↦ by
+  have hW₀_res := bijOn_subspace_of_wilson_char_two β ψ 0 (cInfU : E) cInfU.ne_zero
+    (fun i : ι' ↦ c i.val) (fun i j hij ↦ by
       by_contra hne
-      exact hc_inj i.1 j.1 i.2.1 i.2.2.1 i.2.2.2 j.2.1 j.2.2.1 j.2.2.2
+      exact hc_inj i.val j.val i.property.1 i.property.2.1 i.property.2.2 j.property.1
+          j.property.2.1 j.property.2.2
         (fun heq ↦ hne (Subtype.ext heq)) hij)
-    (fun i ↦ hc_ne i.1 i.2.1 i.2.2.1 i.2.2.2)
+    (fun i ↦ hc_ne i.val i.property.1 i.property.2.1 i.property.2.2)
     (fun i hi ↦ hcInf_not ⟨i, Units.ext hi⟩) hcard_ι' e₀_lin he₀_ne t₀U ht₀U_inj fun i ↦ by
       change (ψ₁ (t₀ i)).comp β.toLinearMap = _
       rw [ht₀_spec i, hψ_c i, hψ_0, sub_zero, sub_zero, hα₀_spec i, LinearMap.comp_assoc]
@@ -916,26 +902,26 @@ theorem exists_even_pseudoOval_subspaces_completed
       ∃ Wk : Submodule F (Module.End F E),
         Module.finrank F Wk = Module.finrank F E ∧
         Set.BijOn (fun u : E ↦
-          (Algebra.lmul F E (u - c k.1)⁻¹).comp
-            ((conjLmulAlgHom β (ψ u - ψ (c k.1))).comp β.toLinearMap))
-          {c k.1}ᶜ ((Wk : Set (Module.End F E)) \ {0}) := by
+          (Algebra.lmul F E (u - c k.val)⁻¹).comp
+            ((conjLmulAlgHom β (ψ u - ψ (c k.val))).comp β.toLinearMap))
+          {c k.val}ᶜ ((Wk : Set (Module.End F E)) \ {0}) := by
     intro k
-    obtain ⟨gk, ψk, hgk_coe, hψk_i⟩ := hψk_ran k.1 k.2.1 k.2.2.1 k.2.2.2
-    have hck := hc_ne k.1 k.2.1 k.2.2.1 k.2.2.2
+    obtain ⟨gk, ψk, hgk_coe, hψk_i⟩ := hψk_ran k.val k.property.1 k.property.2.1 k.property.2.2
+    have hck := hc_ne k.val k.property.1 k.property.2.1 k.property.2.2
     let ek_lin : E →ₗ[F] Module.End F E :=
       { toFun := fun z ↦
-          (Algebra.lmul F E (c k.1)⁻¹).comp ((ψk z).comp (gk.toLinearMap.comp β.toLinearMap))
+          (Algebra.lmul F E (c k.val)⁻¹).comp ((ψk z).comp (gk.toLinearMap.comp β.toLinearMap))
         map_add' := fun a b ↦ by ext x; simp [mul_add]
         map_smul' := fun r a ↦ by
           ext x
-          change (c k.1)⁻¹ * (ψk (r • a)) (gk (β x)) = r • ((c k.1)⁻¹ * (ψk a) (gk (β x)))
+          change (c k.val)⁻¹ * (ψk (r • a)) (gk (β x)) = r • ((c k.val)⁻¹ * (ψk a) (gk (β x)))
           rw [map_smul, LinearMap.smul_apply, Algebra.smul_def, Algebra.smul_def]
           ring }
     have hek_ne : ∀ z : E, z ≠ 0 → ∀ y : E, y ≠ 0 → ek_lin z y ≠ 0 := fun z hz y hy h0 ↦ by
       have h1 : ψk z (gk (β y)) = 0 := by
-        have h' := congrArg (c k.1 * ·) h0
+        have h' := congrArg (c k.val * ·) h0
         simp only [ek_lin, coe_mk, AddHom.coe_mk, comp_apply, Algebra.coe_lmul_eq_mul,
-          mul_apply', LinearEquiv.coe_coe, mul_zero, ← mul_assoc, mul_inv_cancel₀ hck,
+          mul_apply', LinearEquiv.coe_toLinearMap, mul_zero, ← mul_assoc, mul_inv_cancel₀ hck,
             one_mul] at h'
         exact h'
       have h2 : gk (β y) = 0 := by
@@ -959,73 +945,78 @@ theorem exists_even_pseudoOval_subspaces_completed
       omega
     let uMap : ι'' → E
       | none => 0
-      | some i => c i.1.1
+      | some i => c i.val.val
     have huMap_inj : Function.Injective uMap := by
       rintro (_ | i₁) (_ | i₂) h
       · rfl
-      · exact False.elim (hc_ne i₂.1.1 i₂.1.2.1 i₂.1.2.2.1 i₂.1.2.2.2 h.symm)
-      · exact False.elim (hc_ne i₁.1.1 i₁.1.2.1 i₁.1.2.2.1 i₁.1.2.2.2 h)
+      · exact False.elim (hc_ne i₂.val.val i₂.val.property.1 i₂.val.property.2.1
+          i₂.val.property.2.2 h.symm)
+      · exact False.elim (hc_ne i₁.val.val i₁.val.property.1 i₁.val.property.2.1
+          i₁.val.property.2.2 h)
       · congr 1; apply Subtype.ext; apply Subtype.ext
         by_contra hne
-        exact hc_inj i₁.1.1 i₂.1.1 i₁.1.2.1 i₁.1.2.2.1 i₁.1.2.2.2
-          i₂.1.2.1 i₂.1.2.2.1 i₂.1.2.2.2 hne h
-    have huMap_nek : ∀ x : ι'', uMap x ≠ c k.1 := by
+        exact hc_inj i₁.val.val i₂.val.val i₁.val.property.1 i₁.val.property.2.1 i₁.val.property.2.2
+          i₂.val.property.1 i₂.val.property.2.1 i₂.val.property.2.2 hne h
+    have huMap_nek : ∀ x : ι'', uMap x ≠ c k.val := by
       rintro (_ | i) h
       · exact hck h.symm
-      · exact hc_inj i.1.1 k.1 i.1.2.1 i.1.2.2.1 i.1.2.2.2 k.2.1 k.2.2.1 k.2.2.2
-          (fun heq ↦ i.2 (Subtype.ext heq)) h
+      · exact hc_inj i.val.val k.val i.val.property.1 i.val.property.2.1 i.val.property.2.2
+          k.property.1 k.property.2.1 k.property.2.2
+          (fun heq ↦ i.property (Subtype.ext heq)) h
     have huMap_nec : ∀ x : ι'', uMap x ≠ (cInfU : E) := by
       rintro (_ | i) h
       · exact cInfU.ne_zero h.symm
-      · exact hcInf_not ⟨i.1, Units.ext h⟩
+      · exact hcInf_not ⟨i.val, Units.ext h⟩
     let tk_val : ι'' → E
       | none => 1
-      | some i => (hψk_i i.1.1 i.1.2.1 i.1.2.2.1 i.1.2.2.2 (fun heq ↦ i.2 (Subtype.ext heq))).choose
+      | some i => (hψk_i i.val.val i.val.property.1 i.val.property.2.1 i.val.property.2.2
+          (fun heq ↦ i.property (Subtype.ext heq))).choose
     have htk_spec : ∀ i : {i : ι' // i ≠ k},
-        ψk (tk_val (some i)) = (Algebra.lmul F E (c k.1)).comp
-          ((Algebra.lmul F E (c k.1 - c i.1.1)⁻¹).comp ((g k.1 -
-            g i.1.1).comp gk.symm.toLinearMap)) :=
-      fun i ↦ (hψk_i i.1.1 i.1.2.1 i.1.2.2.1 i.1.2.2.2
-        (fun heq ↦ i.2 (Subtype.ext heq))).choose_spec
+        ψk (tk_val (some i)) = (Algebra.lmul F E (c k.val)).comp
+          ((Algebra.lmul F E (c k.val - c i.val.val)⁻¹).comp ((g k.val -
+            g i.val.val).comp gk.symm.toLinearMap)) :=
+      fun i ↦ (hψk_i i.val.val i.val.property.1 i.val.property.2.1 i.val.property.2.2
+        (fun heq ↦ i.property (Subtype.ext heq))).choose_spec
     have htk_eq : ∀ x : ι'', ek_lin (tk_val x) =
-        (Algebra.lmul F E (uMap x - c k.1)⁻¹).comp
-          ((conjLmulAlgHom β (ψ (uMap x) - ψ (c k.1))).comp β.toLinearMap) := by
+        (Algebra.lmul F E (uMap x - c k.val)⁻¹).comp
+          ((conjLmulAlgHom β (ψ (uMap x) - ψ (c k.val))).comp β.toLinearMap) := by
       rintro (_ | i)
       · ext y
         simp only [ek_lin, tk_val, uMap, map_one, coe_mk, AddHom.coe_mk, comp_apply,
-          one_apply_eq_self, Algebra.coe_lmul_eq_mul, mul_apply', LinearEquiv.coe_coe,
-          hgk_coe, hψ_0, hψ_c k, hα₀_spec k, zero_sub, neg_eq_self_of_two_eq_zero h2E]
+          one_apply_eq_self, Algebra.coe_lmul_eq_mul, mul_apply', LinearEquiv.coe_toLinearMap,
+          hgk_coe, hψ_0, hψ_c k, hα₀_spec k, zero_sub, CharTwo.neg_eq]
         rfl
       · ext y
-        have heq_sub : c i.1.1 - c k.1 = c k.1 - c i.1.1 := by
-          rw [sub_eq_add_of_two_eq_zero h2E, sub_eq_add_of_two_eq_zero h2E, add_comm]
-        have hg_sub : g i.1.1 - g k.1 = g k.1 - g i.1.1 := by
+        have heq_sub : c i.val.val - c k.val = c k.val - c i.val.val := by
+          rw [CharTwo.sub_eq_add, CharTwo.sub_eq_add, add_comm]
+        have hg_sub : g i.val.val - g k.val = g k.val - g i.val.val := by
           ext z; simp only [LinearMap.sub_apply]
-          rw [sub_eq_add_of_two_eq_zero h2E, sub_eq_add_of_two_eq_zero h2E, add_comm]
+          rw [CharTwo.sub_eq_add, CharTwo.sub_eq_add, add_comm]
         simp only [ek_lin, coe_mk, AddHom.coe_mk, comp_apply, Algebra.coe_lmul_eq_mul, mul_apply',
-          LinearEquiv.coe_coe, htk_spec i, hψ_c i.1, hψ_c k, map_sub, hα₀_spec i.1, hα₀_spec k,
+          LinearEquiv.coe_toLinearMap, htk_spec i, hψ_c i.val, hψ_c k, map_sub, hα₀_spec i.val,
+              hα₀_spec k,
           uMap, gk.symm_apply_apply, heq_sub, hg_sub]
         rw [← mul_assoc, inv_mul_cancel₀ hck, one_mul]
     have htk_ne : ∀ x : ι'', tk_val x ≠ 0 := fun x h0 ↦ by
-      have hT0 : (Algebra.lmul F E (uMap x - c k.1)⁻¹).comp
-          ((conjLmulAlgHom β (ψ (uMap x) - ψ (c k.1))).comp β.toLinearMap) = 0 := by
+      have hT0 : (Algebra.lmul F E (uMap x - c k.val)⁻¹).comp
+          ((conjLmulAlgHom β (ψ (uMap x) - ψ (c k.val))).comp β.toLinearMap) = 0 := by
         rw [← htk_eq x, h0, map_zero]
-      have h1 := congrArg (fun T : Module.End F E ↦ (uMap x - c k.1) * T (β.symm 1)) hT0
-      simp only [comp_apply, Algebra.coe_lmul_eq_mul, mul_apply', LinearEquiv.coe_coe,
+      have h1 := congrArg (fun T : Module.End F E ↦ (uMap x - c k.val) * T (β.symm 1)) hT0
+      simp only [comp_apply, Algebra.coe_lmul_eq_mul, mul_apply', LinearEquiv.coe_toLinearMap,
         β.apply_symm_apply, LinearMap.zero_apply, mul_zero, ← mul_assoc,
         mul_inv_cancel₀ (sub_ne_zero.mpr (huMap_nek x)), one_mul, conjLmulAlgHom_apply] at h1
       have h2 := (map_eq_zero_iff β β.injective).mp h1
-      have h3 : ψ (uMap x) - ψ (c k.1) = 0 :=
+      have h3 : ψ (uMap x) - ψ (c k.val) = 0 :=
         (mul_eq_zero.mp h2).resolve_right
           (fun h ↦ one_ne_zero (β.symm.injective (h.trans (map_zero _).symm)))
       exact huMap_nek x (ψ.injective (sub_eq_zero.mp h3))
     let tkU : ι'' → Eˣ := fun x ↦ Units.mk0 (tk_val x) (htk_ne x)
     have htkU_inj : Function.Injective tkU := by
       have hT_eval_eq : ∀ x₁ x₂ : ι'', tk_val x₁ = tk_val x₂ →
-          (uMap x₁ - c k.1)⁻¹ * (conjLmulAlgHom β (ψ (uMap x₁)) 1 -
-            conjLmulAlgHom β (ψ (c k.1)) 1) =
-            (uMap x₂ - c k.1)⁻¹ * (conjLmulAlgHom β (ψ (uMap x₂)) 1 -
-              conjLmulAlgHom β (ψ (c k.1)) 1) :=
+          (uMap x₁ - c k.val)⁻¹ * (conjLmulAlgHom β (ψ (uMap x₁)) 1 -
+            conjLmulAlgHom β (ψ (c k.val)) 1) =
+            (uMap x₂ - c k.val)⁻¹ * (conjLmulAlgHom β (ψ (uMap x₂)) 1 -
+              conjLmulAlgHom β (ψ (c k.val)) 1) :=
         fun x₁ x₂ h ↦ by
           have h1 := congrArg (fun T : Module.End F E ↦ T (β.symm 1))
             ((htk_eq x₁).symm.trans ((congrArg ek_lin h).trans (htk_eq x₂)))
@@ -1034,18 +1025,20 @@ theorem exists_even_pseudoOval_subspaces_completed
         fun i hi ↦ by
           have h1 := hT_eval_eq none (some i) hi
           simp only [uMap, hψ_0, map_zero, hψ_c, hα₀_spec, LinearMap.zero_apply, zero_sub,
-            neg_eq_self_of_two_eq_zero h2E] at h1
-          have hdiff : c i.1.1 - c k.1 ≠ 0 := sub_ne_zero.mpr (huMap_nek (some i))
-          have hrel := congrArg (c k.1 * (c i.1.1 - c k.1) * ·) h1
-          have hmul_lhs : c k.1 * (c i.1.1 - c k.1) * ((c k.1)⁻¹ * g k.1 1) =
-              (c i.1.1 - c k.1) * g k.1 1 := by field_simp [hck]
-          have hmul_rhs : c k.1 * (c i.1.1 - c k.1) *
-              ((c i.1.1 - c k.1)⁻¹ * (g i.1.1 1 - g k.1 1)) =
-              c k.1 * (g i.1.1 1 - g k.1 1) := by field_simp [hdiff]
+            CharTwo.neg_eq] at h1
+          have hdiff : c i.val.val - c k.val ≠ 0 := sub_ne_zero.mpr (huMap_nek (some i))
+          have hrel := congrArg (c k.val * (c i.val.val - c k.val) * ·) h1
+          have hmul_lhs : c k.val * (c i.val.val - c k.val) * ((c k.val)⁻¹ * g k.val 1) =
+              (c i.val.val - c k.val) * g k.val 1 := by field_simp [hck]
+          have hmul_rhs : c k.val * (c i.val.val - c k.val) *
+              ((c i.val.val - c k.val)⁻¹ * (g i.val.val 1 - g k.val 1)) =
+              c k.val * (g i.val.val 1 - g k.val 1) := by field_simp [hdiff]
           rw [hmul_lhs, hmul_rhs] at hrel
-          have hzero : c k.1 * g i.1.1 1 - c i.1.1 * g k.1 1 = 0 := by linear_combination -hrel
-          exact one_ne_zero (hg_mul_inj i.1.1 k.1 i.1.2.1 i.1.2.2.1 i.1.2.2.2 k.2.1 k.2.2.1
-            k.2.2.2 (fun heq ↦ i.2 (Subtype.ext heq)) (by simpa [g] using hzero))
+          have hzero : c k.val * g i.val.val 1 - c i.val.val * g k.val 1 = 0 := by
+              linear_combination -hrel
+          exact one_ne_zero (hg_mul_inj i.val.val k.val i.val.property.1 i.val.property.2.1
+              i.val.property.2.2 k.property.1 k.property.2.1
+            k.property.2.2 (fun heq ↦ i.property (Subtype.ext heq)) (by simpa [g] using hzero))
       rintro (_ | i₁) (_ | i₂) h
       · rfl
       · exact False.elim (hcase_none i₂ (congrArg Units.val h))
@@ -1055,25 +1048,28 @@ theorem exists_even_pseudoOval_subspaces_completed
         · exfalso
           have h1 := hT_eval_eq (some i₁) (some i₂) (congrArg Units.val h)
           simp only [uMap, hψ_c, hα₀_spec] at h1
-          have hdiff₁ : c i₁.1.1 - c k.1 ≠ 0 := sub_ne_zero.mpr (huMap_nek (some i₁))
-          have hdiff₂ : c i₂.1.1 - c k.1 ≠ 0 := sub_ne_zero.mpr (huMap_nek (some i₂))
-          have hrel := congrArg ((c i₁.1.1 - c k.1) * (c i₂.1.1 - c k.1) * ·) h1
-          have hmul₁ : (c i₁.1.1 - c k.1) * (c i₂.1.1 - c k.1) *
-              ((c i₁.1.1 - c k.1)⁻¹ * (g i₁.1.1 1 - g k.1 1)) =
-              (c i₂.1.1 - c k.1) * (g i₁.1.1 1 - g k.1 1) := by field_simp [hdiff₁]
-          have hmul₂ : (c i₁.1.1 - c k.1) * (c i₂.1.1 - c k.1) *
-              ((c i₂.1.1 - c k.1)⁻¹ * (g i₂.1.1 1 - g k.1 1)) =
-              (c i₁.1.1 - c k.1) * (g i₂.1.1 1 - g k.1 1) := by field_simp [hdiff₂]
+          have hdiff₁ : c i₁.val.val - c k.val ≠ 0 := sub_ne_zero.mpr (huMap_nek (some i₁))
+          have hdiff₂ : c i₂.val.val - c k.val ≠ 0 := sub_ne_zero.mpr (huMap_nek (some i₂))
+          have hrel := congrArg ((c i₁.val.val - c k.val) * (c i₂.val.val - c k.val) * ·) h1
+          have hmul₁ : (c i₁.val.val - c k.val) * (c i₂.val.val - c k.val) *
+              ((c i₁.val.val - c k.val)⁻¹ * (g i₁.val.val 1 - g k.val 1)) =
+              (c i₂.val.val - c k.val) * (g i₁.val.val 1 - g k.val 1) := by field_simp [hdiff₁]
+          have hmul₂ : (c i₁.val.val - c k.val) * (c i₂.val.val - c k.val) *
+              ((c i₂.val.val - c k.val)⁻¹ * (g i₂.val.val 1 - g k.val 1)) =
+              (c i₁.val.val - c k.val) * (g i₂.val.val 1 - g k.val 1) := by field_simp [hdiff₂]
           rw [hmul₁, hmul₂] at hrel
-          have hzero : (c i₂.1.1 - c k.1) * g i₁.1.1 1 + (c k.1 - c i₁.1.1) * g i₂.1.1 1 +
-              (c i₁.1.1 - c i₂.1.1) * g k.1 1 = 0 := by linear_combination hrel
-          exact one_ne_zero (hg_three_inj i₁.1.1 i₂.1.1 k.1 i₁.1.2.1 i₁.1.2.2.1 i₁.1.2.2.2
-            i₂.1.2.1 i₂.1.2.2.1 i₂.1.2.2.2 k.2.1 k.2.2.1 k.2.2.2
+          have hzero : (c i₂.val.val - c k.val) * g i₁.val.val 1 +
+              (c k.val - c i₁.val.val) * g i₂.val.val 1 +
+              (c i₁.val.val - c i₂.val.val) * g k.val 1 = 0 := by linear_combination hrel
+          exact one_ne_zero (hg_three_inj i₁.val.val i₂.val.val k.val i₁.val.property.1
+              i₁.val.property.2.1 i₁.val.property.2.2
+            i₂.val.property.1 i₂.val.property.2.1 i₂.val.property.2.2 k.property.1 k.property.2.1
+                k.property.2.2
             (fun heq ↦ hi12 (Subtype.ext (Subtype.ext heq)))
-            (fun heq ↦ i₁.2 (Subtype.ext heq))
-            (fun heq ↦ i₂.2 (Subtype.ext heq))
+            (fun heq ↦ i₁.property (Subtype.ext heq))
+            (fun heq ↦ i₂.property (Subtype.ext heq))
             (by simpa [g] using hzero))
-    obtain ⟨hdim, hbij⟩ := bijOn_subspace_of_wilson_char_two h2E β ψ (c k.1) (cInfU : E)
+    obtain ⟨hdim, hbij⟩ := bijOn_subspace_of_wilson_char_two β ψ (c k.val) (cInfU : E)
       (fun heq ↦ hcInf_not ⟨k, Units.ext heq.symm⟩) uMap huMap_inj huMap_nek huMap_nec hcard_ι''
       ek_lin hek_ne tkU htkU_inj htk_eq
     exact ⟨LinearMap.range ek_lin, hdim, hbij⟩
@@ -1083,7 +1079,7 @@ theorem exists_even_pseudoOval_subspaces_completed
     hi₀₁, hi₀₂, hi₀₃, hi₁₂, hi₁₃, hi₂₃, hπ₀, hπ₁, hπ₂, hc_i₃, hf_i₃, hc_ne, hc_inj, hmem,
     cInfU.ne_zero, fun i hi₀ hi₁ hi₂ hce ↦ hcInf_not ⟨⟨i, hi₀, hi₁, hi₂⟩, Units.ext hce⟩,
     fun y hy hno ↦ congrArg Units.val (hcInf_uniq (Units.mk0 y hy) fun ⟨i, hi⟩ ↦
-      hno i.1 i.2.1 i.2.2.1 i.2.2.2 (congrArg Units.val hi)),
+      hno i.val i.property.1 i.property.2.1 i.property.2.2 (congrArg Units.val hi)),
     hψ_0, fun k hk₀ hk₁ hk₂ ↦ by rw [hψ_c ⟨k, hk₀, hk₁, hk₂⟩, hα₀_spec ⟨k, hk₀, hk₁, hk₂⟩],
     by rw [hψ_0, map_zero], ?_, fun k hk₀ hk₁ hk₂ ↦ ?_⟩
   · simpa only [sub_zero, hψ_0] using hW₀_res
@@ -1116,7 +1112,8 @@ theorem exists_isDesarguesianSpread_of_even_pseudoOval_proj
     ∃ S : Set (Submodule F V), IsDesarguesianSpread E 3 S ∧ Set.range π ⊆ S := by
   classical
   have : FiniteDimensional F E := Module.finite_of_finrank_pos (by omega : 0 < Module.finrank F E)
-  have h2E : (2 : E) = 0 := two_eq_zero_of_even_natCard F E heven
+  have : CharP E 2 := charP_two_field_ext F E heven
+  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   set q : ℕ := Nat.card F
   set h : ℕ := Module.finrank F E
   have : CharP F 2 := charP_two_of_even_natCard heven
@@ -1131,7 +1128,7 @@ theorem exists_isDesarguesianSpread_of_even_pseudoOval_proj
   have hpow_sub : ∀ (r : ℕ) (x y : E), (x - y) ^ (q ^ r) = x ^ (q ^ r) - y ^ (q ^ r) :=
     fun r x y ↦ by
       change (x - y) ^ (Nat.card F ^ r) = x ^ (Nat.card F ^ r) - y ^ (Nat.card F ^ r)
-      rw [hq_pow, ← pow_mul]; exact sub_pow_two_pow h2E (e * r) x y
+      rw [hq_pow, ← pow_mul]; exact sub_pow_char_pow x y (e * r)
   obtain ⟨i₀, i₁, i₂, _, Φ, c, f, β, cInf, ψ, W₀, Wc,
     _, _, _, _, _, _, hπ₀, hπ₁, hπ₂, _, _, _, _, hmem,
     hcInf_ne0, _, hc_uniq, hψ_0, hψ_c, _, hW₀, hWc⟩ :=
@@ -1168,7 +1165,7 @@ theorem exists_isDesarguesianSpread_of_even_pseudoOval_proj
     intro k u r
     refine hcoeff_eq (Tfun k u) (fun t ↦ b t * (ψ u - ψ k) ^ (q ^ (t : ℕ)) / (u - k)) ?_ r
     intro x
-    simp only [Tfun, comp_apply, Algebra.coe_lmul_eq_mul, mul_apply', LinearEquiv.coe_coe,
+    simp only [Tfun, comp_apply, Algebra.coe_lmul_eq_mul, mul_apply', LinearEquiv.coe_toLinearMap,
       conjLmulAlgHom_apply, β.symm_apply_apply]
     rw [hβ_eval, Finset.mul_sum]
     refine Finset.sum_congr rfl fun t _ ↦ ?_
@@ -1191,7 +1188,7 @@ theorem exists_isDesarguesianSpread_of_even_pseudoOval_proj
         map_add' := fun x y ↦ by
           change (x + y) ^ (Nat.card F ^ (r₁ : ℕ)) =
             x ^ (Nat.card F ^ (r₁ : ℕ)) + y ^ (Nat.card F ^ (r₁ : ℕ))
-          rw [hq_pow, ← pow_mul]; exact add_pow_two_pow h2E _ x y }
+          rw [hq_pow, ← pow_mul]; exact add_pow_char_pow x y 2 _ }
     let eφr₁ : E ≃ E :=
       Equiv.ofBijective φr₁ ⟨φr₁.injective, Finite.injective_iff_surjective.mp φr₁.injective⟩
     let f₀ : E ≃ E := ψ.trans eφr₁
@@ -1211,7 +1208,7 @@ theorem exists_isDesarguesianSpread_of_even_pseudoOval_proj
         intro w hw
         by_contra hw0
         have hw_mem : (w : Module.End F E) ∈ (Wk : Set (Module.End F E)) \ {0} :=
-          ⟨w.2, fun h0 ↦ hw0 (Subtype.ext (Set.mem_singleton_iff.mp h0))⟩
+          ⟨w.property, fun h0 ↦ hw0 (Subtype.ext (Set.mem_singleton_iff.mp h0))⟩
         obtain ⟨u, hu, huw⟩ := hWk_bij.surjOn hw_mem
         have hku : u ≠ k := hu
         have h0 : b r₁ * ((f₀ u - f₀ k) / (u - k)) = 0 := by
@@ -1242,7 +1239,7 @@ theorem exists_isDesarguesianSpread_of_even_pseudoOval_proj
           rw [hT_coeff, hpow_sub, ← hf₀_app, ← hf₀_app, mul_div_assoc]
         have he₁_symm : e₁.symm (b r₁ * ((f₀ u - f₀ k) / (u - k))) = ⟨Tfun k u, hwu⟩ :=
           e₁.symm_apply_eq.mpr he₁_w.symm
-        simp only [Θk, comp_apply, Algebra.coe_lmul_eq_mul, mul_apply', LinearEquiv.coe_coe,
+        simp only [Θk, comp_apply, Algebra.coe_lmul_eq_mul, mul_apply', LinearEquiv.coe_toLinearMap,
           he₁_symm, Submodule.coe_subtype, hT_coeff, hpow_r₂]
         rw [mul_div_assoc, ← mul_assoc, inv_mul_cancel₀ hb₂, one_mul]
     have hcoset : ∀ k : E, k ≠ cInf → ∀ u : E, u ≠ k → ∀ μ : Fˣ, ∃ ν : Fˣ,
@@ -1486,7 +1483,8 @@ theorem exists_isPseudoOval_proj_conic_galoisField_two_two_cube :
     ⟨stdDesarguesianSpread F E 3, hS, hπ_sub⟩⟩
   refine ⟨_, hS.proj (hπ_sub ⟨i, rfl⟩), ?_⟩
   rintro _ ⟨j, rfl⟩
-  refine ⟨π j.1, ⟨hπ_sub ⟨j.1, rfl⟩, fun heq ↦ j.2 ((isPseudoArc_iff.mp hπ_arc).2.2.1 heq)⟩, rfl⟩
+  refine ⟨π j.val, ⟨hπ_sub ⟨j.val, rfl⟩, fun heq ↦ j.property
+      ((isPseudoArc_iff.mp hπ_arc).2.2.1 heq)⟩, rfl⟩
 
 end ConcreteWitness
 

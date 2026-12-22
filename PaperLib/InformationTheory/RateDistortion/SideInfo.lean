@@ -23,6 +23,12 @@ expected distortion `sideInfoDistortion`, and the side-information rate-distorti
   `InformationTheory.sideInfoDistortion_channelMix`.
 - `InformationTheory.sideInfoRD`, `InformationTheory.sideInfoRD_def`,
   `InformationTheory.sideInfoRD_anti`, `InformationTheory.sideInfoRD_convex`.
+
+## References
+
+* Jiakun Liu, H. Vincent Poor, Iickho Song, Wenyi Zhang, *A Rate-Distortion Analysis for
+  Composite Sources Under Subsource-Dependent Fidelity Criteria*, arXiv:2405.11818 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,7 +127,8 @@ theorem classicalRD_convex {Ω α β : Type*} [MeasurableSpace Ω] [MeasurableSp
     rw [integral_add_measure (hint₁.smul_measure ENNReal.coe_ne_top)
       (hint₂.smul_measure ENNReal.coe_ne_top), integral_smul_measure, integral_smul_measure]
     simp only [ENNReal.coe_toReal]
-    exact add_le_add (mul_le_mul_of_nonneg_left hd₁ a.2) (mul_le_mul_of_nonneg_left hd₂ b.2)
+    exact add_le_add (mul_le_mul_of_nonneg_left hd₁ a.val_nonneg)
+        (mul_le_mul_of_nonneg_left hd₂ b.val_nonneg)
   have hmem : bitMutualInfo π ∈ {r : ℝ≥0∞ | ∃ (π' : Measure (α × β)), IsProbabilityMeasure π' ∧
       π'.fst = P.map X ∧ Integrable (Function.uncurry d) π' ∧
       (∫ p, d p.1 p.2 ∂π') ≤ (a : ℝ) * δ₁ + (b : ℝ) * δ₂ ∧ r = bitMutualInfo π'} :=
@@ -262,8 +269,8 @@ theorem sideInfoRD_convex {S X Xhat Λ : Type*} [Fintype S] [Fintype X] [Fintype
   have hd : ∀ l : Λ, sideInfoDistortion pSX W (d l) ≤ (a : ℝ) * D₁ l + (b : ℝ) * D₂ l := by
     intro l
     rw [sideInfoDistortion_channelMix]
-    exact add_le_add (mul_le_mul_of_nonneg_left (hd₁ l) a.2)
-      (mul_le_mul_of_nonneg_left (hd₂ l) b.2)
+    exact add_le_add (mul_le_mul_of_nonneg_left (hd₁ l) a.val_nonneg)
+      (mul_le_mul_of_nonneg_left (hd₂ l) b.val_nonneg)
   have hmi : ENNReal.ofReal (channelMutualInfo (pSX.map Prod.snd) W) ≤
       (a : ℝ≥0∞) * ENNReal.ofReal (channelMutualInfo (pSX.map Prod.snd) W₁) +
         (b : ℝ≥0∞) * ENNReal.ofReal (channelMutualInfo (pSX.map Prod.snd) W₂) := by
@@ -275,7 +282,7 @@ theorem sideInfoRD_convex {S X Xhat Λ : Type*} [Fintype S] [Fintype X] [Fintype
             (b : ℝ) * channelMutualInfo (pSX.map Prod.snd) W₂) := ENNReal.ofReal_le_ofReal hle
       _ = ENNReal.ofReal ((a : ℝ) * channelMutualInfo (pSX.map Prod.snd) W₁) +
             ENNReal.ofReal ((b : ℝ) * channelMutualInfo (pSX.map Prod.snd) W₂) :=
-          ENNReal.ofReal_add (mul_nonneg a.2 hnn₁) (mul_nonneg b.2 hnn₂)
+          ENNReal.ofReal_add (mul_nonneg a.val_nonneg hnn₁) (mul_nonneg b.val_nonneg hnn₂)
       _ = (a : ℝ≥0∞) * ENNReal.ofReal (channelMutualInfo (pSX.map Prod.snd) W₁) +
             (b : ℝ≥0∞) * ENNReal.ofReal (channelMutualInfo (pSX.map Prod.snd) W₂) := by
           rw [ENNReal.ofReal_mul (NNReal.coe_nonneg a), ENNReal.ofReal_mul (NNReal.coe_nonneg b),

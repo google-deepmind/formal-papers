@@ -62,6 +62,8 @@ point, Möbius linear maps (gyrolinear maps), and the exact hyperbolic distance 
   DOI `10.1007/978-0-387-47322-2`.
 - O.-E. Ganea, G. Bécigneul, and T. Hofmann, *Hyperbolic Neural Networks*, NeurIPS 2018,
   `arXiv:1805.09112`.
+* Sarang Patil, Zeyong Zhang, Yiran Huang, Tengfei Ma, Mengjia Xu, *Hyperbolic Large Language
+  Models*, arXiv:2509.05757 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -255,23 +257,23 @@ theorem neg_mobiusAdd_eq_zero_iff {x y : E} (hx : ‖x‖ < 1) (hy : ‖y‖ < 1
 /-- Exact Poincaré metric identity in terms of Möbius addition:
 `Real.artanh ‖mobiusAdd (-x.1) y.1‖ = dist x y`. -/
 theorem artanh_norm_neg_mobiusAdd_eq_dist (x y : Metric.PoincareBall E) :
-    Real.artanh ‖mobiusAdd (-x.1) y.1‖ = dist x y := by
-  have hx' : ‖-x.1‖ < 1 := by simpa using x.norm_lt_one
-  have hm_lt : ‖mobiusAdd (-x.1) y.1‖ < 1 := norm_mobiusAdd_lt_one hx' y.norm_lt_one
-  have hm_mem : ‖mobiusAdd (-x.1) y.1‖ ∈ Set.Ioo (-1) 1 :=
-    ⟨by linarith [norm_nonneg (mobiusAdd (-x.1) y.1)], hm_lt⟩
+    Real.artanh ‖mobiusAdd (-x.val) y.val‖ = dist x y := by
+  have hx' : ‖-x.val‖ < 1 := by simpa using x.norm_lt_one
+  have hm_lt : ‖mobiusAdd (-x.val) y.val‖ < 1 := norm_mobiusAdd_lt_one hx' y.norm_lt_one
+  have hm_mem : ‖mobiusAdd (-x.val) y.val‖ ∈ Set.Ioo (-1) 1 :=
+    ⟨by linarith [norm_nonneg (mobiusAdd (-x.val) y.val)], hm_lt⟩
   apply Real.sinh_injective
   rw [← sq_eq_sq₀ (Real.sinh_nonneg_iff.mpr (Real.artanh_nonneg (norm_nonneg _)))
     (Real.sinh_nonneg_iff.mpr dist_nonneg), Real.sinh_artanh hm_mem, Metric.PoincareBall.dist_eq,
     Real.sinh_arsinh, div_pow, div_pow]
-  have h1m : 0 < 1 - ‖mobiusAdd (-x.1) y.1‖ ^ 2 := by
-    nlinarith [norm_nonneg (mobiusAdd (-x.1) y.1)]
+  have h1m : 0 < 1 - ‖mobiusAdd (-x.val) y.val‖ ^ 2 := by
+    nlinarith [norm_nonneg (mobiusAdd (-x.val) y.val)]
   have hx1 := x.one_sub_norm_sq_pos
   have hy1 := y.one_sub_norm_sq_pos
-  have hd : 0 < mobiusDenom (-x.1) y.1 := mobiusDenom_pos hx' y.norm_lt_one
+  have hd : 0 < mobiusDenom (-x.val) y.val := mobiusDenom_pos hx' y.norm_lt_one
   rw [Real.sq_sqrt h1m.le, Real.sq_sqrt (mul_pos hx1 hy1).le,
     one_sub_norm_sq_mobiusAdd hx' y.norm_lt_one, norm_neg, norm_sq_neg_mobiusAdd, dist_eq_norm,
-    show 1 - 2 * ⟪x.1, y.1⟫_ℝ + ‖x.1‖ ^ 2 * ‖y.1‖ ^ 2 = mobiusDenom (-x.1) y.1 by
+    show 1 - 2 * ⟪x.val, y.val⟫_ℝ + ‖x.val‖ ^ 2 * ‖y.val‖ ^ 2 = mobiusDenom (-x.val) y.val by
       rw [mobiusDenom_def, inner_neg_left, norm_neg]; ring]
   field_simp [hd.ne', hx1.ne', hy1.ne']
 
@@ -503,22 +505,22 @@ theorem poincareExp_poincareLog {x y : E} (hx : ‖x‖ < 1) (hy : ‖y‖ < 1) 
 /-- Radial distance formula for the Poincaré exponential map:
 $2\,d(x, \exp_x(v)) = \lambda_x \|v\|$. -/
 theorem two_mul_dist_poincareExp (x : Metric.PoincareBall E) (v : E) :
-    2 * dist x (Metric.PoincareBall.ofBall ⟨poincareExp x.1 v,
+    2 * dist x (Metric.PoincareBall.ofBall ⟨poincareExp x.val v,
       mem_ball_zero_iff.mpr (norm_poincareExp_lt_one x.norm_lt_one v)⟩) =
-      conformalFactor x.1 * ‖v‖ := by
+      conformalFactor x.val * ‖v‖ := by
   rw [← artanh_norm_neg_mobiusAdd_eq_dist, Metric.PoincareBall.val_ofBall]
   set w : E := @ite _ (v = 0) (Classical.propDecidable _) 0
-    ((Real.tanh (conformalFactor x.1 * ‖v‖ / 2) / ‖v‖) • v)
-  have hu : mobiusAdd (-x.1) (poincareExp x.1 v) = w :=
-    neg_mobiusAdd_left_cancel x.norm_lt_one (norm_poincareExpDir_lt_one x.1 v)
+    ((Real.tanh (conformalFactor x.val * ‖v‖ / 2) / ‖v‖) • v)
+  have hu : mobiusAdd (-x.val) (poincareExp x.val v) = w :=
+    neg_mobiusAdd_left_cancel x.norm_lt_one (norm_poincareExpDir_lt_one x.val v)
   rw [hu]
   by_cases hv : v = 0
   · subst hv; simp [w]
-  · have hcf : 0 < conformalFactor x.1 := conformalFactor_pos x.norm_lt_one
+  · have hcf : 0 < conformalFactor x.val := conformalFactor_pos x.norm_lt_one
     have hn : 0 < ‖v‖ := norm_pos_iff.mpr hv
-    have hth : 0 < Real.tanh (conformalFactor x.1 * ‖v‖ / 2) := tanh_pos_of_pos (by positivity)
-    have hw_def : w = (Real.tanh (conformalFactor x.1 * ‖v‖ / 2) / ‖v‖) • v := ite_eq_else _ hv
-    have hw_norm : ‖w‖ = Real.tanh (conformalFactor x.1 * ‖v‖ / 2) := by
+    have hth : 0 < Real.tanh (conformalFactor x.val * ‖v‖ / 2) := tanh_pos_of_pos (by positivity)
+    have hw_def : w = (Real.tanh (conformalFactor x.val * ‖v‖ / 2) / ‖v‖) • v := ite_eq_else _ hv
+    have hw_norm : ‖w‖ = Real.tanh (conformalFactor x.val * ‖v‖ / 2) := by
       rw [hw_def, norm_smul, Real.norm_eq_abs, abs_of_pos (div_pos hth hn),
         div_mul_cancel₀ _ hn.ne']
     rw [hw_norm, Real.artanh_tanh]; ring
@@ -526,15 +528,15 @@ theorem two_mul_dist_poincareExp (x : Metric.PoincareBall E) (v : E) :
 /-- Norm of the Poincaré logarithm equals the scaled geodesic distance:
 $\lambda_x \|\log_x(y)\| = 2\,d(x, y)$. -/
 theorem conformalFactor_mul_norm_poincareLog (x y : Metric.PoincareBall E) :
-    conformalFactor x.1 * ‖poincareLog x.1 y.1‖ = 2 * dist x y := by
+    conformalFactor x.val * ‖poincareLog x.val y.val‖ = 2 * dist x y := by
   rw [← artanh_norm_neg_mobiusAdd_eq_dist, poincareLog_def]
-  set u := mobiusAdd (-x.1) y.1
+  set u := mobiusAdd (-x.val) y.val
   by_cases hu0 : u = 0
   · simp [u, hu0]
-  · have hcf : 0 < conformalFactor x.1 := conformalFactor_pos x.norm_lt_one
+  · have hcf : 0 < conformalFactor x.val := conformalFactor_pos x.norm_lt_one
     have hun : 0 < ‖u‖ := norm_pos_iff.mpr hu0
     have hart : 0 ≤ Real.artanh ‖u‖ := Real.artanh_nonneg (norm_nonneg u)
-    have hcoeff : 0 ≤ 2 / conformalFactor x.1 * Real.artanh ‖u‖ / ‖u‖ := by positivity
+    have hcoeff : 0 ≤ 2 / conformalFactor x.val * Real.artanh ‖u‖ / ‖u‖ := by positivity
     rw [ite_eq_else _ hu0, norm_smul, Real.norm_eq_abs, abs_of_nonneg hcoeff,
       div_mul_cancel₀ _ hun.ne']
     field_simp [hcf.ne']
@@ -689,17 +691,17 @@ theorem poincareDistR_eq_two_mul_r_dist {r : ℝ} (hr : 0 < r) {u v : E}
   set v' : Metric.PoincareBall E :=
     Metric.PoincareBall.ofBall ⟨r⁻¹ • v, mem_ball_zero_iff.mpr (inv_smul_norm_lt_one hr hv)⟩
   have hsinh : Real.sinh (dist u' v') ^ 2 =
-      ‖u'.1 - v'.1‖ ^ 2 / ((1 - ‖u'.1‖ ^ 2) * (1 - ‖v'.1‖ ^ 2)) := by
+      ‖u'.val - v'.val‖ ^ 2 / ((1 - ‖u'.val‖ ^ 2) * (1 - ‖v'.val‖ ^ 2)) := by
     rw [Metric.PoincareBall.dist_eq, Real.sinh_arsinh, div_pow, dist_eq_norm,
       Real.sq_sqrt (mul_pos u'.one_sub_norm_sq_pos v'.one_sub_norm_sq_pos).le]
   have hcosh2 : Real.cosh (2 * dist u' v') = 1 + 2 * Real.sinh (dist u' v') ^ 2 := by
     linarith [Real.cosh_two_mul (dist u' v'), Real.cosh_sq_sub_sinh_sq (dist u' v')]
   have hu_sq : r ^ 2 - ‖u‖ ^ 2 ≠ 0 := (sub_pos.mpr (sq_lt_sq' (by linarith [norm_nonneg u]) hu)).ne'
   have hv_sq : r ^ 2 - ‖v‖ ^ 2 ≠ 0 := (sub_pos.mpr (sq_lt_sq' (by linarith [norm_nonneg v]) hv)).ne'
-  have hnsub : ‖u'.1 - v'.1‖ ^ 2 = ‖u - v‖ ^ 2 / r ^ 2 := by
+  have hnsub : ‖u'.val - v'.val‖ ^ 2 = ‖u - v‖ ^ 2 / r ^ 2 := by
     change ‖r⁻¹ • u - r⁻¹ • v‖ ^ 2 = _; rw [← smul_sub, inv_smul_norm_sq hr]
-  have hnu : ‖u'.1‖ ^ 2 = ‖u‖ ^ 2 / r ^ 2 := inv_smul_norm_sq hr u
-  have hnv : ‖v'.1‖ ^ 2 = ‖v‖ ^ 2 / r ^ 2 := inv_smul_norm_sq hr v
+  have hnu : ‖u'.val‖ ^ 2 = ‖u‖ ^ 2 / r ^ 2 := inv_smul_norm_sq hr u
+  have hnv : ‖v'.val‖ ^ 2 = ‖v‖ ^ 2 / r ^ 2 := inv_smul_norm_sq hr v
   have harg : 1 + 2 * r ^ 2 * ‖u - v‖ ^ 2 / ((r ^ 2 - ‖u‖ ^ 2) * (r ^ 2 - ‖v‖ ^ 2)) =
       Real.cosh (2 * dist u' v') := by
     rw [hcosh2, hsinh, hnu, hnv, hnsub]; field_simp [hr.ne', hu_sq, hv_sq]
@@ -738,7 +740,7 @@ theorem poincareDistR_eq_zero_iff {r : ℝ} (hr : 0 < r) {u v : E}
 
 /-- At radius `r = 1`, `poincareDistR 1 u.1 v.1 = 2 * dist u v`. -/
 theorem poincareDistR_one (u v : Metric.PoincareBall E) :
-    poincareDistR 1 u.1 v.1 = 2 * dist u v := by
+    poincareDistR 1 u.val v.val = 2 * dist u v := by
   rw [poincareDistR_eq_two_mul_r_dist one_pos u.norm_lt_one v.norm_lt_one]
   simp only [inv_one, one_smul, mul_one]; congr 1
 

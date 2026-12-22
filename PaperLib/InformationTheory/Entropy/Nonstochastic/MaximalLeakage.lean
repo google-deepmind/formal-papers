@@ -66,6 +66,11 @@ tradeoff bounds:
 - `PaperLib.InformationTheory.exp_maximalGuessingLeakage_add_card_mul_exp_neg`,
   `PaperLib.InformationTheory.maximalGuessingLeakageBase_le_of_identifiable`,
   `PaperLib.InformationTheory.maximalGuessingLeakage_le_of_identifiable`.
+
+## References
+
+* Ni Ding, Farhad Farokhi, *Measuring Information Leakage in Non-stochastic Brute-Force
+  Guessing*, arXiv:2107.01113 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -665,7 +670,7 @@ theorem exists_maximalGuessingLeakage_ne_swap :
       maximalGuessingLeakage X Y (Set.toFinite _) (Set.toFinite _) ≠
         maximalGuessingLeakage Y X (Set.toFinite _) (Set.toFinite _) := by
   let X : Fin 3 → Fin 3 := id
-  let Y : Fin 3 → Bool := fun i ↦ decide (i.1 = 2)
+  let Y : Fin 3 → Bool := fun i ↦ decide (i.val = 2)
   have hX : (marginalRange X).Finite := Set.toFinite _
   have hY : (marginalRange Y).Finite := Set.toFinite _
   have hmargX : marginalFinset X hX = Finset.univ := by

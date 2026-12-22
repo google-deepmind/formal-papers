@@ -55,6 +55,12 @@ on measurable spaces:
 - `InformationTheory.infoRateDistortion_le_remoteInfoRateDistortion_map_diag`,
   `InformationTheory.infoRateDistortion_le_mul_log_two_of_lt`,
   `InformationTheory.infoRateDistortion_le_mul_log_two_of_isAchievableRemoteRD`.
+
+## References
+
+* Mahdi Barzegar Khalilsarai, Yi Song, Tianyu Yang, Giuseppe Caire, *FDD Massive MIMO Channel
+  Training Optimal Rate Distortion Bounds and the Efficiency of one-shot Schemes*,
+  arXiv:2207.10591 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -751,7 +757,8 @@ theorem remoteInfoRateDistortion_le_mul_log_two_of_exists_lt {α β γ : Type*} 
     exact (div_le_iff₀ hlog2).mp hrate
   have hterm1 : (a : ℝ≥0∞) * mutualInfo (P.snd ⊗ₘ κ₁) ≤ ENNReal.ofReal (R * Real.log 2) := by
     have ha_le1 : (a : ℝ≥0∞) ≤ 1 := by
-      rw [← ENNReal.coe_one, ENNReal.coe_le_coe]; exact Subtype.mk_le_mk.mpr (by linarith)
+      rw [← ENNReal.coe_one, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, NNReal.coe_one]
+      exact sub_le_self 1 hθ_pos.le
     calc (a : ℝ≥0∞) * mutualInfo (P.snd ⊗ₘ κ₁)
         ≤ 1 * ENNReal.ofReal (Real.log (M S) / (S : ℝ)) := mul_le_mul' ha_le1 hmi₁
       _ ≤ ENNReal.ofReal (R * Real.log 2) := by rw [one_mul]; exact ENNReal.ofReal_le_ofReal hlog_le

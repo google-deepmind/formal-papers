@@ -44,6 +44,11 @@ permitting parallel edges of arbitrary multiplicity):
   `Graph.not_hasGFFactor_ofBiadjMatrix_witness_fin2`,
   `Graph.not_hasFFactor_ofBiadjMatrix_unbalanced_fin2`: non-degenerate `2 × 2` parallel-edge
   biadjacency multigraph benchmarks (`edgeMultiplicity ≥ 2`).
+
+## References
+
+* Amin Bahmanian, *On Factors with Prescribed Degrees in Bipartite Graphs*, arXiv:2203.12470
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,16 +81,16 @@ private instance instFintypeBipartitePairHom {V : Type u} (X Y : Finset V) :
 private noncomputable def pairUpperCap {α : Type u} {β : Type v}
     (G : Graph α β) (X Y : Finset V(G)) :
     Assignment (BipartitePairHom V(G) X Y) ℤ
-  | .inl x, .inr y, () => (G.edgeMultiplicity x.1.1 y.1.1 : ℤ)
+  | .inl x, .inr y, () => (G.edgeMultiplicity x.val.val y.val.val : ℤ)
   | .inl _, .inl _, e => e.elim
   | .inr _, .inl _, e => e.elim
   | .inr _, .inr _, e => e.elim
 
 private def pairLowerExcess {α : Type u} {β : Type v} {G : Graph α β} {X Y : Finset V(G)}
-    (g f : V(G) → ℕ) : ↥X ⊕ ↥Y → ℤ := fun | .inl x => -(f x.1 : ℤ) | .inr y => (g y.1 : ℤ)
+    (g f : V(G) → ℕ) : ↥X ⊕ ↥Y → ℤ := fun | .inl x => -(f x.val : ℤ) | .inr y => (g y.val : ℤ)
 
 private def pairUpperExcess {α : Type u} {β : Type v} {G : Graph α β} {X Y : Finset V(G)}
-    (g f : V(G) → ℕ) : ↥X ⊕ ↥Y → ℤ := fun | .inl x => -(g x.1 : ℤ) | .inr y => (f y.1 : ℤ)
+    (g f : V(G) → ℕ) : ↥X ⊕ ↥Y → ℤ := fun | .inl x => -(g x.val : ℤ) | .inr y => (f y.val : ℤ)
 
 private theorem excessAt_bipartitePairHom_inl {V : Type u} {X Y : Finset V}
     (φ : Assignment (BipartitePairHom V X Y) ℤ) (x : ↥X) :
@@ -134,11 +139,11 @@ private def cutRightFinset {V : Type u} [DecidableEq V] {X Y : Finset V}
 
 private theorem cutLeftFinset_subset {V : Type u} [DecidableEq V] {X Y : Finset V}
     (S : Finset (↥X ⊕ ↥Y)) : cutLeftFinset S ⊆ X :=
-  fun _ hv ↦ let ⟨x, _, h⟩ := Finset.mem_map.mp hv; h ▸ x.2
+  fun _ hv ↦ let ⟨x, _, h⟩ := Finset.mem_map.mp hv; h ▸ x.property
 
 private theorem cutRightFinset_subset {V : Type u} [DecidableEq V] {X Y : Finset V}
     (S : Finset (↥X ⊕ ↥Y)) : cutRightFinset S ⊆ Y :=
-  fun _ hv ↦ let ⟨y, _, h⟩ := Finset.mem_map.mp hv; h ▸ y.2
+  fun _ hv ↦ let ⟨y, _, h⟩ := Finset.mem_map.mp hv; h ▸ y.property
 
 private theorem cutLeftFinset_compl {V : Type u} [DecidableEq V] {X Y : Finset V}
     (S : Finset (↥X ⊕ ↥Y)) : cutLeftFinset Sᶜ = X \ cutLeftFinset S := by
@@ -146,7 +151,7 @@ private theorem cutLeftFinset_compl {V : Type u} [DecidableEq V] {X Y : Finset V
   simp only [cutLeftFinset, Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
     Finset.mem_compl, Embedding.coeFn_mk, Finset.mem_sdiff, not_exists, not_and]
   exact ⟨fun ⟨x, hx, hxv⟩ ↦
-      ⟨hxv ▸ x.2, fun x' hx' hxx' ↦ hx (Subtype.ext (hxx'.trans hxv.symm) ▸ hx')⟩,
+      ⟨hxv ▸ x.property, fun x' hx' hxx' ↦ hx (Subtype.ext (hxx'.trans hxv.symm) ▸ hx')⟩,
     fun ⟨hvX, hnot⟩ ↦ ⟨⟨v, hvX⟩, fun h ↦ hnot ⟨v, hvX⟩ h rfl, rfl⟩⟩
 
 private theorem cutRightFinset_compl {V : Type u} [DecidableEq V] {X Y : Finset V}
@@ -155,7 +160,7 @@ private theorem cutRightFinset_compl {V : Type u} [DecidableEq V] {X Y : Finset 
   simp only [cutRightFinset, Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
     Finset.mem_compl, Embedding.coeFn_mk, Finset.mem_sdiff, not_exists, not_and]
   exact ⟨fun ⟨y, hy, hyv⟩ ↦
-      ⟨hyv ▸ y.2, fun y' hy' hyy' ↦ hy (Subtype.ext (hyy'.trans hyv.symm) ▸ hy')⟩,
+      ⟨hyv ▸ y.property, fun y' hy' hyy' ↦ hy (Subtype.ext (hyy'.trans hyv.symm) ▸ hy')⟩,
     fun ⟨hvY, hnot⟩ ↦ ⟨⟨v, hvY⟩, fun h ↦ hnot ⟨v, hvY⟩ h rfl, rfl⟩⟩
 
 private theorem arrowSum_pairUpperCap {α : Type u} {β : Type v} {G : Graph α β} [Finite E(G)]
@@ -171,7 +176,7 @@ private theorem arrowSum_pairUpperCap {α : Type u} {β : Type v} {G : Graph α 
   have h_inl : ∀ x ∈ Finset.univ.filter (fun x : ↥X ↦ Sum.inl x ∈ S),
       (∑ w ∈ T, ∑ e : BipartitePairHom V(G) X Y (.inl x) w, pairUpperCap G X Y e) =
         ∑ y ∈ Finset.univ.filter (fun y : ↥Y ↦ Sum.inr y ∈ T),
-          (G.edgeMultiplicity x.1.1 y.1.1 : ℤ) := by
+          (G.edgeMultiplicity x.val.val y.val.val : ℤ) := by
     intro x _
     rw [sum_finset_sum_type T,
       Finset.sum_eq_zero (s := Finset.univ.filter fun x' : ↥X ↦ Sum.inl x' ∈ T)
@@ -197,31 +202,33 @@ private theorem hasGFFactor_iff_nonempty_excessIntervalFlow {α : Type u} {β : 
     obtain ⟨hFG, hdeg⟩ := isGFFactor_iff_degree.mp hF
     let φ : Assignment (BipartitePairHom V(G) X Y) ℤ := fun u w e ↦
       match u, w, e with
-      | .inl x, .inr y, () => (F.edgeMultiplicity x.1.1 y.1.1 : ℤ)
+      | .inl x, .inr y, () => (F.edgeMultiplicity x.val.val y.val.val : ℤ)
       | .inl _, .inl _, e => e.elim
       | .inr _, .inl _, e => e.elim
       | .inr _, .inr _, e => e.elim
-    have hsumL (x : ↥X) : (∑ y : ↥Y, (F.edgeMultiplicity x.1.1 y.1.1 : ℤ)) = (F.degree x.1.1 : ℤ) :=
+    have hsumL (x : ↥X) : (∑ y : ↥Y, (F.edgeMultiplicity x.val.val y.val.val : ℤ)) =
+        (F.degree x.val.val : ℤ) :=
       by rw [← Nat.cast_sum,
         ← hXY.degree_of_isSpanningSubgraph_eq_sum_edgeMultiplicity_left hfin hFG x]
-    have hsumR (y : ↥Y) : (∑ x : ↥X, (F.edgeMultiplicity x.1.1 y.1.1 : ℤ)) = (F.degree y.1.1 : ℤ) :=
+    have hsumR (y : ↥Y) : (∑ x : ↥X, (F.edgeMultiplicity x.val.val y.val.val : ℤ)) =
+        (F.degree y.val.val : ℤ) :=
       by rw [← Nat.cast_sum,
         ← hXY.degree_of_isSpanningSubgraph_eq_sum_edgeMultiplicity_right hfin hFG y]
     refine ⟨⟨φ, ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩⟩
     · rintro (x | _) (_ | y) (_ | _)
       exact Int.natCast_nonneg _
     · rintro (x | _) (_ | y) (_ | _)
-      exact Int.ofNat_le.mpr (edgeMultiplicity_mono hFG.le hfin x.1.1 y.1.1)
+      exact Int.ofNat_le.mpr (edgeMultiplicity_mono hFG.le hfin x.val.val y.val.val)
     · rintro (x | y)
       · rw [excessAt_bipartitePairHom_inl]; dsimp only [pairLowerExcess, φ]
-        rw [hsumL x, neg_le_neg_iff]; exact Int.ofNat_le.mpr (hdeg x.1).2
+        rw [hsumL x, neg_le_neg_iff]; exact Int.ofNat_le.mpr (hdeg x.val).2
       · rw [excessAt_bipartitePairHom_inr]; dsimp only [pairLowerExcess, φ]
-        rw [hsumR y]; exact Int.ofNat_le.mpr (hdeg y.1).1
+        rw [hsumR y]; exact Int.ofNat_le.mpr (hdeg y.val).1
     · rintro (x | y)
       · rw [excessAt_bipartitePairHom_inl]; dsimp only [pairUpperExcess, φ]
-        rw [hsumL x, neg_le_neg_iff]; exact Int.ofNat_le.mpr (hdeg x.1).1
+        rw [hsumL x, neg_le_neg_iff]; exact Int.ofNat_le.mpr (hdeg x.val).1
       · rw [excessAt_bipartitePairHom_inr]; dsimp only [pairUpperExcess, φ]
-        rw [hsumR y]; exact Int.ofNat_le.mpr (hdeg y.1).2
+        rw [hsumR y]; exact Int.ofNat_le.mpr (hdeg y.val).2
   · rintro ⟨φ⟩
     let B : Matrix ↥X ↥Y ℕ := Matrix.of fun x y ↦ (φ.val (x := .inl x) (y := .inr y) ()).toNat
     have hφ_nn (x : ↥X) (y : ↥Y) : 0 ≤ φ.val (x := .inl x) (y := .inr y) () :=
@@ -241,7 +248,7 @@ private theorem hasGFFactor_iff_nonempty_excessIntervalFlow {α : Type u} {β : 
       have hexL := φ.excessAt_mem_Icc.1 (.inl x)
       have hexU := φ.excessAt_mem_Icc.2 (.inl x)
       rw [excessAt_bipartitePairHom_inl] at hexL hexU
-      have hsum : ∑ y : ↥Y, φ.val (x := .inl x) (y := .inr y) () = (H.degree v.1 : ℤ) := by
+      have hsum : ∑ y : ↥Y, φ.val (x := .inl x) (y := .inr y) () = (H.degree v.val : ℤ) := by
         rw [hdegL x, Nat.cast_sum]
         exact Finset.sum_congr rfl fun y _ ↦ (hB_cast x y).symm
       change -(f v : ℤ) ≤ _ at hexL
@@ -252,7 +259,7 @@ private theorem hasGFFactor_iff_nonempty_excessIntervalFlow {α : Type u} {β : 
       have hexL := φ.excessAt_mem_Icc.1 (.inr y)
       have hexU := φ.excessAt_mem_Icc.2 (.inr y)
       rw [excessAt_bipartitePairHom_inr] at hexL hexU
-      have hsum : ∑ x : ↥X, φ.val (x := .inl x) (y := .inr y) () = (H.degree v.1 : ℤ) := by
+      have hsum : ∑ x : ↥X, φ.val (x := .inl x) (y := .inr y) () = (H.degree v.val : ℤ) := by
         rw [hdegR y, Nat.cast_sum]
         exact Finset.sum_congr rfl fun x _ ↦ (hB_cast x y).symm
       change (g v : ℤ) ≤ _ at hexL
@@ -299,76 +306,76 @@ inequality over all `A ⊆ X` and `B ⊆ Y` is equivalent to the Cymer–Kano mi
 theorem forall_cut_le_iff_forall_sum_le_sum_min {G : Graph α β} [Finite E(G)] {X Y : Finset V(G)}
     (hXY : G.IsBipartition X Y) (g f : V(G) → ℕ) :
     (∀ A ⊆ X, ∀ B ⊆ Y,
-      ∑ x ∈ A, (g x - G.betweenEdgeCount {x.1}
+      ∑ x ∈ A, (g x - G.betweenEdgeCount {x.val}
         (Subtype.val '' ((Y : Set V(G)) \ (B : Set V(G))))) ≤ ∑ y ∈ B, f y) ↔
       (∀ A ⊆ X, ∑ x ∈ A, g x ≤
-        ∑ y ∈ Y, min (f y) (G.betweenEdgeCount {y.1} (Subtype.val '' (A : Set V(G))))) := by
+        ∑ y ∈ Y, min (f y) (G.betweenEdgeCount {y.val} (Subtype.val '' (A : Set V(G))))) := by
   classical
   constructor
   · intro hcut A hAX
     let B : Finset V(G) :=
-      Y.filter fun y ↦ f y ≤ G.betweenEdgeCount {y.1} (Subtype.val '' (A : Set V(G)))
+      Y.filter fun y ↦ f y ≤ G.betweenEdgeCount {y.val} (Subtype.val '' (A : Set V(G)))
     have hBY : B ⊆ Y := Finset.filter_subset _ Y
     have hdisj : Disjoint A (Y \ B) := hXY.disjoint.mono hAX Finset.sdiff_subset
     have hcut_AB :
         ∑ x ∈ A,
-            (g x - G.betweenEdgeCount {x.1}
+            (g x - G.betweenEdgeCount {x.val}
               (Subtype.val '' ((Y \ B : Finset V(G)) : Set V(G)))) ≤
           ∑ y ∈ B, f y := by
       simpa only [Finset.coe_sdiff] using hcut A hAX B hBY
     have hpoint :
         ∑ x ∈ A, g x ≤
           ∑ x ∈ A,
-              (g x - G.betweenEdgeCount {x.1}
+              (g x - G.betweenEdgeCount {x.val}
                 (Subtype.val '' ((Y \ B : Finset V(G)) : Set V(G)))) +
-            ∑ x ∈ A, G.betweenEdgeCount {x.1}
+            ∑ x ∈ A, G.betweenEdgeCount {x.val}
               (Subtype.val '' ((Y \ B : Finset V(G)) : Set V(G))) := by
       rw [← Finset.sum_add_distrib]
       exact Finset.sum_le_sum fun x _ ↦ by omega
     have hcross :
-        ∑ x ∈ A, G.betweenEdgeCount {x.1}
+        ∑ x ∈ A, G.betweenEdgeCount {x.val}
             (Subtype.val '' ((Y \ B : Finset V(G)) : Set V(G))) =
-          ∑ y ∈ Y \ B, G.betweenEdgeCount {y.1} (Subtype.val '' (A : Set V(G))) := by
+          ∑ y ∈ Y \ B, G.betweenEdgeCount {y.val} (Subtype.val '' (A : Set V(G))) := by
       rw [← G.betweenEdgeCount_eq_sum_left hdisj, G.betweenEdgeCount_eq_sum_right hdisj]
-      exact Finset.sum_congr rfl fun y _ ↦ G.betweenEdgeCount_symm _ {y.1}
+      exact Finset.sum_congr rfl fun y _ ↦ G.betweenEdgeCount_symm _ {y.val}
     have hmin_B :
         ∑ y ∈ B, f y =
-          ∑ y ∈ B, min (f y) (G.betweenEdgeCount {y.1} (Subtype.val '' (A : Set V(G)))) :=
+          ∑ y ∈ B, min (f y) (G.betweenEdgeCount {y.val} (Subtype.val '' (A : Set V(G)))) :=
       Finset.sum_congr rfl fun y hy ↦ (min_eq_left (Finset.mem_filter.mp hy).2).symm
     have hmin_sdiff :
-        ∑ y ∈ Y \ B, G.betweenEdgeCount {y.1} (Subtype.val '' (A : Set V(G))) =
-          ∑ y ∈ Y \ B, min (f y) (G.betweenEdgeCount {y.1} (Subtype.val '' (A : Set V(G)))) :=
+        ∑ y ∈ Y \ B, G.betweenEdgeCount {y.val} (Subtype.val '' (A : Set V(G))) =
+          ∑ y ∈ Y \ B, min (f y) (G.betweenEdgeCount {y.val} (Subtype.val '' (A : Set V(G)))) :=
       Finset.sum_congr rfl fun y hy ↦ by
         have hy' := Finset.mem_sdiff.mp hy
-        have hnot : ¬ f y ≤ G.betweenEdgeCount {y.1} (Subtype.val '' (A : Set V(G))) :=
+        have hnot : ¬ f y ≤ G.betweenEdgeCount {y.val} (Subtype.val '' (A : Set V(G))) :=
           fun hle ↦ hy'.2 (Finset.mem_filter.mpr ⟨hy'.1, hle⟩)
         exact (min_eq_right (le_of_not_ge hnot)).symm
     calc
       ∑ x ∈ A, g x ≤ ∑ y ∈ B, f y +
-          ∑ y ∈ Y \ B, G.betweenEdgeCount {y.1} (Subtype.val '' (A : Set V(G))) := by
+          ∑ y ∈ Y \ B, G.betweenEdgeCount {y.val} (Subtype.val '' (A : Set V(G))) := by
         rw [← hcross]
         exact hpoint.trans (Nat.add_le_add_right hcut_AB _)
-      _ = ∑ y ∈ Y \ B, min (f y) (G.betweenEdgeCount {y.1} (Subtype.val '' (A : Set V(G)))) +
-            ∑ y ∈ B, min (f y) (G.betweenEdgeCount {y.1} (Subtype.val '' (A : Set V(G)))) := by
+      _ = ∑ y ∈ Y \ B, min (f y) (G.betweenEdgeCount {y.val} (Subtype.val '' (A : Set V(G)))) +
+            ∑ y ∈ B, min (f y) (G.betweenEdgeCount {y.val} (Subtype.val '' (A : Set V(G)))) := by
         rw [hmin_B, hmin_sdiff, add_comm]
-      _ = ∑ y ∈ Y, min (f y) (G.betweenEdgeCount {y.1} (Subtype.val '' (A : Set V(G)))) :=
+      _ = ∑ y ∈ Y, min (f y) (G.betweenEdgeCount {y.val} (Subtype.val '' (A : Set V(G)))) :=
         Finset.sum_sdiff hBY
   · intro hmin A hAX B hBY
     rw [← Finset.coe_sdiff]
     let c : V(G) → ℕ :=
-      fun x ↦ G.betweenEdgeCount {x.1} (Subtype.val '' ((Y \ B : Finset V(G)) : Set V(G)))
+      fun x ↦ G.betweenEdgeCount {x.val} (Subtype.val '' ((Y \ B : Finset V(G)) : Set V(G)))
     let S : Finset V(G) := A.filter fun x ↦ c x ≤ g x
     have hSX : S ⊆ X := (Finset.filter_subset _ A).trans hAX
     have hdisj : Disjoint S (Y \ B) := hXY.disjoint.mono hSX Finset.sdiff_subset
     have hcross :
-        ∑ y ∈ Y \ B, G.betweenEdgeCount {y.1} (Subtype.val '' (S : Set V(G))) = ∑ x ∈ S, c x := by
+        ∑ y ∈ Y \ B, G.betweenEdgeCount {y.val} (Subtype.val '' (S : Set V(G))) = ∑ x ∈ S, c x := by
       have hsym :
-          ∑ y ∈ Y \ B, G.betweenEdgeCount {y.1} (Subtype.val '' (S : Set V(G))) =
-            ∑ y ∈ Y \ B, G.betweenEdgeCount (Subtype.val '' (S : Set V(G))) {y.1} :=
-        Finset.sum_congr rfl fun y _ ↦ G.betweenEdgeCount_symm {y.1} _
+          ∑ y ∈ Y \ B, G.betweenEdgeCount {y.val} (Subtype.val '' (S : Set V(G))) =
+            ∑ y ∈ Y \ B, G.betweenEdgeCount (Subtype.val '' (S : Set V(G))) {y.val} :=
+        Finset.sum_congr rfl fun y _ ↦ G.betweenEdgeCount_symm {y.val} _
       rw [hsym, ← G.betweenEdgeCount_eq_sum_right hdisj, G.betweenEdgeCount_eq_sum_left hdisj]
     have hsplit :
-        ∑ y ∈ Y, min (f y) (G.betweenEdgeCount {y.1} (Subtype.val '' (S : Set V(G)))) ≤
+        ∑ y ∈ Y, min (f y) (G.betweenEdgeCount {y.val} (Subtype.val '' (S : Set V(G)))) ≤
           ∑ y ∈ B, f y + ∑ x ∈ S, c x := by
       rw [← Finset.sum_sdiff hBY, add_comm, ← hcross]
       exact Nat.add_le_add
@@ -381,10 +388,10 @@ theorem forall_cut_le_iff_forall_sum_le_sum_min {G : Graph α β} [Finite E(G)] 
 theorem forall_cut_sdiff_le_iff_forall_sum_le_sum_min {G : Graph α β} [Finite E(G)]
     [DecidableEq V(G)] {X Y : Finset V(G)} (hXY : G.IsBipartition X Y) (g f : V(G) → ℕ) :
     (∀ A ⊆ X, ∀ B ⊆ Y,
-      ∑ x ∈ A, (g x - G.betweenEdgeCount {x.1}
+      ∑ x ∈ A, (g x - G.betweenEdgeCount {x.val}
         (Subtype.val '' ((Y \ B : Finset V(G)) : Set V(G)))) ≤ ∑ y ∈ B, f y) ↔
       (∀ A ⊆ X, ∑ x ∈ A, g x ≤
-        ∑ y ∈ Y, min (f y) (G.betweenEdgeCount {y.1} (Subtype.val '' (A : Set V(G))))) := by
+        ∑ y ∈ Y, min (f y) (G.betweenEdgeCount {y.val} (Subtype.val '' (A : Set V(G))))) := by
   simp_rw [Finset.coe_sdiff]
   exact hXY.forall_cut_le_iff_forall_sum_le_sum_min g f
 
@@ -392,7 +399,7 @@ private theorem sum_le_add_betweenEdgeCount_of_cut_le {G : Graph α β} [Finite 
     [DecidableEq V(G)] {X Y A B : Finset V(G)} (hXY : G.IsBipartition X Y) (hAX : A ⊆ X)
     {g f : V(G) → ℕ}
     (hcut : ∑ x ∈ A,
-      (g x - G.betweenEdgeCount {x.1} (Subtype.val '' ((Y \ B : Finset V(G)) : Set V(G)))) ≤
+      (g x - G.betweenEdgeCount {x.val} (Subtype.val '' ((Y \ B : Finset V(G)) : Set V(G)))) ≤
         ∑ y ∈ B, f y) :
     ∑ x ∈ A, g x ≤
       ∑ y ∈ B, f y +
@@ -401,8 +408,8 @@ private theorem sum_le_add_betweenEdgeCount_of_cut_le {G : Graph α β} [Finite 
   have hpoint :
       ∑ x ∈ A, g x ≤
         ∑ x ∈ A,
-            (g x - G.betweenEdgeCount {x.1} (Subtype.val '' ((Y \ B : Finset V(G)) : Set V(G)))) +
-          ∑ x ∈ A, G.betweenEdgeCount {x.1} (Subtype.val '' ((Y \ B : Finset V(G)) : Set V(G))) :=
+            (g x - G.betweenEdgeCount {x.val} (Subtype.val '' ((Y \ B : Finset V(G)) : Set V(G)))) +
+          ∑ x ∈ A, G.betweenEdgeCount {x.val} (Subtype.val '' ((Y \ B : Finset V(G)) : Set V(G))) :=
     by rw [← Finset.sum_add_distrib]; exact Finset.sum_le_sum fun x _ ↦ by omega
   rw [G.betweenEdgeCount_eq_sum_left (hXY.disjoint.mono hAX Finset.sdiff_subset)]
   exact hpoint.trans (Nat.add_le_add_right hcut _)
@@ -416,9 +423,9 @@ theorem hasGFFactor_iff_cymer_kano {G : Graph α β} [Finite E(G)] {X Y : Finset
     (hXY : G.IsBipartition X Y) {g f : V(G) → ℕ} (hgf : ∀ v, g v ≤ f v) :
     G.HasGFFactor g f ↔
       (∀ A ⊆ X, ∑ x ∈ A, g x ≤
-        ∑ y ∈ Y, min (f y) (G.betweenEdgeCount {y.1} (Subtype.val '' (A : Set V(G))))) ∧
+        ∑ y ∈ Y, min (f y) (G.betweenEdgeCount {y.val} (Subtype.val '' (A : Set V(G))))) ∧
       (∀ B ⊆ Y, ∑ y ∈ B, g y ≤
-        ∑ x ∈ X, min (f x) (G.betweenEdgeCount {x.1} (Subtype.val '' (B : Set V(G))))) := by
+        ∑ x ∈ X, min (f x) (G.betweenEdgeCount {x.val} (Subtype.val '' (B : Set V(G))))) := by
   classical
   have hlo : (0 : Assignment (BipartitePairHom V(G) X Y) ℤ) ≤ pairUpperCap G X Y := by
     rintro (_ | _) (_ | _) e
@@ -428,8 +435,8 @@ theorem hasGFFactor_iff_cymer_kano {G : Graph α β} [Finite E(G)] {X Y : Finset
     · exact e.elim
   have hab : (pairLowerExcess (X := X) (Y := Y) g f) ≤ pairUpperExcess g f := by
     rintro (x | y)
-    · exact neg_le_neg_iff.mpr (Int.ofNat_le.mpr (hgf x.1))
-    · exact Int.ofNat_le.mpr (hgf y.1)
+    · exact neg_le_neg_iff.mpr (Int.ofNat_le.mpr (hgf x.val))
+    · exact Int.ofNat_le.mpr (hgf y.val)
   rw [hasGFFactor_iff_nonempty_excessIntervalFlow hXY g f,
     ExcessIntervalFlow.nonempty_iff hlo hab,
     ← hXY.forall_cut_sdiff_le_iff_forall_sum_le_sum_min g f,
@@ -448,7 +455,7 @@ theorem hasGFFactor_iff_cymer_kano {G : Graph α β} [Finite E(G)] {X Y : Finset
       Finset.sum_neg_distrib, Nat.cast_sum]
   have mkCut (A B : Finset V(G)) (hAX : A ⊆ X) (hBY : B ⊆ Y) :
       ∃ S : Finset (↥X ⊕ ↥Y), cutLeftFinset S = A ∧ cutRightFinset S = B := by
-    refine ⟨Finset.univ.filter fun u ↦ match u with | .inl x => x.1 ∈ A | .inr y => y.1 ∈ B,
+    refine ⟨Finset.univ.filter fun u ↦ match u with | .inl x => x.val ∈ A | .inr y => y.val ∈ B,
       ?_, ?_⟩
     · ext v
       simp only [cutLeftFinset, Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
@@ -462,7 +469,7 @@ theorem hasGFFactor_iff_cymer_kano {G : Graph α β} [Finite E(G)] {X Y : Finset
   · rintro ⟨hcut_a, hcut_b⟩
     refine ⟨fun A hAX B hBY ↦ ?_, fun B hBY A hAX ↦ ?_⟩
     · let c : V(G) → ℕ :=
-        fun x ↦ G.betweenEdgeCount {x.1} (Subtype.val '' ((Y \ B : Finset V(G)) : Set V(G)))
+        fun x ↦ G.betweenEdgeCount {x.val} (Subtype.val '' ((Y \ B : Finset V(G)) : Set V(G)))
       let S' : Finset V(G) := A.filter fun x ↦ c x ≤ g x
       obtain ⟨S₀, hLS', hRB'⟩ := mkCut S' B ((Finset.filter_subset _ A).trans hAX) hBY
       have hbS₀ := hcut_b S₀
@@ -473,7 +480,7 @@ theorem hasGFFactor_iff_cymer_kano {G : Graph α β} [Finite E(G)] {X Y : Finset
       dsimp only [S', c] at hbS₀ ⊢
       omega
     · let c : V(G) → ℕ :=
-        fun y ↦ G.betweenEdgeCount {y.1} (Subtype.val '' ((X \ A : Finset V(G)) : Set V(G)))
+        fun y ↦ G.betweenEdgeCount {y.val} (Subtype.val '' ((X \ A : Finset V(G)) : Set V(G)))
       let T' : Finset V(G) := B.filter fun y ↦ c y ≤ g y
       obtain ⟨S₀, hLA', hRT'⟩ := mkCut A T' hAX ((Finset.filter_subset _ B).trans hBY)
       have haS₀ := hcut_a S₀
@@ -486,7 +493,7 @@ theorem hasGFFactor_iff_cymer_kano {G : Graph α β} [Finite E(G)] {X Y : Finset
               (Subtype.val '' (T' : Set V(G))) =
             ∑ y ∈ T', c y := by
         rw [G.betweenEdgeCount_eq_sum_right hdisj]
-        exact Finset.sum_congr rfl fun y _ ↦ G.betweenEdgeCount_symm _ {y.1}
+        exact Finset.sum_congr rfl fun y _ ↦ G.betweenEdgeCount_symm _ {y.val}
       rw [hcross] at haS₀
       refine sum_tsub_le_of_filter_le B g c ?_
       dsimp only [T', c] at haS₀ ⊢
@@ -512,7 +519,7 @@ theorem hasGFFactor_of_zero_right_iff {G : Graph α β} [Finite E(G)] {X Y : Fin
     (hgY : ∀ y ∈ Y, g y = 0) :
     G.HasGFFactor g f ↔
       ∀ A ⊆ X, ∀ B ⊆ Y,
-        ∑ x ∈ A, (g x - G.betweenEdgeCount {x.1}
+        ∑ x ∈ A, (g x - G.betweenEdgeCount {x.val}
           (Subtype.val '' ((Y : Set V(G)) \ (B : Set V(G))))) ≤ ∑ y ∈ B, f y := by
   rw [hXY.hasGFFactor_iff_cymer_kano hgf, ← hXY.forall_cut_le_iff_forall_sum_le_sum_min g f]
   refine and_iff_left fun B hBY ↦ ?_
@@ -526,7 +533,7 @@ theorem hasGFFactor_of_zero_right_iff_sdiff {G : Graph α β} [Finite E(G)] [Dec
     (hgY : ∀ y ∈ Y, g y = 0) :
     G.HasGFFactor g f ↔
       ∀ A ⊆ X, ∀ B ⊆ Y,
-        ∑ x ∈ A, (g x - G.betweenEdgeCount {x.1}
+        ∑ x ∈ A, (g x - G.betweenEdgeCount {x.val}
           (Subtype.val '' ((Y \ B : Finset V(G)) : Set V(G)))) ≤ ∑ y ∈ B, f y := by
   simp_rw [Finset.coe_sdiff]
   exact hXY.hasGFFactor_of_zero_right_iff hgf hgY
@@ -534,8 +541,8 @@ theorem hasGFFactor_of_zero_right_iff_sdiff {G : Graph α β} [Finite E(G)] [Dec
 private theorem degree_deleteVerts_left_inter_eq_betweenEdgeCount {G : Graph α β} [Finite E(G)]
     [DecidableEq V(G)] {X Y : Finset V(G)} (hXY : G.IsBipartition X Y) (A : Finset V(G))
     {x : V(G)} (hxX : x ∈ X) (hxA : x ∉ A) :
-    (G.deleteVerts (Subtype.val '' (A : Set V(G)))).degree x.1 =
-      G.betweenEdgeCount {x.1}
+    (G.deleteVerts (Subtype.val '' (A : Set V(G)))).degree x.val =
+      G.betweenEdgeCount {x.val}
         (Subtype.val '' ((Y \ (A ∩ Y) : Finset V(G)) : Set V(G))) := by
   rw [← hXY.degree_deleteVerts_left_eq_betweenEdgeCount Finset.inter_subset_right hxX]
   have : G.Loopless := hXY.loopless
@@ -558,17 +565,17 @@ private theorem degree_deleteVerts_left_inter_eq_betweenEdgeCount {G : Graph α 
 private theorem cut_le_of_heinrich {G : Graph α β} [Finite E(G)] [DecidableEq V(G)]
     {X Y : Finset V(G)} (hXY : G.IsBipartition X Y) {g f : V(G) → ℕ}
     (hH : ∀ A : Finset V(G),
-      ∑ u ∈ (X ∪ Y) \ A, (g u - (G.deleteVerts (Subtype.val '' (A : Set V(G)))).degree u.1) ≤
+      ∑ u ∈ (X ∪ Y) \ A, (g u - (G.deleteVerts (Subtype.val '' (A : Set V(G)))).degree u.val) ≤
         ∑ a ∈ A, f a)
     {P B : Finset V(G)} (hPX : P ⊆ X) (hBY : B ⊆ Y) :
     ∑ x ∈ P,
-        (g x - G.betweenEdgeCount {x.1}
+        (g x - G.betweenEdgeCount {x.val}
           (Subtype.val '' ((Y \ B : Finset V(G)) : Set V(G)))) ≤
       ∑ y ∈ B, f y := by
   have h0 := hH ∅
   simp only [Finset.sdiff_empty, Finset.sum_empty, Nat.le_zero, Finset.sum_eq_zero_iff,
     Finset.mem_union] at h0
-  have hgY_le : ∀ y ∈ Y, g y ≤ G.betweenEdgeCount {y.1} (Subtype.val '' (X : Set V(G))) := by
+  have hgY_le : ∀ y ∈ Y, g y ≤ G.betweenEdgeCount {y.val} (Subtype.val '' (X : Set V(G))) := by
     intro y hy
     have hy0 := h0 y (Or.inr hy)
     have hdeg :=
@@ -584,7 +591,7 @@ private theorem cut_le_of_heinrich {G : Graph α β} [Finite E(G)] [DecidableEq 
   have hBX_empty : B ∩ X = ∅ :=
     Finset.disjoint_iff_inter_eq_empty.mp (hXY.disjoint.symm.mono_left hBY)
   have hYzero :
-      ∑ y ∈ Y \ B, (g y - (G.deleteVerts (Subtype.val '' (B : Set V(G)))).degree y.1) = 0 :=
+      ∑ y ∈ Y \ B, (g y - (G.deleteVerts (Subtype.val '' (B : Set V(G)))).degree y.val) = 0 :=
     Finset.sum_eq_zero fun y hy ↦ by
       have hy' := Finset.mem_sdiff.mp hy
       have hdeg := hXY.symm.degree_deleteVerts_left_inter_eq_betweenEdgeCount B hy'.1 hy'.2
@@ -594,9 +601,9 @@ private theorem cut_le_of_heinrich {G : Graph α β} [Finite E(G)] [DecidableEq 
   rw [hXB, hYzero, add_zero] at hHB
   have hBY_self : B ∩ Y = B := Finset.inter_eq_left.mpr hBY
   have hXeq :
-      ∑ x ∈ X, (g x - (G.deleteVerts (Subtype.val '' (B : Set V(G)))).degree x.1) =
+      ∑ x ∈ X, (g x - (G.deleteVerts (Subtype.val '' (B : Set V(G)))).degree x.val) =
         ∑ x ∈ X,
-          (g x - G.betweenEdgeCount {x.1}
+          (g x - G.betweenEdgeCount {x.val}
             (Subtype.val '' ((Y \ B : Finset V(G)) : Set V(G)))) :=
     Finset.sum_congr rfl fun x hx ↦ by
       have hxB : x ∉ B := fun hb ↦ Finset.disjoint_left.mp hXY.disjoint hx (hBY hb)
@@ -615,7 +622,7 @@ theorem hasGFFactor_iff_heinrich {G : Graph α β} [Finite E(G)] [DecidableEq V(
     {X Y : Finset V(G)} (hXY : G.IsBipartition X Y) {g f : V(G) → ℕ} (hgf : ∀ v, g v ≤ f v) :
     G.HasGFFactor g f ↔
       ∀ A : Finset V(G),
-        ∑ u ∈ (X ∪ Y) \ A, (g u - (G.deleteVerts (Subtype.val '' (A : Set V(G)))).degree u.1) ≤
+        ∑ u ∈ (X ∪ Y) \ A, (g u - (G.deleteVerts (Subtype.val '' (A : Set V(G)))).degree u.val) ≤
           ∑ a ∈ A, f a := by
   rw [hXY.hasGFFactor_iff_cymer_kano hgf,
     ← hXY.forall_cut_sdiff_le_iff_forall_sum_le_sum_min g f,
@@ -624,13 +631,13 @@ theorem hasGFFactor_iff_heinrich {G : Graph α β} [Finite E(G)] [DecidableEq V(
   · rintro ⟨hX, hY⟩ A
     have hside {L R : Finset V(G)} (hLR : G.IsBipartition L R)
         (hL : ∀ P ⊆ L, ∀ Q ⊆ R,
-          ∑ u ∈ P, (g u - G.betweenEdgeCount {u.1}
+          ∑ u ∈ P, (g u - G.betweenEdgeCount {u.val}
             (Subtype.val '' ((R \ Q : Finset V(G)) : Set V(G)))) ≤ ∑ w ∈ Q, f w) :
-        ∑ u ∈ L \ A, (g u - (G.deleteVerts (Subtype.val '' (A : Set V(G)))).degree u.1) ≤
+        ∑ u ∈ L \ A, (g u - (G.deleteVerts (Subtype.val '' (A : Set V(G)))).degree u.val) ≤
           ∑ w ∈ A ∩ R, f w := by
       have heq :
-          ∑ u ∈ L \ A, (g u - (G.deleteVerts (Subtype.val '' (A : Set V(G)))).degree u.1) =
-            ∑ u ∈ L \ A, (g u - G.betweenEdgeCount {u.1}
+          ∑ u ∈ L \ A, (g u - (G.deleteVerts (Subtype.val '' (A : Set V(G)))).degree u.val) =
+            ∑ u ∈ L \ A, (g u - G.betweenEdgeCount {u.val}
               (Subtype.val '' ((R \ (A ∩ R) : Finset V(G)) : Set V(G)))) :=
         Finset.sum_congr rfl fun u hu ↦ by
           have hu' := Finset.mem_sdiff.mp hu
@@ -648,8 +655,8 @@ theorem hasGFFactor_iff_heinrich {G : Graph α β} [Finite E(G)] [DecidableEq V(
       hXY.disjoint.mono Finset.inter_subset_right Finset.inter_subset_right
     rw [Finset.union_sdiff_distrib X Y A, Finset.sum_union hd_left]
     calc
-      ∑ x ∈ X \ A, (g x - (G.deleteVerts (Subtype.val '' (A : Set V(G)))).degree x.1) +
-          ∑ y ∈ Y \ A, (g y - (G.deleteVerts (Subtype.val '' (A : Set V(G)))).degree y.1) ≤
+      ∑ x ∈ X \ A, (g x - (G.deleteVerts (Subtype.val '' (A : Set V(G)))).degree x.val) +
+          ∑ y ∈ Y \ A, (g y - (G.deleteVerts (Subtype.val '' (A : Set V(G)))).degree y.val) ≤
         ∑ y ∈ A ∩ Y, f y + ∑ x ∈ A ∩ X, f x := Nat.add_le_add (hside hXY hX) (hside hXY.symm hY)
       _ = ∑ x ∈ A ∩ X, f x + ∑ y ∈ A ∩ Y, f y := add_comm _ _
       _ = ∑ a ∈ A, f a := by rw [← Finset.sum_union hdA, ← hA_eq]
@@ -662,7 +669,7 @@ theorem hasGFFactor_iff_heinrich_subset {G : Graph α β} [Finite E(G)] [Decidab
     {X Y : Finset V(G)} (hXY : G.IsBipartition X Y) {g f : V(G) → ℕ} (hgf : ∀ v, g v ≤ f v) :
     G.HasGFFactor g f ↔
       ∀ A ⊆ X ∪ Y,
-        ∑ u ∈ (X ∪ Y) \ A, (g u - (G.deleteVerts (Subtype.val '' (A : Set V(G)))).degree u.1) ≤
+        ∑ u ∈ (X ∪ Y) \ A, (g u - (G.deleteVerts (Subtype.val '' (A : Set V(G)))).degree u.val) ≤
           ∑ a ∈ A, f a := by
   rw [hXY.hasGFFactor_iff_heinrich hgf]
   exact ⟨fun h A _ ↦ h A, fun h A ↦ h A fun v _ ↦ Finset.mem_union.mpr (hXY.mem_or_mem v)⟩
@@ -677,10 +684,10 @@ theorem hasGFFactor_iff_heinrich_parts {G : Graph α β} [Finite E(G)] {X Y : Fi
         Disjoint S_X A_X → Disjoint S_Y A_Y →
           ∑ x ∈ S_X,
               (g x - (G.deleteVerts
-                (Subtype.val '' ((A_X : Set V(G)) ∪ (A_Y : Set V(G))))).degree x.1) +
+                (Subtype.val '' ((A_X : Set V(G)) ∪ (A_Y : Set V(G))))).degree x.val) +
             ∑ y ∈ S_Y,
               (g y - (G.deleteVerts
-                (Subtype.val '' ((A_X : Set V(G)) ∪ (A_Y : Set V(G))))).degree y.1) ≤
+                (Subtype.val '' ((A_X : Set V(G)) ∪ (A_Y : Set V(G))))).degree y.val) ≤
             ∑ x ∈ A_X, f x + ∑ y ∈ A_Y, f y := by
   classical
   rw [hXY.hasGFFactor_iff_heinrich hgf]
@@ -725,7 +732,7 @@ theorem hasFFactor_iff_ore {G : Graph α β} [Finite E(G)] {X Y : Finset V(G)}
     G.HasFFactor f ↔
       ∑ x ∈ X, f x = ∑ y ∈ Y, f y ∧
         ∀ A ⊆ X, ∑ x ∈ A, f x ≤
-          ∑ y ∈ Y, min (f y) (G.betweenEdgeCount {y.1} (Subtype.val '' (A : Set V(G)))) := by
+          ∑ y ∈ Y, min (f y) (G.betweenEdgeCount {y.val} (Subtype.val '' (A : Set V(G)))) := by
   constructor
   · intro h
     have hff : G.HasGFFactor f f := by rwa [← hasFFactor_def]
@@ -734,9 +741,9 @@ theorem hasFFactor_iff_ore {G : Graph α β} [Finite E(G)] {X Y : Finset V(G)}
     obtain ⟨hFG, hdeg⟩ := isFFactor_iff_degree.mp hF
     have hbal : ∑ x ∈ X, f x = ∑ y ∈ Y, f y := by
       calc
-        ∑ x ∈ X, f x = ∑ x ∈ X, F.degree x.1 :=
+        ∑ x ∈ X, f x = ∑ x ∈ X, F.degree x.val :=
           Finset.sum_congr rfl fun x _ ↦ (hdeg x).symm
-        _ = ∑ y ∈ Y, F.degree y.1 := hXY.sum_degree_of_le_left_eq_sum_degree_right hFG.le
+        _ = ∑ y ∈ Y, F.degree y.val := hXY.sum_degree_of_le_left_eq_sum_degree_right hFG.le
         _ = ∑ y ∈ Y, f y := Finset.sum_congr rfl fun y _ ↦ hdeg y
     exact ⟨hbal, hmin⟩
   · rintro ⟨hbal, hmin⟩
@@ -749,7 +756,7 @@ theorem hasFFactor_iff_ore {G : Graph α β} [Finite E(G)] {X Y : Finset V(G)}
       ite_eq_right_iff.mpr fun hxX ↦ absurd hxX (Finset.disjoint_right.mp hXY.disjoint hy)
     have hmin₀ :
         ∀ A ⊆ X, ∑ x ∈ A, g₀ x ≤
-          ∑ y ∈ Y, min (f y) (G.betweenEdgeCount {y.1} (Subtype.val '' (A : Set V(G)))) := by
+          ∑ y ∈ Y, min (f y) (G.betweenEdgeCount {y.val} (Subtype.val '' (A : Set V(G)))) := by
       intro A hAX
       have heq : ∑ x ∈ A, g₀ x = ∑ x ∈ A, f x :=
         Finset.sum_congr rfl fun x hx ↦ ite_eq_left_iff.mpr fun hnot ↦ absurd (hAX hx) hnot
@@ -759,14 +766,14 @@ theorem hasFFactor_iff_ore {G : Graph α β} [Finite E(G)] {X Y : Finset V(G)}
       ((hXY.forall_cut_le_iff_forall_sum_le_sum_min g₀ f).mpr hmin₀)
     obtain ⟨F, hF⟩ := hasGFFactor_iff.mp hGF
     obtain ⟨hFG, hdeg⟩ := isGFFactor_iff_degree.mp hF
-    have hdegX : ∀ x ∈ X, F.degree x.1 = f x := fun x hx ↦ by
+    have hdegX : ∀ x ∈ X, F.degree x.val = f x := fun x hx ↦ by
       have hx_b := hdeg x
       have hg₀x : g₀ x = f x := ite_eq_left_iff.mpr fun hnot ↦ absurd hx hnot
       omega
-    have hsumY : ∑ y ∈ Y, F.degree y.1 = ∑ y ∈ Y, f y := by
+    have hsumY : ∑ y ∈ Y, F.degree y.val = ∑ y ∈ Y, f y := by
       rw [← hXY.sum_degree_of_le_left_eq_sum_degree_right hFG.le,
         Finset.sum_congr rfl hdegX, hbal]
-    have hdegY : ∀ y ∈ Y, F.degree y.1 = f y :=
+    have hdegY : ∀ y ∈ Y, F.degree y.val = f y :=
       (Finset.sum_eq_sum_iff_of_le fun y _ ↦ (hdeg y).2).mp hsumY
     refine hasFFactor_iff.mpr ⟨F, isFFactor_iff_degree.mpr ⟨hFG, fun v ↦ ?_⟩⟩
     exact (hXY.mem_or_mem v).elim (hdegX v) (hdegY v)
@@ -811,8 +818,8 @@ private theorem sum_coe_ofBiadjMatrixLeftFinset {X Y : Type*} [Fintype X] {M₀ 
     (fun (i : X) _ ↦ (⟨inlVert M i, (mem_ofBiadjMatrixLeftFinset_iff M _).mpr ⟨i, rfl⟩⟩ :
       ofBiadjMatrixLeftFinset M))
     (fun _ _ ↦ Finset.mem_univ _)
-    (fun _ _ _ _ h ↦ Sum.inl_injective (congrArg (fun z ↦ z.1.1) h))
-    (fun x _ ↦ let ⟨i, hi⟩ := (mem_ofBiadjMatrixLeftFinset_iff M x.1).mp x.2
+    (fun _ _ _ _ h ↦ Sum.inl_injective (congrArg (fun z ↦ z.val.val) h))
+    (fun x _ ↦ let ⟨i, hi⟩ := (mem_ofBiadjMatrixLeftFinset_iff M x.val).mp x.property
       ⟨i, Finset.mem_univ i, Subtype.ext (Subtype.ext hi.symm)⟩) (fun _ _ ↦ rfl)).symm
 
 private theorem sum_coe_ofBiadjMatrixRightFinset {X Y : Type*} [Fintype Y] {M₀ : Type*}
@@ -823,8 +830,8 @@ private theorem sum_coe_ofBiadjMatrixRightFinset {X Y : Type*} [Fintype Y] {M₀
     (fun (j : Y) _ ↦ (⟨inrVert M j, (mem_ofBiadjMatrixRightFinset_iff M _).mpr ⟨j, rfl⟩⟩ :
       ofBiadjMatrixRightFinset M))
     (fun _ _ ↦ Finset.mem_univ _)
-    (fun _ _ _ _ h ↦ Sum.inr_injective (congrArg (fun z ↦ z.1.1) h))
-    (fun y _ ↦ let ⟨j, hj⟩ := (mem_ofBiadjMatrixRightFinset_iff M y.1).mp y.2
+    (fun _ _ _ _ h ↦ Sum.inr_injective (congrArg (fun z ↦ z.val.val) h))
+    (fun y _ ↦ let ⟨j, hj⟩ := (mem_ofBiadjMatrixRightFinset_iff M y.val).mp y.property
       ⟨j, Finset.mem_univ j, Subtype.ext (Subtype.ext hj.symm)⟩) (fun _ _ ↦ rfl)).symm
 
 private theorem exists_spanning_degree_ofBiadjMatrix_fin2
@@ -835,12 +842,12 @@ private theorem exists_spanning_degree_ofBiadjMatrix_fin2
   have hfin : E(ofBiadjMatrix M).Finite := finite_edgeSet_ofBiadjMatrix M
   have hXY := isBipartition_ofBiadjMatrix M
   let B : Matrix (ofBiadjMatrixLeftFinset M) (ofBiadjMatrixRightFinset M) ℕ :=
-    Matrix.of fun x y ↦ match x.1.1, y.1.1 with | .inl i, .inr j => B₀ i j | _, _ => 0
+    Matrix.of fun x y ↦ match x.val.val, y.val.val with | .inl i, .inr j => B₀ i j | _, _ => 0
   have hB_le (x : ofBiadjMatrixLeftFinset M) (y : ofBiadjMatrixRightFinset M) :
       B x y ≤ (ofBiadjMatrix M).biadjMatrix
         (ofBiadjMatrixLeftFinset M) (ofBiadjMatrixRightFinset M) x y := by
-    obtain ⟨i, hi⟩ := (mem_ofBiadjMatrixLeftFinset_iff M x.1).mp x.2
-    obtain ⟨j, hj⟩ := (mem_ofBiadjMatrixRightFinset_iff M y.1).mp y.2
+    obtain ⟨i, hi⟩ := (mem_ofBiadjMatrixLeftFinset_iff M x.val).mp x.property
+    obtain ⟨j, hj⟩ := (mem_ofBiadjMatrixRightFinset_iff M y.val).mp y.property
     rw [biadjMatrix_apply]
     simp only [B, Matrix.of_apply, hi, hj, edgeMultiplicity_ofBiadjMatrix_inl_inr]
     exact hle i j
@@ -861,9 +868,9 @@ right (requiring parallel edges since `f(y₀) = 3 > 2 = |X|`), `Graph.ofBiadjMa
 theorem hasGFFactor_ofBiadjMatrix_witness_fin2 :
     let M : Matrix (Fin 2) (Fin 2) ℕ := Matrix.of fun i j ↦ if i = j then 2 else 1
     let f : V(ofBiadjMatrix M) → ℕ :=
-      fun v ↦ match v.1 with | .inl _ => 2 | .inr 0 => 3 | .inr 1 => 1
+      fun v ↦ match v.val with | .inl _ => 2 | .inr 0 => 3 | .inr 1 => 1
     let g : V(ofBiadjMatrix M) → ℕ :=
-      fun v ↦ match v.1 with | .inl _ => 1 | .inr 0 => 3 | .inr 1 => 0
+      fun v ↦ match v.val with | .inl _ => 1 | .inr 0 => 3 | .inr 1 => 0
     (ofBiadjMatrix M).edgeMultiplicity (.inl 0) (.inr 0) = 2 ∧
       (ofBiadjMatrix M).HasFFactor f ∧ (ofBiadjMatrix M).HasGFFactor g f := by
   intro M f g
@@ -892,7 +899,7 @@ no `f`-factor), failing Ore's min-sum inequality at `A = {Sum.inl 1}`. -/
 theorem not_hasGFFactor_ofBiadjMatrix_witness_fin2 :
     let M : Matrix (Fin 2) (Fin 2) ℕ := Matrix.of fun i j ↦ if i = j then 3 else 0
     let f : V(ofBiadjMatrix M) → ℕ :=
-      fun v ↦ match v.1 with | .inl _ => 2 | .inr 0 => 3 | .inr 1 => 1
+      fun v ↦ match v.val with | .inl _ => 2 | .inr 0 => 3 | .inr 1 => 1
     (ofBiadjMatrix M).edgeMultiplicity (.inl 0) (.inr 0) = 3 ∧
       ∑ x ∈ ofBiadjMatrixLeftFinset M, f x = ∑ y ∈ ofBiadjMatrixRightFinset M, f y ∧
       ¬ (ofBiadjMatrix M).HasGFFactor f f ∧ ¬ (ofBiadjMatrix M).HasFFactor f := by
@@ -925,10 +932,10 @@ inequality holds for every `A ⊆ X`, yet `Graph.ofBiadjMatrix M⁺` admits no `
 theorem not_hasFFactor_ofBiadjMatrix_unbalanced_fin2 :
     let M : Matrix (Fin 2) (Fin 2) ℕ := Matrix.of fun i j ↦ if i = j then 2 else 1
     let f' : V(ofBiadjMatrix M) → ℕ :=
-      fun v ↦ match v.1 with | .inl _ => 1 | .inr 0 => 2 | .inr 1 => 1
+      fun v ↦ match v.val with | .inl _ => 1 | .inr 0 => 2 | .inr 1 => 1
     (∀ A ⊆ ofBiadjMatrixLeftFinset M,
       ∑ x ∈ A, f' x ≤ ∑ y ∈ ofBiadjMatrixRightFinset M,
-        min (f' y) ((ofBiadjMatrix M).betweenEdgeCount {y.1}
+        min (f' y) ((ofBiadjMatrix M).betweenEdgeCount {y.val}
           (Subtype.val '' (A : Set V(ofBiadjMatrix M))))) ∧
       ¬ (ofBiadjMatrix M).HasFFactor f' := by
   intro M f'

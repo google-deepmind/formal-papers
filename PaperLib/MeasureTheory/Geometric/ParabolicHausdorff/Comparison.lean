@@ -39,6 +39,11 @@ strictly-positive-dimension separation witnesses.
   `ENNReal.ofReal (max α 1) * dimH T`.
 * `MeasureTheory.parabolicHausdorffDim_singleton_zero_witness`,
   `MeasureTheory.parabolicHausdorffDim_two_unitTimeSegment_witness`: concrete witnesses.
+
+## References
+
+* Peter Kern, Leonard Pleschberger, *Parabolic Fractal Geometry of Stable L\'evy Processes with
+  Drift*, arXiv:2312.13800 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -895,7 +900,8 @@ theorem parabolicHausdorffDim_image_const {d : ℕ} [NeZero d] {α : ℝ} (hα :
     have hμ0 : μH[(γ : ℝ)] T = 0 := by
       have hle : μH[(γ : ℝ)] T ≤ parabolicHausdorffMeasure d α (β : ℝ)
           ((fun t ↦ WithLp.toLp 2 (t, C)) '' T) := by
-        simpa [hαγ] using hausdorffMeasure_le_parabolicHausdorffMeasure_image_const hα1.le γ.2 T C
+        simpa [hαγ] using hausdorffMeasure_le_parabolicHausdorffMeasure_image_const hα1.le
+            γ.val_nonneg T C
       rw [hβ] at hle; exact le_antisymm hle bot_le
     have hdim_le : dimH T ≤ (γ : ℝ≥0∞) :=
       dimH_le_of_hausdorffMeasure_ne_top (by rw [hμ0]; exact ENNReal.zero_ne_top)

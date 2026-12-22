@@ -53,6 +53,12 @@ variational bounds on symmetrized truncated directional squares (Oliveira 2016):
 * `ProbabilityTheory.oliveira_sampleCov_lower_tail`
 * `ProbabilityTheory.oliveira_sampleCov_lower_tail_linear`
 * `ProbabilityTheory.exists_fin_two_spiky_lowerTail_counterexample`
+
+## References
+
+* Tomas Vaškevičius, Nikita Zhivotovskiy, *Suboptimality of Constrained Least Squares and
+  Improvements via Non-Linear Predictors*, arXiv:2009.09304 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -391,7 +397,7 @@ private lemma integral_exp_trunc_quadForm_pi_le_one {r n : ℕ} (hn : 0 < n)
           · rw [mgf_congr_of_identDistrib (Y i) φ (hid i)]
             simpa only [mgf, φ, mul_neg, neg_mul] using hsingle
       _ = Real.exp (-lam * ‖θ‖ ^ 2 + α * ‖θ‖ ^ 4) := by
-          rw [Finset.prod_const, Finset.card_fin, ← Real.exp_nat_mul]; congr 1; field_simp [hn_ne]
+          rw [Finset.prod_const, Finset.card_fin, ← exp_natCast_mul]; congr 1; field_simp [hn_ne]
   have hrew : (fun z : Fin n → EuclideanSpace ℝ (Fin r) ↦
       Real.exp (lam * ‖θ‖ ^ 2 - α * ‖θ‖ ^ 4 -
         (lam / (n : ℝ)) * ∑ i : Fin n, min (⟪z i, θ⟫ ^ 2) T)) =
@@ -780,7 +786,7 @@ theorem oliveira_sampleCov_lower_tail_pi {d n : ℕ} (hn : 0 < n)
     let W_lin : EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin r) :=
       LinearMap.toContinuousLinearMap
         { toFun := fun x ↦ WithLp.toLp 2 fun k : Fin r ↦
-            (Real.sqrt (μ_eig (e_idx k).1))⁻¹ * ⟪x, b (e_idx k).1⟫
+            (Real.sqrt (μ_eig (e_idx k).val))⁻¹ * ⟪x, b (e_idx k).val⟫
           map_add' := fun x y ↦ by ext k; simp [inner_add_left, mul_add]
           map_smul' := fun s x ↦ by ext k; simp [real_inner_smul_left, mul_left_comm] }
     let P_Z : Measure (EuclideanSpace ℝ (Fin r)) := P_X.map W_lin
@@ -790,11 +796,11 @@ theorem oliveira_sampleCov_lower_tail_pi {d n : ℕ} (hn : 0 < n)
       rw [memLp_map_measure_iff aestronglyMeasurable_id W_lin.continuous.measurable.aemeasurable]
       exact h_lp.continuousLinearMap_comp W_lin
     let dualVec : EuclideanSpace ℝ (Fin r) → EuclideanSpace ℝ (Fin d) := fun u ↦
-      ∑ k : Fin r, (u.ofLp k * (Real.sqrt (μ_eig (e_idx k).1))⁻¹) • b (e_idx k).1
+      ∑ k : Fin r, (u.ofLp k * (Real.sqrt (μ_eig (e_idx k).val))⁻¹) • b (e_idx k).val
     have hinner_W : ∀ (x : EuclideanSpace ℝ (Fin d)) (u : EuclideanSpace ℝ (Fin r)),
         ⟪W_lin x, u⟫ = ⟪x, dualVec u⟫ := fun x u ↦ by
       have hrhs : ⟪x, dualVec u⟫ =
-          ∑ k : Fin r, (u.ofLp k * (Real.sqrt (μ_eig (e_idx k).1))⁻¹) * ⟪x, b (e_idx k).1⟫ := by
+          ∑ k : Fin r, (u.ofLp k * (Real.sqrt (μ_eig (e_idx k).val))⁻¹) * ⟪x, b (e_idx k).val⟫ := by
         dsimp only [dualVec]; rw [inner_sum]; simp_rw [real_inner_smul_right]
       rw [hrhs]; dsimp only [W_lin]
       simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial,
@@ -804,8 +810,8 @@ theorem oliveira_sampleCov_lower_tail_pi {d n : ℕ} (hn : 0 < n)
         ∫ x, ⟪x, dualVec u⟫ ^ 2 ∂P_X = ‖u‖ ^ 2 := fun u ↦ by
       rw [← hM_quad (dualVec u)]
       have hexp_du : dualVec u =
-          ∑ j : Fin d, (∑ k : Fin r, if j = (e_idx k).1 then
-            u.ofLp k * (Real.sqrt (μ_eig (e_idx k).1))⁻¹ else 0) • b j := by
+          ∑ j : Fin d, (∑ k : Fin r, if j = (e_idx k).val then
+            u.ofLp k * (Real.sqrt (μ_eig (e_idx k).val))⁻¹ else 0) • b j := by
         dsimp only [dualVec]; simp_rw [Finset.sum_smul, ite_smul, zero_smul]
         rw [Finset.sum_comm]
         exact Finset.sum_congr rfl fun k _ ↦ by
@@ -813,17 +819,18 @@ theorem oliveira_sampleCov_lower_tail_pi {d n : ℕ} (hn : 0 < n)
       rw [hexp_du, hM_herm.inner_toEuclideanLin_sum_smul_eigenvectorBasis]
       simp only [RCLike.ofReal_real_eq_id, id_eq, Real.norm_eq_abs, sq_abs]
       rw [← Fintype.sum_subtype_add_sum_subtype (fun j : Fin d ↦ 0 < μ_eig j)]
-      have hz0 : ∑ j : {j : Fin d // ¬ 0 < μ_eig j}, hM_herm.eigenvalues j.1 *
-          (∑ k : Fin r, if j.1 = (e_idx k).1 then
-            u.ofLp k * (Real.sqrt (μ_eig (e_idx k).1))⁻¹ else 0) ^ 2 = 0 :=
+      have hz0 : ∑ j : {j : Fin d // ¬ 0 < μ_eig j}, hM_herm.eigenvalues j.val *
+          (∑ k : Fin r, if j.val = (e_idx k).val then
+            u.ofLp k * (Real.sqrt (μ_eig (e_idx k).val))⁻¹ else 0) ^ 2 = 0 :=
         Finset.sum_eq_zero fun j _ ↦ by
-          change μ_eig j.1 * _ = 0; rw [le_antisymm (not_lt.mp j.2) (hμ_nn j.1), zero_mul]
+          change μ_eig j.val * _ =
+              0; rw [le_antisymm (not_lt.mp j.property) (hμ_nn j.val), zero_mul]
       rw [hz0, add_zero, ← e_idx.sum_comp, EuclideanSpace.norm_sq_eq]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      have hinj : ∀ l : Fin r, ((e_idx k).1 = (e_idx l).1) ↔ l = k := fun l ↦
+      have hinj : ∀ l : Fin r, ((e_idx k).val = (e_idx l).val) ↔ l = k := fun l ↦
         ⟨fun h ↦ (e_idx.injective (Subtype.ext h)).symm, fun h ↦ by rw [h]⟩
       simp_rw [hinj, Finset.sum_ite_eq', Finset.mem_univ, ite_true]; dsimp only [μ_eig]
-      have hpos_k : 0 < hM_herm.eigenvalues (e_idx k).1 := (e_idx k).2
+      have hpos_k : 0 < hM_herm.eigenvalues (e_idx k).val := (e_idx k).property
       rw [Real.norm_eq_abs, sq_abs]; field_simp [(Real.sqrt_pos.mpr hpos_k).ne']
       rw [Real.sq_sqrt hpos_k.le]; ring
     have hZ_iso : ∀ u : EuclideanSpace ℝ (Fin r), ∫ z, ⟪z, u⟫ ^ 2 ∂P_Z = ‖u‖ ^ 2 := fun u ↦ by
@@ -881,30 +888,32 @@ theorem oliveira_sampleCov_lower_tail_pi {d n : ℕ} (hn : 0 < n)
       rw [hdiff, hpre_real]; exact hEZ_prob
     · rintro x ⟨hx_Z, hx_ker⟩ v
       let u_v : EuclideanSpace ℝ (Fin r) := WithLp.toLp 2 fun k : Fin r ↦
-        Real.sqrt (μ_eig (e_idx k).1) * ⟪b (e_idx k).1, v⟫
+        Real.sqrt (μ_eig (e_idx k).val) * ⟪b (e_idx k).val, v⟫
       have hinner_eq : ∀ i : Fin n, ⟪x i, v⟫ = ⟪W_lin (x i), u_v⟫ := fun i ↦ by
         conv_lhs => rw [← b.sum_repr' v, inner_sum]
         simp_rw [real_inner_smul_right]
         rw [← Fintype.sum_subtype_add_sum_subtype (fun j : Fin d ↦ 0 < μ_eig j)]
-        have hzero_part : ∑ j : {j : Fin d // ¬ 0 < μ_eig j}, ⟪b j.1, v⟫ * ⟪x i, b j.1⟫ = 0 :=
-          Finset.sum_eq_zero fun j _ ↦ by rw [hx_ker i j.1 j.2, mul_zero]
+        have hzero_part : ∑ j : {j : Fin d // ¬ 0 < μ_eig j}, ⟪b j.val, v⟫ * ⟪x i, b j.val⟫ = 0 :=
+          Finset.sum_eq_zero fun j _ ↦ by rw [hx_ker i j.val j.property, mul_zero]
         rw [hzero_part, add_zero, ← e_idx.sum_comp]
         simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, u_v, W_lin,
           LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk]
-        exact Finset.sum_congr rfl fun k _ ↦ by field_simp [(Real.sqrt_pos.mpr (e_idx k).2).ne']
+        exact Finset.sum_congr rfl fun k _ ↦ by field_simp [(Real.sqrt_pos.mpr
+            (e_idx k).property).ne']
       have hu_norm_sq : ‖u_v‖ ^ 2 = ∫ y, ⟪y, v⟫ ^ 2 ∂P_X := by
         rw [← hM_quad v]
         conv_rhs => rw [← b.sum_repr' v, hM_herm.inner_toEuclideanLin_sum_smul_eigenvectorBasis]
         simp only [RCLike.ofReal_real_eq_id, id_eq, Real.norm_eq_abs, sq_abs]
         rw [← Fintype.sum_subtype_add_sum_subtype (fun j : Fin d ↦ 0 < μ_eig j)]
         have hzero_part : ∑ j : {j : Fin d // ¬ 0 < μ_eig j},
-            hM_herm.eigenvalues j.1 * ⟪b j.1, v⟫ ^ 2 = 0 :=
+            hM_herm.eigenvalues j.val * ⟪b j.val, v⟫ ^ 2 = 0 :=
           Finset.sum_eq_zero fun j _ ↦ by
-            change μ_eig j.1 * _ = 0; rw [le_antisymm (not_lt.mp j.2) (hμ_nn j.1), zero_mul]
+            change μ_eig j.val * _ =
+                0; rw [le_antisymm (not_lt.mp j.property) (hμ_nn j.val), zero_mul]
         rw [hzero_part, add_zero, ← e_idx.sum_comp, EuclideanSpace.norm_sq_eq]
         refine Finset.sum_congr rfl fun k _ ↦ ?_
         dsimp only [u_v, μ_eig]; simp only [Real.norm_eq_abs, sq_abs, mul_pow]
-        have hpos_k : 0 < hM_herm.eigenvalues (e_idx k).1 := (e_idx k).2
+        have hpos_k : 0 < hM_herm.eigenvalues (e_idx k).val := (e_idx k).property
         rw [Real.sq_sqrt hpos_k.le]
       have hiso := hEZ_bd (Φ x) hx_Z u_v
       simp_rw [Φ, ← hinner_eq, hu_norm_sq] at hiso

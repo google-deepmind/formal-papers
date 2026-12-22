@@ -461,7 +461,8 @@ private lemma variance_saaIndexedObjective_eq_sum {F : X → Ξ → ℝ} {ξ : �
   have heq : (fun ω ↦ saaIndexedObjective F (fun i ↦ ξ i ω) x) =
       fun ω ↦ ∑ i : ι, (Fintype.card ι : ℝ)⁻¹ * F x (ξ i ω) := by
     ext ω; simp [saaIndexedObjective_apply, mul_sum]
-  rw [heq, TauCeti.Probability.variance_weighted_coordinate_sum _ hL2 hindep]
+  rw [heq, TauCeti.Probability.variance_weighted_coordinate_sum (s := univ) _
+    (fun i _ ↦ hL2 i) (hindep.set_pairwise _)]
 
 /-- Pointwise variance of `ProbabilityTheory.saaIndexedObjective` under pairwise $\mu$-independence:
 over a nonempty finite index type $\iota$, if $(\omega \mapsto F(x, \xi_i(\omega)))_{i \in \iota}$

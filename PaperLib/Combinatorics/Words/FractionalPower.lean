@@ -652,9 +652,9 @@ lemma countOfLength_def (L : Language α) (n : ℕ) :
 /-- Bijection between `(Fin n → α)` and length-`n` words over `α`. -/
 def equivFunFinLengthEq (α : Type*) (n : ℕ) : (Fin n → α) ≃ { w : List α // w.length = n } where
   toFun g := ⟨List.ofFn g, List.length_ofFn⟩
-  invFun w i := w.1[i.1]'(w.2.symm ▸ i.2)
+  invFun w i := w.val[i.val]'(w.property.symm ▸ i.isLt)
   left_inv g := by ext i; simp only [List.getElem_ofFn, Fin.eta]
-  right_inv w := Subtype.ext (List.ext_getElem (by simp [w.2]) (fun i hi _ ↦ by simp))
+  right_inv w := Subtype.ext (List.ext_getElem (by simp [w.property]) (fun i hi _ ↦ by simp))
 
 lemma finite_length_eq (α : Type*) [Finite α] (n : ℕ) :
     Finite { w : List α // w.length = n } :=
@@ -665,7 +665,7 @@ lemma finite_mem_and_length_eq [Finite α] (L : Language α) (n : ℕ) :
   have : Finite { w : List α // w.length = n } := finite_length_eq α n
   Finite.of_injective
     (fun x : { w : List α // w ∈ L ∧ w.length = n } ↦
-      (⟨x.1, x.2.2⟩ : { w : List α // w.length = n }))
+      (⟨x.val, x.property.2⟩ : { w : List α // w.length = n }))
     (fun ⟨_, _⟩ ⟨_, _⟩ h ↦ Subtype.ext (Subtype.mk.inj h))
 
 theorem countOfLength_le_card_pow [Fintype α] (L : Language α) (n : ℕ) :
@@ -674,7 +674,7 @@ theorem countOfLength_le_card_pow [Fintype α] (L : Language α) (n : ℕ) :
   calc L.countOfLength n ≤ Nat.card { w : List α // w.length = n } :=
         Nat.card_le_card_of_injective
           (fun x : { w : List α // w ∈ L ∧ w.length = n } ↦
-            (⟨x.1, x.2.2⟩ : { w : List α // w.length = n }))
+            (⟨x.val, x.property.2⟩ : { w : List α // w.length = n }))
           (fun ⟨_, _⟩ ⟨_, _⟩ h ↦ Subtype.ext (Subtype.mk.inj h))
     _ = Nat.card (Fin n → α) := Nat.card_congr (equivFunFinLengthEq α n).symm
     _ = Fintype.card (Fin n → α) := Nat.card_eq_fintype_card
@@ -693,7 +693,7 @@ lemma countOfLength_mono [Finite α] {L₁ L₂ : Language α} (h : L₁ ≤ L�
   have : Finite { w : List α // w ∈ L₂ ∧ w.length = n } := finite_mem_and_length_eq L₂ n
   exact Nat.card_le_card_of_injective
     (fun x : { w : List α // w ∈ L₁ ∧ w.length = n } ↦
-      (⟨x.1, h x.2.1, x.2.2⟩ : { w : List α // w ∈ L₂ ∧ w.length = n }))
+      (⟨x.val, h x.property.1, x.property.2⟩ : { w : List α // w ∈ L₂ ∧ w.length = n }))
     (fun ⟨_, _⟩ ⟨_, _⟩ hx ↦ Subtype.ext (Subtype.mk.inj hx))
 
 /-- Invariance of `Language.countOfLength` under an alphabet bijection `e : α ≃ β`. -/
@@ -745,8 +745,8 @@ theorem IsFactorial.countOfLength_add_le_mul [Finite α] {L : Language α} (hL :
           by simp only [List.length_drop, hwlen]; omega⟩)
   have hinj : Function.Injective split := by
     rintro ⟨w₁, _, _⟩ ⟨w₂, _, _⟩ heq
-    have h1 : w₁.take m = w₂.take m := congrArg (fun p ↦ p.1.1) heq
-    have h2 : w₁.drop m = w₂.drop m := congrArg (fun p ↦ p.2.1) heq
+    have h1 : w₁.take m = w₂.take m := congrArg (fun p ↦ p.1.val) heq
+    have h2 : w₁.drop m = w₂.drop m := congrArg (fun p ↦ p.2.val) heq
     apply Subtype.ext; dsimp only
     rw [← List.take_append_drop m w₁, ← List.take_append_drop m w₂, h1, h2]
   simpa only [countOfLength_def, Nat.card_prod] using Nat.card_le_card_of_injective split hinj
@@ -1158,7 +1158,7 @@ theorem powerFreeGrowthRate_le_sub {n k : ℕ} (hn : 2 ≤ n) (hkn : n ≤ k) :
     let suff (u : List (Fin k)) : List (Fin k) := u.drop (m - (n - 1))
     let allowed (u : List (Fin k)) : Finset (Fin k) := Finset.univ \ (suff u).toFinset
     have hcard : ∀ u : { u : List (Fin k) // u ∈ L ∧ u.length = m },
-        (allowed u.1).card = k + 1 - n := by
+        (allowed u.val).card = k + 1 - n := by
       intro ⟨u, huL, hulen⟩
       have hsuff_nodup : (suff u).Nodup := by
         rw [List.nodup_iff_injective_getElem]
@@ -1176,30 +1176,31 @@ theorem powerFreeGrowthRate_le_sub {n k : ℕ} (hn : 2 ≤ n) (hkn : n ≤ k) :
       omega
     let mkPre (w : { w : List (Fin k) // w ∈ L ∧ w.length = m + 1 }) :
         { u : List (Fin k) // u ∈ L ∧ u.length = m } :=
-      ⟨w.1.dropLast, hL.mem_of_prefix (List.dropLast_prefix w.1) w.2.1,
-        by rw [List.length_dropLast, w.2.2, Nat.add_sub_cancel]⟩
+      ⟨w.val.dropLast, hL.mem_of_prefix (List.dropLast_prefix w.val) w.property.1,
+        by rw [List.length_dropLast, w.property.2, Nat.add_sub_cancel]⟩
     let phi (w : { w : List (Fin k) // w ∈ L ∧ w.length = m + 1 }) :
-        Σ u : { u : List (Fin k) // u ∈ L ∧ u.length = m }, ↥(allowed u.1) :=
+        Σ u : { u : List (Fin k) // u ∈ L ∧ u.length = m }, ↥(allowed u.val) :=
       let u := mkPre w
-      let c := w.1.getLast (List.ne_nil_of_length_pos (by rw [w.2.2]; omega))
-      have hc_not_mem : c ∉ suff u.1 := by
+      let c := w.val.getLast (List.ne_nil_of_length_pos (by rw [w.property.2]; omega))
+      have hc_not_mem : c ∉ suff u.val := by
         intro hc; rcases List.mem_iff_getElem.mp hc with ⟨r, hr_len, hr_eq⟩
-        have hw_ne : w.1 ≠ [] := List.ne_nil_of_length_pos (by rw [w.2.2]; omega)
-        have hsplit : w.1 = u.1 ++ [c] := (List.dropLast_append_getLast hw_ne).symm
-        have hr_lt : r < n - 1 := by simp only [suff, List.length_drop, u.2.2] at hr_len; omega
-        have hw_i : w.1[m - (n - 1) + r]'(by rw [w.2.2]; omega) = c := by
-          have h1 : (suff u.1)[r]'hr_len = u.1[m - (n - 1) + r]'(by rw [u.2.2]; omega) :=
+        have hw_ne : w.val ≠ [] := List.ne_nil_of_length_pos (by rw [w.property.2]; omega)
+        have hsplit : w.val = u.val ++ [c] := (List.dropLast_append_getLast hw_ne).symm
+        have hr_lt : r < n - 1 := by
+            simp only [suff, List.length_drop, u.property.2] at hr_len; omega
+        have hw_i : w.val[m - (n - 1) + r]'(by rw [w.property.2]; omega) = c := by
+          have h1 : (suff u.val)[r]'hr_len = u.val[m - (n - 1) + r]'(by rw [u.property.2]; omega) :=
             List.getElem_drop
-          have h2 : w.1[m - (n - 1) + r]'(by rw [w.2.2]; omega) =
-              u.1[m - (n - 1) + r]'(by rw [u.2.2]; omega) := by
+          have h2 : w.val[m - (n - 1) + r]'(by rw [w.property.2]; omega) =
+              u.val[m - (n - 1) + r]'(by rw [u.property.2]; omega) := by
             conv_lhs => simp only [hsplit]
-            rw [List.getElem_append_left (by rw [u.2.2]; omega)]
+            rw [List.getElem_append_left (by rw [u.property.2]; omega)]
           exact h2.trans (h1.symm.trans hr_eq)
-        have hw_m : w.1[m]'(by rw [w.2.2]; omega) = c := by
-          simpa only [c, show w.1.length - 1 = m by rw [w.2.2, Nat.add_sub_cancel]] using
+        have hw_m : w.val[m]'(by rw [w.property.2]; omega) = c := by
+          simpa only [c, show w.val.length - 1 = m by rw [w.property.2, Nat.add_sub_cancel]] using
             (List.getLast_eq_getElem hw_ne).symm
-        exact window_distinct_of_isPowerFreeWord_nat_div hn w.2.1
-          (by omega : m - (n - 1) + r < m) (by rw [w.2.2]; omega) (by omega)
+        exact window_distinct_of_isPowerFreeWord_nat_div hn w.property.1
+          (by omega : m - (n - 1) + r < m) (by rw [w.property.2]; omega) (by omega)
           (hw_i.trans hw_m.symm)
       ⟨u, ⟨c, Finset.mem_sdiff.mpr
         ⟨Finset.mem_univ c, by simpa only [List.mem_toFinset] using hc_not_mem⟩⟩⟩
@@ -1209,13 +1210,13 @@ theorem powerFreeGrowthRate_le_sub {n k : ℕ} (hn : 2 ≤ n) (hkn : n ≤ k) :
       have hw₂_ne : w₂ ≠ [] := List.ne_nil_of_length_pos (by omega)
       have hdrop_eq : w₁.dropLast = w₂.dropLast :=
         congrArg (fun x : Σ u : { u : List (Fin k) // u ∈ L ∧ u.length = m },
-          ↥(allowed u.1) ↦ x.1.1) heq
+          ↥(allowed u.val) ↦ x.1.val) heq
       have hlast_eq : w₁.getLast hw₁_ne = w₂.getLast hw₂_ne :=
         congrArg (fun x : Σ u : { u : List (Fin k) // u ∈ L ∧ u.length = m },
-          ↥(allowed u.1) ↦ (x.2 : Fin k)) heq
+          ↥(allowed u.val) ↦ (x.2 : Fin k)) heq
       exact Subtype.ext ((List.dropLast_append_getLast hw₁_ne).symm.trans
         ((congrArg₂ (· ++ [·]) hdrop_eq hlast_eq).trans (List.dropLast_append_getLast hw₂_ne)))
-    let eSig : (Σ u : { u : List (Fin k) // u ∈ L ∧ u.length = m }, ↥(allowed u.1)) ≃
+    let eSig : (Σ u : { u : List (Fin k) // u ∈ L ∧ u.length = m }, ↥(allowed u.val)) ≃
         { u : List (Fin k) // u ∈ L ∧ u.length = m } × Fin (k + 1 - n) :=
       (Equiv.sigmaCongrRight fun u ↦
         Fintype.equivFinOfCardEq (by rw [Fintype.card_coe]; exact hcard u)).trans

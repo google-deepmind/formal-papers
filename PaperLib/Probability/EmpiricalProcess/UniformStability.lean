@@ -87,6 +87,8 @@ uniform boundedness under $[0, L]$-valued losses.
   (2016), 1225–1234, `doi:10.48550/arxiv.1509.01240`.
 - O. Bousquet, Y. Klochkov, and N. Zhivotovskiy, *Sharper bounds for uniformly stable algorithms*,
   Proc. 33rd Conference on Learning Theory (COLT), PMLR 125 (2020), 610–626.
+* Thanh Nguyen-Cung, Binh T. Nguyen, *Logarithmic-Free Moment and Generalization Bounds for
+  Uniformly Stable Algorithms*, arXiv:2608.09870 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -516,7 +518,7 @@ private lemma measurePreserving_swapCoord {ι Z : Type*} [Fintype ι] [Decidable
     ext1
     · funext j
       change (Equiv.piEquivPiSubtypeProd (· ≠ i) (fun _ ↦ Z)).symm
-        (fun x ↦ s x.1, fun _ ↦ z) j = Function.update s i z j
+        (fun x ↦ s x.val, fun _ ↦ z) j = Function.update s i z j
       rw [Equiv.piEquivPiSubtypeProd_symm_apply]
       by_cases hji : j = i
       · subst hji; simp
@@ -1125,7 +1127,7 @@ theorem condExp_bkzStabilityFunction_blockSigma_compl {Ω ι H Z : Type*} [mΩ :
     μ[fun ω ↦ bkzStabilityFunction P ℓ A i (fun k ↦ S k ω) |
         TauCeti.Probability.blockSigma S ({i}ᶜ : Set ι)] =ᵐ[μ] 0 := by
   classical
-  let X : Ω → (({i}ᶜ : Set ι) → Z) := fun ω j ↦ S j.1 ω
+  let X : Ω → (({i}ᶜ : Set ι) → Z) := fun ω j ↦ S j.val ω
   let recon : (({i}ᶜ : Set ι) → Z) × Z → (ι → Z) :=
     fun p k ↦ if hk : k = i then p.2 else p.1 ⟨k, hk⟩
   have hrecon_meas : Measurable recon := by

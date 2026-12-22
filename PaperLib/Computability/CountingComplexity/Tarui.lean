@@ -44,6 +44,12 @@ corollary ($\mathrm{C}_{=}\mathrm{P} \subseteq \mathrm{coNP} \implies \mathrm{PH
   `Computability.computableInPolyTime_decPairBoolSnd`.
 - **Tarui's theorem, collapse & witness**: `Computability.inPH_inNPOracleClass_CeqP`,
   `Computability.inPH_iff_inSigmaP_two_of_ceqP_sub_coNP`, `Computability.exists_tarui_witness`.
+
+## References
+
+* Christian Ikenmeyer, Igor Pak, Greta Panova, *Positivity of the Symmetric Group Characters Is
+  as Hard as the Polynomial Time Hierarchy*, arXiv:2207.05423 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -287,15 +293,15 @@ private abbrev IntState (d : ℕ) : Type :=
 private abbrev ValidInt (d : ℕ) (t : IntState d) : Prop :=
   t.1 ⟨0, nInt_pos_succ d⟩ = true ∧
   (∀ v : Fin (nInt d),
-    if t.1 ⟨v.1, nInt_lt_succ v.2⟩ then chValid (t.2 v) = true else chZero (t.2 v) = true) ∧
-  (∀ v : Fin (nInt (d + 1)), (hv : 0 < v.1) →
-    t.1 v = (t.1 ⟨(v.1 - 1) / 4, by have := v.2; simp only [nInt] at this ⊢; omega⟩ &&
-      (decide ((v.1 - 1) % 4 < 3) ||
-        chFour (t.2 ⟨(v.1 - 1) / 4, by have := v.2; simp only [nInt] at this; omega⟩))))
+    if t.1 ⟨v.val, nInt_lt_succ v.isLt⟩ then chValid (t.2 v) = true else chZero (t.2 v) = true) ∧
+  (∀ v : Fin (nInt (d + 1)), (hv : 0 < v.val) →
+    t.1 v = (t.1 ⟨(v.val - 1) / 4, by have := v.isLt; simp only [nInt] at this ⊢; omega⟩ &&
+      (decide ((v.val - 1) % 4 < 3) ||
+        chFour (t.2 ⟨(v.val - 1) / 4, by have := v.isLt; simp only [nInt] at this; omega⟩))))
 
 private def leafCount (d : ℕ) (act : Fin (nInt (d + 1)) → Bool) : ℕ :=
   (Finset.univ.filter fun i : Fin (4 ^ d) ↦
-    act ⟨nInt d + i.1, by have := nInt_succ_eq_add_pow d; omega⟩ = true).card
+    act ⟨nInt d + i.val, by have := nInt_succ_eq_add_pow d; omega⟩ = true).card
 
 private lemma prod_sum_piFinset {ι β : Type*} [Fintype ι] [DecidableEq ι]
     (s : ι → Finset β) (g : ι → β → ℕ) :
@@ -303,12 +309,12 @@ private lemma prod_sum_piFinset {ι β : Type*} [Fintype ι] [DecidableEq ι]
   classical
   symm
   calc
-    ∏ i : ι, ∑ b ∈ s i, g i b = ∏ i : ι, ∑ b : s i, g i b.1 :=
+    ∏ i : ι, ∑ b ∈ s i, g i b = ∏ i : ι, ∑ b : s i, g i b.val :=
       Finset.prod_congr rfl fun i _ ↦ (Finset.sum_coe_sort (s i) (g i)).symm
-    _ = ∑ f : ∀ i : ι, s i, ∏ i : ι, g i (f i).1 := Fintype.prod_sum fun i (b : s i) ↦ g i b.1
+    _ = ∑ f : ∀ i : ι, s i, ∏ i : ι, g i (f i).val := Fintype.prod_sum fun i (b : s i) ↦ g i b.val
     _ = ∑ f ∈ Fintype.piFinset s, ∏ i : ι, g i (f i) :=
-      Finset.sum_bij (fun f _ i ↦ (f i).1)
-        (fun f _ ↦ Fintype.mem_piFinset.mpr fun i ↦ (f i).2)
+      Finset.sum_bij (fun f _ i ↦ (f i).val)
+        (fun f _ ↦ Fintype.mem_piFinset.mpr fun i ↦ (f i).property)
         (fun _ _ _ _ h ↦ funext fun i ↦ Subtype.ext (congrFun h i))
         (fun f hf ↦ ⟨fun i ↦ ⟨f i, Fintype.mem_piFinset.mp hf i⟩, Finset.mem_univ _, rfl⟩)
         (fun _ _ ↦ rfl)
@@ -332,38 +338,38 @@ private lemma sum_validInt_pow_leafCount (d Y : ℕ) :
     let zeroCh : Finset (Fin 3 → Bool) := Finset.univ.filter fun c ↦ chZero c = true
     let botChoice (act : Fin (nInt (d + 1)) → Bool) : Finset (Fin (4 ^ d) → Fin 3 → Bool) :=
       Fintype.piFinset fun i : Fin (4 ^ d) ↦
-        if act ⟨nInt d + i.1, by have := nInt_succ_eq_add_pow d; omega⟩ then validCh else zeroCh
+        if act ⟨nInt d + i.val, by have := nInt_succ_eq_add_pow d; omega⟩ then validCh else zeroCh
     let extState (t : IntState d) (cb : Fin (4 ^ d) → Fin 3 → Bool) : IntState (d + 1) :=
-      (fun v ↦ if h : v.1 < nInt (d + 1) then t.1 ⟨v.1, h⟩
+      (fun v ↦ if h : v.val < nInt (d + 1) then t.1 ⟨v.val, h⟩
         else
-          have hv2 : v.1 < nInt (d + 1) + 4 ^ (d + 1) := by
-            have := nInt_succ_eq_add_pow (d + 1); have := v.2; omega
-          let m := v.1 - nInt (d + 1)
+          have hv2 : v.val < nInt (d + 1) + 4 ^ (d + 1) := by
+            have := nInt_succ_eq_add_pow (d + 1); have := v.isLt; omega
+          let m := v.val - nInt (d + 1)
           have hi : m / 4 < 4 ^ d := by rw [pow_succ'] at hv2; omega
           t.1 ⟨nInt d + m / 4, by have := nInt_succ_eq_add_pow d; omega⟩ &&
             (decide (m % 4 < 3) || chFour (cb ⟨m / 4, hi⟩)),
-       fun v ↦ if h : v.1 < nInt d then t.2 ⟨v.1, h⟩
-        else cb ⟨v.1 - nInt d, by have := nInt_succ_eq_add_pow d; have := v.2; omega⟩)
+       fun v ↦ if h : v.val < nInt d then t.2 ⟨v.val, h⟩
+        else cb ⟨v.val - nInt d, by have := nInt_succ_eq_add_pow d; have := v.isLt; omega⟩)
     have hlc_ext : ∀ (t : IntState d) (cb : Fin (4 ^ d) → Fin 3 → Bool),
         leafCount (d + 1) (extState t cb).1 = ∑ i : Fin (4 ^ d),
-          if t.1 ⟨nInt d + i.1, by have := nInt_succ_eq_add_pow d; omega⟩ then
+          if t.1 ⟨nInt d + i.val, by have := nInt_succ_eq_add_pow d; omega⟩ then
             if chFour (cb i) then 4 else 3
           else 0 := fun t cb ↦ by
       let e : Fin (4 ^ (d + 1)) ≃ Fin (4 ^ d) × Fin 4 :=
-        { toFun := fun m ↦ (⟨m.1 / 4, Nat.div_lt_of_lt_mul (by simpa [pow_succ'] using m.2)⟩,
-            ⟨m.1 % 4, Nat.mod_lt _ (by decide)⟩)
-          invFun := fun p ↦ ⟨4 * p.1.1 + p.2.1, by
-            rw [pow_succ']; have := p.1.2; have := p.2.2; omega⟩
+        { toFun := fun m ↦ (⟨m.val / 4, Nat.div_lt_of_lt_mul (by simpa [pow_succ'] using m.isLt)⟩,
+            ⟨m.val % 4, Nat.mod_lt _ (by decide)⟩)
+          invFun := fun p ↦ ⟨4 * p.1.val + p.2.val, by
+            rw [pow_succ']; have := p.1.isLt; have := p.2.isLt; omega⟩
           left_inv := fun m ↦ Fin.ext (by dsimp only; omega)
-          right_inv := fun p ↦ Prod.ext (Fin.ext (by dsimp only; have := p.2.2; omega))
-            (Fin.ext (by dsimp only; have := p.2.2; omega)) }
+          right_inv := fun p ↦ Prod.ext (Fin.ext (by dsimp only; have := p.2.isLt; omega))
+            (Fin.ext (by dsimp only; have := p.2.isLt; omega)) }
       rw [leafCount]
       have hcard : (Finset.univ.filter fun m : Fin (4 ^ (d + 1)) ↦
-          (extState t cb).1 ⟨nInt (d + 1) + m.1, by
+          (extState t cb).1 ⟨nInt (d + 1) + m.val, by
             have := nInt_succ_eq_add_pow (d + 1); omega⟩ = true).card =
           ∑ i : Fin (4 ^ d), (Finset.univ.filter fun k : Fin 4 ↦
-            (t.1 ⟨nInt d + i.1, by have := nInt_succ_eq_add_pow d; omega⟩ &&
-              (decide (k.1 < 3) || chFour (cb i))) = true).card := by
+            (t.1 ⟨nInt d + i.val, by have := nInt_succ_eq_add_pow d; omega⟩ &&
+              (decide (k.val < 3) || chFour (cb i))) = true).card := by
         rw [← Finset.card_sigma]
         refine Finset.card_bij (fun m _ ↦ ⟨(e m).1, (e m).2⟩) ?_ ?_ ?_
         · intro m hm; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hm
@@ -373,12 +379,12 @@ private lemma sum_validInt_pow_leafCount (d Y : ℕ) :
         · intro ⟨i, k⟩ hp; rcases Finset.mem_sigma.mp hp with ⟨_, hk⟩
           refine ⟨e.symm (i, k), ?_, by simp⟩
           simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk ⊢
-          have h4 : (4 * i.1 + k.1) / 4 = i.1 := by have := k.2; omega
-          have hm4 : (4 * i.1 + k.1) % 4 = k.1 := by have := k.2; omega
+          have h4 : (4 * i.val + k.val) / 4 = i.val := by have := k.isLt; omega
+          have hm4 : (4 * i.val + k.val) % 4 = k.val := by have := k.isLt; omega
           simpa [extState, e, h4, hm4] using hk
       rw [hcard]; refine Finset.sum_congr rfl fun i _ ↦ ?_
-      cases t.1 ⟨nInt d + i.1, by have := nInt_succ_eq_add_pow d; omega⟩ <;> cases chFour (cb i) <;>
-        decide
+      cases t.1 ⟨nInt d + i.val, by have := nInt_succ_eq_add_pow d; omega⟩ <;>
+        cases chFour (cb i) <;> decide
     have hbij : ∑ t' ∈ Finset.univ.filter (ValidInt (d + 1)), Y ^ leafCount (d + 1) t'.1 =
         ∑ p ∈ (Finset.univ.filter (ValidInt d)).sigma (fun t ↦ botChoice t.1),
           Y ^ leafCount (d + 1) (extState p.1 p.2).1 := by
@@ -390,83 +396,86 @@ private lemma sum_validInt_pow_leafCount (d Y : ℕ) :
         have hcb' := Fintype.mem_piFinset.mp hcb
         refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, fun v ↦ ?_, fun v hv ↦ ?_⟩
         · simp [extState, nInt_pos_succ d, ht'.1]
-        · by_cases hv : v.1 < nInt d
-          · simp only [extState, v.2, hv, ↓reduceDIte]; exact ht'.2.1 ⟨v.1, hv⟩
-          · have hi : v.1 - nInt d < 4 ^ d := by
-              have := nInt_succ_eq_add_pow d; have := v.2; omega
-            have hbi := hcb' ⟨v.1 - nInt d, hi⟩
-            have hact : t.1 ⟨nInt d + (v.1 - nInt d), by have := nInt_succ_eq_add_pow d; omega⟩ =
+        · by_cases hv : v.val < nInt d
+          · simp only [extState, v.isLt, hv, ↓reduceDIte]; exact ht'.2.1 ⟨v.val, hv⟩
+          · have hi : v.val - nInt d < 4 ^ d := by
+              have := nInt_succ_eq_add_pow d; have := v.isLt; omega
+            have hbi := hcb' ⟨v.val - nInt d, hi⟩
+            have hact : t.1 ⟨nInt d + (v.val - nInt d), by have := nInt_succ_eq_add_pow d; omega⟩ =
                 t.1 v := congrArg t.1 (Fin.ext (by dsimp only; omega))
-            simp only [extState, v.2, hv, ↓reduceDIte]; rw [hact] at hbi
+            simp only [extState, v.isLt, hv, ↓reduceDIte]; rw [hact] at hbi
             cases ha : t.1 v <;> simp only [ha, ↓reduceIte, Bool.false_eq_true] at hbi ⊢
             · exact (Finset.mem_filter.mp hbi).2
             · exact (Finset.mem_filter.mp hbi).2
-        · by_cases hv1 : v.1 < nInt (d + 1)
-          · have hpd : (v.1 - 1) / 4 < nInt d := by simp only [nInt] at hv1; omega
-            have hp1 : (v.1 - 1) / 4 < nInt (d + 1) := nInt_lt_succ hpd
-            simp only [extState, hv1, hp1, hpd, ↓reduceDIte]; exact ht'.2.2 ⟨v.1, hv1⟩ hv
-          · have hpar_eq : (v.1 - 1) / 4 = nInt d + (v.1 - nInt (d + 1)) / 4 := by
+        · by_cases hv1 : v.val < nInt (d + 1)
+          · have hpd : (v.val - 1) / 4 < nInt d := by simp only [nInt] at hv1; omega
+            have hp1 : (v.val - 1) / 4 < nInt (d + 1) := nInt_lt_succ hpd
+            simp only [extState, hv1, hp1, hpd, ↓reduceDIte]; exact ht'.2.2 ⟨v.val, hv1⟩ hv
+          · have hpar_eq : (v.val - 1) / 4 = nInt d + (v.val - nInt (d + 1)) / 4 := by
               simp only [nInt] at hv1 ⊢; omega
-            have hmod_eq : (v.1 - 1) % 4 = (v.1 - nInt (d + 1)) % 4 := by
+            have hmod_eq : (v.val - 1) % 4 = (v.val - nInt (d + 1)) % 4 := by
               simp only [nInt] at hv1 ⊢; omega
-            have hp_lt : (v.1 - 1) / 4 < nInt (d + 1) := by
-              have := v.2; simp only [nInt] at this ⊢; omega
-            simp only [extState, hv1, hp_lt, show ¬ (v.1 - 1) / 4 < nInt d by omega, ↓reduceDIte,
+            have hp_lt : (v.val - 1) / 4 < nInt (d + 1) := by
+              have := v.isLt; simp only [nInt] at this ⊢; omega
+            simp only [extState, hv1, hp_lt, show ¬ (v.val - 1) / 4 < nInt d by omega, ↓reduceDIte,
               hmod_eq]
-            have ha : t.1 ⟨nInt d + (v.1 - nInt (d + 1)) / 4, by
-                have := nInt_succ_eq_add_pow d; have := v.2; simp only [nInt] at this; omega⟩ =
-                t.1 ⟨(v.1 - 1) / 4, hp_lt⟩ := congrArg t.1 (Fin.ext hpar_eq.symm)
-            have hc : cb ⟨(v.1 - nInt (d + 1)) / 4, by
-                have := v.2; have := nInt_succ_eq_add_pow (d + 1); rw [pow_succ'] at this; omega⟩ =
-                cb ⟨(v.1 - 1) / 4 - nInt d, by have := nInt_succ_eq_add_pow d; omega⟩ :=
+            have ha : t.1 ⟨nInt d + (v.val - nInt (d + 1)) / 4, by
+                have := nInt_succ_eq_add_pow d; have := v.isLt; simp only [nInt] at this; omega⟩ =
+                t.1 ⟨(v.val - 1) / 4, hp_lt⟩ := congrArg t.1 (Fin.ext hpar_eq.symm)
+            have hc : cb ⟨(v.val - nInt (d + 1)) / 4, by
+                have := v.isLt; have :=
+                    nInt_succ_eq_add_pow (d + 1); rw [pow_succ'] at this; omega⟩ =
+                cb ⟨(v.val - 1) / 4 - nInt d, by have := nInt_succ_eq_add_pow d; omega⟩ :=
               congrArg cb (Fin.ext (by dsimp only; omega))
             rw [ha, hc]
       · rintro ⟨t₁, cb₁⟩ _ ⟨t₂, cb₂⟩ _ heq
         have ht1 : t₁ = t₂ := Prod.ext
           (funext fun v ↦ by
-            simpa [extState, v.2] using congrFun (congrArg Prod.fst heq) ⟨v.1, nInt_lt_succ v.2⟩)
+            simpa [extState, v.isLt] using congrFun
+                (congrArg Prod.fst heq) ⟨v.val, nInt_lt_succ v.isLt⟩)
           (funext fun v ↦ by
-            simpa [extState, v.2] using congrFun (congrArg Prod.snd heq) ⟨v.1, nInt_lt_succ v.2⟩)
+            simpa [extState, v.isLt] using congrFun
+                (congrArg Prod.snd heq) ⟨v.val, nInt_lt_succ v.isLt⟩)
         have hcb : cb₁ = cb₂ := funext fun i ↦ by
           have := congrFun (congrArg Prod.snd heq)
-            ⟨nInt d + i.1, by have := nInt_succ_eq_add_pow d; omega⟩
-          simpa [extState, show ¬ nInt d + i.1 < nInt d by omega] using this
+            ⟨nInt d + i.val, by have := nInt_succ_eq_add_pow d; omega⟩
+          simpa [extState, show ¬ nInt d + i.val < nInt d by omega] using this
         cases ht1; cases hcb; rfl
       · intro t' ht'
         have hv' : ValidInt (d + 1) t' := (Finset.mem_filter.mp ht').2
         let t : IntState d :=
-          (fun v ↦ t'.1 ⟨v.1, nInt_lt_succ v.2⟩, fun v ↦ t'.2 ⟨v.1, nInt_lt_succ v.2⟩)
+          (fun v ↦ t'.1 ⟨v.val, nInt_lt_succ v.isLt⟩, fun v ↦ t'.2 ⟨v.val, nInt_lt_succ v.isLt⟩)
         let cb : Fin (4 ^ d) → Fin 3 → Bool :=
-          fun i ↦ t'.2 ⟨nInt d + i.1, by have := nInt_succ_eq_add_pow d; omega⟩
+          fun i ↦ t'.2 ⟨nInt d + i.val, by have := nInt_succ_eq_add_pow d; omega⟩
         refine ⟨⟨t, cb⟩, Finset.mem_sigma.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-            ⟨hv'.1, fun v ↦ hv'.2.1 ⟨v.1, nInt_lt_succ v.2⟩,
-              fun v hv ↦ hv'.2.2 ⟨v.1, nInt_lt_succ v.2⟩ hv⟩⟩,
+            ⟨hv'.1, fun v ↦ hv'.2.1 ⟨v.val, nInt_lt_succ v.isLt⟩,
+              fun v hv ↦ hv'.2.2 ⟨v.val, nInt_lt_succ v.isLt⟩ hv⟩⟩,
             Fintype.mem_piFinset.mpr fun i ↦ ?_⟩, ?_⟩
-        · have h : (if t.1 ⟨nInt d + i.1, by have := nInt_succ_eq_add_pow d; omega⟩ then
+        · have h : (if t.1 ⟨nInt d + i.val, by have := nInt_succ_eq_add_pow d; omega⟩ then
               chValid (cb i) = true else chZero (cb i) = true) :=
-            hv'.2.1 ⟨nInt d + i.1, by have := nInt_succ_eq_add_pow d; omega⟩
-          cases ha : t.1 ⟨nInt d + i.1, by have := nInt_succ_eq_add_pow d; omega⟩ <;>
+            hv'.2.1 ⟨nInt d + i.val, by have := nInt_succ_eq_add_pow d; omega⟩
+          cases ha : t.1 ⟨nInt d + i.val, by have := nInt_succ_eq_add_pow d; omega⟩ <;>
             simp only [ha, Bool.false_eq_true, ↓reduceIte, validCh, zeroCh, Finset.mem_filter,
               Finset.mem_univ, true_and] at h ⊢ <;> exact h
         · refine Prod.ext (funext fun v ↦ ?_) (funext fun v ↦ ?_)
-          · by_cases hv1 : v.1 < nInt (d + 1)
+          · by_cases hv1 : v.val < nInt (d + 1)
             · simp [extState, hv1, t]
             · simp only [extState, hv1, ↓reduceDIte, t, cb]
               have hpar := hv'.2.2 v (by have := nInt_pos_succ d; omega)
-              have hpar_eq : (v.1 - 1) / 4 = nInt d + (v.1 - nInt (d + 1)) / 4 := by
+              have hpar_eq : (v.val - 1) / 4 = nInt d + (v.val - nInt (d + 1)) / 4 := by
                 simp only [nInt] at hv1 ⊢; omega
-              have hmod_eq : (v.1 - 1) % 4 = (v.1 - nInt (d + 1)) % 4 := by
+              have hmod_eq : (v.val - 1) % 4 = (v.val - nInt (d + 1)) % 4 := by
                 simp only [nInt] at hv1 ⊢; omega
-              have ha : t'.1 ⟨nInt d + (v.1 - nInt (d + 1)) / 4, by
-                  have := v.2; simp only [nInt] at this ⊢; omega⟩ =
-                  t'.1 ⟨(v.1 - 1) / 4, by have := v.2; simp only [nInt] at this ⊢; omega⟩ :=
+              have ha : t'.1 ⟨nInt d + (v.val - nInt (d + 1)) / 4, by
+                  have := v.isLt; simp only [nInt] at this ⊢; omega⟩ =
+                  t'.1 ⟨(v.val - 1) / 4, by have := v.isLt; simp only [nInt] at this ⊢; omega⟩ :=
                 congrArg t'.1 (Fin.ext hpar_eq.symm)
-              have hc : t'.2 ⟨nInt d + (v.1 - nInt (d + 1)) / 4, by
-                  have := v.2; simp only [nInt] at this ⊢; omega⟩ =
-                  t'.2 ⟨(v.1 - 1) / 4, by have := v.2; simp only [nInt] at this ⊢; omega⟩ :=
+              have hc : t'.2 ⟨nInt d + (v.val - nInt (d + 1)) / 4, by
+                  have := v.isLt; simp only [nInt] at this ⊢; omega⟩ =
+                  t'.2 ⟨(v.val - 1) / 4, by have := v.isLt; simp only [nInt] at this ⊢; omega⟩ :=
                 congrArg t'.2 (Fin.ext hpar_eq.symm)
               rw [hpar, hmod_eq, ha, hc]
-          · by_cases hv1 : v.1 < nInt d
+          · by_cases hv1 : v.val < nInt d
             · simp [extState, hv1, t]
             · simp only [extState, hv1, ↓reduceDIte, cb]
               exact congrArg t'.2 (Fin.ext (by dsimp only; omega))
@@ -476,39 +485,41 @@ private lemma sum_validInt_pow_leafCount (d Y : ℕ) :
           (todaPoly Y) ^ leafCount d t.1 := fun t _ ↦ by
       have hpow : ∀ cb, Y ^ leafCount (d + 1) (extState t cb).1 =
           ∏ i : Fin (4 ^ d),
-            if t.1 ⟨nInt d + i.1, by have := nInt_succ_eq_add_pow d; omega⟩ then
+            if t.1 ⟨nInt d + i.val, by have := nInt_succ_eq_add_pow d; omega⟩ then
               if chFour (cb i) then Y ^ 4 else Y ^ 3
             else 1 := fun cb ↦ by
         rw [hlc_ext, ← Finset.prod_pow_eq_pow_sum]
         refine Finset.prod_congr rfl fun i _ ↦ ?_
-        cases t.1 ⟨nInt d + i.1, by have := nInt_succ_eq_add_pow d; omega⟩ <;>
+        cases t.1 ⟨nInt d + i.val, by have := nInt_succ_eq_add_pow d; omega⟩ <;>
           cases chFour (cb i) <;> simp
       simp_rw [hpow]
       have hps :
           ∑ cb ∈ botChoice t.1, ∏ i : Fin (4 ^ d),
-            (if t.1 ⟨nInt d + i.1, by have := nInt_succ_eq_add_pow d; omega⟩ then
+            (if t.1 ⟨nInt d + i.val, by have := nInt_succ_eq_add_pow d; omega⟩ then
               if chFour (cb i) then Y ^ 4 else Y ^ 3 else 1) =
-          ∏ i : Fin (4 ^ d), ∑ c ∈ (if t.1 ⟨nInt d + i.1,
+          ∏ i : Fin (4 ^ d), ∑ c ∈ (if t.1 ⟨nInt d + i.val,
               by have := nInt_succ_eq_add_pow d; omega⟩ then validCh else zeroCh),
-            (if t.1 ⟨nInt d + i.1, by have := nInt_succ_eq_add_pow d; omega⟩ then
+            (if t.1 ⟨nInt d + i.val, by have := nInt_succ_eq_add_pow d; omega⟩ then
               if chFour c then Y ^ 4 else Y ^ 3 else 1) := by
         convert prod_sum_piFinset
           (fun i : Fin (4 ^ d) ↦
-            if t.1 ⟨nInt d + i.1, by have := nInt_succ_eq_add_pow d; omega⟩ then
+            if t.1 ⟨nInt d + i.val, by have := nInt_succ_eq_add_pow d; omega⟩ then
               validCh else zeroCh)
           (fun i c ↦
-            if t.1 ⟨nInt d + i.1, by have := nInt_succ_eq_add_pow d; omega⟩ then
+            if t.1 ⟨nInt d + i.val, by have := nInt_succ_eq_add_pow d; omega⟩ then
               if chFour c then Y ^ 4 else Y ^ 3 else 1)
       rw [hps]
       have hfac : ∀ i : Fin (4 ^ d),
-          (∑ c ∈ (if t.1 ⟨nInt d + i.1, by have := nInt_succ_eq_add_pow d; omega⟩ then
+          (∑ c ∈ (if t.1 ⟨nInt d + i.val, by have := nInt_succ_eq_add_pow d; omega⟩ then
               validCh else zeroCh),
-            if t.1 ⟨nInt d + i.1, by have := nInt_succ_eq_add_pow d; omega⟩ then
+            if t.1 ⟨nInt d + i.val, by have := nInt_succ_eq_add_pow d; omega⟩ then
               if chFour c then Y ^ 4 else Y ^ 3
             else 1) =
-          if t.1 ⟨nInt d + i.1, by have := nInt_succ_eq_add_pow d; omega⟩ then todaPoly Y else 1 :=
+          if t.1 ⟨nInt d + i.val, by have := nInt_succ_eq_add_pow d; omega⟩ then
+            todaPoly Y
+          else 1 :=
         fun i ↦ by
-          cases t.1 ⟨nInt d + i.1, by have := nInt_succ_eq_add_pow d; omega⟩
+          cases t.1 ⟨nInt d + i.val, by have := nInt_succ_eq_add_pow d; omega⟩
           · simp [zeroCh, card_chZero_eq_one]
           · simp [validCh, sum_chValid_weight]
       simp_rw [hfac]; rw [Finset.prod_ite, Finset.prod_const_one, mul_one, Finset.prod_const]; rfl
@@ -538,14 +549,14 @@ private def checkTreeFlat (L Nint Ntot Q : ℕ) (V : List Bool → Bool) (w : Li
 
 private def unpackIntFlat (d Q W : ℕ) (hW : nInt (d + 1) + 3 * nInt d + 4 ^ d * Q ≤ W)
     (w : Fin W → Bool) : IntState d :=
-  (fun v ↦ w ⟨v.1, by have := v.2; omega⟩,
-   fun v c ↦ w ⟨nInt (d + 1) + 3 * v.1 + c.1, by have := v.2; have := c.2; omega⟩)
+  (fun v ↦ w ⟨v.val, by have := v.isLt; omega⟩,
+   fun v c ↦ w ⟨nInt (d + 1) + 3 * v.val + c.val, by have := v.isLt; have := c.isLt; omega⟩)
 
 private def unpackLwFlat (d Q W : ℕ) (hW : nInt (d + 1) + 3 * nInt d + 4 ^ d * Q ≤ W)
     (w : Fin W → Bool) : Fin (4 ^ d) → Fin Q → Bool := fun i j ↦
-  w ⟨nInt (d + 1) + 3 * nInt d + i.1 * Q + j.1, by
-    have := Nat.mul_le_mul_right Q (Nat.succ_le_of_lt i.2)
-    rw [Nat.add_one_mul] at this; have := j.2; omega⟩
+  w ⟨nInt (d + 1) + 3 * nInt d + i.val * Q + j.val, by
+    have := Nat.mul_le_mul_right Q (Nat.succ_le_of_lt i.isLt)
+    rw [Nat.add_one_mul] at this; have := j.isLt; omega⟩
 
 private lemma getD_ofFn_eq {W : ℕ} (w : Fin W → Bool) {k : ℕ} (hk : k < W) :
     (List.ofFn w).getD k false = w ⟨k, hk⟩ := by
@@ -556,14 +567,14 @@ private lemma checkTreeFlat_iff (d Q W : ℕ) (V : List Bool → Bool)
     checkTreeFlat (4 ^ d) (nInt d) (nInt (d + 1)) Q V (List.ofFn w) = true ↔
       ValidInt d (unpackIntFlat d Q W hW w) ∧
       (∀ i : Fin (4 ^ d),
-        if (unpackIntFlat d Q W hW w).1 ⟨nInt d + i.1, by have := nInt_succ_eq_add_pow d; omega⟩
+        if (unpackIntFlat d Q W hW w).1 ⟨nInt d + i.val, by have := nInt_succ_eq_add_pow d; omega⟩
         then V (List.ofFn (unpackLwFlat d Q W hW w i)) = true
         else unpackLwFlat d Q W hW w i = fun _ ↦ false) ∧
-      (∀ j : Fin W, nInt (d + 1) + 3 * nInt d + 4 ^ d * Q ≤ j.1 → w j = false) := by
+      (∀ j : Fin W, nInt (d + 1) + 3 * nInt d + 4 ^ d * Q ≤ j.val → w j = false) := by
   have hslice : ∀ i : Fin (4 ^ d),
-      ((List.ofFn w).drop (nInt (d + 1) + 3 * nInt d + i.1 * Q)).take Q =
+      ((List.ofFn w).drop (nInt (d + 1) + 3 * nInt d + i.val * Q)).take Q =
         List.ofFn (unpackLwFlat d Q W hW w i) := fun i ↦ by
-    have hmul : (i.1 + 1) * Q ≤ 4 ^ d * Q := Nat.mul_le_mul_right Q (Nat.succ_le_of_lt i.2)
+    have hmul : (i.val + 1) * Q ≤ 4 ^ d * Q := Nat.mul_le_mul_right Q (Nat.succ_le_of_lt i.isLt)
     rw [Nat.add_one_mul] at hmul
     refine List.ext_getElem (by simp; omega) fun j hj _ ↦ ?_
     simp only [List.length_take, List.length_drop, List.length_ofFn, lt_min_iff] at hj
@@ -574,35 +585,35 @@ private lemma checkTreeFlat_iff (d Q W : ℕ) (V : List Bool → Bool)
   · rintro ⟨⟨⟨⟨hroot, hch⟩, hpar⟩, hlw⟩, hpad⟩
     refine ⟨⟨?_, fun v ↦ ?_, fun v hv ↦ ?_⟩, fun i ↦ ?_, fun j hj ↦ ?_⟩
     · rw [getD_ofFn_eq w (by have := nInt_pos_succ d; omega)] at hroot; exact hroot
-    · have h := hch v.1 v.2; have hv1 : v.1 < W := by have := v.2; omega
-      rw [getD_ofFn_eq w hv1, getD_ofFn_eq w (by have := v.2; omega),
-        getD_ofFn_eq w (by have := v.2; omega), getD_ofFn_eq w (by have := v.2; omega)] at h
-      cases ha : w ⟨v.1, hv1⟩ <;> simpa [unpackIntFlat, chValid, chZero, ha] using h
-    · rcases hpar v.1 v.2 with hz | heq
+    · have h := hch v.val v.isLt; have hv1 : v.val < W := by have := v.isLt; omega
+      rw [getD_ofFn_eq w hv1, getD_ofFn_eq w (by have := v.isLt; omega),
+        getD_ofFn_eq w (by have := v.isLt; omega), getD_ofFn_eq w (by have := v.isLt; omega)] at h
+      cases ha : w ⟨v.val, hv1⟩ <;> simpa [unpackIntFlat, chValid, chZero, ha] using h
+    · rcases hpar v.val v.isLt with hz | heq
       · omega
-      · have hv1 : v.1 < W := by have := v.2; omega
-        have hpv : (v.1 - 1) / 4 < nInt d := by have := v.2; simp only [nInt] at this; omega
+      · have hv1 : v.val < W := by have := v.isLt; omega
+        have hpv : (v.val - 1) / 4 < nInt d := by have := v.isLt; simp only [nInt] at this; omega
         rw [getD_ofFn_eq w hv1, getD_ofFn_eq w (by omega), getD_ofFn_eq w (by omega),
           getD_ofFn_eq w (by omega), getD_ofFn_eq w (by omega)] at heq
         simpa [unpackIntFlat, chFour] using heq
-    · have h := hlw i.1 i.2
-      have ha : nInt d + i.1 < W := by have := nInt_succ_eq_add_pow d; omega
+    · have h := hlw i.val i.isLt
+      have ha : nInt d + i.val < W := by have := nInt_succ_eq_add_pow d; omega
       rw [getD_ofFn_eq w ha] at h
-      cases hact : w ⟨nInt d + i.1, ha⟩
+      cases hact : w ⟨nInt d + i.val, ha⟩
       · simp only [hact, Bool.false_eq_true, ↓reduceIte, List.all_eq_true, List.mem_range,
           Bool.not_eq_true'] at h
-        change if w ⟨nInt d + i.1, ha⟩ = true then _ else _
+        change if w ⟨nInt d + i.val, ha⟩ = true then _ else _
         rw [hact]; simp only [Bool.false_eq_true, ↓reduceIte]; funext j
-        have hjw : nInt (d + 1) + 3 * nInt d + i.1 * Q + j.1 < W := by
-          have := Nat.mul_le_mul_right Q (Nat.succ_le_of_lt i.2)
-          rw [Nat.add_one_mul] at this; have := j.2; omega
-        have h' := h j.1 j.2; rw [getD_ofFn_eq w hjw] at h'; exact h'
+        have hjw : nInt (d + 1) + 3 * nInt d + i.val * Q + j.val < W := by
+          have := Nat.mul_le_mul_right Q (Nat.succ_le_of_lt i.isLt)
+          rw [Nat.add_one_mul] at this; have := j.isLt; omega
+        have h' := h j.val j.isLt; rw [getD_ofFn_eq w hjw] at h'; exact h'
       · simp only [hact, ↓reduceIte] at h
-        change if w ⟨nInt d + i.1, ha⟩ = true then _ else _
+        change if w ⟨nInt d + i.val, ha⟩ = true then _ else _
         rw [hact]; simp only [↓reduceIte]; rwa [hslice i] at h
-    · rcases hpad j.1 j.2 with hlt | hfl
+    · rcases hpad j.val j.isLt with hlt | hfl
       · omega
-      · rwa [getD_ofFn_eq w j.2] at hfl
+      · rwa [getD_ofFn_eq w j.isLt] at hfl
   · rintro ⟨⟨hroot, hch, hpar⟩, hlw, hpad⟩
     refine ⟨⟨⟨⟨?_, fun v hv ↦ ?_⟩, fun v hv ↦ ?_⟩, fun i hi ↦ ?_⟩, fun j hj ↦ ?_⟩
     · rw [getD_ofFn_eq w (by have := nInt_pos_succ d; omega)]; exact hroot
@@ -645,54 +656,55 @@ private lemma card_checkTreeFlat_eq (d Q W : ℕ) (V : List Bool → Bool)
   let zeroLeaf : Finset (Fin Q → Bool) := {fun _ ↦ false}
   let leafSet (t : IntState d) : Finset (Fin L → Fin Q → Bool) :=
     Fintype.piFinset fun i : Fin L ↦
-      if t.1 ⟨Nint + i.1, by have := nInt_succ_eq_add_pow d; omega⟩ then goodLeaf else zeroLeaf
+      if t.1 ⟨Nint + i.val, by have := nInt_succ_eq_add_pow d; omega⟩ then goodLeaf else zeroLeaf
   let pack (t : IntState d) (lw : Fin L → Fin Q → Bool) : Fin W → Bool := fun j ↦
-    if h1 : j.1 < Ntot then t.1 ⟨j.1, h1⟩
-    else if h2 : j.1 < offLw then
-      t.2 ⟨(j.1 - Ntot) / 3, by omega⟩ ⟨(j.1 - Ntot) % 3, Nat.mod_lt _ (by decide)⟩
-    else if h3 : j.1 < totLen then
+    if h1 : j.val < Ntot then t.1 ⟨j.val, h1⟩
+    else if h2 : j.val < offLw then
+      t.2 ⟨(j.val - Ntot) / 3, by omega⟩ ⟨(j.val - Ntot) % 3, Nat.mod_lt _ (by decide)⟩
+    else if h3 : j.val < totLen then
       have hQpos : 0 < Q := Nat.pos_of_ne_zero fun hQ0 ↦ by simp [totLen, hQ0] at h3; omega
-      lw ⟨(j.1 - offLw) / Q, Nat.div_lt_of_lt_mul (by rw [mul_comm]; omega)⟩
-        ⟨(j.1 - offLw) % Q, Nat.mod_lt _ hQpos⟩
+      lw ⟨(j.val - offLw) / Q, Nat.div_lt_of_lt_mul (by rw [mul_comm]; omega)⟩
+        ⟨(j.val - offLw) % Q, Nat.mod_lt _ hQpos⟩
     else false
   have hleft_int : ∀ t lw, unpackIntFlat d Q W hW (pack t lw) = t := fun t lw ↦ Prod.ext
     (funext fun v ↦ by
       dsimp only [unpackIntFlat, pack, Ntot, Nint, offLw, totLen, L]
-      rw [dite_eq_left v.2])
+      rw [dite_eq_left v.isLt])
     (funext fun v ↦ funext fun c ↦ by
-      have h1 : ¬ nInt (d + 1) + 3 * v.1 + c.1 < nInt (d + 1) := by omega
-      have h2 : nInt (d + 1) + 3 * v.1 + c.1 < nInt (d + 1) + 3 * nInt d := by
-        have := v.2; have := c.2; omega
+      have h1 : ¬ nInt (d + 1) + 3 * v.val + c.val < nInt (d + 1) := by omega
+      have h2 : nInt (d + 1) + 3 * v.val + c.val < nInt (d + 1) + 3 * nInt d := by
+        have := v.isLt; have := c.isLt; omega
       dsimp only [unpackIntFlat, pack, Ntot, Nint, offLw, totLen, L]
       rw [dite_eq_right h1, dite_eq_left h2]
-      exact congrArg₂ t.2 (Fin.ext (by dsimp only; have := c.2; omega))
-        (Fin.ext (by dsimp only; have := c.2; omega)))
+      exact congrArg₂ t.2 (Fin.ext (by dsimp only; have := c.isLt; omega))
+        (Fin.ext (by dsimp only; have := c.isLt; omega)))
   have hleft_lw : ∀ t lw, unpackLwFlat d Q W hW (pack t lw) = lw := fun t lw ↦
     funext fun i ↦ funext fun j ↦ by
-      have hQpos : 0 < Q := Nat.zero_lt_of_lt j.2
-      have hmul : (i.1 + 1) * Q ≤ 4 ^ d * Q := Nat.mul_le_mul_right Q (Nat.succ_le_of_lt i.2)
+      have hQpos : 0 < Q := Nat.zero_lt_of_lt j.isLt
+      have hmul : (i.val + 1) * Q ≤ 4 ^ d * Q := Nat.mul_le_mul_right Q (Nat.succ_le_of_lt i.isLt)
       rw [Nat.add_one_mul] at hmul
-      have h1 : ¬ nInt (d + 1) + 3 * nInt d + i.1 * Q + j.1 < nInt (d + 1) := by omega
-      have h2 : ¬ nInt (d + 1) + 3 * nInt d + i.1 * Q + j.1 < nInt (d + 1) + 3 * nInt d := by omega
-      have h3 : nInt (d + 1) + 3 * nInt d + i.1 * Q + j.1 <
-          nInt (d + 1) + 3 * nInt d + 4 ^ d * Q := by have := j.2; omega
-      have hsub : nInt (d + 1) + 3 * nInt d + i.1 * Q + j.1 - (nInt (d + 1) + 3 * nInt d) =
-          j.1 + Q * i.1 := by rw [Nat.add_assoc, Nat.add_sub_cancel_left, mul_comm, add_comm]
+      have h1 : ¬ nInt (d + 1) + 3 * nInt d + i.val * Q + j.val < nInt (d + 1) := by omega
+      have h2 : ¬ nInt (d + 1) + 3 * nInt d + i.val * Q + j.val < nInt (d + 1) + 3 * nInt d := by
+          omega
+      have h3 : nInt (d + 1) + 3 * nInt d + i.val * Q + j.val <
+          nInt (d + 1) + 3 * nInt d + 4 ^ d * Q := by have := j.isLt; omega
+      have hsub : nInt (d + 1) + 3 * nInt d + i.val * Q + j.val - (nInt (d + 1) + 3 * nInt d) =
+          j.val + Q * i.val := by rw [Nat.add_assoc, Nat.add_sub_cancel_left, mul_comm, add_comm]
       dsimp only [unpackLwFlat, pack, Ntot, Nint, offLw, totLen, L]
       rw [dite_eq_right h1, dite_eq_right h2, dite_eq_left h3]
       exact congrArg₂ lw
         (Fin.ext (by
-          dsimp only; rw [hsub, Nat.add_mul_div_left _ _ hQpos, Nat.div_eq_of_lt j.2, zero_add]))
-        (Fin.ext (by dsimp only; rw [hsub, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt j.2]))
+          dsimp only; rw [hsub, Nat.add_mul_div_left _ _ hQpos, Nat.div_eq_of_lt j.isLt, zero_add]))
+        (Fin.ext (by dsimp only; rw [hsub, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt j.isLt]))
   have hmem_leaf : ∀ (w : Fin W → Bool),
       unpackLwFlat d Q W hW w ∈ leafSet (unpackIntFlat d Q W hW w) ↔
       ∀ i : Fin L,
-        if (unpackIntFlat d Q W hW w).1 ⟨Nint + i.1, by have := nInt_succ_eq_add_pow d; omega⟩
+        if (unpackIntFlat d Q W hW w).1 ⟨Nint + i.val, by have := nInt_succ_eq_add_pow d; omega⟩
         then V (List.ofFn (unpackLwFlat d Q W hW w i)) = true
         else unpackLwFlat d Q W hW w i = fun _ ↦ false := fun w ↦ by
     simp only [leafSet, Fintype.mem_piFinset]
     refine forall_congr' fun i ↦ ?_
-    cases (unpackIntFlat d Q W hW w).1 ⟨Nint + i.1, by have := nInt_succ_eq_add_pow d; omega⟩ <;>
+    cases (unpackIntFlat d Q W hW w).1 ⟨Nint + i.val, by have := nInt_succ_eq_add_pow d; omega⟩ <;>
       simp [goodLeaf, zeroLeaf]
   have hbij : (Finset.univ.filter fun w : Fin W → Bool ↦
         checkTreeFlat L Nint Ntot Q V (List.ofFn w) = true).card =
@@ -710,22 +722,22 @@ private lemma card_checkTreeFlat_eq (d Q W : ℕ) (V : List Bool → Bool)
       have hl : unpackLwFlat d Q W hW w₁ = unpackLwFlat d Q W hW w₂ :=
         eq_of_heq (Sigma.mk.inj_iff.mp heq).2
       funext j
-      by_cases h1 : j.1 < Ntot
-      · exact congrFun (congrArg Prod.fst hi) ⟨j.1, h1⟩
-      · by_cases h2 : j.1 < offLw
-        · have hc := congrFun (congrFun (congrArg Prod.snd hi) ⟨(j.1 - Ntot) / 3, by omega⟩)
-            ⟨(j.1 - Ntot) % 3, Nat.mod_lt _ (by decide)⟩
-          have hidx : nInt (d + 1) + 3 * ((j.1 - Ntot) / 3) + (j.1 - Ntot) % 3 = j.1 := by
+      by_cases h1 : j.val < Ntot
+      · exact congrFun (congrArg Prod.fst hi) ⟨j.val, h1⟩
+      · by_cases h2 : j.val < offLw
+        · have hc := congrFun (congrFun (congrArg Prod.snd hi) ⟨(j.val - Ntot) / 3, by omega⟩)
+            ⟨(j.val - Ntot) % 3, Nat.mod_lt _ (by decide)⟩
+          have hidx : nInt (d + 1) + 3 * ((j.val - Ntot) / 3) + (j.val - Ntot) % 3 = j.val := by
             dsimp only [Ntot] at h1 ⊢; omega
           simpa [unpackIntFlat, hidx] using hc
-        · by_cases h3 : j.1 < totLen
+        · by_cases h3 : j.val < totLen
           · have hQpos : 0 < Q := Nat.pos_of_ne_zero fun hQ0 ↦ by simp [totLen, hQ0] at h3; omega
             have hlw := congrFun (congrFun hl
-              ⟨(j.1 - offLw) / Q,
+              ⟨(j.val - offLw) / Q,
                 Nat.div_lt_of_lt_mul (by dsimp only [totLen, L] at h3; rw [mul_comm]; omega)⟩)
-              ⟨(j.1 - offLw) % Q, Nat.mod_lt _ hQpos⟩
-            have hidx : offLw + ((j.1 - offLw) / Q) * Q + (j.1 - offLw) % Q = j.1 := by
-              have := Nat.div_add_mod (j.1 - offLw) Q; rw [mul_comm] at this; omega
+              ⟨(j.val - offLw) % Q, Nat.mod_lt _ hQpos⟩
+            have hidx : offLw + ((j.val - offLw) / Q) * Q + (j.val - offLw) % Q = j.val := by
+              have := Nat.div_add_mod (j.val - offLw) Q; rw [mul_comm] at this; omega
             simpa [unpackLwFlat, offLw, Ntot, Nint, hidx] using hlw
           · rw [hp1 j (Nat.le_of_not_lt h3), hp2 j (Nat.le_of_not_lt h3)]
     · intro ⟨t, lw⟩ hp
@@ -741,11 +753,11 @@ private lemma card_checkTreeFlat_eq (d Q W : ℕ) (V : List Bool → Bool)
       (leafSet t).card = goodLeaf.card ^ leafCount d t.1 := fun t _ ↦ by
     rw [Fintype.card_piFinset]
     have hcard : ∀ i : Fin L,
-        (if t.1 ⟨Nint + i.1, by have := nInt_succ_eq_add_pow d; omega⟩ = true then goodLeaf
+        (if t.1 ⟨Nint + i.val, by have := nInt_succ_eq_add_pow d; omega⟩ = true then goodLeaf
           else zeroLeaf).card =
-        if t.1 ⟨Nint + i.1, by have := nInt_succ_eq_add_pow d; omega⟩ = true then goodLeaf.card
+        if t.1 ⟨Nint + i.val, by have := nInt_succ_eq_add_pow d; omega⟩ = true then goodLeaf.card
         else 1 := fun i ↦ by
-      cases t.1 ⟨Nint + i.1, by have := nInt_succ_eq_add_pow d; omega⟩ <;> simp [zeroLeaf]
+      cases t.1 ⟨Nint + i.val, by have := nInt_succ_eq_add_pow d; omega⟩ <;> simp [zeroLeaf]
     simp_rw [hcard]; rw [Finset.prod_ite, Finset.prod_const_one, mul_one, Finset.prod_const]; rfl
   rw [Finset.sum_congr rfl hleaf]
   exact sum_validInt_pow_leafCount d goodLeaf.card
@@ -918,14 +930,14 @@ theorem exists_toda_sharpP_witness {L : Set (List Bool)}
     rw [hB, pow_succ, pow_succ]
     have := Nat.two_pow_pos (qH.eval x.length + R); omega
   let hsplit : (Fin R → Bool) ≃ (Fin R₀ → Bool) × (Fin 2 → Bool) :=
-    { toFun := fun u ↦ (fun i ↦ u ⟨i.1, by omega⟩, fun j ↦ u ⟨R₀ + j.1, by omega⟩)
-      invFun := fun p i ↦ if h : i.1 < R₀ then p.1 ⟨i.1, h⟩ else p.2 ⟨i.1 - R₀, by omega⟩
+    { toFun := fun u ↦ (fun i ↦ u ⟨i.val, by omega⟩, fun j ↦ u ⟨R₀ + j.val, by omega⟩)
+      invFun := fun p i ↦ if h : i.val < R₀ then p.1 ⟨i.val, h⟩ else p.2 ⟨i.val - R₀, by omega⟩
       left_inv := fun u ↦ funext fun i ↦ by
-        by_cases h : i.1 < R₀
+        by_cases h : i.val < R₀
         · simp [h]
         · simp only [h, ↓reduceDIte]; congr 1; apply Fin.ext; dsimp only; omega
-      right_inv := fun p ↦ Prod.ext (funext fun i ↦ by simp [i.2])
-        (funext fun j ↦ by simp [show ¬ R₀ + j.1 < R₀ by omega]) }
+      right_inv := fun p ↦ Prod.ext (funext fun i ↦ by simp [i.isLt])
+        (funext fun j ↦ by simp [show ¬ R₀ + j.val < R₀ by omega]) }
   have htake_u : ∀ u : Fin R → Bool, (List.ofFn u).take R₀ = List.ofFn (hsplit u).1 := fun u ↦
     List.ext_getElem (by simp [hR]; omega) fun i hi _ ↦ by
       simp only [List.length_take, List.length_ofFn, min_eq_left (show R₀ ≤ R by omega)] at hi
@@ -952,9 +964,9 @@ theorem exists_toda_sharpP_witness {L : Set (List Bool)}
     congr 1; rw [← Nat.card_eq_finsetCard]
     refine Nat.card_congr
       { toFun := fun ⟨v, hv⟩ ↦ ⟨List.ofFn v, List.length_ofFn, (Finset.mem_filter.mp hv).2⟩
-        invFun := fun ⟨w, hw, hQ⟩ ↦ ⟨fun i ↦ w[i.1]'(hw.symm ▸ i.2), by
+        invFun := fun ⟨w, hw, hQ⟩ ↦ ⟨fun i ↦ w[i.val]'(hw.symm ▸ i.isLt), by
           simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-          have hof : List.ofFn (fun i : Fin R₀ ↦ w[i.1]'(hw.symm ▸ i.2)) = w :=
+          have hof : List.ofFn (fun i : Fin R₀ ↦ w[i.val]'(hw.symm ▸ i.isLt)) = w :=
             List.ext_getElem (by simp [hw]) fun _ _ _ ↦ by simp
           rwa [hof]⟩
         left_inv := fun ⟨_, _⟩ ↦ Subtype.ext (funext fun _ ↦ by simp)
@@ -1129,10 +1141,10 @@ theorem inSharpP_valMSB : InExactSharpP (id : List Bool → List Bool) valMSB :=
   refine (Nat.card_congr
     { toFun := fun ⟨w, hw, hlt⟩ ↦ ⟨valMSB w, (lexLtBool_eq_true_iff hw).mp hlt⟩
       invFun := fun k ↦
-        let hlt := lt_trans k.2 (valMSB_lt_two_pow t)
-        ⟨mkValMSB k.1 t.length hlt, (mkValMSB_spec k.1 t.length hlt).1,
-          (lexLtBool_eq_true_iff (mkValMSB_spec k.1 t.length hlt).1).mpr
-            (by rw [(mkValMSB_spec k.1 t.length hlt).2]; exact k.2)⟩
+        let hlt := lt_trans k.isLt (valMSB_lt_two_pow t)
+        ⟨mkValMSB k.val t.length hlt, (mkValMSB_spec k.val t.length hlt).1,
+          (lexLtBool_eq_true_iff (mkValMSB_spec k.val t.length hlt).1).mpr
+            (by rw [(mkValMSB_spec k.val t.length hlt).2]; exact k.isLt)⟩
       left_inv := fun ⟨w, hw, hlt⟩ ↦ by
         have hlt' : valMSB w < 2 ^ t.length :=
           lt_trans ((lexLtBool_eq_true_iff hw).mp hlt) (valMSB_lt_two_pow t)
@@ -1140,7 +1152,7 @@ theorem inSharpP_valMSB : InExactSharpP (id : List Bool → List Bool) valMSB :=
           ((mkValMSB_spec (valMSB w) t.length hlt').1.trans hw.symm)
           (mkValMSB_spec (valMSB w) t.length hlt').2)
       right_inv := fun k ↦
-        Fin.ext (mkValMSB_spec k.1 t.length (lt_trans k.2 (valMSB_lt_two_pow t))).2 }).symm
+        Fin.ext (mkValMSB_spec k.val t.length (lt_trans k.isLt (valMSB_lt_two_pow t))).2 }).symm
 
 /-! #### Bit-doubling binary pair encoder and decoder -/
 

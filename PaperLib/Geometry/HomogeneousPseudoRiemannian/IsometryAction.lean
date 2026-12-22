@@ -8,6 +8,7 @@ module
 public import PaperLib.Geometry.HomogeneousPseudoRiemannian.ClosedGeodesic
 public import Mathlib.Topology.CompactOpen
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.LocalIsometry
 
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
@@ -49,6 +50,11 @@ splittings, product isometries, and product homogeneity are developed in
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.signature_ofRiemannianBundle`
 * `TauCeti.Manifold.PuncturedReal`, `TauCeti.Manifold.puncturedRealSignedMetric`,
   `TauCeti.Manifold.not_isHomogeneousPseudoRiemannian_puncturedRealSignedMetric`
+
+## References
+
+* Souheib Allout, Abderrahmane Belkacem, Abdelghani Zeghib, *On closed geodesics in Lorentz
+  manifolds*, arXiv:2307.16810 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -193,7 +199,8 @@ theorem isPseudoLocalIsometry (Φ : PseudoRiemannianIsometry g₁ g₂) :
 
 /-- Every pseudo-Riemannian isometry is a smooth `TauCeti` local isometry `IsLocalIsometry`. -/
 theorem isLocalIsometry (Φ : PseudoRiemannianIsometry g₁ g₂) : g₁.IsLocalIsometry g₂ Φ :=
-  Φ.isPseudoLocalIsometry.isLocalIsometry
+  ⟨Φ.contMDiff, fun x ↦ (Φ.toDiffeomorph.isLocalDiffeomorph x).isInvertible_mfderiv (by simp),
+    Φ.apply_mfderiv⟩
 
 /-- The differential of a pseudo-Riemannian isometry is injective at every point. -/
 theorem injective_mfderiv (Φ : PseudoRiemannianIsometry g₁ g₂) (x : M₁) :
@@ -328,14 +335,12 @@ private theorem map_curveVelocity_zero (Φ : PseudoRiemannianIsometry g₁ g₂)
       hγ.mdifferentiableWithinAt,
     curveVelocityWithin_univ]
 
-private theorem push_closed_apply_zero [FiniteDimensional ℝ E₁]
+private theorem map_curveVelocity_zero_of_isPeriodic [FiniteDimensional ℝ E₁]
     (Φ : PseudoRiemannianIsometry g₁ g₂) {γ : ℝ → M₁} {T : ℝ}
     (hT : g₁.IsPeriodicPseudoGeodesic γ T) :
-    g₂ ((Φ ∘ γ) 0) (curveVelocity I₂ (Φ ∘ γ) 0) (curveVelocity I₂ (Φ ∘ γ) 0) =
-      g₁ (γ 0) (curveVelocity I₁ γ 0) (curveVelocity I₁ γ 0) := by
-  have hmd : MDifferentiableAt 𝓘(ℝ, ℝ) I₁ γ 0 := by
-    rw [← mdifferentiableWithinAt_univ]; exact hT.2.1.mdifferentiableOn 0 (mem_univ 0)
-  rw [Function.comp_apply, Φ.map_curveVelocity_zero hmd, Φ.apply_mfderiv]
+    curveVelocity I₂ (Φ ∘ γ) 0 = mfderiv I₁ I₂ Φ (γ 0) (curveVelocity I₁ γ 0) :=
+  Φ.map_curveVelocity_zero (by
+    rw [← mdifferentiableWithinAt_univ]; exact hT.2.1.mdifferentiableOn 0 (mem_univ 0))
 
 section GeodesicEquivalences
 
@@ -344,14 +349,17 @@ variable [FiniteDimensional ℝ E₁] [FiniteDimensional ℝ E₂]
 /-- A curve `γ : ℝ → M₁` is a geodesic on `s` for `g₁` iff `Φ ∘ γ` is a geodesic on `s` for `g₂`. -/
 @[simp, grind =] theorem isPseudoGeodesicCurveOn_comp_iff (Φ : PseudoRiemannianIsometry g₁ g₂)
     {γ : ℝ → M₁} {s : Set ℝ} :
-    g₂.IsPseudoGeodesicCurveOn (Φ ∘ γ) s ↔ g₁.IsPseudoGeodesicCurveOn γ s := by
+    g₂.leviCivitaConnection.IsGeodesicOn (Φ ∘ γ) s ↔
+      g₁.leviCivitaConnection.IsGeodesicOn γ s := by
   refine ⟨fun h ↦ ?_, Φ.isPseudoLocalIsometry.isPseudoGeodesicCurveOn_comp⟩
   have hcomp : ⇑Φ.symm ∘ (⇑Φ ∘ γ) = γ := funext fun t ↦ Φ.symm_apply_apply (γ t)
   exact hcomp ▸ Φ.symm.isPseudoLocalIsometry.isPseudoGeodesicCurveOn_comp h
 
 /-- All-time specialization: `Φ ∘ γ` is a `g₂`-geodesic iff `γ` is a `g₁`-geodesic. -/
-@[simp, grind =] theorem isPseudoGeodesicCurve_comp_iff (Φ : PseudoRiemannianIsometry g₁ g₂)
-    {γ : ℝ → M₁} : g₂.IsPseudoGeodesicCurve (Φ ∘ γ) ↔ g₁.IsPseudoGeodesicCurve γ :=
+theorem isPseudoGeodesicCurve_comp_iff (Φ : PseudoRiemannianIsometry g₁ g₂)
+    {γ : ℝ → M₁} :
+    g₂.leviCivitaConnection.IsGeodesicOn (Φ ∘ γ) univ ↔
+      g₁.leviCivitaConnection.IsGeodesicOn γ univ :=
   Φ.isPseudoGeodesicCurveOn_comp_iff
 
 /-- `Φ ∘ γ` is a `T`-periodic `g₂`-geodesic iff `γ` is a `T`-periodic `g₁`-geodesic. -/
@@ -393,8 +401,8 @@ theorem hasSpacelikeClosedPseudoGeodesic (Φ : PseudoRiemannianIsometry g₁ g�
     (h : g₁.HasSpacelikeClosedPseudoGeodesic) : g₂.HasSpacelikeClosedPseudoGeodesic := by
   obtain ⟨γ, ⟨T, hT⟩, hsp⟩ := h
   refine ⟨Φ ∘ γ, ⟨T, Φ.isPseudoLocalIsometry.isPeriodicPseudoGeodesic_comp hT⟩, ?_⟩
-  rwa [ContMDiffNondegenerateMetric.isSpacelikeAt_iff, Φ.push_closed_apply_zero hT,
-    ← ContMDiffNondegenerateMetric.isSpacelikeAt_iff]
+  rwa [Function.comp_apply, Φ.map_curveVelocity_zero_of_isPeriodic hT,
+    Φ.isSpacelikeAt_mfderiv_iff]
 
 /-- Existence of a spacelike closed geodesic is invariant under pseudo-Riemannian isometries. -/
 theorem hasSpacelikeClosedPseudoGeodesic_iff (Φ : PseudoRiemannianIsometry g₁ g₂) :
@@ -406,8 +414,8 @@ theorem hasTimelikeClosedPseudoGeodesic (Φ : PseudoRiemannianIsometry g₁ g₂
     (h : g₁.HasTimelikeClosedPseudoGeodesic) : g₂.HasTimelikeClosedPseudoGeodesic := by
   obtain ⟨γ, ⟨T, hT⟩, htl⟩ := h
   refine ⟨Φ ∘ γ, ⟨T, Φ.isPseudoLocalIsometry.isPeriodicPseudoGeodesic_comp hT⟩, ?_⟩
-  rwa [ContMDiffNondegenerateMetric.isTimelikeAt_iff, Φ.push_closed_apply_zero hT,
-    ← ContMDiffNondegenerateMetric.isTimelikeAt_iff]
+  rwa [Function.comp_apply, Φ.map_curveVelocity_zero_of_isPeriodic hT,
+    Φ.isTimelikeAt_mfderiv_iff]
 
 /-- Existence of a timelike closed geodesic is invariant under pseudo-Riemannian isometries. -/
 theorem hasTimelikeClosedPseudoGeodesic_iff (Φ : PseudoRiemannianIsometry g₁ g₂) :
@@ -419,8 +427,8 @@ theorem hasNullClosedPseudoGeodesic (Φ : PseudoRiemannianIsometry g₁ g₂)
     (h : g₁.HasNullClosedPseudoGeodesic) : g₂.HasNullClosedPseudoGeodesic := by
   obtain ⟨γ, ⟨T, hT⟩, hnl⟩ := h
   refine ⟨Φ ∘ γ, ⟨T, Φ.isPseudoLocalIsometry.isPeriodicPseudoGeodesic_comp hT⟩, ?_⟩
-  rwa [ContMDiffNondegenerateMetric.isNullAt_iff, Φ.push_closed_apply_zero hT,
-    ← ContMDiffNondegenerateMetric.isNullAt_iff]
+  rwa [Function.comp_apply, Φ.map_curveVelocity_zero_of_isPeriodic hT,
+    Φ.isNullAt_mfderiv_iff]
 
 /-- Existence of a null closed geodesic is invariant under pseudo-Riemannian isometries. -/
 theorem hasNullClosedPseudoGeodesic_iff (Φ : PseudoRiemannianIsometry g₁ g₂) :
@@ -649,7 +657,7 @@ instance instFaithfulSMulIsomIdentityComponent : FaithfulSMul g.isomIdentityComp
 /-- Each element of `g.isomIdentityComponent` acts smoothly on `M₁`. -/
 instance instContMDiffConstSMulIsomIdentityComponent :
     ContMDiffConstSMul I₁ ∞ g.isomIdentityComponent M₁ :=
-  ⟨fun Φ ↦ Φ.1.contMDiff⟩
+  ⟨fun Φ ↦ Φ.val.contMDiff⟩
 
 /-- Any continuous map from a preconnected space sending a basepoint into `g.isomIdentityComponent`
 takes all values in `g.isomIdentityComponent`. -/
@@ -692,7 +700,7 @@ theorem map_isomIdentityComponent_le {ψ : g.PseudoIsom →* h.PseudoIsom} (hψ 
     g.isomIdentityComponent.map ψ ≤ h.isomIdentityComponent := by
   rintro _ ⟨Φ, hΦ, rfl⟩
   exact apply_mem_isomIdentityComponent_of_continuous (G := g.isomIdentityComponent)
-    (φ := ψ.comp g.isomIdentityComponent.subtype) (hψ.comp continuous_subtype_val) ⟨Φ, hΦ⟩
+    (φ := ψ.comp g.isomIdentityComponent.subtype) (hψ.comp continuous_subtypeVal) ⟨Φ, hΦ⟩
 
 end PseudoIsomGroup
 
@@ -822,22 +830,22 @@ def puncturedRealSignedMetric :
     ContMDiffNondegenerateMetric (I := 𝓘(ℝ, ℝ)) (M := PuncturedReal) :=
   let gℝ := ContMDiffNondegenerateMetric.ofRiemannianBundle 𝓘(ℝ, ℝ) ℝ
   let pb := pullbackBilinSection (M₁ := PuncturedReal) (M₂ := ℝ)
-    Subtype.val contMDiff_subtype_val gℝ.toContMDiffSection
+    Subtype.val contMDiff_subtypeVal gℝ.toContMDiffSection
   { toContMDiffSection :=
-      { toFun := fun x ↦ (x.1 : ℝ) • pb x
-        contMDiff_toFun := ContMDiff.smul_section (f := fun x : PuncturedReal ↦ (x.1 : ℝ))
-          contMDiff_subtype_val pb.contMDiff }
+      { toFun := fun x ↦ (x.val : ℝ) • pb x
+        contMDiff_toFun := ContMDiff.smul_section (f := fun x : PuncturedReal ↦ (x.val : ℝ))
+          contMDiff_subtypeVal pb.contMDiff }
     symm := fun x ↦ ⟨fun u v ↦ by
-      change x.1 * gℝ x.1 _ _ = x.1 * gℝ x.1 _ _; rw [gℝ.apply_comm]⟩
+      change x.val * gℝ x.val _ _ = x.val * gℝ x.val _ _; rw [gℝ.apply_comm]⟩
     nondegenerate := fun x ↦ by
-      have hside : ∀ u, (∀ v, x.1 * gℝ x.1 (mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) Subtype.val x u)
+      have hside : ∀ u, (∀ v, x.val * gℝ x.val (mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) Subtype.val x u)
           (mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) Subtype.val x v) = 0) → u = 0 := fun u hu ↦ by
         have hu' : mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) Subtype.val x u = 0 :=
-          (gℝ.nondegenerate x.1).1 _ fun w ↦ by
+          (gℝ.nondegenerate x.val).1 _ fun w ↦ by
             obtain ⟨v, hv⟩ : ∃ v, mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) Subtype.val x v = w :=
               ⟨(tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) x).symm w, by
                 rw [mfderiv_subtype_val]; exact ContinuousLinearEquiv.apply_symm_apply _ _⟩
-            rw [← hv]; exact (mul_eq_zero.mp (hu v)).resolve_left x.2
+            rw [← hv]; exact (mul_eq_zero.mp (hu v)).resolve_left x.property
         exact mfderiv_subtype_val_injective (I := 𝓘(ℝ, ℝ)) x
           (hu'.trans (map_zero (mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) Subtype.val x)).symm)
       refine ⟨hside, fun u hu ↦ hside u fun v ↦ ?_⟩
@@ -845,24 +853,24 @@ def puncturedRealSignedMetric :
 
 theorem puncturedRealSignedMetric_def (x : PuncturedReal) :
     puncturedRealSignedMetric x =
-      (x.1 : ℝ) • pullbackBilinSection (M₁ := PuncturedReal) (M₂ := ℝ)
-        Subtype.val contMDiff_subtype_val
+      (x.val : ℝ) • pullbackBilinSection (M₁ := PuncturedReal) (M₂ := ℝ)
+        Subtype.val contMDiff_subtypeVal
         (ContMDiffNondegenerateMetric.ofRiemannianBundle 𝓘(ℝ, ℝ) ℝ).toContMDiffSection x := rfl
 
 @[simp, grind =] theorem puncturedRealSignedMetric_apply (x : PuncturedReal)
     (u v : TangentSpace 𝓘(ℝ, ℝ) x) :
     puncturedRealSignedMetric x u v =
-      x.1 * (ContMDiffNondegenerateMetric.ofRiemannianBundle 𝓘(ℝ, ℝ) ℝ) x.1
+      x.val * (ContMDiffNondegenerateMetric.ofRiemannianBundle 𝓘(ℝ, ℝ) ℝ) x.val
         (mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) Subtype.val x u)
         (mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) Subtype.val x v) := rfl
 
 private theorem quadraticEquiv_puncturedRealSignedMetric (x : PuncturedReal) :
     QuadraticMap.Equivalent (puncturedRealSignedMetric x).toBilinForm.toQuadraticMap
-      (x.1 • ((ContMDiffNondegenerateMetric.ofRiemannianBundle 𝓘(ℝ, ℝ) ℝ x.1
+      (x.val • ((ContMDiffNondegenerateMetric.ofRiemannianBundle 𝓘(ℝ, ℝ) ℝ x.val
         ).toBilinForm.toQuadraticMap)) :=
   ⟨{ toLinearEquiv := (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) x).toLinearEquiv
      map_app' := fun u ↦ by
-       change x.1 * (ContMDiffNondegenerateMetric.ofRiemannianBundle 𝓘(ℝ, ℝ) ℝ) x.1
+       change x.val * (ContMDiffNondegenerateMetric.ofRiemannianBundle 𝓘(ℝ, ℝ) ℝ) x.val
          (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) x u) (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) x u) =
          puncturedRealSignedMetric x u u
        rw [puncturedRealSignedMetric_apply, mfderiv_subtype_val]; rfl }⟩
@@ -880,9 +888,9 @@ private theorem sigPos_sigNeg_real_at (y : ℝ) :
 
 /-- On `{x ∈ PuncturedReal | 0 < x}`, `puncturedRealSignedMetric` has Riemannian signature
 `(1, 0)`. -/
-theorem signature_puncturedRealSignedMetric_of_pos {x : PuncturedReal} (hx : 0 < x.1) :
+theorem signature_puncturedRealSignedMetric_of_pos {x : PuncturedReal} (hx : 0 < x.val) :
     puncturedRealSignedMetric.signature x = (1, 0) := by
-  obtain ⟨hp, hn⟩ := sigPos_sigNeg_real_at x.1
+  obtain ⟨hp, hn⟩ := sigPos_sigNeg_real_at x.val
   have heq := quadraticEquiv_puncturedRealSignedMetric x
   refine Prod.ext ?_ ?_
   · rw [ContMDiffNondegenerateMetric.signature_fst, heq.sigPos_eq,
@@ -892,9 +900,9 @@ theorem signature_puncturedRealSignedMetric_of_pos {x : PuncturedReal} (hx : 0 <
 
 /-- On `{x ∈ PuncturedReal | x < 0}`, `puncturedRealSignedMetric` has negative-definite signature
 `(0, 1)`. -/
-theorem signature_puncturedRealSignedMetric_of_neg {x : PuncturedReal} (hx : x.1 < 0) :
+theorem signature_puncturedRealSignedMetric_of_neg {x : PuncturedReal} (hx : x.val < 0) :
     puncturedRealSignedMetric.signature x = (0, 1) := by
-  obtain ⟨hp, hn⟩ := sigPos_sigNeg_real_at x.1
+  obtain ⟨hp, hn⟩ := sigPos_sigNeg_real_at x.val
   have heq := quadraticEquiv_puncturedRealSignedMetric x
   refine Prod.ext ?_ ?_
   · rw [ContMDiffNondegenerateMetric.signature_fst, heq.sigPos_eq,

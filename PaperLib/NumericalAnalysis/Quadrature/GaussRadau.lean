@@ -392,8 +392,7 @@ theorem integral_poly_eq_sum_lgrWeight_of_degree_lt (m : ℕ) {p : ℝ[X]}
   have hq_deg : q.degree < ((2 * m + 1 : ℕ) : WithBot ℕ) := by
     by_cases hp0 : p = 0
     · rw [show q = 0 by simp [q, hp0], Polynomial.degree_zero]; exact WithBot.bot_lt_coe _
-    · have hnd : q.natDegree ≤ p.natDegree := by
-        simpa using Polynomial.natDegree_comp_le (p := p) (q := -Polynomial.X)
+    · have hnd : q.natDegree ≤ p.natDegree := Polynomial.natDegree_comp_neg_X.le
       have hp_lt : p.natDegree < 2 * m + 1 := by
         rw [Polynomial.degree_eq_natDegree hp0] at hp; exact_mod_cast hp
       exact lt_of_le_of_lt Polynomial.degree_le_natDegree

@@ -38,6 +38,11 @@ injective-sequence multiplicative $\mathrm{IP}$ and $\mathrm{IP}^*$ families on 
   `Set.IsMulIPStar.biInter_finset`, `Set.mulIPStarFilter`, `Set.mulIPStarFilter_neBot`.
 - `Set.IsInjMulIPSet`, `Set.IsInjMulIPStar`, `Set.IsInjMulIPSet.isMulIPSet`,
   `Set.IsMulIPStar.isInjMulIPStar`, `Set.isInjMulIPSet_iff_exists_strictMono`.
+
+## References
+
+* Pintu Debnath, Sayan Goswami, *Combined exponential patterns in multiplicative $IP^{\star}$
+  sets*, arXiv:2310.18873 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

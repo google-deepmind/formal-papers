@@ -50,6 +50,12 @@ under standard Lean axioms.
 * `ProbabilityTheory.dirac_zero_feller_exp_identity`,
   `ProbabilityTheory.not_dirac_zero_feller_exp_identity_of_pos_drift`: positive and negative
   Dirac-path witnesses.
+
+## References
+
+* Miguel González, Pedro Martín-Chávez, Inés del Puerto, *Diffusion approximation of controlled
+  branching processes using limit theorems for random step processes*, arXiv:2112.09887 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 open MeasureTheory Set Filter Topology
@@ -683,7 +689,7 @@ theorem measure_eq_of_integral_exp_neg_sum_eq {r : ℕ} {μ ν : Measure (Fin r 
       integral_map hφ.aemeasurable hcont.aestronglyMeasurable]
     have hprod_eq : ∀ x : Fin r → ℝ,
         ∏ i, φ x i ^ n i = Real.exp (- ∑ i, (n i : ℝ) * x i) := fun x ↦ by
-      simp_rw [φ, ← Real.exp_nat_mul, ← Real.exp_sum, ← Finset.sum_neg_distrib]
+      simp_rw [φ, ← Real.exp_natCast_mul, ← Real.exp_sum, ← Finset.sum_neg_distrib]
       congr 1; exact Finset.sum_congr rfl fun i _ ↦ by ring
     simp_rw [hprod_eq]
     exact heq (fun i ↦ (n i : ℝ)) (fun i ↦ Nat.cast_nonneg _)

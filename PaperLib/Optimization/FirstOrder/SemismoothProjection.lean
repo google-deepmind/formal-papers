@@ -1,19 +1,22 @@
 module
 
+public import Mathlib.Basic.Real.Sign
 public import PaperLib.Optimization.FirstOrder.Smoothness
 public import PaperLib.Optimization.FirstOrder.SemismoothCalculus
 
 /-!
 # Generalized Jacobians and Strong Semismoothness of Concrete Metric Projections
 
-Explicit generalized Jacobians, symmetry and PSD (`0 ≤ ⟪M v, v⟫ ≤ ‖v‖ ^ 2`) bounds, and strong
-semismoothness for Euclidean metric projections onto signed cones, boxes, $\ell_\infty$-balls, and
-Euclidean $\ell_2$ closed balls, together with rank-one and diagonal operator primitives.
+Explicit generalized Jacobians, symmetry and PSD (`0 ≤ ⟪M v, v⟫ ≤ ‖v‖ ^ 2`) bounds, and
+strong semismoothness for Euclidean metric projections onto signed cones, boxes,
+$\ell_\infty$-balls, and Euclidean $\ell_2$ closed balls, together with rank-one and diagonal
+operator primitives.
 
 ## Main declarations
 
-- Operator primitives: `Optimization.rankOneCLM`, `Optimization.realSign`, `Optimization.diagCLM`,
-  `Optimization.signDiagCLM`, with symmetry, operator-norm bounds, and continuity.
+- Operator primitives: `Optimization.rankOneCLM`, `Optimization.realSign` (factored onto
+  `Real.sign`), `Optimization.diagCLM`, `Optimization.signDiagCLM`, with symmetry, operator-norm
+  bounds, and continuity.
 - Signed cones, boxes, and $\ell_\infty$-balls: `Optimization.projSignedCone`,
   `Optimization.projSignedConeJacobian`, `Optimization.isStronglySemismoothWrtAt_projSignedCone`,
   `Optimization.projBox`, `Optimization.projBoxJacobian`,
@@ -26,7 +29,7 @@ Euclidean $\ell_2$ closed balls, together with rank-one and diagonal operator pr
   `Optimization.isStronglySemismoothWrtAt_projClosedBall`.
 -/
 
-@[expose] public section
+public section
 
 open Filter Set
 open scoped Topology NNReal Pointwise RealInnerProductSpace
@@ -40,7 +43,7 @@ section InnerOperators
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
 /-- Rank-one operator `v ↦ ⟪y, v⟫ • x` on a real inner product space `H`. -/
-noncomputable def rankOneCLM (x y : H) : H →L[ℝ] H := (innerSL ℝ y).smulRight x
+@[expose] noncomputable def rankOneCLM (x y : H) : H →L[ℝ] H := (innerSL ℝ y).smulRight x
 
 theorem rankOneCLM_def (x y : H) : rankOneCLM x y = (innerSL ℝ y).smulRight x := rfl
 
@@ -54,10 +57,12 @@ theorem rankOneCLM_nonneg (x v : H) : 0 ≤ ⟪rankOneCLM x x v, v⟫ := by
   simp only [rankOneCLM_apply, real_inner_smul_left]
   exact mul_self_nonneg _
 
-theorem rankOneCLM_le_norm_sq (x v : H) : ⟪rankOneCLM x x v, v⟫ ≤ ‖x‖ ^ 2 * ‖v‖ ^ 2 := by
+theorem rankOneCLM_le_norm_sq (x v : H) :
+    ⟪rankOneCLM x x v, v⟫ ≤ ‖x‖ ^ 2 * ‖v‖ ^ 2 := by
   simp only [rankOneCLM_apply, real_inner_smul_left, ← sq]
   calc ⟪x, v⟫ ^ 2 = |⟪x, v⟫| ^ 2 := (sq_abs _).symm
-    _ ≤ (‖x‖ * ‖v‖) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) (abs_real_inner_le_norm x v) 2
+    _ ≤ (‖x‖ * ‖v‖) ^ 2 :=
+        pow_le_pow_left₀ (abs_nonneg _) (abs_real_inner_le_norm x v) 2
     _ = ‖x‖ ^ 2 * ‖v‖ ^ 2 := by ring
 
 theorem norm_rankOneCLM_le (x y : H) : ‖rankOneCLM x y‖ ≤ ‖x‖ * ‖y‖ := by
@@ -68,10 +73,12 @@ theorem norm_rankOneCLM_le (x y : H) : ‖rankOneCLM x y‖ ≤ ‖x‖ * ‖y�
     _ = ‖x‖ * ‖y‖ * ‖v‖ := by ring
 
 theorem continuous_rankOneCLM : Continuous (fun p : H × H ↦ rankOneCLM p.1 p.2) := by
-  refine continuous_iff_continuousAt.2 fun ⟨x₀, y₀⟩ ↦ Metric.continuousAt_iff.2 fun ε hε ↦ ?_
+  refine continuous_iff_continuousAt.2 fun ⟨x₀, y₀⟩ ↦
+    Metric.continuousAt_iff.2 fun ε hε ↦ ?_
   let B := ‖x₀‖ + ‖y₀‖ + 1
   have hB : 0 < B := by positivity
-  refine ⟨min 1 (ε / (2 * B)), lt_min one_pos (div_pos hε (by positivity)), fun ⟨x, y⟩ hxy ↦ ?_⟩
+  refine ⟨min 1 (ε / (2 * B)), lt_min one_pos (div_pos hε (by positivity)),
+    fun ⟨x, y⟩ hxy ↦ ?_⟩
   have hx : ‖x - x₀‖ < min 1 (ε / (2 * B)) :=
     (le_max_left _ _).trans_lt (by simpa [Prod.dist_eq, dist_eq_norm] using hxy)
   have hy : ‖y - y₀‖ < min 1 (ε / (2 * B)) :=
@@ -102,44 +109,46 @@ end InnerOperators
 
 section CoordinateMaps
 
-/-- Sign function `if 0 < t then 1 else if t < 0 then -1 else 0`. -/
-noncomputable def realSign (t : ℝ) : ℝ := if 0 < t then 1 else if t < 0 then -1 else 0
+/-- Real sign function, factored onto Mathlib's `Real.sign`. -/
+@[expose] noncomputable def realSign (t : ℝ) : ℝ := Real.sign t
 
 theorem realSign_def (t : ℝ) :
-    realSign t = if 0 < t then 1 else if t < 0 then -1 else 0 := rfl
+    realSign t = if 0 < t then 1 else if t < 0 then -1 else 0 := by
+  rcases lt_trichotomy t 0 with h | rfl | h
+  · simp [realSign, Real.sign_of_neg h, h.not_gt, h]
+  · simp [realSign]
+  · simp [realSign, Real.sign_of_pos h, h]
 
 @[simp, grind =] theorem realSign_apply (t : ℝ) :
-    realSign t = if 0 < t then 1 else if t < 0 then -1 else 0 := rfl
+    realSign t = if 0 < t then 1 else if t < 0 then -1 else 0 :=
+  realSign_def t
 
 theorem abs_realSign_le_one (t : ℝ) : |realSign t| ≤ 1 := by
-  dsimp [realSign]; split_ifs <;> norm_num
+  rcases Real.sign_apply_eq t with h | h | h <;> simp [realSign, h]
 
 theorem realSign_mul_self (t : ℝ) : realSign t * t = |t| := by
-  dsimp [realSign]; split_ifs with h1 h2
-  · rw [one_mul, abs_of_pos h1]
-  · rw [neg_one_mul, abs_of_neg h2]
-  · have : t = 0 := le_antisymm (not_lt.1 h1) (not_lt.1 h2); simp [this]
+  rcases lt_trichotomy t 0 with h | rfl | h
+  · rw [realSign, Real.sign_of_neg h, abs_of_neg h]; ring
+  · simp [realSign]
+  · rw [realSign, Real.sign_of_pos h, abs_of_pos h]; ring
 
 theorem realSign_sq_of_ne_zero {t : ℝ} (ht : t ≠ 0) : realSign t ^ 2 = 1 := by
-  rcases lt_or_gt_of_ne ht with h | h
-  · simp [realSign, h, h.not_gt]
-  · simp [realSign, h]
+  rcases Real.sign_apply_eq_of_ne_zero t ht with h | h <;> simp [realSign, h]
 
 theorem abs_realSign_of_ne_zero {t : ℝ} (ht : t ≠ 0) : |realSign t| = 1 := by
-  rcases lt_or_gt_of_ne ht with h | h
-  · simp [realSign, h, h.not_gt]
-  · simp [realSign, h]
+  rcases Real.sign_apply_eq_of_ne_zero t ht with h | h <;> simp [realSign, h]
 
 theorem realSign_mul_abs (t : ℝ) : realSign t * |t| = t := by
-  dsimp [realSign]; split_ifs with h1 h2
-  · rw [one_mul, abs_of_pos h1]
-  · rw [neg_one_mul, abs_of_neg h2, neg_neg]
-  · have : t = 0 := le_antisymm (not_lt.1 h1) (not_lt.1 h2); simp [this]
+  rcases lt_trichotomy t 0 with h | rfl | h
+  · rw [realSign, Real.sign_of_neg h, abs_of_neg h]; ring
+  · simp [realSign]
+  · rw [realSign, Real.sign_of_pos h, abs_of_pos h]; ring
 
 variable {d : Type*} [Fintype d]
 
 /-- Diagonal linear operator on `EuclideanSpace ℝ d` multiplying coordinate `i` by `q i`. -/
-noncomputable def diagCLM (q : d → ℝ) : EuclideanSpace ℝ d →L[ℝ] EuclideanSpace ℝ d :=
+@[expose] noncomputable def diagCLM (q : d → ℝ) :
+    EuclideanSpace ℝ d →L[ℝ] EuclideanSpace ℝ d :=
   piLpBlockDiagCLM (fun i ↦ q i • ContinuousLinearMap.id ℝ ℝ)
 
 theorem diagCLM_def (q : d → ℝ) :
@@ -154,16 +163,17 @@ theorem diagCLM_symm (q : d → ℝ) (v w : EuclideanSpace ℝ d) :
   exact Finset.sum_congr rfl fun i _ ↦ by ring
 
 theorem diagCLM_inner_nonneg_le_sq {q : d → ℝ} (hq : ∀ i, q i ∈ Icc (0 : ℝ) 1)
-    (v : EuclideanSpace ℝ d) : 0 ≤ ⟪diagCLM q v, v⟫ ∧ ⟪diagCLM q v, v⟫ ≤ ‖v‖ ^ 2 := by
+    (v : EuclideanSpace ℝ d) :
+    0 ≤ ⟪diagCLM q v, v⟫ ∧ ⟪diagCLM q v, v⟫ ≤ ‖v‖ ^ 2 := by
   simp only [PiLp.inner_apply, diagCLM_apply, RCLike.inner_apply, conj_trivial,
     EuclideanSpace.real_norm_sq_eq]
   exact ⟨Finset.sum_nonneg fun i _ ↦ by nlinarith [(hq i).1, sq_nonneg (v i)],
     Finset.sum_le_sum fun i _ ↦ by nlinarith [(hq i).2, sq_nonneg (v i)]⟩
 
 /-- Sign diagonal operator `P_x = Diag(sign x)` on `EuclideanSpace ℝ d`. -/
-noncomputable def signDiagCLM (x : EuclideanSpace ℝ d) :
+@[expose] noncomputable def signDiagCLM (x : EuclideanSpace ℝ d) :
     EuclideanSpace ℝ d →L[ℝ] EuclideanSpace ℝ d :=
-  diagCLM (fun i ↦ realSign (x i))
+  diagCLM (fun i ↦ Real.sign (x i))
 
 @[simp, grind =] theorem signDiagCLM_apply (x v : EuclideanSpace ℝ d) (i : d) :
     signDiagCLM x v i = realSign (x i) * v i := rfl
@@ -174,13 +184,14 @@ theorem signDiagCLM_symm (x v w : EuclideanSpace ℝ d) :
 theorem norm_signDiagCLM_le (x : EuclideanSpace ℝ d) : ‖signDiagCLM x‖ ≤ 1 :=
   norm_blockDiagCLM_le _ zero_le_one fun i ↦ by
     rw [norm_smul, ContinuousLinearMap.norm_id, mul_one, Real.norm_eq_abs]
-    exact abs_realSign_le_one (x i)
+    rcases Real.sign_apply_eq (x i) with h | h | h <;> simp [h]
 
 private theorem isStronglySemismoothWrtAt_coord_pw
     (g : d → ℝ → ℝ) (𝓜_i : d → ℝ → Set (ℝ →L[ℝ] ℝ))
     (h1d : ∀ i y, IsStronglySemismoothWrtAt (g i) (𝓜_i i) y) (x : EuclideanSpace ℝ d) :
     IsStronglySemismoothWrtAt (fun y : EuclideanSpace ℝ d ↦ WithLp.toLp 2 fun i ↦ g i (y i))
-      (fun y ↦ {T | ∃ q : d → ℝ, (∀ i, q i • ContinuousLinearMap.id ℝ ℝ ∈ 𝓜_i i (y i)) ∧
+      (fun y ↦ {T | ∃ q : d → ℝ,
+        (∀ i, q i • ContinuousLinearMap.id ℝ ℝ ∈ 𝓜_i i (y i)) ∧
         diagCLM q = T}) x := by
   have hb := isStronglySemismoothWrtAt_blockDiag (ι := d) (E := ℝ) (F := ℝ)
     (G := g) (𝓜 := 𝓜_i) (fun i ↦ h1d i (x i))
@@ -223,8 +234,9 @@ private theorem strong_semismooth_max0 :
   have hcont : Continuous (fun t : ℝ ↦ max (0 : ℝ) t) := continuous_const.max continuous_id
   have hdir := hasRightDirDerivAt_of_piecewiseAffine_convex hPc hPv hPu A b hG x
   refine isStronglySemismoothWrtAt_of_piecewiseAffine hcont hPc hPu A b hG hdir
-    (isCompactUSCAt_of_closed_graph (.of_forall fun y ↦ ?_) (B := 1) (.of_forall fun y T hT ↦ ?_)
-      fun z Ms M hz hMs hM ↦ ?_) (.of_forall fun y T hT ↦ ?_)
+    (isCompactUSCAt_of_closed_graph (.of_forall fun y ↦ ?_) (B := 1)
+      (.of_forall fun y T hT ↦ ?_) fun z Ms M hz hMs hM ↦ ?_)
+    (.of_forall fun y T hT ↦ ?_)
   · rcases lt_trichotomy y 0 with hy | rfl | hy
     · exact ⟨0, 0, by simp [hy], zero_smul _ _⟩
     · exact ⟨0, 0, by simp, zero_smul _ _⟩
@@ -247,13 +259,15 @@ private theorem strong_semismooth_max0 :
       · exact hq
       · simp [hq]
     rcases lt_trichotomy x 0 with hx | rfl | hx
-    · have hev : ∀ᶠ n in atTop, Ms n 1 = 0 := (hz.eventually (Iio_mem_nhds hx)).mono fun n hn ↦ by
-        obtain ⟨q, hq, hqe⟩ := hMs n; rw [← hqe]; simp [hn] at hq; simp [hq]
+    · have hev : ∀ᶠ n in atTop, Ms n 1 = 0 :=
+        (hz.eventually (Iio_mem_nhds hx)).mono fun n hn ↦ by
+          obtain ⟨q, hq, hqe⟩ := hMs n; rw [← hqe]; simp [hn] at hq; simp [hq]
       rw [ite_eq_left_iff.2 fun h ↦ absurd hx h]
       exact tendsto_nhds_unique hqlim (tendsto_const_nhds.congr' (hev.mono fun _ h ↦ h.symm))
     · simp [isClosed_Icc.mem_of_tendsto hqlim (.of_forall hbd)]
-    · have hev : ∀ᶠ n in atTop, Ms n 1 = 1 := (hz.eventually (Ioi_mem_nhds hx)).mono fun n hn ↦ by
-        obtain ⟨q, hq, hqe⟩ := hMs n; rw [← hqe]; simp [hn.ne', hn.not_gt] at hq; simp [hq]
+    · have hev : ∀ᶠ n in atTop, Ms n 1 = 1 :=
+        (hz.eventually (Ioi_mem_nhds hx)).mono fun n hn ↦ by
+          obtain ⟨q, hq, hqe⟩ := hMs n; rw [← hqe]; simp [hn.ne', hn.not_gt] at hq; simp [hq]
       rw [ite_eq_right_iff.2 fun h ↦ absurd h hx.not_gt,
         ite_eq_right_iff.2 fun h ↦ absurd h hx.ne']
       exact tendsto_nhds_unique hqlim (tendsto_const_nhds.congr' (hev.mono fun _ h ↦ h.symm))
@@ -268,8 +282,10 @@ private theorem strong_semismooth_max0 :
     · have hq0 : q = 0 := by simpa [hy] using hq
       subst hq0; exact subset_convexHull _ _ ⟨0, hy.le, (zero_smul _ _).symm⟩
     · rw [h01]
-      have h0in : A 0 ∈ {T | ∃ i : Fin 2, (0 : ℝ) ∈ P i ∧ A i = T} := ⟨0, by simp [P], rfl⟩
-      have h1in : A 1 ∈ {T | ∃ i : Fin 2, (0 : ℝ) ∈ P i ∧ A i = T} := ⟨1, by simp [P], rfl⟩
+      have h0in : A 0 ∈ {T | ∃ i : Fin 2, (0 : ℝ) ∈ P i ∧ A i = T} :=
+        ⟨0, by simp [P], rfl⟩
+      have h1in : A 1 ∈ {T | ∃ i : Fin 2, (0 : ℝ) ∈ P i ∧ A i = T} :=
+        ⟨1, by simp [P], rfl⟩
       exact convex_convexHull _ _ (subset_convexHull _ _ h0in) (subset_convexHull _ _ h1in)
         (sub_nonneg.2 hqIcc.2) hqIcc.1 (sub_add_cancel _ _)
     · have hq1 : q = 1 := by simpa [hy.ne', hy.not_gt] using hq
@@ -281,7 +297,8 @@ private theorem strong_semismooth_min0 :
         q • ContinuousLinearMap.id ℝ ℝ = T}) x := by
   intro x
   have hmax := strong_semismooth_max0 ((-ContinuousLinearMap.id ℝ ℝ) x + 0)
-  have hcomp := hmax.comp_affine (-ContinuousLinearMap.id ℝ ℝ) (-ContinuousLinearMap.id ℝ ℝ) 0
+  have hcomp :=
+    hmax.comp_affine (-ContinuousLinearMap.id ℝ ℝ) (-ContinuousLinearMap.id ℝ ℝ) 0
   have hfun : (fun y : ℝ ↦ (-ContinuousLinearMap.id ℝ ℝ)
       (max 0 ((-ContinuousLinearMap.id ℝ ℝ) y + 0))) = fun y ↦ min 0 y := by
     ext y; simp only [neg_apply, ContinuousLinearMap.id_apply, add_zero]
@@ -289,7 +306,8 @@ private theorem strong_semismooth_min0 :
     · rw [min_eq_right h, max_eq_right (neg_nonneg.2 h), neg_neg]
     · rw [min_eq_left h, max_eq_left (neg_nonpos.2 h), neg_zero]
   have hset : (fun y : ℝ ↦
-      (fun M ↦ (-ContinuousLinearMap.id ℝ ℝ).comp (M.comp (-ContinuousLinearMap.id ℝ ℝ))) ''
+      (fun M ↦ (-ContinuousLinearMap.id ℝ ℝ).comp
+        (M.comp (-ContinuousLinearMap.id ℝ ℝ))) ''
         {T | ∃ q ∈ (if (-ContinuousLinearMap.id ℝ ℝ) y + 0 < 0 then ({0} : Set ℝ)
           else if (-ContinuousLinearMap.id ℝ ℝ) y + 0 = 0 then Icc 0 1 else {1}),
           q • ContinuousLinearMap.id ℝ ℝ = T}) =
@@ -299,13 +317,15 @@ private theorem strong_semismooth_min0 :
       neg_lt_zero, neg_eq_zero, mem_image, Set.mem_ofPred_eq]
     constructor
     · rintro ⟨_, ⟨q, hq, rfl⟩, rfl⟩; exact ⟨q, hq, by ext; simp⟩
-    · rintro ⟨q, hq, rfl⟩; exact ⟨q • ContinuousLinearMap.id ℝ ℝ, ⟨q, hq, rfl⟩, by ext; simp⟩
+    · rintro ⟨q, hq, rfl⟩
+      exact ⟨q • ContinuousLinearMap.id ℝ ℝ, ⟨q, hq, rfl⟩, by ext; simp⟩
   rwa [hfun, hset] at hcomp
 
 private theorem strong_semismooth_projIcc {l u : ℝ} (hlu : l ≤ u) (x : ℝ) :
     IsStronglySemismoothWrtAt (fun t : ℝ ↦ max l (min u t))
       (fun t ↦ {T | ∃ q ∈ (if t < l ∨ u < t then ({0} : Set ℝ)
-        else if t = l ∨ t = u then Icc 0 1 else {1}), q • ContinuousLinearMap.id ℝ ℝ = T}) x := by
+        else if t = l ∨ t = u then Icc 0 1 else {1}),
+        q • ContinuousLinearMap.id ℝ ℝ = T}) x := by
   let P : Fin 3 → Set ℝ := ![Iic l, Icc l u, Ici u]
   let A : Fin 3 → ℝ →L[ℝ] ℝ := ![0, ContinuousLinearMap.id ℝ ℝ, 0]
   let b : Fin 3 → ℝ := ![l, 0, u]
@@ -340,8 +360,9 @@ private theorem strong_semismooth_projIcc {l u : ℝ} (hlu : l ≤ u) (x : ℝ) 
     continuous_const.max (continuous_const.min continuous_id)
   refine isStronglySemismoothWrtAt_of_piecewiseAffine hcont hPc hPu A b hG
     (hasRightDirDerivAt_of_piecewiseAffine_convex hPc hPv hPu A b hG x)
-    (isCompactUSCAt_of_closed_graph (.of_forall fun y ↦ ?_) (B := 1) (.of_forall fun y T hT ↦ ?_)
-      fun z Ms M hz hMs hM ↦ ?_) (.of_forall fun y T hT ↦ ?_)
+    (isCompactUSCAt_of_closed_graph (.of_forall fun y ↦ ?_) (B := 1)
+      (.of_forall fun y T hT ↦ ?_) fun z Ms M hz hMs hM ↦ ?_)
+    (.of_forall fun y T hT ↦ ?_)
   · by_cases h1 : y < l ∨ u < y
     · exact ⟨0, 0, by simp [h1], zero_smul _ _⟩
     · by_cases h2 : y = l ∨ y = u
@@ -365,8 +386,9 @@ private theorem strong_semismooth_projIcc {l u : ℝ} (hlu : l ≤ u) (x : ℝ) 
       · simp [hq]
     by_cases h1 : x < l ∨ u < x
     · have ho : IsOpen {y : ℝ | y < l ∨ u < y} := isOpen_Iio.union isOpen_Ioi
-      have hev : ∀ᶠ n in atTop, Ms n 1 = 0 := (hz.eventually (ho.mem_nhds h1)).mono fun n hn ↦ by
-        obtain ⟨q, hq, hqe⟩ := hMs n; rw [← hqe]; simp [hn] at hq; simp [hq]
+      have hev : ∀ᶠ n in atTop, Ms n 1 = 0 :=
+        (hz.eventually (ho.mem_nhds h1)).mono fun n hn ↦ by
+          obtain ⟨q, hq, hqe⟩ := hMs n; rw [← hqe]; simp [hn] at hq; simp [hq]
       rw [ite_eq_left_iff.2 fun h ↦ absurd h1 h]
       exact tendsto_nhds_unique hqlim (tendsto_const_nhds.congr' (hev.mono fun _ h ↦ h.symm))
     · by_cases h2 : x = l ∨ x = u
@@ -391,9 +413,11 @@ private theorem strong_semismooth_projIcc {l u : ℝ} (hlu : l ≤ u) (x : ℝ) 
     · have hyl : l ≤ y := not_lt.1 fun h ↦ h1 (Or.inl h)
       have hyu : y ≤ u := not_lt.1 fun h ↦ h1 (Or.inr h)
       by_cases h2 : y = l ∨ y = u
-      · rw [ite_eq_right_iff.2 fun h ↦ absurd h h1, ite_eq_left_iff.2 fun h ↦ absurd h2 h] at hq
+      · rw [ite_eq_right_iff.2 fun h ↦ absurd h h1,
+          ite_eq_left_iff.2 fun h ↦ absurd h2 h] at hq
         have h0in : (0 : ℝ →L[ℝ] ℝ) ∈ {T | ∃ i : Fin 3, y ∈ P i ∧ A i = T} :=
-          h2.elim (fun hl ↦ ⟨(0 : Fin 3), hl.le, rfl⟩) (fun hu ↦ ⟨(2 : Fin 3), hu.ge, rfl⟩)
+          h2.elim (fun hl ↦ ⟨(0 : Fin 3), hl.le, rfl⟩)
+            (fun hu ↦ ⟨(2 : Fin 3), hu.ge, rfl⟩)
         have h1in : ContinuousLinearMap.id ℝ ℝ ∈ {T | ∃ i : Fin 3, y ∈ P i ∧ A i = T} :=
           ⟨(1 : Fin 3), ⟨hyl, hyu⟩, rfl⟩
         have hcomb : q • ContinuousLinearMap.id ℝ ℝ =
@@ -409,21 +433,25 @@ section SignedConeBoxLinf
 
 variable {d : Type*} [Fintype d]
 
-/-- Metric projection onto the signed cone `{x | (∀ i ∈ K₁, 0 ≤ x i) ∧ (∀ i ∈ K₂, x i ≤ 0)}`. -/
-noncomputable def projSignedCone (K₁ K₂ : Finset d) (x : EuclideanSpace ℝ d) :
+/-- Metric projection onto the signed cone
+`{x | (∀ i ∈ K₁, 0 ≤ x i) ∧ (∀ i ∈ K₂, x i ≤ 0)}`. -/
+@[expose] noncomputable def projSignedCone (K₁ K₂ : Finset d) (x : EuclideanSpace ℝ d) :
     EuclideanSpace ℝ d := by
   classical
-  exact WithLp.toLp 2 fun i ↦ if i ∈ K₁ ∧ i ∈ K₂ then 0 else if i ∈ K₁ then max 0 (x i)
+  exact WithLp.toLp 2 fun i ↦
+    if i ∈ K₁ ∧ i ∈ K₂ then 0 else if i ∈ K₁ then max 0 (x i)
     else if i ∈ K₂ then min 0 (x i) else x i
 
 omit [Fintype d] in
-@[simp, grind =] theorem projSignedCone_apply (K₁ K₂ : Finset d) (x : EuclideanSpace ℝ d) (i : d) :
+@[simp, grind =] theorem projSignedCone_apply (K₁ K₂ : Finset d) (x : EuclideanSpace ℝ d)
+    (i : d) :
     projSignedCone K₁ K₂ x i = by
       classical exact if i ∈ K₁ ∧ i ∈ K₂ then 0 else if i ∈ K₁ then max 0 (x i)
         else if i ∈ K₂ then min 0 (x i) else x i := rfl
 
 /-- Generalized Jacobian of `projSignedCone K₁ K₂`. -/
-noncomputable def projSignedConeJacobian (K₁ K₂ : Finset d) (x : EuclideanSpace ℝ d) :
+@[expose] noncomputable def projSignedConeJacobian (K₁ K₂ : Finset d)
+    (x : EuclideanSpace ℝ d) :
     Set (EuclideanSpace ℝ d →L[ℝ] EuclideanSpace ℝ d) := by
   classical
   exact {T | ∃ q : d → ℝ, (∀ i, q i ∈
@@ -433,8 +461,8 @@ noncomputable def projSignedConeJacobian (K₁ K₂ : Finset d) (x : EuclideanSp
     else {1}) ∧ diagCLM q = T}
 
 theorem projSignedConeJacobian_symm_psd {K₁ K₂ : Finset d} {x : EuclideanSpace ℝ d}
-    {M : EuclideanSpace ℝ d →L[ℝ] EuclideanSpace ℝ d} (hM : M ∈ projSignedConeJacobian K₁ K₂ x)
-    (v w : EuclideanSpace ℝ d) :
+    {M : EuclideanSpace ℝ d →L[ℝ] EuclideanSpace ℝ d}
+    (hM : M ∈ projSignedConeJacobian K₁ K₂ x) (v w : EuclideanSpace ℝ d) :
     ⟪M v, w⟫ = ⟪v, M w⟫ ∧ 0 ≤ ⟪M v, v⟫ ∧ ⟪M v, v⟫ ≤ ‖v‖ ^ 2 := by
   classical
   obtain ⟨q, hq, rfl⟩ := hM
@@ -446,7 +474,8 @@ theorem projSignedConeJacobian_symm_psd {K₁ K₂ : Finset d} {x : EuclideanSpa
 theorem isStronglySemismoothWrtAt_projSignedCone (K₁ K₂ : Finset d) (x : EuclideanSpace ℝ d) :
     IsStronglySemismoothWrtAt (projSignedCone K₁ K₂) (projSignedConeJacobian K₁ K₂) x := by
   classical
-  let g (i : d) (t : ℝ) : ℝ := if i ∈ K₁ ∧ i ∈ K₂ then 0 else if i ∈ K₁ then max 0 t
+  let g (i : d) (t : ℝ) : ℝ :=
+    if i ∈ K₁ ∧ i ∈ K₂ then 0 else if i ∈ K₁ then max 0 t
     else if i ∈ K₂ then min 0 t else t
   let 𝓜_i (i : d) (t : ℝ) : Set (ℝ →L[ℝ] ℝ) := {T | ∃ q ∈
     (if i ∈ K₁ ∧ i ∈ K₂ then ({0} : Set ℝ)
@@ -457,7 +486,8 @@ theorem isStronglySemismoothWrtAt_projSignedCone (K₁ K₂ : Finset d) (x : Euc
     by_cases h1 : i ∈ K₁
     · by_cases h2 : i ∈ K₂
       · have hg : g i = fun t ↦ (0 : ℝ →L[ℝ] ℝ) t + 0 := by ext t; simp [g, h1, h2]
-        have hM : 𝓜_i i = fun _ ↦ {(0 : ℝ →L[ℝ] ℝ)} := by ext t T; simp [𝓜_i, h1, h2]
+        have hM : 𝓜_i i = fun _ ↦ {(0 : ℝ →L[ℝ] ℝ)} := by
+          ext t T; simp [𝓜_i, h1, h2]
         rw [hg, hM]; exact isStronglySemismoothWrtAt_affine 0 0 y
       · have hg : g i = fun t ↦ max 0 t := by ext t; simp [g, h1, h2]
         have hM : 𝓜_i i = fun t ↦ {T | ∃ q ∈ (if t < 0 then ({0} : Set ℝ)
@@ -470,8 +500,10 @@ theorem isStronglySemismoothWrtAt_projSignedCone (K₁ K₂ : Finset d) (x : Euc
             else if t = 0 then Icc 0 1 else {1}), q • ContinuousLinearMap.id ℝ ℝ = T} := by
           ext t T; simp [𝓜_i, h1, h2]
         rw [hg, hM]; exact strong_semismooth_min0 y
-      · have hg : g i = fun t ↦ (ContinuousLinearMap.id ℝ ℝ) t + 0 := by ext t; simp [g, h1, h2]
-        have hM : 𝓜_i i = fun _ ↦ {ContinuousLinearMap.id ℝ ℝ} := by ext t T; simp [𝓜_i, h1, h2]
+      · have hg : g i = fun t ↦ (ContinuousLinearMap.id ℝ ℝ) t + 0 := by
+          ext t; simp [g, h1, h2]
+        have hM : 𝓜_i i = fun _ ↦ {ContinuousLinearMap.id ℝ ℝ} := by
+          ext t T; simp [𝓜_i, h1, h2]
         rw [hg, hM]; exact isStronglySemismoothWrtAt_affine (ContinuousLinearMap.id ℝ ℝ) 0 y
   have hres := isStronglySemismoothWrtAt_coord_pw g 𝓜_i h1d x
   have hfun : (fun y : EuclideanSpace ℝ d ↦ WithLp.toLp 2 fun i ↦ g i (y i)) =
@@ -487,7 +519,8 @@ theorem isStronglySemismoothWrtAt_projSignedCone (K₁ K₂ : Finset d) (x : Euc
   rwa [hfun, hM_eq] at hres
 
 /-- Box projection `max (L i) (min (U i) (x i))` on `EuclideanSpace ℝ d`. -/
-noncomputable def projBox (L U : d → ℝ) (x : EuclideanSpace ℝ d) : EuclideanSpace ℝ d :=
+@[expose] noncomputable def projBox (L U : d → ℝ) (x : EuclideanSpace ℝ d) :
+    EuclideanSpace ℝ d :=
   WithLp.toLp 2 fun i ↦ max (L i) (min (U i) (x i))
 
 omit [Fintype d] in
@@ -495,7 +528,7 @@ omit [Fintype d] in
     projBox L U x i = max (L i) (min (U i) (x i)) := rfl
 
 /-- Generalized Jacobian of `projBox L U`. -/
-noncomputable def projBoxJacobian (L U : d → ℝ) (x : EuclideanSpace ℝ d) :
+@[expose] noncomputable def projBoxJacobian (L U : d → ℝ) (x : EuclideanSpace ℝ d) :
     Set (EuclideanSpace ℝ d →L[ℝ] EuclideanSpace ℝ d) :=
   {T | ∃ q : d → ℝ, (∀ i, q i ∈
     if x i < L i ∨ U i < x i then ({0} : Set ℝ)
@@ -518,7 +551,8 @@ theorem isStronglySemismoothWrtAt_projBox {L U : d → ℝ} (hLU : ∀ i, L i �
       else if t = L i ∨ t = U i then Icc 0 1 else {1}), q • ContinuousLinearMap.id ℝ ℝ = T}
   have hres := isStronglySemismoothWrtAt_coord_pw (fun i t ↦ max (L i) (min (U i) t)) 𝓜_i
     (fun i y ↦ strong_semismooth_projIcc (hLU i) y) x
-  have hfun : (fun y : EuclideanSpace ℝ d ↦ WithLp.toLp 2 fun i ↦ max (L i) (min (U i) (y i))) =
+  have hfun :
+      (fun y : EuclideanSpace ℝ d ↦ WithLp.toLp 2 fun i ↦ max (L i) (min (U i) (y i))) =
       projBox L U := rfl
   have hM_eq : (fun y ↦ {T | ∃ q : d → ℝ,
       (∀ i, q i • ContinuousLinearMap.id ℝ ℝ ∈ 𝓜_i i (y i)) ∧ diagCLM q = T}) =
@@ -531,16 +565,18 @@ theorem isStronglySemismoothWrtAt_projBox {L U : d → ℝ} (hLU : ∀ i, L i �
   rwa [hfun, hM_eq] at hres
 
 /-- `ℓ_∞`-ball projection `{x | ∀ i, |x i| ≤ L}` for `0 ≤ L`. -/
-noncomputable def projLinfBall (L : ℝ) (x : EuclideanSpace ℝ d) : EuclideanSpace ℝ d :=
+@[expose] noncomputable def projLinfBall (L : ℝ) (x : EuclideanSpace ℝ d) :
+    EuclideanSpace ℝ d :=
   projBox (fun _ ↦ -L) (fun _ ↦ L) x
 
 /-- Generalized Jacobian of `projLinfBall L`. -/
-noncomputable def projLinfBallJacobian (L : ℝ) (x : EuclideanSpace ℝ d) :
+@[expose] noncomputable def projLinfBallJacobian (L : ℝ) (x : EuclideanSpace ℝ d) :
     Set (EuclideanSpace ℝ d →L[ℝ] EuclideanSpace ℝ d) :=
   {T | ∃ q : d → ℝ, (∀ i, q i ∈
     if L < |x i| then ({0} : Set ℝ) else if |x i| = L then Icc 0 1 else {1}) ∧ diagCLM q = T}
 
-theorem projLinfBallJacobian_eq_projBoxJacobian {L : ℝ} (hL : 0 ≤ L) (x : EuclideanSpace ℝ d) :
+theorem projLinfBallJacobian_eq_projBoxJacobian {L : ℝ} (hL : 0 ≤ L)
+    (x : EuclideanSpace ℝ d) :
     projLinfBallJacobian L x = projBoxJacobian (fun _ ↦ -L) (fun _ ↦ L) x := by
   ext M; simp only [projLinfBallJacobian, projBoxJacobian, Set.mem_ofPred_eq]
   refine exists_congr fun q ↦ and_congr_left fun _ ↦ forall_congr' fun i ↦ ?_
@@ -574,7 +610,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
 /-- Three-branch generalized Jacobian of the Euclidean closed-ball projection
 `TauCeti.projClosedBall 0 L` (`L > 0`). -/
-noncomputable def projClosedBallJacobian (L : ℝ) (x : H) : Set (H →L[ℝ] H) :=
+@[expose] noncomputable def projClosedBallJacobian (L : ℝ) (x : H) : Set (H →L[ℝ] H) :=
   if ‖x‖ < L then {ContinuousLinearMap.id ℝ H}
   else if ‖x‖ = L then
     {ContinuousLinearMap.id ℝ H - (t / L ^ 2) • rankOneCLM x x | t ∈ Icc (0 : ℝ) 1}
@@ -620,7 +656,8 @@ theorem projClosedBallJacobian_symm_psd {L : ℝ} (hL : 0 < L) {x : H}
       have hcs := rankOneCLM_le_norm_sq x v
       simp only [rankOneCLM_apply, real_inner_smul_left, ← sq] at hcs
       have h1 : (1 / ‖x‖ ^ 2) * ⟪x, v⟫ ^ 2 ≤ ‖v‖ ^ 2 := by
-        calc (1 / ‖x‖ ^ 2) * ⟪x, v⟫ ^ 2 ≤ (1 / ‖x‖ ^ 2) * (‖x‖ ^ 2 * ‖v‖ ^ 2) :=
+        calc (1 / ‖x‖ ^ 2) * ⟪x, v⟫ ^ 2
+            ≤ (1 / ‖x‖ ^ 2) * (‖x‖ ^ 2 * ‖v‖ ^ 2) :=
               mul_le_mul_of_nonneg_left hcs (by positivity)
           _ = ‖v‖ ^ 2 := by field_simp [hx0.ne']
       linarith
@@ -629,7 +666,8 @@ theorem projClosedBallJacobian_symm_psd {L : ℝ} (hL : 0 < L) {x : H}
         linarith [mul_nonneg (by positivity : 0 ≤ 1 / ‖x‖ ^ 2) (rankOneCLM_nonneg x v)]
       calc (L / ‖x‖) * (‖v‖ ^ 2 - (1 / ‖x‖ ^ 2) * ⟪rankOneCLM x x v, v⟫)
           ≤ (L / ‖x‖) * ‖v‖ ^ 2 := mul_le_mul_of_nonneg_left h1 (div_pos hL hx0).le
-        _ ≤ 1 * ‖v‖ ^ 2 := mul_le_mul_of_nonneg_right ((div_le_one hx0).2 hxL.le) (sq_nonneg _)
+        _ ≤ 1 * ‖v‖ ^ 2 :=
+            mul_le_mul_of_nonneg_right ((div_le_one hx0).2 hxL.le) (sq_nonneg _)
         _ = ‖v‖ ^ 2 := one_mul _
 
 private lemma norm_le_one_of_mem_projClosedBallJacobian {L : ℝ} (hL : 0 < L) {y : H}
@@ -657,9 +695,13 @@ private lemma norm_le_one_of_mem_projClosedBallJacobian {L : ℝ} (hL : 0 < L) {
     simp only [smul_apply, sub_apply, ContinuousLinearMap.id_apply, rankOneCLM_apply]
     have horth : ‖v - (1 / ‖y‖ ^ 2) • (⟪y, v⟫ • y)‖ ^ 2 ≤ ‖v‖ ^ 2 := by
       rw [norm_sub_sq_real]
-      have hin : ⟪v, (1 / ‖y‖ ^ 2) • (⟪y, v⟫ • y)⟫ = (1 / ‖y‖ ^ 2) * ⟪y, v⟫ ^ 2 := by
+      have hin :
+          ⟪v, (1 / ‖y‖ ^ 2) • (⟪y, v⟫ • y)⟫ =
+            (1 / ‖y‖ ^ 2) * ⟪y, v⟫ ^ 2 := by
         simp [real_inner_smul_right, real_inner_comm v y, sq]
-      have hnm : ‖(1 / ‖y‖ ^ 2) • (⟪y, v⟫ • y)‖ ^ 2 = (1 / ‖y‖ ^ 2) * ⟪y, v⟫ ^ 2 := by
+      have hnm :
+          ‖(1 / ‖y‖ ^ 2) • (⟪y, v⟫ • y)‖ ^ 2 =
+            (1 / ‖y‖ ^ 2) * ⟪y, v⟫ ^ 2 := by
         simp only [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]; field_simp [hy0.ne']
       rw [hin, hnm]; nlinarith [div_nonneg (sq_nonneg ⟪y, v⟫) (sq_nonneg ‖y‖)]
     rw [norm_smul, Real.norm_of_nonneg (div_pos hL hy0).le, one_mul]
@@ -668,8 +710,8 @@ private lemma norm_le_one_of_mem_projClosedBallJacobian {L : ℝ} (hL : 0 < L) {
             (le_of_sq_le_sq horth (norm_nonneg _)) (norm_nonneg _) zero_le_one
       _ = ‖v‖ := one_mul _
 
-private lemma closed_graph_projClosedBallJacobian_eq {L : ℝ} (hL : 0 < L) {x : H} (hx : ‖x‖ = L)
-    {z : ℕ → H} {Ms : ℕ → H →L[ℝ] H} {M : H →L[ℝ] H}
+private lemma closed_graph_projClosedBallJacobian_eq {L : ℝ} (hL : 0 < L)
+    {x : H} (hx : ‖x‖ = L) {z : ℕ → H} {Ms : ℕ → H →L[ℝ] H} {M : H →L[ℝ] H}
     (hz : Tendsto z atTop (𝓝 x)) (hMs : ∀ n, Ms n ∈ projClosedBallJacobian L (z n))
     (hM : Tendsto Ms atTop (𝓝 M)) : M ∈ projClosedBallJacobian L x := by
   classical
@@ -709,11 +751,13 @@ private lemma closed_graph_projClosedBallJacobian_eq {L : ℝ} (hL : 0 < L) {x :
       (continuous_rankOneCLM.tendsto (x, x)).comp (hz_sub.prodMk_nhds hz_sub)
     have hs1 : Tendsto (fun k ↦ L / ‖z (φ (ψ k))‖) atTop (𝓝 (L / L)) :=
       tendsto_const_nhds.div hnorm_sub hL.ne'
-    have hs2 : Tendsto (fun k ↦ ts (ψ k) / ‖z (φ (ψ k))‖ ^ 2) atTop (𝓝 (t₀ / L ^ 2)) :=
+    have hs2 :
+        Tendsto (fun k ↦ ts (ψ k) / ‖z (φ (ψ k))‖ ^ 2) atTop (𝓝 (t₀ / L ^ 2)) :=
       ht_lim.div (hnorm_sub.pow 2) (pow_ne_zero 2 hL.ne')
     have hfull : Tendsto (fun k ↦ (L / ‖z (φ (ψ k))‖) •
         (ContinuousLinearMap.id ℝ H -
-          (ts (ψ k) / ‖z (φ (ψ k))‖ ^ 2) • rankOneCLM (z (φ (ψ k))) (z (φ (ψ k))))) atTop
+          (ts (ψ k) / ‖z (φ (ψ k))‖ ^ 2) •
+            rankOneCLM (z (φ (ψ k))) (z (φ (ψ k))))) atTop
         (𝓝 ((L / L) • (ContinuousLinearMap.id ℝ H - (t₀ / L ^ 2) • rankOneCLM x x))) :=
       hs1.smul (tendsto_const_nhds.sub (hs2.smul hrk))
     rw [div_self hL.ne', one_smul] at hfull
@@ -726,8 +770,8 @@ private lemma closed_graph_projClosedBallJacobian_eq {L : ℝ} (hL : 0 < L) {x :
     simp only [hx, lt_irrefl, ↓reduceIte]
     exact ⟨t₀, ht₀, hMeq.symm⟩
 
-private lemma closed_graph_projClosedBallJacobian_gt {L : ℝ} (hL : 0 < L) {x : H} (hx : L < ‖x‖)
-    {z : ℕ → H} {Ms : ℕ → H →L[ℝ] H} {M : H →L[ℝ] H}
+private lemma closed_graph_projClosedBallJacobian_gt {L : ℝ} (hL : 0 < L)
+    {x : H} (hx : L < ‖x‖) {z : ℕ → H} {Ms : ℕ → H →L[ℝ] H} {M : H →L[ℝ] H}
     (hz : Tendsto z atTop (𝓝 x)) (hMs : ∀ n, Ms n ∈ projClosedBallJacobian L (z n))
     (hM : Tendsto Ms atTop (𝓝 M)) : M ∈ projClosedBallJacobian L x := by
   have hev : ∀ᶠ n in atTop, L < ‖z n‖ := hz.norm.eventually (Ioi_mem_nhds hx)
@@ -745,7 +789,8 @@ private lemma closed_graph_projClosedBallJacobian_gt {L : ℝ} (hL : 0 < L) {x :
     tendsto_const_nhds.sub (hs2.smul hrk)
   have hlim2 : Tendsto (fun n ↦ (L / ‖z n‖) •
       (ContinuousLinearMap.id ℝ H - (1 / ‖z n‖ ^ 2) • rankOneCLM (z n) (z n))) atTop
-      (𝓝 ((L / ‖x‖) • (ContinuousLinearMap.id ℝ H - (1 / ‖x‖ ^ 2) • rankOneCLM x x))) :=
+      (𝓝 ((L / ‖x‖) •
+        (ContinuousLinearMap.id ℝ H - (1 / ‖x‖ ^ 2) • rankOneCLM x x))) :=
     hs1.smul hsub
   have hev_eq : ∀ᶠ n in atTop,
       Ms n = (L / ‖z n‖) •
@@ -784,7 +829,8 @@ theorem isCompactUSCAt_projClosedBallJacobian [FiniteDimensional ℝ H] {L : ℝ
 
 private lemma projClosedBall_quad_bnd {L : ℝ} (hL : 0 < L) {y h : H} (hy : L ≤ ‖y‖)
     (hL2 : L / 2 ≤ ‖y + h‖) :
-    ‖(L / ‖y + h‖ - L / ‖y‖) • (y + h) - (-(L / ‖y + h‖ ^ 3) * ⟪y + h, h⟫) • (y + h)‖ ≤
+    ‖(L / ‖y + h‖ - L / ‖y‖) • (y + h) -
+        (-(L / ‖y + h‖ ^ 3) * ⟪y + h, h⟫) • (y + h)‖ ≤
       (6 * L / (L / 2) ^ 2) * ‖h‖ ^ 2 := by
   set z := y + h
   have hz0 : 0 < ‖z‖ := (half_pos hL).trans_le hL2
@@ -796,20 +842,24 @@ private lemma projClosedBall_quad_bnd {L : ℝ} (hL : 0 < L) {y h : H} (hy : L �
   have hdiff_norm : ‖y‖ - ‖z‖ = (-2 * ⟪z, h⟫ + ‖h‖ ^ 2) / (‖y‖ + ‖z‖) := by
     rw [eq_div_iff hyz.ne']; linarith
   have hid : L / ‖z‖ - L / ‖y‖ + (L / ‖z‖ ^ 3) * ⟪z, h⟫ =
-      (L * (‖z‖ ^ 2 * ‖h‖ ^ 2 + ⟪z, h⟫ * ((‖y‖ - ‖z‖) * (2 * ‖z‖ + ‖y‖)))) /
+      (L * (‖z‖ ^ 2 * ‖h‖ ^ 2 +
+          ⟪z, h⟫ * ((‖y‖ - ‖z‖) * (2 * ‖z‖ + ‖y‖)))) /
         (‖y‖ * ‖z‖ ^ 3 * (‖y‖ + ‖z‖)) := by
     have hdiv : L / ‖z‖ - L / ‖y‖ = L * (‖y‖ - ‖z‖) / (‖y‖ * ‖z‖) := by
       field_simp [hy0.ne', hz0.ne']
     calc L / ‖z‖ - L / ‖y‖ + (L / ‖z‖ ^ 3) * ⟪z, h⟫
-        = L * ((-2 * ⟪z, h⟫ + ‖h‖ ^ 2) / (‖y‖ + ‖z‖)) / (‖y‖ * ‖z‖) + (L / ‖z‖ ^ 3) * ⟪z, h⟫ := by
+        = L * ((-2 * ⟪z, h⟫ + ‖h‖ ^ 2) / (‖y‖ + ‖z‖)) / (‖y‖ * ‖z‖) +
+            (L / ‖z‖ ^ 3) * ⟪z, h⟫ := by
             rw [hdiv, hdiff_norm]
-      _ = (L * (‖z‖ ^ 2 * ‖h‖ ^ 2 + ⟪z, h⟫ * ((‖y‖ - ‖z‖) * (2 * ‖z‖ + ‖y‖)))) /
+      _ = (L * (‖z‖ ^ 2 * ‖h‖ ^ 2 +
+            ⟪z, h⟫ * ((‖y‖ - ‖z‖) * (2 * ‖z‖ + ‖y‖)))) /
             (‖y‖ * ‖z‖ ^ 3 * (‖y‖ + ‖z‖)) := by
             field_simp [hy0.ne', hz0.ne', hyz.ne']; ring
   have hnd : |‖y‖ - ‖z‖| ≤ ‖h‖ := by
     simpa [z, add_sub_cancel_left, norm_sub_rev] using abs_norm_sub_norm_le y z
   have hcs : |⟪z, h⟫| ≤ ‖z‖ * ‖h‖ := abs_real_inner_le_norm z h
-  have hb1 : |‖z‖ ^ 2 * ‖h‖ ^ 2 + ⟪z, h⟫ * ((‖y‖ - ‖z‖) * (2 * ‖z‖ + ‖y‖))| ≤
+  have hb1 :
+      |‖z‖ ^ 2 * ‖h‖ ^ 2 + ⟪z, h⟫ * ((‖y‖ - ‖z‖) * (2 * ‖z‖ + ‖y‖))| ≤
       ‖z‖ ^ 2 * ‖h‖ ^ 2 + ‖z‖ * ‖h‖ * (‖h‖ * (2 * ‖z‖ + ‖y‖)) := by
     refine (abs_add_le _ _).trans (add_le_add (by rw [abs_of_nonneg (by positivity)]) ?_)
     rw [abs_mul, abs_mul, abs_of_nonneg (by positivity : 0 ≤ 2 * ‖z‖ + ‖y‖)]
@@ -822,15 +872,22 @@ private lemma projClosedBall_quad_bnd {L : ℝ} (hL : 0 < L) {y h : H} (hy : L �
         (‖z‖ ^ 2 * ‖h‖ ^ 2 + ‖z‖ * ‖h‖ * (‖h‖ * (2 * ‖z‖ + ‖y‖))) =
         2 * (‖y‖ * ‖z‖ * ‖h‖ ^ 2) by ring]
   have hvec : (L / ‖z‖ - L / ‖y‖) • z - (-(L / ‖z‖ ^ 3) * ⟪z, h⟫) • z =
-      (L / ‖z‖ - L / ‖y‖ + (L / ‖z‖ ^ 3) * ⟪z, h⟫) • z := by rw [← sub_smul]; congr 1; ring
+      (L / ‖z‖ - L / ‖y‖ + (L / ‖z‖ ^ 3) * ⟪z, h⟫) • z := by
+    rw [← sub_smul]; congr 1; ring
   rw [hvec, norm_smul, Real.norm_eq_abs, hid, abs_div, abs_mul, abs_of_pos hL,
     abs_of_pos (mul_pos (mul_pos hy0 (pow_pos hz0 3)) hyz)]
-  have hle1 : L * |‖z‖ ^ 2 * ‖h‖ ^ 2 + ⟪z, h⟫ * ((‖y‖ - ‖z‖) * (2 * ‖z‖ + ‖y‖))| /
+  have hle1 :
+      L * |‖z‖ ^ 2 * ‖h‖ ^ 2 +
+          ⟪z, h⟫ * ((‖y‖ - ‖z‖) * (2 * ‖z‖ + ‖y‖))| /
       (‖y‖ * ‖z‖ ^ 3 * (‖y‖ + ‖z‖)) * ‖z‖ ≤
-      L * (3 * ‖z‖ * (‖y‖ + ‖z‖) * ‖h‖ ^ 2) / (‖y‖ * ‖z‖ ^ 3 * (‖y‖ + ‖z‖)) * ‖z‖ := by
+      L * (3 * ‖z‖ * (‖y‖ + ‖z‖) * ‖h‖ ^ 2) /
+        (‖y‖ * ‖z‖ ^ 3 * (‖y‖ + ‖z‖)) * ‖z‖ := by
     gcongr; exact hb1.trans hb2
-  have hsimp : L * (3 * ‖z‖ * (‖y‖ + ‖z‖) * ‖h‖ ^ 2) / (‖y‖ * ‖z‖ ^ 3 * (‖y‖ + ‖z‖)) * ‖z‖ =
-      (3 * L / (‖y‖ * ‖z‖)) * ‖h‖ ^ 2 := by field_simp [hy0.ne', hz0.ne', hyz.ne']
+  have hsimp :
+      L * (3 * ‖z‖ * (‖y‖ + ‖z‖) * ‖h‖ ^ 2) /
+        (‖y‖ * ‖z‖ ^ 3 * (‖y‖ + ‖z‖)) * ‖z‖ =
+      (3 * L / (‖y‖ * ‖z‖)) * ‖h‖ ^ 2 := by
+    field_simp [hy0.ne', hz0.ne', hyz.ne']
   have hle2 : 3 * L / (‖y‖ * ‖z‖) ≤ 6 * L / (L / 2) ^ 2 := by
     have hyz_ge : (L / 2) ^ 2 ≤ ‖y‖ * ‖z‖ := by nlinarith [hy, hL2, hL]
     calc 3 * L / (‖y‖ * ‖z‖) ≤ 3 * L / (L / 2) ^ 2 :=
@@ -841,8 +898,10 @@ private lemma projClosedBall_quad_bnd {L : ℝ} (hL : 0 < L) {y h : H} (hy : L �
 /-- Right directional derivative of `TauCeti.projClosedBall 0 L` (`L > 0`). -/
 theorem hasRightDirDerivAt_projClosedBall {L : ℝ} (hL : 0 < L) (x : H) :
     ∃ D, HasRightDirDerivAt (TauCeti.projClosedBall 0 L) D x := by
-  have hline (v : H) : Tendsto (fun t : ℝ ↦ ‖x + t • v‖) (𝓝[>] (0 : ℝ)) (𝓝 ‖x‖) := by
-    have hc : Tendsto (fun t : ℝ ↦ ‖x + t • v‖) (𝓝 (0 : ℝ)) (𝓝 ‖x + (0 : ℝ) • v‖) :=
+  have hline (v : H) :
+      Tendsto (fun t : ℝ ↦ ‖x + t • v‖) (𝓝[>] (0 : ℝ)) (𝓝 ‖x‖) := by
+    have hc : Tendsto (fun t : ℝ ↦ ‖x + t • v‖) (𝓝 (0 : ℝ))
+        (𝓝 ‖x + (0 : ℝ) • v‖) :=
       ((continuous_const.add (continuous_id.smul continuous_const)).norm).tendsto (0 : ℝ)
     simpa using hc.mono_left nhdsWithin_le_nhds
   rcases lt_trichotomy ‖x‖ L with hx | hx | hx
@@ -874,7 +933,8 @@ theorem hasRightDirDerivAt_projClosedBall {L : ℝ} (hL : 0 < L) (x : H) :
           smul_smul, inv_mul_cancel₀ ht.1.ne', one_smul]
     · have hxv : 0 ≤ ⟪x, v⟫ := not_lt.1 hneg
       rw [max_eq_right hxv]
-      have hgt : ∀ᶠ t : ℝ in 𝓝[>] 0, L < ‖x + t • v‖ ∨ (⟪x, v⟫ = 0 ∧ v = 0) := by
+      have hgt :
+          ∀ᶠ t : ℝ in 𝓝[>] 0, L < ‖x + t • v‖ ∨ (⟪x, v⟫ = 0 ∧ v = 0) := by
         by_cases hv0 : v = 0
         · exact .of_forall fun _ ↦ Or.inr ⟨by simp [hv0], hv0⟩
         · filter_upwards [self_mem_nhdsWithin] with t (ht0 : 0 < t)
@@ -885,17 +945,21 @@ theorem hasRightDirDerivAt_projClosedBall {L : ℝ} (hL : 0 < L) (x : H) :
             mul_pos (sq_pos_of_pos ht0) (sq_pos_of_pos (norm_pos_iff.2 hv0))
           nlinarith [mul_nonneg ht0.le hxv]
       have hnx : Tendsto (fun t : ℝ ↦ ‖x + t • v‖) (𝓝[>] 0) (𝓝 L) := hx ▸ hline v
-      have hquot : Tendsto (fun t : ℝ ↦ (‖x + t • v‖ - L) / t) (𝓝[>] 0) (𝓝 (⟪x, v⟫ / L)) := by
+      have hquot : Tendsto (fun t : ℝ ↦ (‖x + t • v‖ - L) / t) (𝓝[>] 0)
+          (𝓝 (⟪x, v⟫ / L)) := by
         have heq : ∀ᶠ t : ℝ in 𝓝[>] 0, (‖x + t • v‖ - L) / t =
             (2 * ⟪x, v⟫ + t * ‖v‖ ^ 2) / (‖x + t • v‖ + L) := by
           filter_upwards [self_mem_nhdsWithin] with t (ht0 : 0 < t)
-          have hdiff : (‖x + t • v‖ - L) * (‖x + t • v‖ + L) = t * (2 * ⟪x, v⟫ + t * ‖v‖ ^ 2) := by
+          have hdiff : (‖x + t • v‖ - L) * (‖x + t • v‖ + L) =
+              t * (2 * ⟪x, v⟫ + t * ‖v‖ ^ 2) := by
             have hsq := norm_add_sq_real x (t • v)
             rw [hx, real_inner_smul_right, norm_smul, Real.norm_of_nonneg ht0.le, mul_pow] at hsq
             linarith
-          have hden : ‖x + t • v‖ + L ≠ 0 := (add_pos_of_nonneg_of_pos (norm_nonneg _) hL).ne'
+          have hden : ‖x + t • v‖ + L ≠ 0 :=
+            (add_pos_of_nonneg_of_pos (norm_nonneg _) hL).ne'
           rw [div_eq_div_iff ht0.ne' hden]; linarith
-        have hlim0 : Tendsto (fun t : ℝ ↦ (2 * ⟪x, v⟫ + t * ‖v‖ ^ 2) / (‖x + t • v‖ + L))
+        have hlim0 :
+            Tendsto (fun t : ℝ ↦ (2 * ⟪x, v⟫ + t * ‖v‖ ^ 2) / (‖x + t • v‖ + L))
             (𝓝[>] 0) (𝓝 ((2 * ⟪x, v⟫ + 0 * ‖v‖ ^ 2) / (L + L))) :=
           (tendsto_const_nhds.add ((tendsto_id.mono_left nhdsWithin_le_nhds).mul_const _)).div
             (hnx.add tendsto_const_nhds) (by linarith)
@@ -905,17 +969,20 @@ theorem hasRightDirDerivAt_projClosedBall {L : ℝ} (hL : 0 < L) (x : H) :
           (𝓝 (⟪x, v⟫ / L ^ 2)) := by
         have h1 := hquot.div hnx hL.ne'
         have heq : ∀ᶠ t : ℝ in 𝓝[>] 0,
-            (1 - L / ‖x + t • v‖) / t = ((‖x + t • v‖ - L) / t) / ‖x + t • v‖ := by
+            (1 - L / ‖x + t • v‖) / t =
+              ((‖x + t • v‖ - L) / t) / ‖x + t • v‖ := by
           filter_upwards [hnx.eventually (Ioi_mem_nhds (half_lt_self hL))] with t ht
           field_simp [((half_pos hL).trans ht).ne']
         refine (h1.congr' (heq.mono fun _ h ↦ h.symm)).trans ?_
         rw [div_div, ← sq]
       have h2 : Tendsto (fun t : ℝ ↦ L / ‖x + t • v‖ - 1) (𝓝[>] 0) (𝓝 0) := by
-        have hsub : Tendsto (fun t : ℝ ↦ L / ‖x + t • v‖ - (1 : ℝ)) (𝓝[>] 0) (𝓝 (L / L - 1)) :=
+        have hsub : Tendsto (fun t : ℝ ↦ L / ‖x + t • v‖ - (1 : ℝ)) (𝓝[>] 0)
+            (𝓝 (L / L - 1)) :=
           (tendsto_const_nhds.div hnx hL.ne').sub tendsto_const_nhds
         rwa [div_self hL.ne', sub_self] at hsub
       have hlim : Tendsto (fun t : ℝ ↦
-          v - ((1 - L / ‖x + t • v‖) / t) • x + (L / ‖x + t • v‖ - 1) • v) (𝓝[>] 0)
+          v - ((1 - L / ‖x + t • v‖) / t) • x +
+            (L / ‖x + t • v‖ - 1) • v) (𝓝[>] 0)
           (𝓝 (v - (⟪x, v⟫ / L ^ 2) • x)) := by
         simpa using (tendsto_const_nhds.sub (hcoeff.smul_const x)).add (h2.smul_const v)
       refine hlim.congr' ?_
@@ -938,28 +1005,37 @@ theorem hasRightDirDerivAt_projClosedBall {L : ℝ} (hL : 0 < L) (x : H) :
         rw [TauCeti.projClosedBall_of_norm_sub_le hle0, TauCeti.projClosedBall_of_norm_sub_le hle1]
         simp [hx, div_self hL.ne']
   · have hx0 : 0 < ‖x‖ := hL.trans hx
-    let A : H →L[ℝ] H := (L / ‖x‖) • (ContinuousLinearMap.id ℝ H - (1 / ‖x‖ ^ 2) • rankOneCLM x x)
+    let A : H →L[ℝ] H :=
+      (L / ‖x‖) • (ContinuousLinearMap.id ℝ H - (1 / ‖x‖ ^ 2) • rankOneCLM x x)
     refine ⟨A, fun v ↦ ?_⟩
-    have hgt : ∀ᶠ t : ℝ in 𝓝[>] 0, L < ‖x + t • v‖ := (hline v).eventually (Ioi_mem_nhds hx)
+    have hgt : ∀ᶠ t : ℝ in 𝓝[>] 0, L < ‖x + t • v‖ :=
+      (hline v).eventually (Ioi_mem_nhds hx)
     have hlim : Tendsto (fun t : ℝ ↦ (L / ‖x + t • v‖) • v -
         ((L / ‖x + t • v‖ - L / ‖x‖) / t) • (-x)) (𝓝[>] 0) (𝓝 (A v)) := by
-      have hquot : Tendsto (fun t : ℝ ↦ (‖x + t • v‖ - ‖x‖) / t) (𝓝[>] 0) (𝓝 (⟪x, v⟫ / ‖x‖)) := by
+      have hquot : Tendsto (fun t : ℝ ↦ (‖x + t • v‖ - ‖x‖) / t) (𝓝[>] 0)
+          (𝓝 (⟪x, v⟫ / ‖x‖)) := by
         have heq : ∀ᶠ t : ℝ in 𝓝[>] 0, (‖x + t • v‖ - ‖x‖) / t =
             (2 * ⟪x, v⟫ + t * ‖v‖ ^ 2) / (‖x + t • v‖ + ‖x‖) := by
           filter_upwards [self_mem_nhdsWithin] with t (ht0 : 0 < t)
           have hsq := norm_add_sq_real x (t • v)
           rw [real_inner_smul_right, norm_smul, Real.norm_of_nonneg ht0.le, mul_pow] at hsq
-          have hden : ‖x + t • v‖ + ‖x‖ ≠ 0 := (add_pos_of_nonneg_of_pos (norm_nonneg _) hx0).ne'
+          have hden : ‖x + t • v‖ + ‖x‖ ≠ 0 :=
+            (add_pos_of_nonneg_of_pos (norm_nonneg _) hx0).ne'
           rw [div_eq_div_iff ht0.ne' hden]; linarith
-        have hlim0 : Tendsto (fun t : ℝ ↦ (2 * ⟪x, v⟫ + t * ‖v‖ ^ 2) / (‖x + t • v‖ + ‖x‖))
+        have hlim0 : Tendsto
+            (fun t : ℝ ↦ (2 * ⟪x, v⟫ + t * ‖v‖ ^ 2) / (‖x + t • v‖ + ‖x‖))
             (𝓝[>] 0) (𝓝 ((2 * ⟪x, v⟫ + 0 * ‖v‖ ^ 2) / (‖x‖ + ‖x‖))) :=
           ((tendsto_const_nhds.add ((tendsto_id.mono_left nhdsWithin_le_nhds).mul_const
-            (‖v‖ ^ 2))).div ((hline v).add tendsto_const_nhds) (by linarith : ‖x‖ + ‖x‖ ≠ 0))
+            (‖v‖ ^ 2))).div ((hline v).add tendsto_const_nhds)
+              (by linarith : ‖x‖ + ‖x‖ ≠ 0))
         refine (hlim0.congr' (heq.mono fun _ h ↦ h.symm)).trans ?_
-        rw [zero_mul, add_zero, show (2 * ⟪x, v⟫) / (‖x‖ + ‖x‖) = ⟪x, v⟫ / ‖x‖ by ring]
+        rw [zero_mul, add_zero,
+          show (2 * ⟪x, v⟫) / (‖x‖ + ‖x‖) = ⟪x, v⟫ / ‖x‖ by ring]
       have hcoeff : Tendsto (fun t : ℝ ↦ (L / ‖x + t • v‖ - L / ‖x‖) / t) (𝓝[>] 0)
           (𝓝 (-(L * ⟪x, v⟫ / ‖x‖ ^ 3))) := by
-        have h1 : Tendsto (fun t : ℝ ↦ -(L * ((‖x + t • v‖ - ‖x‖) / t) / (‖x‖ * ‖x + t • v‖)))
+        have h1 : Tendsto
+            (fun t : ℝ ↦
+              -(L * ((‖x + t • v‖ - ‖x‖) / t) / (‖x‖ * ‖x + t • v‖)))
             (𝓝[>] 0) (𝓝 (-(L * (⟪x, v⟫ / ‖x‖) / (‖x‖ * ‖x‖)))) :=
           ((tendsto_const_nhds.mul hquot).div (tendsto_const_nhds.mul (hline v))
             (mul_pos hx0 hx0).ne').neg
@@ -968,7 +1044,8 @@ theorem hasRightDirDerivAt_projClosedBall {L : ℝ} (hL : 0 < L) (x : H) :
           filter_upwards [self_mem_nhdsWithin, hgt] with t (ht0 : 0 < t) ht
           field_simp [ht0.ne', hx0.ne', (hL.trans ht).ne']; ring
         refine (h1.congr' (heq.mono fun _ h ↦ h.symm)).trans ?_
-        have hc : -(L * (⟪x, v⟫ / ‖x‖) / (‖x‖ * ‖x‖)) = -(L * ⟪x, v⟫ / ‖x‖ ^ 3) := by
+        have hc : -(L * (⟪x, v⟫ / ‖x‖) / (‖x‖ * ‖x‖)) =
+            -(L * ⟪x, v⟫ / ‖x‖ ^ 3) := by
           field_simp [hx0.ne']
         rw [hc]
       have hcomb := (((tendsto_const_nhds (x := L)).div (hline v) hx0.ne').smul_const v).sub
@@ -989,8 +1066,11 @@ theorem hasRightDirDerivAt_projClosedBall {L : ℝ} (hL : 0 < L) (x : H) :
         (L / ‖x + t • v‖) • (t • v) + (L / ‖x + t • v‖ - L / ‖x‖) • x := by
       rw [smul_add, sub_smul]; abel
     rw [h1, smul_add, smul_smul, smul_smul, smul_smul]
-    have hc1 : t⁻¹ * (L / ‖x + t • v‖) * t = L / ‖x + t • v‖ := by field_simp [ht0.ne']
-    have hc2 : t⁻¹ * (L / ‖x + t • v‖ - L / ‖x‖) = (L / ‖x + t • v‖ - L / ‖x‖) / t := by ring
+    have hc1 : t⁻¹ * (L / ‖x + t • v‖) * t = L / ‖x + t • v‖ := by
+      field_simp [ht0.ne']
+    have hc2 : t⁻¹ * (L / ‖x + t • v‖ - L / ‖x‖) =
+        (L / ‖x + t • v‖ - L / ‖x‖) / t := by
+      ring
     rw [hc1, hc2, smul_neg, sub_neg_eq_add]
 
 /-- Strong semismoothness of `TauCeti.projClosedBall 0 L` (`L > 0`) wrt
@@ -1000,7 +1080,8 @@ theorem isStronglySemismoothWrtAt_projClosedBall [FiniteDimensional ℝ H] {L : 
     IsStronglySemismoothWrtAt (TauCeti.projClosedBall 0 L) (projClosedBallJacobian L) x := by
   refine ⟨⟨1, univ, univ_mem, LipschitzWith.lipschitzOnWith
       (LipschitzWith.of_dist_le_mul fun y z ↦ by
-        simpa [dist_eq_norm] using TauCeti.norm_projClosedBall_sub_projClosedBall_le 0 hL.le y z)⟩,
+        simpa [dist_eq_norm] using
+          TauCeti.norm_projClosedBall_sub_projClosedBall_le 0 hL.le y z)⟩,
     isCompactUSCAt_projClosedBallJacobian hL x, hasRightDirDerivAt_projClosedBall hL x, ?_⟩
   have hshift : Tendsto (fun h : H ↦ ‖x + h‖) (𝓝 (0 : H)) (𝓝 ‖x‖) := by
     simpa using ((continuous_const.add continuous_id).norm).tendsto (0 : H)
@@ -1050,7 +1131,8 @@ theorem isStronglySemismoothWrtAt_projClosedBall [FiniteDimensional ℝ H] {L : 
             field_simp [hL.ne']
         _ ≤ 1 * (1 / (2 * L)) * ‖h‖ ^ 2 := by gcongr; exact ht.2
         _ = (1 / (2 * L)) * ‖h‖ ^ 2 := by rw [one_mul]
-        _ ≤ max (1 / (2 * L)) (7 * L / (L / 2) ^ 2) * ‖h‖ ^ 2 := by gcongr; exact le_max_left _ _
+        _ ≤ max (1 / (2 * L)) (7 * L / (L / 2) ^ 2) * ‖h‖ ^ 2 := by
+            gcongr; exact le_max_left _ _
     · rw [mem_singleton_iff.1 hM]
       have hgt : L < ‖x + h‖ := lt_of_le_of_ne (not_lt.1 hlt) (Ne.symm heq)
       rw [TauCeti.projClosedBall_of_lt_norm_sub (by simpa using hgt),
@@ -1059,7 +1141,8 @@ theorem isStronglySemismoothWrtAt_projClosedBall [FiniteDimensional ℝ H] {L : 
       have hdiff : (L / ‖x + h‖) • (x + h) - x -
           ((L / ‖x + h‖) • (ContinuousLinearMap.id ℝ H -
             (1 / ‖x + h‖ ^ 2) • rankOneCLM (x + h) (x + h))) h =
-          ((L / ‖x + h‖ - L / ‖x‖) • (x + h) - (-(L / ‖x + h‖ ^ 3) * ⟪x + h, h⟫) • (x + h)) +
+          ((L / ‖x + h‖ - L / ‖x‖) • (x + h) -
+            (-(L / ‖x + h‖ ^ 3) * ⟪x + h, h⟫) • (x + h)) +
           (L / ‖x‖ - L / ‖x + h‖) • h := by
         simp only [smul_apply, sub_apply, ContinuousLinearMap.id_apply,
           rankOneCLM_apply, hx, div_self hL.ne']
@@ -1068,13 +1151,15 @@ theorem isStronglySemismoothWrtAt_projClosedBall [FiniteDimensional ℝ H] {L : 
             (L / ‖x + h‖ ^ 3) * ⟪x + h, h⟫ := by ring
         rw [hc, neg_mul, neg_smul, sub_neg_eq_add, sub_smul, sub_smul, one_smul]; module
       rw [hdiff]
-      calc ‖((L / ‖x + h‖ - L / ‖x‖) • (x + h) - (-(L / ‖x + h‖ ^ 3) * ⟪x + h, h⟫) • (x + h)) +
+      calc ‖((L / ‖x + h‖ - L / ‖x‖) • (x + h) -
+                (-(L / ‖x + h‖ ^ 3) * ⟪x + h, h⟫) • (x + h)) +
               (L / ‖x‖ - L / ‖x + h‖) • h‖
           ≤ (6 * L / (L / 2) ^ 2) * ‖h‖ ^ 2 + (L / (L / 2) ^ 2) * ‖h‖ ^ 2 :=
               (norm_add_le _ _).trans (add_le_add (projClosedBall_quad_bnd hL hx.ge hh)
                 (hrem_bnd x h hx.ge hgt))
         _ = (7 * L / (L / 2) ^ 2) * ‖h‖ ^ 2 := by ring
-        _ ≤ max (1 / (2 * L)) (7 * L / (L / 2) ^ 2) * ‖h‖ ^ 2 := by gcongr; exact le_max_right _ _
+        _ ≤ max (1 / (2 * L)) (7 * L / (L / 2) ^ 2) * ‖h‖ ^ 2 := by
+            gcongr; exact le_max_right _ _
   · refine ⟨7 * L / (L / 2) ^ 2, by positivity,
       (hshift.eventually (Ioi_mem_nhds hx)).mono fun h hh M hM ↦ ?_⟩
     dsimp only [projClosedBallJacobian] at hM
@@ -1085,7 +1170,8 @@ theorem isStronglySemismoothWrtAt_projClosedBall [FiniteDimensional ℝ H] {L : 
     have hdiff : (L / ‖x + h‖) • (x + h) - (L / ‖x‖) • x -
         ((L / ‖x + h‖) • (ContinuousLinearMap.id ℝ H -
           (1 / ‖x + h‖ ^ 2) • rankOneCLM (x + h) (x + h))) h =
-        ((L / ‖x + h‖ - L / ‖x‖) • (x + h) - (-(L / ‖x + h‖ ^ 3) * ⟪x + h, h⟫) • (x + h)) +
+        ((L / ‖x + h‖ - L / ‖x‖) • (x + h) -
+          (-(L / ‖x + h‖ ^ 3) * ⟪x + h, h⟫) • (x + h)) +
         (L / ‖x‖ - L / ‖x + h‖) • h := by
       simp only [smul_apply, sub_apply, ContinuousLinearMap.id_apply, rankOneCLM_apply]
       rw [smul_sub, smul_smul, smul_smul]
@@ -1093,7 +1179,8 @@ theorem isStronglySemismoothWrtAt_projClosedBall [FiniteDimensional ℝ H] {L : 
           (L / ‖x + h‖ ^ 3) * ⟪x + h, h⟫ := by ring
       rw [hc, neg_mul, neg_smul, sub_neg_eq_add, sub_smul, sub_smul]; module
     rw [hdiff]
-    calc ‖((L / ‖x + h‖ - L / ‖x‖) • (x + h) - (-(L / ‖x + h‖ ^ 3) * ⟪x + h, h⟫) • (x + h)) +
+    calc ‖((L / ‖x + h‖ - L / ‖x‖) • (x + h) -
+              (-(L / ‖x + h‖ ^ 3) * ⟪x + h, h⟫) • (x + h)) +
             (L / ‖x‖ - L / ‖x + h‖) • h‖
         ≤ (6 * L / (L / 2) ^ 2) * ‖h‖ ^ 2 + (L / (L / 2) ^ 2) * ‖h‖ ^ 2 :=
             (norm_add_le _ _).trans (add_le_add

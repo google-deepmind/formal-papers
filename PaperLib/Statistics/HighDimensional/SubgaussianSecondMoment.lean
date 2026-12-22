@@ -24,8 +24,8 @@ random vectors whose unit-sphere projections have bounded $\psi_2$-Orlicz norm:
 3. **Sample second-moment concentration**: $(1/4)$-net discretization of the unit sphere and
    the $\psi_1$-Orlicz Bernstein inequality yield non-asymptotic spectral-norm tail bounds for
    $\hat{\Sigma} - \bar{\Sigma}$ and $\hat{\Sigma}$, plus uniform quadratic-form bounds.
-4. **Constructive witnesses**: an isotropic two-dimensional Rademacher vector and a four-point
-   sharpness family showing necessity of the $K^2$ scale factor.
+4. **Constructive witnesses**: a four-point sharpness family showing necessity of the $K^2$ scale
+   factor (alongside a private 2D Rademacher witness).
 
 ## Main declarations
 
@@ -44,8 +44,13 @@ random vectors whose unit-sphere projections have bounded $\psi_2$-Orlicz norm:
   `ProbabilityTheory.exists_subgaussian_sampleSecondMoment_spectralNorm_le`,
   `ProbabilityTheory.subgaussian_sampleSecondMoment_quadForm_prob_ge`,
   `ProbabilityTheory.exists_subgaussian_sampleSecondMoment_quadForm_le`.
-* `ProbabilityTheory.rademacher_fin_two_secondMomentMatrix_witness`,
-  `ProbabilityTheory.exists_sharpness_subgaussian_sampleSecondMoment_deviation`.
+* `ProbabilityTheory.exists_sharpness_subgaussian_sampleSecondMoment_deviation`.
+
+## References
+
+* Mohammad Hossein Amani, Simone Bombari, Marco Mondelli, Rattana Pukdee, Stefano Rini, *Sharp
+  asymptotics on the compression of two-layer neural networks*, arXiv:2205.08199 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -450,7 +455,7 @@ theorem subgaussian_sampleSecondMoment_deviation_tail {μ : Measure Ω} [IsProba
           exact mul_le_mul hN_card9 hN_card9 (Nat.cast_nonneg _) (by positivity)
       _ = 2 * Real.exp (-s) := by
           rw [show (81 : ℝ) ^ d = Real.exp ((d : ℕ) * Real.log 81) by
-            rw [Real.exp_nat_mul, Real.exp_log (by norm_num : (0 : ℝ) < 81)],
+            rw [exp_natCast_mul, Real.exp_log (by norm_num : (0 : ℝ) < 81)],
             mul_left_comm, ← Real.exp_add]
           congr 2; dsimp only [x]; ring
 
@@ -651,7 +656,7 @@ private lemma integral_unifBoolProd {E : Type*} [NormedAddCommGroup E] [NormedSp
 measure, $X(\omega_1, \omega_2) = (\pm 1, \pm 1)$ is non-constant, centered, satisfies
 $\|\langle u, X \rangle\|_{\psi_2} \le K = \sqrt{2 / \log 2}$, and has identity second-moment
 matrix with $\|\mathbb{E}[X X^\top]\|_{\mathrm{op}} = 1 \le (\log 2)\,K^2$. -/
-theorem rademacher_fin_two_secondMomentMatrix_witness :
+private theorem rademacher_fin_two_secondMomentMatrix_witness :
     ∃ (μ : Measure (Bool × Bool)) (_ : IsProbabilityMeasure μ)
       (X : Bool × Bool → EuclideanSpace ℝ (Fin 2)),
       let K : ℝ := Real.sqrt 2 / Real.sqrt (Real.log 2)

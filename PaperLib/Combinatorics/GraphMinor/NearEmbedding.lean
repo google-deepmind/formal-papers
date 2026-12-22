@@ -92,7 +92,7 @@ theorem exists_nontrivial_hasAdhesionLe_and_not :
 `G.induce (X t)` by making every adhesion `X t ∩ X s` (for `T.Adj t s`) into a clique. -/
 def torso (G : SimpleGraph V) (T : SimpleGraph I) (X : I → Set V) (t : I) :
     SimpleGraph (X t) where
-  Adj u v := u ≠ v ∧ (G.Adj u.1 v.1 ∨ ∃ s : I, T.Adj t s ∧ u.1 ∈ X s ∧ v.1 ∈ X s)
+  Adj u v := u ≠ v ∧ (G.Adj u.val v.val ∨ ∃ s : I, T.Adj t s ∧ u.val ∈ X s ∧ v.val ∈ X s)
   symm := ⟨fun _ _ ⟨hne, h⟩ ↦ ⟨hne.symm,
     h.imp SimpleGraph.Adj.symm fun ⟨s, hadj, hu, hv⟩ ↦ ⟨s, hadj, hv, hu⟩⟩⟩
   loopless := ⟨fun _ ⟨hne, _⟩ ↦ hne rfl⟩
@@ -101,7 +101,7 @@ def torso (G : SimpleGraph V) (T : SimpleGraph I) (X : I → Set V) (t : I) :
 lemma torso_def (G : SimpleGraph V) (T : SimpleGraph I) (X : I → Set V) (t : I) :
     G.torso T X t =
       { Adj := fun u v ↦
-          u ≠ v ∧ (G.Adj u.1 v.1 ∨ ∃ s : I, T.Adj t s ∧ u.1 ∈ X s ∧ v.1 ∈ X s)
+          u ≠ v ∧ (G.Adj u.val v.val ∨ ∃ s : I, T.Adj t s ∧ u.val ∈ X s ∧ v.val ∈ X s)
         symm := (G.torso T X t).symm
         loopless := (G.torso T X t).loopless } := rfl
 
@@ -111,7 +111,7 @@ in `G.torso T X t` if and only if they are adjacent in `G` or lie in a common ne
 @[simp, grind =]
 lemma torso_adj_iff {G : SimpleGraph V} {T : SimpleGraph I} {X : I → Set V} {t : I} {u v : X t} :
     (G.torso T X t).Adj u v ↔
-      u ≠ v ∧ (G.Adj u.1 v.1 ∨ ∃ s : I, T.Adj t s ∧ u.1 ∈ X s ∧ v.1 ∈ X s) :=
+      u ≠ v ∧ (G.Adj u.val v.val ∨ ∃ s : I, T.Adj t s ∧ u.val ∈ X s ∧ v.val ∈ X s) :=
   Iff.rfl
 
 /-- The induced subgraph `G.induce (X t)` is a spanning subgraph of the torso `G.torso T X t`. -/
@@ -127,7 +127,7 @@ theorem torso_mono {G₁ G₂ : SimpleGraph V} (hle : G₁ ≤ G₂) (T : Simple
 /-- For every neighbor `s` of `t` in `T`, the adhesion `{u : X t | u.1 ∈ X s}` is a clique in
 `G.torso T X t`. -/
 theorem isClique_torso_of_adj (G : SimpleGraph V) {T : SimpleGraph I} (X : I → Set V) {t s : I}
-    (hadj : T.Adj t s) : (G.torso T X t).IsClique {u : X t | u.1 ∈ X s} :=
+    (hadj : T.Adj t s) : (G.torso T X t).IsClique {u : X t | u.val ∈ X s} :=
   fun _ hu _ hv hne ↦ ⟨hne, .inr ⟨s, hadj, hu, hv⟩⟩
 
 /-- On the trivial one-bag tree decomposition `(⊥ : SimpleGraph (Fin 1), fun _ ↦ Set.univ)`, the
@@ -142,7 +142,7 @@ def torsoTrivialIso (G : SimpleGraph V) :
 /-- Forward evaluation of `SimpleGraph.torsoTrivialIso`. -/
 @[simp, grind =]
 lemma torsoTrivialIso_apply (G : SimpleGraph V) (u : (Set.univ : Set V)) :
-    G.torsoTrivialIso u = u.1 := rfl
+    G.torsoTrivialIso u = u.val := rfl
 
 /-- Inverse evaluation of `SimpleGraph.torsoTrivialIso`. -/
 @[simp, grind =]
@@ -217,8 +217,8 @@ def triangleSphere : SurfaceModel.{0, 0, 0} :=
       rw [C.hasSurfaceLink_iff]
       refine ⟨inferInstance, ?_, .inl fun e _ ↦ ?_⟩
       · have step {x : Fin 3} {a b : (C.vertexLink x).V} (k : Fin 3)
-            (hc : C.graph.src (C.side true k) = x) (ha : a.1 = C.side true k)
-            (hb : b.1 = C.graph.rev (C.side true ((finRotate 3).symm k))) :
+            (hc : C.graph.src (C.side true k) = x) (ha : a.val = C.side true k)
+            (hb : b.val = C.graph.rev (C.side true ((finRotate 3).symm k))) :
             Nonempty ((C.vertexLink x).Path a b) :=
           C.nonempty_vertexLink_path
             ⟨⟨true, k⟩, (C.src_outgoing ⟨true, k⟩).symm.trans
@@ -306,10 +306,10 @@ def tetrahedronSphere : SurfaceModel.{0, 0, 0} :=
   let Γ : SerreGraph.{0, 0} :=
     { V := Fin 4
       E := {p : Fin 4 × Fin 4 // p.1 ≠ p.2}
-      src := fun e ↦ e.1.1
-      rev := fun e ↦ ⟨(e.1.2, e.1.1), e.2.symm⟩
+      src := fun e ↦ e.val.1
+      rev := fun e ↦ ⟨(e.val.2, e.val.1), e.property.symm⟩
       rev_rev := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
-      rev_ne := fun ⟨⟨_, _⟩, hne⟩ h ↦ hne (congrArg (fun x ↦ x.1.1) h).symm }
+      rev_ne := fun ⟨⟨_, _⟩, hne⟩ h ↦ hne (congrArg (fun x ↦ x.val.1) h).symm }
   let C : PolygonalComplex.{0, 0, 0} :=
     { graph := Γ
       Face := Fin 4
@@ -338,8 +338,8 @@ def tetrahedronSphere : SurfaceModel.{0, 0, 0} :=
       rw [C.hasSurfaceLink_iff]
       refine ⟨inferInstance, ?_, .inl fun e _ ↦ ?_⟩
       · have step {x : Fin 4} {a b : (C.vertexLink x).V} (f : Fin 4) (k : Fin 3)
-            (hc : C.graph.src (C.side f k) = x) (ha : a.1 = C.side f k)
-            (hb : b.1 = C.graph.rev (C.side f ((finRotate 3).symm k))) :
+            (hc : C.graph.src (C.side f k) = x) (ha : a.val = C.side f k)
+            (hb : b.val = C.graph.rev (C.side f ((finRotate 3).symm k))) :
             Nonempty ((C.vertexLink x).Path a b) :=
           C.nonempty_vertexLink_path
             ⟨⟨f, k⟩, (C.src_outgoing ⟨f, k⟩).symm.trans
@@ -543,7 +543,7 @@ private lemma ncard_edgeSet_le_natCard_geomEdge {G : SimpleGraph V}
       ∃ e : S.graph.E, S.graph.src e = ι u ∧ S.graph.tgt e = ι v) :
     G.edgeSet.ncard ≤ Nat.card S.graph.GeomEdge := by
   classical
-  have hex : ∀ x : G.edgeSet, ∃ u v : V, s(u, v) = x.1 ∧
+  have hex : ∀ x : G.edgeSet, ∃ u v : V, s(u, v) = x.val ∧
       ∃ e : S.graph.E, S.graph.src e = ι u ∧ S.graph.tgt e = ι v := by
     rintro ⟨x, hx⟩; induction x using Sym2.ind with
     | _ u v =>
@@ -733,7 +733,7 @@ private lemma Iso.isNearlyEmbeddable_imp {G : SimpleGraph V} {H : SimpleGraph W}
   have hmem_img {s : Set V} {w : W} (hw : w ∈ e '' s) : e.symm w ∈ s := by
     obtain ⟨v, hv, rfl⟩ := hw; simpa using hv
   let ι' : (e '' V₀ : Set W) ↪ S.graph.V :=
-    { toFun := fun w ↦ ι ⟨e.symm w.1, hmem_img w.2⟩
+    { toFun := fun w ↦ ι ⟨e.symm w.val, hmem_img w.property⟩
       inj' := fun w₁ w₂ heq ↦
         Subtype.ext (e.symm.injective (congrArg Subtype.val (ι.injective heq))) }
   refine ⟨e '' A, e '' V₀, p, fun i ↦ e '' Wf i, S, ι', f, hAfin.image e,
@@ -759,10 +759,10 @@ private lemma Iso.isNearlyEmbeddable_imp {G : SimpleGraph V} {H : SimpleGraph W}
         ⟨e.symm v, hvi, e.apply_symm_apply v⟩⟩))
   · obtain ⟨Y, ⟨hPD, hbags⟩, hbd₁, hbd₂⟩ := hvort i
     let ei : Wf i ≃ (e '' Wf i : Set W) :=
-      { toFun := fun x ↦ ⟨e x.1, x.1, x.2, rfl⟩
-        invFun := fun y ↦ ⟨e.symm y.1, hmem_img y.2⟩
-        left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) }
+      { toFun := fun x ↦ ⟨e x.val, x.val, x.property, rfl⟩
+        invFun := fun y ↦ ⟨e.symm y.val, hmem_img y.property⟩
+        left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+        right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) }
     refine ⟨fun j ↦ ei '' Y j, ⟨⟨hPD.one_le, ?_, ?_, ?_⟩, fun j ↦
       ⟨(hbags j).1.image ei,
         (Set.ncard_image_of_injective _ ei.injective).symm ▸ (hbags j).2⟩⟩,
@@ -802,7 +802,7 @@ the apex set `A`). -/
 theorem isNearlyEmbeddable_of_natCard_le [Finite V] (G : SimpleGraph V) {k : ℕ}
     (hk : Nat.card V ≤ k) : G.IsNearlyEmbeddable k :=
   ⟨Set.univ, ∅, 0, Fin.elim0, TauCeti.SurfaceModel.triangleSphere,
-    ⟨fun x ↦ x.2.elim, fun x ↦ x.2.elim⟩, ⟨Fin.elim0, fun i ↦ Fin.elim0 i⟩,
+    ⟨fun x ↦ x.property.elim, fun x ↦ x.property.elim⟩, ⟨Fin.elim0, fun i ↦ Fin.elim0 i⟩,
     Set.finite_univ, by rwa [Set.ncard_univ], Nat.zero_le k, Set.disjoint_empty _,
     fun i ↦ Fin.elim0 i, fun i ↦ Fin.elim0 i, by simp,
     TauCeti.SurfaceModel.isClosed_triangleSphere, by simp, fun _ ↦ by simp, by simp,
@@ -860,16 +860,16 @@ theorem IsNearlyEmbeddable.natCard_le_of_eq_top {G : SimpleGraph V} {k : ℕ}
   have hU_edge :
       (U.ncard : ℤ) * ((U.ncard : ℤ) - 1) ≤ 2 * (Nat.card S.graph.GeomEdge : ℤ) := by
     let ιU : U ↪ S.graph.V :=
-      ⟨fun u ↦ ι ⟨u.1, u.2.1⟩, fun _ _ heq ↦
+      ⟨fun u ↦ ι ⟨u.val, u.property.1⟩, fun _ _ heq ↦
         Subtype.ext (congrArg (Subtype.val : V₀ → V) (ι.injective heq))⟩
     have hadjU : ∀ ⦃u v : U⦄, (⊤ : SimpleGraph U).Adj u v →
         ∃ e : S.graph.E, S.graph.src e = ιU u ∧ S.graph.tgt e = ιU v := fun u v huv ↦ by
-      have hGuv : G.Adj u.1 v.1 := htop ▸ Subtype.coe_ne_coe.mpr huv
+      have hGuv : G.Adj u.val v.val := htop ▸ Subtype.coe_ne_coe.mpr huv
       rcases hadj hGuv with huA | hvA | ⟨_, _, e, hsrc, htgt⟩ | ⟨i, hui, -⟩
-      · exact (Set.disjoint_left.mp hAV huA u.2.1).elim
-      · exact (Set.disjoint_left.mp hAV hvA v.2.1).elim
+      · exact (Set.disjoint_left.mp hAV huA u.property.1).elim
+      · exact (Set.disjoint_left.mp hAV hvA v.property.1).elim
       · exact ⟨e, hsrc, htgt⟩
-      · exact (u.2.2 (Set.mem_iUnion.mpr ⟨i, hui⟩)).elim
+      · exact (u.property.2 (Set.mem_iUnion.mpr ⟨i, hui⟩)).elim
     have hE := ncard_edgeSet_le_natCard_geomEdge ιU hadjU
     have htopE := two_mul_ncard_edgeSet_top (V := U)
     rw [Nat.card_coe_set_eq] at htopE
@@ -991,10 +991,10 @@ private lemma Iso.hasMinorStructure_imp {G : SimpleGraph V} {H : SimpleGraph W} 
     rw [hinter, Set.ncard_image_of_injective _ e.injective]
     exact ⟨(hAdh hst).1.image e, (hAdh hst).2⟩
   · let et : G.torso T X t ≃g H.torso T X' t :=
-      { toFun := fun u ↦ ⟨e u.1, u.1, u.2, rfl⟩
-        invFun := fun w ↦ ⟨e.symm w.1, hmem_img w.2⟩
-        left_inv := fun u ↦ Subtype.ext (e.symm_apply_apply u.1)
-        right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w.1)
+      { toFun := fun u ↦ ⟨e u.val, u.val, u.property, rfl⟩
+        invFun := fun w ↦ ⟨e.symm w.val, hmem_img w.property⟩
+        left_inv := fun u ↦ Subtype.ext (e.symm_apply_apply u.val)
+        right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w.val)
         map_rel_iff' := fun {u v} ↦ by
           simp only [torso_adj_iff, ne_eq, X', Set.mem_image]
           refine and_congr ?_ (or_congr e.map_adj_iff (exists_congr fun s ↦
@@ -1002,9 +1002,9 @@ private lemma Iso.hasMinorStructure_imp {G : SimpleGraph V} {H : SimpleGraph W} 
           · exact ⟨fun h heq ↦ h (Subtype.ext (congrArg e (congrArg Subtype.val heq))),
               fun h heq ↦ h (Subtype.ext (e.injective (congrArg Subtype.val heq)))⟩
           · exact ⟨fun ⟨_, hx, hxe⟩ ↦ e.injective hxe ▸ hx,
-              fun hu ↦ ⟨u.1, hu, rfl⟩⟩
+              fun hu ↦ ⟨u.val, hu, rfl⟩⟩
           · exact ⟨fun ⟨_, hx, hxe⟩ ↦ e.injective hxe ▸ hx,
-              fun hv ↦ ⟨v.1, hv, rfl⟩⟩ }
+              fun hv ↦ ⟨v.val, hv, rfl⟩⟩ }
     exact et.isNearlyEmbeddable_iff.mp (hne t)
 
 /-- Graph isomorphism invariance of `SimpleGraph.HasMinorStructure`. -/

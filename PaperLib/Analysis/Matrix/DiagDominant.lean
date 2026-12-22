@@ -74,6 +74,12 @@ identities:
 ## Formalization notes
 
 None.
+
+## References
+
+* Xuelei Lin, Jiamei Dong, Sean Hon, *A single-sided all-at-once preconditioning for linear
+  system from a non-local evolutionary equation with weakly singular kernels*, arXiv:2404.13974
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -314,15 +320,6 @@ theorem PosDef.sim_inv_mul_eq {A : Matrix ι ι 𝕜} (hA : A.PosDef) (B : Matri
     _ = (S * S⁻¹) * (S⁻¹ * B * S⁻¹) := by simp only [Matrix.mul_assoc]
     _ = S⁻¹ * B * S⁻¹ := by rw [mul_nonsing_inv S hS_det, Matrix.one_mul]
 
-private lemma inv_cfcSqrt_isHermitian (A : Matrix ι ι 𝕜) : ((CFC.sqrt A)⁻¹).IsHermitian := by
-  rw [IsHermitian, conjTranspose_nonsing_inv,
-    (Matrix.nonneg_iff_posSemidef.mp (CFC.sqrt_nonneg A)).isHermitian.eq]
-
-private lemma isHermitian_inv_sqrt_mul_mul_inv_sqrt (A : Matrix ι ι 𝕜) {B : Matrix ι ι 𝕜}
-    (hB : B.IsHermitian) : ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹).IsHermitian := by
-  simpa only [(inv_cfcSqrt_isHermitian A).eq] using
-    isHermitian_conjTranspose_mul_mul (CFC.sqrt A)⁻¹ hB
-
 private lemma spectrum_conj_eq {R : Type*} [CommSemiring R] [Algebra R 𝕜]
     {U : Matrix ι ι 𝕜} (hU : IsUnit U) (X : Matrix ι ι 𝕜) :
     spectrum R (U * X * U⁻¹) = spectrum R X := by
@@ -341,9 +338,7 @@ private lemma spectrum_conj_eq {R : Type*} [CommSemiring R] [Algebra R 𝕜]
           rw [nonsing_inv_mul U hdet, Matrix.mul_one, Matrix.mul_assoc U M N]]
         simp only [Matrix.mul_assoc]
       map_add' := fun M N ↦ by rw [Matrix.mul_add, Matrix.add_mul]
-      commutes' := fun r ↦ by
-        simp only [Algebra.algebraMap_eq_smul_one, Matrix.mul_smul, Matrix.smul_mul,
-          Matrix.mul_one, mul_nonsing_inv U hdet] }
+      map_smul' := fun r M ↦ by rw [mul_smul_comm, smul_mul_assoc] }
   exact AlgEquiv.spectrum_eq e X
 
 /-- **Spectrum invariance under symmetrization of `A⁻¹ * B`**: for `A.PosDef` and any `B`,
@@ -425,7 +420,7 @@ private lemma spectrum_inv_mul_real_mem_of_rayleigh {A B : Matrix ι ι ℝ} (hA
   have hS_unit : IsUnit S := hA.isStrictlyPositive.isUnit_cfcSqrt A
   have hS_det : IsUnit S.det := (isUnit_iff_isUnit_det S).mp hS_unit
   have hS_inv_tr : (S⁻¹)ᵀ = S⁻¹ := by
-    simpa only [conjTranspose_eq_transpose_of_trivial] using (inv_cfcSqrt_isHermitian A).eq
+    simpa only [conjTranspose_eq_transpose_of_trivial] using (isHermitian_inv_sqrt A).eq
   let x : ι → ℝ := S⁻¹ *ᵥ v
   have hx_ne : x ≠ 0 := fun h0 ↦ hv_ne ((mulVec_injective_iff_isUnit.mpr
     (isUnit_nonsing_inv_iff.mpr hS_unit)) (h0.trans (mulVec_zero _).symm))
@@ -828,9 +823,9 @@ private lemma finTwo_l2_opNorm_ge_of_eigenvector (M : Matrix (Fin 2) (Fin 2) ℝ
     (hMx : M.toEuclideanLin x = c • x) :
     open scoped Matrix.Norms.L2Operator in c ≤ ‖M‖ := by
   open scoped Matrix.Norms.L2Operator in
-  have h := M.l2_opNorm_mulVec x
-  have heq : (EuclideanSpace.equiv (Fin 2) ℝ).symm (M *ᵥ x.ofLp) = M.toEuclideanLin x := rfl
-  rw [heq, hMx, norm_smul, Real.norm_of_nonneg hc] at h
+  have h := M.l2_opNorm_mulVec x.ofLp
+  have heq : WithLp.toLp 2 (M *ᵥ x.ofLp) = M.toEuclideanLin x := rfl
+  rw [heq, WithLp.toLp_ofLp, hMx, norm_smul, Real.norm_of_nonneg hc] at h
   exact le_of_mul_le_mul_right h (norm_pos_iff.mpr hx)
 
 private lemma finTwo_psd_diag_sub (M : Matrix (Fin 2) (Fin 2) ℝ)

@@ -41,6 +41,11 @@ spaces: for every bounded linear operator `L : X →L[ℝ] Y`, the composition
   `ProbabilityTheory.IsGaussian.toGammaRadonifyingOp_smul`,
   `ProbabilityTheory.IsGaussian.toGammaRadonifyingOp_compLeft`: exact Gaussian $\gamma$-radonifying
   theorem and algebraic API on arbitrary real Banach spaces.
+
+## References
+
+* Filippo de Feo, *$L^p_μ$-Normed Spaces of Bounded Multilinear Operator*, arXiv:2610.19151
+  (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -582,18 +587,18 @@ private lemma aestronglyMeasurable_dual_iSup_of_hilbertBasis {γ : Measure X} [I
     (b : HilbertBasis ℕ ℝ (CovarianceRKHS γ))
     (g : ℕ → X → ℝ) (hg_ae : ∀ k, g k =ᵐ[γ] (b k : Lp ℝ 2 γ)) (xStar : StrongDual ℝ X) :
     AEStronglyMeasurable[⨆ N : ℕ,
-      MeasurableSpace.comap (fun h (k : Fin N) ↦ g k.1 h) inferInstance] (xStar : X → ℝ) γ := by
+      MeasurableSpace.comap (fun h (k : Fin N) ↦ g k.val h) inferInstance] (xStar : X → ℝ) γ := by
   have hg_mInf : ∀ k : ℕ,
-      Measurable[⨆ N : ℕ, MeasurableSpace.comap (fun h (j : Fin N) ↦ g j.1 h) inferInstance]
+      Measurable[⨆ N : ℕ, MeasurableSpace.comap (fun h (j : Fin N) ↦ g j.val h) inferInstance]
         (g k) := fun k ↦
     ((measurable_pi_apply (⟨k, Nat.lt_succ_self k⟩ : Fin (k + 1))).comp
-      (comap_measurable (fun h (j : Fin (k + 1)) ↦ g j.1 h))).mono
-        (le_iSup (fun N ↦ MeasurableSpace.comap (fun h (j : Fin N) ↦ g j.1 h) inferInstance)
+      (comap_measurable (fun h (j : Fin (k + 1)) ↦ g j.val h))).mono
+        (le_iSup (fun N ↦ MeasurableSpace.comap (fun h (j : Fin N) ↦ g j.val h) inferInstance)
           (k + 1)) le_rfl
   let f : CovarianceRKHS γ := toCovarianceRKHS γ xStar
   let s : ℕ → X → ℝ := fun N h ↦ ∑ k ∈ Finset.range N, ⟪b k, f⟫_ℝ * g k h
   have hs_meas : ∀ N, StronglyMeasurable[⨆ M : ℕ,
-      MeasurableSpace.comap (fun h (k : Fin M) ↦ g k.1 h) inferInstance] (s N) := fun N ↦ by
+      MeasurableSpace.comap (fun h (k : Fin M) ↦ g k.val h) inferInstance] (s N) := fun N ↦ by
     have heq : s N = ∑ k ∈ Finset.range N, (fun h ↦ ⟪b k, f⟫_ℝ * g k h) := by
       ext h; simp [s, Finset.sum_apply]
     rw [heq]
@@ -687,13 +692,13 @@ private lemma aestronglyMeasurable_id_iSup_of_hilbertBasis {γ : Measure X} [IsG
     (b : HilbertBasis ℕ ℝ (CovarianceRKHS γ))
     (g : ℕ → X → ℝ) (hg_ae : ∀ k, g k =ᵐ[γ] (b k : Lp ℝ 2 γ)) :
     AEStronglyMeasurable[⨆ N : ℕ,
-      MeasurableSpace.comap (fun h (k : Fin N) ↦ g k.1 h) inferInstance] (id : X → X) γ := by
+      MeasurableSpace.comap (fun h (k : Fin N) ↦ g k.val h) inferInstance] (id : X → X) γ := by
   obtain ⟨u, hu⟩ := TopologicalSpace.exists_dense_seq X
   choose φ hφ_norm hφ_eq using fun n : ℕ ↦ exists_dual_vector'' ℝ (u n)
   have hnorm_eq : ∀ x : X, ‖x‖ = ⨆ n : ℕ, |φ n x| :=
     norm_eq_iSup_abs_norming_dual hu hφ_norm hφ_eq
   have hrep : ∀ n : ℕ, ∃ ψ : X → ℝ,
-      Measurable[⨆ N : ℕ, MeasurableSpace.comap (fun h (k : Fin N) ↦ g k.1 h) inferInstance] ψ ∧
+      Measurable[⨆ N : ℕ, MeasurableSpace.comap (fun h (k : Fin N) ↦ g k.val h) inferInstance] ψ ∧
         ψ =ᵐ[γ] φ n := fun n ↦
     have hdual := aestronglyMeasurable_dual_iSup_of_hilbertBasis b g hg_ae (φ n)
     ⟨hdual.mk (φ n), hdual.stronglyMeasurable_mk.measurable, hdual.ae_eq_mk.symm⟩
@@ -701,14 +706,14 @@ private lemma aestronglyMeasurable_id_iSup_of_hilbertBasis {γ : Measure X} [IsG
   classical
   let P : ℕ → ℕ → Set X := fun k n ↦ {x | (⨆ m : ℕ, |ψ m x - φ m (u n)|) < ((k + 1 : ℕ) : ℝ)⁻¹}
   have hP_meas : ∀ k n,
-      MeasurableSet[⨆ N : ℕ, MeasurableSpace.comap (fun h (k : Fin N) ↦ g k.1 h) inferInstance]
+      MeasurableSet[⨆ N : ℕ, MeasurableSpace.comap (fun h (k : Fin N) ↦ g k.val h) inferInstance]
         (P k n) := fun k n ↦
     measurableSet_lt (Measurable.iSup fun m ↦
       continuous_abs.measurable.comp ((hψ_meas m).sub measurable_const)) measurable_const
   let approx : ℕ → X → X := fun k x ↦ if h : ∃ n : ℕ, x ∈ P k n then u (Nat.find h) else u 0
   have happrox_meas : ∀ k : ℕ,
       StronglyMeasurable[⨆ N : ℕ,
-        MeasurableSpace.comap (fun h (k : Fin N) ↦ g k.1 h) inferInstance] (approx k) := fun k ↦
+        MeasurableSpace.comap (fun h (k : Fin N) ↦ g k.val h) inferInstance] (approx k) := fun k ↦
     stronglyMeasurable_find_approx _ u (P k) (hP_meas k)
   refine aestronglyMeasurable_sub_of_tendsto_ae (γ := γ) (g := (id : X → X)) happrox_meas ?_
   filter_upwards [ae_all_iff.mpr hψ_ae] with x hx
@@ -845,7 +850,7 @@ private lemma norm_partialRankOne_sub_eq_eLpNorm {Y : Type*}
       ∑ k ∈ Finset.range K,
         TauCeti.GammaRadonifyingOp.rankOne (eℕ k) (L (covarianceRKHSEmb γ (eℕ k)))
     let S : ℕ → X → Y := fun K h ↦
-      ∑ k : Fin K, g k.1 h • L (covarianceRKHSEmb γ (eℕ k.1))
+      ∑ k : Fin K, g k.val h • L (covarianceRKHSEmb γ (eℕ k.val))
     ‖Tseq M - Tseq N‖ = (eLpNorm (S M - S N) 2 γ).toReal := by
   intro Tseq S
   have hTseq_apply : ∀ (K : ℕ) (f : CovarianceRKHS γ),
@@ -861,14 +866,14 @@ private lemma norm_partialRankOne_sub_eq_eLpNorm {Y : Type*}
     rw [h1, sum_apply]; simp [TauCeti.GammaRadonifyingOp.toContinuousLinearMap_rankOne]
   have hS_mem : ∀ K, MemLp (S K) 2 γ := fun K ↦
     memLp_finsetSum Finset.univ fun k _ ↦
-      ((ContinuousLinearMap.id ℝ ℝ).smulRight (L (covarianceRKHSEmb γ (eℕ k.1)))).comp_memLp'
-        ((Lp.memLp (eℕ k.1 : Lp ℝ 2 γ)).ae_eq (hg_ae k.1).symm)
+      ((ContinuousLinearMap.id ℝ ℝ).smulRight (L (covarianceRKHSEmb γ (eℕ k.val)))).comp_memLp'
+        ((Lp.memLp (eℕ k.val : Lp ℝ 2 γ)).ae_eq (hg_ae k.val).symm)
   let d := M - N
-  let eD : Fin d → CovarianceRKHS γ := fun j ↦ eℕ (N + j.1)
+  let eD : Fin d → CovarianceRKHS γ := fun j ↦ eℕ (N + j.val)
   have heD : Orthonormal ℝ eD := by
     rw [orthonormal_iff_ite]; intro i j
     simpa [eD, add_right_inj, Fin.ext_iff] using
-      orthonormal_iff_ite.mp eℕ.orthonormal (N + i.1) (N + j.1)
+      orthonormal_iff_ite.mp eℕ.orthonormal (N + i.val) (N + j.val)
   have hTdiff_clm : ∀ f : CovarianceRKHS γ, (Tseq M - Tseq N).toContinuousLinearMap f =
       ∑ j : Fin d, ⟪eD j, f⟫_ℝ • L (covarianceRKHSEmb γ (eD j)) := fun f ↦ by
     rw [TauCeti.GammaRadonifyingOp.toContinuousLinearMap_sub, sub_apply, hTseq_apply M,
@@ -894,7 +899,7 @@ private lemma norm_partialRankOne_sub_eq_eLpNorm {Y : Type*}
     refine integral_congr_ae ?_
     filter_upwards [ae_all_iff.mpr hg_ae] with h hh
     have hSMN : S M h - S N h =
-        ∑ j : Fin d, g (N + j.1) h • L (covarianceRKHSEmb γ (eD j)) := by
+        ∑ j : Fin d, g (N + j.val) h • L (covarianceRKHSEmb γ (eD j)) := by
       dsimp only [S]
       rw [Fin.sum_univ_eq_sum_range (fun k ↦ g k h • L (covarianceRKHSEmb γ (eℕ k))) M,
         Fin.sum_univ_eq_sum_range (fun k ↦ g k h • L (covarianceRKHSEmb γ (eℕ k))) N,
@@ -904,7 +909,7 @@ private lemma norm_partialRankOne_sub_eq_eLpNorm {Y : Type*}
         (fun j ↦ g (N + j) h • L (covarianceRKHSEmb γ (eℕ (N + j)))) d).symm
     rw [hSMN]
     exact congrArg (fun v : Y ↦ ‖v‖ ^ 2)
-      (Finset.sum_congr rfl fun j _ ↦ by rw [← hh (N + j.1)])
+      (Finset.sum_congr rfl fun j _ ↦ by rw [← hh (N + j.val)])
   exact (sq_eq_sq₀ (norm_nonneg _) ENNReal.toReal_nonneg).mp
     (hdiff_norm.trans (sq_toReal_eLpNorm_two_eq_integral ((hS_mem M).sub (hS_mem N))).symm)
 
@@ -921,23 +926,23 @@ private lemma toGammaRadonifyingOp_secondCountable_infinite {Y : Type*}
       (Lp.aestronglyMeasurable (eℕ k : Lp ℝ 2 γ)).ae_eq_mk.symm⟩
   choose g hg_meas hg_ae using hg_ex
   let ℱ : Filtration ℕ (inferInstance : MeasurableSpace X) :=
-    { seq := fun N ↦ MeasurableSpace.comap (fun h (k : Fin N) ↦ g k.1 h) inferInstance
+    { seq := fun N ↦ MeasurableSpace.comap (fun h (k : Fin N) ↦ g k.val h) inferInstance
       mono' := fun N M hNM ↦ by
         change MeasurableSpace.comap
           ((fun (v : Fin M → ℝ) (k : Fin N) ↦ v (Fin.castLE hNM k)) ∘
-            (fun h (j : Fin M) ↦ g j.1 h)) inferInstance ≤ _
+            (fun h (j : Fin M) ↦ g j.val h)) inferInstance ≤ _
         rw [← MeasurableSpace.comap_comp]
         exact MeasurableSpace.comap_mono
           (Measurable.of_eval fun k ↦ measurable_pi_apply (Fin.castLE hNM k)).comap_le
-      le' := fun N ↦ (Measurable.of_eval fun k : Fin N ↦ hg_meas k.1).comap_le }
+      le' := fun N ↦ (Measurable.of_eval fun k : Fin N ↦ hg_meas k.val).comap_le }
   let S : ℕ → X → Y := fun N h ↦
-    ∑ k : Fin N, g k.1 h • L (covarianceRKHSEmb γ (eℕ k.1))
+    ∑ k : Fin N, g k.val h • L (covarianceRKHSEmb γ (eℕ k.val))
   have hS_cond : ∀ N : ℕ, S N =ᵐ[γ] γ[L | ℱ N] := fun N ↦ by
-    have heN : Orthonormal ℝ (fun k : Fin N ↦ eℕ k.1) := by
+    have heN : Orthonormal ℝ (fun k : Fin N ↦ eℕ k.val) := by
       rw [orthonormal_iff_ite]; intro i j
-      simpa [Fin.ext_iff] using orthonormal_iff_ite.mp eℕ.orthonormal i.1 j.1
-    exact partialSum_ae_eq_condExp hγ0 L (fun k : Fin N ↦ eℕ k.1) heN
-      (fun k : Fin N ↦ g k.1) (fun k ↦ hg_meas k.1) (fun k ↦ hg_ae k.1)
+      simpa [Fin.ext_iff] using orthonormal_iff_ite.mp eℕ.orthonormal i.val j.val
+    exact partialSum_ae_eq_condExp hγ0 L (fun k : Fin N ↦ eℕ k.val) heN
+      (fun k : Fin N ↦ g k.val) (fun k ↦ hg_meas k.val) (fun k ↦ hg_ae k.val)
   have hL_mInf : AEStronglyMeasurable[⨆ N : ℕ, ℱ N] (L : X → Y) γ :=
     L.continuous.comp_aestronglyMeasurable
       (aestronglyMeasurable_id_iSup_of_hilbertBasis eℕ g hg_ae)
@@ -954,8 +959,8 @@ private lemma toGammaRadonifyingOp_secondCountable_infinite {Y : Type*}
       TauCeti.GammaRadonifyingOp.rankOne (eℕ k) (L (covarianceRKHSEmb γ (eℕ k)))
   have hS_mem : ∀ K, MemLp (S K) 2 γ := fun K ↦
     memLp_finsetSum Finset.univ fun k _ ↦
-      ((ContinuousLinearMap.id ℝ ℝ).smulRight (L (covarianceRKHSEmb γ (eℕ k.1)))).comp_memLp'
-        ((Lp.memLp (eℕ k.1 : Lp ℝ 2 γ)).ae_eq (hg_ae k.1).symm)
+      ((ContinuousLinearMap.id ℝ ℝ).smulRight (L (covarianceRKHSEmb γ (eℕ k.val)))).comp_memLp'
+        ((Lp.memLp (eℕ k.val : Lp ℝ 2 γ)).ae_eq (hg_ae k.val).symm)
   have hnorm_eLp : ∀ N M : ℕ, N ≤ M → ‖Tseq M - Tseq N‖ = (eLpNorm (S M - S N) 2 γ).toReal :=
     fun _ _ hNM ↦ norm_partialRankOne_sub_eq_eLpNorm hγ0 L eℕ g hg_ae hNM
   have hLevyReal : Tendsto (fun N ↦ (eLpNorm (S N - (L : X → Y)) 2 γ).toReal) atTop (𝓝 0) := by
@@ -1104,7 +1109,7 @@ private lemma toGammaRadonifyingOp_exists (γ : Measure X) [IsGaussian γ] [γ.I
   have _ : SecondCountableTopology X₀ := UniformSpace.secondCountable_of_separable X₀
   have _ : IsGaussian γ₀ := isGaussian_comap_subtypeVal γ hclosed hnull
   have hemb : MeasurableEmbedding (Subtype.val : X₀ → X) :=
-    MeasurableEmbedding.subtype_coe hclosed.measurableSet
+    MeasurableEmbedding.subtypeVal hclosed.measurableSet
   have hmp : MeasurePreserving (Subtype.val : X₀ → X) γ₀ γ :=
     ⟨hemb.measurable, map_comap_subtypeVal_eq hclosed hnull⟩
   have hγ₀0 : ∫ x : X₀, x ∂γ₀ = 0 := by

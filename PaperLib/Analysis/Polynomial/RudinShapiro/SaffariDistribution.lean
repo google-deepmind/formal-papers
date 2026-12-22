@@ -37,6 +37,11 @@ the eventual measure concentration bound around $|P_k(e^{it})|^2 = 2^k$:
   `Polynomial.eventually_volume_norm_eval_rudinShapiroQ_sq_sub_le`,
   `Polynomial.eventually_volume_addCircle_norm_rudinShapiroP_sq_sub_le`,
   `Polynomial.eventually_volume_addCircle_norm_rudinShapiroQ_sq_sub_le`.
+
+## References
+
+* Tamás Erdélyi, *Improved results on the oscillation of the modulus of the Rudin-Shapiro
+  polynomials on the unit circle*, arXiv:1802.02906 (2018) (source licensed under CC0 1.0).
 -/
 
 public section

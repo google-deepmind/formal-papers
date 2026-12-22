@@ -43,6 +43,8 @@ nontrivial real normed space, while the single-slice specializations yield the l
   DOI `10.1007/978-1-4612-5200-9`.
 * R. E. Megginson, *An Introduction to Banach Space Theory*, Springer, 1998,
   DOI `10.1007/978-1-4612-0603-3`.
+* Jaan Kristjan Kaasik, *A note on attaining diameter two properties in Lipschitz-free spaces*,
+  arXiv:2604.05569 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,7 +76,7 @@ private lemma exists_fin_strongDual_ball_subset {E : Type*} [SeminormedAddCommGr
   by_cases hI : I.Nonempty
   · let δ : ℝ := I.inf' hI r
     have hδ : 0 < δ := (Finset.lt_inf'_iff hI).mpr fun φ _ ↦ hr_pos φ
-    refine ⟨I.card, fun j ↦ (I.equivFin.symm j).1, δ, hδ, fun x hx ↦ ?_⟩
+    refine ⟨I.card, fun j ↦ (I.equivFin.symm j).val, δ, hδ, fun x hx ↦ ?_⟩
     rw [Set.mem_preimage, ← hW_eq, Set.mem_preimage]
     refine hpi_sub fun φ hφ ↦ ?_
     let j : Fin I.card := I.equivFin ⟨φ, hφ⟩
@@ -108,10 +110,10 @@ private lemma exists_pos_convexComb_of_mem_convexHull {F : Type*} [AddCommGroup 
   let n : ℕ := t.card
   have hn : 0 < n := Finset.card_pos.mpr ht_ne
   let σ : Fin n ≃ t := (Fintype.equivFinOfCardEq (Fintype.card_coe t)).symm
-  refine ⟨n, hn, fun i ↦ w' (σ i).1, fun i ↦ (Finset.mem_filter.mp (σ i).2).2, ?_,
-    fun i ↦ e' (σ i).1, fun i ↦ he's (σ i).1, ?_⟩
+  refine ⟨n, hn, fun i ↦ w' (σ i).val, fun i ↦ (Finset.mem_filter.mp (σ i).property).2, ?_,
+    fun i ↦ e' (σ i).val, fun i ↦ he's (σ i).val, ?_⟩
   · calc
-      ∑ i : Fin n, w' (σ i).1 = ∑ i : t, w' i.1 := Equiv.sum_comp σ fun i : t ↦ w' i.1
+      ∑ i : Fin n, w' (σ i).val = ∑ i : t, w' i.val := Equiv.sum_comp σ fun i : t ↦ w' i.val
       _ = ∑ i ∈ t, w' i := Finset.sum_coe_sort t w'
       _ = ∑ i : ι, w' i := by
         refine Finset.sum_subset (Finset.subset_univ t) fun i _ hi ↦ ?_
@@ -126,9 +128,9 @@ private lemma exists_pos_convexComb_of_mem_convexHull {F : Type*} [AddCommGroup 
         have hzero : w' i = 0 :=
           le_antisymm (not_lt.mp fun hlt ↦ hi ⟨Finset.mem_univ i, hlt⟩) (hw'0 i)
         simp [hzero]
-      _ = ∑ i : t, w' i.1 • e' i.1 := (Finset.sum_coe_sort t fun i ↦ w' i • e' i).symm
-      _ = ∑ i : Fin n, w' (σ i).1 • e' (σ i).1 :=
-        (Equiv.sum_comp σ fun i : t ↦ w' i.1 • e' i.1).symm
+      _ = ∑ i : t, w' i.val • e' i.val := (Finset.sum_coe_sort t fun i ↦ w' i • e' i).symm
+      _ = ∑ i : Fin n, w' (σ i).val • e' (σ i).val :=
+        (Equiv.sum_comp σ fun i : t ↦ w' i.val • e' i.val).symm
 
 private lemma slice_subset_ball_of_extremePoint {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {f₀ : StrongDual ℝ E} (hf₀ : f₀ ∈ Metric.sphere (0 : StrongDual ℝ E) 1)

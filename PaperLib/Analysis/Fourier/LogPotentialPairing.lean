@@ -34,6 +34,8 @@ test function and the signed logarithmic energy `PaperLib.Fourier.logSignedEnerg
 * C. Favre and J. Rivera-Letelier, *Équidistribution quantitative des points de petite hauteur sur
   la droite projective*, Math. Ann. **335** (2006), 311–361.
 * P. Mattila, *Fourier Analysis and Hausdorff Dimension*, Cambridge University Press, 2015.
+* Piyush Kumar Jha, R. Thangadurai, *On Lehmer's Problem*, arXiv:2610.33631 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

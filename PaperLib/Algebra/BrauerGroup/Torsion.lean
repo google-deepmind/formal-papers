@@ -107,7 +107,7 @@ theorem torsion_two : torsion K 2 = twoTorsion K := by
 def torsionBaseChange (L : Type u) [Field L] [Algebra K L] (n : ℕ) :
     torsion K n →* torsion L n where
   toFun x := ⟨baseChange K L x, mem_torsion_iff.mpr <| by
-    rw [← map_pow, mem_torsion_iff.mp x.2, map_one]⟩
+    rw [← map_pow, mem_torsion_iff.mp x.property, map_one]⟩
   map_one' := Subtype.ext (map_one (baseChange K L))
   map_mul' x y := Subtype.ext (map_mul (baseChange K L) (x : BrauerGroup K) (y : BrauerGroup K))
 
@@ -268,7 +268,7 @@ theorem torsionBaseChange_injective_of_coprime
     have h0 : torsionBaseChange K L m x = 1 := MonoidHom.mem_ker.mp hx
     exact congrArg Subtype.val h0
   have hdvd : _root_.orderOf (x : BrauerGroup K) ∣ m :=
-    mem_torsion_iff_orderOf_dvd.mp x.2
+    mem_torsion_iff_orderOf_dvd.mp x.property
   have hcop : Nat.Coprime (_root_.orderOf (x : BrauerGroup K)) (finrank K L) :=
     hm.coprime_dvd_left hdvd
   exact Subgroup.mem_bot.mpr (Subtype.ext
@@ -290,11 +290,11 @@ theorem twoTorsionBaseChange_injective_of_odd
   intro x y hxy
   have hcoe := congrArg (fun z : twoTorsion L ↦ (z : BrauerGroup L)) hxy
   simp only [coe_twoTorsionBaseChange] at hcoe
-  let x' : torsion K 2 := ⟨x.1, mem_torsion_iff.mpr (mem_twoTorsion.mp x.2)⟩
-  let y' : torsion K 2 := ⟨y.1, mem_torsion_iff.mpr (mem_twoTorsion.mp y.2)⟩
+  let x' : torsion K 2 := ⟨x.val, mem_torsion_iff.mpr (mem_twoTorsion.mp x.property)⟩
+  let y' : torsion K 2 := ⟨y.val, mem_torsion_iff.mpr (mem_twoTorsion.mp y.property)⟩
   have hxy' : torsionBaseChange K L 2 x' = torsionBaseChange K L 2 y' := Subtype.ext hcoe
   have heq := torsionBaseChange_two_injective_of_odd K L hodd hxy'
-  have hval : x.1 = y.1 := congrArg (fun z : torsion K 2 ↦ (z : BrauerGroup K)) heq
+  have hval : x.val = y.val := congrArg (fun z : torsion K 2 ↦ (z : BrauerGroup K)) heq
   exact Subtype.ext hval
 
 end CoprimeTorsionBaseChange
@@ -338,7 +338,7 @@ private lemma h2MuNToTorsion_bijective (K : Type u) [Field K] {n : ℕ} (hn : Is
     have hval := congrArg (fun z ↦ ((Additive.toMul z : BrauerGroup.torsion K n) : BrauerGroup K)) h
     simpa [h2MuNToTorsion] using hval
   · have hnsmul : n • brauerGroupEquivBr K (Additive.ofMul (x.toMul : BrauerGroup K)) = 0 :=
-      (mem_torsion_iff_nsmul_brauerGroupEquivBr_eq_zero n _).mp x.toMul.2
+      (mem_torsion_iff_nsmul_brauerGroupEquivBr_eq_zero n _).mp x.toMul.property
     obtain ⟨y, hy⟩ := (h2MuToBr_range n K hn _).mpr hnsmul
     refine ⟨y, ?_⟩
     apply Additive.toMul.injective

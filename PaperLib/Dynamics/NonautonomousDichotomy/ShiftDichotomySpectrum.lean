@@ -19,6 +19,11 @@ modulus spectrum `{‖z‖ : z ∈ σ_ℂ(B^*_ℂ)}` (Lemma 2 of Dragičević–
 * `Dynamics.hasSeqExpGrowth_scaleCLE`, `Dynamics.complexModulusSpectrum_seqShiftCLE`: preservation
   of bounded exponential growth under nonzero scalar scaling and exact equality
   `complexModulusSpectrum (seqShiftCLE S B hB : ...) = seqExpDichotomySpectrum S B`.
+
+## References
+
+* Lucas Backes, Davor Dragicevic, Wenmeng Zhang, *Smooth linearization of nonautonomous dynamics
+  under polynomial behaviour*, arXiv:2210.04804 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,7 +87,7 @@ private lemma isUnit_one_sub_seqShiftCLE_of_dichotomy [CompleteSpace X]
     have h1 := (hDecay n (n - k) (by omega)).1 (y (n - k))
     have hexp : Real.exp (-lam * ((n : ℝ) - (n - (k : ℤ) : ℤ))) = r ^ k := by
       have hsub : (n : ℝ) - (n - (k : ℤ) : ℤ) = (k : ℝ) := by push_cast; ring
-      rw [hsub, mul_comm, Real.exp_nat_mul]
+      rw [hsub, mul_comm, Real.exp_natCast_mul]
     rw [hexp] at h1
     calc S n (us y n k) ≤ K * r ^ k * S (n - k) (y (n - k)) := h1
       _ ≤ K * r ^ k * ‖y‖ :=
@@ -94,7 +99,7 @@ private lemma isUnit_one_sub_seqShiftCLE_of_dichotomy [CompleteSpace X]
     have h1 := (hDecay (n + k + 1) n (by omega)).2 (y (n + k + 1))
     have hexp : Real.exp (-lam * ((n + (k : ℤ) + 1 : ℤ) - (n : ℝ))) = r ^ (k + 1) := by
       have hsub : ((n + (k : ℤ) + 1 : ℤ) : ℝ) - (n : ℝ) = ((k + 1 : ℕ) : ℝ) := by push_cast; ring
-      rw [hsub, mul_comm, Real.exp_nat_mul]
+      rw [hsub, mul_comm, Real.exp_natCast_mul]
     rw [hexp] at h1
     have hrk : r ^ (k + 1) ≤ r ^ k := pow_le_pow_of_le_one hr0 hr1.le (Nat.le_succ k)
     calc S n (uu y n k) ≤ K * r ^ (k + 1) * S (n + k + 1) (y (n + k + 1)) := h1
@@ -514,7 +519,7 @@ private lemma hasSeqStrongExpDichotomy_of_isUnit_one_sub_seqShiftCLE
     have hexp_half : (1 / 2 : ℝ) ^ q = Real.exp (-(q : ℝ) * Real.log 2) := by
       have h12 : (1 / 2 : ℝ) = Real.exp (-Real.log 2) := by
         rw [Real.exp_neg, Real.exp_log zero_lt_two, one_div]
-      rw [h12, ← Real.exp_nat_mul]; ring_nf
+      rw [h12, ← Real.exp_natCast_mul]; ring_nf
     have hineq : -(q : ℝ) * Real.log 2 ≤ Real.log 2 - lam' * (d : ℝ) := by
       have hdiv : (d : ℝ) / (N₀ : ℝ) ≤ (q : ℝ) + 1 := (div_le_iff₀ hN₀_cast_pos).mpr hd_lt.le
       have hmul := mul_le_mul_of_nonneg_right hdiv hlog2.le
@@ -623,9 +628,9 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
 
 private lemma exp_int_mul_eq_zpow (x : ℝ) (k : ℤ) : Real.exp (k * x) = Real.exp x ^ k := by
   cases k with
-  | ofNat n => simp [Real.exp_nat_mul]
+  | ofNat n => simp [Real.exp_natCast_mul]
   | negSucc n =>
-    rw [Int.cast_negSucc, neg_mul, Real.exp_neg, zpow_negSucc, Real.exp_nat_mul]
+    rw [Int.cast_negSucc, neg_mul, Real.exp_neg, zpow_negSucc, Real.exp_natCast_mul]
 
 /-- Scaling a cocycle generator `B` with bounded exponential growth by `c ≠ 0` preserves bounded
 exponential growth. -/

@@ -142,9 +142,10 @@ generalized Cartan datum with Cartan matrix `cartanCounterpart B`. -/
 def _root_.Matrix.IsSkewSymmetrizer.toSymmetrizableDatum {I : Type*} [DecidableEq I]
     {B : Matrix I I ℤ} {d : I → ℤ} (hB : B.IsSkewSymmetrizer d) : SymmetrizableDatum I where
   cartan := cartanCounterpart B
-  diag i := cartanCounterpart_apply_self B i
-  offDiag_nonpos _ _ hij := cartanCounterpart_nonpos_of_ne B hij
-  zero_comm _ _ := hB.cartanCounterpart_eq_zero_iff
+  isGeneralizedCartan :=
+    { diag i := cartanCounterpart_apply_self B i
+      offDiag_nonpos _ _ hij := cartanCounterpart_nonpos_of_ne B hij
+      zero_comm _ _ := hB.cartanCounterpart_eq_zero_iff }
   symmetrizer i := (d i).toNat
   symmetrizer_pos i := Int.pos_iff_toNat_pos.mp (hB.pos i)
   symmetrizes i j := by

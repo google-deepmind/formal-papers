@@ -42,6 +42,12 @@ $\mathrm{sg_e}(G)$ (Manuel, Klavžar, Xavier, Arokiaraj, and Thomas, *Open Math.
   `SimpleGraph.strongEdgeGeodeticNum_pathGraph_of_le_one`,
   `SimpleGraph.isStrongEdgeGeodeticSet_pathGraph_three_endpoints`,
   `SimpleGraph.not_isStrongEdgeGeodeticSet_pathGraph_three_zero_one`.
+
+## References
+
+* Sandi Klavžar, Eva Zmazek, *Strong Edge Geodetic Problem on Complete Multipartite Graphs and
+  some Extremal Graphs for the Problem*, arXiv:2312.11199 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -640,11 +646,11 @@ private lemma mem_edges_walk_pathGraph_endpoints {n : ℕ} (hn : 2 ≤ n)
     have hadj : (pathGraph n).Adj a b := (pathGraph n).mem_edgeSet.mp he
     rcases le_total a b with hab | hba
     · let d : (hasse (Fin n)).Dart := ⟨(a, b), hadj⟩
-      have hd : d ∈ p.darts := Walk.mem_darts_hasse_of_ge_of_le_of_le (Fin n) p (d := d)
+      have hd : d ∈ p.darts := Walk.mem_darts_hasse_of_ge_of_le_of_le p (d := d)
         (Nat.zero_le a.val) hab (by change b.val ≤ n - 1; omega)
       exact List.mem_map_of_mem hd
     · let d : (hasse (Fin n)).Dart := ⟨(b, a), hadj.symm⟩
-      have hd : d ∈ p.darts := Walk.mem_darts_hasse_of_ge_of_le_of_le (Fin n) p (d := d)
+      have hd : d ∈ p.darts := Walk.mem_darts_hasse_of_ge_of_le_of_le p (d := d)
         (Nat.zero_le b.val) hba (by change a.val ≤ n - 1; omega)
       have hmem : s(b, a) ∈ p.edges := List.mem_map_of_mem hd
       rwa [Sym2.eq_swap] at hmem

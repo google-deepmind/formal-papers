@@ -66,6 +66,11 @@ from TauCeti's modular invariant `j : ℍ → ℂ`:
 * `Complex.meromorphicAt_zero_of_elliptic_lift`,
   `Complex.meromorphicAt_zero_of_parabolic_lift`: elliptic and parabolic monodromy cases of the
   normalized Great Picard Theorem on `Metric.ball 0 r \ {0}`.
+
+## References
+
+* Tuen-Wai Ng, Xiao Yao, *Rationality of meromorphic functions between real algebraic sets in
+  the plane*, arXiv:2204.06753 (2022) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -138,16 +143,16 @@ private theorem image_jBiholomorph_compl_elliptic_cusps :
 /-- The modular `j`-invariant restricted to the free locus of `ℍ` as a map onto
 `ℂ \ {0, 1728}`. -/
 def modularJCover (z : freeLocus psl2zToPSL2R.range ℍ) : puncturedPlane01728 :=
-  ⟨j z.1, (j_mem_puncturedPlane01728_iff z.1).mpr z.2⟩
+  ⟨j z.val, (j_mem_puncturedPlane01728_iff z.val).mpr z.property⟩
 
 /-- Definitional unfolding of `Complex.modularJCover`. -/
 theorem modularJCover_def (z : freeLocus psl2zToPSL2R.range ℍ) :
-    modularJCover z = ⟨j z.1, (j_mem_puncturedPlane01728_iff z.1).mpr z.2⟩ := by
+    modularJCover z = ⟨j z.val, (j_mem_puncturedPlane01728_iff z.val).mpr z.property⟩ := by
   rfl
 
 @[simp, grind =]
 theorem coe_modularJCover (z : freeLocus psl2zToPSL2R.range ℍ) :
-    (modularJCover z : ℂ) = j z.1 := by
+    (modularJCover z : ℂ) = j z.val := by
   rfl
 
 private def puncturedPlaneHomeomorphOnePoint :
@@ -156,7 +161,7 @@ private def puncturedPlaneHomeomorphOnePoint :
     (Homeomorph.setCongr (by rw [Set.range_comp, Subtype.range_coe]))
 
 private theorem coe_puncturedPlaneHomeomorphOnePoint (w : puncturedPlane01728) :
-    (puncturedPlaneHomeomorphOnePoint w : OnePoint ℂ) = (w.1 : OnePoint ℂ) := by
+    (puncturedPlaneHomeomorphOnePoint w : OnePoint ℂ) = (w.val : OnePoint ℂ) := by
   rfl
 
 private def puncturedCompactifiedHomeomorph :
@@ -172,7 +177,7 @@ private theorem puncturedCompactifiedHomeomorph_freeLocusQuotientHomeomorph
   apply Subtype.ext
   apply OnePoint.coe_injective
   have hspec : ∀ y : ↥(ofQuotient '' psl2zToPSL2R.range.ellipticOrbits ∪ range ofCusp)ᶜ,
-      ((puncturedCompactifiedHomeomorph y : ℂ) : OnePoint ℂ) = jBiholomorph.toHomeomorph y.1 := by
+      ((puncturedCompactifiedHomeomorph y : ℂ) : OnePoint ℂ) = jBiholomorph.toHomeomorph y.val := by
     intro y
     rw [← coe_puncturedPlaneHomeomorphOnePoint]
     dsimp only [puncturedCompactifiedHomeomorph, Homeomorph.trans_apply]
@@ -200,8 +205,8 @@ theorem isLocalHomeomorph_modularJCover : IsLocalHomeomorph modularJCover :=
 /-- `modularJCover` is surjective onto `ℂ \ {0, 1728}`. -/
 theorem modularJCover_surjective : Surjective modularJCover := by
   intro w
-  obtain ⟨z, hz⟩ := j_surjective w.1
-  exact ⟨⟨z, (j_mem_puncturedPlane01728_iff z).mp (hz ▸ w.2)⟩, Subtype.ext hz⟩
+  obtain ⟨z, hz⟩ := j_surjective w.val
+  exact ⟨⟨z, (j_mem_puncturedPlane01728_iff z).mp (hz ▸ w.property)⟩, Subtype.ext hz⟩
 
 /-- Any continuous map `H : ℂ → ℍ` on an open set `U` whose composition `j ∘ H` is holomorphic on
 `U` and takes values in `ℂ \ {0, 1728}` is itself holomorphic on `U`. -/
@@ -218,7 +223,7 @@ theorem differentiableOn_of_j_comp_differentiableOn {U : Set ℂ} (hU : IsOpen U
   have hinj : ∃ V ∈ 𝓝 (H z₀), InjOn j V := by
     obtain ⟨e, he_mem, he_eq⟩ := isLocalHomeomorph_modularJCover ⟨H z₀, hH_free z₀ hz₀⟩
     have hV_open : IsOpen (Subtype.val '' e.source : Set ℍ) :=
-      (isOpen_freeLocus psl2zToPSL2R.range ℍ).isOpenMap_subtype_val _ e.open_source
+      (isOpen_freeLocus psl2zToPSL2R.range ℍ).isOpenMap_subtypeVal _ e.open_source
     have hV_mem : H z₀ ∈ Subtype.val '' e.source := ⟨⟨H z₀, hH_free z₀ hz₀⟩, he_mem, rfl⟩
     refine ⟨Subtype.val '' e.source, hV_open.mem_nhds hV_mem, ?_⟩
     rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hjab
@@ -245,25 +250,25 @@ theorem exists_differentiableOn_lift_j_of_convex {U : Set ℂ} (hU_open : IsOpen
       (∀ z ∈ U, H z ∈ freeLocus psl2zToPSL2R.range ℍ) ∧ ∀ z ∈ U, j (H z) = g z := by
   obtain ⟨z₀, hz₀⟩ := hU_ne
   let gSub : C(U, puncturedPlane01728) :=
-    ⟨fun z ↦ ⟨g z.1, by simp [hg0 z.1 z.2, hg1728 z.1 z.2]⟩,
+    ⟨fun z ↦ ⟨g z.val, by simp [hg0 z.val z.property, hg1728 z.val z.property]⟩,
       Continuous.subtype_mk
-        (hg.continuousOn.comp_continuous continuous_subtype_val fun z ↦ z.2)
-        fun z ↦ by simp [hg0 z.1 z.2, hg1728 z.1 z.2]⟩
+        (hg.continuousOn.comp_continuous continuous_subtypeVal fun z ↦ z.property)
+        fun z ↦ by simp [hg0 z.val z.property, hg1728 z.val z.property]⟩
   obtain ⟨e₀, he₀⟩ := modularJCover_surjective (gSub ⟨z₀, hz₀⟩)
   obtain ⟨F, ⟨_, hFcomp⟩, -⟩ :=
     isCoveringMap_modularJCover.existsUnique_continuousMap_lifts_of_convex hU_conv gSub
       ⟨z₀, hz₀⟩ e₀ he₀
   classical
-  let H : ℂ → ℍ := fun z ↦ if hz : z ∈ U then (F ⟨z, hz⟩).1 else UpperHalfPlane.I
-  have hH_eq : ∀ z (hz : z ∈ U), H z = (F ⟨z, hz⟩).1 := fun z hz ↦ dite_eq_left hz
+  let H : ℂ → ℍ := fun z ↦ if hz : z ∈ U then (F ⟨z, hz⟩).val else UpperHalfPlane.I
+  have hH_eq : ∀ z (hz : z ∈ U), H z = (F ⟨z, hz⟩).val := fun z hz ↦ dite_eq_left hz
   have hH_cont : ContinuousOn H U := by
     rw [continuousOn_iff_continuous_domRestrict]
-    have hres : U.domRestrict H = fun z : U ↦ (F z).1 := by
-      funext z; exact hH_eq z.1 z.2
+    have hres : U.domRestrict H = fun z : U ↦ (F z).val := by
+      funext z; exact hH_eq z.val z.property
     rw [hres]
-    exact continuous_subtype_val.comp F.continuous
+    exact continuous_subtypeVal.comp F.continuous
   have hH_free : ∀ z ∈ U, H z ∈ freeLocus psl2zToPSL2R.range ℍ := fun z hz ↦ by
-    rw [hH_eq z hz]; exact (F ⟨z, hz⟩).2
+    rw [hH_eq z hz]; exact (F ⟨z, hz⟩).property
   have hH_j : ∀ z ∈ U, j (H z) = g z := fun z hz ↦ by
     rw [hH_eq z hz]
     have := congrArg (fun k : U → puncturedPlane01728 ↦ (k ⟨z, hz⟩ : ℂ)) hFcomp
@@ -287,10 +292,10 @@ theorem exists_sl2z_smul_eq_of_j_comp_eq {U : Set ℂ} (hU_pre : IsPreconnected 
   obtain ⟨γ, hγ₀⟩ := j_eq_j_iff.mp (hj z₀ hz₀)
   refine ⟨γ, ?_⟩
   let f₁ : U → freeLocus psl2zToPSL2R.range ℍ := fun z ↦
-    ⟨γ • H₁ z.1, by
+    ⟨γ • H₁ z.val, by
       rw [← j_mem_puncturedPlane01728_iff, j_smul_SL2Z, j_mem_puncturedPlane01728_iff]
-      exact hH₁_free z.1 z.2⟩
-  let f₂ : U → freeLocus psl2zToPSL2R.range ℍ := fun z ↦ ⟨H₂ z.1, hH₂_free z.1 z.2⟩
+      exact hH₁_free z.val z.property⟩
+  let f₂ : U → freeLocus psl2zToPSL2R.range ℍ := fun z ↦ ⟨H₂ z.val, hH₂_free z.val z.property⟩
   have hsmul_cont : Continuous (fun τ : ℍ ↦ γ • τ) := by
     have : (fun τ : ℍ ↦ γ • τ) = fun τ : ℍ ↦ Matrix.SpecialLinearGroup.mapGL ℝ γ • τ := rfl
     rw [this]; exact continuous_const_smul (Matrix.SpecialLinearGroup.mapGL ℝ γ)
@@ -300,12 +305,13 @@ theorem exists_sl2z_smul_eq_of_j_comp_eq {U : Set ℂ} (hU_pre : IsPreconnected 
     Continuous.subtype_mk (continuousOn_iff_continuous_domRestrict.mp hH₂_cont) _
   have hcomp : modularJCover ∘ f₁ = modularJCover ∘ f₂ := by
     funext z; apply Subtype.ext
-    change j (γ • H₁ z.1) = j (H₂ z.1)
-    rw [j_smul_SL2Z]; exact hj z.1 z.2
+    change j (γ • H₁ z.val) = j (H₂ z.val)
+    rw [j_smul_SL2Z]; exact hj z.val z.property
   have hpre : PreconnectedSpace U := isPreconnected_iff_preconnectedSpace.mp hU_pre
   have heq : f₁ = f₂ :=
     isCoveringMap_modularJCover.eq_of_comp_eq hf₁_cont hf₂_cont hcomp ⟨z₀, hz₀⟩ (Subtype.ext hγ₀)
-  exact fun z hz ↦ (congrArg (fun k : U → freeLocus psl2zToPSL2R.range ℍ ↦ (k ⟨z, hz⟩).1) heq).symm
+  exact fun z hz ↦ (congrArg (fun k : U →
+    freeLocus psl2zToPSL2R.range ℍ ↦ (k ⟨z, hz⟩).val) heq).symm
 
 /-! ### 3. Schwarz–Pick Contraction on a Left Half-Plane and `SL(2, ℤ)` Classification -/
 

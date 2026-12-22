@@ -39,6 +39,11 @@ Layer 3 foundations for harmonizable $\alpha$-stable LePage series representatio
 - Log-Pareto sampling density $\varphi_\varepsilon$ (`eq:vp`)
 - Almost-sure Gaussian, exponential, and arrival-time envelopes (`rem:gau`, `rem:ga`, `rem:epo`)
 - Centered Bernoulli even-moment bound (`lem:sumBin:eq14`)
+
+## References
+
+* Antoine Ayache, Yimin Xiao, *An Optimal Uniform Modulus of Continuity for Harmonizable
+  Fractional Stable Motion*, arXiv:2310.04518 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -753,9 +758,10 @@ private lemma card_maps_card_image_le {r q m : ℕ} (hm : 1 ≤ m) :
   have hsub : T ⊆ Finset.univ.image Φ := fun f hf ↦ by
     let S := Finset.univ.image f; let e : S ≃ Fin S.card := S.equivFin
     refine Finset.mem_image.mpr ⟨(fun j ↦ ⟨(e ⟨f j, Finset.mem_image_of_mem f
-      (Finset.mem_univ j)⟩).1, lt_of_lt_of_le (e _).2 (Finset.mem_filter.mp hf).2⟩,
-      fun i ↦ if hi : i.1 < S.card then (e.symm ⟨i.1, hi⟩).1 else ⟨0, hm⟩), Finset.mem_univ _, ?_⟩
-    ext j; simp only [Φ, dite_eq_left (e _).2, Fin.eta, Equiv.symm_apply_apply]
+      (Finset.mem_univ j)⟩).val, lt_of_lt_of_le (e _).isLt (Finset.mem_filter.mp hf).2⟩,
+      fun i ↦ if hi : i.val < S.card then
+          (e.symm ⟨i.val, hi⟩).val else ⟨0, hm⟩), Finset.mem_univ _, ?_⟩
+    ext j; simp only [Φ, dite_eq_left (e _).isLt, Fin.eta, Equiv.symm_apply_apply]
   calc T.card ≤ (Finset.univ.image Φ).card := Finset.card_le_card hsub
     _ ≤ (Finset.univ : Finset ((Fin r → Fin q) × (Fin q → Fin m))).card := Finset.card_image_le
     _ = q ^ r * m ^ q := by simp [Fintype.card_prod]
@@ -809,14 +815,14 @@ theorem bernoulli_centered_even_moment_le {Ω : Type*} [MeasurableSpace Ω] {P :
     dsimp only [X]; rw [integral_sub hβ_int (integrable_const p), hmean n, integral_const,
       probReal_univ, one_smul, sub_self]
   have hsum_eq : ∫ ω, (∑ n ∈ Finset.range m, X n ω) ^ (2 * q) ∂P =
-      ∑ f : Fin (2 * q) → Fin m, ∫ ω, ∏ j : Fin (2 * q), X (f j).1 ω ∂P := by
+      ∑ f : Fin (2 * q) → Fin m, ∫ ω, ∏ j : Fin (2 * q), X (f j).val ω ∂P := by
     simp_rw [fun ω : Ω ↦ show (∑ n ∈ Finset.range m, X n ω) ^ (2 * q) =
-        ∑ f : Fin (2 * q) → Fin m, ∏ j : Fin (2 * q), X (f j).1 ω by
+        ∑ f : Fin (2 * q) → Fin m, ∏ j : Fin (2 * q), X (f j).val ω by
       rw [← Fin.sum_univ_eq_sum_range (fun n ↦ X n ω) m,
-        Fintype.sum_pow (fun k : Fin m ↦ X k.1 ω) (2 * q)]]
+        Fintype.sum_pow (fun k : Fin m ↦ X k.val ω) (2 * q)]]
     refine integral_finsetSum _ fun f _ ↦ Integrable.of_bound
-      (Finset.measurable_prod _ fun j _ ↦ hX_meas (f j).1).aestronglyMeasurable 1 ?_
-    filter_upwards [(Filter.eventually_all_finset Finset.univ).mpr fun j _ ↦ hX_bd (f j).1]
+      (Finset.measurable_prod _ fun j _ ↦ hX_meas (f j).val).aestronglyMeasurable 1 ?_
+    filter_upwards [(Filter.eventually_all_finset Finset.univ).mpr fun j _ ↦ hX_bd (f j).val]
       with ω hω
     exact (Real.norm_eq_abs _).trans_le ((Finset.abs_prod _ _).trans_le
       (Finset.prod_le_one₀ (fun _ _ ↦ abs_nonneg _) fun j _ ↦ hω j (Finset.mem_univ j)))
@@ -824,22 +830,23 @@ theorem bernoulli_centered_even_moment_le {Ω : Type*} [MeasurableSpace Ω] {P :
     fun f k ↦ (Finset.univ.filter fun j : Fin (2 * q) ↦ f j = k).card
   let T := Finset.univ.filter fun f : Fin (2 * q) → Fin m ↦ (Finset.univ.image f).card ≤ q
   have hterm_le : ∀ f : Fin (2 * q) → Fin m,
-      ∫ ω, ∏ j : Fin (2 * q), X (f j).1 ω ∂P ≤ if f ∈ T then p else 0 := fun f ↦ by
-    have hprod_factor : ∫ ω, ∏ j : Fin (2 * q), X (f j).1 ω ∂P =
-        ∏ k : Fin m, ∫ ω, (X k.1 ω) ^ (cnt f k) ∂P := by
-      simp_rw [fun ω ↦ show ∏ j : Fin (2 * q), X (f j).1 ω = ∏ k : Fin m, (X k.1 ω) ^ (cnt f k) by
+      ∫ ω, ∏ j : Fin (2 * q), X (f j).val ω ∂P ≤ if f ∈ T then p else 0 := fun f ↦ by
+    have hprod_factor : ∫ ω, ∏ j : Fin (2 * q), X (f j).val ω ∂P =
+        ∏ k : Fin m, ∫ ω, (X k.val ω) ^ (cnt f k) ∂P := by
+      simp_rw [fun ω ↦ show ∏ j : Fin (2 * q), X (f j).val ω =
+          ∏ k : Fin m, (X k.val ω) ^ (cnt f k) by
         rw [← Finset.prod_fiberwise_of_maps_to (g := f) (t := Finset.univ)
           (fun _ _ ↦ Finset.mem_univ _)]
         exact Finset.prod_congr rfl fun k _ ↦ by
           rw [Finset.prod_congr rfl fun j hj ↦ by rw [(Finset.mem_filter.mp hj).2],
             Finset.prod_const]]
       exact (hX_ind.precomp Fin.val_injective).integral_fun_prod_comp
-        (f := fun k x ↦ x ^ (cnt f k)) (fun k ↦ (hX_meas k.1).aemeasurable)
+        (f := fun k x ↦ x ^ (cnt f k)) (fun k ↦ (hX_meas k.val).aemeasurable)
         (fun k ↦ (continuous_pow (cnt f k)).aestronglyMeasurable)
     rw [hprod_factor]
     by_cases h1 : ∃ k : Fin m, cnt f k = 1
     · obtain ⟨k₀, hk₀⟩ := h1
-      rw [Finset.prod_eq_zero (Finset.mem_univ k₀) (by simp [hk₀, hX_mean k₀.1])]
+      rw [Finset.prod_eq_zero (Finset.mem_univ k₀) (by simp [hk₀, hX_mean k₀.val])]
       split_ifs <;> linarith
     · push Not at h1
       have hge2 : ∀ k ∈ Finset.univ.image f, 2 ≤ cnt f k := fun k hk ↦ by
@@ -862,17 +869,18 @@ theorem bernoulli_centered_even_moment_le {Ω : Type*} [MeasurableSpace Ω] {P :
           have hcnt0 : cnt f k = 0 := Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr
             fun j _ hfj ↦ hk (Finset.mem_image.mpr ⟨j, Finset.mem_univ j, hfj⟩))
           simp [hcnt0])]
-      calc ∏ k ∈ Finset.univ.image f, ∫ ω, (X k.1 ω) ^ (cnt f k) ∂P
-          ≤ ∏ k ∈ Finset.univ.image f, |∫ ω, (X k.1 ω) ^ (cnt f k) ∂P| :=
+      calc ∏ k ∈ Finset.univ.image f, ∫ ω, (X k.val ω) ^ (cnt f k) ∂P
+          ≤ ∏ k ∈ Finset.univ.image f, |∫ ω, (X k.val ω) ^ (cnt f k) ∂P| :=
             (le_abs_self _).trans_eq (Finset.abs_prod _ _)
         _ ≤ ∏ _k ∈ Finset.univ.image f, p := Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _)
-            fun k hk ↦ centered_bernoulli_pow_integral_le hp0 hp1 (hmeas k.1) (h01 k.1) (hmean k.1)
+            fun k hk ↦ centered_bernoulli_pow_integral_le hp0 hp1 (hmeas k.val) (h01 k.val)
+                (hmean k.val)
               (hge2 k hk)
         _ = p ^ (Finset.univ.image f).card := Finset.prod_const p
         _ ≤ p := (pow_le_pow_of_le_one hp0 hp1 (Finset.card_pos.mpr
             ⟨f ⟨0, by omega⟩, Finset.mem_image_of_mem f (Finset.mem_univ _)⟩)).trans_eq (pow_one p)
   calc ∫ ω, (∑ n ∈ Finset.range m, (β n ω - p)) ^ (2 * q) ∂P
-      = ∑ f : Fin (2 * q) → Fin m, ∫ ω, ∏ j : Fin (2 * q), X (f j).1 ω ∂P := hsum_eq
+      = ∑ f : Fin (2 * q) → Fin m, ∫ ω, ∏ j : Fin (2 * q), X (f j).val ω ∂P := hsum_eq
     _ ≤ ∑ f : Fin (2 * q) → Fin m, (if f ∈ T then p else 0) :=
         Finset.sum_le_sum fun f _ ↦ hterm_le f
     _ = (T.card : ℝ) * p := by simp

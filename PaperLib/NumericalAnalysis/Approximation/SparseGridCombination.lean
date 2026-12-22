@@ -38,6 +38,11 @@ dimension-adaptive invariants, Seidler–Griebel buffer extension, and benefit�
   `SparseGrid.globalErrorIndicator_le_benefitCostRatio_mul_totalWork`,
   `SparseGrid.div_totalWork_le_benefitCostRatio`,
   `SparseGrid.norm_infCombTechniqueSum_union_sub_le_globalErrorIndicator`.
+
+## References
+
+* Uta Seidler, Michael Griebel, *A Dimension-adaptive Combination Technique for Uncertainty
+  Quantification*, arXiv:2204.05574 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -371,7 +376,7 @@ private lemma sum_single_one_apply (z : Finset ℕ) (j : ℕ) :
   induction z using Finset.induction_on with
   | empty => simp
   | @insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finsupp.add_apply, ih]
+    rw [Finset.sum_insert ha, add_apply, ih]
     by_cases hja : j = a <;> [subst hja; skip] <;> simp_all
 
 section InfOps
@@ -434,7 +439,7 @@ theorem infDeltaOp_eq_zero_of_indep_coord (P : (ℕ →₀ ℕ) → E) {l : ℕ 
     rw [Finsupp.tsub_apply, sum_single_one_apply, ite_eq_right_iff.mpr fun h ↦ absurd h hm_z,
       Nat.sub_zero]
   have hsub_eq : l - ∑ k ∈ insert m z, Finsupp.single k 1 = l' - Finsupp.single m 1 := by
-    rw [Finset.sum_insert hm_z]; ext j; simp only [l', Finsupp.tsub_apply, Finsupp.add_apply]; omega
+    rw [Finset.sum_insert hm_z]; ext j; simp only [l', Finsupp.tsub_apply, add_apply]; omega
   rw [Finset.card_insert_of_notMem hm_z, pow_succ, hsub_eq, hP l' tsub_le_self hl'_m]
   simp [l', mul_neg, mul_one, neg_smul]
 
@@ -457,7 +462,7 @@ theorem infCombCoeff_eq_of_subset (I : Finset (ℕ →₀ ℕ)) (l : ℕ →₀ 
   refine Finset.sum_subset (Finset.powerset_mono.mpr hS') fun z _ hz_not ↦ ?_
   have hnot : l + ∑ k ∈ z, Finsupp.single k 1 ∉ I := fun hmem ↦ hz_not <|
     Finset.mem_powerset.mpr fun k hk ↦ Finset.mem_biUnion.mpr ⟨_, hmem, by
-      rw [Finsupp.mem_support_iff, Finsupp.add_apply, sum_single_one_apply]; simp [hk]⟩
+      rw [Finsupp.mem_support_iff, add_apply, sum_single_one_apply]; simp [hk]⟩
   simp [hnot]
 
 /-- For a downward-closed finset `I`, `infCombCoeff I l` vanishes whenever `l ∉ I`. -/
@@ -507,7 +512,7 @@ theorem infSparseGridSum_eq_infCombTechniqueSum (P : (ℕ →₀ ℕ) → E)
         (-1 : ℤ) ^ z.card • P m else 0 := fun z _ ↦ by
     let ez : ℕ →₀ ℕ := ∑ k ∈ z, Finsupp.single k 1
     have hadd : ∀ l : ℕ →₀ ℕ, (∀ k ∈ z, 0 < l k) → (l - ez) + ez = l := fun l hl ↦ by
-      ext j; rw [Finsupp.add_apply, Finsupp.tsub_apply, sum_single_one_apply]
+      ext j; rw [add_apply, Finsupp.tsub_apply, sum_single_one_apply]
       split_ifs with hj <;> [exact Nat.sub_add_cancel (hl j hj); rfl]
     rw [← Finset.sum_filter, ← Finset.sum_filter]
     refine Finset.sum_nbij' (fun l ↦ l - ez) (fun m ↦ m + ez) (fun l hl ↦ ?_) (fun m hm ↦ ?_)
@@ -516,7 +521,7 @@ theorem infSparseGridSum_eq_infCombTechniqueSum (P : (ℕ →₀ ℕ) → E)
     · rw [Finset.mem_filter] at hl ⊢; refine ⟨hI.mem_of_le hl.1 tsub_le_self, ?_⟩
       change (l - ez) + ez ∈ I; rw [hadd l hl.2]; exact hl.1
     · rw [Finset.mem_filter] at hm ⊢; refine ⟨hm.2, fun k hk ↦ ?_⟩
-      rw [Finsupp.add_apply, sum_single_one_apply]; simp [hk]
+      rw [add_apply, sum_single_one_apply]; simp [hk]
   rw [Finset.sum_congr rfl hshift, Finset.sum_comm, infCombTechniqueSum_def]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
   rw [infCombCoeff_def, Finset.sum_smul]
@@ -632,10 +637,10 @@ theorem IsAdmissiblePartition.step_preserves {O A : Finset (ℕ →₀ ℕ)}
     obtain ⟨⟨k, _, rfl⟩, _⟩ := mem_admissibleNeighbors.mp hmN
     have hne : j + Finsupp.single k (1 : ℕ) ≠ j := fun heq ↦ by
       have hk := congrArg (fun f : ℕ →₀ ℕ ↦ f k) heq
-      simp only [Finsupp.add_apply, Finsupp.single_eq_same] at hk; omega
+      simp only [add_apply, Finsupp.single_eq_same] at hk; omega
     have hmO : j + Finsupp.single k (1 : ℕ) ∈ O := (Finset.mem_insert.mp hmO').resolve_left hne
     have hkpos : 0 < (j + Finsupp.single k (1 : ℕ) : ℕ →₀ ℕ) k := by
-      rw [Finsupp.add_apply, Finsupp.single_eq_same]; omega
+      rw [add_apply, Finsupp.single_eq_same]; omega
     exact hj_not_O (by simpa [add_tsub_cancel_right] using h.isDownwardClosed _ hmO k hkpos)
   have hback : ∀ l ∈ A.erase j ∪ admissibleNeighbors (insert j O) j S, ∀ r : ℕ, 0 < l r →
       l - Finsupp.single r 1 ∈ insert j O := fun l hl r hr ↦ by

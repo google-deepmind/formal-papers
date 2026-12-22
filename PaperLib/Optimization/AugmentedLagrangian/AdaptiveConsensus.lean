@@ -38,6 +38,11 @@ constant-metric specialization and an optimality-existence sharpness counterexam
   `Optimization.ConsensusADMM.ergodic_vi_rate_const`.
 - **Sharpness counterexample**:
   `Optimization.ConsensusADMM.not_tendsto_metricSeminormSq_step_diff_without_optimal`.
+
+## References
+
+* Jianping Ye, Caleb Wan, Samy Wu Fung, *Adaptive Uncertainty-Weighted ADMM for Distributed
+  Optimization*, arXiv:2109.01089 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

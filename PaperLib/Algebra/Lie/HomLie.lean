@@ -48,6 +48,12 @@ commutative rings and fields, proved under standard Lean axioms.
     `HomLie.threeDimNonLie_jacobi_ne_zero`,
     `LinearMap.BilinForm.isQuadraticLie_iff_of_isLieAbelian`,
     `LinearMap.BilinForm.isQuadraticLie_mul`, `LinearMap.BilinForm.not_isQuadraticLie_zero`.
+
+## References
+
+* R. García-Delgado, G. Salgado, O. A. Sánchez-Valenzuela, *On quadratic Hom-Lie algebras with
+  twist maps in their centroids and their relationship with quadratic Lie algebras*,
+  arXiv:2212.13584 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

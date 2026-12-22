@@ -8,6 +8,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 import PaperLib.Analysis.Analytic.TaylorHadamard
 import PaperLib.Analysis.Meromorphic.GermValuation
 import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Basic
 
@@ -17,7 +18,7 @@ import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Basic
 This module proves Keldysh's theorem unconditionally under standard Lean axioms for holomorphic
 matrix-valued functions $T : \Omega \to M_n(\mathbb{C})$ on an open domain $\Omega \subseteq
 \mathbb{C}$, building directly on `PaperLib.Analysis.Matrix.JordanBlock`, Smith normal form over
-discrete valuation rings (`Matrix.exists_smith_normal_form_of_isDiscreteValuationRing`), and the
+discrete valuation rings (`Matrix.exists_smith_normal_form_of_preValuationRing`), and the
 discrete valuation ring and Laurent/Taylor calculus of meromorphic germs
 (`PaperLib.Analysis.Meromorphic.GermValuation`, `PaperLib.Analysis.Analytic.TaylorHadamard`).
 
@@ -42,6 +43,11 @@ terms of `Matrix.entrywiseIteratedDeriv`.
   `Matrix.keldysh_simple_eigenvalues_closure`.
 - **Explicit `2 × 2` witnesses**:
   `Matrix.keldysh_witness_diag_fin_two`, `Matrix.keldysh_witness_jordanBlock_fin_two`.
+
+## References
+
+* Junsheng Fang, Bingzhe Hou, Chunlan Jiang, *A new version of the Gelfand-Hille theorem*,
+  arXiv:2304.12663 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -130,43 +136,43 @@ private theorem coe_finset_prod_meromorphicGerms {ι : Type*} (lam : ℂ) (S : F
 
 private theorem taylor_truncation_sub_mem_orderGE (lam : ℂ)
     (φ : (valuation (𝕜 := ℂ) lam).valuationSubring) (k : ℕ) :
-    φ.1 - ∑ p : Fin k, algebraMap ℂ (TauCeti.meromorphicGerms ℂ lam)
-      ((laurentSeries lam φ.1).coeff (p.1 : ℤ)) * (coordinate lam) ^ p.1 ∈ orderGE lam k := by
+    φ.val - ∑ p : Fin k, algebraMap ℂ (TauCeti.meromorphicGerms ℂ lam)
+      ((laurentSeries lam φ.val).coeff (p.val : ℤ)) * (coordinate lam) ^ p.val ∈ orderGE lam k := by
   rw [mem_orderGE, ← orderTop_laurentSeries, HahnSeries.le_orderTop_iff_forall]
   intro m hm; have hm_lt : m < (k : ℤ) := WithTop.coe_lt_coe.mp hm
   rw [map_sub, map_sum, HahnSeries.coeff_sub, HahnSeries.coeff_sum]
   have hterm (p : Fin k) : (laurentSeries lam (algebraMap ℂ (TauCeti.meromorphicGerms ℂ lam)
-      ((laurentSeries lam φ.1).coeff (p.1 : ℤ)) * (coordinate lam) ^ p.1)).coeff m =
-      if m = (p.1 : ℤ) then (laurentSeries lam φ.1).coeff (p.1 : ℤ) else 0 := by
+      ((laurentSeries lam φ.val).coeff (p.val : ℤ)) * (coordinate lam) ^ p.val)).coeff m =
+      if m = (p.val : ℤ) then (laurentSeries lam φ.val).coeff (p.val : ℤ) else 0 := by
     rw [map_mul, AlgHom.commutes, map_pow, laurentSeries_coordinate,
       LaurentSeries.algebraMap_apply, HahnSeries.single_pow, one_pow, nsmul_one,
       HahnSeries.C_mul_eq_smul, HahnSeries.coeff_smul, HahnSeries.coeff_single, smul_eq_mul]
     split_ifs <;> simp
   simp_rw [hterm]
   by_cases hm0 : m < 0
-  · have hφ0 : (0 : WithTop ℤ) ≤ (laurentSeries lam φ.1).orderTop := by
+  · have hφ0 : (0 : WithTop ℤ) ≤ (laurentSeries lam φ.val).orderTop := by
       rw [orderTop_laurentSeries]
-      exact (mem_orderGE _ _).mp (mem_valuationSubring_iff_mem_orderGE.mp φ.2)
+      exact (mem_orderGE _ _).mp (mem_valuationSubring_iff_mem_orderGE.mp φ.property)
     rw [HahnSeries.coeff_eq_zero_of_lt_orderTop ((WithTop.coe_lt_coe.mpr hm0).trans_le hφ0),
       Finset.sum_eq_zero (fun p _ ↦ ite_eq_right_iff.mpr fun h ↦ by omega), sub_zero]
   · let p₀ : Fin k := ⟨m.toNat, by omega⟩
-    have hp₀ : (p₀.1 : ℤ) = m := by simp [p₀]; omega
+    have hp₀ : (p₀.val : ℤ) = m := by simp [p₀]; omega
     rw [Finset.sum_eq_single p₀ (fun p _ hne ↦ ite_eq_right_iff.mpr fun h ↦
       (hne (Fin.ext (by omega))).elim) (fun hp ↦ (hp (Finset.mem_univ p₀)).elim)]; simp [hp₀]
 
 private theorem single_block_keldysh_regular (lam : ℂ) (k : ℕ)
     (q l : (valuation (𝕜 := ℂ) lam).valuationSubring) :
-    q.1 * (coordinate lam ^ k)⁻¹ * l.1 - ∑ p : Fin k, ∑ r : Fin k, (if p.1 ≤ r.1 then
+    q.val * (coordinate lam ^ k)⁻¹ * l.val - ∑ p : Fin k, ∑ r : Fin k, (if p.val ≤ r.val then
       algebraMap ℂ (TauCeti.meromorphicGerms ℂ lam)
-        ((laurentSeries lam q.1).coeff (p.1 : ℤ) *
-          (laurentSeries lam l.1).coeff ((k - 1 - r.1 : ℕ) : ℤ)) *
-        (coordinate lam ^ (r.1 - p.1 + 1))⁻¹ else 0) ∈
+        ((laurentSeries lam q.val).coeff (p.val : ℤ) *
+          (laurentSeries lam l.val).coeff ((k - 1 - r.val : ℕ) : ℤ)) *
+        (coordinate lam ^ (r.val - p.val + 1))⁻¹ else 0) ∈
       (valuation (𝕜 := ℂ) lam).valuationSubring := by
   let K := TauCeti.meromorphicGerms ℂ lam
-  let cQ (p : Fin k) : ℂ := (laurentSeries lam q.1).coeff (p.1 : ℤ)
-  let cL (p : Fin k) : ℂ := (laurentSeries lam l.1).coeff (p.1 : ℤ)
-  let P : K := ∑ p : Fin k, algebraMap ℂ K (cQ p) * coordinate lam ^ p.1
-  let M : K := ∑ q' : Fin k, algebraMap ℂ K (cL q') * coordinate lam ^ q'.1
+  let cQ (p : Fin k) : ℂ := (laurentSeries lam q.val).coeff (p.val : ℤ)
+  let cL (p : Fin k) : ℂ := (laurentSeries lam l.val).coeff (p.val : ℤ)
+  let P : K := ∑ p : Fin k, algebraMap ℂ K (cQ p) * coordinate lam ^ p.val
+  let M : K := ∑ q' : Fin k, algebraMap ℂ K (cL q') * coordinate lam ^ q'.val
   have hmem_pow (d : ℕ) := pow_mem (coordinate_mem_valuationSubring lam) d
   have hmem_const (a : ℂ) : algebraMap ℂ K a ∈ (valuation (𝕜 := ℂ) lam).valuationSubring := by
     rw [mem_valuationSubring_iff_mem_orderGE, ← mem_regularSubalgebra_iff]
@@ -176,12 +182,12 @@ private theorem single_block_keldysh_regular (lam : ℂ) (k : ℕ)
     rw [mem_orderGE, order_mul]
     exact (by simp : ((k : ℤ) : WithTop ℤ) = (k : ℤ) + (0 : ℤ)).trans_le <| add_le_add
       ((mem_orderGE _ _).mp hx) ((mem_orderGE _ _).mp (mem_valuationSubring_iff_mem_orderGE.mp hy))
-  have hdiff_ord : q.1 * l.1 - P * M ∈ orderGE lam k := by
-    rw [show q.1 * l.1 - P * M = (q.1 - P) * l.1 + (l.1 - M) * P by ring]
-    exact (orderGE lam k).add_mem (hmul_ord (taylor_truncation_sub_mem_orderGE lam q k) l.2)
+  have hdiff_ord : q.val * l.val - P * M ∈ orderGE lam k := by
+    rw [show q.val * l.val - P * M = (q.val - P) * l.val + (l.val - M) * P by ring]
+    exact (orderGE lam k).add_mem (hmul_ord (taylor_truncation_sub_mem_orderGE lam q k) l.property)
       (hmul_ord (taylor_truncation_sub_mem_orderGE lam l k)
         (Subring.sum_mem _ fun _ _ ↦ Subring.mul_mem _ (hmem_const _) (hmem_pow _)))
-  have hrem_mem : (q.1 * l.1 - P * M) * (coordinate lam ^ k)⁻¹ ∈
+  have hrem_mem : (q.val * l.val - P * M) * (coordinate lam ^ k)⁻¹ ∈
       (valuation (𝕜 := ℂ) lam).valuationSubring := by
     rw [mem_valuationSubring_iff_mem_orderGE, mem_orderGE, order_mul,
       show (coordinate lam ^ k)⁻¹ = coordinate lam ^ (-(k : ℤ)) by
@@ -191,57 +197,57 @@ private theorem single_block_keldysh_regular (lam : ℂ) (k : ℕ)
       (add_le_add_right ((mem_orderGE _ _).mp hdiff_ord) _)
   have hPM_expand : P * M * (coordinate lam ^ k)⁻¹ =
       ∑ p : Fin k, ∑ r : Fin k, algebraMap ℂ K (cQ p * cL (Fin.rev r)) *
-        (coordinate lam ^ (p.1 + (Fin.rev r).1) * (coordinate lam ^ k)⁻¹) := by
+        (coordinate lam ^ (p.val + (Fin.rev r).val) * (coordinate lam ^ k)⁻¹) := by
     dsimp only [P, M]; rw [Finset.sum_mul, Finset.sum_mul]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
     rw [Finset.mul_sum, Finset.sum_mul, ← Equiv.sum_comp Fin.revPerm]
     exact Finset.sum_congr rfl fun r _ ↦ by simp only [Fin.revPerm_apply, map_mul, pow_add]; ring
-  rw [show q.1 * (coordinate lam ^ k)⁻¹ * l.1 -
-      ∑ p : Fin k, ∑ r : Fin k, (if p.1 ≤ r.1 then
-          algebraMap ℂ K (cQ p * (laurentSeries lam l.1).coeff ((k - 1 - r.1 : ℕ) : ℤ)) *
-            (coordinate lam ^ (r.1 - p.1 + 1))⁻¹ else 0) =
-      (q.1 * l.1 - P * M) * (coordinate lam ^ k)⁻¹ +
-        ∑ p : Fin k, ∑ r : Fin k, (if p.1 ≤ r.1 then 0 else
+  rw [show q.val * (coordinate lam ^ k)⁻¹ * l.val -
+      ∑ p : Fin k, ∑ r : Fin k, (if p.val ≤ r.val then
+          algebraMap ℂ K (cQ p * (laurentSeries lam l.val).coeff ((k - 1 - r.val : ℕ) : ℤ)) *
+            (coordinate lam ^ (r.val - p.val + 1))⁻¹ else 0) =
+      (q.val * l.val - P * M) * (coordinate lam ^ k)⁻¹ +
+        ∑ p : Fin k, ∑ r : Fin k, (if p.val ≤ r.val then 0 else
           algebraMap ℂ K (cQ p * cL (Fin.rev r)) *
-            (coordinate lam ^ (p.1 + (Fin.rev r).1) * (coordinate lam ^ k)⁻¹)) by
-    rw [show q.1 * (coordinate lam ^ k)⁻¹ * l.1 =
-        (q.1 * l.1 - P * M) * (coordinate lam ^ k)⁻¹ + P * M * (coordinate lam ^ k)⁻¹ by ring,
+            (coordinate lam ^ (p.val + (Fin.rev r).val) * (coordinate lam ^ k)⁻¹)) by
+    rw [show q.val * (coordinate lam ^ k)⁻¹ * l.val =
+        (q.val * l.val - P * M) * (coordinate lam ^ k)⁻¹ + P * M * (coordinate lam ^ k)⁻¹ by ring,
       hPM_expand, add_sub_assoc]
     congr 1; rw [← Finset.sum_sub_distrib]; refine Finset.sum_congr rfl fun p _ ↦ ?_
     rw [← Finset.sum_sub_distrib]; refine Finset.sum_congr rfl fun r _ ↦ ?_
-    have hrev : (Fin.rev r).1 = k - 1 - r.1 := by rw [Fin.val_rev]; omega
+    have hrev : (Fin.rev r).val = k - 1 - r.val := by rw [Fin.val_rev]; omega
     split_ifs with hpr
-    · rw [show coordinate lam ^ (p.1 + (Fin.rev r).1) * (coordinate lam ^ k)⁻¹ =
-          (coordinate lam ^ (r.1 - p.1 + 1))⁻¹ by
-        rw [show coordinate lam ^ k = coordinate lam ^ (p.1 + (Fin.rev r).1) *
-            coordinate lam ^ (r.1 - p.1 + 1) by rw [← pow_add]; congr 1; omega,
+    · rw [show coordinate lam ^ (p.val + (Fin.rev r).val) * (coordinate lam ^ k)⁻¹ =
+          (coordinate lam ^ (r.val - p.val + 1))⁻¹ by
+        rw [show coordinate lam ^ k = coordinate lam ^ (p.val + (Fin.rev r).val) *
+            coordinate lam ^ (r.val - p.val + 1) by rw [← pow_add]; congr 1; omega,
           mul_inv, ← mul_assoc, mul_inv_cancel₀ (pow_ne_zero _ (coordinate_ne_zero lam)), one_mul],
-        show cL (Fin.rev r) = (laurentSeries lam l.1).coeff ((k - 1 - r.1 : ℕ) : ℤ) by
+        show cL (Fin.rev r) = (laurentSeries lam l.val).coeff ((k - 1 - r.val : ℕ) : ℤ) by
           dsimp only [cL]; rw [hrev], sub_self]
     · rw [sub_zero]]
   refine Subring.add_mem _ hrem_mem (Subring.sum_mem _ fun p _ ↦ Subring.sum_mem _ fun r _ ↦ ?_)
   split_ifs with hpr
   · exact Subring.zero_mem _
-  · have hrev : (Fin.rev r).1 = k - 1 - r.1 := by rw [Fin.val_rev]; omega
-    rw [show coordinate lam ^ (p.1 + (Fin.rev r).1) * (coordinate lam ^ k)⁻¹ =
-        coordinate lam ^ (p.1 + (Fin.rev r).1 - k) by
-      rw [show coordinate lam ^ (p.1 + (Fin.rev r).1) =
-          coordinate lam ^ (p.1 + (Fin.rev r).1 - k) * coordinate lam ^ k by
+  · have hrev : (Fin.rev r).val = k - 1 - r.val := by rw [Fin.val_rev]; omega
+    rw [show coordinate lam ^ (p.val + (Fin.rev r).val) * (coordinate lam ^ k)⁻¹ =
+        coordinate lam ^ (p.val + (Fin.rev r).val - k) by
+      rw [show coordinate lam ^ (p.val + (Fin.rev r).val) =
+          coordinate lam ^ (p.val + (Fin.rev r).val - k) * coordinate lam ^ k by
             rw [← pow_add]; congr 1; omega,
         mul_assoc, mul_inv_cancel₀ (pow_ne_zero _ (coordinate_ne_zero lam)), mul_one]]
     exact Subring.mul_mem _ (hmem_const _) (hmem_pow _)
 
 private theorem order_unit_valuationSubring {lam : ℂ}
     (v : ((valuation (𝕜 := ℂ) lam).valuationSubring)ˣ) :
-    order (v.1.1 : TauCeti.meromorphicGerms ℂ lam) = (0 : ℤ) := by
-  have hv1 := (mem_orderGE _ _).mp (mem_valuationSubring_iff_mem_orderGE.mp v.1.2)
-  have hv2 := (mem_orderGE _ _).mp (mem_valuationSubring_iff_mem_orderGE.mp (v⁻¹ : _ˣ).1.2)
-  have hmul : order v.1.1 + order (v⁻¹ : _ˣ).1.1 = (0 : ℤ) := by
+    order (v.val.val : TauCeti.meromorphicGerms ℂ lam) = (0 : ℤ) := by
+  have hv1 := (mem_orderGE _ _).mp (mem_valuationSubring_iff_mem_orderGE.mp v.val.property)
+  have hv2 := (mem_orderGE _ _).mp (mem_valuationSubring_iff_mem_orderGE.mp (v⁻¹ : _ˣ).val.property)
+  have hmul : order v.val.val + order (v⁻¹ : _ˣ).val.val = (0 : ℤ) := by
     rw [← order_mul, ← Subring.coe_mul, congrArg Subtype.val v.mul_inv, OneMemClass.coe_one]
     simpa only [zpow_zero] using order_coordinate_zpow (𝕜 := ℂ) lam 0
-  cases h1 : order v.1.1 with
+  cases h1 : order v.val.val with
   | top => rw [h1, WithTop.top_add] at hmul; exact (WithTop.top_ne_coe hmul).elim
-  | coe a => cases h2 : order (v⁻¹ : _ˣ).1.1 with
+  | coe a => cases h2 : order (v⁻¹ : _ˣ).val.val with
     | top => rw [h2, WithTop.add_top] at hmul; exact (WithTop.top_ne_coe hmul).elim
     | coe b =>
       rw [h1, WithTop.coe_le_coe] at hv1; rw [h2, WithTop.coe_le_coe] at hv2
@@ -294,11 +300,11 @@ private theorem det_and_inv_lift_meromorphicGerms {n : ℕ} {T : ℂ → Matrix 
 
 private theorem order_prod_unit_mul_coord_pow {n : ℕ} (lam : ℂ)
     (u : Fin n → ((valuation (𝕜 := ℂ) lam).valuationSubring)ˣ) (κ : Fin n → ℕ) :
-    order (∏ i : Fin n, ((u i).1.1 : TauCeti.meromorphicGerms ℂ lam) * coordinate lam ^ (κ i)) =
+    order (∏ i : Fin n, ((u i).val.val : TauCeti.meromorphicGerms ℂ lam) * coordinate lam ^ (κ i)) =
       ((∑ i : Fin n, κ i : ℕ) : ℤ) := by
   classical
   suffices ∀ S : Finset (Fin n),
-      order (∏ i ∈ S, ((u i).1.1 : TauCeti.meromorphicGerms ℂ lam) * coordinate lam ^ (κ i)) =
+      order (∏ i ∈ S, ((u i).val.val : TauCeti.meromorphicGerms ℂ lam) * coordinate lam ^ (κ i)) =
         ((∑ i ∈ S, κ i : ℕ) : ℤ) from this Finset.univ
   intro S; induction S using Finset.induction_on with
   | empty =>
@@ -326,7 +332,7 @@ private theorem local_smith_normalized_inv {n : ℕ} {T : ℂ → Matrix (Fin n)
             (valuation (𝕜 := ℂ) lam).valuationSubring) ^ (κ i)) ∧
       ∑ i : Fin n, κ i = (analyticOrderAt (fun z ↦ (T z).det) lam).toNat ∧
       ∀ a b, mk (fun z ↦ (T z)⁻¹ a b) (meromorphicAt_inv_apply hT a b) =
-        ∑ i : Fin n, (Q a i).1 * (coordinate lam ^ (κ i))⁻¹ * (L' i b).1 := by
+        ∑ i : Fin n, (Q a i).val * (coordinate lam ^ (κ i))⁻¹ * (L' i b).val := by
   classical
   have hdet_an := analyticAt_det hT
   have hdet_ev : ∀ᶠ z in 𝓝[≠] lam, (T z).det ≠ 0 :=
@@ -345,7 +351,7 @@ private theorem local_smith_normalized_inv {n : ℕ} {T : ℂ → Matrix (Fin n)
       ((hlift.1.symm.trans hK0).trans mk_zero.symm))).exists
     exact hz1 hz2
   obtain ⟨L, Q, diagS, hL_unit, hQ_unit, _, hSNF⟩ :=
-    Matrix.exists_smith_normal_form_of_isDiscreteValuationRing T_R
+    Matrix.exists_smith_normal_form_of_preValuationRing T_R
   have hdet_R : L.det * T_R.det * Q.det = ∏ j : Fin n, diagS j := by
     rw [← Matrix.det_mul, ← Matrix.det_mul, hSNF, Matrix.det_diagonal]
   choose κ u hdiag_eq using fun i : Fin n ↦ IsDiscreteValuationRing.eq_unit_mul_pow_irreducible
@@ -354,13 +360,13 @@ private theorem local_smith_normalized_inv {n : ℕ} {T : ℂ → Matrix (Fin n)
       exact mul_ne_zero (mul_ne_zero hL_unit.ne_zero hT_R_det_ne) hQ_unit.ne_zero hdet_R)
     (irreducible_coordinate_valuationSubring lam)
   have hsum_κ : ∑ i : Fin n, κ i = (analyticOrderAt (fun z ↦ (T z).det) lam).toNat := by
-    have hdet_K : (L.det.1 : K) * T_K.det * (Q.det.1 : K) =
-        ∏ i : Fin n, ((u i).1.1 : K) * coordinate lam ^ (κ i) := by
+    have hdet_K : (L.det.val : K) * T_K.det * (Q.det.val : K) =
+        ∏ i : Fin n, ((u i).val.val : K) * coordinate lam ^ (κ i) := by
       have hmap := congrArg R.subtype hdet_R
       simp only [map_mul, map_prod, hdiag_eq, map_pow] at hmap
       rwa [RingHom.map_det R.subtype T_R] at hmap
     have hord_eq : order T_K.det = ((∑ i : Fin n, κ i : ℕ) : ℤ) := by
-      rw [← show order ((L.det.1 : K) * T_K.det * (Q.det.1 : K)) = order T_K.det by
+      rw [← show order ((L.det.val : K) * T_K.det * (Q.det.val : K)) = order T_K.det by
         rw [order_mul, order_mul, ← hL_unit.unit_spec, ← hQ_unit.unit_spec,
           order_unit_valuationSubring hL_unit.unit, order_unit_valuationSubring hQ_unit.unit]; simp,
         hdet_K, order_prod_unit_mul_coord_pow lam u κ]
@@ -370,13 +376,13 @@ private theorem local_smith_normalized_inv {n : ℕ} {T : ℂ → Matrix (Fin n)
     | coe d =>
       rw [hord, ENat.map_natCast, WithTop.coe_eq_coe, Nat.cast_inj] at hord_eq
       rw [ENat.toNat_natCast, hord_eq]
-  let L' : Matrix (Fin n) (Fin n) R := Matrix.diagonal (fun i ↦ ((u i)⁻¹ : Rˣ).1) * L
+  let L' : Matrix (Fin n) (Fin n) R := Matrix.diagonal (fun i ↦ ((u i)⁻¹ : Rˣ).val) * L
   have hL'_unit : IsUnit L'.det := by
     rw [Matrix.det_mul, Matrix.det_diagonal]
     exact (Finset.prod_induction _ IsUnit (fun _ _ ↦ IsUnit.mul) isUnit_one
       fun i _ ↦ ((u i)⁻¹ : Rˣ).isUnit).mul hL_unit
   have hL'_SNF : L' * T_R * Q = Matrix.diagonal (fun i ↦ ϖ ^ (κ i)) := by
-    rw [show L' * T_R * Q = Matrix.diagonal (fun i ↦ ((u i)⁻¹ : Rˣ).1) * (L * T_R * Q) by
+    rw [show L' * T_R * Q = Matrix.diagonal (fun i ↦ ((u i)⁻¹ : Rˣ).val) * (L * T_R * Q) by
         simp only [L', Matrix.mul_assoc], hSNF, Matrix.diagonal_mul_diagonal]
     congr 1; funext i; rw [hdiag_eq i, ← mul_assoc, Units.inv_mul, one_mul]
   let L'_K := L'.map R.subtype; let Q_K := Q.map R.subtype
@@ -421,10 +427,10 @@ private def valuationSubringToPowerSeries (lam : ℂ) :
 private theorem coeff_valuationSubringToPowerSeries (lam : ℂ)
     (φ : (valuation (𝕜 := ℂ) lam).valuationSubring) (k : ℕ) :
     PowerSeries.coeff k (valuationSubringToPowerSeries lam φ) =
-      (laurentSeries lam φ.1).coeff (k : ℤ) := by
+      (laurentSeries lam φ.val).coeff (k : ℤ) := by
   obtain ⟨g, hg, hg_eq⟩ := TauCeti.analyticGerms.exists_ofAnalyticAt
     ((TauCeti.analyticGerms.analyticGermsRingEquivValuationSubring lam).symm φ)
-  have hφ : φ.1 = mk g hg.meromorphicAt := by
+  have hφ : φ.val = mk g hg.meromorphicAt := by
     rw [← TauCeti.analyticGerms.toMeromorphicGerms_analyticGermsRingEquivValuationSubring_symm φ,
       ← hg_eq, TauCeti.analyticGerms.toMeromorphicGerms_ofAnalyticAt]
   simp [valuationSubringToPowerSeries, ← hg_eq, hφ, laurentSeries_mk_of_analyticAt hg]
@@ -447,7 +453,7 @@ private theorem powerSeries_coeff_sum_mul_eq {ι : Type*} (S : Finset ι)
     (A B : ι → PowerSeries ℂ) (ℓ : ℕ) :
     PowerSeries.coeff ℓ (∑ c ∈ S, A c * B c) =
       ∑ k : Fin (ℓ + 1), ∑ c ∈ S,
-        PowerSeries.coeff k.1 (A c) * PowerSeries.coeff (ℓ - k.1) (B c) := by
+        PowerSeries.coeff k.val (A c) * PowerSeries.coeff (ℓ - k.val) (B c) := by
   rw [map_sum, Finset.sum_comm]; refine Finset.sum_congr rfl fun c _ ↦ ?_
   rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
     ← Fin.sum_univ_eq_sum_range]
@@ -461,33 +467,33 @@ private theorem local_smith_ker_and_chains {n r m : ℕ} {T : ℂ → Matrix (Fi
         (⟨coordinate lam, coordinate_mem_valuationSubring lam⟩ :
           (valuation (𝕜 := ℂ) lam).valuationSubring) ^ (κ i)))
     (ePos : Fin r ≃ {i : Fin n // i ∈ Finset.univ.filter fun i ↦ 1 ≤ κ i})
-    {s : Fin r → ℕ} (hs : ∀ b, s b = κ (ePos b).1) (e : (Σ b : Fin r, Fin (s b)) ≃ Fin m) :
+    {s : Fin r → ℕ} (hs : ∀ b, s b = κ (ePos b).val) (e : (Σ b : Fin r, Fin (s b)) ≃ Fin m) :
     let cQ (a : Fin n) (blk : Fin r) (p : ℕ) :=
-      (laurentSeries lam (Q a (ePos blk).1).1).coeff (p : ℤ)
+      (laurentSeries lam (Q a (ePos blk).val).val).coeff (p : ℤ)
     let cL (blk : Fin r) (b : Fin n) (p : ℕ) :=
-      (laurentSeries lam (L' (ePos blk).1 b).1).coeff (p : ℤ)
-    let U : Matrix (Fin n) (Fin m) ℂ := Matrix.of fun a j ↦ cQ a (e.symm j).1 (e.symm j).2.1
+      (laurentSeries lam (L' (ePos blk).val b).val).coeff (p : ℤ)
+    let U : Matrix (Fin n) (Fin m) ℂ := Matrix.of fun a j ↦ cQ a (e.symm j).1 (e.symm j).2.val
     let W : Matrix (Fin n) (Fin m) ℂ := Matrix.of fun a j ↦
-      star (cL (e.symm j).1 a (s (e.symm j).1 - 1 - (e.symm j).2.1))
+      star (cL (e.symm j).1 a (s (e.symm j).1 - 1 - (e.symm j).2.val))
     (r = Module.finrank ℂ (LinearMap.ker (T lam).mulVecLin)) ∧
     (LinearMap.ker (T lam).mulVecLin = Submodule.span ℂ
-      {v | ∃ (b : Fin r) (p : Fin (s b)), p.1 = 0 ∧ v = fun a ↦ U a (e ⟨b, p⟩)}) ∧
+      {v | ∃ (b : Fin r) (p : Fin (s b)), p.val = 0 ∧ v = fun a ↦ U a (e ⟨b, p⟩)}) ∧
     (∀ (b : Fin r) (p : Fin (s b)),
-      (p.1 = 0 → (fun a ↦ U a (e ⟨b, p⟩)) ≠ 0) ∧
-      (p.1 = s b - 1 → (fun a ↦ W a (e ⟨b, p⟩)) ≠ 0)) ∧
+      (p.val = 0 → (fun a ↦ U a (e ⟨b, p⟩)) ≠ 0) ∧
+      (p.val = s b - 1 → (fun a ↦ W a (e ⟨b, p⟩)) ≠ 0)) ∧
     ∀ (b : Fin r) (ℓ : Fin (s b)),
-      (∑ k : Fin (ℓ.1 + 1), ((k.1.factorial : ℂ)⁻¹ • (entrywiseIteratedDeriv k.1 T lam *ᵥ
-        fun a ↦ U a (e ⟨b, ⟨ℓ.1 - k.1, (Nat.sub_le _ _).trans_lt ℓ.2⟩⟩)))) = 0 ∧
-      (∑ k : Fin (ℓ.1 + 1), ((k.1.factorial : ℂ)⁻¹ • ((entrywiseIteratedDeriv k.1 T lam)ᴴ *ᵥ
-        fun a ↦ W a (e ⟨b, ⟨s b - 1 - (ℓ.1 - k.1), (Nat.sub_le _ _).trans_lt
-          (Nat.sub_lt (Nat.zero_lt_of_lt ℓ.2) Nat.one_pos)⟩⟩)))) = 0 := by
+      (∑ k : Fin (ℓ.val + 1), ((k.val.factorial : ℂ)⁻¹ • (entrywiseIteratedDeriv k.val T lam *ᵥ
+        fun a ↦ U a (e ⟨b, ⟨ℓ.val - k.val, (Nat.sub_le _ _).trans_lt ℓ.isLt⟩⟩)))) = 0 ∧
+      (∑ k : Fin (ℓ.val + 1), ((k.val.factorial : ℂ)⁻¹ • ((entrywiseIteratedDeriv k.val T lam)ᴴ *ᵥ
+        fun a ↦ W a (e ⟨b, ⟨s b - 1 - (ℓ.val - k.val), (Nat.sub_le _ _).trans_lt
+          (Nat.sub_lt (Nat.zero_lt_of_lt ℓ.isLt) Nat.one_pos)⟩⟩)))) = 0 := by
   classical
   intro cQ cL U W
   let R := (valuation (𝕜 := ℂ) lam).valuationSubring
   let ϖ : R := ⟨coordinate lam, coordinate_mem_valuationSubring lam⟩
   let T_R := valuationSubringMatrix hT; let ps := valuationSubringToPowerSeries lam
   let ev0 : R →+* ℂ := (PowerSeries.constantCoeff (R := ℂ)).comp ps
-  have hev0_coeff (φ : R) : ev0 φ = (laurentSeries lam φ.1).coeff 0 := by
+  have hev0_coeff (φ : R) : ev0 φ = (laurentSeries lam φ.val).coeff 0 := by
     simpa [ev0, PowerSeries.coeff_zero_eq_constantCoeff_apply] using
       coeff_valuationSubringToPowerSeries lam φ 0
   have hev0_ϖ : ev0 ϖ = 0 := by rw [hev0_coeff, laurentSeries_coordinate]; simp
@@ -508,29 +514,30 @@ private theorem local_smith_ker_and_chains {n r m : ℕ} {T : ℂ → Matrix (Fi
       simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.diagonal_apply_eq, D0, map_pow]
       by_cases hκ : κ i = 0 <;> simp [hκ, show ev0 ⟨coordinate lam, _⟩ = 0 from hev0_ϖ]
     · simp [D0, Matrix.diagonal_apply_ne _ hij]
-  have hs_pos (b : Fin r) : 1 ≤ s b := by rw [hs b]; exact (Finset.mem_filter.mp (ePos b).2).2
-  have hU_col (b : Fin r) (p : Fin (s b)) (a : Fin n) : U a (e ⟨b, p⟩) = cQ a b p.1 := by
-    have hval := congrArg (fun y : Σ b' : Fin r, Fin (s b') ↦ y.2.1) (e.symm_apply_apply ⟨b, p⟩)
+  have hs_pos (b : Fin r) : 1 ≤ s b := by
+      rw [hs b]; exact (Finset.mem_filter.mp (ePos b).property).2
+  have hU_col (b : Fin r) (p : Fin (s b)) (a : Fin n) : U a (e ⟨b, p⟩) = cQ a b p.val := by
+    have hval := congrArg (fun y : Σ b' : Fin r, Fin (s b') ↦ y.2.val) (e.symm_apply_apply ⟨b, p⟩)
     simp [U, hval, e.symm_apply_apply]
   have hW_col (b : Fin r) (p : Fin (s b)) (a : Fin n) :
-      W a (e ⟨b, p⟩) = star (cL b a (s b - 1 - p.1)) := by
-    have hval := congrArg (fun y : Σ b' : Fin r, Fin (s b') ↦ y.2.1) (e.symm_apply_apply ⟨b, p⟩)
+      W a (e ⟨b, p⟩) = star (cL b a (s b - 1 - p.val)) := by
+    have hval := congrArg (fun y : Σ b' : Fin r, Fin (s b') ↦ y.2.val) (e.symm_apply_apply ⟨b, p⟩)
     simp [W, hval, e.symm_apply_apply]
-  let u0 (b : Fin r) : Fin n → ℂ := fun a ↦ Q0 a (ePos b).1
-  have hu0_mulVec (b : Fin r) : u0 b = Q0 *ᵥ Pi.single (ePos b).1 1 := by
+  let u0 (b : Fin r) : Fin n → ℂ := fun a ↦ Q0 a (ePos b).val
+  have hu0_mulVec (b : Fin r) : u0 b = Q0 *ᵥ Pi.single (ePos b).val 1 := by
     ext a; simp [u0, Matrix.mulVec_single]
-  have hu0_eq_U (b : Fin r) {p : Fin (s b)} (hp : p.1 = 0) :
+  have hu0_eq_U (b : Fin r) {p : Fin (s b)} (hp : p.val = 0) :
       (fun a ↦ U a (e ⟨b, p⟩)) = u0 b := by
-    ext a; rw [hU_col, hp]; exact (hev0_coeff (Q a (ePos b).1)).symm
+    ext a; rw [hU_col, hp]; exact (hev0_coeff (Q a (ePos b).val)).symm
   have hu0_li : LinearIndependent ℂ u0 := by
     rw [Fintype.linearIndependent_iff]; intro c hc b₀
-    have hsum : Q0 *ᵥ (∑ b : Fin r, c b • (Pi.single (ePos b).1 (1 : ℂ) : Fin n → ℂ)) = 0 := by
+    have hsum : Q0 *ᵥ (∑ b : Fin r, c b • (Pi.single (ePos b).val (1 : ℂ) : Fin n → ℂ)) = 0 := by
       rw [Matrix.mulVec_sum]; simpa only [Matrix.mulVec_smul, ← hu0_mulVec] using hc
-    have hsum0 : (∑ b : Fin r, c b • (Pi.single (ePos b).1 (1 : ℂ) : Fin n → ℂ)) = 0 := by
+    have hsum0 : (∑ b : Fin r, c b • (Pi.single (ePos b).val (1 : ℂ) : Fin n → ℂ)) = 0 := by
       have := congrArg (Q0⁻¹ *ᵥ ·) hsum
       rwa [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul Q0 hQ0_unit, Matrix.one_mulVec,
         Matrix.mulVec_zero] at this
-    have hev := congrFun hsum0 (ePos b₀).1
+    have hev := congrFun hsum0 (ePos b₀).val
     rw [Finset.sum_apply, Finset.sum_eq_single b₀
       (fun b _ hne ↦ by
         simp [Pi.single_eq_of_ne (fun h ↦ hne (ePos.injective (Subtype.ext h.symm)))])
@@ -549,47 +556,47 @@ private theorem local_smith_ker_and_chains {n r m : ℕ} {T : ℂ → Matrix (Fi
         have hκ0 : κ i = 0 := by
           have : ¬ 1 ≤ κ i := fun h ↦ hi (Finset.mem_filter.mpr ⟨Finset.mem_univ i, h⟩); omega
         simpa [D0, Matrix.mulVec_diagonal, hκ0] using congrFun hDy i
-      have hy_expand : y = ∑ b : Fin r, y (ePos b).1 • Pi.single (ePos b).1 1 := by
+      have hy_expand : y = ∑ b : Fin r, y (ePos b).val • Pi.single (ePos b).val 1 := by
         ext i; rw [Finset.sum_apply]
         by_cases hi : i ∈ Finset.univ.filter fun j ↦ 1 ≤ κ j
         · let b₀ : Fin r := ePos.symm ⟨i, hi⟩
-          have hb₀ : (ePos b₀).1 = i := congrArg Subtype.val (ePos.apply_symm_apply ⟨i, hi⟩)
+          have hb₀ : (ePos b₀).val = i := congrArg Subtype.val (ePos.apply_symm_apply ⟨i, hi⟩)
           rw [Finset.sum_eq_single b₀
-            (fun b _ hne ↦ by simp [Pi.single_eq_of_ne (fun h : i = (ePos b).1 ↦
+            (fun b _ hne ↦ by simp [Pi.single_eq_of_ne (fun h : i = (ePos b).val ↦
               hne (ePos.injective (Subtype.ext (h.symm.trans hb₀.symm))))])
             (fun h ↦ (h (Finset.mem_univ b₀)).elim)]; simp [hb₀]
         · rw [hy_zero hi, Finset.sum_eq_zero fun b _ ↦ by
-            simp [Pi.single_eq_of_ne (fun h : i = (ePos b).1 ↦ hi (h ▸ (ePos b).2))]]
+            simp [Pi.single_eq_of_ne (fun h : i = (ePos b).val ↦ hi (h ▸ (ePos b).property))]]
       rw [hv_eq, hy_expand, Matrix.mulVec_sum]; refine Submodule.sum_mem _ fun b _ ↦ ?_
       rw [Matrix.mulVec_smul, ← hu0_mulVec]
       exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨b, rfl⟩)
     · refine Submodule.span_le.mpr ?_; rintro _ ⟨b, rfl⟩
       rw [SetLike.mem_coe, LinearMap.mem_ker, Matrix.mulVecLin_apply, hu0_mulVec]
-      have hLTu : L0 *ᵥ (T lam *ᵥ (Q0 *ᵥ Pi.single (ePos b).1 1)) = 0 := by
+      have hLTu : L0 *ᵥ (T lam *ᵥ (Q0 *ᵥ Pi.single (ePos b).val 1)) = 0 := by
         rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec]
         simpa only [Matrix.mul_assoc] using
-          show (L0 * T lam * Q0) *ᵥ Pi.single (ePos b).1 (1 : ℂ) = 0 by
+          show (L0 * T lam * Q0) *ᵥ Pi.single (ePos b).val (1 : ℂ) = 0 by
             rw [hSNF0]; ext i; simp only [D0, Matrix.mulVec_diagonal, Pi.zero_apply]
-            by_cases hi : i = (ePos b).1
-            · subst hi; have : κ (ePos b).1 ≠ 0 := by have := hs_pos b; rw [hs b] at this; omega
+            by_cases hi : i = (ePos b).val
+            · subst hi; have : κ (ePos b).val ≠ 0 := by have := hs_pos b; rw [hs b] at this; omega
               simp [this]
             · simp [Pi.single_eq_of_ne hi]
       have := congrArg (L0⁻¹ *ᵥ ·) hLTu
       rwa [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul L0 hL0_unit, Matrix.one_mulVec,
         Matrix.mulVec_zero] at this
-  have hset_eq : {v | ∃ (b : Fin r) (p : Fin (s b)), p.1 = 0 ∧ v = fun a ↦ U a (e ⟨b, p⟩)} =
+  have hset_eq : {v | ∃ (b : Fin r) (p : Fin (s b)), p.val = 0 ∧ v = fun a ↦ U a (e ⟨b, p⟩)} =
       Set.range u0 := by
     ext v; exact ⟨fun ⟨b, p, hp, hv⟩ ↦ ⟨b, hv.trans (hu0_eq_U b hp) ▸ rfl⟩,
       fun ⟨b, hv⟩ ↦ ⟨b, ⟨0, hs_pos b⟩, rfl, hv.symm.trans (hu0_eq_U b rfl).symm⟩⟩
   have hlead_ne : ∀ (b : Fin r) (p : Fin (s b)),
-      (p.1 = 0 → (fun a ↦ U a (e ⟨b, p⟩)) ≠ 0) ∧
-      (p.1 = s b - 1 → (fun a ↦ W a (e ⟨b, p⟩)) ≠ 0) := fun b p ↦
+      (p.val = 0 → (fun a ↦ U a (e ⟨b, p⟩)) ≠ 0) ∧
+      (p.val = s b - 1 → (fun a ↦ W a (e ⟨b, p⟩)) ≠ 0) := fun b p ↦
     ⟨fun hp ↦ hu0_eq_U b hp ▸ hu0_li.ne_zero b, fun hp hzero ↦ by
-      have hrow0 (a : Fin n) : L0 (ePos b).1 a = 0 := by
+      have hrow0 (a : Fin n) : L0 (ePos b).val a = 0 := by
         have hw0 := congrFun hzero a
         rw [hW_col, hp, Nat.sub_self, Pi.zero_apply, star_eq_zero] at hw0
-        exact (hev0_coeff (L' (ePos b).1 a)).trans hw0
-      have h1 := congrFun (congrFun (Matrix.mul_nonsing_inv L0 hL0_unit) (ePos b).1) (ePos b).1
+        exact (hev0_coeff (L' (ePos b).val a)).trans hw0
+      have h1 := congrFun (congrFun (Matrix.mul_nonsing_inv L0 hL0_unit) (ePos b).val) (ePos b).val
       simp [Matrix.mul_apply, hrow0] at h1⟩
   have hTQ : T_R * Q = L'⁻¹ * Matrix.diagonal (fun i ↦ ϖ ^ (κ i)) := by
     rw [← Matrix.one_mul (T_R * Q), ← Matrix.nonsing_inv_mul L' hL'_unit, Matrix.mul_assoc,
@@ -603,21 +610,21 @@ private theorem local_smith_ker_and_chains {n r m : ℕ} {T : ℂ → Matrix (Fi
       PowerSeries.coeff_X_pow_mul']; simp [not_le.mpr hℓ]
   refine ⟨by rw [hker_eq, finrank_span_eq_card hu0_li, Fintype.card_fin],
     hker_eq.trans (congrArg (Submodule.span ℂ) hset_eq.symm), hlead_ne, fun b ℓ ↦ ?_⟩
-  have hℓκ : ℓ.1 < κ (ePos b).1 := hs b ▸ ℓ.2
+  have hℓκ : ℓ.val < κ (ePos b).val := hs b ▸ ℓ.isLt
   refine ⟨?_, ?_⟩
   · ext a; rw [Finset.sum_apply, Pi.zero_apply]
-    have hent := congrArg (fun x ↦ PowerSeries.coeff ℓ.1 (ps x))
-      (congrFun (congrFun hTQ a) (ePos b).1)
+    have hent := congrArg (fun x ↦ PowerSeries.coeff ℓ.val (ps x))
+      (congrFun (congrFun hTQ a) (ePos b).val)
     rw [Matrix.mul_diagonal, hcoeff_pow_zero _ hℓκ, Matrix.mul_apply, map_sum] at hent
     simp_rw [map_mul] at hent; rw [powerSeries_coeff_sum_mul_eq] at hent
     refine Eq.trans (Finset.sum_congr rfl fun k _ ↦ ?_) hent
     rw [Pi.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct, Finset.mul_sum]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
-    rw [coeff_valuationSubringMatrix hT a c k.1, coeff_valuationSubringToPowerSeries,
-      entrywiseIteratedDeriv_apply, hU_col b ⟨ℓ.1 - k.1, by omega⟩ c]; dsimp only [cQ]; ring
+    rw [coeff_valuationSubringMatrix hT a c k.val, coeff_valuationSubringToPowerSeries,
+      entrywiseIteratedDeriv_apply, hU_col b ⟨ℓ.val - k.val, by omega⟩ c]; dsimp only [cQ]; ring
   · ext a; rw [Finset.sum_apply, Pi.zero_apply]
-    have hent := congrArg (fun x ↦ PowerSeries.coeff ℓ.1 (ps x))
-      (congrFun (congrFun hLT (ePos b).1) a)
+    have hent := congrArg (fun x ↦ PowerSeries.coeff ℓ.val (ps x))
+      (congrFun (congrFun hLT (ePos b).val) a)
     rw [Matrix.diagonal_mul, mul_comm (ϖ ^ _), hcoeff_pow_zero _ hℓκ, Matrix.mul_apply,
       map_sum] at hent
     simp_rw [map_mul, mul_comm (ps (L' _ _))] at hent; rw [powerSeries_coeff_sum_mul_eq] at hent
@@ -625,10 +632,10 @@ private theorem local_smith_ker_and_chains {n r m : ℕ} {T : ℂ → Matrix (Fi
     refine Eq.trans (Finset.sum_congr rfl fun k _ ↦ ?_) hstar
     rw [Pi.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct, Finset.mul_sum, star_sum]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
-    rw [coeff_valuationSubringMatrix hT c a k.1, coeff_valuationSubringToPowerSeries,
+    rw [coeff_valuationSubringMatrix hT c a k.val, coeff_valuationSubringToPowerSeries,
       star_mul', star_mul', star_inv₀, star_natCast, Matrix.conjTranspose_apply,
-      entrywiseIteratedDeriv_apply, hW_col b ⟨s b - 1 - (ℓ.1 - k.1), by omega⟩ c,
-      show s b - 1 - (s b - 1 - (ℓ.1 - k.1)) = ℓ.1 - k.1 by omega]; dsimp only [cL]; ring
+      entrywiseIteratedDeriv_apply, hW_col b ⟨s b - 1 - (ℓ.val - k.val), by omega⟩ c,
+      show s b - 1 - (s b - 1 - (ℓ.val - k.val)) = ℓ.val - k.val by omega]; dsimp only [cL]; ring
 
 /-- **Local Keldysh principal-part and canonical-chain theorem.** If $T : \mathbb{C} \to
 M_n(\mathbb{C})$ is entrywise analytic at $\lambda \in \mathbb{C}$ and $\det T(z)$ does not vanish
@@ -647,16 +654,16 @@ theorem exists_local_keldysh_principalPart {n : ℕ} {T : ℂ → Matrix (Fin n)
       (∀ b, 1 ≤ s b) ∧ (∑ b : Fin r, s b = m) ∧
       (r = Module.finrank ℂ (LinearMap.ker (T lam).mulVecLin)) ∧
       (LinearMap.ker (T lam).mulVecLin = Submodule.span ℂ
-        {v | ∃ (b : Fin r) (p : Fin (s b)), p.1 = 0 ∧ v = fun a ↦ U a (e ⟨b, p⟩)}) ∧
+        {v | ∃ (b : Fin r) (p : Fin (s b)), p.val = 0 ∧ v = fun a ↦ U a (e ⟨b, p⟩)}) ∧
       (∀ (b : Fin r) (p : Fin (s b)),
-        (p.1 = 0 → (fun a ↦ U a (e ⟨b, p⟩)) ≠ 0) ∧
-        (p.1 = s b - 1 → (fun a ↦ W a (e ⟨b, p⟩)) ≠ 0)) ∧
+        (p.val = 0 → (fun a ↦ U a (e ⟨b, p⟩)) ≠ 0) ∧
+        (p.val = s b - 1 → (fun a ↦ W a (e ⟨b, p⟩)) ≠ 0)) ∧
       (∀ (b : Fin r) (ℓ : Fin (s b)),
-        (∑ k : Fin (ℓ.1 + 1), ((k.1.factorial : ℂ)⁻¹ • (entrywiseIteratedDeriv k.1 T lam *ᵥ
-          fun a ↦ U a (e ⟨b, ⟨ℓ.1 - k.1, (Nat.sub_le _ _).trans_lt ℓ.2⟩⟩)))) = 0 ∧
-        (∑ k : Fin (ℓ.1 + 1), ((k.1.factorial : ℂ)⁻¹ • ((entrywiseIteratedDeriv k.1 T lam)ᴴ *ᵥ
-          fun a ↦ W a (e ⟨b, ⟨s b - 1 - (ℓ.1 - k.1), (Nat.sub_le _ _).trans_lt
-            (Nat.sub_lt (Nat.zero_lt_of_lt ℓ.2) Nat.one_pos)⟩⟩)))) = 0) ∧
+        (∑ k : Fin (ℓ.val + 1), ((k.val.factorial : ℂ)⁻¹ • (entrywiseIteratedDeriv k.val T lam *ᵥ
+          fun a ↦ U a (e ⟨b, ⟨ℓ.val - k.val, (Nat.sub_le _ _).trans_lt ℓ.isLt⟩⟩)))) = 0 ∧
+        (∑ k : Fin (ℓ.val + 1), ((k.val.factorial : ℂ)⁻¹ • ((entrywiseIteratedDeriv k.val T lam)ᴴ *ᵥ
+          fun a ↦ W a (e ⟨b, ⟨s b - 1 - (ℓ.val - k.val), (Nat.sub_le _ _).trans_lt
+            (Nat.sub_lt (Nat.zero_lt_of_lt ℓ.isLt) Nat.one_pos)⟩⟩)))) = 0) ∧
       (∀ i j, AnalyticAt ℂ (fun z ↦ H z i j) lam) ∧
       ∀ᶠ z in 𝓝[≠] lam,
         (T z)⁻¹ = U * (z • (1 : Matrix (Fin m) (Fin m) ℂ) -
@@ -667,20 +674,21 @@ theorem exists_local_keldysh_principalPart {n : ℕ} {T : ℂ → Matrix (Fin n)
   let K := TauCeti.meromorphicGerms ℂ lam; let R := (valuation (𝕜 := ℂ) lam).valuationSubring
   let posIdx : Finset (Fin n) := Finset.univ.filter fun i ↦ 1 ≤ κ i; let r := posIdx.card
   let ePos : Fin r ≃ posIdx := (Fintype.equivFinOfCardEq (Fintype.card_coe _)).symm
-  let sb (b : Fin r) : ℕ := κ (ePos b).1
-  have hsb_pos (b : Fin r) : 1 ≤ sb b := (Finset.mem_filter.mp (ePos b).2).2
+  let sb (b : Fin r) : ℕ := κ (ePos b).val
+  have hsb_pos (b : Fin r) : 1 ≤ sb b := (Finset.mem_filter.mp (ePos b).property).2
   have hsb_sum : ∑ b : Fin r, sb b = (analyticOrderAt (fun z ↦ (T z).det) lam).toNat := by
-    rw [← hsum_κ, ePos.sum_comp (fun x : posIdx ↦ κ x.1), Finset.sum_coe_sort posIdx κ]
+    rw [← hsum_κ, ePos.sum_comp (fun x : posIdx ↦ κ x.val), Finset.sum_coe_sort posIdx κ]
     exact Finset.sum_subset (Finset.filter_subset _ _) fun i _ hi ↦ by
       have : ¬ 1 ≤ κ i := fun h ↦ hi (Finset.mem_filter.mpr ⟨Finset.mem_univ i, h⟩); omega
   let m := (analyticOrderAt (fun z ↦ (T z).det) lam).toNat
   let e : (Σ b : Fin r, Fin (sb b)) ≃ Fin m := Fintype.equivFinOfCardEq
     (by rw [Fintype.card_sigma]; simp only [Fintype.card_fin]; exact hsb_sum)
-  let cQ (a : Fin n) (b : Fin r) (p : ℕ) := (laurentSeries lam (Q a (ePos b).1).1).coeff (p : ℤ)
-  let cL (b : Fin r) (a : Fin n) (p : ℕ) := (laurentSeries lam (L' (ePos b).1 a).1).coeff (p : ℤ)
-  let U : Matrix (Fin n) (Fin m) ℂ := Matrix.of fun a j ↦ cQ a (e.symm j).1 (e.symm j).2.1
+  let cQ (a : Fin n) (b : Fin r) (p : ℕ) := (laurentSeries lam (Q a (ePos b).val).val).coeff (p : ℤ)
+  let cL (b : Fin r) (a : Fin n) (p : ℕ) :=
+      (laurentSeries lam (L' (ePos b).val a).val).coeff (p : ℤ)
+  let U : Matrix (Fin n) (Fin m) ℂ := Matrix.of fun a j ↦ cQ a (e.symm j).1 (e.symm j).2.val
   let W : Matrix (Fin n) (Fin m) ℂ := Matrix.of fun a j ↦
-    star (cL (e.symm j).1 a (sb (e.symm j).1 - 1 - (e.symm j).2.1))
+    star (cL (e.symm j).1 a (sb (e.symm j).1 - 1 - (e.symm j).2.val))
   obtain ⟨hfinrank, hker_eq, hlead_ne, hchains⟩ :=
     local_smith_ker_and_chains hT hL'_unit hQ_unit hL'_SNF ePos (fun _ ↦ rfl) e
   let P (z : ℂ) := U * jordanMatrixResolvent (fun _ ↦ lam) sb e z * Wᴴ
@@ -693,17 +701,17 @@ theorem exists_local_keldysh_principalPart {n : ℕ} {T : ℂ → Matrix (Fin n)
     · exact .const 0 lam
   have hP_mk (a b : Fin n) : mk (fun z ↦ P z a b) (hP_mer a b) =
       ∑ blk : Fin r, ∑ p : Fin (sb blk), ∑ q' : Fin (sb blk),
-        if p.1 ≤ q'.1 then algebraMap ℂ K (cQ a blk p.1 * cL blk b (sb blk - 1 - q'.1)) *
-          (coordinate lam ^ (q'.1 - p.1 + 1))⁻¹ else 0 := by
+        if p.val ≤ q'.val then algebraMap ℂ K (cQ a blk p.val * cL blk b (sb blk - 1 - q'.val)) *
+          (coordinate lam ^ (q'.val - p.val + 1))⁻¹ else 0 := by
     apply Subtype.ext; rw [coe_mk,
       coe_finset_sum_meromorphicGerms lam Finset.univ _ _ fun blk _ ↦
         coe_finset_sum_meromorphicGerms lam Finset.univ _ _ fun p _ ↦
           coe_finset_sum_meromorphicGerms lam Finset.univ _ _ fun q' _ ↦ by
-            change ((if p.1 ≤ q'.1 then
-                algebraMap ℂ K (cQ a blk p.1 * cL blk b (sb blk - 1 - q'.1)) *
-                  (coordinate lam ^ (q'.1 - p.1 + 1))⁻¹ else 0 : K) : Germ (𝓝[≠] lam) ℂ) =
-              (fun z ↦ if p.1 ≤ q'.1 then (cQ a blk p.1 * cL blk b (sb blk - 1 - q'.1)) *
-                ((z - lam) ^ (q'.1 - p.1 + 1))⁻¹ else 0 : ℂ → ℂ)
+            change ((if p.val ≤ q'.val then
+                algebraMap ℂ K (cQ a blk p.val * cL blk b (sb blk - 1 - q'.val)) *
+                  (coordinate lam ^ (q'.val - p.val + 1))⁻¹ else 0 : K) : Germ (𝓝[≠] lam) ℂ) =
+              (fun z ↦ if p.val ≤ q'.val then (cQ a blk p.val * cL blk b (sb blk - 1 - q'.val)) *
+                ((z - lam) ^ (q'.val - p.val + 1))⁻¹ else 0 : ℂ → ℂ)
             split_ifs
             · rw [MulMemClass.coe_mul, coe_algebraMap, coe_inv, SubmonoidClass.coe_pow,
                 coe_coordinate, ← Germ.coe_pow, ← Germ.coe_inv]; exact (Germ.coe_mul _ _).symm
@@ -713,8 +721,8 @@ theorem exists_local_keldysh_principalPart {n : ℕ} {T : ℂ → Matrix (Fin n)
     rw [mul_jordanMatrixResolvent_mul_conjTranspose_apply]
     refine Finset.sum_congr rfl fun blk _ ↦ Finset.sum_congr rfl fun p _ ↦
       Finset.sum_congr rfl fun q' _ ↦ ?_
-    have hval (x : Fin (sb blk)) : (e.symm (e ⟨blk, x⟩)).2.1 = x.1 :=
-      congrArg (fun y : Σ b : Fin r, Fin (sb b) ↦ y.2.1) (e.symm_apply_apply _)
+    have hval (x : Fin (sb blk)) : (e.symm (e ⟨blk, x⟩)).2.val = x.val :=
+      congrArg (fun y : Σ b : Fin r, Fin (sb b) ↦ y.2.val) (e.symm_apply_apply _)
     simp only [U, W, Matrix.of_apply, jordanBlockResolvent_apply, hval, e.symm_apply_apply,
       star_star]; split_ifs <;> ring
   have hreg (a b : Fin n) : mk (fun z ↦ (T z)⁻¹ a b - P z a b)
@@ -726,15 +734,16 @@ theorem exists_local_keldysh_principalPart {n : ℕ} {T : ℂ → Matrix (Fin n)
       rw [AddSubgroupClass.coe_sub, coe_mk, coe_mk, coe_mk, ← Germ.coe_sub]; rfl
     rw [hsub, hT_inv a b, hP_mk a b, ← Finset.sum_sdiff (Finset.subset_univ posIdx),
       ← Finset.sum_coe_sort posIdx, ← ePos.sum_comp fun x : posIdx ↦
-        (Q a x.1).1 * (coordinate lam ^ (κ x.1))⁻¹ * (L' x.1 b).1, add_sub_assoc]
+        (Q a x.val).val * (coordinate lam ^ (κ x.val))⁻¹ * (L' x.val b).val, add_sub_assoc]
     refine Subring.add_mem _ (Subring.sum_mem _ fun i hi ↦ ?_) ?_
     · have hκ0 : κ i = 0 := by
         have : ¬ 1 ≤ κ i := fun h ↦
           (Finset.mem_sdiff.mp hi).2 (Finset.mem_filter.mpr ⟨Finset.mem_univ i, h⟩); omega
-      rw [hκ0, pow_zero, inv_one, mul_one]; exact Subring.mul_mem _ (Q a i).2 (L' i b).2
+      rw [hκ0, pow_zero, inv_one, mul_one]; exact Subring.mul_mem _ (Q a i).property
+          (L' i b).property
     · rw [← Finset.sum_sub_distrib]
       exact Subring.sum_mem _ fun blk _ ↦
-        single_block_keldysh_regular lam (sb blk) (Q a (ePos blk).1) (L' (ePos blk).1 b)
+        single_block_keldysh_regular lam (sb blk) (Q a (ePos blk).val) (L' (ePos blk).val b)
   have hex_H (a b : Fin n) : ∃ h : ℂ → ℂ, AnalyticAt ℂ h lam ∧
       (fun z ↦ (T z)⁻¹ a b - P z a b) =ᶠ[𝓝[≠] lam] h := by
     obtain ⟨ψ, hψ⟩ : mk (fun z ↦ (T z)⁻¹ a b - P z a b)
@@ -771,7 +780,8 @@ private theorem differentiableAt_mul_jordanMatrixResolvent_mul_conjTranspose {n 
     DifferentiableAt.fun_sum fun q _ ↦ ((differentiableAt_const _).mul ?_).mul
       (differentiableAt_const _)
   split_ifs
-  · exact ((differentiableAt_id.sub (differentiableAt_const _)).pow _).inv
+  · exact DifferentiableAt.inv
+      (DifferentiableAt.fun_pow (differentiableAt_id.fun_sub (differentiableAt_const _)) _)
       (pow_ne_zero _ (sub_ne_zero.mpr fun h ↦ hξ ⟨blk, h.symm⟩))
   · exact differentiableAt_const 0
 
@@ -857,17 +867,18 @@ private theorem keldysh_decomposition_core {n : ℕ} {Ω D : Set ℂ}
         (Finset.univ.filter (fun b ↦ μ b = lam)).card =
           Module.finrank ℂ (LinearMap.ker (T lam).mulVecLin) ∧
         LinearMap.ker (T lam).mulVecLin = Submodule.span ℂ
-          {v | ∃ (b : Fin r) (p : Fin (s b)), μ b = lam ∧ p.1 = 0 ∧
+          {v | ∃ (b : Fin r) (p : Fin (s b)), μ b = lam ∧ p.val = 0 ∧
             v = fun a ↦ U a (e ⟨b, p⟩)}) ∧
       (∀ (b : Fin r) (p : Fin (s b)),
-        (p.1 = 0 → (fun a ↦ U a (e ⟨b, p⟩)) ≠ 0) ∧
-        (p.1 = s b - 1 → (fun a ↦ W a (e ⟨b, p⟩)) ≠ 0)) ∧
+        (p.val = 0 → (fun a ↦ U a (e ⟨b, p⟩)) ≠ 0) ∧
+        (p.val = s b - 1 → (fun a ↦ W a (e ⟨b, p⟩)) ≠ 0)) ∧
       (∀ (b : Fin r) (ℓ : Fin (s b)),
-        (∑ k : Fin (ℓ.1 + 1), ((k.1.factorial : ℂ)⁻¹ • (entrywiseIteratedDeriv k.1 T (μ b) *ᵥ
-          fun a ↦ U a (e ⟨b, ⟨ℓ.1 - k.1, (Nat.sub_le _ _).trans_lt ℓ.2⟩⟩)))) = 0 ∧
-        (∑ k : Fin (ℓ.1 + 1), ((k.1.factorial : ℂ)⁻¹ • ((entrywiseIteratedDeriv k.1 T (μ b))ᴴ *ᵥ
-          fun a ↦ W a (e ⟨b, ⟨s b - 1 - (ℓ.1 - k.1), (Nat.sub_le _ _).trans_lt
-            (Nat.sub_lt (Nat.zero_lt_of_lt ℓ.2) Nat.one_pos)⟩⟩)))) = 0) ∧
+        (∑ k : Fin (ℓ.val + 1), ((k.val.factorial : ℂ)⁻¹ • (entrywiseIteratedDeriv k.val T (μ b) *ᵥ
+          fun a ↦ U a (e ⟨b, ⟨ℓ.val - k.val, (Nat.sub_le _ _).trans_lt ℓ.isLt⟩⟩)))) = 0 ∧
+        (∑ k : Fin (ℓ.val +
+            1), ((k.val.factorial : ℂ)⁻¹ • ((entrywiseIteratedDeriv k.val T (μ b))ᴴ *ᵥ
+          fun a ↦ W a (e ⟨b, ⟨s b - 1 - (ℓ.val - k.val), (Nat.sub_le _ _).trans_lt
+            (Nat.sub_lt (Nat.zero_lt_of_lt ℓ.isLt) Nat.one_pos)⟩⟩)))) = 0) ∧
       (∀ i j, ∀ z₀ ∈ D ∪ {z ∈ Ω | (T z).det ≠ 0}, DifferentiableAt ℂ (fun z ↦ H z i j) z₀) ∧
       ∀ ξ ∉ {z ∈ D | (T z).det = 0},
         (T ξ)⁻¹ = U * (ξ • 1 - jordanMatrix μ s e)⁻¹ * Wᴴ + H ξ := by
@@ -877,13 +888,13 @@ private theorem keldysh_decomposition_core {n : ℕ} {Ω D : Set ℂ}
   choose rLoc sLoc eLoc ULoc WLoc HLoc hsLoc_pos hsLoc_sum hrLoc_dim hkerLoc hleadLoc hchainLoc
     hHLoc_ana hLoc_eq using fun lam : Λf ↦ exists_local_keldysh_principalPart
       (fun a c ↦ (hT a c).analyticAt
-        (hΩ.mem_nhds (hD_sub (subset_closure (hΛ.mem_toFinset.mp lam.2).1))))
+        (hΩ.mem_nhds (hD_sub (subset_closure (hΛ.mem_toFinset.mp lam.property).1))))
       (eventually_det_ne_zero_of_mem_closure hΩ hD_conn hD_sub hT hreg
-        (subset_closure (hΛ.mem_toFinset.mp lam.2).1)).frequently
+        (subset_closure (hΛ.mem_toFinset.mp lam.property).1)).frequently
   let r : ℕ := ∑ lam : Λf, rLoc lam
   let eBlk : (Σ lam : Λf, Fin (rLoc lam)) ≃ Fin r := Fintype.equivFinOfCardEq
     (by rw [Fintype.card_sigma]; simp only [Fintype.card_fin]; rfl)
-  let μ : Fin r → ℂ := fun b ↦ (eBlk.symm b).1.1
+  let μ : Fin r → ℂ := fun b ↦ (eBlk.symm b).1.val
   let s : Fin r → ℕ := fun b ↦ sLoc (eBlk.symm b).1 (eBlk.symm b).2
   have hs_eBlk (x : Σ lam : Λf, Fin (rLoc lam)) : s (eBlk x) = sLoc x.1 x.2 := by
     change sLoc (eBlk.symm (eBlk x)).1 (eBlk.symm (eBlk x)).2 = sLoc x.1 x.2
@@ -893,16 +904,16 @@ private theorem keldysh_decomposition_core {n : ℕ} {Ω D : Set ℂ}
     exact Finset.sum_coe_sort Λf mLoc
   let e : (Σ b : Fin r, Fin (s b)) ≃ Fin (∑ lam ∈ Λf, mLoc lam) := Fintype.equivFinOfCardEq
     (by rw [Fintype.card_sigma]; simp only [Fintype.card_fin]; exact hsum_s)
-  let mkMat (F : ∀ lam : Λf, Matrix (Fin n) (Fin (mLoc lam.1)) ℂ) :
+  let mkMat (F : ∀ lam : Λf, Matrix (Fin n) (Fin (mLoc lam.val)) ℂ) :
       Matrix (Fin n) (Fin (∑ lam ∈ Λf, mLoc lam)) ℂ := Matrix.of fun a j ↦
     F (eBlk.symm (e.symm j).1).1 a
       (eLoc (eBlk.symm (e.symm j).1).1 ⟨(eBlk.symm (e.symm j).1).2, (e.symm j).2⟩)
-  have hgen : ∀ (F : ∀ lam : Λf, Matrix (Fin n) (Fin (mLoc lam.1)) ℂ) (lam : Λf)
+  have hgen : ∀ (F : ∀ lam : Λf, Matrix (Fin n) (Fin (mLoc lam.val)) ℂ) (lam : Λf)
       (j : Fin (rLoc lam)) (row : Fin n) (y : Σ lam : Λf, Fin (rLoc lam)) (t : Fin (sLoc y.1 y.2))
       (_ : y = ⟨lam, j⟩) (hsy : sLoc y.1 y.2 = sLoc lam j),
       F y.1 row (eLoc y.1 ⟨y.2, t⟩) = F lam row (eLoc lam ⟨j, Fin.cast hsy t⟩) := by
     rintro F lam j row _ t rfl _; rfl
-  have heval (F : ∀ lam : Λf, Matrix (Fin n) (Fin (mLoc lam.1)) ℂ) (lam : Λf)
+  have heval (F : ∀ lam : Λf, Matrix (Fin n) (Fin (mLoc lam.val)) ℂ) (lam : Λf)
       (j : Fin (rLoc lam)) (row : Fin n) (p : Fin (s (eBlk ⟨lam, j⟩))) :
       mkMat F row (e ⟨eBlk ⟨lam, j⟩, p⟩) =
         F lam row (eLoc lam ⟨j, Fin.cast (hs_eBlk ⟨lam, j⟩) p⟩) := by
@@ -911,7 +922,7 @@ private theorem keldysh_decomposition_core {n : ℕ} {Ω D : Set ℂ}
     have hx_eq : x = ⟨eBlk ⟨lam, j⟩, p⟩ := hx.symm.trans (e.symm_apply_apply _); subst hx_eq
     exact hgen F lam j row (eBlk.symm (eBlk ⟨lam, j⟩)) p (eBlk.symm_apply_apply _)
       (hs_eBlk ⟨lam, j⟩)
-  have heval_symm (F : ∀ lam : Λf, Matrix (Fin n) (Fin (mLoc lam.1)) ℂ) (b : Fin r)
+  have heval_symm (F : ∀ lam : Λf, Matrix (Fin n) (Fin (mLoc lam.val)) ℂ) (b : Fin r)
       (row : Fin n) (p : Fin (s b)) :
       mkMat F row (e ⟨b, p⟩) =
         F (eBlk.symm b).1 row (eLoc (eBlk.symm b).1 ⟨(eBlk.symm b).2, p⟩) := by
@@ -919,17 +930,17 @@ private theorem keldysh_decomposition_core {n : ℕ} {Ω D : Set ℂ}
     have hx_eq : x = ⟨b, p⟩ := hx.symm.trans (e.symm_apply_apply _); subst hx_eq; rfl
   let U := mkMat ULoc; let W := mkMat WLoc
   have hμs : ∀ b, μ b ∈ Λ ∧ 1 ≤ s b := fun b ↦
-    ⟨hΛ.mem_toFinset.mp (eBlk.symm b).1.2, hsLoc_pos _ _⟩
+    ⟨hΛ.mem_toFinset.mp (eBlk.symm b).1.property, hsLoc_pos _ _⟩
   let P (z : ℂ) := U * jordanMatrixResolvent μ s e z * Wᴴ
   let PLoc (lam : Λf) (z : ℂ) :=
-    ULoc lam * jordanMatrixResolvent (fun _ ↦ lam.1) (sLoc lam) (eLoc lam) z * (WLoc lam)ᴴ
+    ULoc lam * jordanMatrixResolvent (fun _ ↦ lam.val) (sLoc lam) (eLoc lam) z * (WLoc lam)ᴴ
   have hP_split (z : ℂ) : P z = ∑ lam : Λf, PLoc lam z := by
     ext a c; dsimp only [P]
     rw [Matrix.sum_apply, mul_jordanMatrixResolvent_mul_conjTranspose_apply]
     simp_rw [PLoc, mul_jordanMatrixResolvent_mul_conjTranspose_apply]
     rw [← eBlk.sum_comp, Fintype.sum_sigma]
     refine Finset.sum_congr rfl fun lam _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    have hμ_eq : μ (eBlk ⟨lam, j⟩) = lam.1 := by simp [μ]
+    have hμ_eq : μ (eBlk ⟨lam, j⟩) = lam.val := by simp [μ]
     have hs_eq : s (eBlk ⟨lam, j⟩) = sLoc lam j := hs_eBlk ⟨lam, j⟩
     refine Finset.sum_equiv (finCongr hs_eq) (by simp) fun p _ ↦
       Finset.sum_equiv (finCongr hs_eq) (by simp) fun q _ ↦ ?_
@@ -945,13 +956,13 @@ private theorem keldysh_decomposition_core {n : ℕ} {Ω D : Set ℂ}
     refine ⟨?_, ?_, ?_⟩
     · rw [Finset.sum_filter, ← eBlk.sum_comp, Fintype.sum_sigma, Finset.sum_eq_single lam'
         (fun x _ hne ↦ Finset.sum_eq_zero fun j _ ↦ by
-          rw [show μ (eBlk ⟨x, j⟩) = x.1 by simp [μ]]
+          rw [show μ (eBlk ⟨x, j⟩) = x.val by simp [μ]]
           exact ite_eq_right_iff.mpr fun h ↦ (hne (Subtype.ext h)).elim)
         (fun h ↦ (h (Finset.mem_univ lam')).elim), ← hsLoc_sum lam']
       exact Finset.sum_congr rfl fun j _ ↦ by simp [μ, lam', hs_eBlk]
     · rw [Finset.card_filter, ← eBlk.sum_comp, Fintype.sum_sigma, Finset.sum_eq_single lam'
         (fun x _ hne ↦ Finset.sum_eq_zero fun j _ ↦ by
-          rw [show μ (eBlk ⟨x, j⟩) = x.1 by simp [μ]]
+          rw [show μ (eBlk ⟨x, j⟩) = x.val by simp [μ]]
           exact ite_eq_right_iff.mpr fun h ↦ (hne (Subtype.ext h)).elim)
         (fun h ↦ (h (Finset.mem_univ lam')).elim), ← hrLoc_dim lam']
       simp [μ, lam']
@@ -981,7 +992,7 @@ private theorem keldysh_decomposition_core {n : ℕ} {Ω D : Set ℂ}
             H z a c = HLoc lam z a c - (∑ lam' ∈ Finset.univ.erase lam, PLoc lam' z) a c := by
           filter_upwards [eventually_notMem_of_finite hΛ z₀, hLoc_eq lam, self_mem_nhdsWithin]
             with z (hzΛ' : z ∉ Λ) hTz (hne : z ≠ z₀)
-          rw [inv_sub_jordanMatrix (fun _ ↦ lam.1) (sLoc lam) (eLoc lam)
+          rw [inv_sub_jordanMatrix (fun _ ↦ lam.val) (sLoc lam) (eLoc lam)
             (by rintro ⟨_, rfl⟩; exact hne rfl)] at hTz
           have hsplit : P z = PLoc lam z + ∑ lam' ∈ Finset.univ.erase lam, PLoc lam' z := by
             simpa only [P, PLoc] using
@@ -995,7 +1006,7 @@ private theorem keldysh_decomposition_core {n : ℕ} {Ω D : Set ℂ}
       simp_rw [Matrix.sum_apply]
       exact DifferentiableAt.fun_sum fun lam' hlam' ↦
         differentiableAt_mul_jordanMatrixResolvent_mul_conjTranspose
-          (fun _ ↦ lam'.1) (sLoc lam') (eLoc lam') (ULoc lam') (WLoc lam')
+          (fun _ ↦ lam'.val) (sLoc lam') (eLoc lam') (ULoc lam') (WLoc lam')
           (fun ⟨_, heq⟩ ↦ (Finset.ne_of_mem_erase hlam') (Subtype.ext heq)) a c
     · have hz₀Ω : z₀ ∈ Ω := hz₀.elim (fun h ↦ hD_sub (subset_closure h)) (fun h ↦ h.1)
       have hdet_ne : (T z₀).det ≠ 0 := hz₀.elim (fun hD h0 ↦ hz₀Λ ⟨hD, h0⟩) (fun h ↦ h.2)
@@ -1033,17 +1044,18 @@ theorem keldysh_decomposition {n : ℕ} {Ω D : Set ℂ} {T : ℂ → Matrix (Fi
         (Finset.univ.filter (fun b ↦ μ b = lam)).card =
           Module.finrank ℂ (LinearMap.ker (T lam).mulVecLin) ∧
         LinearMap.ker (T lam).mulVecLin = Submodule.span ℂ
-          {v | ∃ (b : Fin r) (p : Fin (s b)), μ b = lam ∧ p.1 = 0 ∧
+          {v | ∃ (b : Fin r) (p : Fin (s b)), μ b = lam ∧ p.val = 0 ∧
             v = fun a ↦ U a (e ⟨b, p⟩)}) ∧
       (∀ (b : Fin r) (p : Fin (s b)),
-        (p.1 = 0 → (fun a ↦ U a (e ⟨b, p⟩)) ≠ 0) ∧
-        (p.1 = s b - 1 → (fun a ↦ W a (e ⟨b, p⟩)) ≠ 0)) ∧
+        (p.val = 0 → (fun a ↦ U a (e ⟨b, p⟩)) ≠ 0) ∧
+        (p.val = s b - 1 → (fun a ↦ W a (e ⟨b, p⟩)) ≠ 0)) ∧
       (∀ (b : Fin r) (ℓ : Fin (s b)),
-        (∑ k : Fin (ℓ.1 + 1), ((k.1.factorial : ℂ)⁻¹ • (entrywiseIteratedDeriv k.1 T (μ b) *ᵥ
-          fun a ↦ U a (e ⟨b, ⟨ℓ.1 - k.1, (Nat.sub_le _ _).trans_lt ℓ.2⟩⟩)))) = 0 ∧
-        (∑ k : Fin (ℓ.1 + 1), ((k.1.factorial : ℂ)⁻¹ • ((entrywiseIteratedDeriv k.1 T (μ b))ᴴ *ᵥ
-          fun a ↦ W a (e ⟨b, ⟨s b - 1 - (ℓ.1 - k.1), (Nat.sub_le _ _).trans_lt
-            (Nat.sub_lt (Nat.zero_lt_of_lt ℓ.2) Nat.one_pos)⟩⟩)))) = 0) ∧
+        (∑ k : Fin (ℓ.val + 1), ((k.val.factorial : ℂ)⁻¹ • (entrywiseIteratedDeriv k.val T (μ b) *ᵥ
+          fun a ↦ U a (e ⟨b, ⟨ℓ.val - k.val, (Nat.sub_le _ _).trans_lt ℓ.isLt⟩⟩)))) = 0 ∧
+        (∑ k : Fin (ℓ.val +
+            1), ((k.val.factorial : ℂ)⁻¹ • ((entrywiseIteratedDeriv k.val T (μ b))ᴴ *ᵥ
+          fun a ↦ W a (e ⟨b, ⟨s b - 1 - (ℓ.val - k.val), (Nat.sub_le _ _).trans_lt
+            (Nat.sub_lt (Nat.zero_lt_of_lt ℓ.isLt) Nat.one_pos)⟩⟩)))) = 0) ∧
       (∀ i j, DifferentiableOn ℂ (fun z ↦ H z i j) D) ∧
       ∀ ξ ∈ D \ Λ,
         (T ξ)⁻¹ = U * (ξ • (1 : Matrix (Fin m) (Fin m) ℂ) - jordanMatrix μ s e)⁻¹ * Wᴴ + H ξ := by
@@ -1076,17 +1088,18 @@ theorem keldysh_decomposition_closure {n : ℕ} {Ω D : Set ℂ} {T : ℂ → Ma
         (Finset.univ.filter (fun b ↦ μ b = lam)).card =
           Module.finrank ℂ (LinearMap.ker (T lam).mulVecLin) ∧
         LinearMap.ker (T lam).mulVecLin = Submodule.span ℂ
-          {v | ∃ (b : Fin r) (p : Fin (s b)), μ b = lam ∧ p.1 = 0 ∧
+          {v | ∃ (b : Fin r) (p : Fin (s b)), μ b = lam ∧ p.val = 0 ∧
             v = fun a ↦ U a (e ⟨b, p⟩)}) ∧
       (∀ (b : Fin r) (p : Fin (s b)),
-        (p.1 = 0 → (fun a ↦ U a (e ⟨b, p⟩)) ≠ 0) ∧
-        (p.1 = s b - 1 → (fun a ↦ W a (e ⟨b, p⟩)) ≠ 0)) ∧
+        (p.val = 0 → (fun a ↦ U a (e ⟨b, p⟩)) ≠ 0) ∧
+        (p.val = s b - 1 → (fun a ↦ W a (e ⟨b, p⟩)) ≠ 0)) ∧
       (∀ (b : Fin r) (ℓ : Fin (s b)),
-        (∑ k : Fin (ℓ.1 + 1), ((k.1.factorial : ℂ)⁻¹ • (entrywiseIteratedDeriv k.1 T (μ b) *ᵥ
-          fun a ↦ U a (e ⟨b, ⟨ℓ.1 - k.1, (Nat.sub_le _ _).trans_lt ℓ.2⟩⟩)))) = 0 ∧
-        (∑ k : Fin (ℓ.1 + 1), ((k.1.factorial : ℂ)⁻¹ • ((entrywiseIteratedDeriv k.1 T (μ b))ᴴ *ᵥ
-          fun a ↦ W a (e ⟨b, ⟨s b - 1 - (ℓ.1 - k.1), (Nat.sub_le _ _).trans_lt
-            (Nat.sub_lt (Nat.zero_lt_of_lt ℓ.2) Nat.one_pos)⟩⟩)))) = 0) ∧
+        (∑ k : Fin (ℓ.val + 1), ((k.val.factorial : ℂ)⁻¹ • (entrywiseIteratedDeriv k.val T (μ b) *ᵥ
+          fun a ↦ U a (e ⟨b, ⟨ℓ.val - k.val, (Nat.sub_le _ _).trans_lt ℓ.isLt⟩⟩)))) = 0 ∧
+        (∑ k : Fin (ℓ.val +
+            1), ((k.val.factorial : ℂ)⁻¹ • ((entrywiseIteratedDeriv k.val T (μ b))ᴴ *ᵥ
+          fun a ↦ W a (e ⟨b, ⟨s b - 1 - (ℓ.val - k.val), (Nat.sub_le _ _).trans_lt
+            (Nat.sub_lt (Nat.zero_lt_of_lt ℓ.isLt) Nat.one_pos)⟩⟩)))) = 0) ∧
       (∃ Ω', IsOpen Ω' ∧ closure D ⊆ Ω' ∧ ∀ i j, DifferentiableOn ℂ (fun z ↦ H z i j) Ω') ∧
       ∀ ξ ∈ closure D \ Λ,
         (T ξ)⁻¹ = U * (ξ • (1 : Matrix (Fin m) (Fin m) ℂ) - jordanMatrix μ s e)⁻¹ * Wᴴ + H ξ := by
@@ -1241,7 +1254,7 @@ private theorem keldysh_simple_eigenvalues_core {n : ℕ} {Ω D : Set ℂ}
   let U' : Matrix (Fin n) (Fin m) ℂ := Matrix.of fun a j ↦ U a ((finCongr hm_eq).symm j)
   let W' : Matrix (Fin n) (Fin m) ℂ := Matrix.of fun a j ↦ W a ((finCongr hm_eq).symm j)
   let eig : Fin m → ℂ := fun i ↦ μ (e'.symm i).1
-  have hfin_zero (b : Fin r) (p : Fin (s b)) : p.1 = 0 := by have := p.2; have := hs1 b; omega
+  have hfin_zero (b : Fin r) (p : Fin (s b)) : p.val = 0 := by have := p.isLt; have := hs1 b; omega
   have hf_inj : Function.Injective (fun i : Fin m ↦ (e'.symm i).1) := fun i j hij ↦ by
     apply e'.symm.injective
     cases hi : e'.symm i with | mk b₁ p₁ =>
@@ -1380,11 +1393,11 @@ $T(\xi) = \xi I_2 - \mathrm{diag}(0, 2)$ on $B(0, 1)$, $\lambda = 0$ is simple a
 $T(\xi)^{-1} = e_0 \xi^{-1} e_0^* + \mathrm{diag}(0, (\xi - 2)^{-1})$ with holomorphic remainder
 and residue normalization $\langle e_0, T'(0) e_0 \rangle = 1$. -/
 theorem keldysh_witness_diag_fin_two :
-    let d : Fin 2 → ℂ := fun i ↦ if i.1 = 0 then 0 else 2
+    let d : Fin 2 → ℂ := fun i ↦ if i.val = 0 then 0 else 2
     let T : ℂ → Matrix (Fin 2) (Fin 2) ℂ := fun ξ ↦ ξ • 1 - Matrix.diagonal d
-    let U : Matrix (Fin 2) (Fin 1) ℂ := Matrix.of fun i _ ↦ if i.1 = 0 then 1 else 0
+    let U : Matrix (Fin 2) (Fin 1) ℂ := Matrix.of fun i _ ↦ if i.val = 0 then 1 else 0
     let H : ℂ → Matrix (Fin 2) (Fin 2) ℂ := fun ξ ↦
-      Matrix.of fun i j ↦ if i.1 = 1 ∧ j.1 = 1 then (ξ - 2)⁻¹ else 0
+      Matrix.of fun i j ↦ if i.val = 1 ∧ j.val = 1 then (ξ - 2)⁻¹ else 0
     ({z ∈ ball (0 : ℂ) 1 | (T z).det = 0} = {(0 : ℂ)}) ∧
     (analyticOrderAt (fun z ↦ (T z).det) 0 = 1) ∧
     (∀ i j, DifferentiableOn ℂ (fun z ↦ H z i j) (ball (0 : ℂ) 1)) ∧

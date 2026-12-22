@@ -43,6 +43,12 @@ establishes:
 * `ProbabilityTheory.QMatrix.transProb_backward_integral`,
   `ProbabilityTheory.QMatrix.hasDerivWithinAt_transProb_backward`,
   `ProbabilityTheory.QMatrix.hasDerivAt_transProb_backward`
+
+## References
+
+* R. Loeffen, P. Patie, J. Wang, *Fluctuation theory of continuous-time skip-free downward
+  Markov chains with applications to branching processes with immigration*, arXiv:2208.14425
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

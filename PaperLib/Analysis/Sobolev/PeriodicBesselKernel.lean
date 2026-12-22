@@ -9,8 +9,11 @@ import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Algebra.Module.ZLattice.Summable
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.MeasureTheory.Integral.NormRpow
-import TauCeti.MeasureTheory.Integral.RieszPotential
+import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
+import TauCeti.MeasureTheory.Integral.RieszPotential.Bounded
+import TauCeti.MeasureTheory.Integral.RieszPotential.FiniteMeasure
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 
@@ -20,6 +23,12 @@ import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 Multidimensional theory of periodized Bessel potential kernels, inhomogeneous periodic Bessel
 potential operators `J^s_per`, Young contractions, supercritical `L^∞` embeddings, and periodic
 Bessel–Sobolev embeddings on `UnitAddTorus (Fin n) = (ℝ / ℤ)^n` with Haar probability `volume`.
+
+## References
+
+* Alexei A. Belyaev, Andrei A. Shkalikov, *Multipliers in the scale of periodic Bessel potential
+  spaces with smoothness indices of different signs*, arXiv:2212.05681 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -463,7 +472,7 @@ private lemma measurable_periodicBesselKernel (n : ℕ) {α : ℝ} (hα : 0 < α
       exact abs_le.1 (by rw [← Int.natCast_natAbs]; exact_mod_cast hi)⟩
   have hrep : Measurable fun z : UnitAddTorus (Fin n) ↦
       fun i : Fin n ↦ (AddCircle.equivIco (1 : ℝ) 0 (z i) : ℝ) :=
-    Measurable.of_eval fun i ↦ measurable_subtype_coe.comp
+    Measurable.of_eval fun i ↦ measurable_subtypeVal.comp
       ((AddCircle.measurableEquivIco (1 : ℝ) 0).measurable.comp (measurable_pi_apply i))
   refine measurable_of_tendsto_metrizable (f := fun N z ↦ ∑ ℓ ∈ S N, besselKernel α
       (WithLp.toLp 2 fun i : Fin n ↦ (AddCircle.equivIco (1 : ℝ) 0 (z i) : ℝ) + (ℓ i : ℝ)))
@@ -738,7 +747,7 @@ theorem memLp_periodicBesselKernel_of_gt (n : ℕ) {α : ℝ} {p p' : ℝ≥0∞
           (by simpa [Int.norm_eq_abs] using norm_le_pi_norm ℓ i)
       exact ⟨by linarith, hℓ1⟩
     linarith
-  change eLpNorm (periodicBesselKernel n α) p' volume < ⊤
+  rw [memLp_iff_eLpNorm_of_ne_zero hp'_0]
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp'_0 hp'_top
       (measurable_periodicBesselKernel n hα_pos).aestronglyMeasurable]
   refine ENNReal.rpow_lt_top_of_nonneg (by positivity) ?_
@@ -831,10 +840,11 @@ private lemma besselSymbol_mul_mFourierCoeff_bounded (n : ℕ) (s : ℝ)
     ∃ C : ℝ, ∀ k : Fin n → ℤ, ‖k‖ ^ m * ‖(((1 + besselFreqSq k) ^ (s / 2) : ℝ) : ℂ) *
         mFourierCoeff (f : UnitAddTorus (Fin n) → ℂ) k‖ ≤ C := by
   set M : ℕ := Nat.ceil (max (s / 2) 0)
-  obtain ⟨B, hB⟩ := TauCeti.UnitAddTorus.exists_derivBound f.2 (m + 2 * M)
+  obtain ⟨B, hB⟩ := TauCeti.UnitAddTorus.exists_derivBound f.property (m + 2 * M)
   refine ⟨(1 + (n : ℝ)) ^ M * (2 ^ (m + 2 * M + 1) * B), fun k ↦ ?_⟩
   have hdec := TauCeti.UnitAddTorus.one_add_norm_pow_mul_norm_mFourierCoeff_le
-    ((TauCeti.UnitAddTorus.mem_smoothFunctions.1 f.2).of_le (WithTop.coe_le_coe.2 le_top)) hB k
+    ((TauCeti.UnitAddTorus.mem_smoothFunctions.1 f.property).of_le
+      (WithTop.coe_le_coe.2 le_top)) hB k
   have hsym := norm_besselSymbol_le n s k; rw [mul_pow, ← pow_mul] at hsym
   calc ‖k‖ ^ m * ‖(((1 + besselFreqSq k) ^ (s / 2) : ℝ) : ℂ) *
           mFourierCoeff (f : UnitAddTorus (Fin n) → ℂ) k‖
@@ -854,7 +864,7 @@ private lemma summable_norm_besselSymbol_mul_mFourierCoeff (n : ℕ) (s : ℝ)
         mFourierCoeff (f : UnitAddTorus (Fin n) → ℂ) k‖ := by
   set M : ℕ := Nat.ceil (max (s / 2) 0)
   refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun k ↦ ?_)
-    ((TauCeti.UnitAddTorus.summable_norm_mFourierCoeff_mul_pow f.2
+    ((TauCeti.UnitAddTorus.summable_norm_mFourierCoeff_mul_pow f.property
       (R := 1) zero_le_one (2 * M)).mul_left ((1 + (n : ℝ)) ^ M))
   have hsym := norm_besselSymbol_le n s k; rw [mul_pow, ← pow_mul] at hsym; rw [norm_mul]
   exact (mul_le_mul_of_nonneg_right hsym (norm_nonneg _)).trans_eq (by ring)
@@ -879,8 +889,9 @@ def besselPotentialSmooth (n : ℕ) (s : ℝ) :
             (besselSymbol_mul_mFourierCoeff_bounded n s f)⟩
   map_add' f g := by
     apply Subtype.ext; funext z; simp only [Submodule.coe_add, Pi.add_apply]
-    have hcoeff := mFourierCoeff_add (TauCeti.UnitAddTorus.integrable_of_mem_smoothFunctions f.2)
-      (TauCeti.UnitAddTorus.integrable_of_mem_smoothFunctions g.2)
+    have hcoeff := mFourierCoeff_add
+      (TauCeti.UnitAddTorus.integrable_of_mem_smoothFunctions f.property)
+      (TauCeti.UnitAddTorus.integrable_of_mem_smoothFunctions g.property)
     rw [show (fun k : Fin n → ℤ ↦ (((1 + besselFreqSq k) ^ (s / 2) : ℝ) : ℂ) *
           mFourierCoeff ((f : UnitAddTorus (Fin n) → ℂ) + (g : UnitAddTorus (Fin n) → ℂ)) k *
           mFourier k z) = fun k ↦ (((1 + besselFreqSq k) ^ (s / 2) : ℝ) : ℂ) *
@@ -916,11 +927,18 @@ theorem mFourierCoeff_besselPotentialSmooth (n : ℕ) (s : ℝ) (f : smoothFunct
   exact TauCeti.UnitAddTorus.mFourierCoeff_tsum_smul_mFourier
     (summable_norm_besselSymbol_mul_mFourierCoeff n s f) k
 
+private lemma smooth_eq_of_mFourierCoeff_eq {n : ℕ} {f g : UnitAddTorus (Fin n) → ℂ}
+    (hf : f ∈ smoothFunctions (Fin n)) (hg : g ∈ smoothFunctions (Fin n))
+    (h : ∀ k, mFourierCoeff f k = mFourierCoeff g k) : f = g :=
+  ((TauCeti.UnitAddTorus.hasSum_mFourierCoeff_smul_mFourier hf).tsum_eq.symm.trans
+    (tsum_congr fun k ↦ by rw [h k])).trans
+    (TauCeti.UnitAddTorus.hasSum_mFourierCoeff_smul_mFourier hg).tsum_eq
+
 /-- The order-zero periodic Bessel potential operator is the identity. -/
 @[simp]
 theorem besselPotentialSmooth_zero (n : ℕ) : besselPotentialSmooth n 0 = LinearMap.id := by
   ext f : 1; apply Subtype.ext
-  exact TauCeti.UnitAddTorus.eq_of_mFourierCoeff_eq (besselPotentialSmooth n 0 f).2 f.2
+  exact smooth_eq_of_mFourierCoeff_eq (besselPotentialSmooth n 0 f).property f.property
     fun k ↦ by simp
 
 /-- Group property `J^s_per ∘ J^t_per = J^{s+t}_per` of the periodic Bessel potential operators. -/
@@ -928,9 +946,9 @@ theorem besselPotentialSmooth_zero (n : ℕ) : besselPotentialSmooth n 0 = Linea
 theorem besselPotentialSmooth_comp (n : ℕ) (s t : ℝ) :
     besselPotentialSmooth n s ∘ₗ besselPotentialSmooth n t = besselPotentialSmooth n (s + t) := by
   ext f : 1; apply Subtype.ext
-  refine TauCeti.UnitAddTorus.eq_of_mFourierCoeff_eq
-    (besselPotentialSmooth n s (besselPotentialSmooth n t f)).2
-    (besselPotentialSmooth n (s + t) f).2 fun k ↦ ?_
+  refine smooth_eq_of_mFourierCoeff_eq
+    (besselPotentialSmooth n s (besselPotentialSmooth n t f)).property
+    (besselPotentialSmooth n (s + t) f).property fun k ↦ ?_
   simp only [LinearMap.comp_apply, mFourierCoeff_besselPotentialSmooth, ← mul_assoc,
     ← Complex.ofReal_mul]
   rw [← Real.rpow_add (by linarith [besselFreqSq_nonneg k]),
@@ -950,24 +968,13 @@ theorem besselPotentialSmooth_mFourierSmooth (n : ℕ) (s : ℝ) (k : Fin n → 
       (((1 + besselFreqSq k) ^ (s / 2) : ℝ) : ℂ) • mFourierSmooth k := by
   classical
   apply Subtype.ext
-  refine TauCeti.UnitAddTorus.eq_of_mFourierCoeff_eq (besselPotentialSmooth n s _).2
-    ((((1 + besselFreqSq k) ^ (s / 2) : ℝ) : ℂ) • mFourierSmooth k).2 fun m ↦ ?_
+  refine smooth_eq_of_mFourierCoeff_eq (besselPotentialSmooth n s _).property
+    ((((1 + besselFreqSq k) ^ (s / 2) : ℝ) : ℂ) • mFourierSmooth k).property fun m ↦ ?_
   simp only [mFourierCoeff_besselPotentialSmooth, TauCeti.UnitAddTorus.coe_mFourierSmooth,
     SetLike.val_smul, mFourierCoeff_smul, TauCeti.UnitAddTorus.mFourierCoeff_mFourier, smul_eq_mul]
   by_cases hmk : m = k
   · subst hmk; simp
   · simp [Pi.single_eq_of_ne hmk]
-
-private lemma mFourier_sub {n : ℕ} (k : Fin n → ℤ) (z w : UnitAddTorus (Fin n)) :
-    mFourier k (z - w) = mFourier k z * mFourier (-k) w := by
-  obtain ⟨x, rfl⟩ := TauCeti.UnitAddTorus.surjective_coe w
-  rw [sub_eq_add_neg, mFourier_apply_add,
-    show -(fun i : Fin n ↦ (x i : UnitAddCircle)) = fun i ↦ ((-x i : ℝ) : UnitAddCircle) by
-      ext i; simp,
-    TauCeti.UnitAddTorus.mFourier_coe_apply, TauCeti.UnitAddTorus.mFourier_coe_apply]
-  congr 1; apply congrArg Complex.exp; congr 1
-  exact Finset.sum_congr rfl fun i _ ↦ by
-    simp only [Pi.neg_apply, Int.cast_neg, Complex.ofReal_neg]; ring
 
 /-- **Convolution representation of negative-order periodic Bessel potentials.** For `α > 0` and
 every smooth `f` on `UnitAddTorus (Fin n)`, `(J^{-α}_per f)(z) = ∫ G_α^per(z - y) f(y) dy`. -/
@@ -994,13 +1001,14 @@ theorem besselPotentialSmooth_neg_eq_conv {n : ℕ} {α : ℝ} (hα : 0 < α)
       integral_sub_left_eq_self (periodicBesselKernel n α) volume z,
       integral_periodicBesselKernel n hα, mul_one]
   have hsum_f (y : UnitAddTorus (Fin n)) : ff y = ∑' k, mFourierCoeff ff k * mFourier k y := by
-    simpa [smul_eq_mul] using ((TauCeti.UnitAddTorus.hasSum_mFourierCoeff_smul_mFourier f.2).map
+    simpa [smul_eq_mul] using
+      ((TauCeti.UnitAddTorus.hasSum_mFourierCoeff_smul_mFourier f.property).map
       (Pi.evalAddMonoidHom (fun _ ↦ ℂ) y) (continuous_apply y)).tsum_eq.symm
   have hterm_val (k : Fin n → ℤ) : ∫ y, (periodicBesselKernel n α (z - y) : ℂ) *
       (mFourierCoeff ff k * mFourier k y) =
       (((1 + besselFreqSq k) ^ (-α / 2) : ℝ) : ℂ) * mFourierCoeff ff k * mFourier k z := by
     rw [← integral_sub_left_eq_self _ volume z]
-    simp_rw [sub_sub_cancel, mFourier_sub,
+    simp_rw [sub_sub_cancel, mFourier_apply_sub,
       show ∀ w, (periodicBesselKernel n α w : ℂ) *
           (mFourierCoeff ff k * (mFourier k z * mFourier (-k) w)) =
         (mFourier (-k) w • (periodicBesselKernel n α w : ℂ)) * (mFourierCoeff ff k * mFourier k z)
@@ -1014,7 +1022,7 @@ theorem besselPotentialSmooth_neg_eq_conv {n : ℕ} {α : ℝ} (hα : 0 < α)
     _ = ∫ y, ∑' k, (periodicBesselKernel n α (z - y) : ℂ) * (mFourierCoeff ff k * mFourier k y) :=
         MeasureTheory.integral_tsum_of_summable_integral_norm hterm_int
           (by simpa only [hnorm_eq, pow_zero, mul_one] using
-            TauCeti.UnitAddTorus.summable_norm_mFourierCoeff_mul_pow f.2 le_rfl 0)
+            TauCeti.UnitAddTorus.summable_norm_mFourierCoeff_mul_pow f.property le_rfl 0)
     _ = _ := integral_congr_ae (.of_forall fun y ↦ by dsimp only; rw [tsum_mul_left, ← hsum_f y])
 
 /-- **Young contraction for periodic Bessel potentials.** For `1 ≤ p ≤ ∞` and `t ≤ s`,
@@ -1055,7 +1063,8 @@ theorem eLpNorm_besselPotentialSmooth_le_of_le {n : ℕ} {s t : ℝ} (hts : t �
       ≤ ‖ContinuousLinearMap.mul ℂ ℂ‖ₑ * eLpNorm K 1 volume *
           eLpNorm (g : UnitAddTorus (Fin n) → ℂ) p volume :=
         eLpNorm_convolution_le (ContinuousLinearMap.mul ℂ ℂ) hK_meas
-          (TauCeti.UnitAddTorus.continuous_of_mem_smoothFunctions g.2).aestronglyMeasurable hp
+          (TauCeti.UnitAddTorus.continuous_of_mem_smoothFunctions g.property).aestronglyMeasurable
+            hp
     _ ≤ 1 * 1 * eLpNorm (g : UnitAddTorus (Fin n) → ℂ) p volume := by rw [hK_norm]; gcongr
     _ = _ := by rw [one_mul, one_mul]
 
@@ -1088,7 +1097,7 @@ theorem exists_enorm_le_besselPotentialSmooth (n : ℕ) {p : ℝ≥0∞} (hp : 1
     ((measurable_periodicBesselKernel n hs_pos).comp
       (measurable_const.sub measurable_id)).aestronglyMeasurable
   have hg_meas : AEStronglyMeasurable gf volume :=
-    (TauCeti.UnitAddTorus.continuous_of_mem_smoothFunctions g.2).aestronglyMeasurable
+    (TauCeti.UnitAddTorus.continuous_of_mem_smoothFunctions g.property).aestronglyMeasurable
   have hm : AEStronglyMeasurable (fun y ↦ ‖periodicBesselKernel n s (z - y)‖ₑ * ‖gf y‖ₑ) volume :=
     (hKz_meas.eNorm.mul hg_meas.eNorm).aestronglyMeasurable
   have : ENNReal.HolderTriple p' p 1 := hpq.symm
@@ -1124,7 +1133,7 @@ theorem exists_norm_le_besselPotentialSmooth (n : ℕ) {p : ℝ≥0∞} (hp : 1 
   refine ⟨C, fun f z ↦ ?_⟩
   have hg_lt : eLpNorm (besselPotentialSmooth n s f : UnitAddTorus (Fin n) → ℂ) p volume < ⊤ :=
     ((TauCeti.UnitAddTorus.continuous_of_mem_smoothFunctions
-      (besselPotentialSmooth n s f).2).memLp_of_hasCompactSupport
+      (besselPotentialSmooth n s f).property).memLp_of_hasCompactSupport
       (.of_compactSpace _)).eLpNorm_lt_top
   simpa [ENNReal.toReal_mul] using
     ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top hg_lt.ne) (hC f z)
@@ -1139,7 +1148,7 @@ theorem exists_eLpNorm_top_le_besselPotentialSmooth (n : ℕ) {p : ℝ≥0∞} (
   obtain ⟨C, hC⟩ := exists_enorm_le_besselPotentialSmooth n hp hp_top hs
   refine ⟨C, fun f ↦ ?_⟩
   rw [eLpNorm_exponent_top
-    (TauCeti.UnitAddTorus.continuous_of_mem_smoothFunctions f.2).aestronglyMeasurable]
+    (TauCeti.UnitAddTorus.continuous_of_mem_smoothFunctions f.property).aestronglyMeasurable]
   exact eLpNormEssSup_le_of_ae_eNorm_bound (.of_forall (hC f))
 
 private lemma eLpNorm_unitAddTorus_eq {n : ℕ} {E : Type*} [TopologicalSpace E] [ENormedAddMonoid E]
@@ -1165,7 +1174,7 @@ private lemma mp_toLp_unitCube (n : ℕ) (a : Fin n → ℝ) :
 private lemma continuous_lift_torus {n : ℕ} (g : smoothFunctions (Fin n)) :
     Continuous fun y : Fin n → ℝ ↦
       (g : UnitAddTorus (Fin n) → ℂ) (fun i ↦ (y i : UnitAddCircle)) :=
-  (TauCeti.UnitAddTorus.continuous_of_mem_smoothFunctions g.2).comp
+  (TauCeti.UnitAddTorus.continuous_of_mem_smoothFunctions g.property).comp
     (continuous_pi fun i ↦ continuous_quotient_mk'.comp (continuous_apply i))
 
 private lemma lintegral_finset_sum_meas {α ι : Type*} [MeasurableSpace α] {μ : Measure α}
@@ -1199,7 +1208,7 @@ theorem exists_eLpNorm_besselPotentialSmooth_le_of_embedding (n : ℕ) {p q : �
   · refine ⟨1, fun f ↦ ?_⟩; rw [ENNReal.coe_one, one_mul]
     have hid (r : ℝ) : besselPotentialSmooth 0 r = LinearMap.id := by
       ext u : 1; apply Subtype.ext
-      refine TauCeti.UnitAddTorus.eq_of_mFourierCoeff_eq (besselPotentialSmooth 0 r u).2 u.2
+      refine smooth_eq_of_mFourierCoeff_eq (besselPotentialSmooth 0 r u).property u.property
         fun k ↦ by simp [besselFreqSq_def]
     have hconst : (f : UnitAddTorus (Fin 0) → ℂ) = fun _ ↦ (f : UnitAddTorus (Fin 0) → ℂ) 0 :=
       funext fun z ↦ congrArg (f : UnitAddTorus (Fin 0) → ℂ) (Subsingleton.elim z 0)
@@ -1263,7 +1272,7 @@ theorem exists_eLpNorm_besselPotentialSmooth_le_of_embedding (n : ℕ) {p q : �
     rw [eLpNorm_indicator_eq_eLpNorm_restrict hQ_E.nullMeasurableSet,
       ← eLpNorm_comp_measurePreserving hcont_E.aestronglyMeasurable hmp_Q,
       eLpNorm_unitAddTorus_eq gf hp0 hp_top a
-        (TauCeti.UnitAddTorus.continuous_of_mem_smoothFunctions g.2).aestronglyMeasurable
+        (TauCeti.UnitAddTorus.continuous_of_mem_smoothFunctions g.property).aestronglyMeasurable
         (continuous_lift_torus g).aestronglyMeasurable]; rfl
   have hpt : ∀ x ∈ Q, ‖(besselPotentialSmooth n (-α) g : UnitAddTorus (Fin n) → ℂ) (toT x)‖ₑ ≤
       (∑ ℓ ∈ S, CR * rieszPotential volume α G_Q (sh x ℓ)) + Cf * eLpNorm gf p volume := by
@@ -1329,7 +1338,7 @@ theorem exists_eLpNorm_besselPotentialSmooth_le_of_embedding (n : ℕ) {p q : �
       rw [show ∫⁻ y in Q, ‖gf (toT y)‖ₑ = ∫⁻ z, ‖gf z‖ₑ from
         (lintegral_unitAddTorus_eq (fun z ↦ ‖gf z‖ₑ) a).symm,
         ← eLpNorm_one_eq_lintegral_eNorm
-          (TauCeti.UnitAddTorus.continuous_of_mem_smoothFunctions g.2).aestronglyMeasurable]
+          (TauCeti.UnitAddTorus.continuous_of_mem_smoothFunctions g.property).aestronglyMeasurable]
       exact eLpNorm_le_eLpNorm_of_exponent_le hp.le
     have hm_far : Measurable fun y : Fin n → ℝ ↦ Cf * ‖gf (toT y)‖ₑ :=
       measurable_const.mul (continuous_lift_torus g).measurable.eNorm
@@ -1377,7 +1386,7 @@ theorem exists_eLpNorm_besselPotentialSmooth_le_of_embedding (n : ℕ) {p q : �
   calc eLpNorm (u : UnitAddTorus (Fin n) → ℂ) q volume
       = eLpNorm (fun x ↦ (u : UnitAddTorus (Fin n) → ℂ) (toT x)) q (volume.restrict Q) :=
         eLpNorm_unitAddTorus_eq _ hq0 hq_top a
-          (TauCeti.UnitAddTorus.continuous_of_mem_smoothFunctions u.2).aestronglyMeasurable
+          (TauCeti.UnitAddTorus.continuous_of_mem_smoothFunctions u.property).aestronglyMeasurable
           hlift_meas
     _ ≤ eLpNorm (fun x ↦ (∑ ℓ ∈ S, CR * rieszPotential volume α G_Q (sh x ℓ)) +
           Cf * eLpNorm gf p volume) q (volume.restrict Q) :=

@@ -56,6 +56,8 @@ for `2 × 2` positive semidefinite block matrices `fromBlocks P Q Qᴴ R`:
 * R. Bhatia, *Matrix Analysis*, Springer, 1997.
 
 All proofs use standard Lean axioms.
+* Xing Li, Bin Zhou, *A negative exponent range for Audenaert's complementary McCarthy trace
+  inequality*, arXiv:2608.20937 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -371,7 +373,7 @@ theorem PosSemidef.exists_polar_reduction_fromBlocks {𝕜 n : Type*} [RCLike �
         schattenNorm p (fromBlocks P Q' Q' R') = schattenNorm p (fromBlocks P Q Qᴴ R) := by
   obtain ⟨U_iso, hU_iso⟩ :=
     LinearMap.exists_linearIsometryEquiv_comp_operatorAbs_eq Qᴴ.toEuclideanLin rfl
-  obtain ⟨U, hU⟩ := UnitaryGroup.toLinearIsometryEquiv_surjective (ι := n) (𝕜 := 𝕜) U_iso
+  obtain ⟨U, hU⟩ := (UnitaryGroup.toLinearIsometryEquiv (ι := n) (𝕜 := 𝕜)).surjective U_iso
   have hQabs_pos : (CFC.abs Qᴴ).toEuclideanLin.IsPositive := by
     rw [LinearMap.isPositive_iff]
     have hsym := isSymmetric_toEuclideanLin_iff.mpr (isHermitian_abs Qᴴ)
@@ -592,7 +594,7 @@ theorem PosSemidef.tendsto_re_trace_rpow_add_smul {𝕜 n : Type*} [RCLike 𝕜]
       (Continuous.add continuous_const (continuous_id.smul continuous_const) :
         Continuous fun ε : ℝ ↦ A + ε • B) _
   let _ : ContinuousSMul ℝ (selfAdjoint (Matrix n n 𝕜)) :=
-    ⟨continuous_induced_rng.mpr (continuous_fst.smul (continuous_subtype_val.comp continuous_snd))⟩
+    ⟨continuous_induced_rng.mpr (continuous_fst.smul (continuous_subtypeVal.comp continuous_snd))⟩
   have hf_cont : ContinuousAt (fun X ↦ RCLike.re (traceSpectralFun (posRpow p) X)) (g 0) :=
     RCLike.reCLM.continuous.continuousAt.comp
       (hasFDerivAt_traceSpectralFun (contDiff_one_posRpow hp) (g 0)).continuousAt

@@ -77,6 +77,8 @@ a n` is uniformly bounded across all `n : ℕ`:
   `doi:10.1017/cbo9780511546563`.
 * M. Lothaire, *Algebraic Combinatorics on Words*, Cambridge University Press, 2002,
   `ISBN 978-0-521-81220-7`, `doi:10.1017/cbo9781107326019`.
+* Shuo Li, *A note on the Lie complexity and beyond*, arXiv:2207.05859 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -218,16 +220,16 @@ private lemma not_four_branchPairs_in_cell {W₁ W₂ : List Δ} {I₀ J₀ L n 
       Fintype.card_eq_one_iff.mpr ⟨⟨a₀, rfl⟩, fun ⟨_, hx⟩ ↦ Subtype.ext hx⟩
     rw [Fintype.card_subtype_compl, Fintype.card_fin, h1]
   let e : Fin 3 ≃ {a : Fin 4 // a ≠ a₀} := (Fintype.equivFinOfCardEq hcard3).symm
-  let d : Fin 3 → ℕ := fun r ↦ (s (e r).1 - s a₀).toNat
-  have hd_spec : ∀ r : Fin 3, 1 ≤ d r ∧ d r < 2 * L ∧ (d r : ℤ) = s (e r).1 - s a₀ := by
+  let d : Fin 3 → ℕ := fun r ↦ (s (e r).val - s a₀).toNat
+  have hd_spec : ∀ r : Fin 3, 1 ≤ d r ∧ d r < 2 * L ∧ (d r : ℤ) = s (e r).val - s a₀ := by
     intro r
-    have hle : s a₀ ≤ s (e r).1 := ha₀_min (e r).1 (Finset.mem_univ _)
-    have hne_s : s (e r).1 ≠ s a₀ := fun h ↦ (e r).2 (hs_inj h)
-    have hlt_s : s a₀ < s (e r).1 := lt_of_le_of_ne hle hne_s.symm
-    have hIa := hI (e r).1; have hJa := hJ (e r).1
+    have hle : s a₀ ≤ s (e r).val := ha₀_min (e r).val (Finset.mem_univ _)
+    have hne_s : s (e r).val ≠ s a₀ := fun h ↦ (e r).property (hs_inj h)
+    have hlt_s : s a₀ < s (e r).val := lt_of_le_of_ne hle hne_s.symm
+    have hIa := hI (e r).val; have hJa := hJ (e r).val
     have hI0 := hI a₀; have hJ0 := hJ a₀
-    have hub : s (e r).1 - s a₀ < 2 * (L : ℤ) := by dsimp only [s]; omega
-    have hdz : (d r : ℤ) = s (e r).1 - s a₀ := Int.toNat_of_nonneg (by omega)
+    have hub : s (e r).val - s a₀ < 2 * (L : ℤ) := by dsimp only [s]; omega
+    have hdz : (d r : ℤ) = s (e r).val - s a₀ := Int.toNat_of_nonneg (by omega)
     exact ⟨by omega, by omega, hdz⟩
   -- Step 2: Apply Fine–Wilf twice to obtain common period `g = gcd (d 0, d 1, d 2)` on `U₁, U₂`.
   have hW₁_len : I₀ + n < W₁.length := by
@@ -244,11 +246,11 @@ private lemma not_four_branchPairs_in_cell {W₁ W₂ : List Δ} {I₀ J₀ L n 
     simp [U₂, List.getElem_take, List.getElem_drop]
   have hper₁ : ∀ r : Fin 3, List.HasBoundedPeriod U₁ (d r) := fun r ↦ by
     obtain ⟨hd1, hd2, hdz⟩ := hd_spec r
-    exact branchCell_hasBoundedPeriod_left hL hn (hI a₀) (hI (e r).1) (hbp a₀) (hbp (e r).1)
+    exact branchCell_hasBoundedPeriod_left hL hn (hI a₀) (hI (e r).val) (hbp a₀) (hbp (e r).val)
       hd1 hd2 hdz
   have hper₂ : ∀ r : Fin 3, List.HasBoundedPeriod U₂ (d r) := fun r ↦ by
     obtain ⟨hd1, hd2, hdz⟩ := hd_spec r
-    exact branchCell_hasBoundedPeriod_right hL hn (hJ a₀) (hJ (e r).1) (hbp a₀) (hbp (e r).1)
+    exact branchCell_hasBoundedPeriod_right hL hn (hJ a₀) (hJ (e r).val) (hbp a₀) (hbp (e r).val)
       hd1 hd2 hdz
   let g₁₂ : ℕ := Nat.gcd (d 0) (d 1)
   let g : ℕ := Nat.gcd g₁₂ (d 2)
@@ -269,7 +271,7 @@ private lemma not_four_branchPairs_in_cell {W₁ W₂ : List Δ} {I₀ J₀ L n 
     by_cases ha : a = a₀
     · rw [ha, sub_self]; exact dvd_zero _
     · let r : Fin 3 := e.symm ⟨a, ha⟩
-      have her : (e r).1 = a := congrArg Subtype.val (e.apply_symm_apply ⟨a, ha⟩)
+      have her : (e r).val = a := congrArg Subtype.val (e.apply_symm_apply ⟨a, ha⟩)
       rw [← her, ← (hd_spec r).2.2]
       exact Int.natCast_dvd_natCast.mpr (hg_dvd_d r)
   -- Step 3: Extend `U₁, U₂` periodically to `T₁, T₂` and propagate agreement across `[0, n)`.
@@ -500,7 +502,7 @@ theorem card_branching_cell_le_three (W₁ W₂ : List Δ) {I₀ J₀ L n : ℕ}
   obtain ⟨T, hTS, hTcard⟩ := Finset.le_card_iff_exists_subset_card.mp h4
   let eqv : Fin 4 ≃ T := (Fintype.equivFinOfCardEq (by simp [hTcard])).symm
   choose fi fj hfi_lo hfi_hi hfj_lo hfj_hi hfbp hfu using fun a : Fin 4 ↦
-    hS (eqv a).1 (hTS (eqv a).2)
+    hS (eqv a).val (hTS (eqv a).property)
   refine not_four_branchPairs_in_cell hL hn (fun a ↦ (fi a, fj a))
     (fun a ↦ ⟨hfi_lo a, hfi_hi a⟩) (fun a ↦ ⟨hfj_lo a, hfj_hi a⟩) hfbp ?_
   intro a b hab heq
@@ -623,8 +625,8 @@ theorem rightSpecialCount_bdd_of_uniformMorphism {k : ℕ} [NeZero k] {α Δ : T
     let S : Finset (List Δ) := hfin_rs.toFinset
     let Bucket := (α × α) × (α × α) × Fin (14 * k) × Fin (14 * k)
     have hex_witness : ∀ u ∈ S, ∃ (b : Bucket) (i₁ i₂ : ℕ),
-        b.2.2.1.1 * L ≤ i₁ ∧ i₁ < b.2.2.1.1 * L + L ∧
-        b.2.2.2.1 * L ≤ i₂ ∧ i₂ < b.2.2.2.1 * L + L ∧
+        b.2.2.1.val * L ≤ i₁ ∧ i₁ < b.2.2.1.val * L + L ∧
+        b.2.2.2.val * L ≤ i₂ ∧ i₂ < b.2.2.2.val * L + L ∧
         IsBranchPair (W b.1) (W b.2.1) n i₁ i₂ ∧
         ((W b.1).drop i₁).take n = u := by
       intro u huS
@@ -661,7 +663,7 @@ theorem rightSpecialCount_bdd_of_uniformMorphism {k : ℕ} [NeZero k] {α Δ : T
       · dsimp only; rw [Nat.mul_comm] at hdm₂; omega
       · dsimp only; rw [Nat.mul_comm] at hdm₂; omega
     choose bucketOf i₁Of i₂Of hi₁_lo hi₁_hi hi₂_lo hi₂_hi hbpOf huOf using
-      fun u : S ↦ hex_witness u.1 u.2
+      fun u : S ↦ hex_witness u.val u.property
     let f : List Δ → Bucket := fun u ↦
       if h : u ∈ S then bucketOf ⟨u, h⟩
       else ((x₀, x₀), (x₀, x₀), ⟨0, by omega⟩, ⟨0, by omega⟩)
@@ -669,7 +671,7 @@ theorem rightSpecialCount_bdd_of_uniformMorphism {k : ℕ} [NeZero k] {α Δ : T
       (f := f) (fun _ _ ↦ Finset.mem_univ _)
     have hfib_le : ∀ b : Bucket, (S.filter fun u ↦ f u = b).card ≤ 3 := fun b ↦ by
       refine card_branching_cell_le_three (W b.1) (W b.2.1)
-        (I₀ := b.2.2.1.1 * L) (J₀ := b.2.2.2.1 * L) hL1 h7L _ ?_
+        (I₀ := b.2.2.1.val * L) (J₀ := b.2.2.2.val * L) hL1 h7L _ ?_
       intro u hu_filt
       obtain ⟨huS, hfb⟩ := Finset.mem_filter.mp hu_filt
       have hfb' : bucketOf ⟨u, huS⟩ = b := by simpa [f, huS] using hfb

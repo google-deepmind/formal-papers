@@ -138,11 +138,11 @@ private lemma getElem?_flatMap_const {α β : Type*} {f : α → List β} {m : �
     exact getElem?_flatMap_const hf as k j hj
 
 private lemma encodeFinGraph_getD_entry (I : SimpleGraph.FinGraph) (i j : Fin I.1) :
-    (SimpleGraph.encodeFinGraph I).getD (i.1 * I.1 + j.1) false =
+    (SimpleGraph.encodeFinGraph I).getD (i.val * I.1 + j.val) false =
       let _ := Classical.decRel I.2.Adj; decide (I.2.Adj i j) := by
   rw [List.getD_eq_getElem?_getD, SimpleGraph.encodeFinGraph_def]
-  rw [getElem?_flatMap_const (m := I.1) (fun _ ↦ by simp) _ i.1 j.1 j.2]
-  simp [i.2, j.2]
+  rw [getElem?_flatMap_const (m := I.1) (fun _ ↦ by simp) _ i.val j.val j.isLt]
+  simp [i.isLt, j.isLt]
 
 private lemma computableInPolyTime_numVertices_finGraph :
     ComputableInPolyTime SimpleGraph.encodeFinGraph unaryUnit (fun I ↦ I.1) :=
@@ -317,13 +317,13 @@ private lemma getD_bipartiteColorStep_col (I : SimpleGraph.FinGraph) (r : ℕ) (
 private lemma hasVisitedNbr_eq_true_iff (I : SimpleGraph.FinGraph) (st : List Bool) {v : ℕ}
     (hv : v < I.1) :
     hasVisitedNbr I st v = true ↔
-      ∃ u : Fin I.1, st.getD u.1 false = true ∧ I.2.Adj u ⟨v, hv⟩ := by
+      ∃ u : Fin I.1, st.getD u.val false = true ∧ I.2.Adj u ⟨v, hv⟩ := by
   simp only [hasVisitedNbr, List.any_eq_true, List.mem_range, Bool.and_eq_true]
   exact ⟨fun ⟨u, hu, hst, hadj⟩ ↦ ⟨⟨u, hu⟩, hst, (adjBit_eq_true_iff I hu hv).mp hadj⟩,
-    fun ⟨u, hst, hadj⟩ ↦ ⟨u.1, u.2, hst, (adjBit_eq_true_iff I u.2 hv).mpr hadj⟩⟩
+    fun ⟨u, hst, hadj⟩ ↦ ⟨u.val, u.isLt, hst, (adjBit_eq_true_iff I u.isLt hv).mpr hadj⟩⟩
 
 private lemma exists_min_pred {n : ℕ} {P : Fin n → Prop} (h : ∃ u : Fin n, P u) :
-    ∃ u : Fin n, P u ∧ ∀ w : Fin n, w.1 < u.1 → ¬ P w := by
+    ∃ u : Fin n, P u ∧ ∀ w : Fin n, w.val < u.val → ¬ P w := by
   classical
   let S : Finset (Fin n) := Finset.univ.filter P
   have hne : S.Nonempty := by
@@ -334,9 +334,9 @@ private lemma exists_min_pred {n : ℕ} {P : Fin n → Prop} (h : ∃ u : Fin n,
   exact Nat.not_lt.mpr hle hw
 
 private lemma exists_new_visited_of_unvisited (I : SimpleGraph.FinGraph) (r : ℕ) (st : List Bool)
-    (hunv : ∃ x : Fin I.1, st.getD x.1 false = false) :
-    ∃ v : Fin I.1, st.getD v.1 false = false ∧
-      (bipartiteColorStep ((I, r), st)).getD v.1 false = true := by
+    (hunv : ∃ x : Fin I.1, st.getD x.val false = false) :
+    ∃ v : Fin I.1, st.getD v.val false = false ∧
+      (bipartiteColorStep ((I, r), st)).getD v.val false = true := by
   by_cases hfr : hasFrontier I st = true
   · simp only [hasFrontier, List.any_eq_true, List.mem_range, Bool.and_eq_true,
       Bool.not_eq_true'] at hfr
@@ -347,12 +347,12 @@ private lemma exists_new_visited_of_unvisited (I : SimpleGraph.FinGraph) (r : �
   · have hfrF : hasFrontier I st = false := Bool.eq_false_iff.mpr hfr
     obtain ⟨v, hvF, hvMin⟩ := exists_min_pred hunv
     refine ⟨v, hvF, ?_⟩
-    rw [getD_bipartiteColorStep_vis I r st v.2, hfrF]
-    have hminB : isMinUnvisited I.1 st v.1 = true := by
+    rw [getD_bipartiteColorStep_vis I r st v.isLt, hfrF]
+    have hminB : isMinUnvisited I.1 st v.val = true := by
       simp only [isMinUnvisited, hvF, Bool.not_false, Bool.true_and, List.all_eq_true,
         List.mem_range, Bool.not_eq_true', Bool.and_eq_false_iff, decide_eq_false_iff_not]
       intro w hw
-      by_cases hlt : w < v.1
+      by_cases hlt : w < v.val
       · right
         have hnotF := hvMin ⟨w, hw⟩ hlt
         cases hgw : st.getD w false
@@ -364,7 +364,7 @@ private lemma exists_new_visited_of_unvisited (I : SimpleGraph.FinGraph) (r : �
 private lemma card_visited_ge_min (I : SimpleGraph.FinGraph) :
     ∀ k : ℕ, min k I.1 ≤
       ((Finset.univ : Finset (Fin I.1)).filter
-        (fun u ↦ (bipartiteColorRun I k).getD u.1 false = true)).card
+        (fun u ↦ (bipartiteColorRun I k).getD u.val false = true)).card
   | 0 => by simp
   | k + 1 => by
     let st := bipartiteColorRun I k
@@ -372,17 +372,17 @@ private lemma card_visited_ge_min (I : SimpleGraph.FinGraph) :
     have hstep : st' = bipartiteColorStep ((I, k), st) :=
       iterUnary_succ bipartiteColorStep (fun G ↦ List.replicate (2 * G.1) false) I k
     let S : Finset (Fin I.1) :=
-      (Finset.univ : Finset (Fin I.1)).filter (fun u ↦ st.getD u.1 false = true)
+      (Finset.univ : Finset (Fin I.1)).filter (fun u ↦ st.getD u.val false = true)
     let S' : Finset (Fin I.1) :=
-      (Finset.univ : Finset (Fin I.1)).filter (fun u ↦ st'.getD u.1 false = true)
+      (Finset.univ : Finset (Fin I.1)).filter (fun u ↦ st'.getD u.val false = true)
     change min (k + 1) I.1 ≤ S'.card
     have hsub : S ⊆ S' := by
       intro u hu
       rw [Finset.mem_filter] at hu ⊢
       refine ⟨Finset.mem_univ u, ?_⟩
-      rw [hstep, getD_bipartiteColorStep_vis I k st u.2, hu.2]
+      rw [hstep, getD_bipartiteColorStep_vis I k st u.isLt, hu.2]
       simp
-    by_cases hall : ∀ u : Fin I.1, st.getD u.1 false = true
+    by_cases hall : ∀ u : Fin I.1, st.getD u.val false = true
     · have hS_univ : S = Finset.univ := by
         ext u
         exact ⟨fun _ ↦ Finset.mem_univ u,
@@ -394,7 +394,7 @@ private lemma card_visited_ge_min (I : SimpleGraph.FinGraph) :
       exact (Nat.min_le_right (k + 1) I.1).trans hleS'
     · push Not at hall
       rcases hall with ⟨x, hx⟩
-      have hxF : st.getD x.1 false = false := Bool.eq_false_iff.mpr hx
+      have hxF : st.getD x.val false = false := Bool.eq_false_iff.mpr hx
       obtain ⟨v, hvF, hvT⟩ := exists_new_visited_of_unvisited I k st ⟨x, hxF⟩
       have hv_not_S : v ∉ S := fun hm ↦
         Bool.noConfusion (hvF.symm.trans (Finset.mem_filter.mp hm).2)
@@ -408,11 +408,11 @@ private lemma card_visited_ge_min (I : SimpleGraph.FinGraph) :
       omega
 
 private lemma all_visited_at_end (I : SimpleGraph.FinGraph) (u : Fin I.1) :
-    (bipartiteColorRun I I.1).getD u.1 false = true := by
+    (bipartiteColorRun I I.1).getD u.val false = true := by
   have hge := card_visited_ge_min I I.1
   rw [Nat.min_self] at hge
   let S : Finset (Fin I.1) := (Finset.univ : Finset (Fin I.1)).filter
-    (fun x : Fin I.1 ↦ (bipartiteColorRun I I.1).getD x.1 false = true)
+    (fun x : Fin I.1 ↦ (bipartiteColorRun I I.1).getD x.val false = true)
   change I.1 ≤ S.card at hge
   have hle : S.card ≤ Fintype.card (Fin I.1) := Finset.card_le_univ S
   have hcard : S.card = Fintype.card (Fin I.1) := by
@@ -423,19 +423,19 @@ private lemma all_visited_at_end (I : SimpleGraph.FinGraph) (u : Fin I.1) :
 
 private lemma minVisitedNbrNegColor_spec (I : SimpleGraph.FinGraph) (st : List Bool)
     {v : ℕ} (hv : v < I.1) (hnbr : hasVisitedNbr I st v = true) :
-    ∃ u : Fin I.1, st.getD u.1 false = true ∧ I.2.Adj u ⟨v, hv⟩ ∧
-      minVisitedNbrNegColor I st v = !(st.getD (I.1 + u.1) false) := by
+    ∃ u : Fin I.1, st.getD u.val false = true ∧ I.2.Adj u ⟨v, hv⟩ ∧
+      minVisitedNbrNegColor I st v = !(st.getD (I.1 + u.val) false) := by
   have hex := (hasVisitedNbr_eq_true_iff I st hv).mp hnbr
   obtain ⟨u₀, ⟨hu₀_vis, hu₀_adj⟩, hu₀_min⟩ := exists_min_pred hex
   refine ⟨u₀, hu₀_vis, hu₀_adj, ?_⟩
-  have hadj_bit : adjBit I u₀.1 v = true := (adjBit_eq_true_iff I u₀.2 hv).mpr hu₀_adj
+  have hadj_bit : adjBit I u₀.val v = true := (adjBit_eq_true_iff I u₀.isLt hv).mpr hu₀_adj
   have hall_min :
-      (List.range I.1).all (fun w ↦ !(decide (w < u₀.1) && st.getD w false && adjBit I w v)) =
+      (List.range I.1).all (fun w ↦ !(decide (w < u₀.val) && st.getD w false && adjBit I w v)) =
         true := by
     simp only [List.all_eq_true, List.mem_range, Bool.not_eq_true', Bool.and_eq_false_iff,
       decide_eq_false_iff_not]
     intro w hw
-    by_cases hlt : w < u₀.1
+    by_cases hlt : w < u₀.val
     · by_cases hvisw : st.getD w false = true
       · right
         exact Bool.eq_false_iff.mpr fun hadjw ↦
@@ -446,34 +446,34 @@ private lemma minVisitedNbrNegColor_spec (I : SimpleGraph.FinGraph) (st : List B
   simp only [minVisitedNbrNegColor, List.any_eq_true, List.mem_range, Bool.and_eq_true]
   constructor
   · rintro ⟨u, hu, ⟨⟨hu_vis, hu_adj⟩, hu_all⟩, hu_col⟩
-    have hnot_lt1 : ¬ (u < u₀.1) :=
+    have hnot_lt1 : ¬ (u < u₀.val) :=
       fun hlt ↦ hu₀_min ⟨u, hu⟩ hlt ⟨hu_vis, (adjBit_eq_true_iff I hu hv).mp hu_adj⟩
-    have hnot_lt2 : ¬ (u₀.1 < u) := by
+    have hnot_lt2 : ¬ (u₀.val < u) := by
       intro hlt
       simp only [List.all_eq_true, List.mem_range] at hu_all
-      have hspec := hu_all u₀.1 u₀.2
+      have hspec := hu_all u₀.val u₀.isLt
       rw [decide_eq_true hlt, hu₀_vis, hadj_bit] at hspec
       exact Bool.noConfusion hspec
-    have heq : u = u₀.1 := by omega
+    have heq : u = u₀.val := by omega
     rwa [← heq]
   · intro hcol
-    exact ⟨u₀.1, u₀.2, ⟨⟨hu₀_vis, hadj_bit⟩, hall_min⟩, hcol⟩
+    exact ⟨u₀.val, u₀.isLt, ⟨⟨hu₀_vis, hadj_bit⟩, hall_min⟩, hcol⟩
 
 private lemma not_reachable_visited_of_no_frontier (I : SimpleGraph.FinGraph) (st : List Bool)
     (hno : hasFrontier I st = false) {a b : Fin I.1}
-    (ha : st.getD a.1 false = false) (hb : st.getD b.1 false = true) :
+    (ha : st.getD a.val false = false) (hb : st.getD b.val false = true) :
     ¬ I.2.Reachable a b := by
   rintro ⟨p⟩
   induction p with
   | nil => exact Bool.noConfusion (ha.symm.trans hb)
   | @cons x y z hxy pyz ih =>
-    by_cases hy : st.getD y.1 false = true
-    · have hnbr : hasVisitedNbr I st x.1 = true :=
-        (hasVisitedNbr_eq_true_iff I st x.2).mpr ⟨y, hy, hxy.symm⟩
+    by_cases hy : st.getD y.val false = true
+    · have hnbr : hasVisitedNbr I st x.val = true :=
+        (hasVisitedNbr_eq_true_iff I st x.isLt).mpr ⟨y, hy, hxy.symm⟩
       have hfr : hasFrontier I st = true := by
         simp only [hasFrontier, List.any_eq_true, List.mem_range, Bool.and_eq_true,
           Bool.not_eq_true']
-        exact ⟨x.1, x.2, ha, hnbr⟩
+        exact ⟨x.val, x.isLt, ha, hnbr⟩
       exact Bool.noConfusion (hno.symm.trans hfr)
     · exact ih (Bool.eq_false_iff.mpr hy) hb
 
@@ -481,16 +481,16 @@ private lemma bool_coloring_of_colorable_two {n : ℕ} {G : SimpleGraph (Fin n)}
     (hG : G.IsBipartite) :
     ∃ bc : Fin n → Bool, ∀ {u v : Fin n}, G.Adj u v → bc u = !(bc v) := by
   obtain ⟨c⟩ := hG
-  refine ⟨fun u ↦ decide ((c u).1 = 1), fun {u v} hadj ↦ ?_⟩
-  have hne : (c u).1 ≠ (c v).1 := fun heq ↦ c.valid hadj (Fin.ext heq)
-  have hu2 : (c u).1 < 2 := (c u).2
-  have hv2 : (c v).1 < 2 := (c v).2
-  rcases hcu : (c u).1 with _ | _ | m
-  · rcases hcv : (c v).1 with _ | _ | m'
+  refine ⟨fun u ↦ decide ((c u).val = 1), fun {u v} hadj ↦ ?_⟩
+  have hne : (c u).val ≠ (c v).val := fun heq ↦ c.valid hadj (Fin.ext heq)
+  have hu2 : (c u).val < 2 := (c u).isLt
+  have hv2 : (c v).val < 2 := (c v).isLt
+  rcases hcu : (c u).val with _ | _ | m
+  · rcases hcv : (c v).val with _ | _ | m'
     · exact (hne (by omega)).elim
     · simp [hcu, hcv]
     · omega
-  · rcases hcv : (c v).1 with _ | _ | m'
+  · rcases hcv : (c v).val with _ | _ | m'
     · simp [hcu, hcv]
     · exact (hne (by omega)).elim
     · omega
@@ -507,17 +507,17 @@ private lemma parity_trans_bool {cu cv cpu cpv bcu bcv bcpu bcpv : Bool}
 private lemma reachable_parity_invariant (I : SimpleGraph.FinGraph)
     {bc : Fin I.1 → Bool} (hbc : ∀ {u v : Fin I.1}, I.2.Adj u v → bc u = !(bc v)) :
     ∀ (k : ℕ) (u v : Fin I.1),
-      (bipartiteColorRun I k).getD u.1 false = true →
-      (bipartiteColorRun I k).getD v.1 false = true →
+      (bipartiteColorRun I k).getD u.val false = true →
+      (bipartiteColorRun I k).getD v.val false = true →
       I.2.Reachable u v →
-      ((bipartiteColorRun I k).getD (I.1 + u.1) false =
-        (bipartiteColorRun I k).getD (I.1 + v.1) false ↔ bc u = bc v) := by
+      ((bipartiteColorRun I k).getD (I.1 + u.val) false =
+        (bipartiteColorRun I k).getD (I.1 + v.val) false ↔ bc u = bc v) := by
   intro k
   induction k with
   | zero =>
     intro u v hu _ _
-    have hu2 : u.1 < 2 * I.1 := by omega
-    have hf : (bipartiteColorRun I 0).getD u.1 false = false := by
+    have hu2 : u.val < 2 * I.1 := by omega
+    have hf : (bipartiteColorRun I 0).getD u.val false = false := by
       rw [bipartiteColorRun, iterUnary_zero, List.getD_eq_getElem?_getD,
         List.getElem?_replicate, ite_eq_left_iff.mpr fun h ↦ (h hu2).elim]; rfl
     exact False.elim (Bool.noConfusion (hf.symm.trans hu))
@@ -527,70 +527,70 @@ private lemma reachable_parity_invariant (I : SimpleGraph.FinGraph)
     let st' := bipartiteColorRun I (k + 1)
     have hstep : st' = bipartiteColorStep ((I, k), st) :=
       iterUnary_succ bipartiteColorStep (fun G ↦ List.replicate (2 * G.1) false) I k
-    change st'.getD u.1 false = true at hu'
-    change st'.getD v.1 false = true at hv'
-    change st'.getD (I.1 + u.1) false = st'.getD (I.1 + v.1) false ↔ bc u = bc v
+    change st'.getD u.val false = true at hu'
+    change st'.getD v.val false = true at hv'
+    change st'.getD (I.1 + u.val) false = st'.getD (I.1 + v.val) false ↔ bc u = bc v
     by_cases hfr : hasFrontier I st = true
-    · have hex_parent : ∀ x : Fin I.1, st'.getD x.1 false = true →
-          ∃ px : Fin I.1, st.getD px.1 false = true ∧ I.2.Reachable px x ∧
-            (st'.getD (I.1 + x.1) false = st.getD (I.1 + px.1) false ↔ bc x = bc px) := by
+    · have hex_parent : ∀ x : Fin I.1, st'.getD x.val false = true →
+          ∃ px : Fin I.1, st.getD px.val false = true ∧ I.2.Reachable px x ∧
+            (st'.getD (I.1 + x.val) false = st.getD (I.1 + px.val) false ↔ bc x = bc px) := by
         intro x hx'
-        by_cases hx : st.getD x.1 false = true
+        by_cases hx : st.getD x.val false = true
         · refine ⟨x, hx, SimpleGraph.Reachable.refl x, ?_⟩
-          rw [hstep, getD_bipartiteColorStep_col I k st x.2, hx]
+          rw [hstep, getD_bipartiteColorStep_col I k st x.isLt, hx]
           simp
-        · have hxF : st.getD x.1 false = false := Bool.eq_false_iff.mpr hx
-          have hnbr : hasVisitedNbr I st x.1 = true := by
-            rw [hstep, getD_bipartiteColorStep_vis I k st x.2, hxF, hfr] at hx'
+        · have hxF : st.getD x.val false = false := Bool.eq_false_iff.mpr hx
+          have hnbr : hasVisitedNbr I st x.val = true := by
+            rw [hstep, getD_bipartiteColorStep_vis I k st x.isLt, hxF, hfr] at hx'
             simpa using hx'
-          obtain ⟨px, hpx_vis, hpx_adj, hpx_col⟩ := minVisitedNbrNegColor_spec I st x.2 hnbr
+          obtain ⟨px, hpx_vis, hpx_adj, hpx_col⟩ := minVisitedNbrNegColor_spec I st x.isLt hnbr
           refine ⟨px, hpx_vis, hpx_adj.reachable, ?_⟩
-          rw [hstep, getD_bipartiteColorStep_col I k st x.2, hxF, hnbr]
+          rw [hstep, getD_bipartiteColorStep_col I k st x.isLt, hxF, hnbr]
           simp only [Bool.false_eq_true, ↓reduceIte, hpx_col, hbc hpx_adj.symm]
-          cases st.getD (I.1 + px.1) false <;> cases bc px <;> simp
+          cases st.getD (I.1 + px.val) false <;> cases bc px <;> simp
       obtain ⟨pu, hpu_vis, hpu_r, hpu_eq⟩ := hex_parent u hu'
       obtain ⟨pv, hpv_vis, hpv_r, hpv_eq⟩ := hex_parent v hv'
       have hp_reach : I.2.Reachable pu pv := hpu_r.trans (hreach.trans hpv_r.symm)
       have hpar := ih pu pv hpu_vis hpv_vis hp_reach
       exact parity_trans_bool hpu_eq hpv_eq hpar
     · have hfrF : hasFrontier I st = false := Bool.eq_false_iff.mpr hfr
-      by_cases hu : st.getD u.1 false = true
-      · by_cases hv : st.getD v.1 false = true
+      by_cases hu : st.getD u.val false = true
+      · by_cases hv : st.getD v.val false = true
         · have hpar := ih u v hu hv hreach
-          rw [hstep, getD_bipartiteColorStep_col I k st u.2,
-            getD_bipartiteColorStep_col I k st v.2, hu, hv]
+          rw [hstep, getD_bipartiteColorStep_col I k st u.isLt,
+            getD_bipartiteColorStep_col I k st v.isLt, hu, hv]
           simpa using hpar
-        · have hvF : st.getD v.1 false = false := Bool.eq_false_iff.mpr hv
+        · have hvF : st.getD v.val false = false := Bool.eq_false_iff.mpr hv
           exact (not_reachable_visited_of_no_frontier I st hfrF hvF hu hreach.symm).elim
-      · have huF : st.getD u.1 false = false := Bool.eq_false_iff.mpr hu
-        by_cases hv : st.getD v.1 false = true
+      · have huF : st.getD u.val false = false := Bool.eq_false_iff.mpr hu
+        by_cases hv : st.getD v.val false = true
         · exact (not_reachable_visited_of_no_frontier I st hfrF huF hv hreach).elim
-        · have hvF : st.getD v.1 false = false := Bool.eq_false_iff.mpr hv
-          have hmin_of_new : ∀ x : Fin I.1, st.getD x.1 false = false →
-              st'.getD x.1 false = true → isMinUnvisited I.1 st x.1 = true := by
+        · have hvF : st.getD v.val false = false := Bool.eq_false_iff.mpr hv
+          have hmin_of_new : ∀ x : Fin I.1, st.getD x.val false = false →
+              st'.getD x.val false = true → isMinUnvisited I.1 st x.val = true := by
             intro x hxF hx'
-            have hno_nbr : hasVisitedNbr I st x.1 = false := by
-              cases hnb : hasVisitedNbr I st x.1
+            have hno_nbr : hasVisitedNbr I st x.val = false := by
+              cases hnb : hasVisitedNbr I st x.val
               · rfl
               · have hfr_true : hasFrontier I st = true := by
                   simp only [hasFrontier, List.any_eq_true, List.mem_range, Bool.and_eq_true,
                     Bool.not_eq_true']
-                  exact ⟨x.1, x.2, hxF, hnb⟩
+                  exact ⟨x.val, x.isLt, hxF, hnb⟩
                 exact False.elim (Bool.noConfusion (hfrF.symm.trans hfr_true))
-            rw [hstep, getD_bipartiteColorStep_vis I k st x.2, hxF, hno_nbr, hfrF] at hx'
+            rw [hstep, getD_bipartiteColorStep_vis I k st x.isLt, hxF, hno_nbr, hfrF] at hx'
             simpa using hx'
           have hmu := hmin_of_new u huF hu'
           have hmv := hmin_of_new v hvF hv'
           simp only [isMinUnvisited, Bool.and_eq_true, List.all_eq_true, List.mem_range,
             Bool.not_eq_true', Bool.and_eq_false_iff, decide_eq_false_iff_not] at hmu hmv
-          have hnot_uv : ¬ (u.1 < v.1) := by
+          have hnot_uv : ¬ (u.val < v.val) := by
             intro hlt
-            rcases hmv.2 u.1 u.2 with h1 | h2
+            rcases hmv.2 u.val u.isLt with h1 | h2
             · exact h1 hlt
             · rw [huF] at h2; exact Bool.noConfusion h2
-          have hnot_vu : ¬ (v.1 < u.1) := by
+          have hnot_vu : ¬ (v.val < u.val) := by
             intro hlt
-            rcases hmu.2 v.1 v.2 with h1 | h2
+            rcases hmu.2 v.val v.isLt with h1 | h2
             · exact h1 hlt
             · rw [hvF] at h2; exact Bool.noConfusion h2
           have huv : u = v := Fin.ext (by omega)
@@ -613,14 +613,14 @@ theorem isBipartiteFinGraphDecider_eq_true_iff (I : SimpleGraph.FinGraph) :
   constructor
   · intro hvalid
     refine ⟨SimpleGraph.Coloring.mk
-      (fun u : Fin I.1 ↦ if stFinal.getD (I.1 + u.1) false then (1 : Fin 2) else 0) ?_⟩
+      (fun u : Fin I.1 ↦ if stFinal.getD (I.1 + u.val) false then (1 : Fin 2) else 0) ?_⟩
     intro u v hadj heq
-    have hadj_bit : adjBit I u.1 v.1 = true := (adjBit_eq_true_iff I u.2 v.2).mpr hadj
-    rcases hvalid u.1 u.2 v.1 v.2 with hno | hdiff
+    have hadj_bit : adjBit I u.val v.val = true := (adjBit_eq_true_iff I u.isLt v.isLt).mpr hadj
+    rcases hvalid u.val u.isLt v.val v.isLt with hno | hdiff
     · exact Bool.noConfusion (hno.symm.trans hadj_bit)
     · apply hdiff
-      cases hcu : stFinal.getD (I.1 + u.1) false <;>
-        cases hcv : stFinal.getD (I.1 + v.1) false
+      cases hcu : stFinal.getD (I.1 + u.val) false <;>
+        cases hcv : stFinal.getD (I.1 + v.val) false
       · rfl
       · rw [hcu, hcv] at heq; exact absurd (congrArg Fin.val heq) (by decide)
       · rw [hcu, hcv] at heq; exact absurd (congrArg Fin.val heq) (by decide)

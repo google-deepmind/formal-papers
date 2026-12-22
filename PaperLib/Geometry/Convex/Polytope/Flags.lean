@@ -52,6 +52,11 @@ Geometric pulling triangulations indexed by graded flags (`Convex.faceMinVertex`
   `Convex.flagCount_symmUnitCube`
 - `Convex.KalaiFlagConjecture`, `Convex.kalaiFlagConjecture_def`, `Convex.kalaiFlagConjecture_iff`,
   `Convex.kalaiFlagConjecture_zero`, `Convex.kalaiFlagConjecture_one`
+
+## References
+
+* Martin Winter, *A relation between Mahler volume and flag number for convex polytopes*,
+  arXiv:2610.09990 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -174,12 +179,12 @@ def gradedFlagCongr {P : Set E} {k₁ k₂ : ℕ} (hk : k₁ = k₂) :
 @[simp]
 theorem gradedFlagCongr_apply {P : Set E} {k₁ k₂ : ℕ} (hk : k₁ = k₂)
     (F : {F : Fin (k₁ + 1) → Set E // IsGradedFlag P F}) (i : Fin (k₂ + 1)) :
-    (gradedFlagCongr hk F).1 i = F.1 (finCongr (congrArg (· + 1) hk.symm) i) := rfl
+    (gradedFlagCongr hk F).val i = F.val (finCongr (congrArg (· + 1) hk.symm) i) := rfl
 
 @[simp]
 theorem gradedFlagCongr_symm_apply {P : Set E} {k₁ k₂ : ℕ} (hk : k₁ = k₂)
     (F : {F : Fin (k₂ + 1) → Set E // IsGradedFlag P F}) (i : Fin (k₁ + 1)) :
-    ((gradedFlagCongr hk).symm F).1 i = F.1 (finCongr (congrArg (· + 1) hk) i) := rfl
+    ((gradedFlagCongr hk).symm F).val i = F.val (finCongr (congrArg (· + 1) hk) i) := rfl
 
 /-- Every singleton `{x}` has exactly one flag, namely `{∅, {x}}`. -/
 @[simp]
@@ -252,17 +257,18 @@ private lemma flagCount_eq_of_faceComparableEquiv {E E' : Type*}
     [AddCommGroup E'] [Module ℝ E'] [TopologicalSpace E'] {P : Set E} {Q : Set E'}
     (e : {F : Set E // IsFace P F} ≃ {F' : Set E' // IsFace Q F'})
     (hcomp : ∀ A B : {F : Set E // IsFace P F},
-      ((e A).1 ⊆ (e B).1 ∨ (e B).1 ⊆ (e A).1) ↔ (A.1 ⊆ B.1 ∨ B.1 ⊆ A.1)) :
+      ((e A).val ⊆ (e B).val ∨ (e B).val ⊆ (e A).val) ↔ (A.val ⊆ B.val ∨ B.val ⊆ A.val)) :
     flagCount P = flagCount Q := by
   classical
-  let f : Set E → Set E' := fun F ↦ if hF : IsFace P F then (e ⟨F, hF⟩).1 else ∅
-  let g : Set E' → Set E := fun F' ↦ if hF' : IsFace Q F' then (e.symm ⟨F', hF'⟩).1 else ∅
-  have hf_eq (F : Set E) (hF : IsFace P F) : f F = (e ⟨F, hF⟩).1 :=
+  let f : Set E → Set E' := fun F ↦ if hF : IsFace P F then (e ⟨F, hF⟩).val else ∅
+  let g : Set E' → Set E := fun F' ↦ if hF' : IsFace Q F' then (e.symm ⟨F', hF'⟩).val else ∅
+  have hf_eq (F : Set E) (hF : IsFace P F) : f F = (e ⟨F, hF⟩).val :=
     dite_eq_left_of_eq_true (eq_true hF)
-  have hg_eq (F' : Set E') (hF' : IsFace Q F') : g F' = (e.symm ⟨F', hF'⟩).1 :=
+  have hg_eq (F' : Set E') (hF' : IsFace Q F') : g F' = (e.symm ⟨F', hF'⟩).val :=
     dite_eq_left_of_eq_true (eq_true hF')
-  have hf (F : Set E) (hF : IsFace P F) : IsFace Q (f F) := hf_eq F hF ▸ (e ⟨F, hF⟩).2
-  have hg (F' : Set E') (hF' : IsFace Q F') : IsFace P (g F') := hg_eq F' hF' ▸ (e.symm ⟨F', hF'⟩).2
+  have hf (F : Set E) (hF : IsFace P F) : IsFace Q (f F) := hf_eq F hF ▸ (e ⟨F, hF⟩).property
+  have hg (F' : Set E') (hF' : IsFace Q F') : IsFace P (g F') :=
+      hg_eq F' hF' ▸ (e.symm ⟨F', hF'⟩).property
   have hfg (F : Set E) (hF : IsFace P F) : g (f F) = F := by
     rw [hg_eq (f F) (hf F hF), show (⟨f F, hf F hF⟩ : {F' // IsFace Q F'}) = e ⟨F, hF⟩ from
       Subtype.ext (hf_eq F hF), Equiv.symm_apply_apply]
@@ -516,11 +522,11 @@ noncomputable def flagEquivGradedFlag {P : Set E} (hP : IsPolytope P) (hne : P.N
       {F : Fin (affineDim P + 1) → Set E // IsGradedFlag P F} where
   toFun C :=
     let F : Fin (affineDim P + 1) → Set E := fun i ↦
-      Classical.choose (C.2.exists_isKFace hP hne i.val (Nat.le_of_lt_succ i.isLt))
-    have hF_spec : ∀ i : Fin (affineDim P + 1), F i ∈ C.1 ∧ IsKFace P i.val (F i) := fun i ↦
-      Classical.choose_spec (C.2.exists_isKFace hP hne i.val (Nat.le_of_lt_succ i.isLt))
+      Classical.choose (C.property.exists_isKFace hP hne i.val (Nat.le_of_lt_succ i.isLt))
+    have hF_spec : ∀ i : Fin (affineDim P + 1), F i ∈ C.val ∧ IsKFace P i.val (F i) := fun i ↦
+      Classical.choose_spec (C.property.exists_isKFace hP hne i.val (Nat.le_of_lt_succ i.isLt))
     ⟨F, isGradedFlag_iff.mpr ⟨fun i ↦ (hF_spec i).2, fun i ↦ by
-        have hC_def := C.2; rw [isFlag_def] at hC_def
+        have hC_def := C.property; rw [isFlag_def] at hC_def
         have hK1 := isKFace_iff.mp (hF_spec i.castSucc).2
         have hK2 := isKFace_iff.mp (hF_spec i.succ).2
         by_cases heq : F i.castSucc = F i.succ
@@ -529,40 +535,42 @@ noncomputable def flagEquivGradedFlag {P : Set E} (hP : IsPolytope P) (hne : P.N
           · exact hsub
           · have hdim := affineDim_mono hsub
             rw [hK1.2.2, hK2.2.2, Fin.val_castSucc, Fin.val_succ] at hdim; omega,
-      C.2.eq_of_isKFace hP (hF_spec (Fin.last (affineDim P))).1 C.2.self_mem
+      C.property.eq_of_isKFace hP (hF_spec (Fin.last (affineDim P))).1 C.property.self_mem
         (hF_spec (Fin.last (affineDim P))).2 (isKFace_iff.mpr ⟨isFace_self P, hne, rfl⟩)⟩⟩
-  invFun F := ⟨insert ∅ (Set.range F.1), F.2.isFlag_insert_empty_range hP⟩
+  invFun F := ⟨insert ∅ (Set.range F.val), F.property.isFlag_insert_empty_range hP⟩
   left_inv C := Subtype.ext <| by
     have hspec := fun i : Fin (affineDim P + 1) ↦
-      Classical.choose_spec (C.2.exists_isKFace hP hne i.val (Nat.le_of_lt_succ i.isLt))
-    refine Subset.antisymm (by rintro Q (rfl | ⟨i, rfl⟩); exacts [C.2.empty_mem, (hspec i).1])
+      Classical.choose_spec (C.property.exists_isKFace hP hne i.val (Nat.le_of_lt_succ i.isLt))
+    refine Subset.antisymm (by rintro Q (rfl | ⟨i, rfl⟩); exacts [C.property.empty_mem,
+        (hspec i).1])
       fun Q hQC ↦ ?_
     rcases Q.eq_empty_or_nonempty with rfl | hQne
     · exact mem_insert ∅ _
-    · have hC_def := C.2; rw [isFlag_def] at hC_def
+    · have hC_def := C.property; rw [isFlag_def] at hC_def
       have hQface : IsFace P Q := hC_def.1 hQC
       let i : Fin (affineDim P + 1) :=
         ⟨affineDim Q, Nat.lt_succ_of_le (affineDim_mono hQface.subset)⟩
-      exact mem_insert_of_mem ∅ ⟨i, (C.2.eq_of_isKFace hP hQC (hspec i).1
+      exact mem_insert_of_mem ∅ ⟨i, (C.property.eq_of_isKFace hP hQC (hspec i).1
         (isKFace_iff.mpr ⟨hQface, hQne, rfl⟩) (hspec i).2).symm⟩
   right_inv F := Subtype.ext <| funext fun i ↦ by
     let C : {C : Set (Set E) // IsFlag P C} :=
-      ⟨insert ∅ (Set.range F.1), F.2.isFlag_insert_empty_range hP⟩
+      ⟨insert ∅ (Set.range F.val), F.property.isFlag_insert_empty_range hP⟩
     have hspec := Classical.choose_spec
-      (C.2.exists_isKFace hP hne i.val (Nat.le_of_lt_succ i.isLt))
-    exact C.2.eq_of_isKFace hP hspec.1 (mem_insert_of_mem ∅ ⟨i, rfl⟩) hspec.2 (F.2.isKFace i)
+      (C.property.exists_isKFace hP hne i.val (Nat.le_of_lt_succ i.isLt))
+    exact C.property.eq_of_isKFace hP hspec.1 (mem_insert_of_mem ∅ ⟨i, rfl⟩) hspec.2
+        (F.property.isKFace i)
 
 @[simp]
 theorem flagEquivGradedFlag_symm_apply {P : Set E} (hP : IsPolytope P) (hne : P.Nonempty)
     (F : {F : Fin (affineDim P + 1) → Set E // IsGradedFlag P F}) :
-    ((flagEquivGradedFlag hP hne).symm F).1 = insert ∅ (Set.range F.1) := rfl
+    ((flagEquivGradedFlag hP hne).symm F).val = insert ∅ (Set.range F.val) := rfl
 
 /-- Each face in `flagEquivGradedFlag hP hne C` belongs to the flag `C`. -/
 theorem flagEquivGradedFlag_apply_mem {P : Set E} (hP : IsPolytope P) (hne : P.Nonempty)
     (C : {C : Set (Set E) // IsFlag P C}) (i : Fin (affineDim P + 1)) :
-    (flagEquivGradedFlag hP hne C).1 i ∈ C.1 :=
+    (flagEquivGradedFlag hP hne C).val i ∈ C.val :=
   (Classical.choose_spec
-    (C.2.exists_isKFace hP hne i.val (Nat.le_of_lt_succ i.isLt))).1
+    (C.property.exists_isKFace hP hne i.val (Nat.le_of_lt_succ i.isLt))).1
 
 /-- For a nonempty convex polytope `P`, `flagCount P` equals the cardinality of graded flags of `P`.
 -/
@@ -590,7 +598,7 @@ theorem flagEquivGradedFlagOfFinrank_def {P : Set E} (hP : IsPolytope P)
 theorem flagEquivGradedFlagOfFinrank_apply_mem {P : Set E} (hP : IsPolytope P)
     (hfull : IsFullDimensional P) {d : ℕ} (hd : Module.finrank ℝ E = d)
     (C : {C : Set (Set E) // IsFlag P C}) (i : Fin (d + 1)) :
-    (flagEquivGradedFlagOfFinrank hP hfull hd C).1 i ∈ C.1 := by
+    (flagEquivGradedFlagOfFinrank hP hfull hd C).val i ∈ C.val := by
   rw [flagEquivGradedFlagOfFinrank_def, Equiv.trans_apply, gradedFlagCongr_apply]
   exact flagEquivGradedFlag_apply_mem hP hfull.nonempty C _
 
@@ -598,9 +606,9 @@ theorem flagEquivGradedFlagOfFinrank_apply_mem {P : Set E} (hP : IsPolytope P)
 theorem flagEquivGradedFlagOfFinrank_symm_apply {P : Set E} (hP : IsPolytope P)
     (hfull : IsFullDimensional P) {d : ℕ} (hd : Module.finrank ℝ E = d)
     (F : {F : Fin (d + 1) → Set E // IsGradedFlag P F}) :
-    ((flagEquivGradedFlagOfFinrank hP hfull hd).symm F).1 = insert ∅ (Set.range F.1) := by
+    ((flagEquivGradedFlagOfFinrank hP hfull hd).symm F).val = insert ∅ (Set.range F.val) := by
   rw [flagEquivGradedFlagOfFinrank, Equiv.symm_trans_apply, flagEquivGradedFlag_symm_apply]
-  congr 1; exact (Equiv.surjective _).range_comp F.1
+  congr 1; exact (Equiv.surjective _).range_comp F.val
 
 /-- For a full-dimensional convex polytope `P` in dimension `d`, `flagCount P` equals the
 cardinality of graded flags indexed by `Fin (d + 1)`. -/
@@ -632,58 +640,62 @@ theorem card_toFinset_finite_gradedFlags_of_finrank {P : Set E} (hP : IsPolytope
 noncomputable def gradedFlagFacetSigmaEquiv {P : Set E} (hP : IsPolytope P) {k : ℕ}
     (hk : affineDim P = k + 1) :
     {F : Fin (k + 2) → Set E // IsGradedFlag P F} ≃
-      Σ H : hP.finite_facets.toFinset, {F₀ : Fin (k + 1) → Set E // IsGradedFlag H.1 F₀} :=
+      Σ H : hP.finite_facets.toFinset, {F₀ : Fin (k + 1) → Set E // IsGradedFlag H.val F₀} :=
   let e : {F : Fin (k + 2) → Set E // IsGradedFlag P F} ≃
-      {q : hP.finite_facets.toFinset × (Fin (k + 1) → Set E) // IsGradedFlag q.1.1 q.2} :=
+      {q : hP.finite_facets.toFinset × (Fin (k + 1) → Set E) // IsGradedFlag q.1.val q.2} :=
     { toFun := fun F ↦
-        let H : Set E := F.1 (Fin.last k).castSucc
+        let H : Set E := F.val (Fin.last k).castSucc
         have hHfac : IsFacet P H := (isFacet_iff_isKFace_sub_one (by omega)).mpr <| by
-          simpa [H, show affineDim P - 1 = k by omega] using F.2.isKFace (Fin.last k).castSucc
-        ⟨(⟨H, hP.finite_facets.mem_toFinset.mpr hHfac⟩, fun i ↦ F.1 i.castSucc),
+          simpa [H, show affineDim P - 1 =
+              k by omega] using F.property.isKFace (Fin.last k).castSucc
+        ⟨(⟨H, hP.finite_facets.mem_toFinset.mpr hHfac⟩, fun i ↦ F.val i.castSucc),
           isGradedFlag_iff.mpr ⟨fun i ↦ by
-              have hiK := isKFace_iff.mp (F.2.isKFace i.castSucc)
-              have hi_sub := F.2.monotone (Fin.castSucc_le_castSucc_iff.mpr (Fin.le_last i))
+              have hiK := isKFace_iff.mp (F.property.isKFace i.castSucc)
+              have hi_sub := F.property.monotone (Fin.castSucc_le_castSucc_iff.mpr (Fin.le_last i))
               exact isKFace_iff.mpr ⟨isFace_iff.mpr ((isFace_iff.mp hiK.1).mono
                 hHfac.isFace.subset hi_sub), hiK.2.1, by simpa [Fin.val_castSucc] using hiK.2.2⟩,
-            fun i ↦ F.2.subset_succ i.castSucc, rfl⟩⟩
+            fun i ↦ F.property.subset_succ i.castSucc, rfl⟩⟩
       invFun := fun q ↦
-        have hHfac : IsFacet P q.1.1.1 := hP.finite_facets.mem_toFinset.mp q.1.1.2
-        ⟨Fin.lastCases P q.1.2, by
+        have hHfac : IsFacet P q.val.1.val := hP.finite_facets.mem_toFinset.mp q.val.1.property
+        ⟨Fin.lastCases P q.val.2, by
           refine isGradedFlag_iff.mpr ⟨fun i ↦ i.lastCases ?_ fun j ↦ ?_,
             fun i ↦ i.lastCases ?_ fun j ↦ ?_, Fin.lastCases_last⟩
           · simp only [Fin.val_last, Fin.lastCases_last]
             exact isKFace_iff.mpr ⟨isFace_self P, hHfac.nonempty.mono hHfac.isFace.subset, hk⟩
           · simp only [Fin.val_castSucc, Fin.lastCases_castSucc]
-            have hjK := isKFace_iff.mp (q.2.isKFace j)
+            have hjK := isKFace_iff.mp (q.property.isKFace j)
             exact isKFace_iff.mpr ⟨hHfac.isFace.trans hP hjK.1, hjK.2⟩
-          · simp only [Fin.succ_last, Fin.lastCases_last, Fin.lastCases_castSucc, q.2.last_eq]
+          · simp only [Fin.succ_last, Fin.lastCases_last, Fin.lastCases_castSucc,
+              q.property.last_eq]
             exact hHfac.isFace.subset
           · rw [← Fin.castSucc_succ, Fin.lastCases_castSucc, Fin.lastCases_castSucc]
-            exact q.2.subset_succ j⟩
+            exact q.property.subset_succ j⟩
       left_inv := fun F ↦ Subtype.ext <| funext fun i ↦ by
         dsimp only; refine i.lastCases ?_ fun j ↦ Fin.lastCases_castSucc j
-        rw [Fin.lastCases_last]; exact F.2.last_eq.symm
+        rw [Fin.lastCases_last]; exact F.property.last_eq.symm
       right_inv := fun q ↦ Subtype.ext <| Prod.ext
-        (Subtype.ext (by dsimp only; exact (Fin.lastCases_castSucc (Fin.last k)).trans q.2.last_eq))
+        (Subtype.ext (by dsimp only; exact (Fin.lastCases_castSucc
+            (Fin.last k)).trans q.property.last_eq))
         (funext fun i ↦ by dsimp only; exact Fin.lastCases_castSucc i) }
-  e.trans { toFun := fun q ↦ ⟨q.1.1, ⟨q.1.2, q.2⟩⟩, invFun := fun p ↦ ⟨(p.1, p.2.1), p.2.2⟩
+  e.trans { toFun := fun q ↦ ⟨q.val.1, ⟨q.val.2, q.property⟩⟩, invFun :=
+      fun p ↦ ⟨(p.1, p.2.val), p.2.property⟩
             left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
 
 @[simp]
 theorem gradedFlagFacetSigmaEquiv_apply_fst {P : Set E} (hP : IsPolytope P) {k : ℕ}
     (hk : affineDim P = k + 1) (F : {F : Fin (k + 2) → Set E // IsGradedFlag P F}) :
-    ((gradedFlagFacetSigmaEquiv hP hk F).1 : Set E) = F.1 (Fin.last k).castSucc := rfl
+    ((gradedFlagFacetSigmaEquiv hP hk F).1 : Set E) = F.val (Fin.last k).castSucc := rfl
 
 @[simp]
 theorem gradedFlagFacetSigmaEquiv_apply_snd {P : Set E} (hP : IsPolytope P) {k : ℕ}
     (hk : affineDim P = k + 1) (F : {F : Fin (k + 2) → Set E // IsGradedFlag P F}) :
-    ((gradedFlagFacetSigmaEquiv hP hk F).2 : Fin (k + 1) → Set E) = fun i ↦ F.1 i.castSucc := rfl
+    ((gradedFlagFacetSigmaEquiv hP hk F).2 : Fin (k + 1) → Set E) = fun i ↦ F.val i.castSucc := rfl
 
 @[simp]
 theorem gradedFlagFacetSigmaEquiv_symm_apply {P : Set E} (hP : IsPolytope P) {k : ℕ}
     (hk : affineDim P = k + 1)
-    (p : Σ H : hP.finite_facets.toFinset, {F₀ : Fin (k + 1) → Set E // IsGradedFlag H.1 F₀}) :
-    ((gradedFlagFacetSigmaEquiv hP hk).symm p).1 = Fin.lastCases P p.2.1 := rfl
+    (p : Σ H : hP.finite_facets.toFinset, {F₀ : Fin (k + 1) → Set E // IsGradedFlag H.val F₀}) :
+    ((gradedFlagFacetSigmaEquiv hP hk).symm p).val = Fin.lastCases P p.2.val := rfl
 
 /-- **Facet recursion for flag counts**: for `1 ≤ affineDim P`, `flagCount P` equals the sum of
 `flagCount H` over all facets `H` of `P`. -/
@@ -695,8 +707,8 @@ theorem IsPolytope.flagCount_eq_sum_facets {P : Set E} (hP : IsPolytope P)
     rw [hemp, affineDim_empty] at hdim; omega
   obtain ⟨k, hk⟩ : ∃ k : ℕ, affineDim P = k + 1 := ⟨affineDim P - 1, by omega⟩
   have : ∀ H : hP.finite_facets.toFinset,
-      Finite {F₀ : Fin (k + 1) → Set E // IsGradedFlag H.1 F₀} :=
-    fun H ↦ ((hP.of_isFace (hP.finite_facets.mem_toFinset.mp H.2).isFace).finite_gradedFlags
+      Finite {F₀ : Fin (k + 1) → Set E // IsGradedFlag H.val F₀} :=
+    fun H ↦ ((hP.of_isFace (hP.finite_facets.mem_toFinset.mp H.property).isFace).finite_gradedFlags
       k).to_subtype
   rw [hP.flagCount_eq_natCard_gradedFlag hne, Nat.card_congr (gradedFlagCongr hk),
     Nat.card_congr (gradedFlagFacetSigmaEquiv hP hk), Nat.card_sigma,
@@ -792,7 +804,7 @@ private lemma flagCount_image_injective_affineMap {E' : Type*}
         (by rintro _ ⟨_, ⟨_, hxQ'⟩, rfl⟩; exact hxQ')
         (fun y hyQ' ↦ by obtain ⟨x, hxP, rfl⟩ := hQ'.subset hyQ'; exact ⟨x, ⟨hxP, hyQ'⟩, rfl⟩)
       map_rel_iff' := fun {Q₁ Q₂} ↦ by
-        change f '' Q₁.1 ⊆ f '' Q₂.1 ↔ Q₁.1 ⊆ Q₂.1
+        change f '' Q₁.val ⊆ f '' Q₂.val ↔ Q₁.val ⊆ Q₂.val
         exact ⟨fun h x hx ↦ by obtain ⟨z, hz, hfz⟩ := h ⟨x, hx, rfl⟩; exact hf hfz ▸ hz,
           fun h ↦ Set.image_mono h⟩ }
 

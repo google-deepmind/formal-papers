@@ -524,11 +524,11 @@ theorem existsUnique_oneDimBrouwerDegree :
     ∃! d_adm : {t : (ℝ → ℝ) × Set ℝ × ℝ // IsAdmissibleTriple t.1 t.2.1 t.2.2} → ℤ,
       ∃ d : (ℝ → ℝ) → Set ℝ → ℝ → ℤ, IsBrouwerDegree d ∧
         ∀ t : {t : (ℝ → ℝ) × Set ℝ × ℝ // IsAdmissibleTriple t.1 t.2.1 t.2.2},
-          d_adm t = d t.1.1 t.1.2.1 t.1.2.2 := by
-  refine ⟨fun t ↦ brouwerDegree1D t.1.1 t.1.2.1 t.1.2.2,
+          d_adm t = d t.val.1 t.val.2.1 t.val.2.2 := by
+  refine ⟨fun t ↦ brouwerDegree1D t.val.1 t.val.2.1 t.val.2.2,
     ⟨brouwerDegree1D, isBrouwerDegree_brouwerDegree1D, fun _ ↦ rfl⟩, ?_⟩
   rintro d_adm ⟨d, hd, hd_eq⟩; funext t
-  exact (hd_eq t).trans (isBrouwerDegree_eq_brouwerDegree1D_of_isAdmissibleTriple hd t.2)
+  exact (hd_eq t).trans (isBrouwerDegree_eq_brouwerDegree1D_of_isAdmissibleTriple hd t.property)
 
 end GlobalBrouwerDegree
 

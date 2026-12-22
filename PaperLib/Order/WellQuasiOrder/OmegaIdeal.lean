@@ -41,6 +41,11 @@ This module completes the theory of extended natural vectors $S \to \mathrm{With
 - `Order.TendstoWithTopNat`, `Order.TendstoOmegaVec`, `Order.exists_strictMono_tendstoWithTopNat`,
   `Order.exists_strictMono_tendstoOmegaVec`,
   `Order.TendstoOmegaVec.omegaIdeal_subset_of_isLowerSet`: sequential compactness and limits.
+
+## References
+
+* Haoran Zhu, *The k-aggregation Closure for Covering Sets*, arXiv:1911.12943 (2019) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -497,8 +502,8 @@ theorem exists_forall_ge_eq_iInter_of_antitone_isLowerSet [Preorder Q] [WellQuas
   obtain ⟨Fset, hFfin, hFbasis⟩ :=
     isLowerSet_iff_exists_finite_isForbiddenBasis.mp (isLowerSet_iInter hlower)
   let F : Finset Q := hFfin.toFinset
-  have hex : ∀ x : F, ∃ k : ℕ, x.1 ∉ W k := fun x ↦ by
-    have hx_not : x.1 ∉ ⋂ k : ℕ, W k := hFbasis.subset_compl (hFfin.mem_toFinset.mp x.2)
+  have hex : ∀ x : F, ∃ k : ℕ, x.val ∉ W k := fun x ↦ by
+    have hx_not : x.val ∉ ⋂ k : ℕ, W k := hFbasis.subset_compl (hFfin.mem_toFinset.mp x.property)
     simpa only [Set.mem_iInter, not_forall] using hx_not
   choose idx hidx using hex
   refine ⟨Finset.univ.sup idx, fun m hm ↦
@@ -672,7 +677,7 @@ theorem exists_strictMono_const_or_tendsto_top_withTopNat (f : ℕ → WithTop �
   · rcases hex with ⟨k, hinf⟩
     let φ : ℕ ↪o ℕ := Nat.orderEmbeddingOfSet {n : ℕ | f n = (k : WithTop ℕ)}
     exact ⟨φ, φ.strictMono,
-      Or.inl ⟨k, fun n ↦ (Nat.Subtype.ofNat {n : ℕ | f n = (k : WithTop ℕ)} n).2⟩⟩
+      Or.inl ⟨k, fun n ↦ (Nat.Subtype.ofNat {n : ℕ | f n = (k : WithTop ℕ)} n).property⟩⟩
   · push Not at hex
     refine ⟨id, strictMono_id, Or.inr fun N ↦ ?_⟩
     have hfin : ∀ k : ℕ, {n : ℕ | f n = (k : WithTop ℕ)}.Finite := fun k ↦

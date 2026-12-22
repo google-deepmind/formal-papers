@@ -26,6 +26,11 @@ coherence identity on top of `CategoryTheory.BoxCategory`:
   `CategoryTheory.OplaxGrayCategory.interchangeRight`,
   `CategoryTheory.OplaxGrayCategory.interchangeMedial`,
   `CategoryTheory.OplaxGrayCategory.yang_baxter`.
+
+## References
+
+* Edward Morehouse, *$2$-Categories from a Gray Perspective*, arXiv:2203.08783 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

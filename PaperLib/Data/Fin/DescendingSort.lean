@@ -47,6 +47,11 @@ commutative additive monoids.
   `Tuple.prefixSum_lt_prefixSum_descendingSort_fin_three_witness`: sum invariance, greedy top-$k$
   subset-sum and `TauCeti.prefixSum` majorization, and a strict-majorization witness on
   $\mathrm{Fin}\,3 \to \mathbb{Z}$.
+
+## References
+
+* Santiago Boza, Martin Křepela, Javier Soria, *Lorentz and Gale-Ryser theorems on general
+  measure spaces*, arXiv:2103.04292 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

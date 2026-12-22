@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Analysis.Nevanlinna.Counting
+public import PaperLib.Analysis.Nevanlinna.LogDensity
 public import Mathlib.Analysis.Complex.ValueDistribution.LogCounting.Truncated
 
 import PaperLib.Analysis.MeromorphicDifference.CharacteristicShift
@@ -9,15 +10,14 @@ import PaperLib.Analysis.MeromorphicDifference.Valiron
 import PaperLib.Analysis.Nevanlinna.PoissonJensen
 import Mathlib.Analysis.Complex.ValueDistribution.Cartan
 import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
-import Mathlib.MeasureTheory.Measure.Hausdorff
 
 /-!
 # Zero-Order Logarithmic Density, Dilation Bounds, and `q`-Shift Divisors
 
-Logarithmic upper density, logarithmic small-error calculus `IsLogSmallError`, zero-order
-multiplicative dilation comparisons for monotone functions and divisor counting functions, and the
-affine `q`-shift divisor pullback `qShiftDivisor` with exact pure-scaling identities and affine
-order invariance.
+Logarithmic upper density (factored onto `ValueDistribution.HasZeroLogDensity`), logarithmic
+small-error calculus `IsLogSmallError`, zero-order multiplicative dilation comparisons for monotone
+functions and divisor counting functions, and the affine `q`-shift divisor pullback `qShiftDivisor`
+with exact pure-scaling identities and affine order invariance.
 
 ## Main declarations
 
@@ -33,6 +33,11 @@ order invariance.
   `ValueDistribution.proximity_qShift_zero`, `ValueDistribution.characteristic_qShift_zero`,
   `ValueDistribution.nevanlinnaOrder_qShift`,
   `ValueDistribution.logCounting_divisor_qShift_sub_isLogSmallError`
+
+## References
+
+* Goutam Haldar, *Value distribution and uniqueness for q-difference of meromorphic functions
+  Sharing Two Sets*, arXiv:2103.03630 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -47,171 +52,57 @@ namespace ValueDistribution
 
 section LogarithmicDensity
 
-/-- `E ⊆ ℝ` has zero upper logarithmic density if `Real.exp ⁻¹' E` has zero upper linear density. -/
-def HasZeroLogarithmicDensity (E : Set ℝ) : Prop :=
-  HasZeroUpperDensity (Real.exp ⁻¹' E)
+/-- `E ⊆ ℝ` has zero upper logarithmic density (factored onto `ValueDistribution.HasZeroLogDensity`,
+equivalently `HasZeroUpperDensity (Real.exp ⁻¹' E)`). -/
+abbrev HasZeroLogarithmicDensity (E : Set ℝ) : Prop :=
+  HasZeroLogDensity E
 
 /-- Definitional characterization of `ValueDistribution.HasZeroLogarithmicDensity`. -/
 theorem hasZeroLogarithmicDensity_def (E : Set ℝ) :
-    HasZeroLogarithmicDensity E ↔ HasZeroUpperDensity (Real.exp ⁻¹' E) := Iff.rfl
+    HasZeroLogarithmicDensity E ↔ HasZeroUpperDensity (Real.exp ⁻¹' E) :=
+  hasZeroLogDensity_iff_hasZeroUpperDensity_preimage_exp E
 
 /-- The empty set has zero upper logarithmic density. -/
-@[simp]
-theorem hasZeroLogarithmicDensity_empty : HasZeroLogarithmicDensity (∅ : Set ℝ) := by
-  simp [HasZeroLogarithmicDensity]
+theorem hasZeroLogarithmicDensity_empty : HasZeroLogarithmicDensity (∅ : Set ℝ) :=
+  hasZeroLogDensity_empty
 
 /-- Every subset of a set of zero upper logarithmic density has zero upper logarithmic density. -/
 theorem hasZeroLogarithmicDensity_subset {E₁ E₂ : Set ℝ} (hsub : E₁ ⊆ E₂)
     (h₂ : HasZeroLogarithmicDensity E₂) : HasZeroLogarithmicDensity E₁ :=
-  hasZeroUpperDensity_subset (preimage_mono hsub) h₂
+  hasZeroLogDensity_subset hsub h₂
 
 /-- The union of two sets of zero upper logarithmic density has zero upper logarithmic density. -/
 theorem hasZeroLogarithmicDensity_union {E₁ E₂ : Set ℝ}
     (h₁ : HasZeroLogarithmicDensity E₁) (h₂ : HasZeroLogarithmicDensity E₂) :
-    HasZeroLogarithmicDensity (E₁ ∪ E₂) := by
-  simpa [HasZeroLogarithmicDensity, preimage_union] using hasZeroUpperDensity_union h₁ h₂
+    HasZeroLogarithmicDensity (E₁ ∪ E₂) :=
+  hasZeroLogDensity_union h₁ h₂
 
 /-- Finite indexed unions preserve zero upper logarithmic density. -/
 theorem hasZeroLogarithmicDensity_biUnion_finset {ι : Type*} (s : Finset ι) {E : ι → Set ℝ}
     (hE : ∀ i ∈ s, HasZeroLogarithmicDensity (E i)) :
-    HasZeroLogarithmicDensity (⋃ i ∈ s, E i) := by
-  simpa [HasZeroLogarithmicDensity, preimage_iUnion] using
-    hasZeroUpperDensity_biUnion_finset s hE
+    HasZeroLogarithmicDensity (⋃ i ∈ s, E i) :=
+  hasZeroLogDensity_biUnion_finset s hE
 
 /-- If `E` has zero upper logarithmic density, arbitrarily large real numbers lie outside `E`. -/
 theorem HasZeroLogarithmicDensity.frequently_notMem {E : Set ℝ}
-    (hE : HasZeroLogarithmicDensity E) : ∃ᶠ r : ℝ in atTop, r ∉ E := by
-  rw [frequently_atTop]; intro R₀
-  obtain ⟨t, ht_ge, ht_not⟩ :=
-    frequently_atTop.mp (HasZeroUpperDensity.frequently_notMem hE) (Real.log (max R₀ 1))
-  refine ⟨Real.exp t, (le_max_left R₀ 1).trans ?_, fun hmem ↦ ht_not hmem⟩
-  rw [← Real.exp_log (zero_lt_one.trans_le (le_max_right R₀ 1))]; exact Real.exp_le_exp.mpr ht_ge
+    (hE : HasZeroLogarithmicDensity E) : ∃ᶠ r : ℝ in atTop, r ∉ E :=
+  HasZeroLogDensity.frequently_notMem hE
 
 /-- `Set.univ` does not have zero upper logarithmic density. -/
 theorem not_hasZeroLogarithmicDensity_univ : ¬ HasZeroLogarithmicDensity (univ : Set ℝ) :=
-  fun h ↦ not_hasZeroUpperDensity_univ h
+  not_hasZeroLogDensity_univ
 
 /-- Countable diagonalization for sets of zero upper logarithmic density. -/
 theorem exists_hasZeroLogarithmicDensity_diagonal (E : ℕ → Set ℝ)
     (hE : ∀ n : ℕ, HasZeroLogarithmicDensity (E n)) :
     ∃ E' : Set ℝ, HasZeroLogarithmicDensity E' ∧
-      ∀ n : ℕ, ∃ R₀ : ℝ, ∀ r ≥ R₀, r ∈ E n → r ∈ E' := by
-  obtain ⟨F', hF'_dens, hF'_diag⟩ :=
-    exists_hasZeroUpperDensity_diagonal (fun n ↦ Real.exp ⁻¹' E n) hE
-  refine ⟨Real.exp '' F', ?_, fun n ↦ ?_⟩
-  · rwa [HasZeroLogarithmicDensity, preimage_image_eq F' Real.exp_injective]
-  · obtain ⟨T₀, hT₀⟩ := hF'_diag n
-    refine ⟨max (Real.exp T₀) 1, fun r hr hrmem ↦ ?_⟩
-    have hr_pos : 0 < r := zero_lt_one.trans_le ((le_max_right _ _).trans hr)
-    have hlog : T₀ ≤ Real.log r := by
-      simpa [Real.log_exp] using Real.log_le_log (Real.exp_pos T₀) ((le_max_left _ _).trans hr)
-    exact ⟨Real.log r, hT₀ _ hlog (by simpa [Real.exp_log hr_pos] using hrmem), Real.exp_log hr_pos⟩
-
-private lemma volume_preimage_exp_inter_Icc_le (E : Set ℝ) (k : ℕ) :
-    (volume (Real.exp ⁻¹' E ∩ Icc (k : ℝ) ((k : ℝ) + 1))).toReal ≤
-      Real.exp 1 * ((volume (E ∩ Icc 0 (Real.exp ((k : ℝ) + 1)))).toReal /
-        Real.exp ((k : ℝ) + 1)) := by
-  let K : ℝ≥0 := ⟨Real.exp (-(k : ℝ)), (Real.exp_pos _).le⟩
-  have hlip : LipschitzOnWith K Real.log (Icc (Real.exp (k : ℝ)) (Real.exp ((k : ℝ) + 1))) := by
-    rw [lipschitzOnWith_iff_dist_le_mul]; intro x hx y hy
-    wlog hxy : x ≤ y generalizing x y
-    · rw [dist_comm, dist_comm x]; exact this y hy x hx (le_of_not_ge hxy)
-    have hx_pos : 0 < x := (Real.exp_pos _).trans_le hx.1
-    have hy_pos : 0 < y := hx_pos.trans_le hxy
-    simp only [Real.dist_eq, K, abs_sub_comm (Real.log x), abs_sub_comm x,
-      abs_of_nonneg (sub_nonneg.mpr (Real.log_le_log hx_pos hxy)),
-      abs_of_nonneg (sub_nonneg.mpr hxy)]
-    rw [← Real.log_div hy_pos.ne' hx_pos.ne']
-    calc Real.log (y / x) ≤ y / x - 1 := Real.log_le_sub_one_of_pos (div_pos hy_pos hx_pos)
-      _ = (y - x) / x := by field_simp [hx_pos.ne']
-      _ ≤ (y - x) / Real.exp (k : ℝ) :=
-          div_le_div_of_nonneg_left (sub_nonneg.mpr hxy) (Real.exp_pos _) hx.1
-      _ = Real.exp (-(k : ℝ)) * (y - x) := by rw [Real.exp_neg, div_eq_mul_inv, mul_comm]
-  have hsub : Real.exp ⁻¹' E ∩ Icc (k : ℝ) ((k : ℝ) + 1) ⊆
-      Real.log '' (E ∩ Icc (Real.exp (k : ℝ)) (Real.exp ((k : ℝ) + 1))) := fun t ⟨htE, h1, h2⟩ ↦
-    ⟨Real.exp t, ⟨htE, Real.exp_le_exp.mpr h1, Real.exp_le_exp.mpr h2⟩, Real.log_exp t⟩
-  have hhaus := (hlip.mono (inter_subset_right : E ∩ Icc _ _ ⊆ _)).hausdorffMeasure_image_le
-    zero_le_one
-  rw [ENNReal.rpow_one, MeasureTheory.hausdorffMeasure_real] at hhaus
-  have hK_eq : (K : ℝ≥0∞) = ENNReal.ofReal (Real.exp (-(k : ℝ))) :=
-    (ENNReal.ofReal_eq_coe_nnreal (Real.exp_pos _).le).symm
-  have hsubE : E ∩ Icc (Real.exp (k : ℝ)) (Real.exp ((k : ℝ) + 1)) ⊆
-      E ∩ Icc 0 (Real.exp ((k : ℝ) + 1)) :=
-    inter_subset_inter_right E fun _ hu ↦ ⟨(Real.exp_pos _).le.trans hu.1, hu.2⟩
-  have hmeas_le : volume (Real.exp ⁻¹' E ∩ Icc (k : ℝ) ((k : ℝ) + 1)) ≤
-      ENNReal.ofReal (Real.exp (-(k : ℝ))) * volume (E ∩ Icc 0 (Real.exp ((k : ℝ) + 1))) :=
-    (measure_mono hsub).trans (hhaus.trans (hK_eq ▸ mul_le_mul_of_nonneg_left (measure_mono hsubE)
-      zero_le))
-  have hfin : volume (E ∩ Icc 0 (Real.exp ((k : ℝ) + 1))) ≠ ⊤ :=
-    ((measure_mono inter_subset_right).trans_lt
-      (by rw [Real.volume_Icc]; exact ENNReal.ofReal_lt_top)).ne
-  have hto := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin) hmeas_le
-  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (Real.exp_pos _).le] at hto
-  refine hto.trans_eq ?_
-  rw [Real.exp_neg, Real.exp_add]; field_simp [(Real.exp_pos (k : ℝ)).ne', (Real.exp_pos 1).ne']
+      ∀ n : ℕ, ∃ R₀ : ℝ, ∀ r ≥ R₀, r ∈ E n → r ∈ E' :=
+  exists_hasZeroLogDensity_diagonal E hE
 
 /-- Every set of zero upper linear density has zero upper logarithmic density. -/
 theorem HasZeroUpperDensity.hasZeroLogarithmicDensity {E : Set ℝ}
-    (hE : HasZeroUpperDensity E) : HasZeroLogarithmicDensity E := by
-  rw [hasZeroLogarithmicDensity_def, hasZeroUpperDensity_def, Metric.tendsto_atTop]
-  rw [hasZeroUpperDensity_def] at hE
-  intro ε hε
-  have he1 : 0 < Real.exp 1 := Real.exp_pos 1
-  obtain ⟨R₀, hR₀⟩ := (Metric.tendsto_atTop.mp hE) (ε / (4 * Real.exp 1)) (by positivity)
-  obtain ⟨K, hK⟩ :=
-    ((Real.tendsto_exp_atTop.comp tendsto_natCast_atTop_atTop).eventually_ge_atTop R₀).exists
-  have hblock : ∀ k : ℕ, K ≤ k →
-      (volume (Real.exp ⁻¹' E ∩ Icc (k : ℝ) ((k : ℝ) + 1))).toReal ≤ ε / 4 := fun k hk ↦ by
-    have hd := hR₀ (Real.exp ((k : ℝ) + 1))
-      (hK.trans (Real.exp_le_exp.mpr (by exact_mod_cast (by omega : K ≤ k + 1))))
-    rw [Real.dist_eq, sub_zero,
-      abs_of_nonneg (div_nonneg ENNReal.toReal_nonneg (Real.exp_pos _).le)] at hd
-    exact (volume_preimage_exp_inter_Icc_le E k).trans
-      ((mul_le_mul_of_nonneg_left hd.le he1.le).trans_eq (by field_simp [he1.ne']))
-  set F : Set ℝ := Real.exp ⁻¹' E
-  refine ⟨max (max 2 ((K : ℝ) + 1)) (4 * (K : ℝ) / ε + 1), fun L hL ↦ ?_⟩
-  have hL2 : 2 ≤ L := (le_max_left _ _).trans ((le_max_left _ _).trans hL)
-  have hL_eps : 4 * (K : ℝ) / ε + 1 ≤ L := (le_max_right _ _).trans hL
-  have hL_pos : 0 < L := by linarith
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg (div_nonneg ENNReal.toReal_nonneg hL_pos.le)]
-  let N : ℕ := Nat.floor L + 1
-  have hN_le : (N : ℝ) ≤ L + 1 := by
-    have := Nat.floor_le hL_pos.le; dsimp only [N]; push_cast; linarith
-  have hcov : F ∩ Icc 0 L ⊆
-      Icc 0 (K : ℝ) ∪ ⋃ k ∈ Finset.Ico K N, (F ∩ Icc (k : ℝ) ((k : ℝ) + 1)) := fun t ⟨hF, h0, hL'⟩ ↦
-    (le_or_gt t (K : ℝ)).elim (fun htK ↦ Or.inl ⟨h0, htK⟩) fun htK ↦ Or.inr <| mem_iUnion₂.mpr
-      ⟨Nat.floor t, Finset.mem_Ico.mpr ⟨Nat.le_floor htK.le,
-        Nat.lt_succ_of_le (Nat.floor_mono hL')⟩, hF, Nat.floor_le h0, (Nat.lt_floor_add_one t).le⟩
-  have hfin_K : volume (Icc (0 : ℝ) (K : ℝ)) ≠ ⊤ := by
-    rw [Real.volume_Icc]; exact ENNReal.ofReal_lt_top.ne
-  have hfin_k : ∀ k : ℕ, volume (F ∩ Icc (k : ℝ) ((k : ℝ) + 1)) ≠ ⊤ := fun k ↦
-    ((measure_mono inter_subset_right).trans_lt
-      (by rw [Real.volume_Icc]; exact ENNReal.ofReal_lt_top)).ne
-  have hfin_sum : (∑ k ∈ Finset.Ico K N, volume (F ∩ Icc (k : ℝ) ((k : ℝ) + 1))) ≠ ⊤ :=
-    ENNReal.sum_ne_top.mpr fun k _ ↦ hfin_k k
-  have hto : (volume (F ∩ Icc 0 L)).toReal ≤ (K : ℝ) + (L + 1) * (ε / 4) := by
-    have h1 := ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hfin_K, hfin_sum⟩)
-      ((measure_mono hcov).trans ((measure_union_le _ _).trans
-        (add_le_add le_rfl (measure_biUnion_finset_le _ _))))
-    rw [ENNReal.toReal_add hfin_K hfin_sum, Real.volume_Icc, sub_zero,
-      ENNReal.toReal_ofReal (Nat.cast_nonneg K), ENNReal.toReal_sum fun k _ ↦ hfin_k k] at h1
-    have hsum_bd : ∑ k ∈ Finset.Ico K N, (volume (F ∩ Icc (k : ℝ) ((k : ℝ) + 1))).toReal ≤
-        (L + 1) * (ε / 4) := calc
-      _ ≤ ∑ _k ∈ Finset.Ico K N, (ε / 4) :=
-            Finset.sum_le_sum fun k hk ↦ hblock k (Finset.mem_Ico.mp hk).1
-      _ = ((N - K : ℕ) : ℝ) * (ε / 4) := by rw [Finset.sum_const, Nat.card_Ico, nsmul_eq_mul]
-      _ ≤ (L + 1) * (ε / 4) := by
-            gcongr; exact (by exact_mod_cast Nat.sub_le N K : ((N - K : ℕ) : ℝ) ≤ N).trans hN_le
-    linarith
-  have hdiv1 : (K : ℝ) / L < ε / 4 := by
-    rw [div_lt_div_iff₀ hL_pos (by norm_num : (0 : ℝ) < 4)]
-    linarith [(div_lt_iff₀ hε).mp (by linarith : 4 * (K : ℝ) / ε < L)]
-  have hdiv2 : (L + 1) * (ε / 4) / L ≤ 3 * ε / 8 := by
-    rw [div_le_div_iff₀ hL_pos (by norm_num : (0 : ℝ) < 8)]; nlinarith
-  calc (volume (F ∩ Icc 0 L)).toReal / L
-      ≤ ((K : ℝ) + (L + 1) * (ε / 4)) / L := div_le_div_of_nonneg_right hto hL_pos.le
-    _ = (K : ℝ) / L + (L + 1) * (ε / 4) / L := add_div _ _ _
-    _ < ε := by linarith
+    (hE : HasZeroUpperDensity E) : HasZeroLogarithmicDensity E :=
+  HasZeroUpperDensity.hasZeroLogDensity hE
 
 /-- `S : ℝ → ℝ` is a logarithmic small error term `S_log(r, f)` if `|S r| ≤ ε * T(r, f)`
 eventually outside some set `E` of zero upper logarithmic density for every `ε > 0`. -/
@@ -436,7 +327,8 @@ private lemma monotone_mul_shift_sub_isLogSmallError_of_one_le {f : ℂ → ℂ}
     (fun t ht ↦ ht₂ t ((le_max_right t₁ t₂).trans ((le_max_left _ 1).trans ht)))
     (Real.log_nonneg hlam₁) (Real.log_lt_log (zero_lt_one.trans_le hlam₁) hlam₁₂)
   refine ⟨Real.exp '' F, ?_, fun ε hε ↦ ?_⟩
-  · rwa [HasZeroLogarithmicDensity, preimage_image_eq F Real.exp_injective]
+  · rw [hasZeroLogarithmicDensity_def, preimage_image_eq F Real.exp_injective]
+    exact hF_dens
   filter_upwards [eventually_gt_atTop (0 : ℝ),
     Real.tendsto_log_atTop.eventually (hF_bd ε hε)] with r hr hle hrE
   have hstep := hle fun hmem ↦ hrE ⟨Real.log r, hmem, Real.exp_log hr⟩

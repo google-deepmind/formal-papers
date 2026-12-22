@@ -1269,7 +1269,7 @@ theorem exists_const_eventually_norm_integral_specCutoff_resolvent_diag_sub_semi
     have hexp := Real.exp_le_exp.mpr hlog_ge
     rw [Real.exp_log (by positivity), show (2 * (kN N : ℝ)) * Real.log (R₂ / R₀) =
         ((2 * kN N : ℕ) : ℝ) * Real.log (R₂ / R₀) by push_cast; ring,
-      Real.exp_nat_mul, Real.exp_log (by positivity), div_pow] at hexp
+      Real.exp_natCast_mul, Real.exp_log (by positivity), div_pow] at hexp
     have hmul := mul_le_mul_of_nonneg_right hexp (pow_nonneg hR₀_pos.le (2 * kN N))
     rw [div_mul_cancel₀ _ (pow_ne_zero _ hR₀_pos.ne')] at hmul
     linarith

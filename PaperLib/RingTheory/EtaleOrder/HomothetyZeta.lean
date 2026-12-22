@@ -8,7 +8,16 @@ public import Mathlib.Algebra.Polynomial.Laurent
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.RingTheory.Ideal.Quotient.Operations
-import TauCeti.Algebra.Group.AddChar
+import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.Algebra.Group.AddChar.Equiv
+import TauCeti.Algebra.Group.AddChar.Nat
+import TauCeti.Algebra.Group.AddChar.Order
+import TauCeti.Algebra.Group.AddChar.Pairing
+import TauCeti.Algebra.Group.AddChar.Prod
+import TauCeti.Algebra.Group.AddChar.Quotient
+import TauCeti.Algebra.Group.AddChar.Reduction
+import TauCeti.Algebra.Group.AddChar.Star
+import TauCeti.Algebra.Group.AddChar.Valuation
 
 /-!
 # Homothety Fiber Zeta Functions and Local Fourier Functional Equations
@@ -50,6 +59,11 @@ standard Lean axioms.
   `LaurentPolynomial.eq_of_eval₂_pow_inv`.
 - `thm:hz-fiber-and-global-laurent`: `EtaleOrder.exists_homothetyFiber_laurent_and_dual_eq`,
   `EtaleOrder.exists_submoduleZeta_laurent_and_functional_eq`.
+
+## References
+
+* Malors Espinosa, *Zeta Functions of Certain Quadratic Orders*, arXiv:2402.08007 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -255,7 +269,7 @@ noncomputable def homothetyFiberZeta (Λ : Subalgebra 𝒪[K] (∀ i, L i))
     [Submodule.IsFullLattice K Λ.toSubmodule] {ℓ : (∀ i, L i) →ₗ[K] K}
     (hB : ℓ.mulBilinForm.Nondegenerate) (C : HomothetyClass K L Λ) (s : ℂ) : ℂ :=
   ∑' J : homothetyFiber K L Λ hB C,
-    ((Nat.card (Subalgebra.dualOrderSubmodule ℓ Λ ⧸ J.1.1) : ℂ) ^ s)⁻¹
+    ((Nat.card (Subalgebra.dualOrderSubmodule ℓ Λ ⧸ J.val.val) : ℂ) ^ s)⁻¹
 
 /-- Explicit `tsum` formula for `EtaleOrder.homothetyFiberZeta`. -/
 theorem homothetyFiberZeta_def (Λ : Subalgebra 𝒪[K] (∀ i, L i))
@@ -263,7 +277,7 @@ theorem homothetyFiberZeta_def (Λ : Subalgebra 𝒪[K] (∀ i, L i))
     (hB : ℓ.mulBilinForm.Nondegenerate) (C : HomothetyClass K L Λ) (s : ℂ) :
     homothetyFiberZeta K L Λ hB C s =
       ∑' J : homothetyFiber K L Λ hB C,
-        ((Nat.card (Subalgebra.dualOrderSubmodule ℓ Λ ⧸ J.1.1) : ℂ) ^ s)⁻¹ :=
+        ((Nat.card (Subalgebra.dualOrderSubmodule ℓ Λ ⧸ J.val.val) : ℂ) ^ s)⁻¹ :=
   rfl
 
 variable {K L}
@@ -291,7 +305,7 @@ private lemma sigma_pi_ext {α ι' : Type*} {β : α → ι' → Type*} {a₁ a�
 private lemma coset_orbit_heq_of_mul {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
     [IsNonarchimedeanLocalField F] {D : ℕ} {z₁ z₂ : 𝒪[F] ⧸ 𝓂[F] ^ D} (hz : z₁ = z₂)
     (c₁ : cosetNonzero F D z₁) (c₂ : cosetNonzero F D z₂) (u : (𝓂[F] ^ D).principalUnitGroup)
-    (hc : c₁.1 = (u.1 : 𝒪[F]) * c₂.1) :
+    (hc : c₁.val = (u.val : 𝒪[F]) * c₂.val) :
     HEq (⟦c₁⟧ : MulAction.orbitRel.Quotient (𝓂[F] ^ D).principalUnitGroup (cosetNonzero F D z₁))
         (⟦c₂⟧ :
           MulAction.orbitRel.Quotient (𝓂[F] ^ D).principalUnitGroup (cosetNonzero F D z₂)) := by
@@ -313,7 +327,7 @@ omit [TopologicalSpace K] [IsNonarchimedeanLocalField K] [∀ i, TopologicalSpac
   [∀ i, IsNonarchimedeanLocalField (L i)] in
 private lemma unifPowUnit_mem_prodIntegerOrder (ϖ : ∀ i, 𝒪[L i]) (hϖ : ∀ i, Irreducible (ϖ i))
     (D : ℕ) : (unifPowUnit ϖ hϖ D : ∀ i, L i) ∈ prodIntegerOrder K L := fun i ↦
-  (𝒪[L i]).pow_mem (ϖ i).2 D
+  (𝒪[L i]).pow_mem (ϖ i).property D
 
 omit [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
 private lemma mem_unifPowUnit_smul_OL_iff (ϖ : ∀ i, 𝒪[L i]) (hϖ : ∀ i, Irreducible (ϖ i))
@@ -332,22 +346,22 @@ private lemma mem_unifPowUnit_smul_OL_iff (ϖ : ∀ i, 𝒪[L i]) (hϖ : ∀ i, 
       have hi := hmem i
       rwa [(hϖ i).maximalIdeal_eq, Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hi
     choose b hb using hdiv
-    exact ⟨fun i ↦ (b i : L i), fun i ↦ (b i).2,
+    exact ⟨fun i ↦ (b i : L i), fun i ↦ (b i).property,
       _root_.funext fun i ↦ by simpa [unifPowUnit] using (congrArg Subtype.val (hb i)).symm⟩
 
 private noncomputable def redHomD (D : ℕ) :
     prodIntegerOrder K L →+* ∀ i, 𝒪[L i] ⧸ 𝓂[L i] ^ D where
-  toFun x i := Ideal.Quotient.mk (𝓂[L i] ^ D) ⟨x.1 i, x.2 i⟩
+  toFun x i := Ideal.Quotient.mk (𝓂[L i] ^ D) ⟨x.val i, x.property i⟩
   map_one' := _root_.funext fun i ↦ map_one (Ideal.Quotient.mk (𝓂[L i] ^ D))
   map_mul' x y := _root_.funext fun i ↦
-    map_mul (Ideal.Quotient.mk (𝓂[L i] ^ D)) ⟨x.1 i, x.2 i⟩ ⟨y.1 i, y.2 i⟩
+    map_mul (Ideal.Quotient.mk (𝓂[L i] ^ D)) ⟨x.val i, x.property i⟩ ⟨y.val i, y.property i⟩
   map_zero' := _root_.funext fun i ↦ map_zero (Ideal.Quotient.mk (𝓂[L i] ^ D))
   map_add' x y := _root_.funext fun i ↦
-    map_add (Ideal.Quotient.mk (𝓂[L i] ^ D)) ⟨x.1 i, x.2 i⟩ ⟨y.1 i, y.2 i⟩
+    map_add (Ideal.Quotient.mk (𝓂[L i] ^ D)) ⟨x.val i, x.property i⟩ ⟨y.val i, y.property i⟩
 
 omit [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
 private lemma redHomD_apply (D : ℕ) (x : prodIntegerOrder K L) (i : ι) :
-    redHomD (K := K) (L := L) D x i = Ideal.Quotient.mk (𝓂[L i] ^ D) ⟨x.1 i, x.2 i⟩ := rfl
+    redHomD (K := K) (L := L) D x i = Ideal.Quotient.mk (𝓂[L i] ^ D) ⟨x.val i, x.property i⟩ := rfl
 
 omit [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
 private lemma redHomD_zero (D : ℕ) : redHomD (K := K) (L := L) D 0 = 0 :=
@@ -369,21 +383,22 @@ omit [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
 private lemma redHomD_sub (D : ℕ) (x y : prodIntegerOrder K L) :
     redHomD (K := K) (L := L) D (x - y) =
       redHomD (K := K) (L := L) D x - redHomD (K := K) (L := L) D y :=
-  _root_.funext fun i ↦ (Ideal.Quotient.mk (𝓂[L i] ^ D)).map_sub ⟨x.1 i, x.2 i⟩ ⟨y.1 i, y.2 i⟩
+  _root_.funext fun i ↦
+    (Ideal.Quotient.mk (𝓂[L i] ^ D)).map_sub ⟨x.val i, x.property i⟩ ⟨y.val i, y.property i⟩
 
 omit [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
 private lemma redHomD_surjective (D : ℕ) : Function.Surjective (redHomD (K := K) (L := L) D) :=
   fun z ↦ by
     choose a ha using fun i ↦ Ideal.Quotient.mk_surjective (z i)
-    exact ⟨⟨fun i ↦ (a i : L i), fun i ↦ (a i).2⟩, _root_.funext ha⟩
+    exact ⟨⟨fun i ↦ (a i : L i), fun i ↦ (a i).property⟩, _root_.funext ha⟩
 
 omit [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
 private lemma redHomD_eq_zero_iff (ϖ : ∀ i, 𝒪[L i]) (hϖ : ∀ i, Irreducible (ϖ i)) (D : ℕ)
     (x : prodIntegerOrder K L) :
     redHomD (K := K) (L := L) D x = 0 ↔
-      x.1 ∈ (unifPowUnit ϖ hϖ D : ∀ i, L i) • (prodIntegerOrder K L).toSubmodule := by
+      x.val ∈ (unifPowUnit ϖ hϖ D : ∀ i, L i) • (prodIntegerOrder K L).toSubmodule := by
   rw [mem_unifPowUnit_smul_OL_iff]
-  exact ⟨fun hx ↦ ⟨x.2, fun i ↦
+  exact ⟨fun hx ↦ ⟨x.property, fun i ↦
       Ideal.Quotient.eq_zero_iff_mem.mp (by rw [← redHomD_apply, hx]; rfl)⟩,
     fun ⟨_, hmem⟩ ↦ _root_.funext fun i ↦ Ideal.Quotient.eq_zero_iff_mem.mpr (hmem i)⟩
 
@@ -431,7 +446,7 @@ private lemma exists_depth_unifPow_le_smul [Finite ι] (ϖ : ∀ i, 𝒪[L i])
     rwa [(hϖ i).maximalIdeal_eq, Ideal.span_singleton_pow,
       ← Ideal.span_singleton_mul_left_unit u.isUnit, ← hmu, Ideal.mem_span_singleton] at hmem_m
   choose b hb using hdiv
-  refine ⟨fun i ↦ (b i : L i), fun i ↦ (b i).2, _root_.funext fun i ↦ ?_⟩
+  refine ⟨fun i ↦ (b i : L i), fun i ↦ (b i).property, _root_.funext fun i ↦ ?_⟩
   change x i = (r • (fun j ↦ (b j : L j))) i
   rw [Pi.smul_apply, Algebra.smul_def, IsScalarTower.algebraMap_apply 𝒪[K] 𝒪[L i] (L i)]
   exact congrArg Subtype.val (hb i)
@@ -477,7 +492,7 @@ private lemma cpow_natCast_pow_inv {q : ℕ} (hq : 0 < q) (k : ℕ) (s : ℂ) :
       Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hqk_real.ne'),
       Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hq_real.ne'),
       ← Complex.ofReal_log hqk_real.le, ← Complex.ofReal_log hq_real.le, Real.log_pow]
-    push_cast; rw [mul_assoc, Complex.exp_nat_mul]
+    push_cast; rw [mul_assoc, Complex.exp_natCast_mul]
   rw [hpow, ← inv_pow, ← Complex.cpow_neg]
 
 private noncomputable def modImageD (D : ℕ) (W : Submodule 𝒪[K] (∀ i, L i)) :
@@ -490,12 +505,12 @@ private lemma mem_modImageD_iff (ϖ : ∀ i, 𝒪[L i]) (hϖ : ∀ i, Irreducibl
     {W : Submodule 𝒪[K] (∀ i, L i)}
     (hD_le : (unifPowUnit ϖ hϖ D : ∀ i, L i) • (prodIntegerOrder K L).toSubmodule ≤ W)
     (x : prodIntegerOrder K L) :
-    redHomD (K := K) (L := L) D x ∈ modImageD (K := K) (L := L) D W ↔ x.1 ∈ W := by
+    redHomD (K := K) (L := L) D x ∈ modImageD (K := K) (L := L) D W ↔ x.val ∈ W := by
   refine ⟨fun ⟨y, hyW, hyx⟩ ↦ ?_, fun hxW ↦ ⟨x, hxW, rfl⟩⟩
   have hdiff : redHomD (K := K) (L := L) D (x - y) = 0 := by
     rw [redHomD_sub, show redHomD (K := K) (L := L) D y = redHomD (K := K) (L := L) D x from hyx,
       sub_self]
-  rw [show x.1 = y.1 + (x.1 - y.1) by ring]
+  rw [show x.val = y.val + (x.val - y.val) by ring]
   exact W.add_mem hyW (hD_le ((redHomD_eq_zero_iff ϖ hϖ D (x - y)).mp hdiff))
 
 private lemma exists_orbitSplitEquiv [Finite ι] {Λ : Subalgebra 𝒪[K] (∀ i, L i)}
@@ -507,7 +522,7 @@ private lemma exists_orbitSplitEquiv [Finite ι] {Λ : Subalgebra 𝒪[K] (∀ i
     let U_D := prodPrincipalUnits (L := L) D
     ∃ (actU : MulAction U_D (dualUnitSet hB M)),
       (∀ (u : U_D) (w : dualUnitSet hB M),
-        (@SMul.smul _ _ actU.toSMul u w).1 = prodUnitEmbed u.1 * w.1) ∧
+        (@SMul.smul _ _ actU.toSMul u w).val = prodUnitEmbed u.val * w.val) ∧
       Finite (stabO ⧸ U_D.subgroupOf stabO) ∧
       0 < Nat.card (stabO ⧸ U_D.subgroupOf stabO) ∧
       ∃ (π : @MulAction.orbitRel.Quotient U_D (dualUnitSet hB M) _ actU →
@@ -530,7 +545,7 @@ private lemma exists_orbitSplitEquiv [Finite ι] {Λ : Subalgebra 𝒪[K] (∀ i
       have hdiff : (prodUnitEmbed v : ∀ i, L i) - 1 ∈
           (unifPowUnit ϖ hϖ D : ∀ i, L i) • (prodIntegerOrder K L).toSubmodule :=
         (mem_unifPowUnit_smul_OL_iff ϖ hϖ D).mpr
-          ⟨fun i ↦ (𝒪[L i]).sub_mem (v i).1.2 (𝒪[L i]).one_mem,
+          ⟨fun i ↦ (𝒪[L i]).sub_mem (v i).val.property (𝒪[L i]).one_mem,
             fun i ↦ Ideal.mem_principalUnitGroup.mp (hv i)⟩
       rw [show (prodUnitEmbed v : ∀ i, L i) * m = m + ((prodUnitEmbed v : ∀ i, L i) - 1) * m by
         ring]
@@ -540,85 +555,88 @@ private lemma exists_orbitSplitEquiv [Finite ι] {Λ : Subalgebra 𝒪[K] (∀ i
       fun hx ↦ map_inv prodUnitEmbed u ▸ hsub_in u⁻¹ (U_D.inv_mem hu) x hx⟩
   have hfin_quot : Finite (stabO ⧸ U_D.subgroupOf stabO) := by
     let φ : stabO →* ∀ i, (𝒪[L i] ⧸ 𝓂[L i] ^ D)ˣ :=
-      { toFun := fun g i ↦ Units.map (Ideal.Quotient.mk (𝓂[L i] ^ D)).toMonoidHom (g.1 i),
+      { toFun := fun g i ↦ Units.map (Ideal.Quotient.mk (𝓂[L i] ^ D)).toMonoidHom (g.val i),
         map_one' := _root_.funext fun _ ↦ map_one _,
         map_mul' := fun _ _ ↦ _root_.funext fun _ ↦ map_mul _ _ _ }
     have hker : φ.ker = U_D.subgroupOf stabO := Subgroup.ext fun g ↦ by
       simp only [MonoidHom.mem_ker, Subgroup.mem_subgroupOf, U_D, prodPrincipalUnits,
         Subgroup.mem_mk, funext_iff, Pi.one_apply, φ]
       refine forall_congr' fun i ↦ ?_
-      change g.1 i ∈ (Units.map (Ideal.Quotient.mk (𝓂[L i] ^ D)).toMonoidHom).ker ↔ _
+      change g.val i ∈ (Units.map (Ideal.Quotient.mk (𝓂[L i] ^ D)).toMonoidHom).ker ↔ _
       rw [← Ideal.principalUnitGroup_eq_ker_unitsMap]
     exact Finite.of_equiv _ ((QuotientGroup.quotientMulEquivOfEq hker.symm).trans
       (QuotientGroup.quotientKerEquivRange φ)).toEquiv.symm
   let actU : MulAction U_D (dualUnitSet hB M) :=
-    { smul := fun u w ↦ (⟨prodUnitEmbed u.1, hU_le_stab u.2⟩ :
+    { smul := fun u w ↦ (⟨prodUnitEmbed u.val, hU_le_stab u.property⟩ :
         MulAction.stabilizer (∀ i, L i)ˣ M) • w,
       one_smul := fun w ↦ Subtype.ext
-        (by change prodUnitEmbed 1 * w.1 = w.1; rw [map_one, one_mul]),
+        (by change prodUnitEmbed 1 * w.val = w.val; rw [map_one, one_mul]),
       mul_smul := fun u v w ↦ Subtype.ext (by
-        change prodUnitEmbed (u.1 * v.1) * w.1 = prodUnitEmbed u.1 * (prodUnitEmbed v.1 * w.1)
+        change prodUnitEmbed (u.val * v.val) * w.val =
+          prodUnitEmbed u.val * (prodUnitEmbed v.val * w.val)
         rw [map_mul, mul_assoc]) }
   refine ⟨actU, fun _ _ ↦ rfl, hfin_quot, Nat.card_pos, ?_⟩
   let π : MulAction.orbitRel.Quotient U_D (dualUnitSet hB M) →
       MulAction.orbitRel.Quotient (MulAction.stabilizer (∀ i, L i)ˣ M) (dualUnitSet hB M) :=
     Quotient.lift (fun w ↦ ⟦w⟧) fun w₁ w₂ ⟨u, hu⟩ ↦
       Quotient.sound (s := MulAction.orbitRel (MulAction.stabilizer (∀ i, L i)ˣ M)
-        (dualUnitSet hB M)) ⟨⟨prodUnitEmbed u.1, hU_le_stab u.2⟩, hu⟩
+        (dualUnitSet hB M)) ⟨⟨prodUnitEmbed u.val, hU_le_stab u.property⟩, hu⟩
   let toU : (MulAction.orbitRel.Quotient (MulAction.stabilizer (∀ i, L i)ˣ M) (dualUnitSet hB M)) ×
       (stabO ⧸ U_D.subgroupOf stabO) → MulAction.orbitRel.Quotient U_D (dualUnitSet hB M) :=
     fun p ↦ Quotient.liftOn' p.2
-      (fun g : stabO ↦ ⟦(⟨prodUnitEmbed g.1, g.2⟩ :
+      (fun g : stabO ↦ ⟦(⟨prodUnitEmbed g.val, g.property⟩ :
         MulAction.stabilizer (∀ i, L i)ˣ M) • p.1.out⟧)
       fun g₁ g₂ h ↦ by
         have hmem : g₁⁻¹ * g₂ ∈ U_D.subgroupOf stabO := QuotientGroup.leftRel_apply.mp h
-        have hu_mem : g₁.1 * g₂.1⁻¹ ∈ U_D := by
-          rw [show g₁.1 * g₂.1⁻¹ = (g₁.1⁻¹ * g₂.1)⁻¹ by rw [mul_inv_rev, inv_inv, mul_comm]]
+        have hu_mem : g₁.val * g₂.val⁻¹ ∈ U_D := by
+          rw [show g₁.val * g₂.val⁻¹ = (g₁.val⁻¹ * g₂.val)⁻¹ by rw [mul_inv_rev, inv_inv, mul_comm]]
           exact U_D.inv_mem hmem
         refine Quotient.sound (s := MulAction.orbitRel U_D (dualUnitSet hB M))
-          ⟨⟨g₁.1 * g₂.1⁻¹, hu_mem⟩, Subtype.ext ?_⟩
-        change prodUnitEmbed (g₁.1 * g₂.1⁻¹) * (prodUnitEmbed g₂.1 * p.1.out.1) =
-          prodUnitEmbed g₁.1 * p.1.out.1
-        rw [map_mul, map_inv, mul_assoc, ← mul_assoc (prodUnitEmbed g₂.1)⁻¹, inv_mul_cancel,
+          ⟨⟨g₁.val * g₂.val⁻¹, hu_mem⟩, Subtype.ext ?_⟩
+        change prodUnitEmbed (g₁.val * g₂.val⁻¹) * (prodUnitEmbed g₂.val * p.1.out.val) =
+          prodUnitEmbed g₁.val * p.1.out.val
+        rw [map_mul, map_inv, mul_assoc, ← mul_assoc (prodUnitEmbed g₂.val)⁻¹, inv_mul_cancel,
           one_mul]
   have hπ_toU : ∀ p, π (toU p) = p.1 := fun ⟨o, q⟩ ↦ by
-    induction q using Quotient.inductionOn' with | h g =>
+    induction q using Quotient.inductionOn with | h g =>
     exact (Quotient.sound (s := MulAction.orbitRel (MulAction.stabilizer (∀ i, L i)ˣ M)
-      (dualUnitSet hB M)) ⟨⟨prodUnitEmbed g.1, g.2⟩, rfl⟩).trans (Quotient.out_eq o)
+      (dualUnitSet hB M)) ⟨⟨prodUnitEmbed g.val, g.property⟩, rfl⟩).trans (Quotient.out_eq o)
   have htoU_bij : Function.Bijective toU := by
     refine ⟨fun ⟨o₁, q₁⟩ ⟨o₂, q₂⟩ heq ↦ ?_, fun oU ↦ ?_⟩
     · have ho : o₁ = o₂ :=
         (hπ_toU (o₁, q₁)).symm.trans ((congrArg π heq).trans (hπ_toU (o₂, q₂)))
       subst ho
-      induction q₁ using Quotient.inductionOn' with | h g₁ =>
-      induction q₂ using Quotient.inductionOn' with | h g₂ =>
+      induction q₁ using Quotient.inductionOn with | h g₁ =>
+      induction q₂ using Quotient.inductionOn with | h g₂ =>
       obtain ⟨u, hu⟩ := Quotient.exact heq
-      have hmul : prodUnitEmbed (u.1 * g₂.1) * o₁.out.1 = prodUnitEmbed g₁.1 * o₁.out.1 := by
-        have h' : prodUnitEmbed u.1 * (prodUnitEmbed g₂.1 * o₁.out.1) =
-            prodUnitEmbed g₁.1 * o₁.out.1 := congrArg Subtype.val hu
+      have hmul : prodUnitEmbed (u.val * g₂.val) * o₁.out.val =
+          prodUnitEmbed g₁.val * o₁.out.val := by
+        have h' : prodUnitEmbed u.val * (prodUnitEmbed g₂.val * o₁.out.val) =
+            prodUnitEmbed g₁.val * o₁.out.val := congrArg Subtype.val hu
         rwa [map_mul, mul_assoc]
-      have hg_eq : u.1 * g₂.1 = g₁.1 := prodUnitEmbed_injective (mul_right_cancel hmul)
+      have hg_eq : u.val * g₂.val = g₁.val := prodUnitEmbed_injective (mul_right_cancel hmul)
       refine Prod.ext rfl (Quotient.sound' (QuotientGroup.leftRel_apply.mpr ?_))
-      change (g₁.1⁻¹ * g₂.1) ∈ U_D
-      rw [show (g₁.1⁻¹ * g₂.1) = u.1⁻¹ by
-        rw [← hg_eq, mul_inv_rev, mul_assoc, mul_comm u.1⁻¹, ← mul_assoc, inv_mul_cancel, one_mul]]
-      exact U_D.inv_mem u.2
+      change (g₁.val⁻¹ * g₂.val) ∈ U_D
+      rw [show (g₁.val⁻¹ * g₂.val) = u.val⁻¹ by
+        rw [← hg_eq, mul_inv_rev, mul_assoc, mul_comm u.val⁻¹, ← mul_assoc,
+          inv_mul_cancel, one_mul]]
+      exact U_D.inv_mem u.property
     · induction oU using Quotient.inductionOn with | h w =>
       set o : MulAction.orbitRel.Quotient (MulAction.stabilizer (∀ i, L i)ˣ M) (dualUnitSet hB M) :=
         ⟦w⟧
       obtain ⟨g, hg⟩ := Quotient.exact (Quotient.out_eq o)
-      have hg_mem := stabilizer_mem_prodIntegerOrder M g.2
+      have hg_mem := stabilizer_mem_prodIntegerOrder M g.property
       let gO : ∀ i, 𝒪[L i]ˣ := fun i ↦
-        ⟨⟨(g.1 : ∀ j, L j) i, hg_mem.1 i⟩, ⟨(↑g.1⁻¹ : ∀ j, L j) i, hg_mem.2 i⟩,
-          Subtype.ext (congrFun g.1.mul_inv i), Subtype.ext (congrFun g.1.inv_mul i)⟩
-      have hgO_eq : prodUnitEmbed gO = g.1 := Units.ext <| _root_.funext fun _ ↦ rfl
+        ⟨⟨(g.val : ∀ j, L j) i, hg_mem.1 i⟩, ⟨(↑g.val⁻¹ : ∀ j, L j) i, hg_mem.2 i⟩,
+          Subtype.ext (congrFun g.val.mul_inv i), Subtype.ext (congrFun g.val.inv_mul i)⟩
+      have hgO_eq : prodUnitEmbed gO = g.val := Units.ext <| _root_.funext fun _ ↦ rfl
       have hgO_stab : gO⁻¹ ∈ stabO := by
         change prodUnitEmbed gO⁻¹ ∈ MulAction.stabilizer (∀ i, L i)ˣ M
-        rw [map_inv, hgO_eq]; exact Subgroup.inv_mem _ g.2
+        rw [map_inv, hgO_eq]; exact Subgroup.inv_mem _ g.property
       refine ⟨(o, QuotientGroup.mk ⟨gO⁻¹, hgO_stab⟩),
         Quotient.sound (s := MulAction.orbitRel U_D (dualUnitSet hB M)) ⟨1, Subtype.ext ?_⟩⟩
-      change prodUnitEmbed 1 * w.1 = prodUnitEmbed gO⁻¹ * o.out.1
-      rw [map_one, one_mul, map_inv, hgO_eq, ← show g.1 * w.1 = o.out.1 from
+      change prodUnitEmbed 1 * w.val = prodUnitEmbed gO⁻¹ * o.out.val
+      rw [map_one, one_mul, map_inv, hgO_eq, ← show g.val * w.val = o.out.val from
         congrArg Subtype.val hg, ← mul_assoc, inv_mul_cancel, one_mul]
   exact ⟨π, Equiv.ofBijective toU htoU_bij, fun _ ↦ rfl, hπ_toU⟩
 
@@ -646,7 +664,7 @@ private lemma eval_homothetyFiber_as_laurent [Fintype ι]
         (∀ z, z ∈ S ↔ z ∈ Nbar) →
         ∀ s : ℂ, 0 < s.re →
           Summable (fun J : homothetyFiber K L Λ hB C ↦
-            ((Nat.card (Subalgebra.dualOrderSubmodule ℓ Λ ⧸ J.1.1) : ℂ) ^ s)⁻¹) ∧
+            ((Nat.card (Subalgebra.dualOrderSubmodule ℓ Λ ⧸ J.val.val) : ℂ) ^ s)⁻¹) ∧
           (∏ i : ι, (1 - ((Nat.card 𝓀[K] : ℂ) ^ (-s)) ^ TauCeti.inertiaDegree K (L i))) *
               homothetyFiberZeta K L Λ hB C s =
             LaurentPolynomial.eval₂ (algebraMap ℚ ℂ)
@@ -674,76 +692,80 @@ private lemma eval_homothetyFiber_as_laurent [Fintype ι]
   have hmem_Nbar := mem_modImageD_iff ϖ hϖ D hD_le_N
   let toCoset : MulAction.orbitRel.Quotient U_D (dualUnitSet hB M) →
       (z : Nbar) × ∀ i : ι, MulAction.orbitRel.Quotient
-        (𝓂[L i] ^ D).principalUnitGroup (cosetNonzero (L i) D (z.1 i)) :=
+        (𝓂[L i] ^ D).principalUnitGroup (cosetNonzero (L i) D (z.val i)) :=
     Quotient.lift
       (fun w : dualUnitSet hB M ↦
-        ⟨⟨redHomD (K := K) (L := L) D ⟨w.1, hN_le w.2⟩,
-            (hmem_Nbar ⟨w.1, hN_le w.2⟩).mpr w.2⟩,
-          fun i ↦ ⟦⟨⟨(w.1 : ∀ j, L j) i, hN_le w.2 i⟩, fun h0 ↦ zero_ne_one (by
-            have h1 : (w.1 : ∀ j, L j) i * (↑w.1⁻¹ : ∀ j, L j) i = 1 := congrFun w.1.mul_inv i
-            have hw0 : (w.1 : ∀ j, L j) i = 0 := congrArg Subtype.val h0
+        ⟨⟨redHomD (K := K) (L := L) D ⟨w.val, hN_le w.property⟩,
+            (hmem_Nbar ⟨w.val, hN_le w.property⟩).mpr w.property⟩,
+          fun i ↦ ⟦⟨⟨(w.val : ∀ j, L j) i, hN_le w.property i⟩, fun h0 ↦ zero_ne_one (by
+            have h1 : (w.val : ∀ j, L j) i * (↑w.val⁻¹ : ∀ j, L j) i = 1 :=
+              congrFun w.val.mul_inv i
+            have hw0 : (w.val : ∀ j, L j) i = 0 := congrArg Subtype.val h0
             rw [hw0, zero_mul] at h1; exact h1), rfl⟩⟧⟩)
       fun w₁ w₂ ⟨u, hu⟩ ↦ by
-        have hw₁₂ : w₁.1 = prodUnitEmbed u.1 * w₂.1 :=
+        have hw₁₂ : w₁.val = prodUnitEmbed u.val * w₂.val :=
           (congrArg Subtype.val hu).symm.trans (hactU u w₂)
-        have hci : ∀ i, (⟨(w₁.1 : ∀ j, L j) i, hN_le w₁.2 i⟩ : 𝒪[L i]) =
-            (u.1 i : 𝒪[L i]) * ⟨(w₂.1 : ∀ j, L j) i, hN_le w₂.2 i⟩ := fun i ↦ Subtype.ext <| by
-          simpa [prodUnitEmbed_apply] using congrFun (congrArg Units.val hw₁₂) i
-        have hz_eq : redHomD (K := K) (L := L) D ⟨w₁.1, hN_le w₁.2⟩ =
-            redHomD (K := K) (L := L) D ⟨w₂.1, hN_le w₂.2⟩ := _root_.funext fun i ↦ by
+        have hci : ∀ i, (⟨(w₁.val : ∀ j, L j) i, hN_le w₁.property i⟩ : 𝒪[L i]) =
+            (u.val i : 𝒪[L i]) * ⟨(w₂.val : ∀ j, L j) i, hN_le w₂.property i⟩ := fun i ↦
+          Subtype.ext <| by
+            simpa [prodUnitEmbed_apply] using congrFun (congrArg Units.val hw₁₂) i
+        have hz_eq : redHomD (K := K) (L := L) D ⟨w₁.val, hN_le w₁.property⟩ =
+            redHomD (K := K) (L := L) D ⟨w₂.val, hN_le w₂.property⟩ := _root_.funext fun i ↦ by
           rw [redHomD_apply, redHomD_apply, hci i, map_mul,
-            show Ideal.Quotient.mk (𝓂[L i] ^ D) (u.1 i : 𝒪[L i]) = 1 by
+            show Ideal.Quotient.mk (𝓂[L i] ^ D) (u.val i : 𝒪[L i]) = 1 by
               rw [← map_one (Ideal.Quotient.mk (𝓂[L i] ^ D)), Ideal.Quotient.eq]
-              exact Ideal.mem_principalUnitGroup.mp (u.2 i),
+              exact Ideal.mem_principalUnitGroup.mp (u.property i),
             one_mul]
         exact sigma_pi_ext (β := fun (z : Nbar) (i : ι) ↦ MulAction.orbitRel.Quotient
-            (𝓂[L i] ^ D).principalUnitGroup (cosetNonzero (L i) D (z.1 i)))
+            (𝓂[L i] ^ D).principalUnitGroup (cosetNonzero (L i) D (z.val i)))
           (Subtype.ext hz_eq) fun i ↦
-            coset_orbit_heq_of_mul (congrFun hz_eq i) _ _ ⟨u.1 i, u.2 i⟩ (hci i)
+            coset_orbit_heq_of_mul (congrFun hz_eq i) _ _ ⟨u.val i, u.property i⟩ (hci i)
   have htoCoset_bij : Function.Bijective toCoset := by
     refine ⟨fun o₁ o₂ h ↦ ?_, fun ⟨z, f⟩ ↦ ?_⟩
     · induction o₁ using Quotient.inductionOn with | h w₁ =>
       induction o₂ using Quotient.inductionOn with | h w₂ =>
       have hcoord : ∀ i, ∃ u : (𝓂[L i] ^ D).principalUnitGroup,
-          (u.1 : 𝒪[L i]) * ⟨(w₂.1 : ∀ j, L j) i, hN_le w₂.2 i⟩ =
-            ⟨(w₁.1 : ∀ j, L j) i, hN_le w₁.2 i⟩ := fun i ↦ by
+          (u.val : 𝒪[L i]) * ⟨(w₂.val : ∀ j, L j) i, hN_le w₂.property i⟩ =
+            ⟨(w₁.val : ∀ j, L j) i, hN_le w₁.property i⟩ := fun i ↦ by
         have haux : ∀ {z₁ z₂ : Nbar}
             {f₁ : ∀ j, MulAction.orbitRel.Quotient
-              (𝓂[L j] ^ D).principalUnitGroup (cosetNonzero (L j) D (z₁.1 j))}
+              (𝓂[L j] ^ D).principalUnitGroup (cosetNonzero (L j) D (z₁.val j))}
             {f₂ : ∀ j, MulAction.orbitRel.Quotient
-              (𝓂[L j] ^ D).principalUnitGroup (cosetNonzero (L j) D (z₂.1 j))},
+              (𝓂[L j] ^ D).principalUnitGroup (cosetNonzero (L j) D (z₂.val j))},
             (⟨z₁, f₁⟩ : (z : Nbar) × ∀ j, MulAction.orbitRel.Quotient
-              (𝓂[L j] ^ D).principalUnitGroup (cosetNonzero (L j) D (z.1 j))) = ⟨z₂, f₂⟩ →
+              (𝓂[L j] ^ D).principalUnitGroup (cosetNonzero (L j) D (z.val j))) = ⟨z₂, f₂⟩ →
               HEq (f₁ i) (f₂ i) := by intro _ _ _ _ heq; cases heq; rfl
         have hqi := haux h
-        have hzi : (toCoset ⟦w₁⟧).1.1 i = (toCoset ⟦w₂⟧).1.1 i := congrFun (congrArg (·.1.1) h) i
+        have hzi : (toCoset ⟦w₁⟧).1.val i = (toCoset ⟦w₂⟧).1.val i :=
+          congrFun (congrArg (·.1.val) h) i
         have hqeq : ∀ (z₁ z₂ : 𝒪[L i] ⧸ 𝓂[L i] ^ D) (hz' : z₁ = z₂)
             (c₁ : cosetNonzero (L i) D z₁) (c₂ : cosetNonzero (L i) D z₂),
             HEq (⟦c₁⟧ : MulAction.orbitRel.Quotient
                   (𝓂[L i] ^ D).principalUnitGroup (cosetNonzero (L i) D z₁))
                 (⟦c₂⟧ : MulAction.orbitRel.Quotient
                   (𝓂[L i] ^ D).principalUnitGroup (cosetNonzero (L i) D z₂)) →
-            ∃ u : (𝓂[L i] ^ D).principalUnitGroup, (u.1 : 𝒪[L i]) * c₂.1 = c₁.1 := by
+            ∃ u : (𝓂[L i] ^ D).principalUnitGroup, (u.val : 𝒪[L i]) * c₂.val = c₁.val := by
           intro z₁ z₂ hz' c₁ c₂ hq; subst hz'
           obtain ⟨u, hu⟩ := Quotient.exact (eq_of_heq hq)
           exact ⟨u, congrArg Subtype.val hu⟩
         exact hqeq _ _ hzi _ _ hqi
       choose u hu using hcoord
-      let uU : U_D := ⟨fun i ↦ (u i).1, fun i ↦ (u i).2⟩
+      let uU : U_D := ⟨fun i ↦ (u i).val, fun i ↦ (u i).property⟩
       refine Quotient.sound (s := MulAction.orbitRel U_D (dualUnitSet hB M)) ⟨uU, Subtype.ext ?_⟩
       exact (hactU uU w₂).trans (Units.ext <| _root_.funext fun i ↦ congrArg Subtype.val (hu i))
-    · let a : ∀ i, cosetNonzero (L i) D (z.1 i) := fun i ↦ (f i).out
-      have ha0 : ∀ i, ((a i).1 : L i) ≠ 0 := fun i h ↦ (a i).2.1 (Subtype.ext h)
+    · let a : ∀ i, cosetNonzero (L i) D (z.val i) := fun i ↦ (f i).out
+      have ha0 : ∀ i, ((a i).val : L i) ≠ 0 := fun i h ↦ (a i).property.1 (Subtype.ext h)
       let wU : (∀ i, L i)ˣ :=
-        ⟨fun i ↦ ((a i).1 : L i), fun i ↦ ((a i).1 : L i)⁻¹,
+        ⟨fun i ↦ ((a i).val : L i), fun i ↦ ((a i).val : L i)⁻¹,
           _root_.funext fun i ↦ mul_inv_cancel₀ (ha0 i),
           _root_.funext fun i ↦ inv_mul_cancel₀ (ha0 i)⟩
-      have hwOL : (wU : ∀ i, L i) ∈ prodIntegerOrder K L := fun i ↦ (a i).1.2
-      have hw_red : redHomD (K := K) (L := L) D ⟨wU, hwOL⟩ = z.1 := _root_.funext fun i ↦ (a i).2.2
+      have hwOL : (wU : ∀ i, L i) ∈ prodIntegerOrder K L := fun i ↦ (a i).val.property
+      have hw_red : redHomD (K := K) (L := L) D ⟨wU, hwOL⟩ = z.val :=
+        _root_.funext fun i ↦ (a i).property.2
       have hwN : (wU : ∀ i, L i) ∈ (dualOrderLattice hB M).toSubmodule :=
-        (hmem_Nbar ⟨wU, hwOL⟩).mp (hw_red ▸ z.2)
+        (hmem_Nbar ⟨wU, hwOL⟩).mp (hw_red ▸ z.property)
       refine ⟨⟦⟨wU, hwN⟩⟧, sigma_pi_ext (β := fun (z : Nbar) (i : ι) ↦ MulAction.orbitRel.Quotient
-          (𝓂[L i] ^ D).principalUnitGroup (cosetNonzero (L i) D (z.1 i)))
+          (𝓂[L i] ^ D).principalUnitGroup (cosetNonzero (L i) D (z.val i)))
         (Subtype.ext hw_red) fun i ↦
           (coset_orbit_heq_of_mul (congrFun hw_red i) _ (a i) 1 (one_mul _).symm).trans
             (heq_of_eq (Quotient.out_eq (f i)))⟩
@@ -756,25 +778,25 @@ private lemma eval_homothetyFiber_as_laurent [Fintype ι]
     rw [Complex.cpow_def_of_ne_zero (Nat.cast_ne_zero.mpr hq_pos.ne')]
     exact Complex.exp_ne_zero _
   let termFib (J : homothetyFiber K L Λ hB C) : ℂ :=
-    ((Nat.card (Subalgebra.dualOrderSubmodule ℓ Λ ⧸ J.1.1) : ℂ) ^ s)⁻¹
+    ((Nat.card (Subalgebra.dualOrderSubmodule ℓ Λ ⧸ J.val.val) : ℂ) ^ s)⁻¹
   let termOrb (o : MulAction.orbitRel.Quotient (MulAction.stabilizer (∀ i, L i)ˣ M)
       (dualUnitSet hB M)) : ℂ := termFib (homothetyFiberEquiv Λ hB M hMC o)
   let termCoset (p : (z : Nbar) × ∀ i : ι, MulAction.orbitRel.Quotient
-      (𝓂[L i] ^ D).principalUnitGroup (cosetNonzero (L i) D (z.1 i))) : ℂ :=
+      (𝓂[L i] ^ D).principalUnitGroup (cosetNonzero (L i) D (z.val i))) : ℂ :=
     x ^ kM * ∏ i : ι,
-      (((Nat.card 𝓀[L i] : ℂ) ^ cosetOrbitVal (L i) D (p.1.1 i) (p.2 i) : ℂ) ^ s)⁻¹
+      (((Nat.card 𝓀[L i] : ℂ) ^ cosetOrbitVal (L i) D (p.1.val i) (p.2 i) : ℂ) ^ s)⁻¹
   have hterm_eq : ∀ p, termCoset (eCoset (eSplit p)) = termOrb p.1 := fun p ↦ by
     have hπ := hπ_eSplit p
     revert hπ; generalize eSplit p = oU
     induction oU using Quotient.inductionOn with | h w =>
     intro hπ; rw [← hπ, hπ_mk w]
-    have hwOL : (w.1 : ∀ i, L i) ∈ prodIntegerOrder K L := hN_le w.2
+    have hwOL : (w.val : ∀ i, L i) ∈ prodIntegerOrder K L := hN_le w.property
     obtain ⟨k, hk_eq, hk_card⟩ := natCard_quotient_homothetyFiberEquiv Λ hB M hMC w hwOL
     change x ^ kM * ∏ i : ι,
         (((Nat.card 𝓀[L i] : ℂ) ^
-          (IsDiscreteValuationRing.addVal 𝒪[L i] ⟨(w.1 : ∀ j, L j) i, hwOL i⟩).toNat : ℂ) ^ s)⁻¹ =
+          (IsDiscreteValuationRing.addVal 𝒪[L i] ⟨(w.val : ∀ j, L j) i, hwOL i⟩).toNat : ℂ) ^ s)⁻¹ =
       ((Nat.card (Subalgebra.dualOrderSubmodule ℓ Λ ⧸
-          (homothetyFiberEquiv Λ hB M hMC ⟦w⟧).1.1) : ℂ) ^ s)⁻¹
+          (homothetyFiberEquiv Λ hB M hMC ⟦w⟧).val.val) : ℂ) ^ s)⁻¹
     rw [hk_card, Nat.cast_pow, cpow_natCast_pow_inv hq_pos k s, ← zpow_natCast, hk_eq,
       zpow_add₀ hx0, zpow_natCast, ← Finset.prod_pow_eq_pow_sum]
     refine congrArg _ (Finset.prod_congr rfl fun i _ ↦ ?_)
@@ -782,13 +804,13 @@ private lemma eval_homothetyFiber_as_laurent [Fintype ι]
       cpow_natCast_pow_inv hq_pos _ s]
   have hpi : ∀ z : Nbar, Summable (fun f ↦ termCoset ⟨z, f⟩ / (x ^ kM)) ∧
       (∑' f, termCoset ⟨z, f⟩) = x ^ kM * ∏ i : ι, ∑' o : MulAction.orbitRel.Quotient
-          (𝓂[L i] ^ D).principalUnitGroup (cosetNonzero (L i) D (z.1 i)),
-        (((Nat.card 𝓀[L i] : ℂ) ^ cosetOrbitVal (L i) D (z.1 i) o : ℂ) ^ s)⁻¹ := fun z ↦ by
+          (𝓂[L i] ^ D).principalUnitGroup (cosetNonzero (L i) D (z.val i)),
+        (((Nat.card 𝓀[L i] : ℂ) ^ cosetOrbitVal (L i) D (z.val i) o : ℂ) ^ s)⁻¹ := fun z ↦ by
     have h := summable_and_tsum_pi_complex
       (fun i (o : MulAction.orbitRel.Quotient (𝓂[L i] ^ D).principalUnitGroup
-          (cosetNonzero (L i) D (z.1 i))) ↦
-        (((Nat.card 𝓀[L i] : ℂ) ^ cosetOrbitVal (L i) D (z.1 i) o : ℂ) ^ s)⁻¹)
-      fun i ↦ summable_cosetOrbit_cpow hD (z.1 i) hs
+          (cosetNonzero (L i) D (z.val i))) ↦
+        (((Nat.card 𝓀[L i] : ℂ) ^ cosetOrbitVal (L i) D (z.val i) o : ℂ) ^ s)⁻¹)
+      fun i ↦ summable_cosetOrbit_cpow hD (z.val i) hs
     have hpow0 : x ^ kM ≠ 0 := zpow_ne_zero kM hx0
     refine ⟨h.1.congr fun f ↦ ?_, (tsum_mul_left (a := x ^ kM)).trans (congrArg (x ^ kM * ·) h.2)⟩
     dsimp only [termCoset]; rw [mul_div_cancel_left₀ _ hpow0]
@@ -807,16 +829,16 @@ private lemma eval_homothetyFiber_as_laurent [Fintype ι]
       _ = (dM : ℂ) * ∑' o, termOrb o := summable_and_tsum_prod_finite_right.2
       _ = (dM : ℂ) * homothetyFiberZeta K L Λ hB C s := by
           rw [homothetyFiberZeta_def, ← (homothetyFiberEquiv Λ hB M hMC).tsum_eq]
-  have hS_sum : (∑ z : Nbar, ∏ i : ι, Polynomial.aeval x (finiteTateKernel K (L i) D (z.1 i))) =
+  have hS_sum : (∑ z : Nbar, ∏ i : ι, Polynomial.aeval x (finiteTateKernel K (L i) D (z.val i))) =
       ∑ z ∈ S, ∏ i : ι, Polynomial.aeval x (finiteTateKernel K (L i) D (z i)) :=
     (Finset.sum_subtype S hS fun z ↦
       ∏ i : ι, Polynomial.aeval x (finiteTateKernel K (L i) D (z i))).symm
   have hfactor : ∀ z : Nbar, (∏ i : ι, (1 - x ^ TauCeti.inertiaDegree K (L i))) *
         (∑' f, termCoset ⟨z, f⟩) =
-      x ^ kM * ∏ i : ι, Polynomial.aeval x (finiteTateKernel K (L i) D (z.1 i)) := fun z ↦ by
+      x ^ kM * ∏ i : ι, Polynomial.aeval x (finiteTateKernel K (L i) D (z.val i)) := fun z ↦ by
     rw [(hpi z).2, ← mul_assoc, mul_comm _ (x ^ kM), mul_assoc, ← Finset.prod_mul_distrib]
     exact congrArg (x ^ kM * ·) (Finset.prod_congr rfl fun i _ ↦
-      mul_tsum_cosetOrbit_eq_aeval_finiteTateKernel hD (z.1 i) hs)
+      mul_tsum_cosetOrbit_eq_aeval_finiteTateKernel hD (z.val i) hs)
   have htsum_coset : (∏ i : ι, (1 - x ^ TauCeti.inertiaDegree K (L i))) * (∑' p, termCoset p) =
       x ^ kM * ∑ z ∈ S, ∏ i : ι, Polynomial.aeval x (finiteTateKernel K (L i) D (z i)) := by
     rw [← hS_sum, hsum_coset.tsum_sigma' hsum_z, tsum_fintype, Finset.mul_sum,
@@ -841,7 +863,7 @@ private lemma eval_homothetyFiber_as_laurent [Fintype ι]
 private noncomputable def singleIntO [DecidableEq ι] (i : ι) (a : 𝒪[L i]) : prodIntegerOrder K L :=
   ⟨fun j ↦ if h : j = i then h ▸ (a : L i) else 0, fun j ↦ by
     dsimp only; split_ifs with h
-    · subst h; exact a.2
+    · subst h; exact a.property
     · exact (𝒪[L j]).zero_mem⟩
 
 omit [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
@@ -859,8 +881,8 @@ private lemma redHomD_smul_singleIntO [DecidableEq ι] (D : ℕ) (i : ι) (r : �
     have hsm : ((r : K) • (a : L j)) = algebraMap 𝒪[K] (L j) r * (a : L j) := Algebra.smul_def _ _
     rw [hsm, IsScalarTower.algebraMap_apply 𝒪[K] 𝒪[L j] (L j)]; rfl
   · rw [Pi.single_eq_of_ne hji, redHomD_apply]
-    have h0 : (⟨(r • singleIntO (K := K) (L := L) i a).1 j,
-        (r • singleIntO (K := K) (L := L) i a).2 j⟩ : 𝒪[L j]) = 0 := Subtype.ext <| by
+    have h0 : (⟨(r • singleIntO (K := K) (L := L) i a).val j,
+        (r • singleIntO (K := K) (L := L) i a).property j⟩ : 𝒪[L j]) = 0 := Subtype.ext <| by
       change (r : K) • (if h : j = i then h ▸ (a : L i) else 0) = 0; simp [hji]
     rw [h0, map_zero]
 
@@ -920,8 +942,9 @@ private lemma exists_product_addChar_orth [Fintype ι] [DecidableEq ι]
       hOL_self.symm ▸ (prodIntegerOrder K L).one_mem
     simpa [LinearMap.mulBilinForm_apply] using h1 y hy
   have hα_mem : ∀ z : prodIntegerOrder K L,
-      ∃ a : 𝒪[K], algebraMap 𝒪[K] K a = (πK ^ B : 𝒪[K]) • ℓ ((↑wD⁻¹ : ∀ i, L i) * z.1) := fun z ↦ by
-    have hℓ_mem := hℓ_OL _ (hπB_mem_OL _ ⟨z.1, z.2, rfl⟩)
+      ∃ a : 𝒪[K], algebraMap 𝒪[K] K a =
+        (πK ^ B : 𝒪[K]) • ℓ ((↑wD⁻¹ : ∀ i, L i) * z.val) := fun z ↦ by
+    have hℓ_mem := hℓ_OL _ (hπB_mem_OL _ ⟨z.val, z.property, rfl⟩)
     rw [← IsScalarTower.algebraMap_smul K (πK ^ B), map_smul,
       IsScalarTower.algebraMap_smul K (πK ^ B)] at hℓ_mem
     exact Submodule.mem_one.mp hℓ_mem
@@ -931,21 +954,21 @@ private lemma exists_product_addChar_orth [Fintype ι] [DecidableEq ι]
       map_add' := fun z₁ z₂ ↦ FaithfulSMul.algebraMap_injective 𝒪[K] K (by
         rw [map_add, (hα_mem (z₁ + z₂)).choose_spec, (hα_mem z₁).choose_spec,
           (hα_mem z₂).choose_spec]
-        change (πK ^ B) • ℓ ((↑wD⁻¹ : ∀ i, L i) * (z₁.1 + z₂.1)) = _
+        change (πK ^ B) • ℓ ((↑wD⁻¹ : ∀ i, L i) * (z₁.val + z₂.val)) = _
         rw [mul_add, map_add, smul_add]) }
   have hα_spec : ∀ z : prodIntegerOrder K L,
-      algebraMap 𝒪[K] K (α z) = (πK ^ B : 𝒪[K]) • ℓ ((↑wD⁻¹ : ∀ i, L i) * z.1) :=
+      algebraMap 𝒪[K] K (α z) = (πK ^ B : 𝒪[K]) • ℓ ((↑wD⁻¹ : ∀ i, L i) * z.val) :=
     fun z ↦ (hα_mem z).choose_spec
   have hα_smul : ∀ (r : 𝒪[K]) (z : prodIntegerOrder K L), α (r • z) = r * α z := fun r z ↦
     FaithfulSMul.algebraMap_injective 𝒪[K] K (by
       rw [map_mul (algebraMap 𝒪[K] K), hα_spec, hα_spec]
-      change (πK ^ B) • ℓ ((↑wD⁻¹ : ∀ i, L i) * (r • z.1)) =
-        algebraMap 𝒪[K] K r * ((πK ^ B) • ℓ ((↑wD⁻¹ : ∀ i, L i) * z.1))
+      change (πK ^ B) • ℓ ((↑wD⁻¹ : ∀ i, L i) * (r • z.val)) =
+        algebraMap 𝒪[K] K r * ((πK ^ B) • ℓ ((↑wD⁻¹ : ∀ i, L i) * z.val))
       rw [mul_smul_comm, ← IsScalarTower.algebraMap_smul K r, map_smul,
         ← IsScalarTower.algebraMap_smul K (πK ^ B), ← IsScalarTower.algebraMap_smul K (πK ^ B),
         smul_eq_mul, smul_eq_mul, smul_eq_mul]; ring)
   have hα_in_mB : ∀ z : prodIntegerOrder K L,
-      α z ∈ 𝓂[K] ^ B ↔ ℓ ((↑wD⁻¹ : ∀ i, L i) * z.1) ∈ (1 : Submodule 𝒪[K] K) := fun z ↦ by
+      α z ∈ 𝓂[K] ^ B ↔ ℓ ((↑wD⁻¹ : ∀ i, L i) * z.val) ∈ (1 : Submodule 𝒪[K] K) := fun z ↦ by
     rw [hπK.maximalIdeal_eq, Ideal.span_singleton_pow, Ideal.mem_span_singleton, Submodule.mem_one]
     have hπK0 : algebraMap 𝒪[K] K (πK ^ B) ≠ 0 := fun h ↦ pow_ne_zero B hπK.ne_zero (Subtype.ext h)
     refine ⟨fun ⟨a, ha⟩ ↦ ⟨a, mul_left_cancel₀ hπK0 (by
@@ -963,7 +986,7 @@ private lemma exists_product_addChar_orth [Fintype ι] [DecidableEq ι]
     have hdiff : redHomD (K := K) (L := L) D (z₁ - z₂) = 0 := by rw [redHomD_sub, hred, sub_self]
     obtain ⟨y, hy, hyz⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp
       ((redHomD_eq_zero_iff ϖ hϖ D (z₁ - z₂)).mp hdiff)
-    have hw_inv : (↑wD⁻¹ : ∀ i, L i) * (z₁ - z₂).1 = y := by
+    have hw_inv : (↑wD⁻¹ : ∀ i, L i) * (z₁ - z₂).val = y := by
       rw [← hyz, smul_eq_mul, ← mul_assoc, Units.inv_mul, one_mul]
     rw [show Ideal.Quotient.mk (𝓂[K] ^ B) (α z₁) = Ideal.Quotient.mk (𝓂[K] ^ B) (α z₂) by
       rw [Ideal.Quotient.eq, ← map_sub]; exact (hα_in_mB (z₁ - z₂)).mpr (hw_inv ▸ hℓ_OL y hy)]
@@ -1009,7 +1032,7 @@ private lemma exists_product_addChar_orth [Fintype ι] [DecidableEq ι]
           (Ideal.mul_mem_left _ _ (Ideal.mul_mem_right _ _ hpow)))
       have hℓ_mem := (hα_in_mB zO).mp (((hχK.ideal_le_pow_iff hB_pos (Ideal.span {α zO})).mp
         hJ_triv) (Ideal.mem_span_singleton_self _))
-      have hmul_eq : (↑wD⁻¹ : ∀ j, L j) * zO.1 =
+      have hmul_eq : (↑wD⁻¹ : ∀ j, L j) * zO.val =
           LinearMap.single K L i (((ϖ i : L i)⁻¹) * (b : L i)) := _root_.funext fun j ↦ by
         by_cases hji : j = i
         · subst hji
@@ -1037,7 +1060,7 @@ private lemma exists_product_addChar_orth [Fintype ι] [DecidableEq ι]
     have hmem_Nbar := mem_modImageD_iff ϖ hϖ D hD_le_N
     have hmem_M'bar := mem_modImageD_iff ϖ hϖ D hD_le_M'
     let φz : AddChar M'bar ℂ :=
-      { toFun := fun y ↦ Ψ (y.1 * z), map_zero_eq_one' := by simp,
+      { toFun := fun y ↦ Ψ (y.val * z), map_zero_eq_one' := by simp,
         map_add_eq_mul' := fun y₁ y₂ ↦ by rw [AddSubgroup.coe_add, add_mul, Ψ.map_add_eq_mul] }
     have htriv : φz = 0 ↔ z ∈ Nbar := by
       obtain ⟨a, rfl⟩ := redHomD_surjective (K := K) (L := L) D z
@@ -1054,18 +1077,20 @@ private lemma exists_product_addChar_orth [Fintype ι] [DecidableEq ι]
             (hmem_M'bar (r • b)).mpr ((M'.toSubmodule.restrictScalars 𝒪[K]).smul_mem r hbm)⟩
         have hℓ_mem := (hα_in_mB (b * a)).mp (((hχK.ideal_le_pow_iff hB_pos
           (Ideal.span {α (b * a)})).mp hJ_triv) (Ideal.mem_span_singleton_self _))
-        have hba : (↑wD⁻¹ : ∀ i, L i) * (b * a).1 = a.1 * m := by
-          change (↑wD⁻¹ : ∀ i, L i) * (((wD : ∀ i, L i) * m) * a.1) = a.1 * m
+        have hba : (↑wD⁻¹ : ∀ i, L i) * (b * a).val = a.val * m := by
+          change (↑wD⁻¹ : ∀ i, L i) * (((wD : ∀ i, L i) * m) * a.val) = a.val * m
           rw [← mul_assoc, ← mul_assoc, Units.inv_mul, one_mul, mul_comm]
         rwa [hba] at hℓ_mem
       · obtain ⟨b, rfl⟩ := redHomD_surjective (K := K) (L := L) D y
-        have hmM : (↑wD⁻¹ : ∀ i, L i) * b.1 ∈ M.toSubmodule := (hmem_M'bar b).mp hy
+        have hmM : (↑wD⁻¹ : ∀ i, L i) * b.val ∈ M.toSubmodule := (hmem_M'bar b).mp hy
         change Ψ (redHomD (K := K) (L := L) D b * redHomD (K := K) (L := L) D a) = 1
         rw [← redHomD_mul, hΨ_mk]
         have hα_mB : α (b * a) ∈ 𝓂[K] ^ B := by
-          rw [hα_in_mB, show (↑wD⁻¹ : ∀ i, L i) * (b * a).1 =
-              a.1 * ((↑wD⁻¹ : ∀ i, L i) * b.1) by
-            change (↑wD⁻¹ : ∀ i, L i) * (b.1 * a.1) = a.1 * ((↑wD⁻¹ : ∀ i, L i) * b.1); ring]
+          rw [hα_in_mB, show (↑wD⁻¹ : ∀ i, L i) * (b * a).val =
+              a.val * ((↑wD⁻¹ : ∀ i, L i) * b.val) by
+            change (↑wD⁻¹ : ∀ i, L i) * (b.val * a.val) =
+              a.val * ((↑wD⁻¹ : ∀ i, L i) * b.val)
+            ring]
           exact haN _ hmM
         rw [Ideal.Quotient.eq_zero_iff_mem.mpr hα_mB, χK.map_zero_eq_one]
     have hS_sum : (∑ y ∈ S, Ψ (y * z)) = ∑ y : M'bar, φz y :=
@@ -1092,19 +1117,22 @@ private lemma card_filter_modImageD_eq [Finite ι]
   have hSc : S.card = Fintype.card Wbar := by
     simpa using (Finset.sum_subtype S hS fun _ ↦ (1 : ℕ))
   let inc : W →+ (∀ i, 𝒪[L i] ⧸ 𝓂[L i] ^ D) :=
-    { toFun := fun y ↦ redHomD (K := K) (L := L) D ⟨y.1, hW_le y.2⟩,
+    { toFun := fun y ↦ redHomD (K := K) (L := L) D ⟨y.val, hW_le y.property⟩,
       map_zero' := redHomD_zero D,
-      map_add' := fun a b ↦ redHomD_add D ⟨a.1, hW_le a.2⟩ ⟨b.1, hW_le b.2⟩ }
+      map_add' := fun a b ↦
+        redHomD_add D ⟨a.val, hW_le a.property⟩ ⟨b.val, hW_le b.property⟩ }
   have hmem_Wbar := mem_modImageD_iff ϖ hϖ D hD_le
   have hker : inc.ker = (((unifPowUnit ϖ hϖ D : ∀ i, L i) •
       (prodIntegerOrder K L).toSubmodule).submoduleOf W).toAddSubgroup :=
     AddSubgroup.ext fun y ↦ by
-      rw [AddMonoidHom.mem_ker]; exact redHomD_eq_zero_iff ϖ hϖ D ⟨y.1, hW_le y.2⟩
+      rw [AddMonoidHom.mem_ker]
+      exact redHomD_eq_zero_iff ϖ hϖ D ⟨y.val, hW_le y.property⟩
   have hran : inc.range = Wbar :=
-    AddSubgroup.ext fun z ↦ ⟨fun ⟨y, hy⟩ ↦ hy ▸ (hmem_Wbar ⟨y.1, hW_le y.2⟩).mpr y.2,
-      fun hz ↦ by
-        obtain ⟨b, rfl⟩ := redHomD_surjective (K := K) (L := L) D z
-        exact ⟨⟨b.1, (hmem_Wbar b).mp hz⟩, rfl⟩⟩
+    AddSubgroup.ext fun z ↦
+      ⟨fun ⟨y, hy⟩ ↦ hy ▸ (hmem_Wbar ⟨y.val, hW_le y.property⟩).mpr y.property,
+        fun hz ↦ by
+          obtain ⟨b, rfl⟩ := redHomD_surjective (K := K) (L := L) D z
+          exact ⟨⟨b.val, (hmem_Wbar b).mp hz⟩, rfl⟩⟩
   let eqv := ((QuotientAddGroup.quotientAddEquivOfEq hker).symm.toEquiv.trans
     (QuotientAddGroup.quotientKerEquivRange inc).toEquiv).trans
     (Equiv.subtypeEquivRight fun _ ↦ by rw [hran])
@@ -1226,7 +1254,7 @@ theorem exists_homothetyFiber_laurent_and_dual_eq [Fintype ι] [DecidableEq ι]
     ∃ P₁ P₂ : ℚ[T;T⁻¹],
       (∀ s : ℂ, 0 < s.re →
         Summable (fun J : homothetyFiber K L Λ hB C ↦
-          ((Nat.card (Subalgebra.dualOrderSubmodule ℓ Λ ⧸ J.1.1) : ℂ) ^ s)⁻¹) ∧
+          ((Nat.card (Subalgebra.dualOrderSubmodule ℓ Λ ⧸ J.val.val) : ℂ) ^ s)⁻¹) ∧
         (∏ i : ι, (1 - ((Nat.card 𝓀[K] : ℂ) ^ (-s)) ^ TauCeti.inertiaDegree K (L i))) *
             homothetyFiberZeta K L Λ hB C s =
           LaurentPolynomial.eval₂ (algebraMap ℚ ℂ)
@@ -1236,7 +1264,7 @@ theorem exists_homothetyFiber_laurent_and_dual_eq [Fintype ι] [DecidableEq ι]
             P₁) ∧
       (∀ s : ℂ, 0 < s.re →
         Summable (fun J : homothetyFiber K L Λ hB (dualHomothetyEquiv hB C) ↦
-          ((Nat.card (Subalgebra.dualOrderSubmodule ℓ Λ ⧸ J.1.1) : ℂ) ^ s)⁻¹) ∧
+          ((Nat.card (Subalgebra.dualOrderSubmodule ℓ Λ ⧸ J.val.val) : ℂ) ^ s)⁻¹) ∧
         (∏ i : ι, (1 - ((Nat.card 𝓀[K] : ℂ) ^ (-s)) ^ TauCeti.inertiaDegree K (L i))) *
             homothetyFiberZeta K L Λ hB (dualHomothetyEquiv hB C) s =
           LaurentPolynomial.eval₂ (algebraMap ℚ ℂ)
@@ -1396,7 +1424,7 @@ theorem exists_submoduleZeta_laurent_and_functional_eq [Fintype ι] [DecidableEq
     ∃ P : ℚ[T;T⁻¹],
       (∀ s : ℂ, 0 < s.re →
         Summable (fun J : Submodule.finiteIndexSubmodules Λ (Subalgebra.dualOrderSubmodule ℓ Λ) ↦
-          ((Nat.card (Subalgebra.dualOrderSubmodule ℓ Λ ⧸ J.1) : ℂ) ^ s)⁻¹)) ∧
+          ((Nat.card (Subalgebra.dualOrderSubmodule ℓ Λ ⧸ J.val) : ℂ) ^ s)⁻¹)) ∧
       (∀ s : ℂ, 0 < s.re →
         (∏ i : ι, (1 - ((Nat.card 𝓀[K] : ℂ) ^ (-s)) ^ TauCeti.inertiaDegree K (L i))) *
             Submodule.submoduleZeta Λ (Subalgebra.dualOrderSubmodule ℓ Λ) s =
@@ -1433,15 +1461,15 @@ theorem exists_submoduleZeta_laurent_and_functional_eq [Fintype ι] [DecidableEq
       Quotient.mk'' (submoduleToOrderLattice (Subalgebra.dualOrderSubmodule ℓ Λ) J))
   have hsum_sig : ∀ s : ℂ, 0 < s.re →
       Summable (fun p : (C : HomothetyClass K L Λ) × homothetyFiber K L Λ hB C ↦
-        ((Nat.card (Subalgebra.dualOrderSubmodule ℓ Λ ⧸ p.2.1.1) : ℂ) ^ s)⁻¹) := fun s hs ↦
+        ((Nat.card (Subalgebra.dualOrderSubmodule ℓ Λ ⧸ p.2.val.val) : ℂ) ^ s)⁻¹) := fun s hs ↦
     @summable_sigma_of_finite_base _ hfinH _ _ (fun C ↦ (hP₁ C s hs).1)
   refine ⟨Ptot, fun s hs ↦ ePart.summable_iff.mp (hsum_sig s hs), fun s hs ↦ ?_, fun x ↦ ?_⟩
   · rw [Submodule.submoduleZeta_def, ← ePart.tsum_eq]
     have hsplit : (∑' p : (C : HomothetyClass K L Λ) × homothetyFiber K L Λ hB C,
-          ((Nat.card (Subalgebra.dualOrderSubmodule ℓ Λ ⧸ (ePart p).1) : ℂ) ^ s)⁻¹) =
+          ((Nat.card (Subalgebra.dualOrderSubmodule ℓ Λ ⧸ (ePart p).val) : ℂ) ^ s)⁻¹) =
         ∑ C : HomothetyClass K L Λ, homothetyFiberZeta K L Λ hB C s := by
       change (∑' p : (C : HomothetyClass K L Λ) × homothetyFiber K L Λ hB C,
-          ((Nat.card (Subalgebra.dualOrderSubmodule ℓ Λ ⧸ p.2.1.1) : ℂ) ^ s)⁻¹) = _
+          ((Nat.card (Subalgebra.dualOrderSubmodule ℓ Λ ⧸ p.2.val.val) : ℂ) ^ s)⁻¹) = _
       rw [(hsum_sig s hs).tsum_sigma' (fun C ↦ (hP₁ C s hs).1), tsum_fintype]; rfl
     rw [hsplit, Finset.mul_sum, map_sum]
     exact Finset.sum_congr rfl fun C _ ↦ (hP₁ C s hs).2

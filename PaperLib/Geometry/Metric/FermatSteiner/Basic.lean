@@ -93,6 +93,8 @@ Reusable metric, convex, and hyperspace infrastructure under `PaperLib`:
   DOI: 10.1007/978-1-4613-0131-8.
 * Simon Fitzpatrick, *Metric projections and the differentiability of distance functions*,
   Bulletin of the Australian Mathematical Society, 1980, DOI: 10.1017/s0004972700006596.
+* A. Kh. Galstyan, *Boundary stability in the Fermat--Steiner problem in hyperspaces over
+  finite-dimensional normed spaces*, arXiv:2212.01881 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

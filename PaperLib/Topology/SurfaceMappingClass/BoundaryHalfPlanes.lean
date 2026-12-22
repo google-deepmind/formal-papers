@@ -8,6 +8,7 @@ import PaperLib.Topology.SurfaceMappingClass.HyperbolicEndpoint
 import PaperLib.Topology.SurfaceMappingClass.HyperbolicHexagon
 import Mathlib.Topology.Compactification.OnePoint.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Endpoint
+import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine
 
 /-!
 # Ideal Boundary Half-Planes, Orientation-Preserving Maps, and Twist Shears
@@ -27,6 +28,11 @@ This module develops under standard Lean axioms hyperbolic geometry on ideal bou
 3. **Hyperbolic twist shears (`twistShear`)**:
    * Definition, group-action algebraic laws, endpoint fixation, and ideal-boundary dilation
      formula (`twistShear_smul_coe`).
+
+## References
+
+* Greg McShane, *Geodesic intersections and isoxial Fuchsian groups*, arXiv:1709.08958 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -249,13 +255,13 @@ theorem onePoint_homeomorph_strictMono_pos {F : OnePoint ℝ ≃ₜ OnePoint ℝ
       ∃ y₁ y₂ : ℝ, 0 < y₁ ∧ y₁ < y₂ ∧
         F (x₁ : OnePoint ℝ) = (y₁ : OnePoint ℝ) ∧ F (x₂ : OnePoint ℝ) = (y₂ : OnePoint ℝ) := by
     intro x₁ x₂ hx₁ h12
-    obtain ⟨g₁, hg₁0, hg₁i⟩ := exists_smul_zero_eq_and_smul_infty_eq
+    obtain ⟨g₁, hg₁0, hg₁i⟩ := OnePoint.exists_psl_smul_zero_infty_eq
       (OnePoint.coe_eq_coe.not.mpr h12.ne)
-    obtain ⟨g₂, hg₂0, hg₂i⟩ := exists_smul_zero_eq_and_smul_infty_eq
+    obtain ⟨g₂, hg₂0, hg₂i⟩ := OnePoint.exists_psl_smul_zero_infty_eq
       (OnePoint.coe_eq_coe.not.mpr (by linarith : x₂ + 1 ≠ x₂ + 2))
-    obtain ⟨g₁', hg₁0', hg₁i'⟩ := exists_smul_zero_eq_and_smul_infty_eq
+    obtain ⟨g₁', hg₁0', hg₁i'⟩ := OnePoint.exists_psl_smul_zero_infty_eq
       (F.injective.ne (OnePoint.coe_eq_coe.not.mpr h12.ne))
-    obtain ⟨g₂', hg₂0', hg₂i'⟩ := exists_smul_zero_eq_and_smul_infty_eq
+    obtain ⟨g₂', hg₂0', hg₂i'⟩ := OnePoint.exists_psl_smul_zero_infty_eq
       (F.injective.ne (OnePoint.coe_eq_coe.not.mpr (by linarith : x₂ + 1 ≠ x₂ + 2)))
     have hccw : IsCCWInwardTriple TauCeti.pslS g₁ g₂ :=
       (isCCWInwardTriple_def TauCeti.pslS g₁ g₂).mpr

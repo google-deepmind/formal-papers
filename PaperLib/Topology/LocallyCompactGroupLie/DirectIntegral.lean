@@ -565,11 +565,11 @@ theorem admitsIrreducibleDirectIntegral_of_isIrreducibleUnitary {G : Type u} [Gr
         exact Real.sqrt_sq (norm_nonneg v) }
   have hsurj : Function.Surjective toSec := fun q ↦
     Quotient.inductionOn q fun s ↦ by
-      refine ⟨s.1 PUnit.unit, ?_⟩
-      change DirectIntegralL2.mk he ν (fun _ ↦ s.1 PUnit.unit) (hsq_sec _) =
-        DirectIntegralL2.mk he ν s.1 s.2
+      refine ⟨s.val PUnit.unit, ?_⟩
+      change DirectIntegralL2.mk he ν (fun _ ↦ s.val PUnit.unit) (hsq_sec _) =
+        DirectIntegralL2.mk he ν s.val s.property
       rw [DirectIntegralL2.mk_eq_mk_iff]
-      exact Eventually.of_forall fun x ↦ congrArg s.1 (Subsingleton.elim PUnit.unit x)
+      exact Eventually.of_forall fun x ↦ congrArg s.val (Subsingleton.elim PUnit.unit x)
   let U : V ≃ₗᵢ[ℂ] DirectIntegralL2 he ν := LinearIsometryEquiv.ofSurjective toSec hsurj
   refine ⟨PUnit.{u + 1}, inferInstance, inferInstance, ν, inferInstance, fun _ ↦ V,
     fun _ ↦ inferInstance, fun _ ↦ inferInstance, fun _ ↦ inferInstance,
@@ -787,11 +787,11 @@ theorem admitsIrreducibleDirectIntegral_onePlusSignZModTwo
     have hsurj : Function.Surjective toSec := fun q ↦
       Quotient.inductionOn q fun s ↦ by
         let v₀ : EuclideanSpace ℂ (Fin 2) :=
-          s.1 false • EuclideanSpace.single (0 : Fin 2) (1 : ℂ) +
-            s.1 true • EuclideanSpace.single (1 : Fin 2) (1 : ℂ)
+          s.val false • EuclideanSpace.single (0 : Fin 2) (1 : ℂ) +
+            s.val true • EuclideanSpace.single (1 : Fin 2) (1 : ℂ)
         refine ⟨v₀, ?_⟩
         change DirectIntegralL2.mk he ν (fun b : Bool ↦ if b then v₀.ofLp 1 else v₀.ofLp 0)
-          (hsq_sec _) = DirectIntegralL2.mk he ν s.1 s.2
+          (hsq_sec _) = DirectIntegralL2.mk he ν s.val s.property
         rw [DirectIntegralL2.mk_eq_mk_iff]
         exact Eventually.of_forall fun b ↦ by cases b <;> simp [v₀]
     let U : EuclideanSpace ℂ (Fin 2) ≃ₗᵢ[ℂ] DirectIntegralL2 he ν :=
@@ -911,10 +911,10 @@ theorem not_admitsIrreducibleDirectIntegral_zmodTwoSignRep_top :
       decomposableOp he ν (fun x ↦ ρ x 1) (hbd 1) (U (1 : ℂ)) := by
     refine Quotient.inductionOn (U (1 : ℂ)) fun s ↦ ?_
     change decomposableOp he ν (fun x ↦ ρ x (Multiplicative.ofAdd 1))
-        (hbd (Multiplicative.ofAdd 1)) (DirectIntegralL2.mk he ν s.1 s.2) =
-      decomposableOp he ν (fun x ↦ ρ x 1) (hbd 1) (DirectIntegralL2.mk he ν s.1 s.2)
+        (hbd (Multiplicative.ofAdd 1)) (DirectIntegralL2.mk he ν s.val s.property) =
+      decomposableOp he ν (fun x ↦ ρ x 1) (hbd 1) (DirectIntegralL2.mk he ν s.val s.property)
     rw [decomposableOp_mk, decomposableOp_mk, DirectIntegralL2.mk_eq_mk_iff]
-    exact Eventually.of_forall fun x ↦ hρ_eq x (s.1 x)
+    exact Eventually.of_forall fun x ↦ hρ_eq x (s.val x)
   have hU_eq : U (zmodTwoSignRep (Multiplicative.ofAdd 1) (1 : ℂ)) =
       U (zmodTwoSignRep 1 (1 : ℂ)) := by
     rw [hU (Multiplicative.ofAdd 1) (1 : ℂ), hU 1 (1 : ℂ), hdec_eq]
@@ -1018,6 +1018,6 @@ theorem isTypeIGroup_of_commGroup (G : Type u) [CommGroup G] [TopologicalSpace G
     rw [← map_mul, ← map_mul, mul_comm]
   have hM_le : M ≤ M.commutant := VonNeumannAlgebra.adjoin_le_iff.mpr hS_comm
   exact VonNeumannAlgebra.isTypeI_of_mul_comm M fun x y ↦
-    Subtype.ext (VonNeumannAlgebra.mem_commutant_iff.mp (hM_le y.2) x.1 x.2)
+    Subtype.ext (VonNeumannAlgebra.mem_commutant_iff.mp (hM_le y.property) x.val x.property)
 
 end TopologicalGroup

@@ -27,6 +27,11 @@ under standard Lean axioms.
 * `RiemannZeta.DerivativeMoments.exists_weighted_dirichlet_poly_mean_value_sub_le`,
   `RiemannZeta.DerivativeMoments.exists_real_weighted_dirichlet_poly_mean_value_sub_le`: weighted
   bilinear mean-value theorem for Dirichlet polynomials on $[T_1, T_2]$ ($0 < T_1 \le T_2$).
+
+## References
+
+* Peng Gao, *Sharp lower bounds for moments of $\zeta'(\rho)$*, arXiv:2106.03057 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

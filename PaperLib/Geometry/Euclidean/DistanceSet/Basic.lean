@@ -26,6 +26,11 @@ spaces, bridging cleanly to `Set.HasSquaredDistancesIn` and `Set.IsTwoDistanceSe
   similarity invariance and explicit enumeration of the squared distances.
 * `Set.hasSquaredDistancesIn_iff_sqDistances_subset`, `Set.IsTwoDistanceSet.isDistanceSet`:
   interoperability bridges with two-distance sets.
+
+## References
+
+* Hiroshi Nozaki, *Bounds for sets with few distances distinct modulo a prime ideal*,
+  arXiv:2203.04492 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -142,14 +147,14 @@ theorem sqDistances_of_areCongruent {X : Set E} {Y : Set F} (hc : X.AreCongruent
   simp only [mem_sqDistances_iff]
   constructor
   · rintro ⟨x, hx, y, hy, hxy, rfl⟩
-    refine ⟨(e ⟨x, hx⟩ : F), (e ⟨x, hx⟩).2, (e ⟨y, hy⟩ : F), (e ⟨y, hy⟩).2, ?_, ?_⟩
+    refine ⟨(e ⟨x, hx⟩ : F), (e ⟨x, hx⟩).property, (e ⟨y, hy⟩ : F), (e ⟨y, hy⟩).property, ?_, ?_⟩
     · intro h
       exact hxy (congrArg Subtype.val (e.injective (Subtype.ext h)))
     · have hd := he.dist_eq ⟨x, hx⟩ ⟨y, hy⟩
       rw [← hd]
   · rintro ⟨u, hu, v, hv, huv, rfl⟩
-    refine ⟨(e.symm ⟨u, hu⟩ : E), (e.symm ⟨u, hu⟩).2,
-      (e.symm ⟨v, hv⟩ : E), (e.symm ⟨v, hv⟩).2, ?_, ?_⟩
+    refine ⟨(e.symm ⟨u, hu⟩ : E), (e.symm ⟨u, hu⟩).property,
+      (e.symm ⟨v, hv⟩ : E), (e.symm ⟨v, hv⟩).property, ?_, ?_⟩
     · intro h
       exact huv (congrArg Subtype.val (e.symm.injective (Subtype.ext h)))
     · have hd := he.dist_eq (e.symm ⟨u, hu⟩) (e.symm ⟨v, hv⟩)
@@ -239,7 +244,7 @@ theorem IsDistanceSet.of_areSimilar {X : Set E} {Y : Set F} {s : ℕ}
         have he1 : (e x₁ : F) = y₁ := congrArg Subtype.val (e.apply_symm_apply ⟨y₁, hy₁⟩)
         have he2 : (e x₂ : F) = y₂ := congrArg Subtype.val (e.apply_symm_apply ⟨y₂, hy₂⟩)
         simpa [ENNReal.toReal_mul, edist_dist, he1, he2] using hed
-      refine ⟨dist (x₁ : E) (x₂ : E) ^ 2, ⟨x₁.1, x₁.2, x₂.1, x₂.2, hx12, rfl⟩, ?_⟩
+      refine ⟨dist (x₁ : E) (x₂ : E) ^ 2, ⟨x₁.val, x₁.property, x₂.val, x₂.property, hx12, rfl⟩, ?_⟩
       rw [hd, mul_pow, inv_pow, inv_mul_cancel_left₀ (pow_ne_zero 2 hr0)]
     · rintro ⟨t, ⟨x₁, hx₁, x₂, hx₂, hx12, rfl⟩, rfl⟩
       let y₁ := e ⟨x₁, hx₁⟩
@@ -249,7 +254,7 @@ theorem IsDistanceSet.of_areSimilar {X : Set E} {Y : Set F} {s : ℕ}
       have hd : dist (x₁ : E) (x₂ : E) = (r : ℝ) * dist (y₁ : F) (y₂ : F) := by
         have hed := congrArg ENNReal.toReal (hdist ⟨x₁, hx₁⟩ ⟨x₂, hx₂⟩)
         simpa [ENNReal.toReal_mul, edist_dist] using hed
-      refine ⟨y₁.1, y₁.2, y₂.1, y₂.2, hy12, ?_⟩
+      refine ⟨y₁.val, y₁.property, y₂.val, y₂.property, hy12, ?_⟩
       rw [hd, mul_pow, inv_pow, inv_mul_cancel_left₀ (pow_ne_zero 2 hr0)]
   have : Finite ↑X := h.1
   refine ⟨Finite.of_equiv (↑X) e, ?_⟩
@@ -270,7 +275,7 @@ theorem IsDistanceSet.exists_inj_sqDistances {X : Set E} {s : ℕ} (h : X.IsDist
   simp only [mem_range]
   constructor
   · rintro ⟨i, rfl⟩
-    exact (hfin.mem_toFinset).mp (e i).2
+    exact (hfin.mem_toFinset).mp (e i).property
   · intro hr
     exact ⟨e.symm ⟨r, hfin.mem_toFinset.mpr hr⟩, by simp⟩
 

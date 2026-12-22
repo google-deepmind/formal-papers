@@ -55,6 +55,11 @@ bounds on group-ring idempotents over finite groups under standard Lean axioms:
   `MonoidAlgebra.sq_partialAugmentation_rat_le_card_of_isIdempotentElem`.
 * `MonoidAlgebra.permFinThreeSwapIdempotent`,
   `MonoidAlgebra.isIdempotentElem_permFinThreeSwapIdempotent`.
+
+## References
+
+* Victor Bovdi, Attila Maroti, *On partial augmentations of elements in integral group rings*,
+  arXiv:2108.06977 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -105,7 +110,7 @@ theorem partialAugmentation_single (y g : G) [Decidable (IsConj y g)] (r : R) :
     partialAugmentation y (single g r) = if IsConj y g then r else 0 := by
   classical
   rw [partialAugmentation_def, classTraceLinearMap_single, Finsupp.single_apply]
-  exact if_congr (ConjClasses.mk_eq_mk_iff_isConj.trans isConj_comm) rfl rfl
+  exact if_congr ConjClasses.mk_eq_mk_iff_isConj rfl rfl
 
 /-- Evaluating `partialAugmentation y` on a group basis element `of R G g` returns `1` if
 `IsConj y g` and `0` otherwise. -/
@@ -135,7 +140,7 @@ theorem classTraceLinearMap_mapRingHom_apply {S : Type*} [Semiring S] (f : R →
   induction u using MonoidAlgebra.induction_linear with
   | zero => simp
   | add u₁ u₂ hu₁ hu₂ =>
-    rw [map_add, map_add, Finsupp.add_apply, map_add, Finsupp.add_apply, map_add, hu₁, hu₂]
+    rw [map_add, map_add, add_apply, map_add, add_apply, map_add, hu₁, hu₂]
   | single g r =>
     classical
     simp [Finsupp.single_apply, apply_ite f]
@@ -242,7 +247,7 @@ theorem irreducibleCharEval_eq_sum_conjClasses [Fintype (ConjClasses G)]
   induction x using MonoidAlgebra.induction_linear with
   | zero => simp
   | add x₁ x₂ hx₁ hx₂ =>
-    simp only [irreducibleCharEval_add, map_add, Finsupp.add_apply, add_mul,
+    simp only [irreducibleCharEval_add, map_add, add_apply, add_mul,
       Finset.sum_add_distrib, hx₁, hx₂]
   | single g c =>
     classical

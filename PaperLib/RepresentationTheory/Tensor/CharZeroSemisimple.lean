@@ -11,12 +11,11 @@ public import Mathlib.RepresentationTheory.Semisimple
 public import Mathlib.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.ExteriorPower
+public import TauCeti.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Tensor.Pi.Basic
 public import TauCeti.RepresentationTheory.Tensor.Power
 
-import Mathlib.Algebra.Central.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.FieldTheory.Separable
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.DirectSum.Finsupp
 import Mathlib.LinearAlgebra.Matrix.ToLin
@@ -25,24 +24,18 @@ import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.RingTheory.Artinian.Module
 import Mathlib.RingTheory.Artinian.Ring
-import Mathlib.RingTheory.Etale.Field
 import Mathlib.RingTheory.Jacobson.Radical
 import Mathlib.RingTheory.SimpleModule.Basic
-import Mathlib.RingTheory.SimpleModule.WedderburnArtin
-import Mathlib.RingTheory.SimpleRing.Field
-import Mathlib.RingTheory.SimpleRing.Matrix
 import Mathlib.RingTheory.TensorProduct.Maps
-import Mathlib.RingTheory.TensorProduct.Pi
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
-import TauCeti.Algebra.CentralSimple.TensorProduct
 import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
-import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.BaseChange.Semisimple
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Subrepresentation
-import TauCeti.RingTheory.Etale.Field
+import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 import PaperLib.RepresentationTheory.Tensor.AlgebraicEnvelope
 
 /-!
@@ -50,21 +43,18 @@ import PaperLib.RepresentationTheory.Tensor.AlgebraicEnvelope
 
 This module proves Chevalley's theorem that the tensor product of finite-dimensional semisimple
 representations of an arbitrary group over a field of characteristic zero is again semisimple,
-together with base-change ascent/descent criteria, tensor-power and exterior-power corollaries,
+together with base-change equivalence criteria, tensor-power and exterior-power corollaries,
 and a characteristic-two counterexample demonstrating sharpness of the characteristic-zero
 hypothesis. All results are proved under standard Lean axioms.
 
 ## Main Results
 
-* `Representation.isSemisimpleRepresentation_iff_isSemisimpleRing_range_asAlgebraHom`:
-  a finite-dimensional representation `ρ` over a field `k` is semisimple if and only if the
-  enveloping image algebra `AlgHom.range ρ.asAlgebraHom ⊆ End_k(V)` is a semisimple ring.
 * `Representation.rangeAsAlgebraHomBaseChangeEquiv`: canonical `K`-algebra isomorphism
   `K ⊗[k] AlgHom.range ρ.asAlgebraHom ≃ₐ[K] AlgHom.range (ρ.baseChange K).asAlgebraHom`.
-* `Representation.isSemisimpleRepresentation_of_baseChange`: semisimplicity descends along any
-  field extension `K / k` in arbitrary characteristic.
-* `Representation.isSemisimpleRepresentation_baseChange_of_perfectField`: semisimplicity ascends
-  along any field extension `K / k` when `k` is a perfect field.
+* `Representation.isSemisimpleRepresentation_baseChange_iff_of_perfectField`: over a perfect
+  field `k`, a finite-dimensional representation is semisimple iff its base change to any field
+  extension `K / k` is semisimple (combining base-change descent with `TauCeti`'s
+  `Representation.isSemisimpleRepresentation_baseChange`).
 * `Representation.isSemisimpleRepresentation_tprod_of_isAlgClosed_of_charZero`: Chevalley's
   theorem over an algebraically closed field of characteristic zero, proved via the linearly
   reductive algebraic envelope of `ρ₁ ⊕ ρ₂`.
@@ -78,6 +68,11 @@ hypothesis. All results are proved under standard Lean axioms.
 * `Representation.not_isSemisimpleRepresentation_tprod_standardGL2ZMod2`: sharpness witness in
   characteristic two showing that the tensor square of the irreducible standard representation of
   `GL₂(𝔽₂)` is not semisimple.
+
+## References
+
+* Hongsheng Hu, *On exterior powers of reflection representations*, arXiv:2306.16946 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 universe u v w w₁ w₂ x
@@ -88,7 +83,7 @@ open scoped MonoidAlgebra TensorProduct TensorPower
 
 namespace Representation
 
-/-! ### Part 1: Semisimplicity Transfer and Image-Algebra Criterion -/
+/-! ### Part 1: Semisimplicity Transfer -/
 
 section Transfer
 
@@ -97,15 +92,8 @@ variable [Field k] [Monoid G] [AddCommGroup V] [Module k V] [AddCommGroup W] [Mo
 
 /-- Semisimplicity transfers forward along a representation equivalence. -/
 theorem isSemisimpleRepresentation_of_equiv {ρ : Representation k G V} {σ : Representation k G W}
-    (e : ρ.Equiv σ) (hρ : ρ.IsSemisimpleRepresentation) : σ.IsSemisimpleRepresentation := by
-  rw [isSemisimpleRepresentation_iff_isSemisimpleModule_asModule] at hρ ⊢
-  exact (TauCeti.Representation.asModuleLinearEquivOfEquiv e).isSemisimpleModule_iff.mp hρ
-
-/-- Equivalent representations have the same semisimplicity property. -/
-theorem isSemisimpleRepresentation_iff_of_equiv {ρ : Representation k G V}
-    {σ : Representation k G W} (e : ρ.Equiv σ) :
-    ρ.IsSemisimpleRepresentation ↔ σ.IsSemisimpleRepresentation :=
-  ⟨isSemisimpleRepresentation_of_equiv e, isSemisimpleRepresentation_of_equiv e.symm⟩
+    (e : ρ.Equiv σ) (hρ : ρ.IsSemisimpleRepresentation) : σ.IsSemisimpleRepresentation :=
+  e.isSemisimpleRepresentation_iff.mp hρ
 
 /-- Every subrepresentation of a semisimple representation is semisimple. -/
 theorem isSemisimpleRepresentation_subrepresentation {ρ : Representation k G V}
@@ -116,227 +104,7 @@ theorem isSemisimpleRepresentation_subrepresentation {ρ : Representation k G V}
   exact (S.asModuleEquivAsSubmodule).isSemisimpleModule_iff.mpr
     (IsSemisimpleModule.of_injective S.asSubmodule.subtype Subtype.val_injective)
 
-/-- If a representation admits an injective intertwining map into a semisimple representation, then
-it is semisimple. -/
-theorem isSemisimpleRepresentation_of_injective_intertwining {ρ : Representation k G V}
-    {σ : Representation k G W} (f : ρ.IntertwiningMap σ) (hf : Function.Injective f)
-    (hσ : σ.IsSemisimpleRepresentation) : ρ.IsSemisimpleRepresentation := by
-  rw [isSemisimpleRepresentation_iff_isSemisimpleModule_asModule] at hσ ⊢
-  have : IsSemisimpleModule k[G] σ.asModule := hσ
-  let f' : ρ.asModule →ₗ[k[G]] σ.asModule :=
-    (Representation.IntertwiningMap.equivLinearMapAsModule ρ σ) f
-  have hf' : Function.Injective f' := by
-    intro a b hab
-    have h1 : σ.asModuleEquiv (f' a) = σ.asModuleEquiv (f' b) := congrArg σ.asModuleEquiv hab
-    have h2 : f (ρ.asModuleEquiv a) = f (ρ.asModuleEquiv b) := h1
-    exact ρ.asModuleEquiv.injective (hf h2)
-  exact IsSemisimpleModule.of_injective f' hf'
-
-/-- Any representation receiving a surjective intertwining map from a semisimple representation is
-semisimple. -/
-theorem isSemisimpleRepresentation_of_surjective_intertwining {ρ : Representation k G V}
-    {σ : Representation k G W} (f : ρ.IntertwiningMap σ) (hf : Function.Surjective f)
-    (hρ : ρ.IsSemisimpleRepresentation) : σ.IsSemisimpleRepresentation := by
-  rw [isSemisimpleRepresentation_iff_isSemisimpleModule_asModule] at hρ ⊢
-  have : IsSemisimpleModule k[G] ρ.asModule := hρ
-  let f' : ρ.asModule →ₗ[k[G]] σ.asModule :=
-    (Representation.IntertwiningMap.equivLinearMapAsModule ρ σ) f
-  have hf' : Function.Surjective f' := by
-    intro y
-    obtain ⟨v, hv⟩ := hf (σ.asModuleEquiv y)
-    refine ⟨ρ.asModuleEquiv.symm v, ?_⟩
-    apply σ.asModuleEquiv.injective
-    exact hv
-  exact IsSemisimpleModule.of_surjective f' hf'
-
-private lemma isAtom_map_of_injective {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
-    [AddCommGroup N] [Module R N] (f : M →ₗ[R] N) (hf : Function.Injective f)
-    {A : Submodule R M} (hA : IsAtom A) : IsAtom (A.map f) := by
-  refine ⟨fun hbot ↦ hA.1 ?_, fun B hB ↦ ?_⟩
-  · rw [eq_bot_iff]
-    intro m hm
-    have hfm : f m ∈ (⊥ : Submodule R N) := hbot ▸ Submodule.mem_map_of_mem hm
-    rw [Submodule.mem_bot] at hfm ⊢
-    exact hf (hfm.trans (map_zero f).symm)
-  · have hlt : B.comap f < A := by
-      refine lt_of_le_of_ne ?_ ?_
-      · intro m hm
-        obtain ⟨m', hm', hEq⟩ := hB.le hm
-        rwa [← hf hEq]
-      · intro heq
-        apply hB.ne
-        refine le_antisymm hB.le ?_
-        rintro _ ⟨m, hm, rfl⟩
-        have hm' : m ∈ B.comap f := heq.symm ▸ hm
-        exact hm'
-    have hbot : B.comap f = ⊥ := hA.2 _ hlt
-    rw [eq_bot_iff]
-    intro y hy
-    obtain ⟨m, _, rfl⟩ := hB.le hy
-    have hm : m ∈ B.comap f := hy
-    rw [hbot, Submodule.mem_bot] at hm
-    simp [hm]
-
-/-- The direct sum (product) of two semisimple representations is semisimple. -/
-theorem isSemisimpleRepresentation_prod {ρ : Representation k G V} {σ : Representation k G W}
-    (hρ : ρ.IsSemisimpleRepresentation) (hσ : σ.IsSemisimpleRepresentation) :
-    (ρ.prod σ).IsSemisimpleRepresentation := by
-  rw [isSemisimpleRepresentation_iff_isSemisimpleModule_asModule] at hρ hσ ⊢
-  have : IsSemisimpleModule k[G] ρ.asModule := hρ
-  have : IsSemisimpleModule k[G] σ.asModule := hσ
-  have hprod : IsSemisimpleModule k[G] (ρ.asModule × σ.asModule) := by
-    rw [isSemisimpleModule_iff]
-    refine complementedLattice_of_sSup_atoms_eq_top ?_
-    set T : Submodule k[G] (ρ.asModule × σ.asModule) :=
-      sSup {S : Submodule k[G] (ρ.asModule × σ.asModule) | IsAtom S}
-    have hinl : ∀ a : ρ.asModule, (a, (0 : σ.asModule)) ∈ T := by
-      have htop : (⊤ : Submodule k[G] ρ.asModule) ≤
-          T.comap (LinearMap.inl k[G] ρ.asModule σ.asModule) := by
-        rw [← _root_.sSup_atoms_eq_top (α := Submodule k[G] ρ.asModule)]
-        refine sSup_le ?_
-        intro A hA
-        have hAt : IsAtom (A.map (LinearMap.inl k[G] ρ.asModule σ.asModule)) :=
-          isAtom_map_of_injective _ (fun _ _ h ↦ (Prod.mk.inj h).1) hA
-        have hle : A.map (LinearMap.inl k[G] ρ.asModule σ.asModule) ≤ T := le_sSup hAt
-        intro a ha
-        exact hle (Submodule.mem_map_of_mem ha)
-      intro a
-      exact htop Submodule.mem_top
-    have hinr : ∀ b : σ.asModule, ((0 : ρ.asModule), b) ∈ T := by
-      have htop : (⊤ : Submodule k[G] σ.asModule) ≤
-          T.comap (LinearMap.inr k[G] ρ.asModule σ.asModule) := by
-        rw [← _root_.sSup_atoms_eq_top (α := Submodule k[G] σ.asModule)]
-        refine sSup_le ?_
-        intro B hB
-        have hAt : IsAtom (B.map (LinearMap.inr k[G] ρ.asModule σ.asModule)) :=
-          isAtom_map_of_injective _ (fun _ _ h ↦ (Prod.mk.inj h).2) hB
-        have hle : B.map (LinearMap.inr k[G] ρ.asModule σ.asModule) ≤ T := le_sSup hAt
-        intro b hb
-        exact hle (Submodule.mem_map_of_mem hb)
-      intro b
-      exact htop Submodule.mem_top
-    rw [eq_top_iff]
-    intro p _
-    have hp : p = (p.1, 0) + (0, p.2) := by ext <;> simp
-    rw [hp]
-    exact T.add_mem (hinl p.1) (hinr p.2)
-  exact (ρ.prodAsModuleEquiv σ).isSemisimpleModule_iff.mpr hprod
-
-/-- Every irreducible representation is semisimple. -/
-theorem isSemisimpleRepresentation_of_isIrreducible {ρ : Representation k G V}
-    (hρ : ρ.IsIrreducible) : ρ.IsSemisimpleRepresentation := by
-  rw [isSemisimpleRepresentation_iff_isSemisimpleModule_asModule]
-  have : IsSimpleModule k[G] ρ.asModule := (irreducible_iff_isSimpleModule_asModule ρ).mp hρ
-  infer_instance
-
-/-- The trivial representation on any vector space over a field is semisimple. -/
-private theorem isSemisimpleRepresentation_trivial :
-    (Representation.trivial k G V).IsSemisimpleRepresentation := by
-  refine ⟨fun S ↦ ?_⟩
-  obtain ⟨T, hT⟩ := exists_isCompl S.toSubmodule
-  refine ⟨{ toSubmodule := T, apply_mem_toSubmodule := fun _ _ hv ↦ hv }, ?_⟩
-  exact Subrepresentation.isCompl_toSubmodule.mp hT
-
 end Transfer
-
-section ImageAlgebra
-
-variable {k : Type u} {G : Type v} {V : Type w}
-variable [Field k] [Monoid G] [AddCommGroup V] [Module k V]
-
-/-- The bijective semilinear map identifying `ρ.asModule` with `V` viewed as a module over the
-image algebra `AlgHom.range ρ.asAlgebraHom`. -/
-private noncomputable def asModuleRangeSemilinear (ρ : Representation k G V) :
-    ρ.asModule →ₛₗ[ρ.asAlgebraHom.rangeRestrict.toRingHom] V where
-  toFun a := ρ.asModuleEquiv a
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-private lemma isSemisimpleModule_asModule_iff_range (ρ : Representation k G V) :
-    IsSemisimpleModule k[G] ρ.asModule ↔ IsSemisimpleModule (AlgHom.range ρ.asAlgebraHom) V := by
-  have : RingHomSurjective ρ.asAlgebraHom.rangeRestrict.toRingHom :=
-    ⟨AlgHom.rangeRestrict_surjective ρ.asAlgebraHom⟩
-  exact LinearMap.isSemisimpleModule_iff_of_bijective (asModuleRangeSemilinear ρ)
-    ρ.asModuleEquiv.bijective
-
-private lemma ideal_mul_smul {A : Type*} [Ring A] {M : Type*} [AddCommGroup M] [Module A M]
-    (I J : Ideal A) (S : Submodule A M) : (I * J) • S = I • (J • S) := by
-  refine le_antisymm ?_ ?_
-  · rw [Submodule.smul_le]
-    intro r hr s hs
-    refine Submodule.mul_induction_on hr ?_ (fun x y hx hy ↦ by
-      rw [add_smul]; exact (I • (J • S)).add_mem hx hy)
-    intro a ha b hb
-    rw [mul_smul]
-    exact Submodule.smul_mem_smul ha (Submodule.smul_mem_smul hb hs)
-  · rw [Submodule.smul_le]
-    intro a ha m hm
-    refine Submodule.smul_induction_on hm ?_ (fun x y hx hy ↦ by
-      rw [smul_add]; exact ((I * J) • S).add_mem hx hy)
-    intro b hb s hs
-    rw [← mul_smul]
-    exact Submodule.smul_mem_smul (Submodule.mul_mem_mul ha hb) hs
-
-private lemma ideal_pow_smul_eq_of_smul_eq {A : Type*} [Ring A] {M : Type*} [AddCommGroup M]
-    [Module A M] {I : Ideal A} {S : Submodule A M} (h : I • S = S) :
-    ∀ n : ℕ, (I ^ n) • S = S
-  | 0 => by rw [Submodule.pow_zero, Ideal.one_eq_top, Submodule.top_smul]
-  | n + 1 => by
-    rw [Submodule.pow_succ, ideal_mul_smul, h, ideal_pow_smul_eq_of_smul_eq h n]
-
-/-- A finite-dimensional Artinian ring admitting a faithful semisimple module is semisimple. -/
-private lemma isSemisimpleRing_of_faithful_isSemisimpleModule {A M : Type*} [Ring A]
-    [IsArtinianRing A] [AddCommGroup M] [Module A M] [IsSemisimpleModule A M]
-    (hfaith : ∀ a : A, (∀ m : M, a • m = 0) → a = 0) : IsSemisimpleRing A := by
-  rw [IsArtinianRing.isSemisimpleRing_iff_jacobson]
-  have hNil : IsNilpotent (Ring.jacobson A) := IsArtinianRing.isNilpotent_jacobson A
-  have hAtom : ∀ S : Submodule A M, IsAtom S → Ring.jacobson A • S = ⊥ := by
-    intro S hS
-    have hle : Ring.jacobson A • S ≤ S :=
-      Submodule.smul_le.mpr fun r _ s hs ↦ S.smul_mem r hs
-    rcases hS.le_iff.mp hle with hbot | heq
-    · exact hbot
-    · exfalso
-      obtain ⟨n, hn⟩ := hNil
-      have hpow := ideal_pow_smul_eq_of_smul_eq heq n
-      rw [hn, Ideal.zero_eq_bot, Submodule.bot_smul] at hpow
-      exact hS.1 hpow.symm
-  rw [eq_bot_iff]
-  intro a ha
-  rw [Submodule.mem_bot]
-  refine hfaith a fun m ↦ ?_
-  have hm : m ∈ sSup {S : Submodule A M | IsAtom S} := by
-    rw [_root_.sSup_atoms_eq_top]
-    exact Submodule.mem_top
-  rw [sSup_eq_iSup'] at hm
-  induction hm using Submodule.iSup_induction' with
-  | mem S z hz =>
-    have hmem : a • z ∈ Ring.jacobson A • S.1 := Submodule.smul_mem_smul ha hz
-    rw [hAtom S.1 S.2, Submodule.mem_bot] at hmem
-    exact hmem
-  | zero => simp
-  | add y₁ y₂ _ _ h₁ h₂ => rw [smul_add, h₁, h₂, add_zero]
-
-/-- A finite-dimensional representation `ρ` over a field `k` is semisimple if and only if the
-enveloping image algebra `AlgHom.range ρ.asAlgebraHom ⊆ Module.End k V` is a semisimple ring. -/
-theorem isSemisimpleRepresentation_iff_isSemisimpleRing_range_asAlgebraHom [FiniteDimensional k V]
-    (ρ : Representation k G V) :
-    ρ.IsSemisimpleRepresentation ↔ IsSemisimpleRing (AlgHom.range ρ.asAlgebraHom) := by
-  rw [isSemisimpleRepresentation_iff_isSemisimpleModule_asModule,
-    isSemisimpleModule_asModule_iff_range]
-  set A := AlgHom.range ρ.asAlgebraHom
-  constructor
-  · intro hV
-    have : IsSemisimpleModule A V := hV
-    have : FiniteDimensional k A := Submodule.finiteDimensional_of_le (le_top : A.toSubmodule ≤ ⊤)
-    have : IsArtinianRing A := isArtinian_of_tower k inferInstance
-    exact isSemisimpleRing_of_faithful_isSemisimpleModule (M := V) fun a ha ↦ by
-      ext v; exact ha v
-  · intro hA
-    have : IsSemisimpleRing A := hA
-    infer_instance
-
-end ImageAlgebra
 
 /-! ### Part 2: Base-Change Ascent and Descent of Semisimplicity -/
 
@@ -347,8 +115,8 @@ variable [Field k] [Field K] [Algebra k K] [Monoid G] [AddCommGroup V] [Module k
 
 private lemma endBaseChange_mem_range (ρ : Representation k G V)
     (a : AlgHom.range ρ.asAlgebraHom) :
-    Module.End.baseChangeHom k K V a.1 ∈ AlgHom.range (ρ.baseChange K).asAlgebraHom := by
-  rcases a.2 with ⟨y, hy⟩
+    Module.End.baseChangeHom k K V a.val ∈ AlgHom.range (ρ.baseChange K).asAlgebraHom := by
+  rcases a.property with ⟨y, hy⟩
   rw [← hy]
   clear hy
   induction y using MonoidAlgebra.induction_linear with
@@ -370,11 +138,11 @@ private lemma endBaseChange_mem_range (ρ : Representation k G V)
 `AlgHom.range (ρ.baseChange K).asAlgebraHom`. -/
 private noncomputable def rangeBaseChangeIncl (ρ : Representation k G V) :
     AlgHom.range ρ.asAlgebraHom →ₐ[k] AlgHom.range (ρ.baseChange K).asAlgebraHom where
-  toFun a := ⟨Module.End.baseChangeHom k K V a.1, endBaseChange_mem_range K ρ a⟩
+  toFun a := ⟨Module.End.baseChangeHom k K V a.val, endBaseChange_mem_range K ρ a⟩
   map_one' := Subtype.ext (map_one (Module.End.baseChangeHom k K V))
-  map_mul' a b := Subtype.ext (map_mul (Module.End.baseChangeHom k K V) a.1 b.1)
+  map_mul' a b := Subtype.ext (map_mul (Module.End.baseChangeHom k K V) a.val b.val)
   map_zero' := Subtype.ext (map_zero (Module.End.baseChangeHom k K V))
-  map_add' a b := Subtype.ext (map_add (Module.End.baseChangeHom k K V) a.1 b.1)
+  map_add' a b := Subtype.ext (map_add (Module.End.baseChangeHom k K V) a.val b.val)
   commutes' r := by
     apply Subtype.ext
     exact (Module.End.baseChangeHom k K V).commutes r
@@ -390,7 +158,7 @@ private noncomputable def rangeBaseChangeAlgHom (ρ : Representation k G V) :
 
 private lemma rangeBaseChangeAlgHom_tmul (ρ : Representation k G V)
     (c : K) (a : AlgHom.range ρ.asAlgebraHom) :
-    (rangeBaseChangeAlgHom K ρ (c ⊗ₜ[k] a)).1 = c • a.1.baseChange K := by
+    (rangeBaseChangeAlgHom K ρ (c ⊗ₜ[k] a)).val = c • a.val.baseChange K := by
   simp only [rangeBaseChangeAlgHom, Algebra.TensorProduct.lift_tmul, Algebra.ofId_apply,
     Algebra.algebraMap_eq_smul_one, rangeBaseChangeIncl, AlgHom.coe_mk, RingHom.coe_mk,
     MonoidHom.coe_mk, OneHom.coe_mk, smul_mul_assoc, one_mul]
@@ -430,8 +198,8 @@ private lemma rangeBaseChangeAlgHom_injective (ρ : Representation k G V) :
     (TensorProduct.congr b.repr (LinearEquiv.refl k V)).trans
       (TensorProduct.finsuppScalarLeft k V _)
   have heval : ∀ (z' : K ⊗[k] AlgHom.range ρ.asAlgebraHom) (v : V),
-      eV ((rangeBaseChangeAlgHom K ρ z').1 (1 ⊗ₜ[k] v)) =
-        (eA z').mapRange (fun a ↦ a.1 v) (by simp) := by
+      eV ((rangeBaseChangeAlgHom K ρ z').val (1 ⊗ₜ[k] v)) =
+        (eA z').mapRange (fun a ↦ a.val v) (by simp) := by
     intro z' v
     induction z' using TensorProduct.inductionOn with
     | tmul c a =>
@@ -449,7 +217,7 @@ private lemma rangeBaseChangeAlgHom_injective (ρ : Representation k G V) :
   apply Subtype.ext
   apply LinearMap.ext
   intro v
-  have hzv : eV ((rangeBaseChangeAlgHom K ρ z).1 (1 ⊗ₜ[k] v)) = 0 := by
+  have hzv : eV ((rangeBaseChangeAlgHom K ρ z).val (1 ⊗ₜ[k] v)) = 0 := by
     rw [hz, ZeroMemClass.coe_zero, LinearMap.zero_apply, map_zero]
   rw [heval z v] at hzv
   exact DFunLike.congr_fun hzv i
@@ -464,7 +232,7 @@ noncomputable def rangeAsAlgebraHomBaseChangeEquiv (ρ : Representation k G V) :
 @[simp]
 theorem rangeAsAlgebraHomBaseChangeEquiv_tmul (ρ : Representation k G V)
     (c : K) (a : AlgHom.range ρ.asAlgebraHom) :
-    (rangeAsAlgebraHomBaseChangeEquiv K ρ (c ⊗ₜ[k] a)).1 = c • a.1.baseChange K :=
+    (rangeAsAlgebraHomBaseChangeEquiv K ρ (c ⊗ₜ[k] a)).val = c • a.val.baseChange K :=
   rangeBaseChangeAlgHom_tmul K ρ c a
 
 /-- Characterization of semisimplicity of `ρ.baseChange K` directly in terms of the base-changed
@@ -473,47 +241,8 @@ private lemma isSemisimpleRepresentation_baseChange_iff_isSemisimpleRing_tensor
     [FiniteDimensional k V] (ρ : Representation k G V) :
     (ρ.baseChange K).IsSemisimpleRepresentation ↔
       IsSemisimpleRing (K ⊗[k] AlgHom.range ρ.asAlgebraHom) := by
-  let A := AlgHom.range ρ.asAlgebraHom
-  let e := rangeAsAlgebraHomBaseChangeEquiv K ρ
-  let φ : K[G] →+* K ⊗[k] A :=
-    e.symm.toRingHom.comp (ρ.baseChange K).asAlgebraHom.rangeRestrict.toRingHom
-  have hφ : Function.Surjective φ :=
-    e.symm.surjective.comp (AlgHom.rangeRestrict_surjective (ρ.baseChange K).asAlgebraHom)
-  let _ : RingHomSurjective φ := ⟨hφ⟩
-  -- Equip `K ⊗[k] V` with the `(K ⊗[k] A)`-module structure via `e`.
-  let act : (K ⊗[k] A) →+* Module.End K (K ⊗[k] V) :=
-    (AlgHom.range (ρ.baseChange K).asAlgebraHom).val.toRingHom.comp e.toRingHom
-  let _ : Module (K ⊗[k] A) (K ⊗[k] V) := Module.compHom (K ⊗[k] V) act
-  let l : (ρ.baseChange K).asModule →ₛₗ[φ] (K ⊗[k] V) :=
-    { toFun := fun a ↦ (ρ.baseChange K).asModuleEquiv a
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun r a ↦ by
-        change ((ρ.baseChange K).asAlgebraHom r) ((ρ.baseChange K).asModuleEquiv a) =
-          (e (e.symm ((ρ.baseChange K).asAlgebraHom.rangeRestrict r))).1
-            ((ρ.baseChange K).asModuleEquiv a)
-        rw [e.apply_symm_apply]
-        rfl }
-  have hiff : (ρ.baseChange K).IsSemisimpleRepresentation ↔
-      IsSemisimpleModule (K ⊗[k] A) (K ⊗[k] V) := by
-    rw [isSemisimpleRepresentation_iff_isSemisimpleModule_asModule]
-    exact LinearMap.isSemisimpleModule_iff_of_bijective l (ρ.baseChange K).asModuleEquiv.bijective
-  rw [hiff]
-  constructor
-  · intro hMod
-    have : IsSemisimpleModule (K ⊗[k] A) (K ⊗[k] V) := hMod
-    have : FiniteDimensional k A := Submodule.finiteDimensional_of_le (le_top : A.toSubmodule ≤ ⊤)
-    have : Module.Finite K (K ⊗[k] A) := inferInstance
-    have : IsArtinianRing (K ⊗[k] A) := isArtinian_of_tower K inferInstance
-    refine isSemisimpleRing_of_faithful_isSemisimpleModule (M := K ⊗[k] V) fun z hz ↦ ?_
-    apply e.injective
-    rw [map_zero]
-    apply Subtype.ext
-    apply LinearMap.ext
-    intro w
-    exact hz w
-  · intro hRing
-    have : IsSemisimpleRing (K ⊗[k] A) := hRing
-    infer_instance
+  rw [← isSemisimpleRing_range_asAlgebraHom_iff (ρ.baseChange K)]
+  exact (rangeAsAlgebraHomBaseChangeEquiv K ρ).toRingEquiv.isSemisimpleRing_iff.symm
 
 /-- Base-change descent of semisimplicity for finite-dimensional algebras: if `K ⊗[k] A` is a
 semisimple ring for a field extension `K / k` and a finite-dimensional `k`-algebra `A`, then `A`
@@ -633,135 +362,6 @@ private theorem isSemisimpleRing_of_tensorProduct_field {A : Type*} [Ring A] [Al
     Algebra.TensorProduct.includeRight_injective (algebraMap k K).injective
   exact hinj (by simpa [Algebra.TensorProduct.includeRight_apply] using h2)
 
-/-- Helper for base-change ascent on a central simple algebra `M` over a finite field extension
-`Z` of a perfect field `k`, kept parameterized by a single `[Field Z]` instance. -/
-private theorem isSemisimpleRing_tensorProduct_centralSimple_of_perfectField [PerfectField k]
-    (Z M : Type*) [Field Z] [Algebra k Z] [FiniteDimensional k Z]
-    [Ring M] [Algebra k M] [Algebra Z M] [IsScalarTower k Z M]
-    [FiniteDimensional k M] [Algebra.IsCentral Z M] [IsSimpleRing M] :
-    IsSemisimpleRing (K ⊗[k] M) := by
-  classical
-  have : Algebra.IsSeparable k Z := Algebra.IsAlgebraic.isSeparable_of_perfectField
-  have : Algebra.Etale k Z := Algebra.Etale.of_isSeparable k Z
-  have : Algebra.Etale K (K ⊗[k] Z) := inferInstance
-  obtain ⟨I, hIfin, L, hLfield, hLalg, eKZ, _⟩ :=
-    (Algebra.Etale.iff_exists_algEquiv_prod (K := K) (A := K ⊗[k] Z)).mp inferInstance
-  let _ : Fintype I := Fintype.ofFinite I
-  let _ : Algebra Z (K ⊗[k] Z) := Algebra.TensorProduct.includeRight.toRingHom.toAlgebra
-  have : IsScalarTower k Z (K ⊗[k] Z) :=
-    IsScalarTower.of_algebraMap_eq' (by
-      ext r
-      change (algebraMap k K r) ⊗ₜ[k] (1 : Z) = (1 : K) ⊗ₜ[k] (algebraMap k Z r)
-      rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one,
-        TensorProduct.smul_tmul])
-  let eCommZ : (K ⊗[k] Z) ≃ₐ[Z] (Z ⊗[k] K) :=
-    { toRingEquiv := (Algebra.TensorProduct.comm k K Z).toRingEquiv
-      commutes' := fun z ↦ by
-        change (Algebra.TensorProduct.comm k K Z) ((1 : K) ⊗ₜ[k] z) = z ⊗ₜ[k] (1 : K)
-        simp }
-  let eCancelLin : M ⊗[Z] (Z ⊗[k] K) ≃ₗ[k] M ⊗[k] K :=
-    (_root_.TensorProduct.AlgebraTensorModule.cancelBaseChange k Z Z M K).restrictScalars k
-  let eCancel : M ⊗[Z] (Z ⊗[k] K) ≃ₐ[k] M ⊗[k] K :=
-    AlgEquiv.symm <| AlgEquiv.ofLinearEquiv eCancelLin.symm
-      (by simp [eCancelLin, Algebra.TensorProduct.one_def])
-      (LinearMap.map_mul_of_map_mul_tmul fun _ _ _ _ ↦ by
-        simp [eCancelLin])
-  let eTower : (K ⊗[k] Z) ⊗[Z] M ≃+* K ⊗[k] M :=
-    ((Algebra.TensorProduct.comm Z (K ⊗[k] Z) M).toRingEquiv.trans
-      ((Algebra.TensorProduct.congr (AlgEquiv.refl (R := Z) (A₁ := M)) eCommZ).toRingEquiv.trans
-        (eCancel.toRingEquiv.trans
-          (Algebra.TensorProduct.comm k M K).toRingEquiv)))
-  let fZ : Z →+* ∀ i, L i := eKZ.toRingHom.comp (algebraMap Z (K ⊗[k] Z))
-  let _ : ∀ i, Algebra Z (L i) := fun i ↦ ((Pi.evalRingHom L i).comp fZ).toAlgebra
-  let eKZ_Z : (K ⊗[k] Z) ≃ₐ[Z] (∀ i, L i) :=
-    { toRingEquiv := eKZ.toRingEquiv
-      commutes' := fun _ ↦ funext fun _ ↦ rfl }
-  let e1 : (K ⊗[k] Z) ⊗[Z] M ≃+* (∀ i, L i) ⊗[Z] M :=
-    (Algebra.TensorProduct.congr eKZ_Z (AlgEquiv.refl (R := Z) (A₁ := M))).toRingEquiv
-  let e2 : (∀ i, L i) ⊗[Z] M ≃+* ∀ i, L i ⊗[Z] M :=
-    ((Algebra.TensorProduct.comm Z (∀ i, L i) M).trans
-      ((Algebra.TensorProduct.piRight Z Z M L).trans
-        (AlgEquiv.piCongrRight fun i ↦ Algebra.TensorProduct.comm Z M (L i)))).toRingEquiv
-  have hpi : IsSemisimpleRing (∀ i, L i ⊗[Z] M) := by
-    have : ∀ i, IsSemisimpleRing (L i ⊗[Z] M) := by
-      intro i
-      have : IsSimpleRing (L i ⊗[Z] M) :=
-        IsSimpleRing.tensorProduct_of_isCentral_right (K := Z) (A := L i) (B := M)
-      have : Module.Finite Z M := Module.Finite.of_restrictScalars_finite k Z M
-      have : Module.Finite (L i) (L i ⊗[Z] M) := inferInstance
-      have : IsArtinianRing (L i ⊗[Z] M) := isArtinian_of_tower (L i) inferInstance
-      exact (IsSimpleRing.isSemisimpleRing_iff_isArtinianRing (R := L i ⊗[Z] M)).mpr inferInstance
-    infer_instance
-  exact (eTower.symm.trans (e1.trans e2)).isSemisimpleRing_iff.mpr hpi
-
-/-- For a simple finite-dimensional `k`-algebra `M` over a perfect field `k` and any field
-extension `K / k`, the base change `K ⊗[k] M` is a semisimple ring. -/
-private theorem isSemisimpleRing_tensorProduct_simple_of_perfectField [PerfectField k]
-    {M : Type*} [Ring M] [Algebra k M] [FiniteDimensional k M] [IsSimpleRing M] :
-    IsSemisimpleRing (K ⊗[k] M) := by
-  classical
-  let Z := Subalgebra.center k M
-  have hZ_field : IsField Z := by
-    have hsc := IsSimpleRing.isField_center M
-    let e : Z ≃+* Subring.center M :=
-      { toFun := fun z ↦ ⟨z.1, z.2⟩
-        invFun := fun z ↦ ⟨z.1, z.2⟩
-        left_inv := fun _ ↦ rfl
-        right_inv := fun _ ↦ rfl
-        map_mul' := fun _ _ ↦ rfl
-        map_add' := fun _ _ ↦ rfl }
-    exact e.toMulEquiv.isField hsc
-  let _ : Field Z := hZ_field.toField
-  let _ : Algebra Z M :=
-    { smul := (· • ·)
-      algebraMap := Z.val.toRingHom
-      commutes' := fun z m ↦ (Subalgebra.mem_center_iff.mp z.2 m).symm
-      smul_def' := fun _ _ ↦ rfl }
-  have : IsScalarTower k Z M := IsScalarTower.of_algebraMap_eq' rfl
-  have : FiniteDimensional k Z := Submodule.finiteDimensional_of_le (le_top : Z.toSubmodule ≤ ⊤)
-  have : Algebra.IsCentral Z M := by
-    refine ⟨fun x hx ↦ ?_⟩
-    have hxZ : x ∈ Z := Subalgebra.mem_center_iff.mpr fun m ↦ (Subalgebra.mem_center_iff.mp hx m)
-    exact ⟨⟨x, hxZ⟩, rfl⟩
-  exact isSemisimpleRing_tensorProduct_centralSimple_of_perfectField K Z M
-
-/-- Base-change ascent of semisimplicity for finite-dimensional algebras over a perfect field: if
-`A` is a finite-dimensional semisimple `k`-algebra over a perfect field `k`, then `K ⊗[k] A` is
-a semisimple ring for any field extension `K / k`. -/
-private theorem isSemisimpleRing_tensorProduct_of_perfectField [PerfectField k]
-    {A : Type*} [Ring A] [Algebra k A] [FiniteDimensional k A] [IsSemisimpleRing A] :
-    IsSemisimpleRing (K ⊗[k] A) := by
-  obtain ⟨n, D, d, hDiv, ⟨eWA⟩⟩ := (isSemisimpleRing_iff_pi_matrix_divisionRing (R := A)).mp
-    inferInstance
-  let M : Fin n → Type _ := fun i ↦ Matrix (Fin (d i)) (Fin (d i)) (D i)
-  let _ : ∀ i, Algebra k (M i) := fun i ↦
-    ((Pi.evalRingHom M i).comp (eWA.toRingHom.comp (algebraMap k A))).toAlgebra' fun r m ↦ by
-      have hc : Commute (eWA (algebraMap k A r)) (Pi.single i m) := by
-        have h1 := Algebra.commutes r (eWA.symm (Pi.single i m))
-        simpa [Commute, SemiconjBy, map_mul] using congrArg eWA h1
-      have hci := congrFun hc i
-      simpa using hci
-  let eAlg : A ≃ₐ[k] ∀ i, M i :=
-    { toRingEquiv := eWA
-      commutes' := fun _ ↦ rfl }
-  let eKA : K ⊗[k] A ≃+* ∀ i, K ⊗[k] M i :=
-    (Algebra.TensorProduct.congr (AlgEquiv.refl (R := k) (A₁ := K)) eAlg).toRingEquiv.trans
-      (Algebra.TensorProduct.piRight k K K M).toRingEquiv
-  have : ∀ i, IsSemisimpleRing (K ⊗[k] M i) := by
-    intro i
-    by_cases hdi : d i = 0
-    · have : IsEmpty (Fin (d i)) := by rw [hdi]; infer_instance
-      have : Subsingleton (M i) := inferInstance
-      have : Subsingleton (K ⊗[k] M i) := inferInstance
-      infer_instance
-    · have : Nonempty (Fin (d i)) := ⟨⟨0, Nat.pos_of_ne_zero hdi⟩⟩
-      have : IsSimpleRing (M i) := inferInstance
-      have : FiniteDimensional k (∀ j, M j) := eAlg.toLinearEquiv.finiteDimensional
-      have : FiniteDimensional k (M i) :=
-        Module.Finite.of_surjective (LinearMap.proj (R := k) i) (Function.surjective_eval i)
-      exact isSemisimpleRing_tensorProduct_simple_of_perfectField K
-  exact eKA.isSemisimpleRing_iff.mpr inferInstance
-
 /-- Semisimplicity of finite-dimensional representations descends along arbitrary field extensions
 in any characteristic. -/
 private theorem isSemisimpleRepresentation_of_baseChange [FiniteDimensional k V]
@@ -771,36 +371,15 @@ private theorem isSemisimpleRepresentation_of_baseChange [FiniteDimensional k V]
     (isSemisimpleRepresentation_baseChange_iff_isSemisimpleRing_tensor K ρ).mp h
   have : FiniteDimensional k (AlgHom.range ρ.asAlgebraHom) :=
     Submodule.finiteDimensional_of_le (le_top : (AlgHom.range ρ.asAlgebraHom).toSubmodule ≤ ⊤)
-  exact (isSemisimpleRepresentation_iff_isSemisimpleRing_range_asAlgebraHom ρ).mpr
+  exact (isSemisimpleRing_range_asAlgebraHom_iff ρ).mp
     (isSemisimpleRing_of_tensorProduct_field K hKA)
-
-/-- Over a perfect field, semisimplicity of finite-dimensional representations ascends along any
-field extension. -/
-theorem isSemisimpleRepresentation_baseChange_of_perfectField [PerfectField k]
-    [FiniteDimensional k V] {ρ : Representation k G V} (h : ρ.IsSemisimpleRepresentation) :
-    (ρ.baseChange K).IsSemisimpleRepresentation := by
-  have : FiniteDimensional k (AlgHom.range ρ.asAlgebraHom) :=
-    Submodule.finiteDimensional_of_le (le_top : (AlgHom.range ρ.asAlgebraHom).toSubmodule ≤ ⊤)
-  have : IsSemisimpleRing (AlgHom.range ρ.asAlgebraHom) :=
-    (isSemisimpleRepresentation_iff_isSemisimpleRing_range_asAlgebraHom ρ).mp h
-  have hKA : IsSemisimpleRing (K ⊗[k] AlgHom.range ρ.asAlgebraHom) :=
-    isSemisimpleRing_tensorProduct_of_perfectField K
-  exact (isSemisimpleRepresentation_baseChange_iff_isSemisimpleRing_tensor K ρ).mpr hKA
 
 /-- Over a perfect field, a finite-dimensional representation is semisimple if and only if its
 base change to any extension field is semisimple. -/
 theorem isSemisimpleRepresentation_baseChange_iff_of_perfectField [PerfectField k]
     [FiniteDimensional k V] (ρ : Representation k G V) :
     (ρ.baseChange K).IsSemisimpleRepresentation ↔ ρ.IsSemisimpleRepresentation :=
-  ⟨isSemisimpleRepresentation_of_baseChange K,
-    isSemisimpleRepresentation_baseChange_of_perfectField K⟩
-
-/-- In characteristic zero, semisimplicity of finite-dimensional representations ascends along any
-field extension. -/
-theorem isSemisimpleRepresentation_baseChange_of_charZero [CharZero k]
-    [FiniteDimensional k V] {ρ : Representation k G V} (h : ρ.IsSemisimpleRepresentation) :
-    (ρ.baseChange K).IsSemisimpleRepresentation :=
-  isSemisimpleRepresentation_baseChange_of_perfectField K h
+  ⟨isSemisimpleRepresentation_of_baseChange K, fun _ ↦ isSemisimpleRepresentation_baseChange K ρ⟩
 
 /-- In characteristic zero, a finite-dimensional representation is semisimple if and only if its
 base change to any extension field is semisimple. -/
@@ -885,15 +464,16 @@ theorem isSemisimpleRepresentation_tprod_of_isAlgClosed_of_charZero
   let τ₂ : Representation k G (Fin n₂ → k) := transportRepresentation ρ₂ b₂.equivFun
   let e₁ : ρ₁.Equiv τ₁ := transportRepresentationEquiv ρ₁ b₁.equivFun
   let e₂ : ρ₂.Equiv τ₂ := transportRepresentationEquiv ρ₂ b₂.equivFun
-  have hτ₁ : τ₁.IsSemisimpleRepresentation := isSemisimpleRepresentation_of_equiv e₁ h₁
-  have hτ₂ : τ₂.IsSemisimpleRepresentation := isSemisimpleRepresentation_of_equiv e₂ h₂
+  have hτ₁ : τ₁.IsSemisimpleRepresentation := e₁.isSemisimpleRepresentation_iff.mp h₁
+  have hτ₂ : τ₂.IsSemisimpleRepresentation := e₂.isSemisimpleRepresentation_iff.mp h₂
   let eSum : ((Fin n₁ → k) × (Fin n₂ → k)) ≃ₗ[k] (Fin (n₁ + n₂) → k) :=
     (LinearEquiv.sumArrowLequivProdArrow (Fin n₁) (Fin n₂) k k).symm.trans
       (LinearEquiv.funCongrLeft k k finSumFinEquiv.symm)
   let τ : Representation k G (Fin (n₁ + n₂) → k) := transportRepresentation (τ₁.prod τ₂) eSum
   let eτ : (τ₁.prod τ₂).Equiv τ := transportRepresentationEquiv (τ₁.prod τ₂) eSum
   have hτ : τ.IsSemisimpleRepresentation :=
-    isSemisimpleRepresentation_of_equiv eτ (isSemisimpleRepresentation_prod hτ₁ hτ₂)
+    eτ.isSemisimpleRepresentation_iff.mp
+      ((isSemisimpleRepresentation_prod_iff τ₁ τ₂).mpr ⟨hτ₁, hτ₂⟩)
   let H := algebraicEnvelope τ
   let _ : TauCeti.Comodule k H (Fin (n₁ + n₂) → k) := algebraicEnvelopeStandardComodule τ
   have hLR : TauCeti.Coalgebra.IsLinearlyReductive.{u, u, u} k H :=
@@ -976,8 +556,7 @@ theorem isSemisimpleRepresentation_tprod_of_isAlgClosed_of_charZero
         rw [ofAlgebraicEnvelopeComodule_apply, TauCeti.Subcomodule.coe_basePointsRepresentation,
           ← ofAlgebraicEnvelopeComodule_apply]
         exact (hinr_inter g v).symm }
-  exact isSemisimpleRepresentation_of_equiv
-    ((e₁.trans eqS₁).tprod (e₂.trans eqS₂)).symm hSS_ten
+  exact ((e₁.trans eqS₁).tprod (e₂.trans eqS₂)).isSemisimpleRepresentation_iff.mpr hSS_ten
 
 /-- **Chevalley's theorem**: over any field of characteristic zero, the tensor product of two
 finite-dimensional semisimple representations of an arbitrary group `G` is semisimple. -/
@@ -991,13 +570,15 @@ theorem isSemisimpleRepresentation_tprod_of_charZero
     (h₁ : ρ₁.IsSemisimpleRepresentation) (h₂ : ρ₂.IsSemisimpleRepresentation) :
     (ρ₁.tprod ρ₂).IsSemisimpleRepresentation := by
   let K := AlgebraicClosure k
+  have : ρ₁.IsSemisimpleRepresentation := h₁
+  have : ρ₂.IsSemisimpleRepresentation := h₂
   have h₁K : (ρ₁.baseChange K).IsSemisimpleRepresentation :=
-    isSemisimpleRepresentation_baseChange_of_charZero K h₁
+    isSemisimpleRepresentation_baseChange K ρ₁
   have h₂K : (ρ₂.baseChange K).IsSemisimpleRepresentation :=
-    isSemisimpleRepresentation_baseChange_of_charZero K h₂
+    isSemisimpleRepresentation_baseChange K ρ₂
   have h12K := isSemisimpleRepresentation_tprod_of_isAlgClosed_of_charZero h₁K h₂K
   have hbc : ((ρ₁.tprod ρ₂).baseChange K).IsSemisimpleRepresentation :=
-    isSemisimpleRepresentation_of_equiv (tprodBaseChangeEquiv K ρ₁ ρ₂).symm h12K
+    (tprodBaseChangeEquiv K ρ₁ ρ₂).isSemisimpleRepresentation_iff.mpr h12K
   exact isSemisimpleRepresentation_of_baseChange K hbc
 
 end Chevalley
@@ -1030,9 +611,9 @@ private noncomputable def piTensorProductReindexEquivAux {ι κ : Type*}
       isIntertwining' := fun g ↦ by
         apply PiTensorProduct.ext
         ext m
-        simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-          Representation.piTensorProduct_apply, PiTensorProduct.map_tprod,
-          PiTensorProduct.reindex_tprod, Equiv.symm_symm] }
+        simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply,
+          LinearEquiv.coe_toLinearMap, Representation.piTensorProduct_apply,
+          PiTensorProduct.map_tprod, PiTensorProduct.reindex_tprod, Equiv.symm_symm] }
 
 private lemma fin_cons_update_succ {n : ℕ} {V : Fin (n + 1) → Type*}
     [DecidableEq (Fin n)] [DecidableEq (Fin (n + 1))]
@@ -1166,8 +747,7 @@ private theorem isSemisimpleRepresentation_piTensorProduct_fin_of_charZero :
       (∀ i, (ρ i).IsSemisimpleRepresentation) →
       (Representation.piTensorProduct ρ).IsSemisimpleRepresentation
   | 0, V, _, _, _, ρ, _ =>
-    isSemisimpleRepresentation_of_equiv (piTensorProductEmptyEquiv ρ).symm
-      isSemisimpleRepresentation_trivial
+    (piTensorProductEmptyEquiv ρ).isSemisimpleRepresentation_iff.mpr inferInstance
   | n + 1, V, _, _, _, ρ, hρ => by
     have htail :
         (Representation.piTensorProduct fun i : Fin n ↦ ρ i.succ).IsSemisimpleRepresentation :=
@@ -1176,7 +756,7 @@ private theorem isSemisimpleRepresentation_piTensorProduct_fin_of_charZero :
     have hprod : ((ρ 0).tprod
         (Representation.piTensorProduct fun i : Fin n ↦ ρ i.succ)).IsSemisimpleRepresentation :=
       isSemisimpleRepresentation_tprod_of_charZero (hρ 0) htail
-    exact isSemisimpleRepresentation_of_equiv (piTensorProductConsEquiv ρ) hprod
+    exact (piTensorProductConsEquiv ρ).isSemisimpleRepresentation_iff.mp hprod
 
 /-- Over a field of characteristic zero, any finite indexed tensor product of finite-dimensional
 semisimple representations is semisimple. -/
@@ -1192,7 +772,7 @@ theorem isSemisimpleRepresentation_piTensorProduct_of_charZero
       (Representation.piTensorProduct fun i : Fin n ↦ ρ (α.symm i)).IsSemisimpleRepresentation :=
     isSemisimpleRepresentation_piTensorProduct_fin_of_charZero
       (fun i : Fin n ↦ ρ (α.symm i)) (fun i ↦ hρ (α.symm i))
-  exact isSemisimpleRepresentation_of_equiv (piTensorProductReindexEquivAux ρ α.symm) hfin
+  exact (piTensorProductReindexEquivAux ρ α.symm).isSemisimpleRepresentation_iff.mp hfin
 
 /-- Over a field of characteristic zero, every tensor power of a finite-dimensional semisimple
 representation is semisimple. -/
@@ -1205,7 +785,7 @@ theorem isSemisimpleRepresentation_tensorPower_of_charZero
       isIntertwining' := fun g ↦ by
         rw [Representation.tensorPower_apply, Representation.piTensorProduct_apply]
         rfl }
-  exact isSemisimpleRepresentation_of_equiv e
+  exact e.isSemisimpleRepresentation_iff.mp
     (isSemisimpleRepresentation_piTensorProduct_of_charZero (fun _ : Fin d ↦ ρ) (fun _ ↦ hρ))
 
 /-- Over a field of characteristic zero, every exterior power of a finite-dimensional semisimple
@@ -1219,18 +799,19 @@ theorem isSemisimpleRepresentation_exteriorPower_of_charZero
       isIntertwining' := fun g ↦ by
         rw [Representation.exteriorPower_apply, Representation.tensorPower_apply]
         exact (exteriorPower.map_comp_fromTensorPower (R := k) (n := d) (ρ g)).symm }
-  exact isSemisimpleRepresentation_of_surjective_intertwining q
+  have : (ρ.tensorPower d).IsSemisimpleRepresentation :=
+    isSemisimpleRepresentation_tensorPower_of_charZero hρ d
+  exact q.isSemisimpleRepresentation_of_surjective
     (exteriorPower.fromTensorPower_surjective (R := k) (M := V) (n := d))
-    (isSemisimpleRepresentation_tensorPower_of_charZero hρ d)
 
 /-- Over a field of characteristic zero, every exterior power of a finite-dimensional irreducible
 representation is semisimple. -/
 theorem isSemisimpleRepresentation_exteriorPower_of_isIrreducible_of_charZero
     {V : Type w} [AddCommGroup V] [Module k V] [FiniteDimensional k V]
     {ρ : Representation k G V} (hρ : ρ.IsIrreducible) (d : ℕ) :
-    (ρ.exteriorPower d).IsSemisimpleRepresentation :=
-  isSemisimpleRepresentation_exteriorPower_of_charZero
-    (isSemisimpleRepresentation_of_isIrreducible hρ) d
+    (ρ.exteriorPower d).IsSemisimpleRepresentation := by
+  have : ρ.IsIrreducible := hρ
+  exact isSemisimpleRepresentation_exteriorPower_of_charZero inferInstance d
 
 end Corollaries
 
@@ -1240,7 +821,7 @@ section Sharpness
 def standardGL2ZMod2 : Representation (ZMod 2) (GL (Fin 2) (ZMod 2)) (Fin 2 → ZMod 2) where
   toFun g := Matrix.toLin' (g : Matrix (Fin 2) (Fin 2) (ZMod 2))
   map_one' := by ext v; simp
-  map_mul' g₁ g₂ := by ext v; simp [Matrix.toLin'_mul]
+  map_mul' g₁ g₂ := by ext v; simp
 
 @[simp]
 theorem standardGL2ZMod2_apply (g : GL (Fin 2) (ZMod 2)) (v : Fin 2 → ZMod 2) :
@@ -1299,8 +880,9 @@ theorem isIrreducible_standardGL2ZMod2 : standardGL2ZMod2.IsIrreducible := by
 
 /-- The standard `2`-dimensional representation of `GL₂(𝔽₂)` is semisimple. -/
 theorem isSemisimpleRepresentation_standardGL2ZMod2 :
-    standardGL2ZMod2.IsSemisimpleRepresentation :=
-  isSemisimpleRepresentation_of_isIrreducible isIrreducible_standardGL2ZMod2
+    standardGL2ZMod2.IsSemisimpleRepresentation := by
+  have := isIrreducible_standardGL2ZMod2
+  infer_instance
 
 /-- Sharpness of characteristic zero in Chevalley's theorem: the tensor square of the irreducible
 standard representation of `GL₂(𝔽₂)` over `𝔽₂` is not semisimple. -/

@@ -44,6 +44,11 @@ Gaussier–Seshadri isometry rigidity conjecture, developed under standard Lean 
   `Complex.GaussierSeshadriConjecture`, `Complex.gaussierSeshadriConjecture_def`,
   `Complex.not_isBiholomorphicToProduct_of_finrank_le_one`: Kobayashi hyperbolicity, product
   irreducibility, dimension-one irreducibility, and the Gaussier–Seshadri conjecture.
+
+## References
+
+* Anand Chavan, *Rigidity of Kobayashi isometries of a class of 2-dimensional Lempert
+  manifolds*, arXiv:2509.05480 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -576,7 +581,7 @@ theorem isAntiholomorphicAt_opens_iff {U : Opens E} {V : Opens E'} {F : U → V}
         ∀ v : E, fderiv ℝ g (x : E) (_root_.Complex.I • v) =
           -(_root_.Complex.I • fderiv ℝ g (x : E) v) := by
   have hev_sub : ((Subtype.val : V → E') ∘ F) =ᶠ[𝓝 x] g ∘ (Subtype.val : U → E) :=
-    (continuous_subtype_val.continuousAt (x := x) |>.eventually hfg).mono fun y hy ↦ hy y.2
+    (continuous_subtypeVal.continuousAt (x := x) |>.eventually hfg).mono fun y hy ↦ hy y.property
   have hmd_iff : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E') F x ↔ DifferentiableAt ℝ g (x : E) := by
     rw [← Manifold.mdifferentiableAt_subtype_val_comp_iff,
       hev_sub.mdifferentiableAt_iff, Manifold.mdifferentiableAt_comp_subtype_val_iff,

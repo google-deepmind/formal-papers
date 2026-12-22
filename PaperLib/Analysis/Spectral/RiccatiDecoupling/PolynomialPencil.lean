@@ -10,7 +10,10 @@ public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Analysis.Complex.ImplicitFunction
 import TauCeti.Analysis.Polynomial.ContinuityOfRoots.Basic
 import TauCeti.Topology.Algebra.Polynomial.Root.Multiplicity
@@ -34,8 +37,6 @@ simple roots and quadratic Taylor-remainder bounds for one-variable complex anal
 * `Polynomial.eventually_exists_root_norm_sub_lt_of_mem_roots`,
   `Polynomial.eventually_exists_root_norm_sub_lt_of_isRoot`: existence of nearby roots for every
   central root of `F x₀` under locally bounded degree.
-* `Polynomial.rootMultiplicity_eq_one_iff`: algebraic characterization
-  `p.rootMultiplicity r = 1 ↔ p.IsRoot r ∧ p.derivative.eval r ≠ 0` over any commutative ring.
 * `Polynomial.exists_analyticAt_root_of_rootMultiplicity_eq_one`: holomorphic continuation, local
   uniqueness, and local simplicity of a simple root `r₀` of an analytic polynomial family
   `G : ℂ → ℂ[X]` of locally bounded degree.
@@ -47,6 +48,11 @@ simple roots and quadratic Taylor-remainder bounds for one-variable complex anal
 * `Polynomial.degree_drop_quadratic_roots_witness`,
   `Polynomial.sq_sub_C_simple_and_coalescing_witness`: concrete degree-drop (`C t * X ^ 2 + X - 1`
   at `t = 0`) and simple-versus-coalescing (`X ^ 2 - C z` at `z = 1` versus `z = 0`) witnesses.
+
+## References
+
+* Hongguo Xu, *Invariant subspace perturbation of a matrix with Jordan blocks*, arXiv:2311.12219
+  (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -461,23 +467,6 @@ end MobiusRoots
 
 section SimpleRootBranch
 
-/-- Over any commutative ring, a root `r` of a polynomial `p` has multiplicity `1` if and only if
-`p.eval r = 0` and `p.derivative.eval r ≠ 0`. -/
-theorem rootMultiplicity_eq_one_iff {R : Type*} [CommRing R] {p : R[X]} {r : R} :
-    p.rootMultiplicity r = 1 ↔ p.IsRoot r ∧ p.derivative.eval r ≠ 0 := by
-  rcases eq_or_ne p 0 with rfl | hp
-  · simp
-  · have hpos := rootMultiplicity_pos hp (x := r)
-    have hgt := one_lt_rootMultiplicity_iff_isRoot hp (t := r)
-    rw [IsRoot.def] at hgt
-    refine ⟨fun h1 ↦ ?_, fun ⟨hroot, hderiv⟩ ↦ ?_⟩
-    · have hp1 : 0 < p.rootMultiplicity r := by omega
-      have hng : ¬ 1 < p.rootMultiplicity r := by omega
-      exact ⟨hpos.mp hp1, fun hd ↦ hng (hgt.mpr ⟨hpos.mp hp1, hd⟩)⟩
-    · have hp1 : 0 < p.rootMultiplicity r := hpos.mpr hroot
-      have hng : ¬ 1 < p.rootMultiplicity r := fun hg ↦ hderiv (hgt.mp hg).2
-      omega
-
 /-- **Holomorphic implicit-function theorem for simple polynomial roots.** Let `G : ℂ → ℂ[X]` have
 analytic coefficients up to degree `D` at `z₀`, locally bounded degree `(G z).natDegree ≤ D` near
 `z₀`, and a simple root `r₀` at `z₀` (`(G z₀).rootMultiplicity r₀ = 1`). Then there exists an
@@ -492,8 +481,10 @@ theorem exists_analyticAt_root_of_rootMultiplicity_eq_one
       (∀ᶠ z in 𝓝 z₀, (G z).IsRoot (r z)) ∧
       (∀ᶠ p in 𝓝 (z₀, r₀), (G p.1).IsRoot p.2 → p.2 = r p.1) ∧
       (∀ᶠ z in 𝓝 z₀, (G z).rootMultiplicity (r z) = 1) := by
-  obtain ⟨hr₀, hderiv⟩ := rootMultiplicity_eq_one_iff.mp hsimple
   have hne₀ : G z₀ ≠ 0 := fun h0 ↦ by simp [h0] at hsimple
+  have hr₀ : (G z₀).IsRoot r₀ := (rootMultiplicity_pos hne₀).mp (by omega)
+  have hderiv : (G z₀).derivative.eval r₀ ≠ 0 := by
+    simpa [IsRoot] using (rootMultiplicity_eq_one_iff hne₀ hr₀).mp hsimple
   set g : ℂ × ℂ → ℂ := fun p ↦ ∑ i ∈ Finset.range (D + 1), (G p.1).coeff i * p.2 ^ i
   have hg_eq : ∀ z w : ℂ, (G z).natDegree ≤ D → g (z, w) = (G z).eval w := fun z w hz ↦
     (eval_eq_sum_range' (Nat.lt_succ_of_le hz) w).symm
@@ -632,10 +623,13 @@ theorem sq_sub_C_simple_and_coalescing_witness :
       ((X ^ 2 - C (0 : ℂ) : ℂ[X]).rootMultiplicity 0 ≠ 1) ∧
       ¬ ∃ r : ℂ → ℂ, AnalyticAt ℂ r 0 ∧ ∀ᶠ z in 𝓝 0, (X ^ 2 - C z : ℂ[X]).IsRoot (r z) := by
   have hsimple1 : (X ^ 2 - C (1 : ℂ) : ℂ[X]).rootMultiplicity 1 = 1 := by
-    rw [rootMultiplicity_eq_one_iff]
-    refine ⟨?_, ?_⟩
-    · simp [IsRoot]
-    · simp
+    have hp : (X ^ 2 - C (1 : ℂ) : ℂ[X]) ≠ 0 := by
+      intro h0
+      have := congrArg (eval 0) h0
+      simp at this
+    have hr : (X ^ 2 - C (1 : ℂ) : ℂ[X]).IsRoot 1 := by simp [IsRoot]
+    rw [rootMultiplicity_eq_one_iff hp hr]
+    simp [IsRoot]
   have hG_an : ∀ i ≤ 2, AnalyticAt ℂ (fun z : ℂ ↦ (X ^ 2 - C z).coeff i) 1 := by
     intro i _
     simp only [coeff_sub, coeff_X_pow, coeff_C]

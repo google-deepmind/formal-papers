@@ -27,6 +27,11 @@ sense of Alexandrov:
   `Metric.contractibleSpace_closedBall_of_isCATKappaSpace_one`.
 - `Metric.isCATKappaSpace_real`, `Metric.not_isCATKappaSpace_zero_sphereSpace`,
   `Metric.not_isCATKappaSpace_zero_pair_real`.
+
+## References
+
+* Alexander Lytchak, Koichi Nagano, Stephan Stadler, *CAT(0) 4-manifolds are Euclidean*,
+  arXiv:2109.09438 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -194,18 +199,19 @@ theorem contractibleSpace_closedBall_of_isCATKappaSpace_one {S : Type*} [MetricS
     (hcat : IsCATKappaSpace 1 S) (v : S) {R : ℝ} (hR0 : 0 ≤ R) (hR : R ≤ Real.pi / 2) :
     ContractibleSpace ↥(closedBall v R) := by
   have hgeod : ∀ x : ↥(closedBall v R),
-      ∃ γ : ℝ → S, TauCeti.IsGeodesicSegment γ v x.1 := fun x ↦
-    hcat.2.1 v x.1 (by
+      ∃ γ : ℝ → S, TauCeti.IsGeodesicSegment γ v x.val := fun x ↦
+    hcat.2.1 v x.val (by
       rw [catKappaDiameter_of_pos one_pos, Real.sqrt_one, div_one, edist_dist]
       exact (ENNReal.ofReal_lt_ofReal_iff Real.pi_pos).mpr
-        ((mem_closedBall'.mp x.2).trans_lt (by linarith [Real.pi_pos])))
+        ((mem_closedBall'.mp x.property).trans_lt (by linarith [Real.pi_pos])))
   choose γ hγ using hgeod
   have hmem : ∀ (x : ↥(closedBall v R)) (t : unitInterval),
       γ x (1 - (t : ℝ)) ∈ closedBall v R := fun x t ↦ by
     rw [mem_closedBall']
-    have hu : (1 - (t : ℝ)) ∈ Icc (0 : ℝ) 1 := ⟨sub_nonneg.mpr t.2.2, sub_le_self 1 t.2.1⟩
+    have hu : (1 - (t : ℝ)) ∈ Icc (0 : ℝ) 1 :=
+        ⟨sub_nonneg.mpr t.property.2, sub_le_self 1 t.property.1⟩
     rw [(hγ x).dist_source_apply hu]
-    exact (mul_le_of_le_one_left dist_nonneg hu.2).trans (mem_closedBall'.mp x.2)
+    exact (mul_le_of_le_one_left dist_nonneg hu.2).trans (mem_closedBall'.mp x.property)
   let H : ↥(closedBall v R) × unitInterval → ↥(closedBall v R) :=
     fun p ↦ ⟨γ p.1 (1 - (p.2 : ℝ)), hmem p.1 p.2⟩
   have hH_cont : Continuous H := by
@@ -217,17 +223,17 @@ theorem contractibleSpace_closedBall_of_isCATKappaSpace_one {S : Type*} [MetricS
     have hε' : 0 < ε' := lt_min (half_pos hε) (half_pos Real.pi_pos)
     have hε'_le_pi : ε' ≤ Real.pi := (min_le_right _ _).trans (by linarith [Real.pi_pos])
     set u₀ : ℝ := 1 - (t₀ : ℝ)
-    have hu₀ : u₀ ∈ Icc (0 : ℝ) 1 := ⟨sub_nonneg.mpr t₀.2.2, sub_le_self 1 t₀.2.1⟩
+    have hu₀ : u₀ ∈ Icc (0 : ℝ) 1 := ⟨sub_nonneg.mpr t₀.property.2, sub_le_self 1 t₀.property.1⟩
     have hspatial : ∃ δ₁ > 0, ∀ y : ↥(closedBall v R),
         dist x₀ y < δ₁ → dist (γ y u₀) (γ x₀ u₀) < ε' := by
-      by_cases hxv : x₀.1 = v
+      by_cases hxv : x₀.val = v
       · refine ⟨ε', hε', fun y hy ↦ ?_⟩
         have hgx : γ x₀ u₀ = v := by
           rw [← dist_eq_zero, dist_comm, (hγ x₀).dist_source_apply hu₀, hxv, dist_self, mul_zero]
         rw [hgx, dist_comm, (hγ y).dist_source_apply hu₀]
         calc
-          u₀ * dist v y.1 ≤ dist v y.1 := mul_le_of_le_one_left dist_nonneg hu₀.2
-          _ = dist x₀ y := by change dist v y.1 = dist x₀.1 y.1; rw [hxv]
+          u₀ * dist v y.val ≤ dist v y.val := mul_le_of_le_one_left dist_nonneg hu₀.2
+          _ = dist x₀ y := by change dist v y.val = dist x₀.val y.val; rw [hxv]
           _ < ε' := hy
       · by_cases hu0 : u₀ = 0
         · refine ⟨1, one_pos, fun y _ ↦ ?_⟩
@@ -235,17 +241,17 @@ theorem contractibleSpace_closedBall_of_isCATKappaSpace_one {S : Type*} [MetricS
           have hgy : γ y u₀ = v := by rw [hu0, (hγ y).source]
           simpa [hgx, hgy] using hε'
         · have hu0_pos : 0 < u₀ := lt_of_le_of_ne hu₀.1 (Ne.symm hu0)
-          have ha_pos : 0 < dist v x₀.1 := dist_pos.mpr (Ne.symm hxv)
-          have ha_le : dist v x₀.1 ≤ Real.pi / 2 := (mem_closedBall'.mp x₀.2).trans hR
-          have ha_lt_pi : dist v x₀.1 < Real.pi := ha_le.trans_lt (by linarith [Real.pi_pos])
-          have hsa_pos : 0 < Real.sin (dist v x₀.1) :=
+          have ha_pos : 0 < dist v x₀.val := dist_pos.mpr (Ne.symm hxv)
+          have ha_le : dist v x₀.val ≤ Real.pi / 2 := (mem_closedBall'.mp x₀.property).trans hR
+          have ha_lt_pi : dist v x₀.val < Real.pi := ha_le.trans_lt (by linarith [Real.pi_pos])
+          have hsa_pos : 0 < Real.sin (dist v x₀.val) :=
             Real.sin_pos_of_pos_of_lt_pi ha_pos ha_lt_pi
           let g : ℝ × ℝ → ℝ := fun bc ↦
-            Real.cos (u₀ * dist v x₀.1) * Real.cos (u₀ * bc.1) +
-              Real.sin (u₀ * dist v x₀.1) * Real.sin (u₀ * bc.1) *
-                ((Real.cos bc.2 - Real.cos (dist v x₀.1) * Real.cos bc.1) /
-                  (Real.sin (dist v x₀.1) * Real.sin bc.1))
-          have hg_lim : ContinuousAt g (dist v x₀.1, 0) := by
+            Real.cos (u₀ * dist v x₀.val) * Real.cos (u₀ * bc.1) +
+              Real.sin (u₀ * dist v x₀.val) * Real.sin (u₀ * bc.1) *
+                ((Real.cos bc.2 - Real.cos (dist v x₀.val) * Real.cos bc.1) /
+                  (Real.sin (dist v x₀.val) * Real.sin bc.1))
+          have hg_lim : ContinuousAt g (dist v x₀.val, 0) := by
             refine ((continuousAt_const.mul (Real.continuous_cos.continuousAt.comp
               (continuousAt_const.mul continuousAt_fst))).add
               ((continuousAt_const.mul (Real.continuous_sin.continuousAt.comp
@@ -255,50 +261,52 @@ theorem contractibleSpace_closedBall_of_isCATKappaSpace_one {S : Type*} [MetricS
                     continuousAt_fst))).div
                   (continuousAt_const.mul (Real.continuous_sin.continuousAt.comp
                     continuousAt_fst)) (mul_ne_zero hsa_pos.ne' hsa_pos.ne'))))
-          have hg_val : g (dist v x₀.1, 0) = 1 := by
+          have hg_val : g (dist v x₀.val, 0) = 1 := by
             simp only [g, Real.cos_zero, ← sq]
-            have h1 : 1 - Real.cos (dist v x₀.1) ^ 2 = Real.sin (dist v x₀.1) ^ 2 := by
-              linarith [Real.sin_sq_add_cos_sq (dist v x₀.1)]
+            have h1 : 1 - Real.cos (dist v x₀.val) ^ 2 = Real.sin (dist v x₀.val) ^ 2 := by
+              linarith [Real.sin_sq_add_cos_sq (dist v x₀.val)]
             rw [h1, div_self (sq_pos_of_pos hsa_pos).ne', mul_one]
-            linarith [Real.sin_sq_add_cos_sq (u₀ * dist v x₀.1)]
+            linarith [Real.sin_sq_add_cos_sq (u₀ * dist v x₀.val)]
           have hcos_lt : Real.cos ε' < 1 := by
             rw [← Real.cos_zero]
             exact Real.strictAntiOn_cos ⟨le_rfl, Real.pi_pos.le⟩ ⟨hε'.le, hε'_le_pi⟩ hε'
-          have hnhds : g ⁻¹' Ioi (Real.cos ε') ∈ 𝓝 (dist v x₀.1, 0) :=
+          have hnhds : g ⁻¹' Ioi (Real.cos ε') ∈ 𝓝 (dist v x₀.val, 0) :=
             hg_lim.preimage_mem_nhds (by rw [hg_val]; exact Ioi_mem_nhds hcos_lt)
           rw [Metric.mem_nhds_iff] at hnhds
           obtain ⟨δ₀, hδ₀, hball_g⟩ := hnhds
-          refine ⟨min δ₀ (min (dist v x₀.1 / 2) (Real.pi / 2)),
+          refine ⟨min δ₀ (min (dist v x₀.val / 2) (Real.pi / 2)),
             lt_min hδ₀ (lt_min (half_pos ha_pos) (half_pos Real.pi_pos)), fun y hy ↦ ?_⟩
           have hy_δ₀ : dist x₀ y < δ₀ := hy.trans_le (min_le_left _ _)
-          have hy_a2 : dist x₀ y < dist v x₀.1 / 2 :=
+          have hy_a2 : dist x₀ y < dist v x₀.val / 2 :=
             hy.trans_le ((min_le_right _ _).trans (min_le_left _ _))
           have hy_pi2 : dist x₀ y < Real.pi / 2 :=
             hy.trans_le ((min_le_right _ _).trans (min_le_right _ _))
-          have hy_ne : y.1 ≠ v := fun h ↦ by
-            have heq : dist x₀ y = dist v x₀.1 := by
-              change dist x₀.1 y.1 = dist v x₀.1; rw [h, dist_comm]
+          have hy_ne : y.val ≠ v := fun h ↦ by
+            have heq : dist x₀ y = dist v x₀.val := by
+              change dist x₀.val y.val = dist v x₀.val; rw [h, dist_comm]
             linarith
-          have hb_le : dist v y.1 ≤ Real.pi / 2 := (mem_closedBall'.mp y.2).trans hR
-          have hb_lt_pi : dist v y.1 < Real.pi := hb_le.trans_lt (by linarith [Real.pi_pos])
-          have hperim : edist v x₀.1 + edist v y.1 + edist x₀.1 y.1 < 2 * catKappaDiameter 1 := by
+          have hb_le : dist v y.val ≤ Real.pi / 2 := (mem_closedBall'.mp y.property).trans hR
+          have hb_lt_pi : dist v y.val < Real.pi := hb_le.trans_lt (by linarith [Real.pi_pos])
+          have hperim : edist v x₀.val + edist v y.val +
+              edist x₀.val y.val < 2 * catKappaDiameter 1 := by
             rw [catKappaDiameter_of_pos one_pos, Real.sqrt_one, div_one, edist_dist, edist_dist,
               edist_dist, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two,
               ← ENNReal.ofReal_add dist_nonneg dist_nonneg,
               ← ENNReal.ofReal_add (add_nonneg dist_nonneg dist_nonneg) dist_nonneg]
             exact (ENNReal.ofReal_lt_ofReal_iff (by positivity)).mpr
-              (by change dist v x₀.1 + dist v y.1 + dist x₀ y < 2 * Real.pi; linarith)
-          have hang := hcat.2.2 v x₀.1 y.1 (γ x₀) (γ y) hxv hy_ne (hγ x₀) (hγ y) hperim
+              (by change dist v x₀.val + dist v y.val + dist x₀ y < 2 * Real.pi; linarith)
+          have hang := hcat.2.2 v x₀.val y.val (γ x₀) (γ y) hxv hy_ne (hγ x₀) (hγ y) hperim
             u₀ ⟨hu0_pos, hu₀.2⟩ u₀ ⟨hu0_pos, hu₀.2⟩
-          have hg_in : Real.cos ε' < g (dist v y.1, dist x₀ y) := by
+          have hg_in : Real.cos ε' < g (dist v y.val, dist x₀ y) := by
             apply hball_g
             rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq, Real.dist_eq, sub_zero,
               abs_of_nonneg dist_nonneg]
-            have hy_δ₀' : dist y.1 x₀.1 < δ₀ := by simpa [Subtype.dist_eq, dist_comm] using hy_δ₀
-            have habs : |dist v y.1 - dist v x₀.1| < δ₀ := by
-              simpa [dist_comm] using (abs_dist_sub_le y.1 x₀.1 v).trans_lt hy_δ₀'
+            have hy_δ₀' : dist y.val x₀.val < δ₀ := by
+                simpa [Subtype.dist_eq, dist_comm] using hy_δ₀
+            have habs : |dist v y.val - dist v x₀.val| < δ₀ := by
+              simpa [dist_comm] using (abs_dist_sub_le y.val x₀.val v).trans_lt hy_δ₀'
             exact ⟨habs, hy_δ₀⟩
-          have hcos_ge : g (dist v y.1, dist x₀ y) ≤ Real.cos (dist (γ x₀ u₀) (γ y u₀)) := by
+          have hcos_ge : g (dist v y.val, dist x₀ y) ≤ Real.cos (dist (γ x₀ u₀) (γ y u₀)) := by
             have hu_x : dist v (γ x₀ u₀) < Real.pi / Real.sqrt 1 := by
               rw [Real.sqrt_one, div_one, (hγ x₀).dist_source_apply hu₀]
               exact (mul_le_of_le_one_left dist_nonneg hu₀.2).trans_lt ha_lt_pi
@@ -312,33 +320,33 @@ theorem contractibleSpace_closedBall_of_isCATKappaSpace_one {S : Type*} [MetricS
               have htri := dist_triangle (γ x₀ u₀) v (γ y u₀)
               rw [dist_comm (γ x₀ u₀) v, (hγ x₀).dist_source_apply hu₀,
                 (hγ y).dist_source_apply hu₀] at htri
-              nlinarith [hu₀.2, dist_nonneg (x := v) (y := x₀.1),
-                dist_nonneg (x := v) (y := y.1)]
+              nlinarith [hu₀.2, dist_nonneg (x := v) (y := x₀.val),
+                dist_nonneg (x := v) (y := y.val)]
             have hlaw := cos_mul_dist_eq_of_comparisonAngleK one_pos hu_x hu_y hu_perim
             rw [Real.sqrt_one, one_mul, one_mul, one_mul, (hγ x₀).dist_source_apply hu₀,
               (hγ y).dist_source_apply hu₀] at hlaw
             have hperi_xy :
-                dist v x₀.1 + dist v y.1 + dist x₀.1 y.1 ≤ 2 * Real.pi / Real.sqrt 1 := by
+                dist v x₀.val + dist v y.val + dist x₀.val y.val ≤ 2 * Real.pi / Real.sqrt 1 := by
               rw [mul_div_assoc]; exact (perimeter_real_lt_of_edist_lt one_pos hperim).le
-            have hcos_ang : comparisonCosK 1 v x₀.1 y.1 ≤
+            have hcos_ang : comparisonCosK 1 v x₀.val y.val ≤
                 Real.cos (comparisonAngleK 1 v (γ x₀ u₀) (γ y u₀)) := by
               rw [← cos_comparisonAngleK_of_pos (by rwa [Real.sqrt_one, div_one])
                 (by rwa [Real.sqrt_one, div_one]) hperi_xy]
               exact Real.strictAntiOn_cos.antitoneOn
                 ⟨comparisonAngleK_nonneg _ _ _ _, comparisonAngleK_le_pi _ _ _ _⟩
                 ⟨comparisonAngleK_nonneg _ _ _ _, comparisonAngleK_le_pi _ _ _ _⟩ hang
-            have hcmp_eq : comparisonCosK 1 v x₀.1 y.1 =
-                (Real.cos (dist x₀ y) - Real.cos (dist v x₀.1) * Real.cos (dist v y.1)) /
-                  (Real.sin (dist v x₀.1) * Real.sin (dist v y.1)) := by
+            have hcmp_eq : comparisonCosK 1 v x₀.val y.val =
+                (Real.cos (dist x₀ y) - Real.cos (dist v x₀.val) * Real.cos (dist v y.val)) /
+                  (Real.sin (dist v x₀.val) * Real.sin (dist v y.val)) := by
               rw [comparisonCosK_def]
               simp only [show ¬(1 : ℝ) < 0 by norm_num, one_ne_zero, ↓reduceIte,
                 Real.sqrt_one, one_mul]
               rfl
             rw [hlaw]; dsimp only [g]; rw [← hcmp_eq]
-            have hsin_x : 0 ≤ Real.sin (u₀ * dist v x₀.1) :=
+            have hsin_x : 0 ≤ Real.sin (u₀ * dist v x₀.val) :=
               (Real.sin_pos_of_pos_of_lt_pi (mul_pos hu0_pos ha_pos)
                 (by nlinarith [hu₀.2])).le
-            have hsin_y : 0 ≤ Real.sin (u₀ * dist v y.1) :=
+            have hsin_y : 0 ≤ Real.sin (u₀ * dist v y.val) :=
               (Real.sin_pos_of_pos_of_lt_pi (mul_pos hu0_pos (dist_pos.mpr (Ne.symm hy_ne)))
                 (by nlinarith [hu₀.2])).le
             nlinarith [mul_nonneg hsin_x hsin_y]
@@ -346,7 +354,7 @@ theorem contractibleSpace_closedBall_of_isCATKappaSpace_one {S : Type*} [MetricS
             have htri := dist_triangle (γ x₀ u₀) v (γ y u₀)
             rw [dist_comm (γ x₀ u₀) v, (hγ x₀).dist_source_apply hu₀,
               (hγ y).dist_source_apply hu₀] at htri
-            nlinarith [hu₀.2, dist_nonneg (x := v) (y := x₀.1), dist_nonneg (x := v) (y := y.1)]
+            nlinarith [hu₀.2, dist_nonneg (x := v) (y := x₀.val), dist_nonneg (x := v) (y := y.val)]
           by_contra! hge
           rw [dist_comm] at hge
           have hcos_bad := Real.strictAntiOn_cos.antitoneOn
@@ -357,13 +365,13 @@ theorem contractibleSpace_closedBall_of_isCATKappaSpace_one {S : Type*} [MetricS
     rintro ⟨y, s⟩ hy
     rw [Prod.dist_eq, max_lt_iff] at hy
     have h1 : dist (γ y (1 - (s : ℝ))) (γ y u₀) < ε' := by
-      rw [(hγ y).dist_eq _ ⟨sub_nonneg.mpr s.2.2, sub_le_self 1 s.2.1⟩ _ hu₀]
+      rw [(hγ y).dist_eq _ ⟨sub_nonneg.mpr s.property.2, sub_le_self 1 s.property.1⟩ _ hu₀]
       have hst : |(1 - (s : ℝ)) - u₀| = dist s t₀ := by
         rw [Subtype.dist_eq, Real.dist_eq, abs_sub_comm]; congr 1; ring
       rw [hst]
       calc
-        dist s t₀ * dist v y.1 ≤ dist s t₀ * R :=
-          mul_le_mul_of_nonneg_left (mem_closedBall'.mp y.2) dist_nonneg
+        dist s t₀ * dist v y.val ≤ dist s t₀ * R :=
+          mul_le_mul_of_nonneg_left (mem_closedBall'.mp y.property) dist_nonneg
         _ < (ε' / (R + 1)) * (R + 1) := by
           gcongr
           · exact hy.2.trans_le (min_le_right _ _)
@@ -381,7 +389,7 @@ theorem contractibleSpace_closedBall_of_isCATKappaSpace_one {S : Type*} [MetricS
     toFun := fun p ↦ H (p.2, p.1)
     continuous_toFun := hH_cont.comp (continuous_snd.prodMk continuous_fst)
     map_zero_left := fun x ↦ by
-      ext; change γ x (1 - 0) = x.1; rw [sub_zero, (hγ x).target]
+      ext; change γ x (1 - 0) = x.val; rw [sub_zero, (hγ x).target]
     map_one_left := fun x ↦ by
       ext; change γ x (1 - 1) = v; rw [sub_self, (hγ x).source] }⟩⟩
 
@@ -528,7 +536,7 @@ theorem not_isCATKappaSpace_zero_pair_real : ¬ IsCATKappaSpace 0 ↥({(0 : ℝ)
     hγ.dist_source_apply ⟨by norm_num, by norm_num⟩
   have h01 : dist p0 p1 = 1 := by simp [p0, p1, Subtype.dist_eq, Real.dist_eq]
   rw [h01, mul_one, Subtype.dist_eq, Real.dist_eq] at h1
-  rcases (γ (1 / 2)).2 with hval | hval
+  rcases (γ (1 / 2)).property with hval | hval
   · rw [hval] at h1; norm_num [p0] at h1
   · rw [mem_singleton_iff] at hval; rw [hval] at h1; norm_num [p0] at h1
 

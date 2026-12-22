@@ -58,6 +58,8 @@ the Fibonacci partition summatory function $A(H) = \sum_{n=0}^{H} R(n)$:
 * A. Knopfmacher, R. F. Tichy, S. Wagner, and V. Ziegler, *Graphs, partitions and Fibonacci
   numbers*, Discrete Applied Mathematics **155** (2007), no. 10, 1175–1187,
   `doi:10.1016/j.dam.2006.10.010`.
+* Sam Chow, Owen Jones, *On short averages of the Fibonacci partition function*,
+  arXiv:2610.39817 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

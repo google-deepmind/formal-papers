@@ -37,6 +37,11 @@ Laplace transforms of unique positive Borel measures on $\mathbb{R}$.
   `tfae_isExponentiallyConvexOnIoi`: Widder's representation theorem and
   equivalence between discrete exponential convexity, continuous/smooth Hankel form positivity,
   and bilateral Laplace representation on $(0, \infty)$.
+
+## References
+
+* João Fontinha, Jorge Buescu, Jaouen Ramalho, *Laplace measure transitions and ghosts for
+  meromorphic functions*, arXiv:2604.04162 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -433,7 +438,7 @@ theorem exists_dyadic_bilateralLaplace_measure {g : ℝ → ℝ}
         calc -(((m + 2 : ℕ) : ℝ) * (1 / 2 : ℝ) ^ n) * (-((2 : ℝ) ^ n) * Real.log u)
           _ = ((m + 2 : ℕ) : ℝ) * ((1 / 2 : ℝ) ^ n * (2 : ℝ) ^ n) * Real.log u := by ring
           _ = ((m + 2 : ℕ) : ℝ) * Real.log u := by rw [h2, mul_one]
-      rw [harg, Real.exp_nat_mul, Real.exp_log hu, pow_succ', ← mul_assoc,
+      rw [harg, Real.exp_natCast_mul, Real.exp_log hu, pow_succ', ← mul_assoc,
         inv_mul_cancel₀ hu.ne', one_mul]
     have hint_τ : Integrable (fun u : ℝ ↦ Real.exp (-(((m + 2 : ℕ) : ℝ) * δ) * Φ u)) τ := by
       rw [integrable_withDensity_iff_integrable_smul' hw_meas

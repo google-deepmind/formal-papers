@@ -73,6 +73,11 @@ full-column-rank Jacobians to arbitrary (possibly rank-deficient) Jacobian matri
 ## Source notes
 
 None.
+
+## References
+
+* Shaojun Dong, Fengyu Le, Meng Zhang, Si-Jing Tao, Chao Wang, et al., *Generalization to the
+  Natural Gradient Descent*, arXiv:2210.02764 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -471,7 +476,7 @@ private lemma range_sqrtMulLin_eq (J : Matrix (Fin n) (Fin m) ℝ)
     LinearMap.range (sqrtMulLin J G_Y) = sqrtRangeSubspace J G_Y := by
   ext y
   simp only [sqrtMulLin, sqrtRangeSubspace, LinearMap.mem_range, Submodule.mem_map,
-    LinearMap.comp_apply, LinearEquiv.coe_coe]
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   constructor
   · rintro ⟨x, rfl⟩
     exact ⟨(CFC.sqrt G_Y * J) *ᵥ x.ofLp, ⟨x.ofLp, rfl⟩, rfl⟩
@@ -481,18 +486,19 @@ private lemma range_sqrtMulLin_eq (J : Matrix (Fin n) (Fin m) ℝ)
 private def sqrtMulRes (J : Matrix (Fin n) (Fin m) ℝ) (G_Y : Matrix (Fin n) (Fin n) ℝ) :
     (LinearMap.ker (sqrtMulLin J G_Y))ᗮ →ₗ[ℝ] LinearMap.range (sqrtMulLin J G_Y) :=
   LinearMap.codRestrict (LinearMap.range (sqrtMulLin J G_Y))
-    ((sqrtMulLin J G_Y).domRestrict (LinearMap.ker (sqrtMulLin J G_Y))ᗮ) fun u ↦ ⟨u.1, rfl⟩
+    ((sqrtMulLin J G_Y).domRestrict (LinearMap.ker (sqrtMulLin J G_Y))ᗮ) fun u ↦ ⟨u.val, rfl⟩
 
 private lemma bijective_sqrtMulRes (J : Matrix (Fin n) (Fin m) ℝ)
     (G_Y : Matrix (Fin n) (Fin n) ℝ) :
     Function.Bijective (sqrtMulRes J G_Y) := by
   let T := sqrtMulLin J G_Y
   refine ⟨fun u v huv ↦ ?_, fun ⟨y, x, hx⟩ ↦ ?_⟩
-  · have hker : u.1 - v.1 ∈ LinearMap.ker T := by
+  · have hker : u.val - v.val ∈ LinearMap.ker T := by
       rw [LinearMap.mem_ker, map_sub, sub_eq_zero]
       exact congrArg Subtype.val huv
-    have horth : u.1 - v.1 ∈ (LinearMap.ker T)ᗮ := (LinearMap.ker T)ᗮ.sub_mem u.2 v.2
-    have hzero : u.1 - v.1 ∈ LinearMap.ker T ⊓ (LinearMap.ker T)ᗮ := ⟨hker, horth⟩
+    have horth : u.val - v.val ∈ (LinearMap.ker T)ᗮ :=
+        (LinearMap.ker T)ᗮ.sub_mem u.property v.property
+    have hzero : u.val - v.val ∈ LinearMap.ker T ⊓ (LinearMap.ker T)ᗮ := ⟨hker, horth⟩
     rw [Submodule.inf_orthogonal_eq_bot, Submodule.mem_bot] at hzero
     exact Subtype.ext (sub_eq_zero.1 hzero)
   · rcases Submodule.exists_add_mem_mem_orthogonal (K := LinearMap.ker T) x with
@@ -513,8 +519,8 @@ def pinvPullbackNgdDir (J : Matrix (Fin n) (Fin m) ℝ) (G_Y : Matrix (Fin n) (F
   let b := WithLp.toLp 2 (-(CFC.sqrt G_Y *ᵥ (G_Y⁻¹ *ᵥ g_Lbar)))
   (Function.invFun
     (LinearMap.codRestrict (LinearMap.range T) (T.domRestrict (LinearMap.ker T)ᗮ)
-      fun u ↦ ⟨u.1, rfl⟩)
-    ((LinearMap.range T).orthogonalProjectionOnto b)).1.ofLp
+      fun u ↦ ⟨u.val, rfl⟩)
+    ((LinearMap.range T).orthogonalProjectionOnto b)).val.ofLp
 
 /-- Definitional unfolding of `pinvPullbackNgdDir`. -/
 theorem pinvPullbackNgdDir_def (J : Matrix (Fin n) (Fin m) ℝ) (G_Y : Matrix (Fin n) (Fin n) ℝ)
@@ -526,8 +532,8 @@ theorem pinvPullbackNgdDir_def (J : Matrix (Fin n) (Fin m) ℝ) (G_Y : Matrix (F
       let b := WithLp.toLp 2 (-(CFC.sqrt G_Y *ᵥ (G_Y⁻¹ *ᵥ g_Lbar)))
       (Function.invFun
         (LinearMap.codRestrict (LinearMap.range T) (T.domRestrict (LinearMap.ker T)ᗮ)
-          fun u ↦ ⟨u.1, rfl⟩)
-        ((LinearMap.range T).orthogonalProjectionOnto b)).1.ofLp := by
+          fun u ↦ ⟨u.val, rfl⟩)
+        ((LinearMap.range T).orthogonalProjectionOnto b)).val.ofLp := by
   rw [pinvPullbackNgdDir]
 
 private lemma pinvPullbackNgdDir_eq_symm (J : Matrix (Fin n) (Fin m) ℝ)
@@ -535,7 +541,7 @@ private lemma pinvPullbackNgdDir_eq_symm (J : Matrix (Fin n) (Fin m) ℝ)
     let b := WithLp.toLp 2 (-(CFC.sqrt G_Y *ᵥ (G_Y⁻¹ *ᵥ g_Lbar)))
     pinvPullbackNgdDir J G_Y g_Lbar =
       ((LinearEquiv.ofBijective (sqrtMulRes J G_Y) (bijective_sqrtMulRes J G_Y)).symm
-        ((LinearMap.range (sqrtMulLin J G_Y)).orthogonalProjectionOnto b)).1.ofLp := by
+        ((LinearMap.range (sqrtMulLin J G_Y)).orthogonalProjectionOnto b)).val.ofLp := by
   intro b
   let e := LinearEquiv.ofBijective (sqrtMulRes J G_Y) (bijective_sqrtMulRes J G_Y)
   let y := (LinearMap.range (sqrtMulLin J G_Y)).orthogonalProjectionOnto b
@@ -544,7 +550,7 @@ private lemma pinvPullbackNgdDir_eq_symm (J : Matrix (Fin n) (Fin m) ℝ)
     change sqrtMulRes J G_Y (Function.invFun (sqrtMulRes J G_Y) y) = e (e.symm y)
     rw [e.apply_symm_apply]
     exact Function.invFun_eq ⟨e.symm y, e.apply_symm_apply y⟩
-  change (Function.invFun (sqrtMulRes J G_Y) y).1.ofLp = (e.symm y).1.ofLp
+  change (Function.invFun (sqrtMulRes J G_Y) y).val.ofLp = (e.symm y).val.ofLp
   rw [hinv]
 
 /-- For zero reference gradient `g_Lbar = 0`, `pinvPullbackNgdDir J G_Y 0 = 0`. -/
@@ -568,7 +574,8 @@ theorem pinvPullbackNgdDir_orth_ker (J : Matrix (Fin n) (Fin m) ℝ)
     rw [LinearMap.mem_ker] at hv ⊢
     change (WithLp.linearEquiv 2 ℝ (Fin n → ℝ)).symm ((CFC.sqrt G_Y * J).mulVecLin v) = 0
     rw [hv, map_zero]
-  have hinner := (Submodule.mem_orthogonal (LinearMap.ker (sqrtMulLin J G_Y)) u.1).1 u.2 _ hv_ker
+  have hinner := (Submodule.mem_orthogonal (LinearMap.ker
+      (sqrtMulLin J G_Y)) u.val).1 u.property _ hv_ker
   rw [inner_toLp_toLp] at hinner
   exact hinner
 
@@ -582,9 +589,9 @@ private lemma sqrt_mul_J_mulVec_pinvPullbackNgdDir (J : Matrix (Fin n) (Fin m) �
   let e := LinearEquiv.ofBijective (sqrtMulRes J G_Y) (bijective_sqrtMulRes J G_Y)
   have happly := congrArg Subtype.val
     (e.apply_symm_apply ((LinearMap.range T).orthogonalProjectionOnto b))
-  have hlhs : (e (e.symm ((LinearMap.range T).orthogonalProjectionOnto b))).1 =
+  have hlhs : (e (e.symm ((LinearMap.range T).orthogonalProjectionOnto b))).val =
       WithLp.toLp 2 ((CFC.sqrt G_Y * J) *ᵥ
-        (e.symm ((LinearMap.range T).orthogonalProjectionOnto b)).1.ofLp) := rfl
+        (e.symm ((LinearMap.range T).orthogonalProjectionOnto b)).val.ofLp) := rfl
   rw [hlhs, Submodule.coe_orthogonalProjectionOnto_apply] at happly
   have hrange_eq : LinearMap.range T = sqrtRangeSubspace J G_Y := range_sqrtMulLin_eq J G_Y
   have hproj_eq : (LinearMap.range T).starProjection b =

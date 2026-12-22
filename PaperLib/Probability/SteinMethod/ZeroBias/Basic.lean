@@ -3,7 +3,9 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Real
 
 import PaperLib.Probability.SteinMethod.NormalEquation.Characterization
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 
 /-!
 # The Zero-Bias Transformation: Definitions, Moments, Fixed Points, and Equivariance

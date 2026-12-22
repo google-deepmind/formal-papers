@@ -41,7 +41,7 @@ private abbrev Der (K : Type*) [Field K] (ℓ : ℕ) := Derivation K (Poly K ℓ
 private abbrev RegForm (K : Type*) [Field K] (ℓ p : ℕ) :=
   AlternatingMap (Poly K ℓ) (Fin ℓ → Poly K ℓ) (Poly K ℓ) (Fin p)
 private abbrev SubsetIdx (ℓ p : ℕ) := {s : Finset (Fin ℓ) // s.card = p}
-private def ordIso {ℓ p : ℕ} (I : SubsetIdx ℓ p) := I.1.orderIsoOfFin I.2
+private def ordIso {ℓ p : ℕ} (I : SubsetIdx ℓ p) := I.val.orderIsoOfFin I.property
 /-! ### 1. Alternating forms, exact sequences, and Hilbert-series algebra -/
 section Helpers
 variable {K : Type*} [Field K] {ℓ p : ℕ}
@@ -49,36 +49,37 @@ private lemma regForm_sum_apply {ι : Type*} (s : Finset ι) (f : ι → RegForm
     (∑ i ∈ s, f i) v = ∑ i ∈ s, f i v :=
   s.cons_induction (by simp) fun _ _ _ ih ↦ by rw [sum_cons, sum_cons, add_apply, ih]
 private noncomputable def stdTuple (I : SubsetIdx ℓ p) : Fin p → Fin ℓ → Poly K ℓ :=
-  fun r ↦ Pi.single (ordIso I r).1 1
+  fun r ↦ Pi.single (ordIso I r).val 1
 private noncomputable def basisForm (I : SubsetIdx ℓ p) : RegForm K ℓ p :=
   Matrix.detRowAlternating.compLinearMap
-    { toFun := fun u r ↦ u (ordIso I r).1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+    { toFun := fun u r ↦ u (ordIso I r).val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
 private lemma basisForm_stdTuple_self (I : SubsetIdx ℓ p) : basisForm (K := K) I (stdTuple I) = 1 :=
   (congrArg Matrix.det (Matrix.ext fun r s ↦ by
     by_cases h : r = s <;> simp [Matrix.one_apply, stdTuple, h, Ne.symm])).trans Matrix.det_one
 private lemma basisForm_stdTuple_ne {I J : SubsetIdx ℓ p} (h : J ≠ I) :
     basisForm (K := K) I (stdTuple J) = 0 := by
-  obtain ⟨j₀, hj₀J, hj₀I⟩ : ∃ j₀ ∈ J.1, j₀ ∉ I.1 := by_contra fun hall ↦ by
-    push Not at hall; exact h (Subtype.ext (eq_of_subset_of_card_le hall (by rw [I.2, J.2])))
+  obtain ⟨j₀, hj₀J, hj₀I⟩ : ∃ j₀ ∈ J.val, j₀ ∉ I.val := by_contra fun hall ↦ by
+    push Not at hall
+    exact h (Subtype.ext (eq_of_subset_of_card_le hall (by rw [I.property, J.property])))
   let r₀ := (ordIso J).symm ⟨j₀, hj₀J⟩
-  have hJr : (ordIso J r₀).1 = j₀ := congrArg Subtype.val ((ordIso J).apply_symm_apply ⟨j₀, hj₀J⟩)
+  have hJr : (ordIso J r₀).val = j₀ := congrArg Subtype.val ((ordIso J).apply_symm_apply ⟨j₀, hj₀J⟩)
   refine Matrix.det_eq_zero_of_row_eq_zero r₀ fun s ↦ Pi.single_eq_of_ne (fun heq ↦ ?_) _
-  exact hj₀I (hJr ▸ heq ▸ (ordIso I s).2)
+  exact hj₀I (hJr ▸ heq ▸ (ordIso I s).property)
 private lemma regForm_eq_of_eval_saitoCols {θ : Fin ℓ → Der K ℓ} (hdet : (saitoMatrix θ).det ≠ 0)
-    {η₁ η₂ : RegForm K ℓ p} (heq : ∀ I : SubsetIdx ℓ p, η₁ (fun r i ↦ θ (ordIso I r).1 (X i)) =
-      η₂ (fun r i ↦ θ (ordIso I r).1 (X i))) : η₁ = η₂ := by
+    {η₁ η₂ : RegForm K ℓ p} (heq : ∀ I : SubsetIdx ℓ p, η₁ (fun r i ↦ θ (ordIso I r).val (X i)) =
+      η₂ (fun r i ↦ θ (ordIso I r).val (X i))) : η₁ = η₂ := by
   have hall (f : Fin p → Fin ℓ) : η₁ (fun r i ↦ θ (f r) (X i)) = η₂ (fun r i ↦ θ (f r) (X i)) := by
     by_cases hinj : Function.Injective f
     · let J := univ.image f; have hJ : J.card = p := by rw [card_image_of_injective _ hinj]; simp
       let eJ := J.orderIsoOfFin hJ
       let g : Fin p → Fin p := fun r ↦ eJ.symm ⟨f r, mem_image_of_mem f (mem_univ r)⟩
       have hg : Function.Bijective g := ⟨fun _ _ h ↦ hinj (congrArg Subtype.val (eJ.symm.injective
-        h)), fun s ↦ let ⟨r, _, hr⟩ := mem_image.mp (eJ s).2
+        h)), fun s ↦ let ⟨r, _, hr⟩ := mem_image.mp (eJ s).property
           ⟨r, eJ.injective (Subtype.ext (by simpa [g] using hr))⟩⟩
       let σ := (Equiv.ofBijective g hg).symm
-      have hc : (fun r i ↦ θ (f r) (X i)) ∘ σ = fun r i ↦ θ (eJ r).1 (X i) := funext fun r ↦ funext
-        fun i ↦ congrArg (fun k ↦ θ k (X i)) (by
-          simpa [g] using congrArg (fun k ↦ (eJ k).1) (Equiv.ofBijective_apply_symm_apply g hg r))
+      have hc : (fun r i ↦ θ (f r) (X i)) ∘ σ = fun r i ↦ θ (eJ r).val (X i) := funext fun r ↦
+        funext fun i ↦ congrArg (fun k ↦ θ k (X i)) (by
+          simpa [g] using congrArg (fun k ↦ (eJ k).val) (Equiv.ofBijective_apply_symm_apply g hg r))
       have hs := ((hc ▸ η₁.map_perm (fun r i ↦ θ (f r) (X i)) σ).symm.trans (heq ⟨J, hJ⟩)).trans
         (hc ▸ η₂.map_perm (fun r i ↦ θ (f r) (X i)) σ)
       rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> rw [h] at hs <;>
@@ -108,7 +109,7 @@ private lemma regForm_ext_stdTuple {η₁ η₂ : RegForm K ℓ p}
   have h1 : saitoMatrix (fun j : Fin ℓ ↦ pderiv (R := K) j) = 1 := Matrix.ext fun _ _ ↦ by
     simp [saitoMatrix_apply, MvPolynomial.pderiv_X, Matrix.one_apply, Pi.single_apply]
   refine regForm_eq_of_eval_saitoCols (θ := fun j ↦ pderiv j) (by simp [h1]) fun I ↦ ?_
-  rw [show (fun r i ↦ pderiv (R := K) (ordIso I r).1 (X i)) = stdTuple I from funext fun _ ↦
+  rw [show (fun r i ↦ pderiv (R := K) (ordIso I r).val (X i)) = stdTuple I from funext fun _ ↦
     funext fun _ ↦ by simp [stdTuple, MvPolynomial.pderiv_X, Pi.single_apply]]; exact h I
 private lemma sum_basisForm_stdTuple (f : SubsetIdx ℓ p → Poly K ℓ) (J : SubsetIdx ℓ p) :
     (∑ I : SubsetIdx ℓ p, f I • basisForm I) (stdTuple J) = f J := by
@@ -143,8 +144,7 @@ private lemma homogComponentForm_of_isHomogForm {k : ℕ} {η : RegForm K ℓ p}
 private lemma homogeneousComponent_mul_homog {q r : Poly K ℓ} {d : ℕ} (hr : r.IsHomogeneous d)
     (k : ℕ) : homogeneousComponent k (q * r) =
       if d ≤ k then homogeneousComponent (k - d) q * r else 0 := by
-  conv_lhs => rw [← MvPolynomial.sum_homogeneousComponent (φ := q)]
-  rw [sum_mul, map_sum]
+  (conv_lhs => rw [← MvPolynomial.sum_homogeneousComponent (φ := q)]); rw [sum_mul, map_sum]
   have ht (m) : homogeneousComponent k (homogeneousComponent m q * r) =
       if m + d = k then homogeneousComponent m q * r else 0 := by
     rw [MvPolynomial.homogeneousComponent_of_mem
@@ -167,11 +167,10 @@ private lemma homogComponentForm_apply_homog {k : ℕ} (η : RegForm K ℓ p) {d
     {v : Fin p → Fin ℓ → Poly K ℓ} (hv : ∀ r i, (v r i).IsHomogeneous (d r)) :
     homogComponentForm k η v = homogeneousComponent (k + ∑ r : Fin p, d r) (η v) := by
   have hb_hom (I : SubsetIdx ℓ p) : (basisForm I v).IsHomogeneous (∑ r, d r) := by
-    change (Matrix.of fun r s : Fin p ↦ v r (ordIso I s).1).det.IsHomogeneous _
+    change (Matrix.of fun r s : Fin p ↦ v r (ordIso I s).val).det.IsHomogeneous _
     rw [Matrix.det_apply]; refine IsHomogeneous.sum _ _ _ fun π _ ↦ ?_
-    have hp := IsHomogeneous.prod univ (fun r ↦ v (π r) (ordIso I r).1)
-      (fun r ↦ d (π r)) fun r _ ↦ hv (π r) _
-    rw [Equiv.sum_comp π d] at hp
+    have hp := IsHomogeneous.prod univ (fun r ↦ v (π r) (ordIso I r).val)
+      (fun r ↦ d (π r)) fun r _ ↦ hv (π r) _; rw [Equiv.sum_comp π d] at hp
     rcases Int.units_eq_one_or (Equiv.Perm.sign π) with h | h <;> rw [h] <;>
       [simpa using hp; simpa using hp.neg]
   conv_rhs => rw [(regFormEquivFun.left_inv η).symm]
@@ -238,12 +237,12 @@ private lemma finrank_homPoly (ℓ r : ℕ) :
   have hdeg (m : Fin ℓ →₀ ℕ) : m.degree = ∑ j, m j := by
     change m.sum (fun _ n ↦ n) = _; exact Finsupp.sum_fintype m _ fun _ ↦ rfl
   let e : DegTuple ℓ r ≃ S :=
-    { toFun := fun d ↦ ⟨Finsupp.equivFunOnFinite.symm fun i ↦ (d.1 i).1,
-        (hdeg _).trans d.2⟩
-      invFun := fun m ↦ ⟨fun i ↦ ⟨m.1 i, Nat.lt_succ_of_le (by
-          have hs : ∑ j, m.1 j = r := (hdeg m.1).symm.trans m.2
-          exact hs ▸ single_le_sum (f := fun j ↦ m.1 j) (fun _ _ ↦ Nat.zero_le _) (mem_univ i))⟩,
-        (hdeg m.1).symm.trans m.2⟩
+    { toFun := fun d ↦ ⟨Finsupp.equivFunOnFinite.symm fun i ↦ (d.val i).val,
+        (hdeg _).trans d.property⟩
+      invFun := fun m ↦ ⟨fun i ↦ ⟨m.val i, Nat.lt_succ_of_le (by
+          have hs : ∑ j, m.val j = r := (hdeg m.val).symm.trans m.property
+          exact hs ▸ single_le_sum (f := fun j ↦ m.val j) (fun _ _ ↦ Nat.zero_le _) (mem_univ i))⟩,
+        (hdeg m.val).symm.trans m.property⟩
       left_inv := fun _ ↦ Subtype.ext (funext fun _ ↦ Fin.ext rfl)
       right_inv := fun _ ↦ Subtype.ext (Finsupp.ext fun _ ↦ rfl) }
   have : Fintype S := Fintype.ofEquiv (DegTuple ℓ r) e
@@ -261,19 +260,21 @@ private lemma homPolyDim_generating (ℓ : ℕ) : (1 - PowerSeries.X : PowerSeri
     | zero => exact congrArg Nat.cast (Fintype.card_eq_one_iff.mpr
         ⟨⟨fun i ↦ i.elim0, rfl⟩, fun _ ↦ Subtype.ext (funext fun i ↦ i.elim0)⟩)
     | succ r =>
-      have : IsEmpty (DegTuple 0 (r + 1)) := ⟨fun d ↦ by simpa using d.2⟩
+      have : IsEmpty (DegTuple 0 (r + 1)) := ⟨fun d ↦ by simpa using d.property⟩
       simp [Fintype.card_eq_zero]
   | succ n ih =>
     have hdim (r : ℕ) : finrank K (HomPoly K (n + 1) r) =
         ∑ i ∈ range (r + 1), finrank K (HomPoly K n (r - i)) := by
       simp_rw [finrank_homPoly]
-      let e : DegTuple (n + 1) r ≃ Σ i : Fin (r + 1), DegTuple n (r - i.1) :=
-        { toFun := fun d ↦ ⟨d.1 0, fun j ↦ ⟨(d.1 j.succ).1, by
-            have := d.2; rw [Fin.sum_univ_succ] at this
-            have := single_le_sum (f := fun j : Fin n ↦ (d.1 j.succ).1) (fun _ _ ↦ Nat.zero_le _)
-              (mem_univ j); omega⟩, by have := d.2; rw [Fin.sum_univ_succ] at this; dsimp; omega⟩
-          invFun := fun ⟨i, d⟩ ↦ ⟨Fin.cons i fun j ↦ ⟨(d.1 j).1, by omega⟩, by
-            rw [Fin.sum_univ_succ]; simp only [Fin.cons_zero, Fin.cons_succ]; rw [d.2]; omega⟩
+      let e : DegTuple (n + 1) r ≃ Σ i : Fin (r + 1), DegTuple n (r - i.val) :=
+        { toFun := fun d ↦
+            have hs : (d.val 0 : ℕ) + ∑ j : Fin n, (d.val j.succ : ℕ) = r :=
+              Fin.sum_univ_succ (fun i ↦ (d.val i : ℕ)) ▸ d.property
+            ⟨d.val 0, fun j ↦ ⟨(d.val j.succ).val, by
+              have := single_le_sum (f := fun j : Fin n ↦ (d.val j.succ).val)
+                (fun _ _ ↦ Nat.zero_le _) (mem_univ j); omega⟩, by dsimp; omega⟩
+          invFun := fun ⟨i, d⟩ ↦ ⟨Fin.cons i fun j ↦ ⟨(d.val j).val, by omega⟩, by
+            simp only [Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]; rw [d.property]; omega⟩
           left_inv := fun _ ↦ Subtype.ext (funext fun k ↦ Fin.cases rfl (fun _ ↦ Fin.ext rfl) k)
           right_inv := fun ⟨_, _⟩ ↦ Sigma.ext rfl (heq_of_eq (Subtype.ext (funext fun _ ↦ rfl))) }
       rw [Fintype.card_congr e, Fintype.card_sigma,
@@ -296,8 +297,7 @@ private lemma poly_dvd_of_series_eventually_zero {ℓ : ℕ} {P : Polynomial ℤ
     ext k; rw [Polynomial.coeff_coe, show R.coeff k = (Polynomial.lcoeff ℤ k) R from rfl]
     simp only [R, map_sum, Polynomial.lcoeff_apply, Polynomial.coeff_C_mul_X_pow]
     by_cases hk : k < K₀
-    · rw [sum_eq_single k (fun _ _ h ↦ by simp [Ne.symm h]) (fun h ↦ (h (mem_range.mpr hk)).elim)]
-      simp
+    · rw [sum_eq_single k (fun _ _ h ↦ by simp [Ne.symm h]) (by simp [hk])]; simp
     · rw [hK₀ k (Nat.le_of_not_lt hk)]
       exact sum_eq_zero fun j hj ↦ by rw [mem_range] at hj; simp [show k ≠ j by omega]
   refine ⟨R, Polynomial.coe_injective (R := ℤ) ?_⟩
@@ -358,8 +358,8 @@ private lemma bivariate_eval_const {ι : Type*} [Fintype ι] {ℓ m : ℕ} (w : 
       show ∀ a : ℤ, φ (Polynomial.C a) = CC a from fun _ ↦ Polynomial.map_C Polynomial.C] at hRp
     rw [dite_eq_left hple, ← mul_assoc, ← hRp, sum_mul]; exact sum_congr rfl fun _ _ ↦ by ring
   have hev := congrArg (Polynomial.evalRingHom (1 : Polynomial ℤ)) (mul_left_cancel₀
-    (pow_ne_zero ℓ fun h0 ↦ by
-      have := congrArg (Polynomial.eval (0 : Polynomial ℤ)) h0; simp [x] at this) hsum_eq)
+    (pow_ne_zero ℓ fun h0 ↦ by simpa [x] using congrArg (Polynomial.eval (0 : Polynomial ℤ)) h0)
+    hsum_eq)
   simp only [map_sum, map_mul, map_pow, map_sub, map_one, map_prod, Polynomial.coe_evalRingHom,
     Polynomial.eval_C, Polynomial.eval_X, x, t, CC, sub_self, mul_zero, zero_sub, one_pow, one_mul,
     sum_const, card_range, nsmul_eq_mul, mul_one] at hev
@@ -397,7 +397,7 @@ private lemma homogComponentForm_mem_logFormSubmodule {A B : Arr K ℓ} {η : Re
       (dvd_homogeneousComponent_of_isHomogeneous_one (isHomogeneous_linearPoly H.rep)
         (hη.2 H hHA hHB (stdTuple I)) k) _⟩
   let D := univ.sup fun r : Fin p ↦ univ.sup fun i : Fin ℓ ↦ (v r i).totalDegree
-  let vh : Fin p → Fin (D + 1) → Fin ℓ → Poly K ℓ := fun r d i ↦ homogeneousComponent d.1 (v r i)
+  let vh : Fin p → Fin (D + 1) → Fin ℓ → Poly K ℓ := fun r d i ↦ homogeneousComponent d.val (v r i)
   have hv_sum : v = fun r ↦ ∑ d : Fin (D + 1), vh r d := funext fun r ↦ funext fun i ↦ by
     rw [Finset.sum_apply, Fin.sum_univ_eq_sum_range (fun d ↦ homogeneousComponent d (v r i))]
     conv_lhs => rw [← MvPolynomial.sum_homogeneousComponent (φ := v r i)]
@@ -405,11 +405,9 @@ private lemma homogComponentForm_mem_logFormSubmodule {A B : Arr K ℓ} {η : Re
       (mem_univ i)).trans (le_sup (f := fun r ↦ univ.sup fun i ↦ (v r i).totalDegree)
       (mem_univ r))))) fun d _ hd ↦ MvPolynomial.homogeneousComponent_eq_zero d _ (by
       rw [mem_range] at hd; omega)
-  conv_rhs => rw [hv_sum]
-  rw [show homogComponentForm k η (fun r ↦ ∑ d, vh r d) =
+  (conv_rhs => rw [hv_sum]); rw [show homogComponentForm k η (fun r ↦ ∑ d, vh r d) =
       (homogComponentForm k η).toMultilinearMap (fun r ↦ ∑ d, vh r d) from rfl,
-    MultilinearMap.map_sum]
-  refine dvd_sum fun f _ ↦ ?_
+    MultilinearMap.map_sum]; refine dvd_sum fun f _ ↦ ?_
   change linearPoly H.rep ∣ homogComponentForm k η (fun r ↦ vh r (f r))
   rw [homogComponentForm_apply_homog (d := fun r ↦ (f r : ℕ)) η
     (fun _ _ ↦ MvPolynomial.homogeneousComponent_isHomogeneous _ _)]
@@ -418,56 +416,53 @@ private lemma homogComponentForm_mem_logFormSubmodule {A B : Arr K ℓ} {η : Re
   rw [← show homogComponentDeriv (f r : ℕ) (coordDeriv (v r)) = coordDeriv (vh r (f r)) from
     deriv_ext_X fun _ ↦ by simp [vh, homogComponentDeriv_X]]
   exact (mem_logDerSubmodule_iff.mp (homogComponentDeriv_mem_logDerSubmodule
-    (mem_logDerSubmodule_iff.mpr fun _ hJ ↦ mem_singleton.mp hJ ▸ hv r) (f r : ℕ)))
-    H (mem_singleton_self H)
+    (mem_logDerSubmodule_iff.mpr fun _ hJ ↦ mem_singleton.mp hJ ▸ hv r) (f r : ℕ))) H (by simp)
 private lemma logFormBasisMatrix_updateCol [DecidableEq (Fin p)] (θ : Fin ℓ → Der K ℓ)
     (I : SubsetIdx ℓ p) (v : Fin p → Fin ℓ → Poly K ℓ) (r : Fin p) (u : Fin ℓ → Poly K ℓ) :
-    (Matrix.of fun i j : Fin ℓ ↦ if hj : j ∈ I.1 then
+    (Matrix.of fun i j : Fin ℓ ↦ if hj : j ∈ I.val then
       Function.update v r u ((ordIso I).symm ⟨j, hj⟩) i else θ j (X i)) =
-    (Matrix.of fun i j : Fin ℓ ↦ if hj : j ∈ I.1 then
+    (Matrix.of fun i j : Fin ℓ ↦ if hj : j ∈ I.val then
       Function.update v r 0 ((ordIso I).symm ⟨j, hj⟩) i else θ j (X i)).updateCol
-      (ordIso I r).1 u := Matrix.ext fun i j ↦ by
-  by_cases hjj : j = (ordIso I r).1
-  · subst hjj; simp only [Matrix.updateCol_self, Matrix.of_apply, dite_eq_left (ordIso I r).2]
-    rw [show (ordIso I).symm ⟨(ordIso I r).1, (ordIso I r).2⟩ = r from
-      (ordIso I).symm_apply_apply r, Function.update_self]
+      (ordIso I r).val u := Matrix.ext fun i j ↦ by
+  by_cases hjj : j = (ordIso I r).val
+  · subst hjj
+    simp only [Matrix.updateCol_self, Matrix.of_apply, dite_eq_left (ordIso I r).property]
+    rw [(ordIso I).symm_apply_apply r, Function.update_self]
   · simp only [Matrix.updateCol_ne hjj, Matrix.of_apply]; split_ifs with hj
     · have hne : (ordIso I).symm ⟨j, hj⟩ ≠ r :=
-        fun h ↦ hjj (by simpa using congrArg (fun k ↦ (ordIso I k).1) h)
+        fun h ↦ hjj (by simpa using congrArg (fun k ↦ (ordIso I k).val) h)
       rw [Function.update_of_ne hne, Function.update_of_ne hne]
     · rfl
 private noncomputable def logFormBasisElem (θ : Fin ℓ → Der K ℓ) (I : SubsetIdx ℓ p) :
     RegForm K ℓ p where
   toFun v := (Matrix.of fun i j : Fin ℓ ↦
-    if hj : j ∈ I.1 then v ((ordIso I).symm ⟨j, hj⟩) i else θ j (X i)).det
+    if hj : j ∈ I.val then v ((ordIso I).symm ⟨j, hj⟩) i else θ j (X i)).det
   map_update_add' v r x y := by
     rw [logFormBasisMatrix_updateCol θ I v r (x + y), logFormBasisMatrix_updateCol θ I v r x,
       logFormBasisMatrix_updateCol θ I v r y, Matrix.det_updateCol_add]
   map_update_smul' v r a x := by
     rw [logFormBasisMatrix_updateCol θ I v r (a • x), logFormBasisMatrix_updateCol θ I v r x,
       Matrix.det_updateCol_smul, smul_eq_mul, RingHom.id_apply]
-  map_eq_zero_of_eq' v r s hrs hne := Matrix.det_zero_of_column_eq (i := (ordIso I r).1)
-    (j := (ordIso I s).1) (fun h ↦ hne ((ordIso I).injective (Subtype.ext h))) fun _ ↦ by
-      simp only [Matrix.of_apply, dite_eq_left (ordIso I r).2, dite_eq_left (ordIso I s).2]
-      rw [show (ordIso I).symm ⟨(ordIso I r).1, (ordIso I r).2⟩ = r from
-            (ordIso I).symm_apply_apply r,
-        show (ordIso I).symm ⟨(ordIso I s).1, (ordIso I s).2⟩ = s from
-            (ordIso I).symm_apply_apply s, hrs]
+  map_eq_zero_of_eq' v r s hrs hne := Matrix.det_zero_of_column_eq (i := (ordIso I r).val)
+    (j := (ordIso I s).val) (fun h ↦ hne ((ordIso I).injective (Subtype.ext h))) fun _ ↦ by
+      simp only [Matrix.of_apply, dite_eq_left (ordIso I r).property,
+        dite_eq_left (ordIso I s).property]
+      rw [(ordIso I).symm_apply_apply r, (ordIso I).symm_apply_apply s, hrs]
 private lemma logFormBasisElem_homog {θ : Fin ℓ → Der K ℓ} {d : Fin ℓ → ℕ}
     (hθ : ∀ j, IsHomogeneousDeriv (θ j) (d j)) (I : SubsetIdx ℓ p) :
-    IsHomogForm (∑ j ∈ univ \ I.1, d j) (logFormBasisElem θ I) := fun J ↦ by
-  change (Matrix.of fun i j : Fin ℓ ↦ if hj : j ∈ I.1 then
+    IsHomogForm (∑ j ∈ univ \ I.val, d j) (logFormBasisElem θ I) := fun J ↦ by
+  change (Matrix.of fun i j : Fin ℓ ↦ if hj : j ∈ I.val then
     stdTuple J ((ordIso I).symm ⟨j, hj⟩) i else θ j (X i)).det.IsHomogeneous _
   rw [Matrix.det_apply]; refine IsHomogeneous.sum _ _ _ fun π _ ↦ ?_
-  have hprod := IsHomogeneous.prod univ (fun j : Fin ℓ ↦ if hj : j ∈ I.1 then
+  have hprod := IsHomogeneous.prod univ (fun j : Fin ℓ ↦ if hj : j ∈ I.val then
       stdTuple J ((ordIso I).symm ⟨j, hj⟩) (π j) else θ j (X (π j)))
-    (fun j ↦ if j ∈ I.1 then 0 else d j) fun j _ ↦ by
+    (fun j ↦ if j ∈ I.val then 0 else d j) fun j _ ↦ by
       split_ifs with hj
       · simp only [stdTuple, Pi.single_apply]
         split_ifs <;> [exact MvPolynomial.isHomogeneous_one _ K;
           exact MvPolynomial.isHomogeneous_zero _ K 0]
       · exact isHomogeneousDeriv_iff.mp (hθ j) (π j)
-  rw [show (∑ j : Fin ℓ, if j ∈ I.1 then 0 else d j) = ∑ j ∈ univ \ I.1, d j by
+  rw [show (∑ j : Fin ℓ, if j ∈ I.val then 0 else d j) = ∑ j ∈ univ \ I.val, d j by
     rw [sum_ite, sum_const_zero, zero_add]; exact sum_congr (by ext j; simp) fun _ _ ↦ rfl] at hprod
   rcases Int.units_eq_one_or (Equiv.Perm.sign π) with h | h <;> rw [h] <;>
     [simpa using hprod; simpa using hprod.neg]
@@ -476,31 +471,30 @@ private lemma logFormBasisElem_memLogForm {B : Arr K ℓ} {θ : Fin ℓ → Der 
     {H : ℙ K (Dual K (Fin ℓ → K))} (hHB : H ∈ B) :
     memLogForm H (logFormBasisElem θ I) := fun v hv ↦ by
   let ξ (j : Fin ℓ) : Der K ℓ :=
-    if hj : j ∈ I.1 then coordDeriv (v ((ordIso I).symm ⟨j, hj⟩)) else θ j
+    if hj : j ∈ I.val then coordDeriv (v ((ordIso I).symm ⟨j, hj⟩)) else θ j
   have hdvd := definingPoly_dvd_det_saitoMatrix (A := ({H} : Finset _)) (θ := ξ) fun j ↦ by
     dsimp only [ξ]; split_ifs
     · exact mem_logDerSubmodule_iff.mpr fun _ hJ ↦ mem_singleton.mp hJ ▸ hv _
     · exact logDerSubmodule_antitone (singleton_subset_iff.mpr hHB) (hθ j)
   rwa [show saitoMatrix ξ = Matrix.of (fun i j : Fin ℓ ↦
-      if hj : j ∈ I.1 then v ((ordIso I).symm ⟨j, hj⟩) i else θ j (X i)) from
+      if hj : j ∈ I.val then v ((ordIso I).symm ⟨j, hj⟩) i else θ j (X i)) from
     Matrix.ext fun _ _ ↦ by simp only [saitoMatrix_apply, Matrix.of_apply, ξ]; split_ifs <;> simp,
     definingPoly_def, prod_singleton] at hdvd
 private lemma logFormBasisElem_eval_self (θ : Fin ℓ → Der K ℓ) (I : SubsetIdx ℓ p) :
-    logFormBasisElem θ I (fun r i ↦ θ (ordIso I r).1 (X i)) = (saitoMatrix θ).det := by
+    logFormBasisElem θ I (fun r i ↦ θ (ordIso I r).val (X i)) = (saitoMatrix θ).det := by
   change (Matrix.of _).det = (saitoMatrix θ).det; congr 1; ext _ _
   simp only [Matrix.of_apply, saitoMatrix_apply]; split_ifs <;> simp
 private lemma logFormBasisElem_eval_ne (θ : Fin ℓ → Der K ℓ) {I J : SubsetIdx ℓ p} (hIJ : J ≠ I) :
-    logFormBasisElem θ I (fun r i ↦ θ (ordIso J r).1 (X i)) = 0 := by
-  obtain ⟨j₀, hj₀J, hj₀I⟩ : ∃ j₀ ∈ J.1, j₀ ∉ I.1 := by_contra fun h ↦ by
-    push Not at h; exact hIJ (Subtype.ext (eq_of_subset_of_card_le h (by rw [I.2, J.2])))
+    logFormBasisElem θ I (fun r i ↦ θ (ordIso J r).val (X i)) = 0 := by
+  obtain ⟨j₀, hj₀J, hj₀I⟩ : ∃ j₀ ∈ J.val, j₀ ∉ I.val := by_contra fun h ↦ by
+    push Not at h
+    exact hIJ (Subtype.ext (eq_of_subset_of_card_le h (by rw [I.property, J.property])))
   let r₀ := (ordIso J).symm ⟨j₀, hj₀J⟩
-  refine Matrix.det_zero_of_column_eq (i := (ordIso I r₀).1) (j := j₀)
-    (fun h ↦ hj₀I (h ▸ (ordIso I r₀).2)) fun _ ↦ by
-      simp only [Matrix.of_apply, dite_eq_left (ordIso I r₀).2, dite_eq_right hj₀I]
-      rw [show (ordIso I).symm ⟨(ordIso I r₀).1, (ordIso I r₀).2⟩ = r₀ from
-          (ordIso I).symm_apply_apply r₀,
-        show (ordIso J r₀).1 = j₀ from
-          congrArg Subtype.val ((ordIso J).apply_symm_apply ⟨j₀, hj₀J⟩)]
+  refine Matrix.det_zero_of_column_eq (i := (ordIso I r₀).val) (j := j₀)
+    (fun h ↦ hj₀I (h ▸ (ordIso I r₀).property)) fun _ ↦ by
+      simp only [Matrix.of_apply, dite_eq_left (ordIso I r₀).property, dite_eq_right hj₀I]
+      rw [(ordIso I).symm_apply_apply r₀,
+        congrArg Subtype.val ((ordIso J).apply_symm_apply ⟨j₀, hj₀J⟩)]
 private def homogLogFormSubmodule (A B : Arr K ℓ) (p k : ℕ) : Submodule K (RegForm K ℓ p) where
   carrier := {η | η ∈ logFormSubmodule A B p ∧ IsHomogForm k η}
   add_mem' h₁ h₂ := ⟨(logFormSubmodule A B p).add_mem h₁.1 h₂.1, fun u ↦ (h₁.2 u).add (h₂.2 u)⟩
@@ -514,7 +508,7 @@ private lemma finite_homogLogFormSubmodule (A B : Arr K ℓ) (k : ℕ) :
   have : Module.Finite K (HomPoly K ℓ k) :=
     Module.Finite.iff_fg.mpr (MvPolynomial.homogeneousSubmodule_fg (σ := Fin ℓ) (R := K) k)
   let f : ↥(homogLogFormSubmodule A B p k) →ₗ[K] (SubsetIdx ℓ p → ↥(HomPoly K ℓ k)) :=
-    { toFun := fun η I ↦ ⟨η.1 (stdTuple I), η.2.2 I⟩
+    { toFun := fun η I ↦ ⟨η.val (stdTuple I), η.property.2 I⟩
       map_add' := fun _ _ ↦ funext fun _ ↦ Subtype.ext rfl
       map_smul' := fun _ _ ↦ funext fun _ ↦ Subtype.ext rfl }
   exact Module.Finite.of_injective f fun _ _ h ↦
@@ -530,10 +524,10 @@ private lemma finrank_homogLogFormSubmodule_of_saito {A B : Arr K ℓ} (hBA : B 
   have ⟨hdet_ne, hsum_d⟩ := (associated_det_saitoMatrix_iff_of_homogeneous
     (fun j ↦ (hθd j).1) (fun j ↦ (hθd j).2)).mp hdet
   let b (I : SubsetIdx ℓ p) : RegForm K ℓ p := Qrest • logFormBasisElem θ I
-  let degb (I : SubsetIdx ℓ p) : ℕ := A.card - ∑ j ∈ I.1, d j
+  let degb (I : SubsetIdx ℓ p) : ℕ := A.card - ∑ j ∈ I.val, d j
   have hb_hom (I : SubsetIdx ℓ p) : IsHomogForm (degb I) (b I) := fun J ↦
-    (show (A \ B).card + ∑ j ∈ univ \ I.1, d j = degb I by
-      have := card_sdiff_add_card_eq_card hBA; have := sum_sdiff (f := d) (subset_univ I.1)
+    (show (A \ B).card + ∑ j ∈ univ \ I.val, d j = degb I by
+      have := card_sdiff_add_card_eq_card hBA; have := sum_sdiff (f := d) (subset_univ I.val)
       dsimp only [degb]; omega) ▸ (isHomogeneous_definingPoly (A \ B)).mul
         (logFormBasisElem_homog (fun j ↦ (hθd j).2) I J)
   have hb_mem (I : SubsetIdx ℓ p) : b I ∈ logFormSubmodule A B p :=
@@ -556,7 +550,7 @@ private lemma finrank_homogLogFormSubmodule_of_saito {A B : Arr K ℓ} (hBA : B 
         rw [H.mk_rep, J.mk_rep] at heq; exact (mem_sdiff.mp hJ).2 (heq ▸ hHB)
     choose f hf using fun I : SubsetIdx ℓ p ↦ hdet.dvd.trans (finset_prod_linearPoly_dvd_iff.mpr
       fun H hHB ↦ hη₀ H hHB _ fun r ↦ by
-        rw [show coordDeriv (fun i ↦ θ (ordIso I r).1 (X i)) = θ (ordIso I r).1 from
+        rw [show coordDeriv (fun i ↦ θ (ordIso I r).val (X i)) = θ (ordIso I r).val from
           deriv_ext_X fun _ ↦ by simp]
         exact (mem_logDerSubmodule_iff.mp (hθd _).1) H hHB)
     refine ⟨f, ?_⟩
@@ -568,7 +562,7 @@ private lemma finrank_homogLogFormSubmodule_of_saito {A B : Arr K ℓ} (hBA : B 
           logFormBasisElem_eval_self, mul_comm, ← hf J], smul_sum]
     exact sum_congr rfl fun _ _ ↦ by rw [smul_smul, mul_comm, ← smul_smul]
   have hli (f : SubsetIdx ℓ p → Poly K ℓ) (hf : ∑ I, f I • b I = 0) (J) : f J = 0 := by
-    have hev := congrArg (fun η : RegForm K ℓ p ↦ η (fun r i ↦ θ (ordIso J r).1 (X i))) hf
+    have hev := congrArg (fun η : RegForm K ℓ p ↦ η (fun r i ↦ θ (ordIso J r).val (X i))) hf
     rw [regForm_sum_apply, zero_apply] at hev
     change (∑ I, f I * (Qrest * logFormBasisElem θ I _)) = 0 at hev
     rw [sum_eq_single_of_mem J (mem_univ J) fun I _ hIJ ↦ by
@@ -578,32 +572,33 @@ private lemma finrank_homogLogFormSubmodule_of_saito {A B : Arr K ℓ} (hBA : B 
   have hdeg_le (I : SubsetIdx ℓ p) : degb I ≤ k := (Nat.sub_le _ _).trans hk
   let Φ : (∀ I : SubsetIdx ℓ p, ↥(HomPoly K ℓ (k - degb I))) →ₗ[K]
       ↥(homogLogFormSubmodule A B p k) :=
-    { toFun := fun g ↦ ⟨∑ I, (g I).1 • b I,
+    { toFun := fun g ↦ ⟨∑ I, (g I).val • b I,
         ⟨Submodule.sum_mem _ fun I _ ↦ (logFormSubmodule A B p).smul_mem _ (hb_mem I), fun J ↦ by
           rw [regForm_sum_apply]; refine IsHomogeneous.sum _ _ _ fun I _ ↦ ?_
-          simpa [Nat.sub_add_cancel (hdeg_le I)] using (g I).2.mul (hb_hom I J)⟩⟩
+          simpa [Nat.sub_add_cancel (hdeg_le I)] using (g I).property.mul (hb_hom I J)⟩⟩
       map_add' := fun _ _ ↦ Subtype.ext (show ∑ I, (_ + _) • b I = _ + _ by
         simp_rw [add_smul, sum_add_distrib])
       map_smul' := fun c g ↦ Subtype.ext (AlternatingMap.ext fun v ↦
-        show (∑ I, (c • (g I).1) • b I) v = c • (∑ I, (g I).1 • b I) v by
+        show (∑ I, (c • (g I).val) • b I) v = c • (∑ I, (g I).val • b I) v by
           rw [regForm_sum_apply, regForm_sum_apply, smul_sum]
           exact sum_congr rfl fun _ _ ↦ by simp [MvPolynomial.smul_eq_C_mul, mul_assoc]) }
   have hΦ_bij : Function.Bijective Φ :=
-    ⟨fun g₁ g₂ h ↦ funext fun I ↦ Subtype.ext <| sub_eq_zero.mp <| hli (fun J ↦ (g₁ J).1 - (g₂ J).1)
+    ⟨fun g₁ g₂ h ↦ funext fun I ↦ Subtype.ext <| sub_eq_zero.mp <| hli (fun J ↦ (g₁ J).val -
+        (g₂ J).val)
         (by simp_rw [sub_smul, sum_sub_distrib]; exact sub_eq_zero.mpr (congrArg Subtype.val h)) I,
       fun η ↦ by
-        obtain ⟨f, hf⟩ := hspan η.1 η.2.1
+        obtain ⟨f, hf⟩ := hspan η.val η.property.1
         refine ⟨fun I ↦ ⟨homogeneousComponent (k - degb I) (f I),
           MvPolynomial.homogeneousComponent_isHomogeneous _ _⟩, Subtype.ext ?_⟩
         have hcomp := congrArg (homogComponentForm k) hf
-        rw [homogComponentForm_of_isHomogForm η.2.2, map_sum] at hcomp
-        exact show ∑ I, homogeneousComponent (k - degb I) (f I) • b I = η.1 by
+        rw [homogComponentForm_of_isHomogForm η.property.2, map_sum] at hcomp
+        exact show ∑ I, homogeneousComponent (k - degb I) (f I) • b I = η.val by
           rw [hcomp]; exact sum_congr rfl fun I _ ↦ by
             rw [homogComponentForm_smul_of_isHomogForm k (f I) (hb_hom I), ite_eq_left (hdeg_le I)]⟩
   have (I : SubsetIdx ℓ p) : Module.Finite K (HomPoly K ℓ (k - degb I)) :=
     Module.Finite.iff_fg.mpr (MvPolynomial.homogeneousSubmodule_fg (σ := Fin ℓ) (R := K) _)
   rw [← (LinearEquiv.ofBijective Φ hΦ_bij).finrank_eq, Module.finrank_pi_fintype]
-  exact sum_bij (fun I _ ↦ I.1) (fun I _ ↦ mem_powersetCard.mpr ⟨subset_univ _, I.2⟩)
+  exact sum_bij (fun I _ ↦ I.val) (fun I _ ↦ mem_powersetCard.mpr ⟨subset_univ _, I.property⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun I hI ↦ ⟨⟨I, (mem_powersetCard.mp hI).2⟩, mem_univ _, rfl⟩) fun _ _ ↦ rfl
 end LogForms
@@ -617,11 +612,10 @@ private lemma sgn_succ (n : ℕ) : sgn K ℓ (n + 1) = -sgn K ℓ n := by
 private lemma sgn_add (a b : ℕ) : sgn K ℓ a * sgn K ℓ b = sgn K ℓ (a + b) := by
   simp only [sgn]; norm_cast; rw [pow_add]
 private lemma val_succAbove {n : ℕ} (j : Fin (n + 1)) (r : Fin n) :
-    (j.succAbove r : ℕ) = if r.1 < j.1 then r.1 else r.1 + 1 := by
-  by_cases h : r.1 < j.1
+    (j.succAbove r : ℕ) = if r.val < j.val then r.val else r.val + 1 := by
+  by_cases h : r.val < j.val
   · rw [Fin.succAbove_of_castSucc_lt _ _ (Fin.lt_def.mpr h), ite_eq_left h]; rfl
-  · rw [Fin.succAbove_of_le_castSucc _ _ (Fin.le_def.mpr (show j.1 ≤ r.castSucc.1 by simp; omega)),
-      ite_eq_right h]; rfl
+  · rw [Fin.succAbove_of_le_castSucc _ _ (Fin.le_def.mpr (by simp; omega)), ite_eq_right h]; rfl
 private abbrev TopChain (A : Arr K ℓ) (q : ℕ) :=
   {c : Fin (q + 1) → Flat A // StrictMono c ∧ c (Fin.last q) = ⊤}
 private noncomputable instance instFintypeTopChain (A : Arr K ℓ) (q : ℕ) : Fintype (TopChain A q) :=
@@ -629,72 +623,72 @@ private noncomputable instance instFintypeTopChain (A : Arr K ℓ) (q : ℕ) : F
 private noncomputable abbrev flatLogMod (A : Arr K ℓ) (p : ℕ) (X : Flat A) :=
   logFormSubmodule A (localize A X.subspace) p
 private noncomputable abbrev ChainMod (A : Arr K ℓ) (p q : ℕ) :=
-  (c : TopChain A q) → ↥(flatLogMod A p (c.1 0))
+  (c : TopChain A q) → ↥(flatLogMod A p (c.val 0))
 private abbrev PrismHyp (A : Arr K ℓ) (p : ℕ) (Y : Flat A) (s : Poly K ℓ) : Prop :=
   ∀ (X : Flat A) (η : RegForm K ℓ p), η ∈ flatLogMod A p X → s • η ∈ flatLogMod A p (X ⊓ Y)
 variable {A : Finset (ℙ K (Dual K (Fin ℓ → K)))}
 private noncomputable def monoGen (A : Arr K ℓ) (p q : ℕ) (u : Fin (q + 1) → Flat A)
     (η : RegForm K ℓ p) : ChainMod A p q := fun c ↦ by
-  classical exact if h : c.1 = u ∧ η ∈ flatLogMod A p (u 0) then ⟨η, h.1.symm ▸ h.2⟩ else 0
+  classical exact if h : c.val = u ∧ η ∈ flatLogMod A p (u 0) then ⟨η, h.1.symm ▸ h.2⟩ else 0
 private lemma monoGen_apply_self {u : Fin (q + 1) → Flat A} {η : RegForm K ℓ p} {c : TopChain A q}
-    (hc : c.1 = u) (hη : η ∈ flatLogMod A p (u 0)) : (monoGen A p q u η c).1 = η := by
-  simp only [monoGen, dite_eq_left (⟨hc, hη⟩ : c.1 = u ∧ η ∈ flatLogMod A p (u 0))]
+    (hc : c.val = u) (hη : η ∈ flatLogMod A p (u 0)) : (monoGen A p q u η c).val = η := by
+  simp only [monoGen, dite_eq_left (⟨hc, hη⟩ : c.val = u ∧ η ∈ flatLogMod A p (u 0))]
 private lemma monoGen_apply_ne {u : Fin (q + 1) → Flat A} (η : RegForm K ℓ p) {c : TopChain A q}
-    (hc : c.1 ≠ u) : (monoGen A p q u η c).1 = 0 := by
-  simp only [monoGen, dite_eq_right (fun h : c.1 = u ∧ _ ↦ hc h.1)]; rfl
+    (hc : c.val ≠ u) : (monoGen A p q u η c).val = 0 := by
+  simp only [monoGen, dite_eq_right (fun h : c.val = u ∧ _ ↦ hc h.1)]; rfl
 private lemma monoGen_eq_zero_of_not_strictMono {u : Fin (q + 1) → Flat A} (hu : ¬ StrictMono u)
     (η : RegForm K ℓ p) : monoGen A p q u η = 0 :=
-  funext fun c ↦ Subtype.ext (monoGen_apply_ne η fun h ↦ hu (h ▸ c.2.1))
-private lemma monoGen_zero (u : Fin (q + 1) → Flat A) : monoGen A p q u 0 = 0 :=
-  funext fun c ↦ Subtype.ext (by
-    by_cases hc : c.1 = u
-    · exact monoGen_apply_self hc (flatLogMod A p (u 0)).zero_mem
-    · exact monoGen_apply_ne 0 hc)
+  funext fun c ↦ Subtype.ext (monoGen_apply_ne η fun h ↦ hu (h ▸ c.property.1))
+private lemma monoGen_zero (u : Fin (q + 1) → Flat A) : monoGen A p q u 0 = 0 := funext fun c ↦ by
+  classical exact Subtype.ext (if hc : c.val = u then
+    monoGen_apply_self hc (flatLogMod A p (u 0)).zero_mem else monoGen_apply_ne 0 hc)
 private lemma monoGen_add {u : Fin (q + 1) → Flat A} {η₁ η₂ : RegForm K ℓ p}
     (h₁ : η₁ ∈ flatLogMod A p (u 0)) (h₂ : η₂ ∈ flatLogMod A p (u 0)) :
     monoGen A p q u (η₁ + η₂) = monoGen A p q u η₁ + monoGen A p q u η₂ := funext fun c ↦
-  Subtype.ext (show (monoGen A p q u (η₁ + η₂) c).1 = _ + _ by
-    by_cases hc : c.1 = u <;>
+  Subtype.ext (show (monoGen A p q u (η₁ + η₂) c).val = _ + _ by
+    by_cases hc : c.val = u <;>
       [rw [monoGen_apply_self hc ((flatLogMod A p (u 0)).add_mem h₁ h₂),
         monoGen_apply_self hc h₁, monoGen_apply_self hc h₂];
        rw [monoGen_apply_ne _ hc, monoGen_apply_ne _ hc, monoGen_apply_ne _ hc, add_zero]])
 private lemma monoGen_smul {u : Fin (q + 1) → Flat A} (f : Poly K ℓ) {η : RegForm K ℓ p}
     (hη : η ∈ flatLogMod A p (u 0)) : monoGen A p q u (f • η) = f • monoGen A p q u η :=
-  funext fun c ↦ Subtype.ext (show (monoGen A p q u (f • η) c).1 = f • _ by
-    by_cases hc : c.1 = u <;>
+  funext fun c ↦ Subtype.ext (show (monoGen A p q u (f • η) c).val = f • _ by
+    by_cases hc : c.val = u <;>
       [rw [monoGen_apply_self hc ((flatLogMod A p (u 0)).smul_mem f hη), monoGen_apply_self hc hη];
        rw [monoGen_apply_ne _ hc, monoGen_apply_ne _ hc, smul_zero]])
 private lemma chainMod_eq_sum_monoGen (z : ChainMod A p q) :
-    z = ∑ c : TopChain A q, monoGen A p q c.1 (z c).1 := funext fun c ↦ Subtype.ext (by
+    z = ∑ c : TopChain A q, monoGen A p q c.val (z c).val := funext fun c ↦ Subtype.ext (by
   rw [Finset.sum_apply, Submodule.coe_sum, sum_eq_single c
     (fun d _ hdc ↦ monoGen_apply_ne _ fun h ↦ hdc (Subtype.ext h.symm))
-    (fun h ↦ (h (mem_univ c)).elim), monoGen_apply_self rfl (z c).2])
+    (fun h ↦ (h (mem_univ c)).elim), monoGen_apply_self rfl (z c).property])
 private def faceChain (c : TopChain A (q + 1)) (j : Fin (q + 1)) : TopChain A q :=
-  ⟨c.1 ∘ j.castSucc.succAbove, c.2.1.comp (Fin.strictMono_succAbove _),
-    show c.1 (j.castSucc.succAbove (Fin.last q)) = ⊤ by
-      rw [show j.castSucc.succAbove (Fin.last q) = Fin.last (q + 1) from Fin.ext (by simp), c.2.2]⟩
+  ⟨c.val ∘ j.castSucc.succAbove, c.property.1.comp (Fin.strictMono_succAbove _),
+    show c.val (j.castSucc.succAbove (Fin.last q)) = ⊤ by
+      rw [show j.castSucc.succAbove (Fin.last q) =
+          Fin.last (q + 1) from Fin.ext (by simp), c.property.2]⟩
 private lemma flatLogMod_face (c : TopChain A (q + 1)) (j : Fin (q + 1)) :
-    flatLogMod A p (c.1 0) ≤ flatLogMod A p ((c.1 ∘ j.castSucc.succAbove) 0) :=
-  logFormSubmodule_mono (localize_antitone A (c.2.1.monotone (Fin.zero_le _))) (localize_subset A _)
+    flatLogMod A p (c.val 0) ≤ flatLogMod A p ((c.val ∘ j.castSucc.succAbove) 0) :=
+  logFormSubmodule_mono (localize_antitone A (c.property.1.monotone (Fin.zero_le _)))
+      (localize_subset A _)
 private lemma topChain_last_castSucc_lt (c : TopChain A (q + 1)) :
-    c.1 (Fin.last q).castSucc < ⊤ := lt_of_lt_of_eq (c.2.1 (Fin.lt_def.mpr (by simp))) c.2.2
+    c.val (Fin.last q).castSucc < ⊤ := lt_of_lt_of_eq (c.property.1 (by simp)) c.property.2
 private noncomputable def chainBoundary (A : Arr K ℓ) (p q : ℕ) :
     ChainMod A p (q + 1) →ₗ[Poly K ℓ] ChainMod A p q where
   toFun z := ∑ c : TopChain A (q + 1), ∑ j : Fin (q + 1),
-    sgn K ℓ j.1 • monoGen A p q (c.1 ∘ j.castSucc.succAbove) (z c).1
+    sgn K ℓ j.val • monoGen A p q (c.val ∘ j.castSucc.succAbove) (z c).val
   map_add' z₁ z₂ := by
     simp only [Pi.add_apply, Submodule.coe_add]
-    simp_rw [fun c j ↦ monoGen_add (flatLogMod_face c j (z₁ c).2) (flatLogMod_face c j (z₂ c).2),
-      smul_add, sum_add_distrib]
+    simp_rw [fun c j ↦ monoGen_add (flatLogMod_face c j (z₁ c).property)
+      (flatLogMod_face c j (z₂ c).property), smul_add, sum_add_distrib]
   map_smul' f z := by
     simp only [Pi.smul_apply, SetLike.val_smul, RingHom.id_apply, smul_sum]
     exact sum_congr rfl fun c _ ↦ sum_congr rfl fun j _ ↦ by
-      rw [monoGen_smul f (flatLogMod_face c j (z c).2), smul_smul, mul_comm, ← smul_smul]
+      rw [monoGen_smul f (flatLogMod_face c j (z c).property), smul_smul, mul_comm, ← smul_smul]
 private lemma chainBoundary_monoGen {u : Fin (q + 2) → Flat A} (hu_mono : Monotone u)
     (hu_lt : u (Fin.last q).castSucc < ⊤) (hu_top : u (Fin.last (q + 1)) = ⊤)
     {η : RegForm K ℓ p} (hη : η ∈ flatLogMod A p (u 0)) :
     chainBoundary A p q (monoGen A p (q + 1) u η) =
-      ∑ j : Fin (q + 1), sgn K ℓ j.1 • monoGen A p q (u ∘ j.castSucc.succAbove) η := by
+      ∑ j : Fin (q + 1), sgn K ℓ j.val • monoGen A p q (u ∘ j.castSucc.succAbove) η := by
   classical by_cases hsm : StrictMono u
   · let c₀ : TopChain A (q + 1) := ⟨u, hsm, hu_top⟩; change ∑ c : TopChain A (q + 1), _ = _
     rw [sum_eq_single c₀ (fun c _ hne ↦ sum_eq_zero fun _ _ ↦ by
@@ -704,14 +698,14 @@ private lemma chainBoundary_monoGen {u : Fin (q + 2) → Flat A} (hu_mono : Mono
   · rw [monoGen_eq_zero_of_not_strictMono hsm, map_zero]
     obtain ⟨k, hk⟩ : ∃ k : Fin (q + 1), u k.castSucc = u k.succ := by_contra fun hall ↦ by
       push Not at hall; exact hsm fun a b hab ↦ lt_of_lt_of_le (lt_of_le_of_ne
-        (hu_mono (Fin.le_def.mpr (show a.1 ≤ a.1 + 1 by omega))) (hall ⟨a.1, by omega⟩))
-        (hu_mono (Fin.le_def.mpr (show a.1 + 1 ≤ b.1 by omega)))
-    have hklt : k.1 < q := by_contra fun _ ↦ ne_of_lt hu_lt <| by
+        (hu_mono (Fin.le_def.mpr (show a.val ≤ a.val + 1 by omega))) (hall ⟨a.val, by omega⟩))
+        (hu_mono (Fin.le_def.mpr (show a.val + 1 ≤ b.val by omega)))
+    have hklt : k.val < q := by_contra fun _ ↦ ne_of_lt hu_lt <| by
       rwa [show k = Fin.last q from Fin.ext (by simp; omega),
         show (Fin.last q).succ = Fin.last (q + 1) from rfl, hu_top] at hk
-    let k' : Fin (q + 1) := ⟨k.1 + 1, by omega⟩
+    let k' : Fin (q + 1) := ⟨k.val + 1, by omega⟩
     have hface_eq : u ∘ k.castSucc.succAbove = u ∘ k'.castSucc.succAbove := funext fun r ↦ by
-      dsimp only [Function.comp]; by_cases hr : r.1 = k.1
+      dsimp only [Function.comp]; by_cases hr : r.val = k.val
       · rw [show k.castSucc.succAbove r = k.succ from Fin.ext (by simp [val_succAbove, hr]),
           show k'.castSucc.succAbove r = k.castSucc from Fin.ext (by simp [val_succAbove, k', hr]),
           hk]
@@ -721,11 +715,12 @@ private lemma chainBoundary_monoGen {u : Fin (q + 2) → Flat A} (hu_mono : Mono
     · rw [sum_pair (fun h ↦ by have := congrArg Fin.val h; dsimp [k'] at this; omega), hface_eq,
         ← add_smul, show (k' : ℕ) = (k : ℕ) + 1 from rfl, sgn_succ, add_neg_cancel, zero_smul]
     · intro j _ hj; simp only [mem_insert, mem_singleton, not_or] at hj
-      have : j.1 ≠ k.1 := fun h ↦ hj.1 (Fin.ext h); have : j.1 ≠ k.1 + 1 := fun h ↦ hj.2 (Fin.ext h)
+      have : j.val ≠ k.val := fun h ↦ hj.1 (Fin.ext h); have : j.val ≠ k.val + 1 :=
+          fun h ↦ hj.2 (Fin.ext h)
       refine (monoGen_eq_zero_of_not_strictMono (fun h ↦ ?_) η).symm ▸ smul_zero _
-      let r₁ : Fin (q + 1) := ⟨if j.1 < k.1 then k.1 - 1 else k.1, by split_ifs <;> omega⟩
-      let r₂ : Fin (q + 1) := ⟨r₁.1 + 1, by dsimp [r₁]; split_ifs <;> omega⟩
-      have hlt := h (Fin.lt_def.mpr (show r₁.1 < r₂.1 by simp [r₂])); dsimp [Function.comp] at hlt
+      let r₁ : Fin (q + 1) := ⟨if j.val < k.val then k.val - 1 else k.val, by split_ifs <;> omega⟩
+      let r₂ : Fin (q + 1) := ⟨r₁.val + 1, by dsimp [r₁]; split_ifs <;> omega⟩
+      have hlt := h (Fin.lt_def.mpr (show r₁.val < r₂.val by simp [r₂])); dsimp at hlt
       rw [show j.castSucc.succAbove r₁ = k.castSucc from Fin.ext (by
             simp only [val_succAbove, Fin.val_castSucc, r₁]; split_ifs <;> omega),
         show j.castSucc.succAbove r₂ = k.succ from Fin.ext (by
@@ -734,76 +729,81 @@ private lemma chainBoundary_monoGen {u : Fin (q + 2) → Flat A} (hu_mono : Mono
 private lemma chainBoundary_comp_self (A : Arr K ℓ) (p q : ℕ) (z : ChainMod A p (q + 2)) :
     chainBoundary A p q (chainBoundary A p (q + 1) z) = 0 := by
   classical rw [chainMod_eq_sum_monoGen z, map_sum, map_sum]; refine sum_eq_zero fun c _ ↦ ?_
-  rw [chainBoundary_monoGen c.2.1.monotone (topChain_last_castSucc_lt c) c.2.2 (z c).2, map_sum]
-  let G : Fin (q + 2) × Fin (q + 1) → ChainMod A p q := fun x ↦ sgn K ℓ (x.1.1 + x.2.1) •
-    monoGen A p q (c.1 ∘ x.1.castSucc.succAbove ∘ x.2.castSucc.succAbove) (z c).1
-  have hterm (j : Fin (q + 2)) : chainBoundary A p q (sgn K ℓ j.1 •
-      monoGen A p (q + 1) (c.1 ∘ j.castSucc.succAbove) (z c).1) = ∑ i : Fin (q + 1), G (j, i) := by
+  rw [chainBoundary_monoGen c.property.1.monotone (topChain_last_castSucc_lt c) c.property.2
+      (z c).property, map_sum]
+  let G : Fin (q + 2) × Fin (q + 1) → ChainMod A p q := fun x ↦ sgn K ℓ (x.1.val + x.2.val) •
+    monoGen A p q (c.val ∘ x.1.castSucc.succAbove ∘ x.2.castSucc.succAbove) (z c).val
+  have hterm (j : Fin (q + 2)) : chainBoundary A p q (sgn K ℓ j.val •
+      monoGen A p (q + 1) (c.val ∘ j.castSucc.succAbove) (z c).val) = ∑ i, G (j, i) := by
     let cj := faceChain c j
-    rw [map_smul, show monoGen A p (q + 1) (c.1 ∘ j.castSucc.succAbove) (z c).1 =
-        monoGen A p (q + 1) cj.1 (z c).1 from rfl,
-      chainBoundary_monoGen cj.2.1.monotone (topChain_last_castSucc_lt cj) cj.2.2
-        (flatLogMod_face c j (z c).2), smul_sum]
+    rw [map_smul, show monoGen A p (q + 1) (c.val ∘ j.castSucc.succAbove) (z c).val =
+        monoGen A p (q + 1) cj.val (z c).val from rfl,
+      chainBoundary_monoGen cj.property.1.monotone (topChain_last_castSucc_lt cj) cj.property.2
+        (flatLogMod_face c j (z c).property), smul_sum]
     exact sum_congr rfl fun _ _ ↦ by rw [smul_smul, sgn_add]; rfl
   simp_rw [hterm]; rw [← Fintype.sum_prod_type', ← sum_filter_add_sum_filter_not univ
-    (fun x : Fin (q + 2) × Fin (q + 1) ↦ x.2.1 < x.1.1), add_eq_zero_iff_eq_neg, ← sum_neg_distrib]
-  refine sum_bij (fun x hx ↦ (x.2.castSucc, ⟨x.1.1 - 1, by have := (mem_filter.mp hx).2; omega⟩))
+    (fun x : Fin (q + 2) × Fin (q +
+        1) ↦ x.2.val < x.1.val), add_eq_zero_iff_eq_neg, ← sum_neg_distrib]
+  refine sum_bij (fun x hx ↦ (x.2.castSucc, ⟨x.1.val - 1, by have := (mem_filter.mp hx).2; omega⟩))
     (fun x hx ↦ mem_filter.mpr ⟨mem_univ _, by have := (mem_filter.mp hx).2; simp; omega⟩)
     (fun x₁ hx₁ x₂ hx₂ h ↦ by
       have := (mem_filter.mp hx₁).2; have := (mem_filter.mp hx₂).2
-      have hf := congrArg (fun y ↦ y.1.1) h; have hs := congrArg (fun y ↦ y.2.1) h
+      have hf := congrArg (fun y ↦ y.1.val) h; have hs := congrArg (fun y ↦ y.2.val) h
       simp only [Fin.val_castSucc] at hf hs; exact Prod.ext (Fin.ext (by omega)) (Fin.ext hf))
-    (fun y hy ↦ ⟨(y.2.succ, ⟨y.1.1, by have := (mem_filter.mp hy).2; simp at this; omega⟩),
+    (fun y hy ↦ ⟨(y.2.succ, ⟨y.1.val, by have := (mem_filter.mp hy).2; simp at this; omega⟩),
       mem_filter.mpr ⟨mem_univ _, by have := (mem_filter.mp hy).2; simp at this ⊢; omega⟩,
       Prod.ext (Fin.ext rfl) (Fin.ext (by simp))⟩)
     (fun x hx ↦ by
       have hlt := (mem_filter.mp hx).2; dsimp only [G]
-      rw [show c.1 ∘ x.1.castSucc.succAbove ∘ x.2.castSucc.succAbove = c.1 ∘
-          x.2.castSucc.castSucc.succAbove ∘ (⟨x.1.1 - 1, by omega⟩ : Fin (q + 1)).castSucc.succAbove
-        from funext fun r ↦ congrArg c.1 (Fin.ext (by
-          simp only [Function.comp, val_succAbove, Fin.val_castSucc]; split_ifs <;> omega)),
+      let k : Fin (q + 1) := ⟨x.1.val - 1, by omega⟩
+      rw [show c.val ∘ x.1.castSucc.succAbove ∘ x.2.castSucc.succAbove =
+          c.val ∘ x.2.castSucc.castSucc.succAbove ∘ k.castSucc.succAbove
+        from funext fun r ↦ congrArg c.val (Fin.ext (by
+          simp only [Function.comp, val_succAbove, Fin.val_castSucc, k]; split_ifs <;> omega)),
         ← neg_smul]; congr 1; simp only [Fin.val_castSucc]
-      rw [show x.1.1 + x.2.1 = (x.2.1 + (x.1.1 - 1)) + 1 by omega, sgn_succ])
+      rw [show x.1.val + x.2.val = (x.2.val + (x.1.val - 1)) + 1 by omega, sgn_succ])
 private noncomputable def prism (c : TopChain A q) (Y : Flat A) (j : Fin (q + 1)) :
     Fin (q + 2) → Flat A :=
-  fun r ↦ if h : r.1 ≤ j.1 then c.1 ⟨r.1, by omega⟩ ⊓ Y else c.1 ⟨r.1 - 1, by omega⟩
+  fun r ↦ if h : r.val ≤ j.val then c.val ⟨r.val, by omega⟩ ⊓ Y else c.val ⟨r.val - 1, by omega⟩
 private lemma prism_mono (c : TopChain A q) (Y : Flat A) (j : Fin (q + 1)) :
     Monotone (prism c Y j) := fun r₁ r₂ h ↦ by
-  have hle : r₁.1 ≤ r₂.1 := h; dsimp only [prism]; split_ifs with h1 h2 h2
-  · exact inf_le_inf_right Y (c.2.1.monotone (Fin.le_def.mpr hle))
-  · exact inf_le_left.trans (c.2.1.monotone (Fin.le_def.mpr (show r₁.1 ≤ r₂.1 - 1 by omega)))
+  have hle : r₁.val ≤ r₂.val := h; dsimp only [prism]; split_ifs with h1 h2 h2
+  · exact inf_le_inf_right Y (c.property.1.monotone (Fin.le_def.mpr hle))
+  · exact inf_le_left.trans (c.property.1.monotone (Fin.le_def.mpr (show r₁.val ≤
+      r₂.val - 1 by omega)))
   · omega
-  · exact c.2.1.monotone (Fin.le_def.mpr (show r₁.1 - 1 ≤ r₂.1 - 1 by omega))
+  · exact c.property.1.monotone (Fin.le_def.mpr (show r₁.val - 1 ≤ r₂.val - 1 by omega))
 private lemma prism_last_castSucc_lt (c : TopChain A q) {Y : Flat A} (hY : Y < ⊤)
     (j : Fin (q + 1)) : prism c Y j (Fin.last q).castSucc < ⊤ := by
   dsimp only [prism]; split_ifs with h
   · rw [show (⟨((Fin.last q).castSucc : ℕ), _⟩ : Fin (q + 1)) = Fin.last q from Fin.ext (by simp),
-      c.2.2, top_inf_eq]; exact hY
-  · exact lt_of_lt_of_eq (c.2.1 (Fin.lt_def.mpr (show ((Fin.last q).castSucc : ℕ) - 1 <
-      (Fin.last q : ℕ) by simp only [Fin.val_castSucc, Fin.val_last] at h ⊢; omega))) c.2.2
+      c.property.2, top_inf_eq]; exact hY
+  · exact lt_of_lt_of_eq (c.property.1 (Fin.lt_def.mpr (show ((Fin.last q).castSucc : ℕ) - 1 <
+      (Fin.last q : ℕ) by simp only [Fin.val_castSucc, Fin.val_last] at h ⊢; omega))) c.property.2
 private lemma prism_last (c : TopChain A q) (Y : Flat A) (j : Fin (q + 1)) :
     prism c Y j (Fin.last (q + 1)) = ⊤ := by
   dsimp only [prism]; rw [dite_eq_right (by simp; omega),
-    show (⟨(Fin.last (q + 1) : ℕ) - 1, _⟩ : Fin (q + 1)) = Fin.last q from Fin.ext (by simp), c.2.2]
+    show (⟨(Fin.last (q + 1) : ℕ) - 1, _⟩ : Fin (q + 1)) =
+        Fin.last q from Fin.ext (by simp), c.property.2]
 private noncomputable def prismHomotopy (A : Arr K ℓ) (p q : ℕ) (Y : Flat A) (s : Poly K ℓ)
     (hs : PrismHyp A p Y s) : ChainMod A p q →ₗ[Poly K ℓ] ChainMod A p (q + 1) where
   toFun z := ∑ c : TopChain A q, ∑ j : Fin (q + 1),
-    sgn K ℓ j.1 • monoGen A p (q + 1) (prism c Y j) (s • (z c).1)
+    sgn K ℓ j.val • monoGen A p (q + 1) (prism c Y j) (s • (z c).val)
   map_add' z₁ z₂ := by
     simp only [Pi.add_apply, Submodule.coe_add, smul_add]
-    have hp0 (c : TopChain A q) (j : Fin (q + 1)) : prism c Y j 0 = c.1 0 ⊓ Y := by simp [prism]
-    simp_rw [fun c j ↦ monoGen_add (hp0 c j ▸ hs _ _ (z₁ c).2) (hp0 c j ▸ hs _ _ (z₂ c).2),
-      smul_add, sum_add_distrib]
+    have hp0 (c : TopChain A q) (j : Fin (q + 1)) : prism c Y j 0 = c.val 0 ⊓ Y := by simp [prism]
+    simp_rw [fun c j ↦ monoGen_add (hp0 c j ▸ hs _ _ (z₁ c).property)
+      (hp0 c j ▸ hs _ _ (z₂ c).property), smul_add, sum_add_distrib]
   map_smul' f z := by
     simp only [Pi.smul_apply, SetLike.val_smul, RingHom.id_apply, smul_sum]
     exact sum_congr rfl fun c _ ↦ sum_congr rfl fun j _ ↦ by
       rw [smul_smul, mul_comm s f, ← smul_smul,
-        monoGen_smul f ((show prism c Y j 0 = c.1 0 ⊓ Y by simp [prism]) ▸ hs _ _ (z c).2),
+        monoGen_smul f ((show prism c Y j 0 = c.val 0 ⊓ Y by simp [prism]) ▸ hs _ _ (z c).property),
         smul_smul, mul_comm, ← smul_smul]
 private lemma prismHomotopy_monoGen {Y : Flat A} {s : Poly K ℓ} (hs : PrismHyp A p Y s)
-    (c : TopChain A q) {η : RegForm K ℓ p} (hη : η ∈ flatLogMod A p (c.1 0)) :
-    prismHomotopy A p q Y s hs (monoGen A p q c.1 η) =
-      ∑ j : Fin (q + 1), sgn K ℓ j.1 • monoGen A p (q + 1) (prism c Y j) (s • η) := by
+    (c : TopChain A q) {η : RegForm K ℓ p} (hη : η ∈ flatLogMod A p (c.val 0)) :
+    prismHomotopy A p q Y s hs (monoGen A p q c.val η) =
+      ∑ j : Fin (q + 1), sgn K ℓ j.val • monoGen A p (q + 1) (prism c Y j) (s • η) := by
   change ∑ d : TopChain A q, _ = _
   rw [sum_eq_single c (fun d _ hne ↦ sum_eq_zero fun _ _ ↦ by
       rw [monoGen_apply_ne _ (fun h ↦ hne (Subtype.ext h)), smul_zero, monoGen_zero, smul_zero])
@@ -814,13 +814,13 @@ private lemma prismHomotopy_zero {Y : Flat A} (hY : Y < ⊤) {s : Poly K ℓ} (h
   conv_lhs => rw [chainMod_eq_sum_monoGen z]
   conv_rhs => rw [chainMod_eq_sum_monoGen z, smul_sum]
   rw [map_sum, map_sum]; refine sum_congr rfl fun c _ ↦ ?_
-  rw [prismHomotopy_monoGen hs c (z c).2, Fin.sum_univ_one]
+  rw [prismHomotopy_monoGen hs c (z c).property, Fin.sum_univ_one]
   simp only [sgn, Fin.val_zero, pow_zero, one_smul]
   rw [chainBoundary_monoGen (prism_mono c Y 0) (prism_last_castSucc_lt c hY 0) (prism_last c Y 0)
-    (by simpa [prism] using hs _ _ (z c).2), Fin.sum_univ_one]
+    (by simpa [prism] using hs _ _ (z c).property), Fin.sum_univ_one]
   simp only [sgn, Fin.val_zero, pow_zero, one_smul,
-    show prism c Y 0 ∘ (0 : Fin 1).castSucc.succAbove = c.1 from funext fun r ↦ by
-      rw [Fin.eq_zero r]; simp [prism], monoGen_smul s (z c).2]
+    show prism c Y 0 ∘ (0 : Fin 1).castSucc.succAbove = c.val from funext fun r ↦ by
+      rw [Fin.eq_zero r]; simp [prism], monoGen_smul s (z c).property]
 private lemma prismHomotopy_succ {Y : Flat A} (hY : Y < ⊤) {s : Poly K ℓ} (hs : PrismHyp A p Y s)
     (z : ChainMod A p (q + 1)) : chainBoundary A p (q + 1) (prismHomotopy A p (q + 1) Y s hs z) +
       prismHomotopy A p q Y s hs (chainBoundary A p q z) = s • z := by
@@ -828,43 +828,44 @@ private lemma prismHomotopy_succ {Y : Flat A} (hY : Y < ⊤) {s : Poly K ℓ} (h
   conv_lhs => rw [chainMod_eq_sum_monoGen z]
   conv_rhs => rw [chainMod_eq_sum_monoGen z, smul_sum]
   rw [map_sum, map_sum, map_sum, map_sum, ← sum_add_distrib]; refine sum_congr rfl fun c _ ↦ ?_
-  let η := (z c).1; have hη : η ∈ flatLogMod A p (c.1 0) := (z c).2
+  let η := (z c).val; have hη : η ∈ flatLogMod A p (c.val 0) := (z c).property
   let F : Fin (q + 2) × Fin (q + 2) → ChainMod A p (q + 1) := fun x ↦
-    sgn K ℓ (x.1.1 + x.2.1) • monoGen A p (q + 1) (prism c Y x.1 ∘ x.2.castSucc.succAbove) (s • η)
+    sgn K ℓ (x.1.val + x.2.val) • monoGen A p (q +
+        1) (prism c Y x.1 ∘ x.2.castSucc.succAbove) (s • η)
   have h1 : chainBoundary A p (q + 1)
-      (prismHomotopy A p (q + 1) Y s hs (monoGen A p (q + 1) c.1 η)) = ∑ x, F x := by
+      (prismHomotopy A p (q + 1) Y s hs (monoGen A p (q + 1) c.val η)) = ∑ x, F x := by
     rw [prismHomotopy_monoGen hs c hη, map_sum, Fintype.sum_prod_type]
     exact sum_congr rfl fun j _ ↦ by
       rw [map_smul, chainBoundary_monoGen (prism_mono c Y j) (prism_last_castSucc_lt c hY j)
         (prism_last c Y j) (by simpa [prism] using hs _ _ hη), smul_sum]
       exact sum_congr rfl fun _ _ ↦ by rw [smul_smul, sgn_add]
-  have h2 : prismHomotopy A p q Y s hs (chainBoundary A p q (monoGen A p (q + 1) c.1 η)) =
-      ∑ y : Fin (q + 1) × Fin (q + 1), sgn K ℓ (y.1.1 + y.2.1) •
+  have h2 : prismHomotopy A p q Y s hs (chainBoundary A p q (monoGen A p (q + 1) c.val η)) =
+      ∑ y : Fin (q + 1) × Fin (q + 1), sgn K ℓ (y.1.val + y.2.val) •
         monoGen A p (q + 1) (prism (faceChain c y.1) Y y.2) (s • η) := by
-    rw [chainBoundary_monoGen c.2.1.monotone (topChain_last_castSucc_lt c) c.2.2 hη, map_sum,
-      Fintype.sum_prod_type]
+    rw [chainBoundary_monoGen c.property.1.monotone (topChain_last_castSucc_lt c) c.property.2 hη,
+      map_sum, Fintype.sum_prod_type]
     exact sum_congr rfl fun f _ ↦ by
-      rw [map_smul, show monoGen A p q (c.1 ∘ f.castSucc.succAbove) η =
-          monoGen A p q (faceChain c f).1 η from rfl,
+      rw [map_smul, show monoGen A p q (c.val ∘ f.castSucc.succAbove) η =
+          monoGen A p q (faceChain c f).val η from rfl,
         prismHomotopy_monoGen hs (faceChain c f) (flatLogMod_face c f hη), smul_sum]
       exact sum_congr rfl fun _ _ ↦ by rw [smul_smul, sgn_add]
-  let p_off : Fin (q + 2) × Fin (q + 2) → Prop := fun x ↦ x.2.1 < x.1.1 ∨ x.1.1 + 1 < x.2.1
+  let p_off : Fin (q + 2) × Fin (q + 2) → Prop := fun x ↦ x.2.val < x.1.val ∨ x.1.val + 1 < x.2.val
   let S_off := univ.filter p_off; let S_diag := univ.filter fun x ↦ ¬ p_off x
-  have hoff : ∑ x ∈ S_off, F x = -∑ y : Fin (q + 1) × Fin (q + 1), sgn K ℓ (y.1.1 + y.2.1) •
+  have hoff : ∑ x ∈ S_off, F x = -∑ y : Fin (q + 1) × Fin (q + 1), sgn K ℓ (y.1.val + y.2.val) •
       monoGen A p (q + 1) (prism (faceChain c y.1) Y y.2) (s • η) := by
     rw [← sum_neg_distrib]; symm
     refine sum_bij (fun y _ ↦
-        if y.1.1 ≤ y.2.1 then (y.2.succ, y.1.castSucc) else (y.2.castSucc, y.1.succ))
+        if y.1.val ≤ y.2.val then (y.2.succ, y.1.castSucc) else (y.2.castSucc, y.1.succ))
       (fun _ _ ↦ by split_ifs <;> exact mem_filter.mpr ⟨mem_univ _, by simp [p_off]; omega⟩)
       (fun y₁ _ y₂ _ h ↦ by
-        have hf := congrArg (fun x ↦ x.1.1) h; have hs := congrArg (fun x ↦ x.2.1) h
+        have hf := congrArg (fun x ↦ x.1.val) h; have hs := congrArg (fun x ↦ x.2.val) h
         split_ifs at h hf hs <;> simp at hf hs <;>
           first | omega | exact Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega)))
       (fun x hx ↦ (mem_filter.mp hx).2.elim
-        (fun hlt ↦ ⟨(⟨x.2.1, by omega⟩, ⟨x.1.1 - 1, by omega⟩), mem_univ _, by
+        (fun hlt ↦ ⟨(⟨x.2.val, by omega⟩, ⟨x.1.val - 1, by omega⟩), mem_univ _, by
           rw [ite_eq_left (by simp; omega)]
           exact Prod.ext (Fin.ext (by simp; omega)) (Fin.ext rfl)⟩)
-        fun hgt ↦ ⟨(⟨x.2.1 - 1, by omega⟩, ⟨x.1.1, by omega⟩), mem_univ _, by
+        fun hgt ↦ ⟨(⟨x.2.val - 1, by omega⟩, ⟨x.1.val, by omega⟩), mem_univ _, by
           rw [ite_eq_right (by simp; omega)]
           exact Prod.ext (Fin.ext rfl) (Fin.ext (by simp; omega))⟩)
       (fun y _ ↦ by
@@ -874,28 +875,29 @@ private lemma prismHomotopy_succ {Y : Flat A} (hY : Y < ⊤) {s : Poly K ℓ} (h
             dsimp only [Function.comp, prism, faceChain]
             have hv := val_succAbove y.1.castSucc.castSucc r; simp only [Fin.val_castSucc] at hv
             split_ifs with h1 h2 h2
-            · congr 1; exact congrArg c.1 (Fin.ext (by simp only [val_succAbove, Fin.val_castSucc]))
+            · congr 1; exact congrArg c.val (Fin.ext
+                (by simp only [val_succAbove, Fin.val_castSucc]))
             · simp only [hv, Fin.val_succ] at h2; split_ifs at h2 <;> omega
             · simp only [hv, Fin.val_succ] at h2; split_ifs at h2 <;> omega
-            · exact congrArg c.1 (Fin.ext (by
+            · exact congrArg c.val (Fin.ext (by
                 simp only [val_succAbove, Fin.val_castSucc]; split_ifs <;> omega)),
             ← neg_smul]; congr 1; simp only [Fin.val_succ, Fin.val_castSucc]
-          rw [show y.2.1 + 1 + y.1.1 = (y.1.1 + y.2.1) + 1 by omega, sgn_succ]
+          rw [show y.2.val + 1 + y.1.val = (y.1.val + y.2.val) + 1 by omega, sgn_succ]
         · rw [show prism (faceChain c y.1) Y y.2 =
               prism c Y y.2.castSucc ∘ y.1.succ.castSucc.succAbove from funext fun r ↦ by
             dsimp only [Function.comp, prism, faceChain]
             have hv := val_succAbove y.1.succ.castSucc r
             simp only [Fin.val_castSucc, Fin.val_succ] at hv
             split_ifs with h1 h2 h2
-            · congr 1; exact congrArg c.1 (Fin.ext (by
+            · congr 1; exact congrArg c.val (Fin.ext (by
                 simp only [val_succAbove, Fin.val_castSucc, Fin.val_succ]; split_ifs <;> omega))
             · simp only [hv, Fin.val_castSucc] at h2; split_ifs at h2 <;> omega
             · simp only [hv, Fin.val_castSucc] at h2; split_ifs at h2 <;> omega
-            · exact congrArg c.1 (Fin.ext (by
+            · exact congrArg c.val (Fin.ext (by
                 simp only [val_succAbove, Fin.val_castSucc, Fin.val_succ]; split_ifs <;> omega)),
             ← neg_smul]; congr 1; simp only [Fin.val_succ, Fin.val_castSucc]
-          rw [show y.2.1 + (y.1.1 + 1) = (y.1.1 + y.2.1) + 1 by omega, sgn_succ])
-  have hdiag : ∑ x ∈ S_diag, F x = s • monoGen A p (q + 1) c.1 η := by
+          rw [show y.2.val + (y.1.val + 1) = (y.1.val + y.2.val) + 1 by omega, sgn_succ])
+  have hdiag : ∑ x ∈ S_diag, F x = s • monoGen A p (q + 1) c.val η := by
     rw [← sum_filter_add_sum_filter_not S_diag (fun x ↦ x.1 = x.2),
       show ∑ x ∈ S_diag.filter (fun x ↦ x.1 = x.2), F x = ∑ i : Fin (q + 2), F (i, i) from
         (sum_bij (fun i _ ↦ (i, i)) (fun _ _ ↦ mem_filter.mpr
@@ -909,26 +911,25 @@ private lemma prismHomotopy_succ {Y : Flat A} (hY : Y < ⊤) {s : Poly K ℓ} (h
           (fun _ _ _ _ h ↦ Fin.castSucc_injective _ (Prod.mk.inj h).1)
           (fun x hx ↦ by
             have hsd := (mem_filter.mp (mem_filter.mp hx).1).2
-            have : x.1.1 ≠ x.2.1 := fun h ↦ (mem_filter.mp hx).2 (Fin.ext h)
-            exact ⟨⟨x.1.1, by simp [p_off] at hsd; omega⟩, mem_univ _,
+            have : x.1.val ≠ x.2.val := fun h ↦ (mem_filter.mp hx).2 (Fin.ext h)
+            exact ⟨⟨x.1.val, by simp [p_off] at hsd; omega⟩, mem_univ _,
               Prod.ext (Fin.ext rfl) (Fin.ext (by simp [p_off] at hsd ⊢; omega))⟩)
           fun _ _ ↦ rfl).symm, Fin.sum_univ_succ, add_assoc, ← sum_add_distrib]
-    have h0 : F (0, 0) = s • monoGen A p (q + 1) c.1 η := by
+    have h0 : F (0, 0) = s • monoGen A p (q + 1) c.val η := by
       simp only [F, sgn, Fin.val_zero, add_zero, pow_zero, one_smul, monoGen_smul s hη,
-        show prism c Y 0 ∘ (0 : Fin (q + 2)).castSucc.succAbove = c.1 from funext fun r ↦ by
+        show prism c Y 0 ∘ (0 : Fin (q + 2)).castSucc.succAbove = c.val from funext fun r ↦ by
           dsimp only [Function.comp, prism]
           rw [dite_eq_right (show ¬ ((0 : Fin (q + 2)).castSucc.succAbove r : ℕ) ≤
-            (0 : Fin (q + 2)).1 by simp)]; exact congrArg c.1 (Fin.ext (by simp))]
+            (0 : Fin (q + 2)).val by simp)]; exact congrArg c.val (Fin.ext (by simp))]
     have hcancel (k : Fin (q + 1)) : F (k.succ, k.succ) + F (k.castSucc, k.succ) = 0 := by
-      dsimp only [F]
-      rw [show prism c Y k.succ ∘ k.succ.castSucc.succAbove =
+      dsimp only [F]; rw [show prism c Y k.succ ∘ k.succ.castSucc.succAbove =
           prism c Y k.castSucc ∘ k.succ.castSucc.succAbove from funext fun r ↦ by
         dsimp only [Function.comp, prism]
         have hv := val_succAbove k.succ.castSucc r; simp only [Fin.val_castSucc, Fin.val_succ] at hv
         split_ifs with h1 h2 h2 <;> try rfl
         all_goals
           simp only [hv, Fin.val_succ, Fin.val_castSucc] at h1 h2; split_ifs at h1 h2 <;> omega,
-        ← add_smul, show k.succ.1 + k.succ.1 = (k.castSucc.1 + k.succ.1) + 1 by simp; omega,
+        ← add_smul, show k.succ.val + k.succ.val = (k.castSucc.val + k.succ.val) + 1 by simp; omega,
         sgn_succ, neg_add_cancel, zero_smul]
     simp [h0, hcancel]
   rw [h1, h2, ← sum_filter_add_sum_filter_not univ p_off F, hoff, hdiag]; abel
@@ -977,29 +978,31 @@ private lemma exists_primeFlat_homotopy (hEss : IsEssentialCentral A)
     exact hH.elim (fun hX ↦ dvd_mul_of_dvd_right (hη.2 H hHA hX v) _) fun hB ↦ dvd_mul_of_dvd_left
       (finset_prod_linearPoly_dvd_iff.mp dvd_rfl H (mem_sdiff.mpr ⟨hHA, hB⟩)) _
 private noncomputable def homogComponentChain (k : ℕ) : ChainMod A p q →+ ChainMod A p q where
-  toFun z c := ⟨homogComponentForm k (z c).1, homogComponentForm_mem_logFormSubmodule (z c).2 k⟩
+  toFun z c := ⟨homogComponentForm k (z c).val, homogComponentForm_mem_logFormSubmodule
+      (z c).property k⟩
   map_zero' := funext fun _ ↦ Subtype.ext (map_zero _)
   map_add' _ _ := funext fun _ ↦ Subtype.ext (map_add _ _ _)
-private def IsHomogChain (k : ℕ) (z : ChainMod A p q) : Prop := ∀ c, IsHomogForm k (z c).1
+private def IsHomogChain (k : ℕ) (z : ChainMod A p q) : Prop := ∀ c, IsHomogForm k (z c).val
 private lemma homogComponentChain_chainBoundary (k : ℕ) (z : ChainMod A p (q + 1)) :
     homogComponentChain k (chainBoundary A p q z) =
       chainBoundary A p q (homogComponentChain k z) := by
   change homogComponentChain k (∑ c : TopChain A (q + 1), ∑ j : Fin (q + 1), _) =
     ∑ c : TopChain A (q + 1), ∑ j : Fin (q + 1), _
   simp_rw [map_sum]; refine sum_congr rfl fun c _ ↦ sum_congr rfl fun j _ ↦ ?_
-  rw [← monoGen_smul _ (flatLogMod_face c j (z c).2)]
+  rw [← monoGen_smul _ (flatLogMod_face c j (z c).property)]
   have hmono (u : Fin (q + 1) → Flat A) {η : RegForm K ℓ p} (hη : η ∈ flatLogMod A p (u 0)) :
       homogComponentChain k (monoGen A p q u η) = monoGen A p q u (homogComponentForm k η) :=
-    funext fun c' ↦ Subtype.ext (show homogComponentForm k (monoGen A p q u η c').1 = _ by
-      by_cases hc : c'.1 = u <;>
+    funext fun c' ↦ Subtype.ext (show homogComponentForm k (monoGen A p q u η c').val = _ by
+      by_cases hc : c'.val = u <;>
         [rw [monoGen_apply_self hc hη, monoGen_apply_self hc
           (homogComponentForm_mem_logFormSubmodule hη k)];
          rw [monoGen_apply_ne _ hc, monoGen_apply_ne _ hc, map_zero]])
   have hC (a : K) (ξ : RegForm K ℓ p) : (C a : Poly K ℓ) • ξ = a • ξ :=
     AlternatingMap.ext fun _ ↦ by simp [MvPolynomial.smul_eq_C_mul]
-  rw [hmono _ ((flatLogMod A p _).smul_mem _ (flatLogMod_face c j (z c).2)),
-    show sgn K ℓ j.1 = C ((-1 : K) ^ (j : ℕ)) by simp [sgn, map_pow], hC, map_smul, ← hC,
-    monoGen_smul _ (homogComponentForm_mem_logFormSubmodule (flatLogMod_face c j (z c).2) k)]; rfl
+  rw [hmono _ ((flatLogMod A p _).smul_mem _ (flatLogMod_face c j (z c).property)),
+    show sgn K ℓ j.val = C ((-1 : K) ^ (j : ℕ)) by simp [sgn, map_pow], hC, map_smul, ← hC,
+    monoGen_smul _ (homogComponentForm_mem_logFormSubmodule (flatLogMod_face c j
+        (z c).property) k)]; rfl
 private lemma exists_deg_bound_mem_of_prime_annihilator (hℓ : 0 < ℓ)
     {M N : Submodule (Poly K ℓ) (ChainMod A p q)}
     (hM_hom : ∀ z ∈ M, ∀ k, homogComponentChain k z ∈ M)
@@ -1012,23 +1015,24 @@ private lemma exists_deg_bound_mem_of_prime_annihilator (hℓ : 0 < ℓ)
   have : IsNoetherian (Poly K ℓ) (ChainMod A p q) := isNoetherian_pi
   obtain ⟨G, hG⟩ := IsNoetherian.noetherian M
   let maxDeg : ChainMod A p q → ℕ := fun g ↦ univ.sup fun c : TopChain A q ↦
-    univ.sup fun I : SubsetIdx ℓ p ↦ ((g c).1 (stdTuple I)).totalDegree
+    univ.sup fun I : SubsetIdx ℓ p ↦ ((g c).val (stdTuple I)).totalDegree
   let H : Finset (ℕ × ChainMod A p q) :=
     G.biUnion fun g ↦ (range (maxDeg g + 1)).image fun d ↦ (d, homogComponentChain d g)
   have hH_mem (x) (hx : x ∈ H) : x.2 ∈ M ∧ IsHomogChain x.1 x.2 := by
     obtain ⟨g, hgG, hx'⟩ := mem_biUnion.mp hx; obtain ⟨d, _, rfl⟩ := mem_image.mp hx'
     exact ⟨hM_hom g (hG ▸ Submodule.subset_span hgG) d, fun _ ↦ isHomogForm_homogComponentForm d _⟩
-  have hspanH : M ≤ Submodule.span (Poly K ℓ) (Set.range fun y : {y // y ∈ H} ↦ y.1.2) := by
+  have hspanH : M ≤ Submodule.span (Poly K ℓ) (Set.range fun y : {y // y ∈ H} ↦ y.val.2) := by
     rw [← hG, Submodule.span_le]; intro g hgG
     rw [show g = ∑ d ∈ range (maxDeg g + 1), homogComponentChain d g from funext fun c ↦
       Subtype.ext (by
-        rw [Finset.sum_apply, Submodule.coe_sum, ← sum_homogComponentForm (g c).1]
-        refine sum_subset (f := fun d ↦ homogComponentForm d (g c).1) (range_mono (Nat.succ_le_succ
+        rw [Finset.sum_apply, Submodule.coe_sum, ← sum_homogComponentForm (g c).val]
+        refine sum_subset (f :=
+            fun d ↦ homogComponentForm d (g c).val) (range_mono (Nat.succ_le_succ
           (le_sup (f := fun c : TopChain A q ↦ univ.sup fun I : SubsetIdx ℓ p ↦
-            ((g c).1 (stdTuple I)).totalDegree) (mem_univ c)))) fun d _ hd ↦ regForm_ext_stdTuple
+            ((g c).val (stdTuple I)).totalDegree) (mem_univ c)))) fun d _ hd ↦ regForm_ext_stdTuple
           fun I ↦ by
             rw [homogComponentForm_stdTuple, zero_apply]
-            have := le_sup (f := fun J : SubsetIdx ℓ p ↦ ((g c).1 (stdTuple J)).totalDegree)
+            have := le_sup (f := fun J : SubsetIdx ℓ p ↦ ((g c).val (stdTuple J)).totalDegree)
               (mem_univ I)
             exact MvPolynomial.homogeneousComponent_eq_zero d _ (by rw [mem_range] at hd; omega))]
     exact Submodule.sum_mem _ fun d hd ↦ Submodule.subset_span
@@ -1042,23 +1046,23 @@ private lemma exists_deg_bound_mem_of_prime_annihilator (hℓ : 0 < ℓ)
     change (X i : Poly K ℓ) ∈ I.radical; rw [Ideal.radical_eq_sInf]
     exact Ideal.mem_sInf.mpr fun 𝔭 ⟨hI𝔭, h𝔭⟩ ↦ by_contra fun hXi ↦ by
       obtain ⟨s, hs𝔭, hsN⟩ := hloc x.2 (hH_mem x hx).1 𝔭 h𝔭 i hXi; exact hs𝔭 (hI𝔭 hsN)
-  choose n hn using fun (x : {y // y ∈ H}) (i : Fin ℓ) ↦ hpow x.1 x.2 i
+  choose n hn using fun (x : {y // y ∈ H}) (i : Fin ℓ) ↦ hpow x.val x.property i
   let N₀ := 1 + univ.sup fun y : {y // y ∈ H} × Fin ℓ ↦ n y.1 y.2
   let D := H.sup Prod.fst; refine ⟨D + ℓ * N₀, fun k hk z hzM hzk ↦ ?_⟩
   obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp (hspanH hzM)
-  rw [show z = ∑ y ∈ c.support, homogeneousComponent (k - y.1.1) (c y) • y.1.2 by
+  rw [show z = ∑ y ∈ c.support, homogeneousComponent (k - y.val.1) (c y) • y.val.2 by
     have hcomp := congrArg (homogComponentChain k) hc.symm
     rw [show homogComponentChain k z = z from funext fun a ↦ Subtype.ext
       (homogComponentForm_of_isHomogForm (hzk a)), Finsupp.sum, map_sum] at hcomp
     rw [hcomp]; exact sum_congr rfl fun y _ ↦ funext fun a ↦ Subtype.ext (by
-      change homogComponentForm k (c y • (y.1.2 a).1) = _
-      rw [homogComponentForm_smul_of_isHomogForm k (c y) ((hH_mem y.1 y.2).2 a),
-        ite_eq_left ((le_sup (f := Prod.fst) y.2).trans (by omega))]; rfl)]
-  refine Submodule.sum_mem _ fun y _ ↦ ?_; set f := homogeneousComponent (k - y.1.1) (c y)
-  have hyle : y.1.1 ≤ D := le_sup (f := Prod.fst) y.2
+      change homogComponentForm k (c y • (y.val.2 a).val) = _
+      rw [homogComponentForm_smul_of_isHomogForm k (c y) ((hH_mem y.val y.property).2 a),
+        ite_eq_left ((le_sup (f := Prod.fst) y.property).trans (by omega))]; rfl)]
+  refine Submodule.sum_mem _ fun y _ ↦ ?_; set f := homogeneousComponent (k - y.val.1) (c y)
+  have hyle : y.val.1 ≤ D := le_sup (f := Prod.fst) y.property
   rw [f.as_sum, sum_smul]; refine Submodule.sum_mem _ fun m hm ↦ ?_
-  have hwt : ∑ i : Fin ℓ, m i = k - y.1.1 := by
-    have hd := MvPolynomial.homogeneousComponent_isHomogeneous (k - y.1.1) (c y)
+  have hwt : ∑ i : Fin ℓ, m i = k - y.val.1 := by
+    have hd := MvPolynomial.homogeneousComponent_isHomogeneous (k - y.val.1) (c y)
       (MvPolynomial.mem_support_iff.mp hm)
     simpa [Finsupp.weight_apply, Finsupp.sum_fintype] using hd
   obtain ⟨i, hi⟩ : ∃ i : Fin ℓ, N₀ ≤ m i := by
@@ -1066,8 +1070,7 @@ private lemma exists_deg_bound_mem_of_prime_annihilator (hℓ : 0 < ℓ)
     have : ∑ i : Fin ℓ, m i ≤ ℓ * (N₀ - 1) := by
       simpa [smul_eq_mul] using sum_le_sum (s := (univ : Finset (Fin ℓ))) fun i _ ↦
         (by have := hall i; omega : m i ≤ N₀ - 1)
-    have : ℓ * (N₀ - 1) + ℓ = ℓ * N₀ := by
-      rw [← mul_add_one, Nat.sub_add_cancel (Nat.le_add_right 1 _)]
+    have : ℓ * (N₀ - 1) + ℓ = ℓ * N₀ := by rw [← mul_add_one]; congr 1; omega
     omega
   have hnle : n y i ≤ m i :=
     (le_sup (f := fun z : {y // y ∈ H} × Fin ℓ ↦ n z.1 z.2) (mem_univ (y, i))).trans (by omega)
@@ -1075,16 +1078,17 @@ private lemma exists_deg_bound_mem_of_prime_annihilator (hℓ : 0 < ℓ)
   rw [show MvPolynomial.monomial m (f.coeff m) = (X i : Poly K ℓ) ^ (n y i) * r by
     rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.monomial_mul_monomial, one_mul,
       show Finsupp.single i (n y i) + (m - Finsupp.single i (n y i)) = m from Finsupp.ext fun j ↦ by
-        simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+        simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
         split_ifs with h <;> [subst h; skip] <;> omega], mul_comm, mul_smul]
   exact N.smul_mem r (hn y i)
 private lemma philip_hall_topChain [DecidableEq (Flat A)] (X : Flat A) :
     ∑ q ∈ range (Fintype.card (Flat A) + 1),
-      (-1 : ℤ) ^ q * ((univ.filter fun c : TopChain A q ↦ c.1 0 = X).card : ℤ) = mobius A X ⊤ := by
+      (-1 : ℤ) ^ q * ((univ.filter fun c : TopChain A q ↦ c.val 0 = X).card : ℤ) =
+          mobius A X ⊤ := by
   set R := Fintype.card (Flat A)
-  let N (q : ℕ) (Y : Flat A) := (univ.filter fun c : TopChain A q ↦ c.1 0 = Y).card
+  let N (q : ℕ) (Y : Flat A) := (univ.filter fun c : TopChain A q ↦ c.val 0 = Y).card
   have hvanish (Y : Flat A) : N R Y = 0 := card_eq_zero.mpr (filter_eq_empty_iff.mpr fun c _ _ ↦ by
-    have := Fintype.card_le_of_injective c.1 c.2.1.injective; simp at this; omega)
+    have := Fintype.card_le_of_injective c.val c.property.1.injective; simp at this; omega)
   suffices haux : ∀ n, ∀ X : Flat A, (Icc X ⊤).card = n →
       ∑ q ∈ range (R + 1), (-1 : ℤ) ^ q * (N q X : ℤ) = mobius A X ⊤ from haux _ X rfl
   intro n; induction n using Nat.strong_induction_on with
@@ -1094,32 +1098,33 @@ private lemma philip_hall_topChain [DecidableEq (Flat A)] (X : Flat A) :
       have h0 : N 0 ⊤ = 1 := card_eq_one.mpr ⟨⟨fun _ ↦ ⊤, fun a b hab ↦
           ((ne_of_lt hab) (Fin.eq_zero a ▸ (Fin.eq_zero b).symm)).elim, rfl⟩, by
             ext c; simp only [mem_filter, mem_univ, true_and, mem_singleton]
-            exact ⟨fun _ ↦ Subtype.ext (funext fun i ↦ by rw [Fin.eq_zero i]; exact c.2.2),
+            exact ⟨fun _ ↦ Subtype.ext (funext fun i ↦ by rw [Fin.eq_zero i]; exact c.property.2),
               fun h ↦ by rw [h]⟩⟩
       have hpos (q) (hq : 0 < q) : N q ⊤ = 0 := card_eq_zero.mpr (filter_eq_empty_iff.mpr
-        fun c _ hc0 ↦ lt_irrefl ⊤ (hc0 ▸ c.2.2 ▸ c.2.1 (Fin.lt_def.mpr (show (0 : Fin (q + 1)).1 <
-          (Fin.last q).1 by simpa using hq))))
+        fun c _ hc0 ↦ lt_irrefl ⊤ (hc0 ▸ c.property.2 ▸ c.property.1
+          (Fin.lt_def.mpr (show (0 : Fin (q + 1)).val < (Fin.last q).val by simpa using hq))))
       rw [sum_eq_single_of_mem 0 (mem_range.mpr (Nat.succ_pos R))
         (fun q _ hq ↦ by rw [hpos q (Nat.pos_of_ne_zero hq)]; simp), h0, mobius_self]; simp
     · have hXlt : X < ⊤ := lt_of_le_of_ne le_top hX
       have h0 : N 0 X = 0 := card_eq_zero.mpr (filter_eq_empty_iff.mpr
-        fun c _ hc0 ↦ hX (hc0.symm.trans c.2.2))
+        fun c _ hc0 ↦ hX (hc0.symm.trans c.property.2))
       have hsucc (q) : N (q + 1) X = ∑ Y ∈ Ioc X ⊤, N q Y := by
         rw [← card_biUnion (fun _ _ _ _ hne ↦ disjoint_left.mpr fun _ h1 h2 ↦
           hne ((mem_filter.mp h1).2.symm.trans (mem_filter.mp h2).2))]
         exact card_bij (fun c _ ↦ faceChain c 0)
-          (fun c hc ↦ mem_biUnion.mpr ⟨c.1 1, mem_Ioc.mpr
-            ⟨(mem_filter.mp hc).2 ▸ c.2.1 (Fin.lt_def.mpr (by simp)), le_top⟩,
+          (fun c hc ↦ mem_biUnion.mpr ⟨c.val 1, mem_Ioc.mpr
+            ⟨(mem_filter.mp hc).2 ▸ c.property.1 (Fin.lt_def.mpr (by simp)), le_top⟩,
             mem_filter.mpr ⟨mem_univ _, rfl⟩⟩)
           (fun c₁ hc₁ c₂ hc₂ heq ↦ Subtype.ext (funext fun i ↦ Fin.cases
             ((mem_filter.mp hc₁).2.trans (mem_filter.mp hc₂).2.symm)
             (fun j ↦ congrFun (congrArg Subtype.val heq) j) i))
           (fun c' hc' ↦ by
             obtain ⟨Y, hY, hc'Y⟩ := mem_biUnion.mp hc'
-            exact ⟨⟨Fin.cons X c'.1, Fin.strictMono_iff_lt_succ.mpr fun i ↦ Fin.cases
+            exact ⟨⟨Fin.cons X c'.val, Fin.strictMono_iff_lt_succ.mpr fun i ↦ Fin.cases
               (by simpa using (mem_filter.mp hc'Y).2 ▸ (mem_Ioc.mp hY).1)
-              (fun j ↦ by simpa [Fin.castSucc_succ] using c'.2.1 (Fin.castSucc_lt_succ (i := j))) i,
-              c'.2.2⟩, mem_filter.mpr ⟨mem_univ _, rfl⟩, Subtype.ext (funext fun _ ↦ rfl)⟩)
+              (fun j ↦ by simpa [Fin.castSucc_succ] using c'.property.1 (Fin.castSucc_lt_succ
+                  (i := j))) i,
+              c'.property.2⟩, mem_filter.mpr ⟨mem_univ _, rfl⟩, Subtype.ext (funext fun _ ↦ rfl)⟩)
       rw [sum_range_succ', h0, Nat.cast_zero, mul_zero, add_zero,
         show ∑ q ∈ range R, (-1 : ℤ) ^ (q + 1) * (N (q + 1) X : ℤ) =
             -∑ Y ∈ Ioc X ⊤, ∑ q ∈ range (R + 1), (-1 : ℤ) ^ q * (N q Y : ℤ) by
@@ -1153,40 +1158,42 @@ private lemma sum_mobius_finrank_homogLogForm_eq_zero (hEss : IsEssentialCentral
       rw [LinearMap.mem_ker.mp hz, map_zero, add_zero] at hspec
       exact ⟨s, hs𝔭, prismHomotopy A p (q + 1) Y s hs z, hspec⟩)
   set R := Fintype.card (Flat A); refine ⟨max K0 ((range R).sup Kq), fun k hk ↦ ?_⟩
-  let V (q : ℕ) := (c : TopChain A q) → ↥(homogLogFormSubmodule A (localize A (c.1 0).subspace) p k)
+  let V (q : ℕ) :=
+      (c : TopChain A q) → ↥(homogLogFormSubmodule A (localize A (c.val 0).subspace) p k)
   have _ (q) (c : TopChain A q) :
-      Module.Finite K (homogLogFormSubmodule A (localize A (c.1 0).subspace) p k) :=
-    finite_homogLogFormSubmodule A (localize A (c.1 0).subspace) k
+      Module.Finite K (homogLogFormSubmodule A (localize A (c.val 0).subspace) p k) :=
+    finite_homogLogFormSubmodule A (localize A (c.val 0).subspace) k
   have _ (q) : Module.Finite K (V q) := Module.Finite.pi
-  let toC (q) : V q → ChainMod A p q := fun v c ↦ ⟨(v c).1, (v c).2.1⟩
-  have htoC_hom (q) (v : V q) : IsHomogChain k (toC q v) := fun c ↦ (v c).2.2
+  let toC (q) : V q → ChainMod A p q := fun v c ↦ ⟨(v c).val, (v c).property.1⟩
+  have htoC_hom (q) (v : V q) : IsHomogChain k (toC q v) := fun c ↦ (v c).property.2
   have htoC_inj (q) : Function.Injective (toC q) := fun _ _ h ↦ funext fun c ↦
-    Subtype.ext (congrArg (fun x : ↥(flatLogMod A p (c.1 0)) ↦ x.1) (congrFun h c))
+    Subtype.ext (congrArg (fun x : ↥(flatLogMod A p (c.val 0)) ↦ x.val) (congrFun h c))
   let d (q) : V (q + 1) →ₗ[K] V q :=
-    { toFun := fun v c ↦ ⟨(chainBoundary A p q (toC (q + 1) v) c).1,
-        ⟨(chainBoundary A p q (toC (q + 1) v) c).2, by
-          have hc := congrArg (fun z : ChainMod A p q ↦ (z c).1)
+    { toFun := fun v c ↦ ⟨(chainBoundary A p q (toC (q + 1) v) c).val,
+        ⟨(chainBoundary A p q (toC (q + 1) v) c).property, by
+          have hc := congrArg (fun z : ChainMod A p q ↦ (z c).val)
             (homogComponentChain_chainBoundary k (toC (q + 1) v))
           rw [show homogComponentChain k (toC (q + 1) v) = toC (q + 1) v from funext fun a ↦
             Subtype.ext (homogComponentForm_of_isHomogForm (htoC_hom (q + 1) v a))] at hc
           exact hc ▸ isHomogForm_homogComponentForm k _⟩⟩
-      map_add' := fun v₁ v₂ ↦ funext fun c ↦ Subtype.ext (show (chainBoundary A p q _ c).1 = _ by
+      map_add' := fun v₁ v₂ ↦ funext fun c ↦ Subtype.ext (show (chainBoundary A p q _ c).val = _ by
         rw [show toC (q + 1) (v₁ + v₂) = toC (q + 1) v₁ + toC (q + 1) v₂ from rfl, map_add]; rfl)
-      map_smul' := fun a v ↦ funext fun c ↦ Subtype.ext (show (chainBoundary A p q _ c).1 = a • _ by
+      map_smul' := fun a v ↦ funext fun c ↦ Subtype.ext (show (chainBoundary A p q _ c).val =
+          a • _ by
         rw [show toC (q + 1) (a • v) = (C a : Poly K ℓ) • toC (q + 1) v from funext fun c' ↦
-          Subtype.ext (AlternatingMap.ext fun _ ↦ show (a • (v c').1) _ = C a * (v c').1 _ by
+          Subtype.ext (AlternatingMap.ext fun _ ↦ show (a • (v c').val) _ = C a * (v c').val _ by
             simp [MvPolynomial.smul_eq_C_mul]), map_smul]
         exact AlternatingMap.ext fun _ ↦ by simp [MvPolynomial.smul_eq_C_mul]) }
   have htoC_d (q) (v : V (q + 1)) : toC q (d q v) = chainBoundary A p q (toC (q + 1) v) := rfl
   have hlift {q} (v : V q) (w : ChainMod A p (q + 1)) (hw : chainBoundary A p q w = toC q v) :
       v ∈ LinearMap.range (d q) :=
-    ⟨fun c ↦ ⟨homogComponentForm k (w c).1, homogComponentForm_mem_logFormSubmodule (w c).2 k,
-        isHomogForm_homogComponentForm k _⟩, htoC_inj q <| by
+    ⟨fun c ↦ ⟨homogComponentForm k (w c).val, homogComponentForm_mem_logFormSubmodule
+        (w c).property k, isHomogForm_homogComponentForm k _⟩, htoC_inj q <| by
       rw [htoC_d, show toC (q + 1) _ = homogComponentChain k w from rfl,
         ← homogComponentChain_chainBoundary, hw]
       exact funext fun a ↦ Subtype.ext (homogComponentForm_of_isHomogForm (htoC_hom q v a))⟩
   have hzero (q) (hqR : R ≤ q) : Subsingleton (V q) := ⟨fun _ _ ↦ funext fun c ↦ by
-    exfalso; have := Fintype.card_le_of_injective c.1 c.2.1.injective; simp at this; omega⟩
+    exfalso; have := Fintype.card_le_of_injective c.val c.property.1.injective; simp at this; omega⟩
   have hexact_all (q) : LinearMap.range (d (q + 1)) = LinearMap.ker (d q) := by
     by_cases hqR : q < R
     · ext v; simp only [LinearMap.mem_range, LinearMap.mem_ker]
@@ -1205,10 +1212,10 @@ private lemma sum_mobius_finrank_homogLogForm_eq_zero (hEss : IsEssentialCentral
     sum_congr rfl fun X _ ↦ by rw [← philip_hall_topChain X]]
   simp_rw [sum_mul]; rw [sum_comm]; exact sum_congr rfl fun q _ ↦ by
     rw [show (finrank K (V q) : ℤ) = ∑ X : Flat A, ((univ.filter fun c : TopChain A q ↦
-          c.1 0 = X).card : ℤ) * (finrank K (homogLogFormSubmodule A
+          c.val 0 = X).card : ℤ) * (finrank K (homogLogFormSubmodule A
           (localize A X.subspace) p k) : ℤ) by
         rw [Module.finrank_pi_fintype, Nat.cast_sum, ← sum_fiberwise_of_maps_to
-          (t := (univ : Finset (Flat A))) (g := fun c : TopChain A q ↦ c.1 0)
+          (t := (univ : Finset (Flat A))) (g := fun c : TopChain A q ↦ c.val 0)
           (fun _ _ ↦ mem_univ _)]
         exact sum_congr rfl fun _ _ ↦ by
           rw [sum_congr rfl fun _ hc ↦ by rw [(mem_filter.mp hc).2], sum_const, nsmul_eq_mul],
@@ -1217,9 +1224,8 @@ end SolomonTeraoComplex
 /-! ### 4. Terao's Factorization Theorem and affine-cone corollary -/
 section TeraoFactorization
 private lemma charPolyCentral_eq_of_isFreeCoord_aux {K : Type*} [Field K] [Infinite K] :
-    ∀ r : ℕ, ∀ {ℓ : ℕ} {A : Arr K ℓ}, rank A = r → IsFreeCoord A →
-      charPolyCentral A =
-        ((coordExponents A).map fun d : ℕ ↦ Polynomial.X - Polynomial.C (d : ℤ)).prod := by
+    ∀ r : ℕ, ∀ {ℓ : ℕ} {A : Arr K ℓ}, rank A = r → IsFreeCoord A → charPolyCentral A =
+      ((coordExponents A).map fun d : ℕ ↦ Polynomial.X - Polynomial.C (d : ℤ)).prod := by
   intro r; induction r using Nat.strong_induction_on with
   | _ r ih =>
     intro ℓ A hrk hA
@@ -1239,13 +1245,12 @@ private lemma charPolyCentral_eq_of_isFreeCoord_aux {K : Type*} [Field K] [Infin
           ((isFreeCentral_mapCentral_iff e _).mpr ((isFreeCentral_essentialize_iff A).mpr hAc)))
     intro ℓ' B hBrk hBess hBfree
     by_cases hℓ0 : ℓ' = 0
-    · subst hℓ0
-      have : B = ∅ := eq_empty_iff_forall_notMem.mpr fun H _ ↦
+    · subst hℓ0; have : B = ∅ := eq_empty_iff_forall_notMem.mpr fun H _ ↦
         H.rep_ne_zero (LinearMap.ext fun v ↦ by rw [Subsingleton.elim v 0, map_zero]; rfl)
       subst this; rw [charPolyCentral_empty, coordExponents_empty, Multiset.map_replicate,
         Multiset.prod_replicate, Module.finrank_fin_fun]; simp
     · have hℓ : 0 < ℓ' := Nat.pos_of_ne_zero hℓ0
-      have hBne : B.Nonempty := nonempty_iff_ne_empty.mpr fun h ↦ by
+      have hBne : B.Nonempty := ne_empty_iff_nonempty.mp fun h ↦ by
         subst h; have hbot : (⊤ : Submodule K (Fin ℓ' → K)) = ⊥ := by
           simpa [center_empty] using (isEssentialCentral_def _).mp hBess
         have := congrArg (fun S : Submodule K (Fin ℓ' → K) ↦ finrank K S) hbot; simp at this; omega
@@ -1312,8 +1317,7 @@ arrangement `A` in a finite-dimensional vector space over an infinite field `K` 
 `charPolyCentral A = ∏_{d ∈ exponents A} (t - d)`. -/
 theorem IsFreeCentral.charPolyCentral_eq {K V : Type*} [Field K] [Infinite K]
     [AddCommGroup V] [Module K V] [Module.Finite K V]
-    {A : Finset (ℙ K (Dual K V))} (hA : IsFreeCentral A) :
-    charPolyCentral A =
+    {A : Finset (ℙ K (Dual K V))} (hA : IsFreeCentral A) : charPolyCentral A =
       ((exponents A).map fun d : ℕ ↦ Polynomial.X - Polynomial.C (d : ℤ)).prod := by
   let e := (Module.finBasis K V).equivFun
   rw [← charPolyCentral_mapCentral e A, ← exponents_mapCentral e A, exponents_coord]
@@ -1333,25 +1337,22 @@ factors as `∏_{d ∈ (exponents (cone A)).erase 1} (t - d)`. -/
 theorem IsFreeCentral.charPolyAffine_eq_of_cone {K V ι : Type*} [Field K] [Infinite K]
     [AddCommGroup V] [Module K V] [Module.Finite K V] [Fintype ι]
     {A : ι → (V →ₗ[K] K) × K} (hcone : IsFreeCentral (cone A)) :
-    charPolyAffine A =
-      (((exponents (cone A)).erase 1).map fun d : ℕ ↦
-        Polynomial.X - Polynomial.C (d : ℤ)).prod := by
+    charPolyAffine A = (((exponents (cone A)).erase 1).map fun d : ℕ ↦
+      Polynomial.X - Polynomial.C (d : ℤ)).prod := by
   have h1 : 1 ∈ exponents (cone A) :=
     hcone.one_mem_exponents_of_nonempty ⟨infHyperplane K V, infHyperplane_mem_cone A⟩
   have hfac := hcone.charPolyCentral_eq
   rw [charPolyCentral_cone A, ← Multiset.cons_erase h1, Multiset.map_cons, Multiset.prod_cons,
     Nat.cast_one, map_one] at hfac
-  exact mul_left_cancel₀
-    (fun h0 ↦ by have := congrArg (Polynomial.eval 0) h0; simp at this) hfac
+  exact mul_left_cancel₀ (fun h0 ↦ by have := congrArg (Polynomial.eval 0) h0; simp at this) hfac
 /-- **Affine-Cone Factorization Corollary** (coordinate form): if the coordinate cone `coneCoord A`
 of a finite affine arrangement `A` in `Fin ℓ → K` over an infinite field `K` is free, then
 `charPolyAffine A` factors as `∏_{d ∈ (exponents (coneCoord A)).erase 1} (t - d)`. -/
 theorem IsFreeCentral.charPolyAffine_eq_of_coneCoord {K ι : Type*} [Field K] [Infinite K]
     [Fintype ι] {ℓ : ℕ} {A : ι → ((Fin ℓ → K) →ₗ[K] K) × K}
     (hcone : IsFreeCentral (coneCoord A)) :
-    charPolyAffine A =
-      (((exponents (coneCoord A)).erase 1).map fun d : ℕ ↦
-        Polynomial.X - Polynomial.C (d : ℤ)).prod := by
+    charPolyAffine A = (((exponents (coneCoord A)).erase 1).map fun d : ℕ ↦
+      Polynomial.X - Polynomial.C (d : ℤ)).prod := by
   have hcone' : IsFreeCentral (cone A) :=
     (isFreeCentral_mapCentral_iff (snocLinearEquiv K ℓ) (cone A)).mp (coneCoord_def A ▸ hcone)
   rw [hcone'.charPolyAffine_eq_of_cone, coneCoord_def, exponents_mapCentral]
@@ -1361,9 +1362,8 @@ section Witnesses
 /-- Positive witness: Terao's Factorization Theorem recovers `charPolyCentral (coordPlanesCentral K)
 = (X - 1) ^ 2` from `exponents (coordPlanesCentral K) = {1, 1}` over every infinite field `K`. -/
 theorem charPolyCentral_eq_of_exponents_coordPlanesCentral (K : Type*) [Field K] [Infinite K] :
-    charPolyCentral (coordPlanesCentral K) =
-      ((exponents (coordPlanesCentral K)).map fun d : ℕ ↦
-        Polynomial.X - Polynomial.C (d : ℤ)).prod ∧
+    charPolyCentral (coordPlanesCentral K) = ((exponents (coordPlanesCentral K)).map fun d : ℕ ↦
+      Polynomial.X - Polynomial.C (d : ℤ)).prod ∧
       charPolyCentral (coordPlanesCentral K) = (Polynomial.X - 1) ^ 2 := by
   refine ⟨(isFreeCentral_coordPlanesCentral K).charPolyCentral_eq, ?_⟩
   rw [(isFreeCentral_coordPlanesCentral K).charPolyCentral_eq, exponents_coordPlanesCentral]
@@ -1420,8 +1420,7 @@ theorem exists_four_planes_charPolyCentral_eq_irred (K : Type*) [Field K] :
     have h0 : c = 1 := by
       have := LinearMap.congr_fun hc (Pi.single i (1 : K)); fin_cases i <;> simpa [s, p] using this
     have h1 : c = 0 := by
-      have := LinearMap.congr_fun hc (Pi.single (i + 1) (1 : K))
-      fin_cases i <;> simpa [s, p] using this
+      have := LinearMap.congr_fun hc (Pi.single (i + 1) 1); fin_cases i <;> simpa [s, p] using this
     exact one_ne_zero (h0.symm.trans h1)
   have hHs : Hs ∉ ({H 0, H 1, H 2} : Finset _) := by
     simp [(hnes 0).symm, (hnes 1).symm, (hnes 2).symm]
@@ -1477,8 +1476,7 @@ theorem exists_four_planes_charPolyCentral_eq_irred (K : Type*) [Field K] :
     rw [finrank_quotient_hyperplane (R 0), hdim Hs] at this; omega
   have hrestR : restrictCentral (insert (R 0) {R 1, R 2}) (R 0) = {restrictPoint hR01.symm} := by
     ext Q; simp only [mem_restrictCentral_iff, mem_singleton]
-    refine ⟨fun _ ↦ hyperplane_injective ?_,
-      fun h ↦ ⟨R 1, by simp, hR01.symm, h.symm⟩⟩
+    refine ⟨fun _ ↦ hyperplane_injective ?_, fun h ↦ ⟨R 1, by simp, hR01.symm, h.symm⟩⟩
     have h0 (U : ℙ K (Dual K ↥(hyperplane (R 0)))) : hyperplane U = ⊥ :=
       Submodule.finrank_eq_zero.mp
         (by have := Submodule.finrank_quotient_add_finrank (hyperplane U)

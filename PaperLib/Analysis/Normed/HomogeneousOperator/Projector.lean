@@ -64,6 +64,11 @@ nonlinear bounded quasi-linear projector of norm at most `√2`.
   `BoundedHomogeneousMap.opNorm_cubicProjectorFinThree_le_sqrt_two`, and
   `BoundedHomogeneousMap.not_additive_cubicProjectorFinThree`: explicit nonlinear bounded
   quasi-linear projector on `EuclideanSpace ℝ (Fin 3)`.
+
+## References
+
+* Jianbing Cao, Yifeng Xue, *Perturbation analysis of bounded homogeneous generalized inverses
+  on Banach spaces*, arXiv:1302.3965 (2013) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

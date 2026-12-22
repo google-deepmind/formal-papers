@@ -39,6 +39,11 @@ operations, prefix-sum superadditivity, and the sorted tensor-product meet bound
   `InformationTheory.SortedProbDist.prefixSum_sup_eq_upperConcaveHull`,
   `InformationTheory.SortedProbDist.prefixSum_add_le_prefixSum_sup_add_inf`, and
   `InformationTheory.SortedProbDist.tensorProd_le_zeroPad_inf`.
+
+## References
+
+* Roberto Bruno, Ugo Vaccaro, *The Sharma-Mittal Entropy is Subadditive and Supermodular on the
+  Majorization Lattice*, arXiv:2605.18600 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -139,70 +144,70 @@ lemma uniform_apply (n : ℕ) [NeZero n] (i : Fin n) :
 /-- The concentrated sorted probability distribution $e_0 = (1, 0, \dots, 0)$ on `Fin n`
 ($n \ge 1$). -/
 def single (n : ℕ) [NeZero n] : SortedProbDist n where
-  toFun i := if i.1 = 0 then 1 else 0
+  toFun i := if i.val = 0 then 1 else 0
   nonneg i := by split_ifs <;> norm_num
   sum_eq_one := by
     have h0 : (⟨0, Nat.pos_of_ne_zero (NeZero.ne n)⟩ : Fin n) ∈ Finset.univ := Finset.mem_univ _
     rw [Finset.sum_eq_single ⟨0, Nat.pos_of_ne_zero (NeZero.ne n)⟩]
     · simp
     · intro b _ hb
-      have hb0 : b.1 ≠ 0 := fun h ↦ hb (Fin.ext h)
+      have hb0 : b.val ≠ 0 := fun h ↦ hb (Fin.ext h)
       simp [hb0]
     · intro habs; exact False.elim (habs h0)
   antitone i j hij := by
-    by_cases hi : i.1 = 0
+    by_cases hi : i.val = 0
     · simp only [hi, ↓reduceIte]
       split_ifs <;> norm_num
-    · have hj : j.1 ≠ 0 := by
-        have : i.1 ≤ j.1 := hij
+    · have hj : j.val ≠ 0 := by
+        have : i.val ≤ j.val := hij
         omega
       simp [hi, hj]
 
 @[simp, grind =]
 lemma single_apply (n : ℕ) [NeZero n] (i : Fin n) :
-    single n i = if i.1 = 0 then 1 else 0 := rfl
+    single n i = if i.val = 0 then 1 else 0 := rfl
 
 /-- Zero-padding of `p : SortedProbDist n` to length `m ≥ n` by appending `m - n` zeros. -/
 def zeroPad {n : ℕ} (m : ℕ) (hnm : n ≤ m) (p : SortedProbDist n) : SortedProbDist m where
-  toFun i := if h : i.1 < n then p ⟨i.1, h⟩ else 0
+  toFun i := if h : i.val < n then p ⟨i.val, h⟩ else 0
   nonneg i := by
     split_ifs with h
     · exact p.nonneg _
     · exact le_rfl
   sum_eq_one := by
     have hn0 : 0 < n := p.pos_dim
-    have hsplit : ∑ i : Fin m, (if h : i.1 < n then p ⟨i.1, h⟩ else 0) =
-        ∑ i ∈ Finset.univ.filter (fun i : Fin m ↦ i.1 < n),
-          if h : i.1 < n then p ⟨i.1, h⟩ else 0 := by
-      refine (Finset.sum_subset (Finset.filter_subset (fun i : Fin m ↦ i.1 < n) Finset.univ)
+    have hsplit : ∑ i : Fin m, (if h : i.val < n then p ⟨i.val, h⟩ else 0) =
+        ∑ i ∈ Finset.univ.filter (fun i : Fin m ↦ i.val < n),
+          if h : i.val < n then p ⟨i.val, h⟩ else 0 := by
+      refine (Finset.sum_subset (Finset.filter_subset (fun i : Fin m ↦ i.val < n) Finset.univ)
         fun i _ hi ↦ ?_).symm
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
       simp [hi]
     rw [hsplit]
-    have hbij : ∑ i ∈ Finset.univ.filter (fun i : Fin m ↦ i.1 < n),
-        (if h : i.1 < n then p ⟨i.1, h⟩ else 0) = ∑ j : Fin n, p j := by
-      refine Finset.sum_nbij (fun i : Fin m ↦ (⟨i.1 % n, Nat.mod_lt _ hn0⟩ : Fin n))
+    have hbij : ∑ i ∈ Finset.univ.filter (fun i : Fin m ↦ i.val < n),
+        (if h : i.val < n then p ⟨i.val, h⟩ else 0) = ∑ j : Fin n, p j := by
+      refine Finset.sum_nbij (fun i : Fin m ↦ (⟨i.val % n, Nat.mod_lt _ hn0⟩ : Fin n))
         ?_ ?_ ?_ ?_
       · intro i _; exact Finset.mem_univ _
       · intro i₁ hi₁ i₂ hi₂ heq
-        have h1lt : i₁.1 < n := (Finset.mem_filter.mp hi₁).2
-        have h2lt : i₂.1 < n := (Finset.mem_filter.mp hi₂).2
-        have h1 : i₁.1 % n = i₂.1 % n := congrArg Fin.val heq
+        have h1lt : i₁.val < n := (Finset.mem_filter.mp hi₁).2
+        have h2lt : i₂.val < n := (Finset.mem_filter.mp hi₂).2
+        have h1 : i₁.val % n = i₂.val % n := congrArg Fin.val heq
         rw [Nat.mod_eq_of_lt h1lt, Nat.mod_eq_of_lt h2lt] at h1
         exact Fin.ext h1
       · intro j _
-        refine ⟨⟨j.1, Nat.lt_of_lt_of_le j.2 hnm⟩, ?_, ?_⟩
-        · simp [j.2]
-        · exact Fin.ext (Nat.mod_eq_of_lt j.2)
+        refine ⟨⟨j.val, Nat.lt_of_lt_of_le j.isLt hnm⟩, ?_, ?_⟩
+        · simp [j.isLt]
+        · exact Fin.ext (Nat.mod_eq_of_lt j.isLt)
       · intro i hi
-        have hilt : i.1 < n := (Finset.mem_filter.mp hi).2
+        have hilt : i.val < n := (Finset.mem_filter.mp hi).2
         simp only [hilt, ↓reduceDIte]
         congr 1
         exact Fin.ext (Nat.mod_eq_of_lt hilt).symm
     rw [hbij, p.sum_eq_one]
   antitone i j hij := by
-    have hij' : i.1 ≤ j.1 := hij
-    by_cases hi : i.1 < n <;> by_cases hj : j.1 < n
+    have hij' : i.val ≤ j.val := hij
+    by_cases hi : i.val < n <;> by_cases hj : j.val < n
     · simp only [hi, hj, ↓reduceDIte]
       exact p.antitone (Fin.mk_le_mk.mpr hij')
     · simp only [hi, hj, ↓reduceDIte]
@@ -212,15 +217,15 @@ def zeroPad {n : ℕ} (m : ℕ) (hnm : n ≤ m) (p : SortedProbDist n) : SortedP
 
 @[simp, grind =]
 lemma zeroPad_apply_of_lt {n m : ℕ} (hnm : n ≤ m) (p : SortedProbDist n) {i : Fin m}
-    (hi : i.1 < n) : p.zeroPad m hnm i = p ⟨i.1, hi⟩ := by
-  change (if h : i.1 < n then p ⟨i.1, h⟩ else 0) = p ⟨i.1, hi⟩
+    (hi : i.val < n) : p.zeroPad m hnm i = p ⟨i.val, hi⟩ := by
+  change (if h : i.val < n then p ⟨i.val, h⟩ else 0) = p ⟨i.val, hi⟩
   split_ifs
   rfl
 
 @[simp, grind =]
 lemma zeroPad_apply_of_ge {n m : ℕ} (hnm : n ≤ m) (p : SortedProbDist n) {i : Fin m}
-    (hi : n ≤ i.1) : p.zeroPad m hnm i = 0 := by
-  change (if h : i.1 < n then p ⟨i.1, h⟩ else 0) = 0
+    (hi : n ≤ i.val) : p.zeroPad m hnm i = 0 := by
+  change (if h : i.val < n then p ⟨i.val, h⟩ else 0) = 0
   split_ifs with h
   · omega
   · rfl
@@ -320,11 +325,11 @@ instance {n : ℕ} : PartialOrder (SortedProbDist n) where
   le_trans _ _ _ hpq hqr k := (hpq k).trans (hqr k)
   le_antisymm p q hpq hqp := by
     ext i
-    have h0 : prefixSum i.1 (p : Fin n → ℝ) = prefixSum i.1 (q : Fin n → ℝ) :=
-      le_antisymm (hpq i.1) (hqp i.1)
-    have h1 : prefixSum (i.1 + 1) (p : Fin n → ℝ) = prefixSum (i.1 + 1) (q : Fin n → ℝ) :=
-      le_antisymm (hpq (i.1 + 1)) (hqp (i.1 + 1))
-    rw [prefixSum_succ i.2, prefixSum_succ i.2] at h1
+    have h0 : prefixSum i.val (p : Fin n → ℝ) = prefixSum i.val (q : Fin n → ℝ) :=
+      le_antisymm (hpq i.val) (hqp i.val)
+    have h1 : prefixSum (i.val + 1) (p : Fin n → ℝ) = prefixSum (i.val + 1) (q : Fin n → ℝ) :=
+      le_antisymm (hpq (i.val + 1)) (hqp (i.val + 1))
+    rw [prefixSum_succ i.isLt, prefixSum_succ i.isLt] at h1
     linarith
 
 /-- The uniform distribution is the bottom element of `SortedProbDist n` ($n \ge 1$). -/
@@ -334,52 +339,52 @@ theorem uniform_le {n : ℕ} [NeZero n] (p : SortedProbDist n) : uniform n ≤ p
   · by_cases hk0 : k = 0
     · subst hk0; simp
     · have hn : 0 < n := Nat.pos_of_ne_zero (NeZero.ne n)
-      have hcard_lt : #{i : Fin n | i.1 < k} = k := by
-        have heq : Finset.univ.filter (fun i : Fin n ↦ i.1 < k) =
+      have hcard_lt : #{i : Fin n | i.val < k} = k := by
+        have heq : Finset.univ.filter (fun i : Fin n ↦ i.val < k) =
             Finset.univ.map (Fin.castLEEmb hkn) := by
           ext i
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
             Fin.castLEEmb_apply]
-          exact ⟨fun hi ↦ ⟨⟨i.1, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.2⟩
+          exact ⟨fun hi ↦ ⟨⟨i.val, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
         rw [heq, Finset.card_map, Finset.card_fin]
       have hunif : prefixSum k (uniform n : Fin n → ℝ) = (k : ℝ) * (n : ℝ)⁻¹ := by
         simp only [prefixSum_def, uniform_apply, Finset.sum_const, hcard_lt, nsmul_eq_mul]
       rw [hunif, mul_inv_le_iff₀ (Nat.cast_pos.mpr hn)]
-      have hrem : ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ k ≤ i.1), p i =
+      have hrem : ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ k ≤ i.val), p i =
           1 - prefixSum k (p : Fin n → ℝ) := by
         have htot : prefixSum k (p : Fin n → ℝ) +
-            ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ k ≤ i.1), p i = ∑ i : Fin n, p i := by
+            ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ k ≤ i.val), p i = ∑ i : Fin n, p i := by
           rw [prefixSum_def, ← Finset.sum_union]
           · congr 1; ext i
             simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
-            exact ⟨fun _ ↦ trivial, fun _ ↦ Nat.lt_or_ge i.1 k⟩
+            exact ⟨fun _ ↦ trivial, fun _ ↦ Nat.lt_or_ge i.val k⟩
           · exact Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ Nat.not_le.mpr h1 h2
         linarith [p.sum_eq_one]
       let mid : Fin n := ⟨k - 1, by omega⟩
       have hleft : (k : ℝ) * p mid ≤ prefixSum k (p : Fin n → ℝ) := by
-        have hsum : ∑ _i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < k), p mid ≤
-            ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < k), p i := by
+        have hsum : ∑ _i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k), p mid ≤
+            ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k), p i := by
           refine Finset.sum_le_sum fun i hi ↦ p.antitone (Fin.mk_le_mk.mpr ?_)
-          have hi' : i.1 < k := (Finset.mem_filter.mp hi).2
+          have hi' : i.val < k := (Finset.mem_filter.mp hi).2
           omega
         rw [Finset.sum_const, hcard_lt, nsmul_eq_mul] at hsum
         rw [prefixSum_def]
         exact hsum
-      have hright : ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ k ≤ i.1), p i ≤
+      have hright : ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ k ≤ i.val), p i ≤
           ((n - k : ℕ) : ℝ) * p mid := by
-        have hsum : ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ k ≤ i.1), p i ≤
-            ∑ _i ∈ Finset.univ.filter (fun i : Fin n ↦ k ≤ i.1), p mid := by
+        have hsum : ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ k ≤ i.val), p i ≤
+            ∑ _i ∈ Finset.univ.filter (fun i : Fin n ↦ k ≤ i.val), p mid := by
           refine Finset.sum_le_sum fun i hi ↦ p.antitone (Fin.mk_le_mk.mpr ?_)
-          have hi' : k ≤ i.1 := (Finset.mem_filter.mp hi).2
+          have hi' : k ≤ i.val := (Finset.mem_filter.mp hi).2
           omega
         rw [Finset.sum_const, nsmul_eq_mul] at hsum
-        have hcard : #{i : Fin n | k ≤ i.1} = n - k := by
+        have hcard : #{i : Fin n | k ≤ i.val} = n - k := by
           have htot_card := Finset.sum_filter_add_sum_filter_not
-            (Finset.univ : Finset (Fin n)) (fun i : Fin n ↦ i.1 < k) (fun _ ↦ (1 : ℕ))
+            (Finset.univ : Finset (Fin n)) (fun i : Fin n ↦ i.val < k) (fun _ ↦ (1 : ℕ))
           simp only [Finset.sum_const, smul_eq_mul, mul_one, Finset.card_univ,
             Fintype.card_fin] at htot_card
-          have hge_eq : Finset.univ.filter (fun i : Fin n ↦ ¬ i.1 < k) =
-              Finset.univ.filter (fun i : Fin n ↦ k ≤ i.1) := by
+          have hge_eq : Finset.univ.filter (fun i : Fin n ↦ ¬ i.val < k) =
+              Finset.univ.filter (fun i : Fin n ↦ k ≤ i.val) := by
             ext i; simp
           rw [hge_eq, hcard_lt] at htot_card
           omega
@@ -388,7 +393,7 @@ theorem uniform_le {n : ℕ} [NeZero n] (p : SortedProbDist n) : uniform n ≤ p
       rw [Nat.cast_sub hkn] at hright
       have h0n : (0 : ℝ) ≤ (n : ℝ) - (k : ℝ) := sub_nonneg.mpr (Nat.cast_le.mpr hkn)
       have h0k : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
-      have havg : (k : ℝ) * ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ k ≤ i.1), p i ≤
+      have havg : (k : ℝ) * ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ k ≤ i.val), p i ≤
           ((n : ℝ) - (k : ℝ)) * prefixSum k (p : Fin n → ℝ) := by nlinarith
       rw [hrem] at havg
       linarith
@@ -459,28 +464,28 @@ private lemma infCum_concave {n : ℕ} (p q : SortedProbDist n) {i : ℕ} (hi : 
 defined via cumulative sums $\sum_{i=0}^{k-1} (\mathbf{p} \wedge \mathbf{q})_i =
 \min\left\{\sum_{i=0}^{k-1} p_i, \sum_{i=0}^{k-1} q_i\right\}$. -/
 def inf {n : ℕ} (p q : SortedProbDist n) : SortedProbDist n where
-  toFun i := infCum p q (i.1 + 1) - infCum p q i.1
+  toFun i := infCum p q (i.val + 1) - infCum p q i.val
   nonneg i := by
     have hn : 0 < n := Fin.pos i
     obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
-    have hanti : Antitone (fun j : Fin (m + 1) ↦ infCum p q (j.1 + 1) - infCum p q j.1) := by
+    have hanti : Antitone (fun j : Fin (m + 1) ↦ infCum p q (j.val + 1) - infCum p q j.val) := by
       refine antitone_iff_forall_lt.mpr fun a b hab ↦ ?_
-      have hstep : ∀ d : ℕ, a.1 + d < m + 1 →
-          infCum p q (a.1 + d + 1) - infCum p q (a.1 + d) ≤
-            infCum p q (a.1 + 1) - infCum p q a.1 := by
+      have hstep : ∀ d : ℕ, a.val + d < m + 1 →
+          infCum p q (a.val + d + 1) - infCum p q (a.val + d) ≤
+            infCum p q (a.val + 1) - infCum p q a.val := by
         intro d hd
         induction d with
         | zero => simp
         | succ d ih =>
-          have h1 := infCum_concave p q (i := a.1 + d) (by omega)
+          have h1 := infCum_concave p q (i := a.val + d) (by omega)
           have h2 := ih (by omega)
-          have hnorm : a.1 + (d + 1) = a.1 + d + 1 := by omega
+          have hnorm : a.val + (d + 1) = a.val + d + 1 := by omega
           rw [hnorm]
           linarith
       obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_lt hab
       have h3 := hstep (d + 1) (by omega)
-      have hb0 : b.1 = a.1 + (d + 1) := by omega
-      have hb1 : b.1 + 1 = a.1 + (d + 1) + 1 := by omega
+      have hb0 : b.val = a.val + (d + 1) := by omega
+      have hb1 : b.val + 1 = a.val + (d + 1) + 1 := by omega
       rw [hb1, hb0]
       exact h3
     have hlast : 0 ≤ infCum p q (m + 1) - infCum p q m := by
@@ -499,7 +504,7 @@ def inf {n : ℕ} (p q : SortedProbDist n) : SortedProbDist n where
     exact hlast.trans (hanti (Fin.le_last i))
   sum_eq_one := by
     have hteles : ∀ k : ℕ, k ≤ n →
-        prefixSum k (fun i : Fin n ↦ infCum p q (i.1 + 1) - infCum p q i.1) = infCum p q k := by
+        prefixSum k (fun i : Fin n ↦ infCum p q (i.val + 1) - infCum p q i.val) = infCum p q k := by
       intro k hk
       induction k with
       | zero => simp [infCum_zero]
@@ -507,22 +512,22 @@ def inf {n : ℕ} (p q : SortedProbDist n) : SortedProbDist n where
     rw [← prefixSum_of_le le_rfl, hteles n le_rfl, infCum_self]
   antitone := by
     refine antitone_iff_forall_lt.mpr fun a b hab ↦ ?_
-    have hstep : ∀ d : ℕ, a.1 + d < n →
-        infCum p q (a.1 + d + 1) - infCum p q (a.1 + d) ≤
-          infCum p q (a.1 + 1) - infCum p q a.1 := by
+    have hstep : ∀ d : ℕ, a.val + d < n →
+        infCum p q (a.val + d + 1) - infCum p q (a.val + d) ≤
+          infCum p q (a.val + 1) - infCum p q a.val := by
       intro d hd
       induction d with
       | zero => simp
       | succ d ih =>
-        have h1 := infCum_concave p q (i := a.1 + d) (by omega)
+        have h1 := infCum_concave p q (i := a.val + d) (by omega)
         have h2 := ih (by omega)
-        have hnorm : a.1 + (d + 1) = a.1 + d + 1 := by omega
+        have hnorm : a.val + (d + 1) = a.val + d + 1 := by omega
         rw [hnorm]
         linarith
     obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_lt hab
     have h3 := hstep (d + 1) (by omega)
-    have hb0 : b.1 = a.1 + (d + 1) := by omega
-    have hb1 : b.1 + 1 = a.1 + (d + 1) + 1 := by omega
+    have hb0 : b.val = a.val + (d + 1) := by omega
+    have hb1 : b.val + 1 = a.val + (d + 1) + 1 := by omega
     rw [hb1, hb0]
     exact h3
 
@@ -531,8 +536,8 @@ instance {n : ℕ} : Min (SortedProbDist n) where
 
 lemma inf_apply {n : ℕ} (p q : SortedProbDist n) (i : Fin n) :
     (p ⊓ q) i =
-      min (prefixSum (i.1 + 1) (p : Fin n → ℝ)) (prefixSum (i.1 + 1) (q : Fin n → ℝ)) -
-        min (prefixSum i.1 (p : Fin n → ℝ)) (prefixSum i.1 (q : Fin n → ℝ)) := rfl
+      min (prefixSum (i.val + 1) (p : Fin n → ℝ)) (prefixSum (i.val + 1) (q : Fin n → ℝ)) -
+        min (prefixSum i.val (p : Fin n → ℝ)) (prefixSum i.val (q : Fin n → ℝ)) := rfl
 
 /-- Exact prefix-sum formula for the majorization meet $\mathbf{p} \wedge \mathbf{q}$. -/
 theorem prefixSum_inf {n : ℕ} (p q : SortedProbDist n) {k : ℕ} (hk : k ≤ n) :
@@ -566,33 +571,33 @@ lemma le_inf {n : ℕ} {r p q : SortedProbDist n} (hrp : r ≤ p) (hrq : r ≤ q
 /-- Every coordinate of $\mathbf{p} \wedge \mathbf{q}$ is bounded below by $\min(p_i, q_i)$. -/
 theorem min_apply_le_inf_apply {n : ℕ} (p q : SortedProbDist n) (i : Fin n) :
     min (p i) (q i) ≤ (p ⊓ q) i := by
-  rw [inf_apply, prefixSum_succ i.2, prefixSum_succ i.2]
-  rcases le_total (prefixSum i.1 (p : Fin n → ℝ)) (prefixSum i.1 (q : Fin n → ℝ)) with hle | hle
+  rw [inf_apply, prefixSum_succ i.isLt, prefixSum_succ i.isLt]
+  rcases le_total (prefixSum i.val (p : Fin n → ℝ)) (prefixSum i.val (q : Fin n → ℝ)) with hle | hle
   · rw [min_eq_left hle]
-    rcases le_total (prefixSum i.1 (p : Fin n → ℝ) + p i)
-        (prefixSum i.1 (q : Fin n → ℝ) + q i) with h2 | h2
+    rcases le_total (prefixSum i.val (p : Fin n → ℝ) + p i)
+        (prefixSum i.val (q : Fin n → ℝ) + q i) with h2 | h2
     · rw [min_eq_left h2]; linarith [min_le_left (p i) (q i)]
     · rw [min_eq_right h2]; linarith [min_le_right (p i) (q i)]
   · rw [min_eq_right hle]
-    rcases le_total (prefixSum i.1 (p : Fin n → ℝ) + p i)
-        (prefixSum i.1 (q : Fin n → ℝ) + q i) with h2 | h2
+    rcases le_total (prefixSum i.val (p : Fin n → ℝ) + p i)
+        (prefixSum i.val (q : Fin n → ℝ) + q i) with h2 | h2
     · rw [min_eq_left h2]; linarith [min_le_left (p i) (q i)]
     · rw [min_eq_right h2]; linarith [min_le_right (p i) (q i)]
 
 /-- Every coordinate of $\mathbf{p} \wedge \mathbf{q}$ is bounded above by $p_i + q_i$. -/
 theorem inf_apply_le_add {n : ℕ} (p q : SortedProbDist n) (i : Fin n) :
     (p ⊓ q) i ≤ p i + q i := by
-  rw [inf_apply, prefixSum_succ i.2, prefixSum_succ i.2]
+  rw [inf_apply, prefixSum_succ i.isLt, prefixSum_succ i.isLt]
   have hp0 := p.nonneg i
   have hq0 := q.nonneg i
-  rcases le_total (prefixSum i.1 (p : Fin n → ℝ)) (prefixSum i.1 (q : Fin n → ℝ)) with hle | hle
+  rcases le_total (prefixSum i.val (p : Fin n → ℝ)) (prefixSum i.val (q : Fin n → ℝ)) with hle | hle
   · rw [min_eq_left hle]
-    have hm : min (prefixSum i.1 (p : Fin n → ℝ) + p i) (prefixSum i.1 (q : Fin n → ℝ) + q i) ≤
-        prefixSum i.1 (p : Fin n → ℝ) + p i := min_le_left _ _
+    have hm : min (prefixSum i.val (p : Fin n → ℝ) + p i) (prefixSum i.val (q : Fin n → ℝ) + q i) ≤
+        prefixSum i.val (p : Fin n → ℝ) + p i := min_le_left _ _
     linarith
   · rw [min_eq_right hle]
-    have hm : min (prefixSum i.1 (p : Fin n → ℝ) + p i) (prefixSum i.1 (q : Fin n → ℝ) + q i) ≤
-        prefixSum i.1 (q : Fin n → ℝ) + q i := min_le_right _ _
+    have hm : min (prefixSum i.val (p : Fin n → ℝ) + p i) (prefixSum i.val (q : Fin n → ℝ) + q i) ≤
+        prefixSum i.val (q : Fin n → ℝ) + q i := min_le_right _ _
     linarith
 
 /-- $\mathbf{p} \otimes \mathbf{q} \preceq \mathbf{p}$ (after zero-padding $\mathbf{p}$ to
@@ -609,14 +614,14 @@ theorem tensorProd_le_zeroPad_left {n : ℕ} (p q : SortedProbDist n) :
       decSort_decSort raw
     rw [← decSort_eq_self_of_antitone (p.tensorProd q).antitone, hsort]
     let S : Finset (Fin (n * n)) :=
-      (Finset.univ.filter fun i : Fin (n * n) ↦ i.1 < k).map (Tuple.sortDesc raw).toEmbedding
+      (Finset.univ.filter fun i : Fin (n * n) ↦ i.val < k).map (Tuple.sortDesc raw).toEmbedding
     have hScard : S.card = k := by
-      have hbij : (Finset.univ.filter fun i : Fin (n * n) ↦ i.1 < k) =
+      have hbij : (Finset.univ.filter fun i : Fin (n * n) ↦ i.val < k) =
           Finset.univ.map (Fin.castLEEmb hkn2) := by
         ext i
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
           Fin.castLEEmb_apply]
-        exact ⟨fun hi ↦ ⟨⟨i.1, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.2⟩
+        exact ⟨fun hi ↦ ⟨⟨i.val, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
       rw [Finset.card_map, hbij, Finset.card_map, Finset.card_fin]
     have hps : prefixSum k (decSort raw) = ∑ idx ∈ S, raw idx := by
       rw [prefixSum_def, Finset.sum_map]
@@ -1088,40 +1093,40 @@ def supCum {n : ℕ} (p q : SortedProbDist n) (k : ℕ) : ℝ :=
 defined via the discrete least concave majorant of
 $k \mapsto \max\left\{\sum_{i=0}^{k-1} p_i, \sum_{i=0}^{k-1} q_i\right\}$. -/
 def sup {n : ℕ} (p q : SortedProbDist n) : SortedProbDist n where
-  toFun i := supCum p q (i.1 + 1) - supCum p q i.1
+  toFun i := supCum p q (i.val + 1) - supCum p q i.val
   nonneg i := by
     have hn : 0 < n := Fin.pos i
     obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
     let U : ℕ → ℝ := fun k ↦
       max (prefixSum k (p : Fin (m + 1) → ℝ)) (prefixSum k (q : Fin (m + 1) → ℝ))
-    have hanti : Antitone (fun j : Fin (m + 1) ↦ supCum p q (j.1 + 1) - supCum p q j.1) := by
+    have hanti : Antitone (fun j : Fin (m + 1) ↦ supCum p q (j.val + 1) - supCum p q j.val) := by
       refine antitone_iff_forall_lt.mpr fun a b hab ↦ ?_
-      have hstep : ∀ d : ℕ, a.1 + d < m + 1 →
-          supCum p q (a.1 + d + 1) - supCum p q (a.1 + d) ≤
-            supCum p q (a.1 + 1) - supCum p q a.1 := by
+      have hstep : ∀ d : ℕ, a.val + d < m + 1 →
+          supCum p q (a.val + d + 1) - supCum p q (a.val + d) ≤
+            supCum p q (a.val + 1) - supCum p q a.val := by
         intro d hd
         induction d with
         | zero => simp
         | succ d ih =>
-          have h1 : upperConcaveHull U (m + 1) (a.1 + d + 2) -
-              upperConcaveHull U (m + 1) (a.1 + d + 1) ≤
-              upperConcaveHull U (m + 1) (a.1 + d + 1) -
-              upperConcaveHull U (m + 1) (a.1 + d) :=
-            upperConcaveHull_concave U (i := a.1 + d) (by omega)
+          have h1 : upperConcaveHull U (m + 1) (a.val + d + 2) -
+              upperConcaveHull U (m + 1) (a.val + d + 1) ≤
+              upperConcaveHull U (m + 1) (a.val + d + 1) -
+              upperConcaveHull U (m + 1) (a.val + d) :=
+            upperConcaveHull_concave U (i := a.val + d) (by omega)
           have h2 := ih (by omega)
-          have hnorm : a.1 + (d + 1) = a.1 + d + 1 := by omega
+          have hnorm : a.val + (d + 1) = a.val + d + 1 := by omega
           rw [hnorm]
-          change upperConcaveHull U (m + 1) (a.1 + d + 2) -
-            upperConcaveHull U (m + 1) (a.1 + d + 1) ≤
-            upperConcaveHull U (m + 1) (a.1 + 1) - upperConcaveHull U (m + 1) a.1
-          change upperConcaveHull U (m + 1) (a.1 + d + 1) -
-            upperConcaveHull U (m + 1) (a.1 + d) ≤
-            upperConcaveHull U (m + 1) (a.1 + 1) - upperConcaveHull U (m + 1) a.1 at h2
+          change upperConcaveHull U (m + 1) (a.val + d + 2) -
+            upperConcaveHull U (m + 1) (a.val + d + 1) ≤
+            upperConcaveHull U (m + 1) (a.val + 1) - upperConcaveHull U (m + 1) a.val
+          change upperConcaveHull U (m + 1) (a.val + d + 1) -
+            upperConcaveHull U (m + 1) (a.val + d) ≤
+            upperConcaveHull U (m + 1) (a.val + 1) - upperConcaveHull U (m + 1) a.val at h2
           linarith
       obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_lt hab
       have h3 := hstep (d + 1) (by omega)
-      have hb0 : b.1 = a.1 + (d + 1) := by omega
-      have hb1 : b.1 + 1 = a.1 + (d + 1) + 1 := by omega
+      have hb0 : b.val = a.val + (d + 1) := by omega
+      have hb1 : b.val + 1 = a.val + (d + 1) + 1 := by omega
       rw [hb1, hb0]
       exact h3
     have hlast : 0 ≤ supCum p q (m + 1) - supCum p q m := by
@@ -1143,7 +1148,7 @@ def sup {n : ℕ} (p q : SortedProbDist n) : SortedProbDist n where
     exact hlast.trans (hanti (Fin.le_last i))
   sum_eq_one := by
     have hteles : ∀ k : ℕ, k ≤ n →
-        prefixSum k (fun i : Fin n ↦ supCum p q (i.1 + 1) - supCum p q i.1) = supCum p q k := by
+        prefixSum k (fun i : Fin n ↦ supCum p q (i.val + 1) - supCum p q i.val) = supCum p q k := by
       intro k hk
       induction k with
       | zero => simp [supCum, upperConcaveHull_zero]
@@ -1156,32 +1161,32 @@ def sup {n : ℕ} (p q : SortedProbDist n) : SortedProbDist n where
     refine antitone_iff_forall_lt.mpr fun a b hab ↦ ?_
     let U : ℕ → ℝ := fun k ↦
       max (prefixSum k (p : Fin n → ℝ)) (prefixSum k (q : Fin n → ℝ))
-    have hstep : ∀ d : ℕ, a.1 + d < n →
-        supCum p q (a.1 + d + 1) - supCum p q (a.1 + d) ≤
-          supCum p q (a.1 + 1) - supCum p q a.1 := by
+    have hstep : ∀ d : ℕ, a.val + d < n →
+        supCum p q (a.val + d + 1) - supCum p q (a.val + d) ≤
+          supCum p q (a.val + 1) - supCum p q a.val := by
       intro d hd
       induction d with
       | zero => simp
       | succ d ih =>
-        have h1 : upperConcaveHull U n (a.1 + d + 2) -
-            upperConcaveHull U n (a.1 + d + 1) ≤
-            upperConcaveHull U n (a.1 + d + 1) -
-            upperConcaveHull U n (a.1 + d) :=
-          upperConcaveHull_concave U (i := a.1 + d) (by omega)
+        have h1 : upperConcaveHull U n (a.val + d + 2) -
+            upperConcaveHull U n (a.val + d + 1) ≤
+            upperConcaveHull U n (a.val + d + 1) -
+            upperConcaveHull U n (a.val + d) :=
+          upperConcaveHull_concave U (i := a.val + d) (by omega)
         have h2 := ih (by omega)
-        have hnorm : a.1 + (d + 1) = a.1 + d + 1 := by omega
+        have hnorm : a.val + (d + 1) = a.val + d + 1 := by omega
         rw [hnorm]
-        change upperConcaveHull U n (a.1 + d + 2) -
-          upperConcaveHull U n (a.1 + d + 1) ≤
-          upperConcaveHull U n (a.1 + 1) - upperConcaveHull U n a.1
-        change upperConcaveHull U n (a.1 + d + 1) -
-          upperConcaveHull U n (a.1 + d) ≤
-          upperConcaveHull U n (a.1 + 1) - upperConcaveHull U n a.1 at h2
+        change upperConcaveHull U n (a.val + d + 2) -
+          upperConcaveHull U n (a.val + d + 1) ≤
+          upperConcaveHull U n (a.val + 1) - upperConcaveHull U n a.val
+        change upperConcaveHull U n (a.val + d + 1) -
+          upperConcaveHull U n (a.val + d) ≤
+          upperConcaveHull U n (a.val + 1) - upperConcaveHull U n a.val at h2
         linarith
     obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_lt hab
     have h3 := hstep (d + 1) (by omega)
-    have hb0 : b.1 = a.1 + (d + 1) := by omega
-    have hb1 : b.1 + 1 = a.1 + (d + 1) + 1 := by omega
+    have hb0 : b.val = a.val + (d + 1) := by omega
+    have hb1 : b.val + 1 = a.val + (d + 1) + 1 := by omega
     rw [hb1, hb0]
     exact h3
 
@@ -1189,7 +1194,7 @@ instance instMax {n : ℕ} : Max (SortedProbDist n) where
   max := sup
 
 lemma sup_apply {n : ℕ} (p q : SortedProbDist n) (i : Fin n) :
-    (p ⊔ q) i = supCum p q (i.1 + 1) - supCum p q i.1 := rfl
+    (p ⊔ q) i = supCum p q (i.val + 1) - supCum p q i.val := rfl
 
 /-- Exact prefix-sum formula for the majorization join $\mathbf{p} \vee \mathbf{q}$. -/
 theorem prefixSum_sup_eq_upperConcaveHull {n : ℕ} (p q : SortedProbDist n) {k : ℕ} (hk : k ≤ n) :

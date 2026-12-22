@@ -24,6 +24,11 @@ Henkin–Monk–Tarski's diagonal-free and full cylindric Boolean algebras with 
 - `DiagFreeCylindricBooleanAlgebra`, `univCylOp`, `CylindricBooleanAlgebra`, `cylSubst`,
   `CylindricBooleanHom`, `CylindricBooleanEquiv`, `CylindricBoolAlgCat`, `setCylOp`, `setDiag`,
   `setCylindricBooleanAlgebra`, `setCoordTrue`: cylindric Boolean algebras and set-theoretic models.
+
+## References
+
+* Joseph McDonald, *Canonical completion and duality for cylindric ortholattices and cylindric
+  Boolean algebras*, arXiv:2507.17715 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -421,7 +426,7 @@ instance instOrderIsoClass : OrderIsoClass (MonadicBooleanEquiv A B) A B where
 
 /-- View a `MonadicBooleanEquiv` as a `MonadicBooleanHom`. -/
 def toMonadicBooleanHom (e : MonadicBooleanEquiv A B) : MonadicBooleanHom A B :=
-  ⟨e.toRelIso, e.map_existsOp⟩
+  ⟨OrderIso.toBoundedLatticeHom e.toRelIso, e.map_existsOp⟩
 
 /-- Coercing `e.toMonadicBooleanHom` to `A → B` agrees with `e`. -/
 @[simp] theorem coe_toMonadicBooleanHom (e : MonadicBooleanEquiv A B) :
@@ -824,7 +829,7 @@ instance instOrderIsoClass : OrderIsoClass (CylindricBooleanEquiv I A B) A B whe
 
 /-- View a `CylindricBooleanEquiv` as a `CylindricBooleanHom`. -/
 def toCylindricBooleanHom (e : CylindricBooleanEquiv I A B) : CylindricBooleanHom I A B :=
-  ⟨e.toRelIso, e.map_cylOp, e.map_diag⟩
+  ⟨OrderIso.toBoundedLatticeHom e.toRelIso, e.map_cylOp, e.map_diag⟩
 
 /-- Coercing `e.toCylindricBooleanHom` to `A → B` agrees with `e`. -/
 @[simp] theorem coe_toCylindricBooleanHom (e : CylindricBooleanEquiv I A B) :
@@ -1140,7 +1145,7 @@ theorem exists_nontrivial_cylindricBooleanAlgebra :
       @diag (Fin 2) B inst 0 1 ≠ ⊤ := by
   let inst := setCylindricBooleanAlgebra (Fin 2) Bool
   refine ⟨Set (Fin 2 → Bool), inferInstance, inst, fun h ↦ ?_,
-    Set.nonempty_iff_ne_empty.mp ⟨fun _ ↦ false, rfl⟩, fun htop ↦ ?_⟩
+    Set.ne_empty_iff_nonempty.mpr ⟨fun _ ↦ false, rfl⟩, fun htop ↦ ?_⟩
   · have hEq : setCylOp (0 : Fin 2) (setCoordTrue (Fin 2) 0) =
         setCylOp (1 : Fin 2) (setCoordTrue (Fin 2) 0) := congrFun h (setCoordTrue (Fin 2) 0)
     have hmem : (fun _ : Fin 2 ↦ false) ∈ setCylOp (0 : Fin 2) (setCoordTrue (Fin 2) 0) :=

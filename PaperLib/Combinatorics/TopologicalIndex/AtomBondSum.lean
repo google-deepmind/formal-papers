@@ -46,6 +46,11 @@ kernel and topological index $\mathrm{ABS}(G)$ on finite simple graphs:
   `SimpleGraph.absIndex_starGraph`, `SimpleGraph.absIndex_mono`,
   `SimpleGraph.absIndex_lt_absIndex_sup_edge`, `SimpleGraph.absIndex_lt_of_lt`.
 - `SimpleGraph.absIndex_top_fin_three`, `SimpleGraph.absIndex_starGraph_fin_four`.
+
+## References
+
+* Tariq Alraqad, Hisham Saber, Akbar Ali, Abeer M. Albalahi, *On the Maximum Atom-Bond
+  Sum-Connectivity Index of Graphs*, arXiv:2302.01905 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

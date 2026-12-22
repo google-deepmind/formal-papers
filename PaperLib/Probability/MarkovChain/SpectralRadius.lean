@@ -40,6 +40,11 @@ $\rho$-subharmonic function $h : S \to (0, \infty)$ satisfying $\sum_y \kappa(x,
   `ProbabilityTheory.Kernel.spectralRadius_integerWalk_one_fifth_lt_one`,
   `ProbabilityTheory.Kernel.exists_nontrivial_spectralRadius_lt_one_witness`: concrete
   `[Nontrivial]` witnesses on `Fin 2` ($\rho = 1$) and `ℤ` ($\rho < 1$).
+
+## References
+
+* Wolfgang Woess, *Some old and basic facts about random walks on groups*, arXiv:2209.00319
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

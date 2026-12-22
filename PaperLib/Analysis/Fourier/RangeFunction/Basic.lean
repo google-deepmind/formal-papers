@@ -50,6 +50,11 @@ multiplication operators `RangeFunction.opValuedMul`.
 ## Formalization Notes
 
 None.
+
+## References
+
+* A. Aguilera, C. Cabrelli, D. Carbajal, V. Paternostro, *Frames by orbits of two operators that
+  commute*, arXiv:2206.11660 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

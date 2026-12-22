@@ -81,15 +81,15 @@ private lemma halfShuffleCompAux_succ_tprod (p q : ℕ) (x : Fin (p + 2) → M)
     LinearMap.mk₂_apply, LinearMap.comp_apply, TauCeti.TensorPower.oneEquiv_tprod,
     LinearMap.add_apply, LinearMap.add_apply, LinearMap.flip_apply]
   have hx0 : x (Fin.castLE (by omega) (0 : Fin 1)) = x 0 := rfl
-  have hxt : (fun j : Fin (p + 2 - 1) ↦ x ⟨1 + j.1, by omega⟩) = Fin.tail x :=
-    funext fun j ↦ congrArg x (Fin.ext (Nat.add_comm 1 j.1))
+  have hxt : (fun j : Fin (p + 2 - 1) ↦ x ⟨1 + j.val, by omega⟩) = Fin.tail x :=
+    funext fun j ↦ congrArg x (Fin.ext (Nat.add_comm 1 j.val))
   rw [hx0, hxt]
 
 private noncomputable def halfShuffleComp (m n : {k : ℕ // 0 < k}) :
-    TensorPower R m.1 M →ₗ[R] TensorPower R n.1 M →ₗ[R] ReducedTensorWords R M :=
-  (halfShuffleCompAux R M (m.1 - 1) (n.1 - 1)).compl₁₂
-    (TensorPower.cast R M (Nat.sub_add_cancel m.2).symm).toLinearMap
-    (TensorPower.cast R M (Nat.sub_add_cancel n.2).symm).toLinearMap
+    TensorPower R m.val M →ₗ[R] TensorPower R n.val M →ₗ[R] ReducedTensorWords R M :=
+  (halfShuffleCompAux R M (m.val - 1) (n.val - 1)).compl₁₂
+    (TensorPower.cast R M (Nat.sub_add_cancel m.property).symm).toLinearMap
+    (TensorPower.cast R M (Nat.sub_add_cancel n.property).symm).toLinearMap
 
 /-- Loday's $R$-bilinear left half-shuffle ($\prec$) on `ReducedTensorWords R M`, characterized
 recursively by `ofLetter a ≺ v = prepend a v` and `prepend a u ≺ v = prepend a (u ≺ v + v ≺ u)`. -/
@@ -101,7 +101,7 @@ noncomputable def halfShuffle :
 variable {R M}
 
 private lemma halfShuffle_of_of (m n : {k : ℕ // 0 < k})
-    (x : TensorPower R m.1 M) (y : TensorPower R n.1 M) :
+    (x : TensorPower R m.val M) (y : TensorPower R n.val M) :
     halfShuffle R M (of R M m x) (of R M n y) = halfShuffleComp R M m n x y := by simp [halfShuffle]
 
 /-- Left half-shuffle with a single letter on the left prepends that letter. -/
@@ -112,12 +112,12 @@ theorem halfShuffle_ofLetter_left (a : M) (v : ReducedTensorWords R M) :
   refine linearMap_ext R M fun n y ↦ ?_
   rw [ofLetter_eq_of_tprod, halfShuffle_of_of]
   simp only [halfShuffleComp, LinearMap.compl₁₂_apply, Positive.val_one,
-    LinearEquiv.coe_coe, TensorPower.cast_tprod]
-  change halfShuffleCompAux R M 0 (n.1 - 1) _ _ = _
+    LinearEquiv.coe_toLinearMap, TensorPower.cast_tprod]
+  change halfShuffleCompAux R M 0 (n.val - 1) _ _ = _
   rw [halfShuffleCompAux]
-  simp only [LinearMap.compl₁₂_apply, LinearEquiv.coe_coe]
+  simp only [LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap]
   rw [TauCeti.TensorPower.oneEquiv_tprod]
-  exact congrArg (prepend R M a) (of_tprod_congr R M _ (Nat.sub_add_cancel n.2) fun _ ↦ rfl)
+  exact congrArg (prepend R M a) (of_tprod_congr R M _ (Nat.sub_add_cancel n.property) fun _ ↦ rfl)
 
 /-- On two single letters, the left half-shuffle produces the two-letter word `a ⊗ b`. -/
 theorem halfShuffle_ofLetter_ofLetter (a b : M) :
@@ -172,23 +172,23 @@ private lemma tensorPower_mem_submodule {k : ℕ} (S : Submodule R (TensorPower 
 
 private lemma prepend_mem_range_of (a : M) {n : {k : ℕ // 0 < k}} {w : ReducedTensorWords R M}
     (hw : w ∈ LinearMap.range (of R M n)) :
-    prepend R M a w ∈ LinearMap.range (of R M ⟨n.1 + 1, by omega⟩) := by
+    prepend R M a w ∈ LinearMap.range (of R M ⟨n.val + 1, by omega⟩) := by
   rcases hw with ⟨z, rfl⟩
   refine tensorPower_mem_submodule
-    ((LinearMap.range (of R M ⟨n.1 + 1, by omega⟩)).comap (prepend R M a ∘ₗ of R M n))
+    ((LinearMap.range (of R M ⟨n.val + 1, by omega⟩)).comap (prepend R M a ∘ₗ of R M n))
     (fun y ↦ ?_) z
   simp only [Submodule.mem_comap, LinearMap.comp_apply, prepend_of_tprod]
   exact LinearMap.mem_range_self _ _
 
-private lemma range_of_eq_of_val_eq {m n : {k : ℕ // 0 < k}} (h : m.1 = n.1) :
+private lemma range_of_eq_of_val_eq {m n : {k : ℕ // 0 < k}} (h : m.val = n.val) :
     LinearMap.range (of R M m) = LinearMap.range (of R M n) := by cases Subtype.ext h; rfl
 
 private lemma halfShuffle_tprod_mem_range_of :
-    ∀ (s : ℕ) (p q : {k : ℕ // 0 < k}), p.1 + q.1 = s →
-      ∀ (x : Fin p.1 → M) (y : Fin q.1 → M),
+    ∀ (s : ℕ) (p q : {k : ℕ // 0 < k}), p.val + q.val = s →
+      ∀ (x : Fin p.val → M) (y : Fin q.val → M),
         halfShuffle R M (of R M p (PiTensorProduct.tprod R x))
             (of R M q (PiTensorProduct.tprod R y)) ∈
-          LinearMap.range (of R M ⟨p.1 + q.1, Nat.add_pos_left p.2 q.1⟩) := by
+          LinearMap.range (of R M ⟨p.val + q.val, Nat.add_pos_left p.property q.val⟩) := by
   intro s
   induction s using Nat.strongRecOn with
   | ind s ih =>
@@ -217,20 +217,20 @@ private lemma halfShuffle_tprod_mem_range_of :
 /-- Degree homogeneity of `ReducedTensorWords.halfShuffle`: the half-shuffle of a length-$p$
 homogeneous tensor word and a length-$q$ homogeneous tensor word has length $p + q$. -/
 theorem halfShuffle_of_mem_range_of (p q : {k : ℕ // 0 < k})
-    (x : TensorPower R p.1 M) (y : TensorPower R q.1 M) :
+    (x : TensorPower R p.val M) (y : TensorPower R q.val M) :
     halfShuffle R M (of R M p x) (of R M q y) ∈
-      LinearMap.range (of R M ⟨p.1 + q.1, Nat.add_pos_left p.2 q.1⟩) := by
-  let target := LinearMap.range (of R M ⟨p.1 + q.1, Nat.add_pos_left p.2 q.1⟩)
+      LinearMap.range (of R M ⟨p.val + q.val, Nat.add_pos_left p.property q.val⟩) := by
+  let target := LinearMap.range (of R M ⟨p.val + q.val, Nat.add_pos_left p.property q.val⟩)
   refine tensorPower_mem_submodule
     (target.comap ((halfShuffle R M).flip (of R M q y) ∘ₗ of R M p)) (fun fx ↦ ?_) x
   simp only [Submodule.mem_comap, LinearMap.comp_apply, LinearMap.flip_apply]
   refine tensorPower_mem_submodule
     (target.comap (halfShuffle R M (of R M p (PiTensorProduct.tprod R fx)) ∘ₗ of R M q))
-    (fun fy ↦ halfShuffle_tprod_mem_range_of (p.1 + q.1) p q rfl fx fy) y
+    (fun fy ↦ halfShuffle_tprod_mem_range_of (p.val + q.val) p q rfl fx fy) y
 
 private lemma halfShuffle_zinbiel_tprod :
-    ∀ (s : ℕ) (p q r : {k : ℕ // 0 < k}), p.1 + q.1 + r.1 = s →
-      ∀ (x : Fin p.1 → M) (y : Fin q.1 → M) (z : Fin r.1 → M),
+    ∀ (s : ℕ) (p q r : {k : ℕ // 0 < k}), p.val + q.val + r.val = s →
+      ∀ (x : Fin p.val → M) (y : Fin q.val → M) (z : Fin r.val → M),
         halfShuffle R M
           (halfShuffle R M (of R M p (PiTensorProduct.tprod R x))
             (of R M q (PiTensorProduct.tprod R y)))
@@ -253,11 +253,11 @@ private lemma halfShuffle_zinbiel_tprod :
         halfShuffle_prepend_left]
       congr 1
       let p' : {k : ℕ // 0 < k} := ⟨pm1 + 1, Nat.succ_pos pm1⟩
-      have h1 := ih (pm1 + 1 + q.1 + r.1) (by omega) p' q r rfl (Fin.tail x) y z
-      have h2 := ih (q.1 + (pm1 + 1) + r.1) (by omega) q p' r rfl y (Fin.tail x) z
-      have h3 := ih (r.1 + (pm1 + 1) + q.1) (by omega) r p' q rfl z (Fin.tail x) y
-      have h4 := ih (r.1 + q.1 + (pm1 + 1)) (by omega) r q p' rfl z y (Fin.tail x)
-      have h5 := ih (q.1 + r.1 + (pm1 + 1)) (by omega) q r p' rfl y z (Fin.tail x)
+      have h1 := ih (pm1 + 1 + q.val + r.val) (by omega) p' q r rfl (Fin.tail x) y z
+      have h2 := ih (q.val + (pm1 + 1) + r.val) (by omega) q p' r rfl y (Fin.tail x) z
+      have h3 := ih (r.val + (pm1 + 1) + q.val) (by omega) r p' q rfl z (Fin.tail x) y
+      have h4 := ih (r.val + q.val + (pm1 + 1)) (by omega) r q p' rfl z y (Fin.tail x)
+      have h5 := ih (q.val + r.val + (pm1 + 1)) (by omega) q r p' rfl y z (Fin.tail x)
       dsimp only [p'] at h1 h2 h3 h4 h5
       rw [map_add (halfShuffle R M), LinearMap.add_apply,
         map_add (halfShuffle R M), LinearMap.add_apply, h1, h2, h4, h5]
@@ -266,8 +266,8 @@ private lemma halfShuffle_zinbiel_tprod :
 
 private lemma halfShuffle_bilinear_ext {N : Type*} [AddCommMonoid N] [Module R N]
     {L₁ L₂ : ReducedTensorWords R M →ₗ[R] ReducedTensorWords R M →ₗ[R] N}
-    (hpure : ∀ (p : {k : ℕ // 0 < k}) (fx : Fin p.1 → M) (q : {k : ℕ // 0 < k})
-      (fy : Fin q.1 → M),
+    (hpure : ∀ (p : {k : ℕ // 0 < k}) (fx : Fin p.val → M) (q : {k : ℕ // 0 < k})
+      (fy : Fin q.val → M),
       L₁ (of R M p (PiTensorProduct.tprod R fx)) (of R M q (PiTensorProduct.tprod R fy)) =
         L₂ (of R M p (PiTensorProduct.tprod R fx)) (of R M q (PiTensorProduct.tprod R fy)))
     (x y : ReducedTensorWords R M) : L₁ x y = L₂ x y :=
@@ -301,7 +301,7 @@ theorem isZinbielOp_halfShuffle : IsZinbielOp (halfShuffle R M) := by
     LinearMap.congr_fun hz z
   refine linearMap_ext R M fun r fz ↦ ?_
   simp only [LinearMap.comp_apply, LinearMap.add_apply, LinearMap.flip_apply]
-  exact halfShuffle_zinbiel_tprod (p.1 + q.1 + r.1) p q r rfl fx fy fz
+  exact halfShuffle_zinbiel_tprod (p.val + q.val + r.val) p q r rfl fx fy fz
 
 variable (R M) in
 /-- The free Zinbiel $R$-algebra structure $\mathcal{Z}_{\mathrm{free}}(M)$ on
@@ -322,13 +322,13 @@ theorem freeZinbielAlgebra_prec : (freeZinbielAlgebra R M).prec = halfShuffle R 
 /-- Total symmetrized multiplication on `freeZinbielAlgebra R M` maps length-$p$ and length-$q$
 words into length $p + q$. -/
 theorem totalMul_freeZinbielAlgebra_of_mem_range_of (p q : {k : ℕ // 0 < k})
-    (x : TensorPower R p.1 M) (y : TensorPower R q.1 M) :
+    (x : TensorPower R p.val M) (y : TensorPower R q.val M) :
     (freeZinbielAlgebra R M).totalMul (of R M p x) (of R M q y) ∈
-      LinearMap.range (of R M ⟨p.1 + q.1, Nat.add_pos_left p.2 q.1⟩) := by
+      LinearMap.range (of R M ⟨p.val + q.val, Nat.add_pos_left p.property q.val⟩) := by
   rw [ZinbielAlgebra.totalMul_apply, freeZinbielAlgebra_prec]
   have h2 := halfShuffle_of_mem_range_of q p y x
-  rw [range_of_eq_of_val_eq (m := ⟨q.1 + p.1, Nat.add_pos_left q.2 p.1⟩)
-    (n := ⟨p.1 + q.1, Nat.add_pos_left p.2 q.1⟩) (Nat.add_comm q.1 p.1)] at h2
+  rw [range_of_eq_of_val_eq (m := ⟨q.val + p.val, Nat.add_pos_left q.property p.val⟩)
+    (n := ⟨p.val + q.val, Nat.add_pos_left p.property q.val⟩) (Nat.add_comm q.val p.val)] at h2
   exact add_mem (halfShuffle_of_mem_range_of p q x y) h2
 
 /-- Total symmetrized multiplication on two single letters in `freeZinbielAlgebra R M` equals the
@@ -353,15 +353,15 @@ theorem map_halfShuffle {N : Type*} [AddCommMonoid N] [Module R N] (f : M →ₗ
       (ReducedTensorWords.map (R := R) f))
     (fun p fx q fy ↦ ?_) x y
   simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply]
-  suffices hpure : ∀ (s : ℕ) (p q : {k : ℕ // 0 < k}), p.1 + q.1 = s →
-      ∀ (fx : Fin p.1 → M) (fy : Fin q.1 → M),
+  suffices hpure : ∀ (s : ℕ) (p q : {k : ℕ // 0 < k}), p.val + q.val = s →
+      ∀ (fx : Fin p.val → M) (fy : Fin q.val → M),
         ReducedTensorWords.map (R := R) f
           (halfShuffle R M (of R M p (PiTensorProduct.tprod R fx))
             (of R M q (PiTensorProduct.tprod R fy))) =
         halfShuffle R N
           (ReducedTensorWords.map (R := R) f (of R M p (PiTensorProduct.tprod R fx)))
           (ReducedTensorWords.map (R := R) f (of R M q (PiTensorProduct.tprod R fy))) from
-    hpure (p.1 + q.1) p q rfl fx fy
+    hpure (p.val + q.val) p q rfl fx fy
   intro s
   induction s using Nat.strongRecOn with
   | ind s ih =>
@@ -372,8 +372,8 @@ theorem map_halfShuffle {N : Type*} [AddCommMonoid N] [Module R N] (f : M →ₗ
     · rw [of_one_tprod_eq_ofLetter, map_ofLetter, halfShuffle_ofLetter_left,
         halfShuffle_ofLetter_left, map_prepend]
     · let p' : {k : ℕ // 0 < k} := ⟨pm1 + 1, Nat.succ_pos pm1⟩
-      have ih1 := ih (pm1 + 1 + q.1) (by omega) p' q rfl (Fin.tail fx) fy
-      have ih2 := ih (q.1 + (pm1 + 1)) (by omega) q p' rfl fy (Fin.tail fx)
+      have ih1 := ih (pm1 + 1 + q.val) (by omega) p' q rfl (Fin.tail fx) fy
+      have ih2 := ih (q.val + (pm1 + 1)) (by omega) q p' rfl fy (Fin.tail fx)
       dsimp only [p'] at ih1 ih2
       rw [of_succ_succ_tprod_eq_prepend, map_prepend, halfShuffle_prepend_left,
         halfShuffle_prepend_left, map_prepend, map_add, ih1, ih2]
@@ -397,15 +397,15 @@ private noncomputable def zinbielLiftCompAux (Z : ZinbielAlgebra R A) (f : M →
 private noncomputable def zinbielLiftLinear (Z : ZinbielAlgebra R A) (f : M →ₗ[R] A) :
     ReducedTensorWords R M →ₗ[R] A :=
   DirectSum.toModule R {k : ℕ // 0 < k} A fun n ↦
-    zinbielLiftCompAux Z f (n.1 - 1) ∘ₗ
-      (TensorPower.cast R M (Nat.sub_add_cancel n.2).symm).toLinearMap
+    zinbielLiftCompAux Z f (n.val - 1) ∘ₗ
+      (TensorPower.cast R M (Nat.sub_add_cancel n.property).symm).toLinearMap
 
 private lemma zinbielLiftLinear_ofLetter (Z : ZinbielAlgebra R A) (f : M →ₗ[R] A) (a : M) :
     zinbielLiftLinear Z f (ofLetter R M a) = f a := by
   rw [ofLetter_eq_of_tprod, zinbielLiftLinear, toModule_of, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, TensorPower.cast_tprod]
+    LinearEquiv.coe_toLinearMap, TensorPower.cast_tprod]
   change zinbielLiftCompAux Z f 0 _ = f a
-  rw [zinbielLiftCompAux, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [zinbielLiftCompAux, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     TauCeti.TensorPower.oneEquiv_tprod]
   rfl
 
@@ -425,11 +425,11 @@ private lemma zinbielLiftLinear_prepend (Z : ZinbielAlgebra R A) (f : M →ₗ[R
     Z.prec (f a) (zinbielLiftCompAux Z f pm1 (PiTensorProduct.tprod R x))
   rw [zinbielLiftCompAux, LinearMap.comp_apply, TensorPower.splitAt_tprod,
     TensorProduct.lift.tmul, LinearMap.compl₁₂_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, TauCeti.TensorPower.oneEquiv_tprod]
+    LinearEquiv.coe_toLinearMap, TauCeti.TensorPower.oneEquiv_tprod]
   congr 1; congr 1; congr 1
   funext j
-  have hj : (⟨1 + j.1, by have := j.isLt; omega⟩ : Fin (pm1 + 2)) = j.succ :=
-    Fin.ext (Nat.add_comm 1 j.1)
+  have hj : (⟨1 + j.val, by have := j.isLt; omega⟩ : Fin (pm1 + 2)) = j.succ :=
+    Fin.ext (Nat.add_comm 1 j.val)
   rw [hj, Fin.cons_succ]
 
 private lemma isZinbielHom_zinbielLiftLinear (Z : ZinbielAlgebra R A) (f : M →ₗ[R] A) :
@@ -441,14 +441,14 @@ private lemma isZinbielHom_zinbielLiftLinear (Z : ZinbielAlgebra R A) (f : M →
     (L₂ := Z.prec.compl₁₂ (zinbielLiftLinear Z f) (zinbielLiftLinear Z f))
     (fun p fx q fy ↦ ?_) x y
   simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply]
-  suffices hpure : ∀ (s : ℕ) (p q : {k : ℕ // 0 < k}), p.1 + q.1 = s →
-      ∀ (fx : Fin p.1 → M) (fy : Fin q.1 → M),
+  suffices hpure : ∀ (s : ℕ) (p q : {k : ℕ // 0 < k}), p.val + q.val = s →
+      ∀ (fx : Fin p.val → M) (fy : Fin q.val → M),
         zinbielLiftLinear Z f
           (halfShuffle R M (of R M p (PiTensorProduct.tprod R fx))
             (of R M q (PiTensorProduct.tprod R fy))) =
         Z.prec (zinbielLiftLinear Z f (of R M p (PiTensorProduct.tprod R fx)))
           (zinbielLiftLinear Z f (of R M q (PiTensorProduct.tprod R fy))) from
-    hpure (p.1 + q.1) p q rfl fx fy
+    hpure (p.val + q.val) p q rfl fx fy
   intro s
   induction s using Nat.strongRecOn with
   | ind s ih =>
@@ -459,8 +459,8 @@ private lemma isZinbielHom_zinbielLiftLinear (Z : ZinbielAlgebra R A) (f : M →
     · rw [of_one_tprod_eq_ofLetter, halfShuffle_ofLetter_left, zinbielLiftLinear_prepend,
         zinbielLiftLinear_ofLetter]
     · let p' : {k : ℕ // 0 < k} := ⟨pm1 + 1, Nat.succ_pos pm1⟩
-      have ih1 := ih (pm1 + 1 + q.1) (by omega) p' q rfl (Fin.tail fx) fy
-      have ih2 := ih (q.1 + (pm1 + 1)) (by omega) q p' rfl fy (Fin.tail fx)
+      have ih1 := ih (pm1 + 1 + q.val) (by omega) p' q rfl (Fin.tail fx) fy
+      have ih2 := ih (q.val + (pm1 + 1)) (by omega) q p' rfl fy (Fin.tail fx)
       dsimp only [p'] at ih1 ih2
       rw [of_succ_succ_tprod_eq_prepend, halfShuffle_prepend_left, zinbielLiftLinear_prepend,
         zinbielLiftLinear_prepend, map_add, ih1, ih2, ← Z.prec_prec]
@@ -799,7 +799,7 @@ noncomputable def reverse : TensorWords R M ≃ₗ[R] TensorWords R M :=
   let revL : TensorWords R M →ₗ[R] TensorWords R M := DirectSum.lmap fun n ↦
     (PiTensorProduct.reindex R (fun _ : Fin n ↦ M) Fin.revPerm).toLinearMap
   have hinv : revL ∘ₗ revL = LinearMap.id := linearMap_ext R M fun _ _ ↦ by
-    simp only [revL, LinearMap.comp_apply, of_def, DirectSum.lmap_lof, LinearEquiv.coe_coe,
+    simp only [revL, LinearMap.comp_apply, of_def, DirectSum.lmap_lof, LinearEquiv.coe_toLinearMap,
       PiTensorProduct.reindex_tprod, Fin.revPerm_symm, Fin.revPerm_apply, Fin.rev_rev,
       LinearMap.id_apply]
   LinearEquiv.ofLinearMap revL revL hinv hinv
@@ -930,7 +930,7 @@ private lemma antipode_subword {N : ℕ} (x : Fin N → M) {a b : ℕ} (hab : a 
     antipode R M (subword R x a b) =
       (-1 : R) ^ b • of R M b
         (PiTensorProduct.tprod R fun j : Fin b ↦
-          x ⟨a + (b - 1 - j.1), by have := j.isLt; omega⟩) := by
+          x ⟨a + (b - 1 - j.val), by have := j.isLt; omega⟩) := by
   rw [subword_eq_of_tprod R x hab, antipode_of, PiTensorProduct.reindex_tprod]
   congr 1
   refine of_tprod_congr R M fun j ↦ congrArg x (Fin.ext ?_)
@@ -949,7 +949,7 @@ theorem antipode_subword_pos_eq_prepend {N : ℕ} (x : Fin N → M) {a k : ℕ}
     pow_succ', neg_one_mul]
   have hneg := neg_smul ((-1 : R) ^ m) (of R M (m + 1)
     (PiTensorProduct.tprod R fun j : Fin (m + 1) ↦
-      x ⟨a + (m + 1 - 1 - j.1), by have := j.isLt; omega⟩))
+      x ⟨a + (m + 1 - 1 - j.val), by have := j.isLt; omega⟩))
   rw [hneg, neg_inj]
   congr 1
   refine of_tprod_congr R M fun j ↦ ?_
@@ -968,8 +968,8 @@ theorem deconcatenation_comp_antipode :
       (TensorProduct.comm R (TensorWords R M) (TensorWords R M)).toLinearMap ∘ₗ
         TensorProduct.map (antipode R M) (antipode R M) ∘ₗ deconcatenation R M := by
   refine linearMap_ext R M fun n x ↦ ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
-  let revTuple : Fin n → M := fun j ↦ x ⟨n - 1 - j.1, by have := j.isLt; omega⟩
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+  let revTuple : Fin n → M := fun j ↦ x ⟨n - 1 - j.val, by have := j.isLt; omega⟩
   have hrev : antipode R M (subword R x 0 n) =
       (-1 : R) ^ n • of R M n (PiTensorProduct.tprod R revTuple) := by
     simpa only [revTuple, Nat.zero_add] using antipode_subword (R := R) x (a := 0) (b := n)

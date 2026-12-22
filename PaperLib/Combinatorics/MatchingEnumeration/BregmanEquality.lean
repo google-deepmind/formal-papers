@@ -33,6 +33,11 @@ uniqueness theorem for rectangular `{0, 1}`-matrices with positive permanent.
 - `Matrix.exists_submatrix_eq_of_rectangular_of_rowSupportCard_eq`: two rectangular `{0, 1}`-
   matrices with positive permanent and identical row-support-cardinality distributions are
   permutation equivalent (`M₂ = M₁.submatrix e₁ e₂`).
+
+## References
+
+* Tingzeng Wu, Xiangshuai Dong, Huazhong Lü, *Brualdi-Goldwasser-Michael problem for maximum
+  permanents of {\rm(0,1)}-matrices*, arXiv:2502.12787 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -710,7 +715,7 @@ private lemma rectangular_of_card_perm_rel_eq_prod_bregmanWeight_fin {N : ℕ}
       σ hσ k m (by omega) hkm hR
   have hcor1 : ∀ i j : Fin N, R i j → ∃ σ ∈ S, σ i = j := fun i j hRij ↦ by
     rcases hS with ⟨σ₀, hσ₀⟩
-    let k₀ : Fin N := ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) i.2⟩
+    let k₀ : Fin N := ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt⟩
     let τ : Perm (Fin N) := swap k₀ i
     let m : Fin N := τ.symm (σ₀.symm j)
     have hτk : τ k₀ = i := swap_apply_left k₀ i
@@ -756,7 +761,7 @@ private lemma rectangular_of_card_perm_rel_eq_prod_bregmanWeight_fin {N : ℕ}
       apply Fin.ext
       by_contra hne_m
       have hlt_or_eq : (τ.symm x : ℕ) < N - 2 ∨ (τ.symm x : ℕ) = N - 2 := by
-        have := (τ.symm x).2; simp only [m] at hne_m; omega
+        have := (τ.symm x).isLt; simp only [m] at hne_m; omega
       rcases hlt_or_eq with hlt | heqk
       · have h1 := hpre (τ.symm x) hlt
         simp only [apply_symm_apply, x] at h1
@@ -815,41 +820,41 @@ private lemma card_subtype_eq_prod_bregmanWeight_of_rectangular {α β : Type*} 
           fun hσ a ↦ (hrel a (f a)).mpr (hσ a)⟩
     let toFam : {σ : Perm α // ∀ a : α, S.r a (σ a)} → ((q : Q) → Perm (C q)) :=
       fun ⟨σ, hσ⟩ q ↦
-        ⟨fun x ↦ ⟨σ x.1, (Quotient.sound (S.symm (hσ x.1))).trans x.2⟩,
-         fun y ↦ ⟨σ.symm y.1, (Quotient.sound (by
-           have := hσ (σ.symm y.1); simpa using this)).trans y.2⟩,
-         fun x ↦ Subtype.ext (σ.symm_apply_apply x.1),
-         fun y ↦ Subtype.ext (σ.apply_symm_apply y.1)⟩
+        ⟨fun x ↦ ⟨σ x.val, (Quotient.sound (S.symm (hσ x.val))).trans x.property⟩,
+         fun y ↦ ⟨σ.symm y.val, (Quotient.sound (by
+           have := hσ (σ.symm y.val); simpa using this)).trans y.property⟩,
+         fun x ↦ Subtype.ext (σ.symm_apply_apply x.val),
+         fun y ↦ Subtype.ext (σ.apply_symm_apply y.val)⟩
     let ofFam : ((q : Q) → Perm (C q)) → {σ : Perm α // ∀ a : α, S.r a (σ a)} := fun π ↦
-      ⟨⟨fun a ↦ (π (Quotient.mk S a) ⟨a, rfl⟩).1,
-        fun a ↦ ((π (Quotient.mk S a)).symm ⟨a, rfl⟩).1,
+      ⟨⟨fun a ↦ (π (Quotient.mk S a) ⟨a, rfl⟩).val,
+        fun a ↦ ((π (Quotient.mk S a)).symm ⟨a, rfl⟩).val,
         fun a ↦ by
-          have hq : Quotient.mk S (π (Quotient.mk S a) ⟨a, rfl⟩).1 = Quotient.mk S a :=
-            (π (Quotient.mk S a) ⟨a, rfl⟩).2
+          have hq : Quotient.mk S (π (Quotient.mk S a) ⟨a, rfl⟩).val = Quotient.mk S a :=
+            (π (Quotient.mk S a) ⟨a, rfl⟩).property
           have hcong : ∀ {q₁ q₂ : Q} (_ : q₁ = q₂) (x : α)
               (hx₁ : Quotient.mk S x = q₁) (hx₂ : Quotient.mk S x = q₂),
-              ((π q₁).symm ⟨x, hx₁⟩).1 = ((π q₂).symm ⟨x, hx₂⟩).1 := fun h _ _ _ ↦ by
+              ((π q₁).symm ⟨x, hx₁⟩).val = ((π q₂).symm ⟨x, hx₂⟩).val := fun h _ _ _ ↦ by
             subst h; rfl
-          calc ((π (Quotient.mk S (π (Quotient.mk S a) ⟨a, rfl⟩).1)).symm
-                  ⟨(π (Quotient.mk S a) ⟨a, rfl⟩).1, rfl⟩).1
-              = ((π (Quotient.mk S a)).symm ⟨(π (Quotient.mk S a) ⟨a, rfl⟩).1, hq⟩).1 :=
+          calc ((π (Quotient.mk S (π (Quotient.mk S a) ⟨a, rfl⟩).val)).symm
+                  ⟨(π (Quotient.mk S a) ⟨a, rfl⟩).val, rfl⟩).val
+              = ((π (Quotient.mk S a)).symm ⟨(π (Quotient.mk S a) ⟨a, rfl⟩).val, hq⟩).val :=
                   hcong hq _ rfl hq
-            _ = ((π (Quotient.mk S a)).symm (π (Quotient.mk S a) ⟨a, rfl⟩)).1 := rfl
+            _ = ((π (Quotient.mk S a)).symm (π (Quotient.mk S a) ⟨a, rfl⟩)).val := rfl
             _ = a := by simp,
         fun a ↦ by
-          have hq : Quotient.mk S ((π (Quotient.mk S a)).symm ⟨a, rfl⟩).1 = Quotient.mk S a :=
-            ((π (Quotient.mk S a)).symm ⟨a, rfl⟩).2
+          have hq : Quotient.mk S ((π (Quotient.mk S a)).symm ⟨a, rfl⟩).val = Quotient.mk S a :=
+            ((π (Quotient.mk S a)).symm ⟨a, rfl⟩).property
           have hcong : ∀ {q₁ q₂ : Q} (_ : q₁ = q₂) (x : α)
               (hx₁ : Quotient.mk S x = q₁) (hx₂ : Quotient.mk S x = q₂),
-              (π q₁ ⟨x, hx₁⟩).1 = (π q₂ ⟨x, hx₂⟩).1 := fun h _ _ _ ↦ by
+              (π q₁ ⟨x, hx₁⟩).val = (π q₂ ⟨x, hx₂⟩).val := fun h _ _ _ ↦ by
             subst h; rfl
-          calc (π (Quotient.mk S ((π (Quotient.mk S a)).symm ⟨a, rfl⟩).1)
-                  ⟨((π (Quotient.mk S a)).symm ⟨a, rfl⟩).1, rfl⟩).1
-              = (π (Quotient.mk S a) ⟨((π (Quotient.mk S a)).symm ⟨a, rfl⟩).1, hq⟩).1 :=
+          calc (π (Quotient.mk S ((π (Quotient.mk S a)).symm ⟨a, rfl⟩).val)
+                  ⟨((π (Quotient.mk S a)).symm ⟨a, rfl⟩).val, rfl⟩).val
+              = (π (Quotient.mk S a) ⟨((π (Quotient.mk S a)).symm ⟨a, rfl⟩).val, hq⟩).val :=
                   hcong hq _ rfl hq
-            _ = (π (Quotient.mk S a) ((π (Quotient.mk S a)).symm ⟨a, rfl⟩)).1 := rfl
+            _ = (π (Quotient.mk S a) ((π (Quotient.mk S a)).symm ⟨a, rfl⟩)).val := rfl
             _ = a := by simp⟩,
-       fun a ↦ Quotient.exact (π (Quotient.mk S a) ⟨a, rfl⟩).2.symm⟩
+       fun a ↦ Quotient.exact (π (Quotient.mk S a) ⟨a, rfl⟩).property.symm⟩
     have e2 : {σ : Perm α // ∀ a : α, S.r a (σ a)} ≃ ((q : Q) → Perm (C q)) :=
       ⟨toFam, ofFam,
        fun ⟨σ, hσ⟩ ↦ Subtype.ext (Equiv.ext fun a ↦ rfl),
@@ -1101,34 +1106,34 @@ theorem exists_submatrix_eq_of_rectangular_of_rowSupportCard_eq {M₁ M₂ : Mat
   let φd : ∀ d : ℕ, {q : Quotient S₂ // sz₂ q = d} ≃ {q : Quotient S₁ // sz₁ q = d} :=
     fun d ↦ Fintype.equivOfCardEq (hclass_eq d)
   let φ : Quotient S₂ ≃ Quotient S₁ :=
-    ⟨fun q₂ ↦ (φd (sz₂ q₂) ⟨q₂, rfl⟩).1,
-     fun q₁ ↦ ((φd (sz₁ q₁)).symm ⟨q₁, rfl⟩).1,
+    ⟨fun q₂ ↦ (φd (sz₂ q₂) ⟨q₂, rfl⟩).val,
+     fun q₁ ↦ ((φd (sz₁ q₁)).symm ⟨q₁, rfl⟩).val,
      fun q₂ ↦ by
-       have hsz : sz₁ (φd (sz₂ q₂) ⟨q₂, rfl⟩).1 = sz₂ q₂ := (φd (sz₂ q₂) ⟨q₂, rfl⟩).2
+       have hsz : sz₁ (φd (sz₂ q₂) ⟨q₂, rfl⟩).val = sz₂ q₂ := (φd (sz₂ q₂) ⟨q₂, rfl⟩).property
        have hcong : ∀ {d₁ d₂ : ℕ} (_ : d₁ = d₂) (x : Quotient S₁)
            (hx₁ : sz₁ x = d₁) (hx₂ : sz₁ x = d₂),
-           ((φd d₁).symm ⟨x, hx₁⟩).1 = ((φd d₂).symm ⟨x, hx₂⟩).1 := fun h _ _ _ ↦ by
+           ((φd d₁).symm ⟨x, hx₁⟩).val = ((φd d₂).symm ⟨x, hx₂⟩).val := fun h _ _ _ ↦ by
          subst h; rfl
-       calc ((φd (sz₁ (φd (sz₂ q₂) ⟨q₂, rfl⟩).1)).symm
-               ⟨(φd (sz₂ q₂) ⟨q₂, rfl⟩).1, rfl⟩).1
-           = ((φd (sz₂ q₂)).symm ⟨(φd (sz₂ q₂) ⟨q₂, rfl⟩).1, hsz⟩).1 :=
+       calc ((φd (sz₁ (φd (sz₂ q₂) ⟨q₂, rfl⟩).val)).symm
+               ⟨(φd (sz₂ q₂) ⟨q₂, rfl⟩).val, rfl⟩).val
+           = ((φd (sz₂ q₂)).symm ⟨(φd (sz₂ q₂) ⟨q₂, rfl⟩).val, hsz⟩).val :=
                hcong hsz _ rfl hsz
-         _ = ((φd (sz₂ q₂)).symm (φd (sz₂ q₂) ⟨q₂, rfl⟩)).1 := rfl
+         _ = ((φd (sz₂ q₂)).symm (φd (sz₂ q₂) ⟨q₂, rfl⟩)).val := rfl
          _ = q₂ := by simp,
      fun q₁ ↦ by
-       have hsz : sz₂ ((φd (sz₁ q₁)).symm ⟨q₁, rfl⟩).1 = sz₁ q₁ :=
-         ((φd (sz₁ q₁)).symm ⟨q₁, rfl⟩).2
+       have hsz : sz₂ ((φd (sz₁ q₁)).symm ⟨q₁, rfl⟩).val = sz₁ q₁ :=
+         ((φd (sz₁ q₁)).symm ⟨q₁, rfl⟩).property
        have hcong : ∀ {d₁ d₂ : ℕ} (_ : d₁ = d₂) (x : Quotient S₂)
            (hx₁ : sz₂ x = d₁) (hx₂ : sz₂ x = d₂),
-           (φd d₁ ⟨x, hx₁⟩).1 = (φd d₂ ⟨x, hx₂⟩).1 := fun h _ _ _ ↦ by
+           (φd d₁ ⟨x, hx₁⟩).val = (φd d₂ ⟨x, hx₂⟩).val := fun h _ _ _ ↦ by
          subst h; rfl
-       calc (φd (sz₂ ((φd (sz₁ q₁)).symm ⟨q₁, rfl⟩).1)
-               ⟨((φd (sz₁ q₁)).symm ⟨q₁, rfl⟩).1, rfl⟩).1
-           = (φd (sz₁ q₁) ⟨((φd (sz₁ q₁)).symm ⟨q₁, rfl⟩).1, hsz⟩).1 :=
+       calc (φd (sz₂ ((φd (sz₁ q₁)).symm ⟨q₁, rfl⟩).val)
+               ⟨((φd (sz₁ q₁)).symm ⟨q₁, rfl⟩).val, rfl⟩).val
+           = (φd (sz₁ q₁) ⟨((φd (sz₁ q₁)).symm ⟨q₁, rfl⟩).val, hsz⟩).val :=
                hcong hsz _ rfl hsz
-         _ = (φd (sz₁ q₁) ((φd (sz₁ q₁)).symm ⟨q₁, rfl⟩)).1 := rfl
+         _ = (φd (sz₁ q₁) ((φd (sz₁ q₁)).symm ⟨q₁, rfl⟩)).val := rfl
          _ = q₁ := by simp⟩
-  have hφ_sz : ∀ q₂ : Quotient S₂, sz₁ (φ q₂) = sz₂ q₂ := fun q₂ ↦ (φd (sz₂ q₂) ⟨q₂, rfl⟩).2
+  have hφ_sz : ∀ q₂ : Quotient S₂, sz₁ (φ q₂) = sz₂ q₂ := fun q₂ ↦ (φd (sz₂ q₂) ⟨q₂, rfl⟩).property
   let ψ : ∀ q₂ : Quotient S₂,
       {i : n // Quotient.mk S₂ i = q₂} ≃ {i : n // Quotient.mk S₁ i = φ q₂} := fun q₂ ↦
     Fintype.equivOfCardEq (by
@@ -1140,8 +1145,8 @@ theorem exists_submatrix_eq_of_rectangular_of_rowSupportCard_eq {M₁ M₂ : Mat
     Equiv.sigmaFiberEquiv (Quotient.mk S₁)
   let e₁ : Perm n := (σ₂.trans (Equiv.sigmaCongr φ ψ)).trans σ₁
   have he₁_q : ∀ i : n, Quotient.mk S₁ (e₁ i) = φ (Quotient.mk S₂ i) := fun i ↦ by
-    change Quotient.mk S₁ (ψ (Quotient.mk S₂ i) ⟨i, rfl⟩).1 = φ (Quotient.mk S₂ i)
-    exact (ψ (Quotient.mk S₂ i) ⟨i, rfl⟩).2
+    change Quotient.mk S₁ (ψ (Quotient.mk S₂ i) ⟨i, rfl⟩).val = φ (Quotient.mk S₂ i)
+    exact (ψ (Quotient.mk S₂ i) ⟨i, rfl⟩).property
   let e₂ : Perm n := f₂.symm.trans (e₁.trans f₁)
   refine ⟨e₁, e₂, ?_⟩
   ext i j

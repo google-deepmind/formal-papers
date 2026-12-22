@@ -318,9 +318,9 @@ private noncomputable def clampIoc (T : ℝ) (hT : 0 < T) (t : ℝ) : Ioc (0 : �
   if ht : t ∈ Ioc (0 : ℝ) T then ⟨t, ht⟩ else ⟨T, hT, le_rfl⟩
 
 private lemma measurable_clampIoc {T : ℝ} (hT : 0 < T) : Measurable (clampIoc T hT) := by
-  have heq : (fun t : ℝ ↦ (clampIoc T hT t).1) = fun t ↦ if t ∈ Ioc (0 : ℝ) T then t else T := by
+  have heq : (fun t : ℝ ↦ (clampIoc T hT t).val) = fun t ↦ if t ∈ Ioc (0 : ℝ) T then t else T := by
     ext t; by_cases ht : t ∈ Ioc (0 : ℝ) T <;> simp [clampIoc, ht]
-  have hm : Measurable (fun t : ℝ ↦ (clampIoc T hT t).1) := by
+  have hm : Measurable (fun t : ℝ ↦ (clampIoc T hT t).val) := by
     rw [heq]; exact Measurable.ite measurableSet_Ioc measurable_id measurable_const
   exact hm.subtype_mk
 
@@ -328,9 +328,9 @@ private noncomputable def clampIcc (T : ℝ) (hT : 0 < T) (t : ℝ) : Icc (0 : �
   if ht : t ∈ Icc (0 : ℝ) T then ⟨t, ht⟩ else ⟨T, hT.le, le_rfl⟩
 
 private lemma measurable_clampIcc {T : ℝ} (hT : 0 < T) : Measurable (clampIcc T hT) := by
-  have heq : (fun t : ℝ ↦ (clampIcc T hT t).1) = fun t ↦ if t ∈ Icc (0 : ℝ) T then t else T := by
+  have heq : (fun t : ℝ ↦ (clampIcc T hT t).val) = fun t ↦ if t ∈ Icc (0 : ℝ) T then t else T := by
     ext t; by_cases ht : t ∈ Icc (0 : ℝ) T <;> simp [clampIcc, ht]
-  have hm : Measurable (fun t : ℝ ↦ (clampIcc T hT t).1) := by
+  have hm : Measurable (fun t : ℝ ↦ (clampIcc T hT t).val) := by
     rw [heq]; exact Measurable.ite measurableSet_Icc measurable_id measurable_const
   exact hm.subtype_mk
 
@@ -346,7 +346,7 @@ private lemma diff_energy_lt_top {μ : Measure Ω} {T α γ Mnw Bε : ℝ} (hα 
     {Z : Ω → C(Ioc (0 : ℝ) T, C(ℝ, ℝ))} {Zε : Ω → C(Icc (0 : ℝ) T, C(ℝ, ℝ))}
     (hZ_m : Measurable Z)
     (hZ_bd : ∀ (t : Ioc (0 : ℝ) T) (x : ℝ),
-      MemLp (fun om ↦ Z om t x) 2 μ ∧ ∫ om, (Z om t x) ^ 2 ∂μ ≤ Mnw * lineHeatKernel α t.1 x ^ 2)
+      MemLp (fun om ↦ Z om t x) 2 μ ∧ ∫ om, (Z om t x) ^ 2 ∂μ ≤ Mnw * lineHeatKernel α t.val x ^ 2)
     (hZε_lp : ∀ (t : Icc (0 : ℝ) T) (x : ℝ), MemLp (fun om ↦ Zε om t x) 2 μ)
     (hZε_bd : ∀ (t : Icc (0 : ℝ) T) (x : ℝ), ∫ om, (Zε om t x) ^ 2 ∂μ ≤ Bε) :
     (∫⁻ t in Ioo (0 : ℝ) T, ENNReal.ofReal (Real.exp (-(γ * t))) *
@@ -1019,12 +1019,12 @@ private lemma ae_nonneg_of_negEnergy_zero {μ : Measure Ω} [IsProbabilityMeasur
   obtain ⟨u, v, hu_open, hv_open, htu, hxv, hsub⟩ := isOpen_prod_iff.mp hopen_neg t x hlt'
   obtain ⟨r₁, hr₁_pos, hr₁_sub⟩ := Metric.isOpen_iff.mp hu_open t htu
   obtain ⟨r₂, hr₂_pos, hr₂_sub⟩ := Metric.isOpen_iff.mp hv_open x hxv
-  let t' : ℝ := max (t.1 - r₁ / 2) (t.1 / 2)
-  have ht'_pos : 0 < t' := lt_max_of_lt_right (half_pos t.2.1)
-  have ht'_lt_t : t' < t.1 := max_lt (by linarith) (half_lt_self t.2.1)
-  have ht'_sub : Ioo t' t.1 ⊆ Ioo (0 : ℝ) T := fun s hs ↦
-    ⟨ht'_pos.trans hs.1, hs.2.trans_le t.2.2⟩
-  let A : Set (ℝ × ℝ) := Ioo t' t.1 ×ˢ Ioo (x - r₂ / 2) (x + r₂ / 2)
+  let t' : ℝ := max (t.val - r₁ / 2) (t.val / 2)
+  have ht'_pos : 0 < t' := lt_max_of_lt_right (half_pos t.property.1)
+  have ht'_lt_t : t' < t.val := max_lt (by linarith) (half_lt_self t.property.1)
+  have ht'_sub : Ioo t' t.val ⊆ Ioo (0 : ℝ) T := fun s hs ↦
+    ⟨ht'_pos.trans hs.1, hs.2.trans_le t.property.2⟩
+  let A : Set (ℝ × ℝ) := Ioo t' t.val ×ˢ Ioo (x - r₂ / 2) (x + r₂ / 2)
   have hA_pos : 0 < μtx A := by
     dsimp only [μtx, A]
     rw [Measure.prod_prod, Measure.restrict_apply measurableSet_Ioo,
@@ -1040,8 +1040,8 @@ private lemma ae_nonneg_of_negEnergy_zero {μ : Measure Ω} [IsProbabilityMeasur
     have hsIoc : p.1 ∈ Ioc (0 : ℝ) T := ⟨hs_in.1, hs_in.2.le⟩
     have hs_u : (⟨p.1, hsIoc⟩ : Ioc (0 : ℝ) T) ∈ u := by
       refine hr₁_sub ?_
-      change |p.1 - t.1| < r₁
-      have hlo : t.1 - r₁ / 2 ≤ t' := le_max_left _ _
+      change |p.1 - t.val| < r₁
+      have hlo : t.val - r₁ / 2 ≤ t' := le_max_left _ _
       exact abs_lt.mpr ⟨by linarith [hp.1.1], by linarith [hp.1.2]⟩
     have hy_v : p.2 ∈ v := by
       refine hr₂_sub ?_

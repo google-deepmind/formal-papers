@@ -18,7 +18,11 @@ import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Potential
 import TauCeti.Analysis.PDE.GreenFunction.DistributionalLaplacian
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
-import TauCeti.Analysis.Sobolev.WeakDeriv.Translation
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.DifferenceQuotient
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.IntervalIndicator
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Invariant
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.RadonNikodym
 import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
@@ -43,6 +47,12 @@ non-degenerate higher-dimensional PDE domain.
   `isDiniDirichletGreenKernel_ballGreenKernel`.
 * `PDE.exists_w1p0_divergence_potential_unitBall`: non-vacuous benchmark specialization
   of `PDE.exists_w1p0_divergence_potential_of_isDiniDirichletGreenKernel` to the unit ball.
+
+## References
+
+* Grigori Rozenblum, Nikolai Shirokov, *Approximation of functions on a compact set by solutions
+  of elliptic equations. Quantitative results*, arXiv:2307.11219 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -638,7 +648,7 @@ private lemma continuousOn_ballGreenMixedDerivPart1 (c : ℝ) (m : ℕ) :
     ContinuousOn.rpow_const hc_sub.norm.continuousOn fun p hp ↦
       Or.inl (norm_ne_zero_iff.mpr (hdiff_ne p hp))
   have hc_sr : Continuous (fun q : StrongDual ℝ E × E ↦ q.1.smulRight q.2) :=
-    (ContinuousLinearMap.smulRightL ℝ E E).continuous₂
+    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E).continuous₂
   have hc_in : Continuous (innerSL ℝ : E → StrongDual ℝ E) := (innerSL ℝ).continuous
   have hc_in_sub : ContinuousOn (fun p : E × E ↦ -(innerSL ℝ (p.2 - p.1))) S :=
     (hc_in.comp hc_sub).continuousOn.fun_neg
@@ -672,7 +682,7 @@ private lemma continuousOn_ballGreenMixedDerivPart2 (c : ℝ) (m : ℕ) :
   have hc_Qpow2 : ContinuousOn (fun p : E × E ↦ reflPoly p.1 p.2 ^ (-(m : ℝ) / 2)) S :=
     ContinuousOn.rpow_const hc_Q.continuousOn fun p hp ↦ Or.inl (hQ_ne p hp)
   have hc_sr : Continuous (fun q : StrongDual ℝ E × E ↦ q.1.smulRight q.2) :=
-    (ContinuousLinearMap.smulRightL ℝ E E).continuous₂
+    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E).continuous₂
   have hc_in : Continuous (innerSL ℝ : E → StrongDual ℝ E) := (innerSL ℝ).continuous
   have hc_in1 : Continuous (fun p : E × E ↦ innerSL ℝ p.1) := hc_in.comp continuous_fst
   have hc_in2 : Continuous (fun p : E × E ↦ innerSL ℝ p.2) := hc_in.comp continuous_snd
@@ -1250,7 +1260,7 @@ private lemma ballGreenPotential_mem_w1p0_and_weakSolution {m : ℕ} (hm : 3 ≤
       ∫ x in (Ω : Set E), testFunctionLp (mu := volume) 2 ψ x * W1p.value w x}
   have hS_closed : IsClosed S := by
     have heq : S = {w | energyFormH1L hcoeff u w =
-        ((innerSL ℝ (testFunctionLp (mu := volume) 2 ψ)).comp W1p.valueL) w} := by
+        ((innerSL ℝ (testFunctionLp (mu := volume) 2 ψ)).comp W1p.value) w} := by
       ext w
       have hrhs_eq : ⟪testFunctionLp (mu := volume) 2 ψ, W1p.value w⟫_ℝ =
           ∫ x in (Ω : Set E), testFunctionLp (mu := volume) 2 ψ x * W1p.value w x := by
@@ -1259,17 +1269,17 @@ private lemma ballGreenPotential_mem_w1p0_and_weakSolution {m : ℕ} (hm : 3 ≤
         dsimp only
         rw [RCLike.inner_apply, starRingEnd_apply, star_trivial, mul_comm]
       simp only [Set.mem_ofPred_eq, S, energyFormH1L_apply, ContinuousLinearMap.comp_apply,
-        innerSL_apply_apply, W1p.valueL_apply, hrhs_eq]
+        innerSL_apply_apply, hrhs_eq]
       rfl
     rw [heq]
     exact isClosed_eq (energyFormH1L hcoeff u).continuous
-      ((innerSL ℝ (testFunctionLp (mu := volume) 2 ψ)).comp W1p.valueL).continuous
+      ((innerSL ℝ (testFunctionLp (mu := volume) 2 ψ)).comp W1p.value).continuous
   have hsub : (w1p0Submodule volume Ω 2 : Set (W1p volume Ω 2)) ⊆ S :=
     w1p0Submodule_subset_of_isClosed hS_closed htest_eq
   refine ⟨u₀, ?_, hu_val⟩
   rw [isWeakSolutionDirichlet_iff]
   intro w
-  exact hsub w.2
+  exact hsub w.property
 
 end Helpers
 

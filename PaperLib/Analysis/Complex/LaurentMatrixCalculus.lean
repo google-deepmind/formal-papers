@@ -44,6 +44,11 @@ over any finite index type `ι` (`[Fintype ι]`, `[DecidableEq ι]`) under stand
 * `Complex.evalUnitMatrix_of_entire`, `Complex.evalUnitMatrix_eq_entireEval_comp_exp`
 * `Complex.evalUnitMatrix_zpow`, `Complex.evalUnitMatrix_inv`
 * `Complex.evalUnitMatrix_conj`, `Complex.evalUnitMatrix_add`, `Complex.evalUnitMatrix_smul`
+
+## References
+
+* Oleg Mushkarov, Nikolai Nikolov, *A Picard little theorem for entire functions of matrices*,
+  arXiv:2412.08678 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -278,7 +283,7 @@ theorem evalUnitMatrix_eq_entireEval_comp_exp {f : ℂ → ℂ} (hf : Differenti
       have hexp_le : ‖Complex.exp z‖ ≤ B₀ := by
         rw [Complex.norm_exp]; exact Real.exp_le_exp.mpr ((Complex.re_le_norm z).trans hz_norm)
       have hexp_pow1 : Complex.exp ((k : ℂ) * z) = (Complex.exp z) ^ k := by
-        rw [← Complex.exp_nat_mul]
+        rw [← Complex.exp_natCast_mul]
       rw [hexp_pow1, norm_mul, norm_pow]
       exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hexp_le k) (norm_nonneg _)
   have hu_pos : TendstoUniformlyOn
@@ -300,7 +305,7 @@ theorem evalUnitMatrix_eq_entireEval_comp_exp {f : ℂ → ℂ} (hf : Differenti
           exact Real.exp_le_exp.mpr ((Complex.re_le_norm (-z)).trans (by simpa using hz_norm))
         have hexp_pow2 :
             Complex.exp (-((k + 1 : ℕ) : ℂ) * z) = ((Complex.exp z)⁻¹) ^ (k + 1) := by
-          rw [← Complex.exp_neg, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
+          rw [← Complex.exp_neg, ← Complex.exp_natCast_mul]; congr 1; push_cast; ring
         have hpow_eq : (B₀⁻¹) ^ (-((k : ℤ) + 1)) = B₀ ^ (k + 1) := by
           rw [← Int.negSucc_eq, zpow_negSucc, inv_pow, inv_inv]
         rw [hexp_pow2, norm_mul, norm_pow, hpow_eq]
@@ -319,10 +324,10 @@ theorem evalUnitMatrix_eq_entireEval_comp_exp {f : ℂ → ℂ} (hf : Differenti
     have heq := (hL.eq_laurentPosPart_add_laurentNegPart hw_ann).symm
     rw [TauCeti.laurentPosPart_def, TauCeti.laurentNegPart_def] at heq
     have hexp_pow1 (k : ℕ) : Complex.exp ((k : ℂ) * z) = (Complex.exp z - 0) ^ k := by
-      rw [sub_zero, ← Complex.exp_nat_mul]
+      rw [sub_zero, ← Complex.exp_natCast_mul]
     have hexp_pow2 (k : ℕ) :
         Complex.exp (-((k + 1 : ℕ) : ℂ) * z) = (Complex.exp z - 0) ^ (-((k : ℤ) + 1)) := by
-      rw [sub_zero, ← Complex.exp_int_mul]
+      rw [sub_zero, ← Complex.exp_intCast_mul]
       congr 1; push_cast; ring
     rw [Pi.add_apply, Function.comp_apply]
     change (∑' k : ℕ, a (k : ℤ) * Complex.exp ((k : ℂ) * z)) +

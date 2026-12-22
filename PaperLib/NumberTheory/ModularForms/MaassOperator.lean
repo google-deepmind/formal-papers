@@ -45,6 +45,11 @@ $\mathbb{H}$, following.
   `ModularForm.maassLowering_im_at_I`, `ModularForm.maassRaising_coe_at_I`,
   `ModularForm.iterNormMaassRaising_two_coe_at_I`: explicit imaginary-part power laws and concrete
   evaluations at `UpperHalfPlane.I`.
+
+## References
+
+* Yingkun Li, *Algebraicity of higher Green functions at a CM point*, arXiv:2106.13653 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section

@@ -8,6 +8,9 @@ module
 public import TauCeti.Probability.Distributions.FoldedNormal.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Density
 
+import Mathlib.Probability.Density
+import Mathlib.Probability.HasLaw
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 
@@ -36,6 +39,8 @@ Azzalini's half-normal convolution (`hasLaw_multivariateSkewNormalMeasure_of_ind
 * A. Azzalini and A. Dalla Valle (1996), *Biometrika* 83(4), 715–726.
 * A. Azzalini (2005), *Scandinavian Journal of Statistics* 32(2), 159–188.
 * A. Azzalini and A. Capitanio (2014), *The Skew-Normal and Related Families*, Cambridge UP.
+* Alessandro Ramponi, Sergio Scarlatti, *Credit risk for large portfolios of green and brown
+  loans: extending the ASRF model*, arXiv:2506.12510 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -202,13 +207,15 @@ theorem multivariateSkewNormalPDFReal_pos {Ω : Matrix ι ι ℝ} (hΩ : Ω.PosD
 private theorem integrable_multivariateGaussianPDFReal_of_posDef {Ω : Matrix ι ι ℝ}
     (hΩ : Ω.PosDef) (ξ : EuclideanSpace ℝ ι) : Integrable (multivariateGaussianPDFReal ξ Ω) := by
   have hwd := multivariateGaussian_eq_withDensity hΩ ξ; rw [multivariateGaussianPDF_def] at hwd
-  exact integrable_of_eq_withDensity hwd (measurable_multivariateGaussianPDFReal ξ Ω).aemeasurable
+  exact TauCeti.MeasureTheory.integrable_of_eq_withDensity hwd
+    (measurable_multivariateGaussianPDFReal ξ Ω).aemeasurable
     (Filter.Eventually.of_forall (multivariateGaussianPDFReal_nonneg ξ Ω))
 
 private theorem integral_multivariateGaussianPDFReal_of_posDef {Ω : Matrix ι ι ℝ}
     (hΩ : Ω.PosDef) (ξ : EuclideanSpace ℝ ι) : ∫ x, multivariateGaussianPDFReal ξ Ω x = 1 := by
-  have h := measureReal_withDensity_ofReal
-    (Filter.Eventually.of_forall (multivariateGaussianPDFReal_nonneg ξ Ω)) MeasurableSet.univ
+  have h := TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+    (Filter.Eventually.of_forall (multivariateGaussianPDFReal_nonneg ξ Ω))
+    MeasurableSet.univ.nullMeasurableSet
     (integrable_multivariateGaussianPDFReal_of_posDef hΩ ξ).aemeasurable.restrict
   rw [Measure.restrict_univ, ← multivariateGaussianPDF_def,
     ← multivariateGaussian_eq_withDensity hΩ ξ, probReal_univ] at h; exact h.symm
@@ -265,14 +272,14 @@ theorem hasPDF_of_hasLaw_multivariateSkewNormalMeasure {Ω₀ : Type*} [Measurab
     {P : Measure Ω₀} {X : Ω₀ → EuclideanSpace ℝ ι} {ξ : EuclideanSpace ℝ ι} {Ω : Matrix ι ι ℝ}
     {α : EuclideanSpace ℝ ι} (hX : HasLaw X (multivariateSkewNormalMeasure ξ Ω α) P) :
     HasPDF X P :=
-  hasPDF_of_hasLaw_withDensity (measurable_multivariateSkewNormalPDF ξ Ω α).aemeasurable hX
+  hX.hasPDF (measurable_multivariateSkewNormalPDF ξ Ω α).aemeasurable
 
 /-- If `X` has law `multivariateSkewNormalMeasure ξ Ω α`, its `pdf` is the skew-normal density. -/
 theorem pdf_eq_multivariateSkewNormalPDF_of_hasLaw {Ω₀ : Type*} [MeasurableSpace Ω₀]
     {P : Measure Ω₀} {X : Ω₀ → EuclideanSpace ℝ ι} {ξ : EuclideanSpace ℝ ι} {Ω : Matrix ι ι ℝ}
     {α : EuclideanSpace ℝ ι} (hX : HasLaw X (multivariateSkewNormalMeasure ξ Ω α) P) :
     pdf X P =ᵐ[volume] multivariateSkewNormalPDF ξ Ω α :=
-  pdf_eq_of_hasLaw_withDensity (measurable_multivariateSkewNormalPDF ξ Ω α).aemeasurable hX
+  hX.pdf_eq (measurable_multivariateSkewNormalPDF ξ Ω α).aemeasurable
 
 /-- Radon–Nikodym derivative of `multivariateSkewNormalMeasure ξ Ω α` against Lebesgue measure. -/
 theorem rnDeriv_multivariateSkewNormalMeasure (ξ : EuclideanSpace ℝ ι) (Ω : Matrix ι ι ℝ)

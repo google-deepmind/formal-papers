@@ -47,6 +47,11 @@ building on `PaperLib.Algebra.Vertex.Borcherds.Basic`:
   `TauCeti.FormalVertexAxioms.nontrivial_lieQuotient_zero_derivation_polynomial_rat`,
   `TauCeti.FormalVertexAxioms.subsingleton_lieQuotient_derivative_polynomial_rat`,
   `TauCeti.FormalVertexAxioms.center_assoc_witness_derivative_polynomial_rat`.
+
+## References
+
+* Zhe Wang, *Quantum Dispersionless KdV Hierarchy Revisited*, arXiv:2410.16747 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

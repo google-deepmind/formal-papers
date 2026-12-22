@@ -47,6 +47,11 @@ Following Garvan's partition-splitting argument, partitions of $n$ are decompose
 - `Nat.Partition.garvan_crank_gf_witnesses`:
   concrete evaluation at `x = 1` recovering Euler's partition generating function and nontrivial
   specialization at `(q, x) = (1/4, 2)`.
+
+## References
+
+* Isaac Konan, *A Bijective Proof of a Generalization of the Non-Negative Crank-Odd Mex
+  Identity*, arXiv:2203.04267 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -277,8 +282,8 @@ private lemma tsum_restricted_Icc_two {q : ℂ} (hq : ‖q‖ < 1) {k : ℕ} (hk
   have hcoe : (∏' a : Set.Icc 2 k, ((1 - q ^ (a : ℕ)) ^ 1)⁻¹) =
       ∏ a ∈ Finset.Icc 2 k, (1 - q ^ a)⁻¹ := by
     let e : Set.Icc 2 k ≃ Finset.Icc 2 k :=
-      { toFun := fun a ↦ ⟨a.1, Finset.mem_Icc.mpr a.2⟩
-        invFun := fun a ↦ ⟨a.1, Finset.mem_Icc.mp a.2⟩
+      { toFun := fun a ↦ ⟨a.val, Finset.mem_Icc.mpr a.property⟩
+        invFun := fun a ↦ ⟨a.val, Finset.mem_Icc.mp a.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     simp_rw [pow_one]
@@ -637,14 +642,14 @@ private lemma sum_onesCountFilter_norm_le {q x : ℂ} (n k : ℕ) :
 
 private lemma onesCountFilter_subtype_heq {a b k : ℕ} (h : a = b)
     {p₁ : ↥(onesCountFilter a k)} {p₂ : ↥(onesCountFilter b k)}
-    (hp : p₁.1.parts = p₂.1.parts) : p₁ ≍ p₂ := by
+    (hp : p₁.val.parts = p₂.val.parts) : p₁ ≍ p₂ := by
   subst h
   exact heq_of_eq (Subtype.ext (Nat.Partition.ext hp))
 
 private lemma zerosSplit_subtype_heq {m₁ m₂ r₁ r₂ : ℕ} (hm : m₁ = m₂) (hr : r₁ = r₂)
     {p₁ : ↥(restricted r₁ (fun a ↦ 2 ≤ a ∧ a ≤ m₁ + 2))}
     {p₂ : ↥(restricted r₂ (fun a ↦ 2 ≤ a ∧ a ≤ m₂ + 2))}
-    (hp : p₁.1.parts = p₂.1.parts) : p₁ ≍ p₂ := by
+    (hp : p₁.val.parts = p₂.val.parts) : p₁ ≍ p₂ := by
   subst hm hr
   exact heq_of_eq (Subtype.ext (Nat.Partition.ext hp))
 
@@ -652,7 +657,7 @@ private lemma restricted_prod_subtype_heq {a b c d : ℕ} {P Q : ℕ → Prop} [
     [DecidablePred Q] (hac : a = c) (hbd : b = d)
     {p₁ : ↥(restricted a P) × ↥(restricted b Q)}
     {p₂ : ↥(restricted c P) × ↥(restricted d Q)}
-    (hp₁ : p₁.1.1.parts = p₂.1.1.parts) (hp₂ : p₁.2.1.parts = p₂.2.1.parts) : p₁ ≍ p₂ := by
+    (hp₁ : p₁.1.val.parts = p₂.1.val.parts) (hp₂ : p₁.2.val.parts = p₂.2.val.parts) : p₁ ≍ p₂ := by
   subst hac hbd
   exact heq_of_eq (Prod.ext (Subtype.ext (Nat.Partition.ext hp₁))
     (Subtype.ext (Nat.Partition.ext hp₂)))
@@ -661,8 +666,8 @@ private def zerosSplitFwd
     (np : Σ n : ℕ, ↥(onesCountFilter (n + 1) 0)) :
     Σ mr : ℕ × ℕ, ↥(restricted mr.2 (fun a ↦ 2 ≤ a ∧ a ≤ mr.1 + 2)) :=
   let n := np.1
-  let p := np.2.1
-  have hp0 : p.onesCount = 0 := mem_onesCountFilter.mp np.2.2
+  let p := np.2.val
+  have hp0 : p.onesCount = 0 := mem_onesCountFilter.mp np.2.property
   have hnot1 : (1 : ℕ) ∉ p.parts := fun h1 ↦ by
     have hc := Multiset.count_pos.mpr h1
     rw [← onesCount_def, hp0] at hc
@@ -695,8 +700,8 @@ private def zerosSplitBwd
     Σ n : ℕ, ↥(onesCountFilter (n + 1) 0) :=
   let m := mrp.1.1
   let r := mrp.1.2
-  let p₀ := mrp.2.1
-  have hp₀ := mem_restricted.mp mrp.2.2
+  let p₀ := mrp.2.val
+  have hp₀ := mem_restricted.mp mrp.2.property
   let p : (m + 1 + r + 1).Partition :=
     { parts := (m + 2) ::ₘ p₀.parts
       parts_pos := fun ha ↦ by
@@ -741,7 +746,7 @@ private def zerosSplitEquiv :
   right_inv mrp := by
     rcases mrp with ⟨⟨m, r⟩, ⟨p₀, hp₀⟩⟩
     have hp₀' := mem_restricted.mp hp₀
-    let p : (m + 1 + r + 1).Partition := (zerosSplitBwd ⟨(m, r), ⟨p₀, hp₀⟩⟩).2.1
+    let p : (m + 1 + r + 1).Partition := (zerosSplitBwd ⟨(m, r), ⟨p₀, hp₀⟩⟩).2.val
     have hmax : p.largestPart = m + 2 := by
       refine (p.largestPart_eq_iff (by omega)).mpr ⟨Multiset.mem_cons_self _ _, fun a ha ↦ ?_⟩
       change a ∈ (m + 2) ::ₘ p₀.parts at ha
@@ -766,7 +771,7 @@ private lemma tsum_onesCount_zero {q x : ℂ} (hq : ‖q‖ < 1) (hqx : ‖q * x
       (1 - q) / TauCeti.qPochhammerInf (q * x) q := by
   have hRsum := summable_card_mul_max_norm_crank hq hqx hqxinv
   let F : (Σ n : ℕ, ↥(onesCountFilter (n + 1) 0)) → ℂ := fun np ↦
-    x ^ np.2.1.crank * q ^ (np.1 + 1)
+    x ^ np.2.val.crank * q ^ (np.1 + 1)
   have hF_norm : Summable fun np ↦ ‖F np‖ := by
     rw [summable_sigma_of_nonneg (fun _ ↦ norm_nonneg _)]
     refine ⟨fun _ ↦ (hasSum_fintype _).summable, ?_⟩
@@ -903,9 +908,9 @@ private def posOnesSplitEquiv (k : ℕ) :
         ↥(restricted rs.1 (fun a ↦ 2 ≤ a ∧ a ≤ k + 1)) ×
           ↥(restricted rs.2 (fun a ↦ k + 1 < a)) where
   toFun np :=
-    let p := np.2.1
+    let p := np.2.val
     have hones : p.parts.count 1 = k + 1 := by
-      simpa [onesCount_def] using mem_onesCountFilter.mp np.2.2
+      simpa [onesCount_def] using mem_onesCountFilter.mp np.2.property
     let m₁ := p.parts.filter fun a ↦ 2 ≤ a ∧ a ≤ k + 1
     let m₂ := p.parts.filter fun a ↦ k + 1 < a
     have hparts_eq : p.parts = Multiset.replicate (k + 1) 1 + m₁ + m₂ := by
@@ -938,10 +943,10 @@ private def posOnesSplitEquiv (k : ℕ) :
   invFun rsp :=
     let r := rsp.1.1
     let s := rsp.1.2
-    let p₁ := rsp.2.1.1
-    let p₂ := rsp.2.2.1
-    have hp₁ := mem_restricted.mp rsp.2.1.2
-    have hp₂ := mem_restricted.mp rsp.2.2.2
+    let p₁ := rsp.2.1.val
+    let p₂ := rsp.2.2.val
+    have hp₁ := mem_restricted.mp rsp.2.1.property
+    have hp₂ := mem_restricted.mp rsp.2.2.property
     let parts := Multiset.replicate (k + 1) 1 + p₁.parts + p₂.parts
     let p : (k + 1 + r + s).Partition :=
       { parts := parts
@@ -1032,7 +1037,7 @@ private lemma tsum_onesCount_succ {q x : ℂ} (hq : ‖q‖ < 1) (hx : x ≠ 0)
         (TauCeti.qPochhammer (q * x) q (k + 1) / TauCeti.qPochhammer q q (k + 1) *
           (q * x⁻¹) ^ (k + 1)) := by
   have hRsum := summable_card_mul_max_norm_crank hq hqx hqxinv
-  let F : (Σ n : ℕ, ↥(onesCountFilter n (k + 1))) → ℂ := fun np ↦ x ^ np.2.1.crank * q ^ np.1
+  let F : (Σ n : ℕ, ↥(onesCountFilter n (k + 1))) → ℂ := fun np ↦ x ^ np.2.val.crank * q ^ np.1
   have hF_norm : Summable fun np ↦ ‖F np‖ := by
     rw [summable_sigma_of_nonneg (fun _ ↦ norm_nonneg _)]
     refine ⟨fun _ ↦ (hasSum_fintype _).summable, ?_⟩
@@ -1060,7 +1065,7 @@ private lemma tsum_onesCount_succ {q x : ℂ} (hq : ‖q‖ < 1) (hx : x ≠ 0)
         ∀ p₁ : ↥(restricted r (fun a ↦ 2 ≤ a ∧ a ≤ k + 1)),
         ∀ p₂ : ↥(restricted s (fun a ↦ k + 1 < a)),
           F ((posOnesSplitEquiv k).symm ⟨(r, s), (p₁, p₂)⟩) =
-            (q * x⁻¹) ^ (k + 1) * (q ^ r * (x ^ p₂.1.parts.card * q ^ s)) := by
+            (q * x⁻¹) ^ (k + 1) * (q ^ r * (x ^ p₂.val.parts.card * q ^ s)) := by
       intro ⟨p₁, hp₁⟩ ⟨p₂, hp₂⟩
       have hp₁' := mem_restricted.mp hp₁
       have hp₂' := mem_restricted.mp hp₂
@@ -1109,7 +1114,7 @@ private lemma tsum_onesCount_succ {q x : ℂ} (hq : ‖q‖ < 1) (hx : x ≠ 0)
             F ((posOnesSplitEquiv k).symm ⟨(r, s), (p₁, p₂)⟩)) =
           ∑ p₁ : ↥(restricted r (fun a ↦ 2 ≤ a ∧ a ≤ k + 1)),
             ∑ p₂ : ↥(restricted s (fun a ↦ k + 1 < a)),
-              (q * x⁻¹) ^ (k + 1) * (q ^ r * (x ^ p₂.1.parts.card * q ^ s)) := by
+              (q * x⁻¹) ^ (k + 1) * (q ^ r * (x ^ p₂.val.parts.card * q ^ s)) := by
       refine Finset.sum_congr rfl fun p₁ _ ↦ Finset.sum_congr rfl fun p₂ _ ↦ hterm p₁ p₂
     rw [heq]
     simp only [Finset.sum_const, Finset.univ_eq_attach, Finset.card_attach, nsmul_eq_mul]

@@ -42,6 +42,11 @@ unconditional Schauder bases:
 - `UnconditionalSchauderBasis.isEquivalent_zeroAtInfty_of_bddAbove_norm_sum_one`,
   `UnconditionalSchauderBasis.isEquivalent_lp_one_of_bddAbove_dual_norm_sum_one`,
   `UnconditionalSchauderBasis.exists_rpow_bounds_of_quasiMultiplicative`
+
+## References
+
+* P. G. Casazza, *Bases equivalent to the unit vector basis of $c_0$ or $\ell_p$*,
+  arXiv:2202.07057 (2022) (source licensed under CC BY 4.0).
 -/
 
 open Filter Topology
@@ -414,7 +419,7 @@ theorem isEquivalent_zeroAtInfty_of_bddAbove_norm_sum_one
   · rw [inv_mul_le_iff₀ (by positivity)]
     by_cases hA : A = ∅
     · subst hA; simp
-    · have hAne : A.Nonempty := Finset.nonempty_iff_ne_empty.mpr hA
+    · have hAne : A.Nonempty := Finset.ne_empty_iff_nonempty.mp hA
       let t : ℝ := A.sup' hAne (fun i ↦ ‖a i‖)
       have ht : 0 ≤ t := le_trans (norm_nonneg _) (Finset.le_sup' (fun i ↦ ‖a i‖) hAne.choose_spec)
       let N : ℕ := A.sup id + 1

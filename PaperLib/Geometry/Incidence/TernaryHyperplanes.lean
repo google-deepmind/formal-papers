@@ -44,6 +44,11 @@ coordinate equivalences, and non-vacuity / sharpness witnesses over $\mathbb{F}_
 * `AffineSubspace.finTwoZModThree_hyperplane_partition`,
   `AffineSubspace.finOneZModThree_no_line_disjoint_hyperplane`,
   `AffineSubspace.finTwoZModTwo_unique_parallel_hyperplane`.
+
+## References
+
+* Oliver Dawson, Oleg Shuvaev, José Felipe Voloch, *Greedy capsets*, arXiv:2502.06005 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,7 +91,7 @@ private lemma hyperplane_parallel_decomp {H₀ : AffineSubspace (ZMod 3) P} (hH�
     ∃ (p₀ : P) (v₀ : V), p₀ ∈ H₀ ∧ v₀ ∉ H₀.direction ∧
       ∀ v : V, ∃ w ∈ H₀.direction, ∃! c : ZMod 3, v = w + c • v₀ := by
   obtain ⟨p₀, hp₀⟩ := hH₀.nonempty
-  obtain ⟨v₀, _, hv₀⟩ := IsConcreteLE.exists_of_lt (lt_top_iff_ne_top.mpr hH₀.isCoatom_direction.1)
+  obtain ⟨v₀, _, hv₀⟩ := exists_mem_notMem_of_lt (lt_top_iff_ne_top.mpr hH₀.isCoatom_direction.1)
   have hsup : H₀.direction ⊔ Submodule.span (ZMod 3) ({v₀} : Set V) = ⊤ :=
     hH₀.isCoatom_direction.2 _ (lt_of_le_of_ne le_sup_left fun heq ↦
       hv₀ (heq ▸ Submodule.mem_sup_right (Submodule.mem_span_singleton_self v₀)))

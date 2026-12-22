@@ -58,6 +58,11 @@ sets whose medium-sized subsets all have near-linear doubling:
 * `Int.exists_finset_notCoveredByHyperplanes_card_add_le`: construction of arbitrarily large finite
   subsets of `ℤ^d` avoiding `t` parallel hyperplanes whose bounded-size subsets have sumsets of
   cardinality at most `2 * #A + K * s`.
+
+## References
+
+* Jacob Fox, Sammy Luo, Huy Tuan Pham, Yunkun Zhou, *Small subsets with large sumset: Beyond the
+  Cauchy--Davenport bound*, arXiv:2210.07196 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

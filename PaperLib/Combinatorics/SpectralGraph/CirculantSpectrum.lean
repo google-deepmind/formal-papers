@@ -39,6 +39,11 @@ and `cycleGraph 5`). All results are proved under standard Lean axioms.
   `SimpleGraph.isAdjIntegral_circulantGraph_iff`.
 - **Concrete witnesses (`SimpleGraph`)**:
   `SimpleGraph.isAdjIntegral_cycleGraph_three`, `SimpleGraph.not_isAdjIntegral_cycleGraph_five`.
+
+## References
+
+* Milan Bašić, *On uniquely colorable Cayley graphs*, arXiv:2609.03184 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -219,7 +224,7 @@ theorem charpoly_adjMatrix_circulantGraph_complex {n : ℕ} [NeZero n] {s : Set 
     ((circulantGraph s).adjMatrix ℂ).charpoly =
       ∏ j : ZMod n, (Polynomial.X - Polynomial.C (circulantEigenvalue n s j)) := by
   let B := stdAddCharBasis n
-  let T : Module.End ℂ (ZMod n → ℂ) := ((circulantGraph s).adjMatrix ℂ).toLin'
+  let T : Module.End ℂ (ZMod n → ℂ) := ((circulantGraph s).adjMatrix ℂ).mulVecLin
   have hB : ∀ j : ZMod n, B j = fun x : ZMod n ↦ ZMod.stdAddChar (j * x) := fun j ↦ by
     simp [B, stdAddCharBasis, coe_basisOfLinearIndependentOfCardEqFinrank]
   have hmat : LinearMap.toMatrix B B T = Matrix.diagonal (circulantEigenvalue n s) := by
@@ -230,7 +235,8 @@ theorem charpoly_adjMatrix_circulantGraph_complex {n : ℕ} [NeZero n] {s : Set 
     by_cases hij : i = j
     · subst hij; simp
     · simp [hij]
-  rw [← Matrix.charpoly_toLin', ← LinearMap.charpoly_toMatrix T B, hmat, Matrix.charpoly_diagonal]
+  rw [← Matrix.charpoly_mulVecLin, ← LinearMap.charpoly_toMatrix T B, hmat,
+    Matrix.charpoly_diagonal]
 
 /-- **Real characteristic polynomial** of a loopless symmetric circulant graph on `ZMod n`. -/
 theorem charpoly_adjMatrix_circulantGraph_real {n : ℕ} [NeZero n] {s : Set (ZMod n)}
@@ -497,8 +503,9 @@ private lemma gcd_neg_val_eq {n : ℕ} [NeZero n] (z : ZMod n) :
     rw [← hsub, Nat.gcd_sub_self_left hle, Nat.gcd_comm]
 
 private lemma icg_div_neZero {n : ℕ} [NeZero n] {D : Finset ℕ}
-    (hD : ∀ d ∈ D, d ∣ n ∧ d < n) (d : D) : NeZero (n / d.1) :=
-  ⟨(Nat.div_pos (hD d.1 d.2).2.le (Nat.pos_of_dvd_of_pos (hD d.1 d.2).1 (NeZero.pos n))).ne'⟩
+    (hD : ∀ d ∈ D, d ∣ n ∧ d < n) (d : D) : NeZero (n / d.val) :=
+  ⟨(Nat.div_pos (hD d.val d.property).2.le (Nat.pos_of_dvd_of_pos (hD d.val d.property).1
+      (NeZero.pos n))).ne'⟩
 
 private lemma icg_map_val_and_gcd {n : ℕ} [NeZero n] {d : ℕ} (hd_dvd : d ∣ n)
     [NeZero (n / d)] (u : (ZMod (n / d))ˣ) :
@@ -514,16 +521,17 @@ private lemma icg_map_val_and_gcd {n : ℕ} [NeZero n] {d : ℕ} (hd_dvd : d ∣
   rw [Nat.gcd_mul_left, (ZMod.val_coe_unit_coprime u).gcd_eq_one]
 
 private noncomputable def icgUnitsEquiv {n : ℕ} [NeZero n] (D : Finset ℕ)
-    (hD : ∀ d ∈ D, d ∣ n ∧ d < n) (hne : ∀ d : D, NeZero (n / d.1)) :
-    (Σ d : D, (ZMod (n / d.1))ˣ) ≃ {z : ZMod n // Nat.gcd z.val n ∈ D} :=
-  let toFun : (Σ d : D, (ZMod (n / d.1))ˣ) → {z : ZMod n // Nat.gcd z.val n ∈ D} := fun ⟨d, u⟩ ↦
+    (hD : ∀ d ∈ D, d ∣ n ∧ d < n) (hne : ∀ d : D, NeZero (n / d.val)) :
+    (Σ d : D, (ZMod (n / d.val))ˣ) ≃ {z : ZMod n // Nat.gcd z.val n ∈ D} :=
+  let toFun : (Σ d : D, (ZMod (n / d.val))ˣ) → {z : ZMod n // Nat.gcd z.val n ∈ D} := fun ⟨d, u⟩ ↦
     let _ := hne d
-    ⟨((d.1 * u.val.val : ℕ) : ZMod n), (icg_map_val_and_gcd (hD d.1 d.2).1 u).2.symm ▸ d.2⟩
+    ⟨((d.val * u.val.val : ℕ) : ZMod n), (icg_map_val_and_gcd
+        (hD d.val d.property).1 u).2.symm ▸ d.property⟩
   Equiv.ofBijective toFun
     ⟨by
       rintro ⟨⟨d₁, hd₁⟩, u₁⟩ ⟨⟨d₂, hd₂⟩, u₂⟩ heq
       let _ := hne ⟨d₁, hd₁⟩; let _ := hne ⟨d₂, hd₂⟩
-      have hval_eq := congrArg (fun p : {z : ZMod n // Nat.gcd z.val n ∈ D} ↦ p.1.val) heq
+      have hval_eq := congrArg (fun p : {z : ZMod n // Nat.gcd z.val n ∈ D} ↦ p.val.val) heq
       dsimp only [toFun] at hval_eq
       have h1 := icg_map_val_and_gcd (hD d₁ hd₁).1 u₁
       have h2 := icg_map_val_and_gcd (hD d₂ hd₂).1 u₂
@@ -553,35 +561,35 @@ circulant eigenvalue of `icgGraph n D` equals `∑ d ∈ D, c_{n / d}(j)`. -/
 theorem circulantEigenvalue_icgGraph {n : ℕ} [NeZero n] (D : Finset ℕ)
     (hD : ∀ d ∈ D, d ∣ n ∧ d < n) (j : ZMod n) :
     circulantEigenvalue n {z : ZMod n | Nat.gcd z.val n ∈ D} j =
-      let _ : ∀ d : D, NeZero (n / d.1) := fun d ↦
-        ⟨(Nat.div_pos (hD d.1 d.2).2.le
-          (Nat.pos_of_dvd_of_pos (hD d.1 d.2).1 (NeZero.pos n))).ne'⟩
-      ∑ d ∈ D.attach, ZMod.ramanujanSum (n / d.1) (j.val : ZMod (n / d.1)) := by
+      let _ : ∀ d : D, NeZero (n / d.val) := fun d ↦
+        ⟨(Nat.div_pos (hD d.val d.property).2.le
+          (Nat.pos_of_dvd_of_pos (hD d.val d.property).1 (NeZero.pos n))).ne'⟩
+      ∑ d ∈ D.attach, ZMod.ramanujanSum (n / d.val) (j.val : ZMod (n / d.val)) := by
   classical
   let hne := icg_div_neZero hD; let _ := hne
   rw [circulantEigenvalue_eq_sum_filter, ← Finset.sum_coe_sort]
   have hsub : (∑ z : Finset.univ.filter (· ∈ ({z : ZMod n | Nat.gcd z.val n ∈ D} : Set (ZMod n))),
-      ZMod.stdAddChar (j * z.1)) =
-      ∑ z : {z : ZMod n // Nat.gcd z.val n ∈ D}, ZMod.stdAddChar (j * z.1) :=
+      ZMod.stdAddChar (j * z.val)) =
+      ∑ z : {z : ZMod n // Nat.gcd z.val n ∈ D}, ZMod.stdAddChar (j * z.val) :=
     Fintype.sum_equiv (Equiv.subtypeEquivRight fun z ↦ by
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq]) _ _ fun _ ↦ rfl
   dsimp only; rw [hsub, ← Fintype.sum_equiv (icgUnitsEquiv D hD hne) _ _ (fun _ ↦ rfl),
     Fintype.sum_sigma]
   change (∑ d ∈ (Finset.univ : Finset D),
-      ∑ u : (ZMod (n / d.1))ˣ, ZMod.stdAddChar (j * ((d.1 * u.val.val : ℕ) : ZMod n))) = _
+      ∑ u : (ZMod (n / d.val))ˣ, ZMod.stdAddChar (j * ((d.val * u.val.val : ℕ) : ZMod n))) = _
   rw [Finset.univ_eq_attach]; refine Finset.sum_congr rfl fun d _ ↦ ?_
   rw [ZMod.ramanujanSum_eq_sum_units]; refine Finset.sum_congr rfl fun u _ ↦ ?_
-  have hd_pos : 0 < d.1 := Nat.pos_of_dvd_of_pos (hD d.1 d.2).1 (NeZero.pos n)
-  have hm_ne : ((n / d.1 : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne (n / d.1))
-  have hd_ne : (d.1 : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hd_pos.ne'
-  have hlhs : j * ((d.1 * u.val.val : ℕ) : ZMod n) =
-      (((j.val * d.1 * u.val.val : ℕ) : ℤ) : ZMod n) := by
+  have hd_pos : 0 < d.val := Nat.pos_of_dvd_of_pos (hD d.val d.property).1 (NeZero.pos n)
+  have hm_ne : ((n / d.val : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne (n / d.val))
+  have hd_ne : (d.val : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hd_pos.ne'
+  have hlhs : j * ((d.val * u.val.val : ℕ) : ZMod n) =
+      (((j.val * d.val * u.val.val : ℕ) : ℤ) : ZMod n) := by
     push_cast; rw [ZMod.natCast_zmod_val]; ring
-  have hrhs : (j.val : ZMod (n / d.1)) * (u : ZMod (n / d.1)) =
-      (((j.val * u.val.val : ℕ) : ℤ) : ZMod (n / d.1)) := by push_cast; rw [ZMod.natCast_zmod_val]
+  have hrhs : (j.val : ZMod (n / d.val)) * (u : ZMod (n / d.val)) =
+      (((j.val * u.val.val : ℕ) : ℤ) : ZMod (n / d.val)) := by push_cast; rw [ZMod.natCast_zmod_val]
   rw [hlhs, hrhs, ZMod.stdAddChar_coe, ZMod.stdAddChar_coe]; congr 1
-  have hn_c : (n : ℂ) = ((n / d.1 : ℕ) : ℂ) * (d.1 : ℂ) := by
-    exact_mod_cast (Nat.div_mul_cancel (hD d.1 d.2).1).symm
+  have hn_c : (n : ℂ) = ((n / d.val : ℕ) : ℂ) * (d.val : ℂ) := by
+    exact_mod_cast (Nat.div_mul_cancel (hD d.val d.property).1).symm
   rw [hn_c]; push_cast; field_simp
 
 /-- **Integer Ramanujan-sum eigenvalue formula for `ICG_n(D)`**. -/
@@ -619,7 +627,7 @@ theorem isRegularOfDegree_icgGraph {n : ℕ} [NeZero n] (D : Finset ℕ)
         (Equiv.subtypeEquivRight (q := fun z : ZMod n ↦ Nat.gcd z.val n ∈ D) fun z ↦ by
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, s, Set.mem_ofPred_eq]),
       ← Fintype.card_congr (icgUnitsEquiv D hD hne), Fintype.card_sigma, ← Finset.sum_coe_sort D]
-    exact Fintype.sum_equiv (Equiv.refl D) _ _ fun d ↦ ZMod.card_units_eq_totient (n / d.1)
+    exact Fintype.sum_equiv (Equiv.refl D) _ _ fun d ↦ ZMod.card_units_eq_totient (n / d.val)
   rw [← hcard]
   exact (isRegularOfDegree_congr (icgGraph_eq_circulantGraph n (D : Set ℕ))).mpr
     (isRegularOfDegree_circulantGraph_of_symm s (icg_jumpSet_zero_notMem D hD)

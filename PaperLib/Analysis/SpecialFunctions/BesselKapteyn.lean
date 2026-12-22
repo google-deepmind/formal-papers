@@ -19,6 +19,11 @@ Classical identities for Bessel functions of the first kind:
 1. Kapteyn's integral `∫ τ in 0..t, J₁(τ) sin(t - τ) dτ = sin t - t J₀(t)` and Bailey's integrals
    `∫ τ in 0..t, J₃(τ) sin(t - τ) dτ` in terms of `J₀`, `J₁`, and `J₂`.
 2. Real Laplace transforms of `J₀`, `J₁`, and `t ↦ ∫ τ in 0..t, J₁(τ) sin(t - τ)`.
+
+## References
+
+* Alex V. Plyukhin, *Nonergodic Brownian oscillator: High-frequency response*, arXiv:2304.07371
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

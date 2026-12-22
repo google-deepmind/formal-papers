@@ -39,6 +39,12 @@ Chow--Fan--Goemans--Vondrák (2003).
   `YoungDiagram.not_isWide_four_one_one`:
   the Chow--Fan--Goemans--Vondrák wide partition conjecture on free matroids together with concrete
   positive (`(2, 2)`) and negative (`(4, 1, 1)`) witnesses.
+
+## References
+
+* Spencer Daugherty, Michaela Fahnestock, Shawn Huxtable, Michael Larson, Nourah Al Munayes, et
+  al., *Counting and constructing Latin tableaux*, arXiv:2610.29291 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -288,20 +294,20 @@ theorem isLowerSubpartition_iff_drop {μ lam : YoungDiagram} :
           have hpos : 0 < μ.rowLen (lam.colLen 0 - k) := mem_iff_lt_rowLen.mp hmem
           rw [hk] at hpos
           have hzero : lam.rowLen ((lam.colLen 0 - k) + k) = 0 :=
-            rowLen_eq_zero_of_colLen_le (by omega)
+            rowLen_eq_zero_iff.mpr (by omega)
           omega
         · by_contra! hlt
           have hmem : (μ.colLen 0 + k, 0) ∈ lam := mem_iff_lt_colLen.mpr (by omega)
           have hpos : 0 < lam.rowLen (μ.colLen 0 + k) := mem_iff_lt_rowLen.mp hmem
           rw [← hk] at hpos
-          have hzero : μ.rowLen (μ.colLen 0) = 0 := rowLen_eq_zero_of_colLen_le le_rfl
+          have hzero : μ.rowLen (μ.colLen 0) = 0 := rowLen_eq_zero_iff.mpr le_rfl
           omega
       · have hk' : lam.colLen 0 ≤ k := Nat.le_of_not_ge hkl
         have hzero : μ.colLen 0 = 0 := by
           by_contra h0
           have hmem : (0, 0) ∈ μ := mem_iff_lt_colLen.mpr (Nat.pos_of_ne_zero h0)
           have hpos : 0 < μ.rowLen 0 := mem_iff_lt_rowLen.mp hmem
-          rw [hk, rowLen_eq_zero_of_colLen_le (by omega)] at hpos
+          rw [hk, rowLen_eq_zero_iff.mpr (by omega)] at hpos
           omega
         omega
     · intro i hi₁ hi₂
@@ -377,7 +383,7 @@ theorem IsLowerSubpartition.antisymm {μ lam : YoungDiagram} (h₁ : IsLowerSubp
 @[simp]
 theorem bot_isLowerSubpartition (lam : YoungDiagram) : IsLowerSubpartition ⊥ lam :=
   ⟨lam.colLen 0, fun i ↦ by
-    rw [rowLen_bot, rowLen_eq_zero_of_colLen_le (by omega)]⟩
+    rw [rowLen_bot, rowLen_eq_zero_iff.mpr (by omega)]⟩
 
 /-- Deleting the top row produces a lower subpartition of `lam`. -/
 theorem eraseFirstRow_isLowerSubpartition (lam : YoungDiagram) :
@@ -474,7 +480,7 @@ theorem val_le_colLen_type (T : LatinTableauOfType shape type) {i j : ℕ} (h : 
   by_contra! hgt
   have hpos : 0 < (shape.cells.filter fun c ↦ T.val c.1 c.2 = T.val i j).card :=
     Finset.card_pos.mpr ⟨(i, j), Finset.mem_filter.mpr ⟨(mem_cells _).mpr h, rfl⟩⟩
-  rw [T.count_eq (T.val i j) (T.val_pos h), rowLen_eq_zero_of_colLen_le (by omega)] at hpos
+  rw [T.count_eq (T.val i j) (T.val_pos h), rowLen_eq_zero_iff.mpr (by omega)] at hpos
   omega
 
 /-- Every cell entry in `shape` lies in `1, ..., type.colLen 0`. -/
@@ -518,8 +524,8 @@ theorem card_eq_card_of_nonempty (T : LatinTableauOfType shape type) :
 /-- Embed a `LatinTableauOfType shape type` as a function on `shape.cells`. -/
 def toFunSubtype (T : LatinTableauOfType shape type) :
     shape.cells → Fin (type.colLen 0 + 1) :=
-  fun c ↦ ⟨T.val c.1.1 c.1.2,
-    Nat.lt_succ_of_le (T.val_le_colLen_type ((mem_cells _).mp c.2))⟩
+  fun c ↦ ⟨T.val c.val.1 c.val.2,
+    Nat.lt_succ_of_le (T.val_le_colLen_type ((mem_cells _).mp c.property))⟩
 
 /-- The cell-function embedding `toFunSubtype` is injective. -/
 theorem toFunSubtype_injective :

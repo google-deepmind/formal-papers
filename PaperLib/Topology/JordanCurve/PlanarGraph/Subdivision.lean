@@ -57,6 +57,8 @@ subdivision under standard Lean axioms.
   229–233.
 * R. Diestel, *Graph Theory*, 5th ed., Springer, 2017, Chapter 4.
 * B. Mohar and C. Thomassen, *Graphs on Surfaces*, Johns Hopkins University Press, 2001.
+* Tuomas Laakkonen, Konstantinos Meichanetzidis, John van de Wetering, *Picturing Counting
+  Reductions with the ZH-Calculus*, arXiv:2304.02524 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -751,7 +753,7 @@ def subdivideEdgeGraphIso (G : _root_.SimpleGraph V) (u v : V) :
 
 private lemma image_Ioo_symm_of_injective {x y : ℂ} {α : _root_.Path x y} (hα : Injective α) :
     α.symm '' Ioo 0 1 = α '' Ioo 0 1 := by
-  rw [← _root_.Path.range_sdiff_endpoints_eq_image_Ioo ((_root_.Path.injective_symm_iff α).mpr hα),
+  rw [← _root_.Path.range_sdiff_endpoints_eq_image_Ioo (_root_.Path.injective_symm_iff.mpr hα),
     ← _root_.Path.range_sdiff_endpoints_eq_image_Ioo hα, _root_.Path.symm_range, pair_comm]
 
 private lemma midpoint_mem_openSegment (a b : ℂ) : (a + b) / 2 ∈ openSegment ℝ a b := by

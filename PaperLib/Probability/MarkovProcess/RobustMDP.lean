@@ -2,14 +2,14 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.Data.Matrix.Basic
-public import Mathlib.Geometry.Convex.ConvexSpace.Defs
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import Mathlib.LinearAlgebra.Matrix.Stochastic
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Topology.MetricSpace.Contracting
+public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 
 import Mathlib.Analysis.Normed.Operator.ContinuousLinearMap
 import Mathlib.Analysis.SpecificLimits.Normed
-import Mathlib.Geometry.Convex.ConvexSpace.CompactSpaceStdSimplex
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Topology.Algebra.InfiniteSum.Module
 import Mathlib.Topology.Order.Compact
@@ -22,35 +22,32 @@ Processes (RMDPs) and Robust Markov Chains (RMCs) over finite state spaces under
 Lean axioms.
 
 Given a finite state space `S`, an action space `A`, a per-step cost vector `c : S → ℝ`,
-and compact nonempty rectangular uncertainty sets `P(s, a)` of probability distributions on
-`S`, the robust Bellman optimality operator maps `v : S → ℝ` to
+and compact nonempty rectangular uncertainty sets `P(s, a) ⊆ TauCeti.simplex S` of probability
+distributions on `S`, the robust Bellman optimality operator maps `v : S → ℝ` to
 `(T v) s = c s + γ * ⨅ a, sSup ((· ⬝ᵥ v) '' P(s, a))`. For discount factor `γ ∈ [0, 1)`,
 `T` is monotone and `γ`-contractive in the supremum norm on `S → ℝ`, admitting a unique
 fixed point `v*` that bounds every agent policy value from below (for RMDPs) and every
 adversary policy value from above (for RMCs). Furthermore, exact policy evaluation resolves
-via the invertible stochastic resolvent `(1 - γ • P)⁻¹ *ᵥ c = ∑' k, γ ^ k • ((P ^ k) *ᵥ c)`,
-and robust policy iteration converges monotonically and geometrically at rate `γ ^ t`.
+via the invertible stochastic resolvent `(1 - γ • P)⁻¹ *ᵥ c = ∑' k, γ ^ k • ((P ^ k) *ᵥ c)`
+for `P ∈ Matrix.rowStochastic ℝ S`, and robust policy iteration converges monotonically and
+geometrically at rate `γ ^ t`.
 
 ## Main definitions
 
-* `PaperLib.MarkovDecision.IsProbDist`: probability distributions `p : S → ℝ` with `0 ≤ p`
-  and `∑ s, p s = 1`.
-* `PaperLib.MarkovDecision.IsRowStochastic`: row-stochastic matrices `P : Matrix S S ℝ`.
 * `PaperLib.MarkovDecision.discountedValue`: infinite-horizon discounted Markov chain value
   `∑' k : ℕ, (γ ^ k) • ((P ^ k) *ᵥ c)`.
+* `PaperLib.MarkovDecision.worstCaseExpect`: worst-case expected value `sup_{p ∈ U} p ⬝ᵥ v`.
 * `PaperLib.MarkovDecision.RobustMarkovChain`: discounted robust Markov chains over a finite
-  state space `S` with compact nonempty state-wise uncertainty sets.
+  state space `S` with compact nonempty state-wise uncertainty sets in `TauCeti.simplex S`.
 * `PaperLib.MarkovDecision.RobustMDP`: discounted $(s, a)$-rectangular robust Markov decision
   processes over finite state and action spaces.
 
 ## Main results
 
-* `PaperLib.MarkovDecision.isCompact_setOf_isProbDist`: the probability simplex in `S → ℝ`
-  is compact.
-* `PaperLib.MarkovDecision.IsRowStochastic.isUnit_one_sub_smul`: `1 - γ • P` is invertible
-  for `0 ≤ γ < 1` and row-stochastic `P`.
-* `PaperLib.MarkovDecision.IsRowStochastic.le_of_one_sub_smul_mulVec_le`: discrete maximum
-  principle (inverse positivity) `(1 - γ • P) *ᵥ u ≤ (1 - γ • P) *ᵥ v → u ≤ v`.
+* `PaperLib.MarkovDecision.isUnit_one_sub_smul_of_mem_rowStochastic`: `1 - γ • P` is invertible
+  for `0 ≤ γ < 1` and `P ∈ Matrix.rowStochastic ℝ S`.
+* `PaperLib.MarkovDecision.le_of_one_sub_smul_mulVec_le`: discrete maximum principle (inverse
+  positivity) `(1 - γ • P) *ᵥ u ≤ (1 - γ • P) *ᵥ v → u ≤ v`.
 * `PaperLib.MarkovDecision.RobustMarkovChain.contractingWith_bellmanOp`: the robust Markov
   chain Bellman operator is `γ`-contractive in the supremum norm.
 * `PaperLib.MarkovDecision.RobustMarkovChain.norm_policyIteration_sub_optimalValue_le`:
@@ -68,6 +65,9 @@ and robust policy iteration converges monotonically and geometrically at rate `�
   257–280, 2005, doi:10.1287/moor.1040.0129.
 * A. Nilim and L. El Ghaoui, *Robust control of Markov decision processes with uncertain
   transition matrices*, Operations Research 53(5), 780–798, 2005, doi:10.1287/opre.1050.0216.
+* Ali Asadi, Krishnendu Chatterjee, Alipasha Montaseri, Ali Shafiee, *On the Complexity of
+  Discounted Robust MDPs with $L_p$ Uncertainty Sets*, arXiv:2605.07459 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -78,190 +78,60 @@ namespace PaperLib.MarkovDecision
 
 open Filter Finset Matrix Topology
 
-private lemma continuous_sum_pi {α : Type*} [TopologicalSpace α] {ι : Type*} (s : Finset ι)
-    (f : ι → α → ℝ) (hf : ∀ i ∈ s, Continuous (f i)) :
-    Continuous (fun a ↦ ∑ i ∈ s, f i a) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa only [sum_empty] using continuous_const
-  | insert i s hi ih =>
-    simp_rw [sum_insert hi]
-    exact (hf i (mem_insert_self i s)).add (ih fun j hj ↦ hf j (mem_insert_of_mem hj))
-
 section SimplexAndStochastic
-
-/-- Deterministic point-mass distribution at `s₀`. -/
-@[expose]
-def diracDist {S : Type u} [DecidableEq S] (s₀ : S) : S → ℝ :=
-  Pi.single s₀ 1
 
 variable {S : Type u} [Fintype S]
 
-/-- A vector `p : S → ℝ` is a probability distribution on `S` if its entries are nonnegative
-and sum to `1`. -/
-@[expose]
-def IsProbDist (p : S → ℝ) : Prop :=
-  (∀ s, 0 ≤ p s) ∧ ∑ s, p s = 1
-
-/-- Nonnegativity of each coordinate of a probability distribution. -/
-theorem IsProbDist.nonneg {p : S → ℝ} (hp : IsProbDist p) (s : S) : 0 ≤ p s :=
-  hp.1 s
-
-/-- Total mass of a probability distribution is `1`. -/
-theorem IsProbDist.sum_eq_one {p : S → ℝ} (hp : IsProbDist p) : ∑ s, p s = 1 :=
-  hp.2
-
-/-- Every coordinate of a probability distribution is at most `1`. -/
-theorem IsProbDist.le_one {p : S → ℝ} (hp : IsProbDist p) (s : S) : p s ≤ 1 := by
-  rw [← hp.2]
-  exact single_le_sum (fun s' _ ↦ hp.1 s') (mem_univ s)
-
-/-- Existence of a probability distribution forces the state space `S` to be nonempty. -/
-theorem IsProbDist.nonempty {p : S → ℝ} (hp : IsProbDist p) : Nonempty S := by
-  by_contra h
-  have : IsEmpty S := not_nonempty_iff.mp h
-  have h0 : ∑ s : S, p s = 0 := by simp
-  linarith [hp.2]
-
-/-- A point-mass distribution `diracDist s₀` is a probability distribution. -/
-theorem isProbDist_diracDist [DecidableEq S] (s₀ : S) : IsProbDist (diracDist s₀) := by
-  refine ⟨fun s ↦ ?_, ?_⟩
-  · unfold diracDist
-    by_cases h : s = s₀
-    · subst h; simp
-    · simp [Pi.single_eq_of_ne h]
-  · simp [diracDist]
-
-/-- Inner product with `diracDist s₀` evaluates a vector at `s₀`. -/
-@[simp]
-theorem diracDist_dotProduct [DecidableEq S] (s₀ : S) (v : S → ℝ) :
-    diracDist s₀ ⬝ᵥ v = v s₀ := by
-  change ∑ s : S, diracDist s₀ s * v s = v s₀
-  rw [Finset.sum_eq_single s₀]
-  · simp [diracDist]
-  · intro s _ hs
-    simp [diracDist, Pi.single_eq_of_ne hs]
-  · intro h
-    exact (h (mem_univ s₀)).elim
-
-/-- Equivalence between `{p : S → ℝ // IsProbDist p}` and Mathlib's `Convexity.StdSimplex ℝ S`. -/
-noncomputable def probDistEquivStdSimplex :
-    {p : S → ℝ // IsProbDist p} ≃ Convexity.StdSimplex ℝ S where
-  toFun p :=
-    { weights := Finsupp.equivFunOnFinite.symm p.1
-      nonneg := fun s ↦ p.2.1 s
-      total := by
-        rw [Finsupp.sum_fintype _ _ (by simp)]
-        exact p.2.2 }
-  invFun w := ⟨fun s ↦ w.weights s, w.weights_nonneg, w.total_of_fintype⟩
-  left_inv _ := Subtype.ext (funext fun _ ↦ rfl)
-  right_inv w := by ext s; rfl
-
-/-- The set of probability distributions on a finite type `S` is compact in `S → ℝ`. -/
-theorem isCompact_setOf_isProbDist : IsCompact {p : S → ℝ | IsProbDist p} := by
-  have hsub : {p : S → ℝ | IsProbDist p} ⊆ Set.Icc 0 1 := by
-    intro p hp
-    exact ⟨fun s ↦ hp.1 s, fun s ↦ hp.le_one s⟩
-  have hclosed : IsClosed {p : S → ℝ | IsProbDist p} := by
-    have heq : {p : S → ℝ | IsProbDist p} =
-        (⋂ s : S, {p : S → ℝ | 0 ≤ p s}) ∩ {p : S → ℝ | ∑ s, p s = 1} := by
-      ext p
-      simp [IsProbDist]
-    rw [heq]
-    refine IsClosed.inter (isClosed_iInter fun s ↦ ?_) ?_
-    · exact isClosed_le continuous_const (continuous_apply s)
-    · exact isClosed_eq (continuous_sum_pi univ _ fun s _ ↦ continuous_apply s) continuous_const
-  exact IsCompact.of_isClosed_subset isCompact_Icc hclosed hsub
-
-/-- For any probability distribution `p`, the inner product `p ⬝ᵥ v` is bounded in magnitude by
-`‖v‖`. -/
-theorem IsProbDist.abs_dotProduct_le_norm {p : S → ℝ} (hp : IsProbDist p) (v : S → ℝ) :
-    |p ⬝ᵥ v| ≤ ‖v‖ := by
+/-- For any probability distribution `p ∈ TauCeti.simplex S`, the inner product `p ⬝ᵥ v` is
+bounded in magnitude by `‖v‖`. -/
+theorem abs_dotProduct_le_norm_of_mem_simplex {p : S → ℝ} (hp : p ∈ TauCeti.simplex S)
+    (v : S → ℝ) : |p ⬝ᵥ v| ≤ ‖v‖ := by
+  have hp' := TauCeti.mem_simplex_iff.mp hp
   calc
     |p ⬝ᵥ v| = |∑ s, p s * v s| := rfl
     _ ≤ ∑ s, |p s * v s| := abs_sum_le_sum_abs _ _
     _ = ∑ s, p s * |v s| := by
       refine sum_congr rfl fun s _ ↦ ?_
-      rw [abs_mul, abs_of_nonneg (hp.1 s)]
+      rw [abs_mul, abs_of_nonneg (hp'.1 s)]
     _ ≤ ∑ s, p s * ‖v‖ := by
       gcongr with s
-      · exact hp.1 s
+      · exact hp'.1 s
       · simpa only [Real.norm_eq_abs] using norm_le_pi_norm v s
     _ = (∑ s, p s) * ‖v‖ := (sum_mul univ p ‖v‖).symm
-    _ = ‖v‖ := by rw [hp.2, one_mul]
+    _ = ‖v‖ := by rw [hp'.2, one_mul]
 
-/-- Monotonicity of expectation under a probability distribution. -/
+/-- Monotonicity of expectation under a probability distribution `p ∈ TauCeti.simplex S`. -/
 @[gcongr]
-theorem IsProbDist.dotProduct_mono {p : S → ℝ} (hp : IsProbDist p) {u v : S → ℝ} (huv : u ≤ v) :
-    p ⬝ᵥ u ≤ p ⬝ᵥ v := by
+theorem dotProduct_mono_of_mem_simplex {p : S → ℝ} (hp : p ∈ TauCeti.simplex S) {u v : S → ℝ}
+    (huv : u ≤ v) : p ⬝ᵥ u ≤ p ⬝ᵥ v := by
+  have hp' := TauCeti.mem_simplex_iff.mp hp
   change ∑ s, p s * u s ≤ ∑ s, p s * v s
   gcongr with s
-  · exact hp.1 s
+  · exact hp'.1 s
   · exact huv s
 
-/-- A square matrix `P : Matrix S S ℝ` is row-stochastic if every row is a probability
-distribution on `S`. -/
-@[expose]
-def IsRowStochastic (P : Matrix S S ℝ) : Prop :=
-  ∀ s, IsProbDist (P s)
-
-/-- Nonnegativity of entries of a row-stochastic matrix. -/
-theorem IsRowStochastic.nonneg {P : Matrix S S ℝ} (hP : IsRowStochastic P) (s s' : S) :
-    0 ≤ P s s' :=
-  (hP s).1 s'
-
-/-- Row sums of a row-stochastic matrix equal `1`. -/
-theorem IsRowStochastic.row_sum {P : Matrix S S ℝ} (hP : IsRowStochastic P) (s : S) :
-    ∑ s', P s s' = 1 :=
-  (hP s).2
-
 /-- A row-stochastic matrix is nonexpansive (`‖P *ᵥ v‖ ≤ ‖v‖`) in the `ℓ_∞` norm. -/
-theorem IsRowStochastic.norm_mulVec_le {P : Matrix S S ℝ} (hP : IsRowStochastic P) (v : S → ℝ) :
-    ‖P *ᵥ v‖ ≤ ‖v‖ := by
+theorem norm_mulVec_le_of_mem_rowStochastic [DecidableEq S] {P : Matrix S S ℝ}
+    (hP : P ∈ Matrix.rowStochastic ℝ S) (v : S → ℝ) : ‖P *ᵥ v‖ ≤ ‖v‖ := by
   rw [pi_norm_le_iff_of_nonneg (norm_nonneg v)]
   intro s
-  simpa only [Real.norm_eq_abs, mulVec] using (hP s).abs_dotProduct_le_norm v
+  have hrow : P s ∈ TauCeti.simplex S := TauCeti.mem_simplex_iff.mpr
+    ⟨fun s' ↦ Matrix.nonneg_of_mem_rowStochastic hP, Matrix.sum_row_of_mem_rowStochastic hP s⟩
+  simpa only [Real.norm_eq_abs, mulVec] using abs_dotProduct_le_norm_of_mem_simplex hrow v
 
-/-- Powers of a row-stochastic matrix remain row-stochastic. -/
-theorem IsRowStochastic.pow [DecidableEq S] {P : Matrix S S ℝ} (hP : IsRowStochastic P) (k : ℕ) :
-    IsRowStochastic (P ^ k) := by
-  induction k with
-  | zero =>
-    intro s
-    refine ⟨fun s' ↦ ?_, ?_⟩
-    · change 0 ≤ (1 : Matrix S S ℝ) s s'
-      rw [Matrix.one_apply]
-      split_ifs <;> norm_num
-    · change ∑ s', (1 : Matrix S S ℝ) s s' = 1
-      simp [Matrix.one_apply]
-  | succ k ih =>
-    intro s
-    rw [pow_succ']
-    refine ⟨fun s'' ↦ ?_, ?_⟩
-    · change 0 ≤ (P * P ^ k) s s''
-      rw [Matrix.mul_apply]
-      exact sum_nonneg fun s' _ ↦ mul_nonneg (hP.nonneg s s') (ih.nonneg s' s'')
-    · calc
-        ∑ s'', (P * P ^ k) s s'' = ∑ s'', ∑ s', P s s' * (P ^ k) s' s'' := by
-          refine sum_congr rfl fun s'' _ ↦ Matrix.mul_apply ..
-        _ = ∑ s', P s s' * ∑ s'', (P ^ k) s' s'' := by
-          rw [sum_comm]
-          simp only [mul_sum]
-        _ = ∑ s', P s s' := by
-          refine sum_congr rfl fun s' _ ↦ ?_
-          rw [ih.row_sum s', mul_one]
-        _ = 1 := hP.row_sum s
-
-/-- Monotonicity of `P *ᵥ ·` for row-stochastic `P`. -/
+/-- Monotonicity of `P *ᵥ ·` for row-stochastic `P ∈ Matrix.rowStochastic ℝ S`. -/
 @[gcongr]
-theorem IsRowStochastic.mulVec_mono {P : Matrix S S ℝ} (hP : IsRowStochastic P)
-    {u v : S → ℝ} (huv : u ≤ v) : P *ᵥ u ≤ P *ᵥ v :=
-  fun s ↦ (hP s).dotProduct_mono huv
+theorem mulVec_mono_of_mem_rowStochastic [DecidableEq S] {P : Matrix S S ℝ}
+    (hP : P ∈ Matrix.rowStochastic ℝ S) {u v : S → ℝ} (huv : u ≤ v) : P *ᵥ u ≤ P *ᵥ v := by
+  intro s
+  have hrow : P s ∈ TauCeti.simplex S := TauCeti.mem_simplex_iff.mpr
+    ⟨fun s' ↦ Matrix.nonneg_of_mem_rowStochastic hP, Matrix.sum_row_of_mem_rowStochastic hP s⟩
+  exact dotProduct_mono_of_mem_simplex hrow huv
 
-/-- **Discrete maximum principle (inverse positivity)** for `1 - γ • P`: if `0 ≤ γ < 1` and `P` is
-row-stochastic, then `(1 - γ • P) *ᵥ u ≤ (1 - γ • P) *ᵥ v` implies `u ≤ v`. -/
-theorem IsRowStochastic.le_of_one_sub_smul_mulVec_le [DecidableEq S] {P : Matrix S S ℝ}
-    (hP : IsRowStochastic P) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) {u v : S → ℝ}
+/-- **Discrete maximum principle (inverse positivity)** for `1 - γ • P`: if `0 ≤ γ < 1` and
+`P ∈ Matrix.rowStochastic ℝ S`, then `(1 - γ • P) *ᵥ u ≤ (1 - γ • P) *ᵥ v` implies `u ≤ v`. -/
+theorem le_of_one_sub_smul_mulVec_le [DecidableEq S] {P : Matrix S S ℝ}
+    (hP : P ∈ Matrix.rowStochastic ℝ S) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) {u v : S → ℝ}
     (h : (1 - γ • P) *ᵥ u ≤ (1 - γ • P) *ᵥ v) : u ≤ v := by
   intro s
   by_contra hlt
@@ -273,9 +143,10 @@ theorem IsRowStochastic.le_of_one_sub_smul_mulVec_le [DecidableEq S] {P : Matrix
     calc
       (P *ᵥ (u - v)) s₀ = ∑ s', P s₀ s' * (u s' - v s') := rfl
       _ ≤ ∑ s', P s₀ s' * (u s₀ - v s₀) :=
-        sum_le_sum fun s' _ ↦ mul_le_mul_of_nonneg_left (hs₀ s' (mem_univ s')) (hP.nonneg s₀ s')
+        sum_le_sum fun s' _ ↦ mul_le_mul_of_nonneg_left (hs₀ s' (mem_univ s'))
+          (Matrix.nonneg_of_mem_rowStochastic hP)
       _ = (∑ s', P s₀ s') * (u s₀ - v s₀) := (sum_mul univ (P s₀) _).symm
-      _ = u s₀ - v s₀ := by rw [hP.row_sum s₀, one_mul]
+      _ = u s₀ - v s₀ := by rw [Matrix.sum_row_of_mem_rowStochastic hP s₀, one_mul]
   have hrow := h s₀
   have hexp : ∀ w : S → ℝ, ((1 - γ • P) *ᵥ w) s₀ = w s₀ - γ * (P *ᵥ w) s₀ := by
     intro w
@@ -293,15 +164,15 @@ theorem IsRowStochastic.le_of_one_sub_smul_mulVec_le [DecidableEq S] {P : Matrix
   linarith
 
 /-- Nonnegativity preservation under the resolvent equation: `(1 - γ • P) *ᵥ v ≥ 0 → v ≥ 0`. -/
-theorem IsRowStochastic.nonneg_of_one_sub_smul_mulVec_nonneg [DecidableEq S] {P : Matrix S S ℝ}
-    (hP : IsRowStochastic P) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) {v : S → ℝ}
+theorem nonneg_of_one_sub_smul_mulVec_nonneg [DecidableEq S] {P : Matrix S S ℝ}
+    (hP : P ∈ Matrix.rowStochastic ℝ S) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) {v : S → ℝ}
     (hv : 0 ≤ (1 - γ • P) *ᵥ v) : 0 ≤ v := by
   have h0 : (1 - γ • P) *ᵥ (0 : S → ℝ) = 0 := mulVec_zero _
-  exact hP.le_of_one_sub_smul_mulVec_le hγ₀ hγ₁ (h0.symm ▸ hv)
+  exact le_of_one_sub_smul_mulVec_le hP hγ₀ hγ₁ (h0.symm ▸ hv)
 
 /-- Contraction estimate `‖v‖ ≤ ‖(1 - γ • P) *ᵥ v‖ / (1 - γ)` for row-stochastic `P`. -/
-theorem IsRowStochastic.norm_le_div_one_sub_mul_norm_mulVec [DecidableEq S] {P : Matrix S S ℝ}
-    (hP : IsRowStochastic P) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) (v : S → ℝ) :
+theorem norm_le_div_one_sub_mul_norm_mulVec [DecidableEq S] {P : Matrix S S ℝ}
+    (hP : P ∈ Matrix.rowStochastic ℝ S) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) (v : S → ℝ) :
     ‖v‖ ≤ ‖(1 - γ • P) *ᵥ v‖ / (1 - γ) := by
   have h1 : 0 < 1 - γ := sub_pos.mpr hγ₁
   rw [le_div_iff₀ h1]
@@ -312,54 +183,57 @@ theorem IsRowStochastic.norm_le_div_one_sub_mul_norm_mulVec [DecidableEq S] {P :
     exact norm_add_le _ _
   have hsmul : ‖γ • (P *ᵥ v)‖ ≤ γ * ‖v‖ := by
     rw [norm_smul, Real.norm_of_nonneg hγ₀]
-    exact mul_le_mul_of_nonneg_left (hP.norm_mulVec_le v) hγ₀
+    exact mul_le_mul_of_nonneg_left (norm_mulVec_le_of_mem_rowStochastic hP v) hγ₀
   linarith
 
-/-- For `0 ≤ γ < 1` and row-stochastic `P`, the matrix `1 - γ • P` is invertible (`IsUnit`). -/
-theorem IsRowStochastic.isUnit_one_sub_smul [DecidableEq S] {P : Matrix S S ℝ}
-    (hP : IsRowStochastic P) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) :
+/-- For `0 ≤ γ < 1` and `P ∈ Matrix.rowStochastic ℝ S`, the matrix `1 - γ • P` is invertible. -/
+theorem isUnit_one_sub_smul_of_mem_rowStochastic [DecidableEq S] {P : Matrix S S ℝ}
+    (hP : P ∈ Matrix.rowStochastic ℝ S) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) :
     IsUnit (1 - γ • P) := by
   rw [← mulVec_injective_iff_isUnit]
   intro u v huv
   exact le_antisymm
-    (hP.le_of_one_sub_smul_mulVec_le hγ₀ hγ₁ huv.le)
-    (hP.le_of_one_sub_smul_mulVec_le hγ₀ hγ₁ huv.ge)
+    (le_of_one_sub_smul_mulVec_le hP hγ₀ hγ₁ huv.le)
+    (le_of_one_sub_smul_mulVec_le hP hγ₀ hγ₁ huv.ge)
 
 /-- Left-Right cancellation `(1 - γ • P) * (1 - γ • P)⁻¹ = 1` for row-stochastic `P`. -/
-theorem IsRowStochastic.mul_nonsing_inv_one_sub_smul [DecidableEq S] {P : Matrix S S ℝ}
-    (hP : IsRowStochastic P) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) :
+theorem mul_nonsing_inv_one_sub_smul_of_mem_rowStochastic [DecidableEq S] {P : Matrix S S ℝ}
+    (hP : P ∈ Matrix.rowStochastic ℝ S) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) :
     (1 - γ • P) * (1 - γ • P)⁻¹ = 1 :=
-  mul_nonsing_inv (1 - γ • P) ((isUnit_iff_isUnit_det _).mp (hP.isUnit_one_sub_smul hγ₀ hγ₁))
+  mul_nonsing_inv (1 - γ • P)
+    ((isUnit_iff_isUnit_det _).mp (isUnit_one_sub_smul_of_mem_rowStochastic hP hγ₀ hγ₁))
 
 /-- Right-Left cancellation `(1 - γ • P)⁻¹ * (1 - γ • P) = 1` for row-stochastic `P`. -/
-theorem IsRowStochastic.nonsing_inv_mul_one_sub_smul [DecidableEq S] {P : Matrix S S ℝ}
-    (hP : IsRowStochastic P) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) :
+theorem nonsing_inv_mul_one_sub_smul_of_mem_rowStochastic [DecidableEq S] {P : Matrix S S ℝ}
+    (hP : P ∈ Matrix.rowStochastic ℝ S) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) :
     (1 - γ • P)⁻¹ * (1 - γ • P) = 1 :=
-  nonsing_inv_mul (1 - γ • P) ((isUnit_iff_isUnit_det _).mp (hP.isUnit_one_sub_smul hγ₀ hγ₁))
+  nonsing_inv_mul (1 - γ • P)
+    ((isUnit_iff_isUnit_det _).mp (isUnit_one_sub_smul_of_mem_rowStochastic hP hγ₀ hγ₁))
 
 /-- Monotonicity of `(1 - γ • P)⁻¹ *ᵥ ·` on `S → ℝ` (equivalent to entrywise nonnegativity of
 `(1 - γ • P)⁻¹`). -/
 @[gcongr]
-theorem IsRowStochastic.one_sub_smul_inv_mulVec_mono [DecidableEq S] {P : Matrix S S ℝ}
-    (hP : IsRowStochastic P) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) {u v : S → ℝ} (huv : u ≤ v) :
-    (1 - γ • P)⁻¹ *ᵥ u ≤ (1 - γ • P)⁻¹ *ᵥ v := by
-  apply hP.le_of_one_sub_smul_mulVec_le hγ₀ hγ₁
-  rw [mulVec_mulVec, hP.mul_nonsing_inv_one_sub_smul hγ₀ hγ₁, one_mulVec,
-    mulVec_mulVec, hP.mul_nonsing_inv_one_sub_smul hγ₀ hγ₁, one_mulVec]
+theorem one_sub_smul_inv_mulVec_mono [DecidableEq S] {P : Matrix S S ℝ}
+    (hP : P ∈ Matrix.rowStochastic ℝ S) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) {u v : S → ℝ}
+    (huv : u ≤ v) : (1 - γ • P)⁻¹ *ᵥ u ≤ (1 - γ • P)⁻¹ *ᵥ v := by
+  apply le_of_one_sub_smul_mulVec_le hP hγ₀ hγ₁
+  rw [mulVec_mulVec, mul_nonsing_inv_one_sub_smul_of_mem_rowStochastic hP hγ₀ hγ₁, one_mulVec,
+    mulVec_mulVec, mul_nonsing_inv_one_sub_smul_of_mem_rowStochastic hP hγ₀ hγ₁, one_mulVec]
   exact huv
 
 /-- Nonnegativity of `(1 - γ • P)⁻¹ *ᵥ u` for nonnegative `u`. -/
-theorem IsRowStochastic.one_sub_smul_inv_mulVec_nonneg [DecidableEq S] {P : Matrix S S ℝ}
-    (hP : IsRowStochastic P) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) {u : S → ℝ} (hu : 0 ≤ u) :
-    0 ≤ (1 - γ • P)⁻¹ *ᵥ u := by
-  simpa only [mulVec_zero] using hP.one_sub_smul_inv_mulVec_mono hγ₀ hγ₁ hu
+theorem one_sub_smul_inv_mulVec_nonneg [DecidableEq S] {P : Matrix S S ℝ}
+    (hP : P ∈ Matrix.rowStochastic ℝ S) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) {u : S → ℝ}
+    (hu : 0 ≤ u) : 0 ≤ (1 - γ • P)⁻¹ *ᵥ u := by
+  simpa only [mulVec_zero] using one_sub_smul_inv_mulVec_mono hP hγ₀ hγ₁ hu
 
 /-- Supremum-norm bound `‖(1 - γ • P)⁻¹ *ᵥ u‖ ≤ ‖u‖ / (1 - γ)` for row-stochastic `P`. -/
-theorem IsRowStochastic.norm_one_sub_smul_inv_mulVec_le [DecidableEq S] {P : Matrix S S ℝ}
-    (hP : IsRowStochastic P) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) (u : S → ℝ) :
+theorem norm_one_sub_smul_inv_mulVec_le [DecidableEq S] {P : Matrix S S ℝ}
+    (hP : P ∈ Matrix.rowStochastic ℝ S) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) (u : S → ℝ) :
     ‖(1 - γ • P)⁻¹ *ᵥ u‖ ≤ ‖u‖ / (1 - γ) := by
-  have h := hP.norm_le_div_one_sub_mul_norm_mulVec hγ₀ hγ₁ ((1 - γ • P)⁻¹ *ᵥ u)
-  rwa [mulVec_mulVec, hP.mul_nonsing_inv_one_sub_smul hγ₀ hγ₁, one_mulVec] at h
+  have h := norm_le_div_one_sub_mul_norm_mulVec hP hγ₀ hγ₁ ((1 - γ • P)⁻¹ *ᵥ u)
+  rwa [mulVec_mulVec, mul_nonsing_inv_one_sub_smul_of_mem_rowStochastic hP hγ₀ hγ₁,
+    one_mulVec] at h
 
 /-- Infinite-horizon discounted cost vector `∑' k : ℕ, (γ ^ k) • ((P ^ k) *ᵥ c)` of a Markov
 chain with transition matrix `P` and cost vector `c`. -/
@@ -369,19 +243,21 @@ noncomputable def discountedValue [DecidableEq S] (P : Matrix S S ℝ) (γ : ℝ
   ∑' k : ℕ, (γ ^ k) • ((P ^ k) *ᵥ c)
 
 /-- Summability of the discounted trajectory series for `0 ≤ γ < 1` and row-stochastic `P`. -/
-theorem IsRowStochastic.summable_discounted_term [DecidableEq S] {P : Matrix S S ℝ}
-    (hP : IsRowStochastic P) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) (c : S → ℝ) :
+theorem summable_discounted_term [DecidableEq S] {P : Matrix S S ℝ}
+    (hP : P ∈ Matrix.rowStochastic ℝ S) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) (c : S → ℝ) :
     Summable (fun k : ℕ ↦ (γ ^ k) • ((P ^ k) *ᵥ c)) := by
   refine Summable.of_norm_bounded ((summable_geometric_of_lt_one hγ₀ hγ₁).mul_right ‖c‖) fun k ↦ ?_
   rw [norm_smul, Real.norm_of_nonneg (pow_nonneg hγ₀ k)]
-  exact mul_le_mul_of_nonneg_left ((hP.pow k).norm_mulVec_le c) (pow_nonneg hγ₀ k)
+  exact mul_le_mul_of_nonneg_left
+    (norm_mulVec_le_of_mem_rowStochastic ((Matrix.rowStochastic ℝ S).pow_mem hP k) c)
+    (pow_nonneg hγ₀ k)
 
 /-- The infinite-horizon discounted value satisfies the linear Bellman equation
 `v = c + γ • (P *ᵥ v)`. -/
-theorem IsRowStochastic.discountedValue_bellman [DecidableEq S] {P : Matrix S S ℝ}
-    (hP : IsRowStochastic P) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) (c : S → ℝ) :
+theorem discountedValue_bellman [DecidableEq S] {P : Matrix S S ℝ}
+    (hP : P ∈ Matrix.rowStochastic ℝ S) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) (c : S → ℝ) :
     discountedValue P γ c = c + γ • (P *ᵥ discountedValue P γ c) := by
-  have hsum := hP.summable_discounted_term hγ₀ hγ₁ c
+  have hsum := summable_discounted_term hP hγ₀ hγ₁ c
   conv_lhs =>
     unfold discountedValue
     rw [hsum.tsum_eq_zero_add]
@@ -390,7 +266,7 @@ theorem IsRowStochastic.discountedValue_bellman [DecidableEq S] {P : Matrix S S 
   let hlin : (S → ℝ) →L[ℝ] (S → ℝ) :=
     (γ • P.mulVecLin).mkContinuous |γ| (fun v ↦ by
       simp only [LinearMap.smul_apply, mulVecLin_apply, norm_smul, Real.norm_eq_abs]
-      exact mul_le_mul_of_nonneg_left (hP.norm_mulVec_le v) (abs_nonneg γ))
+      exact mul_le_mul_of_nonneg_left (norm_mulVec_le_of_mem_rowStochastic hP v) (abs_nonneg γ))
   have hmap := hlin.map_tsum hsum
   change (∑' k : ℕ, (γ ^ (k + 1)) • ((P ^ (k + 1)) *ᵥ c)) =
     hlin (∑' k : ℕ, (γ ^ k) • ((P ^ k) *ᵥ c))
@@ -400,10 +276,10 @@ theorem IsRowStochastic.discountedValue_bellman [DecidableEq S] {P : Matrix S S 
 
 /-- The infinite-horizon discounted value coincides with the matrix resolvent formula
 `(1 - γ • P)⁻¹ *ᵥ c`. -/
-theorem IsRowStochastic.discountedValue_eq_resolvent [DecidableEq S] {P : Matrix S S ℝ}
-    (hP : IsRowStochastic P) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) (c : S → ℝ) :
+theorem discountedValue_eq_resolvent [DecidableEq S] {P : Matrix S S ℝ}
+    (hP : P ∈ Matrix.rowStochastic ℝ S) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) (c : S → ℝ) :
     discountedValue P γ c = (1 - γ • P)⁻¹ *ᵥ c := by
-  have hb := hP.discountedValue_bellman hγ₀ hγ₁ c
+  have hb := discountedValue_bellman hP hγ₀ hγ₁ c
   have heq : (1 - γ • P) *ᵥ discountedValue P γ c = c := by
     ext s
     have hbs := congr_fun hb s
@@ -412,15 +288,15 @@ theorem IsRowStochastic.discountedValue_eq_resolvent [DecidableEq S] {P : Matrix
     linarith
   calc
     discountedValue P γ c = ((1 - γ • P)⁻¹ * (1 - γ • P)) *ᵥ discountedValue P γ c := by
-      rw [hP.nonsing_inv_mul_one_sub_smul hγ₀ hγ₁, one_mulVec]
+      rw [nonsing_inv_mul_one_sub_smul_of_mem_rowStochastic hP hγ₀ hγ₁, one_mulVec]
     _ = (1 - γ • P)⁻¹ *ᵥ ((1 - γ • P) *ᵥ discountedValue P γ c) := (mulVec_mulVec _ _ _).symm
     _ = (1 - γ • P)⁻¹ *ᵥ c := by rw [heq]
 
 /-- Uniqueness of solutions to the linear Markov Bellman equation `v = c + γ • (P *ᵥ v)`. -/
-theorem IsRowStochastic.eq_discountedValue_of_bellman [DecidableEq S] {P : Matrix S S ℝ}
-    (hP : IsRowStochastic P) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) {c v : S → ℝ}
+theorem eq_discountedValue_of_bellman [DecidableEq S] {P : Matrix S S ℝ}
+    (hP : P ∈ Matrix.rowStochastic ℝ S) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) {c v : S → ℝ}
     (hv : v = c + γ • (P *ᵥ v)) : v = discountedValue P γ c := by
-  rw [hP.discountedValue_eq_resolvent hγ₀ hγ₁ c]
+  rw [discountedValue_eq_resolvent hP hγ₀ hγ₁ c]
   have heq : (1 - γ • P) *ᵥ v = c := by
     ext s
     have hvs := congr_fun hv s
@@ -429,20 +305,20 @@ theorem IsRowStochastic.eq_discountedValue_of_bellman [DecidableEq S] {P : Matri
     linarith
   calc
     v = ((1 - γ • P)⁻¹ * (1 - γ • P)) *ᵥ v := by
-      rw [hP.nonsing_inv_mul_one_sub_smul hγ₀ hγ₁, one_mulVec]
+      rw [nonsing_inv_mul_one_sub_smul_of_mem_rowStochastic hP hγ₀ hγ₁, one_mulVec]
     _ = (1 - γ • P)⁻¹ *ᵥ ((1 - γ • P) *ᵥ v) := (mulVec_mulVec _ _ _).symm
     _ = (1 - γ • P)⁻¹ *ᵥ c := by rw [heq]
 
 /-- Resolvent difference identity `(1 - γ • P)⁻¹ *ᵥ c - (1 - γ • Q)⁻¹ *ᵥ c =
 γ • ((1 - γ • P)⁻¹ *ᵥ ((P - Q) *ᵥ ((1 - γ • Q)⁻¹ *ᵥ c)))`. -/
-theorem IsRowStochastic.resolvent_sub_resolvent [DecidableEq S] {P Q : Matrix S S ℝ}
-    (hP : IsRowStochastic P) (hQ : IsRowStochastic Q) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1)
-    (c : S → ℝ) :
+theorem resolvent_sub_resolvent [DecidableEq S] {P Q : Matrix S S ℝ}
+    (hP : P ∈ Matrix.rowStochastic ℝ S) (hQ : Q ∈ Matrix.rowStochastic ℝ S) {γ : ℝ}
+    (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) (c : S → ℝ) :
     (1 - γ • P)⁻¹ *ᵥ c - (1 - γ • Q)⁻¹ *ᵥ c =
       γ • ((1 - γ • P)⁻¹ *ᵥ ((P - Q) *ᵥ ((1 - γ • Q)⁻¹ *ᵥ c))) := by
   set vQ := (1 - γ • Q)⁻¹ *ᵥ c
   have hvQ : (1 - γ • Q) *ᵥ vQ = c := by
-    rw [mulVec_mulVec, hQ.mul_nonsing_inv_one_sub_smul hγ₀ hγ₁, one_mulVec]
+    rw [mulVec_mulVec, mul_nonsing_inv_one_sub_smul_of_mem_rowStochastic hQ hγ₀ hγ₁, one_mulVec]
   have hdiff : c - (1 - γ • P) *ᵥ vQ = γ • ((P - Q) *ᵥ vQ) := by
     rw [← hvQ]
     ext s
@@ -451,7 +327,7 @@ theorem IsRowStochastic.resolvent_sub_resolvent [DecidableEq S] {P Q : Matrix S 
   calc
     (1 - γ • P)⁻¹ *ᵥ c - vQ
       = (1 - γ • P)⁻¹ *ᵥ c - (1 - γ • P)⁻¹ *ᵥ ((1 - γ • P) *ᵥ vQ) := by
-        rw [mulVec_mulVec, hP.nonsing_inv_mul_one_sub_smul hγ₀ hγ₁, one_mulVec]
+        rw [mulVec_mulVec, nonsing_inv_mul_one_sub_smul_of_mem_rowStochastic hP hγ₀ hγ₁, one_mulVec]
     _ = (1 - γ • P)⁻¹ *ᵥ (c - (1 - γ • P) *ᵥ vQ) := (mulVec_sub _ _ _).symm
     _ = (1 - γ • P)⁻¹ *ᵥ (γ • ((P - Q) *ᵥ vQ)) := by rw [hdiff]
     _ = γ • ((1 - γ • P)⁻¹ *ᵥ ((P - Q) *ᵥ vQ)) := mulVec_smul _ _ _
@@ -463,13 +339,14 @@ section SupportFunction
 variable {S : Type u} [Fintype S]
 
 /-- Worst-case expected value `sup_{p ∈ U} p ⬝ᵥ v` over a compact nonempty uncertainty set
-`U ⊆ Δ(S)`. -/
+`U ⊆ TauCeti.simplex S`. -/
 @[expose]
 noncomputable def worstCaseExpect (U : Set (S → ℝ)) (v : S → ℝ) : ℝ :=
   sSup ((fun p : S → ℝ ↦ p ⬝ᵥ v) '' U)
 
-private theorem continuous_dotProduct_left (v : S → ℝ) : Continuous (fun p : S → ℝ ↦ p ⬝ᵥ v) :=
-  continuous_sum_pi univ _ fun s _ ↦ (continuous_apply s).mul continuous_const
+private theorem continuous_dotProduct_left (v : S → ℝ) : Continuous (fun p : S → ℝ ↦ p ⬝ᵥ v) := by
+  unfold dotProduct
+  fun_prop
 
 /-- Attainment of the supremum `worstCaseExpect U v` on any compact nonempty `U`. -/
 theorem exists_mem_worstCaseExpect {U : Set (S → ℝ)} (hcomp : IsCompact U) (hne : U.Nonempty)
@@ -502,17 +379,18 @@ theorem worstCaseExpect_singleton (p : S → ℝ) (v : S → ℝ) :
   unfold worstCaseExpect
   rw [Set.image_singleton, csSup_singleton]
 
-/-- Monotonicity of `worstCaseExpect U` when `U` consists of probability distributions. -/
+/-- Monotonicity of `worstCaseExpect U` when `U ⊆ TauCeti.simplex S`. -/
 @[gcongr]
-theorem worstCaseExpect_mono {U : Set (S → ℝ)} (hprob : ∀ p ∈ U, IsProbDist p)
+theorem worstCaseExpect_mono {U : Set (S → ℝ)} (hprob : U ⊆ TauCeti.simplex S)
     (hcomp : IsCompact U) (hne : U.Nonempty) {u v : S → ℝ} (huv : u ≤ v) :
     worstCaseExpect U u ≤ worstCaseExpect U v := by
   refine worstCaseExpect_le_of_forall_le hne fun p hp ↦ ?_
-  exact ((hprob p hp).dotProduct_mono huv).trans (dotProduct_le_worstCaseExpect hcomp hp v)
+  exact (dotProduct_mono_of_mem_simplex (hprob hp) huv).trans
+    (dotProduct_le_worstCaseExpect hcomp hp v)
 
 /-- Nonexpansiveness `|worstCaseExpect U u - worstCaseExpect U v| ≤ ‖u - v‖` for a compact
-nonempty set of probability distributions `U`. -/
-theorem abs_worstCaseExpect_sub_le {U : Set (S → ℝ)} (hprob : ∀ p ∈ U, IsProbDist p)
+nonempty set of probability distributions `U ⊆ TauCeti.simplex S`. -/
+theorem abs_worstCaseExpect_sub_le {U : Set (S → ℝ)} (hprob : U ⊆ TauCeti.simplex S)
     (hcomp : IsCompact U) (hne : U.Nonempty) (u v : S → ℝ) :
     |worstCaseExpect U u - worstCaseExpect U v| ≤ ‖u - v‖ := by
   have half : ∀ a b : S → ℝ, worstCaseExpect U a - worstCaseExpect U b ≤ ‖a - b‖ := by
@@ -523,7 +401,7 @@ theorem abs_worstCaseExpect_sub_le {U : Set (S → ℝ)} (hprob : ∀ p ∈ U, I
       worstCaseExpect U a - worstCaseExpect U b ≤ p ⬝ᵥ a - p ⬝ᵥ b := by linarith
       _ = p ⬝ᵥ (a - b) := (dotProduct_sub p a b).symm
       _ ≤ |p ⬝ᵥ (a - b)| := le_abs_self _
-      _ ≤ ‖a - b‖ := (hprob p hpU).abs_dotProduct_le_norm (a - b)
+      _ ≤ ‖a - b‖ := abs_dotProduct_le_norm_of_mem_simplex (hprob hpU) (a - b)
   rw [abs_sub_le_iff]
   exact ⟨half u v, by simpa only [norm_sub_rev] using half v u⟩
 
@@ -532,15 +410,16 @@ end SupportFunction
 section RobustMarkovChain
 
 /-- A **Robust Markov Chain (RMC)** over a finite state space `S` consists of a cost vector
-`cost : S → ℝ` and state-wise compact nonempty uncertainty sets `uncertainty s ⊆ Δ(S)`. -/
+`cost : S → ℝ` and state-wise compact nonempty uncertainty sets
+`uncertainty s ⊆ TauCeti.simplex S`. -/
 @[ext]
 structure RobustMarkovChain (S : Type u) [Fintype S] where
   /-- Per-step state cost vector `c : S → ℝ`. -/
   cost : S → ℝ
-  /-- State-wise transition uncertainty set `P(s) ⊆ Δ(S)`. -/
+  /-- State-wise transition uncertainty set `P(s) ⊆ TauCeti.simplex S`. -/
   uncertainty : S → Set (S → ℝ)
-  /-- Every distribution in `uncertainty s` is a valid probability distribution on `S`. -/
-  uncertainty_prob : ∀ s p, p ∈ uncertainty s → IsProbDist p
+  /-- Every distribution in `uncertainty s` belongs to `TauCeti.simplex S`. -/
+  uncertainty_prob : ∀ s, uncertainty s ⊆ TauCeti.simplex S
   /-- Each uncertainty set `uncertainty s` is non-empty. -/
   uncertainty_nonempty : ∀ s, (uncertainty s).Nonempty
   /-- Each uncertainty set `uncertainty s` is compact in `S → ℝ`. -/
@@ -560,10 +439,13 @@ def IsFeasiblePolicy (τ : S → S → ℝ) : Prop :=
 theorem exists_feasiblePolicy : ∃ τ : S → S → ℝ, M.IsFeasiblePolicy τ :=
   ⟨fun s ↦ (M.uncertainty_nonempty s).some, fun s ↦ (M.uncertainty_nonempty s).some_mem⟩
 
-/-- The transition matrix `Matrix.of τ` of any feasible adversary policy `τ` is row-stochastic. -/
-theorem IsFeasiblePolicy.isRowStochastic {τ : S → S → ℝ} (hτ : M.IsFeasiblePolicy τ) :
-    IsRowStochastic (Matrix.of τ) :=
-  fun s ↦ M.uncertainty_prob s (τ s) (hτ s)
+/-- The transition matrix `Matrix.of τ` of any feasible adversary policy `τ` belongs to
+`Matrix.rowStochastic ℝ S`. -/
+theorem IsFeasiblePolicy.mem_rowStochastic [DecidableEq S] {τ : S → S → ℝ}
+    (hτ : M.IsFeasiblePolicy τ) : Matrix.of τ ∈ Matrix.rowStochastic ℝ S := by
+  rw [Matrix.mem_rowStochastic_iff_sum]
+  exact ⟨fun s s' ↦ (TauCeti.mem_simplex_iff.mp (M.uncertainty_prob s (hτ s))).1 s',
+    fun s ↦ (TauCeti.mem_simplex_iff.mp (M.uncertainty_prob s (hτ s))).2⟩
 
 /-- Value vector `v^τ = (1 - γ • P^τ)⁻¹ *ᵥ c` of a feasible adversary policy `τ` at discount
 `γ`. -/
@@ -576,8 +458,8 @@ noncomputable def policyValue [DecidableEq S] (γ : ℝ) (τ : S → S → ℝ) 
 theorem policyValue_bellman [DecidableEq S] {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1)
     {τ : S → S → ℝ} (hτ : M.IsFeasiblePolicy τ) :
     M.policyValue γ τ = M.cost + γ • (Matrix.of τ *ᵥ M.policyValue γ τ) := by
-  rw [policyValue, ← hτ.isRowStochastic.discountedValue_eq_resolvent hγ₀ hγ₁ M.cost]
-  exact hτ.isRowStochastic.discountedValue_bellman hγ₀ hγ₁ M.cost
+  rw [policyValue, ← discountedValue_eq_resolvent hτ.mem_rowStochastic hγ₀ hγ₁ M.cost]
+  exact discountedValue_bellman hτ.mem_rowStochastic hγ₀ hγ₁ M.cost
 
 /-- Componentwise Bellman equation `(v^τ) s = c s + γ * (τ s ⬝ᵥ v^τ)`. -/
 theorem policyValue_apply_eq [DecidableEq S] {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1)
@@ -619,7 +501,7 @@ theorem norm_bellmanOp_sub_le {γ : ℝ} (hγ₀ : 0 ≤ γ) (u v : S → ℝ) :
 /-- The RMC Bellman operator `T` is a `γ`-contraction on `S → ℝ` for `0 ≤ γ < 1`. -/
 theorem contractingWith_bellmanOp {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) :
     ContractingWith (⟨γ, hγ₀⟩ : NNReal) (M.bellmanOp γ) := by
-  refine ⟨Subtype.mk_lt_mk.mpr hγ₁, LipschitzWith.of_dist_le_mul fun u v ↦ ?_⟩
+  refine ⟨NNReal.mk_lt_one.mpr hγ₁, LipschitzWith.of_dist_le_mul fun u v ↦ ?_⟩
   rw [dist_eq_norm]
   exact M.norm_bellmanOp_sub_le hγ₀ u v
 
@@ -690,9 +572,9 @@ theorem exists_optimalPolicy [DecidableEq S] {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, mulVec, of_apply, hτ_eq s]
     exact hfp.symm
   have hval : M.optimalValue hγ₀ hγ₁ = M.policyValue γ τ := by
-    rw [policyValue, ← (IsFeasiblePolicy.isRowStochastic M hτ_mem).discountedValue_eq_resolvent
+    rw [policyValue, ← discountedValue_eq_resolvent (IsFeasiblePolicy.mem_rowStochastic M hτ_mem)
       hγ₀ hγ₁ M.cost]
-    exact (IsFeasiblePolicy.isRowStochastic M hτ_mem).eq_discountedValue_of_bellman hγ₀ hγ₁ hbell
+    exact eq_discountedValue_of_bellman (IsFeasiblePolicy.mem_rowStochastic M hτ_mem) hγ₀ hγ₁ hbell
   exact ⟨τ, hτ_mem, hval.symm, hτ_eq⟩
 
 /-- Greedy adversary policy improvement step: `τ'` greedily improves `v` if `τ' s ∈ P(s)` and
@@ -716,7 +598,9 @@ theorem bellmanOp_le_policyValue_of_greedyStep [DecidableEq S] {γ : ℝ} (hγ�
   have hres : (1 - γ • Matrix.of τ') *ᵥ v ≤ (1 - γ • Matrix.of τ') *ᵥ v' := by
     have hv'_eq : (1 - γ • Matrix.of τ') *ᵥ v' = M.cost := by
       dsimp only [v', policyValue]
-      rw [mulVec_mulVec, hstep.1.isRowStochastic.mul_nonsing_inv_one_sub_smul hγ₀ hγ₁, one_mulVec]
+      rw [mulVec_mulVec,
+        mul_nonsing_inv_one_sub_smul_of_mem_rowStochastic hstep.1.mem_rowStochastic hγ₀ hγ₁,
+        one_mulVec]
     rw [hv'_eq]
     intro s
     have hs := hv_le_Tv s
@@ -724,13 +608,14 @@ theorem bellmanOp_le_policyValue_of_greedyStep [DecidableEq S] {γ : ℝ} (hγ�
     simp only [sub_mulVec, one_mulVec, smul_mulVec, Pi.sub_apply, Pi.add_apply,
       Pi.smul_apply, smul_eq_mul] at hs ⊢
     linarith
-  have hv_le_v' : v ≤ v' := hstep.1.isRowStochastic.le_of_one_sub_smul_mulVec_le hγ₀ hγ₁ hres
+  have hv_le_v' : v ≤ v' :=
+    le_of_one_sub_smul_mulVec_le hstep.1.mem_rowStochastic hγ₀ hγ₁ hres
   have hTv_le_v' : M.bellmanOp γ v ≤ v' := by
     change M.bellmanOp γ v ≤ M.policyValue γ τ'
     rw [← hTv, M.policyValue_bellman hγ₀ hγ₁ hstep.1]
     intro s
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-    have hm := hstep.1.isRowStochastic.mulVec_mono hv_le_v' s
+    have hm := mulVec_mono_of_mem_rowStochastic hstep.1.mem_rowStochastic hv_le_v' s
     linarith [mul_le_mul_of_nonneg_left hm hγ₀]
   exact ⟨hTv_le_v', hv_le_v'⟩
 
@@ -810,15 +695,16 @@ section RobustMDP
 
 /-- An **$(s, a)$-rectangular Robust Markov Decision Process (RMDP)** over finite state space `S`
 and action space `A` consists of a cost vector `cost : S → ℝ` and compact nonempty uncertainty
-sets `uncertainty s a ⊆ Δ(S)` for each state-action pair `(s, a)`. -/
+sets `uncertainty s a ⊆ TauCeti.simplex S` for each state-action pair `(s, a)`. -/
 @[ext]
 structure RobustMDP (S : Type u) (A : Type v) [Fintype S] where
   /-- Per-step state cost vector `c : S → ℝ`. -/
   cost : S → ℝ
-  /-- Rectangular transition uncertainty set `P(s, a) ⊆ Δ(S)` for each state-action pair. -/
+  /-- Rectangular transition uncertainty set `P(s, a) ⊆ TauCeti.simplex S` for each state-action
+  pair. -/
   uncertainty : S → A → Set (S → ℝ)
-  /-- Every distribution in `uncertainty s a` is a valid probability distribution on `S`. -/
-  uncertainty_prob : ∀ s a p, p ∈ uncertainty s a → IsProbDist p
+  /-- Every distribution in `uncertainty s a` belongs to `TauCeti.simplex S`. -/
+  uncertainty_prob : ∀ s a, uncertainty s a ⊆ TauCeti.simplex S
   /-- Each uncertainty set `uncertainty s a` is non-empty. -/
   uncertainty_nonempty : ∀ s a, (uncertainty s a).Nonempty
   /-- Each uncertainty set `uncertainty s a` is compact in `S → ℝ`. -/
@@ -928,7 +814,7 @@ theorem norm_bellmanOp_sub_le {γ : ℝ} (hγ₀ : 0 ≤ γ) (u v : S → ℝ) :
 /-- The RMDP Bellman operator `T` is a `γ`-contraction on `S → ℝ` for `0 ≤ γ < 1`. -/
 theorem contractingWith_bellmanOp {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) :
     ContractingWith (⟨γ, hγ₀⟩ : NNReal) (R.bellmanOp γ) := by
-  refine ⟨Subtype.mk_lt_mk.mpr hγ₁, LipschitzWith.of_dist_le_mul fun u v ↦ ?_⟩
+  refine ⟨NNReal.mk_lt_one.mpr hγ₁, LipschitzWith.of_dist_le_mul fun u v ↦ ?_⟩
   rw [dist_eq_norm]
   exact R.norm_bellmanOp_sub_le hγ₀ u v
 
@@ -1024,7 +910,9 @@ theorem agentPolicyValue_le_bellmanOp_of_greedyStep {γ : ℝ} (hγ₀ : 0 ≤ �
     have hv'_lhs : (1 - γ • Matrix.of τ') *ᵥ v' = R.cost := by
       rw [hv'_eq]
       dsimp only [RobustMarkovChain.policyValue, inducedRMC]
-      rw [mulVec_mulVec, hτ'_feas.isRowStochastic.mul_nonsing_inv_one_sub_smul hγ₀ hγ₁, one_mulVec]
+      rw [mulVec_mulVec,
+        mul_nonsing_inv_one_sub_smul_of_mem_rowStochastic hτ'_feas.mem_rowStochastic hγ₀ hγ₁,
+        one_mulVec]
     rw [hv'_lhs]
     intro s
     have hs := (hP_le.trans hTv_le_v) s
@@ -1032,7 +920,7 @@ theorem agentPolicyValue_le_bellmanOp_of_greedyStep {γ : ℝ} (hγ₀ : 0 ≤ �
       Pi.smul_apply, smul_eq_mul] at hs ⊢
     linarith
   have hv'_le_v : v' ≤ v :=
-    hτ'_feas.isRowStochastic.le_of_one_sub_smul_mulVec_le hγ₀ hγ₁ hres
+    le_of_one_sub_smul_mulVec_le hτ'_feas.mem_rowStochastic hγ₀ hγ₁ hres
   have hv'_le_Tv : v' ≤ R.bellmanOp γ v := by
     have hv'_bell : v' = R.cost + γ • (Matrix.of τ' *ᵥ v') := by
       rw [hv'_eq]
@@ -1041,7 +929,7 @@ theorem agentPolicyValue_le_bellmanOp_of_greedyStep {γ : ℝ} (hγ₀ : 0 ≤ �
     have hs := congr_fun hv'_bell s
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hs
     rw [hs]
-    have hm := hτ'_feas.isRowStochastic.mulVec_mono hv'_le_v s
+    have hm := mulVec_mono_of_mem_rowStochastic hτ'_feas.mem_rowStochastic hv'_le_v s
     have hp := hP_le s
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hp
     linarith [mul_le_mul_of_nonneg_left hm hγ₀]
@@ -1120,12 +1008,12 @@ private example :
       ∃! v : Fin 2 → ℝ, R.bellmanOp (1 / 2) v = v := by
   let R : RobustMDP (Fin 2) (Fin 2) :=
     { cost := ![1, 2]
-      uncertainty := fun _ a ↦ {diracDist a}
+      uncertainty := fun _ a ↦ {Pi.single a 1}
       uncertainty_prob := by
         intro _ a p hp
         rw [Set.mem_singleton_iff.mp hp]
-        exact isProbDist_diracDist a
-      uncertainty_nonempty := fun _ a ↦ ⟨diracDist a, Set.mem_singleton _⟩
+        exact TauCeti.single_mem_simplex a
+      uncertainty_nonempty := fun _ a ↦ ⟨Pi.single a 1, Set.mem_singleton _⟩
       uncertainty_compact := fun _ a ↦ isCompact_singleton }
   exact ⟨R, R.existsUnique_fixedPt_bellmanOp (by norm_num) (by norm_num)⟩
 

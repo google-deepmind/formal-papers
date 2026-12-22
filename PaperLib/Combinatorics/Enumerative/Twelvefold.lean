@@ -25,6 +25,12 @@ set partitions, surjective maps between finite types, and permutations stratifie
   `Equiv.Perm.sum_X_pow_orbitCount`, `Equiv.Perm.finsum_X_pow_orbitCount`: orbit-count enumeration
   of finite permutations and rising Pochhammer generating polynomial.
 - `Finpartition.card_surjective_finpartition_orbitCount_fin_three`: non-vacuity witness on `Fin 3`.
+
+## References
+
+* Ken Joffaniel M. Gonzales, Roberto B. Corcino, Richell O. Celeste, *Rook theoretic proofs of
+  some identities related to Spivey's Bell number formula*, arXiv:1410.0742 (2014) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -56,7 +62,7 @@ private def adjoinElem {s : Finset α} {a : α} (ha : a ∉ s) (Q : Finpartition
     _ = insert a s := by rw [Finset.insert_erase hC, Q.sup_parts]
   bot_notMem := by
     rw [Finset.mem_insert]; rintro (h | h)
-    exacts [Finset.insert_ne_empty a C h.symm, Q.bot_notMem (Finset.mem_of_mem_erase h)]
+    exacts [(Finset.insert_nonempty a C).ne_empty h.symm, Q.bot_notMem (Finset.mem_of_mem_erase h)]
 
 private lemma card_parts_adjoinElem {s : Finset α} {a : α} (ha : a ∉ s) (Q : Finpartition s)
     (C : Finset α) (hC : C ∈ Q.parts) : #(adjoinElem ha Q C hC).parts = #Q.parts := by
@@ -118,10 +124,10 @@ private lemma card_filter_part_eq_insert {s t : Finset α} {a : α} (ha : a ∉ 
     rw [Finset.union_insert, Finset.sdiff_union_of_subset ht]
   have hsub : s \ t ≤ insert a s := Finset.sdiff_subset.trans (Finset.subset_insert a s)
   let extT : Finpartition (s \ t) → Finpartition (insert a s) := fun Q ↦
-    Q.extend (Finset.insert_ne_empty a t) hdisj hsup
+    Q.extend (Finset.insert_nonempty a t).ne_empty hdisj hsup
   refine Finset.card_bij (fun Q _ ↦ extT Q) (fun Q hQ ↦ ?_)
-    (fun Q₁ _ Q₂ _ hEq ↦ (restrict_extend Q₁ _ hdisj hsup hsub).symm.trans
-      ((congrArg (fun P ↦ P.restrict hsub) hEq).trans (restrict_extend Q₂ _ hdisj hsup hsub)))
+    (fun Q₁ _ Q₂ _ hEq ↦ (restrict_extend Q₁ _ hdisj hsup).symm.trans
+      ((congrArg (fun P ↦ P.restrict hsub) hEq).trans (restrict_extend Q₂ _ hdisj hsup)))
     fun P hP ↦ ?_
   · have hcard : #(extT Q).parts = #Q.parts + 1 := card_extend Q (insert a t) (insert a s)
     have hpart : (extT Q).part a = insert a t :=
@@ -171,7 +177,7 @@ theorem card_filter_card_parts_eq (s : Finset α) (k : ℕ) :
     cases k with
     | zero =>
       rw [Nat.stirlingSecond_succ_zero, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-      exact fun P _ ↦ (P.parts_nonempty (Finset.insert_ne_empty a s)).ne_empty ∘
+      exact fun P _ ↦ (P.parts_nonempty (Finset.insert_nonempty a s).ne_empty).ne_empty ∘
         Finset.card_eq_zero.1
     | succ k =>
       rw [Nat.stirlingSecond_succ_succ]
@@ -286,7 +292,7 @@ private lemma card_finpartition_aux :
         ih (n - #t) (by omega) (s' \ t) hcard_st]
     rw [Finset.sum_congr rfl hfiber, Finset.sum_powerset_apply_card (f := fun i ↦ (n - i).bell),
       hs', Nat.bell_succ, ← Nat.range_succ_eq_Iic]
-    simp [smul_eq_mul]
+    simp
 
 /-- The number of finite set partitions of `s` equals the Bell number `(#s).bell`. -/
 theorem card_finpartition (s : Finset α) : Fintype.card (Finpartition s) = (#s).bell :=
@@ -327,27 +333,27 @@ private def fiberFinpartition {α β : Type*} [Fintype α] [DecidableEq α] [Fin
 private noncomputable def surjectiveEquivSigmaFinpartition {α β : Type*} [Fintype α]
     [DecidableEq α] [Fintype β] [DecidableEq β] :
     (Σ P : {P : Finpartition (Finset.univ : Finset α) // #P.parts = Fintype.card β},
-      (P.1.parts ≃ β)) ≃ {f : α → β // Function.Surjective f} := by
+      (P.val.parts ≃ β)) ≃ {f : α → β // Function.Surjective f} := by
   refine Equiv.ofBijective (fun p ↦
-    ⟨fun x ↦ p.2 ⟨p.1.1.part x, p.1.1.part_mem.2 (Finset.mem_univ x)⟩, fun b ↦ ?_⟩) ⟨?_, ?_⟩
-  · let C := p.2.symm b; obtain ⟨x, hx⟩ := p.1.1.nonempty_of_mem_parts C.2
+    ⟨fun x ↦ p.2 ⟨p.1.val.part x, p.1.val.part_mem.2 (Finset.mem_univ x)⟩, fun b ↦ ?_⟩) ⟨?_, ?_⟩
+  · let C := p.2.symm b; obtain ⟨x, hx⟩ := p.1.val.nonempty_of_mem_parts C.property
     refine ⟨x, ?_⟩; dsimp only
-    have hpart : (⟨p.1.1.part x, p.1.1.part_mem.2 (Finset.mem_univ x)⟩ : p.1.1.parts) = C :=
-      Subtype.ext (p.1.1.part_eq_of_mem C.2 hx)
+    have hpart : (⟨p.1.val.part x, p.1.val.part_mem.2 (Finset.mem_univ x)⟩ : p.1.val.parts) = C :=
+      Subtype.ext (p.1.val.part_eq_of_mem C.property hx)
     rw [hpart, Equiv.apply_symm_apply]
   · rintro ⟨p₁, e₁⟩ ⟨p₂, e₂⟩ hEq
     have hfeq := congrFun (congrArg Subtype.val hEq)
     have hP : p₁ = p₂ := Subtype.ext <| Finpartition.ext_of_part fun a _ ↦ Finset.ext fun y ↦ by
-      rw [p₁.1.mem_part_iff_part_eq_part (Finset.mem_univ y) (Finset.mem_univ a),
-        p₂.1.mem_part_iff_part_eq_part (Finset.mem_univ y) (Finset.mem_univ a)]
+      rw [p₁.val.mem_part_iff_part_eq_part (Finset.mem_univ y) (Finset.mem_univ a),
+        p₂.val.mem_part_iff_part_eq_part (Finset.mem_univ y) (Finset.mem_univ a)]
       exact ⟨fun hp ↦ congrArg Subtype.val <| e₂.injective <|
           (hfeq y).symm.trans ((congrArg e₁ (Subtype.ext hp)).trans (hfeq a)),
         fun hp ↦ congrArg Subtype.val <| e₁.injective <|
           (hfeq y).trans ((congrArg e₂ (Subtype.ext hp)).trans (hfeq a).symm)⟩
     subst hP; refine Sigma.ext rfl (heq_of_eq (Equiv.ext fun C ↦ ?_))
-    obtain ⟨x, hx⟩ := p₁.1.nonempty_of_mem_parts C.2
-    have hC : (⟨p₁.1.part x, p₁.1.part_mem.2 (Finset.mem_univ x)⟩ : p₁.1.parts) = C :=
-      Subtype.ext (p₁.1.part_eq_of_mem C.2 hx)
+    obtain ⟨x, hx⟩ := p₁.val.nonempty_of_mem_parts C.property
+    have hC : (⟨p₁.val.part x, p₁.val.part_mem.2 (Finset.mem_univ x)⟩ : p₁.val.parts) = C :=
+      Subtype.ext (p₁.val.part_eq_of_mem C.property hx)
     simpa [hC] using hfeq x
   · rintro ⟨f, hf⟩
     let P := fiberFinpartition f hf
@@ -366,7 +372,8 @@ private noncomputable def surjectiveEquivSigmaFinpartition {α β : Type*} [Fint
         exact ⟨b, rfl⟩⟩
     refine ⟨⟨⟨P, hPcard⟩, (Equiv.ofBijective g hg_bij).symm⟩, Subtype.ext (funext fun x ↦ ?_)⟩
     have hpart : (⟨P.part x, P.part_mem.2 (Finset.mem_univ x)⟩ : P.parts) = g (f x) :=
-      Subtype.ext (P.part_eq_of_mem (g (f x)).2 (Finset.mem_filter.2 ⟨Finset.mem_univ x, rfl⟩))
+      Subtype.ext (P.part_eq_of_mem (g (f x)).property (Finset.mem_filter.2 ⟨Finset.mem_univ x,
+        rfl⟩))
     dsimp only; rw [hpart]; exact (Equiv.ofBijective g hg_bij).symm_apply_apply (f x)
 
 /-- The number of surjective functions `f : α → β` between finite types equals
@@ -377,8 +384,9 @@ theorem Finset.card_filter_surjective {α β : Type*} [Fintype α] [DecidableEq 
   rw [← Fintype.card_subtype, ← Fintype.card_congr surjectiveEquivSigmaFinpartition,
     Fintype.card_sigma]
   have hfib : ∀ P : {P : Finpartition (Finset.univ : Finset α) // #P.parts = Fintype.card β},
-      Fintype.card (P.1.parts ≃ β) = (Fintype.card β).factorial := fun P ↦ by
-    have hcard : Fintype.card P.1.parts = Fintype.card β := (Fintype.card_coe P.1.parts).trans P.2
+      Fintype.card (P.val.parts ≃ β) = (Fintype.card β).factorial := fun P ↦ by
+    have hcard : Fintype.card P.val.parts = Fintype.card β :=
+      (Fintype.card_coe P.val.parts).trans P.property
     rw [Fintype.card_equiv (Fintype.equivOfCardEq hcard), hcard]
   simp_rw [hfib, Finset.sum_const, Finset.card_univ, smul_eq_mul, Fintype.card_subtype,
     Finpartition.card_filter_card_parts_eq, Finset.card_univ, mul_comm]

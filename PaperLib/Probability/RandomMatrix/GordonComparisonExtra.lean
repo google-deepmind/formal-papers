@@ -37,6 +37,11 @@ subsets of the unit sphere in `EuclideanSpace ℝ (Fin n)`.
 * `ProbabilityTheory.exists_gordon_fin_two_witness`,
   `ProbabilityTheory.gordon_escape_singleton_sphere_witness`: explicit non-vacuity and boundary
   witnesses.
+
+## References
+
+* Zachary Frangella, Joel A. Tropp, Madeleine Udell, *Randomized Nyström Preconditioning*,
+  arXiv:2110.02820 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -963,7 +968,7 @@ private lemma one_sub_mul_norm_le_sup'_inner_of_isCover {l : ℕ}
     {N : Finset (EuclideanSpace ℝ (Fin l))} [Nonempty ↥N] {η : ℝ≥0}
     (hcov : Metric.IsCover η (Metric.sphere (0 : EuclideanSpace ℝ (Fin l)) 1) N)
     (h : EuclideanSpace ℝ (Fin l)) :
-    (1 - (η : ℝ)) * ‖h‖ ≤ Finset.univ.sup' Finset.univ_nonempty fun y : ↥N ↦ ⟪h, y.1⟫ := by
+    (1 - (η : ℝ)) * ‖h‖ ≤ Finset.univ.sup' Finset.univ_nonempty fun y : ↥N ↦ ⟪h, y.val⟫ := by
   by_cases hh : h = 0
   · subst hh; simp
   · have hpos : 0 < ‖h‖ := norm_pos_iff.mpr hh
@@ -980,7 +985,7 @@ private lemma one_sub_mul_norm_le_sup'_inner_of_isCover {l : ℕ}
         _ ≤ ‖h‖ * ‖u - y‖ := real_inner_le_norm h (u - y)
         _ ≤ ‖h‖ * (η : ℝ) := mul_le_mul_of_nonneg_left huy hpos.le
     exact (show (1 - (η : ℝ)) * ‖h‖ ≤ ⟪h, y⟫ by linarith).trans
-      (Finset.le_sup' (f := fun z : ↥N ↦ ⟪h, z.1⟫) (Finset.mem_univ ⟨y, hyN⟩))
+      (Finset.le_sup' (f := fun z : ↥N ↦ ⟪h, z.val⟫) (Finset.mem_univ ⟨y, hyN⟩))
 
 private lemma sup'_add_const {J : Type*} [Fintype J] [Nonempty J] (f : J → ℝ) (c : ℝ) :
     (Finset.univ.sup' Finset.univ_nonempty fun j ↦ f j + c) =
@@ -1016,7 +1021,7 @@ private lemma integral_sInf_norm_net_lhs_le {n l : ℕ}
     {η : ℝ≥0} (hNS_sub : (N_S : Set _) ⊆ S)
     (hNY_cov : Metric.IsCover η (Metric.sphere (0 : EuclideanSpace ℝ (Fin l)) 1) N_Y) :
     let B : ↥N_S → ↥N_Y → (Fin n ⊕ Fin l) → ℝ := fun w y ↦
-      Sum.elim (fun a : Fin n ↦ w.1.ofLp a) (fun b : Fin l ↦ y.1.ofLp b)
+      Sum.elim (fun a : Fin n ↦ w.val.ofLp a) (fun b : Fin l ↦ y.val.ofLp b)
     (1 - (η : ℝ)) *
         (∫ h : EuclideanSpace ℝ (Fin l), ‖h‖ ∂stdGaussian (EuclideanSpace ℝ (Fin l))) -
       (∫ g : EuclideanSpace ℝ (Fin n), sSup ((fun w ↦ ⟪g, w⟫) '' S)
@@ -1048,24 +1053,24 @@ private lemma integral_sInf_norm_net_lhs_le {n l : ℕ}
           Finset.univ.sup' Finset.univ_nonempty fun y : ↥N_Y ↦
             ∑ b : Fin n ⊕ Fin l, B w y b * z b := by
     have hterm (w : ↥N_S) (y : ↥N_Y) : ∑ b : Fin n ⊕ Fin l, B w y b * z b =
-        ⟪hOf z, y.1⟫ + ⟪gOf z, w.1⟫ := by
+        ⟪hOf z, y.val⟫ + ⟪gOf z, w.val⟫ := by
       rw [Fintype.sum_sum_type, add_comm]
       simp only [B, Sum.elim_inl, Sum.elim_inr, PiLp.inner_apply, RCLike.inner_apply,
         conj_trivial, gOf, hOf]
     simp_rw [hterm, sup'_add_const]
     have hinf_eq : (Finset.univ.inf' Finset.univ_nonempty fun w : ↥N_S ↦
-          (Finset.univ.sup' Finset.univ_nonempty fun y : ↥N_Y ↦ ⟪hOf z, y.1⟫) + ⟪gOf z, w.1⟫) =
-        (Finset.univ.inf' Finset.univ_nonempty fun w : ↥N_S ↦ ⟪gOf z, w.1⟫) +
-          (Finset.univ.sup' Finset.univ_nonempty fun y : ↥N_Y ↦ ⟪hOf z, y.1⟫) := by
-      simp_rw [add_comm (Finset.univ.sup' Finset.univ_nonempty fun y : ↥N_Y ↦ ⟪hOf z, y.1⟫)]
+          (Finset.univ.sup' Finset.univ_nonempty fun y : ↥N_Y ↦ ⟪hOf z, y.val⟫) + ⟪gOf z, w.val⟫) =
+        (Finset.univ.inf' Finset.univ_nonempty fun w : ↥N_S ↦ ⟪gOf z, w.val⟫) +
+          (Finset.univ.sup' Finset.univ_nonempty fun y : ↥N_Y ↦ ⟪hOf z, y.val⟫) := by
+      simp_rw [add_comm (Finset.univ.sup' Finset.univ_nonempty fun y : ↥N_Y ↦ ⟪hOf z, y.val⟫)]
       exact inf'_add_const _ _
     rw [hinf_eq]
     have hneg_le : -G (-gOf z) ≤
-        Finset.univ.inf' Finset.univ_nonempty fun w : ↥N_S ↦ ⟪gOf z, w.1⟫ := by
+        Finset.univ.inf' Finset.univ_nonempty fun w : ↥N_S ↦ ⟪gOf z, w.val⟫ := by
       refine Finset.le_inf' Finset.univ_nonempty _ fun w _ ↦ ?_
-      have hle : ⟪-gOf z, w.1⟫ ≤ G (-gOf z) :=
+      have hle : ⟪-gOf z, w.val⟫ ≤ G (-gOf z) :=
         le_csSup (hS_cpt.image (continuous_const.inner continuous_id)).bddAbove
-          ⟨w.1, hNS_sub w.2, rfl⟩
+          ⟨w.val, hNS_sub w.property, rfl⟩
       rw [inner_neg_left] at hle; linarith
     linarith [one_sub_mul_norm_le_sup'_inner_of_isCover hNY_cov (hOf z)]
   have hGneg_int : Integrable (fun z ↦ G (-gOf z)) μ₂ :=
@@ -1089,16 +1094,16 @@ private lemma inf'_sup'_inner_le_minNormOn_add {n l : ℕ}
     (Ω : Matrix (Fin n) (Fin l) ℝ) :
     (Finset.univ.inf' Finset.univ_nonempty fun w : ↥N_S ↦
       Finset.univ.sup' Finset.univ_nonempty fun y : ↥N_Y ↦
-        ⟪WithLp.toLp 2 (Ωᵀ *ᵥ w.1.ofLp), y.1⟫) ≤
+        ⟪WithLp.toLp 2 (Ωᵀ *ᵥ w.val.ofLp), y.val⟫) ≤
       minNormOn S Ω + (η : ℝ) * ‖euclOfMat Ω‖ := by
-  have hny (y : ↥N_Y) : ‖y.1‖ = 1 := mem_sphere_zero_iff_norm.mp (hNY_sub y.2)
+  have hny (y : ↥N_Y) : ‖y.val‖ = 1 := mem_sphere_zero_iff_norm.mp (hNY_sub y.property)
   obtain ⟨wStar, hwStar, hFstar⟩ := exists_minNormOn_eq hS_cpt hS_ne Ω
   obtain ⟨wNet, hwNet, hdist⟩ := exists_norm_sub_le_of_isCover hNS_cov hwStar
   have h1 := Finset.inf'_le (s := Finset.univ)
     (f := fun w : ↥N_S ↦ Finset.univ.sup' Finset.univ_nonempty fun y : ↥N_Y ↦
-      ⟪WithLp.toLp 2 (Ωᵀ *ᵥ w.1.ofLp), y.1⟫) (Finset.mem_univ (⟨wNet, hwNet⟩ : ↥N_S))
+      ⟪WithLp.toLp 2 (Ωᵀ *ᵥ w.val.ofLp), y.val⟫) (Finset.mem_univ (⟨wNet, hwNet⟩ : ↥N_S))
   have h2 : (Finset.univ.sup' Finset.univ_nonempty fun y : ↥N_Y ↦
-      ⟪WithLp.toLp 2 (Ωᵀ *ᵥ wNet.ofLp), y.1⟫) ≤ ‖WithLp.toLp 2 (Ωᵀ *ᵥ wNet.ofLp)‖ :=
+      ⟪WithLp.toLp 2 (Ωᵀ *ᵥ wNet.ofLp), y.val⟫) ≤ ‖WithLp.toLp 2 (Ωᵀ *ᵥ wNet.ofLp)‖ :=
     Finset.sup'_le Finset.univ_nonempty _ fun y _ ↦
       (real_inner_le_norm _ _).trans_eq (by rw [hny y, mul_one])
   have h3 : ‖WithLp.toLp 2 (Ωᵀ *ᵥ wNet.ofLp)‖ ≤
@@ -1119,7 +1124,7 @@ private lemma integral_sInf_norm_net_rhs_le {n l : ℕ}
     {η : ℝ≥0} (hNS_cov : Metric.IsCover η S N_S)
     (hNY_sub : (N_Y : Set _) ⊆ Metric.sphere (0 : EuclideanSpace ℝ (Fin l)) 1) :
     let A : ↥N_S → ↥N_Y → ((Fin n × Fin l) ⊕ Unit) → ℝ := fun w y ↦
-      Sum.elim (fun p : Fin n × Fin l ↦ w.1.ofLp p.1 * y.1.ofLp p.2) (fun _ : Unit ↦ (1 : ℝ))
+      Sum.elim (fun p : Fin n × Fin l ↦ w.val.ofLp p.1 * y.val.ofLp p.2) (fun _ : Unit ↦ (1 : ℝ))
     ∫ u, (Finset.univ.inf' Finset.univ_nonempty fun w : ↥N_S ↦
         Finset.univ.sup' Finset.univ_nonempty fun y : ↥N_Y ↦
           ∑ a : (Fin n × Fin l) ⊕ Unit, A w y a * u a)
@@ -1156,7 +1161,7 @@ private lemma integral_sInf_norm_net_rhs_le {n l : ℕ}
           ∑ a : (Fin n × Fin l) ⊕ Unit, A w y a * u a) ≤
         minNormOn S (matOf u) + (η : ℝ) * ‖euclOfMat (matOf u)‖ + gamOf u := by
     have hterm (w : ↥N_S) (y : ↥N_Y) : ∑ a : (Fin n × Fin l) ⊕ Unit, A w y a * u a =
-        ⟪WithLp.toLp 2 ((matOf u)ᵀ *ᵥ w.1.ofLp), y.1⟫ + gamOf u := by
+        ⟪WithLp.toLp 2 ((matOf u)ᵀ *ᵥ w.val.ofLp), y.val⟫ + gamOf u := by
       rw [Fintype.sum_sum_type, Fintype.sum_prod_type]
       simp only [A, Sum.elim_inl, Sum.elim_inr, one_mul, Finset.univ_unique, Finset.sum_singleton,
         gamOf]
@@ -1215,14 +1220,14 @@ private lemma integral_sInf_norm_transpose_mulVec_net_bound {n l : ℕ} (hl : 1 
   have : Nonempty ↥N_S := ⟨⟨w₁, hw₁⟩⟩
   have : Nonempty ↥N_Y := ⟨⟨y₁, hy₁⟩⟩
   let A : ↥N_S → ↥N_Y → ((Fin n × Fin l) ⊕ Unit) → ℝ := fun w y ↦
-    Sum.elim (fun p : Fin n × Fin l ↦ w.1.ofLp p.1 * y.1.ofLp p.2) (fun _ : Unit ↦ (1 : ℝ))
+    Sum.elim (fun p : Fin n × Fin l ↦ w.val.ofLp p.1 * y.val.ofLp p.2) (fun _ : Unit ↦ (1 : ℝ))
   let B : ↥N_S → ↥N_Y → (Fin n ⊕ Fin l) → ℝ := fun w y ↦
-    Sum.elim (fun a : Fin n ↦ w.1.ofLp a) (fun b : Fin l ↦ y.1.ofLp b)
-  have hnw (w : ↥N_S) : ‖w.1‖ = 1 := hS_unit w.1 (hNS_sub w.2)
-  have hny (y : ↥N_Y) : ‖y.1‖ = 1 := mem_sphere_zero_iff_norm.mp (hNY_sub y.2)
+    Sum.elim (fun a : Fin n ↦ w.val.ofLp a) (fun b : Fin l ↦ y.val.ofLp b)
+  have hnw (w : ↥N_S) : ‖w.val‖ = 1 := hS_unit w.val (hNS_sub w.property)
+  have hny (y : ↥N_Y) : ‖y.val‖ = 1 := mem_sphere_zero_iff_norm.mp (hNY_sub y.property)
   have hcovA (w₁ w₂ : ↥N_S) (y₁ y₂ : ↥N_Y) :
       ∑ a : (Fin n × Fin l) ⊕ Unit, A w₁ y₁ a * A w₂ y₂ a =
-        ⟪w₁.1, w₂.1⟫ * ⟪y₁.1, y₂.1⟫ + 1 := by
+        ⟪w₁.val, w₂.val⟫ * ⟪y₁.val, y₂.val⟫ + 1 := by
     rw [Fintype.sum_sum_type, Fintype.sum_prod_type]
     simp only [A, Sum.elim_inl, Sum.elim_inr, mul_one, Finset.univ_unique, Finset.sum_singleton]
     congr 1
@@ -1230,7 +1235,7 @@ private lemma integral_sInf_norm_transpose_mulVec_net_bound {n l : ℕ} (hl : 1 
     rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ by ring
   have hcovB (w₁ w₂ : ↥N_S) (y₁ y₂ : ↥N_Y) :
-      ∑ b : Fin n ⊕ Fin l, B w₁ y₁ b * B w₂ y₂ b = ⟪w₁.1, w₂.1⟫ + ⟪y₁.1, y₂.1⟫ := by
+      ∑ b : Fin n ⊕ Fin l, B w₁ y₁ b * B w₂ y₂ b = ⟪w₁.val, w₂.val⟫ + ⟪y₁.val, y₂.val⟫ := by
     rw [Fintype.sum_sum_type]
     simp only [B, Sum.elim_inl, Sum.elim_inr, PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
     exact congrArg₂ (· + ·) (Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _)
@@ -1242,10 +1247,10 @@ private lemma integral_sInf_norm_transpose_mulVec_net_bound {n l : ℕ} (hl : 1 
     (fun w y₁ y₂ ↦ by rw [hcovA, hcovB, real_inner_self_eq_norm_sq, hnw w]; linarith)
     (fun w₁ w₂ y₁ y₂ _ ↦ by
       rw [hcovA, hcovB]
-      have hw12 : ⟪w₁.1, w₂.1⟫ ≤ 1 := by
-        simpa [hnw w₁, hnw w₂] using real_inner_le_norm w₁.1 w₂.1
-      have hy12 : ⟪y₁.1, y₂.1⟫ ≤ 1 := by
-        simpa [hny y₁, hny y₂] using real_inner_le_norm y₁.1 y₂.1
+      have hw12 : ⟪w₁.val, w₂.val⟫ ≤ 1 := by
+        simpa [hnw w₁, hnw w₂] using real_inner_le_norm w₁.val w₂.val
+      have hy12 : ⟪y₁.val, y₂.val⟫ ≤ 1 := by
+        simpa [hny y₁, hny y₂] using real_inner_le_norm y₁.val y₂.val
       nlinarith)
   exact ((integral_sInf_norm_net_lhs_le hS_cpt hS_ne hS_unit hNS_sub hNY_cov).trans hcmp).trans
     (integral_sInf_norm_net_rhs_le hS_cpt hS_ne hS_unit hNS_cov hNY_sub)

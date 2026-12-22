@@ -12,6 +12,7 @@ import PaperLib.Analysis.PositiveDefinite.AnalyticClosure
 import PaperLib.Analysis.PositiveDefinite.KernelOperations
 import PaperLib.Analysis.SeveralComplexVariables.HurwitzZeroFree
 import PaperLib.Combinatorics.Analytic.Pringsheim
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.LocallyUniformLimit
@@ -56,6 +57,11 @@ maximality of `Complex.diagConvDomain`, and explicit Szegő and monomial witness
 * `Complex.diagConvDomain_const_one_finOne`, `Complex.diagSeriesKernel_const_one_finOne`,
   `Complex.isHolomorphicKernelOn_const_one_finOne`, `Complex.diagConvDomain_two_at_one_finOne`:
   explicit one-variable Szegő and monomial kernel witnesses.
+
+## References
+
+* Scott McCullough, Georgios Tsikalas, *The complete Pick property for pairs of kernels and
+  Shimorin's factorization*, arXiv:2405.16319 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -171,13 +177,14 @@ theorem IsHolomorphicKernelOn.continuousOn_diag (hk : IsHolomorphicKernelOn Ω k
 /-- Restriction of a holomorphic kernel to a subset `Ω' ⊆ Ω`. -/
 theorem IsHolomorphicKernelOn.mono (hk : IsHolomorphicKernelOn Ω k) (hsub : Ω' ⊆ Ω) :
     IsHolomorphicKernelOn Ω' k :=
-  ⟨hk.1.submatrix fun x : Ω' ↦ ⟨x.1, hsub x.2⟩,
+  ⟨hk.1.submatrix fun x : Ω' ↦ ⟨x.val, hsub x.property⟩,
     hk.2.mono (Set.prod_mono hsub (Set.image_mono hsub))⟩
 
 /-- Scaling a holomorphic kernel by a nonnegative real scalar yields a holomorphic kernel. -/
 theorem IsHolomorphicKernelOn.smul_of_nonneg (hk : IsHolomorphicKernelOn Ω k) {r : ℝ} (hr : 0 ≤ r) :
     IsHolomorphicKernelOn Ω (fun z w ↦ (r : ℂ) * k z w) :=
-  ⟨(show (fun x y : Ω ↦ (r : ℂ) * k x.1 y.1) = (r : ℂ) • (fun x y : Ω ↦ k x.1 y.1) from rfl) ▸
+  ⟨(show (fun x y : Ω ↦ (r : ℂ) * k x.val y.val) =
+      (r : ℂ) • (fun x y : Ω ↦ k x.val y.val) from rfl) ▸
     hk.1.smul (RCLike.ofReal_nonneg (K := ℂ) |>.mpr hr), (differentiableOn_const (r : ℂ)).mul hk.2⟩
 
 end HolomorphicKernelAPI
@@ -240,8 +247,8 @@ theorem differentiableOn_of_rkhs_isHolomorphicKernelOn
     {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
     [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] [RKHS ℂ H Ω V]
     (hΩ : IsOpen Ω) (hk : IsHolomorphicKernelOn Ω k)
-    (hker : ∀ x y : Ω, RKHS.kernel H x y = k x.1 y.1 • ContinuousLinearMap.id ℂ V)
-    (f : H) {F : (Fin g → ℂ) → V} (hF : ∀ x : Ω, F x.1 = f x) :
+    (hker : ∀ x y : Ω, RKHS.kernel H x y = k x.val y.val • ContinuousLinearMap.id ℂ V)
+    (f : H) {F : (Fin g → ℂ) → V} (hF : ∀ x : Ω, F x.val = f x) :
     DifferentiableOn ℂ F Ω := by
   classical
   let extFun : H → (Fin g → ℂ) → V := fun h z ↦ if hz : z ∈ Ω then h ⟨z, hz⟩ else 0
@@ -250,7 +257,7 @@ theorem differentiableOn_of_rkhs_isHolomorphicKernelOn
     induction hh using Submodule.span_induction with
     | mem _ hu =>
       rcases hu with ⟨w, v, rfl⟩
-      exact ((hk.differentiableOn_left w.2).smul_const v).congr fun z hz ↦ by
+      exact ((hk.differentiableOn_left w.property).smul_const v).congr fun z hz ↦ by
         simp [extFun, hz, RKHS.kerFun_apply, hker]
     | zero => exact (differentiableOn_const (0 : V)).congr fun z hz ↦ by simp [extFun, hz]
     | add _ _ _ _ hx hy => exact (hx.add hy).congr fun z hz ↦ by simp [extFun, hz]
@@ -263,11 +270,11 @@ theorem differentiableOn_of_rkhs_isHolomorphicKernelOn
     have hker_bound : ∀ x ∈ (Subtype.val ⁻¹' K : Set Ω), ‖RKHS.kerFun H x‖ ≤ √(max M 0) :=
       fun x hx ↦ by
         rw [RKHS.norm_kerFun_eq_sqrt_norm_kernel, hker x x]; refine Real.sqrt_le_sqrt ?_
-        calc ‖k x.1 x.1 • ContinuousLinearMap.id ℂ V‖
-            = ‖k x.1 x.1‖ * ‖ContinuousLinearMap.id ℂ V‖ := norm_smul _ _
-          _ ≤ ‖k x.1 x.1‖ * 1 := mul_le_mul_of_nonneg_left ContinuousLinearMap.norm_id_le
+        calc ‖k x.val x.val • ContinuousLinearMap.id ℂ V‖
+            = ‖k x.val x.val‖ * ‖ContinuousLinearMap.id ℂ V‖ := norm_smul _ _
+          _ ≤ ‖k x.val x.val‖ * 1 := mul_le_mul_of_nonneg_left ContinuousLinearMap.norm_id_le
               (norm_nonneg _)
-          _ ≤ max M 0 := by rw [mul_one]; exact (hM x.1 hx).trans (le_max_left _ _)
+          _ ≤ max M 0 := by rw [mul_one]; exact (hM x.val hx).trans (le_max_left _ _)
     have hunif := Metric.tendstoUniformlyOn_iff.mp
       (RKHS.tendstoUniformlyOn_of_norm_kerFun_le hker_bound hu_lim)
     exact Metric.tendstoUniformlyOn_iff.mpr fun ε hε ↦ (hunif ε hε).mono fun n hn z hzK ↦ by
@@ -284,15 +291,16 @@ theorem differentiableOn_eval_of_rkhs_isHolomorphicKernelOn
     {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
     [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] [RKHS ℂ H Ω V]
     (hΩ : IsOpen Ω) (hk : IsHolomorphicKernelOn Ω k)
-    (hker : ∀ x y : Ω, RKHS.kernel H x y = k x.1 y.1 • ContinuousLinearMap.id ℂ V)
-    {E : (Fin g → ℂ) → (H →L[ℂ] V)} (hE : ∀ x : Ω, E x.1 = RKHS.eval H x) :
+    (hker : ∀ x y : Ω, RKHS.kernel H x y = k x.val y.val • ContinuousLinearMap.id ℂ V)
+    {E : (Fin g → ℂ) → (H →L[ℂ] V)} (hE : ∀ x : Ω, E x.val = RKHS.eval H x) :
     DifferentiableOn ℂ E Ω := by
   classical
   have hker_cont : Continuous (fun p : Ω × Ω ↦ RKHS.kernel H p.1 p.2) := by
     rw [show (fun p : Ω × Ω ↦ RKHS.kernel H p.1 p.2) =
-        fun p ↦ k p.1.1 p.2.1 • ContinuousLinearMap.id ℂ V from funext fun p ↦ hker p.1 p.2]
-    exact (hk.continuousOn.comp_continuous ((continuous_subtype_val.comp continuous_fst).prodMk
-      (continuous_subtype_val.comp continuous_snd)) fun p ↦ ⟨p.1.2, p.2.2⟩).smul continuous_const
+        fun p ↦ k p.1.val p.2.val • ContinuousLinearMap.id ℂ V from funext fun p ↦ hker p.1 p.2]
+    exact (hk.continuousOn.comp_continuous ((continuous_subtypeVal.comp continuous_fst).prodMk
+      (continuous_subtypeVal.comp continuous_snd)) fun p ↦ ⟨p.1.property, p.2.property⟩).smul
+          continuous_const
   have hE_cont : ContinuousOn E Ω := by
     rw [continuousOn_iff_continuous_domRestrict,
       show Ω.domRestrict E = fun x : Ω ↦ RKHS.eval H x from funext fun x ↦ hE x]
@@ -349,22 +357,22 @@ variable {g : ℕ} {Δ Ω : Set (Fin g → ℂ)} {k : (Fin g → ℂ) → (Fin g
 private lemma pullbackKer_eq_bot_of_isHolomorphicKernelOn (hΔ_open : IsOpen Δ)
     (hΔ_conn : IsPreconnected Δ) (hΩ_open : IsOpen Ω) (hΩ_ne : Ω.Nonempty) (hΩΔ : Ω ⊆ Δ)
     (hk : IsHolomorphicKernelOn Δ k)
-    (hkerΔ : ∀ x y : Δ, RKHS.kernel HΔ x y = k x.1 y.1 • ContinuousLinearMap.id ℂ V) :
-    RKHS.pullbackKer HΔ (fun x : Ω ↦ (⟨x.1, hΩΔ x.2⟩ : Δ)) = ⊥ := by
+    (hkerΔ : ∀ x y : Δ, RKHS.kernel HΔ x y = k x.val y.val • ContinuousLinearMap.id ℂ V) :
+    RKHS.pullbackKer HΔ (fun x : Ω ↦ (⟨x.val, hΩΔ x.property⟩ : Δ)) = ⊥ := by
   classical
   rw [eq_bot_iff]; intro f hf; rw [Submodule.mem_bot]
-  have hfΩ : ∀ x : Ω, f ⟨x.1, hΩΔ x.2⟩ = 0 := RKHS.mem_pullbackKer_iff.mp hf
+  have hfΩ : ∀ x : Ω, f ⟨x.val, hΩΔ x.property⟩ = 0 := RKHS.mem_pullbackKer_iff.mp hf
   let F : (Fin g → ℂ) → V := fun z ↦ if hz : z ∈ Δ then f ⟨z, hz⟩ else 0
   have hF_an : AnalyticOnNhd ℂ F Δ := (differentiableOn_of_rkhs_isHolomorphicKernelOn hΔ_open hk
-    hkerΔ f (F := F) fun x ↦ by simp [F, x.2]).analyticOnNhd_of_finiteDimensional hΔ_open
+    hkerΔ f (F := F) fun x ↦ by simp [F, x.property]).analyticOnNhd_of_finiteDimensional hΔ_open
   obtain ⟨z₀, hz₀⟩ := hΩ_ne
   have hev : F =ᶠ[𝓝 z₀] (0 : (Fin g → ℂ) → V) := by
     filter_upwards [hΩ_open.mem_nhds hz₀] with z hz
     simp only [F, hΩΔ hz, ↓reduceDIte, hfΩ ⟨z, hz⟩, Pi.zero_apply]
   have hzero := hF_an.eqOn_of_preconnected_of_eventuallyEq analyticOnNhd_const hΔ_conn (hΩΔ hz₀) hev
   refine RKHS.ext fun x ↦ ?_
-  have hx : F x.1 = f x := by simp [F, x.2]
-  rw [RKHS.coe_zero, Pi.zero_apply, ← hx]; exact hzero x.2
+  have hx : F x.val = f x := by simp [F, x.property]
+  rw [RKHS.coe_zero, Pi.zero_apply, ← hx]; exact hzero x.property
 
 /-- **Holomorphic kernel restriction isometry.** If `Δ ⊆ Fin g → ℂ` is open and
 preconnected, `Ω ⊆ Δ` is open and nonempty, and `k` is a holomorphic kernel on `Δ`, then
@@ -373,12 +381,12 @@ between the vector-valued reproducing kernel Hilbert spaces over `Δ` and `Ω`. 
 noncomputable def restrictEquivOfIsHolomorphicKernelOn (hΔ_open : IsOpen Δ)
     (hΔ_conn : IsPreconnected Δ) (hΩ_open : IsOpen Ω) (hΩ_ne : Ω.Nonempty) (hΩΔ : Ω ⊆ Δ)
     (hk : IsHolomorphicKernelOn Δ k)
-    (hkerΔ : ∀ x y : Δ, RKHS.kernel HΔ x y = k x.1 y.1 • ContinuousLinearMap.id ℂ V)
-    (hkerΩ : ∀ x y : Ω, RKHS.kernel HΩ x y = k x.1 y.1 • ContinuousLinearMap.id ℂ V) :
+    (hkerΔ : ∀ x y : Δ, RKHS.kernel HΔ x y = k x.val y.val • ContinuousLinearMap.id ℂ V)
+    (hkerΩ : ∀ x y : Ω, RKHS.kernel HΩ x y = k x.val y.val • ContinuousLinearMap.id ℂ V) :
     HΔ ≃ₗᵢ[ℂ] HΩ :=
   have hbot := pullbackKer_eq_bot_of_isHolomorphicKernelOn (HΔ := HΔ)
     hΔ_open hΔ_conn hΩ_open hΩ_ne hΩΔ hk hkerΔ
-  have hkerP : RKHS.kernel (RKHS.PullbackSpace HΔ (fun x : Ω ↦ (⟨x.1, hΩΔ x.2⟩ : Δ))) =
+  have hkerP : RKHS.kernel (RKHS.PullbackSpace HΔ (fun x : Ω ↦ (⟨x.val, hΩΔ x.property⟩ : Δ))) =
       RKHS.kernel HΩ := by ext x y v; rw [RKHS.kernel_pullbackSpace, hkerΔ, hkerΩ]
   (RKHS.quotientEquivOfKerEqBot hbot).symm.trans (RKHS.equiv hkerP)
 
@@ -387,11 +395,11 @@ noncomputable def restrictEquivOfIsHolomorphicKernelOn (hΔ_open : IsOpen Δ)
 theorem restrictEquivOfIsHolomorphicKernelOn_apply (hΔ_open : IsOpen Δ)
     (hΔ_conn : IsPreconnected Δ) (hΩ_open : IsOpen Ω) (hΩ_ne : Ω.Nonempty) (hΩΔ : Ω ⊆ Δ)
     (hk : IsHolomorphicKernelOn Δ k)
-    (hkerΔ : ∀ x y : Δ, RKHS.kernel HΔ x y = k x.1 y.1 • ContinuousLinearMap.id ℂ V)
-    (hkerΩ : ∀ x y : Ω, RKHS.kernel HΩ x y = k x.1 y.1 • ContinuousLinearMap.id ℂ V)
+    (hkerΔ : ∀ x y : Δ, RKHS.kernel HΔ x y = k x.val y.val • ContinuousLinearMap.id ℂ V)
+    (hkerΩ : ∀ x y : Ω, RKHS.kernel HΩ x y = k x.val y.val • ContinuousLinearMap.id ℂ V)
     (f : HΔ) (x : Ω) :
     restrictEquivOfIsHolomorphicKernelOn hΔ_open hΔ_conn hΩ_open hΩ_ne hΩΔ hk hkerΔ hkerΩ f x =
-      f ⟨x.1, hΩΔ x.2⟩ := by
+      f ⟨x.val, hΩΔ x.property⟩ := by
   have hbot := pullbackKer_eq_bot_of_isHolomorphicKernelOn (HΔ := HΔ)
     hΔ_open hΔ_conn hΩ_open hΩ_ne hΩΔ hk hkerΔ
   dsimp only [restrictEquivOfIsHolomorphicKernelOn, LinearIsometryEquiv.trans_apply]
@@ -512,22 +520,22 @@ theorem differentiableOn_of_posSemidef_multiplier
     [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
     (hΔ_open : IsOpen Δ) (hk : IsHolomorphicKernelOn Δ k) (hk_diag : ∀ z ∈ Δ, k z z ≠ 0)
     (hℓ : IsHolomorphicKernelOn Δ ℓ) {Φ : Δ → (E →L[ℂ] F)}
-    (hΦ : (Matrix.of fun z w : Δ ↦ ℓ z.1 w.1 • ContinuousLinearMap.id ℂ F -
-      k z.1 w.1 • (Φ z ∘L (Φ w).adjoint)).PosSemidef)
-    {Ψ : (Fin g → ℂ) → (E →L[ℂ] F)} (hΨ : ∀ x : Δ, Ψ x.1 = Φ x) :
+    (hΦ : (Matrix.of fun z w : Δ ↦ ℓ z.val w.val • ContinuousLinearMap.id ℂ F -
+      k z.val w.val • (Φ z ∘L (Φ w).adjoint)).PosSemidef)
+    {Ψ : (Fin g → ℂ) → (E →L[ℂ] F)} (hΨ : ∀ x : Δ, Ψ x.val = Φ x) :
     DifferentiableOn ℂ Ψ Δ := by
   classical
-  let Kk := smulIdKernel (V := E) (fun x y : Δ ↦ k x.1 y.1)
-  let Kℓ := smulIdKernel (V := F) (fun x y : Δ ↦ ℓ x.1 y.1)
+  let Kk := smulIdKernel (V := E) (fun x y : Δ ↦ k x.val y.val)
+  let Kℓ := smulIdKernel (V := F) (fun x y : Δ ↦ ℓ x.val y.val)
   let : Fact Kk.PosSemidef := ⟨posSemidef_smul_id_of_posSemidef hk.posSemidef⟩
   let : Fact Kℓ.PosSemidef := ⟨posSemidef_smul_id_of_posSemidef hℓ.posSemidef⟩
-  have hker_k := kernel_ofKernel_smulId (V := E) (fun x y : Δ ↦ k x.1 y.1)
-  have hker_ℓ := kernel_ofKernel_smulId (V := F) (fun x y : Δ ↦ ℓ x.1 y.1)
+  have hker_k := kernel_ofKernel_smulId (V := E) (fun x y : Δ ↦ k x.val y.val)
+  have hker_ℓ := kernel_ofKernel_smulId (V := F) (fun x y : Δ ↦ ℓ x.val y.val)
   obtain ⟨M, _, hM_apply⟩ := exists_multiplier_clm_of_posSemidef hker_k hker_ℓ hΦ
   let Eℓ : (Fin g → ℂ) → (RKHS.OfKernel Kℓ →L[ℂ] F) :=
     fun z ↦ if hz : z ∈ Δ then RKHS.eval (RKHS.OfKernel Kℓ) ⟨z, hz⟩ else 0
   have hEℓ_diff := differentiableOn_eval_of_rkhs_isHolomorphicKernelOn
-    hΔ_open hℓ hker_ℓ (E := Eℓ) fun x ↦ by simp [Eℓ, x.2]
+    hΔ_open hℓ hker_ℓ (E := Eℓ) fun x ↦ by simp [Eℓ, x.property]
   intro z₀ hz₀
   let Rcomp : (RKHS.OfKernel Kℓ →L[ℂ] F) →L[ℂ] (E →L[ℂ] F) :=
     (ContinuousLinearMap.compL ℂ E (RKHS.OfKernel Kℓ) F).flip
@@ -557,24 +565,24 @@ theorem existsUnique_multiplier_extension_of_isHolomorphicKernelOn
     (hΔ_open : IsOpen Δ) (hΔ_conn : IsPreconnected Δ) (hΩ_open : IsOpen Ω)
     (hΩ_ne : Ω.Nonempty) (hΩΔ : Ω ⊆ Δ) (hk : IsHolomorphicKernelOn Δ k)
     (hk_diag : ∀ z ∈ Δ, k z z ≠ 0) (hℓ : IsHolomorphicKernelOn Δ ℓ) {Φ : Ω → (E →L[ℂ] F)}
-    (hΦ : (Matrix.of fun z w : Ω ↦ ℓ z.1 w.1 • ContinuousLinearMap.id ℂ F -
-      k z.1 w.1 • (Φ z ∘L (Φ w).adjoint)).PosSemidef) :
-    ∃! ΦExt : Δ → (E →L[ℂ] F), (∀ x : Ω, ΦExt ⟨x.1, hΩΔ x.2⟩ = Φ x) ∧
-      (Matrix.of fun z w : Δ ↦ ℓ z.1 w.1 • ContinuousLinearMap.id ℂ F -
-        k z.1 w.1 • (ΦExt z ∘L (ΦExt w).adjoint)).PosSemidef := by
+    (hΦ : (Matrix.of fun z w : Ω ↦ ℓ z.val w.val • ContinuousLinearMap.id ℂ F -
+      k z.val w.val • (Φ z ∘L (Φ w).adjoint)).PosSemidef) :
+    ∃! ΦExt : Δ → (E →L[ℂ] F), (∀ x : Ω, ΦExt ⟨x.val, hΩΔ x.property⟩ = Φ x) ∧
+      (Matrix.of fun z w : Δ ↦ ℓ z.val w.val • ContinuousLinearMap.id ℂ F -
+        k z.val w.val • (ΦExt z ∘L (ΦExt w).adjoint)).PosSemidef := by
   classical
-  let KkΔ := smulIdKernel (V := E) (fun x y : Δ ↦ k x.1 y.1)
-  let KℓΔ := smulIdKernel (V := F) (fun x y : Δ ↦ ℓ x.1 y.1)
-  let KkΩ := smulIdKernel (V := E) (fun x y : Ω ↦ k x.1 y.1)
-  let KℓΩ := smulIdKernel (V := F) (fun x y : Ω ↦ ℓ x.1 y.1)
+  let KkΔ := smulIdKernel (V := E) (fun x y : Δ ↦ k x.val y.val)
+  let KℓΔ := smulIdKernel (V := F) (fun x y : Δ ↦ ℓ x.val y.val)
+  let KkΩ := smulIdKernel (V := E) (fun x y : Ω ↦ k x.val y.val)
+  let KℓΩ := smulIdKernel (V := F) (fun x y : Ω ↦ ℓ x.val y.val)
   let : Fact KkΔ.PosSemidef := ⟨posSemidef_smul_id_of_posSemidef hk.posSemidef⟩
   let : Fact KℓΔ.PosSemidef := ⟨posSemidef_smul_id_of_posSemidef hℓ.posSemidef⟩
   let : Fact KkΩ.PosSemidef := ⟨posSemidef_smul_id_of_posSemidef (hk.mono hΩΔ).posSemidef⟩
   let : Fact KℓΩ.PosSemidef := ⟨posSemidef_smul_id_of_posSemidef (hℓ.mono hΩΔ).posSemidef⟩
-  have hkΔ := kernel_ofKernel_smulId (V := E) (fun x y : Δ ↦ k x.1 y.1)
-  have hℓΔ := kernel_ofKernel_smulId (V := F) (fun x y : Δ ↦ ℓ x.1 y.1)
-  have hkΩ := kernel_ofKernel_smulId (V := E) (fun x y : Ω ↦ k x.1 y.1)
-  have hℓΩ := kernel_ofKernel_smulId (V := F) (fun x y : Ω ↦ ℓ x.1 y.1)
+  have hkΔ := kernel_ofKernel_smulId (V := E) (fun x y : Δ ↦ k x.val y.val)
+  have hℓΔ := kernel_ofKernel_smulId (V := F) (fun x y : Δ ↦ ℓ x.val y.val)
+  have hkΩ := kernel_ofKernel_smulId (V := E) (fun x y : Ω ↦ k x.val y.val)
+  have hℓΩ := kernel_ofKernel_smulId (V := F) (fun x y : Ω ↦ ℓ x.val y.val)
   let ιk := restrictEquivOfIsHolomorphicKernelOn hΔ_open hΔ_conn hΩ_open hΩ_ne hΩΔ hk hkΔ hkΩ
   let ιℓ := restrictEquivOfIsHolomorphicKernelOn hΔ_open hΔ_conn hΩ_open hΩ_ne hΩΔ hℓ hℓΔ hℓΩ
   obtain ⟨MΩ, hMΩ_norm, hMΩ_apply⟩ := exists_multiplier_clm_of_posSemidef hkΩ hℓΩ hΦ
@@ -586,7 +594,8 @@ theorem existsUnique_multiplier_extension_of_isHolomorphicKernelOn
       LinearIsometryEquiv.coe_toLinearIsometry, LinearIsometryEquiv.norm_map, one_mul]
     exact (MΩ.le_opNorm _).trans ((mul_le_mul_of_nonneg_right hMΩ_norm (norm_nonneg _)).trans
       (by rw [one_mul, ιk.norm_map]))
-  have hMΔ_on_Ω (f : RKHS.OfKernel KkΔ) (x : Ω) : MΔ f ⟨x.1, hΩΔ x.2⟩ = Φ x (f ⟨x.1, hΩΔ x.2⟩) := by
+  have hMΔ_on_Ω (f : RKHS.OfKernel KkΔ) (x : Ω) : MΔ f ⟨x.val, hΩΔ x.property⟩ =
+      Φ x (f ⟨x.val, hΩΔ x.property⟩) := by
     rw [← restrictEquivOfIsHolomorphicKernelOn_apply
       hΔ_open hΔ_conn hΩ_open hΩ_ne hΩΔ hℓ hℓΔ hℓΩ (MΔ f) x,
       show ιℓ (MΔ f) = MΩ (ιk f) by simp [MΔ, ιℓ], hMΩ_apply]
@@ -595,7 +604,7 @@ theorem existsUnique_multiplier_extension_of_isHolomorphicKernelOn
   let Eℓ : (Fin g → ℂ) → (RKHS.OfKernel KℓΔ →L[ℂ] F) :=
     fun z ↦ if hz : z ∈ Δ then RKHS.eval (RKHS.OfKernel KℓΔ) ⟨z, hz⟩ else 0
   have hEℓ_diff := differentiableOn_eval_of_rkhs_isHolomorphicKernelOn
-    hΔ_open hℓ hℓΔ (E := Eℓ) fun x ↦ by simp [Eℓ, x.2]
+    hΔ_open hℓ hℓΔ (E := Eℓ) fun x ↦ by simp [Eℓ, x.property]
   let A (w : Δ) : (Fin g → ℂ) → (E →L[ℂ] F) :=
     fun z ↦ (Eℓ z).comp (MΔ.comp (RKHS.kerFun (RKHS.OfKernel KkΔ) w))
   have hA_an (w : Δ) : AnalyticOnNhd ℂ (A w) Δ :=
@@ -604,31 +613,33 @@ theorem existsUnique_multiplier_extension_of_isHolomorphicKernelOn
         (MΔ.comp (RKHS.kerFun (RKHS.OfKernel KkΔ) w))).differentiableAt.comp z
         (hEℓ_diff.differentiableAt (hΔ_open.mem_nhds hz))).differentiableWithinAt
       ).analyticOnNhd_of_finiteDimensional hΔ_open
-  have hA_on_Ω (w : Δ) {z : Fin g → ℂ} (hz : z ∈ Ω) : A w z = k z w.1 • Φ ⟨z, hz⟩ := by
+  have hA_on_Ω (w : Δ) {z : Fin g → ℂ} (hz : z ∈ Ω) : A w z = k z w.val • Φ ⟨z, hz⟩ := by
     ext u; simp only [A, Eℓ, hΩΔ hz, ↓reduceDIte, ContinuousLinearMap.comp_apply, RKHS.eval_apply,
       FunLike.coe_smul, Pi.smul_apply]
     rw [hMΔ_on_Ω (RKHS.kerFun (RKHS.OfKernel KkΔ) w u) ⟨z, hz⟩, RKHS.kerFun_apply, hkΔ]
     simp [map_smul]
   have hA_cross (w₁ w₂ : Δ) {z : Fin g → ℂ} (hz : z ∈ Δ) :
-      k z w₂.1 • A w₁ z = k z w₁.1 • A w₂ z := by
+      k z w₂.val • A w₁ z = k z w₁.val • A w₂ z := by
     obtain ⟨z₀, hz₀⟩ := hΩ_ne
-    have hev : (fun x ↦ k x w₂.1 • A w₁ x) =ᶠ[𝓝 z₀] fun x ↦ k x w₁.1 • A w₂ x := by
+    have hev : (fun x ↦ k x w₂.val • A w₁ x) =ᶠ[𝓝 z₀] fun x ↦ k x w₁.val • A w₂ x := by
       filter_upwards [hΩ_open.mem_nhds hz₀] with x hx
       rw [hA_on_Ω w₁ hx, hA_on_Ω w₂ hx, smul_smul, smul_smul, mul_comm]
-    exact (((hk.differentiableOn_left w₂.2).analyticOnNhd_of_finiteDimensional hΔ_open).smul
+    exact (((hk.differentiableOn_left w₂.property).analyticOnNhd_of_finiteDimensional hΔ_open).smul
       (hA_an w₁)).eqOn_of_preconnected_of_eventuallyEq
-      (((hk.differentiableOn_left w₁.2).analyticOnNhd_of_finiteDimensional hΔ_open).smul (hA_an w₂))
+      (((hk.differentiableOn_left w₁.property).analyticOnNhd_of_finiteDimensional hΔ_open).smul
+          (hA_an w₂))
       hΔ_conn (hΩΔ hz₀) hev hz
-  let ΦExt : Δ → (E →L[ℂ] F) := fun z ↦ (k z.1 z.1)⁻¹ • A z z.1
-  have hΦExt_ker (z w : Δ) : k z.1 w.1 • ΦExt z = A w z.1 := by
-    calc k z.1 w.1 • ΦExt z = (k z.1 z.1)⁻¹ • (k z.1 w.1 • A z z.1) := by
+  let ΦExt : Δ → (E →L[ℂ] F) := fun z ↦ (k z.val z.val)⁻¹ • A z z.val
+  have hΦExt_ker (z w : Δ) : k z.val w.val • ΦExt z = A w z.val := by
+    calc k z.val w.val • ΦExt z = (k z.val z.val)⁻¹ • (k z.val w.val • A z z.val) := by
           simp only [ΦExt, smul_smul, mul_comm]
-      _ = (k z.1 z.1)⁻¹ • (k z.1 z.1 • A w z.1) := by rw [hA_cross z w z.2]
-      _ = A w z.1 := by rw [smul_smul, inv_mul_cancel₀ (hk_diag z.1 z.2), one_smul]
-  have hΦExt_agree (x : Ω) : ΦExt ⟨x.1, hΩΔ x.2⟩ = Φ x := by
-    have h := hΦExt_ker ⟨x.1, hΩΔ x.2⟩ ⟨x.1, hΩΔ x.2⟩; rw [hA_on_Ω ⟨x.1, hΩΔ x.2⟩ x.2] at h
-    simpa only [smul_smul, inv_mul_cancel₀ (hk_diag x.1 (hΩΔ x.2)), one_smul] using
-      congrArg ((k x.1 x.1)⁻¹ • ·) h
+      _ = (k z.val z.val)⁻¹ • (k z.val z.val • A w z.val) := by rw [hA_cross z w z.property]
+      _ = A w z.val := by rw [smul_smul, inv_mul_cancel₀ (hk_diag z.val z.property), one_smul]
+  have hΦExt_agree (x : Ω) : ΦExt ⟨x.val, hΩΔ x.property⟩ = Φ x := by
+    have h := hΦExt_ker ⟨x.val, hΩΔ x.property⟩ ⟨x.val, hΩΔ x.property⟩; rw [hA_on_Ω ⟨x.val, hΩΔ
+        x.property⟩ x.property] at h
+    simpa only [smul_smul, inv_mul_cancel₀ (hk_diag x.val (hΩΔ x.property)), one_smul] using
+      congrArg ((k x.val x.val)⁻¹ • ·) h
   have hMΔ_apply (f : RKHS.OfKernel KkΔ) (z : Δ) : MΔ f z = ΦExt z (f z) := by
     have hEq : (RKHS.eval (RKHS.OfKernel KℓΔ) z).comp MΔ =
         (ΦExt z).comp (RKHS.eval (RKHS.OfKernel KkΔ) z) := by
@@ -636,9 +647,9 @@ theorem existsUnique_multiplier_extension_of_isHolomorphicKernelOn
         (RKHS.kerFun_dense (RKHS.OfKernel KkΔ))) fun _ ⟨w, u, h⟩ ↦ ?_
       subst h
       have h1 : ((RKHS.eval (RKHS.OfKernel KℓΔ) z).comp MΔ)
-          (RKHS.kerFun (RKHS.OfKernel KkΔ) w u) = A w z.1 u := by simp [A, Eℓ, z.2]
+          (RKHS.kerFun (RKHS.OfKernel KkΔ) w u) = A w z.val u := by simp [A, Eℓ, z.property]
       have h2 : ((ΦExt z).comp (RKHS.eval (RKHS.OfKernel KkΔ) z))
-          (RKHS.kerFun (RKHS.OfKernel KkΔ) w u) = (k z.1 w.1 • ΦExt z) u := by
+          (RKHS.kerFun (RKHS.OfKernel KkΔ) w u) = (k z.val w.val • ΦExt z) u := by
         simp [RKHS.kerFun_apply, hkΔ, map_smul]
       rw [h1, h2, hΦExt_ker]
     simpa only [ContinuousLinearMap.comp_apply, RKHS.eval_apply] using
@@ -654,8 +665,8 @@ theorem existsUnique_multiplier_extension_of_isHolomorphicKernelOn
     T (RKHS.kerFun (RKHS.OfKernel KkΔ) z u) z) hM_eq
   rw [hMΨ_apply, hMΔ_apply, RKHS.kerFun_apply, hkΔ] at h1
   simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply, map_smul] at h1
-  simpa only [smul_smul, inv_mul_cancel₀ (hk_diag z.1 z.2), one_smul] using
-    congrArg ((k z.1 z.1)⁻¹ • ·) h1
+  simpa only [smul_smul, inv_mul_cancel₀ (hk_diag z.val z.property), one_smul] using
+    congrArg ((k z.val z.val)⁻¹ • ·) h1
 end RKHSAndRestriction
 
 /-! ### 3. Diagonal Power-Series Kernels, Domains, and Multivariate Pringsheim's Theorem -/
@@ -787,7 +798,7 @@ private lemma mul_mem_monomialConvDomain_of_mem_diagConvDomain {c : (Fin g → �
   refine pi_ball_subset_monomialConvDomain_of_mem_monomialBoundedSet hmid_bdd fun j _ ↦ ?_
   rw [mem_ball_zero_iff, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, norm_mul]
   refine lt_of_pow_lt_pow_left₀ 2 (Real.exp_pos _).le ?_
-  rw [← Real.exp_nat_mul, Nat.cast_ofNat,
+  rw [← Real.exp_natCast_mul, Nat.cast_ofNat,
     show (2 : ℝ) * ((1 / 2 : ℝ) * Real.log ‖w₁ j‖ + (1 / 2 : ℝ) * Real.log ‖w₂ j‖) =
       Real.log ‖w₁ j‖ + Real.log ‖w₂ j‖ by ring,
     Real.exp_add, Real.exp_log (hw₁_pos j), Real.exp_log (hw₂_pos j), mul_pow]
@@ -809,27 +820,28 @@ theorem isHolomorphicKernelOn_diagSeriesKernel {c : (Fin g → ℕ) → ℝ} (hc
     IsHolomorphicKernelOn (diagConvDomain c) (diagSeriesKernel c) := by
   constructor
   · let F : Finset (Fin g → ℕ) → Matrix (diagConvDomain c) (diagConvDomain c) ℂ :=
-      fun A x y ↦ ∑ a ∈ A, (c a : ℂ) * ∏ j : Fin g, (x.1 j * starRingEnd ℂ (y.1 j)) ^ a j
+      fun A x y ↦ ∑ a ∈ A, (c a : ℂ) * ∏ j : Fin g, (x.val j * starRingEnd ℂ (y.val j)) ^ a j
     have hF_psd (A : Finset (Fin g → ℕ)) : (F A).PosSemidef := by
       classical
       induction A using Finset.induction with
       | empty => exact (show F ∅ = 0 by ext; simp [F]) ▸ Matrix.PosSemidef.zero
       | @insert a s ha ih =>
         rw [show F (insert a s) = (Matrix.of fun x y : diagConvDomain c ↦
-            (c a : ℂ) * ∏ j : Fin g, (x.1 j * starRingEnd ℂ (y.1 j)) ^ a j) + F s by
+            (c a : ℂ) * ∏ j : Fin g, (x.val j * starRingEnd ℂ (y.val j)) ^ a j) + F s by
           ext; exact Finset.sum_insert ha]
         refine Matrix.PosSemidef.add ?_ ih
-        let g_a : diagConvDomain c → ℂ := fun x ↦ star (∏ j : Fin g, x.1 j ^ a j)
+        let g_a : diagConvDomain c → ℂ := fun x ↦ star (∏ j : Fin g, x.val j ^ a j)
         have hterm : (Matrix.of fun x y : diagConvDomain c ↦
-            (c a : ℂ) * ∏ j : Fin g, (x.1 j * starRingEnd ℂ (y.1 j)) ^ a j) =
+            (c a : ℂ) * ∏ j : Fin g, (x.val j * starRingEnd ℂ (y.val j)) ^ a j) =
             (c a : ℂ) • (fun x y : diagConvDomain c ↦ star (g_a x) * g_a y) := by
-          ext x y; change (c a : ℂ) * ∏ j : Fin g, (x.1 j * starRingEnd ℂ (y.1 j)) ^ a j =
+          ext x y; change (c a : ℂ) * ∏ j : Fin g, (x.val j * starRingEnd ℂ (y.val j)) ^ a j =
             (c a : ℂ) * (star (g_a x) * g_a y)
           simp only [g_a, star_star, star_prod, star_pow, ← Finset.prod_mul_distrib, ← mul_pow,
             starRingEnd_apply]
-        exact hterm ▸ (TauCeti.posSemidef_rankOne g_a).smul (RCLike.ofReal_nonneg.mpr (hc a))
+        exact hterm ▸
+          (Matrix.posSemidef_vecMulVec_star_self g_a).smul (RCLike.ofReal_nonneg.mpr (hc a))
     exact Matrix.PosSemidef.of_tendsto (l := atTop) (Eventually.of_forall hF_psd) fun x y ↦
-      (summable_diagSeriesKernel_of_mem_diagConvDomain x.2 y.2).hasSum
+      (summable_diagSeriesKernel_of_mem_diagConvDomain x.property y.property).hasSum
   · let mulMap : (Fin g → ℂ) × (Fin g → ℂ) → (Fin g → ℂ) := fun p j ↦ p.1 j * p.2 j
     have hmaps : MapsTo mulMap (diagConvDomain c ×ˢ (star '' diagConvDomain c))
         (monomialConvDomain (fun a : Fin g → ℕ ↦ (c a : ℂ))) := by
@@ -916,7 +928,8 @@ theorem exists_gt_one_summable_of_holomorphic_at_one {c : (Fin g → ℕ) → �
   have hrad_ge : (1 : ℝ≥0∞) ≤ f.radius := by
     by_contra hlt; push Not at hlt; obtain ⟨r, hfr, hr1⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hlt
     obtain ⟨C, hC⟩ :=
-      (hreal_sum r.2 (by exact_mod_cast hr1)).1.tendsto_cofinite_zero.bddAbove_range_of_cofinite
+      (hreal_sum r.val_nonneg
+          (by exact_mod_cast hr1)).1.tendsto_cofinite_zero.bddAbove_range_of_cofinite
     exact hfr.not_ge (PowerSeries.le_radius_of_bound C fun n ↦ by
       have hle : d n * (r : ℝ) ^ n ≤ C := hC ⟨n, rfl⟩
       simpa only [f, PowerSeries.coeff_mk, Real.norm_of_nonneg (hd_nonneg n)] using hle)
@@ -995,8 +1008,8 @@ theorem exists_gt_one_summable_of_holomorphic_at_one {c : (Fin g → ℕ) → �
   have hsum_nat : Summable fun n : ℕ ↦ d n * (t_nn : ℝ) ^ n := by
     simpa only [p, FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul] using p.summable ht_mem
   exact ⟨(t_nn : ℝ), by exact_mod_cast h1t, summable_of_sum_le
-    (fun a ↦ mul_nonneg (hc a) (Finset.prod_nonneg fun _ _ ↦ pow_nonneg t_nn.2 _))
-    (sum_finset_le_tsum_degreeFiber hc t_nn.2 hsum_nat)⟩
+    (fun a ↦ mul_nonneg (hc a) (Finset.prod_nonneg fun _ _ ↦ pow_nonneg t_nn.val_nonneg _))
+    (sum_finset_le_tsum_degreeFiber hc t_nn.val_nonneg hsum_nat)⟩
 
 private lemma exists_nonzero_frontier_point {D Ω : Set (Fin g → ℂ)}
     (hD_open : IsOpen D) (hD_comp : IsCompleteReinhardt D) (h0D : (0 : Fin g → ℂ) ∈ D)
@@ -1176,13 +1189,13 @@ theorem subset_diagConvDomain_of_eqOn {c : (Fin g → ℕ) → ℝ} (hc : ∀ a,
     rw [heq _ ⟨hζN.1, (hscaled_mem hζ1).1⟩ _ ⟨hwΩ, (hscaled_mem hζ1).2⟩, diagSeriesKernel]; symm
     exact tsum_eq_tsum_of_ne_zero_bij (i := fun a : Function.support
         (fun a : Fin g → ℕ ↦ (c a : ℂ) * ∏ j : Fin g,
-          ((ζ j * y j) * starRingEnd ℂ (starRingEnd ℂ (ζ j) * y j)) ^ a j) ↦ twoMul a.1)
+          ((ζ j * y j) * starRingEnd ℂ (starRingEnd ℂ (ζ j) * y j)) ^ a j) ↦ twoMul a.val)
       (fun _ _ ha ↦ Subtype.ext (htwoMul_inj ha))
       (fun β hβ ↦ by
         rcases (by_contra fun hn ↦ hβ (by dsimp only; rw [hb_off β hn, Complex.ofReal_zero,
           zero_mul]) : β ∈ Set.range twoMul) with ⟨a, rfl⟩
         exact ⟨⟨a, fun ha0 ↦ hβ (by dsimp only; rw [hterm_comp]; exact ha0)⟩, rfl⟩)
-      (fun a ↦ hterm_comp ζ a.1)
+      (fun a ↦ hterm_comp ζ a.val)
   obtain ⟨t, ht1, ht_sum⟩ := exists_gt_one_summable_of_holomorphic_at_one hb_nonneg hb_sum
     ((hΩ_open.prod hstar_open).preimage hφ_diff.continuous)
     ⟨by simpa [φ] using hyΩ, ⟨y, hyΩ, funext fun j ↦ by simp [φ]⟩⟩ hh_diff hh_eq

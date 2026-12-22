@@ -6,6 +6,7 @@ public import TauCeti.Topology.MappingTorus.Basic
 
 import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
 import TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 import TauCeti.Topology.MappingTorus.Covering
 import TauCeti.Topology.MappingTorus.LocalProduct
 
@@ -21,10 +22,8 @@ fundamental-group semidirect-product structure of `TauCeti.MappingTorus`:
      `F`.
 
 2. **Canonical structural homeomorphisms**:
-   - `PaperLib.MappingTorus.reflHomeomorph`: identifies `TauCeti.MappingTorus (Homeomorph.refl F)`
-     with `F × UnitAddCircle`.
    - `PaperLib.MappingTorus.invHomeomorph`: identifies `TauCeti.MappingTorus φ⁻¹` with
-     `TauCeti.MappingTorus φ` by negating the height coordinate.
+     `TauCeti.MappingTorus φ` by negating the height coordinate while fixing `incl` pointwise.
    - `PaperLib.MappingTorus.conjHomeomorph`: identifies
      `TauCeti.MappingTorus (ψ.symm.trans (φ.trans ψ))` with `TauCeti.MappingTorus φ` along a
      conjugating homeomorphism `ψ : F ≃ₜ G`.
@@ -39,8 +38,8 @@ fundamental-group semidirect-product structure of `TauCeti.MappingTorus`:
 
 ## Main definitions
 
-- `PaperLib.MappingTorus.reflHomeomorph`, `PaperLib.MappingTorus.invHomeomorph`,
-  `PaperLib.MappingTorus.conjHomeomorph`: canonical structural homeomorphisms of mapping tori.
+- `PaperLib.MappingTorus.invHomeomorph`, `PaperLib.MappingTorus.conjHomeomorph`: canonical
+  structural homeomorphisms of mapping tori.
 - `PaperLib.MappingTorus.inclHom`, `PaperLib.MappingTorus.projHom`,
   `PaperLib.MappingTorus.monodromyAut`, `PaperLib.MappingTorus.sectionLoop`,
   `PaperLib.MappingTorus.sectionClass`: induced fiber and circle homomorphisms, basepoint-adjusted
@@ -107,7 +106,7 @@ scoped instance instNontrivial [Nonempty F] : Nontrivial (MappingTorus φ) := by
 /-- The mapping torus of a homeomorphism of a path-connected space is path-connected. -/
 scoped instance instPathConnectedSpace [PathConnectedSpace F] :
     PathConnectedSpace (MappingTorus φ) :=
-  (mk_surjective φ).pathConnectedSpace (continuous_mk φ)
+  TauCeti.MappingTorus.pathConnectedSpace φ
 
 /-- The mapping torus of a homeomorphism of a connected space is connected. -/
 scoped instance instConnectedSpace [ConnectedSpace F] : ConnectedSpace (MappingTorus φ) :=
@@ -145,8 +144,8 @@ scoped instance instT2Space [T2Space F] : T2Space (MappingTorus φ) := by
   have hne : (⟨z₁, hz₁⟩ : U) ≠ ⟨z₂, hz₂⟩ := fun h ↦ hz (congrArg Subtype.val h)
   have : T2Space U := (localProduct φ a).symm.t2Space
   obtain ⟨V₁, V₂, hV₁, hV₂, hx₁, hx₂, hdisj⟩ := t2_separation hne
-  refine ⟨Subtype.val '' V₁, Subtype.val '' V₂, hU.isOpenMap_subtype_val _ hV₁,
-    hU.isOpenMap_subtype_val _ hV₂, ⟨⟨z₁, hz₁⟩, hx₁, rfl⟩, ⟨⟨z₂, hz₂⟩, hx₂, rfl⟩, ?_⟩
+  refine ⟨Subtype.val '' V₁, Subtype.val '' V₂, hU.isOpenMap_subtypeVal _ hV₁,
+    hU.isOpenMap_subtypeVal _ hV₂, ⟨⟨z₁, hz₁⟩, hx₁, rfl⟩, ⟨⟨z₂, hz₂⟩, hx₂, rfl⟩, ?_⟩
   rw [Set.disjoint_iff] at hdisj ⊢
   rintro _ ⟨⟨u₁, hu₁, rfl⟩, ⟨u₂, hu₂, heq⟩⟩
   exact hdisj ⟨hu₁, Subtype.ext heq ▸ hu₂⟩
@@ -154,95 +153,6 @@ scoped instance instT2Space [T2Space F] : T2Space (MappingTorus φ) := by
 end Permanence
 
 /-! ### Canonical Structural Homeomorphisms -/
-
-section ReflHomeomorph
-
-private lemma refl_zpow_apply {F : Type*} [TopologicalSpace F] (n : ℤ) (x : F) :
-    ((Homeomorph.refl F) ^ n) x = x := by
-  have h1 : Homeomorph.refl F = (1 : F ≃ₜ F) := rfl
-  rw [h1, one_zpow, Homeomorph.one_apply]
-
-private lemma refl_orbit_eq {F : Type*} [TopologicalSpace F] (n : ℤ) (x : F) (t : ℝ) :
-    ((Homeomorph.refl F ^ n) x, ((t + (n : ℝ) : ℝ) : UnitAddCircle)) =
-      (x, (t : UnitAddCircle)) := by
-  apply Prod.ext
-  · exact refl_zpow_apply n x
-  · rw [AddCircle.coe_add]
-    simp
-
-/-- The mapping torus of the identity homeomorphism `Homeomorph.refl F` is canonically homeomorphic
-to the product `F × UnitAddCircle`. -/
-def reflHomeomorph (F : Type*) [TopologicalSpace F] :
-    MappingTorus (Homeomorph.refl F) ≃ₜ F × UnitAddCircle where
-  toFun := lift (Homeomorph.refl F) (fun p ↦ (p.1, (p.2 : UnitAddCircle))) refl_orbit_eq
-  invFun p := Quotient.liftOn' p.2 (fun t : ℝ ↦ mk (Homeomorph.refl F) p.1 t) fun t s hts ↦ by
-    obtain ⟨n, hn⟩ := AddSubgroup.mem_zmultiples_iff.mp (QuotientAddGroup.leftRel_apply.mp hts)
-    have hst : s = t + (n : ℝ) := by
-      simp only [zsmul_eq_mul, mul_one] at hn
-      linarith
-    calc
-      mk (Homeomorph.refl F) p.1 t
-        = mk (Homeomorph.refl F) (((Homeomorph.refl F) ^ n) p.1) (t + n) :=
-            (mk_vadd (Homeomorph.refl F) n p.1 t).symm
-      _ = mk (Homeomorph.refl F) p.1 s := by rw [refl_zpow_apply, ← hst]
-  left_inv z := by
-    obtain ⟨⟨x, t⟩, rfl⟩ := mk_surjective (Homeomorph.refl F) z
-    dsimp only
-    rw [lift_mk]
-    rfl
-  right_inv p := by
-    obtain ⟨x, θ⟩ := p
-    obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective θ
-    change lift (Homeomorph.refl F) _ _ (mk (Homeomorph.refl F) x t) = (x, (t : UnitAddCircle))
-    rw [lift_mk]
-  continuous_toFun := continuous_lift (Homeomorph.refl F) _
-    (continuous_fst.prodMk ((AddCircle.continuous_mk' (1 : ℝ)).comp continuous_snd))
-  continuous_invFun := by
-    have hq : IsOpenQuotientMap (Prod.map (id : F → F) ((↑) : ℝ → UnitAddCircle)) :=
-      IsOpenQuotientMap.id.prodMap
-        ⟨QuotientAddGroup.mk_surjective, AddCircle.continuous_mk' 1,
-          QuotientAddGroup.isOpenMap_coe⟩
-    rw [hq.isQuotientMap.continuous_iff]
-    exact continuous_mk (Homeomorph.refl F)
-
-/-- Definitional characterization of the forward map of `MappingTorus.reflHomeomorph` via
-`MappingTorus.lift`. -/
-theorem reflHomeomorph_def (F : Type*) [TopologicalSpace F] :
-    ⇑(reflHomeomorph F) =
-      lift (Homeomorph.refl F) (fun p ↦ (p.1, (p.2 : UnitAddCircle))) (fun n x t ↦ by
-        apply Prod.ext
-        · change ((1 : F ≃ₜ F) ^ n) x = x
-          rw [one_zpow, Homeomorph.one_apply]
-        · change ((t + (n : ℝ) : ℝ) : UnitAddCircle) = (t : UnitAddCircle)
-          rw [AddCircle.coe_add]
-          simp) := (rfl)
-
-/-- `reflHomeomorph` sends the cylinder class `mk (Homeomorph.refl F) x t` to `(x, ↑t)`. -/
-@[simp, grind =]
-theorem reflHomeomorph_apply_mk {F : Type*} [TopologicalSpace F] (x : F) (t : ℝ) :
-    reflHomeomorph F (mk (Homeomorph.refl F) x t) = (x, (t : UnitAddCircle)) := by
-  rw [reflHomeomorph_def, lift_mk]
-
-/-- `(reflHomeomorph F).symm` sends `(x, ↑t)` to `mk (Homeomorph.refl F) x t`. -/
-@[simp, grind =]
-theorem reflHomeomorph_symm_apply_coe {F : Type*} [TopologicalSpace F] (x : F) (t : ℝ) :
-    (reflHomeomorph F).symm (x, (t : UnitAddCircle)) = mk (Homeomorph.refl F) x t := (rfl)
-
-/-- `reflHomeomorph` identifies the zero-height fiber inclusion with `x ↦ (x, 0)`. -/
-@[grind =]
-theorem reflHomeomorph_incl {F : Type*} [TopologicalSpace F] (x : F) :
-    reflHomeomorph F (incl (Homeomorph.refl F) x) = (x, 0) := by
-  rw [incl_apply, reflHomeomorph_apply_mk, QuotientAddGroup.mk_zero]
-
-/-- `reflHomeomorph` intertwines the mapping-torus circle projection with `Prod.snd`. -/
-@[simp, grind =]
-theorem snd_reflHomeomorph {F : Type*} [TopologicalSpace F]
-    (z : MappingTorus (Homeomorph.refl F)) :
-    (reflHomeomorph F z).2 = proj (Homeomorph.refl F) z := by
-  obtain ⟨⟨x, t⟩, rfl⟩ := mk_surjective (Homeomorph.refl F) z
-  simp
-
-end ReflHomeomorph
 
 section InvAndConjHomeomorph
 
@@ -459,26 +369,26 @@ theorem sectionClass_def (φ : F ≃ₜ F) {x₀ : F} (η : Path (φ x₀) x₀)
     sectionClass φ η =
       FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk (sectionLoop φ η)) := (rfl)
 
-private lemma coverMap_comp_cylinderHomotopyEquiv_symm (φ : F ≃ₜ F) :
-    (coverMap φ).comp (cylinderHomotopyEquiv F).symm.toFun = incl φ := by
+private lemma coverMap_comp_prodZeroSection (φ : F ≃ₜ F) :
+    (coverMap φ).comp (ContinuousMap.HomotopyEquiv.prodZeroSection F ℝ).toFun = incl φ := by
   ext x
-  change coverMap φ ((cylinderHomotopyEquiv F).invFun x) = incl φ x
-  rw [cylinderHomotopyEquiv_invFun_apply, coverMap_apply, incl_apply]
+  change coverMap φ (ContinuousMap.HomotopyEquiv.prodZeroSection F ℝ x) = incl φ x
+  rw [ContinuousMap.HomotopyEquiv.prodZeroSection_apply, coverMap_apply, incl_apply]
 
 /-- The fiber inclusion homomorphism `inclHom φ x₀ : π₁(F, x₀) →* π₁(MappingTorus φ, incl φ x₀)`
-is injective, proved by factoring `incl φ` through the homotopy equivalence `F × ℝ ≃ₕ F` and the
+is injective, proved by factoring `incl φ` through the homotopy equivalence `F ≃ₕ F × ℝ` and the
 infinite cyclic quotient covering `F × ℝ → MappingTorus φ`. -/
 theorem inclHom_injective (φ : F ≃ₜ F) (x₀ : F) : Function.Injective (inclHom φ x₀) := by
   let _ : AddAction ℤ (F × ℝ) := action φ
   have hcov : IsCoveringMap (coverMap φ) := (isAddQuotientCoveringMap_coverMap φ).isCoveringMap
   have hcov_inj : Function.Injective (FundamentalGroup.map (coverMap φ)
-      ((cylinderHomotopyEquiv F).symm.toFun x₀)) := fun a b hab ↦
+      ((ContinuousMap.HomotopyEquiv.prodZeroSection F ℝ).toFun x₀)) := fun a b hab ↦
     CategoryTheory.End.ext
       (hcov.injective_path_homotopic_map _ _ (congrArg CategoryTheory.End.asHom hab))
   have hcyl_bij : Function.Bijective
-      (FundamentalGroup.map (cylinderHomotopyEquiv F).symm.toFun x₀) :=
-    (cylinderHomotopyEquiv F).symm.fundamentalGroup_map_bijective x₀
-  rw [inclHom_def, ← coverMap_comp_cylinderHomotopyEquiv_symm φ, FundamentalGroup.map_comp]
+      (FundamentalGroup.map (ContinuousMap.HomotopyEquiv.prodZeroSection F ℝ).toFun x₀) :=
+    (ContinuousMap.HomotopyEquiv.prodZeroSection F ℝ).fundamentalGroup_map_bijective x₀
+  rw [inclHom_def, ← coverMap_comp_prodZeroSection φ, FundamentalGroup.map_comp]
   exact hcov_inj.comp hcyl_bij.injective
 
 /-- The winding homomorphism `projHom φ x₀` sends the class of `sectionLoop φ η` to the positive
@@ -491,7 +401,7 @@ theorem projHom_sectionLoop (φ : F ≃ₜ F) {x₀ : F} (η : Path (φ x₀) x�
     (mem_fiber_iff φ).mp (incl_mem_fiber φ x₀)
   let liftReal : Path (0 : ℝ) 1 :=
     (Path.refl (0 : ℝ)).trans
-      ⟨⟨fun s : unitInterval ↦ (s : ℝ), continuous_subtype_val⟩, rfl, rfl⟩
+      ⟨⟨fun s : unitInterval ↦ (s : ℝ), continuous_subtypeVal⟩, rfl, rfl⟩
   rw [projHom_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     AddCircle.fundamentalGroupMulEquivZero_apply_eq_iff]
   simp only [toAdd_ofAdd, one_smul]
@@ -562,7 +472,7 @@ theorem ker_projHom (φ : F ≃ₜ F) (x₀ : F) :
         ⟨0, by simp⟩ : ℝ) = 0 := congrArg Subtype.val hg
     obtain ⟨γ, hγ⟩ := Quotient.exists_rep g.toPath
     have he₀ : coverMap φ (x₀, (0 : ℝ)) = incl φ x₀ := by simp
-    let Γ := hqcov.isCoveringMap.liftPath γ (x₀, 0) (γ.source.trans he₀.symm)
+    let Γ := hqcov.isCoveringMap.liftPath γ.toContinuousMap (x₀, 0) (γ.source.trans he₀.symm)
     have hΓ_lifts : (coverMap φ) ∘ Γ = γ := hqcov.isCoveringMap.liftPath_lifts _ _ _
     have hΓ_zero : Γ 0 = (x₀, 0) := hqcov.isCoveringMap.liftPath_zero _ _ _
     have hR_zero : ContinuousMap.snd.comp Γ 0 = (0 : ℝ) := congrArg Prod.snd hΓ_zero
@@ -592,18 +502,18 @@ theorem ker_projHom (φ : F ≃ₜ F) (x₀ : F) :
     have hn0 : n = 0 := by exact_mod_cast (show (n : ℝ) = 0 by linarith)
     subst hn0
     simp only [zpow_zero, Homeomorph.one_apply] at hn1
-    have hbase_cyl : (cylinderHomotopyEquiv F).symm.toFun x₀ = (x₀, (0 : ℝ)) :=
-      cylinderHomotopyEquiv_invFun_apply x₀
+    let eCyl := ContinuousMap.HomotopyEquiv.prodZeroSection F ℝ
+    have hbase_cyl : eCyl.toFun x₀ = (x₀, (0 : ℝ)) :=
+      ContinuousMap.HomotopyEquiv.prodZeroSection_apply F ℝ x₀
     have hΓ1 : Γ 1 = (x₀, 0) := Prod.ext hn1.symm hΓ1_snd
-    let loopCyl : Path ((cylinderHomotopyEquiv F).symm.toFun x₀)
-        ((cylinderHomotopyEquiv F).symm.toFun x₀) :=
+    let loopCyl : Path (eCyl.toFun x₀) (eCyl.toFun x₀) :=
       ⟨Γ, hΓ_zero.trans hbase_cyl.symm, hΓ1.trans hbase_cyl.symm⟩
     have hg_cyl : FundamentalGroup.mapOfEq (coverMap φ)
-        (congrFun (congrArg DFunLike.coe (coverMap_comp_cylinderHomotopyEquiv_symm φ)) x₀)
+        (congrFun (congrArg DFunLike.coe (coverMap_comp_prodZeroSection φ)) x₀)
         (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk loopCyl)) = g := by
       have hmap : ((loopCyl.map (coverMap φ).continuous).cast
-          (congrFun (congrArg DFunLike.coe (coverMap_comp_cylinderHomotopyEquiv_symm φ)) x₀).symm
-          (congrFun (congrArg DFunLike.coe (coverMap_comp_cylinderHomotopyEquiv_symm φ)) x₀).symm) =
+          (congrFun (congrArg DFunLike.coe (coverMap_comp_prodZeroSection φ)) x₀).symm
+          (congrFun (congrArg DFunLike.coe (coverMap_comp_prodZeroSection φ)) x₀).symm) =
           γ :=
         Path.ext (funext fun t ↦ congr_fun hΓ_lifts t)
       apply CategoryTheory.End.ext
@@ -612,16 +522,16 @@ theorem ker_projHom (φ : F ≃ₜ F) (x₀ : F) :
           (coverMap φ)).cast _ _) = g.toPath
       rw [← Path.Homotopic.Quotient.mk_map, ← Path.Homotopic.Quotient.mk_cast, hmap]
       exact hγ
-    obtain ⟨k, hk⟩ := ((cylinderHomotopyEquiv F).symm.fundamentalGroup_map_bijective x₀).2
+    obtain ⟨k, hk⟩ := (eCyl.fundamentalGroup_map_bijective x₀).2
       (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk loopCyl))
     refine ⟨k, ?_⟩
     rw [inclHom_def, ← FundamentalGroup.mapOfEq_rfl (incl φ)]
     have hcomp := FundamentalGroup.mapOfEq_comp (coverMap φ)
-      (cylinderHomotopyEquiv F).symm.toFun rfl
-      (congrFun (congrArg DFunLike.coe (coverMap_comp_cylinderHomotopyEquiv_symm φ)) x₀) k
+      eCyl.toFun rfl
+      (congrFun (congrArg DFunLike.coe (coverMap_comp_prodZeroSection φ)) x₀) k
     rw [FundamentalGroup.mapOfEq_rfl, hk, hg_cyl] at hcomp
     exact (FundamentalGroup.mapOfEq_congr
-      (coverMap_comp_cylinderHomotopyEquiv_symm φ).symm _ _ k).trans hcomp.symm
+      (coverMap_comp_prodZeroSection φ).symm _ _ k).trans hcomp.symm
   · rintro ⟨k, rfl⟩
     exact projHom_inclHom φ x₀ k
 

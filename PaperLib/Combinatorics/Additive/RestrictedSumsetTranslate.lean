@@ -112,15 +112,16 @@ theorem exists_mem_restrictedAdd_inter_twoSubgroup [(twoSubgroup G).FiniteIndex]
   have _ : Finite (G ⧸ twoSubgroup G) := AddSubgroup.finite_quotient_of_finiteIndex
   have _ : Infinite B := hB.to_subtype
   obtain ⟨b₁, b₂, hne, heq⟩ :=
-    Finite.exists_ne_map_eq_of_infinite (fun b : B ↦ (b.1 : G ⧸ twoSubgroup G))
-  have hdiff : -b₁.1 + b₂.1 ∈ twoSubgroup G := QuotientAddGroup.eq.mp heq
+    Finite.exists_ne_map_eq_of_infinite (fun b : B ↦ (b.val : G ⧸ twoSubgroup G))
+  have hdiff : -b₁.val + b₂.val ∈ twoSubgroup G := QuotientAddGroup.eq.mp heq
   obtain ⟨g, hg⟩ := mem_twoSubgroup_iff.mp hdiff
-  refine ⟨b₁.1 + b₂.1, ⟨b₁.1, b₁.2, b₂.1, b₂.2, Subtype.val_injective.ne hne, rfl⟩, ?_⟩
-  refine mem_twoSubgroup_iff.mpr ⟨b₁.1 + g, ?_⟩
+  refine ⟨b₁.val +
+    b₂.val, ⟨b₁.val, b₁.property, b₂.val, b₂.property, Subtype.val_injective.ne hne, rfl⟩, ?_⟩
+  refine mem_twoSubgroup_iff.mpr ⟨b₁.val + g, ?_⟩
   calc
-    (b₁.1 + g) + (b₁.1 + g) = (b₁.1 + b₁.1) + (g + g) := by abel
-    _ = (b₁.1 + b₁.1) + (-b₁.1 + b₂.1) := by rw [hg]
-    _ = b₁.1 + b₂.1 := by abel
+    (b₁.val + g) + (b₁.val + g) = (b₁.val + b₁.val) + (g + g) := by abel
+    _ = (b₁.val + b₁.val) + (-b₁.val + b₂.val) := by rw [hg]
+    _ = b₁.val + b₂.val := by abel
 
 /-- Moving-the-translate localization: if $[G : 2G] < \infty$, $B \subseteq G$ is infinite, and
 $(B \oplus B) + t \subseteq A$, then the shift $t$ belongs to $A + 2G$. -/
@@ -257,16 +258,16 @@ private lemma exists_surjective_hom_finsupp_zmod_two {Γ : Type*} [AddCommGroup 
   exact QuotientAddGroup.eq_zero_iff g
 
 private noncomputable def windowHom (M L : ℕ) : (ℕ →₀ ZMod 2) →+ (Fin L → ZMod 2) where
-  toFun v i := v (M + 1 + i.1)
+  toFun v i := v (M + 1 + i.val)
   map_zero' := rfl
   map_add' _ _ := rfl
 
 private lemma windowHom_surjective (M L : ℕ) : Function.Surjective (windowHom M L) := by
   intro w
-  refine ⟨∑ i : Fin L, Finsupp.single (M + 1 + i.1) (w i), ?_⟩
+  refine ⟨∑ i : Fin L, Finsupp.single (M + 1 + i.val) (w i), ?_⟩
   funext j
-  change (∑ i : Fin L, Finsupp.single (M + 1 + i.1) (w i)) (M + 1 + j.1) = w j
-  rw [Finsupp.coe_finsetSum, Finset.sum_apply, Finset.sum_eq_single j]
+  change (∑ i : Fin L, Finsupp.single (M + 1 + i.val) (w i)) (M + 1 + j.val) = w j
+  rw [FunLike.coe_sum, Finset.sum_apply, Finset.sum_eq_single j]
   · exact Finsupp.single_eq_same
   · intro i _ hij
     exact Finsupp.single_eq_of_ne fun heq ↦ hij (Fin.ext (by omega))
@@ -312,10 +313,10 @@ private lemma maxCoord_single_add_eq {B : ℕ} {w : ℕ →₀ ZMod 2} (hw : max
     have hne : (Finsupp.single B (1 : ZMod 2) + w) c ≠ 0 := Finsupp.mem_support_iff.mp hc
     by_cases hcB : c = B
     · omega
-    · rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hcB, zero_add] at hne
+    · rw [add_apply, Finsupp.single_eq_of_ne hcB, zero_add] at hne
       exact (le_maxCoord_of_ne_zero hne).trans hw.le
   · refine le_maxCoord_of_ne_zero ?_
-    rw [Finsupp.add_apply, Finsupp.single_eq_same, apply_eq_zero_of_maxCoord_lt hw, add_zero]
+    rw [add_apply, Finsupp.single_eq_same, apply_eq_zero_of_maxCoord_lt hw, add_zero]
     decide
 
 private lemma eventually_all_cosets_windowKer {Γ : Type*} [AddCommGroup Γ]
@@ -352,12 +353,12 @@ private lemma exists_ackelsberg_next_N {Γ : Type*} [AddCommGroup Γ] {π : Γ �
     (hπ : Function.Surjective π) {Θ : ℕ → Finset Γ} (hΘ : IsFolnerSeq Θ) (L : ℕ → ℕ)
     (prevN k : ℕ) (Mj : Fin k → ℕ) :
     ∃ N : ℕ, prevN < N ∧ ∀ (j : Fin k) (g : Γ),
-      folnerRelDensity (Θ N) ((g + ·) '' (windowKer π (Mj j) (L j.1) : Set Γ)) ≤
-        2 * (1 / 2 : ℝ) ^ (L j.1) := by
+      folnerRelDensity (Θ N) ((g + ·) '' (windowKer π (Mj j) (L j.val) : Set Γ)) ≤
+        2 * (1 / 2 : ℝ) ^ (L j.val) := by
   have hall : ∀ᶠ N in atTop, ∀ (j : Fin k) (g : Γ),
-      folnerRelDensity (Θ N) ((g + ·) '' (windowKer π (Mj j) (L j.1) : Set Γ)) ≤
-        2 * (1 / 2 : ℝ) ^ (L j.1) :=
-    Filter.eventually_all.mpr fun j ↦ eventually_all_cosets_windowKer hπ hΘ (Mj j) (L j.1)
+      folnerRelDensity (Θ N) ((g + ·) '' (windowKer π (Mj j) (L j.val) : Set Γ)) ≤
+        2 * (1 / 2 : ℝ) ^ (L j.val) :=
+    Filter.eventually_all.mpr fun j ↦ eventually_all_cosets_windowKer hπ hΘ (Mj j) (L j.val)
   exact ((eventually_gt_atTop prevN).and hall).exists
 
 private noncomputable def ackelsbergStep {Γ : Type*} [AddCommGroup Γ] {π : Γ →+ (ℕ →₀ ZMod 2)}
@@ -370,7 +371,7 @@ private noncomputable def ackelsbergStep {Γ : Type*} [AddCommGroup Γ] {π : Γ
       let p := prev (k - 1) (Nat.sub_lt hk zero_lt_one)
       p.2.1 + p.2.2.1 + L (k - 1)
     else 0
-  let Mj : Fin k → ℕ := fun j ↦ (prev j.1 j.2).2.2.1
+  let Mj : Fin k → ℕ := fun j ↦ (prev j.val j.isLt).2.2.1
   let hexN := exists_ackelsberg_next_N hπ hΘ L prevN k Mj
   let Nk : ℕ := Classical.choose hexN
   let Bk : ℕ := max prevBound ((Θ Nk).sup fun x ↦ maxCoord (π x)) + 1
@@ -445,11 +446,11 @@ private lemma ackelsberg_avoid_infinite {Γ : Type*} [AddCommGroup Γ]
     (hΦ_maxCoord : ∀ (k : ℕ) {x : Γ}, x ∈ (Φ k : Set Γ) → maxCoord (π x) = Bseq k)
     {B : Set Γ} (t : Γ)
     (hsub : (· + t) '' Set.restrictedAdd B B ⊆
-      π ⁻¹' {v | ∀ j : ℕ, Mseq j + L j < maxCoord v → ∃ i : Fin (L j), v (Mseq j + 1 + i.1) ≠ 0} ∩
+      π ⁻¹' {v | ∀ j : ℕ, Mseq j + L j < maxCoord v → ∃ i : Fin (L j), v (Mseq j + 1 + i.val) ≠ 0} ∩
         ⋃ k : ℕ, (Φ k : Set Γ)) :
     B.Finite := by
   let U : Set (ℕ →₀ ZMod 2) :=
-    {v | ∀ j : ℕ, Mseq j + L j < maxCoord v → ∃ i : Fin (L j), v (Mseq j + 1 + i.1) ≠ 0}
+    {v | ∀ j : ℕ, Mseq j + L j < maxCoord v → ∃ i : Fin (L j), v (Mseq j + 1 + i.val) ≠ 0}
   let A : Set Γ := π ⁻¹' U ∩ ⋃ k : ℕ, (Φ k : Set Γ)
   change (· + t) '' Set.restrictedAdd B B ⊆ A at hsub
   by_contra hB_inf
@@ -491,10 +492,10 @@ private lemma ackelsberg_avoid_infinite {Γ : Type*} [AddCommGroup Γ]
     (Nat.lt_succ_self _).trans_le (hM_strictMono.id_le j)
   have _ : Infinite (π '' B) := hX_inf.to_subtype
   obtain ⟨u₁, u₂, hu_ne, hres⟩ := Finite.exists_ne_map_eq_of_infinite
-    (fun u : π '' B ↦ (fun i : Fin (Mseq j + L j + 1) ↦ u.1 i.1))
-  obtain ⟨b₁, hb₁B, hv₁_eq⟩ := u₁.2
-  obtain ⟨b₂, hb₂B, hv₂_eq⟩ := u₂.2
-  have hv_ne : u₁.1 ≠ u₂.1 := Subtype.val_injective.ne hu_ne
+    (fun u : π '' B ↦ (fun i : Fin (Mseq j + L j + 1) ↦ u.val i.val))
+  obtain ⟨b₁, hb₁B, hv₁_eq⟩ := u₁.property
+  obtain ⟨b₂, hb₂B, hv₂_eq⟩ := u₂.property
+  have hv_ne : u₁.val ≠ u₂.val := Subtype.val_injective.ne hu_ne
   have hb_ne : b₁ ≠ b₂ := fun h ↦ hv_ne (by rw [← hv₁_eq, ← hv₂_eq, h])
   have hvU : π (b₁ + b₂ + t) ∈ U :=
     (hsub ⟨b₁ + b₂, ⟨b₁, hb₁B, b₂, hb₂B, hb_ne, rfl⟩, rfl⟩).1
@@ -503,7 +504,7 @@ private lemma ackelsberg_avoid_infinite {Γ : Type*} [AddCommGroup Γ]
     by_contra hle
     exact hc_ne (congrFun hres ⟨c, by omega⟩)
   have hvc_ne : (π (b₁ + b₂ + t)) c ≠ 0 := by
-    rw [π.map_add, π.map_add, hv₁_eq, hv₂_eq, Finsupp.add_apply, Finsupp.add_apply,
+    rw [π.map_add, π.map_add, hv₁_eq, hv₂_eq, add_apply, add_apply,
       apply_eq_zero_of_maxCoord_lt
         (hj_lt_M.trans (Nat.lt_of_le_of_lt (Nat.le_add_right _ _) hc_gt)),
       add_zero]
@@ -512,9 +513,9 @@ private lemma ackelsberg_avoid_infinite {Γ : Type*} [AddCommGroup Γ]
     hc_gt.trans_le (le_maxCoord_of_ne_zero hvc_ne)
   obtain ⟨i, hi_ne⟩ := hvU j hmax_gt
   refine hi_ne ?_
-  have hi_eq : u₁.1 (Mseq j + 1 + i.1) = u₂.1 (Mseq j + 1 + i.1) :=
-    congrFun hres ⟨Mseq j + 1 + i.1, by omega⟩
-  rw [π.map_add, π.map_add, hv₁_eq, hv₂_eq, Finsupp.add_apply, Finsupp.add_apply, hi_eq,
+  have hi_eq : u₁.val (Mseq j + 1 + i.val) = u₂.val (Mseq j + 1 + i.val) :=
+    congrFun hres ⟨Mseq j + 1 + i.val, by omega⟩
+  rw [π.map_add, π.map_add, hv₁_eq, hv₂_eq, add_apply, add_apply, hi_eq,
     CharTwo.add_self_eq_zero, zero_add]
   exact apply_eq_zero_of_maxCoord_lt (hj_lt_M.trans (by omega))
 
@@ -553,7 +554,7 @@ theorem ackelsberg_exists_avoiding_restrictedAdd {Γ : Type*} [AddCommGroup Γ] 
     dsimp [ackelsbergStep] at heq
     rw [heq]
     have hspec := Classical.choose_spec (exists_ackelsberg_next_N hπ hΘ L
-      (if _ : 0 < k + 1 then (st (k + 1 - 1)).1 else 0) (k + 1) (fun j ↦ (st j.1).2.2.1))
+      (if _ : 0 < k + 1 then (st (k + 1 - 1)).1 else 0) (k + 1) (fun j ↦ (st j.val).2.2.1))
     simpa using hspec.1
   have hN_strictMono : StrictMono Nseq := strictMono_nat_of_lt_succ hN_step
   have hN_coset : ∀ {j k : ℕ}, j < k → ∀ g : Γ,
@@ -564,7 +565,7 @@ theorem ackelsberg_exists_avoiding_restrictedAdd {Γ : Type*} [AddCommGroup Γ] 
     dsimp [ackelsbergStep] at heq
     rw [heq]
     have hspec := Classical.choose_spec (exists_ackelsberg_next_N hπ hΘ L
-      (if _ : 0 < k then (st (k - 1)).1 else 0) k (fun i ↦ (st i.1).2.2.1))
+      (if _ : 0 < k then (st (k - 1)).1 else 0) k (fun i ↦ (st i.val).2.2.1))
     exact hspec.2 ⟨j, hjk⟩ g
   have hB_def : ∀ k : ℕ, Bseq k =
       max (if _ : 0 < k then Bseq (k - 1) + Mseq (k - 1) + L (k - 1) else 0)
@@ -616,7 +617,7 @@ theorem ackelsberg_exists_avoiding_restrictedAdd {Γ : Type*} [AddCommGroup Γ] 
     rw [π.map_add, hr_spec k]
     exact maxCoord_single_add_eq (hθ_lt_B k hθ)
   let U : Set (ℕ →₀ ZMod 2) :=
-    {v | ∀ j : ℕ, Mseq j + L j < maxCoord v → ∃ i : Fin (L j), v (Mseq j + 1 + i.1) ≠ 0}
+    {v | ∀ j : ℕ, Mseq j + L j < maxCoord v → ∃ i : Fin (L j), v (Mseq j + 1 + i.val) ≠ 0}
   let A : Set Γ := π ⁻¹' U ∩ ⋃ k : ℕ, (Φ k : Set Γ)
   refine ⟨A, ?_, fun B t hsub ↦
     ackelsberg_avoid_infinite π hB_strictMono hM_strictMono hΦ_maxCoord t hsub⟩

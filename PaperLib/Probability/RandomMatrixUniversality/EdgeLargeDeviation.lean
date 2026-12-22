@@ -7,6 +7,7 @@ import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
 # Quadratic Large Deviation Inequalities and Schur Fluctuation Bounds for Real Wigner Ensembles
@@ -22,7 +23,7 @@ and rough Frobenius/operator-norm tail bound.
   `integral_norm_pow_two_mul_offDiagQuad_le`, `integral_norm_pow_two_mul_diagQuad_le`.
 * `wignerMomentBound`, `schurLDIConst`, `integral_norm_pow_two_mul_row_linear_le`,
   `integral_norm_pow_two_mul_row_schur_le`.
-* `l2_opNorm_sq_le_sum_norm_sq`, `measureReal_l2_opNorm_gt_le`.
+* `measureReal_l2_opNorm_gt_le`.
 -/
 
 public section
@@ -206,24 +207,24 @@ private lemma integral_norm_pow_two_mul_bipartiteQuad_le {ι : Type*} [Fintype �
   · simp [linearComplexLDIConst_def, linearLDIConst_def, probReal_univ]
   have hBpos : 0 < B := lt_of_lt_of_le zero_lt_one hB
   have hCpos : 0 < linearComplexLDIConst q B := linearComplexLDIConst_pos q hBpos
-  let ν₁ : {a : ι // a ∈ S} → Measure ℝ := fun a ↦ ν a.1
-  let ν₂ : {b : ι // b ∉ S} → Measure ℝ := fun b ↦ ν b.1
+  let ν₁ : {a : ι // a ∈ S} → Measure ℝ := fun a ↦ ν a.val
+  let ν₂ : {b : ι // b ∉ S} → Measure ℝ := fun b ↦ ν b.val
   have hmp0 := measurePreserving_piEquivPiSubtypeProd ν (fun a ↦ a ∈ S)
-  have hmeas_eq : ((@Measure.pi _ _ (Subtype.fintype fun a ↦ a ∈ S) _ fun i ↦ ν i.1).prod
-        (Measure.pi fun i ↦ ν i.1)) = (Measure.pi ν₁).prod (Measure.pi ν₂) := by
+  have hmeas_eq : ((@Measure.pi _ _ (Subtype.fintype fun a ↦ a ∈ S) _ fun i ↦ ν i.val).prod
+        (Measure.pi fun i ↦ ν i.val)) = (Measure.pi ν₁).prod (Measure.pi ν₂) := by
     congr!
   have hmp : MeasurePreserving
       (MeasurableEquiv.piEquivPiSubtypeProd (fun _ ↦ ℝ) (fun a ↦ a ∈ S))
       (Measure.pi ν) ((Measure.pi ν₁).prod (Measure.pi ν₂)) := hmeas_eq ▸ hmp0
   let embCompl : {b : ι // b ∈ Sᶜ} ↪ {b : ι // b ∉ S} :=
-    ⟨fun b ↦ ⟨b.1, Finset.mem_compl.mp b.2⟩,
+    ⟨fun b ↦ ⟨b.val, Finset.mem_compl.mp b.property⟩,
       fun b₁ b₂ h ↦ Subtype.ext (by simpa using congrArg Subtype.val h)⟩
   have hcomp_univ : Sᶜ.attach.map embCompl = (Finset.univ : Finset {b : ι // b ∉ S}) := by
     ext ⟨b, hb⟩
     simp only [Finset.mem_map, Finset.mem_attach, true_and, Finset.mem_univ, iff_true]
     exact ⟨⟨b, Finset.mem_compl.mpr hb⟩, rfl⟩
   let F : ({a : ι // a ∈ S} → ℝ) × ({b : ι // b ∉ S} → ℝ) → ℝ := fun y ↦
-    ‖∑ a : {a : ι // a ∈ S}, (∑ b : {b : ι // b ∉ S}, A a.1 b.1 * (y.2 b : ℂ)) *
+    ‖∑ a : {a : ι // a ∈ S}, (∑ b : {b : ι // b ∉ S}, A a.val b.val * (y.2 b : ℂ)) *
         (y.1 a : ℂ)‖ ^ (2 * q)
   have hF_eq : ∀ x : ι → ℝ, ‖∑ a ∈ S, ∑ b ∈ Sᶜ, A a b * (x a : ℂ) * (x b : ℂ)‖ ^ (2 * q) =
       F (MeasurableEquiv.piEquivPiSubtypeProd (fun _ ↦ ℝ) (fun a ↦ a ∈ S) x) := fun x ↦ by
@@ -233,7 +234,8 @@ private lemma integral_norm_pow_two_mul_bipartiteQuad_le {ι : Type*} [Fintype �
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     rw [← Finset.sum_attach Sᶜ, Finset.sum_mul, ← hcomp_univ, Finset.sum_map]
     refine Finset.sum_congr rfl fun b _ ↦ ?_
-    change A a.1 b.1 * (x a.1 : ℂ) * (x b.1 : ℂ) = A a.1 b.1 * (x b.1 : ℂ) * (x a.1 : ℂ)
+    change A a.val b.val * (x a.val : ℂ) * (x b.val : ℂ) =
+        A a.val b.val * (x b.val : ℂ) * (x a.val : ℂ)
     ring
   have hF_int : Integrable F ((Measure.pi ν₁).prod (Measure.pi ν₂)) := by
     have hint_orig := integrable_bipartite_quad_pow hmom A S
@@ -251,11 +253,11 @@ private lemma integral_norm_pow_two_mul_bipartiteQuad_le {ι : Type*} [Fintype �
   have hinner_bd : ∀ y₂ : {b : ι // b ∉ S} → ℝ,
       ∫ y₁ : {a : ι // a ∈ S} → ℝ, F (y₁, y₂) ∂(Measure.pi ν₁) ≤
         linearComplexLDIConst q B *
-          (∑ a : {a : ι // a ∈ S}, ‖∑ b : {b : ι // b ∉ S}, A a.1 b.1 * (y₂ b : ℂ)‖ ^ 2) ^ q :=
-    fun y₂ ↦ (integral_norm_pow_two_mul_sum_le hB (fun a : {a : ι // a ∈ S} ↦ hzero a.1)
-      (fun m hm1 hm2 (a : {a : ι // a ∈ S}) ↦ hmom m hm1 hm2 a.1)
-      (fun a : {a : ι // a ∈ S} ↦ ∑ b : {b : ι // b ∉ S}, A a.1 b.1 * (y₂ b : ℂ))).2
-  let w : {a : ι // a ∈ S} → ℝ := fun a ↦ ∑ b : {b : ι // b ∉ S}, ‖A a.1 b.1‖ ^ 2
+          (∑ a : {a : ι // a ∈ S}, ‖∑ b : {b : ι // b ∉ S}, A a.val b.val * (y₂ b : ℂ)‖ ^ 2) ^ q :=
+    fun y₂ ↦ (integral_norm_pow_two_mul_sum_le hB (fun a : {a : ι // a ∈ S} ↦ hzero a.val)
+      (fun m hm1 hm2 (a : {a : ι // a ∈ S}) ↦ hmom m hm1 hm2 a.val)
+      (fun a : {a : ι // a ∈ S} ↦ ∑ b : {b : ι // b ∉ S}, A a.val b.val * (y₂ b : ℂ))).2
+  let w : {a : ι // a ∈ S} → ℝ := fun a ↦ ∑ b : {b : ι // b ∉ S}, ‖A a.val b.val‖ ^ 2
   set W : ℝ := ∑ a : {a : ι // a ∈ S}, w a
   have hW_eq : W = ∑ a ∈ S, ∑ b ∈ Sᶜ, ‖A a b‖ ^ 2 := by
     dsimp only [W, w]
@@ -266,16 +268,16 @@ private lemma integral_norm_pow_two_mul_bipartiteQuad_le {ι : Type*} [Fintype �
   rw [← hW_eq]
   have hw_nn : ∀ a, 0 ≤ w a := fun _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
   by_cases hW0 : W = 0
-  · have hA0 : ∀ (a : {a : ι // a ∈ S}) (b : {b : ι // b ∉ S}), A a.1 b.1 = 0 := fun a b ↦ by
+  · have hA0 : ∀ (a : {a : ι // a ∈ S}) (b : {b : ι // b ∉ S}), A a.val b.val = 0 := fun a b ↦ by
       have hwa0 : w a = 0 := le_antisymm
         (by
           rw [← hW0]
           exact Finset.single_le_sum (f := w) (fun a' _ ↦ hw_nn a') (Finset.mem_univ a))
         (hw_nn a)
-      have hsq0 : ‖A a.1 b.1‖ ^ 2 = 0 := le_antisymm
+      have hsq0 : ‖A a.val b.val‖ ^ 2 = 0 := le_antisymm
         (by
           rw [← hwa0]
-          exact Finset.single_le_sum (f := fun b' : {b : ι // b ∉ S} ↦ ‖A a.1 b'.1‖ ^ 2)
+          exact Finset.single_le_sum (f := fun b' : {b : ι // b ∉ S} ↦ ‖A a.val b'.val‖ ^ 2)
             (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ b))
         (sq_nonneg _)
       exact norm_eq_zero.mp (sq_eq_zero_iff.mp hsq0)
@@ -290,7 +292,7 @@ private lemma integral_norm_pow_two_mul_bipartiteQuad_le {ι : Type*} [Fintype �
     exact le_antisymm hle (hw_nn a)
   let G : ({b : ι // b ∉ S} → ℝ) → ℝ := fun y₂ ↦
     linearComplexLDIConst q B * W ^ q * ∑ a ∈ Spos, (w a / W) *
-      (‖∑ b : {b : ι // b ∉ S}, A a.1 b.1 * (y₂ b : ℂ)‖ ^ (2 * q) / w a ^ q)
+      (‖∑ b : {b : ι // b ∉ S}, A a.val b.val * (y₂ b : ℂ)‖ ^ (2 * q) / w a ^ q)
   have houter_pt : ∀ y₂ : {b : ι // b ∉ S} → ℝ,
       ∫ y₁ : {a : ι // a ∈ S} → ℝ, F (y₁, y₂) ∂(Measure.pi ν₁) ≤ G y₂ := fun y₂ ↦ by
     refine (hinner_bd y₂).trans ?_
@@ -298,18 +300,18 @@ private lemma integral_norm_pow_two_mul_bipartiteQuad_le {ι : Type*} [Fintype �
     rw [mul_assoc]
     refine mul_le_mul_of_nonneg_left ?_ hCpos.le
     have hsum_eq : ∑ a : {a : ι // a ∈ S},
-          ‖∑ b : {b : ι // b ∉ S}, A a.1 b.1 * (y₂ b : ℂ)‖ ^ 2 =
-        ∑ a ∈ Spos, ‖∑ b : {b : ι // b ∉ S}, A a.1 b.1 * (y₂ b : ℂ)‖ ^ 2 := by
+          ‖∑ b : {b : ι // b ∉ S}, A a.val b.val * (y₂ b : ℂ)‖ ^ 2 =
+        ∑ a ∈ Spos, ‖∑ b : {b : ι // b ∉ S}, A a.val b.val * (y₂ b : ℂ)‖ ^ 2 := by
       symm
       refine Finset.sum_subset (Finset.subset_univ _) fun a _ ha ↦ ?_
       have hwa0 : w a = 0 := le_antisymm
         (by simp only [Spos, Finset.mem_filter, Finset.mem_univ, true_and, not_lt] at ha; exact ha)
         (hw_nn a)
-      have hAb0 : ∀ b : {b : ι // b ∉ S}, A a.1 b.1 = 0 := fun b ↦ by
-        have hsq0 : ‖A a.1 b.1‖ ^ 2 = 0 := le_antisymm
+      have hAb0 : ∀ b : {b : ι // b ∉ S}, A a.val b.val = 0 := fun b ↦ by
+        have hsq0 : ‖A a.val b.val‖ ^ 2 = 0 := le_antisymm
           (by
             rw [← hwa0]
-            exact Finset.single_le_sum (f := fun b' : {b : ι // b ∉ S} ↦ ‖A a.1 b'.1‖ ^ 2)
+            exact Finset.single_le_sum (f := fun b' : {b : ι // b ∉ S} ↦ ‖A a.val b'.val‖ ^ 2)
               (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ b))
           (sq_nonneg _)
         exact norm_eq_zero.mp (sq_eq_zero_iff.mp hsq0)
@@ -317,14 +319,14 @@ private lemma integral_norm_pow_two_mul_bipartiteQuad_le {ι : Type*} [Fintype �
     rw [hsum_eq]
     have hconv := (convexOn_pow (𝕜 := ℝ) q).map_sum_le
       (t := Spos) (w := fun a ↦ w a / W)
-      (p := fun a ↦ ‖∑ b : {b : ι // b ∉ S}, A a.1 b.1 * (y₂ b : ℂ)‖ ^ 2 / w a)
+      (p := fun a ↦ ‖∑ b : {b : ι // b ∉ S}, A a.val b.val * (y₂ b : ℂ)‖ ^ 2 / w a)
       (fun a _ ↦ div_nonneg (hw_nn a) hW_pos.le)
       (by rw [← Finset.sum_div, hW_Spos, div_self hW_pos.ne'])
       (fun a _ ↦ Set.mem_Ici.mpr (div_nonneg (sq_nonneg _) (hw_nn a)))
     simp only [smul_eq_mul] at hconv
     have hlin_sum : ∑ a ∈ Spos, (w a / W) *
-          (‖∑ b : {b : ι // b ∉ S}, A a.1 b.1 * (y₂ b : ℂ)‖ ^ 2 / w a) =
-        W⁻¹ * ∑ a ∈ Spos, ‖∑ b : {b : ι // b ∉ S}, A a.1 b.1 * (y₂ b : ℂ)‖ ^ 2 := by
+          (‖∑ b : {b : ι // b ∉ S}, A a.val b.val * (y₂ b : ℂ)‖ ^ 2 / w a) =
+        W⁻¹ * ∑ a ∈ Spos, ‖∑ b : {b : ι // b ∉ S}, A a.val b.val * (y₂ b : ℂ)‖ ^ 2 := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun a ha ↦ ?_
       have hwa_pos : 0 < w a := (Finset.mem_filter.mp ha).2
@@ -332,8 +334,8 @@ private lemma integral_norm_pow_two_mul_bipartiteQuad_le {ι : Type*} [Fintype �
     rw [hlin_sum] at hconv
     have hmul := mul_le_mul_of_nonneg_left hconv (pow_nonneg hW_pos.le q)
     have hlhs : W ^ q *
-        (W⁻¹ * ∑ a ∈ Spos, ‖∑ b : {b : ι // b ∉ S}, A a.1 b.1 * (y₂ b : ℂ)‖ ^ 2) ^ q =
-        (∑ a ∈ Spos, ‖∑ b : {b : ι // b ∉ S}, A a.1 b.1 * (y₂ b : ℂ)‖ ^ 2) ^ q := by
+        (W⁻¹ * ∑ a ∈ Spos, ‖∑ b : {b : ι // b ∉ S}, A a.val b.val * (y₂ b : ℂ)‖ ^ 2) ^ q =
+        (∑ a ∈ Spos, ‖∑ b : {b : ι // b ∉ S}, A a.val b.val * (y₂ b : ℂ)‖ ^ 2) ^ q := by
       rw [← mul_pow, ← mul_assoc, mul_inv_cancel₀ hW_pos.ne', one_mul]
     rw [hlhs] at hmul
     refine hmul.trans (le_of_eq ?_)
@@ -342,22 +344,22 @@ private lemma integral_norm_pow_two_mul_bipartiteQuad_le {ι : Type*} [Fintype �
     rw [div_pow, ← pow_mul]
   have hG_int : Integrable G (Measure.pi ν₂) := by
     refine Integrable.const_mul (integrable_finsetSum Spos fun a _ ↦ ?_) _
-    have hl := (integral_norm_pow_two_mul_sum_le hB (fun b : {b : ι // b ∉ S} ↦ hzero b.1)
-      (fun m hm1 hm2 (b : {b : ι // b ∉ S}) ↦ hmom m hm1 hm2 b.1)
-      (fun b : {b : ι // b ∉ S} ↦ A a.1 b.1)).1
+    have hl := (integral_norm_pow_two_mul_sum_le hB (fun b : {b : ι // b ∉ S} ↦ hzero b.val)
+      (fun m hm1 hm2 (b : {b : ι // b ∉ S}) ↦ hmom m hm1 hm2 b.val)
+      (fun b : {b : ι // b ∉ S} ↦ A a.val b.val)).1
     exact (hl.div_const _).const_mul _
   calc ∫ y₂ : {b : ι // b ∉ S} → ℝ, (∫ y₁ : {a : ι // a ∈ S} → ℝ, F (y₁, y₂) ∂(Measure.pi ν₁))
         ∂(Measure.pi ν₂)
       ≤ ∫ y₂ : {b : ι // b ∉ S} → ℝ, G y₂ ∂(Measure.pi ν₂) :=
         integral_mono (hF_int.integral_prod_right) hG_int houter_pt
     _ = linearComplexLDIConst q B * W ^ q * ∑ a ∈ Spos, (w a / W) *
-          ((∫ y₂, ‖∑ b : {b : ι // b ∉ S}, A a.1 b.1 * (y₂ b : ℂ)‖ ^ (2 * q) ∂(Measure.pi ν₂)) /
+          ((∫ y₂, ‖∑ b : {b : ι // b ∉ S}, A a.val b.val * (y₂ b : ℂ)‖ ^ (2 * q) ∂(Measure.pi ν₂)) /
             w a ^ q) := by
         dsimp only [G]
         rw [integral_const_mul, integral_finsetSum Spos fun a _ ↦
-          (((integral_norm_pow_two_mul_sum_le hB (fun b : {b : ι // b ∉ S} ↦ hzero b.1)
-            (fun m hm1 hm2 (b : {b : ι // b ∉ S}) ↦ hmom m hm1 hm2 b.1)
-            (fun b : {b : ι // b ∉ S} ↦ A a.1 b.1)).1).div_const _).const_mul _]
+          (((integral_norm_pow_two_mul_sum_le hB (fun b : {b : ι // b ∉ S} ↦ hzero b.val)
+            (fun m hm1 hm2 (b : {b : ι // b ∉ S}) ↦ hmom m hm1 hm2 b.val)
+            (fun b : {b : ι // b ∉ S} ↦ A a.val b.val)).1).div_const _).const_mul _]
         congr 1
         refine Finset.sum_congr rfl fun a _ ↦ ?_
         rw [integral_const_mul, integral_div]
@@ -366,9 +368,9 @@ private lemma integral_norm_pow_two_mul_bipartiteQuad_le {ι : Type*} [Fintype �
         refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun a ha ↦ ?_) (by positivity)
         have hwa_pos : 0 < w a := (Finset.mem_filter.mp ha).2
         refine mul_le_mul_of_nonneg_left ?_ (div_nonneg hwa_pos.le hW_pos.le)
-        have hbd := (integral_norm_pow_two_mul_sum_le hB (fun b : {b : ι // b ∉ S} ↦ hzero b.1)
-          (fun m hm1 hm2 (b : {b : ι // b ∉ S}) ↦ hmom m hm1 hm2 b.1)
-          (fun b : {b : ι // b ∉ S} ↦ A a.1 b.1)).2
+        have hbd := (integral_norm_pow_two_mul_sum_le hB (fun b : {b : ι // b ∉ S} ↦ hzero b.val)
+          (fun m hm1 hm2 (b : {b : ι // b ∉ S}) ↦ hmom m hm1 hm2 b.val)
+          (fun b : {b : ι // b ∉ S} ↦ A a.val b.val)).2
         exact (div_le_iff₀ (pow_pos hwa_pos q)).mpr hbd
     _ = linearComplexLDIConst q B ^ 2 * W ^ q := by
         rw [← Finset.sum_mul, ← Finset.sum_div, hW_Spos, div_self hW_pos.ne', one_mul]
@@ -567,7 +569,7 @@ theorem integral_norm_pow_two_mul_diagQuad_le {ι : Type*} [Fintype ι]
       have h2 := (hmom (2 * m) (by omega) h2m a).1
       have hmeas_sq : AEStronglyMeasurable (fun t : ℝ ↦ t ^ 2) (ν a) :=
         (continuous_pow 2).measurable.aestronglyMeasurable
-      rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top
+      rw [memLp_iff_lintegral_rpow_eNorm_lt_top
         (by exact_mod_cast (show m ≠ 0 by omega)) (ENNReal.natCast_ne_top m) hmeas_sq]
       have h2fin := lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top
         (by exact_mod_cast (show (2 * m : ℕ) ≠ 0 by omega))
@@ -668,7 +670,7 @@ theorem integral_norm_pow_two_mul_row_linear_le {N : ℕ} (hN : 1 ≤ N)
     {ν : UpperTri N → Measure ℝ} {c₂ : ℝ} {μ : ℕ → ℝ}
     (hW : IsStandardRealWignerFamily N ν c₂ μ) (i : Fin N) (q : ℕ)
     (b : {k : Fin N // k ≠ i} → ℂ) :
-    let νRow : {k : Fin N // k ≠ i} → Measure ℝ := fun k ↦ ν (upperTriIdx i k.1)
+    let νRow : {k : Fin N // k ≠ i} → Measure ℝ := fun k ↦ ν (upperTriIdx i k.val)
     Integrable (fun y : {k : Fin N // k ≠ i} → ℝ ↦
         ‖∑ k : {k : Fin N // k ≠ i}, b k * (y k : ℂ)‖ ^ (2 * q)) (Measure.pi νRow) ∧
     ∫ y : {k : Fin N // k ≠ i} → ℝ,
@@ -755,7 +757,7 @@ theorem integral_norm_pow_two_mul_row_schur_le {N : ℕ} (hN : 1 ≤ N)
     {ν : UpperTri N → Measure ℝ} {c₂ : ℝ} {μ : ℕ → ℝ}
     (hW : IsStandardRealWignerFamily N ν c₂ μ) (i : Fin N) (q : ℕ)
     (R : {k : Fin N // k ≠ i} → {l : Fin N // l ≠ i} → ℂ) :
-    let νRow : {k : Fin N // k ≠ i} → Measure ℝ := fun k ↦ ν (upperTriIdx i k.1)
+    let νRow : {k : Fin N // k ≠ i} → Measure ℝ := fun k ↦ ν (upperTriIdx i k.val)
     Integrable (fun y : {k : Fin N // k ≠ i} → ℝ ↦
         ‖(∑ k : {k : Fin N // k ≠ i}, ∑ l : {l : Fin N // l ≠ i},
             R k l * (y k : ℂ) * (y l : ℂ)) -
@@ -791,10 +793,10 @@ theorem integral_norm_pow_two_mul_row_schur_le {N : ℕ} (hN : 1 ≤ N)
     have hsq : (fun t : ℝ ↦ (Real.sqrt N * t) ^ 2) = fun t ↦ (N : ℝ) * t ^ 2 := by
       ext t; rw [mul_pow, Real.sq_sqrt hNpos.le]
     rw [hsq, integral_const_mul]
-    have hlt : (upperTriIdx i k.1).1.1 < (upperTriIdx i k.1).1.2 := by
+    have hlt : (upperTriIdx i k.val).val.1 < (upperTriIdx i k.val).val.2 := by
       rw [upperTriIdx_def]
       split_ifs with hle
-      · exact lt_of_le_of_ne hle k.2.symm
+      · exact lt_of_le_of_ne hle k.property.symm
       · exact lt_of_not_ge hle
     rw [hoff _ hlt, mul_inv_cancel₀ hNpos.ne']
   have hmom_s : ∀ m : ℕ, 1 ≤ m → m ≤ 4 * q → ∀ k : {k : Fin N // k ≠ i},
@@ -947,37 +949,6 @@ theorem integral_norm_pow_two_mul_row_schur_le {N : ℕ} (hN : 1 ≤ N)
               Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) hO_le q) hO_Cnn)) (by positivity)
     _ = schurLDIConst q B₂ * S_tot ^ q := by rw [schurLDIConst_def]; ring
 
-/-- Frobenius bound on the `L²` operator norm of any `N × N` complex matrix. -/
-theorem l2_opNorm_sq_le_sum_norm_sq {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) :
-    ‖A‖ ^ 2 ≤ ∑ i : Fin N, ∑ j : Fin N, ‖A i j‖ ^ 2 := by
-  set F : ℝ := ∑ i : Fin N, ∑ j : Fin N, ‖A i j‖ ^ 2
-  have hF_nn : 0 ≤ F := Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
-  have hle : ‖A‖ ≤ Real.sqrt F := by
-    rw [← Matrix.l2_opNorm_toEuclideanCLM]
-    refine ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg F) fun v ↦ ?_
-    have hsq : ‖(Matrix.toEuclideanLin A).toContinuousLinearMap v‖ ^ 2 ≤ F * ‖v‖ ^ 2 := by
-      have hv_sq : ‖v‖ ^ 2 = ∑ j : Fin N, ‖v j‖ ^ 2 := by
-        rw [EuclideanSpace.norm_eq, Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)]
-      have hAv_sq : ‖(Matrix.toEuclideanLin A).toContinuousLinearMap v‖ ^ 2 =
-          ∑ i : Fin N, ‖∑ j : Fin N, A i j * v j‖ ^ 2 := by
-        rw [EuclideanSpace.norm_eq, Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)]
-        refine Finset.sum_congr rfl fun i _ ↦ ?_
-        simp [Matrix.toLpLin_apply, Matrix.mulVec, dotProduct]
-      rw [hAv_sq, hv_sq, Finset.sum_mul]
-      refine Finset.sum_le_sum fun i _ ↦ ?_
-      have hcs := Real.sum_mul_le_sqrt_mul_sqrt Finset.univ
-        (fun j : Fin N ↦ ‖A i j‖) (fun j : Fin N ↦ ‖v j‖)
-      have htri : ‖∑ j : Fin N, A i j * v j‖ ≤ ∑ j : Fin N, ‖A i j‖ * ‖v j‖ :=
-        (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ by rw [norm_mul])
-      have hle_i := htri.trans hcs
-      have hsq_i := pow_le_pow_left₀ (norm_nonneg _) hle_i 2
-      rwa [mul_pow, Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _),
-        Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)] at hsq_i
-    have hroot := Real.sqrt_le_sqrt hsq
-    rwa [Real.sqrt_sq (norm_nonneg _), Real.sqrt_mul hF_nn, Real.sqrt_sq (norm_nonneg _)] at hroot
-  calc ‖A‖ ^ 2 ≤ (Real.sqrt F) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hle 2
-    _ = F := Real.sq_sqrt hF_nn
-
 /-- **Rough operator norm bound** on `Measure.pi ν`: for every `N ≥ 1` and `q ≥ 1`,
 `P(‖symmMatrixOfUpper N x‖ > N) ≤ μ (2 * q) / N ^ q`. -/
 theorem measureReal_l2_opNorm_gt_le {N : ℕ} (hN : 1 ≤ N)
@@ -1010,7 +981,7 @@ theorem measureReal_l2_opNorm_gt_le {N : ℕ} (hN : 1 ≤ N)
     have hgt : (N : ℝ) < ‖symmMatrixOfUpper N x‖ := hx
     have hN2_lt : (N : ℝ) ^ 2 < ∑ i : Fin N, ∑ j : Fin N, (x (upperTriIdx i j)) ^ 2 := by
       have h1 : (N : ℝ) ^ 2 < ‖symmMatrixOfUpper N x‖ ^ 2 := by nlinarith
-      have h2 := l2_opNorm_sq_le_sum_norm_sq (symmMatrixOfUpper N x)
+      have h2 := Matrix.l2_opNorm_sq_le_sum_sum_norm_sq (symmMatrixOfUpper N x)
       have h3 : ∑ i : Fin N, ∑ j : Fin N, ‖symmMatrixOfUpper N x i j‖ ^ 2 =
           ∑ i : Fin N, ∑ j : Fin N, (x (upperTriIdx i j)) ^ 2 := by
         refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_

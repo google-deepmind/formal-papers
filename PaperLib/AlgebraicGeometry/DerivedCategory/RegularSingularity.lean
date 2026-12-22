@@ -140,7 +140,7 @@ theorem DerivedCategory.Bounded.perfect_fgModuleCat_of_globalDimension_le (d : �
     DerivedCategory.Bounded.perfect (FGModuleCat.{u} A) E :=
   DerivedCategory.Bounded.perfect_of_forall_hasProjectiveDimensionLT
     (fun X ↦ ⟨d + 1, FGModuleCat.hasProjectiveDimensionLE_of_forget₂ d X
-      ((globalDimension_le_iff_hasProjectiveDimensionLE A d).1 hd _)⟩) E
+      ((Abelian.globalDimension_le_iff_hasProjectiveDimensionLE (ModuleCat A) d).1 hd _)⟩) E
 
 /-- Over a left Noetherian ring `A` of global dimension at most `d`, `Perf(mod-A) = D^b(mod-A)`. -/
 theorem DerivedCategory.Bounded.perfect_fgModuleCat_eq_top_of_globalDimension_le (d : ℕ)
@@ -148,7 +148,7 @@ theorem DerivedCategory.Bounded.perfect_fgModuleCat_eq_top_of_globalDimension_le
     DerivedCategory.Bounded.perfect (FGModuleCat.{u} A) = ⊤ :=
   DerivedCategory.Bounded.perfect_eq_top_of_forall_hasProjectiveDimensionLT fun X ↦
     ⟨d + 1, FGModuleCat.hasProjectiveDimensionLE_of_forget₂ d X
-      ((globalDimension_le_iff_hasProjectiveDimensionLE A d).1 hd _)⟩
+      ((Abelian.globalDimension_le_iff_hasProjectiveDimensionLE (ModuleCat A) d).1 hd _)⟩
 
 /-- Over a left Noetherian ring `A` of finite global dimension (`globalDimension A < ⊤`),
 `Perf(mod-A) = D^b(mod-A)`. -/
@@ -216,7 +216,8 @@ theorem DerivedCategory.Bounded.exists_not_isZero_and_perfect_and_isZero_Q_field
 most `1`. -/
 theorem _root_.Polynomial.globalDimension_le_one (k : Type u) [Field k] :
     globalDimension.{u} (Polynomial k) ≤ (1 : ℕ) := by
-  refine (globalDimension_le_iff_hasProjectiveDimensionLE (Polynomial k) 1).mpr ?_
+  refine (Abelian.globalDimension_le_iff_hasProjectiveDimensionLE
+    (ModuleCat (Polynomial k)) 1).mpr ?_
   have hk : ringKrullDim (Polynomial k) ≤ (1 : ℕ) := by
     rw [Polynomial.ringKrullDim_of_isNoetherianRing, ringKrullDim_eq_zero_of_field]
     norm_num

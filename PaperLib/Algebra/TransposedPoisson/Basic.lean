@@ -748,9 +748,10 @@ def transposedBracketEquiv : Derivation R A A ≃ₗ[R] LinearMap.transposedPois
   toFun D := ⟨D.transposedBracket, D.isTransposedPoissonBracket_transposedBracket⟩
   map_add' D₁ D₂ := Subtype.ext (transposedBracket_add D₁ D₂)
   map_smul' r D := Subtype.ext (transposedBracket_smul r D)
-  invFun B := B.2.2.derivationAtOne B.2.skew
+  invFun B := B.property.2.derivationAtOne B.property.skew
   left_inv D := by ext x; simp
-  right_inv B := Subtype.ext (B.2.2.eq_transposedBracket_derivationAtOne B.2.skew).symm
+  right_inv B := Subtype.ext
+      (B.property.2.eq_transposedBracket_derivationAtOne B.property.skew).symm
 
 /-- Definitional evaluation of `Derivation.transposedBracketEquiv`. -/
 theorem transposedBracketEquiv_def (D : Derivation R A A) :

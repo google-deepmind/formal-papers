@@ -27,6 +27,11 @@ inside every Stolz sector $\Sigma_{\Delta}$ ($\Delta > 0$) as $z \to 0$. It buil
   series on Stolz sectors.
 - `Asymptotics.isEquivalent_of_stolz_powerSeries_exp_inv`: power-series specialization at
   $q = \mathrm{e}^{-z}$.
+
+## References
+
+* Suverchla Arora, Meenakshi Rana, Shruti Sharma, Nilanjan Bag, *Colored Partitions and Minimal
+  Excludants*, arXiv:2610.34155 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -325,13 +330,13 @@ private lemma tsum_pow_succ_mul_exp_neg_le (k : ℕ) {t : ℝ} (ht : 0 < t) :
       _ = C * Real.exp (-t * n) := by rw [hexp]; dsimp only [C]; ring
   have h_geom_sum : Summable fun n : ℕ ↦ Real.exp (-t * n) := by
     have h1 : (fun n : ℕ ↦ Real.exp (-t * n)) = fun n : ℕ ↦ (Real.exp (-t)) ^ n :=
-      funext fun n ↦ by rw [← Real.exp_nat_mul]; congr 1; ring
+      funext fun n ↦ by rw [← Real.exp_natCast_mul]; congr 1; ring
     rw [h1]
     exact summable_geometric_of_lt_one (Real.exp_pos _).le
       (Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr ht))
   have h_geom_val : ∑' n : ℕ, Real.exp (-t * n) ≤ 1 + t⁻¹ := by
     have h1 : (fun n : ℕ ↦ Real.exp (-t * n)) = fun n : ℕ ↦ (Real.exp (-t)) ^ n :=
-      funext fun n ↦ by rw [← Real.exp_nat_mul]; congr 1; ring
+      funext fun n ↦ by rw [← Real.exp_natCast_mul]; congr 1; ring
     rw [h1, tsum_geometric_of_lt_one (Real.exp_pos _).le
       (Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr ht))]
     have h_add : 1 + t ≤ Real.exp t := by linarith [Real.add_one_le_exp t]
@@ -1449,11 +1454,11 @@ theorem isEquivalent_of_stolz_powerSeries_exp_inv
   · have hmem : Real.exp (-y) ∈ Ioo (0 : ℝ) 1 :=
       ⟨Real.exp_pos _, Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hy)⟩
     refine (hR_sum (Real.exp (-y)) hmem).congr fun n ↦ ?_
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     congr 2; ring
   · have h_eq : (fun z : ℂ ↦ ∑' n : ℕ, (R n : ℂ) * Complex.exp (-(n : ℂ) * z)) =
         fun z : ℂ ↦ ∑' n : ℕ, (R n : ℂ) * (Complex.exp (-z)) ^ n := funext fun z ↦
-      tsum_congr fun n ↦ by rw [← Complex.exp_nat_mul]; congr 2; ring
+      tsum_congr fun n ↦ by rw [← Complex.exp_natCast_mul]; congr 2; ring
     rw [h_eq]
     exact hT Δ hΔ
 

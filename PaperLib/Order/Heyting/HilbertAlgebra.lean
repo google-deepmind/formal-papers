@@ -43,6 +43,12 @@ under standard Lean axioms.
   `@[simp]` `Term.realize` lemmas, two-way equational structure bridges, congruence transport
   (`hilbertFilterOrderIsoCongruence`, `brouwerianFilterOrderIsoCongruence`), and finite witnesses
   (`Bool`, `Fin 3`, and `Order.ThreeVHilbert`).
+
+## References
+
+* Tomasz Kowalski, Katarzyna Słomczyńska, *A generic construction of free algebras in varieties
+  of Hilbert algebras and Brouwerian semilattices*, arXiv:2607.18852 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

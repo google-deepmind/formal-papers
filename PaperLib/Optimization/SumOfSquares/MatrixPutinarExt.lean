@@ -28,6 +28,12 @@ Archimedean compactness condition.
 - Non-vacuity and sharpness witnesses:
   `Optimization.SumOfSquares.isMatrixSOS_diag_fin_two`,
   `Optimization.SumOfSquares.not_isMatrixSOS_diag_neg_one_fin_two`.
+
+## References
+
+* Marek Tyburec, Michal Kočvara, Marouan Handa, Jan Zeman, *Global weight optimization of frame
+  structures under free-vibration eigenvalue constraints*, arXiv:2405.08894 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -202,16 +208,16 @@ theorem isMatrixSOS_iff_exists_coeffMatrix [Fintype σ] {d : ℕ}
     IsMatrixSOS d S ↔
       ∃ (k : ℕ) (H : Fin k → Matrix m (BoundedDegreeIndex σ d) ℝ),
         S = ∑ r, Matrix.vecMulVec
-          (fun i ↦ ∑ α : BoundedDegreeIndex σ d, C (H r i α) * monomial α.1 1)
-          (fun i ↦ ∑ α : BoundedDegreeIndex σ d, C (H r i α) * monomial α.1 1) := by
+          (fun i ↦ ∑ α : BoundedDegreeIndex σ d, C (H r i α) * monomial α.val 1)
+          (fun i ↦ ∑ α : BoundedDegreeIndex σ d, C (H r i α) * monomial α.val 1) := by
   classical
-  refine ⟨fun ⟨k, q, hq, hS⟩ ↦ ⟨k, fun r i α ↦ (q r i).coeff α.1, ?_⟩,
-    fun ⟨k, H, hS⟩ ↦ ⟨k, fun r i ↦ ∑ α : BoundedDegreeIndex σ d, C (H r i α) * monomial α.1 1,
+  refine ⟨fun ⟨k, q, hq, hS⟩ ↦ ⟨k, fun r i α ↦ (q r i).coeff α.val, ?_⟩,
+    fun ⟨k, H, hS⟩ ↦ ⟨k, fun r i ↦ ∑ α : BoundedDegreeIndex σ d, C (H r i α) * monomial α.val 1,
       fun r i ↦ ?_, hS⟩⟩
   · subst hS
     refine Finset.sum_congr rfl fun r _ ↦ ?_
     have heq : ∀ i, q r i =
-        ∑ α : BoundedDegreeIndex σ d, C ((q r i).coeff α.1) * monomial α.1 1 := fun i ↦ by
+        ∑ α : BoundedDegreeIndex σ d, C ((q r i).coeff α.val) * monomial α.val 1 := fun i ↦ by
       have hsub : (q r i).support ⊆ (Finset.univ : Finset (BoundedDegreeIndex σ d)).map
           ⟨Subtype.val, Subtype.val_injective⟩ := fun s hs ↦
         Finset.mem_map.mpr ⟨⟨s, (MvPolynomial.le_totalDegree hs).trans (hq r i)⟩,
@@ -220,14 +226,14 @@ theorem isMatrixSOS_iff_exists_coeffMatrix [Fintype σ] {d : ℕ}
         _ = ∑ s ∈ (Finset.univ : Finset (BoundedDegreeIndex σ d)).map
               ⟨Subtype.val, Subtype.val_injective⟩, monomial s ((q r i).coeff s) :=
             Finset.sum_subset hsub fun s _ hs ↦ by rw [notMem_support_iff.mp hs, monomial_zero]
-        _ = ∑ α : BoundedDegreeIndex σ d, C ((q r i).coeff α.1) * monomial α.1 1 := by
+        _ = ∑ α : BoundedDegreeIndex σ d, C ((q r i).coeff α.val) * monomial α.val 1 := by
             rw [Finset.sum_map]
             refine Finset.sum_congr rfl fun α _ ↦ by simp [C_mul_monomial]
     exact congrArg₂ Matrix.vecMulVec (funext heq) (funext heq)
   · refine (MvPolynomial.totalDegree_finsetSum Finset.univ _).trans (Finset.sup_le fun α _ ↦ ?_)
     exact (totalDegree_mul _ _).trans <| by
       rw [totalDegree_C, zero_add]
-      exact (totalDegree_monomial_le α.1 1).trans α.2
+      exact (totalDegree_monomial_le α.val 1).trans α.property
 
 /-- If `G` evaluates to a positive semidefinite matrix at `x` and `S` is matrix SOS, then
 `eval x (matrixFrobInner S G) ≥ 0`. -/
@@ -284,25 +290,25 @@ theorem totalDegree_entry_le_two_mul_matrixHalfDegree [Fintype m]
 @[expose] noncomputable def matrixLocalizingMatrix (d : ℕ) (G : Matrix m m (MvPolynomial σ ℝ))
     (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ) :
     Matrix (BoundedDegreeIndex σ d × m) (BoundedDegreeIndex σ d × m) ℝ :=
-  Matrix.of fun p q ↦ L (G p.2 q.2 * monomial (p.1.1 + q.1.1) 1)
+  Matrix.of fun p q ↦ L (G p.2 q.2 * monomial (p.1.val + q.1.val) 1)
 
 /-- Explicit definitional formula for `Optimization.SumOfSquares.matrixLocalizingMatrix`. -/
 theorem matrixLocalizingMatrix_def (d : ℕ) (G : Matrix m m (MvPolynomial σ ℝ))
     (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ) :
     matrixLocalizingMatrix d G L =
-      Matrix.of fun p q ↦ L (G p.2 q.2 * monomial (p.1.1 + q.1.1) 1) := rfl
+      Matrix.of fun p q ↦ L (G p.2 q.2 * monomial (p.1.val + q.1.val) 1) := rfl
 
 @[simp, grind =] lemma matrixLocalizingMatrix_apply (d : ℕ)
     (G : Matrix m m (MvPolynomial σ ℝ)) (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ)
     (p q : BoundedDegreeIndex σ d × m) :
-    matrixLocalizingMatrix d G L p q = L (G p.2 q.2 * monomial (p.1.1 + q.1.1) 1) := rfl
+    matrixLocalizingMatrix d G L p q = L (G p.2 q.2 * monomial (p.1.val + q.1.val) 1) := rfl
 
 /-- The matrix localizing matrix of a symmetric polynomial matrix `G` is symmetric. -/
 theorem matrixLocalizingMatrix_isSymm (d : ℕ) {G : Matrix m m (MvPolynomial σ ℝ)}
     (hG : G.IsSymm) (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ) :
     (matrixLocalizingMatrix d G L).IsSymm := by
   ext p q
-  simp only [Matrix.transpose_apply, matrixLocalizingMatrix_apply, add_comm q.1.1 p.1.1]
+  simp only [Matrix.transpose_apply, matrixLocalizingMatrix_apply, add_comm q.1.val p.1.val]
   have hij : G q.2 p.2 = G p.2 q.2 := congrFun (congrFun hG p.2) q.2
   rw [hij]
 
@@ -317,22 +323,22 @@ theorem dotProduct_matrixLocalizingMatrix_mulVec [Fintype σ] [Fintype m] (d : �
     (G : Matrix m m (MvPolynomial σ ℝ)) (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ)
     (c : BoundedDegreeIndex σ d × m → ℝ) :
     let q : m → MvPolynomial σ ℝ :=
-      fun i ↦ ∑ α : BoundedDegreeIndex σ d, C (c (α, i)) * monomial α.1 1
+      fun i ↦ ∑ α : BoundedDegreeIndex σ d, C (c (α, i)) * monomial α.val 1
     dotProduct c ((matrixLocalizingMatrix d G L).mulVec c) =
       L (matrixFrobInner (Matrix.vecMulVec q q) G) := by
   intro q
   rw [matrixFrobInner_vecMulVec_left]
   have hlhs : dotProduct c ((matrixLocalizingMatrix d G L).mulVec c) =
       ∑ i : m, ∑ j : m, ∑ α : BoundedDegreeIndex σ d, ∑ β : BoundedDegreeIndex σ d,
-        c (α, i) * c (β, j) * L (G i j * monomial (α.1 + β.1) 1) := by
+        c (α, i) * c (β, j) * L (G i j * monomial (α.val + β.val) 1) := by
     simp only [dotProduct, Matrix.mulVec, Fintype.sum_prod_type, matrixLocalizingMatrix_apply,
       Finset.mul_sum]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     have hswap : ∑ α : BoundedDegreeIndex σ d, ∑ β : BoundedDegreeIndex σ d, ∑ j : m,
-          c (α, i) * (L (G i j * monomial (α.1 + β.1) 1) * c (β, j)) =
+          c (α, i) * (L (G i j * monomial (α.val + β.val) 1) * c (β, j)) =
         ∑ α : BoundedDegreeIndex σ d, ∑ j : m, ∑ β : BoundedDegreeIndex σ d,
-          c (α, i) * c (β, j) * L (G i j * monomial (α.1 + β.1) 1) := by
+          c (α, i) * c (β, j) * L (G i j * monomial (α.val + β.val) 1) := by
       refine Finset.sum_congr rfl fun α _ ↦ ?_
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun β _ ↦ ?_
@@ -340,7 +346,7 @@ theorem dotProduct_matrixLocalizingMatrix_mulVec [Fintype σ] [Fintype m] (d : �
     rw [hswap, Finset.sum_comm]
   have hrhs : L (dotProduct q (G.mulVec q)) =
       ∑ i : m, ∑ j : m, ∑ α : BoundedDegreeIndex σ d, ∑ β : BoundedDegreeIndex σ d,
-        c (α, i) * c (β, j) * L (G i j * monomial (α.1 + β.1) 1) := by
+        c (α, i) * c (β, j) * L (G i j * monomial (α.val + β.val) 1) := by
     simp only [dotProduct, Matrix.mulVec, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [Finset.mul_sum, map_sum]
@@ -350,11 +356,11 @@ theorem dotProduct_matrixLocalizingMatrix_mulVec [Fintype σ] [Fintype m] (d : �
     refine Finset.sum_congr rfl fun α _ ↦ ?_
     rw [Finset.mul_sum, Finset.mul_sum, map_sum]
     refine Finset.sum_congr rfl fun β _ ↦ ?_
-    have hterm : C (c (α, i)) * monomial α.1 (1 : ℝ) *
-        (G i j * (C (c (β, j)) * monomial β.1 1)) =
-        (c (α, i) * c (β, j)) • (G i j * monomial (α.1 + β.1) 1) := by
-      rw [smul_eq_C_mul, map_mul, show monomial (α.1 + β.1) (1 : ℝ) =
-        monomial α.1 1 * monomial β.1 1 by rw [monomial_mul_monomial, one_mul]]
+    have hterm : C (c (α, i)) * monomial α.val (1 : ℝ) *
+        (G i j * (C (c (β, j)) * monomial β.val 1)) =
+        (c (α, i) * c (β, j)) • (G i j * monomial (α.val + β.val) 1) := by
+      rw [smul_eq_C_mul, map_mul, show monomial (α.val + β.val) (1 : ℝ) =
+        monomial α.val 1 * monomial β.val 1 by rw [monomial_mul_monomial, one_mul]]
       ring
     rw [hterm, map_smul, smul_eq_mul]
   exact hlhs.trans hrhs.symm
@@ -384,7 +390,7 @@ theorem posSemidef_matrixLocalizingMatrix_iff [Finite σ] [Fintype m] {d : ℕ}
     refine (MvPolynomial.totalDegree_finsetSum Finset.univ _).trans (Finset.sup_le fun α _ ↦ ?_)
     exact (totalDegree_mul _ _).trans <| by
       rw [totalDegree_C, zero_add]
-      exact (totalDegree_monomial_le α.1 1).trans α.2
+      exact (totalDegree_monomial_le α.val 1).trans α.property
 
 end MatrixLocalizing
 
@@ -637,7 +643,7 @@ theorem isMatrixMomentFeasible_eval [Finite σ] [Fintype m] (r : ℕ)
   have hHerm : (matrixLocalizingMatrix (r - matrixHalfDegree G) G L).IsHermitian := by
     rw [Matrix.isHermitian_iff_isSymm]
     ext p q
-    simp only [Matrix.transpose_apply, matrixLocalizingMatrix_apply, add_comm q.1.1 p.1.1, L,
+    simp only [Matrix.transpose_apply, matrixLocalizingMatrix_apply, add_comm q.1.val p.1.val, L,
       AlgHom.toLinearMap_apply, aeval_eq_eval, map_mul]
     have hsym := congrFun (congrFun hx.isHermitian p.2) q.2
     simp only [Matrix.conjTranspose_apply, star_trivial, Matrix.map_apply] at hsym
@@ -650,7 +656,7 @@ theorem isMatrixMomentFeasible_eval [Finite σ] [Fintype m] (r : ℕ)
   refine (MvPolynomial.totalDegree_finsetSum Finset.univ _).trans (Finset.sup_le fun α _ ↦ ?_)
   exact (totalDegree_mul _ _).trans <| by
     rw [totalDegree_C, zero_add]
-    exact (totalDegree_monomial_le α.1 1).trans α.2
+    exact (totalDegree_monomial_le α.val 1).trans α.property
 
 /-- Truncation monotonicity: any feasible moment functional of order `r₂` restricts to a feasible
 moment functional of any lower order `r₁ ≤ r₂`. -/

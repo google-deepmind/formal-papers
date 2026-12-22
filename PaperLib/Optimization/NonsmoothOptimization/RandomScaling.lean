@@ -40,6 +40,12 @@ identities on real inner product and Hilbert spaces:
 4. **Uniform line-segment identity** (Cutkosky–Mehta–Orabona, 2023): on a real Hilbert space
    `E`, `f (x + Δ) - f x = ⟪∫ s, g (x + s • Δ) ∂(TauCeti.Probability.uniformMeasure 0 1), Δ⟫_ℝ`
    (`integral_lineSegment_uniformMeasure_eq`).
+
+## References
+
+* Dingzhi Yu, Rui Pan, Yuxing Liu, Difan Zou, Tong Zhang, *StoSignSGD: Unbiased Structural
+  Stochasticity Fixes SignSGD for Training Large Language Models*, arXiv:2604.15416 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -26,6 +26,11 @@ path length `ENNReal.ofReal (t - s)` on every subinterval `[s, t] ⊆ [0, L]`.
 
 * `TauCeti.Manifold.exists_unitSpeed_reparam_isLipFutureCausalCurveOn`
 * `TauCeti.Manifold.exists_unitSpeed_reparam_isLipPiecewiseCausalCurveOn`
+
+## References
+
+* Annegret Burtscher, Leonardo García-Heveling, *Global Hyperbolicity through the Eyes of the
+  Null Distance*, arXiv:2209.15610 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -259,7 +264,7 @@ private theorem aestronglyMeasurable_norm_curveVelocity_Icc [I.Boundaryless]
     (fun t₀ ht₀ ↦ Icc a b ∩ Metric.ball t₀ (r t₀ ht₀))
     (fun t₀ ht₀ ↦ inter_mem_nhdsWithin _ (Metric.ball_mem_nhds t₀ (hr t₀ ht₀)))
   rw [Measure.restrict_congr_set Ioo_ae_eq_Icc.symm]
-  have hcov : Ioo a b = ⋃ p : F, Ioo a b ∩ Metric.ball p.1.1 (r p.1.1 p.1.2) := by
+  have hcov : Ioo a b = ⋃ p : F, Ioo a b ∩ Metric.ball p.val.val (r p.val.val p.val.property) := by
     ext t; constructor
     · intro ht
       obtain ⟨p, hpF, htp⟩ := mem_iUnion₂.mp (hF (Ioo_subset_Icc_self ht))
@@ -784,7 +789,7 @@ theorem exists_unitSpeed_reparam_isLipPiecewiseCausalCurveOn [T2Space X] [Precon
       · intro ht
         have hmem_fn : ∀ m : ℕ, (hm : m < k + 1) →
             t ∈ Icc (p 0) (p ⟨m + 1, Nat.succ_lt_succ hm⟩) →
-            ∃ i : Fin (k + 1), i.1 ≤ m ∧ t ∈ Icc (p i.castSucc) (p i.succ) := by
+            ∃ i : Fin (k + 1), i.val ≤ m ∧ t ∈ Icc (p i.castSucc) (p i.succ) := by
           intro m
           induction m with
           | zero => intro hm ht0; exact ⟨⟨0, hm⟩, le_rfl, ht0⟩

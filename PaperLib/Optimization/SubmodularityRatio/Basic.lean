@@ -322,7 +322,7 @@ theorem exists_nontrivial_monotone_submodularityRatio_eq_half :
       have hL0 : L = ∅ := Finset.subset_empty.mp hL
       subst hL0
       have hSne : S.Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         intro hS0; subst hS0; exact hne0 (by simp [sqFn])
       have hcard_le : S.card ≤ 2 := le_trans (Finset.card_le_univ S) (by decide)
       have hsum : ∑ x ∈ S, marginalReturn sqFn x ∅ = (S.card : ℝ) := by

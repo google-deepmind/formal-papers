@@ -50,6 +50,11 @@ This module proves the Raikov–Kemperman lower bound for sumsets on the additiv
   `AddCircle.exists_compact_add_cap_one_witness`,
   `AddCircle.exists_empty_add_sharpness_witness`:
   positive tightness and empty-set sharpness witnesses under standard Lean axioms.
+
+## References
+
+* Anup Rao, Amir Yehudayoff, *Anti-concentration in most directions*, arXiv:1811.06510 (2018)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -98,7 +103,7 @@ private lemma measurableSet_circleBin {T : ℝ} [Fact (0 < T)] {p : ℕ} [NeZero
     exact mem_circleBin_iff
   rw [heq]
   exact ((measurableEquivIoc T 0).measurable)
-    (measurable_subtype_coe measurableSet_Ioc)
+    (measurable_subtypeVal measurableSet_Ioc)
 
 private lemma circleBin_disjoint {T : ℝ} [hT : Fact (0 < T)] {p : ℕ} [NeZero p] :
     Pairwise fun k₁ k₂ ↦ Disjoint (circleBin T p k₁) (circleBin T p k₂) := by
@@ -129,7 +134,7 @@ private lemma iUnion_circleBin {T : ℝ} [hT : Fact (0 < T)] {p : ℕ} [NeZero p
   refine ⟨fun _ ↦ trivial, fun _ ↦ ?_⟩
   have hTpos : 0 < T := hT.out
   have hppos : (0 : ℝ) < p := Nat.cast_pos.mpr (NeZero.pos p)
-  have ht := (equivIoc T 0 y).2
+  have ht := (equivIoc T 0 y).property
   have ht1 : 0 < (equivIoc T 0 y : ℝ) := ht.1
   have ht2 : (equivIoc T 0 y : ℝ) ≤ T := by simpa using ht.2
   set t : ℝ := (equivIoc T 0 y : ℝ)
@@ -715,7 +720,7 @@ private lemma haarAddCircle_coe_image_Icc {b : ℝ} (hb0 : 0 ≤ b) (hb1 : b ≤
         exact ⟨(equivIoc 1 0 y : ℝ), hy, coe_equivIoc⟩
     rw [heq]
     exact ((measurableEquivIoc 1 0).measurable)
-      (measurable_subtype_coe measurableSet_Ioc)
+      (measurable_subtypeVal measurableSet_Ioc)
   have hpre : QuotientAddGroup.mk ⁻¹' (((↑) : ℝ → UnitAddCircle) '' Ioc 0 b) ∩ Ioc 0 (0 + 1) =
       Ioc 0 b := by
     ext t
@@ -803,7 +808,7 @@ theorem exists_compact_add_cap_one_witness :
     ext z
     refine ⟨fun _ ↦ trivial, fun _ ↦ ?_⟩
     let t := (equivIoc 1 0 z : ℝ)
-    have ht := (equivIoc 1 0 z).2
+    have ht := (equivIoc 1 0 z).property
     have ht1 : 0 < t := ht.1
     have ht2 : t ≤ 1 := by simpa using ht.2
     let x := min t (2 / 3 : ℝ)

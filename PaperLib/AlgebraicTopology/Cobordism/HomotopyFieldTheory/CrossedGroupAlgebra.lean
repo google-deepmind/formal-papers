@@ -67,6 +67,8 @@ target $K(G, 1)$.
   European Mathematical Society, 2010, DOI `10.4171/086`.
 * Joachim Kock, *Frobenius Algebras and 2D Topological Quantum Field Theories*, Cambridge
   University Press, 2003, DOI `10.1017/cbo9780511615443`.
+* Gabriel Wong, *Edge modes, extended TQFT, and measurement based quantum computation*,
+  arXiv:2312.00605 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -206,11 +208,11 @@ def IsConjGradedAction.sectorConjLinearEquiv {G K L : Type*} [Group G] [CommSemi
     [Semiring L] [Algebra K L] (grade : G → Submodule K L) (act : G →* (L →ₐ[K] L))
     [IsConjGradedAction grade act] (α β : G) :
     grade α ≃ₗ[K] grade (β * α * β⁻¹) where
-  toFun x := ⟨act β x.1, IsConjGradedAction.act_mem α β x.2⟩
-  map_add' x y := Subtype.ext (map_add (act β) x.1 y.1)
-  map_smul' r x := Subtype.ext (map_smul (act β) r x.1)
-  invFun y := ⟨act β⁻¹ y.1, by
-    have hm := IsConjGradedAction.act_mem (act := act) (β * α * β⁻¹) β⁻¹ y.2
+  toFun x := ⟨act β x.val, IsConjGradedAction.act_mem α β x.property⟩
+  map_add' x y := Subtype.ext (map_add (act β) x.val y.val)
+  map_smul' r x := Subtype.ext (map_smul (act β) r x.val)
+  invFun y := ⟨act β⁻¹ y.val, by
+    have hm := IsConjGradedAction.act_mem (act := act) (β * α * β⁻¹) β⁻¹ y.property
     have hgrp : β⁻¹ * (β * α * β⁻¹) * (β⁻¹)⁻¹ = α := by simp [mul_assoc]
     rwa [hgrp] at hm⟩
   left_inv x := Subtype.ext <| by simp [act_mul_apply]
@@ -222,7 +224,7 @@ lemma IsConjGradedAction.sectorConjLinearEquiv_apply {G K L : Type*} [Group G] [
     [Semiring L] [Algebra K L] (grade : G → Submodule K L) (act : G →* (L →ₐ[K] L))
     [IsConjGradedAction grade act] (α β : G) (x : grade α) :
     ((IsConjGradedAction.sectorConjLinearEquiv grade act α β x :
-      grade (β * α * β⁻¹)) : L) = act β x.1 := by rfl
+      grade (β * α * β⁻¹)) : L) = act β x.val := by rfl
 
 /-- Inverse evaluation formula for `IsConjGradedAction.sectorConjLinearEquiv`. -/
 @[simp, grind =]
@@ -231,14 +233,14 @@ lemma IsConjGradedAction.sectorConjLinearEquiv_symm_apply {G K L : Type*} [Group
     (act : G →* (L →ₐ[K] L)) [IsConjGradedAction grade act] (α β : G)
     (y : grade (β * α * β⁻¹)) :
     (((IsConjGradedAction.sectorConjLinearEquiv grade act α β).symm y :
-      grade α) : L) = act β⁻¹ y.1 := by rfl
+      grade α) : L) = act β⁻¹ y.val := by rfl
 
 /-- Defining formula for `IsConjGradedAction.sectorConjLinearEquiv`. -/
 lemma IsConjGradedAction.sectorConjLinearEquiv_def {G K L : Type*} [Group G] [CommSemiring K]
     [Semiring L] [Algebra K L] (grade : G → Submodule K L) (act : G →* (L →ₐ[K] L))
     [IsConjGradedAction grade act] (α β : G) (x : grade α) :
     IsConjGradedAction.sectorConjLinearEquiv grade act α β x =
-      ⟨act β x.1, IsConjGradedAction.act_mem α β x.2⟩ := by rfl
+      ⟨act β x.val, IsConjGradedAction.act_mem α β x.property⟩ := by rfl
 
 /-- Diagonal invariance of a $K$-bilinear form $\eta : L \to_K L \to_K K$ under a monoid
 homomorphism $\varphi : G \to \mathrm{End}_{K\text{-}\mathrm{alg}}(L)$:
@@ -653,13 +655,13 @@ def sectorConjLinearEquiv (C : CrossedGroupAlgebra G K L) (α β : G) :
 /-- Forward evaluation formula for `CrossedGroupAlgebra.sectorConjLinearEquiv`. -/
 @[simp, grind =]
 lemma sectorConjLinearEquiv_apply (C : CrossedGroupAlgebra G K L) (α β : G) (x : C.grade α) :
-    ((C.sectorConjLinearEquiv α β x : C.grade (β * α * β⁻¹)) : L) = C.act β x.1 := by rfl
+    ((C.sectorConjLinearEquiv α β x : C.grade (β * α * β⁻¹)) : L) = C.act β x.val := by rfl
 
 /-- Inverse evaluation formula for `CrossedGroupAlgebra.sectorConjLinearEquiv`. -/
 @[simp, grind =]
 lemma sectorConjLinearEquiv_symm_apply (C : CrossedGroupAlgebra G K L) (α β : G)
     (y : C.grade (β * α * β⁻¹)) :
-    (((C.sectorConjLinearEquiv α β).symm y : C.grade α) : L) = C.act β⁻¹ y.1 := by rfl
+    (((C.sectorConjLinearEquiv α β).symm y : C.grade α) : L) = C.act β⁻¹ y.val := by rfl
 
 /-- Defining formula for `CrossedGroupAlgebra.sectorConjLinearEquiv`. -/
 lemma sectorConjLinearEquiv_def (C : CrossedGroupAlgebra G K L) (α β : G) :
@@ -671,7 +673,7 @@ commutative. -/
 theorem gradeOneSubalgebra_mul_comm (C : CrossedGroupAlgebra G K L)
     (x y : C.gradeOneSubalgebra) : x * y = y * x :=
   Subtype.ext (IsTwistedCommutative.mul_comm_of_self C.act 1
-    (C.mem_gradeOneSubalgebra_iff.mp x.2) (C.mem_gradeOneSubalgebra_iff.mp y.2))
+    (C.mem_gradeOneSubalgebra_iff.mp x.property) (C.mem_gradeOneSubalgebra_iff.mp y.property))
 
 /-- Commutative ring structure on the neutral-sector $K$-subalgebra $L_1$ of a crossed
 $G$-algebra $C$. -/

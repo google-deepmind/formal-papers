@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Analysis.BanachLocalTheory.AsymptoticConvexity
+public import PaperLib.Analysis.SequenceSpace.JamesTree.Basic
 public import PaperLib.Analysis.SequenceSpace.JamesTreeAmbient
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 
@@ -8,8 +9,8 @@ import PaperLib.Analysis.SequenceSpace.JamesTreeDual
 import PaperLib.Analysis.SequenceSpace.JamesTreeGluing
 import PaperLib.Analysis.SequenceSpace.JamesTreeProjections
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.LinearAlgebra.Dimension.Finite
+import TauCeti.Analysis.Normed.Module.Dual.Separable
 
 /-!
 # James's Dyadic Tree Space and Asymptotic Uniform Convexity of its Dual
@@ -17,9 +18,11 @@ import Mathlib.LinearAlgebra.Dimension.Finite
 This module specializes `PaperLib.Analysis.SequenceSpace.JamesTreeAmbient` to the dyadic
 alphabet `Bool` (`SequenceSpace.JamesTreeSpace`, `JT`), proves its separability, infinite
 dimensionality, non-separable dual, and non-reflexivity, establishes the `ℓ₂` and `ℓ₁`
-examples for dual asymptotic uniform convexity, and proves Girardi's theorem
+examples for dual asymptotic uniform convexity, proves Girardi's theorem
 (`SequenceSpace.isAUC_strongDual_jamesTreeSpace`) together with its asymptotic midpoint uniform
-convexity consequence (`SequenceSpace.isAMUC_strongDual_jamesTreeSpace`).
+convexity consequence (`SequenceSpace.isAMUC_strongDual_jamesTreeSpace`), and transports these
+branch-functional, non-reflexivity, and dual convexity theorems onto the canonical carrier
+`PaperLib.JamesTree` via `PaperLib.SequenceSpace.treeSpaceBoolEquivJamesTree`.
 
 ## Main definitions
 
@@ -28,6 +31,8 @@ convexity consequence (`SequenceSpace.isAMUC_strongDual_jamesTreeSpace`).
   `SequenceSpace.JamesTreeSpace`, `SequenceSpace.jtBasisVec`, `SequenceSpace.jtBranchFunctional`:
   dyadic specialization of the ambient tree space, James's dyadic tree space `JT`, node basis
   vectors, and branch functionals.
+- `PaperLib.JamesTree.branchFunctional`: continuous branch functionals on the canonical carrier
+  `PaperLib.JamesTree`.
 
 ## Main results
 
@@ -40,6 +45,13 @@ convexity consequence (`SequenceSpace.isAMUC_strongDual_jamesTreeSpace`).
   `SequenceSpace.isAUC_strongDual_jamesTreeSpace`,
   `SequenceSpace.isAMUC_strongDual_jamesTreeSpace`: `ℓ₂` example, `ℓ₁` counterexample,
   Girardi's theorem, and its `AMUC` consequence.
+- `PaperLib.JamesTree.tendsto_branchFunctional`, `PaperLib.JamesTree.branchFunctional_basisVec`,
+  `PaperLib.JamesTree.norm_branchFunctional`, `PaperLib.JamesTree.one_le_norm_sub_branchFunctional`,
+  `PaperLib.JamesTree.separableSpace`, `PaperLib.JamesTree.not_finiteDimensional`,
+  `PaperLib.JamesTree.not_separableSpace_strongDual`,
+  `PaperLib.JamesTree.not_surjective_inclusionInDoubleDual`,
+  `PaperLib.JamesTree.isAUC_strongDual`, `PaperLib.JamesTree.isAMUC_strongDual`: canonical
+  `PaperLib.JamesTree` counterparts transported via `treeSpaceBoolEquivJamesTree`.
 
 ## References
 
@@ -49,6 +61,8 @@ convexity consequence (`SequenceSpace.isAMUC_strongDual_jamesTreeSpace`).
   whose duals are non-separable*, Studia Math. 54 (1975), 81–105.
 * M. Girardi, *The dual of the James tree space is asymptotically uniformly convex*,
   Studia Math. 147 (2001), no. 2, 119–130.
+* Yoël Perreau, *On the embeddability of countably branching bundle graphs into dual spaces*,
+  arXiv:2104.10494 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,14 +117,14 @@ abbrev MemJTAmbient (x : List Bool → ℝ) : Prop := MemTreeAmbient x
 theorem memJTAmbient_def : MemJTAmbient = fun x : List Bool → ℝ ↦
     BddAbove (Set.range fun F : {F : Finset (Finset (List Bool)) //
       (∀ S ∈ F, IsDyadicSegment S) ∧ (F : Set (Finset (List Bool))).PairwiseDisjoint id} ↦
-      jtSegmentSqSum F.1 x) :=
+      jtSegmentSqSum F.val x) :=
   memTreeAmbient_def
 
 /-- Definitional characterization of `SequenceSpace.MemJTAmbient`. -/
 theorem memJTAmbient_iff {x : List Bool → ℝ} : MemJTAmbient x ↔
     BddAbove (Set.range fun F : {F : Finset (Finset (List Bool)) //
       (∀ S ∈ F, IsDyadicSegment S) ∧ (F : Set (Finset (List Bool))).PairwiseDisjoint id} ↦
-      jtSegmentSqSum F.1 x) :=
+      jtSegmentSqSum F.val x) :=
   memTreeAmbient_iff
 
 /-- Ambient dyadic James tree supremum norm over pairwise-disjoint families of dyadic segments. -/
@@ -120,14 +134,14 @@ abbrev jtAmbientNorm (x : List Bool → ℝ) : ℝ := treeAmbientNorm x
 theorem jtAmbientNorm_def : jtAmbientNorm = fun x : List Bool → ℝ ↦
     ⨆ F : {F : Finset (Finset (List Bool)) //
       (∀ S ∈ F, IsDyadicSegment S) ∧ (F : Set (Finset (List Bool))).PairwiseDisjoint id},
-      jtSegmentSqSum F.1 x :=
+      jtSegmentSqSum F.val x :=
   treeAmbientNorm_def
 
 /-- Evaluation formula for `SequenceSpace.jtAmbientNorm`. -/
 theorem jtAmbientNorm_apply (x : List Bool → ℝ) : jtAmbientNorm x =
     ⨆ F : {F : Finset (Finset (List Bool)) //
       (∀ S ∈ F, IsDyadicSegment S) ∧ (F : Set (Finset (List Bool))).PairwiseDisjoint id},
-      jtSegmentSqSum F.1 x :=
+      jtSegmentSqSum F.val x :=
   treeAmbientNorm_apply x
 
 /-- Ambient Banach space of functions on `List Bool` with finite James tree supremum norm. -/
@@ -255,57 +269,13 @@ theorem not_separableSpace_strongDual_jamesTreeSpace :
   have : Countable D := hD_cnt.to_subtype
   exact hnot_cnt (Function.Injective.countable hinj)
 
-private lemma separableSpace_of_separableSpace_strongDual {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [SeparableSpace (StrongDual ℝ E)] : SeparableSpace E := by
-  obtain ⟨D, hD_cnt, hD_dense⟩ := exists_countable_dense (StrongDual ℝ E)
-  have hpick : ∀ φ : StrongDual ℝ E, ∃ x : E, ‖x‖ ≤ 1 ∧ (1 / 2 : ℝ) * ‖φ‖ ≤ |φ x| := fun φ ↦ by
-    by_cases hφ : φ = 0
-    · exact ⟨0, by simp, by simp [hφ]⟩
-    · have hpos : 0 < ‖φ‖ := norm_pos_iff.mpr hφ
-      have hnot_le : ¬ ‖φ‖ ≤ (1 / 2 : ℝ) * ‖φ‖ := by linarith
-      rw [ContinuousLinearMap.opNorm_le_iff (by positivity)] at hnot_le
-      push Not at hnot_le; obtain ⟨x, hx⟩ := hnot_le
-      have hx_pos : 0 < ‖x‖ := norm_pos_iff.mpr fun h0 ↦ by simp [h0] at hx
-      refine ⟨‖x‖⁻¹ • x, by rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hx_pos.ne'], ?_⟩
-      rw [map_smul, smul_eq_mul, abs_mul, abs_of_pos (inv_pos.mpr hx_pos), ← Real.norm_eq_abs]
-      rw [mul_comm] at hx; exact (le_inv_mul_iff₀ hx_pos).mpr hx.le
-  choose pick hpick_norm hpick_val using hpick
-  let M : Submodule ℝ E := Submodule.span ℝ (pick '' D)
-  have hM_dense : Dense (M : Set E) := by
-    rw [dense_iff_closure_eq]; by_contra hne
-    obtain ⟨x₀, _, hx₀⟩ := Set.exists_of_ssubset (Set.ssubset_univ_iff.mpr hne)
-    obtain ⟨ψ, u, hψ_lt, hψ_gt⟩ := geometric_hahn_banach_point_closed
-      M.topologicalClosure.convex M.isClosed_topologicalClosure hx₀
-    have hψ_zero : ∀ y ∈ M.topologicalClosure, ψ y = 0 := fun y hy ↦ by
-      by_contra hne0
-      have hsmul := hψ_gt (((u - 1) / ψ y) • y) (M.topologicalClosure.smul_mem _ hy)
-      rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hne0] at hsmul; linarith
-    have hψ_pos : 0 < ‖ψ‖ := norm_pos_iff.mpr fun h0 ↦ by
-      have h0_mem := hψ_gt 0 M.topologicalClosure.zero_mem; simp [h0] at h0_mem hψ_lt; linarith
-    obtain ⟨φ, hφ_ball, hφ_mem⟩ := hD_dense.inter_open_nonempty (Metric.ball ψ (‖ψ‖ / 3))
-      Metric.isOpen_ball (Metric.nonempty_ball.mpr (by positivity))
-    have hdist : ‖φ - ψ‖ < ‖ψ‖ / 3 := by simpa [dist_eq_norm] using Metric.mem_ball.mp hφ_ball
-    have hφ_norm : (2 / 3 : ℝ) * ‖ψ‖ < ‖φ‖ := by
-      have htri := norm_sub_norm_le ψ φ; rw [norm_sub_rev] at htri; linarith
-    have hψ_pick : ψ (pick φ) = 0 :=
-      hψ_zero (pick φ) (Submodule.le_topologicalClosure M (Submodule.subset_span ⟨φ, hφ_mem, rfl⟩))
-    have hval_le : |φ (pick φ)| ≤ ‖φ - ψ‖ := by
-      calc |φ (pick φ)| = |(φ - ψ) (pick φ)| := by simp [hψ_pick]
-        _ ≤ ‖φ - ψ‖ * ‖pick φ‖ := ContinuousLinearMap.le_opNorm (φ - ψ) (pick φ)
-        _ ≤ ‖φ - ψ‖ * 1 := mul_le_mul_of_nonneg_left (hpick_norm φ) (norm_nonneg _)
-        _ = ‖φ - ψ‖ := mul_one _
-    linarith [hpick_val φ]
-  obtain ⟨S, hS_cnt, hS_sub⟩ := (hD_cnt.image pick).isSeparable.span (R := ℝ)
-  exact ⟨⟨S, hS_cnt, fun x ↦ by
-    simpa [closure_closure] using closure_mono hS_sub (hM_dense.closure_eq.symm ▸ trivial)⟩⟩
-
 /-- James's dyadic tree space `JamesTreeSpace` is non-reflexive. -/
 theorem not_surjective_inclusionInDoubleDual_jamesTreeSpace :
     ¬ Function.Surjective (NormedSpace.inclusionInDoubleDual ℝ JamesTreeSpace) := fun hsurj ↦ by
   have : SeparableSpace (StrongDual ℝ (StrongDual ℝ JamesTreeSpace)) :=
     hsurj.denseRange.separableSpace (NormedSpace.inclusionInDoubleDual ℝ JamesTreeSpace).continuous
   exact not_separableSpace_strongDual_jamesTreeSpace
-    (separableSpace_of_separableSpace_strongDual (E := StrongDual ℝ JamesTreeSpace))
+    (TauCeti.separableSpace_of_separableSpace_strongDual ℝ (StrongDual ℝ JamesTreeSpace))
 
 /-! ### Section 3: `ℓ₂` and `ℓ₁` Examples for Dual Asymptotic Uniform Convexity -/
 
@@ -325,64 +295,69 @@ theorem not_isAUC_strongDual_lp_one :
   have heStar_norm (n : ℕ) : ‖eStar n‖ = 1 := le_antisymm
     (ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by
       rw [one_mul]; exact lp.norm_apply_le_norm (by norm_num) x n)
-    (by simpa [heStar_apply, lp.norm_single (by norm_num : (0 : ℝ≥0∞) < 1)] using
-      ContinuousLinearMap.le_opNorm (eStar n) (lp.single 1 n (1 : ℝ)))
+    (by
+      have h := ContinuousLinearMap.le_opNorm (eStar n) (lp.single 1 n (1 : ℝ))
+      rw [heStar_apply, lp.single_apply_self, lp.norm_single (by norm_num : (0 : ℝ≥0∞) < 1),
+        norm_one, mul_one] at h
+      exact h)
   obtain ⟨δ, hδ_pos, hx⟩ := AsymptoticConvexity.isAUC_iff.mp hauc 1 zero_lt_one
   obtain ⟨Y, hY, hy⟩ := hx (eStar 0) (heStar_norm 0)
   have : FiniteDimensional ℝ (StrongDual ℝ E ⧸ Y) :=
     ((AsymptoticConvexity.mem_cofSubspaces_iff ℝ (StrongDual ℝ E)).mp hY).2
   let d : ℕ := Module.finrank ℝ (StrongDual ℝ E ⧸ Y)
-  let q : Fin (d + 1) → (StrongDual ℝ E ⧸ Y) := fun k ↦ Submodule.Quotient.mk (eStar (k.1 + 1))
+  let q : Fin (d + 1) → (StrongDual ℝ E ⧸ Y) :=
+    fun k ↦ Submodule.Quotient.mk (eStar (k.val + 1))
   have hnot_li : ¬ LinearIndependent ℝ q := fun hli ↦ by
     have hcard := hli.fintype_card_le_finrank; simp only [Fintype.card_fin, d] at hcard; omega
   obtain ⟨g, hsum_q, k₀, hk₀⟩ := Fintype.not_linearIndependent_iff.mp hnot_li
-  let z₀ : StrongDual ℝ E := ∑ k : Fin (d + 1), g k • eStar (k.1 + 1)
+  let z₀ : StrongDual ℝ E := ∑ k : Fin (d + 1), g k • eStar (k.val + 1)
   have hz₀_mem : z₀ ∈ Y := by
     dsimp only [z₀]; rw [← Submodule.Quotient.mk_eq_zero, ← Submodule.mkQ_apply, map_sum]
     simp_rw [map_smul, Submodule.mkQ_apply]; exact hsum_q
-  have hz₀_single (k : Fin (d + 1)) : z₀ (lp.single 1 (k.1 + 1) 1) = g k := by
+  have hz₀_single (k : Fin (d + 1)) : z₀ (lp.single 1 (k.val + 1) 1) = g k := by
     dsimp only [z₀]; rw [sum_apply, Finset.sum_eq_single k]
     · rw [smul_apply, heStar_apply, lp.single_apply_self, smul_eq_mul, mul_one]
     · intro j _ hne; rw [smul_apply, heStar_apply, lp.single_apply_ne, smul_eq_mul, mul_zero]
       exact fun heq ↦ hne (Fin.ext (by omega))
     · exact fun hk_mem ↦ absurd (Finset.mem_univ k) hk_mem
   have hz₀_norm_pos : 0 < ‖z₀‖ := norm_pos_iff.mpr fun hzero ↦ hk₀ <| by
-    have hval := congrArg (fun f : StrongDual ℝ E ↦ f (lp.single 1 (k₀.1 + 1) 1)) hzero
+    have hval := congrArg (fun f : StrongDual ℝ E ↦ f (lp.single 1 (k₀.val + 1) 1)) hzero
     rwa [hz₀_single k₀, zero_apply] at hval
   let zStar : StrongDual ℝ E := ‖z₀‖⁻¹ • z₀
   have hzStar_norm : ‖zStar‖ = 1 := by
     rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hz₀_norm_pos.le),
       inv_mul_cancel₀ hz₀_norm_pos.ne']
   have hcoeff_le (k : Fin (d + 1)) : |‖z₀‖⁻¹ * g k| ≤ 1 := by
-    have hle_op := ContinuousLinearMap.le_opNorm z₀ (lp.single 1 (k.1 + 1) 1)
+    have hle_op := ContinuousLinearMap.le_opNorm z₀ (lp.single 1 (k.val + 1) 1)
     rw [lp.norm_single (by norm_num), norm_one, mul_one, hz₀_single k, Real.norm_eq_abs] at hle_op
     rw [abs_mul, abs_of_pos (inv_pos.mpr hz₀_norm_pos)]
     exact (mul_le_mul_of_nonneg_left hle_op (inv_nonneg.mpr hz₀_norm_pos.le)).trans_eq
       (inv_mul_cancel₀ hz₀_norm_pos.ne')
   have hpos1 : ‖eStar 0 + zStar‖ ≤ 1 := ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by
     rw [one_mul, add_apply, smul_apply, heStar_apply, Real.norm_eq_abs, smul_eq_mul]
-    have hsum_z₀ : z₀ x = ∑ k : Fin (d + 1), g k * x (k.1 + 1) := by
+    have hsum_z₀ : z₀ x = ∑ k : Fin (d + 1), g k * x (k.val + 1) := by
       dsimp only [z₀]; rw [sum_apply]
       exact Finset.sum_congr rfl fun k _ ↦ by rw [smul_apply, heStar_apply, smul_eq_mul]
     rw [hsum_z₀]
-    have hterm_le : |x 0 + ‖z₀‖⁻¹ * ∑ k : Fin (d + 1), g k * x (k.1 + 1)| ≤
-        |x 0| + ∑ k : Fin (d + 1), |x (k.1 + 1)| := by
-      calc |x 0 + ‖z₀‖⁻¹ * ∑ k : Fin (d + 1), g k * x (k.1 + 1)|
-          ≤ |x 0| + |‖z₀‖⁻¹ * ∑ k : Fin (d + 1), g k * x (k.1 + 1)| := abs_add_le _ _
-        _ = |x 0| + |∑ k : Fin (d + 1), (‖z₀‖⁻¹ * g k) * x (k.1 + 1)| := by
+    have hterm_le : |x 0 + ‖z₀‖⁻¹ * ∑ k : Fin (d + 1), g k * x (k.val + 1)| ≤
+        |x 0| + ∑ k : Fin (d + 1), |x (k.val + 1)| := by
+      calc |x 0 + ‖z₀‖⁻¹ * ∑ k : Fin (d + 1), g k * x (k.val + 1)|
+          ≤ |x 0| + |‖z₀‖⁻¹ * ∑ k : Fin (d + 1), g k * x (k.val + 1)| := abs_add_le _ _
+        _ = |x 0| + |∑ k : Fin (d + 1), (‖z₀‖⁻¹ * g k) * x (k.val + 1)| := by
             rw [Finset.mul_sum]; congr 2; exact Finset.sum_congr rfl fun _ _ ↦ by ring
-        _ ≤ |x 0| + ∑ k : Fin (d + 1), |(‖z₀‖⁻¹ * g k) * x (k.1 + 1)| := by
+        _ ≤ |x 0| + ∑ k : Fin (d + 1), |(‖z₀‖⁻¹ * g k) * x (k.val + 1)| := by
             gcongr; exact Finset.abs_sum_le_sum_abs _ _
-        _ ≤ |x 0| + ∑ k : Fin (d + 1), |x (k.1 + 1)| := add_le_add le_rfl
+        _ ≤ |x 0| + ∑ k : Fin (d + 1), |x (k.val + 1)| := add_le_add le_rfl
             (Finset.sum_le_sum fun k _ ↦ by
               rw [abs_mul]; exact mul_le_of_le_one_left (abs_nonneg _) (hcoeff_le k))
-    let S : Finset ℕ := insert 0 ((Finset.univ : Finset (Fin (d + 1))).image fun k ↦ k.1 + 1)
-    have hS_sum : ∑ n ∈ S, ‖x n‖ = |x 0| + ∑ k : Fin (d + 1), |x (k.1 + 1)| := by
+    let S : Finset ℕ :=
+      insert 0 ((Finset.univ : Finset (Fin (d + 1))).image fun k ↦ k.val + 1)
+    have hS_sum : ∑ n ∈ S, ‖x n‖ = |x 0| + ∑ k : Fin (d + 1), |x (k.val + 1)| := by
       dsimp only [S]; rw [Finset.sum_insert (by simp), Finset.sum_image]
       · simp [Real.norm_eq_abs]
       · exact fun _ _ _ _ hab ↦ Fin.ext (by omega)
     have hsumm1 : Summable fun n : ℕ ↦ ‖x n‖ ^ (1 : ℝ≥0∞).toReal :=
-      (memℓp_gen_iff (by norm_num)).mp x.2
+      (memℓp_gen_iff (by norm_num)).mp (lp.memℓp x)
     simp only [ENNReal.toReal_one, Real.rpow_one] at hsumm1
     have hnorm_x : ∑' n : ℕ, ‖x n‖ = ‖x‖ := by
       simpa using (lp.norm_rpow_eq_tsum (by norm_num : (0 : ℝ) < (1 : ℝ≥0∞).toReal) x).symm
@@ -425,9 +400,9 @@ private lemma exists_level_small_branch_eval (F : Finset (ℕ → Bool))
     obtain ⟨M, hM⟩ := ht ε hε
     exact ⟨M, fun m hm ↦ by simpa [Real.dist_eq] using (hM m hm).le⟩
   choose M hM using hex
-  let m : ℕ := max m₀ (F.attach.sup fun γ ↦ M γ.1 γ.2)
+  let m : ℕ := max m₀ (F.attach.sup fun γ ↦ M γ.val γ.property)
   refine ⟨m, le_max_left _ _, fun γ hγ ↦ hM γ hγ m ?_⟩
-  exact (Finset.le_sup (f := fun γ : {x // x ∈ F} ↦ M γ.1 γ.2)
+  exact (Finset.le_sup (f := fun γ : {x // x ∈ F} ↦ M γ.val γ.property)
     (Finset.mem_attach F ⟨γ, hγ⟩)).trans (le_max_right _ _)
 
 /-- **Girardi's Theorem** (M. Girardi, "The dual of the James tree space is asymptotically
@@ -481,8 +456,8 @@ theorem isAUC_strongDual_jamesTreeSpace :
     let Φ : Fin ((jtNodesLt (N + 1)).card + F.card) →
         StrongDual ℝ (StrongDual ℝ JamesTreeSpace) :=
       Fin.addCases
-        (fun i ↦ NormedSpace.inclusionInDoubleDual ℝ JamesTreeSpace (jtBasisVec (eNodes i).1))
-        (fun j ↦ jtBranchEval (eBr j).1)
+        (fun i ↦ NormedSpace.inclusionInDoubleDual ℝ JamesTreeSpace (jtBasisVec (eNodes i).val))
+        (fun j ↦ jtBranchEval (eBr j).val)
     let Y : Submodule ℝ (StrongDual ℝ JamesTreeSpace) :=
       AsymptoticConvexity.kerInterSubspace ℝ (StrongDual ℝ JamesTreeSpace) Φ
     refine ⟨Y, AsymptoticConvexity.kerInterSubspace_mem_cofSubspaces ℝ _ Φ, fun ⟨g, hgY⟩ hg ↦ ?_⟩
@@ -656,5 +631,147 @@ theorem isAMUC_strongDual_jamesTreeSpace :
   AsymptoticConvexity.isAUC_to_isAMUC isAUC_strongDual_jamesTreeSpace
 
 end SequenceSpace
+
+/-! ### Section 5: Canonical `PaperLib.JamesTree` Counterparts -/
+
+namespace PaperLib.JamesTree
+
+open PaperLib.SequenceSpace
+
+private def dualEquiv :
+    StrongDual ℝ PaperLib.JamesTree ≃ₗᵢ[ℝ] StrongDual ℝ (TreeSpace Bool) :=
+  LinearIsometryEquiv.ofBounds
+    { toFun := fun φ ↦
+        φ.comp treeSpaceBoolEquivJamesTree.toContinuousLinearEquiv.toContinuousLinearMap
+      invFun := fun ψ ↦
+        ψ.comp treeSpaceBoolEquivJamesTree.symm.toContinuousLinearEquiv.toContinuousLinearMap
+      map_add' := fun φ₁ φ₂ ↦ by ext x; simp
+      map_smul' := fun c φ ↦ by ext x; simp
+      left_inv := fun φ ↦ by ext x; simp
+      right_inv := fun ψ ↦ by ext x; simp }
+    (fun φ ↦ ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun x ↦ by
+      simpa using (ContinuousLinearMap.le_opNorm φ (treeSpaceBoolEquivJamesTree x)))
+    (fun ψ ↦ ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun x ↦ by
+      simpa using (ContinuousLinearMap.le_opNorm ψ (treeSpaceBoolEquivJamesTree.symm x)))
+
+private lemma dualEquiv_apply (φ : StrongDual ℝ PaperLib.JamesTree) (x : TreeSpace Bool) :
+    dualEquiv φ x = φ (treeSpaceBoolEquivJamesTree x) := rfl
+
+private lemma isAUC_of_linearIsometryEquiv {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (e : E ≃ₗᵢ[ℝ] F)
+    (hF : AsymptoticConvexity.IsAUC ℝ F) : AsymptoticConvexity.IsAUC ℝ E := by
+  rw [AsymptoticConvexity.isAUC_iff] at hF ⊢
+  intro t ht
+  obtain ⟨δ, hδ, h⟩ := hF t ht
+  refine ⟨δ, hδ, fun x hx ↦ ?_⟩
+  obtain ⟨Y, hY_cof, hY⟩ := h (e x) (by simpa using hx)
+  have hY_pair := (AsymptoticConvexity.mem_cofSubspaces_iff ℝ F).mp hY_cof
+  have : FiniteDimensional ℝ (F ⧸ Y) := hY_pair.2
+  let Y' : Submodule ℝ E := Y.comap e.toLinearEquiv.toLinearMap
+  have hY'_mem : Y' ∈ AsymptoticConvexity.cofSubspaces ℝ E := by
+    refine (AsymptoticConvexity.mem_cofSubspaces_iff ℝ E).mpr
+      ⟨hY_pair.1.preimage e.continuous, ?_⟩
+    have hmap : Y'.map e.toLinearEquiv.toLinearMap = Y := by
+      ext z
+      simp only [Y', Submodule.mem_map, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
+        LinearIsometryEquiv.coe_toLinearEquiv]
+      constructor
+      · rintro ⟨w, hw, rfl⟩; exact hw
+      · intro hz
+        refine ⟨e.symm z, ?_, e.apply_symm_apply z⟩
+        simpa using hz
+    let q : (E ⧸ Y') ≃ₗ[ℝ] (F ⧸ Y) := Submodule.Quotient.equiv Y' Y e.toLinearEquiv hmap
+    exact LinearEquiv.finiteDimensional q.symm
+  refine ⟨Y', hY'_mem, fun y hy ↦ ?_⟩
+  have he_y : e (y : E) ∈ Y := y.property
+  have he_norm : ‖(⟨e (y : E), he_y⟩ : Y).val‖ = 1 := by simpa using hy
+  have hbound := hY ⟨e (y : E), he_y⟩ he_norm
+  simpa [← e.norm_map, map_add, map_smul] using hbound
+
+/-- Continuous linear **branch functional** on `PaperLib.JamesTree` along `γ : ℕ → Bool`. -/
+@[expose] def branchFunctional (γ : ℕ → Bool) : StrongDual ℝ PaperLib.JamesTree :=
+  (treeBranchFunctional γ).comp
+    treeSpaceBoolEquivJamesTree.symm.toContinuousLinearEquiv.toContinuousLinearMap
+
+/-- Evaluation formula for `PaperLib.JamesTree.branchFunctional`. -/
+theorem branchFunctional_apply (γ : ℕ → Bool) (x : PaperLib.JamesTree) :
+    branchFunctional γ x = treeBranchFunctional γ (treeSpaceBoolEquivJamesTree.symm x) :=
+  rfl
+
+/-- Partial sums along the branch `γ` converge to `PaperLib.JamesTree.branchFunctional γ x`. -/
+theorem tendsto_branchFunctional (γ : ℕ → Bool) (x : PaperLib.JamesTree) :
+    Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.range N, x ⟨List.ofFn fun i : Fin n ↦ γ i⟩)
+      atTop (𝓝 (branchFunctional γ x)) := by
+  have h := tendsto_treeBranchFunctional γ (treeSpaceBoolEquivJamesTree.symm x)
+  simpa [branchFunctional_apply] using h
+
+/-- Action of `PaperLib.JamesTree.branchFunctional γ` on a node basis vector `basisVec u`. -/
+@[simp] theorem branchFunctional_basisVec (γ : ℕ → Bool) (u : PaperLib.DyadicTree) :
+    branchFunctional γ (basisVec u) =
+      if u.toList = List.ofFn (fun i : Fin u.toList.length ↦ γ i) then 1 else 0 := by
+  rw [branchFunctional_apply, treeSpaceBoolEquivJamesTree_symm_basisVec]
+  exact treeBranchFunctional_treeBasisVec γ u.toList
+
+/-- Every branch functional `PaperLib.JamesTree.branchFunctional γ` has operator norm `1`. -/
+@[simp] theorem norm_branchFunctional (γ : ℕ → Bool) : ‖branchFunctional γ‖ = 1 := by
+  have h : dualEquiv (branchFunctional γ) = treeBranchFunctional γ := by
+    ext x; simp [dualEquiv_apply, branchFunctional_apply]
+  calc ‖branchFunctional γ‖
+      = ‖dualEquiv (branchFunctional γ)‖ := (dualEquiv.norm_map _).symm
+    _ = ‖treeBranchFunctional γ‖ := by rw [h]
+    _ = 1 := norm_treeBranchFunctional γ
+
+/-- Distinct infinite branches induce branch functionals on `PaperLib.JamesTree` at norm
+distance at least `1`. -/
+theorem one_le_norm_sub_branchFunctional {γ₁ γ₂ : ℕ → Bool} (h : γ₁ ≠ γ₂) :
+    1 ≤ ‖branchFunctional γ₁ - branchFunctional γ₂‖ := by
+  have h1 : dualEquiv (branchFunctional γ₁ - branchFunctional γ₂) =
+      treeBranchFunctional γ₁ - treeBranchFunctional γ₂ := by
+    ext x; simp [dualEquiv_apply, branchFunctional_apply]
+  calc (1 : ℝ) ≤ ‖treeBranchFunctional γ₁ - treeBranchFunctional γ₂‖ :=
+        one_le_norm_sub_treeBranchFunctional h
+    _ = ‖dualEquiv (branchFunctional γ₁ - branchFunctional γ₂)‖ := by rw [h1]
+    _ = ‖branchFunctional γ₁ - branchFunctional γ₂‖ := dualEquiv.norm_map _
+
+/-- The canonical James tree space `PaperLib.JamesTree` is separable. -/
+theorem separableSpace : SeparableSpace PaperLib.JamesTree :=
+  haveI : SeparableSpace (TreeSpace Bool) := SequenceSpace.separableSpace_jamesTreeSpace
+  treeSpaceBoolEquivJamesTree.surjective.denseRange.separableSpace
+    treeSpaceBoolEquivJamesTree.continuous
+
+instance instSeparableSpace : SeparableSpace PaperLib.JamesTree := separableSpace
+
+/-- The canonical James tree space `PaperLib.JamesTree` is infinite-dimensional over `ℝ`. -/
+theorem not_finiteDimensional : ¬ FiniteDimensional ℝ PaperLib.JamesTree := fun _ ↦
+  SequenceSpace.not_finiteDimensional_jamesTreeSpace
+    (LinearEquiv.finiteDimensional treeSpaceBoolEquivJamesTree.toLinearEquiv.symm)
+
+/-- The continuous dual `StrongDual ℝ PaperLib.JamesTree` is non-separable. -/
+theorem not_separableSpace_strongDual : ¬ SeparableSpace (StrongDual ℝ PaperLib.JamesTree) :=
+  fun _ ↦ SequenceSpace.not_separableSpace_strongDual_jamesTreeSpace
+    (dualEquiv.surjective.denseRange.separableSpace dualEquiv.continuous)
+
+/-- The canonical James tree space `PaperLib.JamesTree` is non-reflexive. -/
+theorem not_surjective_inclusionInDoubleDual :
+    ¬ Function.Surjective (NormedSpace.inclusionInDoubleDual ℝ PaperLib.JamesTree) :=
+  fun hsurj ↦ by
+    have : SeparableSpace (StrongDual ℝ (StrongDual ℝ PaperLib.JamesTree)) :=
+      hsurj.denseRange.separableSpace
+        (NormedSpace.inclusionInDoubleDual ℝ PaperLib.JamesTree).continuous
+    exact not_separableSpace_strongDual
+      (TauCeti.separableSpace_of_separableSpace_strongDual ℝ
+        (StrongDual ℝ PaperLib.JamesTree))
+
+/-- Girardi's theorem on `PaperLib.JamesTree`: `StrongDual ℝ PaperLib.JamesTree` is
+asymptotically uniformly convex (`AsymptoticConvexity.IsAUC`). -/
+theorem isAUC_strongDual : AsymptoticConvexity.IsAUC ℝ (StrongDual ℝ PaperLib.JamesTree) :=
+  isAUC_of_linearIsometryEquiv dualEquiv SequenceSpace.isAUC_strongDual_jamesTreeSpace
+
+/-- The continuous dual `StrongDual ℝ PaperLib.JamesTree` is asymptotically midpoint uniformly
+convex (`AsymptoticConvexity.IsAMUC`). -/
+theorem isAMUC_strongDual : AsymptoticConvexity.IsAMUC ℝ (StrongDual ℝ PaperLib.JamesTree) :=
+  AsymptoticConvexity.isAUC_to_isAMUC isAUC_strongDual
+
+end PaperLib.JamesTree
 
 end

@@ -53,6 +53,11 @@ Waerden theorem** via **Walters' (2000) elementary combinatorial color-focusing 
   dropping finiteness of the color palette fails for `p(X) = X` on `ℕ`.
 - `Combinatorics.exists_mono_square_shift_nat`: explicit concrete two-color square-shift witness
   `c a = c (a + d ^ 2)` with `a ≤ 3` and `1 ≤ d ≤ 2`.
+
+## References
+
+* Ryan Alweiss, *Monochromatic Sums and Products over $\mathbb{Q}$*, arXiv:2307.08901 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -379,7 +384,7 @@ private lemma finite_intBox (ℓ R : ℕ) :
     Finite {u : Fin ℓ → ℤ // ∀ j, |u j| ≤ (R : ℤ)} := by
   let f : {u : Fin ℓ → ℤ // ∀ j, |u j| ≤ (R : ℤ)} →
       (Fin ℓ → Finset.Icc (-(R : ℤ)) (R : ℤ)) :=
-    fun u j ↦ ⟨u.1 j, Finset.mem_Icc.mpr (abs_le.mp (u.2 j))⟩
+    fun u j ↦ ⟨u.val j, Finset.mem_Icc.mpr (abs_le.mp (u.property j))⟩
   refine Finite.of_injective f ?_
   intro u v huv
   ext j
@@ -482,10 +487,10 @@ private lemma color_focusing_induction.{u} {ℓ : ℕ}
             Finset.univ.sup (fun j ↦ ((q j).eval z).natAbs)) hy_mem)
       simpa [Int.natCast_natAbs] using Int.ofNat_le.mpr hle
     refine ⟨B_G + B_t + Q_max, K_t + K_G, by omega, fun c ↦ ?_⟩
-    let C : (Fin ℓ → ℤ) → (Box → κ) := fun x u ↦ c (x + u.1)
+    let C : (Fin ℓ → ℤ) → (Box → κ) := fun x u ↦ c (x + u.val)
     obtain ⟨b, y, colC, hb, hy1, hy2, hCb, hCg⟩ := hG_ramsey C
     have hShiftEq : ∀ p ∈ F, ∀ z ∈ S_t, ∀ u : Box,
-        c (b + evalTuple (shiftSub q p z) y + u.1) = c (b + u.1) := by
+        c (b + evalTuple (shiftSub q p z) y + u.val) = c (b + u.val) := by
       intro p hp z hz u
       by_cases h0 : shiftSub q p z = 0
       · have hev : evalTuple (shiftSub q p z) y = 0 := by funext j; simp [evalTuple, h0]
@@ -807,15 +812,15 @@ theorem exists_mono_square_shift_nat (c : ℕ → Fin 2) :
       · by_cases h34 : c 3 = c 4
         · exact ⟨3, 1, c 3, by omega, le_rfl, by omega, rfl, h34.symm⟩
         · have h04 : c 0 = c 4 := by
-            have h0 := (c 0).2
-            have h1 := (c 1).2
-            have h2 := (c 2).2
-            have h3 := (c 3).2
-            have h4 := (c 4).2
-            have hn01 : (c 0).1 ≠ (c 1).1 := fun h ↦ h01 (Fin.ext h)
-            have hn12 : (c 1).1 ≠ (c 2).1 := fun h ↦ h12 (Fin.ext h)
-            have hn23 : (c 2).1 ≠ (c 3).1 := fun h ↦ h23 (Fin.ext h)
-            have hn34 : (c 3).1 ≠ (c 4).1 := fun h ↦ h34 (Fin.ext h)
+            have h0 := (c 0).isLt
+            have h1 := (c 1).isLt
+            have h2 := (c 2).isLt
+            have h3 := (c 3).isLt
+            have h4 := (c 4).isLt
+            have hn01 : (c 0).val ≠ (c 1).val := fun h ↦ h01 (Fin.ext h)
+            have hn12 : (c 1).val ≠ (c 2).val := fun h ↦ h12 (Fin.ext h)
+            have hn23 : (c 2).val ≠ (c 3).val := fun h ↦ h23 (Fin.ext h)
+            have hn34 : (c 3).val ≠ (c 4).val := fun h ↦ h34 (Fin.ext h)
             exact Fin.ext (by omega)
           exact ⟨0, 2, c 0, by omega, by omega, le_rfl, rfl, h04.symm⟩
 

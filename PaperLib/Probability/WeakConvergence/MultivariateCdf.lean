@@ -79,6 +79,11 @@ distribution:
   `ProbabilityTheory.exists_atomless_continuousAt_multivariateCdf_frontier_upperOrthant_eq_one`:
   `d`-dimensional upper-orthant non-complementarity, Dirac weak-limit boundary counterexamples, and
   planar atomless sharpness witness.
+
+## References
+
+* Benjamin Smith, *A Self-Contained Proof of the Portmanteau Theorem*, arXiv:2609.09689 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -962,7 +967,7 @@ theorem nonempty_compl_lowerOrthant_union_upperOrthant {d : ℕ} (hd : 2 ≤ d)
     (x : EuclideanSpace ℝ (Fin d)) :
     ((lowerOrthant x ∪ upperOrthant x)ᶜ).Nonempty := by
   rw [compl_lowerOrthant_union_upperOrthant]
-  refine ⟨WithLp.toLp 2 fun k : Fin d ↦ if k.1 = 0 then x k + 1 else x k,
+  refine ⟨WithLp.toLp 2 fun k : Fin d ↦ if k.val = 0 then x k + 1 else x k,
     ⟨⟨0, by omega⟩, by simp⟩, ⟨⟨1, by omega⟩, by simp⟩⟩
 
 /-- **Failure of upper-orthant complementarity and single-point convergence transfer (`2 ≤ d`).**
@@ -973,7 +978,7 @@ of `multivariateCdf μ` with `μ (frontier (upperOrthant 0)) = 0`, every `μ_n` 
 `(μ_n n).real (upperOrthant 0) → μ.real (upperOrthant 0)` even though `multivariateCdf (μ_n n) 0`
 fails to converge to `multivariateCdf μ 0`. -/
 theorem upperOrthant_noncomplement_dirac_discrepancy {d : ℕ} (hd : 2 ≤ d) :
-    let p : EuclideanSpace ℝ (Fin d) := WithLp.toLp 2 fun i ↦ if i.1 = 0 then 1 else -1
+    let p : EuclideanSpace ℝ (Fin d) := WithLp.toLp 2 fun i ↦ if i.val = 0 then 1 else -1
     let q : EuclideanSpace ℝ (Fin d) := WithLp.toLp 2 fun _ ↦ -1
     let μ_n : ℕ → Measure (EuclideanSpace ℝ (Fin d)) := fun _ ↦ Measure.dirac p
     let μ : Measure (EuclideanSpace ℝ (Fin d)) := Measure.dirac q
@@ -1027,9 +1032,9 @@ weakly to `μ`, the origin `0` is a continuity point of `multivariateCdf μ` wit
 `(μs n : Measure _).real (upperOrthant 0) = 1` fails to converge to
 `(μ : Measure _).real (upperOrthant 0) = 0`. -/
 theorem upperOrthant_positive_frontier_weak_limit_discrepancy {d : ℕ} (hd : 2 ≤ d) :
-    let z : EuclideanSpace ℝ (Fin d) := WithLp.toLp 2 fun i ↦ if i.1 = 0 then 0 else 1
+    let z : EuclideanSpace ℝ (Fin d) := WithLp.toLp 2 fun i ↦ if i.val = 0 then 0 else 1
     let z_n : ℕ → EuclideanSpace ℝ (Fin d) :=
-      fun n ↦ WithLp.toLp 2 fun i ↦ if i.1 = 0 then ((n : ℝ) + 1)⁻¹ else 1
+      fun n ↦ WithLp.toLp 2 fun i ↦ if i.val = 0 then ((n : ℝ) + 1)⁻¹ else 1
     let μs : ℕ → ProbabilityMeasure (EuclideanSpace ℝ (Fin d)) :=
       fun n ↦ (Measure.dirac (z_n n)).toProbabilityMeasure
     let μ : ProbabilityMeasure (EuclideanSpace ℝ (Fin d)) :=
@@ -1050,13 +1055,13 @@ theorem upperOrthant_positive_frontier_weak_limit_discrepancy {d : ℕ} (hd : 2 
   let i₁ : Fin d := ⟨1, by omega⟩
   have hz_tendsto : Tendsto z_n atTop (𝓝 z) := by
     refine tendsto_toLp_of_forall fun i ↦ ?_
-    by_cases hi : i.1 = 0
-    · have hfn : (fun n : ℕ ↦ (if i.1 = 0 then ((n : ℝ) + 1)⁻¹ else 1)) =
+    by_cases hi : i.val = 0
+    · have hfn : (fun n : ℕ ↦ (if i.val = 0 then ((n : ℝ) + 1)⁻¹ else 1)) =
           fun n : ℕ ↦ 1 / ((n : ℝ) + 1) := by ext n; simp [hi, one_div]
       have hval : z i = 0 := by simp [z, hi]
       rw [hfn, hval]
       exact tendsto_one_div_add_atTop_nhds_zero_nat
-    · have hfn : (fun n : ℕ ↦ (if i.1 = 0 then ((n : ℝ) + 1)⁻¹ else 1)) = fun _ ↦ (1 : ℝ) := by
+    · have hfn : (fun n : ℕ ↦ (if i.val = 0 then ((n : ℝ) + 1)⁻¹ else 1)) = fun _ ↦ (1 : ℝ) := by
         ext n; simp [hi]
       have hval : z i = 1 := by simp [z, hi]
       rw [hfn, hval]
@@ -1074,9 +1079,9 @@ theorem upperOrthant_positive_frontier_weak_limit_discrepancy {d : ℕ} (hd : 2 
   have hz_fr_upp : z ∈ frontier (upperOrthant 0) := by
     rw [frontier_upperOrthant]
     refine ⟨fun i ↦ ?_, hz_not_upp⟩
-    by_cases hi : i.1 = 0 <;> simp [z, hi]
+    by_cases hi : i.val = 0 <;> simp [z, hi]
   have hzn_upp (n : ℕ) : z_n n ∈ upperOrthant 0 := fun i ↦ by
-    by_cases hi : i.1 = 0
+    by_cases hi : i.val = 0
     · simp only [PiLp.zero_apply, z_n, hi, ↓reduceIte]
       positivity
     · simp [z_n, hi]

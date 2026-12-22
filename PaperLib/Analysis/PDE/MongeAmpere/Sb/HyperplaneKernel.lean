@@ -316,19 +316,19 @@ theorem norm_tangentialProjL_le (E : Type*) [NormedAddCommGroup E] [NormedSpace 
 `WithLp 2 (ℝ × E)`. -/
 def normalHessianForm (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] :
     WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E) →L[ℝ] ℝ :=
-  (ContinuousLinearMap.smulRightL ℝ (WithLp 2 (ℝ × E)) (WithLp 2 (ℝ × E) →L[ℝ] ℝ)
+  (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (WithLp 2 (ℝ × E)) (WithLp 2 (ℝ × E) →L[ℝ] ℝ)
     (normalProjL E)) (normalProjL E)
 
 theorem normalHessianForm_def (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] :
     normalHessianForm E =
-      (ContinuousLinearMap.smulRightL ℝ (WithLp 2 (ℝ × E)) (WithLp 2 (ℝ × E) →L[ℝ] ℝ)
+      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (WithLp 2 (ℝ × E)) (WithLp 2 (ℝ × E) →L[ℝ] ℝ)
         (normalProjL E)) (normalProjL E) := rfl
 
 @[simp]
 theorem normalHessianForm_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (p q : WithLp 2 (ℝ × E)) :
     normalHessianForm E p q = (WithLp.ofLp p).1 * (WithLp.ofLp q).1 := by
-  simp [normalHessianForm, smul_eq_mul]
+  simp [normalHessianForm]
 
 theorem norm_normalHessianForm_le (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] :
     ‖normalHessianForm E‖ ≤ 1 := by

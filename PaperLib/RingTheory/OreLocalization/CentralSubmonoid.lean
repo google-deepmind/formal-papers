@@ -137,11 +137,12 @@ lemma IsCentralSubmonoid.mem_subringCenter {S : Submonoid R} (hS : IsCentralSubm
 
 /-- Every central multiplicative submonoid of a ring $R$ satisfies `SatisfiesLeftOre`. -/
 theorem IsCentralSubmonoid.satisfiesLeftOre {S : Submonoid R} (hS : IsCentralSubmonoid S) :
-    SatisfiesLeftOre S := satisfiesLeftOre_iff.mpr fun r s ↦ ⟨r, s, hS.mul_comm s.2 r⟩
+    SatisfiesLeftOre S := satisfiesLeftOre_iff.mpr fun r s ↦ ⟨r, s, hS.mul_comm s.property r⟩
 
 /-- Every central multiplicative submonoid of a ring $R$ satisfies `SatisfiesRightOre`. -/
 theorem IsCentralSubmonoid.satisfiesRightOre {S : Submonoid R} (hS : IsCentralSubmonoid S) :
-    SatisfiesRightOre S := satisfiesRightOre_iff.mpr fun r s ↦ ⟨r, s, (hS.mul_comm s.2 r).symm⟩
+    SatisfiesRightOre S :=
+        satisfiesRightOre_iff.mpr fun r s ↦ ⟨r, s, (hS.mul_comm s.property r).symm⟩
 
 end CentralSubmonoidRing
 
@@ -209,7 +210,7 @@ theorem numeratorRingHom_mem_center {c : R} (hc : c ∈ Subring.center R) :
 /-- For a central submonoid $S \subseteq R$, every $\iota(s)$ ($s \in S$) lies in $Z(S^{-1}R)$. -/
 theorem numeratorRingHom_coe_mem_center (hS : IsCentralSubmonoid S) (s : S) :
     numeratorRingHom (S := S) (s : R) ∈ Subring.center (OreLocalization S R) :=
-  numeratorRingHom_mem_center (hS.mem_subringCenter s.2)
+  numeratorRingHom_mem_center (hS.mem_subringCenter s.property)
 
 /-- For a central submonoid $S \subseteq R$, $\iota(s)$ commutes with every element of $S^{-1}R$. -/
 theorem numeratorRingHom_coe_mul_comm (hS : IsCentralSubmonoid S) (s : S)
@@ -227,8 +228,9 @@ theorem one_oreDiv_mem_center (hS : IsCentralSubmonoid S) (s : S) :
     ((1 : R) /ₒ s) ∈ Subring.center (OreLocalization S R) := by
   rw [Subring.mem_center_iff]
   refine OreLocalization.ind fun r t ↦ ?_
-  have hst : t * s = s * t := Subtype.ext (hS.mul_comm s.2 (t : R)).symm
-  rw [OreLocalization.one_div_mul, oreDiv_mul_char r 1 t s r s (hS.mul_comm s.2 r), mul_one, hst]
+  have hst : t * s = s * t := Subtype.ext (hS.mul_comm s.property (t : R)).symm
+  rw [OreLocalization.one_div_mul, oreDiv_mul_char r 1 t s r s
+      (hS.mul_comm s.property r), mul_one, hst]
 
 /-- Over a central submonoid $S \subseteq R$, $r /_{\mathrm{o}} s = \iota(r) \iota(s)^{-1}$. -/
 theorem oreDiv_eq_numeratorRingHom_mul_inv (hS : IsCentralSubmonoid S) (r : R) (s : S) :
@@ -276,7 +278,7 @@ theorem mem_center_of_numeratorRingHom_mul_eq (hS : IsCentralSubmonoid S)
       = (numeratorRingHom (S := S) x * numeratorRingHom (S := S) (s : R)) * q := by
           rw [map_mul, ← hsq, ← mul_assoc]
     _ = numeratorRingHom (S := S) (s : R) * (numeratorRingHom (S := S) x * q) := by
-          rw [← map_mul, ← hS.mul_comm s.2 x, map_mul, mul_assoc]
+          rw [← map_mul, ← hS.mul_comm s.property x, map_mul, mul_assoc]
     _ = (numeratorRingHom (S := S) (s : R) * q) * numeratorRingHom (S := S) x := by
           rw [Subring.mem_center_iff.mp hq (numeratorRingHom (S := S) x), ← mul_assoc]
     _ = numeratorRingHom (S := S) (r * x) := by rw [hsq, ← map_mul]
@@ -520,7 +522,7 @@ private lemma add_mem_range_mapDomain_nat_iff {τ σ : Type*} {i : τ → σ} (h
     exact fun h0 ↦ hs (Nat.eq_zero_of_add_eq_zero_right h0)
   · rw [Finset.mem_coe, Finsupp.mem_support_iff] at hs ⊢
     exact fun h0 ↦ hs (Nat.eq_zero_of_add_eq_zero_left h0)
-  · rw [Finset.mem_coe, Finsupp.mem_support_iff, Finsupp.add_apply] at hs
+  · rw [Finset.mem_coe, Finsupp.mem_support_iff, add_apply] at hs
     by_cases h1 : m₁ s = 0
     · rw [h1, zero_add] at hs
       exact h₂ (Finset.mem_coe.mpr (Finsupp.mem_support_iff.mpr hs))

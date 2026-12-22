@@ -17,7 +17,11 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Calculus.GraphFlattening
+import TauCeti.Analysis.Calculus.GraphFlattening.Basic
+import TauCeti.Analysis.Calculus.GraphFlattening.Direction
+import TauCeti.Analysis.Calculus.GraphFlattening.Extension
+import TauCeti.Analysis.Calculus.GraphFlattening.Mollification
+import TauCeti.Analysis.Calculus.GraphFlattening.Volume
 
 /-!
 # One-Dimensional `L²` Hardy Inequality and Lipschitz Graph Gluing

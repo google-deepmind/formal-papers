@@ -9,10 +9,9 @@ public import TauCeti.LinearAlgebra.RootSystem.FiniteType.SimpleGraph
 
 import PaperLib.LinearAlgebra.Matrix.CofactorCriticalGroup
 import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeD.SimpleRoots
 import TauCeti.LinearAlgebra.Matrix.Cartan.Classical
-import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.Star
+import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.Recognition
 
 /-!
 # Dynkin and Affine Dynkin Classification of Finite Loopless Multigraphs
@@ -20,7 +19,9 @@ import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.Star
 Classification of finite connected loopless multigraphs whose Cartan matrix `2I - A` is positive
 definite or singular positive semidefinite, directly on a symmetric, zero-diagonal, nonnegative
 integer matrix `A : Matrix V V ℤ`, reusing `TauCeti`'s finite-type classification
-(`SimpleGraph.posDef_graphCartanMatrix_iff`), star classification, and `AffineDynkinType`.
+(`SimpleGraph.posDef_graphCartanMatrix_iff`), affine recognition theorem
+(`SimpleGraph.Connected.posSemidef_and_det_eq_zero_iff_existsUnique_affineDynkinType_iso`), and
+`AffineDynkinType`.
 
 ## Main declarations
 
@@ -35,9 +36,7 @@ integer matrix `A : Matrix V V ℤ`, reusing `TauCeti`'s finite-type classificat
   `SimpleGraph.exists_iso_of_copy_of_posSemidef`, `SimpleGraph.posDef_submatrix_of_posSemidef`,
   `SimpleGraph.exists_iso_of_copy_affineDynkinType`.
 * Classification: `SimpleGraph.posDef_graphCartanMatrix_int_iff`, `Matrix.posDef_cartanOfAdj_iff`,
-  `Matrix.posDef_map_cartanOfAdj_real_iff`,
-  `SimpleGraph.posSemidef_and_not_posDef_graphCartanMatrix_iff`,
-  `Matrix.posSemidef_and_not_posDef_cartanOfAdj_iff`,
+  `Matrix.posDef_map_cartanOfAdj_real_iff`, `Matrix.posSemidef_and_not_posDef_cartanOfAdj_iff`,
   `Matrix.posSemidef_real_and_not_posDef_cartanOfAdj_iff`,
   `Matrix.posSemidef_and_det_eq_zero_cartanOfAdj_iff`, `Matrix.posSemidef_cartanOfAdj_iff`.
 * Exact determinants: `TauCeti.DynkinType.det_cartanMatrix_pos_of_isSimplyLaced`,
@@ -425,278 +424,6 @@ end Matrix
 
 /-! ## Section 5: Singular positive semidefinite (affine Dynkin) classification -/
 
-namespace SimpleGraph
-section AffineClassificationHelpers
-
-private theorem copy_affineD4_of_four_le_degree {V : Type*} [Fintype V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] {c : V} (hc : 4 ≤ G.degree c) : (AffineDynkinType.D 4).graph ⊑ G := by
-  have hcard : 4 ≤ (G.neighborFinset c).card := by rwa [card_neighborFinset_eq_degree]
-  let emb : Fin 4 ↪ G.neighborFinset c :=
-    (Fin.castLEEmb hcard).trans (G.neighborFinset c).equivFin.symm.toEmbedding
-  let nb (i : Fin 4) : V := (emb i).1
-  have hnb_inj : Function.Injective nb := fun _ _ h ↦ emb.injective (Subtype.ext h)
-  have hnb_adj (i : Fin 4) : G.Adj c (nb i) := (G.mem_neighborFinset c _).mp (emb i).2
-  let φ : Fin (AffineDynkinType.D 4).nodes → V
-    | ⟨0, _⟩ => nb 0 | ⟨1, _⟩ => c | ⟨2, _⟩ => nb 1
-    | ⟨3, _⟩ => nb 2 | ⟨4, _⟩ => nb 3
-  have hφ_adj {i j : Fin 5} (hij : (AffineDynkinType.D 4).graph.Adj i j) :
-      G.Adj (φ i) (φ j) := by
-    rw [AffineDynkinType.graph_D_adj (by decide : 4 ≤ 4)] at hij
-    fin_cases i <;> fin_cases j <;> simp only [φ] at hij ⊢ <;>
-      first | exact (hnb_adj _).symm | exact hnb_adj _ | (exfalso; omega)
-  exact ⟨⟨⟨φ, hφ_adj⟩, fun i j h ↦ by
-    fin_cases i <;> fin_cases j <;> simp only [φ] at h ⊢ <;> first
-      | exact absurd h (hnb_adj _).ne.symm | exact absurd h.symm (hnb_adj _).ne.symm
-      | exact absurd (hnb_inj h) (by decide)⟩⟩
-
-private def dForkVert {V : Type*} {G : SimpleGraph V} {u v : V} (q : G.Walk u v)
-    (leftV rightV : Fin 2 → V) (i : Fin (q.length + 5)) : V :=
-  if i.val = 0 then leftV 0 else if i.val ≤ q.length + 1 then q.getVert (i.val - 1)
-  else if i.val = q.length + 2 then rightV 0 else if i.val = q.length + 3 then leftV 1
-  else rightV 1
-
-private theorem dForkVert_injective {V : Type*} {G : SimpleGraph V} {u v : V} {q : G.Walk u v}
-    (hq : q.IsPath) {leftV rightV : Fin 2 → V} (hleft_inj : Function.Injective leftV)
-    (hright_inj : Function.Injective rightV) (hleft_out : ∀ i, leftV i ∉ q.support)
-    (hright_out : ∀ i, rightV i ∉ q.support) (hlr_ne : ∀ i j, leftV i ≠ rightV j) :
-    Function.Injective (dForkVert q leftV rightV) := by
-  intro i j hij
-  have hi := i.isLt; have hj := j.isLt
-  simp only [dForkVert] at hij; split_ifs at hij
-  all_goals first
-    | exact Fin.ext (by omega)
-    | exact absurd (hij ▸ q.getVert_mem_support _) (hleft_out _)
-    | exact absurd (hij ▸ q.getVert_mem_support _) (hright_out _)
-    | exact absurd hij (hlr_ne _ _) | exact absurd hij.symm (hlr_ne _ _)
-    | exact absurd (hleft_inj hij) (by decide) | exact absurd (hright_inj hij) (by decide)
-    | (have := hq.getVert_injOn (x₁ := i.val - 1) (x₂ := j.val - 1)
-         (by simp only [Set.mem_ofPred_eq]; omega) (by simp only [Set.mem_ofPred_eq]; omega) hij
-       exact Fin.ext (by omega))
-
-private theorem copy_affineD_of_path {V : Type*} [Fintype V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] (hAcyc : G.IsAcyclic) {u v : V} (huv : u ≠ v)
-    (q : G.Walk u v) (hq : q.IsPath) (hu : G.degree u = 3) (hv : G.degree v = 3) :
-    (AffineDynkinType.D (q.length + 4)).graph ⊑ G := by
-  classical
-  have hqnil : ¬ q.Nil := Walk.not_nil_of_ne huv
-  let leftE : Fin 2 ≃ ((G.neighborFinset u).erase q.snd) := (Finset.equivFinOfCardEq (by
-    simp [Finset.card_erase_of_mem ((G.mem_neighborFinset u _).mpr (q.adj_snd hqnil)), hu])).symm
-  let rightE : Fin 2 ≃ ((G.neighborFinset v).erase q.penultimate) := (Finset.equivFinOfCardEq (by
-    simp [Finset.card_erase_of_mem ((G.mem_neighborFinset v _).mpr (q.adj_penultimate hqnil).symm),
-      hv])).symm
-  let leftV (i : Fin 2) : V := (leftE i).1; let rightV (i : Fin 2) : V := (rightE i).1
-  have hleft_adj (i : Fin 2) : G.Adj u (leftV i) :=
-    (G.mem_neighborFinset u _).mp (Finset.mem_of_mem_erase (leftE i).2)
-  have hright_adj (i : Fin 2) : G.Adj v (rightV i) :=
-    (G.mem_neighborFinset v _).mp (Finset.mem_of_mem_erase (rightE i).2)
-  have hleft_out (i : Fin 2) : leftV i ∉ q.support := fun hm ↦
-    (Finset.mem_erase.mp (leftE i).2).1 (hAcyc.eq_snd_of_adj_start hq (hleft_adj i) hm)
-  have hright_out (i : Fin 2) : rightV i ∉ q.support := fun hm ↦
-    (Finset.mem_erase.mp (rightE i).2).1 (hAcyc.eq_penultimate_of_adj_end hq (hright_adj i) hm)
-  have hstep {a b : Fin (q.length + 5)}
-      (hab : (a.val + 1 = b.val ∧ b.val ≤ q.length + 2) ∨
-        (a.val = 1 ∧ b.val = q.length + 3) ∨ (a.val = q.length + 1 ∧ b.val = q.length + 4)) :
-      G.Adj (dForkVert q leftV rightV a) (dForkVert q leftV rightV b) := by
-    rcases hab with ⟨hs, hble⟩ | ⟨ha1, hb1⟩ | ⟨ha2, hb2⟩
-    · by_cases ha0 : a.val = 0
-      · simpa [dForkVert, ha0, show b.val = 1 by omega, q.getVert_zero] using (hleft_adj 0).symm
-      · by_cases hbL : b.val ≤ q.length + 1
-        · simpa [dForkVert, ha0, show a.val ≤ q.length + 1 by omega,
-            show b.val ≠ 0 by omega, hbL, show b.val - 1 = (a.val - 1) + 1 by omega] using
-            q.adj_getVert_succ (by omega)
-        · simpa [dForkVert, show a.val = q.length + 1 by omega, show b.val = q.length + 2 by omega,
-            q.getVert_length] using hright_adj 0
-    · simpa [dForkVert, ha1, hb1, q.getVert_zero] using hleft_adj 1
-    · simpa [dForkVert, ha2, hb2, q.getVert_length] using hright_adj 1
-  have hφ_adj {i j : Fin (q.length + 5)}
-      (hij : (AffineDynkinType.D (q.length + 4)).graph.Adj i j) :
-      G.Adj (dForkVert q leftV rightV i) (dForkVert q leftV rightV j) := by
-    rw [AffineDynkinType.graph_D_adj (by omega : 4 ≤ q.length + 4)] at hij
-    rcases hij with h | h | h | h | h | h
-    · exact hstep (.inl ⟨h.1, by omega⟩)
-    · exact (hstep (.inl ⟨h.1, by omega⟩)).symm
-    · exact hstep (.inr (.inl ⟨h.1, by omega⟩))
-    · exact (hstep (.inr (.inl ⟨h.1, by omega⟩))).symm
-    · exact hstep (.inr (.inr ⟨by omega, h.2⟩))
-    · exact (hstep (.inr (.inr ⟨by omega, h.2⟩))).symm
-  exact ⟨⟨⟨dForkVert q leftV rightV, hφ_adj⟩,
-    dForkVert_injective hq (fun _ _ h ↦ leftE.injective (Subtype.ext h))
-      (fun _ _ h ↦ rightE.injective (Subtype.ext h)) hleft_out hright_out
-      (fun i j ↦ hAcyc.ne_of_adj_start_of_adj_end huv hq (hleft_adj i) (hleft_out i)
-        (hright_adj j))⟩⟩
-
-private theorem copy_star_of_le {ℓ₁ ℓ₂ : Fin 3 → ℕ} (hle : ∀ i, ℓ₁ i ≤ ℓ₂ i) :
-    diagramGraph (starCartanMatrix ℓ₁) ⊑ diagramGraph (starCartanMatrix ℓ₂) := by
-  let f : StarIndex ℓ₁ → StarIndex ℓ₂
-    | none => none | some ⟨i, s⟩ => some ⟨i, Fin.castLE (hle i) s⟩
-  have hf_inj : Function.Injective f := fun v w h ↦ by
-    rcases v with _ | ⟨i, s⟩ <;> rcases w with _ | ⟨j, t⟩
-    · rfl
-    · simp [f] at h
-    · simp [f] at h
-    · simp only [f, Option.some.injEq, Sigma.mk.inj_iff] at h; rcases h with ⟨rfl, ht⟩
-      exact congrArg some (Sigma.ext rfl (heq_of_eq (Fin.ext (by
-        simpa using congrArg (fun x : Fin (ℓ₂ i) ↦ (x : ℕ)) (eq_of_heq ht)))))
-  have hEntry (v w : StarIndex ℓ₁) :
-      starCartanMatrix ℓ₂ (f v) (f w) = starCartanMatrix ℓ₁ v w := by
-    rcases v with _ | ⟨i, s⟩ <;> rcases w with _ | ⟨j, t⟩ <;>
-      simp [f, starCartanMatrix_none_some, starCartanMatrix_some_none, starCartanMatrix_some_some]
-  exact ⟨⟨⟨f, fun {v w} h ↦ by
-    rw [diagramGraph_adj] at h ⊢
-    exact ⟨hf_inj.ne h.1, hEntry v w ▸ h.2.1, hEntry w v ▸ h.2.2⟩⟩, hf_inj⟩⟩
-
-private theorem posDef_star {ℓ : Fin 3 → ℕ} {t : DynkinType}
-    (hsl : t.IsSimplyLaced) (h : StarHasCartanType ℓ t) : (starCartanMatrix ℓ).PosDef := by
-  obtain ⟨e, he⟩ := (starHasCartanType_iff ℓ t).mp h
-  exact (Matrix.ext he : starCartanMatrix ℓ = t.cartanMatrix.submatrix e e) ▸
-    (TauCeti.Matrix.posDef_map_intCast_iff.mp hsl.posDef_map_intCast_cartanMatrix).submatrix
-      e.injective
-
-private theorem exists_iso_of_star_le {V : Type*} [Finite V] [DecidableEq V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] (hConn : G.Connected) (hpsd : (G.graphCartanMatrix ℝ).PosSemidef)
-    {ℓ ℓ₀ : Fin 3 → ℕ} {t : AffineDynkinType} (ht : t.Valid) (hg : t.IsGraphical)
-    (e : V ≃ StarIndex ℓ)
-    (he : ∀ i j, G.graphCartanMatrix ℤ i j = starCartanMatrix ℓ (e i) (e j))
-    (hle : ∀ i, ℓ₀ i ≤ ℓ i) (hiso : diagramGraph (starCartanMatrix ℓ₀) ≃g t.graph) :
-    Nonempty (G ≃g t.graph) := by
-  obtain ⟨c⟩ := copy_star_of_le hle
-  let g (i : Fin t.nodes) : V := e.symm (c.toHom (hiso.symm i))
-  have hg_inj : Function.Injective g := e.symm.injective.comp (c.injective.comp hiso.symm.injective)
-  refine exists_iso_of_copy_affineDynkinType hConn hpsd ht hg
-    ⟨⟨⟨g, fun {i j} hij ↦ ?_⟩, hg_inj⟩⟩
-  have h2 := c.toHom.map_adj (hiso.symm.map_rel_iff.mpr hij)
-  rw [← diagramGraph_graphCartanMatrix G, diagramGraph_adj]; rw [diagramGraph_adj] at h2
-  exact ⟨hg_inj.ne (t.graph.ne_of_adj hij),
-    by simpa only [g, he, Equiv.apply_symm_apply] using h2.2.1,
-    by simpa only [g, he, Equiv.apply_symm_apply] using h2.2.2⟩
-
-private theorem deg_diag {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) :
-    (diagramGraph (G.graphCartanMatrix ℤ)).degree v = G.degree v := by
-  simp only [← card_neighborFinset_eq_degree]
-  congr 1; ext w; simp only [mem_neighborFinset, diagramGraph_graphCartanMatrix]
-
-private theorem exists_affineE_of_star {V : Type*} [Finite V] [DecidableEq V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] (hConn : G.Connected) (hpsd : (G.graphCartanMatrix ℝ).PosSemidef)
-    (hnpd : ¬ (G.graphCartanMatrix ℤ).PosDef) {ℓ : Fin 3 → ℕ}
-    (hℓpos : ∀ i, ℓ i ≠ 0) (e : V ≃ StarIndex ℓ)
-    (he : ∀ i j, G.graphCartanMatrix ℤ i j = starCartanMatrix ℓ (e i) (e j)) :
-    ∃ t : AffineDynkinType, t.Valid ∧ t.IsGraphical ∧ Nonempty (G ≃g t.graph) := by
-  let σ : Equiv.Perm (Fin 3) := Tuple.sort ℓ
-  set a := ℓ (σ 0); set b := ℓ (σ 1); set c' := ℓ (σ 2)
-  have hcomp : ℓ ∘ σ = ![a, b, c'] := funext fun i ↦ by fin_cases i <;> rfl
-  have ha1 : 1 ≤ a := Nat.pos_of_ne_zero (hℓpos (σ 0))
-  have hab : a ≤ b := Tuple.monotone_sort ℓ (by decide : (0 : Fin 3) ≤ 1)
-  have hbc : b ≤ c' := Tuple.monotone_sort ℓ (by decide : (1 : Fin 3) ≤ 2)
-  let eS : V ≃ StarIndex ![a, b, c'] := e.trans
-    ((starIndexCongrArms (σ : Fin 3 ≃ Fin 3) ℓ).symm.trans (Equiv.cast (by rw [hcomp])))
-  have heS (i j : V) :
-      G.graphCartanMatrix ℤ i j = starCartanMatrix ![a, b, c'] (eS i) (eS j) := by
-    rw [he i j]
-    have h1 := starCartanMatrix_comp_apply (σ : Fin 3 ≃ Fin 3) ℓ
-      ((starIndexCongrArms (σ : Fin 3 ≃ Fin 3) ℓ).symm (e i))
-      ((starIndexCongrArms (σ : Fin 3 ≃ Fin 3) ℓ).symm (e j))
-    simp only [Equiv.apply_symm_apply] at h1; rw [← h1]
-    have hcast : ∀ {m₁ m₂ : Fin 3 → ℕ} (hm : m₁ = m₂) (u v : StarIndex m₁),
-        starCartanMatrix m₁ u v = starCartanMatrix m₂
-          (Equiv.cast (congrArg StarIndex hm) u) (Equiv.cast (congrArg StarIndex hm) v) := by
-      rintro _ _ rfl _ _; rfl
-    exact hcast hcomp _ _
-  have hnotPD : ¬ (starCartanMatrix ![a, b, c']).PosDef := fun hpdS ↦
-    hnpd ((Matrix.ext heS : G.graphCartanMatrix ℤ =
-      (starCartanMatrix ![a, b, c']).submatrix eS eS) ▸ hpdS.submatrix eS.injective)
-  have go {ℓ₀ : Fin 3 → ℕ} {t : AffineDynkinType} (ht : t.Valid) (hg : t.IsGraphical)
-      (hle : ∀ i, ℓ₀ i ≤ ![a, b, c'] i)
-      (hi : diagramGraph (starCartanMatrix ℓ₀) ≃g t.graph) :=
-    (⟨t, ht, hg, exists_iso_of_star_le hConn hpsd ht hg eS heS hle hi⟩ :
-      ∃ t : AffineDynkinType, t.Valid ∧ t.IsGraphical ∧ Nonempty (G ≃g t.graph))
-  by_cases ha2 : 2 ≤ a
-  · exact go (by simp) (by simp) (fun i ↦ by fin_cases i <;> simp <;> omega)
-      AffineDynkinType.starGraphIsoE6
-  have ha_eq : a = 1 := by omega
-  by_cases hb1 : b = 1
-  · exfalso; apply hnotPD; rw [ha_eq, hb1]
-    exact posDef_star (DynkinType.isSimplyLaced_D _) (starHasCartanType_D c')
-  by_cases hb3 : 3 ≤ b
-  · exact go (by simp) (by simp) (fun i ↦ by fin_cases i <;> simp <;> omega)
-      AffineDynkinType.starGraphIsoE7
-  have hb_eq : b = 2 := by omega
-  by_cases hc5 : 5 ≤ c'
-  · exact go (by simp) (by simp) (fun i ↦ by fin_cases i <;> simp <;> omega)
-      AffineDynkinType.starGraphIsoE8
-  exfalso; apply hnotPD
-  rcases (by omega : c' = 2 ∨ c' = 3 ∨ c' = 4) with hc | hc | hc <;> rw [ha_eq, hb_eq, hc]
-  · exact posDef_star DynkinType.isSimplyLaced_E6 starHasCartanType_E6
-  · exact posDef_star DynkinType.isSimplyLaced_E7 starHasCartanType_E7
-  · exact posDef_star DynkinType.isSimplyLaced_E8 starHasCartanType_E8
-end AffineClassificationHelpers
-
-/-- **Classification of singular positive semidefinite connected simple graphs.**
-For a connected finite simple graph `G`, `2I - A_G` is PSD and not PD iff `G` is isomorphic to the
-diagram of a valid graphical affine Dynkin type (`Ã_n` for `n ≥ 2`, `D̃_n` for `n ≥ 4`,
-`Ẽ_6`, `Ẽ_7`, `Ẽ_8`). -/
-theorem posSemidef_and_not_posDef_graphCartanMatrix_iff {V : Type*} [Finite V] [DecidableEq V]
-    {G : SimpleGraph V} [DecidableRel G.Adj] (hConn : G.Connected) :
-    ((G.graphCartanMatrix ℝ).PosSemidef ∧ ¬ (G.graphCartanMatrix ℤ).PosDef) ↔
-      ∃ t : AffineDynkinType, t.Valid ∧ t.IsGraphical ∧ Nonempty (G ≃g t.graph) := by
-  classical
-  have : Fintype V := Fintype.ofFinite V
-  have hzero (i j : V) : G.graphCartanMatrix ℤ i j = 0 ↔ G.graphCartanMatrix ℤ j i = 0 := by
-    rw [(isSymm_graphCartanMatrix G).apply i j]
-  have hsl : (G.graphCartanMatrix ℤ).IsSimplyLaced := fun i j hij ↦ by
-    simp only [graphCartanMatrix_apply, hij, ↓reduceIte]; split_ifs <;> simp
-  constructor
-  · rintro ⟨hpsd, hnpd⟩
-    by_cases hAcyc : G.IsAcyclic
-    · have hCtree : (diagramGraph (G.graphCartanMatrix ℤ)).IsTree := by
-        rw [diagramGraph_graphCartanMatrix]; exact ⟨hConn, hAcyc⟩
-      by_cases hdeg4 : ∃ c : V, 4 ≤ G.degree c
-      · obtain ⟨c, hc⟩ := hdeg4
-        exact ⟨.D 4, by simp, by simp, exists_iso_of_copy_affineDynkinType hConn hpsd
-          (by simp) (by simp) (copy_affineD4_of_four_le_degree hc)⟩
-      push Not at hdeg4; have hdeg3 (v : V) : G.degree v ≤ 3 := by have := hdeg4 v; omega
-      by_cases hbranch : ∃ c : V, G.degree c = 3
-      · obtain ⟨c, hc⟩ := hbranch
-        by_cases htwo : ∃ u : V, u ≠ c ∧ G.degree u = 3
-        · obtain ⟨u, huc, hu⟩ := htwo
-          let p : G.Path u c := (hConn.preconnected u c).some.toPath
-          exact ⟨.D (p.val.length + 4), by simp, by simp, exists_iso_of_copy_affineDynkinType
-            hConn hpsd (by simp) (by simp) (copy_affineD_of_path hAcyc huc p.val p.isPath hu hc)⟩
-        push Not at htwo
-        obtain ⟨ℓ, e, hℓpos, -, he⟩ :=
-          exists_equiv_forall_eq_starCartanMatrix_of_isTree_of_isSimplyLaced hCtree
-            (fun _ ↦ by simp) hzero hsl (fun v ↦ by rw [deg_diag]; exact hdeg3 v)
-            (by rw [deg_diag]; exact hc)
-            (fun v hv ↦ by rw [deg_diag] at hv; by_contra hne; exact htwo v hne hv)
-        exact exists_affineE_of_star hConn hpsd hnpd hℓpos e he
-      push Not at hbranch
-      obtain ⟨e, he⟩ :=
-        exists_equiv_forall_eq_cartanMatrix_A_of_isTree_of_isSimplyLaced_of_degree_le_two hCtree
-          (fun _ ↦ by simp) hzero hsl (fun v ↦ by
-            rw [deg_diag]; have := hdeg3 v; have := hbranch v; omega)
-      exact absurd ((Matrix.ext he : G.graphCartanMatrix ℤ =
-        (DynkinType.A (Fintype.card V)).cartanMatrix.submatrix e e) ▸
-          (TauCeti.Matrix.posDef_map_intCast_iff.mp
-            (DynkinType.isSimplyLaced_A _).posDef_map_intCast_cartanMatrix).submatrix e.injective)
-        hnpd
-    · obtain ⟨n, hn2, hcopy⟩ := exists_isContained_affineDynkinType_A_of_not_isAcyclic hAcyc
-      exact ⟨.A n, by simp; omega, by simp; omega,
-        exists_iso_of_copy_affineDynkinType hConn hpsd (by simp; omega) (by simp; omega) hcopy⟩
-  · rintro ⟨t, ht, hg, ⟨φ⟩⟩
-    have hrelR : G.graphCartanMatrix ℝ = t.realCartanMatrix.submatrix φ φ := by
-      rw [AffineDynkinType.realCartanMatrix_eq_graphCartanMatrix hg]
-      ext i j; simp only [submatrix_apply, graphCartanMatrix_apply, φ.injective.eq_iff,
-        φ.map_rel_iff]
-    refine ⟨hrelR ▸ (AffineDynkinType.posSemidef_realCartanMatrix ht).submatrix φ,
-      fun hpd ↦ ?_⟩
-    have hpdR : (G.graphCartanMatrix ℝ).PosDef := by
-      rw [← graphCartanMatrix_map G (Int.castRingHom ℝ)]
-      exact (Matrix.posDef_map_intCast_field_iff (K := ℝ)).mp hpd
-    exact not_posDef_realCartanMatrix ht ((Matrix.ext fun i j ↦ by simp [hrelR] :
-      t.realCartanMatrix = (G.graphCartanMatrix ℝ).submatrix φ.symm φ.symm) ▸
-        hpdR.submatrix φ.symm.injective)
-end SimpleGraph
-
 namespace Matrix
 section AffineClassification
 variable {V : Type*} [Finite V] [DecidableEq V]
@@ -724,8 +451,14 @@ theorem posSemidef_and_not_posDef_cartanOfAdj_iff {A : Matrix V V ℤ} (hSymm : 
     have hpsdR : (A.adjSupportGraph.graphCartanMatrix ℝ).PosSemidef := by
       rw [← graphCartanMatrix_map A.adjSupportGraph (Int.castRingHom ℝ), ← hEq]
       exact posSemidef_map_intCast_real_iff.mp hpsd
-    obtain ⟨t, ht, hg, ⟨φ⟩⟩ :=
-      (posSemidef_and_not_posDef_graphCartanMatrix_iff hConn).mp ⟨hpsdR, hEq ▸ hnpd⟩
+    have hdetR : (A.adjSupportGraph.graphCartanMatrix ℝ).det = 0 := by
+      have hdet : (A.cartanOfAdj.map (Int.cast : ℤ → ℝ)).det = (A.cartanOfAdj.det : ℝ) :=
+        ((Int.castRingHom ℝ).map_det A.cartanOfAdj).symm
+      rw [← graphCartanMatrix_map A.adjSupportGraph (Int.castRingHom ℝ), ← hEq]
+      change (A.cartanOfAdj.map (Int.cast : ℤ → ℝ)).det = 0
+      rw [hdet, hpsd.not_posDef_iff_det_eq_zero_int.mp hnpd, Int.cast_zero]
+    obtain ⟨t, ⟨ht, hg, ⟨φ⟩⟩, -⟩ :=
+      (hConn.posSemidef_and_det_eq_zero_iff_existsUnique_affineDynkinType_iso ℝ).mp ⟨hpsdR, hdetR⟩
     exact ⟨t, ht, φ.toEquiv, by rw [hEq, AffineDynkinType.cartanMatrix_eq_graphCartanMatrix hg,
       SimpleGraph.submatrix_graphCartanMatrix_of_iso φ]⟩
   · rintro ⟨t, ht, e, he⟩

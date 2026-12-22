@@ -6,7 +6,10 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.EllipticBoundarySystems.BoundaryTrace
+public import TauCeti.Analysis.PDE.IntervalDomain
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Frontier
+public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
+public import TauCeti.MeasureTheory.Function.Lp.PiLp
 
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
@@ -24,10 +27,8 @@ directly under standard Lean axioms.
 
 ## Main definitions
 
-* `PaperLib.Variational.Hemivariational.piLpEuclidLpEquiv`,
-  `PaperLib.Variational.Hemivariational.lpRealFin1Equiv`: canonical linear isometry equivalences
-  `PiLp 2 (fun _ : Fin d ↦ Lp ℝ 2 μ) ≃ₗᵢ[ℝ] Lp (EuclideanSpace ℝ (Fin d)) 2 μ` and
-  `Lp ℝ 2 μ ≃ₗᵢ[ℝ] Lp (EuclideanSpace ℝ (Fin 1)) 2 μ`.
+* `PaperLib.Variational.Hemivariational.piLpEuclidLpEquiv`: canonical linear isometry equivalence
+  `PiLp 2 (fun _ : Fin d ↦ Lp ℝ 2 μ) ≃ₗᵢ[ℝ] Lp (EuclideanSpace ℝ (Fin d)) 2 μ`.
 * `PaperLib.Variational.Hemivariational.contactVecTraceL`: Euclidean vector boundary trace
   `H¹(Ω; ℝ^d) →L[ℝ] L²(Γ_C; ℝ^d)`.
 * `PaperLib.Variational.Hemivariational.lpNormalProjL`,
@@ -64,6 +65,8 @@ directly under standard Lean axioms.
   2010, ISBN `9780387709130`.
 * M. Fuchs and G. Seregin, *Variational Methods for Problems from Plasticity Theory and for
   Generalized Newtonian Fluids*, Lecture Notes in Mathematics, Springer, 2000, ISBN `9783540413974`.
+* Jianguo Huang, Chunmei Wang, Haoqin Wang, *Adaptive Learning on the Grids for Elliptic
+  Hemivariational Inequalities*, arXiv:2104.04881 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -172,64 +175,6 @@ theorem piLpEuclidLpEquiv_symm_apply_ae {μ : Measure α}
     (f : Lp (EuclideanSpace ℝ (Fin d)) 2 μ) (i : Fin d) :
     ((piLpEuclidLpEquiv μ).symm f i : α → ℝ) =ᵐ[μ] fun x ↦ f x i :=
   ofLpEuclidFun_apply_ae f i
-
-/-- Canonical linear isometry equivalence `Lp ℝ 2 μ ≃ₗᵢ[ℝ] Lp (EuclideanSpace ℝ (Fin 1)) 2 μ`. -/
-def lpRealFin1Equiv (μ : Measure α) :
-    Lp ℝ 2 μ ≃ₗᵢ[ℝ] Lp (EuclideanSpace ℝ (Fin 1)) 2 μ :=
-  let toCLM : Lp ℝ 2 μ →L[ℝ] Lp (EuclideanSpace ℝ (Fin 1)) 2 μ :=
-    (ContinuousLinearMap.toSpanSingleton ℝ
-      (EuclideanSpace.single (0 : Fin 1) (1 : ℝ))).compLpL 2 μ
-  let ofCLM : Lp (EuclideanSpace ℝ (Fin 1)) 2 μ →L[ℝ] Lp ℝ 2 μ :=
-    (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).compLpL 2 μ
-  { toLinearEquiv :=
-      LinearEquiv.ofLinearMap toCLM.toLinearMap ofCLM.toLinearMap
-        (by
-          ext1 g; refine Lp.ext ?_
-          filter_upwards [(ContinuousLinearMap.toSpanSingleton ℝ
-              (EuclideanSpace.single (0 : Fin 1) (1 : ℝ))).coeFn_compLpL (ofCLM g),
-            (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).coeFn_compLpL g] with x hx1 hx2
-          change (toCLM (ofCLM g)) x = g x
-          rw [hx1, hx2]
-          ext i; fin_cases i; simp [EuclideanSpace.single])
-        (by
-          ext1 f; refine Lp.ext ?_
-          filter_upwards [(EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).coeFn_compLpL (toCLM f),
-            (ContinuousLinearMap.toSpanSingleton ℝ
-              (EuclideanSpace.single (0 : Fin 1) (1 : ℝ))).coeFn_compLpL f] with x hx1 hx2
-          change (ofCLM (toCLM f)) x = f x
-          rw [hx1, hx2]; simp [EuclideanSpace.single])
-    norm_map' f := by
-      have hae : (toCLM f : α → EuclideanSpace ℝ (Fin 1)) =ᵐ[μ]
-          fun x ↦ EuclideanSpace.single 0 (f x) := by
-        filter_upwards [(ContinuousLinearMap.toSpanSingleton ℝ
-          (EuclideanSpace.single (0 : Fin 1) (1 : ℝ))).coeFn_compLpL f] with x hx
-        rw [hx]; ext i; fin_cases i; simp [EuclideanSpace.single]
-      have hnorm : ∀ᵐ x ∂μ, ‖toCLM f x‖ = ‖f x‖ :=
-        hae.mono fun x hx ↦ by
-          rw [hx]
-          refine le_antisymm (le_of_sq_le_sq ?_ (norm_nonneg _))
-            (le_of_sq_le_sq ?_ (norm_nonneg _))
-          · rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_one]; simp [EuclideanSpace.single]
-          · rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_one]; simp [EuclideanSpace.single]
-      exact le_antisymm (Lp.norm_le_norm_of_ae_le (hnorm.mono fun _ h ↦ h.le))
-        (Lp.norm_le_norm_of_ae_le (hnorm.mono fun _ h ↦ h.ge)) }
-
-/-- Evaluation formula for `lpRealFin1Equiv`. -/
-theorem lpRealFin1Equiv_apply {μ : Measure α} (f : Lp ℝ 2 μ) :
-    lpRealFin1Equiv μ f =
-      (ContinuousLinearMap.toSpanSingleton ℝ
-        (EuclideanSpace.single (0 : Fin 1) (1 : ℝ))).compLpL 2 μ f := by
-  rfl
-
-/-- Almost-everywhere evaluation of `lpRealFin1Equiv`. -/
-theorem lpRealFin1Equiv_ae_eq {μ : Measure α} (f : Lp ℝ 2 μ) :
-    (lpRealFin1Equiv μ f : α → EuclideanSpace ℝ (Fin 1)) =ᵐ[μ]
-      fun x ↦ EuclideanSpace.single 0 (f x) := by
-  filter_upwards [(ContinuousLinearMap.toSpanSingleton ℝ
-    (EuclideanSpace.single (0 : Fin 1) (1 : ℝ))).coeFn_compLpL (μ := μ) f] with x hx
-  change ((ContinuousLinearMap.toSpanSingleton ℝ
-    (EuclideanSpace.single (0 : Fin 1) (1 : ℝ))).compLpL 2 μ f) x = _
-  rw [hx]; ext i; fin_cases i; simp [EuclideanSpace.single]
 
 end LpEquivalences
 
@@ -385,12 +330,10 @@ private lemma norm_halfSpaceTrace_sq_le_young_aux (a : ℝ) {ε : ℝ} (hε : 0 
   have hc0 : Continuous fun w : W1p (volume : Measure (WithLp 2 (ℝ × E))) ⊤ 2 ↦
       ‖W1p.hyperplaneTrace (p := 2) ENNReal.ofNat_ne_top a w‖ ^ 2 :=
     Continuous.pow ((W1p.hyperplaneTrace (p := 2) ENNReal.ofNat_ne_top a).continuous.norm) 2
-  have hc1 : Continuous fun w ↦ ‖W1p.value (R w)‖ ^ 2 := by
-    have h := Continuous.pow ((W1p.valueL.comp R).continuous.norm) 2
-    exact h.congr fun w ↦ by simp
-  have hc2 : Continuous fun w ↦ ‖W1p.gradient (R w)‖ ^ 2 := by
-    have h := Continuous.pow ((W1p.gradientL.comp R).continuous.norm) 2
-    exact h.congr fun w ↦ by simp
+  have hc1 : Continuous fun w ↦ ‖W1p.value (R w)‖ ^ 2 :=
+    Continuous.pow ((W1p.value.comp R).continuous.norm) 2
+  have hc2 : Continuous fun w ↦ ‖W1p.gradient (R w)‖ ^ 2 :=
+    Continuous.pow ((W1p.gradient.comp R).continuous.norm) 2
   have hwhole : ∀ w : W1p (volume : Measure (WithLp 2 (ℝ × E))) ⊤ 2,
       ‖W1p.hyperplaneTrace (p := 2) ENNReal.ofNat_ne_top a w‖ ^ 2 ≤
         ε⁻¹ * ‖W1p.value (R w)‖ ^ 2 + ε * ‖W1p.gradient (R w)‖ ^ 2 := fun w ↦
@@ -410,8 +353,8 @@ private lemma norm_halfSpaceTrace_sq_le_mul_norm_aux (a : ℝ)
       2 * ‖W1p.value u‖ * ‖W1p.gradient u‖ := by
     rcases eq_or_lt_of_le (norm_nonneg (W1p.value u)) with hv0 | hvpos
     · have hu0 : u = 0 := W1p.ext_value <| by
-        rw [norm_eq_zero.mp hv0.symm, ← W1p.valueL_apply, map_zero]
-      rw [hu0, map_zero, norm_zero, zero_pow two_ne_zero, ← W1p.valueL_apply, map_zero,
+        rw [norm_eq_zero.mp hv0.symm, map_zero]
+      rw [hu0, map_zero, norm_zero, zero_pow two_ne_zero, map_zero,
         norm_zero, mul_zero, zero_mul]
     · rcases eq_or_lt_of_le (norm_nonneg (W1p.gradient u)) with hg0 | hgpos
       · rw [← hg0, mul_zero]
@@ -606,14 +549,14 @@ private lemma isCompactOperator_frontierTrace_aux {Ω' : Opens (WithLp 2 (ℝ ×
             h4 (Real.rpow_nonneg (norm_nonneg _) _) (mul_nonneg (Real.sqrt_nonneg _) hMi_rpow))
             hKsurf
       _ = Ci i * ‖W1p.value u‖ ^ (1 / 2 : ℝ) * ‖u‖ ^ (1 / 2 : ℝ) := by dsimp only [Ci]; ring
-  have hK := W1p.isCompactOperator_valueL_of_isLipschitzDomainWith (p := 2) hΩ' hb
+  have hK := W1p.isCompactOperator_value_of_isLipschitzDomainWith (p := 2) hΩ' hb
   refine hK.of_norm_le_mul_rpow_mul_rpow
-    (T₀ := (W1p.valueL (mu := volume) (Omega := Ω') (p := 2)).toLinearMap)
+    (T₀ := (W1p.value (mu := volume) (Omega := Ω') (p := 2)).toLinearMap)
     (ContinuousLinearMap.id ℝ (W1p volume Ω' 2))
     (T := (W1p.frontierTrace (p := 2) ENNReal.ofNat_ne_top hΩ' hb).toLinearMap)
     (C := ∑ i, Ci i) (θ := 1 / 2) (by norm_num) (by norm_num) fun u ↦ ?_
   have hsub : (1 : ℝ) - 1 / 2 = 1 / 2 := by ring
-  simpa only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.id_apply, W1p.valueL_apply, hsub]
+  simpa only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.id_apply, hsub]
     using hbound u
 
 end TraceCompactnessHelpers
@@ -794,15 +737,16 @@ def contactVecTraceL (ΓC : Set (EuclideanSpace ℝ (Fin d))) :
     SobolevH1Vec Ω →L[ℝ]
       Lp (EuclideanSpace ℝ (Fin d)) 2
         ((euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))).restrict ΓC) :=
-  (piLpEuclidLpEquiv ((euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))).restrict
-    ΓC)).toContinuousLinearEquiv.toContinuousLinearMap.comp
+  (Lp.piLpEquiv 2 ℝ (fun _ : Fin d ↦ ℝ)
+    ((euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))).restrict
+      ΓC)).symm.toContinuousLinearEquiv.toContinuousLinearMap.comp
     (vecPartialBoundaryTraceL hd hΩ ΓC)
 
-/-- Evaluation of `contactVecTraceL` via `piLpEuclidLpEquiv` and `vecPartialBoundaryTraceL`. -/
+/-- Evaluation of `contactVecTraceL` via `Lp.piLpEquiv` and `vecPartialBoundaryTraceL`. -/
 theorem contactVecTraceL_apply (ΓC : Set (EuclideanSpace ℝ (Fin d))) (u : SobolevH1Vec Ω) :
     contactVecTraceL hd hΩ ΓC u =
-      piLpEuclidLpEquiv
-        ((euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))).restrict ΓC)
+      (Lp.piLpEquiv 2 ℝ (fun _ : Fin d ↦ ℝ)
+        ((euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))).restrict ΓC)).symm
         (vecPartialBoundaryTraceL hd hΩ ΓC u) := by
   rfl
 
@@ -811,8 +755,9 @@ theorem contactVecTraceL_ae_eq (ΓC : Set (EuclideanSpace ℝ (Fin d))) (u : Sob
     (contactVecTraceL hd hΩ ΓC u : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)) =ᵐ[
       (euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))).restrict ΓC]
       fun x ↦ WithLp.toLp 2 fun i ↦ partialBoundaryTraceL hd hΩ ΓC (u i) x := by
-  filter_upwards [piLpEuclidLpEquiv_apply_ae (vecPartialBoundaryTraceL hd hΩ ΓC u)] with x hx
-  change (piLpEuclidLpEquiv _ (vecPartialBoundaryTraceL hd hΩ ΓC u)) x = _
+  filter_upwards [Lp.coeFn_piLpEquiv_symm (𝕜 := ℝ) (vecPartialBoundaryTraceL hd hΩ ΓC u)] with x hx
+  change ((Lp.piLpEquiv 2 ℝ (fun _ : Fin d ↦ ℝ) _).symm
+    (vecPartialBoundaryTraceL hd hΩ ΓC u)) x = _
   rw [hx]
   ext i
   simp only [vecPartialBoundaryTraceL_apply]
@@ -821,8 +766,9 @@ theorem contactVecTraceL_ae_eq (ΓC : Set (EuclideanSpace ℝ (Fin d))) (u : Sob
 theorem isCompactOperator_contactVecTraceL (ΓC : Set (EuclideanSpace ℝ (Fin d))) :
     IsCompactOperator (contactVecTraceL hd hΩ ΓC) :=
   (isCompactOperator_vecPartialBoundaryTraceL hd hΩ ΓC).clm_comp
-    (piLpEuclidLpEquiv ((euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))).restrict
-      ΓC)).toContinuousLinearEquiv.toContinuousLinearMap
+    (Lp.piLpEquiv 2 ℝ (fun _ : Fin d ↦ ℝ)
+      ((euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))).restrict
+        ΓC)).symm.toContinuousLinearEquiv.toContinuousLinearMap
 
 section NormalAndTangential
 
@@ -956,12 +902,12 @@ def normalTraceFin1L
     SobolevH1Vec Ω →L[ℝ]
       Lp (EuclideanSpace ℝ (Fin 1)) 2
         ((euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))).restrict ΓC) :=
-  (lpRealFin1Equiv
+  (lineEquiv.compLpₗᵢ 2
     ((euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))).restrict
       ΓC)).toContinuousLinearEquiv.toContinuousLinearMap.comp
     (normalTraceL hd hΩ hν_meas hν_le)
 
-/-- Evaluation of `normalTraceFin1L` via `lpRealFin1Equiv` and `normalTraceL`. -/
+/-- Evaluation of `normalTraceFin1L` via `TauCeti.PDE.lineEquiv.compLpₗᵢ` and `normalTraceL`. -/
 theorem normalTraceFin1L_apply
     (hν_meas : AEStronglyMeasurable ν
       ((euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))).restrict ΓC))
@@ -969,7 +915,7 @@ theorem normalTraceFin1L_apply
       ‖ν x‖ ≤ 1)
     (u : SobolevH1Vec Ω) :
     normalTraceFin1L hd hΩ hν_meas hν_le u =
-      lpRealFin1Equiv
+      lineEquiv.compLpₗᵢ 2
         ((euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))).restrict ΓC)
         (normalTraceL hd hΩ hν_meas hν_le u) := by
   rfl
@@ -983,7 +929,7 @@ theorem norm_normalTraceFin1L
       ‖ν x‖ ≤ 1)
     (u : SobolevH1Vec Ω) :
     ‖normalTraceFin1L hd hΩ hν_meas hν_le u‖ = ‖normalTraceL hd hΩ hν_meas hν_le u‖ :=
-  (lpRealFin1Equiv _).norm_map (normalTraceL hd hΩ hν_meas hν_le u)
+  (lineEquiv.compLpₗᵢ 2 _).norm_map (normalTraceL hd hΩ hν_meas hν_le u)
 
 /-- Tangential boundary trace `γ_{j_τ} : H¹(Ω; ℝ^d) →L[ℝ] L²(Γ_C; ℝ^d)` sending
 `v ↦ v_τ = v - (v · ν) ν`. -/
@@ -1050,7 +996,7 @@ theorem isCompactOperator_normalTraceFin1L
       ‖ν x‖ ≤ 1) :
     IsCompactOperator (normalTraceFin1L hd hΩ hν_meas hν_le) :=
   (isCompactOperator_normalTraceL hd hΩ hν_meas hν_le).clm_comp
-    (lpRealFin1Equiv
+    (lineEquiv.compLpₗᵢ 2
       ((euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))).restrict
         ΓC)).toContinuousLinearEquiv.toContinuousLinearMap
 

@@ -74,6 +74,8 @@ and an explicit Bernoulli non-vacuity witness on `Bool`.
 * F. Liese and I. Vajda, *On Divergences and Informations in Statistics and Information Theory*,
   IEEE Transactions on Information Theory **52** (2006), no. 10, 4394–4412
   (DOI `10.1109/tit.2006.881731`).
+* Carlos C. Rodriguez, *Robust Sequential Tracking via Bounded Information Geometry and
+  Non-Parametric Field Actions*, arXiv:2603.13613 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

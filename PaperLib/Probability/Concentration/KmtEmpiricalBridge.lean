@@ -1,7 +1,6 @@
 module
 
 public import PaperLib.Probability.BrownianMotion.Bridge
-public import PaperLib.Probability.BrownianMotion.ReflectionHitting.Blumenthal
 public import PaperLib.Probability.BrownianMotion.ReflectionHitting.FirstPassage
 public import PaperLib.Probability.BrownianMotion.ReflectionHitting.IncrementTail
 public import PaperLib.Probability.BrownianMotion.ReflectionHitting.Persistence
@@ -205,13 +204,14 @@ private lemma aemeasurable_uniformEmpiricalBridge [MeasurableSpace Ω] {P : Meas
 `uniformEmpiricalBridge U n` and `B : ℝ≥0 → Ω → ℝ`. -/
 noncomputable def kmtEmpiricalMaxDeviation (U : ℕ → Ω → ℝ) (B : ℝ≥0 → Ω → ℝ) (n : ℕ)
     (ω : Ω) : ℝ :=
-  sSup ((fun t : Icc (0 : ℝ) 1 ↦ |uniformEmpiricalBridge U n t.1 ω - B ⟨t.1, t.2.1⟩ ω|) '' univ)
+  sSup ((fun t : Icc (0 : ℝ) 1 ↦ |uniformEmpiricalBridge U n t.val ω -
+      B ⟨t.val, t.property.1⟩ ω|) '' univ)
 
 /-- Definitional unfolding of `kmtEmpiricalMaxDeviation`. -/
 lemma kmtEmpiricalMaxDeviation_def (U : ℕ → Ω → ℝ) (B : ℝ≥0 → Ω → ℝ) (n : ℕ) (ω : Ω) :
     kmtEmpiricalMaxDeviation U B n ω =
       sSup ((fun t : Icc (0 : ℝ) 1 ↦
-        |uniformEmpiricalBridge U n t.1 ω - B ⟨t.1, t.2.1⟩ ω|) '' univ) := by rfl
+        |uniformEmpiricalBridge U n t.val ω - B ⟨t.val, t.property.1⟩ ω|) '' univ) := by rfl
 
 /-- The empirical bridge supremum deviation `kmtEmpiricalMaxDeviation` is nonnegative. -/
 lemma kmtEmpiricalMaxDeviation_nonneg (U : ℕ → Ω → ℝ) (B : ℝ≥0 → Ω → ℝ) (n : ℕ) (ω : Ω) :
@@ -219,19 +219,19 @@ lemma kmtEmpiricalMaxDeviation_nonneg (U : ℕ → Ω → ℝ) (B : ℝ≥0 → 
 
 private lemma bddAbove_abs_bridge_Icc {B : ℝ≥0 → Ω → ℝ} {ω : Ω}
     (hcont : Continuous (fun t : ℝ≥0 ↦ B t ω)) :
-    BddAbove ((fun t : Icc (0 : ℝ) 1 ↦ |B ⟨t.1, t.2.1⟩ ω|) '' univ) :=
+    BddAbove ((fun t : Icc (0 : ℝ) 1 ↦ |B ⟨t.val, t.property.1⟩ ω|) '' univ) :=
   (isCompact_univ.image (continuous_abs.comp
-    (hcont.comp (Continuous.subtype_mk continuous_subtype_val _)))).bddAbove
+    (hcont.comp (Continuous.nonnegMk continuous_subtypeVal _)))).bddAbove
 
 private lemma bddAbove_kmtEmpiricalMaxDeviation_set (U : ℕ → Ω → ℝ) {B : ℝ≥0 → Ω → ℝ} (n : ℕ)
     {ω : Ω} (hcont : Continuous (fun t : ℝ≥0 ↦ B t ω)) :
     BddAbove ((fun t : Icc (0 : ℝ) 1 ↦
-      |uniformEmpiricalBridge U n t.1 ω - B ⟨t.1, t.2.1⟩ ω|) '' univ) := by
+      |uniformEmpiricalBridge U n t.val ω - B ⟨t.val, t.property.1⟩ ω|) '' univ) := by
   obtain ⟨M, hM⟩ := bddAbove_abs_bridge_Icc hcont
   refine ⟨Real.sqrt (n : ℝ) + M, fun _ ⟨t, _, ht⟩ ↦ ht ▸ (abs_sub _ _).trans (add_le_add ?_
     (hM ⟨t, mem_univ t, rfl⟩))⟩
   rw [uniformEmpiricalBridge_def, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
-  exact (mul_le_mul_of_nonneg_left (abs_uniformEmpiricalCdf_sub_le_one U n t.2 ω)
+  exact (mul_le_mul_of_nonneg_left (abs_uniformEmpiricalCdf_sub_le_one U n t.property ω)
     (Real.sqrt_nonneg _)).trans_eq (mul_one _)
 
 /-- Pointwise domination: for a continuous path `B · ω` and every `t ∈ [0, 1]`,
@@ -245,7 +245,8 @@ lemma abs_sub_le_kmtEmpiricalMaxDeviation (U : ℕ → Ω → ℝ) {B : ℝ≥0 
 lemma kmtEmpiricalMaxDeviation_le_iff (U : ℕ → Ω → ℝ) {B : ℝ≥0 → Ω → ℝ} (n : ℕ) {ω : Ω}
     (hcont : Continuous (fun t : ℝ≥0 ↦ B t ω)) {r : ℝ} :
     kmtEmpiricalMaxDeviation U B n ω ≤ r ↔
-      ∀ t : Icc (0 : ℝ) 1, |uniformEmpiricalBridge U n t.1 ω - B ⟨t.1, t.2.1⟩ ω| ≤ r := by
+      ∀ t : Icc (0 : ℝ) 1, |uniformEmpiricalBridge U n t.val ω - B ⟨t.val, t.property.1⟩ ω| ≤
+          r := by
   rw [kmtEmpiricalMaxDeviation_def,
     csSup_le_iff (bddAbove_kmtEmpiricalMaxDeviation_set U n hcont)
       ⟨_, ⟨⟨0, left_mem_Icc.mpr zero_le_one⟩, mem_univ _, rfl⟩⟩]
@@ -258,31 +259,31 @@ theorem kmtEmpiricalMaxDeviation_eq_iSup_rat (U : ℕ → Ω → ℝ) {B : ℝ�
     (hcont : Continuous (fun t : ℝ≥0 ↦ B t ω)) :
     kmtEmpiricalMaxDeviation U B n ω =
       ⨆ q : {q : ℚ // (0 : ℝ) ≤ (q : ℝ) ∧ (q : ℝ) ≤ 1},
-        |uniformEmpiricalBridge U n (q : ℝ) ω - B ⟨(q : ℝ), q.2.1⟩ ω| := by
+        |uniformEmpiricalBridge U n (q : ℝ) ω - B ⟨(q : ℝ), q.property.1⟩ ω| := by
   let Q := {q : ℚ // (0 : ℝ) ≤ (q : ℝ) ∧ (q : ℝ) ≤ 1}
-  let g : Q → ℝ := fun q ↦ |uniformEmpiricalBridge U n (q : ℝ) ω - B ⟨(q : ℝ), q.2.1⟩ ω|
+  let g : Q → ℝ := fun q ↦ |uniformEmpiricalBridge U n (q : ℝ) ω - B ⟨(q : ℝ), q.property.1⟩ ω|
   have hQ_ne : Nonempty Q := ⟨⟨0, by norm_num⟩⟩
   have hg_bdd : BddAbove (range g) := ⟨kmtEmpiricalMaxDeviation U B n ω,
-    fun _ ⟨q, hq⟩ ↦ hq ▸ abs_sub_le_kmtEmpiricalMaxDeviation U n hcont q.2⟩
+    fun _ ⟨q, hq⟩ ↦ hq ▸ abs_sub_le_kmtEmpiricalMaxDeviation U n hcont q.property⟩
   refine le_antisymm ((kmtEmpiricalMaxDeviation_le_iff U n hcont).mpr fun t ↦ ?_)
-    (ciSup_le fun q ↦ abs_sub_le_kmtEmpiricalMaxDeviation U n hcont q.2)
-  rcases eq_or_lt_of_le t.2.2 with ht1 | ht1
+    (ciSup_le fun q ↦ abs_sub_le_kmtEmpiricalMaxDeviation U n hcont q.property)
+  rcases eq_or_lt_of_le t.property.2 with ht1 | ht1
   · simpa only [g, Rat.cast_one, ht1] using le_ciSup hg_bdd ⟨1, by norm_num⟩
   · let h : ℝ → ℝ := fun s ↦ |uniformEmpiricalBridge U n s ω - B (Real.toNNReal s) ω|
-    have hh_cwa : ContinuousWithinAt h (Ici t.1) t.1 :=
+    have hh_cwa : ContinuousWithinAt h (Ici t.val) t.val :=
       continuous_abs.continuousAt.comp_continuousWithinAt <|
-        (continuousWithinAt_const.mul ((continuousWithinAt_Ici_uniformEmpiricalCdf U n t.1 ω).sub
+        (continuousWithinAt_const.mul ((continuousWithinAt_Ici_uniformEmpiricalCdf U n t.val ω).sub
           continuousWithinAt_id)).sub (hcont.comp continuous_real_toNNReal).continuousWithinAt
     have hnn : ∀ s (hs : 0 ≤ s), Real.toNNReal s = ⟨s, hs⟩ := fun s hs ↦
       NNReal.coe_injective (Real.coe_toNNReal s hs)
-    rw [show |uniformEmpiricalBridge U n t.1 ω - B ⟨t.1, t.2.1⟩ ω| = h t.1 by
-      simp only [h, hnn t.1 t.2.1]]
+    rw [show |uniformEmpiricalBridge U n t.val ω - B ⟨t.val, t.property.1⟩ ω| = h t.val by
+      simp only [h, hnn t.val t.property.1]]
     refine le_of_forall_pos_le_add fun ε hε ↦ ?_
     obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhdsWithin_iff.mp (Metric.tendsto_nhds.mp hh_cwa ε hε)
-    obtain ⟨q, hq_gt, hq_lt⟩ := exists_rat_btwn (lt_min ht1 (lt_add_of_pos_right t.1 hδ))
+    obtain ⟨q, hq_gt, hq_lt⟩ := exists_rat_btwn (lt_min ht1 (lt_add_of_pos_right t.val hδ))
     have hq_mem : (q : ℝ) ∈ Icc (0 : ℝ) 1 :=
-      ⟨t.2.1.trans hq_gt.le, (hq_lt.trans_le (min_le_left _ _)).le⟩
-    have hdist : |h (q : ℝ) - h t.1| < ε := hball ⟨by
+      ⟨t.property.1.trans hq_gt.le, (hq_lt.trans_le (min_le_left _ _)).le⟩
+    have hdist : |h (q : ℝ) - h t.val| < ε := hball ⟨by
       rw [Metric.mem_ball, Real.dist_eq, abs_of_pos (sub_pos.mpr hq_gt)]
       linarith [hq_lt.trans_le (min_le_right _ _)], hq_gt.le⟩
     have hle_sup : h (q : ℝ) ≤ ⨆ r : Q, g r := by
@@ -297,21 +298,22 @@ theorem aemeasurable_kmtEmpiricalMaxDeviation [MeasurableSpace Ω] {P : Measure 
     AEMeasurable (kmtEmpiricalMaxDeviation U (brownianBridge 1 W) n) P := by
   let Q := {q : ℚ // (0 : ℝ) ≤ (q : ℝ) ∧ (q : ℝ) ≤ 1}
   let g : Q → Ω → ℝ := fun q ω ↦
-    |uniformEmpiricalBridge U n (q : ℝ) ω - brownianBridge 1 W ⟨(q : ℝ), q.2.1⟩ ω|
+    |uniformEmpiricalBridge U n (q : ℝ) ω - brownianBridge 1 W ⟨(q : ℝ), q.property.1⟩ ω|
   have hsup_meas : AEMeasurable (fun ω ↦ (⨆ q : Q, ENNReal.ofReal (g q ω)).toReal) P :=
     ENNReal.measurable_toReal.comp_aemeasurable <| AEMeasurable.iSup fun q ↦
       ENNReal.measurable_ofReal.comp_aemeasurable <| continuous_abs.measurable.comp_aemeasurable
         ((aemeasurable_uniformEmpiricalBridge hU n (q : ℝ)).sub
           (hasLaw_brownianBridge_of_le hW.toIsPreBrownianReal (zero_lt_one : (0 : ℝ≥0) < 1)
             (NNReal.coe_le_coe.mp
-              (show ((⟨(q : ℝ), q.2.1⟩ : ℝ≥0) : ℝ) ≤ (1 : ℝ≥0) from q.2.2))).aemeasurable)
+              (show ((⟨(q : ℝ), q.property.1⟩ : ℝ≥0) : ℝ) ≤
+                  (1 : ℝ≥0) from q.property.2))).aemeasurable)
   refine hsup_meas.congr ?_
   filter_upwards [ae_continuous_brownianBridge hW 1] with ω hcont
   rw [kmtEmpiricalMaxDeviation_eq_iSup_rat U n hcont]
   have hQ_ne : Nonempty Q := ⟨⟨0, by norm_num⟩⟩
   have hg_bdd : BddAbove (range (fun q : Q ↦ g q ω)) :=
     ⟨kmtEmpiricalMaxDeviation U (brownianBridge 1 W) n ω, fun _ ⟨q, hq⟩ ↦
-      hq ▸ abs_sub_le_kmtEmpiricalMaxDeviation U n hcont q.2⟩
+      hq ▸ abs_sub_le_kmtEmpiricalMaxDeviation U n hcont q.property⟩
   have htop : (⨆ q : Q, ENNReal.ofReal (g q ω)) ≤ ENNReal.ofReal (⨆ q : Q, g q ω) :=
     iSup_le fun q ↦ ENNReal.ofReal_le_ofReal (le_ciSup hg_bdd q)
   refine le_antisymm ((ENNReal.toReal_mono ENNReal.ofReal_ne_top htop).trans_eq
@@ -323,12 +325,12 @@ theorem aemeasurable_kmtEmpiricalMaxDeviation [MeasurableSpace Ω] {P : Measure 
 
 /-- Two-sided Kolmogorov–Smirnov statistic `D_n(ω) = sup_{t ∈ [0, 1]} |F_n(t, ω) - t|`. -/
 noncomputable def kolmogorovSmirnovStat (U : ℕ → Ω → ℝ) (n : ℕ) (ω : Ω) : ℝ :=
-  sSup ((fun t : Icc (0 : ℝ) 1 ↦ |uniformEmpiricalCdf U n t.1 ω - t.1|) '' univ)
+  sSup ((fun t : Icc (0 : ℝ) 1 ↦ |uniformEmpiricalCdf U n t.val ω - t.val|) '' univ)
 
 /-- Definitional unfolding of `kolmogorovSmirnovStat`. -/
 lemma kolmogorovSmirnovStat_def (U : ℕ → Ω → ℝ) (n : ℕ) (ω : Ω) :
     kolmogorovSmirnovStat U n ω =
-      sSup ((fun t : Icc (0 : ℝ) 1 ↦ |uniformEmpiricalCdf U n t.1 ω - t.1|) '' univ) := by rfl
+      sSup ((fun t : Icc (0 : ℝ) 1 ↦ |uniformEmpiricalCdf U n t.val ω - t.val|) '' univ) := by rfl
 
 /-- The Kolmogorov–Smirnov statistic is nonnegative. -/
 lemma kolmogorovSmirnovStat_nonneg (U : ℕ → Ω → ℝ) (n : ℕ) (ω : Ω) :
@@ -339,7 +341,7 @@ lemma kolmogorovSmirnovStat_nonneg (U : ℕ → Ω → ℝ) (n : ℕ) (ω : Ω) 
 lemma kolmogorovSmirnovStat_le_one (U : ℕ → Ω → ℝ) (n : ℕ) (ω : Ω) :
     kolmogorovSmirnovStat U n ω ≤ 1 :=
   csSup_le ⟨_, ⟨⟨0, left_mem_Icc.mpr zero_le_one⟩, mem_univ _, rfl⟩⟩ fun _ ⟨t, _, ht⟩ ↦
-    ht ▸ abs_uniformEmpiricalCdf_sub_le_one U n t.2 ω
+    ht ▸ abs_uniformEmpiricalCdf_sub_le_one U n t.property ω
 
 /-- **Deterministic Kolmogorov–Smirnov triangle-inequality coupling**: for `1 ≤ n` and any
 continuous path `B · ω`, the distance between `kolmogorovSmirnovStat U n ω` and
@@ -348,23 +350,23 @@ theorem abs_kolmogorovSmirnovStat_sub_le (U : ℕ → Ω → ℝ) {B : ℝ≥0 �
     {ω : Ω} (hcont : Continuous (fun t : ℝ≥0 ↦ B t ω)) :
     |kolmogorovSmirnovStat U n ω -
         (Real.sqrt (n : ℝ))⁻¹ *
-          sSup ((fun t : Icc (0 : ℝ) 1 ↦ |B ⟨t.1, t.2.1⟩ ω|) '' univ)| ≤
+          sSup ((fun t : Icc (0 : ℝ) 1 ↦ |B ⟨t.val, t.property.1⟩ ω|) '' univ)| ≤
       kmtEmpiricalMaxDeviation U B n ω / Real.sqrt (n : ℝ) := by
   have hsqrt_pos : 0 < Real.sqrt (n : ℝ) := Real.sqrt_pos.mpr (Nat.cast_pos.mpr (by omega))
-  let M : ℝ := sSup ((fun t : Icc (0 : ℝ) 1 ↦ |B ⟨t.1, t.2.1⟩ ω|) '' univ)
+  let M : ℝ := sSup ((fun t : Icc (0 : ℝ) 1 ↦ |B ⟨t.val, t.property.1⟩ ω|) '' univ)
   let Δ : ℝ := kmtEmpiricalMaxDeviation U B n ω
   have hKS_bdd :
-      BddAbove ((fun t : Icc (0 : ℝ) 1 ↦ |uniformEmpiricalCdf U n t.1 ω - t.1|) '' univ) :=
-    ⟨1, fun _ ⟨t, _, ht⟩ ↦ ht ▸ abs_uniformEmpiricalCdf_sub_le_one U n t.2 ω⟩
+      BddAbove ((fun t : Icc (0 : ℝ) 1 ↦ |uniformEmpiricalCdf U n t.val ω - t.val|) '' univ) :=
+    ⟨1, fun _ ⟨t, _, ht⟩ ↦ ht ▸ abs_uniformEmpiricalCdf_sub_le_one U n t.property ω⟩
   have hle1 : kolmogorovSmirnovStat U n ω ≤ (Real.sqrt (n : ℝ))⁻¹ * M + Δ / Real.sqrt (n : ℝ) := by
     refine csSup_le ⟨_, ⟨⟨0, left_mem_Icc.mpr zero_le_one⟩, mem_univ _, rfl⟩⟩ ?_
     rintro _ ⟨t, -, rfl⟩; dsimp only
-    have htri : |uniformEmpiricalBridge U n t.1 ω| ≤ M + Δ := by
-      linarith [abs_sub_le_kmtEmpiricalMaxDeviation U n hcont t.2,
+    have htri : |uniformEmpiricalBridge U n t.val ω| ≤ M + Δ := by
+      linarith [abs_sub_le_kmtEmpiricalMaxDeviation U n hcont t.property,
         le_csSup (bddAbove_abs_bridge_Icc hcont) ⟨t, mem_univ _, rfl⟩,
-        abs_sub_abs_le_abs_sub (uniformEmpiricalBridge U n t.1 ω) (B ⟨t.1, t.2.1⟩ ω)]
-    rw [show |uniformEmpiricalCdf U n t.1 ω - t.1| =
-        (Real.sqrt (n : ℝ))⁻¹ * |uniformEmpiricalBridge U n t.1 ω| by
+        abs_sub_abs_le_abs_sub (uniformEmpiricalBridge U n t.val ω) (B ⟨t.val, t.property.1⟩ ω)]
+    rw [show |uniformEmpiricalCdf U n t.val ω - t.val| =
+        (Real.sqrt (n : ℝ))⁻¹ * |uniformEmpiricalBridge U n t.val ω| by
       rw [uniformEmpiricalBridge_def, abs_mul, abs_of_pos hsqrt_pos, ← mul_assoc,
         inv_mul_cancel₀ hsqrt_pos.ne', one_mul], div_eq_inv_mul, ← mul_add]
     exact mul_le_mul_of_nonneg_left htri (by positivity)
@@ -372,13 +374,14 @@ theorem abs_kolmogorovSmirnovStat_sub_le (U : ℕ → Ω → ℝ) {B : ℝ≥0 �
     have hM_le : M ≤ Real.sqrt (n : ℝ) * kolmogorovSmirnovStat U n ω + Δ := by
       refine csSup_le ⟨_, ⟨⟨0, left_mem_Icc.mpr zero_le_one⟩, mem_univ _, rfl⟩⟩ ?_
       rintro _ ⟨t, -, rfl⟩; dsimp only
-      have hbr : |uniformEmpiricalBridge U n t.1 ω| ≤
+      have hbr : |uniformEmpiricalBridge U n t.val ω| ≤
           Real.sqrt (n : ℝ) * kolmogorovSmirnovStat U n ω := by
         rw [uniformEmpiricalBridge_def, abs_mul, abs_of_pos hsqrt_pos]
         exact mul_le_mul_of_nonneg_left (le_csSup hKS_bdd ⟨t, mem_univ _, rfl⟩) hsqrt_pos.le
-      have htri := abs_sub_abs_le_abs_sub (B ⟨t.1, t.2.1⟩ ω) (uniformEmpiricalBridge U n t.1 ω)
+      have htri := abs_sub_abs_le_abs_sub (B ⟨t.val, t.property.1⟩ ω)
+          (uniformEmpiricalBridge U n t.val ω)
       rw [abs_sub_comm] at htri
-      linarith [abs_sub_le_kmtEmpiricalMaxDeviation U n hcont t.2]
+      linarith [abs_sub_le_kmtEmpiricalMaxDeviation U n hcont t.property]
     have hmul := mul_le_mul_of_nonneg_left hM_le (show 0 ≤ (Real.sqrt (n : ℝ))⁻¹ by positivity)
     rw [mul_add, ← mul_assoc, inv_mul_cancel₀ hsqrt_pos.ne', one_mul] at hmul
     rwa [div_eq_inv_mul]
@@ -660,13 +663,13 @@ theorem komlos_major_tusnady_kolmogorov_smirnov_coupling :
               |kolmogorovSmirnovStat U n ω -
                 (Real.sqrt (n : ℝ))⁻¹ *
                   sSup ((fun t : Icc (0 : ℝ) 1 ↦
-                    |brownianBridge 1 (W n) ⟨t.1, t.2.1⟩ ω|) '' univ)|} ≤
+                    |brownianBridge 1 (W n) ⟨t.val, t.property.1⟩ ω|) '' univ)|} ≤
             K * Real.exp (-lam * x)) ∧
         ∀ᵐ ω ∂P, ∀ᶠ n : ℕ in atTop,
           |kolmogorovSmirnovStat U n ω -
               (Real.sqrt (n : ℝ))⁻¹ *
                 sSup ((fun t : Icc (0 : ℝ) 1 ↦
-                  |brownianBridge 1 (W n) ⟨t.1, t.2.1⟩ ω|) '' univ)| ≤
+                  |brownianBridge 1 (W n) ⟨t.val, t.property.1⟩ ω|) '' univ)| ≤
             (C + 2 / lam) * Real.log (n : ℝ) / (n : ℝ) := by
   obtain ⟨C, hC, K, hK, lam, hlam, Ω, mΩ, P, hP, U, W, hU_indep, hU_law, hW, hkmt⟩ :=
     komlos_major_tusnady_empirical_bridge
@@ -949,17 +952,18 @@ theorem kmtEmpiricalMaxDeviation_one_le_runningMax {Ω : Type*} (U : ℕ → Ω 
     have hneg := le_processRunningMax_of_mem_Icc (X := -W) hcont.neg hu
     simp only [Pi.neg_apply] at hneg
     linarith [le_max_right (processRunningMax W 1 ω) (processRunningMax (-W) 1 ω)]
-  have ht_nn : (⟨t.1, t.2.1⟩ : ℝ≥0) ≤ 1 := NNReal.coe_le_coe.mp t.2.2
-  have hB_le : |brownianBridge 1 W ⟨t.1, t.2.1⟩ ω| ≤
+  have ht_nn : (⟨t.val, t.property.1⟩ : ℝ≥0) ≤ 1 := NNReal.coe_le_coe.mp t.property.2
+  have hB_le : |brownianBridge 1 W ⟨t.val, t.property.1⟩ ω| ≤
       2 * max (processRunningMax W 1 ω) (processRunningMax (-W) 1 ω) := by
     rw [brownianBridge_of_le (zero_lt_one : (0 : ℝ≥0) < 1) ht_nn, NNReal.coe_one, div_one]
-    have hmul : |((⟨t.1, t.2.1⟩ : ℝ≥0) : ℝ) * W 1 ω| ≤ |W 1 ω| := by
-      rw [abs_mul, abs_of_nonneg t.2.1]; exact mul_le_of_le_one_left (abs_nonneg _) t.2.2
-    exact (abs_sub _ _).trans ((add_le_add (hM_abs ⟨t.1, t.2.1⟩ ⟨bot_le, ht_nn⟩)
+    have hmul : |((⟨t.val, t.property.1⟩ : ℝ≥0) : ℝ) * W 1 ω| ≤ |W 1 ω| := by
+      rw [abs_mul, abs_of_nonneg t.property.1]; exact mul_le_of_le_one_left
+          (abs_nonneg _) t.property.2
+    exact (abs_sub _ _).trans ((add_le_add (hM_abs ⟨t.val, t.property.1⟩ ⟨bot_le, ht_nn⟩)
       (hmul.trans (hM_abs 1 ⟨bot_le, le_rfl⟩))).trans_eq (two_mul _).symm)
-  have hα_le : |uniformEmpiricalBridge U 1 t.1 ω| ≤ 1 := by
+  have hα_le : |uniformEmpiricalBridge U 1 t.val ω| ≤ 1 := by
     rw [uniformEmpiricalBridge_def, Nat.cast_one, Real.sqrt_one, one_mul]
-    exact abs_uniformEmpiricalCdf_sub_le_one U 1 t.2 ω
+    exact abs_uniformEmpiricalCdf_sub_le_one U 1 t.property ω
   exact (abs_sub _ _).trans (add_le_add hα_le hB_le)
 
 private lemma gaussianReal_abs_ge_le {u : ℝ} (hu : 0 ≤ u) :

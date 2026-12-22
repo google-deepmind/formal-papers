@@ -43,6 +43,11 @@ the inverse-limit ideal boundary and canonical compactification in $\mathrm{CAT}
   `Metric.catZeroCompactificationSublevelLtOneHomeomorph`,
   `Metric.catZeroCompactificationFiberSphereHomeomorph`,
   `Metric.catZeroCompactificationFiberOneHomeomorph`.
+
+## References
+
+* Alexander Lytchak, Koichi Nagano, Stephan Stadler, *CAT(0) 4-manifolds are Euclidean*,
+  arXiv:2109.09438 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -316,7 +321,8 @@ theorem not_isGeodesicallyComplete_Icc_zero_one : ¬ IsGeodesicallyComplete (Icc
   have hd₁ : dist (σ 1) (σ (1 + δ)) = δ := by
     rw [hloc 1 ⟨by linarith, by linarith⟩ (1 + δ) ⟨by linarith, by linarith⟩,
       show 1 - (1 + δ) = -δ by ring, abs_neg, abs_of_pos hδ]
-  rw [Subtype.dist_eq, hσ_one, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 (σ (1 + δ)).2.2)] at hd₁
+  rw [Subtype.dist_eq, hσ_one, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 (σ (1 +
+      δ)).property.2)] at hd₁
   have h_eq : σ (1 - δ) = σ (1 + δ) := Subtype.ext (by linarith)
   have hd₂ := hloc (1 - δ) ⟨by linarith, by linarith⟩ (1 + δ) ⟨by linarith, by linarith⟩
   rw [h_eq, dist_self, show 1 - δ - (1 + δ) = -(2 * δ) by ring, abs_neg,
@@ -497,13 +503,13 @@ theorem lipschitzWith_one_catZeroContract (o : X) (r : ℝ) :
   · rw [catZeroContract_eq_base_of_nonpos o hr, catZeroContract_eq_base_of_nonpos o hr, dist_self]
     exact dist_nonneg
   · set p := catZeroContract o r x; set q := catZeroContract o r y
-    have h1 := dist_catZeroContract_sq_add_dist_sq_le o hr.le x
-      (catZeroContract_mem_closedBall hr.le y)
-    have h2 := dist_catZeroContract_sq_add_dist_sq_le o hr.le y
-      (catZeroContract_mem_closedBall hr.le x)
-    rw [dist_comm q p] at h2
-    have h3 := TauCeti.IsCATZeroSpace.dist_sq_add_dist_sq_le x y p q
-    have hsq : dist p q ^ 2 ≤ dist x y ^ 2 := by linarith [sq_nonneg (dist x p - dist y q)]
+    have h1 : dist x p ^ 2 + dist p q ^ 2 ≤ dist x q ^ 2 :=
+      dist_catZeroContract_sq_add_dist_sq_le o hr.le x (catZeroContract_mem_closedBall hr.le y)
+    have h2 : dist y q ^ 2 + dist q p ^ 2 ≤ dist y p ^ 2 :=
+      dist_catZeroContract_sq_add_dist_sq_le o hr.le y (catZeroContract_mem_closedBall hr.le x)
+    have h3 := TauCeti.IsCATZeroSpace.dist_sq_add_dist_sq_le x y q p
+    rw [dist_comm q p] at h2 h3
+    rw [dist_comm p x] at h3
     nlinarith [dist_nonneg (x := p) (y := q), dist_nonneg (x := x) (y := y)]
 
 @[continuity, fun_prop]
@@ -521,29 +527,29 @@ theorem catZeroContract_eq_catZeroProj [CompleteSpace X] (o : X) {r : ℝ} (hr :
 /-- Subtype-restricted radial contraction map $S(o, r_2) \to S(o, r_1)$ for $0 \le r_1 \le r_2$. -/
 noncomputable def catZeroSphereBond (o : X) {r₁ r₂ : ℝ} (hr₁ : 0 ≤ r₁) (h : r₁ ≤ r₂)
     (x : sphere o r₂) : sphere o r₁ :=
-  ⟨catZeroContract o r₁ x.1, catZeroContract_mem_sphere hr₁ <| by
-    have hx : dist o x.1 = r₂ := by rw [dist_comm, mem_sphere.1 x.2]
+  ⟨catZeroContract o r₁ x.val, catZeroContract_mem_sphere hr₁ <| by
+    have hx : dist o x.val = r₂ := by rw [dist_comm, mem_sphere.1 x.property]
     exact h.trans_eq hx.symm⟩
 
 @[simp, grind =]
 theorem catZeroSphereBond_coe (o : X) {r₁ r₂ : ℝ} (hr₁ : 0 ≤ r₁) (h : r₁ ≤ r₂)
-    (x : sphere o r₂) : (catZeroSphereBond o hr₁ h x).1 = catZeroContract o r₁ x.1 := rfl
+    (x : sphere o r₂) : (catZeroSphereBond o hr₁ h x).val = catZeroContract o r₁ x.val := rfl
 
 @[simp, grind =]
 theorem catZeroSphereBond_id (o : X) {r : ℝ} (hr : 0 ≤ r) (x : sphere o r) :
     catZeroSphereBond o hr le_rfl x = x :=
-  Subtype.ext (catZeroContract_eq_self (sphere_subset_closedBall x.2))
+  Subtype.ext (catZeroContract_eq_self (sphere_subset_closedBall x.property))
 
 theorem catZeroSphereBond_comp (o : X) {r₁ r₂ r₃ : ℝ} (hr₁ : 0 ≤ r₁) (h₁₂ : r₁ ≤ r₂)
     (h₂₃ : r₂ ≤ r₃) (x : sphere o r₃) :
     catZeroSphereBond o hr₁ (h₁₂.trans h₂₃) x =
       catZeroSphereBond o hr₁ h₁₂ (catZeroSphereBond o (hr₁.trans h₁₂) h₂₃ x) :=
-  Subtype.ext (catZeroContract_comp o h₁₂ x.1).symm
+  Subtype.ext (catZeroContract_comp o h₁₂ x.val).symm
 
 @[continuity, fun_prop]
 theorem continuous_catZeroSphereBond (o : X) {r₁ r₂ : ℝ} (hr₁ : 0 ≤ r₁) (h : r₁ ≤ r₂) :
     Continuous (catZeroSphereBond o hr₁ h) :=
-  ((continuous_catZeroContract o r₁).comp continuous_subtype_val).subtype_mk _
+  ((continuous_catZeroContract o r₁).comp continuous_subtypeVal).subtype_mk _
 
 theorem surjOn_catZeroContract_sphere (hgc : IsGeodesicallyComplete X) (o : X) {r₁ r₂ : ℝ}
     (hr₁ : 0 ≤ r₁) (h₁₂ : r₁ ≤ r₂) :
@@ -572,7 +578,7 @@ completeness. -/
 theorem surjective_catZeroContract_sphere (hgc : IsGeodesicallyComplete X) (o : X) {r₁ r₂ : ℝ}
     (hr₁ : 0 ≤ r₁) (h₁₂ : r₁ ≤ r₂) :
     Function.Surjective (catZeroSphereBond o hr₁ h₁₂) := fun y ↦
-  let ⟨z, hz, hzy⟩ := surjOn_catZeroContract_sphere hgc o hr₁ h₁₂ y.2
+  let ⟨z, hz, hzy⟩ := surjOn_catZeroContract_sphere hgc o hr₁ h₁₂ y.property
   ⟨⟨z, hz⟩, Subtype.ext hzy⟩
 
 /-- Geodesic radial flow $\Phi_o(t, x) = [x, o](t)$ contracting $X$ toward basepoint $o$. -/
@@ -603,7 +609,7 @@ theorem continuous_catZeroRadialFlow (o : X) :
 theorem continuous_catZeroRadialFlow_unitInterval (o : X) :
     Continuous (fun p : unitInterval × X ↦ catZeroRadialFlow o (p.1 : ℝ) p.2) :=
   (continuous_catZeroRadialFlow o).comp
-    ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd)
+    ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
 
 theorem dist_self_catZeroRadialFlow (o x : X) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     dist x (catZeroRadialFlow o t x) = t * dist x o :=
@@ -630,7 +636,7 @@ theorem catZeroRadialFlow_mem_closedBall {o c x : X} {R : ℝ} (t : ℝ)
     (hx : x ∈ closedBall c R) (ho : o ∈ closedBall c R) :
     catZeroRadialFlow o t x ∈ closedBall c R := by
   set u : ℝ := (projIcc (0 : ℝ) 1 zero_le_one t : ℝ)
-  have hu : u ∈ Icc (0 : ℝ) 1 := (projIcc (0 : ℝ) 1 zero_le_one t).2
+  have hu : u ∈ Icc (0 : ℝ) 1 := (projIcc (0 : ℝ) 1 zero_le_one t).property
   have hclamp : catZeroRadialFlow o t x = TauCeti.catZeroGeodesic x o u := by
     rw [catZeroRadialFlow_def, TauCeti.catZeroGeodesic_def, TauCeti.catZeroGeodesic_def,
       projIcc_of_mem zero_le_one hu]
@@ -660,13 +666,13 @@ section BoundaryAndCompactification
 /-- Ideal boundary $\partial_\infty(X, o) = \varprojlim_{r \in (0, \infty)} S(o, r)$ of a
 $\mathrm{CAT}(0)$ metric space at basepoint $o$. -/
 def CATZeroBoundary (X : Type*) [MetricSpace X] [TauCeti.IsCATZeroSpace X] (o : X) : Type _ :=
-  Topology.DirectedInverseLimit (fun r : Ioi (0 : ℝ) ↦ sphere o r.1)
-    (fun ⦃r₁ _⦄ h ↦ catZeroSphereBond o r₁.2.le h)
+  Topology.DirectedInverseLimit (fun r : Ioi (0 : ℝ) ↦ sphere o r.val)
+    (fun ⦃r₁ _⦄ h ↦ catZeroSphereBond o r₁.property.le h)
 
 theorem catZeroBoundary_def (X : Type*) [MetricSpace X] [TauCeti.IsCATZeroSpace X] (o : X) :
     CATZeroBoundary X o =
-      Topology.DirectedInverseLimit (fun r : Ioi (0 : ℝ) ↦ sphere o r.1)
-        (fun ⦃r₁ _⦄ h ↦ catZeroSphereBond o r₁.2.le h) :=
+      Topology.DirectedInverseLimit (fun r : Ioi (0 : ℝ) ↦ sphere o r.val)
+        (fun ⦃r₁ _⦄ h ↦ catZeroSphereBond o r₁.property.le h) :=
   rfl
 
 namespace CATZeroBoundary
@@ -680,7 +686,7 @@ noncomputable instance instT2Space : T2Space (CATZeroBoundary X o) :=
   Topology.DirectedInverseLimit.instT2Space
 
 noncomputable instance instCoeFun :
-    CoeFun (CATZeroBoundary X o) (fun _ ↦ ∀ r : Ioi (0 : ℝ), sphere o r.1) :=
+    CoeFun (CATZeroBoundary X o) (fun _ ↦ ∀ r : Ioi (0 : ℝ), sphere o r.val) :=
   Topology.DirectedInverseLimit.instCoeFun
 
 @[ext]
@@ -688,7 +694,7 @@ theorem ext {ξ₁ ξ₂ : CATZeroBoundary X o} (h : ∀ r : Ioi (0 : ℝ), ξ�
   Topology.DirectedInverseLimit.ext h
 
 /-- Coordinate projection from `CATZeroBoundary X o` onto the distance sphere of radius `r`. -/
-def proj (r : Ioi (0 : ℝ)) (ξ : CATZeroBoundary X o) : sphere o r.1 := ξ r
+def proj (r : Ioi (0 : ℝ)) (ξ : CATZeroBoundary X o) : sphere o r.val := ξ r
 
 @[simp, grind =]
 theorem proj_apply (r : Ioi (0 : ℝ)) (ξ : CATZeroBoundary X o) : proj r ξ = ξ r := rfl
@@ -698,24 +704,24 @@ theorem continuous_proj (r : Ioi (0 : ℝ)) : Continuous (proj (X := X) (o := o)
   Topology.DirectedInverseLimit.continuous_proj r
 
 theorem bond_val (ξ : CATZeroBoundary X o) {r₁ r₂ : Ioi (0 : ℝ)} (h : r₁ ≤ r₂) :
-    catZeroContract o r₁.1 (ξ r₂).1 = (ξ r₁).1 :=
-  congrArg Subtype.val (ξ.2 h)
+    catZeroContract o r₁.val (ξ r₂).val = (ξ r₁).val :=
+  congrArg Subtype.val (ξ.property h)
 
 @[simp, grind =]
-theorem dist_proj (ξ : CATZeroBoundary X o) (r : Ioi (0 : ℝ)) : dist o (ξ r).1 = r.1 := by
-  rw [dist_comm, mem_sphere.1 (ξ r).2]
+theorem dist_proj (ξ : CATZeroBoundary X o) (r : Ioi (0 : ℝ)) : dist o (ξ r).val = r.val := by
+  rw [dist_comm, mem_sphere.1 (ξ r).property]
 
 /-- Canonical isometric ray $\rho_\xi : \mathbb{R} \to X$ associated to
 $\xi \in \partial_\infty(X, o)$ (clamped to $o$ on $(-\infty, 0]$). -/
 noncomputable def toIsometricRay (ξ : CATZeroBoundary X o) (t : ℝ) : X :=
-  if ht : 0 < t then (ξ ⟨t, ht⟩).1 else o
+  if ht : 0 < t then (ξ ⟨t, ht⟩).val else o
 
 @[simp, grind =]
 theorem toIsometricRay_zero (ξ : CATZeroBoundary X o) : ξ.toIsometricRay 0 = o := by
   simp [toIsometricRay]
 
 theorem toIsometricRay_of_pos (ξ : CATZeroBoundary X o) {t : ℝ} (ht : 0 < t) :
-    ξ.toIsometricRay t = (ξ ⟨t, ht⟩).1 := by
+    ξ.toIsometricRay t = (ξ ⟨t, ht⟩).val := by
   simp only [toIsometricRay, ht, ↓reduceDIte]
 
 theorem isIsometricRay_toIsometricRay (ξ : CATZeroBoundary X o) :
@@ -735,44 +741,46 @@ theorem isIsometricRay_toIsometricRay (ξ : CATZeroBoundary X o) :
   · have ht_pos : 0 < t := hs_pos.trans_le hst
     let r₁ : Ioi (0 : ℝ) := ⟨s, hs_pos⟩
     let r₂ : Ioi (0 : ℝ) := ⟨t, ht_pos⟩
-    have hbond : (ξ r₁).1 = catZeroContract o s (ξ r₂).1 := (ξ.bond_val (r₁ := r₁) hst).symm
+    have hbond : (ξ r₁).val = catZeroContract o s (ξ r₂).val := (ξ.bond_val (r₁ := r₁) hst).symm
     rw [ξ.toIsometricRay_of_pos hs_pos, ξ.toIsometricRay_of_pos ht_pos, hbond,
       dist_catZeroContract_right hs_pos.le, ξ.dist_proj r₂, min_eq_right hst]
 
 /-- Coherent boundary thread induced by an isometric ray $\gamma$ starting at $o$. -/
 noncomputable def ofIsometricRay {γ : ℝ → X} (hγ : IsIsometricRay γ) (h0 : γ 0 = o) :
     CATZeroBoundary X o :=
-  ⟨fun r ↦ ⟨γ r.1, by
-      rw [mem_sphere, ← h0, isIsometricRay_iff.1 hγ r.2.le le_rfl, sub_zero, abs_of_pos r.2]⟩,
+  ⟨fun r ↦ ⟨γ r.val, by
+      rw [mem_sphere, ← h0, isIsometricRay_iff.1 hγ r.property.le le_rfl, sub_zero, abs_of_pos
+          r.property]⟩,
     fun ⦃r₁ r₂⦄ h ↦ Subtype.ext <| by
-      change catZeroContract o r₁.1 (γ r₂.1) = γ r₁.1
-      have hdr₂ : dist o (γ r₂.1) = r₂.1 := by
-        rw [← h0, isIsometricRay_iff.1 hγ le_rfl r₂.2.le, zero_sub, abs_neg, abs_of_pos r₂.2]
+      change catZeroContract o r₁.val (γ r₂.val) = γ r₁.val
+      have hdr₂ : dist o (γ r₂.val) = r₂.val := by
+        rw [← h0, isIsometricRay_iff.1 hγ le_rfl r₂.property.le, zero_sub, abs_neg, abs_of_pos
+            r₂.property]
       rcases (Subtype.mk_le_mk.1 h).eq_or_lt with heq | hlt
       · rw [heq, catZeroContract_of_dist_le hdr₂.le]
-      · have hseg : TauCeti.IsGeodesicSegment (fun u ↦ γ (AffineMap.lineMap 0 r₂.1 u))
-            o (γ r₂.1) :=
+      · have hseg : TauCeti.IsGeodesicSegment (fun u ↦ γ (AffineMap.lineMap 0 r₂.val u))
+            o (γ r₂.val) :=
           { source := by rw [AffineMap.lineMap_apply_zero, h0]
             target := by rw [AffineMap.lineMap_apply_one]
             dist_eq := fun u hu v hv ↦ by
-              have hlu : 0 ≤ AffineMap.lineMap 0 r₂.1 u := by
+              have hlu : 0 ≤ AffineMap.lineMap 0 r₂.val u := by
                 rw [AffineMap.lineMap_apply_ring', sub_zero, add_zero]
-                exact mul_nonneg hu.1 r₂.2.le
-              have hlv : 0 ≤ AffineMap.lineMap 0 r₂.1 v := by
+                exact mul_nonneg hu.1 r₂.property.le
+              have hlv : 0 ≤ AffineMap.lineMap 0 r₂.val v := by
                 rw [AffineMap.lineMap_apply_ring', sub_zero, add_zero]
-                exact mul_nonneg hv.1 r₂.2.le
+                exact mul_nonneg hv.1 r₂.property.le
               rw [isIsometricRay_iff.1 hγ hlu hlv, ← Real.dist_eq, dist_lineMap_lineMap,
-                Real.dist_eq, Real.dist_eq, zero_sub, abs_neg, abs_of_pos r₂.2, hdr₂] }
-        have hu : r₁.1 / r₂.1 ∈ Icc (0 : ℝ) 1 :=
-          ⟨div_nonneg r₁.2.le r₂.2.le, (div_le_one r₂.2).2 hlt.le⟩
-        have hnr : ¬ r₂.1 ≤ r₁.1 := not_le.2 hlt
+                Real.dist_eq, Real.dist_eq, zero_sub, abs_neg, abs_of_pos r₂.property, hdr₂] }
+        have hu : r₁.val / r₂.val ∈ Icc (0 : ℝ) 1 :=
+          ⟨div_nonneg r₁.property.le r₂.property.le, (div_le_one r₂.property).2 hlt.le⟩
+        have hnr : ¬ r₂.val ≤ r₁.val := not_le.2 hlt
         simp only [catZeroContract_def, hdr₂, hnr, ↓reduceIte]
         rw [← hseg.eq_catZeroGeodesic hu, AffineMap.lineMap_apply_ring', sub_zero, add_zero,
-          div_mul_cancel₀ _ r₂.2.ne']⟩
+          div_mul_cancel₀ _ r₂.property.ne']⟩
 
 @[simp, grind =]
 theorem ofIsometricRay_apply {γ : ℝ → X} (hγ : IsIsometricRay γ) (h0 : γ 0 = o)
-    (r : Ioi (0 : ℝ)) : (ofIsometricRay hγ h0 r).1 = γ r.1 :=
+    (r : Ioi (0 : ℝ)) : (ofIsometricRay hγ h0 r).val = γ r.val :=
   rfl
 
 /-- In a geodesically complete $\mathrm{CAT}(0)$ space, every coordinate projection
@@ -780,16 +788,16 @@ $\partial_\infty(X, o) \to S(o, r)$ is surjective. -/
 theorem surjective_proj (hgc : IsGeodesicallyComplete X) (r : Ioi (0 : ℝ)) :
     Function.Surjective (proj (X := X) (o := o) r) := by
   intro y
-  have hy : dist o y.1 = r.1 := by rw [dist_comm, mem_sphere.1 y.2]
-  have hoy : o ≠ y.1 := fun h ↦ r.2.ne' (by simp [h] at hy; exact hy.symm)
+  have hy : dist o y.val = r.val := by rw [dist_comm, mem_sphere.1 y.property]
+  have hoy : o ≠ y.val := fun h ↦ r.property.ne' (by simp [h] at hy; exact hy.symm)
   obtain ⟨σ, hσ, hσ0, hσy⟩ := hgc.exists_isIsometricLine_of_ne hoy
   refine ⟨ofIsometricRay hσ.isIsometricRay hσ0, Subtype.ext ?_⟩
-  change σ r.1 = y.1
+  change σ r.val = y.val
   exact (congrArg σ hy.symm).trans hσy
 
 instance instCompactSpace [ProperSpace X] : CompactSpace (CATZeroBoundary X o) := by
-  have _ : ∀ r : Ioi (0 : ℝ), CompactSpace (sphere o r.1) :=
-    fun r ↦ isCompact_iff_compactSpace.1 (isCompact_sphere o r.1)
+  have _ : ∀ r : Ioi (0 : ℝ), CompactSpace (sphere o r.val) :=
+    fun r ↦ isCompact_iff_compactSpace.1 (isCompact_sphere o r.val)
   exact Topology.compactSpace_directedInverseLimit fun _ _ h ↦
     continuous_catZeroSphereBond o _ h
 
@@ -799,15 +807,16 @@ end CATZeroBoundary
 of a $\mathrm{CAT}(0)$ metric space at basepoint $o$. -/
 def CATZeroCompactification (X : Type*) [MetricSpace X] [TauCeti.IsCATZeroSpace X] (o : X) :
     Type _ :=
-  Topology.DirectedInverseLimit (fun r : Ioi (0 : ℝ) ↦ closedBall o r.1)
-    (fun ⦃r₁ _⦄ _ x ↦ ⟨catZeroContract o r₁.1 x.1, catZeroContract_mem_closedBall r₁.2.le x.1⟩)
+  Topology.DirectedInverseLimit (fun r : Ioi (0 : ℝ) ↦ closedBall o r.val)
+    (fun ⦃r₁ _⦄ _ x ↦ ⟨catZeroContract o r₁.val x.val, catZeroContract_mem_closedBall
+        r₁.property.le x.val⟩)
 
 theorem catZeroCompactification_def (X : Type*) [MetricSpace X] [TauCeti.IsCATZeroSpace X]
     (o : X) :
     CATZeroCompactification X o =
-      Topology.DirectedInverseLimit (fun r : Ioi (0 : ℝ) ↦ closedBall o r.1)
+      Topology.DirectedInverseLimit (fun r : Ioi (0 : ℝ) ↦ closedBall o r.val)
         (fun ⦃r₁ _⦄ _ x ↦
-          ⟨catZeroContract o r₁.1 x.1, catZeroContract_mem_closedBall r₁.2.le x.1⟩) :=
+          ⟨catZeroContract o r₁.val x.val, catZeroContract_mem_closedBall r₁.property.le x.val⟩) :=
   rfl
 
 namespace CATZeroCompactification
@@ -821,7 +830,7 @@ noncomputable instance instT2Space : T2Space (CATZeroCompactification X o) :=
   Topology.DirectedInverseLimit.instT2Space
 
 noncomputable instance instCoeFun :
-    CoeFun (CATZeroCompactification X o) (fun _ ↦ ∀ r : Ioi (0 : ℝ), closedBall o r.1) :=
+    CoeFun (CATZeroCompactification X o) (fun _ ↦ ∀ r : Ioi (0 : ℝ), closedBall o r.val) :=
   Topology.DirectedInverseLimit.instCoeFun
 
 @[ext]
@@ -830,7 +839,7 @@ theorem ext {z₁ z₂ : CATZeroCompactification X o} (h : ∀ r : Ioi (0 : ℝ)
   Topology.DirectedInverseLimit.ext h
 
 /-- Coordinate projection from `CATZeroCompactification X o` onto the closed ball of radius `r`. -/
-def proj (r : Ioi (0 : ℝ)) (z : CATZeroCompactification X o) : closedBall o r.1 := z r
+def proj (r : Ioi (0 : ℝ)) (z : CATZeroCompactification X o) : closedBall o r.val := z r
 
 @[simp, grind =]
 theorem proj_apply (r : Ioi (0 : ℝ)) (z : CATZeroCompactification X o) : proj r z = z r := rfl
@@ -840,22 +849,22 @@ theorem continuous_proj (r : Ioi (0 : ℝ)) : Continuous (proj (X := X) (o := o)
   Topology.DirectedInverseLimit.continuous_proj r
 
 theorem bond_val (z : CATZeroCompactification X o) {r₁ r₂ : Ioi (0 : ℝ)} (h : r₁ ≤ r₂) :
-    catZeroContract o r₁.1 (z r₂).1 = (z r₁).1 :=
-  congrArg Subtype.val (z.2 h)
+    catZeroContract o r₁.val (z r₂).val = (z r₁).val :=
+  congrArg Subtype.val (z.property h)
 
 theorem dist_proj_le (z : CATZeroCompactification X o) (r : Ioi (0 : ℝ)) :
-    dist o (z r).1 ≤ r.1 :=
-  mem_closedBall'.1 (z r).2
+    dist o (z r).val ≤ r.val :=
+  mem_closedBall'.1 (z r).property
 
 theorem dist_proj_eq_min (z : CATZeroCompactification X o) {r₁ r₂ : Ioi (0 : ℝ)} (h : r₁ ≤ r₂) :
-    dist o (z r₁).1 = min (dist o (z r₂).1) r₁.1 := by
-  rw [← z.bond_val h, dist_catZeroContract r₁.2.le]
+    dist o (z r₁).val = min (dist o (z r₂).val) r₁.val := by
+  rw [← z.bond_val h, dist_catZeroContract r₁.property.le]
 
 instance instCompactSpace [ProperSpace X] : CompactSpace (CATZeroCompactification X o) := by
-  have _ : ∀ r : Ioi (0 : ℝ), CompactSpace (closedBall o r.1) :=
-    fun r ↦ isCompact_iff_compactSpace.1 (ProperSpace.isCompact_closedBall o r.1)
+  have _ : ∀ r : Ioi (0 : ℝ), CompactSpace (closedBall o r.val) :=
+    fun r ↦ isCompact_iff_compactSpace.1 (ProperSpace.isCompact_closedBall o r.val)
   exact Topology.compactSpace_directedInverseLimit fun r₁ _ _ ↦
-    ((continuous_catZeroContract o r₁.1).comp continuous_subtype_val).subtype_mk _
+    ((continuous_catZeroContract o r₁.val).comp continuous_subtypeVal).subtype_mk _
 
 end CATZeroCompactification
 
@@ -866,19 +875,19 @@ variable {X : Type*} [MetricSpace X] [TauCeti.IsCATZeroSpace X]
 /-- Canonical interior embedding $\iota_o : X \to \overline{X}_o$,
 $x \mapsto (c_{o, r}(x))_{r > 0}$. -/
 noncomputable def catZeroCompactificationIncl (o : X) (x : X) : CATZeroCompactification X o :=
-  ⟨fun r ↦ ⟨catZeroContract o r.1 x, catZeroContract_mem_closedBall r.2.le x⟩,
+  ⟨fun r ↦ ⟨catZeroContract o r.val x, catZeroContract_mem_closedBall r.property.le x⟩,
     fun _ _ h ↦ Subtype.ext (catZeroContract_comp o h x)⟩
 
 @[simp, grind =]
 theorem catZeroCompactificationIncl_apply (o x : X) (r : Ioi (0 : ℝ)) :
-    (catZeroCompactificationIncl o x r).1 = catZeroContract o r.1 x :=
+    (catZeroCompactificationIncl o x r).val = catZeroContract o r.val x :=
   rfl
 
 @[continuity, fun_prop]
 theorem continuous_catZeroCompactificationIncl (o : X) :
     Continuous (catZeroCompactificationIncl o) :=
   Topology.DirectedInverseLimit.isInducing_val.continuous_iff.2 <|
-    continuous_pi fun r ↦ (continuous_catZeroContract o r.1).subtype_mk _
+    continuous_pi fun r ↦ (continuous_catZeroContract o r.val).subtype_mk _
 
 theorem catZeroCompactificationIncl_injective (o : X) :
     Function.Injective (catZeroCompactificationIncl o) := by
@@ -886,20 +895,21 @@ theorem catZeroCompactificationIncl_injective (o : X) :
   let r : Ioi (0 : ℝ) :=
     ⟨dist o x + dist o y + 1, add_pos_of_nonneg_of_pos (add_nonneg dist_nonneg dist_nonneg)
       zero_lt_one⟩
-  have hr := congrArg (fun z : CATZeroCompactification X o ↦ (z r).1) h
+  have hr := congrArg (fun z : CATZeroCompactification X o ↦ (z r).val) h
   simpa only [catZeroCompactificationIncl_apply,
-    catZeroContract_of_dist_le (by linarith [dist_nonneg (x := o) (y := y)] : dist o x ≤ r.1),
-    catZeroContract_of_dist_le (by linarith [dist_nonneg (x := o) (y := x)] : dist o y ≤ r.1)]
+    catZeroContract_of_dist_le (by linarith [dist_nonneg (x := o) (y := y)] : dist o x ≤ r.val),
+    catZeroContract_of_dist_le (by linarith [dist_nonneg (x := o) (y := x)] : dist o y ≤ r.val)]
     using hr
 
 /-- Canonical boundary embedding $j_o : \partial_\infty(X, o) \to \overline{X}_o$. -/
 def catZeroBoundaryToCompactification (o : X) (ξ : CATZeroBoundary X o) :
     CATZeroCompactification X o :=
-  ⟨fun r ↦ ⟨(ξ r).1, sphere_subset_closedBall (ξ r).2⟩, fun _ _ h ↦ Subtype.ext (ξ.bond_val h)⟩
+  ⟨fun r ↦ ⟨(ξ r).val, sphere_subset_closedBall (ξ r).property⟩, fun _ _ h ↦ Subtype.ext
+      (ξ.bond_val h)⟩
 
 @[simp, grind =]
 theorem catZeroBoundaryToCompactification_apply (o : X) (ξ : CATZeroBoundary X o)
-    (r : Ioi (0 : ℝ)) : (catZeroBoundaryToCompactification o ξ r).1 = (ξ r).1 :=
+    (r : Ioi (0 : ℝ)) : (catZeroBoundaryToCompactification o ξ r).val = (ξ r).val :=
   rfl
 
 @[continuity, fun_prop]
@@ -907,43 +917,44 @@ theorem continuous_catZeroBoundaryToCompactification (o : X) :
     Continuous (catZeroBoundaryToCompactification o) :=
   Topology.DirectedInverseLimit.isInducing_val.continuous_iff.2 <|
     continuous_pi fun r ↦
-      (continuous_subtype_val.comp (CATZeroBoundary.continuous_proj r)).subtype_mk _
+      (continuous_subtypeVal.comp (CATZeroBoundary.continuous_proj r)).subtype_mk _
 
 theorem catZeroBoundaryToCompactification_injective (o : X) :
     Function.Injective (catZeroBoundaryToCompactification o) :=
   fun _ _ h ↦ CATZeroBoundary.ext fun r ↦ Subtype.ext <|
-    congrArg (fun z : CATZeroCompactification X o ↦ (z r).1) h
+    congrArg (fun z : CATZeroCompactification X o ↦ (z r).val) h
 
 /-- Any compactification thread strictly inside some ball $B(o, r_0)$ stabilizes to
 $\iota_o(z_{r_0})$. -/
 theorem eq_catZeroCompactificationIncl_of_dist_lt {o : X} {z : CATZeroCompactification X o}
-    {r₀ : Ioi (0 : ℝ)} (hr₀ : dist o (z r₀).1 < r₀.1) :
-    z = catZeroCompactificationIncl o (z r₀).1 := by
-  have hstab : ∀ ⦃r : Ioi (0 : ℝ)⦄, r₀ ≤ r → (z r).1 = (z r₀).1 := by
+    {r₀ : Ioi (0 : ℝ)} (hr₀ : dist o (z r₀).val < r₀.val) :
+    z = catZeroCompactificationIncl o (z r₀).val := by
+  have hstab : ∀ ⦃r : Ioi (0 : ℝ)⦄, r₀ ≤ r → (z r).val = (z r₀).val := by
     intro r hr
     have hmin := z.dist_proj_eq_min hr
-    have hlt : dist o (z r).1 < r₀.1 := by
+    have hlt : dist o (z r).val < r₀.val := by
       by_contra! hge; rw [min_eq_right hge] at hmin; exact hr₀.ne hmin
     rw [← z.bond_val hr, catZeroContract_of_dist_le hlt.le]
   ext r
-  let R : Ioi (0 : ℝ) := ⟨max r.1 r₀.1, lt_max_of_lt_right r₀.2⟩
-  have hR₁ : r ≤ R := le_max_left r.1 r₀.1
-  have hR₀ : r₀ ≤ R := le_max_right r.1 r₀.1
+  let R : Ioi (0 : ℝ) := ⟨max r.val r₀.val, lt_max_of_lt_right r₀.property⟩
+  have hR₁ : r ≤ R := le_max_left r.val r₀.val
+  have hR₀ : r₀ ≤ R := le_max_right r.val r₀.val
   rw [catZeroCompactificationIncl_apply, ← hstab hR₀, z.bond_val hR₁]
 
 theorem mem_range_catZeroCompactificationIncl_iff {o : X} {z : CATZeroCompactification X o} :
-    z ∈ range (catZeroCompactificationIncl o) ↔ ∃ r : Ioi (0 : ℝ), dist o (z r).1 < r.1 := by
-  refine ⟨?_, fun ⟨r₀, hr₀⟩ ↦ ⟨(z r₀).1, (eq_catZeroCompactificationIncl_of_dist_lt hr₀).symm⟩⟩
+    z ∈ range (catZeroCompactificationIncl o) ↔ ∃ r : Ioi (0 : ℝ), dist o (z r).val < r.val := by
+  refine ⟨?_, fun ⟨r₀, hr₀⟩ ↦ ⟨(z r₀).val, (eq_catZeroCompactificationIncl_of_dist_lt hr₀).symm⟩⟩
   rintro ⟨x, rfl⟩
   refine ⟨⟨dist o x + 1, add_pos_of_nonneg_of_pos dist_nonneg zero_lt_one⟩, ?_⟩
   rw [catZeroCompactificationIncl_apply, dist_catZeroContract (by positivity)]
   exact (min_le_left _ _).trans_lt (lt_add_one _)
 
 theorem mem_range_catZeroBoundaryToCompactification_iff {o : X} {z : CATZeroCompactification X o} :
-    z ∈ range (catZeroBoundaryToCompactification o) ↔ ∀ r : Ioi (0 : ℝ), dist o (z r).1 = r.1 := by
+    z ∈ range (catZeroBoundaryToCompactification o) ↔
+        ∀ r : Ioi (0 : ℝ), dist o (z r).val = r.val := by
   refine ⟨?_, fun hall ↦ ?_⟩
   · rintro ⟨ξ, rfl⟩ r; exact ξ.dist_proj r
-  · refine ⟨⟨fun r ↦ ⟨(z r).1, by rw [mem_sphere, dist_comm, hall r]⟩,
+  · refine ⟨⟨fun r ↦ ⟨(z r).val, by rw [mem_sphere, dist_comm, hall r]⟩,
       fun _ _ h ↦ Subtype.ext (z.bond_val h)⟩, ?_⟩
     ext r; rfl
 
@@ -958,7 +969,7 @@ theorem range_catZeroCompactificationIncl_union_boundary (o : X) :
     range (catZeroCompactificationIncl o) ∪ range (catZeroBoundaryToCompactification o) = univ := by
   ext z
   simp only [mem_union, mem_univ, iff_true]
-  by_cases h : ∃ r : Ioi (0 : ℝ), dist o (z r).1 < r.1
+  by_cases h : ∃ r : Ioi (0 : ℝ), dist o (z r).val < r.val
   · exact Or.inl (mem_range_catZeroCompactificationIncl_iff.2 h)
   · push Not at h
     exact Or.inr (mem_range_catZeroBoundaryToCompactification_iff.2 fun r ↦
@@ -972,22 +983,22 @@ theorem isOpenEmbedding_catZeroCompactificationIncl (o : X) :
   intro U hU
   have heq : catZeroCompactificationIncl o '' U =
       ⋃ r : Ioi (0 : ℝ),
-        {z : CATZeroCompactification X o | dist o (z r).1 < r.1 ∧ (z r).1 ∈ U} := by
+        {z : CATZeroCompactification X o | dist o (z r).val < r.val ∧ (z r).val ∈ U} := by
     ext z; simp only [mem_image, mem_iUnion, mem_ofPred_eq]
     refine ⟨?_, fun ⟨r, hr, hzU⟩ ↦
-      ⟨(z r).1, hzU, (eq_catZeroCompactificationIncl_of_dist_lt hr).symm⟩⟩
+      ⟨(z r).val, hzU, (eq_catZeroCompactificationIncl_of_dist_lt hr).symm⟩⟩
     rintro ⟨x, hxU, rfl⟩
     let r : Ioi (0 : ℝ) := ⟨dist o x + 1, add_pos_of_nonneg_of_pos dist_nonneg zero_lt_one⟩
     refine ⟨r, ?_, ?_⟩
-    · simp only [catZeroCompactificationIncl_apply, dist_catZeroContract r.2.le]
+    · simp only [catZeroCompactificationIncl_apply, dist_catZeroContract r.property.le]
       exact (min_le_left _ _).trans_lt (lt_add_one _)
     · rw [catZeroCompactificationIncl_apply,
         catZeroContract_of_dist_le (le_add_of_nonneg_right zero_le_one)]
       exact hxU
   rw [heq]
   refine isOpen_iUnion fun r ↦ ?_
-  have hcont : Continuous (fun z : CATZeroCompactification X o ↦ (z r).1) :=
-    continuous_subtype_val.comp (CATZeroCompactification.continuous_proj r)
+  have hcont : Continuous (fun z : CATZeroCompactification X o ↦ (z r).val) :=
+    continuous_subtypeVal.comp (CATZeroCompactification.continuous_proj r)
   exact ((isOpen_lt (continuous_const.dist hcont) continuous_const).inter (hU.preimage hcont))
 
 /-- The boundary inclusion $j_o : \partial_\infty(X, o) \to \overline{X}_o$ is a closed
@@ -997,10 +1008,10 @@ theorem isClosedEmbedding_catZeroBoundaryToCompactification (o : X) :
   have hemb : Topology.IsEmbedding (catZeroBoundaryToCompactification o) := by
     refine Topology.IsEmbedding.of_comp (continuous_catZeroBoundaryToCompactification o)
       (continuous_pi fun r : Ioi (0 : ℝ) ↦
-        continuous_subtype_val.comp (CATZeroCompactification.continuous_proj r)) ?_
+        continuous_subtypeVal.comp (CATZeroCompactification.continuous_proj r)) ?_
     change Topology.IsEmbedding
       ((Pi.map fun _ : Ioi (0 : ℝ) ↦ (Subtype.val : sphere o _ → X)) ∘
-        (Subtype.val : CATZeroBoundary X o → ∀ r : Ioi (0 : ℝ), sphere o r.1))
+        (Subtype.val : CATZeroBoundary X o → ∀ r : Ioi (0 : ℝ), sphere o r.val))
     exact (Topology.IsEmbedding.piMap fun _ ↦ Topology.IsEmbedding.subtypeVal).comp
       Topology.DirectedInverseLimit.isEmbedding_val
   have hcompl : range (catZeroBoundaryToCompactification o) =
@@ -1018,11 +1029,11 @@ theorem isClosedEmbedding_catZeroBoundaryToCompactification (o : X) :
 /-- Globally continuous normalized radius $f_o : \overline{X}_o \to [0, 1]$ sending $\iota_o(x)$ to
 $d(o, x) / (1 + d(o, x))$ and $j_o(\xi)$ to $1$. -/
 noncomputable def catZeroCompactificationRadius (o : X) (z : CATZeroCompactification X o) : ℝ :=
-  sSup (range fun r : Ioi (0 : ℝ) ↦ dist o (z r).1 / (1 + dist o (z r).1))
+  sSup (range fun r : Ioi (0 : ℝ) ↦ dist o (z r).val / (1 + dist o (z r).val))
 
 theorem catZeroCompactificationRadius_def (o : X) (z : CATZeroCompactification X o) :
     catZeroCompactificationRadius o z =
-      sSup (range fun r : Ioi (0 : ℝ) ↦ dist o (z r).1 / (1 + dist o (z r).1)) :=
+      sSup (range fun r : Ioi (0 : ℝ) ↦ dist o (z r).val / (1 + dist o (z r).val)) :=
   rfl
 
 private lemma normRad_mono {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :
@@ -1030,7 +1041,7 @@ private lemma normRad_mono {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :
   rw [div_le_div_iff₀ (by linarith) (by linarith)]; linarith
 
 private lemma bddAbove_normRad_range (o : X) (z : CATZeroCompactification X o) :
-    BddAbove (range fun r : Ioi (0 : ℝ) ↦ dist o (z r).1 / (1 + dist o (z r).1)) :=
+    BddAbove (range fun r : Ioi (0 : ℝ) ↦ dist o (z r).val / (1 + dist o (z r).val)) :=
   ⟨1, by rintro _ ⟨r, rfl⟩; exact (div_le_one (by positivity)).2 (by linarith)⟩
 
 @[simp, grind =]
@@ -1042,11 +1053,11 @@ theorem catZeroCompactificationRadius_incl (o x : X) :
   · refine csSup_le (range_nonempty _) ?_
     rintro _ ⟨r, rfl⟩
     dsimp only
-    rw [catZeroCompactificationIncl_apply, dist_catZeroContract r.2.le]
-    exact normRad_mono (le_min dist_nonneg r.2.le) (min_le_left _ _)
+    rw [catZeroCompactificationIncl_apply, dist_catZeroContract r.property.le]
+    exact normRad_mono (le_min dist_nonneg r.property.le) (min_le_left _ _)
   · let r₀ : Ioi (0 : ℝ) := ⟨dist o x + 1, add_pos_of_nonneg_of_pos dist_nonneg zero_lt_one⟩
-    have hval : dist o (catZeroCompactificationIncl o x r₀).1 = dist o x := by
-      rw [catZeroCompactificationIncl_apply, dist_catZeroContract r₀.2.le,
+    have hval : dist o (catZeroCompactificationIncl o x r₀).val = dist o x := by
+      rw [catZeroCompactificationIncl_apply, dist_catZeroContract r₀.property.le,
         min_eq_left (le_add_of_nonneg_right zero_le_one)]
     rw [← hval]
     exact le_csSup (bddAbove_normRad_range o _) ⟨r₀, rfl⟩
@@ -1068,15 +1079,15 @@ theorem catZeroCompactificationRadius_boundary (o : X) (ξ : CATZeroBoundary X o
     have h1s : 0 < 1 - s := sub_pos.2 hlt
     let r : Ioi (0 : ℝ) := ⟨s / (1 - s) + 1, add_pos_of_nonneg_of_pos (div_nonneg hs_nonneg h1s.le)
       zero_lt_one⟩
-    have hle : r.1 / (1 + r.1) ≤ s := by
+    have hle : r.val / (1 + r.val) ≤ s := by
       have hmem := le_csSup (bddAbove_normRad_range o (catZeroBoundaryToCompactification o ξ))
         ⟨r, rfl⟩
       change _ ≤ s at hmem
       simpa only [catZeroBoundaryToCompactification_apply, CATZeroBoundary.dist_proj] using hmem
-    have hgt : s < r.1 / (1 + r.1) := by
+    have hgt : s < r.val / (1 + r.val) := by
       rw [lt_div_iff₀ (by positivity)]
       have hmul : s * (1 - s) / (1 - s) = s := mul_div_cancel_right₀ s h1s.ne'
-      have hexp : r.1 = s / (1 - s) + 1 := rfl
+      have hexp : r.val = s / (1 - s) + 1 := rfl
       rw [hexp]; field_simp at hmul ⊢; nlinarith
     linarith
 
@@ -1133,12 +1144,12 @@ theorem continuous_catZeroCompactificationRadius (o : X) :
     z₀ ∈ range (catZeroCompactificationIncl o) ∪ range (catZeroBoundaryToCompactification o))
     with hx | hξ
   · obtain ⟨r₀, hr₀⟩ := mem_range_catZeroCompactificationIncl_iff.1 hx
-    have hproj : Continuous (fun z : CATZeroCompactification X o ↦ (z r₀).1) :=
-      continuous_subtype_val.comp (CATZeroCompactification.continuous_proj r₀)
-    have hU : IsOpen {z : CATZeroCompactification X o | dist o (z r₀).1 < r₀.1} :=
+    have hproj : Continuous (fun z : CATZeroCompactification X o ↦ (z r₀).val) :=
+      continuous_subtypeVal.comp (CATZeroCompactification.continuous_proj r₀)
+    have hU : IsOpen {z : CATZeroCompactification X o | dist o (z r₀).val < r₀.val} :=
       isOpen_lt (continuous_const.dist hproj) continuous_const
     have hg : Continuous (fun z : CATZeroCompactification X o ↦
-        dist o (z r₀).1 / (1 + dist o (z r₀).1)) :=
+        dist o (z r₀).val / (1 + dist o (z r₀).val)) :=
       (continuous_const.dist hproj).div (continuous_const.add (continuous_const.dist hproj))
         fun _ ↦ by positivity
     refine hg.continuousAt.congr_of_eventuallyEq ?_
@@ -1156,11 +1167,11 @@ theorem continuous_catZeroCompactificationRadius (o : X) :
     set M := (1 - δ) / δ
     have hM : 0 < M := div_pos (sub_pos.2 hδ1) hδ
     let R : Ioi (0 : ℝ) := ⟨2 * M, mul_pos zero_lt_two hM⟩
-    have hproj : Continuous (fun z : CATZeroCompactification X o ↦ (z R).1) :=
-      continuous_subtype_val.comp (CATZeroCompactification.continuous_proj R)
-    have hV : IsOpen {z : CATZeroCompactification X o | M < dist o (z R).1} :=
+    have hproj : Continuous (fun z : CATZeroCompactification X o ↦ (z R).val) :=
+      continuous_subtypeVal.comp (CATZeroCompactification.continuous_proj R)
+    have hV : IsOpen {z : CATZeroCompactification X o | M < dist o (z R).val} :=
       isOpen_lt continuous_const (continuous_const.dist hproj)
-    filter_upwards [hV.mem_nhds (by rw [hall R]; linarith : M < dist o (z₀ R).1)] with
+    filter_upwards [hV.mem_nhds (by rw [hall R]; linarith : M < dist o (z₀ R).val)] with
       z (hz : M < _)
     have hrad_ge : 1 - δ ≤ catZeroCompactificationRadius o z := by
       have h1 : M / (1 + M) = 1 - δ := by simp only [M]; field_simp; ring
@@ -1175,30 +1186,30 @@ noncomputable def catZeroCompactificationSublevelLtOneHomeomorph (o : X) :
     X ≃ₜ {z : CATZeroCompactification X o // catZeroCompactificationRadius o z < 1} where
   toFun x := ⟨catZeroCompactificationIncl o x,
     catZeroCompactificationRadius_lt_one_iff.2 ⟨x, rfl⟩⟩
-  invFun z := Classical.choose (catZeroCompactificationRadius_lt_one_iff.1 z.2)
+  invFun z := Classical.choose (catZeroCompactificationRadius_lt_one_iff.1 z.property)
   left_inv x := catZeroCompactificationIncl_injective o <|
     Classical.choose_spec (catZeroCompactificationRadius_lt_one_iff.1
       (catZeroCompactificationRadius_lt_one_iff.2 ⟨x, rfl⟩))
   right_inv z := Subtype.ext <|
-    Classical.choose_spec (catZeroCompactificationRadius_lt_one_iff.1 z.2)
+    Classical.choose_spec (catZeroCompactificationRadius_lt_one_iff.1 z.property)
   continuous_toFun := (continuous_catZeroCompactificationIncl o).subtype_mk _
   continuous_invFun := by
     rw [continuous_def]
     intro U hU
     have heq : (fun z : {z : CATZeroCompactification X o // catZeroCompactificationRadius o z < 1} ↦
-        Classical.choose (catZeroCompactificationRadius_lt_one_iff.1 z.2)) ⁻¹' U =
+        Classical.choose (catZeroCompactificationRadius_lt_one_iff.1 z.property)) ⁻¹' U =
         Subtype.val ⁻¹' (catZeroCompactificationIncl o '' U) := by
       ext z
       simp only [mem_preimage, mem_image]
       constructor
       · intro hz
-        exact ⟨_, hz, Classical.choose_spec (catZeroCompactificationRadius_lt_one_iff.1 z.2)⟩
+        exact ⟨_, hz, Classical.choose_spec (catZeroCompactificationRadius_lt_one_iff.1 z.property)⟩
       · rintro ⟨x, hxU, hzx⟩
-        have hch := Classical.choose_spec (catZeroCompactificationRadius_lt_one_iff.1 z.2)
+        have hch := Classical.choose_spec (catZeroCompactificationRadius_lt_one_iff.1 z.property)
         rwa [catZeroCompactificationIncl_injective o (hch.trans hzx.symm)]
     rw [heq]
     exact ((isOpenEmbedding_catZeroCompactificationIncl o).isOpenMap U hU).preimage
-      continuous_subtype_val
+      continuous_subtypeVal
 
 @[simp, grind =]
 theorem catZeroCompactificationSublevelLtOneHomeomorph_apply_coe (o x : X) :
@@ -1212,20 +1223,20 @@ theorem catZeroCompactificationFiberSphere_dist_lt {o : X} {s : ℝ} (hs₀ : 0 
     (hs₁ : s < 1) {z : CATZeroCompactification X o}
     (hz : catZeroCompactificationRadius o z = s) :
     dist o (z ⟨s / (1 - s) + 1,
-      add_pos_of_nonneg_of_pos (div_nonneg hs₀ (sub_pos.2 hs₁).le) zero_lt_one⟩).1 <
+      add_pos_of_nonneg_of_pos (div_nonneg hs₀ (sub_pos.2 hs₁).le) zero_lt_one⟩).val <
       s / (1 - s) + 1 := by
   have h1s : 0 < 1 - s := sub_pos.2 hs₁
   let r₀ : Ioi (0 : ℝ) := ⟨s / (1 - s) + 1, add_pos_of_nonneg_of_pos (div_nonneg hs₀ h1s.le)
     zero_lt_one⟩
   by_contra! hge
-  have heq : dist o (z r₀).1 = r₀.1 := le_antisymm (z.dist_proj_le r₀) hge
-  have hle : r₀.1 / (1 + r₀.1) ≤ s := by
+  have heq : dist o (z r₀).val = r₀.val := le_antisymm (z.dist_proj_le r₀) hge
+  have hle : r₀.val / (1 + r₀.val) ≤ s := by
     have hmem := le_csSup (bddAbove_normRad_range o z) ⟨r₀, rfl⟩
     dsimp only at hmem
     rw [heq] at hmem
-    change r₀.1 / (1 + r₀.1) ≤ catZeroCompactificationRadius o z at hmem
+    change r₀.val / (1 + r₀.val) ≤ catZeroCompactificationRadius o z at hmem
     rwa [hz] at hmem
-  have hgt : s < r₀.1 / (1 + r₀.1) := by
+  have hgt : s < r₀.val / (1 + r₀.val) := by
     rw [lt_div_iff₀ (by positivity)]
     change s * (1 + (s / (1 - s) + 1)) < s / (1 - s) + 1
     have hne : 1 - s ≠ 0 := h1s.ne'
@@ -1238,26 +1249,26 @@ theorem catZeroCompactificationFiberSphere_inv_mem {o : X} {s : ℝ} (hs₀ : 0 
     (hs₁ : s < 1) {z : CATZeroCompactification X o}
     (hz : catZeroCompactificationRadius o z = s) :
     (z ⟨s / (1 - s) + 1,
-      add_pos_of_nonneg_of_pos (div_nonneg hs₀ (sub_pos.2 hs₁).le) zero_lt_one⟩).1 ∈
+      add_pos_of_nonneg_of_pos (div_nonneg hs₀ (sub_pos.2 hs₁).le) zero_lt_one⟩).val ∈
       sphere o (s / (1 - s)) := by
   have h1s : 0 < 1 - s := sub_pos.2 hs₁
   let r₀ : Ioi (0 : ℝ) := ⟨s / (1 - s) + 1, add_pos_of_nonneg_of_pos (div_nonneg hs₀ h1s.le)
     zero_lt_one⟩
   have hlt := catZeroCompactificationFiberSphere_dist_lt hs₀ hs₁ hz
   have hincl := eq_catZeroCompactificationIncl_of_dist_lt hlt
-  have hrad : dist o (z r₀).1 / (1 + dist o (z r₀).1) = s := by
-    rw [← catZeroCompactificationRadius_incl o (z r₀).1, ← hincl, hz]
+  have hrad : dist o (z r₀).val / (1 + dist o (z r₀).val) = s := by
+    rw [← catZeroCompactificationRadius_incl o (z r₀).val, ← hincl, hz]
   rw [mem_sphere, dist_comm]
-  have hlin : dist o (z r₀).1 = s * (1 + dist o (z r₀).1) :=
+  have hlin : dist o (z r₀).val = s * (1 + dist o (z r₀).val) :=
     (div_eq_iff (by positivity)).1 hrad
   rw [eq_div_iff h1s.ne']; linarith
 
 /-- Normalized radius of $\iota_o(x)$ for $x \in S(o, s / (1 - s))$ ($s < 1$). -/
 theorem catZeroCompactificationFiberSphere_toFun_mem {o : X} {s : ℝ} (hs₁ : s < 1)
     {x : sphere o (s / (1 - s))} :
-    catZeroCompactificationRadius o (catZeroCompactificationIncl o x.1) = s := by
+    catZeroCompactificationRadius o (catZeroCompactificationIncl o x.val) = s := by
   have h1s : 0 < 1 - s := sub_pos.2 hs₁
-  have hx : dist o x.1 = s / (1 - s) := by rw [dist_comm, mem_sphere.1 x.2]
+  have hx : dist o x.val = s / (1 - s) := by rw [dist_comm, mem_sphere.1 x.property]
   rw [catZeroCompactificationRadius_incl, hx]
   have hne : 1 - s ≠ 0 := h1s.ne'; field_simp; ring
 
@@ -1265,9 +1276,9 @@ theorem catZeroCompactificationFiberSphere_toFun_mem {o : X} {s : ℝ} (hs₁ : 
 ($0 \le s < 1$). -/
 theorem catZeroCompactificationFiberSphere_left_inv {o : X} {s : ℝ} (hs₀ : 0 ≤ s)
     (hs₁ : s < 1) (x : sphere o (s / (1 - s))) :
-    (catZeroCompactificationIncl o x.1 ⟨s / (1 - s) + 1,
-      add_pos_of_nonneg_of_pos (div_nonneg hs₀ (sub_pos.2 hs₁).le) zero_lt_one⟩).1 = x.1 := by
-  have hx : dist o x.1 = s / (1 - s) := by rw [dist_comm, mem_sphere.1 x.2]
+    (catZeroCompactificationIncl o x.val ⟨s / (1 - s) + 1,
+      add_pos_of_nonneg_of_pos (div_nonneg hs₀ (sub_pos.2 hs₁).le) zero_lt_one⟩).val = x.val := by
+  have hx : dist o x.val = s / (1 - s) := by rw [dist_comm, mem_sphere.1 x.property]
   rw [catZeroCompactificationIncl_apply]
   exact catZeroContract_of_dist_le (by linarith)
 
@@ -1277,27 +1288,27 @@ noncomputable def catZeroCompactificationFiberSphereHomeomorph (o : X) {s : ℝ}
     (hs₁ : s < 1) :
     sphere o (s / (1 - s)) ≃ₜ
       {z : CATZeroCompactification X o // catZeroCompactificationRadius o z = s} where
-  toFun x := ⟨catZeroCompactificationIncl o x.1,
+  toFun x := ⟨catZeroCompactificationIncl o x.val,
     catZeroCompactificationFiberSphere_toFun_mem hs₁⟩
-  invFun z := ⟨(z.1 ⟨s / (1 - s) + 1,
-    add_pos_of_nonneg_of_pos (div_nonneg hs₀ (sub_pos.2 hs₁).le) zero_lt_one⟩).1,
-    catZeroCompactificationFiberSphere_inv_mem hs₀ hs₁ z.2⟩
+  invFun z := ⟨(z.val ⟨s / (1 - s) + 1,
+    add_pos_of_nonneg_of_pos (div_nonneg hs₀ (sub_pos.2 hs₁).le) zero_lt_one⟩).val,
+    catZeroCompactificationFiberSphere_inv_mem hs₀ hs₁ z.property⟩
   left_inv x := Subtype.ext (catZeroCompactificationFiberSphere_left_inv hs₀ hs₁ x)
   right_inv z := Subtype.ext (eq_catZeroCompactificationIncl_of_dist_lt
-    (catZeroCompactificationFiberSphere_dist_lt hs₀ hs₁ z.2)).symm
+    (catZeroCompactificationFiberSphere_dist_lt hs₀ hs₁ z.property)).symm
   continuous_toFun := ((continuous_catZeroCompactificationIncl o).comp
-    continuous_subtype_val).subtype_mk _
-  continuous_invFun := ((continuous_subtype_val.comp
+    continuous_subtypeVal).subtype_mk _
+  continuous_invFun := ((continuous_subtypeVal.comp
     ((CATZeroCompactification.continuous_proj
       ⟨s / (1 - s) + 1,
         add_pos_of_nonneg_of_pos (div_nonneg hs₀ (sub_pos.2 hs₁).le) zero_lt_one⟩).comp
-      continuous_subtype_val)).subtype_mk _)
+      continuous_subtypeVal)).subtype_mk _)
 
 @[simp, grind =]
 theorem catZeroCompactificationFiberSphereHomeomorph_apply_coe (o : X) {s : ℝ} (hs₀ : 0 ≤ s)
     (hs₁ : s < 1) (x : sphere o (s / (1 - s))) :
     (catZeroCompactificationFiberSphereHomeomorph o hs₀ hs₁ x : CATZeroCompactification X o) =
-      catZeroCompactificationIncl o x.1 :=
+      catZeroCompactificationIncl o x.val :=
   rfl
 
 /-- Explicit fiber homeomorphism $\partial_\infty(X, o) \simeq_t f_o^{-1}(\{1\})$. -/
@@ -1305,17 +1316,17 @@ def catZeroCompactificationFiberOneHomeomorph (o : X) :
     CATZeroBoundary X o ≃ₜ
       {z : CATZeroCompactification X o // catZeroCompactificationRadius o z = 1} where
   toFun ξ := ⟨catZeroBoundaryToCompactification o ξ, catZeroCompactificationRadius_boundary o ξ⟩
-  invFun z := ⟨fun r ↦ ⟨(z.1 r).1, by
+  invFun z := ⟨fun r ↦ ⟨(z.val r).val, by
       rw [mem_sphere, dist_comm]
       exact mem_range_catZeroBoundaryToCompactification_iff.1
-        (catZeroCompactificationRadius_eq_one_iff.1 z.2) r⟩,
-    fun _ _ h ↦ Subtype.ext (z.1.bond_val h)⟩
+        (catZeroCompactificationRadius_eq_one_iff.1 z.property) r⟩,
+    fun _ _ h ↦ Subtype.ext (z.val.bond_val h)⟩
   left_inv ξ := by ext r; rfl
   right_inv z := by ext r; rfl
   continuous_toFun := (continuous_catZeroBoundaryToCompactification o).subtype_mk _
   continuous_invFun := (continuous_pi fun r ↦
-    (continuous_subtype_val.comp
-      ((CATZeroCompactification.continuous_proj r).comp continuous_subtype_val)).subtype_mk
+    (continuous_subtypeVal.comp
+      ((CATZeroCompactification.continuous_proj r).comp continuous_subtypeVal)).subtype_mk
       _).subtype_mk _
 
 @[simp, grind =]
@@ -1345,7 +1356,7 @@ instance instNontrivialCATZeroBoundaryReal : Nontrivial (CATZeroBoundary ℝ 0) 
     rw [isIsometricRay_iff]; intro s _ t _; rw [Real.dist_eq, neg_sub_neg, abs_sub_comm]
   refine ⟨CATZeroBoundary.ofIsometricRay isIsometricLine_id.isIsometricRay rfl,
     CATZeroBoundary.ofIsometricRay hneg neg_zero, fun h ↦ ?_⟩
-  have h1 := congrArg (fun ξ : CATZeroBoundary ℝ 0 ↦ (ξ ⟨1, zero_lt_one⟩).1) h
+  have h1 := congrArg (fun ξ : CATZeroBoundary ℝ 0 ↦ (ξ ⟨1, zero_lt_one⟩).val) h
   norm_num at h1
 
 /-- Nontriviality witness for `CATZeroCompactification ℝ 0`. -/

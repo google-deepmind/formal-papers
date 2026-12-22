@@ -56,6 +56,11 @@ extended inverse operator norm, and the infimal disk sequence `deltaSeq`:
   `ContinuousLinearMap.mdifferentiableOn_characteristicFun`,
   `ContinuousLinearMap.inv_deltaSeq_characteristicFun_le`.
 * `ContinuousLinearMap.characteristicFun_ofReal_smul_one_witness`.
+
+## References
+
+* Thomas Ransford, *A proof of Esterle's conjecture on negative powers of Hilbert-space
+  contractions*, arXiv:2605.16004 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -162,9 +167,7 @@ theorem invOpNorm_of_equiv (e : ℱ ≃L[𝕜] ℱ') :
 /-- If `B` is a two-sided continuous linear inverse of `A`, then `invOpNorm A = ‖B‖ₑ`. -/
 theorem invOpNorm_eq_of_isInverse {A : ℱ →L[𝕜] ℱ'} {B : ℱ' →L[𝕜] ℱ}
     (hBA : B ∘L A = 1) (hAB : A ∘L B = 1) : invOpNorm A = ‖B‖ₑ :=
-  invOpNorm_of_equiv <| ContinuousLinearEquiv.equivOfInverse A B
-    (fun x ↦ by simpa [comp_apply] using congr($hBA x))
-    (fun y ↦ by simpa [comp_apply] using congr($hAB y))
+  invOpNorm_of_equiv <| ContinuousLinearEquiv.ofContinuousLinearMap A B hAB hBA
 
 /-- If `A` is not the underlying map of any continuous linear equivalence, `invOpNorm A = ⊤`. -/
 theorem invOpNorm_eq_top_of_not_exists_equiv {A : ℱ →L[𝕜] ℱ'}
@@ -203,9 +206,7 @@ theorem invOpNorm_adjoint (A : ℱ →L[𝕜] ℱ') : invOpNorm (A†) = invOpNo
         rw [← adjoint_adjoint A, ← he, ← adjoint_comp,
           show e.symm.toContinuousLinearMap ∘L e.toContinuousLinearMap = 1 by ext z; simp,
           adjoint_one]
-      exact h ⟨ContinuousLinearEquiv.equivOfInverse A B
-        (fun x ↦ by simpa [comp_apply] using congr($hBA x))
-        (fun y ↦ by simpa [comp_apply] using congr($hAB y)), rfl⟩
+      exact h ⟨ContinuousLinearEquiv.ofContinuousLinearMap A B hAB hBA, rfl⟩
     rw [invOpNorm_eq_top_of_not_exists_equiv h', invOpNorm_eq_top_of_not_exists_equiv h]
 
 end InvOpNormAdjoint
@@ -460,11 +461,11 @@ theorem coe_characteristicFun_apply {T : H →L[ℂ] H} (hT : ‖T‖ ≤ 1) (x 
   induction x using OnePoint.rec with
   | infty =>
     rw [characteristicFunRaw_infty, sub_apply, neg_apply, comp_apply, comp_apply]
-    exact Submodule.sub_mem _ (Submodule.neg_mem _ (mapsTo_contractionDefectSpace hT v v.2))
+    exact Submodule.sub_mem _ (Submodule.neg_mem _ (mapsTo_contractionDefectSpace hT v v.property))
       (contractionDefect_apply_mem (T†) _)
   | coe z =>
     rw [characteristicFunRaw_coe, add_apply, neg_apply, smul_apply, comp_apply, comp_apply]
-    exact Submodule.add_mem _ (Submodule.neg_mem _ (mapsTo_contractionDefectSpace hT v v.2))
+    exact Submodule.add_mem _ (Submodule.neg_mem _ (mapsTo_contractionDefectSpace hT v v.property))
       (Submodule.smul_mem _ z (contractionDefect_apply_mem (T†) _))
 
 private lemma adjoint_ringInverse_eq (A : H →L[ℂ] H) :
@@ -504,12 +505,12 @@ theorem coe_adjoint_characteristicFun_apply {T : H →L[ℂ] H} (hT : ‖T‖ �
   | infty =>
     rw [adjoint_characteristicFunRaw_infty, sub_apply, neg_apply, comp_apply, comp_apply]
     exact Submodule.sub_mem _
-      (Submodule.neg_mem _ (adjoint_mapsTo_contractionDefectSpace hT w w.2))
+      (Submodule.neg_mem _ (adjoint_mapsTo_contractionDefectSpace hT w w.property))
       (contractionDefect_apply_mem T _)
   | coe z =>
     rw [adjoint_characteristicFunRaw_coe, add_apply, neg_apply, smul_apply, comp_apply, comp_apply]
     exact Submodule.add_mem _
-      (Submodule.neg_mem _ (adjoint_mapsTo_contractionDefectSpace hT w w.2))
+      (Submodule.neg_mem _ (adjoint_mapsTo_contractionDefectSpace hT w w.property))
       (Submodule.smul_mem _ (star z) (contractionDefect_apply_mem T _))
 
 private lemma raw_one_sub_adjoint_comp {T : H →L[ℂ] H} (hT : ‖T‖ ≤ 1)
@@ -781,7 +782,7 @@ private lemma contractionDefect_apply_ne_zero_of_ne_zero {T : H →L[ℂ] H} (hT
   intro h0
   have hv_mem : (v : H) ∈ (1 - T† ∘L T).ker ⊓ (1 - T† ∘L T).kerᗮ :=
     ⟨by rwa [← ker_contractionDefect hT],
-     by rw [← contractionDefectSpace_eq_ker_orthogonal hT]; exact v.2⟩
+     by rw [← contractionDefectSpace_eq_ker_orthogonal hT]; exact v.property⟩
   rw [Submodule.inf_orthogonal_eq_bot, Submodule.mem_bot] at hv_mem
   exact hv (Subtype.ext hv_mem)
 

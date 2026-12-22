@@ -316,15 +316,15 @@ theorem effectiveDivisorCount_one_eq_rationalPlaceCount (hF : IsFunctionField k 
       AlgebraicGeometry.WeilDivisor.coeff_ofPoint_self] at h
     exact zero_ne_one h
   let φ : {P : Place k F | P.degree = 1} → Divisor.effectiveDivisorsOfDegree k F 1 :=
-    fun P ↦ ⟨AlgebraicGeometry.WeilDivisor.ofPoint P.1,
-      ⟨AlgebraicGeometry.WeilDivisor.ofPoint_nonneg P.1, by
-        rw [Divisor.degree_ofPoint, P.2, Nat.cast_one]⟩⟩
+    fun P ↦ ⟨AlgebraicGeometry.WeilDivisor.ofPoint P.val,
+      ⟨AlgebraicGeometry.WeilDivisor.ofPoint_nonneg P.val, by
+        rw [Divisor.degree_ofPoint, P.property, Nat.cast_one]⟩⟩
   have hbij : Function.Bijective φ := by
     refine ⟨fun ⟨P₁, _⟩ ⟨P₂, _⟩ h ↦ ?_, fun ⟨D, hD0, hDdeg⟩ ↦ ?_⟩
     · apply Subtype.ext
       by_contra hne
       have h1 := congrArg (fun E : Divisor.effectiveDivisorsOfDegree k F 1 ↦
-        AlgebraicGeometry.WeilDivisor.coeff E.1 P₁) h
+        AlgebraicGeometry.WeilDivisor.coeff E.val P₁) h
       simp only [φ, AlgebraicGeometry.WeilDivisor.coeff_ofPoint_self,
         AlgebraicGeometry.WeilDivisor.coeff_ofPoint_of_ne hne] at h1
       exact one_ne_zero h1
@@ -591,36 +591,36 @@ private lemma coeff_prod_eulerFactor_eq_card_effDivSupportedOn
     let T := (Finset.range (m + 1)).filter (fun a ↦ P₀.degree ∣ a)
     have _ : Finite ↥(effDivSupportedOn (insert P₀ S) m) :=
       (finite_effDivSupportedOn hF (insert P₀ S) m).to_subtype
-    have _ (a : T) : Finite ↥(effDivSupportedOn S (m - a.1)) :=
-      (finite_effDivSupportedOn hF S (m - a.1)).to_subtype
+    have _ (a : T) : Finite ↥(effDivSupportedOn S (m - a.val)) :=
+      (finite_effDivSupportedOn hF S (m - a.val)).to_subtype
     let _ := Fintype.ofFinite ↥(effDivSupportedOn (insert P₀ S) m)
-    let _ (a : T) := Fintype.ofFinite ↥(effDivSupportedOn S (m - a.1))
+    let _ (a : T) := Fintype.ofFinite ↥(effDivSupportedOn S (m - a.val))
     rw [← Finset.sum_coe_sort T (fun a ↦ Nat.card ↥(effDivSupportedOn S (m - a)))]
     simp_rw [← Fintype.card_eq_nat_card, ← Fintype.card_sigma]
     symm
     refine Fintype.card_congr
       { toFun := fun D ↦
-          let c : ℕ := (AlgebraicGeometry.WeilDivisor.coeff D.1 P₀).toNat
-          have hD0' : ∀ Q, 0 ≤ AlgebraicGeometry.WeilDivisor.coeff D.1 Q :=
-            AlgebraicGeometry.WeilDivisor.le_iff.mp D.2.1
-          have hc_eq : (c : ℤ) = AlgebraicGeometry.WeilDivisor.coeff D.1 P₀ :=
+          let c : ℕ := (AlgebraicGeometry.WeilDivisor.coeff D.val P₀).toNat
+          have hD0' : ∀ Q, 0 ≤ AlgebraicGeometry.WeilDivisor.coeff D.val Q :=
+            AlgebraicGeometry.WeilDivisor.le_iff.mp D.property.1
+          have hc_eq : (c : ℤ) = AlgebraicGeometry.WeilDivisor.coeff D.val P₀ :=
             Int.toNat_of_nonneg (hD0' P₀)
           have ha_le : c * P₀.degree ≤ m := by
-            by_cases hc0 : AlgebraicGeometry.WeilDivisor.coeff D.1 P₀ = 0
+            by_cases hc0 : AlgebraicGeometry.WeilDivisor.coeff D.val P₀ = 0
             · have : c = 0 := by omega
               simp [this]
-            · have hle : AlgebraicGeometry.WeilDivisor.coeff D.1 P₀ * (P₀.degree : ℤ) ≤
-                  Divisor.degree D.1 := by
+            · have hle : AlgebraicGeometry.WeilDivisor.coeff D.val P₀ * (P₀.degree : ℤ) ≤
+                  Divisor.degree D.val := by
                 rw [Divisor.degree_apply, Finsupp.sum]
                 exact Finset.single_le_sum
-                  (f := fun Q ↦ AlgebraicGeometry.WeilDivisor.coeff D.1 Q * (Q.degree : ℤ))
+                  (f := fun Q ↦ AlgebraicGeometry.WeilDivisor.coeff D.val Q * (Q.degree : ℤ))
                   (fun Q _ ↦ mul_nonneg (hD0' Q) (Nat.cast_nonneg _))
                   (AlgebraicGeometry.WeilDivisor.mem_support_iff.mpr hc0)
-              rw [D.2.2.1, ← hc_eq] at hle
+              rw [D.property.2.1, ← hc_eq] at hle
               exact_mod_cast hle
           ⟨⟨c * P₀.degree, Finset.mem_filter.mpr
               ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le ha_le), dvd_mul_left _ _⟩⟩,
-            ⟨D.1 - (c : ℤ) • AlgebraicGeometry.WeilDivisor.ofPoint P₀,
+            ⟨D.val - (c : ℤ) • AlgebraicGeometry.WeilDivisor.ofPoint P₀,
               ⟨AlgebraicGeometry.WeilDivisor.le_iff.mpr fun Q ↦ by
                 rw [AlgebraicGeometry.WeilDivisor.coeff_zero,
                   AlgebraicGeometry.WeilDivisor.coeff_sub,
@@ -631,7 +631,7 @@ private lemma coeff_prod_eulerFactor_eq_card_effDivSupportedOn
                 · rw [AlgebraicGeometry.WeilDivisor.coeff_ofPoint_of_ne hQ, mul_zero, sub_zero]
                   exact hD0' Q,
               by
-                rw [map_sub, Divisor.degree_zsmul, Divisor.degree_ofPoint, D.2.2.1,
+                rw [map_sub, Divisor.degree_zsmul, Divisor.degree_ofPoint, D.property.2.1,
                   Int.natCast_sub ha_le, Nat.cast_mul],
               fun Q hQ ↦ by
                 rw [AlgebraicGeometry.WeilDivisor.coeff_sub,
@@ -643,7 +643,7 @@ private lemma coeff_prod_eulerFactor_eq_card_effDivSupportedOn
                   exact (hQ rfl).elim
                 · rw [AlgebraicGeometry.WeilDivisor.coeff_ofPoint_of_ne hQP, mul_zero, sub_zero]
                     at hQ
-                  exact Finset.mem_of_mem_insert_of_ne (D.2.2.2 Q hQ) hQP⟩⟩⟩
+                  exact Finset.mem_of_mem_insert_of_ne (D.property.2.2 Q hQ) hQP⟩⟩⟩
         invFun := fun ⟨⟨a, ha⟩, ⟨D', hD'0, hD'deg, hD'supp⟩⟩ ↦
           let ha_le : a ≤ m :=
             Nat.lt_succ_iff.mp (Finset.mem_range.mp (Finset.mem_filter.mp ha).1)
@@ -1184,12 +1184,12 @@ theorem exists_divisor_degree_eq_one (hF : IsFunctionField k F) (hex : IsIntegra
       symm
       refine Nat.card_congr
         { toFun := fun c₀ ↦
-            ⟨c₀.1 + (m : ℤ) • (Place.orderSystem hF).divisorClass Dδ, by
-              rw [map_add, AddMonoidHom.mem_ker.mp c₀.2, zero_add, map_zsmul,
+            ⟨c₀.val + (m : ℤ) • (Place.orderSystem hF).divisorClass Dδ, by
+              rw [map_add, AddMonoidHom.mem_ker.mp c₀.property, zero_add, map_zsmul,
                 Divisor.degreeClass_divisorClass, hDδ, smul_eq_mul, Nat.cast_mul, mul_comm]⟩
           invFun := fun c ↦
-            ⟨c.1 - (m : ℤ) • (Place.orderSystem hF).divisorClass Dδ, by
-              rw [AddMonoidHom.mem_ker, map_sub, c.2, map_zsmul,
+            ⟨c.val - (m : ℤ) • (Place.orderSystem hF).divisorClass Dδ, by
+              rw [AddMonoidHom.mem_ker, map_sub, c.property, map_zsmul,
                 Divisor.degreeClass_divisorClass, hDδ, smul_eq_mul, Nat.cast_mul, mul_comm,
                 sub_self]⟩
           left_inv := fun c₀ ↦ Subtype.ext (add_sub_cancel_right _ _)
@@ -1203,10 +1203,10 @@ theorem exists_divisor_degree_eq_one (hF : IsFunctionField k F) (hex : IsIntegra
         finsum_eq_sum_of_fintype]
       have hdim (c : {c : (Place.orderSystem hF).ClassGroup //
           Divisor.degreeClass hF c = ((δ * m : ℕ) : ℤ)}) :
-          Divisor.classDim hF c.1 = δ * m + 1 - genus k F := by
-        obtain ⟨D, hD⟩ := (Place.orderSystem hF).divisorClass_surjective c.1
+          Divisor.classDim hF c.val = δ * m + 1 - genus k F := by
+        obtain ⟨D, hD⟩ := (Place.orderSystem hF).divisorClass_surjective c.val
         have hdegD : Divisor.degree D = ((δ * m : ℕ) : ℤ) := by
-          rw [← Divisor.degreeClass_divisorClass hF D, hD, c.2]
+          rw [← Divisor.degreeClass_divisorClass hF D, hD, c.property]
         have hRR := Divisor.dim_eq_degree_add_one_sub_genus_of_two_mul_genus_sub_one_le_degree
           hF hex (hdegD.symm ▸ hm)
         rw [← hD, Divisor.classDim_divisorClass]; omega
@@ -1250,7 +1250,7 @@ theorem exists_divisor_degree_eq_one (hF : IsFunctionField k F) (hex : IsIntegra
     ∑ i ∈ Finset.range (M + 1), Polynomial.monomial i (PowerSeries.coeff i P_ser)
   have hP_coe : (P_poly : PowerSeries ℤ) = P_ser := by
     ext m; rw [Polynomial.coeff_coe, Polynomial.finsetSum_coeff]
-    simp only [Polynomial.coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq',
+    simp only [Polynomial.coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq,
       Finset.mem_range, Nat.lt_succ_iff]
     split_ifs with hm <;> [rfl; exact (hP_zero m (by omega)).symm]
   have hP_eval_one : P_poly.eval 1 = PowerSeries.coeff M S_W := by

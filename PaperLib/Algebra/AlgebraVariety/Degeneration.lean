@@ -302,8 +302,8 @@ private lemma isIrreducible_preimage_subtype {V W : Set (AlgStruct K n)} (hWV : 
   refine ⟨by rcases hW.1 with ⟨x, hx⟩; exact ⟨⟨x, hWV hx⟩, hx⟩, fun U₁ U₂ hU₁ hU₂ h₁ h₂ ↦ ?_⟩
   rcases isOpen_induced_iff.mp hU₁ with ⟨O₁, hO₁, rfl⟩
   rcases isOpen_induced_iff.mp hU₂ with ⟨O₂, hO₂, rfl⟩
-  rcases hW.2 O₁ O₂ hO₁ hO₂ (by rcases h₁ with ⟨x, hx⟩; exact ⟨x.1, hx⟩)
-    (by rcases h₂ with ⟨x, hx⟩; exact ⟨x.1, hx⟩) with ⟨x, hxW, hxO⟩
+  rcases hW.2 O₁ O₂ hO₁ hO₂ (by rcases h₁ with ⟨x, hx⟩; exact ⟨x.val, hx⟩)
+    (by rcases h₂ with ⟨x, hx⟩; exact ⟨x.val, hx⟩) with ⟨x, hxW, hxO⟩
   exact ⟨⟨x, hWV hxW⟩, hxW, hxO⟩
 
 /-- Characterization of `irreducibleComponentsIn V` as the maximal irreducible subsets of `V`. -/
@@ -313,7 +313,7 @@ theorem mem_irreducibleComponentsIn_iff {V Z : Set (AlgStruct K n)} :
   let _ : TopologicalSpace (AlgStruct K n) := zariskiTopology K n
   constructor
   · rintro ⟨S, hS, rfl⟩
-    refine ⟨⟨Subtype.coe_image_subset V S, hS.1.image _ continuous_subtype_val.continuousOn⟩, ?_⟩
+    refine ⟨⟨Subtype.coe_image_subset V S, hS.1.image _ continuous_subtypeVal.continuousOn⟩, ?_⟩
     rintro W ⟨hWV, hWirr⟩ hSW
     exact fun x hxW ↦ ⟨⟨x, hWV hxW⟩,
       hS.2 (isIrreducible_preimage_subtype hWV hWirr) (fun y hy ↦ hSW ⟨y, hy, rfl⟩) hxW, rfl⟩
@@ -321,7 +321,7 @@ theorem mem_irreducibleComponentsIn_iff {V Z : Set (AlgStruct K n)} :
     refine ⟨Subtype.val ⁻¹' Z, ⟨isIrreducible_preimage_subtype hZV hZirr, ?_⟩, ?_⟩
     · intro S hSirr hpreS
       have himZ : Subtype.val '' S ⊆ Z :=
-        hmax ⟨Subtype.coe_image_subset V S, hSirr.image _ continuous_subtype_val.continuousOn⟩
+        hmax ⟨Subtype.coe_image_subset V S, hSirr.image _ continuous_subtypeVal.continuousOn⟩
           fun x hxZ ↦ ⟨⟨x, hZV hxZ⟩, hpreS hxZ, rfl⟩
       exact fun x hxS ↦ himZ ⟨x, hxS, rfl⟩
     · change Subtype.val '' (Subtype.val ⁻¹' Z) = Z

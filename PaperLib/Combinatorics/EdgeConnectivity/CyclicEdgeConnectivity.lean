@@ -62,6 +62,11 @@ $\lambda_c(G) \in \mathbb{N} \cup \{\infty\}$ for canonical simple graphs `Simpl
   `SimpleGraph.cyclicEdgeConnectivity_twoTrianglesBridge`,
   `SimpleGraph.edgeConnectivity_top_fin_six`,
   `SimpleGraph.cyclicEdgeConnectivity_top_fin_six`.
+
+## References
+
+* Michael Haythorpe, Alex Newcombe, *Constructing Families of Cospectral Regular Graphs*,
+  arXiv:2110.04985 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -380,8 +385,8 @@ private lemma exists_isCycle_deleteEdges_in_set [Fintype V] [DecidableEq V]
     obtain ⟨e₀, _, he₀⟩ := List.mem_map.mp (Walk.edges_map _ p₀ ▸ he)
     induction e₀ using Sym2.inductionOn with
     | _ x y =>
-      have hxy : s(x.1, y.1) = e := by simpa using he₀
-      exact hdisj x.2 y.2 (hxy ▸ Finset.mem_coe.mp hmem)
+      have hxy : s(x.val, y.val) = e := by simpa using he₀
+      exact hdisj x.property y.property (hxy ▸ Finset.mem_coe.mp hmem)
   exact ⟨u, hu, p₁.toDeleteEdges (G.edgeBoundaryFinset S : Set (Sym2 V)) havoid, hp₁.transfer _⟩
 
 /-- If `S` is a proper nonempty vertex subset of a finite graph `G` such that both induced

@@ -96,6 +96,8 @@ All results in this module are proved unconditionally under standard Lean axioms
   ISBN 0-12-234001-9.
 - J. Sakarovitch, *Elements of Automata Theory*, Cambridge University Press, 2009,
   ISBN 978-0-521-84425-3, `doi:10.1017/cbo9781139195218`.
+* Jeffrey Shallit, Anatoly Zavyalov, *Transduction of Automatic Sequences and Applications*,
+  arXiv:2303.15203 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

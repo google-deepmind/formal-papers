@@ -1,16 +1,14 @@
 module
 
 public import PaperLib.NumberTheory.Multiquadratic.Signature
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.Basic
 public import TauCeti.NumberTheory.Multiquadratic.Quadratic.Discriminant
 
-import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.CyclotomicLevel
+import TauCeti.Algebra.Squarefree
+import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.ConductorDiscriminant
 import TauCeti.NumberTheory.Multiquadratic.CMField.Basic
-import TauCeti.NumberTheory.Multiquadratic.Cyclotomic.Conductor
 import TauCeti.NumberTheory.Multiquadratic.Galois.Kummer
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
-import TauCeti.NumberTheory.NumberField.Quadratic.Radicand
+import TauCeti.NumberTheory.NumberField.Discriminant.Relative
 
 /-!
 # Subfield-Product Discriminant Formula and Biquadratic Specializations
@@ -35,9 +33,6 @@ $\mathrm{discr}(\mathbb{Q}(\sqrt{2}, \sqrt{3})) = 2304$.
 
 ## Main declarations
 
-- `TauCeti.Multiquadratic.absNorm_conductor_finitePart_of_finrank_eq_two`: for any quadratic number
-  field $F / \mathbb{Q}$, the norm of the finite part of `abelianConductor ℚ F` equals
-  $\lvert \mathrm{discr}(F) \rvert$.
 - `TauCeti.Multiquadratic.natAbs_discr_eq_prod_quadraticSubfields`,
   `TauCeti.Multiquadratic.discr_eq_prod_quadraticSubfields`: unsigned and signed subfield-product
   discriminant formulas across all degrees $[K : \mathbb{Q}] = 2^n$ ($n \ge 0$).
@@ -65,87 +60,6 @@ namespace TauCeti.Multiquadratic
 
 section CompositumDiscriminant
 
-/-- The absolute norm of the relative discriminant ideal of $\mathcal{O}_K$ over
-$\mathcal{O}_{\mathbb{Q}}$ equals $\lvert \mathrm{discr}(K)\rvert$. -/
-private lemma absNorm_relDiscr_ringOfIntegers_rat (K : Type*) [Field K] [NumberField K] :
-    Ideal.absNorm (TauCeti.relDiscr (𝓞 ℚ) (𝓞 K)) = (NumberField.discr K).natAbs := by
-  rw [TauCeti.relDiscr_def, Ideal.absNorm_relNorm, TauCeti.differentIdeal_ringOfIntegers_rat_eq_int,
-    NumberField.absNorm_differentIdeal K (𝓞 K)]
-
-/-- For a degree-$1$ extension $F / \mathbb{Q}$, the finite part of `abelianConductor ℚ F` has
-absolute norm $1$. -/
-private lemma absNorm_conductor_finitePart_of_finrank_eq_one (F : Type) [Field F]
-    [NumberField F] [IsAbelianGalois ℚ F] (hF : finrank ℚ F = 1) :
-    Ideal.absNorm (TauCeti.ClassFieldTheory.abelianConductor ℚ F).finitePart = 1 := by
-  have hleast := TauCeti.ClassFieldTheory.isLeast_absNorm_abelianConductor_finitePart F
-  have hbot : (⊥ : IntermediateField ℚ F) = ⊤ :=
-    IntermediateField.eq_of_le_of_finrank_le bot_le
-      (by rw [IntermediateField.finrank_top', hF, IntermediateField.finrank_bot])
-  let e : F ≃ₐ[ℚ] ℚ :=
-    IntermediateField.topEquiv.symm.trans
-      ((IntermediateField.equivOfEq hbot.symm).trans (IntermediateField.botEquiv ℚ F))
-  have h1 : (1 : ℕ) ∈ {n : ℕ | n ≠ 0 ∧ Nonempty (F →ₐ[ℚ] CyclotomicField n ℚ)} :=
-    ⟨one_ne_zero, ⟨(Algebra.ofId ℚ (CyclotomicField 1 ℚ)).comp e.toAlgHom⟩⟩
-  have hpos : 0 < Ideal.absNorm (TauCeti.ClassFieldTheory.abelianConductor ℚ F).finitePart :=
-    Nat.pos_of_ne_zero hleast.1.1
-  have hle : Ideal.absNorm (TauCeti.ClassFieldTheory.abelianConductor ℚ F).finitePart ≤ 1 :=
-    hleast.2 h1
-  exact le_antisymm hle hpos
-
-/-- For any quadratic number field $F$ ($[F : \mathbb{Q}] = 2$), the absolute norm of the finite
-part of `abelianConductor ℚ F` equals $\lvert \mathrm{discr}(F)\rvert$. -/
-theorem absNorm_conductor_finitePart_of_finrank_eq_two (F : Type)
-    [Field F] [NumberField F] (hF : finrank ℚ F = 2) :
-    let _ : Algebra.IsQuadraticExtension ℚ F := ⟨hF⟩
-    let _ : IsAbelianGalois ℚ F := IsAbelianGalois.of_isCyclic ℚ F
-    Ideal.absNorm (TauCeti.ClassFieldTheory.abelianConductor ℚ F).finitePart =
-      (NumberField.discr F).natAbs := by
-  let _ : Algebra.IsQuadraticExtension ℚ F := ⟨hF⟩
-  let _ : IsAbelianGalois ℚ F := IsAbelianGalois.of_isCyclic ℚ F
-  obtain ⟨θ, d, hmin, hgen, hsf⟩ := NumberField.exists_minpoly_eq_X_sq_sub_C_and_adjoin_eq_top hF
-  have hD := discr_eq_fundamentalDiscriminant hmin hgen hsf
-  have hθsq : (θ : F) ^ 2 = (d : F) := by rw [NumberField.coe_gen_sq hmin, eq_intCast]
-  have hleast := TauCeti.ClassFieldTheory.isLeast_absNorm_abelianConductor_finitePart F
-  set f := Ideal.absNorm (TauCeti.ClassFieldTheory.abelianConductor ℚ F).finitePart
-  have hf_pos : 0 < f := Nat.pos_of_ne_zero hleast.1.1
-  have hD_ne : (NumberField.discr F).natAbs ≠ 0 :=
-    Int.natAbs_ne_zero.mpr (NumberField.discr_ne_zero F)
-  have hD_pos : 0 < (NumberField.discr F).natAbs := Nat.pos_of_ne_zero hD_ne
-  apply Nat.dvd_antisymm
-  · set m := (NumberField.discr F).natAbs
-    have : NeZero m := ⟨hD_ne⟩
-    refine (TauCeti.ClassFieldTheory.nonempty_algHom_cyclotomicField_iff F m).mp ?_
-    let _ : IsCyclotomicExtension {m} ℚ (CyclotomicField m ℚ) :=
-      CyclotomicField.isCyclotomicExtension m ℚ
-    have hζ := IsCyclotomicExtension.zeta_spec m ℚ (CyclotomicField m ℚ)
-    have hF_fund : Int.IsFundamentalDiscr (NumberField.discr F) := isFundamentalDiscr_discr hF
-    obtain ⟨c, hc, hcd⟩ := exists_sq_mul_eq_fundamentalDiscriminant d
-    obtain ⟨y, -, hy⟩ := exists_mem_sq_eq_of_isFundamentalDiscr
-      (F := (⊤ : IntermediateField ℚ (CyclotomicField m ℚ))) hD_pos hζ
-      IntermediateField.mem_top hF_fund dvd_rfl
-    have hc0 : (c : CyclotomicField m ℚ) ≠ 0 := by rcases hc with rfl | rfl <;> norm_num
-    have hyd : (y / c) ^ 2 = algebraMap ℚ (CyclotomicField m ℚ) (d : ℚ) := by
-      rw [div_pow, hy, hD, ← hcd, map_intCast]
-      push_cast
-      field_simp
-    obtain ⟨eF⟩ := NumberField.nonempty_algEquiv_quadraticAlgebra hF hmin
-    exact ⟨(QuadraticAlgebra.lift ⟨y / c, by simpa [Algebra.smul_def, ← sq] using hyd⟩).comp
-      eF.toAlgHom⟩
-  · obtain ⟨φ⟩ := hleast.1.2
-    have : NeZero f := ⟨hleast.1.1⟩
-    let _ : IsCyclotomicExtension {f} ℚ (CyclotomicField f ℚ) :=
-      CyclotomicField.isCyclotomicExtension f ℚ
-    have hζ := IsCyclotomicExtension.zeta_spec f ℚ (CyclotomicField f ℚ)
-    have hmem : φ (θ : F) ∈ adjoin ℚ {IsCyclotomicExtension.zeta f ℚ (CyclotomicField f ℚ)} := by
-      rw [← IntermediateField.mem_toSubalgebra,
-        IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic
-          ((hζ.isIntegral hf_pos).tower_top.isAlgebraic),
-        IsCyclotomicExtension.adjoin_primitive_root_eq_top hζ]
-      exact Algebra.mem_top
-    rw [hD]
-    exact (mem_adjoin_simple_iff_natAbs_fundamentalDiscriminant_dvd
-      hf_pos hζ hsf (x := φ (θ : F)) (by rw [← map_pow, hθsq, map_intCast])).mp hmem
-
 /-- `Type 0` helper for the unsigned subfield-product discriminant formula, before universe
 transport via complex embedding. -/
 private lemma natAbs_discr_eq_prod_quadraticSubfields_zero {K : Type} [Field K] [NumberField K]
@@ -161,13 +75,15 @@ private lemma natAbs_discr_eq_prod_quadraticSubfields_zero {K : Type} [Field K] 
     (K := ℚ) (L := K) ℂ
   rw [finprod_eq_prod_of_fintype] at hcd
   have hnorm := congrArg Ideal.absNorm hcd
-  rw [absNorm_relDiscr_ringOfIntegers_rat K, map_prod] at hnorm
+  rw [TauCeti.NumberField.absNorm_relDiscr_ringOfIntegers_rat K, map_prod] at hnorm
   rw [hnorm, ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ (1 : (K ≃ₐ[ℚ] K) →* ℂˣ))]
   have htriv : Ideal.absNorm
       (TauCeti.ClassFieldTheory.abelianConductor ℚ
         (fixedField (1 : (K ≃ₐ[ℚ] K) →* ℂˣ).ker)).finitePart = 1 := by
-    refine absNorm_conductor_finitePart_of_finrank_eq_one _ ?_
-    rw [MonoidHom.ker_one, IsGalois.fixedField_top, IntermediateField.finrank_bot]
+    rw [MonoidHom.ker_one, IsGalois.fixedField_top,
+      TauCeti.ClassFieldTheory.abelianConductor_eq_of_algEquiv (IntermediateField.botEquiv ℚ K),
+      TauCeti.ClassFieldTheory.abelianConductor_self,
+      TauCeti.GlobalNumberFields.Modulus.one_finitePart, Ideal.absNorm_top]
   rw [htriv, one_mul]
   let e1 : {χ : (K ≃ₐ[ℚ] K) →* ℂˣ // χ ∈ Finset.univ.erase 1} ≃
       {χ : (K ≃ₐ[ℚ] K) →* ℂˣ // χ ≠ 1} :=
@@ -176,9 +92,13 @@ private lemma natAbs_discr_eq_prod_quadraticSubfields_zero {K : Type} [Field K] 
     ← Finset.prod_coe_sort (quadraticSubfields ℚ K)]
   refine Fintype.prod_equiv (e1.trans (nontrivialCharEquivQuadraticSubfieldsMem hexp)) _ _
     fun χ ↦ ?_
-  have hdeg : finrank ℚ (fixedField χ.1.ker) = 2 :=
-    (finrank_fixedField_ker_eq_two_iff_ne_one hexp χ.1).mpr (e1 χ).2
-  exact absNorm_conductor_finitePart_of_finrank_eq_two (fixedField χ.1.ker) hdeg
+  have hdeg : finrank ℚ (fixedField χ.val.ker) = 2 :=
+    (finrank_fixedField_ker_eq_two_iff_ne_one hexp χ.val).mpr (e1 χ).property
+  have hrel := TauCeti.ClassFieldTheory.relDiscr_eq_finitePart_abelianConductor_pow
+    ℚ (fixedField χ.val.ker) (hdeg ▸ Nat.prime_two)
+  rw [hdeg, pow_one] at hrel
+  rw [← hrel]
+  exact TauCeti.NumberField.absNorm_relDiscr_ringOfIntegers_rat (fixedField χ.val.ker)
 
 /-- **Unsigned subfield-product discriminant formula.** For any finite Galois extension
 $K / \mathbb{Q}$ whose Galois group has exponent dividing $2$, the absolute value of the
@@ -206,10 +126,10 @@ theorem natAbs_discr_eq_prod_quadraticSubfields {K : Type*} [Field K] [NumberFie
       (quadraticSubfieldsEquivSubtype ℚ K₀).symm
   refine Fintype.prod_equiv eqSub.symm _ _ fun F₀ ↦ ?_
   let F := eqSub.symm F₀
-  have hmap : F.1.map e.toAlgHom = F₀.1 := congrArg Subtype.val (eqSub.apply_symm_apply F₀)
-  let eF : F.1 ≃ₐ[ℚ] F₀.1 :=
-    (IntermediateField.equivMap F.1 e.toAlgHom).trans (IntermediateField.equivOfEq hmap)
-  rw [NumberField.discr_eq_discr_of_algEquiv F.1 eF]
+  have hmap : F.val.map e.toAlgHom = F₀.val := congrArg Subtype.val (eqSub.apply_symm_apply F₀)
+  let eF : F.val ≃ₐ[ℚ] F₀.val :=
+    (IntermediateField.equivMap F.val e.toAlgHom).trans (IntermediateField.equivOfEq hmap)
+  rw [NumberField.discr_eq_discr_of_algEquiv F.val eF]
 
 /-- Sign parity of `NumberField.discr K`: $\mathrm{discr}(K) > 0$ holds if and only if the number of
 quadratic subfields of $K$ with negative discriminant is even. -/
@@ -349,8 +269,8 @@ theorem discr_adjoin_range_eq_prod_nonempty_finset {L : Type*} [Field L] [CharZe
       { to_finiteDimensional := finiteDimensional_adjoin_range hroot }
     NumberField.discr (adjoin ℚ (Set.range root)) =
       ∏ S : {S : Finset ι // S.Nonempty},
-        @NumberField.discr ℚ⟮∏ i ∈ S.1, root i⟯ _
-          (numberField_adjoin_of_sq_eq (prod_root_sq hroot S.1)) := by
+        @NumberField.discr ℚ⟮∏ i ∈ S.val, root i⟯ _
+          (numberField_adjoin_of_sq_eq (prod_root_sq hroot S.val)) := by
   let nfM : NumberField (adjoin ℚ (Set.range root)) :=
     { to_finiteDimensional := finiteDimensional_adjoin_range hroot }
   let galM : IsGalois ℚ (adjoin ℚ (Set.range root)) := isGalois hroot
@@ -360,13 +280,13 @@ theorem discr_adjoin_range_eq_prod_nonempty_finset {L : Type*} [Field L] [CharZe
     ← Finset.prod_coe_sort (quadraticSubfields ℚ (adjoin ℚ (Set.range root)))]
   refine (Fintype.prod_equiv (nonemptyFinsetEquivQuadraticSubfields hroot hindep) _ _
     fun S ↦ ?_).symm
-  let nfS : NumberField ℚ⟮∏ i ∈ S.1, root i⟯ :=
-    numberField_adjoin_of_sq_eq (prod_root_sq hroot S.1)
+  let nfS : NumberField ℚ⟮∏ i ∈ S.val, root i⟯ :=
+    numberField_adjoin_of_sq_eq (prod_root_sq hroot S.val)
   let F_in : IntermediateField ℚ (adjoin ℚ (Set.range root)) :=
-    adjoin ℚ {prodRootMem (K := ℚ) root S.1}
-  have hlift : IntermediateField.lift F_in = ℚ⟮∏ i ∈ S.1, root i⟯ := by
+    adjoin ℚ {prodRootMem (K := ℚ) root S.val}
+  have hlift : IntermediateField.lift F_in = ℚ⟮∏ i ∈ S.val, root i⟯ := by
     rw [lift_adjoin_simple, prodRootMem_coe]
-  let eS : F_in ≃ₐ[ℚ] ℚ⟮∏ i ∈ S.1, root i⟯ :=
+  let eS : F_in ≃ₐ[ℚ] ℚ⟮∏ i ∈ S.val, root i⟯ :=
     (liftAlgEquiv F_in).trans (equivOfEq hlift)
   have heqF : ((nonemptyFinsetEquivQuadraticSubfields hroot hindep S :
       {F // F ∈ quadraticSubfields ℚ (adjoin ℚ (Set.range root))}) :
@@ -374,7 +294,7 @@ theorem discr_adjoin_range_eq_prod_nonempty_finset {L : Type*} [Field L] [CharZe
     nonemptyFinsetEquivQuadraticSubfields_apply hroot hindep S
   let eTot : ((nonemptyFinsetEquivQuadraticSubfields hroot hindep S :
       {F // F ∈ quadraticSubfields ℚ (adjoin ℚ (Set.range root))}) :
-      IntermediateField ℚ (adjoin ℚ (Set.range root))) ≃ₐ[ℚ] ℚ⟮∏ i ∈ S.1, root i⟯ :=
+      IntermediateField ℚ (adjoin ℚ (Set.range root))) ≃ₐ[ℚ] ℚ⟮∏ i ∈ S.val, root i⟯ :=
     (equivOfEq heqF).trans eS
   exact (@NumberField.discr_eq_discr_of_algEquiv _ _ _ _ _ nfS eTot).symm
 
@@ -451,8 +371,8 @@ theorem discr_biquadratic_eq_mul {L : Type*} [Field L] [CharZero L] {a b : ℚ} 
   rw [@NumberField.discr_eq_discr_of_algEquiv _ _ nfXY _ _ nfM
       (equivOfEq (congrArg (adjoin ℚ) hrange.symm)), hmain]
   let g (S : {S : Finset (Fin 2) // S.Nonempty}) : ℤ :=
-    @NumberField.discr ℚ⟮∏ i ∈ S.1, root i⟯ _
-      (numberField_adjoin_of_sq_eq (prod_root_sq hroot S.1))
+    @NumberField.discr ℚ⟮∏ i ∈ S.val, root i⟯ _
+      (numberField_adjoin_of_sq_eq (prod_root_sq hroot S.val))
   change ∏ S ∈ Finset.univ, g S = _
   rw [univ_nonempty_fin_two, Finset.prod_insert (by decide), Finset.prod_insert (by decide),
     Finset.prod_singleton]
@@ -465,9 +385,9 @@ theorem discr_biquadratic_eq_mul {L : Type*} [Field L] [CharZero L] {a b : ℚ} 
   let s0 : {S : Finset (Fin 2) // S.Nonempty} := ⟨{0}, Finset.singleton_nonempty 0⟩
   let s1 : {S : Finset (Fin 2) // S.Nonempty} := ⟨{1}, Finset.singleton_nonempty 1⟩
   let s01 : {S : Finset (Fin 2) // S.Nonempty} := ⟨{0, 1}, by simp⟩
-  have heq0 := hcongr (prod_root_sq hroot s0.1) hx (by simp [s0, root])
-  have heq1 := hcongr (prod_root_sq hroot s1.1) hy (by simp [s1, root])
-  have heq01 := hcongr (v := x * y) (rv := a * b) (prod_root_sq hroot s01.1)
+  have heq0 := hcongr (prod_root_sq hroot s0.val) hx (by simp [s0, root])
+  have heq1 := hcongr (prod_root_sq hroot s1.val) hy (by simp [s1, root])
+  have heq01 := hcongr (v := x * y) (rv := a * b) (prod_root_sq hroot s01.val)
     (by rw [mul_pow, hx, hy, ← map_mul])
     (by change ∏ i ∈ ({0, 1} : Finset (Fin 2)), root i = x * y
         rw [Finset.prod_pair (by decide)]; rfl)
@@ -490,7 +410,7 @@ theorem discr_adjoin_I_sqrt_two :
     rw [← Complex.ofReal_pow, Real.sq_sqrt (by norm_num)]; norm_num
   have ha : ¬ IsSquare ((-1 : ℤ) : ℚ) := not_isSquare_of_neg (by norm_num)
   have hb : ¬ IsSquare ((2 : ℤ) : ℚ) :=
-    not_isSquare_intCast_of_squarefree_of_ne_one Int.prime_two.squarefree (by decide)
+    Int.prime_two.squarefree.isSquare_intCast_rat_iff_eq_one.not.mpr (by decide)
   have hab : ¬ IsSquare (((-1 : ℤ) : ℚ) * ((2 : ℤ) : ℚ)) := not_isSquare_of_neg (by norm_num)
   have hbiq := discr_biquadratic_eq_mul hx hy ha hb hab
   have hd1 := discr_adjoin_sq_eq squarefree_one.neg hx ha
@@ -544,11 +464,11 @@ theorem discr_adjoin_sqrt_two_three :
     exact ⟨(Int.isCoprime_iff_gcd_eq_one.mpr (by decide)).isRelPrime, Int.prime_two.squarefree,
       Int.prime_three.squarefree⟩
   have ha : ¬ IsSquare ((2 : ℤ) : ℚ) :=
-    not_isSquare_intCast_of_squarefree_of_ne_one Int.prime_two.squarefree (by decide)
+    Int.prime_two.squarefree.isSquare_intCast_rat_iff_eq_one.not.mpr (by decide)
   have hb : ¬ IsSquare ((3 : ℤ) : ℚ) :=
-    not_isSquare_intCast_of_squarefree_of_ne_one Int.prime_three.squarefree (by decide)
+    Int.prime_three.squarefree.isSquare_intCast_rat_iff_eq_one.not.mpr (by decide)
   have hnsq6 : ¬ IsSquare ((6 : ℤ) : ℚ) :=
-    not_isSquare_intCast_of_squarefree_of_ne_one hsf6 (by decide)
+    hsf6.isSquare_intCast_rat_iff_eq_one.not.mpr (by decide)
   have hab : ¬ IsSquare (((2 : ℤ) : ℚ) * ((3 : ℤ) : ℚ)) := by
     rw [show ((2 : ℤ) : ℚ) * ((3 : ℤ) : ℚ) = ((6 : ℤ) : ℚ) by norm_num]
     exact hnsq6
@@ -636,12 +556,12 @@ theorem exists_totallyReal_biquadratic_witness :
     exact ⟨(Int.isCoprime_iff_gcd_eq_one.mpr (by decide)).isRelPrime, Int.prime_two.squarefree,
       Int.prime_three.squarefree⟩
   have hnsq2 : ¬ IsSquare (2 : ℚ) := by
-    simpa using not_isSquare_intCast_of_squarefree_of_ne_one Int.prime_two.squarefree (by decide)
+    simpa using Int.prime_two.squarefree.isSquare_intCast_rat_iff_eq_one.not.mpr (by decide)
   have hnsq3 : ¬ IsSquare (3 : ℚ) := by
-    simpa using not_isSquare_intCast_of_squarefree_of_ne_one Int.prime_three.squarefree (by decide)
+    simpa using Int.prime_three.squarefree.isSquare_intCast_rat_iff_eq_one.not.mpr (by decide)
   have hnsq6 : ¬ IsSquare ((2 : ℚ) * 3) := by
     rw [show (2 : ℚ) * 3 = ((6 : ℤ) : ℚ) by norm_num]
-    exact not_isSquare_intCast_of_squarefree_of_ne_one hsf6 (by decide)
+    exact hsf6.isSquare_intCast_rat_iff_eq_one.not.mpr (by decide)
   have hindep := indep_fin_two_of_not_isSquare hnsq2 hnsq3 hnsq6
   let K : IntermediateField ℚ ℝ := adjoin ℚ (Set.range root)
   have hfd : FiniteDimensional ℚ K := finiteDimensional_adjoin_range hroot

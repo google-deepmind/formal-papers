@@ -16,7 +16,8 @@ import TauCeti.Analysis.CStarAlgebra.State.Space
 import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Functoriality
 import TauCeti.Analysis.Normed.Module.Dual.Submodule
-import TauCeti.Analysis.Normed.Module.HahnBanach
+import TauCeti.Analysis.Normed.Module.HahnBanach.Basic
+import TauCeti.Analysis.Normed.Module.HahnBanach.Nonarchimedean
 
 /-!
 # Arens Regularity, Enveloping Embedding, and Bidual $L$-Projection Centrality
@@ -35,6 +36,11 @@ multiplication by a central idempotent in `A**`.
 * `Subalgebra.norm_inclusionInDoubleDual_one`
 * `Subalgebra.tendsto_weakDual_arensMul_left`, `Subalgebra.tendsto_weakDual_arensMul_right`
 * `Subalgebra.precomp_lProj_eq_arensMul`
+
+## References
+
+* Charalampos Magiatis, *Ideals with approximate unit in semicrossed products*, arXiv:2301.04380
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -162,10 +168,10 @@ theorem Subalgebra.tendsto_weakDual_arensMul_left {A : Subalgebra ℂ C} {α : T
     (b : ↥A) (f : StrongDual ℂ ↥A) :
     Tendsto (fun i ↦ f (u i * b)) l
       (𝓝 (TauCeti.arensMul ℂ ↥A e (NormedSpace.inclusionInDoubleDual ℂ ↥A b) f)) := by
-  have hcont := (TauCeti.continuous_toWeakDual_arensMul_left
-    (NormedSpace.inclusionInDoubleDual ℂ ↥A b)).tendsto (StrongDual.toWeakDual e)
-  refine (((WeakDual.eval_continuous f).tendsto _).comp (hcont.comp hl)).congr'
-    (Eventually.of_forall fun i ↦ ?_)
+  have hcont := (WeakDual.continuous_eval
+    (TauCeti.continuous_toWeakDual_arensMul_left
+      (NormedSpace.inclusionInDoubleDual ℂ ↥A b)) f).tendsto (StrongDual.toWeakDual e)
+  refine (hcont.comp hl).congr' (Eventually.of_forall fun i ↦ ?_)
   change (TauCeti.arensMul ℂ ↥A (NormedSpace.inclusionInDoubleDual ℂ ↥A (u i))
     (NormedSpace.inclusionInDoubleDual ℂ ↥A b)) f = f (u i * b)
   rw [TauCeti.arensMul_inclusionInDoubleDual]; rfl
@@ -179,10 +185,10 @@ theorem Subalgebra.tendsto_weakDual_arensMul_right {A : Subalgebra ℂ C} {α : 
     (b : ↥A) (f : StrongDual ℂ ↥A) :
     Tendsto (fun i ↦ f (b * u i)) l
       (𝓝 (TauCeti.arensMul ℂ ↥A (NormedSpace.inclusionInDoubleDual ℂ ↥A b) e f)) := by
-  have hcont := (Subalgebra.continuous_toWeakDual_arensMul_right A
-    (NormedSpace.inclusionInDoubleDual ℂ ↥A b)).tendsto (StrongDual.toWeakDual e)
-  refine (((WeakDual.eval_continuous f).tendsto _).comp (hcont.comp hl)).congr'
-    (Eventually.of_forall fun i ↦ ?_)
+  have hcont := (WeakDual.continuous_eval
+    (Subalgebra.continuous_toWeakDual_arensMul_right A
+      (NormedSpace.inclusionInDoubleDual ℂ ↥A b)) f).tendsto (StrongDual.toWeakDual e)
+  refine (hcont.comp hl).congr' (Eventually.of_forall fun i ↦ ?_)
   change (TauCeti.arensMul ℂ ↥A (NormedSpace.inclusionInDoubleDual ℂ ↥A b)
     (NormedSpace.inclusionInDoubleDual ℂ ↥A (u i))) f = f (b * u i)
   rw [TauCeti.arensMul_inclusionInDoubleDual]; rfl
@@ -285,34 +291,34 @@ private lemma vna_isSymmetric_of_star_eq (p : CStarAlgebra.envelopingVonNeumann 
 
 private lemma bidualToVNA_mProj_comb_norm_le (A : Subalgebra ℂ C)
     {Q₀ : StrongDual ℂ ↥A →L[ℂ] StrongDual ℂ ↥A}
-    (hQ₀ : NormedSpace.IsLProjection (StrongDual ℂ ↥A) Q₀)
+    (hQ₀ : IsLprojection (StrongDual ℂ ↥A) Q₀)
     (c : ℂ) (Ψ₁ Ψ₂ : StrongDual ℂ (StrongDual ℂ ↥A)) :
     let Pi₀ : StrongDual ℂ (StrongDual ℂ ↥A) →L[ℂ] StrongDual ℂ (StrongDual ℂ ↥A) :=
       ContinuousLinearMap.precomp ℂ Q₀
     ‖c • Subalgebra.bidualToVNA A (Pi₀ Ψ₁) + Subalgebra.bidualToVNA A ((1 - Pi₀) Ψ₂)‖ =
       max (‖c‖ * ‖Pi₀ Ψ₁‖) ‖(1 - Pi₀) Ψ₂‖ := by
   intro Pi₀
-  have hPi₀ : NormedSpace.IsMProjection (StrongDual ℂ (StrongDual ℂ ↥A)) Pi₀ := hQ₀.precomp
+  have hPi₀ : IsMprojection (StrongDual ℂ (StrongDual ℂ ↥A)) Pi₀ := hQ₀.precomp
   let Φ : StrongDual ℂ (StrongDual ℂ ↥A) := c • Pi₀ Ψ₁ + (1 - Pi₀) Ψ₂
   have hPiΦ : Pi₀ Φ = c • Pi₀ Ψ₁ := by
     change Pi₀ (c • Pi₀ Ψ₁ + (1 - Pi₀) Ψ₂) = c • Pi₀ Ψ₁
-    have h1 : Pi₀ (Pi₀ Ψ₁) = Pi₀ Ψ₁ := DFunLike.congr_fun hPi₀.mul_self Ψ₁
+    have h1 : Pi₀ (Pi₀ Ψ₁) = Pi₀ Ψ₁ := DFunLike.congr_fun hPi₀.proj.eq Ψ₁
     have h2 : Pi₀ ((1 - Pi₀) Ψ₂) = 0 :=
-      DFunLike.congr_fun hPi₀.isIdempotentElem.mul_one_sub_self Ψ₂
+      DFunLike.congr_fun hPi₀.proj.mul_one_sub_self Ψ₂
     rw [map_add, map_smul, h1, h2, add_zero]
   have h1PiΦ : (1 - Pi₀) Φ = (1 - Pi₀) Ψ₂ := by
     change (1 - Pi₀) (c • Pi₀ Ψ₁ + (1 - Pi₀) Ψ₂) = (1 - Pi₀) Ψ₂
     have h1 : (1 - Pi₀) (Pi₀ Ψ₁) = 0 :=
-      DFunLike.congr_fun hPi₀.isIdempotentElem.one_sub_mul_self Ψ₁
+      DFunLike.congr_fun hPi₀.proj.one_sub_mul_self Ψ₁
     have h2 : (1 - Pi₀) ((1 - Pi₀) Ψ₂) = (1 - Pi₀) Ψ₂ :=
-      DFunLike.congr_fun hPi₀.isIdempotentElem.one_sub.eq Ψ₂
+      DFunLike.congr_fun hPi₀.proj.one_sub.eq Ψ₂
     rw [map_add, map_smul, h1, h2, smul_zero, zero_add]
-  have hnorm := hPi₀.norm_eq Φ; change ‖Φ‖ = max ‖Pi₀ Φ‖ ‖(1 - Pi₀) Φ‖ at hnorm
+  have hnorm := hPi₀.Mnorm Φ; change ‖Φ‖ = max ‖Pi₀ Φ‖ ‖(1 - Pi₀) Φ‖ at hnorm
   rw [← map_smul, ← map_add, Subalgebra.norm_bidualToVNA, hnorm, hPiΦ, h1PiΦ, norm_smul]
 
 private lemma bidualToVNA_lProj_M_bound (A : Subalgebra ℂ C) [Nontrivial C]
     {Q₀ : StrongDual ℂ ↥A →L[ℂ] StrongDual ℂ ↥A}
-    (hQ₀ : NormedSpace.IsLProjection (StrongDual ℂ ↥A) Q₀)
+    (hQ₀ : IsLprojection (StrongDual ℂ ↥A) Q₀)
     (Ψ : StrongDual ℂ (StrongDual ℂ ↥A)) (c : ℂ)
     (hc : ‖c‖ * ‖Subalgebra.bidualToVNA A (ContinuousLinearMap.precomp ℂ Q₀ Ψ)‖ ≤ 1) :
     let Pi₀ : StrongDual ℂ (StrongDual ℂ ↥A) →L[ℂ] StrongDual ℂ (StrongDual ℂ ↥A) :=
@@ -324,7 +330,7 @@ private lemma bidualToVNA_lProj_M_bound (A : Subalgebra ℂ C) [Nontrivial C]
   have h1 : Subalgebra.bidualToVNA A ((1 - Pi₀) ι1) = 1 - Subalgebra.bidualToVNA A (Pi₀ ι1) := by
     change Subalgebra.bidualToVNA A (ι1 - Pi₀ ι1) = _
     rw [map_sub, Subalgebra.bidualToVNA_one]
-  have hPiΨ : Pi₀ (Pi₀ Ψ) = Pi₀ Ψ := DFunLike.congr_fun hQ₀.precomp.mul_self Ψ
+  have hPiΨ : Pi₀ (Pi₀ Ψ) = Pi₀ Ψ := DFunLike.congr_fun hQ₀.precomp.proj.eq Ψ
   rw [add_comm, ← h1]; nth_rw 1 [← hPiΨ]
   rw [bidualToVNA_mProj_comb_norm_le A hQ₀ c (Pi₀ Ψ) ι1, hPiΨ]
   rw [Subalgebra.norm_bidualToVNA] at hc
@@ -337,7 +343,7 @@ private lemma vna_norm_apply_le {x : CStarAlgebra.envelopingVonNeumann C} (hx : 
 
 private lemma bidualToVNA_lProj_selfAdjoint_and_sq_le (A : Subalgebra ℂ C) [Nontrivial C]
     {Q₀ : StrongDual ℂ ↥A →L[ℂ] StrongDual ℂ ↥A}
-    (hQ₀ : NormedSpace.IsLProjection (StrongDual ℂ ↥A) Q₀) :
+    (hQ₀ : IsLprojection (StrongDual ℂ ↥A) Q₀) :
     let p₀ := Subalgebra.bidualToVNA A (ContinuousLinearMap.precomp ℂ Q₀
       (NormedSpace.inclusionInDoubleDual ℂ ↥A 1))
     star p₀ = p₀ ∧ ∀ ξ : EnvH C, ‖vnaOp p₀ ξ‖ ^ 2 ≤ (⟪ξ, vnaOp p₀ ξ⟫_ℂ).re := by
@@ -408,7 +414,7 @@ private lemma bidualToVNA_lProj_selfAdjoint_and_sq_le (A : Subalgebra ℂ C) [No
 
 private lemma lProj_vectorStateSub_norms (A : Subalgebra ℂ C) [Nontrivial C]
     {Q₀ : StrongDual ℂ ↥A →L[ℂ] StrongDual ℂ ↥A}
-    (hQ₀ : NormedSpace.IsLProjection (StrongDual ℂ ↥A) Q₀)
+    (hQ₀ : IsLprojection (StrongDual ℂ ↥A) Q₀)
     {ξ : EnvH C} (hξ : ‖ξ‖ = 1)
     (him : (⟪ξ, vnaOp (Subalgebra.bidualToVNA A (ContinuousLinearMap.precomp ℂ Q₀
       (NormedSpace.inclusionInDoubleDual ℂ ↥A 1))) ξ⟫_ℂ).im = 0) :
@@ -427,7 +433,7 @@ private lemma lProj_vectorStateSub_norms (A : Subalgebra ℂ C) [Nontrivial C]
   have h1Q0_1 : ((1 - Q₀) f) 1 = ((1 - α : ℝ) : ℂ) := by
     have hsplit : (Q₀ f) 1 + ((1 - Q₀) f) 1 = f 1 := by simp
     rw [hQ0_1, hf1] at hsplit; push_cast; exact eq_sub_of_add_eq' hsplit
-  have hsum : ‖Q₀ f‖ + ‖(1 - Q₀) f‖ = 1 := by simpa [← hf_norm] using (hQ₀.norm_eq f).symm
+  have hsum : ‖Q₀ f‖ + ‖(1 - Q₀) f‖ = 1 := by simpa [← hf_norm] using (hQ₀.Lnorm f).symm
   have hQ_ge : α ≤ ‖Q₀ f‖ := (Complex.re_le_norm (α : ℂ)).trans <|
     (congrArg norm hQ0_1.symm).trans_le <| ((Q₀ f).le_opNorm 1).trans_eq (by rw [hn1, mul_one])
   have h1Q_ge : 1 - α ≤ ‖(1 - Q₀) f‖ := (Complex.re_le_norm ((1 - α : ℝ) : ℂ)).trans <|
@@ -486,7 +492,7 @@ private lemma exists_envelopingDualExt_of_state_scaled (A : Subalgebra ℂ C)
 
 private lemma bidualToVNA_lProj_mul_self (A : Subalgebra ℂ C) [Nontrivial C]
     {Q₀ : StrongDual ℂ ↥A →L[ℂ] StrongDual ℂ ↥A}
-    (hQ₀ : NormedSpace.IsLProjection (StrongDual ℂ ↥A) Q₀) :
+    (hQ₀ : IsLprojection (StrongDual ℂ ↥A) Q₀) :
     let p₀ := Subalgebra.bidualToVNA A (ContinuousLinearMap.precomp ℂ Q₀
       (NormedSpace.inclusionInDoubleDual ℂ ↥A 1))
     p₀ * p₀ = p₀ := by
@@ -517,7 +523,7 @@ private lemma bidualToVNA_lProj_mul_self (A : Subalgebra ℂ C) [Nontrivial C]
       have hΦ₁_p0 : Φ₁ p₀ = (α : ℂ) := by
         have h0 := hΦ₁_eval e₀
         have hself : ContinuousLinearMap.precomp ℂ Q₀ e₀ f = e₀ f :=
-          DFunLike.congr_fun (DFunLike.congr_fun hQ₀.precomp.mul_self _) f
+          DFunLike.congr_fun (DFunLike.congr_fun hQ₀.precomp.proj.eq _) f
         change Φ₁ p₀ = ContinuousLinearMap.precomp ℂ Q₀ e₀ f at h0
         rw [hself, ← bidualToVNA_inner A e₀ ξ] at h0
         exact h0.trans (Complex.ext rfl (him_zero ξ))
@@ -564,7 +570,7 @@ private lemma bidualToVNA_lProj_mul_self (A : Subalgebra ℂ C) [Nontrivial C]
 
 private lemma bidualToVNA_lProj_ker_inner (A : Subalgebra ℂ C) [Nontrivial C]
     {Q₀ : StrongDual ℂ ↥A →L[ℂ] StrongDual ℂ ↥A}
-    (hQ₀ : NormedSpace.IsLProjection (StrongDual ℂ ↥A) Q₀)
+    (hQ₀ : IsLprojection (StrongDual ℂ ↥A) Q₀)
     (Ψ : StrongDual ℂ (StrongDual ℂ ↥A)) (ξ : EnvH C)
     (hξ : vnaOp (Subalgebra.bidualToVNA A (ContinuousLinearMap.precomp ℂ Q₀
       (NormedSpace.inclusionInDoubleDual ℂ ↥A 1))) ξ = 0) :
@@ -588,7 +594,7 @@ private lemma bidualToVNA_lProj_ker_inner (A : Subalgebra ℂ C) [Nontrivial C]
 
 private lemma bidualToVNA_lProj_mul_eq (A : Subalgebra ℂ C) [Nontrivial C]
     {Q₀ : StrongDual ℂ ↥A →L[ℂ] StrongDual ℂ ↥A}
-    (hQ₀ : NormedSpace.IsLProjection (StrongDual ℂ ↥A) Q₀)
+    (hQ₀ : IsLprojection (StrongDual ℂ ↥A) Q₀)
     (Ψ : StrongDual ℂ (StrongDual ℂ ↥A)) :
     let Pi₀ : StrongDual ℂ (StrongDual ℂ ↥A) →L[ℂ] StrongDual ℂ (StrongDual ℂ ↥A) :=
       ContinuousLinearMap.precomp ℂ Q₀
@@ -693,7 +699,7 @@ private lemma bidualToVNA_lProj_mul_eq (A : Subalgebra ℂ C) [Nontrivial C]
 right Arens multiplication by `ContinuousLinearMap.precomp ℂ Q₀ (inclusionInDoubleDual ℂ A 1)`. -/
 theorem Subalgebra.precomp_lProj_eq_arensMul (A : Subalgebra ℂ C) [Nontrivial C]
     {Q₀ : StrongDual ℂ ↥A →L[ℂ] StrongDual ℂ ↥A}
-    (hQ₀ : NormedSpace.IsLProjection (StrongDual ℂ ↥A) Q₀)
+    (hQ₀ : IsLprojection (StrongDual ℂ ↥A) Q₀)
     (Ψ : StrongDual ℂ (StrongDual ℂ ↥A)) :
     let Pi₀ : StrongDual ℂ (StrongDual ℂ ↥A) →L[ℂ] StrongDual ℂ (StrongDual ℂ ↥A) :=
       ContinuousLinearMap.precomp ℂ Q₀
@@ -712,7 +718,7 @@ theorem Subalgebra.precomp_lProj_eq_arensMul (A : Subalgebra ℂ C) [Nontrivial 
     rw [map_sub, Subalgebra.bidualToVNA_one]
   have hw_eq : w = Subalgebra.bidualToVNA A (ContinuousLinearMap.precomp ℂ (1 - Q₀) Ψ) := by
     dsimp [w]; rw [h1Pi_eq]
-  obtain ⟨h1pw, hw1p⟩ := bidualToVNA_lProj_mul_eq A hQ₀.one_sub Ψ
+  obtain ⟨h1pw, hw1p⟩ := bidualToVNA_lProj_mul_eq A hQ₀.Lcomplement Ψ
   rw [← h1p_eq, ← hw_eq] at h1pw hw1p
   have hpp : p₀ * p₀ = p₀ := bidualToVNA_lProj_mul_self A hQ₀
   have hpw0 : p₀ * w = 0 := by rw [← h1pw, ← mul_assoc, mul_sub, mul_one, hpp, sub_self, zero_mul]

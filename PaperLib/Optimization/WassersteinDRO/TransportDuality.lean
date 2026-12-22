@@ -58,6 +58,12 @@ Mathematics of Operations Research 44 (2019), Remark 1 and Section 2):
   `Optimization.sInf_integral_wassersteinAmbiguityBall_eq_sSup_rpow`.
 - `Optimization.transport_duality_quadratic_witness`,
   `Optimization.transport_duality_zero_radius_gap_witness`.
+
+## References
+
+* Panayotis P. Papavassilopoulos, Grani A. Hanasusanto, Yijie Wang, *A Distributionally Robust
+  Optimization Approach to Quick Response Models under Demand Uncertainty*, arXiv:2508.00541
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -44,6 +44,11 @@ uniformly separated sets and spectral pairs on `EuclideanSpace ℝ (Fin d)`:
 * `MeasureTheory.integral_norm_sq_fourier_eq`
 * `MeasureTheory.spectral_ncard_closedBall_ge`
 * `MeasureTheory.spectral_ncard_closedBall_ge_real`
+
+## References
+
+* Aditya Ramabadran, Johannes van Vliet, *Spectrality of Product Sets with a Perturbed Interval
+  Factor*, arXiv:2508.15159 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -177,22 +182,22 @@ theorem annulus_sum_inv_norm_pow_le_of_separated {d : ℕ}
     {Λ : Set (EuclideanSpace ℝ (Fin d))} {δ : ℝ} (hδ : 0 < δ)
     (hsep : ∀ l₁ ∈ Λ, ∀ l₂ ∈ Λ, l₁ ≠ l₂ → δ ≤ dist l₁ l₂) :
     (∃ C : ℝ, 0 ≤ C ∧ ∀ ξ : EuclideanSpace ℝ (Fin d),
-      Summable (fun l : Λ ↦ (1 + ‖ξ - l.1‖)⁻¹ ^ (d + 2)) ∧
-      (∑' l : Λ, (1 + ‖ξ - l.1‖)⁻¹ ^ (d + 2)) ≤ C) ∧
+      Summable (fun l : Λ ↦ (1 + ‖ξ - l.val‖)⁻¹ ^ (d + 2)) ∧
+      (∑' l : Λ, (1 + ‖ξ - l.val‖)⁻¹ ^ (d + 2)) ≤ C) ∧
     (∀ ε > 0, ∃ M : ℕ, ∀ ξ : EuclideanSpace ℝ (Fin d),
-      (∑' l : Λ, if (M : ℝ) ≤ ‖ξ - l.1‖ then
-        (1 + ‖ξ - l.1‖)⁻¹ ^ (d + 2) else 0) < ε) := by
+      (∑' l : Λ, if (M : ℝ) ≤ ‖ξ - l.val‖ then
+        (1 + ‖ξ - l.val‖)⁻¹ ^ (d + 2) else 0) < ε) := by
   classical
   obtain ⟨C₀, hC₀, hpack⟩ := finite_inter_closedBall_and_ncard_le_of_separated hδ hsep
   let C₁ : ℝ := max (C₀ * (1 + δ / 3) ^ d) 1
   have hC₁ : 0 < C₁ := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
   have hshell : ∀ (ξ : EuclideanSpace ℝ (Fin d)) (n : ℕ) (F : Finset Λ),
-      (∀ l ∈ F, ⌊‖ξ - l.1‖⌋₊ = n) →
-        ∑ l ∈ F, (1 + ‖ξ - l.1‖)⁻¹ ^ (d + 2) ≤ C₁ * ((n + 1 : ℝ) ^ 2)⁻¹ := by
+      (∀ l ∈ F, ⌊‖ξ - l.val‖⌋₊ = n) →
+        ∑ l ∈ F, (1 + ‖ξ - l.val‖)⁻¹ ^ (d + 2) ≤ C₁ * ((n + 1 : ℝ) ^ 2)⁻¹ := by
     intro ξ n F hF
-    have hterm : ∀ l ∈ F, (1 + ‖ξ - l.1‖)⁻¹ ^ (d + 2) ≤ ((n + 1 : ℝ) ^ (d + 2))⁻¹ := by
+    have hterm : ∀ l ∈ F, (1 + ‖ξ - l.val‖)⁻¹ ^ (d + 2) ≤ ((n + 1 : ℝ) ^ (d + 2))⁻¹ := by
       intro l hl
-      have hn : (n : ℝ) ≤ ‖ξ - l.1‖ := by
+      have hn : (n : ℝ) ≤ ‖ξ - l.val‖ := by
         rw [← hF l hl]; exact Nat.floor_le (norm_nonneg _)
       have hpos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
       rw [inv_pow]
@@ -204,9 +209,9 @@ theorem annulus_sum_inv_norm_pow_le_of_separated {d : ℕ}
           Λ ∩ closedBall ξ (n + 1) := by
         intro x hx
         rcases Finset.mem_image.mp hx with ⟨l, hl, rfl⟩
-        refine ⟨l.2, mem_closedBall.mpr ?_⟩
+        refine ⟨l.property, mem_closedBall.mpr ?_⟩
         rw [dist_eq_norm, norm_sub_rev]
-        have hlt : ‖ξ - l.1‖ < (n : ℝ) + 1 := by
+        have hlt : ‖ξ - l.val‖ < (n : ℝ) + 1 := by
           rw [← hF l hl]; exact Nat.lt_floor_add_one _
         exact hlt.le
       have hcard_le : F.card ≤ (Λ ∩ closedBall ξ (n + 1)).ncard := by
@@ -224,10 +229,10 @@ theorem annulus_sum_inv_norm_pow_le_of_separated {d : ℕ}
         _ ≤ C₀ * ((1 + δ / 3) * (n + 1 : ℝ)) ^ d := by gcongr
         _ = (C₀ * (1 + δ / 3) ^ d) * (n + 1 : ℝ) ^ d := by rw [mul_pow]; ring
         _ ≤ C₁ * (n + 1 : ℝ) ^ d := by gcongr; exact le_max_left _ _
-    have hsum1 : ∑ l ∈ F, (1 + ‖ξ - l.1‖)⁻¹ ^ (d + 2) ≤
+    have hsum1 : ∑ l ∈ F, (1 + ‖ξ - l.val‖)⁻¹ ^ (d + 2) ≤
         (F.card : ℝ) * ((n + 1 : ℝ) ^ (d + 2))⁻¹ :=
       (Finset.sum_le_sum hterm).trans_eq (by simp [Finset.sum_const, nsmul_eq_mul])
-    calc ∑ l ∈ F, (1 + ‖ξ - l.1‖)⁻¹ ^ (d + 2)
+    calc ∑ l ∈ F, (1 + ‖ξ - l.val‖)⁻¹ ^ (d + 2)
         ≤ (F.card : ℝ) * ((n + 1 : ℝ) ^ (d + 2))⁻¹ := hsum1
       _ ≤ (C₁ * (n + 1 : ℝ) ^ d) * ((n + 1 : ℝ) ^ (d + 2))⁻¹ := by gcongr
       _ = C₁ * ((n + 1 : ℝ) ^ 2)⁻¹ := by
@@ -240,26 +245,26 @@ theorem annulus_sum_inv_norm_pow_le_of_separated {d : ℕ}
   let S_nat : ℝ := ∑' n : ℕ, ((n + 1 : ℝ) ^ 2)⁻¹
   have hS_nonneg : 0 ≤ S_nat := tsum_nonneg fun _ ↦ by positivity
   refine ⟨⟨C₁ * S_nat, mul_nonneg hC₁.le hS_nonneg, fun ξ ↦ ?_⟩, ?_⟩
-  · have hfin_le : ∀ F : Finset Λ, ∑ l ∈ F, (1 + ‖ξ - l.1‖)⁻¹ ^ (d + 2) ≤ C₁ * S_nat := by
+  · have hfin_le : ∀ F : Finset Λ, ∑ l ∈ F, (1 + ‖ξ - l.val‖)⁻¹ ^ (d + 2) ≤ C₁ * S_nat := by
       intro F
-      let N : ℕ := F.sup fun l ↦ ⌊‖ξ - l.1‖⌋₊
-      have hpart : ∑ l ∈ F, (1 + ‖ξ - l.1‖)⁻¹ ^ (d + 2) =
+      let N : ℕ := F.sup fun l ↦ ⌊‖ξ - l.val‖⌋₊
+      have hpart : ∑ l ∈ F, (1 + ‖ξ - l.val‖)⁻¹ ^ (d + 2) =
           ∑ n ∈ Finset.range (N + 1),
-            ∑ l ∈ F with ⌊‖ξ - l.1‖⌋₊ = n, (1 + ‖ξ - l.1‖)⁻¹ ^ (d + 2) := by
+            ∑ l ∈ F with ⌊‖ξ - l.val‖⌋₊ = n, (1 + ‖ξ - l.val‖)⁻¹ ^ (d + 2) := by
         symm
         refine Finset.sum_fiberwise_of_maps_to (fun l hl ↦ ?_) _
         exact Finset.mem_range.mpr
-          (Nat.lt_succ_of_le (Finset.le_sup (f := fun l : Λ ↦ ⌊‖ξ - l.1‖⌋₊) hl))
+          (Nat.lt_succ_of_le (Finset.le_sup (f := fun l : Λ ↦ ⌊‖ξ - l.val‖⌋₊) hl))
       rw [hpart]
       calc ∑ n ∈ Finset.range (N + 1),
-            ∑ l ∈ F with ⌊‖ξ - l.1‖⌋₊ = n, (1 + ‖ξ - l.1‖)⁻¹ ^ (d + 2)
+            ∑ l ∈ F with ⌊‖ξ - l.val‖⌋₊ = n, (1 + ‖ξ - l.val‖)⁻¹ ^ (d + 2)
           ≤ ∑ n ∈ Finset.range (N + 1), C₁ * ((n + 1 : ℝ) ^ 2)⁻¹ :=
             Finset.sum_le_sum fun n _ ↦ hshell ξ n _ fun l hl ↦ (Finset.mem_filter.mp hl).2
         _ = C₁ * ∑ n ∈ Finset.range (N + 1), ((n + 1 : ℝ) ^ 2)⁻¹ := (Finset.mul_sum _ _ _).symm
         _ ≤ C₁ * S_nat := by
             gcongr
             exact hsum_nat.sum_le_tsum (Finset.range (N + 1)) fun _ _ ↦ by positivity
-    have hsumm : Summable fun l : Λ ↦ (1 + ‖ξ - l.1‖)⁻¹ ^ (d + 2) :=
+    have hsumm : Summable fun l : Λ ↦ (1 + ‖ξ - l.val‖)⁻¹ ^ (d + 2) :=
       summable_of_sum_le (fun _ ↦ by positivity) hfin_le
     exact ⟨hsumm, hsumm.tsum_le_of_sum_le hfin_le⟩
   · intro ε hε
@@ -274,31 +279,31 @@ theorem annulus_sum_inv_norm_pow_le_of_separated {d : ℕ}
     obtain ⟨M, hM⟩ := hbound_lt
     refine ⟨M, fun ξ ↦ ?_⟩
     have hfin_tail : ∀ F : Finset Λ,
-        ∑ l ∈ F, (if (M : ℝ) ≤ ‖ξ - l.1‖ then (1 + ‖ξ - l.1‖)⁻¹ ^ (d + 2) else 0) ≤
+        ∑ l ∈ F, (if (M : ℝ) ≤ ‖ξ - l.val‖ then (1 + ‖ξ - l.val‖)⁻¹ ^ (d + 2) else 0) ≤
           C₁ * ∑' n : ℕ, ((n + M + 1 : ℝ) ^ 2)⁻¹ := by
       intro F
-      let F' := F.filter fun l ↦ (M : ℝ) ≤ ‖ξ - l.1‖
+      let F' := F.filter fun l ↦ (M : ℝ) ≤ ‖ξ - l.val‖
       have hF'_eq :
-          ∑ l ∈ F, (if (M : ℝ) ≤ ‖ξ - l.1‖ then (1 + ‖ξ - l.1‖)⁻¹ ^ (d + 2) else 0) =
-            ∑ l ∈ F', (1 + ‖ξ - l.1‖)⁻¹ ^ (d + 2) := by
+          ∑ l ∈ F, (if (M : ℝ) ≤ ‖ξ - l.val‖ then (1 + ‖ξ - l.val‖)⁻¹ ^ (d + 2) else 0) =
+            ∑ l ∈ F', (1 + ‖ξ - l.val‖)⁻¹ ^ (d + 2) := by
         rw [Finset.sum_filter]
       rw [hF'_eq]
-      let N : ℕ := F'.sup fun l ↦ ⌊‖ξ - l.1‖⌋₊
-      have hpart : ∑ l ∈ F', (1 + ‖ξ - l.1‖)⁻¹ ^ (d + 2) =
+      let N : ℕ := F'.sup fun l ↦ ⌊‖ξ - l.val‖⌋₊
+      have hpart : ∑ l ∈ F', (1 + ‖ξ - l.val‖)⁻¹ ^ (d + 2) =
           ∑ n ∈ Finset.Ico M (max M (N + 1)),
-            ∑ l ∈ F' with ⌊‖ξ - l.1‖⌋₊ = n, (1 + ‖ξ - l.1‖)⁻¹ ^ (d + 2) := by
+            ∑ l ∈ F' with ⌊‖ξ - l.val‖⌋₊ = n, (1 + ‖ξ - l.val‖)⁻¹ ^ (d + 2) := by
         symm
         refine Finset.sum_fiberwise_of_maps_to (fun l hl ↦ ?_) _
-        have hl_ge : M ≤ ⌊‖ξ - l.1‖⌋₊ :=
+        have hl_ge : M ≤ ⌊‖ξ - l.val‖⌋₊ :=
           Nat.le_floor ((Finset.mem_filter.mp hl).2)
-        have hl_le : ⌊‖ξ - l.1‖⌋₊ < max M (N + 1) :=
-          lt_of_lt_of_le (Nat.lt_succ_of_le (Finset.le_sup (f := fun l : Λ ↦ ⌊‖ξ - l.1‖⌋₊) hl))
+        have hl_le : ⌊‖ξ - l.val‖⌋₊ < max M (N + 1) :=
+          lt_of_lt_of_le (Nat.lt_succ_of_le (Finset.le_sup (f := fun l : Λ ↦ ⌊‖ξ - l.val‖⌋₊) hl))
             (le_max_right _ _)
         exact Finset.mem_Ico.mpr ⟨hl_ge, hl_le⟩
       rw [hpart]
       let K : ℕ := max M (N + 1) - M
       calc ∑ n ∈ Finset.Ico M (max M (N + 1)),
-            ∑ l ∈ F' with ⌊‖ξ - l.1‖⌋₊ = n, (1 + ‖ξ - l.1‖)⁻¹ ^ (d + 2)
+            ∑ l ∈ F' with ⌊‖ξ - l.val‖⌋₊ = n, (1 + ‖ξ - l.val‖)⁻¹ ^ (d + 2)
           ≤ ∑ n ∈ Finset.Ico M (max M (N + 1)), C₁ * ((n + 1 : ℝ) ^ 2)⁻¹ :=
             Finset.sum_le_sum fun n _ ↦ hshell ξ n _ fun l hl ↦ (Finset.mem_filter.mp hl).2
         _ = C₁ * ∑ n ∈ Finset.Ico M (M + K), ((n + 1 : ℝ) ^ 2)⁻¹ := by
@@ -315,7 +320,7 @@ theorem annulus_sum_inv_norm_pow_le_of_separated {d : ℕ}
               simpa [Nat.cast_add, add_assoc] using h
             exact hsumm_shift.sum_le_tsum (Finset.range K) fun _ _ ↦ by positivity
     have hsumm_tail : Summable fun l : Λ ↦
-        if (M : ℝ) ≤ ‖ξ - l.1‖ then (1 + ‖ξ - l.1‖)⁻¹ ^ (d + 2) else 0 :=
+        if (M : ℝ) ≤ ‖ξ - l.val‖ then (1 + ‖ξ - l.val‖)⁻¹ ^ (d + 2) else 0 :=
       summable_of_sum_le (fun _ ↦ by split_ifs <;> positivity) hfin_tail
     exact (hsumm_tail.tsum_le_of_sum_le hfin_tail).trans_lt hM
 
@@ -362,11 +367,8 @@ theorem lintegral_enorm_sq_fourier_indicator {d : ℕ}
     ∫⁻ η, ‖𝓕 (Ω.indicator (fun _ ↦ (1 : ℂ))) η‖ₑ ^ 2 ∂volume = volume Ω := by
   let f : EuclideanSpace ℝ (Fin d) → ℂ := Ω.indicator fun _ ↦ 1
   have hf_int : Integrable f volume := (integrableOn_const hfin.ne).integrable_indicator hmeas
-  have hf_memLp : MemLp f 2 volume := by
-    rw [MemLp, eLpNorm_indicator_eq_eLpNorm_restrict hmeas.nullMeasurableSet,
-      eLpNorm_const' (1 : ℂ) (by norm_num) ENNReal.ofNat_ne_top, eNorm_one, one_mul,
-      Measure.restrict_apply_univ]
-    exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hfin.ne
+  have hf_memLp : MemLp f 2 volume :=
+    memLp_indicator_const 2 hmeas.nullMeasurableSet 1 (Or.inr hfin.ne)
   rw [lintegral_enorm_sq_fourier_eq hf_int hf_memLp]
   have hfun : (fun x ↦ ‖f x‖ₑ ^ 2) = Ω.indicator fun _ ↦ (1 : ℝ≥0∞) := by
     ext x; by_cases hx : x ∈ Ω <;> simp [f, hx]
@@ -462,28 +464,28 @@ private lemma spectral_ncard_closedBall_ge_large {d : ℕ}
     lintegral_enorm_sq_fourier_indicator hmeas hfin
   have hvol_pos : 0 < volume.real Ω := ENNReal.toReal_pos hpos.ne' hfin.ne
   have hsum_eq : ∀ ξ : EuclideanSpace ℝ (Fin d),
-      ∑' l : Λ, ‖𝓕 f (ξ + l.1)‖ₑ ^ 2 = ENNReal.ofReal (volume.real Ω ^ 2) := by
+      ∑' l : Λ, ‖𝓕 f (ξ + l.val)‖ₑ ^ 2 = ENNReal.ofReal (volume.real Ω ^ 2) := by
     intro ξ
     have hspec₀ := (isSpectralPair_iff_spectralSum_eq_one _ Λ).mp hpair ξ
     have hsumm₀ := summable_of_spectralSum_eq_one hspec₀
     have hspec := hspec₀
     rw [spectralSum_def] at hspec
     have hterm : ∀ l : Λ,
-        ‖fourierMeasure ((volume Ω)⁻¹ • volume.restrict Ω) (ξ + l.1)‖ ^ 2 =
-          (volume.real Ω)⁻¹ ^ 2 * ‖𝓕 f (ξ + l.1)‖ ^ 2 := fun l ↦ by
+        ‖fourierMeasure ((volume Ω)⁻¹ • volume.restrict Ω) (ξ + l.val)‖ ^ 2 =
+          (volume.real Ω)⁻¹ ^ 2 * ‖𝓕 f (ξ + l.val)‖ ^ 2 := fun l ↦ by
       rw [fourierMeasure_smul, ENNReal.toReal_inv, ← measureReal_def,
         fourier_indicator_one_eq_fourierMeasure hmeas, norm_mul, Complex.norm_real,
         Real.norm_of_nonneg (inv_nonneg.mpr hvol_pos.le), mul_pow]
     simp_rw [hterm] at hspec hsumm₀
-    have hsumm : Summable fun l : Λ ↦ ‖𝓕 f (ξ + l.1)‖ ^ 2 := by
+    have hsumm : Summable fun l : Λ ↦ ‖𝓕 f (ξ + l.val)‖ ^ 2 := by
       refine (hsumm₀.mul_left (volume.real Ω ^ 2)).congr fun l ↦ ?_
       rw [← mul_assoc, ← mul_pow, mul_inv_cancel₀ hvol_pos.ne', one_pow, one_mul]
     rw [tsum_mul_left] at hspec
-    have hreal_sum : ∑' l : Λ, ‖𝓕 f (ξ + l.1)‖ ^ 2 = volume.real Ω ^ 2 := by
+    have hreal_sum : ∑' l : Λ, ‖𝓕 f (ξ + l.val)‖ ^ 2 = volume.real Ω ^ 2 := by
       have hne0 : (volume.real Ω)⁻¹ ^ 2 ≠ 0 := pow_ne_zero 2 (inv_ne_zero hvol_pos.ne')
-      calc ∑' l : Λ, ‖𝓕 f (ξ + l.1)‖ ^ 2
+      calc ∑' l : Λ, ‖𝓕 f (ξ + l.val)‖ ^ 2
           = ((volume.real Ω)⁻¹ ^ 2)⁻¹ *
-              ((volume.real Ω)⁻¹ ^ 2 * ∑' l : Λ, ‖𝓕 f (ξ + l.1)‖ ^ 2) := by
+              ((volume.real Ω)⁻¹ ^ 2 * ∑' l : Λ, ‖𝓕 f (ξ + l.val)‖ ^ 2) := by
                 rw [← mul_assoc, inv_mul_cancel₀ hne0, one_mul]
         _ = ((volume.real Ω)⁻¹ ^ 2)⁻¹ * 1 := by rw [hspec]
         _ = volume.real Ω ^ 2 := by rw [mul_one, inv_pow, inv_inv]
@@ -523,121 +525,121 @@ private lemma spectral_ncard_closedBall_ge_large {d : ℕ}
   have hRK0 : 0 ≤ R + K₁ := by positivity
   let B : Set (EuclideanSpace ℝ (Fin d)) := closedBall 0 R
   have hB_fin : volume B ≠ ⊤ := (isCompact_closedBall 0 R).measure_lt_top.ne
-  have hint_lhs : ∫⁻ ξ in B, ∑' l : Λ, ‖𝓕 f (ξ + l.1)‖ₑ ^ 2 ∂volume =
+  have hint_lhs : ∫⁻ ξ in B, ∑' l : Λ, ‖𝓕 f (ξ + l.val)‖ₑ ^ 2 ∂volume =
       ENNReal.ofReal (volume.real Ω ^ 2) * volume B := by
     simp_rw [hsum_eq]; rw [setLIntegral_const]
-  have hint_swap : ∫⁻ ξ in B, ∑' l : Λ, ‖𝓕 f (ξ + l.1)‖ₑ ^ 2 ∂volume =
-      ∑' l : Λ, ∫⁻ ξ in B, ‖𝓕 f (ξ + l.1)‖ₑ ^ 2 ∂volume := by
+  have hint_swap : ∫⁻ ξ in B, ∑' l : Λ, ‖𝓕 f (ξ + l.val)‖ₑ ^ 2 ∂volume =
+      ∑' l : Λ, ∫⁻ ξ in B, ‖𝓕 f (ξ + l.val)‖ₑ ^ 2 ∂volume := by
     refine lintegral_tsum fun l ↦ ?_
     exact ((hF_meas.comp (measurable_id.add measurable_const)).aemeasurable).restrict
   let F₀ := (hpack 0 (R + K₁) hRK0).1.toFinset
   let S : Finset Λ := F₀.subtype (· ∈ Λ)
-  have hS_iff : ∀ l : Λ, l ∈ S ↔ l.1 ∈ closedBall (0 : EuclideanSpace ℝ (Fin d)) (R + K₁) :=
-    fun l ↦ by simp [S, F₀, l.2]
+  have hS_iff : ∀ l : Λ, l ∈ S ↔ l.val ∈ closedBall (0 : EuclideanSpace ℝ (Fin d)) (R + K₁) :=
+    fun l ↦ by simp [S, F₀, l.property]
   have hS_card : S.card ≤ (Λ ∩ closedBall (0 : EuclideanSpace ℝ (Fin d)) (R + K₁)).ncard := by
     have hinj : Function.Injective (Subtype.val : Λ → EuclideanSpace ℝ (Fin d)) :=
       Subtype.coe_injective
     rw [← Finset.card_image_of_injective S hinj, ← Set.ncard_coe_finset]
     refine Set.ncard_le_ncard (fun x hx ↦ ?_) (hpack 0 (R + K₁) hRK0).1
     rcases Finset.mem_image.mp hx with ⟨l, hl, rfl⟩
-    exact ⟨l.2, (hS_iff l).mp hl⟩
-  have hsplit : ∑' l : Λ, ∫⁻ ξ in B, ‖𝓕 f (ξ + l.1)‖ₑ ^ 2 ∂volume =
-      (∑ l ∈ S, ∫⁻ ξ in B, ‖𝓕 f (ξ + l.1)‖ₑ ^ 2 ∂volume) +
-        ∑' l : Λ, if l ∈ S then 0 else ∫⁻ ξ in B, ‖𝓕 f (ξ + l.1)‖ₑ ^ 2 ∂volume := by
-    calc ∑' l : Λ, ∫⁻ ξ in B, ‖𝓕 f (ξ + l.1)‖ₑ ^ 2 ∂volume
-        = ∑' l : Λ, ((if l ∈ S then ∫⁻ ξ in B, ‖𝓕 f (ξ + l.1)‖ₑ ^ 2 ∂volume else 0) +
-            (if l ∈ S then 0 else ∫⁻ ξ in B, ‖𝓕 f (ξ + l.1)‖ₑ ^ 2 ∂volume)) :=
+    exact ⟨l.property, (hS_iff l).mp hl⟩
+  have hsplit : ∑' l : Λ, ∫⁻ ξ in B, ‖𝓕 f (ξ + l.val)‖ₑ ^ 2 ∂volume =
+      (∑ l ∈ S, ∫⁻ ξ in B, ‖𝓕 f (ξ + l.val)‖ₑ ^ 2 ∂volume) +
+        ∑' l : Λ, if l ∈ S then 0 else ∫⁻ ξ in B, ‖𝓕 f (ξ + l.val)‖ₑ ^ 2 ∂volume := by
+    calc ∑' l : Λ, ∫⁻ ξ in B, ‖𝓕 f (ξ + l.val)‖ₑ ^ 2 ∂volume
+        = ∑' l : Λ, ((if l ∈ S then ∫⁻ ξ in B, ‖𝓕 f (ξ + l.val)‖ₑ ^ 2 ∂volume else 0) +
+            (if l ∈ S then 0 else ∫⁻ ξ in B, ‖𝓕 f (ξ + l.val)‖ₑ ^ 2 ∂volume)) :=
           tsum_congr fun l ↦ by by_cases hl : l ∈ S <;> simp [hl]
-      _ = (∑' l : Λ, if l ∈ S then ∫⁻ ξ in B, ‖𝓕 f (ξ + l.1)‖ₑ ^ 2 ∂volume else 0) +
-            ∑' l : Λ, if l ∈ S then 0 else ∫⁻ ξ in B, ‖𝓕 f (ξ + l.1)‖ₑ ^ 2 ∂volume := tsum_add
-      _ = (∑ l ∈ S, ∫⁻ ξ in B, ‖𝓕 f (ξ + l.1)‖ₑ ^ 2 ∂volume) +
-            ∑' l : Λ, if l ∈ S then 0 else ∫⁻ ξ in B, ‖𝓕 f (ξ + l.1)‖ₑ ^ 2 ∂volume := by
+      _ = (∑' l : Λ, if l ∈ S then ∫⁻ ξ in B, ‖𝓕 f (ξ + l.val)‖ₑ ^ 2 ∂volume else 0) +
+            ∑' l : Λ, if l ∈ S then 0 else ∫⁻ ξ in B, ‖𝓕 f (ξ + l.val)‖ₑ ^ 2 ∂volume := tsum_add
+      _ = (∑ l ∈ S, ∫⁻ ξ in B, ‖𝓕 f (ξ + l.val)‖ₑ ^ 2 ∂volume) +
+            ∑' l : Λ, if l ∈ S then 0 else ∫⁻ ξ in B, ‖𝓕 f (ξ + l.val)‖ₑ ^ 2 ∂volume := by
           rw [tsum_eq_sum (s := S) (fun l hl ↦ by simp [hl])]
           congr 1; exact Finset.sum_congr rfl fun l hl ↦ by simp [hl]
-  have hfin_part : ∑ l ∈ S, ∫⁻ ξ in B, ‖𝓕 f (ξ + l.1)‖ₑ ^ 2 ∂volume ≤
+  have hfin_part : ∑ l ∈ S, ∫⁻ ξ in B, ‖𝓕 f (ξ + l.val)‖ₑ ^ 2 ∂volume ≤
       ((Λ ∩ closedBall (0 : EuclideanSpace ℝ (Fin d)) (R + K₁)).ncard : ℝ≥0∞) * volume Ω := by
-    have hterm_le : ∀ l ∈ S, ∫⁻ ξ in B, ‖𝓕 f (ξ + l.1)‖ₑ ^ 2 ∂volume ≤ volume Ω := fun l _ ↦ by
-      calc ∫⁻ ξ in B, ‖𝓕 f (ξ + l.1)‖ₑ ^ 2 ∂volume
-          ≤ ∫⁻ ξ, ‖𝓕 f (ξ + l.1)‖ₑ ^ 2 ∂volume := setLIntegral_le_lintegral _ _
+    have hterm_le : ∀ l ∈ S, ∫⁻ ξ in B, ‖𝓕 f (ξ + l.val)‖ₑ ^ 2 ∂volume ≤ volume Ω := fun l _ ↦ by
+      calc ∫⁻ ξ in B, ‖𝓕 f (ξ + l.val)‖ₑ ^ 2 ∂volume
+          ≤ ∫⁻ ξ, ‖𝓕 f (ξ + l.val)‖ₑ ^ 2 ∂volume := setLIntegral_le_lintegral _ _
         _ = ∫⁻ η, ‖𝓕 f η‖ₑ ^ 2 ∂volume :=
-            lintegral_add_right_eq_self (μ := volume) (fun η ↦ ‖𝓕 f η‖ₑ ^ 2) l.1
+            lintegral_add_right_eq_self (μ := volume) (fun η ↦ ‖𝓕 f η‖ₑ ^ 2) l.val
         _ = volume Ω := hplanch
-    calc ∑ l ∈ S, ∫⁻ ξ in B, ‖𝓕 f (ξ + l.1)‖ₑ ^ 2 ∂volume
+    calc ∑ l ∈ S, ∫⁻ ξ in B, ‖𝓕 f (ξ + l.val)‖ₑ ^ 2 ∂volume
         ≤ ∑ _ ∈ S, volume Ω := Finset.sum_le_sum hterm_le
       _ = (S.card : ℝ≥0∞) * volume Ω := by rw [Finset.sum_const, nsmul_eq_mul]
       _ ≤ ((Λ ∩ closedBall (0 : EuclideanSpace ℝ (Fin d)) (R + K₁)).ncard : ℝ≥0∞) *
             volume Ω := by gcongr
   have htail_term : ∀ l : Λ,
-      (if l ∈ S then (0 : ℝ≥0∞) else ∫⁻ ξ in B, ‖𝓕 f (ξ + l.1)‖ₑ ^ 2 ∂volume) ≤
+      (if l ∈ S then (0 : ℝ≥0∞) else ∫⁻ ξ in B, ‖𝓕 f (ξ + l.val)‖ₑ ^ 2 ∂volume) ≤
         ∫⁻ η in (closedBall (0 : EuclideanSpace ℝ (Fin d)) K₁)ᶜ,
-          (if l.1 ∈ closedBall η R then ‖𝓕 f η‖ₑ ^ 2 else 0) ∂volume := by
+          (if l.val ∈ closedBall η R then ‖𝓕 f η‖ₑ ^ 2 else 0) ∂volume := by
     intro l
     split_ifs with hl
     · exact bot_le
-    · have hl_gt : R + (K₁ : ℝ) < ‖l.1‖ := by
+    · have hl_gt : R + (K₁ : ℝ) < ‖l.val‖ := by
         have := (hS_iff l).not.mp hl
         simpa [mem_closedBall, dist_zero_right] using this
-      have htr : ∫⁻ ξ in B, ‖𝓕 f (ξ + l.1)‖ₑ ^ 2 ∂volume =
-          ∫⁻ η, (if η - l.1 ∈ B then ‖𝓕 f η‖ₑ ^ 2 else 0) ∂volume := by
+      have htr : ∫⁻ ξ in B, ‖𝓕 f (ξ + l.val)‖ₑ ^ 2 ∂volume =
+          ∫⁻ η, (if η - l.val ∈ B then ‖𝓕 f η‖ₑ ^ 2 else 0) ∂volume := by
         rw [← lintegral_indicator measurableSet_closedBall]
-        have hsub_eq : (fun ξ ↦ B.indicator (fun x ↦ ‖𝓕 f (x + l.1)‖ₑ ^ 2) ξ) =
-            fun ξ ↦ (fun η ↦ if η - l.1 ∈ B then ‖𝓕 f η‖ₑ ^ 2 else 0) (ξ + l.1) := by
+        have hsub_eq : (fun ξ ↦ B.indicator (fun x ↦ ‖𝓕 f (x + l.val)‖ₑ ^ 2) ξ) =
+            fun ξ ↦ (fun η ↦ if η - l.val ∈ B then ‖𝓕 f η‖ₑ ^ 2 else 0) (ξ + l.val) := by
           ext ξ; by_cases hξ : ξ ∈ B <;> simp [hξ]
         rw [hsub_eq, lintegral_add_right_eq_self (μ := volume)
-          (fun η ↦ if η - l.1 ∈ B then ‖𝓕 f η‖ₑ ^ 2 else 0) l.1]
+          (fun η ↦ if η - l.val ∈ B then ‖𝓕 f η‖ₑ ^ 2 else 0) l.val]
       rw [htr, ← lintegral_indicator measurableSet_closedBall.compl]
       refine lintegral_mono fun η ↦ ?_
-      by_cases hηB : η - l.1 ∈ B
-      · have hdist : l.1 ∈ closedBall η R := by
+      by_cases hηB : η - l.val ∈ B
+      · have hdist : l.val ∈ closedBall η R := by
           rw [mem_closedBall, dist_eq_norm, norm_sub_rev]
           simpa [B, mem_closedBall, dist_zero_right] using hηB
         have hη_compl : η ∈ (closedBall (0 : EuclideanSpace ℝ (Fin d)) K₁)ᶜ := by
           rw [Set.mem_compl_iff, mem_closedBall, dist_zero_right, not_le]
-          have htri : ‖l.1‖ ≤ ‖l.1 - η‖ + ‖η‖ := norm_le_norm_sub_add l.1 η
-          have h1 : ‖l.1 - η‖ ≤ R := by simpa [mem_closedBall, dist_eq_norm] using hdist
+          have htri : ‖l.val‖ ≤ ‖l.val - η‖ + ‖η‖ := norm_le_norm_sub_add l.val η
+          have h1 : ‖l.val - η‖ ≤ R := by simpa [mem_closedBall, dist_eq_norm] using hdist
           linarith
-        have hdist' : dist l.1 η ≤ R := by simpa [mem_closedBall] using hdist
+        have hdist' : dist l.val η ≤ R := by simpa [mem_closedBall] using hdist
         simp [hηB, hη_compl, hdist']
       · simp [hηB]
   have htail_part :
-      (∑' l : Λ, if l ∈ S then 0 else ∫⁻ ξ in B, ‖𝓕 f (ξ + l.1)‖ₑ ^ 2 ∂volume) ≤
+      (∑' l : Λ, if l ∈ S then 0 else ∫⁻ ξ in B, ‖𝓕 f (ξ + l.val)‖ₑ ^ 2 ∂volume) ≤
         ENNReal.ofReal (ε' * volume.real Ω * volume.real B) := by
-    have h1 : (∑' l : Λ, if l ∈ S then 0 else ∫⁻ ξ in B, ‖𝓕 f (ξ + l.1)‖ₑ ^ 2 ∂volume) ≤
+    have h1 : (∑' l : Λ, if l ∈ S then 0 else ∫⁻ ξ in B, ‖𝓕 f (ξ + l.val)‖ₑ ^ 2 ∂volume) ≤
         ∑' l : Λ, ∫⁻ η in (closedBall (0 : EuclideanSpace ℝ (Fin d)) K₁)ᶜ,
-          (if l.1 ∈ closedBall η R then ‖𝓕 f η‖ₑ ^ 2 else 0) ∂volume :=
+          (if l.val ∈ closedBall η R then ‖𝓕 f η‖ₑ ^ 2 else 0) ∂volume :=
       tsum_le_tsum htail_term
     have hswap : (∑' l : Λ, ∫⁻ η in (closedBall (0 : EuclideanSpace ℝ (Fin d)) K₁)ᶜ,
-          (if l.1 ∈ closedBall η R then ‖𝓕 f η‖ₑ ^ 2 else 0) ∂volume) =
+          (if l.val ∈ closedBall η R then ‖𝓕 f η‖ₑ ^ 2 else 0) ∂volume) =
         ∫⁻ η in (closedBall (0 : EuclideanSpace ℝ (Fin d)) K₁)ᶜ,
-          ∑' l : Λ, (if l.1 ∈ closedBall η R then ‖𝓕 f η‖ₑ ^ 2 else 0) ∂volume := by
+          ∑' l : Λ, (if l.val ∈ closedBall η R then ‖𝓕 f η‖ₑ ^ 2 else 0) ∂volume := by
       symm
       refine lintegral_tsum fun l ↦ ?_
-      have heq : (fun η ↦ if l.1 ∈ closedBall η R then ‖𝓕 f η‖ₑ ^ 2 else 0) =
-          (closedBall l.1 R).indicator (fun η ↦ ‖𝓕 f η‖ₑ ^ 2) := by
+      have heq : (fun η ↦ if l.val ∈ closedBall η R then ‖𝓕 f η‖ₑ ^ 2 else 0) =
+          (closedBall l.val R).indicator (fun η ↦ ‖𝓕 f η‖ₑ ^ 2) := by
         ext η
-        by_cases hη : η ∈ closedBall l.1 R
-        · have h' : l.1 ∈ closedBall η R := by simpa [mem_closedBall, dist_comm] using hη
+        by_cases hη : η ∈ closedBall l.val R
+        · have h' : l.val ∈ closedBall η R := by simpa [mem_closedBall, dist_comm] using hη
           simp [hη, h']
-        · have h' : l.1 ∉ closedBall η R := by simpa [mem_closedBall, dist_comm] using hη
+        · have h' : l.val ∉ closedBall η R := by simpa [mem_closedBall, dist_comm] using hη
           simp [hη, h']
       rw [heq]
       exact (hF_meas.indicator measurableSet_closedBall).aemeasurable.restrict
     have hpoint : ∀ η : EuclideanSpace ℝ (Fin d),
-        (∑' l : Λ, if l.1 ∈ closedBall η R then ‖𝓕 f η‖ₑ ^ 2 else 0) ≤
+        (∑' l : Λ, if l.val ∈ closedBall η R then ‖𝓕 f η‖ₑ ^ 2 else 0) ≤
           ENNReal.ofReal (C_ball * volume.real B) * ‖𝓕 f η‖ₑ ^ 2 := fun η ↦ by
-      have hfactor : (fun l : Λ ↦ if l.1 ∈ closedBall η R then ‖𝓕 f η‖ₑ ^ 2 else 0) =
-          fun l : Λ ↦ (if l.1 ∈ closedBall η R then (1 : ℝ≥0∞) else 0) * ‖𝓕 f η‖ₑ ^ 2 :=
+      have hfactor : (fun l : Λ ↦ if l.val ∈ closedBall η R then ‖𝓕 f η‖ₑ ^ 2 else 0) =
+          fun l : Λ ↦ (if l.val ∈ closedBall η R then (1 : ℝ≥0∞) else 0) * ‖𝓕 f η‖ₑ ^ 2 :=
         funext fun l ↦ by split_ifs <;> simp
       rw [hfactor, ENNReal.tsum_mul_right]
       gcongr
       let Fη := (hpack η R hR0).1.toFinset
       let Sη : Finset Λ := Fη.subtype (· ∈ Λ)
-      have hSη_iff : ∀ l : Λ, l ∈ Sη ↔ l.1 ∈ closedBall η R :=
-        fun l ↦ by simp [Sη, Fη, l.2]
+      have hSη_iff : ∀ l : Λ, l ∈ Sη ↔ l.val ∈ closedBall η R :=
+        fun l ↦ by simp [Sη, Fη, l.property]
       have htsum_eq :
-          (∑' l : Λ, if l.1 ∈ closedBall η R then (1 : ℝ≥0∞) else 0) = Sη.card := by
+          (∑' l : Λ, if l.val ∈ closedBall η R then (1 : ℝ≥0∞) else 0) = Sη.card := by
         rw [tsum_eq_sum (s := Sη) (fun l hl ↦ by simp [(hSη_iff l).not.mp hl])]
-        calc ∑ l ∈ Sη, (if l.1 ∈ closedBall η R then (1 : ℝ≥0∞) else 0)
+        calc ∑ l ∈ Sη, (if l.val ∈ closedBall η R then (1 : ℝ≥0∞) else 0)
             = ∑ _ ∈ Sη, (1 : ℝ≥0∞) :=
               Finset.sum_congr rfl fun l hl ↦ by simp [(hSη_iff l).mp hl]
           _ = Sη.card := by simp
@@ -647,7 +649,7 @@ private lemma spectral_ncard_closedBall_ge_large {d : ℕ}
         rw [← Finset.card_image_of_injective Sη hinj, ← Set.ncard_coe_finset]
         refine Set.ncard_le_ncard (fun x hx ↦ ?_) (hpack η R hR0).1
         rcases Finset.mem_image.mp hx with ⟨l, hl, rfl⟩
-        exact ⟨l.2, (hSη_iff l).mp hl⟩
+        exact ⟨l.property, (hSη_iff l).mp hl⟩
       have hreal_bound : ((Λ ∩ closedBall η R).ncard : ℝ) ≤ C_ball * volume.real B := by
         have h2 : R + δ / 3 ≤ (1 + δ / 3) * R := by nlinarith [show 0 ≤ δ / 3 by positivity]
         calc ((Λ ∩ closedBall η R).ncard : ℝ)
@@ -658,14 +660,14 @@ private lemma spectral_ncard_closedBall_ge_large {d : ℕ}
                 dsimp only [C_ball]; exact div_mul_cancel₀ _ hv₁.ne'
               rw [mul_pow, ← mul_assoc, ← hC_mul]; ring
           _ = C_ball * volume.real B := by rw [volume_real_closedBall_eq 0 hR0]
-      calc (∑' l : Λ, if l.1 ∈ closedBall η R then (1 : ℝ≥0∞) else 0)
+      calc (∑' l : Λ, if l.val ∈ closedBall η R then (1 : ℝ≥0∞) else 0)
           = (Sη.card : ℝ≥0∞) := htsum_eq
         _ ≤ ((Λ ∩ closedBall η R).ncard : ℝ≥0∞) := Nat.cast_le.mpr hSη_card
         _ = ENNReal.ofReal ((Λ ∩ closedBall η R).ncard : ℝ) := by simp
         _ ≤ ENNReal.ofReal (C_ball * volume.real B) := ENNReal.ofReal_le_ofReal hreal_bound
-    calc (∑' l : Λ, if l ∈ S then 0 else ∫⁻ ξ in B, ‖𝓕 f (ξ + l.1)‖ₑ ^ 2 ∂volume)
+    calc (∑' l : Λ, if l ∈ S then 0 else ∫⁻ ξ in B, ‖𝓕 f (ξ + l.val)‖ₑ ^ 2 ∂volume)
         ≤ ∫⁻ η in (closedBall (0 : EuclideanSpace ℝ (Fin d)) K₁)ᶜ,
-            ∑' l : Λ, (if l.1 ∈ closedBall η R then ‖𝓕 f η‖ₑ ^ 2 else 0) ∂volume :=
+            ∑' l : Λ, (if l.val ∈ closedBall η R then ‖𝓕 f η‖ₑ ^ 2 else 0) ∂volume :=
           h1.trans_eq hswap
       _ ≤ ∫⁻ η in (closedBall (0 : EuclideanSpace ℝ (Fin d)) K₁)ᶜ,
             ENNReal.ofReal (C_ball * volume.real B) * ‖𝓕 f η‖ₑ ^ 2 ∂volume :=
@@ -698,8 +700,8 @@ private lemma spectral_ncard_closedBall_ge_large {d : ℕ}
     calc ENNReal.ofReal (volume.real Ω ^ 2 * volume.real B)
         = ENNReal.ofReal (volume.real Ω ^ 2) * volume B := by
           rw [hB_eq, ENNReal.ofReal_mul (sq_nonneg _)]
-      _ = ((∑ l ∈ S, ∫⁻ ξ in B, ‖𝓕 f (ξ + l.1)‖ₑ ^ 2 ∂volume) +
-            ∑' l : Λ, if l ∈ S then 0 else ∫⁻ ξ in B, ‖𝓕 f (ξ + l.1)‖ₑ ^ 2 ∂volume) := by
+      _ = ((∑ l ∈ S, ∫⁻ ξ in B, ‖𝓕 f (ξ + l.val)‖ₑ ^ 2 ∂volume) +
+            ∑' l : Λ, if l ∈ S then 0 else ∫⁻ ξ in B, ‖𝓕 f (ξ + l.val)‖ₑ ^ 2 ∂volume) := by
           rw [← hint_lhs, hint_swap, hsplit]
       _ ≤ ((Λ ∩ closedBall (0 : EuclideanSpace ℝ (Fin d)) (R + K₁)).ncard : ℝ≥0∞) *
             volume Ω +

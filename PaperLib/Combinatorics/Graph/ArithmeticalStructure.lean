@@ -72,13 +72,13 @@ private lemma det_diag_sub_eq_submatrix_ne {R V : Type*} [CommRing R] [Fintype V
     (d : V → R) (B : Matrix V V R) (v₀ : V) :
     let val : {x // x ≠ v₀} → V := Subtype.val; let N := (Matrix.diagonal d - B).submatrix val val
     (Matrix.diagonal d - B).det = N.det * (d v₀ - B v₀ v₀) -
-      (fun j : {x // x ≠ v₀} ↦ B v₀ j.1) ⬝ᵥ (N.adjugate *ᵥ fun i ↦ B i.1 v₀) := by
+      (fun j : {x // x ≠ v₀} ↦ B v₀ j.val) ⬝ᵥ (N.adjugate *ᵥ fun i ↦ B i.val v₀) := by
   intro val N; rw [det_eq_submatrix_ne_mul_sub (Matrix.diagonal d - B) v₀]
   have h1 : (Matrix.diagonal d - B) v₀ v₀ = d v₀ - B v₀ v₀ := by simp
-  have h2 : (fun j : {x // x ≠ v₀} ↦ (Matrix.diagonal d - B) v₀ j.1) = -fun j ↦ B v₀ j.1 := by
-    ext j; simp [j.2.symm]
-  have h3 : (fun i : {x // x ≠ v₀} ↦ (Matrix.diagonal d - B) i.1 v₀) = -fun i ↦ B i.1 v₀ := by
-    ext i; simp [i.2]
+  have h2 : (fun j : {x // x ≠ v₀} ↦ (Matrix.diagonal d - B) v₀ j.val) = -fun j ↦ B v₀ j.val := by
+    ext j; simp [j.property.symm]
+  have h3 : (fun i : {x // x ≠ v₀} ↦ (Matrix.diagonal d - B) i.val v₀) = -fun i ↦ B i.val v₀ := by
+    ext i; simp [i.property]
   rw [h1, h2, h3, mulVec_neg, neg_dotProduct, dotProduct_neg, neg_neg]
 section GenLaplacianBasic
 variable {V W : Type*}
@@ -208,14 +208,14 @@ theorem critPoly_eq_submatrix_ne_mul_sub (A : Matrix V V ℤ) (v₀ : V) :
     let val : {x // x ≠ v₀} → V := Subtype.val
     let N := (Matrix.diagonal (MvPolynomial.X (R := ℤ)) - A.map MvPolynomial.C).submatrix val val
     critPoly A = N.det * (X v₀ - C (A v₀ v₀)) -
-      (fun j : {x // x ≠ v₀} ↦ C (A v₀ j.1)) ⬝ᵥ (N.adjugate *ᵥ fun i ↦ C (A i.1 v₀)) :=
+      (fun j : {x // x ≠ v₀} ↦ C (A v₀ j.val)) ⬝ᵥ (N.adjugate *ᵥ fun i ↦ C (A i.val v₀)) :=
   det_diag_sub_eq_submatrix_ne (MvPolynomial.X (R := ℤ)) (A.map MvPolynomial.C) v₀
 
 /-- Evaluated bordered expansion of `det(genLaplacian A a)` splitting off vertex `v₀`. -/
 theorem det_genLaplacian_eq_submatrix_ne_mul_sub (A : Matrix V V ℤ) (a : V → ℤ) (v₀ : V) :
     let val : {x // x ≠ v₀} → V := Subtype.val; let N := (genLaplacian A a).submatrix val val
     (genLaplacian A a).det = N.det * (a v₀ - A v₀ v₀) -
-      (fun j : {x // x ≠ v₀} ↦ A v₀ j.1) ⬝ᵥ (N.adjugate *ᵥ fun i ↦ A i.1 v₀) :=
+      (fun j : {x // x ≠ v₀} ↦ A v₀ j.val) ⬝ᵥ (N.adjugate *ᵥ fun i ↦ A i.val v₀) :=
   det_diag_sub_eq_submatrix_ne a A v₀
 
 /-- Shifting `a v` by `k` changes `det(genLaplacian A a)` by `k * (genLaplacian A a).adjugate v v`.
@@ -225,7 +225,7 @@ theorem det_genLaplacian_add_single (A : Matrix V V ℤ) (a : V → ℤ) (v : V)
       (genLaplacian A a).det + k * (genLaplacian A a).adjugate v v := by
   let val : {x // x ≠ v} → V := Subtype.val
   have hsub : (genLaplacian A (a + Pi.single v k)).submatrix val val =
-      (genLaplacian A a).submatrix val val := by ext i j; simp [val, Pi.single_eq_of_ne i.2]
+      (genLaplacian A a).submatrix val val := by ext i j; simp [val, Pi.single_eq_of_ne i.property]
   have h1 := det_genLaplacian_eq_submatrix_ne_mul_sub A (a + Pi.single v k) v
   have h2 := det_genLaplacian_eq_submatrix_ne_mul_sub A a v; dsimp only at h1 h2
   rw [h1, h2, show (genLaplacian A (a + Pi.single v k)).submatrix val val =
@@ -349,17 +349,17 @@ theorem posDef_submatrix_ne_genLaplacian_of_pos_kernel {A : Matrix V V ℤ} (hSy
   refine PosDef.of_dotProduct_mulVec_pos
     (isHermitian_map_intCast_of_isSymm ((isSymm_genLaplacian hSymm a).submatrix val)) fun y hy ↦ ?_
   let x : V → ℚ := fun v ↦ if hv : v = v₀ then 0 else y ⟨v, hv⟩
-  have hsum_eq (f : V → ℚ) (hf : f v₀ = 0) : ∑ j : V, f j = ∑ j : {v // v ≠ v₀}, f j.1 := by
+  have hsum_eq (f : V → ℚ) (hf : f v₀ = 0) : ∑ j : V, f j = ∑ j : {v // v ≠ v₀}, f j.val := by
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ v₀), hf, zero_add]
     exact Finset.sum_subtype _ (fun j ↦ Finset.mem_erase.trans (and_iff_left (Finset.mem_univ _))) f
   have hquad : star y ⬝ᵥ (((M.submatrix val val)).map (Int.cast : ℤ → ℚ)) *ᵥ y =
       x ⬝ᵥ (M.map (Int.cast : ℤ → ℚ)) *ᵥ x := by
     simp only [star_trivial, dotProduct, mulVec, Matrix.map_apply, submatrix_apply, val]
     have hinner (i : V) :
-        ∑ j : V, (M i j : ℚ) * x j = ∑ j : {v // v ≠ v₀}, (M i j.1 : ℚ) * y j := by
-      rw [hsum_eq _ (by simp [x])]; exact Finset.sum_congr rfl fun j _ ↦ by simp [x, j.2]
+        ∑ j : V, (M i j : ℚ) * x j = ∑ j : {v // v ≠ v₀}, (M i j.val : ℚ) * y j := by
+      rw [hsum_eq _ (by simp [x])]; exact Finset.sum_congr rfl fun j _ ↦ by simp [x, j.property]
     simp_rw [hinner]; rw [hsum_eq _ (by simp [x])]
-    exact (Finset.sum_congr rfl fun i _ ↦ by simp [x, i.2]).symm
+    exact (Finset.sum_congr rfl fun i _ ↦ by simp [x, i.property]).symm
   have hnn : 0 ≤ x ⬝ᵥ (M.map (Int.cast : ℤ → ℚ)) *ᵥ x := by
     simpa using (posSemidef_map_intCast_rat_iff.mp
       (posSemidef_genLaplacian_of_pos_kernel hSymm hNonneg a hR hker)).dotProduct_mulVec_nonneg x
@@ -368,7 +368,7 @@ theorem posDef_submatrix_ne_genLaplacian_of_pos_kernel {A : Matrix V V ℤ} (hSy
     h0.symm
   have hc0 : c = 0 := (mul_eq_zero.mp (by simpa [x] using (congrFun hc v₀).symm)).resolve_right
     (Int.cast_ne_zero.mpr (hR v₀).ne')
-  ext i; simpa [x, i.2, hc0] using congrFun hc i.1
+  ext i; simpa [x, i.property, hc0] using congrFun hc i.val
 
 theorem adjugate_diag_pos_of_pos_kernel {A : Matrix V V ℤ} (hSymm : A.IsSymm)
     (hNonneg : ∀ u v, 0 ≤ A u v) (hConn : A.adjSupportGraph.Connected) (a : V → ℤ) {R : V → ℤ}
@@ -869,17 +869,17 @@ variable {α β : Type*}
 counting parallel edges between distinct vertices `u ≠ v`. -/
 noncomputable def adjMatrixInt (G : Graph α β) : Matrix V(G) V(G) ℤ :=
   fun u v ↦ @ite ℤ (u = v) (Classical.propDecidable _) 0
-    ({e ∈ E(G) | G.IsLink e u.1 v.1}.ncard : ℤ)
+    ({e ∈ E(G) | G.IsLink e u.val v.val}.ncard : ℤ)
 
 theorem adjMatrixInt_def (G : Graph α β) :
     G.adjMatrixInt = fun u v ↦ @ite ℤ (u = v) (Classical.propDecidable _) 0
-      ({e ∈ E(G) | G.IsLink e u.1 v.1}.ncard : ℤ) := (rfl)
+      ({e ∈ E(G) | G.IsLink e u.val v.val}.ncard : ℤ) := (rfl)
 
 @[simp, grind =] theorem adjMatrixInt_apply_self (G : Graph α β) (u : V(G)) :
     G.adjMatrixInt u u = 0 := by simp [adjMatrixInt_def]
 
 theorem adjMatrixInt_apply_of_ne (G : Graph α β) {u v : V(G)} (h : u ≠ v) :
-    G.adjMatrixInt u v = ({e ∈ E(G) | G.IsLink e u.1 v.1}.ncard : ℤ) := by
+    G.adjMatrixInt u v = ({e ∈ E(G) | G.IsLink e u.val v.val}.ncard : ℤ) := by
   simp [adjMatrixInt_def, h]
 
 theorem isSymm_adjMatrixInt (G : Graph α β) : G.adjMatrixInt.IsSymm := by
@@ -895,7 +895,7 @@ theorem supportGraph_adjMatrixInt_eq_toSimpleGraph (G : Graph α β) [Finite E(G
     G.adjMatrixInt.adjSupportGraph = G.toSimpleGraph := by
   ext u v; rw [Matrix.supportGraph_adj_of_isSymm G.isSymm_adjMatrixInt, Graph.toSimpleGraph_adj]
   refine and_congr_right fun huv ↦ ?_
-  have hfin : {e ∈ E(G) | G.IsLink e u.1 v.1}.Finite := (Set.toFinite E(G)).subset fun _ h ↦ h.1
+  have hfin : {e ∈ E(G) | G.IsLink e u.val v.val}.Finite := (Set.toFinite E(G)).subset fun _ h ↦ h.1
   rw [adjMatrixInt_apply_of_ne G huv, Int.natCast_pos, Set.ncard_pos hfin]
   exact ⟨fun ⟨e, _, hl⟩ ↦ ⟨e, hl⟩, fun ⟨e, hl⟩ ↦ ⟨e, hl.edge_mem, hl⟩⟩
 
@@ -903,14 +903,14 @@ theorem connected_supportGraph_adjMatrixInt_iff (G : Graph α β) [Finite E(G)] 
     G.adjMatrixInt.adjSupportGraph.Connected ↔ G.Connected := by
   rw [supportGraph_adjMatrixInt_eq_toSimpleGraph G, SimpleGraph.connected_iff,
     Graph.connected_iff_forall_reachable]
-  refine ⟨fun ⟨hpre, ⟨v₀⟩⟩ ↦ ⟨⟨v₀.1, v₀.2⟩, fun x y hx hy ↦ ?_⟩,
+  refine ⟨fun ⟨hpre, ⟨v₀⟩⟩ ↦ ⟨⟨v₀.val, v₀.property⟩, fun x y hx hy ↦ ?_⟩,
     fun ⟨⟨x₀, hx₀⟩, hreach⟩ ↦ ⟨fun u v ↦ ?_, ⟨⟨x₀, hx₀⟩⟩⟩⟩
-  · have hlift : ∀ {u w : V(G)}, G.toSimpleGraph.Walk u w → G.Reachable u.1 w.1 := fun q ↦ by
+  · have hlift : ∀ {u w : V(G)}, G.toSimpleGraph.Walk u w → G.Reachable u.val w.val := fun q ↦ by
       induction q with
-      | @nil u => exact Graph.Reachable.refl u.2
+      | @nil u => exact Graph.Reachable.refl u.property
       | @cons u w _ huw _ ih => obtain ⟨e, he⟩ := huw.2; exact he.reachable.trans ih
     exact hlift (hpre ⟨x, hx⟩ ⟨y, hy⟩).some
-  · obtain ⟨-, ⟨p⟩⟩ := Graph.reachable_def.mp (hreach u.2 v.2)
+  · obtain ⟨-, ⟨p⟩⟩ := Graph.reachable_def.mp (hreach u.property v.property)
     have hlift : ∀ {x y : α} (q : G.Walk x y) (hx : x ∈ V(G)) (hy : y ∈ V(G)),
         G.toSimpleGraph.Reachable ⟨x, hx⟩ ⟨y, hy⟩ := fun q ↦ by
       induction q with
@@ -920,7 +920,7 @@ theorem connected_supportGraph_adjMatrixInt_iff (G : Graph α β) [Finite E(G)] 
         · subst hxy; exact ih hx hz
         · exact (SimpleGraph.Adj.reachable (show G.toSimpleGraph.Adj ⟨x, hx⟩ ⟨y, he.right_mem⟩ from
             ⟨fun h ↦ hxy (congrArg Subtype.val h), ⟨e, he⟩⟩)).trans (ih he.right_mem hz)
-    exact hlift p u.2 v.2
+    exact hlift p u.property v.property
 
 /-- `Matrix.graphLaplacian G.adjMatrixInt` agrees with `G.weightedLaplacian (fun _ ↦ (1 : ℤ))`. -/
 theorem graphLaplacian_adjMatrixInt_eq_weightedLaplacian [DecidableEq α] (G : Graph α β)
@@ -928,11 +928,11 @@ theorem graphLaplacian_adjMatrixInt_eq_weightedLaplacian [DecidableEq α] (G : G
     Matrix.graphLaplacian G.adjMatrixInt = G.weightedLaplacian (fun _ ↦ (1 : ℤ)) := by
   classical
   have hEfin : E(G).Finite := Set.toFinite E(G)
-  have hcard_link (u v : V(G)) : ({e ∈ E(G) | G.IsLink e u.1 v.1}.ncard : ℤ) =
-      ∑ e ∈ hEfin.toFinset, if G.IsLink e u.1 v.1 then (1 : ℤ) else 0 := by
-    have hsub : {e ∈ E(G) | G.IsLink e u.1 v.1}.Finite := hEfin.subset fun _ h ↦ h.1
+  have hcard_link (u v : V(G)) : ({e ∈ E(G) | G.IsLink e u.val v.val}.ncard : ℤ) =
+      ∑ e ∈ hEfin.toFinset, if G.IsLink e u.val v.val then (1 : ℤ) else 0 := by
+    have hsub : {e ∈ E(G) | G.IsLink e u.val v.val}.Finite := hEfin.subset fun _ h ↦ h.1
     rw [Set.ncard_eq_toFinset_card _ hsub,
-      show hsub.toFinset = hEfin.toFinset.filter (fun e ↦ G.IsLink e u.1 v.1) by ext e; simp,
+      show hsub.toFinset = hEfin.toFinset.filter (fun e ↦ G.IsLink e u.val v.val) by ext e; simp,
       Finset.sum_boole]
   ext u v; by_cases huv : u = v
   · subst huv; simp only [Matrix.graphLaplacian_apply, ↓reduceIte, adjMatrixInt_apply_self,
@@ -941,18 +941,18 @@ theorem graphLaplacian_adjMatrixInt_eq_weightedLaplacian [DecidableEq α] (G : G
       Finset.sum_congr rfl fun w hw ↦ by
         rw [adjMatrixInt_apply_of_ne G (Finset.mem_erase.mp hw).1.symm, hcard_link u w],
       Finset.sum_comm]; refine Finset.sum_congr rfl fun e _ ↦ ?_
-    by_cases hnl : G.IsNonloopAt e u.1
+    by_cases hnl : G.IsNonloopAt e u.val
     · obtain ⟨w, hwu, hlink⟩ := hnl
-      have huniq : ∀ z ∈ Finset.univ.erase u, G.IsLink e u.1 z.1 ↔ z = ⟨w, hlink.right_mem⟩ :=
+      have huniq : ∀ z ∈ Finset.univ.erase u, G.IsLink e u.val z.val ↔ z = ⟨w, hlink.right_mem⟩ :=
         fun z _ ↦ ⟨fun hz ↦ Subtype.ext <|
           (hlink.eq_and_eq_or_eq_and_eq hz).elim (fun h ↦ h.2.symm) (fun h ↦ absurd h.2 hwu),
           fun h ↦ h ▸ hlink⟩
       rw [Finset.sum_eq_single ⟨w, hlink.right_mem⟩ (fun z hz hzw ↦ by
         simp [(huniq z hz).not.mpr hzw]) fun h ↦ absurd (Finset.mem_erase.mpr
           ⟨fun h' ↦ hwu (congrArg Subtype.val h'), Finset.mem_univ _⟩) h]
-      simp [hlink, show G.IsNonloopAt e u.1 from ⟨w, hwu, hlink⟩]
-    · have h0 : ∀ z ∈ Finset.univ.erase u, ¬ G.IsLink e u.1 z.1 := fun z hz hl ↦
-        hnl ⟨z.1, fun h ↦ (Finset.mem_erase.mp hz).1 (Subtype.ext h), hl⟩
+      simp [hlink, show G.IsNonloopAt e u.val from ⟨w, hwu, hlink⟩]
+    · have h0 : ∀ z ∈ Finset.univ.erase u, ¬ G.IsLink e u.val z.val := fun z hz hl ↦
+        hnl ⟨z.val, fun h ↦ (Finset.mem_erase.mp hz).1 (Subtype.ext h), hl⟩
       rw [Finset.sum_eq_zero fun z hz ↦ by simp [h0 z hz]]; simp [hnl]
   · simp only [Matrix.graphLaplacian_apply, huv, ↓reduceIte, zero_sub, adjMatrixInt_apply_of_ne G
       huv, weightedLaplacian_apply_of_ne G _ huv, finsum_mem_eq_finite_toFinset_sum _ hEfin,
@@ -1034,8 +1034,8 @@ theorem arithmeticalStructure_completeThree_witness :
     have hA_eq : G.adjMatrixInt.submatrix e e = A := by
       ext i j; rw [submatrix_apply]; by_cases hij : i = j
       · subst hij; rw [Graph.adjMatrixInt_apply_self]; fin_cases i <;> rfl
-      · rw [Graph.adjMatrixInt_apply_of_ne G (e.injective.ne hij), show (e i).1 = i from rfl,
-          show (e j).1 = j from rfl, show {x ∈ E(G) | G.IsLink x i j} = {s(i, j)} by
+      · rw [Graph.adjMatrixInt_apply_of_ne G (e.injective.ne hij), show (e i).val = i from rfl,
+          show (e j).val = j from rfl, show {x ∈ E(G) | G.IsLink x i j} = {s(i, j)} by
             ext x; simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, G,
               Graph.edgeSet_ofSimpleGraph, Graph.ofSimpleGraph_isLink, SimpleGraph.edgeSet_top]
             exact ⟨fun ⟨_, h, _⟩ ↦ h, fun h ↦ by subst h; simp [hij]⟩, Set.ncard_singleton]

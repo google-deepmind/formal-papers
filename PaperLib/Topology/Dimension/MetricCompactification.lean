@@ -8,6 +8,7 @@ public import Mathlib.Topology.ContinuousMap.Bounded.Basic
 import PaperLib.Topology.Dimension.EuclideanDimension
 import PaperLib.Topology.Dimension.GeneralPosition
 import PaperLib.Topology.Dimension.TotallyNormal
+import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.UrysohnsLemma
 
 /-!
@@ -50,8 +51,8 @@ private lemma exists_two_inv_pow_lt {δ : ℝ} (hδ : 0 < δ) : ∃ N : ℕ, (2 
 theorem memℓp_two_inv_pow_mul (z : ℕ → Icc (0 : ℝ) 1) :
     Memℓp (fun n : ℕ ↦ (2 : ℝ)⁻¹ ^ n * (z n : ℝ)) ⊤ := by
   refine memℓp_infty ⟨1, ?_⟩; rintro _ ⟨n, rfl⟩; dsimp only
-  rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (by positivity) (z n).2.1)]
-  exact (mul_le_mul (pow_le_one₀ (by norm_num) (by norm_num)) (z n).2.2 (z n).2.1
+  rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (by positivity) (z n).property.1)]
+  exact (mul_le_mul (pow_le_one₀ (by norm_num) (by norm_num)) (z n).property.2 (z n).property.1
     zero_le_one).trans_eq (one_mul 1)
 
 /-- Scaled Hilbert-cube map $\iota_\infty(z)_n := 2^{-n} z_n$ into $\ell^\infty(\mathbb{N})$. -/
@@ -83,18 +84,18 @@ theorem hilbertCubeLpSet_def : hilbertCubeLpSet = range hilbertCubeToLp := rfl
 /-- Coordinatewise characterization: $u \in Q_\infty$ iff $0 \le u_n \le 2^{-n}$ for all $n$. -/
 theorem mem_hilbertCubeLpSet_iff_forall_coord {u : lp (fun _ : ℕ ↦ ℝ) ⊤} :
     u ∈ hilbertCubeLpSet ↔ ∀ n : ℕ, 0 ≤ u n ∧ u n ≤ (2 : ℝ)⁻¹ ^ n := by
-  refine ⟨fun ⟨z, hz⟩ n ↦ hz ▸ ⟨mul_nonneg (by positivity) (z n).2.1,
-    mul_le_of_le_one_right (by positivity) (z n).2.2⟩, fun hu ↦ ⟨fun n ↦ ⟨(2 : ℝ) ^ n * u n,
+  refine ⟨fun ⟨z, hz⟩ n ↦ hz ▸ ⟨mul_nonneg (by positivity) (z n).property.1,
+    mul_le_of_le_one_right (by positivity) (z n).property.2⟩, fun hu ↦ ⟨fun n ↦ ⟨(2 : ℝ) ^ n * u n,
     mul_nonneg (by positivity) (hu n).1, (mul_le_mul_of_nonneg_left (hu n).2
       (by positivity)).trans_eq (by rw [← mul_pow]; norm_num)⟩, ?_⟩⟩
   ext n; change (2 : ℝ)⁻¹ ^ n * ((2 : ℝ) ^ n * u n) = u n; rw [← mul_assoc, ← mul_pow]; norm_num
 
 private lemma dist_hilbertCubeLpSet_le_one (u v : hilbertCubeLpSet) : dist u v ≤ 1 := by
   rw [Subtype.dist_eq, dist_eq_norm]; refine lp.norm_le_of_forall_le zero_le_one fun n ↦ ?_
-  have hu := mem_hilbertCubeLpSet_iff_forall_coord.mp u.2 n
-  have hv := mem_hilbertCubeLpSet_iff_forall_coord.mp v.2 n
+  have hu := mem_hilbertCubeLpSet_iff_forall_coord.mp u.property n
+  have hv := mem_hilbertCubeLpSet_iff_forall_coord.mp v.property n
   have : (2 : ℝ)⁻¹ ^ n ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
-  rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs, abs_le]
+  rw [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs, abs_le]
   exact ⟨by linarith [hu.1, hv.2], by linarith [hu.2, hv.1]⟩
 
 private noncomputable def bcfOfContinuousToHilbertCube {X : Type*} [TopologicalSpace X]
@@ -114,13 +115,13 @@ private lemma bcfOfContinuousToHilbertCube_apply {X : Type*} [TopologicalSpace X
       (continuous_apply n).continuousAt (Metric.ball_mem_nhds (z n) (half_pos hε))
   refine mem_of_superset hnhds fun w hw ↦ ?_; rw [mem_ofPred_eq, dist_eq_norm]
   refine (lp.norm_le_of_forall_le (half_pos hε).le fun n ↦ ?_).trans_lt (half_lt_self hε)
-  rw [lp.coeFn_sub, Pi.sub_apply, hilbertCubeToLp_apply, hilbertCubeToLp_apply, ← mul_sub,
+  rw [FunLike.coe_sub, Pi.sub_apply, hilbertCubeToLp_apply, hilbertCubeToLp_apply, ← mul_sub,
     Real.norm_eq_abs, abs_mul, abs_of_nonneg (by positivity)]; by_cases hn : n < N
   · have hwn : dist (w n) (z n) < ε / 2 := mem_iInter₂.mp hw n (Finset.mem_range.mpr hn)
     rw [Subtype.dist_eq, Real.dist_eq] at hwn
     exact (mul_le_mul (pow_le_one₀ (by norm_num) (by norm_num)) le_rfl (abs_nonneg _)
       zero_le_one).trans (by linarith)
-  · push Not at hn; have hbd := abs_sub_le_one_of_mem_Icc (w n).2 (z n).2
+  · push Not at hn; have hbd := abs_sub_le_one_of_mem_Icc (w n).property (z n).property
     exact (mul_le_mul (pow_le_pow_of_le_one (by norm_num) (by norm_num) hn) hbd (abs_nonneg _)
       (by positivity)).trans (by linarith)
 
@@ -137,8 +138,8 @@ theorem isClosedEmbedding_hilbertCubeToLp : IsClosedEmbedding hilbertCubeToLp :=
 noncomputable def hilbertCubeToLpHomeomorph : (ℕ → Icc (0 : ℝ) 1) ≃ₜ hilbertCubeLpSet where
   toFun z := ⟨hilbertCubeToLp z, mem_range_self z⟩
   invFun u n := ⟨(2 : ℝ) ^ n * (u : lp (fun _ : ℕ ↦ ℝ) ⊤) n,
-    mul_nonneg (by positivity) (mem_hilbertCubeLpSet_iff_forall_coord.mp u.2 n).1,
-    (mul_le_mul_of_nonneg_left (mem_hilbertCubeLpSet_iff_forall_coord.mp u.2 n).2
+    mul_nonneg (by positivity) (mem_hilbertCubeLpSet_iff_forall_coord.mp u.property n).1,
+    (mul_le_mul_of_nonneg_left (mem_hilbertCubeLpSet_iff_forall_coord.mp u.property n).2
       (by positivity)).trans_eq (by rw [← mul_pow]; norm_num)⟩
   left_inv z := by
     ext n; change (2 : ℝ) ^ n * ((2 : ℝ)⁻¹ ^ n * z n) = z n; rw [← mul_assoc, ← mul_pow]; norm_num
@@ -147,7 +148,7 @@ noncomputable def hilbertCubeToLpHomeomorph : (ℕ → Icc (0 : ℝ) 1) ≃ₜ h
     rw [← mul_assoc, ← mul_pow]; norm_num
   continuous_toFun := continuous_hilbertCubeToLp.subtype_mk _
   continuous_invFun := continuous_pi fun n ↦ (continuous_const.mul
-    ((lp.lipschitzWith_one_eval ⊤ n).continuous.comp continuous_subtype_val)).subtype_mk _
+    ((lp.lipschitzWith_one_eval ⊤ n).continuous.comp continuous_subtypeVal)).subtype_mk _
 
 /-- Forward evaluation of `hilbertCubeToLpHomeomorph`. -/
 @[simp, grind =] theorem hilbertCubeToLpHomeomorph_apply (z : ℕ → Icc (0 : ℝ) 1) :
@@ -165,11 +166,12 @@ private lemma dist_hilbertCubeToLpHomeomorph_le_two_inv_pow {z : ℕ → Icc (0 
   have hum : (u : lp (fun _ : ℕ ↦ ℝ) ⊤) m = (2 : ℝ)⁻¹ ^ m * (hilbertCubeToLpHomeomorph.symm u m) :=
     (congr_arg (fun v : hilbertCubeLpSet ↦ (v : lp (fun _ : ℕ ↦ ℝ) ⊤) m)
       (hilbertCubeToLpHomeomorph.apply_symm_apply u)).symm
-  rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs, hz, hum, ← mul_sub, abs_mul,
+  rw [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs, hz, hum, ← mul_sub, abs_mul,
     abs_of_nonneg (by positivity)]; by_cases hm : m < N
   · rw [h m hm, sub_self, abs_zero, mul_zero]; positivity
   · push Not at hm; exact (mul_le_mul (pow_le_pow_of_le_one (by norm_num) (by norm_num) hm)
-      (abs_sub_le_one_of_mem_Icc (z m).2 (hilbertCubeToLpHomeomorph.symm u m).2) (abs_nonneg _)
+      (abs_sub_le_one_of_mem_Icc (z m).property (hilbertCubeToLpHomeomorph.symm u m).property)
+          (abs_nonneg _)
       (by positivity)).trans_eq (mul_one _)
 
 /-- The subset `hilbertCubeLpSet` is compact in $\ell^\infty(\mathbb{N})$. -/
@@ -190,8 +192,9 @@ end Topology
 /-- The subset `hilbertCubeLpSet` is convex over $\mathbb{R}$ in $\ell^\infty(\mathbb{N})$. -/
 theorem convex_hilbertCubeLpSet : Convex ℝ hilbertCubeLpSet := by
   intro u hu v hv a b ha hb hab; rw [mem_hilbertCubeLpSet_iff_forall_coord] at hu hv ⊢; intro n
-  rw [lp.coeFn_add, Pi.add_apply, lp.coeFn_smul, lp.coeFn_smul, Pi.smul_apply, Pi.smul_apply,
-    smul_eq_mul, smul_eq_mul]; exact ⟨add_nonneg (mul_nonneg ha (hu n).1) (mul_nonneg hb (hv n).1),
+  rw [FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, FunLike.coe_smul, Pi.smul_apply,
+    Pi.smul_apply, smul_eq_mul, smul_eq_mul]
+  exact ⟨add_nonneg (mul_nonneg ha (hu n).1) (mul_nonneg hb (hv n).1),
     (add_le_add (mul_le_mul_of_nonneg_left (hu n).2 ha)
       (mul_le_mul_of_nonneg_left (hv n).2 hb)).trans_eq (by rw [← add_mul, hab, one_mul])⟩
 
@@ -363,7 +366,7 @@ theorem dense_hurewiczSepDenseSet {X : Type*} [TopologicalSpace X] [NormalSpace 
   refine ⟨g, Metric.mem_ball'.mpr (by rwa [dist_comm]), ?_⟩; rw [mem_hurewiczSepDenseSet_iff]
   let πN : hilbertCubeLpSet → ℝ := fun u ↦ (u : lp (fun _ : ℕ ↦ ℝ) ⊤) N
   have hπN_cont : Continuous πN :=
-    (lp.lipschitzWith_one_eval ⊤ N).continuous.comp continuous_subtype_val
+    (lp.lipschitzWith_one_eval ⊤ N).continuous.comp continuous_subtypeVal
   have hcl0 : closure (g '' B₁) ⊆ {u | πN u = 0} := closure_minimal
     (by rintro _ ⟨x, hx, rfl⟩
         simp [πN, g, z_g, bcfOfContinuousToHilbertCube_apply, hψ0 (subset_closure hx)])
@@ -386,22 +389,23 @@ private lemma isCompact_and_hasCoveringDimLE_convexHull_range
   have : CompactSpace Δ := isCompact_iff_compactSpace.mp (isCompact_Icc.of_isClosed_subset hΔ_cl
     fun _ ⟨hw0, hw1⟩ ↦ ⟨fun i ↦ mem_iInter.mp hw0 i, fun i ↦ (Finset.single_le_sum
       (fun j _ ↦ mem_iInter.mp hw0 j) (Finset.mem_univ i)).trans_eq hw1⟩)
-  have hproj_inj : Function.Injective (fun w : Δ ↦ fun i : Fin d ↦ w.1 i.succ) := fun w₁ w₂ h ↦
+  have hproj_inj : Function.Injective (fun w : Δ ↦ fun i : Fin d ↦ w.val i.succ) := fun w₁ w₂ h ↦
     Subtype.ext <| funext <| Fin.cases (by
-      have h1 : ∑ i, w₁.1 i = 1 := w₁.2.2; have h2 : ∑ i, w₂.1 i = 1 := w₂.2.2
+      have h1 : ∑ i, w₁.val i = 1 := w₁.property.2; have h2 : ∑ i, w₂.val i = 1 := w₂.property.2
       rw [Fin.sum_univ_succ] at h1 h2
-      have htail : ∑ i : Fin d, w₁.1 i.succ = ∑ i : Fin d, w₂.1 i.succ :=
+      have htail : ∑ i : Fin d, w₁.val i.succ = ∑ i : Fin d, w₂.val i.succ :=
         Finset.sum_congr rfl fun i _ ↦ congr_fun h i
       linarith) (congr_fun h)
   have hΔ_dim : HasCoveringDimLE Δ d := ((continuous_pi fun i : Fin d ↦
-    (continuous_apply i.succ).comp continuous_subtype_val).isClosedEmbedding
+    (continuous_apply i.succ).comp continuous_subtypeVal).isClosedEmbedding
       hproj_inj).hasCoveringDimLE (hasCoveringDimLE_pi_real d)
-  let φ : Δ → E := fun w ↦ ∑ i : Fin (d + 1), w.1 i • v i
+  let φ : Δ → E := fun w ↦ ∑ i : Fin (d + 1), w.val i • v i
   have hφ_cont : Continuous φ := continuous_finsetSum _ fun i _ ↦
-    ((continuous_apply i).comp continuous_subtype_val).smul continuous_const
+    ((continuous_apply i).comp continuous_subtypeVal).smul continuous_const
   have hφ_range : range φ = convexHull ℝ (range v) := Subset.antisymm (by
-    rintro _ ⟨w, rfl⟩; exact mem_convexHull_of_exists_fintype w.1 v
-      (fun i ↦ mem_iInter.mp w.2.1 i) w.2.2 (fun i ↦ mem_range_self i) rfl) fun x hx ↦ by
+    rintro _ ⟨w, rfl⟩; exact mem_convexHull_of_exists_fintype w.val v
+      (fun i ↦ mem_iInter.mp w.property.1 i) w.property.2
+          (fun i ↦ mem_range_self i) rfl) fun x hx ↦ by
     rw [convexHull_range_eq_exists_affineCombination] at hx
     rcases hx with ⟨s, w, hw0, hw1, rfl⟩; classical
     let w' : Fin (d + 1) → ℝ := fun i ↦ if i ∈ s then w i else 0
@@ -413,10 +417,10 @@ private lemma isCompact_and_hasCoveringDimLE_convexHull_range
     rw [Finset.affineCombination_eq_linear_combination s v w hw1]; simp [φ, w', ite_smul]
   rw [affineIndependent_iff_of_fintype] at hv
   have hφ_inj : Function.Injective φ := fun w₁ w₂ heq ↦ Subtype.ext <| funext fun i ↦ by
-    have hsum0 : ∑ j : Fin (d + 1), (w₁.1 j - w₂.1 j) = 0 := by
-      have h1 : ∑ j, w₁.1 j = 1 := w₁.2.2; have h2 : ∑ j, w₂.1 j = 1 := w₂.2.2
+    have hsum0 : ∑ j : Fin (d + 1), (w₁.val j - w₂.val j) = 0 := by
+      have h1 : ∑ j, w₁.val j = 1 := w₁.property.2; have h2 : ∑ j, w₂.val j = 1 := w₂.property.2
       simp [Finset.sum_sub_distrib, h1, h2]
-    have hcomb0 : Finset.univ.weightedVSub v (fun j ↦ w₁.1 j - w₂.1 j) = 0 := by
+    have hcomb0 : Finset.univ.weightedVSub v (fun j ↦ w₁.val j - w₂.val j) = 0 := by
       rw [Finset.weightedVSub_eq_weightedVSubOfPoint_of_sum_eq_zero _ _ _ hsum0 (0 : E),
         Finset.weightedVSubOfPoint_apply]
       simpa [φ, sub_smul, Finset.sum_sub_distrib, sub_eq_zero] using heq
@@ -427,12 +431,12 @@ private lemma isCompact_and_hasCoveringDimLE_convexHull_range
 
 private lemma isCompact_and_hasCoveringDimLE_skeleton
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {r k : ℕ} {y : Fin r → E}
-    (hy_aff : ∀ S : Finset (Fin r), S.card ≤ k + 1 → AffineIndependent ℝ (fun a : S ↦ y a.1)) :
+    (hy_aff : ∀ S : Finset (Fin r), S.card ≤ k + 1 → AffineIndependent ℝ (fun a : S ↦ y a.val)) :
     IsCompact (⋃ S : {S : Finset (Fin r) // S.card ≤ k + 1},
-      convexHull ℝ (y '' (S.1 : Set (Fin r)))) ∧
+      convexHull ℝ (y '' (S.val : Set (Fin r)))) ∧
       HasCoveringDimLE (⋃ S : {S : Finset (Fin r) // S.card ≤ k + 1},
-        convexHull ℝ (y '' (S.1 : Set (Fin r)))) k := by
-  let C : {S : Finset (Fin r) // S.card ≤ k + 1} → Set E := fun S ↦ convexHull ℝ (y '' S.1)
+        convexHull ℝ (y '' (S.val : Set (Fin r)))) k := by
+  let C : {S : Finset (Fin r) // S.card ≤ k + 1} → Set E := fun S ↦ convexHull ℝ (y '' S.val)
   let K : Set E := ⋃ S, C S
   have hC : ∀ S, IsCompact (C S) ∧ HasCoveringDimLE (C S) k := fun ⟨S, hS⟩ ↦ by
     rcases S.eq_empty_or_nonempty with rfl | hSne
@@ -440,11 +444,11 @@ private lemma isCompact_and_hasCoveringDimLE_skeleton
       exact ⟨by simp [C], hasCoveringDimLT_of_isEmpty _ _⟩
     · have hpos : 0 < S.card := Finset.card_pos.mpr hSne; let d : ℕ := S.card - 1
       let eqv : Fin (d + 1) ≃ S := (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe]; omega)).symm
-      have hv_aff : AffineIndependent ℝ (fun j : Fin (d + 1) ↦ y (eqv j).1) :=
+      have hv_aff : AffineIndependent ℝ (fun j : Fin (d + 1) ↦ y (eqv j).val) :=
         (affineIndependent_equiv eqv).mpr (hy_aff S hS)
-      have hrng : range (fun j : Fin (d + 1) ↦ y (eqv j).1) = y '' (S : Set (Fin r)) := by
+      have hrng : range (fun j : Fin (d + 1) ↦ y (eqv j).val) = y '' (S : Set (Fin r)) := by
         ext u; simp only [mem_range, mem_image, Finset.mem_coe]
-        exact ⟨fun ⟨j, hj⟩ ↦ ⟨(eqv j).1, (eqv j).2, hj⟩,
+        exact ⟨fun ⟨j, hj⟩ ↦ ⟨(eqv j).val, (eqv j).property, hj⟩,
           fun ⟨a, ha, hau⟩ ↦ ⟨eqv.symm ⟨a, ha⟩, by simp [hau]⟩⟩
       obtain ⟨hcomp, hdim⟩ := isCompact_and_hasCoveringDimLE_convexHull_range hv_aff
       rw [hrng] at hcomp hdim; exact ⟨hcomp, hdim.mono (by omega)⟩
@@ -452,7 +456,7 @@ private lemma isCompact_and_hasCoveringDimLE_skeleton
   have hF_cov : (⋃ S, F S) = univ := eq_univ_of_forall fun ⟨_, hu⟩ ↦
     let ⟨S, huS⟩ := mem_iUnion.mp hu; mem_iUnion.mpr ⟨S, huS⟩
   exact ⟨isCompact_iUnion fun S ↦ (hC S).1, hasCoveringDimLE_of_finite_closed_cover
-    (fun S ↦ (hC S).1.isClosed.preimage continuous_subtype_val) hF_cov fun S ↦
+    (fun S ↦ (hC S).1.isClosed.preimage continuous_subtypeVal) hF_cov fun S ↦
       ((Set.subtypePreimageHomeomorph (subset_iUnion C S)).hasCoveringDimLE k).mpr (hC S).2⟩
 
 private lemma mem_hurewiczDimDenseSet_of_subset_compact_hasCoveringDimLE
@@ -475,17 +479,17 @@ private lemma mem_hurewiczDimDenseSet_of_subset_compact_hasCoveringDimLE
     · refine (Set.ncard_le_ncard (t := {i : Fin m | (⟨z, hz⟩ : K) ∈ U₀ i}) fun i hi ↦ ?_).trans
         (hU₀_card ⟨z, hz⟩); rcases hi with ⟨⟨_, _⟩, hcl, rfl⟩; exact hV₀_cl i hcl
     · have hemp : {i : Fin m | z ∈ C i} = ∅ := eq_empty_of_forall_notMem fun i ⟨w, _, hwz⟩ ↦
-        hz (hwz ▸ w.2)
+        hz (hwz ▸ w.property)
       rw [hemp, Set.ncard_empty]; omega
   let U : Fin m → Set hilbertCubeLpSet := fun i ↦ ⋃ x ∈ C i, Metric.ball x δ
   have hU_dist : ∀ i, ∀ u ∈ U i, ∀ v ∈ U i, dist u v < ((n : ℝ) + 1)⁻¹ := fun i u hu v hv ↦ by
     rcases mem_iUnion₂.mp hu with ⟨_, ⟨x', hx'cl, rfl⟩, hux⟩
     rcases mem_iUnion₂.mp hv with ⟨_, ⟨y', hy'cl, rfl⟩, hvy⟩
-    have hxy : dist x'.1 y'.1 < δ := hU₀_dist i x' (hV₀_cl i hx'cl) y' (hV₀_cl i hy'cl)
-    have hux' : dist u x'.1 < δ := Metric.mem_ball.mp hux
-    have hvy'' : dist y'.1 v < δ := by rw [dist_comm]; exact Metric.mem_ball.mp hvy
+    have hxy : dist x'.val y'.val < δ := hU₀_dist i x' (hV₀_cl i hx'cl) y' (hV₀_cl i hy'cl)
+    have hux' : dist u x'.val < δ := Metric.mem_ball.mp hux
+    have hvy'' : dist y'.val v < δ := by rw [dist_comm]; exact Metric.mem_ball.mp hvy
     have h3δ : 3 * δ = ((n : ℝ) + 1)⁻¹ := by dsimp [δ]; ring
-    linarith [dist_triangle u x'.1 v, dist_triangle x'.1 y'.1 v]
+    linarith [dist_triangle u x'.val v, dist_triangle x'.val y'.val v]
   obtain ⟨W, hWo, hCW, hWU, -, hWcard⟩ := exists_open_swelling_of_isClosed
     (fun i ↦ hK.isClosed.isClosedEmbedding_subtypeVal.isClosedMap _ isClosed_closure)
     (fun _ ↦ isOpen_biUnion fun _ _ ↦ Metric.isOpen_ball)
@@ -498,11 +502,11 @@ private lemma exists_momentCurve_perturbation_hilbertCubeLpSet {r k : ℕ}
     (e : Fin r → hilbertCubeLpSet) {δ : ℝ} (hδ : 0 < δ) :
     ∃ y : Fin r → hilbertCubeLpSet, (∀ a, dist (y a) (e a) < δ) ∧
       ∀ S : Finset (Fin r), S.card ≤ k + 1 →
-        AffineIndependent ℝ (fun a : S ↦ (y a.1 : lp (fun _ : ℕ ↦ ℝ) ⊤)) := by
+        AffineIndependent ℝ (fun a : S ↦ (y a.val : lp (fun _ : ℕ ↦ ℝ) ⊤)) := by
   obtain ⟨N, hN_lt⟩ := exists_two_inv_pow_lt hδ
-  let t : Fin r → ℝ := fun a ↦ (a.1 + 1 : ℝ) / (r + 1 : ℝ)
+  let t : Fin r → ℝ := fun a ↦ (a.val + 1 : ℝ) / (r + 1 : ℝ)
   have ht_Icc : ∀ a : Fin r, t a ∈ Icc (0 : ℝ) 1 := fun a ↦ ⟨by positivity,
-    (div_le_one (by positivity)).mpr (by exact_mod_cast (Nat.succ_le_of_lt a.2).trans r.le_succ)⟩
+    (div_le_one (by positivity)).mpr (by exact_mod_cast (Nat.succ_le_of_lt a.isLt).trans r.le_succ)⟩
   have ht_inj : Function.Injective t := fun a₁ a₂ h ↦ Fin.ext <| Nat.cast_injective (R := ℝ) <| by
     have h1 := (div_left_inj₀ (by positivity : (r + 1 : ℝ) ≠ 0)).mp h; linarith
   let q (a : Fin r) := EuclideanSpace.momentCurve (2 * k + 1) (t a)
@@ -521,17 +525,17 @@ private lemma exists_momentCurve_perturbation_hilbertCubeLpSet {r k : ℕ}
   simp_rw [vsub_eq_sub, sub_zero] at hcomb; refine hqS w hw0 ?_
   rw [Finset.weightedVSub_eq_weightedVSubOfPoint_of_sum_eq_zero _ _ _ hw0 0,
     Finset.weightedVSubOfPoint_apply]; simp_rw [vsub_eq_sub, sub_zero]; ext j
-  have hj_eval : ∑ a : S, (w a • (y a.1 : lp (fun _ : ℕ ↦ ℝ) ⊤)) (N + j.1) = 0 := by
-    have h0 := congr_arg (fun u : lp (fun _ : ℕ ↦ ℝ) ⊤ ↦ u (N + j.1)) hcomb
-    rwa [lp.coeFn_sum, Finset.sum_apply, lp.coeFn_zero, Pi.zero_apply] at h0
-  have hterm : ∀ a : S, (w a • (y a.1 : lp (fun _ : ℕ ↦ ℝ) ⊤)) (N + j.1) =
-      (2 : ℝ)⁻¹ ^ (N + j.1) * (w a * q a.1 j) := fun a ↦ by
-    have hm : N ≤ N + j.1 ∧ N + j.1 < N + (2 * k + 1) := ⟨Nat.le_add_right N j.1, by omega⟩
-    have hya : (y a.1 : lp (fun _ : ℕ ↦ ℝ) ⊤) (N + j.1) =
-        (2 : ℝ)⁻¹ ^ (N + j.1) * q a.1 ⟨(N + j.1) - N, by omega⟩ := by simp [y, z_y, hm]
-    have hidx : (⟨(N + j.1) - N, by omega⟩ : Fin (2 * k + 1)) = j :=
-      Fin.ext (Nat.add_sub_cancel_left N j.1)
-    rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, hya, hidx]; ring
+  have hj_eval : ∑ a : S, (w a • (y a.val : lp (fun _ : ℕ ↦ ℝ) ⊤)) (N + j.val) = 0 := by
+    have h0 := congr_arg (fun u : lp (fun _ : ℕ ↦ ℝ) ⊤ ↦ u (N + j.val)) hcomb
+    rwa [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_zero, Pi.zero_apply] at h0
+  have hterm : ∀ a : S, (w a • (y a.val : lp (fun _ : ℕ ↦ ℝ) ⊤)) (N + j.val) =
+      (2 : ℝ)⁻¹ ^ (N + j.val) * (w a * q a.val j) := fun a ↦ by
+    have hm : N ≤ N + j.val ∧ N + j.val < N + (2 * k + 1) := ⟨Nat.le_add_right N j.val, by omega⟩
+    have hya : (y a.val : lp (fun _ : ℕ ↦ ℝ) ⊤) (N + j.val) =
+        (2 : ℝ)⁻¹ ^ (N + j.val) * q a.val ⟨(N + j.val) - N, by omega⟩ := by simp [y, z_y, hm]
+    have hidx : (⟨(N + j.val) - N, by omega⟩ : Fin (2 * k + 1)) = j :=
+      Fin.ext (Nat.add_sub_cancel_left N j.val)
+    rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hya, hidx]; ring
   rw [Finset.sum_congr rfl fun a _ ↦ hterm a, ← Finset.mul_sum] at hj_eval
   simpa [q] using (mul_eq_zero.mp hj_eval).resolve_left (pow_ne_zero _ (by norm_num))
 
@@ -554,7 +558,7 @@ theorem dense_hurewiczDimDenseSet {X : Type*} [TopologicalSpace X] [PseudoMetriz
     (fun u : hilbertCubeLpSet ↦ Metric.ball u (η / 4)) (fun _ ↦ Metric.isOpen_ball)
     (fun u _ ↦ mem_iUnion.mpr ⟨u, Metric.mem_ball_self hη4⟩)
   let eqv := t.equivFin; let r : ℕ := t.card
-  let e : Fin r → hilbertCubeLpSet := fun a ↦ (eqv.symm a).1
+  let e : Fin r → hilbertCubeLpSet := fun a ↦ (eqv.symm a).val
   let U : Fin r → Set X := fun a ↦ f ⁻¹' Metric.ball (e a) (η / 4)
   have hU_cov : (⋃ a, U a) = univ := eq_univ_of_forall fun x ↦
     let ⟨u, hu_mem, hfx⟩ := mem_iUnion₂.mp (ht_cov (mem_univ (f x)))
@@ -565,7 +569,7 @@ theorem dense_hurewiczDimDenseSet {X : Type*} [TopologicalSpace X] [PseudoMetriz
   obtain ⟨y, hy_dist, hy_aff⟩ := exists_momentCurve_perturbation_hilbertCubeLpSet (k := k) e hη4
   let y_lp (a : Fin r) : lp (fun _ : ℕ ↦ ℝ) ⊤ := y a; let g_lp (x : X) := ∑ a, φ a x • y_lp a
   have hg_mem : ∀ x, g_lp x ∈ hilbertCubeLpSet := fun x ↦
-    sum_smul_mem_hilbertCubeLpSet (fun a _ ↦ hφ_nonneg a x) (hφ_sum x) (fun a _ ↦ (y a).2)
+    sum_smul_mem_hilbertCubeLpSet (fun a _ ↦ hφ_nonneg a x) (hφ_sum x) (fun a _ ↦ (y a).property)
   let g : X →ᵇ hilbertCubeLpSet := bcfOfContinuousToHilbertCube (fun x ↦ ⟨g_lp x, hg_mem x⟩)
     ((continuous_finsetSum _ fun a _ ↦ (hφ_cont a).smul continuous_const).subtype_mk hg_mem)
   have hg_dist : dist g f < η := ((BoundedContinuousFunction.dist_le (half_pos hη).le).mpr
@@ -586,15 +590,15 @@ theorem dense_hurewiczDimDenseSet {X : Type*} [TopologicalSpace X] [PseudoMetriz
       · rw [hφ_zero a x hxV, zero_mul, zero_mul]).trans_lt (half_lt_self hη)
   obtain ⟨hK_lp_comp, hK_lp_dim⟩ := isCompact_and_hasCoveringDimLE_skeleton (y := y_lp) hy_aff
   have hK_lp_sub : (⋃ S : {S : Finset (Fin r) // S.card ≤ k + 1},
-      convexHull ℝ (y_lp '' (S.1 : Set (Fin r)))) ⊆ hilbertCubeLpSet := iUnion_subset fun _ ↦
-    convexHull_min (by rintro _ ⟨a, _, rfl⟩; exact (y a).2) convex_hilbertCubeLpSet
+      convexHull ℝ (y_lp '' (S.val : Set (Fin r)))) ⊆ hilbertCubeLpSet := iUnion_subset fun _ ↦
+    convexHull_min (by rintro _ ⟨a, _, rfl⟩; exact (y a).property) convex_hilbertCubeLpSet
   have : CompactSpace _ := isCompact_iff_compactSpace.mp hK_lp_comp
   let homeo := Set.subtypePreimageHomeomorph hK_lp_sub
   have hK_comp : IsCompact _ := isCompact_iff_compactSpace.mpr homeo.symm.compactSpace
   have hK_dim : HasCoveringDimLE _ k := (homeo.hasCoveringDimLE k).mpr hK_lp_dim
   have hg_in_K : range g ⊆ (Subtype.val : hilbertCubeLpSet → lp (fun _ : ℕ ↦ ℝ) ⊤) ⁻¹'
       (⋃ S : {S : Finset (Fin r) // S.card ≤ k + 1},
-        convexHull ℝ (y_lp '' (S.1 : Set (Fin r)))) := by
+        convexHull ℝ (y_lp '' (S.val : Set (Fin r)))) := by
     rintro _ ⟨x, rfl⟩; rw [mem_preimage, bcfOfContinuousToHilbertCube_apply, Subtype.coe_mk]
     classical
     let Sx : Finset (Fin r) := Finset.univ.filter fun a ↦ x ∈ V a
@@ -711,12 +715,13 @@ theorem exists_bcf_hilbertCubeLpSet_isEmbedding_hasCoveringDimLE
     ((hB_count.prod hB_count).mono (show P ⊆ B ×ˢ B from fun p hp ↦ ⟨hp.1, hp.2.1⟩)).to_subtype
   have : Nonempty (X →ᵇ hilbertCubeLpSet) := ⟨.const X ⟨0, zero_mem_hilbertCubeLpSet⟩⟩
   let fam : ℕ ⊕ P → Set (X →ᵇ hilbertCubeLpSet) :=
-    Sum.elim (fun n ↦ hurewiczDimDenseSet X k n) (fun p ↦ hurewiczSepDenseSet X p.1.1 p.1.2)
+    Sum.elim (fun n ↦ hurewiczDimDenseSet X k n) (fun p ↦ hurewiczSepDenseSet X p.val.1 p.val.2)
   obtain ⟨f, hf_mem⟩ := (dense_iInter_of_isOpen (f := fam)
     (Sum.forall.mpr ⟨fun n ↦ isOpen_hurewiczDimDenseSet X k n,
-      fun (p : P) ↦ isOpen_hurewiczSepDenseSet X p.1.1 p.1.2⟩)
+      fun (p : P) ↦ isOpen_hurewiczSepDenseSet X p.val.1 p.val.2⟩)
     (Sum.forall.mpr ⟨fun n ↦ dense_hurewiczDimDenseSet hdim n,
-      fun (p : P) ↦ dense_hurewiczSepDenseSet (hB_basis.isOpen p.2.2.1) p.2.2.2⟩)).nonempty
+      fun (p : P) ↦ dense_hurewiczSepDenseSet
+          (hB_basis.isOpen p.property.2.1) p.property.2.2⟩)).nonempty
   have hf_dim : ∀ n : ℕ, f ∈ hurewiczDimDenseSet X k n := fun n ↦ mem_iInter.mp hf_mem (Sum.inl n)
   have hf_sep : ∀ B₁ ∈ B, ∀ B₂ ∈ B, closure B₁ ⊆ B₂ →
       Disjoint (closure (f '' B₁)) (closure (f '' B₂ᶜ)) :=
@@ -737,9 +742,10 @@ theorem exists_bcf_hilbertCubeLpSet_isEmbedding_hasCoveringDimLE
   obtain ⟨n, hn⟩ := exists_nat_one_div_lt hδ; rw [one_div] at hn
   obtain ⟨m, W, hWo, hWdist, hcov, hWcard⟩ := hf_dim n
   exact ⟨m, fun i ↦ (Subtype.val : closure (range f) → hilbertCubeLpSet) ⁻¹' W i,
-    fun i ↦ (hWo i).preimage continuous_subtype_val,
-    eq_univ_of_forall fun z ↦ let ⟨i, hzi⟩ := mem_iUnion.mp (hcov z.2); mem_iUnion.mpr ⟨i, hzi⟩,
-    fun z ↦ hWcard z.1, fun i x hx y hy ↦ (hWdist i x.1 hx y.1 hy).trans hn⟩
+    fun i ↦ (hWo i).preimage continuous_subtypeVal,
+    eq_univ_of_forall fun z ↦
+      let ⟨i, hzi⟩ := mem_iUnion.mp (hcov z.property); mem_iUnion.mpr ⟨i, hzi⟩,
+    fun z ↦ hWcard z.val, fun i x hx y hy ↦ (hWdist i x.val hx y.val hy).trans hn⟩
 
 /-- Concrete realization in `hilbertCubeLpSet`: separable metrizable $X$ (`HasCoveringDimLE X k`)
 embeds densely into compact $Z_0 \subseteq Q_\infty$ with `HasCoveringDimLE Z₀ k`. -/
@@ -753,7 +759,7 @@ theorem exists_isEmbedding_denseRange_subset_hilbertCubeLpSet
   have hj_dense : DenseRange j := by
     rw [denseRange_iff_closure_range]; ext z; simp only [mem_univ, iff_true, _root_.mem_closure_iff]
     intro V hVo hzV; obtain ⟨V', hV'o, rfl⟩ := isOpen_induced_iff.mp hVo
-    obtain ⟨_, hwV', x, rfl⟩ := _root_.mem_closure_iff.mp z.2 V' hV'o hzV
+    obtain ⟨_, hwV', x, rfl⟩ := _root_.mem_closure_iff.mp z.property V' hV'o hzV
     exact ⟨⟨f x, subset_closure (mem_range_self x)⟩, hwV', ⟨x, rfl⟩⟩
   exact ⟨Z₀, j, isClosed_closure.isCompact,
     hf_emb.codRestrict Z₀ fun x ↦ subset_closure (mem_range_self x), hj_dense, hZ_dim⟩

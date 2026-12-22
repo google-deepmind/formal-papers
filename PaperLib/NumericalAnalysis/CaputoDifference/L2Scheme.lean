@@ -23,6 +23,12 @@ non-vanishing witness.
   modified $L_2$ operator, second-difference decomposition, and $\beta = 2$ recovery.
 - `NumericalAnalysis.caputoL2Residual`, `abs_caputoL2Residual_le`, `abs_caputoL2Residual_le_of_Ioo`,
   `caputoL2Residual_quadratic_eq_zero`, `caputoL2Residual_cube_ne_zero`: truncation error theory.
+
+## References
+
+* Binghang Lu, Zhaopeng Hao, Christian Moya, Guang Lin, *fPINN-DeepONet: A Physics-Informed
+  Operator Learning Framework for Multi-term Time-fractional Mixed Diffusion-wave Equations*,
+  arXiv:2605.16594 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

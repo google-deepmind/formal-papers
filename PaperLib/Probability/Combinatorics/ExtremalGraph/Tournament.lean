@@ -3,7 +3,11 @@ module
 public import PaperLib.Combinatorics.Digraph.Tournament
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Random Tournaments: Szele's Hamiltonian Chain Bound and Erdős's Paradoxical Tournaments
@@ -63,26 +67,26 @@ digraph $D$ on a finite vertex type $V$ if $D.\mathrm{Adj}\;(f\;i)\;(f\;(i + 1))
 $i + 1 < |V|$. -/
 def IsHamiltonianChain {V : Type*} (D : Digraph V) [Fintype V]
     (f : Fin (Fintype.card V) ≃ V) : Prop :=
-  ∀ (i : Fin (Fintype.card V)) (hi : i.1 + 1 < Fintype.card V), D.Adj (f i) (f ⟨i.1 + 1, hi⟩)
+  ∀ (i : Fin (Fintype.card V)) (hi : i.val + 1 < Fintype.card V), D.Adj (f i) (f ⟨i.val + 1, hi⟩)
 
 /-- Definitional unfolding of `Digraph.IsHamiltonianChain`. -/
 theorem isHamiltonianChain_def {V : Type*} (D : Digraph V) [Fintype V]
     (f : Fin (Fintype.card V) ≃ V) : D.IsHamiltonianChain f =
-      ∀ (i : Fin (Fintype.card V)) (hi : i.1 + 1 < Fintype.card V),
-        D.Adj (f i) (f ⟨i.1 + 1, hi⟩) := rfl
+      ∀ (i : Fin (Fintype.card V)) (hi : i.val + 1 < Fintype.card V),
+        D.Adj (f i) (f ⟨i.val + 1, hi⟩) := rfl
 
 /-- Characterization of `Digraph.IsHamiltonianChain` by consecutive directed arcs along `f`. -/
 @[simp, grind =] theorem isHamiltonianChain_iff {V : Type*} {D : Digraph V} [Fintype V]
     {f : Fin (Fintype.card V) ≃ V} : D.IsHamiltonianChain f ↔
-      ∀ (i : Fin (Fintype.card V)) (hi : i.1 + 1 < Fintype.card V),
-        D.Adj (f i) (f ⟨i.1 + 1, hi⟩) := .rfl
+      ∀ (i : Fin (Fintype.card V)) (hi : i.val + 1 < Fintype.card V),
+        D.Adj (f i) (f ⟨i.val + 1, hi⟩) := .rfl
 
 /-- Decidable instance for `Digraph.IsHamiltonianChain` when `D.Adj` is decidable. -/
 instance instDecidablePredIsHamiltonianChain {V : Type*} (D : Digraph V) [Fintype V]
     [DecidableRel D.Adj] : DecidablePred D.IsHamiltonianChain :=
   fun f ↦ inferInstanceAs
-    (Decidable (∀ (i : Fin (Fintype.card V)) (hi : i.1 + 1 < Fintype.card V),
-      D.Adj (f i) (f ⟨i.1 + 1, hi⟩)))
+    (Decidable (∀ (i : Fin (Fintype.card V)) (hi : i.val + 1 < Fintype.card V),
+      D.Adj (f i) (f ⟨i.val + 1, hi⟩)))
 
 /-- The total number $h(D)$ of spanning directed Hamiltonian chains of a digraph $D$ on a finite
 vertex type $V$. -/
@@ -111,17 +115,17 @@ theorem hamiltonianChainCount_of_isEmpty {V : Type*} [Fintype V] [IsEmpty V] (D 
 theorem IsTournament.one_le_hamiltonianChainCount {V : Type*} [Fintype V] {D : Digraph V}
     (hD : D.IsTournament) : 1 ≤ D.hamiltonianChainCount := by
   obtain ⟨l, hnodup, -, hlen, hchain⟩ := hD.exists_hamiltonian_chain
-  let fFun : Fin (Fintype.card V) → V := fun i ↦ l[i.1]'(by omega)
+  let fFun : Fin (Fintype.card V) → V := fun i ↦ l[i.val]'(by omega)
   have hfinj : Function.Injective fFun := fun i j hij ↦
     Fin.ext (Fin.mk.inj ((List.nodup_iff_injective_get.mp hnodup)
-      (a₁ := ⟨i.1, by omega⟩) (a₂ := ⟨j.1, by omega⟩) hij))
+      (a₁ := ⟨i.val, by omega⟩) (a₂ := ⟨j.val, by omega⟩) hij))
   let f : Fin (Fintype.card V) ≃ V :=
     Equiv.ofBijective fFun ((Fintype.bijective_iff_injective_and_card fFun).mpr
       ⟨hfinj, Fintype.card_fin _⟩)
   have _ : Finite {g : Fin (Fintype.card V) ≃ V // D.IsHamiltonianChain g} := by
     classical exact Finite.of_fintype _
   have _ : Nonempty {g : Fin (Fintype.card V) ≃ V // D.IsHamiltonianChain g} :=
-    ⟨⟨f, fun i hi ↦ List.isChain_iff_getElem.mp hchain i.1 (by omega)⟩⟩
+    ⟨⟨f, fun i hi ↦ List.isChain_iff_getElem.mp hchain i.val (by omega)⟩⟩
   rw [hamiltonianChainCount_def]; exact Nat.card_pos
 
 /-- **Transitive uniqueness**: every finite transitive tournament $D$ has $h(D) = 1$. -/
@@ -130,17 +134,17 @@ theorem IsTournament.hamiltonianChainCount_eq_one_of_isTrans {V : Type*} [Fintyp
     D.hamiltonianChainCount = 1 := by
   let lin : LinearOrder V := hD.toLinearOrder htrans
   have hadj_lt {f : Fin (Fintype.card V) ≃ V} (hf : D.IsHamiltonianChain f) :
-      ∀ (a : Fin (Fintype.card V)) (d : ℕ) (hb : a.1 + 1 + d < Fintype.card V),
-        D.Adj (f a) (f ⟨a.1 + 1 + d, hb⟩) := fun a d ↦ by
+      ∀ (a : Fin (Fintype.card V)) (d : ℕ) (hb : a.val + 1 + d < Fintype.card V),
+        D.Adj (f a) (f ⟨a.val + 1 + d, hb⟩) := fun a d ↦ by
     induction d with
     | zero => exact fun hb ↦ hf a hb
     | succ d ih =>
-      exact fun hb ↦ htrans.trans _ _ _ (ih (by omega)) (hf ⟨a.1 + 1 + d, by omega⟩ hb)
+      exact fun hb ↦ htrans.trans _ _ _ (ih (by omega)) (hf ⟨a.val + 1 + d, by omega⟩ hb)
   have hstrict {f : Fin (Fintype.card V) ≃ V} (hf : D.IsHamiltonianChain f) :
       @StrictMono (Fin (Fintype.card V)) V _ lin.toPreorder f := fun a b hab ↦ by
     obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_lt (Fin.lt_def.mp hab)
-    have hlt_b : a.1 + 1 + d < Fintype.card V := by have := b.2; omega
-    rw [show b = ⟨a.1 + 1 + d, hlt_b⟩ from Fin.ext (by dsimp only; omega)]
+    have hlt_b : a.val + 1 + d < Fintype.card V := by have := b.isLt; omega
+    rw [show b = ⟨a.val + 1 + d, hlt_b⟩ from Fin.ext (by dsimp only; omega)]
     exact (hD.toLinearOrder_lt htrans _ _).mpr (hadj_lt hf a d hlt_b)
   have heq_ham {f g : Fin (Fintype.card V) ≃ V} (hf : D.IsHamiltonianChain f)
       (hg : D.IsHamiltonianChain g) : f = g := by
@@ -252,7 +256,7 @@ private noncomputable def tournamentEquivBoolPairs (V : Type*) :
     {D : Digraph V // D.IsTournament} ≃ ({e : Sym2 V // ¬ e.IsDiag} → Bool) := by
   classical
   refine
-    { toFun := fun D e ↦ decide (D.1.Adj (Quot.out e.1).1 (Quot.out e.1).2)
+    { toFun := fun D e ↦ decide (D.val.Adj (Quot.out e.val).1 (Quot.out e.val).2)
       invFun := fun ω ↦
         ⟨{ Adj := fun u v ↦ ∃ hne : u ≠ v,
             (if ω ⟨s(u, v), Sym2.mk_isDiag_iff.not.mpr hne⟩
@@ -300,13 +304,13 @@ private noncomputable def tournamentEquivBoolPairs (V : Type*) :
           exact iff_of_true rfl ((hD.adj_iff_not_adj hne).mpr (ha ▸ hb ▸ hadj))
       exact ⟨fun ⟨_, h⟩ ↦ hiff.mp h, fun h ↦ ⟨hne, hiff.mpr h⟩⟩
   · intro ω; ext e; dsimp only
-    set a := (Quot.out e.1).1; set b := (Quot.out e.1).2
-    have hp : s(a, b) = e.1 := Quot.out_eq e.1
-    have hne : a ≠ b := fun h ↦ e.2 (by rw [← hp, h, Sym2.mk_isDiag_iff])
+    set a := (Quot.out e.val).1; set b := (Quot.out e.val).2
+    have hp : s(a, b) = e.val := Quot.out_eq e.val
+    have hne : a ≠ b := fun h ↦ e.property (by rw [← hp, h, Sym2.mk_isDiag_iff])
     have heq_e :
         (⟨s(a, b), Sym2.mk_isDiag_iff.not.mpr hne⟩ : {z : Sym2 V // ¬ z.IsDiag}) = e :=
       Subtype.ext hp
-    have hout_eq : Quot.out s(a, b) = Quot.out e.1 := congrArg Quot.out hp
+    have hout_eq : Quot.out s(a, b) = Quot.out e.val := congrArg Quot.out hp
     cases hω : ω e
     · refine @decide_eq_false _ (Classical.propDecidable _) fun ⟨_, h⟩ ↦ ?_
       simp only [heq_e, hω, Bool.false_eq_true, ↓reduceIte, hout_eq] at h; exact hne h.symm
@@ -319,11 +323,11 @@ private lemma natCard_sym2_not_isDiag (V : Type*) [Fintype V] :
   rw [Nat.card_eq_fintype_card, ← SimpleGraph.card_edgeFinset_top_eq_card_choose_two (V := V),
     ← SimpleGraph.card_edgeSet]
   exact Fintype.card_congr
-    { toFun := fun e : {e : Sym2 V // ¬ e.IsDiag} ↦ ⟨e.1, by
+    { toFun := fun e : {e : Sym2 V // ¬ e.IsDiag} ↦ ⟨e.val, by
         rcases e with ⟨e1, he2⟩; induction e1 with | _ u v =>
           exact (SimpleGraph.mem_edgeSet _).mpr (Sym2.mk_isDiag_iff.not.mp he2)⟩
       invFun := fun e : (⊤ : SimpleGraph V).edgeSet ↦
-        ⟨e.1, (⊤ : SimpleGraph V).not_isDiag_of_mem_edgeSet e.2⟩
+        ⟨e.val, (⊤ : SimpleGraph V).not_isDiag_of_mem_edgeSet e.property⟩
       left_inv := fun _ ↦ Subtype.ext rfl, right_inv := fun _ ↦ Subtype.ext rfl }
 
 /-- The number of tournaments on a finite vertex type $V$ equals $2^{\binom{|V|}{2}}$. -/
@@ -370,9 +374,9 @@ private lemma card_filter_isTournament {V : Type*} [Fintype V]
   have h := natCard_isTournament V
   rw [Nat.card_eq_fintype_card] at h; rw [← Fintype.card_coe, ← h]
   exact Fintype.card_congr
-    { toFun := fun x : TFin ↦ ⟨x.1, (Finset.mem_filter.mp x.2).2⟩
+    { toFun := fun x : TFin ↦ ⟨x.val, (Finset.mem_filter.mp x.property).2⟩
       invFun := fun x : {D : Digraph V // D.IsTournament} ↦
-        ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩⟩
+        ⟨x.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩⟩
       left_inv := fun _ ↦ Subtype.ext rfl, right_inv := fun _ ↦ Subtype.ext rfl }
 
 /-- Under `uniformTournamentMeasure V`, each tournament $D$ on $V$ has point mass
@@ -420,10 +424,10 @@ theorem uniformTournamentMeasure_real_adj_orientation {V ι : Type*} [Finite V] 
     ⟨s(u i, v i), Sym2.mk_isDiag_iff.not.mpr (hne i hi)⟩
   let bitOf (i : ι) : Bool := decide ((Quot.out s(u i, v i)).1 = u i)
   have hiff_φ (D : {D : Digraph V // D.IsTournament}) :
-      D.1 ∈ E ↔ ∀ i (hi : i ∈ I), φ D (pairOf i hi) = bitOf i := by
-    have hD_eq : (φ.symm (φ D)).1 = D.1 := congrArg Subtype.val (φ.symm_apply_apply D)
+      D.val ∈ E ↔ ∀ i (hi : i ∈ I), φ D (pairOf i hi) = bitOf i := by
+    have hD_eq : (φ.symm (φ D)).val = D.val := congrArg Subtype.val (φ.symm_apply_apply D)
     refine ⟨fun hDE i hi ↦ ?_, fun hω i hi ↦ ?_⟩
-    · have hadj : (φ.symm (φ D)).1.Adj (u i) (v i) := by rw [hD_eq]; exact hDE i hi
+    · have hadj : (φ.symm (φ D)).val.Adj (u i) (v i) := by rw [hD_eq]; exact hDE i hi
       obtain ⟨_, heq_u⟩ := hadj
       have hp : s((Quot.out s(u i, v i)).1, (Quot.out s(u i, v i)).2) = s(u i, v i) :=
         Quot.out_eq _
@@ -445,11 +449,13 @@ theorem uniformTournamentMeasure_real_adj_orientation {V ι : Type*} [Finite V] 
       · have h2 : (Quot.out s(u i, v i)).2 = u i :=
           ((Sym2.eq_iff.mp hp).resolve_left fun h ↦ h1 h.1).2
         simp [bitOf, h1, h2]
-  let S_pairs : Finset {e : Sym2 V // ¬ e.IsDiag} := I.attach.image (fun x ↦ pairOf x.1 x.2)
+  let S_pairs : Finset {e : Sym2 V // ¬ e.IsDiag} :=
+      I.attach.image (fun x ↦ pairOf x.val x.property)
   have hS_card : #S_pairs = #I := by
     rw [Finset.card_image_of_injOn, Finset.card_attach]
     exact fun x _ y _ hxy ↦ Subtype.ext
-      (hinj (Finset.mem_coe.mpr x.2) (Finset.mem_coe.mpr y.2) (congrArg Subtype.val hxy))
+      (hinj (Finset.mem_coe.mpr x.property) (Finset.mem_coe.mpr y.property)
+          (congrArg Subtype.val hxy))
   have hcard_good :
       #(TFin.filter (fun D ↦ D ∈ E)) * 2 ^ #I = 2 ^ ((Fintype.card V).choose 2) := by
     let GoodΩ := {ω : {e : Sym2 V // ¬ e.IsDiag} → Bool //
@@ -457,34 +463,35 @@ theorem uniformTournamentMeasure_real_adj_orientation {V ι : Type*} [Finite V] 
     have hbij : #(TFin.filter (fun D ↦ D ∈ E)) = Fintype.card GoodΩ := by
       rw [← Fintype.card_coe]
       exact Fintype.card_congr
-        { toFun := fun x ↦ ⟨φ ⟨x.1, (Finset.mem_filter.mp (Finset.mem_filter.mp x.2).1).2⟩,
-            (hiff_φ _).mp (Finset.mem_filter.mp x.2).2⟩
-          invFun := fun y ↦ ⟨(φ.symm y.1).1, Finset.mem_filter.mpr
-            ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, (φ.symm y.1).2⟩,
-              (hiff_φ (φ.symm y.1)).mpr (by simpa using y.2)⟩⟩
+        { toFun := fun x ↦ ⟨φ ⟨x.val, (Finset.mem_filter.mp (Finset.mem_filter.mp x.property).1).2⟩,
+            (hiff_φ _).mp (Finset.mem_filter.mp x.property).2⟩
+          invFun := fun y ↦ ⟨(φ.symm y.val).val, Finset.mem_filter.mpr
+            ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, (φ.symm y.val).property⟩,
+              (hiff_φ (φ.symm y.val)).mpr (by simpa using y.property)⟩⟩
           left_inv := fun x ↦ Subtype.ext <| by
             dsimp only
             exact congrArg Subtype.val
-              (φ.symm_apply_apply ⟨x.1, (Finset.mem_filter.mp (Finset.mem_filter.mp x.2).1).2⟩)
-          right_inv := fun y ↦ Subtype.ext (φ.apply_symm_apply y.1) }
-    let target (e : S_pairs) : Bool := bitOf (Finset.mem_image.mp e.2).choose.1
+              (φ.symm_apply_apply ⟨x.val, (Finset.mem_filter.mp
+                  (Finset.mem_filter.mp x.property).1).2⟩)
+          right_inv := fun y ↦ Subtype.ext (φ.apply_symm_apply y.val) }
+    let target (e : S_pairs) : Bool := bitOf (Finset.mem_image.mp e.property).choose.val
     have hGoodΩ_equiv : GoodΩ ≃ ({e : {z : Sym2 V // ¬ z.IsDiag} // e ∉ S_pairs} → Bool) :=
-      { toFun := fun ω e ↦ ω.1 e.1
+      { toFun := fun ω e ↦ ω.val e.val
         invFun := fun rest ↦
           ⟨fun e ↦ if he : e ∈ S_pairs then target ⟨e, he⟩ else rest ⟨e, he⟩, fun i hi ↦ by
             have hmem : pairOf i hi ∈ S_pairs :=
               Finset.mem_image_of_mem _ (Finset.mem_attach I ⟨i, hi⟩)
             dsimp only; rw [dite_eq_left hmem]; dsimp only [target]
-            rw [hinj (Finset.mem_coe.mpr (Finset.mem_image.mp hmem).choose.2)
+            rw [hinj (Finset.mem_coe.mpr (Finset.mem_image.mp hmem).choose.property)
               (Finset.mem_coe.mpr hi)
               (congrArg Subtype.val (Finset.mem_image.mp hmem).choose_spec.2)]⟩
         left_inv := fun ω ↦ by
           ext e; dsimp only; by_cases he : e ∈ S_pairs
           · rw [dite_eq_left he]; dsimp only [target]
             set x := (Finset.mem_image.mp he).choose
-            rw [← (Finset.mem_image.mp he).choose_spec.2, ω.2 x.1 x.2]
+            rw [← (Finset.mem_image.mp he).choose_spec.2, ω.property x.val x.property]
           · rw [dite_eq_right he]
-        right_inv := fun rest ↦ by ext e; dsimp only; exact dite_eq_right e.2 }
+        right_inv := fun rest ↦ by ext e; dsimp only; exact dite_eq_right e.property }
     have hc_diag : Fintype.card {e : Sym2 V // ¬ e.IsDiag} = (Fintype.card V).choose 2 := by
       rw [← Nat.card_eq_fintype_card, natCard_sym2_not_isDiag]
     rw [hbij, Fintype.card_congr hGoodΩ_equiv, Fintype.card_fun, Fintype.card_bool,
@@ -541,13 +548,13 @@ theorem integral_hamiltonianChainCount_uniformTournamentMeasure (V : Type*) [Fin
           ((2 : ℝ) ^ (Fintype.card V - 1))⁻¹ := by
       rw [integral_indicator_one (Set.Finite.measurableSet (Set.toFinite _))]
       let I : Finset (Fin (Fintype.card V - 1)) := Finset.univ
-      let u (i : Fin (Fintype.card V - 1)) : V := f ⟨i.1, by omega⟩
-      let v (i : Fin (Fintype.card V - 1)) : V := f ⟨i.1 + 1, by omega⟩
+      let u (i : Fin (Fintype.card V - 1)) : V := f ⟨i.val, by omega⟩
+      let v (i : Fin (Fintype.card V - 1)) : V := f ⟨i.val + 1, by omega⟩
       have hH_eq : H f = {D : Digraph V | ∀ i ∈ I, D.Adj (u i) (v i)} := by
         ext D; simp only [H, Set.mem_ofPred_eq, isHamiltonianChain_iff, I, Finset.mem_univ,
           forall_true_left, u, v]
-        exact ⟨fun h i ↦ h ⟨i.1, by omega⟩ (by simpa using Nat.add_lt_of_lt_sub i.2),
-          fun h i hi ↦ h ⟨i.1, Nat.lt_sub_of_add_lt hi⟩⟩
+        exact ⟨fun h i ↦ h ⟨i.val, by omega⟩ (by simpa using Nat.add_lt_of_lt_sub i.isLt),
+          fun h i hi ↦ h ⟨i.val, Nat.lt_sub_of_add_lt hi⟩⟩
       have hne : ∀ i ∈ I, u i ≠ v i := fun i _ ↦
         f.injective.ne (fun heq ↦ by simpa using Fin.mk.inj heq)
       have hinj : Set.InjOn (fun i : Fin (Fintype.card V - 1) ↦ s(u i, v i))
@@ -634,7 +641,7 @@ private lemma uniformTournamentMeasure_real_bad_subset_eq {V : Type*} [Fintype V
         fun ⟨w, hwS, hall⟩ ↦ Finset.eq_empty_iff_forall_notMem.mp hA w
           (Finset.mem_filter.mpr ⟨Finset.mem_compl.mpr hwS, hall⟩)
       rw [hA, Finset.card_empty, pow_zero, Set.indicator_of_mem hbad, Pi.one_apply]
-    · obtain ⟨w, hwA⟩ := Finset.nonempty_iff_ne_empty.mpr hA
+    · obtain ⟨w, hwA⟩ := Finset.ne_empty_iff_nonempty.mp hA
       have hnot_bad : D ∉ {E : Digraph V | ¬ ∃ w ∉ S, ∀ u ∈ S, E.Adj w u} := fun h ↦
         h ⟨w, Finset.mem_compl.mp (Finset.mem_filter.mp hwA).1, (Finset.mem_filter.mp hwA).2⟩
       rw [Set.indicator_of_notMem hnot_bad, zero_pow (Finset.card_pos.mpr ⟨w, hwA⟩).ne']
@@ -696,7 +703,7 @@ theorem uniformTournamentMeasure_real_not_isParadoxical_le_mul_exp {V : Type*} [
   have h1sub_exp : 1 - (2 : ℝ) ^ (-(k : ℤ)) ≤ Real.exp (-(2 : ℝ) ^ (-(k : ℤ))) := by
     linarith [Real.add_one_le_exp (-(2 : ℝ) ^ (-(k : ℤ)))]
   exact (pow_le_pow_left₀ (by linarith) h1sub_exp _).trans_eq
-    (by rw [← Real.exp_nat_mul, mul_comm])
+    (by rw [← Real.exp_natCast_mul, mul_comm])
 
 private lemma uniformTournamentMeasure_real_isParadoxical_pos_of_bad_lt_one {V : Type*} [Finite V]
     {k : ℕ} (hlt : (uniformTournamentMeasure V).real {D : Digraph V | ¬ D.IsParadoxical k} < 1) :
@@ -837,7 +844,7 @@ theorem exists_fin_three_isHamiltonianChain_and_not :
     (finCongr (Fintype.card_fin 3)).trans (Equiv.swap 0 2),
     isTournament_ofLinearOrder _, ?_, ?_⟩
   · intro i _
-    exact Nat.lt_succ_self i.1
+    exact Nat.lt_succ_self i.val
   · intro h
     have h0 : (Equiv.swap (0 : Fin 3) 2) 0 < (Equiv.swap (0 : Fin 3) 2) 1 :=
       h ⟨0, by decide⟩ (by decide)

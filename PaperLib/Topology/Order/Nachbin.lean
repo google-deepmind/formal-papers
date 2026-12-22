@@ -1,10 +1,12 @@
 module
 
+public import TauCeti.Topology.Order.OrderClosed
 public import Mathlib.Topology.Order.Hom.Basic
 public import Mathlib.Topology.Order.Priestley
 public import Mathlib.Topology.Order.UpperLowerSetTopology
 public import Mathlib.Topology.UnitInterval
 
+import Mathlib.LinearAlgebra.AffineSpace.Ordered
 import Mathlib.Topology.UrysohnsLemma
 
 /-!
@@ -31,11 +33,11 @@ and separating counterexamples.
   `OrderClosedTopology`, unconditional deduction from `PriestleySpace`, and permanence of
   `OrderClosedTopology` and `PriestleySpace` under products, `OrderDual`, discrete topologies, and
   order-reflecting topological embeddings.
-- `IsCompact.isClosed_upperClosure`, `IsCompact.isClosed_lowerClosure`,
-  `IsCompact.isClosed_upperClosure_inter_lowerClosure`,
+- `IsCompact.isClosed_lowerClosure`, `IsCompact.isClosed_upperClosure_inter_lowerClosure`,
   `Order.instIsNormallyOrderedSpaceOfCompactSpace`:
-  Nachbin's fundamental compact-hull closure theorem and compact ordered normality theorem on
-  arbitrary preordered spaces.
+  Nachbin's fundamental compact-hull closure corollaries (building on
+  `IsCompact.isClosed_upperClosure` from `TauCeti.Topology.Order.OrderClosed`) and compact ordered
+  normality theorem on arbitrary preordered spaces.
 - `Order.isNormallyOrderedSpace_iff_exists_isOpen_isClosed_lower`,
   `Order.IsNormallyOrderedSpace.exists_continuousOrderHom_Icc`,
   `Order.isNormallyOrderedSpace_iff_monotone_urysohn`, `Order.isNormallyOrderedSpace_tfae`,
@@ -397,20 +399,6 @@ end Permanence
 section CompactClosure
 variable {α : Type*} [Preorder α] [TopologicalSpace α] [OrderClosedTopology α]
 
-/-- **Nachbin's Fundamental Upper-Hull Closure Lemma**: in an order-closed preordered space, the
-upper closure of any compact subset is closed. -/
-theorem IsCompact.isClosed_upperClosure {K : Set α} (hK : IsCompact K) :
-    IsClosed (upperClosure K : Set α) := by
-  rw [← isOpen_compl_iff, isOpen_iff_forall_mem_open]
-  intro y hy
-  simp only [mem_compl_iff, SetLike.mem_coe, mem_upperClosure, not_exists, not_and] at hy
-  have hsub : K ×ˢ ({y} : Set α) ⊆ {p : α × α | ¬ p.1 ≤ p.2} := by
-    rintro ⟨k, _⟩ ⟨hk, rfl : _ = y⟩; exact hy k hk
-  obtain ⟨U, V, _, hV, hKU, hyV, hUV⟩ :=
-    generalized_tube_lemma hK isCompact_singleton isClosed_le_prod.isOpen_compl hsub
-  exact ⟨V, fun z hz hmem ↦ let ⟨k, hk, hkz⟩ := mem_upperClosure.mp hmem
-    hUV (mk_mem_prod (hKU hk) hz) hkz, hV, hyV rfl⟩
-
 /-- **Nachbin's Fundamental Lower-Hull Closure Lemma**: in an order-closed preordered space, the
 lower closure of any compact subset is closed. -/
 theorem IsCompact.isClosed_lowerClosure {K : Set α} (hK : IsCompact K) :
@@ -580,8 +568,8 @@ theorem IsNormallyOrderedSpace.exists_continuous_monotone_Icc [IsNormallyOrdered
       (∀ x ∈ F₀, f x = 0) ∧ (∀ x ∈ F₁, f x = 1) := by
   obtain ⟨g, hg₀, hg₁⟩ :=
     IsNormallyOrderedSpace.exists_continuousOrderHom_Icc hF₀ hL₀ hF₁ hU₁ hd
-  exact ⟨fun x ↦ (g x : ℝ), continuous_subtype_val.comp g.continuous_toFun,
-    fun x y hxy ↦ g.monotone' hxy, fun x ↦ (g x).2,
+  exact ⟨fun x ↦ (g x : ℝ), continuous_subtypeVal.comp g.continuous_toFun,
+    fun x y hxy ↦ g.monotone' hxy, fun x ↦ (g x).property,
     fun x hx ↦ congrArg Subtype.val (hg₀ x hx), fun x hx ↦ congrArg Subtype.val (hg₁ x hx)⟩
 
 /-- Pointwise separation of `¬ x ≤ y` by continuous monotone `[0, 1]`-valued maps forces
@@ -595,7 +583,7 @@ theorem orderClosedTopology_of_forall_continuousOrderHom_Icc
   obtain ⟨f, hlt⟩ := hsep hxy
   rw [← Subtype.coe_lt_coe] at hlt
   let m : Set.Icc (0 : ℝ) 1 :=
-    ⟨((f y : ℝ) + (f x : ℝ)) / 2, by constructor <;> linarith [(f y).2.1, (f x).2.2]⟩
+    ⟨((f y : ℝ) + (f x : ℝ)) / 2, by constructor <;> linarith [(f y).property.1, (f x).property.2]⟩
   have hxm : m < f x := Subtype.coe_lt_coe.mp (by dsimp [m]; linarith)
   have hym : f y < m := Subtype.coe_lt_coe.mp (by dsimp [m]; linarith)
   refine ⟨f ⁻¹' Ioi m, f ⁻¹' Iio m, isOpen_Ioi.preimage f.continuous_toFun,
@@ -798,8 +786,8 @@ theorem not_isNormallyOrderedSpace : ¬ IsNormallyOrderedSpace FinThreeOverlap :
     disjoint_singleton.mpr (equivFin.symm.injective.ne (by decide))
   obtain ⟨U₀, U₁, ho₀, -, ho₁, -, hsub₀, hsub₂, hdisj⟩ :=
     h.exists_disjoint_isOpen hc0 hl0 hc2 hu2 hdisj02
-  have h10 : p1 ∈ U₀ := ho₀.resolve_left (nonempty_iff_ne_empty.mp ⟨p0, hsub₀ rfl⟩)
-  have h12 : p1 ∈ U₁ := ho₁.resolve_left (nonempty_iff_ne_empty.mp ⟨p2, hsub₂ rfl⟩)
+  have h10 : p1 ∈ U₀ := ho₀.resolve_left (ne_empty_iff_nonempty.mpr ⟨p0, hsub₀ rfl⟩)
+  have h12 : p1 ∈ U₁ := ho₁.resolve_left (ne_empty_iff_nonempty.mpr ⟨p2, hsub₂ rfl⟩)
   exact disjoint_left.mp hdisj h10 h12
 
 end FinThreeOverlap

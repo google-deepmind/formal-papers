@@ -59,6 +59,11 @@ with non-cut-vertex existence in finite connected graphs:
   `SimpleGraph.not_isIrreducible_convexAdjMatrix_top_fin_two_one`,
   `SimpleGraph.connected_induce_ne_two_pathGraph_three`,
   `SimpleGraph.not_connected_induce_ne_one_pathGraph_three`.
+
+## References
+
+* Nijara Konch, A. Bharali, S. Pirzada, *On the eigenvalues and energy of the $A_\alpha$-matrix
+  of graphs*, arXiv:2304.00554 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -82,11 +87,11 @@ theorem convexAdjMatrix_eq_add_signlessLapMatrix {R : Type*} [Ring R] (G : Simpl
   by_cases h : u = v
   · subst h
     simp only [convexAdjMatrix_apply_self, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul,
-      degMatrix, Matrix.diagonal_apply_eq, signlessLapMatrix_apply_eq]
+      degMatrix, Matrix.diagonal_apply_eq, signlessLapMatrix_apply_self]
     noncomm_ring
   · simp only [convexAdjMatrix_apply_ne G α h, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul,
       degMatrix, Matrix.diagonal_apply_ne _ h, mul_zero, zero_add,
-      signlessLapMatrix_apply_ne G R h]
+      signlessLapMatrix_apply_of_ne G h, adjMatrix_apply]
     split_ifs <;> simp
 
 /-- Decomposition of $A_\alpha(G)$ in terms of the degree matrix and combinatorial Laplacian over
@@ -128,7 +133,7 @@ theorem posSemidef_convexAdjMatrix (G : SimpleGraph V) [DecidableRel G.Adj] {α 
     Matrix.PosSemidef.diagonal fun v ↦ Nat.cast_nonneg (G.degree v)
   by_cases h1 : α ≤ 1
   · rw [G.convexAdjMatrix_eq_add_signlessLapMatrix α]
-    exact (hD.smul (by linarith)).add (G.posSemidef_signlessLapMatrix.smul (by linarith))
+    exact (hD.smul (by linarith)).add ((G.posSemidef_signlessLapMatrix ℝ).smul (by linarith))
   · rw [G.convexAdjMatrix_eq_add_lapMatrix α]
     exact hD.add ((G.posSemidef_lapMatrix ℝ).smul (by linarith))
 
@@ -318,7 +323,8 @@ theorem Connected.exists_ne_connected_induce_ne {G : SimpleGraph V} (hG : G.Conn
           exact (ih y hyv hdist_y).trans (Adj.reachable (G := G.induce {u : V | u ≠ v}) hadj.symm)
   have : Nonempty {u : V // u ≠ v} := ⟨⟨w, hvw.symm⟩⟩
   refine ⟨v, hvw, ⟨fun a b ↦ ?_⟩⟩
-  exact (hreach (G.dist w a.1) a.1 a.2 le_rfl).symm.trans (hreach (G.dist w b.1) b.1 b.2 le_rfl)
+  exact (hreach (G.dist w a.val) a.val a.property le_rfl).symm.trans (hreach
+      (G.dist w b.val) b.val b.property le_rfl)
 
 end NonCutVertex
 

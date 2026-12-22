@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Permutation
 
 import Mathlib.LinearAlgebra.Matrix.Gershgorin
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 
 /-!
@@ -56,6 +57,12 @@ weight, and concrete `Fin 2` and `Fin 3` witnesses.
   `Matrix.maxEigenvalue_periodicSymTridiag_eq_symTridiag_of_entry_eq_zero`.
 - **Witnesses**: `Matrix.symTridiag_fin_two_witness`, `Matrix.symTridiag_fin_three_block_witness`,
   `Matrix.periodicSymTridiag_fin_three_cyclic_shift_witness`.
+
+## References
+
+* Junaid Majeed Bhat, Gaëtan Cane, Cédric Bernardin, Abhishek Dhar, *Heat Transport in an
+  Ordered Harmonic Chain in Presence of a Uniform Magnetic Field*, arXiv:2106.12069 (2021)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -73,23 +80,23 @@ superdiagonal and subdiagonal entries `b : Fin (N - 1) → ℝ`. -/
 def symTridiag (N : ℕ) (a : Fin N → ℝ) (b : Fin (N - 1) → ℝ) : Matrix (Fin N) (Fin N) ℝ :=
   Matrix.of fun i j ↦
     if i = j then a i
-    else if h₁ : i.1 + 1 = j.1 then b ⟨i.1, by omega⟩
-    else if h₂ : j.1 + 1 = i.1 then b ⟨j.1, by omega⟩
+    else if h₁ : i.val + 1 = j.val then b ⟨i.val, by omega⟩
+    else if h₂ : j.val + 1 = i.val then b ⟨j.val, by omega⟩
     else 0
 
 /-- Definitional expansion of `Matrix.symTridiag`. -/
 theorem symTridiag_def (N : ℕ) (a : Fin N → ℝ) (b : Fin (N - 1) → ℝ) :
     symTridiag N a b = Matrix.of fun i j ↦
       if i = j then a i
-      else if h₁ : i.1 + 1 = j.1 then b ⟨i.1, by omega⟩
-      else if h₂ : j.1 + 1 = i.1 then b ⟨j.1, by omega⟩
+      else if h₁ : i.val + 1 = j.val then b ⟨i.val, by omega⟩
+      else if h₂ : j.val + 1 = i.val then b ⟨j.val, by omega⟩
       else 0 := rfl
 
 private lemma symTridiag_apply_eq {N : ℕ} (a : Fin N → ℝ) (b : Fin (N - 1) → ℝ) (i j : Fin N) :
     symTridiag N a b i j =
       if i = j then a i
-      else if h₁ : i.1 + 1 = j.1 then b ⟨i.1, by omega⟩
-      else if h₂ : j.1 + 1 = i.1 then b ⟨j.1, by omega⟩
+      else if h₁ : i.val + 1 = j.val then b ⟨i.val, by omega⟩
+      else if h₂ : j.val + 1 = i.val then b ⟨j.val, by omega⟩
       else 0 := rfl
 
 @[simp, grind =] theorem symTridiag_apply_self {N : ℕ} (a : Fin N → ℝ) (b : Fin (N - 1) → ℝ)
@@ -103,8 +110,8 @@ theorem symTridiag_diag {N : ℕ} (a : Fin N → ℝ) (b : Fin (N - 1) → ℝ) 
 
 @[simp, grind =] theorem symTridiag_succ {N : ℕ} (a : Fin N → ℝ) (b : Fin (N - 1) → ℝ)
     (i : Fin (N - 1)) :
-    symTridiag N a b ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩ = b i := by
-  have hne : (⟨i.1, by omega⟩ : Fin N) ≠ ⟨i.1 + 1, by omega⟩ := fun h ↦ by
+    symTridiag N a b ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩ = b i := by
+  have hne : (⟨i.val, by omega⟩ : Fin N) ≠ ⟨i.val + 1, by omega⟩ := fun h ↦ by
     have := congrArg Fin.val h; dsimp at this; omega
   rw [symTridiag_apply_eq]
   split_ifs with h0 h1
@@ -115,8 +122,8 @@ theorem symTridiag_diag {N : ℕ} (a : Fin N → ℝ) (b : Fin (N - 1) → ℝ) 
 
 @[simp, grind =] theorem symTridiag_pred {N : ℕ} (a : Fin N → ℝ) (b : Fin (N - 1) → ℝ)
     (i : Fin (N - 1)) :
-    symTridiag N a b ⟨i.1 + 1, by omega⟩ ⟨i.1, by omega⟩ = b i := by
-  have hne : (⟨i.1 + 1, by omega⟩ : Fin N) ≠ ⟨i.1, by omega⟩ := fun h ↦ by
+    symTridiag N a b ⟨i.val + 1, by omega⟩ ⟨i.val, by omega⟩ = b i := by
+  have hne : (⟨i.val + 1, by omega⟩ : Fin N) ≠ ⟨i.val, by omega⟩ := fun h ↦ by
     have := congrArg Fin.val h; dsimp at this; omega
   rw [symTridiag_apply_eq]
   split_ifs with h0 h1 h2
@@ -127,7 +134,7 @@ theorem symTridiag_diag {N : ℕ} (a : Fin N → ℝ) (b : Fin (N - 1) → ℝ) 
 
 /-- Entries of `Matrix.symTridiag` outside the main diagonal and adjacent off-diagonals vanish. -/
 theorem symTridiag_eq_zero_of_dist_gt_one {N : ℕ} (a : Fin N → ℝ) (b : Fin (N - 1) → ℝ)
-    {i j : Fin N} (hij : i ≠ j) (h1 : i.1 + 1 ≠ j.1) (h2 : j.1 + 1 ≠ i.1) :
+    {i j : Fin N} (hij : i ≠ j) (h1 : i.val + 1 ≠ j.val) (h2 : j.val + 1 ≠ i.val) :
     symTridiag N a b i j = 0 := by
   rw [symTridiag_apply_eq]
   simp only [hij, h1, h2, ↓reduceIte, ↓reduceDIte]
@@ -139,10 +146,10 @@ theorem symTridiag_eq_zero_of_dist_gt_one {N : ℕ} (a : Fin N → ℝ) (b : Fin
   by_cases hij : i = j
   · subst hij; simp
   · have hji : j ≠ i := Ne.symm hij
-    by_cases h1 : i.1 + 1 = j.1
-    · have h2 : j.1 + 1 ≠ i.1 := by omega
+    by_cases h1 : i.val + 1 = j.val
+    · have h2 : j.val + 1 ≠ i.val := by omega
       simp [hij, hji, h1, h2]
-    · by_cases h2 : j.1 + 1 = i.1 <;> simp [hij, hji, h1, h2]
+    · by_cases h2 : j.val + 1 = i.val <;> simp [hij, hji, h1, h2]
 
 /-- Every `Matrix.symTridiag N a b` is symmetric. -/
 theorem isSymm_symTridiag (N : ℕ) (a : Fin N → ℝ) (b : Fin (N - 1) → ℝ) :
@@ -197,20 +204,20 @@ its transpose `(i + 1 mod N, i)` equal `b i`; for all `N`, the symmetrized formu
 def periodicSymTridiag (N : ℕ) (a b : Fin N → ℝ) : Matrix (Fin N) (Fin N) ℝ :=
   Matrix.of fun i j ↦
     if i = j then a i
-    else (if (i.1 + 1) % N = j.1 then b i else 0) + (if (j.1 + 1) % N = i.1 then b j else 0)
+    else (if (i.val + 1) % N = j.val then b i else 0) + (if (j.val + 1) % N = i.val then b j else 0)
 
 /-- Definitional expansion of `Matrix.periodicSymTridiag`. -/
 theorem periodicSymTridiag_def (N : ℕ) (a b : Fin N → ℝ) :
     periodicSymTridiag N a b = Matrix.of fun i j ↦
       if i = j then a i
-      else (if (i.1 + 1) % N = j.1 then b i else 0) +
-        (if (j.1 + 1) % N = i.1 then b j else 0) := rfl
+      else (if (i.val + 1) % N = j.val then b i else 0) +
+        (if (j.val + 1) % N = i.val then b j else 0) := rfl
 
 private lemma periodicSymTridiag_apply_eq {N : ℕ} (a b : Fin N → ℝ) (i j : Fin N) :
     periodicSymTridiag N a b i j =
       if i = j then a i
-      else (if (i.1 + 1) % N = j.1 then b i else 0) +
-        (if (j.1 + 1) % N = i.1 then b j else 0) := rfl
+      else (if (i.val + 1) % N = j.val then b i else 0) +
+        (if (j.val + 1) % N = i.val then b j else 0) := rfl
 
 @[simp, grind =] theorem periodicSymTridiag_apply_self {N : ℕ} (a b : Fin N → ℝ) (i : Fin N) :
     periodicSymTridiag N a b i i = a i := by simp [periodicSymTridiag_apply_eq]
@@ -237,44 +244,44 @@ private lemma mod_succ_succ_ne_self {N : ℕ} (hN : 3 ≤ N) {i j : ℕ} (hi : i
     rw [Nat.mod_eq_of_lt (by omega)]; omega
 
 private lemma prev_succ_mod {N : ℕ} (hN : 1 ≤ N) (i : Fin N) :
-    ((i.1 + N - 1) % N + 1) % N = i.1 := by
-  rw [Nat.mod_add_mod, show i.1 + N - 1 + 1 = i.1 + N by omega, Nat.add_mod_right,
-    Nat.mod_eq_of_lt i.2]
+    ((i.val + N - 1) % N + 1) % N = i.val := by
+  rw [Nat.mod_add_mod, show i.val + N - 1 + 1 = i.val + N by omega, Nat.add_mod_right,
+    Nat.mod_eq_of_lt i.isLt]
 
 private lemma eq_prev_of_succ_mod_eq {N : ℕ} (hN : 1 ≤ N) {i j : Fin N}
-    (h : (j.1 + 1) % N = i.1) : j = ⟨(i.1 + N - 1) % N, Nat.mod_lt _ hN⟩ := by
+    (h : (j.val + 1) % N = i.val) : j = ⟨(i.val + N - 1) % N, Nat.mod_lt _ hN⟩ := by
   apply Fin.ext; dsimp
-  have hmod : ((j.1 + 1) % N + (N - 1)) % N = (i.1 + (N - 1)) % N :=
+  have hmod : ((j.val + 1) % N + (N - 1)) % N = (i.val + (N - 1)) % N :=
     congrArg (fun x ↦ (x + (N - 1)) % N) h
-  rw [Nat.mod_add_mod, show j.1 + 1 + (N - 1) = j.1 + N by omega, Nat.add_mod_right,
-    Nat.mod_eq_of_lt j.2, show i.1 + (N - 1) = i.1 + N - 1 by omega] at hmod
+  rw [Nat.mod_add_mod, show j.val + 1 + (N - 1) = j.val + N by omega, Nat.add_mod_right,
+    Nat.mod_eq_of_lt j.isLt, show i.val + (N - 1) = i.val + N - 1 by omega] at hmod
   exact hmod
 
 @[simp, grind =] theorem periodicSymTridiag_apply_succ_mod {N : ℕ} (hN : 3 ≤ N) (a b : Fin N → ℝ)
     (i : Fin N) :
-    periodicSymTridiag N a b i ⟨(i.1 + 1) % N, Nat.mod_lt _ (by omega)⟩ = b i := by
-  have hne : i ≠ ⟨(i.1 + 1) % N, Nat.mod_lt _ (by omega)⟩ := fun h ↦
-    mod_succ_ne_self (by omega) i.2 (congrArg Fin.val h).symm
-  have hnot : (((i.1 + 1) % N) + 1) % N ≠ i.1 :=
-    mod_succ_succ_ne_self hN i.2 (Nat.mod_lt _ (by omega)) rfl
+    periodicSymTridiag N a b i ⟨(i.val + 1) % N, Nat.mod_lt _ (by omega)⟩ = b i := by
+  have hne : i ≠ ⟨(i.val + 1) % N, Nat.mod_lt _ (by omega)⟩ := fun h ↦
+    mod_succ_ne_self (by omega) i.isLt (congrArg Fin.val h).symm
+  have hnot : (((i.val + 1) % N) + 1) % N ≠ i.val :=
+    mod_succ_succ_ne_self hN i.isLt (Nat.mod_lt _ (by omega)) rfl
   rw [periodicSymTridiag_apply_eq, ite_eq_right_iff.mpr (fun h ↦ absurd h hne),
     ite_eq_left_iff.mpr (fun h ↦ absurd rfl h),
     ite_eq_right_iff.mpr (fun h ↦ absurd h hnot), add_zero]
 
 @[simp, grind =] theorem periodicSymTridiag_apply_pred_mod {N : ℕ} (hN : 3 ≤ N) (a b : Fin N → ℝ)
     (i : Fin N) :
-    periodicSymTridiag N a b ⟨(i.1 + 1) % N, Nat.mod_lt _ (by omega)⟩ i = b i := by
-  have hne : ⟨(i.1 + 1) % N, Nat.mod_lt _ (by omega)⟩ ≠ i := fun h ↦
-    mod_succ_ne_self (by omega) i.2 (congrArg Fin.val h)
-  have hnot : (((i.1 + 1) % N) + 1) % N ≠ i.1 :=
-    mod_succ_succ_ne_self hN i.2 (Nat.mod_lt _ (by omega)) rfl
+    periodicSymTridiag N a b ⟨(i.val + 1) % N, Nat.mod_lt _ (by omega)⟩ i = b i := by
+  have hne : ⟨(i.val + 1) % N, Nat.mod_lt _ (by omega)⟩ ≠ i := fun h ↦
+    mod_succ_ne_self (by omega) i.isLt (congrArg Fin.val h)
+  have hnot : (((i.val + 1) % N) + 1) % N ≠ i.val :=
+    mod_succ_succ_ne_self hN i.isLt (Nat.mod_lt _ (by omega)) rfl
   rw [periodicSymTridiag_apply_eq, ite_eq_right_iff.mpr (fun h ↦ absurd h hne),
     ite_eq_right_iff.mpr (fun h ↦ absurd h hnot),
     ite_eq_left_iff.mpr (fun h ↦ absurd rfl h), zero_add]
 
 /-- Off-diagonal entries of `Matrix.periodicSymTridiag` outside the cyclic neighbors vanish. -/
 theorem periodicSymTridiag_eq_zero_of_not_adj {N : ℕ} (a b : Fin N → ℝ) {i j : Fin N}
-    (hij : i ≠ j) (h1 : (i.1 + 1) % N ≠ j.1) (h2 : (j.1 + 1) % N ≠ i.1) :
+    (hij : i ≠ j) (h1 : (i.val + 1) % N ≠ j.val) (h2 : (j.val + 1) % N ≠ i.val) :
     periodicSymTridiag N a b i j = 0 := by
   rw [periodicSymTridiag_apply_eq, ite_eq_right_iff.mpr (fun h ↦ absurd h hij),
     ite_eq_right_iff.mpr (fun h ↦ absurd h h1),
@@ -554,36 +561,36 @@ private lemma sum_erase_indicator_eq_of_unique {N : ℕ} (P : Fin N → Prop) [D
 private lemma sum_erase_eq_two_neighbors_of_symTridiag (N : ℕ) (f : ℝ → ℝ) (hf0 : f 0 = 0)
     (a : Fin N → ℝ) (b : Fin (N - 1) → ℝ) (i : Fin N) :
     (∑ j ∈ Finset.univ.erase i, f (symTridiag N a b i j)) =
-      (if h : 0 < i.1 then f (b ⟨i.1 - 1, by omega⟩) else 0) +
-        (if h : i.1 + 1 < N then f (b ⟨i.1, by omega⟩) else 0) := by
+      (if h : 0 < i.val then f (b ⟨i.val - 1, by omega⟩) else 0) +
+        (if h : i.val + 1 < N then f (b ⟨i.val, by omega⟩) else 0) := by
   have hsplit : ∑ j ∈ Finset.univ.erase i, f (symTridiag N a b i j) =
-      (∑ j ∈ Finset.univ.erase i, if j.1 + 1 = i.1 then f (symTridiag N a b i j) else 0) +
-        (∑ j ∈ Finset.univ.erase i, if i.1 + 1 = j.1 then f (symTridiag N a b i j) else 0) := by
+      (∑ j ∈ Finset.univ.erase i, if j.val + 1 = i.val then f (symTridiag N a b i j) else 0) +
+        (∑ j ∈ Finset.univ.erase i, if i.val + 1 = j.val then f (symTridiag N a b i j) else 0) := by
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
-    by_cases h1 : j.1 + 1 = i.1
-    · simp [h1, show i.1 + 1 ≠ j.1 by omega]
-    · by_cases h2 : i.1 + 1 = j.1
+    by_cases h1 : j.val + 1 = i.val
+    · simp [h1, show i.val + 1 ≠ j.val by omega]
+    · by_cases h2 : i.val + 1 = j.val
       · simp [h1, h2]
       · simp [h1, h2, symTridiag_eq_zero_of_dist_gt_one _ _ (Finset.mem_erase.mp hj).1.symm h2 h1,
           hf0]
   rw [hsplit]
   congr 1
   · split_ifs with hi0
-    · rw [sum_erase_indicator_eq_of_unique (fun j : Fin N ↦ j.1 + 1 = i.1)
-        (fun j ↦ f (symTridiag N a b i j)) i ⟨i.1 - 1, by omega⟩
+    · rw [sum_erase_indicator_eq_of_unique (fun j : Fin N ↦ j.val + 1 = i.val)
+        (fun j ↦ f (symTridiag N a b i j)) i ⟨i.val - 1, by omega⟩
         (fun h ↦ by have := congrArg Fin.val h; dsimp at this; omega)
         (fun j ↦ ⟨fun h ↦ Fin.ext (by dsimp; omega), fun h ↦ by rw [h]; dsimp; omega⟩)]
-      have hpred := symTridiag_pred a b ⟨i.1 - 1, by omega⟩
-      rw [show (⟨i.1 - 1 + 1, by omega⟩ : Fin N) = i from Fin.ext (by dsimp; omega)] at hpred
+      have hpred := symTridiag_pred a b ⟨i.val - 1, by omega⟩
+      rw [show (⟨i.val - 1 + 1, by omega⟩ : Fin N) = i from Fin.ext (by dsimp; omega)] at hpred
       exact congrArg f hpred
     · exact Finset.sum_eq_zero fun j _ ↦ ite_eq_right_iff.mpr fun h ↦ by omega
   · split_ifs with hiN
-    · rw [sum_erase_indicator_eq_of_unique (fun j : Fin N ↦ i.1 + 1 = j.1)
-        (fun j ↦ f (symTridiag N a b i j)) i ⟨i.1 + 1, hiN⟩
+    · rw [sum_erase_indicator_eq_of_unique (fun j : Fin N ↦ i.val + 1 = j.val)
+        (fun j ↦ f (symTridiag N a b i j)) i ⟨i.val + 1, hiN⟩
         (fun h ↦ by have := congrArg Fin.val h; dsimp at this; omega)
         (fun j ↦ ⟨fun h ↦ Fin.ext h.symm, fun h ↦ by rw [h]⟩)]
-      exact congrArg f (symTridiag_succ a b ⟨i.1, by omega⟩)
+      exact congrArg f (symTridiag_succ a b ⟨i.val, by omega⟩)
     · exact Finset.sum_eq_zero fun j _ ↦ ite_eq_right_iff.mpr fun h ↦ by omega
 
 /-- Explicit squared Frobenius trace identity for a symmetric tridiagonal matrix:
@@ -593,17 +600,17 @@ theorem trace_symTridiag_mul_self (N : ℕ) (a : Fin N → ℝ) (b : Fin (N - 1)
       (∑ i : Fin N, (a i) ^ 2) + 2 * ∑ i : Fin (N - 1), (b i) ^ 2 := by
   rw [(isSymm_symTridiag N a b).trace_mul_self_eq_sum_sq]
   have hrow : ∀ i : Fin N, (∑ j : Fin N, (symTridiag N a b i j) ^ 2) =
-      (a i) ^ 2 + (if h : 0 < i.1 then (b ⟨i.1 - 1, by omega⟩) ^ 2 else 0) +
-        (if h : i.1 + 1 < N then (b ⟨i.1, by omega⟩) ^ 2 else 0) := fun i ↦ by
+      (a i) ^ 2 + (if h : 0 < i.val then (b ⟨i.val - 1, by omega⟩) ^ 2 else 0) +
+        (if h : i.val + 1 < N then (b ⟨i.val, by omega⟩) ^ 2 else 0) := fun i ↦ by
     rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i), symTridiag_apply_self,
       sum_erase_eq_two_neighbors_of_symTridiag N (· ^ 2) (by norm_num) a b i, add_assoc]
   simp_rw [hrow, Finset.sum_add_distrib]
   cases N with
   | zero => simp
   | succ n =>
-    have hs1 : (∑ i : Fin (n + 1), if h : 0 < i.1 then (b ⟨i.1 - 1, by omega⟩) ^ 2 else 0) =
+    have hs1 : (∑ i : Fin (n + 1), if h : 0 < i.val then (b ⟨i.val - 1, by omega⟩) ^ 2 else 0) =
         ∑ k : Fin (n + 1 - 1), (b k) ^ 2 := by rw [Fin.sum_univ_succ]; simp
-    have hs2 : (∑ i : Fin (n + 1), if h : i.1 + 1 < n + 1 then (b ⟨i.1, by omega⟩) ^ 2 else 0) =
+    have hs2 : (∑ i : Fin (n + 1), if h : i.val + 1 < n + 1 then (b ⟨i.val, by omega⟩) ^ 2 else 0) =
         ∑ k : Fin (n + 1 - 1), (b k) ^ 2 := by rw [Fin.sum_univ_castSucc]; simp
     rw [hs1, hs2]; ring
 
@@ -614,41 +621,41 @@ theorem trace_periodicSymTridiag_mul_self {N : ℕ} (hN : 3 ≤ N) (a b : Fin N 
     ((periodicSymTridiag N a b) * (periodicSymTridiag N a b)).trace =
       (∑ i : Fin N, (a i) ^ 2) + 2 * ∑ i : Fin N, (b i) ^ 2 := by
   rw [(isSymm_periodicSymTridiag N a b).trace_mul_self_eq_sum_sq]
-  let nxt (i : Fin N) : Fin N := ⟨(i.1 + 1) % N, Nat.mod_lt _ (by omega)⟩
-  let prv (i : Fin N) : Fin N := ⟨(i.1 + N - 1) % N, Nat.mod_lt _ (by omega)⟩
-  have hprv_succ : ∀ i : Fin N, ((prv i).1 + 1) % N = i.1 := prev_succ_mod (by omega)
+  let nxt (i : Fin N) : Fin N := ⟨(i.val + 1) % N, Nat.mod_lt _ (by omega)⟩
+  let prv (i : Fin N) : Fin N := ⟨(i.val + N - 1) % N, Nat.mod_lt _ (by omega)⟩
+  have hprv_succ : ∀ i : Fin N, ((prv i).val + 1) % N = i.val := prev_succ_mod (by omega)
   have hrow : ∀ i : Fin N, (∑ j : Fin N, (periodicSymTridiag N a b i j) ^ 2) =
       (a i) ^ 2 + (b (prv i)) ^ 2 + (b i) ^ 2 := fun i ↦ by
     rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i), periodicSymTridiag_apply_self]
     have hsplit : ∑ j ∈ Finset.univ.erase i, (periodicSymTridiag N a b i j) ^ 2 =
         (∑ j ∈ Finset.univ.erase i,
-          if (j.1 + 1) % N = i.1 then (periodicSymTridiag N a b i j) ^ 2 else 0) +
+          if (j.val + 1) % N = i.val then (periodicSymTridiag N a b i j) ^ 2 else 0) +
         (∑ j ∈ Finset.univ.erase i,
-          if (i.1 + 1) % N = j.1 then (periodicSymTridiag N a b i j) ^ 2 else 0) := by
+          if (i.val + 1) % N = j.val then (periodicSymTridiag N a b i j) ^ 2 else 0) := by
       rw [← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun j hj ↦ ?_
-      by_cases h1 : (j.1 + 1) % N = i.1
-      · simp [h1, mod_succ_succ_ne_self hN j.2 i.2 h1]
-      · by_cases h2 : (i.1 + 1) % N = j.1
+      by_cases h1 : (j.val + 1) % N = i.val
+      · simp [h1, mod_succ_succ_ne_self hN j.isLt i.isLt h1]
+      · by_cases h2 : (i.val + 1) % N = j.val
         · simp [h1, h2]
         · simp [h1, h2, periodicSymTridiag_eq_zero_of_not_adj _ _
             (Finset.mem_erase.mp hj).1.symm h2 h1]
     have h1 : (∑ j ∈ Finset.univ.erase i,
-        if (j.1 + 1) % N = i.1 then (periodicSymTridiag N a b i j) ^ 2 else 0) =
+        if (j.val + 1) % N = i.val then (periodicSymTridiag N a b i j) ^ 2 else 0) =
         (b (prv i)) ^ 2 := by
-      rw [sum_erase_indicator_eq_of_unique (fun j : Fin N ↦ (j.1 + 1) % N = i.1)
+      rw [sum_erase_indicator_eq_of_unique (fun j : Fin N ↦ (j.val + 1) % N = i.val)
         (fun j ↦ (periodicSymTridiag N a b i j) ^ 2) i (prv i)
-        (fun h ↦ mod_succ_ne_self (by omega) i.2 (by have h' := hprv_succ i; rwa [h] at h'))
+        (fun h ↦ mod_succ_ne_self (by omega) i.isLt (by have h' := hprv_succ i; rwa [h] at h'))
         (fun j ↦ ⟨eq_prev_of_succ_mod_eq (by omega), fun h ↦ by rw [h]; exact hprv_succ i⟩)]
       have hp := periodicSymTridiag_apply_pred_mod hN a b (prv i)
-      rw [show (⟨((prv i).1 + 1) % N, Nat.mod_lt _ (by omega)⟩ : Fin N) = i from
+      rw [show (⟨((prv i).val + 1) % N, Nat.mod_lt _ (by omega)⟩ : Fin N) = i from
         Fin.ext (hprv_succ i)] at hp
       rw [hp]
     have h2 : (∑ j ∈ Finset.univ.erase i,
-        if (i.1 + 1) % N = j.1 then (periodicSymTridiag N a b i j) ^ 2 else 0) = (b i) ^ 2 := by
-      rw [sum_erase_indicator_eq_of_unique (fun j : Fin N ↦ (i.1 + 1) % N = j.1)
+        if (i.val + 1) % N = j.val then (periodicSymTridiag N a b i j) ^ 2 else 0) = (b i) ^ 2 := by
+      rw [sum_erase_indicator_eq_of_unique (fun j : Fin N ↦ (i.val + 1) % N = j.val)
         (fun j ↦ (periodicSymTridiag N a b i j) ^ 2) i (nxt i)
-        (fun h ↦ mod_succ_ne_self (by omega) i.2 (congrArg Fin.val h))
+        (fun h ↦ mod_succ_ne_self (by omega) i.isLt (congrArg Fin.val h))
         (fun j ↦ ⟨fun h ↦ Fin.ext h.symm, fun h ↦ by rw [h]⟩),
         periodicSymTridiag_apply_succ_mod hN a b i]
     rw [hsplit, h1, h2, add_assoc]
@@ -663,8 +670,8 @@ theorem trace_periodicSymTridiag_mul_self {N : ℕ} (hN : 3 ≤ N) (a b : Fin N 
 `sup'_i a_i ≤ λ_max(J) ≤ ρ_sp(J) ≤ sup'_i (|a_i| + |b_left i| + |b_right i|)`. -/
 theorem symTridiag_spectral_inclusion {N : ℕ} [NeZero N] (a : Fin N → ℝ) (b : Fin (N - 1) → ℝ) :
     let hJ := isHermitian_symTridiag N a b
-    let bLeft : Fin N → ℝ := fun i ↦ if h : 0 < i.1 then b ⟨i.1 - 1, by omega⟩ else 0
-    let bRight : Fin N → ℝ := fun i ↦ if h : i.1 + 1 < N then b ⟨i.1, by omega⟩ else 0
+    let bLeft : Fin N → ℝ := fun i ↦ if h : 0 < i.val then b ⟨i.val - 1, by omega⟩ else 0
+    let bRight : Fin N → ℝ := fun i ↦ if h : i.val + 1 < N then b ⟨i.val, by omega⟩ else 0
     Finset.univ.sup' Finset.univ_nonempty a ≤ hJ.maxEigenvalue ∧
       hJ.maxEigenvalue ≤ hJ.spectralRadius ∧
       hJ.spectralRadius ≤
@@ -675,14 +682,14 @@ theorem symTridiag_spectral_inclusion {N : ℕ} [NeZero N] (a : Fin N → ℝ) (
     hJ.maxEigenvalue_le_spectralRadius,
     hJ.spectralRadius_le_sup'_rowAbsSum.trans (Finset.sup'_le Finset.univ_nonempty _ fun i _ ↦ ?_)⟩
   rw [symTridiag_apply_self, sum_erase_eq_two_neighbors_of_symTridiag N abs abs_zero a b i]
-  have hL : (if h : 0 < i.1 then |b ⟨i.1 - 1, by omega⟩| else 0) =
-      |if h : 0 < i.1 then b ⟨i.1 - 1, by omega⟩ else 0| := by split_ifs <;> simp
-  have hR : (if h : i.1 + 1 < N then |b ⟨i.1, by omega⟩| else 0) =
-      |if h : i.1 + 1 < N then b ⟨i.1, by omega⟩ else 0| := by split_ifs <;> simp
+  have hL : (if h : 0 < i.val then |b ⟨i.val - 1, by omega⟩| else 0) =
+      |if h : 0 < i.val then b ⟨i.val - 1, by omega⟩ else 0| := by split_ifs <;> simp
+  have hR : (if h : i.val + 1 < N then |b ⟨i.val, by omega⟩| else 0) =
+      |if h : i.val + 1 < N then b ⟨i.val, by omega⟩ else 0| := by split_ifs <;> simp
   rw [hL, hR, ← add_assoc]
   exact Finset.le_sup' (fun k : Fin N ↦ |a k| +
-    |if h : 0 < k.1 then b ⟨k.1 - 1, by omega⟩ else 0| +
-    |if h : k.1 + 1 < N then b ⟨k.1, by omega⟩ else 0|) (Finset.mem_univ i)
+    |if h : 0 < k.val then b ⟨k.val - 1, by omega⟩ else 0| +
+    |if h : k.val + 1 < N then b ⟨k.val, by omega⟩ else 0|) (Finset.mem_univ i)
 
 private lemma sum_erase_indicator_le {N : ℕ} (i q : Fin N) {c : ℝ} (hc : 0 ≤ c) :
     (∑ j ∈ Finset.univ.erase i, if j = q then c else 0) ≤ c := by
@@ -699,29 +706,29 @@ private lemma sum_erase_indicator_le {N : ℕ} (i q : Fin N) {c : ℝ} (hc : 0 �
 `sup'_i a_i ≤ λ_max(J_per) ≤ ρ_sp(J_per) ≤ sup'_i (|a_i| + |b_{i - 1 mod N}| + |b_i|)`. -/
 theorem periodicSymTridiag_spectral_inclusion {N : ℕ} [NeZero N] (a b : Fin N → ℝ) :
     let hJ := isHermitian_periodicSymTridiag N a b
-    let prev : Fin N → Fin N := fun i ↦ ⟨(i.1 + N - 1) % N, Nat.mod_lt _ (NeZero.pos N)⟩
+    let prev : Fin N → Fin N := fun i ↦ ⟨(i.val + N - 1) % N, Nat.mod_lt _ (NeZero.pos N)⟩
     Finset.univ.sup' Finset.univ_nonempty a ≤ hJ.maxEigenvalue ∧
       hJ.maxEigenvalue ≤ hJ.spectralRadius ∧
       hJ.spectralRadius ≤
         Finset.univ.sup' Finset.univ_nonempty (fun i ↦ |a i| + |b (prev i)| + |b i|) := by
   dsimp only
   set hJ := isHermitian_periodicSymTridiag N a b
-  let prev : Fin N → Fin N := fun i ↦ ⟨(i.1 + N - 1) % N, Nat.mod_lt _ (NeZero.pos N)⟩
+  let prev : Fin N → Fin N := fun i ↦ ⟨(i.val + N - 1) % N, Nat.mod_lt _ (NeZero.pos N)⟩
   refine ⟨by simpa only [periodicSymTridiag_apply_self] using hJ.sup'_diag_le_maxEigenvalue,
     hJ.maxEigenvalue_le_spectralRadius,
     hJ.spectralRadius_le_sup'_rowAbsSum.trans (Finset.sup'_le Finset.univ_nonempty _ fun i _ ↦ ?_)⟩
   rw [periodicSymTridiag_apply_self]
   have hN : 1 ≤ N := NeZero.pos N
-  let q : Fin N := ⟨(i.1 + 1) % N, Nat.mod_lt _ hN⟩
+  let q : Fin N := ⟨(i.val + 1) % N, Nat.mod_lt _ hN⟩
   have hterm : ∀ j ∈ Finset.univ.erase i, |periodicSymTridiag N a b i j| ≤
       (if j = q then |b i| else 0) + (if j = prev i then |b (prev i)| else 0) := fun j hj ↦ by
     have hij : i ≠ j := (Finset.mem_erase.mp hj).1.symm
     rw [periodicSymTridiag_apply_eq, ite_eq_right_iff.mpr (fun h ↦ absurd h hij)]
     refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-    · by_cases h : (i.1 + 1) % N = j.1
+    · by_cases h : (i.val + 1) % N = j.val
       · simp [h, show j = q from Fin.ext h.symm]
       · simp [h, show j ≠ q from fun h' ↦ h (congrArg Fin.val h').symm]
-    · by_cases h : (j.1 + 1) % N = i.1
+    · by_cases h : (j.val + 1) % N = i.val
       · have hjp : j = prev i := eq_prev_of_succ_mod_eq hN h
         subst hjp; simp [h]
       · simp [h, show j ≠ prev i from fun h' ↦ h (by rw [h']; exact prev_succ_mod hN i)]
@@ -847,10 +854,10 @@ private lemma map_periodicSymTridiag_of_zero {N : ℕ} (hN : 3 ≤ N) (g : ℝ �
   ext i j; rw [of_apply]
   by_cases hij : i = j
   · subst hij; simp
-  · by_cases h1 : (i.1 + 1) % N = j.1
+  · by_cases h1 : (i.val + 1) % N = j.val
     · rw [periodicSymTridiag_apply_eq, periodicSymTridiag_apply_eq]
-      simp [hij, h1, mod_succ_succ_ne_self hN i.2 j.2 h1]
-    · by_cases h2 : (j.1 + 1) % N = i.1
+      simp [hij, h1, mod_succ_succ_ne_self hN i.isLt j.isLt h1]
+    · by_cases h2 : (j.val + 1) % N = i.val
       · rw [periodicSymTridiag_apply_eq, periodicSymTridiag_apply_eq]; simp [hij, h1, h2]
       · simp [periodicSymTridiag_eq_zero_of_not_adj _ _ hij h1 h2, hg0]
 
@@ -913,7 +920,7 @@ theorem abs_maxEigenvalue_symTridiag_sub_entryTruncateGe_le {N : ℕ} [NeZero N]
   refine abs_maxEigenvalue_sub_entryTruncateGe_le_three_mul hτ (isHermitian_symTridiag N a b)
     fun i ↦ ?_
   have hN : 1 ≤ N := NeZero.pos N
-  refine ⟨⟨i.1 - 1, by omega⟩, ⟨min (i.1 + 1) (N - 1), by omega⟩, fun j hij h1 h2 ↦
+  refine ⟨⟨i.val - 1, by omega⟩, ⟨min (i.val + 1) (N - 1), by omega⟩, fun j hij h1 h2 ↦
     symTridiag_eq_zero_of_dist_gt_one _ _ hij.symm
       (fun h ↦ h2 (Fin.ext (by dsimp; omega))) (fun h ↦ h1 (Fin.ext (by dsimp; omega)))⟩
 
@@ -926,7 +933,7 @@ theorem abs_maxEigenvalue_periodicSymTridiag_sub_entryTruncateGe_le {N : ℕ} [N
   refine abs_maxEigenvalue_sub_entryTruncateGe_le_three_mul hτ
     (isHermitian_periodicSymTridiag N a b) fun i ↦ ?_
   have hN : 1 ≤ N := NeZero.pos N
-  exact ⟨⟨(i.1 + 1) % N, Nat.mod_lt _ hN⟩, ⟨(i.1 + N - 1) % N, Nat.mod_lt _ hN⟩,
+  exact ⟨⟨(i.val + 1) % N, Nat.mod_lt _ hN⟩, ⟨(i.val + N - 1) % N, Nat.mod_lt _ hN⟩,
     fun j hij h1 h2 ↦ periodicSymTridiag_eq_zero_of_not_adj _ _ hij.symm
       (fun h ↦ h1 (Fin.ext h.symm)) (fun h ↦ h2 (eq_prev_of_succ_mod_eq hN h))⟩
 
@@ -1001,16 +1008,16 @@ theorem sq_eigenvalue_le_window_of_symTridiagMaxBlockSize_le {N d : ℕ} (hd : 1
     (a : Fin N → ℝ) (b : Fin (N - 1) → ℝ) (hblk : symTridiagMaxBlockSize N b ≤ d)
     {μ : ℝ} {v : Fin N → ℝ} (hv_ne : v ≠ 0) (hv_eig : symTridiag N a b *ᵥ v = μ • v) :
     ∃ i : ℕ, ∃ hi : i < N,
-      μ ^ 2 ≤ (∑ j : Fin (min d (N - i)), (a ⟨i + j.1, by omega⟩) ^ 2) +
-        2 * ∑ j : Fin (min (d - 1) (N - 1 - i)), (b ⟨i + j.1, by omega⟩) ^ 2 := by
+      μ ^ 2 ≤ (∑ j : Fin (min d (N - i)), (a ⟨i + j.val, by omega⟩) ^ 2) +
+        2 * ∑ j : Fin (min (d - 1) (N - 1 - i)), (b ⟨i + j.val, by omega⟩) ^ 2 := by
   classical
   obtain ⟨p, hp_ne⟩ := Function.ne_iff.mp hv_ne
-  have hex_left : ∃ m : ℕ, ∃ hm : m ≤ p.1, ∀ k : ℕ, m ≤ k → (hkp : k < p.1) →
-      b ⟨k, by omega⟩ ≠ 0 := ⟨p.1, le_rfl, fun k hk1 hk2 ↦ by omega⟩
+  have hex_left : ∃ m : ℕ, ∃ hm : m ≤ p.val, ∀ k : ℕ, m ≤ k → (hkp : k < p.val) →
+      b ⟨k, by omega⟩ ≠ 0 := ⟨p.val, le_rfl, fun k hk1 hk2 ↦ by omega⟩
   let l : ℕ := Nat.find hex_left
   have hl_spec := Nat.find_spec hex_left
-  have hl_le : l ≤ p.1 := hl_spec.1
-  have hl_nz : ∀ k : ℕ, l ≤ k → (hkp : k < p.1) → b ⟨k, by omega⟩ ≠ 0 := hl_spec.2
+  have hl_le : l ≤ p.val := hl_spec.1
+  have hl_nz : ∀ k : ℕ, l ≤ k → (hkp : k < p.val) → b ⟨k, by omega⟩ ≠ 0 := hl_spec.2
   have hl_bdry : (hl0 : 0 < l) → b ⟨l - 1, by omega⟩ = 0 := fun hl0 ↦ by
     by_contra hnz
     refine Nat.find_min hex_left (Nat.sub_lt hl0 Nat.one_pos) ⟨by omega, fun k hk1 hk2 ↦ ?_⟩
@@ -1018,11 +1025,11 @@ theorem sq_eigenvalue_le_window_of_symTridiagMaxBlockSize_le {N d : ℕ} (hd : 1
     · subst hkl; exact hnz
     · exact hl_nz k (by omega) hk2
   let S_right : Finset ℕ := (Finset.range N).filter fun m ↦
-    ∃ hm : m < N, p.1 ≤ m ∧ ∀ k : ℕ, p.1 ≤ k → (hkm : k < m) → b ⟨k, by omega⟩ ≠ 0
-  have hp_mem : p.1 ∈ S_right :=
-    Finset.mem_filter.mpr ⟨Finset.mem_range.mpr p.2, p.2, le_rfl, fun k hk1 hk2 ↦ by omega⟩
-  let r : ℕ := S_right.max' ⟨p.1, hp_mem⟩
-  obtain ⟨hr_lt, hr_ge, hr_nz⟩ := (Finset.mem_filter.mp (Finset.max'_mem S_right ⟨p.1, hp_mem⟩)).2
+    ∃ hm : m < N, p.val ≤ m ∧ ∀ k : ℕ, p.val ≤ k → (hkm : k < m) → b ⟨k, by omega⟩ ≠ 0
+  have hp_mem : p.val ∈ S_right :=
+    Finset.mem_filter.mpr ⟨Finset.mem_range.mpr p.isLt, p.isLt, le_rfl, fun k hk1 hk2 ↦ by omega⟩
+  let r : ℕ := S_right.max' ⟨p.val, hp_mem⟩
+  obtain ⟨hr_lt, hr_ge, hr_nz⟩ := (Finset.mem_filter.mp (Finset.max'_mem S_right ⟨p.val, hp_mem⟩)).2
   have hr_bdry : (hr1 : r + 1 < N) → b ⟨r, by omega⟩ = 0 := fun hr1 ↦ by
     by_contra hnz
     have hmem : r + 1 ∈ S_right := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hr1, hr1, by omega,
@@ -1036,60 +1043,60 @@ theorem sq_eigenvalue_le_window_of_symTridiagMaxBlockSize_le {N d : ℕ} (hd : 1
   have hm_le_d : m ≤ d := by
     refine le_trans ((le_symTridiagMaxBlockSize_iff (by omega) b).mpr ⟨l, by omega, fun k hk ↦ ?_⟩)
       hblk
-    by_cases hkp : l + k < p.1
+    by_cases hkp : l + k < p.val
     · exact hl_nz (l + k) (by omega) hkp
     · exact hr_nz (l + k) (by omega) (by omega)
-  let a' : Fin m → ℝ := fun j ↦ a ⟨l + j.1, by omega⟩
-  let b' : Fin (m - 1) → ℝ := fun j ↦ b ⟨l + j.1, by omega⟩
+  let a' : Fin m → ℝ := fun j ↦ a ⟨l + j.val, by omega⟩
+  let b' : Fin (m - 1) → ℝ := fun j ↦ b ⟨l + j.val, by omega⟩
   let B : Matrix (Fin m) (Fin m) ℝ := symTridiag m a' b'
-  let w : Fin m → ℝ := fun j ↦ v ⟨l + j.1, by omega⟩
+  let w : Fin m → ℝ := fun j ↦ v ⟨l + j.val, by omega⟩
   have hw_ne : w ≠ 0 := fun h0 ↦ hp_ne <| by
-    have hw_at := congrFun h0 ⟨p.1 - l, by omega⟩
+    have hw_at := congrFun h0 ⟨p.val - l, by omega⟩
     dsimp [w] at hw_at
-    rwa [show (⟨l + (p.1 - l), by omega⟩ : Fin N) = p from Fin.ext (by dsimp; omega)] at hw_at
+    rwa [show (⟨l + (p.val - l), by omega⟩ : Fin N) = p from Fin.ext (by dsimp; omega)] at hw_at
   have hw_dot_pos : 0 < w ⬝ᵥ w :=
     lt_of_le_of_ne (Finset.sum_nonneg fun j _ ↦ mul_self_nonneg (w j))
       fun h ↦ hw_ne (dotProduct_self_eq_zero.mp h.symm)
   have hB_eig : B *ᵥ w = μ • w := by
     ext j
-    have hj_bound : j.1 < r - l + 1 := j.2
-    let iN : Fin N := ⟨l + j.1, by omega⟩
-    have hiN_val : iN.1 = l + j.1 := rfl
+    have hj_bound : j.val < r - l + 1 := j.isLt
+    let iN : Fin N := ⟨l + j.val, by omega⟩
+    have hiN_val : iN.val = l + j.val := rfl
     have hJ_at := congrFun hv_eig iN
     simp only [Pi.smul_apply, smul_eq_mul, mulVec, dotProduct] at hJ_at ⊢
-    have hB_entry : ∀ j' : Fin m, B j j' = symTridiag N a b iN ⟨l + j'.1, by omega⟩ := fun j' ↦ by
-      change symTridiag m a' b' j j' = symTridiag N a b iN ⟨l + j'.1, by omega⟩
+    have hB_entry : ∀ j' : Fin m, B j j' = symTridiag N a b iN ⟨l + j'.val, by omega⟩ := fun j' ↦ by
+      change symTridiag m a' b' j j' = symTridiag N a b iN ⟨l + j'.val, by omega⟩
       rw [symTridiag_apply_eq, symTridiag_apply_eq]
       by_cases hjj' : j = j'
       · subst hjj'; simp [iN, a']
-      · have hval : j.1 ≠ j'.1 := fun h ↦ hjj' (Fin.ext h)
-        have hN_ne : iN ≠ ⟨l + j'.1, by omega⟩ := fun h ↦
+      · have hval : j.val ≠ j'.val := fun h ↦ hjj' (Fin.ext h)
+        have hN_ne : iN ≠ ⟨l + j'.val, by omega⟩ := fun h ↦
           hval (by have h' := congrArg Fin.val h; dsimp [iN] at h'; omega)
         rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hjj'),
           ite_eq_right_iff.mpr (fun h ↦ absurd h hN_ne)]
-        by_cases h1 : j.1 + 1 = j'.1
-        · simp only [h1, hiN_val, show l + j.1 + 1 = l + j'.1 by omega, ↓reduceDIte, b']
-        · by_cases h2 : j'.1 + 1 = j.1
-          · simp only [h1, h2, hiN_val, show l + j.1 + 1 ≠ l + j'.1 by omega,
-              show l + j'.1 + 1 = l + j.1 by omega, ↓reduceDIte, b']
-          · simp only [h1, h2, hiN_val, show l + j.1 + 1 ≠ l + j'.1 by omega,
-              show l + j'.1 + 1 ≠ l + j.1 by omega, ↓reduceDIte]
+        by_cases h1 : j.val + 1 = j'.val
+        · simp only [h1, hiN_val, show l + j.val + 1 = l + j'.val by omega, ↓reduceDIte, b']
+        · by_cases h2 : j'.val + 1 = j.val
+          · simp only [h1, h2, hiN_val, show l + j.val + 1 ≠ l + j'.val by omega,
+              show l + j'.val + 1 = l + j.val by omega, ↓reduceDIte, b']
+          · simp only [h1, h2, hiN_val, show l + j.val + 1 ≠ l + j'.val by omega,
+              show l + j'.val + 1 ≠ l + j.val by omega, ↓reduceDIte]
     have hsplit : (∑ q : Fin N, symTridiag N a b iN q * v q) =
-        ∑ q ∈ Finset.univ.filter (fun q : Fin N ↦ l ≤ q.1 ∧ q.1 ≤ r),
+        ∑ q ∈ Finset.univ.filter (fun q : Fin N ↦ l ≤ q.val ∧ q.val ≤ r),
           symTridiag N a b iN q * v q := by
       refine (Finset.sum_filter_of_ne fun q _ hq_nz ↦ ?_).symm
       by_contra hnot; push Not at hnot
       have hzero : symTridiag N a b iN q = 0 := by
-        by_cases hql : q.1 < l
-        · by_cases h2 : q.1 + 1 = iN.1
+        by_cases hql : q.val < l
+        · by_cases h2 : q.val + 1 = iN.val
           · have hpred := symTridiag_pred a b ⟨l - 1, by omega⟩
             rw [show (⟨l - 1 + 1, by omega⟩ : Fin N) = iN from Fin.ext (by dsimp; omega),
               show (⟨l - 1, by omega⟩ : Fin N) = q from Fin.ext (by dsimp; omega)] at hpred
             exact hpred.trans (hl_bdry (by omega))
           · exact symTridiag_eq_zero_of_dist_gt_one _ _
               (fun h ↦ by have := congrArg Fin.val h; omega) (by omega) h2
-        · have hqr : r < q.1 := hnot (by omega)
-          by_cases h1 : iN.1 + 1 = q.1
+        · have hqr : r < q.val := hnot (by omega)
+          by_cases h1 : iN.val + 1 = q.val
           · have hsucc := symTridiag_succ a b ⟨r, by omega⟩
             rw [show (⟨r, by omega⟩ : Fin N) = iN from Fin.ext (by dsimp; omega),
               show (⟨r + 1, by omega⟩ : Fin N) = q from Fin.ext (by dsimp; omega)] at hsucc
@@ -1097,17 +1104,17 @@ theorem sq_eigenvalue_le_window_of_symTridiagMaxBlockSize_le {N d : ℕ} (hd : 1
           · exact symTridiag_eq_zero_of_dist_gt_one _ _
               (fun h ↦ by have := congrArg Fin.val h; omega) h1 (by omega)
       exact hq_nz (by rw [hzero, zero_mul])
-    have hreindex : (∑ q ∈ Finset.univ.filter (fun q : Fin N ↦ l ≤ q.1 ∧ q.1 ≤ r),
+    have hreindex : (∑ q ∈ Finset.univ.filter (fun q : Fin N ↦ l ≤ q.val ∧ q.val ≤ r),
         symTridiag N a b iN q * v q) = ∑ j' : Fin m, B j j' * w j' := by
-      refine Finset.sum_nbij' (fun q ↦ ⟨min (q.1 - l) (m - 1), by omega⟩)
-        (fun j' ↦ ⟨l + j'.1, by have := j'.2; omega⟩) (fun _ _ ↦ Finset.mem_univ _)
+      refine Finset.sum_nbij' (fun q ↦ ⟨min (q.val - l) (m - 1), by omega⟩)
+        (fun j' ↦ ⟨l + j'.val, by have := j'.isLt; omega⟩) (fun _ _ ↦ Finset.mem_univ _)
         (fun j' _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-          by dsimp; omega, by have := j'.2; dsimp; omega⟩)
+          by dsimp; omega, by have := j'.isLt; dsimp; omega⟩)
         (fun q hq ↦ by obtain ⟨_, _⟩ := (Finset.mem_filter.mp hq).2; apply Fin.ext; dsimp; omega)
-        (fun j' _ ↦ by have := j'.2; apply Fin.ext; dsimp; omega) fun q hq ↦ ?_
+        (fun j' _ ↦ by have := j'.isLt; apply Fin.ext; dsimp; omega) fun q hq ↦ ?_
       obtain ⟨hql, hqr⟩ := (Finset.mem_filter.mp hq).2
-      rw [hB_entry ⟨min (q.1 - l) (m - 1), by omega⟩]; dsimp [w]
-      rw [show (⟨l + min (q.1 - l) (m - 1), by omega⟩ : Fin N) = q from Fin.ext (by dsimp; omega)]
+      rw [hB_entry ⟨min (q.val - l) (m - 1), by omega⟩]; dsimp [w]
+      rw [show (⟨l + min (q.val - l) (m - 1), by omega⟩ : Fin N) = q from Fin.ext (by dsimp; omega)]
     rw [← hreindex, ← hsplit]; exact hJ_at
   have hcs : μ ^ 2 * (w ⬝ᵥ w) ≤ (∑ j : Fin m, ∑ j' : Fin m, (B j j') ^ 2) * (w ⬝ᵥ w) := by
     calc μ ^ 2 * (w ⬝ᵥ w)
@@ -1124,16 +1131,16 @@ theorem sq_eigenvalue_le_window_of_symTridiagMaxBlockSize_le {N d : ℕ} (hd : 1
     have h1 := le_of_mul_le_mul_right hcs hw_dot_pos
     rwa [← (isSymm_symTridiag m a' b').trace_mul_self_eq_sum_sq, trace_symTridiag_mul_self] at h1
   have ha_sum : (∑ j : Fin m, (a' j) ^ 2) ≤
-      ∑ j : Fin (min d (N - l)), (a ⟨l + j.1, by omega⟩) ^ 2 := by
+      ∑ j : Fin (min d (N - l)), (a ⟨l + j.val, by omega⟩) ^ 2 := by
     have hmap := Finset.sum_map Finset.univ (Fin.castLEEmb (le_min hm_le_d (by omega)))
-      (fun j : Fin (min d (N - l)) ↦ (a ⟨l + j.1, by omega⟩) ^ 2)
+      (fun j : Fin (min d (N - l)) ↦ (a ⟨l + j.val, by omega⟩) ^ 2)
     simp only [Fin.castLEEmb_apply, Fin.val_castLE] at hmap; rw [← hmap]
     exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun _ _ _ ↦ sq_nonneg _
   have hm1_min : m - 1 ≤ min (d - 1) (N - 1 - l) := le_min (by omega) (by omega)
   have hb_sum : (∑ j : Fin (m - 1), (b' j) ^ 2) ≤
-      ∑ j : Fin (min (d - 1) (N - 1 - l)), (b ⟨l + j.1, by omega⟩) ^ 2 := by
+      ∑ j : Fin (min (d - 1) (N - 1 - l)), (b ⟨l + j.val, by omega⟩) ^ 2 := by
     have hmap := Finset.sum_map Finset.univ (Fin.castLEEmb hm1_min)
-      (fun j : Fin (min (d - 1) (N - 1 - l)) ↦ (b ⟨l + j.1, by omega⟩) ^ 2)
+      (fun j : Fin (min (d - 1) (N - 1 - l)) ↦ (b ⟨l + j.val, by omega⟩) ^ 2)
     simp only [Fin.castLEEmb_apply, Fin.val_castLE] at hmap; rw [← hmap]
     exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun _ _ _ ↦ sq_nonneg _
   exact ⟨l, by omega,
@@ -1156,8 +1163,8 @@ theorem sq_maxEigenvalue_symTridiag_le_window_of_maxBlockSize_le {N d : ℕ} [Ne
     (a : Fin N → ℝ) (b : Fin (N - 1) → ℝ) (hblk : symTridiagMaxBlockSize N b ≤ d) :
     ∃ i : ℕ, ∃ hi : i < N,
       (isHermitian_symTridiag N a b).maxEigenvalue ^ 2 ≤
-        (∑ j : Fin (min d (N - i)), (a ⟨i + j.1, by omega⟩) ^ 2) +
-          2 * ∑ j : Fin (min (d - 1) (N - 1 - i)), (b ⟨i + j.1, by omega⟩) ^ 2 := by
+        (∑ j : Fin (min d (N - i)), (a ⟨i + j.val, by omega⟩) ^ 2) +
+          2 * ∑ j : Fin (min (d - 1) (N - 1 - i)), (b ⟨i + j.val, by omega⟩) ^ 2 := by
   obtain ⟨v, hv_ne, hv_eig⟩ := exists_unit_eigenvector_of_eigenvalues₀ (symTridiag N a b)
     (isHermitian_symTridiag N a b) ⟨0, Fintype.card_pos⟩
   rw [← IsHermitian.maxEigenvalue_def] at hv_eig
@@ -1171,14 +1178,14 @@ theorem sq_maxEigenvalue_symTridiag_le_cyclic_window_of_maxBlockSize_le {N d : �
     (hblk : symTridiagMaxBlockSize N b ≤ d) :
     ∃ i : Fin N,
       (isHermitian_symTridiag N a b).maxEigenvalue ^ 2 ≤
-        ∑ j ∈ Finset.range d, ((a ⟨(i.1 + j) % N, Nat.mod_lt _ (NeZero.pos N)⟩) ^ 2 +
-          2 * (if h : (i.1 + j) % N + 1 < N then
-            (b ⟨(i.1 + j) % N, by omega⟩) ^ 2 else 0)) := by
+        ∑ j ∈ Finset.range d, ((a ⟨(i.val + j) % N, Nat.mod_lt _ (NeZero.pos N)⟩) ^ 2 +
+          2 * (if h : (i.val + j) % N + 1 < N then
+            (b ⟨(i.val + j) % N, by omega⟩) ^ 2 else 0)) := by
   obtain ⟨i, hi_lt, hwin⟩ := sq_maxEigenvalue_symTridiag_le_window_of_maxBlockSize_le hd a b hblk
   refine ⟨⟨i, hi_lt⟩, hwin.trans ?_⟩
   dsimp only; rw [Finset.sum_add_distrib]
   refine add_le_add ?_ ?_
-  · rw [show (∑ j : Fin (min d (N - i)), (a ⟨i + j.1, by omega⟩) ^ 2) =
+  · rw [show (∑ j : Fin (min d (N - i)), (a ⟨i + j.val, by omega⟩) ^ 2) =
         ∑ j ∈ Finset.range (min d (N - i)),
           (a ⟨(i + j) % N, Nat.mod_lt _ (NeZero.pos N)⟩) ^ 2 by
       rw [← Fin.sum_univ_eq_sum_range]
@@ -1186,13 +1193,13 @@ theorem sq_maxEigenvalue_symTridiag_le_cyclic_window_of_maxBlockSize_le {N d : �
         congrArg (· ^ 2) (congrArg a (Fin.ext (Nat.mod_eq_of_lt (by omega)).symm))]
     exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono (min_le_left _ _))
       fun _ _ _ ↦ sq_nonneg _
-  · have hmap : 2 * (∑ j : Fin (min (d - 1) (N - 1 - i)), (b ⟨i + j.1, by omega⟩) ^ 2) =
+  · have hmap : 2 * (∑ j : Fin (min (d - 1) (N - 1 - i)), (b ⟨i + j.val, by omega⟩) ^ 2) =
         ∑ j ∈ Finset.range (min (d - 1) (N - 1 - i)),
           2 * (if h : (i + j) % N + 1 < N then (b ⟨(i + j) % N, by omega⟩) ^ 2 else 0) := by
       rw [Finset.mul_sum, ← Fin.sum_univ_eq_sum_range]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have hmod : (i + j.1) % N = i + j.1 := Nat.mod_eq_of_lt (by omega)
-      have hlt1 : (i + j.1) % N + 1 < N := by rw [hmod]; omega
+      have hmod : (i + j.val) % N = i + j.val := Nat.mod_eq_of_lt (by omega)
+      have hlt1 : (i + j.val) % N + 1 < N := by rw [hmod]; omega
       simp only [hlt1, ↓reduceDIte]
       exact congrArg (2 * · ^ 2) (congrArg b (Fin.ext hmod.symm))
     rw [hmap]
@@ -1206,8 +1213,8 @@ theorem sq_spectralRadius_symTridiag_le_window_of_maxBlockSize_le {N d : ℕ} [N
     (hblk : symTridiagMaxBlockSize N b ≤ d) :
     ∃ i : ℕ, ∃ hi : i < N,
       (isHermitian_symTridiag N a b).spectralRadius ^ 2 ≤
-        (∑ j : Fin (min d (N - i)), (a ⟨i + j.1, by omega⟩) ^ 2) +
-          2 * ∑ j : Fin (min (d - 1) (N - 1 - i)), (b ⟨i + j.1, by omega⟩) ^ 2 := by
+        (∑ j : Fin (min d (N - i)), (a ⟨i + j.val, by omega⟩) ^ 2) +
+          2 * ∑ j : Fin (min (d - 1) (N - 1 - i)), (b ⟨i + j.val, by omega⟩) ^ 2 := by
   set hJ := isHermitian_symTridiag N a b
   have hex : ∃ k : Fin (Fintype.card (Fin N)), hJ.spectralRadius ^ 2 = (hJ.eigenvalues₀ k) ^ 2 := by
     rw [IsHermitian.spectralRadius_def, IsHermitian.maxEigenvalue_def,
@@ -1234,10 +1241,10 @@ def cyclicShiftPerm (N : ℕ) [NeZero N] (s : Fin N) : Equiv.Perm (Fin N) :=
   Equiv.addLeft s
 
 @[simp, grind =] theorem cyclicShiftPerm_apply {N : ℕ} [NeZero N] (s j : Fin N) :
-    (cyclicShiftPerm N s j).1 = (s.1 + j.1) % N := by simp [cyclicShiftPerm, Fin.val_add]
+    (cyclicShiftPerm N s j).val = (s.val + j.val) % N := by simp [cyclicShiftPerm, Fin.val_add]
 
 @[simp, grind =] theorem cyclicShiftPerm_symm_apply {N : ℕ} [NeZero N] (s j : Fin N) :
-    ((cyclicShiftPerm N s).symm j).1 = (j.1 + (N - s.1)) % N := by
+    ((cyclicShiftPerm N s).symm j).val = (j.val + (N - s.val)) % N := by
   simp only [cyclicShiftPerm, Equiv.addLeft_symm, Equiv.coe_addLeft]
   rw [Fin.val_add, Fin.val_neg', Nat.mod_add_mod, add_comm]
 
@@ -1247,57 +1254,58 @@ cyclic shift `j ↦ (k + 1 + j) mod N` produces the non-periodic symmetric tridi
 theorem periodicSymTridiag_submatrix_cyclicShift_eq_symTridiag {N : ℕ} (hN : 3 ≤ N)
     (a b : Fin N → ℝ) {k : Fin N} (hb : b k = 0) :
     let _ : NeZero N := ⟨by omega⟩
-    let σ := cyclicShiftPerm N ⟨(k.1 + 1) % N, Nat.mod_lt _ (by omega)⟩
+    let σ := cyclicShiftPerm N ⟨(k.val + 1) % N, Nat.mod_lt _ (by omega)⟩
     (periodicSymTridiag N a b).submatrix σ σ =
-      symTridiag N (fun j ↦ a (σ j)) (fun j ↦ b (σ ⟨j.1, by omega⟩)) := by
+      symTridiag N (fun j ↦ a (σ j)) (fun j ↦ b (σ ⟨j.val, by omega⟩)) := by
   let _ : NeZero N := ⟨by omega⟩
-  set σ : Equiv.Perm (Fin N) := cyclicShiftPerm N ⟨(k.1 + 1) % N, Nat.mod_lt _ (by omega)⟩
-  have hσ_val : ∀ j : Fin N, (σ j).1 = (k.1 + 1 + j.1) % N := fun j ↦ by
+  set σ : Equiv.Perm (Fin N) := cyclicShiftPerm N ⟨(k.val + 1) % N, Nat.mod_lt _ (by omega)⟩
+  have hσ_val : ∀ j : Fin N, (σ j).val = (k.val + 1 + j.val) % N := fun j ↦ by
     rw [cyclicShiftPerm_apply]; dsimp; rw [Nat.mod_add_mod]
-  have hσ_succ : ∀ j : Fin N, ((σ j).1 + 1) % N =
-      (σ ⟨(j.1 + 1) % N, Nat.mod_lt _ (by omega)⟩).1 := fun j ↦ by
+  have hσ_succ : ∀ j : Fin N, ((σ j).val + 1) % N =
+      (σ ⟨(j.val + 1) % N, Nat.mod_lt _ (by omega)⟩).val := fun j ↦ by
     rw [hσ_val, hσ_val]; dsimp; rw [Nat.mod_add_mod, Nat.add_mod_mod, add_assoc]
   ext i j; rw [submatrix_apply]
   by_cases hij : i = j
   · subst hij; simp
   · have hσ_ne : σ i ≠ σ j := fun h ↦ hij (σ.injective h)
-    by_cases h1 : i.1 + 1 = j.1
-    · have hσj : σ j = ⟨((σ i).1 + 1) % N, Nat.mod_lt _ (by omega)⟩ :=
-        Fin.ext (by dsimp; rw [hσ_succ, show (⟨(i.1 + 1) % N, Nat.mod_lt _ (by omega)⟩ : Fin N) = j
+    by_cases h1 : i.val + 1 = j.val
+    · have hσj : σ j = ⟨((σ i).val + 1) % N, Nat.mod_lt _ (by omega)⟩ :=
+        Fin.ext (by dsimp; rw [hσ_succ, show (⟨(i.val +
+            1) % N, Nat.mod_lt _ (by omega)⟩ : Fin N) = j
           from Fin.ext (Nat.mod_eq_of_lt (by omega) |>.trans h1)])
       have hsym := symTridiag_succ (fun m ↦ a (σ m))
-        (fun m : Fin (N - 1) ↦ b (σ ⟨m.1, by omega⟩)) ⟨i.1, by omega⟩
-      rw [show (⟨i.1, by omega⟩ : Fin N) = i from rfl,
-        show (⟨i.1 + 1, by omega⟩ : Fin N) = j from Fin.ext h1] at hsym
+        (fun m : Fin (N - 1) ↦ b (σ ⟨m.val, by omega⟩)) ⟨i.val, by omega⟩
+      rw [show (⟨i.val, by omega⟩ : Fin N) = i from rfl,
+        show (⟨i.val + 1, by omega⟩ : Fin N) = j from Fin.ext h1] at hsym
       rw [hσj, periodicSymTridiag_apply_succ_mod hN, hsym]
-    · by_cases h2 : j.1 + 1 = i.1
-      · have hσi : σ i = ⟨((σ j).1 + 1) % N, Nat.mod_lt _ (by omega)⟩ :=
-          Fin.ext (by dsimp; rw [hσ_succ, show (⟨(j.1 + 1) % N, Nat.mod_lt _ (by omega)⟩ : Fin N)
+    · by_cases h2 : j.val + 1 = i.val
+      · have hσi : σ i = ⟨((σ j).val + 1) % N, Nat.mod_lt _ (by omega)⟩ :=
+          Fin.ext (by dsimp; rw [hσ_succ, show (⟨(j.val + 1) % N, Nat.mod_lt _ (by omega)⟩ : Fin N)
             = i from Fin.ext (Nat.mod_eq_of_lt (by omega) |>.trans h2)])
         have hsym := symTridiag_pred (fun m ↦ a (σ m))
-          (fun m : Fin (N - 1) ↦ b (σ ⟨m.1, by omega⟩)) ⟨j.1, by omega⟩
-        rw [show (⟨j.1 + 1, by omega⟩ : Fin N) = i from Fin.ext h2,
-          show (⟨j.1, by omega⟩ : Fin N) = j from rfl] at hsym
+          (fun m : Fin (N - 1) ↦ b (σ ⟨m.val, by omega⟩)) ⟨j.val, by omega⟩
+        rw [show (⟨j.val + 1, by omega⟩ : Fin N) = i from Fin.ext h2,
+          show (⟨j.val, by omega⟩ : Fin N) = j from rfl] at hsym
         rw [hσi, periodicSymTridiag_apply_pred_mod hN, hsym]
       · rw [symTridiag_eq_zero_of_dist_gt_one _ _ hij h1 h2,
           periodicSymTridiag_apply_eq, ite_eq_right_iff.mpr (fun h ↦ absurd h hσ_ne)]
-        have hwrap : ∀ u v : Fin N, u.1 + 1 ≠ v.1 → ((σ u).1 + 1) % N = (σ v).1 →
+        have hwrap : ∀ u v : Fin N, u.val + 1 ≠ v.val → ((σ u).val + 1) % N = (σ v).val →
             σ u = k := fun u v huv hmod ↦ by
-          have hv_eq : v = ⟨(u.1 + 1) % N, Nat.mod_lt _ (by omega)⟩ :=
+          have hv_eq : v = ⟨(u.val + 1) % N, Nat.mod_lt _ (by omega)⟩ :=
             σ.injective (Fin.ext (by rw [← hmod, hσ_succ]))
-          have hu_last : u.1 = N - 1 := by
-            by_cases hlt : u.1 + 1 < N
+          have hu_last : u.val = N - 1 := by
+            by_cases hlt : u.val + 1 < N
             · exfalso; apply huv
               have hval := congrArg Fin.val hv_eq; dsimp at hval
               rw [Nat.mod_eq_of_lt hlt] at hval; exact hval.symm
             · omega
-          exact Fin.ext (by rw [hσ_val, hu_last, show k.1 + 1 + (N - 1) = k.1 + N by omega,
-            Nat.add_mod_right, Nat.mod_eq_of_lt k.2])
-        have ht1 : (if ((σ i).1 + 1) % N = (σ j).1 then b (σ i) else 0) = 0 := by
+          exact Fin.ext (by rw [hσ_val, hu_last, show k.val + 1 + (N - 1) = k.val + N by omega,
+            Nat.add_mod_right, Nat.mod_eq_of_lt k.isLt])
+        have ht1 : (if ((σ i).val + 1) % N = (σ j).val then b (σ i) else 0) = 0 := by
           split_ifs with c1
           · rw [hwrap i j h1 c1, hb]
           · rfl
-        have ht2 : (if ((σ j).1 + 1) % N = (σ i).1 then b (σ j) else 0) = 0 := by
+        have ht2 : (if ((σ j).val + 1) % N = (σ i).val then b (σ j) else 0) = 0 := by
           split_ifs with c2
           · rw [hwrap j i h2 c2, hb]
           · rfl
@@ -1307,13 +1315,13 @@ theorem periodicSymTridiag_submatrix_cyclicShift_eq_symTridiag {N : ℕ} (hN : 3
 `periodicSymTridiag N a b` equals `symTridiag N a (fun i ↦ b ⟨i.1, _⟩)`. -/
 theorem periodicSymTridiag_eq_symTridiag_of_last_eq_zero {N : ℕ} (hN : 3 ≤ N)
     (a b : Fin N → ℝ) (hlast : b ⟨N - 1, by omega⟩ = 0) :
-    periodicSymTridiag N a b = symTridiag N a (fun i ↦ b ⟨i.1, by omega⟩) := by
+    periodicSymTridiag N a b = symTridiag N a (fun i ↦ b ⟨i.val, by omega⟩) := by
   let _ : NeZero N := ⟨by omega⟩
   have hsub := periodicSymTridiag_submatrix_cyclicShift_eq_symTridiag hN a b hlast
   dsimp only at hsub
   have hid : cyclicShiftPerm N ⟨(N - 1 + 1) % N, Nat.mod_lt _ (by omega)⟩ = Equiv.refl _ := by
     ext j; rw [cyclicShiftPerm_apply]; dsimp
-    rw [show N - 1 + 1 = N by omega, Nat.mod_self, zero_add, Nat.mod_eq_of_lt j.2]
+    rw [show N - 1 + 1 = N by omega, Nat.mod_self, zero_add, Nat.mod_eq_of_lt j.isLt]
   simpa [hid] using hsub
 
 /-- **Cyclic shift orthogonal similarity** for `periodicSymTridiag`: for `N ≥ 3` and `k : Fin N`
@@ -1322,13 +1330,13 @@ permutation matrix `P = Equiv.Perm.permMatrix ℝ σ⁻¹`. -/
 theorem periodicSymTridiag_eq_permMatrix_mul_symTridiag_mul_transpose {N : ℕ} (hN : 3 ≤ N)
     (a b : Fin N → ℝ) {k : Fin N} (hb : b k = 0) :
     let _ : NeZero N := ⟨by omega⟩
-    let σ : Equiv.Perm (Fin N) := cyclicShiftPerm N ⟨(k.1 + 1) % N, Nat.mod_lt _ (by omega)⟩
+    let σ : Equiv.Perm (Fin N) := cyclicShiftPerm N ⟨(k.val + 1) % N, Nat.mod_lt _ (by omega)⟩
     let P : Matrix (Fin N) (Fin N) ℝ := Equiv.Perm.permMatrix ℝ σ⁻¹
     P ∈ Matrix.orthogonalGroup (Fin N) ℝ ∧
       periodicSymTridiag N a b =
-        P * symTridiag N (fun j ↦ a (σ j)) (fun j ↦ b (σ ⟨j.1, by omega⟩)) * Pᵀ := by
+        P * symTridiag N (fun j ↦ a (σ j)) (fun j ↦ b (σ ⟨j.val, by omega⟩)) * Pᵀ := by
   let _ : NeZero N := ⟨by omega⟩
-  set σ : Equiv.Perm (Fin N) := cyclicShiftPerm N ⟨(k.1 + 1) % N, Nat.mod_lt _ (by omega)⟩
+  set σ : Equiv.Perm (Fin N) := cyclicShiftPerm N ⟨(k.val + 1) % N, Nat.mod_lt _ (by omega)⟩
   set P : Matrix (Fin N) (Fin N) ℝ := Equiv.Perm.permMatrix ℝ σ⁻¹
   have hP_orth : P ∈ Matrix.orthogonalGroup (Fin N) ℝ := Matrix.permMatrix_mem_orthogonalGroup ℝ σ⁻¹
   have hP_mul : P * Pᵀ = 1 := (Matrix.mem_orthogonalGroup_iff _ _).mp hP_orth
@@ -1345,7 +1353,7 @@ theorem periodicSymTridiag_eq_permMatrix_mul_symTridiag_mul_transpose {N : ℕ} 
       = (P * Pᵀ) * periodicSymTridiag N a b * (P * Pᵀ) := by
           rw [hP_mul, Matrix.one_mul, Matrix.mul_one]
     _ = P * (Pᵀ * periodicSymTridiag N a b * P) * Pᵀ := by simp only [Matrix.mul_assoc]
-    _ = P * symTridiag N (fun j ↦ a (σ j)) (fun j ↦ b (σ ⟨j.1, by omega⟩)) * Pᵀ := by
+    _ = P * symTridiag N (fun j ↦ a (σ j)) (fun j ↦ b (σ ⟨j.val, by omega⟩)) * Pᵀ := by
           rw [hconj, periodicSymTridiag_submatrix_cyclicShift_eq_symTridiag hN a b hb]
 
 /-- **Isospectrality under cyclic shift**: when `N ≥ 3` and `b k = 0`, `periodicSymTridiag N a b`
@@ -1353,24 +1361,24 @@ and its cyclic-shifted `symTridiag N a' b'` have identical sorted eigenvalues `e
 theorem eigenvalues₀_periodicSymTridiag_eq_symTridiag_of_entry_eq_zero {N : ℕ} (hN : 3 ≤ N)
     (a b : Fin N → ℝ) {k : Fin N} (hb : b k = 0) :
     let _ : NeZero N := ⟨by omega⟩
-    let σ : Equiv.Perm (Fin N) := cyclicShiftPerm N ⟨(k.1 + 1) % N, Nat.mod_lt _ (by omega)⟩
+    let σ : Equiv.Perm (Fin N) := cyclicShiftPerm N ⟨(k.val + 1) % N, Nat.mod_lt _ (by omega)⟩
     (isHermitian_periodicSymTridiag N a b).eigenvalues₀ =
       (isHermitian_symTridiag N (fun j ↦ a (σ j))
-        (fun j ↦ b (σ ⟨j.1, by omega⟩))).eigenvalues₀ := by
+        (fun j ↦ b (σ ⟨j.val, by omega⟩))).eigenvalues₀ := by
   let _ : NeZero N := ⟨by omega⟩
-  set σ : Equiv.Perm (Fin N) := cyclicShiftPerm N ⟨(k.1 + 1) % N, Nat.mod_lt _ (by omega)⟩
+  set σ : Equiv.Perm (Fin N) := cyclicShiftPerm N ⟨(k.val + 1) % N, Nat.mod_lt _ (by omega)⟩
   obtain ⟨hP, hP_eq⟩ := periodicSymTridiag_eq_permMatrix_mul_symTridiag_mul_transpose hN a b hb
   set P : Matrix (Fin N) (Fin N) ℝ := Equiv.Perm.permMatrix ℝ σ⁻¹
   have hPT_conj : Pᵀᴴ * Pᵀ = 1 := by
     rw [conjTranspose_eq_transpose_of_trivial, transpose_transpose]
     exact (Matrix.mem_orthogonalGroup_iff _ _).mp hP
   have hT_eq : periodicSymTridiag N a b =
-      Pᵀᴴ * symTridiag N (fun j ↦ a (σ j)) (fun j ↦ b (σ ⟨j.1, by omega⟩)) * Pᵀ := by
+      Pᵀᴴ * symTridiag N (fun j ↦ a (σ j)) (fun j ↦ b (σ ⟨j.val, by omega⟩)) * Pᵀ := by
     rw [conjTranspose_eq_transpose_of_trivial, transpose_transpose]; exact hP_eq
   ext idx
   rw [← (isHermitian_periodicSymTridiag N a b).eigenvaluesInc_rev_eq_eigenvalues₀,
     ← (isHermitian_symTridiag N (fun j ↦ a (σ j))
-      (fun j ↦ b (σ ⟨j.1, by omega⟩))).eigenvaluesInc_rev_eq_eigenvalues₀,
+      (fun j ↦ b (σ ⟨j.val, by omega⟩))).eigenvaluesInc_rev_eq_eigenvalues₀,
     IsHermitian.eigenvaluesInc_congr hT_eq (isHermitian_periodicSymTridiag N a b)
       (isHermitian_conjTranspose_mul_mul Pᵀ (isHermitian_symTridiag N _ _))]
   exact (isHermitian_symTridiag N _ _).eigenvaluesInc_conjTranspose_mul_mul_of_unitary hPT_conj _
@@ -1380,10 +1388,10 @@ share the exact same top eigenvalue `maxEigenvalue`. -/
 theorem maxEigenvalue_periodicSymTridiag_eq_symTridiag_of_entry_eq_zero {N : ℕ} (hN : 3 ≤ N)
     (a b : Fin N → ℝ) {k : Fin N} (hb : b k = 0) :
     let _ : NeZero N := ⟨by omega⟩
-    let σ : Equiv.Perm (Fin N) := cyclicShiftPerm N ⟨(k.1 + 1) % N, Nat.mod_lt _ (by omega)⟩
+    let σ : Equiv.Perm (Fin N) := cyclicShiftPerm N ⟨(k.val + 1) % N, Nat.mod_lt _ (by omega)⟩
     (isHermitian_periodicSymTridiag N a b).maxEigenvalue =
       (isHermitian_symTridiag N (fun j ↦ a (σ j))
-        (fun j ↦ b (σ ⟨j.1, by omega⟩))).maxEigenvalue := by
+        (fun j ↦ b (σ ⟨j.val, by omega⟩))).maxEigenvalue := by
   let _ : NeZero N := ⟨by omega⟩
   dsimp only; rw [IsHermitian.maxEigenvalue_def, IsHermitian.maxEigenvalue_def]
   exact congrFun (eigenvalues₀_periodicSymTridiag_eq_symTridiag_of_entry_eq_zero hN a b hb) _

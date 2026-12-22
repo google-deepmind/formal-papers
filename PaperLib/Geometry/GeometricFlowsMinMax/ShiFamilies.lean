@@ -5,6 +5,7 @@ public import PaperLib.Geometry.GeometricFlowsMinMax.CurvatureEvolution
 public import PaperLib.Geometry.GeometricFlowsMinMax.CurvatureObservables
 
 import Mathlib.LinearAlgebra.Matrix.Adjugate
+import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Basic
 
 /-!
 # Metric-Parameterized Iterated Ricci Tensors and Joint Smoothness
@@ -463,8 +464,9 @@ private theorem exists_frame_triv (x : M) :
   let e := trivializationAt E (TangentSpace I) x
   let b := finBasis ℝ E
   obtain ⟨s, hs_smooth, hs_eq⟩ :=
-    e.exists_contMDiff_eventuallyEq_localFrame (I := I) b (mem_baseSet_trivializationAt _ _ x)
-  obtain ⟨V, hVs, hV_open, hxV⟩ := eventually_nhds_iff.mp (Filter.eventually_all.mpr hs_eq)
+    e.exists_contMDiff_eventuallyEq_localFrame (I := I) b le_rfl
+      (mem_baseSet_trivializationAt _ _ x)
+  obtain ⟨V, hVs, hV_open, hxV⟩ := eventually_nhds_iff.mp hs_eq
   let V' := V ∩ e.baseSet
   have hframe : IsLocalFrameOn I E ∞ s V' := by
     refine ⟨fun {y} hy ↦ ?_, fun {y} hy ↦ ?_, fun i ↦ (hs_smooth i).contMDiffOn⟩
@@ -488,51 +490,6 @@ private theorem basisAt_repr_coord {x y : M}
   let b := finBasis ℝ E
   change ((b.map (e.linearEquivAt ℝ y hy).symm).repr v) i = b.repr (e ⟨y, v⟩).2 i
   rw [Basis.map_repr, LinearEquiv.symm_symm, LinearEquiv.trans_apply]; rfl
-
-omit [FiniteDimensional ℝ E] [T2Space M] in
-private theorem contMDiffAt_mvfderiv_snd_family
-    {f : ℝ × M → ℝ} {X : Π y : M, TangentSpace I y} {t : ℝ} {x : M}
-    (hf : ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) ∞ f (t, x)) (hX : CMDiff ∞ (T% X)) :
-    ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) ∞
-      (fun q : ℝ × M ↦ mvfderiv I (fun y ↦ f (q.1, y)) q.2 (X q.2)) (t, x) := by
-  let sec : ℝ × M → TangentBundle (𝓘(ℝ).prod I) (ℝ × M) :=
-    fun q ↦ TotalSpace.mk' (ℝ × E) q ((0 : ℝ), X q.2)
-  have hsec : ContMDiffAt (𝓘(ℝ).prod I) (𝓘(ℝ).prod I).tangent ∞ sec (t, x) := by
-    have h0 : ContMDiffAt 𝓘(ℝ) 𝓘(ℝ).tangent ∞
-        (fun r : ℝ ↦ TotalSpace.mk' ℝ (E := TangentSpace 𝓘(ℝ)) r (0 : ℝ)) t :=
-      contMDiff_zeroSection (𝕜 := ℝ) (F := ℝ) (E := TangentSpace 𝓘(ℝ)) (n := ∞) t
-    have hsym := contMDiff_equivTangentBundleProd_symm
-      (I := 𝓘(ℝ)) (M := ℝ) (I' := I) (M' := M) (n := ∞) (⟨t, (0 : ℝ)⟩, ⟨x, X x⟩)
-    exact hsym.comp (t, x)
-      ((h0.comp (t, x) contMDiffAt_fst).prodMk ((hX x).comp (t, x) contMDiffAt_snd))
-  have hmv := (hf.contMDiffAt_mvfderiv_apply (m := ∞) (by simp)).comp (t, x) hsec
-  have hf_nhds := (contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by simp)).mp (hf.of_le (by simp))
-  refine hmv.congr_of_eventuallyEq ?_
-  filter_upwards [hf_nhds] with q hfq
-  have hcomp := mfderiv_comp q.2 (hfq.mdifferentiableAt one_ne_zero)
-    (mdifferentiableAt_const.prodMk mdifferentiableAt_id)
-  have happ := congrArg (fun L : TangentSpace I q.2 →L[ℝ] ℝ ↦ L (X q.2)) hcomp
-  have hpair :
-      mfderiv I (𝓘(ℝ).prod I) (fun y : M ↦ (q.1, y)) q.2 (X q.2) = ((0 : ℝ), X q.2) := by
-    have h12 : mfderiv I (𝓘(ℝ).prod I) (fun y : M ↦ (q.1, y)) q.2 =
-        (0 : TangentSpace I q.2 →L[ℝ] TangentSpace 𝓘(ℝ) q.1).prod
-          (ContinuousLinearMap.id ℝ (TangentSpace I q.2)) :=
-      ((hasMFDerivAt_const (I := I) q.1 q.2).prodMk (hasMFDerivAt_id q.2)).mfderiv
-    rw [h12]; rfl
-  change mfderiv I 𝓘(ℝ) (fun y ↦ f (q.1, y)) q.2 (X q.2) =
-    mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) f q
-      ((mfderiv I (𝓘(ℝ).prod I) (fun y : M ↦ (q.1, y)) q.2) (X q.2)) at happ
-  rw [hpair] at happ
-  have hm1 : mvfderiv I (fun y ↦ f (q.1, y)) q.2 (X q.2) =
-      (mfderiv I 𝓘(ℝ) (fun y ↦ f (q.1, y)) q.2 (X q.2) : ℝ) :=
-    mvfderiv_apply_eq_mfderiv_apply (I := I) (f := fun y ↦ f (q.1, y)) (x := q.2) (v := X q.2)
-  have hm2 : mvfderiv (𝓘(ℝ).prod I) f q ((0 : ℝ), X q.2) =
-      (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) f q ((0 : ℝ), X q.2) : ℝ) :=
-    mvfderiv_apply_eq_mfderiv_apply
-      (I := 𝓘(ℝ).prod I) (f := f) (x := q) (v := ((0 : ℝ), X q.2))
-  change mvfderiv I (fun y ↦ f (q.1, y)) q.2 (X q.2) =
-    mvfderiv (𝓘(ℝ).prod I) f q ((0 : ℝ), X q.2)
-  exact hm1.trans (happ.trans hm2.symm)
 
 omit [T2Space M] in
 private theorem contMDiffAt_frame_coeff_family {t : ℝ} {x : M} {V' : Set M} (hV'_open : IsOpen V')
@@ -576,17 +533,17 @@ private theorem contMDiffAt_leviCivitaConnection_apply_family
   classical
   let P : TopologicalSpace.Opens ℝ := ⟨U, hU⟩
   let gP : P → ContMDiffNondegenerateMetric (I := I) (M := M) :=
-    fun p ↦ (g p.1).toNondegenerateMetric
-  have hval : ContMDiff 𝓘(ℝ) 𝓘(ℝ) ∞ (Subtype.val : P → ℝ) := contMDiff_subtype_val
+    fun p ↦ (g p.val).toNondegenerateMetric
+  have hval : ContMDiff 𝓘(ℝ) 𝓘(ℝ) ∞ (Subtype.val : P → ℝ) := contMDiff_subtypeVal
   have hgP : ContMDiffOn (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) (∞ + 1)
       (fun q : P × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ)
         q.2 (gP q.1 q.2)) (Set.univ ×ˢ Set.univ) := by
     have hcomp := hg.comp ((hval.prodMap contMDiff_id).contMDiffOn (s := Set.univ ×ˢ Set.univ))
-      (fun q _ ↦ ⟨q.1.2, mem_univ q.2⟩)
+      (fun q _ ↦ ⟨q.1.property, mem_univ q.2⟩)
     refine hcomp.congr fun q _ ↦ ?_
     exact congrArg (TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ) q.2)
-      (by ext u v; exact (g q.1.1).toNondegenerateMetric_apply q.2 u v)
+      (by ext u v; exact (g q.1.val).toNondegenerateMetric_apply q.2 u v)
   have hcovP := contMDiffOn_covariantDerivative_of_isLeviCivitaConnection
     (g := gP) (cov := fun p ↦ (gP p).leviCivitaConnection)
     (fun p ↦ (gP p).isLeviCivitaConnection_leviCivitaConnection) (n := ∞) le_rfl isOpen_univ
@@ -659,7 +616,8 @@ theorem isSmoothCovFormFamilyOn_deriv
   have hterm1 : ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) ∞
       (fun q : ℝ × M ↦
         mvfderiv I (fun y ↦ evalCov I M p (T q.1 y) (fun i ↦ V i y)) q.2 (U₀ q.2)) (t, x) :=
-    contMDiffAt_mvfderiv_snd_family hTV hU₀
+    contMDiffAt_mvfderiv_family_apply (m := ∞) (n := ∞) (by simp)
+      (f := fun r y ↦ evalCov I M p (T r y) (fun i ↦ V i y)) hTV (hU₀ x)
   obtain ⟨V', hV'_open, hxV', hsub, s, hs_sm, hframe, hVs⟩ := exists_frame_triv (I := I) x
   have hterm2 : ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) ∞
       (fun q : ℝ × M ↦ ∑ l : Fin (p + 1),
@@ -744,19 +702,6 @@ theorem isSmoothCovFormFamilyOn_metricIteratedRicci
           (metricIteratedRicci_succ (g q.1) m q.2)
 
 omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] in
-private theorem contMDiffAt_finset_prod {ι : Type*} (s : Finset ι)
-    {f : ι → ℝ × M → ℝ} {q₀ : ℝ × M}
-    (hf : ∀ i ∈ s, ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) ∞ (f i) q₀) :
-    ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) ∞ (fun q ↦ ∏ i ∈ s, f i q) q₀ := by
-  classical
-  induction s using Finset.induction with
-  | empty => simp only [Finset.prod_empty]; exact contMDiffAt_const
-  | insert a s ha ih =>
-      simp_rw [Finset.prod_insert ha]
-      exact (hf a (Finset.mem_insert_self a s)).mul
-        (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-
-omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] in
 private theorem contMDiffAt_matrix_det {ι : Type*} [Fintype ι] [DecidableEq ι]
     {A : ℝ × M → Matrix ι ι ℝ} {q₀ : ℝ × M}
     (hA : ∀ i j, ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) ∞ (fun q ↦ A q i j) q₀) :
@@ -768,7 +713,7 @@ private theorem contMDiffAt_matrix_det {ι : Type*} [Fintype ι] [DecidableEq ι
     simp [Units.smul_def, zsmul_eq_mul]
   rw [hdet]
   refine contMDiffAt_finsetSum (t := Finset.univ) fun σ _ ↦ contMDiffAt_const.mul ?_
-  exact contMDiffAt_finset_prod Finset.univ fun i _ ↦ hA (σ i) i
+  exact contMDiffAt_finsetProd (t := Finset.univ) fun i _ ↦ hA (σ i) i
 
 omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] in
 private theorem contMDiffAt_matrix_inv_entry {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -835,7 +780,7 @@ theorem contMDiffOn_metricIteratedRicciNormSq_family
       contMDiffAt_finsetSum (t := Finset.univ) fun τ _ ↦ ?_
     have hprod : ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) ∞
         (fun q ↦ ∏ k : Fin (1 + m + 1), (G q)⁻¹ (σ k) (τ k)) (t, x) :=
-      contMDiffAt_finset_prod Finset.univ fun k _ ↦
+      contMDiffAt_finsetProd (t := Finset.univ) fun k _ ↦
         contMDiffAt_matrix_inv_entry hG_sm hG_det (σ k) (τ k)
     have hTσ := (hT (fun k ↦ s (σ k)) (fun k ↦ hs_sm (σ k))).contMDiffAt
       ((hU.prod isOpen_univ).mem_nhds ⟨ht, mem_univ x⟩)

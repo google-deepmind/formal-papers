@@ -43,6 +43,12 @@ projections:
   `MeasureTheory.eLpNorm_sum_le_brs_of_sq_le_condExp`,
   `MeasureTheory.eLpNorm_sum_le_brs_of_condExp_diff`.
 * `MeasureTheory.eLpNorm_sum_condExp_mul_le_brs`.
+
+## References
+
+* Konstantinos Konstantos, Pavlos Motakis, *Orthogonal factors of operators on the Rosenthal
+  X_{p,w} spaces and the Bourgain-Rosenthal-Schechtman R_ω^p space*, arXiv:2401.09583 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,7 +101,8 @@ private lemma eLpNorm_le_of_integral_abs_rpow_le' {Ω : Type*} {m0 : MeasurableS
 private lemma memLp_sq_half_of_memLp {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω}
     {p : ℝ} {d : Ω → ℝ} (hd : MemLp d (ENNReal.ofReal p) μ) :
     MemLp (fun ω ↦ d ω ^ 2) (ENNReal.ofReal (p / 2)) μ := by
-  have h := hd.norm_rpow_div (ENNReal.ofReal 2)
+  have h := hd.norm_rpow_div (q := ENNReal.ofReal 2)
+    (Or.inr (ENNReal.ofReal_pos.mpr two_pos).ne') ENNReal.ofReal_ne_top
   rw [ENNReal.toReal_ofReal zero_le_two, ← ENNReal.ofReal_div_of_pos two_pos] at h
   exact h.ae_eq (ae_of_all _ fun ω ↦ by
     dsimp only; rw [Real.norm_eq_abs, Real.rpow_two, sq_abs])
@@ -148,7 +155,8 @@ theorem memLp_of_sq_le_condExp_sq {Ω : Type*} {m m0 : MeasurableSpace Ω} {μ :
   have hp_enn : (1 : ℝ≥0∞) ≤ ENNReal.ofReal (p / 2) := by
     rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal (by linarith)
   have hce := (memLp_sq_half_of_memLp hd).condExp (m := m) hp_enn
-  have hdom := hce.norm_rpow_div (ENNReal.ofReal (1 / 2))
+  have hdom := hce.norm_rpow_div (q := ENNReal.ofReal (1 / 2))
+    (Or.inr (ENNReal.ofReal_pos.mpr (by norm_num)).ne') ENNReal.ofReal_ne_top
   rw [ENNReal.toReal_ofReal (by norm_num), ← ENNReal.ofReal_div_of_pos (by norm_num),
     show p / 2 / (1 / 2) = p by ring] at hdom
   refine hdom.mono' hg_meas (hsq.mono fun ω hω ↦ ?_)
@@ -561,7 +569,8 @@ theorem eLpNorm_sum_condExp_mul_le_brs {Ω : Type*} {m0 : MeasurableSpace Ω}
       ((measurable_real_sign'.mul (continuous_abs.measurable.pow_const (p - 1))).comp_aemeasurable
         hPf_lp.aestronglyMeasurable.aemeasurable).aestronglyMeasurable
     have hu_dom : MemLp (fun ω ↦ |P f ω| ^ (p - 1)) (ENNReal.ofReal q) μ := by
-      have h := hPf_lp.abs.norm_rpow_div (ENNReal.ofReal (p - 1))
+      have h := hPf_lp.abs.norm_rpow_div (q := ENNReal.ofReal (p - 1))
+        (Or.inr (ENNReal.ofReal_pos.mpr hpm1).ne') ENNReal.ofReal_ne_top
       rw [ENNReal.toReal_ofReal hpm1.le, ← ENNReal.ofReal_div_of_pos hpm1] at h
       exact h.ae_eq (ae_of_all _ fun ω ↦ by
         dsimp only; rw [Real.norm_eq_abs, Pi.abs_apply, abs_abs])

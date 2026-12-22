@@ -49,6 +49,11 @@ polynomial-identity (`PI`) rings without characteristic or base-field restrictio
   `IsPrimeRing.exists_mem_center_ne_zero_mem_of_isPI`,
   `IsPrimeRing.inf_center_ne_bot_of_isPI`,
   `IsPrimeRing.inf_center_ne_bot_of_isPI_field`.
+
+## References
+
+* Sanu Bera, Sugata Mandal, Soumendu Nandy, *Quantum Heisenberg Enveloping Algebra*,
+  arXiv:2402.03793 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -171,7 +176,7 @@ theorem IsSimpleRing.exists_formanekEval_ne_zero (Z S : Type*) [Field Z] [Ring S
           TensorProduct.ext' fun p s ↦ by
             change MvPolynomial.aeval z ((b.repr s k) • p) =
               b.repr (Algebra.TensorProduct.lid Z S (MvPolynomial.aeval z p ⊗ₜ[Z] s)) k
-            rw [Algebra.TensorProduct.lid_tmul, map_smul, map_smul, Finsupp.coe_smul,
+            rw [Algebra.TensorProduct.lid_tmul, map_smul, map_smul, FunLike.coe_smul,
               Pi.smul_apply, smul_eq_mul, smul_eq_mul, mul_comm]
         have heval_eq : MvPolynomial.eval z (π k W_gen) = b.coord k (evZ W_gen) := by
           simpa [MvPolynomial.aeval_eq_eval] using DFunLike.congr_fun hlin W_gen
@@ -282,29 +287,29 @@ theorem exists_mem_center_ne_zero_mem_of_isPI_field (K : Type*) {A : Type u} [Fi
   have : IsPrimeRing C := Polynomial.isPrimeRing
   have hsatC := hsat_ml.laurentPolynomial_of_multilinear.polynomial_of_multilinear
   have hjac : Ring.jacobson C = ⊥ := Ring.jacobson_polynomial_laurent_eq_bot hm_pos hc1 hsat_ml
-  obtain ⟨a₀, ha₀I, ha₀_ne⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.mpr hI : ⊥ < I)
+  obtain ⟨a₀, ha₀I, ha₀_ne⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.mpr hI : ⊥ < I)
   rw [TwoSidedIdeal.mem_bot] at ha₀_ne
   let IC : TwoSidedIdeal C := TwoSidedIdeal.mk'
     { p : C | ∀ (j : ℕ) (i : ℤ), (p.coeff j).coeff i ∈ I }
     (fun _ _ ↦ by simp [I.zero_mem])
     (fun hp hq j i ↦ by
-      rw [Polynomial.coeff_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+      rw [Polynomial.coeff_add, AddMonoidAlgebra.coeff_add, add_apply]
       exact I.add_mem (hp j i) (hq j i))
     (fun hp j i ↦ by
-      rw [Polynomial.coeff_neg, AddMonoidAlgebra.coeff_neg, Finsupp.neg_apply]
+      rw [Polynomial.coeff_neg, AddMonoidAlgebra.coeff_neg, neg_apply]
       exact I.neg_mem (hp j i))
     (fun hp j i ↦ by
-      rw [Polynomial.coeff_mul, AddMonoidAlgebra.coeff_sum, ← Finsupp.lapply_apply (R := ℕ) i,
-        map_sum]
-      refine sum_mem fun uv _ ↦ ?_; rw [Finsupp.lapply_apply, AddMonoidAlgebra.coeff_mul,
+      rw [Polynomial.coeff_mul, AddMonoidAlgebra.coeff_sum,
+        ← FunLike.evalLinearMap_apply ℕ _ i, map_sum]
+      refine sum_mem fun uv _ ↦ ?_; rw [FunLike.evalLinearMap_apply, AddMonoidAlgebra.coeff_mul,
         Finsupp.sum]
       refine sum_mem fun _ _ ↦ ?_; rw [Finsupp.sum]
       refine sum_mem fun k₂ _ ↦ ?_
       split_ifs <;> [exact I.mul_mem_left _ _ (hp uv.2 k₂); exact I.zero_mem])
     (fun hp j i ↦ by
-      rw [Polynomial.coeff_mul, AddMonoidAlgebra.coeff_sum, ← Finsupp.lapply_apply (R := ℕ) i,
-        map_sum]
-      refine sum_mem fun uv _ ↦ ?_; rw [Finsupp.lapply_apply, AddMonoidAlgebra.coeff_mul,
+      rw [Polynomial.coeff_mul, AddMonoidAlgebra.coeff_sum,
+        ← FunLike.evalLinearMap_apply ℕ _ i, map_sum]
+      refine sum_mem fun uv _ ↦ ?_; rw [FunLike.evalLinearMap_apply, AddMonoidAlgebra.coeff_mul,
         Finsupp.sum]
       refine sum_mem fun k₁ _ ↦ ?_; rw [Finsupp.sum]
       refine sum_mem fun _ _ ↦ ?_
@@ -372,7 +377,7 @@ theorem exists_mem_center_ne_zero_mem_of_isPI_field (K : Type*) {A : Type u} [Fi
         (TwoSidedIdeal.mem_bot _).mp (hbot ▸ TwoSidedIdeal.subset_span ⟨u₀, hu₀_IC, rfl⟩)
     intro q
     have hq_mem : q ∈ (IC.map π₀ : Set (C ⧸ P₀)) := by rw [hmap_top]; trivial
-    rwa [TwoSidedIdeal.coe_map_of_surjective π₀ Ideal.Quotient.mk_surjective IC] at hq_mem
+    rwa [TwoSidedIdeal.coe_map_of_surjective Ideal.Quotient.mk_surjective IC] at hq_mem
   obtain ⟨X₀, Y₀, hform_ne⟩ := IsSimpleRing.exists_formanekEval_ne_zero Z₀ (C ⧸ P₀) hn_eq.symm
   obtain ⟨x, hx_IC, hx_eq⟩ := hsurj_IC X₀
   choose y hy_IC hy_eq using fun r : Fin n ↦ hsurj_IC (Y₀ r)
@@ -430,8 +435,8 @@ instance instIsDomainCenter (A : Type*) [Ring A] [IsPrimeRing A] :
     IsDomain (Subring.center A) := by
   have : NoZeroDivisors (Subring.center A) := ⟨fun {x y} hxy ↦
     (eq_or_ne y 0).elim Or.inr fun hy ↦ Or.inl <| Subtype.ext <|
-      (mem_nonZeroDivisors_iff.mp (mem_nonZeroDivisors_of_mem_center_of_ne_zero y.2
-        fun h ↦ hy (Subtype.ext h))).2 x.1 (congrArg Subtype.val hxy)⟩
+      (mem_nonZeroDivisors_iff.mp (mem_nonZeroDivisors_of_mem_center_of_ne_zero y.property
+        fun h ↦ hy (Subtype.ext h))).2 x.val (congrArg Subtype.val hxy)⟩
   exact NoZeroDivisors.to_isDomain (Subring.center A)
 
 private lemma eq_zero_of_nsmul_pow_sum_eq_zero {M : Type*} [AddCommGroup M]
@@ -494,7 +499,7 @@ private lemma wordCoeff_varDegPart (x deg_x : ℕ) (g : FreeAlgebra ℤ ℕ) (w 
         FreeAlgebra.wordCoeff g u *
           FreeAlgebra.wordCoeff ((u.toList.map (FreeAlgebra.ι ℤ)).prod) w := by
       rw [FreeAlgebra.wordCoeff_def (FreeAlgebra.wordCoeff g u • _), map_zsmul,
-        MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul, ← FreeAlgebra.wordCoeff_def]
+        MonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, ← FreeAlgebra.wordCoeff_def]
     rw [hz, FreeAlgebra.wordCoeff_list_prod_map_ι, mul_ite, mul_one, mul_zero]
     by_cases huw : u = w
     · subst huw; simp
@@ -610,7 +615,7 @@ theorem exists_mem_center_ne_zero_mem_of_isPI {A : Type u} [Ring A] [IsPrimeRing
     let φp : ZMod p →+* Subring.center A := ZMod.castHom dvd_rfl (Subring.center A)
     let _ : Algebra (ZMod p) A :=
       ((Subring.center A).subtype.comp φp).toAlgebra' fun c x ↦
-        (Subring.mem_center_iff.mp (φp c).2 x).symm
+        (Subring.mem_center_iff.mp (φp c).property x).symm
     obtain ⟨f, ⟨w, hw⟩, hsat⟩ := (inferInstance : Algebra.IsPI ℤ A).exists_satisfiesPoly
     let fp : FreeAlgebra (ZMod p) ℕ := FreeAlgebra.mapRingHom (Int.castRingHom (ZMod p)) f
     have halg_p : (inferInstance : Algebra ℤ A) = Ring.toIntAlgebra A := Subsingleton.elim _ _
@@ -620,7 +625,7 @@ theorem exists_mem_center_ne_zero_mem_of_isPI {A : Type u} [Ring A] [IsPrimeRing
     exact exists_mem_center_ne_zero_mem_of_isPI_field (ZMod p) hI
   · have : CharZero (Subring.center A) := CharP.charP_to_charZero (Subring.center A)
     have hnat_nzd : ∀ k : ℕ, k ≠ 0 → (k : A) ∈ nonZeroDivisors A := fun k hk ↦
-      mem_nonZeroDivisors_of_mem_center_of_ne_zero (k : Subring.center A).2
+      mem_nonZeroDivisors_of_mem_center_of_ne_zero (k : Subring.center A).property
         fun h0 ↦ hk (Nat.cast_eq_zero.mp (Subtype.ext h0 : (k : Subring.center A) = 0))
     have htf : ∀ (k : ℕ) (z : A), k ≠ 0 → k • z = 0 → z = 0 := fun k z hk hkz ↦ by
       rw [nsmul_eq_mul] at hkz; exact (mem_nonZeroDivisors_iff.mp (hnat_nzd k hk)).1 z hkz
@@ -663,7 +668,7 @@ theorem exists_mem_center_ne_zero_mem_of_isPI {A : Type u} [Ring A] [IsPrimeRing
           exact congrArg Neg.neg hcast
     let _ : Algebra ℚ AQ :=
       ((Subring.center AQ).subtype.comp φZQ).toAlgebra' fun q x ↦
-        (Subring.mem_center_iff.mp (φZQ q).2 x).symm
+        (Subring.mem_center_iff.mp (φZQ q).property x).symm
     have hcl := isClosedUnderPartialLinearizations_tIdeal_of_torsionFree htf
     have hT_id : FreeAlgebra.IsTIdeal (Algebra.tIdeal ℤ ℕ A) := fun φ g hg ↦
       Algebra.mem_tIdeal_iff.mpr ((Algebra.mem_tIdeal_iff.mp hg).comp_algHom φ)
@@ -681,7 +686,7 @@ theorem exists_mem_center_ne_zero_mem_of_isPI {A : Type u} [Ring A] [IsPrimeRing
       Algebra.TensorProduct.lift iQ iA fun q a ↦ Algebra.commutes q (iA a)
     have hsurj_QA : Function.Surjective liftQA := fun w ↦ by
       induction w using OreLocalization.ind with | _ r s =>
-      obtain ⟨k, hk, hsk⟩ := s.2
+      obtain ⟨k, hk, hsk⟩ := s.property
       refine ⟨((k : ℚ)⁻¹) ⊗ₜ[ℤ] r, ?_⟩
       change algebraMap ℚ AQ ((k : ℚ)⁻¹) * OreLocalization.numeratorRingHom r = r /ₒ s
       have hk_inv : algebraMap ℚ AQ ((k : ℚ)⁻¹) = (1 : A) /ₒ s := by
@@ -708,7 +713,7 @@ theorem exists_mem_center_ne_zero_mem_of_isPI {A : Type u} [Ring A] [IsPrimeRing
         ⟨fun r ↦ ⟨r, hcent.mul_comm hs r⟩, fun r ↦ ⟨r, (hcent.mul_comm hs r).symm⟩⟩
     let IQ : TwoSidedIdeal AQ := I.localizedTwoSidedIdeal hS_norm
     have hIQ_ne : IQ ≠ ⊥ := by
-      obtain ⟨x₀, hx₀I, hx₀_ne⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.mpr hI : ⊥ < I)
+      obtain ⟨x₀, hx₀I, hx₀_ne⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.mpr hI : ⊥ < I)
       rw [TwoSidedIdeal.mem_bot] at hx₀_ne
       intro hbot
       have hx₀IQ : OreLocalization.numeratorRingHom x₀ ∈ IQ :=
@@ -720,9 +725,9 @@ theorem exists_mem_center_ne_zero_mem_of_isPI {A : Type u} [Ring A] [IsPrimeRing
     obtain ⟨r, s, t, hrtI, rfl⟩ := (I.mem_localizedTwoSidedIdeal_iff hS_norm).mp hq_IQ
     exact ⟨r * (t : A), Subring.mul_mem _
       ((OreLocalization.oreDiv_mem_center_iff hcent hreg r s).mp hq_cent)
-      (hcent.mem_subringCenter t.2),
+      (hcent.mem_subringCenter t.property),
       fun h0 ↦ ((OreLocalization.oreDiv_ne_zero_iff_of_isRegularSubmonoid hreg r s).mp hq_ne)
-        ((mem_nonZeroDivisors_iff.mp (hreg t.2)).2 r h0), hrtI⟩
+        ((mem_nonZeroDivisors_iff.mp (hreg t.property)).2 r h0), hrtI⟩
 
 /-- Set-theoretic formulation of **Rowen's theorem**: `(I : Set A) ∩ Z(A) ≠ {0}` for every nonzero
 two-sided ideal `I ≠ ⊥` of a prime `PI`-ring `A`. -/

@@ -46,6 +46,162 @@ private lemma integral_norm_sq_eq_norm_sq_lp
   rw [← real_inner_self_eq_norm_sq, L2.inner_def]
   exact integral_congr_ae (Eventually.of_forall fun x ↦ (real_inner_self_eq_norm_sq _).symm)
 
+private lemma sq_add_le_two_mul_sq_add (r s : ℝ) : (r + s) ^ 2 ≤ 2 * r ^ 2 + 2 * s ^ 2 := by
+  nlinarith [sq_nonneg (r - s)]
+
+/-- Value convergence of `W1p.contDiffComp` along `a i → u` in `W1p volume Ω 2`. -/
+private lemma tendsto_value_contDiffComp
+    {Ω : Opens (WithLp 2 (ℝ × E))} {F : ℝ → ℝ} {M : ℝ≥0}
+    (hF : ContDiff ℝ 1 F) (hM : ∀ t, ‖deriv F t‖₊ ≤ M) (hF0 : F 0 = 0)
+    {a : ℕ → W1p volume Ω 2} {u : W1p volume Ω 2}
+    (ha : Tendsto a atTop (𝓝 u)) :
+    Tendsto (fun i ↦ W1p.value (W1p.contDiffComp ENNReal.ofNat_ne_top hF hM hF0 (a i))) atTop
+      (𝓝 (W1p.value (W1p.contDiffComp ENNReal.ofNat_ne_top hF hM hF0 u))) := by
+  have hlip : LipschitzWith M F :=
+    lipschitzWith_of_nnNorm_deriv_le (hF.differentiable one_ne_zero) hM
+  have hval_lim : Tendsto (fun i ↦ W1p.value (a i)) atTop (𝓝 (W1p.value u)) :=
+    (W1p.value.continuous.tendsto u).comp ha
+  rw [tendsto_iff_norm_sub_tendsto_zero] at hval_lim ⊢
+  refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun i ↦ ?_)
+    (by simpa using hval_lim.const_mul (M : ℝ))
+  have hsq : ‖W1p.value (W1p.contDiffComp ENNReal.ofNat_ne_top hF hM hF0 (a i)) -
+      W1p.value (W1p.contDiffComp ENNReal.ofNat_ne_top hF hM hF0 u)‖ ^ 2 ≤
+      ((M : ℝ) * ‖W1p.value (a i) - W1p.value u‖) ^ 2 := by
+    rw [← integral_norm_sq_eq_norm_sq_lp, mul_pow, ← integral_norm_sq_eq_norm_sq_lp,
+      ← integral_const_mul]
+    refine integral_mono_ae ((Lp.memLp _).norm.integrable_sq)
+      (((Lp.memLp _).norm.integrable_sq).const_mul _) ?_
+    filter_upwards [Lp.coeFn_sub
+        (W1p.value (W1p.contDiffComp ENNReal.ofNat_ne_top hF hM hF0 (a i)))
+        (W1p.value (W1p.contDiffComp ENNReal.ofNat_ne_top hF hM hF0 u)),
+      W1p.value_contDiffComp_ae ENNReal.ofNat_ne_top hF hM hF0 (a i),
+      W1p.value_contDiffComp_ae ENNReal.ofNat_ne_top hF hM hF0 u,
+      Lp.coeFn_sub (W1p.value (a i)) (W1p.value u)] with x hsub h1 h2 hsub'
+    rw [hsub, Pi.sub_apply, h1, h2, hsub', Pi.sub_apply]
+    have hd : ‖F (W1p.value (a i) x) - F (W1p.value u x)‖ ≤
+        (M : ℝ) * ‖W1p.value (a i) x - W1p.value u x‖ := by
+      simpa only [dist_eq_norm] using hlip.dist_le_mul (W1p.value (a i) x) (W1p.value u x)
+    rw [← mul_pow]
+    exact (sq_le_sq₀ (norm_nonneg _) (by positivity)).2 hd
+  exact (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 hsq
+
+/-- Dominated convergence step for the `(F'(a_i) - F'(u)) • ∇u` remainder term. -/
+private lemma tendsto_gradient_contDiffComp_dct
+    {Ω : Opens (WithLp 2 (ℝ × E))} {F : ℝ → ℝ} {M : ℝ≥0}
+    (hF : ContDiff ℝ 1 F) (hM : ∀ t, ‖deriv F t‖₊ ≤ M)
+    {a : ℕ → W1p volume Ω 2} {u : W1p volume Ω 2}
+    (hae : ∀ᵐ x ∂volume.restrict (Ω : Set (WithLp 2 (ℝ × E))),
+      Tendsto (fun i ↦ W1p.value (a i) x) atTop (𝓝 (W1p.value u x))) :
+    Tendsto
+      (fun i ↦ ∫ x, ‖(deriv F (W1p.value (a i) x) - deriv F (W1p.value u x)) •
+        W1p.gradient u x‖ ^ 2 ∂volume.restrict (Ω : Set (WithLp 2 (ℝ × E))))
+      atTop (𝓝 0) := by
+  let μ := volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))
+  have hcont_dF : Continuous (deriv F) := (contDiff_one_iff_deriv.mp hF).2
+  have hdom : Integrable (fun x ↦ (2 * (M : ℝ)) ^ 2 * ‖W1p.gradient u x‖ ^ 2) μ :=
+    (Lp.memLp (W1p.gradient u)).norm.integrable_sq.const_mul _
+  have hlim0 : ∫ _ : WithLp 2 (ℝ × E), (0 : ℝ) ∂μ = 0 := integral_zero _ _
+  rw [← hlim0]
+  refine tendsto_integral_of_dominated_convergence
+    (fun x ↦ (2 * (M : ℝ)) ^ 2 * ‖W1p.gradient u x‖ ^ 2)
+    (fun i ↦ (((hcont_dF.comp_aestronglyMeasurable (Lp.aestronglyMeasurable _)).sub
+      (hcont_dF.comp_aestronglyMeasurable (Lp.aestronglyMeasurable _))).smul
+      (Lp.aestronglyMeasurable _)).norm.pow 2)
+    hdom
+    (fun i ↦ Eventually.of_forall fun x ↦ by
+      rw [Real.norm_of_nonneg (sq_nonneg _), norm_smul, mul_pow]
+      gcongr
+      have h1 : ‖deriv F (W1p.value (a i) x)‖ ≤ (M : ℝ) := hM _
+      have h2 : ‖deriv F (W1p.value u x)‖ ≤ (M : ℝ) := hM _
+      calc ‖deriv F (W1p.value (a i) x) - deriv F (W1p.value u x)‖
+          ≤ ‖deriv F (W1p.value (a i) x)‖ + ‖deriv F (W1p.value u x)‖ := norm_sub_le _ _
+        _ ≤ 2 * (M : ℝ) := by rw [two_mul]; exact add_le_add h1 h2)
+    (hae.mono fun x hx ↦ by
+      have hd : Tendsto (fun i ↦ deriv F (W1p.value (a i) x) - deriv F (W1p.value u x))
+          atTop (𝓝 0) := by
+        simpa only [Function.comp_def, sub_self] using
+          ((hcont_dF.tendsto _).comp hx).sub
+            (tendsto_const_nhds (x := deriv F (W1p.value u x)))
+      simpa only [zero_smul, norm_zero, zero_pow two_ne_zero] using
+        ((hd.smul (tendsto_const_nhds (x := W1p.gradient u x))).norm.pow 2))
+
+/-- Gradient convergence of `W1p.contDiffComp` along `a i → u` with a.e. value convergence. -/
+private lemma tendsto_gradient_contDiffComp_of_ae
+    {Ω : Opens (WithLp 2 (ℝ × E))} {F : ℝ → ℝ} {M : ℝ≥0}
+    (hF : ContDiff ℝ 1 F) (hM : ∀ t, ‖deriv F t‖₊ ≤ M) (hF0 : F 0 = 0)
+    {a : ℕ → W1p volume Ω 2} {u : W1p volume Ω 2}
+    (ha : Tendsto a atTop (𝓝 u))
+    (hae : ∀ᵐ x ∂volume.restrict (Ω : Set (WithLp 2 (ℝ × E))),
+      Tendsto (fun i ↦ W1p.value (a i) x) atTop (𝓝 (W1p.value u x))) :
+    Tendsto (fun i ↦ W1p.gradient (W1p.contDiffComp ENNReal.ofNat_ne_top hF hM hF0 (a i))) atTop
+      (𝓝 (W1p.gradient (W1p.contDiffComp ENNReal.ofNat_ne_top hF hM hF0 u))) := by
+  let μ := volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))
+  have hcont_dF : Continuous (deriv F) := (contDiff_one_iff_deriv.mp hF).2
+  have hgrad_lim : Tendsto (fun i ↦ W1p.gradient (a i)) atTop (𝓝 (W1p.gradient u)) :=
+    (W1p.gradient.continuous.tendsto u).comp ha
+  rw [tendsto_iff_norm_sub_tendsto_zero] at hgrad_lim ⊢
+  have hterm2_lim := tendsto_gradient_contDiffComp_dct hF hM hae
+  have hsq_lim : Tendsto (fun i ↦ ‖W1p.gradient (W1p.contDiffComp ENNReal.ofNat_ne_top hF hM hF0
+      (a i)) - W1p.gradient (W1p.contDiffComp ENNReal.ofNat_ne_top hF hM hF0 u)‖ ^ 2)
+      atTop (𝓝 0) := by
+    have hrhs : Tendsto (fun i ↦ 2 * (M : ℝ) ^ 2 * ‖W1p.gradient (a i) - W1p.gradient u‖ ^ 2 +
+        2 * ∫ x, ‖(deriv F (W1p.value (a i) x) - deriv F (W1p.value u x)) •
+          W1p.gradient u x‖ ^ 2 ∂μ) atTop (𝓝 0) := by
+      simpa using ((hgrad_lim.pow 2).const_mul (2 * (M : ℝ) ^ 2)).add (hterm2_lim.const_mul 2)
+    refine squeeze_zero (fun _ ↦ sq_nonneg _) (fun i ↦ ?_) hrhs
+    rw [← integral_norm_sq_eq_norm_sq_lp, ← integral_norm_sq_eq_norm_sq_lp,
+      ← integral_const_mul, ← integral_const_mul]
+    have hi1 : Integrable
+        (fun x ↦ 2 * (M : ℝ) ^ 2 * ‖(W1p.gradient (a i) - W1p.gradient u) x‖ ^ 2)
+        μ := ((Lp.memLp _).norm.integrable_sq).const_mul _
+    have hi2 : Integrable (fun x ↦ 2 * ‖(deriv F (W1p.value (a i) x) -
+        deriv F (W1p.value u x)) • W1p.gradient u x‖ ^ 2) μ := by
+      refine (((Lp.memLp (W1p.gradient u)).norm.integrable_sq).const_mul
+        (2 * (2 * (M : ℝ)) ^ 2)).mono'
+        ((((((hcont_dF.comp_aestronglyMeasurable (Lp.aestronglyMeasurable _)).sub
+          (hcont_dF.comp_aestronglyMeasurable (Lp.aestronglyMeasurable _))).smul
+          (Lp.aestronglyMeasurable _)).norm.pow 2).const_mul 2))
+        (Eventually.of_forall fun x ↦ ?_)
+      rw [Real.norm_of_nonneg (by positivity), norm_smul, mul_pow, ← mul_assoc]
+      have h1 : ‖deriv F (W1p.value (a i) x)‖ ≤ (M : ℝ) := hM _
+      have h2 : ‖deriv F (W1p.value u x)‖ ≤ (M : ℝ) := hM _
+      have htri : ‖deriv F (W1p.value (a i) x) - deriv F (W1p.value u x)‖ ≤ 2 * (M : ℝ) :=
+        (norm_sub_le _ _).trans (by rw [two_mul]; exact add_le_add h1 h2)
+      have hsq' : ‖deriv F (W1p.value (a i) x) - deriv F (W1p.value u x)‖ ^ 2 ≤
+          (2 * (M : ℝ)) ^ 2 := (sq_le_sq₀ (norm_nonneg _) (by positivity)).2 htri
+      exact mul_le_mul_of_nonneg_right
+        (mul_le_mul_of_nonneg_left hsq' zero_le_two) (sq_nonneg _)
+    rw [← integral_add hi1 hi2]
+    refine integral_mono_ae ((Lp.memLp _).norm.integrable_sq) (hi1.add hi2) ?_
+    filter_upwards [Lp.coeFn_sub
+        (W1p.gradient (W1p.contDiffComp ENNReal.ofNat_ne_top hF hM hF0 (a i)))
+        (W1p.gradient (W1p.contDiffComp ENNReal.ofNat_ne_top hF hM hF0 u)),
+      W1p.gradient_contDiffComp_ae ENNReal.ofNat_ne_top hF hM hF0 (a i),
+      W1p.gradient_contDiffComp_ae ENNReal.ofNat_ne_top hF hM hF0 u,
+      Lp.coeFn_sub (W1p.gradient (a i)) (W1p.gradient u)] with x hsub h1 h2 hsub'
+    rw [hsub, Pi.sub_apply, h1, h2, hsub', Pi.sub_apply]
+    have hdecomp : deriv F (W1p.value (a i) x) • W1p.gradient (a i) x -
+        deriv F (W1p.value u x) • W1p.gradient u x =
+        deriv F (W1p.value (a i) x) • (W1p.gradient (a i) x - W1p.gradient u x) +
+        (deriv F (W1p.value (a i) x) - deriv F (W1p.value u x)) • W1p.gradient u x := by
+      rw [smul_sub, sub_smul]; abel
+    rw [hdecomp]
+    have htri : ‖deriv F (W1p.value (a i) x) • (W1p.gradient (a i) x - W1p.gradient u x) +
+        (deriv F (W1p.value (a i) x) - deriv F (W1p.value u x)) • W1p.gradient u x‖ ^ 2 ≤
+        2 * ‖deriv F (W1p.value (a i) x) • (W1p.gradient (a i) x - W1p.gradient u x)‖ ^ 2 +
+        2 * ‖(deriv F (W1p.value (a i) x) - deriv F (W1p.value u x)) •
+          W1p.gradient u x‖ ^ 2 :=
+      ((sq_le_sq₀ (norm_nonneg _) (by positivity)).2 (norm_add_le _ _)).trans
+        (sq_add_le_two_mul_sq_add _ _)
+    refine htri.trans (add_le_add ?_ le_rfl)
+    rw [norm_smul, mul_pow, ← mul_assoc]
+    have hM1 : ‖deriv F (W1p.value (a i) x)‖ ^ 2 ≤ (M : ℝ) ^ 2 :=
+      (sq_le_sq₀ (norm_nonneg _) M.coe_nonneg).2 (hM _)
+    exact mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_left hM1 zero_le_two) (sq_nonneg _)
+  have hsqrt := (Real.continuous_sqrt.tendsto 0).comp hsq_lim
+  simpa only [Function.comp_def, Real.sqrt_sq (norm_nonneg _), Real.sqrt_zero] using hsqrt
+
 /-- Convergence of `W1p.contDiffComp` along a sequence `a i → u` in `W1p volume Ω 2` whose values
 converge a.e. on `Ω`. -/
 private lemma tendsto_contDiffComp_of_ae
@@ -57,137 +213,9 @@ private lemma tendsto_contDiffComp_of_ae
       Tendsto (fun i ↦ W1p.value (a i) x) atTop (𝓝 (W1p.value u x))) :
     Tendsto (fun i ↦ W1p.contDiffComp ENNReal.ofNat_ne_top hF hM hF0 (a i)) atTop
       (𝓝 (W1p.contDiffComp ENNReal.ofNat_ne_top hF hM hF0 u)) := by
-  let X := WithLp 2 (ℝ × E)
-  let μ := volume.restrict (Ω : Set X)
-  have hlip : LipschitzWith M F :=
-    lipschitzWith_of_nnNorm_deriv_le (hF.differentiable one_ne_zero) hM
-  have hcont_dF : Continuous (deriv F) := (contDiff_one_iff_deriv.mp hF).2
-  have hval_lim : Tendsto (fun i ↦ W1p.value (a i)) atTop (𝓝 (W1p.value u)) := by
-    simpa only [Function.comp_def, W1p.valueL_apply] using (W1p.valueL.continuous.tendsto u).comp ha
-  have hgrad_lim : Tendsto (fun i ↦ W1p.gradient (a i)) atTop (𝓝 (W1p.gradient u)) := by
-    simpa only [Function.comp_def, W1p.gradientL_apply] using
-      (W1p.gradientL.continuous.tendsto u).comp ha
   rw [W1p.tendsto_iff_value_gradient]
-  refine ⟨?_, ?_⟩
-  · -- Value convergence via Lipschitz bound `‖F(v_i) - F(u)‖_{L²} ≤ M ‖v_i - u‖_{L²}`.
-    rw [tendsto_iff_norm_sub_tendsto_zero] at hval_lim ⊢
-    refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun i ↦ ?_)
-      (by simpa using hval_lim.const_mul (M : ℝ))
-    have hsq : ‖W1p.value (W1p.contDiffComp ENNReal.ofNat_ne_top hF hM hF0 (a i)) -
-        W1p.value (W1p.contDiffComp ENNReal.ofNat_ne_top hF hM hF0 u)‖ ^ 2 ≤
-        ((M : ℝ) * ‖W1p.value (a i) - W1p.value u‖) ^ 2 := by
-      rw [← integral_norm_sq_eq_norm_sq_lp, mul_pow, ← integral_norm_sq_eq_norm_sq_lp,
-        ← integral_const_mul]
-      refine integral_mono_ae ((Lp.memLp _).norm.integrable_sq)
-        (((Lp.memLp _).norm.integrable_sq).const_mul _) ?_
-      filter_upwards [Lp.coeFn_sub
-          (W1p.value (W1p.contDiffComp ENNReal.ofNat_ne_top hF hM hF0 (a i)))
-          (W1p.value (W1p.contDiffComp ENNReal.ofNat_ne_top hF hM hF0 u)),
-        W1p.value_contDiffComp_ae ENNReal.ofNat_ne_top hF hM hF0 (a i),
-        W1p.value_contDiffComp_ae ENNReal.ofNat_ne_top hF hM hF0 u,
-        Lp.coeFn_sub (W1p.value (a i)) (W1p.value u)] with x hsub h1 h2 hsub'
-      rw [hsub, Pi.sub_apply, h1, h2, hsub', Pi.sub_apply]
-      have hd : ‖F (W1p.value (a i) x) - F (W1p.value u x)‖ ≤
-          (M : ℝ) * ‖W1p.value (a i) x - W1p.value u x‖ := by
-        simpa only [dist_eq_norm] using hlip.dist_le_mul (W1p.value (a i) x) (W1p.value u x)
-      rw [← mul_pow]
-      exact (sq_le_sq₀ (norm_nonneg _) (by positivity)).2 hd
-    exact (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 hsq
-  · -- Gradient convergence: split `F'(a_i)∇a_i - F'(u)∇u` into Lipschitz + DCT parts.
-    rw [tendsto_iff_norm_sub_tendsto_zero] at hgrad_lim ⊢
-    have hterm2_lim : Tendsto
-        (fun i ↦ ∫ x, ‖(deriv F (W1p.value (a i) x) - deriv F (W1p.value u x)) •
-          W1p.gradient u x‖ ^ 2 ∂μ) atTop (𝓝 0) := by
-      have hdom : Integrable (fun x ↦ (2 * (M : ℝ)) ^ 2 * ‖W1p.gradient u x‖ ^ 2) μ :=
-        (Lp.memLp (W1p.gradient u)).norm.integrable_sq.const_mul _
-      have hlim0 : ∫ x, (0 : ℝ) ∂μ = 0 := integral_zero _ _
-      rw [← hlim0]
-      refine tendsto_integral_of_dominated_convergence
-        (fun x ↦ (2 * (M : ℝ)) ^ 2 * ‖W1p.gradient u x‖ ^ 2)
-        (fun i ↦ (((hcont_dF.comp_aestronglyMeasurable (Lp.aestronglyMeasurable _)).sub
-          (hcont_dF.comp_aestronglyMeasurable (Lp.aestronglyMeasurable _))).smul
-          (Lp.aestronglyMeasurable _)).norm.pow 2)
-        hdom
-        (fun i ↦ Eventually.of_forall fun x ↦ by
-          rw [Real.norm_of_nonneg (sq_nonneg _), norm_smul, mul_pow]
-          gcongr
-          have h1 : ‖deriv F (W1p.value (a i) x)‖ ≤ (M : ℝ) := hM _
-          have h2 : ‖deriv F (W1p.value u x)‖ ≤ (M : ℝ) := hM _
-          calc ‖deriv F (W1p.value (a i) x) - deriv F (W1p.value u x)‖
-              ≤ ‖deriv F (W1p.value (a i) x)‖ + ‖deriv F (W1p.value u x)‖ := norm_sub_le _ _
-            _ ≤ 2 * (M : ℝ) := by linarith)
-        (hae.mono fun x hx ↦ by
-          have hd : Tendsto (fun i ↦ deriv F (W1p.value (a i) x) - deriv F (W1p.value u x))
-              atTop (𝓝 0) := by
-            simpa only [Function.comp_def, sub_self] using
-              ((hcont_dF.tendsto _).comp hx).sub
-                (tendsto_const_nhds (x := deriv F (W1p.value u x)))
-          simpa only [zero_smul, norm_zero, zero_pow two_ne_zero] using
-            ((hd.smul (tendsto_const_nhds (x := W1p.gradient u x))).norm.pow 2))
-    have hsq_lim : Tendsto (fun i ↦ ‖W1p.gradient (W1p.contDiffComp ENNReal.ofNat_ne_top hF hM hF0
-        (a i)) - W1p.gradient (W1p.contDiffComp ENNReal.ofNat_ne_top hF hM hF0 u)‖ ^ 2)
-        atTop (𝓝 0) := by
-      have hrhs : Tendsto (fun i ↦ 2 * (M : ℝ) ^ 2 * ‖W1p.gradient (a i) - W1p.gradient u‖ ^ 2 +
-          2 * ∫ x, ‖(deriv F (W1p.value (a i) x) - deriv F (W1p.value u x)) •
-            W1p.gradient u x‖ ^ 2 ∂μ) atTop (𝓝 0) := by
-        simpa using ((hgrad_lim.pow 2).const_mul (2 * (M : ℝ) ^ 2)).add (hterm2_lim.const_mul 2)
-      refine squeeze_zero (fun _ ↦ sq_nonneg _) (fun i ↦ ?_) hrhs
-      rw [← integral_norm_sq_eq_norm_sq_lp, ← integral_norm_sq_eq_norm_sq_lp,
-        ← integral_const_mul, ← integral_const_mul]
-      have hi1 : Integrable
-          (fun x ↦ 2 * (M : ℝ) ^ 2 * ‖(W1p.gradient (a i) - W1p.gradient u) x‖ ^ 2)
-          μ := ((Lp.memLp _).norm.integrable_sq).const_mul _
-      have hi2 : Integrable (fun x ↦ 2 * ‖(deriv F (W1p.value (a i) x) -
-          deriv F (W1p.value u x)) • W1p.gradient u x‖ ^ 2) μ := by
-        refine (((Lp.memLp (W1p.gradient u)).norm.integrable_sq).const_mul
-          (2 * (2 * (M : ℝ)) ^ 2)).mono'
-          ((((((hcont_dF.comp_aestronglyMeasurable (Lp.aestronglyMeasurable _)).sub
-            (hcont_dF.comp_aestronglyMeasurable (Lp.aestronglyMeasurable _))).smul
-            (Lp.aestronglyMeasurable _)).norm.pow 2).const_mul 2))
-          (Eventually.of_forall fun x ↦ ?_)
-        rw [Real.norm_of_nonneg (by positivity), norm_smul, mul_pow]
-        have h1 : ‖deriv F (W1p.value (a i) x)‖ ≤ (M : ℝ) := hM _
-        have h2 : ‖deriv F (W1p.value u x)‖ ≤ (M : ℝ) := hM _
-        have htri : ‖deriv F (W1p.value (a i) x) - deriv F (W1p.value u x)‖ ≤ 2 * (M : ℝ) :=
-          (norm_sub_le _ _).trans (by linarith)
-        have hsq' : ‖deriv F (W1p.value (a i) x) - deriv F (W1p.value u x)‖ ^ 2 ≤
-            (2 * (M : ℝ)) ^ 2 := (sq_le_sq₀ (norm_nonneg _) (by positivity)).2 htri
-        nlinarith [sq_nonneg ‖W1p.gradient u x‖]
-      rw [← integral_add hi1 hi2]
-      refine integral_mono_ae ((Lp.memLp _).norm.integrable_sq) (hi1.add hi2) ?_
-      filter_upwards [Lp.coeFn_sub
-          (W1p.gradient (W1p.contDiffComp ENNReal.ofNat_ne_top hF hM hF0 (a i)))
-          (W1p.gradient (W1p.contDiffComp ENNReal.ofNat_ne_top hF hM hF0 u)),
-        W1p.gradient_contDiffComp_ae ENNReal.ofNat_ne_top hF hM hF0 (a i),
-        W1p.gradient_contDiffComp_ae ENNReal.ofNat_ne_top hF hM hF0 u,
-        Lp.coeFn_sub (W1p.gradient (a i)) (W1p.gradient u)] with x hsub h1 h2 hsub'
-      rw [hsub, Pi.sub_apply, h1, h2, hsub', Pi.sub_apply]
-      have hdecomp : deriv F (W1p.value (a i) x) • W1p.gradient (a i) x -
-          deriv F (W1p.value u x) • W1p.gradient u x =
-          deriv F (W1p.value (a i) x) • (W1p.gradient (a i) x - W1p.gradient u x) +
-          (deriv F (W1p.value (a i) x) - deriv F (W1p.value u x)) • W1p.gradient u x := by
-        rw [smul_sub, sub_smul]; abel
-      rw [hdecomp]
-      have htri : ‖deriv F (W1p.value (a i) x) • (W1p.gradient (a i) x - W1p.gradient u x) +
-          (deriv F (W1p.value (a i) x) - deriv F (W1p.value u x)) • W1p.gradient u x‖ ^ 2 ≤
-          2 * ‖deriv F (W1p.value (a i) x) • (W1p.gradient (a i) x - W1p.gradient u x)‖ ^ 2 +
-          2 * ‖(deriv F (W1p.value (a i) x) - deriv F (W1p.value u x)) •
-            W1p.gradient u x‖ ^ 2 := by
-        have hle := norm_add_le
-          (deriv F (W1p.value (a i) x) • (W1p.gradient (a i) x - W1p.gradient u x))
-          ((deriv F (W1p.value (a i) x) - deriv F (W1p.value u x)) • W1p.gradient u x)
-        have hsq2 : ‖_ + _‖ ^ 2 ≤ (‖_‖ + ‖_‖) ^ 2 :=
-          (sq_le_sq₀ (norm_nonneg _) (by positivity)).2 hle
-        nlinarith [sq_nonneg (‖deriv F (W1p.value (a i) x) •
-          (W1p.gradient (a i) x - W1p.gradient u x)‖ -
-          ‖(deriv F (W1p.value (a i) x) - deriv F (W1p.value u x)) • W1p.gradient u x‖)]
-      refine htri.trans (add_le_add ?_ le_rfl)
-      rw [norm_smul, mul_pow]
-      have hM1 : ‖deriv F (W1p.value (a i) x)‖ ^ 2 ≤ (M : ℝ) ^ 2 :=
-        (sq_le_sq₀ (norm_nonneg _) M.coe_nonneg).2 (hM _)
-      nlinarith [sq_nonneg ‖W1p.gradient (a i) x - W1p.gradient u x‖]
-    have hsqrt := (Real.continuous_sqrt.tendsto 0).comp hsq_lim
-    simpa only [Function.comp_def, Real.sqrt_sq (norm_nonneg _), Real.sqrt_zero] using hsqrt
+  exact ⟨tendsto_value_contDiffComp hF hM hF0 ha,
+    tendsto_gradient_contDiffComp_of_ae hF hM hF0 ha hae⟩
 
 /-- The frontier trace commutes with `W1p.contDiffComp` for `C¹` globally Lipschitz `F` with
 `F 0 = 0`. -/
@@ -208,9 +236,8 @@ private lemma frontierTrace_contDiffComp_ae
   obtain ⟨a, ha_mem, ha_lim⟩ := mem_closure_iff_seq_limit.mp
     ((W1p.denseRange_restrictL_ofTestFunctionₗ_top (p := 2) ENNReal.ofNat_ne_top hΩ hb) u)
   choose φ hφ using ha_mem
-  have hval_lim : Tendsto (fun n ↦ W1p.value (a n)) atTop (𝓝 (W1p.value u)) := by
-    simpa only [Function.comp_def, W1p.valueL_apply] using
-      (W1p.valueL.continuous.tendsto u).comp ha_lim
+  have hval_lim : Tendsto (fun n ↦ W1p.value (a n)) atTop (𝓝 (W1p.value u)) :=
+    (W1p.value.continuous.tendsto u).comp ha_lim
   obtain ⟨ns₁, hns₁, hval_ae⟩ := (tendstoInMeasure_of_tendsto_Lp hval_lim).exists_seq_tendsto_ae
   have hT_lim₁ : Tendsto (fun i ↦ T (a (ns₁ i))) atTop (𝓝 (T u)) :=
     (T.continuous.tendsto u).comp (ha_lim.comp hns₁.tendsto_atTop)
@@ -1012,8 +1039,7 @@ theorem exists_ae_abs_frontierTrace_le_of_isSteklovEigenfunction
   have hneg : IsSteklovEigenfunction hΩ hb σ (-u) := by
     rw [isSteklovEigenfunction_iff] at hu ⊢
     refine ⟨neg_ne_zero.2 hu.1, fun v ↦ ?_⟩
-    rw [← W1p.gradientL_apply, map_neg, W1p.gradientL_apply, inner_neg_left,
-      map_neg, inner_neg_left, mul_neg, hu.2 v]
+    rw [map_neg, inner_neg_left, map_neg, inner_neg_left, mul_neg, hu.2 v]
   obtain ⟨M₁, hM₁, h1⟩ := exists_ae_frontierTrace_le_of_isSteklovEigenfunction hΩ hb hconn hne hu
   obtain ⟨M₂, hM₂, h2⟩ := exists_ae_frontierTrace_le_of_isSteklovEigenfunction hΩ hb hconn hne hneg
   refine ⟨max M₁ M₂, lt_of_lt_of_le hM₁ (le_max_left _ _), ?_⟩
@@ -1076,7 +1102,7 @@ private lemma ae_value_le_of_ae_frontierTrace_le
     have hpos : 0 < ‖w‖ := norm_pos_iff.2 hw
     linarith [mul_pos (mul_pos hc_rob_pos hpos) hpos]
   have hval0 : W1p.value w = 0 := by
-    rw [hw0, ← W1p.valueL_apply, map_zero]
+    rw [hw0, map_zero]
   filter_upwards [W1p.value_posPartAbove_ae ENNReal.ofNat_ne_top hM v,
     (Lp.ext_iff.1 hval0).trans (Lp.coeFn_zero ℝ 2 _)] with x h1 h2
   have hm0 : max (W1p.value v x - M) 0 = 0 := h1.symm.trans h2
@@ -1101,8 +1127,7 @@ theorem exists_ae_abs_value_le_of_isSteklovEigenfunction
   have hneg : IsSteklovEigenfunction hΩ hb σ (-u) := by
     rw [isSteklovEigenfunction_iff] at hu ⊢
     refine ⟨neg_ne_zero.2 hu.1, fun v ↦ ?_⟩
-    rw [← W1p.gradientL_apply, map_neg, W1p.gradientL_apply, inner_neg_left,
-      map_neg, inner_neg_left, mul_neg, hu.2 v]
+    rw [map_neg, inner_neg_left, map_neg, inner_neg_left, mul_neg, hu.2 v]
   have hpos_bd := ae_value_le_of_ae_frontierTrace_le hΩ hb hconn hne hM.le hu
     (hbd.mono fun x hx ↦ (le_abs_self _).trans hx)
   have hneg_tr : ∀ᵐ x ∂frontierSurfaceMeasure (Ω : Set (WithLp 2 (ℝ × E))),
@@ -1119,7 +1144,7 @@ theorem exists_ae_abs_value_le_of_isSteklovEigenfunction
   have hneg_bd := ae_value_le_of_ae_frontierTrace_le hΩ hb hconn hne hM.le hneg hneg_tr
   have hval_neg : (W1p.value (-u) : WithLp 2 (ℝ × E) → ℝ) =ᵐ[volume.restrict (Ω : Set _)]
       fun x ↦ -(W1p.value u x) := by
-    rw [← W1p.valueL_apply, map_neg, W1p.valueL_apply]; exact Lp.coeFn_neg _
+    rw [map_neg]; exact Lp.coeFn_neg _
   refine ⟨M, hM, hbd, ?_⟩
   filter_upwards [hpos_bd, hneg_bd, hval_neg] with x hp hn hvn
   rw [hvn] at hn

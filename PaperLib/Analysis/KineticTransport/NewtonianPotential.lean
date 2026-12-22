@@ -11,11 +11,16 @@ import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.DistributionalLaplacian
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
-import TauCeti.MeasureTheory.Function.Lp.Convolution
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Complexification
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Decay
+import TauCeti.MeasureTheory.Function.Lp.Convolution.DilationAverage
+import TauCeti.MeasureTheory.Function.Lp.Convolution.SelfAdjoint
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -56,6 +61,11 @@ associated with `newtonianField d ρ` on `EuclideanSpace ℝ (Fin d)`:
   `KineticTransport.hasDerivWithinAt_fieldEnergy_of_continuity`
 * `KineticTransport.newtonianField_bump_energy_pos_witness`,
   `KineticTransport.not_integrableOn_norm_sq_newtonianForceKernel_two`
+
+## References
+
+* Stephen Pankavich, *Scattering and Asymptotic Behavior of Solutions to the Vlasov-Poisson
+  System in High Dimension*, arXiv:2201.09464 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -652,21 +662,6 @@ theorem norm_newtonianField_le_of_support {d : ℕ} (hd : 2 ≤ d)
   rw [mul_assoc]; exact mul_le_mul_of_nonneg_left ((integral_mono hint (hρ.norm.const_mul _)
     hdom).trans_eq (integral_const_mul _ _)) (inv_mul_unitBall_nonneg d)
 
-private lemma memLp_of_integrable_norm_rpow {d : ℕ} {F : Type*} [NormedAddCommGroup F]
-    {f : E d → F} {p : ℝ} (hp : 0 < p)
-    (hf_m : AEStronglyMeasurable f volume) (hf_int : Integrable (fun z ↦ ‖f z‖ ^ p)) :
-    MemLp f (ENNReal.ofReal p) volume := by
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp).ne'
-    ENNReal.ofReal_ne_top hf_m, ENNReal.toReal_ofReal hp.le]
-  refine ENNReal.rpow_lt_top_of_nonneg (by positivity) ?_
-  rw [show (fun z : E d ↦ ‖f z‖ₑ ^ p) = fun z ↦ ENNReal.ofReal (‖f z‖ ^ p) from funext fun z ↦ by
-    rcases (norm_nonneg (f z)).eq_or_lt with h0 | hpos
-    · rw [← ofReal_norm, ← h0, Real.zero_rpow hp.ne', ENNReal.ofReal_zero,
-        ENNReal.zero_rpow_of_pos hp]
-    · rw [← ofReal_norm, ENNReal.ofReal_rpow_of_pos hpos]]
-  exact ((hasFiniteIntegral_iff_ofReal (ae_of_all _ fun _ ↦ by positivity)).mp
-    hf_int.hasFiniteIntegral).ne
-
 private lemma ae_norm_le_of_memLp_top {d : ℕ} {ρ : E d → ℝ} (hρinf : MemLp ρ ⊤ volume) :
     ∀ᵐ y ∂volume, |ρ y| ≤ (eLpNorm ρ ⊤ volume).toReal := by
   have hle := ae_le_eLpNormEssSup (f := ρ) (μ := volume)
@@ -701,14 +696,16 @@ private lemma memLp_rpow_kernel_convolution {d : ℕ} (hd : 1 ≤ d) {F : Type*}
           (closedBall_subset_ball (by norm_num) hz), hk_norm z]
       · rw [Set.indicator_of_notMem hz, norm_zero]; exact Set.indicator_nonneg (fun _ _ ↦ by
           positivity) z)
-  have hk₂_mem : MemLp k₂ (ENNReal.ofReal p) volume := memLp_of_integrable_norm_rpow hp_pos
-    (hk_m.indicator measurableSet_closedBall.compl).aestronglyMeasurable
-    (((integrable_indicator_iff measurableSet_closedBall.compl).mpr
+  have hk₂_mem : MemLp k₂ (ENNReal.ofReal p) volume :=
+    (integrable_norm_rpow_iff (hk_m.indicator measurableSet_closedBall.compl).aestronglyMeasurable
+      (ENNReal.ofReal_pos.mpr hp_pos).ne' ENNReal.ofReal_ne_top).mp <| by
+    rw [ENNReal.toReal_ofReal hp_pos.le]
+    exact (((integrable_indicator_iff measurableSet_closedBall.compl).mpr
       (((TauCeti.integrableOn_norm_rpow_compl_closedBall_iff (E := E d) (mu := volume)
         zero_lt_one).mpr (by rw [finrank_euclideanSpace_fin]; exact hs2)).const_mul (c ^ p))).mono'
       ((hk_m.indicator measurableSet_closedBall.compl).norm.pow_const _).aestronglyMeasurable
       (ae_of_all _ fun z ↦ by
-        rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]; dsimp only [k₂]
+        rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
         by_cases hz : z ∈ Sᶜ
         · rw [Set.indicator_of_mem hz, Set.indicator_of_mem hz, hk_norm z,
             Real.mul_rpow hc (Real.rpow_nonneg (norm_nonneg _) _), ← Real.rpow_mul (norm_nonneg _)]

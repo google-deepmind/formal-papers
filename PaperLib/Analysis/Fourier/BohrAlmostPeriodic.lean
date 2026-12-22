@@ -74,6 +74,11 @@ polynomials, absolutely summable exponential series, and concrete positive and n
   `Fourier.isBohrAlmostPeriodic_euclidean_two_modes`,
   `Fourier.not_isBohrAlmostPeriodic_id`,
   `Fourier.not_isBohrAlmostPeriodic_exp_neg_sq`.
+
+## References
+
+* A. Dudko, S. Favorov, *A new description of uniformly spread discrete sets*, arXiv:2510.11061
+  (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -533,7 +538,8 @@ theorem isRelativelyDense_finset_almostPeriods [ProperSpace E] {ι : Type*}
     (s : Finset ι) {f : ι → E → F} (hf : ∀ i ∈ s, IsBohrAlmostPeriodic (f i))
     {ε : ℝ} (hε : 0 < ε) :
     IsRelativelyDense {τ : E | ∀ i ∈ s, ∀ x : E, ‖f i (x + τ) - f i x‖ < ε} :=
-  (isRelativelyDense_iInter_almostPeriods (f := fun i : s ↦ f i.1) (fun i ↦ hf i.1 i.2) hε).mono
+  (isRelativelyDense_iInter_almostPeriods (f :=
+    fun i : s ↦ f i.val) (fun i ↦ hf i.val i.property) hε).mono
     fun _ hτ i hi x ↦ hτ ⟨i, hi⟩ x
 
 private def bcfProdMap {F₁ F₂ : Type*} [SeminormedAddCommGroup F₁] [SeminormedAddCommGroup F₂]
@@ -813,7 +819,7 @@ theorem isBohrAlmostPeriodic_addChar {E : Type*} [SeminormedAddCommGroup E]
     (χ : AddChar E Circle) (hχ : Continuous χ) :
     IsBohrAlmostPeriodic (fun x : E ↦ (χ x : ℂ)) := by
   let g : E →ᵇ ℂ := BoundedContinuousFunction.ofNormedAddCommGroup (fun x ↦ (χ x : ℂ))
-    (continuous_subtype_val.comp hχ) 1 (fun x ↦ by simp)
+    (continuous_subtypeVal.comp hχ) 1 (fun x ↦ by simp)
   let ψ : Circle → (E →ᵇ ℂ) := fun u ↦ (u : ℂ) • g
   have hsub : range (translateMap g) ⊆ range ψ := by
     rintro _ ⟨τ, rfl⟩
@@ -821,7 +827,7 @@ theorem isBohrAlmostPeriodic_addChar {E : Type*} [SeminormedAddCommGroup E]
     ext x
     change ((χ τ : ℂ) * (χ x : ℂ)) = (χ (x + τ) : ℂ)
     rw [AddChar.map_add_eq_mul, Circle.coe_mul, mul_comm]
-  have hψ : Continuous ψ := continuous_subtype_val.smul continuous_const
+  have hψ : Continuous ψ := continuous_subtypeVal.smul continuous_const
   exact isBohrAlmostPeriodic_of_totallyBounded_translates
     ((isCompact_range hψ).totallyBounded.subset hsub)
 

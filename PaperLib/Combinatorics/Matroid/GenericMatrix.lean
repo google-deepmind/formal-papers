@@ -129,11 +129,13 @@ theorem colMatroid_submatrix_col_equiv (M : Matrix m n K) (e : n' ≃ n) :
   refine Matroid.ext_indep (by simp) fun I _ ↦ ?_
   rw [Matroid.mapEquiv_indep_iff, colMatroid_indep_iff, colMatroid_indep_iff]
   let g : ↑(e.symm '' I) ≃ I :=
-    { toFun := fun x ↦ ⟨e x.1, by obtain ⟨y, hy, hxy⟩ := x.2; rwa [← hxy, e.apply_symm_apply]⟩
-      invFun := fun y ↦ ⟨e.symm y.1, mem_image_of_mem e.symm y.2⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) }
-  exact linearIndependent_equiv g (f := fun j : I ↦ fun i ↦ M i j.1)
+    { toFun := fun x ↦ ⟨e x.val, by
+        obtain ⟨y, hy, hxy⟩ := x.property
+        rwa [← hxy, e.apply_symm_apply]⟩
+      invFun := fun y ↦ ⟨e.symm y.val, mem_image_of_mem e.symm y.property⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) }
+  exact linearIndependent_equiv g (f := fun j : I ↦ fun i ↦ M i j.val)
 
 /-- Bundled matroid isomorphism `(M.submatrix id e).colMatroid ≃ M.colMatroid` induced by a column
 equivalence `e : n' ≃ n`. -/
@@ -144,7 +146,7 @@ def colMatroidSubmatrixEquivIso (M : Matrix m n K) (e : n' ≃ n) :
 /-- The underlying map of `colMatroidSubmatrixEquivIso M e` acts as `e` on column indices. -/
 theorem colMatroidSubmatrixEquivIso_toEquiv_val (M : Matrix m n K) (e : n' ≃ n)
     (x : (M.submatrix id e).colMatroid.E) :
-    ((M.colMatroidSubmatrixEquivIso e).toEquiv x : n) = e x.1 := rfl
+    ((M.colMatroidSubmatrixEquivIso e).toEquiv x : n) = e x.val := rfl
 
 /-- Simultaneously permuting rows by `e₁ : m' ≃ m` and columns by `e₂ : n' ≃ n` transports the
 column matroid along `e₂`. -/
@@ -161,7 +163,7 @@ theorem fromCols_one_colMatroid_rank [Fintype m] [DecidableEq m] (A : Matrix m n
     rw [colMatroid_indep_iff]
     let e : m ≃ Set.range (Sum.inr : m → n ⊕ m) := Equiv.ofInjective Sum.inr Sum.inr_injective
     have hfun : (fun x : Set.range (Sum.inr : m → n ⊕ m) ↦
-        fun i : m ↦ (Matrix.fromCols A (1 : Matrix m m K)) i x.1) ∘ e = Pi.basisFun K m := by
+        fun i : m ↦ (Matrix.fromCols A (1 : Matrix m m K)) i x.val) ∘ e = Pi.basisFun K m := by
       ext r i
       change (Matrix.fromCols A (1 : Matrix m m K)) i (Sum.inr r) = Pi.basisFun K m r i
       simp [Pi.basisFun_apply, Pi.single_apply, Matrix.one_apply]
@@ -197,7 +199,7 @@ theorem colMatroid_indep_range_iff_det_ne_zero [Fintype m] [DecidableEq m] (M : 
     M.colMatroid.Indep (Set.range f) ↔ (M.submatrix id f).det ≠ 0 := by
   rw [colMatroid_indep_iff, ← nonsingular_iff_det_ne_zero, ← linearIndependent_col_iff]
   exact (linearIndependent_equiv (Equiv.ofInjective f hf)
-    (f := fun j : Set.range f ↦ fun i ↦ M i j.1)).symm
+    (f := fun j : Set.range f ↦ fun i ↦ M i j.val)).symm
 
 /-- If the square submatrix `M.submatrix id f` has nonzero determinant, then `Set.range f` is a
 base of `M.colMatroid`. -/
@@ -228,7 +230,7 @@ theorem colMatroid_isBase_iff_det_ne_zero [Fintype m] [DecidableEq m] (M : Matri
     {B : Set n} (e : m ≃ B) :
     M.colMatroid.IsBase B ↔ (M.submatrix id (fun j ↦ (e j : n))).det ≠ 0 := by
   have hrange : Set.range (fun j : m ↦ (e j : n)) = B := by
-    ext x; refine ⟨fun ⟨j, hj⟩ ↦ hj ▸ (e j).2, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
+    ext x; refine ⟨fun ⟨j, hj⟩ ↦ hj ▸ (e j).property, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
   have hinj : Injective (fun j : m ↦ (e j : n)) := Subtype.val_injective.comp e.injective
   refine ⟨fun hB ↦ (colMatroid_indep_range_iff_det_ne_zero M hinj).mp (hrange.symm ▸ hB.indep),
     fun hdet ↦ hrange ▸ colMatroid_isBase_of_det_ne_zero M hdet⟩
@@ -279,7 +281,7 @@ theorem mem_fullRankBases_iff_exists_det_ne_zero [Fintype m] [DecidableEq m] [Fi
   · obtain ⟨e⟩ := Fintype.card_eq.mp (show Fintype.card m = Fintype.card B by
       rw [Fintype.card_coe, hcard])
     have hrange : Set.range (fun j : m ↦ (e j : n)) = (B : Set n) := by
-      ext x; refine ⟨fun ⟨j, hj⟩ ↦ hj ▸ (e j).2, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
+      ext x; refine ⟨fun ⟨j, hj⟩ ↦ hj ▸ (e j).property, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
     exact ⟨e, (colMatroid_indep_range_iff_det_ne_zero M
       (Subtype.val_injective.comp e.injective)).mp (hrange.symm ▸ hind)⟩
   · have hB := (colMatroid_isBase_iff_det_ne_zero M e).mpr hdet
@@ -345,14 +347,14 @@ independent over `k`. -/
 def IsGenericForSupport (k : Type*) {R : Type*} [CommRing k] [CommRing R] [Algebra k R]
     {m n : Type*} (A : m → Set n) (M : Matrix m n R) : Prop :=
   M.HasSupportPattern A ∧
-    AlgebraicIndependent k (fun p : {p : m × n // p.2 ∈ A p.1} ↦ M p.1.1 p.1.2)
+    AlgebraicIndependent k (fun p : {p : m × n // p.2 ∈ A p.1} ↦ M p.val.1 p.val.2)
 
 /-- Definitional unfolding of `Matrix.IsGenericForSupport`. -/
 theorem isGenericForSupport_def (k : Type*) {R : Type*} [CommRing k] [CommRing R] [Algebra k R]
     {m n : Type*} (A : m → Set n) (M : Matrix m n R) :
     M.IsGenericForSupport k A =
       (M.HasSupportPattern A ∧
-        AlgebraicIndependent k (fun p : {p : m × n // p.2 ∈ A p.1} ↦ M p.1.1 p.1.2)) := rfl
+        AlgebraicIndependent k (fun p : {p : m × n // p.2 ∈ A p.1} ↦ M p.val.1 p.val.2)) := rfl
 
 end GenericMatrixDef
 
@@ -365,7 +367,7 @@ variable {k R S : Type*} [CommRing k] [CommRing R] [Algebra k R] {m n m' n' : Ty
 theorem isGenericForSupport_iff {A : m → Set n} {M : Matrix m n R} :
     M.IsGenericForSupport k A ↔
       M.HasSupportPattern A ∧
-        AlgebraicIndependent k (fun p : {p : m × n // p.2 ∈ A p.1} ↦ M p.1.1 p.1.2) := Iff.rfl
+        AlgebraicIndependent k (fun p : {p : m × n // p.2 ∈ A p.1} ↦ M p.val.1 p.val.2) := Iff.rfl
 
 /-- Applying an injective `k`-algebra homomorphism entrywise preserves `IsGenericForSupport k A`. -/
 theorem IsGenericForSupport.map_algHom [CommRing S] [Algebra k S] {A : m → Set n}
@@ -381,9 +383,9 @@ theorem IsGenericForSupport.submatrix_injective {A : m → Set n} {M : Matrix m 
     (M.submatrix f g).IsGenericForSupport k (fun i ↦ g ⁻¹' A (f i)) := by
   refine ⟨hM.1.submatrix f g, ?_⟩
   let ι : {p : m' × n' // p.2 ∈ g ⁻¹' A (f p.1)} → {p : m × n // p.2 ∈ A p.1} :=
-    fun p ↦ ⟨(f p.1.1, g p.1.2), p.2⟩
+    fun p ↦ ⟨(f p.val.1, g p.val.2), p.property⟩
   have hι : Injective ι := fun p q hpq ↦ Subtype.ext <| Prod.ext
-    (hf (congr_arg (fun x ↦ x.1.1) hpq)) (hg (congr_arg (fun x ↦ x.1.2) hpq))
+    (hf (congr_arg (fun x ↦ x.val.1) hpq)) (hg (congr_arg (fun x ↦ x.val.2) hpq))
   exact hM.2.comp ι hι
 
 /-- Restricting a `k`-generic matrix along an injective row map preserves genericity. -/
@@ -430,8 +432,8 @@ theorem isGenericForSupport_genericPolyMatrix (k : Type*) [CommRing k] [Nontrivi
     (genericPolyMatrix k A).IsGenericForSupport k A := by
   refine ⟨fun i j ↦ ?_, ?_⟩
   · by_cases h : j ∈ A i <;> simp [h, MvPolynomial.X_ne_zero]
-  · have hfun : (fun p : {p : m × n // p.2 ∈ A p.1} ↦ genericPolyMatrix k A p.1.1 p.1.2) =
-        MvPolynomial.X := funext fun p ↦ genericPolyMatrix_apply_of_mem k A p.2
+  · have hfun : (fun p : {p : m × n // p.2 ∈ A p.1} ↦ genericPolyMatrix k A p.val.1 p.val.2) =
+        MvPolynomial.X := funext fun p ↦ genericPolyMatrix_apply_of_mem k A p.property
     rw [hfun]
     exact MvPolynomial.algebraicIndependent_X _ k
 
@@ -505,7 +507,7 @@ theorem exists_isGenericForSupport_and_not_isGenericForSupport (k : Type*) [Comm
   · rintro ⟨_, hind⟩
     let p₀ : {p : Fin 2 × Fin 2 // p.2 ∈ ({p.1} : Set (Fin 2))} := ⟨(0, 0), rfl⟩
     let p₁ : {p : Fin 2 × Fin 2 // p.2 ∈ ({p.1} : Set (Fin 2))} := ⟨(1, 1), rfl⟩
-    have hne : p₀ ≠ p₁ := fun h ↦ zero_ne_one (congr_arg (fun x ↦ x.1.1) h)
+    have hne : p₀ ≠ p₁ := fun h ↦ zero_ne_one (congr_arg (fun x ↦ x.val.1) h)
     exact hne (hind.injective (by simp [p₀, p₁]))
 
 end GenericMatrixConstructions
@@ -539,27 +541,27 @@ private lemma sum_single_eq_iff_of_perm {m n : Type*} [Fintype m]
   refine ⟨fun heq ↦ Equiv.ext fun i ↦ ?_, fun h ↦ by subst h; rfl⟩
   have hval := congr_arg
     (fun d : {p : m × n // p.2 ∈ A p.1} →₀ ℕ ↦ d ⟨(τ₀ i, f i), hτ₀ i⟩) heq
-  simp only [Finset.sum_apply', Finsupp.single_apply] at hval
+  simp only [sum_apply, Finsupp.single_apply] at hval
   have hrhs :
-      (∑ j : m, if (⟨(τ₀ j, f j), hτ₀ j⟩ : {p : m × n // p.2 ∈ A p.1}) = ⟨(τ₀ i, f i), hτ₀ i⟩
+      (∑ j : m, if (⟨(τ₀ i, f i), hτ₀ i⟩ : {p : m × n // p.2 ∈ A p.1}) = ⟨(τ₀ j, f j), hτ₀ j⟩
         then (1 : ℕ) else 0) = 1 := by
     rw [Finset.sum_eq_single i]
     · simp
     · intro j _ hji
-      exact ite_eq_right fun hsub ↦ hji (hf (congr_arg (fun x ↦ x.1.2) hsub))
+      exact ite_eq_right fun hsub ↦ hji (hf (congr_arg (fun x ↦ x.val.2) hsub)).symm
     · intro hi; exact (hi (Finset.mem_univ i)).elim
   rw [hrhs] at hval
   have hex : ∃ j ∈ (Finset.univ : Finset m),
-      (if (⟨(τ j, f j), hτ j⟩ : {p : m × n // p.2 ∈ A p.1}) = ⟨(τ₀ i, f i), hτ₀ i⟩
+      (if (⟨(τ₀ i, f i), hτ₀ i⟩ : {p : m × n // p.2 ∈ A p.1}) = ⟨(τ j, f j), hτ j⟩
         then (1 : ℕ) else 0) ≠ 0 := by
     by_contra hnot; push Not at hnot
     rw [Finset.sum_eq_zero hnot] at hval; exact zero_ne_one hval
   obtain ⟨j, -, hj⟩ := hex
-  have hsub : (⟨(τ j, f j), hτ j⟩ : {p : m × n // p.2 ∈ A p.1}) = ⟨(τ₀ i, f i), hτ₀ i⟩ := by
+  have hsub : (⟨(τ₀ i, f i), hτ₀ i⟩ : {p : m × n // p.2 ∈ A p.1}) = ⟨(τ j, f j), hτ j⟩ := by
     by_contra hne; exact hj (ite_eq_right hne)
-  have hji : j = i := hf (congr_arg (fun x ↦ x.1.2) hsub)
+  have hji : j = i := hf (congr_arg (fun x ↦ x.val.2) hsub).symm
   subst hji
-  exact congr_arg (fun x ↦ x.1.1) hsub
+  exact (congr_arg (fun x ↦ x.val.1) hsub).symm
 
 /-- **Generic Determinant Criterion**: for a `k`-generic matrix `M : Matrix m n R` with support
 pattern `A` over a nontrivial commutative ring `k`, and an injective column selection `f : m → n`,
@@ -588,7 +590,7 @@ theorem IsGenericForSupport.submatrix_det_ne_zero_iff {k R : Type*} [CommRing k]
     have hτ₀ : ∀ i, f i ∈ A (τ₀ i) := fun i ↦ by simpa [τ₀] using hσ (σ⁻¹ i)
     let P := ((genericPolyMatrix k A).submatrix id f).det
     let ev : MvPolynomial {p : m × n // p.2 ∈ A p.1} k →ₐ[k] R :=
-      MvPolynomial.aeval fun p ↦ M p.1.1 p.1.2
+      MvPolynomial.aeval fun p ↦ M p.val.1 p.val.2
     have hev_mat : ((genericPolyMatrix k A).submatrix id f).map ev = M.submatrix id f := by
       ext i j; simp only [map_apply, submatrix_apply, id_eq]
       by_cases h : f j ∈ A i
@@ -612,7 +614,7 @@ theorem IsGenericForSupport.submatrix_det_ne_zero_iff {k R : Type*} [CommRing k]
       simp only [P, Matrix.det_apply, submatrix_apply, id_eq, map_sum]
       refine Finset.sum_congr rfl fun τ _ ↦ ?_
       change (Equiv.Perm.sign τ • ∏ i : m, (genericPolyMatrix k A) (τ i) (f i)).coeff d = _
-      exact MvPolynomial.coeff_smul d (Equiv.Perm.sign τ) _
+      exact DFunLike.congr_fun (AddMonoidAlgebra.coeff_smul (Equiv.Perm.sign τ) _) d
     have hcoeff_term : ∀ τ : Equiv.Perm m,
         (∏ i : m, (genericPolyMatrix k A) (τ i) (f i)).coeff d =
           if τ = τ₀ then (1 : k) else 0 := by
@@ -623,7 +625,7 @@ theorem IsGenericForSupport.submatrix_det_ne_zero_iff {k R : Type*} [CommRing k]
               (⟨(τ i, f i), hτ i⟩ : {p : m × n // p.2 ∈ A p.1}) :=
           Finset.prod_congr rfl fun i _ ↦ genericPolyMatrix_apply_of_mem k A (hτ i)
         rw [hcongr, prod_X_eq_monomial, MvPolynomial.coeff_monomial]
-        simp only [d, sum_single_eq_iff_of_perm hf hτ hτ₀]
+        exact if_congr ((sum_single_eq_iff_of_perm hf hτ₀ hτ).trans eq_comm) rfl rfl
       · push Not at hτ; obtain ⟨i₀, hi₀⟩ := hτ
         have hprod0 : (∏ i : m, (genericPolyMatrix k A) (τ i) (f i)) = 0 :=
           Finset.prod_eq_zero (Finset.mem_univ i₀) (genericPolyMatrix_apply_of_notMem k A hi₀)
@@ -650,20 +652,20 @@ theorem IsGenericForSupport.colMatroid_indep_iff_isPartialTransversal
   classical
   cases nonempty_fintype m
   refine ⟨fun hind ↦ ?_, fun hpt ↦ ?_⟩
-  · have hli : LinearIndependent F (fun x : I ↦ fun i : m ↦ M i x.1) :=
+  · have hli : LinearIndependent F (fun x : I ↦ fun i : m ↦ M i x.val) :=
       (colMatroid_indep_iff M).mp hind
     have hIfin : Finite I := hli.finite
     let _ : Fintype I := Fintype.ofFinite I
     let N : Matrix m I F := M.submatrix id Subtype.val
     have hNrank : N.rank = Fintype.card I := by
-      rw [Matrix.rank, LinearMap.finrank_range_of_inj (mulVec_injective_iff.mpr hli),
-        Module.finrank_pi]
+      rw [← Matrix.finrank_range_mulVecLin,
+        LinearMap.finrank_range_of_inj (mulVec_injective_iff.mpr hli), Module.finrank_pi]
     have hNTrank : Nᵀ.colMatroid.rank = Fintype.card I := by
       rw [← Matroid.rk_ground, colMatroid_ground, colMatroid_rk_eq_finrank]
       have hspan : Submodule.span F ((fun j i ↦ Nᵀ i j) '' Set.univ) =
           LinearMap.range Nᵀ.mulVecLin := by
         rw [image_univ, Matrix.range_mulVecLin]; rfl
-      rw [hspan, ← Matrix.rank, Matrix.rank_transpose, hNrank]
+      rw [hspan, Matrix.finrank_range_mulVecLin, Matrix.rank_transpose, hNrank]
     obtain ⟨S, hS⟩ := Nᵀ.colMatroid.exists_isBase
     let _ : Fintype S := (Set.toFinite S).fintype
     have hScard : Fintype.card S = Fintype.card I := by
@@ -671,12 +673,12 @@ theorem IsGenericForSupport.colMatroid_indep_iff_isPartialTransversal
       rwa [hNTrank, Set.ncard_eq_toFinset_card' S, Set.toFinset_card] at hnc
     obtain ⟨e⟩ := Fintype.card_eq.mp hScard
     let M' : Matrix S n F := M.submatrix Subtype.val id
-    have hM' : M'.IsGenericForSupport k (fun s : S ↦ A s.1) :=
+    have hM' : M'.IsGenericForSupport k (fun s : S ↦ A s.val) :=
       hM.submatrix_row_injective Subtype.val_injective
     let f : S → n := fun s ↦ (e s : n)
     have hf : Injective f := Subtype.val_injective.comp e.injective
     have hrow_li : LinearIndependent F (M'.submatrix id f).row := by
-      have hSli : LinearIndependent F (fun s : S ↦ fun x : I ↦ M s.1 x.1) :=
+      have hSli : LinearIndependent F (fun s : S ↦ fun x : I ↦ M s.val x.val) :=
         (colMatroid_indep_iff Nᵀ).mp hS.indep
       let φ : (I → F) ≃ₗ[F] (S → F) := LinearEquiv.funCongrLeft F F e
       exact (LinearMap.linearIndependent_iff φ.toLinearMap
@@ -684,7 +686,7 @@ theorem IsGenericForSupport.colMatroid_indep_iff_isPartialTransversal
     have hdet : (M'.submatrix id f).det ≠ 0 :=
       nonsingular_iff_det_ne_zero.mp (linearIndependent_row_iff.mp hrow_li)
     obtain ⟨σ, hσ⟩ := (hM'.submatrix_det_ne_zero_iff hf).mp hdet
-    refine ⟨fun x ↦ (σ⁻¹ (e.symm x)).1,
+    refine ⟨fun x ↦ (σ⁻¹ (e.symm x)).val,
       Subtype.val_injective.comp (σ⁻¹.injective.comp e.symm.injective), fun x ↦ ?_⟩
     simpa [f] using hσ (σ⁻¹ (e.symm x))
   · obtain ⟨g, hg, hmem⟩ := hpt
@@ -693,28 +695,28 @@ theorem IsGenericForSupport.colMatroid_indep_iff_isPartialTransversal
     let S : Finset m := Finset.univ.image g
     let e : I ≃ S :=
       { toFun := fun x ↦ ⟨g x, Finset.mem_image_of_mem g (Finset.mem_univ x)⟩
-        invFun := fun s ↦ (Finset.mem_image.mp s.2).choose
+        invFun := fun s ↦ (Finset.mem_image.mp s.property).choose
         left_inv := fun x ↦
           hg (Finset.mem_image.mp (Finset.mem_image_of_mem g (Finset.mem_univ x))).choose_spec.2
-        right_inv := fun s ↦ Subtype.ext (Finset.mem_image.mp s.2).choose_spec.2 }
+        right_inv := fun s ↦ Subtype.ext (Finset.mem_image.mp s.property).choose_spec.2 }
     let M' : Matrix S n F := M.submatrix Subtype.val id
-    have hM' : M'.IsGenericForSupport k (fun s : S ↦ A s.1) :=
+    have hM' : M'.IsGenericForSupport k (fun s : S ↦ A s.val) :=
       hM.submatrix_row_injective Subtype.val_injective
     let f : S → n := fun s ↦ (e.symm s : n)
     have hf : Injective f := Subtype.val_injective.comp e.symm.injective
     have hdet : (M'.submatrix id f).det ≠ 0 := by
       refine (hM'.submatrix_det_ne_zero_iff hf).mpr ⟨Equiv.refl S, fun s ↦ ?_⟩
-      have hgs : g (e.symm s) = s.1 := congr_arg Subtype.val (e.apply_symm_apply s)
+      have hgs : g (e.symm s) = s.val := congr_arg Subtype.val (e.apply_symm_apply s)
       simpa [f, hgs] using hmem (e.symm s)
     have hcol_li : LinearIndependent F (M'.submatrix id f).col :=
       (nonsingular_iff_det_ne_zero.mpr hdet).linearIndependent_col
     rw [colMatroid_indep_iff]
     let proj : (m → F) →ₗ[F] (S → F) :=
-      { toFun := fun v s ↦ v s.1
+      { toFun := fun v s ↦ v s.val
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
-    have hcomp : proj ∘ (fun x : I ↦ fun i : m ↦ M i x.1) = (M'.submatrix id f).col ∘ e := by
-      ext x s; change M s.1 x.1 = M s.1 (e.symm (e x)).1; rw [e.symm_apply_apply]
+    have hcomp : proj ∘ (fun x : I ↦ fun i : m ↦ M i x.val) = (M'.submatrix id f).col ∘ e := by
+      ext x s; change M s.val x.val = M s.val (e.symm (e x)).val; rw [e.symm_apply_apply]
     exact LinearIndependent.of_comp proj (by rw [hcomp]; exact hcol_li.comp e e.injective)
 
 /-- **Mirsky–Perfect Generic Transversal Matroid Theorem**: the column matroid of a `k`-generic
@@ -755,25 +757,25 @@ theorem IsGenericForSupport.fromCols_one_colMatroid_eq_transversalMatroid
   have hI₂_ind : (Matrix.fromCols A (1 : Matrix m m F)).colMatroid.Indep I₂_sum := by
     rw [colMatroid_indep_iff]
     let e₂ : I₂ ≃ I₂_sum := Equiv.Set.imageOfInjOn Sum.inr I₂ Sum.inr_injective.injOn
-    have hfun : (fun x : I₂_sum ↦ fun i : m ↦ (Matrix.fromCols A (1 : Matrix m m F)) i x.1) ∘ e₂ =
+    have hfun : (fun x : I₂_sum ↦ fun i : m ↦ (Matrix.fromCols A (1 : Matrix m m F)) i x.val) ∘ e₂ =
         (Pi.basisFun F m) ∘ (Subtype.val : I₂ → m) := by
       ext r i
-      change (Matrix.fromCols A (1 : Matrix m m F)) i (Sum.inr r.1) = Pi.basisFun F m r.1 i
+      change (Matrix.fromCols A (1 : Matrix m m F)) i (Sum.inr r.val) = Pi.basisFun F m r.val i
       simp [Pi.basisFun_apply, Pi.single_apply, Matrix.one_apply]
     exact (linearIndependent_equiv e₂).mp (by
       rw [hfun]; exact (Pi.basisFun F m).linearIndependent.comp Subtype.val Subtype.val_injective)
   let A' : Matrix {r : m // r ∉ I₂} n F := A.submatrix Subtype.val id
-  have hA' : A'.IsGenericForSupport k (fun r : {r : m // r ∉ I₂} ↦ S r.1) :=
+  have hA' : A'.IsGenericForSupport k (fun r : {r : m // r ∉ I₂} ↦ S r.val) :=
     hA.submatrix_row_injective Subtype.val_injective
   let W : Submodule F (m → F) := Submodule.span F (v '' I₂_sum)
   let π : (m → F) →ₗ[F] ({r : m // r ∉ I₂} → F) :=
-    { toFun := fun u r ↦ u r.1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+    { toFun := fun u r ↦ u r.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   have hW_eq_ker : W = LinearMap.ker π := by
     refine le_antisymm (Submodule.span_le.mpr ?_) fun u hu ↦ ?_
     · rintro _ ⟨_, ⟨r, hr, rfl⟩, rfl⟩
       rw [SetLike.mem_coe, LinearMap.mem_ker]
       ext q
-      have hqr : q.1 ≠ r := fun hEq ↦ q.2 (hEq ▸ hr)
+      have hqr : q.val ≠ r := fun hEq ↦ q.property (hEq ▸ hr)
       simp [π, v, one_apply_ne hqr]
     · have hu_eq : u = ∑ r ∈ Finset.univ.filter (· ∈ I₂), u r • v (Sum.inr r) := by
         ext q
@@ -805,20 +807,21 @@ theorem IsGenericForSupport.fromCols_one_colMatroid_eq_transversalMatroid
       Matroid.vectorMatroid_indep_iff, colMatroid_indep_iff]
     have hsub : I₁_sum ⊆ Set.univ \ I₂_sum := subset_sdiff.mpr ⟨subset_univ _, hdisj⟩
     rw [and_iff_right hsub, inter_univ]
-    have hcomp : qmap ∘ (fun x : I₁_sum ↦ (Submodule.mkQ W ∘ v) x.1) = fun x : I₁_sum ↦ π (v x.1) :=
+    have hcomp : qmap ∘ (fun x : I₁_sum ↦ (Submodule.mkQ W ∘ v) x.val) =
+        fun x : I₁_sum ↦ π (v x.val) :=
       rfl
     rw [← LinearMap.linearIndependent_iff qmap (LinearMap.ker_eq_bot.mpr hqmap_inj), hcomp]
     let e₁ : I₁ ≃ I₁_sum := Equiv.Set.imageOfInjOn Sum.inl I₁ Sum.inl_injective.injOn
-    exact (linearIndependent_equiv e₁ (f := fun x : I₁_sum ↦ π (v x.1))).symm
+    exact (linearIndependent_equiv e₁ (f := fun x : I₁_sum ↦ π (v x.val))).symm
   rw [hind_iff, hA'.colMatroid_indep_iff_isPartialTransversal I₁]
   refine ⟨fun ⟨g₁, hg₁, hmem₁⟩ ↦ ?_, fun ⟨g, hg, hmem⟩ ↦ ?_⟩
   · refine ⟨fun x ↦ match x with
-        | ⟨Sum.inl j, hj⟩ => (g₁ ⟨j, hj⟩).1
+        | ⟨Sum.inl j, hj⟩ => (g₁ ⟨j, hj⟩).val
         | ⟨Sum.inr r, _⟩ => r, ?_, ?_⟩
     · rintro ⟨j₁ | r₁, h₁⟩ ⟨j₂ | r₂, h₂⟩ hxy
       · exact Subtype.ext (congr_arg Sum.inl (congr_arg Subtype.val (hg₁ (Subtype.ext hxy))))
-      · dsimp only at hxy; exact ((g₁ ⟨j₁, h₁⟩).2 (hxy.symm ▸ h₂)).elim
-      · dsimp only at hxy; exact ((g₁ ⟨j₂, h₂⟩).2 (hxy ▸ h₁)).elim
+      · dsimp only at hxy; exact ((g₁ ⟨j₁, h₁⟩).property (hxy.symm ▸ h₂)).elim
+      · dsimp only at hxy; exact ((g₁ ⟨j₂, h₂⟩).property (hxy ▸ h₁)).elim
       · exact Subtype.ext (congr_arg Sum.inr hxy)
     · rintro ⟨j | r, h⟩
       · exact Or.inl ⟨j, hmem₁ ⟨j, h⟩, rfl⟩
@@ -827,11 +830,12 @@ theorem IsGenericForSupport.fromCols_one_colMatroid_eq_transversalMatroid
       rcases hmem ⟨Sum.inr r, hr⟩ with ⟨_, _, hj⟩ | hEq
       · exact (Sum.inl_ne_inr hj).elim
       · exact (Sum.inr.inj hEq).symm
-    refine ⟨fun y ↦ ⟨g ⟨Sum.inl y.1, y.2⟩, fun hr ↦ ?_⟩, ?_, fun y ↦ ?_⟩
-    · exact Sum.inl_ne_inr (congr_arg Subtype.val (hg (hgr (g ⟨Sum.inl y.1, y.2⟩) hr).symm))
+    refine ⟨fun y ↦ ⟨g ⟨Sum.inl y.val, y.property⟩, fun hr ↦ ?_⟩, ?_, fun y ↦ ?_⟩
+    · exact Sum.inl_ne_inr (congr_arg Subtype.val (hg (hgr
+        (g ⟨Sum.inl y.val, y.property⟩) hr).symm))
     · intro y₁ y₂ hy
       exact Subtype.ext (Sum.inl.inj (congr_arg Subtype.val (hg (congr_arg Subtype.val hy))))
-    · rcases hmem ⟨Sum.inl y.1, y.2⟩ with ⟨j, hjS, hj⟩ | hEq
+    · rcases hmem ⟨Sum.inl y.val, y.property⟩ with ⟨j, hjS, hj⟩ | hEq
       · exact Sum.inl.inj hj ▸ hjS
       · exact (Sum.inl_ne_inr hEq).elim
 
@@ -1047,21 +1051,21 @@ private lemma isFullTransversal_insert_erase [DecidableEq n] {A : m → Set n} {
   let φ : (insert b (B.erase a) : Finset n) ≃ B :=
     { toFun := fun x ↦
         if hx : (x : n) = b then ⟨a, haB⟩
-        else ⟨x.1, Finset.mem_of_mem_erase ((Finset.mem_insert.mp x.2).resolve_left hx)⟩
+        else ⟨x.val, Finset.mem_of_mem_erase ((Finset.mem_insert.mp x.property).resolve_left hx)⟩
       invFun := fun y ↦
         if hy : (y : n) = a then ⟨b, Finset.mem_insert_self b _⟩
-        else ⟨y.1, Finset.mem_insert_of_mem (Finset.mem_erase.mpr ⟨hy, y.2⟩)⟩
+        else ⟨y.val, Finset.mem_insert_of_mem (Finset.mem_erase.mpr ⟨hy, y.property⟩)⟩
       left_inv := fun x ↦ by
         dsimp only; split_ifs with hx h1 h2
         · exact Subtype.ext hx.symm
         · exact (h1 rfl).elim
-        · exact (Finset.ne_of_mem_erase ((Finset.mem_insert.mp x.2).resolve_left hx) h2).elim
+        · exact (Finset.ne_of_mem_erase ((Finset.mem_insert.mp x.property).resolve_left hx) h2).elim
         · rfl
       right_inv := fun y ↦ by
         dsimp only; split_ifs with hy h1 h2
         · exact Subtype.ext hy.symm
         · exact (h1 rfl).elim
-        · exact (hbB (h2 ▸ y.2)).elim
+        · exact (hbB (h2 ▸ y.property)).elim
         · rfl }
   refine ⟨(φ.trans e).symm, fun r ↦ ?_⟩
   set y : (insert b (B.erase a) : Finset n) := (φ.trans e).symm r
@@ -1071,7 +1075,8 @@ private lemma isFullTransversal_insert_erase [DecidableEq n] {A : m → Set n} {
   · have hφy : φ y = ⟨a, haB⟩ := by simp [φ, hyb]
     rw [hφy, hyb]; exact hbA
   · have hφy_val : (φ y : n) = (y : n) := by simp [φ, hyb]
-    have hya : (y : n) ≠ a := Finset.ne_of_mem_erase ((Finset.mem_insert.mp y.2).resolve_left hyb)
+    have hya : (y : n) ≠ a :=
+        Finset.ne_of_mem_erase ((Finset.mem_insert.mp y.property).resolve_left hyb)
     rw [← hφy_val]; exact hother (φ y) (hφy_val.symm ▸ hya)
 
 /-- **Combinatorial Transversal Shift Containment**: every full transversal of `supportShift i j A`
@@ -1113,14 +1118,14 @@ theorem fullTransversalsFinset_supportShift_subset_coordShift
           exact mem_of_mem_supportShift_of_ne (he x) hxj
   · have hiA := mem_and_mem_of_mem_supportShift_left hij (he ⟨i, hiB⟩)
     have hother : ∀ x : B, (x : n) ≠ i → (x : n) ∈ A (e x) := fun x _ ↦
-      mem_of_mem_supportShift_of_ne (he x) (fun hxj ↦ hjB (hxj ▸ x.2))
+      mem_of_mem_supportShift_of_ne (he x) (fun hxj ↦ hjB (hxj ▸ x.property))
     refine Or.inl ⟨(mem_fullTransversalsFinset_iff _).mpr ⟨e.symm, fun r ↦ ?_⟩,
       fun _ _ ↦ (mem_fullTransversalsFinset_iff _).mpr
         (isFullTransversal_insert_erase hiB hjB e hother hiA.2)⟩
     set x : B := e.symm r
     have hr : e x = r := e.apply_symm_apply r
     rw [← hr]
-    exact mem_of_mem_supportShift_of_ne (he x) (fun hxj ↦ hjB (hxj ▸ x.2))
+    exact mem_of_mem_supportShift_of_ne (he x) (fun hxj ↦ hjB (hxj ▸ x.property))
   · have hother : ∀ x : B, (x : n) ≠ j → (x : n) ∈ A (e x) := fun x hxj ↦
       mem_of_mem_supportShift_of_ne (he x) hxj
     rcases mem_or_mem_of_mem_supportShift_right (he ⟨j, hjB⟩) with hjA | hiAj
@@ -1141,7 +1146,7 @@ theorem fullTransversalsFinset_supportShift_subset_coordShift
     set x : B := e.symm r
     have hr : e x = r := e.apply_symm_apply r
     rw [← hr]
-    exact mem_of_mem_supportShift_of_ne (he x) (fun hxj ↦ hjB (hxj ▸ x.2))
+    exact mem_of_mem_supportShift_of_ne (he x) (fun hxj ↦ hjB (hxj ▸ x.property))
 
 end FullTransversalAndShift
 
@@ -1222,54 +1227,54 @@ theorem IsGenericForSupport.colShift {k R : Type*} [CommRing k] [CommRing R] [Al
   refine ⟨hM.1.colShift i j, ?_⟩
   let toF : {p : m × n // p.2 ∈ Matroid.supportShift i j A p.1} → {p : m × n // p.2 ∈ A p.1} :=
     fun p ↦
-      if h : j ∉ A p.1.1 ∧ i ∈ A p.1.1 ∧ p.1.2 = j then ⟨(p.1.1, i), h.2.1⟩
-      else ⟨p.1, by
-        have hp := p.2; simp only [Matroid.supportShift] at hp
+      if h : j ∉ A p.val.1 ∧ i ∈ A p.val.1 ∧ p.val.2 = j then ⟨(p.val.1, i), h.2.1⟩
+      else ⟨p.val, by
+        have hp := p.property; simp only [Matroid.supportShift] at hp
         split_ifs at hp with hj hi
         · exact hp
         · exact hp.elim And.left fun hEq ↦ (h ⟨hj, hi, hEq⟩).elim
         · exact hp⟩
   have htoF_inj : Injective toF := fun p q hpq ↦ by
     dsimp only [toF] at hpq
-    by_cases hp : j ∉ A p.1.1 ∧ i ∈ A p.1.1 ∧ p.1.2 = j <;>
-      by_cases hq : j ∉ A q.1.1 ∧ i ∈ A q.1.1 ∧ q.1.2 = j <;>
+    by_cases hp : j ∉ A p.val.1 ∧ i ∈ A p.val.1 ∧ p.val.2 = j <;>
+      by_cases hq : j ∉ A q.val.1 ∧ i ∈ A q.val.1 ∧ q.val.2 = j <;>
       simp only [hp, hq, ↓reduceDIte] at hpq
-    · exact Subtype.ext (Prod.ext (congr_arg (fun x ↦ x.1.1) hpq) (hp.2.2.trans hq.2.2.symm))
-    · have hrow : p.1.1 = q.1.1 := congr_arg (fun x ↦ x.1.1) hpq
-      have hcol : i = q.1.2 := congr_arg (fun x ↦ x.1.2) hpq
-      have hqp := q.2
+    · exact Subtype.ext (Prod.ext (congr_arg (fun x ↦ x.val.1) hpq) (hp.2.2.trans hq.2.2.symm))
+    · have hrow : p.val.1 = q.val.1 := congr_arg (fun x ↦ x.val.1) hpq
+      have hcol : i = q.val.2 := congr_arg (fun x ↦ x.val.2) hpq
+      have hqp := q.property
       simp only [Matroid.supportShift, ← hrow, hp.1, hp.2.1, ↓reduceIte] at hqp
       rcases hqp with ⟨_, hni⟩ | hqj
       · exact (hni hcol.symm).elim
       · exact (hp.1 ((hcol.trans hqj) ▸ hp.2.1)).elim
-    · have hrow : q.1.1 = p.1.1 := (congr_arg (fun x ↦ x.1.1) hpq).symm
-      have hcol : i = p.1.2 := (congr_arg (fun x ↦ x.1.2) hpq).symm
-      have hpp := p.2
+    · have hrow : q.val.1 = p.val.1 := (congr_arg (fun x ↦ x.val.1) hpq).symm
+      have hcol : i = p.val.2 := (congr_arg (fun x ↦ x.val.2) hpq).symm
+      have hpp := p.property
       simp only [Matroid.supportShift, ← hrow, hq.1, hq.2.1, ↓reduceIte] at hpp
       rcases hpp with ⟨_, hni⟩ | hpj
       · exact (hni hcol.symm).elim
       · exact (hq.1 ((hcol.trans hpj) ▸ hq.2.1)).elim
     · exact Subtype.ext (Subtype.mk.inj hpq)
   have hfun : (fun p : {p : m × n // p.2 ∈ Matroid.supportShift i j A p.1} ↦
-        (M.colShift i j) p.1.1 p.1.2) =
-      (fun p : {p : m × n // p.2 ∈ A p.1} ↦ M p.1.1 p.1.2) ∘ toF := by
+        (M.colShift i j) p.val.1 p.val.2) =
+      (fun p : {p : m × n // p.2 ∈ A p.1} ↦ M p.val.1 p.val.2) ∘ toF := by
     ext p
     dsimp only [comp_apply, toF]
     rw [colShift_apply]
-    by_cases hj : j ∈ A p.1.1
-    · simp [hj, (hM.1 p.1.1 j).mpr hj]
-    · have hzero : M p.1.1 j = 0 := (hM.1.apply_eq_zero_iff p.1.1 j).mpr hj
-      by_cases hi : i ∈ A p.1.1
-      · by_cases hqj : p.1.2 = j
+    by_cases hj : j ∈ A p.val.1
+    · simp [hj, (hM.1 p.val.1 j).mpr hj]
+    · have hzero : M p.val.1 j = 0 := (hM.1.apply_eq_zero_iff p.val.1 j).mpr hj
+      by_cases hi : i ∈ A p.val.1
+      · by_cases hqj : p.val.2 = j
         · simp [hj, hi, hzero, hqj]
-        · have hqi : p.1.2 ≠ i := by
-            have hp := p.2; simp only [Matroid.supportShift, hj, hi, ↓reduceIte] at hp
+        · have hqi : p.val.2 ≠ i := by
+            have hp := p.property; simp only [Matroid.supportShift, hj, hi, ↓reduceIte] at hp
             exact hp.elim And.right fun hEq ↦ (hqj hEq).elim
           simp [hj, hi, hzero, hqj, hqi]
-      · have hpA : p.1.2 ∈ A p.1.1 := by
-          have hp := p.2; simpa [Matroid.supportShift, hj, hi] using hp
-        have hqj : p.1.2 ≠ j := fun hEq ↦ by rw [hEq] at hpA; exact hj hpA
-        have hqi : p.1.2 ≠ i := fun hEq ↦ by rw [hEq] at hpA; exact hi hpA
+      · have hpA : p.val.2 ∈ A p.val.1 := by
+          have hp := p.property; simpa [Matroid.supportShift, hj, hi] using hp
+        have hqj : p.val.2 ≠ j := fun hEq ↦ by rw [hEq] at hpA; exact hj hpA
+        have hqi : p.val.2 ≠ i := fun hEq ↦ by rw [hEq] at hpA; exact hi hpA
         simp [hj, hi, hzero, hqj, hqi]
   rw [hfun]
   exact hM.2.comp toF htoF_inj

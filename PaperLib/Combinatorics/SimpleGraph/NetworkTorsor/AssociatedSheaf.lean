@@ -100,6 +100,8 @@ All public declarations live in `namespace PaperLib` and are proved under standa
   doi:10.1016/j.acha.2010.02.001.
 * J. Hansen and R. Ghrist, *Toward a spectral theory of cellular sheaves*, Journal of Applied and
   Computational Topology **3** (2019), no. 4, 315–358, doi:10.1007/s41468-019-00038-7.
+* Daiyuan Li, Shreya Arya, Robert Ghrist, *Learning from Frustration: Torsor CNNs on Graphs*,
+  arXiv:2510.23288 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

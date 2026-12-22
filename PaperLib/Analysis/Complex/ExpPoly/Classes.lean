@@ -26,6 +26,11 @@ and the characterization of nowhere-vanishing elements of `Complex.expRaySubalge
 * `Complex.expRaySubalgebra`: the `ℂ`-subalgebra `S_q(θ)` of `ℂ → ℂ`, closed under `deriv`,
   containing `Exp_{q - 1}`, and having zero-free elements of the form
   `Complex.exp (w * z ^ q + p.eval z)` with reciprocal in `Complex.expRaySubalgebra q (θ + π)`.
+
+## References
+
+* Janne Heittokangas, Katsuya Ishizaki, Kazuya Tohge, Zhi-Tao Wen, *Dual exponential polynomials
+  and a problem of Ozawa*, arXiv:2101.12473 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -377,7 +382,7 @@ private lemma sum_range_succ_eq_sum_Icc (F : ℕ → ℂ → ℂ) (w₀ z : ℂ)
     exact ⟨fun ⟨h1, hm⟩ ↦ ⟨j - 1, by omega, by omega⟩, fun ⟨k, _, heq⟩ ↦ by omega⟩
   rw [hrng, Finset.sum_image (fun a _ b _ h ↦ by omega)]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [← Complex.exp_nat_mul]
+  rw [← exp_natCast_mul]
   congr 2
   ring
 

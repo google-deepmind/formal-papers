@@ -9,6 +9,7 @@ public import PaperLib.Combinatorics.WeightedSpectrum.DegreeWeighted
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 
 import PaperLib.Combinatorics.GirthRamseyTheory.CycleGirth
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -70,6 +71,11 @@ $\sqrt{h(x, y)} = \sqrt{\frac{x^2 + y^2}{x + y - 2}}$, **augmented Sombor edge w
   `SimpleGraph.augmentedSomborIndex_top_fin_three`,
   `SimpleGraph.augmentedSomborIndex_cycleGraph_three`,
   `SimpleGraph.augmentedSomborIndex_bot_fin_three`.
+
+## References
+
+* Kinkar Chandra Das, Akbar Ali, *On the Augmented Sombor Index of Graphs*, arXiv:2512.00618
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -364,11 +370,6 @@ theorem augmentedSomborIndex_top {V : Type u} [Fintype V] [DecidableEq V]
   rw [hcast, augmentedSomborRatio_self hgt,
     show ((Fintype.card V : ℝ) - 1) + 1 + 1 / (((Fintype.card V : ℝ) - 1) - 1) =
       (Fintype.card V : ℝ) + 1 / ((Fintype.card V : ℝ) - 2) by ring]
-
-private lemma isRegularOfDegree_cycleGraph {n : ℕ} (hn : 3 ≤ n) :
-    (cycleGraph n).IsRegularOfDegree 2 := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
-  exact fun _ ↦ cycleGraph_degree_three_le
 
 /-- Closed-form augmented Sombor index of the cycle graph `cycleGraph n` for `3 ≤ n`:
 $$\mathrm{ASO}(C_n) = 2n.$$ -/

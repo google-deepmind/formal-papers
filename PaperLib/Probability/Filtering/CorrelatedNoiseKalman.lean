@@ -28,6 +28,11 @@ and single-step Kalman filtering with prior-measurement cross-covariance `C`.
 and trace optimality, exact `fderiv`), `kalmanCorrInnovCov`, `kalmanCorrFilterGain`,
 `kalmanCorrMeasUpdateCov`, `kalmanCorrJosephCov` (block factorizations, optimality, `fderiv`,
 and `Fin 2` positive/negative sharpness witnesses).
+
+## References
+
+* Tara Mina, Lindsey Marinello, John Christian, *Remarks on stochastic cloning and delayed-state
+  filtering*, arXiv:2508.21260 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

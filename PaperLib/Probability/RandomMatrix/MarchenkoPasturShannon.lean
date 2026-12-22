@@ -51,6 +51,12 @@ standard Lean axioms.
   `ProbabilityTheory.marchenkoPasturShannonTransform_zero_left`,
   `ProbabilityTheory.marchenkoPasturShannonTransform_one_one`: equality with
   `marchenkoPasturShannonTransform γ s` for all `0 ≤ γ` and `0 ≤ s` and concrete evaluations.
+
+## References
+
+* Raaz Dwivedi, Chandan Singh, Bin Yu, Martin J. Wainwright, *Revisiting minimum description
+  length complexity in overparameterized models*, arXiv:2006.10189 (2020) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

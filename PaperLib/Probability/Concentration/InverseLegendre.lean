@@ -48,6 +48,12 @@ Annexes A & B, Proposition 2.5(i), Lemma 3.6) and Bercu–Delyon–Rio (2015, eq
   `ProbabilityTheory.exists_invLegendre_bercu_witness`,
   `ProbabilityTheory.exists_not_invLegendre_add_le_of_not_monotoneOn`,
   `ProbabilityTheory.exists_invLegendre_add_le_of_neg`
+
+## References
+
+* Mattes Mollenhauer, Christian Fiedler, *Fuk-Nagaev inequality in smooth Banach spaces: Optimum
+  bounds for distributions of heavy-tailed martingales*, arXiv:2512.10012 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -637,9 +643,9 @@ theorem tsum_ite_div_factorial_le {q x : ℝ} (hq : 2 < q) (hx : 0 ≤ x) :
 `x ≥ 0`, `∑' k : {k : ℕ // q ≤ (k : ℝ)}, x ^ k.1 / (k.1 ! : ℝ) ≤ min (1 / q) (1 / 5) * x * exp x`.
 -/
 theorem tsum_div_factorial_le {q x : ℝ} (hq : 2 < q) (hx : 0 ≤ x) :
-    ∑' k : {k : ℕ // q ≤ (k : ℝ)}, x ^ k.1 / (Nat.factorial k.1 : ℝ) ≤
+    ∑' k : {k : ℕ // q ≤ (k : ℝ)}, x ^ k.val / (Nat.factorial k.val : ℝ) ≤
       min (1 / q) (1 / 5) * x * Real.exp x := by
-  have hsub : ∑' k : {k : ℕ // q ≤ (k : ℝ)}, x ^ k.1 / (Nat.factorial k.1 : ℝ) =
+  have hsub : ∑' k : {k : ℕ // q ≤ (k : ℝ)}, x ^ k.val / (Nat.factorial k.val : ℝ) =
       ∑' k : ℕ, (if q ≤ (k : ℝ) then x ^ k / (Nat.factorial k : ℝ) else 0) := by
     change ∑' k : ↥({k : ℕ | q ≤ (k : ℝ)}), x ^ (k : ℕ) / (Nat.factorial (k : ℕ) : ℝ) = _
     rw [tsum_subtype {k : ℕ | q ≤ (k : ℝ)} (fun k ↦ x ^ k / (Nat.factorial k : ℝ))]

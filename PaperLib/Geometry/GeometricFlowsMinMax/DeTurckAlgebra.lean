@@ -178,7 +178,7 @@ theorem norm_linearTime_le {n : ℕ} {T : ℝ} (hT : 0 < T) (hT1 : T ≤ 1) :
   have hval : ‖ParabolicC2HolderSpace.valueL
       (ParabolicC2HolderSpace.linearTime (α := dtAlpha) (E := EuclideanSpace ℝ (Fin n)) hT)‖ ≤ 1 :=
     (BoundedContinuousFunction.norm_le zero_le_one).2 fun p ↦ by
-      have hp := mem_slab.mp p.2
+      have hp := mem_slab.mp p.property
       change ‖(ParabolicC2HolderSpace.linearTime (α := dtAlpha)
         (E := EuclideanSpace ℝ (Fin n)) hT) p‖ ≤ 1
       rw [ParabolicC2HolderSpace.linearTime_apply, sub_zero, Real.norm_eq_abs,

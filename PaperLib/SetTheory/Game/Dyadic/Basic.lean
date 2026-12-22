@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.SetTheory.Game.Dyadic.Int
+public import Mathlib.Data.Dyadic.Basic
 
 import Mathlib.Data.Fintype.Basic
 import Mathlib.Tactic.Linarith
@@ -24,9 +25,16 @@ integers, establishes shortness (`instIsShortDyadicToPGame`) and numericity
 - `SetTheory.PGame.instIsShortDyadicToPGame`, `SetTheory.PGame.instIsNumericDyadicToPGame`,
   `SetTheory.PGame.dyadicToPGame_le_iff`, `SetTheory.PGame.dyadicToPGame_lt_iff`,
   `SetTheory.PGame.dyadicToPGame_equiv_iff`: shortness, numericity, and order isomorphism.
-- `SetTheory.PGame.dyadicToPGameNegRelabelling`, `SetTheory.PGame.dyadicToPGame_neg_equiv`,
-  `SetTheory.PGame.dyadicToPGame_add_equiv`, `SetTheory.PGame.dyadicToPGame_sub_equiv`:
-  negation relabelling and additive equivalence.
+- `SetTheory.PGame.dyadicToPGameNegRelabelling`,
+  `SetTheory.PGame.dyadicToPGameNegRelabelling_moveLeft_equiv`,
+  `SetTheory.PGame.dyadicToPGameNegRelabelling_moveRight_equiv`,
+  `SetTheory.PGame.dyadicToPGame_neg_equiv`, `SetTheory.PGame.dyadicToPGame_add_equiv`,
+  `SetTheory.PGame.dyadicToPGame_sub_equiv`: negation relabelling and additive equivalence.
+
+## References
+
+* Alexander Clow, Neil McKay, *Ordinal Sums of Numbers*, arXiv:2305.16516 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -561,6 +569,24 @@ private def dyadicToPGameNegRelabelling_aux :
 def dyadicToPGameNegRelabelling (d : Dyadic) :
     (dyadicToPGame (-d) : PGame.{u}).Relabelling (-(dyadicToPGame d)) :=
   dyadicToPGameNegRelabelling_aux (dyadicMeasure d) d le_rfl
+
+/-- Under `dyadicToPGameNegRelabelling d`, each Left option of `dyadicToPGame (-d)` is
+Conway-equivalent to the negated corresponding Right option of `dyadicToPGame d`. -/
+theorem dyadicToPGameNegRelabelling_moveLeft_equiv (d : Dyadic)
+    (i : (dyadicToPGame (-d) : PGame.{u}).LeftMoves) :
+    ((dyadicToPGame (-d) : PGame.{u}).moveLeft i).Equiv
+      (-((dyadicToPGame d : PGame.{u}).moveRight
+        (toLeftMovesNeg ((dyadicToPGameNegRelabelling d).equivLeft i)))) := by
+  simpa only [moveLeft_neg'] using ((dyadicToPGameNegRelabelling d).moveLeft i).equiv
+
+/-- Under `dyadicToPGameNegRelabelling d`, each Right option of `dyadicToPGame (-d)` is
+Conway-equivalent to the negated corresponding Left option of `dyadicToPGame d`. -/
+theorem dyadicToPGameNegRelabelling_moveRight_equiv (d : Dyadic)
+    (j : (dyadicToPGame (-d) : PGame.{u}).RightMoves) :
+    ((dyadicToPGame (-d) : PGame.{u}).moveRight j).Equiv
+      (-((dyadicToPGame d : PGame.{u}).moveLeft
+        (toRightMovesNeg ((dyadicToPGameNegRelabelling d).equivRight j)))) := by
+  simpa only [moveRight_neg'] using ((dyadicToPGameNegRelabelling d).moveRightSymm j).equiv
 
 /-- Negating a dyadic rational yields a Conway-equivalent negated canonical pre-game. -/
 theorem dyadicToPGame_neg_equiv (d : Dyadic) :

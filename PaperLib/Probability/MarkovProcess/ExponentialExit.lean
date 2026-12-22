@@ -49,6 +49,11 @@ and sharpness witnesses under standard Lean axioms.
   `ProbabilityTheory.expSurvival_calibrated_multiplicative`,
   `ProbabilityTheory.exists_lagged_almost_multiplicative_not_approx_exp`: exact exponential
   benchmark and non-vanishing-lag sharpness counterexample.
+
+## References
+
+* Felipe Penafiel, Kádmo Laxa, *Metastability and phase transition in a social network model
+  with multiple opinions*, arXiv:2607.19651 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -417,7 +422,7 @@ private lemma rescaled_approx_exp_finite {g : ℝ → ℝ} {η t : ℝ}
   have heta_le_inv_m : η ≤ 1 / (m : ℝ) := by
     linarith [h2eta_le, one_div_le_one_div_of_le hm_pos (by linarith : (m : ℝ) ≤ 2 * (m : ℝ)), hη0]
   have hexp_pow : (Real.exp (-1 / (m : ℝ))) ^ m = Real.exp (-1) := by
-    rw [← Real.exp_nat_mul]; congr 1; field_simp [hm_pos.ne']
+    rw [← Real.exp_natCast_mul]; congr 1; field_simp [hm_pos.ne']
   have hstep_low : Real.exp (-1 / (m : ℝ)) - η ≤ g (1 / (m : ℝ) - η) := by
     have hiter := rescaled_iter_upper hg_bounds hg_upper hη0.le (sub_nonneg.mpr heta_le_inv_m) m
     rw [sub_add_cancel, mul_one_div_cancel hm_pos.ne', hg_one, ← hexp_pow] at hiter
@@ -459,7 +464,7 @@ private lemma rescaled_approx_exp_finite {g : ℝ → ℝ} {η t : ℝ}
         (Real.exp_nonneg _)
     have hg_exp : g t ≤ Real.exp (-(n : ℝ) / (m : ℝ) + 4 * (n : ℝ) * η) :=
       hg_n.trans ((pow_le_pow_left₀ (by positivity) hbase_exp n).trans
-        (by rw [← Real.exp_nat_mul]; exact Real.exp_le_exp.mpr (by linarith [show
+        (by rw [← Real.exp_natCast_mul]; exact Real.exp_le_exp.mpr (by linarith [show
           (n : ℝ) * (-1 / (m : ℝ) + 4 * η) = -(n : ℝ) / (m : ℝ) + 4 * (n : ℝ) * η by ring])))
     let Δ : ℝ := 6 * (n : ℝ) * η + 1 / (m : ℝ) + 2 * η
     have hΔ_nn : 0 ≤ Δ := by positivity
@@ -529,7 +534,7 @@ private lemma rescaled_approx_exp_finite {g : ℝ → ℝ} {η t : ℝ}
     have hg_exp : Real.exp (-(n : ℝ) / (m : ℝ) - 8 * (n : ℝ) * η) ≤ g t := by
       refine (?_ : _ ≤ (Real.exp (-1 / (m : ℝ) - 8 * η)) ^ n).trans
         ((pow_le_pow_left₀ (Real.exp_nonneg _) hbase_exp n).trans hg_n)
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       exact Real.exp_le_exp.mpr
         (by linarith [show -(n : ℝ) / (m : ℝ) - 8 * (n : ℝ) * η =
           (n : ℝ) * (-1 / (m : ℝ) - 8 * η) by ring])
@@ -823,7 +828,7 @@ private lemma tail_integral_le_six_mul {f : ℝ → ℝ} {c s₂ ε₂ : ℝ} (�
     (fun t ht ↦ (hf_bounds t ht).1) hf_anti hgeom M
   have hM_ge : 2 * β ≤ (M : ℝ) := Nat.le_ceil (2 * β)
   have hpow : q ^ M ≤ Real.exp (-(1 / 2) * β) := by
-    rw [show q ^ M = Real.exp (-(M : ℝ) / 2) by simp [q, ← Real.exp_nat_mul]; ring_nf]
+    rw [show q ^ M = Real.exp (-(M : ℝ) / 2) by simp [q, ← Real.exp_natCast_mul]; ring_nf]
     exact Real.exp_le_exp.mpr (by linarith)
   have hdiv : (2 * c) * q ^ M / (1 - q) ≤ (2 * c) * Real.exp (-(1 / 2) * β) / (1 / 3) :=
     (div_le_div_of_nonneg_left (by positivity) (by norm_num) (by linarith)).trans
@@ -948,7 +953,8 @@ private lemma sq_mul_exp_neg_le {ρ β : ℝ} (hρ : 0 < ρ) (hβ : 0 ≤ β) :
     by linarith [Real.add_one_le_exp ((ρ / 4) * β)]
   have hsq : ((ρ / 4) * β) ^ 2 ≤ Real.exp ((ρ / 2) * β) := by
     have hpow := pow_le_pow_left₀ (by positivity) h1 2
-    rwa [← Real.exp_nat_mul, show (2 : ℕ) * ((ρ / 4) * β) = (ρ / 2) * β by push_cast; ring] at hpow
+    rwa [← Real.exp_natCast_mul, show (2 : ℕ) * ((ρ / 4) * β) =
+      (ρ / 2) * β by push_cast; ring] at hpow
   have hmul := mul_le_mul_of_nonneg_right hsq (Real.exp_nonneg (-(ρ / 2) * β))
   rw [← Real.exp_add, show (ρ / 2) * β + -(ρ / 2) * β = 0 by ring, Real.exp_zero] at hmul
   rw [le_div_iff₀ (by positivity : 0 < ρ ^ 2)]; nlinarith only [hmul]
@@ -1280,7 +1286,7 @@ private lemma antitoneOn_expSurvival : AntitoneOn expSurvival (Set.Ici 0) :=
 
 private lemma geom_expSurvival (m : ℕ) : expSurvival ((m : ℝ) * 1) ≤ Real.exp (-1) ^ m := by
   rw [mul_one, expSurvival_apply, ite_eq_left_iff.mpr fun h ↦ absurd (Nat.cast_nonneg m) h,
-    ← Real.exp_nat_mul]
+    ← Real.exp_natCast_mul]
   exact Real.exp_le_exp.mpr (by linarith)
 
 private lemma integrableOn_expSurvival : IntegrableOn expSurvival (Set.Ici 0) :=
@@ -1309,7 +1315,7 @@ theorem meanSurvival_expSurvival : meanSurvival expSurvival = 1 := by
       antitoneOn_expSurvival geom_expSurvival M
     rw [mul_one] at htail_up
     have hpow : Real.exp (-1) ^ M = Real.exp (-(M : ℝ)) := by
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
     have h2 : 1 * Real.exp (-1) ^ M / (1 - Real.exp (-1)) ≤ 2 * Real.exp (-(M : ℝ)) := by
       rw [one_mul, hpow, div_le_iff₀ (by linarith [exp_neg_one_le_four_ninths])]
       nlinarith [exp_neg_one_le_four_ninths, Real.exp_nonneg (-(M : ℝ))]

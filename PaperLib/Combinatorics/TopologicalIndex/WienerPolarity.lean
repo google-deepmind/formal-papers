@@ -72,6 +72,11 @@ polarity index $W_P(G) = d(G, 3)$ on finite simple graphs `G : SimpleGraph V` (`
   `SimpleGraph.wienerPolarityIndex_cycleGraph_seven`,
   `SimpleGraph.reducedSecondZagrebIndex_cycleGraph_seven`,
   `SimpleGraph.wienerPolarityIndex_eq_reducedSecondZagrebIndex_cycleGraph_seven`.
+
+## References
+
+* Sanju Vaidya, Cheng Chang, *Vulnerability Measures and Zagreb Indices of Graphs*,
+  arXiv:2505.24707 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

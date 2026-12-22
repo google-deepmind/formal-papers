@@ -52,6 +52,12 @@ under finite third absolute moment and `ProbabilityTheory.IsCramerNonlattice`:
   `ProbabilityTheory.not_tendsto_edgeworthOneTerm_rademacherMeasure`: lattice failure of Cramér's
   condition, exact even central point mass, and uniform `1 / (2 √2)` lower bound on
   `√(2(k + 1)) * |F_{2(k+1)}(0) - G_{2(k+1)}(0)|`.
+
+## References
+
+* Shaul K. Bar-Lev, Linard Hoessly, *Exact two-sided p-values in natural exponential families:
+  coincidence, non-uniqueness, and sample-size stability*, arXiv:2608.28221 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -300,7 +306,8 @@ private lemma norm_pow_charFun_sub_edgeworth_div_le {ν : Measure ℝ}
     have h1w : 1 + w ≠ 0 := fun h0 ↦ by
       have hsub := norm_sub_norm_le (1 : ℂ) (-w)
       rw [sub_neg_eq_add, h0, norm_zero, norm_neg, norm_one] at hsub; linarith
-    rw [show charFun ν u = 1 + w by dsimp only [w]; ring, Complex.exp_nat_mul, Complex.exp_log h1w]
+    rw [show charFun ν u =
+        1 + w by dsimp only [w]; ring, Complex.exp_natCast_mul, Complex.exp_log h1w]
   let e : ℂ := (Complex.log (1 + w) - w) +
     (w - (-((u : ℂ) ^ 2 / 2) - Complex.I * (γ₁ : ℂ) * (u : ℂ) ^ 3 / 6))
   have he_bd : ‖e‖ ≤ u ^ 4 / 4 + η * u ^ 3 := by
@@ -449,7 +456,7 @@ private lemma edgeworth_outer_tail_le {ν : Measure ℝ}
     have ht0sq : t₀ ^ 2 = (n : ℝ) * δ₀ ^ 2 := by
       dsimp only [t₀]; rw [mul_pow, Real.sq_sqrt hn_pos.le]; ring
     have hexp_t : Real.exp (-(t ^ 2 / 2)) ≤ (Real.exp (-(δ₀ ^ 2 / 2))) ^ n := by
-      rw [← Real.exp_nat_mul]; exact Real.exp_le_exp.mpr (by nlinarith [ht.1.le, ht0sq])
+      rw [← exp_natCast_mul]; exact Real.exp_le_exp.mpr (by nlinarith [ht.1.le, ht0sq])
     have hE_t : ‖edgeworthCF c_n t‖ ≤
         (1 + |γ₁| * A ^ 3 * (n : ℝ)) * (Real.exp (-(δ₀ ^ 2 / 2))) ^ n := by
       have hp : ‖1 - Complex.I * (c_n : ℂ) * (t : ℂ) ^ 3‖ ≤ 1 + |c_n| * t ^ 3 := by
@@ -702,7 +709,7 @@ theorem tendsto_sqrt_mul_sSup_abs_cdf_convolutionPower_sub_edgeworthOneTermCDF
       rw [show std = fun x : ℝ ↦ (-m / Real.sqrt v) + (Real.sqrt v)⁻¹ * x from funext fun _ ↦ by
           dsimp only [std]; ring, TauCeti.Probability.charFun_map_affine]
       congr 2 <;> [push_cast; skip] <;> field_simp [hsqv_pos.ne', hsqn_pos.ne']
-    rw [hlhs, charFun_convolutionPower_div_sqrt, hν_cf, mul_pow, ← Complex.exp_nat_mul,
+    rw [hlhs, charFun_convolutionPower_div_sqrt, hν_cf, mul_pow, ← Complex.exp_natCast_mul,
       Measure.charFun_convolutionPower]; congr 2; ring
   rw [hμS_eq]
 
@@ -876,7 +883,7 @@ theorem rademacherMeasure_convolutionPower_two_mul_zero (m : ℕ) :
       Measure.charFun_convolutionPower, TauCeti.Probability.charFun_rademacherMeasure,
       show Complex.exp (((-2 * (m : ℝ) : ℝ) : ℂ) * (t : ℂ) * Complex.I) =
         (Complex.exp (-(t : ℂ) * Complex.I)) ^ (2 * m) by
-          rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring, ← mul_pow]; congr 1
+          rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring, ← mul_pow]; congr 1
     have hadd : Complex.exp (-(t : ℂ) * Complex.I) * Complex.exp (Complex.I * ((2 * t : ℝ) : ℂ)) =
         Complex.exp ((t : ℂ) * Complex.I) := by rw [← Complex.exp_add]; congr 1; push_cast; ring
     rw [show (1 - (p : ℂ) + (p : ℂ) * Complex.exp (Complex.I * ((2 * t : ℝ) : ℂ))) =

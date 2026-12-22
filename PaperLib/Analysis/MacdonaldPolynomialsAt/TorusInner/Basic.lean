@@ -30,9 +30,9 @@ $q, t \in (-1, 1)$.
 
 ## Source correspondence
 
-- `\label{def:torus_eval_and_macdonald_inner}`: `TauCeti.macdonaldTorusInner`,
+- `TauCeti.macdonaldTorusInner`,
   `TauCeti.macdonaldTorusInner_def`, `TauCeti.torusConstInner`, `TauCeti.torusConstInner_def`.
-- `\label{thm:macdonald_torus_inner_hermitian_posdef}`: `TauCeti.macdonaldTorusInner_add_left`,
+- `TauCeti.macdonaldTorusInner_add_left`,
   `TauCeti.macdonaldTorusInner_add_right`, `TauCeti.macdonaldTorusInner_smul_left`,
   `TauCeti.macdonaldTorusInner_smul_right`, `TauCeti.macdonaldTorusInner_rename`,
   `TauCeti.star_macdonaldTorusInner_ofReal`, `TauCeti.im_macdonaldTorusInner_self_ofReal`,
@@ -50,20 +50,21 @@ open MeasureTheory
 /-! ### Private circle and measure-preserving helpers -/
 
 private theorem norm_fourier_one_eq_one {T : ℝ} (x : AddCircle T) :
-    ‖(fourier 1 x : ℂ)‖ = 1 := by
-  rw [fourier_one, Circle.norm_coe]
+    ‖(AddCircle.fourier 1 x : ℂ)‖ = 1 := by
+  rw [AddCircle.fourier_one, Circle.norm_coe]
 
 private theorem fourier_one_ne_zero {T : ℝ} (x : AddCircle T) :
-    (fourier 1 x : ℂ) ≠ 0 := by
+    (AddCircle.fourier 1 x : ℂ) ≠ 0 := by
   have h := norm_fourier_one_eq_one x
   exact norm_ne_zero_iff.mp (h.symm ▸ one_ne_zero)
 
 private theorem norm_fourier_one_mul_inv_eq_one (x y : UnitAddCircle) :
-    ‖(fourier 1 x : ℂ) * (fourier 1 y : ℂ)⁻¹‖ = 1 := by
+    ‖(AddCircle.fourier 1 x : ℂ) * (AddCircle.fourier 1 y : ℂ)⁻¹‖ = 1 := by
   rw [norm_mul, norm_inv, norm_fourier_one_eq_one, norm_fourier_one_eq_one, inv_one, mul_one]
 
 private theorem continuous_fourier_ratio {σ : Type*} (i j : σ) :
-    Continuous fun z : UnitAddTorus σ ↦ (fourier 1 (z i) : ℂ) * (fourier 1 (z j) : ℂ)⁻¹ :=
+    Continuous fun z : UnitAddTorus σ ↦ (AddCircle.fourier 1 (z i) : ℂ) * (AddCircle.fourier 1
+        (z j) : ℂ)⁻¹ :=
   Continuous.mul (by fun_prop) (Continuous.inv₀ (by fun_prop) fun z ↦ fourier_one_ne_zero (z j))
 
 private theorem integral_comp_equiv_unitAddTorus {σ τ : Type*} [Fintype σ] [Fintype τ]
@@ -157,7 +158,7 @@ theorem macdonaldTorusInner_add_left {σ : Type*} [Fintype σ] {q t : ℂ}
     (hq : ‖q‖ < 1) (ht : ‖t‖ < 1) (f₁ f₂ g : MvPolynomial σ ℂ) :
     macdonaldTorusInner σ q t (f₁ + f₂) g =
       macdonaldTorusInner σ q t f₁ g + macdonaldTorusInner σ q t f₂ g := by
-  simp only [macdonaldTorusInner_def, map_add, ContinuousMap.add_apply, add_mul]
+  simp only [macdonaldTorusInner_def, map_add, add_apply, add_mul]
   rw [integral_add (integrable_macdonaldIntegrand hq ht f₁ g)
     (integrable_macdonaldIntegrand hq ht f₂ g), mul_add]
 
@@ -167,7 +168,7 @@ theorem macdonaldTorusInner_add_right {σ : Type*} [Fintype σ] {q t : ℂ}
     (hq : ‖q‖ < 1) (ht : ‖t‖ < 1) (f g₁ g₂ : MvPolynomial σ ℂ) :
     macdonaldTorusInner σ q t f (g₁ + g₂) =
       macdonaldTorusInner σ q t f g₁ + macdonaldTorusInner σ q t f g₂ := by
-  simp only [macdonaldTorusInner_def, map_add, ContinuousMap.add_apply, star_add, mul_add, add_mul]
+  simp only [macdonaldTorusInner_def, map_add, add_apply, star_add, mul_add, add_mul]
   rw [integral_add (integrable_macdonaldIntegrand hq ht f g₁)
     (integrable_macdonaldIntegrand hq ht f g₂), mul_add]
 
@@ -175,7 +176,7 @@ theorem macdonaldTorusInner_add_right {σ : Type*} [Fintype σ] {q t : ℂ}
 theorem macdonaldTorusInner_smul_left {σ : Type*} [Fintype σ] (q t c : ℂ)
     (f g : MvPolynomial σ ℂ) :
     macdonaldTorusInner σ q t (c • f) g = c * macdonaldTorusInner σ q t f g := by
-  simp only [macdonaldTorusInner_def, map_smul, ContinuousMap.smul_apply, smul_eq_mul, mul_assoc]
+  simp only [macdonaldTorusInner_def, map_smul, smul_apply, smul_eq_mul, mul_assoc]
   rw [integral_const_mul]
   ring
 
@@ -189,7 +190,7 @@ theorem macdonaldTorusInner_smul_right {σ : Type*} [Fintype σ] (q t c : ℂ)
       fun z ↦ star c *
         (torusEval σ f z * star (torusEval σ g z) * macdonaldTorusWeight σ q t z) := by
     ext z
-    simp only [map_smul, ContinuousMap.smul_apply, smul_eq_mul, star_mul']
+    simp only [map_smul, smul_apply, smul_eq_mul, star_mul']
     ring
   rw [heq, integral_const_mul]
   ring
@@ -217,19 +218,19 @@ theorem macdonaldTorusInner_rename {σ : Type*} [Fintype σ] (e : Equiv.Perm σ)
 /-- Linearity of `torusConstInner` in its first argument. -/
 theorem torusConstInner_add_left {σ : Type*} [Fintype σ] (f₁ f₂ g : MvPolynomial σ ℂ) :
     torusConstInner σ (f₁ + f₂) g = torusConstInner σ f₁ g + torusConstInner σ f₂ g := by
-  simp only [torusConstInner_def, map_add, ContinuousMap.add_apply, add_mul]
+  simp only [torusConstInner_def, map_add, add_apply, add_mul]
   rw [integral_add (integrable_constIntegrand f₁ g) (integrable_constIntegrand f₂ g), mul_add]
 
 /-- Conjugate-additivity of `torusConstInner` in its second argument. -/
 theorem torusConstInner_add_right {σ : Type*} [Fintype σ] (f g₁ g₂ : MvPolynomial σ ℂ) :
     torusConstInner σ f (g₁ + g₂) = torusConstInner σ f g₁ + torusConstInner σ f g₂ := by
-  simp only [torusConstInner_def, map_add, ContinuousMap.add_apply, star_add, mul_add]
+  simp only [torusConstInner_def, map_add, add_apply, star_add, mul_add]
   rw [integral_add (integrable_constIntegrand f g₁) (integrable_constIntegrand f g₂), mul_add]
 
 /-- Scalar homogeneity of `torusConstInner` in its first argument. -/
 theorem torusConstInner_smul_left {σ : Type*} [Fintype σ] (c : ℂ) (f g : MvPolynomial σ ℂ) :
     torusConstInner σ (c • f) g = c * torusConstInner σ f g := by
-  simp only [torusConstInner_def, map_smul, ContinuousMap.smul_apply, smul_eq_mul, mul_assoc]
+  simp only [torusConstInner_def, map_smul, smul_apply, smul_eq_mul, mul_assoc]
   rw [integral_const_mul]
   ring
 
@@ -240,7 +241,7 @@ theorem torusConstInner_smul_right {σ : Type*} [Fintype σ] (c : ℂ) (f g : Mv
   have heq : (fun z : UnitAddTorus σ ↦ torusEval σ f z * star (torusEval σ (c • g) z)) =
       fun z ↦ star c * (torusEval σ f z * star (torusEval σ g z)) := by
     ext z
-    simp only [map_smul, ContinuousMap.smul_apply, smul_eq_mul, star_mul']
+    simp only [map_smul, smul_apply, smul_eq_mul, star_mul']
     ring
   rw [heq, integral_const_mul]
   ring
@@ -329,11 +330,12 @@ private theorem macdonaldTorusWeight_ofReal_eq_alternant_mul_reduced {σ : Type*
               (fun j ↦ Fintype.card σ - 1 - (j : ℕ)))) z‖ ^ 2 *
         ∏ k : Fin (Fintype.card σ), ∏ l ∈ Finset.Ioi k,
           ‖qPochhammerInf
-              ((fourier 1 (z ((Fintype.equivFin σ).symm k)) *
-                (fourier 1 (z ((Fintype.equivFin σ).symm l)))⁻¹) * (q : ℂ)) (q : ℂ) /
+              ((AddCircle.fourier 1 (z ((Fintype.equivFin σ).symm k)) *
+                (AddCircle.fourier 1 (z ((Fintype.equivFin σ).symm l)))⁻¹) * (q : ℂ)) (q : ℂ) /
             qPochhammerInf
-              ((t : ℂ) * (fourier 1 (z ((Fintype.equivFin σ).symm k)) *
-                (fourier 1 (z ((Fintype.equivFin σ).symm l)))⁻¹)) (q : ℂ)‖ ^ 2 : ℝ) : ℂ) := by
+              ((t : ℂ) * (AddCircle.fourier 1 (z ((Fintype.equivFin σ).symm k)) *
+                (AddCircle.fourier 1 (z ((Fintype.equivFin σ).symm l)))⁻¹))
+                    (q : ℂ)‖ ^ 2 : ℝ) : ℂ) := by
   classical
   have hq' : ‖(q : ℂ)‖ < 1 := by simpa [Complex.norm_real] using hq
   rw [Complex.ofReal_mul, ← macdonaldTorusWeight_self_eq_norm_sq_alternant hq' z,
@@ -341,8 +343,8 @@ private theorem macdonaldTorusWeight_ofReal_eq_alternant_mul_reduced {σ : Type*
   let e := Fintype.equivFin σ
   have hself : macdonaldTorusWeight σ (q : ℂ) (q : ℂ) z =
       ((∏ k : Fin (Fintype.card σ), ∏ l ∈ Finset.Ioi k,
-        ‖1 - (fourier 1 (z (e.symm k)) : ℂ) *
-          (fourier 1 (z (e.symm l)) : ℂ)⁻¹‖ ^ 2 : ℝ) : ℂ) := by
+        ‖1 - (AddCircle.fourier 1 (z (e.symm k)) : ℂ) *
+          (AddCircle.fourier 1 (z (e.symm l)) : ℂ)⁻¹‖ ^ 2 : ℝ) : ℂ) := by
     rw [macdonaldTorusWeight_ofReal_eq_prod_norm_sq hq z]
     simp only [Complex.ofReal_prod]
     refine Finset.prod_congr rfl fun k _ ↦ Finset.prod_congr rfl fun l _ ↦ ?_
@@ -353,7 +355,7 @@ private theorem macdonaldTorusWeight_ofReal_eq_alternant_mul_reduced {σ : Type*
   refine Finset.prod_congr rfl fun k _ ↦ ?_
   rw [← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun l _ ↦ ?_
-  set w : ℂ := fourier 1 (z (e.symm k)) * (fourier 1 (z (e.symm l)))⁻¹
+  set w : ℂ := AddCircle.fourier 1 (z (e.symm k)) * (AddCircle.fourier 1 (z (e.symm l)))⁻¹
   have hshift : macdonaldFactor (q : ℂ) (t : ℂ) w =
       (1 - w) * (qPochhammerInf (w * (q : ℂ)) (q : ℂ) /
         qPochhammerInf ((t : ℂ) * w) (q : ℂ)) := by
@@ -375,23 +377,28 @@ theorem macdonaldTorusInner_self_ofReal_eq_zero_iff {σ : Type*} [Fintype σ] {q
   let W : UnitAddTorus σ → ℝ := fun z ↦
     ∏ k : Fin (Fintype.card σ), ∏ l ∈ Finset.Ioi k,
       ‖qPochhammerInf
-          ((fourier 1 (z (e.symm k)) * (fourier 1 (z (e.symm l)))⁻¹) * (q : ℂ)) (q : ℂ) /
+          ((AddCircle.fourier 1 (z (e.symm k)) * (AddCircle.fourier 1 (z (e.symm l)))⁻¹) *
+              (q : ℂ)) (q : ℂ) /
         qPochhammerInf
-          ((t : ℂ) * (fourier 1 (z (e.symm k)) * (fourier 1 (z (e.symm l)))⁻¹)) (q : ℂ)‖ ^ 2
+          ((t : ℂ) * (AddCircle.fourier 1 (z (e.symm k)) * (AddCircle.fourier 1 (z
+              (e.symm l)))⁻¹)) (q : ℂ)‖ ^ 2
   have hW_cont : Continuous W := by
     refine continuous_finsetProd _ fun k _ ↦ continuous_finsetProd _ fun l _ ↦ ?_
     have hrat := continuous_fourier_ratio (σ := σ) (e.symm k) (e.symm l)
     have hnum : Continuous fun z : UnitAddTorus σ ↦
         qPochhammerInf
-          ((fourier 1 (z (e.symm k)) * (fourier 1 (z (e.symm l)))⁻¹) * (q : ℂ)) (q : ℂ) :=
+          ((AddCircle.fourier 1 (z (e.symm k)) * (AddCircle.fourier 1 (z (e.symm l)))⁻¹) *
+              (q : ℂ)) (q : ℂ) :=
       (continuous_qPochhammerInf_left hq').comp (hrat.mul continuous_const)
     have hden : Continuous fun z : UnitAddTorus σ ↦
         qPochhammerInf
-          ((t : ℂ) * (fourier 1 (z (e.symm k)) * (fourier 1 (z (e.symm l)))⁻¹)) (q : ℂ) :=
+          ((t : ℂ) * (AddCircle.fourier 1 (z (e.symm k)) * (AddCircle.fourier 1 (z
+              (e.symm l)))⁻¹)) (q : ℂ) :=
       (continuous_qPochhammerInf_left hq').comp (continuous_const.mul hrat)
     have hden_ne : ∀ z : UnitAddTorus σ,
         qPochhammerInf
-          ((t : ℂ) * (fourier 1 (z (e.symm k)) * (fourier 1 (z (e.symm l)))⁻¹)) (q : ℂ) ≠ 0 := by
+          ((t : ℂ) * (AddCircle.fourier 1 (z (e.symm k)) * (AddCircle.fourier 1 (z
+              (e.symm l)))⁻¹)) (q : ℂ) ≠ 0 := by
       intro z
       refine qPochhammerInf_ne_zero_of_norm_lt_one hq' ?_
       rw [norm_mul, norm_fourier_one_mul_inv_eq_one, mul_one]
@@ -420,7 +427,7 @@ theorem macdonaldTorusInner_self_ofReal_eq_zero_iff {σ : Type*} [Fintype σ] {q
       ext z
       rw [macdonaldSelfIntegrand_eq_ofReal hq t f z,
         macdonaldTorusWeight_ofReal_eq_alternant_mul_reduced hq z, Complex.ofReal_re,
-        map_mul, ContinuousMap.mul_apply, norm_mul, mul_pow, mul_assoc]
+        map_mul, mul_apply, norm_mul, mul_pow, mul_assoc]
     rw [heq, integral_complex_ofReal, ← Complex.ofReal_natCast, ← Complex.ofReal_inv,
       ← Complex.ofReal_mul, Complex.ofReal_re, ← mul_assoc,
       mul_inv_cancel₀ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)), one_mul]

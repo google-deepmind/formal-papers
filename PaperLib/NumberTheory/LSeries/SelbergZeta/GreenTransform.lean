@@ -39,6 +39,8 @@ Inside `namespace PaperLib.NumberTheory.SelbergZeta`:
   AMS (2002), Chapters 1 and 10, DOI `10.1090/gsm/053`.
 - A. Selberg, *Harmonic analysis and discontinuous groups in weakly symmetric Riemannian spaces
   with applications to Dirichlet series*, J. Indian Math. Soc. (N.S.) **20** (1956), 47–87.
+* Shin-ya Koyama, Nobushige Kurokawa, *Functional equations for Selberg zeta functions with Tate
+  motives*, arXiv:2011.08429 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

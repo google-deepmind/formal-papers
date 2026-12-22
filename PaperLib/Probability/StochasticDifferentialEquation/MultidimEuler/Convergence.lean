@@ -41,6 +41,11 @@ All results are proved under standard Lean axioms.
   $O(n^{-p})$.
 - `ProbabilityTheory.exists_multidimEuler_strong_lp_bound_witness`: domain-authentic non-vacuity
   witness on `piGluedWienerMeasure (Fin 1)`.
+
+## References
+
+* Paweł Przybyłowicz, Michał Sobieraj, *On the randomized Euler scheme for SDEs with
+  integral-form drift*, arXiv:2405.20481 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -535,7 +540,7 @@ private lemma rpow_integral_norm_le {E : Type*} [NormedAddCommGroup E] [NormedSp
     rw [timeMeasure_def, nnvolume_def]
   rw [htm]
   have hf : MemLp f (ENNReal.ofReal p) (timeMeasure s) := by
-    rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top
       (ENNReal.ofReal_pos.mpr hp0).ne' ENNReal.ofReal_ne_top hf_int.aestronglyMeasurable,
       ENNReal.toReal_ofReal hp0.le,
       lintegral_congr fun u ↦ by
@@ -574,7 +579,7 @@ private lemma memLp_indicator_prod_Ioc {E : Type*} [NormedAddCommGroup E]
         (Set.Ioc u v ×ˢ (Set.univ : Set Ω)).indicator (fun z ↦ g z.2) from
       funext fun ⟨r, ω⟩ ↦ by by_cases hr : r ∈ Set.Ioc u v <;> simp [hr]]
     exact hg.aestronglyMeasurable.comp_snd.indicator (measurableSet_Ioc.prod MeasurableSet.univ)
-  rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.mpr hp0).ne'
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.mpr hp0).ne'
     ENNReal.ofReal_ne_top haem, ENNReal.toReal_ofReal hp0.le]
   calc ∫⁻ z, ‖(Set.Ioc u v).indicator (fun _ ↦ g z.2) z.1‖ₑ ^ p ∂((timeMeasure s).prod P)
       ≤ ∫⁻ z, ‖g z.2‖ₑ ^ p ∂((timeMeasure s).prod P) := lintegral_mono fun ⟨r, ω⟩ ↦ by
@@ -689,7 +694,7 @@ private lemma integral_rpow_norm_sub_matrixEulerCont_le_of_bdd {n : ℕ}
   have hX_prod_lp (s : ℝ≥0) (hs : s ≤ T) :
       MemLp (Function.uncurry X) (ENNReal.ofReal p) ((timeMeasure s).prod P) := by
     have haem := (hX.isVectorMultiItoProcess.memLp_timeMeasure hW_cont s).aestronglyMeasurable
-    rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp_ne ENNReal.ofReal_ne_top haem,
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top hp_ne ENNReal.ofReal_ne_top haem,
       ENNReal.toReal_ofReal hp0.le]
     have hae_u : ∀ᵐ u ∂(timeMeasure s), ∫⁻ ω, ‖X u ω‖ₑ ^ p ∂P ≤ ENNReal.ofReal M_X := by
       rw [show timeMeasure s = nnvolume.restrict (Set.Ioc 0 s) by
@@ -1096,7 +1101,7 @@ private lemma memLp_and_integral_rpow_norm_isMultidimItoSDESolution_le
           hCa hCb ha_growth hb_growth ((monotone_multidimUniformMesh T (ns k + 1)).monotoneOn _)
           hW hW_cont (hX₀_mesh (ns k)) hp hX₀_lp ht)).frequently)
   have hXt_lp : MemLp (X t) (ENNReal.ofReal p) P := by
-    rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp_ne ENNReal.ofReal_ne_top
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top hp_ne ENNReal.ofReal_ne_top
       (hX.memLp t).aestronglyMeasurable, ENNReal.toReal_ofReal hp0.le]
     exact hfatou.trans_lt ENNReal.ofReal_lt_top
   exact ⟨hXt_lp, (ENNReal.ofReal_le_ofReal_iff hR_nn).mp
@@ -1405,7 +1410,7 @@ theorem exists_multidimEuler_strong_lp_bound_witness :
             ((4 : ℝ) ^ (-((4 : ℝ) / 2))) := by
   intro P W ℱ a b X₀
   have hW := isFilteredIndepPreBrownian_piGluedWienerProcess (Fin 1)
-  have hW_cont := (isIndepBrownian_piGluedWienerProcess (Fin 1)).ae_continuous
+  have hW_cont := (isBrownianVector_piGluedWienerProcess (Fin 1)).ae_continuous
   have ha_lip : ∀ x y, ‖a x - a y‖ ≤ 1 * ‖x - y‖ := fun x y ↦ by
     dsimp only [a]; rw [one_mul, show -x - -y = -(x - y) by abel, norm_neg]
   have hb_lip : ∀ x y, ‖b x - b y‖ ≤ 0 * ‖x - y‖ := fun _ _ ↦ by simp [b]

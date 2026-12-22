@@ -62,6 +62,8 @@ Lean axioms over arbitrary fields, node index types `ν`, and subpacket coordina
   `doi:10.1109/TIT.2018.2810095`.
 * R. M. Roth, *Introduction to Coding Theory*, Cambridge University Press, 2006,
   `doi:10.1017/CBO9780511808968`, `ISBN 0-521-84504-1`.
+* Vinayak Ramkumar, Netanel Raviv, Itzhak Tamo, *$\varepsilon$-MSR Codes for Any Set of Helper
+  Nodes*, arXiv:2408.16584 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,7 +86,7 @@ def HasMultiExactRepair (C : Set (ν → (α → F))) (Fset D : Set ν) (β : D 
   Disjoint Fset D ∧
     ∃ (helper : ∀ j : D, (α → F) → (Fin (β j) → F))
       (recover : (∀ j : D, Fin (β j) → F) → (Fset → α → F)),
-      ∀ c ∈ C, recover (fun j ↦ helper j (c j.1)) = fun i ↦ c i.1
+      ∀ c ∈ C, recover (fun j ↦ helper j (c j.val)) = fun i ↦ c i.val
 
 /-- Defining characterization of `PaperLib.InformationTheory.HasMultiExactRepair`. -/
 theorem hasMultiExactRepair_def (C : Set (ν → (α → F))) (Fset D : Set ν) (β : D → ℕ) :
@@ -92,17 +94,17 @@ theorem hasMultiExactRepair_def (C : Set (ν → (α → F))) (Fset D : Set ν) 
       (Disjoint Fset D ∧
         ∃ (helper : ∀ j : D, (α → F) → (Fin (β j) → F))
           (recover : (∀ j : D, Fin (β j) → F) → (Fset → α → F)),
-          ∀ c ∈ C, recover (fun j ↦ helper j (c j.1)) = fun i ↦ c i.1) := by
+          ∀ c ∈ C, recover (fun j ↦ helper j (c j.val)) = fun i ↦ c i.val) := by
   rfl
 
 /-- An array code `C ⊆ ν → (α → F)` admits exact help-by-transfer (optimal-access) repair of
 failed node subset `Fset` from surviving helper subset `D` reading only coordinate subset `S j` at
 helper `j ∈ D` when `Fset` and `D` are disjoint and there exists a recovery map reconstructing `c`
-on `Fset` from the projections `fun j (a : S j) ↦ c j.1 a.1`. -/
+on `Fset` from the projections `fun j (a : S j) ↦ c j.val a.val`. -/
 def HasExactHelpByTransferRepair (C : Set (ν → (α → F))) (Fset D : Set ν) (S : D → Set α) : Prop :=
   Disjoint Fset D ∧
     ∃ recover : (∀ j : D, S j → F) → (Fset → α → F),
-      ∀ c ∈ C, recover (fun j a ↦ c j.1 a.1) = fun i ↦ c i.1
+      ∀ c ∈ C, recover (fun j a ↦ c j.val a.val) = fun i ↦ c i.val
 
 /-- Defining characterization of `PaperLib.InformationTheory.HasExactHelpByTransferRepair`. -/
 theorem hasExactHelpByTransferRepair_def (C : Set (ν → (α → F))) (Fset D : Set ν)
@@ -110,7 +112,7 @@ theorem hasExactHelpByTransferRepair_def (C : Set (ν → (α → F))) (Fset D :
     HasExactHelpByTransferRepair C Fset D S =
       (Disjoint Fset D ∧
         ∃ recover : (∀ j : D, S j → F) → (Fset → α → F),
-          ∀ c ∈ C, recover (fun j a ↦ c j.1 a.1) = fun i ↦ c i.1) := by
+          ∀ c ∈ C, recover (fun j a ↦ c j.val a.val) = fun i ↦ c i.val) := by
   rfl
 
 /-- For a singleton failed set `{j₀}`, `HasMultiExactRepair` coincides with
@@ -143,7 +145,7 @@ theorem HasExactHelpByTransferRepair.hasMultiExactRepair [Finite α]
     HasMultiExactRepair C Fset D (fun j ↦ (S j).ncard) := by
   rcases h with ⟨hdisj, recover, hrec⟩
   let e : ∀ j : D, S j ≃ Fin (S j).ncard := fun j ↦ subsetEquivFin (S j)
-  refine ⟨hdisj, fun j v k ↦ v ((e j).symm k).1,
+  refine ⟨hdisj, fun j v k ↦ v ((e j).symm k).val,
     fun m ↦ recover fun j a ↦ m j (e j a), fun c hc ↦ ?_⟩
   simpa only [Equiv.symm_apply_apply] using hrec c hc
 
@@ -160,7 +162,7 @@ theorem HasExactHelpByTransferRepair.mono {C : Set (ν → (α → F))} {Fset D 
     {S S' : D → Set α} (h : HasExactHelpByTransferRepair C Fset D S) (hsub : ∀ j, S j ⊆ S' j) :
     HasExactHelpByTransferRepair C Fset D S' := by
   rcases h with ⟨hdisj, recover, hrec⟩
-  refine ⟨hdisj, fun m ↦ recover (fun j a ↦ m j ⟨a.1, hsub j a.2⟩), hrec⟩
+  refine ⟨hdisj, fun m ↦ recover (fun j a ↦ m j ⟨a.val, hsub j a.property⟩), hrec⟩
 
 section Semiring
 
@@ -174,7 +176,7 @@ def HasMultiLinearRepair (C : LinearArrayCode F ν α) (Fset D : Set ν) (β : D
   Disjoint Fset D ∧
     ∃ (helper : ∀ j : D, (α → F) →ₗ[F] (Fin (β j) → F))
       (recover : (∀ j : D, Fin (β j) → F) →ₗ[F] (Fset → α → F)),
-      ∀ c ∈ C, recover (fun j ↦ helper j (c j.1)) = fun i ↦ c i.1
+      ∀ c ∈ C, recover (fun j ↦ helper j (c j.val)) = fun i ↦ c i.val
 
 /-- Defining characterization of `PaperLib.InformationTheory.HasMultiLinearRepair`. -/
 theorem hasMultiLinearRepair_def (C : LinearArrayCode F ν α) (Fset D : Set ν) (β : D → ℕ) :
@@ -182,18 +184,18 @@ theorem hasMultiLinearRepair_def (C : LinearArrayCode F ν α) (Fset D : Set ν)
       (Disjoint Fset D ∧
         ∃ (helper : ∀ j : D, (α → F) →ₗ[F] (Fin (β j) → F))
           (recover : (∀ j : D, Fin (β j) → F) →ₗ[F] (Fset → α → F)),
-          ∀ c ∈ C, recover (fun j ↦ helper j (c j.1)) = fun i ↦ c i.1) := by
+          ∀ c ∈ C, recover (fun j ↦ helper j (c j.val)) = fun i ↦ c i.val) := by
   rfl
 
 /-- A linear array code `C : LinearArrayCode F ν α` admits `F`-linear help-by-transfer
 (optimal-access) repair of `Fset` from helpers `D` accessing coordinate subsets `S : D → Set α`
 when `Fset` and `D` are disjoint and there exists an `F`-linear recovery map reconstructing `c` on
-`Fset` from the projections `fun j (a : S j) ↦ c j.1 a.1`. -/
+`Fset` from the projections `fun j (a : S j) ↦ c j.val a.val`. -/
 def HasHelpByTransferRepair (C : LinearArrayCode F ν α) (Fset D : Set ν)
     (S : D → Set α) : Prop :=
   Disjoint Fset D ∧
     ∃ recover : (∀ j : D, S j → F) →ₗ[F] (Fset → α → F),
-      ∀ c ∈ C, recover (fun j a ↦ c j.1 a.1) = fun i ↦ c i.1
+      ∀ c ∈ C, recover (fun j a ↦ c j.val a.val) = fun i ↦ c i.val
 
 /-- Defining characterization of `PaperLib.InformationTheory.HasHelpByTransferRepair`. -/
 theorem hasHelpByTransferRepair_def (C : LinearArrayCode F ν α) (Fset D : Set ν)
@@ -201,7 +203,7 @@ theorem hasHelpByTransferRepair_def (C : LinearArrayCode F ν α) (Fset D : Set 
     HasHelpByTransferRepair C Fset D S =
       (Disjoint Fset D ∧
         ∃ recover : (∀ j : D, S j → F) →ₗ[F] (Fset → α → F),
-          ∀ c ∈ C, recover (fun j a ↦ c j.1 a.1) = fun i ↦ c i.1) := by
+          ∀ c ∈ C, recover (fun j a ↦ c j.val a.val) = fun i ↦ c i.val) := by
   rfl
 
 /-- Every `F`-linear multi-node repair procedure induces a centralized exact repair procedure. -/
@@ -253,7 +255,7 @@ theorem HasHelpByTransferRepair.hasMultiLinearRepair [Finite α]
   rcases h with ⟨hdisj, recover, hrec⟩
   let e : ∀ j : D, S j ≃ Fin (S j).ncard := fun j ↦ subsetEquivFin (S j)
   let helper : ∀ j : D, (α → F) →ₗ[F] (Fin (S j).ncard → F) := fun j ↦
-    { toFun := fun v k ↦ v ((e j).symm k).1
+    { toFun := fun v k ↦ v ((e j).symm k).val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   let pull : (∀ j : D, Fin (S j).ncard → F) →ₗ[F] (∀ j : D, S j → F) :=
@@ -278,7 +280,7 @@ theorem HasHelpByTransferRepair.mono {C : LinearArrayCode F ν α} {Fset D : Set
     HasHelpByTransferRepair C Fset D S' := by
   rcases h with ⟨hdisj, recover, hrec⟩
   let restrict : (∀ j : D, S' j → F) →ₗ[F] (∀ j : D, S j → F) :=
-    { toFun := fun m j a ↦ m j ⟨a.1, hsub j a.2⟩
+    { toFun := fun m j a ↦ m j ⟨a.val, hsub j a.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   exact ⟨hdisj, recover.comp restrict, fun c hc ↦ hrec c hc⟩
@@ -593,21 +595,21 @@ theorem IsMDSArrayCode.isMultiEpsilonOptimalHBT_top {C : LinearArrayCode F ν α
       map_smul' := fun r m ↦ by
         rw [← map_smul]; congr }
   let recover : (∀ j : D, S j → F) →ₗ[F] (Fset → α → F) :=
-    { toFun := fun m i ↦ (dec m).1 i.1
+    { toFun := fun m i ↦ (dec m).val i.val
       map_add' := fun m₁ m₂ ↦ by
         ext i a
-        change ((dec (m₁ + m₂)).1 i.1 a) = (dec m₁).1 i.1 a + (dec m₂).1 i.1 a
+        change ((dec (m₁ + m₂)).val i.val a) = (dec m₁).val i.val a + (dec m₂).val i.val a
         rw [map_add]; rfl
       map_smul' := fun r m ↦ by
         ext i a
-        change ((dec (r • m)).1 i.1 a) = r * (dec m).1 i.1 a
+        change ((dec (r • m)).val i.val a) = r * (dec m).val i.val a
         rw [map_smul]; rfl }
   refine ⟨S, ⟨‹_›, recover, fun c hc ↦ ?_⟩, fun j ↦ ?_⟩
-  · have hdec : dec (fun j a ↦ c j.1 a.1) = ⟨c, hc⟩ := by
+  · have hdec : dec (fun j a ↦ c j.val a.val) = ⟨c, hc⟩ := by
       change (hmds.equiv hD).symm (hmds.equiv hD ⟨c, hc⟩) = ⟨c, hc⟩
       exact (hmds.equiv hD).symm_apply_apply ⟨c, hc⟩
     ext i a
-    change (dec (fun j a ↦ c j.1 a.1)).1 i.1 a = c i.1 a
+    change (dec (fun j a ↦ c j.val a.val)).val i.val a = c i.val a
     rw [hdec]
   · have hS : (S j).ncard = Fintype.card α := by simp [S, Set.ncard_univ, Nat.card_eq_fintype_card]
     have hh_pos : (0 : ℝ) < ((Fintype.card ν - k : ℕ) : ℝ) := by
@@ -742,8 +744,8 @@ theorem exists_hasLinearRepair_not_hasHelpByTransferRepair (F : Type*) [Field F]
     have hcontra : ∀ b : F,
         (∀ a ∈ S ⟨1, Set.mem_singleton 1⟩, enc (0, b) 1 a = enc (1, 1) 1 a) → False := by
       intro b hagree
-      have hsame : (fun (j : ({1} : Set (Fin 2))) (a : S j) ↦ enc (0, b) j.1 a.1) =
-          (fun (j : ({1} : Set (Fin 2))) (a : S j) ↦ enc (1, 1) j.1 a.1) := by
+      have hsame : (fun (j : ({1} : Set (Fin 2))) (a : S j) ↦ enc (0, b) j.val a.val) =
+          (fun (j : ({1} : Set (Fin 2))) (a : S j) ↦ enc (1, 1) j.val a.val) := by
         ext ⟨j, hj⟩ ⟨a, ha⟩
         obtain rfl : j = 1 := hj
         exact hagree a ha

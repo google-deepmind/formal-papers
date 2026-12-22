@@ -41,6 +41,11 @@ quotient over any linearly ordered index type `ι`.
 - `Matrix.exists_inPluckerChart_and_not_inPluckerChart_int`,
   `Set.powersetCard.exists_permSign_eq_one_and_neg_one`: concrete integer chart and sorting-sign
   witnesses.
+
+## References
+
+* Michael Cuntz, *Grassmannians over rings and subpolygons*, arXiv:2207.09359 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

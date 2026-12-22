@@ -76,6 +76,8 @@ explicit sharpness witnesses on `⊤`, `⊥`, `cycleGraph 4`, and the self-compl
   DOI: `10.1201/9780429438868`.
 * R. Diestel, *Graph Theory*, 5th ed., Springer, 2017. ISBN `9783662536216`.
   DOI: `10.1007/978-3-662-53622-3`.
+* Saieed Akbari, Arash Beikmohammadi, Sandi Klavžar, Nazanin Movarraei, *On the Chromatic Vertex
+  Stability Number of Graphs*, arXiv:2108.12994 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -289,7 +291,7 @@ theorem le_degree_of_not_colorable_of_colorable_induce_compl_singleton [Fintype 
   classical
   obtain ⟨C⟩ := hc
   let ψ : G.neighborFinset v → Fin k := fun w ↦
-    C ⟨w.1, (G.ne_of_adj ((mem_neighborFinset G v w.1).mp w.2)).symm⟩
+    C ⟨w.val, (G.ne_of_adj ((mem_neighborFinset G v w.val).mp w.property)).symm⟩
   have hsurj : Function.Surjective ψ := fun i₀ ↦ by
     by_contra hmiss
     push Not at hmiss
@@ -611,8 +613,8 @@ theorem cliqueNum_mul_indepNum_lt_card_cycleGraph_five :
     fun G hnotri ↦ by
       obtain ⟨s, hs⟩ := G.exists_isNClique_cliqueNum
       by_contra hlt
-      obtain ⟨t, hts, ht3⟩ := Finset.exists_subset_card_eq (n := 3) (by rw [hs.2]; omega)
-      have hcl : G.IsClique t := hs.1.subset hts
+      obtain ⟨t, hts, ht3⟩ := Finset.exists_subset_card_eq (n := 3) (by rw [hs.card_eq]; omega)
+      have hcl : G.IsClique t := hs.isClique.subset hts
       obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp ht3
       exact hnotri a b c (hcl (by simp) (by simp) hab) (hcl (by simp) (by simp) hac)
         (hcl (by simp) (by simp) hbc)

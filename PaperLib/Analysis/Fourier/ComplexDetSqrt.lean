@@ -37,6 +37,11 @@ normalized by $\det^{1/2}(I_m) = 1$, under standard Lean axioms
 * `MeasureTheory.exists_congruence_diag_and_complexDetSqrt`: simultaneous real congruence
   diagonalization $T^\top A T = \mathrm{diag}(1 + i\mu_j)$ and exact evaluation of
   `complexDetSqrt A` when $\mathrm{Re}(A) \succ 0$.
+
+## References
+
+* Nicola Garofalo, Alessandra Lunardi, *Schrödinger semigroups and the Hörmander hypoellipticity
+  condition*, arXiv:2406.04441 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,7 +80,7 @@ private lemma continuous_finset_sum_c {ι X : Type*} [TopologicalSpace X] (s : F
       (ih fun j hj ↦ hf j (Finset.mem_insert_of_mem hj))
 
 private lemma cpow_half_sq {z : ℂ} (hz : z ≠ 0) : (z ^ (1 / 2 : ℂ)) ^ 2 = z := by
-  rw [Complex.cpow_def_of_ne_zero hz, ← Complex.exp_nat_mul]
+  rw [Complex.cpow_def_of_ne_zero hz, ← Complex.exp_natCast_mul]
   have hmul : ((2 : ℕ) : ℂ) * (Complex.log z * (1 / 2 : ℂ)) = Complex.log z := by
     push_cast; ring
   rw [hmul, Complex.exp_log hz]
@@ -170,13 +175,13 @@ private noncomputable def mulVecMeasEquiv {m : ℕ} (W : Matrix (Fin m) (Fin m) 
 private lemma integral_comp_matrix_mulVec {m : ℕ} {W : Matrix (Fin m) (Fin m) ℝ}
     (hW : W.det ≠ 0) (f : (Fin m → ℝ) → ℂ) :
     ∫ y : Fin m → ℝ, f (W.mulVec y) = (|W.det|⁻¹ : ℝ) • ∫ x : Fin m → ℝ, f x := by
-  let L : (Fin m → ℝ) →ₗ[ℝ] (Fin m → ℝ) := Matrix.toLin' W
-  have hdet : LinearMap.det L = W.det := LinearMap.det_toLin' W
+  let L : (Fin m → ℝ) →ₗ[ℝ] (Fin m → ℝ) := Matrix.mulVecLin W
+  have hdet : LinearMap.det L = W.det := Matrix.det_mulVecLin W
   have hLdet : LinearMap.det L ≠ 0 := hdet ▸ hW
   have hmap : Measure.map (mulVecMeasEquiv W hW) (volume : Measure (Fin m → ℝ)) =
       ENNReal.ofReal |W.det⁻¹| • volume := by
     have hfun : (mulVecMeasEquiv W hW : (Fin m → ℝ) → (Fin m → ℝ)) = L := by
-      ext y i; simp [mulVecMeasEquiv, L, Matrix.toLin'_apply]
+      ext y i; simp [mulVecMeasEquiv, L]
     rw [hfun, Measure.map_linearMap_addHaar_pi_eq_smul_addHaar hLdet, hdet]
   have heq : ∫ x : Fin m → ℝ, f (mulVecMeasEquiv W hW x) =
       ∫ y : Fin m → ℝ, f y ∂Measure.map (mulVecMeasEquiv W hW) volume :=
@@ -537,7 +542,7 @@ private lemma continuousOn_gaussIntegral_along {m : ℕ}
     ContinuousOn (fun t : ℝ ↦ gaussIntegral (γ t)) (Set.Icc a b) := by
   rw [continuousOn_iff_continuous_domRestrict]
   let F : Set.Icc a b → EuclideanSpace ℝ (Fin m) → ℂ := fun t x ↦
-    Complex.exp (-(cvec x ⬝ᵥ (γ t.1).mulVec (cvec x)))
+    Complex.exp (-(cvec x ⬝ᵥ (γ t.val).mulVec (cvec x)))
   have hc_vec : Continuous (cvec : EuclideanSpace ℝ (Fin m) → Fin m → ℂ) := by
     refine continuous_pi fun i ↦ ?_
     exact Complex.continuous_ofReal.comp ((PiLp.continuous_apply 2 _ i).comp continuous_id)
@@ -548,7 +553,7 @@ private lemma continuousOn_gaussIntegral_along {m : ℕ}
       have hci : ∀ i : Fin m, Continuous fun x : EuclideanSpace ℝ (Fin m) ↦ cvec x i :=
         fun i ↦ (continuous_apply i).comp hc_vec
       have hq : Continuous (fun x : EuclideanSpace ℝ (Fin m) ↦
-          cvec x ⬝ᵥ (γ t.1).mulVec (cvec x)) := by
+          cvec x ⬝ᵥ (γ t.val).mulVec (cvec x)) := by
         simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
         refine continuous_finset_sum_c Finset.univ fun i _ ↦
           continuous_finset_sum_c Finset.univ fun j _ ↦ ?_
@@ -565,14 +570,14 @@ private lemma continuousOn_gaussIntegral_along {m : ℕ}
       ‖F t x‖ ≤ Real.exp (-eps₀ * ‖x‖ ^ 2) := fun t ↦ .of_forall fun x ↦ by
     dsimp only [F]
     rw [Complex.norm_exp, Complex.neg_re]
-    exact Real.exp_le_exp.mpr (by linarith [hdom t.1 t.2 x])
+    exact Real.exp_le_exp.mpr (by linarith [hdom t.val t.property x])
   have hcont_x : ∀ᵐ x : EuclideanSpace ℝ (Fin m) ∂volume,
       Continuous (fun t : Set.Icc a b ↦ F t x) :=
     .of_forall fun x ↦ by
       dsimp only [F]
-      have hγ_elem : ∀ i j : Fin m, Continuous fun t : Set.Icc a b ↦ (γ t.1) i j :=
-        fun i j ↦ (hγ.matrix_elem i j).comp continuous_subtype_val
-      have hq : Continuous (fun t : Set.Icc a b ↦ cvec x ⬝ᵥ (γ t.1).mulVec (cvec x)) := by
+      have hγ_elem : ∀ i j : Fin m, Continuous fun t : Set.Icc a b ↦ (γ t.val) i j :=
+        fun i j ↦ (hγ.matrix_elem i j).comp continuous_subtypeVal
+      have hq : Continuous (fun t : Set.Icc a b ↦ cvec x ⬝ᵥ (γ t.val).mulVec (cvec x)) := by
         simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
         refine continuous_finset_sum_c Finset.univ fun i _ ↦
           continuous_finset_sum_c Finset.univ fun j _ ↦ ?_
@@ -1015,7 +1020,7 @@ theorem complexDetSqrt_I_smul {m : ℕ} {A₀ : Matrix (Fin m) (Fin m) ℝ} (hA�
       simpa using hcont'
     convert hprod_lim using 2
     rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
-      ← Complex.exp_nat_mul, ← Complex.ofReal_prod,
+      ← Complex.exp_natCast_mul, ← Complex.ofReal_prod,
       ← Real.sqrt_prod _ fun j _ ↦ (hA₀.eigenvalues_pos j).le, hA₀.1.det_eq_prod_eigenvalues]
     congr 2; ring
   exact tendsto_nhds_unique (tendsto_gaussApprox_complexDetSqrt hA_sym hA_det hA_re)

@@ -59,6 +59,11 @@ graphs (`G.toDigraph`), proved under standard Lean axioms:
 - `Digraph.not_exists_isStableExtension_cycTournamentFinThree`,
   `Digraph.isCompleteExtension_empty_top_fin_two`, `Digraph.attackChainFinThree`,
   `Digraph.attackChainFinThree_groundedExtension`
+
+## References
+
+* Johnny Joyce, *Policy-Adaptable Methods For Resolving Normative Conflicts Through
+  Argumentation and Graph Colouring*, arXiv:2501.11799 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -843,13 +848,13 @@ theorem exists_fin_one_isSymmetric_isMaximalIndepSet_not_isStableExtension :
   obtain ⟨_, hy, -⟩ := hst.exists_adj_of_notMem (Set.notMem_empty (0 : Fin 1)); exact hy
 
 /-- The asymmetric three-argument reinstatement chain `0 → 1 → 2` on `Fin 3`. -/
-def attackChainFinThree : Digraph (Fin 3) where Adj u v := u.1 + 1 = v.1
+def attackChainFinThree : Digraph (Fin 3) where Adj u v := u.val + 1 = v.val
 
-lemma attackChainFinThree_def : attackChainFinThree = ⟨fun u v ↦ u.1 + 1 = v.1⟩ := rfl
+lemma attackChainFinThree_def : attackChainFinThree = ⟨fun u v ↦ u.val + 1 = v.val⟩ := rfl
 
 /-- Decidable adjacency relation on `attackChainFinThree`. -/
 local instance instDecidableRelAttackChainFinThreeAdj : DecidableRel attackChainFinThree.Adj :=
-  fun u v ↦ inferInstanceAs (Decidable (u.1 + 1 = v.1))
+  fun u v ↦ inferInstanceAs (Decidable (u.val + 1 = v.val))
 
 @[simp, grind =] theorem attackChainFinThree_adj (u v : Fin 3) :
     attackChainFinThree.Adj u v ↔ (u = 0 ∧ v = 1) ∨ (u = 1 ∧ v = 2) := by
@@ -867,11 +872,11 @@ theorem not_isSymmetric_attackChainFinThree : ¬ attackChainFinThree.IsSymmetric
 
 /-- `attackChainFinThree` is acyclic. -/
 theorem isAcyclic_attackChainFinThree : attackChainFinThree.IsAcyclic := by
-  have hlt : ∀ {u v : Fin 3}, TransGen attackChainFinThree.Adj u v → u.1 < v.1 := by
+  have hlt : ∀ {u v : Fin 3}, TransGen attackChainFinThree.Adj u v → u.val < v.val := by
     intro u v h; induction h with
     | single huv => have h' : _ + 1 = _ := huv; omega
     | tail _ hwx ih => have h' : _ + 1 = _ := hwx; omega
-  exact fun v hvv ↦ Nat.lt_irrefl v.1 (hlt hvv)
+  exact fun v hvv ↦ Nat.lt_irrefl v.val (hlt hvv)
 
 /-- `{0, 2}` is a stable extension of `attackChainFinThree` (`0` attacks `1`, reinstating `2`). -/
 theorem isStableExtension_attackChainFinThree :

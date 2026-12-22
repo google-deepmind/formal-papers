@@ -95,7 +95,7 @@ theorem chopping_check3A {V : Type} [Finite V] {G : SimpleGraph V} {ν : V → �
     {γ : ∀ ⦃x y : V⦄, G.Adj x y → _root_.Path (ν x) (ν y)} {C : List V} {u v : V}
     (hG : IsCircuitGraph G ν γ C) (s : OuterBlockDecomp G ν γ C u v)
     (hpTop3 : 3 ≤ s.pTop.support.length) (hpBot3 : 3 ≤ s.pBot.support.length)
-    (hcut : ((G.induce s.B).induce ({x : s.B | x.1 ≠ s.aT} : Set s.B)).IsCutVertex
+    (hcut : ((G.induce s.B).induce ({x : s.B | x.val ≠ s.aT} : Set s.B)).IsCutVertex
       ⟨⟨v, s.v_mem_B⟩, s.hav.symm⟩)
     (ih : ∀ m < Nat.card V, 3 ≤ m → StmtA m ∧ StmtB m)
     (w : V → ℝ) (hw : ∀ x, 0 ≤ w x) :
@@ -118,10 +118,10 @@ theorem chopping_check3A {V : Type} [Finite V] {G : SimpleGraph V} {ν : V → �
     hrot_eq ▸ s.hB_circ.rotate kB
   have hcut' : ((G.induce s.B).induce ({x : s.B | x ≠ aT'} : Set s.B)).IsCutVertex
       ⟨v', hav'.symm⟩ := by
-    let iso : (G.induce s.B).induce ({x : s.B | x.1 ≠ s.aT} : Set s.B) ≃g
+    let iso : (G.induce s.B).induce ({x : s.B | x.val ≠ s.aT} : Set s.B) ≃g
         (G.induce s.B).induce ({x : s.B | x ≠ aT'} : Set s.B) := {
-      toFun := fun x ↦ ⟨x.1, fun hEq ↦ x.2 (congrArg Subtype.val hEq)⟩
-      invFun := fun x ↦ ⟨x.1, fun hEq ↦ x.2 (Subtype.ext hEq)⟩
+      toFun := fun x ↦ ⟨x.val, fun hEq ↦ x.property (congrArg Subtype.val hEq)⟩
+      invFun := fun x ↦ ⟨x.val, fun hEq ↦ x.property (Subtype.ext hEq)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := Iff.rfl }
@@ -146,11 +146,11 @@ theorem chopping_check3A {V : Type} [Finite V] {G : SimpleGraph V} {ν : V → �
     have h : pBotB.support.map Subtype.val = s.pBot.support := support_map_val_induce _ _
     have hl := congrArg List.length h
     rw [List.length_map] at hl; omega
-  have hpTopB_mem : ∀ x : s.B, x ∈ pTopB.support ↔ x.1 ∈ s.pTop.support := fun x ↦ by
+  have hpTopB_mem : ∀ x : s.B, x ∈ pTopB.support ↔ x.val ∈ s.pTop.support := fun x ↦ by
     have h : pTopB.support.map Subtype.val = s.pTop.support := support_map_val_induce _ _
     rw [← h, List.mem_map]
     exact ⟨fun hx ↦ ⟨x, hx, rfl⟩, fun ⟨y, hy, hEq⟩ ↦ Subtype.ext hEq ▸ hy⟩
-  have hpBotB_mem : ∀ x : s.B, x ∈ pBotB.support ↔ x.1 ∈ s.pBot.support := fun x ↦ by
+  have hpBotB_mem : ∀ x : s.B, x ∈ pBotB.support ↔ x.val ∈ s.pBot.support := fun x ↦ by
     have h : pBotB.support.map Subtype.val = s.pBot.support := support_map_val_induce _ _
     rw [← h, List.mem_map]
     exact ⟨fun hx ↦ ⟨x, hx, rfl⟩, fun ⟨y, hy, hEq⟩ ↦ Subtype.ext hEq ▸ hy⟩
@@ -162,8 +162,8 @@ theorem chopping_check3A {V : Type} [Finite V] {G : SimpleGraph V} {ν : V → �
     have hxcB : x ∈ s.cB := by
       have : x ∈ aT' :: P_B := List.mem_cons_of_mem _ hx
       rw [← hrot_eq, List.mem_rotate] at this; exact this
-    have hm : x.1 ∈ s.cB.map Subtype.val := List.mem_map_of_mem hxcB
-    rcases (s.hCB_verts x.1).mp hm with h1 | h2
+    have hm : x.val ∈ s.cB.map Subtype.val := List.mem_map_of_mem hxcB
+    rcases (s.hCB_verts x.val).mp hm with h1 | h2
     · exact Or.inl ((hpTopB_mem x).mpr h1)
     · exact Or.inr ((hpBotB_mem x).mpr h2)
   have hP0_L : P_B[0]'(by omega) ∈ L := hPL 0 (by omega) hk0
@@ -225,11 +225,11 @@ theorem chopping_check3A {V : Type} [Finite V] {G : SimpleGraph V} {ν : V → �
     | _ x y =>
       rw [hmem_top, hmem_bot]
       change s(x, y) ∈ cycleEdgeSet s.cB ↔
-        s(x.1, y.1) ∈ s.pTop.edges ∨ s(x.1, y.1) ∈ s.pBot.edges
+        s(x.val, y.val) ∈ s.pTop.edges ∨ s(x.val, y.val) ∈ s.pBot.edges
       rw [← s.hCB_edges, cycleEdgeSet_map_val_iff]
   have hinter_B : ∀ x : s.B, x ∈ pTopB.support → x ∈ pBotB.support → x = aT' ∨ x = v' := by
     intro x h1 h2
-    rcases s.hCB_inter x.1 ((hpTopB_mem x).mp h1) ((hpBotB_mem x).mp h2) with h | h
+    rcases s.hCB_inter x.val ((hpTopB_mem x).mp h1) ((hpBotB_mem x).mp h2) with h | h
     · exact Or.inl (Subtype.ext h)
     · exact Or.inr (Subtype.ext h)
   -- Build `twoCutSplit_circuit` for `L2B` (`V2`) and `R3B` (`V3`)
@@ -328,9 +328,9 @@ theorem chopping_check3A {V : Type} [Finite V] {G : SimpleGraph V} {ν : V → �
       {CS : List (S ∪ ({aT', v'} : Set s.B) : Set s.B)}
       {γS : ∀ ⦃x y : (S ∪ ({aT', v'} : Set s.B) : Set s.B)⦄,
         (addEdge ((G.induce s.B).induce (S ∪ {aT', v'})) ⟨aT', haS⟩ ⟨v', hvS⟩).Adj x y →
-          _root_.Path (ν x.1.1) (ν y.1.1)},
+          _root_.Path (ν x.val.val) (ν y.val.val)},
       IsCircuitGraph (addEdge ((G.induce s.B).induce (S ∪ {aT', v'})) ⟨aT', haS⟩ ⟨v', hvS⟩)
-        (fun x ↦ ν x.1.1) γS CS →
+        (fun x ↦ ν x.val.val) γS CS →
       s((⟨aT', haS⟩ : (S ∪ ({aT', v'} : Set s.B) : Set s.B)), ⟨v', hvS⟩) ∈ cycleEdgeSet CS →
       Nat.card (S ∪ ({aT', v'} : Set s.B) : Set s.B) < Nat.card V →
       ∃ P : G.Walk s.aT v, P.IsPath ∧
@@ -339,7 +339,7 @@ theorem chopping_check3A {V : Type} [Finite V] {G : SimpleGraph V} {ν : V → �
     intro S haS hvS hS_ne CS γS hCS_circ hCS_edge hSB_lt
     let SB : Set s.B := S ∪ {aT', v'}
     obtain ⟨qS, hqS_p, hqS_noE, hqS_wt⟩ := (ih _ hSB_lt hCS_circ.three_le_natCard).1
-      rfl hCS_circ hCS_edge (fun x : SB ↦ w x.1.1) (fun x ↦ hw x.1.1)
+      rfl hCS_circ hCS_edge (fun x : SB ↦ w x.val.val) (fun x ↦ hw x.val.val)
     obtain ⟨pBS, hpBS_p, -, -, hpBS_in, -, hpBS_w⟩ := lift_addEdge_avoiding qS hqS_noE
     let PS : G.Walk s.aT v := pBS.map (Embedding.induce s.B).toHom
     have hPS_supp : PS.support = pBS.support.map Subtype.val :=
@@ -356,17 +356,17 @@ theorem chopping_check3A {V : Type} [Finite V] {G : SimpleGraph V} {ν : V → �
       · exact Or.inl ⟨t, h, rfl⟩
       · exact Or.inr (Or.inl (congrArg Subtype.val h))
       · exact Or.inr (Or.inr (congrArg Subtype.val h))
-    have hbetaS : betaWeight (fun x : SB ↦ w x.1.1)
+    have hbetaS : betaWeight (fun x : SB ↦ w x.val.val)
         (univ \ ({⟨aT', haS⟩, ⟨v', hvS⟩} : Set SB)) = betaWeight w (Subtype.val '' S) := by
-      let f : SB → V := fun x ↦ x.1.1
+      let f : SB → V := fun x ↦ x.val.val
       have hf : Function.Injective f := fun x y hEq ↦ Subtype.ext (Subtype.ext hEq)
       have himg : f '' (univ \ ({⟨aT', haS⟩, ⟨v', hvS⟩} : Set SB)) = Subtype.val '' S := by
         ext z
         simp only [f, mem_image, mem_sdiff, mem_univ, mem_insert_iff, mem_singleton_iff, true_and]
         constructor
         · rintro ⟨x, hx, rfl⟩
-          refine ⟨x.1, ?_, rfl⟩
-          rcases x.2 with h | (h | h)
+          refine ⟨x.val, ?_, rfl⟩
+          rcases x.property with h | (h | h)
           · exact h
           · exact (hx (Or.inl (Subtype.ext h))).elim
           · exact (hx (Or.inr (Subtype.ext h))).elim
@@ -388,12 +388,12 @@ theorem chopping_check3A {V : Type} [Finite V] {G : SimpleGraph V} {ν : V → �
   have hvV3 : v ∈ V3 := Or.inr (Or.inr rfl)
   have hV3_sub_B : ∀ z ∈ V3, z ∈ s.B := fun z hz ↦ by
     rcases hz with ⟨t, -, rfl⟩ | (rfl | rfl)
-    · exact t.2
+    · exact t.property
     · exact s.aT_mem_B
     · exact s.v_mem_B
   have hV2_sub_B : ∀ z ∈ V2, z ∈ s.B := fun z hz ↦ by
     rcases hz with ⟨t, -, rfl⟩ | (rfl | rfl)
-    · exact t.2
+    · exact t.property
     · exact s.aT_mem_B
     · exact s.v_mem_B
   have hV2_inter_V3 : ∀ z, z ∈ V2 → z ∈ V3 → z = s.aT ∨ z = v := fun z h2 h3 ↦ by
@@ -407,14 +407,14 @@ theorem chopping_check3A {V : Type} [Finite V] {G : SimpleGraph V} {ν : V → �
       W2 ^ logb 3 2 + w s.aT + W3 ^ logb 3 2 ≤ pathWeight w P4 := by
     let iso3 : addEdge ((G.induce s.B).induce R3B) ⟨aT', haR3B⟩ ⟨v', hvR3B⟩ ≃g
         addEdge (G.induce V3) ⟨s.aT, haV3⟩ ⟨v, hvV3⟩ := {
-      toFun := fun x ↦ ⟨x.1.1, by
-        rcases x.2 with h | (h | h)
-        · exact Or.inl ⟨x.1, h, rfl⟩
+      toFun := fun x ↦ ⟨x.val.val, by
+        rcases x.property with h | (h | h)
+        · exact Or.inl ⟨x.val, h, rfl⟩
         · exact Or.inr (Or.inl (congrArg Subtype.val h))
         · exact Or.inr (Or.inr (congrArg Subtype.val h))⟩
-      invFun := fun y ↦ ⟨⟨y.1, hV3_sub_B y.1 y.2⟩, by
-        rcases y.2 with ⟨t, ht, hEq⟩ | (h | h)
-        · have hteq : t = ⟨y.1, hV3_sub_B y.1 y.2⟩ := Subtype.ext hEq
+      invFun := fun y ↦ ⟨⟨y.val, hV3_sub_B y.val y.property⟩, by
+        rcases y.property with ⟨t, ht, hEq⟩ | (h | h)
+        · have hteq : t = ⟨y.val, hV3_sub_B y.val y.property⟩ := Subtype.ext hEq
           exact Or.inl (hteq ▸ ht)
         · exact Or.inr (Or.inl (Subtype.ext h))
         · exact Or.inr (Or.inr (Subtype.ext h))⟩
@@ -530,8 +530,8 @@ theorem chopping_check3A {V : Type} [Finite V] {G : SimpleGraph V} {ν : V → �
         · exact (hxv h).elim)
       hH3_circ hpBotV3_p hpBotV3_len hC3_edges
       (fun x ⟨y, hyB, hxy⟩ ↦ by
-        have hx_pBot : x.1 ∈ s.pBot.support :=
-          s.adj_out_mem_pBot hG y hyB x.1 (hV3_sub_B x.1 x.2) hxy.symm
+        have hx_pBot : x.val ∈ s.pBot.support :=
+          s.adj_out_mem_pBot hG y hyB x.val (hV3_sub_B x.val x.property) hxy.symm
         rw [← hpBotV3_supp, List.mem_map] at hx_pBot
         obtain ⟨t, ht, hEq⟩ := hx_pBot
         have hteq : t = x := Subtype.ext hEq
@@ -543,7 +543,7 @@ theorem chopping_check3A {V : Type} [Finite V] {G : SimpleGraph V} {ν : V → �
     have hVa_lt : Nat.card Va < Nat.card V := by
       have hcard_Va : Nat.card Va = Nat.card V3 := by
         let e : Va ≃ V3 := {
-          toFun := fun x ↦ match x.1 with
+          toFun := fun x ↦ match x.val with
             | none => ⟨v, hvV3⟩
             | some y => y
           invFun := fun y ↦ if h : y = ⟨v, hvV3⟩ then apex
@@ -562,19 +562,19 @@ theorem chopping_check3A {V : Type} [Finite V] {G : SimpleGraph V} {ν : V → �
         exact Nat.card_congr e
       have hV3_eq_R3B : Nat.card V3 = Nat.card R3B := Nat.card_congr iso3.toEquiv.symm
       omega
-    let wStar : Va → ℝ := fun x ↦ match x.1 with
+    let wStar : Va → ℝ := fun x ↦ match x.val with
       | none => 0
-      | some y => w y.1
+      | some y => w y.val
     have hwStar : ∀ x, 0 ≤ wStar x := fun x ↦ by
-      cases hx : x.1 with
+      cases hx : x.val with
       | none => simp [wStar, hx]
-      | some y => simp only [wStar, hx]; exact hw y.1
+      | some y => simp only [wStar, hx]; exact hw y.val
     obtain ⟨Q_star, hQs_p, hQs_noE, hQs_wt⟩ :=
       (ih _ hVa_lt hCs_circ.three_le_natCard).1 rfl hCs_circ hCs_edge wStar hwStar
     have hbeta_star : betaWeight wStar (univ \ ({apex, aStar} : Set Va)) = W3 := by
       let f : ({x : V | x ∈ R3V} : Set V) → Va := fun x ↦
-        ⟨some ⟨x.1, Or.inl x.2⟩, fun hEq ↦ by
-          obtain ⟨t, ht, htEq⟩ := x.2
+        ⟨some ⟨x.val, Or.inl x.property⟩, fun hEq ↦ by
+          obtain ⟨t, ht, htEq⟩ := x.property
           have htv : t = v' :=
             Subtype.ext (htEq.trans (congrArg Subtype.val (Option.some.inj hEq)))
           exact (hR3_ne t ht).2 htv⟩
@@ -588,21 +588,21 @@ theorem chopping_check3A {V : Type} [Finite V] {G : SimpleGraph V} {ν : V → �
           not_or]
         constructor
         · rintro ⟨x, rfl⟩
-          obtain ⟨t, ht, htEq⟩ := x.2
+          obtain ⟨t, ht, htEq⟩ := x.property
           refine ⟨fun hEq ↦ (nomatch congrArg Subtype.val hEq), fun hEq ↦ ?_⟩
           have hta : t = aT' := Subtype.ext
             (htEq.trans (congrArg Subtype.val (Option.some.inj (congrArg Subtype.val hEq))))
           exact (hR3_ne t ht).1 hta
         · rintro ⟨hzap, hzaS⟩
-          cases hz : z.1 with
+          cases hz : z.val with
           | none => exact (hzap (Subtype.ext hz)).elim
           | some y =>
-            have hyR3 : y.1 ∈ R3V := by
-              rcases y.2 with h | (h | h)
+            have hyR3 : y.val ∈ R3V := by
+              rcases y.property with h | (h | h)
               · exact h
               · exact (hzaS (Subtype.ext (by rw [hz]; exact congrArg some (Subtype.ext h)))).elim
-              · exact (z.2 (by rw [hz]; exact congrArg some (Subtype.ext h))).elim
-            exact ⟨⟨y.1, hyR3⟩, Subtype.ext (by rw [hz])⟩
+              · exact (z.property (by rw [hz]; exact congrArg some (Subtype.ext h))).elim
+            exact ⟨⟨y.val, hyR3⟩, Subtype.ext (by rw [hz])⟩
       have hsub_eq : Subtype.val '' (univ : Set ({x : V | x ∈ R3V} : Set V)) = R3V := by
         ext x; simp
       calc betaWeight wStar (univ \ ({apex, aStar} : Set Va))
@@ -616,12 +616,12 @@ theorem chopping_check3A {V : Type} [Finite V] {G : SimpleGraph V} {ν : V → �
     obtain ⟨r, xExt, P_R, hr_V3, hr_at, hr_v, hxExt_B, hr_xExt, hPR_p, hPR_sub, hPR_w⟩ :=
       lift_starBlock_avoiding haV3 hvV3 s.hav Q_star hQs_p hQs_noE
     obtain ⟨qExt0, hqExt0⟩ := s.hB_out_reach xExt hxExt_B
-    let qExt : G.Walk u xExt := qExt0.toPath.1
+    let qExt : G.Walk u xExt := qExt0.toPath.val
     have hqExt_B : ∀ z ∈ qExt.support, z ∉ s.B := fun z hz ↦
       hqExt0 z (Walk.support_toPath_subset_support qExt0 hz)
     let P_u_r : G.Walk u r := qExt.concat hr_xExt.symm
     have hPur_p : P_u_r.IsPath :=
-      isPath_concat_of_notMem qExt0.toPath.2 hr_xExt.symm
+      isPath_concat_of_notMem qExt0.toPath.property hr_xExt.symm
         (fun hm ↦ hqExt_B r hm (hV3_sub_B r hr_V3))
     have hPur_out : ∀ z ∈ P_u_r.support, z ≠ r → z ∉ s.B := fun z hz hzr ↦ by
       rw [Walk.support_concat, List.mem_append, List.mem_singleton] at hz
@@ -713,11 +713,11 @@ theorem chopping_check3A {V : Type} [Finite V] {G : SimpleGraph V} {ν : V → �
         · exact Or.inl ⟨⟨z, hzB⟩, h, rfl⟩
         · exact Or.inr ⟨⟨z, hzB⟩, h, rfl⟩
       · rintro (⟨t, ht, rfl⟩ | ⟨t, ht, rfl⟩)
-        · refine ⟨t.2, ?_⟩
+        · refine ⟨t.property, ?_⟩
           rintro (h | h)
           · exact (hL2_ne t ht).1 (Subtype.ext h)
           · exact (hL2_ne t ht).2 (Subtype.ext h)
-        · refine ⟨t.2, ?_⟩
+        · refine ⟨t.property, ?_⟩
           rintro (h | h)
           · exact (hR3_ne t ht).1 (Subtype.ext h)
           · exact (hR3_ne t ht).2 (Subtype.ext h)

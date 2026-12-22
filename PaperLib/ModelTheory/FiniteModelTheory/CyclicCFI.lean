@@ -47,6 +47,7 @@ that structures with distinct total twist `∑ v, f v` are non-isomorphic.
   graph identification*, Combinatorica **12**(4), pp. 389–410, 1992.
 * M. Lichter, *Separating Rank Logic from Polynomial Time*, Journal of the ACM **70**(2),
   pp. 14:1–14:53, 2023, DOI `10.1145/3572916`.
+* Anatole Dahan, *Group Order Logic*, arXiv:2505.15359 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,11 +72,11 @@ abbrev Nbr (m : ℕ) (v : Fin m) : Type := {u : Fin m // u ≠ v}
 
 /-- Oriented incidence sum at vertex `v`: `∑_{u > v} α(u) - ∑_{u < v} α(u)`. -/
 @[expose] def vertSum {m q : ℕ} {v : Fin m} (α : Nbr m v → ZMod q) : ZMod q :=
-  ∑ u : Nbr m v, if v < u.1 then α u else -α u
+  ∑ u : Nbr m v, if v < u.val then α u else -α u
 
 /-- Expansion of `vertSum α` as a signed sum over neighbors of `v`. -/
 theorem vertSum_eq_sum {m q : ℕ} {v : Fin m} (α : Nbr m v → ZMod q) :
-    vertSum α = ∑ u : Nbr m v, if v < u.1 then α u else -α u :=
+    vertSum α = ∑ u : Nbr m v, if v < u.val then α u else -α u :=
   rfl
 
 /-- `vertSum` is additive. -/
@@ -110,13 +111,13 @@ abbrev AmbElem (m q : ℕ) : Type :=
 
 /-- Canonical inclusion `CFIElem m q f ↪ AmbElem m q`. -/
 @[expose] def ambOfElem {m q : ℕ} {f : Fin m → ZMod q} : CFIElem m q f → AmbElem m q
-  | .inl ⟨v, α⟩ => .inl ⟨v, α.1⟩
+  | .inl ⟨v, α⟩ => .inl ⟨v, α.val⟩
   | .inr p => .inr p
 
 /-- `ambOfElem` on a vertex gadget forgets the local twist constraint. -/
 @[simp] theorem ambOfElem_inl {m q : ℕ} {f : Fin m → ZMod q} (v : Fin m)
     (α : VertGadget m q f v) :
-    ambOfElem (f := f) (.inl ⟨v, α⟩) = .inl ⟨v, α.1⟩ := rfl
+    ambOfElem (f := f) (.inl ⟨v, α⟩) = .inl ⟨v, α.val⟩ := rfl
 
 /-- `ambOfElem` acts as the identity on edge gadgets. -/
 @[simp] theorem ambOfElem_inr {m q : ℕ} {f : Fin m → ZMod q} (p : EdgeIdx m × ZMod q) :
@@ -128,7 +129,7 @@ theorem ambOfElem_injective {m q : ℕ} {f : Fin m → ZMod q} :
   rintro (⟨v₁, α₁⟩ | p₁) (⟨v₂, α₂⟩ | p₂) h
   · simp only [ambOfElem, Sum.inl.injEq, Sigma.mk.injEq] at h
     rcases h with ⟨rfl, hα⟩
-    have hα' : α₁.1 = α₂.1 := eq_of_heq hα
+    have hα' : α₁.val = α₂.val := eq_of_heq hα
     exact congrArg (fun x : VertGadget m q f v₁ => (Sum.inl ⟨v₁, x⟩ : CFIElem m q f))
       (Subtype.ext hα')
   · simp [ambOfElem] at h
@@ -215,24 +216,24 @@ theorem card_tupleSupport_le {m q r : ℕ} {f : Fin m → ZMod q} (u : Fin r →
 
 /-- Oriented edge connecting distinct vertices `v` and `u`. -/
 @[expose] def mkEdge {m : ℕ} (v : Fin m) (u : Nbr m v) : EdgeIdx m :=
-  if h : v < u.1 then ⟨v, u.1, h⟩
-  else ⟨u.1, v, lt_of_le_of_ne (not_lt.mp h) u.2⟩
+  if h : v < u.val then ⟨v, u.val, h⟩
+  else ⟨u.val, v, lt_of_le_of_ne (not_lt.mp h) u.property⟩
 
 /-- `mkEdge v u` when `v < u.1`. -/
-@[simp] theorem mkEdge_of_lt {m : ℕ} {v : Fin m} {u : Nbr m v} (h : v < u.1) :
-    mkEdge v u = ⟨v, u.1, h⟩ := by
+@[simp] theorem mkEdge_of_lt {m : ℕ} {v : Fin m} {u : Nbr m v} (h : v < u.val) :
+    mkEdge v u = ⟨v, u.val, h⟩ := by
   simp [mkEdge, h]
 
 /-- `mkEdge v u` when `u.1 < v`. -/
-@[simp] theorem mkEdge_of_gt {m : ℕ} {v : Fin m} {u : Nbr m v} (h : u.1 < v) :
-    mkEdge v u = ⟨u.1, v, h⟩ := by
+@[simp] theorem mkEdge_of_gt {m : ℕ} {v : Fin m} {u : Nbr m v} (h : u.val < v) :
+    mkEdge v u = ⟨u.val, v, h⟩ := by
   simp [mkEdge, not_lt.mpr (le_of_lt h)]
 
 /-- Two distinct vertices `v₁ ≠ v₂` share the same incident edge `mkEdge v₁ u₁ = mkEdge v₂ u₂`
 only when `u₁.1 = v₂` and `u₂.1 = v₁`. -/
 theorem mkEdge_eq_of_ne {m : ℕ} {v₁ v₂ : Fin m} (hne : v₁ ≠ v₂)
     {u₁ : Nbr m v₁} {u₂ : Nbr m v₂} (heq : mkEdge v₁ u₁ = mkEdge v₂ u₂) :
-    u₁.1 = v₂ ∧ u₂.1 = v₁ := by
+    u₁.val = v₂ ∧ u₂.val = v₁ := by
   simp only [mkEdge] at heq
   split_ifs at heq with h1 h2 h2
   · exfalso; exact hne (congrArg EdgeIdx.src heq)
@@ -270,11 +271,11 @@ theorem vertSum_chainAt {m q : ℕ} (c : Chain m q) (v : Fin m) :
     split_ifs at heq with h1 h2 h2
     · exact congrArg EdgeIdx.dst heq
     · exfalso
-      have hv : v = u₂.1 := congrArg EdgeIdx.src heq
-      exact u₂.2 hv.symm
+      have hv : v = u₂.val := congrArg EdgeIdx.src heq
+      exact u₂.property hv.symm
     · exfalso
-      have hv : u₁.1 = v := congrArg EdgeIdx.src heq
-      exact u₁.2 hv
+      have hv : u₁.val = v := congrArg EdgeIdx.src heq
+      exact u₁.property hv
     · exact congrArg EdgeIdx.src heq
   · intro e he
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he
@@ -294,10 +295,10 @@ theorem vertSum_chainAt {m q : ℕ} (c : Chain m q) (v : Fin m) :
       · have hnlt : ¬ (v < e.src) := not_lt.mpr (le_of_lt (h2 ▸ e.lt))
         simp only [mkEdge, hnlt, ↓reduceDIte]; exact h2.symm
   · intro u _
-    by_cases hlt : v < u.1
-    · have hne : u.1 ≠ v := ne_of_gt hlt
+    by_cases hlt : v < u.val
+    · have hne : u.val ≠ v := ne_of_gt hlt
       simp [chainAt, mkEdge, hlt, hne]
-    · have hne : u.1 ≠ v := u.2
+    · have hne : u.val ≠ v := u.property
       simp [chainAt, mkEdge, hlt, hne]
 
 /-- Additive action of a `1`-chain `c : Chain m q` on `AmbElem m q`. -/
@@ -355,9 +356,9 @@ theorem ambShift_projChain {m q : ℕ} {U : Finset (Fin m)} (c : Chain m q)
 `∀ v, f v + boundary c v = g v`. -/
 @[expose] def shiftElem {m q : ℕ} {f g : Fin m → ZMod q} (c : Chain m q)
     (hbd : ∀ v, f v + boundary c v = g v) : CFIElem m q f → CFIElem m q g
-  | .inl ⟨v, α⟩ => .inl ⟨v, ⟨fun u => α.1 u + chainAt c v u, by
-      have h1 : (fun u => α.1 u + chainAt c v u) = α.1 + chainAt c v := rfl
-      rw [h1, vertSum_add, α.2, vertSum_chainAt, hbd v]⟩⟩
+  | .inl ⟨v, α⟩ => .inl ⟨v, ⟨fun u => α.val u + chainAt c v u, by
+      have h1 : (fun u => α.val u + chainAt c v u) = α.val + chainAt c v := rfl
+      rw [h1, vertSum_add, α.property, vertSum_chainAt, hbd v]⟩⟩
   | .inr ⟨e, a⟩ => .inr ⟨e, a + c e⟩
 
 /-- `shiftElem` commutes with the inclusion `ambOfElem`. -/
@@ -410,9 +411,10 @@ theorem nonempty_vertGadget {m q : ℕ} (hm : 2 ≤ m) (f : Fin m → ZMod q) (v
 noncomputable def vertGroupToGadgetEquiv {m q : ℕ} (hm : 2 ≤ m) (f : Fin m → ZMod q) (v : Fin m) :
     VertGroup m q v ≃ VertGadget m q f v :=
   let α₀ := (nonempty_vertGadget hm f v).some
-  { toFun := fun δ => ⟨α₀.1 + δ.1, by rw [vertSum_add, α₀.2, δ.2, Pi.zero_apply, add_zero]⟩
-    invFun := fun α => ⟨α.1 - α₀.1, by
-      rw [sub_eq_add_neg, vertSum_add, vertSum_neg, α.2, α₀.2, add_neg_cancel]; rfl⟩
+  { toFun := fun δ => ⟨α₀.val +
+      δ.val, by rw [vertSum_add, α₀.property, δ.property, Pi.zero_apply, add_zero]⟩
+    invFun := fun α => ⟨α.val - α₀.val, by
+      rw [sub_eq_add_neg, vertSum_add, vertSum_neg, α.property, α₀.property, add_neg_cancel]; rfl⟩
     left_inv := fun δ => Subtype.ext (by ext u; simp)
     right_inv := fun α => Subtype.ext (by ext u; simp) }
 
@@ -452,13 +454,13 @@ noncomputable def vertGroupEnum (m q : ℕ) [NeZero q] (v : Fin m) :
 
 /-- Vertex-to-edge incidence relation in a cyclic `ZMod q` CFI structure. -/
 @[expose] def cfiEdge {m q : ℕ} {f : Fin m → ZMod q} : CFIElem m q f → CFIElem m q f → Prop
-  | .inl ⟨v, α⟩, .inr ⟨e, a⟩ => ∃ u : Nbr m v, mkEdge v u = e ∧ α.1 u = a
+  | .inl ⟨v, α⟩, .inr ⟨e, a⟩ => ∃ u : Nbr m v, mkEdge v u = e ∧ α.val u = a
   | _, _ => False
 
 /-- Characterization of `cfiEdge` between a vertex gadget and an edge gadget. -/
 theorem cfiEdge_inl_inr {m q : ℕ} {f : Fin m → ZMod q} (v : Fin m) (α : VertGadget m q f v)
     (e : EdgeIdx m) (a : ZMod q) :
-    cfiEdge (f := f) (.inl ⟨v, α⟩) (.inr ⟨e, a⟩) ↔ ∃ u : Nbr m v, mkEdge v u = e ∧ α.1 u = a :=
+    cfiEdge (f := f) (.inl ⟨v, α⟩) (.inr ⟨e, a⟩) ↔ ∃ u : Nbr m v, mkEdge v u = e ∧ α.val u = a :=
   Iff.rfl
 
 /-- Two vertex gadgets are never incident under `cfiEdge`. -/
@@ -489,7 +491,7 @@ theorem cfiEdge_inl_inr {m q : ℕ} {f : Fin m → ZMod q} (v : Fin m) (α : Ver
           (hj : (ns ⟨1, by decide⟩).val < Fintype.card (VertGroup m (2 ^ i) v)),
         (ns ⟨0, by decide⟩).val = v.val ∧
         xs ⟨0, by decide⟩ = .inl ⟨v, α⟩ ∧ xs ⟨1, by decide⟩ = .inl ⟨v, β⟩ ∧
-        β.1 = α.1 + (vertGroupEnum m (2 ^ i) v ⟨(ns ⟨1, by decide⟩).val, hj⟩).1) ∨
+        β.val = α.val + (vertGroupEnum m (2 ^ i) v ⟨(ns ⟨1, by decide⟩).val, hj⟩).val) ∨
       (∃ (e : EdgeIdx m) (a b : ZMod (2 ^ i)),
         (ns ⟨0, by decide⟩).val = m + (Fintype.equivFin (EdgeIdx m) e).val ∧
         (ns ⟨1, by decide⟩).val < 2 ^ i ∧
@@ -513,7 +515,7 @@ theorem cfiStruct_phi_iff {m i : ℕ} {f : Fin m → ZMod (2 ^ i)}
           (hj : (ns ⟨1, by decide⟩).val < Fintype.card (VertGroup m (2 ^ i) v)),
         (ns ⟨0, by decide⟩).val = v.val ∧
         xs ⟨0, by decide⟩ = .inl ⟨v, α⟩ ∧ xs ⟨1, by decide⟩ = .inl ⟨v, β⟩ ∧
-        β.1 = α.1 + (vertGroupEnum m (2 ^ i) v ⟨(ns ⟨1, by decide⟩).val, hj⟩).1) ∨
+        β.val = α.val + (vertGroupEnum m (2 ^ i) v ⟨(ns ⟨1, by decide⟩).val, hj⟩).val) ∨
       (∃ (e : EdgeIdx m) (a b : ZMod (2 ^ i)),
         (ns ⟨0, by decide⟩).val = m + (Fintype.equivFin (EdgeIdx m) e).val ∧
         (ns ⟨1, by decide⟩).val < 2 ^ i ∧
@@ -534,7 +536,7 @@ theorem cfiStruct_phiSlice_iff {m i : ℕ} {f : Fin m → ZMod (2 ^ i)}
       (∃ (v : Fin m) (α β : VertGadget m (2 ^ i) f v)
           (hj : j.val < Fintype.card (VertGroup m (2 ^ i) v)),
         c.val = v.val ∧ x = .inl ⟨v, α⟩ ∧ y = .inl ⟨v, β⟩ ∧
-        β.1 = α.1 + (vertGroupEnum m (2 ^ i) v ⟨j.val, hj⟩).1) ∨
+        β.val = α.val + (vertGroupEnum m (2 ^ i) v ⟨j.val, hj⟩).val) ∨
       (∃ (e : EdgeIdx m) (a b : ZMod (2 ^ i)),
         c.val = m + (Fintype.equivFin (EdgeIdx m) e).val ∧
         j.val < 2 ^ i ∧ x = .inr ⟨e, a⟩ ∧ y = .inr ⟨e, b⟩ ∧
@@ -611,9 +613,9 @@ noncomputable def shiftElemIso {m i : ℕ} {f g : Fin m → ZMod (2 ^ i)} (c : C
             subst v₀
             rcases Sigma.mk.inj (Sum.inl.inj hx1) with ⟨hv1, hβ⟩
             subst v₁
-            have hα' : α.1 = fun u => α₀.1 u + chainAt c v u :=
+            have hα' : α.val = fun u => α₀.val u + chainAt c v u :=
               (congrArg Subtype.val (eq_of_heq hα)).symm
-            have hβ' : β.1 = fun u => α₁.1 u + chainAt c v u :=
+            have hβ' : β.val = fun u => α₁.val u + chainAt c v u :=
               (congrArg Subtype.val (eq_of_heq hβ)).symm
             refine ⟨v, α₀, α₁, hj, hn0, rfl, rfl, ?_⟩
             funext u
@@ -868,9 +870,11 @@ theorem cfiStruct_hasAbelianColors {m i : ℕ} (hm : 2 ≤ m) (f : Fin m → ZMo
         2 ^ i := fun e =>
     (Fintype.card_congr (hclass_e e)).trans (ZMod.card (2 ^ i))
   let vertShift (v : Fin m) (δ : VertGroup m (2 ^ i) v) : Equiv.Perm (VertGadget m (2 ^ i) f v) :=
-    { toFun := fun α => ⟨α.1 + δ.1, by rw [vertSum_add, α.2, δ.2, Pi.zero_apply, add_zero]⟩
-      invFun := fun α => ⟨α.1 - δ.1, by
-        rw [sub_eq_add_neg, vertSum_add, vertSum_neg, α.2, δ.2, Pi.zero_apply, neg_zero, add_zero]⟩
+    { toFun := fun α => ⟨α.val +
+        δ.val, by rw [vertSum_add, α.property, δ.property, Pi.zero_apply, add_zero]⟩
+      invFun := fun α => ⟨α.val - δ.val, by
+        rw [sub_eq_add_neg, vertSum_add, vertSum_neg, α.property, δ.property, Pi.zero_apply,
+            neg_zero, add_zero]⟩
       left_inv := fun α => Subtype.ext (by ext u; simp)
       right_inv := fun α => Subtype.ext (by ext u; simp) }
   let vertPerm (v : Fin m) (δ : VertGroup m (2 ^ i) v) :
@@ -881,7 +885,8 @@ theorem cfiStruct_hasAbelianColors {m i : ℕ} (hm : 2 ≤ m) (f : Fin m → ZMo
     ((hclass_e e).trans (Equiv.addRight d)).trans (hclass_e e).symm
   have hvp : ∀ (v : Fin m) (α : VertGadget m (2 ^ i) f v) (δ : VertGroup m (2 ^ i) v),
       vertPerm v δ ⟨.inl ⟨v, α⟩, hmem_v v α⟩ =
-        ⟨.inl ⟨v, ⟨α.1 + δ.1, by rw [vertSum_add, α.2, δ.2, Pi.zero_apply, add_zero]⟩⟩,
+        ⟨.inl ⟨v, ⟨α.val +
+            δ.val, by rw [vertSum_add, α.property, δ.property, Pi.zero_apply, add_zero]⟩⟩,
           hmem_v v _⟩ := by
     intro v α δ
     have harg : (⟨Sum.inl ⟨v, α⟩, hmem_v v α⟩ : colorClass (cfiStruct m i f) v.val) =
@@ -1002,15 +1007,15 @@ theorem cfiStruct_hasAbelianColors {m i : ℕ} (hm : 2 ≤ m) (f : Fin m → ZMo
             convert h1 using 2; apply Subtype.ext; ext u; simp⟩
           mul_mem' := by
             rintro _ _ ⟨δ₁, rfl⟩ ⟨δ₂, rfl⟩
-            refine ⟨⟨δ₁.1 + δ₂.1, by
-              rw [vertSum_add, δ₁.2, δ₂.2, Pi.zero_apply, add_zero]⟩, ?_⟩
+            refine ⟨⟨δ₁.val + δ₂.val, by
+              rw [vertSum_add, δ₁.property, δ₂.property, Pi.zero_apply, add_zero]⟩, ?_⟩
             ext ⟨x, hx⟩; apply congrArg Subtype.val
             simp only [vertPerm, vertShift, Equiv.Perm.coe_mul, Function.comp_apply,
               Equiv.trans_apply, Equiv.apply_symm_apply, Equiv.coe_fn_mk]
             congr 1; apply Subtype.ext; ext u; simp [add_comm, add_assoc]
           inv_mem' := by
             rintro _ ⟨δ, rfl⟩
-            refine ⟨⟨-δ.1, by rw [vertSum_neg, δ.2, Pi.zero_apply, neg_zero]⟩, ?_⟩
+            refine ⟨⟨-δ.val, by rw [vertSum_neg, δ.property, Pi.zero_apply, neg_zero]⟩, ?_⟩
             ext ⟨x, hx⟩; apply congrArg Subtype.val
             simp only [vertPerm, vertShift, Equiv.Perm.inv_def, Equiv.symm_trans_apply,
               Equiv.trans_apply, Equiv.symm_symm, Equiv.coe_fn_mk, Equiv.coe_fn_symm_mk]
@@ -1030,14 +1035,14 @@ theorem cfiStruct_hasAbelianColors {m i : ℕ} (hm : 2 ≤ m) (f : Fin m → ZMo
           let δ := vertGroupEnum m (2 ^ i) v ⟨j, (hcard_v v) ▸ hj⟩
           refine ⟨δ, ?_⟩
           ext x
-          have hmem : (x.1, (vertPerm v δ x).1) ∈
+          have hmem : (x.val, (vertPerm v δ x).val) ∈
               {p : (cfiStruct m i f).A × (cfiStruct m i f).A |
                 ∃ (ha : p.1 ∈ colorClass (cfiStruct m i f) v.val)
                   (hb : p.2 ∈ colorClass (cfiStruct m i f) v.val),
-                vertPerm v δ ⟨p.1, ha⟩ = ⟨p.2, hb⟩} := ⟨x.2, (vertPerm v δ x).2, rfl⟩
+                vertPerm v δ ⟨p.1, ha⟩ = ⟨p.2, hb⟩} := ⟨x.property, (vertPerm v δ x).property, rfl⟩
           rw [hslice] at hmem
           rcases hmem with ⟨ha, hb, heq⟩
-          have : σ x = ⟨(vertPerm v δ x).1, hb⟩ := heq
+          have : σ x = ⟨(vertPerm v δ x).val, hb⟩ := heq
           exact congrArg Subtype.val this.symm
       · rintro _ _ ⟨δ₁, rfl⟩ ⟨δ₂, rfl⟩
         ext ⟨x, hx⟩; apply congrArg Subtype.val
@@ -1048,8 +1053,9 @@ theorem cfiStruct_hasAbelianColors {m i : ℕ} (hm : 2 ≤ m) (f : Fin m → ZMo
         let α := hclass_v v x
         let β := hclass_v v y
         let δ : VertGroup m (2 ^ i) v :=
-          ⟨β.1 - α.1, by
-            rw [sub_eq_add_neg, vertSum_add, vertSum_neg, β.2, α.2, add_neg_cancel]; rfl⟩
+          ⟨β.val - α.val, by
+            rw [sub_eq_add_neg, vertSum_add, vertSum_neg, β.property, α.property, add_neg_cancel];
+                rfl⟩
         refine ⟨vertPerm v δ, ⟨δ, rfl⟩, ?_⟩
         simp only [vertPerm, Equiv.trans_apply]
         have hstep : vertShift v δ (hclass_v v x) = hclass_v v y :=
@@ -1082,14 +1088,14 @@ theorem cfiStruct_hasAbelianColors {m i : ℕ} (hm : 2 ≤ m) (f : Fin m → ZMo
           rw [hphi_e e j hj] at hslice
           refine ⟨(j : ZMod (2 ^ i)), ?_⟩
           ext x
-          have hmem : (x.1, (edgePerm e (j : ZMod (2 ^ i)) x).1) ∈
+          have hmem : (x.val, (edgePerm e (j : ZMod (2 ^ i)) x).val) ∈
               {p : (cfiStruct m i f).A × (cfiStruct m i f).A |
                 ∃ (ha : p.1 ∈ colorClass (cfiStruct m i f)
                     (m + (Fintype.equivFin (EdgeIdx m) e).val))
                   (hb : p.2 ∈ colorClass (cfiStruct m i f)
                     (m + (Fintype.equivFin (EdgeIdx m) e).val)),
                 edgePerm e (j : ZMod (2 ^ i)) ⟨p.1, ha⟩ = ⟨p.2, hb⟩} :=
-            ⟨x.2, (edgePerm e (j : ZMod (2 ^ i)) x).2, rfl⟩
+            ⟨x.property, (edgePerm e (j : ZMod (2 ^ i)) x).property, rfl⟩
           rw [hslice] at hmem
           rcases hmem with ⟨_, _, heq⟩
           exact (congrArg Subtype.val heq).symm
@@ -1291,15 +1297,15 @@ theorem cfiStruct_not_iso {m i : ℕ} (hm : 2 ≤ m) (hi : 1 ≤ i)
     · rw [hy] at hk
       have hv : v' = v := Fin.ext (by simpa [cfiColorKey] using congrArg Fin.val hk)
       subst v'
-      have hβ_eq : β₀.1 = α₀.1 + chainAt c v := by
+      have hβ_eq : β₀.val = α₀.val + chainAt c v := by
         funext u
-        have hmem : (![(.inl ⟨v, α₀⟩ : CFIElem m (2 ^ i) f), .inr ⟨mkEdge v u, α₀.1 u⟩],
+        have hmem : (![(.inl ⟨v, α₀⟩ : CFIElem m (2 ^ i) f), .inr ⟨mkEdge v u, α₀.val u⟩],
             Fin.elim0) ∈ (cfiStruct m i f).relMap (.base false) :=
           ⟨u, rfl, rfl⟩
         have himg := (iso.map_rel_iff' (.base false)
-          ![.inl ⟨v, α₀⟩, .inr ⟨mkEdge v u, α₀.1 u⟩] Fin.elim0).mpr hmem
+          ![.inl ⟨v, α₀⟩, .inr ⟨mkEdge v u, α₀.val u⟩] Fin.elim0).mpr hmem
         change cfiEdge (iso.toEquiv (.inl ⟨v, α₀⟩))
-          (iso.toEquiv (.inr ⟨mkEdge v u, α₀.1 u⟩)) at himg
+          (iso.toEquiv (.inr ⟨mkEdge v u, α₀.val u⟩)) at himg
         rw [hy, hedge_shift] at himg
         rcases himg with ⟨u', hu', hval⟩
         have huu : u' = u := by
@@ -1307,15 +1313,15 @@ theorem cfiStruct_not_iso {m i : ℕ} (hm : 2 ≤ m) (hi : 1 ≤ i)
           simp only [mkEdge] at hu'
           split_ifs at hu' with h1 h2 h2
           · exact congrArg EdgeIdx.dst hu'
-          · exfalso; exact u.2 (congrArg EdgeIdx.src hu').symm
-          · exfalso; exact u'.2 (congrArg EdgeIdx.src hu')
+          · exfalso; exact u.property (congrArg EdgeIdx.src hu').symm
+          · exfalso; exact u'.property (congrArg EdgeIdx.src hu')
           · exact congrArg EdgeIdx.src hu'
         subst huu
         exact hval
-      calc g v = vertSum β₀.1 := β₀.2.symm
-        _ = vertSum (α₀.1 + chainAt c v) := by rw [hβ_eq]
-        _ = vertSum α₀.1 + vertSum (chainAt c v) := vertSum_add _ _
-        _ = f v + boundary c v := by rw [α₀.2, vertSum_chainAt]
+      calc g v = vertSum β₀.val := β₀.property.symm
+        _ = vertSum (α₀.val + chainAt c v) := by rw [hβ_eq]
+        _ = vertSum α₀.val + vertSum (chainAt c v) := vertSum_add _ _
+        _ = f v + boundary c v := by rw [α₀.property, vertSum_chainAt]
     · rw [hy] at hk
       have := congrArg Fin.val hk
       simp only [cfiColorKey, Fin.val_castAdd, Fin.val_natAdd] at this

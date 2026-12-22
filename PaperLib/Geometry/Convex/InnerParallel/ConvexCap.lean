@@ -35,6 +35,12 @@ equality.
   `Convex.nested_convex_cap_hausdorff_excess`,
   `Convex.nested_convex_cap_isosceles_sharpness`,
   `Convex.not_exists_pos_mul_excess_nested_convex_cap`.
+
+## References
+
+* Kostiantyn Drach, Kateryna Tatarko, *Stability of reverse isoperimetric inequalities in the
+  plane: Area, Cheeger, and inradius*, arXiv:2410.06096 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -90,7 +96,7 @@ private lemma integral_toSphere_linearIsometryEquiv {F₁ F₂ : Type*}
     [MeasurableSpace F₂] [BorelSpace F₂]
     (T : F₁ ≃ₗᵢ[ℝ] F₂) (h : Metric.sphere (0 : F₂) 1 → ℝ) :
     ∫ u : Metric.sphere (0 : F₁) 1,
-        h ⟨T u.1, by simp [norm_eq_of_mem_sphere]⟩ ∂(volume : Measure F₁).toSphere =
+        h ⟨T u.val, by simp [norm_eq_of_mem_sphere]⟩ ∂(volume : Measure F₁).toSphere =
       ∫ v : Metric.sphere (0 : F₂) 1, h v ∂(volume : Measure F₂).toSphere := by
   let g : Metric.sphere (0 : F₁) 1 → Metric.sphere (0 : F₂) 1 :=
     Subtype.map T fun _ hx ↦ by simpa using hx
@@ -99,10 +105,10 @@ private lemma integral_toSphere_linearIsometryEquiv {F₁ F₂ : Type*}
       by rw [T.map_toSphere volume, T.measurePreserving.map_eq]⟩
   let gH : Metric.sphere (0 : F₁) 1 ≃ₜ Metric.sphere (0 : F₂) 1 :=
     ⟨⟨g, Subtype.map T.symm fun _ hx ↦ by simpa using hx,
-      fun u ↦ Subtype.ext (T.symm_apply_apply u.1),
-      fun v ↦ Subtype.ext (T.apply_symm_apply v.1)⟩,
-      (T.continuous.comp continuous_subtype_val).subtype_mk _,
-      (T.symm.continuous.comp continuous_subtype_val).subtype_mk _⟩
+      fun u ↦ Subtype.ext (T.symm_apply_apply u.val),
+      fun v ↦ Subtype.ext (T.apply_symm_apply v.val)⟩,
+      (T.continuous.comp continuous_subtypeVal).subtype_mk _,
+      (T.symm.continuous.comp continuous_subtypeVal).subtype_mk _⟩
   exact hg_mp.integral_comp gH.measurableEmbedding h
 
 private lemma norm_cos_smul_add_sin_smul {e₁ v : E₂} (he₁ : ‖e₁‖ = 1) (hv : ‖v‖ = 1)
@@ -130,7 +136,7 @@ private lemma integral_toSphere_ge_quadrants {g : E₂ → ℝ} (hg : Continuous
   let f : S₁ → ℝ := fun u ↦ g (u : E₂)
   have : CompactSpace S₁ := isCompact_iff_compactSpace.mp (isCompact_sphere (0 : E₂) 1)
   have hf_int : Integrable f (volume : Measure E₂).toSphere :=
-    (hg.comp continuous_subtype_val).integrable_of_hasCompactSupport
+    (hg.comp continuous_subtypeVal).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   have hd : 2 ≤ Module.finrank ℝ E₂ := by rw [finrank_euclideanSpace_fin]
   rw [Metric.integral_toSphere_eq_integral_polar hd e₁ hf_int]
@@ -287,7 +293,7 @@ private lemma continuous_innerSupportFun_planar (A : ConvexBody E₂) :
 private lemma integrable_sphere_of_continuous_planar {f : E₂ → ℝ} (hf : Continuous f) :
     Integrable (fun u : S₁ ↦ f (u : E₂)) (volume : Measure E₂).toSphere := by
   have : CompactSpace S₁ := isCompact_iff_compactSpace.mp (isCompact_sphere (0 : E₂) 1)
-  exact (hf.comp continuous_subtype_val).integrable_of_hasCompactSupport
+  exact (hf.comp continuous_subtypeVal).integrable_of_hasCompactSupport
     (HasCompactSupport.of_compactSpace _)
 
 /-- For every nonempty compact convex set `D : ConvexBody ℝ²` and every unit vector `v ∈ S¹`,

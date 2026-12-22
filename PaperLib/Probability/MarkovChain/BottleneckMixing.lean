@@ -58,6 +58,12 @@ This module establishes four discrete-time Markov-chain mixing tools on finite s
 * `ProbabilityTheory.vecL2Var`, `ProbabilityTheory.vecVar_eq_half_sum_sq_sub`,
   `ProbabilityTheory.vecL2Var_eq_half_sum_sq_sub`,
   `ProbabilityTheory.vecVar_pow_succ_eq_total_var`, `Matrix.sup'_vecL2Var_pow_le`.
+
+## References
+
+* Heejune Kim, *Cutoff phenomenon of the Glauber dynamics for the Ising model on complete
+  multipartite graphs in the high temperature regime*, arXiv:2102.05279 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

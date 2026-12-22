@@ -87,6 +87,9 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
   **33** (1996), 1106–1124, DOI `10.1137/0733054`.
 * O. Steinbach, *Numerical Approximation Methods for Elliptic Boundary Value Problems*, Springer,
   New York, 2007, DOI `10.1007/978-0-387-68805-3`.
+* Antonella Falini, Carlotta Giannelli, Tadej Kanduc, Maria Lucia Sampoli, Alessandra Sestini,
+  *An adaptive IGA-BEM with hierarchical B-splines based on quasi-interpolation quadrature
+  schemes*, arXiv:1807.03563 (2018) (source licensed under CC BY 4.0).
 
 ## Tags
 

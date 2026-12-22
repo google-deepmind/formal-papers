@@ -260,7 +260,7 @@ theorem card_connectedComponents_eq_two_of_union {S U V : Set (ℝ × ℝ)} (hS 
   have hW_union : ⋃ b : Bool, W b = Set.univ := by
     ext x
     simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
-    rcases x.2 with hxU | hxV
+    rcases x.property with hxU | hxV
     · exact ⟨false, hxU⟩
     · exact ⟨true, hxV⟩
   have hW_false_closed : IsClosed (W false) := by
@@ -268,27 +268,27 @@ theorem card_connectedComponents_eq_two_of_union {S U V : Set (ℝ × ℝ)} (hS 
       ext x
       simp only [W, Set.mem_preimage]
       refine ⟨fun hx ↦ subset_closure hx, fun hx ↦ ?_⟩
-      rcases x.2 with hxU | hxV
+      rcases x.property with hxU | hxV
       · exact hxU
       · exact False.elim (Set.disjoint_left.mp hVU hx hxV)
     rw [heq]
-    exact isClosed_closure.preimage continuous_subtype_val
+    exact isClosed_closure.preimage continuous_subtypeVal
   have hW_true_closed : IsClosed (W true) := by
     have heq : W true = Subtype.val ⁻¹' closure V := by
       ext x
       simp only [W, Set.mem_preimage]
       refine ⟨fun hx ↦ subset_closure hx, fun hx ↦ ?_⟩
-      rcases x.2 with hxU | hxV
+      rcases x.property with hxU | hxV
       · exact False.elim (Set.disjoint_left.mp hUV hxU hx)
       · exact hxV
     rw [heq]
-    exact isClosed_closure.preimage continuous_subtype_val
+    exact isClosed_closure.preimage continuous_subtypeVal
   have hW_false_compl : (W false)ᶜ = W true := by
     ext x
     simp only [Set.mem_compl_iff, W, Set.mem_preimage]
     constructor
     · intro hnotU
-      rcases x.2 with hxU | hxV
+      rcases x.property with hxU | hxV
       · exact False.elim (hnotU hxU)
       · exact hxV
     · intro hxV hxU
@@ -453,18 +453,18 @@ theorem laurentSectionBasis_def (P : Set (ℝ × ℝ)) :
 @[simp]
 theorem laurentSectionBasis_apply (P : Set (ℝ × ℝ)) (u : latticePoints P) :
     ((laurentSectionBasis P u : laurentSectionSubmodule P) : AddMonoidAlgebra ℝ (ℤ × ℤ)) =
-      AddMonoidAlgebra.single u.1 1 := by
-  have hmem : AddMonoidAlgebra.single u.1 (1 : ℝ) ∈ laurentSectionSubmodule P := by
+      AddMonoidAlgebra.single u.val 1 := by
+  have hmem : AddMonoidAlgebra.single u.val (1 : ℝ) ∈ laurentSectionSubmodule P := by
     rw [mem_laurentSectionSubmodule_iff]
     intro v hv
-    have hvu : v = u.1 := by simpa using Finsupp.support_single_subset hv
-    exact hvu ▸ u.2
+    have hvu : v = u.val := by simpa using Finsupp.support_single_subset hv
+    exact hvu ▸ u.property
   refine congrArg Subtype.val
-    (show laurentSectionBasis P u = ⟨AddMonoidAlgebra.single u.1 1, hmem⟩ from ?_)
+    (show laurentSectionBasis P u = ⟨AddMonoidAlgebra.single u.val 1, hmem⟩ from ?_)
   apply (laurentSectionBasis P).repr.injective
   rw [Module.Basis.repr_self]
   ext w
-  change Finsupp.single u (1 : ℝ) w = Finsupp.single u.1 (1 : ℝ) w.1
+  change Finsupp.single u (1 : ℝ) w = Finsupp.single u.val (1 : ℝ) w.val
   simp [Finsupp.single_apply, Subtype.ext_iff]
 
 /-- For every bounded planar set `P`, `laurentSectionSubmodule P` is finite-dimensional over `ℝ`. -/

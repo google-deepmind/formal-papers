@@ -7,7 +7,12 @@ public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.RepresentationTheory.Symmetric.Specht.HookLength
 
 import PaperLib.Combinatorics.SymmetricFunction.DualCauchy
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # The Matsumoto--Novak Character--Hook--Content Formula and Sign Parity
@@ -50,6 +55,11 @@ positivity on $\{x > 0 : x(d - 1) < 1\}$, and sign parity of $M_\alpha(x)$:
   `Nat.Partition.continuousOn_monotoneWalkSeries`, `Nat.Partition.monotoneWalkSeries_pos`,
   `Nat.Partition.monotoneWalkRatEval_pos`, `Nat.Partition.monotoneWalkSeries_neg`: rational
   formula, continuity, strict positivity, and sign parity.
+
+## References
+
+* Maciej Dołęga, Jonathan Novak, *Procesi's Conjecture on the Formanek-Weingarten Function is
+  False*, arXiv:2203.08714 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,13 +70,13 @@ namespace Nat.Partition
 /-- Complete homogeneous symmetric polynomial $h_r$ evaluated on the integer cell contents
 $c(\Box) = j - i$ of `YoungDiagram.ofPartition lam`. -/
 noncomputable def evalHsymmCellContents {d : ℕ} (lam : d.Partition) (r : ℕ) : ℤ :=
-  MvPolynomial.eval (fun c : ↥(YoungDiagram.ofPartition lam).cells ↦ YoungDiagram.cellContent c.1)
+  MvPolynomial.eval (fun c : ↥(YoungDiagram.ofPartition lam).cells ↦ YoungDiagram.cellContent c.val)
     (MvPolynomial.hsymm ↥(YoungDiagram.ofPartition lam).cells ℤ r)
 
 /-- Explicit `MvPolynomial.eval` formula for `Nat.Partition.evalHsymmCellContents`. -/
 theorem evalHsymmCellContents_def {d : ℕ} (lam : d.Partition) (r : ℕ) :
     lam.evalHsymmCellContents r = MvPolynomial.eval
-      (fun c : ↥(YoungDiagram.ofPartition lam).cells ↦ YoungDiagram.cellContent c.1)
+      (fun c : ↥(YoungDiagram.ofPartition lam).cells ↦ YoungDiagram.cellContent c.val)
       (MvPolynomial.hsymm ↥(YoungDiagram.ofPartition lam).cells ℤ r) := (rfl)
 
 @[simp, grind =]
@@ -84,7 +94,7 @@ theorem evalHsymmCellContents_one {d : ℕ} (lam : d.Partition) :
 along `e : ι ≃ ↥(YoungDiagram.ofPartition lam).cells` yields `(lam.evalHsymmCellContents r : R)`. -/
 theorem eval_hsymm_cellContent_equiv {R ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
     {d : ℕ} (lam : d.Partition) (r : ℕ) (e : ι ≃ ↥(YoungDiagram.ofPartition lam).cells) :
-    MvPolynomial.eval (fun k : ι ↦ (YoungDiagram.cellContent (e k).1 : R))
+    MvPolynomial.eval (fun k : ι ↦ (YoungDiagram.cellContent (e k).val : R))
         (MvPolynomial.hsymm ι R r) = (lam.evalHsymmCellContents r : R) := by
   let D := YoungDiagram.ofPartition lam
   rw [← MvPolynomial.rename_hsymm ↥D.cells R r e.symm, MvPolynomial.eval_rename,
@@ -96,7 +106,7 @@ theorem eval_hsymm_cellContent_equiv {R ι : Type*} [CommRing R] [Fintype ι] [D
 `YoungDiagram.ofPartition lam` along `e : Fin d ≃ ↥(YoungDiagram.ofPartition lam).cells`. -/
 theorem eval_hsymm_cellContent_finEquiv {R : Type*} [CommRing R] {d : ℕ} (lam : d.Partition)
     (r : ℕ) (e : Fin d ≃ ↥(YoungDiagram.ofPartition lam).cells) :
-    MvPolynomial.eval (fun k : Fin d ↦ (YoungDiagram.cellContent (e k).1 : R))
+    MvPolynomial.eval (fun k : Fin d ↦ (YoungDiagram.cellContent (e k).val : R))
         (MvPolynomial.hsymm (Fin d) R r) = (lam.evalHsymmCellContents r : R) :=
   lam.eval_hsymm_cellContent_equiv r e
 
@@ -105,11 +115,11 @@ contents of `YoungDiagram.ofPartition lam` for all bijections from `Fin d`. -/
 theorem eval_symmetric_cellContent_finEquiv_eq {R : Type*} [CommRing R] {d : ℕ}
     (lam : d.Partition) {P : MvPolynomial (Fin d) R} (hP : P.IsSymmetric)
     (e₁ e₂ : Fin d ≃ ↥(YoungDiagram.ofPartition lam).cells) :
-    MvPolynomial.eval (fun k : Fin d ↦ (YoungDiagram.cellContent (e₁ k).1 : R)) P =
-      MvPolynomial.eval (fun k : Fin d ↦ (YoungDiagram.cellContent (e₂ k).1 : R)) P := by
+    MvPolynomial.eval (fun k : Fin d ↦ (YoungDiagram.cellContent (e₁ k).val : R)) P =
+      MvPolynomial.eval (fun k : Fin d ↦ (YoungDiagram.cellContent (e₂ k).val : R)) P := by
   let π : Equiv.Perm (Fin d) := e₁.trans e₂.symm
-  have hcomp : (fun k : Fin d ↦ (YoungDiagram.cellContent (e₂ k).1 : R)) ∘ π =
-      fun k : Fin d ↦ (YoungDiagram.cellContent (e₁ k).1 : R) := by funext k; simp [π]
+  have hcomp : (fun k : Fin d ↦ (YoungDiagram.cellContent (e₂ k).val : R)) ∘ π =
+      fun k : Fin d ↦ (YoungDiagram.cellContent (e₁ k).val : R) := by funext k; simp [π]
   rw [← hcomp, ← MvPolynomial.eval_rename, hP π]
 
 @[simp, grind =]
@@ -122,12 +132,12 @@ theorem evalHsymmCellContents_conjugate {d : ℕ} (lam : d.Partition) (r : ℕ) 
         YoungDiagram.ofPartition_conjugate]).trans D.transposeCellsEquiv
   have hcast := lam.conjugate.eval_hsymm_cellContent_equiv (R := ℤ) r e.symm
   simp only [Int.cast_id] at hcast; rw [← hcast]
-  have hneg : (fun c : ↥D.cells ↦ YoungDiagram.cellContent (e.symm c).1) =
-      fun c : ↥D.cells ↦ (-1 : ℤ) * YoungDiagram.cellContent c.1 := by
-    funext c; rw [show (e.symm c).1 = c.1.swap by simp [e], YoungDiagram.cellContent_swap,
+  have hneg : (fun c : ↥D.cells ↦ YoungDiagram.cellContent (e.symm c).val) =
+      fun c : ↥D.cells ↦ (-1 : ℤ) * YoungDiagram.cellContent c.val := by
+    funext c; rw [show (e.symm c).val = c.val.swap by simp [e], YoungDiagram.cellContent_swap,
       neg_one_mul]
   rw [hneg]; exact (MvPolynomial.isHomogeneous_hsymm (σ := ↥D.cells) (R := ℤ) r).eval₂_const_mul
-    (RingHom.id ℤ) (fun c : ↥D.cells ↦ YoungDiagram.cellContent c.1) (-1 : ℤ)
+    (RingHom.id ℤ) (fun c : ↥D.cells ↦ YoungDiagram.cellContent c.val) (-1 : ℤ)
 
 end Nat.Partition
 
@@ -225,7 +235,7 @@ theorem spechtOrthogonalRep_asAlgebraHom_jucysMurphyEval_basisFun {d : ℕ} (lam
     (spechtOrthogonalRep lam).asAlgebraHom (jucysMurphyEval ℝ d P)
         (EuclideanSpace.basisFun (StandardYoungTableau (YoungDiagram.ofPartition lam)) ℝ T) =
       MvPolynomial.eval (fun k : Fin d ↦ (YoungDiagram.cellContent
-        (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).1 : ℝ)) P •
+        (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).val : ℝ)) P •
         EuclideanSpace.basisFun (StandardYoungTableau (YoungDiagram.ofPartition lam)) ℝ T := by
   induction P using MvPolynomial.induction_on with
   | C a => rw [← MvPolynomial.algebraMap_eq, AlgHom.commutes, AlgHom.commutes,
@@ -396,10 +406,10 @@ theorem monotoneWalkCount_rat_eq_sum_spechtCharValue {d : ℕ} (α : d.Partition
     (Equiv.Perm.jucysMurphyEval_hsymm_eq_sum_spechtBlockIdempotent d r)
   have hlhs : (TauCeti.jucysMurphyEval ℚ d (MvPolynomial.hsymm (Fin d) ℚ r)).coeff σ =
       (α.monotoneWalkCount r : ℚ) := by
-    rw [Equiv.Perm.jucysMurphyEval_hsymm ℚ d r, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+    rw [Equiv.Perm.jucysMurphyEval_hsymm ℚ d r, MonoidAlgebra.coeff_sum, sum_apply,
       Finset.sum_eq_single σ (fun _ _ hne ↦ by simp [MonoidAlgebra.coeff_single, hne])
       (fun h ↦ absurd (Finset.mem_univ σ) h)]; simp [hwalk]
-  rw [hlhs, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply] at hcoeff; rw [hcoeff]
+  rw [hlhs, MonoidAlgebra.coeff_sum, sum_apply] at hcoeff; rw [hcoeff]
   refine Finset.sum_congr rfl fun lam _ ↦ ?_
   have hfac : (d.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr d.factorial_ne_zero
   rw [MonoidAlgebra.coeff_smul_apply, smul_eq_mul, TauCeti.spechtBlockIdempotent_coeff,
@@ -460,7 +470,7 @@ theorem monotoneWalkPowerSeries_rat_eq_sum_spechtCharValue {d : ℕ} (α : d.Par
     rw [← Finset.prod_coe_sort D.cells
       (fun c ↦ PowerSeries.mk fun r ↦ (YoungDiagram.cellContent c : ℚ) ^ r)]
     refine (TauCeti.mk_aeval_hsymm_eq_prod_mk_pow (σ := ↥D.cells) (R := ℚ) (S := ℚ)
-      (fun c : ↥D.cells ↦ (YoungDiagram.cellContent c.1 : ℚ))).symm.trans ?_
+      (fun c : ↥D.cells ↦ (YoungDiagram.cellContent c.val : ℚ))).symm.trans ?_
     ext r; rw [PowerSeries.coeff_mk, PowerSeries.coeff_mk, MvPolynomial.aeval_def,
       Algebra.algebraMap_self]
     exact lam.eval_hsymm_cellContent_equiv r (Equiv.refl _)
@@ -509,17 +519,18 @@ private lemma summable_and_tsum_evalHsymmCellContents {d : ℕ} (lam : d.Partiti
         ∏ c ∈ (YoungDiagram.ofPartition lam).cells,
           (1 - (YoungDiagram.cellContent c : ℝ) * x)⁻¹ := by
   let D := YoungDiagram.ofPartition lam
-  let u : ↥D.cells → ℝ := fun c ↦ (YoungDiagram.cellContent c.1 : ℝ) * x
+  let u : ↥D.cells → ℝ := fun c ↦ (YoungDiagram.cellContent c.val : ℝ) * x
   let F : ↥D.cells → PowerSeries ℝ := fun c ↦ PowerSeries.mk fun n ↦ (u c) ^ n
-  have hu_lt : ∀ c : ↥D.cells, |u c| < 1 := fun c ↦ YoungDiagram.abs_cellContent_mul_lt_one c.2 hx
+  have hu_lt : ∀ c : ↥D.cells, |u c| < 1 :=
+      fun c ↦ YoungDiagram.abs_cellContent_mul_lt_one c.property hx
   have hprod := (TauCeti.mk_aeval_hsymm_eq_prod_mk_pow (R := ℝ) u).symm
   have hcoeff : ∀ r : ℕ, PowerSeries.coeff r (∏ c : ↥D.cells, F c) =
       (lam.evalHsymmCellContents r : ℝ) * x ^ r := fun r ↦ by
     rw [hprod, PowerSeries.coeff_mk, MvPolynomial.aeval_def]
-    have hscal : (fun c : ↥D.cells ↦ x * (YoungDiagram.cellContent c.1 : ℝ)) = u := by
+    have hscal : (fun c : ↥D.cells ↦ x * (YoungDiagram.cellContent c.val : ℝ)) = u := by
       funext c; simp [u, mul_comm]
     have hhom := (MvPolynomial.isHomogeneous_hsymm (σ := ↥D.cells) (R := ℝ) r).eval₂_const_mul
-      (algebraMap ℝ ℝ) (fun c : ↥D.cells ↦ (YoungDiagram.cellContent c.1 : ℝ)) x
+      (algebraMap ℝ ℝ) (fun c : ↥D.cells ↦ (YoungDiagram.cellContent c.val : ℝ)) x
     rw [← hscal, hhom, mul_comm (x ^ r), Algebra.algebraMap_self]
     exact congrArg (· * x ^ r) (lam.eval_hsymm_cellContent_equiv r (Equiv.refl _))
   obtain ⟨hnorm, htsum⟩ := summable_norm_and_tsum_prod_powerSeries (Finset.univ : Finset ↥D.cells)

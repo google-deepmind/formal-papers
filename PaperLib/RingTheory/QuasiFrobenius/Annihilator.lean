@@ -542,7 +542,7 @@ theorem rightAnnihilator_leftAnnihilator_eq_of_fg [Module.Injective R R]
       (mem_leftAnnihilator.mpr fun y hy ↦ hr ⟨y, hy⟩))
   refine J.sum_mem fun i _ ↦ ?_
   rw [← hs]
-  exact Submodule.smul_mem _ (MulOpposite.op (c i)) (Submodule.subset_span i.2)
+  exact Submodule.smul_mem _ (MulOpposite.op (c i)) (Submodule.subset_span i.property)
 
 /-- Over a left self-injective ring, every principal right ideal `a R` is annihilator-closed. -/
 theorem rightAnnihilator_leftAnnihilator_span_singleton [Module.Injective R R] (a : R) :
@@ -561,7 +561,7 @@ theorem rightAnnihilator_inf_of_baer (hR : Module.Baer R R) (I₁ I₂ : Ideal R
   let φ : R →ₗ.[R] R := ⟨I₁, (LinearMap.mulRight R x).comp I₁.subtype⟩
   let ψ : R →ₗ.[R] R := ⟨I₂, 0⟩
   have H : ∀ (u : φ.domain) (v : ψ.domain), (u : R) = v → φ u = ψ v := fun u v huv ↦
-    mem_rightAnnihilator.mp hx u ⟨u.2, huv ▸ v.2⟩
+    mem_rightAnnihilator.mp hx u ⟨u.property, huv ▸ v.property⟩
   obtain ⟨h, hh⟩ := hR (I₁ ⊔ I₂) (φ.sup ψ H).toFun
   let c : R := h 1
   have hmul : ∀ r : R, h r = r * c := fun r ↦ by
@@ -600,7 +600,7 @@ theorem leftAnnihilator_rightAnnihilator_eq_of_fg [Module.Injective Rᵐᵒᵖ R
       (mem_rightAnnihilator.mpr fun y hy ↦ hr ⟨y, hy⟩))
   refine I.sum_mem fun i _ ↦ ?_
   rw [← hs]
-  exact Ideal.mul_mem_left _ (c i) (Submodule.subset_span i.2)
+  exact Ideal.mul_mem_left _ (c i) (Submodule.subset_span i.property)
 
 /-- Over a right self-injective ring, every principal left ideal `R a` is annihilator-closed. -/
 theorem leftAnnihilator_rightAnnihilator_span_singleton [Module.Injective Rᵐᵒᵖ R] (a : R) :
@@ -721,8 +721,8 @@ theorem exists_mulLeft_of_fg_of_ikeda_nakayama
   let J₀ : Submodule Rᵐᵒᵖ R := Submodule.span Rᵐᵒᵖ (s : Set R)
   let I : Ideal Rᵐᵒᵖ := J₀.map e.toLinearMap
   let f : I →ₗ[Rᵐᵒᵖ] J₀ :=
-    { toFun := fun y ↦ ⟨y.1.unop, by
-        obtain ⟨x, hx, hxy⟩ := Submodule.mem_map.mp y.2
+    { toFun := fun y ↦ ⟨y.val.unop, by
+        obtain ⟨x, hx, hxy⟩ := Submodule.mem_map.mp y.property
         exact (congrArg MulOpposite.unop hxy) ▸ hx⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }

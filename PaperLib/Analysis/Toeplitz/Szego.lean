@@ -115,7 +115,7 @@ private lemma exists_mFourier_L1_approx_general {k : ℕ} {H : UnitAddTorus (Fin
   refine ⟨g.support, fun j ↦ g j, ?_⟩
   have hq_pt (z : UnitAddTorus (Fin k)) :
       ∑ j ∈ g.support, (fun j ↦ g j) j * UnitAddTorus.mFourier j z = q z := by
-    simp [q, Finsupp.sum, ContinuousMap.coe_sum]
+    simp [q, Finsupp.sum]
   simp_rw [hq_pt]; linarith
 
 private lemma mFourier_boxToUnitAddTorus_general {k : ℕ} (j : Fin k → ℤ) (θ : Fin k → ℝ) :
@@ -123,7 +123,7 @@ private lemma mFourier_boxToUnitAddTorus_general {k : ℕ} (j : Fin k → ℤ) (
       Complex.exp (Complex.I * ∑ i : Fin k, (j i : ℂ) * θ i) := by
   rw [UnitAddTorus.mFourier, ContinuousMap.coe_mk, Finset.mul_sum, Complex.exp_sum]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [boxToUnitAddTorus_apply, fourier_coe_apply]; congr 1
+  rw [boxToUnitAddTorus_apply, AddCircle.fourier_coe_apply]; congr 1
   have h2pi : (2 * (Real.pi : ℂ)) ≠ 0 := by simp [Real.pi_ne_zero]
   push_cast; field_simp
 

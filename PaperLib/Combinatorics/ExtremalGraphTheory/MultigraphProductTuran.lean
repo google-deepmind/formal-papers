@@ -41,6 +41,11 @@ Turán multigraph family `T_{r,d}(a, n)` with its extremal edge-sum and edge-pro
   `Π_{r,d}(a, n) ≤ ex_Π(n, s, Σ_{r,d}(a, s))`.
 - `ExtremalMultigraph.DayFalgasRavryTreglownConjecture`: the Day–Falgas-Ravry–Treglown
   conjecture asserting `ex_Π(n, s, Σ_{r,d}(a, s)) = Π_{r,d}(a, n)` for large `n`.
+
+## References
+
+* Ran Gu, Shuaichao Wang, *On extremal problems on multigraphs*, arXiv:2301.10430 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -559,12 +564,12 @@ theorem isSQMultigraph_iff_isWeightedFree (s q : ℕ) (w : Finset V → ℕ) :
   · have hbij : Nonempty (Fin s ≃ ↥X) := by
       rw [← Fintype.card_eq, Fintype.card_fin, Fintype.card_coe, hX]
     rcases hbij with ⟨e⟩
-    let f : Fin s → V := fun i ↦ (e i).1
+    let f : Fin s → V := fun i ↦ (e i).val
     have hfinj : Function.Injective f := fun i j h ↦ e.injective (Subtype.ext h)
     have himg : Finset.univ.image f = X := by
       ext v
       simp only [Finset.mem_image, Finset.mem_univ, true_and, f]
-      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun hv ↦ ⟨e.symm ⟨v, hv⟩, by simp⟩⟩
+      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hv ↦ ⟨e.symm ⟨v, hv⟩, by simp⟩⟩
     have hsum_eq :
         ∑ e' ∈ X.powersetCard 2, w e' =
           ∑ ed ∈ (complete 2 (Fin s)).edges, w (ed.image f) := by
@@ -1061,7 +1066,7 @@ theorem isSQMultigraph_of_isTuranMultigraph {r d a s : ℕ} {w : Finset V → �
   have hbij : Nonempty (Fin s ≃ ↥X) := by
     rw [← Fintype.card_eq, Fintype.card_fin, Fintype.card_coe, hX]
   rcases hbij with ⟨e⟩
-  let g : Fin s ↪ V := ⟨fun i ↦ (e i).1, fun i j h ↦ e.injective (Subtype.ext h)⟩
+  let g : Fin s ↪ V := ⟨fun i ↦ (e i).val, fun i j h ↦ e.injective (Subtype.ext h)⟩
   let w' : Finset (Fin s) → ℕ := fun ed ↦ w (ed.map g)
   have hw' : IsTuranMultigraph r d a w' := isTuranMultigraph_comp_emb g hw
   have hsum_eq : ∑ ed ∈ X.powersetCard 2, w ed = uniformTotalWeight 2 w' := by
@@ -1070,25 +1075,25 @@ theorem isSQMultigraph_of_isTuranMultigraph {r d a s : ℕ} {w : Finset V → �
       (fun ed hed ↦ Finset.mem_powersetCard.mpr
         ⟨fun v hv ↦ by
           obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hv
-          exact (e i).2,
+          exact (e i).property,
           by rw [Finset.card_map, (Finset.mem_powersetCard.mp hed).2]⟩)
       (fun _ _ _ _ h ↦ (Finset.mapEmbedding g).injective h)
       (fun ed hed ↦ by
         obtain ⟨hsub, hc⟩ := Finset.mem_powersetCard.mp hed
-        refine ⟨Finset.univ.filter (fun i ↦ (e i).1 ∈ ed),
+        refine ⟨Finset.univ.filter (fun i ↦ (e i).val ∈ ed),
           Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, ?_⟩, ?_⟩
-        · have himg : (Finset.univ.filter (fun i ↦ (e i).1 ∈ ed)).map g = ed := by
+        · have himg : (Finset.univ.filter (fun i ↦ (e i).val ∈ ed)).map g = ed := by
             ext v
             simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and, g]
             refine ⟨fun ⟨i, hi, hiv⟩ ↦ hiv ▸ hi, fun hv ↦ ?_⟩
-            have hval : (e (e.symm ⟨v, hsub hv⟩)).1 = v :=
+            have hval : (e (e.symm ⟨v, hsub hv⟩)).val = v :=
               congrArg Subtype.val (e.apply_symm_apply ⟨v, hsub hv⟩)
             exact ⟨e.symm ⟨v, hsub hv⟩, hval.symm ▸ hv, hval⟩
           rw [← Finset.card_map g, himg, hc]
         · ext v
           simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and, g]
           refine ⟨fun ⟨i, hi, hiv⟩ ↦ hiv ▸ hi, fun hv ↦ ?_⟩
-          have hval : (e (e.symm ⟨v, hsub hv⟩)).1 = v :=
+          have hval : (e (e.symm ⟨v, hsub hv⟩)).val = v :=
             congrArg Subtype.val (e.apply_symm_apply ⟨v, hsub hv⟩)
           exact ⟨e.symm ⟨v, hsub hv⟩, hval.symm ▸ hv, hval⟩)
       (fun _ _ ↦ rfl)).symm

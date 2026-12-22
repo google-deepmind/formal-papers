@@ -68,6 +68,12 @@ with positive sum, characterizing equality by constancy of `x` on the positive-w
   `Real.radon_fin_two_neg_x_counterexample`, `Real.titu_fin_two_neg_a_counterexample`: concrete
   `Fin 2` strict-inequality, non-constant equality, zero-weight sharpness, and negative-term
   counterexample witnesses.
+
+## References
+
+* Kinkar Chandra Das, B. R. Rakshith, Wojciech Macek, *Bounds on the Inverse symmetric division
+  deg index and the relation with other topological indices of graphs*, arXiv:2408.05424 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

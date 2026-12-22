@@ -99,48 +99,14 @@ private lemma exists_gl_smul_eq_infty (c₀ : OnePoint ℂ) :
     change g₀⁻¹ • (c : OnePoint ℂ) = (∞ : OnePoint ℂ)
     rw [← hginf, inv_smul_smul]
 
-private lemma mdifferentiableAt_coe_onePoint (z : ℂ) :
-    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun w : ℂ ↦ (w : OnePoint ℂ)) z :=
-  OnePoint.mdifferentiableAt_coe_comp_iff.mpr
-    (mdifferentiableAt_iff_differentiableAt.mpr differentiableAt_id)
-
-private lemma isOpen_image_coe_onePoint {S : Set ℂ} (hS : IsOpen S) :
-    IsOpen (OnePoint.some '' S) := by
-  have heq : OnePoint.some '' S = OnePoint.affineChart.symm '' S := by
-    ext x
-    simp [OnePoint.affineChart_symm_apply]
-  rw [heq]
-  exact OnePoint.affineChart.symm.isOpen_image_of_subset_source hS fun _ _ ↦ by simp
-
-private lemma coe_affineChart_of_ne_infty_local {x : OnePoint ℂ} (hx : x ≠ (∞ : OnePoint ℂ)) :
-    ((OnePoint.affineChart x : ℂ) : OnePoint ℂ) = x := by
-  induction x using OnePoint.rec with
-  | infty => exact absurd rfl hx
-  | coe z => simp
-
 private lemma mfderiv_apply_coe_eq_deriv {g : OnePoint ℂ → OnePoint ℂ} {x y : ℂ}
     (hg : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) g (x : OnePoint ℂ))
     (hxy : g (x : OnePoint ℂ) = (y : OnePoint ℂ)) :
     (mfderiv 𝓘(ℂ) 𝓘(ℂ) g (x : OnePoint ℂ) (1 : ℂ) : ℂ) =
       deriv (fun z : ℂ ↦ OnePoint.affineChart (g (z : OnePoint ℂ))) x := by
-  let φ : ℂ → ℂ := fun z ↦ OnePoint.affineChart (g (z : OnePoint ℂ))
-  have hg_fin : g (x : OnePoint ℂ) ≠ (∞ : OnePoint ℂ) := hxy ▸ OnePoint.coe_ne_infty y
-  have haff_md : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (OnePoint.affineChart ∘ g) (x : OnePoint ℂ) :=
-    ((OnePoint.mdifferentiableAt_iff_of_ne_infty hg_fin).mp hg).2
-  have hφ_diff : DifferentiableAt ℂ φ x :=
-    mdifferentiableAt_iff_differentiableAt.mp (haff_md.comp x (mdifferentiableAt_coe_onePoint x))
-  have hchart_x : chartAt ℂ (x : OnePoint ℂ) = OnePoint.affineChart := OnePoint.chartAt_coe x
-  have hchart_gx : chartAt ℂ (g (x : OnePoint ℂ)) = OnePoint.affineChart := by
-    rw [hxy]
-    exact OnePoint.chartAt_coe y
-  have hcx : chartAt ℂ (x : OnePoint ℂ) (x : OnePoint ℂ) = x := by
-    rw [hchart_x, OnePoint.affineChart_coe]
-  have hev : chartAt ℂ (g (x : OnePoint ℂ)) ∘ g ∘ (chartAt ℂ (x : OnePoint ℂ)).symm =ᶠ[
-      𝓝 (chartAt ℂ (x : OnePoint ℂ) (x : OnePoint ℂ))] φ := by
-    refine Eventually.of_forall fun z ↦ ?_
-    simp [hchart_x, hchart_gx, φ, OnePoint.affineChart_symm_apply]
-  have hmf := OnePoint.mfderiv_apply_eq_of_hasDerivAt hg hev (hcx.symm ▸ hφ_diff.hasDerivAt) (1 : ℂ)
-  simpa using hmf
+  rw [hg.mfderiv, OnePoint.writtenInExtChartAt_coe_of_ne_infty (hxy ▸ OnePoint.coe_ne_infty y)]
+  simp only [fderivWithin_univ, mfld_simps, OnePoint.chartAt_coe, OnePoint.affineChart_coe]
+  exact fderiv_apply_one_eq_deriv (𝕜 := ℂ) (F := ℂ)
 
 end ChartMultipliersAndTransport
 
@@ -157,7 +123,7 @@ private lemma mem_sphereFatouSet_of_isNormalMeromorphicSeqAt {E : Set (OnePoint 
   obtain ⟨r, hr, hball_D, hnorm_ball⟩ := Complex.isNormalMeromorphicSeqAt_iff.mp hnorm
   let D : Set ℂ := ball a₀ r
   let B : Set (OnePoint ℂ) := OnePoint.some '' D
-  have hB_open : IsOpen B := isOpen_image_coe_onePoint isOpen_ball
+  have hB_open : IsOpen B := OnePoint.isOpen_image_coe.mpr isOpen_ball
   have ha₀B : (a₀ : OnePoint ℂ) ∈ B := ⟨a₀, mem_ball_self hr, rfl⟩
   have hB_dom : ∀ n : ℕ, B ⊆ iterateDom E f n := by
     rintro n _ ⟨z, hzD, rfl⟩
@@ -226,8 +192,8 @@ private lemma exists_six_disjoint_julia_balls {E : Set (OnePoint ℂ)} {f : OneP
     | infty => exact absurd rfl hx_ne
     | coe z => exact ⟨z, hxJ, rfl⟩
   let emb := hJ_fin_inf.natEmbedding J_fin
-  let q : Fin 6 → ℂ := fun i ↦ (emb i.1).1
-  have hq_mem : ∀ i : Fin 6, (q i : OnePoint ℂ) ∈ sphereJuliaSet E f := fun i ↦ (emb i.1).2
+  let q : Fin 6 → ℂ := fun i ↦ (emb i.val).val
+  have hq_mem : ∀ i : Fin 6, (q i : OnePoint ℂ) ∈ sphereJuliaSet E f := fun i ↦ (emb i.val).property
   have hq_inj : Injective q := fun i j hij ↦ Fin.ext (emb.injective (Subtype.ext hij))
   let pairs : Finset (Fin 6 × Fin 6) :=
     (Finset.univ ×ˢ Finset.univ).filter fun p ↦ p.1 ≠ p.2
@@ -316,7 +282,7 @@ private lemma exists_repelling_of_zalcman_rescaling {E : Set (OnePoint ℂ)}
     Complex.differentiableOn_affineChart_comp isOpen_ball
       (fun y hy ↦ (((hf.mdifferentiableOn_iterate_iterateDom m _ (hball_w₀ hy).1).mdifferentiableAt
         ((hf.isOpen_iterateDom m).mem_nhds (hball_w₀ hy).1)).comp y
-          (mdifferentiableAt_coe_onePoint y)).mdifferentiableWithinAt)
+          (OnePoint.contMDiff_coe.mdifferentiableAt (by simp))).mdifferentiableWithinAt)
       fun y hy ↦ (hball_w₀ hy).2
   have hHm_an₀ : AnalyticOnNhd ℂ H_m (ball w₀ δ_w₀) := hHm_diff₀.analyticOnNhd isOpen_ball
   have hdHm_pos : 0 < ‖deriv H_m w₀‖ := norm_pos_iff.mpr hdHm_w₀
@@ -559,7 +525,7 @@ private lemma exists_repelling_of_zalcman_rescaling {E : Set (OnePoint ℂ)}
     have hGu_fin : G_k k u ≠ (∞ : OnePoint ℂ) :=
       hk_fin u (closedBall_subset_closedBall hr_mid_gt.le hu_cb)
     have hGu_coe : (G_aff k u : OnePoint ℂ) = G_k k u :=
-      coe_affineChart_of_ne_infty_local hGu_fin
+      OnePoint.coe_affineChart_of_ne_infty hGu_fin
     have hGu_w₀ : G_aff k u ∈ ball w₀ δ_w₀ :=
       hcb_w_sub (ball_subset_closedBall (hGaff_in_w u hu_cb))
     have hfm_fin : f^[m] ((G_aff k u : ℂ) : OnePoint ℂ) ≠ (∞ : OnePoint ℂ) :=
@@ -568,7 +534,7 @@ private lemma exists_repelling_of_zalcman_rescaling {E : Set (OnePoint ℂ)}
     rw [Function.iterate_add_apply]
     change f^[m] (G_k k u) = _
     rw [← hGu_coe]
-    exact (coe_affineChart_of_ne_infty_local hfm_fin).symm
+    exact (OnePoint.coe_affineChart_of_ne_infty hfm_fin).symm
   have hz_star_fix : f^[P] (z_star : OnePoint ℂ) = (z_star : OnePoint ℂ) := by
     have hΨ_eq : Ψ_k u_k = z_star := sub_eq_zero.mp hΦ_uk
     rw [hiter_eq u_k hu_k_ball, hΨ_eq]
@@ -592,7 +558,7 @@ private lemma exists_repelling_of_zalcman_rescaling {E : Set (OnePoint ℂ)}
       exact OnePoint.coe_ne_infty z_star
     exact mdifferentiableAt_iff_differentiableAt.mp
       (((OnePoint.mdifferentiableAt_iff_of_ne_infty hfin).mp hfP_md).2.comp z_star
-        (mdifferentiableAt_coe_onePoint z_star))
+        (OnePoint.contMDiff_coe.mdifferentiableAt (by simp)))
   have hγ_deriv : HasDerivAt γ_k (ρ_seq k : ℂ) u_k := by
     simpa [γ_k] using ((hasDerivAt_id u_k).const_mul (ρ_seq k : ℂ)).const_add (z_seq k)
   have hΨ_chain1 : deriv Ψ_k u_k = μ * (ρ_seq k : ℂ) := by
@@ -665,7 +631,7 @@ private lemma exists_repelling_of_exponential_rescaling {E : Set (OnePoint ℂ)}
     Complex.differentiableOn_affineChart_comp isOpen_ball
       (fun y hy ↦ (((hf.mdifferentiableOn_iterate_iterateDom m _ (hball_w₀ hy).1).mdifferentiableAt
         ((hf.isOpen_iterateDom m).mem_nhds (hball_w₀ hy).1)).comp y
-          (mdifferentiableAt_coe_onePoint y)).mdifferentiableWithinAt)
+          (OnePoint.contMDiff_coe.mdifferentiableAt (by simp))).mdifferentiableWithinAt)
       fun y hy ↦ (hball_w₀ hy).2
   have hHm_an₀ : AnalyticOnNhd ℂ H_m (ball w₀ δ_w₀) := hHm_diff₀.analyticOnNhd isOpen_ball
   let F_m : ℂ → ℂ := fun y ↦ H_m y - aₑ
@@ -680,12 +646,13 @@ private lemma exists_repelling_of_exponential_rescaling {E : Set (OnePoint ℂ)}
       (hev0.and (ball_mem_nhds w₀ hδ_w₀))
     refine hf.not_eventuallyConst_iterateDom m hw₀_dom
       (eventuallyConst_iff_exists_eventuallyEq.mpr ⟨(aₑ : OnePoint ℂ), ?_⟩)
-    have hopen_img : IsOpen (OnePoint.some '' ball w₀ r_c) := isOpen_image_coe_onePoint isOpen_ball
+    have hopen_img : IsOpen (OnePoint.some '' ball w₀ r_c) :=
+      OnePoint.isOpen_image_coe.mpr isOpen_ball
     filter_upwards [hopen_img.mem_nhds ⟨w₀, mem_ball_self hr_c, rfl⟩] with x hx
     obtain ⟨y, hy, rfl⟩ := hx
     have hy_fin : f^[m] (y : OnePoint ℂ) ≠ (∞ : OnePoint ℂ) := (hball_w₀ (hrc_sub hy).2).2
     have hHy : H_m y = aₑ := sub_eq_zero.mp (hrc_sub hy).1
-    rw [← coe_affineChart_of_ne_infty_local hy_fin]
+    rw [← OnePoint.coe_affineChart_of_ne_infty hy_fin]
     exact congrArg OnePoint.some hHy
   let d : ℕ := analyticOrderNatAt F_m w₀
   have hd_pos : 1 ≤ d := by
@@ -881,8 +848,8 @@ private lemma exists_repelling_of_exponential_rescaling {E : Set (OnePoint ℂ)}
       mdifferentiableAt_iff_differentiableAt.mpr
         (((Complex.differentiableAt_exp.comp u
           ((differentiableAt_id.const_mul _).const_add _)).const_mul _).const_add _)
-    exact ((hfm_at.comp u
-      ((mdifferentiableAt_coe_onePoint (γ_k k u)).comp u hγ_at))).mdifferentiableWithinAt
+    exact (hfm_at.comp u
+      ((OnePoint.contMDiff_coe.mdifferentiableAt (by simp)).comp u hγ_at)).mdifferentiableWithinAt
   have hconv_aff : TendstoLocallyUniformlyOn G_aff g_aff atTop (ball u₀ r_mid) :=
     (hconv.mono (subset_univ (ball u₀ r_mid))).tendstoLocallyUniformlyOn_affineChart
       (hg.continuous.continuousOn.mono (subset_univ _))
@@ -979,7 +946,7 @@ private lemma exists_repelling_of_exponential_rescaling {E : Set (OnePoint ℂ)}
     have hGu_fin : G_k k u ≠ (∞ : OnePoint ℂ) :=
       hk_fin u (closedBall_subset_closedBall hr_mid_gt.le hu_cb)
     have hGu_coe : (G_aff k u : OnePoint ℂ) = G_k k u :=
-      coe_affineChart_of_ne_infty_local hGu_fin
+      OnePoint.coe_affineChart_of_ne_infty hGu_fin
     have hGu_w₀ : G_aff k u ∈ ball w₀ δ_w₀ :=
       hcb_w_sub₀ (ball_subset_closedBall (hGaff_in_w u hu_cb))
     have hdom1 : ((γ_k k u : ℂ) : OnePoint ℂ) ∈ iterateDom E f (m₀ + 1) :=
@@ -993,7 +960,7 @@ private lemma exists_repelling_of_exponential_rescaling {E : Set (OnePoint ℂ)}
     rw [Function.iterate_add_apply]
     change f^[m] (G_k k u) = _
     rw [← hGu_coe]
-    exact (coe_affineChart_of_ne_infty_local (hball_w₀ hGu_w₀).2).symm
+    exact (OnePoint.coe_affineChart_of_ne_infty (hball_w₀ hGu_w₀).2).symm
   have hz_star_dom : (z_star : OnePoint ℂ) ∈ iterateDom E f P := (hiter_eq u_k hu_k_ball).1
   have hz_star_fix : f^[P] (z_star : OnePoint ℂ) = (z_star : OnePoint ℂ) := by
     rw [(hiter_eq u_k hu_k_ball).2, sub_eq_zero.mp hΦ_uk]
@@ -1016,7 +983,7 @@ private lemma exists_repelling_of_exponential_rescaling {E : Set (OnePoint ℂ)}
       exact OnePoint.coe_ne_infty z_star
     exact mdifferentiableAt_iff_differentiableAt.mp
       (((OnePoint.mdifferentiableAt_iff_of_ne_infty hfin).mp hfP_md).2.comp z_star
-        (mdifferentiableAt_coe_onePoint z_star))
+        (OnePoint.contMDiff_coe.mdifferentiableAt (by simp)))
   have hγ_deriv : HasDerivAt (γ_k k) ((ρ_seq k : ℂ) * (z_star - aₑ)) u_k := by
     have hlin : HasDerivAt (fun u : ℂ ↦ w_seq k + (ρ_seq k : ℂ) * u) (ρ_seq k : ℂ) u_k := by
       simpa using ((hasDerivAt_id u_k).const_mul (ρ_seq k : ℂ)).const_add (w_seq k)
@@ -1130,7 +1097,7 @@ private lemma exists_mem_inter_repellingSet {E : Set (OnePoint ℂ)} {f : OnePoi
   -- sets `Om i` from `U₁` to obtain `U₂`.
   obtain ⟨q, r_q, hr_q, hq_disj, hqJ⟩ := exists_six_disjoint_julia_balls hf hnm
   let B_sph : Fin 6 → Set (OnePoint ℂ) := fun i ↦ OnePoint.some '' ball (q i) r_q
-  have hB_open : ∀ i : Fin 6, IsOpen (B_sph i) := fun _ ↦ isOpen_image_coe_onePoint isOpen_ball
+  have hB_open : ∀ i : Fin 6, IsOpen (B_sph i) := fun _ ↦ OnePoint.isOpen_image_coe.mpr isOpen_ball
   have hBJ : ∀ i : Fin 6, (B_sph i ∩ sphereJuliaSet E f).Nonempty :=
     fun i ↦ ⟨(q i : OnePoint ℂ), ⟨q i, mem_ball_self hr_q, rfl⟩, hqJ i⟩
   let Om : Fin 6 → Set (OnePoint ℂ) :=
@@ -1182,7 +1149,7 @@ private lemma exists_mem_inter_repellingSet {E : Set (OnePoint ℂ)} {f : OnePoi
       have hz_dom : (z : OnePoint ℂ) ∈ iterateDom E f n := hall_dom n (hball_D hz)
       exact (((hf.mdifferentiableOn_iterate_iterateDom n _ hz_dom).mdifferentiableAt
         ((hf.isOpen_iterateDom n).mem_nhds hz_dom)).comp z
-          (mdifferentiableAt_coe_onePoint z)).mdifferentiableWithinAt
+          (OnePoint.contMDiff_coe.mdifferentiableAt (by simp))).mdifferentiableWithinAt
     have hnot_norm : ¬ Complex.IsNormalMeromorphicSeqAt F_seq (ball a₀ r_D) a₀ :=
       fun hnorm ↦ hxa_J (mem_sphereFatouSet_of_isNormalMeromorphicSeqAt hf
         (fun n _ hz ↦ hall_dom n (hball_D hz)) hnorm)
@@ -1315,13 +1282,13 @@ private lemma exists_mem_inter_repellingSet {E : Set (OnePoint ℂ)} {f : OnePoi
     have hH_md : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) H (ball aₑ rₑ \ {aₑ}) := fun z hz ↦
       (((hf'.mdifferentiableOn_iterate_iterateDom (m₀ + 1) _ (hpunc_dom' z hz)).mdifferentiableAt
         ((hf'.isOpen_iterateDom (m₀ + 1)).mem_nhds (hpunc_dom' z hz))).comp z
-          (mdifferentiableAt_coe_onePoint z)).mdifferentiableWithinAt
+          (OnePoint.contMDiff_coe.mdifferentiableAt (by simp))).mdifferentiableWithinAt
     have hH_omit : ∀ ρ, 0 < ρ → ρ ≤ rₑ →
         ∀ v₁ v₂ v₃ : OnePoint ℂ, v₁ ≠ v₂ → v₁ ≠ v₃ → v₂ ≠ v₃ →
           ∃ z ∈ ball aₑ ρ \ {aₑ}, H z = v₁ ∨ H z = v₂ ∨ H z = v₃ := by
       intro ρ hρ_pos hρ_le v₁ v₂ v₃ h12 h13 h23
       let B_ρ : Set (OnePoint ℂ) := OnePoint.some '' ball aₑ ρ
-      have hB_ρ_open : IsOpen B_ρ := isOpen_image_coe_onePoint isOpen_ball
+      have hB_ρ_open : IsOpen B_ρ := OnePoint.isOpen_image_coe.mpr isOpen_ball
       have hB_ρ_dom : B_ρ ⊆ iterateDom E' f' m₀ := by
         rintro _ ⟨z, hz, rfl⟩
         exact hU₂'_dom_m₀ (hball_rₑ (ball_subset_ball hρ_le hz)).1
@@ -1366,13 +1333,13 @@ private lemma exists_mem_inter_repellingSet {E : Set (OnePoint ℂ)} {f : OnePoi
       fun y hy ↦ (Finset.mem_erase.mp (hS₅_sub hy)).1
     have hs_w_card : s_w.card = 5 := by
       rw [Finset.card_image_of_injOn fun y₁ hy₁ y₂ hy₂ heq ↦ by
-        rw [← coe_affineChart_of_ne_infty_local (hS₅_ne_inf y₁ hy₁),
-          ← coe_affineChart_of_ne_infty_local (hS₅_ne_inf y₂ hy₂), heq], hS₅_card]
+        rw [← OnePoint.coe_affineChart_of_ne_infty (hS₅_ne_inf y₁ hy₁),
+          ← OnePoint.coe_affineChart_of_ne_infty (hS₅_ne_inf y₂ hy₂), heq], hS₅_card]
     obtain ⟨w₀, hw₀_s, u₀, hgu₀, hgu₀_unram⟩ :=
       exists_unramified_root_of_card_eq_five hg hnc hs_w_card
     obtain ⟨y₀, hy₀_S₅, rfl⟩ := Finset.mem_image.mp hw₀_s
     have hy₀_coe : ((OnePoint.affineChart y₀ : ℂ) : OnePoint ℂ) = y₀ :=
-      coe_affineChart_of_ne_infty_local (hS₅_ne_inf y₀ hy₀_S₅)
+      OnePoint.coe_affineChart_of_ne_infty (hS₅_ne_inf y₀ hy₀_S₅)
     have hy₀_S₆ : y₀ ∈ S_six := Finset.erase_subset _ _ (hS₅_sub hy₀_S₅)
     obtain ⟨i₀, -, hi₀_eq⟩ := Finset.mem_image.mp hy₀_S₆
     have hw₀_dom' : ((OnePoint.affineChart y₀ : ℂ) : OnePoint ℂ) ∈ iterateDom E' f' (m_six i₀) := by

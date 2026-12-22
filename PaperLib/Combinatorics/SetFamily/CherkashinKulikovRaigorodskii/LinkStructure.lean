@@ -401,7 +401,7 @@ theorem intersecting_two_sets_trichotomy {α : Type*} [DecidableEq α]
   by_cases hE : E = ∅; · exact Or.inl hE
   by_cases hstar : ∃ c : α, ∀ e ∈ E, c ∈ e; · exact Or.inr (Or.inl hstar)
   right; right
-  obtain ⟨e₁, he₁⟩ := nonempty_iff_ne_empty.mpr hE
+  obtain ⟨e₁, he₁⟩ := ne_empty_iff_nonempty.mp hE
   obtain ⟨a, b, hab, rfl⟩ := card_eq_two.mp (hcard e₁ he₁)
   obtain ⟨e₂, he₂, hae₂⟩ : ∃ e₂ ∈ E, a ∉ e₂ := by by_contra h; push Not at h; exact hstar ⟨a, h⟩
   have hbe₂ := mem_pair_of_inter_nonempty (hinter {a, b} he₁ e₂ he₂) hae₂
@@ -485,7 +485,7 @@ theorem litKind_star_spec {l : Lit n} {c : Fin n} (hstar : litKind V l = .star c
   simp only [hE, ↓reduceIte] at hstar
   by_cases hS : ∃ c' : Fin n, ∀ e ∈ litEdges V l, c' ∈ e
   · simp only [hS, ↓reduceDIte, LitKind.star.injEq] at hstar; subst hstar
-    obtain ⟨v₀, hv₀⟩ := nonempty_iff_ne_empty.mpr hE; have hall := hS.choose_spec
+    obtain ⟨v₀, hv₀⟩ := ne_empty_iff_nonempty.mp hE; have hall := hS.choose_spec
     exact ⟨⟨v₀, hv₀⟩, (mem_erase.mp (hall _ (mem_litEdges.mpr ⟨v₀, hv₀, rfl⟩))).1, hall,
       fun v hv ↦ erase_subset l.1 (vecSupp v) (hall _ (mem_litEdges.mpr ⟨v, hv, rfl⟩))⟩
   · simp only [hS, ↓reduceDIte] at hstar; split_ifs at hstar
@@ -547,7 +547,7 @@ theorem litKind_star_of_three_edges_containing (hV : IsCKRFamily V) {l : Lit n} 
   obtain ⟨e₀, he₀⟩ := card_pos.mp (by omega : 0 < E'.card)
   obtain ⟨v₀, hv₀, _⟩ := mem_litEdges.mp (hsub he₀)
   cases hk : litKind V l with
-  | empty => exact absurd ((litKind_empty_iff hV).mp hk) (nonempty_iff_ne_empty.mp ⟨v₀, hv₀⟩)
+  | empty => exact absurd ((litKind_empty_iff hV).mp hk) (ne_empty_iff_nonempty.mpr ⟨v₀, hv₀⟩)
   | star c' => rw [star_center_unique_of_two_le_card
       (fun _ h ↦ (litEdges_card_eq_two hV (hsub h)).1) (by omega)
       (fun _ h ↦ (litKind_star_spec hk).2.2.1 _ (hsub h)) hc]

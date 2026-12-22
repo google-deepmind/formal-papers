@@ -25,6 +25,11 @@ integrals $H_\alpha(\mu \Vert \nu)$ and extended-order Rényi divergences $D_\al
   `InformationTheory.renyiDiv_smul_add_smul_le`, `InformationTheory.renyiDiv_smul_add_smul_le_max`,
   `InformationTheory.exists_bool_renyiDiv_two_not_convex`: joint concavity/convexity, global
   quasi-convexity, and supercritical non-convexity at $\alpha = 2$.
+
+## References
+
+* Anay Aggarwal, *Resolution of a Conjecture on Shifted R'enyi Divergence*, arXiv:2608.07842
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -163,7 +168,7 @@ theorem hellingerIntegral_le_map {μ ν : Measure X} {g : X → Y}
   have hφ_meas : Measurable φ := ((hmv.mul hmu.inv).pow_const (1 - α)).indicator hSY
   have hψ_meas : Measurable ψ := ((hmu.mul hmv.inv).pow_const α).indicator hSY
   let w₁ : ℝ≥0 := ⟨α, hα₀.le⟩; let w₂ : ℝ≥0 := ⟨1 - α, h1α.le⟩
-  have hw : w₁ + w₂ = 1 := Subtype.ext (add_sub_cancel α 1)
+  have hw : w₁ + w₂ = 1 := NNReal.eq (add_sub_cancel α 1)
   have hpt : ∀ᵐ x ∂ρ, μ.rnDeriv ρ x ^ α * ν.rnDeriv ρ x ^ (1 - α) ≤
       ↑w₁ * (μ.rnDeriv ρ x * φ (g x)) + ↑w₂ * (ν.rnDeriv ρ x * ψ (g x)) := by
     filter_upwards [ae_rnDeriv_eq_zero_of_map_eq_zero hμρ hμ'ρ' hg,
@@ -213,7 +218,7 @@ private lemma ennreal_mul_rpow_sub_one_le {α : ℝ} (hα : 1 < α) (t s : ℝ�
   have hα₀ : 0 < α := zero_lt_one.trans hα; let w₁ : ℝ≥0 := ⟨α⁻¹, inv_nonneg.2 hα₀.le⟩
   let w₂ : ℝ≥0 := ⟨1 - α⁻¹, sub_nonneg.2 (inv_le_one_of_one_le₀ hα.le)⟩
   have hgm := ENNReal.geom_mean_le_arith_mean2_weighted w₁ w₂ (t ^ α) (s ^ α)
-    (Subtype.ext (add_sub_cancel α⁻¹ 1))
+    (NNReal.eq (add_sub_cancel α⁻¹ 1))
   have hlhs : (t ^ α) ^ (w₁ : ℝ) * (s ^ α) ^ (w₂ : ℝ) = t * s ^ (α - 1) := by
     change (t ^ α) ^ α⁻¹ * (s ^ α) ^ (1 - α⁻¹) = _
     rw [← ENNReal.rpow_mul, mul_inv_cancel₀ hα₀.ne', ENNReal.rpow_one, ← ENNReal.rpow_mul,
@@ -670,7 +675,7 @@ private lemma neg_log_le_of_arith_le {H₁ H₂ H : ℝ≥0∞} {a b : ℝ}
   have hw₁ : (w₁ : ℝ≥0∞) = ENNReal.ofReal a := (ENNReal.ofReal_eq_coe_nnreal ha.le).symm
   have hw₂ : (w₂ : ℝ≥0∞) = ENNReal.ofReal b := (ENNReal.ofReal_eq_coe_nnreal hb.le).symm
   have hgm : H₁ ^ a * H₂ ^ b ≤ H :=
-    (ENNReal.geom_mean_le_arith_mean2_weighted w₁ w₂ H₁ H₂ (Subtype.ext hab)).trans
+    (ENNReal.geom_mean_le_arith_mean2_weighted w₁ w₂ H₁ H₂ (NNReal.eq hab)).trans
       (by rwa [hw₁, hw₂])
   have hL₁ :=
     ENNReal.log_le_zero_iff.2 ((ENNReal.rpow_le_rpow hH₁ ha.le).trans_eq (ENNReal.one_rpow a))

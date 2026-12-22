@@ -2,7 +2,7 @@ module
 
 public import PaperLib.AlgebraicGeometry.LangWeilHypersurface.ProjectiveHypersurface.Basic
 public import PaperLib.AlgebraicGeometry.RationalPoint.Basic
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.PolynomialQuotient
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Quotient
 
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 
@@ -32,6 +32,11 @@ $\lvert \mathcal{H}(G)(L) \rvert = \lvert V_{\mathbb{P}}(G)(L) \rvert$.
   `TauCeti.AlgebraicGeometry.projectiveHypersurface.rationalPointOfProjectiveZero`,
   `TauCeti.AlgebraicGeometry.projectiveHypersurface.rationalPointEquiv`,
   `projectiveHypersurface.numberOfRationalPoints_eq_natCard_projectiveZeroSet`.
+
+## References
+
+* Francesca Balestrieri, *Degrees of closed points on hypersurfaces*, arXiv:2304.04562 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,8 +78,9 @@ variable (hG : G.IsHomogeneous d)
 
 /-- Setting `X_i = 1` in `(G)` yields the principal ideal `(dehomogenize i G)`. -/
 theorem map_dehomogenize_ideal (i : Fin (n + 1)) :
-    (ideal hG).toIdeal.map (TauCeti.dehomogenize i) = Ideal.span {TauCeti.dehomogenize i G} := by
-  rw [toIdeal_ideal, Ideal.map_span, Set.image_singleton]
+    (ideal hG).toIdeal.map (TauCeti.dehomogenize (R := R) i : MvPolynomial (Fin (n + 1)) R →+* _) =
+      Ideal.span {TauCeti.dehomogenize i G} := by
+  rw [toIdeal_ideal, Ideal.map_span, Set.image_singleton, RingHom.coe_coe]
 
 /-- Standard open chart `R`-algebra isomorphism identifying `A_(X̄_i)` with
 `R[Y_0, …, Y_{n-1}] ⧸ (dehomogenize i G)`. -/
@@ -278,7 +284,8 @@ variable (L) in
 point of `projectiveHypersurface hG` over `Spec (.of R)`. -/
 noncomputable def rationalPointOfProjectiveZero (x : G.projectiveZeroSet L) :
     (projectiveHypersurface hG ↘ Spec (.of R)).RationalPoint L :=
-  .mk (pointHomOfTuple hG x.1.rep_ne_zero ((hG.mem_projectiveZeroSet_iff_aeval_rep x.1).mp x.2))
+  .mk (pointHomOfTuple hG x.val.rep_ne_zero
+      ((hG.mem_projectiveZeroSet_iff_aeval_rep x.val).mp x.property))
     (pointHomOfTuple_over hG _ _)
 
 @[simp, grind =] theorem rationalPointOfProjectiveZero_mk_hom {v : Fin (n + 1) → L} (hv : v ≠ 0)
@@ -287,8 +294,8 @@ noncomputable def rationalPointOfProjectiveZero (x : G.projectiveZeroSet L) :
       (hG.mem_projectiveZeroSet_mk_iff hv).mpr hvG⟩).hom = pointHomOfTuple hG hv hvG := by
   let x : G.projectiveZeroSet L :=
     ⟨Projectivization.mk L v hv, (hG.mem_projectiveZeroSet_mk_iff hv).mpr hvG⟩
-  change pointHomOfTuple hG x.1.rep_ne_zero
-    ((hG.mem_projectiveZeroSet_iff_aeval_rep x.1).mp x.2) = pointHomOfTuple hG hv hvG
+  change pointHomOfTuple hG x.val.rep_ne_zero
+    ((hG.mem_projectiveZeroSet_iff_aeval_rep x.val).mp x.property) = pointHomOfTuple hG hv hvG
   obtain ⟨c, hc⟩ := Projectivization.exists_smul_eq_mk_rep L v hv
   exact (pointHomOfTuple_eq_iff hG _ _ hv hvG).mpr ⟨c⁻¹, by rw [← hc, inv_smul_smul]⟩
 

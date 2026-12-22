@@ -3,6 +3,7 @@ module
 public import PaperLib.NumberTheory.AutomorphicForm.CubicSchurCore
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.Analysis.Complex.Basic
+import Mathlib.Algebra.MvPolynomial.CommRing
 
 /-!
 # Cubic Schur Polynomials: Duality, Weyl Dimension, Norm Bounds, and Newton Sums
@@ -36,6 +37,11 @@ $s_{(k + l, k, 0)}(\alpha, \beta, \gamma)$ building on
   `AutomorphicForm.cubicPowerSum_two_eq_cubicSchurEval`, `AutomorphicForm.cubicPowerSum_add_three`,
   `AutomorphicForm.cubicPowerSumPoly`, `AutomorphicForm.eval_cubicPowerSumPoly_of_mul_eq_one`,
   `AutomorphicForm.totalDegree_cubicPowerSumPoly_le`, `AutomorphicForm.norm_cubicPowerSum_le`
+
+## References
+
+* Jesse Jääsaari, *On Signs of Fourier Coefficients of Hecke-Maass Cusp Forms on
+  $\mathrm{GL}_3$*, arXiv:2204.06261 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -293,7 +299,7 @@ private lemma weight_le_rowLen_zero {N : ℕ} {μ : YoungDiagram}
     TauCeti.BoundedSSYT.weight T i ≤ μ.rowLen 0 := by
   rw [TauCeti.BoundedSSYT.weight_apply, SemistandardYoungTableau.content_apply]
   have hle := Finset.card_le_card_of_injOn Prod.snd
-    (s := μ.cells.filter fun c ↦ T.1 c.1 c.2 = (i : ℕ)) (t := Finset.range (μ.rowLen 0))
+    (s := μ.cells.filter fun c ↦ T.val c.1 c.2 = (i : ℕ)) (t := Finset.range (μ.rowLen 0))
     (fun c hc ↦ by
       rw [Finset.mem_coe, Finset.mem_filter, YoungDiagram.mem_cells] at hc
       rw [Finset.mem_coe, Finset.mem_range]
@@ -302,9 +308,9 @@ private lemma weight_le_rowLen_zero {N : ℕ} {μ : YoungDiagram}
       rw [Finset.mem_coe, Finset.mem_filter, YoungDiagram.mem_cells] at hc₁ hc₂
       rcases c₁ with ⟨r₁, j₁⟩; rcases c₂ with ⟨r₂, j₂⟩; dsimp only at heq; subst heq
       rcases lt_trichotomy r₁ r₂ with hlt | rfl | hgt
-      · exact absurd (hc₁.2.trans hc₂.2.symm) (ne_of_lt (T.1.col_strict hlt hc₂.1))
+      · exact absurd (hc₁.2.trans hc₂.2.symm) (ne_of_lt (T.val.col_strict hlt hc₂.1))
       · rfl
-      · exact absurd (hc₂.2.trans hc₁.2.symm) (ne_of_lt (T.1.col_strict hgt hc₁.1)))
+      · exact absurd (hc₂.2.trans hc₁.2.symm) (ne_of_lt (T.val.col_strict hgt hc₁.1)))
   simpa only [Finset.card_range] using hle
 
 /-- General norm bound for `AutomorphicForm.cubicSchurEval`: if $\|\alpha\|, \|\beta\|, \|\gamma\|

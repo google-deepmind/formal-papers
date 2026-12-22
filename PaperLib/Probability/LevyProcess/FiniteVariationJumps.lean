@@ -28,6 +28,11 @@ laws, and step-sum representations for `ProbabilityTheory.fvPrmProcess` and
   `ProbabilityTheory.fvPrmD01_eq_sum_jump`:
   finite atomic Dirac decomposition of large-jump strips, exact Poisson jump-count law on `[0, 1]`,
   and exact drift-plus-jump-sum path representation.
+
+## References
+
+* Viktor Khamzin, Mikhail Lifshits, *Estimates of $mm$-entropy of a stable Lévy process*,
+  arXiv:2605.28204 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -55,7 +60,7 @@ private lemma positiveSingletons_finite_of_finite {X : Type*} [MeasurableSpace X
         = ∑ _ ∈ T, (1 : ℝ≥0∞) := by simp
       _ ≤ ∑ x ∈ T, μ {x} := Finset.sum_le_sum fun x hx ↦ by
           obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hx
-          exact hμ.one_le_apply ((Measure.mem_positiveSingletons_iff μ (y : X)).mp y.2)
+          exact hμ.one_le_apply ((Measure.mem_positiveSingletons_iff μ (y : X)).mp y.property)
       _ = μ (T : Set X) := MeasureTheory.sum_measure_singleton
       _ ≤ μ Set.univ := measure_mono (subset_univ _)
   have hlt : μ Set.univ < (T.card : ℝ≥0∞) := by
@@ -104,7 +109,7 @@ private lemma eq_dirac_of_isIntegerValued_univ_eq_one {X : Type*} [MeasurableSpa
   ext A hA
   rw [Measure.sum_apply _ hA]
   have hsub : Subsingleton μ.positiveSingletons := ⟨fun x y ↦
-    Subtype.ext ((hp_eq x.1 x.2).trans (hp_eq y.1 y.2).symm)⟩
+    Subtype.ext ((hp_eq x.val x.property).trans (hp_eq y.val y.property).symm)⟩
   rw [tsum_eq_single ⟨p, hp_pos⟩ (fun x hx ↦ absurd (Subsingleton.elim x _) hx)]
   simp [hp1, Measure.dirac_apply' p hA]
 
@@ -225,7 +230,7 @@ theorem jump_fvPrmD01_eq_pathJump (a : ℝ) (S : Set ℝ) (ω : Measure (ℝ × 
         tendsto_pathLeftLim (isCadlag_fvPrmProcess a S ω) ht0
       have hmap : Tendsto ι (𝓝[<] t) (𝓝[<] (t : ℝ)) :=
         tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within ι
-          ((continuous_subtype_val.tendsto t).mono_left nhdsWithin_le_nhds)
+          ((continuous_subtypeVal.tendsto t).mono_left nhdsWithin_le_nhds)
           (eventually_nhdsWithin_of_forall fun s hs ↦ hs)
       exact (fvPrmD01 a S ω).leftLim_eq_of_tendsto_nhdsLT ht0 (hsub.comp hmap)
     rw [SkorokhodD01.jump_def, pathJump_def, hleft, fvPrmD01_apply]
@@ -345,7 +350,7 @@ with `S ⊆ {u | |u| ≤ r}` has magnitude at most `r`. -/
 theorem abs_jump_fvPrmD01_le {a r : ℝ} (hr : 0 ≤ r) {S : Set ℝ} (hS : MeasurableSet S)
     (hS_bd : S ⊆ {u : ℝ | |u| ≤ r}) (t : I) {ω : Measure (ℝ × ℝ)} (hω : fvPrmGood ω)
     (hs : fvPrmTimeSimple ω) : |(fvPrmD01 a S ω).jump t| ≤ r := by
-  rw [jump_fvPrmD01_eq_pathJump]; exact abs_pathJump_fvPrmProcess_le hr hS hS_bd t.1 hω hs
+  rw [jump_fvPrmD01_eq_pathJump]; exact abs_pathJump_fvPrmProcess_le hr hS hS_bd t.val hω hs
 
 private lemma pathJump_fvPrmProcess_eq_of_singleton_one (a : ℝ) {S : Set ℝ} (hS : MeasurableSet S)
     {t u : ℝ} (ht : 0 < t) (huS : u ∈ S) (hu0 : u ≠ 0) {ω : Measure (ℝ × ℝ)}
@@ -494,7 +499,7 @@ private lemma jump_bij_props (a : ℝ) {S : Set ℝ} (hS : MeasurableSet S) {r :
     exact hpB.2.2
   · intro t ht
     rw [SkorokhodD01.mem_jumpFinsetGt _ hr, jump_fvPrmD01_eq_pathJump] at ht
-    have ht0 : 0 < (t : ℝ) := lt_of_le_of_ne t.2.1 fun h ↦ by
+    have ht0 : 0 < (t : ℝ) := lt_of_le_of_ne t.property.1 fun h ↦ by
       rw [← h, pathJump_zero, abs_zero] at ht; linarith
     have hjne : pathJump (fvPrmProcess a S · ω) (t : ℝ) ≠ 0 := by
       intro h0; rw [h0, abs_zero] at ht; linarith
@@ -502,7 +507,7 @@ private lemma jump_bij_props (a : ℝ) {S : Set ℝ} (hS : MeasurableSet S) {r :
       exists_atom_of_pathJump_ne_zero hS ht0 hω hs hjne
     rw [heq] at ht
     have hpB : ((t : ℝ), u) ∈ Ioc (0 : ℝ) 1 ×ˢ (S ∩ {v : ℝ | r < |v|}) :=
-      ⟨⟨ht0, t.2.2⟩, huS, ht⟩
+      ⟨⟨ht0, t.property.2⟩, huS, ht⟩
     have hμ_pos : (ω.restrict (Ioc (0 : ℝ) 1 ×ˢ (S ∩ {v : ℝ | r < |v|}))) {((t : ℝ), u)} = 1 := by
       rw [Measure.restrict_apply (measurableSet_singleton _),
         inter_eq_left.mpr (singleton_subset_iff.mpr hpB)]
@@ -623,16 +628,16 @@ theorem fvPrmD01_eq_sum_jump (a : ℝ) {S : Set ℝ} (hS : MeasurableSet S) {r :
     have hgt : r < |(fvPrmD01 a S ω).jump s| := (SkorokhodD01.mem_jumpFinsetGt _ hr s).mp hsF
     have hj_ne : pathJump (fvPrmProcess a S · ω) (s : ℝ) ≠ 0 := by
       rw [← jump_fvPrmD01_eq_pathJump]; intro h0; rw [h0, abs_zero] at hgt; linarith
-    have hs0 : 0 < (s : ℝ) := lt_of_le_of_ne s.2.1 fun h ↦ by
+    have hs0 : 0 < (s : ℝ) := lt_of_le_of_ne s.property.1 fun h ↦ by
       have : s = 0 := Subtype.ext h.symm
       rw [this, show ((0 : I) : ℝ) = 0 from rfl, pathJump_zero] at hj_ne; exact hj_ne rfl
     obtain ⟨u, huS, hu0, _, _, heq⟩ := exists_atom_of_pathJump_ne_zero hS hs0 hω hs hj_ne
     rw [jump_fvPrmD01_eq_pathJump, heq]
     exact ⟨huS, hs0, hu0⟩
   have hsub_pos : Ioc (0 : ℝ) (t : ℝ) ×ˢ (S ∩ Ioi 0) ⊆ Ioc (0 : ℝ) 1 ×ˢ S :=
-    Set.prod_mono (Ioc_subset_Ioc_right t.2.2) inter_subset_left
+    Set.prod_mono (Ioc_subset_Ioc_right t.property.2) inter_subset_left
   have hsub_neg : Ioc (0 : ℝ) (t : ℝ) ×ˢ (S ∩ Iio 0) ⊆ Ioc (0 : ℝ) 1 ×ˢ S :=
-    Set.prod_mono (Ioc_subset_Ioc_right t.2.2) inter_subset_left
+    Set.prod_mono (Ioc_subset_Ioc_right t.property.2) inter_subset_left
   have hm_pos : MeasurableSet (Ioc (0 : ℝ) (t : ℝ) ×ˢ (S ∩ Ioi 0)) :=
     measurableSet_Ioc.prod (hS.inter measurableSet_Ioi)
   have hm_neg : MeasurableSet (Ioc (0 : ℝ) (t : ℝ) ×ˢ (S ∩ Iio 0)) :=
@@ -683,7 +688,7 @@ theorem fvPrmD01_eq_sum_jump (a : ℝ) {S : Set ℝ} (hS : MeasurableSet S) {r :
     · have hnot : ((s : ℝ), (fvPrmD01 a S ω).jump s) ∉ Ioc (0 : ℝ) (t : ℝ) ×ˢ (S ∩ Iio 0) := by
         intro hmem; exact hcond ⟨hmem.1.2, hmem.2.2⟩
       simp [hcond, hnot]
-  rw [fvPrmD01_apply, fvPrmProcess_pos hS t.2.1 hω, hpos_int, hneg_int, add_sub_assoc]
+  rw [fvPrmD01_apply, fvPrmProcess_pos hS t.property.1 hω, hpos_int, hneg_int, add_sub_assoc]
   congr 1
   rw [← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun s hsF ↦ ?_

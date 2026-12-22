@@ -66,6 +66,11 @@ compact intervals `[0, b]`:
   `Matrix.exp_integral_fromBlocks_zero_zero_zero`.
 * `Matrix.nilpotentLowerPath`, `Matrix.nilpotentLowerPath_def`,
   `Matrix.nilpotentLowerPath_apply`, `Matrix.sylvesterNilpotentWitness_eval`.
+
+## References
+
+* Yimin Yan, *The General Solutions of Linear ODE and Riccati Equation*, arXiv:1006.4804 (2011)
+  (source licensed under CC BY 3.0).
 -/
 
 public section

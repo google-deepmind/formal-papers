@@ -58,6 +58,8 @@ witnesses.
   `doi:10.1007/978-3-7091-0445-3`.
 * J. von zur Gathen and J. Gerhard, *Modern Computer Algebra*, Cambridge University Press, 2013,
   `doi:10.1017/cbo9781139856065`.
+* Hossein Teimoori Faal, *On Gosper-Karaji algebraic Identities*, arXiv:2212.10979 (2022)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

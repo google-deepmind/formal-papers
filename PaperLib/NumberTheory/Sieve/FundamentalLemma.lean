@@ -42,25 +42,30 @@ Koukoulopoulos's Mertens-type sieve axioms to `Nat.IsOneSidedSieveDimension`:
   `Finset.fundamentalLemma_max'_of_isKoukoulopoulosSieveDensity`
 
 *
-  (`\label{subsec:sieve-fundamental-lemma}`; H. Iwaniec, *Acta Arith.* 36, 1980, 171–202;
+  (; H. Iwaniec, *Acta Arith.* 36, 1980, 171–202;
   D. Koukoulopoulos, *The Distribution of Prime Numbers*, AMS, 2019, Chapter 18):
-  - `\label{thm:sieve-fl-quarter-superexp}`: `Nat.IsOneSidedSieveDimension.mono_dvd`,
+  - `Nat.IsOneSidedSieveDimension.mono_dvd`,
     `Nat.betaSieve_stoppedPair_slice_quarter_le`,
     `Nat.abs_sum_divisors_betaSieveWeight_quarter_mul_sub_prod_le`,
     `Nat.abs_sum_divisors_betaSieveWeight_quarter_sieveDualDensity_sub_one_le`
-  - `\label{thm:sieve-fl-superexp}`: `Finset.exists_abs_siftedSum_sub_le_rpow`,
+  - `Finset.exists_abs_siftedSum_sub_le_rpow`,
     `Finset.exists_abs_siftedSum_Icc_sub_le_rpow`, `Finset.exists_abs_siftedCard_int_sub_le_rpow`,
     `BoundingSieve.exists_abs_siftedSum_sub_le_rpow`
-  - `\label{def:sieve-fl-koukoulopoulos-density}`: `Nat.IsKoukoulopoulosSieveDensity`,
+  - `Nat.IsKoukoulopoulosSieveDensity`,
     `Nat.isKoukoulopoulosSieveDensity_iff`, `Nat.isKoukoulopoulosSieveDensity_one`,
     `Nat.isKoukoulopoulosSieveDensity_two_one`, `Nat.isKoukoulopoulosSieveDensity_six_one`,
     `Nat.exists_isKoukoulopoulosSieveDensity`, `Nat.not_isKoukoulopoulosSieveDensity_zero`,
     `Nat.exists_not_isKoukoulopoulosSieveDensity`
-  - `\label{thm:sieve-fl-koukoulopoulos}`:
+  -
     `Nat.isOneSidedSieveDimension_of_isKoukoulopoulosSieveDensity`,
     `Nat.exists_isOneSidedSieveDimension_of_isKoukoulopoulosSieveDensity`,
     `Finset.fundamentalLemma_of_isKoukoulopoulosSieveDensity`,
     `Finset.fundamentalLemma_max'_of_isKoukoulopoulosSieveDensity`
+
+## References
+
+* Jake Chinis, *Siegel Zeros and Sarnak's Conjecture*, arXiv:2105.14653 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -154,7 +159,7 @@ private lemma exp_mul_pow_div_factorial_quarter_le {κ K s : ℝ} (hκ : 0 < κ)
   have hXj_nn : 0 ≤ Xj := add_nonneg (Real.log_nonneg hK) (by positivity)
   have h2j1_le : 2 * ((j : ℝ) + 1) ≤ (n : ℝ) := by exact_mod_cast (show 2 * (j + 1) ≤ n by omega)
   have hn_ge_half : s / 2 ≤ (n : ℝ) := hms_half.trans (Nat.cast_le.mpr (Nat.le_add_right ms _))
-  have hexp_n : Real.exp (n : ℝ) = Real.exp 1 ^ n := by rw [← mul_one (n : ℝ), Real.exp_nat_mul]
+  have hexp_n : Real.exp (n : ℝ) = Real.exp 1 ^ n := by rw [← mul_one (n : ℝ), Real.exp_natCast_mul]
   have hfac : Xj ^ n / (n.factorial : ℝ) ≤ (Real.exp 1 * Xj / (n : ℝ)) ^ n := by
     have hst := (Real.pow_div_factorial_le_exp (n : ℝ) hn_pos.le n).trans_eq hexp_n
     rw [show Xj ^ n / (n.factorial : ℝ) =

@@ -29,6 +29,11 @@ results are proved under standard Lean axioms.
   `Hypergraph.vertexCoverNum_truncatedProjPlaneFour`,
   `Hypergraph.twoPartProj_matchingNum_truncatedProjPlaneFour`: `5`-partiteness, intersection,
   matching number `1`, vertex-cover number `4`, and projected matching number `4`.
+
+## References
+
+* Patrick White, *Tuza's Ryser-conjecture claim for four-partite hypergraphs with matching
+  number two*, arXiv:2609.14281 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -34,6 +34,12 @@ non-collinear regime `H(a, b) ≠ 0` (`quadFactorPoly a b` when `span ℂ {a, b}
   `X + 2i ω` when `H(a, b) = 0, unitaryGenerator a b ≠ 0` and `span ℂ {a} = ⊤`.
 - `InnerProductSpace.minpoly_unitaryGenerator_of_edge_span_ne_top`: quadratic minimal polynomial
   `X(X + 2i ω)` when `H(a, b) = 0, unitaryGenerator a b ≠ 0` and `span ℂ {a} ≠ ⊤`.
+
+## References
+
+* Peter T. J. Bradshaw, Marcus Gouveia, Jonte R. Hance, *How to unitarily map between any two
+  pure states with a single closed-form exponential*, arXiv:2604.16285 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

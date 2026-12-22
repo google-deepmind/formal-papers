@@ -7,7 +7,11 @@ module
 
 public import PaperLib.Analysis.EllipticBoundarySystems.StokesOperators
 public import Mathlib.Analysis.Fourier.Notation
-public import TauCeti.Analysis.Fourier.L2Multiplier
+public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+public import TauCeti.Analysis.Fourier.L2Multiplier.DilationLimit
+public import TauCeti.Analysis.Fourier.L2Multiplier.L1
+public import TauCeti.Analysis.Fourier.L2Multiplier.Operator
+public import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 public import TauCeti.Analysis.Fourier.LpSpace
 import Mathlib.Analysis.Complex.OperatorNorm
 import Mathlib.Analysis.Fourier.Convolution
@@ -136,19 +140,12 @@ private lemma integral_oneSidedExp_fourier_eq_zero {ρ : ℝ} (hρ : 0 < ρ)
   have hc_lp : MemLp cC 2 volume := hc_cont.memLp_of_hasCompactSupport hc_supp
   have hk_int : Integrable (oneSidedExp ρ) volume := integrable_oneSidedExp hρ
   let h : ℝ → ℂ := oneSidedExp ρ ⋆[ContinuousLinearMap.mul ℂ ℂ] aC
-  have hh_e1 : MemLp h 1 volume := by
-    refine (eLpNorm_convolution_le (ContinuousLinearMap.mul ℂ ℂ) hk_int.aestronglyMeasurable
-      ha_int.aestronglyMeasurable le_rfl).trans_lt ?_
-    exact ENNReal.mul_lt_top
-      (ENNReal.mul_lt_top eNorm_lt_top (memLp_one_iff_integrable.2 hk_int).eLpNorm_lt_top)
-      (memLp_one_iff_integrable.2 ha_int).eLpNorm_lt_top
+  have hh_e1 : MemLp h 1 volume :=
+    hk_int.memLp_convolution (ContinuousLinearMap.mul ℂ ℂ) (memLp_one_iff_integrable.2 ha_int)
+      le_rfl
   have hh_int : Integrable h volume := memLp_one_iff_integrable.1 hh_e1
-  have hh_lp : MemLp h 2 volume := by
-    refine (eLpNorm_convolution_le (ContinuousLinearMap.mul ℂ ℂ) hk_int.aestronglyMeasurable
-      ha_lp.aestronglyMeasurable (by norm_num)).trans_lt ?_
-    exact ENNReal.mul_lt_top
-      (ENNReal.mul_lt_top eNorm_lt_top (memLp_one_iff_integrable.2 hk_int).eLpNorm_lt_top)
-      ha_lp.eLpNorm_lt_top
+  have hh_lp : MemLp h 2 volume :=
+    hk_int.memLp_convolution (ContinuousLinearMap.mul ℂ ℂ) ha_lp (by norm_num)
   have hfh : ∀ τ₀ : ℝ, 𝓕 h τ₀ =
       (2 * (π : ℂ) * Complex.I * (τ₀ : ℂ) + (ρ : ℂ))⁻¹ * 𝓕 aC τ₀ := fun τ₀ => by
     rw [Real.fourier_mul_convolution_eq hk_int ha_int, fourier_oneSidedExp hρ]
@@ -220,25 +217,25 @@ private def testToComplexLp (V : Opens (ℝ × E)) :
   ((Lp.compMeasurePreservingₗᵢ ℂ (@WithLp.ofLp 2 (ℝ × E))
       (WithLp.volume_preserving_ofLp ℝ E)).toContinuousLinearMap.restrictScalars ℝ).comp
     ((Complex.ofRealCLM.compLpL 2 (volume : Measure (ℝ × E))).comp
-      (TestFunction.ambientToLp 2 (volume : Measure (ℝ × E))))
+      (TestFunction.ambientToLp ℝ 2 (volume : Measure (ℝ × E))))
 
 private lemma coeFn_testToComplexLp (V : Opens (ℝ × E)) (f : 𝓓(V, ℝ)) :
     (testToComplexLp V f : WithLp 2 (ℝ × E) → ℂ) =ᵐ[volume] fun x => (f (x.fst, x.snd) : ℂ) := by
   have h1 := Lp.coeFn_compMeasurePreserving
     (Complex.ofRealCLM.compLpL 2 (volume : Measure (ℝ × E))
-      (TestFunction.ambientToLp 2 (volume : Measure (ℝ × E)) f))
+      (TestFunction.ambientToLp ℝ 2 (volume : Measure (ℝ × E)) f))
     (WithLp.volume_preserving_ofLp ℝ E)
   have h2 := (WithLp.volume_preserving_ofLp ℝ E).quasiMeasurePreserving.ae_eq_comp
     (Complex.ofRealCLM.coeFn_compLpL (μ := (volume : Measure (ℝ × E)))
-      (TestFunction.ambientToLp 2 (volume : Measure (ℝ × E)) f))
+      (TestFunction.ambientToLp ℝ 2 (volume : Measure (ℝ × E)) f))
   have h3 := (WithLp.volume_preserving_ofLp ℝ E).quasiMeasurePreserving.ae_eq_comp
-    (TestFunction.coeFn_ambientToLp (p := 2) (ν := (volume : Measure (ℝ × E))) f)
+    (TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := 2) (ν := (volume : Measure (ℝ × E))) f)
   filter_upwards [h1, h2, h3] with x hx1 hx2 hx3
   have h0 : testToComplexLp V f =
       Lp.compMeasurePreserving (@WithLp.ofLp 2 (ℝ × E))
         (WithLp.volume_preserving_ofLp ℝ E)
         (Complex.ofRealCLM.compLpL 2 (volume : Measure (ℝ × E))
-          (TestFunction.ambientToLp 2 (volume : Measure (ℝ × E)) f)) := rfl
+          (TestFunction.ambientToLp ℝ 2 (volume : Measure (ℝ × E)) f)) := rfl
   rw [h0, hx1]
   exact hx2.trans (congrArg Complex.ofReal hx3)
 
@@ -268,7 +265,7 @@ private lemma testToComplexLp_eq_lift_toLp (V : Opens (ℝ × E)) (f : 𝓓(V, �
       (WithLp.volume_preserving_ofLp ℝ E)).toContinuousLinearMap.restrictScalars ℝ)
   apply congrArg (Complex.ofRealCLM.compLpL 2 (volume : Measure (ℝ × E)))
   apply Lp.ext
-  have h1 := TestFunction.coeFn_ambientToLp (p := 2) (ν := (volume : Measure (ℝ × E))) f
+  have h1 := TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := 2) (ν := (volume : Measure (ℝ × E))) f
   have h2 := Lp.coeFn_extendByZeroComapₗᵢ (𝕜 := ℝ) (μ := (volume : Measure (ℝ × E)))
     V.isOpen.measurableSet
     (TestFunction.toLp (n := (⊤ : ℕ∞)) (F := ℝ) 2 (volume.comap (Subtype.val : V → ℝ × E)) f)
@@ -287,16 +284,17 @@ private lemma testToComplexLp_eq_lift_toLp (V : Opens (ℝ × E)) (f : 𝓓(V, �
     rw [ae_restrict_iff' V.isOpen.measurableSet] at hmap
     exact hmap
   filter_upwards [h1, h2, h3'] with p hp1 hp2 hp3
-  change ((TestFunction.ambientToLp 2 (volume : Measure (ℝ × E)) f : Lp ℝ 2 volume) : ℝ × E → ℝ) p =
+  change ((TestFunction.ambientToLp ℝ 2 (volume : Measure (ℝ × E)) f : Lp ℝ 2 volume) :
+      ℝ × E → ℝ) p =
     (Lp.extendByZeroComapₗᵢ ℝ (volume : Measure (ℝ × E)) V.isOpen.measurableSet
       (TestFunction.toLp (n := (⊤ : ℕ∞)) (F := ℝ) 2
         (volume.comap (Subtype.val : V → ℝ × E)) f) : ℝ × E → ℝ) p
   rw [hp1, hp2]
   by_cases hmem : p ∈ (V : Set (ℝ × E))
-  · have hval : (⟨p, hmem⟩ : V).1 = p := rfl
+  · have hval : (⟨p, hmem⟩ : V).val = p := rfl
     rw [← hval, Subtype.val_injective.extend_apply]
     exact (hp3 hmem hmem).symm
-  · rw [Function.extend_apply' _ _ _ (fun ⟨q, hqp⟩ => hmem (hqp ▸ q.2)), Pi.zero_apply]
+  · rw [Function.extend_apply' _ _ _ (fun ⟨q, hqp⟩ => hmem (hqp ▸ q.property)), Pi.zero_apply]
     exact testFunction_eq_zero_of_notMem f hmem
 
 private lemma inner_fourierMultiplierCLM_tensor_eq_zero [Nontrivial E]
@@ -607,9 +605,9 @@ theorem fourierMultiplierCLM_re_vanishes_off_normalHalfSpace [Nontrivial E]
           have hp' : w_prod p = w (WithLp.toLp 2 p) := hp
           rw [hp']
         · rw [indicator_of_notMem hmem, testFunction_eq_zero_of_notMem g hmem, zero_mul]
-      rw [h2, L2.inner_def, ← (measurePreserving_subtype_coe (μa := (volume : Measure (ℝ × E)))
+      rw [h2, L2.inner_def, ← (measurePreserving_subtypeVal (μa := (volume : Measure (ℝ × E)))
         (negOpen E).isOpen.measurableSet).integral_comp
-        (MeasurableEmbedding.subtype_coe (negOpen E).isOpen.measurableSet)]
+        (MeasurableEmbedding.subtypeVal (negOpen E).isOpen.measurableSet)]
       refine integral_congr_ae ?_
       filter_upwards [TestFunction.coeFn_toLp (n := (⊤ : ℕ∞)) (F := ℝ) (p := 2) (μ := μNeg) g,
         Lp.coeFn_restrictComapCLM (𝕜 := ℝ) (μ := (volume : Measure (ℝ × E))) (p := 2)
@@ -661,91 +659,18 @@ theorem fourier_translate_lp (v : F) (f : Lp ℂ 2 (volume : Measure F)) :
       fun ξ =>
         Complex.exp (2 * (π : ℂ) * Complex.I * (⟪v, ξ⟫_ℝ : ℂ)) *
           (𝓕 f : Lp ℂ 2 (volume : Measure F)) ξ := by
-  let e_sym : F → ℂ := fun ξ => Complex.exp (2 * (π : ℂ) * Complex.I * (⟪v, ξ⟫_ℝ : ℂ))
-  have he_meas : Measurable e_sym := by
-    unfold e_sym
-    fun_prop
-  have he_norm : ∀ ξ, ‖e_sym ξ‖ = 1 := fun ξ => by
-    have h : 2 * (π : ℂ) * Complex.I * (⟪v, ξ⟫_ℝ : ℂ) =
-        ((2 * π * ⟪v, ξ⟫_ℝ : ℝ) : ℂ) * Complex.I := by
-      push_cast; ring
-    simp only [e_sym, h, Complex.norm_exp_ofReal_mul_I]
-  have he_lp : MemLp e_sym ∞ (volume : Measure F) :=
-    memLp_top_of_bound he_meas.aestronglyMeasurable 1 (.of_forall fun ξ => (he_norm ξ).le)
-  let eLp : Lp ℂ ∞ (volume : Measure F) := he_lp.toLp e_sym
-  let L₁ : Lp ℂ 2 (volume : Measure F) →L[ℂ] Lp ℂ 2 (volume : Measure F) :=
-    (fourierCLM ℂ (Lp ℂ 2 (volume : Measure F))).comp
-      (Lp.compMeasurePreservingₗᵢ ℂ (fun x : F => x + v)
-        (measurePreserving_add_right (volume : Measure F) v)).toContinuousLinearMap
-  let L₂ : Lp ℂ 2 (volume : Measure F) →L[ℂ] Lp ℂ 2 (volume : Measure F) :=
-    ((ContinuousLinearMap.lsmul ℂ ℂ : ℂ →L[ℂ] ℂ →L[ℂ] ℂ).holderL (volume : Measure F) ∞ 2 2
-      eLp).comp (fourierCLM ℂ (Lp ℂ 2 (volume : Measure F)))
-  have hEq : L₁ = L₂ := by
-    ext1 g
-    refine (SchwartzMap.denseRange_toLpCLM (E := F) (F := ℂ) (μ := (volume : Measure F)) (p := 2)
-      ENNReal.ofNat_ne_top).induction_on g (isClosed_eq L₁.continuous L₂.continuous) fun φ => ?_
-    have hφ_int : Integrable (φ : F → ℂ) (volume : Measure F) := φ.integrable
-    have hφ_lp : MemLp (φ : F → ℂ) 2 (volume : Measure F) := φ.memLp 2 volume
-    have htr_int : Integrable (fun x : F => φ (x + v)) (volume : Measure F) :=
-      hφ_int.comp_add_right v
-    have htr_lp : MemLp (fun x : F => φ (x + v)) 2 (volume : Measure F) :=
-      hφ_lp.comp_measurePreserving (measurePreserving_add_right volume v)
-    have htr_eq : Lp.compMeasurePreservingₗᵢ ℂ (fun x : F => x + v)
-        (measurePreserving_add_right (volume : Measure F) v)
-        (SchwartzMap.toLpCLM ℂ ℂ 2 (volume : Measure F) φ) =
-        htr_lp.toLp (fun x => φ (x + v)) := by
-      apply Lp.ext
-      filter_upwards [Lp.coeFn_compMeasurePreserving
-          (SchwartzMap.toLpCLM ℂ ℂ 2 (volume : Measure F) φ)
-          (measurePreserving_add_right volume v),
-        (measurePreserving_add_right volume v).quasiMeasurePreserving.ae_eq_comp
-          (SchwartzMap.coeFn_toLp φ 2 volume),
-        htr_lp.coeFn_toLp] with x h1 h2 h3
-      exact h1.trans (h2.trans h3.symm)
-    have hφ_eq : SchwartzMap.toLpCLM ℂ ℂ 2 (volume : Measure F) φ = hφ_lp.toLp φ :=
-      Lp.ext ((SchwartzMap.coeFn_toLp φ 2 volume).trans hφ_lp.coeFn_toLp.symm)
-    have hf_tr : ∀ ξ : F, 𝓕 (fun x : F => (φ (x + v) : ℂ)) ξ = e_sym ξ * 𝓕 (φ : F → ℂ) ξ := by
-      intro ξ
-      rw [Real.fourier_eq', Real.fourier_eq', ← integral_const_mul]
-      have hshift := integral_add_right_eq_self (μ := (volume : Measure F))
-        (fun x : F => e_sym ξ *
-          (Complex.exp (((-2 * π * ⟪x, ξ⟫_ℝ : ℝ) : ℂ) * Complex.I) • (φ x : ℂ))) v
-      rw [← hshift]
-      refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
-      simp only [smul_eq_mul, e_sym, ← mul_assoc, ← Complex.exp_add, inner_add_left]
-      congr 2
-      push_cast
-      ring
+  have htr : Lp.compMeasurePreservingₗᵢ ℂ (fun x : F => x + v)
+      (measurePreserving_add_right volume v) f =
+      (volume : Measure F).translateLp 2 v f := by
     apply Lp.ext
-    have hL1_ae : (L₁ (SchwartzMap.toLpCLM ℂ ℂ 2 (volume : Measure F) φ) : F → ℂ) =ᵐ[volume]
-        𝓕 (fun x : F => (φ (x + v) : ℂ)) := by
-      simp only [L₁, ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
-        htr_eq, fourierCLM_apply]
-      exact htr_int.coeFn_fourier_toLp htr_lp
-    have hL2_ae : (L₂ (SchwartzMap.toLpCLM ℂ ℂ 2 (volume : Measure F) φ) : F → ℂ) =ᵐ[volume]
-        fun ξ => e_sym ξ * 𝓕 (φ : F → ℂ) ξ := by
-      simp only [L₂, ContinuousLinearMap.comp_apply, fourierCLM_apply, hφ_eq]
-      filter_upwards [(ContinuousLinearMap.lsmul ℂ ℂ : ℂ →L[ℂ] ℂ →L[ℂ] ℂ).coeFn_holder (r := 2)
-          eLp (𝓕 (hφ_lp.toLp φ)),
-        he_lp.coeFn_toLp, hφ_int.coeFn_fourier_toLp hφ_lp] with ξ h1 h2 h3
-      simp [eLp, h1, h2, h3]
-    filter_upwards [hL1_ae, hL2_ae] with ξ h1 h2
-    exact h1.trans ((hf_tr ξ).trans h2.symm)
-  have hfEq : L₁ f = L₂ f := congrArg (fun T => T f) hEq
-  have hL2_ae : (L₂ f : F → ℂ) =ᵐ[volume]
-      fun ξ => e_sym ξ * (𝓕 f : Lp ℂ 2 (volume : Measure F)) ξ := by
-    simp only [L₂, ContinuousLinearMap.comp_apply, fourierCLM_apply]
-    filter_upwards [(ContinuousLinearMap.lsmul ℂ ℂ : ℂ →L[ℂ] ℂ →L[ℂ] ℂ).coeFn_holder (r := 2)
-        eLp (𝓕 f), he_lp.coeFn_toLp] with ξ h1 h2
-    simp [eLp, h1, h2]
-  have hL1_eq : (L₁ f : F → ℂ) =ᵐ[volume]
-      (𝓕 (Lp.compMeasurePreservingₗᵢ ℂ (fun x : F => x + v)
-        (measurePreserving_add_right volume v) f) : Lp ℂ 2 (volume : Measure F)) := by
-    simp only [L₁, ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
-      fourierCLM_apply]
-    exact Filter.EventuallyEq.rfl
-  rw [← hfEq] at hL2_ae
-  exact hL1_eq.symm.trans hL2_ae
+    exact (Lp.coeFn_compMeasurePreserving f (measurePreserving_add_right volume v)).trans
+      (Measure.coeFn_translateLp (mu := (volume : Measure F)) v f).symm
+  rw [htr]
+  filter_upwards [Lp.coeFn_fourier_translateLp v f] with ξ hξ
+  rw [hξ, Real.fourierChar_apply, smul_eq_mul]
+  congr 2
+  push_cast
+  ring
 
 /-- Weak directional derivative of the real part of an `L²` Fourier multiplier on the whole space,
 under the Fourier symbol relation `2πi ⟪ξ, w⟫ m(ξ) 𝓕 pC(ξ) = g(ξ) 𝓕 qC(ξ)`. -/
@@ -779,8 +704,8 @@ theorem weakLineDeriv_re_fourierMultiplierCLM
     have hcomp := (Complex.ofRealCLM.hasFDerivAt.comp x
       ((ψ.contDiff.differentiable (by simp)) x).hasFDerivAt).fderiv
     rw [hcomp, ContinuousLinearMap.comp_apply, Complex.ofRealCLM_apply]
-  have hψ_lp : MemLp (ψC : F → ℂ) 2 (volume : Measure F) := ψC.memLp 2 volume
-  have hdψ_lp : MemLp (dψC : F → ℂ) 2 (volume : Measure F) := dψC.memLp 2 volume
+  have hψ_lp : MemLp (ψC : F → ℂ) 2 (volume : Measure F) := ψC.memLp 2 two_ne_zero volume
+  have hdψ_lp : MemLp (dψC : F → ℂ) 2 (volume : Measure F) := dψC.memLp 2 two_ne_zero volume
   have hLHS : ∫ x : F,
       lineDeriv ℝ (ψ : F → ℝ) x w •
         (Complex.reCLM.compLpL 2 volume (Lp.fourierMultiplierCLM ℂ m pC)) x =
@@ -851,16 +776,6 @@ theorem norm_sq_re_compLpL_le (f : Lp ℂ 2 (volume : Measure F)) :
       _ = ‖f‖ := one_mul _
   exact pow_le_pow_left₀ (norm_nonneg _) h1 2
 
-theorem norm_sq_fourierMultiplierCLM_eq
-    (m : Lp ℂ ∞ (volume : Measure F)) (f : Lp ℂ 2 (volume : Measure F)) :
-    ‖Lp.fourierMultiplierCLM ℂ m f‖ ^ 2 =
-      ∫ ξ : F, ‖m ξ‖ ^ 2 * ‖(𝓕 f : Lp ℂ 2 (volume : Measure F)) ξ‖ ^ 2 := by
-  rw [← Lp.norm_fourier_eq, Lp.fourier_fourierMultiplierCLM, ← real_inner_self_eq_norm_sq,
-    L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [Lp.coeFn_lpSMul (r := 2) m (𝓕 f)] with ξ hξ
-  rw [hξ, smul_eq_mul, Pi.mul_apply, real_inner_self_eq_norm_sq, norm_mul, mul_pow]
-
 /-- Parseval sum-of-squares bound for a finite family of `L^∞` Fourier multipliers. -/
 theorem sum_norm_sq_fourierMultiplierCLM_le {κ : Type*} [Fintype κ]
     (ms : κ → Lp ℂ ∞ (volume : Measure F))
@@ -868,27 +783,11 @@ theorem sum_norm_sq_fourierMultiplierCLM_le {κ : Type*} [Fintype κ]
     (hB : ∀ k : κ, ∀ᵐ ξ ∂volume, ‖ms k ξ‖ ≤ B)
     (hsum : ∀ᵐ ξ ∂volume, ∑ k : κ, ‖ms k ξ‖ ^ 2 ≤ C) :
     ∑ k : κ, ‖Lp.fourierMultiplierCLM ℂ (ms k) f‖ ^ 2 ≤ C * ‖f‖ ^ 2 := by
-  have hf_sq : Integrable (fun ξ : F => ‖(𝓕 f : Lp ℂ 2 (volume : Measure F)) ξ‖ ^ 2) volume :=
-    (Lp.memLp (𝓕 f : Lp ℂ 2 (volume : Measure F))).norm.integrable_sq
-  have hint : ∀ k : κ, Integrable
-      (fun ξ : F => ‖ms k ξ‖ ^ 2 * ‖(𝓕 f : Lp ℂ 2 (volume : Measure F)) ξ‖ ^ 2) volume := by
-    intro k
-    refine (hf_sq.const_mul (B ^ 2)).mono'
-      (((Lp.aestronglyMeasurable (ms k)).norm.pow 2).mul
-        ((Lp.aestronglyMeasurable (𝓕 f : Lp ℂ 2 (volume : Measure F))).norm.pow 2)) ?_
-    filter_upwards [hB k] with ξ hξ
-    rw [Real.norm_of_nonneg (by positivity)]
-    exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) hξ 2) (sq_nonneg _)
-  have hnorm_f : ∫ ξ : F, ‖(𝓕 f : Lp ℂ 2 (volume : Measure F)) ξ‖ ^ 2 = ‖f‖ ^ 2 := by
-    rw [← Lp.norm_fourier_eq, ← real_inner_self_eq_norm_sq, L2.inner_def]
-    refine integral_congr_ae (Filter.Eventually.of_forall fun ξ => ?_)
-    exact (real_inner_self_eq_norm_sq _).symm
-  simp_rw [norm_sq_fourierMultiplierCLM_eq]
-  rw [← integral_finsetSum _ fun k _ => hint k, ← hnorm_f, ← integral_const_mul]
-  refine integral_mono_ae (integrable_finsetSum _ fun k _ => hint k) (hf_sq.const_mul C) ?_
-  filter_upwards [hsum] with ξ hξ
-  rw [← Finset.sum_mul]
-  exact mul_le_mul_of_nonneg_right hξ (sq_nonneg _)
+  have _ := hB
+  simpa only [tsum_fintype] using
+    Lp.tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq (F := ℂ) (m := ms)
+      (fun _ => Filter.EventuallyEq.rfl)
+      (Filter.Eventually.of_forall fun _ => hasSum_fintype _) hsum f
 
 end MultiplierCalculus
 

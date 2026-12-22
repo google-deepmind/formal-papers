@@ -44,6 +44,11 @@ $t \in \mathrm{Fin}\,k$ occurring in $w$ has nonzero exponent sum $\varepsilon_t
   `FreeGroup.length_toWord_flipGenEquiv`, `FreeGroup.mem_map_fst_toWord_flipGenEquiv_iff`
 * `PresentedGroup.magnusSubst'_presentedGroup_injective`
 * `PresentedGroup.magnusIndProp_nonzero_expSum`
+
+## References
+
+* Robert D. Gray, Nik Ruškuc, *On groups of units of special and one-relator inverse monoids*,
+  arXiv:2103.02995 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -57,7 +62,8 @@ section SubstHelpers
 variable {α : Type*} [DecidableEq α]
 
 /-- If `a : α` has nonzero exponent sum in `w`, then `a` occurs in `w.toWord`. -/
-theorem mem_map_fst_toWord_of_expSum_ne_zero {a : α} {w : FreeGroup α} (h : expSum a w ≠ 0) :
+theorem mem_map_fst_toWord_of_expSum_ne_zero {a : α} {w : FreeGroup α}
+    (h : Multiplicative.toAdd (expSum w) a ≠ 0) :
     a ∈ w.toWord.map Prod.fst := by
   by_contra hnot
   apply h
@@ -76,22 +82,25 @@ theorem mem_map_fst_toWord_of_expSum_ne_zero {a : α} {w : FreeGroup α} (h : ex
 
 /-- For any generator `a ≠ y`, `magnusSubst' x y m β` preserves `expSum a`. -/
 theorem expSum_magnusSubst'_of_ne {x y a : α} (hay : a ≠ y) (m : ℕ) (β : ℤ) (w : FreeGroup α) :
-    expSum a (magnusSubst' x y m β w) = expSum a w := by
+    Multiplicative.toAdd (expSum (magnusSubst' x y m β w)) a =
+      Multiplicative.toAdd (expSum w) a := by
   induction w using FreeGroup.induction_on with
   | one => simp
   | of c =>
     by_cases hcx : c = x
     · subst hcx
-      simp [magnusSubst'_of_x, expSum_mul, expSum_zpow, hay.symm]
+      simp [magnusSubst'_of_x, expSum_of, hay.symm]
     · by_cases hcy : c = y
       · subst hcy
         have hxy : x ≠ c := fun h ↦ hcx h.symm
-        rw [magnusSubst'_of_y hxy, expSum_pow, expSum_of_ne hay.symm, mul_zero]
+        simp [magnusSubst'_of_y hxy, expSum_of, hay.symm]
       · rw [magnusSubst'_of_other hcx hcy]
   | inv_of c ih =>
-    rw [_root_.map_inv, expSum_inv, expSum_inv, ih]
+    rw [_root_.map_inv, expSum.map_inv, expSum.map_inv, toAdd_inv, toAdd_inv, Pi.neg_apply,
+      Pi.neg_apply, ih]
   | mul u v ihu ihv =>
-    rw [_root_.map_mul, expSum_mul, expSum_mul, ihu, ihv]
+    rw [_root_.map_mul, expSum.map_mul, expSum.map_mul, toAdd_mul, toAdd_mul, Pi.add_apply,
+      Pi.add_apply, ihu, ihv]
 
 /-- For `m ≥ 1`, the power-substitution endomorphism `powerSubst y m` (`y ↦ y^m`) is injective on
 `FreeGroup α`. -/
@@ -160,29 +169,32 @@ theorem flipGenEquiv_involutive (x : α) (w : FreeGroup α) :
 
 @[simp]
 theorem expSum_flipGenEquiv_eq (x : α) (w : FreeGroup α) :
-    expSum x (flipGenEquiv x w) = -expSum x w := by
+    Multiplicative.toAdd (expSum (flipGenEquiv x w)) x = -Multiplicative.toAdd (expSum w) x := by
   induction w using FreeGroup.induction_on with
   | one => simp
   | of a =>
     by_cases h : a = x
-    · subst h; simp
-    · simp [h]
+    · subst h; simp [expSum_of]
+    · simp [h, expSum_of]
   | inv_of a ih => simp [ih]
   | mul u v ihu ihv =>
-    rw [_root_.map_mul, expSum_mul, expSum_mul, ihu, ihv]
+    rw [_root_.map_mul, expSum.map_mul, expSum.map_mul, toAdd_mul, toAdd_mul, Pi.add_apply,
+      Pi.add_apply, ihu, ihv]
     ring
 
 @[simp]
 theorem expSum_flipGenEquiv_ne {x a : α} (h : a ≠ x) (w : FreeGroup α) :
-    expSum a (flipGenEquiv x w) = expSum a w := by
+    Multiplicative.toAdd (expSum (flipGenEquiv x w)) a = Multiplicative.toAdd (expSum w) a := by
   induction w using FreeGroup.induction_on with
   | one => simp
   | of c =>
     by_cases hcx : c = x
-    · subst hcx; simp [h.symm]
+    · subst hcx; simp [h.symm, expSum_of]
     · simp [hcx]
   | inv_of c ih => simp [ih]
-  | mul u v ihu ihv => simp [ihu, ihv]
+  | mul u v ihu ihv =>
+    rw [_root_.map_mul, expSum.map_mul, expSum.map_mul, toAdd_mul, toAdd_mul, Pi.add_apply,
+      Pi.add_apply, ihu, ihv]
 
 theorem isReduced_map_flipGenLetter (x : α) {L : List (α × Bool)} (hred : FreeGroup.IsReduced L) :
     FreeGroup.IsReduced (L.map (flipGenLetter x)) := by
@@ -319,8 +331,8 @@ When `x ≠ y`, `1 ≤ m'`, `(m' : ℤ) = expSum x w`, and `β = expSum y w`, ad
 `PresentedGroup {(magnusSubst' x y m' β w) ^ m}`. -/
 theorem magnusSubst'_presentedGroup_injective {k : ℕ} {x y : Fin k} (hxy : x ≠ y)
     {w : FreeGroup (Fin k)} (m : ℕ) {m' : ℕ} (hm' : 1 ≤ m')
-    (hx_sum : (m' : ℤ) = FreeGroup.expSum x w) :
-    let β := FreeGroup.expSum y w
+    (hx_sum : (m' : ℤ) = Multiplicative.toAdd (FreeGroup.expSum w) x) :
+    let β := Multiplicative.toAdd (FreeGroup.expSum w) y
     let w_sub := FreeGroup.magnusSubst' x y m' β w
     Function.Injective
       (PresentedGroup.map (FreeGroup.magnusSubst' x y m' β)
@@ -342,23 +354,27 @@ theorem magnusSubst'_presentedGroup_injective {k : ℕ} {x y : Fin k} (hxy : x �
     else 1
   have hfθ_eval : ∀ u : FreeGroup (Fin k),
       FreeGroup.lift fθ u =
-        Multiplicative.ofAdd (-β * FreeGroup.expSum x u + (m' : ℤ) * FreeGroup.expSum y u) := by
+        Multiplicative.ofAdd
+          (-β * Multiplicative.toAdd (FreeGroup.expSum u) x +
+            (m' : ℤ) * Multiplicative.toAdd (FreeGroup.expSum u) y) := by
     intro u
     induction u using FreeGroup.induction_on with
     | one => simp
     | of a =>
       by_cases hax : a = x
       · subst hax
-        simp [fθ, hxy]
+        simp [fθ, hxy, FreeGroup.expSum_of]
       · by_cases hay : a = y
         · subst hay
-          simp [fθ, hax]
-        · simp [fθ, hax, hay]
+          simp [fθ, hax, FreeGroup.expSum_of]
+        · simp [fθ, hax, hay, FreeGroup.expSum_of]
     | inv_of a ih =>
-      rw [map_inv, ih, FreeGroup.expSum_inv, FreeGroup.expSum_inv, ← ofAdd_neg]
+      rw [map_inv, ih, FreeGroup.expSum.map_inv, toAdd_inv, Pi.neg_apply, Pi.neg_apply,
+        ← ofAdd_neg]
       congr 1; ring
     | mul u₁ u₂ ih₁ ih₂ =>
-      rw [map_mul, ih₁, ih₂, ← ofAdd_add, FreeGroup.expSum_mul, FreeGroup.expSum_mul]
+      rw [map_mul, ih₁, ih₂, ← ofAdd_add, FreeGroup.expSum.map_mul, toAdd_mul, Pi.add_apply,
+        Pi.add_apply]
       congr 1; ring
   have hfθ_rel : ∀ r ∈ ({w ^ m} : Set (FreeGroup (Fin k))), FreeGroup.lift fθ r = 1 := by
     rintro _ rfl
@@ -514,16 +530,16 @@ nonzero exponent sums in `w`: establishes `(T)`, `(C)`, and `(F)` for every `a �
 private theorem magnusCase2_ordered {L : ℕ}
     (ih : ∀ L' < L, ∀ (k : ℕ) (w : FreeGroup (Fin k)) (m : ℕ),
       FreeGroup.IsCyclicallyReduced w.toWord → w.toWord.length = L' →
-      w ≠ 1 → ¬ Group.IsProperPower w → 1 ≤ m → MagnusIndProp k w m)
+      w ≠ 1 → ¬ TauCeti.IsProperPower w → 1 ≤ m → MagnusIndProp k w m)
     {k : ℕ} {w : FreeGroup (Fin k)} {m : ℕ}
     (hcr : FreeGroup.IsCyclicallyReduced w.toWord) (hlen : w.toWord.length = L)
-    (hnp : ¬ Group.IsProperPower w) (hm : 1 ≤ m)
+    (hnp : ¬ TauCeti.IsProperPower w) (hm : 1 ≤ m)
     {x y : Fin k} (hxy : x ≠ y)
     (hx_mem : x ∈ w.toWord.map Prod.fst) (hy_mem : y ∈ w.toWord.map Prod.fst)
-    (hx_sum0 : FreeGroup.expSum x w ≠ 0) :
-    (∀ a : Fin k, a ≠ y → FreeGroup.expSum a w ≠ 0 →
+    (hx_sum0 : Multiplicative.toAdd (FreeGroup.expSum w) x ≠ 0) :
+    (∀ a : Fin k, a ≠ y → Multiplicative.toAdd (FreeGroup.expSum w) a ≠ 0 →
       Function.Injective (FreeGroup.lift fun i : {i : Fin k // i ≠ a} ↦
-        (PresentedGroup.of i.1 : PresentedGroup ({w ^ m} : Set (FreeGroup (Fin k)))))) ∧
+        (PresentedGroup.of i.val : PresentedGroup ({w ^ m} : Set (FreeGroup (Fin k)))))) ∧
     (m = 1 → ∀ g : PresentedGroup ({w ^ m} : Set (FreeGroup (Fin k))),
       IsOfFinOrder g → g = 1) ∧
     (∀ g : PresentedGroup ({w ^ m} : Set (FreeGroup (Fin k))),
@@ -531,21 +547,22 @@ private theorem magnusCase2_ordered {L : ℕ}
   -- First prove the positive-exponent-sum subcase `0 < expSum x w`:
   have hpos_case : ∀ (w₀ : FreeGroup (Fin k)),
       FreeGroup.IsCyclicallyReduced w₀.toWord → w₀.toWord.length = L →
-      ¬ Group.IsProperPower w₀ →
+      ¬ TauCeti.IsProperPower w₀ →
       x ∈ w₀.toWord.map Prod.fst → y ∈ w₀.toWord.map Prod.fst →
-      0 < FreeGroup.expSum x w₀ →
-      (∀ a : Fin k, a ≠ y → FreeGroup.expSum a w₀ ≠ 0 →
+      0 < Multiplicative.toAdd (FreeGroup.expSum w₀) x →
+      (∀ a : Fin k, a ≠ y → Multiplicative.toAdd (FreeGroup.expSum w₀) a ≠ 0 →
         Function.Injective (FreeGroup.lift fun i : {i : Fin k // i ≠ a} ↦
-          (PresentedGroup.of i.1 : PresentedGroup ({w₀ ^ m} : Set (FreeGroup (Fin k)))))) ∧
+          (PresentedGroup.of i.val : PresentedGroup ({w₀ ^ m} : Set (FreeGroup (Fin k)))))) ∧
       (m = 1 → ∀ g : PresentedGroup ({w₀ ^ m} : Set (FreeGroup (Fin k))),
         IsOfFinOrder g → g = 1) ∧
       (∀ g : PresentedGroup ({w₀ ^ m} : Set (FreeGroup (Fin k))),
         g ≠ 1 → IsOfFinOrder g → IsCyclic (Subgroup.centralizer ({g} : Set _))) := by
     intro w₀ hcr₀ hlen₀ hnp₀ hx₀ hy₀ hpos
-    let m' : ℕ := (FreeGroup.expSum x w₀).natAbs
+    let m' : ℕ := (Multiplicative.toAdd (FreeGroup.expSum w₀) x).natAbs
     have hm' : 1 ≤ m' := by omega
-    have hm'_cast : (m' : ℤ) = FreeGroup.expSum x w₀ := Int.natAbs_of_nonneg (le_of_lt hpos)
-    let β : ℤ := FreeGroup.expSum y w₀
+    have hm'_cast : (m' : ℤ) = Multiplicative.toAdd (FreeGroup.expSum w₀) x :=
+      Int.natAbs_of_nonneg (le_of_lt hpos)
+    let β : ℤ := Multiplicative.toAdd (FreeGroup.expSum w₀) y
     let w_sub : FreeGroup (Fin k) := FreeGroup.magnusSubst' x y m' β w₀
     let w' : FreeGroup (Fin k) := FreeGroup.mk (FreeGroup.reduceCyclically w_sub.toWord)
     have hcr' : FreeGroup.IsCyclicallyReduced w'.toWord := by
@@ -560,24 +577,26 @@ private theorem magnusCase2_ordered {L : ℕ}
     have hconj_sub : IsConj w_sub w' := by
       conv_lhs => rw [← FreeGroup.mk_toWord (x := w_sub)]
       exact FreeGroup.isConj_mk_reduceCyclically w_sub.toWord
-    have hnp_sub : ¬ Group.IsProperPower w_sub := by
+    have hnp_sub : ¬ TauCeti.IsProperPower w_sub := by
       refine FreeGroup.not_isProperPower_magnusSubst' hxy hm' β hnp₀ ?_
       rw [FreeGroup.reduceCyclically_eq_self hcr₀]
       exact ⟨x, hx₀, hxy⟩
-    have hnp' : ¬ Group.IsProperPower w' := by
+    have hnp' : ¬ TauCeti.IsProperPower w' := by
       intro hpp
       obtain ⟨c, hc⟩ := isConj_iff.mp hconj_sub.symm
       apply hnp_sub
       rw [← hc]
-      exact (Group.isProperPower_conj_iff c w').mpr hpp
-    have hne' : w' ≠ 1 := Group.ne_one_of_not_isProperPower hnp'
+      exact (TauCeti.isProperPower_conj_iff c w').mpr hpp
+    have hne' : w' ≠ 1 := TauCeti.ne_one_of_not_isProperPower hnp'
     have hnonY_lt : FreeGroup.nonYCount y w'.toWord < L := by
       rw [htw', ← hlen₀]
       exact FreeGroup.nonYCount_reduceCyclically_magnusSubst'_lt hxy m' β hy₀
-    have hexp_y' : FreeGroup.expSum y w' = 0 := by
+    have hexp_y' : Multiplicative.toAdd (FreeGroup.expSum w') y = 0 := by
       rw [← FreeGroup.expSum_eq_of_isConj y hconj_sub]
       exact FreeGroup.expSum_magnusSubst'_eq_zero hxy hm'_cast
-    have hexp_ne_y : ∀ a : Fin k, a ≠ y → FreeGroup.expSum a w' = FreeGroup.expSum a w₀ := by
+    have hexp_ne_y : ∀ a : Fin k, a ≠ y →
+        Multiplicative.toAdd (FreeGroup.expSum w') a =
+          Multiplicative.toAdd (FreeGroup.expSum w₀) a := by
       intro a hay
       rw [← FreeGroup.expSum_eq_of_isConj a hconj_sub]
       exact FreeGroup.expSum_magnusSubst'_of_ne hay m' β w₀
@@ -639,13 +658,13 @@ private theorem magnusCase2_ordered {L : ℕ}
         let φSub := FreeGroup.powerSubst ySub m'
         have hφSub_inj : Function.Injective φSub := FreeGroup.powerSubst_injective ySub hm'
         have hcomp : ιG.comp (FreeGroup.lift fun i : {i : Fin k // i ≠ a} ↦
-            (PresentedGroup.of i.1 : PresentedGroup ({w₀ ^ m} : Set _))) =
+            (PresentedGroup.of i.val : PresentedGroup ({w₀ ^ m} : Set _))) =
             (FreeGroup.lift fun i : {i : Fin k // i ≠ a} ↦
-              (PresentedGroup.of i.1 : PresentedGroup ({w' ^ m} : Set _))).comp φSub := by
+              (PresentedGroup.of i.val : PresentedGroup ({w' ^ m} : Set _))).comp φSub := by
           apply FreeGroup.ext_hom
           intro i
           simp only [MonoidHom.comp_apply, FreeGroup.lift_apply_of]
-          change ιG (PresentedGroup.mk _ (FreeGroup.of i.1)) = _
+          change ιG (PresentedGroup.mk _ (FreeGroup.of i.val)) = _
           rw [hιG_mk]
           by_cases hiy : i = ySub
           · subst hiy
@@ -653,14 +672,14 @@ private theorem magnusCase2_ordered {L : ℕ}
               FreeGroup.powerSubst_of_eq ySub m', map_pow, FreeGroup.lift_apply_of,
               FreeGroup.magnusSubst'_of_y hxy, map_pow]
             rfl
-          · have hiy_val : i.1 ≠ y := fun h ↦ hiy (Subtype.ext h)
+          · have hiy_val : i.val ≠ y := fun h ↦ hiy (Subtype.ext h)
             rw [show φSub (FreeGroup.of i) = FreeGroup.of i from
               FreeGroup.powerSubst_of_ne hiy m', FreeGroup.lift_apply_of,
-              FreeGroup.magnusSubst'_of_other i.2 hiy_val]
+              FreeGroup.magnusSubst'_of_other i.property hiy_val]
             rfl
         have hinj_comp : Function.Injective
             (ιG ∘ FreeGroup.lift fun i : {i : Fin k // i ≠ a} ↦
-              (PresentedGroup.of i.1 : PresentedGroup ({w₀ ^ m} : Set _))) := by
+              (PresentedGroup.of i.val : PresentedGroup ({w₀ ^ m} : Set _))) := by
           change Function.Injective (ιG.comp _)
           rw [hcomp]
           exact hF'_a.comp hφSub_inj
@@ -673,18 +692,18 @@ private theorem magnusCase2_ordered {L : ℕ}
         have hφSub_inj : Function.Injective φSub :=
           FreeGroup.magnusSubst'_injective hxySub hm' β
         have hcomp : ιG.comp (FreeGroup.lift fun i : {i : Fin k // i ≠ a} ↦
-            (PresentedGroup.of i.1 : PresentedGroup ({w₀ ^ m} : Set _))) =
+            (PresentedGroup.of i.val : PresentedGroup ({w₀ ^ m} : Set _))) =
             (FreeGroup.lift fun i : {i : Fin k // i ≠ a} ↦
-              (PresentedGroup.of i.1 : PresentedGroup ({w' ^ m} : Set _))).comp φSub := by
+              (PresentedGroup.of i.val : PresentedGroup ({w' ^ m} : Set _))).comp φSub := by
           apply FreeGroup.ext_hom
           intro i
           simp only [MonoidHom.comp_apply, FreeGroup.lift_apply_of]
-          change ιG (PresentedGroup.mk _ (FreeGroup.of i.1)) = _
+          change ιG (PresentedGroup.mk _ (FreeGroup.of i.val)) = _
           rw [hιG_mk]
           by_cases hix : i = xSub
           · subst hix
             change PresentedGroup.mk _ (FreeGroup.magnusSubst' x y m' β (FreeGroup.of x)) =
-              FreeGroup.lift (fun i : {i : Fin k // i ≠ a} ↦ PresentedGroup.of i.1)
+              FreeGroup.lift (fun i : {i : Fin k // i ≠ a} ↦ PresentedGroup.of i.val)
                 (FreeGroup.magnusSubst' xSub ySub m' β (FreeGroup.of xSub))
             rw [FreeGroup.magnusSubst'_of_x, FreeGroup.magnusSubst'_of_x, map_mul, map_mul,
               map_zpow, map_zpow, FreeGroup.lift_apply_of, FreeGroup.lift_apply_of]
@@ -692,22 +711,22 @@ private theorem magnusCase2_ordered {L : ℕ}
           · by_cases hiy : i = ySub
             · subst hiy
               change PresentedGroup.mk _ (FreeGroup.magnusSubst' x y m' β (FreeGroup.of y)) =
-                FreeGroup.lift (fun i : {i : Fin k // i ≠ a} ↦ PresentedGroup.of i.1)
+                FreeGroup.lift (fun i : {i : Fin k // i ≠ a} ↦ PresentedGroup.of i.val)
                   (FreeGroup.magnusSubst' xSub ySub m' β (FreeGroup.of ySub))
               rw [FreeGroup.magnusSubst'_of_y hxySub, FreeGroup.magnusSubst'_of_y hxy,
                 map_pow, map_pow, FreeGroup.lift_apply_of]
               rfl
-            · have hix_val : i.1 ≠ x := fun h ↦ hix (Subtype.ext h)
-              have hiy_val : i.1 ≠ y := fun h ↦ hiy (Subtype.ext h)
-              change PresentedGroup.mk _ (FreeGroup.magnusSubst' x y m' β (FreeGroup.of i.1)) =
-                FreeGroup.lift (fun i : {i : Fin k // i ≠ a} ↦ PresentedGroup.of i.1)
+            · have hix_val : i.val ≠ x := fun h ↦ hix (Subtype.ext h)
+              have hiy_val : i.val ≠ y := fun h ↦ hiy (Subtype.ext h)
+              change PresentedGroup.mk _ (FreeGroup.magnusSubst' x y m' β (FreeGroup.of i.val)) =
+                FreeGroup.lift (fun i : {i : Fin k // i ≠ a} ↦ PresentedGroup.of i.val)
                   (FreeGroup.magnusSubst' xSub ySub m' β (FreeGroup.of i))
               rw [FreeGroup.magnusSubst'_of_other hix hiy, FreeGroup.lift_apply_of,
                 FreeGroup.magnusSubst'_of_other hix_val hiy_val]
               rfl
         have hinj_comp : Function.Injective
             (ιG ∘ FreeGroup.lift fun i : {i : Fin k // i ≠ a} ↦
-              (PresentedGroup.of i.1 : PresentedGroup ({w₀ ^ m} : Set _))) := by
+              (PresentedGroup.of i.val : PresentedGroup ({w₀ ^ m} : Set _))) := by
           change Function.Injective (ιG.comp _)
           rw [hcomp]
           exact hF'_a.comp hφSub_inj
@@ -729,7 +748,7 @@ private theorem magnusCase2_ordered {L : ℕ}
         Subtype.ext (hιG_inj (congrArg Subtype.val h))
       exact isCyclic_of_injective resC hresC_inj
   -- Now handle arbitrary `expSum x w ≠ 0` by flipping `x ↦ x⁻¹` if `expSum x w < 0`:
-  rcases lt_trichotomy 0 (FreeGroup.expSum x w) with hpos | hzero | hneg
+  rcases lt_trichotomy 0 (Multiplicative.toAdd (FreeGroup.expSum w) x) with hpos | hzero | hneg
   · exact hpos_case w hcr hlen hnp hx_mem hy_mem hpos
   · exact (hx_sum0 hzero.symm).elim
   · let w₁ := FreeGroup.flipGenEquiv x w
@@ -737,20 +756,20 @@ private theorem magnusCase2_ordered {L : ℕ}
       FreeGroup.isCyclicallyReduced_flipGenEquiv x hcr
     have hlen₁ : w₁.toWord.length = L := by
       rw [FreeGroup.length_toWord_flipGenEquiv, hlen]
-    have hnp₁ : ¬ Group.IsProperPower w₁ := fun hpp ↦ hnp <| by
+    have hnp₁ : ¬ TauCeti.IsProperPower w₁ := fun hpp ↦ hnp <| by
       rw [← FreeGroup.flipGenEquiv_involutive x w]
       exact hpp.map (FreeGroup.flipGenEquiv x).toMonoidHom
     have hx₁ : x ∈ w₁.toWord.map Prod.fst :=
       (FreeGroup.mem_map_fst_toWord_flipGenEquiv_iff x x w).mpr hx_mem
     have hy₁ : y ∈ w₁.toWord.map Prod.fst :=
       (FreeGroup.mem_map_fst_toWord_flipGenEquiv_iff x y w).mpr hy_mem
-    have hpos₁ : 0 < FreeGroup.expSum x w₁ := by
+    have hpos₁ : 0 < Multiplicative.toAdd (FreeGroup.expSum w₁) x := by
       rw [FreeGroup.expSum_flipGenEquiv_eq]; omega
     obtain ⟨hF₁, hT₁, hC₁⟩ := hpos_case w₁ hcr₁ hlen₁ hnp₁ hx₁ hy₁ hpos₁
     let ψ := equivOfFlipGen x w m
     refine ⟨?_, ?_, ?_⟩
     · intro a hay ha_sum
-      have ha_sum₁ : FreeGroup.expSum a w₁ ≠ 0 := by
+      have ha_sum₁ : Multiplicative.toAdd (FreeGroup.expSum w₁) a ≠ 0 := by
         by_cases hax : a = x
         · subst hax; rw [FreeGroup.expSum_flipGenEquiv_eq]; omega
         · rw [FreeGroup.expSum_flipGenEquiv_ne hax]; exact ha_sum
@@ -758,24 +777,24 @@ private theorem magnusCase2_ordered {L : ℕ}
       by_cases hax : a = x
       · subst hax
         have hcomp : ψ.toMonoidHom.comp (FreeGroup.lift fun i : {i : Fin k // i ≠ a} ↦
-            (PresentedGroup.of i.1 : PresentedGroup ({w ^ m} : Set _))) =
+            (PresentedGroup.of i.val : PresentedGroup ({w ^ m} : Set _))) =
             FreeGroup.lift fun i : {i : Fin k // i ≠ a} ↦
-              (PresentedGroup.of i.1 : PresentedGroup ({w₁ ^ m} : Set _)) := by
+              (PresentedGroup.of i.val : PresentedGroup ({w₁ ^ m} : Set _)) := by
           apply FreeGroup.ext_hom
           intro i
-          simp [ψ, equivOfFlipGen_of_ne i.2]
+          simp [ψ, equivOfFlipGen_of_ne i.property]
         have hinj : Function.Injective
             (ψ ∘ FreeGroup.lift fun i : {i : Fin k // i ≠ a} ↦
-              (PresentedGroup.of i.1 : PresentedGroup ({w ^ m} : Set _))) := by
+              (PresentedGroup.of i.val : PresentedGroup ({w ^ m} : Set _))) := by
           change Function.Injective (ψ.toMonoidHom.comp _)
           rw [hcomp]; exact hF₁_a
         exact Function.Injective.of_comp hinj
       · let xSub : {i : Fin k // i ≠ a} := ⟨x, Ne.symm hax⟩
         let flipSub := FreeGroup.flipGenEquiv xSub
         have hcomp : ψ.toMonoidHom.comp (FreeGroup.lift fun i : {i : Fin k // i ≠ a} ↦
-            (PresentedGroup.of i.1 : PresentedGroup ({w ^ m} : Set _))) =
+            (PresentedGroup.of i.val : PresentedGroup ({w ^ m} : Set _))) =
             (FreeGroup.lift fun i : {i : Fin k // i ≠ a} ↦
-              (PresentedGroup.of i.1 : PresentedGroup ({w₁ ^ m} : Set _))).comp
+              (PresentedGroup.of i.val : PresentedGroup ({w₁ ^ m} : Set _))).comp
               flipSub.toMonoidHom := by
           apply FreeGroup.ext_hom
           intro i
@@ -785,11 +804,11 @@ private theorem magnusCase2_ordered {L : ℕ}
             simp only [flipSub, FreeGroup.flipGenEquiv_apply_of_eq, map_inv,
               FreeGroup.lift_apply_of]
             exact equivOfFlipGen_of_eq x w m
-          · have hix_val : i.1 ≠ x := fun h ↦ hix (Subtype.ext h)
+          · have hix_val : i.val ≠ x := fun h ↦ hix (Subtype.ext h)
             simp [ψ, flipSub, hix, equivOfFlipGen_of_ne hix_val]
         have hinj : Function.Injective
             (ψ ∘ FreeGroup.lift fun i : {i : Fin k // i ≠ a} ↦
-              (PresentedGroup.of i.1 : PresentedGroup ({w ^ m} : Set _))) := by
+              (PresentedGroup.of i.val : PresentedGroup ({w ^ m} : Set _))) := by
           change Function.Injective (ψ.toMonoidHom.comp _)
           rw [hcomp]
           exact hF₁_a.comp flipSub.injective
@@ -806,12 +825,12 @@ power, every generator of `Fin k` occurs in `w`, and every generator has nonzero
 theorem magnusIndProp_nonzero_expSum {L : ℕ}
     (ih : ∀ L' < L, ∀ (k : ℕ) (w : FreeGroup (Fin k)) (m : ℕ),
       FreeGroup.IsCyclicallyReduced w.toWord → w.toWord.length = L' →
-      w ≠ 1 → ¬ Group.IsProperPower w → 1 ≤ m → MagnusIndProp k w m)
+      w ≠ 1 → ¬ TauCeti.IsProperPower w → 1 ≤ m → MagnusIndProp k w m)
     {k : ℕ} {w : FreeGroup (Fin k)} {m : ℕ}
     (hall : ∀ i : Fin k, i ∈ w.toWord.map Prod.fst)
     (hcr : FreeGroup.IsCyclicallyReduced w.toWord) (hlen : w.toWord.length = L)
-    (hL2 : 2 ≤ L) (hnp : ¬ Group.IsProperPower w) (hm : 1 ≤ m)
-    (hnz : ∀ t : Fin k, FreeGroup.expSum t w ≠ 0) :
+    (hL2 : 2 ≤ L) (hnp : ¬ TauCeti.IsProperPower w) (hm : 1 ≤ m)
+    (hnz : ∀ t : Fin k, Multiplicative.toAdd (FreeGroup.expSum w) t ≠ 0) :
     MagnusIndProp k w m := by
   have hk_pos : 0 < k := by
     cases htw : w.toWord with

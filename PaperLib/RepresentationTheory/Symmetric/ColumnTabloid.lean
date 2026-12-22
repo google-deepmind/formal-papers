@@ -56,6 +56,11 @@ quotient representations.
   `SymmetricGroup.garnirMaxColSubmodule_eq_span_columnStrict`,
   `SymmetricGroup.garnirMaxSubmodule_eq_span_columnStrict`, `SymmetricGroup.garnirQuotientModule`,
   `SymmetricGroup.garnirMinQuotientModule`, `SymmetricGroup.garnirMaxQuotientModule`.
+
+## References
+
+* Tamar Friedmann, Phil Hanlon, Michelle L. Wachs, *A New Presentation for Specht Modules with
+  Distinct Parts*, arXiv:2307.00587 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,7 +120,7 @@ private theorem colLabels_relabel_of_mem_colSubgroup {t : YoungTableau μ}
   ext k; rw [mem_colLabels, mem_colLabels, colIndex_relabel, mem_colSubgroup.mp (inv_mem hβ) k]
 
 private theorem fst_lt_colLen_snd (c : ↥μ.cells) : (c : ℕ × ℕ).1 < μ.colLen (c : ℕ × ℕ).2 :=
-  YoungDiagram.mem_iff_lt_colLen.mp ((YoungDiagram.mem_cells _).mp c.2)
+  YoungDiagram.mem_iff_lt_colLen.mp ((YoungDiagram.mem_cells _).mp c.property)
 
 private theorem orderIsoOfFin_symm_val_congr {α : Type*} [LinearOrder α] {s₁ s₂ : Finset α}
     {k₁ k₂ : ℕ} (h₁ : s₁.card = k₁) (h₂ : s₂.card = k₂) (hs : s₁ = s₂) {x : α}
@@ -135,7 +140,7 @@ private def sortColFun (t : YoungTableau μ) (c : ↥μ.cells) : Fin μ.card :=
 private def sortColInv (t : YoungTableau μ) (k : Fin μ.card) : ↥μ.cells :=
   let j := colIndex t k
   let r := ((colLabels t j).orderIsoOfFin (card_colLabels t j)).symm ⟨k, mem_colLabels.mpr rfl⟩
-  ⟨(r.1, j), (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_iff_lt_colLen.mpr r.2)⟩
+  ⟨(r.val, j), (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_iff_lt_colLen.mpr r.isLt)⟩
 
 private theorem colIndex_sortColFun (t : YoungTableau μ) (c : ↥μ.cells) :
     colIndex t (sortColFun t c) = (c : ℕ × ℕ).2 :=
@@ -161,8 +166,8 @@ private theorem sortColFun_sortColInv (t : YoungTableau μ) (k : Fin μ.card) :
     sortColFun t (sortColInv t k) = k := by
   set j := colIndex t k
   set r := ((colLabels t j).orderIsoOfFin (card_colLabels t j)).symm ⟨k, mem_colLabels.mpr rfl⟩
-  change (colLabels t j).orderEmbOfFin (card_colLabels t j) ⟨r.1, _⟩ = k
-  rw [show (⟨r.1, fst_lt_colLen_snd (sortColInv t k)⟩ : Fin (μ.colLen j)) = r from Fin.ext rfl,
+  change (colLabels t j).orderEmbOfFin (card_colLabels t j) ⟨r.val, _⟩ = k
+  rw [show (⟨r.val, fst_lt_colLen_snd (sortColInv t k)⟩ : Fin (μ.colLen j)) = r from Fin.ext rfl,
     ← Finset.coe_orderIsoOfFin_apply]
   exact congrArg Subtype.val (OrderIso.apply_symm_apply
     ((colLabels t j).orderIsoOfFin (card_colLabels t j)) ⟨k, mem_colLabels.mpr rfl⟩)
@@ -176,7 +181,8 @@ def sortCol (t : YoungTableau μ) : YoungTableau μ :=
 theorem sortCol_apply (t : YoungTableau μ) (c : ↥μ.cells) :
     sortCol t c = (Finset.univ.filter fun k ↦ colIndex t k = (c : ℕ × ℕ).2).orderEmbOfFin
       (card_filter_colIndex_eq t (c : ℕ × ℕ).2)
-      ⟨(c : ℕ × ℕ).1, YoungDiagram.mem_iff_lt_colLen.mp ((YoungDiagram.mem_cells _).mp c.2)⟩ := by
+      ⟨(c : ℕ × ℕ).1,
+        YoungDiagram.mem_iff_lt_colLen.mp ((YoungDiagram.mem_cells _).mp c.property)⟩ := by
   rfl
 
 /-- Sorting every column of `t` produces a column-strict tableau. -/
@@ -208,7 +214,7 @@ theorem sortCol_of_isColumnStrict {t : YoungTableau μ} (ht : t.IsColumnStrict) 
     sortCol t = t := Equiv.ext fun c ↦ by
   set j := (c : ℕ × ℕ).2
   let f : Fin (μ.colLen j) → Fin μ.card := fun r ↦
-    t ⟨(r.1, j), (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_iff_lt_colLen.mpr r.2)⟩
+    t ⟨(r.val, j), (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_iff_lt_colLen.mpr r.isLt)⟩
   have hfs : ∀ r, f r ∈ Finset.univ.filter fun k ↦ colIndex t k = j := fun r ↦ by simp [f]
   have hmono : StrictMono f := fun r₁ r₂ hlt ↦ ht _ _ rfl hlt
   rw [sortCol_apply]
@@ -266,31 +272,31 @@ private theorem colSubgroup_swap_induction (t : YoungTableau μ)
     {β : Equiv.Perm (Fin μ.card)} (hβ : β ∈ colSubgroup t) : P β := by
   classical
   suffices ∀ n : ℕ, ∀ σ : Equiv.Perm (Fin μ.card),
-      σ ∈ colSubgroup t → σ.support.card = n → P σ from this β.support.card β hβ rfl
+      σ ∈ colSubgroup t → σ.supportFinset.card = n → P σ from this β.supportFinset.card β hβ rfl
   intro n
   induction n using Nat.strong_induction_on with
   | ind n ih =>
     intro σ hσ hcard
     rcases Nat.eq_zero_or_pos n with rfl | hpos
-    · rwa [Equiv.Perm.support_eq_empty_iff.mp (Finset.card_eq_zero.mp hcard)]
+    · rwa [Equiv.Perm.supportFinset_eq_empty_iff.mp (Finset.card_eq_zero.mp hcard)]
     · obtain ⟨x, hx⟩ := Finset.card_pos.mp (hcard.symm ▸ hpos)
-      have hxne : σ x ≠ x := Equiv.Perm.mem_support.mp hx
+      have hxne : σ x ≠ x := Equiv.Perm.mem_supportFinset_iff.mp hx
       have hcol : colIndex t x = colIndex t (σ x) := (mem_colSubgroup.mp hσ x).symm
       set τ := Equiv.swap x (σ x)
       set σ' := τ * σ
       have hσ' : σ' ∈ colSubgroup t := mul_mem (swap_mem_colSubgroup hcol) hσ
-      have hsub : σ'.support ⊆ σ.support.erase x := fun z hz ↦ by
-        rw [Finset.mem_erase, Equiv.Perm.mem_support]
-        have hz' : τ (σ z) ≠ z := Equiv.Perm.mem_support.mp hz
+      have hsub : σ'.supportFinset ⊆ σ.supportFinset.erase x := fun z hz ↦ by
+        rw [Finset.mem_erase, Equiv.Perm.mem_supportFinset_iff]
+        have hz' : τ (σ z) ≠ z := Equiv.Perm.mem_supportFinset_iff.mp hz
         refine ⟨by rintro rfl; exact hz' (by simp [τ]), fun hfix ↦ hz' ?_⟩
         rw [hfix]
         have hzx : z ≠ x := fun h ↦ hxne (h ▸ hfix)
         exact Equiv.swap_apply_of_ne_of_ne hzx (fun h ↦ hzx (σ.injective (hfix.trans h)))
-      have hlt : σ'.support.card < n :=
+      have hlt : σ'.supportFinset.card < n :=
         hcard ▸ (Finset.card_le_card hsub).trans_lt (Finset.card_erase_lt_of_mem hx)
       have hmul : τ * σ' = σ := by simp [σ', τ, ← mul_assoc]
       rw [← hmul]
-      exact hswap hσ' hxne.symm hcol (ih σ'.support.card hlt σ' hσ' rfl)
+      exact hswap hσ' hxne.symm hcol (ih σ'.supportFinset.card hlt σ' hσ' rfl)
 
 end TauCeti.YoungTableau
 
@@ -524,14 +530,14 @@ noncomputable def columnTabloidBasisEquiv (μ : YoungDiagram) :
     columnTabloidSpace R μ ≃ₗ[R] ({t : YoungTableau μ // t.IsColumnStrict} →₀ R) :=
   LinearEquiv.ofLinearMap (columnTabloidCoord R μ)
     (Finsupp.linearCombination R fun s : {t : YoungTableau μ // t.IsColumnStrict} ↦
-      columnTabloid R s.1)
+      columnTabloid R s.val)
     (Finsupp.lhom_ext' fun s ↦ LinearMap.ext fun r ↦ by
       simp only [LinearMap.comp_apply, LinearMap.id_apply, Finsupp.lsingle_apply,
         Finsupp.linearCombination_single, map_smul, columnTabloidCoord_apply_columnTabloid]
-      have hsort : (⟨YoungTableau.sortCol s.1, YoungTableau.sortCol_isColumnStrict s.1⟩ :
+      have hsort : (⟨YoungTableau.sortCol s.val, YoungTableau.sortCol_isColumnStrict s.val⟩ :
           {t : YoungTableau μ // t.IsColumnStrict}) = s :=
-        Subtype.ext (YoungTableau.sortCol_of_isColumnStrict s.2)
-      rw [hsort, YoungTableau.colSortPerm_of_isColumnStrict s.2, map_one, Units.val_one,
+        Subtype.ext (YoungTableau.sortCol_of_isColumnStrict s.property)
+      rw [hsort, YoungTableau.colSortPerm_of_isColumnStrict s.property, map_one, Units.val_one,
         Int.cast_one, one_smul, Finsupp.smul_single, smul_eq_mul, mul_one])
     (columnTabloidSpace_linearMap_ext R fun t ↦ by
       simp only [LinearMap.comp_apply, LinearMap.id_apply,
@@ -549,9 +555,9 @@ theorem columnTabloidBasisEquiv_apply {μ : YoungDiagram} (v : columnTabloidSpac
 @[simp]
 theorem columnTabloidBasisEquiv_symm_single {μ : YoungDiagram}
     (s : {t : YoungTableau μ // t.IsColumnStrict}) :
-    (columnTabloidBasisEquiv R μ).symm (Finsupp.single s 1) = columnTabloid R s.1 := by
+    (columnTabloidBasisEquiv R μ).symm (Finsupp.single s 1) = columnTabloid R s.val := by
   change Finsupp.linearCombination R (fun u : {t : YoungTableau μ // t.IsColumnStrict} ↦
-    columnTabloid R u.1) (Finsupp.single s 1) = columnTabloid R s.1
+    columnTabloid R u.val) (Finsupp.single s 1) = columnTabloid R s.val
   rw [Finsupp.linearCombination_single, one_smul]
 
 /-- The free $R$-basis of `columnTabloidSpace R μ` indexed by column-strict `μ`-tableaux. -/
@@ -563,8 +569,8 @@ noncomputable def columnTabloidBasis (μ : YoungDiagram) :
 @[simp]
 theorem columnTabloidBasis_apply {μ : YoungDiagram}
     (s : {t : YoungTableau μ // t.IsColumnStrict}) :
-    columnTabloidBasis R μ s = columnTabloid R s.1 := by
-  change (columnTabloidBasisEquiv R μ).symm (Finsupp.single s 1) = columnTabloid R s.1
+    columnTabloidBasis R μ s = columnTabloid R s.val := by
+  change (columnTabloidBasisEquiv R μ).symm (Finsupp.single s 1) = columnTabloid R s.val
   exact columnTabloidBasisEquiv_symm_single R s
 
 /-- The coordinates of an arbitrary column tabloid `[t]` in `columnTabloidBasis R μ`. -/
@@ -596,27 +602,27 @@ private def colExchangeCellFun (μ : YoungDiagram) (c k : ℕ) (hk : k ≤ μ.co
   if hcol : (x : ℕ × ℕ).2 = c then
     have hr : (x : ℕ × ℕ).1 < μ.colLen c := by
       rw [← hcol]
-      exact YoungDiagram.mem_iff_lt_colLen.mp ((YoungDiagram.mem_cells _).mp x.2)
+      exact YoungDiagram.mem_iff_lt_colLen.mp ((YoungDiagram.mem_cells _).mp x.property)
     if hrI : (⟨(x : ℕ × ℕ).1, hr⟩ : Fin (μ.colLen c)) ∈ I then
-      mkCell μ (((I.orderIsoOfFin hI).symm ⟨⟨(x : ℕ × ℕ).1, hr⟩, hrI⟩).2.trans_le hk)
+      mkCell μ (((I.orderIsoOfFin hI).symm ⟨⟨(x : ℕ × ℕ).1, hr⟩, hrI⟩).isLt.trans_le hk)
     else x
   else if (x : ℕ × ℕ).2 = c + 1 then
-    if hrk : (x : ℕ × ℕ).1 < k then mkCell μ (I.orderEmbOfFin hI ⟨(x : ℕ × ℕ).1, hrk⟩).2 else x
+    if hrk : (x : ℕ × ℕ).1 < k then mkCell μ (I.orderEmbOfFin hI ⟨(x : ℕ × ℕ).1, hrk⟩).isLt else x
   else x
 
 private theorem colExchangeCellFun_apply_mem (μ : YoungDiagram) (c k : ℕ)
     (hk : k ≤ μ.colLen (c + 1)) (I : Finset (Fin (μ.colLen c))) (hI : I.card = k)
     (r : Fin (μ.colLen c)) (hr : r ∈ I) :
-    colExchangeCellFun μ c k hk I hI (mkCell μ r.2) =
-      mkCell μ (((I.orderIsoOfFin hI).symm ⟨r, hr⟩).2.trans_le hk) := by
+    colExchangeCellFun μ c k hk I hI (mkCell μ r.isLt) =
+      mkCell μ (((I.orderIsoOfFin hI).symm ⟨r, hr⟩).isLt.trans_le hk) := by
   simp only [colExchangeCellFun, mkCell, ↓reduceDIte, Fin.eta, hr]
 
 private theorem colExchangeCellFun_apply_col_succ (μ : YoungDiagram) (c k : ℕ)
     (hk : k ≤ μ.colLen (c + 1)) (I : Finset (Fin (μ.colLen c))) (hI : I.card = k) (j : Fin k) :
-    colExchangeCellFun μ c k hk I hI (mkCell μ (j.2.trans_le hk)) =
-      mkCell μ (I.orderEmbOfFin hI j).2 := by
+    colExchangeCellFun μ c k hk I hI (mkCell μ (j.isLt.trans_le hk)) =
+      mkCell μ (I.orderEmbOfFin hI j).isLt := by
   have hne : c + 1 ≠ c := Nat.succ_ne_self c
-  simp only [colExchangeCellFun, mkCell, hne, ↓reduceDIte, ↓reduceIte, j.2, Fin.eta]
+  simp only [colExchangeCellFun, mkCell, hne, ↓reduceDIte, ↓reduceIte, j.isLt, Fin.eta]
 
 private theorem colExchangeCellFun_apply_other (μ : YoungDiagram) (c k : ℕ)
     (hk : k ≤ μ.colLen (c + 1)) (I : Finset (Fin (μ.colLen c))) (hI : I.card = k)
@@ -628,7 +634,8 @@ private theorem colExchangeCellFun_apply_other (μ : YoungDiagram) (c k : ℕ)
   rw [colExchangeCellFun]
   by_cases hcol : (x : ℕ × ℕ).2 = c
   · have hr : (x : ℕ × ℕ).1 < μ.colLen c := by
-      rw [← hcol]; exact YoungDiagram.mem_iff_lt_colLen.mp ((YoungDiagram.mem_cells _).mp x.2)
+      rw [← hcol]; exact YoungDiagram.mem_iff_lt_colLen.mp
+        ((YoungDiagram.mem_cells _).mp x.property)
     rw [dite_eq_left hcol, dite_eq_right (hc hcol hr)]
   · rw [dite_eq_right hcol]
     by_cases hcol1 : (x : ℕ × ℕ).2 = c + 1
@@ -640,15 +647,15 @@ private theorem colExchangeCellFun_involutive (μ : YoungDiagram) (c k : ℕ)
     Function.Involutive (colExchangeCellFun μ c k hk I hI) := fun x ↦ by
   by_cases hcol : (x : ℕ × ℕ).2 = c
   · have hr : (x : ℕ × ℕ).1 < μ.colLen c :=
-      hcol ▸ YoungDiagram.mem_iff_lt_colLen.mp ((YoungDiagram.mem_cells _).mp x.2)
+      hcol ▸ YoungDiagram.mem_iff_lt_colLen.mp ((YoungDiagram.mem_cells _).mp x.property)
     set r : Fin (μ.colLen c) := ⟨(x : ℕ × ℕ).1, hr⟩
     by_cases hrI : r ∈ I
-    · rw [show x = mkCell μ r.2 from Subtype.ext (Prod.ext rfl hcol),
+    · rw [show x = mkCell μ r.isLt from Subtype.ext (Prod.ext rfl hcol),
         colExchangeCellFun_apply_mem μ c k hk I hI r hrI,
         colExchangeCellFun_apply_col_succ μ c k hk I hI ((I.orderIsoOfFin hI).symm ⟨r, hrI⟩)]
       refine Subtype.ext (Prod.ext ?_ rfl)
       rw [← Finset.coe_orderIsoOfFin_apply]
-      exact congrArg (fun a : ↥I ↦ (a.1 : ℕ)) (OrderIso.apply_symm_apply (I.orderIsoOfFin hI) _)
+      exact congrArg (fun a : ↥I ↦ (a.val : ℕ)) (OrderIso.apply_symm_apply (I.orderIsoOfFin hI) _)
     · have hfix := colExchangeCellFun_apply_other μ c k hk I hI x (fun _ _ ↦ hrI)
         (fun h1 ↦ absurd (hcol.symm.trans h1) (Nat.ne_of_lt (Nat.lt_succ_self c)))
       rw [hfix, hfix]
@@ -656,7 +663,7 @@ private theorem colExchangeCellFun_involutive (μ : YoungDiagram) (c k : ℕ)
     · by_cases hrk : (x : ℕ × ℕ).1 < k
       · set j : Fin k := ⟨(x : ℕ × ℕ).1, hrk⟩
         have hmem : I.orderEmbOfFin hI j ∈ I := Finset.orderEmbOfFin_mem I hI j
-        rw [show x = mkCell μ (j.2.trans_le hk) from Subtype.ext (Prod.ext rfl hcol1),
+        rw [show x = mkCell μ (j.isLt.trans_le hk) from Subtype.ext (Prod.ext rfl hcol1),
           colExchangeCellFun_apply_col_succ μ c k hk I hI j,
           colExchangeCellFun_apply_mem μ c k hk I hI (I.orderEmbOfFin hI j) hmem]
         refine Subtype.ext (Prod.ext ?_ rfl)
@@ -694,11 +701,11 @@ theorem colExchangeCellPerm_apply_mem (μ : YoungDiagram) (c k : ℕ) (hk : k �
     (I : Finset (Fin (μ.colLen c))) (hI : I.card = k)
     (r : Fin (μ.colLen c)) (hr : r ∈ I) :
     colExchangeCellPerm μ c k hk I hI
-        ⟨(r.1, c), (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_iff_lt_colLen.mpr r.2)⟩ =
+        ⟨(r.val, c), (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_iff_lt_colLen.mpr r.isLt)⟩ =
       ⟨(((I.orderIsoOfFin hI).symm ⟨r, hr⟩ : ℕ), c + 1),
         (YoungDiagram.mem_cells _).mpr
           (YoungDiagram.mem_iff_lt_colLen.mpr
-            (((I.orderIsoOfFin hI).symm ⟨r, hr⟩).2.trans_le hk))⟩ :=
+            (((I.orderIsoOfFin hI).symm ⟨r, hr⟩).isLt.trans_le hk))⟩ :=
   colExchangeCellFun_apply_mem μ c k hk I hI r hr
 
 /-- Evaluating `colExchangeCellPerm` on the `j`-th selected cell of column `c` returns cell
@@ -708,9 +715,10 @@ theorem colExchangeCellPerm_apply_orderEmb (μ : YoungDiagram) (c k : ℕ)
     colExchangeCellPerm μ c k hk I hI
         ⟨((I.orderEmbOfFin hI j : ℕ), c),
           (YoungDiagram.mem_cells _).mpr
-            (YoungDiagram.mem_iff_lt_colLen.mpr (I.orderEmbOfFin hI j).2)⟩ =
+            (YoungDiagram.mem_iff_lt_colLen.mpr (I.orderEmbOfFin hI j).isLt)⟩ =
       ⟨((j : ℕ), c + 1),
-        (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_iff_lt_colLen.mpr (j.2.trans_le hk))⟩ := by
+        (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_iff_lt_colLen.mpr (j.isLt.trans_le hk))⟩
+          := by
   rw [colExchangeCellPerm_apply_mem μ c k hk I hI (I.orderEmbOfFin hI j)
     (Finset.orderEmbOfFin_mem I hI j)]
   refine Subtype.ext (Prod.ext ?_ rfl)
@@ -725,10 +733,10 @@ theorem colExchangeCellPerm_apply_col_succ (μ : YoungDiagram) (c k : ℕ)
     colExchangeCellPerm μ c k hk I hI
         ⟨((j : ℕ), c + 1),
           (YoungDiagram.mem_cells _).mpr
-            (YoungDiagram.mem_iff_lt_colLen.mpr (j.2.trans_le hk))⟩ =
+            (YoungDiagram.mem_iff_lt_colLen.mpr (j.isLt.trans_le hk))⟩ =
       ⟨((I.orderEmbOfFin hI j : ℕ), c),
         (YoungDiagram.mem_cells _).mpr
-          (YoungDiagram.mem_iff_lt_colLen.mpr (I.orderEmbOfFin hI j).2)⟩ :=
+          (YoungDiagram.mem_iff_lt_colLen.mpr (I.orderEmbOfFin hI j).isLt)⟩ :=
   colExchangeCellFun_apply_col_succ μ c k hk I hI j
 
 /-- `colExchangeCellPerm` fixes every cell outside the selected cells of column `c` and the top
@@ -747,8 +755,8 @@ disjoint transpositions. -/
 theorem sign_colExchangeCellPerm (μ : YoungDiagram) (c k : ℕ) (hk : k ≤ μ.colLen (c + 1))
     (I : Finset (Fin (μ.colLen c))) (hI : I.card = k) :
     Equiv.Perm.sign (colExchangeCellPerm μ c k hk I hI) = (-1 : ℤˣ) ^ k := by
-  let a : Fin k → ↥μ.cells := fun j ↦ mkCell μ (I.orderEmbOfFin hI j).2
-  let b : Fin k → ↥μ.cells := fun j ↦ mkCell μ (j.2.trans_le hk)
+  let a : Fin k → ↥μ.cells := fun j ↦ mkCell μ (I.orderEmbOfFin hI j).isLt
+  let b : Fin k → ↥μ.cells := fun j ↦ mkCell μ (j.isLt.trans_le hk)
   have hab : ∀ i j : Fin k, a i ≠ b j := fun i j h ↦
     Nat.ne_of_lt (Nat.lt_succ_self c) (congrArg (fun x : ↥μ.cells ↦ (x : ℕ × ℕ).2) h)
   have hainj : Function.Injective a := fun i j h ↦
@@ -763,7 +771,7 @@ theorem sign_colExchangeCellPerm (μ : YoungDiagram) (c k : ℕ) (hk : k ≤ μ.
     have hp : p = colExchangeCellPerm μ c k hk I hI := Equiv.ext fun x ↦ by
       by_cases hcol : (x : ℕ × ℕ).2 = c
       · have hr : (x : ℕ × ℕ).1 < μ.colLen c :=
-          hcol ▸ YoungDiagram.mem_iff_lt_colLen.mp ((YoungDiagram.mem_cells _).mp x.2)
+          hcol ▸ YoungDiagram.mem_iff_lt_colLen.mp ((YoungDiagram.mem_cells _).mp x.property)
         by_cases hrI : (⟨(x : ℕ × ℕ).1, hr⟩ : Fin (μ.colLen c)) ∈ I
         · set j := (I.orderIsoOfFin hI).symm ⟨⟨(x : ℕ × ℕ).1, hr⟩, hrI⟩
           have hx : x = a j := Subtype.ext (Prod.ext (by
@@ -772,7 +780,7 @@ theorem sign_colExchangeCellPerm (μ : YoungDiagram) (c k : ℕ) (hk : k ≤ μ.
               exact congrArg Subtype.val
                 (OrderIso.apply_symm_apply (I.orderIsoOfFin hI) ⟨⟨(x : ℕ × ℕ).1, hr⟩, hrI⟩)
             exact congrArg Fin.val hfin.symm) hcol)
-          rw [hx, (hswap j j.2).1]
+          rw [hx, (hswap j j.isLt).1]
           exact (colExchangeCellPerm_apply_orderEmb μ c k hk I hI j).symm
         · rw [hfix x fun j _ ↦ ⟨fun h ↦ hrI <|
               (Fin.ext (congrArg (fun z : ↥μ.cells ↦ (z : ℕ × ℕ).1) h) :
@@ -786,10 +794,10 @@ theorem sign_colExchangeCellPerm (μ : YoungDiagram) (c k : ℕ) (hk : k ≤ μ.
         · by_cases hrk : (x : ℕ × ℕ).1 < k
           · set j : Fin k := ⟨(x : ℕ × ℕ).1, hrk⟩
             have hx : x = b j := Subtype.ext (Prod.ext rfl hcol1)
-            rw [hx, (hswap j j.2).2]
+            rw [hx, (hswap j j.isLt).2]
             exact (colExchangeCellPerm_apply_col_succ μ c k hk I hI j).symm
           · rw [hfix x fun j _ ↦ ⟨fun h ↦ hcol (congrArg (fun z : ↥μ.cells ↦ (z : ℕ × ℕ).2) h),
-              fun h ↦ hrk (congrArg (fun z : ↥μ.cells ↦ (z : ℕ × ℕ).1) h ▸ j.2)⟩]
+              fun h ↦ hrk (congrArg (fun z : ↥μ.cells ↦ (z : ℕ × ℕ).1) h ▸ j.isLt)⟩]
             exact (colExchangeCellPerm_apply_other μ c k hk I hI x
               (fun hc _ ↦ absurd hc hcol) (fun _ ↦ not_lt.mp hrk)).symm
         · rw [hfix x fun j _ ↦ ⟨fun h ↦ hcol (congrArg (fun z : ↥μ.cells ↦ (z : ℕ × ℕ).2) h),
@@ -870,7 +878,7 @@ noncomputable def fultonGarnir (R : Type*) [CommRing R] (t : YoungTableau μ) (c
     (hk : k ≤ μ.colLen (c + 1)) : columnTabloidSpace R μ :=
   columnTabloid R t -
     ∑ I : {I : Finset (Fin (μ.colLen c)) // I.card = k},
-      columnTabloid R (colExchange t c k hk I.1 I.2)
+      columnTabloid R (colExchange t c k hk I.val I.property)
 
 /-- Definitional unfolding of `TauCeti.YoungTableau.fultonGarnir`. -/
 theorem fultonGarnir_def (R : Type*) [CommRing R] (t : YoungTableau μ) (c k : ℕ)
@@ -878,7 +886,7 @@ theorem fultonGarnir_def (R : Type*) [CommRing R] (t : YoungTableau μ) (c k : �
     fultonGarnir R t c k hk =
       columnTabloid R t -
         ∑ I : {I : Finset (Fin (μ.colLen c)) // I.card = k},
-          columnTabloid R (colExchange t c k hk I.1 I.2) := (rfl)
+          columnTabloid R (colExchange t c k hk I.val I.property) := (rfl)
 
 end TauCeti.YoungTableau
 
@@ -910,15 +918,15 @@ private theorem fultonGarnir_relabel_swap_of_forall_colIndex_eq (R : Type*) [Com
     (t : YoungTableau μ) (c k : ℕ) (hk : k ≤ μ.colLen (c + 1))
     {x y : Fin μ.card} (hxy : x ≠ y) (hcol : colIndex t x = colIndex t y)
     (hIcol : ∀ I : {I : Finset (Fin (μ.colLen c)) // I.card = k},
-      colIndex (colExchange t c k hk I.1 I.2) x =
-        colIndex (colExchange t c k hk I.1 I.2) y) :
+      colIndex (colExchange t c k hk I.val I.property) x =
+        colIndex (colExchange t c k hk I.val I.property) y) :
     fultonGarnir R (relabel (Equiv.swap x y) t) c k hk = - fultonGarnir R t c k hk := by
   rw [fultonGarnir_def, fultonGarnir_def, columnTabloid_relabel_swap_of_colIndex_eq R hxy hcol]
   have hsum :
       ∑ I : {I : Finset (Fin (μ.colLen c)) // I.card = k},
-          columnTabloid R (colExchange (relabel (Equiv.swap x y) t) c k hk I.1 I.2) =
+          columnTabloid R (colExchange (relabel (Equiv.swap x y) t) c k hk I.val I.property) =
         - ∑ I : {I : Finset (Fin (μ.colLen c)) // I.card = k},
-            columnTabloid R (colExchange t c k hk I.1 I.2) := by
+            columnTabloid R (colExchange t c k hk I.val I.property) := by
     rw [← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun I _ ↦ ?_
     rw [← relabel_colExchange, columnTabloid_relabel_swap_of_colIndex_eq R hxy (hIcol I)]
@@ -932,12 +940,12 @@ theorem fultonGarnir_relabel_swap_of_col_eq_other (R : Type*) [CommRing R]
     (hc : colIndex t x ≠ c) (hc1 : colIndex t x ≠ c + 1) :
     fultonGarnir R (relabel (Equiv.swap x y) t) c k hk = - fultonGarnir R t c k hk := by
   refine fultonGarnir_relabel_swap_of_forall_colIndex_eq R t c k hk hxy hcol fun I ↦ ?_
-  have hx : colExchangeCellPerm μ c k hk I.1 I.2 (t.symm x) = t.symm x :=
-    colExchangeCellPerm_apply_other μ c k hk I.1 I.2 (t.symm x)
+  have hx : colExchangeCellPerm μ c k hk I.val I.property (t.symm x) = t.symm x :=
+    colExchangeCellPerm_apply_other μ c k hk I.val I.property (t.symm x)
       (fun h _ ↦ absurd ((colIndex_def t x).trans h) hc)
       (fun h ↦ absurd ((colIndex_def t x).trans h) hc1)
-  have hy : colExchangeCellPerm μ c k hk I.1 I.2 (t.symm y) = t.symm y :=
-    colExchangeCellPerm_apply_other μ c k hk I.1 I.2 (t.symm y)
+  have hy : colExchangeCellPerm μ c k hk I.val I.property (t.symm y) = t.symm y :=
+    colExchangeCellPerm_apply_other μ c k hk I.val I.property (t.symm y)
       (fun h _ ↦ absurd (hcol.trans ((colIndex_def t y).trans h)) hc)
       (fun h ↦ absurd (hcol.trans ((colIndex_def t y).trans h)) hc1)
   rw [colIndex_def, colIndex_def, colExchange_symm_apply, colExchange_symm_apply, hx, hy,
@@ -959,8 +967,8 @@ theorem fultonGarnir_relabel_swap_in_col_succ_lt (R : Type*) [CommRing R]
       (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_iff_lt_colLen.mpr (hry.trans_le hk))⟩ :=
     Subtype.ext (Prod.ext (rowIndex_def t y).symm ((colIndex_def t y).symm.trans hy))
   rw [colIndex_def, colIndex_def, colExchange_symm_apply, colExchange_symm_apply, htx, hty,
-    colExchangeCellPerm_apply_col_succ μ c k hk I.1 I.2 ⟨rowIndex t x, hrx⟩,
-    colExchangeCellPerm_apply_col_succ μ c k hk I.1 I.2 ⟨rowIndex t y, hry⟩]
+    colExchangeCellPerm_apply_col_succ μ c k hk I.val I.property ⟨rowIndex t x, hrx⟩,
+    colExchangeCellPerm_apply_col_succ μ c k hk I.val I.property ⟨rowIndex t y, hry⟩]
 
 /-- Swapping two distinct labels in column `c + 1` at or below row `k` negates `fultonGarnir`. -/
 theorem fultonGarnir_relabel_swap_in_col_succ_ge (R : Type*) [CommRing R]
@@ -972,12 +980,12 @@ theorem fultonGarnir_relabel_swap_in_col_succ_ge (R : Type*) [CommRing R]
   refine fultonGarnir_relabel_swap_of_forall_colIndex_eq R t c k hk hxy (hx.trans hy.symm)
     fun I ↦ ?_
   have hne : c + 1 ≠ c := Nat.succ_ne_self c
-  have hpx : colExchangeCellPerm μ c k hk I.1 I.2 (t.symm x) = t.symm x :=
-    colExchangeCellPerm_apply_other μ c k hk I.1 I.2 (t.symm x)
+  have hpx : colExchangeCellPerm μ c k hk I.val I.property (t.symm x) = t.symm x :=
+    colExchangeCellPerm_apply_other μ c k hk I.val I.property (t.symm x)
       (fun h _ ↦ absurd (hx.symm.trans ((colIndex_def t x).trans h)) hne)
       (fun _ ↦ by rwa [← rowIndex_def])
-  have hpy : colExchangeCellPerm μ c k hk I.1 I.2 (t.symm y) = t.symm y :=
-    colExchangeCellPerm_apply_other μ c k hk I.1 I.2 (t.symm y)
+  have hpy : colExchangeCellPerm μ c k hk I.val I.property (t.symm y) = t.symm y :=
+    colExchangeCellPerm_apply_other μ c k hk I.val I.property (t.symm y)
       (fun h _ ↦ absurd (hy.symm.trans ((colIndex_def t y).trans h)) hne)
       (fun _ ↦ by rwa [← rowIndex_def])
   rw [colIndex_def, colIndex_def, colExchange_symm_apply, colExchange_symm_apply, hpx, hpy,
@@ -991,23 +999,23 @@ private theorem colExchangeCellPerm_swap_col_preserves_col (μ : YoungDiagram) (
     let hJ : J.card = k := by rw [Finset.card_map, hI]
     let q : Equiv.Perm ↥μ.cells :=
       colExchangeCellPerm μ c k hk J hJ *
-        Equiv.swap (mkCell μ r₁.2) (mkCell μ r₂.2) *
+        Equiv.swap (mkCell μ r₁.isLt) (mkCell μ r₂.isLt) *
         colExchangeCellPerm μ c k hk I hI
     ∀ z : ↥μ.cells, (q z : ℕ × ℕ).2 = (z : ℕ × ℕ).2 := by
   intro τ J hJ q z
-  set a : ↥μ.cells := mkCell μ r₁.2
-  set b : ↥μ.cells := mkCell μ r₂.2
+  set a : ↥μ.cells := mkCell μ r₁.isLt
+  set b : ↥μ.cells := mkCell μ r₂.isLt
   set pI := colExchangeCellPerm μ c k hk I hI
   set pJ := colExchangeCellPerm μ c k hk J hJ
   have hswap_cell : ∀ r : Fin (μ.colLen c),
-      Equiv.swap a b (mkCell μ r.2) = mkCell μ (τ r).2 := fun r ↦ by
+      Equiv.swap a b (mkCell μ r.isLt) = mkCell μ (τ r).isLt := fun r ↦ by
     rcases eq_or_ne r r₁ with rfl | hr1
     · rw [Equiv.swap_apply_left]; exact Subtype.ext (by simp [b, τ, mkCell])
     · rcases eq_or_ne r r₂ with rfl | hr2
       · rw [Equiv.swap_apply_right]; exact Subtype.ext (by simp [a, τ, mkCell])
-      · have hna : mkCell μ r.2 ≠ a := fun h ↦
+      · have hna : mkCell μ r.isLt ≠ a := fun h ↦
           hr1 (Fin.ext (congrArg (fun w : ↥μ.cells ↦ (w : ℕ × ℕ).1) h))
-        have hnb : mkCell μ r.2 ≠ b := fun h ↦
+        have hnb : mkCell μ r.isLt ≠ b := fun h ↦
           hr2 (Fin.ext (congrArg (fun w : ↥μ.cells ↦ (w : ℕ × ℕ).1) h))
         rw [Equiv.swap_apply_of_ne_of_ne hna hnb]
         exact Subtype.ext (by simp [τ, mkCell, Equiv.swap_apply_of_ne_of_ne hr1 hr2])
@@ -1017,14 +1025,14 @@ private theorem colExchangeCellPerm_swap_col_preserves_col (μ : YoungDiagram) (
       (fun h ↦ hw (congrArg (fun z : ↥μ.cells ↦ (z : ℕ × ℕ).2) h))
   by_cases hcz : (z : ℕ × ℕ).2 = c
   · have hrz : (z : ℕ × ℕ).1 < μ.colLen c := by
-      rw [← hcz]; exact YoungDiagram.mem_iff_lt_colLen.mp ((YoungDiagram.mem_cells _).mp z.2)
+      rw [← hcz]; exact YoungDiagram.mem_iff_lt_colLen.mp ((YoungDiagram.mem_cells _).mp z.property)
     set rz : Fin (μ.colLen c) := ⟨(z : ℕ × ℕ).1, hrz⟩
-    have hz : z = mkCell μ rz.2 := Subtype.ext (Prod.ext rfl hcz)
+    have hz : z = mkCell μ rz.isLt := Subtype.ext (Prod.ext rfl hcz)
     by_cases hrzI : rz ∈ I
     · set j := (I.orderIsoOfFin hI).symm ⟨rz, hrzI⟩
-      have hpIz : pI z = mkCell μ (j.2.trans_le hk) :=
+      have hpIz : pI z = mkCell μ (j.isLt.trans_le hk) :=
         hz ▸ colExchangeCellPerm_apply_mem μ c k hk I hI rz hrzI
-      have hqz : q z = mkCell μ (J.orderEmbOfFin hJ j).2 := by
+      have hqz : q z = mkCell μ (J.orderEmbOfFin hJ j).isLt := by
         change pJ (Equiv.swap a b (pI z)) = _
         rw [hpIz, hne_col _ (Nat.succ_ne_self c)]
         exact colExchangeCellPerm_apply_col_succ μ c k hk J hJ j
@@ -1032,7 +1040,7 @@ private theorem colExchangeCellPerm_swap_col_preserves_col (μ : YoungDiagram) (
     · have hpIz : pI z = z := colExchangeCellPerm_apply_other μ c k hk I hI z (fun _ _ ↦ hrzI)
         (fun h1 ↦ absurd (hcz.symm.trans h1) (Nat.ne_of_lt (Nat.lt_succ_self c)))
       have hnotJ : τ rz ∉ J := fun hmem ↦ hrzI (by simpa [J, τ] using hmem)
-      have hqz : q z = mkCell μ (τ rz).2 := by
+      have hqz : q z = mkCell μ (τ rz).isLt := by
         change pJ (Equiv.swap a b (pI z)) = _
         rw [hpIz, hz, hswap_cell rz]
         exact colExchangeCellPerm_apply_other μ c k hk J hJ _
@@ -1042,13 +1050,13 @@ private theorem colExchangeCellPerm_swap_col_preserves_col (μ : YoungDiagram) (
   · by_cases hcz1 : (z : ℕ × ℕ).2 = c + 1
     · by_cases hrzk : (z : ℕ × ℕ).1 < k
       · set j : Fin k := ⟨(z : ℕ × ℕ).1, hrzk⟩
-        have hz : z = mkCell μ (j.2.trans_le hk) := Subtype.ext (Prod.ext rfl hcz1)
+        have hz : z = mkCell μ (j.isLt.trans_le hk) := Subtype.ext (Prod.ext rfl hcz1)
         set r' : Fin (μ.colLen c) := I.orderEmbOfFin hI j
-        have hpIz : pI z = mkCell μ r'.2 :=
+        have hpIz : pI z = mkCell μ r'.isLt :=
           hz ▸ colExchangeCellPerm_apply_col_succ μ c k hk I hI j
         have hr'J : τ r' ∈ J :=
           Finset.mem_map.mpr ⟨r', Finset.orderEmbOfFin_mem I hI j, rfl⟩
-        have hqz : q z = mkCell μ (((J.orderIsoOfFin hJ).symm ⟨τ r', hr'J⟩).2.trans_le hk) := by
+        have hqz : q z = mkCell μ (((J.orderIsoOfFin hJ).symm ⟨τ r', hr'J⟩).isLt.trans_le hk) := by
           change pJ (Equiv.swap a b (pI z)) = _
           rw [hpIz, hswap_cell]
           exact colExchangeCellPerm_apply_mem μ c k hk J hJ (τ r') hr'J
@@ -1077,30 +1085,30 @@ theorem fultonGarnir_relabel_swap_in_col (R : Type*) [CommRing R]
     hy ▸ YoungDiagram.mem_iff_lt_colLen.mp (rowIndex_colIndex_mem t y)
   set r₁ : Fin (μ.colLen c) := ⟨rowIndex t x, hrx⟩
   set r₂ : Fin (μ.colLen c) := ⟨rowIndex t y, hry⟩
-  have htx : t.symm x = mkCell μ r₁.2 :=
+  have htx : t.symm x = mkCell μ r₁.isLt :=
     Subtype.ext (Prod.ext (rowIndex_def t x).symm ((colIndex_def t x).symm.trans hx))
-  have hty : t.symm y = mkCell μ r₂.2 :=
+  have hty : t.symm y = mkCell μ r₂.isLt :=
     Subtype.ext (Prod.ext (rowIndex_def t y).symm ((colIndex_def t y).symm.trans hy))
-  have hab : mkCell μ r₁.2 ≠ mkCell μ r₂.2 := htx ▸ hty ▸ t.symm.injective.ne hxy
+  have hab : mkCell μ r₁.isLt ≠ mkCell μ r₂.isLt := htx ▸ hty ▸ t.symm.injective.ne hxy
   set τ : Equiv.Perm (Fin (μ.colLen c)) := Equiv.swap r₁ r₂
   let e : {I : Finset (Fin (μ.colLen c)) // I.card = k} ≃
       {I : Finset (Fin (μ.colLen c)) // I.card = k} :=
-    { toFun := fun I ↦ ⟨I.1.map τ.toEmbedding, by rw [Finset.card_map, I.2]⟩
-      invFun := fun I ↦ ⟨I.1.map τ.toEmbedding, by rw [Finset.card_map, I.2]⟩
+    { toFun := fun I ↦ ⟨I.val.map τ.toEmbedding, by rw [Finset.card_map, I.property]⟩
+      invFun := fun I ↦ ⟨I.val.map τ.toEmbedding, by rw [Finset.card_map, I.property]⟩
       left_inv := fun I ↦ Subtype.ext (by ext r; simp [τ])
       right_inv := fun I ↦ Subtype.ext (by ext r; simp [τ]) }
   have hterm : ∀ I : {I : Finset (Fin (μ.colLen c)) // I.card = k},
-      columnTabloid R (colExchange (relabel (Equiv.swap x y) t) c k hk I.1 I.2) =
-        - columnTabloid R (colExchange t c k hk (e I).1 (e I).2) := by
+      columnTabloid R (colExchange (relabel (Equiv.swap x y) t) c k hk I.val I.property) =
+        - columnTabloid R (colExchange t c k hk (e I).val (e I).property) := by
     intro I
     set J := e I
-    set pI := colExchangeCellPerm μ c k hk I.1 I.2
-    set pJ := colExchangeCellPerm μ c k hk J.1 J.2
-    set u := colExchange t c k hk J.1 J.2
-    set v := colExchange (relabel (Equiv.swap x y) t) c k hk I.1 I.2
-    set q : Equiv.Perm ↥μ.cells := pJ * Equiv.swap (mkCell μ r₁.2) (mkCell μ r₂.2) * pI
+    set pI := colExchangeCellPerm μ c k hk I.val I.property
+    set pJ := colExchangeCellPerm μ c k hk J.val J.property
+    set u := colExchange t c k hk J.val J.property
+    set v := colExchange (relabel (Equiv.swap x y) t) c k hk I.val I.property
+    set q : Equiv.Perm ↥μ.cells := pJ * Equiv.swap (mkCell μ r₁.isLt) (mkCell μ r₂.isLt) * pI
     set β : Equiv.Perm (Fin μ.card) := u.permCongr q
-    have hq_col := colExchangeCellPerm_swap_col_preserves_col μ c k hk r₁ r₂ I.1 I.2
+    have hq_col := colExchangeCellPerm_swap_col_preserves_col μ c k hk r₁ r₂ I.val I.property
     have hβ_mem : β ∈ colSubgroup u := mem_colSubgroup.mpr fun w ↦ by
       rw [colIndex_def, colIndex_def]
       change (u.symm (u (q (u.symm w))) : ℕ × ℕ).2 = (u.symm w : ℕ × ℕ).2
@@ -1109,11 +1117,12 @@ theorem fultonGarnir_relabel_swap_in_col (R : Type*) [CommRing R]
     have hrel_uv : relabel β u = v := Equiv.ext fun z ↦ by
       rw [relabel_apply]
       have hβuz : β (u z) = u (q z) := by simp [β]
-      have hpJ2 : pJ (pJ (Equiv.swap (mkCell μ r₁.2) (mkCell μ r₂.2) (pI z))) =
-          Equiv.swap (mkCell μ r₁.2) (mkCell μ r₂.2) (pI z) :=
-        congrFun (congrArg DFunLike.coe (colExchangeCellPerm_sq μ c k hk J.1 J.2)) _
+      have hpJ2 : pJ (pJ (Equiv.swap (mkCell μ r₁.isLt) (mkCell μ r₂.isLt) (pI z))) =
+          Equiv.swap (mkCell μ r₁.isLt) (mkCell μ r₂.isLt) (pI z) :=
+        congrFun (congrArg DFunLike.coe (colExchangeCellPerm_sq μ c k hk J.val J.property)) _
       have htswap : ∀ w : ↥μ.cells,
-          t (Equiv.swap (mkCell μ r₁.2) (mkCell μ r₂.2) w) = Equiv.swap x y (t w) := fun w ↦ by
+          t (Equiv.swap (mkCell μ r₁.isLt) (mkCell μ r₂.isLt) w) = Equiv.swap x y (t w) :=
+            fun w ↦ by
         rw [← htx, ← hty]
         rcases eq_or_ne w (t.symm x) with rfl | hwa
         · simp
@@ -1124,8 +1133,8 @@ theorem fultonGarnir_relabel_swap_in_col (R : Type*) [CommRing R]
                 (fun h ↦ hwb (t.injective (by simpa using h)))]
       rw [hβuz]
       calc
-        u (q z) = t (pJ (pJ (Equiv.swap (mkCell μ r₁.2) (mkCell μ r₂.2) (pI z)))) := rfl
-        _ = t (Equiv.swap (mkCell μ r₁.2) (mkCell μ r₂.2) (pI z)) := by rw [hpJ2]
+        u (q z) = t (pJ (pJ (Equiv.swap (mkCell μ r₁.isLt) (mkCell μ r₂.isLt) (pI z)))) := rfl
+        _ = t (Equiv.swap (mkCell μ r₁.isLt) (mkCell μ r₂.isLt) (pI z)) := by rw [hpJ2]
         _ = Equiv.swap x y (t (pI z)) := htswap (pI z)
         _ = v z := by rw [colExchange_apply, relabel_apply]
     have hsignβ : Equiv.Perm.sign β = -1 := by
@@ -1139,9 +1148,9 @@ theorem fultonGarnir_relabel_swap_in_col (R : Type*) [CommRing R]
     columnTabloid_relabel_swap_of_colIndex_eq R hxy (hx.trans hy.symm)]
   have hsum :
       ∑ I : {I : Finset (Fin (μ.colLen c)) // I.card = k},
-          columnTabloid R (colExchange (relabel (Equiv.swap x y) t) c k hk I.1 I.2) =
+          columnTabloid R (colExchange (relabel (Equiv.swap x y) t) c k hk I.val I.property) =
         - ∑ I : {I : Finset (Fin (μ.colLen c)) // I.card = k},
-            columnTabloid R (colExchange t c k hk I.1 I.2) := by
+            columnTabloid R (colExchange t c k hk I.val I.property) := by
     rw [← Finset.sum_neg_distrib, Finset.sum_congr rfl fun I _ ↦ hterm I]
     exact Fintype.sum_equiv e _ _ fun _ ↦ rfl
   rw [hsum, neg_sub, sub_neg_eq_add, neg_add_eq_sub]

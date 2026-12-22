@@ -52,6 +52,8 @@ Base-extension Semantics over any `[Infinite α]`).
   26, Springer, 2002.
 - Gheorghiu, Gu, and Pym, *Proof-theoretic Semantics for the Logic of Bunched Implications*,
   Studia Logica, 2025, DOI `10.1007/s11225-025-10202-z`.
+* Alexander V. Gheorghiu, Tao Gu, David J. Pym, *Inferentialist Resource Semantics*,
+  arXiv:2402.09217 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -185,10 +187,10 @@ private lemma exists_bunch_map_subtype {α : Type u} [DecidableEq α]
 
 private lemma fresh_ne_coe {α : Type u} {V₀ : Finset α}
     (fresh : ℕ ↪ ↑((Set.univ : Set α) \ (V₀ : Set α))) (v : V₀) (n : ℕ) :
-    v.1 ≠ (fresh n).1 := by
+    v.val ≠ (fresh n).val := by
   intro hEq
-  have hv : (fresh n).1 ∈ (V₀ : Set α) := hEq ▸ v.2
-  exact (fresh n).2.2 hv
+  have hv : (fresh n).val ∈ (V₀ : Set α) := hEq ▸ v.property
+  exact (fresh n).property.2 hv
 
 private inductive SimRuleCode (α : Type u) (V₀ : Type*) where
   | topR
@@ -248,7 +250,7 @@ private def SimRuleCode.toRule {α : Type u} {V₀ : Type*} (atomOf : BIFormula 
         [(S, atomOf (.wand ψ₁ ψ₂)), (U, atomOf ψ₁)]
 
 private lemma sim_iff {α : Type u} {V₀ : Finset α}
-    (atomOf : BIFormula V₀ → α) (hatomVar : ∀ v : V₀, atomOf (.var v) = v.1)
+    (atomOf : BIFormula V₀ → α) (hatomVar : ∀ v : V₀, atomOf (.var v) = v.val)
     (ψ : BIFormula V₀) :
     ∀ {X : BunchAtomicBase α}, Set.range (SimRuleCode.toRule atomOf) ⊆ X →
       ∀ S : Bunch α,
@@ -440,7 +442,7 @@ private lemma sim_iff {α : Type u} {V₀ : Finset α}
         exact (ih₂ hX' (.mul S U)).mpr hder
 
 private lemma bunch_simBase_supports {α : Type u} {V₀ : Finset α}
-    (atomOf : BIFormula V₀ → α) (hatomVar : ∀ v : V₀, atomOf (.var v) = v.1)
+    (atomOf : BIFormula V₀ → α) (hatomVar : ∀ v : V₀, atomOf (.var v) = v.val)
     (Γ₀ : Bunch (BIFormula V₀)) :
     (Γ₀.map (BIFormula.map Subtype.val)).BaseSupports
       (Set.range (SimRuleCode.toRule atomOf)) (Γ₀.map atomOf) := by
@@ -643,14 +645,14 @@ theorem Bunch.BaseEntails.biDeriv {α : Type u} [Infinite α]
   rcases exists_bunch_map_subtype V₀ Γ hΓV with ⟨Γ₀, hΓ₀⟩
   rcases exists_map_subtype_of_varFinset_subset V₀ φ Finset.subset_union_right with ⟨φ₀, hφ₀⟩
   let eV := Fintype.equivFin V₀
-  let idx : V₀ → ℕ := fun v ↦ (eV v).1
+  let idx : V₀ → ℕ := fun v ↦ (eV v).val
   have hidx : Function.Injective idx := fun v₁ v₂ hEq ↦ eV.injective (Fin.ext hEq)
   let fresh : ℕ ↪ ↑((Set.univ : Set α) \ (V₀ : Set α)) :=
     (Set.infinite_univ.sdiff V₀.finite_toSet).natEmbedding
   let atomOf : BIFormula V₀ → α
-    | .var v => v.1
-    | ψ => (fresh (encodeBIFormula idx ψ)).1
-  have hatomVar : ∀ v : V₀, atomOf (.var v) = v.1 := fun _ ↦ rfl
+    | .var v => v.val
+    | ψ => (fresh (encodeBIFormula idx ψ)).val
+  have hatomVar : ∀ v : V₀, atomOf (.var v) = v.val := fun _ ↦ rfl
   have hatom : Function.Injective atomOf := by
     intro ψ₁ ψ₂ hEq
     cases ψ₁ with
@@ -935,7 +937,7 @@ private lemma fiveHImpAux_le {z1 z2 x1 x2 y1 y2 : ℕ}
     split_ifs <;> dsimp only <;> omega
 
 private instance instLatticeFiveHeyting : Lattice FiveHeyting where
-  sup x y := ⟨(max x.1.1 y.1.1, max x.1.2 y.1.2), by
+  sup x y := ⟨(max x.val.1 y.val.1, max x.val.2 y.val.2), by
     rcases x with ⟨⟨x1, x2⟩, hx⟩; rcases y with ⟨⟨y1, y2⟩, hy⟩
     dsimp only [IsFiveHeyting] at hx hy ⊢
     rcases hx with ⟨_hx1, _hx2⟩ | ⟨rfl, rfl⟩ <;>
@@ -943,7 +945,7 @@ private instance instLatticeFiveHeyting : Lattice FiveHeyting where
   le_sup_left _ _ := Subtype.coe_le_coe.mp le_sup_left
   le_sup_right _ _ := Subtype.coe_le_coe.mp le_sup_right
   sup_le _ _ _ hxz hyz := Subtype.coe_le_coe.mp (sup_le hxz hyz)
-  inf x y := ⟨(min x.1.1 y.1.1, min x.1.2 y.1.2), by
+  inf x y := ⟨(min x.val.1 y.val.1, min x.val.2 y.val.2), by
     rcases x with ⟨⟨x1, x2⟩, hx⟩; rcases y with ⟨⟨y1, y2⟩, hy⟩
     dsimp only [IsFiveHeyting] at hx hy ⊢
     rcases hx with ⟨_hx1, _hx2⟩ | ⟨rfl, rfl⟩ <;>
@@ -966,10 +968,11 @@ private instance instBoundedOrderFiveHeyting : BoundedOrder FiveHeyting where
     omega
 
 private instance instHeytingAlgebraFiveHeyting : HeytingAlgebra FiveHeyting where
-  himp x y := ⟨fiveHImpAux x.1.1 x.1.2 y.1.1 y.1.2, isFiveHeyting_fiveHImpAux x.2 y.2⟩
-  le_himp_iff z x y := fiveHImpAux_le z.2 x.2 y.2
-  compl x := ⟨fiveHImpAux x.1.1 x.1.2 0 0,
-    isFiveHeyting_fiveHImpAux x.2 (by simp [IsFiveHeyting])⟩
+  himp x y := ⟨fiveHImpAux x.val.1 x.val.2 y.val.1 y.val.2, isFiveHeyting_fiveHImpAux x.property
+      y.property⟩
+  le_himp_iff z x y := fiveHImpAux_le z.property x.property y.property
+  compl x := ⟨fiveHImpAux x.val.1 x.val.2 0 0,
+    isFiveHeyting_fiveHImpAux x.property (by simp [IsFiveHeyting])⟩
   himp_bot _ := rfl
 
 /-- Jankov's weak excluded middle `¬ p ∨ ¬¬ p` is not derivable in `LBI` from the empty additive
@@ -986,7 +989,7 @@ theorem not_biDeriv_addUnit_jankov {α : Type u} (p : α) :
   have hcompl2 : (⟨(0, 1), by simp [IsFiveHeyting]⟩ : FiveHeyting)ᶜ =
       ⟨(1, 0), by simp [IsFiveHeyting]⟩ := rfl
   rw [hcompl, hcompl2] at hle
-  have h1 := congrArg (fun x : FiveHeyting ↦ x.1.1) hle
+  have h1 := congrArg (fun x : FiveHeyting ↦ x.val.1) hle
   exact absurd h1 (by decide)
 
 /-- Over any infinite atom carrier `[Infinite α]`, Jankov's weak excluded middle `¬ p ∨ ¬¬ p` is

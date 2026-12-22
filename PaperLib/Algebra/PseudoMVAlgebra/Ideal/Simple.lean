@@ -404,7 +404,7 @@ variable {M : Type*} [PseudoMVAlgebra M]
 /-- Instance equipping `{I : PseudoMVIdeal M // I.IsMaximal ∧ I.IsNormal}` with `IsNormalClass`. -/
 instance instIsNormalClassMaximalNormalSubtype
     (I : {I : PseudoMVIdeal M // I.IsMaximal ∧ I.IsNormal}) :
-    I.1.IsNormalClass := ⟨I.2.2⟩
+    I.val.IsNormalClass := ⟨I.property.2⟩
 
 variable (M) in
 /-- Canonical evaluation homomorphism
@@ -413,14 +413,14 @@ composing $\pi_I : M \to M / I$ with Hölder's real embedding on each normal max
 noncomputable def normalMaximalRealEvalHom :
     PseudoMVHom M
       (∀ _ : {I : PseudoMVIdeal M // I.IsMaximal ∧ I.IsNormal}, UnitIntervalPseudoMV ℝ (1 : ℝ)) :=
-  PseudoMVHom.pi fun I ↦ (I.1.quotientRealUnitIntervalHom I.2.1).comp I.1.quotientMkHom
+  PseudoMVHom.pi fun I ↦ (I.val.quotientRealUnitIntervalHom I.property.1).comp I.val.quotientMkHom
 
 /-- Coordinate evaluation of `normalMaximalRealEvalHom M` at a normal maximal ideal `I`. -/
 @[simp, grind =]
 lemma normalMaximalRealEvalHom_apply (x : M)
     (I : {I : PseudoMVIdeal M // I.IsMaximal ∧ I.IsNormal}) :
     normalMaximalRealEvalHom M x I =
-      I.1.quotientRealUnitIntervalHom I.2.1 (I.1.quotientMk x) := rfl
+      I.val.quotientRealUnitIntervalHom I.property.1 (I.val.quotientMk x) := rfl
 
 /-- Kernel of `normalMaximalRealEvalHom M` equals the intersection of all normal maximal ideals of
 `M`. -/
@@ -435,8 +435,8 @@ theorem ker_normalMaximalRealEvalHom :
     have hq0 : I.quotientMk x = 0 :=
       (I.quotientRealUnitIntervalHom_injective hI.1) (h0.trans (map_zero _).symm)
     exact I.quotientMk_eq_zero_iff.mp hq0
-  · change J.1.quotientRealUnitIntervalHom J.2.1 (J.1.quotientMk x) = 0
-    rw [J.1.quotientMk_eq_zero_iff.mpr (h J.1 J.2), map_zero]
+  · change J.val.quotientRealUnitIntervalHom J.property.1 (J.val.quotientMk x) = 0
+    rw [J.val.quotientMk_eq_zero_iff.mpr (h J.val J.property), map_zero]
 
 /-- **Chang–Belluce–Di Nola Subdirect Semisimplicity Theorem**: whenever the intersection of all
 normal maximal ideals of `M` equals `{0}` (`⊥`), the canonical evaluation homomorphism

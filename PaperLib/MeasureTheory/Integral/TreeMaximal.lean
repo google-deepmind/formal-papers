@@ -7,6 +7,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 import TauCeti.MeasureTheory.Integral.ComapSubtype
 
 /-!
@@ -47,6 +48,12 @@ non-atomic dyadic interval tree on $(0, 1]$ and explicit strictness and sharpnes
   `MeasureTheory.dyadicIocTree_no_strong_L1_bound`:
   canonical non-atomic dyadic interval tree on $(0, 1]$, strict $L^2$ growth witness, and
   failure of strong type `(1, 1)`.
+
+## References
+
+* Eleftherios N. Nikolidakis, *Sharp upper bounds for integral quantities related to the Bellman
+  function of three variables of the dyadic maximal operator*, arXiv:2312.05498 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -186,7 +193,7 @@ theorem isProbabilityMeasure_restrict (𝒯 : TreeLikeFamily μ) [IsFiniteMeasur
     {m₀ : ℕ} {I₀ : Set X} (hI₀ : I₀ ∈ 𝒯.level m₀) :
     IsProbabilityMeasure ((μ I₀)⁻¹ • μ.comap (Subtype.val : I₀ → X)) := by
   refine ⟨?_⟩
-  have hemb := MeasurableEmbedding.subtype_coe (𝒯.measurableSet_mem m₀ I₀ hI₀)
+  have hemb := MeasurableEmbedding.subtypeVal (𝒯.measurableSet_mem m₀ I₀ hI₀)
   rw [smul_apply, smul_eq_mul, hemb.comap_apply, Set.image_univ, Subtype.range_coe]
   exact ENNReal.inv_mul_cancel (𝒯.measure_pos m₀ I₀ hI₀).ne' (measure_ne_top μ I₀)
 
@@ -200,10 +207,10 @@ def restrict (𝒯 : TreeLikeFamily μ) [IsFiniteMeasure μ] (m₀ : ℕ) (I₀ 
   countable_level k := ((𝒯.countable_level (m₀ + k)).mono (Set.sep_subset _ _)).image _
   measurableSet_mem k _ hs := by
     obtain ⟨J, ⟨hJ, _⟩, rfl⟩ := hs
-    exact (𝒯.measurableSet_mem (m₀ + k) J hJ).preimage measurable_subtype_coe
+    exact (𝒯.measurableSet_mem (m₀ + k) J hJ).preimage measurable_subtypeVal
   measure_pos k _ hs := by
     obtain ⟨J, ⟨hJ, hJI₀⟩, rfl⟩ := hs
-    have hemb := MeasurableEmbedding.subtype_coe (𝒯.measurableSet_mem m₀ I₀ hI₀)
+    have hemb := MeasurableEmbedding.subtypeVal (𝒯.measurableSet_mem m₀ I₀ hI₀)
     rw [smul_apply, smul_eq_mul, hemb.comap_apply, Subtype.image_preimage_coe,
       Set.inter_eq_right.2 hJI₀]
     exact ENNReal.mul_pos (ENNReal.inv_ne_zero.2 (measure_ne_top μ I₀))
@@ -222,12 +229,12 @@ def restrict (𝒯 : TreeLikeFamily μ) [IsFiniteMeasure μ] (m₀ : ℕ) (I₀ 
   iUnion_level k := by
     ext x; simp only [Set.mem_iUnion, Set.mem_image, Set.mem_sep_iff, Set.mem_univ, iff_true,
       exists_prop]
-    refine ⟨(Subtype.val : I₀ → X) ⁻¹' 𝒯.cubeAt (m₀ + k) x.1,
-      ⟨𝒯.cubeAt (m₀ + k) x.1, ⟨𝒯.cubeAt_mem_level (m₀ + k) x.1, ?_⟩, rfl⟩,
-      𝒯.mem_cubeAt (m₀ + k) x.1⟩
-    have hsub : 𝒯.cubeAt (m₀ + k) x.1 ⊆ 𝒯.cubeAt m₀ x.1 :=
-      𝒯.cubeAt_antitone x.1 (Nat.le_add_right m₀ k)
-    rwa [← 𝒯.eq_cubeAt_of_mem hI₀ x.2] at hsub
+    refine ⟨(Subtype.val : I₀ → X) ⁻¹' 𝒯.cubeAt (m₀ + k) x.val,
+      ⟨𝒯.cubeAt (m₀ + k) x.val, ⟨𝒯.cubeAt_mem_level (m₀ + k) x.val, ?_⟩, rfl⟩,
+      𝒯.mem_cubeAt (m₀ + k) x.val⟩
+    have hsub : 𝒯.cubeAt (m₀ + k) x.val ⊆ 𝒯.cubeAt m₀ x.val :=
+      𝒯.cubeAt_antitone x.val (Nat.le_add_right m₀ k)
+    rwa [← 𝒯.eq_cubeAt_of_mem hI₀ x.property] at hsub
   subset_parent k _ hs := by
     obtain ⟨J, ⟨hJ, hJI₀⟩, rfl⟩ := hs
     have hJ' : J ∈ 𝒯.level (m₀ + k + 1) := by simpa [Nat.add_assoc] using hJ
@@ -251,14 +258,14 @@ theorem mem_restrict_level_iff (𝒯 : TreeLikeFamily μ) [IsFiniteMeasure μ] {
 @[simp]
 theorem cubeAt_restrict (𝒯 : TreeLikeFamily μ) [IsFiniteMeasure μ] {m₀ : ℕ} {I₀ : Set X}
     (hI₀ : I₀ ∈ 𝒯.level m₀) (k : ℕ) (x : I₀) :
-    (𝒯.restrict m₀ I₀ hI₀).cubeAt k x = Subtype.val ⁻¹' 𝒯.cubeAt (m₀ + k) x.1 := by
-  have hsub : 𝒯.cubeAt (m₀ + k) x.1 ⊆ I₀ := by
-    have h1 : 𝒯.cubeAt (m₀ + k) x.1 ⊆ 𝒯.cubeAt m₀ x.1 :=
-      𝒯.cubeAt_antitone x.1 (Nat.le_add_right m₀ k)
-    rwa [← 𝒯.eq_cubeAt_of_mem hI₀ x.2] at h1
+    (𝒯.restrict m₀ I₀ hI₀).cubeAt k x = Subtype.val ⁻¹' 𝒯.cubeAt (m₀ + k) x.val := by
+  have hsub : 𝒯.cubeAt (m₀ + k) x.val ⊆ I₀ := by
+    have h1 : 𝒯.cubeAt (m₀ + k) x.val ⊆ 𝒯.cubeAt m₀ x.val :=
+      𝒯.cubeAt_antitone x.val (Nat.le_add_right m₀ k)
+    rwa [← 𝒯.eq_cubeAt_of_mem hI₀ x.property] at h1
   have hmem := (𝒯.mem_restrict_level_iff hI₀).2
-    ⟨_, 𝒯.cubeAt_mem_level (m₀ + k) x.1, hsub, rfl⟩
-  exact ((𝒯.restrict m₀ I₀ hI₀).eq_cubeAt_of_mem hmem (𝒯.mem_cubeAt (m₀ + k) x.1)).symm
+    ⟨_, 𝒯.cubeAt_mem_level (m₀ + k) x.val, hsub, rfl⟩
+  exact ((𝒯.restrict m₀ I₀ hI₀).eq_cubeAt_of_mem hmem (𝒯.mem_cubeAt (m₀ + k) x.val)).symm
 
 end TreeLikeFamily
 
@@ -348,10 +355,10 @@ theorem measurable_eTreeMaximal (𝒯 : TreeLikeFamily μ) (f : X → ℝ≥0∞
         ⟨𝒯.cubeAt m x, 𝒯.cubeAt_mem_level m x⟩ |>.trans_eq'
         (by simp [Set.indicator_of_mem (𝒯.mem_cubeAt m x)])
     · by_cases hx : x ∈ (I : Set X)
-      · rw [Set.indicator_of_mem hx, 𝒯.eq_cubeAt_of_mem I.2 hx]
+      · rw [Set.indicator_of_mem hx, 𝒯.eq_cubeAt_of_mem I.property hx]
       · simp [Set.indicator_of_notMem hx]
   rw [hrep]
-  exact Measurable.iSup fun I ↦ measurable_const.indicator (𝒯.measurableSet_mem m I.1 I.2)
+  exact Measurable.iSup fun I ↦ measurable_const.indicator (𝒯.measurableSet_mem m I.val I.property)
 
 /-- `treeMaximal 𝒯 φ` is measurable for any `φ : X → ℝ`. -/
 @[fun_prop]
@@ -459,8 +466,9 @@ theorem mul_measure_lt_eTreeMaximal_le (𝒯 : TreeLikeFamily μ) (f : X → ℝ
       (fun c hc ↦ 𝒯.measurableSet_mem c.1 c.2 hc.1) (pairwiseDisjoint_stoppingCubes 𝒯 f t),
     ← ENNReal.tsum_mul_left]
   refine tsum_le_tsum fun c ↦ ?_
-  have hlt : t < (∫⁻ y in c.1.2, f y ∂μ) / μ c.1.2 := by simpa only [setLAverage_eq] using c.2.2.1
-  have hne_top : μ c.1.2 ≠ ⊤ := fun htop ↦ by
+  have hlt : t < (∫⁻ y in c.val.2, f y ∂μ) / μ c.val.2 := by
+    simpa only [setLAverage_eq] using c.property.2.1
+  have hne_top : μ c.val.2 ≠ ⊤ := fun htop ↦ by
     rw [htop, ENNReal.div_top] at hlt
     exact not_lt_zero hlt
   exact (ENNReal.mul_lt_of_lt_div hlt).le
@@ -816,48 +824,48 @@ theorem lintegral_rpow_eTreeMaximal_le (𝒯 : TreeLikeFamily μ) [IsProbability
 `𝒯.restrict c.1 c.2 hc.1` agrees pointwise on `c.2` with `eTreeMaximal 𝒯 f`. -/
 theorem eTreeMaximal_restrict_eq (𝒯 : TreeLikeFamily μ) [IsFiniteMeasure μ]
     {f : X → ℝ≥0∞} {t : ℝ≥0∞} {c : ℕ × Set X} (hc : c ∈ stoppingCubes 𝒯 f t) (x : c.2) :
-    eTreeMaximal (𝒯.restrict c.1 c.2 hc.1) (fun y ↦ f y.1) x = eTreeMaximal 𝒯 f x.1 := by
+    eTreeMaximal (𝒯.restrict c.1 c.2 hc.1) (fun y ↦ f y.val) x = eTreeMaximal 𝒯 f x.val := by
   have hm₀ : MeasurableSet c.2 := 𝒯.measurableSet_mem c.1 c.2 hc.1
-  have hemb : MeasurableEmbedding (Subtype.val : c.2 → X) := MeasurableEmbedding.subtype_coe hm₀
+  have hemb : MeasurableEmbedding (Subtype.val : c.2 → X) := MeasurableEmbedding.subtypeVal hm₀
   have havg_eq : ∀ k : ℕ,
-      ⨍⁻ y in (𝒯.restrict c.1 c.2 hc.1).cubeAt k x, f y.1
+      ⨍⁻ y in (𝒯.restrict c.1 c.2 hc.1).cubeAt k x, f y.val
           ∂((μ c.2)⁻¹ • μ.comap (Subtype.val : c.2 → X)) =
-        ⨍⁻ y in 𝒯.cubeAt (c.1 + k) x.1, f y ∂μ := fun k ↦ by
+        ⨍⁻ y in 𝒯.cubeAt (c.1 + k) x.val, f y ∂μ := fun k ↦ by
     rw [TreeLikeFamily.cubeAt_restrict,
       TauCeti.setLAverage_smul_measure (ENNReal.inv_ne_zero.2 (measure_ne_top μ c.2))
         (ENNReal.inv_ne_top.2 (𝒯.measure_pos c.1 c.2 hc.1).ne')]
-    have hsub : 𝒯.cubeAt (c.1 + k) x.1 ⊆ c.2 := by
-      have h1 : 𝒯.cubeAt (c.1 + k) x.1 ⊆ 𝒯.cubeAt c.1 x.1 :=
-        𝒯.cubeAt_antitone x.1 (Nat.le_add_right c.1 k)
-      rwa [← 𝒯.eq_cubeAt_of_mem hc.1 x.2] at h1
+    have hsub : 𝒯.cubeAt (c.1 + k) x.val ⊆ c.2 := by
+      have h1 : 𝒯.cubeAt (c.1 + k) x.val ⊆ 𝒯.cubeAt c.1 x.val :=
+        𝒯.cubeAt_antitone x.val (Nat.le_add_right c.1 k)
+      rwa [← 𝒯.eq_cubeAt_of_mem hc.1 x.property] at h1
     rw [setLAverage_eq, setLAverage_eq, hemb.comap_apply, Subtype.image_preimage_coe,
       Set.inter_eq_right.2 hsub]
     congr 1
-    rw [← lintegral_indicator (𝒯.measurableSet_cubeAt (c.1 + k) x.1),
-      ← lintegral_indicator ((𝒯.measurableSet_cubeAt (c.1 + k) x.1).preimage
-        measurable_subtype_coe)]
+    rw [← lintegral_indicator (𝒯.measurableSet_cubeAt (c.1 + k) x.val),
+      ← lintegral_indicator ((𝒯.measurableSet_cubeAt (c.1 + k) x.val).preimage
+        measurable_subtypeVal)]
     have hind : (fun y : c.2 ↦
-        (Subtype.val ⁻¹' 𝒯.cubeAt (c.1 + k) x.1).indicator (fun z : c.2 ↦ f z.1) y) =
-        fun y : c.2 ↦ (𝒯.cubeAt (c.1 + k) x.1).indicator f y.1 := rfl
+        (Subtype.val ⁻¹' 𝒯.cubeAt (c.1 + k) x.val).indicator (fun z : c.2 ↦ f z.val) y) =
+        fun y : c.2 ↦ (𝒯.cubeAt (c.1 + k) x.val).indicator f y.val := rfl
     rw [hind, lintegral_subtype_comap hm₀, ← lintegral_indicator hm₀,
       Set.indicator_indicator, Set.inter_eq_right.2 hsub]
   refine le_antisymm (iSup_le fun k ↦ ?_) (iSup_le fun m ↦ ?_)
-  · rw [havg_eq k]; exact le_iSup (fun m ↦ ⨍⁻ y in 𝒯.cubeAt m x.1, f y ∂μ) (c.1 + k)
+  · rw [havg_eq k]; exact le_iSup (fun m ↦ ⨍⁻ y in 𝒯.cubeAt m x.val, f y ∂μ) (c.1 + k)
   · rcases le_or_gt c.1 m with hle | hlt
     · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hle
       rw [← havg_eq k]
-      exact le_iSup (fun j ↦ ⨍⁻ y in (𝒯.restrict c.1 c.2 hc.1).cubeAt j x, f y.1
+      exact le_iSup (fun j ↦ ⨍⁻ y in (𝒯.restrict c.1 c.2 hc.1).cubeAt j x, f y.val
         ∂((μ c.2)⁻¹ • μ.comap (Subtype.val : c.2 → X))) k
-    · have hsub : c.2 ⊆ 𝒯.cubeAt m x.1 := by
-        have h1 : 𝒯.cubeAt c.1 x.1 ⊆ 𝒯.cubeAt m x.1 := 𝒯.cubeAt_antitone x.1 hlt.le
-        rwa [← 𝒯.eq_cubeAt_of_mem hc.1 x.2] at h1
-      have hle_t : ⨍⁻ y in 𝒯.cubeAt m x.1, f y ∂μ ≤ t :=
-        hc.2.2 m hlt (𝒯.cubeAt m x.1) (𝒯.cubeAt_mem_level m x.1) hsub
-      have ht_lt : t < ⨍⁻ y in 𝒯.cubeAt (c.1 + 0) x.1, f y ∂μ := by
-        rw [Nat.add_zero, ← 𝒯.eq_cubeAt_of_mem hc.1 x.2]; exact hc.2.1
+    · have hsub : c.2 ⊆ 𝒯.cubeAt m x.val := by
+        have h1 : 𝒯.cubeAt c.1 x.val ⊆ 𝒯.cubeAt m x.val := 𝒯.cubeAt_antitone x.val hlt.le
+        rwa [← 𝒯.eq_cubeAt_of_mem hc.1 x.property] at h1
+      have hle_t : ⨍⁻ y in 𝒯.cubeAt m x.val, f y ∂μ ≤ t :=
+        hc.2.2 m hlt (𝒯.cubeAt m x.val) (𝒯.cubeAt_mem_level m x.val) hsub
+      have ht_lt : t < ⨍⁻ y in 𝒯.cubeAt (c.1 + 0) x.val, f y ∂μ := by
+        rw [Nat.add_zero, ← 𝒯.eq_cubeAt_of_mem hc.1 x.property]; exact hc.2.1
       refine (hle_t.trans ht_lt.le).trans ?_
       rw [← havg_eq 0]
-      exact le_iSup (fun j ↦ ⨍⁻ y in (𝒯.restrict c.1 c.2 hc.1).cubeAt j x, f y.1
+      exact le_iSup (fun j ↦ ⨍⁻ y in (𝒯.restrict c.1 c.2 hc.1).cubeAt j x, f y.val
         ∂((μ c.2)⁻¹ • μ.comap (Subtype.val : c.2 → X))) 0
 
 /-- **Superlevel localization of Melas's inequality**: for `1 < p`, `0 < β`, `AEMeasurable f μ`,
@@ -879,56 +887,59 @@ theorem melas_eTreeMaximal_superlevel_ineq (𝒯 : TreeLikeFamily μ) [IsProbabi
       (fun c hc ↦ 𝒯.measurableSet_mem c.1 c.2 hc.1) (pairwiseDisjoint_stoppingCubes 𝒯 f t),
     ← ENNReal.tsum_mul_left, ← ENNReal.tsum_mul_left, ← ENNReal.tsum_mul_left, ← tsum_add]
   refine tsum_le_tsum fun c ↦ ?_
-  have hc := c.2
-  have hm_c : MeasurableSet c.1.2 := 𝒯.measurableSet_mem c.1.1 c.1.2 hc.1
-  let ν : Measure c.1.2 := (μ c.1.2)⁻¹ • μ.comap (Subtype.val : c.1.2 → X)
+  have hc := c.property
+  have hm_c : MeasurableSet c.val.2 := 𝒯.measurableSet_mem c.val.1 c.val.2 hc.1
+  let ν : Measure c.val.2 := (μ c.val.2)⁻¹ • μ.comap (Subtype.val : c.val.2 → X)
   have hprob : IsProbabilityMeasure ν := 𝒯.isProbabilityMeasure_restrict hc.1
-  have hfc : AEMeasurable (fun y : c.1.2 ↦ f y.1) ν :=
+  have hfc : AEMeasurable (fun y : c.val.2 ↦ f y.val) ν :=
     ((aestronglyMeasurable_restrict_iff_comap_subtypeVal hm_c).1
       hf.aestronglyMeasurable.restrict).aemeasurable.smul_measure _
-  have hmelas_c := melas_eTreeMaximal_ineq (𝒯.restrict c.1.1 c.1.2 hc.1) hfc hp hβ
-  have h_int1 : ∫⁻ y : c.1.2, f y.1 ∂ν = ⨍⁻ y in c.1.2, f y ∂μ := by
+  have hmelas_c := melas_eTreeMaximal_ineq (𝒯.restrict c.val.1 c.val.2 hc.1) hfc hp hβ
+  have h_int1 : ∫⁻ y : c.val.2, f y.val ∂ν = ⨍⁻ y in c.val.2, f y ∂μ := by
     rw [setLAverage_eq, ENNReal.div_eq_inv_mul, lintegral_smul_measure, smul_eq_mul,
       lintegral_subtype_comap hm_c f]
-  have h_intp : ∫⁻ y : c.1.2, f y.1 ^ p ∂ν = (μ c.1.2)⁻¹ * ∫⁻ y in c.1.2, f y ^ p ∂μ := by
+  have h_intp : ∫⁻ y : c.val.2, f y.val ^ p ∂ν = (μ c.val.2)⁻¹ * ∫⁻ y in c.val.2, f y ^ p ∂μ := by
     rw [lintegral_smul_measure, smul_eq_mul, lintegral_subtype_comap hm_c (fun z ↦ f z ^ p)]
-  have h_intM : ∫⁻ y : c.1.2, eTreeMaximal (𝒯.restrict c.1.1 c.1.2 hc.1) (fun z ↦ f z.1) y ^ p ∂ν =
-      (μ c.1.2)⁻¹ * ∫⁻ y in c.1.2, eTreeMaximal 𝒯 f y ^ p ∂μ := by
-    have hcongr : ∀ y : c.1.2,
-        eTreeMaximal (𝒯.restrict c.1.1 c.1.2 hc.1) (fun z ↦ f z.1) y ^ p =
-          eTreeMaximal 𝒯 f y.1 ^ p := fun y ↦ by rw [eTreeMaximal_restrict_eq 𝒯 hc y]
+  have h_intM : ∫⁻ y : c.val.2,
+    eTreeMaximal (𝒯.restrict c.val.1 c.val.2 hc.1) (fun z ↦ f z.val) y ^ p ∂ν =
+      (μ c.val.2)⁻¹ * ∫⁻ y in c.val.2, eTreeMaximal 𝒯 f y ^ p ∂μ := by
+    have hcongr : ∀ y : c.val.2,
+        eTreeMaximal (𝒯.restrict c.val.1 c.val.2 hc.1) (fun z ↦ f z.val) y ^ p =
+          eTreeMaximal 𝒯 f y.val ^ p := fun y ↦ by rw [eTreeMaximal_restrict_eq 𝒯 hc y]
     simp_rw [hcongr]
     rw [lintegral_smul_measure, smul_eq_mul,
       lintegral_subtype_comap hm_c (fun z ↦ eTreeMaximal 𝒯 f z ^ p)]
-  have htp : t ^ p ≤ (∫⁻ y : c.1.2, f y.1 ∂ν) ^ p := by
+  have htp : t ^ p ≤ (∫⁻ y : c.val.2, f y.val ∂ν) ^ p := by
     rw [h_int1]; exact ENNReal.rpow_le_rpow hc.2.1.le hp0.le
   have hle_c : ENNReal.ofReal (β + 1) * t ^ p +
-      ENNReal.ofReal ((p - 1) * β) * ((μ c.1.2)⁻¹ * ∫⁻ y in c.1.2, eTreeMaximal 𝒯 f y ^ p ∂μ) ≤
-      ENNReal.ofReal ((β + 1) ^ p) * ((μ c.1.2)⁻¹ * ∫⁻ y in c.1.2, f y ^ p ∂μ) := by
+      ENNReal.ofReal ((p - 1) * β) * ((μ c.val.2)⁻¹ * ∫⁻ y in c.val.2, eTreeMaximal 𝒯 f y ^ p ∂μ) ≤
+      ENNReal.ofReal ((β + 1) ^ p) * ((μ c.val.2)⁻¹ * ∫⁻ y in c.val.2, f y ^ p ∂μ) := by
     rw [← h_intM, ← h_intp]
     calc ENNReal.ofReal (β + 1) * t ^ p +
           ENNReal.ofReal ((p - 1) * β) *
-            ∫⁻ y : c.1.2, eTreeMaximal (𝒯.restrict c.1.1 c.1.2 hc.1) (fun z ↦ f z.1) y ^ p ∂ν
-        ≤ ENNReal.ofReal (β + 1) * (∫⁻ y : c.1.2, f y.1 ∂ν) ^ p +
+            ∫⁻ y : c.val.2,
+              eTreeMaximal (𝒯.restrict c.val.1 c.val.2 hc.1) (fun z ↦ f z.val) y ^ p ∂ν
+        ≤ ENNReal.ofReal (β + 1) * (∫⁻ y : c.val.2, f y.val ∂ν) ^ p +
           ENNReal.ofReal ((p - 1) * β) *
-            ∫⁻ y : c.1.2, eTreeMaximal (𝒯.restrict c.1.1 c.1.2 hc.1) (fun z ↦ f z.1) y ^ p ∂ν := by
+            ∫⁻ y : c.val.2,
+              eTreeMaximal (𝒯.restrict c.val.1 c.val.2 hc.1) (fun z ↦ f z.val) y ^ p ∂ν := by
           gcongr
-      _ ≤ ENNReal.ofReal ((β + 1) ^ p) * ∫⁻ y : c.1.2, f y.1 ^ p ∂ν := hmelas_c
-  have hmul_c := mul_le_mul_right hle_c (μ c.1.2)
-  have hcancel : μ c.1.2 * (μ c.1.2)⁻¹ = 1 :=
-    ENNReal.mul_inv_cancel (𝒯.measure_pos c.1.1 c.1.2 hc.1).ne' (measure_ne_top μ c.1.2)
-  have hcancel_mul : ∀ v : ℝ≥0∞, μ c.1.2 * ((μ c.1.2)⁻¹ * v) = v := fun v ↦ by
+      _ ≤ ENNReal.ofReal ((β + 1) ^ p) * ∫⁻ y : c.val.2, f y.val ^ p ∂ν := hmelas_c
+  have hmul_c := mul_le_mul_right hle_c (μ c.val.2)
+  have hcancel : μ c.val.2 * (μ c.val.2)⁻¹ = 1 :=
+    ENNReal.mul_inv_cancel (𝒯.measure_pos c.val.1 c.val.2 hc.1).ne' (measure_ne_top μ c.val.2)
+  have hcancel_mul : ∀ v : ℝ≥0∞, μ c.val.2 * ((μ c.val.2)⁻¹ * v) = v := fun v ↦ by
     rw [← mul_assoc, hcancel, one_mul]
-  calc ENNReal.ofReal (β + 1) * t ^ p * μ c.1.2 +
-        ENNReal.ofReal ((p - 1) * β) * ∫⁻ y in c.1.2, eTreeMaximal 𝒯 f y ^ p ∂μ
-      = μ c.1.2 * (ENNReal.ofReal (β + 1) * t ^ p + ENNReal.ofReal ((p - 1) * β) *
-          ((μ c.1.2)⁻¹ * ∫⁻ y in c.1.2, eTreeMaximal 𝒯 f y ^ p ∂μ)) := by
-        rw [mul_add, mul_left_comm (μ c.1.2) (ENNReal.ofReal ((p - 1) * β)), hcancel_mul]
+  calc ENNReal.ofReal (β + 1) * t ^ p * μ c.val.2 +
+        ENNReal.ofReal ((p - 1) * β) * ∫⁻ y in c.val.2, eTreeMaximal 𝒯 f y ^ p ∂μ
+      = μ c.val.2 * (ENNReal.ofReal (β + 1) * t ^ p + ENNReal.ofReal ((p - 1) * β) *
+          ((μ c.val.2)⁻¹ * ∫⁻ y in c.val.2, eTreeMaximal 𝒯 f y ^ p ∂μ)) := by
+        rw [mul_add, mul_left_comm (μ c.val.2) (ENNReal.ofReal ((p - 1) * β)), hcancel_mul]
         ring
-    _ ≤ μ c.1.2 * (ENNReal.ofReal ((β + 1) ^ p) *
-          ((μ c.1.2)⁻¹ * ∫⁻ y in c.1.2, f y ^ p ∂μ)) := by gcongr
-    _ = ENNReal.ofReal ((β + 1) ^ p) * ∫⁻ y in c.1.2, f y ^ p ∂μ := by
-        rw [mul_left_comm (μ c.1.2), hcancel_mul]
+    _ ≤ μ c.val.2 * (ENNReal.ofReal ((β + 1) ^ p) *
+          ((μ c.val.2)⁻¹ * ∫⁻ y in c.val.2, f y ^ p ∂μ)) := by gcongr
+    _ = ENNReal.ofReal ((β + 1) ^ p) * ∫⁻ y in c.val.2, f y ^ p ∂μ := by
+        rw [mul_left_comm (μ c.val.2), hcancel_mul]
 
 /-- **Strong type `(p, p)` $L^p$ membership** for `treeMaximal` on a probability space:
 if `φ ∈ L^p(μ)` for `1 < p`, then `treeMaximal 𝒯 φ ∈ L^p(μ)`. -/
@@ -958,7 +969,8 @@ theorem treeMaximal_memLp (𝒯 : TreeLikeFamily μ) [IsProbabilityMeasure μ]
       treeMaximal_def, ENNReal.ofReal_toReal hx.ne]
   have hM_meas : AEStronglyMeasurable (treeMaximal 𝒯 φ) μ :=
     (measurable_treeMaximal 𝒯 φ).aestronglyMeasurable
-  rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp_ne_zero hp_ne_top hM_meas]
+  rw [memLp_iff_eLpNorm_of_ne_zero hp_ne_zero,
+    eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp_ne_zero hp_ne_top hM_meas]
   simpa only [ENNReal.toReal_ofReal hp0.le,
     lintegral_congr_ae (hnorm_ae.mono fun _ hx ↦ congrArg (· ^ p) hx)] using hM_intp
 
@@ -1085,7 +1097,7 @@ section DyadicIntervalTree
 theorem isProbabilityMeasure_volume_comap_Ioc :
     IsProbabilityMeasure (volume.comap (Subtype.val : Set.Ioc (0 : ℝ) 1 → ℝ)) := by
   refine ⟨?_⟩
-  rw [(MeasurableEmbedding.subtype_coe measurableSet_Ioc).comap_apply, Set.image_univ,
+  rw [(MeasurableEmbedding.subtypeVal measurableSet_Ioc).comap_apply, Set.image_univ,
     Subtype.range_coe, Real.volume_Ioc]
   norm_num
 
@@ -1093,7 +1105,7 @@ theorem isProbabilityMeasure_volume_comap_Ioc :
 theorem nullSingletonClass_volume_comap_Ioc :
     NullSingletonClass (volume.comap (Subtype.val : Set.Ioc (0 : ℝ) 1 → ℝ)) := by
   refine ⟨fun x ↦ ?_⟩
-  rw [(MeasurableEmbedding.subtype_coe measurableSet_Ioc).comap_apply, Set.image_singleton,
+  rw [(MeasurableEmbedding.subtypeVal measurableSet_Ioc).comap_apply, Set.image_singleton,
     Real.volume_singleton]
 
 /-- The `k`-th dyadic subinterval of level `m` inside `(0, 1]`. -/
@@ -1107,14 +1119,14 @@ theorem dyadicIoc_def (m k : ℕ) :
 /-- Every `dyadicIoc m k` is measurable. -/
 @[measurability]
 theorem measurableSet_dyadicIoc (m k : ℕ) : MeasurableSet (dyadicIoc m k) :=
-  measurableSet_Ioc.preimage measurable_subtype_coe
+  measurableSet_Ioc.preimage measurable_subtypeVal
 
 /-- The pullback measure of `dyadicIoc m k` is `ENNReal.ofReal (1 / 2 ^ m)` for `k < 2 ^ m`. -/
 theorem volume_comap_dyadicIoc {m k : ℕ} (hk : k < 2 ^ m) :
     (volume.comap (Subtype.val : Set.Ioc (0 : ℝ) 1 → ℝ)) (dyadicIoc m k) =
       ENNReal.ofReal (1 / (2 : ℝ) ^ m) := by
   have hemb : MeasurableEmbedding (Subtype.val : Set.Ioc (0 : ℝ) 1 → ℝ) :=
-    MeasurableEmbedding.subtype_coe measurableSet_Ioc
+    MeasurableEmbedding.subtypeVal measurableSet_Ioc
   have hsub : Set.Ioc ((k : ℝ) / 2 ^ m) (((k : ℝ) + 1) / 2 ^ m) ⊆ Set.Ioc (0 : ℝ) 1 := by
     intro y hy
     have hk1 : (k : ℝ) + 1 ≤ 2 ^ m := by exact_mod_cast hk
@@ -1128,27 +1140,27 @@ theorem volume_comap_dyadicIoc {m k : ℕ} (hk : k < 2 ^ m) :
 `volume.comap Subtype.val`. -/
 noncomputable def dyadicIocTree :
     TreeLikeFamily (volume.comap Subtype.val : Measure (Set.Ioc (0 : ℝ) 1)) where
-  level m := Set.range (fun k : Fin (2 ^ m) ↦ dyadicIoc m k.1)
+  level m := Set.range (fun k : Fin (2 ^ m) ↦ dyadicIoc m k.val)
   countable_level _ := Set.countable_range _
-  measurableSet_mem m _ hs := by obtain ⟨k, rfl⟩ := hs; exact measurableSet_dyadicIoc m k.1
+  measurableSet_mem m _ hs := by obtain ⟨k, rfl⟩ := hs; exact measurableSet_dyadicIoc m k.val
   measure_pos m _ hs := by
-    obtain ⟨k, rfl⟩ := hs; rw [volume_comap_dyadicIoc k.2]
+    obtain ⟨k, rfl⟩ := hs; rw [volume_comap_dyadicIoc k.isLt]
     exact ENNReal.ofReal_pos.2 (by positivity)
   level_zero := by
     ext s; simp only [Set.mem_range, Set.mem_singleton_iff]
     constructor
     · rintro ⟨k, rfl⟩
-      have hk0 : k.1 = 0 := by simp
+      have hk0 : k.val = 0 := by simp
       ext x; simp only [dyadicIoc_def, hk0, Set.mem_preimage, Set.mem_Ioc, Nat.cast_zero,
         pow_zero, zero_add, div_one, Set.mem_univ]
-      exact ⟨fun _ ↦ trivial, fun _ ↦ ⟨by simpa using x.2.1, x.2.2⟩⟩
+      exact ⟨fun _ ↦ trivial, fun _ ↦ ⟨by simpa using x.property.1, x.property.2⟩⟩
     · rintro rfl; refine ⟨⟨0, by norm_num⟩, ?_⟩
       ext x; simp only [dyadicIoc_def, Set.mem_preimage, Set.mem_Ioc, Nat.cast_zero,
         pow_zero, zero_add, div_one, Set.mem_univ]
-      exact ⟨fun _ ↦ trivial, fun _ ↦ ⟨by simpa using x.2.1, x.2.2⟩⟩
+      exact ⟨fun _ ↦ trivial, fun _ ↦ ⟨by simpa using x.property.1, x.property.2⟩⟩
   disjoint_level m _ hs₁ _ hs₂ hne := by
     obtain ⟨k₁, rfl⟩ := hs₁; obtain ⟨k₂, rfl⟩ := hs₂
-    have hkne : k₁.1 ≠ k₂.1 := fun h ↦ hne (by congr 1; exact Fin.ext h)
+    have hkne : k₁.val ≠ k₂.val := fun h ↦ hne (by congr 1; exact Fin.ext h)
     have hpow : (0 : ℝ) < 2 ^ m := by positivity
     rcases lt_or_gt_of_ne hkne with hlt | hlt
     · exact (Set.Ioc_disjoint_Ioc_of_le (by gcongr; exact_mod_cast hlt)).preimage _
@@ -1157,8 +1169,8 @@ noncomputable def dyadicIocTree :
     ext x; simp only [Set.mem_iUnion, Set.mem_range, exists_prop, Set.mem_univ, iff_true]
     have hpow : (0 : ℝ) < 2 ^ m := by positivity
     let c : ℕ := ⌈(x : ℝ) * 2 ^ m⌉₊
-    have hc_pos : 0 < c := Nat.ceil_pos.2 (mul_pos x.2.1 hpow)
-    have hc_le : c ≤ 2 ^ m := Nat.ceil_le.2 (by push_cast; nlinarith [x.2.2])
+    have hc_pos : 0 < c := Nat.ceil_pos.2 (mul_pos x.property.1 hpow)
+    have hc_le : c ≤ 2 ^ m := Nat.ceil_le.2 (by push_cast; nlinarith [x.property.2])
     refine ⟨dyadicIoc m (c - 1), ⟨⟨c - 1, by omega⟩, rfl⟩, ?_⟩
     have hlt_c : ((c - 1 : ℕ) : ℝ) < (x : ℝ) * 2 ^ m :=
       Nat.lt_ceil.1 (Nat.sub_lt hc_pos Nat.one_pos)
@@ -1171,26 +1183,26 @@ noncomputable def dyadicIocTree :
     exact ⟨(div_lt_iff₀ hpow).2 hlt_c, (le_div_iff₀ hpow).2 hle_c⟩
   subset_parent m _ hs := by
     obtain ⟨k, rfl⟩ := hs
-    have hk2 : k.1 / 2 < 2 ^ m := Nat.div_lt_of_lt_mul (by simpa [pow_succ'] using k.2)
-    refine ⟨dyadicIoc m (k.1 / 2), ⟨⟨k.1 / 2, hk2⟩, rfl⟩, ?_⟩
+    have hk2 : k.val / 2 < 2 ^ m := Nat.div_lt_of_lt_mul (by simpa [pow_succ'] using k.isLt)
+    refine ⟨dyadicIoc m (k.val / 2), ⟨⟨k.val / 2, hk2⟩, rfl⟩, ?_⟩
     intro x hx; simp only [dyadicIoc_def, Set.mem_preimage, Set.mem_Ioc] at hx ⊢
     have hpow : (0 : ℝ) < 2 ^ m := by positivity
     have hpow1 : (2 : ℝ) ^ (m + 1) = 2 * 2 ^ m := by rw [pow_succ']
-    have hlowR : (2 : ℝ) * ((k.1 / 2 : ℕ) : ℝ) ≤ (k.1 : ℝ) := by
-      exact_mod_cast Nat.mul_div_le k.1 2
-    have hhighR : (k.1 : ℝ) + 1 ≤ 2 * (((k.1 / 2 : ℕ) : ℝ) + 1) := by
-      exact_mod_cast (by omega : k.1 + 1 ≤ 2 * (k.1 / 2 + 1))
+    have hlowR : (2 : ℝ) * ((k.val / 2 : ℕ) : ℝ) ≤ (k.val : ℝ) := by
+      exact_mod_cast Nat.mul_div_le k.val 2
+    have hhighR : (k.val : ℝ) + 1 ≤ 2 * (((k.val / 2 : ℕ) : ℝ) + 1) := by
+      exact_mod_cast (by omega : k.val + 1 ≤ 2 * (k.val / 2 + 1))
     constructor
     · rw [div_lt_iff₀ hpow]
-      have hx1 : (k.1 : ℝ) < (x : ℝ) * 2 ^ (m + 1) := (div_lt_iff₀ (by positivity)).1 hx.1
+      have hx1 : (k.val : ℝ) < (x : ℝ) * 2 ^ (m + 1) := (div_lt_iff₀ (by positivity)).1 hx.1
       rw [hpow1] at hx1; linarith
     · rw [le_div_iff₀ hpow]
-      have hx2 : (x : ℝ) * 2 ^ (m + 1) ≤ (k.1 : ℝ) + 1 := (le_div_iff₀ (by positivity)).1 hx.2
+      have hx2 : (x : ℝ) * 2 ^ (m + 1) ≤ (k.val : ℝ) + 1 := (le_div_iff₀ (by positivity)).1 hx.2
       rw [hpow1] at hx2; linarith
 
 @[simp]
 theorem dyadicIocTree_level (m : ℕ) :
-    dyadicIocTree.level m = Set.range (fun k : Fin (2 ^ m) ↦ dyadicIoc m k.1) := rfl
+    dyadicIocTree.level m = Set.range (fun k : Fin (2 ^ m) ↦ dyadicIoc m k.val) := rfl
 
 /-- Concrete step-function witness on `(0, 1]`: `2` on `(0, 1/2]` and `1` on `(1/2, 1]`. -/
 noncomputable def dyadicWitnessFn (x : Set.Ioc (0 : ℝ) 1) : ℝ :=
@@ -1202,11 +1214,11 @@ theorem dyadicWitnessFn_def (x : Set.Ioc (0 : ℝ) 1) :
 
 private lemma dyadicIoc_one_zero :
     dyadicIoc 1 0 = {x : Set.Ioc (0 : ℝ) 1 | (x : ℝ) ≤ 1 / 2} := by
-  ext x; simp [dyadicIoc_def, x.2.1]
+  ext x; simp [dyadicIoc_def, x.property.1]
 
 private lemma dyadicIoc_one_one :
     dyadicIoc 1 1 = {x : Set.Ioc (0 : ℝ) 1 | 1 / 2 < (x : ℝ)} := by
-  ext x; simp [dyadicIoc_def, x.2.2]
+  ext x; simp [dyadicIoc_def, x.property.2]
 
 private lemma eTreeMaximal_dyadicWitnessFn (x : Set.Ioc (0 : ℝ) 1) :
     eTreeMaximal dyadicIocTree (fun y ↦ ENNReal.ofReal |dyadicWitnessFn y|) x =
@@ -1333,7 +1345,7 @@ noncomputable def dyadicSpikeSeq (n : ℕ) (x : Set.Ioc (0 : ℝ) 1) : ℝ :=
 
 private lemma dyadicIoc_zero_eq (k : ℕ) :
     dyadicIoc k 0 = {y : Set.Ioc (0 : ℝ) 1 | (y : ℝ) ≤ (1 / 2 : ℝ) ^ k} := by
-  ext y; simp [dyadicIoc_def, y.2.1, one_div, inv_pow]
+  ext y; simp [dyadicIoc_def, y.property.1, one_div, inv_pow]
 
 private lemma integrable_treeMaximal_dyadicSpikeSeq (n : ℕ) :
     Integrable (treeMaximal dyadicIocTree (dyadicSpikeSeq n))
@@ -1414,7 +1426,7 @@ theorem dyadicIocTree_no_strong_L1_bound (C : ℝ) :
     rw [treeMaximal_def]; exact (ENNReal.ofReal_le_iff_le_toReal hM_lt_top.ne).1 hle_e
   let S : ℕ → Set (Set.Ioc (0 : ℝ) 1) :=
     fun k ↦ Subtype.val ⁻¹' Set.Ioc ((1 / 2 : ℝ) ^ (k + 1)) ((1 / 2 : ℝ) ^ k)
-  have hSm : ∀ k, MeasurableSet (S k) := fun k ↦ measurableSet_Ioc.preimage measurable_subtype_coe
+  have hSm : ∀ k, MeasurableSet (S k) := fun k ↦ measurableSet_Ioc.preimage measurable_subtypeVal
   have hS_disj : (Finset.range n : Set ℕ).PairwiseDisjoint S := by
     intro i _ j _ hij; rcases lt_or_gt_of_ne hij with hlt | hlt
     · exact (Set.Ioc_disjoint_Ioc_of_le
@@ -1422,7 +1434,7 @@ theorem dyadicIocTree_no_strong_L1_bound (C : ℝ) :
     · exact (Set.Ioc_disjoint_Ioc_of_le
         (pow_le_pow_of_le_one (by norm_num) (by norm_num) hlt)).preimage _
   have hμS : ∀ k, μ01.real (S k) = (1 / 2 : ℝ) ^ (k + 1) := fun k ↦ by
-    have hemb := MeasurableEmbedding.subtype_coe (s := Set.Ioc (0 : ℝ) 1) measurableSet_Ioc
+    have hemb := MeasurableEmbedding.subtypeVal (s := Set.Ioc (0 : ℝ) 1) measurableSet_Ioc
     have hsub1 : Set.Ioc ((1 / 2 : ℝ) ^ (k + 1)) ((1 / 2 : ℝ) ^ k) ⊆ Set.Ioc (0 : ℝ) 1 :=
       fun _ hy ↦ ⟨lt_of_le_of_lt (by positivity) hy.1,
         hy.2.trans (pow_le_one₀ (a := (1 / 2 : ℝ)) (by norm_num) (by norm_num))⟩

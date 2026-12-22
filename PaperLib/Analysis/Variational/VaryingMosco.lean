@@ -44,6 +44,12 @@ convergence (`Variational.mosco_of_kolesnikov`), and constructs two explicit cou
 * `Variational.exists_kolesnikov_H_eq_H1_remark_counterexample`: explicit `ℓ²(ℕ)` counterexample
   with `D(ξ_n) = D(ξ) = ℓ²(ℕ)` and uniformly equivalent norms `‖u‖² ≤ ‖u‖² + ξ_n(u) ≤ 5 ‖u‖²`
   where `H`-weak convergence fails to imply `H¹`-weak convergence and Mosco I fails.
+
+## References
+
+* Mario Ayala, Nicolas Dirr, Grigorios A. Pavliotis, Johannes Zimmer, *Reversibility, covariance
+  and coarse-graining for Langevin dynamics: On the choice of multiplicative noise*,
+  arXiv:2511.03347 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -656,7 +662,7 @@ private noncomputable def xiDomain : Submodule ℝ L2Seq where
   carrier := { u : L2Seq | Summable fun m : ℕ ↦ (4 : ℝ) ^ m * (u m) ^ 2 }
   zero_mem' := (summable_zero (α := ℝ)).congr fun m ↦ by
     change (0 : ℝ) = (4 : ℝ) ^ m * ((0 : L2Seq) m) ^ 2
-    rw [lp.coeFn_zero, Pi.zero_apply]; norm_num
+    rw [FunLike.coe_zero, Pi.zero_apply]; norm_num
   add_mem' {a b} ha hb := by
     refine Summable.of_nonneg_of_le (fun m ↦ mul_nonneg (pow_nonneg (by positivity) m)
       (sq_nonneg _)) (fun m ↦ ?_) ((ha.mul_left 2).add (hb.mul_left 2))
@@ -680,20 +686,21 @@ private noncomputable def xiBilin : xiDomain →ₗ[ℝ] xiDomain →ₗ[ℝ] �
     { toFun := fun v ↦ ∑' m : ℕ, (4 : ℝ) ^ m * (u : L2Seq) m * (v : L2Seq) m
       map_add' := fun v w ↦ by
         rw [← (xiSummable_mul u v).tsum_add (xiSummable_mul u w)]
-        refine tsum_congr fun m ↦ ?_; simp only [Submodule.coe_add, lp.coeFn_add, Pi.add_apply]
+        refine tsum_congr fun m ↦ ?_; simp only [Submodule.coe_add, FunLike.coe_add, Pi.add_apply]
         ring
       map_smul' := fun c v ↦ by
         rw [RingHom.id_apply, smul_eq_mul, ← tsum_mul_left]; refine tsum_congr fun m ↦ ?_
-        simp only [Submodule.coe_smul_of_tower, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]; ring }
+        simp only [Submodule.coe_smul_of_tower, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
+        ring }
   map_add' u₁ u₂ := by
     ext v; simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.add_apply]
     rw [← (xiSummable_mul u₁ v).tsum_add (xiSummable_mul u₂ v)]
-    refine tsum_congr fun m ↦ ?_; simp only [Submodule.coe_add, lp.coeFn_add, Pi.add_apply]; ring
+    refine tsum_congr fun m ↦ ?_; simp only [Submodule.coe_add, FunLike.coe_add, Pi.add_apply]; ring
   map_smul' c u := by
     ext v; simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply, smul_eq_mul,
       RingHom.id_apply]
     rw [← tsum_mul_left]; refine tsum_congr fun m ↦ ?_
-    simp only [Submodule.coe_smul_of_tower, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]; ring
+    simp only [Submodule.coe_smul_of_tower, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]; ring
 
 private theorem xiBilin_self (u : xiDomain) :
     xiBilin u u = ∑' m : ℕ, (4 : ℝ) ^ m * (u : L2Seq) m ^ 2 := by
@@ -733,7 +740,7 @@ private theorem xi_complete (u : ℕ → xiDomain)
         have hpq := hN p hp (k + N) (Nat.le_add_left N k); rw [← xiBilin_self]
         linarith [sq_nonneg ‖(u p : L2Seq) - (u (k + N) : L2Seq)‖])
       (fun m ↦ by
-        simpa only [Function.comp_def, Submodule.coe_sub, lp.coeFn_sub, Pi.sub_apply] using
+        simpa only [Function.comp_def, Submodule.coe_sub, FunLike.coe_sub, Pi.sub_apply] using
           (tendsto_const_nhds (x := (u p : L2Seq) m)).sub
             ((hcoord m).comp (tendsto_add_atTop_nat N)))⟩
   have hu₀_mem : u₀ ∈ xiDomain := by
@@ -890,13 +897,14 @@ private noncomputable def cexQseq (n : ℕ) : ClosedQuadraticForm L2Seq where
         linarith
 
 private theorem cexQseq_bilinear_even (k : ℕ) (u v : (cexQseq (2 * k)).domain) :
-    (cexQseq (2 * k)).bilinear u v = xiBilin ⟨(u : L2Seq), u.2⟩ ⟨(v : L2Seq), v.2⟩ := by
+    (cexQseq (2 * k)).bilinear u v =
+      xiBilin ⟨(u : L2Seq), u.property⟩ ⟨(v : L2Seq), v.property⟩ := by
   change (if (2 * k) % 2 = 0 then xiBilin else xiOddBilin ((2 * k) / 2)) u v = _
   simp only [show (2 * k) % 2 = 0 from by omega, ↓reduceIte]; rfl
 
 private theorem cexQseq_bilinear_odd (k : ℕ) (u v : (cexQseq (2 * k + 1)).domain) :
     (cexQseq (2 * k + 1)).bilinear u v =
-      xiOddBilin k ⟨(u : L2Seq), u.2⟩ ⟨(v : L2Seq), v.2⟩ := by
+      xiOddBilin k ⟨(u : L2Seq), u.property⟩ ⟨(v : L2Seq), v.property⟩ := by
   change (if (2 * k + 1) % 2 = 0 then xiBilin else xiOddBilin ((2 * k + 1) / 2)) u v = _
   simp only [show (2 * k + 1) % 2 ≠ 0 from by omega, ↓reduceIte,
     show (2 * k + 1) / 2 = k from by omega]; rfl
@@ -1106,7 +1114,7 @@ theorem exists_fullSeq_kolesnikov_not_mosco :
         ((HilbertConvergence.tendstoWeak_def _ _ _).mp hf) (fun _ ↦ (w_v : L2Seq)) (w_v : L2Seq)
           ((HilbertConvergence.ofLinearIsometry_tendstoStrong_iff _ _ _).mpr
             (by simp only [LinearIsometry.id_apply, sub_self, norm_zero, tendsto_const_nhds]))
-      let gseq : ℕ → ℝ := fun n ↦ (cexQseq n).bilinear (f_form n).val ⟨(w_v : L2Seq), w_v.2⟩
+      let gseq : ℕ → ℝ := fun n ↦ (cexQseq n).bilinear (f_form n).val ⟨(w_v : L2Seq), w_v.property⟩
       let L : ℝ := xiBilin ⟨f₀, hf₀_mem⟩ w_v
       have heven : Tendsto (fun k ↦ gseq (2 * k)) atTop (𝓝 L) := by
         have hsub : (fun k ↦ gseq (2 * k)) = fun k ↦ xiBilin ⟨f (2 * k), hf_mem (2 * k)⟩ w_v :=
@@ -1323,14 +1331,14 @@ private noncomputable def rankOneForm (φ : L2Seq →ₗ[ℝ] ℝ) (C : ℝ)
 
 private noncomputable def remarkCoord0 : L2Seq →ₗ[ℝ] ℝ where
   toFun w := w 0
-  map_add' _ _ := by simp only [lp.coeFn_add, Pi.add_apply]
-  map_smul' _ _ := by simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+  map_add' _ _ := by simp only [FunLike.coe_add, Pi.add_apply]
+  map_smul' _ _ := by simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
 
 private noncomputable def remarkCoordPair (n : ℕ) : L2Seq →ₗ[ℝ] ℝ where
   toFun w := w 0 + w (n + 1)
-  map_add' _ _ := by simp only [lp.coeFn_add, Pi.add_apply]; ring
+  map_add' _ _ := by simp only [FunLike.coe_add, Pi.add_apply]; ring
   map_smul' _ _ := by
-    simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring
 
 private noncomputable def remarkQ : ClosedQuadraticForm L2Seq :=
   rankOneForm remarkCoord0 1 fun w ↦ by
@@ -1382,10 +1390,11 @@ theorem exists_kolesnikov_H_eq_H1_remark_counterexample :
   let f₀ : L2Seq := eVec 0
   have hf_coord0 : ∀ n, f n 0 = 1 := fun n ↦ by
     change (eVec 0 - eVec (n + 1)) 0 = 1
-    rw [lp.coeFn_sub, Pi.sub_apply, eVec_apply_self, eVec_apply_ne (Nat.succ_ne_zero n), sub_zero]
+    rw [FunLike.coe_sub, Pi.sub_apply, eVec_apply_self, eVec_apply_ne (Nat.succ_ne_zero n),
+      sub_zero]
   have hf_coord1 : ∀ n, f n (n + 1) = -1 := fun n ↦ by
     change (eVec 0 - eVec (n + 1)) (n + 1) = -1
-    rw [lp.coeFn_sub, Pi.sub_apply, eVec_apply_ne (Nat.succ_ne_zero n).symm, eVec_apply_self,
+    rw [FunLike.coe_sub, Pi.sub_apply, eVec_apply_ne (Nat.succ_ne_zero n).symm, eVec_apply_self,
       zero_sub]
   have hf_weak : cexIdC.TendstoWeak f f₀ := by
     dsimp only [cexIdC]; rw [HilbertConvergence.ofLinearIsometry_tendstoWeak_iff]

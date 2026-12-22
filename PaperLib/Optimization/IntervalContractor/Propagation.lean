@@ -44,6 +44,11 @@ constraint propagation over `Interval` and `NonemptyInterval`:
   `Optimization.AwakeReachable.greatest_common_fixedPoint`, `Optimization.awakePotential`,
   `Optimization.awakePotential_awakeStep_lt`, `Optimization.awake_strict_contractions_le`,
   `Optimization.awake_trace_length_le`, `Optimization.exists_awakeReachable_fixedPoint_of_closed`.
+
+## References
+
+* Charlie Vanaret, *Interval constraint programming for globally solving catalog-based
+  categorical optimization*, arXiv:2104.03652 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

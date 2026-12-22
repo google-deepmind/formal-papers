@@ -38,6 +38,12 @@ concavity-vs.-affinity separation witnesses on the binary shift.
   `MeasureTheory.exists_nontrivial_partitionEntropy_strict_concave_kolmogorovSinaiEntropy_affine`:
   concrete `Bool`-shift witnesses contrasting strict partition-entropy concavity with exact KS
   entropy affinity.
+
+## References
+
+* Farhod Haydarov, Shirali Kadyrov, Mirmukhsin Makhmudov, Khudoyor Mamayusupov, *Effective
+  Intrinsic Ergodicity for renewal-type potentials on S-gap shifts*, arXiv:2606.17031 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -115,7 +121,7 @@ private lemma sum_parts_measure_eq_one (μ : Measure X) [IsProbabilityMeasure μ
 private noncomputable def partitionPMF (μ : Measure X) [IsProbabilityMeasure μ]
     {P : Finpartition (Set.univ : Set X)} (hP : ∀ A ∈ P.parts, MeasurableSet A) :
     PMF P.parts :=
-  PMF.ofFintype (fun A : P.parts ↦ μ A.1) (by
+  PMF.ofFintype (fun A : P.parts ↦ μ A.val) (by
     rw [Finset.sum_coe_sort P.parts]
     exact sum_parts_measure_eq_one μ hP)
 
@@ -128,7 +134,7 @@ private lemma pmfShannonEntropyReal_partitionPMF (μ : Measure X) [IsProbability
 private lemma mix_partitionPMF_apply (μ₁ μ₂ : Measure X) [IsProbabilityMeasure μ₁]
     [IsProbabilityMeasure μ₂] {P : Finpartition (Set.univ : Set X)}
     (hP : ∀ A ∈ P.parts, MeasurableSet A) {a b : ℝ≥0} (hab : a + b = 1) (A : P.parts) :
-    ((partitionPMF μ₁ hP).mix hab (partitionPMF μ₂ hP)) A = (a • μ₁ + b • μ₂) A.1 := by
+    ((partitionPMF μ₁ hP).mix hab (partitionPMF μ₂ hP)) A = (a • μ₁ + b • μ₂) A.val := by
   rw [PMF.mix_apply, add_apply, smul_apply, smul_apply]
   rfl
 
@@ -279,25 +285,25 @@ theorem MeasurePreserving.kolmogorovSinaiEntropy_mix_eq {T : X → X} {μ₁ μ�
       ⟨⟨⊤, fun A hA ↦ (Finset.mem_singleton.mp (Finpartition.parts_top_subset Set.univ hA)) ▸
         MeasurableSet.univ⟩⟩
     have hrew : ∀ (μ : Measure X), kolmogorovSinaiEntropy T μ =
-        ⨆ P : MP, ENNReal.ofReal (dynamicalPartitionEntropy T μ P.1) := fun μ ↦ by
+        ⨆ P : MP, ENNReal.ofReal (dynamicalPartitionEntropy T μ P.val) := fun μ ↦ by
       rw [kolmogorovSinaiEntropy_def, iSup_subtype']
     rw [hrew μ₁, hrew μ₂, ENNReal.mul_iSup, ENNReal.mul_iSup, ENNReal.iSup_add]
     refine iSup_le fun P₁ ↦ ?_
     rw [ENNReal.add_iSup]
     refine iSup_le fun P₂ ↦ ?_
-    have hinf_meas : ∀ A ∈ (P₁.1 ⊓ P₂.1).parts, MeasurableSet A :=
-      fun _ ↦ Finpartition.measurableSet_of_mem_inf P₁.2 P₂.2
-    have h1_le : dynamicalPartitionEntropy T μ₁ P₁.1 ≤
-        dynamicalPartitionEntropy T μ₁ (P₁.1 ⊓ P₂.1) :=
-      h₁.dynamicalPartitionEntropy_anti hinf_meas P₁.2 inf_le_left
-    have h2_le : dynamicalPartitionEntropy T μ₂ P₂.1 ≤
-        dynamicalPartitionEntropy T μ₂ (P₁.1 ⊓ P₂.1) :=
-      h₂.dynamicalPartitionEntropy_anti hinf_meas P₂.2 inf_le_right
+    have hinf_meas : ∀ A ∈ (P₁.val ⊓ P₂.val).parts, MeasurableSet A :=
+      fun _ ↦ Finpartition.measurableSet_of_mem_inf P₁.property P₂.property
+    have h1_le : dynamicalPartitionEntropy T μ₁ P₁.val ≤
+        dynamicalPartitionEntropy T μ₁ (P₁.val ⊓ P₂.val) :=
+      h₁.dynamicalPartitionEntropy_anti hinf_meas P₁.property inf_le_left
+    have h2_le : dynamicalPartitionEntropy T μ₂ P₂.val ≤
+        dynamicalPartitionEntropy T μ₂ (P₁.val ⊓ P₂.val) :=
+      h₂.dynamicalPartitionEntropy_anti hinf_meas P₂.property inf_le_right
     have hmix_term :
-        (a : ℝ≥0∞) * ENNReal.ofReal (dynamicalPartitionEntropy T μ₁ P₁.1) +
-          (b : ℝ≥0∞) * ENNReal.ofReal (dynamicalPartitionEntropy T μ₂ P₂.1) ≤
-        ENNReal.ofReal ((a : ℝ) * dynamicalPartitionEntropy T μ₁ (P₁.1 ⊓ P₂.1) +
-          (b : ℝ) * dynamicalPartitionEntropy T μ₂ (P₁.1 ⊓ P₂.1)) := by
+        (a : ℝ≥0∞) * ENNReal.ofReal (dynamicalPartitionEntropy T μ₁ P₁.val) +
+          (b : ℝ≥0∞) * ENNReal.ofReal (dynamicalPartitionEntropy T μ₂ P₂.val) ≤
+        ENNReal.ofReal ((a : ℝ) * dynamicalPartitionEntropy T μ₁ (P₁.val ⊓ P₂.val) +
+          (b : ℝ) * dynamicalPartitionEntropy T μ₂ (P₁.val ⊓ P₂.val)) := by
       rw [ENNReal.ofReal_add (mul_nonneg a.coe_nonneg (dynamicalPartitionEntropy_nonneg T _))
           (mul_nonneg b.coe_nonneg (dynamicalPartitionEntropy_nonneg T _)),
         ENNReal.ofReal_mul a.coe_nonneg, ENNReal.ofReal_mul b.coe_nonneg,
@@ -309,7 +315,7 @@ theorem MeasurePreserving.kolmogorovSinaiEntropy_mix_eq {T : X → X} {μ₁ μ�
     rw [kolmogorovSinaiEntropy_def]
     exact le_iSup₂ (f := fun (Q : Finpartition (Set.univ : Set X))
       (_ : ∀ A ∈ Q.parts, MeasurableSet A) ↦
-      ENNReal.ofReal (dynamicalPartitionEntropy T (a • μ₁ + b • μ₂) Q)) (P₁.1 ⊓ P₂.1) hinf_meas
+      ENNReal.ofReal (dynamicalPartitionEntropy T (a • μ₁ + b • μ₂) Q)) (P₁.val ⊓ P₂.val) hinf_meas
   exact le_antisymm hle hge
 
 /-- **Affinity of Kolmogorov–Sinai metric entropy** (real weights via `ENNReal.ofReal`): for

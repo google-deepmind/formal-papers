@@ -50,6 +50,9 @@ homogeneous-Poisson positive and finite-integral sharpness witnesses.
   2nd ed., Springer, 2007, `doi:10.1007/978-0-387-49835-5`.
 - P. Brémaud, *Point Processes and Queues: Martingale Dynamics*, Springer, 1981,
   `doi:10.1007/978-1-4684-9477-8`.
+* Kotaro Sakuraba, Wataru Kurebayashi, Masato Hisakado, Shintaro Mori, *Self-exciting negative
+  binomial distribution process and critical properties of intensity distribution*,
+  arXiv:2301.06726 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -72,7 +75,7 @@ private def rescaleByΛ (Λ : (n : ℕ) → ℝ → (Fin n → ℝ≥0∞) → �
   | 0 => if v 0 = ∞ then 0 else (∫ u in Ioc 0 (v 0).toReal, Λ 0 u Fin.elim0).toNNReal
   | n + 1 => if v (n + 1) = ∞ then 0 else
       (∫ u in Ioc (v n).toReal (v (n + 1)).toReal,
-        Λ (n + 1) u fun j : Fin (n + 1) ↦ v j.1).toNNReal
+        Λ (n + 1) u fun j : Fin (n + 1) ↦ v j.val).toNNReal
 
 private lemma measurable_rescaleByΛ {Λ : (n : ℕ) → ℝ → (Fin n → ℝ≥0∞) → ℝ}
     (hΛ_meas : ∀ n, Measurable (fun p : ℝ × (Fin n → ℝ≥0∞) ↦ Λ n p.1 p.2)) :
@@ -88,10 +91,10 @@ private lemma measurable_rescaleByΛ {Λ : (n : ℕ) → ℝ → (Fin n → ℝ�
   | succ n =>
     have hn : Measurable (fun v : ℕ → ℝ≥0∞ ↦ v n) := measurable_pi_apply n
     have hn1 : Measurable (fun v : ℕ → ℝ≥0∞ ↦ v (n + 1)) := measurable_pi_apply (n + 1)
-    have hvec : Measurable (fun v : ℕ → ℝ≥0∞ ↦ fun j : Fin (n + 1) ↦ v j.1) :=
-      measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.1
+    have hvec : Measurable (fun v : ℕ → ℝ≥0∞ ↦ fun j : Fin (n + 1) ↦ v j.val) :=
+      measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.val
     have hlam : Measurable (uncurry fun u (v : ℕ → ℝ≥0∞) ↦
-        Λ (n + 1) u fun j : Fin (n + 1) ↦ v j.1) :=
+        Λ (n + 1) u fun j : Fin (n + 1) ↦ v j.val) :=
       (hΛ_meas (n + 1)).comp (measurable_fst.prodMk (hvec.comp measurable_snd))
     exact measurable_const.ite (measurableSet_eq_fun hn1 measurable_const)
       (measurable_setIntegral_Ioc_endpoints hn.ennreal_toReal hn1.ennreal_toReal hlam).real_toNNReal
@@ -233,21 +236,21 @@ theorem map_countingJumpTime_eq_invRescaleTime :
   -- Step 1: Equip the canonical non-explosive space with its inverse-rescaled counting process.
   have _ : IsProbabilityMeasure (P_exp.comap Subtype.val) := hProb_can
   let P_can : Measure ↥(nonexplosivePosSeq Λ) := P_exp.comap Subtype.val
-  let M_can : ↥(nonexplosivePosSeq Λ) → Measure ℝ := fun y ↦ invRescaleMeasure Λ y.1
+  let M_can : ↥(nonexplosivePosSeq Λ) → Measure ℝ := fun y ↦ invRescaleMeasure Λ y.val
   have hM_can_meas : Measurable M_can :=
-    (measurable_invRescaleMeasure hΛ_meas hΛ_pos hΛ_loc hΛ_div).comp measurable_subtype_coe
+    (measurable_invRescaleMeasure hΛ_meas hΛ_pos hΛ_loc hΛ_div).comp measurable_subtypeVal
   have hord_can : IsOrderlyCountingMeasure M_can P_can := Eventually.of_forall fun y ↦ by
-    obtain ⟨h1, h2, h3, _⟩ := invRescaleMeasure_path_orderly hΛ_pos hΛ_loc hΛ_div y.2
+    obtain ⟨h1, h2, h3, _⟩ := invRescaleMeasure_path_orderly hΛ_pos hΛ_loc hΛ_div y.property
     exact ⟨h1, h2, h3⟩
   -- Step 2: Match pathwise history intensities on every inter-jump interval of `M_can`.
   have hagree_can : ∀ n : ℕ, ∀ᵐ y ∂P_can, ∀ a b, 0 ≤ a → a ≤ b →
       (M_can y).real (Ioc 0 a) = n → (M_can y).real (Ioc 0 b) = n →
-      ∫ u in Ioc a b, invRescaleIntensity Λ u y.1 =
+      ∫ u in Ioc a b, invRescaleIntensity Λ u y.val =
         ∫ u in Ioc a b, Λ n u (fun j ↦ countingJumpTime (M_can y) j) := fun n ↦
     Eventually.of_forall fun y a b ha hab hca hcb ↦ by
-      obtain ⟨_, _, hfin, _⟩ := invRescaleMeasure_path_orderly hΛ_pos hΛ_loc hΛ_div y.2
+      obtain ⟨_, _, hfin, _⟩ := invRescaleMeasure_path_orderly hΛ_pos hΛ_loc hΛ_div y.property
       refine setIntegral_congr_fun measurableSet_Ioc fun u hu ↦ ?_
-      have hu_cnt : (invRescaleMeasure Λ y.1).real (Ioc 0 u) = n := le_antisymm
+      have hu_cnt : (invRescaleMeasure Λ y.val).real (Ioc 0 u) = n := le_antisymm
         (hcb ▸ measureReal_mono (Ioc_subset_Ioc_right hu.2) (hfin b (ha.trans hab)).ne)
         (hca ▸ measureReal_mono (Ioc_subset_Ioc_right hu.1.le) (hfin u (ha.trans hu.1.le)).ne)
       dsimp only [M_can, invRescaleIntensity_def]
@@ -260,7 +263,7 @@ theorem map_countingJumpTime_eq_invRescaleTime :
     (fun n t v ht ↦ (hΛ_pos n t v ht).le) hΛ_loc hagree hagree_can
   rw [hmap_eq, show (fun y : ↥(nonexplosivePosSeq Λ) ↦ fun k ↦ countingJumpTime (M_can y) k) =
       invRescaleTime Λ ∘ Subtype.val from funext fun y ↦ funext fun k ↦
-        (invRescaleMeasure_path_orderly hΛ_pos hΛ_loc hΛ_div y.2).2.2.2 k,
+        (invRescaleMeasure_path_orderly hΛ_pos hΛ_loc hΛ_div y.property).2.2.2 k,
     ← Measure.map_map (measurable_invRescaleTime_pi hΛ_meas hΛ_pos hΛ_loc hΛ_div)
       hS_emb.measurable, hP_map]
 
@@ -312,7 +315,7 @@ theorem map_rescaledInterarrival_eq_infinitePi :
       simp only [rescaledInterarrival_zero, Function.comp_apply, rescaleByΛ, h0_ne, ↓reduceIte]
       rw [hlim_eq (k := 0) le_rfl h0_pos (by simp)
           (fun r hr ↦ count_Ioc_eq_zero_of_lt_jumpTime hord_ω.1 hfin h0_ne hr),
-        Subsingleton.elim (fun j : Fin 0 ↦ countingJumpTime (M ω) j.1) Fin.elim0]
+        Subsingleton.elim (fun j : Fin 0 ↦ countingJumpTime (M ω) j.val) Fin.elim0]
     | succ m =>
       have hm1_ne := (hlt (m + 1)).ne
       have hm_ne := (hlt m).ne

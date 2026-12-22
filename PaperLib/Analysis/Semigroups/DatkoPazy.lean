@@ -4,6 +4,8 @@ public import PaperLib.Analysis.Semigroups.Spectral
 public import TauCeti.Analysis.Semigroups.Generation.BoundedPerturbation
 public import TauCeti.Analysis.Semigroups.Multiplication.Lp.BoundedBelow
 
+import Mathlib.Topology.Baire.CompleteMetrizable
+
 /-!
 # The Datko–Pazy Stability Theorem and Canonical Bounded Perturbations
 
@@ -45,6 +47,11 @@ infinite-dimensional witnesses on `ℓ²(ℕ, ℝ)`.
   perturbations on complex Banach spaces.
 * `ofLpMultiplication_const_one_integrableOn_norm_sq`, `not_integrableOn_norm_sq_id_lp_two` —
   infinite-dimensional positive and negative benchmark witnesses on `lp (fun _ : ℕ ↦ ℝ) 2`.
+
+## References
+
+* Belabbas Madani, Zohra Bendaoud, *Exponential stability of c0-semigroup via Lyapunov
+  inequality in Banach space*, arXiv:2104.01424 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

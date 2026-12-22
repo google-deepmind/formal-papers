@@ -28,6 +28,11 @@ non-vacuity and separation witnesses on $\mathbb{F}_2^4$:
 
 - `GrassmannScheme.boolean_degree_one_classification_finrank_four`
 - `GrassmannScheme.exists_boolean_degree_one_witnesses_zmod_two_fin_four`
+
+## References
+
+* Yuval Filmus, Anqi Li, Dor Minzer, *An FKN Theorem for the Binary Grassmann Scheme*,
+  arXiv:2608.11320 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -372,13 +377,13 @@ private lemma card_fourteen_step {V : Type*} [AddCommGroup V] [Module (ZMod 2) V
         have hd := (planeOf hx hy hxy).finrank_submodule
         have := Submodule.finrank_mono htop
         rw [finrank_top, hV] at this; change Module.finrank (ZMod 2) P = 2 at hd; omega
-      obtain ⟨z₁, -, hz₁P⟩ := IsConcreteLE.not_le_iff_exists.mp hP_not_top
+      obtain ⟨z₁, -, hz₁P⟩ := not_le_iff_exists_mem_notMem.mp hP_not_top
       have hPz₁_not_top : ¬ (⊤ : Submodule (ZMod 2) V) ≤ P ⊔ (ZMod 2 ∙ z₁) := fun htop ↦ by
         have hd : Module.finrank (ZMod 2) ↥(P ⊔ (ZMod 2 ∙ z₁)) = 3 := by
           rw [Submodule.finrank_sup_span_singleton hz₁P, (planeOf hx hy hxy).finrank_submodule]
         have := Submodule.finrank_mono htop
         rw [finrank_top, hV] at this; omega
-      obtain ⟨z₂, -, hz₂P⟩ := IsConcreteLE.not_le_iff_exists.mp hPz₁_not_top
+      obtain ⟨z₂, -, hz₂P⟩ := not_le_iff_exists_mem_notMem.mp hPz₁_not_top
       have hz₁0 : z₁ ≠ 0 := fun h ↦ hz₁P (h ▸ Submodule.zero_mem _)
       have hxz₁ : x ≠ z₁ := fun h ↦
         hz₁P (h ▸ Submodule.mem_sup_left (Submodule.mem_span_singleton_self x))
@@ -567,7 +572,7 @@ private lemma card_fourteen_step {V : Type*} [AddCommGroup V] [Module (ZMod 2) V
     have hnot : ¬ A.submodule ≤ ZMod 2 ∙ u := fun hle ↦ by
       have := Submodule.finrank_mono hle
       rw [A.finrank_submodule, finrank_span_singleton hu0] at this; omega
-    obtain ⟨v, hvA, hv_not⟩ := IsConcreteLE.not_le_iff_exists.mp hnot
+    obtain ⟨v, hvA, hv_not⟩ := not_le_iff_exists_mem_notMem.mp hnot
     have hv0 : v ≠ 0 := fun h ↦ hv_not (h ▸ Submodule.zero_mem _)
     have huv : u ≠ v := fun h ↦ hv_not (h ▸ Submodule.mem_span_singleton_self u)
     have hpl : planeOf hu0 hv0 huv = A := Grassmannian.ext (Submodule.eq_of_le_of_finrank_eq

@@ -195,7 +195,7 @@ lemma fixedPointsSubmodule_def (P : Subgroup G) :
 
 /-- Subgroup inclusion reverses inclusion of fixed submodules: $P \le Q \implies M^Q \le M^P$. -/
 lemma fixedPointsSubmodule_antitone : Antitone (fixedPointsSubmodule R M (G := G)) :=
-  fun _ _ hPQ _ hm u ↦ hm ⟨u.1, hPQ u.2⟩
+  fun _ _ hPQ _ hm u ↦ hm ⟨u.val, hPQ u.property⟩
 
 /-- Action on $Q$-fixed elements depends only on the left coset in $P / (Q \cap P)$. -/
 lemma smul_eq_quotientOut_smul_of_mk_eq {P Q : Subgroup G} (m : fixedPointsSubmodule R M Q)
@@ -203,7 +203,7 @@ lemma smul_eq_quotientOut_smul_of_mk_eq {P Q : Subgroup G} (m : fixedPointsSubmo
     ((x : P) : G) • (m : M) = ((Quotient.out q : P) : G) • (m : M) :=
   PaperLib.MulAction.smul_eq_of_inv_mul_mem_of_mem_fixedPoints (by
     simpa [Subgroup.mem_subgroupOf] using
-      QuotientGroup.eq.mp (hx.trans (QuotientGroup.out_eq' q).symm)) m.2
+      QuotientGroup.eq.mp (hx.trans (QuotientGroup.out_eq' q).symm)) m.property
 
 variable (R M) in
 /-- Subgroup relative trace $\mathrm{Tr}_Q^P : M^Q \to_R M^P$ over $P / (Q \cap P)$. -/
@@ -232,9 +232,9 @@ noncomputable def subgroupRelativeTraceMap (P Q : Subgroup G) [Fintype (P ⧸ Q.
     [Fintype (P ⧸ P.subgroupOf P)] : subgroupRelativeTraceMap R M P P = LinearMap.id := by
   ext m; let : Unique (P ⧸ P.subgroupOf P) := ⟨⟨QuotientGroup.mk 1⟩, fun q ↦ by
     rcases QuotientGroup.mk_surjective q with ⟨x, rfl⟩
-    exact QuotientGroup.eq.mpr (Subgroup.mem_subgroupOf.mpr (x⁻¹ * 1).2)⟩
+    exact QuotientGroup.eq.mpr (Subgroup.mem_subgroupOf.mpr (x⁻¹ * 1).property)⟩
   rw [LinearMap.id_apply, subgroupRelativeTraceMap_coe_apply, Finset.univ_unique,
-    Finset.sum_singleton]; exact m.2 _
+    Finset.sum_singleton]; exact m.property _
 
 /-- Transversal independence of $\mathrm{Tr}_Q^P$: for any section $s : P / (Q \cap P) \to P$
 with $\pi(s(q)) = q$, $\mathrm{Tr}_Q^P(m) = \sum_{q \in P / (Q \cap P)} s(q) \cdot m$. -/
@@ -282,7 +282,7 @@ lemma relativeTraceSumSubmodule_def : relativeTraceSumSubmodule R M P =
 /-- The proper subgroup trace submodule $M_{<P}^P$ is contained in $M^P$. -/
 lemma relativeTraceSumSubmodule_le_fixedPointsSubmodule :
     relativeTraceSumSubmodule R M P ≤ fixedPointsSubmodule R M P := by
-  rintro _ ⟨x, _, rfl⟩; exact x.2
+  rintro _ ⟨x, _, rfl⟩; exact x.property
 
 variable (R M) in
 /-- Intrinsic Brauer quotient $M(P) = M^P / \sum_{Q < P} \mathrm{im}(\mathrm{Tr}_Q^P)$. -/

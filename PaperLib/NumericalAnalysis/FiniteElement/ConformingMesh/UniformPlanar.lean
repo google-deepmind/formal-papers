@@ -37,6 +37,11 @@ non-vacuity witnesses on `(0, 1)^2` for every polynomial degree `k ≥ 1`:
   `FiniteElement.unitSquareZeroMeanLinearPressure_mem_zeroMean`,
   `FiniteElement.pressureGradNormSq_unitSquareZeroMeanLinearPressure`,
   `FiniteElement.pressureGradNorm_unitSquareZeroMeanLinearPressure_pos`.
+
+## References
+
+* Douglas R. Q. Pacheco, *Consistent splitting SAV schemes for finite element approximations of
+  incompressible flows*, arXiv:2503.20474 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -758,7 +763,7 @@ private lemma affineFun_mem_polyFunSubmodule {k : ℕ} (hk : 1 ≤ k) (a b c : �
     hk
 
 /-- Central Courant nodal hat function `φ_{(1/2, 1/2)}` on the `2 × 2` uniform unit-square mesh
-(`\label{thm:fe-uniform-mesh-conforming}`). -/
+. -/
 def courantHatUnitSquare2Fun (x : Vec2) : ℝ :=
   max 0 (min (min (2 * x 0) (2 * x 1))
     (min (min (2 - 2 * x 0) (2 - 2 * x 1))

@@ -65,6 +65,12 @@ Consequently, the fiber over each underlying partition `p` has cardinality
   `Nat.Partition.exists_isDesignatedPartition_and_not_four`,
   `Nat.Partition.exists_isRegularDesignatedPartition_and_not_four`:
   small exact evaluations and separation witnesses.
+
+## References
+
+* Shane Chern, James A. Sellers, *An infinite family of internal congruences modulo powers of 2
+  for partitions into odd parts with designated summands*, arXiv:2308.04348 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -274,7 +280,7 @@ theorem mem_designatedChoices {n : ℕ} {p : Nat.Partition n} {d : ℕ →₀ �
 theorem card_designatedChoices {n : ℕ} (p : Nat.Partition n) :
     (designatedChoices p).card = ∏ a ∈ p.parts.toFinset, p.parts.count a := by
   rw [designatedChoices_def, Finset.card_map]
-  change (p.parts.toFinset.pi (fun a ↦ Finset.Icc 1 (p.parts.count a))).1.card = _
+  change (p.parts.toFinset.pi (fun a ↦ Finset.Icc 1 (p.parts.count a))).val.card = _
   rw [Finset.pi_val, Multiset.card_pi, Finset.prod_eq_multiset_prod]
   congr 1
   refine Multiset.map_congr rfl fun a _ ↦ ?_

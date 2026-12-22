@@ -54,7 +54,7 @@ private lemma exists_infinite_preimage_of_finite_range {α : Type*} {u : ℕ →
     (hfin : (range u).Finite) : ∃ y : α, (u ⁻¹' {y}).Infinite := by
   have : Finite (range u) := hfin.to_subtype
   obtain ⟨z, hz⟩ := Finite.exists_infinite_fiber (rangeFactorization u)
-  refine ⟨z.1, (Set.infinite_coe_iff.mp hz).mono fun n hn ↦ ?_⟩
+  refine ⟨z.val, (Set.infinite_coe_iff.mp hz).mono fun n hn ↦ ?_⟩
   exact congrArg Subtype.val (hn : rangeFactorization u n = z)
 
 private lemma infinite_of_frequently_atTop {P : ℕ → Prop} (h : ∃ᶠ n in atTop, P n) :
@@ -149,7 +149,7 @@ theorem totallyCountablyCompactSpace_iff_exists_isCompact_infinite_inter_of_t2
     exact ⟨closure (range ((Subtype.val ∘ e) ∘ φ)), hK,
       (infinite_range_of_injective
         ((Subtype.val_injective.comp e.injective).comp hφ.injective)).mono
-        (by rintro _ ⟨k, rfl⟩; exact ⟨subset_closure ⟨k, rfl⟩, (e (φ k)).2⟩)⟩
+        (by rintro _ ⟨k, rfl⟩; exact ⟨subset_closure ⟨k, rfl⟩, (e (φ k)).property⟩)⟩
   · by_cases hfin : (range u).Finite
     · obtain ⟨y, hpre⟩ := exists_infinite_preimage_of_finite_range hfin
       obtain ⟨φ, hφ, hmem⟩ := exists_strictMono_of_infinite hpre
@@ -276,7 +276,7 @@ theorem feeblyCompactSpace_iff_exists_clusterPt_open :
   · by_contra hinf
     change {n : ℕ | (U n).Nonempty}.Infinite at hinf
     let e := hinf.natEmbedding
-    obtain ⟨y, hy⟩ := h (U ∘ Subtype.val ∘ e) (fun n ↦ hUo (e n).1) (fun n ↦ (e n).2)
+    obtain ⟨y, hy⟩ := h (U ∘ Subtype.val ∘ e) (fun n ↦ hUo (e n).val) (fun n ↦ (e n).property)
     obtain ⟨t, hty, htfin⟩ := hUlf.comp_injective (Subtype.val_injective.comp e.injective) y
     obtain ⟨W, hWt, hWo, hyW⟩ := mem_nhds_iff.mp hty
     exact hy W hWo hyW (htfin.subset fun _ ⟨x, hxW, hxU⟩ ↦ ⟨x, hxU, hWt hxW⟩)
@@ -320,7 +320,7 @@ theorem sequentiallyFeeblyCompactSpace_iff_pairwise_disjoint :
     IsOpen p.2.1 ∧ p.2.1.Nonempty ∧ p.2.1 ⊆ U p.1 ∧ p.2.2.Infinite ∧
       ∀ n ∈ p.2.2, p.1 < n ∧ Disjoint p.2.1 (U n)
   have hstep : ∀ (S : Set ℕ), S.Infinite → ∀ m ∈ S,
-      ∃ p : Subtype Inv, p.1.1 = m ∧ p.1.2.2 ⊆ S := fun S hS m _ ↦ by
+      ∃ p : Subtype Inv, p.val.1 = m ∧ p.val.2.2 ⊆ S := fun S hS m _ ↦ by
     obtain ⟨x, hxm⟩ := hUne m
     obtain ⟨ψ, hψ_mono, hψ_mem⟩ := exists_strictMono_of_infinite hS
     have hnot : ¬ ∀ W : Set X, IsOpen W → x ∈ W → ∀ᶠ k in atTop, (W ∩ U (ψ k)).Nonempty :=
@@ -336,31 +336,36 @@ theorem sequentiallyFeeblyCompactSpace_iff_pairwise_disjoint :
          exact ⟨Nat.lt_of_not_ge hle, hk.mono_left inter_subset_left⟩⟩,
       rfl, by rintro _ ⟨⟨k, -, rfl⟩, -⟩; exact hψ_mem k⟩
   let next : Subtype Inv → Subtype Inv := fun p ↦
-    (hstep p.1.2.2 p.2.2.2.2.1 p.2.2.2.2.1.nonempty.some p.2.2.2.2.1.nonempty.some_mem).choose
-  have hnext_mem : ∀ p : Subtype Inv, (next p).1.1 ∈ p.1.2.2 := fun p ↦
-    (hstep p.1.2.2 p.2.2.2.2.1 _ p.2.2.2.2.1.nonempty.some_mem).choose_spec.1 ▸
-      p.2.2.2.2.1.nonempty.some_mem
-  have hnext_sub : ∀ p : Subtype Inv, (next p).1.2.2 ⊆ p.1.2.2 := fun p ↦
-    (hstep p.1.2.2 p.2.2.2.2.1 _ p.2.2.2.2.1.nonempty.some_mem).choose_spec.2
+    (hstep p.val.2.2 p.property.2.2.2.1 p.property.2.2.2.1.nonempty.some
+        p.property.2.2.2.1.nonempty.some_mem).choose
+  have hnext_mem : ∀ p : Subtype Inv, (next p).val.1 ∈ p.val.2.2 := fun p ↦
+    (hstep p.val.2.2 p.property.2.2.2.1 _ p.property.2.2.2.1.nonempty.some_mem).choose_spec.1 ▸
+      p.property.2.2.2.1.nonempty.some_mem
+  have hnext_sub : ∀ p : Subtype Inv, (next p).val.2.2 ⊆ p.val.2.2 := fun p ↦
+    (hstep p.val.2.2 p.property.2.2.2.1 _ p.property.2.2.2.1.nonempty.some_mem).choose_spec.2
   let seq : ℕ → Subtype Inv :=
     Nat.rec (hstep univ infinite_univ 0 (mem_univ 0)).choose fun _ p ↦ next p
-  have hseq_sub : ∀ {i j}, i ≤ j → (seq j).1.2.2 ⊆ (seq i).1.2.2 := fun {i j} hij ↦ by
+  have hseq_sub : ∀ {i j}, i ≤ j → (seq j).val.2.2 ⊆ (seq i).val.2.2 := fun {i j} hij ↦ by
     induction hij with
     | refl => exact Subset.rfl
     | step _ ih => exact (hnext_sub _).trans ih
-  have hseq_mem : ∀ {i j}, i < j → (seq j).1.1 ∈ (seq i).1.2.2 := fun {i j} hij ↦ by
+  have hseq_mem : ∀ {i j}, i < j → (seq j).val.1 ∈ (seq i).val.2.2 := fun {i j} hij ↦ by
     obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hij
     exact hseq_sub (Nat.le_add_right i k) (hnext_mem (seq (i + k)))
-  have hm_mono : StrictMono fun k ↦ (seq k).1.1 :=
-    fun i j hij ↦ ((seq i).2.2.2.2.2 (seq j).1.1 (hseq_mem hij)).1
-  have hV_disj : Pairwise (Disjoint on fun k ↦ (seq k).1.2.1) := fun i j hij ↦ by
+  have hm_mono : StrictMono fun k ↦ (seq k).val.1 :=
+    fun i j hij ↦ ((seq i).property.2.2.2.2 (seq j).val.1 (hseq_mem hij)).1
+  have hV_disj : Pairwise (Disjoint on fun k ↦ (seq k).val.2.1) := fun i j hij ↦ by
     rcases lt_or_gt_of_ne hij with hlt | hgt
-    · exact ((seq i).2.2.2.2.2 (seq j).1.1 (hseq_mem hlt)).2.mono_right (seq j).2.2.2.1
-    · exact (((seq j).2.2.2.2.2 (seq i).1.1 (hseq_mem hgt)).2.mono_right (seq i).2.2.2.1).symm
+    · exact ((seq i).property.2.2.2.2 (seq j).val.1 (hseq_mem hlt)).2.mono_right
+        (seq j).property.2.2.1
+    · exact (((seq j).property.2.2.2.2 (seq i).val.1 (hseq_mem hgt)).2.mono_right
+        (seq i).property.2.2.1).symm
   obtain ⟨y, ψ, hψ_mono, hy⟩ :=
-    hpd (fun k ↦ (seq k).1.2.1) (fun k ↦ (seq k).2.1) (fun k ↦ (seq k).2.2.1) hV_disj
-  exact hfail ⟨y, (fun k ↦ (seq k).1.1) ∘ ψ, hm_mono.comp hψ_mono, fun W hWo hyW ↦
-    (hy W hWo hyW).mono fun k hne ↦ hne.mono (inter_subset_inter_right _ (seq (ψ k)).2.2.2.1)⟩
+    hpd (fun k ↦ (seq k).val.2.1) (fun k ↦ (seq k).property.1) (fun k ↦
+        (seq k).property.2.1) hV_disj
+  exact hfail ⟨y, (fun k ↦ (seq k).val.1) ∘ ψ, hm_mono.comp hψ_mono, fun W hWo hyW ↦
+    (hy W hWo hyW).mono fun k hne ↦ hne.mono (inter_subset_inter_right _ (seq
+        (ψ k)).property.2.2.1)⟩
 
 end LippariniCharacterizations
 
@@ -784,9 +789,9 @@ theorem CountablyPracompactSpace.of_surjective [T1Space Y] [CountablyPracompactS
     obtain ⟨d, hdU, hdD⟩ := hD_dense.inter_open_nonempty (f ⁻¹' U) (hUo.preimage hcont) ⟨y, hxU⟩
     exact ⟨f d, hdU, mem_image_of_mem f hdD⟩
   refine ⟨f '' D, hfD_dense, fun B hBD hBinf ↦ ?_⟩
-  choose g hgD hgf using fun b : B ↦ hBD b.2
+  choose g hgD hgf using fun b : B ↦ hBD b.property
   have hfA : f '' range g = B := by
-    ext x; exact ⟨fun ⟨_, ⟨b, rfl⟩, hx⟩ ↦ hx ▸ hgf b ▸ b.2,
+    ext x; exact ⟨fun ⟨_, ⟨b, rfl⟩, hx⟩ ↦ hx ▸ hgf b ▸ b.property,
       fun hxB ↦ ⟨g ⟨x, hxB⟩, mem_range_self _, hgf ⟨x, hxB⟩⟩⟩
   have hf_injOn : InjOn f (range g) := by
     rintro _ ⟨b₁, rfl⟩ _ ⟨b₂, rfl⟩ heq

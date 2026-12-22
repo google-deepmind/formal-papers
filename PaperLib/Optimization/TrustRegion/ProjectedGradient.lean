@@ -3,7 +3,12 @@ module
 public import PaperLib.Optimization.Conic.ProperCone
 public import PaperLib.Optimization.GameTheory.VariationalInequality
 public import Mathlib.Analysis.Calculus.TangentCone.Defs
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
+public import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
+public import TauCeti.Analysis.Convex.Subdifferential.Intrinsic
+public import TauCeti.Analysis.Convex.Subdifferential.MaxFormula
+public import TauCeti.Analysis.Convex.Subdifferential.Nonempty
+public import TauCeti.Analysis.Convex.Subdifferential.Quadratic
 
 import Mathlib.Analysis.Calculus.TangentCone.Seq
 
@@ -328,7 +333,7 @@ def normalConeProperCone {Ω : Set H} {x : H} (hx : x ∈ Ω) : ProperCone ℝ H
   carrier := normalCone Ω x
   add_mem' hu hv := add_mem_normalCone hu hv
   zero_mem' := zero_mem_normalCone hx
-  smul_mem' c _ hv := smul_mem_normalCone c.2 hv
+  smul_mem' c _ hv := smul_mem_normalCone c.val_nonneg hv
   isClosed' := isClosed_normalCone Ω x
 
 /-- Definitional carrier equality for `Optimization.normalConeProperCone`. -/
@@ -487,7 +492,7 @@ theorem bouligandTangentCone_subset_closure_radialCone {Ω : Set H} {x : H} (hx 
   intro d hd
   rcases mem_bouligandTangentCone_iff_exists_seq.mp hd with ⟨c, u, _, hmem, hlim⟩
   exact mem_closure_of_tendsto hlim (hmem.mono fun n hn ↦
-    ⟨hx, (c n : ℝ), (c n).2, x + u n, hn, by simp [NNReal.smul_def]⟩)
+    ⟨hx, (c n : ℝ), (c n).val_nonneg, x + u n, hn, by simp [NNReal.smul_def]⟩)
 
 /-- For convex `Ω` and `x ∈ Ω`, `radialCone Ω x ⊆ bouligandTangentCone Ω x`. -/
 theorem radialCone_subset_bouligandTangentCone {Ω : Set H} (hconv : Convex ℝ Ω) {x : H}
@@ -550,7 +555,7 @@ def bouligandTangentConeProperCone {Ω : Set H} (hconv : Convex ℝ Ω) {x : H} 
   carrier := bouligandTangentCone Ω x
   add_mem' hu hv := add_mem_bouligandTangentCone hconv hx hu hv
   zero_mem' := zero_mem_bouligandTangentCone hx
-  smul_mem' c _ hd := smul_mem_bouligandTangentCone hconv hx c.2 hd
+  smul_mem' c _ hd := smul_mem_bouligandTangentCone hconv hx c.val_nonneg hd
   isClosed' := isClosed_bouligandTangentCone Ω x
 
 /-- Definitional carrier equality for `Optimization.bouligandTangentConeProperCone`. -/
@@ -585,7 +590,7 @@ private def mkProperCone {K : Set H} (hne : K.Nonempty) (hclosed : IsClosed K)
     (hconv : Convex ℝ K) (hcone : ∀ c : ℝ, 0 ≤ c → ∀ u ∈ K, c • u ∈ K) : ProperCone ℝ H where
   carrier := K
   zero_mem' := by obtain ⟨u, hu⟩ := hne; simpa using hcone 0 le_rfl u hu
-  smul_mem' c _ hu := hcone c c.2 _ hu
+  smul_mem' c _ hu := hcone c c.val_nonneg _ hu
   add_mem' {u v} hu hv := by
     have hmid : (2⁻¹ : ℝ) • u + (2⁻¹ : ℝ) • v ∈ K :=
       hconv hu hv (by norm_num) (by norm_num) (by norm_num)

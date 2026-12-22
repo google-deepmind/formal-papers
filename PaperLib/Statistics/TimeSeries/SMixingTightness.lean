@@ -33,6 +33,12 @@ via quantile reduction, and non-degenerate causal AR(1) marginal regularity and 
 - `ProbabilityTheory.abs_cdf_ar1Process_uniform_sub_le`,
   `ProbabilityTheory.cdf_ar1Process_uniform_eq_on_Icc`,
   `ProbabilityTheory.exists_nontrivial_sMixing_tightness_witness`.
+
+## References
+
+* Nadezhda Gribkova, Mengqi Wang, Ričardas Zitikis, *Fundamentals of non-parametric statistical
+  inference for integrated quantiles*, arXiv:2501.17722 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -597,20 +603,20 @@ theorem isTight_le_sqrt_mul_kolmogorovCdfDist_tsEmpiricalCdf {Ω : Type*}
   have _hQ : IsProbabilityMeasure Q :=
     ⟨by rw [Measure.map_apply (hfam.measurable_process 0) .univ]; simp⟩
   let Y (n : {n : ℕ // 1 ≤ n}) (ω : Ω) : ℝ :=
-    √(n.1 : ℝ) * kolmogorovCdfDist (tsEmpiricalCdf X n.1 ω) (cdf Q)
+    √(n.val : ℝ) * kolmogorovCdfDist (tsEmpiricalCdf X n.val ω) (cdf Q)
   have hY_meas (n : {n : ℕ // 1 ≤ n}) : Measurable (Y n) := measurable_const.mul
-    (measurable_kolmogorovCdfDist_tsEmpiricalCdf hfam.measurable_process n.2 Q)
+    (measurable_kolmogorovCdfDist_tsEmpiricalCdf hfam.measurable_process n.property Q)
   have hY_nn (n : {n : ℕ // 1 ≤ n}) (ω : Ω) : 0 ≤ Y n ω := mul_nonneg (Real.sqrt_nonneg _)
     (by rw [kolmogorovCdfDist_def]; exact Real.sSup_nonneg (by rintro _ ⟨_, rfl⟩; positivity))
-  have hY_bdd (n : {n : ℕ // 1 ≤ n}) : ∃ B : ℝ, ∀ ω, Y n ω ≤ B := ⟨√(n.1 : ℝ), fun ω ↦ by
-    have hF := isCdf_tsEmpiricalCdf X n.2 ω
-    have hd1 : kolmogorovCdfDist (tsEmpiricalCdf X n.1 ω) (cdf Q) ≤ 1 := by
+  have hY_bdd (n : {n : ℕ // 1 ≤ n}) : ∃ B : ℝ, ∀ ω, Y n ω ≤ B := ⟨√(n.val : ℝ), fun ω ↦ by
+    have hF := isCdf_tsEmpiricalCdf X n.property ω
+    have hd1 : kolmogorovCdfDist (tsEmpiricalCdf X n.val ω) (cdf Q) ≤ 1 := by
       rw [kolmogorovCdfDist_le_iff (bddAbove_range_abs_sub_of_Icc hF.mem_Icc (isCdf_cdf Q).mem_Icc)]
       exact fun x ↦ abs_le.mpr ⟨by linarith [(hF.mem_Icc x).1, cdf_le_one Q x],
         by linarith [(hF.mem_Icc x).2, cdf_nonneg Q x]⟩
     exact (mul_le_mul_of_nonneg_left hd1 (Real.sqrt_nonneg _)).trans_eq (mul_one _)⟩
   obtain ⟨M, hM, htight⟩ :=
-    tight_of_fourth_moment_bound hY_meas hY_nn hY_bdd (fun n ↦ hbound n.1 n.2) hε
+    tight_of_fourth_moment_bound hY_meas hY_nn hY_bdd (fun n ↦ hbound n.val n.property) hε
   exact ⟨M, hM, fun n hn ↦ htight ⟨n, hn⟩⟩
 
 /-- Strict (`M < ...`) $\sqrt{n}$-tightness of the time-series empirical Kolmogorov distance under
@@ -729,10 +735,10 @@ theorem exists_fourth_moment_kolmogorovSmirnovDist_iid :
         exact Set.disjoint_left.mp hd ((hI i).finite.mem_toFinset.mp hzi)
           ((hI j).finite.mem_toFinset.mp hzj)
       let g : ∀ i : Fin r, (J i → ℝ) → (I i → ℝ) :=
-        fun i v t ↦ v ⟨t.1, (hI i).finite.mem_toFinset.mpr t.2⟩
+        fun i v t ↦ v ⟨t.val, (hI i).finite.mem_toFinset.mpr t.property⟩
       exact (hU_indep.finsets_comp (fun s ↦ (hU_meas s).aemeasurable) J hdisj).comp g fun i ↦
         measurable_pi_iff.mpr fun t ↦
-          measurable_pi_apply (⟨t.1, (hI i).finite.mem_toFinset.mpr t.2⟩ : J i)
+          measurable_pi_apply (⟨t.val, (hI i).finite.mem_toFinset.mpr t.property⟩ : J i)
   obtain ⟨K_ks, hK_nn, hK_bound⟩ := exists_fourth_moment_kolmogorovCdfDist_tsEmpiricalCdf_bound
     (θ := 1) (c := 1) (A := 8) zero_lt_one zero_lt_one (by norm_num) hU_stat hU_holder hU_mix
     (Asymptotics.isBigO_zero _ _)
@@ -787,13 +793,13 @@ theorem exists_fourth_moment_kolmogorovSmirnovDist_iid :
     filter_upwards [hae_Ioo] with u hu; dsimp only [gQ, gU, Function.comp_apply, Ψ]
     exact pow_le_pow_left₀ (mul_nonneg (Real.sqrt_nonneg _) (kolmogorovSmirnovDist_nonneg _ _))
       (mul_le_mul_of_nonneg_left (kolmogorovSmirnovDist_quantile_le Q hu) (Real.sqrt_nonneg _)) 4
-  let Φ : (ℤ → ℝ) → (Fin n → ℝ) := fun ω i ↦ U ((i.1 : ℤ) + 1) ω
-  have hΦ_meas : Measurable Φ := measurable_pi_iff.mpr fun i ↦ hU_meas ((i.1 : ℤ) + 1)
+  let Φ : (ℤ → ℝ) → (Fin n → ℝ) := fun ω i ↦ U ((i.val : ℤ) + 1) ω
+  have hΦ_meas : Measurable Φ := measurable_pi_iff.mpr fun i ↦ hU_meas ((i.val : ℤ) + 1)
   have hΦ_pi : μ₀.map Φ = Measure.pi (fun _ : Fin n ↦ ν₀) := by
-    have hindΦ : iIndepFun (fun (i : Fin n) ω ↦ U ((i.1 : ℤ) + 1) ω) μ₀ :=
+    have hindΦ : iIndepFun (fun (i : Fin n) ω ↦ U ((i.val : ℤ) + 1) ω) μ₀ :=
       hU_indep.precomp (fun i j h ↦ Fin.ext (by omega))
     refine (hindΦ.map_fun_eq_pi_map
-      (fun (i : Fin n) ↦ (hU_meas ((i.1 : ℤ) + 1)).aemeasurable)).trans ?_; simp_rw [hU_map]
+      (fun (i : Fin n) ↦ (hU_meas ((i.val : ℤ) + 1)).aemeasurable)).trans ?_; simp_rw [hU_map]
   have hint_U : ∫ u, gU u ∂(Measure.pi fun _ : Fin n ↦ ν₀) ≤ K_ks := by
     rw [← hΦ_pi, integral_map hΦ_meas.aemeasurable hgU_meas.aestronglyMeasurable]
     have hcongr : (fun ω ↦ gU (Φ ω)) = fun ω ↦
@@ -812,26 +818,26 @@ theorem isTight_le_sqrt_mul_kolmogorovCdfDist_empiricalCdfOfFintype {Ω : Type*}
     (hmap : ∀ i : ℕ, μ.map (X i) = Q) (ε : ℝ) (hε : 0 < ε) :
     ∃ M : ℝ, 0 < M ∧ ∀ (n : ℕ) (hn : 1 ≤ n), have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
       μ.real {ω | M ≤ √(n : ℝ) * kolmogorovCdfDist
-        (empiricalCdfOfFintype (fun i : Fin n ↦ X i.1 ω)) (cdf Q)} < ε := by
+        (empiricalCdfOfFintype (fun i : Fin n ↦ X i.val ω)) (cdf Q)} < ε := by
   obtain ⟨K_ks, _, hK_bound⟩ := exists_fourth_moment_kolmogorovSmirnovDist_iid
   let Y (n : {n : ℕ // 1 ≤ n}) (ω : Ω) : ℝ :=
-    have : Nonempty (Fin n.1) := ⟨⟨0, n.2⟩⟩
-    √(n.1 : ℝ) * kolmogorovSmirnovDist
-      (TauCeti.Probability.empiricalMeasureOfFintype (fun i : Fin n.1 ↦ X i.1 ω) : Measure ℝ) Q
+    have : Nonempty (Fin n.val) := ⟨⟨0, n.property⟩⟩
+    √(n.val : ℝ) * kolmogorovSmirnovDist
+      (TauCeti.Probability.empiricalMeasureOfFintype (fun i : Fin n.val ↦ X i.val ω) : Measure ℝ) Q
   have hY_meas (n : {n : ℕ // 1 ≤ n}) : Measurable (Y n) := by
-    have : Nonempty (Fin n.1) := ⟨⟨0, n.2⟩⟩
+    have : Nonempty (Fin n.val) := ⟨⟨0, n.property⟩⟩
     exact measurable_const.mul ((measurable_kolmogorovSmirnovDist_empiricalMeasureOfFintype Q).comp
-      (measurable_pi_iff.mpr fun i : Fin n.1 ↦ hX i.1))
+      (measurable_pi_iff.mpr fun i : Fin n.val ↦ hX i.val))
   have hY_nn (n : {n : ℕ // 1 ≤ n}) (ω : Ω) : 0 ≤ Y n ω := by
-    have : Nonempty (Fin n.1) := ⟨⟨0, n.2⟩⟩
+    have : Nonempty (Fin n.val) := ⟨⟨0, n.property⟩⟩
     exact mul_nonneg (Real.sqrt_nonneg _) (kolmogorovSmirnovDist_nonneg _ _)
-  have hY_bdd (n : {n : ℕ // 1 ≤ n}) : ∃ B : ℝ, ∀ ω, Y n ω ≤ B := ⟨√(n.1 : ℝ), fun ω ↦ by
-    have : Nonempty (Fin n.1) := ⟨⟨0, n.2⟩⟩
+  have hY_bdd (n : {n : ℕ // 1 ≤ n}) : ∃ B : ℝ, ∀ ω, Y n ω ≤ B := ⟨√(n.val : ℝ), fun ω ↦ by
+    have : Nonempty (Fin n.val) := ⟨⟨0, n.property⟩⟩
     exact (mul_le_mul_of_nonneg_left (kolmogorovSmirnovDist_le_one _ _)
       (Real.sqrt_nonneg _)).trans_eq (mul_one _)⟩
   have hY_le (n : {n : ℕ // 1 ≤ n}) : ∫ ω, (Y n ω) ^ 4 ∂μ ≤ K_ks :=
-    hK_bound μ Q n.2 (fun i : Fin n.1 ↦ X i.1) (fun i ↦ hX i.1)
-      (hindep.precomp Fin.val_injective) (fun i ↦ hmap i.1)
+    hK_bound μ Q n.property (fun i : Fin n.val ↦ X i.val) (fun i ↦ hX i.val)
+      (hindep.precomp Fin.val_injective) (fun i ↦ hmap i.val)
   obtain ⟨M, hM, htight⟩ := tight_of_fourth_moment_bound hY_meas hY_nn hY_bdd hY_le hε
   refine ⟨M, hM, fun n hn ↦ ?_⟩; have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   simpa only [Y, empiricalCdfOfFintype_def, kolmogorovCdfDist_cdf] using htight ⟨n, hn⟩
@@ -845,7 +851,7 @@ theorem isTight_sqrt_mul_kolmogorovCdfDist_empiricalCdfOfFintype {Ω : Type*}
     (hmap : ∀ i : ℕ, μ.map (X i) = Q) (ε : ℝ) (hε : 0 < ε) :
     ∃ M : ℝ, 0 < M ∧ ∀ (n : ℕ) (hn : 1 ≤ n), have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
       μ.real {ω | M < √(n : ℝ) * kolmogorovCdfDist
-        (empiricalCdfOfFintype (fun i : Fin n ↦ X i.1 ω)) (cdf Q)} < ε := by
+        (empiricalCdfOfFintype (fun i : Fin n ↦ X i.val ω)) (cdf Q)} < ε := by
   obtain ⟨M, hM, htight⟩ := isTight_le_sqrt_mul_kolmogorovCdfDist_empiricalCdfOfFintype
     hX hindep hmap ε hε
   refine ⟨M, hM, fun n hn ↦ ?_⟩; have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩

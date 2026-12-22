@@ -472,13 +472,13 @@ theorem IsDifferential.of_mem_minimalPrimes_of_intCast_mem_imp_zero {D : Derivat
   obtain ⟨⟨x, b⟩, hxb⟩ := hm
   rw [← map_mul, IsLocalization.eq_iff_exists p.primeCompl] at hxb
   obtain ⟨c, hcb⟩ := hxb
-  let s : A := c.1 * b.1
-  have hs_notMem : s ∉ p := (c * b).2
+  let s : A := c.val * b.val
+  have hs_notMem : s ∉ p := (c * b).property
   have hsam : s * a ^ m ∈ I := by
-    have hmul : s * a ^ m = c.1 * x.1 := by
+    have hmul : s * a ^ m = c.val * x.val := by
       dsimp [s]
-      rw [show c.1 * b.1 * a ^ m = c.1 * (a ^ m * b.1) by ring, hcb]
-    exact hmul ▸ I.mul_mem_left c.1 x.2
+      rw [show c.val * b.val * a ^ m = c.val * (a ^ m * b.val) by ring, hcb]
+    exact hmul ▸ I.mul_mem_left c.val x.property
   have hsa_pow : (s * a) ^ (m + 1) ∈ I := by
     rw [show (s * a) ^ (m + 1) = (s ^ m * a) * (s * a ^ m) by ring]
     exact I.mul_mem_left _ hsam

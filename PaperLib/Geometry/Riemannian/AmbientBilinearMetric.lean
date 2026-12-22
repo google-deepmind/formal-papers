@@ -26,6 +26,12 @@ smooth position-dependent symmetric bilinear form $B : F \to (F \toL[\mathbb{R}]
   Along-curve covariant derivative pairing $2\langle D_t V(t), w \rangle$.
 * `CovariantDerivative.IsLeviCivitaConnection.two_inner_acceleration_eq_ambientBilin`:
   Covariant curve acceleration pairing $2\langle D_t \gamma'(t), w \rangle$.
+
+## References
+
+* Simon Mataigne, P.-A. Absil, Nina Miolane, *Bounds on geodesic distances on the Stiefel
+  manifold for a family of Riemannian metrics*, arXiv:2408.07072 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -96,7 +102,7 @@ private lemma mvfderiv_ambientBilin_apply {f u v : M → F} {x : M}
   have hg' : mvfderiv I g x =
       (mvfderiv I f x).prod ((mvfderiv I u x).prod (mvfderiv I v x)) := by
     apply ContinuousLinearMap.ext; intro z
-    rw [mvfderiv_apply_eq_mfderiv_apply g x z, hg.mfderiv]; rfl
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply g x z, hg.mfderiv]; rfl
   let fst₁ := ContinuousLinearMap.fst ℝ F (F × F)
   let snd₁ := ContinuousLinearMap.snd ℝ F (F × F)
   let fst₂ := ContinuousLinearMap.fst ℝ F F

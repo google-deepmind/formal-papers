@@ -34,6 +34,11 @@ descent-bounded paths from unconstrained `m`-Dyck paths.
 - `Combinatorics.genDyckDescent_witness_one_two`,
   `Combinatorics.card_genDyckFinset_descent_lt_unbounded`: non-vacuity and separation witnesses at
   `m = 1, d = 2` and between descent-bounded and unconstrained closed paths.
+
+## References
+
+* Adam Sanitt, John Talbot, *The density Tur\'an problem for hypergraphs*, arXiv:2108.13709
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -790,12 +795,12 @@ private theorem sum_map_revDelta_take_flattenRevBlocks_nonneg (m : ℕ) :
 private theorem sum_take_ofFn_eq {α : Type*} [AddCommMonoid α] {n : ℕ} (g : Fin n → α)
     {k : ℕ} (hk : k ≤ n) :
     ((List.ofFn g).take k).sum = ∑ i : Fin n, if (i : ℕ) < k then g i else 0 := by
-  have htake : (List.ofFn g).take k = List.ofFn (fun j : Fin k ↦ g ⟨j.1, by omega⟩) :=
+  have htake : (List.ofFn g).take k = List.ofFn (fun j : Fin k ↦ g ⟨j.val, by omega⟩) :=
     List.ext_getElem (by simp; omega) fun j hj1 hj2 ↦ by simp
   rw [htake, List.sum_ofFn, ← Finset.sum_filter]
-  exact Finset.sum_bij (fun j _ ↦ ⟨j.1, by omega⟩) (fun _ _ ↦ by simp)
+  exact Finset.sum_bij (fun j _ ↦ ⟨j.val, by omega⟩) (fun _ _ ↦ by simp)
     (fun _ _ _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-    (fun i hi ↦ ⟨⟨i.1, by simpa using hi⟩, Finset.mem_univ _, Fin.ext rfl⟩) (fun _ _ ↦ rfl)
+    (fun i hi ↦ ⟨⟨i.val, by simpa using hi⟩, Finset.mem_univ _, Fin.ext rfl⟩) (fun _ _ ↦ rfl)
 
 private theorem count_ofFn_eq_card {α : Type*} [DecidableEq α] :
     ∀ {n : ℕ} (f : Fin n → α) (a : α), (List.ofFn f).count a = #{i : Fin n | f i = a}
@@ -859,22 +864,22 @@ private theorem genDyck_parseRev_spec {m d t : ℕ} (hm : 1 ≤ m) (ht : 1 ≤ t
   rw [List.replicate_zero, List.nil_append]
   refine hasMaxFallRun_reverse.mpr fun a b hab hbs hfall ↦ ?_
   rw [List.length_ofFn] at hbs
-  exact hp a b hab hbs fun i hi1 hi2 ↦ by simpa using hfall i.1 (by simp) hi1 hi2
+  exact hp a b hab hbs fun i hi1 hi2 ↦ by simpa using hfall i.val (by simp) hi1 hi2
 
 private theorem lukasiewicz_cs_spec {m d t : ℕ} (hm : 1 ≤ m)
     (q : { q : LukasiewiczPath (t * m) //
       ∀ r : Fin (t * m), ∃ i ≤ d, q.steps r = (i * m : ℤ) - 1 }) :
-    let c : Fin (t * m) → ℕ := fun r ↦ (q.1.steps r + 1).toNat / m
-    (List.ofFn c).sum = t ∧ ∀ r : Fin (t * m), c r ≤ d ∧ ((c r : ℤ) * m - 1) = q.1.steps r := by
-  let c : Fin (t * m) → ℕ := fun r ↦ (q.1.steps r + 1).toNat / m
-  have hc_spec : ∀ r : Fin (t * m), c r ≤ d ∧ ((c r : ℤ) * m - 1) = q.1.steps r := fun r ↦ by
-    obtain ⟨i, hid, hi_eq⟩ := q.2 r
-    have hnat : (q.1.steps r + 1).toNat = i * m := by rw [hi_eq]; omega
+    let c : Fin (t * m) → ℕ := fun r ↦ (q.val.steps r + 1).toNat / m
+    (List.ofFn c).sum = t ∧ ∀ r : Fin (t * m), c r ≤ d ∧ ((c r : ℤ) * m - 1) = q.val.steps r := by
+  let c : Fin (t * m) → ℕ := fun r ↦ (q.val.steps r + 1).toNat / m
+  have hc_spec : ∀ r : Fin (t * m), c r ≤ d ∧ ((c r : ℤ) * m - 1) = q.val.steps r := fun r ↦ by
+    obtain ⟨i, hid, hi_eq⟩ := q.property r
+    have hnat : (q.val.steps r + 1).toNat = i * m := by rw [hi_eq]; omega
     have hdiv : c r = i := by dsimp [c]; rw [hnat, Nat.mul_div_cancel i hm]
     rw [hdiv]; exact ⟨hid, hi_eq.symm⟩
   have hcs_sum : (List.ofFn c).sum = t := by
     have hsum_q : (∑ r : Fin (t * m), ((c r : ℤ) * m - 1)) = 0 := by
-      simpa [fun r ↦ (hc_spec r).2] using q.1.final_zero
+      simpa [fun r ↦ (hc_spec r).2] using q.val.final_zero
     rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_fin, nsmul_eq_mul, mul_one,
       ← Finset.sum_mul] at hsum_q
     have hcs_z : ((List.ofFn c).sum : ℤ) = ∑ r : Fin (t * m), (c r : ℤ) := by
@@ -888,17 +893,17 @@ private noncomputable def genDyckToLukasiewicz {m d t : ℕ} (hm : 1 ≤ m) (ht 
     (p : { p : GenDyckPath m (t * (m + 1)) 0 0 // p.IsDescentBounded d }) :
     { q : LukasiewiczPath (t * m) //
       ∀ r : Fin (t * m), ∃ i ≤ d, q.steps r = (i * m : ℤ) - 1 } :=
-  let cs := parseRevBlocks 0 (List.ofFn p.1.steps).reverse
-  have hspec := genDyck_parseRev_spec hm ht p.1 p.2
-  have hflat : (List.ofFn p.1.steps).reverse = flattenRevBlocks cs := hspec.1
+  let cs := parseRevBlocks 0 (List.ofFn p.val.steps).reverse
+  have hspec := genDyck_parseRev_spec hm ht p.val p.property
+  have hflat : (List.ofFn p.val.steps).reverse = flattenRevBlocks cs := hspec.1
   have hcs_len : cs.length = t * m := hspec.2.1
-  have h0 : ∑ i : Fin (t * (m + 1)), stepDelta m (p.1.steps i) = 0 := by
-    have hf := p.1.final_eq; rw [Nat.cast_zero, zero_add] at hf; exact hf
-  let g : Fin (t * m) → ℤ := fun r ↦ (cs[r.1]'(hcs_len.symm ▸ r.isLt) : ℤ) * m - 1
+  have h0 : ∑ i : Fin (t * (m + 1)), stepDelta m (p.val.steps i) = 0 := by
+    have hf := p.val.final_eq; rw [Nat.cast_zero, zero_add] at hf; exact hf
+  let g : Fin (t * m) → ℤ := fun r ↦ (cs[r.val]'(hcs_len.symm ▸ r.isLt) : ℤ) * m - 1
   let q : LukasiewiczPath (t * m) :=
     { steps := g
       step_ge r := by
-        have hnn : (0 : ℤ) ≤ (cs[r.1]'(hcs_len.symm ▸ r.isLt) : ℤ) * m := by positivity
+        have hnn : (0 : ℤ) ≤ (cs[r.val]'(hcs_len.symm ▸ r.isLt) : ℤ) * m := by positivity
         dsimp [g]; linarith
       prefix_nonneg k hk := by
         have htake_sum : (∑ r : Fin (t * m), if (r : ℕ) < k then g r else 0) =
@@ -908,29 +913,29 @@ private noncomputable def genDyckToLukasiewicz {m d t : ℕ} (hm : 1 ≤ m) (ht 
             hcs_len]) fun j hj1 hj2 ↦ by simp [g]
         rw [htake_sum, ← sum_map_revDelta_flattenRevBlocks m (cs.take k)]
         let u := (flattenRevBlocks (cs.take k)).length
-        have hxs_split : (List.ofFn p.1.steps).reverse =
+        have hxs_split : (List.ofFn p.val.steps).reverse =
             flattenRevBlocks (cs.take k) ++ flattenRevBlocks (cs.drop k) := by
           rw [hflat, ← flattenRevBlocks_append, List.take_append_drop]
-        have htake_xs : flattenRevBlocks (cs.take k) = (List.ofFn p.1.steps).reverse.take u := by
+        have htake_xs : flattenRevBlocks (cs.take k) = (List.ofFn p.val.steps).reverse.take u := by
           conv_rhs => rw [hxs_split, List.take_append_of_le_length le_rfl, List.take_length]
-        rw [htake_xs, sum_revDelta_take_reverse p.1.steps h0 u, ← p.1.prefixSum_def]
-        have hp_nn := p.1.zero_le_add_prefixSum (t * (m + 1) - u); omega
+        rw [htake_xs, sum_revDelta_take_reverse p.val.steps h0 u, ← p.val.prefixSum_def]
+        have hp_nn := p.val.zero_le_add_prefixSum (t * (m + 1) - u); omega
       final_zero := by
         have hof : List.ofFn g = cs.map (fun (c : ℕ) ↦ (c : ℤ) * m - 1) :=
           List.ext_getElem (by simp [hcs_len]) fun j hj1 hj2 ↦ by simp [g]
         rw [← List.sum_ofFn, hof, ← sum_map_revDelta_flattenRevBlocks m cs, ← hflat,
           List.map_reverse, List.sum_reverse,
-          show ((List.ofFn p.1.steps).map (revDelta m)).sum =
-            -((List.ofFn p.1.steps).map (stepDelta m)).sum from by
+          show ((List.ofFn p.val.steps).map (revDelta m)).sum =
+            -((List.ofFn p.val.steps).map (stepDelta m)).sum from by
               rw [sum_map_stepDelta_eq_neg_revDelta, neg_neg], List.map_ofFn, List.sum_ofFn,
-          show ∑ i : Fin (t * (m + 1)), (stepDelta m ∘ p.1.steps) i = 0 from h0, neg_zero] }
-  ⟨q, fun r ↦ ⟨cs[r.1]'(hcs_len.symm ▸ r.isLt), hspec.2.2.2 _ (List.getElem_mem _), rfl⟩⟩
+          show ∑ i : Fin (t * (m + 1)), (stepDelta m ∘ p.val.steps) i = 0 from h0, neg_zero] }
+  ⟨q, fun r ↦ ⟨cs[r.val]'(hcs_len.symm ▸ r.isLt), hspec.2.2.2 _ (List.getElem_mem _), rfl⟩⟩
 
 private noncomputable def lukasiewiczToGenDyck {m d t : ℕ} (hm : 1 ≤ m)
     (q : { q : LukasiewiczPath (t * m) //
       ∀ r : Fin (t * m), ∃ i ≤ d, q.steps r = (i * m : ℤ) - 1 }) :
     { p : GenDyckPath m (t * (m + 1)) 0 0 // p.IsDescentBounded d } :=
-  let c : Fin (t * m) → ℕ := fun r ↦ (q.1.steps r + 1).toNat / m
+  let c : Fin (t * m) → ℕ := fun r ↦ (q.val.steps r + 1).toNat / m
   have hspec := lukasiewicz_cs_spec hm q
   let cs : List ℕ := List.ofFn c
   have hcs_len : cs.length = t * m := List.length_ofFn
@@ -940,15 +945,15 @@ private noncomputable def lukasiewiczToGenDyck {m d t : ℕ} (hm : 1 ≤ m)
   have hys_len : ys.length = t * (m + 1) := by simp [ys, hxs_len]
   have hxs_sum_rev : (xs.map (revDelta m)).sum = 0 := by
     rw [sum_map_revDelta_flattenRevBlocks]
-    have hmap : cs.map (fun (x : ℕ) ↦ (x : ℤ) * m - 1) = List.ofFn q.1.steps :=
+    have hmap : cs.map (fun (x : ℕ) ↦ (x : ℤ) * m - 1) = List.ofFn q.val.steps :=
       List.ext_getElem (by simp [hcs_len]) fun j hj1 _ ↦ by
         have hj : j < t * m := by simp only [List.length_map, hcs_len] at hj1; exact hj1
         simp only [cs, List.getElem_map, List.getElem_ofFn]; exact (hspec.2 ⟨j, hj⟩).2
-    rw [hmap, List.sum_ofFn]; exact q.1.final_zero
+    rw [hmap, List.sum_ofFn]; exact q.val.final_zero
   have hys_sum : (ys.map (stepDelta m)).sum = 0 := by
     rw [show ys = xs.reverse from rfl, List.map_reverse, List.sum_reverse,
       sum_map_stepDelta_eq_neg_revDelta, hxs_sum_rev, neg_zero]
-  let steps : Fin (t * (m + 1)) → GenDyckStep := fun i ↦ ys[i.1]'(hys_len.symm ▸ i.isLt)
+  let steps : Fin (t * (m + 1)) → GenDyckStep := fun i ↦ ys[i.val]'(hys_len.symm ▸ i.isLt)
   have hys_ofFn : List.ofFn steps = ys :=
     List.ext_getElem (by simp [hys_len]) fun j hj1 _ ↦ by simp [steps]
   let p : GenDyckPath m (t * (m + 1)) 0 0 :=
@@ -972,13 +977,13 @@ private noncomputable def lukasiewiczToGenDyck {m d t : ℕ} (hm : 1 ≤ m)
           (fun j hj ↦ by
             rw [zero_add]
             have hmap : (cs.take j).map (fun (x : ℕ) ↦ (x : ℤ) * m - 1) =
-                (List.ofFn q.1.steps).take j :=
+                (List.ofFn q.val.steps).take j :=
               List.ext_getElem (by simp [hcs_len]) fun r hr1 _ ↦ by
                 have hrtm : r < t * m := by
                   simp only [List.length_map, List.length_take, hcs_len] at hr1; omega
                 simp only [cs, List.getElem_map, List.getElem_take, List.getElem_ofFn]
                 exact (hspec.2 ⟨r, hrtm⟩).2
-            rw [hmap, sum_take_ofFn_eq _ (by omega)]; exact q.1.prefix_nonneg j (by omega))
+            rw [hmap, sum_take_ofFn_eq _ (by omega)]; exact q.val.prefix_nonneg j (by omega))
           (xs.length - k) (Nat.sub_le _ _)
         rw [zero_add] at hpref_xs; linarith
       final_eq := by
@@ -1001,40 +1006,41 @@ private noncomputable def genDyckDescentEquivLukasiewicz {m d t : ℕ}
   invFun := lukasiewiczToGenDyck hm
   left_inv p := Subtype.ext <| by
     ext i
-    have hspec := genDyck_parseRev_spec hm ht p.1 p.2
-    let cs := parseRevBlocks 0 (List.ofFn p.1.steps).reverse
+    have hspec := genDyck_parseRev_spec hm ht p.val p.property
+    let cs := parseRevBlocks 0 (List.ofFn p.val.steps).reverse
     have hlen_cs : cs.length = t * m := hspec.2.1
     have hc_eq : (List.ofFn fun r : Fin (t * m) ↦
-        ((genDyckToLukasiewicz hm ht p).1.steps r + 1).toNat / m) = cs :=
+        ((genDyckToLukasiewicz hm ht p).val.steps r + 1).toNat / m) = cs :=
       List.ext_getElem (by simp only [List.length_ofFn, hlen_cs]) fun j hj1 _ ↦ by
         have hj : j < t * m := by simpa only [List.length_ofFn] using hj1
-        have hstep_j : (genDyckToLukasiewicz hm ht p).1.steps ⟨j, hj⟩ =
+        have hstep_j : (genDyckToLukasiewicz hm ht p).val.steps ⟨j, hj⟩ =
             (cs[j]'(hlen_cs.symm ▸ hj) : ℤ) * m - 1 := rfl
         simp only [List.getElem_ofFn, hstep_j, Int.sub_add_cancel]
         have hto : ((cs[j]'(hlen_cs.symm ▸ hj) : ℤ) * m).toNat = cs[j] * m := by omega
         rw [hto, Nat.mul_div_cancel _ hm]
-    have hstep_inv : (lukasiewiczToGenDyck hm (genDyckToLukasiewicz hm ht p)).1.steps i =
+    have hstep_inv : (lukasiewiczToGenDyck hm (genDyckToLukasiewicz hm ht p)).val.steps i =
         (flattenRevBlocks (List.ofFn fun r : Fin (t * m) ↦
-          ((genDyckToLukasiewicz hm ht p).1.steps r + 1).toNat / m)).reverse[i.1]'_ := rfl
+          ((genDyckToLukasiewicz hm ht p).val.steps r + 1).toNat / m)).reverse[i.val]'_ := rfl
     rw [hstep_inv]; simp_rw [hc_eq]
-    have hrev : (flattenRevBlocks cs).reverse = List.ofFn p.1.steps := by
+    have hrev : (flattenRevBlocks cs).reverse = List.ofFn p.val.steps := by
       rw [← hspec.1, List.reverse_reverse]
     simp_rw [hrev, List.getElem_ofFn]
   right_inv q := Subtype.ext <| by
     ext r
     have hspec := lukasiewicz_cs_spec hm q
-    let c : Fin (t * m) → ℕ := fun j ↦ (q.1.steps j + 1).toNat / m
+    let c : Fin (t * m) → ℕ := fun j ↦ (q.val.steps j + 1).toNat / m
     have hxs_len : (flattenRevBlocks (List.ofFn c)).length = t * (m + 1) := by
       rw [length_flattenRevBlocks, hspec.1, List.length_ofFn]; ring
-    have hof : (List.ofFn (lukasiewiczToGenDyck hm q).1.steps).reverse =
+    have hof : (List.ofFn (lukasiewiczToGenDyck hm q).val.steps).reverse =
         flattenRevBlocks (List.ofFn c) := by
-      have h1 : List.ofFn (lukasiewiczToGenDyck hm q).1.steps =
+      have h1 : List.ofFn (lukasiewiczToGenDyck hm q).val.steps =
           (flattenRevBlocks (List.ofFn c)).reverse :=
         List.ext_getElem (by simp only [List.length_ofFn, List.length_reverse, hxs_len])
           fun j hj1 _ ↦ by rw [List.getElem_ofFn]; rfl
       rw [h1, List.reverse_reverse]
-    change ((parseRevBlocks 0 (List.ofFn (lukasiewiczToGenDyck hm q).1.steps).reverse)[r.1]'_ : ℤ) *
-      m - 1 = q.1.steps r
+    change ((parseRevBlocks 0 (List.ofFn
+        (lukasiewiczToGenDyck hm q).val.steps).reverse)[r.val]'_ : ℤ) *
+      m - 1 = q.val.steps r
     simp_rw [hof, parseRevBlocks_flattenRevBlocks, List.getElem_ofFn, Fin.eta]
     exact (hspec.2 r).2
 
@@ -1144,8 +1150,8 @@ theorem card_genDyckFinset_closed_descent_le {m d : ℕ}
         Fintype.card { p : GenDyckPath m (t * (m + 1)) 0 0 // p.IsDescentBounded d } := by
       rw [← Fintype.card_coe]
       exact Fintype.card_congr
-        { toFun p := ⟨p.1, (mem_genDyckFinset_iff.mp p.2).2 d rfl⟩
-          invFun p := ⟨p.1, by simp [mem_genDyckFinset_iff, p.2]⟩
+        { toFun p := ⟨p.val, (mem_genDyckFinset_iff.mp p.property).2 d rfl⟩
+          invFun p := ⟨p.val, by simp [mem_genDyckFinset_iff, p.property]⟩
           left_inv _ := Subtype.ext rfl, right_inv _ := Subtype.ext rfl }
     have hcard_eq : (genDyckFinset m (t * (m + 1)) 0 0 none (some d)).card =
         Fintype.card { q : LukasiewiczPath (t * m) //
@@ -1274,7 +1280,7 @@ theorem gammaConst_lt_mul_exp {m : ℕ} (hm : 1 ≤ m) :
   have hpow : (1 + 1 / (m : ℝ)) ^ m < Real.exp 1 := calc
     (1 + 1 / (m : ℝ)) ^ m < (Real.exp (1 / (m : ℝ))) ^ m :=
       pow_lt_pow_left₀ hlt (by positivity) (by omega)
-    _ = Real.exp ((m : ℝ) * (1 / (m : ℝ))) := (Real.exp_nat_mul (1 / (m : ℝ)) m).symm
+    _ = Real.exp ((m : ℝ) * (1 / (m : ℝ))) := (Real.exp_natCast_mul m (1 / (m : ℝ))).symm
     _ = Real.exp 1 := by rw [mul_one_div_cancel hm_pos.ne']
   rw [gammaConst_def]; exact mul_lt_mul_of_pos_left hpow (by positivity)
 
@@ -1315,14 +1321,14 @@ theorem card_genDyckFinset_descent_lt_unbounded {m d : ℕ} (hd : 1 ≤ d) :
     have hrun := (hbd.2 d rfl) (m * (d + 1)) ((d + 1) * (m + 1)) (by nlinarith) le_rfl
       fun i hi1 hi2 ↦ by
         have hmul_eq : m * (d + 1) + (d + 1) = (d + 1) * (m + 1) := by ring
-        have hi_lt : i.1 < m * (d + 1) + (d + 1) := by nlinarith
+        have hi_lt : i.val < m * (d + 1) + (d + 1) := by nlinarith
         have hstep : arch.steps i = (((GenDyckPath.repeatRise m 0 (m * (d + 1))).cast rfl rfl
               (Nat.zero_add _)).append
             ((GenDyckPath.repeatFall m (m * (d + 1)) (d + 1) (by rw [mul_comm])).cast
               rfl rfl (Nat.sub_eq_zero_of_le (by rw [mul_comm])))).steps (i.cast hmul_eq.symm) :=
           GenDyckPath.steps_cast _ _ _ _ _
         rw [hstep, show i.cast hmul_eq.symm =
-            Fin.natAdd (m * (d + 1)) ⟨i.1 - m * (d + 1), by omega⟩ from
+            Fin.natAdd (m * (d + 1)) ⟨i.val - m * (d + 1), by omega⟩ from
           Fin.ext (by simp; omega), GenDyckPath.steps_append_natAdd, GenDyckPath.steps_cast,
           GenDyckPath.steps_repeatFall]
     have : (d + 1) * (m + 1) - m * (d + 1) = d + 1 := by

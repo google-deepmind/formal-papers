@@ -122,12 +122,12 @@ private theorem fourier_translateLp (h : E) (f : Lp ℂ 2 (volume : Measure E)) 
   have hint_t : Integrable (fun x : E ↦ φ (x + h)) volume :=
     (φ.integrable (μ := volume)).comp_add_right h
   have hmem_t : MemLp (fun x : E ↦ φ (x + h)) 2 volume :=
-    (φ.memLp 2 volume).comp_measurePreserving (measurePreserving_add_right volume h)
+    (φ.memLp 2 two_ne_zero volume).comp_measurePreserving (measurePreserving_add_right volume h)
   have ht_eq : (volume : Measure E).translateLp 2 h (φ.toLp 2) = hmem_t.toLp _ := by
     refine Lp.ext ?_
     filter_upwards [Measure.coeFn_translateLp h (φ.toLp 2), hmem_t.coeFn_toLp,
       (measurePreserving_add_right volume h).quasiMeasurePreserving.ae_eq_comp
-        (φ.coeFn_toLp 2 volume)] with x h1 h2 h3
+        (φ.coeFn_toLp two_ne_zero volume)] with x h1 h2 h3
     rw [h1, h2]; exact h3
   have hf_t : (𝓕 (fun x : E ↦ φ (x + h))) =
       fun ξ : E ↦ Complex.exp ((2 * π * ⟪h, ξ⟫_ℝ : ℝ) * Complex.I) * 𝓕 φ ξ := by
@@ -144,7 +144,7 @@ private theorem fourier_translateLp (h : E) (f : Lp ℂ 2 (volume : Measure E)) 
   refine Lp.ext ?_
   filter_upwards [ht_eq ▸ hint_t.coeFn_fourier_toLp hmem_t,
     coeFn_phaseModLp h (𝓕 (φ.toLp 2)),
-    SchwartzMap.toLp_fourier_eq φ ▸ (𝓕 φ).coeFn_toLp 2 volume] with ξ h1 h2 h3
+    SchwartzMap.toLp_fourier_eq φ ▸ (𝓕 φ).coeFn_toLp two_ne_zero volume] with ξ h1 h2 h3
   rw [h1, h2, h3, hf_t]
 
 /-- Plancherel difference-quotient identity: for every `v ∈ L²(E; ℝ)` and `h ∈ E`,
@@ -600,7 +600,8 @@ private theorem mem_sobolev_absLp {s : ℝ} (hs₀ : 0 < s) (hs₁ : s < 1) (u :
           ENNReal.ofReal (fracSeminormSq u) :=
       ennreal_le_of_mul_le_mul_left (gagliardoConst_pos (E := E) s).ne'
         (gagliardoConst_ne_top hs₀ hs₁) hle_gag
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hmeas]
+    rw [memLp_iff, inhmgELpNorm_eq_eLpNorm (by norm_num),
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hmeas]
     simp only [ENNReal.toReal_ofNat, one_div, ENNReal.rpow_two]
     have hpt : ∀ ξ : E, ‖((2 * π * ‖ξ‖) ^ s : ℝ) • F ξ‖ₑ ^ 2 =
         ENNReal.ofReal ((2 * π * ‖ξ‖) ^ (2 * s)) * ‖F ξ‖ₑ ^ 2 := fun ξ ↦ by

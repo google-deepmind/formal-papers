@@ -30,6 +30,11 @@ binary tree paths `List Bool` with coprime positive integer pairs and with `{q :
   `PaperLib.CalkinWilf.natEquiv`: Euclidean ancestor path recovery and exact bijections from
   `List Bool` and `{m : ℕ // 0 < m}` onto
   `{p : ℕ × ℕ // 0 < p.1 ∧ 0 < p.2 ∧ Nat.Coprime p.1 p.2}` and `{q : ℚ // 0 < q}`.
+
+## References
+
+* Mélodie Lapointe, *Number of orbits of Discrete Interval Exchanges*, arXiv:1810.13000 (2018)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -281,57 +286,57 @@ theorem pair_pathPair {a b : ℕ} (ha : 0 < a) (hb : 0 < b)
 def pairEquiv :
     List Bool ≃ {p : ℕ × ℕ // 0 < p.1 ∧ 0 < p.2 ∧ Nat.Coprime p.1 p.2} where
   toFun w := ⟨pair w, (pair_pos w).1, (pair_pos w).2, pair_coprime w⟩
-  invFun p := pathPair p.1.1 p.1.2
+  invFun p := pathPair p.val.1 p.val.2
   left_inv w := pathPair_pair w
-  right_inv p := Subtype.ext (pair_pathPair p.2.1 p.2.2.1 p.2.2.2)
+  right_inv p := Subtype.ext (pair_pathPair p.property.1 p.property.2.1 p.property.2.2)
 
 @[simp]
 lemma pairEquiv_apply (w : List Bool) :
-    (pairEquiv w).1 = pair w := rfl
+    (pairEquiv w).val = pair w := rfl
 
 @[simp]
 lemma pairEquiv_symm_apply
     (p : {p : ℕ × ℕ // 0 < p.1 ∧ 0 < p.2 ∧ Nat.Coprime p.1 p.2}) :
-    pairEquiv.symm p = pathPair p.1.1 p.1.2 := rfl
+    pairEquiv.symm p = pathPair p.val.1 p.val.2 := rfl
 
 /-- Bijection between binary tree paths `List Bool` and positive rational numbers `{q : ℚ // 0 < q}`
 (the Raney / Calkin–Wilf tree contains every reduced positive rational number exactly once). -/
 @[expose]
 def ratEquiv : List Bool ≃ {q : ℚ // 0 < q} where
   toFun w := ⟨rat w, rat_pos w⟩
-  invFun q := pathPair q.1.num.natAbs q.1.den
+  invFun q := pathPair q.val.num.natAbs q.val.den
   left_inv w := by
     change pathPair (rat w).num.natAbs (rat w).den = w
     rw [rat_num, rat_den, Int.natAbs_natCast]
     exact pathPair_pair w
   right_inv q := by
     apply Subtype.ext
-    have hnum_pos : 0 < q.1.num := Rat.num_pos.mpr q.2
-    have hnum_abs_pos : 0 < q.1.num.natAbs := Int.natAbs_pos.mpr hnum_pos.ne'
-    have heq := pair_pathPair hnum_abs_pos q.1.den_pos q.1.reduced
-    change rat (pathPair q.1.num.natAbs q.1.den) = q.1
+    have hnum_pos : 0 < q.val.num := Rat.num_pos.mpr q.property
+    have hnum_abs_pos : 0 < q.val.num.natAbs := Int.natAbs_pos.mpr hnum_pos.ne'
+    have heq := pair_pathPair hnum_abs_pos q.val.den_pos q.val.reduced
+    change rat (pathPair q.val.num.natAbs q.val.den) = q.val
     rw [rat_def, heq]
-    have hnat : (q.1.num.natAbs : ℤ) = q.1.num := Int.natAbs_of_nonneg hnum_pos.le
-    have hcast : ((q.1.num.natAbs : ℕ) : ℚ) = (q.1.num : ℚ) := by
+    have hnat : (q.val.num.natAbs : ℤ) = q.val.num := Int.natAbs_of_nonneg hnum_pos.le
+    have hcast : ((q.val.num.natAbs : ℕ) : ℚ) = (q.val.num : ℚ) := by
       rw [← Int.cast_natCast (R := ℚ), hnat]
     rw [hcast, Rat.num_div_den]
 
 @[simp]
 lemma ratEquiv_apply (w : List Bool) :
-    (ratEquiv w).1 = rat w := rfl
+    (ratEquiv w).val = rat w := rfl
 
 @[simp]
 lemma ratEquiv_symm_apply (q : {q : ℚ // 0 < q}) :
-    ratEquiv.symm q = pathPair q.1.num.natAbs q.1.den := rfl
+    ratEquiv.symm q = pathPair q.val.num.natAbs q.val.den := rfl
 
 /-- Convert a positive integer $m \ge 1$ to its Calkin–Wilf binary path via the big-endian
 binary expansion `PaperLib.sternBinaryWord (Nat.log2 m) (m - 2 ^ Nat.log2 m)`. -/
 @[expose]
 def natToWord (m : {m : ℕ // 0 < m}) : List Bool :=
-  PaperLib.sternBinaryWord (Nat.log2 m.1) (m.1 - 2 ^ Nat.log2 m.1)
+  PaperLib.sternBinaryWord (Nat.log2 m.val) (m.val - 2 ^ Nat.log2 m.val)
 
 lemma natToWord_def (m : {m : ℕ // 0 < m}) :
-    natToWord m = PaperLib.sternBinaryWord (Nat.log2 m.1) (m.1 - 2 ^ Nat.log2 m.1) := rfl
+    natToWord m = PaperLib.sternBinaryWord (Nat.log2 m.val) (m.val - 2 ^ Nat.log2 m.val) := rfl
 
 /-- Convert a binary path `w : List Bool` to the positive integer
 $1 \cdot 2^{|w|} + \mathrm{val}(w)$ indexing its position in the breadth-first enumeration of the
@@ -345,15 +350,15 @@ def wordToNat (w : List Bool) : {m : ℕ // 0 < m} :=
       simp only [List.foldl_append, List.foldl_cons, List.foldl_nil]
       omega⟩
 
-lemma wordToNat_nil : (wordToNat []).1 = 1 := rfl
+lemma wordToNat_nil : (wordToNat []).val = 1 := rfl
 
 lemma wordToNat_append (w : List Bool) (c : Bool) :
-    (wordToNat (w ++ [c])).1 = 2 * (wordToNat w).1 + if c then 1 else 0 := by
+    (wordToNat (w ++ [c])).val = 2 * (wordToNat w).val + if c then 1 else 0 := by
   simp [wordToNat]
 
 private lemma wordToNat_lt (w : List Bool) :
-    2 ^ w.length ≤ (wordToNat w).1 ∧
-      (wordToNat w).1 < 2 ^ (w.length + 1) := by
+    2 ^ w.length ≤ (wordToNat w).val ∧
+      (wordToNat w).val < 2 ^ (w.length + 1) := by
   induction w using List.reverseRecOn with
   | nil => simp [wordToNat_nil]
   | append_singleton w c ih =>
@@ -362,13 +367,13 @@ private lemma wordToNat_lt (w : List Bool) :
     cases c <;> simp <;> omega
 
 private lemma log2_wordToNat (w : List Bool) :
-    Nat.log2 (wordToNat w).1 = w.length := by
+    Nat.log2 (wordToNat w).val = w.length := by
   have hlt := wordToNat_lt w
-  rw [Nat.log2_eq_iff (wordToNat w).2.ne']
+  rw [Nat.log2_eq_iff (wordToNat w).property.ne']
   exact hlt
 
 lemma wordToNat_sternBinaryWord (n k : ℕ) (hk : k < 2 ^ n) :
-    (wordToNat (PaperLib.sternBinaryWord n k)).1 = 2 ^ n + k := by
+    (wordToNat (PaperLib.sternBinaryWord n k)).val = 2 ^ n + k := by
   induction n generalizing k with
   | zero =>
     have hk0 : k = 0 := by omega
@@ -385,15 +390,15 @@ lemma natToWord_wordToNat (w : List Bool) :
   induction w using List.reverseRecOn with
   | nil => simp [natToWord_def, wordToNat_nil]
   | append_singleton w c ih =>
-    have hlog : Nat.log2 (wordToNat (w ++ [c])).1 = w.length + 1 := by
+    have hlog : Nat.log2 (wordToNat (w ++ [c])).val = w.length + 1 := by
       rw [log2_wordToNat, List.length_append, List.length_singleton]
     have hlt := wordToNat_lt w
-    have hsub : (wordToNat (w ++ [c])).1 - 2 ^ (w.length + 1) =
-        2 * ((wordToNat w).1 - 2 ^ w.length) + if c then 1 else 0 := by
+    have hsub : (wordToNat (w ++ [c])).val - 2 ^ (w.length + 1) =
+        2 * ((wordToNat w).val - 2 ^ w.length) + if c then 1 else 0 := by
       rw [wordToNat_append, pow_succ']
       cases c <;> simp <;> omega
-    have hlog_w : Nat.log2 (wordToNat w).1 = w.length := log2_wordToNat w
-    have hih : PaperLib.sternBinaryWord w.length ((wordToNat w).1 - 2 ^ w.length) = w := by
+    have hlog_w : Nat.log2 (wordToNat w).val = w.length := log2_wordToNat w
+    have hih : PaperLib.sternBinaryWord w.length ((wordToNat w).val - 2 ^ w.length) = w := by
       simpa only [natToWord_def, hlog_w] using ih
     rw [natToWord_def, hlog, hsub]
     cases c
@@ -408,21 +413,21 @@ lemma natToWord_wordToNat (w : List Bool) :
 `m ↦ PaperLib.Nat.fusc m / PaperLib.Nat.fusc (m + 1)`. -/
 @[expose]
 def natEquiv : {m : ℕ // 0 < m} ≃ {q : ℚ // 0 < q} where
-  toFun m := ⟨(PaperLib.Nat.fusc m.1 : ℚ) / (PaperLib.Nat.fusc (m.1 + 1) : ℚ), by
-    have h1 : 0 < PaperLib.Nat.fusc m.1 := PaperLib.Nat.fusc_pos m.2
-    have h2 : 0 < PaperLib.Nat.fusc (m.1 + 1) := PaperLib.Nat.fusc_pos (Nat.succ_pos m.1)
+  toFun m := ⟨(PaperLib.Nat.fusc m.val : ℚ) / (PaperLib.Nat.fusc (m.val + 1) : ℚ), by
+    have h1 : 0 < PaperLib.Nat.fusc m.val := PaperLib.Nat.fusc_pos m.property
+    have h2 : 0 < PaperLib.Nat.fusc (m.val + 1) := PaperLib.Nat.fusc_pos (Nat.succ_pos m.val)
     exact div_pos (Nat.cast_pos.mpr h1) (Nat.cast_pos.mpr h2)⟩
   invFun q := wordToNat (ratEquiv.symm q)
   left_inv m := by
     apply Subtype.ext
     dsimp only
-    have hl : 2 ^ Nat.log2 m.1 ≤ m.1 ∧ m.1 < 2 ^ (Nat.log2 m.1 + 1) :=
-      (Nat.log2_eq_iff m.2.ne').mp rfl
-    have hk : m.1 - 2 ^ Nat.log2 m.1 < 2 ^ Nat.log2 m.1 := by rw [pow_succ'] at hl; omega
-    have hm : 2 ^ Nat.log2 m.1 + (m.1 - 2 ^ Nat.log2 m.1) = m.1 := Nat.add_sub_cancel' hl.1
-    have hrat : (⟨(PaperLib.Nat.fusc m.1 : ℚ) / (PaperLib.Nat.fusc (m.1 + 1) : ℚ), by
-        have h1 : 0 < PaperLib.Nat.fusc m.1 := PaperLib.Nat.fusc_pos m.2
-        have h2 : 0 < PaperLib.Nat.fusc (m.1 + 1) := PaperLib.Nat.fusc_pos (Nat.succ_pos m.1)
+    have hl : 2 ^ Nat.log2 m.val ≤ m.val ∧ m.val < 2 ^ (Nat.log2 m.val + 1) :=
+      (Nat.log2_eq_iff m.property.ne').mp rfl
+    have hk : m.val - 2 ^ Nat.log2 m.val < 2 ^ Nat.log2 m.val := by rw [pow_succ'] at hl; omega
+    have hm : 2 ^ Nat.log2 m.val + (m.val - 2 ^ Nat.log2 m.val) = m.val := Nat.add_sub_cancel' hl.1
+    have hrat : (⟨(PaperLib.Nat.fusc m.val : ℚ) / (PaperLib.Nat.fusc (m.val + 1) : ℚ), by
+        have h1 : 0 < PaperLib.Nat.fusc m.val := PaperLib.Nat.fusc_pos m.property
+        have h2 : 0 < PaperLib.Nat.fusc (m.val + 1) := PaperLib.Nat.fusc_pos (Nat.succ_pos m.val)
         exact div_pos (Nat.cast_pos.mpr h1) (Nat.cast_pos.mpr h2)⟩ : {q : ℚ // 0 < q}) =
         ratEquiv (natToWord m) := by
       apply Subtype.ext
@@ -436,19 +441,19 @@ def natEquiv : {m : ℕ // 0 < m} ≃ {q : ℚ // 0 < q} where
     set w := ratEquiv.symm q
     have hlog := log2_wordToNat w
     have hlt := wordToNat_lt w
-    have hk : (wordToNat w).1 - 2 ^ w.length < 2 ^ w.length := by
+    have hk : (wordToNat w).val - 2 ^ w.length < 2 ^ w.length := by
       rw [pow_succ'] at hlt; omega
-    have hw : PaperLib.sternBinaryWord w.length ((wordToNat w).1 - 2 ^ w.length) = w := by
+    have hw : PaperLib.sternBinaryWord w.length ((wordToNat w).val - 2 ^ w.length) = w := by
       simpa only [natToWord_def, hlog] using natToWord_wordToNat w
     have hrat :=
-      rat_sternBinaryWord w.length ((wordToNat w).1 - 2 ^ w.length) hk
+      rat_sternBinaryWord w.length ((wordToNat w).val - 2 ^ w.length) hk
     rw [hw, Nat.add_sub_cancel' hlt.1] at hrat
     rw [← hrat]
     exact congrArg Subtype.val (ratEquiv.apply_symm_apply q)
 
 @[simp]
 lemma natEquiv_apply (m : {m : ℕ // 0 < m}) :
-    (natEquiv m).1 = (PaperLib.Nat.fusc m.1 : ℚ) / (PaperLib.Nat.fusc (m.1 + 1) : ℚ) := rfl
+    (natEquiv m).val = (PaperLib.Nat.fusc m.val : ℚ) / (PaperLib.Nat.fusc (m.val + 1) : ℚ) := rfl
 
 end CalkinWilfBijection
 

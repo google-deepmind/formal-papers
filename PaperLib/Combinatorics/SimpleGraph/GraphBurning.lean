@@ -1,8 +1,9 @@
 module
 
-public import CslibFrontier.Foundations.Combinatorics.SimpleGraph.BallPath
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
+public import Mathlib.Combinatorics.SimpleGraph.Metric
 
 /-!
 # Closed Metric Balls, Graph Burning, and Path Burning Numbers
@@ -46,10 +47,16 @@ nontrivial positive and negative witnesses:
 - `SimpleGraph.card_burnedFinset_succ_le_mul_of_forall_card_closedBallFinset_le`,
   `SimpleGraph.lt_burningNumber_of_forall_mul_card_closedBallFinset_lt`,
   `SimpleGraph.lt_burningNumber_of_mul_card_closedBallFinset_lt`
-- `SimpleGraph.dist_pathGraph`, `SimpleGraph.burningNumber_bot`,
+- `SimpleGraph.edist_pathGraph`, `SimpleGraph.dist_pathGraph`, `SimpleGraph.burningNumber_bot`,
   `SimpleGraph.burningNumber_emptyGraph`, `SimpleGraph.burningNumber_top_of_nontrivial`,
   `SimpleGraph.burningNumber_completeGraph_of_nontrivial`, `SimpleGraph.burningNumber_pathGraph`,
   `SimpleGraph.exists_nontrivial_isBurningSeq`, `SimpleGraph.exists_nontrivial_not_isBurningSeq`
+
+## References
+
+* Jan Dreier, Philipp Kuinke, Ba Le Xuan, Peter Rossmanith, *Local Structure Theorems for
+  Erdős–Rényi Graphs and their Algorithmic Applications*, arXiv:1709.09152 (2017) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -754,6 +761,46 @@ theorem burningNumber_top : (⊤ : SimpleGraph V).burningNumber = min (Fintype.c
 end BotAndTop
 
 section PathGraph
+private lemma pathGraph_length_walk {N : ℕ} {i j : Fin N} (p : (pathGraph N).Walk i j) :
+    (j : ℕ) - i + (i - j) ≤ p.length := by
+  induction p with
+  | nil => simp
+  | cons h p ih =>
+    rw [pathGraph_adj] at h
+    rw [Walk.length_cons]
+    omega
+
+private lemma edist_pathGraph_add_le {N : ℕ} :
+    ∀ (d : ℕ) (i : Fin N) (hi : i + d < N), (pathGraph N).edist i ⟨i + d, hi⟩ ≤ d
+  | 0, i, _ => by simp
+  | d + 1, i, hi => by
+    have h1 := edist_pathGraph_add_le d i (by omega)
+    have h2 : (pathGraph N).edist ⟨i + d, by omega⟩ ⟨i + (d + 1), hi⟩ ≤ 1 :=
+      edist_le_one_iff_adj_or_eq.2 (.inl (pathGraph_adj.2 (.inl rfl)))
+    calc (pathGraph N).edist i ⟨i + (d + 1), hi⟩
+        ≤ (pathGraph N).edist i ⟨i + d, by omega⟩ +
+          (pathGraph N).edist ⟨i + d, by omega⟩ ⟨i + (d + 1), hi⟩ := SimpleGraph.edist_triangle
+      _ ≤ d + 1 := add_le_add h1 h2
+      _ = ((d + 1 : ℕ) : ℕ∞) := by push_cast; rfl
+
+/-- Exact extended shortest-walk distance on `SimpleGraph.pathGraph N`: the distance between
+`i, j : Fin N` equals `|j - i|`, written `(j : ℕ) - i + (i - j)` in truncated subtraction. -/
+theorem edist_pathGraph {N : ℕ} (i j : Fin N) :
+    (pathGraph N).edist i j = ((j : ℕ) - i + (i - j) : ℕ) := by
+  refine le_antisymm ?_ ?_
+  · rcases le_total (i : ℕ) j with h | h
+    · have hle := edist_pathGraph_add_le (j - i) i (by omega)
+      rw [show (⟨i + (j - i), by omega⟩ : Fin N) = j from Fin.ext (by simp; omega)] at hle
+      rwa [show (j : ℕ) - i + (i - j) = j - i by omega]
+    · have hle := edist_pathGraph_add_le (i - j) j (by omega)
+      rw [show (⟨j + (i - j), by omega⟩ : Fin N) = i from Fin.ext (by simp; omega),
+        edist_comm] at hle
+      rwa [show (j : ℕ) - i + (i - j) = i - j by omega]
+  · obtain ⟨p, hp⟩ := ((connected_pathGraph.2 (by have := i.isLt; omega)).preconnected i j)
+      |>.exists_walk_length_eq_edist
+    rw [← hp]
+    exact_mod_cast pathGraph_length_walk p
+
 /-- Exact natural-number graph distance on `SimpleGraph.pathGraph n`: for `u, v : Fin n`,
 `(pathGraph n).dist u v = |(u : ℤ) - (v : ℤ)|`. -/
 @[simp] theorem dist_pathGraph {n : ℕ} (u v : Fin n) :

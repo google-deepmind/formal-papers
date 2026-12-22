@@ -30,6 +30,12 @@ used to decompose fractional seminorms across almost-disjoint open partitions.
   almost-everywhere domain splitting and Tonelli norm-factoring of cross terms.
 * `MeasureTheory.gagliardoVecEnergy_of_exponent_le`: lower-exponent inheritance (`0 < s₁ ≤ s₂` for
   `u ∈ L^p(Ω)`).
+
+## References
+
+* Thomas Apel, Philipp Zilk, *Isogeometric analysis of the Laplace eigenvalue problem on
+  circular sectors: Regularity properties, graded meshes & variational crimes*, arXiv:2402.16589
+  (2024) (source licensed under CC0 1.0).
 -/
 
 public section

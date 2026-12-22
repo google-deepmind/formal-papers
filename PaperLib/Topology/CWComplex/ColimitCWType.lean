@@ -46,6 +46,8 @@ embeddings with the homotopy extension property (closed cofibrations), again has
 
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, Section 3.F and Appendix.
 * T. tom Dieck, *Algebraic Topology*, European Mathematical Society, 2008.
+* Ahmad Reza Haj Saeedi Sadegh, Jody Trout, *Fredholm $Δ$-Filtrations of Fredholm Groups*,
+  arXiv:2608.15823 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -120,12 +122,12 @@ private lemma mem_tail_neg_one_iff_nonneg_height (f : ∀ k : ℤ, C(X k, X (k +
   · rintro ⟨i, hi, x, t, rfl⟩
     rw [doubleTelescopeHeight_mk]
     have hi0 : (0 : ℝ) ≤ (i : ℝ) := by exact_mod_cast (by omega : (0 : ℤ) ≤ i)
-    linarith [t.2.1]
+    linarith [t.property.1]
   · intro hz
     obtain ⟨⟨i, x, t⟩, rfl⟩ := DoubleMappingTelescope.mk_surjective f z
     rw [doubleTelescopeHeight_mk] at hz
     have hi : (-1 : ℤ) ≤ i := by
-      have : (-1 : ℝ) ≤ (i : ℝ) := by linarith [t.2.2]
+      have : (-1 : ℝ) ≤ (i : ℝ) := by linarith [t.property.2]
       exact_mod_cast this
     rcases lt_or_eq_of_le hi with hi_gt | rfl
     · exact ⟨i, hi_gt, x, t, rfl⟩
@@ -133,17 +135,17 @@ private lemma mem_tail_neg_one_iff_nonneg_height (f : ∀ k : ℤ, C(X k, X (k +
         apply Subtype.ext
         rw [Icc.coe_one]
         rw [show ((-1 : ℤ) : ℝ) = -1 by norm_num] at hz
-        exact le_antisymm t.2.2 (by linarith)
+        exact le_antisymm t.property.2 (by linarith)
       subst ht1
       exact ⟨0, by omega, f (-1) x, 0, DoubleMappingTelescope.mk_glue f (-1) x⟩
 
 private def telescopeStage (f : ∀ k : ℤ, C(X k, X (k + 1))) (k : ℕ) :
     Set (DoubleMappingTelescope.tail f (-1)) :=
-  {z | doubleTelescopeHeight f z.1 ≤ (k : ℝ)}
+  {z | doubleTelescopeHeight f z.val ≤ (k : ℝ)}
 
 private lemma mem_telescopeStage_iff (f : ∀ k : ℤ, C(X k, X (k + 1))) (k : ℕ)
     (z : DoubleMappingTelescope.tail f (-1)) :
-    z ∈ telescopeStage f k ↔ doubleTelescopeHeight f z.1 ≤ (k : ℝ) :=
+    z ∈ telescopeStage f k ↔ doubleTelescopeHeight f z.val ≤ (k : ℝ) :=
   Iff.rfl
 
 private lemma monotone_telescopeStage (f : ∀ k : ℤ, C(X k, X (k + 1))) :
@@ -154,21 +156,21 @@ private lemma monotone_telescopeStage (f : ∀ k : ℤ, C(X k, X (k + 1))) :
 private lemma iUnion_telescopeStage (f : ∀ k : ℤ, C(X k, X (k + 1))) :
     ⋃ k : ℕ, telescopeStage f k = univ := by
   refine eq_univ_of_forall fun z ↦ mem_iUnion.mpr ?_
-  obtain ⟨k, hk⟩ := exists_nat_ge (doubleTelescopeHeight f z.1)
+  obtain ⟨k, hk⟩ := exists_nat_ge (doubleTelescopeHeight f z.val)
   exact ⟨k, hk⟩
 
 private lemma isCoherentWith_telescopeStage (f : ∀ k : ℤ, C(X k, X (k + 1))) :
     IsCoherentWith (range (telescopeStage f)) := by
   refine IsCoherentWith.mk fun U hU ↦ isOpen_iff_forall_mem_open.mpr fun z hz ↦ ?_
-  obtain ⟨k, hk⟩ := exists_nat_ge (doubleTelescopeHeight f z.1)
+  obtain ⟨k, hk⟩ := exists_nat_ge (doubleTelescopeHeight f z.val)
   let V : Set (DoubleMappingTelescope.tail f (-1)) :=
-    {w | doubleTelescopeHeight f w.1 < (k : ℝ) + 1 / 2}
+    {w | doubleTelescopeHeight f w.val < (k : ℝ) + 1 / 2}
   have hV_open : IsOpen V :=
-    isOpen_Iio.preimage ((doubleTelescopeHeight f).continuous.comp continuous_subtype_val)
+    isOpen_Iio.preimage ((doubleTelescopeHeight f).continuous.comp continuous_subtypeVal)
   have hV_sub : V ⊆ telescopeStage f (k + 1) := fun w hw ↦ by
     rw [mem_telescopeStage_iff]
     push_cast
-    linarith [show doubleTelescopeHeight f w.1 < (k : ℝ) + 1 / 2 from hw]
+    linarith [show doubleTelescopeHeight f w.val < (k : ℝ) + 1 / 2 from hw]
   have hU_sub : IsOpen (((↑) : telescopeStage f (k + 1) →
       DoubleMappingTelescope.tail f (-1)) ⁻¹' U) :=
     hU _ ⟨k + 1, rfl⟩
@@ -190,7 +192,7 @@ private lemma isCoherentWith_telescopeStage (f : ∀ k : ℤ, C(X k, X (k + 1)))
   refine ⟨U ∩ V, inter_subset_left, ?_, hz, ?_⟩
   · rw [← hWV]
     exact hW_open.inter hV_open
-  · change doubleTelescopeHeight f z.1 < (k : ℝ) + 1 / 2
+  · change doubleTelescopeHeight f z.val < (k : ℝ) + 1 / 2
     linarith
 
 end TelescopeStage
@@ -212,32 +214,33 @@ private lemma int_le_of_mem_preimage_lowerOpenBand (f : ∀ k : ℤ, C(X k, X (k
     p.1 ≤ (k : ℤ) := by
   change doubleTelescopeHeight f (DoubleMappingTelescope.mk f ⟨p.1, p.2⟩) < (k : ℝ) + 1 at hp
   rw [doubleTelescopeHeight_mk] at hp
-  have hk : p.1 < (k : ℤ) + 1 := by exact_mod_cast (by linarith [p.2.2.2.1] : (p.1 : ℝ) < k + 1)
+  have hk : p.1 < (k : ℤ) + 1 := by
+      exact_mod_cast (by linarith [p.2.2.property.1] : (p.1 : ℝ) < k + 1)
   omega
 
 private def scaleDownInterval (s t : I) : I :=
   ⟨(1 - (s : ℝ)) * (t : ℝ),
-    mul_nonneg (sub_nonneg.mpr s.2.2) t.2.1,
-    by nlinarith [s.2.1, s.2.2, t.2.1, t.2.2]⟩
+    mul_nonneg (sub_nonneg.mpr s.property.2) t.property.1,
+    by nlinarith [s.property.1, s.property.2, t.property.1, t.property.2]⟩
 
 private lemma continuous_scaleDownInterval :
     Continuous (fun st : I × I ↦ scaleDownInterval st.1 st.2) :=
-  ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul
-    (continuous_subtype_val.comp continuous_snd)).subtype_mk _
+  ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
+    (continuous_subtypeVal.comp continuous_snd)).subtype_mk _
 
 private def preStageRetractCurried (f : ∀ k : ℤ, C(X k, X (k + 1))) (k : ℕ)
     (p : DoubleMappingTelescope.mk f ⁻¹' lowerOpenBand f k) :
     C(I, DoubleMappingTelescope f) :=
-  if hlt : p.1.1 < (k : ℤ) then
-    ContinuousMap.const I (DoubleMappingTelescope.mk f p.1)
-  else if heq : p.1.1 = (k : ℤ) then
+  if hlt : p.val.1 < (k : ℤ) then
+    ContinuousMap.const I (DoubleMappingTelescope.mk f p.val)
+  else if heq : p.val.1 = (k : ℤ) then
     ⟨fun s ↦ DoubleMappingTelescope.mk f
-      ⟨(k : ℤ), (heq ▸ p.1.2.1, scaleDownInterval s p.1.2.2)⟩,
+      ⟨(k : ℤ), (heq ▸ p.val.2.1, scaleDownInterval s p.val.2.2)⟩,
       (DoubleMappingTelescope.mk f).continuous.comp (continuous_sigmaMk.comp
         (continuous_const.prodMk (continuous_scaleDownInterval.comp
           (continuous_id.prodMk continuous_const))))⟩
   else
-    False.elim ((lt_or_eq_of_le (int_le_of_mem_preimage_lowerOpenBand f k p.2)).elim hlt heq)
+    False.elim ((lt_or_eq_of_le (int_le_of_mem_preimage_lowerOpenBand f k p.property)).elim hlt heq)
 
 private lemma preStageRetractCurried_lt (f : ∀ k : ℤ, C(X k, X (k + 1))) (k : ℕ)
     {i : ℤ} (hi : i < (k : ℤ)) (q : X i × I)
@@ -266,7 +269,7 @@ private lemma continuous_preStageRetractCurried (f : ∀ k : ℤ, C(X k, X (k + 
     (isOpen_lowerOpenBand f k).preimage (DoubleMappingTelescope.mk f).continuous
   refine continuous_def.mpr fun V hV ↦ ?_
   rw [← Subtype.coe_injective.preimage_image (preStageRetractCurried f k ⁻¹' V)]
-  refine (isOpen_sigma_iff.mpr fun m ↦ ?_).preimage continuous_subtype_val
+  refine (isOpen_sigma_iff.mpr fun m ↦ ?_).preimage continuous_subtypeVal
   by_cases hm : m < (k : ℤ)
   · let F : X m × I → C(I, DoubleMappingTelescope f) :=
       fun q ↦ ContinuousMap.const I (DoubleMappingTelescope.mk f ⟨m, q⟩)
@@ -363,16 +366,17 @@ private lemma preStageRetractCurried_respects_rel (f : ∀ k : ℤ, C(X k, X (k 
 
 private def stageRetractCurried (f : ∀ k : ℤ, C(X k, X (k + 1))) (k : ℕ) :
     C(lowerOpenBand f k, C(I, DoubleMappingTelescope f)) where
-  toFun z := preStageRetractCurried f k ⟨Quotient.out z.1, by
-    change DoubleMappingTelescope.mk f (Quotient.out z.1) ∈ lowerOpenBand f k
-    have hout : DoubleMappingTelescope.mk f (Quotient.out z.1) = z.1 := Quotient.out_eq z.1
-    exact hout.symm ▸ z.2⟩
+  toFun z := preStageRetractCurried f k ⟨Quotient.out z.val, by
+    change DoubleMappingTelescope.mk f (Quotient.out z.val) ∈ lowerOpenBand f k
+    have hout : DoubleMappingTelescope.mk f (Quotient.out z.val) = z.val := Quotient.out_eq z.val
+    exact hout.symm ▸ z.property⟩
   continuous_toFun :=
     ((DoubleMappingTelescope.isQuotientMap_mk f).restrictPreimage_isOpen
       (isOpen_lowerOpenBand f k)).continuous_iff.mpr
         ((continuous_preStageRetractCurried f k).congr fun p ↦
           (preStageRetractCurried_respects_rel f k
-            (Quotient.exact (Quotient.out_eq (DoubleMappingTelescope.mk f p.1))) _ p.2).symm)
+            (Quotient.exact (Quotient.out_eq
+                (DoubleMappingTelescope.mk f p.val))) _ p.property).symm)
 
 private def stageRetractHomotopyOnBand (f : ∀ k : ℤ, C(X k, X (k + 1))) (k : ℕ) :
     C(I × lowerOpenBand f k, DoubleMappingTelescope f) where
@@ -402,8 +406,8 @@ private lemma stageRetractHomotopyOnBand_mk_eq (f : ∀ k : ℤ, C(X k, X (k + 1
   exact preStageRetractCurried_eq f k (x, t) hz s
 
 private lemma stageRetractHomotopyOnBand_zero (f : ∀ k : ℤ, C(X k, X (k + 1))) (k : ℕ)
-    (z : lowerOpenBand f k) : stageRetractHomotopyOnBand f k (0, z) = z.1 := by
-  obtain ⟨⟨i, x, t⟩, hmk⟩ := DoubleMappingTelescope.mk_surjective f z.1
+    (z : lowerOpenBand f k) : stageRetractHomotopyOnBand f k (0, z) = z.val := by
+  obtain ⟨⟨i, x, t⟩, hmk⟩ := DoubleMappingTelescope.mk_surjective f z.val
   have hz' : DoubleMappingTelescope.mk f ⟨i, (x, t)⟩ ∈ lowerOpenBand f k := by
     simp [hmk]
   have hz_eq : z = ⟨DoubleMappingTelescope.mk f ⟨i, (x, t)⟩, hz'⟩ := Subtype.ext hmk.symm
@@ -415,9 +419,9 @@ private lemma stageRetractHomotopyOnBand_zero (f : ∀ k : ℤ, C(X k, X (k + 1)
     rw [h0]
 
 private lemma stageRetractHomotopyOnBand_of_le (f : ∀ k : ℤ, C(X k, X (k + 1))) (k : ℕ)
-    (s : I) (z : lowerOpenBand f k) (hz : doubleTelescopeHeight f z.1 ≤ (k : ℝ)) :
-    stageRetractHomotopyOnBand f k (s, z) = z.1 := by
-  obtain ⟨⟨i, x, t⟩, hmk⟩ := DoubleMappingTelescope.mk_surjective f z.1
+    (s : I) (z : lowerOpenBand f k) (hz : doubleTelescopeHeight f z.val ≤ (k : ℝ)) :
+    stageRetractHomotopyOnBand f k (s, z) = z.val := by
+  obtain ⟨⟨i, x, t⟩, hmk⟩ := DoubleMappingTelescope.mk_surjective f z.val
   have hz' : DoubleMappingTelescope.mk f ⟨i, (x, t)⟩ ∈ lowerOpenBand f k := by
     simp [hmk]
   have hz_eq : z = ⟨DoubleMappingTelescope.mk f ⟨i, (x, t)⟩, hz'⟩ := Subtype.ext hmk.symm
@@ -431,25 +435,25 @@ private lemma stageRetractHomotopyOnBand_of_le (f : ∀ k : ℤ, C(X k, X (k + 1
       push_cast at hle
       apply Subtype.ext
       rw [Icc.coe_zero]
-      exact le_antisymm (by linarith) t.2.1
+      exact le_antisymm (by linarith) t.property.1
     subst ht0
     rw [stageRetractHomotopyOnBand_mk_eq f k x 0 s hz']
     have h0 : scaleDownInterval s 0 = 0 := Subtype.ext (by simp [scaleDownInterval])
     rw [h0]
 
 private lemma doubleTelescopeHeight_stageRetractHomotopyOnBand (f : ∀ k : ℤ, C(X k, X (k + 1)))
-    (k : ℕ) (s : I) (z : lowerOpenBand f k) (hz0 : 0 ≤ doubleTelescopeHeight f z.1) :
+    (k : ℕ) (s : I) (z : lowerOpenBand f k) (hz0 : 0 ≤ doubleTelescopeHeight f z.val) :
     0 ≤ doubleTelescopeHeight f (stageRetractHomotopyOnBand f k (s, z)) ∧
       doubleTelescopeHeight f (stageRetractHomotopyOnBand f k (s, z)) ≤
-        doubleTelescopeHeight f z.1 := by
-  obtain ⟨⟨i, x, t⟩, hmk⟩ := DoubleMappingTelescope.mk_surjective f z.1
+        doubleTelescopeHeight f z.val := by
+  obtain ⟨⟨i, x, t⟩, hmk⟩ := DoubleMappingTelescope.mk_surjective f z.val
   have hz' : DoubleMappingTelescope.mk f ⟨i, (x, t)⟩ ∈ lowerOpenBand f k := by
     simp [hmk]
   have hz_eq : z = ⟨DoubleMappingTelescope.mk f ⟨i, (x, t)⟩, hz'⟩ := Subtype.ext hmk.symm
-  have hz_h : doubleTelescopeHeight f z.1 = (i : ℝ) + (t : ℝ) := by
+  have hz_h : doubleTelescopeHeight f z.val = (i : ℝ) + (t : ℝ) := by
     rw [← hmk, doubleTelescopeHeight_mk]
   rcases lt_or_eq_of_le (int_le_of_mem_preimage_lowerOpenBand f k hz') with hi | rfl
-  · have hfix : stageRetractHomotopyOnBand f k (s, z) = z.1 :=
+  · have hfix : stageRetractHomotopyOnBand f k (s, z) = z.val :=
       (congrArg (fun w ↦ stageRetractHomotopyOnBand f k (s, w)) hz_eq).trans
         ((stageRetractHomotopyOnBand_mk_lt f k hi x t s hz').trans hmk)
     rw [hfix]
@@ -461,14 +465,15 @@ private lemma doubleTelescopeHeight_stageRetractHomotopyOnBand (f : ∀ k : ℤ,
     push_cast
     have hsd_le : (scaleDownInterval s t : ℝ) ≤ (t : ℝ) := by
       change (1 - (s : ℝ)) * (t : ℝ) ≤ (t : ℝ)
-      nlinarith [s.2.1, t.2.1]
-    exact ⟨by linarith [(scaleDownInterval s t).2.1, show (0 : ℝ) ≤ (k : ℝ) from Nat.cast_nonneg k],
+      nlinarith [s.property.1, t.property.1]
+    exact ⟨by linarith [(scaleDownInterval s t).property.1, show (0 : ℝ) ≤
+        (k : ℝ) from Nat.cast_nonneg k],
       by linarith⟩
 
 private lemma doubleTelescopeHeight_stageRetractHomotopyOnBand_one (f : ∀ k : ℤ, C(X k, X (k + 1)))
     (k : ℕ) (z : lowerOpenBand f k) :
     doubleTelescopeHeight f (stageRetractHomotopyOnBand f k (1, z)) ≤ (k : ℝ) := by
-  obtain ⟨⟨i, x, t⟩, hmk⟩ := DoubleMappingTelescope.mk_surjective f z.1
+  obtain ⟨⟨i, x, t⟩, hmk⟩ := DoubleMappingTelescope.mk_surjective f z.val
   have hz' : DoubleMappingTelescope.mk f ⟨i, (x, t)⟩ ∈ lowerOpenBand f k := by
     simp [hmk]
   have hz_eq : z = ⟨DoubleMappingTelescope.mk f ⟨i, (x, t)⟩, hz'⟩ := Subtype.ext hmk.symm
@@ -477,7 +482,7 @@ private lemma doubleTelescopeHeight_stageRetractHomotopyOnBand_one (f : ∀ k : 
   rcases lt_or_eq_of_le hi_le with hi | rfl
   · rw [stageRetractHomotopyOnBand_mk_lt f k hi x t 1 hz', doubleTelescopeHeight_mk]
     have hi' : (i : ℝ) ≤ (k : ℝ) - 1 := by exact_mod_cast (by omega : i ≤ (k : ℤ) - 1)
-    linarith [t.2.2]
+    linarith [t.property.2]
   · rw [stageRetractHomotopyOnBand_mk_eq f k x t 1 hz', doubleTelescopeHeight_mk]
     have h0 : (scaleDownInterval 1 t : ℝ) = 0 := by simp [scaleDownInterval]
     simp [h0]
@@ -487,30 +492,31 @@ private lemma hasHomotopyExtensionProperty_telescopeStage (f : ∀ k : ℤ, C(X 
     HasHomotopyExtensionProperty
       ((↑) ⁻¹' telescopeStage f k : Set (telescopeStage f (k + 1))) := by
   let S : Set (telescopeStage f (k + 1)) := (↑) ⁻¹' telescopeStage f k
-  let U : Set (telescopeStage f (k + 1)) := {z | doubleTelescopeHeight f z.1.1 < (k : ℝ) + 1 / 2}
+  let U : Set (telescopeStage f (k + 1)) :=
+      {z | doubleTelescopeHeight f z.val.val < (k : ℝ) + 1 / 2}
   have hSU : S ⊆ U := fun z hz ↦ by
-    change doubleTelescopeHeight f z.1.1 < (k : ℝ) + 1 / 2
-    have hzk : doubleTelescopeHeight f z.1.1 ≤ (k : ℝ) := hz
+    change doubleTelescopeHeight f z.val.val < (k : ℝ) + 1 / 2
+    have hzk : doubleTelescopeHeight f z.val.val ≤ (k : ℝ) := hz
     linarith
-  have hU_band (u : U) : u.1.1.1 ∈ lowerOpenBand f k := by
-    change doubleTelescopeHeight f u.1.1.1 < (k : ℝ) + 1
-    linarith [show doubleTelescopeHeight f u.1.1.1 < (k : ℝ) + 1 / 2 from u.2]
+  have hU_band (u : U) : u.val.val.val ∈ lowerOpenBand f k := by
+    change doubleTelescopeHeight f u.val.val.val < (k : ℝ) + 1
+    linarith [show doubleTelescopeHeight f u.val.val.val < (k : ℝ) + 1 / 2 from u.property]
   let liftBand : C(U, lowerOpenBand f k) :=
-    ⟨fun u ↦ ⟨u.1.1.1, hU_band u⟩,
-      (continuous_subtype_val.comp (continuous_subtype_val.comp continuous_subtype_val)).subtype_mk
+    ⟨fun u ↦ ⟨u.val.val.val, hU_band u⟩,
+      (continuous_subtypeVal.comp (continuous_subtypeVal.comp continuous_subtypeVal)).subtype_mk
         _⟩
   have h_mem_tail (s : I) (u : U) :
       stageRetractHomotopyOnBand f k (s, liftBand u) ∈ DoubleMappingTelescope.tail f (-1) := by
     rw [mem_tail_neg_one_iff_nonneg_height]
     exact (doubleTelescopeHeight_stageRetractHomotopyOnBand f k s (liftBand u)
-      ((mem_tail_neg_one_iff_nonneg_height f u.1.1.1).mp u.1.1.2)).1
+      ((mem_tail_neg_one_iff_nonneg_height f u.val.val.val).mp u.val.val.property)).1
   have h_mem_Ak1 (s : I) (u : U) :
       (⟨stageRetractHomotopyOnBand f k (s, liftBand u), h_mem_tail s u⟩ :
           DoubleMappingTelescope.tail f (-1)) ∈ telescopeStage f (k + 1) := by
     rw [mem_telescopeStage_iff]
     have hle := (doubleTelescopeHeight_stageRetractHomotopyOnBand f k s (liftBand u)
-      ((mem_tail_neg_one_iff_nonneg_height f u.1.1.1).mp u.1.1.2)).2
-    have hu_le : doubleTelescopeHeight f u.1.1.1 ≤ ((k + 1 : ℕ) : ℝ) := u.1.2
+      ((mem_tail_neg_one_iff_nonneg_height f u.val.val.val).mp u.val.val.property)).2
+    have hu_le : doubleTelescopeHeight f u.val.val.val ≤ ((k + 1 : ℕ) : ℝ) := u.val.property
     exact le_trans hle hu_le
   have h_mem_U (s : I) (u : U) :
       (⟨⟨stageRetractHomotopyOnBand f k (s, liftBand u), h_mem_tail s u⟩, h_mem_Ak1 s u⟩ :
@@ -518,8 +524,8 @@ private lemma hasHomotopyExtensionProperty_telescopeStage (f : ∀ k : ℤ, C(X 
     change doubleTelescopeHeight f (stageRetractHomotopyOnBand f k (s, liftBand u)) <
       (k : ℝ) + 1 / 2
     have hle := (doubleTelescopeHeight_stageRetractHomotopyOnBand f k s (liftBand u)
-      ((mem_tail_neg_one_iff_nonneg_height f u.1.1.1).mp u.1.1.2)).2
-    exact lt_of_le_of_lt hle u.2
+      ((mem_tail_neg_one_iff_nonneg_height f u.val.val.val).mp u.val.val.property)).2
+    exact lt_of_le_of_lt hle u.property
   have h_mem_S (u : U) :
       (⟨⟨stageRetractHomotopyOnBand f k (1, liftBand u), h_mem_tail 1 u⟩, h_mem_Ak1 1 u⟩ :
           telescopeStage f (k + 1)) ∈ S := by
@@ -544,13 +550,14 @@ private lemma hasHomotopyExtensionProperty_telescopeStage (f : ∀ k : ℤ, C(X 
       prop' := fun s u hu ↦ Subtype.ext <| Subtype.ext <| Subtype.ext <|
         stageRetractHomotopyOnBand_of_le f k s (liftBand u) hu }
   let ctrl : C(telescopeStage f (k + 1), I) :=
-    ⟨fun z ↦ projIcc 0 1 zero_le_one (2 * (doubleTelescopeHeight f z.1.1 - (k : ℝ))), by fun_prop⟩
+    ⟨fun z ↦ projIcc 0 1 zero_le_one (2 * (doubleTelescopeHeight f z.val.val -
+        (k : ℝ))), by fun_prop⟩
   have hctrl : ∀ z, ctrl z = 0 ↔ z ∈ S := fun z ↦ by
-    change projIcc 0 1 zero_le_one (2 * (doubleTelescopeHeight f z.1.1 - (k : ℝ))) = 0 ↔
-      doubleTelescopeHeight f z.1.1 ≤ (k : ℝ)
+    change projIcc 0 1 zero_le_one (2 * (doubleTelescopeHeight f z.val.val - (k : ℝ))) = 0 ↔
+      doubleTelescopeHeight f z.val.val ≤ (k : ℝ)
     rw [← Subtype.coe_inj, Set.coe_projIcc, Icc.coe_zero]
     constructor <;> intro h
-    · have hmin : min (1 : ℝ) (2 * (doubleTelescopeHeight f z.1.1 - (k : ℝ))) ≤ 0 :=
+    · have hmin : min (1 : ℝ) (2 * (doubleTelescopeHeight f z.val.val - (k : ℝ))) ≤ 0 :=
         (le_max_right 0 _).trans_eq h
       rcases min_le_iff.mp hmin with h1 | h2
       · linarith
@@ -558,13 +565,14 @@ private lemma hasHomotopyExtensionProperty_telescopeStage (f : ∀ k : ℤ, C(X 
     · exact max_eq_left (min_le_of_right_le (by linarith))
   have hctrlU : ∀ z, ctrl z < 1 → z ∈ U := fun z hz ↦ by
     have hz' : (ctrl z : ℝ) < 1 := Subtype.coe_lt_coe.2 hz
-    change (projIcc 0 1 zero_le_one (2 * (doubleTelescopeHeight f z.1.1 - (k : ℝ))) : ℝ) < 1 at hz'
+    change (projIcc 0 1 zero_le_one (2 * (doubleTelescopeHeight f z.val.val -
+        (k : ℝ))) : ℝ) < 1 at hz'
     rw [Set.coe_projIcc] at hz'
-    have hlt : min (1 : ℝ) (2 * (doubleTelescopeHeight f z.1.1 - (k : ℝ))) < 1 :=
+    have hlt : min (1 : ℝ) (2 * (doubleTelescopeHeight f z.val.val - (k : ℝ))) < 1 :=
       (le_max_right 0 _).trans_lt hz'
-    have h2 : 2 * (doubleTelescopeHeight f z.1.1 - (k : ℝ)) < 1 :=
+    have h2 : 2 * (doubleTelescopeHeight f z.val.val - (k : ℝ)) < 1 :=
       min_lt_iff.mp hlt |>.resolve_left (lt_irrefl 1)
-    change doubleTelescopeHeight f z.1.1 < (k : ℝ) + 1 / 2
+    change doubleTelescopeHeight f z.val.val < (k : ℝ) + 1 / 2
     linarith
   exact (NDRPair.ofHomotopyRel hSU D ctrl hctrl hctrlU).hasHomotopyExtensionProperty
 
@@ -580,9 +588,9 @@ private def slideTimeParam (K : ℕ) (t s : I) : ℝ :=
 private lemma continuous_slideTimeParam (K : ℕ) {α : Type*} [TopologicalSpace α]
     {ft fs : α → I} (hft : Continuous ft) (hfs : Continuous fs) :
     Continuous (fun a ↦ slideTimeParam K (ft a) (fs a)) :=
-  ((continuous_const.sub (continuous_subtype_val.comp hfs)).mul
-    (continuous_subtype_val.comp hft)).add
-    ((continuous_subtype_val.comp hfs).mul continuous_const)
+  ((continuous_const.sub (continuous_subtypeVal.comp hfs)).mul
+    (continuous_subtypeVal.comp hft)).add
+    ((continuous_subtypeVal.comp hfs).mul continuous_const)
 
 private def forwardSlidePath (f : ∀ k : ℤ, C(X k, X (k + 1))) :
     ℕ → ∀ i : ℤ, X i → ℝ → DoubleMappingTelescope f
@@ -609,7 +617,7 @@ private lemma forwardSlidePath_coe_unitInterval (f : ∀ k : ℤ, C(X k, X (k + 
   cases K with
   | zero => simp only [forwardSlidePath, projIcc_val]
   | succ K =>
-    simp only [forwardSlidePath, ite_eq_left_of_eq_true _ _ (eq_true t.2.2), projIcc_val]
+    simp only [forwardSlidePath, ite_eq_left_of_eq_true _ _ (eq_true t.property.2), projIcc_val]
 
 private lemma continuous_forwardSlidePath (f : ∀ k : ℤ, C(X k, X (k + 1))) (K : ℕ) (i : ℤ) :
     Continuous (fun p : X i × ℝ ↦ forwardSlidePath f K i p.1 p.2) := by
@@ -704,7 +712,7 @@ private lemma preSlideCurried_respects_rel (f : ∀ k : ℤ, C(X k, X (k + 1))) 
           (1 - (s : ℝ)) + (s : ℝ) * (((K1 + 1 : ℕ) : ℝ) + 1) = (s : ℝ) * ((K1 : ℝ) + 1) + 1 := by
         push_cast; ring
       rw [h_arith]
-      exact forwardSlidePath_succ_add_one f K1 i pt (mul_nonneg s.2.1 (by positivity))
+      exact forwardSlidePath_succ_add_one f K1 i pt (mul_nonneg s.property.1 (by positivity))
     · by_cases hi : i < (k : ℤ)
       · have heq : i + 1 = (k : ℤ) := by omega
         rw [dite_eq_left_of_eq_true (eq_true hi), dite_eq_right_of_eq_false (eq_false hi1)]
@@ -761,13 +769,14 @@ private lemma slideToStage_height_formula (f : ∀ k : ℤ, C(X k, X (k + 1))) (
       exact_mod_cast this
     have hK0 : (0 : ℝ) ≤ (K : ℝ) + 1 := by positivity
     have h0 : 0 ≤ slideTimeParam K t s :=
-      add_nonneg (mul_nonneg (sub_nonneg.mpr s.2.2) t.2.1) (mul_nonneg s.2.1 hK0)
+      add_nonneg (mul_nonneg (sub_nonneg.mpr s.property.2) t.property.1)
+          (mul_nonneg s.property.1 hK0)
     have h1 : slideTimeParam K t s ≤ (K : ℝ) + 1 := by
-      have ht1 : (t : ℝ) ≤ (K : ℝ) + 1 := le_trans t.2.2 (by linarith)
+      have ht1 : (t : ℝ) ≤ (K : ℝ) + 1 := le_trans t.property.2 (by linarith)
       calc slideTimeParam K t s
           = (1 - (s : ℝ)) * (t : ℝ) + (s : ℝ) * ((K : ℝ) + 1) := rfl
         _ ≤ (1 - (s : ℝ)) * ((K : ℝ) + 1) + (s : ℝ) * ((K : ℝ) + 1) := by
-            gcongr; exact sub_nonneg.mpr s.2.2
+            gcongr; exact sub_nonneg.mpr s.property.2
         _ = (K : ℝ) + 1 := by ring
     dsimp only [ContinuousMap.coe_mk]
     rw [doubleTelescopeHeight_forwardSlidePath f K i x _ h0 h1]
@@ -777,7 +786,7 @@ private lemma slideToStage_height_formula (f : ∀ k : ℤ, C(X k, X (k + 1))) (
   · have hik : (k : ℤ) ≤ i := by omega
     have hki : (k : ℝ) ≤ (i : ℝ) := by exact_mod_cast hik
     rw [doubleTelescopeHeight_mk] at hz_le
-    have hzeq : (i : ℝ) + (t : ℝ) = (k : ℝ) := le_antisymm hz_le (by linarith [t.2.1])
+    have hzeq : (i : ℝ) + (t : ℝ) = (k : ℝ) := le_antisymm hz_le (by linarith [t.property.1])
     dsimp only [ContinuousMap.coe_mk]
     rw [doubleTelescopeHeight_mk]
     change (i : ℝ) + (t : ℝ) = (1 - (s : ℝ)) * ((i : ℝ) + (t : ℝ)) + (s : ℝ) * (k : ℝ)
@@ -791,12 +800,12 @@ private lemma slideToStage_of_height_eq (f : ∀ k : ℤ, C(X k, X (k + 1))) (k 
   change slideCylinderHomotopy f k i ((x, t), s) = DoubleMappingTelescope.mk f ⟨i, (x, t)⟩
   simp only [slideCylinderHomotopy]
   split_ifs with hi
-  · have hk_le : (k : ℝ) ≤ (i : ℝ) + 1 := by linarith [t.2.2]
+  · have hk_le : (k : ℝ) ≤ (i : ℝ) + 1 := by linarith [t.property.2]
     have hik : i = (k : ℤ) - 1 := by
       have : (k : ℤ) ≤ i + 1 := by exact_mod_cast hk_le
       omega
     subst hik
-    have ht1 : t = 1 := Subtype.ext (le_antisymm t.2.2 (by
+    have ht1 : t = 1 := Subtype.ext (le_antisymm t.property.2 (by
       rw [Icc.coe_one]
       push_cast at hz
       linarith))
@@ -832,39 +841,40 @@ private def stageIncl (f : ∀ k : ℤ, C(X k, X (k + 1))) (k : ℕ) :
 private lemma stageIncl_isEmbedding (f : ∀ k : ℤ, C(X k, X (k + 1))) (k : ℕ) :
     IsEmbedding (stageIncl f k) :=
   IsEmbedding.of_comp (stageIncl f k).continuous
-    (continuous_subtype_val.comp continuous_subtype_val)
+    (continuous_subtypeVal.comp continuous_subtypeVal)
     (by
       change IsEmbedding (doubleTelescopeIncl f (Int.ofNat k))
       exact (isClosedEmbedding_doubleTelescopeIncl f (Int.ofNat k)).isEmbedding)
 
 private lemma slideToStage_mem_tail (f : ∀ k : ℤ, C(X k, X (k + 1))) (k : ℕ)
     (s : I) (z : telescopeStage f k) :
-    slideToStage f k (s, z.1.1) ∈ DoubleMappingTelescope.tail f (-1) := by
-  rw [mem_tail_neg_one_iff_nonneg_height, slideToStage_height_formula f k s z.2]
-  have hz0 : 0 ≤ doubleTelescopeHeight f z.1.1 :=
-    (mem_tail_neg_one_iff_nonneg_height f z.1.1).mp z.1.2
-  exact add_nonneg (mul_nonneg (sub_nonneg.mpr s.2.2) hz0)
-    (mul_nonneg s.2.1 (Nat.cast_nonneg k))
+    slideToStage f k (s, z.val.val) ∈ DoubleMappingTelescope.tail f (-1) := by
+  rw [mem_tail_neg_one_iff_nonneg_height, slideToStage_height_formula f k s z.property]
+  have hz0 : 0 ≤ doubleTelescopeHeight f z.val.val :=
+    (mem_tail_neg_one_iff_nonneg_height f z.val.val).mp z.val.property
+  exact add_nonneg (mul_nonneg (sub_nonneg.mpr s.property.2) hz0)
+    (mul_nonneg s.property.1 (Nat.cast_nonneg k))
 
 private lemma slideToStage_mem_stage (f : ∀ k : ℤ, C(X k, X (k + 1))) (k : ℕ)
     (s : I) (z : telescopeStage f k) :
-    (⟨slideToStage f k (s, z.1.1), slideToStage_mem_tail f k s z⟩ :
+    (⟨slideToStage f k (s, z.val.val), slideToStage_mem_tail f k s z⟩ :
         DoubleMappingTelescope.tail f (-1)) ∈ telescopeStage f k := by
-  rw [mem_telescopeStage_iff, slideToStage_height_formula f k s z.2]
-  have hzle : doubleTelescopeHeight f z.1.1 ≤ (k : ℝ) := z.2
-  calc (1 - (s : ℝ)) * doubleTelescopeHeight f z.1.1 + (s : ℝ) * (k : ℝ)
+  rw [mem_telescopeStage_iff, slideToStage_height_formula f k s z.property]
+  have hzle : doubleTelescopeHeight f z.val.val ≤ (k : ℝ) := z.property
+  calc (1 - (s : ℝ)) * doubleTelescopeHeight f z.val.val + (s : ℝ) * (k : ℝ)
       ≤ (1 - (s : ℝ)) * (k : ℝ) + (s : ℝ) * (k : ℝ) := by
-        gcongr; exact sub_nonneg.mpr s.2.2
+        gcongr; exact sub_nonneg.mpr s.property.2
     _ = (k : ℝ) := by ring
 
 private lemma slideToStage_one_mem_range (f : ∀ k : ℤ, C(X k, X (k + 1))) (k : ℕ)
     (z : telescopeStage f k) :
-    (⟨⟨slideToStage f k (1, z.1.1), slideToStage_mem_tail f k 1 z⟩,
+    (⟨⟨slideToStage f k (1, z.val.val), slideToStage_mem_tail f k 1 z⟩,
         slideToStage_mem_stage f k 1 z⟩ : telescopeStage f k) ∈ range (stageIncl f k) := by
-  have hh : doubleTelescopeHeight f (slideToStage f k (1, z.1.1)) = ((Int.ofNat k : ℤ) : ℝ) := by
-    rw [slideToStage_height_formula f k 1 z.2]
+  have hh : doubleTelescopeHeight f (slideToStage f k (1, z.val.val)) =
+      ((Int.ofNat k : ℤ) : ℝ) := by
+    rw [slideToStage_height_formula f k 1 z.property]
     simp
-  have hmem : slideToStage f k (1, z.1.1) ∈ range (doubleTelescopeIncl f (Int.ofNat k)) := by
+  have hmem : slideToStage f k (1, z.val.val) ∈ range (doubleTelescopeIncl f (Int.ofNat k)) := by
     rw [range_doubleTelescopeIncl]
     exact hh
   obtain ⟨w, hw⟩ := hmem
@@ -872,11 +882,11 @@ private lemma slideToStage_one_mem_range (f : ∀ k : ℤ, C(X k, X (k + 1))) (k
 
 private def stageRetractToRange (f : ∀ k : ℤ, C(X k, X (k + 1))) (k : ℕ) :
     C(telescopeStage f k, range (stageIncl f k)) :=
-  ⟨fun z ↦ ⟨⟨⟨slideToStage f k (1, z.1.1), slideToStage_mem_tail f k 1 z⟩,
+  ⟨fun z ↦ ⟨⟨⟨slideToStage f k (1, z.val.val), slideToStage_mem_tail f k 1 z⟩,
       slideToStage_mem_stage f k 1 z⟩, slideToStage_one_mem_range f k z⟩,
     ((slideToStage f k).continuous.comp
       (continuous_const.prodMk
-        (continuous_subtype_val.comp continuous_subtype_val))).subtype_mk _
+        (continuous_subtypeVal.comp continuous_subtypeVal))).subtype_mk _
       |>.subtype_mk _ |>.subtype_mk _⟩
 
 private def stageRangeEquiv (f : ∀ k : ℤ, C(X k, X (k + 1))) (k : ℕ) :
@@ -893,14 +903,14 @@ private def stageRangeEquiv (f : ∀ k : ℤ, C(X k, X (k + 1))) (k : ℕ) :
       exact slideToStage_of_height_eq f k 1 (doubleTelescopeHeight_incl f (Int.ofNat k) w)
     rw [hcomp_id]
   right_inv := ⟨ContinuousMap.Homotopy.symm
-    { toFun := fun p ↦ ⟨⟨slideToStage f k (p.1, p.2.1.1), slideToStage_mem_tail f k p.1 p.2⟩,
+    { toFun := fun p ↦ ⟨⟨slideToStage f k (p.1, p.2.val.val), slideToStage_mem_tail f k p.1 p.2⟩,
         slideToStage_mem_stage f k p.1 p.2⟩
       continuous_toFun :=
         ((slideToStage f k).continuous.comp
           (continuous_fst.prodMk
-            (continuous_subtype_val.comp
-              (continuous_subtype_val.comp continuous_snd)))).subtype_mk _ |>.subtype_mk _
-      map_zero_left := fun z ↦ Subtype.ext (Subtype.ext (slideToStage_zero f k z.1.1))
+            (continuous_subtypeVal.comp
+              (continuous_subtypeVal.comp continuous_snd)))).subtype_mk _ |>.subtype_mk _
+      map_zero_left := fun z ↦ Subtype.ext (Subtype.ext (slideToStage_zero f k z.val.val))
       map_one_left := fun _ ↦ rfl }⟩
 
 private def stageInclusionEquiv (f : ∀ k : ℤ, C(X k, X (k + 1))) (k : ℕ) :
@@ -938,9 +948,9 @@ private lemma int_bounds_of_mem_preimage_bandU
     doubleTelescopeHeight (zMap W g) (DoubleMappingTelescope.mk (zMap W g) ⟨p.1, p.2⟩) <
       (k : ℝ) + 1 / 2 at hp
   rw [doubleTelescopeHeight_mk] at hp
-  have h1 : (-1 : ℤ) < p.1 + 1 := by exact_mod_cast (by linarith [hp.1, p.2.2.2.2] :
+  have h1 : (-1 : ℤ) < p.1 + 1 := by exact_mod_cast (by linarith [hp.1, p.2.2.property.2] :
     (-1 : ℝ) < (p.1 : ℝ) + 1)
-  have h2 : p.1 < (k : ℤ) + 1 := by exact_mod_cast (by linarith [hp.2, p.2.2.2.1] :
+  have h2 : p.1 < (k : ℤ) + 1 := by exact_mod_cast (by linarith [hp.2, p.2.2.property.1] :
     (p.1 : ℝ) < (k : ℝ) + 1)
   omega
 
@@ -990,14 +1000,14 @@ private lemma continuous_preStageMap {F : ℕ ⥤ TopCat.{u}} {W : ℕ → Type 
     (e : ∀ k : ℕ, W k ≃ₕ F.obj k) (K : ∀ k : ℕ, C(I × W k, F.obj (k + 1)))
     (g : ∀ n : ℕ, C(W n, W (n + 1))) (k : ℕ) :
     Continuous (fun p : DoubleMappingTelescope.mk (zMap W g) ⁻¹' bandU (zMap W g) k ↦
-      preStageMapAux e K g k p.1.1 p.1.2.1 p.1.2.2 p.2) := by
+      preStageMapAux e K g k p.val.1 p.val.2.1 p.val.2.2 p.property) := by
   have hOpenPre : IsOpen (DoubleMappingTelescope.mk (zMap W g) ⁻¹' bandU (zMap W g) k) :=
     (isOpen_bandU (zMap W g) k).preimage (DoubleMappingTelescope.mk (zMap W g)).continuous
   refine continuous_def.mpr fun V hV ↦ ?_
   let φ : DoubleMappingTelescope.mk (zMap W g) ⁻¹' bandU (zMap W g) k → F.obj k :=
-    fun p ↦ preStageMapAux e K g k p.1.1 p.1.2.1 p.1.2.2 p.2
+    fun p ↦ preStageMapAux e K g k p.val.1 p.val.2.1 p.val.2.2 p.property
   rw [← Subtype.coe_injective.preimage_image (φ ⁻¹' V)]
-  refine (isOpen_sigma_iff.mpr fun j ↦ ?_).preimage continuous_subtype_val
+  refine (isOpen_sigma_iff.mpr fun j ↦ ?_).preimage continuous_subtypeVal
   cases j with
   | negSucc m =>
     let G : W 0 × I → F.obj k := fun q ↦ F.map (homOfLE k.zero_le) (e 0 q.1)
@@ -1134,19 +1144,19 @@ private def stageMapOnBand {F : ℕ ⥤ TopCat.{u}} {W : ℕ → Type u}
     (hK0 : ∀ (k : ℕ) (w : W k), K k (0, w) = F.map (homOfLE k.le_succ) (e k w))
     (hK1 : ∀ (k : ℕ) (w : W k), K k (1, w) = e (k + 1) (g k w))
     (k : ℕ) : C(bandU (zMap W g) k, F.obj k) where
-  toFun z := preStageMapAux e K g k (Quotient.out z.1).1 (Quotient.out z.1).2.1
-    (Quotient.out z.1).2.2 (by
-      change DoubleMappingTelescope.mk (zMap W g) (Quotient.out z.1) ∈ bandU (zMap W g) k
-      have hout : DoubleMappingTelescope.mk (zMap W g) (Quotient.out z.1) = z.1 :=
-        Quotient.out_eq z.1
-      exact hout.symm ▸ z.2)
+  toFun z := preStageMapAux e K g k (Quotient.out z.val).1 (Quotient.out z.val).2.1
+    (Quotient.out z.val).2.2 (by
+      change DoubleMappingTelescope.mk (zMap W g) (Quotient.out z.val) ∈ bandU (zMap W g) k
+      have hout : DoubleMappingTelescope.mk (zMap W g) (Quotient.out z.val) = z.val :=
+        Quotient.out_eq z.val
+      exact hout.symm ▸ z.property)
   continuous_toFun :=
     ((DoubleMappingTelescope.isQuotientMap_mk (zMap W g)).restrictPreimage_isOpen
       (isOpen_bandU (zMap W g) k)).continuous_iff.mpr
         ((continuous_preStageMap e K g k).congr fun p ↦
           (preStageMap_respects_rel e K g hK0 hK1 k
-            (Quotient.exact (Quotient.out_eq (DoubleMappingTelescope.mk (zMap W g) p.1)))
-            _ p.2).symm)
+            (Quotient.exact (Quotient.out_eq (DoubleMappingTelescope.mk (zMap W g) p.val)))
+            _ p.property).symm)
 
 private lemma stageMapOnBand_mk {F : ℕ ⥤ TopCat.{u}} {W : ℕ → Type u}
     [∀ n, TopologicalSpace (W n)]
@@ -1163,10 +1173,10 @@ private lemma stageMapOnBand_mk {F : ℕ ⥤ TopCat.{u}} {W : ℕ → Type u}
 
 private lemma mem_bandU_of_mem_telescopeStage {X : ℤ → Type u} [∀ k, TopologicalSpace (X k)]
     (f : ∀ k : ℤ, C(X k, X (k + 1))) (k : ℕ) (z : telescopeStage f k) :
-    z.1.1 ∈ bandU f k := by
-  have hz0 : 0 ≤ doubleTelescopeHeight f z.1.1 :=
-    (mem_tail_neg_one_iff_nonneg_height f z.1.1).mp z.1.2
-  have hzk : doubleTelescopeHeight f z.1.1 ≤ (k : ℝ) := z.2
+    z.val.val ∈ bandU f k := by
+  have hz0 : 0 ≤ doubleTelescopeHeight f z.val.val :=
+    (mem_tail_neg_one_iff_nonneg_height f z.val.val).mp z.val.property
+  have hzk : doubleTelescopeHeight f z.val.val ≤ (k : ℝ) := z.property
   exact ⟨by linarith, by linarith⟩
 
 private def stagePhi {F : ℕ ⥤ TopCat.{u}} {W : ℕ → Type u} [∀ n, TopologicalSpace (W n)]
@@ -1176,8 +1186,8 @@ private def stagePhi {F : ℕ ⥤ TopCat.{u}} {W : ℕ → Type u} [∀ n, Topol
     (hK1 : ∀ (k : ℕ) (w : W k), K k (1, w) = e (k + 1) (g k w))
     (k : ℕ) : C(telescopeStage (zMap W g) k, F.obj k) :=
   (stageMapOnBand e K g hK0 hK1 k).comp
-    ⟨fun z ↦ ⟨z.1.1, mem_bandU_of_mem_telescopeStage (zMap W g) k z⟩,
-      (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _⟩
+    ⟨fun z ↦ ⟨z.val.val, mem_bandU_of_mem_telescopeStage (zMap W g) k z⟩,
+      (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _⟩
 
 private lemma stagePhi_naturality {F : ℕ ⥤ TopCat.{u}} {W : ℕ → Type u}
     [∀ n, TopologicalSpace (W n)]
@@ -1190,8 +1200,8 @@ private lemma stagePhi_naturality {F : ℕ ⥤ TopCat.{u}} {W : ℕ → Type u}
         (Set.inclusion (monotone_telescopeStage (zMap W g) k.le_succ) z) =
       F.map (homOfLE k.le_succ) (stagePhi e K g hK0 hK1 k z) := by
   let gZ := zMap W g
-  obtain ⟨⟨j, w, t⟩, hmk⟩ := DoubleMappingTelescope.mk_surjective gZ z.1.1
-  have hzk : doubleTelescopeHeight gZ z.1.1 ≤ (k : ℝ) := z.2
+  obtain ⟨⟨j, w, t⟩, hmk⟩ := DoubleMappingTelescope.mk_surjective gZ z.val.val
+  have hzk : doubleTelescopeHeight gZ z.val.val ≤ (k : ℝ) := z.property
   have h_band_k : DoubleMappingTelescope.mk gZ ⟨j, (w, t)⟩ ∈ bandU gZ k := by
     simpa [hmk] using mem_bandU_of_mem_telescopeStage gZ k z
   have h_band_k1 : DoubleMappingTelescope.mk gZ ⟨j, (w, t)⟩ ∈ bandU gZ (k + 1) := by
@@ -1200,19 +1210,19 @@ private lemma stagePhi_naturality {F : ℕ ⥤ TopCat.{u}} {W : ℕ → Type u}
   have hL : stagePhi e K g hK0 hK1 (k + 1)
       (Set.inclusion (monotone_telescopeStage gZ k.le_succ) z) =
       preStageMapAux e K g (k + 1) j w t h_band_k1 := by
-    have hz_eq : (⟨z.1.1, mem_bandU_of_mem_telescopeStage gZ (k + 1)
+    have hz_eq : (⟨z.val.val, mem_bandU_of_mem_telescopeStage gZ (k + 1)
         (Set.inclusion (monotone_telescopeStage gZ k.le_succ) z)⟩ : bandU gZ (k + 1)) =
         ⟨DoubleMappingTelescope.mk gZ ⟨j, (w, t)⟩, h_band_k1⟩ :=
       Subtype.ext hmk.symm
     change stageMapOnBand e K g hK0 hK1 (k + 1)
-        ⟨z.1.1, mem_bandU_of_mem_telescopeStage gZ (k + 1)
+        ⟨z.val.val, mem_bandU_of_mem_telescopeStage gZ (k + 1)
           (Set.inclusion (monotone_telescopeStage gZ k.le_succ) z)⟩ = _
     rw [hz_eq, stageMapOnBand_mk]
   have hR : stagePhi e K g hK0 hK1 k z = preStageMapAux e K g k j w t h_band_k := by
-    have hz_eq : (⟨z.1.1, mem_bandU_of_mem_telescopeStage gZ k z⟩ : bandU gZ k) =
+    have hz_eq : (⟨z.val.val, mem_bandU_of_mem_telescopeStage gZ k z⟩ : bandU gZ k) =
         ⟨DoubleMappingTelescope.mk gZ ⟨j, (w, t)⟩, h_band_k⟩ := Subtype.ext hmk.symm
     change stageMapOnBand e K g hK0 hK1 k
-        ⟨z.1.1, mem_bandU_of_mem_telescopeStage gZ k z⟩ = _
+        ⟨z.val.val, mem_bandU_of_mem_telescopeStage gZ k z⟩ = _
     rw [hz_eq, stageMapOnBand_mk]
   rw [hL, hR]
   have hbd := int_bounds_of_mem_preimage_bandU g k h_band_k
@@ -1235,7 +1245,7 @@ private lemma stagePhi_naturality {F : ℕ ⥤ TopCat.{u}} {W : ℕ → Type u}
         push_cast at hle
         apply Subtype.ext
         rw [Icc.coe_zero]
-        exact le_antisymm (by linarith) t.2.1
+        exact le_antisymm (by linarith) t.property.1
       subst ht0
       rw [preStageMapAux_lt e K g (i + 1) i (Nat.lt_succ_self i) w 0 h_band_k1,
         preStageMapAux_eq e K g i w 0 h_band_k, hK0 i w]
@@ -1311,19 +1321,19 @@ theorem cwType_of_isColimit_cofibrationTower
       IsCellular (univ : Set (W k)) (univ : Set (W (k + 1)))
         (TopCat.ofHom (g.restrictPreimage univ)) ∧ g.Homotopic (f' k) := by
     let f'_mor : TopCat.of (univ : Set (W k)) ⟶ TopCat.of (univ : Set (W (k + 1))) :=
-      TopCat.ofHom ⟨fun x ↦ ⟨f' k x.1, mem_univ _⟩,
-        ((f' k).continuous.comp continuous_subtype_val).subtype_mk _⟩
+      TopCat.ofHom ⟨fun x ↦ ⟨f' k x.val, mem_univ _⟩,
+        ((f' k).continuous.comp continuous_subtypeVal).subtype_mk _⟩
     obtain ⟨g_mor, hg_cell, hg_hom⟩ := TauCeti.exists_isCellular_homotopic f'_mor
     let u0s : C(W k, (univ : Set (W k))) := ⟨fun x ↦ ⟨x, mem_univ _⟩, continuous_id.subtype_mk _⟩
     let u1 : C((univ : Set (W (k + 1))), W (k + 1)) := ContinuousMap.subtypeVal univ
     let g : C(W k, W (k + 1)) := u1.comp (g_mor.hom.comp u0s)
     have hg_cell' : IsCellular (univ : Set (W k)) (univ : Set (W (k + 1)))
         (TopCat.ofHom (g.restrictPreimage univ)) :=
-      isCellular_univ_iff.mpr fun n x hx ↦ hg_cell n (show (u0s x).1 ∈ skeletonLT univ n from hx)
+      isCellular_univ_iff.mpr fun n x hx ↦ hg_cell n (show (u0s x).val ∈ skeletonLT univ n from hx)
     have hg_hom' : g.Homotopic (f' k) := by
       obtain ⟨H⟩ := hg_hom.symm
-      exact ⟨{ toFun := fun p ↦ (H (p.1, u0s p.2)).1
-               continuous_toFun := continuous_subtype_val.comp
+      exact ⟨{ toFun := fun p ↦ (H (p.1, u0s p.2)).val
+               continuous_toFun := continuous_subtypeVal.comp
                  (H.continuous.comp (continuous_fst.prodMk (u0s.continuous.comp continuous_snd)))
                map_zero_left := fun x ↦ by
                  dsimp only

@@ -59,6 +59,11 @@ declarations are proved under standard Lean axioms.
   `LocalFieldAnalysis.denseRange_ofLocalSchwartz`,
   `LocalFieldAnalysis.denseRange_smoothOfLocalSchwartz`: Schwartz--Bruhat embeddings and density
   in $\mathcal{H}_\ell(K^n)$ and $\mathcal{H}_\infty(K^n)$.
+
+## References
+
+* Alexandra V. Antoniouk, Anatoly N. Kochubei, *Non-Archimedean Kelvin Transformation*,
+  arXiv:2511.02858 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -124,7 +129,7 @@ noncomputable def ofMem (u : Lp ℂ 2 (localVecHaar K n))
 
 /-- The underlying element of `Lp ℂ 2 (localVecHaar K n)`. -/
 noncomputable def toL2 (u : LocalVecSmoothSobolev K n χ hχ) : Lp ℂ 2 (localVecHaar K n) :=
-  u.val.1
+  u.val.val
 
 /-- `toL2` recovers the input element from `ofMem`. -/
 @[simp, grind =]
@@ -136,7 +141,7 @@ theorem toL2_ofMem (u : Lp ℂ 2 (localVecHaar K n))
 $\ell \in \mathbb{N}$. -/
 theorem mem_sobolev (u : LocalVecSmoothSobolev K n χ hχ) (ℓ : ℕ) :
     u.toL2 ∈ localVecSobolevSubmodule K n χ hχ ℓ :=
-  (mem_localVecSmoothSobolevSubmodule_iff hχ).mp u.val.2 ℓ
+  (mem_localVecSmoothSobolevSubmodule_iff hχ).mp u.val.property ℓ
 
 /-- Extensionality via `toL2`. -/
 @[ext]
@@ -537,7 +542,7 @@ noncomputable def LocalVecSobolevSpace.ofLocalSchwartz (n : ℕ) [MeasurableSpac
     [BorelSpace (Fin n → K)] (χ : AddChar K ℂ) (hχ : IsRankZeroAddChar K χ) (ℓ : ℕ) :
     localSchwartz (Fin n → K) →ₗ[ℂ] LocalVecSobolevSpace K n χ hχ ℓ where
   toFun φ := LocalVecSobolevSpace.ofMem (localSchwartzToLp K n φ)
-    (localSchwartz_mem_localVecSobolevSubmodule hχ φ.2 ℓ)
+    (localSchwartz_mem_localVecSobolevSubmodule hχ φ.property ℓ)
   map_add' _ _ := LocalVecSobolevSpace.ext_toL2
     (by simp only [LocalVecSobolevSpace.toL2_add, LocalVecSobolevSpace.toL2_ofMem, map_add])
   map_smul' _ _ := LocalVecSobolevSpace.ext_toL2
@@ -559,7 +564,7 @@ noncomputable def LocalVecSmoothSobolev.ofLocalSchwartz (n : ℕ) [MeasurableSpa
     localSchwartz (Fin n → K) →ₗ[ℂ] LocalVecSmoothSobolev K n χ hχ where
   toFun φ := LocalVecSmoothSobolev.ofMem (localSchwartzToLp K n φ)
     ((mem_localVecSmoothSobolevSubmodule_iff hχ).mpr fun ℓ ↦
-      localSchwartz_mem_localVecSobolevSubmodule hχ φ.2 ℓ)
+      localSchwartz_mem_localVecSobolevSubmodule hχ φ.property ℓ)
   map_add' _ _ := LocalVecSmoothSobolev.ext_toL2
     (by simp only [toL2_add, toL2_ofMem, map_add])
   map_smul' _ _ := LocalVecSmoothSobolev.ext_toL2

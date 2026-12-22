@@ -85,6 +85,11 @@ $\mathrm{PFA}$ sequentiality theorem (proved in `PaperLib.Topology.Cardinal.Balo
   `TopologicalSpace.sequentialSpace_of_isOmegaOneFree_of_pfa`,
   `TopologicalSpace.card_le_continuum_of_isCountablyTight_of_pfa`,
   `TopologicalSpace.card_le_continuum_of_isOmegaOneFree_of_pfa`
+
+## References
+
+* Alan Dow, Klaas Pieter Hart, *$\mathsf{PFA}$ and $\omega_1$-free compact spaces*,
+  arXiv:2104.13698 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,10 +127,10 @@ lemma hasCountablePiCharacterAt_iff {X : Type*} [TopologicalSpace X] {x : X} :
 
 private lemma exists_open_closure_inter_subset_of_subtype_open {X : Type*} [TopologicalSpace X]
     [RegularSpace X] {L : Set X} {W : Set L} (hWo : IsOpen W) {x : L} (hxW : x ∈ W) :
-    ∃ U : Set X, IsOpen U ∧ x.1 ∈ U ∧ closure U ∩ L ⊆ Subtype.val '' W := by
+    ∃ U : Set X, IsOpen U ∧ x.val ∈ U ∧ closure U ∩ L ⊆ Subtype.val '' W := by
   obtain ⟨V, hVo, rfl⟩ := isOpen_induced_iff.mp hWo
-  have hxV : x.1 ∈ V := hxW
-  obtain ⟨F, ⟨hF_nhds, hF_cl⟩, hFV⟩ := (closed_nhds_basis x.1).mem_iff.mp (hVo.mem_nhds hxV)
+  have hxV : x.val ∈ V := hxW
+  obtain ⟨F, ⟨hF_nhds, hF_cl⟩, hFV⟩ := (closed_nhds_basis x.val).mem_iff.mp (hVo.mem_nhds hxV)
   obtain ⟨U, hUF, hUo, hxU⟩ := mem_nhds_iff.mp hF_nhds
   refine ⟨U, hUo, hxU, fun z ⟨hzU, hzL⟩ ↦ ?_⟩
   exact ⟨⟨z, hzL⟩, hFV (closure_minimal hUF hF_cl hzU), rfl⟩
@@ -159,12 +164,12 @@ theorem exists_convergent_isFreeSequence_of_hasCountablePiCharacterAt_limitSet {
       closure U ∩ L ⊆ Subtype.val '' W n := fun n ↦ by
     obtain ⟨x, hxW⟩ := hWne n
     obtain ⟨U, hUo, hxU, hcl⟩ := exists_open_closure_inter_subset_of_subtype_open (hWo n) hxW
-    exact ⟨U, hUo, ⟨x.1, hxU, x.2⟩, hcl⟩
+    exact ⟨U, hUo, ⟨x.val, hxU, x.property⟩, hcl⟩
   choose U hUo hUL hUcl using hexU
   let baseSet : Set X → Set ℕ := fun V ↦ {n : ℕ | Subtype.val '' W n ⊆ V}
   let 𝒢 : Set (Set ℕ) := {S : Set ℕ | ∃ V : Set X, IsOpen V ∧ q ∈ V ∧ S = baseSet V}
   have hbase_ne : ∀ V : Set X, IsOpen V → q ∈ V → (baseSet V).Nonempty := fun V hVo hqV ↦ by
-    obtain ⟨B, hBℬ, hBV⟩ := hℬref (Subtype.val ⁻¹' V) (hVo.preimage continuous_subtype_val) hqV
+    obtain ⟨B, hBℬ, hBV⟩ := hℬref (Subtype.val ⁻¹' V) (hVo.preimage continuous_subtypeVal) hqV
     obtain ⟨n, rfl⟩ := Set.mem_range.mp (hWrange ▸ hBℬ)
     refine ⟨n, ?_⟩
     rintro _ ⟨p, hpW, rfl⟩
@@ -172,7 +177,8 @@ theorem exists_convergent_isFreeSequence_of_hasCountablePiCharacterAt_limitSet {
   have h𝒢_gen_neBot : Filter.NeBot (Filter.generate 𝒢) := by
     rw [Filter.generate_neBot_iff]
     intro t htSub htFin
-    have hexV : ∀ S : t, ∃ V : Set X, IsOpen V ∧ q ∈ V ∧ S.1 = baseSet V := fun S ↦ htSub S.2
+    have hexV : ∀ S : t, ∃ V : Set X, IsOpen V ∧ q ∈ V ∧ S.val = baseSet V :=
+      fun S ↦ htSub S.property
     choose V hVo hqV hSV using hexV
     have : Finite t := htFin.to_subtype
     let Vint : Set X := ⋂ S : t, V S
@@ -199,7 +205,7 @@ theorem exists_convergent_isFreeSequence_of_hasCountablePiCharacterAt_limitSet {
         (∀ n : ℕ, b.1 < b.2.1 n ∧ b.2.1 n < b.2.2 ∧ y (b.2.1 n) ∈ U n) := fun α ih ↦ by
     have : Countable {γ : Ω // γ < α} := (Ordinal.countable_Iio_omegaOneToType α).to_subtype
     obtain ⟨δ, hδ⟩ := Ordinal.exists_gt_of_countable_omegaOneToType
-      (Set.countable_range fun p : {γ : Ω // γ < α} ↦ (ih p.1 p.2).2.2)
+      (Set.countable_range fun p : {γ : Ω // γ < α} ↦ (ih p.val p.property).2.2)
     choose β hδβ hyβ using fun n : ℕ ↦ hex_y n δ
     obtain ⟨η, hη⟩ := Ordinal.exists_gt_of_countable_omegaOneToType (Set.countable_range β)
     exact ⟨(δ, β, η), fun γ hγ ↦ hδ _ ⟨⟨γ, hγ⟩, rfl⟩,
@@ -267,7 +273,7 @@ theorem exists_convergent_isFreeSequence_of_hasCountablePiCharacterAt_limitSet {
       have hpUcl : p ∈ closure (U n) := (Set.mem_iInter.mp hp θ₀).2.1
       have hpNotV : p ∉ V := (Set.mem_iInter.mp hp θ₀).2.2
       exact hpNotV (hnV (hUcl n ⟨hpUcl, hpL⟩))
-    let θ_of : baseSet V → Ω := fun n ↦ (htail_ex n.1 n.2).choose
+    let θ_of : baseSet V → Ω := fun n ↦ (htail_ex n.val n.property).choose
     obtain ⟨θ, hθ⟩ := Ordinal.exists_gt_of_countable_omegaOneToType (Set.countable_range θ_of)
     obtain ⟨α₀, hα₀⟩ := Filter.eventually_atTop.mp
       (Ordinal.tendsto_atTop_of_strictMono_omegaOneToType hδ_strictMono
@@ -306,12 +312,12 @@ private lemma shrink_preimage_Iic_omegaOne (β : (Ordinal.omega 1 : Ordinal.{u})
 private lemma isOpen_Iio_omegaOne (β : (Ordinal.omega 1 : Ordinal.{u}).ToType) :
     IsOpen (Set.Iio β) := by
   rw [← (Shrink.homeomorph _).isOpen_preimage, shrink_preimage_Iio_omegaOne]
-  exact isOpen_Iio.preimage continuous_subtype_val
+  exact isOpen_Iio.preimage continuous_subtypeVal
 
 private lemma isClosed_Iic_omegaOne (β : (Ordinal.omega 1 : Ordinal.{u}).ToType) :
     IsClosed (Set.Iic β) := by
   rw [← (Shrink.homeomorph _).isClosed_preimage, shrink_preimage_Iic_omegaOne]
-  exact isClosed_Iic.preimage continuous_subtype_val
+  exact isClosed_Iic.preimage continuous_subtypeVal
 
 private lemma isCompact_Iic_omegaOne (β : (Ordinal.omega 1 : Ordinal.{u}).ToType) :
     IsCompact (Set.Iic β) := by
@@ -320,11 +326,11 @@ private lemma isCompact_Iic_omegaOne (β : (Ordinal.omega 1 : Ordinal.{u}).ToTyp
   rw [← hhomeo.surjective.image_preimage (Set.Iic β), shrink_preimage_Iic_omegaOne]
   refine IsCompact.image ?_ hhomeo.continuous
   have hval : (Subtype.val : Set.Iio (Ordinal.omega 1 : Ordinal.{u}) → Ordinal.{u}) ''
-      Set.Iic (Ordinal.ToType.toOrd β) = Set.Icc 0 (Ordinal.ToType.toOrd β).1 := by
+      Set.Iic (Ordinal.ToType.toOrd β) = Set.Icc 0 (Ordinal.ToType.toOrd β).val := by
     ext o
     simp only [Set.mem_image, Set.mem_Iic, Set.mem_Icc, zero_le, true_and, Subtype.exists]
     exact ⟨fun ⟨_, _, hle, heq⟩ ↦ heq ▸ hle,
-      fun ho ↦ ⟨o, ho.trans_lt (Ordinal.ToType.toOrd β).2, ho, rfl⟩⟩
+      fun ho ↦ ⟨o, ho.trans_lt (Ordinal.ToType.toOrd β).property, ho, rfl⟩⟩
   exact IsInducing.subtypeVal.isCompact_iff.mpr (hval ▸ isCompact_Icc)
 
 private lemma bddAbove_of_isCompact_omegaOne
@@ -646,26 +652,27 @@ private theorem exists_isFreeSequence_of_not_isCountablyTight
   let Stage := { d : Set X × (ℕ → X) × X // IsClosed d.1 ∧ d.1 ∈ 𝓝 p ∧ ∀ n : ℕ, d.2.1 n ∈ A }
   have hex_step : ∀ (α : Ω) (ih : ∀ β : Ω, β < α → Stage),
       ∃ d : Stage,
-        Disjoint d.1.1 (closure (⋃ q : {β : Ω // β < α}, Set.range (ih q.1 q.2).1.2.1)) ∧
-        d.1.2.2 ∈ closure (Set.range d.1.2.1) ∧
-        d.1.2.2 ∈ d.1.1 ∧ ∀ (γ : Ω) (hγ : γ < α), d.1.2.2 ∈ (ih γ hγ).1.1 := by
+        Disjoint d.val.1
+          (closure (⋃ q : {β : Ω // β < α}, Set.range (ih q.val q.property).val.2.1)) ∧
+        d.val.2.2 ∈ closure (Set.range d.val.2.1) ∧
+        d.val.2.2 ∈ d.val.1 ∧ ∀ (γ : Ω) (hγ : γ < α), d.val.2.2 ∈ (ih γ hγ).val.1 := by
     intro α ih
-    let B : Set X := ⋃ q : {β : Ω // β < α}, Set.range (ih q.1 q.2).1.2.1
+    let B : Set X := ⋃ q : {β : Ω // β < α}, Set.range (ih q.val q.property).val.2.1
     have hBsub : B ⊆ A := fun z hz ↦ by
-      obtain ⟨q, n, rfl⟩ := Set.mem_iUnion.mp hz; exact (ih q.1 q.2).2.2.2 n
+      obtain ⟨q, n, rfl⟩ := Set.mem_iUnion.mp hz; exact (ih q.val q.property).property.2.2 n
     have : Countable {β : Ω // β < α} := (Ordinal.countable_Iio_omegaOneToType α).to_subtype
     have hpB : p ∉ closure B :=
       hnot_cnt B hBsub (Set.countable_iUnion fun _ ↦ Set.countable_range _)
     obtain ⟨F, ⟨hF_nhds, hF_cl⟩, hFsub⟩ :=
       (closed_nhds_basis p).mem_iff.mp (isClosed_closure.isOpen_compl.mem_nhds hpB)
-    let F' : Set.Iic α → Set X := fun q ↦ if h : q.1 < α then (ih q.1 h).1.1 else F
+    let F' : Set.Iic α → Set X := fun q ↦ if h : q.val < α then (ih q.val h).val.1 else F
     have hF'_cl : ∀ q : Set.Iic α, IsClosed (F' q) := fun q ↦ by
       dsimp only [F']; split_ifs with h1
-      · exact (ih q.1 h1).2.1
+      · exact (ih q.val h1).property.1
       · exact hF_cl
     have hF'_nhds : ∀ q : Set.Iic α, F' q ∈ 𝓝 p := fun q ↦ by
       dsimp only [F']; split_ifs with h1
-      · exact (ih q.1 h1).2.2.1
+      · exact (ih q.val h1).property.2.1
       · exact hF_nhds
     obtain ⟨e, he⟩ := (Ordinal.countable_Iic_omegaOneToType α).exists_eq_range
       ⟨α, Set.mem_Iic.mpr le_rfl⟩
@@ -679,7 +686,7 @@ private theorem exists_isFreeSequence_of_not_isCountablyTight
     choose a haA haF using hex_a
     obtain ⟨x, -, hx⟩ := isCompact_univ.ultrafilter_le_nhds (𝒰.map a) (by simp)
     have hx_in_F' : ∀ q : Set.Iic α, x ∈ F' q := fun q ↦ by
-      have hq_range : q.1 ∈ Set.range e := he ▸ q.2
+      have hq_range : q.val ∈ Set.range e := he ▸ q.property
       obtain ⟨k₀, hk₀⟩ := Set.mem_range.mp hq_range
       have hmem : {n : ℕ | a n ∈ F' q} ∈ (Filter.atTop : Filter ℕ) :=
         Filter.eventually_atTop.mpr ⟨k₀, fun n hn ↦ by
@@ -693,26 +700,27 @@ private theorem exists_isFreeSequence_of_not_isCountablyTight
   let step : ∀ (α : Ω), (∀ β : Ω, β < α → Stage) → Stage := fun α ih ↦ (hex_step α ih).choose
   let st : Ω → Stage := WellFounded.fix wellFounded_lt step
   have hst : ∀ α : Ω,
-      Disjoint (st α).1.1 (closure (⋃ q : {β : Ω // β < α}, Set.range (st q.1).1.2.1)) ∧
-      (st α).1.2.2 ∈ closure (Set.range (st α).1.2.1) ∧
-      (st α).1.2.2 ∈ (st α).1.1 ∧ ∀ γ : Ω, γ < α → (st α).1.2.2 ∈ (st γ).1.1 := fun α ↦ by
+      Disjoint (st α).val.1 (closure (⋃ q : {β : Ω // β < α}, Set.range (st q.val).val.2.1)) ∧
+      (st α).val.2.2 ∈ closure (Set.range (st α).val.2.1) ∧
+      (st α).val.2.2 ∈ (st α).val.1 ∧ ∀ γ : Ω, γ < α → (st α).val.2.2 ∈ (st γ).val.1 := fun α ↦ by
     have hfix : st α = step α (fun β _ ↦ st β) := WellFounded.fix_eq wellFounded_lt step α
     have hspec := (hex_step α (fun β _ ↦ st β)).choose_spec
     dsimp only [step] at hfix
     rwa [← hfix] at hspec
-  refine ⟨fun α ↦ (st α).1.2.2, isFreeSequence_iff.mpr fun η ↦ ?_⟩
-  let Bη : Set X := ⋃ q : {β : Ω // β < η}, Set.range (st q.1).1.2.1
-  have hleft : (fun α ↦ (st α).1.2.2) '' Set.Iio η ⊆ closure Bη := by
+  refine ⟨fun α ↦ (st α).val.2.2, isFreeSequence_iff.mpr fun η ↦ ?_⟩
+  let Bη : Set X := ⋃ q : {β : Ω // β < η}, Set.range (st q.val).val.2.1
+  have hleft : (fun α ↦ (st α).val.2.2) '' Set.Iio η ⊆ closure Bη := by
     rintro _ ⟨β, hβη, rfl⟩
-    exact closure_mono (Set.subset_iUnion (fun q : {γ : Ω // γ < η} ↦ Set.range (st q.1).1.2.1)
-      ⟨β, hβη⟩) (hst β).2.1
-  have hright : (fun α ↦ (st α).1.2.2) '' Set.Ici η ⊆ (st η).1.1 := by
+    exact closure_mono
+      (Set.subset_iUnion (fun q : {γ : Ω // γ < η} ↦ Set.range (st q.val).val.2.1) ⟨β, hβη⟩)
+      (hst β).2.1
+  have hright : (fun α ↦ (st α).val.2.2) '' Set.Ici η ⊆ (st η).val.1 := by
     rintro _ ⟨α, hηα, rfl⟩
     rcases eq_or_lt_of_le (Set.mem_Ici.mp hηα) with rfl | hηlt
     · exact (hst η).2.2.1
     · exact (hst α).2.2.2 η hηlt
   exact (hst η).1.symm.mono (closure_minimal hleft isClosed_closure)
-    (closure_minimal hright (st η).2.1)
+    (closure_minimal hright (st η).property.1)
 
 private lemma exists_open_subset_of_finite_closed_cover {Y : Type*} [TopologicalSpace Y]
     [Nonempty Y] {k : ℕ} {C : ℕ → Set Y} (hC_cl : ∀ i < k, IsClosed (C i))
@@ -797,9 +805,9 @@ private lemma exists_finite_zero_one_cover_of_no_countable_piChar
   refine ⟨l.length, v, hl_pos, fun x ↦ ?_, fun i hi V hV ↦ ?_⟩
   · obtain ⟨y, hys, hxy⟩ := Set.mem_iUnion₂.mp (hs (Set.mem_univ x))
     obtain ⟨idx, hidx⟩ := List.mem_iff_get.mp (Finset.mem_toList.mpr hys)
-    exact ⟨idx.1, idx.2, by
-      have hv : v idx.1 = u y := by
-        dsimp only [v]; rw [dite_eq_left_of_eq_true (eq_true idx.2)]; exact congrArg u hidx
+    exact ⟨idx.val, idx.isLt, by
+      have hv : v idx.val = u y := by
+        dsimp only [v]; rw [dite_eq_left_of_eq_true (eq_true idx.isLt)]; exact congrArg u hidx
       rw [hv]; exact hu0 y x hxy⟩
   · simp only [v, hi, ↓reduceDIte]; exact hu1 (l.get ⟨i, hi⟩) V hV
 
@@ -834,15 +842,15 @@ private theorem exists_closed_surj_omegaOne_bool_of_no_countable_piChar
     let Iα := {β : Ω // β < α} × ℕ
     have : Countable {β : Ω // β < α} := (Ordinal.countable_Iio_omegaOneToType α).to_subtype
     have : Countable Iα := inferInstance
-    let fα : F → Iα → ℝ := fun x q ↦ (ih q.1.1 q.1.2).1 q.2 x
+    let fα : F → Iα → ℝ := fun x q ↦ (ih q.1.val q.1.property).1 q.2 x
     have hfα_cont : Continuous fα :=
-      continuous_pi fun q ↦ ((ih q.1.1 q.1.2).1 q.2).continuous
+      continuous_pi fun q ↦ ((ih q.1.val q.1.property).1 q.2).continuous
     let boxOf : Finset (Iα × (ℚ × ℚ)) → Set F := fun c ↦
       ⋂ p ∈ c, {x : F | (p.2.1 : ℝ) < fα x p.1 ∧ fα x p.1 < (p.2.2 : ℝ)}
     have hboxOf_open : ∀ c : Finset (Iα × (ℚ × ℚ)), IsOpen (boxOf c) := fun c ↦
       isOpen_biInter_finset fun p _ ↦
-        (isOpen_Ioi.preimage ((ih p.1.1.1 p.1.1.2).1 p.1.2).continuous).inter
-          (isOpen_Iio.preimage ((ih p.1.1.1 p.1.1.2).1 p.1.2).continuous)
+        (isOpen_Ioi.preimage ((ih p.1.1.val p.1.1.property).1 p.1.2).continuous).inter
+          (isOpen_Iio.preimage ((ih p.1.1.val p.1.1.property).1 p.1.2).continuous)
     have hbox_refine : ∀ (U : Set (Iα → ℝ)), IsOpen U → ∀ x : F, fα x ∈ U →
         ∃ c : Finset (Iα × (ℚ × ℚ)), x ∈ boxOf c ∧ boxOf c ⊆ fα ⁻¹' U := fun U hUo x hxU ↦ by
       obtain ⟨s, t, ht_open, ht_sub⟩ := isOpen_pi_iff.mp hUo (fα x) hxU
@@ -878,21 +886,21 @@ private theorem exists_closed_surj_omegaOne_bool_of_no_countable_piChar
     let C : ℕ → Set Y := fun i ↦ Subtype.val ⁻¹' (fα '' {x : F | v i x = 0})
     have hC_cl : ∀ i < k, IsClosed (C i) := fun i _ ↦
       (((isClosed_eq (v i).continuous continuous_const).isCompact.image hfα_cont).isClosed).preimage
-        continuous_subtype_val
+        continuous_subtypeVal
     have hC_cov : Set.univ ⊆ ⋃ i < k, C i := fun y _ ↦ by
-      obtain ⟨x, hx⟩ := y.2; obtain ⟨i, hi, hvi⟩ := hv0 x
+      obtain ⟨x, hx⟩ := y.property; obtain ⟨i, hi, hvi⟩ := hv0 x
       exact Set.mem_iUnion₂.mpr ⟨i, hi, ⟨x, hvi, hx⟩⟩
     obtain ⟨i₀, hi₀, U, hUo, ⟨y₀, hy₀U⟩, hUC⟩ :=
       exists_open_subset_of_finite_closed_cover hC_cl hC_cov
     obtain ⟨Utilde, hUtilde_open, rfl⟩ := isOpen_induced_iff.mp hUo
-    obtain ⟨x₀, hx₀⟩ := y₀.2
+    obtain ⟨x₀, hx₀⟩ := y₀.property
     obtain ⟨c₀, hx₀c₀, hc₀sub⟩ := hbox_refine Utilde hUtilde_open x₀ (by simpa [hx₀] using hy₀U)
-    let liftPair : Iα × (ℚ × ℚ) → (Ω × ℕ) × (ℚ × ℚ) := fun p ↦ ((p.1.1.1, p.1.2), p.2)
+    let liftPair : Iα × (ℚ × ℚ) → (Ω × ℕ) × (ℚ × ℚ) := fun p ↦ ((p.1.1.val, p.1.2), p.2)
     refine ⟨(v, i₀, c₀.image liftPair), fun p hp ↦ ?_,
       ⟨x₀, Set.mem_iInter₂.mpr fun p hp ↦ ?_⟩, fun z hz ↦ ?_, fun z ↦ ?_⟩
-    · obtain ⟨q, -, rfl⟩ := Finset.mem_image.mp hp; exact q.1.1.2
+    · obtain ⟨q, -, rfl⟩ := Finset.mem_image.mp hp; exact q.1.1.property
     · obtain ⟨q, hqc₀, rfl⟩ := Finset.mem_image.mp hp
-      exact ⟨q.1.1.2, Set.mem_iInter₂.mp hx₀c₀ q hqc₀⟩
+      exact ⟨q.1.1.property, Set.mem_iInter₂.mp hx₀c₀ q hqc₀⟩
     · have hzc₀ : z ∈ boxOf c₀ := Set.mem_iInter₂.mpr fun q hqc₀ ↦
         (hz (liftPair q) (Finset.mem_image_of_mem liftPair hqc₀)).2
       have hzU : (⟨fα z, z, rfl⟩ : Y) ∈ Subtype.val ⁻¹' Utilde := hc₀sub hzc₀
@@ -955,10 +963,10 @@ private theorem exists_closed_surj_omegaOne_bool_of_no_countable_piChar
   let B₀ := Finset (({β : Ω // β ≤ γ₀} × ℕ) × (ℚ × ℚ))
   have : Countable {β : Ω // β ≤ γ₀} := (Ordinal.countable_Iic_omegaOneToType γ₀).to_subtype
   have : Countable B₀ := inferInstance
-  let liftB₀ : B₀ → BoxSpec := fun c ↦ c.image fun p ↦ ((p.1.1.1, p.1.2), p.2)
+  let liftB₀ : B₀ → BoxSpec := fun c ↦ c.image fun p ↦ ((p.1.1.val, p.1.2), p.2)
   have hE₁_cov : E₁ ⊆ ⋃ c : B₀, {α ∈ E₁ | csel α = liftB₀ c} := fun α hα ↦ by
     let c' : B₀ := (csel α).attach.image fun p ↦
-      ((⟨p.1.1.1, hcsel_le α hα p.1 p.2⟩, p.1.1.2), p.1.2)
+      ((⟨p.val.1.1, hcsel_le α hα p.val p.property⟩, p.val.1.2), p.val.2)
     refine Set.mem_iUnion.mpr ⟨c', hα, ?_⟩
     ext p
     simp only [liftB₀, c', Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
@@ -1009,21 +1017,21 @@ private theorem exists_closed_surj_omegaOne_bool_of_no_countable_piChar
   have hD_cl : ∀ ξ, IsClosed (D ξ) := fun ξ ↦
     isClosed_eq (u (e ξ) (isel (e ξ))).continuous continuous_const
   let K : Set F := ⋂ ξ : Ω, (C ξ ∪ D ξ)
-  let h : K → (Ω → Bool) := fun x ξ ↦ decide (x.1 ∈ D ξ)
+  let h : K → (Ω → Bool) := fun x ξ ↦ decide (x.val ∈ D ξ)
   refine ⟨K, h, isClosed_iInter fun ξ ↦ (hC_cl ξ).union (hD_cl ξ),
     continuous_pi fun ξ ↦ ?_, fun ε ↦ ?_⟩
   · rw [continuous_discrete_rng]
     rintro (_ | _)
     · have heq : (fun x : K ↦ h x ξ) ⁻¹' {false} = Subtype.val ⁻¹' (D ξ)ᶜ := by ext x; simp [h]
-      exact heq ▸ (hD_cl ξ).isOpen_compl.preimage continuous_subtype_val
+      exact heq ▸ (hD_cl ξ).isOpen_compl.preimage continuous_subtypeVal
     · have heq : (fun x : K ↦ h x ξ) ⁻¹' {true} = Subtype.val ⁻¹' (C ξ)ᶜ := by
         ext x
         simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_compl_iff, h, decide_eq_true_eq]
-        rcases Set.mem_iInter.mp x.2 ξ with hxC | hxD
+        rcases Set.mem_iInter.mp x.property ξ with hxC | hxD
         · exact ⟨fun hxD ↦ False.elim (zero_ne_one (hxC.symm.trans hxD)),
             fun hnc ↦ False.elim (hnc hxC)⟩
         · exact ⟨fun _ hxC ↦ zero_ne_one (hxC.symm.trans hxD), fun _ ↦ hxD⟩
-      exact heq ▸ (hC_cl ξ).isOpen_compl.preimage continuous_subtype_val
+      exact heq ▸ (hC_cl ξ).isOpen_compl.preimage continuous_subtypeVal
   · let H : Ω → Set F := fun ξ ↦ if ε ξ then D ξ else C ξ
     have hH_cl : ∀ ξ, IsClosed (H ξ) := fun ξ ↦ by
       dsimp only [H]; split_ifs <;> [exact hD_cl ξ; exact hC_cl ξ]
@@ -1051,7 +1059,7 @@ private theorem exists_closed_surj_omegaOne_bool_of_no_countable_piChar
 private lemma exists_closed_isIrreducibleMap_of_continuous_surjective
     {K Z : Type*} [TopologicalSpace K] [CompactSpace K] [TopologicalSpace Z] [T2Space Z]
     {h : K → Z} (hh_cont : Continuous h) (hh_surj : Function.Surjective h) :
-    ∃ K₀ : Set K, IsClosed K₀ ∧ IsIrreducibleMap (fun x : K₀ ↦ h x.1) := by
+    ∃ K₀ : Set K, IsClosed K₀ ∧ IsIrreducibleMap (fun x : K₀ ↦ h x.val) := by
   let 𝒮 : Set (Set K) := {S : Set K | IsClosed S ∧ h '' S = Set.univ}
   have huniv : Set.univ ∈ 𝒮 := ⟨isClosed_univ, by rw [Set.image_univ, hh_surj.range_eq]⟩
   have hzorn : ∀ c ⊆ 𝒮, IsChain (· ⊆ ·) c → c.Nonempty → ∃ lb ∈ 𝒮, ∀ s ∈ c, lb ⊆ s := by
@@ -1061,15 +1069,15 @@ private lemma exists_closed_isIrreducibleMap_of_continuous_surjective
     ext z
     simp only [Set.mem_image, Set.mem_univ, iff_true]
     have : Nonempty c := hc_ne.to_subtype
-    let t : c → Set K := fun s ↦ s.1 ∩ h ⁻¹' {z}
+    let t : c → Set K := fun s ↦ s.val ∩ h ⁻¹' {z}
     have ht_dir : Directed (· ⊇ ·) t := fun s₁ s₂ ↦
-      (hc_chain.total s₁.2 s₂.2).elim
+      (hc_chain.total s₁.property s₂.property).elim
         (fun h12 ↦ ⟨s₁, Set.Subset.rfl, Set.inter_subset_inter_left _ h12⟩)
         (fun h21 ↦ ⟨s₂, Set.inter_subset_inter_left _ h21, Set.Subset.rfl⟩)
     have ht_ne : ∀ s : c, (t s).Nonempty := fun s ↦ by
-      obtain ⟨x, hxs, hxz⟩ := (hcS s.2).2.symm ▸ Set.mem_univ z; exact ⟨x, hxs, hxz⟩
+      obtain ⟨x, hxs, hxz⟩ := (hcS s.property).2.symm ▸ Set.mem_univ z; exact ⟨x, hxs, hxz⟩
     have ht_cl : ∀ s : c, IsClosed (t s) := fun s ↦
-      (hcS s.2).1.inter (isClosed_singleton.preimage hh_cont)
+      (hcS s.property).1.inter (isClosed_singleton.preimage hh_cont)
     obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed t ht_dir
       ht_ne (fun s ↦ (ht_cl s).isCompact) ht_cl
     obtain ⟨s₀⟩ := ‹Nonempty c›
@@ -1077,17 +1085,17 @@ private lemma exists_closed_isIrreducibleMap_of_continuous_surjective
       (Set.mem_iInter.mp hx s₀).2⟩
   obtain ⟨K₀, -, hK₀_min⟩ := zorn_superset_nonempty 𝒮 hzorn Set.univ huniv
   have hK₀_in : K₀ ∈ 𝒮 := hK₀_min.prop
-  refine ⟨K₀, hK₀_in.1, hh_cont.comp continuous_subtype_val, fun z ↦ ?_, fun E hE him ↦ ?_⟩
+  refine ⟨K₀, hK₀_in.1, hh_cont.comp continuous_subtypeVal, fun z ↦ ?_, fun E hE him ↦ ?_⟩
   · obtain ⟨x, hxK₀, hxz⟩ := hK₀_in.2.symm ▸ Set.mem_univ z; exact ⟨⟨x, hxK₀⟩, hxz⟩
   · let E' : Set K := Subtype.val '' E
     have hE'_cl : IsClosed E' := hK₀_in.1.isClosedEmbedding_subtypeVal.isClosedMap E hE
-    have hE'_sub : E' ⊆ K₀ := fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2
+    have hE'_sub : E' ⊆ K₀ := fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property
     have hE'_im : h '' E' = Set.univ := by simpa [E', Set.image_image] using him
     have hE'_eq : E' = K₀ :=
       Set.Subset.antisymm hE'_sub (hK₀_min.le_of_le ⟨hE'_cl, hE'_im⟩ hE'_sub)
     ext x
     simp only [Set.mem_univ, iff_true]
-    have hxE' : x.1 ∈ E' := hE'_eq.symm ▸ x.2
+    have hxE' : x.val ∈ E' := hE'_eq.symm ▸ x.property
     obtain ⟨y, hyE, hyx⟩ := hxE'
     exact Subtype.ext hyx ▸ hyE
 
@@ -1159,19 +1167,19 @@ private lemma exists_alphaDetermined_interior_closure
   have hℳ_in : ℳ ∈ 𝒜 := hℳ_max.prop
   have hℳ_cnt : ℳ.Countable := by
     obtain ⟨D, hDcnt, hDdense⟩ := exists_countable_dense Z
-    have hex_d : ∀ M : ℳ, ∃ d : D, d.1 ∈ M.1 := fun M ↦ by
-      obtain ⟨s, c, hMc⟩ := (hℳ_in.1 M.1 M.2).1
-      obtain ⟨z, hzM, hzD⟩ := hDdense.inter_open_nonempty M.1 (hMc ▸ hcyl_open s c)
+    have hex_d : ∀ M : ℳ, ∃ d : D, d.val ∈ M.val := fun M ↦ by
+      obtain ⟨s, c, hMc⟩ := (hℳ_in.1 M.val M.property).1
+      obtain ⟨z, hzM, hzD⟩ := hDdense.inter_open_nonempty M.val (hMc ▸ hcyl_open s c)
         ⟨c, hMc ▸ hcyl_mem s c⟩
       exact ⟨⟨z, hzD⟩, hzM⟩
     choose f hf using hex_d
     have hf_inj : Function.Injective f := fun M₁ M₂ hEq ↦ by
       by_contra hne
-      exact Set.disjoint_left.mp (hℳ_in.2 M₁.2 M₂.2 fun h ↦ hne (Subtype.ext h))
+      exact Set.disjoint_left.mp (hℳ_in.2 M₁.property M₂.property fun h ↦ hne (Subtype.ext h))
         (hf M₁) (hEq ▸ hf M₂)
     have : Countable D := hDcnt.to_subtype
     exact Set.countable_coe_iff.mp hf_inj.countable
-  choose supp center hM_eq using fun M : ℳ ↦ (hℳ_in.1 M.1 M.2).1
+  choose supp center hM_eq using fun M : ℳ ↦ (hℳ_in.1 M.val M.property).1
   have : Countable ℳ := hℳ_cnt.to_subtype
   obtain ⟨α₀, hα₀⟩ := Ordinal.exists_gt_of_countable_omegaOneToType
     (Set.countable_iUnion fun M : ℳ ↦ (supp M).finite_toSet.countable)
@@ -1255,22 +1263,22 @@ private lemma exists_convergent_isFreeSequence_of_isIrreducibleMap_bool
   let OpenAt (α : Ω) := {W : Set K₀ // IsOpen W ∧ q ∈ W ∧ IsAlphaDetermined α (regIm W)}
   let Idx (α : Ω) := OpenAt α ⊕ Unit ⊕ {β : Ω // α < β}
   let Fam (α : Ω) : Idx α → Set K₀
-    | Sum.inl W => closure W.1
+    | Sum.inl W => closure W.val
     | Sum.inr (Sum.inl ()) => coordPre α (z₀ α)
-    | Sum.inr (Sum.inr β) => coordPre β.1 (!(z₀ β.1))
+    | Sum.inr (Sum.inr β) => coordPre β.val (!(z₀ β.val))
   have hFam_cl : ∀ α i, IsClosed (Fam α i) := fun α i ↦ by
     cases i with
     | inl W => exact isClosed_closure
     | inr r =>
       cases r with
       | inl _ => exact (hcoordPre_clopen α (z₀ α)).isClosed
-      | inr β => exact (hcoordPre_clopen β.1 (!(z₀ β.1))).isClosed
+      | inr β => exact (hcoordPre_clopen β.val (!(z₀ β.val))).isClosed
   have hex_x : ∀ α : Ω, ∃ x : K₀, ∀ i : Idx α, x ∈ Fam α i := fun α ↦ by
     have hfip : ∀ u : Finset (Idx α), (Set.univ ∩ ⋂ i ∈ u, Fam α i).Nonempty := fun u ↦ by
       let Ws : Finset (OpenAt α) := u.preimage Sum.inl (fun _ _ _ _ h ↦ Sum.inl.inj h)
-      let Wint : Set K₀ := ⋂ W ∈ Ws, W.1
-      have hWint_open : IsOpen Wint := isOpen_biInter_finset fun W _ ↦ W.2.1
-      have hq_Wint : q ∈ Wint := Set.mem_iInter₂.mpr fun W _ ↦ W.2.2.1
+      let Wint : Set K₀ := ⋂ W ∈ Ws, W.val
+      have hWint_open : IsOpen Wint := isOpen_biInter_finset fun W _ ↦ W.property.1
+      have hq_Wint : q ∈ Wint := Set.mem_iInter₂.mpr fun W _ ↦ W.property.2.1
       obtain ⟨y₀, hy₀⟩ := hg.nonempty_smallImage hWint_open ⟨q, hq_Wint⟩
       let y : Z := fun γ ↦ if γ < α then y₀ γ else if γ = α then z₀ α else !(z₀ γ)
       obtain ⟨x', hx'⟩ := hg.surjective y
@@ -1278,16 +1286,17 @@ private lemma exists_convergent_isFreeSequence_of_isIrreducibleMap_bool
       cases i with
       | inl W =>
         have hW_mem : W ∈ Ws := Finset.mem_preimage.mpr hiu
-        have hsub : Wint ⊆ W.1 := Set.biInter_subset_of_mem hW_mem
-        have hy₀_sm : y₀ ∈ smallImage g W.1 := smallImage_mono hsub hy₀
-        have hy₀_in : y₀ ∈ regIm W.1 :=
-          interior_maximal subset_closure (hg.isOpen_smallImage W.2.1) hy₀_sm
-        exact hpre_regIm W.1 W.2.1 (by
-          simpa [hx'] using (W.2.2.2 y₀ y fun γ hγ ↦ by simp [y, hγ]).mp hy₀_in)
+        have hsub : Wint ⊆ W.val := Set.biInter_subset_of_mem hW_mem
+        have hy₀_sm : y₀ ∈ smallImage g W.val := smallImage_mono hsub hy₀
+        have hy₀_in : y₀ ∈ regIm W.val :=
+          interior_maximal subset_closure (hg.isOpen_smallImage W.property.1) hy₀_sm
+        exact hpre_regIm W.val W.property.1 (by
+          simpa [hx'] using (W.property.2.2 y₀ y fun γ hγ ↦ by simp [y, hγ]).mp hy₀_in)
       | inr r =>
         cases r with
         | inl u0 => cases u0; simp [Fam, coordPre, coordSet, hx', y]
-        | inr β => simp [Fam, coordPre, coordSet, hx', y, not_lt_of_ge β.2.le, β.2.ne']
+        | inr β =>
+          simp [Fam, coordPre, coordSet, hx', y, not_lt_of_ge β.property.le, β.property.ne']
     obtain ⟨x, -, hx⟩ := isCompact_univ.inter_iInter_nonempty (Fam α) (hFam_cl α) hfip
     exact ⟨x, Set.mem_iInter.mp hx⟩
   choose x hx using hex_x
@@ -1331,7 +1340,7 @@ private lemma isFreeSequence_of_isClosedEmbedding_comp
 
 /-- **Juhász–Szentmiklóssy Convergent Free Sequence Theorem** (I. Juhász and Z. Szentmiklóssy,
 *Convergent free sequences in compact spaces*, Proc. AMS 116 (1992), no. 4, 1153–1160 [MR1137223];
-`\label{thm:conv-free-juhasz-szentmiklossy}`): every compact Hausdorff space $X$ of uncountable
+ ): every compact Hausdorff space $X$ of uncountable
 tightness contains a free $\omega_1$-sequence converging to a point of $X$. -/
 theorem juhaszSzentmiklossy_exists_convergent_isFreeSequence
     (X : Type u) [TopologicalSpace X] [CompactSpace X] [T2Space X]
@@ -1367,7 +1376,7 @@ theorem juhaszSzentmiklossy_exists_convergent_isFreeSequence
     have : CompactSpace K₀ := isCompact_iff_compactSpace.mp hK₀_cl.isCompact
     obtain ⟨s₀, q₀, hs₀_free, hs₀_lim⟩ :=
       exists_convergent_isFreeSequence_of_isIrreducibleMap_bool hK₀_irr
-    let emb : K₀ → X := fun a ↦ a.1.1.1
+    let emb : K₀ → X := fun a ↦ a.val.val.val
     have hemb : Topology.IsClosedEmbedding emb :=
       (hF_cl.isClosedEmbedding_subtypeVal.comp hK_cl.isClosedEmbedding_subtypeVal).comp
         hK₀_cl.isClosedEmbedding_subtypeVal

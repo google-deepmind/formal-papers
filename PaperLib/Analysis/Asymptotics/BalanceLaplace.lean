@@ -17,6 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
@@ -54,6 +55,11 @@ small-scale Laplace/Gaussian balancing limits for two-component balancing integr
   `Asymptotics.balancePerturbCoeff_eq_integral_exp`,
   `Asymptotics.balancePerturbCoeff_one_right`, `Asymptotics.balancePerturbCoeff_one_left`.
 - `Asymptotics.tendsto_twoSidedGaussianBalance`, `Asymptotics.tendsto_twoSidedLaplaceBalance`.
+
+## References
+
+* Wuchen Li, Jiaxi Zhao, *Scaling Limits of the Wasserstein information matrix on Gaussian
+  Mixture Models*, arXiv:2309.12997 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

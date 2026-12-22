@@ -45,6 +45,11 @@ concrete separating families on $\mathbb{R}$.
 - `MeasureTheory.psiPow`, `MeasureTheory.compactSupportProbSet`, `MeasureTheory.tailSpikeProbSeq`,
   `MeasureTheory.tailSpikeSet`: polynomial gauges $(1 + \Vert x \Vert)^p$, compactly supported
   probability measures, and separating witnesses on $\mathbb{R}$ for $0 \le q < p$.
+
+## References
+
+* Henryk Zähle, *A definition of qualitative robustness for general point estimators, and
+  examples*, arXiv:1406.7711 (2014) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -112,20 +117,20 @@ private def bcfTrunc {E : Type*} [TopologicalSpace E] (f : E → ℝ) (hf : Cont
 private lemma bcfTrunc_diff_integral_le {E : Type*} [TopologicalSpace E] [MeasurableSpace E]
     [OpensMeasurableSpace E] {ψ f : E → ℝ} (hψ : Continuous ψ) (hf : IsPsiBounded ψ f)
     {C a : ℝ} (hC : 0 < C) (ha : 0 < a) (hfC : ∀ x, |f x| ≤ C * ψ x) (ν : psiProbSet ψ) :
-    |∫ x, f x ∂(ν.1 : Measure E) -
-        ∫ x, bcfTrunc f hf.continuous (mul_pos hC ha).le x ∂(ν.1 : Measure E)| ≤
-      C * ∫ x in {x | a ≤ ψ x}, ψ x ∂(ν.1 : Measure E) := by
+    |∫ x, f x ∂(ν.val : Measure E) -
+        ∫ x, bcfTrunc f hf.continuous (mul_pos hC ha).le x ∂(ν.val : Measure E)| ≤
+      C * ∫ x in {x | a ≤ ψ x}, ψ x ∂(ν.val : Measure E) := by
   have hs_m : MeasurableSet {x | a ≤ ψ x} := (isClosed_le continuous_const hψ).measurableSet
-  have hf_int := hf.integrable (mem_psiProbSet_iff.1 ν.2)
-  have hfR_int := (bcfTrunc f hf.continuous (mul_pos hC ha).le).integrable (ν.1 : Measure E)
+  have hf_int := hf.integrable (mem_psiProbSet_iff.1 ν.property)
+  have hfR_int := (bcfTrunc f hf.continuous (mul_pos hC ha).le).integrable (ν.val : Measure E)
   rw [← integral_sub hf_int hfR_int]
   refine abs_integral_le_integral_abs.trans ?_
-  calc ∫ x, |f x - bcfTrunc f hf.continuous (mul_pos hC ha).le x| ∂(ν.1 : Measure E)
-      ≤ ∫ x, Set.indicator {x | a ≤ ψ x} (fun x ↦ C * ψ x) x ∂(ν.1 : Measure E) :=
+  calc ∫ x, |f x - bcfTrunc f hf.continuous (mul_pos hC ha).le x| ∂(ν.val : Measure E)
+      ≤ ∫ x, Set.indicator {x | a ≤ ψ x} (fun x ↦ C * ψ x) x ∂(ν.val : Measure E) :=
         integral_mono (hf_int.sub hfR_int).abs
-          (((mem_psiProbSet_iff.1 ν.2).const_mul C).indicator hs_m)
+          (((mem_psiProbSet_iff.1 ν.property).const_mul C).indicator hs_m)
           (trunc_diff_le_indicator hC ha hfC)
-    _ = C * ∫ x in {x | a ≤ ψ x}, ψ x ∂(ν.1 : Measure E) := by
+    _ = C * ∫ x in {x | a ≤ ψ x}, ψ x ∂(ν.val : Measure E) := by
         rw [integral_indicator hs_m, integral_const_mul]
 
 /-! ### Part 2: Relative $\psi$-Weak Compactness and Topology Coincidence -/
@@ -136,42 +141,42 @@ section CompactnessAndCoincidence
 with any `μ : psiProbSet ψ`. -/
 def weightedFiniteMeasure {E : Type*} [MeasurableSpace E] (ψ : E → ℝ) (μ : psiProbSet ψ) :
     FiniteMeasure E :=
-  ⟨(μ.1 : Measure E).withDensity (fun x ↦ ENNReal.ofReal (ψ x)), ⟨by
+  ⟨(μ.val : Measure E).withDensity (fun x ↦ ENNReal.ofReal (ψ x)), ⟨by
     rw [withDensity_apply _ MeasurableSet.univ, setLIntegral_univ]
-    calc ∫⁻ x, ENNReal.ofReal (ψ x) ∂(μ.1 : Measure E)
-        ≤ ∫⁻ x, ‖ψ x‖ₑ ∂(μ.1 : Measure E) :=
+    calc ∫⁻ x, ENNReal.ofReal (ψ x) ∂(μ.val : Measure E)
+        ≤ ∫⁻ x, ‖ψ x‖ₑ ∂(μ.val : Measure E) :=
           lintegral_mono fun x ↦
             (Real.eNorm_eq_ofReal_abs (ψ x)).symm ▸ ENNReal.ofReal_le_ofReal (le_abs_self _)
-      _ < ⊤ := (mem_psiProbSet_iff.1 μ.2).hasFiniteIntegral⟩⟩
+      _ < ⊤ := (mem_psiProbSet_iff.1 μ.property).hasFiniteIntegral⟩⟩
 
 /-- Underlying measure identity for `MeasureTheory.weightedFiniteMeasure`. -/
 @[simp]
 lemma coe_weightedFiniteMeasure {E : Type*} [MeasurableSpace E] (ψ : E → ℝ) (μ : psiProbSet ψ) :
     (weightedFiniteMeasure ψ μ : Measure E) =
-      (μ.1 : Measure E).withDensity (fun x ↦ ENNReal.ofReal (ψ x)) := by
+      (μ.val : Measure E).withDensity (fun x ↦ ENNReal.ofReal (ψ x)) := by
   rfl
 
 private lemma weightedFiniteMeasure_ne_zero {E : Type*} [MeasurableSpace E] {ψ : E → ℝ}
     (hψ1 : ∀ x, 1 ≤ ψ x) (μ : psiProbSet ψ) : weightedFiniteMeasure ψ μ ≠ 0 := by
   intro h0; have h1 : (weightedFiniteMeasure ψ μ : Measure E) Set.univ = 0 := by simp [h0]
   rw [coe_weightedFiniteMeasure, withDensity_apply _ MeasurableSet.univ, setLIntegral_univ] at h1
-  have hge : (1 : ℝ≥0∞) ≤ ∫⁻ x, ENNReal.ofReal (ψ x) ∂(μ.1 : Measure E) :=
-    (by simp : (1 : ℝ≥0∞) = ∫⁻ _, (1 : ℝ≥0∞) ∂(μ.1 : Measure E)).trans_le
+  have hge : (1 : ℝ≥0∞) ≤ ∫⁻ x, ENNReal.ofReal (ψ x) ∂(μ.val : Measure E) :=
+    (by simp : (1 : ℝ≥0∞) = ∫⁻ _, (1 : ℝ≥0∞) ∂(μ.val : Measure E)).trans_le
       (lintegral_mono fun x ↦ ENNReal.one_le_ofReal.2 (hψ1 x))
-  rw [h1] at hge; exact one_ne_zero (le_zero_iff.1 hge)
+  rw [h1] at hge; exact one_ne_zero (nonpos_iff_eq_zero.1 hge)
 
 private lemma mass_weightedFiniteMeasure {E : Type*} [MeasurableSpace E] {ψ : E → ℝ}
     (hψ0 : ∀ x, 0 ≤ ψ x) (μ : psiProbSet ψ) :
-    ((weightedFiniteMeasure ψ μ).mass : ℝ) = ∫ x, ψ x ∂(μ.1 : Measure E) := by
+    ((weightedFiniteMeasure ψ μ).mass : ℝ) = ∫ x, ψ x ∂(μ.val : Measure E) := by
   rw [← ENNReal.coe_toReal, FiniteMeasure.ennreal_mass, coe_weightedFiniteMeasure,
     withDensity_apply _ MeasurableSet.univ, setLIntegral_univ,
-    ← ofReal_integral_psi_eq_lintegral hψ0 (mem_psiProbSet_iff.1 μ.2),
+    ← ofReal_integral_psi_eq_lintegral hψ0 (mem_psiProbSet_iff.1 μ.property),
     ENNReal.toReal_ofReal (integral_nonneg hψ0)]
 
 private lemma lintegral_weightedFiniteMeasure {E : Type*} [TopologicalSpace E] [MeasurableSpace E]
     [OpensMeasurableSpace E] {ψ : E → ℝ} (hψ : Continuous ψ) (ν : psiProbSet ψ) (g : E →ᵇ ℝ≥0) :
     ∫⁻ x, (g x : ℝ≥0∞) ∂(weightedFiniteMeasure ψ ν : Measure E) =
-      ∫⁻ x, (g x : ℝ≥0∞) * ENNReal.ofReal (ψ x) ∂(ν.1 : Measure E) := by
+      ∫⁻ x, (g x : ℝ≥0∞) * ENNReal.ofReal (ψ x) ∂(ν.val : Measure E) := by
   rw [coe_weightedFiniteMeasure]
   refine (lintegral_withDensity_eq_lintegral_mul _
     (ENNReal.continuous_ofReal.measurable.comp hψ.measurable)
@@ -189,14 +194,14 @@ theorem continuous_weightedFiniteMeasure {E : Type*} [TopologicalSpace E] [Measu
   rw [ContinuousAt, FiniteMeasure.tendsto_iff_forall_lintegral_tendsto]; intro g
   have h_eq : ∀ ν : psiProbSet ψ,
       ∫⁻ x, (g x : ℝ≥0∞) ∂(weightedFiniteMeasure ψ ν : Measure E) =
-        ENNReal.ofReal (∫ x, (g x : ℝ) * ψ x ∂(ν.1 : Measure E)) := fun ν ↦ by
+        ENNReal.ofReal (∫ x, (g x : ℝ) * ψ x ∂(ν.val : Measure E)) := fun ν ↦ by
     rw [lintegral_weightedFiniteMeasure hψ ν g]
     have hmul : ∀ x, (g x : ℝ≥0∞) * ENNReal.ofReal (ψ x) = ENNReal.ofReal ((g x : ℝ) * ψ x) :=
       fun x ↦ by rw [ENNReal.ofReal_mul (NNReal.coe_nonneg (g x)), ENNReal.ofReal_coe_nnreal]
     simp_rw [hmul]
-    exact (ofReal_integral_psi_eq_lintegral (fun x ↦ mul_nonneg (g x).2 (hψ0 x))
+    exact (ofReal_integral_psi_eq_lintegral (fun x ↦ mul_nonneg (g x).val_nonneg (hψ0 x))
       ((IsPsiBounded.mul_boundedContinuousFunction_nnreal hψ hψ0 g).integrable
-        (mem_psiProbSet_iff.1 ν.2))).symm
+        (mem_psiProbSet_iff.1 ν.property))).symm
   simp_rw [h_eq]
   exact ENNReal.continuous_ofReal.continuousAt.tendsto.comp
     ((tendsto_nhds_psiWeakTopology_iff_forall_integral_tendsto.1 tendsto_id)
@@ -211,7 +216,7 @@ private def bcnnTrunc {E : Type*} [TopologicalSpace E] (g : E →ᵇ ℝ≥0) (�
       have hbx : ∀ z, ((g z * min (Real.toNNReal (ψ z)) R : ℝ≥0) : ℝ) ≤ dist g 0 * R := fun z ↦ by
         have hgz : (g z : ℝ) ≤ dist g 0 := by
           simpa using NNReal.coe_le_coe.2
-            (BoundedContinuousFunction.nndist_coe_le_nndist (f := g) (g := 0) z)
+            (nnDist_coe_le_nnDist (f := g) (g := 0) z)
         have hmin : (min (Real.toNNReal (ψ z)) R : ℝ) ≤ R := by exact_mod_cast min_le_right _ _
         push_cast; exact mul_le_mul hgz hmin (by positivity) dist_nonneg
       rw [NNReal.dist_eq]
@@ -242,12 +247,12 @@ private lemma compact_tfae_1_to_2 {E : Type*} [MetricSpace E] [CompleteSpace E]
     {ψ : E → ℝ} (hψ : Continuous ψ) (hψ1 : ∀ x, 1 ≤ ψ x)
     {Θ₀ : Set (ProbabilityMeasure E)} (hΘ₀ : Θ₀ ⊆ psiProbSet ψ)
     (hcomp : @IsCompact (psiProbSet ψ) (psiWeakTopology ψ)
-      (@closure (psiProbSet ψ) (psiWeakTopology ψ) {μ : psiProbSet ψ | μ.1 ∈ Θ₀})) :
+      (@closure (psiProbSet ψ) (psiWeakTopology ψ) {μ : psiProbSet ψ | μ.val ∈ Θ₀})) :
     ∀ ε : ℝ, 0 < ε → ∃ K : Set E, IsCompact K ∧ ∀ μ ∈ Θ₀, ∫ x in Kᶜ, ψ x ∂(μ : Measure E) ≤ ε := by
   let _ : TopologicalSpace (psiProbSet ψ) := psiWeakTopology ψ
   have hψ0 : ∀ x, 0 ≤ ψ x := fun x ↦ zero_le_one.trans (hψ1 x)
   let Φ := weightedFiniteMeasure ψ
-  let S : Set (psiProbSet ψ) := {μ : psiProbSet ψ | μ.1 ∈ Θ₀}
+  let S : Set (psiProbSet ψ) := {μ : psiProbSet ψ | μ.val ∈ Θ₀}
   let K_fin : Set (FiniteMeasure E) := Φ '' (closure S)
   have hK_fin_comp : IsCompact K_fin := hcomp.image (continuous_weightedFiniteMeasure hψ hψ0)
   let NZ := {ρ : FiniteMeasure E // ρ ≠ 0}; let K_nz : Set NZ := Subtype.val ⁻¹' K_fin
@@ -263,15 +268,15 @@ private lemma compact_tfae_1_to_2 {E : Type*} [MetricSpace E] [CompleteSpace E]
   have hHK_comp := hK_nz_comp.image H.continuous
   let P_comp := Prod.fst '' (H '' K_nz); have hP_comp := hHK_comp.image continuous_fst
   let normProb : Θ₀ → ProbabilityMeasure E := fun μ ↦
-    (H ⟨Φ ⟨μ.1, hΘ₀ μ.2⟩, weightedFiniteMeasure_ne_zero hψ1 ⟨μ.1, hΘ₀ μ.2⟩⟩).1
+    (H ⟨Φ ⟨μ.val, hΘ₀ μ.property⟩, weightedFiniteMeasure_ne_zero hψ1 ⟨μ.val, hΘ₀ μ.property⟩⟩).1
   have hP_sub : Set.range normProb ⊆ P_comp := by
     rintro _ ⟨μ, rfl⟩
-    exact ⟨H ⟨Φ ⟨μ.1, hΘ₀ μ.2⟩, _⟩, ⟨⟨Φ ⟨μ.1, hΘ₀ μ.2⟩, _⟩,
-      ⟨⟨μ.1, hΘ₀ μ.2⟩, subset_closure μ.2, rfl⟩, rfl⟩, rfl⟩
+    exact ⟨H ⟨Φ ⟨μ.val, hΘ₀ μ.property⟩, _⟩, ⟨⟨Φ ⟨μ.val, hΘ₀ μ.property⟩, _⟩,
+      ⟨⟨μ.val, hΘ₀ μ.property⟩, subset_closure μ.property, rfl⟩, rfl⟩, rfl⟩
   have htight := isTightMeasureSet_of_isCompact_closure
     (hP_comp.of_isClosed_subset isClosed_closure (closure_minimal hP_sub hP_comp.isClosed))
   obtain ⟨M0, hM0⟩ := ((hHK_comp.image continuous_snd).image
-    (NNReal.continuous_coe.comp continuous_subtype_val)).bddAbove
+    (NNReal.continuous_coe.comp continuous_subtypeVal)).bddAbove
   let M : ℝ := max M0 1; have hM_pos : 0 < M := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
   intro ε hε
   obtain ⟨K, hK_comp, hK_le⟩ := isTightMeasureSet_iff_exists_isCompact_measure_compl_le.1 htight
@@ -286,7 +291,7 @@ private lemma compact_tfae_1_to_2 {E : Type*} [MetricSpace E] [CompleteSpace E]
       ENNReal.ofReal ((Φ ν).mass : ℝ) * (normProb ⟨μ, hμ⟩ : Measure E) Kᶜ := by
     have hnorm_meas : (normProb ⟨μ, hμ⟩ : Measure E) = (Φ ν).mass⁻¹ • (Φ ν : Measure E) :=
       FiniteMeasure.neZeroHomeomorphProbabilityMeasureProdIoi_apply_fst_toMeasure nz
-    have hm_ne : (Φ ν).mass ≠ 0 := (Φ ν).mass_ne_zero_iff.2 nz.2
+    have hm_ne : (Φ ν).mass ≠ 0 := (Φ ν).mass_ne_zero_iff.2 nz.property
     rw [hnorm_meas, smul_apply, Measure.nnreal_smul_coe_apply, ENNReal.ofReal_coe_nnreal,
       ← mul_assoc, ENNReal.coe_inv hm_ne, ENNReal.mul_inv_cancel (ENNReal.coe_ne_zero.2 hm_ne)
         ENNReal.coe_ne_top, one_mul]
@@ -308,10 +313,10 @@ private lemma compact_tfae_2_to_1 {E : Type*} [MetricSpace E] [CompleteSpace E]
     (htight : ∀ ε : ℝ, 0 < ε →
       ∃ K : Set E, IsCompact K ∧ ∀ μ ∈ Θ₀, ∫ x in Kᶜ, ψ x ∂(μ : Measure E) ≤ ε) :
     @IsCompact (psiProbSet ψ) (psiWeakTopology ψ)
-      (@closure (psiProbSet ψ) (psiWeakTopology ψ) {μ : psiProbSet ψ | μ.1 ∈ Θ₀}) := by
+      (@closure (psiProbSet ψ) (psiWeakTopology ψ) {μ : psiProbSet ψ | μ.val ∈ Θ₀}) := by
   let _ : TopologicalSpace (psiProbSet ψ) := psiWeakTopology ψ
   have hψ0 : ∀ x, 0 ≤ ψ x := fun x ↦ zero_le_one.trans (hψ1 x)
-  let S : Set (psiProbSet ψ) := {μ : psiProbSet ψ | μ.1 ∈ Θ₀}
+  let S : Set (psiProbSet ψ) := {μ : psiProbSet ψ | μ.val ∈ Θ₀}
   by_cases hne : Θ₀.Nonempty
   · obtain ⟨K0, hK0_comp, hK0_le⟩ := htight 1 one_pos
     obtain ⟨M0, hM0⟩ := (hK0_comp.image hψ).bddAbove
@@ -347,7 +352,7 @@ private lemma compact_tfae_2_to_1 {E : Type*} [MetricSpace E] [CompleteSpace E]
     let Φ := weightedFiniteMeasure ψ; let K_ψ : Set (psiProbSet ψ) := Φ ⁻¹' F_fin
     suffices hK_ψ_comp : IsCompact K_ψ from
       hK_ψ_comp.of_isClosed_subset isClosed_closure
-        (closure_minimal (fun ν hν ↦ ⟨hmass_bound ν.1 hν, fun n ↦ hK_bound n ν.1 hν⟩)
+        (closure_minimal (fun ν hν ↦ ⟨hmass_bound ν.val hν, fun n ↦ hK_bound n ν.val hν⟩)
           (hF_fin_comp.isClosed.preimage (continuous_weightedFiniteMeasure hψ hψ0)))
     rw [isCompact_iff_ultrafilter_le_nhds']; intro U hU
     obtain ⟨ρ₀, hρ₀_mem, hρ₀_lim⟩ :=
@@ -389,19 +394,19 @@ private lemma compact_tfae_2_to_1 {E : Type*} [MetricSpace E] [CompleteSpace E]
             (Or.inr ENNReal.coe_ne_top))
       have h_second_n : ∀ n : ℕ, ∫⁻ x, (g x : ℝ≥0∞) ∂(ρ₀ : Measure E) ≤
           ∫⁻ x, (g x : ℝ≥0∞) * ENNReal.ofReal (ψ x) ∂(μ₀ : Measure E) +
-            (nndist g 0 : ℝ≥0∞) * (u n : ℝ≥0∞) := fun n ↦ by
+            (nnDist g 0 : ℝ≥0∞) * (u n : ℝ≥0∞) := fun n ↦ by
         obtain ⟨Rn_real, hRn⟩ := ((hK_comp n).image hψ).bddAbove
         obtain ⟨Rn, hRn_nat⟩ := exists_nat_ge (max Rn_real 0)
         let gR := bcnnTrunc g ψ hψ (Rn : ℝ≥0)
         have hev_le : ∀ᶠ ν in U, ∫⁻ x, (g x : ℝ≥0∞) ∂(Φ ν : Measure E) ≤
-            ∫⁻ x, (gR x : ℝ≥0∞) ∂(ν.1 : Measure E) + (nndist g 0 : ℝ≥0∞) * (u n : ℝ≥0∞) := by
+            ∫⁻ x, (gR x : ℝ≥0∞) ∂(ν.val : Measure E) + (nnDist g 0 : ℝ≥0∞) * (u n : ℝ≥0∞) := by
           filter_upwards [hU] with ν hν; rw [lintegral_weightedFiniteMeasure hψ ν g]
           have hpt : ∀ x, (g x : ℝ≥0∞) * ENNReal.ofReal (ψ x) ≤
               (gR x : ℝ≥0∞) +
-                (K n)ᶜ.indicator (fun y ↦ (nndist g 0 : ℝ≥0∞) * ENNReal.ofReal (ψ y)) x :=
+                (K n)ᶜ.indicator (fun y ↦ (nnDist g 0 : ℝ≥0∞) * ENNReal.ofReal (ψ y)) x :=
             fun x ↦ by
-              have hg_le : (g x : ℝ≥0∞) ≤ (nndist g 0 : ℝ≥0∞) := ENNReal.coe_le_coe.2 (by
-                simpa using BoundedContinuousFunction.nndist_coe_le_nndist (f := g) (g := 0) x)
+              have hg_le : (g x : ℝ≥0∞) ≤ (nnDist g 0 : ℝ≥0∞) := ENNReal.coe_le_coe.2 (by
+                simpa using nnDist_coe_le_nnDist (f := g) (g := 0) x)
               by_cases hx : x ∈ K n
               · rw [Set.indicator_of_notMem (notMem_compl_iff.2 hx), add_zero,
                   bcnnTrunc_coe g hψ (Rn : ℝ≥0) x, ENNReal.coe_natCast, min_eq_left]
@@ -409,19 +414,19 @@ private lemma compact_tfae_2_to_1 {E : Type*} [MetricSpace E] [CompleteSpace E]
                   ((hRn ⟨x, hx, rfl⟩).trans ((le_max_left _ _).trans hRn_nat))
               · rw [Set.indicator_of_mem (mem_compl hx)]
                 exact le_add_left (mul_le_mul_left hg_le _)
-          calc ∫⁻ x, ((g x : ℝ≥0∞) * ENNReal.ofReal (ψ x)) ∂(ν.1 : Measure E)
+          calc ∫⁻ x, ((g x : ℝ≥0∞) * ENNReal.ofReal (ψ x)) ∂(ν.val : Measure E)
               ≤ ∫⁻ x, ((gR x : ℝ≥0∞) + (K n)ᶜ.indicator
-                  (fun y ↦ (nndist g 0 : ℝ≥0∞) * ENNReal.ofReal (ψ y)) x) ∂(ν.1 : Measure E) :=
+                  (fun y ↦ (nnDist g 0 : ℝ≥0∞) * ENNReal.ofReal (ψ y)) x) ∂(ν.val : Measure E) :=
                 lintegral_mono hpt
-            _ = ∫⁻ x, (gR x : ℝ≥0∞) ∂(ν.1 : Measure E) +
-                  (nndist g 0 : ℝ≥0∞) *
-                    ∫⁻ x in (K n)ᶜ, ENNReal.ofReal (ψ x) ∂(ν.1 : Measure E) := by
+            _ = ∫⁻ x, (gR x : ℝ≥0∞) ∂(ν.val : Measure E) +
+                  (nnDist g 0 : ℝ≥0∞) *
+                    ∫⁻ x in (K n)ᶜ, ENNReal.ofReal (ψ x) ∂(ν.val : Measure E) := by
                 rw [lintegral_add_left (f := fun x ↦ (gR x : ℝ≥0∞))
                     (ENNReal.continuous_coe.measurable.comp gR.continuous.measurable),
                   lintegral_indicator (hK_comp n).isClosed.measurableSet.compl,
-                  lintegral_const_mul (nndist g 0 : ℝ≥0∞) (f := fun x ↦ ENNReal.ofReal (ψ x))
+                  lintegral_const_mul (nnDist g 0 : ℝ≥0∞) (f := fun x ↦ ENNReal.ofReal (ψ x))
                     (ENNReal.continuous_ofReal.measurable.comp hψ.measurable)]
-            _ ≤ ∫⁻ x, (gR x : ℝ≥0∞) ∂(ν.1 : Measure E) + (nndist g 0 : ℝ≥0∞) * (u n : ℝ≥0∞) := by
+            _ ≤ ∫⁻ x, (gR x : ℝ≥0∞) ∂(ν.val : Measure E) + (nnDist g 0 : ℝ≥0∞) * (u n : ℝ≥0∞) := by
                 gcongr; rw [← withDensity_apply _ (hK_comp n).isClosed.measurableSet.compl,
                   ← coe_weightedFiniteMeasure, ← FiniteMeasure.ennreal_coeFn_eq_coeFn_toMeasure]
                 exact ENNReal.coe_le_coe.2 (hν.2 n)
@@ -433,9 +438,9 @@ private lemma compact_tfae_2_to_1 {E : Type*} [MetricSpace E] [CompleteSpace E]
         rw [bcnnTrunc_coe]; exact mul_le_mul_right (min_le_left _ _) _
       have h_tail_lim : Tendsto (fun n ↦
           ∫⁻ x, (g x : ℝ≥0∞) * ENNReal.ofReal (ψ x) ∂(μ₀ : Measure E) +
-            (nndist g 0 : ℝ≥0∞) * (u n : ℝ≥0∞))
+            (nnDist g 0 : ℝ≥0∞) * (u n : ℝ≥0∞))
           atTop (𝓝 (∫⁻ x, (g x : ℝ≥0∞) * ENNReal.ofReal (ψ x) ∂(μ₀ : Measure E))) := by
-        simpa only [← edist_nndist, ENNReal.coe_zero, mul_zero, add_zero] using
+        simpa only [← eDist_nnDist, ENNReal.coe_zero, mul_zero, add_zero] using
           (tendsto_const_nhds
             (x := ∫⁻ x, (g x : ℝ≥0∞) * ENNReal.ofReal (ψ x) ∂(μ₀ : Measure E))).add
             (ENNReal.Tendsto.const_mul (ENNReal.tendsto_coe.2 hu) (Or.inr (edist_ne_top g 0)))
@@ -455,7 +460,7 @@ private lemma compact_tfae_2_to_1 {E : Type*} [MetricSpace E] [CompleteSpace E]
       (tendsto_nhds_psiWeakTopology_iff_tendsto_and_integral_psi hψ hψ1).2 ⟨hμ₀_lim, ?_⟩⟩
     simpa only [Φ, Function.comp_def, mass_weightedFiniteMeasure hψ0] using
       (NNReal.continuous_coe.tendsto _).comp hρ₀_lim'.mass
-  · have hS_empty : S = ∅ := Set.eq_empty_of_forall_notMem fun ν hν ↦ hne ⟨ν.1, hν⟩
+  · have hS_empty : S = ∅ := Set.eq_empty_of_forall_notMem fun ν hν ↦ hne ⟨ν.val, hν⟩
     change IsCompact (closure S); rw [hS_empty, closure_empty]; exact isCompact_empty
 
 private lemma compact_tfae_2_to_3 {E : Type*} [MetricSpace E] [MeasurableSpace E] [BorelSpace E]
@@ -580,7 +585,7 @@ theorem tfae_psiWeak_compact {E : Type*} [MetricSpace E] [CompleteSpace E]
     {Θ₀ : Set (ProbabilityMeasure E)} (hΘ₀ : Θ₀ ⊆ psiProbSet ψ) :
     List.TFAE [
       @IsCompact (psiProbSet ψ) (psiWeakTopology ψ)
-        (@closure (psiProbSet ψ) (psiWeakTopology ψ) {μ : psiProbSet ψ | μ.1 ∈ Θ₀}),
+        (@closure (psiProbSet ψ) (psiWeakTopology ψ) {μ : psiProbSet ψ | μ.val ∈ Θ₀}),
       ∀ ε : ℝ, 0 < ε → ∃ K : Set E, IsCompact K ∧ ∀ μ ∈ Θ₀, ∫ x in Kᶜ, ψ x ∂(μ : Measure E) ≤ ε,
       ∃ φ : E → ℝ≥0∞, Measurable φ ∧ (∀ x, 1 ≤ φ x) ∧
         (∀ n : ℕ, IsCompact (closure {x | φ x / ENNReal.ofReal (ψ x) ≤ n})) ∧
@@ -618,7 +623,7 @@ theorem isUniformlyPsiIntegrating_tfae {E : Type*} [MetricSpace E] [CompleteSpac
     {Θ₀ : Set (ProbabilityMeasure E)} (hΘ₀ : Θ₀ ⊆ psiProbSet ψ) :
     List.TFAE [
       @IsCompact (psiProbSet ψ) (psiWeakTopology ψ)
-        (@closure (psiProbSet ψ) (psiWeakTopology ψ) {μ : psiProbSet ψ | μ.1 ∈ Θ₀}),
+        (@closure (psiProbSet ψ) (psiWeakTopology ψ) {μ : psiProbSet ψ | μ.val ∈ Θ₀}),
       ∀ ε : ℝ, 0 < ε → ∃ K : Set E, IsCompact K ∧ ∀ μ ∈ Θ₀, ∫ x in Kᶜ, ψ x ∂(μ : Measure E) ≤ ε,
       ∃ φ : E → ℝ≥0∞, Measurable φ ∧ (∀ x, 1 ≤ φ x) ∧
         (∀ n : ℕ, IsCompact (closure {x | φ x / ENNReal.ofReal (ψ x) ≤ n})) ∧
@@ -661,32 +666,31 @@ theorem topology_eq_psiWeakOnSetTopology_of_isLocallyUniformlyPsiIntegrating {E 
   have hfC' : ∀ x, |f x| ≤ C * ψ x := fun x ↦
     (hfC x).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (hψ0 x))
   obtain ⟨U, hU, a, ha, hbound⟩ :=
-    isLocallyUniformlyPsiIntegrating_iff.1 hloc μ₁.1 μ₁.2 (ε / (4 * C)) (by positivity)
+    isLocallyUniformlyPsiIntegrating_iff.1 hloc μ₁.val μ₁.property (ε / (4 * C)) (by positivity)
   let fR : E →ᵇ ℝ := bcfTrunc f hf.continuous (mul_pos hC ha).le
-  have hfR_cont : Continuous (fun μ : Θ₀ ↦ ∫ x, fR x ∂(μ.1 : Measure E)) :=
-    (ProbabilityMeasure.continuous_integral_boundedContinuousFunction fR).comp
-      continuous_subtype_val
-  have hU_mem : Subtype.val ⁻¹' U ∈ 𝓝 μ₁ := by rwa [nhdsWithin_eq_map_subtype_coe μ₁.2] at hU
+  have hfR_cont : Continuous (fun μ : Θ₀ ↦ ∫ x, fR x ∂(μ.val : Measure E)) :=
+    (ProbabilityMeasure.continuous_integral fR).comp continuous_subtypeVal
+  have hU_mem : Subtype.val ⁻¹' U ∈ 𝓝 μ₁ := by rwa [nhdsWithin_eq_map_subtypeVal μ₁.property] at hU
   have hV_mem :
-      {μ₂ : Θ₀ | |∫ x, fR x ∂(μ₂.1 : Measure E) - ∫ x, fR x ∂(μ₁.1 : Measure E)| < ε / 2}
+      {μ₂ : Θ₀ | |∫ x, fR x ∂(μ₂.val : Measure E) - ∫ x, fR x ∂(μ₁.val : Measure E)| < ε / 2}
         ∈ 𝓝 μ₁ :=
     (Metric.tendsto_nhds.1 (hfR_cont.tendsto μ₁) (ε / 2) (half_pos hε)).mono fun μ₂ h ↦ by
       simpa [Real.dist_eq] using h
   filter_upwards [hU_mem, hV_mem] with μ₂ hμ₂U hμ₂V
-  have h_err : ∀ μ : Θ₀, μ.1 ∈ U →
-      |∫ x, f x ∂(μ.1 : Measure E) - ∫ x, fR x ∂(μ.1 : Measure E)| ≤ ε / 4 := fun μ hμU ↦
-    calc |∫ x, f x ∂(μ.1 : Measure E) - ∫ x, fR x ∂(μ.1 : Measure E)|
-        ≤ C * ∫ x in {x | a ≤ ψ x}, ψ x ∂(μ.1 : Measure E) :=
-          bcfTrunc_diff_integral_le hψ hf hC ha hfC' ⟨μ.1, hΘ₀ μ.2⟩
-      _ ≤ C * (ε / (4 * C)) := mul_le_mul_of_nonneg_left (hbound μ.1 hμU).2 hC.le
+  have h_err : ∀ μ : Θ₀, μ.val ∈ U →
+      |∫ x, f x ∂(μ.val : Measure E) - ∫ x, fR x ∂(μ.val : Measure E)| ≤ ε / 4 := fun μ hμU ↦
+    calc |∫ x, f x ∂(μ.val : Measure E) - ∫ x, fR x ∂(μ.val : Measure E)|
+        ≤ C * ∫ x in {x | a ≤ ψ x}, ψ x ∂(μ.val : Measure E) :=
+          bcfTrunc_diff_integral_le hψ hf hC ha hfC' ⟨μ.val, hΘ₀ μ.property⟩
+      _ ≤ C * (ε / (4 * C)) := mul_le_mul_of_nonneg_left (hbound μ.val hμU).2 hC.le
       _ = ε / 4 := by field
-  have h1 := h_err μ₁ (mem_of_mem_nhdsWithin μ₁.2 hU); have h2 := h_err μ₂ hμ₂U
+  have h1 := h_err μ₁ (mem_of_mem_nhdsWithin μ₁.property hU); have h2 := h_err μ₂ hμ₂U
   rw [Real.dist_eq]; dsimp only [id_eq]
-  have htri1 := abs_sub_le (∫ x, f x ∂(μ₂.1 : Measure E))
-    (∫ x, fR x ∂(μ₂.1 : Measure E)) (∫ x, f x ∂(μ₁.1 : Measure E))
-  have htri2 := abs_sub_le (∫ x, fR x ∂(μ₂.1 : Measure E))
-    (∫ x, fR x ∂(μ₁.1 : Measure E)) (∫ x, f x ∂(μ₁.1 : Measure E))
-  rw [abs_sub_comm (∫ x, f x ∂(μ₁.1 : Measure E)) (∫ x, fR x ∂(μ₁.1 : Measure E))] at h1
+  have htri1 := abs_sub_le (∫ x, f x ∂(μ₂.val : Measure E))
+    (∫ x, fR x ∂(μ₂.val : Measure E)) (∫ x, f x ∂(μ₁.val : Measure E))
+  have htri2 := abs_sub_le (∫ x, fR x ∂(μ₂.val : Measure E))
+    (∫ x, fR x ∂(μ₁.val : Measure E)) (∫ x, f x ∂(μ₁.val : Measure E))
+  rw [abs_sub_comm (∫ x, f x ∂(μ₁.val : Measure E)) (∫ x, fR x ∂(μ₁.val : Measure E))] at h1
   linarith
 
 /-- On a first-countable `ProbabilityMeasure E`, a subset `Θ₀ ⊆ psiProbSet ψ` is locally
@@ -706,14 +710,14 @@ theorem isLocallyUniformlyPsiIntegrating_iff_topology_eq {E : Type*}
   let _ : TopologicalSpace Θ₀ := instTopologicalSpaceSubtype
   obtain ⟨V, hV_basis, hV_anti⟩ := Filter.exists_antitone_basis (𝓝 (⟨μ₁, hμ₁⟩ : Θ₀))
   have hseq_exists : ∀ n : ℕ, ∃ μ₂ : Θ₀, μ₂ ∈ V n ∧
-      ε < ∫ x in {x | (n + 1 : ℝ) ≤ ψ x}, ψ x ∂(μ₂.1 : Measure E) := fun n ↦ by
+      ε < ∫ x in {x | (n + 1 : ℝ) ≤ ψ x}, ψ x ∂(μ₂.val : Measure E) := fun n ↦ by
     have hU : Subtype.val '' V n ∈ nhdsWithin μ₁ Θ₀ := by
-      rw [nhdsWithin_eq_map_subtype_coe hμ₁]
+      rw [nhdsWithin_eq_map_subtypeVal hμ₁]
       exact Filter.image_mem_map (hV_basis.mem_of_mem trivial)
     obtain ⟨μ₂, ⟨ν, hνV, rfl⟩, hbad⟩ := hfail (Subtype.val '' V n) hU (n + 1 : ℝ) (by positivity)
-    exact ⟨ν, hνV, hbad (mem_psiProbSet_iff.1 (hΘ₀ ν.2)).integrableOn⟩
+    exact ⟨ν, hνV, hbad (mem_psiProbSet_iff.1 (hΘ₀ ν.property)).integrableOn⟩
   choose μs hμs_mem hμs_gt using hseq_exists
-  let νs : ℕ → psiProbSet ψ := fun n ↦ ⟨(μs n).1, hΘ₀ (μs n).2⟩
+  let νs : ℕ → psiProbSet ψ := fun n ↦ ⟨(μs n).val, hΘ₀ (μs n).property⟩
   let ν₁ : psiProbSet ψ := ⟨μ₁, hΘ₀ hμ₁⟩
   have hνs_psi : Tendsto νs atTop (@nhds (psiProbSet ψ) (psiWeakTopology ψ) ν₁) := by
     have h1 : Tendsto μs atTop (@nhds Θ₀ (psiWeakOnSetTopology ψ Θ₀) ⟨μ₁, hμ₁⟩) := by
@@ -724,11 +728,11 @@ theorem isLocallyUniformlyPsiIntegrating_iff_topology_eq {E : Type*}
   obtain ⟨a₀, _, ha₀⟩ := isUniformlyPsiIntegrating_iff.1
     (isUniformlyPsiIntegrating_insert_range_of_tendsto_psiWeak hψ hψ1 hνs_psi) ε hε
   obtain ⟨n, hn⟩ := exists_nat_ge a₀
-  have hle : ∫ x in {x | (n + 1 : ℝ) ≤ ψ x}, ψ x ∂((μs n).1 : Measure E) ≤ ε :=
-    (setIntegral_mono_set (mem_psiProbSet_iff.1 (hΘ₀ (μs n).2)).integrableOn
+  have hle : ∫ x in {x | (n + 1 : ℝ) ≤ ψ x}, ψ x ∂((μs n).val : Measure E) ≤ ε :=
+    (setIntegral_mono_set (mem_psiProbSet_iff.1 (hΘ₀ (μs n).property)).integrableOn
       (Eventually.of_forall fun x ↦ zero_le_one.trans (hψ1 x))
       (Eventually.of_forall fun _ (hx : (n : ℝ) + 1 ≤ ψ _) ↦ hn.trans (by linarith))).trans
-      (ha₀ (μs n).1 (Or.inr ⟨n, rfl⟩)).2
+      (ha₀ (μs n).val (Or.inr ⟨n, rfl⟩)).2
   linarith [hμs_gt n]
 
 /-- Continuity on a locally uniformly `ψ`-integrating set agrees between the relative weak

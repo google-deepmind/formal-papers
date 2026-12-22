@@ -76,7 +76,7 @@ theorem AreCongruent.similar {X : Set E} {Y : Set F} (h : X.AreCongruent Y) : X.
 
 theorem AreCongruent.of_isometry {X : Set E} {f : E → F}
     (hf : Isometry f) (hinj : Function.Injective f) : X.AreCongruent (f '' X) :=
-  ⟨Equiv.Set.image f X hinj, fun x₁ x₂ ↦ (hf x₁.1 x₂.1).symm⟩
+  ⟨Equiv.Set.image f X hinj, fun x₁ x₂ ↦ (hf x₁.val x₂.val).symm⟩
 
 theorem AreCongruent.ncard_eq {X : Set E} {Y : Set F} (h : X.AreCongruent Y) :
     X.ncard = Y.ncard := let ⟨e, _⟩ := h; Nat.card_congr e
@@ -98,8 +98,8 @@ theorem AreSimilar.of_smul {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V
     (X : Set V) {s : ℝ} (hs : s ≠ 0) : X.AreSimilar ((s • ·) '' X) := by
   let r : NNReal := ⟨|s|⁻¹, inv_nonneg.mpr (abs_nonneg s)⟩
   refine ⟨Equiv.Set.image (s • ·) X (smul_right_injective V hs), r,
-    Subtype.coe_ne_coe.mp (by simp [r, hs]), fun x₁ x₂ ↦ ?_⟩
-  change edist x₁.1 x₂.1 = (r : ENNReal) * edist (s • x₁.1) (s • x₂.1)
+    NNReal.coe_ne_zero.mp (inv_ne_zero (abs_ne_zero.mpr hs)), fun x₁ x₂ ↦ ?_⟩
+  change edist x₁.val x₂.val = (r : ENNReal) * edist (s • x₁.val) (s • x₂.val)
   rw [edist_dist, edist_dist, dist_eq_norm, dist_eq_norm, ← smul_sub, norm_smul, Real.norm_eq_abs,
     ENNReal.ofReal_mul (abs_nonneg s), ← mul_assoc, ← ENNReal.ofReal_coe_nnreal,
     ← ENNReal.ofReal_mul (NNReal.coe_nonneg r),
@@ -134,7 +134,7 @@ theorem HasSquaredDistancesIn.of_areCongruent {X : Set E} {Y : Set F} {a b : ℝ
   obtain ⟨e, he⟩ := hc; intro u hu v hv huv
   have hd := he.dist_eq (e.symm ⟨u, hu⟩) (e.symm ⟨v, hv⟩)
   rw [dist_eq_norm, dist_eq_norm, e.apply_symm_apply, e.apply_symm_apply] at hd
-  exact hd ▸ h _ (e.symm ⟨u, hu⟩).2 _ (e.symm ⟨v, hv⟩).2
+  exact hd ▸ h _ (e.symm ⟨u, hu⟩).property _ (e.symm ⟨v, hv⟩).property
     (fun h' ↦ huv (congrArg Subtype.val (e.symm.injective (Subtype.ext h'))))
 
 theorem HasSquaredDistancesIn.image_isometry {X : Set E} {a b : ℝ} {f : E → F} (hf : Isometry f)
@@ -186,8 +186,8 @@ theorem IsTwoDistanceSetWithSqRatio.of_areCongruent {X : Set E} {Y : Set F} {a b
   obtain ⟨e, he⟩ := hc
   rcases h with ⟨ha, hab, c, hcpos, hdist, ⟨x₁, hx₁, y₁, hy₁, h₁⟩, ⟨x₂, hx₂, y₂, hy₂, h₂⟩⟩
   refine ⟨ha, hab, c, hcpos, hdist.of_areCongruent ⟨e, he⟩,
-    ⟨(e ⟨x₁, hx₁⟩ : F), (e ⟨x₁, hx₁⟩).2, (e ⟨y₁, hy₁⟩ : F), (e ⟨y₁, hy₁⟩).2, ?_⟩,
-    ⟨(e ⟨x₂, hx₂⟩ : F), (e ⟨x₂, hx₂⟩).2, (e ⟨y₂, hy₂⟩ : F), (e ⟨y₂, hy₂⟩).2, ?_⟩⟩
+    ⟨(e ⟨x₁, hx₁⟩ : F), (e ⟨x₁, hx₁⟩).property, (e ⟨y₁, hy₁⟩ : F), (e ⟨y₁, hy₁⟩).property, ?_⟩,
+    ⟨(e ⟨x₂, hx₂⟩ : F), (e ⟨x₂, hx₂⟩).property, (e ⟨y₂, hy₂⟩ : F), (e ⟨y₂, hy₂⟩).property, ?_⟩⟩
   · have hd := he.dist_eq ⟨x₁, hx₁⟩ ⟨y₁, hy₁⟩; rw [dist_eq_norm, dist_eq_norm] at hd; rw [← hd, h₁]
   · have hd := he.dist_eq ⟨x₂, hx₂⟩ ⟨y₂, hy₂⟩; rw [dist_eq_norm, dist_eq_norm] at hd; rw [← hd, h₂]
 
@@ -365,9 +365,9 @@ theorem hasSquaredDistancesIn_johnsonConfig (n : ℕ) :
   obtain ⟨⟨i₁, j₁⟩, h₁, rfl⟩ := hx; obtain ⟨⟨i₂, j₂⟩, h₂, rfl⟩ := hy
   have hlt₁ : i₁ < j₁ := (Finset.mem_filter.mp h₁).2
   have hlt₂ : i₂ < j₂ := (Finset.mem_filter.mp h₂).2
-  have hne : i₁.1 ≠ i₂.1 ∨ j₁.1 ≠ j₂.1 := by
+  have hne : i₁.val ≠ i₂.val ∨ j₁.val ≠ j₂.val := by
     by_contra! h; exact hxy (by rw [Fin.ext h.1, Fin.ext h.2])
-  have h1 : i₁.1 < j₁.1 := hlt₁; have h2 : i₂.1 < j₂.1 := hlt₂
+  have h1 : i₁.val < j₁.val := hlt₁; have h2 : i₂.val < j₂.val := hlt₂
   rw [norm_sub_sq_real, norm_sq_johnsonPair hlt₁, norm_sq_johnsonPair hlt₂,
     inner_add_left, inner_add_right, inner_add_right,
     inner_single_single, inner_single_single, inner_single_single, inner_single_single]
@@ -601,7 +601,8 @@ theorem areCongruent_johnsonConfigEmbedded (d : ℕ) :
   rw [show (johnsonConfigEmbedded d : Set (EuclideanSpace ℝ (Fin d))) =
       johnsonEmbedMap d '' (johnsonConfig (d + 1) : Set _) by simp [johnsonConfigEmbedded]]
   exact ⟨Equiv.Set.imageOfInjOn (johnsonEmbedMap d) _ (johnsonEmbedMap_injOn d), fun x₁ x₂ ↦ by
-    simp only [edist_dist]; exact congrArg ENNReal.ofReal (johnsonEmbedMap_dist_eq x₁.2 x₂.2).symm⟩
+    simp only [edist_dist]; exact congrArg ENNReal.ofReal
+        (johnsonEmbedMap_dist_eq x₁.property x₂.property).symm⟩
 
 /-- Every pair of distinct points in `johnsonConfigEmbedded d` has squared distance `2` or `4`. -/
 theorem hasSquaredDistancesIn_johnsonConfigEmbedded (d : ℕ) :
@@ -641,9 +642,9 @@ theorem finrank_vectorSpan_johnsonConfigEmbedded {d : ℕ} (hd : 2 ≤ d) :
   have hinj : Function.Injective ((johnsonEmbedMap d).domRestrict (vectorSpan ℝ S)) := by
     intro u v h
     have hnorm := johnsonEmbedMap_norm_sub
-      (Submodule.sub_mem _ (vectorSpan_johnsonConfig_le (d + 1) u.2)
-        (vectorSpan_johnsonConfig_le (d + 1) v.2))
-    rw [show johnsonEmbedMap d u.1 = johnsonEmbedMap d v.1 from h, sub_self, norm_zero] at hnorm
+      (Submodule.sub_mem _ (vectorSpan_johnsonConfig_le (d + 1) u.property)
+        (vectorSpan_johnsonConfig_le (d + 1) v.property))
+    rw [show johnsonEmbedMap d u.val = johnsonEmbedMap d v.val from h, sub_self, norm_zero] at hnorm
     exact Subtype.ext (sub_eq_zero.mp (norm_eq_zero.mp hnorm.symm))
   rw [hvec, LinearMap.finrank_range_of_inj hinj,
     show Module.finrank ℝ (vectorSpan ℝ S) = d + 1 - 1 from
@@ -781,13 +782,13 @@ private lemma blokhuis_card_le_euclidean {d : ℕ} (hd : 1 ≤ d)
     S.card ≤ (d + 2).choose 2 := by
   classical
   let v : S ⊕ Option (Fin d) → blokhuisSpace d :=
-    Sum.elim (fun x ↦ ⟨blokhuisPoly a b x.1, blokhuisPoly_mem_space a b x.1⟩)
+    Sum.elim (fun x ↦ ⟨blokhuisPoly a b x.val, blokhuisPoly_mem_space a b x.val⟩)
       (Option.elim' ⟨1, Submodule.subset_span ⟨Sum.inr (Sum.inr (Sum.inr (Sum.inr ()))), rfl⟩⟩
         fun i ↦ ⟨MvPolynomial.X i,
           Submodule.subset_span ⟨Sum.inr (Sum.inr (Sum.inr (Sum.inl i))), rfl⟩⟩)
   have hli : LinearIndependent ℝ v := by
     rw [Fintype.linearIndependent_iff]; intro g hg
-    have hpoly : ∑ x : S, g (Sum.inl x) • blokhuisPoly a b x.1 +
+    have hpoly : ∑ x : S, g (Sum.inl x) • blokhuisPoly a b x.val +
         g (Sum.inr none) • (1 : MvPolynomial (Fin d) ℝ) +
         ∑ i : Fin d, g (Sum.inr (some i)) • MvPolynomial.X i = 0 := by
       have h0 := congrArg Subtype.val hg; rw [Fintype.sum_sum_type, Fintype.sum_option] at h0
@@ -806,17 +807,18 @@ private lemma blokhuis_card_le_euclidean {d : ℕ} (hd : 1 ≤ d)
         MvPolynomial.homogeneousComponent_of_mem (MvPolynomial.isHomogeneous_X ℝ _)] at h4
       norm_num at h4; rw [← Finset.sum_smul] at h4
       exact (smul_eq_zero.mp h4).resolve_right (pow_ne_zero 2 hR_ne)
-    have hsum_cx : ∀ i : Fin d, ∑ x : S, g (Sum.inl x) * x.1 i = 0 := by
+    have hsum_cx : ∀ i : Fin d, ∑ x : S, g (Sum.inl x) * x.val i = 0 := by
       have h3 := congrArg (MvPolynomial.homogeneousComponent 3) hpoly
       simp only [map_add, map_sum, map_smul, map_zero, blokhuisPoly_homog _ _ _ (Or.inl rfl),
         MvPolynomial.homogeneousComponent_of_mem (MvPolynomial.isHomogeneous_one _ _),
         MvPolynomial.homogeneousComponent_of_mem (MvPolynomial.isHomogeneous_X ℝ _)] at h3
       norm_num at h3
       have hfac : MvPolynomial.C 4 * blokhuisR d *
-          ∑ i : Fin d, MvPolynomial.C (∑ x : S, g (Sum.inl x) * x.1 i) * MvPolynomial.X i = 0 := by
+          ∑ i : Fin d, MvPolynomial.C (∑ x : S, g (Sum.inl x) * x.val i) * MvPolynomial.X i =
+              0 := by
         rw [← h3, Finset.mul_sum]
         trans ∑ i : Fin d, ∑ x : S, g (Sum.inl x) • (MvPolynomial.C 4 *
-            (blokhuisR d * (MvPolynomial.C (x.1 i) * MvPolynomial.X i)))
+            (blokhuisR d * (MvPolynomial.C (x.val i) * MvPolynomial.X i)))
         · refine Finset.sum_congr rfl fun i _ ↦ ?_; rw [map_sum, Finset.sum_mul, Finset.mul_sum]
           exact Finset.sum_congr rfl fun x _ ↦ by
             simp only [Algebra.smul_def, MvPolynomial.algebraMap_eq, map_mul]; ring
@@ -828,28 +830,29 @@ private lemma blokhuis_card_le_euclidean {d : ℕ} (hd : 1 ≤ d)
         congrArg (MvPolynomial.aeval (fun j : Fin d ↦ if j = i then (1 : ℝ) else 0)) hlin0
     have hgx : ∀ x : S, g (Sum.inl x) = 0 := by
       have heval : ∀ y : S, g (Sum.inl y) * (a * b) + g (Sum.inr none) +
-          ∑ i : Fin d, g (Sum.inr (some i)) * y.1 i = 0 := fun y ↦ by
-        have hy := congrArg (MvPolynomial.aeval (fun i ↦ y.1 i)) hpoly
-        have haev : ∀ x : S, MvPolynomial.aeval (fun i ↦ y.1 i) (blokhuisPoly a b x.1) =
-            (‖y.1 - x.1‖ ^ 2 - a) * (‖y.1 - x.1‖ ^ 2 - b) := fun x ↦ by
-          have hs : ∑ i : Fin d, (y.1 i - x.1 i) ^ 2 = ‖y.1 - x.1‖ ^ 2 := by
-            simpa [PiLp.sub_apply] using sum_sq_eq_norm_sq (y.1 - x.1)
+          ∑ i : Fin d, g (Sum.inr (some i)) * y.val i = 0 := fun y ↦ by
+        have hy := congrArg (MvPolynomial.aeval (fun i ↦ y.val i)) hpoly
+        have haev : ∀ x : S, MvPolynomial.aeval (fun i ↦ y.val i) (blokhuisPoly a b x.val) =
+            (‖y.val - x.val‖ ^ 2 - a) * (‖y.val - x.val‖ ^ 2 - b) := fun x ↦ by
+          have hs : ∑ i : Fin d, (y.val i - x.val i) ^ 2 = ‖y.val - x.val‖ ^ 2 := by
+            simpa [PiLp.sub_apply] using sum_sq_eq_norm_sq (y.val - x.val)
           simp only [blokhuisPoly, map_mul, map_sub, map_sum, map_pow, MvPolynomial.aeval_X,
             MvPolynomial.aeval_C, Algebra.algebraMap_self, RingHom.id_apply, hs]
         simp only [map_add, map_sum, map_smul, map_one, map_zero, smul_eq_mul, haev,
           MvPolynomial.aeval_X, mul_one] at hy
         rw [Finset.sum_eq_single y (fun x _ hxy ↦ by
-            rcases hS y.1 y.2 x.1 x.2 (fun h ↦ hxy (Subtype.ext h.symm)) with h | h <;> simp [h])
+            rcases hS y.val y.property x.val x.property (fun h ↦ hxy
+                (Subtype.ext h.symm)) with h | h <;> simp [h])
           (fun hy' ↦ absurd (Finset.mem_univ y) hy')] at hy
         simpa [sub_self, norm_zero, mul_assoc] using hy
       have hsq_sum : a * b * ∑ y : S, (g (Sum.inl y)) ^ 2 = 0 := by
         have hcomb : ∑ y : S, g (Sum.inl y) * (g (Sum.inl y) * (a * b) + g (Sum.inr none) +
-            ∑ i : Fin d, g (Sum.inr (some i)) * y.1 i) = 0 :=
+            ∑ i : Fin d, g (Sum.inr (some i)) * y.val i) = 0 :=
           Finset.sum_eq_zero fun y _ ↦ by rw [heval y, mul_zero]
         have hexp : ∑ y : S, g (Sum.inl y) * (g (Sum.inl y) * (a * b) + g (Sum.inr none) +
-            ∑ i : Fin d, g (Sum.inr (some i)) * y.1 i) =
+            ∑ i : Fin d, g (Sum.inr (some i)) * y.val i) =
             a * b * ∑ y : S, (g (Sum.inl y)) ^ 2 + g (Sum.inr none) * ∑ y : S, g (Sum.inl y) +
-            ∑ i : Fin d, g (Sum.inr (some i)) * ∑ y : S, g (Sum.inl y) * y.1 i := by
+            ∑ i : Fin d, g (Sum.inr (some i)) * ∑ y : S, g (Sum.inl y) * y.val i := by
           simp_rw [mul_add, Finset.sum_add_distrib, Finset.mul_sum]; congr 1
           · congr 1 <;> exact Finset.sum_congr rfl fun y _ ↦ by ring
           · rw [Finset.sum_comm]
@@ -958,42 +961,42 @@ private lemma dgs_bound_euclidean {d : ℕ} {Z : Set (EuclideanSpace ℝ (Fin d)
   classical
   let S := {x : EuclideanSpace ℝ (Fin d) // ‖x‖ ^ 2 = t}
   let basis : Sym2 (Fin d) ⊕ Fin d → (S → ℝ)
-    | Sum.inl p => fun x ↦ Sym2.lift ⟨fun i j ↦ x.1 i * x.1 j, fun _ _ ↦ mul_comm _ _⟩ p
-    | Sum.inr i => fun x ↦ x.1 i
+    | Sum.inl p => fun x ↦ Sym2.lift ⟨fun i j ↦ x.val i * x.val j, fun _ _ ↦ mul_comm _ _⟩ p
+    | Sum.inr i => fun x ↦ x.val i
   let W := Submodule.span ℝ (Set.range basis)
   have hconst : ∀ c : ℝ, (fun _ : S ↦ c) ∈ W := fun c ↦ by
     rw [show (fun _ : S ↦ c) = (c / t) • ∑ i : Fin d, basis (Sum.inl s(i, i)) by
       ext x; simp only [Pi.smul_apply, Finset.sum_apply, smul_eq_mul, basis, Sym2.lift_mk, ← sq,
-        sum_sq_eq_norm_sq, x.2, div_mul_cancel₀ _ ht.ne']]
+        sum_sq_eq_norm_sq, x.property, div_mul_cancel₀ _ ht.ne']]
     exact Submodule.smul_mem _ _ (Submodule.sum_mem _ fun i _ ↦
       Submodule.subset_span ⟨Sum.inl s(i, i), rfl⟩)
-  have hlin : ∀ z : EuclideanSpace ℝ (Fin d), (fun x : S ↦ ⟪x.1, z⟫_ℝ) ∈ W := fun z ↦ by
-    rw [show (fun x : S ↦ ⟪x.1, z⟫_ℝ) = ∑ i : Fin d, z i • basis (Sum.inr i) by
+  have hlin : ∀ z : EuclideanSpace ℝ (Fin d), (fun x : S ↦ ⟪x.val, z⟫_ℝ) ∈ W := fun z ↦ by
+    rw [show (fun x : S ↦ ⟪x.val, z⟫_ℝ) = ∑ i : Fin d, z i • basis (Sum.inr i) by
       ext x; simp [PiLp.inner_apply, basis]]
     exact Submodule.sum_mem _ fun i _ ↦
       Submodule.smul_mem _ _ (Submodule.subset_span ⟨Sum.inr i, rfl⟩)
-  have hquad : ∀ z : EuclideanSpace ℝ (Fin d), (fun x : S ↦ ⟪x.1, z⟫_ℝ ^ 2) ∈ W := fun z ↦ by
-    rw [show (fun x : S ↦ ⟪x.1, z⟫_ℝ ^ 2) =
+  have hquad : ∀ z : EuclideanSpace ℝ (Fin d), (fun x : S ↦ ⟪x.val, z⟫_ℝ ^ 2) ∈ W := fun z ↦ by
+    rw [show (fun x : S ↦ ⟪x.val, z⟫_ℝ ^ 2) =
         ∑ i : Fin d, ∑ j : Fin d, (z i * z j) • basis (Sum.inl s(i, j)) by
       ext x; simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, sq, Finset.sum_mul,
         Finset.mul_sum, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, basis, Sym2.lift_mk]
       exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring]
     exact Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦
       Submodule.smul_mem _ _ (Submodule.subset_span ⟨Sum.inl s(i, j), rfl⟩)
-  let p : Z → W := fun z ↦ ⟨fun x ↦ (⟪x.1, z.1⟫_ℝ - α) * (⟪x.1, z.1⟫_ℝ - β), by
-    rw [show (fun x : S ↦ (⟪x.1, z.1⟫_ℝ - α) * (⟪x.1, z.1⟫_ℝ - β)) =
-        (fun x ↦ ⟪x.1, z.1⟫_ℝ ^ 2) + (-(α + β)) • (fun x ↦ ⟪x.1, z.1⟫_ℝ) +
+  let p : Z → W := fun z ↦ ⟨fun x ↦ (⟪x.val, z.val⟫_ℝ - α) * (⟪x.val, z.val⟫_ℝ - β), by
+    rw [show (fun x : S ↦ (⟪x.val, z.val⟫_ℝ - α) * (⟪x.val, z.val⟫_ℝ - β)) =
+        (fun x ↦ ⟪x.val, z.val⟫_ℝ ^ 2) + (-(α + β)) • (fun x ↦ ⟪x.val, z.val⟫_ℝ) +
         (fun _ ↦ α * β) by ext x; simp; ring]
-    exact Submodule.add_mem _ (Submodule.add_mem _ (hquad z.1)
-      (Submodule.smul_mem _ _ (hlin z.1))) (hconst _)⟩
+    exact Submodule.add_mem _ (Submodule.add_mem _ (hquad z.val)
+      (Submodule.smul_mem _ _ (hlin z.val))) (hconst _)⟩
   have hli : LinearIndependent ℝ p := by
     rw [linearIndependent_iff']; intro s g hg z hz
-    have hev := congrArg (fun f : W ↦ f.1 ⟨z.1, hsph z.1 z.2⟩) hg
+    have hev := congrArg (fun f : W ↦ f.val ⟨z.val, hsph z.val z.property⟩) hg
     simp only [Submodule.coe_sum, SetLike.val_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
       ZeroMemClass.coe_zero, Pi.zero_apply, p] at hev
-    rw [← Finset.add_sum_erase s _ hz, real_inner_self_eq_norm_sq, hsph z.1 z.2,
+    rw [← Finset.add_sum_erase s _ hz, real_inner_self_eq_norm_sq, hsph z.val z.property,
       Finset.sum_eq_zero fun y hy ↦ by
-        rcases hinner z.1 z.2 y.1 y.2
+        rcases hinner z.val z.property y.val y.property
           (fun h ↦ (Finset.mem_erase.mp hy).1 (Subtype.ext h.symm)) with h | h <;> simp [h],
       add_zero] at hev
     exact (mul_eq_zero.mp hev).resolve_right
@@ -1062,52 +1065,55 @@ theorem ncard_le_musin_of_inner_mem {E : Type*} [NormedAddCommGroup E] [InnerPro
   rw [Set.ncard_eq_toFinset_card W hfinW, Set.Finite.toFinset_eq_toFinset] at hgt
   simp only [Set.toFinset_card] at hgt
   let Q : W → (Sym2 (Fin d) → ℝ) := fun w p ↦
-    Sym2.lift ⟨fun i j ↦ w.1 i * w.1 j, fun _ _ ↦ mul_comm _ _⟩ p
+    Sym2.lift ⟨fun i j ↦ w.val i * w.val j, fun _ _ ↦ mul_comm _ _⟩ p
   have hnot_li : ¬ LinearIndependent ℝ Q := fun hli ↦ by
     have hcard := hli.fintype_card_le_finrank
     rw [Module.finrank_fintype_fun_eq_card, Sym2.card, Fintype.card_fin] at hcard; omega
   rw [Fintype.linearIndependent_iff] at hnot_li; push Not at hnot_li
   obtain ⟨c, hc_rel, w₀, hw₀⟩ := hnot_li
-  have hQ0 : ∀ i j : Fin d, ∑ w : W, c w * (w.1 i * w.1 j) = 0 := fun i j ↦ by
+  have hQ0 : ∀ i j : Fin d, ∑ w : W, c w * (w.val i * w.val j) = 0 := fun i j ↦ by
     simpa [Q, Finset.sum_apply, smul_eq_mul] using congrFun hc_rel s(i, j)
   have hsum_c : ∑ w : W, c w = 0 := by
     have htr : t * ∑ w : W, c w = 0 := by
-      calc t * ∑ w : W, c w = ∑ w : W, c w * ‖w.1‖ ^ 2 := by
+      calc t * ∑ w : W, c w = ∑ w : W, c w * ‖w.val‖ ^ 2 := by
             rw [Finset.mul_sum]
-            exact Finset.sum_congr rfl fun w _ ↦ by rw [hWsph w.1 w.2, mul_comm]
-        _ = ∑ i : Fin d, ∑ w : W, c w * (w.1 i * w.1 i) := by
+            exact Finset.sum_congr rfl fun w _ ↦ by rw [hWsph w.val w.property, mul_comm]
+        _ = ∑ i : Fin d, ∑ w : W, c w * (w.val i * w.val i) := by
             rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun w _ ↦ ?_
             rw [← sum_sq_eq_norm_sq, Finset.mul_sum]
             exact Finset.sum_congr rfl fun i _ ↦ by ring
         _ = 0 := Finset.sum_eq_zero fun i _ ↦ hQ0 i i
     exact (mul_eq_zero.mp htr).resolve_left ht.ne'
-  have hway1 : ∑ u : W, ∑ v : W, c u * c v * ((⟪u.1, v.1⟫_ℝ - α) * (⟪u.1, v.1⟫_ℝ - β)) =
+  have hway1 : ∑ u : W, ∑ v : W, c u * c v * ((⟪u.val, v.val⟫_ℝ - α) * (⟪u.val, v.val⟫_ℝ - β)) =
       (t - α) * (t - β) * ∑ w : W, (c w) ^ 2 := by
     rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun u _ ↦ ?_
     rw [Finset.sum_eq_single u (fun v _ hvu ↦ by
-        rcases hWin u.1 u.2 v.1 v.2 (fun h ↦ hvu (Subtype.ext h.symm)) with h | h <;> simp [h])
-      (fun hu ↦ absurd (Finset.mem_univ u) hu), real_inner_self_eq_norm_sq, hWsph u.1 u.2]; ring
-  have hsq0 : ∑ u : W, ∑ v : W, c u * c v * ⟪u.1, v.1⟫_ℝ ^ 2 = 0 := by
-    have hterm : ∀ u v : W, c u * c v * ⟪u.1, v.1⟫_ℝ ^ 2 =
-        ∑ i : Fin d, ∑ j : Fin d, (c u * (u.1 i * u.1 j)) * (c v * (v.1 i * v.1 j)) := fun u v ↦ by
+        rcases hWin u.val u.property v.val v.property (fun h ↦ hvu
+            (Subtype.ext h.symm)) with h | h <;> simp [h])
+      (fun hu ↦ absurd (Finset.mem_univ u) hu), real_inner_self_eq_norm_sq, hWsph u.val
+          u.property]; ring
+  have hsq0 : ∑ u : W, ∑ v : W, c u * c v * ⟪u.val, v.val⟫_ℝ ^ 2 = 0 := by
+    have hterm : ∀ u v : W, c u * c v * ⟪u.val, v.val⟫_ℝ ^ 2 =
+        ∑ i : Fin d, ∑ j : Fin d, (c u * (u.val i * u.val j)) * (c v * (v.val i * v.val j)) :=
+            fun u v ↦ by
       simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, sq, Finset.sum_mul,
         Finset.mul_sum]
       exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
     simp_rw [hterm]
     trans ∑ u : W, ∑ i : Fin d, ∑ j : Fin d,
-        (c u * (u.1 i * u.1 j)) * ∑ v : W, c v * (v.1 i * v.1 j)
+        (c u * (u.val i * u.val j)) * ∑ v : W, c v * (v.val i * v.val j)
     · refine Finset.sum_congr rfl fun u _ ↦ ?_; rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun i _ ↦ ?_; rw [Finset.sum_comm]
       exact Finset.sum_congr rfl fun j _ ↦ (Finset.mul_sum ..).symm
     · simp [hQ0]
-  have hlin_sq : ∑ u : W, ∑ v : W, c u * c v * ⟪u.1, v.1⟫_ℝ = ‖∑ w : W, c w • w.1‖ ^ 2 := by
+  have hlin_sq : ∑ u : W, ∑ v : W, c u * c v * ⟪u.val, v.val⟫_ℝ = ‖∑ w : W, c w • w.val‖ ^ 2 := by
     rw [← real_inner_self_eq_norm_sq, sum_inner]; refine Finset.sum_congr rfl fun u _ ↦ ?_
     rw [inner_sum]; exact Finset.sum_congr rfl fun v _ ↦ by
       rw [inner_smul_left, inner_smul_right, conj_trivial]; ring
-  have hway2 : ∑ u : W, ∑ v : W, c u * c v * ((⟪u.1, v.1⟫_ℝ - α) * (⟪u.1, v.1⟫_ℝ - β)) =
-      -(α + β) * ‖∑ w : W, c w • w.1‖ ^ 2 := by
-    have hexp : ∀ u v : W, c u * c v * ((⟪u.1, v.1⟫_ℝ - α) * (⟪u.1, v.1⟫_ℝ - β)) =
-        c u * c v * ⟪u.1, v.1⟫_ℝ ^ 2 - (α + β) * (c u * c v * ⟪u.1, v.1⟫_ℝ) +
+  have hway2 : ∑ u : W, ∑ v : W, c u * c v * ((⟪u.val, v.val⟫_ℝ - α) * (⟪u.val, v.val⟫_ℝ - β)) =
+      -(α + β) * ‖∑ w : W, c w • w.val‖ ^ 2 := by
+    have hexp : ∀ u v : W, c u * c v * ((⟪u.val, v.val⟫_ℝ - α) * (⟪u.val, v.val⟫_ℝ - β)) =
+        c u * c v * ⟪u.val, v.val⟫_ℝ ^ 2 - (α + β) * (c u * c v * ⟪u.val, v.val⟫_ℝ) +
         α * β * (c u * c v) := fun u v ↦ by ring
     simp_rw [hexp, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum]
     rw [hsq0, hlin_sq, hsum_c]; simp only [mul_zero, Finset.sum_const_zero]; ring
@@ -1115,7 +1121,7 @@ theorem ncard_le_musin_of_inner_mem {E : Type*} [NormedAddCommGroup E] [InnerPro
     mul_pos (mul_pos (sub_pos.mpr hα) (sub_pos.mpr hβ))
       (lt_of_lt_of_le (sq_pos_of_ne_zero hw₀)
         (Finset.single_le_sum (fun w _ ↦ sq_nonneg (c w)) (Finset.mem_univ w₀)))
-  have := sq_nonneg ‖∑ w : W, c w • w.1‖; nlinarith
+  have := sq_nonneg ‖∑ w : W, c w • w.val‖; nlinarith
 
 /-- **Musin's spherical bound**: for `X` on a sphere of squared radius `t` with squared distances in
 `{a, b}` (`a, b > 0`) and `a + b ≤ 4 * t`, `X.ncard ≤ (d + 1).choose 2`. -/
@@ -1196,7 +1202,7 @@ theorem twoDistanceMax_le_choose (d : ℕ) : twoDistanceMax d ≤ (d + 2).choose
       {n : ℕ | ∃ X : Set (EuclideanSpace ℝ (Fin d)), X.IsTwoDistanceSet ∧ X.ncard = n}.Nonempty
   · refine csSup_le hne ?_; rintro n ⟨X, ⟨a, b, ha, hab, hdist, _, _⟩, rfl⟩
     simpa [finrank_euclideanSpace_fin] using hdist.ncard_le_choose_add_two ha (ha.trans hab)
-  · rw [twoDistanceMax, Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty]; exact Nat.zero_le _
+  · rw [twoDistanceMax, Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty]; exact Nat.zero_le _
 
 theorem _root_.Set.IsTwoDistanceSetWithSqRatio.ncard_le_twoDistanceRatioMax {κ d : ℕ}
     {X : Set (EuclideanSpace ℝ (Fin d))}
@@ -1209,7 +1215,7 @@ theorem twoDistanceRatioMax_le_twoDistanceMax (κ d : ℕ) :
   by_cases hne : {n : ℕ | ∃ X : Set (EuclideanSpace ℝ (Fin d)),
       X.IsTwoDistanceSetWithSqRatio ((κ : ℝ) - 1) κ ∧ X.ncard = n}.Nonempty
   · refine csSup_le hne ?_; rintro n ⟨X, hX, rfl⟩; exact hX.isTwoDistanceSet.ncard_le_twoDistanceMax
-  · rw [twoDistanceRatioMax, Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty]; exact Nat.zero_le _
+  · rw [twoDistanceRatioMax, Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty]; exact Nat.zero_le _
 
 /-- For `d ≥ 3`, `(d + 1).choose 2 ≤ twoDistanceRatioMax 2 d`. -/
 theorem choose_le_twoDistanceRatioMax_two {d : ℕ} (hd : 3 ≤ d) :

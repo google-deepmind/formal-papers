@@ -7,7 +7,9 @@ public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpo
 import PaperLib.Analysis.Matrix.SpectralPseudoinverse
 import PaperLib.Analysis.Matrix.UnitaryOrbit.Polar
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
+import TauCeti.Analysis.Convex.Monotone
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Convex and Concave Unitary-Orbit Matrix Inequalities
@@ -21,7 +23,6 @@ isometric sums on the positive definite cone via lower secant truncation).
 
 ## Main declarations
 
-- `ConcaveOn.monotoneOn_of_nonneg`
 - `Matrix.IsHermitian.exists_mem_unitaryGroup_le_of_eigenvalues₀_le`,
   `Matrix.IsHermitian.exists_mem_unitaryGroup_conj_le_of_eigenvalues₀_le`,
   `Matrix.IsHermitian.eigenvalues₀_cfc_of_monotoneOn`,
@@ -42,36 +43,16 @@ isometric sums on the positive definite cone via lower secant truncation).
   `Matrix.PosSemidef.exists_mem_unitaryGroup_le_sum_rpow`
 - `Matrix.posSemidef_noncomm_unitaryOrbit_witness_fin_two`,
   `Matrix.not_exists_mem_unitaryGroup_cfc_add_ge_const_one_fin_two`
+
+## References
+
+* Jean-Christophe Bourin, Eun-Young Lee, *A Pythagorean theorem for partitioned matrices*,
+  arXiv:2011.13261 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 open scoped Matrix InnerProductSpace ComplexOrder MatrixOrder
-
-/-- Every nonnegative concave function on `[0, ∞)` is monotone nondecreasing on `[0, ∞)`. -/
-theorem ConcaveOn.monotoneOn_of_nonneg {φ : ℝ → ℝ}
-    (hφ : ConcaveOn ℝ (Set.Ici 0) φ) (hnn : ∀ x, 0 ≤ x → 0 ≤ φ x) :
-    MonotoneOn φ (Set.Ici 0) := by
-  intro x hx y hy hxy
-  rcases hxy.eq_or_lt with rfl | hlt
-  · exact le_rfl
-  by_contra hnot; push Not at hnot
-  have hdiff : 0 < φ x - φ y := sub_pos.mpr hnot
-  let c := φ x / (φ x - φ y) + 1
-  have hc_ge : 1 ≤ c := by have := div_nonneg (hnn x hx) hdiff.le; dsimp only [c]; linarith
-  have hc_pos : 0 < c := zero_lt_one.trans_le hc_ge
-  let z := x + (y - x) * c
-  have hz : z ∈ Set.Ici (0 : ℝ) := by
-    change 0 ≤ x + (y - x) * c; have : 0 ≤ x := hx; nlinarith [sub_pos.mpr hlt]
-  have hconc := hφ.2 hx hz (sub_nonneg.mpr (inv_le_one_of_one_le₀ hc_ge))
-    (inv_nonneg.mpr hc_pos.le) (sub_add_cancel 1 c⁻¹)
-  rw [show (1 - c⁻¹) • x + c⁻¹ • z = y by simp only [smul_eq_mul, z]; field_simp [hc_pos.ne']; ring]
-    at hconc
-  simp only [smul_eq_mul] at hconc
-  have hmul := mul_le_mul_of_nonneg_left (show c⁻¹ * (φ z - φ x) ≤ φ y - φ x by linarith) hc_pos.le
-  rw [← mul_assoc, mul_inv_cancel₀ hc_pos.ne', one_mul] at hmul
-  have : c * (φ y - φ x) = -φ x - (φ x - φ y) := by dsimp only [c]; field_simp [hdiff.ne']; ring
-  linarith [hnn z hz]
 
 namespace Matrix
 
@@ -113,11 +94,11 @@ variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
 private lemma unitary_mul_conjTranspose (U : unitaryGroup n 𝕜) :
     (U : Matrix n n 𝕜) * (U : Matrix n n 𝕜)ᴴ = 1 :=
-  star_eq_conjTranspose (U : Matrix n n 𝕜) ▸ mem_unitaryGroup_iff.mp U.2
+  star_eq_conjTranspose (U : Matrix n n 𝕜) ▸ mem_unitaryGroup_iff.mp U.property
 
 private lemma unitary_conjTranspose_mul (U : unitaryGroup n 𝕜) :
     (U : Matrix n n 𝕜)ᴴ * (U : Matrix n n 𝕜) = 1 :=
-  star_eq_conjTranspose (U : Matrix n n 𝕜) ▸ mem_unitaryGroup_iff'.mp U.2
+  star_eq_conjTranspose (U : Matrix n n 𝕜) ▸ mem_unitaryGroup_iff'.mp U.property
 
 private lemma isHermitian_cfc (f : ℝ → ℝ) (A : Matrix n n 𝕜) : (cfc f A).IsHermitian :=
   IsSelfAdjoint.isHermitian IsSelfAdjoint.cfc
@@ -131,10 +112,8 @@ private lemma eigenvalues_eq_eigenvalues₀_symm {A : Matrix n n 𝕜} (hA : A.I
 private lemma eigenvalues₀_eq_of_unitary_conj {A B : Matrix n n 𝕜} (hA : A.IsHermitian)
     (hB : B.IsHermitian) (U : unitaryGroup n 𝕜)
     (h : A = (U : Matrix n n 𝕜) * B * (U : Matrix n n 𝕜)ᴴ) : hA.eigenvalues₀ = hB.eigenvalues₀ := by
-  have hchar : A.charpoly = B.charpoly := by
-    rw [h, charpoly_mul_comm, ← Matrix.mul_assoc, unitary_conjTranspose_mul U, Matrix.one_mul]
-  rw [← List.ofFn_inj, ← hA.sort_roots_charpoly_eq_eigenvalues₀,
-    ← hB.sort_roots_charpoly_eq_eigenvalues₀, hchar]
+  subst h
+  exact hB.eigenvalues₀_mul_mul_star U.property hA
 
 private lemma cfc_unitary_conj {A : Matrix n n 𝕜} (hA : A.IsHermitian)
     (U : unitaryGroup n 𝕜) (f : ℝ → ℝ) :
@@ -213,10 +192,12 @@ theorem IsHermitian.eigenvalues₀_cfc_of_monotoneOn
   have hT := isSymmetric_toEuclideanLin_iff.mpr hA
   exact congr_fun (LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
     (isSymmetric_toEuclideanLin_iff.mpr (isHermitian_cfc f A)) finrank_euclideanSpace
-    (hT.eigenvectorBasis finrank_euclideanSpace)
+    (hT.eigenvectorBasis finrank_euclideanSpace).toBasis
     (fun _ _ hij ↦ hf (hI _) (hI _) (hA.eigenvalues₀_antitone hij))
-    (fun i ↦ hA.toEuclideanLin_cfc_apply_of_apply_eq_smul f
-      (hT.apply_eigenvectorBasis finrank_euclideanSpace i))) k
+    (fun i ↦ by
+      rw [OrthonormalBasis.coe_toBasis]
+      exact hA.toEuclideanLin_cfc_apply_of_apply_eq_smul f
+        (hT.apply_eigenvectorBasis finrank_euclideanSpace i))) k
 
 /-- **Antitone functional-calculus eigenvalue sorting.** If `f : ℝ → ℝ` is antitone on `I`
 containing all eigenvalues of Hermitian `A`, then `(cfc f A).eigenvalues₀ k = f (λ_{n-1-k}(A))`. -/
@@ -228,10 +209,11 @@ theorem IsHermitian.eigenvalues₀_cfc_of_antitoneOn
   have hT := isSymmetric_toEuclideanLin_iff.mpr hA
   exact congr_fun (LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
     (isSymmetric_toEuclideanLin_iff.mpr (isHermitian_cfc f A)) finrank_euclideanSpace
-    ((hT.eigenvectorBasis finrank_euclideanSpace).reindex Fin.revPerm)
+    ((hT.eigenvectorBasis finrank_euclideanSpace).reindex Fin.revPerm).toBasis
     (fun _ _ hij ↦ hf (hI _) (hI _) (hA.eigenvalues₀_antitone (Fin.rev_le_rev.mpr hij)))
     (fun i ↦ by
-      rw [OrthonormalBasis.reindex_apply, Fin.revPerm_symm, Fin.revPerm_apply]
+      rw [OrthonormalBasis.coe_toBasis, OrthonormalBasis.reindex_apply, Fin.revPerm_symm,
+        Fin.revPerm_apply]
       exact hA.toEuclideanLin_cfc_apply_of_apply_eq_smul f
         (hT.apply_eigenvectorBasis finrank_euclideanSpace i.rev))) k
 end SpectralBridge
@@ -831,7 +813,8 @@ theorem PosSemidef.exists_isometry_cfc_sum_le_of_posDef {ι : Type*} {β : ι �
     secantTrunc_properties hφ_conc hφ_nn (hpos.eigenvalues_pos i₀)
   obtain ⟨W, hW⟩ := PosSemidef.exists_mem_unitaryGroup_cfc_sum_le_of_map_zero ht
     (fun k hk ↦ (hB k hk).mul_mul_conjTranspose_same (U k)) hϕ_conc
-    (hϕ_conc.monotoneOn_of_nonneg hϕ_nn) hϕ0
+    (hϕ_conc.monotoneOn_of_bddBelow (not_bddAbove_Ici 0)
+      ⟨0, by rintro _ ⟨x, hx, rfl⟩; exact hϕ_nn x hx⟩) hϕ0
   have hM_eq : cfc φ (∑ k ∈ t, U k * B k * (U k)ᴴ) = cfc ϕ (∑ k ∈ t, U k * B k * (U k)ᴴ) :=
     cfc_congr fun x hx ↦ by
       obtain ⟨i, rfl⟩ := hpos.isHermitian.spectrum_real_eq_range_eigenvalues ▸ hx
@@ -879,7 +862,9 @@ theorem PosSemidef.exists_mem_unitaryGroup_cfc_sum_le {ι : Type*}
     ∃ U : ι → unitaryGroup n 𝕜,
       cfc φ (∑ k ∈ t, X k) ≤
         ∑ k ∈ t, (U k : Matrix n n 𝕜) * cfc φ (X k) * (U k : Matrix n n 𝕜)ᴴ :=
-  cfc_sum_le_of_concaveOn_and_monotoneOn ht hX hφ_conc (hφ_conc.monotoneOn_of_nonneg hφ_nn)
+  cfc_sum_le_of_concaveOn_and_monotoneOn ht hX hφ_conc
+    (hφ_conc.monotoneOn_of_bddBelow (not_bddAbove_Ici 0)
+      ⟨0, by rintro _ ⟨x, hx, rfl⟩; exact hφ_nn x hx⟩)
     (hφ_nn 0 le_rfl)
 
 /-- Finite-sum concave `CFC.rpow` unitary-orbit inequality for `0 < q ≤ 1`. -/

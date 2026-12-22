@@ -48,6 +48,11 @@ triangles `X ⟶ Y ⟶ Z ⟶ S X` satisfying axioms (RTR1)–(RTR4).
   `CategoryTheory.RightTriangulated.nontrivial_moduleCat_rat_witness`,
   `CategoryTheory.RightTriangulated.rightTriangulatedHomotopyCategoryRat`,
   `CategoryTheory.RightTriangulated.nontrivial_homotopyCategory_rat_witness`.
+
+## References
+
+* Yixia Zhang, Panyue Zhou, *Triangulated categories arising from n-fold matrix factorizations*,
+  arXiv:2511.21379 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

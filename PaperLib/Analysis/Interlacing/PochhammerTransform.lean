@@ -38,6 +38,11 @@ Pochhammer bases (X.-T. Su, D.-Y. Yang, and W.-W. Zhang, *Australas. J. Combin.*
   `Polynomial.isNonposRealRooted_nodup_suShiftOp`,
   `Polynomial.splitsNonpos_nodup_genAscPochhammerTransform`, plus concrete positive and sharpness
   witnesses.
+
+## References
+
+* Jianxi Mao, Lijie Wang, *The Narayana transformation*, arXiv:2607.01572 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

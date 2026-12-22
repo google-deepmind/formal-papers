@@ -41,6 +41,11 @@ and a discrete label alphabet `A`.
 * `SymbolicDynamics.FullShift.goldenMeanTreeShift` and
   `SymbolicDynamics.FullShift.sunnySideUpTreeShift`: nonempty proper tree-shifts on
   `FreeMonoid Bool → Bool` witnessing both finite-type and non-finite-type tree-shifts.
+
+## References
+
+* Dawid Bucki, *On the stability and shadowing of tree-shifts of finite type*, arXiv:2403.04456
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -540,16 +545,16 @@ section BlocksAndCylinders
 `wordsLt ι n`. -/
 def restrictBlock {ι A : Type*} [Fintype ι] (n : ℕ) (t : FreeMonoid ι → A) :
     wordsLt ι n → A :=
-  fun w ↦ t w.1
+  fun w ↦ t w.val
 
 /-- Definitional expansion of `restrictBlock`. -/
 theorem restrictBlock_def {ι A : Type*} [Fintype ι] (n : ℕ) (t : FreeMonoid ι → A) :
-    restrictBlock n t = fun w : wordsLt ι n ↦ t w.1 := rfl
+    restrictBlock n t = fun w : wordsLt ι n ↦ t w.val := rfl
 
 /-- Coordinate evaluation of `restrictBlock`. -/
 @[simp, grind =]
 theorem restrictBlock_apply {ι A : Type*} [Fintype ι] (n : ℕ) (t : FreeMonoid ι → A)
-    (w : wordsLt ι n) : restrictBlock n t w = t w.1 := rfl
+    (w : wordsLt ι n) : restrictBlock n t w = t w.val := rfl
 
 /-- The set of admissible height-`n` blocks appearing at the root of configurations in a
 tree-shift `X`. -/
@@ -573,23 +578,23 @@ theorem mem_blocksOfHeight_iff {ι A : Type*} [Fintype ι] [TopologicalSpace A]
 block equals `b`. -/
 def blockCylinder {ι A : Type*} [Fintype ι] [TopologicalSpace A]
     (X : MulSubshift A (FreeMonoid ι)) {n : ℕ} (b : wordsLt ι n → A) : Set X :=
-  {t : X | restrictBlock n t.1 = b}
+  {t : X | restrictBlock n t.val = b}
 
 /-- Definitional expansion of `blockCylinder`. -/
 theorem blockCylinder_def {ι A : Type*} [Fintype ι] [TopologicalSpace A]
     (X : MulSubshift A (FreeMonoid ι)) {n : ℕ} (b : wordsLt ι n → A) :
-    blockCylinder X b = {t : X | restrictBlock n t.1 = b} := rfl
+    blockCylinder X b = {t : X | restrictBlock n t.val = b} := rfl
 
 /-- Membership in `blockCylinder X b` holds iff `restrictBlock n t.1 = b`. -/
 @[simp, grind =]
 theorem mem_blockCylinder_iff {ι A : Type*} [Fintype ι] [TopologicalSpace A]
     {X : MulSubshift A (FreeMonoid ι)} {n : ℕ} {b : wordsLt ι n → A} {t : X} :
-    t ∈ blockCylinder X b ↔ restrictBlock n t.1 = b := Iff.rfl
+    t ∈ blockCylinder X b ↔ restrictBlock n t.val = b := Iff.rfl
 
 private theorem blockCylinder_eq_preimage_cylinder {ι A : Type*} [Fintype ι] [TopologicalSpace A]
     (X : MulSubshift A (FreeMonoid ι)) {n : ℕ} {b : wordsLt ι n → A} {t : X}
-    (ht : restrictBlock n t.1 = b) :
-    blockCylinder X b = Subtype.val ⁻¹' cylinder (wordsLt ι n) t.1 := by
+    (ht : restrictBlock n t.val = b) :
+    blockCylinder X b = Subtype.val ⁻¹' cylinder (wordsLt ι n) t.val := by
   ext s
   simp only [mem_blockCylinder_iff, mem_preimage, mem_cylinder, ← ht]
   constructor
@@ -597,7 +602,7 @@ private theorem blockCylinder_eq_preimage_cylinder {ι A : Type*} [Fintype ι] [
     exact congrFun h ⟨w, hw⟩
   · intro h
     funext w
-    exact h w.1 w.2
+    exact h w.val w.property
 
 /-- Every block cylinder in a tree-shift over a discrete alphabet is open. -/
 theorem isOpen_blockCylinder {ι A : Type*} [Fintype ι] [TopologicalSpace A] [DiscreteTopology A]
@@ -607,7 +612,7 @@ theorem isOpen_blockCylinder {ι A : Type*} [Fintype ι] [TopologicalSpace A] [D
   · rw [hemp]
     exact isOpen_empty
   · rw [blockCylinder_eq_preimage_cylinder X ht]
-    exact (isOpen_cylinder (wordsLt ι n) t.1).preimage continuous_subtype_val
+    exact (isOpen_cylinder (wordsLt ι n) t.val).preimage continuous_subtypeVal
 
 /-- Every block cylinder in a tree-shift over a `T1Space` alphabet is closed. -/
 theorem isClosed_blockCylinder {ι A : Type*} [Fintype ι] [TopologicalSpace A] [T1Space A]
@@ -617,7 +622,7 @@ theorem isClosed_blockCylinder {ι A : Type*} [Fintype ι] [TopologicalSpace A] 
   · rw [hemp]
     exact isClosed_empty
   · rw [blockCylinder_eq_preimage_cylinder X ht]
-    exact (isClosed_cylinder (wordsLt ι n) t.1).preimage continuous_subtype_val
+    exact (isClosed_cylinder (wordsLt ι n) t.val).preimage continuous_subtypeVal
 
 /-- Every block cylinder in a tree-shift over a discrete alphabet is clopen. -/
 theorem isClopen_blockCylinder {ι A : Type*} [Fintype ι] [TopologicalSpace A]
@@ -641,10 +646,10 @@ theorem isTopologicalBasis_blockCylinder {ι A : Type*} [Fintype ι] [Topologica
     obtain ⟨W, hdisj⟩ := exists_cylinder_disjoint_of_isClosed_of_notMem hV.isClosed_compl
       (by simpa using ht)
     obtain ⟨n, hn, hWn⟩ := exists_wordsLt_supset W
-    refine ⟨blockCylinder X (restrictBlock n t.1),
-      ⟨n, hn, restrictBlock n t.1, ⟨t.1, t.2, rfl⟩, rfl⟩, rfl, fun s hs ↦ ?_⟩
+    refine ⟨blockCylinder X (restrictBlock n t.val),
+      ⟨n, hn, restrictBlock n t.val, ⟨t.val, t.property, rfl⟩, rfl⟩, rfl, fun s hs ↦ ?_⟩
     rw [blockCylinder_eq_preimage_cylinder X rfl] at hs
-    have hsW : s.1 ∈ cylinder W t.1 := fun w hw ↦ hs w (hWn hw)
+    have hsW : s.val ∈ cylinder W t.val := fun w hw ↦ hs w (hWn hw)
     by_contra hsV
     exact hdisj.le_bot ⟨hsW, hsV⟩
 
@@ -652,7 +657,7 @@ theorem isTopologicalBasis_blockCylinder {ι A : Type*} [Fintype ι] [Topologica
 of height `n > N` around `t` contained in `U`. -/
 theorem isOpen_iff_forall_exists_blockCylinder_gt {ι A : Type*} [Fintype ι] [TopologicalSpace A]
     [DiscreteTopology A] (X : MulSubshift A (FreeMonoid ι)) (N : ℕ) (U : Set X) :
-    IsOpen U ↔ ∀ t ∈ U, ∃ n > N, blockCylinder X (restrictBlock n t.1) ⊆ U := by
+    IsOpen U ↔ ∀ t ∈ U, ∃ n > N, blockCylinder X (restrictBlock n t.val) ⊆ U := by
   constructor
   · intro hU t ht
     rw [isOpen_induced_iff] at hU
@@ -663,7 +668,7 @@ theorem isOpen_iff_forall_exists_blockCylinder_gt {ι A : Type*} [Fintype ι] [T
     let n : ℕ := max m (N + 1)
     refine ⟨n, by omega, fun s hs ↦ ?_⟩
     rw [blockCylinder_eq_preimage_cylinder X rfl] at hs
-    have hsW : s.1 ∈ cylinder W t.1 := fun w hw ↦
+    have hsW : s.val ∈ cylinder W t.val := fun w hw ↦
       hs w (wordsLt_mono (le_max_left m (N + 1)) (hWm hw))
     by_contra hsV
     exact hdisj.le_bot ⟨hsW, hsV⟩
@@ -671,7 +676,7 @@ theorem isOpen_iff_forall_exists_blockCylinder_gt {ι A : Type*} [Fintype ι] [T
     rw [isOpen_iff_forall_mem_open]
     intro t ht
     obtain ⟨n, _, hnU⟩ := h t ht
-    exact ⟨blockCylinder X (restrictBlock n t.1), hnU, isOpen_blockCylinder X _, rfl⟩
+    exact ⟨blockCylinder X (restrictBlock n t.val), hnU, isOpen_blockCylinder X _, rfl⟩
 
 section BlockCylinderBalls
 
@@ -682,11 +687,11 @@ attribute [local instance] treeMetricSpace
 /-- Under `treeMetricSpace ι A`, if `t : X` has root height-`n` block `b`, then `blockCylinder X b`
 coincides with the open metric ball of radius `2 ^ (-(n : ℤ))` around `t` in `X`. -/
 theorem blockCylinder_eq_ball (X : MulSubshift A (FreeMonoid ι)) {n : ℕ}
-    {b : wordsLt ι n → A} {t : X} (ht : restrictBlock n t.1 = b) :
+    {b : wordsLt ι n → A} {t : X} (ht : restrictBlock n t.val = b) :
     blockCylinder X b = Metric.ball t ((2 : ℝ) ^ (-(n : ℤ))) := by
   ext s
   rw [blockCylinder_eq_preimage_cylinder X ht, mem_preimage,
-    ← treeMetricSpace_ball_two_zpow_neg t.1 n]
+    ← treeMetricSpace_ball_two_zpow_neg t.val n]
   rfl
 
 end BlockCylinderBalls
@@ -852,9 +857,9 @@ theorem MulSubshift.isOfFiniteType_freeMonoid_iff_exists_blocksOfHeight
       rcases hp_lang with ⟨s, hsX, hsp⟩
       refine ⟨s, hsX, ?_⟩
       funext u
-      have hcfg := congrArg (fun r : Pattern A (FreeMonoid ι) ↦ r.config u.1) hsp
-      rw [Pattern.fromConfig_config_of_mem s (wordsLt ι n) u.2,
-        Pattern.fromConfig_config_of_mem (mulShift w t) (wordsLt ι n) u.2] at hcfg
+      have hcfg := congrArg (fun r : Pattern A (FreeMonoid ι) ↦ r.config u.val) hsp
+      rw [Pattern.fromConfig_config_of_mem s (wordsLt ι n) u.property,
+        Pattern.fromConfig_config_of_mem (mulShift w t) (wordsLt ι n) u.property] at hcfg
       exact hcfg
 
 end FiniteTypeCharacterizations
@@ -1057,8 +1062,8 @@ theorem not_sunnySideUpTreeShift_isOfFiniteType : ¬ sunnySideUpTreeShift.IsOfFi
       refine ⟨fun u ↦ decide (u.toList = (1 : FreeMonoid Bool).toList),
         single_true_mem_sunnySideUpTreeShift 1, ?_⟩
       funext u
-      have hu_ne : u.1.toList ≠ w₀.toList := fun h ↦ by
-        have hlt : u.1.toList.length < n := mem_wordsLt.mp u.2
+      have hu_ne : u.val.toList ≠ w₀.toList := fun h ↦ by
+        have hlt : u.val.toList.length < n := mem_wordsLt.mp u.property
         rw [h, hw₀_len] at hlt
         exact lt_irrefl _ hlt
       simp [t, hu_ne]
@@ -1075,17 +1080,17 @@ theorem not_sunnySideUpTreeShift_isOfFiniteType : ¬ sunnySideUpTreeShift.IsOfFi
         refine ⟨fun u ↦ decide (u.toList = u₀.toList),
           single_true_mem_sunnySideUpTreeShift u₀, ?_⟩
         funext u
-        simp only [restrictBlock_apply, mulShift_apply, t, hwu_ne_one u.1, false_or]
+        simp only [restrictBlock_apply, mulShift_apply, t, hwu_ne_one u.val, false_or]
         congr 1
         refine propext ⟨fun h ↦ ?_, fun h ↦ ?_⟩
         · exact congrArg FreeMonoid.toList ((congrArg (w * ·) (FreeMonoid.ext h)).trans hu₀)
-        · have heq : w * u.1 = w * u₀ := (FreeMonoid.ext h).trans hu₀.symm
+        · have heq : w * u.val = w * u₀ := (FreeMonoid.ext h).trans hu₀.symm
           exact congrArg FreeMonoid.toList (mul_left_cancel heq)
       · refine ⟨fun _ ↦ false, const_false_mem_sunnySideUpTreeShift, ?_⟩
         funext u
-        have hne : (w * u.1).toList ≠ w₀.toList := fun h ↦ hex ⟨u.1, FreeMonoid.ext h⟩
+        have hne : (w * u.val).toList ≠ w₀.toList := fun h ↦ hex ⟨u.val, FreeMonoid.ext h⟩
         simp only [restrictBlock_apply, mulShift_apply, t]
-        exact (decide_eq_false (not_or.mpr ⟨hwu_ne_one u.1, hne⟩)).symm
+        exact (decide_eq_false (not_or.mpr ⟨hwu_ne_one u.val, hne⟩)).symm
   exact ht_notMem ((hchar t).mpr ht_blocks)
 
 /-- Negative witness: there exists a nonempty proper tree-shift on `FreeMonoid Bool → Bool` that

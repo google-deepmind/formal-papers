@@ -46,6 +46,11 @@ normed and Banach spaces:
   `ODE.exists_pos_forall_lt_norm_nonautFlow_sub_lt_cos`, `ODE.periodTimeAverage_one_add_cos`,
   `ODE.nonautFlow_one_add_cos_eq`, `ODE.abs_nonautFlow_one_add_cos_one_ge`,
   `ODE.not_exists_pos_forall_lt_abs_one_add_cos_lt`.
+
+## References
+
+* Ivan Polekhin, *The Spherical Kapitza-Whitney Pendulum*, arXiv:2105.11980 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -62,6 +62,11 @@ over `ℝ`, instantiating `PaperLib.Optimization.Conic.Duality` on `Matrix.SymmF
 - `Optimization.SymmSDP.slaterWitnessSDP`, `Optimization.SymmSDP.slaterWitnessPrimalOpt`,
   `Optimization.SymmSDP.slaterWitnessSDP_strong_duality`, `Optimization.SymmSDP.boundaryWitnessSDP`,
   `Optimization.SymmSDP.boundaryWitnessSDP_slater_sharpness`.
+
+## References
+
+* Meiling Wang, Yong Xia, *The Projected Hessian Quantification Theorem: Exact Duality For
+  Constrained Eigenvalues*, arXiv:2609.18538 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

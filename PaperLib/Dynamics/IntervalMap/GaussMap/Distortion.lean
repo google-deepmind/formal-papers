@@ -61,6 +61,11 @@ Develops the differential, distortion, and topological nesting theory of the cla
   `disjoint_closedCylinder_of_exists_le_ne_of_add_two_le`, `ordConnected_cylinder`,
   `isBounded_cylinder`, `card_filter_inter_ball_le_four`,
   `card_filter_cylinder_inter_ball_le_four`.
+
+## References
+
+* Hiroki Takahasi, *Hausdorff dimension of sets with restricted, slowly growing partial
+  quotients*, arXiv:2111.02694 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

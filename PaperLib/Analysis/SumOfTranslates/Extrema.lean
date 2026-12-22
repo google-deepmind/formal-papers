@@ -41,6 +41,11 @@ $n$-field functions:
   `SumOfTranslates.exists_torusMaximin_equioscillating_of_strictConcave`.
 * `SumOfTranslates.exists_torusMinimax_equioscillating`,
   `SumOfTranslates.exists_torusMaximin_equioscillating`.
+
+## References
+
+* Béla Nagy, Szilárd Gy. Révész, *On the weighted trigonometric Bojanov-Chebyshev extremal
+  problem*, arXiv:2309.06083 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section

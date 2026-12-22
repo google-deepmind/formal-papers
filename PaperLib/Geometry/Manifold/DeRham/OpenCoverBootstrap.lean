@@ -38,6 +38,11 @@ properties of smooth manifolds (including manifolds with boundary or corners).
   `Manifold.DeRham.manifold_bootstrap_of_euclideanSpace`,
   `Manifold.DeRham.manifold_bootstrap_of_normedSpace`:
   bootstrap from relatively convex model open subsets and Euclidean space.
+
+## References
+
+* Alice Petrov, *The Essence of de Rham Cohomology*, arXiv:2411.06296 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -66,17 +71,17 @@ def opensImage (Φ : M ≃ₘ^n⟮I, J⟯ N) (U : Opens M) : Opens N :=
 
 /-- Restriction of `Φ : M ≃ₘ^n⟮I, J⟯ N` to `U : Opens M`, mapping onto `Φ.opensImage U`. -/
 def restrictToOpensImage (Φ : M ≃ₘ^n⟮I, J⟯ N) (U : Opens M) : U ≃ₘ^n⟮I, J⟯ Φ.opensImage U where
-  toFun x := ⟨Φ x.1, (Φ.mem_opensImage U (Φ x.1)).mpr (by simp)⟩
-  invFun y := ⟨Φ.symm y.1, (Φ.mem_opensImage U y.1).mp y.2⟩
-  left_inv x := Subtype.ext (Φ.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (Φ.apply_symm_apply y.1)
+  toFun x := ⟨Φ x.val, (Φ.mem_opensImage U (Φ x.val)).mpr (by simp)⟩
+  invFun y := ⟨Φ.symm y.val, (Φ.mem_opensImage U y.val).mp y.property⟩
+  left_inv x := Subtype.ext (Φ.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (Φ.apply_symm_apply y.val)
   contMDiff_toFun :=
-    (TauCeti.ContMDiff.subtypeVal_comp_iff _ _).mp (Φ.contMDiff.comp contMDiff_subtype_val)
+    (TauCeti.ContMDiff.subtypeVal_comp_iff _ _).mp (Φ.contMDiff.comp contMDiff_subtypeVal)
   contMDiff_invFun :=
-    (TauCeti.ContMDiff.subtypeVal_comp_iff _ _).mp (Φ.symm.contMDiff.comp contMDiff_subtype_val)
+    (TauCeti.ContMDiff.subtypeVal_comp_iff _ _).mp (Φ.symm.contMDiff.comp contMDiff_subtypeVal)
 
 @[simp] theorem restrictToOpensImage_apply_coe (Φ : M ≃ₘ^n⟮I, J⟯ N) (U : Opens M) (x : U) :
-    (Φ.restrictToOpensImage U x : N) = Φ x.1 := by rw [restrictToOpensImage]; rfl
+    (Φ.restrictToOpensImage U x : N) = Φ x.val := by rw [restrictToOpensImage]; rfl
 end Opens
 end Diffeomorph
 
@@ -105,48 +110,50 @@ theorem sigmaCompactSpace_opens {E H M : Type*} [NormedAddCommGroup E] [NormedSp
 
 /-- Pullback of an open subset `U : Opens M` to an open subset `V : Opens M`. -/
 def opensComapSubtype {M : Type*} [TopologicalSpace M] (V U : Opens M) : Opens V :=
-  ⟨Subtype.val ⁻¹' (U : Set M), U.isOpen.preimage continuous_subtype_val⟩
+  ⟨Subtype.val ⁻¹' (U : Set M), U.isOpen.preimage continuous_subtypeVal⟩
 
 @[simp] theorem mem_opensComapSubtype {M : Type*} [TopologicalSpace M] (V U : Opens M) (x : V) :
     x ∈ opensComapSubtype V U ↔ (x : M) ∈ U := Iff.rfl
 
 /-- Image of an open subset `U : Opens V` inside `Opens M`, along the open inclusion `V → M`. -/
 def opensMapSubtype {M : Type*} [TopologicalSpace M] (V : Opens M) (U : Opens V) : Opens M :=
-  ⟨Subtype.val '' (U : Set V), V.isOpen.isOpenMap_subtype_val _ U.isOpen⟩
+  ⟨Subtype.val '' (U : Set V), V.isOpen.isOpenMap_subtypeVal _ U.isOpen⟩
 
 @[simp] theorem mem_opensMapSubtype {M : Type*} [TopologicalSpace M] {V : Opens M} {U : Opens V}
     {x : M} : x ∈ opensMapSubtype V U ↔ ∃ hx : x ∈ V, (⟨x, hx⟩ : V) ∈ U := by
   change x ∈ Subtype.val '' (U : Set V) ↔ _
-  exact ⟨fun ⟨y, hy, hyx⟩ ↦ ⟨hyx ▸ y.2, hyx ▸ hy⟩, fun ⟨hx, hU⟩ ↦ ⟨⟨x, hx⟩, hU, rfl⟩⟩
+  exact ⟨fun ⟨y, hy, hyx⟩ ↦ ⟨hyx ▸ y.property, hyx ▸ hy⟩, fun ⟨hx, hU⟩ ↦ ⟨⟨x, hx⟩, hU, rfl⟩⟩
 section SubtypeDiffeos
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
   [NormedSpace 𝕜 E] {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} {n : ℕ∞ω}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 /-- When `U ≤ V` in `Opens M`, `U` is canonically diffeomorphic to `opensComapSubtype V U`. -/
 def opensSubtypeEquiv {U V : Opens M} (hUV : U ≤ V) : U ≃ₘ^n⟮I, I⟯ opensComapSubtype V U where
-  toFun x := ⟨⟨x.1, hUV x.2⟩, x.2⟩; invFun y := ⟨y.1.1, y.2⟩; left_inv _ := rfl; right_inv _ := rfl
+  toFun x := ⟨⟨x.val, hUV x.property⟩, x.property⟩; invFun y :=
+      ⟨y.val.val, y.property⟩; left_inv _ := rfl; right_inv _ := rfl
   contMDiff_toFun := (TauCeti.ContMDiff.subtypeVal_comp_iff (I := I) (opensComapSubtype V U) _).mp
-    ((TauCeti.ContMDiff.subtypeVal_comp_iff (I := I) V _).mp contMDiff_subtype_val)
+    ((TauCeti.ContMDiff.subtypeVal_comp_iff (I := I) V _).mp contMDiff_subtypeVal)
   contMDiff_invFun := (TauCeti.ContMDiff.subtypeVal_comp_iff (I := I) U _).mp
-    ((contMDiff_subtype_val : ContMDiff I I n (Subtype.val : V → M)).comp contMDiff_subtype_val)
+    ((contMDiff_subtypeVal : ContMDiff I I n (Subtype.val : V → M)).comp contMDiff_subtypeVal)
 
 @[simp] theorem opensSubtypeEquiv_symm_apply_coe {U V : Opens M} (hUV : U ≤ V)
     (y : opensComapSubtype V U) :
-    (((opensSubtypeEquiv (I := I) (n := n) hUV).symm y : U) : M) = y.1.1 := by
+    (((opensSubtypeEquiv (I := I) (n := n) hUV).symm y : U) : M) = y.val.val := by
   rw [opensSubtypeEquiv]; rfl
 
 /-- Canonical diffeomorphism between `U : Opens V` and `opensMapSubtype V U`. -/
 def opensMapSubtypeDiffeomorph (V : Opens M) (U : Opens V) : U ≃ₘ^n⟮I, I⟯ opensMapSubtype V U where
-  toFun x := ⟨x.1.1, mem_opensMapSubtype.mpr ⟨x.1.2, x.2⟩⟩
-  invFun y := ⟨⟨y.1, (mem_opensMapSubtype.mp y.2).1⟩, (mem_opensMapSubtype.mp y.2).2⟩
+  toFun x := ⟨x.val.val, mem_opensMapSubtype.mpr ⟨x.val.property, x.property⟩⟩
+  invFun y := ⟨⟨y.val, (mem_opensMapSubtype.mp y.property).1⟩,
+      (mem_opensMapSubtype.mp y.property).2⟩
   left_inv _ := rfl; right_inv _ := rfl
   contMDiff_toFun := (TauCeti.ContMDiff.subtypeVal_comp_iff (I := I) (opensMapSubtype V U) _).mp
-    ((contMDiff_subtype_val : ContMDiff I I n (Subtype.val : V → M)).comp contMDiff_subtype_val)
+    ((contMDiff_subtypeVal : ContMDiff I I n (Subtype.val : V → M)).comp contMDiff_subtypeVal)
   contMDiff_invFun := (TauCeti.ContMDiff.subtypeVal_comp_iff (I := I) U _).mp
-    ((TauCeti.ContMDiff.subtypeVal_comp_iff (I := I) V _).mp contMDiff_subtype_val)
+    ((TauCeti.ContMDiff.subtypeVal_comp_iff (I := I) V _).mp contMDiff_subtypeVal)
 end SubtypeDiffeos
 private theorem opensMapSubtype_le {M : Type*} [TopologicalSpace M] (V : Opens M) (U : Opens V) :
-    opensMapSubtype V U ≤ V := fun _ ⟨y, _, hy⟩ ↦ hy ▸ y.2
+    opensMapSubtype V U ≤ V := fun _ ⟨y, _, hy⟩ ↦ hy ▸ y.property
 
 private theorem opensMapSubtype_top {M : Type*} [TopologicalSpace M] (V : Opens M) :
     opensMapSubtype V ⊤ = V := by
@@ -315,7 +322,8 @@ theorem opens_induction_of_basis {E H M : Type*} [NormedAddCommGroup E] [NormedS
   let B' : Set (Opens W) := {U : Opens W | opensMapSubtype W U ∈ B}
   have hB' : Opens.IsBasis B' := by
     rw [Opens.isBasis_iff_nbhd]; intro U x hx
-    obtain ⟨V, hVB, hxV, hVU⟩ := Opens.isBasis_iff_nbhd.mp hB (mem_opensMapSubtype.mpr ⟨x.2, hx⟩)
+    obtain ⟨V, hVB, hxV, hVU⟩ :=
+        Opens.isBasis_iff_nbhd.mp hB (mem_opensMapSubtype.mpr ⟨x.property, hx⟩)
     refine ⟨opensComapSubtype W V, ?_, hxV, fun y hy ↦ (mem_opensMapSubtype.mp (hVU hy)).2⟩
     have heq : opensMapSubtype W (opensComapSubtype W V) = V := by
       ext z; exact mem_opensMapSubtype.trans
@@ -417,15 +425,16 @@ private def chartOpensDiffeomorph {E H M : Type*} [NormedAddCommGroup E] [Normed
       (chartAt H x).open_source.inter W.isOpen⟩ : Opens M) ≃ₘ⟮I, I⟯
     (⟨(chartAt H x).target ∩ (chartAt H x).symm ⁻¹' (W : Set M),
       (chartAt H x).isOpen_inter_preimage_symm W.isOpen⟩ : Opens H) where
-  toFun u := ⟨chartAt H x u.1, ⟨(chartAt H x).map_source u.2.1,
-    by simpa [(chartAt H x).left_inv u.2.1] using u.2.2⟩⟩
-  invFun v := ⟨(chartAt H x).symm v.1, ⟨(chartAt H x).map_target v.2.1, v.2.2⟩⟩
-  left_inv u := Subtype.ext ((chartAt H x).left_inv u.2.1)
-  right_inv v := Subtype.ext ((chartAt H x).right_inv v.2.1)
+  toFun u := ⟨chartAt H x u.val, ⟨(chartAt H x).map_source u.property.1,
+    by simpa [(chartAt H x).left_inv u.property.1] using u.property.2⟩⟩
+  invFun v := ⟨(chartAt H x).symm v.val, ⟨(chartAt H x).map_target v.property.1, v.property.2⟩⟩
+  left_inv u := Subtype.ext ((chartAt H x).left_inv u.property.1)
+  right_inv v := Subtype.ext ((chartAt H x).right_inv v.property.1)
   contMDiff_toFun := (ContMDiff.subtypeVal_comp_iff _ _).mp <|
-    (contMDiffOn_chart (I := I) (x := x)).comp_contMDiff contMDiff_subtype_val fun u ↦ u.2.1
+    (contMDiffOn_chart (I := I) (x := x)).comp_contMDiff contMDiff_subtypeVal fun u ↦ u.property.1
   contMDiff_invFun := (ContMDiff.subtypeVal_comp_iff _ _).mp <|
-    (contMDiffOn_chart_symm (I := I) (x := x)).comp_contMDiff contMDiff_subtype_val fun v ↦ v.2.1
+    (contMDiffOn_chart_symm (I := I) (x :=
+        x)).comp_contMDiff contMDiff_subtypeVal fun v ↦ v.property.1
 
 /-- **Universe-independent convex-model bootstrap on open subsets.** To establish `P_M W` for every
 open subset `W` of a Hausdorff σ-compact finite-dimensional `C^∞` manifold `M` modelled on `I`, it
@@ -583,7 +592,7 @@ theorem manifold_bootstrap_of_euclideanSpace {E H M : Type} [NormedAddCommGroup 
     let _ := sigmaCompactSpace_opens I' U'; let _ := sigmaCompactSpace_opens I' V'
     let _ := sigmaCompactSpace_opens I' (U' ⊓ V')
     have htop : U' ⊔ V' = ⊤ := by
-      ext x; change ((x : N) ∈ U ∨ (x : N) ∈ V) ↔ True; simpa using Opens.mem_sup.mp x.2
+      ext x; change ((x : N) ∈ U ∨ (x : N) ∈ V) ↔ True; simpa using Opens.mem_sup.mp x.property
     exact hmv I' ↥W U' V' htop
       (hdiffeo I' I' ↥U' ↥U ⟨(opensSubtypeEquiv (le_sup_left : U ≤ W)).symm⟩ hU)
       (hdiffeo I' I' ↥V' ↥V ⟨(opensSubtypeEquiv (le_sup_right : V ≤ W)).symm⟩ hV)
@@ -600,7 +609,7 @@ theorem manifold_bootstrap_of_euclideanSpace {E H M : Type} [NormedAddCommGroup 
     let _ := sigmaCompactSpace_opens I' W
     have htop : ⨆ m, U' m = ⊤ := by
       ext x; exact ⟨fun _ ↦ trivial, fun _ ↦
-        let ⟨m, hm⟩ := Opens.mem_iSup.mp x.2; Opens.mem_iSup.mpr ⟨m, hm⟩⟩
+        let ⟨m, hm⟩ := Opens.mem_iSup.mp x.property; Opens.mem_iSup.mpr ⟨m, hm⟩⟩
     exact hdisjoint I' ↥W U' (pairwise_disjoint_opensComapSubtype W hUd) htop fun m ↦
       let _ := sigmaCompactSpace_opens I' (U m); let _ := sigmaCompactSpace_opens I' (U' m)
       hdiffeo I' I' ↥(U' m) ↥(U m) ⟨(opensSubtypeEquiv (le_iSup U m)).symm⟩ (hU m)
@@ -610,10 +619,10 @@ theorem manifold_bootstrap_of_euclideanSpace {E H M : Type} [NormedAddCommGroup 
   have htop := opens_bootstrap_of_euclideanSpace I
     (fun W ↦ let _ := sigmaCompactSpace_opens I₀ W; Q I₀ ↥W)
     (fun W ↦ let _ := sigmaCompactSpace_opens I W; Q I ↥W)
-    (let _ := sigmaCompactSpace_opens I₀ (⊥ : Opens E₀); hempty I₀ _ ⟨fun x ↦ x.2⟩) htop₀
+    (let _ := sigmaCompactSpace_opens I₀ (⊥ : Opens E₀); hempty I₀ _ ⟨fun x ↦ x.property⟩) htop₀
     (fun U V hUV hV ↦ let _ := sigmaCompactSpace_opens I₀ U; let _ := sigmaCompactSpace_opens I₀ V
       hdiffeo I₀ I₀ ↥U ↥V hUV hV) (hcl_sup I₀ E₀) (hcl_iSup I₀ E₀)
-    (let _ := sigmaCompactSpace_opens I (⊥ : Opens M); hempty I _ ⟨fun x ↦ x.2⟩)
+    (let _ := sigmaCompactSpace_opens I (⊥ : Opens M); hempty I _ ⟨fun x ↦ x.property⟩)
     (fun U W hUW hW ↦ let _ := sigmaCompactSpace_opens I U; let _ := sigmaCompactSpace_opens I₀ W
       hdiffeo I I₀ ↥U ↥W hUW hW) (hcl_sup I M) (hcl_iSup I M) ⊤
   let _ := sigmaCompactSpace_opens I (⊤ : Opens M)
@@ -673,7 +682,7 @@ theorem manifold_bootstrap_of_normedSpace {E H M : Type u} [NormedAddCommGroup E
     let _ := sigmaCompactSpace_opens I' U'; let _ := sigmaCompactSpace_opens I' V'
     let _ := sigmaCompactSpace_opens I' (U' ⊓ V')
     have htop : U' ⊔ V' = ⊤ := by
-      ext x; change ((x : N) ∈ U ∨ (x : N) ∈ V) ↔ True; simpa using Opens.mem_sup.mp x.2
+      ext x; change ((x : N) ∈ U ∨ (x : N) ∈ V) ↔ True; simpa using Opens.mem_sup.mp x.property
     exact hmv I' ↥W U' V' htop
       (hdiffeo I' I' ↥U' ↥U ⟨(opensSubtypeEquiv (le_sup_left : U ≤ W)).symm⟩ hU)
       (hdiffeo I' I' ↥V' ↥V ⟨(opensSubtypeEquiv (le_sup_right : V ≤ W)).symm⟩ hV)
@@ -689,7 +698,7 @@ theorem manifold_bootstrap_of_normedSpace {E H M : Type u} [NormedAddCommGroup E
     let _ := sigmaCompactSpace_opens I' W
     have htop : ⨆ m, U' m = ⊤ := by
       ext x; exact ⟨fun _ ↦ trivial, fun _ ↦
-        let ⟨m, hm⟩ := Opens.mem_iSup.mp x.2; Opens.mem_iSup.mpr ⟨m, hm⟩⟩
+        let ⟨m, hm⟩ := Opens.mem_iSup.mp x.property; Opens.mem_iSup.mpr ⟨m, hm⟩⟩
     exact hdisjoint I' ↥W U' (pairwise_disjoint_opensComapSubtype W hUd) htop fun m ↦
       let _ := sigmaCompactSpace_opens I' (U m); let _ := sigmaCompactSpace_opens I' (U' m)
       hdiffeo I' I' ↥(U' m) ↥(U m) ⟨(opensSubtypeEquiv (le_iSup U m)).symm⟩ (hU m)
@@ -703,7 +712,7 @@ theorem manifold_bootstrap_of_normedSpace {E H M : Type u} [NormedAddCommGroup E
   have htop := opens_bootstrap_of_euclideanSpace I P₀
     (fun W ↦ let _ := sigmaCompactSpace_opens I W; Q I ↥W)
     (by let _ := sigmaCompactSpace_opens 𝓘(ℝ, E) (ΦE.opensImage ⊥)
-        exact hempty 𝓘(ℝ, E) _ ⟨fun x ↦ ((ΦE.mem_opensImage ⊥ x).mp x.2)⟩) htop₀ hdiffeo₀
+        exact hempty 𝓘(ℝ, E) _ ⟨fun x ↦ ((ΦE.mem_opensImage ⊥ x).mp x.property)⟩) htop₀ hdiffeo₀
     (fun U V hU hV hUV ↦ by
       change P₀ (U ⊔ V); dsimp only [P₀] at hU hV hUV ⊢; rw [himg_sup]
       refine hcl_sup 𝓘(ℝ, E) E _ _ hU hV ?_; rwa [← himg_inf])
@@ -715,7 +724,7 @@ theorem manifold_bootstrap_of_normedSpace {E H M : Type u} [NormedAddCommGroup E
       rw [show ΦE.opensImage (⨆ m, U m) = ⨆ m, ΦE.opensImage (U m) from
         SetLike.ext fun _ ↦ by simp only [Diffeomorph.mem_opensImage, Opens.mem_iSup]]
       exact hcl_iSup 𝓘(ℝ, E) E _ hUd' hU)
-    (let _ := sigmaCompactSpace_opens I (⊥ : Opens M); hempty I _ ⟨fun x ↦ x.2⟩)
+    (let _ := sigmaCompactSpace_opens I (⊥ : Opens M); hempty I _ ⟨fun x ↦ x.property⟩)
     (fun U W ⟨Ψ⟩ hW ↦ let _ := sigmaCompactSpace_opens I U
       let _ := sigmaCompactSpace_opens 𝓘(ℝ, E) (ΦE.opensImage W)
       hdiffeo I 𝓘(ℝ, E) ↥U ↥(ΦE.opensImage W)

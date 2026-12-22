@@ -35,6 +35,12 @@ on bounded domains with null frontier.
 - `QMC.retainInSet`, `QMC.tendsto_retained_of_isEquidistributedOn_of_ae_subset`,
   `QMC.tendsto_retained_of_isEquidistributedOn_of_frontier_null`: domain-retention limit theorem
   for subsequences falling inside bounded null-frontier subsets.
+
+## References
+
+* Fanze Kong, Zhouyuan Qin, Shuangquan Xie, *Energetic Variational Deep Learning for Solving
+  High-Dimensional Stationary Fokker-Planck Equations*, arXiv:2610.03325 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

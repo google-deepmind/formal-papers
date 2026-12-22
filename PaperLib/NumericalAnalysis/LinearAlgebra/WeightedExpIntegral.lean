@@ -5,7 +5,8 @@ public import PaperLib.NumericalAnalysis.LinearAlgebra.WeightedExpConvolution
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
 import TauCeti.Probability.Distributions.Exponential.Basic
 
 /-!
@@ -40,6 +41,12 @@ independent unit-rate exponential random variables:
   `ProbabilityTheory.measureReal_two_exp_eq_of_lt`,
   `ProbabilityTheory.measureReal_sum_weighted_exp_comp_equiv`,
   `ProbabilityTheory.measureReal_sum_list_eq_conv_two`.
+
+## References
+
+* Noah Amsel, Pratyush Avi, Tyler Chen, Feyza Duman Keles, Chinmay Hegde, et al., *Query
+  Efficient Structured Matrix Learning*, arXiv:2507.19290 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

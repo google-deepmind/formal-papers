@@ -7,12 +7,11 @@ import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.Support
+public import TauCeti.Analysis.Distribution.TemperedDistribution.Support
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.ChangeOfVariables
-import TauCeti.Analysis.InnerProductSpace.Adjoint
-import TauCeti.MeasureTheory.Function.Lp.Dilation
 
 /-!
 # Localization, Support, Fourier-Multiplier Reproduction, and `L¹` Kernel Invariance
@@ -25,19 +24,16 @@ Fourier transforms of Schwartz functions.
 
 ## Main declarations
 
-* `TemperedDistribution.isVanishingOn_iff_toDistributionLM`: vanishing of a tempered distribution
+* `TemperedDistribution.isVanishingOn_iff_toDistribution`: vanishing of a tempered distribution
   `u : 𝓢'(E, F)` on a set `U` is equivalent to vanishing of its classical restriction
-  `toDistributionLM u` on `U`.
-* `TemperedDistribution.dsupport_eq_dsupport_toDistributionLM`: the tempered distributional support
-  of `u` coincides with the classical distributional support of `toDistributionLM u`.
-* `TemperedDistribution.isVanishingOn_compl_dsupport`,
-  `TemperedDistribution.isVanishingOn_iff_disjoint_dsupport`,
-  `TemperedDistribution.isVanishingOn_of_dsupport_subset`: localization of tempered distributions to
-  the complement of their distributional support.
+  `toDistribution (⊤ : Opens E) u` on `U`.
+* `TemperedDistribution.dsupport_eq_dsupport_toDistribution`: the tempered distributional support
+  of `u` coincides with the classical distributional support of `toDistribution (⊤ : Opens E) u`.
+* `TemperedDistribution.isVanishingOn_of_dsupport_subset`: localization of tempered distributions to
+  subsets of the complement of their distributional support.
 * `TemperedDistribution.apply_eq_zero_of_disjoint_dsupport`,
-  `TemperedDistribution.apply_eq_apply_of_eventuallyEq`,
-  `TemperedDistribution.dsupport_eq_empty_iff`: germ dependence and empty-support characterization
-  for tempered distributions.
+  `TemperedDistribution.apply_eq_apply_of_eventuallyEq`: germ dependence for tempered
+  distributions.
 * `TemperedDistribution.fourierMultiplierCLM_eq_self_of_dsupport_fourier_subset`,
   `TemperedDistribution.fourierMultiplierCLM_eq_self_of_eqOn_open`: a Fourier multiplier with
   Schwartz symbol equal to `1` near a set containing `dsupport (𝓕 u)` fixes `u`.
@@ -71,14 +67,18 @@ section Split
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- Every compactly supported complex Schwartz function decomposes as `toSchwartzCLM (Re ψ) +
-I • toSchwartzCLM (Im ψ)` with real and imaginary test parts supported in `tsupport ψ`. -/
-private theorem eq_toSchwartzCLM_re_add_I_smul_im {ψ : 𝓢(E, ℂ)}
+/-- Every compactly supported complex Schwartz function decomposes as
+`toSchwartzMapCLM ℝ (postcompCLM Complex.ofRealCLM φRe) +
+I • toSchwartzMapCLM ℝ (postcompCLM Complex.ofRealCLM φIm)` with real and imaginary test parts
+supported in `tsupport ψ`. -/
+private theorem eq_toSchwartzMapCLM_re_add_I_smul_im {ψ : 𝓢(E, ℂ)}
     (hψ : HasCompactSupport (ψ : E → ℂ)) :
     ∃ φRe φIm : 𝓓((⊤ : Opens E), ℝ),
       tsupport (φRe : E → ℝ) ⊆ tsupport (ψ : E → ℂ) ∧
       tsupport (φIm : E → ℝ) ⊆ tsupport (ψ : E → ℂ) ∧
-      ψ = TestFunction.toSchwartzCLM φRe + Complex.I • TestFunction.toSchwartzCLM φIm := by
+      ψ = TestFunction.toSchwartzMapCLM ℝ (TestFunction.postcompCLM Complex.ofRealCLM φRe) +
+        Complex.I •
+          TestFunction.toSchwartzMapCLM ℝ (TestFunction.postcompCLM Complex.ofRealCLM φIm) := by
   let φRe : 𝓓((⊤ : Opens E), ℝ) :=
     ⟨fun x ↦ (ψ x).re, Complex.reCLM.contDiff.comp (ψ.smooth ⊤),
       hψ.comp_left Complex.zero_re, fun _ _ ↦ trivial⟩
@@ -88,6 +88,8 @@ private theorem eq_toSchwartzCLM_re_add_I_smul_im {ψ : 𝓢(E, ℂ)}
   refine ⟨φRe, φIm, tsupport_comp_subset Complex.zero_re (ψ : E → ℂ),
     tsupport_comp_subset Complex.zero_im (ψ : E → ℂ), ?_⟩
   ext x
+  simp only [add_apply, smul_apply, TestFunction.toSchwartzMapCLM_apply,
+    TestFunction.postcompCLM_apply, Function.comp_apply, Complex.ofRealCLM_apply, smul_eq_mul]
   change ψ x = ((ψ x).re : ℂ) + Complex.I * ((ψ x).im : ℂ)
   simpa [mul_comm] using (Complex.re_add_im (ψ x)).symm
 
@@ -99,24 +101,33 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [NormedAddCommGroup F] [NormedSpace ℂ F]
 
 /-- A tempered distribution vanishes on a set `U` if and only if its restriction to classical
-compactly supported test functions `toDistributionLM u` vanishes on `U`. -/
-theorem isVanishingOn_iff_toDistributionLM (u : 𝓢'(E, F)) (U : Set E) :
-    Distribution.IsVanishingOn u U ↔ Distribution.IsVanishingOn (toDistributionLM u) U := by
+compactly supported test functions `toDistribution (⊤ : Opens E) u` vanishes on `U`. -/
+theorem isVanishingOn_iff_toDistribution (u : 𝓢'(E, F)) (U : Set E) :
+    Distribution.IsVanishingOn u U ↔
+      Distribution.IsVanishingOn (toDistribution (⊤ : Opens E) u) U := by
   constructor
   · intro hu φ hφ
-    rw [toDistributionLM_apply]
-    refine hu (TestFunction.toSchwartzCLM φ) ?_
-    have hsupp : tsupport (TestFunction.toSchwartzCLM φ : E → ℂ) ⊆ tsupport (φ : E → ℝ) :=
-      tsupport_comp_subset Complex.ofReal_zero (φ : E → ℝ)
-    exact hsupp.trans hφ
+    rw [toDistribution_apply]
+    refine hu
+      (TestFunction.toSchwartzMapCLM ℝ (TestFunction.postcompCLM Complex.ofRealCLM φ)) ?_
+    have hcoe :
+        (TestFunction.toSchwartzMapCLM ℝ
+          (TestFunction.postcompCLM Complex.ofRealCLM φ) : E → ℂ) =
+          Complex.ofRealCLM ∘ (φ : E → ℝ) := by
+      ext x
+      simp [TestFunction.coe_toSchwartzMapCLM]
+    rw [hcoe]
+    exact (tsupport_comp_subset Complex.ofReal_zero (φ : E → ℝ)).trans hφ
   · intro hu φ hφ
     let χ : ContDiffBump (0 : E) := ⟨1, 2, zero_lt_one, one_lt_two⟩
+    have hR : Tendsto (fun N : ℕ ↦ (2 : ℝ) ^ N) atTop atTop :=
+      tendsto_pow_atTop_atTop_of_one_lt one_lt_two
     have htend :
         Tendsto (fun N : ℕ ↦
           u (SchwartzMap.smulLeftCLM ℂ (fun x ↦ (χ (((2 : ℝ) ^ N)⁻¹ • x) : ℂ)) φ))
           atTop (𝓝 (u φ)) :=
       u.continuous.continuousAt.tendsto.comp
-        (SchwartzMap.tendsto_smulLeftCLM_contDiffBump_two_pow χ φ)
+        (SchwartzMap.tendsto_smulLeftCLM_contDiffBump hR χ φ)
     have hzero : ∀ N : ℕ,
         u (SchwartzMap.smulLeftCLM ℂ (fun x ↦ (χ (((2 : ℝ) ^ N)⁻¹ • x) : ℂ)) φ) = 0 := by
       intro N
@@ -137,8 +148,8 @@ theorem isVanishingOn_iff_toDistributionLM (u : 𝓢'(E, F)) (U : Set E) :
       have hψ_supp : tsupport (ψ : E → ℂ) ⊆ U := by
         rw [hψ_coe]
         exact (tsupport_smul_subset_right g (φ : E → ℂ)).trans hφ
-      obtain ⟨φRe, φIm, hRe, hIm, hsplit⟩ := eq_toSchwartzCLM_re_add_I_smul_im hψ_comp
-      rw [hsplit, map_add, map_smul, ← toDistributionLM_apply, ← toDistributionLM_apply,
+      obtain ⟨φRe, φIm, hRe, hIm, hsplit⟩ := eq_toSchwartzMapCLM_re_add_I_smul_im hψ_comp
+      rw [hsplit, map_add, map_smul, ← toDistribution_apply, ← toDistribution_apply,
         hu φRe (hRe.trans hψ_supp), hu φIm (hIm.trans hψ_supp), smul_zero, add_zero]
     have htend0 :
         Tendsto (fun N : ℕ ↦
@@ -149,38 +160,25 @@ theorem isVanishingOn_iff_toDistributionLM (u : 𝓢'(E, F)) (U : Set E) :
     exact tendsto_nhds_unique htend htend0
 
 /-- The distributional support of a tempered distribution `u` equals the distributional support of
-its classical restriction `toDistributionLM u`. -/
-theorem dsupport_eq_dsupport_toDistributionLM (u : 𝓢'(E, F)) :
-    Distribution.dsupport u = Distribution.dsupport (toDistributionLM u) := by
+its classical restriction `toDistribution (⊤ : Opens E) u`. -/
+theorem dsupport_eq_dsupport_toDistribution (u : 𝓢'(E, F)) :
+    Distribution.dsupport u = Distribution.dsupport (toDistribution (⊤ : Opens E) u) := by
   ext x
-  simp only [Distribution.mem_dsupport_iff_not_isVanishingOn, isVanishingOn_iff_toDistributionLM]
-
-/-- **Localization principle for tempered distributions.** Every tempered distribution vanishes on
-the complement of its distributional support. -/
-theorem isVanishingOn_compl_dsupport (u : 𝓢'(E, F)) :
-    Distribution.IsVanishingOn u (Distribution.dsupport u)ᶜ := by
-  rw [isVanishingOn_iff_toDistributionLM, dsupport_eq_dsupport_toDistributionLM]
-  exact Distribution.isVanishingOn_compl_dsupport (toDistributionLM u)
-
-/-- A tempered distribution vanishes on an open set `U` if and only if `U` is disjoint from its
-distributional support. -/
-theorem isVanishingOn_iff_disjoint_dsupport (u : 𝓢'(E, F)) {U : Set E} (hU : IsOpen U) :
-    Distribution.IsVanishingOn u U ↔ Disjoint U (Distribution.dsupport u) := by
-  rw [isVanishingOn_iff_toDistributionLM, dsupport_eq_dsupport_toDistributionLM]
-  exact Distribution.isVanishingOn_iff_disjoint_dsupport (toDistributionLM u) hU
+  simp only [Distribution.mem_dsupport_iff_not_isVanishingOn, isVanishingOn_iff_toDistribution]
 
 /-- If `dsupport u ⊆ K` and `U ⊆ Kᶜ`, then `u` vanishes on `U`. -/
 theorem isVanishingOn_of_dsupport_subset {u : 𝓢'(E, F)} {K U : Set E}
     (hK : Distribution.dsupport u ⊆ K) (hU : U ⊆ Kᶜ) :
     Distribution.IsVanishingOn u U :=
-  (isVanishingOn_compl_dsupport u).mono (hU.trans (compl_subset_compl.mpr hK))
+  (Distribution.TemperedDistribution.isVanishingOn_compl_dsupport u).mono
+    (hU.trans (compl_subset_compl.mpr hK))
 
 /-- A tempered distribution vanishes on every Schwartz function whose topological support is
 disjoint from `dsupport u`. -/
 theorem apply_eq_zero_of_disjoint_dsupport {u : 𝓢'(E, F)} {φ : 𝓢(E, ℂ)}
     (h : Disjoint (tsupport (φ : E → ℂ)) (Distribution.dsupport u)) :
     u φ = 0 :=
-  isVanishingOn_compl_dsupport u φ h.subset_compl_right
+  Distribution.TemperedDistribution.isVanishingOn_compl_dsupport u φ h.subset_compl_right
 
 /-- The pairing `u φ` of a tempered distribution depends only on the germ of `φ` along
 `dsupport u`. -/
@@ -193,19 +191,6 @@ theorem apply_eq_apply_of_eventuallyEq {u : 𝓢'(E, F)} {φ ψ : 𝓢(E, ℂ)}
   refine closure_minimal (fun x hx hxU ↦ hx ?_) hU.isClosed_compl
   have hx' : φ x = ψ x := hφψ hxU
   simp [hx']
-
-/-- A tempered distribution has empty distributional support if and only if it is zero. -/
-theorem dsupport_eq_empty_iff (u : 𝓢'(E, F)) :
-    Distribution.dsupport u = ∅ ↔ u = 0 := by
-  rw [dsupport_eq_dsupport_toDistributionLM, Distribution.dsupport_eq_empty_iff]
-  constructor
-  · intro h
-    apply toDistributionLM_injective
-    ext φ
-    exact congrFun h φ
-  · rintro rfl
-    ext φ
-    simp
 
 end Support
 
@@ -225,7 +210,8 @@ theorem fourierMultiplierCLM_eq_self_of_dsupport_fourier_subset {u : 𝓢'(E, F)
     fourierMultiplierCLM F σ u = u := by
   obtain ⟨U, hU, hKU, hσU⟩ := mem_nhdsSet_iff_exists.mp hσ
   refine fourierMultiplierCLM_eq_self_of_isVanishingOn
-    (isVanishingOn_compl_dsupport (𝓕 u : 𝓢'(E, F))) σ.hasTemperateGrowth ?_
+    (Distribution.TemperedDistribution.isVanishingOn_compl_dsupport (𝓕 u : 𝓢'(E, F)))
+    σ.hasTemperateGrowth ?_
   have hsupp : tsupport ((σ : E → ℂ) - 1) ⊆ Uᶜ := by
     refine closure_minimal (fun ξ hξ hξU ↦ hξ ?_) hU.isClosed_compl
     have h1 : σ ξ = 1 := hσU hξU
@@ -324,100 +310,20 @@ end MeasureTheory.Lp
 
 namespace MeasureTheory
 
-section AdjointSymm
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-
-/-- The continuous linear equivalence given by the adjoint of `A.symm`. -/
-private def adjointSymmCLE (A : E ≃L[ℝ] E) : E ≃L[ℝ] E :=
-  ContinuousLinearEquiv.equivOfInverse
-    (ContinuousLinearMap.adjoint (A.symm : E →L[ℝ] E))
-    (ContinuousLinearMap.adjoint (A : E →L[ℝ] E))
-    (fun x ↦ by
-      change (ContinuousLinearMap.adjoint (A : E →L[ℝ] E) ∘L
-        ContinuousLinearMap.adjoint (A.symm : E →L[ℝ] E)) x = x
-      rw [← ContinuousLinearMap.adjoint_comp]
-      have h : (A.symm : E →L[ℝ] E).comp (A : E →L[ℝ] E) = ContinuousLinearMap.id ℝ E := by
-        ext y; simp
-      rw [h, ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply])
-    (fun x ↦ by
-      change (ContinuousLinearMap.adjoint (A.symm : E →L[ℝ] E) ∘L
-        ContinuousLinearMap.adjoint (A : E →L[ℝ] E)) x = x
-      rw [← ContinuousLinearMap.adjoint_comp]
-      have h : (A : E →L[ℝ] E).comp (A.symm : E →L[ℝ] E) = ContinuousLinearMap.id ℝ E := by
-        ext y; simp
-      rw [h, ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply])
-
-/-- The determinant of `adjoint (A.symm)` equals `(det A)⁻¹`. -/
-private theorem det_adjointSymmCLE (A : E ≃L[ℝ] E) :
-    LinearMap.det (adjointSymmCLE A : E →ₗ[ℝ] E) = (LinearMap.det (A : E →ₗ[ℝ] E))⁻¹ := by
-  have hcoe : (adjointSymmCLE A : E →ₗ[ℝ] E) = LinearMap.adjoint (A.symm : E →ₗ[ℝ] E) := by
-    ext x
-    refine ext_inner_left ℝ fun y ↦ ?_
-    change ⟪y, ContinuousLinearMap.adjoint (A.symm : E →L[ℝ] E) x⟫ =
-      ⟪y, LinearMap.adjoint (A.symm : E →ₗ[ℝ] E) x⟫
-    rw [ContinuousLinearMap.adjoint_inner_right, LinearMap.adjoint_inner_right]
-    rfl
-  rw [hcoe, LinearMap.det_adjoint, star_trivial]
-  have hcomp : (A.symm : E →ₗ[ℝ] E).comp (A : E →ₗ[ℝ] E) = LinearMap.id := by
-    ext x; simp
-  have hmul : LinearMap.det (A.symm : E →ₗ[ℝ] E) * LinearMap.det (A : E →ₗ[ℝ] E) = 1 := by
-    rw [← LinearMap.det_comp, hcomp, LinearMap.det_id]
-  exact eq_inv_of_mul_eq_one_left hmul
-
-end AdjointSymm
-
 section FourierInvL1
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- Translation in the argument modulates the inverse Fourier transform by a unit-modulus
-character. -/
-private theorem fourierInv_comp_sub {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
-    (f : E → F) (c x : E) :
-    𝓕⁻ (fun ξ ↦ f (ξ - c)) x = Real.fourierChar ⟪c, x⟫ • 𝓕⁻ f x := by
-  simp only [Real.fourierInv_eq]
-  rw [← integral_add_right_eq_self (fun ξ ↦ Real.fourierChar ⟪ξ, x⟫ • f (ξ - c)) c]
-  simp only [add_sub_cancel_right]
-  have hpt : ∀ ξ, Real.fourierChar ⟪ξ + c, x⟫ • f ξ =
-      (Real.fourierChar ⟪c, x⟫ : ℂ) • (Real.fourierChar ⟪ξ, x⟫ • f ξ) := fun ξ ↦ by
-    rw [inner_add_left, AddChar.map_add_eq_mul, mul_comm, mul_smul]
-    rfl
-  simp_rw [hpt, integral_smul]
-  rfl
-
 /-- **Affine invariance of `‖𝓕⁻ σ‖_{L¹}`.** Precomposing a Schwartz function `σ` by an invertible
 affine map `ξ ↦ A (ξ - c)` preserves the `L¹` norm of its inverse Fourier transform. -/
 theorem eLpNorm_fourierInv_comp_affine_eq (σ : 𝓢(E, ℂ)) (A : E ≃L[ℝ] E) (c : E) :
     eLpNorm (𝓕⁻ (fun ξ ↦ σ (A (ξ - c)))) 1 volume = eLpNorm (𝓕⁻ (σ : E → ℂ)) 1 volume := by
-  have hlin : 𝓕⁻ ((σ : E → ℂ) ∘ A) =
-      |LinearMap.det (A : E →ₗ[ℝ] E)|⁻¹ • ((𝓕⁻ (σ : E → ℂ)) ∘ adjointSymmCLE A) := by
-    ext x
-    exact A.fourierInv_comp (σ : E → ℂ) x
-  have hcont_lin : Continuous (𝓕⁻ ((σ : E → ℂ) ∘ A)) := by
-    rw [hlin, ← SchwartzMap.fourierInv_coe]
-    exact continuous_const.smul ((𝓕⁻ σ : 𝓢(E, ℂ)).continuous.comp (adjointSymmCLE A).continuous)
-  have hcont_aff : Continuous (𝓕⁻ (fun ξ ↦ σ (A (ξ - c)))) := by
-    have hfun : 𝓕⁻ (fun ξ ↦ σ (A (ξ - c))) =
-        fun x ↦ Real.fourierChar ⟪c, x⟫ • 𝓕⁻ ((σ : E → ℂ) ∘ A) x :=
-      funext fun x ↦ fourierInv_comp_sub ((σ : E → ℂ) ∘ A) c x
-    rw [hfun]
-    exact (Real.continuous_fourierChar.comp (continuous_const.inner continuous_id)).smul hcont_lin
-  have htrans : eLpNorm (𝓕⁻ (fun ξ ↦ σ (A (ξ - c)))) 1 volume =
-      eLpNorm (𝓕⁻ ((σ : E → ℂ) ∘ A)) 1 volume := by
-    refine eLpNorm_congr_norm_ae hcont_aff.aestronglyMeasurable hcont_lin.aestronglyMeasurable
-      (Filter.Eventually.of_forall fun x ↦ ?_)
-    change ‖𝓕⁻ (fun ξ ↦ ((σ : E → ℂ) ∘ A) (ξ - c)) x‖ = ‖𝓕⁻ ((σ : E → ℂ) ∘ A) x‖
-    rw [fourierInv_comp_sub, Circle.norm_smul]
-  rw [htrans]
-  have hdet : LinearMap.det (A : E →ₗ[ℝ] E) ≠ 0 :=
-    (LinearEquiv.isUnit_det' A.toLinearEquiv).ne_zero
-  rw [hlin, eLpNorm_const_smul,
-    Measure.eLpNorm_comp_continuousLinearEquiv volume (𝓕⁻ (σ : E → ℂ)) (adjointSymmCLE A) 1,
-    det_adjointSymmCLE, inv_inv, div_one, ENNReal.toReal_one, ENNReal.rpow_one, ← mul_assoc,
-    ← ofReal_norm, Real.norm_eq_abs, abs_inv, abs_abs, ← ENNReal.ofReal_mul (by positivity),
-    inv_mul_cancel₀ (abs_ne_zero.mpr hdet), ENNReal.ofReal_one, one_mul]
+  change eLpNorm (𝓕⁻ (fun ξ ↦ ((σ : E → ℂ) ∘ A) (ξ - c))) 1 volume =
+    eLpNorm (𝓕⁻ (σ : E → ℂ)) 1 volume
+  rw [TauCeti.eLpNorm_fourierInv_comp_sub_const ((σ : E → ℂ) ∘ A) c 1,
+    A.eLpNorm_fourierInv_comp (σ : E → ℂ) 1]
+  simp
 
 /-- **Affine invariance of `‖𝓕⁻ σ‖_{L¹}` in `A ξ - c` form.** Precomposing a Schwartz function `σ`
 by `ξ ↦ A ξ - c` preserves the `L¹` norm of its inverse Fourier transform. -/
@@ -471,16 +377,18 @@ namespace TemperedDistribution
 theorem dsupport_delta_zero_ne_empty :
     Distribution.dsupport (TemperedDistribution.delta (0 : ℝ)) ≠ ∅ := by
   rw [Distribution.TemperedDistribution.dsupport_delta]
-  exact Set.singleton_ne_empty 0
+  exact (Set.singleton_nonempty (0 : ℝ)).ne_empty
 
 /-- Concrete non-vacuity witness: `delta (0 : ℝ)` is nonzero and vanishes on the complement `{0}ᶜ`
 of its distributional support. -/
 theorem isVanishingOn_compl_dsupport_delta_zero :
     Distribution.IsVanishingOn (TemperedDistribution.delta (0 : ℝ)) ({0} : Set ℝ)ᶜ ∧
       TemperedDistribution.delta (0 : ℝ) ≠ 0 := by
-  refine ⟨?_, fun h ↦ dsupport_delta_zero_ne_empty ((dsupport_eq_empty_iff _).mpr h)⟩
+  refine ⟨?_, fun h ↦ dsupport_delta_zero_ne_empty
+    (Distribution.TemperedDistribution.dsupport_eq_empty_iff.mpr h)⟩
   simpa [Distribution.TemperedDistribution.dsupport_delta] using
-    isVanishingOn_compl_dsupport (TemperedDistribution.delta (0 : ℝ))
+    Distribution.TemperedDistribution.isVanishingOn_compl_dsupport
+      (TemperedDistribution.delta (0 : ℝ))
 
 end TemperedDistribution
 

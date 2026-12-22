@@ -84,6 +84,11 @@ reconstruction.
   `QuantumHarmonic.operatorTrace_reducibleOffDiagCLM_comp_star_dualOp`: reducible direct-sum Weyl
   model and rank-one trace-class/Hilbert–Schmidt counterexample with identically zero quantum
   Fourier transform.
+
+## References
+
+* Anaté K. Lakmon, Yaogan Mensah, *On quantum Sobolev spaces consisting of Hilbert-Schmidt
+  operators*, arXiv:2509.16575 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -273,7 +278,7 @@ private lemma discreteTorusWeylOp_single (g : DiscreteTorusPhase) (i : ℤ) (c :
       (g.2 ^ (i - Multiplicative.toAdd g.1) : ℂ) •
         lp.single 2 (i - Multiplicative.toAdd g.1) c := by
   ext k
-  rw [discreteTorusWeylOp_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply,
+  rw [discreteTorusWeylOp_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply,
     lp.single_apply]
   by_cases hk : k = i - Multiplicative.toAdd g.1
   · subst hk; simp
@@ -286,9 +291,8 @@ theorem isUnitaryProjectiveRep_discreteTorusWeyl :
   refine isUnitaryProjectiveRep_of_norm_map
     (fun g f ↦ (discreteTorusWeylLinearIsometry g).norm_map f) (by ext f k; simp) ?_
   intro g₁ g₂; ext f k
-  simp only [mul_apply_eq_comp, discreteTorusWeylOp_apply, smul_apply, lp.coeFn_smul,
-    Pi.smul_apply, smul_eq_mul, discreteTorusMultiplier_apply, Prod.fst_mul, Prod.snd_mul,
-    toAdd_mul, ← Circle.coe_zpow]
+  simp only [mul_apply_eq_comp, discreteTorusWeylOp_apply, smul_apply, smul_eq_mul,
+    discreteTorusMultiplier_apply, Prod.fst_mul, Prod.snd_mul, toAdd_mul, ← Circle.coe_zpow]
   rw [zpow_add, mul_zpow]; simp only [Circle.coe_mul]; ring_nf
 
 private lemma continuous_circle_coe_zpow (k : ℤ) : Continuous fun z : Circle ↦ (z ^ k : ℂ) :=
@@ -602,7 +606,7 @@ theorem coe_cubeRootUnity : (cubeRootUnity : ℂ) = Complex.exp (2 * Real.pi * C
 @[simp]
 theorem cubeRootUnity_pow_three : cubeRootUnity ^ 3 = 1 := by
   apply Circle.ext
-  rw [Circle.coe_pow, coe_cubeRootUnity, ← Complex.exp_nat_mul,
+  rw [Circle.coe_pow, coe_cubeRootUnity, ← Complex.exp_natCast_mul,
     show (3 : ℕ) * (2 * (Real.pi : ℂ) * Complex.I / 3) = 2 * Real.pi * Complex.I by push_cast; ring,
     Complex.exp_two_pi_mul_I, Circle.coe_one]
 

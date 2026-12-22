@@ -38,6 +38,12 @@ multivariate regular variation $Z \in \mathrm{RV}(\nu, \alpha)$.
   `ProbabilityTheory.not_isVaguelyRegularlyVarying_gaussianVec`,
   `ProbabilityTheory.exists_not_isVaguelyRegularlyVarying`: positive zero-mean Pareto
   witnesses and negative Gaussian / bounded-norm separation witnesses.
+
+## References
+
+* Jiaqi Wang, Gennady Samorodnitsky, *Clustering of large deviations events in heavy-tailed
+  moving average processes: The catastrophe principle in the short-memory case*,
+  arXiv:2506.10256 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -472,7 +478,7 @@ theorem IsVaguelyRegularlyVarying.comp_continuousLinearEquiv
     · have hcon : ContinuousOn gf ({0}ᶜ : Set (EuclideanSpace ℝ (Fin d))) := by
         rw [continuousOn_iff_continuous_domRestrict]
         refine ((f.continuous.comp isOpenEmbedding_ofEuclideanNE.continuous).comp
-          (Continuous.subtype_mk continuous_subtype_val fun z : ↥({0}ᶜ : Set _) ↦ z.prop)).congr
+          (Continuous.subtype_mk continuous_subtypeVal fun z : ↥({0}ᶜ : Set _) ↦ z.prop)).congr
           fun z ↦ ?_
         change f (ofEuclideanNE ⟨z.val, z.prop⟩) =
           if hy : z.val = 0 then 0 else f (ofEuclideanNE ⟨z.val, hy⟩)
@@ -531,7 +537,7 @@ theorem IsVaguelyRegularlyVarying.comp_continuousLinearEquiv
       ext B hB
       have himg : (Subtype.val : {y : EuclideanSpace ℝ (Fin d) // y ≠ 0} → _) ''
           (Subtype.val ⁻¹' B) = B \ {0} := by ext y; simp
-      rw [Measure.map_apply measurable_subtype_coe hB,
+      rw [Measure.map_apply measurable_subtypeVal hB,
         isOpenEmbedding_euclideanNEVal.measurableEmbedding.comap_apply, himg,
         Measure.map_apply 𝒜.continuous.measurable (hB.diff (measurableSet_singleton 0)),
         Measure.map_apply 𝒜.continuous.measurable hB]
@@ -539,7 +545,7 @@ theorem IsVaguelyRegularlyVarying.comp_continuousLinearEquiv
         ext x; simp [map_eq_zero_iff 𝒜 𝒜.injective]
       rw [h0_pre, measure_sdiff_null (tailMeasureEuclidean_singleton_zero ν)]
     conv_lhs => rw [← hmap_sub]
-    rw [integral_map measurable_subtype_coe.aemeasurable hgf_cont.aestronglyMeasurable]
+    rw [integral_map measurable_subtypeVal.aemeasurable hgf_cont.aestronglyMeasurable]
     exact integral_congr_ae (Eventually.of_forall fun x ↦ by simp [gf, x.prop])
   refine (hrhs ▸ hprod).congr' ?_
   filter_upwards [eventually_gt_atTop (0 : ℝ), hRV.2.1, hev_pos,
@@ -586,7 +592,7 @@ theorem IsVaguelyRegularlyVarying.comp_continuousLinearEquiv
   have hg_cont_u : Continuous fun x : {x : EuclideanSpace ℝ (Fin d) // x ≠ 0} ↦
       ofEuclideanNE ⟨u⁻¹ • x.val, smul_ne_zero (inv_ne_zero hu.ne') x.prop⟩ :=
     isOpenEmbedding_ofEuclideanNE.continuous.comp
-      (((continuous_const_smul u⁻¹).comp continuous_subtype_val).subtype_mk _)
+      (((continuous_const_smul u⁻¹).comp continuous_subtypeVal).subtype_mk _)
   rw [integral_map hg_cont_u.aemeasurable (map_continuous f).aestronglyMeasurable]
   have hAZ_ae : AEMeasurable (𝒜 ∘ Z) P := 𝒜.continuous.measurable.comp_aemeasurable hZ
   have hcomap_eq : ∫ x : {x : EuclideanSpace ℝ (Fin d) // x ≠ 0}, f (ofEuclideanNE ⟨u⁻¹ • x.val,
@@ -604,7 +610,7 @@ theorem IsVaguelyRegularlyVarying.comp_continuousLinearEquiv
       ext B hB
       have himg : (Subtype.val : {x : EuclideanSpace ℝ (Fin d) // x ≠ 0} → _) ''
           (Subtype.val ⁻¹' B) = B \ {0} := by ext y; simp
-      rw [Measure.map_apply measurable_subtype_coe hB,
+      rw [Measure.map_apply measurable_subtypeVal hB,
         isOpenEmbedding_euclideanNEVal.measurableEmbedding.comap_apply, himg,
         Measure.restrict_apply hB]
       rfl
@@ -617,7 +623,7 @@ theorem IsVaguelyRegularlyVarying.comp_continuousLinearEquiv
     rw [integral_add_measure (hint_bcf.mono_measure Measure.restrict_le_self)
         (hint_bcf.mono_measure Measure.restrict_le_self),
       hzero_part, add_zero, ← hne_map,
-      integral_map measurable_subtype_coe.aemeasurable hcont_smul.aestronglyMeasurable]
+      integral_map measurable_subtypeVal.aemeasurable hcont_smul.aestronglyMeasurable]
     exact integral_congr_ae (Eventually.of_forall fun x ↦ by
       simp [gf, smul_ne_zero (inv_ne_zero hu.ne') x.prop])
   have hcont_smul : Continuous fun x : EuclideanSpace ℝ (Fin d) ↦ gf (u⁻¹ • x) :=
@@ -663,7 +669,7 @@ private def paretoAxisEmbed (d : ℕ) [NeZero d] (α : ℝ) (v : {v : ℝ // v �
 private lemma continuous_paretoAxisEmbed (d : ℕ) [NeZero d] (α : ℝ) :
     Continuous (paretoAxisEmbed d α) :=
   isOpenEmbedding_ofEuclideanNE.continuous.comp <| Continuous.subtype_mk
-    ((continuous_subtype_val.mul (continuous_subtype_val.abs.rpow_const fun v ↦
+    ((continuous_subtypeVal.mul (continuous_subtypeVal.abs.rpow_const fun v ↦
       Or.inl (abs_ne_zero.mpr v.prop))).smul continuous_const) _
 
 private lemma symmetricParetoVec_scale {d : ℕ} [NeZero d] {α c v : ℝ} (hα : 0 < α) (hc : 0 < c) :

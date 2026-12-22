@@ -33,6 +33,12 @@ counts.
   `HierarchicalTucker.htStorageCount_le_uniform`: exact HT parameter count
   `∑ i, d i * r {i} + ∑ t ∈ T.nonLeafNodes, r t * ∏ s ∈ T.children t, r s`, together with
   arity-dependent and binary uniform-rank scaling bounds.
+
+## References
+
+* Nahid Binandeh Dehaghani, Rafal Wisniewski, Julian Berberich, A. Pedro Aguiar, *Rank-Dependent
+  Error Bounds and Near-Optimality in Quantum Control via Hierarchical Tucker Surrogates*,
+  arXiv:2609.14686 (2026) (source licensed under CC BY 4.0).
 -/
 
 namespace HierarchicalTucker
@@ -358,8 +364,159 @@ theorem DimensionTree.card_nonLeafNodes_le (T : DimensionTree ι) :
 
 /-- A dimension tree `T` is *binary* if every non-leaf node has exactly two immediate children
 (Grasedyck 2010, Definition 3.1). -/
-def DimensionTree.IsBinary (T : DimensionTree ι) : Prop :=
+@[expose] def DimensionTree.IsBinary (T : DimensionTree ι) : Prop :=
   ∀ t ∈ T.nonLeafNodes, (T.children t).card = 2
+
+/-- The set of leaf nodes of a dimension tree `T` (singleton mode subsets `{i}`). -/
+@[expose]
+def DimensionTree.leaves (T : DimensionTree ι) : Finset (Finset ι) :=
+  T.nodes.filter (fun t ↦ t.card = 1)
+
+/-- Definitional formula for `DimensionTree.leaves`. -/
+theorem DimensionTree.leaves_def (T : DimensionTree ι) :
+    T.leaves = T.nodes.filter (fun t ↦ t.card = 1) := rfl
+
+@[simp]
+theorem DimensionTree.mem_leaves_iff {T : DimensionTree ι} {t : Finset ι} :
+    t ∈ T.leaves ↔ t ∈ T.nodes ∧ t.card = 1 :=
+  Finset.mem_filter
+
+/-- Every leaf node belongs to `T.nodes`. -/
+theorem DimensionTree.leaves_subset_nodes (T : DimensionTree ι) :
+    T.leaves ⊆ T.nodes :=
+  Finset.filter_subset _ _
+
+/-- The leaf set of `T` consists precisely of all singletons `{i}` for `i : ι`. -/
+theorem DimensionTree.leaves_eq_image_singleton (T : DimensionTree ι) :
+    T.leaves = Finset.univ.image (fun i : ι ↦ ({i} : Finset ι)) := by
+  ext t
+  simp only [DimensionTree.mem_leaves_iff, Finset.mem_image, Finset.mem_univ, true_and]
+  constructor
+  · rintro ⟨_, hcard⟩
+    obtain ⟨i, rfl⟩ := Finset.card_eq_one.mp hcard
+    exact ⟨i, rfl⟩
+  · rintro ⟨i, rfl⟩
+    exact ⟨T.leaf_mem i, Finset.card_singleton i⟩
+
+/-- Every dimension tree on `ι` has `Fintype.card ι` leaves. -/
+theorem DimensionTree.card_leaves_eq (T : DimensionTree ι) :
+    T.leaves.card = Fintype.card ι := by
+  rw [T.leaves_eq_image_singleton,
+    Finset.card_image_of_injective _ (fun _ _ h ↦ Finset.singleton_injective h), Finset.card_univ]
+
+/-- Every node of `T` is either a non-leaf node (`1 < t.card`) or a leaf (`t.card = 1`). -/
+theorem DimensionTree.nonLeafNodes_union_leaves (T : DimensionTree ι) :
+    T.nonLeafNodes ∪ T.leaves = T.nodes := by
+  ext t
+  simp only [Finset.mem_union, DimensionTree.mem_nonLeafNodes_iff, DimensionTree.mem_leaves_iff]
+  constructor
+  · rintro (⟨ht, _⟩ | ⟨ht, _⟩) <;> exact ht
+  · intro ht
+    have hpos : 0 < t.card := Finset.card_pos.mpr (T.nonempty_of_mem t ht)
+    rcases Nat.lt_trichotomy t.card 1 with hlt | heq | hgt
+    · omega
+    · exact Or.inr ⟨ht, heq⟩
+    · exact Or.inl ⟨ht, hgt⟩
+
+/-- `T.nonLeafNodes` and `T.leaves` are disjoint. -/
+theorem DimensionTree.disjoint_nonLeafNodes_leaves (T : DimensionTree ι) :
+    Disjoint T.nonLeafNodes T.leaves := by
+  rw [Finset.disjoint_left]
+  intro t hnl hl
+  rw [DimensionTree.mem_nonLeafNodes_iff] at hnl
+  rw [DimensionTree.mem_leaves_iff] at hl
+  omega
+
+private theorem card_subtreeNodes_eq_of_isBinary (T : DimensionTree ι) (hbin : T.IsBinary) :
+    ∀ (m : ℕ) (t : Finset ι), t ∈ T.nodes → t.card ≤ m →
+      (T.nodes.filter (fun s ↦ s ⊆ t)).card + 1 = 2 * t.card
+  | 0, t, ht, hm => by
+    have hpos : 0 < t.card := Finset.card_pos.mpr (T.nonempty_of_mem t ht)
+    omega
+  | m + 1, t, ht, hm => by
+    by_cases hcard : 1 < t.card
+    · have ht_nl : t ∈ T.nonLeafNodes := DimensionTree.mem_nonLeafNodes_iff.mpr ⟨ht, hcard⟩
+      have hdecomp : T.nodes.filter (fun s ↦ s ⊆ t) =
+          insert t ((T.children t).biUnion (fun c ↦ T.nodes.filter (fun s ↦ s ⊆ c))) := by
+        ext s
+        simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_biUnion]
+        constructor
+        · rintro ⟨hs, hst⟩
+          by_cases heq : s = t
+          · exact Or.inl heq
+          · have hss : s ⊂ t := lt_of_le_of_ne hst heq
+            obtain ⟨c, hc, hsc⟩ := exists_child_superset_of_ssubset T hs hss
+            exact Or.inr ⟨c, hc, hs, hsc⟩
+        · rintro (rfl | ⟨c, hc, hs, hsc⟩)
+          · exact ⟨ht, Finset.Subset.refl _⟩
+          · exact ⟨hs, Finset.Subset.trans hsc (DimensionTree.mem_children_iff.mp hc).2.1.1⟩
+      have ht_not_mem :
+          t ∉ (T.children t).biUnion (fun c ↦ T.nodes.filter (fun s ↦ s ⊆ c)) := by
+        simp only [Finset.mem_biUnion, Finset.mem_filter, not_exists, not_and]
+        intro c hc _ htc
+        exact (DimensionTree.mem_children_iff.mp hc).2.1.2 htc
+      have hdisj :
+          (T.children t : Set (Finset ι)).PairwiseDisjoint
+            (fun c ↦ T.nodes.filter (fun s ↦ s ⊆ c)) := by
+        intro c₁ hc₁ c₂ hc₂ hne
+        have hcd : Disjoint c₁ c₂ := T.children_pairwiseDisjoint t hc₁ hc₂ hne
+        dsimp only [Function.onFun]
+        rw [Finset.disjoint_left]
+        intro s hs₁ hs₂
+        rw [Finset.mem_filter] at hs₁ hs₂
+        obtain ⟨x, hx⟩ := T.nonempty_of_mem s hs₁.1
+        exact Finset.disjoint_left.mp hcd (hs₁.2 hx) (hs₂.2 hx)
+      have hcard_eq :
+          (T.nodes.filter (fun s ↦ s ⊆ t)).card =
+            Finset.sum (T.children t)
+              (fun c ↦ (T.nodes.filter (fun s ↦ s ⊆ c)).card) + 1 := by
+        rw [hdecomp, Finset.card_insert_of_notMem ht_not_mem, Finset.card_biUnion hdisj]
+      have hsum_ih :
+          Finset.sum (T.children t) (fun c ↦ (T.nodes.filter (fun s ↦ s ⊆ c)).card + 1) =
+            Finset.sum (T.children t) (fun c ↦ c.card + c.card) := by
+        refine Finset.sum_congr rfl fun c hc ↦ ?_
+        have hc' := DimensionTree.mem_children_iff.mp hc
+        have hcm : c.card ≤ m := by
+          have hlt : c.card < t.card := Finset.card_lt_card hc'.2.1
+          omega
+        have hih := card_subtreeNodes_eq_of_isBinary T hbin m c hc'.1 hcm
+        omega
+      rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.card_eq_sum_ones,
+        DimensionTree.sum_card_children ht_nl] at hsum_ih
+      have htwo : (T.children t).card = 2 := hbin t ht_nl
+      omega
+    · have hpos : 0 < t.card := Finset.card_pos.mpr (T.nonempty_of_mem t ht)
+      have ht1 : t.card = 1 := by omega
+      have hsub : T.nodes.filter (fun s ↦ s ⊆ t) ⊆ {t} := by
+        intro s hs
+        rw [Finset.mem_filter] at hs
+        rw [Finset.mem_singleton]
+        have hs_pos : 0 < s.card := Finset.card_pos.mpr (T.nonempty_of_mem s hs.1)
+        exact Finset.eq_of_subset_of_card_le hs.2 (by omega)
+      have hmem : t ∈ T.nodes.filter (fun s ↦ s ⊆ t) :=
+        Finset.mem_filter.mpr ⟨ht, Finset.Subset.rfl⟩
+      have heq1 : (T.nodes.filter (fun s ↦ s ⊆ t)).card = 1 :=
+        le_antisymm (by simpa using Finset.card_le_card hsub) (Finset.card_pos.mpr ⟨t, hmem⟩)
+      omega
+
+/-- Any binary dimension tree on `ι` has exactly `2 * Fintype.card ι - 1` nodes. -/
+theorem DimensionTree.card_nodes_eq_of_isBinary (T : DimensionTree ι) (hbin : T.IsBinary) :
+    T.nodes.card = 2 * Fintype.card ι - 1 := by
+  have h :=
+    card_subtreeNodes_eq_of_isBinary T hbin (Fintype.card ι) Finset.univ T.root_mem (by simp)
+  have hfilt : T.nodes.filter (fun s ↦ s ⊆ Finset.univ) = T.nodes := by ext s; simp
+  rw [hfilt, Finset.card_univ] at h
+  omega
+
+/-- Any binary dimension tree on `ι` has exactly `Fintype.card ι - 1` non-leaf nodes. -/
+theorem DimensionTree.card_nonLeafNodes_eq_of_isBinary (T : DimensionTree ι) (hbin : T.IsBinary) :
+    T.nonLeafNodes.card = Fintype.card ι - 1 := by
+  have hsum : T.nonLeafNodes.card + T.leaves.card = T.nodes.card := by
+    rw [← Finset.card_union_of_disjoint T.disjoint_nonLeafNodes_leaves,
+      T.nonLeafNodes_union_leaves]
+  have hpos := T.card_pos
+  rw [T.card_leaves_eq, T.card_nodes_eq_of_isBinary hbin] at hsum
+  omega
 
 end DimensionTree
 
@@ -368,11 +525,11 @@ section BalancedBinary
 /-- The contiguous interval subset `{i : Fin n | a ≤ i.1 ∧ i.1 < b}` of mode indices. -/
 @[expose]
 def DimensionTree.intervalSet (n a b : ℕ) : Finset (Fin n) :=
-  Finset.univ.filter (fun i : Fin n ↦ a ≤ i.1 ∧ i.1 < b)
+  Finset.univ.filter (fun i : Fin n ↦ a ≤ i.val ∧ i.val < b)
 
 @[simp]
 theorem DimensionTree.mem_intervalSet_iff {n a b : ℕ} {i : Fin n} :
-    i ∈ DimensionTree.intervalSet n a b ↔ a ≤ i.1 ∧ i.1 < b := by
+    i ∈ DimensionTree.intervalSet n a b ↔ a ≤ i.val ∧ i.val < b := by
   simp [DimensionTree.intervalSet]
 
 private theorem intervalSet_nonempty {n a b : ℕ} (hab : a < b) (hbn : b ≤ n) :
@@ -382,10 +539,10 @@ private theorem intervalSet_nonempty {n a b : ℕ} (hab : a < b) (hbn : b ≤ n)
 private theorem intervalSet_zero_full (n : ℕ) :
     DimensionTree.intervalSet n 0 n = Finset.univ := by
   ext i
-  simp [i.2]
+  simp [i.isLt]
 
 private theorem intervalSet_singleton {n : ℕ} (i : Fin n) :
-    DimensionTree.intervalSet n i.1 (i.1 + 1) = {i} := by
+    DimensionTree.intervalSet n i.val (i.val + 1) = {i} := by
   ext j
   simp only [DimensionTree.mem_intervalSet_iff, Finset.mem_singleton, Fin.ext_iff]
   omega
@@ -535,11 +692,17 @@ def DimensionTree.balancedBinary (n : ℕ) (hn : 0 < n) : DimensionTree (Fin n) 
     exact intervalSet_mem_binaryNodesFuel_of_lt n (n - 0) 0 n le_rfl hn
   leaf_mem i := by
     rw [← intervalSet_singleton i]
-    exact singleton_intervalSet_mem_binaryNodesFuel n (n - 0) 0 n i.1 le_rfl (Nat.zero_le _) i.2
+    exact singleton_intervalSet_mem_binaryNodesFuel n (n -
+      0) 0 n i.val le_rfl (Nat.zero_le _) i.isLt
   nonempty_of_mem t ht := by
     obtain ⟨a', b', _, hab', hb', rfl⟩ := mem_binaryNodesFuel_imp n (n - 0) 0 n ht
     exact intervalSet_nonempty hab' hb'
   laminar _ hs _ ht := binaryNodesFuel_laminar n (n - 0) 0 n hs ht
+
+/-- The node finset of `DimensionTree.balancedBinary n hn` equals `binaryIntervalNodes n 0 n`. -/
+theorem DimensionTree.nodes_balancedBinary (n : ℕ) (hn : 0 < n) :
+    (DimensionTree.balancedBinary n hn).nodes = DimensionTree.binaryIntervalNodes n 0 n := by
+  rfl
 
 /-- A balanced binary dimension tree on `Fin n` has at most `2 * n` nodes. -/
 theorem DimensionTree.card_balancedBinary_nodes_le (n : ℕ) (hn : 0 < n) :
@@ -793,6 +956,84 @@ theorem htStorageCount_balancedBinary_le_uniform (n : ℕ) (hn : 0 < n)
       n * D * R + (n - 1) * R ^ 3 := by
   simpa using htStorageCount_le_uniform (DimensionTree.balancedBinary n hn)
     (DimensionTree.isBinary_balancedBinary n hn) d r hd hr
+
+/-- For a binary dimension tree `T` with unit root rank `r Finset.univ = 1`,
+`htStorageCount T d r ≤ Fintype.card ι * D * R + (Fintype.card ι - 2) * R ^ 3 + R ^ 2`. -/
+theorem htStorageCount_le_uniform_of_root_one (T : DimensionTree ι) (hbin : T.IsBinary)
+    (d : ι → ℕ) (r : Finset ι → ℕ) {D R : ℕ}
+    (hd : ∀ i, d i ≤ D) (hr : ∀ t ∈ T.nodes, r t ≤ R) (hroot : r Finset.univ = 1) :
+    htStorageCount T d r ≤
+      Fintype.card ι * D * R + (Fintype.card ι - 2) * R ^ 3 + R ^ 2 := by
+  rw [htStorageCount_def]
+  have hleaf : Finset.sum Finset.univ (fun i : ι ↦ d i * r {i}) ≤ Fintype.card ι * D * R := by
+    calc
+      Finset.sum Finset.univ (fun i : ι ↦ d i * r {i})
+        ≤ Finset.sum Finset.univ (fun _i : ι ↦ D * R) :=
+          Finset.sum_le_sum fun i _ ↦ Nat.mul_le_mul (hd i) (hr {i} (T.leaf_mem i))
+      _ = Fintype.card ι * D * R := by simp [Finset.sum_const, mul_assoc]
+  by_cases hcard : Fintype.card ι ≤ 1
+  · have hpos := T.card_pos
+    have hnl0 : T.nonLeafNodes = ∅ := by
+      rw [← Finset.card_eq_zero]
+      exact Nat.eq_zero_of_le_zero (T.card_nonLeafNodes_le.trans (by omega))
+    rw [hnl0, Finset.sum_empty]
+    omega
+  · have hge2 : 2 ≤ Fintype.card ι := by omega
+    have huniv_nl : Finset.univ ∈ T.nonLeafNodes :=
+      DimensionTree.mem_nonLeafNodes_iff.mpr ⟨T.root_mem, by simp only [Finset.card_univ]; omega⟩
+    have htransfer :
+        Finset.sum T.nonLeafNodes (fun t ↦ r t * Finset.prod (T.children t) r) ≤
+          (Fintype.card ι - 2) * R ^ 3 + R ^ 2 := by
+      rw [← Finset.add_sum_erase _ _ huniv_nl]
+      have hroot_term : r Finset.univ * Finset.prod (T.children Finset.univ) r ≤ R ^ 2 := by
+        rw [hroot, one_mul]
+        calc
+          Finset.prod (T.children Finset.univ) r
+            ≤ Finset.prod (T.children Finset.univ) (fun _ ↦ R) :=
+              Finset.prod_le_prod fun s hs ↦ hr s (DimensionTree.mem_children_iff.mp hs).1
+          _ = R ^ (T.children Finset.univ).card := by simp
+          _ = R ^ 2 := by rw [hbin Finset.univ huniv_nl]
+      have hrest :
+          Finset.sum (T.nonLeafNodes.erase Finset.univ)
+              (fun t ↦ r t * Finset.prod (T.children t) r) ≤
+            (Fintype.card ι - 2) * R ^ 3 := by
+        calc
+          Finset.sum (T.nonLeafNodes.erase Finset.univ)
+              (fun t ↦ r t * Finset.prod (T.children t) r)
+            ≤ Finset.sum (T.nonLeafNodes.erase Finset.univ) (fun _ ↦ R ^ 3) := by
+              refine Finset.sum_le_sum fun t ht ↦ ?_
+              have ht_nl := (Finset.mem_erase.mp ht).2
+              have ht_mem := (DimensionTree.mem_nonLeafNodes_iff.mp ht_nl).1
+              have hprod : Finset.prod (T.children t) r ≤ R ^ 2 := by
+                calc
+                  Finset.prod (T.children t) r
+                    ≤ Finset.prod (T.children t) (fun _ ↦ R) :=
+                      Finset.prod_le_prod fun s hs ↦ hr s (DimensionTree.mem_children_iff.mp hs).1
+                  _ = R ^ (T.children t).card := by simp
+                  _ = R ^ 2 := by rw [hbin t ht_nl]
+              calc
+                r t * Finset.prod (T.children t) r ≤ R * R ^ 2 :=
+                  Nat.mul_le_mul (hr t ht_mem) hprod
+                _ = R ^ 3 := (pow_succ' R 2).symm
+          _ = (T.nonLeafNodes.erase Finset.univ).card * R ^ 3 := by simp [Finset.sum_const]
+          _ ≤ (Fintype.card ι - 2) * R ^ 3 := by
+              refine Nat.mul_le_mul_right _ ?_
+              rw [Finset.card_erase_of_mem huniv_nl]
+              have := T.card_nonLeafNodes_le
+              omega
+      calc
+        r Finset.univ * Finset.prod (T.children Finset.univ) r +
+            Finset.sum (T.nonLeafNodes.erase Finset.univ)
+              (fun t ↦ r t * Finset.prod (T.children t) r)
+          ≤ R ^ 2 + (Fintype.card ι - 2) * R ^ 3 := Nat.add_le_add hroot_term hrest
+        _ = (Fintype.card ι - 2) * R ^ 3 + R ^ 2 := add_comm _ _
+    calc
+      Finset.sum Finset.univ (fun i : ι ↦ d i * r {i}) +
+          Finset.sum T.nonLeafNodes (fun t ↦ r t * Finset.prod (T.children t) r)
+        ≤ Fintype.card ι * D * R + ((Fintype.card ι - 2) * R ^ 3 + R ^ 2) :=
+          Nat.add_le_add hleaf htransfer
+      _ = Fintype.card ι * D * R + (Fintype.card ι - 2) * R ^ 3 + R ^ 2 :=
+          (add_assoc _ _ _).symm
 
 end StorageCount
 

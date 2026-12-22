@@ -25,6 +25,11 @@ super-CDGA differential `IsClassicalMasterEquation.isSuperDGAlgebra`.
 - `DifferentialGraded.IsClassicalMasterEquation`,
   `DifferentialGraded.IsClassicalMasterEquation.isSuperDGAlgebra`:
   classical master equation `{S, S} = 0` and its induced BV differential.
+
+## References
+
+* Andrey Losev, Dmitrii Sheptunov, Xin Geng, *On induced L-infinity action of diffeomorphisms on
+  Cochains*, arXiv:2406.17922 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -43,7 +48,7 @@ private lemma isSuperderivation_mulLeft_comp {R A : Type*} [CommRing R] [Ring A]
     (hD : IsSuperderivation 𝒜 d D) :
     IsSuperderivation 𝒜 (p + d) ((LinearMap.mulLeft R x).comp D) := by
   rw [isSuperderivation_iff]
-  refine ⟨TauCeti.LinearMap.isHomogeneous_def.mpr fun i a ha ↦ ?_, fun i a ha b ↦ ?_⟩
+  refine ⟨LinearMap.isHomogeneous_def.mpr fun i a ha ↦ ?_, fun i a ha b ↦ ?_⟩
   · simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply]
     rw [show i + (p + d) = p + (i + d) by ring]
     exact SetLike.mul_mem_graded hx (hD.map_mem ha)

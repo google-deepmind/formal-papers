@@ -34,6 +34,11 @@ orientation, proves directed reachability from the length-`r` prefix and weak co
   `List.subwordComplexity_one_eq_card_toFinset`, `List.subwordComplexity_le_succ_list`,
   `List.subwordComplexity_add_cyclomaticNumber_rauzyGraph`, `List.cyclomaticNumber_rauzyGraph`
 * Witnesses: `List.rauzyGraph_aababa_cyclomatic_witness`, `List.rauzyGraph_aba_tree_witness`
+
+## References
+
+* Srečko Brlek, Shuo Li, *On the number of squares in a finite word*, arXiv:2204.10204 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -51,7 +56,7 @@ variable {α : Type*}
 
 private lemma finite_infixes_of_length (w : List α) (m : ℕ) :
     {u : List α | u <:+: w ∧ u.length = m}.Finite := by
-  refine (Set.finite_range fun i : Fin (w.length + 1 - m) ↦ (w.drop i.1).take m).subset ?_
+  refine (Set.finite_range fun i : Fin (w.length + 1 - m) ↦ (w.drop i.val).take m).subset ?_
   rintro u ⟨⟨s, t, hst⟩, hlen⟩
   have hsum : s.length + (u.length + t.length) = w.length := by
     have := congrArg List.length hst; simpa [length_append] using this
@@ -157,20 +162,22 @@ instance instFiniteEdgeSetRauzyGraph (w : List α) (r : ℕ) : Finite E(w.rauzyG
 /-- The canonical orientation of `w.rauzyGraph r`: each edge `e` goes from `e.take r` to
 `e.drop 1`. -/
 def rauzyOrientation (w : List α) (r : ℕ) : (w.rauzyGraph r).Orientation where
-  tail e := ⟨e.1.take r, (take_prefix r _).isInfix.trans e.2.1, by simp [e.2.2]⟩
-  head e := ⟨e.1.drop 1, (drop_suffix 1 _).isInfix.trans e.2.1, by simp [e.2.2]⟩
-  isLink e := ⟨e.2, Or.inl ⟨rfl, rfl⟩⟩
+  tail e :=
+    ⟨e.val.take r, (take_prefix r _).isInfix.trans e.property.1, by simp [e.property.2]⟩
+  head e :=
+    ⟨e.val.drop 1, (drop_suffix 1 _).isInfix.trans e.property.1, by simp [e.property.2]⟩
+  isLink e := ⟨e.property, Or.inl ⟨rfl, rfl⟩⟩
 
 /-- Tail of an edge under `List.rauzyOrientation`. -/
 @[simp, grind =]
 theorem coe_rauzyOrientation_tail (w : List α) (r : ℕ) (e : E(w.rauzyGraph r)) :
-    ((w.rauzyOrientation r).tail e : List α) = e.1.take r := by
+    ((w.rauzyOrientation r).tail e : List α) = e.val.take r := by
   rfl
 
 /-- Head of an edge under `List.rauzyOrientation`. -/
 @[simp, grind =]
 theorem coe_rauzyOrientation_head (w : List α) (r : ℕ) (e : E(w.rauzyGraph r)) :
-    ((w.rauzyOrientation r).head e : List α) = e.1.drop 1 := by
+    ((w.rauzyOrientation r).head e : List α) = e.val.drop 1 := by
   rfl
 
 /-- Characterization of a single step following `List.rauzyOrientation`. -/
@@ -185,21 +192,21 @@ theorem followsOrientation_rauzyOrientation_cons_iff {w : List α} {r : ℕ} {e 
 theorem subsingleton_rauzyOrientation_hom {w : List α} {r : ℕ} (hr : 1 ≤ r)
     (u v : V(w.rauzyGraph r)) : Subsingleton ((w.rauzyOrientation r).Hom u v) := by
   refine ⟨fun a b ↦ Graph.Orientation.Hom.ext (Subtype.ext ?_)⟩
-  have hta : a.edge.1.take r = u.1 := congrArg Subtype.val a.tail_eq
-  have htb : b.edge.1.take r = u.1 := congrArg Subtype.val b.tail_eq
-  have hha : a.edge.1.drop 1 = v.1 := congrArg Subtype.val a.head_eq
-  have hhb : b.edge.1.drop 1 = v.1 := congrArg Subtype.val b.head_eq
-  have hla := (mem_edgeSet_rauzyGraph.mp a.edge.2).2
-  have hlb := (mem_edgeSet_rauzyGraph.mp b.edge.2).2
+  have hta : a.edge.val.take r = u.val := congrArg Subtype.val a.tail_eq
+  have htb : b.edge.val.take r = u.val := congrArg Subtype.val b.tail_eq
+  have hha : a.edge.val.drop 1 = v.val := congrArg Subtype.val a.head_eq
+  have hhb : b.edge.val.drop 1 = v.val := congrArg Subtype.val b.head_eq
+  have hla := (mem_edgeSet_rauzyGraph.mp a.edge.property).2
+  have hlb := (mem_edgeSet_rauzyGraph.mp b.edge.property).2
   refine ext_getElem (hla.trans hlb.symm) fun i hi _ ↦ ?_
   cases i with
   | zero =>
-    have h0a : (a.edge.1.take r)[0]'(by simp [hla]; omega) = a.edge.1[0] := List.getElem_take
-    have h0b : (b.edge.1.take r)[0]'(by simp [hlb]; omega) = b.edge.1[0] := List.getElem_take
+    have h0a : (a.edge.val.take r)[0]'(by simp [hla]; omega) = a.edge.val[0] := List.getElem_take
+    have h0b : (b.edge.val.take r)[0]'(by simp [hlb]; omega) = b.edge.val[0] := List.getElem_take
     rw [← h0a, ← h0b]; simp_rw [hta, htb]
   | succ i =>
-    have h1a : (a.edge.1.drop 1)[i]'(by simp [hla]; omega) = a.edge.1[i + 1] := by simp
-    have h1b : (b.edge.1.drop 1)[i]'(by simp [hlb]; omega) = b.edge.1[i + 1] := by simp
+    have h1a : (a.edge.val.drop 1)[i]'(by simp [hla]; omega) = a.edge.val[i + 1] := by simp
+    have h1b : (b.edge.val.drop 1)[i]'(by simp [hlb]; omega) = b.edge.val[i + 1] := by simp
     rw [← h1a, ← h1b]; simp_rw [hha, hhb]
 
 private lemma exists_directed_walk_take_drop (w : List α) (r : ℕ) :

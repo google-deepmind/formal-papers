@@ -48,6 +48,11 @@ non-principal Dirichlet character $\chi \ne 1$:
 - `DirichletCharacter.exists_imprimitive_modSix_witness`,
   `DirichletCharacter.not_LSeriesConverges_modOne_one`: imprimitive modulo-$6$ non-vacuity
   witness and principal modulo-$1$ divergence witness at $s = 1$.
+
+## References
+
+* Xinghua Cui, Zhifeng Peng, Yutong Song, Shengbo Zhao, *Extreme values of derivatives of
+  Dirichlet $L$-functions*, arXiv:2607.04084 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

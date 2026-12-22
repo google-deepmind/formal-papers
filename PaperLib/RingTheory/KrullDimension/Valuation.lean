@@ -264,7 +264,7 @@ theorem isCatenary_iff_finiteRingKrullDim :
   let e : PrimeSpectrum R ≃o Set.Icc p₀ m :=
     { toFun p := ⟨p, (nilradical_le_and_le_maximalIdeal p.asIdeal).1,
         (nilradical_le_and_le_maximalIdeal p.asIdeal).2⟩
-      invFun q := q.1, left_inv _ := rfl, right_inv _ := rfl, map_rel_iff' := Iff.rfl }
+      invFun q := q.val, left_inv _ := rfl, right_inv _ := rfl, map_rel_iff' := Iff.rfl }
   have hne_top : ringKrullDim R ≠ ⊤ := by
     rw [ringKrullDim, Order.krullDim_eq_of_orderIso e]; exact hIcc
   have : FiniteRingKrullDim R := finiteRingKrullDim_iff_ne_bot_and_top.mpr
@@ -522,23 +522,23 @@ theorem seidenbergMaximalIdeal_def : seidenbergMaximalIdeal k =
       (seidenbergSubring k).subtype) := by rfl
 
 private theorem algebraMap_num_coeff_zero_seidenberg (f : seidenbergSubring k) :
-    algebraMap k (RatFunc k) (((PowerSeries.constantCoeff f.1).num).coeff 0) =
-      PowerSeries.constantCoeff f.1 := by
-  obtain ⟨c, hc⟩ := f.2; rw [← hc, RatFunc.algebraMap_eq_C, RatFunc.num_C, coeff_C_zero]
+    algebraMap k (RatFunc k) (((PowerSeries.constantCoeff f.val).num).coeff 0) =
+      PowerSeries.constantCoeff f.val := by
+  obtain ⟨c, hc⟩ := f.property; rw [← hc, RatFunc.algebraMap_eq_C, RatFunc.num_C, coeff_C_zero]
 
 /-- Constant-term evaluation `A_k →+* k` on `ValuationRing.seidenbergSubring k`. -/
 noncomputable def seidenbergConstantCoeff : seidenbergSubring k →+* k where
-  toFun f := ((PowerSeries.constantCoeff f.1).num).coeff 0
+  toFun f := ((PowerSeries.constantCoeff f.val).num).coeff 0
   map_one' := by simp
   map_zero' := by simp
   map_add' f g := (algebraMap k (RatFunc k)).injective <| by
-    simp only [map_add, algebraMap_num_coeff_zero_seidenberg]; exact map_add _ f.1 g.1
+    simp only [map_add, algebraMap_num_coeff_zero_seidenberg]; exact map_add _ f.val g.val
   map_mul' f g := (algebraMap k (RatFunc k)).injective <| by
-    simp only [map_mul, algebraMap_num_coeff_zero_seidenberg]; exact map_mul _ f.1 g.1
+    simp only [map_mul, algebraMap_num_coeff_zero_seidenberg]; exact map_mul _ f.val g.val
 
 /-- Definitional formula for `ValuationRing.seidenbergConstantCoeff`. -/
 theorem seidenbergConstantCoeff_def (f : seidenbergSubring k) :
-    seidenbergConstantCoeff k f = ((PowerSeries.constantCoeff f.1).num).coeff 0 := by rfl
+    seidenbergConstantCoeff k f = ((PowerSeries.constantCoeff f.val).num).coeff 0 := by rfl
 
 /-- Canonical scalar inclusion `k →+* seidenbergSubring k`. -/
 noncomputable def seidenbergConstRingHom : k →+* seidenbergSubring k where
@@ -608,21 +608,21 @@ theorem mem_seidenbergSubring_iff_exists_add_X_mul {f : PowerSeries (RatFunc k)}
 /-- Membership characterization for `ValuationRing.seidenbergMaximalIdeal k`: an element lies in
 the maximal ideal iff its underlying power series has zero constant term. -/
 @[simp, grind =] theorem mem_seidenbergMaximalIdeal_iff {f : seidenbergSubring k} :
-    f ∈ seidenbergMaximalIdeal k ↔ PowerSeries.constantCoeff f.1 = 0 := by rfl
+    f ∈ seidenbergMaximalIdeal k ↔ PowerSeries.constantCoeff f.val = 0 := by rfl
 
 /-- Membership in `seidenbergMaximalIdeal k` is equivalent to divisibility by `PowerSeries.X`. -/
 theorem mem_seidenbergMaximalIdeal_iff_X_dvd {f : seidenbergSubring k} :
-    f ∈ seidenbergMaximalIdeal k ↔ PowerSeries.X ∣ f.1 := PowerSeries.X_dvd_iff.symm
+    f ∈ seidenbergMaximalIdeal k ↔ PowerSeries.X ∣ f.val := PowerSeries.X_dvd_iff.symm
 
 /-- Embedding `seidenbergConstantCoeff k f` via `RatFunc.C` recovers
 `PowerSeries.constantCoeff f.1`. -/
 @[simp, grind =] theorem C_seidenbergConstantCoeff (f : seidenbergSubring k) :
-    RatFunc.C (seidenbergConstantCoeff k f) = PowerSeries.constantCoeff f.1 := by
+    RatFunc.C (seidenbergConstantCoeff k f) = PowerSeries.constantCoeff f.val := by
   rw [← RatFunc.algebraMap_eq_C]; exact algebraMap_num_coeff_zero_seidenberg k f
 
 /-- Evaluating `seidenbergConstantCoeff k f` in `RatFunc k` recovers `constantCoeff f.1`. -/
 theorem algebraMap_seidenbergConstantCoeff (f : seidenbergSubring k) :
-    algebraMap k (RatFunc k) (seidenbergConstantCoeff k f) = PowerSeries.constantCoeff f.1 :=
+    algebraMap k (RatFunc k) (seidenbergConstantCoeff k f) = PowerSeries.constantCoeff f.val :=
   algebraMap_num_coeff_zero_seidenberg k f
 
 /-- The coercion of `seidenbergConstRingHom k c` to `PowerSeries (RatFunc k)` is the constant
@@ -640,21 +640,21 @@ power series `PowerSeries.C (algebraMap k (RatFunc k) c)`. -/
 
 /-- `f ∈ seidenbergSubring k` is a unit if and only if `PowerSeries.constantCoeff f.1 ≠ 0`. -/
 theorem isUnit_seidenbergSubring_iff {f : seidenbergSubring k} :
-    IsUnit f ↔ PowerSeries.constantCoeff f.1 ≠ 0 := by
+    IsUnit f ↔ PowerSeries.constantCoeff f.val ≠ 0 := by
   refine ⟨fun ⟨u, hu⟩ h0 ↦ ?_, fun hf0 ↦ ?_⟩
-  · have h1 : PowerSeries.constantCoeff (u.1 * (u⁻¹).1).1 = 1 := by simp
+  · have h1 : PowerSeries.constantCoeff (u.val * (u⁻¹).val).val = 1 := by simp
     rw [Subring.coe_mul, map_mul, hu, h0, zero_mul] at h1; exact zero_ne_one h1
-  · obtain ⟨c, hc⟩ := f.2
-    have hinv_mem : (f.1)⁻¹ ∈ seidenbergSubring k := by
+  · obtain ⟨c, hc⟩ := f.property
+    have hinv_mem : (f.val)⁻¹ ∈ seidenbergSubring k := by
       rw [mem_seidenbergSubring_iff, PowerSeries.constantCoeff_inv, ← hc, ← map_inv₀]
       exact ⟨c⁻¹, rfl⟩
-    exact ⟨⟨f, ⟨(f.1)⁻¹, hinv_mem⟩, Subtype.ext (PowerSeries.mul_inv_cancel f.1 hf0),
-      Subtype.ext (PowerSeries.inv_mul_cancel f.1 hf0)⟩, rfl⟩
+    exact ⟨⟨f, ⟨(f.val)⁻¹, hinv_mem⟩, Subtype.ext (PowerSeries.mul_inv_cancel f.val hf0),
+      Subtype.ext (PowerSeries.inv_mul_cancel f.val hf0)⟩, rfl⟩
 
 /-- `ValuationRing.seidenbergEvalHom k` acts on constant polynomials `C a` by coercion to
 `PowerSeries (RatFunc k)`. -/
 @[simp, grind =] theorem seidenbergEvalHom_C (a : seidenbergSubring k) :
-    seidenbergEvalHom k (C a) = a.1 := by simp [seidenbergEvalHom]
+    seidenbergEvalHom k (C a) = a.val := by simp [seidenbergEvalHom]
 
 end SeidenbergImplicit
 section SeidenbergMain
@@ -689,7 +689,7 @@ theorem seidenbergConstantCoeff_surjective : Function.Surjective (seidenbergCons
     fun h ↦ (algebraMap k (RatFunc k)).injective (h.trans (map_zero _).symm)⟩
 
 private theorem seidenbergS_ne_zero : seidenbergS k ≠ 0 := fun h ↦ by
-  have h1 := congrArg (fun x : seidenbergSubring k ↦ PowerSeries.coeff 1 x.1) h; simp at h1
+  have h1 := congrArg (fun x : seidenbergSubring k ↦ PowerSeries.coeff 1 x.val) h; simp at h1
 
 private theorem seidenbergS_mem_maximalIdeal : seidenbergS k ∈ seidenbergMaximalIdeal k := by simp
 
@@ -697,7 +697,7 @@ private theorem seidenbergS_mem_maximalIdeal : seidenbergS k ∈ seidenbergMaxim
 instance instIsLocalRingSeidenbergSubring : IsLocalRing (seidenbergSubring k) := by
   refine IsLocalRing.of_nonunits_add fun a b ha hb ↦ ?_
   rw [mem_nonunits_iff, isUnit_seidenbergSubring_iff, not_not] at ha hb ⊢
-  change PowerSeries.constantCoeff (a.1 + b.1) = 0; rw [map_add, ha, hb, add_zero]
+  change PowerSeries.constantCoeff (a.val + b.val) = 0; rw [map_add, ha, hb, add_zero]
 
 /-- The unique maximal ideal of `seidenbergSubring k` is `seidenbergMaximalIdeal k`. -/
 @[simp] theorem maximalIdeal_seidenbergSubring :
@@ -744,14 +744,14 @@ theorem eq_seidenbergMaximalIdeal_of_isPrime_of_ne_bot
   refine le_antisymm (maximalIdeal_seidenbergSubring k ▸
     IsLocalRing.le_maximalIdeal (Ideal.IsPrime.ne_top ‹_›)) fun g hg ↦ ?_
   obtain ⟨f, hfp, hf0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hp
-  let m := f.1.order.toNat; let u := f.1.divXPowOrder
+  let m := f.val.order.toNat; let u := f.val.divXPowOrder
   have hu0 : PowerSeries.constantCoeff u ≠ 0 :=
     PowerSeries.constantCoeff_divXPowOrder_eq_zero_iff.not.mpr fun h ↦ hf0 (Subtype.ext h)
   obtain ⟨h, hgh⟩ := mem_seidenbergMaximalIdeal_iff_X_dvd.mp hg
   let w : seidenbergSubring k := ⟨PowerSeries.X * u⁻¹ * h ^ (m + 1), ⟨0, by simp⟩⟩
   have hgpow : g ^ (m + 1) = f * w := Subtype.ext <| by
-    change g.1 ^ (m + 1) = f.1 * (PowerSeries.X * u⁻¹ * h ^ (m + 1))
-    rw [hgh, mul_pow, ← PowerSeries.X_pow_order_mul_divXPowOrder (f := f.1), pow_succ]
+    change g.val ^ (m + 1) = f.val * (PowerSeries.X * u⁻¹ * h ^ (m + 1))
+    rw [hgh, mul_pow, ← PowerSeries.X_pow_order_mul_divXPowOrder (f := f.val), pow_succ]
     linear_combination -PowerSeries.X ^ m * PowerSeries.X * h ^ (m + 1) *
       PowerSeries.mul_inv_cancel u hu0
   exact Ideal.IsPrime.mem_of_pow_mem ‹p.IsPrime› (m + 1) (hgpow ▸ Ideal.mul_mem_right w p hfp)
@@ -792,10 +792,10 @@ instance instFiniteRingKrullDimSeidenbergSubring : FiniteRingKrullDim (seidenber
 /-- In `ValuationRing.seidenbergSubring k`, `s` does not divide `t * s`. -/
 theorem not_seidenbergS_dvd_seidenbergTS : ¬ seidenbergS k ∣ seidenbergTS k := by
   rintro ⟨q, hq⟩
-  have hq1 : PowerSeries.X * PowerSeries.C RatFunc.X = PowerSeries.X * q.1 := by
+  have hq1 : PowerSeries.X * PowerSeries.C RatFunc.X = PowerSeries.X * q.val := by
     have h := congrArg Subtype.val hq
     simp only [Subring.coe_mul, coe_seidenbergS, coe_seidenbergTS] at h; rwa [mul_comm] at h
-  obtain ⟨c, hc⟩ := q.2
+  obtain ⟨c, hc⟩ := q.property
   rw [← mul_left_cancel₀ PowerSeries.X_ne_zero hq1, PowerSeries.constantCoeff_C,
     RatFunc.algebraMap_eq_C] at hc
   have hdeg := congrArg RatFunc.intDegree hc; simp at hdeg
@@ -804,13 +804,13 @@ theorem not_seidenbergS_dvd_seidenbergTS : ¬ seidenbergS k ∣ seidenbergTS k :
 theorem not_seidenbergTS_dvd_seidenbergS : ¬ seidenbergTS k ∣ seidenbergS k := by
   rintro ⟨q, hq⟩
   have hq1 : (PowerSeries.X : PowerSeries (RatFunc k)) * 1 =
-      PowerSeries.X * (PowerSeries.C RatFunc.X * q.1) := by
+      PowerSeries.X * (PowerSeries.C RatFunc.X * q.val) := by
     have h := congrArg Subtype.val hq
     simp only [Subring.coe_mul, coe_seidenbergS, coe_seidenbergTS] at h
     rw [mul_one]; exact h.trans (by ring)
   have hc1 := congrArg PowerSeries.constantCoeff (mul_left_cancel₀ PowerSeries.X_ne_zero hq1)
   simp only [map_one, map_mul, PowerSeries.constantCoeff_C] at hc1
-  obtain ⟨c, hc⟩ := q.2; rw [← hc, RatFunc.algebraMap_eq_C] at hc1
+  obtain ⟨c, hc⟩ := q.property; rw [← hc, RatFunc.algebraMap_eq_C] at hc1
   have hdeg := congrArg RatFunc.intDegree (eq_inv_of_mul_eq_one_right hc1.symm); simp at hdeg
 
 /-- Seidenberg's domain `seidenbergSubring k` does not have total divisibility. -/

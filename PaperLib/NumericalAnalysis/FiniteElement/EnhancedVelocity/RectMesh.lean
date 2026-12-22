@@ -41,6 +41,12 @@ hyperrectangular grids.
   `PaperLib.FiniteElement.prism_integral_sub_avg_sq_le`
 - `PaperLib.FiniteElement.twoBlockNonMatchingMesh`: concrete 2D non-matching witness
   on `(0, 1)^2`
+
+## References
+
+* Yerlan Amanbek, Mary F. Wheeler, *A priori error analysis for transient problems using
+  Enhanced Velocity approach in the discrete-time setting*, arXiv:1812.04809 (2018) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -343,53 +349,53 @@ def trivial (hab : ∀ j, a j < b j) : BoxPartition n a b Unit where
 def uniform1D {a b : ℝ} (hab : a < b) (m : ℕ) (hm : 0 < m) :
     BoxPartition 1 (fun _ ↦ a) (fun _ ↦ b) (Fin m) where
   sub := fun k ↦
-    { lo := fun _ ↦ a + (k.1 : ℝ) * (b - a) / m
-      hi := fun _ ↦ a + ((k.1 + 1 : ℕ) : ℝ) * (b - a) / m
+    { lo := fun _ ↦ a + (k.val : ℝ) * (b - a) / m
+      hi := fun _ ↦ a + ((k.val + 1 : ℕ) : ℝ) * (b - a) / m
       lt := fun _ ↦ by
         have hm' : (0 : ℝ) < m := Nat.cast_pos.mpr hm
         have hstep : 0 < (b - a) / m := div_pos (sub_pos.mpr hab) hm'
-        have hEq : a + ((k.1 + 1 : ℕ) : ℝ) * (b - a) / m =
-            a + (k.1 : ℝ) * (b - a) / m + (b - a) / m := by push_cast; ring
+        have hEq : a + ((k.val + 1 : ℕ) : ℝ) * (b - a) / m =
+            a + (k.val : ℝ) * (b - a) / m + (b - a) / m := by push_cast; ring
         linarith }
   lo_ge := fun k _ ↦ by
     have hm' : (0 : ℝ) < m := Nat.cast_pos.mpr hm
-    have : 0 ≤ (k.1 : ℝ) * (b - a) / m :=
+    have : 0 ≤ (k.val : ℝ) * (b - a) / m :=
       div_nonneg (mul_nonneg (Nat.cast_nonneg _) (sub_pos.mpr hab).le) hm'.le
     linarith
   hi_le := fun k _ ↦ by
     have hm' : (0 : ℝ) < m := Nat.cast_pos.mpr hm
-    have hk : ((k.1 + 1 : ℕ) : ℝ) ≤ m := by exact_mod_cast k.2
-    have : ((k.1 + 1 : ℕ) : ℝ) * (b - a) / m ≤ b - a := by
+    have hk : ((k.val + 1 : ℕ) : ℝ) ≤ m := by exact_mod_cast k.isLt
+    have : ((k.val + 1 : ℕ) : ℝ) * (b - a) / m ≤ b - a := by
       rw [div_le_iff₀ hm']; nlinarith [sub_pos.mpr hab]
     linarith
   pairwise_disjoint := fun k₁ k₂ hne ↦ by
     dsimp only; rw [Set.disjoint_left]; intro y hy₁ hy₂
     have _hm' : (0 : ℝ) < m := Nat.cast_pos.mpr hm
     have _hba : 0 < b - a := sub_pos.mpr hab
-    wlog hlt : k₁.1 < k₂.1 generalizing k₁ k₂
+    wlog hlt : k₁.val < k₂.val generalizing k₁ k₂
     · exact this k₂ k₁ hne.symm hy₂ hy₁
         (lt_of_le_of_ne (not_lt.mp hlt) fun h ↦ hne (Fin.ext h.symm))
     have h1 := (OpenSubBox.mem_set_iff _).mp hy₁ 0
     have h2 := (OpenSubBox.mem_set_iff _).mp hy₂ 0
-    have hk : ((k₁.1 + 1 : ℕ) : ℝ) ≤ (k₂.1 : ℝ) := by exact_mod_cast hlt
-    have : a + ((k₁.1 + 1 : ℕ) : ℝ) * (b - a) / m ≤ a + (k₂.1 : ℝ) * (b - a) / m := by gcongr
+    have hk : ((k₁.val + 1 : ℕ) : ℝ) ≤ (k₂.val : ℝ) := by exact_mod_cast hlt
+    have : a + ((k₁.val + 1 : ℕ) : ℝ) * (b - a) / m ≤ a + (k₂.val : ℝ) * (b - a) / m := by gcongr
     linarith [h1.2, h2.1]
   sum_measure := by
     have hm' : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
     simp only [OpenSubBox.measure_def, Fin.prod_univ_one]
     have hterm : ∀ k : Fin m,
-        (a + ((k.1 + 1 : ℕ) : ℝ) * (b - a) / m) - (a + (k.1 : ℝ) * (b - a) / m) =
+        (a + ((k.val + 1 : ℕ) : ℝ) * (b - a) / m) - (a + (k.val : ℝ) * (b - a) / m) =
           (b - a) / m := fun k ↦ by push_cast; field_simp [hm']; ring
     simp_rw [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     field_simp [hm']
 
 @[simp, grind =] theorem uniform1D_sub_lo {a b : ℝ} (hab : a < b) (m : ℕ) (hm : 0 < m)
     (k : Fin m) (j : Fin 1) :
-    ((BoxPartition.uniform1D hab m hm).sub k).lo j = a + (k.1 : ℝ) * (b - a) / m := by rfl
+    ((BoxPartition.uniform1D hab m hm).sub k).lo j = a + (k.val : ℝ) * (b - a) / m := by rfl
 @[simp, grind =] theorem uniform1D_sub_hi {a b : ℝ} (hab : a < b) (m : ℕ) (hm : 0 < m)
     (k : Fin m) (j : Fin 1) :
     ((BoxPartition.uniform1D hab m hm).sub k).hi j =
-      a + ((k.1 + 1 : ℕ) : ℝ) * (b - a) / m := by rfl
+      a + ((k.val + 1 : ℕ) : ℝ) * (b - a) / m := by rfl
 
 end BoxPartition
 
@@ -1325,7 +1331,7 @@ section Witness
   fintypeElem := inferInstance
   decEqElem := inferInstance
   nonemptyElem := ⟨0⟩
-  cell := fun T ↦ match T.1 with
+  cell := fun T ↦ match T.val with
     | 0 => { lo := ![0, 0], hi := ![1 / 2, 1 / 2], lt := fun i ↦ by fin_cases i <;> norm_num }
     | 1 => { lo := ![0, 1 / 2], hi := ![1 / 2, 1], lt := fun i ↦ by fin_cases i <;> norm_num }
     | _ => { lo := ![1 / 2, 0], hi := ![1, 1], lt := fun i ↦ by fin_cases i <;> norm_num }
@@ -1340,7 +1346,7 @@ section Witness
     fin_cases T₁ <;> fin_cases T₂ <;> simp at h10 h11 h20 h21
     all_goals first | exact hne rfl | linarith
   cover_ae := by
-    let c : Fin 3 → RectCell 1 := fun T ↦ match T.1 with
+    let c : Fin 3 → RectCell 1 := fun T ↦ match T.val with
       | 0 => { lo := ![0, 0], hi := ![1 / 2, 1 / 2], lt := fun i ↦ by fin_cases i <;> norm_num }
       | 1 => { lo := ![0, 1 / 2], hi := ![1 / 2, 1], lt := fun i ↦ by fin_cases i <;> norm_num }
       | _ => { lo := ![1 / 2, 0], hi := ![1, 1], lt := fun i ↦ by fin_cases i <;> norm_num }
@@ -1373,11 +1379,11 @@ section Witness
       ⋃ T : Fin 3, ((c T).openSet : Set (EuclideanSpace ℝ (Fin 2)))) = 0
     rw [measure_sdiff hsub hmeas.nullMeasurableSet (by rw [hvol]; simp),
       volume_openBox_of_le h01, hvol]; simp
-  FaceIdx := fun T i s ↦ match T.1, i.1, s with | 2, 0, false => Fin 2 | _, _, _ => Unit
-  fintypeFaceIdx := fun T i s ↦ match T.1, i.1, s with
+  FaceIdx := fun T i s ↦ match T.val, i.val, s with | 2, 0, false => Fin 2 | _, _, _ => Unit
+  fintypeFaceIdx := fun T i s ↦ match T.val, i.val, s with
     | 2, 0, false => inferInstanceAs (Fintype (Fin 2))
     | 0, _, _ | 1, _, _ | 2, 0, true | 2, _ + 1, _ | _ + 3, _, _ => inferInstanceAs (Fintype Unit)
-  decEqFaceIdx := fun T i s ↦ match T.1, i.1, s with
+  decEqFaceIdx := fun T i s ↦ match T.val, i.val, s with
     | 2, 0, false => inferInstanceAs (DecidableEq (Fin 2))
     | 0, _, _ | 1, _, _ | 2, 0, true | 2, _ + 1, _ | _ + 3, _, _ =>
       inferInstanceAs (DecidableEq Unit)
@@ -1385,8 +1391,8 @@ section Witness
     | ⟨2, _⟩, ⟨0, _⟩, false =>
       show BoxPartition 1 _ _ (Fin 2) from
       { sub := fun k ↦
-          { lo := fun _ ↦ (k.1 : ℝ) / 2
-            hi := fun _ ↦ ((k.1 + 1 : ℕ) : ℝ) / 2
+          { lo := fun _ ↦ (k.val : ℝ) / 2
+            hi := fun _ ↦ ((k.val + 1 : ℕ) : ℝ) / 2
             lt := fun _ ↦ by fin_cases k <;> norm_num }
         lo_ge := fun k j ↦ by fin_cases k <;> fin_cases j <;> simp [RectCell.faceLo_apply]
         hi_le := fun k j ↦ by

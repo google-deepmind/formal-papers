@@ -47,6 +47,8 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Ch. 5, doi:10.1017/cbo9781139020411, ISBN 978-0-521-54823-6.
 - F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, 2nd ed., Graduate Texts in
   Mathematics 233, Springer, 2016, §8.1, doi:10.1007/978-3-319-31557-7, ISBN 3-319-31557-9.
+* Jop Briët, Davi Castro-Silva, *On the threshold for Szemer\'edi's theorem with random
+  differences*, arXiv:2304.03234 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

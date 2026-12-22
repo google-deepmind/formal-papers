@@ -571,7 +571,7 @@ private theorem existsUnique_nemytskiiH2 {f U : ℝ → ℝ} (hf : ContDiff ℝ 
     ContinuousLinearMap.smulRight (ContinuousLinearMap.id ℝ ℝ) (G2 x)
   have hG2clm_res : MemLp G2clm 2 ((volume : Measure ℝ).restrict ((⊤ : Opens ℝ) : Set ℝ)) := by
     have hL : MemLp G2clm 2 volume := hG2_L2.norm.mono'
-      ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ContinuousLinearMap.id ℝ ℝ)
+      ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ (ContinuousLinearMap.id ℝ ℝ)
         ).continuous.comp_aestronglyMeasurable hG2_L2.aestronglyMeasurable)
       (.of_forall fun x ↦ ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg (G2 x)) fun y ↦ by
         change ‖y • G2 x‖ ≤ ‖G2 x‖ * ‖y‖; rw [norm_smul, mul_comm])

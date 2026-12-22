@@ -73,6 +73,11 @@ ring of bounded nilpotency index is semisimple, left and right Artinian, and two
   `PaperLib.not_hasBoundedNilpotencyIndex_dyadicMatrixDirectLimit`,
   `PaperLib.not_isSemisimpleRing_dyadicMatrixDirectLimit`,
   `PaperLib.not_isArtinianRing_mulOpposite_dyadicMatrixDirectLimit`.
+
+## References
+
+* Simion Breaz, Yiqiang Zhou, *When is every non central-unit a sum of two nilpotents?*,
+  arXiv:2101.05449 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,7 +109,7 @@ theorem isSemipotentRing_iff :
     IsSemipotentRing R ↔
       ∀ I : Submodule Rᵐᵒᵖ R, ¬ ((I : Set R) ⊆ (Ring.jacobson R : Set R)) →
         ∃ e ∈ I, e ≠ 0 ∧ IsIdempotentElem e :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.exists_ne_zero_isIdempotentElem_of_not_subset_jacobson, fun h ↦ ⟨h⟩⟩
 
 /-- Characterization of `IsSemipotentRing` restricting to nonzero right ideals `I ≠ ⊥` not
 contained in `Ring.jacobson R`. -/
@@ -542,15 +547,15 @@ theorem IsPrimeRing.not_exists_orthogonal_idempotents_of_pow_nilpotent_eq_zero {
       if hk : k < n then
         prev * pickMid prev (e ⟨k + 1, Nat.succ_lt_succ hk⟩) * e ⟨k + 1, Nat.succ_lt_succ hk⟩
       else prev) m
-  let r : Fin n → R := fun k ↦ pickMid (pNat k.1) (e k.succ)
-  have hp_step : ∀ k : Fin n, pNat (k.1 + 1) = pNat k.1 * r k * e k.succ := fun k ↦ by
-    change (if hk : k.1 < n then
-      pNat k.1 * pickMid (pNat k.1) (e ⟨k.1 + 1, Nat.succ_lt_succ hk⟩) *
-        e ⟨k.1 + 1, Nat.succ_lt_succ hk⟩
-      else pNat k.1) = pNat k.1 * r k * e k.succ
+  let r : Fin n → R := fun k ↦ pickMid (pNat k.val) (e k.succ)
+  have hp_step : ∀ k : Fin n, pNat (k.val + 1) = pNat k.val * r k * e k.succ := fun k ↦ by
+    change (if hk : k.val < n then
+      pNat k.val * pickMid (pNat k.val) (e ⟨k.val + 1, Nat.succ_lt_succ hk⟩) *
+        e ⟨k.val + 1, Nat.succ_lt_succ hk⟩
+      else pNat k.val) = pNat k.val * r k * e k.succ
     split_ifs with hk
     · rfl
-    · exact absurd k.2 hk
+    · exact absurd k.isLt hk
   have hp_ne : ∀ m ≤ n, pNat m ≠ 0 := fun m ↦ by
     induction m with
     | zero => intro _; exact hne 0
@@ -578,7 +583,7 @@ theorem IsPrimeRing.not_exists_orthogonal_idempotents_of_pow_nilpotent_eq_zero {
     rw [Finset.mul_sum]
     refine Finset.sum_eq_zero fun k _ ↦ ?_
     have hne_idx : Fin.last n ≠ k.castSucc := fun h ↦
-      Nat.ne_of_gt k.2 (congrArg Fin.val h)
+      Nat.ne_of_gt k.isLt (congrArg Fin.val h)
     rw [← mul_assoc, ← mul_assoc, horth _ _ hne_idx, zero_mul, zero_mul]
   have het_cast : ∀ k : Fin n, e k.castSucc * t = e k.castSucc * r k * e k.succ := fun k ↦ by
     dsimp only [t]
@@ -588,7 +593,7 @@ theorem IsPrimeRing.not_exists_orthogonal_idempotents_of_pow_nilpotent_eq_zero {
       have hne_idx : k.castSucc ≠ j.castSucc := fun h ↦ hjk (Fin.castSucc_inj.mp h).symm
       rw [← mul_assoc, ← mul_assoc, horth _ _ hne_idx, zero_mul, zero_mul]
     · simp
-  have hvanish : ∀ (m : ℕ) (i : Fin (n + 1)), n < i.1 + m → e i * t ^ m = 0 := fun m ↦ by
+  have hvanish : ∀ (m : ℕ) (i : Fin (n + 1)), n < i.val + m → e i * t ^ m = 0 := fun m ↦ by
     induction m with
     | zero => intro i hi; omega
     | succ m ih =>
@@ -598,7 +603,7 @@ theorem IsPrimeRing.not_exists_orthogonal_idempotents_of_pow_nilpotent_eq_zero {
         rw [pow_succ', ← mul_assoc, het_last, zero_mul]
       | cast k =>
         rw [Fin.val_castSucc] at hi
-        have hk_succ : n < k.succ.1 + m := by
+        have hk_succ : n < k.succ.val + m := by
           rw [Fin.val_succ]; omega
         rw [pow_succ', ← mul_assoc, het_cast k, mul_assoc (e k.castSucc * r k), ih k.succ hk_succ,
           mul_zero]
@@ -676,15 +681,15 @@ private lemma isSimpleModule_span_of_maximal_orthogonal_idempotents {R : Type*} 
   have hJ_ne_bot : J ≠ ⊥ := by
     obtain ⟨x, hxK, hx0⟩ := (Submodule.ne_bot_iff K).mp hK_bot
     exact (Submodule.ne_bot_iff J).mpr
-      ⟨x.1, Submodule.mem_map_of_mem hxK, fun h0 ↦ hx0 (Subtype.ext h0)⟩
+      ⟨x.val, Submodule.mem_map_of_mem hxK, fun h0 ↦ hx0 (Subtype.ext h0)⟩
   have hfi_notMem : f i ∉ J := by
     rintro ⟨x, hxK, hxfi⟩
     have hx_eq : x = ⟨f i, hfi_mem⟩ := Subtype.ext hxfi
     rw [hx_eq] at hxK
     refine hK_top (eq_top_iff.mpr fun y _ ↦ ?_)
-    have hy_eq : (MulOpposite.op y.1) • (⟨f i, hfi_mem⟩ : I) = y :=
-      Subtype.ext (hmem_I.mp y.2)
-    exact hy_eq ▸ K.smul_mem (MulOpposite.op y.1) hxK
+    have hy_eq : (MulOpposite.op y.val) • (⟨f i, hfi_mem⟩ : I) = y :=
+      Subtype.ext (hmem_I.mp y.property)
+    exact hy_eq ▸ K.smul_mem (MulOpposite.op y.val) hxK
   obtain ⟨g, hgJ, hg0, hg_idem⟩ :=
     IsSimpleRing.exists_ne_zero_isIdempotentElem_of_isSemipotentRing hJ_ne_bot
   have hfig : f i * g = g := hmem_I.mp (hJ_le hgJ)
@@ -900,7 +905,7 @@ private noncomputable def dyadicMatrixDirectLimitMulOpHom :
       have htr : (dyadicMatrixHom m n hmn X)ᵀ = dyadicMatrixHom m n hmn Xᵀ := by
         ext i j
         simp only [Matrix.transpose_apply, dyadicMatrixHom_apply]
-        have hsymm : (∀ k : Fin n, m ≤ k.1 → j k = i k) ↔ (∀ k : Fin n, m ≤ k.1 → i k = j k) :=
+        have hsymm : (∀ k : Fin n, m ≤ k.val → j k = i k) ↔ (∀ k : Fin n, m ≤ k.val → i k = j k) :=
           forall_congr' fun k ↦ imp_congr_right fun _ ↦ eq_comm
         simp only [hsymm]
       rw [htr, DirectLimit.Ring.of_f]

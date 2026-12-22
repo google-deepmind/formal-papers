@@ -264,12 +264,13 @@ theorem exists_isCompact_image_eq [T2Space X] [CWComplex (univ : Set X)] (x₀ :
   let D := Prod.snd '' P
   let S : Set (Σ n, RelCWComplex.cell (univ : Set X) n) :=
     {c | (D ∩ CWComplex.openCell (C := (univ : Set X)) c.1 c.2).Nonempty}
-  have hS_ex : ∀ c : S, ∃ p ∈ P, p.2 ∈ CWComplex.openCell (C := (univ : Set X)) c.1.1 c.1.2 := by
+  have hS_ex : ∀ c : S, ∃ p ∈ P, p.2 ∈ CWComplex.openCell (C :=
+      (univ : Set X)) c.val.1 c.val.2 := by
     rintro ⟨⟨n, j⟩, ⟨x, ⟨⟨p, hp, rfl⟩, hxo⟩⟩⟩
     exact ⟨p, hp, hxo⟩
   choose p hpP hp_cell using hS_ex
   have h_cell_eq : ∀ {c : S} {n : ℕ} {j : RelCWComplex.cell (univ : Set X) n},
-      (p c).2 ∈ CWComplex.openCell (C := (univ : Set X)) n j → c.1 = ⟨n, j⟩ := by
+      (p c).2 ∈ CWComplex.openCell (C := (univ : Set X)) n j → c.val = ⟨n, j⟩ := by
     intro c n j hx
     exact RelCWComplex.eq_of_not_disjoint_openCell
       (Set.not_disjoint_iff.mpr ⟨(p c).2, hp_cell c, hx⟩)
@@ -391,9 +392,9 @@ private theorem continuous_uncurry_swap [T2Space X] :
   let K : Set X := Prod.snd '' C
   have hK : IsCompact K := hC.image continuous_snd
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
-  let ι : C(C, K × I) := ⟨fun p ↦ (⟨p.1.2, ⟨p.1, p.2, rfl⟩⟩, p.1.1),
-    (Continuous.subtype_mk (continuous_snd.comp continuous_subtype_val) _).prodMk
-      (continuous_fst.comp continuous_subtype_val)⟩
+  let ι : C(C, K × I) := ⟨fun p ↦ (⟨p.val.2, ⟨p.val, p.property, rfl⟩⟩, p.val.1),
+    (Continuous.subtype_mk (continuous_snd.comp continuous_subtypeVal) _).prodMk
+      (continuous_fst.comp continuous_subtypeVal)⟩
   change Continuous (fun g : C(X, C(I, Z)) ↦ ((g.restrict K).uncurry).comp ι)
   exact (ContinuousMap.continuous_precomp ι).comp
     (ContinuousMap.continuous_uncurry.comp (ContinuousMap.continuous_restrict K))
@@ -408,13 +409,13 @@ theorem continuous_curry [T2Space X] (x₀ : X) (z₀ : Z) :
   have hval : IsInducing valPath := ⟨rfl⟩
   rw [(ContinuousMap.isInducing_postcomp valPath hval).continuous_iff]
   have heq : (valPath.comp ∘ fun Φ : BasedMap (ReducedSuspension X x₀) Z (basepoint x₀) z₀ ↦
-      (curry Φ).1) = fun Φ ↦ ((Φ.1.comp (mk x₀)).comp ContinuousMap.prodSwap).curry := by
+      (curry Φ).val) = fun Φ ↦ ((Φ.val.comp (mk x₀)).comp ContinuousMap.prodSwap).curry := by
     funext Φ
     ext x t
     exact curry_apply Φ x t
   rw [heq]
   exact continuous_curry_swap.comp
-    ((ContinuousMap.continuous_precomp (mk x₀)).comp continuous_subtype_val)
+    ((ContinuousMap.continuous_precomp (mk x₀)).comp continuous_subtypeVal)
 
 /-- Loop--suspension uncurrying `BasedMap X (Ω Z z₀) x₀ (Path.refl z₀) →
 BasedMap (ReducedSuspension X x₀) Z (basepoint x₀) z₀` is continuous for the compact-open
@@ -425,14 +426,14 @@ theorem continuous_uncurry [T2Space X] [CWComplex (univ : Set X)] (x₀ : X) (z�
   let valPath : C(Ω Z z₀, C(I, Z)) := ⟨Path.toContinuousMap, continuous_induced_dom⟩
   rw [(isInducing_precomp_mk x₀).continuous_iff]
   have heq : ((fun f : C(ReducedSuspension X x₀, Z) ↦ f.comp (mk x₀)) ∘
-      fun Ψ : BasedMap X (Ω Z z₀) x₀ (Path.refl z₀) ↦ (uncurry Ψ).1) =
-      fun Ψ ↦ (valPath.comp Ψ.1).uncurry.comp ContinuousMap.prodSwap := by
+      fun Ψ : BasedMap X (Ω Z z₀) x₀ (Path.refl z₀) ↦ (uncurry Ψ).val) =
+      fun Ψ ↦ (valPath.comp Ψ.val).uncurry.comp ContinuousMap.prodSwap := by
     funext Ψ
     ext ⟨t, x⟩
     exact uncurry_mk Ψ t x
   rw [heq]
   exact continuous_uncurry_swap.comp
-    ((ContinuousMap.continuous_postcomp valPath).comp continuous_subtype_val)
+    ((ContinuousMap.continuous_postcomp valPath).comp continuous_subtypeVal)
 
 end Homeomorph
 
@@ -487,13 +488,13 @@ theorem basedMapCurryHomeomorph_precomp_map [T2Space V] [CWComplex (univ : Set V
     [CWComplex (univ : Set X)] {v₀ : V} {x₀ : X} {z₀ : Z} (e : C(V, X)) (he : e v₀ = x₀)
     (Φ : BasedMap (ReducedSuspension X x₀) Z (basepoint x₀) z₀) :
     basedMapCurryHomeomorph V v₀ Z z₀
-        ⟨Φ.1.comp (map e he),
-          (ContinuousMap.comp_apply Φ.1 (map e he) (basepoint v₀)).trans
-            ((congrArg Φ.1 (map_basepoint e he)).trans Φ.2)⟩ =
-      ⟨(basedMapCurryHomeomorph X x₀ Z z₀ Φ).1.comp e,
-        (ContinuousMap.comp_apply (basedMapCurryHomeomorph X x₀ Z z₀ Φ).1 e v₀).trans
-          ((congrArg (basedMapCurryHomeomorph X x₀ Z z₀ Φ).1 he).trans
-            (basedMapCurryHomeomorph X x₀ Z z₀ Φ).2)⟩ := by
+        ⟨Φ.val.comp (map e he),
+          (ContinuousMap.comp_apply Φ.val (map e he) (basepoint v₀)).trans
+            ((congrArg Φ.val (map_basepoint e he)).trans Φ.property)⟩ =
+      ⟨(basedMapCurryHomeomorph X x₀ Z z₀ Φ).val.comp e,
+        (ContinuousMap.comp_apply (basedMapCurryHomeomorph X x₀ Z z₀ Φ).val e v₀).trans
+          ((congrArg (basedMapCurryHomeomorph X x₀ Z z₀ Φ).val he).trans
+            (basedMapCurryHomeomorph X x₀ Z z₀ Φ).property)⟩ := by
   apply Subtype.ext
   ext v t
   simp

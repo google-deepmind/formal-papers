@@ -49,6 +49,11 @@ and negative witnesses under standard Lean axioms:
   `SimpleGraph.factorialTreeNeighborFinset`, `SimpleGraph.instLocallyFiniteFactorialTree`,
   `SimpleGraph.connected_factorialTree`, `SimpleGraph.le_degree_factorialTree`,
   `SimpleGraph.not_isTempered_factorialTree`.
+
+## References
+
+* Dorota Kepa-Maksymowicz, Yuri Kozitsky, *Uniqueness of Markov random fields with higher-order
+  dependencies*, arXiv:2304.11369 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -118,32 +123,33 @@ theorem Connected.le_ncard_metricBall {G : SimpleGraph V} (hG : G.Connected)
     have hm_lt : m < p.length := by
       rw [← hp] at hlt
       exact Nat.cast_lt.mp hlt
-    have hdist_vert : ∀ i : Fin (m + 1), G.edist v₀ (p.getVert i.1) = (i.1 : ℕ∞) := by
+    have hdist_vert : ∀ i : Fin (m + 1), G.edist v₀ (p.getVert i.val) = (i.val : ℕ∞) := by
       intro i
-      have hi_le : i.1 ≤ p.length := by omega
-      have hle : G.edist v₀ (p.getVert i.1) ≤ (i.1 : ℕ∞) := by
-        simpa [Walk.take_length, Nat.min_eq_left hi_le] using (p.take i.1).edist_le
-      have hdrop : G.edist (p.getVert i.1) w ≤ ((p.length - i.1 : ℕ) : ℕ∞) := by
-        simpa [Walk.drop_length] using (p.drop i.1).edist_le
+      have hi_le : i.val ≤ p.length := by omega
+      have hle : G.edist v₀ (p.getVert i.val) ≤ (i.val : ℕ∞) := by
+        simpa [Walk.take_length, Nat.min_eq_left hi_le] using (p.take i.val).edist_le
+      have hdrop : G.edist (p.getVert i.val) w ≤ ((p.length - i.val : ℕ) : ℕ∞) := by
+        simpa [Walk.drop_length] using (p.drop i.val).edist_le
       refine le_antisymm hle ?_
       by_contra hlt_i
-      have hlt_i' : G.edist v₀ (p.getVert i.1) < (i.1 : ℕ∞) := lt_of_not_ge hlt_i
-      have hne_top : G.edist v₀ (p.getVert i.1) ≠ ⊤ := ne_top_of_lt hlt_i'
+      have hlt_i' : G.edist v₀ (p.getVert i.val) < (i.val : ℕ∞) := lt_of_not_ge hlt_i
+      have hne_top : G.edist v₀ (p.getVert i.val) ≠ ⊤ := ne_top_of_lt hlt_i'
       obtain ⟨a, ha⟩ := WithTop.ne_top_iff_exists.mp hne_top
-      have ha_lt : a < i.1 := by
+      have ha_lt : a < i.val := by
         rw [← ha] at hlt_i'
         exact Nat.cast_lt.mp hlt_i'
-      have htri : (p.length : ℕ∞) ≤ ((a + (p.length - i.1) : ℕ) : ℕ∞) := by
+      have htri : (p.length : ℕ∞) ≤ ((a + (p.length - i.val) : ℕ) : ℕ∞) := by
         calc (p.length : ℕ∞) = G.edist v₀ w := hp
-          _ ≤ G.edist v₀ (p.getVert i.1) + G.edist (p.getVert i.1) w := G.edist_triangle
-          _ ≤ (a : ℕ∞) + ((p.length - i.1 : ℕ) : ℕ∞) := by rw [← ha]; exact add_le_add le_rfl hdrop
-          _ = ((a + (p.length - i.1) : ℕ) : ℕ∞) := by norm_cast
-      have hnat : p.length ≤ a + (p.length - i.1) := Nat.cast_le.mp htri
+          _ ≤ G.edist v₀ (p.getVert i.val) + G.edist (p.getVert i.val) w := G.edist_triangle
+          _ ≤ (a : ℕ∞) + ((p.length - i.val : ℕ) : ℕ∞) := by
+              rw [← ha]; exact add_le_add le_rfl hdrop
+          _ = ((a + (p.length - i.val) : ℕ) : ℕ∞) := by norm_cast
+      have hnat : p.length ≤ a + (p.length - i.val) := Nat.cast_le.mp htri
       omega
-    let f : Fin (m + 1) → V := fun i ↦ p.getVert i.1
+    let f : Fin (m + 1) → V := fun i ↦ p.getVert i.val
     have hf_inj : Function.Injective f := by
       intro i j hij
-      have h1 : (i.1 : ℕ∞) = (j.1 : ℕ∞) := by
+      have h1 : (i.val : ℕ∞) = (j.val : ℕ∞) := by
         simpa [f, hdist_vert] using congrArg (G.edist v₀) hij
       exact Fin.ext (Nat.cast_injective h1)
     have hsub : Set.range f ⊆ G.metricBall v₀ m := by
@@ -363,12 +369,12 @@ private lemma exists_good_radius_of_hasSparseHubs {G : SimpleGraph V} [G.Locally
       let B_A : {u : V // u ∈ S j} → Finset ↥A := fun u ↦
         hA_univ_fin.toFinset.filter fun z ↦
           z ∈ (G.induce A).metricBall
-            ⟨u.1, hA_fin.mem_toFinset.mp (Finset.filter_subset _ _ u.2)⟩ m
+            ⟨u.val, hA_fin.mem_toFinset.mp (Finset.filter_subset _ _ u.property)⟩ m
       have hBA_card : ∀ u : {u : V // u ∈ S j}, phi (t j) / 2 ≤ ((B_A u).card : ℝ) := by
         intro u
         have hcoe : (B_A u : Set ↥A) =
             (G.induce A).metricBall
-              ⟨u.1, hA_fin.mem_toFinset.mp (Finset.filter_subset _ _ u.2)⟩ m := by
+              ⟨u.val, hA_fin.mem_toFinset.mp (Finset.filter_subset _ _ u.property)⟩ m := by
           ext z
           simp [B_A, hA_univ_fin.mem_toFinset]
         have hnc : m + 1 ≤ (B_A u).card := by
@@ -383,25 +389,25 @@ private lemma exists_good_radius_of_hasSparseHubs {G : SimpleGraph V} [G.Locally
         intro u _ w _ huw
         rw [Finset.disjoint_left]
         intro z hzu hzw
-        have hne_vw : u.1 ≠ w.1 := fun heq ↦ huw (Subtype.ext heq)
+        have hne_vw : u.val ≠ w.val := fun heq ↦ huw (Subtype.ext heq)
         simp only [B_A, Finset.mem_filter, mem_metricBall_iff] at hzu hzw
         let emb : G.induce A →g G := ⟨Subtype.val, fun h ↦ h⟩
-        have hed_u : G.edist u.1 z.1 ≤ (m : ℕ∞) :=
+        have hed_u : G.edist u.val z.val ≤ (m : ℕ∞) :=
           (emb.edist_le _ z).trans hzu.2
-        have hed_w : G.edist w.1 z.1 ≤ (m : ℕ∞) :=
+        have hed_w : G.edist w.val z.val ≤ (m : ℕ∞) :=
           (emb.edist_le _ z).trans hzw.2
-        have hed_uw : G.edist u.1 w.1 ≤ ((2 * m : ℕ) : ℕ∞) := by
-          calc G.edist u.1 w.1 ≤ G.edist u.1 z.1 + G.edist z.1 w.1 := G.edist_triangle
-            _ = G.edist u.1 z.1 + G.edist w.1 z.1 := by rw [edist_comm (u := z.1)]
+        have hed_uw : G.edist u.val w.val ≤ ((2 * m : ℕ) : ℕ∞) := by
+          calc G.edist u.val w.val ≤ G.edist u.val z.val + G.edist z.val w.val := G.edist_triangle
+            _ = G.edist u.val z.val + G.edist w.val z.val := by rw [edist_comm (u := z.val)]
             _ ≤ (m : ℕ∞) + (m : ℕ∞) := add_le_add hed_u hed_w
             _ = ((2 * m : ℕ) : ℕ∞) := by rw [two_mul]; norm_cast
-        have huS := u.2
-        have hwS := w.2
+        have huS := u.property
+        have hwS := w.property
         simp only [S, Finset.mem_filter] at huS hwS
-        have hn₀_min : n₀ ≤ min (G.degree u.1) (G.degree w.1) :=
+        have hn₀_min : n₀ ≤ min (G.degree u.val) (G.degree w.val) :=
           le_min ((le_max_left n₀ (t 0)).trans huS.2.1) ((le_max_left n₀ (t 0)).trans hwS.2.1)
-        have ht_min : t j ≤ min (G.degree u.1) (G.degree w.1) := le_min huS.2.2.1 hwS.2.2.1
-        have hhub : phi (min (G.degree u.1) (G.degree w.1)) ≤ ((2 * m : ℕ) : ℝ) :=
+        have ht_min : t j ≤ min (G.degree u.val) (G.degree w.val) := le_min huS.2.2.1 hwS.2.2.1
+        have hhub : phi (min (G.degree u.val) (G.degree w.val)) ≤ ((2 * m : ℕ) : ℝ) :=
           hG.le_of_edist_le hne_vw hn₀_min hed_uw
         have hle : phi (t j) ≤ 2 * (m : ℝ) :=
           (hphi_mono ht_min).trans (by exact_mod_cast hhub)
@@ -955,7 +961,7 @@ private lemma isFactPath_replicate_zero (n : ℕ) : IsFactPath (List.replicate n
 /-- Rooted tree whose vertices at depth `l` have `(l + 1)!` children (hence degree at least
 `(l + 1)!`), serving as the negative witness for temperedness. -/
 def factorialTree : SimpleGraph {l : List ℕ // IsFactPath l} where
-  Adj u v := (∃ k : ℕ, v.1 = k :: u.1) ∨ (∃ k : ℕ, u.1 = k :: v.1)
+  Adj u v := (∃ k : ℕ, v.val = k :: u.val) ∨ (∃ k : ℕ, u.val = k :: v.val)
   symm := ⟨fun _ _ h ↦ h.symm⟩
   loopless := ⟨fun u h ↦ by
     rcases h with ⟨k, hk⟩ | ⟨k, hk⟩ <;>
@@ -966,7 +972,7 @@ def factorialTree : SimpleGraph {l : List ℕ // IsFactPath l} where
 /-- Definitional adjacency characterization in `SimpleGraph.factorialTree`. -/
 @[simp, grind =]
 lemma factorialTree_adj {u v : {l : List ℕ // IsFactPath l}} :
-    factorialTree.Adj u v ↔ (∃ k : ℕ, v.1 = k :: u.1) ∨ (∃ k : ℕ, u.1 = k :: v.1) := Iff.rfl
+    factorialTree.Adj u v ↔ (∃ k : ℕ, v.val = k :: u.val) ∨ (∃ k : ℕ, u.val = k :: v.val) := Iff.rfl
 
 /-- Parent neighbor finset helper for `SimpleGraph.factorialTree`. -/
 def factorialTreeParent : ∀ l : List ℕ, IsFactPath l → Finset {l : List ℕ // IsFactPath l}
@@ -977,9 +983,9 @@ def factorialTreeParent : ∀ l : List ℕ, IsFactPath l → Finset {l : List �
 def factorialTreeNeighborFinset (u : {l : List ℕ // IsFactPath l}) :
     Finset {l : List ℕ // IsFactPath l} :=
   let children : Finset {l : List ℕ // IsFactPath l} :=
-    (Finset.range (u.1.length + 1).factorial).attach.image fun ⟨k, hk⟩ ↦
-      ⟨k :: u.1, IsFactPath.cons (Finset.mem_range.mp hk) u.2⟩
-  children ∪ factorialTreeParent u.1 u.2
+    (Finset.range (u.val.length + 1).factorial).attach.image fun ⟨k, hk⟩ ↦
+      ⟨k :: u.val, IsFactPath.cons (Finset.mem_range.mp hk) u.property⟩
+  children ∪ factorialTreeParent u.val u.property
 
 private lemma mem_factorialTreeNeighborFinset (u v : {l : List ℕ // IsFactPath l}) :
     v ∈ factorialTreeNeighborFinset u ↔ factorialTree.Adj u v := by
@@ -998,7 +1004,7 @@ private lemma mem_factorialTreeNeighborFinset (u v : {l : List ℕ // IsFactPath
         exact Or.inr ⟨k, rfl⟩
   · rintro (⟨k, hk⟩ | ⟨k, hk⟩)
     · left
-      have hv2 : IsFactPath (k :: u) := hk ▸ v.2
+      have hv2 : IsFactPath (k :: u) := hk ▸ v.property
       refine ⟨k, (isFactPath_cons_iff.mp hv2).1, ?_⟩
       exact Subtype.ext hk.symm
     · right
@@ -1028,23 +1034,23 @@ theorem connected_factorialTree : factorialTree.Connected := by
         factorialTree_adj.mpr (Or.inl ⟨k, rfl⟩)
       exact (ih hl').trans hadj.reachable
   exact @Connected.mk _ _
-    (fun u v ↦ (hreach_root u.1 u.2).symm.trans (hreach_root v.1 v.2))
+    (fun u v ↦ (hreach_root u.val u.property).symm.trans (hreach_root v.val v.property))
     ⟨⟨[], IsFactPath.nil⟩⟩
 
 /-- Every vertex at depth `v.1.length` in `SimpleGraph.factorialTree` has degree at least
 `(v.1.length + 1)!`. -/
 theorem le_degree_factorialTree (v : {l : List ℕ // IsFactPath l}) :
-    (v.1.length + 1).factorial ≤ factorialTree.degree v := by
+    (v.val.length + 1).factorial ≤ factorialTree.degree v := by
   classical
-  let f : Fin (v.1.length + 1).factorial → {l : List ℕ // IsFactPath l} :=
-    fun k ↦ ⟨k.1 :: v.1, IsFactPath.cons k.2 v.2⟩
+  let f : Fin (v.val.length + 1).factorial → {l : List ℕ // IsFactPath l} :=
+    fun k ↦ ⟨k.val :: v.val, IsFactPath.cons k.isLt v.property⟩
   have hf_inj : Function.Injective f := fun a b hab ↦
     Fin.ext (List.cons.inj (congrArg Subtype.val hab)).1
   have hsub : Finset.univ.image f ⊆ factorialTree.neighborFinset v := by
     intro w hw
     obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp hw
     rw [mem_neighborFinset]
-    exact factorialTree_adj.mpr (Or.inl ⟨k.1, rfl⟩)
+    exact factorialTree_adj.mpr (Or.inl ⟨k.val, rfl⟩)
   have hcard := Finset.card_le_card hsub
   rwa [Finset.card_image_of_injective _ hf_inj, Finset.card_fin,
     card_neighborFinset_eq_degree] at hcard
@@ -1053,7 +1059,7 @@ private def factTreeRay (n : ℕ) : {l : List ℕ // IsFactPath l} :=
   ⟨List.replicate n 0, isFactPath_replicate_zero n⟩
 
 private lemma factTreeRay_inj : Function.Injective factTreeRay := fun a b hab ↦ by
-  have := congrArg (fun x ↦ x.1.length) hab
+  have := congrArg (fun x ↦ x.val.length) hab
   simpa [factTreeRay] using this
 
 private def factTreeRayWalk : ∀ n : ℕ, factorialTree.Walk (factTreeRay 0) (factTreeRay n)
@@ -1098,7 +1104,7 @@ private lemma isPath_factTreeRayWalk (n : ℕ) : (factTreeRayWalk n).IsPath := b
     intro hvw
     subst hvw
     obtain ⟨m, hm, heq⟩ := (mem_support_factTreeRayWalk_iff n _).mp hv1
-    have hlen := congrArg (fun x ↦ x.1.length) heq
+    have hlen := congrArg (fun x ↦ x.val.length) heq
     simp only [factTreeRay, List.length_replicate] at hlen
     omega
 
@@ -1164,7 +1170,7 @@ theorem not_isTempered_factorialTree (a : ℝ) :
     intro i _
     have hpow_le : 2 ^ i ≤ factorialTree.degree (factTreeRay i) := by
       calc 2 ^ i ≤ (i + 1).factorial := two_pow_le_succ_factorial i
-        _ = ((factTreeRay i).1.length + 1).factorial := by simp [factTreeRay]
+        _ = ((factTreeRay i).val.length + 1).factorial := by simp [factTreeRay]
         _ ≤ factorialTree.degree (factTreeRay i) := le_degree_factorialTree (factTreeRay i)
     have hpow_pos : (0 : ℝ) < ((2 ^ i : ℕ) : ℝ) := by positivity
     calc (i : ℝ) * Real.log 2 = Real.log ((2 : ℝ) ^ i) := (Real.log_pow 2 i).symm

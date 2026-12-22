@@ -17,6 +17,11 @@ concrete prime-field witness on `ZMod 3`.
 
 - `FiniteFieldIncidence.exists_const_pointLineIncidences_le_lundPhamVinh`
 - `FiniteFieldIncidence.witness_zmod3_lundPhamVinh`
+
+## References
+
+* Mark Lewko, *A bilinear approach to the finite field restriction problem, II*,
+  arXiv:2606.22882 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

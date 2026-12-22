@@ -85,6 +85,11 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`):
   Vol. 60, College Publications, London, Ch. 3–4.
 - S. Burris and H. P. Sankappanavar, *A Course in Universal Algebra* (1981), Graduate Texts in
   Mathematics, Vol. 78, Springer-Verlag, Ch. II & Ch. IV.
+* Blok, W. J. & Jónsson, B. (2006), Equivalence of consequence operations, Studia Logica
+  83(1-3), 91-110 — missing bibliographic citation for cross-language deductive equivalence
+  (DeductivelyEquivWith)
+* Massimiliano Carrara, Michele Pra Baldi, *The external version of a subclassical logic*,
+  arXiv:2502.08257 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -420,7 +425,7 @@ theorem IsAlgebraizableWith.algClass_eq_classISP [Finite M]
   intro wB hwB
   -- Step 2: translate any quasi-identity `q` valid in `M` into `Λ`-entailments over `ρ(E₀)`.
   let emb := Infinite.natEmbedding Var
-  let f : Fin q.arity → Var := fun j ↦ emb j.1
+  let f : Fin q.arity → Var := fun j ↦ emb j.val
   have hf : Function.Injective f := fun i j hij ↦ Fin.ext (emb.injective hij)
   let E₀ : Set (L.Term Var × L.Term Var) :=
     (fun p : L.Term (Fin q.arity) × L.Term (Fin q.arity) ↦ (p.1.relabel f, p.2.relabel f)) ''

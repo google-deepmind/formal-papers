@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.Complex.StarlikeRadius.CaratheodoryOrder
 public import PaperLib.Analysis.UnivalentFunctions.Subordination
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Stieltjes
@@ -8,17 +9,21 @@ public import Mathlib.MeasureTheory.VectorMeasure.BoundedVariation
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import Mathlib.Probability.CDF
-import TauCeti.Analysis.Complex.Herglotz
+import TauCeti.Analysis.Complex.Herglotz.Basic
+import TauCeti.Analysis.Complex.Herglotz.WeakConvergence
 import TauCeti.MeasureTheory.Group.Circle
 import TauCeti.MeasureTheory.Measure.Prokhorov
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
 # Carathéodory Class of Order $\rho$ and the Pinchuk–Padmanabhan Class $\mathcal{P}_k(\rho)$
-Develops $\mathcal{P}(\rho)$ ($\rho < 1$) and the Pinchuk–Padmanabhan class $\mathcal{P}_k(\rho)$
-($k \ge 2$, $\rho < 1$) on `Metric.ball (0 : ℂ) 1` and `Metric.ball (0 : ℂ) R`: affine reduction
-to $\mathcal{P}$, convexity, kernel $p_\rho(z) = (1 + (1 - 2\rho)z)/(1 - z)$, Pinchuk's
-two-Carathéodory decomposition, $\mathcal{P}_2(\rho) = \mathcal{P}(\rho)$, separation on
+Develops $\mathcal{P}(\rho)$ ($\rho < 1$, factored onto the canonical predicate
+`PaperLib.Complex.IsCaratheodoryOrder` from
+`PaperLib.Analysis.Complex.StarlikeRadius.CaratheodoryOrder`) and the Pinchuk–Padmanabhan class
+$\mathcal{P}_k(\rho)$ ($k \ge 2$, $\rho < 1$) on `Metric.ball (0 : ℂ) 1` and
+`Metric.ball (0 : ℂ) R`: affine reduction to $\mathcal{P}$, convexity, kernel
+$p_\rho(z) = (1 + (1 - 2\rho)z)/(1 - z)$, Pinchuk's two-Carathéodory decomposition,
+$\mathcal{P}_2(\rho) = \mathcal{P}(\rho)$, separation on
 $\mathcal{P}_4(0) \setminus \mathcal{P}_2(0)$, and the Padmanabhan–Parvatham Lebesgue–Stieltjes
 representation, all under standard Lean axioms.
 
@@ -29,6 +34,11 @@ representation, all under standard Lean axioms.
   `Complex.isPinchukPadmanabhan_iff_exists_isCaratheodoryOfOrder`,
   `Complex.isPinchukPadmanabhan_two_iff`, `Complex.pinchukExtremalFour`,
   `Complex.exists_stieltjes_rep_of_isPinchukPadmanabhan`.
+
+## References
+
+* Om Ahuja, Asena Çetinkaya, Naveen Kumar Jain, *Mittag-Leffler Operator Connected with Certain
+  Subclasses of Bazilevič functions*, arXiv:2109.13509 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,14 +70,21 @@ private lemma affineNorm_diff_zero {ρ : ℝ} (hρ : ρ < 1) {p : ℂ → ℂ} :
   rw [div_mul_cancel₀ _ hne, sub_add_cancel] at hmul
   linear_combination hmul + (by push_cast; ring : ((1 - ρ : ℝ) : ℂ) + (ρ : ℂ) = 1)
 
-/-- The Carathéodory class $\mathcal{P}(\rho)$ of order $\rho$ on `Metric.ball (0 : ℂ) 1`. -/
+/-- The Carathéodory class $\mathcal{P}(\rho)$ of order $\rho$ on `Metric.ball (0 : ℂ) 1`,
+factored onto the canonical predicate `PaperLib.Complex.IsCaratheodoryOrder`. -/
+@[expose]
 def IsCaratheodoryOfOrder (ρ : ℝ) (p : ℂ → ℂ) : Prop :=
-  DifferentiableOn ℂ p (Metric.ball 0 1) ∧ p 0 = 1 ∧ ∀ z ∈ Metric.ball (0 : ℂ) 1, ρ < (p z).re
+  PaperLib.Complex.IsCaratheodoryOrder ρ p
 
-/-- Definitional unfolding of `IsCaratheodoryOfOrder`. -/
+/-- Strict real-part characterization of `IsCaratheodoryOfOrder`. -/
 theorem isCaratheodoryOfOrder_def {ρ : ℝ} {p : ℂ → ℂ} : IsCaratheodoryOfOrder ρ p ↔
     DifferentiableOn ℂ p (Metric.ball 0 1) ∧ p 0 = 1 ∧ ∀ z ∈ Metric.ball (0 : ℂ) 1, ρ < (p z).re :=
-  by rw [IsCaratheodoryOfOrder]
+  ⟨fun hp ↦
+    ⟨PaperLib.Complex.IsCaratheodoryOrder.differentiableOn hp,
+      PaperLib.Complex.IsCaratheodoryOrder.map_zero hp,
+      fun _ hz ↦ PaperLib.Complex.IsCaratheodoryOrder.lt_re hp hz⟩,
+   fun ⟨hd, h0, hre⟩ ↦ PaperLib.Complex.isCaratheodoryOrder_iff.mpr
+    ⟨by simpa [h0] using hre 0 (mem_ball_self one_pos), hd, h0, fun z hz ↦ (hre z hz).le⟩⟩
 
 /-- Characterization of `IsCaratheodoryOfOrder`. -/
 @[simp, grind =] theorem isCaratheodoryOfOrder_iff {ρ : ℝ} {p : ℂ → ℂ} :
@@ -94,36 +111,42 @@ theorem isCaratheodoryOfOrderOnBall_one_iff {ρ : ℝ} {p : ℂ → ℂ} :
 
 /-- Holomorphy projection for `IsCaratheodoryOfOrder`. -/
 theorem IsCaratheodoryOfOrder.differentiableOn {ρ : ℝ} {p : ℂ → ℂ}
-    (hp : IsCaratheodoryOfOrder ρ p) : DifferentiableOn ℂ p (Metric.ball 0 1) := hp.1
+    (hp : IsCaratheodoryOfOrder ρ p) : DifferentiableOn ℂ p (Metric.ball 0 1) :=
+  PaperLib.Complex.IsCaratheodoryOrder.differentiableOn hp
 
 /-- Normalization `p 0 = 1` for `IsCaratheodoryOfOrder`. -/
 theorem IsCaratheodoryOfOrder.map_zero {ρ : ℝ} {p : ℂ → ℂ} (hp : IsCaratheodoryOfOrder ρ p) :
-    p 0 = 1 := hp.2.1
+    p 0 = 1 :=
+  PaperLib.Complex.IsCaratheodoryOrder.map_zero hp
 
 /-- Lower bound `ρ < (p z).re` on `Metric.ball (0 : ℂ) 1` for `IsCaratheodoryOfOrder`. -/
 theorem IsCaratheodoryOfOrder.re_gt {ρ : ℝ} {p : ℂ → ℂ} (hp : IsCaratheodoryOfOrder ρ p) {z : ℂ}
-    (hz : z ∈ Metric.ball (0 : ℂ) 1) : ρ < (p z).re := hp.2.2 z hz
+    (hz : z ∈ Metric.ball (0 : ℂ) 1) : ρ < (p z).re :=
+  PaperLib.Complex.IsCaratheodoryOrder.lt_re hp hz
 
 /-- Existence of a function in `IsCaratheodoryOfOrder ρ` forces `ρ < 1`. -/
 theorem IsCaratheodoryOfOrder.lt_one {ρ : ℝ} {p : ℂ → ℂ} (hp : IsCaratheodoryOfOrder ρ p) :
-    ρ < 1 := by have h0 := hp.re_gt (mem_ball_self one_pos); rwa [hp.map_zero, one_re] at h0
+    ρ < 1 :=
+  PaperLib.Complex.IsCaratheodoryOrder.lt_one hp
 
 /-- `IsCaratheodoryOfOrder ρ` depends only on values on `Metric.ball (0 : ℂ) 1`. -/
 theorem IsCaratheodoryOfOrder.congr {ρ : ℝ} {p₁ p₂ : ℂ → ℂ} (hp : IsCaratheodoryOfOrder ρ p₁)
     (heq : Set.EqOn p₁ p₂ (Metric.ball 0 1)) : IsCaratheodoryOfOrder ρ p₂ :=
-  ⟨hp.1.congr heq.symm, (heq (mem_ball_self one_pos)).symm.trans hp.2.1,
-    fun z hz ↦ by rw [← heq hz]; exact hp.2.2 z hz⟩
+  PaperLib.Complex.IsCaratheodoryOrder.congr hp heq
 
 /-- Order monotonicity for `IsCaratheodoryOfOrder`: `ρ₁ ≤ ρ₂` enlarges $\mathcal{P}(\rho)$. -/
 theorem IsCaratheodoryOfOrder.mono {ρ₁ ρ₂ : ℝ} {p : ℂ → ℂ} (hρ : ρ₁ ≤ ρ₂)
     (hp : IsCaratheodoryOfOrder ρ₂ p) : IsCaratheodoryOfOrder ρ₁ p :=
-  ⟨hp.1, hp.2.1, fun z hz ↦ hρ.trans_lt (hp.2.2 z hz)⟩
+  PaperLib.Complex.isCaratheodoryOrder_iff.mpr
+    ⟨hρ.trans_lt hp.lt_one, hp.differentiableOn, hp.map_zero,
+      fun _ hz ↦ hρ.trans (PaperLib.Complex.IsCaratheodoryOrder.le_re hp hz)⟩
 
 /-- Rescaling characterization of `IsCaratheodoryOfOrderOnBall` for `0 < R`. -/
 theorem isCaratheodoryOfOrderOnBall_iff_comp_mul {ρ R : ℝ} (hR : 0 < R) {p : ℂ → ℂ} :
     IsCaratheodoryOfOrderOnBall ρ R p ↔ IsCaratheodoryOfOrder ρ (fun z ↦ p ((R : ℂ) * z)) := by
   have hR_ne : (R : ℂ) ≠ 0 := ofReal_ne_zero.mpr hR.ne'
   obtain ⟨hmul, hinv⟩ := mapsTo_ball_mul hR
+  rw [isCaratheodoryOfOrderOnBall_iff, isCaratheodoryOfOrder_iff]
   refine ⟨fun ⟨hd, h0, hre⟩ ↦ ⟨hd.comp ((differentiableOn_const _).mul differentiableOn_id) hmul,
     by simpa using h0, fun z hz ↦ hre _ (hmul hz)⟩, fun ⟨hd, h0, hre⟩ ↦ ⟨?_, by simpa using h0,
     fun w hw ↦ ?_⟩⟩
@@ -134,42 +157,31 @@ theorem isCaratheodoryOfOrderOnBall_iff_comp_mul {ρ R : ℝ} (hR : 0 < R) {p : 
 
 /-- At order `ρ = 0`, `IsCaratheodoryOfOrder 0` coincides with `IsNormalizedCaratheodory`. -/
 theorem isCaratheodoryOfOrder_zero_iff {p : ℂ → ℂ} :
-    IsCaratheodoryOfOrder 0 p ↔ IsNormalizedCaratheodory p := by
-  refine ⟨fun ⟨hd, h0, hre⟩ ↦ ?_, fun hp ↦ ?_⟩
-  · rw [isNormalizedCaratheodory_iff, isCaratheodoryOnDisc_iff]
-    exact ⟨⟨hd, fun z hz ↦ (hre z hz).le⟩, h0⟩
-  · have hp' := hp; rw [isNormalizedCaratheodory_iff, isCaratheodoryOnDisc_iff] at hp'
-    exact ⟨hp'.1.1, hp'.2, fun z hz ↦ hp.re_pos hz⟩
+    IsCaratheodoryOfOrder 0 p ↔ IsNormalizedCaratheodory p :=
+  PaperLib.Complex.isCaratheodoryOrder_zero_iff_isNormalizedCaratheodory
 
 /-- For `ρ < 1`, `p ∈ IsCaratheodoryOfOrder ρ` iff `z ↦ (p z - ρ) / (1 - ρ)` belongs to
 `IsNormalizedCaratheodory`. -/
 theorem isCaratheodoryOfOrder_iff_isNormalizedCaratheodory {ρ : ℝ} (hρ : ρ < 1) {p : ℂ → ℂ} :
     IsCaratheodoryOfOrder ρ p ↔
       IsNormalizedCaratheodory (fun z ↦ (p z - (ρ : ℂ)) / ((1 - ρ : ℝ) : ℂ)) := by
-  rw [← isCaratheodoryOfOrder_zero_iff]
-  have hpos : 0 < 1 - ρ := sub_pos.mpr hρ
-  obtain ⟨hdiff, hzero⟩ := affineNorm_diff_zero hρ (p := p)
-  refine ⟨fun ⟨hd, h0, hre⟩ ↦ ⟨hdiff.mp hd, hzero.mp h0, fun z hz ↦ ?_⟩,
-    fun ⟨hd, h0, hre⟩ ↦ ⟨hdiff.mpr hd, hzero.mpr h0, fun z hz ↦ ?_⟩⟩
-  · rw [div_ofReal_re, sub_re, ofReal_re]; exact div_pos (sub_pos.mpr (hre z hz)) hpos
-  · have hz' := hre z hz
-    rwa [div_ofReal_re, sub_re, ofReal_re, div_pos_iff_of_pos_right hpos, sub_pos] at hz'
+  rw [IsCaratheodoryOfOrder, PaperLib.Complex.isCaratheodoryOrder_iff_isNormalizedCaratheodory]
+  exact and_iff_right hρ
 
 /-- The Carathéodory class `IsCaratheodoryOfOrder ρ` is convex over `ℝ`. -/
 theorem convex_setOf_isCaratheodoryOfOrder (ρ : ℝ) :
     Convex ℝ {p : ℂ → ℂ | IsCaratheodoryOfOrder ρ p} := by
   intro p₁ hp₁ p₂ hp₂ a b ha hb hab
-  refine ⟨(hp₁.1.const_smul a).add (hp₂.1.const_smul b), ?_, fun z hz ↦ ?_⟩
-  · simp only [Pi.add_apply, Pi.smul_apply, hp₁.2.1, hp₂.2.1, real_smul, mul_one]
+  refine PaperLib.Complex.isCaratheodoryOrder_iff.mpr
+    ⟨hp₁.lt_one, (hp₁.differentiableOn.const_smul a).add (hp₂.differentiableOn.const_smul b),
+      ?_, fun z hz ↦ ?_⟩
+  · simp only [Pi.add_apply, Pi.smul_apply, hp₁.map_zero, hp₂.map_zero, real_smul, mul_one]
     exact_mod_cast hab
   · simp only [Pi.add_apply, Pi.smul_apply, real_smul, add_re, mul_re, ofReal_re, ofReal_im,
       zero_mul, sub_zero]
-    rcases ha.eq_or_lt with rfl | ha_pos
-    · have hb1 : b = 1 := by linarith
-      subst hb1; linarith [hp₂.2.2 z hz]
-    · linarith [mul_lt_mul_of_pos_left (hp₁.2.2 z hz) ha_pos,
-        mul_le_mul_of_nonneg_left (hp₂.2.2 z hz).le hb,
-        (by linear_combination ρ * hab : a * ρ + b * ρ = ρ)]
+    linarith [mul_le_mul_of_nonneg_left (PaperLib.Complex.IsCaratheodoryOrder.le_re hp₁ hz) ha,
+      mul_le_mul_of_nonneg_left (PaperLib.Complex.IsCaratheodoryOrder.le_re hp₂ hz) hb,
+      (by linear_combination ρ * hab : a * ρ + b * ρ = ρ)]
 
 /-- Extremal Carathéodory kernel of order `ρ`: `(1 + (1 - 2 * ρ) * z) / (1 - z)`. -/
 noncomputable def caratheodoryKernelOfOrder (ρ : ℝ) (z : ℂ) : ℂ :=
@@ -434,8 +446,10 @@ private lemma subseq_herglotz_limit (μ : ℕ → Measure Circle) (hfin : ∀ n,
   have hbound : ∀ n, μ n Set.univ ≤ (C : ℝ≥0∞) := fun n ↦ by
     rw [← ofReal_measureReal (measure_ne_top _ _), hmass n, ENNReal.ofReal_eq_coe_nnreal hc]
     exact le_rfl
-  obtain ⟨ν, φ, hν_fin, hφ_mono, -, hlim⟩ :=
-    TauCeti.finite_measure_subseq_limit μ C hbound IsTightMeasureSet.of_compactSpace
+  obtain ⟨ν, φ, hν_fin, hφ_mono, -, -, hlim⟩ :=
+    TauCeti.exists_subseq_tendsto_integral_of_isTightMeasureSet μ (S := Set.range μ) C
+      (by rintro _ ⟨n, rfl⟩; exact hbound n) IsTightMeasureSet.of_compactSpace
+      (Filter.Frequently.of_forall Set.mem_range_self)
   let μf : ℕ → FiniteMeasure Circle := fun m ↦ ⟨μ (φ m), hfin (φ m)⟩
   let νf : FiniteMeasure Circle := ⟨ν, hν_fin⟩
   have hweak : Tendsto μf atTop (𝓝 νf) := FiniteMeasure.tendsto_iff_forall_integral_tendsto.2 hlim
@@ -507,12 +521,13 @@ private lemma isPinchukPadmanabhan_zero_iff_exists_isNormalizedCaratheodory {k :
   · have hq₁' := isCaratheodoryOfOrder_zero_iff.mpr hq₁
     have hq₂' := isCaratheodoryOfOrder_zero_iff.mpr hq₂
     have hq_diff : DifferentiableOn ℂ q (Metric.ball 0 1) :=
-      ((hq₁'.1.const_mul _).sub (hq₂'.1.const_mul _)).congr hrep
-    refine ⟨hq_diff, by rw [hrep 0 (mem_ball_self one_pos), hq₁'.2.1, hq₂'.2.1]; push_cast; ring,
+      ((hq₁'.differentiableOn.const_mul _).sub (hq₂'.differentiableOn.const_mul _)).congr hrep
+    refine ⟨hq_diff, by
+        rw [hrep 0 (mem_ball_self one_pos), hq₁'.map_zero, hq₂'.map_zero]; push_cast; ring,
       fun r hr ↦ ?_⟩
     simp only [sub_zero, div_one]
-    have hcont₁ := continuous_re_comp_mul_exp hq₁'.1 hr.1.le hr.2
-    have hcont₂ := continuous_re_comp_mul_exp hq₂'.1 hr.1.le hr.2
+    have hcont₁ := continuous_re_comp_mul_exp hq₁'.differentiableOn hr.1.le hr.2
+    have hcont₂ := continuous_re_comp_mul_exp hq₂'.differentiableOn hr.1.le hr.2
     have hcont_q := continuous_re_comp_mul_exp hq_diff hr.1.le hr.2
     have hmono := intervalIntegral.integral_mono_on Real.two_pi_pos.le
       (hcont_q.abs.intervalIntegrable (μ := volume) 0 (2 * Real.pi))
@@ -524,15 +539,15 @@ private lemma isPinchukPadmanabhan_zero_iff_exists_isNormalizedCaratheodory {k :
       dsimp only [Pi.add_apply]; rw [hrep _ hz]
       simp only [sub_re, mul_re, ofReal_re, ofReal_im, zero_mul, sub_zero]
       exact (abs_sub _ _).trans (by
-        rw [abs_of_nonneg (mul_nonneg hc₁_nn (hq₁'.2.2 _ hz).le),
-          abs_of_nonneg (mul_nonneg hc₂_nn (hq₂'.2.2 _ hz).le)])
+        rw [abs_of_nonneg (mul_nonneg hc₁_nn (hq₁'.re_gt hz).le),
+          abs_of_nonneg (mul_nonneg hc₂_nn (hq₂'.re_gt hz).le)])
     dsimp only [Pi.add_apply] at hmono
     rw [intervalIntegral.integral_add
         ((hcont₁.const_mul _).intervalIntegrable (μ := volume) 0 (2 * Real.pi))
         ((hcont₂.const_mul _).intervalIntegrable (μ := volume) 0 (2 * Real.pi)),
       intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-      integral_re_comp_mul_exp_eq_two_pi hq₁'.1 hq₁'.2.1 hr.1.le hr.2,
-      integral_re_comp_mul_exp_eq_two_pi hq₂'.1 hq₂'.2.1 hr.1.le hr.2] at hmono
+      integral_re_comp_mul_exp_eq_two_pi hq₁'.differentiableOn hq₁'.map_zero hr.1.le hr.2,
+      integral_re_comp_mul_exp_eq_two_pi hq₂'.differentiableOn hq₂'.map_zero hr.1.le hr.2] at hmono
     linarith
 
 /-- **Pinchuk two-Carathéodory decomposition.** For `2 ≤ k` and `ρ < 1`, `p` belongs to
@@ -661,8 +676,9 @@ theorem isPinchukPadmanabhan_four_zero_pinchukExtremalFour :
   have h₁ : IsCaratheodoryOfOrder 0 cayleyCaratheodoryKernel :=
     isCaratheodoryOfOrder_zero_iff.mpr isNormalizedCaratheodory_cayleyCaratheodoryKernel
   refine ⟨cayleyCaratheodoryKernel, fun z ↦ cayleyCaratheodoryKernel (-z), h₁,
-    ⟨h₁.1.comp differentiableOn_id.neg fun _ hz ↦ by simpa using hz,
-      by simp, fun z hz ↦ h₁.2.2 (-z) (by simpa using hz)⟩, fun z _ ↦ ?_⟩
+    isCaratheodoryOfOrder_iff.mpr
+      ⟨h₁.differentiableOn.comp differentiableOn_id.neg fun _ hz ↦ by simpa using hz,
+        by simp, fun z hz ↦ h₁.re_gt (by simpa using hz)⟩, fun z _ ↦ ?_⟩
   dsimp only
   rw [pinchukExtremalFour_apply, cayleyCaratheodoryKernel_apply, cayleyCaratheodoryKernel_apply,
     sub_neg_eq_add, ← sub_eq_add_neg]; norm_num
@@ -688,12 +704,12 @@ private lemma exists_stieltjes_of_isCaratheodoryOfOrder {ρ : ℝ} (hρ : ρ < 1
   let e : Circle ≃ᵐ Set.Ioc (0 : ℝ) (0 + 2 * Real.pi) :=
     AddCircle.homeomorphCircle'.symm.toMeasurableEquiv.trans mIoc
   let φ : Circle → ℝ := Subtype.val ∘ e
-  have hφ_meas : Measurable φ := measurable_subtype_coe.comp e.measurable
+  have hφ_meas : Measurable φ := measurable_subtypeVal.comp e.measurable
   let lam : Measure ℝ := ν.map φ
   have hlam_prob : IsProbabilityMeasure lam :=
     ⟨by rw [Measure.map_apply hφ_meas MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
   have hφ_mem : ∀ ζ : Circle, φ ζ ∈ Set.Ioc (0 : ℝ) (2 * Real.pi) := fun ζ ↦ by
-    dsimp only [φ, Function.comp_apply]; simpa only [zero_add] using (e ζ).2
+    dsimp only [φ, Function.comp_apply]; simpa only [zero_add] using (e ζ).property
   have hlam_Iic_zero : lam (Set.Iic 0) = 0 := by
     rw [Measure.map_apply hφ_meas measurableSet_Iic, show φ ⁻¹' Set.Iic 0 = ∅ from
       Set.eq_empty_of_forall_notMem fun ζ hζ ↦ not_le.mpr (hφ_mem ζ).1 hζ, measure_empty]
@@ -708,7 +724,7 @@ private lemma exists_stieltjes_of_isCaratheodoryOfOrder {ρ : ℝ} (hρ : ρ < 1
     have hexp_φ : Circle.exp ∘ φ = id := funext fun ζ ↦ by
       change Circle.exp (e ζ : ℝ) = ζ
       rw [← AddCircle.homeomorphCircle'_apply_mk (e ζ : ℝ),
-        ← (MeasurableEquiv.symm_apply_eq mIoc).2 (AddCircle.equivIoc_coe_eq (e ζ).2).symm]
+        ← (MeasurableEquiv.symm_apply_eq mIoc).2 (AddCircle.equivIoc_coe_eq (e ζ).property).symm]
       change AddCircle.homeomorphCircle' (mIoc.symm (mIoc (AddCircle.homeomorphCircle'.symm ζ))) = ζ
       rw [MeasurableEquiv.symm_apply_apply, Homeomorph.apply_symm_apply]
     rw [hexp_φ, Measure.map_id]

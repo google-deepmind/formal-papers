@@ -37,6 +37,12 @@ operators.
   bounds for finite sums of partial linear operators.
 * `ContinuousLinearMap.invSqrt_comp_self`, `ContinuousLinearMap.ringInverse_antitone`, and
   `ContinuousLinearMap.norm_invSqrt_le_of_le`: bounded Loewner inverse and form-norm antitonicity.
+
+## References
+
+* Nana Dikhaminjia, Jemal Rogava, Mikheil Tsiklauri, *Parallel Type Decomposition Scheme for
+  Quasi-Linear Abstract Hyperbolic Equation*, arXiv:2202.12381 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -61,19 +67,13 @@ theorem posDefInv_def (A : H →ₗ.[𝕜] H) : posDefInv A = -A.resolvent 0 := 
 
 variable [CompleteSpace H]
 
-private lemma ofReal_mem_resolventSet_of_hasLowerBound {A : H →ₗ.[𝕜] H} {γ lam : ℝ}
-    (hA : IsSelfAdjoint A) (hA_lb : A.HasLowerBound γ) (hlam : lam < γ) :
-    (lam : 𝕜) ∈ A.resolventSet :=
-  hA.mem_resolventSet_of_norm_le (sub_pos.mpr hlam) fun x ↦ by
-    rw [norm_sub_rev]
-    exact hA_lb.mul_norm_le_norm_sub_smul lam x
-
-/-- Zero belongs to the resolvent set of any self-adjoint operator with strict positive lower
-bound `0 < α`. -/
+/-- Zero belongs to the continuous resolvent set of any self-adjoint operator with strict positive
+lower bound `0 < α`. -/
 theorem posDefZero_mem_resolventSet {A : H →ₗ.[𝕜] H} {α : ℝ}
     (hA : IsSelfAdjoint A) (hA_lb : A.HasLowerBound α) (hα : 0 < α) :
-    (0 : 𝕜) ∈ A.resolventSet := by
-  simpa using ofReal_mem_resolventSet_of_hasLowerBound hA hA_lb hα
+    (0 : 𝕜) ∈ A.continuousResolventSet := by
+  simpa using hA.ofReal_mem_continuousResolventSet_of_lt
+    (fun x ↦ by rw [inner_re_symm]; exact hA_lb.le_re_inner x) hα
 
 /-- `posDefInv A` maps every vector of `H` into `A.domain`. -/
 theorem posDefInv_mem_domain {A : H →ₗ.[𝕜] H} {α : ℝ}
@@ -459,7 +459,7 @@ theorem domain_le_posDefSqrt_domain {A : H →ₗ.[𝕜] H} {α : ℝ}
 /-- On `A.domain`, `posDefSqrt A u = posDefInvSqrt A (A u)`. -/
 theorem posDefSqrt_of_mem_domain {A : H →ₗ.[𝕜] H} {α : ℝ}
     (hA : IsSelfAdjoint A) (hA_lb : A.HasLowerBound α) (hα : 0 < α) (u : A.domain) :
-    posDefSqrt A ⟨(u : H), domain_le_posDefSqrt_domain hA hA_lb hα u.2⟩ =
+    posDefSqrt A ⟨(u : H), domain_le_posDefSqrt_domain hA hA_lb hα u.property⟩ =
       posDefInvSqrt A (A u) := by
   rw [posDefSqrt_eq_iff hA hA_lb hα]
   change (u : H) = posDefInvSqrt A (posDefInvSqrt A (A u))
@@ -468,7 +468,7 @@ theorem posDefSqrt_of_mem_domain {A : H →ₗ.[𝕜] H} {α : ℝ}
 /-- For `u : A.domain`, `posDefSqrt A u` again belongs to `(posDefSqrt A).domain`. -/
 theorem posDefSqrt_mem_posDefSqrt_domain_of_mem_domain {A : H →ₗ.[𝕜] H} {α : ℝ}
     (hA : IsSelfAdjoint A) (hA_lb : A.HasLowerBound α) (hα : 0 < α) (u : A.domain) :
-    posDefSqrt A ⟨(u : H), domain_le_posDefSqrt_domain hA hA_lb hα u.2⟩ ∈
+    posDefSqrt A ⟨(u : H), domain_le_posDefSqrt_domain hA hA_lb hα u.property⟩ ∈
       (posDefSqrt A).domain := by
   rw [posDefSqrt_of_mem_domain hA hA_lb hα u]
   exact posDefInvSqrt_mem_posDefSqrt_domain A (A u)
@@ -476,7 +476,7 @@ theorem posDefSqrt_mem_posDefSqrt_domain_of_mem_domain {A : H →ₗ.[𝕜] H} {
 /-- Iterated square-root identity `A^{1/2} (A^{1/2} u) = A u` for every `u : A.domain`. -/
 theorem posDefSqrt_posDefSqrt_of_mem_domain {A : H →ₗ.[𝕜] H} {α : ℝ}
     (hA : IsSelfAdjoint A) (hA_lb : A.HasLowerBound α) (hα : 0 < α) (u : A.domain) :
-    posDefSqrt A ⟨posDefSqrt A ⟨(u : H), domain_le_posDefSqrt_domain hA hA_lb hα u.2⟩,
+    posDefSqrt A ⟨posDefSqrt A ⟨(u : H), domain_le_posDefSqrt_domain hA hA_lb hα u.property⟩,
       posDefSqrt_mem_posDefSqrt_domain_of_mem_domain hA hA_lb hα u⟩ = A u := by
   rw [posDefSqrt_eq_iff hA hA_lb hα]
   exact posDefSqrt_of_mem_domain hA hA_lb hα u
@@ -507,7 +507,7 @@ theorem inner_posDefSqrt_eq_inner {A : H →ₗ.[𝕜] H} {α : ℝ}
     (hA : IsSelfAdjoint A) (hA_lb : A.HasLowerBound α) (hα : 0 < α)
     (v : (posDefSqrt A).domain) (u : A.domain) :
     ⟪posDefSqrt A v,
-      posDefSqrt A ⟨(u : H), domain_le_posDefSqrt_domain hA hA_lb hα u.2⟩⟫_𝕜 =
+      posDefSqrt A ⟨(u : H), domain_le_posDefSqrt_domain hA hA_lb hα u.property⟩⟫_𝕜 =
       ⟪(v : H), A u⟫_𝕜 := by
   have hsa := ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp (isSelfAdjoint_posDefInvSqrt A)
   rw [posDefSqrt_of_mem_domain hA hA_lb hα u]
@@ -520,9 +520,9 @@ theorem inner_posDefSqrt_eq_inner {A : H →ₗ.[𝕜] H} {α : ℝ}
 /-- Energy-norm identity `‖posDefSqrt A u‖ ^ 2 = re ⟪u, A u⟫` for every `u : A.domain`. -/
 theorem norm_posDefSqrt_sq_eq_re_inner {A : H →ₗ.[𝕜] H} {α : ℝ}
     (hA : IsSelfAdjoint A) (hA_lb : A.HasLowerBound α) (hα : 0 < α) (u : A.domain) :
-    ‖posDefSqrt A ⟨(u : H), domain_le_posDefSqrt_domain hA hA_lb hα u.2⟩‖ ^ 2 =
+    ‖posDefSqrt A ⟨(u : H), domain_le_posDefSqrt_domain hA hA_lb hα u.property⟩‖ ^ 2 =
       RCLike.re ⟪(u : H), A u⟫_𝕜 := by
-  set u' : (posDefSqrt A).domain := ⟨(u : H), domain_le_posDefSqrt_domain hA hA_lb hα u.2⟩
+  set u' : (posDefSqrt A).domain := ⟨(u : H), domain_le_posDefSqrt_domain hA hA_lb hα u.property⟩
   have hinner := inner_posDefSqrt_eq_inner hA hA_lb hα u' u
   have hre : RCLike.re ⟪posDefSqrt A u', posDefSqrt A u'⟫_𝕜 = ‖posDefSqrt A u'‖ ^ 2 := by
     rw [inner_self_eq_norm_sq (𝕜 := 𝕜)]
@@ -537,7 +537,8 @@ theorem domain_core_posDefSqrt {A : H →ₗ.[𝕜] H} {α : ℝ}
     ∃ seq : ℕ → A.domain,
       Filter.Tendsto (fun n ↦ (seq n : H)) Filter.atTop (nhds (u : H)) ∧
       Filter.Tendsto
-        (fun n ↦ posDefSqrt A ⟨(seq n : H), domain_le_posDefSqrt_domain hA hA_lb hα (seq n).2⟩)
+        (fun n ↦ posDefSqrt A ⟨(seq n : H), domain_le_posDefSqrt_domain hA hA_lb hα
+            (seq n).property⟩)
         Filter.atTop (nhds (posDefSqrt A u)) := by
   have hdense := denseRange_posDefInvSqrt hA hA_lb hα
   have hy_cl : posDefSqrt A u ∈ _root_.closure (Set.range (posDefInvSqrt A)) := by
@@ -626,7 +627,7 @@ theorem compPosDefInv_apply {A B : H →ₗ.[𝕜] H} {α : ℝ}
 theorem compPosDefInv_apply_self {A B : H →ₗ.[𝕜] H} {α : ℝ}
     (hA : IsSelfAdjoint A) (hA_lb : A.HasLowerBound α) (hα : 0 < α)
     (hB_cl : B.IsClosed) (hdom : A.domain ≤ B.domain) (u : A.domain) :
-    compPosDefInv hA hA_lb hα hB_cl hdom (A u) = B ⟨(u : H), hdom u.2⟩ := by
+    compPosDefInv hA hA_lb hα hB_cl hdom (A u) = B ⟨(u : H), hdom u.property⟩ := by
   rw [compPosDefInv_apply]
   congr 1
   ext
@@ -636,7 +637,7 @@ theorem compPosDefInv_apply_self {A B : H →ₗ.[𝕜] H} {α : ℝ}
 theorem norm_apply_le_norm_compPosDefInv {A B : H →ₗ.[𝕜] H} {α : ℝ}
     (hA : IsSelfAdjoint A) (hA_lb : A.HasLowerBound α) (hα : 0 < α)
     (hB_cl : B.IsClosed) (hdom : A.domain ≤ B.domain) (u : A.domain) :
-    ‖B ⟨(u : H), hdom u.2⟩‖ ≤ ‖compPosDefInv hA hA_lb hα hB_cl hdom‖ * ‖A u‖ := by
+    ‖B ⟨(u : H), hdom u.property⟩‖ ≤ ‖compPosDefInv hA hA_lb hα hB_cl hdom‖ * ‖A u‖ := by
   rw [← compPosDefInv_apply_self hA hA_lb hα hB_cl hdom u]
   exact ContinuousLinearMap.le_opNorm _ (A u)
 
@@ -653,35 +654,35 @@ private lemma posDefSqrt_mem_and_norm_le_of_form_le {A B : H →ₗ.[𝕜] H} {�
     (hA : IsSelfAdjoint A) (hA_lb : A.HasLowerBound α) (hα : 0 < α)
     (hB : IsSelfAdjoint B) (hB_lb : B.HasLowerBound β) (hβ : 0 < β)
     (hdom : A.domain ≤ B.domain)
-    (hle : ∀ u : A.domain, RCLike.re ⟪(u : H), B ⟨(u : H), hdom u.2⟩⟫_𝕜 ≤
+    (hle : ∀ u : A.domain, RCLike.re ⟪(u : H), B ⟨(u : H), hdom u.property⟩⟫_𝕜 ≤
       RCLike.re ⟪(u : H), A u⟫_𝕜)
     (u : (posDefSqrt A).domain) :
     ∃ hu : (u : H) ∈ (posDefSqrt B).domain,
       ‖posDefSqrt B ⟨(u : H), hu⟩‖ ≤ ‖posDefSqrt A u‖ := by
   obtain ⟨seq, hseq_u, hseq_A⟩ := domain_core_posDefSqrt hA hA_lb hα u
   let a : ℕ → H := fun n ↦
-    posDefSqrt A ⟨(seq n : H), domain_le_posDefSqrt_domain hA hA_lb hα (seq n).2⟩
+    posDefSqrt A ⟨(seq n : H), domain_le_posDefSqrt_domain hA hA_lb hα (seq n).property⟩
   let b : ℕ → H := fun n ↦
-    posDefSqrt B ⟨(seq n : H), domain_le_posDefSqrt_domain hB hB_lb hβ (hdom (seq n).2)⟩
+    posDefSqrt B ⟨(seq n : H), domain_le_posDefSqrt_domain hB hB_lb hβ (hdom (seq n).property)⟩
   have hnorm_diff : ∀ m n, ‖b m - b n‖ ≤ ‖a m - a n‖ := by
     intro m n
     let d : A.domain := seq m - seq n
     have hbd : b m - b n =
-        posDefSqrt B ⟨(d : H), domain_le_posDefSqrt_domain hB hB_lb hβ (hdom d.2)⟩ := by
-      have hsub : (⟨(seq m : H), domain_le_posDefSqrt_domain hB hB_lb hβ (hdom (seq m).2)⟩ :
+        posDefSqrt B ⟨(d : H), domain_le_posDefSqrt_domain hB hB_lb hβ (hdom d.property)⟩ := by
+      have hsub : (⟨(seq m : H), domain_le_posDefSqrt_domain hB hB_lb hβ (hdom (seq m).property)⟩ :
           (posDefSqrt B).domain) -
-          ⟨(seq n : H), domain_le_posDefSqrt_domain hB hB_lb hβ (hdom (seq n).2)⟩ =
-          ⟨(d : H), domain_le_posDefSqrt_domain hB hB_lb hβ (hdom d.2)⟩ := by ext; rfl
+          ⟨(seq n : H), domain_le_posDefSqrt_domain hB hB_lb hβ (hdom (seq n).property)⟩ =
+          ⟨(d : H), domain_le_posDefSqrt_domain hB hB_lb hβ (hdom d.property)⟩ := by ext; rfl
       rw [← hsub, map_sub]
     have had : a m - a n =
-        posDefSqrt A ⟨(d : H), domain_le_posDefSqrt_domain hA hA_lb hα d.2⟩ := by
-      have hsub : (⟨(seq m : H), domain_le_posDefSqrt_domain hA hA_lb hα (seq m).2⟩ :
+        posDefSqrt A ⟨(d : H), domain_le_posDefSqrt_domain hA hA_lb hα d.property⟩ := by
+      have hsub : (⟨(seq m : H), domain_le_posDefSqrt_domain hA hA_lb hα (seq m).property⟩ :
           (posDefSqrt A).domain) -
-          ⟨(seq n : H), domain_le_posDefSqrt_domain hA hA_lb hα (seq n).2⟩ =
-          ⟨(d : H), domain_le_posDefSqrt_domain hA hA_lb hα d.2⟩ := by ext; rfl
+          ⟨(seq n : H), domain_le_posDefSqrt_domain hA hA_lb hα (seq n).property⟩ =
+          ⟨(d : H), domain_le_posDefSqrt_domain hA hA_lb hα d.property⟩ := by ext; rfl
       rw [← hsub, map_sub]
     rw [hbd, had, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _),
-      norm_posDefSqrt_sq_eq_re_inner hB hB_lb hβ ⟨(d : H), hdom d.2⟩,
+      norm_posDefSqrt_sq_eq_re_inner hB hB_lb hβ ⟨(d : H), hdom d.property⟩,
       norm_posDefSqrt_sq_eq_re_inner hA hA_lb hα d]
     exact hle d
   have hbcauchy : CauchySeq b := by
@@ -697,7 +698,7 @@ private lemma posDefSqrt_mem_and_norm_le_of_form_le {A B : H →ₗ.[𝕜] H} {�
   obtain ⟨y, hy⟩ := cauchySeq_tendsto_of_complete hbcauchy
   have hmem : ∀ n, ((seq n : H), b n) ∈ ((posDefSqrt B).graph : Set (H × H)) := fun n ↦
     (LinearPMap.mem_graph_iff (posDefSqrt B)).mpr
-      ⟨⟨(seq n : H), domain_le_posDefSqrt_domain hB hB_lb hβ (hdom (seq n).2)⟩, rfl, rfl⟩
+      ⟨⟨(seq n : H), domain_le_posDefSqrt_domain hB hB_lb hβ (hdom (seq n).property)⟩, rfl, rfl⟩
   have hcl : (posDefSqrt B).IsClosed := (isSelfAdjoint_posDefSqrt hB hB_lb hβ).isClosed
   have hlim_mem : ((u : H), y) ∈ ((posDefSqrt B).graph : Set (H × H)) :=
     hcl.mem_of_tendsto (hseq_u.prodMk_nhds hy) (Filter.Eventually.of_forall hmem)
@@ -705,7 +706,7 @@ private lemma posDefSqrt_mem_and_norm_le_of_form_le {A B : H →ₗ.[𝕜] H} {�
   have huB : (u : H) ∈ (posDefSqrt B).domain := by
     change ((u : H), y).1 ∈ (posDefSqrt B).domain
     rw [← hw1]
-    exact w.2
+    exact w.property
   have hBw : posDefSqrt B ⟨(u : H), huB⟩ = y := by
     have hw_eq : w = ⟨(u : H), huB⟩ := Subtype.ext hw1
     rw [← hw_eq]
@@ -713,7 +714,7 @@ private lemma posDefSqrt_mem_and_norm_le_of_form_le {A B : H →ₗ.[𝕜] H} {�
   have hnorm_le : ∀ n, ‖b n‖ ≤ ‖a n‖ := fun n ↦ by
     rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)]
     dsimp [a, b]
-    rw [norm_posDefSqrt_sq_eq_re_inner hB hB_lb hβ ⟨(seq n : H), hdom (seq n).2⟩,
+    rw [norm_posDefSqrt_sq_eq_re_inner hB hB_lb hβ ⟨(seq n : H), hdom (seq n).property⟩,
       norm_posDefSqrt_sq_eq_re_inner hA hA_lb hα (seq n)]
     exact hle (seq n)
   refine ⟨huB, ?_⟩
@@ -727,7 +728,7 @@ theorem posDefSqrt_domain_le_of_form_le {A B : H →ₗ.[𝕜] H} {α β : ℝ}
     (hA : IsSelfAdjoint A) (hA_lb : A.HasLowerBound α) (hα : 0 < α)
     (hB : IsSelfAdjoint B) (hB_lb : B.HasLowerBound β) (hβ : 0 < β)
     (hdom : A.domain ≤ B.domain)
-    (hle : ∀ u : A.domain, RCLike.re ⟪(u : H), B ⟨(u : H), hdom u.2⟩⟫_𝕜 ≤
+    (hle : ∀ u : A.domain, RCLike.re ⟪(u : H), B ⟨(u : H), hdom u.property⟩⟫_𝕜 ≤
       RCLike.re ⟪(u : H), A u⟫_𝕜) :
     (posDefSqrt A).domain ≤ (posDefSqrt B).domain := fun x hx ↦
   (posDefSqrt_mem_and_norm_le_of_form_le hA hA_lb hα hB hB_lb hβ hdom hle ⟨x, hx⟩).1
@@ -738,11 +739,11 @@ theorem norm_posDefSqrt_le_of_form_le {A B : H →ₗ.[𝕜] H} {α β : ℝ}
     (hA : IsSelfAdjoint A) (hA_lb : A.HasLowerBound α) (hα : 0 < α)
     (hB : IsSelfAdjoint B) (hB_lb : B.HasLowerBound β) (hβ : 0 < β)
     (hdom : A.domain ≤ B.domain)
-    (hle : ∀ u : A.domain, RCLike.re ⟪(u : H), B ⟨(u : H), hdom u.2⟩⟫_𝕜 ≤
+    (hle : ∀ u : A.domain, RCLike.re ⟪(u : H), B ⟨(u : H), hdom u.property⟩⟫_𝕜 ≤
       RCLike.re ⟪(u : H), A u⟫_𝕜)
     (u : (posDefSqrt A).domain) :
     ‖posDefSqrt B ⟨(u : H),
-      posDefSqrt_domain_le_of_form_le hA hA_lb hα hB hB_lb hβ hdom hle u.2⟩‖ ≤
+      posDefSqrt_domain_le_of_form_le hA hA_lb hα hB hB_lb hβ hdom hle u.property⟩‖ ≤
       ‖posDefSqrt A u‖ :=
   (posDefSqrt_mem_and_norm_le_of_form_le hA hA_lb hα hB hB_lb hβ hdom hle u).2
 
@@ -753,7 +754,7 @@ theorem posDefInv_antitone {A B : H →ₗ.[𝕜] H} {α β : ℝ}
     (hA : IsSelfAdjoint A) (hA_lb : A.HasLowerBound α) (hα : 0 < α)
     (hB : IsSelfAdjoint B) (hB_lb : B.HasLowerBound β) (hβ : 0 < β)
     (hdom : A.domain ≤ B.domain)
-    (hle : ∀ u : A.domain, RCLike.re ⟪(u : H), B ⟨(u : H), hdom u.2⟩⟫_𝕜 ≤
+    (hle : ∀ u : A.domain, RCLike.re ⟪(u : H), B ⟨(u : H), hdom u.property⟩⟫_𝕜 ≤
       RCLike.re ⟪(u : H), A u⟫_𝕜) :
     posDefInv A ≤ posDefInv B := by
   rw [ContinuousLinearMap.le_def, ContinuousLinearMap.isPositive_def]
@@ -765,9 +766,9 @@ theorem posDefInv_antitone {A B : H →ₗ.[𝕜] H} {α β : ℝ}
   rw [inner_sub_left, RCLike.reLm.map_sub, sub_nonneg]
   set u : B.domain := ⟨posDefInv B f, posDefInv_mem_domain hB hB_lb hβ f⟩
   set v : A.domain := ⟨posDefInv A f, posDefInv_mem_domain hA hA_lb hα f⟩
-  set u' : (posDefSqrt B).domain := ⟨(u : H), domain_le_posDefSqrt_domain hB hB_lb hβ u.2⟩
+  set u' : (posDefSqrt B).domain := ⟨(u : H), domain_le_posDefSqrt_domain hB hB_lb hβ u.property⟩
   set v' : (posDefSqrt B).domain :=
-    ⟨(v : H), domain_le_posDefSqrt_domain hB hB_lb hβ (hdom v.2)⟩
+    ⟨(v : H), domain_le_posDefSqrt_domain hB hB_lb hβ (hdom v.property)⟩
   have hBu : B u = f := apply_posDefInv hB hB_lb hβ f
   have hAv : A v = f := apply_posDefInv hA hA_lb hα f
   have hvf_nn : α * ‖(v : H)‖ ^ 2 ≤ RCLike.re ⟪(v : H), f⟫_𝕜 := by
@@ -787,7 +788,7 @@ theorem posDefInv_antitone {A B : H →ₗ.[𝕜] H} {α β : ℝ}
         rw [← hBu]
         exact (inner_posDefSqrt_eq_inner hB hB_lb hβ v' u).symm
       have hBv_sq : ‖posDefSqrt B v'‖ ^ 2 ≤ RCLike.re ⟪(v : H), f⟫_𝕜 := by
-        rw [norm_posDefSqrt_sq_eq_re_inner hB hB_lb hβ ⟨(v : H), hdom v.2⟩, ← hAv]
+        rw [norm_posDefSqrt_sq_eq_re_inner hB hB_lb hβ ⟨(v : H), hdom v.property⟩, ← hAv]
         exact hle v
       have hBu_sq : ‖posDefSqrt B u'‖ ^ 2 = RCLike.re ⟪(u : H), f⟫_𝕜 := by
         rw [norm_posDefSqrt_sq_eq_re_inner hB hB_lb hβ u, hBu]
@@ -832,14 +833,15 @@ theorem mem_finset_sum_domain_iff {ι : Type*} (s : Finset ι) (A : ι → H →
   simp [Submodule.mem_iInf]
 
 private lemma congr_apply {T S : H →ₗ.[𝕜] H} (h : T = S) (u : T.domain) :
-    T u = S ⟨(u : H), h ▸ u.2⟩ := by
+    T u = S ⟨(u : H), h ▸ u.property⟩ := by
   subst h; rfl
 
 /-- Evaluation formula for a finite sum of partial linear operators on its joint domain. -/
 theorem finset_sum_apply {ι : Type*} (s : Finset ι) (A : ι → H →ₗ.[𝕜] H)
     (u : (∑ j ∈ s, A j).domain) :
     (∑ j ∈ s, A j) u =
-      ∑ j ∈ s.attach, A j.1 ⟨(u : H), (mem_finset_sum_domain_iff s A (u : H)).mp u.2 j.1 j.2⟩ := by
+      ∑ j ∈ s.attach, A j.val ⟨(u : H), (mem_finset_sum_domain_iff s A
+          (u : H)).mp u.property j.val j.property⟩ := by
   classical
   revert u
   induction s using Finset.induction with
@@ -850,7 +852,7 @@ theorem finset_sum_apply {ι : Type*} (s : Finset ι) (A : ι → H →ₗ.[𝕜
     simp
   | @insert j s hjs ih =>
     intro u
-    have hu_mem := (mem_finset_sum_domain_iff (insert j s) A (u : H)).mp u.2
+    have hu_mem := (mem_finset_sum_domain_iff (insert j s) A (u : H)).mp u.property
     have huj : (u : H) ∈ (A j).domain := hu_mem j (Finset.mem_insert_self j s)
     have hus : (u : H) ∈ (∑ i ∈ s, A i).domain :=
       (mem_finset_sum_domain_iff s A (u : H)).mpr fun i hi ↦ hu_mem i (Finset.mem_insert_of_mem hi)
@@ -861,24 +863,25 @@ theorem finset_sum_apply {ι : Type*} (s : Finset ι) (A : ι → H →ₗ.[𝕜
     let g : ι → H := fun i ↦ if hi : i ∈ insert j s then A i ⟨(u : H), hu_mem i hi⟩ else 0
     have hsum_ins :
         (∑ i ∈ (insert j s).attach,
-          A i.1 ⟨(u : H), (mem_finset_sum_domain_iff (insert j s) A (u : H)).mp u.2 i.1 i.2⟩) =
+          A i.val ⟨(u : H), (mem_finset_sum_domain_iff (insert j s) A
+              (u : H)).mp u.property i.val i.property⟩) =
           ∑ i ∈ insert j s, g i := by
       rw [← Finset.sum_attach (insert j s) g]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       dsimp only [g]
       split_ifs with h
       · rfl
-      · exact absurd i.2 h
+      · exact absurd i.property h
     have hsum_s :
         (∑ i ∈ s.attach,
-          A i.1 ⟨(u : H), (mem_finset_sum_domain_iff s A (u : H)).mp hus i.1 i.2⟩) =
+          A i.val ⟨(u : H), (mem_finset_sum_domain_iff s A (u : H)).mp hus i.val i.property⟩) =
           ∑ i ∈ s, g i := by
       rw [← Finset.sum_attach s g]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       dsimp only [g]
       split_ifs with h
       · rfl
-      · exact absurd (Finset.mem_insert_of_mem i.2) h
+      · exact absurd (Finset.mem_insert_of_mem i.property) h
     have hsg : ∑ i ∈ insert j s, g i = g j + ∑ i ∈ s, g i := Finset.sum_insert hjs
     have hgj : A j ⟨(u : H), huj⟩ = g j := by
       dsimp only [g]
@@ -894,7 +897,8 @@ theorem hasLowerBound_finset_sum {ι : Type*} (s : Finset ι) (A : ι → H →�
   intro u
   rw [finset_sum_apply, ← Finset.sum_attach s α, Finset.sum_mul, inner_sum, map_sum]
   refine Finset.sum_le_sum fun j _ ↦ ?_
-  exact hA_lb j.1 j.2 ⟨(u : H), (mem_finset_sum_domain_iff s A (u : H)).mp u.2 j.1 j.2⟩
+  exact hA_lb j.val j.property ⟨(u : H), (mem_finset_sum_domain_iff s A
+      (u : H)).mp u.property j.val j.property⟩
 
 /-- Formal adjointness is preserved by finite sums of partial linear operators. -/
 theorem isFormalAdjoint_finset_sum {ι : Type*} (s : Finset ι) (A B : ι → H →ₗ.[𝕜] H)
@@ -903,9 +907,9 @@ theorem isFormalAdjoint_finset_sum {ι : Type*} (s : Finset ι) (A B : ι → H 
   intro u v
   rw [finset_sum_apply, finset_sum_apply, sum_inner, inner_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  exact hAB j.1 j.2
-    ⟨(u : H), (mem_finset_sum_domain_iff s A (u : H)).mp u.2 j.1 j.2⟩
-    ⟨(v : H), (mem_finset_sum_domain_iff s B (v : H)).mp v.2 j.1 j.2⟩
+  exact hAB j.val j.property
+    ⟨(u : H), (mem_finset_sum_domain_iff s A (u : H)).mp u.property j.val j.property⟩
+    ⟨(v : H), (mem_finset_sum_domain_iff s B (v : H)).mp v.property j.val j.property⟩
 
 end FinsetSum
 

@@ -46,6 +46,11 @@ pathwise Euler–Maruyama trajectories, and standard versus position-regularized
   `ProbabilityTheory.integral_velocityOUGenerator_mul_underdampedGibbsDensity`,
   `ProbabilityTheory.integral_underdampedGenerator_withDensity_eq_zero`,
   `ProbabilityTheory.integral_underdampedGenerator_underdampedGibbsMeasure_eq_zero`.
+
+## References
+
+* Hamza Ruzayqat, Neil K. Chada, Ajay Jasra, *Unbiased Estimation Using Underdamped Langevin
+  Dynamics*, arXiv:2206.07202 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

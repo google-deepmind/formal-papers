@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.Order.Prod.Lex.Basic
 
 import PaperLib.Algebra.Quaternion.DualQuaternion
-import PaperLib.LinearAlgebra.Quaternion.SingularValue
+import PaperLib.LinearAlgebra.Quaternion.SVD
 import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Data.Matrix.Block
@@ -52,6 +52,12 @@ imaginary part.
   symmetry properties.
 * `Matrix.exists_isHermitian_nondiag_dualQuat_fin_two`,
   `Matrix.exists_not_isHermitian_dualQuat_fin_two`: non-vacuity and sharpness witnesses on `Fin 2`.
+
+## References
+
+* Cailing Yao, Bingzhe Hou, *Diagonalization of skew-Hermitian dual quaternion matrices and
+  $ϕ$-Hermitian dual quaternion matrices*, arXiv:2610.14692 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -393,7 +399,7 @@ private def dualQuatCastEquiv :
         TrivSqZeroExt.inl (-1 : ℝ)] where
   toFun q := ⟨q.re, q.imI, q.imJ, q.imK⟩
   invFun q := ⟨q.re, q.imI, q.imJ, q.imK⟩
-  left_inv _ := rfl; right_inv _ := rfl; map_add' _ _ := rfl; commutes' _ := rfl
+  left_inv _ := rfl; right_inv _ := rfl; map_add' _ _ := rfl; map_smul' _ _ := rfl
   map_mul' x y := by
     have h1 : (TrivSqZeroExt.inl (-1 : ℝ) : ℝ[ε]) = -1 := by ext <;> simp
     have h0 : (TrivSqZeroExt.inl (0 : ℝ) : ℝ[ε]) = 0 := rfl
@@ -806,7 +812,7 @@ private theorem submatrix_mul_mul_conjTranspose {R m n : Type*} [Fintype m] [Fin
 theorem IsHermitian.exists_quatUnitary_conjTranspose_mul_mul_eq_diagonal_monotone
     {n : Type*} [Fintype n] [LinearOrder n] {H : Matrix n n ℍ[ℝ]} (hH : H.IsHermitian) :
     ∃ (U : unitary (Matrix n n ℍ[ℝ])) (d : n → ℝ),
-      Monotone d ∧ U.1ᴴ * H * U.1 = Matrix.diagonal (fun i ↦ (d i : ℍ[ℝ])) := by
+      Monotone d ∧ U.valᴴ * H * U.val = Matrix.diagonal (fun i ↦ (d i : ℍ[ℝ])) := by
   let e : n ≃o Fin (Fintype.card n) := (Fintype.orderIsoFinOfCardEq n rfl).symm
   let Hfin : Matrix (Fin (Fintype.card n)) (Fin (Fintype.card n)) ℍ[ℝ] :=
     H.submatrix e.toEquiv.symm e.toEquiv.symm
@@ -820,18 +826,18 @@ theorem IsHermitian.exists_quatUnitary_conjTranspose_mul_mul_eq_diagonal_monoton
     U₀ * ⟨Pᴴ, by
       rw [← Matrix.star_eq_conjTranspose]
       exact Unitary.star_mem (permMatrix_mem_unitary_ring σ)⟩
-  have hUfin : Ufin.1ᴴ * Hfin * Ufin.1 = Matrix.diagonal (fun i ↦ (d₀ (σ i) : ℍ[ℝ])) := by
+  have hUfin : Ufin.valᴴ * Hfin * Ufin.val = Matrix.diagonal (fun i ↦ (d₀ (σ i) : ℍ[ℝ])) := by
     calc
-      Ufin.1ᴴ * Hfin * Ufin.1 = P * (U₀.1ᴴ * Hfin * U₀.1) * Pᴴ := by
+      Ufin.valᴴ * Hfin * Ufin.val = P * (U₀.valᴴ * Hfin * U₀.val) * Pᴴ := by
         simp [Ufin, Matrix.conjTranspose_mul, Matrix.mul_assoc]
       _ = P * Matrix.diagonal (fun i ↦ (d₀ i : ℍ[ℝ])) * Pᴴ := by rw [hU₀]
       _ = Matrix.diagonal (fun i ↦ (d₀ (σ i) : ℍ[ℝ])) :=
         permMatrix_mul_diagonal_mul_conjTranspose σ (fun i ↦ (d₀ i : ℍ[ℝ]))
-  let Uraw : Matrix n n ℍ[ℝ] := Ufin.1.submatrix e.toEquiv e.toEquiv
-  refine ⟨⟨Uraw, submatrix_mem_unitary e.toEquiv.symm Ufin.2⟩, fun i ↦ d₀ (σ (e i)),
+  let Uraw : Matrix n n ℍ[ℝ] := Ufin.val.submatrix e.toEquiv e.toEquiv
+  refine ⟨⟨Uraw, submatrix_mem_unitary e.toEquiv.symm Ufin.property⟩, fun i ↦ d₀ (σ (e i)),
     (Tuple.monotone_sort d₀).comp e.monotone, ?_⟩
-  rw [show Urawᴴ * H * Uraw = (Ufin.1ᴴ * Hfin * Ufin.1).submatrix e.toEquiv e.toEquiv from
-    submatrix_conjTranspose_mul_mul e.toEquiv Ufin.1 H, hUfin]
+  rw [show Urawᴴ * H * Uraw = (Ufin.valᴴ * Hfin * Ufin.val).submatrix e.toEquiv e.toEquiv from
+    submatrix_conjTranspose_mul_mul e.toEquiv Ufin.val H, hUfin]
   refine Matrix.ext fun i j ↦ ?_
   by_cases hij : i = j
   · subst hij; simp [e]
@@ -844,7 +850,7 @@ matrix `U : unitary (Matrix n n ℍ[ℝ])` and a monotone nonnegative real tuple
 theorem exists_quatUnitary_mul_mul_conjTranspose_eq_diagImI_monotone
     {n : Type*} [Fintype n] [LinearOrder n] {S : Matrix n n ℍ[ℝ]} (hS : Sᴴ = -S) :
     ∃ (U : unitary (Matrix n n ℍ[ℝ])) (d : n → ℝ),
-      Monotone d ∧ (∀ i, 0 ≤ d i) ∧ U.1 * S * U.1ᴴ = diagImI d := by
+      Monotone d ∧ (∀ i, 0 ≤ d i) ∧ U.val * S * U.valᴴ = diagImI d := by
   let e : n ≃o Fin (Fintype.card n) := (Fintype.orderIsoFinOfCardEq n rfl).symm
   let Sfin : Matrix (Fin (Fintype.card n)) (Fin (Fintype.card n)) ℍ[ℝ] :=
     S.submatrix e.toEquiv.symm e.toEquiv.symm
@@ -856,21 +862,21 @@ theorem exists_quatUnitary_mul_mul_conjTranspose_eq_diagImI_monotone
   let σ := Tuple.sort s₀
   let P : Matrix (Fin (Fintype.card n)) (Fin (Fintype.card n)) ℍ[ℝ] := σ.permMatrix ℍ[ℝ]
   let U₀H : unitary (Matrix (Fin (Fintype.card n)) (Fin (Fintype.card n)) ℍ[ℝ]) :=
-    ⟨U₀.1ᴴ, by rw [← Matrix.star_eq_conjTranspose]; exact Unitary.star_mem U₀.2⟩
+    ⟨U₀.valᴴ, by rw [← Matrix.star_eq_conjTranspose]; exact Unitary.star_mem U₀.property⟩
   let Ufin : unitary (Matrix (Fin (Fintype.card n)) (Fin (Fintype.card n)) ℍ[ℝ]) :=
     ⟨P, permMatrix_mem_unitary_ring σ⟩ * U₀H
-  have hUfin : Ufin.1 * Sfin * Ufin.1ᴴ = diagImI (s₀ ∘ σ) := by
+  have hUfin : Ufin.val * Sfin * Ufin.valᴴ = diagImI (s₀ ∘ σ) := by
     calc
-      Ufin.1 * Sfin * Ufin.1ᴴ = P * (U₀.1ᴴ * Sfin * U₀.1) * Pᴴ := by
+      Ufin.val * Sfin * Ufin.valᴴ = P * (U₀.valᴴ * Sfin * U₀.val) * Pᴴ := by
         simp [Ufin, U₀H, Matrix.conjTranspose_mul, Matrix.mul_assoc]
       _ = P * diagImI s₀ * Pᴴ := by rw [hU₀]
       _ = diagImI (s₀ ∘ σ) := by
         rw [diagImI_def, diagImI_def, permMatrix_mul_diagonal_mul_conjTranspose]; rfl
-  let Uraw : Matrix n n ℍ[ℝ] := Ufin.1.submatrix e.toEquiv e.toEquiv
-  refine ⟨⟨Uraw, submatrix_mem_unitary e.toEquiv.symm Ufin.2⟩, fun i ↦ s₀ (σ (e i)),
+  let Uraw : Matrix n n ℍ[ℝ] := Ufin.val.submatrix e.toEquiv e.toEquiv
+  refine ⟨⟨Uraw, submatrix_mem_unitary e.toEquiv.symm Ufin.property⟩, fun i ↦ s₀ (σ (e i)),
     (Tuple.monotone_sort s₀).comp e.monotone, fun i ↦ hs₀ _, ?_⟩
-  rw [show Uraw * S * Urawᴴ = (Ufin.1 * Sfin * Ufin.1ᴴ).submatrix e.toEquiv e.toEquiv from
-    submatrix_mul_mul_conjTranspose e.toEquiv Ufin.1 S, hUfin, diagImI_def, diagImI_def]
+  rw [show Uraw * S * Urawᴴ = (Ufin.val * Sfin * Ufin.valᴴ).submatrix e.toEquiv e.toEquiv from
+    submatrix_mul_mul_conjTranspose e.toEquiv Ufin.val S, hUfin, diagImI_def, diagImI_def]
   refine Matrix.ext fun i j ↦ ?_
   by_cases hij : i = j
   · subst hij; simp [e]
@@ -885,11 +891,11 @@ namespace Matrix
 private theorem complex_exists_unitary_conjTranspose_mul_mul_eq_diagonal_monotone
     {m : ℕ} {H : Matrix (Fin m) (Fin m) ℂ} (hH : H.IsHermitian) :
     ∃ (U : unitary (Matrix (Fin m) (Fin m) ℂ)) (d : Fin m → ℝ),
-      Monotone d ∧ U.1ᴴ * H * U.1 = Matrix.diagonal (fun i ↦ algebraMap ℝ ℂ (d i)) := by
+      Monotone d ∧ U.valᴴ * H * U.val = Matrix.diagonal (fun i ↦ algebraMap ℝ ℂ (d i)) := by
   classical
   let d₀ := hH.eigenvalues
   let U₀ : unitary (Matrix (Fin m) (Fin m) ℂ) := hH.eigenvectorUnitary
-  have hU₀ : U₀.1ᴴ * H * U₀.1 = Matrix.diagonal (fun i ↦ algebraMap ℝ ℂ (d₀ i)) := by
+  have hU₀ : U₀.valᴴ * H * U₀.val = Matrix.diagonal (fun i ↦ algebraMap ℝ ℂ (d₀ i)) := by
     simpa [U₀, d₀, Unitary.conjStarAlgAut_apply, Matrix.star_eq_conjTranspose,
       Function.comp_def] using hH.conjStarAlgAut_star_eigenvectorUnitary
   let σ := Tuple.sort d₀
@@ -900,7 +906,7 @@ private theorem complex_exists_unitary_conjTranspose_mul_mul_eq_diagonal_monoton
       exact Unitary.star_mem (permMatrix_mem_unitary_ring σ)⟩
   refine ⟨U, d₀ ∘ σ, Tuple.monotone_sort d₀, ?_⟩
   calc
-    U.1ᴴ * H * U.1 = P * (U₀.1ᴴ * H * U₀.1) * Pᴴ := by
+    U.valᴴ * H * U.val = P * (U₀.valᴴ * H * U₀.val) * Pᴴ := by
       simp [U, Matrix.conjTranspose_mul, Matrix.mul_assoc]
     _ = P * Matrix.diagonal (fun i ↦ algebraMap ℝ ℂ (d₀ i)) * Pᴴ := by rw [hU₀]
     _ = Matrix.diagonal (fun i ↦ algebraMap ℝ ℂ ((d₀ ∘ σ) i)) :=
@@ -911,21 +917,21 @@ private theorem exists_monotone_dual_sylvester_data
     (hstar_real : ∀ r : ℝ, star (algebraMap ℝ T r) = algebraMap ℝ T r)
     (hspec : ∀ {m : ℕ} {H : Matrix (Fin m) (Fin m) T}, H.IsHermitian →
       ∃ (U : unitary (Matrix (Fin m) (Fin m) T)) (d : Fin m → ℝ),
-        Monotone d ∧ U.1ᴴ * H * U.1 = Matrix.diagonal (fun i ↦ algebraMap ℝ T (d i)))
+        Monotone d ∧ U.valᴴ * H * U.val = Matrix.diagonal (fun i ↦ algebraMap ℝ T (d i)))
     {n : ℕ} {A₀ A₁ : Matrix (Fin n) (Fin n) T}
     (hA₀ : A₀.IsHermitian) (hA₁ : A₁.IsHermitian) :
     ∃ (U₀ : unitary (Matrix (Fin n) (Fin n) T)) (d : Fin n → ℝ[ε])
       (X : Matrix (Fin n) (Fin n) T),
       Monotone (DualNumber.toLexProd ∘ d) ∧
-      U₀.1 * A₀ * U₀.1ᴴ = Matrix.diagonal (fun i ↦ algebraMap ℝ T (d i).fst) ∧
+      U₀.val * A₀ * U₀.valᴴ = Matrix.diagonal (fun i ↦ algebraMap ℝ T (d i).fst) ∧
       X ∈ skewAdjoint (Matrix (Fin n) (Fin n) T) ∧
       Matrix.diagonal (fun i ↦ algebraMap ℝ T (d i).fst) * X -
           X * Matrix.diagonal (fun i ↦ algebraMap ℝ T (d i).fst) =
-        Matrix.diagonal (fun i ↦ algebraMap ℝ T (d i).snd) - U₀.1 * A₁ * U₀.1ᴴ := by
+        Matrix.diagonal (fun i ↦ algebraMap ℝ T (d i).snd) - U₀.val * A₁ * U₀.valᴴ := by
   classical
   obtain ⟨U₁, d₀, hd₀_mono, hU₁⟩ := hspec hA₀
-  let C₀ : Matrix (Fin n) (Fin n) T := U₁.1ᴴ * A₁ * U₁.1
-  have hC₀ : C₀.IsHermitian := isHermitian_conjTranspose_mul_mul U₁.1 hA₁
+  let C₀ : Matrix (Fin n) (Fin n) T := U₁.valᴴ * A₁ * U₁.val
+  have hC₀ : C₀.IsHermitian := isHermitian_conjTranspose_mul_mul U₁.val hA₁
   obtain ⟨r, k, vals, hk_pos, hk_sum, hvals_strict, e, he_ord, he_val⟩ :=
     Fin.exists_monotone_blockPartition hd₀_mono
   let B : ∀ a : Fin r, Matrix (Fin (k a)) (Fin (k a)) T :=
@@ -936,24 +942,24 @@ private theorem exists_monotone_dual_sylvester_data
       congr_fun₂ hC₀.eq (e ⟨a, u⟩) (e ⟨a, v⟩)
   have hB_diag : ∀ a : Fin r,
       ∃ (Q : unitary (Matrix (Fin (k a)) (Fin (k a)) T)) (μ : Fin (k a) → ℝ),
-        Monotone μ ∧ Q.1ᴴ * B a * Q.1 = Matrix.diagonal (fun u ↦ algebraMap ℝ T (μ u)) :=
+        Monotone μ ∧ Q.valᴴ * B a * Q.val = Matrix.diagonal (fun u ↦ algebraMap ℝ T (μ u)) :=
     fun a ↦ hspec (hB a)
   let Qblk : ∀ a : Fin r, unitary (Matrix (Fin (k a)) (Fin (k a)) T) :=
     fun a ↦ (hB_diag a).choose
   let μ : ∀ a : Fin r, Fin (k a) → ℝ := fun a ↦ (hB_diag a).choose_spec.choose
   have hμ_mono : ∀ a : Fin r, Monotone (μ a) := fun a ↦ (hB_diag a).choose_spec.choose_spec.1
   have hQ_eq : ∀ a : Fin r,
-      (Qblk a).1ᴴ * B a * (Qblk a).1 = Matrix.diagonal (fun u ↦ algebraMap ℝ T (μ a u)) :=
+      (Qblk a).valᴴ * B a * (Qblk a).val = Matrix.diagonal (fun u ↦ algebraMap ℝ T (μ a u)) :=
     fun a ↦ (hB_diag a).choose_spec.choose_spec.2
   let Qmat : Matrix (Σ a : Fin r, Fin (k a)) (Σ a : Fin r, Fin (k a)) T :=
-    Matrix.blockDiagonal' (fun a ↦ (Qblk a).1)
+    Matrix.blockDiagonal' (fun a ↦ (Qblk a).val)
   have hQmat : Qmat ∈ unitary (Matrix (Σ a : Fin r, Fin (k a)) (Σ a : Fin r, Fin (k a)) T) := by
     rw [Unitary.mem_iff, Matrix.star_eq_conjTranspose]
     simp only [Qmat, Matrix.blockDiagonal'_conjTranspose, ← Matrix.blockDiagonal'_mul]
-    have h1 : (fun a ↦ (Qblk a).1ᴴ * (Qblk a).1) = 1 := funext fun a ↦ by
-      simpa [Unitary.mem_iff, Matrix.star_eq_conjTranspose] using (Qblk a).2.1
-    have h2 : (fun a ↦ (Qblk a).1 * (Qblk a).1ᴴ) = 1 := funext fun a ↦ by
-      simpa [Unitary.mem_iff, Matrix.star_eq_conjTranspose] using (Qblk a).2.2
+    have h1 : (fun a ↦ (Qblk a).valᴴ * (Qblk a).val) = 1 := funext fun a ↦ by
+      simpa [Unitary.mem_iff, Matrix.star_eq_conjTranspose] using (Qblk a).property.1
+    have h2 : (fun a ↦ (Qblk a).val * (Qblk a).valᴴ) = 1 := funext fun a ↦ by
+      simpa [Unitary.mem_iff, Matrix.star_eq_conjTranspose] using (Qblk a).property.2
     exact ⟨by simp [h1], by simp [h2]⟩
   let Qtot : Matrix (Fin n) (Fin n) T := Qmat.submatrix e.symm e.symm
   let U : unitary (Matrix (Fin n) (Fin n) T) := U₁ * ⟨Qtot, submatrix_mem_unitary e hQmat⟩
@@ -981,17 +987,17 @@ private theorem exists_monotone_dual_sylvester_data
       have hdiag_smul : Matrix.diagonal (fun _ : Fin (k a) ↦ algebraMap ℝ T (vals a)) =
           vals a • (1 : Matrix (Fin (k a)) (Fin (k a)) T) := by
         ext u v; by_cases huv : u = v <;> simp [huv, Algebra.smul_def]
-      have hQ1 : (Qblk a).1ᴴ * (Qblk a).1 = 1 := by
-        simpa [Unitary.mem_iff, Matrix.star_eq_conjTranspose] using (Qblk a).2.1
+      have hQ1 : (Qblk a).valᴴ * (Qblk a).val = 1 := by
+        simpa [Unitary.mem_iff, Matrix.star_eq_conjTranspose] using (Qblk a).property.1
       rw [hdiag_smul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, hQ1]
     ext i j; simpa using congr_fun₂ (hsub_mul.trans hblk_id) (e.symm i) (e.symm j)
-  have hU_fst : U.1ᴴ * A₀ * U.1 = D₀ := by
-    calc U.1ᴴ * A₀ * U.1 = Qtotᴴ * (U₁.1ᴴ * A₀ * U₁.1) * Qtot := by
+  have hU_fst : U.valᴴ * A₀ * U.val = D₀ := by
+    calc U.valᴴ * A₀ * U.val = Qtotᴴ * (U₁.valᴴ * A₀ * U₁.val) * Qtot := by
           simp [U, Matrix.conjTranspose_mul, Matrix.mul_assoc]
       _ = Qtotᴴ * D₀ * Qtot := by rw [hU₁]
       _ = D₀ := hD₀_comm
-  let C : Matrix (Fin n) (Fin n) T := U.1ᴴ * A₁ * U.1
-  have hC_herm : C.IsHermitian := isHermitian_conjTranspose_mul_mul U.1 hA₁
+  let C : Matrix (Fin n) (Fin n) T := U.valᴴ * A₁ * U.val
+  have hC_herm : C.IsHermitian := isHermitian_conjTranspose_mul_mul U.val hA₁
   let valAt : (Σ c : Fin r, Fin (k c)) → ℝ := fun p ↦ μ p.1 p.2
   let d₁ : Fin n → ℝ := fun i ↦ valAt (e.symm i)
   have hC_same : ∀ i j : Fin n, d₀ i = d₀ j →
@@ -1021,9 +1027,9 @@ private theorem exists_monotone_dual_sylvester_data
           Equiv.symm_comp_self, Matrix.submatrix_id_id]
       exact congr_fun₂ hsub ⟨a, u⟩ ⟨a, v⟩
     have hblk_entry : (Qmatᴴ * (C₀.submatrix e e) * Qmat) ⟨a, u⟩ ⟨a, v⟩ =
-        ((Qblk a).1ᴴ * B a * (Qblk a).1) u v := by
+        ((Qblk a).valᴴ * B a * (Qblk a).val) u v := by
       have hL : ∀ w : Fin (k a),
-          (Qmatᴴ * C₀.submatrix e e) ⟨a, u⟩ ⟨a, w⟩ = ((Qblk a).1ᴴ * B a) u w := fun w ↦ by
+          (Qmatᴴ * C₀.submatrix e e) ⟨a, u⟩ ⟨a, w⟩ = ((Qblk a).valᴴ * B a) u w := fun w ↦ by
         simp only [Matrix.mul_apply, ← Finset.univ_sigma_univ, Finset.sum_sigma,
           Qmat, Matrix.blockDiagonal'_conjTranspose]
         rw [Finset.sum_eq_single a]
@@ -1056,7 +1062,7 @@ private theorem exists_monotone_dual_sylvester_data
     · simp [h, mt huv_eq.mp h]
   let d : Fin n → ℝ[ε] := fun i ↦ (d₀ i, d₁ i)
   let U₀ : unitary (Matrix (Fin n) (Fin n) T) :=
-    ⟨U.1ᴴ, by rw [← Matrix.star_eq_conjTranspose]; exact Unitary.star_mem U.2⟩
+    ⟨U.valᴴ, by rw [← Matrix.star_eq_conjTranspose]; exact Unitary.star_mem U.property⟩
   let X : Matrix (Fin n) (Fin n) T :=
     Matrix.of fun i j ↦ if d₀ i = d₀ j then 0 else -(algebraMap ℝ T (d₀ i - d₀ j)⁻¹ * C i j)
   refine ⟨U₀, d, X, ?_, ?_, ?_, ?_⟩
@@ -1083,7 +1089,7 @@ private theorem exists_monotone_dual_sylvester_data
         simpa [Matrix.conjTranspose_apply] using congr_fun₂ hC_herm.eq i j
       simp only [star_neg, star_mul, hstar_real, neg_neg, hCji]
       rw [← Algebra.commutes, ← neg_mul, ← map_neg, ← inv_neg, neg_sub]
-  · have hC_eq : U₀.1 * A₁ * U₀.1ᴴ = C := by simp [U₀, C]
+  · have hC_eq : U₀.val * A₁ * U₀.valᴴ = C := by simp [U₀, C]
     rw [hC_eq]; ext i j
     simp only [Matrix.sub_apply, Matrix.diagonal_mul, Matrix.mul_diagonal, Matrix.diagonal_apply,
       X, Matrix.of_apply]
@@ -1110,7 +1116,8 @@ theorem IsHermitian.exists_unitary_conjTranspose_mul_mul_eq_diagonal_dualComplex
     {n : ℕ} {A : Matrix (Fin n) (Fin n) ℂ[ε]} (hA : A.IsHermitian) :
     ∃ (W : unitary (Matrix (Fin n) (Fin n) ℂ[ε])) (d : Fin n → ℝ[ε]),
       Monotone (DualNumber.toLexProd ∘ d) ∧
-      W.1ᴴ * A * W.1 = Matrix.diagonal (fun i ↦ ((((d i).fst : ℂ), ((d i).snd : ℂ)) : ℂ[ε])) := by
+      W.valᴴ * A * W.val =
+          Matrix.diagonal (fun i ↦ ((((d i).fst : ℂ), ((d i).snd : ℂ)) : ℂ[ε])) := by
   let A₀ := A.map fst; let A₁ := A.map snd
   have hA₀ : A₀.IsHermitian := by
     ext i j; simpa [A₀, Matrix.conjTranspose_apply] using congrArg fst (congr_fun₂ hA.eq i j)
@@ -1135,7 +1142,7 @@ theorem IsHermitian.exists_unitary_conjTranspose_mul_mul_eq_diagonal_dualComplex
     · rw [Matrix.map_apply, Matrix.diagonal_apply_ne _ hij, Matrix.diagonal_apply_ne _ hij]; rfl
   have hsim : IsUnitarySimilar A D := by
     rw [isUnitarySimilar_dualNumber_iff]
-    refine ⟨U₀.1, U₀.2, hD_fst ▸ hfst, X, hX, ?_⟩; rw [hD_fst, hD_snd]; exact hsnd
+    refine ⟨U₀.val, U₀.property, hD_fst ▸ hfst, X, hX, ?_⟩; rw [hD_fst, hD_snd]; exact hsnd
   rw [isUnitarySimilar_def] at hsim; rcases hsim with ⟨W₀, hW₀, hW₀_eq⟩
   let W : unitary (Matrix (Fin n) (Fin n) ℂ[ε]) :=
     ⟨W₀ᴴ, by rw [← Matrix.star_eq_conjTranspose]; exact Unitary.star_mem hW₀⟩
@@ -1153,7 +1160,7 @@ theorem IsHermitian.exists_unitary_conjTranspose_mul_mul_eq_diagonal_dualQuat
     {n : ℕ} {A : Matrix (Fin n) (Fin n) ℍ[ℝ[ε]]} (hA : A.IsHermitian) :
     ∃ (V : unitary (Matrix (Fin n) (Fin n) ℍ[ℝ[ε]])) (d : Fin n → ℝ[ε]),
       Monotone (DualNumber.toLexProd ∘ d) ∧
-      V.1ᴴ * A * V.1 = Matrix.diagonal (fun i ↦ (d i : ℍ[ℝ[ε]])) := by
+      V.valᴴ * A * V.val = Matrix.diagonal (fun i ↦ (d i : ℍ[ℝ[ε]])) := by
   let A₀ := quatDualFst A; let A₁ := quatDualSnd A
   have hA₀ : A₀.IsHermitian := by
     rw [Matrix.IsHermitian]; dsimp only [A₀]; rw [← quatDualFst_conjTranspose, hA.eq]
@@ -1179,7 +1186,7 @@ theorem IsHermitian.exists_unitary_conjTranspose_mul_mul_eq_diagonal_dualQuat
     · simp [hij]
   have hsim : IsUnitarySimilar A D := by
     rw [isUnitarySimilar_quatDual_iff]
-    refine ⟨U₀.1, U₀.2, hD_fst ▸ hfst, X, hX, ?_⟩; rw [hD_fst, hD_snd]; exact hsnd
+    refine ⟨U₀.val, U₀.property, hD_fst ▸ hfst, X, hX, ?_⟩; rw [hD_fst, hD_snd]; exact hsnd
   rw [isUnitarySimilar_def] at hsim; rcases hsim with ⟨V₀, hV₀, hV₀_eq⟩
   let V : unitary (Matrix (Fin n) (Fin n) ℍ[ℝ[ε]]) :=
     ⟨V₀ᴴ, by rw [← Matrix.star_eq_conjTranspose]; exact Unitary.star_mem hV₀⟩
@@ -1376,7 +1383,7 @@ theorem exists_isHermitian_nondiag_dualQuat_fin_two :
       (V : unitary (Matrix (Fin 2) (Fin 2) ℍ[ℝ[ε]])) (d : Fin 2 → ℝ[ε]),
       A.IsHermitian ∧ A 0 1 ≠ 0 ∧ quatDualSnd A ≠ 0 ∧
       Monotone (DualNumber.toLexProd ∘ d) ∧
-      V.1ᴴ * A * V.1 = Matrix.diagonal (fun i ↦ (d i : ℍ[ℝ[ε]])) := by
+      V.valᴴ * A * V.val = Matrix.diagonal (fun i ↦ (d i : ℍ[ℝ[ε]])) := by
   let jQ : ℍ[ℝ] := ⟨0, 0, 1, 0⟩; let iQ : ℍ[ℝ] := ⟨0, 1, 0, 0⟩
   let A₀ : Matrix (Fin 2) (Fin 2) ℍ[ℝ] := Matrix.of fun a b ↦
     if a = b then 1 else if a = 0 then jQ else -jQ
@@ -1410,7 +1417,7 @@ theorem exists_not_isHermitian_dualQuat_fin_two :
     ∃ A : Matrix (Fin 2) (Fin 2) ℍ[ℝ[ε]],
       (quatDualFst A).IsHermitian ∧ ¬ A.IsHermitian ∧
       ∀ (V : unitary (Matrix (Fin 2) (Fin 2) ℍ[ℝ[ε]])) (d : Fin 2 → ℝ[ε]),
-        V.1ᴴ * A * V.1 ≠ Matrix.diagonal (fun i ↦ (d i : ℍ[ℝ[ε]])) := by
+        V.valᴴ * A * V.val ≠ Matrix.diagonal (fun i ↦ (d i : ℍ[ℝ[ε]])) := by
   let M : Matrix (Fin 2) (Fin 2) ℍ[ℝ] := Matrix.of fun a b ↦ if a = 0 ∧ b = 1 then 1 else 0
   let A : Matrix (Fin 2) (Fin 2) ℍ[ℝ[ε]] := quatDualMk 1 M
   have hfst : (quatDualFst A).IsHermitian := by simp [A, Matrix.IsHermitian]
@@ -1426,13 +1433,13 @@ theorem exists_not_isHermitian_dualQuat_fin_two :
     by_cases hab : a = b
     · subst hab; simp only [Matrix.conjTranspose_apply, Matrix.diagonal_apply_eq]; ext <;> simp
     · simp [Matrix.conjTranspose_apply, hab, Ne.symm hab]
-  have hVH : V.1 * V.1ᴴ = 1 := by
-    simpa [Unitary.mem_iff, Matrix.star_eq_conjTranspose] using V.2.2
-  have hA_eq : A = V.1 * Matrix.diagonal (fun i : Fin 2 ↦ (d i : ℍ[ℝ[ε]])) * V.1ᴴ := by
-    calc A = (V.1 * V.1ᴴ) * A * (V.1 * V.1ᴴ) := by rw [hVH, Matrix.one_mul, Matrix.mul_one]
-      _ = V.1 * (V.1ᴴ * A * V.1) * V.1ᴴ := by simp only [Matrix.mul_assoc]
-      _ = V.1 * Matrix.diagonal (fun i : Fin 2 ↦ (d i : ℍ[ℝ[ε]])) * V.1ᴴ := by rw [hdiag]
-  rw [hA_eq]; exact isHermitian_mul_mul_conjTranspose V.1 hD
+  have hVH : V.val * V.valᴴ = 1 := by
+    simpa [Unitary.mem_iff, Matrix.star_eq_conjTranspose] using V.property.2
+  have hA_eq : A = V.val * Matrix.diagonal (fun i : Fin 2 ↦ (d i : ℍ[ℝ[ε]])) * V.valᴴ := by
+    calc A = (V.val * V.valᴴ) * A * (V.val * V.valᴴ) := by rw [hVH, Matrix.one_mul, Matrix.mul_one]
+      _ = V.val * (V.valᴴ * A * V.val) * V.valᴴ := by simp only [Matrix.mul_assoc]
+      _ = V.val * Matrix.diagonal (fun i : Fin 2 ↦ (d i : ℍ[ℝ[ε]])) * V.valᴴ := by rw [hdiag]
+  rw [hA_eq]; exact isHermitian_mul_mul_conjTranspose V.val hD
 
 end DualSpectralWitnesses
 

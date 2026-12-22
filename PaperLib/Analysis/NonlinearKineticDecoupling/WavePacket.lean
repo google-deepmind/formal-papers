@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Analysis.Fourier.Kronecker
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
@@ -59,13 +60,13 @@ open scoped RealInnerProductSpace
 
 /-- First $d - 1$ spatial-frequency coordinates of $x \in \mathbb{R}^d$, in $\mathbb{R}^{d-1}$. -/
 noncomputable def euclidInit {d : ℕ} (x : EuclideanSpace ℝ (Fin d)) :
-    EuclideanSpace ℝ (Fin (d - 1)) := WithLp.toLp 2 fun i : Fin (d - 1) ↦ x ⟨i.1, by omega⟩
+    EuclideanSpace ℝ (Fin (d - 1)) := WithLp.toLp 2 fun i : Fin (d - 1) ↦ x ⟨i.val, by omega⟩
 
 lemma euclidInit_def {d : ℕ} (x : EuclideanSpace ℝ (Fin d)) :
-    euclidInit x = WithLp.toLp 2 fun i : Fin (d - 1) ↦ x ⟨i.1, by omega⟩ := rfl
+    euclidInit x = WithLp.toLp 2 fun i : Fin (d - 1) ↦ x ⟨i.val, by omega⟩ := rfl
 
 @[simp, grind =] lemma euclidInit_apply {d : ℕ} (x : EuclideanSpace ℝ (Fin d)) (i : Fin (d - 1)) :
-    euclidInit x i = x ⟨i.1, by omega⟩ := rfl
+    euclidInit x i = x ⟨i.val, by omega⟩ := rfl
 
 /-- Last coordinate $x_d \in \mathbb{R}$ of $x \in \mathbb{R}^d$ ($0$ when $d = 0$). -/
 noncomputable def euclidLast {d : ℕ} (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
@@ -83,14 +84,14 @@ lemma euclidLast_of_pos {d : ℕ} (hd : 0 < d) (x : EuclideanSpace ℝ (Fin d)) 
 /-- Concatenation $(x', x_d) \in \mathbb{R}^d$ of $x' \in \mathbb{R}^{d-1}$ with $x_d$. -/
 noncomputable def euclidSnoc {d : ℕ} (x' : EuclideanSpace ℝ (Fin (d - 1))) (xd : ℝ) :
     EuclideanSpace ℝ (Fin d) :=
-  WithLp.toLp 2 fun i : Fin d ↦ if hi : i.1 < d - 1 then x' ⟨i.1, hi⟩ else xd
+  WithLp.toLp 2 fun i : Fin d ↦ if hi : i.val < d - 1 then x' ⟨i.val, hi⟩ else xd
 
 lemma euclidSnoc_def {d : ℕ} (x' : EuclideanSpace ℝ (Fin (d - 1))) (xd : ℝ) :
     euclidSnoc x' xd = WithLp.toLp 2 fun i : Fin d ↦
-      if hi : i.1 < d - 1 then x' ⟨i.1, hi⟩ else xd := rfl
+      if hi : i.val < d - 1 then x' ⟨i.val, hi⟩ else xd := rfl
 
 lemma euclidSnoc_apply {d : ℕ} (x' : EuclideanSpace ℝ (Fin (d - 1))) (xd : ℝ) (i : Fin d) :
-    euclidSnoc x' xd i = if hi : i.1 < d - 1 then x' ⟨i.1, hi⟩ else xd := rfl
+    euclidSnoc x' xd i = if hi : i.val < d - 1 then x' ⟨i.val, hi⟩ else xd := rfl
 
 @[simp, grind =] lemma euclidInit_euclidSnoc {d : ℕ} (x' : EuclideanSpace ℝ (Fin (d - 1)))
     (xd : ℝ) : euclidInit (euclidSnoc x' xd) = x' := by ext i; simp [euclidInit, euclidSnoc]
@@ -230,23 +231,24 @@ over $I \subseteq \mathbb{R}$ with midpoint $t_I = (\inf I + \sup I) / 2$. -/
 noncomputable def momentCurveFrenetTube (k : ℕ) (δ : ℝ) (I : Set ℝ) :
     Set (EuclideanSpace ℝ (Fin k)) :=
   let tMid : ℝ := (sInf I + sSup I) / 2
-  {x | ∃ c : Fin k → ℝ, (∀ j : Fin k, |c j| ≤ δ ^ (((j.1 + 1 : ℕ) : ℝ) / (k : ℝ))) ∧
+  {x | ∃ c : Fin k → ℝ, (∀ j : Fin k, |c j| ≤ δ ^ (((j.val + 1 : ℕ) : ℝ) / (k : ℝ))) ∧
     x = EuclideanSpace.momentCurve k tMid +
-      ∑ j : Fin k, c j • iteratedDeriv (j.1 + 1) (EuclideanSpace.momentCurve k) tMid}
+      ∑ j : Fin k, c j • iteratedDeriv (j.val + 1) (EuclideanSpace.momentCurve k) tMid}
 
 lemma momentCurveFrenetTube_def (k : ℕ) (δ : ℝ) (I : Set ℝ) :
     momentCurveFrenetTube k δ I = let tMid : ℝ := (sInf I + sSup I) / 2
-      {x | ∃ c : Fin k → ℝ, (∀ j : Fin k, |c j| ≤ δ ^ (((j.1 + 1 : ℕ) : ℝ) / (k : ℝ))) ∧
+      {x | ∃ c : Fin k → ℝ, (∀ j : Fin k, |c j| ≤ δ ^ (((j.val + 1 : ℕ) : ℝ) / (k : ℝ))) ∧
         x = EuclideanSpace.momentCurve k tMid +
-          ∑ j : Fin k, c j • iteratedDeriv (j.1 + 1) (EuclideanSpace.momentCurve k) tMid} := rfl
+          ∑ j : Fin k, c j • iteratedDeriv (j.val + 1) (EuclideanSpace.momentCurve k) tMid} := rfl
 
 @[simp, grind =] lemma mem_momentCurveFrenetTube_iff {k : ℕ} {δ : ℝ} {I : Set ℝ}
     {x : EuclideanSpace ℝ (Fin k)} :
     x ∈ momentCurveFrenetTube k δ I ↔ ∃ c : Fin k → ℝ,
-      (∀ j : Fin k, |c j| ≤ δ ^ (((j.1 + 1 : ℕ) : ℝ) / (k : ℝ))) ∧
+      (∀ j : Fin k, |c j| ≤ δ ^ (((j.val + 1 : ℕ) : ℝ) / (k : ℝ))) ∧
       x = EuclideanSpace.momentCurve k ((sInf I + sSup I) / 2) +
         ∑ j : Fin k, c j •
-          iteratedDeriv (j.1 + 1) (EuclideanSpace.momentCurve k) ((sInf I + sSup I) / 2) := Iff.rfl
+          iteratedDeriv (j.val + 1) (EuclideanSpace.momentCurve k) ((sInf I + sSup I) / 2) :=
+              Iff.rfl
 
 /-- Fourier extension operator $E_{\Gamma_k} g(x) = \int_{[0, 1]} g(t)
 e^{2\pi i \langle x, \Gamma_k(t) \rangle} \, dt$ for `EuclideanSpace.momentCurve k`. -/
@@ -450,7 +452,8 @@ private lemma bourgainDemeterRadialBump_exists_scale (m : ℕ) {r : ℝ} (hr : 0
     ∃ a : Set.Ioc (0 : ℝ) 1, ∀ z ∈ unitFreqCube m,
       (∫ x, (bourgainDemeterRadialBump m hr : EuclideanSpace ℝ (Fin m) → ℝ) x) / 2 ≤
         ‖𝓕⁻ (fun x : EuclideanSpace ℝ (Fin m) ↦
-          ((bourgainDemeterRadialBump m hr : EuclideanSpace ℝ (Fin m) → ℝ) x : ℂ)) (a.1 • z)‖ := by
+          ((bourgainDemeterRadialBump m hr : EuclideanSpace ℝ (Fin m) →
+              ℝ) x : ℂ)) (a.val • z)‖ := by
   let χ := bourgainDemeterRadialBump m hr
   have hc0 : 0 < ∫ x, (χ : EuclideanSpace ℝ (Fin m) → ℝ) x :=
     bourgainDemeterRadialBump_integral_pos m hr
@@ -523,7 +526,7 @@ theorem bourgainDemeterExistsFreqEnvelope (m : ℕ) {r : ℝ} (hr : 0 < r) :
 
 /-- Non-vacuity witness: existence of a nonzero frequency envelope on $\mathbb{R}^2$. -/
 lemma bourgainDemeterExists_isFreqEnvelope_fin2 :
-    ∃ Φ : {Φ : EuclideanSpace ℝ (Fin 2) → ℂ // Φ ≠ 0}, BourgainDemeterIsFreqEnvelope 2 1 Φ.1 := by
+    ∃ Φ : {Φ : EuclideanSpace ℝ (Fin 2) → ℂ // Φ ≠ 0}, BourgainDemeterIsFreqEnvelope 2 1 Φ.val := by
   obtain ⟨Φ, hΦ⟩ := bourgainDemeterExistsFreqEnvelope 2 zero_lt_one
   refine ⟨⟨Φ, fun h0 ↦ ?_⟩, hΦ⟩
   have h1 := hΦ.one_le_norm_fourierInv 0 (fun _ ↦ ⟨by norm_num, by norm_num⟩)
@@ -573,7 +576,7 @@ lemma bourgainDemeterPartitionExtend_apply_mem {S : Finset α} {ι : α → β} 
 $\iota(a) = b$ or vanishes. -/
 lemma bourgainDemeterPartitionExtend_eq_or_zero (S : Finset α) (ι : α → β) (g : α → 𝓢(E, ℂ))
     (b : β) :
-    (∃ a : {a : S // ι a.1 = b}, bourgainDemeterPartitionExtend S ι g b = g a.1) ∨
+    (∃ a : {a : S // ι a.val = b}, bourgainDemeterPartitionExtend S ι g b = g a.val) ∨
       bourgainDemeterPartitionExtend S ι g b = 0 := by
   classical rw [bourgainDemeterPartitionExtend]; split_ifs with h
   · exact Or.inl ⟨⟨⟨Classical.choose h, (Classical.choose_spec h).1⟩,
@@ -616,8 +619,10 @@ lemma bourgainDemeterPartitionExtend_sum_norm_sq [MeasurableSpace E] [OpensMeasu
   rw [bourgainDemeterPartitionExtend_sum hι hmem]
   · exact Finset.sum_congr rfl fun _ ha ↦ by rw [bourgainDemeterPartitionExtend_apply_mem hι g ha]
   · intro _ _ hnone
-    have hz : (0 : 𝓢(E, ℂ)).toLp q μ = 0 :=
-      Lp.ext (((0 : 𝓢(E, ℂ)).coeFn_toLp q μ).trans (Lp.coeFn_zero ℂ q μ).symm)
+    have hz : (0 : 𝓢(E, ℂ)).toLp q μ = 0 := by
+      rcases eq_or_ne q 0 with rfl | hq
+      · exact SchwartzMap.toLp_zero _
+      · exact Lp.ext (((0 : 𝓢(E, ℂ)).coeFn_toLp hq μ).trans (Lp.coeFn_zero ℂ q μ).symm)
     rw [bourgainDemeterPartitionExtend_eq_zero_of_forall_ne g hnone, hz, Lp.norm_zero,
       zero_pow two_ne_zero]
 
@@ -640,7 +645,7 @@ noncomputable def bourgainDemeterEuclidSnocLIE {d : ℕ} (hd : 0 < d) :
     (euclidLast_euclidSnoc hd p.ofLp.1 p.ofLp.2))
   right_inv x := by
     ext i; dsimp only; rw [euclidSnoc_apply]; split_ifs with hi
-    · exact euclidInit_apply x ⟨i.1, hi⟩
+    · exact euclidInit_apply x ⟨i.val, hi⟩
     · rw [euclidLast_of_pos hd]; exact congr_arg x (Fin.ext (by dsimp; omega))
   norm_map' p := by
     simp only [LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk]
@@ -649,13 +654,13 @@ noncomputable def bourgainDemeterEuclidSnocLIE {d : ℕ} (hd : 0 < d) :
     let iLast : Fin d := ⟨d - 1, Nat.sub_lt hd Nat.one_pos⟩
     have hbij : ∑ i : Fin (d - 1), ‖p.fst.ofLp i‖ ^ 2 =
         ∑ i ∈ Finset.univ.erase iLast, ‖(euclidSnoc p.ofLp.1 p.ofLp.2).ofLp i‖ ^ 2 :=
-      Finset.sum_bij (fun j _ ↦ (⟨j.1, by omega⟩ : Fin d))
+      Finset.sum_bij (fun j _ ↦ (⟨j.val, by omega⟩ : Fin d))
         (fun j _ ↦ Finset.mem_erase.mpr ⟨fun h ↦ by
           have := congr_arg Fin.val h; dsimp [iLast] at this; omega, Finset.mem_univ _⟩)
         (fun _ _ _ _ h ↦ Fin.ext (by simpa using congr_arg Fin.val h))
-        (fun i hi ↦ ⟨⟨i.1, by have hne : i.1 ≠ d - 1 :=
+        (fun i hi ↦ ⟨⟨i.val, by have hne : i.val ≠ d - 1 :=
           fun h ↦ (Finset.mem_erase.mp hi).1 (Fin.ext h); omega⟩, Finset.mem_univ _, rfl⟩)
-        (fun j _ ↦ by simp [euclidSnoc_apply, j.2])
+        (fun j _ ↦ by simp [euclidSnoc_apply, j.isLt])
     rw [← Finset.sum_erase_add _ _ (Finset.mem_univ iLast), ← hbij]; simp [euclidSnoc_apply, iLast]
 
 @[simp, grind =] lemma bourgainDemeterEuclidSnocLIE_apply {d : ℕ} (hd : 0 < d)
@@ -854,7 +859,7 @@ private lemma bourgainDemeterDescFactorial_le_factorial (n m : ℕ) :
 `EuclideanSpace.momentCurve k`. -/
 theorem bourgainDemeterIteratedDeriv_momentCurve (k j : ℕ) (t : ℝ) :
     iteratedDeriv j (EuclideanSpace.momentCurve k) t =
-      WithLp.toLp 2 fun i : Fin k ↦ ((i.1 + 1).descFactorial j : ℝ) * t ^ (i.1 + 1 - j) := by
+      WithLp.toLp 2 fun i : Fin k ↦ ((i.val + 1).descFactorial j : ℝ) * t ^ (i.val + 1 - j) := by
   induction j generalizing t with
   | zero => ext i; simp
   | succ j ih =>
@@ -862,13 +867,13 @@ theorem bourgainDemeterIteratedDeriv_momentCurve (k j : ℕ) (t : ℝ) :
     refine ((WithLp.linearEquiv 2 ℝ
       (Fin k → ℝ)).symm.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt
       t (hasDerivAt_pi.mpr fun i ↦ ?_)).deriv
-    by_cases hij : j < i.1 + 1
-    · obtain ⟨m, hm⟩ : ∃ m, i.1 + 1 - j = m + 1 := ⟨i.1 - j, by omega⟩
-      rw [hm, show i.1 + 1 - (j + 1) = m by omega, Nat.descFactorial_succ, hm]
-      convert (hasDerivAt_pow (m + 1) t).const_mul ((i.1 + 1).descFactorial j : ℝ) using 1
+    by_cases hij : j < i.val + 1
+    · obtain ⟨m, hm⟩ : ∃ m, i.val + 1 - j = m + 1 := ⟨i.val - j, by omega⟩
+      rw [hm, show i.val + 1 - (j + 1) = m by omega, Nat.descFactorial_succ, hm]
+      convert (hasDerivAt_pow (m + 1) t).const_mul ((i.val + 1).descFactorial j : ℝ) using 1
       push_cast; ring
-    · have h0 : i.1 + 1 - j = 0 := by omega
-      have h1 : (i.1 + 1).descFactorial (j + 1) = 0 :=
+    · have h0 : i.val + 1 - j = 0 := by omega
+      have h1 : (i.val + 1).descFactorial (j + 1) = 0 :=
         Nat.descFactorial_eq_zero_iff_lt.mpr (by omega)
       rw [h0, h1]; simp only [pow_zero, mul_one, Nat.cast_zero, zero_mul]
       exact hasDerivAt_const t _
@@ -877,14 +882,14 @@ theorem bourgainDemeterIteratedDeriv_momentCurve (k j : ℕ) (t : ℝ) :
 -/
 theorem bourgainDemeterMomentCurve_taylor (k : ℕ) (t₀ s : ℝ) :
     EuclideanSpace.momentCurve k s = EuclideanSpace.momentCurve k t₀ + ∑ j : Fin k,
-      (((s - t₀) ^ (j.1 + 1) / ((j.1 + 1).factorial : ℝ)) : ℝ) •
-        iteratedDeriv (j.1 + 1) (EuclideanSpace.momentCurve k) t₀ := by
+      (((s - t₀) ^ (j.val + 1) / ((j.val + 1).factorial : ℝ)) : ℝ) •
+        iteratedDeriv (j.val + 1) (EuclideanSpace.momentCurve k) t₀ := by
   ext i
   rw [WithLp.ofLp_add, Pi.add_apply, WithLp.ofLp_sum, Finset.sum_apply]
   simp only [EuclideanSpace.momentCurve_apply, WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul,
     bourgainDemeterIteratedDeriv_momentCurve]
-  rw [show s ^ (i.1 + 1) = ((s - t₀) + t₀) ^ (i.1 + 1) by ring, add_pow,
-    show Finset.range (i.1 + 2) = insert 0 ((Finset.range (i.1 + 1)).image Nat.succ) by
+  rw [show s ^ (i.val + 1) = ((s - t₀) + t₀) ^ (i.val + 1) by ring, add_pow,
+    show Finset.range (i.val + 2) = insert 0 ((Finset.range (i.val + 1)).image Nat.succ) by
       ext m; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_image]
       rcases m with _ | m'
       · simp
@@ -892,34 +897,34 @@ theorem bourgainDemeterMomentCurve_taylor (k : ℕ) (t₀ s : ℝ) :
           Nat.add_right_cancel_iff, exists_eq_right]; omega,
     Finset.sum_insert (by simp), Finset.sum_image (fun _ _ _ _ h ↦ Nat.succ.inj h)]
   simp only [pow_zero, one_mul, tsub_zero, Nat.choose_zero_right, Nat.cast_one, mul_one]; congr 1
-  rw [show ∑ j : Fin k, ((s - t₀) ^ (j.1 + 1) / ((j.1 + 1).factorial : ℝ)) *
-        (((i.1 + 1).descFactorial (j.1 + 1) : ℝ) * t₀ ^ (i.1 + 1 - (j.1 + 1))) =
-      ∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ j.1 < i.1 + 1),
-        ((s - t₀) ^ (j.1 + 1) / ((j.1 + 1).factorial : ℝ)) *
-          (((i.1 + 1).descFactorial (j.1 + 1) : ℝ) * t₀ ^ (i.1 + 1 - (j.1 + 1))) by
+  rw [show ∑ j : Fin k, ((s - t₀) ^ (j.val + 1) / ((j.val + 1).factorial : ℝ)) *
+        (((i.val + 1).descFactorial (j.val + 1) : ℝ) * t₀ ^ (i.val + 1 - (j.val + 1))) =
+      ∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ j.val < i.val + 1),
+        ((s - t₀) ^ (j.val + 1) / ((j.val + 1).factorial : ℝ)) *
+          (((i.val + 1).descFactorial (j.val + 1) : ℝ) * t₀ ^ (i.val + 1 - (j.val + 1))) by
       refine (Finset.sum_filter_of_ne fun j _ hne ↦ ?_).symm
       by_contra hlt
       rw [Nat.descFactorial_eq_zero_iff_lt.mpr (by omega)] at hne; exact hne (by simp)]
   refine Finset.sum_bij (fun m hm ↦ (⟨m, by have := Finset.mem_range.mp hm; omega⟩ : Fin k))
     (fun m hm ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_range.mp hm⟩)
     (fun _ _ _ _ h ↦ congr_arg Fin.val h)
-    (fun j hj ↦ ⟨j.1, Finset.mem_range.mpr (Finset.mem_filter.mp hj).2, rfl⟩) fun m _ ↦ ?_
+    (fun j hj ↦ ⟨j.val, Finset.mem_range.mpr (Finset.mem_filter.mp hj).2, rfl⟩) fun m _ ↦ ?_
   dsimp only [Nat.succ_eq_add_one]
   rw [Nat.choose_eq_descFactorial_div_factorial, Nat.cast_div (Nat.factorial_dvd_descFactorial _ _)
     (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _))]; ring
 
 private lemma bourgainDemeterFrenetBound_geom {k r : ℕ} {t₀ : ℝ} (ht₀ : t₀ ∈ Set.Icc (0 : ℝ) 1)
     {w : EuclideanSpace ℝ (Fin k)} (hr : r + 1 ≤ k) {d : Fin k → ℝ}
-    (hd_lt : ∀ m : Fin k, m.1 < r → |d m| ≤ (2 : ℝ) ^ m.1 * ‖w‖)
-    (hd_ge : ∀ m : Fin k, r ≤ m.1 → d m = 0) :
+    (hd_lt : ∀ m : Fin k, m.val < r → |d m| ≤ (2 : ℝ) ^ m.val * ‖w‖)
+    (hd_ge : ∀ m : Fin k, r ≤ m.val → d m = 0) :
     |(((r + 1).factorial : ℝ)⁻¹) * (w ⟨r, hr⟩ -
-      (∑ j : Fin k, d j • iteratedDeriv (j.1 + 1) (EuclideanSpace.momentCurve k) t₀) ⟨r, hr⟩)| ≤
+      (∑ j : Fin k, d j • iteratedDeriv (j.val + 1) (EuclideanSpace.momentCurve k) t₀) ⟨r, hr⟩)| ≤
       (2 : ℝ) ^ r * ‖w‖ := by
   let ir : Fin k := ⟨r, hr⟩
   let S : EuclideanSpace ℝ (Fin k) :=
-    ∑ j : Fin k, d j • iteratedDeriv (j.1 + 1) (EuclideanSpace.momentCurve k) t₀
-  have hsum : S ir = ∑ m ∈ Finset.univ.filter (fun m : Fin k ↦ m.1 < r),
-      d m * (((r + 1).descFactorial (m.1 + 1) : ℝ) * t₀ ^ (r + 1 - (m.1 + 1))) := by
+    ∑ j : Fin k, d j • iteratedDeriv (j.val + 1) (EuclideanSpace.momentCurve k) t₀
+  have hsum : S ir = ∑ m ∈ Finset.univ.filter (fun m : Fin k ↦ m.val < r),
+      d m * (((r + 1).descFactorial (m.val + 1) : ℝ) * t₀ ^ (r + 1 - (m.val + 1))) := by
     dsimp only [S]; rw [WithLp.ofLp_sum, Finset.sum_apply]
     simp only [WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul,
       bourgainDemeterIteratedDeriv_momentCurve, ir]
@@ -929,20 +934,20 @@ private lemma bourgainDemeterFrenetBound_geom {k r : ℕ} {t₀ : ℝ} (ht₀ : 
     rw [hsum, ← show ∑ m ∈ Finset.range r, (2 : ℝ) ^ m = (2 : ℝ) ^ r - 1 by
         linarith [geom_sum_mul (2 : ℝ) r], Finset.sum_mul, Finset.mul_sum]
     refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum
-      (g := fun m : Fin k ↦ ((r + 1).factorial : ℝ) * ((2 : ℝ) ^ m.1 * ‖w‖))
-      fun m hm ↦ ?_).trans (le_of_eq (Finset.sum_bij (fun m _ ↦ m.1)
+      (g := fun m : Fin k ↦ ((r + 1).factorial : ℝ) * ((2 : ℝ) ^ m.val * ‖w‖))
+      fun m hm ↦ ?_).trans (le_of_eq (Finset.sum_bij (fun m _ ↦ m.val)
         (fun m hm ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hm).2) (fun _ _ _ _ h ↦ Fin.ext h)
         (fun n hn ↦ ⟨⟨n, lt_trans (Finset.mem_range.mp hn) hr⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_range.mp hn⟩, rfl⟩)
         (fun _ _ ↦ rfl))))
-    rw [abs_mul, abs_mul, abs_of_nonneg (a := ((r + 1).descFactorial (m.1 + 1) : ℝ))
-      (Nat.cast_nonneg _), abs_of_nonneg (a := t₀ ^ (r + 1 - (m.1 + 1))) (pow_nonneg ht₀.1 _)]
-    have hdf : ((r + 1).descFactorial (m.1 + 1) : ℝ) * t₀ ^ (r + 1 - (m.1 + 1)) ≤
+    rw [abs_mul, abs_mul, abs_of_nonneg (a := ((r + 1).descFactorial (m.val + 1) : ℝ))
+      (Nat.cast_nonneg _), abs_of_nonneg (a := t₀ ^ (r + 1 - (m.val + 1))) (pow_nonneg ht₀.1 _)]
+    have hdf : ((r + 1).descFactorial (m.val + 1) : ℝ) * t₀ ^ (r + 1 - (m.val + 1)) ≤
         ((r + 1).factorial : ℝ) := by
-      have h1 : ((r + 1).descFactorial (m.1 + 1) : ℝ) ≤ ((r + 1).factorial : ℝ) := by
-        exact_mod_cast bourgainDemeterDescFactorial_le_factorial (r + 1) (m.1 + 1)
-      have h2 : t₀ ^ (r + 1 - (m.1 + 1)) ≤ 1 := pow_le_one₀ ht₀.1 ht₀.2
-      nlinarith [Nat.cast_nonneg (α := ℝ) ((r + 1).descFactorial (m.1 + 1))]
+      have h1 : ((r + 1).descFactorial (m.val + 1) : ℝ) ≤ ((r + 1).factorial : ℝ) := by
+        exact_mod_cast bourgainDemeterDescFactorial_le_factorial (r + 1) (m.val + 1)
+      have h2 : t₀ ^ (r + 1 - (m.val + 1)) ≤ 1 := pow_le_one₀ ht₀.1 ht₀.2
+      nlinarith [Nat.cast_nonneg (α := ℝ) ((r + 1).descFactorial (m.val + 1))]
     exact (mul_le_mul (hd_lt m (Finset.mem_filter.mp hm).2) hdf
       (mul_nonneg (Nat.cast_nonneg _) (pow_nonneg ht₀.1 _)) (by positivity)).trans_eq (by ring)
   have hw : |w ir| ≤ ((r + 1).factorial : ℝ) * ‖w‖ := by
@@ -962,14 +967,14 @@ $\Gamma_k^{(1)}(t_0), \dots, \Gamma_k^{(k)}(t_0)$ for $t_0 \in [0, 1]$ with quan
 coefficient bounds $\lvert d_j \rvert \le 2^{j-1} \lVert w \rVert$. -/
 theorem bourgainDemeterFrenetSolve {k : ℕ} {t₀ : ℝ} (ht₀ : t₀ ∈ Set.Icc (0 : ℝ) 1)
     (w : EuclideanSpace ℝ (Fin k)) :
-    ∃ d : {d : Fin k → ℝ // ∀ j : Fin k, |d j| ≤ (2 : ℝ) ^ j.1 * ‖w‖},
-      w = ∑ j : Fin k, d.1 j • iteratedDeriv (j.1 + 1) (EuclideanSpace.momentCurve k) t₀ := by
+    ∃ d : {d : Fin k → ℝ // ∀ j : Fin k, |d j| ≤ (2 : ℝ) ^ j.val * ‖w‖},
+      w = ∑ j : Fin k, d.val j • iteratedDeriv (j.val + 1) (EuclideanSpace.momentCurve k) t₀ := by
   suffices h : ∀ r : ℕ, r ≤ k → ∃ d : Fin k → ℝ,
-      (∀ j : Fin k, (j.1 < r → |d j| ≤ (2 : ℝ) ^ j.1 * ‖w‖) ∧ (r ≤ j.1 → d j = 0)) ∧
-      ∀ i : Fin k, i.1 < r →
-        w i = (∑ j : Fin k, d j • iteratedDeriv (j.1 + 1) (EuclideanSpace.momentCurve k) t₀) i by
+      (∀ j : Fin k, (j.val < r → |d j| ≤ (2 : ℝ) ^ j.val * ‖w‖) ∧ (r ≤ j.val → d j = 0)) ∧
+      ∀ i : Fin k, i.val < r →
+        w i = (∑ j : Fin k, d j • iteratedDeriv (j.val + 1) (EuclideanSpace.momentCurve k) t₀) i by
     obtain ⟨d, hd_bnd, hd_eq⟩ := h k le_rfl
-    exact ⟨⟨d, fun j ↦ (hd_bnd j).1 j.2⟩, by ext i; exact hd_eq i i.2⟩
+    exact ⟨⟨d, fun j ↦ (hd_bnd j).1 j.isLt⟩, by ext i; exact hd_eq i i.isLt⟩
   intro r hr; induction r with
   | zero => exact ⟨0, fun _ ↦ ⟨fun h ↦ absurd h (Nat.not_lt_zero _), fun _ ↦ rfl⟩,
       fun _ h ↦ absurd h (Nat.not_lt_zero _)⟩
@@ -977,7 +982,7 @@ theorem bourgainDemeterFrenetSolve {k : ℕ} {t₀ : ℝ} (ht₀ : t₀ ∈ Set.
     obtain ⟨d, hd_bnd, hd_eq⟩ := ih (Nat.le_of_succ_le hr)
     let ir : Fin k := ⟨r, hr⟩
     let S : (Fin k → ℝ) → EuclideanSpace ℝ (Fin k) :=
-      fun f ↦ ∑ j : Fin k, f j • iteratedDeriv (j.1 + 1) (EuclideanSpace.momentCurve k) t₀
+      fun f ↦ ∑ j : Fin k, f j • iteratedDeriv (j.val + 1) (EuclideanSpace.momentCurve k) t₀
     let c : ℝ := (((r + 1).factorial : ℝ)⁻¹) * (w ir - (S d) ir)
     let d' : Fin k → ℝ := fun j ↦ d j + if j = ir then c else 0
     have hS : S d' = S d + c • iteratedDeriv (r + 1) (EuclideanSpace.momentCurve k) t₀ := by
@@ -989,7 +994,7 @@ theorem bourgainDemeterFrenetSolve {k : ℕ} {t₀ : ℝ} (ht₀ : t₀ ∈ Set.
       · have hjne : j ≠ ir := fun e ↦ by have := congr_arg Fin.val e; dsimp [ir] at this; omega
         simp only [hjne, ↓reduceIte, add_zero]; exact (hd_bnd j).1 hlt
       · simp only [show j = ir from Fin.ext heq, ↓reduceIte,
-          (hd_bnd ir).2 (show r ≤ ir.1 from le_rfl), zero_add, show ir.1 = r from rfl]
+          (hd_bnd ir).2 (show r ≤ ir.val from le_rfl), zero_add, show ir.val = r from rfl]
         exact bourgainDemeterFrenetBound_geom ht₀ hr (fun m ↦ (hd_bnd m).1) (fun m ↦ (hd_bnd m).2)
     · dsimp only [d']
       have hjne : j ≠ ir := fun e ↦ by have := congr_arg Fin.val e; dsimp [ir] at this; omega
@@ -998,7 +1003,7 @@ theorem bourgainDemeterFrenetSolve {k : ℕ} {t₀ : ℝ} (ht₀ : t₀ ∈ Set.
       rw [hS, WithLp.ofLp_add, Pi.add_apply, WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul,
         bourgainDemeterIteratedDeriv_momentCurve]
       rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hlt | heq
-      · have h0 : (i.1 + 1).descFactorial (r + 1) = 0 :=
+      · have h0 : (i.val + 1).descFactorial (r + 1) = 0 :=
           Nat.descFactorial_eq_zero_iff_lt.mpr (by omega)
         simp only [h0, Nat.cast_zero, zero_mul, mul_zero, add_zero]; exact hd_eq i hlt
       · rw [show i = ir from Fin.ext heq]
@@ -1020,45 +1025,45 @@ theorem bourgainDemeterBall_subset_momentCurveFrenetTube {k : ℕ} {δ : ℝ}
   have hw_lt : ‖x - EuclideanSpace.momentCurve k s‖ < δ / (2 : ℝ) ^ (k + 1) := by
     simpa [Metric.mem_ball, dist_eq_norm] using hx
   obtain ⟨⟨d, hd_bnd⟩, hd_eq⟩ := bourgainDemeterFrenetSolve ht₀ (x - EuclideanSpace.momentCurve k s)
-  refine ⟨fun j ↦ ((s - t₀) ^ (j.1 + 1) / ((j.1 + 1).factorial : ℝ)) + d j, fun j ↦ ?_, ?_⟩
-  · have hfac1 : (1 : ℝ) ≤ ((j.1 + 1).factorial : ℝ) := by
-      exact_mod_cast Nat.factorial_pos (j.1 + 1)
-    have htaylor_j : |(s - t₀) ^ (j.1 + 1) / ((j.1 + 1).factorial : ℝ)| ≤
-        δ ^ (((j.1 + 1 : ℕ) : ℝ) / (k : ℝ)) / 2 := by
+  refine ⟨fun j ↦ ((s - t₀) ^ (j.val + 1) / ((j.val + 1).factorial : ℝ)) + d j, fun j ↦ ?_, ?_⟩
+  · have hfac1 : (1 : ℝ) ≤ ((j.val + 1).factorial : ℝ) := by
+      exact_mod_cast Nat.factorial_pos (j.val + 1)
+    have htaylor_j : |(s - t₀) ^ (j.val + 1) / ((j.val + 1).factorial : ℝ)| ≤
+        δ ^ (((j.val + 1 : ℕ) : ℝ) / (k : ℝ)) / 2 := by
       rw [abs_div, abs_pow,
-        abs_of_pos (a := ((j.1 + 1).factorial : ℝ)) (Nat.cast_pos.mpr (Nat.factorial_pos _))]
+        abs_of_pos (a := ((j.val + 1).factorial : ℝ)) (Nat.cast_pos.mpr (Nat.factorial_pos _))]
       refine ((div_le_self (by positivity) hfac1).trans
         (pow_le_pow_left₀ (abs_nonneg _) hs _)).trans ?_
       rw [div_pow, ← Real.rpow_natCast (δ ^ (1 / (k : ℝ))), ← Real.rpow_mul hδ0.le,
         one_div_mul_eq_div]
       exact div_le_div_of_nonneg_left (by positivity) two_pos
-        (by simpa using pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (Nat.succ_pos j.1))
-    have hd_j : |d j| ≤ δ ^ (((j.1 + 1 : ℕ) : ℝ) / (k : ℝ)) / 2 := by
+        (by simpa using pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (Nat.succ_pos j.val))
+    have hd_j : |d j| ≤ δ ^ (((j.val + 1 : ℕ) : ℝ) / (k : ℝ)) / 2 := by
       have hd1 : |d j| ≤ δ / 2 := calc
-        |d j| ≤ (2 : ℝ) ^ j.1 * ‖x - EuclideanSpace.momentCurve k s‖ := hd_bnd j
-        _ ≤ (2 : ℝ) ^ j.1 * (δ / (2 : ℝ) ^ (k + 1)) :=
+        |d j| ≤ (2 : ℝ) ^ j.val * ‖x - EuclideanSpace.momentCurve k s‖ := hd_bnd j
+        _ ≤ (2 : ℝ) ^ j.val * (δ / (2 : ℝ) ^ (k + 1)) :=
             mul_le_mul_of_nonneg_left hw_lt.le (by positivity)
         _ ≤ δ / 2 := by
             rw [mul_div_assoc', div_le_div_iff₀ (by positivity) two_pos]
-            calc (2 : ℝ) ^ j.1 * δ * 2 = δ * (2 : ℝ) ^ (j.1 + 1) := by rw [pow_succ]; ring
+            calc (2 : ℝ) ^ j.val * δ * 2 = δ * (2 : ℝ) ^ (j.val + 1) := by rw [pow_succ]; ring
               _ ≤ δ * (2 : ℝ) ^ (k + 1) :=
                 mul_le_mul_of_nonneg_left (pow_le_pow_right₀ (by norm_num) (by omega)) hδ0.le
-      have hδ_exp : δ ≤ δ ^ (((j.1 + 1 : ℕ) : ℝ) / (k : ℝ)) := by
+      have hδ_exp : δ ≤ δ ^ (((j.val + 1 : ℕ) : ℝ) / (k : ℝ)) := by
         conv_lhs => rw [← Real.rpow_one δ]
         exact Real.rpow_le_rpow_of_exponent_ge hδ0 hδ1
-          ((div_le_one (by exact_mod_cast Nat.zero_lt_of_lt j.2)).mpr (by exact_mod_cast j.2))
+          ((div_le_one (by exact_mod_cast Nat.zero_lt_of_lt j.isLt)).mpr (by exact_mod_cast j.isLt))
       linarith
-    linarith [abs_add_le ((s - t₀) ^ (j.1 + 1) / ((j.1 + 1).factorial : ℝ)) (d j)]
+    linarith [abs_add_le ((s - t₀) ^ (j.val + 1) / ((j.val + 1).factorial : ℝ)) (d j)]
   · dsimp only; rw [csInf_Icc hab, csSup_Icc hab]
     calc x = EuclideanSpace.momentCurve k s + (x - EuclideanSpace.momentCurve k s) := by abel
       _ = (EuclideanSpace.momentCurve k t₀ + ∑ j : Fin k,
-            (((s - t₀) ^ (j.1 + 1) / ((j.1 + 1).factorial : ℝ)) : ℝ) •
-              iteratedDeriv (j.1 + 1) (EuclideanSpace.momentCurve k) t₀) +
-          ∑ j : Fin k, d j • iteratedDeriv (j.1 + 1) (EuclideanSpace.momentCurve k) t₀ := by
+            (((s - t₀) ^ (j.val + 1) / ((j.val + 1).factorial : ℝ)) : ℝ) •
+              iteratedDeriv (j.val + 1) (EuclideanSpace.momentCurve k) t₀) +
+          ∑ j : Fin k, d j • iteratedDeriv (j.val + 1) (EuclideanSpace.momentCurve k) t₀ := by
             rw [← bourgainDemeterMomentCurve_taylor k t₀ s, ← hd_eq]
       _ = EuclideanSpace.momentCurve k t₀ + ∑ j : Fin k,
-            (((s - t₀) ^ (j.1 + 1) / ((j.1 + 1).factorial : ℝ)) + d j) •
-              iteratedDeriv (j.1 + 1) (EuclideanSpace.momentCurve k) t₀ := by
+            (((s - t₀) ^ (j.val + 1) / ((j.val + 1).factorial : ℝ)) + d j) •
+              iteratedDeriv (j.val + 1) (EuclideanSpace.momentCurve k) t₀ := by
             rw [add_assoc, ← Finset.sum_add_distrib]; simp_rw [add_smul]
 
 end CapAndFrenetGeometry
@@ -1112,18 +1117,6 @@ theorem bourgainDemeterLintegral_shear_box_le {d : ℕ} (hd : 1 ≤ d) {p : ℝ}
     ((2 * vd) • ξ₀)]
   exact setLIntegral_le_lintegral _ _
 
-private lemma bourgainDemeterIntegral_mFourier_eq_ite {k : ℕ} (m : Fin k → ℤ) :
-    ∫ z : UnitAddTorus (Fin k), UnitAddTorus.mFourier m z = if m = 0 then 1 else 0 := by
-  split_ifs with hm
-  · simp [hm, UnitAddTorus.mFourier_zero]
-  · obtain ⟨i, hi⟩ : ∃ i, m i ≠ 0 := Function.ne_iff.mp hm
-    change ∫ x : Fin k → UnitAddCircle, ∏ j : Fin k, (fourier (m j) (x j) : ℂ) = 0
-    rw [MeasureTheory.integral_fintype_prod_volume_eq_prod]
-    refine Finset.prod_eq_zero (Finset.mem_univ i) ?_
-    rw [AddCircle.volume_eq_smul_haarAddCircle]
-    have horth := (orthonormal_iff_ite.mp (@orthonormal_fourier 1 ⟨one_pos⟩)) 0 (m i)
-    rw [ContinuousMap.inner_toLp] at horth; simpa [fourier_zero, hi.symm] using horth
-
 /-- Character orthogonality on $\mathbb{T}^k$: the $2s$-th moment of a finite exponential sum
 $\sum_{a \in S} e^{2\pi i \langle \gamma(a), z \rangle}$ equals the number of pairs of $s$-tuples
 in $S^s \times S^s$ with equal sum of frequencies. -/
@@ -1169,7 +1162,7 @@ theorem bourgainDemeterIntegral_norm_pow_two_mul_mFourier_sum {α : Type*} {k s 
             (HasCompactSupport.of_compactSpace _)]
     _ = ((((Fintype.piFinset fun _ : Fin s ↦ S) ×ˢ (Fintype.piFinset fun _ : Fin s ↦ S)).filter
           fun p ↦ ∑ i : Fin s, γ (p.1 i) = ∑ i : Fin s, γ (p.2 i)).card : ℂ) := by
-        simp_rw [bourgainDemeterIntegral_mFourier_eq_ite, sub_eq_zero]; rw [Finset.sum_boole]
+        simp_rw [TauCeti.UnitAddTorus.integral_mFourier, sub_eq_zero]; rw [Finset.sum_boole]
 
 /-- Iterated Lebesgue integral over $[0, R]^m \times [0, R]$ of a measurable space-time torus
 observable $U : \mathbb{T}^m \times \mathbb{T} \to [0, \infty]$ pulled back along
@@ -1235,7 +1228,8 @@ theorem bourgainDemeterBoxIntegral_le_eLpNorm_pow {k r : ℕ} (hr : 1 ≤ r) {R 
         rw [← ofReal_norm, ← Real.rpow_natCast,
           ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hr0.le]
     have hle := ENNReal.toReal_mono
-      (ENNReal.pow_ne_top (H.memLp (ENNReal.ofReal (r : ℝ)) volume).eLpNorm_lt_top.ne)
+      (ENNReal.pow_ne_top (H.memLp (ENNReal.ofReal (r : ℝ))
+        (ENNReal.ofReal_pos.mpr hr0).ne' volume).eLpNorm_lt_top.ne)
       ((ofReal_integral_eq_lintegral_ofReal hint (Filter.Eventually.of_forall hf_nn)).trans_le
         (((setLIntegral_mono' hmeas fun x hx ↦ ENNReal.ofReal_le_ofReal (hpt x hx)).trans
           (setLIntegral_le_lintegral box _)).trans_eq hpow.symm))
@@ -1272,8 +1266,8 @@ theorem bourgainDemeterShearWavePacket_norm_ge {d N : ℕ} (hd : 1 ≤ d) (hN : 
     intro j
     rw [WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul]; dsimp only [y]; rw [euclidSnoc_apply]
     split_ifs with hj
-    · have hvj := hv' ⟨j.1, hj⟩
-      rw [show (v' - (2 * vd) • ξ₀) ⟨j.1, hj⟩ = v' ⟨j.1, hj⟩ - vd / (4 * (N : ℝ)) by
+    · have hvj := hv' ⟨j.val, hj⟩
+      rw [show (v' - (2 * vd) • ξ₀) ⟨j.val, hj⟩ = v' ⟨j.val, hj⟩ - vd / (4 * (N : ℝ)) by
         simp only [WithLp.ofLp_sub, Pi.sub_apply, WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul, ξ₀]
         field_simp [hN0.ne']; ring]
       have h1 : δ * vd ≤ 1 := by
@@ -1282,7 +1276,7 @@ theorem bourgainDemeterShearWavePacket_norm_ge {d N : ℕ} (hd : 1 ≤ d) (hN : 
         (by ring : δ * (vd / (4 * (N : ℝ))) = (δ * vd) / (4 * (N : ℝ))) ▸
           div_le_div_of_nonneg_right h1 (by positivity)
       have h14 : 1 / (4 * (N : ℝ)) ≤ 1 := div_le_one_of_le₀ (by linarith) (by positivity)
-      have hvj_le : δ * v' ⟨j.1, hj⟩ ≤ 1 := by
+      have hvj_le : δ * v' ⟨j.val, hj⟩ ≤ 1 := by
         simpa [mul_inv_cancel₀ hδ.ne'] using mul_le_mul_of_nonneg_left hvj.2 hδ.le
       exact ⟨by linarith [mul_nonneg hδ.le hvj.1],
         by linarith [mul_nonneg hδ.le (div_nonneg hvd.1 (by positivity : (0 : ℝ) ≤ 4 * N))]⟩

@@ -33,6 +33,11 @@ $\kappa = (2^{2^{|\Omega|}})^+$ yields everywhere weakly precipitous hopeless-id
   `IsNiceTo.isEverywhereWeaklyPrecipitous_idealFamily_aleph_one`, `principal`,
   `isNiceTo_principal_top`, `binarySplit`, `hopelessIdeal_binarySplit_ne`,
   `not_exists_isPreNice_aleph_one_of_subsingleton`
+
+## References
+
+* Todd Eisworth, *Galvin's Conjecture and Weakly Precipitous Ideals*, arXiv:2307.07369 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -501,21 +506,21 @@ def IsNiceTo [Preorder Ω] (t : GenericUltrafilter P Ω) (κ : Cardinal.{u}) : P
   t.IsPreNice ∧ ∀ (S : {f : Ω → Ordinal.{u} // ∀ x, f x < κ.ord} → RegularOpenAlgebra P) (p : P),
     toRegularOpen p ≤ (⨆ f, S f) → ∃ q ≤ p, ∃ f₀ : {f : Ω → Ordinal.{u} // ∀ x, f x < κ.ord},
       toRegularOpen q ≤ S f₀ ∧ ∀ g : {f : Ω → Ordinal.{u} // ∀ x, f x < κ.ord},
-        toRegularOpen q ⊓ S g ≤ t.ultLeVal f₀.1 g.1
+        toRegularOpen q ⊓ S g ≤ t.ultLeVal f₀.val g.val
 
 theorem isNiceTo_def [Preorder Ω] (t : GenericUltrafilter P Ω) (κ : Cardinal.{u}) :
     t.IsNiceTo κ = (t.IsPreNice ∧
       ∀ (S : {f : Ω → Ordinal.{u} // ∀ x, f x < κ.ord} → RegularOpenAlgebra P) (p : P),
         toRegularOpen p ≤ (⨆ f, S f) → ∃ q ≤ p, ∃ f₀ : {f : Ω → Ordinal.{u} // ∀ x, f x < κ.ord},
           toRegularOpen q ≤ S f₀ ∧ ∀ g : {f : Ω → Ordinal.{u} // ∀ x, f x < κ.ord},
-            toRegularOpen q ⊓ S g ≤ t.ultLeVal f₀.1 g.1) := rfl
+            toRegularOpen q ⊓ S g ≤ t.ultLeVal f₀.val g.val) := rfl
 
 @[grind =] theorem isNiceTo_iff [Preorder Ω] {t : GenericUltrafilter P Ω} {κ : Cardinal.{u}} :
     t.IsNiceTo κ ↔ t.IsPreNice ∧
       ∀ (S : {f : Ω → Ordinal.{u} // ∀ x, f x < κ.ord} → RegularOpenAlgebra P) (p : P),
         toRegularOpen p ≤ (⨆ f, S f) → ∃ q ≤ p, ∃ f₀ : {f : Ω → Ordinal.{u} // ∀ x, f x < κ.ord},
           toRegularOpen q ≤ S f₀ ∧ ∀ g : {f : Ω → Ordinal.{u} // ∀ x, f x < κ.ord},
-            toRegularOpen q ⊓ S g ≤ t.ultLeVal f₀.1 g.1 := Iff.rfl
+            toRegularOpen q ⊓ S g ≤ t.ultLeVal f₀.val g.val := Iff.rfl
 
 /-- Every `κ`-nice generic ultrafilter name is pre-nice. -/
 theorem IsNiceTo.isPreNice [Preorder Ω] {t : GenericUltrafilter P Ω} {κ : Cardinal.{u}}
@@ -555,64 +560,66 @@ theorem isNiceTo_iff_isPreNice_and_forall_forcesExtWellOrdered [Preorder Ω]
         dsimp only; by_cases hlt : g x < f x
         · simpa only [hlt, ↓reduceIte] using hlt.trans (hf x)
         · simpa only [hlt, ↓reduceIte] using hκ_pos⟩
-    have hlt_le_eq : ∀ g : Ω → Ordinal.{u}, t.ultLtVal g f ≤ t.ultEqVal g (trunc g).1 :=
+    have hlt_le_eq : ∀ g : Ω → Ordinal.{u}, t.ultLtVal g f ≤ t.ultEqVal g (trunc g).val :=
       fun g ↦ t.val_mono fun x hx ↦ by
         have hlt : g x < f x := hx
         change g x = if g x < f x then g x else 0; simp only [hlt, ↓reduceIte]
     let S' : {h : Ω → Ordinal.{u} // ∀ x, h x < κ.ord} → RegularOpenAlgebra P :=
-      fun h ↦ ⨆ g : Ω → Ordinal.{u}, S g ⊓ t.ultEqVal g h.1
+      fun h ↦ ⨆ g : Ω → Ordinal.{u}, S g ⊓ t.ultEqVal g h.val
     have hS_le_S' : ∀ g : Ω → Ordinal.{u}, S g ≤ S' (trunc g) := fun g ↦
       (inf_of_le_left ((hSlt g).trans (hlt_le_eq g))).symm.trans_le
-        (le_iSup (fun g' : Ω → Ordinal.{u} ↦ S g' ⊓ t.ultEqVal g' (trunc g).1) g)
+        (le_iSup (fun g' : Ω → Ordinal.{u} ↦ S g' ⊓ t.ultEqVal g' (trunc g).val) g)
     obtain ⟨q₁, hq₁p, h₀, hq₁h₀, hmin⟩ :=
       hnice S' p (hpS.trans (iSup_le fun g ↦ (hS_le_S' g).trans (le_iSup S' (trunc g))))
     obtain ⟨g₀, hg₀⟩ := exists_index_inf_ne_bot hq₁h₀
     obtain ⟨q, hqq₁, hq_le⟩ := exists_le_toRegularOpen_le_of_inf_ne_bot hg₀
     refine ⟨q, hqq₁.trans hq₁p, g₀, hq_le.trans inf_le_left, fun g ↦ ?_⟩
-    have h1 : toRegularOpen q ≤ t.ultLeVal g₀ h₀.1 :=
-      (hq_le.trans inf_le_right).trans (t.ultEqVal_le_ultLeVal g₀ h₀.1)
-    have h2 : toRegularOpen q ⊓ S g ≤ t.ultLeVal h₀.1 (trunc g).1 :=
+    have h1 : toRegularOpen q ≤ t.ultLeVal g₀ h₀.val :=
+      (hq_le.trans inf_le_right).trans (t.ultEqVal_le_ultLeVal g₀ h₀.val)
+    have h2 : toRegularOpen q ⊓ S g ≤ t.ultLeVal h₀.val (trunc g).val :=
       (inf_le_inf (toRegularOpen.monotone hqq₁) (hS_le_S' g)).trans (hmin (trunc g))
-    have h3 : S g ≤ t.ultLeVal (trunc g).1 g :=
+    have h3 : S g ≤ t.ultLeVal (trunc g).val g :=
       (hSlt g).trans ((hlt_le_eq g).trans
-        (t.ultEqVal_comm g (trunc g).1 ▸ t.ultEqVal_le_ultLeVal (trunc g).1 g))
-    exact (le_inf ((le_inf (inf_le_left.trans h1) h2).trans (t.ultLeVal_trans g₀ h₀.1 (trunc g).1))
-      (inf_le_right.trans h3)).trans (t.ultLeVal_trans g₀ (trunc g).1 g)
+        (t.ultEqVal_comm g (trunc g).val ▸ t.ultEqVal_le_ultLeVal (trunc g).val g))
+    exact (le_inf ((le_inf (inf_le_left.trans h1) h2).trans (t.ultLeVal_trans g₀ h₀.val
+        (trunc g).val))
+      (inf_le_right.trans h3)).trans (t.ultLeVal_trans g₀ (trunc g).val g)
   · obtain ⟨h₁, hh₁⟩ := exists_index_inf_ne_bot hpS
     obtain ⟨p₁, hp₁p, hp₁S⟩ := exists_le_toRegularOpen_le_of_inf_ne_bot hh₁
-    by_cases hmin₁ : ∀ g, toRegularOpen p₁ ⊓ S g ≤ t.ultLeVal h₁.1 g.1
+    by_cases hmin₁ : ∀ g, toRegularOpen p₁ ⊓ S g ≤ t.ultLeVal h₁.val g.val
     · exact ⟨p₁, hp₁p, h₁, hp₁S, hmin₁⟩
     · push Not at hmin₁; obtain ⟨h₂, hh₂⟩ := hmin₁
-      have hh₂_ne : toRegularOpen p₁ ⊓ (S h₂ ⊓ t.ultLtVal h₂.1 h₁.1) ≠ ⊥ := by
-        rw [← inf_assoc, ← t.compl_ultLeVal h₁.1 h₂.1]; exact inf_compl_ne_bot_of_not_le hh₂
+      have hh₂_ne : toRegularOpen p₁ ⊓ (S h₂ ⊓ t.ultLtVal h₂.val h₁.val) ≠ ⊥ := by
+        rw [← inf_assoc, ← t.compl_ultLeVal h₁.val h₂.val]; exact inf_compl_ne_bot_of_not_le hh₂
       obtain ⟨p₂, hp₂p₁, hp₂_le⟩ := exists_le_toRegularOpen_le_of_inf_ne_bot hh₂_ne
       let T : (Ω → Ordinal.{u}) → RegularOpenAlgebra P := fun g ↦
-        (⨆ (h : {f : Ω → Ordinal.{u} // ∀ x, f x < κ.ord}) (_ : g = h.1), S h) ⊓
-          t.ultLtVal g h₁.1
+        (⨆ (h : {f : Ω → Ordinal.{u} // ∀ x, f x < κ.ord}) (_ : g = h.val), S h) ⊓
+          t.ultLtVal g h₁.val
       have hT_eval : ∀ h : {f : Ω → Ordinal.{u} // ∀ x, f x < κ.ord},
-          T h.1 = S h ⊓ t.ultLtVal h.1 h₁.1 := fun h ↦ by
-        have hsup : (⨆ (h' : {f : Ω → Ordinal.{u} // ∀ x, f x < κ.ord}) (_ : h.1 = h'.1), S h') =
+          T h.val = S h ⊓ t.ultLtVal h.val h₁.val := fun h ↦ by
+        have hsup : (⨆ (h' : {f : Ω →
+            Ordinal.{u} // ∀ x, f x < κ.ord}) (_ : h.val = h'.val), S h') =
             S h := le_antisymm (iSup₂_le fun h' heq ↦ Subtype.ext heq ▸ le_rfl)
           (le_iSup₂_of_le h rfl le_rfl)
         dsimp only [T]; rw [hsup]
       obtain ⟨q, hqp₂, g₀, hqT, hqmin⟩ :=
-        hext h₁.1 h₁.2 T (fun _ ↦ inf_le_right) p₂
-          (hp₂_le.trans ((hT_eval h₂).symm.trans_le (le_iSup T h₂.1)))
-      have hex_f₀ : ∃ f₀ : {f : Ω → Ordinal.{u} // ∀ x, f x < κ.ord}, g₀ = f₀.1 := by
+        hext h₁.val h₁.property T (fun _ ↦ inf_le_right) p₂
+          (hp₂_le.trans ((hT_eval h₂).symm.trans_le (le_iSup T h₂.val)))
+      have hex_f₀ : ∃ f₀ : {f : Ω → Ordinal.{u} // ∀ x, f x < κ.ord}, g₀ = f₀.val := by
         by_contra! hall
         exact toRegularOpen_ne_bot q (le_bot_iff.mp ((hqT.trans inf_le_left).trans_eq
           (iSup₂_eq_bot.mpr fun h heq ↦ False.elim (hall h heq))))
       obtain ⟨f₀, rfl⟩ := hex_f₀; rw [hT_eval f₀] at hqT
       refine ⟨q, hqp₂.trans (hp₂p₁.trans hp₁p), f₀, hqT.trans inf_le_left, fun g ↦ ?_⟩
       have hsplit : toRegularOpen q ⊓ S g =
-          (toRegularOpen q ⊓ S g ⊓ t.ultLtVal g.1 h₁.1) ⊔
-            (toRegularOpen q ⊓ S g ⊓ t.ultLeVal h₁.1 g.1) := by
-        rw [← inf_sup_left, ← t.compl_ultLtVal g.1 h₁.1, sup_compl_eq_top, inf_top_eq]
+          (toRegularOpen q ⊓ S g ⊓ t.ultLtVal g.val h₁.val) ⊔
+            (toRegularOpen q ⊓ S g ⊓ t.ultLeVal h₁.val g.val) := by
+        rw [← inf_sup_left, ← t.compl_ultLtVal g.val h₁.val, sup_compl_eq_top, inf_top_eq]
       rw [hsplit]
-      refine sup_le (by rw [inf_assoc, ← hT_eval g]; exact hqmin g.1) ?_
+      refine sup_le (by rw [inf_assoc, ← hT_eval g]; exact hqmin g.val) ?_
       exact (le_inf ((inf_le_left.trans inf_le_left).trans
-        ((hqT.trans inf_le_right).trans (t.ultLtVal_le_ultLeVal f₀.1 h₁.1))) inf_le_right).trans
-        (t.ultLeVal_trans f₀.1 h₁.1 g.1)
+        ((hqT.trans inf_le_right).trans (t.ultLtVal_le_ultLeVal f₀.val h₁.val))) inf_le_right).trans
+        (t.ultLeVal_trans f₀.val h₁.val g.val)
 
 /-- Monotonicity of `IsNiceTo` in the cardinal bound: `κ₁ ≤ κ₂ → t.IsNiceTo κ₂ → t.IsNiceTo κ₁`. -/
 theorem IsNiceTo.mono [Preorder Ω] {t : GenericUltrafilter P Ω} {κ₁ κ₂ : Cardinal.{u}}
@@ -628,7 +635,7 @@ theorem IsPreNice.isNiceTo_of_dense_ordinal_assignment.{v} [Preorder Ω]
       ∃ q ≤ p, ∃ δ : Ordinal.{v}, R q f δ)
     (hmono : ∀ {p q : P} {f g : {f : Ω → Ordinal.{u} // ∀ x, f x < κ.ord}}
       {δ₁ δ₂ : Ordinal.{v}},
-      R p f δ₁ → R q g δ₂ → q ≤ p → toRegularOpen q ≤ t.ultLtVal g.1 f.1 → δ₂ < δ₁) :
+      R p f δ₁ → R q g δ₂ → q ≤ p → toRegularOpen q ≤ t.ultLtVal g.val f.val → δ₂ < δ₁) :
     t.IsNiceTo κ := by
   refine ⟨ht, fun S p hpS ↦ ?_⟩
   let M : Set Ordinal.{v} :=
@@ -642,8 +649,8 @@ theorem IsPreNice.isNiceTo_of_dense_ordinal_assignment.{v} [Preorder Ω]
   obtain ⟨q, f₀, hqp, hqS, hRq⟩ := csInf_mem hMne
   refine ⟨q, hqp, f₀, hqS, fun g ↦ ?_⟩
   by_contra hnle
-  have hne_g : toRegularOpen q ⊓ (S g ⊓ t.ultLtVal g.1 f₀.1) ≠ ⊥ := by
-    rw [← inf_assoc, ← t.compl_ultLeVal f₀.1 g.1]; exact inf_compl_ne_bot_of_not_le hnle
+  have hne_g : toRegularOpen q ⊓ (S g ⊓ t.ultLtVal g.val f₀.val) ≠ ⊥ := by
+    rw [← inf_assoc, ← t.compl_ultLeVal f₀.val g.val]; exact inf_compl_ne_bot_of_not_le hnle
   obtain ⟨q₁, hq₁q, hq₁_le⟩ := exists_le_toRegularOpen_le_of_inf_ne_bot hne_g
   obtain ⟨q₂, hq₂q₁, δ₂, hR₂⟩ := hdense g q₁
   have hq₂q : q₂ ≤ q := hq₂q₁.trans hq₁q
@@ -658,7 +665,7 @@ noncomputable def otpLtVal (t : GenericUltrafilter P Ω) :
     Ordinal.{max u w} → (Ω → Ordinal.{u}) → RegularOpenAlgebra P :=
   WellFounded.fix (C := fun _ ↦ (Ω → Ordinal.{u}) → RegularOpenAlgebra P)
     (wellFounded_lt (α := Ordinal.{max u w})) fun δ ih f ↦
-      ⨆ γ : Set.Iio δ, ⨅ g : Ω → Ordinal.{u}, t.ultLtVal g f ⇨ ih γ.1 γ.2 g
+      ⨆ γ : Set.Iio δ, ⨅ g : Ω → Ordinal.{u}, t.ultLtVal g f ⇨ ih γ.val γ.property g
 
 /-- Boolean truth value $\llbracket \mathrm{otp}(\mathrm{ext}(f)) \le \delta \rrbracket \in
 \mathrm{RO}(P)$. -/
@@ -672,15 +679,16 @@ theorem otpLeVal_def (t : GenericUltrafilter P Ω) (f : Ω → Ordinal.{u})
 
 /-- Recursive unfolding `t.otpLtVal δ f = ⨆ γ : Set.Iio δ, t.otpLeVal f γ.1`. -/
 theorem otpLtVal_eq (t : GenericUltrafilter P Ω) (δ : Ordinal.{max u w})
-    (f : Ω → Ordinal.{u}) : t.otpLtVal δ f = ⨆ γ : Set.Iio δ, t.otpLeVal f γ.1 :=
+    (f : Ω → Ordinal.{u}) : t.otpLtVal δ f = ⨆ γ : Set.Iio δ, t.otpLeVal f γ.val :=
   congrFun (WellFounded.fix_eq (C := fun _ ↦ (Ω → Ordinal.{u}) → RegularOpenAlgebra P)
     (wellFounded_lt (α := Ordinal.{max u w}))
-    (fun δ' ih f' ↦ ⨆ γ : Set.Iio δ', ⨅ g : Ω → Ordinal.{u}, t.ultLtVal g f' ⇨ ih γ.1 γ.2 g) δ) f
+    (fun δ' ih f' ↦ ⨆ γ : Set.Iio δ', ⨅ g : Ω →
+        Ordinal.{u}, t.ultLtVal g f' ⇨ ih γ.val γ.property g) δ) f
 
 @[simp] theorem otpLtVal_zero (t : GenericUltrafilter P Ω) (f : Ω → Ordinal.{u}) :
     t.otpLtVal 0 f = ⊥ := by
   rw [t.otpLtVal_eq 0 f]
-  exact iSup_eq_bot.mpr fun γ ↦ False.elim (not_lt_of_ge (zero_le (a := γ.1)) γ.2)
+  exact iSup_eq_bot.mpr fun γ ↦ False.elim (not_lt_of_ge (zero_le (a := γ.val)) γ.property)
 
 /-- Boolean truth value $\llbracket \mathrm{otp}(\mathrm{ext}(f)) = \delta \rrbracket \in
 \mathrm{RO}(P)$. -/
@@ -694,12 +702,13 @@ theorem otpEqVal_def (t : GenericUltrafilter P Ω) (f : Ω → Ordinal.{u})
 theorem otpLtVal_mono (t : GenericUltrafilter P Ω) (f : Ω → Ordinal.{u}) :
     Monotone (fun δ : Ordinal.{max u w} ↦ t.otpLtVal δ f) := fun δ₁ δ₂ hle ↦ by
   change t.otpLtVal δ₁ f ≤ t.otpLtVal δ₂ f; rw [t.otpLtVal_eq δ₁ f, t.otpLtVal_eq δ₂ f]
-  exact iSup_le fun γ ↦ le_iSup (fun γ' : Set.Iio δ₂ ↦ t.otpLeVal f γ'.1) ⟨γ.1, γ.2.trans_le hle⟩
+  exact iSup_le fun γ ↦ le_iSup
+      (fun γ' : Set.Iio δ₂ ↦ t.otpLeVal f γ'.val) ⟨γ.val, γ.property.trans_le hle⟩
 
 /-- If `γ < δ`, then `t.otpLeVal f γ ≤ t.otpLtVal δ f`. -/
 theorem otpLeVal_le_otpLtVal_of_lt (t : GenericUltrafilter P Ω) (f : Ω → Ordinal.{u})
     {γ δ : Ordinal.{max u w}} (h : γ < δ) : t.otpLeVal f γ ≤ t.otpLtVal δ f := by
-  rw [t.otpLtVal_eq δ f]; exact le_iSup (fun γ' : Set.Iio δ ↦ t.otpLeVal f γ'.1) ⟨γ, h⟩
+  rw [t.otpLtVal_eq δ f]; exact le_iSup (fun γ' : Set.Iio δ ↦ t.otpLeVal f γ'.val) ⟨γ, h⟩
 
 /-- Congruence of `t.otpLeVal` under $=_{\dot{D}}$. -/
 theorem ultEqVal_inf_otpLeVal_le (t : GenericUltrafilter P Ω) (f₁ f₂ : Ω → Ordinal.{u})
@@ -717,8 +726,8 @@ theorem ultEqVal_inf_otpLeVal_le (t : GenericUltrafilter P Ω) (f₁ f₂ : Ω �
 theorem ultEqVal_inf_otpLtVal_le (t : GenericUltrafilter P Ω) (f₁ f₂ : Ω → Ordinal.{u})
     (δ : Ordinal.{max u w}) : t.ultEqVal f₁ f₂ ⊓ t.otpLtVal δ f₁ ≤ t.otpLtVal δ f₂ := by
   rw [t.otpLtVal_eq δ f₁, t.otpLtVal_eq δ f₂, inf_iSup_eq]
-  exact iSup_le fun γ ↦ (t.ultEqVal_inf_otpLeVal_le f₁ f₂ γ.1).trans
-    (le_iSup (fun γ' : Set.Iio δ ↦ t.otpLeVal f₂ γ'.1) γ)
+  exact iSup_le fun γ ↦ (t.ultEqVal_inf_otpLeVal_le f₁ f₂ γ.val).trans
+    (le_iSup (fun γ' : Set.Iio δ ↦ t.otpLeVal f₂ γ'.val) γ)
 
 /-- A condition `p : P` forces $\mathrm{otp}(\mathrm{ext}(f)) = \delta$ if
 `toRegularOpen p ≤ t.otpEqVal f δ`. -/
@@ -757,9 +766,9 @@ private lemma exists_ordinal_stabilize.{v} {α : Type*} [PartialOrder α] [Small
     (Φ : Ordinal.{v} → α) (hΦ : Monotone Φ) :
     ∃ δ₀ : Ordinal.{v}, ∀ δ : Ordinal.{v}, δ₀ ≤ δ → Φ δ = Φ δ₀ := by
   have : Small.{v} (Set.range Φ) := small_subset (Set.subset_univ _)
-  let μ : Set.range Φ → Ordinal.{v} := fun x ↦ sInf {γ : Ordinal.{v} | Φ γ = x.1}
-  have hμ_spec : ∀ x : Set.range Φ, Φ (μ x) = x.1 := fun x ↦ by
-    obtain ⟨γ, hγ⟩ := x.2; exact csInf_mem (s := {γ : Ordinal.{v} | Φ γ = x.1}) ⟨γ, hγ⟩
+  let μ : Set.range Φ → Ordinal.{v} := fun x ↦ sInf {γ : Ordinal.{v} | Φ γ = x.val}
+  have hμ_spec : ∀ x : Set.range Φ, Φ (μ x) = x.val := fun x ↦ by
+    obtain ⟨γ, hγ⟩ := x.property; exact csInf_mem (s := {γ : Ordinal.{v} | Φ γ = x.val}) ⟨γ, hγ⟩
   have hbdd : BddAbove (Set.range μ) := Ordinal.bddAbove_of_small
   let δ₀ : Ordinal.{v} := ⨆ x : Set.range Φ, μ x
   exact ⟨δ₀, fun δ hδ ↦
@@ -773,11 +782,11 @@ private lemma small_subtype_forall_le (h : Ω → Ordinal.{u}) :
   let carrier : Type u := ∀ x : Ω, Shrink.{u} (Set.Iio (Order.succ (h x)))
   exact ⟨ULift.{w, u} carrier, ⟨{
     toFun := fun g ↦ ULift.up fun x ↦
-      equivShrink (Set.Iio (Order.succ (h x))) ⟨g.1 x, Order.lt_succ_iff.mpr (g.2 x)⟩
+      equivShrink (Set.Iio (Order.succ (h x))) ⟨g.val x, Order.lt_succ_iff.mpr (g.property x)⟩
     invFun := fun c ↦
-      ⟨fun x ↦ ((equivShrink (Set.Iio (Order.succ (h x)))).symm (c.down x)).1,
+      ⟨fun x ↦ ((equivShrink (Set.Iio (Order.succ (h x)))).symm (c.down x)).val,
         fun x ↦ Order.lt_succ_iff.mp
-          ((equivShrink (Set.Iio (Order.succ (h x)))).symm (c.down x)).2⟩
+          ((equivShrink (Set.Iio (Order.succ (h x)))).symm (c.down x)).property⟩
     left_inv := fun g ↦ by ext x; simp
     right_inv := fun c ↦ by ext x; simp }⟩⟩
 
@@ -792,11 +801,11 @@ theorem IsNiceTo.isDense_forcesExtOrderType [Preorder Ω] {t : GenericUltrafilte
   choose δStab hδStab using fun h : Ω → Ordinal.{u} ↦
     exists_ordinal_stabilize (fun δ ↦ t.otpLtVal δ h) (t.otpLtVal_mono h)
   let decidedVal : (Ω → Ordinal.{u}) → RegularOpenAlgebra P :=
-    fun h ↦ ⨆ δ : Set.Iio (Order.succ (δStab h)), t.otpEqVal h δ.1
+    fun h ↦ ⨆ δ : Set.Iio (Order.succ (δStab h)), t.otpEqVal h δ.val
   have hotpEq_le_decided : ∀ (h : Ω → Ordinal.{u}) (δ : Ordinal.{max u w}),
       t.otpEqVal h δ ≤ decidedVal h := fun h δ ↦ by
     by_cases hlt : δ < Order.succ (δStab h)
-    · exact le_iSup (fun δ' : Set.Iio (Order.succ (δStab h)) ↦ t.otpEqVal h δ'.1) ⟨δ, hlt⟩
+    · exact le_iSup (fun δ' : Set.Iio (Order.succ (δStab h)) ↦ t.otpEqVal h δ'.val) ⟨δ, hlt⟩
     · have hge : δStab h ≤ δ := (Order.lt_succ (δStab h)).le.trans (not_lt.mp hlt)
       have hsucc_eq : t.otpLtVal (Order.succ δ) h = t.otpLtVal δ h :=
         (hδStab h (Order.succ δ) (hge.trans (Order.lt_succ δ).le)).trans (hδStab h δ hge).symm
@@ -806,66 +815,69 @@ theorem IsNiceTo.isDense_forcesExtOrderType [Preorder Ω] {t : GenericUltrafilte
       rw [hbot]; exact bot_le
   have hdecided_le_lt : ∀ h : Ω → Ordinal.{u},
       decidedVal h ≤ t.otpLtVal (Order.succ (δStab h)) h :=
-    fun h ↦ iSup_le fun δ ↦ inf_le_left.trans (t.otpLeVal_le_otpLtVal_of_lt h δ.2)
+    fun h ↦ iSup_le fun δ ↦ inf_le_left.trans (t.otpLeVal_le_otpLtVal_of_lt h δ.property)
   by_cases hp_dec : toRegularOpen p ≤ decidedVal f
   · obtain ⟨δ, hδ⟩ := exists_index_inf_ne_bot hp_dec
     obtain ⟨q, hqp, hqδ⟩ := exists_le_toRegularOpen_le_of_inf_ne_bot hδ
-    exact ⟨q, hqp, δ.1, hqδ⟩
+    exact ⟨q, hqp, δ.val, hqδ⟩
   · exfalso
     obtain ⟨p₀, _, hp₀_compl⟩ :=
       exists_le_toRegularOpen_le_of_inf_ne_bot (inf_compl_ne_bot_of_not_le hp_dec)
     let S : {h : Ω → Ordinal.{u} // ∀ x, h x < κ.ord} → RegularOpenAlgebra P :=
-      fun h ↦ (decidedVal h.1)ᶜ
+      fun h ↦ (decidedVal h.val)ᶜ
     obtain ⟨q, _, h₀, hqS, hmin⟩ := ht.2 S p₀ (hp₀_compl.trans (le_iSup S ⟨f, hf⟩))
-    have : Small.{max u w} {g : Ω → Ordinal.{u} // ∀ x, g x ≤ h₀.1 x} :=
-      small_subtype_forall_le h₀.1
-    let boundFn : {g : Ω → Ordinal.{u} // ∀ x, g x ≤ h₀.1 x} → Ordinal.{max u w} :=
-      fun g ↦ Order.succ (δStab g.1)
+    have : Small.{max u w} {g : Ω → Ordinal.{u} // ∀ x, g x ≤ h₀.val x} :=
+      small_subtype_forall_le h₀.val
+    let boundFn : {g : Ω → Ordinal.{u} // ∀ x, g x ≤ h₀.val x} → Ordinal.{max u w} :=
+      fun g ↦ Order.succ (δStab g.val)
     have hbdd_star : BddAbove (Set.range boundFn) := Ordinal.bddAbove_of_small
-    let δStar : Ordinal.{max u w} := ⨆ g : {g : Ω → Ordinal.{u} // ∀ x, g x ≤ h₀.1 x}, boundFn g
-    have hq_le_star : toRegularOpen q ≤ t.otpLeVal h₀.1 δStar := by
+    let δStar : Ordinal.{max u w} := ⨆ g : {g : Ω → Ordinal.{u} // ∀ x, g x ≤ h₀.val x}, boundFn g
+    have hq_le_star : toRegularOpen q ≤ t.otpLeVal h₀.val δStar := by
       rw [otpLeVal_def]; refine le_iInf fun g ↦ le_himp_iff.mpr ?_
-      let g' : {g' : Ω → Ordinal.{u} // ∀ x, g' x ≤ h₀.1 x} :=
-        ⟨fun x ↦ min (g x) (h₀.1 x), fun x ↦ min_le_right _ _⟩
-      have hg'_lt_κ : ∀ x, g'.1 x < κ.ord := fun x ↦ (g'.2 x).trans_lt (h₀.2 x)
-      have hlt_le : t.ultLtVal g h₀.1 ≤ t.ultLtVal g'.1 h₀.1 ⊓ t.ultEqVal g'.1 g := by
+      let g' : {g' : Ω → Ordinal.{u} // ∀ x, g' x ≤ h₀.val x} :=
+        ⟨fun x ↦ min (g x) (h₀.val x), fun x ↦ min_le_right _ _⟩
+      have hg'_lt_κ : ∀ x, g'.val x < κ.ord := fun x ↦ (g'.property x).trans_lt (h₀.property x)
+      have hlt_le : t.ultLtVal g h₀.val ≤ t.ultLtVal g'.val h₀.val ⊓ t.ultEqVal g'.val g := by
         rw [ultLtVal_def, ultLtVal_def, ultEqVal_def, ← t.val_inter]
         refine t.val_mono fun x hx ↦ ?_
-        have hx' : g x < h₀.1 x := hx; exact ⟨min_lt_iff.mpr (Or.inl hx'), min_eq_left hx'.le⟩
-      have hdec_g' : toRegularOpen q ⊓ t.ultLtVal g'.1 h₀.1 ≤ decidedVal g'.1 := by
-        have hdisj : Disjoint (toRegularOpen q ⊓ S ⟨g'.1, hg'_lt_κ⟩) (t.ultLtVal g'.1 h₀.1) := by
-          rw [← le_compl_iff_disjoint_right, t.compl_ultLtVal]; exact hmin ⟨g'.1, hg'_lt_κ⟩
-        have hdisj' : Disjoint (toRegularOpen q ⊓ t.ultLtVal g'.1 h₀.1) (decidedVal g'.1)ᶜ := by
+        have hx' : g x < h₀.val x := hx; exact ⟨min_lt_iff.mpr (Or.inl hx'), min_eq_left hx'.le⟩
+      have hdec_g' : toRegularOpen q ⊓ t.ultLtVal g'.val h₀.val ≤ decidedVal g'.val := by
+        have hdisj : Disjoint (toRegularOpen q ⊓ S ⟨g'.val, hg'_lt_κ⟩)
+            (t.ultLtVal g'.val h₀.val) := by
+          rw [← le_compl_iff_disjoint_right, t.compl_ultLtVal]; exact hmin ⟨g'.val, hg'_lt_κ⟩
+        have hdisj' : Disjoint (toRegularOpen q ⊓ t.ultLtVal g'.val h₀.val)
+            (decidedVal g'.val)ᶜ := by
           rw [disjoint_iff] at hdisj ⊢
           calc
-            (toRegularOpen q ⊓ t.ultLtVal g'.1 h₀.1) ⊓ (decidedVal g'.1)ᶜ
-              = (toRegularOpen q ⊓ S ⟨g'.1, hg'_lt_κ⟩) ⊓ t.ultLtVal g'.1 h₀.1 := by
+            (toRegularOpen q ⊓ t.ultLtVal g'.val h₀.val) ⊓ (decidedVal g'.val)ᶜ
+              = (toRegularOpen q ⊓ S ⟨g'.val, hg'_lt_κ⟩) ⊓ t.ultLtVal g'.val h₀.val := by
                 dsimp only [S]; ac_rfl
             _ = ⊥ := hdisj
         exact (le_compl_iff_disjoint_right.mpr hdisj').trans_eq (compl_compl _)
-      have hlt_star_g' : toRegularOpen q ⊓ t.ultLtVal g'.1 h₀.1 ≤ t.otpLtVal δStar g'.1 :=
-        hdec_g'.trans ((hdecided_le_lt g'.1).trans (t.otpLtVal_mono g'.1 (le_ciSup hbdd_star g')))
+      have hlt_star_g' : toRegularOpen q ⊓ t.ultLtVal g'.val h₀.val ≤ t.otpLtVal δStar g'.val :=
+        hdec_g'.trans ((hdecided_le_lt g'.val).trans (t.otpLtVal_mono g'.val
+            (le_ciSup hbdd_star g')))
       calc
-        toRegularOpen q ⊓ t.ultLtVal g h₀.1
-          ≤ toRegularOpen q ⊓ (t.ultLtVal g'.1 h₀.1 ⊓ t.ultEqVal g'.1 g) :=
+        toRegularOpen q ⊓ t.ultLtVal g h₀.val
+          ≤ toRegularOpen q ⊓ (t.ultLtVal g'.val h₀.val ⊓ t.ultEqVal g'.val g) :=
             inf_le_inf_left _ hlt_le
-        _ = t.ultEqVal g'.1 g ⊓ (toRegularOpen q ⊓ t.ultLtVal g'.1 h₀.1) := by ac_rfl
-        _ ≤ t.ultEqVal g'.1 g ⊓ t.otpLtVal δStar g'.1 := inf_le_inf_left _ hlt_star_g'
-        _ ≤ t.otpLtVal δStar g := t.ultEqVal_inf_otpLtVal_le g'.1 g δStar
-    let E : Set Ordinal.{max u w} := {η | toRegularOpen q ⊓ t.otpLeVal h₀.1 η ≠ ⊥}
+        _ = t.ultEqVal g'.val g ⊓ (toRegularOpen q ⊓ t.ultLtVal g'.val h₀.val) := by ac_rfl
+        _ ≤ t.ultEqVal g'.val g ⊓ t.otpLtVal δStar g'.val := inf_le_inf_left _ hlt_star_g'
+        _ ≤ t.otpLtVal δStar g := t.ultEqVal_inf_otpLtVal_le g'.val g δStar
+    let E : Set Ordinal.{max u w} := {η | toRegularOpen q ⊓ t.otpLeVal h₀.val η ≠ ⊥}
     have hEne : E.Nonempty := ⟨δStar, by
       rw [mem_ofPred_eq, inf_of_le_left hq_le_star]; exact toRegularOpen_ne_bot q⟩
     let η₀ : Ordinal.{max u w} := sInf E
     obtain ⟨r, hrq, hr_η₀⟩ := exists_le_toRegularOpen_le_of_inf_ne_bot (csInf_mem hEne)
-    have hr_nlt : toRegularOpen r ≤ (t.otpLtVal η₀ h₀.1)ᶜ := by
-      rw [le_compl_iff_disjoint_right, disjoint_iff, t.otpLtVal_eq η₀ h₀.1, inf_iSup_eq]
+    have hr_nlt : toRegularOpen r ≤ (t.otpLtVal η₀ h₀.val)ᶜ := by
+      rw [le_compl_iff_disjoint_right, disjoint_iff, t.otpLtVal_eq η₀ h₀.val, inf_iSup_eq]
       refine iSup_eq_bot.mpr fun ξ ↦ ?_
       by_contra hξ_ne
-      have hq_ξ_ne : toRegularOpen q ⊓ t.otpLeVal h₀.1 ξ.1 ≠ ⊥ := fun hbot ↦
+      have hq_ξ_ne : toRegularOpen q ⊓ t.otpLeVal h₀.val ξ.val ≠ ⊥ := fun hbot ↦
         hξ_ne (le_bot_iff.mp ((inf_le_inf_right _ (toRegularOpen.monotone hrq)).trans_eq hbot))
-      exact ξ.2.not_ge (csInf_le (OrderBot.bddBelow E) hq_ξ_ne)
-    have hr_dec : toRegularOpen r ≤ decidedVal h₀.1 :=
-      (le_inf hr_η₀ hr_nlt).trans (hotpEq_le_decided h₀.1 η₀)
+      exact ξ.property.not_ge (csInf_le (OrderBot.bddBelow E) hq_ξ_ne)
+    have hr_dec : toRegularOpen r ≤ decidedVal h₀.val :=
+      (le_inf hr_η₀ hr_nlt).trans (hotpEq_le_decided h₀.val η₀)
     exact toRegularOpen_ne_bot r (le_bot_iff.mp
       ((le_inf hr_dec ((toRegularOpen.monotone hrq).trans hqS)).trans_eq inf_compl_eq_bot))
 
@@ -886,29 +898,29 @@ abbrev DenseSubposet (p₀ : P) (D : Set P) : Type w := {q : P // q ≤ p₀ ∧
 @[instance_reducible]
 def denseSubposetOrderTop {p₀ : P} {D : Set P} (hp₀ : p₀ ∈ D) : OrderTop (DenseSubposet p₀ D) where
   top := ⟨p₀, le_rfl, hp₀⟩
-  le_top q := q.2.1
+  le_top q := q.property.1
 
 /-- Compatibility in `DenseSubposet p₀ D` coincides with compatibility in `P` when `D` is dense
 below `p₀`. -/
 theorem compat_denseSubposet_iff {p₀ : P} {D : Set P} (hd : IsDenseBelow p₀ D)
-    {q₁ q₂ : DenseSubposet p₀ D} : Compat q₁ q₂ ↔ Compat q₁.1 q₂.1 := by
-  refine ⟨fun ⟨r, hr₁, hr₂⟩ ↦ ⟨r.1, hr₁, hr₂⟩, fun ⟨r, hr₁, hr₂⟩ ↦ ?_⟩
-  obtain ⟨s, hsr, hsD⟩ := hd r (hr₁.trans q₁.2.1)
-  exact ⟨⟨s, (hsr.trans hr₁).trans q₁.2.1, hsD⟩, hsr.trans hr₁, hsr.trans hr₂⟩
+    {q₁ q₂ : DenseSubposet p₀ D} : Compat q₁ q₂ ↔ Compat q₁.val q₂.val := by
+  refine ⟨fun ⟨r, hr₁, hr₂⟩ ↦ ⟨r.val, hr₁, hr₂⟩, fun ⟨r, hr₁, hr₂⟩ ↦ ?_⟩
+  obtain ⟨s, hsr, hsD⟩ := hd r (hr₁.trans q₁.property.1)
+  exact ⟨⟨s, (hsr.trans hr₁).trans q₁.property.1, hsD⟩, hsr.trans hr₁, hsr.trans hr₂⟩
 
 /-- Restriction of `u : RegularOpenAlgebra P` to `DenseSubposet p₀ D` when `D` is dense below
 `p₀`. -/
 def restrictRegularOpen {p₀ : P} {D : Set P} (hd : IsDenseBelow p₀ D)
     (u : RegularOpenAlgebra P) : RegularOpenAlgebra (DenseSubposet p₀ D) where
-  val := ⟨{q : DenseSubposet p₀ D | q.1 ∈ (u : LowerSet P)},
+  val := ⟨{q : DenseSubposet p₀ D | q.val ∈ (u : LowerSet P)},
     fun _ _ hle hq ↦ (u : LowerSet P).lower hle hq⟩
   property := by
-    rw [LowerSet.isRegular_iff_forall]; intro q hdense; change q.1 ∈ (u : LowerSet P)
-    refine (LowerSet.isRegular_iff_forall.mp u.2) q.1 fun r hrq ↦ ?_
-    obtain ⟨s, hsr, hsD⟩ := hd r (hrq.trans q.2.1)
-    let s' : DenseSubposet p₀ D := ⟨s, (hsr.trans hrq).trans q.2.1, hsD⟩
+    rw [LowerSet.isRegular_iff_forall]; intro q hdense; change q.val ∈ (u : LowerSet P)
+    refine (LowerSet.isRegular_iff_forall.mp u.property) q.val fun r hrq ↦ ?_
+    obtain ⟨s, hsr, hsD⟩ := hd r (hrq.trans q.property.1)
+    let s' : DenseSubposet p₀ D := ⟨s, (hsr.trans hrq).trans q.property.1, hsD⟩
     obtain ⟨w, hws, hwu⟩ := hdense s' (Subtype.coe_le_coe.mp (hsr.trans hrq))
-    exact ⟨w.1, (Subtype.coe_le_coe.mpr hws).trans hsr, hwu⟩
+    exact ⟨w.val, (Subtype.coe_le_coe.mpr hws).trans hsr, hwu⟩
 
 private lemma restrictRegularOpen_bot {p₀ : P} {D : Set P} (hd : IsDenseBelow p₀ D) :
     restrictRegularOpen hd ⊥ = ⊥ := Heyting.Regular.coe_injective (SetLike.ext fun _ ↦ Iff.rfl)
@@ -927,11 +939,11 @@ private lemma restrictRegularOpen_compl {p₀ : P} {D : Set P} (hd : IsDenseBelo
   let U' : LowerSet (DenseSubposet p₀ D) :=
     (restrictRegularOpen hd u : LowerSet (DenseSubposet p₀ D))
   refine Heyting.Regular.coe_injective (SetLike.ext fun q ↦ ?_)
-  change q.1 ∈ Uᶜ ↔ q ∈ U'ᶜ
+  change q.val ∈ Uᶜ ↔ q ∈ U'ᶜ
   rw [LowerSet.mem_compl_iff_forall, LowerSet.mem_compl_iff_forall]
   refine ⟨fun h r hrq hru ↦ h hrq hru, fun h r hrq hru ↦ ?_⟩
-  obtain ⟨s, hsr, hsD⟩ := hd r (hrq.trans q.2.1)
-  let s' : DenseSubposet p₀ D := ⟨s, (hsr.trans hrq).trans q.2.1, hsD⟩
+  obtain ⟨s, hsr, hsD⟩ := hd r (hrq.trans q.property.1)
+  let s' : DenseSubposet p₀ D := ⟨s, (hsr.trans hrq).trans q.property.1, hsD⟩
   exact h (Subtype.coe_le_coe.mp (hsr.trans hrq) : s' ≤ q) (U.lower hsr hru : s' ∈ U')
 
 private lemma restrictRegularOpen_sup {p₀ : P} {D : Set P} (hd : IsDenseBelow p₀ D)
@@ -942,19 +954,20 @@ private lemma restrictRegularOpen_sup {p₀ : P} {D : Set P} (hd : IsDenseBelow 
     restrictRegularOpen_compl, compl_inf, compl_compl, compl_compl]
 
 private lemma restrictRegularOpen_toRegularOpen {p₀ : P} {D : Set P} (hd : IsDenseBelow p₀ D)
-    (q : DenseSubposet p₀ D) : restrictRegularOpen hd (toRegularOpen q.1) = toRegularOpen q := by
+    (q : DenseSubposet p₀ D) : restrictRegularOpen hd (toRegularOpen q.val) = toRegularOpen q := by
   refine Heyting.Regular.coe_injective (SetLike.ext fun x ↦ ?_)
-  change x.1 ∈ ((toRegularOpen q.1 : RegularOpenAlgebra P) : LowerSet P) ↔
+  change x.val ∈ ((toRegularOpen q.val : RegularOpenAlgebra P) : LowerSet P) ↔
     x ∈ ((toRegularOpen q : RegularOpenAlgebra (DenseSubposet p₀ D)) : LowerSet _)
   rw [mem_toRegularOpen_iff, mem_toRegularOpen_iff]
-  refine ⟨fun h r hr ↦ (compat_denseSubposet_iff hd).mpr (h r.1 hr), fun h r hr ↦ ?_⟩
-  obtain ⟨s, hsr, hsD⟩ := hd r (hr.trans x.2.1)
+  refine ⟨fun h r hr ↦ (compat_denseSubposet_iff hd).mpr (h r.val hr), fun h r hr ↦ ?_⟩
+  obtain ⟨s, hsr, hsD⟩ := hd r (hr.trans x.property.1)
   exact ((compat_denseSubposet_iff hd).mp
-    (h ⟨s, (hsr.trans hr).trans x.2.1, hsD⟩ (hsr.trans hr))).of_le_left hsr
+    (h ⟨s, (hsr.trans hr).trans x.property.1, hsD⟩ (hsr.trans hr))).of_le_left hsr
 
 private noncomputable def liftRegularOpen {p₀ : P} {D : Set P}
     (u' : RegularOpenAlgebra (DenseSubposet p₀ D)) : RegularOpenAlgebra P :=
-  ⨆ q : {w : DenseSubposet p₀ D // w ∈ (u' : LowerSet (DenseSubposet p₀ D))}, toRegularOpen q.1.1
+  ⨆ q : {w : DenseSubposet p₀ D // w ∈ (u' : LowerSet
+      (DenseSubposet p₀ D))}, toRegularOpen q.val.val
 
 private lemma restrictRegularOpen_liftRegularOpen {p₀ : P} {D : Set P} (hd : IsDenseBelow p₀ D)
     (u' : RegularOpenAlgebra (DenseSubposet p₀ D)) :
@@ -963,16 +976,16 @@ private lemma restrictRegularOpen_liftRegularOpen {p₀ : P} {D : Set P} (hd : I
   refine le_antisymm ?_ ?_
   · rw [eq_biSup_toRegularOpen (restrictRegularOpen hd (liftRegularOpen u'))]
     refine iSup₂_le fun q hq ↦ toRegularOpen_le_iff_mem.mpr <|
-      (LowerSet.isRegular_iff_forall.mp u'.2) q fun r hrq ↦ ?_
+      (LowerSet.isRegular_iff_forall.mp u'.property) q fun r hrq ↦ ?_
     obtain ⟨w, hrw⟩ := GenericUltrafilter.exists_index_inf_ne_bot (ι := Q)
       (toRegularOpen_le_iff_mem.mpr ((liftRegularOpen u' : LowerSet P).lower hrq hq))
     obtain ⟨z, hzr, hzw⟩ := compat_iff.mp
       ((compat_denseSubposet_iff hd).mpr (toRegularOpen_inf_ne_bot_iff.mp hrw))
-    exact ⟨z, hzr, (u' : LowerSet (DenseSubposet p₀ D)).lower hzw w.2⟩
+    exact ⟨z, hzr, (u' : LowerSet (DenseSubposet p₀ D)).lower hzw w.property⟩
   · change (u' : LowerSet (DenseSubposet p₀ D)) ≤
       (restrictRegularOpen hd (liftRegularOpen u') : LowerSet (DenseSubposet p₀ D))
-    intro q hq; change q.1 ∈ (liftRegularOpen u' : LowerSet P)
-    exact toRegularOpen_le_iff_mem.mp (le_iSup (fun w : Q ↦ toRegularOpen w.1.1) ⟨q, hq⟩)
+    intro q hq; change q.val ∈ (liftRegularOpen u' : LowerSet P)
+    exact toRegularOpen_le_iff_mem.mp (le_iSup (fun w : Q ↦ toRegularOpen w.val.val) ⟨q, hq⟩)
 
 private lemma restrictRegularOpen_le_iff_of_le {p₀ : P} {D : Set P} (hd : IsDenseBelow p₀ D)
     {u v : RegularOpenAlgebra P} (hu : u ≤ toRegularOpen p₀) :
@@ -980,7 +993,7 @@ private lemma restrictRegularOpen_le_iff_of_le {p₀ : P} {D : Set P} (hd : IsDe
   refine ⟨fun h ↦ ?_, fun h x hx ↦ h hx⟩
   rw [eq_biSup_toRegularOpen u]
   refine iSup₂_le fun r hr ↦ toRegularOpen_le_iff_mem.mpr <|
-    (LowerSet.isRegular_iff_forall.mp v.2) r fun x hxr ↦ ?_
+    (LowerSet.isRegular_iff_forall.mp v.property) r fun x hxr ↦ ?_
   have hxp₀ : toRegularOpen x ≤ toRegularOpen p₀ :=
     (toRegularOpen.monotone hxr).trans ((toRegularOpen_le_iff_mem.mpr hr).trans hu)
   obtain ⟨y, hyx, hyp₀⟩ := compat_iff.mp (toRegularOpen_le_iff.mp hxp₀ x le_rfl)
@@ -1016,26 +1029,26 @@ def restrictDense (t : GenericUltrafilter P Ω) {p₀ : P} {D : Set P} (hd : IsD
 
 @[simp, grind =] theorem forcesMem_restrictDense_iff (t : GenericUltrafilter P Ω) {p₀ : P}
     {D : Set P} (hd : IsDenseBelow p₀ D) (q : DenseSubposet p₀ D) (A : Set Ω) :
-    (t.restrictDense hd).ForcesMem q A ↔ t.ForcesMem q.1 A := by
+    (t.restrictDense hd).ForcesMem q A ↔ t.ForcesMem q.val A := by
   rw [forcesMem_iff, val_restrictDense, forcesMem_iff, ← restrictRegularOpen_toRegularOpen hd q]
-  exact restrictRegularOpen_le_iff_of_le hd (toRegularOpen.monotone q.2.1)
+  exact restrictRegularOpen_le_iff_of_le hd (toRegularOpen.monotone q.property.1)
 
 @[simp, grind =] theorem forcesNotMem_restrictDense_iff (t : GenericUltrafilter P Ω) {p₀ : P}
     {D : Set P} (hd : IsDenseBelow p₀ D) (q : DenseSubposet p₀ D) (A : Set Ω) :
-    (t.restrictDense hd).ForcesNotMem q A ↔ t.ForcesNotMem q.1 A := by
+    (t.restrictDense hd).ForcesNotMem q A ↔ t.ForcesNotMem q.val A := by
   rw [forcesNotMem_iff_forcesMem_compl, forcesNotMem_iff_forcesMem_compl,
     forcesMem_restrictDense_iff]
 
 /-- Hopeless ideals are invariant under passing to a dense subposet below `p₀`. -/
 @[simp, grind =] theorem hopelessIdeal_restrictDense (t : GenericUltrafilter P Ω) {p₀ : P}
     {D : Set P} (hd : IsDenseBelow p₀ D) (q : DenseSubposet p₀ D) :
-    (t.restrictDense hd).hopelessIdeal q = t.hopelessIdeal q.1 := by
+    (t.restrictDense hd).hopelessIdeal q = t.hopelessIdeal q.val := by
   ext A; simp only [SetLike.mem_coe, mem_hopelessIdeal_iff, forcesNotMem_restrictDense_iff]
 
 /-- Pre-niceness is preserved under restriction to any dense subposet below `p₀`. -/
 theorem IsPreNice.restrictDense [Preorder Ω] {t : GenericUltrafilter P Ω} (ht : t.IsPreNice)
     {p₀ : P} {D : Set P} (hd : IsDenseBelow p₀ D) : (t.restrictDense hd).IsPreNice :=
-  fun q ↦ (hopelessIdeal_restrictDense t hd q).symm ▸ ht q.1
+  fun q ↦ (hopelessIdeal_restrictDense t hd q).symm ▸ ht q.val
 
 /-- `κ`-niceness is preserved under restriction to any dense subposet below `p₀`. -/
 theorem IsNiceTo.restrictDense [Preorder Ω] {t : GenericUltrafilter P Ω} {κ : Cardinal.{u}}
@@ -1044,22 +1057,22 @@ theorem IsNiceTo.restrictDense [Preorder Ω] {t : GenericUltrafilter P Ω} {κ :
   refine ⟨ht.1.restrictDense hd, fun S' q hqS' ↦ ?_⟩
   let S : {f : Ω → Ordinal.{u} // ∀ x, f x < κ.ord} → RegularOpenAlgebra P :=
     fun f ↦ liftRegularOpen (S' f)
-  have hqS : toRegularOpen q.1 ≤ ⨆ f, S f := by
-    rw [← restrictRegularOpen_le_iff_of_le hd (toRegularOpen.monotone q.2.1),
+  have hqS : toRegularOpen q.val ≤ ⨆ f, S f := by
+    rw [← restrictRegularOpen_le_iff_of_le hd (toRegularOpen.monotone q.property.1),
       restrictRegularOpen_toRegularOpen hd q]
     refine hqS'.trans (iSup_le fun f ↦ ?_)
     have hres : restrictRegularOpen hd (S f) ≤ restrictRegularOpen hd (⨆ g, S g) :=
       fun _ hx ↦ le_iSup S f hx
     rwa [restrictRegularOpen_liftRegularOpen hd (S' f)] at hres
-  obtain ⟨r, hrq, f₀, hrf₀, hrmin⟩ := ht.2 S q.1 hqS
-  obtain ⟨s, hsr, hsD⟩ := hd r (hrq.trans q.2.1)
-  let s' : DenseSubposet p₀ D := ⟨s, (hsr.trans hrq).trans q.2.1, hsD⟩
+  obtain ⟨r, hrq, f₀, hrf₀, hrmin⟩ := ht.2 S q.val hqS
+  obtain ⟨s, hsr, hsD⟩ := hd r (hrq.trans q.property.1)
+  let s' : DenseSubposet p₀ D := ⟨s, (hsr.trans hrq).trans q.property.1, hsD⟩
   refine ⟨s', hsr.trans hrq, f₀, ?_, fun g ↦ ?_⟩
   · rw [← restrictRegularOpen_liftRegularOpen hd (S' f₀), ← restrictRegularOpen_toRegularOpen hd s']
-    exact (restrictRegularOpen_le_iff_of_le hd (toRegularOpen.monotone s'.2.1)).mpr
+    exact (restrictRegularOpen_le_iff_of_le hd (toRegularOpen.monotone s'.property.1)).mpr
       ((toRegularOpen.monotone hsr).trans hrf₀)
-  · have hres : restrictRegularOpen hd (toRegularOpen s'.1 ⊓ liftRegularOpen (S' g)) ≤
-        restrictRegularOpen hd (t.ultLeVal f₀.1 g.1) :=
+  · have hres : restrictRegularOpen hd (toRegularOpen s'.val ⊓ liftRegularOpen (S' g)) ≤
+        restrictRegularOpen hd (t.ultLeVal f₀.val g.val) :=
       fun _ hx ↦ ((inf_le_inf_right _ (toRegularOpen.monotone hsr)).trans (hrmin g)) hx
     rwa [restrictRegularOpen_inf, restrictRegularOpen_toRegularOpen hd s',
       restrictRegularOpen_liftRegularOpen hd (S' g)] at hres
@@ -1075,7 +1088,7 @@ theorem IsNiceTo.exists_denseSubposet_forall_hopelessIdeal [Preorder Ω]
         Φ ((t.restrictDense (hd.mono_cond hp₀p)).hopelessIdeal q) := by
   obtain ⟨p₀, hp₀p, hp₀⟩ := hd p le_rfl
   exact ⟨p₀, hp₀p, hp₀, ht.restrictDense (hd.mono_cond hp₀p),
-    fun q ↦ (hopelessIdeal_restrictDense t (hd.mono_cond hp₀p) q).symm ▸ q.2.2⟩
+    fun q ↦ (hopelessIdeal_restrictDense t (hd.mono_cond hp₀p) q).symm ▸ q.property.2⟩
 
 end RestrictDense
 
@@ -1089,22 +1102,23 @@ private structure GameTreeNode {Ω : Type u} (𝕁 : Set (Order.Ideal (Set Ω)))
   len : ℕ
   hist : Fin len → Order.Ideal (Set Ω)
   legal_and_mem : Order.Ideal.IsLegalPartialPlay 𝕁 J_start σ hist ∧
-    ∀ (m : ℕ) (hm : m ≤ len), α ∈ σ.move m (fun j : Fin m ↦ hist ⟨j.1, j.2.trans_le hm⟩)
+    ∀ (m : ℕ) (hm : m ≤ len), α ∈ σ.move m (fun j : Fin m ↦ hist ⟨j.val, j.isLt.trans_le hm⟩)
 
 private instance instPartialOrderGameTreeNode {Ω : Type u} (𝕁 : Set (Order.Ideal (Set Ω)))
     (J_start : Order.Ideal (Set Ω)) (σ : Order.Ideal.WeaklyPrecipitousStrategy Ω) (α : Ω) :
     PartialOrder (GameTreeNode 𝕁 J_start σ α) where
-  le s₂ s₁ := ∃ h : s₁.len ≤ s₂.len, ∀ j : Fin s₁.len, s₂.hist ⟨j.1, j.2.trans_le h⟩ = s₁.hist j
-  lt s₂ s₁ := ∃ h : s₁.len < s₂.len, ∀ j : Fin s₁.len, s₂.hist ⟨j.1, j.2.trans h⟩ = s₁.hist j
+  le s₂ s₁ := ∃ h : s₁.len ≤ s₂.len, ∀ j : Fin s₁.len, s₂.hist ⟨j.val, j.isLt.trans_le h⟩ =
+      s₁.hist j
+  lt s₂ s₁ := ∃ h : s₁.len < s₂.len, ∀ j : Fin s₁.len, s₂.hist ⟨j.val, j.isLt.trans h⟩ = s₁.hist j
   le_refl _ := ⟨le_rfl, fun _ ↦ rfl⟩
   le_trans _ _ _ h₁ h₂ := by
     rcases h₁ with ⟨h₁₂, hp₁₂⟩; rcases h₂ with ⟨h₂₃, hp₂₃⟩
-    exact ⟨h₂₃.trans h₁₂, fun j ↦ (hp₁₂ ⟨j.1, j.2.trans_le h₂₃⟩).trans (hp₂₃ j)⟩
+    exact ⟨h₂₃.trans h₁₂, fun j ↦ (hp₁₂ ⟨j.val, j.isLt.trans_le h₂₃⟩).trans (hp₂₃ j)⟩
   lt_iff_le_not_ge s₂ s₁ := by
     refine ⟨fun ⟨hlt, hp⟩ ↦ ⟨⟨hlt.le, hp⟩, fun ⟨hge, _⟩ ↦ hlt.not_ge hge⟩,
       fun ⟨⟨hle, hp⟩, hnge⟩ ↦ ?_⟩
     rcases eq_or_lt_of_le hle with heq | hlt
-    · exact False.elim (hnge ⟨heq.ge, fun j ↦ (hp ⟨j.1, j.2.trans_eq heq.symm⟩).symm⟩)
+    · exact False.elim (hnge ⟨heq.ge, fun j ↦ (hp ⟨j.val, j.isLt.trans_eq heq.symm⟩).symm⟩)
     · exact ⟨hlt, hp⟩
   le_antisymm s₂ s₁ h₁ h₂ := by
     rcases h₁ with ⟨hle₁, hp₁⟩; rcases h₂ with ⟨hle₂, _⟩
@@ -1137,21 +1151,22 @@ private lemma wellFoundedLT_gameTreeNode {Ω : Type u} {𝕁 : Set (Order.Ideal 
     have hn : n < (c (n + 1)).len := hlen_gt n
     have hleg := (c (n + 1)).legal_and_mem.1 ⟨n, hn⟩
     have hJseq_n : Jseq n = (c (n + 1)).hist ⟨n, hn⟩ := rfl
-    have hpref : (fun j : Fin n ↦ Jseq j.1) =
-        (fun j : Fin n ↦ (c (n + 1)).hist ⟨j.1, j.2.trans hn⟩) :=
-      funext fun j ↦ (hJseq_agree (n + 1) j.1 (j.2.trans hn)).symm
+    have hpref : (fun j : Fin n ↦ Jseq j.val) =
+        (fun j : Fin n ↦ (c (n + 1)).hist ⟨j.val, j.isLt.trans hn⟩) :=
+      funext fun j ↦ (hJseq_agree (n + 1) j.val (j.isLt.trans hn)).symm
     rw [hJseq_n, hpref]; refine ⟨hleg.1, ?_⟩
     cases n with
     | zero => exact hleg.2
     | succ m =>
-      change (Jseq m).restrict (σ.move (m + 1) fun j ↦ (c (m + 1 + 1)).hist ⟨j.1, j.2.trans hn⟩) ≤
+      change (Jseq m).restrict (σ.move (m + 1) fun j ↦ (c (m + 1 +
+          1)).hist ⟨j.val, j.isLt.trans hn⟩) ≤
         (c (m + 1 + 1)).hist ⟨m + 1, hn⟩
       rw [(hJseq_agree (m + 1 + 1) m (Nat.lt_of_succ_lt hn)).symm]; exact hleg.2
-  have hα_in : α ∈ ⋂ m : ℕ, σ.move m (fun j : Fin m ↦ Jseq j.1) := Set.mem_iInter.mpr fun m ↦ by
+  have hα_in : α ∈ ⋂ m : ℕ, σ.move m (fun j : Fin m ↦ Jseq j.val) := Set.mem_iInter.mpr fun m ↦ by
     have hm_le : m ≤ (c (m + 1)).len := (hlen_gt m).le
-    have hpref : (fun j : Fin m ↦ Jseq j.1) =
-        (fun j : Fin m ↦ (c (m + 1)).hist ⟨j.1, j.2.trans_le hm_le⟩) :=
-      funext fun j ↦ (hJseq_agree (m + 1) j.1 (j.2.trans_le hm_le)).symm
+    have hpref : (fun j : Fin m ↦ Jseq j.val) =
+        (fun j : Fin m ↦ (c (m + 1)).hist ⟨j.val, j.isLt.trans_le hm_le⟩) :=
+      funext fun j ↦ (hJseq_agree (m + 1) j.val (j.isLt.trans_le hm_le)).symm
     rw [hpref]; exact (c (m + 1)).legal_and_mem.2 m hm_le
   rw [hwin.2 Jseq hresp] at hα_in; exact hα_in
 
@@ -1207,7 +1222,7 @@ private structure EisworthPlayState {P : Type w} [Preorder P] {Ω : Type u}
       (Order.Ideal.prevIdeal J_start hist n le_rfl).restrict (σ.move n hist) ≤
         t.hopelessIdeal cond ∧
       (∀ (m : ℕ) (hm : m ≤ n),
-        t.ForcesMem cond (σ.move m (fun j : Fin m ↦ hist ⟨j.1, j.2.trans_le hm⟩))) ∧
+        t.ForcesMem cond (σ.move m (fun j : Fin m ↦ hist ⟨j.val, j.isLt.trans_le hm⟩))) ∧
       t.ForcesExtOrderType cond (ρ n hist hleg) ordVal
 
 /-- **Eisworth's Game Theorem**: if `Ω : Type u` is an infinite preorder, `P : Type w` is a forcing
@@ -1228,7 +1243,7 @@ theorem IsNiceTo.isEverywhereWeaklyPrecipitous_idealFamily {Ω : Type u} [Preord
   have hwf : ∀ α : Ω, WellFoundedLT (GameTreeNode t.idealFamily J_start σ α) :=
     fun α ↦ wellFoundedLT_gameTreeNode hwin α
   let alivePred (n : ℕ) (hist : Fin n → Order.Ideal (Set Ω)) (α : Ω) : Prop :=
-    ∀ (m : ℕ) (hm : m ≤ n), α ∈ σ.move m (fun j : Fin m ↦ hist ⟨j.1, j.2.trans_le hm⟩)
+    ∀ (m : ℕ) (hm : m ≤ n), α ∈ σ.move m (fun j : Fin m ↦ hist ⟨j.val, j.isLt.trans_le hm⟩)
   let ρ (n : ℕ) (hist : Fin n → Order.Ideal (Set Ω))
       (hleg : Order.Ideal.IsLegalPartialPlay t.idealFamily J_start σ hist) (α : Ω) :
       Ordinal.{u} :=
@@ -1254,7 +1269,7 @@ theorem IsNiceTo.isEverywhereWeaklyPrecipitous_idealFamily {Ω : Type u} [Preord
     refine ⟨⟨hist₀, p₀, δ₀, ⟨hleg₀,
       restrict_hopelessIdeal_le_of_le_of_forcesMem (hp₀q₀.trans hq₀p) hp₀A₀, ?_, hp₀δ₀⟩⟩⟩
     intro m hm; obtain rfl : m = 0 := Nat.eq_zero_of_le_zero hm
-    have heq_h : (fun j : Fin 0 ↦ hist₀ ⟨j.1, j.2.trans_le hm⟩) = hist₀ :=
+    have heq_h : (fun j : Fin 0 ↦ hist₀ ⟨j.val, j.isLt.trans_le hm⟩) = hist₀ :=
       funext fun j ↦ Fin.elim0 j
     rwa [heq_h]
   have hstep : ∀ (n : ℕ) (st : EisworthPlayState t J_start σ ρ n),
@@ -1274,29 +1289,29 @@ theorem IsNiceTo.isEverywhereWeaklyPrecipitous_idealFamily {Ω : Type u} [Preord
     have hp'_cond : p' ≤ st.cond := hp'q.trans hq_cond
     have hp'A : t.ForcesMem p' (σ.move (n + 1) hist') := hqA.mono_cond hp'q
     have hall_mem : ∀ (m : ℕ) (hm : m ≤ n + 1),
-        t.ForcesMem p' (σ.move m (fun j : Fin m ↦ hist' ⟨j.1, j.2.trans_le hm⟩)) := by
+        t.ForcesMem p' (σ.move m (fun j : Fin m ↦ hist' ⟨j.val, j.isLt.trans_le hm⟩)) := by
       intro m hm
       rcases eq_or_lt_of_le hm with rfl | hlt
       · exact hp'A
       · have hm_le : m ≤ n := Nat.lt_succ_iff.mp hlt
-        have hpref : (fun j : Fin m ↦ hist' ⟨j.1, j.2.trans_le hm⟩) =
-            (fun j : Fin m ↦ st.hist ⟨j.1, j.2.trans_le hm_le⟩) :=
+        have hpref : (fun j : Fin m ↦ hist' ⟨j.val, j.isLt.trans_le hm⟩) =
+            (fun j : Fin m ↦ st.hist ⟨j.val, j.isLt.trans_le hm_le⟩) :=
           funext fun j ↦ Fin.snoc_castSucc (α := fun _ ↦ Order.Ideal (Set Ω)) J_n st.hist
-            ⟨j.1, j.2.trans_le hm_le⟩
+            ⟨j.val, j.isLt.trans_le hm_le⟩
         rw [hpref]; exact (hmem_n m hm_le).mono_cond hp'_cond
     have hp'_alive : t.ForcesMem p' {α : Ω | alivePred (n + 1) hist' α} :=
       (ForcesMem.iInter_of_finite fun m : Fin (n + 2) ↦
-        hall_mem m.1 (Nat.lt_succ_iff.mp m.2)).mono
+        hall_mem m.val (Nat.lt_succ_iff.mp m.isLt)).mono
         fun α hα m hm ↦ Set.mem_iInter.mp hα ⟨m, Nat.lt_succ_of_le hm⟩
     have hp'_lt : toRegularOpen p' ≤ t.ultLtVal (ρ (n + 1) hist' hleg') (ρ n st.hist hleg) := by
       refine hp'_alive.mono fun α hα ↦ ?_
       have halive' : alivePred (n + 1) hist' α := hα
       have halive_n : alivePred n st.hist α := fun m hm ↦ by
         have hm' := halive' m (hm.trans (Nat.le_succ n))
-        have hpref : (fun j : Fin m ↦ hist' ⟨j.1, j.2.trans_le (hm.trans (Nat.le_succ n))⟩) =
-            (fun j : Fin m ↦ st.hist ⟨j.1, j.2.trans_le hm⟩) :=
+        have hpref : (fun j : Fin m ↦ hist' ⟨j.val, j.isLt.trans_le (hm.trans (Nat.le_succ n))⟩) =
+            (fun j : Fin m ↦ st.hist ⟨j.val, j.isLt.trans_le hm⟩) :=
           funext fun j ↦ Fin.snoc_castSucc (α := fun _ ↦ Order.Ideal (Set Ω)) J_n st.hist
-            ⟨j.1, j.2.trans_le hm⟩
+            ⟨j.val, j.isLt.trans_le hm⟩
         rwa [hpref] at hm'
       change ρ (n + 1) hist' hleg' α < ρ n st.hist hleg α
       dsimp only [ρ]; split_ifs
@@ -1359,13 +1374,13 @@ theorem isNiceTo_principal_top {P : Type w} [Preorder P] {Ω : Type u} [Preorder
     [OrderTop Ω] (κ : Cardinal.{u}) : (principal P (⊤ : Ω)).IsNiceTo κ := by
   have hpre : (principal P (⊤ : Ω)).IsPreNice := fun p ↦ by
     rw [hopelessIdeal_principal]; exact Order.Ideal.isFineNormal_principal_compl_singleton_top
-  refine hpre.isNiceTo_of_dense_ordinal_assignment (fun _ f δ ↦ δ = f.1 ⊤)
-    (fun f p ↦ ⟨p, le_rfl, f.1 ⊤, rfl⟩) ?_
+  refine hpre.isNiceTo_of_dense_ordinal_assignment (fun _ f δ ↦ δ = f.val ⊤)
+    (fun f p ↦ ⟨p, le_rfl, f.val ⊤, rfl⟩) ?_
   classical
   rintro p q f g _ _ rfl rfl _ hlt; by_contra! hle
-  have hbot : (principal P (⊤ : Ω)).ultLtVal g.1 f.1 = ⊥ := by
+  have hbot : (principal P (⊤ : Ω)).ultLtVal g.val f.val = ⊥ := by
     rw [ultLtVal_def, principal, val_ofVal]
-    have hnot : (⊤ : Ω) ∉ {x : Ω | g.1 x < f.1 x} := hle.not_gt; simp [hnot]
+    have hnot : (⊤ : Ω) ∉ {x : Ω | g.val x < f.val x} := hle.not_gt; simp [hnot]
   exact toRegularOpen_ne_bot q (le_bot_iff.mp (hlt.trans_eq hbot))
 
 /-- Non-principal Boolean-split generic ultrafilter witness on `BinaryTreeCond` and `Bool`. -/

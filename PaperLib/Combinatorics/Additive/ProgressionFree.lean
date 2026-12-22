@@ -49,6 +49,12 @@ progressions:
 * `thm:add_behrend_three_w_free`: `Finset.exists_three_w_free_subset`
 * `thm:add_no_five_quad_prog`: `Finset.exists_no_five_quad_prog_subset`
 * `thm:add_f3_three_ap_failure`: `ZMod.not_exists_threeAP_lower_bound_fin_zmod_three`
+
+## References
+
+* Lianna Hambardzumyan, Toniann Pitassi, Suhail Sherif, Morgan Shirley, Adi Shraibman, *An
+  improved protocol for ExactlyN with more than 3 players*, arXiv:2309.06554 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -219,7 +225,7 @@ private theorem behrend_density_bound {m d n N cardS : ℕ} {M₀ L : ℝ} (hm :
     exact_mod_cast hR
   have hnum : (N : ℝ) * Real.exp (-M₀ * Real.sqrt L) ≤ (d : ℝ) ^ n := by
     have h2m_pow : (2 * (m : ℝ)) ^ n = Real.exp ((n : ℝ) * Real.log (2 * (m : ℝ))) := by
-      rw [Real.exp_nat_mul, Real.exp_log h2m_pos]
+      rw [Real.exp_natCast_mul, Real.exp_log h2m_pos]
     have hexp_ge : -M₀ * Real.sqrt L ≤ -(n : ℝ) * Real.log (2 * (m : ℝ)) := by
       have hlog_nonneg : 0 ≤ Real.log (2 * (m : ℝ)) := by
         have hm2 : (2 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
@@ -236,7 +242,7 @@ private theorem behrend_density_bound {m d n N cardS : ℕ} {M₀ L : ℝ} (hm :
       _ = Real.exp L * (Real.exp ((n : ℝ) * Real.log (2 * (m : ℝ))))⁻¹ := by
           rw [hexpL, neg_mul, Real.exp_neg]
       _ = (Real.exp (L / (n : ℝ))) ^ n / (2 * (m : ℝ)) ^ n := by
-          rw [← h2m_pow, ← div_eq_mul_inv, ← Real.exp_nat_mul, mul_div_cancel₀ _ hn_pos.ne']
+          rw [← h2m_pow, ← div_eq_mul_inv, ← Real.exp_natCast_mul, mul_div_cancel₀ _ hn_pos.ne']
       _ = (Real.exp (L / (n : ℝ)) / (2 * (m : ℝ))) ^ n := (div_pow _ _ n).symm
       _ = (Real.exp (L / (n : ℝ)) / (m : ℝ) / 2) ^ n := by rw [div_div, mul_comm (m : ℝ) 2]
       _ ≤ (d : ℝ) ^ n := by gcongr
@@ -261,7 +267,7 @@ private theorem behrend_density_bound {m d n N cardS : ℕ} {M₀ L : ℝ} (hm :
     have hd_sq : (d : ℝ) ^ 2 ≤ Real.exp (4 * Real.sqrt L) := by
       calc
         (d : ℝ) ^ 2 ≤ (Real.exp (L / (n : ℝ))) ^ 2 := by gcongr
-        _ = Real.exp (2 * (L / (n : ℝ))) := by rw [← Real.exp_nat_mul]; norm_num
+        _ = Real.exp (2 * (L / (n : ℝ))) := by rw [← Real.exp_natCast_mul]; norm_num
         _ ≤ Real.exp (4 * Real.sqrt L) := Real.exp_le_exp.mpr h2Ln
     calc
       (n : ℝ) * (d : ℝ) ^ 2 ≤ Real.exp (Real.sqrt L) * Real.exp (4 * Real.sqrt L) :=
@@ -370,7 +376,7 @@ theorem exists_behrend_sphere_subset (m : ℕ) (hm : 2 ≤ m) :
           ((m : ℝ) * (d : ℝ)) ^ n ≤ ((m : ℝ) * x) ^ n := by gcongr
           _ = (Real.exp (L / (n : ℝ))) ^ n := by
             dsimp only [x]; rw [mul_div_cancel₀ _ hm_pos.ne']
-          _ = Real.exp ((n : ℝ) * (L / (n : ℝ))) := (Real.exp_nat_mul _ n).symm
+          _ = Real.exp ((n : ℝ) * (L / (n : ℝ))) := (Real.exp_natCast_mul n _).symm
           _ = Real.exp L := by rw [mul_div_cancel₀ _ hn_pos.ne']
           _ = (N : ℝ) := hexpL
       exact_mod_cast hpowR

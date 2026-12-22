@@ -23,6 +23,7 @@ import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Completion
 import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Frobenius
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.FaithfullyFlat
 
 /-!
 # Mod-`p` Elliptic Torsion Frobenius Relations and Brauer–Nesbitt Isomorphism
@@ -71,7 +72,7 @@ noncomputable scoped instance instModuleZModTorsionPoints
     Module (ZMod p) (W.torsionPoints K p) :=
   AddCommGroup.zmodModule fun P ↦ Subtype.ext (by
     rw [AddSubgroup.coe_nsmul, ← natCast_zsmul]
-    exact AddSubgroup.torsionBy.nsmul_iff.mp P.2)
+    exact AddSubgroup.torsionBy.nsmul_iff.mp P.property)
 
 private lemma zmod_smul_eq_val_nsmul {n : ℕ} [NeZero n] {M : Type*} [AddCommGroup M]
     [Module (ZMod n) M] (c : ZMod n) (x : M) : c • x = c.val • x := by
@@ -165,10 +166,10 @@ private lemma proj1_smul_zmod
         TauCeti.TateModuleLevel p (W.baseChange (AlgebraicClosure K)).toAffine.Point 1) :
         (W.baseChange (AlgebraicClosure K)).toAffine.Point) =
       (((PadicInt.toZMod c : ZMod p) •
-        (⟨(TauCeti.TateModule.proj 1 x).1, by
-          have hx' : p • (TauCeti.TateModule.proj 1 x).1 = 0 := by
+        (⟨(TauCeti.TateModule.proj 1 x).val, by
+          have hx' : p • (TauCeti.TateModule.proj 1 x).val = 0 := by
             simpa only [pow_one] using AddSubgroup.torsionBy.nsmul_iff.mp
-              (TauCeti.TateModule.proj 1 x).2
+              (TauCeti.TateModule.proj 1 x).property
           exact AddSubgroup.torsionBy.nsmul_iff.mpr hx'⟩ :
           W.torsionPoints K p) : W.torsionPoints K p) :
         (W.baseChange (AlgebraicClosure K)).toAffine.Point) := by
@@ -197,19 +198,19 @@ theorem modPGaloisRep_end_det_eq_cyclotomic
       (TauCeti.TateModule p (W.baseChange Kbar).toAffine.Point) :=
     (Pi.basisFun ℤ_[p] (Fin 2)).map eT.symm
   let proj1 : TauCeti.TateModule p (W.baseChange Kbar).toAffine.Point →+ W.torsionPoints K p :=
-    { toFun := fun x ↦ ⟨(TauCeti.TateModule.proj 1 x).1, by
-        have hx' : p • (TauCeti.TateModule.proj 1 x).1 = 0 := by
+    { toFun := fun x ↦ ⟨(TauCeti.TateModule.proj 1 x).val, by
+        have hx' : p • (TauCeti.TateModule.proj 1 x).val = 0 := by
           simpa only [pow_one] using AddSubgroup.torsionBy.nsmul_iff.mp
-            (TauCeti.TateModule.proj 1 x).2
+            (TauCeti.TateModule.proj 1 x).property
         exact AddSubgroup.torsionBy.nsmul_iff.mpr hx'⟩
       map_zero' := Subtype.ext (by simp)
       map_add' := fun x y ↦ Subtype.ext (by simp) }
   have hproj_surj : Function.Surjective proj1 := by
     intro P
-    have hP2 : (p ^ 1) • P.1 = 0 := by
-      simpa only [pow_one] using AddSubgroup.torsionBy.nsmul_iff.mp P.2
+    have hP2 : (p ^ 1) • P.val = 0 := by
+      simpa only [pow_one] using AddSubgroup.torsionBy.nsmul_iff.mp P.property
     obtain ⟨x, hx⟩ := tateModule_proj_one_surjective W
-      ⟨P.1, AddSubgroup.torsionBy.nsmul_iff.mpr hP2⟩
+      ⟨P.val, AddSubgroup.torsionBy.nsmul_iff.mpr hP2⟩
     exact ⟨x, Subtype.ext (congrArg
       (fun a : TauCeti.TateModuleLevel p (W.baseChange Kbar).toAffine.Point 1 ↦
         (a : (W.baseChange Kbar).toAffine.Point)) hx)⟩
@@ -280,8 +281,7 @@ theorem modPGaloisRep_end_det_eq_cyclotomic
     LinearMap.det_toMatrix bT (W.tateModuleGaloisRepresentation p σGal)
   rw [hdetT]
   have hcyc := TauCeti.det_tateModuleGaloisRepresentation (W := W) (K := Kbar) hp_ne σGal
-  rw [hdec] at hcyc
-  simpa using congrArg PadicInt.toZMod hcyc
+  exact congrArg PadicInt.toZMod hcyc
 
 /-- At an unramified prime `v ∤ p` of `𝓞 K` and an arithmetic Frobenius `σ|_L` at a prime `Q | v`
 of a normal extension `L / K` inside `AlgebraicClosure K` containing all `p`-th roots of unity,
@@ -447,61 +447,6 @@ private lemma frobeniusTrace_baseChange_of_ringEquiv
     exact Nat.card_congr e0.symm
   rw [E.frobeniusTrace_def, (E.baseChange F₂).frobeniusTrace_def, hcardF, hcardPt]
 
-private lemma isLocalHom_adicCompletionIntegers_of_atPrime
-    {K : Type u} [Field K] [NumberField K]
-    (v : IsDedekindDomain.HeightOneSpectrum (𝓞 K)) :
-    let R := Localization.AtPrime v.asIdeal
-    let Rv := v.adicCompletionIntegers K
-    let fR : R →+* Rv := IsLocalization.lift (M := v.asIdeal.primeCompl)
-      (g := algebraMap (𝓞 K) Rv) fun ⟨x, hx⟩ ↦
-        (IsDedekindDomain.HeightOneSpectrum.isUnit_algebraMap_adicCompletionIntegers_iff v x).mpr hx
-    IsLocalHom fR := by
-  intro R Rv fR
-  refine ⟨fun x hx ↦ ?_⟩
-  obtain ⟨⟨a, s⟩, hax⟩ := IsLocalization.mk'_surjective v.asIdeal.primeCompl x
-  have hx_eq : x = IsLocalization.mk' R a s := hax.symm
-  rw [hx_eq] at hx ⊢
-  have hmk := IsLocalization.mk'_spec' R a s
-  have hmap := congrArg fR hmk
-  rw [map_mul] at hmap
-  have hfa : fR (algebraMap (𝓞 K) R a) = algebraMap (𝓞 K) Rv a := IsLocalization.lift_eq _ _
-  have hfs : fR (algebraMap (𝓞 K) R s) = algebraMap (𝓞 K) Rv s := IsLocalization.lift_eq _ _
-  rw [hfa, hfs] at hmap
-  have ha_unit : IsUnit (algebraMap (𝓞 K) Rv a) := by
-    rw [← hmap]
-    exact IsUnit.mul
-      ((IsDedekindDomain.HeightOneSpectrum.isUnit_algebraMap_adicCompletionIntegers_iff
-        v s.1).mpr s.2) hx
-  have ha_mem : a ∉ v.asIdeal :=
-    (IsDedekindDomain.HeightOneSpectrum.isUnit_algebraMap_adicCompletionIntegers_iff v a).mp
-      ha_unit
-  obtain ⟨us, hus⟩ := IsLocalization.map_units R s
-  obtain ⟨ua, hua⟩ := IsLocalization.map_units R
-    (⟨a, ha_mem⟩ : v.asIdeal.primeCompl)
-  have hunit : IsLocalization.mk' R a s = ↑(us⁻¹ * ua) := by
-    calc IsLocalization.mk' R a s
-        = ↑us⁻¹ * (↑us * IsLocalization.mk' R a s) := by simp [← mul_assoc]
-      _ = ↑us⁻¹ * ↑ua := by rw [hus, hmk, ← hua]
-      _ = ↑(us⁻¹ * ua) := by push_cast; rfl
-  rw [hunit]
-  exact Units.isUnit _
-
-private lemma isArithFrobAt_mem_stabilizer
-    {K L : Type u} [Field K] [Field L] [Algebra K L]
-    {σ : Gal(L/K)} {Q : Ideal (𝓞 L)} [Q.IsPrime] (hfrob : IsArithFrobAt (𝓞 K) σ Q) :
-    σ ∈ MulAction.stabilizer Gal(L/K) Q := by
-  let φ : 𝓞 L →ₐ[𝓞 K] 𝓞 L := MulSemiringAction.toAlgHom (𝓞 K) (𝓞 L) σ
-  have hcomap : Ideal.comap φ Q = Q := AlgHom.IsArithFrobAt.comap_eq hfrob
-  rw [MulAction.mem_stabilizer_iff, Ideal.pointwise_smul_eq_comap]
-  ext x
-  rw [Ideal.mem_comap]
-  have hx := SetLike.ext_iff.mp hcomap ((MulSemiringAction.toRingAut Gal(L/K) (𝓞 L) σ).symm x)
-  rw [Ideal.mem_comap] at hx
-  have hcancel : φ ((MulSemiringAction.toRingAut Gal(L/K) (𝓞 L) σ).symm x) = x :=
-    (MulSemiringAction.toRingAut Gal(L/K) (𝓞 L) σ).apply_symm_apply x
-  rw [hcancel] at hx
-  exact hx.symm
-
 private lemma residue_frob_of_isArithFrobAt
     {K L : Type u} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
     (v : IsDedekindDomain.HeightOneSpectrum (𝓞 K))
@@ -566,7 +511,7 @@ private theorem modPGaloisRepEnd_frobenius_poly_of_hasGoodReduction
     (W : WeierstrassCurve K) {p : ℕ} [Fact p.Prime]
     {L : IntermediateField K (AlgebraicClosure K)} [Normal K L] [FiniteDimensional K L]
     (hL_pts : ∀ P : W.torsionPoints K p,
-      ∃ Q : (W.baseChange L).toAffine.Point, WeierstrassCurve.Affine.Point.map L.val Q = P.1)
+      ∃ Q : (W.baseChange L).toAffine.Point, WeierstrassCurve.Affine.Point.map L.val Q = P.val)
     {v : IsDedekindDomain.HeightOneSpectrum (𝓞 K)} (hvp : (p : 𝓞 K) ∉ v.asIdeal)
     (hgood : W.HasGoodReduction (Localization.AtPrime v.asIdeal))
     {Q : Ideal (𝓞 L)} [Q.IsPrime] [Q.LiesOver v.asIdeal]
@@ -610,15 +555,12 @@ private theorem modPGaloisRepEnd_frobenius_poly_of_hasGoodReduction
     rw [Nat.card_congr v.residueFieldEquivAdicCompletion.symm.toEquiv, Ideal.absNorm_eq_natCard]
   let σGal : Gal(Kbar/K) := σ
   let σL : Gal(L/K) := AlgEquiv.restrictNormalHom L σGal
-  have hstab : σL ∈ MulAction.stabilizer Gal(L/K) w.asIdeal := isArithFrobAt_mem_stabilizer hfrob
+  have hstab : σL ∈ MulAction.stabilizer Gal(L/K) w.asIdeal := hfrob.mem_stabilizer
   let τ : Gal(Lw/Kv) := (v.decompositionHom w) ⟨σL, hstab⟩
   have hτ_frob := residue_frob_of_isArithFrobAt (instVal := hval) v w hstab hfrob τ
     (v.residueFieldEquivAdicCompletion_stabilizerHom w ⟨σL, hstab⟩)
   let Rv := v.adicCompletionIntegers K
-  let fR : R →+* Rv := IsLocalization.lift (M := v.asIdeal.primeCompl)
-    (g := algebraMap (𝓞 K) Rv) fun ⟨x, hx⟩ ↦
-      (IsDedekindDomain.HeightOneSpectrum.isUnit_algebraMap_adicCompletionIntegers_iff v x).mpr hx
-  have : IsLocalHom fR := isLocalHom_adicCompletionIntegers_of_atPrime v
+  let fR : R →+* Rv := algebraMap R Rv
   let eRv : Rv ≃+* Rv_int := RingEquiv.subringCongr (v.integer_eq_adicCompletionIntegers).symm
   let fR' : R →+* Rv_int := eRv.toRingHom.comp fR
   have : IsLocalHom eRv.toRingHom := ⟨fun _ hx ↦ by simpa using hx.map eRv.symm.toRingHom⟩
@@ -628,10 +570,10 @@ private theorem modPGaloisRepEnd_frobenius_poly_of_hasGoodReduction
       (algebraMap K Kv).comp (algebraMap R K) := by
     refine IsLocalization.ringHom_ext v.asIdeal.primeCompl (RingHom.ext fun x ↦ ?_)
     simp only [RingHom.comp_apply, RingHom.algebraMap_toAlgebra, fR', RingEquiv.toRingHom_eq_coe]
-    change (algebraMap Rv_int Kv) (eRv (fR (algebraMap (𝓞 K) R x))) =
+    change (algebraMap Rv_int Kv) (eRv (algebraMap R Rv (algebraMap (𝓞 K) R x))) =
       (algebraMap K Kv) ((IsLocalization.lift (M := v.asIdeal.primeCompl)
         (g := algebraMap (𝓞 K) K) _) (algebraMap (𝓞 K) R x))
-    rw [IsLocalization.lift_eq, IsLocalization.lift_eq]
+    rw [← IsScalarTower.algebraMap_apply (𝓞 K) R Rv x, IsLocalization.lift_eq]
     change (algebraMap Rv Kv) (algebraMap (𝓞 K) Rv x) =
       (algebraMap K Kv) (algebraMap (𝓞 K) K x)
     rw [← v.algebraMap_adicCompletion_eq_algebraMap_adicCompletionIntegers]
@@ -690,7 +632,7 @@ private theorem modPGaloisRepEnd_frobenius_poly_of_hasGoodReduction
     have hp_QL : (p : ℕ) • Q_L = 0 := by
       apply WeierstrassCurve.Affine.Point.map_injective L.val
       rw [map_nsmul, map_zero, hQ_L, ← natCast_zsmul]
-      exact AddSubgroup.torsionBy.nsmul_iff.mp P.2
+      exact AddSubgroup.torsionBy.nsmul_iff.mp P.property
     have hp_QLw : (p : ℕ) • Q_Lw = 0 := by
       dsimp [Q_Lw]
       rw [← map_nsmul, ← map_nsmul, hp_QL, map_zero, map_zero]
@@ -751,7 +693,7 @@ private theorem modPGaloisRepEnd_frobenius_poly_of_hasGoodReduction
           congr 1 <;> exact AlgEquiv.restrictNormal_commutes σGal L _
       rw [hcomm_L, hcomm_L, hQ_L]
       change WeierstrassCurve.Affine.Point.map σGal.toAlgHom
-          (WeierstrassCurve.Affine.Point.map σGal.toAlgHom P.1) =
+          (WeierstrassCurve.Affine.Point.map σGal.toAlgHom P.val) =
         (modPGaloisRepEnd K W p σ (modPGaloisRepEnd K W p σ P) :
           (W.baseChange Kbar).toAffine.Point)
       simp [modPGaloisRepEnd_apply, WeierstrassCurve.coe_modPGaloisRep_apply, σGal]
@@ -770,11 +712,11 @@ private theorem modPGaloisRepEnd_frobenius_poly_of_hasGoodReduction
     congr 1
     · conv_rhs => rw [← natCast_zsmul]
       exact (zmod_intCast_val_zsmul _ (AddSubgroup.torsionBy.nsmul_iff.mp
-        (modPGaloisRepEnd K W p σ P).2) _).symm
+        (modPGaloisRepEnd K W p σ P).property) _).symm
     · rw [← natCast_zsmul]
       conv_rhs => rw [← natCast_zsmul]
       simpa only [Int.cast_natCast] using
-        (zmod_intCast_val_zsmul P.1 (AddSubgroup.torsionBy.nsmul_iff.mp P.2)
+        (zmod_intCast_val_zsmul P.val (AddSubgroup.torsionBy.nsmul_iff.mp P.property)
           (Ideal.absNorm v.asIdeal : ℤ)).symm
   refine LinearMap.ext fun P ↦ ?_
   have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
@@ -822,7 +764,7 @@ theorem modPGaloisRepEnd_frobenius_poly
     (W : WeierstrassCurve K) [W.IsElliptic] {p : ℕ} [Fact p.Prime]
     {L : IntermediateField K (AlgebraicClosure K)} [Normal K L] [FiniteDimensional K L]
     (hL_pts : ∀ P : W.torsionPoints K p,
-      ∃ Q : (W.baseChange L).toAffine.Point, WeierstrassCurve.Affine.Point.map L.val Q = P.1)
+      ∃ Q : (W.baseChange L).toAffine.Point, WeierstrassCurve.Affine.Point.map L.val Q = P.val)
     {v : IsDedekindDomain.HeightOneSpectrum (𝓞 K)} (hvp : (p : 𝓞 K) ∉ v.asIdeal)
     (hgood : (W.minimal (Localization.AtPrime v.asIdeal)).HasGoodReduction
       (Localization.AtPrime v.asIdeal))
@@ -863,9 +805,10 @@ theorem modPGaloisRepEnd_frobenius_poly
     rw [modPGaloisRepEnd_apply, modPGaloisRepEnd_apply, AddEquiv.torsionByCongr_apply_coe,
       WeierstrassCurve.coe_modPGaloisRep_apply, WeierstrassCurve.coe_modPGaloisRep_apply,
       AddEquiv.torsionByCongr_apply_coe]
-    exact heW_gal P.1
+    exact heW_gal P.val
   have hL_pts_v : ∀ P : Wv.torsionPoints K p,
-      ∃ Q : (Wv.baseChange L).toAffine.Point, WeierstrassCurve.Affine.Point.map L.val Q = P.1 := by
+      ∃ Q : (Wv.baseChange L).toAffine.Point, WeierstrassCurve.Affine.Point.map L.val Q =
+          P.val := by
     intro P
     obtain ⟨Q₀, hQ₀⟩ := hL_pts (eW_tor.symm P)
     have hbase_L : (C • W).baseChange L = Wv.baseChange L :=
@@ -914,7 +857,7 @@ theorem trace_modPGaloisRepEnd_eq_frobeniusTrace
     (W : WeierstrassCurve K) [W.IsElliptic] {p : ℕ} [Fact p.Prime]
     {L : IntermediateField K (AlgebraicClosure K)} [Normal K L] [FiniteDimensional K L]
     (hL_pts : ∀ P : W.torsionPoints K p,
-      ∃ Q : (W.baseChange L).toAffine.Point, WeierstrassCurve.Affine.Point.map L.val Q = P.1)
+      ∃ Q : (W.baseChange L).toAffine.Point, WeierstrassCurve.Affine.Point.map L.val Q = P.val)
     (hμ : ∀ ζ : AlgebraicClosure K, ζ ^ p = 1 → ζ ∈ L)
     {v : IsDedekindDomain.HeightOneSpectrum (𝓞 K)} (hvp : (p : 𝓞 K) ∉ v.asIdeal)
     (hgood : (W.minimal (Localization.AtPrime v.asIdeal)).HasGoodReduction
@@ -1003,8 +946,8 @@ theorem areModPTorsionIso_of_isModPIrreducible_of_frobeniusTrace_modEq
     (Polynomial.degree_cyclotomic_pos p Kbar hp.pos).ne'
   have hζ : IsPrimitiveRoot ζ p := (Polynomial.isRoot_cyclotomic_iff).mp hζ_root
   let S_gen : Finset Kbar := {ζ} ∪
-    ((Finset.univ : Finset (W.torsionPoints K p)).biUnion fun P ↦ pointCoords P.1) ∪
-    ((Finset.univ : Finset (W'.torsionPoints K p)).biUnion fun P ↦ pointCoords P.1)
+    ((Finset.univ : Finset (W.torsionPoints K p)).biUnion fun P ↦ pointCoords P.val) ∪
+    ((Finset.univ : Finset (W'.torsionPoints K p)).biUnion fun P ↦ pointCoords P.val)
   have hS_alg : ∀ x ∈ (S_gen : Set Kbar), IsIntegral K x :=
     fun x _ ↦ (Algebra.IsAlgebraic.isAlgebraic x).isIntegral
   let E₀ : IntermediateField K Kbar := IntermediateField.adjoin K (S_gen : Set Kbar)
@@ -1025,15 +968,15 @@ theorem areModPTorsionIso_of_isModPIrreducible_of_frobeniusTrace_modEq
     obtain ⟨i, _, rfl⟩ := hζ.eq_pow_of_pow_eq_one hξ
     exact pow_mem hζ_mem i
   have hL_W : ∀ P : W.torsionPoints K p,
-      ∃ Q : (W.baseChange L).toAffine.Point, WeierstrassCurve.Affine.Point.map L.val Q = P.1 :=
-    fun P ↦ exists_point_baseChange_of_coords_mem W P.1 fun x hx ↦
+      ∃ Q : (W.baseChange L).toAffine.Point, WeierstrassCurve.Affine.Point.map L.val Q = P.val :=
+    fun P ↦ exists_point_baseChange_of_coords_mem W P.val fun x hx ↦
       hE₀L (IntermediateField.subset_adjoin K (S_gen : Set Kbar) (by
         simp only [S_gen, Finset.mem_coe, Finset.mem_union, Finset.mem_biUnion,
           Finset.mem_univ, true_and]
         exact Or.inl (Or.inr ⟨P, hx⟩)))
   have hL_W' : ∀ P : W'.torsionPoints K p,
-      ∃ Q : (W'.baseChange L).toAffine.Point, WeierstrassCurve.Affine.Point.map L.val Q = P.1 :=
-    fun P ↦ exists_point_baseChange_of_coords_mem W' P.1 fun x hx ↦
+      ∃ Q : (W'.baseChange L).toAffine.Point, WeierstrassCurve.Affine.Point.map L.val Q = P.val :=
+    fun P ↦ exists_point_baseChange_of_coords_mem W' P.val fun x hx ↦
       hE₀L (IntermediateField.subset_adjoin K (S_gen : Set Kbar) (by
         simp only [S_gen, Finset.mem_coe, Finset.mem_union, Finset.mem_biUnion,
           Finset.mem_univ, true_and]
@@ -1056,8 +999,8 @@ theorem areModPTorsionIso_of_isModPIrreducible_of_frobeniusTrace_modEq
     have hvp : (p : 𝓞 K) ∉ v.asIdeal := fun h ↦ hv_not (Finset.mem_union_right _
       ((Set.Finite.mem_toFinset _).mpr (Ideal.dvd_span_singleton.mpr h)))
     obtain ⟨Q, hQ⟩ := NumberField.Chebotarev.exists_isArithFrobAt_of_mem_frobeniusPrimeSet_mk hv_mem
-    have : Q.1.IsPrime := Q.2.1
-    have : Q.1.LiesOver v.asIdeal := Q.2.2
+    have : Q.val.IsPrime := Q.property.1
+    have : Q.val.LiesOver v.asIdeal := Q.property.2
     obtain ⟨hgoodW, hgoodW', htrace_eq⟩ := hmatch v hvS hvp
     have htrW := trace_modPGaloisRepEnd_eq_frobeniusTrace W hL_W hμ hvp hgoodW σ hQ
     have htrW' := trace_modPGaloisRepEnd_eq_frobeniusTrace W' hL_W' hμ hvp hgoodW' σ hQ

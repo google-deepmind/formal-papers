@@ -52,6 +52,12 @@ function codes over a field `F`:
   `Polynomial.zero_mem_polyModDegLe`, `Polynomial.polyModDegLe_eq_singleton_zero_of_lt_zero`,
   `Polynomial.polyModDegLe_eq_univ_of_natDegree_le`, `Polynomial.natCard_polyQuot`,
   `Polynomial.ncard_polyModDegLe`.
+
+## References
+
+* Matteo Abbondati, Eleonora Guerrini, Romain Lebreton, *Simultaneous Rational Function Codes:
+  Improved Analysis Beyond Half the Minimum Distance with Multiplicities and Poles*,
+  arXiv:2508.05284 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -539,17 +545,17 @@ theorem ncard_polyModDegLe [Fintype F] {m : F[X]} (hm : m ≠ 0) (C : ℤ) :
   · set k : ℕ := (C + 1).toNat
     have hk_eq : k = C.toNat + 1 := by omega
     have hk_le : k ≤ m.natDegree := by omega
-    let φ : degreeLT F k → F[X] ⧸ Ideal.span {m} := fun p ↦ Ideal.Quotient.mk (Ideal.span {m}) p.1
+    let φ : degreeLT F k → F[X] ⧸ Ideal.span {m} := fun p ↦ Ideal.Quotient.mk (Ideal.span {m}) p.val
     have hφ_inj : Function.Injective φ := by
       intro p q hpq
       apply Subtype.ext
       rw [← sub_eq_zero]
       by_contra hne
-      have hdvd : m ∣ p.1 - q.1 :=
+      have hdvd : m ∣ p.val - q.val :=
         Ideal.mem_span_singleton.mp (Ideal.Quotient.eq.mp hpq)
-      have hdeg_le : m.degree ≤ (p.1 - q.1).degree := degree_le_of_dvd hdvd hne
-      have hsub_mem : p.1 - q.1 ∈ degreeLT F k := Submodule.sub_mem _ p.2 q.2
-      have hdeg_lt : (p.1 - q.1).degree < (k : WithBot ℕ) := mem_degreeLT.mp hsub_mem
+      have hdeg_le : m.degree ≤ (p.val - q.val).degree := degree_le_of_dvd hdvd hne
+      have hsub_mem : p.val - q.val ∈ degreeLT F k := Submodule.sub_mem _ p.property q.property
+      have hdeg_lt : (p.val - q.val).degree < (k : WithBot ℕ) := mem_degreeLT.mp hsub_mem
       have hdeg_m : (k : WithBot ℕ) ≤ m.degree := by
         rw [degree_eq_natDegree hm]
         exact_mod_cast hk_le
@@ -559,14 +565,14 @@ theorem ncard_polyModDegLe [Fintype F] {m : F[X]} (hm : m ≠ 0) (C : ℤ) :
       rw [Set.mem_range, mem_polyModDegLe_iff, ite_eq_right (by omega : ¬ C < 0)]
       constructor
       · rintro ⟨p, rfl⟩
-        have hp_lt : p.1.degree < m.degree := by
-          refine (mem_degreeLT.mp p.2).trans_le ?_
+        have hp_lt : p.val.degree < m.degree := by
+          refine (mem_degreeLT.mp p.property).trans_le ?_
           rw [degree_eq_natDegree hm]
           exact_mod_cast hk_le
         rw [quotRem_mk, (mod_eq_self_iff hm).mpr hp_lt]
-        have hp_lt' : p.1.degree < ((C.toNat + 1 : ℕ) : WithBot ℕ) :=
-          hk_eq ▸ mem_degreeLT.mp p.2
-        rcases eq_or_ne p.1 0 with hp0 | hp0
+        have hp_lt' : p.val.degree < ((C.toNat + 1 : ℕ) : WithBot ℕ) :=
+          hk_eq ▸ mem_degreeLT.mp p.property
+        rcases eq_or_ne p.val 0 with hp0 | hp0
         · simp [hp0]
         · rw [degree_eq_natDegree hp0] at hp_lt' ⊢
           exact_mod_cast Nat.lt_succ_iff.mp (by exact_mod_cast hp_lt')

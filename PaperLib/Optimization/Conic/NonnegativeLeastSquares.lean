@@ -383,21 +383,21 @@ lemma reducedMatrix_def (A : Matrix m n ℝ) (S : Finset n) :
     reducedMatrix A S = A.submatrix id Subtype.val := rfl
 
 @[simp, grind =] lemma reducedMatrix_apply (A : Matrix m n ℝ) (S : Finset n) (i : m) (j : S) :
-    reducedMatrix A S i j = A i j.1 := rfl
+    reducedMatrix A S i j = A i j.val := rfl
 
 /-- Restricts `x : EuclideanSpace ℝ n` to the coordinate subset `S : Finset n`. -/
 def restrict (S : Finset n) (x : EuclideanSpace ℝ n) : EuclideanSpace ℝ S :=
-  WithLp.toLp 2 fun j : S ↦ x.ofLp j.1
+  WithLp.toLp 2 fun j : S ↦ x.ofLp j.val
 
 lemma restrict_def (S : Finset n) (x : EuclideanSpace ℝ n) :
-    restrict S x = WithLp.toLp 2 (fun j : S ↦ x.ofLp j.1) := rfl
+    restrict S x = WithLp.toLp 2 (fun j : S ↦ x.ofLp j.val) := rfl
 
 @[simp, grind =] lemma restrict_apply (S : Finset n) (x : EuclideanSpace ℝ n) (j : S) :
-    (restrict S x).ofLp j = x.ofLp j.1 := rfl
+    (restrict S x).ofLp j = x.ofLp j.val := rfl
 
 lemma restrict_mem_nonnegOrthant (S : Finset n) {x : EuclideanSpace ℝ n}
     (hx : x ∈ ProperCone.nonnegOrthant n) : restrict S x ∈ ProperCone.nonnegOrthant S :=
-  fun j ↦ hx j.1
+  fun j ↦ hx j.val
 
 /-- Extends `u : EuclideanSpace ℝ S` to `EuclideanSpace ℝ n` by zero-padding outside `S`. -/
 def zeroPad [DecidableEq n] (S : Finset n) (u : EuclideanSpace ℝ S) : EuclideanSpace ℝ n :=
@@ -424,7 +424,7 @@ lemma zeroPad_sub [DecidableEq n] (S : Finset n) (u v : EuclideanSpace ℝ S) :
 
 lemma zeroPad_mem_nonnegOrthant_iff [DecidableEq n] (S : Finset n) (u : EuclideanSpace ℝ S) :
     zeroPad S u ∈ ProperCone.nonnegOrthant n ↔ u ∈ ProperCone.nonnegOrthant S :=
-  ⟨fun h j ↦ by simpa [j.2] using h j.1, fun h j ↦ by
+  ⟨fun h j ↦ by simpa [j.property] using h j.val, fun h j ↦ by
     by_cases hj : j ∈ S <;> [simpa [hj] using h ⟨j, hj⟩; simp [hj]]⟩
 
 /-- If `x` vanishes outside `S`, then `zeroPad S (restrict S x) = x`. -/
@@ -439,7 +439,7 @@ theorem norm_zeroPad [Fintype n] [DecidableEq n] (S : Finset n) (u : EuclideanSp
   simp only [EuclideanSpace.norm_sq_eq, Real.norm_eq_abs, sq_abs]
   rw [← Finset.sum_subset (Finset.subset_univ S),
     ← Finset.sum_coe_sort S fun j ↦ ((zeroPad S u).ofLp j) ^ 2]
-  · exact Finset.sum_congr rfl fun j _ ↦ by rw [zeroPad_apply_of_mem S u j.2]
+  · exact Finset.sum_congr rfl fun j _ ↦ by rw [zeroPad_apply_of_mem S u j.property]
   · intro j _ hj; change ((zeroPad S u).ofLp j) ^ 2 = 0
     rw [zeroPad_apply_of_notMem S u hj, zero_pow two_ne_zero]
 
@@ -453,7 +453,7 @@ theorem reducedMatrix_mul_eq_mul_zeroPad [Fintype n] [DecidableEq n] (A : Matrix
   rw [← Finset.sum_subset (Finset.subset_univ S),
     ← Finset.sum_coe_sort S fun j ↦ A i j * (zeroPad S u).ofLp j]
   · exact Finset.sum_congr rfl fun j _ ↦ by
-      rw [reducedMatrix_apply, zeroPad_apply_of_mem S u j.2]
+      rw [reducedMatrix_apply, zeroPad_apply_of_mem S u j.property]
   · intro j _ hj; rw [zeroPad_apply_of_notMem S u hj, mul_zero]
 
 /-- Evaluating `primalObj` on `reducedMatrix A S` at `u` equals `primalObj A b (zeroPad S u)`. -/
@@ -694,10 +694,10 @@ private lemma exists_injective_support_mulVec_eq {m n : Type*} [Fintype n] [Deci
         dsimp only [w]; split_ifs with hgt
         · exact hgt
         · simpa using neg_pos.mpr (lt_of_le_of_ne (not_lt.mp hgt) hj₁)⟩⟩
-      obtain ⟨j₀, hj₀_P, hj₀_min⟩ := P.exists_min_image (fun j : S ↦ z j.1 / w j) hP_ne
-      let t := z j₀.1 / w j₀; have hwj₀ : 0 < w j₀ := (Finset.mem_filter.mp hj₀_P).2
+      obtain ⟨j₀, hj₀_P, hj₀_min⟩ := P.exists_min_image (fun j : S ↦ z j.val / w j) hP_ne
+      let t := z j₀.val / w j₀; have hwj₀ : 0 < w j₀ := (Finset.mem_filter.mp hj₀_P).2
       have ht_pos : 0 < t :=
-        div_pos (lt_of_le_of_ne (hz j₀.1) (Ne.symm (Finset.mem_filter.mp j₀.2).2)) hwj₀
+        div_pos (lt_of_le_of_ne (hz j₀.val) (Ne.symm (Finset.mem_filter.mp j₀.property).2)) hwj₀
       let z' := z - t • zeroPad S w
       have hz'_nn : z' ∈ ProperCone.nonnegOrthant n := fun j ↦ by
         simp only [z', WithLp.ofLp_sub, Pi.sub_apply, WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul]
@@ -719,9 +719,9 @@ private lemma exists_injective_support_mulVec_eq {m n : Type*} [Fintype n] [Deci
         exact (Finset.mem_filter.mp hj).2 (by
           change z.ofLp j - t * (zeroPad S w).ofLp j = 0
           rw [zeroPad_apply_of_notMem S w hnotS, mul_zero, sub_zero]; exact hzj0), fun heq ↦
-        (Finset.mem_filter.mp (heq.symm ▸ j₀.2 : j₀.1 ∈ supp z')).2 (by
-          change z.ofLp j₀.1 - t * (zeroPad S w).ofLp j₀.1 = 0
-          rw [zeroPad_apply_of_mem S w j₀.2]; dsimp only [t]
+        (Finset.mem_filter.mp (heq.symm ▸ j₀.property : j₀.val ∈ supp z')).2 (by
+          change z.ofLp j₀.val - t * (zeroPad S w).ofLp j₀.val = 0
+          rw [zeroPad_apply_of_mem S w j₀.property]; dsimp only [t]
           rw [div_mul_cancel₀ _ hwj₀.ne', sub_self])⟩
       obtain ⟨T, u, hT_inj, hu_nn, hT_eq⟩ :=
         ih (supp z').card (hcard ▸ Finset.card_lt_card hsupp_sub) z' hz'_nn rfl
@@ -771,30 +771,31 @@ def primalOptEquivOfSupportSubset [Fintype n] [DecidableEq n] {A : Matrix m n �
     (hS : ∀ x, IsPrimalOptimal A b x → ∀ j ∉ S, x j = 0) :
     {x : EuclideanSpace ℝ n // IsPrimalOptimal A b x} ≃
       {u : EuclideanSpace ℝ S // IsPrimalOptimal (reducedMatrix A S) b u} where
-  toFun x := ⟨restrict S x.1, restrict_mem_nonnegOrthant S x.2.1, fun v hv ↦ by
+  toFun x := ⟨restrict S x.val, restrict_mem_nonnegOrthant S x.property.1, fun v hv ↦ by
     rw [primalObj_reducedMatrix_eq_primalObj_zeroPad, primalObj_reducedMatrix_eq_primalObj_zeroPad,
-      zeroPad_restrict_of_eq_zero S (hS x.1 x.2)]
-    exact x.2.2 (zeroPad S v) ((zeroPad_mem_nonnegOrthant_iff S v).mpr hv)⟩
-  invFun u := ⟨zeroPad S u.1, (zeroPad_mem_nonnegOrthant_iff S u.1).mpr u.2.1, fun y hy ↦ by
+      zeroPad_restrict_of_eq_zero S (hS x.val x.property)]
+    exact x.property.2 (zeroPad S v) ((zeroPad_mem_nonnegOrthant_iff S v).mpr hv)⟩
+  invFun u := ⟨zeroPad S u.val,
+      (zeroPad_mem_nonnegOrthant_iff S u.val).mpr u.property.1, fun y hy ↦ by
     obtain ⟨x₀, hx₀⟩ := exists_isPrimalOptimal A b
-    have h1 := u.2.2 (restrict S x₀) (restrict_mem_nonnegOrthant S hx₀.1)
+    have h1 := u.property.2 (restrict S x₀) (restrict_mem_nonnegOrthant S hx₀.1)
     rw [primalObj_reducedMatrix_eq_primalObj_zeroPad, primalObj_reducedMatrix_eq_primalObj_zeroPad,
       zeroPad_restrict_of_eq_zero S (hS x₀ hx₀)] at h1
     exact h1.trans (hx₀.2 y hy)⟩
-  left_inv x := Subtype.ext (zeroPad_restrict_of_eq_zero S (hS x.1 x.2))
-  right_inv u := Subtype.ext (restrict_zeroPad S u.1)
+  left_inv x := Subtype.ext (zeroPad_restrict_of_eq_zero S (hS x.val x.property))
+  right_inv u := Subtype.ext (restrict_zeroPad S u.val)
 
 @[simp, grind =] lemma primalOptEquivOfSupportSubset_apply [Fintype n] [DecidableEq n]
     {A : Matrix m n ℝ} {b : EuclideanSpace ℝ m} {S : Finset n}
     (hS : ∀ x, IsPrimalOptimal A b x → ∀ j ∉ S, x j = 0)
     (x : {x : EuclideanSpace ℝ n // IsPrimalOptimal A b x}) :
-    (primalOptEquivOfSupportSubset hS x).1 = restrict S x.1 := rfl
+    (primalOptEquivOfSupportSubset hS x).val = restrict S x.val := rfl
 
 @[simp, grind =] lemma primalOptEquivOfSupportSubset_symm_apply [Fintype n] [DecidableEq n]
     {A : Matrix m n ℝ} {b : EuclideanSpace ℝ m} {S : Finset n}
     (hS : ∀ x, IsPrimalOptimal A b x → ∀ j ∉ S, x j = 0)
     (u : {u : EuclideanSpace ℝ S // IsPrimalOptimal (reducedMatrix A S) b u}) :
-    ((primalOptEquivOfSupportSubset hS).symm u).1 = zeroPad S u.1 := rfl
+    ((primalOptEquivOfSupportSubset hS).symm u).val = zeroPad S u.val := rfl
 
 /-- Uniqueness transfer across column reduction: if every optimal solution vanishes outside `S`
 and `(reducedMatrix A S, b)` has a unique optimal solution, then `(A, b)` does as well. -/
@@ -805,9 +806,9 @@ theorem existsUnique_isPrimalOptimal_of_support_subset [Fintype n] {A : Matrix m
     ∃! x : EuclideanSpace ℝ n, IsPrimalOptimal A b x := by
   classical
   let e := primalOptEquivOfSupportSubset hS; obtain ⟨u, hu, hu_uniq⟩ := huniq
-  refine ⟨(e.symm ⟨u, hu⟩).1, (e.symm ⟨u, hu⟩).2, fun y hy ↦ ?_⟩
+  refine ⟨(e.symm ⟨u, hu⟩).val, (e.symm ⟨u, hu⟩).property, fun y hy ↦ ?_⟩
   exact congrArg Subtype.val (e.injective
-    ((Subtype.ext (hu_uniq (e ⟨y, hy⟩).1 (e ⟨y, hy⟩).2)).trans
+    ((Subtype.ext (hu_uniq (e ⟨y, hy⟩).val (e ⟨y, hy⟩).property)).trans
       (e.apply_symm_apply ⟨u, hu⟩).symm))
 end AttainmentAndReduction
 

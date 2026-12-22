@@ -64,6 +64,22 @@ Düntsch and Orłowska):
   `PolyadicModal.isPossibilityDefinable_reflexiveClass`,
   `PolyadicModal.not_isSufficiencyDefinable_reflexiveClass`: frame-class definability,
   complement equivalence, closure properties, and strict separation witnesses.
+
+## References
+
+* Goldblatt, R. I. & Thomason, S. K. (1975), 'Axiomatic classes in propositional modal logic',
+  Algebra and Logic (LNM 450), pp. 163-173 — named in docstring without full bibliographic
+  reference or JSONL metadata.
+* Blackburn, P., de Rijke, M., & Venema, Y. (2001), Modal Logic, Cambridge University Press
+  (Sec. 3.6) — named in docstring without full bibliographic reference or JSONL metadata.
+* Gargov, G., Passy, S., & Tinchev, T. (1987), 'Modal environment for Boolean speculations',
+  Mathematical Logic and Its Applications, pp. 253-263 — named in docstring without full
+  bibliographic reference or JSONL metadata.
+* Düntsch, I. & Orłowska, E. (2001), 'Beyond modalities: sufficiency and mixed algebras',
+  Relational Methods for Computer Science Applications, pp. 263-286 — named in docstring without
+  full bibliographic reference or JSONL metadata.
+* Ivo Düntsch, Rafał Gruszczyński, Paula Menchón, *Betweenness algebras*, arXiv:2309.00159
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -308,23 +324,23 @@ lemma Frame.isGeneratedSubframe_def (F : Frame τ W) (S : Set W) :
 
 /-- Induced polyadic subframe on `S : Set W` restricting each relation of `F` to `S`. -/
 def Frame.induce (F : Frame τ W) (S : Set W) : Frame τ S :=
-  ⟨fun i xs w ↦ F.rel i (Subtype.val ∘ xs) w.1⟩
+  ⟨fun i xs w ↦ F.rel i (Subtype.val ∘ xs) w.val⟩
 
 lemma Frame.induce_def (F : Frame τ W) (S : Set W) :
-    F.induce S = ⟨fun i xs w ↦ F.rel i (Subtype.val ∘ xs) w.1⟩ := (rfl)
+    F.induce S = ⟨fun i xs w ↦ F.rel i (Subtype.val ∘ xs) w.val⟩ := (rfl)
 
 @[simp, grind =] theorem Frame.induce_rel (F : Frame τ W) (S : Set W) (i : I)
     (xs : Fin (τ i) → S) (w : S) :
-    (F.induce S).rel i xs w ↔ F.rel i (Subtype.val ∘ xs) w.1 := Iff.rfl
+    (F.induce S).rel i xs w ↔ F.rel i (Subtype.val ∘ xs) w.val := Iff.rfl
 
 /-- The canonical inclusion `Subtype.val : S → W` from `F.induce S` is a bounded morphism if and
 only if `S` is a generated subframe of `F`. -/
 theorem Frame.isBoundedMorphism_subtypeVal_iff {F : Frame τ W} {S : Set W} :
     (F.induce S).IsBoundedMorphism F Subtype.val ↔ F.IsGeneratedSubframe S := by
   refine ⟨fun hb i xs w hw hrel j ↦ ?_, fun hS ↦ ⟨fun _ _ _ h ↦ h, fun i ys w hrel ↦
-    ⟨fun j ↦ ⟨ys j, hS i ys w.1 w.2 hrel j⟩, fun _ ↦ rfl, hrel⟩⟩⟩
+    ⟨fun j ↦ ⟨ys j, hS i ys w.val w.property hrel j⟩, fun _ ↦ rfl, hrel⟩⟩⟩
   obtain ⟨xs', hxs', _⟩ := hb.back (w := ⟨w, hw⟩) hrel
-  exact hxs' j ▸ (xs' j).2
+  exact hxs' j ▸ (xs' j).property
 
 /-- Indexed disjoint union `Frame.sigma F` of `F : ∀ a : α, Frame τ (W a)` on `Σ a : α, W a`. -/
 def Frame.sigma {α : Type w₁} {W : α → Type w₂} (F : ∀ a : α, Frame τ (W a)) :

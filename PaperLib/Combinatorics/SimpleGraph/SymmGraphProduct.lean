@@ -51,6 +51,9 @@ axioms.
   Series B 48(1) (1990), 92–110, doi:10.1016/0095-8956(90)90132-J.
 * R. Hammack, W. Imrich, S. Klavžar, *Handbook of Product Graphs*, 2nd ed., CRC Press, 2011,
   ISBN 978-1-4398-1304-1.
+* Robert Ganian, Thekla Hamm, Viktoriia Korchemna, Karolina Okrasa, Kirill Simonov, *The
+  Fine-Grained Complexity of Graph Homomorphism Parameterized by Clique-Width*, arXiv:2210.06845
+  (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -308,11 +311,11 @@ theorem isSymmBipartite_ofSimpleGraph_iff {G : _root_.SimpleGraph V} :
 
 /-- Induced symmetric subgraph on a vertex subset `S : Set V`. -/
 def symmInduce (G : SymmGraph V) (S : Set V) : SymmGraph S :=
-  SymmGraph.mkOfAdj (fun u v ↦ G.Adj u.1 v.1) (fun _ _ h ↦ G.symm h)
+  SymmGraph.mkOfAdj (fun u v ↦ G.Adj u.val v.val) (fun _ _ h ↦ G.symm h)
 
 @[simp]
 theorem symmInduce_adj (G : SymmGraph V) (S : Set V) (u v : S) :
-    (symmInduce G S).Adj u v ↔ G.Adj u.1 v.1 :=
+    (symmInduce G S).Adj u v ↔ G.Adj u.val v.val :=
   Iff.rfl
 
 /-- A symmetric graph `G` is a **core** if every endomorphism `f : SymmHom G G` is induced by an
@@ -336,8 +339,8 @@ theorem isSymmCore_iff_forall_injective [Finite V] {G : SymmGraph V} :
     let eqV : V ≃ V := Equiv.ofBijective f hbij
     let adjPairs : Finset (V × V) := Finset.univ.filter fun p ↦ G.Adj p.1 p.2
     let pMap : adjPairs → adjPairs := fun p ↦
-      ⟨(f p.1.1, f p.1.2), Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, f.map_adj (Finset.mem_filter.mp p.2).2⟩⟩
+      ⟨(f p.val.1, f p.val.2), Finset.mem_filter.mpr
+        ⟨Finset.mem_univ _, f.map_adj (Finset.mem_filter.mp p.property).2⟩⟩
     have hpInj : Injective pMap := by
       rintro ⟨⟨u₁, v₁⟩, _⟩ ⟨⟨u₂, v₂⟩, _⟩ heq
       have hprod := Subtype.ext_iff.mp heq
@@ -385,7 +388,8 @@ theorem exists_symmCore_retract [Finite V] (G : SymmGraph V) :
   let k₀ := Nat.find hex
   obtain ⟨S, hcard, ⟨r⟩⟩ := Nat.find_spec hex
   have hmin : ∀ k < k₀, ¬ P k := fun k hk ↦ Nat.find_min hex hk
-  refine ⟨S, isSymmCore_iff_forall_injective.mpr fun f ↦ ?_, ⟨r⟩, fun ⟨v₀⟩ ↦ ⟨(r v₀).1, (r v₀).2⟩⟩
+  refine ⟨S, isSymmCore_iff_forall_injective.mpr fun f ↦ ?_, ⟨r⟩, fun ⟨v₀⟩ ↦ ⟨(r v₀).val,
+      (r v₀).property⟩⟩
   by_contra hnot_inj
   have hnot_surj : ¬ Surjective f := fun hsurj ↦
     hnot_inj (Fintype.bijective_iff_surjective_and_card f |>.mpr ⟨hsurj, rfl⟩).1
@@ -393,7 +397,7 @@ theorem exists_symmCore_retract [Finite V] (G : SymmGraph V) :
   let S' : Set V := Subtype.val '' Set.range f
   have hsub : S' ⊂ S := ⟨by rintro _ ⟨⟨s, hs⟩, _, rfl⟩; exact hs,
     fun h ↦ hy₀ (by
-      obtain ⟨s, hs, hval⟩ := h y₀.2
+      obtain ⟨s, hs, hval⟩ := h y₀.property
       obtain ⟨x, rfl⟩ := hs
       exact ⟨x, Subtype.ext hval⟩)⟩
   have hlt : Nat.card S' < k₀ := by
@@ -401,7 +405,7 @@ theorem exists_symmCore_retract [Finite V] (G : SymmGraph V) :
     rw [← hcard]
     exact Set.ncard_lt_ncard hsub (Set.toFinite S)
   let r' : SymmHom G (symmInduce G S') :=
-    { toFun := fun v ↦ ⟨(f (r v)).1, ⟨f (r v), mem_range_self _, rfl⟩⟩
+    { toFun := fun v ↦ ⟨(f (r v)).val, ⟨f (r v), mem_range_self _, rfl⟩⟩
       map_adj' := fun _ _ huv ↦ f.map_adj (r.map_adj huv) }
   exact hmin (Nat.card S') hlt ⟨S', rfl, ⟨r'⟩⟩
 
@@ -446,9 +450,9 @@ theorem isTrivialSymmGraph_iff [Finite V] [Nonempty V] {H : SymmGraph V} :
   cases nonempty_fintype V
   constructor
   · rintro ⟨S, hcard, _, ⟨g⟩⟩
-    by_cases hloop : ∃ s : S, H.Adj s.1 s.1
+    by_cases hloop : ∃ s : S, H.Adj s.val s.val
     · obtain ⟨s, hs⟩ := hloop
-      exact Or.inr ⟨s.1, hs⟩
+      exact Or.inr ⟨s.val, hs⟩
     · push Not at hloop
       have hcard_fin : Fintype.card S ≤ Fintype.card Bool := by
         rw [Fintype.card_bool, ← Nat.card_eq_fintype_card]
@@ -550,7 +554,7 @@ theorem IsCoreSubgraph.nonempty_iso {W₁ W₂ : Type*} [Finite W₁] [Finite W�
     obtain ⟨z, hz⟩ := hsurj₂ y
     exact ⟨f₂₁ z, hz⟩
   let eMap : C₁.edgeSet → C₁.edgeSet := fun e ↦
-    ⟨Sym2.map (f₂₁.comp f₁₂) e.1, by
+    ⟨Sym2.map (f₂₁.comp f₁₂) e.val, by
       rcases e with ⟨e, he⟩
       induction e using Sym2.ind with
       | _ x y => exact (f₂₁.comp f₁₂).map_adj he⟩
@@ -635,9 +639,9 @@ $\prod_j G_j \simeq G_i \times \prod_{j \neq i} G_j$. -/
 def symmPiSplitIso {ι : Type*} [DecidableEq ι] {F : ι → Type*} (G : ∀ i, SymmGraph (F i))
     (i : ι) :
     SymmGraph.Iso (symmPiTensorProd G)
-      ((G i).tensorProd (symmPiTensorProd fun j : {j : ι // j ≠ i} ↦ G j.1)) where
+      ((G i).tensorProd (symmPiTensorProd fun j : {j : ι // j ≠ i} ↦ G j.val)) where
   toEquiv :=
-    { toFun := fun x ↦ (x i, fun j ↦ x j.1)
+    { toFun := fun x ↦ (x i, fun j ↦ x j.val)
       invFun := fun p j ↦ if h : j = i then h ▸ p.1 else p.2 ⟨j, h⟩
       left_inv := fun x ↦ by
         funext j
@@ -648,12 +652,12 @@ def symmPiSplitIso {ι : Type*} [DecidableEq ι] {F : ι → Type*} (G : ∀ i, 
         ext
         · simp
         · rename_i j
-          simp [j.2] }
+          simp [j.property] }
   map_rel_iff' := by
     intro x y
     simp only [SymmGraph.tensorProd_adj, symmPiTensorProd_adj]
     exact ⟨fun ⟨hi, hrest⟩ j ↦ if h : j = i then h ▸ hi else hrest ⟨j, h⟩,
-      fun hall ↦ ⟨hall i, fun j ↦ hall j.1⟩⟩
+      fun hall ↦ ⟨hall i, fun j ↦ hall j.val⟩⟩
 
 /-- Multiplicativity of the signature number across finite indexed direct products:
 $s(\prod_{i} G_i) = \prod_i s(G_i)$. -/
@@ -662,13 +666,13 @@ theorem symmPiSignatureNumber_eq_prod {ι : Type*} [Fintype ι] {F : ι → Type
     symmSignatureNumber (symmPiTensorProd G) = ∏ i, symmSignatureNumber (G i) := by
   classical
   have hfinset : ∀ s : Finset ι,
-      symmSignatureNumber (symmPiTensorProd fun j : {x : ι // x ∈ s} ↦ G j.1) =
+      symmSignatureNumber (symmPiTensorProd fun j : {x : ι // x ∈ s} ↦ G j.val) =
         ∏ i ∈ s, symmSignatureNumber (G i) := by
     intro s
     induction s using Finset.induction_on with
     | empty =>
         have eUnit : SymmGraph.Iso
-            (symmPiTensorProd fun j : {x : ι // x ∈ (∅ : Finset ι)} ↦ G j.1)
+            (symmPiTensorProd fun j : {x : ι // x ∈ (∅ : Finset ι)} ↦ G j.val)
             SymmGraph.unitLoop :=
           RelIso.mk
             { toFun := fun _ ↦ ()
@@ -681,12 +685,12 @@ theorem symmPiSignatureNumber_eq_prod {ι : Type*} [Fintype ι] {F : ι → Type
         rw [symmSignatureNumber_eq_of_iso eUnit, symmSignatureNumber_unitLoop, Finset.prod_empty]
     | @insert a s ha ih =>
         let eIns : SymmGraph.Iso
-            (symmPiTensorProd fun j : {x : ι // x ∈ insert a s} ↦ G j.1)
-            ((G a).tensorProd (symmPiTensorProd fun j : {x : ι // x ∈ s} ↦ G j.1)) :=
+            (symmPiTensorProd fun j : {x : ι // x ∈ insert a s} ↦ G j.val)
+            ((G a).tensorProd (symmPiTensorProd fun j : {x : ι // x ∈ s} ↦ G j.val)) :=
           RelIso.mk
             { toFun := fun f ↦
                 (f ⟨a, Finset.mem_insert_self a s⟩,
-                  fun j ↦ f ⟨j.1, Finset.mem_insert_of_mem j.2⟩)
+                  fun j ↦ f ⟨j.val, Finset.mem_insert_of_mem j.property⟩)
               invFun := fun p ⟨j, hj⟩ ↦
                 if h : j = a then h ▸ p.1
                 else p.2 ⟨j, Finset.mem_of_mem_insert_of_ne hj h⟩
@@ -699,28 +703,28 @@ theorem symmPiSignatureNumber_eq_prod {ι : Type*} [Fintype ι] {F : ι → Type
                 ext
                 · simp
                 · rename_i j
-                  have hne : j.1 ≠ a := fun h ↦ ha (h ▸ j.2)
+                  have hne : j.val ≠ a := fun h ↦ ha (h ▸ j.property)
                   simp [hne] }
             (fun {x y} ↦ by
               simp only [SymmGraph.tensorProd_adj, symmPiTensorProd_adj]
               refine ⟨fun ⟨ha_adj, hs_adj⟩ ⟨j, hj⟩ ↦ ?_,
                 fun hall ↦ ⟨hall ⟨a, Finset.mem_insert_self a s⟩,
-                  fun j ↦ hall ⟨j.1, Finset.mem_insert_of_mem j.2⟩⟩⟩
+                  fun j ↦ hall ⟨j.val, Finset.mem_insert_of_mem j.property⟩⟩⟩
               by_cases h : j = a
               · subst h; exact ha_adj
               · exact hs_adj ⟨j, Finset.mem_of_mem_insert_of_ne hj h⟩)
         rw [symmSignatureNumber_eq_of_iso eIns, symmSignatureNumber_tensorProd, ih,
           Finset.prod_insert ha]
   let eUniv : SymmGraph.Iso (symmPiTensorProd G)
-      (symmPiTensorProd fun j : {x : ι // x ∈ (Finset.univ : Finset ι)} ↦ G j.1) :=
+      (symmPiTensorProd fun j : {x : ι // x ∈ (Finset.univ : Finset ι)} ↦ G j.val) :=
     RelIso.mk
-      { toFun := fun f j ↦ f j.1
+      { toFun := fun f j ↦ f j.val
         invFun := fun g i ↦ g ⟨i, Finset.mem_univ i⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
       (fun {x y} ↦ by
         simp only [symmPiTensorProd_adj]
-        exact ⟨fun h i ↦ h ⟨i, Finset.mem_univ i⟩, fun h j ↦ h j.1⟩)
+        exact ⟨fun h i ↦ h ⟨i, Finset.mem_univ i⟩, fun h j ↦ h j.val⟩)
   rw [symmSignatureNumber_eq_of_iso eUniv, hfinset Finset.univ]
 
 /-- $\ell$-th direct power $G^\ell$ of a symmetric graph `G`. -/
@@ -1011,7 +1015,7 @@ noncomputable def symmIsoTwinBlowup {V : Type*} [Finite V] (G : SymmGraph V) :
     { toEquiv :=
         { toFun := fun v ↦
             ⟨Quotient.mk (symmTwinSetoid G) v, eqFiber _ ⟨v, rfl⟩⟩
-          invFun := fun p ↦ ((eqFiber p.1).symm p.2).1
+          invFun := fun p ↦ ((eqFiber p.1).symm p.2).val
           left_inv := fun v ↦ by simp
           right_inv := fun ⟨q, idx⟩ ↦ by
             rcases heq : (eqFiber q).symm idx with ⟨v, hv⟩

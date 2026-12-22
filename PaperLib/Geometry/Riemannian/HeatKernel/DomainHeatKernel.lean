@@ -58,6 +58,9 @@ All results are proved under standard Lean axioms.
   Indiana Univ. Math. J. 32 (1983), 703–716.
 - A. Grigor'yan, *Heat Kernel and Analysis on Manifolds*, AMS/IP Studies in Advanced Mathematics
   47, Amer. Math. Soc., 2009.
+* Luis J. Alias, Josue Melendez, Matias Navarro, Didier A. Solis, *Codimension two spacelike
+  submanifolds into null hypersurfaces of generalized Robertson-Walker spacetimes*,
+  arXiv:2508.13852 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,10 +90,10 @@ private lemma sum_weighted_exp_cs_bound {F : Finset ℕ} {eig u v : ℕ → ℝ}
   refine (sum_mul_le_sqrt_mul_sqrt F _ _).trans (mul_le_mul (Real.sqrt_le_sqrt ?_)
     (Real.sqrt_le_sqrt ?_) (Real.sqrt_nonneg _) (Real.sqrt_nonneg _))
   · refine (le_of_eq (Finset.sum_congr rfl fun k _ ↦ ?_)).trans hBx
-    rw [mul_pow, mul_pow, ← pow_mul, mul_comm c 2, ← Real.exp_nat_mul,
+    rw [mul_pow, mul_pow, ← pow_mul, mul_comm c 2, ← Real.exp_natCast_mul,
       show (2 : ℕ) * (-eig k * (t / 2)) = -eig k * t by push_cast; ring]
   · refine (le_of_eq (Finset.sum_congr rfl fun k _ ↦ ?_)).trans hBy
-    rw [mul_pow, ← Real.exp_nat_mul, show (2 : ℕ) * (-eig k * (t / 2)) = -eig k * t by
+    rw [mul_pow, ← Real.exp_natCast_mul, show (2 : ℕ) * (-eig k * (t / 2)) = -eig k * t by
       push_cast; ring, Nat.mul_zero, pow_zero, one_mul]
 
 private lemma iteratedDeriv_exp_neg_mul (μ : ℝ) (c : ℕ) :
@@ -136,15 +139,15 @@ private lemma norm_iteratedFDeriv_prod3_le {V₁ V₂ : Type*} [NormedAddCommGro
     fun p ↦ (f₁ p.1.1 * f₂ p.1.2) * f₃ p.2 by ext p; ring]
   refine (norm_iteratedFDeriv_mul_le_of_isOpen hU (hf₁.mul hf₂) hf₃ hq j).trans
     (Finset.sum_le_sum fun i _ ↦ mul_le_mul (mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _))
-      (TauCeti.norm_iteratedFDeriv_comp_snd_le (f := f₃) (i := j - i) q) (norm_nonneg _)
+      (Prod.norm_iteratedFDeriv_comp_snd (f := f₃) (i := j - i) q).le (norm_nonneg _)
       (mul_nonneg (Nat.cast_nonneg _) (Finset.sum_nonneg fun _ _ ↦ by positivity)))
   refine (norm_iteratedFDeriv_mul_le_of_isOpen hU hf₁ hf₂ hq i).trans
     (Finset.sum_le_sum fun a _ ↦ mul_le_mul (mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)) ?_
       (norm_nonneg _) (mul_nonneg (Nat.cast_nonneg _) (norm_nonneg _)))
-  · exact (TauCeti.norm_iteratedFDeriv_comp_fst_le (f := fun z : V₁ × V₂ ↦ f₁ z.1) (i := a) q).trans
-      (TauCeti.norm_iteratedFDeriv_comp_fst_le (f := f₁) (i := a) q.1)
-  · exact (TauCeti.norm_iteratedFDeriv_comp_fst_le (f := fun z : V₁ × V₂ ↦ f₂ z.2)
-      (i := i - a) q).trans (TauCeti.norm_iteratedFDeriv_comp_snd_le (f := f₂) (i := i - a) q.1)
+  · exact le_of_eq <| (Prod.norm_iteratedFDeriv_comp_fst (f := fun z : V₁ × V₂ ↦ f₁ z.1)
+      (i := a) q).trans (Prod.norm_iteratedFDeriv_comp_fst (f := f₁) (i := a) q.1)
+  · exact le_of_eq <| (Prod.norm_iteratedFDeriv_comp_fst (f := fun z : V₁ × V₂ ↦ f₂ z.2)
+      (i := i - a) q).trans (Prod.norm_iteratedFDeriv_comp_snd (f := f₂) (i := i - a) q.1)
 
 private lemma norm_iteratedFDeriv_finset_sum_le {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] {U : Set F} (hU : IsOpen U) {s : Finset ℕ} {f : ℕ → F → ℝ}
@@ -930,7 +933,8 @@ private lemma summable_sq_exp_mul_phi (hdim : 1 ≤ Module.finrank ℝ E) (Ω : 
         hspec.2.2.2.2.2.2.2.2 (le_refl (2 * t)) _ (Metric.mem_closedBall_self (half_pos hr).le) F)
   have he : (2 : ℕ) * (-chosenSmoothEig I hdim Ω hne hΩ k * t) =
       -chosenSmoothEig I hdim Ω hne hΩ k * (2 * t) := by push_cast; ring
-  rw [mul_pow, ← Real.exp_nat_mul, he, Nat.mul_zero, pow_zero, one_mul, norm_iteratedFDeriv_zero,
+  rw [mul_pow, ← Real.exp_natCast_mul, he, Nat.mul_zero, pow_zero, one_mul,
+      norm_iteratedFDeriv_zero,
     Function.comp_apply, hkCoordFromEuc_hkCoordToEuc hdim' (mem_chart_source H x), Real.norm_eq_abs,
     sq_abs]
 
@@ -952,7 +956,7 @@ private lemma exists_Lp_domainHeatKernel_right (hdim : 1 ≤ Module.finrank ℝ 
   let K := b.repr.symm ⟨fun k ↦ Real.exp (-eig k * t) * φ k x, hmem⟩
   have hK_repr : ∀ k, b.repr K k = Real.exp (-eig k * t) * φ k x := fun k ↦ by
     change b.repr (b.repr.symm ⟨fun j ↦ Real.exp (-eig j * t) * φ j x, hmem⟩) k = _
-    rw [LinearIsometryEquiv.apply_symm_apply]
+    rw [LinearIsometryEquiv.apply_symm_apply, lp.coe_mk]
   refine ⟨K, hK_repr, ae_eq_of_hilbertBasis_partialSum_tendsto I b hspec.2.2.2.2.2.2.2.1 K
     fun y hy ↦ ?_⟩
   simp_rw [hK_repr]; rw [domainHeatKernel_of_mem I hdim Ω hne hΩ hx hy ht]
@@ -1018,7 +1022,7 @@ private lemma spectral_series_smooth_and_laplace (hdim : 1 ≤ Module.finrank �
     have h2 : (0 : ℝ) < (2 : ℝ≥0∞).toReal := by norm_num
     have hsum : Summable (fun k ↦ (b.repr f k) ^ 2) := by
       simpa only [ENNReal.toReal_ofNat, Real.rpow_two, Real.norm_eq_abs, sq_abs] using
-        (memℓp_gen_iff h2).mp (b.repr f).2
+        (memℓp_gen_iff h2).mp (b.repr f).memℓp
     rw [← b.repr.norm_map, show ‖b.repr f‖ ^ 2 = ∑' k, (b.repr f k) ^ 2 by
       simpa only [ENNReal.toReal_ofNat, Real.rpow_two, Real.norm_eq_abs, sq_abs] using
         lp.norm_rpow_eq_tsum h2 (b.repr f)]
@@ -1047,7 +1051,7 @@ private lemma spectral_series_smooth_and_laplace (hdim : 1 ≤ Module.finrank �
     · refine (le_of_eq (Finset.sum_congr rfl fun k _ ↦ ?_)).trans (hBp Ω hclx b eig heig φ hφ_cd
         hbφ hφ_eig (le_refl (2 * t)) ξ (Metric.ball_subset_closedBall hξ) (Finset.range N))
       have he : (2 : ℕ) * (-eig k * t) = -eig k * (2 * t) := by push_cast; ring
-      rw [mul_pow, mul_pow, ← pow_mul, mul_comm m 2, ← Real.exp_nat_mul, he]
+      rw [mul_pow, mul_pow, ← pow_mul, mul_comm m 2, ← Real.exp_natCast_mul, he]
   have hsumm : ∀ m : ℕ, ∀ x ∈ (Ω : Set M),
       Summable (fun k : ℕ ↦ (eig k) ^ m * Real.exp (-eig k * t) * ⟪b k, f⟫_ℝ * φ k x) := by
     intro m x hx

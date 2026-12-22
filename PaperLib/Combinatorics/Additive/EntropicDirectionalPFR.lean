@@ -8,6 +8,7 @@ module
 public import PaperLib.Combinatorics.Additive.EntropicPFR
 
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.Probability.ProbabilityMassFunction.Finite
 
 /-!
@@ -50,6 +51,9 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
 * Emmanuel Abbe and Colin Sandon, *A proof that Reed-Muller codes achieve Shannon capacity on
   symmetric channels*, 2023 IEEE 64th Annual Symposium on Foundations of Computer Science (FOCS),
   177–193, doi:10.1109/focs57990.2023.00020.
+* Emmanuel Abbe, Colin Sandon, Vladyslav Shashkov, Maryna Viazovska, *Polynomial Freiman-Ruzsa,
+  Reed-Muller codes and Shannon capacity*, arXiv:2411.13493 (2026) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -74,13 +78,13 @@ variable {G : Type*} [AddCommGroup G] [Fintype G]
 private lemma pmfConvAdd_uniformSubgroupPMF_apply (H : AddSubgroup G) [Fintype H]
     (μ : PMF G) (x : G) :
     pmfConvAdd (uniformSubgroupPMF H) μ x =
-      (Nat.card H : ℝ≥0∞)⁻¹ * ∑ a : H, μ (x - a.1) := by
+      (Nat.card H : ℝ≥0∞)⁻¹ * ∑ a : H, μ (x - a.val) := by
   classical
   rw [pmfConvAdd_def, PMF.bind_apply, tsum_fintype,
     ← Finset.sum_subset (Finset.subset_univ (Finset.univ.image (Subtype.val : H → G)))]
   · rw [Finset.sum_image (fun _ _ _ _ h ↦ Subtype.ext h), Finset.mul_sum]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
-    rw [uniformSubgroupPMF_apply_of_mem H a.2, PMF.map_apply, tsum_eq_single (x - a.1)]
+    rw [uniformSubgroupPMF_apply_of_mem H a.property, PMF.map_apply, tsum_eq_single (x - a.val)]
     · simp [add_sub_cancel]
     · intro y hy; rw [ite_eq_right (fun h ↦ hy (eq_sub_of_add_eq' h.symm))]
   · intro a _ ha
@@ -90,17 +94,17 @@ private lemma pmfConvAdd_uniformSubgroupPMF_apply (H : AddSubgroup G) [Fintype H
 private lemma map_quotient_mk_apply {G' : Type*} [AddCommGroup G'] (H : AddSubgroup G')
     [Finite G'] [Fintype H] (μ : PMF G') (x : G') :
     (μ.map (QuotientAddGroup.mk' H)) (QuotientAddGroup.mk' H x) =
-      ∑ a : H, μ (x - a.1) := by
+      ∑ a : H, μ (x - a.val) := by
   classical
   have : Fintype G' := Fintype.ofFinite G'
   rw [PMF.map_apply, tsum_fintype,
-    ← Finset.sum_subset (Finset.subset_univ (Finset.univ.image (fun a : H ↦ x - a.1)))]
+    ← Finset.sum_subset (Finset.subset_univ (Finset.univ.image (fun a : H ↦ x - a.val)))]
   · rw [Finset.sum_image (fun a₁ _ a₂ _ h ↦ Subtype.ext (sub_right_injective h))]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
-    have hq : QuotientAddGroup.mk' H x = QuotientAddGroup.mk' H (x - a.1) := by
+    have hq : QuotientAddGroup.mk' H x = QuotientAddGroup.mk' H (x - a.val) := by
       rw [QuotientAddGroup.mk'_apply, QuotientAddGroup.mk'_apply, QuotientAddGroup.eq,
         sub_eq_add_neg, neg_add_cancel_left]
-      exact H.neg_mem a.2
+      exact H.neg_mem a.property
     simp [hq]
   · intro y _ hy
     rw [ite_eq_right]
@@ -140,7 +144,7 @@ theorem pmfEntropyBase_two_convAdd_uniformSubgroup (H : AddSubgroup G) (μ : PMF
   classical
   have instH : Fintype H := Fintype.ofFinite H
   let e : (G ⧸ H) × H ≃ G :=
-    { toFun := fun p ↦ Quotient.out p.1 - p.2.1
+    { toFun := fun p ↦ Quotient.out p.1 - p.2.val
       invFun := fun x ↦ (QuotientAddGroup.mk' H x, ⟨_, quotient_mk_out_sub_mem x⟩)
       left_inv := fun ⟨q, ⟨a, ha⟩⟩ ↦ by
         have hq := quotient_mk_out_sub_eq q ha
@@ -155,16 +159,16 @@ theorem pmfEntropyBase_two_convAdd_uniformSubgroup (H : AddSubgroup G) (μ : PMF
   rw [← e.sum_comp, Fintype.sum_prod_type]
   have hfiber : ∀ q : G ⧸ H,
       (∑ a : H,
-        Real.negMulLog (pmfConvAdd (uniformSubgroupPMF H) μ (Quotient.out q - a.1)).toReal) =
+        Real.negMulLog (pmfConvAdd (uniformSubgroupPMF H) μ (Quotient.out q - a.val)).toReal) =
       Real.negMulLog ((μ.map (QuotientAddGroup.mk' H)) q).toReal +
         ((μ.map (QuotientAddGroup.mk' H)) q).toReal * Real.log (Nat.card H) := fun q ↦ by
     have hconst : ∀ a : H,
-        (pmfConvAdd (uniformSubgroupPMF H) μ (Quotient.out q - a.1)).toReal =
+        (pmfConvAdd (uniformSubgroupPMF H) μ (Quotient.out q - a.val)).toReal =
           ((μ.map (QuotientAddGroup.mk' H)) q).toReal / (Nat.card H : ℝ) := fun a ↦ by
-      rw [pmfConvAdd_uniformSubgroupPMF_eq_quotient_div_card, quotient_mk_out_sub_eq q a.2,
+      rw [pmfConvAdd_uniformSubgroupPMF_eq_quotient_div_card, quotient_mk_out_sub_eq q a.property,
         ENNReal.toReal_div, ENNReal.toReal_natCast]
     have hsum : (∑ a : H,
-        Real.negMulLog (pmfConvAdd (uniformSubgroupPMF H) μ (Quotient.out q - a.1)).toReal) =
+        Real.negMulLog (pmfConvAdd (uniformSubgroupPMF H) μ (Quotient.out q - a.val)).toReal) =
         (Nat.card H : ℝ) *
           Real.negMulLog (((μ.map (QuotientAddGroup.mk' H)) q).toReal / (Nat.card H : ℝ)) := by
       rw [Finset.sum_congr rfl fun a _ ↦ by rw [hconst a], Finset.sum_const, Finset.card_univ,
@@ -296,9 +300,9 @@ theorem pmfEntropyBase_two_convAdd_uniformSubmodule_orthComplement [DecidableEq 
   let eQ : ((ι → ZMod 2) ⧸ G.toAddSubgroup) ≃ ((ι → ZMod 2) ⧸ G) :=
     { toFun := Quotient.map' id fun _ _ h ↦ h
       invFun := Quotient.map' id fun _ _ h ↦ h
-      left_inv := fun q ↦ Quotient.inductionOn' q fun _ ↦ rfl
-      right_inv := fun q ↦ Quotient.inductionOn' q fun _ ↦ rfl }
-  exact Fintype.sum_equiv eQ _ _ fun q ↦ Quotient.inductionOn' q fun x ↦ by
+      left_inv := fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
+      right_inv := fun q ↦ Quotient.inductionOn q fun _ ↦ rfl }
+  exact Fintype.sum_equiv eQ _ _ fun q ↦ Quotient.inductionOn q fun x ↦ by
     simp only [eQ, Equiv.coe_fn_mk, PMF.map_apply]; rfl
 
 end OrthComplement

@@ -33,6 +33,11 @@ concatenation, and first-hit extraction).
 - `IsArcBetween`, `IsArcBetween.subarc`, `IsArcBetween.exists_split`,
   `IsArcSubset.of_isContinuum_of_nontrivial`, `IsArcBetween.union`,
   `IsArcBetween.exists_subarc_inter_eq_singleton`: embedded arc calculus.
+
+## References
+
+* Mauricio Chacón-Tirado, César Piceno, *Connectivity degrees of complements of closed sets in
+  continua*, arXiv:2403.15595 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -62,8 +67,8 @@ lemma mem_Icc_add_mul_sub {a b t : ℝ} (hab : a < b) (ht : t ∈ unitInterval) 
 given by `x ↦ (x - a) / (b - a)` with inverse `t ↦ a + t * (b - a)`. -/
 noncomputable def iccOrderIsoUnitInterval {a b : ℝ} (hab : a < b) :
     Icc a b ≃o unitInterval where
-  toFun x := ⟨((x : ℝ) - a) / (b - a), mem_unitInterval_sub_div hab x.2⟩
-  invFun t := ⟨a + (t : ℝ) * (b - a), mem_Icc_add_mul_sub hab t.2⟩
+  toFun x := ⟨((x : ℝ) - a) / (b - a), mem_unitInterval_sub_div hab x.property⟩
+  invFun t := ⟨a + (t : ℝ) * (b - a), mem_Icc_add_mul_sub hab t.property⟩
   left_inv x := by
     have hne : b - a ≠ 0 := (sub_pos.mpr hab).ne'
     ext; dsimp; field_simp [hne]; ring
@@ -76,7 +81,8 @@ noncomputable def iccOrderIsoUnitInterval {a b : ℝ} (hab : a < b) :
       sub_le_sub_iff_right, Subtype.coe_le_coe]
 
 lemma iccOrderIsoUnitInterval_def {a b : ℝ} (hab : a < b) (x : Icc a b) :
-    iccOrderIsoUnitInterval hab x = ⟨((x : ℝ) - a) / (b - a), mem_unitInterval_sub_div hab x.2⟩ :=
+    iccOrderIsoUnitInterval hab x =
+        ⟨((x : ℝ) - a) / (b - a), mem_unitInterval_sub_div hab x.property⟩ :=
   rfl
 
 @[simp, grind =]
@@ -137,32 +143,33 @@ lemma strictMono_iccHomeomorphUnitInterval_symm {a b : ℝ} (hab : a < b) :
 /-- Canonical homeomorphism between `Ioo (0 : unitInterval) 1` and `Ioo (0 : ℝ) 1`. -/
 def unitIntervalIooHomeomorphRealIoo :
     Ioo (0 : unitInterval) 1 ≃ₜ Ioo (0 : ℝ) 1 where
-  toFun x := ⟨(x.1 : ℝ), x.2.1, x.2.2⟩
-  invFun y := ⟨⟨y.1, y.2.1.le, y.2.2.le⟩, y.2.1, y.2.2⟩
+  toFun x := ⟨(x.val : ℝ), x.property.1, x.property.2⟩
+  invFun y := ⟨⟨y.val, y.property.1.le, y.property.2.le⟩, y.property.1, y.property.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
-  continuous_toFun := Continuous.subtype_mk (continuous_subtype_val.comp continuous_subtype_val) _
-  continuous_invFun := Continuous.subtype_mk (Continuous.subtype_mk continuous_subtype_val _) _
+  continuous_toFun := Continuous.subtype_mk (continuous_subtypeVal.comp continuous_subtypeVal) _
+  continuous_invFun := Continuous.subtype_mk (Continuous.subtype_mk continuous_subtypeVal _) _
 
 lemma unitIntervalIooHomeomorphRealIoo_def (x : Ioo (0 : unitInterval) 1) :
-    unitIntervalIooHomeomorphRealIoo x = ⟨(x.1 : ℝ), x.2.1, x.2.2⟩ := rfl
+    unitIntervalIooHomeomorphRealIoo x = ⟨(x.val : ℝ), x.property.1, x.property.2⟩ := rfl
 
 @[simp, grind =]
 lemma unitIntervalIooHomeomorphRealIoo_apply (x : Ioo (0 : unitInterval) 1) :
-    (unitIntervalIooHomeomorphRealIoo x : ℝ) = (x.1 : ℝ) := rfl
+    (unitIntervalIooHomeomorphRealIoo x : ℝ) = (x.val : ℝ) := rfl
 
 @[simp, grind =]
 lemma unitIntervalIooHomeomorphRealIoo_symm_apply (y : Ioo (0 : ℝ) 1) :
-    (unitIntervalIooHomeomorphRealIoo.symm y : unitInterval) = ⟨y.1, y.2.1.le, y.2.2.le⟩ := rfl
+    (unitIntervalIooHomeomorphRealIoo.symm y : unitInterval) =
+        ⟨y.val, y.property.1.le, y.property.2.le⟩ := rfl
 
 /-- Every continuum `K` in a compact real interval `[a, b]` has the form `Icc c d` for `c ≤ d`. -/
 theorem IsContinuum.exists_eq_Icc {a b : ℝ} {K : Set (Icc a b)} (hK : IsContinuum K) :
     ∃ c d : Icc a b, c ≤ d ∧ K = Icc c d := by
   let S : Set ℝ := Subtype.val '' K
   have hSne : S.Nonempty := hK.nonempty.image Subtype.val
-  have hScomp : IsCompact S := hK.isCompact.image continuous_subtype_val
+  have hScomp : IsCompact S := hK.isCompact.image continuous_subtypeVal
   have hSconn : IsPreconnected S :=
-    hK.isPreconnected.image Subtype.val continuous_subtype_val.continuousOn
+    hK.isPreconnected.image Subtype.val continuous_subtypeVal.continuousOn
   obtain ⟨c, hcK, hc_eq⟩ := hScomp.sInf_mem hSne
   obtain ⟨d, hdK, hd_eq⟩ := hScomp.sSup_mem hSne
   have hcd : c ≤ d := by
@@ -181,8 +188,9 @@ in `ℝ` is `Icc c d` with `a ≤ c ≤ d ≤ b`. -/
 theorem IsContinuum.exists_image_coe_eq_Icc {a b : ℝ} {K : Set (Icc a b)} (hK : IsContinuum K) :
     ∃ c d : ℝ, a ≤ c ∧ c ≤ d ∧ d ≤ b ∧ Subtype.val '' K = Icc c d := by
   obtain ⟨c, d, hcd, rfl⟩ := hK.exists_eq_Icc
-  exact ⟨c.1, d.1, c.2.1, hcd, d.2.2, Subset.antisymm (by rintro _ ⟨x, hx, rfl⟩; exact hx)
-    fun x hx ↦ ⟨⟨x, c.2.1.trans hx.1, hx.2.trans d.2.2⟩, hx, rfl⟩⟩
+  exact ⟨c.val, d.val, c.property.1, hcd, d.property.2, Subset.antisymm
+      (by rintro _ ⟨x, hx, rfl⟩; exact hx)
+    fun x hx ↦ ⟨⟨x, c.property.1.trans hx.1, hx.2.trans d.property.2⟩, hx, rfl⟩⟩
 
 /-- Every nontrivial continuum `K` in `[a, b]` has the form `Icc c d` with `c < d`. -/
 theorem IsContinuum.exists_lt_and_eq_Icc {a b : ℝ} {K : Set (Icc a b)} (hK : IsContinuum K)
@@ -268,9 +276,9 @@ lemma IsTopologicalArc.metrizableSpace (hX : IsTopologicalArc X) : MetrizableSpa
 lemma IsArcSubset.isContinuum {A : Set X} (hA : IsArcSubset A) : IsContinuum A := by
   obtain ⟨h⟩ := hA
   have hcomp : IsCompact (range (Subtype.val ∘ h.symm : unitInterval → X)) :=
-    isCompact_range (continuous_subtype_val.comp h.symm.continuous)
+    isCompact_range (continuous_subtypeVal.comp h.symm.continuous)
   have hconn : IsConnected (range (Subtype.val ∘ h.symm : unitInterval → X)) :=
-    isConnected_range (continuous_subtype_val.comp h.symm.continuous)
+    isConnected_range (continuous_subtypeVal.comp h.symm.continuous)
   have hrng : range (Subtype.val ∘ h.symm : unitInterval → X) = A := by
     rw [range_comp, h.symm.surjective.range_eq]; simp
   exact hrng ▸ isContinuum_iff.mpr ⟨hconn.nonempty, hcomp, hconn⟩
@@ -494,14 +502,15 @@ lemma IsArcSubset.subEndPoints_finite {A : Set X} (hA : IsArcSubset A) : (subEnd
   (IsTopologicalArc.endPoints_finite hA).image Subtype.val
 
 /-- Every intrinsic endpoint of a subset `A ⊆ X` belongs to `A`. -/
-lemma subEndPoints_subset {A : Set X} : subEndPoints A ⊆ A := by rintro _ ⟨x, _, rfl⟩; exact x.2
+lemma subEndPoints_subset {A : Set X} : subEndPoints A ⊆ A := by
+    rintro _ ⟨x, _, rfl⟩; exact x.property
 
 /-- For every arc subset `A ⊆ X`, `arcOpenInterior A` is homeomorphic to `Ioo (0 : ℝ) 1`. -/
 theorem IsArcSubset.nonempty_homeomorph_Ioo {A : Set X} (hA : IsArcSubset A) :
     Nonempty (arcOpenInterior A ≃ₜ Ioo (0 : ℝ) 1) := by
   obtain ⟨h⟩ := hA
   have hend : endPoints A = {h.symm 0, h.symm 1} := endPoints_of_homeomorph_unitInterval h.symm
-  let g : Ioo (0 : unitInterval) 1 → X := fun t ↦ (h.symm t.1 : X)
+  let g : Ioo (0 : unitInterval) 1 → X := fun t ↦ (h.symm t.val : X)
   have hg : Topology.IsEmbedding g :=
     Topology.IsEmbedding.subtypeVal.comp
       (h.symm.isEmbedding.comp Topology.IsEmbedding.subtypeVal)
@@ -511,8 +520,8 @@ theorem IsArcSubset.nonempty_homeomorph_Ioo {A : Set X} (hA : IsArcSubset A) :
       mem_insert_iff, mem_singleton_iff, not_or]
     refine ⟨?_, ?_⟩
     · rintro ⟨t, rfl⟩
-      exact ⟨(h.symm t.1).2, fun h0 ↦ t.2.1.ne' (h.symm.injective (Subtype.ext h0)),
-        fun h1 ↦ t.2.2.ne (h.symm.injective (Subtype.ext h1))⟩
+      exact ⟨(h.symm t.val).property, fun h0 ↦ t.property.1.ne' (h.symm.injective (Subtype.ext h0)),
+        fun h1 ↦ t.property.2.ne (h.symm.injective (Subtype.ext h1))⟩
     · rintro ⟨hxA, hx0, hx1⟩
       refine ⟨⟨h ⟨x, hxA⟩, ?_, ?_⟩, by simp⟩
       · refine unitInterval.pos_iff_ne_zero.mpr fun h0 ↦ hx0 ?_
@@ -605,19 +614,19 @@ theorem IsArcBetween.subarc {f : unitInterval → X} (hf : Topology.IsEmbedding 
   have hst_real : (s : ℝ) < (t : ℝ) := Subtype.coe_lt_coe.mpr hst
   let φ : unitInterval → unitInterval := fun u ↦
     ⟨((iccHomeomorphUnitInterval hst_real).symm u : ℝ),
-      s.2.1.trans ((iccHomeomorphUnitInterval hst_real).symm u).2.1,
-      ((iccHomeomorphUnitInterval hst_real).symm u).2.2.trans t.2.2⟩
+      s.property.1.trans ((iccHomeomorphUnitInterval hst_real).symm u).property.1,
+      ((iccHomeomorphUnitInterval hst_real).symm u).property.2.trans t.property.2⟩
   have hφ_cont : Continuous φ := Continuous.subtype_mk
-    (continuous_subtype_val.comp (iccHomeomorphUnitInterval hst_real).symm.continuous) _
+    (continuous_subtypeVal.comp (iccHomeomorphUnitInterval hst_real).symm.continuous) _
   have hφ_inj : Function.Injective φ := fun u v huv ↦
     (iccHomeomorphUnitInterval hst_real).symm.injective
       (Subtype.ext (congrArg (Subtype.val : unitInterval → ℝ) huv))
   have hφ_emb : Topology.IsEmbedding φ := (hφ_cont.isClosedEmbedding hφ_inj).isEmbedding
   have hφ_rng : range φ = Icc s t := by
     ext z; simp only [φ, mem_range, mem_Icc]
-    exact ⟨fun ⟨u, hu⟩ ↦ hu ▸ ⟨((iccHomeomorphUnitInterval hst_real).symm u).2.1,
-        ((iccHomeomorphUnitInterval hst_real).symm u).2.2⟩,
-      fun ⟨hz1, hz2⟩ ↦ ⟨iccHomeomorphUnitInterval hst_real ⟨z.1, hz1, hz2⟩, by ext; simp⟩⟩
+    exact ⟨fun ⟨u, hu⟩ ↦ hu ▸ ⟨((iccHomeomorphUnitInterval hst_real).symm u).property.1,
+        ((iccHomeomorphUnitInterval hst_real).symm u).property.2⟩,
+      fun ⟨hz1, hz2⟩ ↦ ⟨iccHomeomorphUnitInterval hst_real ⟨z.val, hz1, hz2⟩, by ext; simp⟩⟩
   refine ⟨f ∘ φ, hf.comp hφ_emb, by rw [range_comp, hφ_rng], ?_, ?_⟩
   · simp only [Function.comp_apply]; congr 1; ext; simp [φ]
   · simp only [Function.comp_apply]; congr 1; ext; simp [φ]
@@ -717,32 +726,33 @@ theorem IsArcBetween.union [T2Space X] {A₁ A₂ : Set X} {x y z : X}
     have hst' : (γ₁.trans γ₂) s = (γ₁.trans γ₂) t := hst
     rw [Path.trans_apply, Path.trans_apply] at hst'
     split_ifs at hst' with hs ht ht <;> dsimp [γ₁, γ₂] at hst'
-    · have h2 : (⟨2 * (s : ℝ), (unitInterval.mul_pos_mem_iff zero_lt_two).2 ⟨s.2.1, hs⟩⟩ :
+    · have h2 : (⟨2 * (s : ℝ), (unitInterval.mul_pos_mem_iff zero_lt_two).2 ⟨s.property.1, hs⟩⟩ :
           unitInterval) =
-          ⟨2 * (t : ℝ), (unitInterval.mul_pos_mem_iff zero_lt_two).2 ⟨t.2.1, ht⟩⟩ :=
+          ⟨2 * (t : ℝ), (unitInterval.mul_pos_mem_iff zero_lt_two).2 ⟨t.property.1, ht⟩⟩ :=
         hf₁.injective hst'
       exact Subtype.ext (by have := congrArg Subtype.val h2; dsimp at this; linarith)
-    · have hy_mem : f₁ ⟨2 * (s : ℝ), (unitInterval.mul_pos_mem_iff zero_lt_two).2 ⟨s.2.1, hs⟩⟩ ∈
+    · have hy_mem : f₁ ⟨2 * (s : ℝ),
+        (unitInterval.mul_pos_mem_iff zero_lt_two).2 ⟨s.property.1, hs⟩⟩ ∈
           range f₁ ∩ range f₂ := ⟨mem_range_self _, hst' ▸ mem_range_self _⟩
       rw [h_inter, mem_singleton_iff] at hy_mem
       have ht_eq : f₂ ⟨2 * (t : ℝ) - 1,
-          unitInterval.two_mul_sub_one_mem_iff.2 ⟨(not_le.1 ht).le, t.2.2⟩⟩ = f₂ 0 := by
+          unitInterval.two_mul_sub_one_mem_iff.2 ⟨(not_le.1 ht).le, t.property.2⟩⟩ = f₂ 0 := by
         rw [← hst', hy_mem, h₂0]
       have ht_half := congrArg Subtype.val (hf₂.injective ht_eq)
       dsimp at ht_half; linarith [not_le.mp ht]
     · have hy_mem : f₂ ⟨2 * (s : ℝ) - 1,
-          unitInterval.two_mul_sub_one_mem_iff.2 ⟨(not_le.1 hs).le, s.2.2⟩⟩ ∈
+          unitInterval.two_mul_sub_one_mem_iff.2 ⟨(not_le.1 hs).le, s.property.2⟩⟩ ∈
           range f₁ ∩ range f₂ := ⟨hst' ▸ mem_range_self _, mem_range_self _⟩
       rw [h_inter, mem_singleton_iff] at hy_mem
       have hs_eq : f₂ ⟨2 * (s : ℝ) - 1,
-          unitInterval.two_mul_sub_one_mem_iff.2 ⟨(not_le.1 hs).le, s.2.2⟩⟩ = f₂ 0 := by
+          unitInterval.two_mul_sub_one_mem_iff.2 ⟨(not_le.1 hs).le, s.property.2⟩⟩ = f₂ 0 := by
         rw [hy_mem, h₂0]
       have hs_half := congrArg Subtype.val (hf₂.injective hs_eq)
       dsimp at hs_half; linarith [not_le.mp hs]
     · have h2 : (⟨2 * (s : ℝ) - 1,
-          unitInterval.two_mul_sub_one_mem_iff.2 ⟨(not_le.1 hs).le, s.2.2⟩⟩ : unitInterval) =
+          unitInterval.two_mul_sub_one_mem_iff.2 ⟨(not_le.1 hs).le, s.property.2⟩⟩ : unitInterval) =
           ⟨2 * (t : ℝ) - 1,
-            unitInterval.two_mul_sub_one_mem_iff.2 ⟨(not_le.1 ht).le, t.2.2⟩⟩ :=
+            unitInterval.two_mul_sub_one_mem_iff.2 ⟨(not_le.1 ht).le, t.property.2⟩⟩ :=
         hf₂.injective hst'
       exact Subtype.ext (by have := congrArg Subtype.val h2; dsimp at this; linarith)
   exact ⟨γ, (γ.continuous.isClosedEmbedding hinj).isEmbedding, Path.trans_range γ₁ γ₂, γ.source,
@@ -758,7 +768,7 @@ theorem IsArcBetween.exists_subarc_inter_eq_singleton {A K : Set X} {x y : X}
   let S : Set ℝ := Subtype.val '' (f ⁻¹' K)
   have hSne : S.Nonempty := ⟨(1 : ℝ), ⟨1, by simpa [h1] using hyK, rfl⟩⟩
   have hScomp : IsCompact S :=
-    ((hK.preimage hf.continuous).isCompact).image continuous_subtype_val
+    ((hK.preimage hf.continuous).isCompact).image continuous_subtypeVal
   obtain ⟨t₀, ht₀K, ht₀_eq⟩ := hScomp.sInf_mem hSne
   have ht₀_pos : (0 : unitInterval) < t₀ :=
     unitInterval.pos_iff_ne_zero.mpr fun h0 ↦ hxK (h0 ▸ ht₀K)

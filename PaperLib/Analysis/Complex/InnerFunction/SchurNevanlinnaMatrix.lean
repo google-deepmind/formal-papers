@@ -919,75 +919,76 @@ private def mkUnitHInfty {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f (ball (0
 
 private lemma norm_mkUnitHInfty_le_one {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f (ball (0 : ℂ) 1))
     (hbd : ∀ z ∈ ball (0 : ℂ) 1, ‖f z‖ ≤ 1) : ‖mkUnitHInfty hf hbd‖ ≤ 1 :=
-  (BoundedContinuousFunction.norm_le zero_le_one).mpr fun z ↦ hbd z.1 z.2
+  (BoundedContinuousFunction.norm_le zero_le_one).mpr fun z ↦ hbd z.val z.property
 
 private lemma weyl_disk_sr_bound {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
     {G w : HInftyBanachAlg (ball (0 : ℂ) 1)}
-    (hGw : ∀ z : ball (0 : ℂ) 1, ‖G.1 z‖ + ‖w.1 z‖ ≤ 1)
-    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).1 z₀ ≠ 0) (hw_z₀ : w.1 z₀ ≠ 0)
+    (hGw : ∀ z : ball (0 : ℂ) 1, ‖G.val z‖ + ‖w.val z‖ ≤ 1)
+    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).val z₀ ≠ 0) (hw_z₀ : w.val z₀ ≠ 0)
     {u₀ : Circle} {b : ℕ → ℂ → ℂ} {A : ℕ → ℂ → Mat2}
     (hb_le : ∀ k, ∀ z ∈ closedBall (0 : ℂ) 1, ‖b k z‖ ≤ 1)
     (hb_lim : ∀ z ∈ ball (0 : ℂ) 1,
       Tendsto (fun N ↦ ∏ k ∈ Finset.range N, b k z) atTop (𝓝 ((u₀ : ℂ) * blaschkeSeqMap 1 a z)))
     (hb_tail : ∀ N, ∃ tail : HInftyBanachAlg (ball (0 : ℂ) 1), ∀ z : ball (0 : ℂ) 1,
-      (blaschkeSeqHInfty 1 ha).1 z = (∏ k ∈ Finset.range N, b k z.1) * tail.1 z)
-    (hA_Jc : ∀ N, (A N z₀.1).IsJContractive)
-    (hA_det : ∀ N, (A N z₀.1).det = ∏ k ∈ Finset.range N, b k z₀.1)
+      (blaschkeSeqHInfty 1 ha).val z = (∏ k ∈ Finset.range N, b k z.val) * tail.val z)
+    (hA_Jc : ∀ N, (A N z₀.val).IsJContractive)
+    (hA_det : ∀ N, (A N z₀.val).det = ∏ k ∈ Finset.range N, b k z₀.val)
     (hA_fwd : ∀ N (f : HInftyBanachAlg (ball (0 : ℂ) 1)), ‖f‖ ≤ 1 →
       (∃ h : HInftyBanachAlg (ball (0 : ℂ) 1),
-        ∀ z : ball (0 : ℂ) 1, f.1 z - G.1 z = (∏ k ∈ Finset.range N, b k z.1) * h.1 z) →
+        ∀ z : ball (0 : ℂ) 1, f.val z - G.val z = (∏ k ∈ Finset.range N, b k z.val) * h.val z) →
       ∃ ω : HInftyBanachAlg (ball (0 : ℂ) 1), ‖ω‖ ≤ 1 ∧
-        ∀ z : ball (0 : ℂ) 1, f.1 z = (A N z.1).mobius (ω.1 z)) (N : ℕ) :
-    ‖(A N z₀.1).s‖ ^ 2 - ‖(A N z₀.1).r‖ ^ 2 ≤ (‖(blaschkeSeqHInfty 1 ha).1 z₀ * w.1 z₀‖)⁻¹ := by
-  have hB0_le : ∀ z : ball (0 : ℂ) 1, ‖(blaschkeSeqHInfty 1 ha).1 z‖ ≤ 1 := fun z ↦ by
-    have hlim := (hb_lim z.1 z.2).norm; rw [norm_mul, Circle.norm_coe, one_mul] at hlim
+        ∀ z : ball (0 : ℂ) 1, f.val z = (A N z.val).mobius (ω.val z)) (N : ℕ) :
+    ‖(A N z₀.val).s‖ ^ 2 - ‖(A N z₀.val).r‖ ^ 2 ≤
+      (‖(blaschkeSeqHInfty 1 ha).val z₀ * w.val z₀‖)⁻¹ := by
+  have hB0_le : ∀ z : ball (0 : ℂ) 1, ‖(blaschkeSeqHInfty 1 ha).val z‖ ≤ 1 := fun z ↦ by
+    have hlim := (hb_lim z.val z.property).norm; rw [norm_mul, Circle.norm_coe, one_mul] at hlim
     refine le_of_tendsto hlim (Eventually.of_forall fun n ↦ by
       rw [norm_prod]; exact Finset.prod_le_one₀ (fun _ _ ↦ norm_nonneg _)
-        (fun k _ ↦ hb_le k z.1 (ball_subset_closedBall z.2)))
+        (fun k _ ↦ hb_le k z.val (ball_subset_closedBall z.property)))
   let fP := G + blaschkeSeqHInfty 1 ha * w; let fM := G - blaschkeSeqHInfty 1 ha * w
   have hfP_le : ‖fP‖ ≤ 1 := (BoundedContinuousFunction.norm_le zero_le_one).mpr fun z ↦ by
-    change ‖G.1 z + (blaschkeSeqHInfty 1 ha).1 z * w.1 z‖ ≤ 1
-    have h1 := (norm_add_le (G.1 z)
-      ((blaschkeSeqHInfty 1 ha).1 z * w.1 z)).trans_eq (by rw [norm_mul])
-    nlinarith [hB0_le z, norm_nonneg (w.1 z), hGw z]
+    change ‖G.val z + (blaschkeSeqHInfty 1 ha).val z * w.val z‖ ≤ 1
+    have h1 := (norm_add_le (G.val z)
+      ((blaschkeSeqHInfty 1 ha).val z * w.val z)).trans_eq (by rw [norm_mul])
+    nlinarith [hB0_le z, norm_nonneg (w.val z), hGw z]
   have hfM_le : ‖fM‖ ≤ 1 := (BoundedContinuousFunction.norm_le zero_le_one).mpr fun z ↦ by
-    change ‖G.1 z - (blaschkeSeqHInfty 1 ha).1 z * w.1 z‖ ≤ 1
-    have h1 := (norm_sub_le (G.1 z)
-      ((blaschkeSeqHInfty 1 ha).1 z * w.1 z)).trans_eq (by rw [norm_mul])
-    nlinarith [hB0_le z, norm_nonneg (w.1 z), hGw z]
+    change ‖G.val z - (blaschkeSeqHInfty 1 ha).val z * w.val z‖ ≤ 1
+    have h1 := (norm_sub_le (G.val z)
+      ((blaschkeSeqHInfty 1 ha).val z * w.val z)).trans_eq (by rw [norm_mul])
+    nlinarith [hB0_le z, norm_nonneg (w.val z), hGw z]
   obtain ⟨tail, htail⟩ := hb_tail N
   obtain ⟨ωP, hωP_le, hωP_eq⟩ := hA_fwd N fP hfP_le ⟨tail * w, fun z ↦ by
-    change G.1 z + (blaschkeSeqHInfty 1 ha).1 z * w.1 z - G.1 z =
-      (∏ k ∈ Finset.range N, b k z.1) * (tail.1 z * w.1 z); rw [htail z]; ring⟩
+    change G.val z + (blaschkeSeqHInfty 1 ha).val z * w.val z - G.val z =
+      (∏ k ∈ Finset.range N, b k z.val) * (tail.val z * w.val z); rw [htail z]; ring⟩
   obtain ⟨ωM, hωM_le, hωM_eq⟩ := hA_fwd N fM hfM_le ⟨-(tail * w), fun z ↦ by
-    change G.1 z - (blaschkeSeqHInfty 1 ha).1 z * w.1 z - G.1 z =
-      (∏ k ∈ Finset.range N, b k z.1) * (-(tail.1 z * w.1 z)); rw [htail z]; ring⟩
-  have hD_pos : 0 < ‖(A N z₀.1).s‖ ^ 2 - ‖(A N z₀.1).r‖ ^ 2 := by
+    change G.val z - (blaschkeSeqHInfty 1 ha).val z * w.val z - G.val z =
+      (∏ k ∈ Finset.range N, b k z.val) * (-(tail.val z * w.val z)); rw [htail z]; ring⟩
+  have hD_pos : 0 < ‖(A N z₀.val).s‖ ^ 2 - ‖(A N z₀.val).r‖ ^ 2 := by
     linarith [(hA_Jc N).one_le_norm_s_sq_sub_norm_r_sq]
-  have hdet_le : ‖(A N z₀.1).det‖ ≤ 1 := by
+  have hdet_le : ‖(A N z₀.val).det‖ ≤ 1 := by
     rw [hA_det N, norm_prod]
     exact Finset.prod_le_one₀ (fun _ _ ↦ norm_nonneg _)
-      (fun k _ ↦ hb_le k z₀.1 (ball_subset_closedBall z₀.2))
-  have h1 : 2 * ‖(blaschkeSeqHInfty 1 ha).1 z₀ * w.1 z₀‖ ≤
-      2 / (‖(A N z₀.1).s‖ ^ 2 - ‖(A N z₀.1).r‖ ^ 2) := by
-    calc 2 * ‖(blaschkeSeqHInfty 1 ha).1 z₀ * w.1 z₀‖
-        = ‖(A N z₀.1).mobius (ωP.1 z₀) - (A N z₀.1).mobius (ωM.1 z₀)‖ := by
-          rw [← hωP_eq z₀, ← hωM_eq z₀, show fP.1 z₀ - fM.1 z₀ =
-            (2 : ℂ) * ((blaschkeSeqHInfty 1 ha).1 z₀ * w.1 z₀) by
-            change (G.1 z₀ + (blaschkeSeqHInfty 1 ha).1 z₀ * w.1 z₀) -
-              (G.1 z₀ - (blaschkeSeqHInfty 1 ha).1 z₀ * w.1 z₀) = _; ring, norm_mul]; norm_num
-      _ ≤ 2 * ‖(A N z₀.1).det‖ / (‖(A N z₀.1).s‖ ^ 2 - ‖(A N z₀.1).r‖ ^ 2) :=
+      (fun k _ ↦ hb_le k z₀.val (ball_subset_closedBall z₀.property))
+  have h1 : 2 * ‖(blaschkeSeqHInfty 1 ha).val z₀ * w.val z₀‖ ≤
+      2 / (‖(A N z₀.val).s‖ ^ 2 - ‖(A N z₀.val).r‖ ^ 2) := by
+    calc 2 * ‖(blaschkeSeqHInfty 1 ha).val z₀ * w.val z₀‖
+        = ‖(A N z₀.val).mobius (ωP.val z₀) - (A N z₀.val).mobius (ωM.val z₀)‖ := by
+          rw [← hωP_eq z₀, ← hωM_eq z₀, show fP.val z₀ - fM.val z₀ =
+            (2 : ℂ) * ((blaschkeSeqHInfty 1 ha).val z₀ * w.val z₀) by
+            change (G.val z₀ + (blaschkeSeqHInfty 1 ha).val z₀ * w.val z₀) -
+              (G.val z₀ - (blaschkeSeqHInfty 1 ha).val z₀ * w.val z₀) = _; ring, norm_mul]; norm_num
+      _ ≤ 2 * ‖(A N z₀.val).det‖ / (‖(A N z₀.val).s‖ ^ 2 - ‖(A N z₀.val).r‖ ^ 2) :=
           (hA_Jc N).norm_mobius_sub_mobius_le
-            ((BoundedContinuousFunction.norm_coe_le_norm ωP.1 z₀).trans hωP_le)
-            ((BoundedContinuousFunction.norm_coe_le_norm ωM.1 z₀).trans hωM_le)
-      _ ≤ 2 / (‖(A N z₀.1).s‖ ^ 2 - ‖(A N z₀.1).r‖ ^ 2) :=
+            ((BoundedContinuousFunction.norm_coe_le_norm ωP.val z₀).trans hωP_le)
+            ((BoundedContinuousFunction.norm_coe_le_norm ωM.val z₀).trans hωM_le)
+      _ ≤ 2 / (‖(A N z₀.val).s‖ ^ 2 - ‖(A N z₀.val).r‖ ^ 2) :=
           div_le_div_of_nonneg_right (by linarith) hD_pos.le
   rw [le_div_iff₀ hD_pos] at h1
   rw [← one_div, le_div_iff₀ (norm_pos_iff.mpr (mul_ne_zero hB_z₀ hw_z₀))]; linarith
 
 private lemma potapov_compact_majorant {a : ℕ → ℂ} {z₀ : ball (0 : ℂ) 1} {Ω : Set ℂ}
     {b : ℕ → ℂ → ℂ} {ρ : ℕ → ℝ} {wk : ℕ → ℂ} {U : ℕ → Mat2}
-    (hρ : ∀ k, 0 < ρ k ∧ ρ k < 1 ∧ 1 - ‖a k‖ ≤ (4 / (1 - ‖z₀.1‖ ^ 2)) * (1 - ρ k ^ 2))
+    (hρ : ∀ k, 0 < ρ k ∧ ρ k < 1 ∧ 1 - ‖a k‖ ≤ (4 / (1 - ‖z₀.val‖ ^ 2)) * (1 - ρ k ^ 2))
     (hb_hol : ∀ k, DifferentiableOn ℂ (b k) Ω)
     (hb_comp : ∀ K ⊆ Ω, IsCompact K → ∃ C_K : ℝ, 0 ≤ C_K ∧
       ∀ᶠ k in atTop, ∀ z ∈ K, ‖b k z - 1‖ ≤ C_K * (1 - ‖a k‖))
@@ -1006,8 +1007,9 @@ private lemma potapov_compact_majorant {a : ℕ → ℂ} {z₀ : ball (0 : ℂ) 
   have hβ_ev : ∀ᶠ k in atTop, ‖potapovBeta (potapovV (U k) (wk k)) (ρ k)‖ ≤ 1 / 2 :=
     ((Nat.cofinite_eq_atTop ▸ hsum_pot.tendsto_cofinite_zero).eventually
       (gt_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2))).mono fun k hk ↦ (hβ_le_α k).trans hk.le
-  have hz0_pos : 0 < 1 - ‖z₀.1‖ ^ 2 := by nlinarith [mem_ball_zero_iff.mp z₀.2, norm_nonneg z₀.1]
-  set C₁ : ℝ := 8 + 12 * C_K * (4 / (1 - ‖z₀.1‖ ^ 2))
+  have hz0_pos : 0 < 1 - ‖z₀.val‖ ^ 2 := by
+    nlinarith [mem_ball_zero_iff.mp z₀.property, norm_nonneg z₀.val]
+  set C₁ : ℝ := 8 + 12 * C_K * (4 / (1 - ‖z₀.val‖ ^ 2))
   obtain ⟨N₁, hN₁⟩ :=
     eventually_atTop.mp (show ∀ᶠ k in atTop, ∀ z ∈ K, (E k z).matNorm ≤ C₁ * α k by
     filter_upwards [hb_ev, hβ_ev] with k hbk hβk z hzK
@@ -1018,14 +1020,14 @@ private lemma potapov_compact_majorant {a : ℕ → ℂ} {z₀ : ball (0 : ℂ) 
         ‖b k z - 1‖ * ((potapovProj V).matNorm * R.matNorm) :=
       (Mat2.matNorm_add_le _ _).trans (by
         rw [Mat2.matNorm_smul]; gcongr; exact Mat2.matNorm_mul_le _ _)
-    have hb_le : ‖b k z - 1‖ ≤ C_K * (4 / (1 - ‖z₀.1‖ ^ 2)) * (1 - ρ k ^ 2) :=
+    have hb_le : ‖b k z - 1‖ ≤ C_K * (4 / (1 - ‖z₀.val‖ ^ 2)) * (1 - ρ k ^ 2) :=
       (hbk z hzK).trans (by simpa [mul_assoc] using mul_le_mul_of_nonneg_left (hρ k).2.2 hCK_nn)
     have hPR : (potapovProj V).matNorm * R.matNorm ≤ 12 * (‖V.p‖ ^ 2 + ‖V.r‖ ^ 2) := by
       nlinarith [potapovProj_matNorm_le V, Mat2.matNorm_nonneg (potapovProj V),
         Mat2.matNorm_nonneg R, hR_bd.2]
     have h1m : 0 ≤ 1 - ρ k ^ 2 := by nlinarith [(hρ k).1, (hρ k).2.1]
     have hprod_le : ‖b k z - 1‖ * ((potapovProj V).matNorm * R.matNorm) ≤
-        12 * C_K * (4 / (1 - ‖z₀.1‖ ^ 2)) * α k :=
+        12 * C_K * (4 / (1 - ‖z₀.val‖ ^ 2)) * α k :=
       (mul_le_mul hb_le hPR (mul_nonneg (Mat2.matNorm_nonneg _) (Mat2.matNorm_nonneg _))
         (by positivity)).trans_eq (by dsimp only [α]; ring)
     dsimp only [C₁]; linarith [hR_bd.1, hβ_le_α k])
@@ -1055,49 +1057,51 @@ private lemma potapov_compact_majorant {a : ℕ → ℂ} {z₀ : ball (0 : ℂ) 
 
 private lemma limit_matrix_nevanlinna_data {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
     {G : HInftyBanachAlg (ball (0 : ℂ) 1)} {z₀ : ball (0 : ℂ) 1}
-    (hB_z₀ : (blaschkeSeqHInfty 1 ha).1 z₀ ≠ 0) {Ω : Set ℂ} (hΩ_open : IsOpen Ω)
+    (hB_z₀ : (blaschkeSeqHInfty 1 ha).val z₀ ≠ 0) {Ω : Set ℂ} (hΩ_open : IsOpen Ω)
     (hΩ_sub : ball (0 : ℂ) 1 ∪ (sphere (0 : ℂ) 1 \ closure (Set.range a)) ⊆ Ω)
     {u₀ : Circle} {b : ℕ → ℂ → ℂ} {WN : ℕ → ℂ → Mat2} {W : ℂ → Mat2}
     (hb_lim : ∀ z ∈ ball (0 : ℂ) 1,
       Tendsto (fun N ↦ ∏ k ∈ Finset.range N, b k z) atTop (𝓝 ((u₀ : ℂ) * blaschkeSeqMap 1 a z)))
     (hb_tail : ∀ N, ∃ tail : HInftyBanachAlg (ball (0 : ℂ) 1), ∀ z : ball (0 : ℂ) 1,
-      (blaschkeSeqHInfty 1 ha).1 z = (∏ k ∈ Finset.range N, b k z.1) * tail.1 z)
+      (blaschkeSeqHInfty 1 ha).val z = (∏ k ∈ Finset.range N, b k z.val) * tail.val z)
     (hWN_Jc : ∀ N, ∀ z ∈ closedBall (0 : ℂ) 1, (WN N z).IsJContractive)
     (hWN_det : ∀ N z, (WN N z).det = ∏ k ∈ Finset.range N, b k z)
     (hWN_fwd : ∀ N (f : HInftyBanachAlg (ball (0 : ℂ) 1)), ‖f‖ ≤ 1 →
       (∃ h : HInftyBanachAlg (ball (0 : ℂ) 1),
-        ∀ z : ball (0 : ℂ) 1, f.1 z - G.1 z = (∏ k ∈ Finset.range N, b k z.1) * h.1 z) →
+        ∀ z : ball (0 : ℂ) 1, f.val z - G.val z = (∏ k ∈ Finset.range N, b k z.val) * h.val z) →
       ∃ ω : HInftyBanachAlg (ball (0 : ℂ) 1), ‖ω‖ ≤ 1 ∧
-        ∀ z : ball (0 : ℂ) 1, f.1 z = (WN N z.1).mobius (ω.1 z))
+        ∀ z : ball (0 : ℂ) 1, f.val z = (WN N z.val).mobius (ω.val z))
     (hWN_pt : ∀ z ∈ Ω, Mat2.TendstoM (fun N ↦ WN N z) (W z))
     (hW_hol : DifferentiableOn ℂ (fun z ↦ (W z).p) Ω ∧ DifferentiableOn ℂ (fun z ↦ (W z).q) Ω ∧
       DifferentiableOn ℂ (fun z ↦ (W z).r) Ω ∧ DifferentiableOn ℂ (fun z ↦ (W z).s) Ω)
     (hW_Jc : ∀ z ∈ ball (0 : ℂ) 1, (W z).IsJContractive)
     (hW_Ju : ∀ ζ ∈ sphere (0 : ℂ) 1 \ closure (Set.range a), (W ζ).IsJUnitary)
-    (hW_R0 : (W z₀.1).r = 0)
-    (hG_WN : ∀ N (z : ball (0 : ℂ) 1), ∃ ω : ℂ, ‖ω‖ ≤ 1 ∧ G.1 z = (WN N z.1).mobius ω) :
+    (hW_R0 : (W z₀.val).r = 0)
+    (hG_WN : ∀ N (z : ball (0 : ℂ) 1), ∃ ω : ℂ, ‖ω‖ ≤ 1 ∧ G.val z = (WN N z.val).mobius ω) :
     ∃ (aH bH cH dH : HInftyBanachAlg (ball (0 : ℂ) 1))
       (I : Circle → HInftyBanachAlg (ball (0 : ℂ) 1)),
       ‖aH‖ ≤ 1 ∧ ‖bH‖ ≤ 1 ∧ ‖cH‖ ≤ 1 ∧ ‖dH‖ ≤ 1 ∧
-      (∀ z : ball (0 : ℂ) 1, (W z.1).s ≠ 0 ∧ aH.1 z = ((W z.1).s)⁻¹ ∧
-        bH.1 z = (W z.1).r / (W z.1).s ∧ cH.1 z = (W z.1).q / (W z.1).s ∧
-        dH.1 z = (W z.1).p / (W z.1).s) ∧
-      (∀ z : ball (0 : ℂ) 1, aH.1 z ≠ 0 ∧ ‖bH.1 z‖ < 1) ∧
+      (∀ z : ball (0 : ℂ) 1, (W z.val).s ≠ 0 ∧ aH.val z = ((W z.val).s)⁻¹ ∧
+        bH.val z = (W z.val).r / (W z.val).s ∧ cH.val z = (W z.val).q / (W z.val).s ∧
+        dH.val z = (W z.val).p / (W z.val).s) ∧
+      (∀ z : ball (0 : ℂ) 1, aH.val z ≠ 0 ∧ ‖bH.val z‖ < 1) ∧
       (∀ z : ball (0 : ℂ) 1,
-        dH.1 z - cH.1 z * bH.1 z = (u₀ : ℂ) * (blaschkeSeqHInfty 1 ha).1 z * (aH.1 z) ^ 2) ∧
+        dH.val z - cH.val z * bH.val z =
+          (u₀ : ℂ) * (blaschkeSeqHInfty 1 ha).val z * (aH.val z) ^ 2) ∧
       (∀ lam : Circle, ‖I lam‖ ≤ 1) ∧
       (∀ (lam : Circle) (z : ball (0 : ℂ) 1),
-        (I lam).1 z = (dH.1 z * (lam : ℂ) + cH.1 z) / (bH.1 z * (lam : ℂ) + 1)) ∧
+        (I lam).val z = (dH.val z * (lam : ℂ) + cH.val z) / (bH.val z * (lam : ℂ) + 1)) ∧
       (∀ lam : Circle,
-        ExtendsAnalyticallyAcross (bcfZeroExtend (I lam).1)
+        ExtendsAnalyticallyAcross (bcfZeroExtend (I lam).val)
           (sphere (0 : ℂ) 1 \ closure (Set.range a))) ∧
       (∀ (lam : Circle) (z : ball (0 : ℂ) 1),
-        ‖(I lam).1 z - G.1 z‖ ≤ 4 * ‖(blaschkeSeqHInfty 1 ha).1 z‖) ∧
+        ‖(I lam).val z - G.val z‖ ≤ 4 * ‖(blaschkeSeqHInfty 1 ha).val z‖) ∧
       (∃ h : HInftyBanachAlg (ball (0 : ℂ) 1), cH - G = blaschkeSeqHInfty 1 ha * h) ∧
       (∀ f : HInftyBanachAlg (ball (0 : ℂ) 1), ‖f‖ ≤ 1 →
         (∃ h : HInftyBanachAlg (ball (0 : ℂ) 1), f - G = blaschkeSeqHInfty 1 ha * h) →
         ∃ ω : HInftyBanachAlg (ball (0 : ℂ) 1), ‖ω‖ ≤ 1 ∧
-          ∀ z : ball (0 : ℂ) 1, f.1 z * (bH.1 z * ω.1 z + 1) = dH.1 z * ω.1 z + cH.1 z) := by
+          ∀ z : ball (0 : ℂ) 1,
+            f.val z * (bH.val z * ω.val z + 1) = dH.val z * ω.val z + cH.val z) := by
   have hS_ge : ∀ z ∈ ball (0 : ℂ) 1, 1 ≤ ‖(W z).s‖ := fun z hz ↦ by
     nlinarith [(hW_Jc z hz).one_le_norm_s_sq_sub_norm_r_sq, norm_nonneg (W z).s,
       norm_nonneg (W z).r]
@@ -1132,47 +1136,50 @@ private lemma limit_matrix_nevanlinna_data {a : ℕ → ℂ} (ha : IsBlaschkeSeq
         (hW_hol.2.2.2.mono hball_sub))
       (fun z hz ↦ (hW_Jc z hz).den_ne_zero (Circle.norm_coe lam).le))
     (fun z hz ↦ (hW_Jc z hz).norm_mobius_le_one (Circle.norm_coe lam).le)
-  have hcG_le : ∀ z : ball (0 : ℂ) 1, ‖cH.1 z - G.1 z‖ ≤ 2 * ‖(blaschkeSeqHInfty 1 ha).1 z‖ :=
+  have hcG_le : ∀ z : ball (0 : ℂ) 1, ‖cH.val z - G.val z‖ ≤ 2 * ‖(blaschkeSeqHInfty 1 ha).val z‖ :=
     fun z ↦ by
-    rcases hWN_pt z.1 (hΩ_sub (Or.inl z.2)) with ⟨_, hq, _, hs⟩
-    have hlimL : Tendsto (fun N ↦ ‖(WN N z.1).mobius 0 - G.1 z‖) atTop (𝓝 ‖cH.1 z - G.1 z‖) := by
-      simp_rw [show ∀ N, (WN N z.1).mobius 0 = (WN N z.1).q / (WN N z.1).s from fun N ↦ by
+    rcases hWN_pt z.val (hΩ_sub (Or.inl z.property)) with ⟨_, hq, _, hs⟩
+    have hlimL : Tendsto (fun N ↦ ‖(WN N z.val).mobius 0 - G.val z‖) atTop
+        (𝓝 ‖cH.val z - G.val z‖) := by
+      simp_rw [show ∀ N, (WN N z.val).mobius 0 = (WN N z.val).q / (WN N z.val).s from fun N ↦ by
         simp [Mat2.mobius]]
-      exact ((hq.div hs (hS_ne z.1 z.2)).sub tendsto_const_nhds).norm
-    have hlimR : Tendsto (fun N ↦ 2 * ‖∏ k ∈ Finset.range N, b k z.1‖) atTop
-        (𝓝 (2 * ‖(blaschkeSeqHInfty 1 ha).1 z‖)) := by
-      have h1 := (hb_lim z.1 z.2).norm; rw [norm_mul, Circle.norm_coe, one_mul] at h1
+      exact ((hq.div hs (hS_ne z.val z.property)).sub tendsto_const_nhds).norm
+    have hlimR : Tendsto (fun N ↦ 2 * ‖∏ k ∈ Finset.range N, b k z.val‖) atTop
+        (𝓝 (2 * ‖(blaschkeSeqHInfty 1 ha).val z‖)) := by
+      have h1 := (hb_lim z.val z.property).norm; rw [norm_mul, Circle.norm_coe, one_mul] at h1
       exact tendsto_const_nhds.mul h1
     refine le_of_tendsto_of_tendsto hlimL hlimR (Eventually.of_forall fun N ↦ ?_)
     dsimp only; obtain ⟨ω, hω_le, hG_eq⟩ := hG_WN N z
-    rw [hG_eq, norm_sub_rev, ← hWN_det N z.1]
-    exact (hWN_Jc N z.1 (ball_subset_closedBall z.2)).norm_mobius_sub_mobius_zero_le hω_le
+    rw [hG_eq, norm_sub_rev, ← hWN_det N z.val]
+    exact (hWN_Jc N z.val (ball_subset_closedBall z.property)).norm_mobius_sub_mobius_zero_le hω_le
   have hc_mem : ∃ h : HInftyBanachAlg (ball (0 : ℂ) 1), cH - G = blaschkeSeqHInfty 1 ha * h := by
     obtain ⟨h, _, hh⟩ := exists_hInfty_div_of_norm_le_mul
       (isBoundedHolomorphicOn_bcfZeroExtend (cH - G)).1
       (isBoundedHolomorphicOn_bcfZeroExtend (blaschkeSeqHInfty 1 ha)).1
-      z₀.2 (by rw [bcfZeroExtend_of_mem _ z₀.2]; exact hB_z₀) (by norm_num : (0 : ℝ) ≤ 2)
+      z₀.property (by rw [bcfZeroExtend_of_mem _ z₀.property]; exact hB_z₀)
+      (by norm_num : (0 : ℝ) ≤ 2)
       (fun z hz ↦ by rw [bcfZeroExtend_of_mem _ hz, bcfZeroExtend_of_mem _ hz]; exact hcG_le ⟨z,
         hz⟩)
     refine ⟨h, Subtype.ext (BoundedContinuousFunction.ext fun z ↦ ?_)⟩
-    have h1 := hh z; rwa [bcfZeroExtend_of_mem _ z.2, bcfZeroExtend_of_mem _ z.2] at h1
+    have h1 := hh z
+    rwa [bcfZeroExtend_of_mem _ z.property, bcfZeroExtend_of_mem _ z.property] at h1
   refine ⟨aH, bH, cH, dH, I, norm_mkUnitHInfty_le_one _ _, norm_mkUnitHInfty_le_one _ _,
     norm_mkUnitHInfty_le_one _ _, norm_mkUnitHInfty_le_one _ _,
-    fun z ↦ ⟨hS_ne z.1 z.2, rfl, rfl, rfl, rfl⟩,
-    fun z ↦ ⟨inv_ne_zero (hS_ne z.1 z.2), by
-      change ‖(W z.1).r / (W z.1).s‖ < 1
-      rw [norm_div,
-        div_lt_one (norm_pos_iff.mpr (hS_ne z.1 z.2))]; exact (hW_Jc z.1 z.2).norm_r_lt_norm_s⟩,
+    fun z ↦ ⟨hS_ne z.val z.property, rfl, rfl, rfl, rfl⟩,
+    fun z ↦ ⟨inv_ne_zero (hS_ne z.val z.property), by
+      change ‖(W z.val).r / (W z.val).s‖ < 1
+      rw [norm_div, div_lt_one (norm_pos_iff.mpr (hS_ne z.val z.property))]
+      exact (hW_Jc z.val z.property).norm_r_lt_norm_s⟩,
     fun z ↦ by
-      change (W z.1).p / (W z.1).s - (W z.1).q / (W z.1).s * ((W z.1).r / (W z.1).s) =
-        (u₀ : ℂ) * blaschkeSeqMap 1 a z.1 * ((W z.1).s)⁻¹ ^ 2
-      rw [← hW_det z.1 z.2]; simp only [Mat2.det]; field_simp [hS_ne z.1 z.2],
+      change (W z.val).p / (W z.val).s - (W z.val).q / (W z.val).s * ((W z.val).r / (W z.val).s) =
+        (u₀ : ℂ) * blaschkeSeqMap 1 a z.val * ((W z.val).s)⁻¹ ^ 2
+      rw [← hW_det z.val z.property]; simp only [Mat2.det]; field_simp [hS_ne z.val z.property],
     fun lam ↦ norm_mkUnitHInfty_le_one _ _,
     fun lam z ↦ by
-      change ((W z.1).p * (lam : ℂ) + (W z.1).q) / ((W z.1).r * (lam : ℂ) + (W z.1).s) =
-        ((W z.1).p / (W z.1).s * (lam : ℂ) + (W z.1).q / (W z.1).s) /
-          ((W z.1).r / (W z.1).s * (lam : ℂ) + 1)
-      field_simp [hS_ne z.1 z.2],
+      change ((W z.val).p * (lam : ℂ) + (W z.val).q) / ((W z.val).r * (lam : ℂ) + (W z.val).s) =
+        ((W z.val).p / (W z.val).s * (lam : ℂ) + (W z.val).q / (W z.val).s) /
+          ((W z.val).r / (W z.val).s * (lam : ℂ) + 1)
+      field_simp [hS_ne z.val z.property],
     fun lam ↦ by
       rw [extendsAnalyticallyAcross_iff]
       refine ⟨Ω ∩ (fun z ↦ (W z).r * (lam : ℂ) + (W z).s) ⁻¹' {0}ᶜ, fun z ↦ (W z).mobius (lam : ℂ),
@@ -1188,40 +1195,41 @@ private lemma limit_matrix_nevanlinna_data {a : ℕ → ℂ} (ha : IsBlaschkeSeq
             (hW_hol.2.2.2.mono inter_subset_left)) fun _ hz ↦ hz.2,
         fun z hz ↦ by rw [bcfZeroExtend_of_mem _ hz]; rfl⟩,
     fun lam z ↦ by
-      have hIc : ‖(I lam).1 z - cH.1 z‖ ≤ 2 * ‖(blaschkeSeqHInfty 1 ha).1 z‖ := by
-        rw [show (I lam).1 z - cH.1 z = (W z.1).mobius (lam : ℂ) - (W z.1).mobius 0 by
-          change ((W z.1).p * (lam : ℂ) + (W z.1).q) / ((W z.1).r * (lam : ℂ) + (W z.1).s) -
-            (W z.1).q / (W z.1).s = _; simp [Mat2.mobius]]
-        have h2 := (hW_Jc z.1 z.2).norm_mobius_sub_mobius_zero_le (Circle.norm_coe lam).le
-        rwa [hW_det z.1 z.2, norm_mul, Circle.norm_coe, one_mul] at h2
-      calc ‖(I lam).1 z - G.1 z‖ = ‖((I lam).1 z - cH.1 z) + (cH.1 z - G.1 z)‖ := by ring_nf
-        _ ≤ ‖(I lam).1 z - cH.1 z‖ + ‖cH.1 z - G.1 z‖ := norm_add_le _ _
-        _ ≤ 4 * ‖(blaschkeSeqHInfty 1 ha).1 z‖ := by linarith [hcG_le z],
+      have hIc : ‖(I lam).val z - cH.val z‖ ≤ 2 * ‖(blaschkeSeqHInfty 1 ha).val z‖ := by
+        rw [show (I lam).val z - cH.val z = (W z.val).mobius (lam : ℂ) - (W z.val).mobius 0 by
+          change ((W z.val).p * (lam : ℂ) + (W z.val).q) / ((W z.val).r * (lam : ℂ) + (W z.val).s) -
+            (W z.val).q / (W z.val).s = _; simp [Mat2.mobius]]
+        have h2 := (hW_Jc z.val z.property).norm_mobius_sub_mobius_zero_le (Circle.norm_coe lam).le
+        rwa [hW_det z.val z.property, norm_mul, Circle.norm_coe, one_mul] at h2
+      calc ‖(I lam).val z - G.val z‖ =
+            ‖((I lam).val z - cH.val z) + (cH.val z - G.val z)‖ := by ring_nf
+        _ ≤ ‖(I lam).val z - cH.val z‖ + ‖cH.val z - G.val z‖ := norm_add_le _ _
+        _ ≤ 4 * ‖(blaschkeSeqHInfty 1 ha).val z‖ := by linarith [hcG_le z],
     hc_mem, fun f hf ⟨h, hh⟩ ↦ ?_⟩
   have hnorm_le : ∀ z ∈ ball (0 : ℂ) 1,
-      ‖bcfZeroExtend f.1 z * (W z).s - (W z).q‖ ≤ ‖(W z).p - bcfZeroExtend f.1 z * (W z).r‖ :=
+      ‖bcfZeroExtend f.val z * (W z).s - (W z).q‖ ≤ ‖(W z).p - bcfZeroExtend f.val z * (W z).r‖ :=
     fun z hz ↦ by
       rw [bcfZeroExtend_of_mem _ hz]; rcases hWN_pt z (hΩ_sub (Or.inl hz)) with ⟨hp, hq, hr, hs⟩
       refine le_of_tendsto_of_tendsto (((tendsto_const_nhds.mul hs).sub hq).norm)
         ((hp.sub (tendsto_const_nhds.mul hr)).norm) (Eventually.of_forall fun N ↦ ?_)
       dsimp only; obtain ⟨tail, htail⟩ := hb_tail N
       obtain ⟨ωN, hωN_le, hωN_eq⟩ := hWN_fwd N f hf ⟨tail * h, fun w ↦ by
-        have h1 : f.1 w - G.1 w = (blaschkeSeqHInfty 1 ha).1 w * h.1 w :=
-          congrArg (fun x : HInftyBanachAlg (ball (0 : ℂ) 1) ↦ x.1 w) hh
-        change f.1 w - G.1 w = (∏ k ∈ Finset.range N, b k w.1) * (tail.1 w * h.1 w)
+        have h1 : f.val w - G.val w = (blaschkeSeqHInfty 1 ha).val w * h.val w :=
+          congrArg (fun x : HInftyBanachAlg (ball (0 : ℂ) 1) ↦ x.val w) hh
+        change f.val w - G.val w = (∏ k ∈ Finset.range N, b k w.val) * (tail.val w * h.val w)
         rw [h1, htail w]; ring⟩
-      have hωN_pt : ‖ωN.1 ⟨z, hz⟩‖ ≤ 1 :=
-        (BoundedContinuousFunction.norm_coe_le_norm ωN.1 ⟨z, hz⟩).trans hωN_le
-      have hmul := congrArg (· * ((WN N z).r * ωN.1 ⟨z, hz⟩ + (WN N z).s)) (hωN_eq ⟨z, hz⟩)
+      have hωN_pt : ‖ωN.val ⟨z, hz⟩‖ ≤ 1 :=
+        (BoundedContinuousFunction.norm_coe_le_norm ωN.val ⟨z, hz⟩).trans hωN_le
+      have hmul := congrArg (· * ((WN N z).r * ωN.val ⟨z, hz⟩ + (WN N z).s)) (hωN_eq ⟨z, hz⟩)
       rw [Mat2.mobius,
         div_mul_cancel₀ _ ((hWN_Jc N z (ball_subset_closedBall hz)).den_ne_zero hωN_pt)] at hmul
-      rw [show f.1 ⟨z, hz⟩ * (WN N z).s - (WN N z).q =
-          ((WN N z).p - f.1 ⟨z, hz⟩ * (WN N z).r) * ωN.1 ⟨z, hz⟩ by linear_combination hmul,
+      rw [show f.val ⟨z, hz⟩ * (WN N z).s - (WN N z).q =
+          ((WN N z).p - f.val ⟨z, hz⟩ * (WN N z).r) * ωN.val ⟨z, hz⟩ by linear_combination hmul,
             norm_mul]
       exact mul_le_of_le_one_right (norm_nonneg _) hωN_pt
-  have hB_ne_z₀ : (W z₀.1).p - bcfZeroExtend f.1 z₀.1 * (W z₀.1).r ≠ 0 := by
+  have hB_ne_z₀ : (W z₀.val).p - bcfZeroExtend f.val z₀.val * (W z₀.val).r ≠ 0 := by
     rw [hW_R0, mul_zero, sub_zero]; intro hp0
-    have hdet := hW_det z₀.1 z₀.2
+    have hdet := hW_det z₀.val z₀.property
     simp only [Mat2.det, hp0, zero_mul, hW_R0, mul_zero, sub_self] at hdet
     exact mul_ne_zero (Circle.coe_ne_zero u₀) hB_z₀ hdet.symm
   obtain ⟨ω, hω_le, hω_eq⟩ := exists_hInfty_div_of_norm_le_mul
@@ -1229,14 +1237,15 @@ private lemma limit_matrix_nevanlinna_data {a : ℕ → ℂ} (ha : IsBlaschkeSeq
       (hW_hol.2.1.mono hball_sub))
     ((hW_hol.1.mono hball_sub).sub
       ((isBoundedHolomorphicOn_bcfZeroExtend f).1.mul (hW_hol.2.2.1.mono hball_sub)))
-    z₀.2 hB_ne_z₀ zero_le_one (fun z hz ↦ by rw [one_mul]; exact hnorm_le z hz)
+    z₀.property hB_ne_z₀ zero_le_one (fun z hz ↦ by rw [one_mul]; exact hnorm_le z hz)
   refine ⟨ω, hω_le, fun z ↦ ?_⟩
-  have h1 : f.1 z * (W z.1).s - (W z.1).q = ((W z.1).p - f.1 z * (W z.1).r) * ω.1 z := by
+  have h1 : f.val z * (W z.val).s - (W z.val).q =
+      ((W z.val).p - f.val z * (W z.val).r) * ω.val z := by
     have h0 := hω_eq z; dsimp only [Pi.sub_apply,
-      Pi.mul_apply] at h0; rwa [bcfZeroExtend_of_mem _ z.2] at h0
-  change f.1 z * ((W z.1).r / (W z.1).s * ω.1 z + 1) =
-    (W z.1).p / (W z.1).s * ω.1 z + (W z.1).q / (W z.1).s
-  field_simp [hS_ne z.1 z.2]; linear_combination h1
+      Pi.mul_apply] at h0; rwa [bcfZeroExtend_of_mem _ z.property] at h0
+  change f.val z * ((W z.val).r / (W z.val).s * ω.val z + 1) =
+    (W z.val).p / (W z.val).s * ω.val z + (W z.val).q / (W z.val).s
+  field_simp [hS_ne z.val z.property]; linear_combination h1
 
 /-- **Potapov normalization and limit of the Schur–Nevanlinna transfer matrix**: given a Blaschke
 sequence $a : \mathbb{N} \to B(0, 1)$, functions $G, w \in H^\infty_b(B(0, 1))$ with
@@ -1251,10 +1260,10 @@ parametrizing every contraction $f \in H^\infty_b(B(0, 1))$ with $B_0 \mid (f - 
 theorem exists_schurNevanlinna_potapov_limit
     {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
     {G w : HInftyBanachAlg (ball (0 : ℂ) 1)}
-    (hGw : ∀ z : ball (0 : ℂ) 1, ‖G.1 z‖ + ‖w.1 z‖ ≤ 1)
+    (hGw : ∀ z : ball (0 : ℂ) 1, ‖G.val z‖ + ‖w.val z‖ ≤ 1)
     {z₀ : ball (0 : ℂ) 1}
-    (hB_z₀ : (blaschkeSeqHInfty 1 ha).1 z₀ ≠ 0)
-    (hw_z₀ : w.1 z₀ ≠ 0) :
+    (hB_z₀ : (blaschkeSeqHInfty 1 ha).val z₀ ≠ 0)
+    (hw_z₀ : w.val z₀ ≠ 0) :
     let Ω : Set ℂ := {z : ℂ | ∀ ζ ∈ closure (Set.range a), conj ζ * z ≠ 1}
     ∃ (u₀ : Circle) (b : ℕ → ℂ → ℂ)
       (PN QN RN SN : ℕ → ℂ → ℂ) (P Q R S : ℂ → ℂ)
@@ -1269,14 +1278,14 @@ theorem exists_schurNevanlinna_potapov_limit
         Tendsto (fun N ↦ ∏ k ∈ Finset.range N, b k z) atTop
           (𝓝 ((u₀ : ℂ) * blaschkeSeqMap 1 a z))) ∧
       (∀ N, ∃ tail : HInftyBanachAlg (ball (0 : ℂ) 1), ∀ z : ball (0 : ℂ) 1,
-        (blaschkeSeqHInfty 1 ha).1 z = (∏ k ∈ Finset.range N, b k z.1) * tail.1 z) ∧
+        (blaschkeSeqHInfty 1 ha).val z = (∏ k ∈ Finset.range N, b k z.val) * tail.val z) ∧
       (∀ N, DifferentiableOn ℂ (PN N) Ω ∧ DifferentiableOn ℂ (QN N) Ω ∧
         DifferentiableOn ℂ (RN N) Ω ∧ DifferentiableOn ℂ (SN N) Ω) ∧
       (∀ N, ContinuousOn (PN N) (closedBall (0 : ℂ) 1) ∧
         ContinuousOn (QN N) (closedBall (0 : ℂ) 1) ∧
         ContinuousOn (RN N) (closedBall (0 : ℂ) 1) ∧
         ContinuousOn (SN N) (closedBall (0 : ℂ) 1)) ∧
-      (∀ N, RN N z₀.1 = 0) ∧
+      (∀ N, RN N z₀.val = 0) ∧
       (∀ N, ∀ ζ ∈ sphere (0 : ℂ) 1,
         ‖SN N ζ‖ ^ 2 - ‖RN N ζ‖ ^ 2 = 1 ∧
         PN N ζ = (∏ k ∈ Finset.range N, b k ζ) * conj (SN N ζ) ∧
@@ -1285,33 +1294,35 @@ theorem exists_schurNevanlinna_potapov_limit
       (∀ N z, PN N z * SN N z - QN N z * RN N z = ∏ k ∈ Finset.range N, b k z) ∧
       (∀ N (f : HInftyBanachAlg (ball (0 : ℂ) 1)), ‖f‖ ≤ 1 →
         (∃ h : HInftyBanachAlg (ball (0 : ℂ) 1),
-          ∀ z : ball (0 : ℂ) 1, f.1 z - G.1 z = (∏ k ∈ Finset.range N, b k z.1) * h.1 z) →
+          ∀ z : ball (0 : ℂ) 1, f.val z - G.val z = (∏ k ∈ Finset.range N, b k z.val) * h.val z) →
         ∃ ω : HInftyBanachAlg (ball (0 : ℂ) 1), ‖ω‖ ≤ 1 ∧
           ∀ z : ball (0 : ℂ) 1,
-            f.1 z = (PN N z.1 * ω.1 z + QN N z.1) / (RN N z.1 * ω.1 z + SN N z.1)) ∧
+            f.val z = (PN N z.val * ω.val z + QN N z.val) / (RN N z.val * ω.val z + SN N z.val)) ∧
       (DifferentiableOn ℂ P Ω ∧ DifferentiableOn ℂ Q Ω ∧
         DifferentiableOn ℂ R Ω ∧ DifferentiableOn ℂ S Ω) ∧
       (TendstoLocallyUniformlyOn PN P atTop Ω ∧ TendstoLocallyUniformlyOn QN Q atTop Ω ∧
         TendstoLocallyUniformlyOn RN R atTop Ω ∧ TendstoLocallyUniformlyOn SN S atTop Ω) ∧
       ‖aH‖ ≤ 1 ∧ ‖bH‖ ≤ 1 ∧ ‖cH‖ ≤ 1 ∧ ‖dH‖ ≤ 1 ∧
-      (∀ z : ball (0 : ℂ) 1, S z.1 ≠ 0 ∧ aH.1 z = (S z.1)⁻¹ ∧ bH.1 z = R z.1 / S z.1 ∧
-        cH.1 z = Q z.1 / S z.1 ∧ dH.1 z = P z.1 / S z.1) ∧
-      (∀ z : ball (0 : ℂ) 1, aH.1 z ≠ 0 ∧ ‖bH.1 z‖ < 1) ∧
+      (∀ z : ball (0 : ℂ) 1, S z.val ≠ 0 ∧ aH.val z = (S z.val)⁻¹ ∧ bH.val z = R z.val / S z.val ∧
+        cH.val z = Q z.val / S z.val ∧ dH.val z = P z.val / S z.val) ∧
+      (∀ z : ball (0 : ℂ) 1, aH.val z ≠ 0 ∧ ‖bH.val z‖ < 1) ∧
       (∀ z : ball (0 : ℂ) 1,
-        dH.1 z - cH.1 z * bH.1 z = (u₀ : ℂ) * (blaschkeSeqHInfty 1 ha).1 z * (aH.1 z) ^ 2) ∧
+        dH.val z - cH.val z * bH.val z =
+          (u₀ : ℂ) * (blaschkeSeqHInfty 1 ha).val z * (aH.val z) ^ 2) ∧
       (∀ lam : Circle, ‖I lam‖ ≤ 1) ∧
       (∀ (lam : Circle) (z : ball (0 : ℂ) 1),
-        (I lam).1 z = (dH.1 z * (lam : ℂ) + cH.1 z) / (bH.1 z * (lam : ℂ) + 1)) ∧
+        (I lam).val z = (dH.val z * (lam : ℂ) + cH.val z) / (bH.val z * (lam : ℂ) + 1)) ∧
       (∀ lam : Circle,
-        ExtendsAnalyticallyAcross (bcfZeroExtend (I lam).1)
+        ExtendsAnalyticallyAcross (bcfZeroExtend (I lam).val)
           (sphere (0 : ℂ) 1 \ closure (Set.range a))) ∧
       (∀ (lam : Circle) (z : ball (0 : ℂ) 1),
-        ‖(I lam).1 z - G.1 z‖ ≤ 4 * ‖(blaschkeSeqHInfty 1 ha).1 z‖) ∧
+        ‖(I lam).val z - G.val z‖ ≤ 4 * ‖(blaschkeSeqHInfty 1 ha).val z‖) ∧
       (∃ h : HInftyBanachAlg (ball (0 : ℂ) 1), cH - G = blaschkeSeqHInfty 1 ha * h) ∧
       (∀ f : HInftyBanachAlg (ball (0 : ℂ) 1), ‖f‖ ≤ 1 →
         (∃ h : HInftyBanachAlg (ball (0 : ℂ) 1), f - G = blaschkeSeqHInfty 1 ha * h) →
         ∃ ω : HInftyBanachAlg (ball (0 : ℂ) 1), ‖ω‖ ≤ 1 ∧
-          ∀ z : ball (0 : ℂ) 1, f.1 z * (bH.1 z * ω.1 z + 1) = dH.1 z * ω.1 z + cH.1 z) := by
+          ∀ z : ball (0 : ℂ) 1,
+            f.val z * (bH.val z * ω.val z + 1) = dH.val z * ω.val z + cH.val z) := by
   intro Ω
   obtain ⟨b, ρ, u₀, wk, Ap, Aq, Ar, As, gSeq,
     hΩ_open, hΩ_sub, hρ, hb_props, hb_comp, hb_lim, hb_tail, hwk,
@@ -1336,19 +1347,20 @@ theorem exists_schurNevanlinna_potapov_limit
     | succ k ih => rw [hA_rec k ζ]; exact Mat2.isJUnitary_mul ih (Mat2.isJUnitary_mul
         (schurConst_isJUnitary (hwk k)) (diagFactor_isJUnitary ((hb_props k).2.2.1 ζ hζ)))
   have hsr_le := weyl_disk_sr_bound ha hGw hB_z₀ hw_z₀ (fun k ↦ (hb_props k).2.2.2) hb_lim hb_tail
-    (fun N ↦ hA_Jc N z₀.1 (ball_subset_closedBall z₀.2)) (fun N ↦ hA_det N z₀.1) hA_fwd
-  let A0 : ℕ → Mat2 := fun N ↦ A N z₀.1
+    (fun N ↦ hA_Jc N z₀.val (ball_subset_closedBall z₀.property)) (fun N ↦ hA_det N z₀.val) hA_fwd
+  let A0 : ℕ → Mat2 := fun N ↦ A N z₀.val
   have hA0_rec : ∀ k, A0 (k + 1) = (A0 k).mul ((schurConst (wk k)).mul (diagFactor (ρ k : ℂ))) :=
-    fun k ↦ by dsimp only [A0]; rw [hA_rec k z₀.1, (hρ k).2.2.1]
-  have hA0_Jc : ∀ k, (A0 k).IsJContractive := fun k ↦ hA_Jc k z₀.1 (ball_subset_closedBall z₀.2)
-  have hdet_ge : ∀ N, ‖(blaschkeSeqHInfty 1 ha).1 z₀‖ ≤ ‖(A0 N).det‖ := fun N ↦ by
+    fun k ↦ by dsimp only [A0]; rw [hA_rec k z₀.val, (hρ k).2.2.1]
+  have hA0_Jc : ∀ k, (A0 k).IsJContractive := fun k ↦
+    hA_Jc k z₀.val (ball_subset_closedBall z₀.property)
+  have hdet_ge : ∀ N, ‖(blaschkeSeqHInfty 1 ha).val z₀‖ ≤ ‖(A0 N).det‖ := fun N ↦ by
     have hP : ∀ n, ‖(A0 n).det‖ = ∏ k ∈ Finset.range n, ρ k := fun n ↦ by
-      change ‖Ap n z₀.1 * As n z₀.1 - Aq n z₀.1 * Ar n z₀.1‖ = _
-      rw [hA_det n z₀.1, norm_prod]
+      change ‖Ap n z₀.val * As n z₀.val - Aq n z₀.val * Ar n z₀.val‖ = _
+      rw [hA_det n z₀.val, norm_prod]
       exact Finset.prod_congr rfl fun k _ ↦ by rw [(hρ k).2.2.1, Complex.norm_of_nonneg (hρ k).1.le]
     have hlim : Tendsto (fun n ↦ ∏ k ∈ Finset.range n,
-      ρ k) atTop (𝓝 ‖(blaschkeSeqHInfty 1 ha).1 z₀‖) := by
-      have h1 := (hb_lim z₀.1 z₀.2).norm; rw [norm_mul, Circle.norm_coe, one_mul] at h1
+      ρ k) atTop (𝓝 ‖(blaschkeSeqHInfty 1 ha).val z₀‖) := by
+      have h1 := (hb_lim z₀.val z₀.property).norm; rw [norm_mul, Circle.norm_coe, one_mul] at h1
       exact h1.congr fun n ↦ by
         rw [norm_prod]
         exact Finset.prod_congr rfl fun k _ ↦ by
@@ -1357,8 +1369,8 @@ theorem exists_schurNevanlinna_potapov_limit
       rw [Finset.prod_range_succ]
       exact mul_le_of_le_one_right (Finset.prod_nonneg fun k _ ↦ (hρ k).1.le) (hρ n).2.1.le
     rw [hP N]; exact le_of_tendsto hlim (eventually_atTop.mpr ⟨N, fun m hm ↦ hanti hm⟩)
-  let seq := potapovSeq (hA_zero z₀.1) hA0_rec hwk (fun k ↦ (hρ k).2.1) hA0_Jc
-  have hsum_pot := potapov_summable (hA_zero z₀.1) hA0_rec hwk (fun k ↦ (hρ k).1)
+  let seq := potapovSeq (hA_zero z₀.val) hA0_rec hwk (fun k ↦ (hρ k).2.1) hA0_Jc
+  have hsum_pot := potapov_summable (hA_zero z₀.val) hA0_rec hwk (fun k ↦ (hρ k).1)
     (fun k ↦ (hρ k).2.1) hA0_Jc seq
     (by linarith [hsr_le 0, (hA0_Jc 0).one_le_norm_s_sq_sub_norm_r_sq])
     (norm_pos_iff.mpr hB_z₀) hsr_le hdet_ge
@@ -1401,29 +1413,29 @@ theorem exists_schurNevanlinna_potapov_limit
      hWN_loc.2.2.1.tendsto_at hz, hWN_loc.2.2.2.tendsto_at hz⟩
   have hWN_fwd : ∀ N (f : HInftyBanachAlg (ball (0 : ℂ) 1)), ‖f‖ ≤ 1 →
       (∃ h : HInftyBanachAlg (ball (0 : ℂ) 1),
-        ∀ z : ball (0 : ℂ) 1, f.1 z - G.1 z = (∏ k ∈ Finset.range N, b k z.1) * h.1 z) →
+        ∀ z : ball (0 : ℂ) 1, f.val z - G.val z = (∏ k ∈ Finset.range N, b k z.val) * h.val z) →
       ∃ ω : HInftyBanachAlg (ball (0 : ℂ) 1), ‖ω‖ ≤ 1 ∧
-        ∀ z : ball (0 : ℂ) 1, f.1 z = (WN N z.1).mobius (ω.1 z) := fun N f hf hdiv ↦ by
+        ∀ z : ball (0 : ℂ) 1, f.val z = (WN N z.val).mobius (ω.val z) := fun N f hf hdiv ↦ by
     obtain ⟨ω₀, hω₀_le, hω₀_eq⟩ := hA_fwd N f hf hdiv
     let Uinv := (seq N).U.jInv; have hUinv_Jc := (seq N).hU_Ju.jInv.isJContractive
-    have hω₀_pt : ∀ z : ball (0 : ℂ) 1, ‖ω₀.1 z‖ ≤ 1 := fun z ↦
-      (BoundedContinuousFunction.norm_coe_le_norm ω₀.1 z).trans hω₀_le
+    have hω₀_pt : ∀ z : ball (0 : ℂ) 1, ‖ω₀.val z‖ ≤ 1 := fun z ↦
+      (BoundedContinuousFunction.norm_coe_le_norm ω₀.val z).trans hω₀_le
     let ω := mkUnitHInfty
       ((((differentiableOn_const _).mul (isBoundedHolomorphicOn_bcfZeroExtend ω₀).1).add
           (differentiableOn_const _)).div
         (((differentiableOn_const _).mul (isBoundedHolomorphicOn_bcfZeroExtend ω₀).1).add
           (differentiableOn_const _))
         (fun z hz ↦ by
-          change Uinv.r * bcfZeroExtend ω₀.1 z + Uinv.s ≠ 0
+          change Uinv.r * bcfZeroExtend ω₀.val z + Uinv.s ≠ 0
           rw [bcfZeroExtend_of_mem _ hz]; exact hUinv_Jc.den_ne_zero (hω₀_pt ⟨z, hz⟩)))
       (fun z hz ↦ by
-        change ‖Uinv.mobius (bcfZeroExtend ω₀.1 z)‖ ≤ 1
+        change ‖Uinv.mobius (bcfZeroExtend ω₀.val z)‖ ≤ 1
         rw [bcfZeroExtend_of_mem _ hz]; exact hUinv_Jc.norm_mobius_le_one (hω₀_pt ⟨z, hz⟩))
     refine ⟨ω, norm_mkUnitHInfty_le_one _ _, fun z ↦ ?_⟩
-    rw [show ω.1 z = Uinv.mobius (ω₀.1 z) by
-        change Uinv.mobius (bcfZeroExtend ω₀.1 z.1) = _; rw [bcfZeroExtend_of_mem _ z.2],
+    rw [show ω.val z = Uinv.mobius (ω₀.val z) by
+        change Uinv.mobius (bcfZeroExtend ω₀.val z.val) = _; rw [bcfZeroExtend_of_mem _ z.property],
       ← Mat2.mobius_mul (hUinv_Jc.den_ne_zero (hω₀_pt z)),
-      show (WN N z.1).mul Uinv = A N z.1 by
+      show (WN N z.val).mul Uinv = A N z.val by
         simp only [WN, Uinv, Mat2.mul_assoc_m, (seq N).hU_Ju.mul_jInv, Mat2.mul_one_m]]
     exact hω₀_eq z
   obtain ⟨aH, bH, cH, dH, I, hlim⟩ := limit_matrix_nevanlinna_data ha hB_z₀ hΩ_open hΩ_sub
@@ -1431,13 +1443,13 @@ theorem exists_schurNevanlinna_potapov_limit
     (fun z hz ↦ Mat2.isJContractive_of_tendsto (hWN_pt z (hΩ_sub (Or.inl hz)))
       fun N ↦ hWN_Jc N z (ball_subset_closedBall hz))
     (fun ζ hζ ↦ Mat2.isJUnitary_of_tendsto (hWN_pt ζ (hΩ_sub (Or.inr hζ))) fun N ↦ hWN_Ju N ζ hζ.1)
-    (tendsto_nhds_unique (hWN_pt z₀.1 (hΩ_sub (Or.inl z₀.2))).2.2.1
-      (by simp only [show ∀ N, (WN N z₀.1).r =
+    (tendsto_nhds_unique (hWN_pt z₀.val (hΩ_sub (Or.inl z₀.property))).2.2.1
+      (by simp only [show ∀ N, (WN N z₀.val).r =
         0 from fun N ↦ (seq N).hW0_r]; exact tendsto_const_nhds))
-    (fun N z ↦ ⟨(seq N).U.jInv.mobius ((gSeq N).1 z),
+    (fun N z ↦ ⟨(seq N).U.jInv.mobius ((gSeq N).val z),
       (seq N).hU_Ju.jInv.isJContractive.norm_mobius_le_one (hG_eq N z).1.le, by
         rw [← Mat2.mobius_mul ((seq N).hU_Ju.jInv.isJContractive.den_ne_zero (hG_eq N z).1.le),
-          show (WN N z.1).mul (seq N).U.jInv = A N z.1 by
+          show (WN N z.val).mul (seq N).U.jInv = A N z.val by
             simp only [WN, Mat2.mul_assoc_m, (seq N).hU_Ju.mul_jInv, Mat2.mul_one_m]]
         exact (hG_eq N z).2⟩)
   exact ⟨u₀, b,

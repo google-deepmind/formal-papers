@@ -527,24 +527,24 @@ private noncomputable def rasiowaStep {D : ℕ → Set P} {p : P}
   | 0 => ⟨p, le_rfl⟩
   | n + 1 =>
     let cur := rasiowaStep hd n
-    let hex := hd n cur.1 cur.2
-    ⟨Classical.choose hex, (Classical.choose_spec hex).1.trans cur.2⟩
+    let hex := hd n cur.val cur.property
+    ⟨Classical.choose hex, (Classical.choose_spec hex).1.trans cur.property⟩
 
 private lemma rasiowaStep_antitone {D : ℕ → Set P} {p : P}
     (hd : ∀ n, IsDenseBelow p (D n)) :
-    Antitone (fun n ↦ (rasiowaStep hd n).1) :=
+    Antitone (fun n ↦ (rasiowaStep hd n).val) :=
   antitone_nat_of_succ_le fun n ↦
-    (Classical.choose_spec (hd n (rasiowaStep hd n).1 (rasiowaStep hd n).2)).1
+    (Classical.choose_spec (hd n (rasiowaStep hd n).val (rasiowaStep hd n).property)).1
 
 private lemma rasiowaStep_succ_mem {D : ℕ → Set P} {p : P}
     (hd : ∀ n, IsDenseBelow p (D n)) (n : ℕ) :
-    (rasiowaStep hd (n + 1)).1 ∈ D n :=
-  (Classical.choose_spec (hd n (rasiowaStep hd n).1 (rasiowaStep hd n).2)).2
+    (rasiowaStep hd (n + 1)).val ∈ D n :=
+  (Classical.choose_spec (hd n (rasiowaStep hd n).val (rasiowaStep hd n).property)).2
 
 private lemma exists_pfilter_nat_of_isDenseBelow (D : ℕ → Set P) (p : P)
     (hd : ∀ n, IsDenseBelow p (D n)) :
     ∃ G : Order.PFilter P, p ∈ G ∧ ∀ n, (D n ∩ (G : Set P)).Nonempty := by
-  let seq : ℕ → P := fun n ↦ (rasiowaStep hd n).1
+  let seq : ℕ → P := fun n ↦ (rasiowaStep hd n).val
   have hF : Order.IsPFilter {q : P | ∃ n : ℕ, seq n ≤ q} := by
     refine Order.IsPFilter.of_def ⟨p, 0, le_rfl⟩ (fun q₁ ⟨m, hm⟩ q₂ ⟨n, hn⟩ ↦ ?_)
       (fun hxy ⟨n, hn⟩ ↦ ⟨n, hn.trans hxy⟩)

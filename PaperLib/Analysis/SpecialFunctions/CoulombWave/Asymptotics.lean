@@ -63,6 +63,11 @@ derivatives, and their logarithmic derivatives for $L \ge 0$ and $\eta \in \math
   `Complex.coulombWaveMinus_rescaled_logDeriv_asymptotic`,
   `Complex.riccatiHankelHalfPlus_rescaled_asymptotic`,
   `Complex.riccatiHankelHalfMinus_rescaled_asymptotic`.
+
+## References
+
+* S. L. Yakovlev, *Wave function asymptotics for scattering of three-particles with Coulomb
+  interaction*, arXiv:2206.07374 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -160,7 +165,7 @@ private lemma coulombWave_prefactor_identity {sgn : ℂ} (hsgn : sgn = I ∨ sgn
         rw [hlog]
         ring_nf
 
-private lemma coulombWaveIntegrand_rescale {L η z s : ℝ} (hz : 0 < z) (hs : 0 < s) (sgn : ℂ) :
+private lemma coulombWaveIntegrand_rescale {L η z s : ℝ} (hz : 0 < z) (sgn : ℂ) :
     coulombWaveIntegrand L η z ((2 * z)⁻¹ * s) sgn =
       ((2 * z)⁻¹ : ℝ) ^ ((L : ℂ) + sgn * (η : ℂ)) *
         (exp (-(s : ℂ)) * (s : ℂ) ^ ((L : ℂ) + sgn * (η : ℂ)) *
@@ -174,7 +179,7 @@ private lemma coulombWaveIntegrand_rescale {L η z s : ℝ} (hz : 0 < z) (hs : 0
   have hpow : (((2 * z)⁻¹ * s : ℝ) : ℂ) ^ ((L : ℂ) + sgn * (η : ℂ)) =
       ((2 * z)⁻¹ : ℝ) ^ ((L : ℂ) + sgn * (η : ℂ)) * (s : ℂ) ^ ((L : ℂ) + sgn * (η : ℂ)) := by
     rw [ofReal_mul]
-    exact mul_cpow_ofReal_nonneg h2zi hs.le _
+    exact ofReal_mul_cpow h2zi _ _
   have h1s : 1 + sgn * (((2 * z)⁻¹ * s : ℝ) : ℂ) = 1 + sgn * (s : ℂ) / (2 * (z : ℂ)) := by
     push_cast
     ring
@@ -397,8 +402,8 @@ theorem coulombWave_asymptotic_bound {sgn : ℂ} (hsgn : sgn = I ∨ sgn = -I)
         ((2 * z)⁻¹ : ℝ) ^ α * ∫ s in Ioi (0 : ℝ), exp (-(s : ℂ)) * (s : ℂ) ^ α *
           (1 + sgn * (s : ℂ) / (2 * (z : ℂ))) ^ β := by
       rw [← integral_const_mul]
-      refine setIntegral_congr_fun measurableSet_Ioi fun s (hs : 0 < s) ↦ ?_
-      exact coulombWaveIntegrand_rescale hz_pos hs sgn
+      refine setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ ?_
+      exact coulombWaveIntegrand_rescale hz_pos sgn
     rw [hcongr]
     dsimp [P]
     ring
@@ -665,8 +670,8 @@ theorem deriv_coulombWave_sub_asymptotic {sgn : ℂ} (hsgn : sgn = I ∨ sgn = -
           ∫ s in Ioi (0 : ℝ), (s : ℂ) ^ 1 * (exp (-(s : ℂ)) * (s : ℂ) ^ α *
             (1 + sgn * (s : ℂ) / (2 * (z : ℂ))) ^ β) := by
       rw [← integral_const_mul]
-      refine setIntegral_congr_fun measurableSet_Ioi fun s (hs : 0 < s) ↦ ?_
-      rw [coulombWaveIntegrand_rescale hz_pos hs sgn]
+      refine setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ ?_
+      rw [coulombWaveIntegrand_rescale hz_pos sgn]
       push_cast
       ring
     rw [hcongr, ofReal_inv, ofReal_mul, ofReal_ofNat]

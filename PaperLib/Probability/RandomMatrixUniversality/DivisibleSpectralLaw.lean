@@ -156,7 +156,7 @@ private lemma norm_resolventTransform_sub_semicircle_of_entrywise {N : ℕ} [NeZ
   have hN_neC : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
   set m := resolventTransform (semicircleReal 0 1) w
   rw [Matrix.resolventTransform_spectralMeasure A hA (hA.notMem_spectrum_of_im_ne_zero hw.ne'),
-    Fintype.card_fin]
+    Matrix.normalizedResolventTrace_def, Fintype.card_fin]
   have hdiff : ((N : ℂ)⁻¹ * (A - w • 1)⁻¹.trace) - m =
       (N : ℂ)⁻¹ * ∑ i : Fin N, ((A - w • 1)⁻¹ i i - m) := by
     rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
@@ -532,22 +532,23 @@ private lemma sum_powersetCard_prod_le_sum_embedding {N m : ℕ} (w : Fin N → 
       ∑ e : Fin m ↪ Fin N, ∏ r : Fin m, w (e r) := by
   let P := Finset.powersetCard m (Finset.univ : Finset (Fin N))
   let φ : {S : Finset (Fin N) // S ∈ P} → (Fin m ↪ Fin N) := fun S ↦
-    (S.1.orderEmbOfFin (Finset.mem_powersetCard.mp S.2).2).toEmbedding
+    (S.val.orderEmbOfFin (Finset.mem_powersetCard.mp S.property).2).toEmbedding
   have hφ_image : ∀ S : {S : Finset (Fin N) // S ∈ P},
-      Finset.univ.image (φ S) = S.1 := fun S ↦ by
+      Finset.univ.image (φ S) = S.val := fun S ↦ by
     ext j
     simp only [Finset.mem_image, Finset.mem_univ, true_and, φ, RelEmbedding.coe_toEmbedding]
-    exact ⟨fun ⟨r, hr⟩ ↦ hr ▸ Finset.orderEmbOfFin_mem S.1 _ r, fun hj ↦ by
-      have hmem : j ∈ Set.range (S.1.orderEmbOfFin (Finset.mem_powersetCard.mp S.2).2) := by
+    exact ⟨fun ⟨r, hr⟩ ↦ hr ▸ Finset.orderEmbOfFin_mem S.val _ r, fun hj ↦ by
+      have hmem : j ∈ Set.range (S.val.orderEmbOfFin
+          (Finset.mem_powersetCard.mp S.property).2) := by
         rw [Finset.range_orderEmbOfFin]; exact hj
       exact hmem⟩
   have hφ_inj : Function.Injective φ := fun S₁ S₂ h ↦ Subtype.ext <| by
     rw [← hφ_image S₁, ← hφ_image S₂, h]
   have hprod_eq : ∀ S : {S : Finset (Fin N) // S ∈ P},
-      ∏ j ∈ S.1, w j = ∏ r : Fin m, w (φ S r) := fun S ↦ by
+      ∏ j ∈ S.val, w j = ∏ r : Fin m, w (φ S r) := fun S ↦ by
     rw [← hφ_image S, Finset.prod_image fun a _ b _ hab ↦ (φ S).injective hab]
   calc ∑ S ∈ P, ∏ j ∈ S, w j
-      = ∑ S ∈ P.attach, ∏ j ∈ S.1, w j := (Finset.sum_attach P _).symm
+      = ∑ S ∈ P.attach, ∏ j ∈ S.val, w j := (Finset.sum_attach P _).symm
     _ = ∑ S ∈ P.attach, ∏ r : Fin m, w (φ S r) :=
         Finset.sum_congr rfl fun S _ ↦ hprod_eq S
     _ = ∑ e ∈ P.attach.image φ, ∏ r : Fin m, w (e r) :=
@@ -756,7 +757,7 @@ private lemma measurable_im_resolventTransform_at
       (fun A : {A : Matrix (Fin N) (Fin N) ℂ // A.IsHermitian} ↦
         stdSemicircleDensity E * ∑ j : Fin N,
           L / ((0 - (N : ℝ) * stdSemicircleDensity E *
-            (A.2.eigenvalues₀ (j.cast (Fintype.card_fin N).symm) - E)) ^ 2 + L ^ 2)) := by
+            (A.property.eigenvalues₀ (j.cast (Fintype.card_fin N).symm) - E)) ^ 2 + L ^ 2)) := by
     refine continuous_const.mul (continuous_finsetSum Finset.univ fun j _ ↦ ?_)
     refine continuous_const.div ?_ fun _ ↦ by positivity
     refine ((continuous_const.sub (continuous_const.mul ?_)).pow 2).add continuous_const
@@ -766,7 +767,7 @@ private lemma measurable_im_resolventTransform_at
       (fun A : {A : Matrix (Fin N) (Fin N) ℂ // A.IsHermitian} ↦
         stdSemicircleDensity E * ∑ j : Fin N,
           L / ((0 - (N : ℝ) * stdSemicircleDensity E *
-            (A.2.eigenvalues₀ (j.cast (Fintype.card_fin N).symm) - E)) ^ 2 + L ^ 2)) ∘
+            (A.property.eigenvalues₀ (j.cast (Fintype.card_fin N).symm) - E)) ^ 2 + L ^ 2)) ∘
         fun ω ↦ ⟨M ω, hM ω⟩ := by
     ext ω
     have hz : (⟨E, L / ((N : ℝ) * stdSemicircleDensity E)⟩ : ℂ) =

@@ -45,21 +45,21 @@ private lemma natCast_le_infty_ir (k : ℕ) : (k : WithTop ℕ∞) ≤ ∞ := by
 private lemma exists_open_between_compact {U K : Set (Euc n)}
     (hU : IsOpen U) (hK : IsCompact K) (hKU : K ⊆ U) :
     ∃ V : Set (Euc n), IsOpen V ∧ K ⊆ V ∧ IsCompact (closure V) ∧ closure V ⊆ U := by
-  have hrad : ∀ x : K, ∃ r : ℝ, 0 < r ∧ closedBall x.1 r ⊆ U := fun x ↦ by
-    obtain ⟨R, hR_pos, hR_sub⟩ := Metric.isOpen_iff.mp hU x.1 (hKU x.2)
+  have hrad : ∀ x : K, ∃ r : ℝ, 0 < r ∧ closedBall x.val r ⊆ U := fun x ↦ by
+    obtain ⟨R, hR_pos, hR_sub⟩ := Metric.isOpen_iff.mp hU x.val (hKU x.property)
     refine ⟨R / 2, half_pos hR_pos, fun w hw ↦ hR_sub ?_⟩
     rw [mem_ball]
     exact lt_of_le_of_lt (mem_closedBall.mp hw) (by linarith)
   choose r hr_pos hr_sub using hrad
-  have hcov : K ⊆ ⋃ x : K, ball x.1 (r x) := fun x hx ↦
+  have hcov : K ⊆ ⋃ x : K, ball x.val (r x) := fun x hx ↦
     mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (hr_pos ⟨x, hx⟩)⟩
-  obtain ⟨S, hS_cov⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.1 (r x))
+  obtain ⟨S, hS_cov⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.val (r x))
     (fun _ ↦ isOpen_ball) hcov
-  let V : Set (Euc n) := ⋃ x ∈ S, ball x.1 (r x)
+  let V : Set (Euc n) := ⋃ x ∈ S, ball x.val (r x)
   have hV_open : IsOpen V := isOpen_biUnion fun _ _ ↦ isOpen_ball
-  have hU_cpt : IsCompact (⋃ x ∈ S, closedBall x.1 (r x)) :=
+  have hU_cpt : IsCompact (⋃ x ∈ S, closedBall x.val (r x)) :=
     S.isCompact_biUnion fun _ _ ↦ isCompact_closedBall _ _
-  have hcl_sub : closure V ⊆ ⋃ x ∈ S, closedBall x.1 (r x) :=
+  have hcl_sub : closure V ⊆ ⋃ x ∈ S, closedBall x.val (r x) :=
     closure_minimal (iUnion₂_mono fun _ _ ↦ ball_subset_closedBall) hU_cpt.isClosed
   have hcl_cpt : IsCompact (closure V) := hU_cpt.of_isClosed_subset isClosed_closure hcl_sub
   have hcl_U : closure V ⊆ U := hcl_sub.trans (iUnion₂_subset fun x _ ↦ hr_sub x)

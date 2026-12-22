@@ -266,8 +266,8 @@ theorem isInvariantState_iff {G : Type*} [SMul G X] [ContinuousConstSMul G X]
 /-- The normalized uniform state `f ↦ (f true + f false) / 2` on `C(Bool, ℝ)`. -/
 noncomputable def boolUniformState : C(Bool, ℝ) →ₚ[ℝ] ℝ where
   toFun f := (f true + f false) / 2
-  map_add' f g := by dsimp; ring
-  map_smul' c f := by dsimp; ring
+  map_add' f g := by simp only [add_apply]; ring
+  map_smul' c f := by simp only [smul_apply, smul_eq_mul, RingHom.id_apply]; ring
   monotone' f g hfg := by have ht := hfg true; have hf := hfg false; dsimp at ht hf ⊢; linarith
 
 /-- Evaluation of `ContinuousMap.boolUniformState` on `f : C(Bool, ℝ)`. -/
@@ -463,16 +463,10 @@ theorem furstenberg_tfae (G : Type u) [Group G] [TopologicalSpace G] [IsTopologi
     exact ⟨ν, hprob, hreg, hsmul, fun g B _ ↦ hB g B⟩
   tfae_have 3 → 1 := by
     intro h
-    let ms : MeasurableSpace (Mean G) := borel (Mean G)
-    have bs : @BorelSpace (Mean G) _ ms := ⟨rfl⟩
-    obtain ⟨ν, hprob, -, hsmul, -⟩ := @h (Mean G) _ _ _ _ ms bs _ _
-    have hfin : @IsFiniteMeasure (Mean G) ms ν :=
-      ⟨by rw [hprob.measure_univ]; exact ENNReal.one_lt_top⟩
-    have hΛ : ContinuousMap.IsInvariantState G
-        (@ContinuousMap.integralPositiveLinearMap (Mean G) ℝ _ _ ms
-          (@BorelSpace.opensMeasurable (Mean G) _ ms bs) _ ν hfin) :=
-      @isInvariantState_integralPositiveLinearMap G (Mean G) _ _ _ ms bs _ _ ν hprob hsmul
-    exact Amenable.of_isInvariantState_mean hΛ
+    let : MeasurableSpace (Mean G) := borel (Mean G)
+    have : BorelSpace (Mean G) := ⟨rfl⟩
+    obtain ⟨ν, hprob, -, hsmul, -⟩ := h (Mean G)
+    exact Amenable.of_isInvariantState_mean (isInvariantState_integralPositiveLinearMap G ν)
   tfae_finish
 
 /-- Pairwise `iff` `(1) ↔ (2)` of Furstenberg's compact `G`-space theorem. -/
@@ -518,19 +512,19 @@ section StateBarycenter
 element of `C(K, ℝ)`. -/
 def ContinuousLinearMap.restrictContinuousMap {E : Type*} [AddCommGroup E] [Module ℝ E]
     [TopologicalSpace E] (K : Set E) (ℓ : StrongDual ℝ E) : C(K, ℝ) :=
-  (ContinuousMap.mk ℓ ℓ.continuous).comp ⟨Subtype.val, continuous_subtype_val⟩
+  (ContinuousMap.mk ℓ ℓ.continuous).comp ⟨Subtype.val, continuous_subtypeVal⟩
 
 /-- Definitional formula for `ContinuousLinearMap.restrictContinuousMap`. -/
 theorem ContinuousLinearMap.restrictContinuousMap_def {E : Type*} [AddCommGroup E] [Module ℝ E]
     [TopologicalSpace E] (K : Set E) (ℓ : StrongDual ℝ E) :
     ℓ.restrictContinuousMap K =
-      (ContinuousMap.mk ℓ ℓ.continuous).comp ⟨Subtype.val, continuous_subtype_val⟩ := by rfl
+      (ContinuousMap.mk ℓ ℓ.continuous).comp ⟨Subtype.val, continuous_subtypeVal⟩ := by rfl
 
 /-- Pointwise evaluation of `ContinuousLinearMap.restrictContinuousMap K ℓ` at `x : K`. -/
 @[simp, grind =]
 theorem ContinuousLinearMap.restrictContinuousMap_apply {E : Type*} [AddCommGroup E] [Module ℝ E]
     [TopologicalSpace E] (K : Set E) (ℓ : StrongDual ℝ E) (x : K) :
-    ℓ.restrictContinuousMap K x = ℓ x.1 := by rfl
+    ℓ.restrictContinuousMap K x = ℓ x.val := by rfl
 
 /-- **Existence and uniqueness of compact-convex state barycenters**: for any nonempty compact
 convex subset `K` of a Hausdorff locally convex real topological vector space `E` and any state
@@ -542,19 +536,19 @@ theorem existsUnique_stateBarycenter {E : Type*} [AddCommGroup E] [Module ℝ E]
     (hKcomp : IsCompact K) (hKconv : Convex ℝ K) (Λ : C(K, ℝ) →ₚ[ℝ] ℝ) (hΛ1 : Λ 1 = 1) :
     ∃! x : E, x ∈ K ∧
       ∀ ℓ : StrongDual ℝ E,
-        ℓ x = Λ ((ContinuousMap.mk ℓ ℓ.continuous).comp ⟨Subtype.val, continuous_subtype_val⟩) := by
+        ℓ x = Λ ((ContinuousMap.mk ℓ ℓ.continuous).comp ⟨Subtype.val, continuous_subtypeVal⟩) := by
   classical
   have : CompactSpace K := isCompact_iff_compactSpace.mp hKcomp
   have : Nonempty K := hKne.to_subtype
   let KF : Finset (StrongDual ℝ E) → Set K := fun F ↦
-    {y : K | ∀ ℓ ∈ F, ℓ y.1 = Λ (ℓ.restrictContinuousMap K)}
+    {y : K | ∀ ℓ ∈ F, ℓ y.val = Λ (ℓ.restrictContinuousMap K)}
   have hKF_closed : ∀ F, IsClosed (KF F) := fun F ↦ by
     simp only [KF, Set.ofPred_forall]
     exact isClosed_iInter fun ℓ ↦ isClosed_iInter fun _ ↦
-      isClosed_eq (ℓ.continuous.comp continuous_subtype_val) continuous_const
+      isClosed_eq (ℓ.continuous.comp continuous_subtypeVal) continuous_const
   have hKF_nonempty : ∀ F : Finset (StrongDual ℝ E), (KF F).Nonempty := fun F ↦ by
     let Φ : E →L[ℝ] (F → ℝ) := ContinuousLinearMap.pi fun ℓ : F ↦ (ℓ : StrongDual ℝ E)
-    let v : F → ℝ := fun ℓ ↦ Λ (ℓ.1.restrictContinuousMap K)
+    let v : F → ℝ := fun ℓ ↦ Λ (ℓ.val.restrictContinuousMap K)
     have hΦK_closed : IsClosed (Φ '' K) := (hKcomp.image Φ.continuous).isClosed
     have hΦK_conv : Convex ℝ (Φ '' K) := hKconv.linear_image Φ.toLinearMap
     by_contra hv_emp
@@ -562,7 +556,7 @@ theorem existsUnique_stateBarycenter {E : Type*} [AddCommGroup E] [Module ℝ E]
       hv_emp ⟨⟨y, hyK⟩, fun ℓ hℓ ↦ congr_fun hy ⟨ℓ, hℓ⟩⟩
     obtain ⟨α, t, hαK, hαv⟩ :=
       geometric_hahn_banach_closed_point hΦK_conv hΦK_closed hv_not_mem
-    let ℓ₀ : StrongDual ℝ E := ∑ i : F, α (Pi.single i 1) • i.1
+    let ℓ₀ : StrongDual ℝ E := ∑ i : F, α (Pi.single i 1) • i.val
     have hα_eq : ∀ w : F → ℝ, α w = ∑ i : F, α (Pi.single i 1) * w i := fun w ↦ by
       conv_lhs => rw [← Finset.univ_sum_single w]
       rw [map_sum]
@@ -571,16 +565,16 @@ theorem existsUnique_stateBarycenter {E : Type*} [AddCommGroup E] [Module ℝ E]
         ext j; simp [Pi.single_apply]
       rw [hsingle, map_smul, smul_eq_mul, mul_comm]
     have hℓ₀_le : ℓ₀.restrictContinuousMap K ≤ t • (1 : C(K, ℝ)) := fun y ↦ by
-      have hy_lt : α (Φ y.1) < t := hαK (Φ y.1) ⟨y.1, y.2, rfl⟩
+      have hy_lt : α (Φ y.val) < t := hαK (Φ y.val) ⟨y.val, y.property, rfl⟩
       rw [hα_eq] at hy_lt
-      have hsum : (ℓ₀.restrictContinuousMap K) y = ∑ i : F, α (Pi.single i 1) * (Φ y.1 i) := by
+      have hsum : (ℓ₀.restrictContinuousMap K) y = ∑ i : F, α (Pi.single i 1) * (Φ y.val i) := by
         simp [ℓ₀, Φ, smul_eq_mul]
       simpa [hsum] using hy_lt.le
     have hle : Λ (ℓ₀.restrictContinuousMap K) ≤ t := by
       simpa [map_smul, hΛ1] using OrderHomClass.mono Λ hℓ₀_le
     have hval : Λ (ℓ₀.restrictContinuousMap K) = α v := by
       have h1 : ℓ₀.restrictContinuousMap K =
-          ∑ i : F, α (Pi.single i 1) • i.1.restrictContinuousMap K := by
+          ∑ i : F, α (Pi.single i 1) • i.val.restrictContinuousMap K := by
         ext y; simp [ℓ₀, smul_eq_mul]
       rw [h1, map_sum, hα_eq]
       exact Finset.sum_congr rfl fun i _ ↦ by simp [v, map_smul, smul_eq_mul]
@@ -590,7 +584,7 @@ theorem existsUnique_stateBarycenter {E : Type*} [AddCommGroup E] [Module ℝ E]
       fun y hy ℓ hℓ ↦ hy ℓ (Finset.mem_union_right _ hℓ)⟩
   obtain ⟨y₀, hy₀⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
     KF hdir hKF_nonempty (fun F ↦ (hKF_closed F).isCompact) hKF_closed
-  refine ⟨y₀.1, ⟨y₀.2, fun ℓ ↦ Set.mem_iInter.1 hy₀ {ℓ} ℓ (Finset.mem_singleton_self ℓ)⟩,
+  refine ⟨y₀.val, ⟨y₀.property, fun ℓ ↦ Set.mem_iInter.1 hy₀ {ℓ} ℓ (Finset.mem_singleton_self ℓ)⟩,
     fun z ⟨_, hz⟩ ↦ SeparatingDual.eq_iff_forall_dual_eq (R := ℝ).2 fun ℓ ↦
       (hz ℓ).trans (Set.mem_iInter.1 hy₀ {ℓ} ℓ (Finset.mem_singleton_self ℓ)).symm⟩
 
@@ -691,14 +685,14 @@ theorem Amenable.exists_fixedPoint_continuousAffineMap {G : Type u} [Group G]
     (hKcomp : IsCompact K) (hKconv : Convex ℝ K) (A : G → E →ᴬ[ℝ] E)
     (hA : ContinuousAffineMap.IsContinuousAffineAction A)
     (hAK : ∀ g : G, Set.MapsTo (A g) K K)
-    (hAcont : Continuous (fun p : G × K ↦ (⟨A p.1 p.2.1, hAK p.1 p.2.2⟩ : K))) :
+    (hAcont : Continuous (fun p : G × K ↦ (⟨A p.1 p.2.val, hAK p.1 p.2.property⟩ : K))) :
     ∃ x ∈ K, ∀ g : G, A g x = x := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp hKcomp
   have : Nonempty K := hKne.to_subtype
   let actK : MulAction G K :=
-    { smul g y := ⟨A g y.1, hAK g y.2⟩
-      one_smul y := Subtype.ext (by change A 1 y.1 = y.1; rw [hA.1]; rfl)
-      mul_smul g h y := Subtype.ext (by change A (g * h) y.1 = A g (A h y.1); rw [hA.2]; rfl) }
+    { smul g y := ⟨A g y.val, hAK g y.property⟩
+      one_smul y := Subtype.ext (by change A 1 y.val = y.val; rw [hA.1]; rfl)
+      mul_smul g h y := Subtype.ext (by change A (g * h) y.val = A g (A h y.val); rw [hA.2]; rfl) }
   have csmulK : @ContinuousSMul G K actK.toSMul _ _ := ⟨hAcont⟩
   obtain ⟨Λ, hΛ⟩ := @Amenable.exists_isInvariantState G K _ _ _ _ _ _ _ actK csmulK
   let x : E := Λ.stateBarycenter hKne hKcomp hKconv hΛ.1
@@ -709,12 +703,12 @@ theorem Amenable.exists_fixedPoint_continuousAffineMap {G : Type u} [Group G]
     have hd := congr_fun (A g).decomp y
     simp only [Pi.add_apply, Function.const_apply] at hd
     rw [hd, map_add, ContinuousLinearMap.comp_apply]
-  have hcont_g : Continuous (fun y : K ↦ (⟨A g y.1, hAK g y.2⟩ : K)) :=
+  have hcont_g : Continuous (fun y : K ↦ (⟨A g y.val, hAK g y.property⟩ : K)) :=
     hAcont.comp (continuous_const.prodMk continuous_id)
   have hfun : ContinuousLinearMap.restrictContinuousMap K (ℓ.comp (A g).contLinear) +
         ℓ (A g 0) • (1 : C(K, ℝ)) =
-      (ℓ.restrictContinuousMap K).comp ⟨fun y : K ↦ ⟨A g y.1, hAK g y.2⟩, hcont_g⟩ := by
-    ext y; simp [hdecomp y.1]
+      (ℓ.restrictContinuousMap K).comp ⟨fun y : K ↦ ⟨A g y.val, hAK g y.property⟩, hcont_g⟩ := by
+    ext y; simp [hdecomp y.val]
   calc ℓ (A g x) = (ℓ.comp (A g).contLinear) x + ℓ (A g 0) := hdecomp x
     _ = Λ (ContinuousLinearMap.restrictContinuousMap K (ℓ.comp (A g).contLinear) +
           ℓ (A g 0) • (1 : C(K, ℝ))) := by
@@ -730,7 +724,7 @@ theorem Amenable.exists_fixedPoint_smul {G : Type u} [Group G] [TopologicalSpace
     [LocallyConvexSpace ℝ E] [T2Space E] [DistribMulAction G E] [SMulCommClass G ℝ E]
     [ContinuousConstSMul G E] {K : Set E} (hKne : K.Nonempty) (hKcomp : IsCompact K)
     (hKconv : Convex ℝ K) (hAK : ∀ g : G, Set.MapsTo (g • ·) K K)
-    (hAcont : Continuous (fun p : G × K ↦ (⟨p.1 • p.2.1, hAK p.1 p.2.2⟩ : K))) :
+    (hAcont : Continuous (fun p : G × K ↦ (⟨p.1 • p.2.val, hAK p.1 p.2.property⟩ : K))) :
     ∃ x ∈ K, ∀ g : G, g • x = x := by
   let L : G → E →L[ℝ] E := fun g ↦
     { toFun := (g • ·), map_add' := smul_add g, map_smul' c x := smul_comm g c x,
@@ -748,7 +742,7 @@ private noncomputable def UCB.weakDualLeftTranslation {G : Type*} [Group G] [Top
   map_add' φ ψ := DFunLike.ext _ _ fun f ↦ by simp
   map_smul' c φ := DFunLike.ext _ _ fun f ↦ by simp
   cont := WeakDual.continuous_of_continuous_eval fun f ↦
-    WeakDual.eval_continuous (𝕜 := ℝ) (UCB.leftTranslation g⁻¹ f)
+    WeakDual.continuous_eval continuous_id (UCB.leftTranslation g⁻¹ f)
 
 /-- **Day's locally convex fixed-point theorem** (two-way characterization): a topological group
 `G : Type u` is amenable if and only if every continuous affine action of `G` on a Hausdorff
@@ -763,7 +757,7 @@ theorem amenable_iff_forall_locallyConvex_exists_fixedPoint {G : Type u} [Group 
         (K : Set E), K.Nonempty → IsCompact K → Convex ℝ K →
         ∀ (A : G → E →ᴬ[ℝ] E), ContinuousAffineMap.IsContinuousAffineAction A →
         ∀ (hAK : ∀ g : G, Set.MapsTo (A g) K K),
-        Continuous (fun p : G × K ↦ (⟨A p.1 p.2.1, hAK p.1 p.2.2⟩ : K)) →
+        Continuous (fun p : G × K ↦ (⟨A p.1 p.2.val, hAK p.1 p.2.property⟩ : K)) →
         ∃ x ∈ K, ∀ g : G, A g x = x := by
   refine ⟨fun _ E _ _ _ _ _ _ _ K hKne hKcomp hKconv A hA hAK hAcont ↦
     Amenable.exists_fixedPoint_continuousAffineMap hKne hKcomp hKconv A hA hAK hAcont, fun hfp ↦ ?_⟩
@@ -792,12 +786,12 @@ theorem amenable_iff_forall_locallyConvex_exists_fixedPoint {G : Type u} [Group 
       rw [hA_apply, Mean.toWeakDual_apply, Mean.toWeakDual_apply, Mean.smul_apply]
   have hAK : ∀ g : G, Set.MapsTo (A g) K K := by
     rintro g _ ⟨m, rfl⟩; exact ⟨g • m, (hAK_intertwine g m).symm⟩
-  have hAcont : Continuous (fun p : G × K ↦ (⟨A p.1 p.2.1, hAK p.1 p.2.2⟩ : K)) := by
+  have hAcont : Continuous (fun p : G × K ↦ (⟨A p.1 p.2.val, hAK p.1 p.2.property⟩ : K)) := by
     let e : Mean G ≃ₜ K := Mean.isEmbedding_toWeakDual.toHomeomorph
     have he : ∀ m : Mean G, (e m : E) = m.toWeakDual := fun _ ↦ rfl
-    have h_eq : (fun p : G × K ↦ (⟨A p.1 p.2.1, hAK p.1 p.2.2⟩ : K)) =
+    have h_eq : (fun p : G × K ↦ (⟨A p.1 p.2.val, hAK p.1 p.2.property⟩ : K)) =
         fun p : G × K ↦ e (p.1 • e.symm p.2) := by
-      ext ⟨g, y⟩ : 1; apply Subtype.ext; change A g y.1 = (e (g • e.symm y) : E)
+      ext ⟨g, y⟩ : 1; apply Subtype.ext; change A g y.val = (e (g • e.symm y) : E)
       rw [he, ← hAK_intertwine, ← he, congr_arg Subtype.val (e.apply_symm_apply y)]
     rw [h_eq]
     exact e.continuous.comp (continuous_fst.smul (e.symm.continuous.comp continuous_snd))
@@ -819,7 +813,7 @@ theorem exists_fixedPoint_of_commGroup_continuousAffineMap {G : Type u} [CommGro
     (hKcomp : IsCompact K) (hKconv : Convex ℝ K) (A : G → E →ᴬ[ℝ] E)
     (hA : ContinuousAffineMap.IsContinuousAffineAction A)
     (hAK : ∀ g : G, Set.MapsTo (A g) K K)
-    (hAcont : Continuous (fun p : G × K ↦ (⟨A p.1 p.2.1, hAK p.1 p.2.2⟩ : K))) :
+    (hAcont : Continuous (fun p : G × K ↦ (⟨A p.1 p.2.val, hAK p.1 p.2.property⟩ : K))) :
     ∃ x ∈ K, ∀ g : G, A g x = x :=
   TauCeti.Amenable.exists_fixedPoint_continuousAffineMap hKne hKcomp hKconv A hA hAK hAcont
 
@@ -831,7 +825,7 @@ theorem exists_fixedPoint_of_commGroup_smul {G : Type u} [CommGroup G] [Topologi
     [DistribMulAction G E] [SMulCommClass G ℝ E] [ContinuousConstSMul G E] {K : Set E}
     (hKne : K.Nonempty) (hKcomp : IsCompact K) (hKconv : Convex ℝ K)
     (hAK : ∀ g : G, Set.MapsTo (g • ·) K K)
-    (hAcont : Continuous (fun p : G × K ↦ (⟨p.1 • p.2.1, hAK p.1 p.2.2⟩ : K))) :
+    (hAcont : Continuous (fun p : G × K ↦ (⟨p.1 • p.2.val, hAK p.1 p.2.property⟩ : K))) :
     ∃ x ∈ K, ∀ g : G, g • x = x :=
   TauCeti.Amenable.exists_fixedPoint_smul hKne hKcomp hKconv hAK hAcont
 
@@ -908,15 +902,15 @@ theorem exists_common_fixedPoint_commuting_continuousAffineMap {ι E : Type*} [A
   classical
   have : CompactSpace K := isCompact_iff_compactSpace.mp hKcomp
   have : Nonempty K := hKne.to_subtype
-  let FixSub : Finset ι → Set K := fun s ↦ {y : K | ∀ i ∈ s, T i y.1 = y.1}
+  let FixSub : Finset ι → Set K := fun s ↦ {y : K | ∀ i ∈ s, T i y.val = y.val}
   have hclosed : ∀ s, IsClosed (FixSub s) := fun s ↦ by
     simp only [FixSub, Set.ofPred_forall]
     exact isClosed_iInter fun i ↦ isClosed_iInter fun _ ↦
-      isClosed_eq ((T i).continuous.comp continuous_subtype_val) continuous_subtype_val
+      isClosed_eq ((T i).continuous.comp continuous_subtypeVal) continuous_subtypeVal
   have hne : ∀ s : Finset ι, (FixSub s).Nonempty := fun s ↦ by
     refine Finset.induction_on s ⟨⟨hKne.some, hKne.some_mem⟩, by simp [FixSub]⟩ fun i s _ ih ↦ ?_
     let Ks : Set E := K ∩ {x : E | ∀ j ∈ s, T j x = x}
-    have hKs_ne : Ks.Nonempty := let ⟨y, hy⟩ := ih; ⟨y.1, y.2, hy⟩
+    have hKs_ne : Ks.Nonempty := let ⟨y, hy⟩ := ih; ⟨y.val, y.property, hy⟩
     have hKs_closed : IsClosed {x : E | ∀ j ∈ s, T j x = x} := by
       simp only [Set.ofPred_forall]
       exact isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦
@@ -942,7 +936,7 @@ theorem exists_common_fixedPoint_commuting_continuousAffineMap {ι E : Type*} [A
       fun y hy i hi ↦ hy i (Finset.mem_union_right _ hi)⟩
   obtain ⟨y, hy⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
     FixSub hdir hne (fun s ↦ (hclosed s).isCompact) hclosed
-  exact ⟨y.1, y.2, fun i ↦ Set.mem_iInter.1 hy {i} i (Finset.mem_singleton_self i)⟩
+  exact ⟨y.val, y.property, fun i ↦ Set.mem_iInter.1 hy {i} i (Finset.mem_singleton_self i)⟩
 
 end DayAndMarkovKakutani
 

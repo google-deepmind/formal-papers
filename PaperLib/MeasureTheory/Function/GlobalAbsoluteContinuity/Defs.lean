@@ -41,6 +41,11 @@ properties, and separation benchmarks.
   `MeasureTheory.not_absolutelyContinuousOn_sq_univ`: non-vacuity and separation benchmarks
   showing $x \mapsto x$ is globally AC on $\mathbb{R}$, whereas $x \mapsto x^2$ is locally AC on
   $\mathbb{R}$ without being globally AC on $\mathbb{R}$.
+
+## References
+
+* Gourav Banerjee, *Necessary And Sufficient Characterization Of Absolutely Continuous Functions
+  Defined Over Unbounded Intervals*, arXiv:2510.20843 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -137,14 +142,14 @@ theorem absolutelyContinuousOn_iff_strict_Ioo {f : ℝ → X} {S : Set ℝ} :
     refine ⟨δ, hδ, fun n a b hab hdisj hsum ↦ ?_⟩
     let s : Finset ℕ := (Finset.range n).filter (fun i ↦ a i ≠ b i)
     let e := s.orderIsoOfFin rfl
-    let idx : ℕ → ℕ := fun k ↦ if hk : k < s.card then (e ⟨k, hk⟩).1 else 0
+    let idx : ℕ → ℕ := fun k ↦ if hk : k < s.card then (e ⟨k, hk⟩).val else 0
     let a' : ℕ → ℝ := fun k ↦ min (a (idx k)) (b (idx k))
     let b' : ℕ → ℝ := fun k ↦ max (a (idx k)) (b (idx k))
-    have hidx_eq : ∀ (k : ℕ) (hk : k < s.card), idx k = (e ⟨k, hk⟩).1 := fun k hk ↦ by
+    have hidx_eq : ∀ (k : ℕ) (hk : k < s.card), idx k = (e ⟨k, hk⟩).val := fun k hk ↦ by
       simp [idx, hk]
     have hidx_mem : ∀ k < s.card, idx k ∈ s := fun k hk ↦ by
       rw [hidx_eq k hk]
-      exact (e ⟨k, hk⟩).2
+      exact (e ⟨k, hk⟩).property
     have hab' : ∀ k < s.card, a' k < b' k ∧ a' k ∈ S ∧ b' k ∈ S := by
       intro k hk
       have hmem := Finset.mem_filter.mp (hidx_mem k hk)
@@ -235,14 +240,14 @@ theorem absolutelyContinuousOn_iff_Ioo {f : ℝ → X} {S : Set ℝ} :
     refine ⟨δ, hδ, fun n a b hab hdisj hsum ↦ ?_⟩
     let s : Finset ℕ := (Finset.range n).filter (fun i ↦ a i < b i)
     let e := s.orderIsoOfFin rfl
-    let idx : ℕ → ℕ := fun k ↦ if hk : k < s.card then (e ⟨k, hk⟩).1 else 0
+    let idx : ℕ → ℕ := fun k ↦ if hk : k < s.card then (e ⟨k, hk⟩).val else 0
     let a' : ℕ → ℝ := fun k ↦ a (idx k)
     let b' : ℕ → ℝ := fun k ↦ b (idx k)
-    have hidx_eq : ∀ (k : ℕ) (hk : k < s.card), idx k = (e ⟨k, hk⟩).1 := fun k hk ↦ by
+    have hidx_eq : ∀ (k : ℕ) (hk : k < s.card), idx k = (e ⟨k, hk⟩).val := fun k hk ↦ by
       simp [idx, hk]
     have hidx_mem : ∀ k < s.card, idx k ∈ s := fun k hk ↦ by
       rw [hidx_eq k hk]
-      exact (e ⟨k, hk⟩).2
+      exact (e ⟨k, hk⟩).property
     have hab' : ∀ k < s.card, a' k < b' k ∧ a' k ∈ S ∧ b' k ∈ S := fun k hk ↦ by
       have hm := Finset.mem_filter.mp (hidx_mem k hk)
       exact ⟨hm.2, (hab (idx k) (Finset.mem_range.mp hm.1)).2⟩

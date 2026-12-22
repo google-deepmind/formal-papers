@@ -3,7 +3,9 @@ module
 public import PaperLib.Analysis.Nevanlinna.RationalFunction
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.RemovableSingularity
+import Mathlib.Analysis.Polynomial.Basic
 import Mathlib.Analysis.Polynomial.CauchyBound
 
 /-!
@@ -75,6 +77,11 @@ together with the meromorphic-at-infinity characterization of complex rational f
   `Complex.isRationalFunction_of_meromorphic_of_norm_le_pow`,
   `Complex.isRationalFunction_of_meromorphic_of_conj_inv_norm_le_div_pow`
 * `Polynomial.cauchyPowerBound_X_sq_sub_C_four`, `Complex.not_isRationalFunction_exp`
+
+## References
+
+* Tuen-Wai Ng, Xiao Yao, *Rationality of meromorphic functions between real algebraic sets in
+  the plane*, arXiv:2204.06753 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -1,6 +1,5 @@
 module
 
-public import CslibFrontier.Foundations.LinearAlgebra.Matrix.Farkas
 public import PaperLib.Optimization.IntegerProgramming.Basic
 
 /-!
@@ -32,13 +31,18 @@ with explicit dual Farkas certificates.
   `Matrix.xor_exists_nonneg_mulVec_le`: nonnegative Farkas alternative for `x ≥ 0, A *ᵥ x ≤ b`.
 - `Matrix.exists_nonneg_mulVec_le_and_eq_iff`, `Matrix.xor_exists_nonneg_mulVec_le_and_eq`:
   nonnegative Farkas alternative for mixed systems `x ≥ 0, A *ᵥ x ≤ b, E *ᵥ x = d`.
-- `Matrix.xor_exists_nonneg_mulVec_eq`: exclusive-or nonnegative Farkas alternative for
-  standard-form equality systems `x ≥ 0, A *ᵥ x = b` (complementing the upstream equivalence
-  `Matrix.exists_nonneg_mulVec_eq_iff` from `CslibFrontier`).
+- `Matrix.exists_nonneg_mulVec_eq_iff`, `Matrix.xor_exists_nonneg_mulVec_eq`: equivalence and
+  exclusive-or nonnegative Farkas alternatives for standard-form equality systems
+  `x ≥ 0, A *ᵥ x = b`.
 - `Matrix.exists_nontrivial_nonneg_mulVec_le_separation`,
   `Matrix.exists_nontrivial_nonneg_mulVec_eq_separation`,
   `Matrix.exists_nontrivial_nonneg_mulVec_le_and_eq_separation`: explicit positive and negative
   separation witnesses on `Fin 2 → ℝ`.
+
+## References
+
+* Jinye He, Hao Huang, Jie Ma, *A non-uniform extension of Baranyai's Theorem*, arXiv:2207.00277
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -237,6 +241,37 @@ theorem xor_exists_nonneg_mulVec_le_and_eq {m₁ m₂ n : Type*}
   rw [xor_iff_iff_not, A.exists_nonneg_mulVec_le_and_eq_iff b E d]
   push Not
   rfl
+
+/-- **Nonnegative Farkas lemma for standard-form linear equalities (equivalence form).** Over any
+linearly ordered field `K`, the system `x ≥ 0`, `A *ᵥ x = b` has a solution `x : n → K` if and only
+if every sign-unconstrained multiplier vector `y : m → K` satisfying `0 ≤ y ᵥ* A` also satisfies
+`0 ≤ y ⬝ᵥ b`. -/
+theorem exists_nonneg_mulVec_eq_iff {m n : Type*} [Fintype m] [Fintype n]
+    (A : Matrix m n K) (b : m → K) :
+    (∃ x : n → K, 0 ≤ x ∧ A *ᵥ x = b) ↔
+      ∀ y : m → K, 0 ≤ y ᵥ* A → 0 ≤ y ⬝ᵥ b := by
+  let Z : Matrix Empty n K := Matrix.of fun i _ ↦ i.elim
+  let z : Empty → K := fun i ↦ i.elim
+  have hprimal :
+      (∃ x : n → K, 0 ≤ x ∧ A *ᵥ x = b) ↔
+        ∃ x : n → K, 0 ≤ x ∧ Z *ᵥ x ≤ z ∧ A *ᵥ x = b :=
+    exists_congr fun _ ↦ and_congr_right fun _ ↦
+      ⟨fun hx ↦ ⟨fun i ↦ i.elim, hx⟩, fun ⟨_, hx⟩ ↦ hx⟩
+  have hZt (u : Empty → K) : Zᵀ *ᵥ u = 0 := by
+    ext j
+    simp [Z, mulVec, dotProduct]
+  have hzdot (u : Empty → K) : z ⬝ᵥ u = 0 := by
+    simp [z, dotProduct]
+  rw [hprimal, Z.exists_nonneg_mulVec_le_and_eq_iff z A b]
+  constructor
+  · intro h y hyA
+    have hy := h 0 y le_rfl (by rw [hZt, zero_add, mulVec_transpose]; exact hyA)
+    rw [hzdot, zero_add, dotProduct_comm] at hy
+    exact hy
+  · intro h u y _ huv
+    rw [hZt, zero_add, mulVec_transpose] at huv
+    rw [hzdot, zero_add, dotProduct_comm]
+    exact h y huv
 
 /-- **Nonnegative Farkas alternative for standard-form linear equalities (exclusive-or form).**
 Over any linearly ordered field `K`, either `x ≥ 0, A *ᵥ x = b` has a primal solution `x : n → K`,

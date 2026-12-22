@@ -44,6 +44,11 @@ when $-1 \notin (K^\times)^2$, and concrete separating witnesses over `ZMod 3` a
 - `TauCeti.WittRing.zmodThreeEquivZModFour`, `TauCeti.WittRing.zmodFiveEquivDualNumberZModTwo`,
   `TauCeti.WittRing.not_nonempty_ringEquiv_zmod_three_zmod_five`: concrete witnesses over `ZMod 3`
   and `ZMod 5` separating the two Witt-ring isomorphism classes.
+
+## References
+
+* Habibul Islam, Anna-Lena Horlemann, *Galois Hull Dimensions of Gabidulin Codes*,
+  arXiv:2211.05068 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

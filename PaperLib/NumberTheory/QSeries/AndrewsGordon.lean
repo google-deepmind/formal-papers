@@ -37,6 +37,11 @@ the companion module `PaperLib.NumberTheory.QSeries.AndrewsBivariate`):
   `PowerSeries.andrewsGordonSum_eq_gordonProduct_mul_partitionSeries`.
 * `PowerSeries.gordonModCond_witness`, `PowerSeries.gordonProduct_two_two_low_coeffs`,
   `PowerSeries.gordonProduct_three_three_low_coeffs`, `QSeries.tsum_andrewsGordon_half_witness`.
+
+## References
+
+* Pooneh Afsharijoo, Hussein Mourtada, *Neighborly partitions, hypergraphs and Gordon's
+  identities*, arXiv:2309.13334 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -501,40 +506,40 @@ private lemma slater_hα_summable {r i : ℕ} {q : 𝕜} (hq : ‖q‖ < 1) :
 
 private lemma ag_lattice_term_eq {r i : ℕ} (hr : 2 ≤ r) (q : 𝕜) (d : Fin (r - 1) → ℕ) :
     q ^ ((∑ m : Fin (r - 1), suffixSum d m ^ 2) -
-        ∑ m ∈ Finset.univ.filter (fun m : Fin (r - 1) ↦ m.1 < i - 1), suffixSum d m) *
+        ∑ m ∈ Finset.univ.filter (fun m : Fin (r - 1) ↦ m.val < i - 1), suffixSum d m) *
       q ^ (∑ m : Fin (r - 1), suffixSum d m) /
-      (∏ m : Fin (r - 1 - 1), qPochhammer q q (d ⟨m.1, by omega⟩)) *
+      (∏ m : Fin (r - 1 - 1), qPochhammer q q (d ⟨m.val, by omega⟩)) *
       QCalculus.slaterPentagonalBeta q (d ⟨r - 1 - 1, by omega⟩) =
     q ^ ((∑ m : Fin (r - 1), suffixSum d m ^ 2) +
-        ∑ m ∈ Finset.univ.filter (fun m : Fin (r - 1) ↦ i - 1 ≤ m.1), suffixSum d m) /
+        ∑ m ∈ Finset.univ.filter (fun m : Fin (r - 1) ↦ i - 1 ≤ m.val), suffixSum d m) /
       ∏ m : Fin (r - 1), qPochhammer q q (d m) := by
   have hsplit : (∑ m : Fin (r - 1), suffixSum d m) =
-      (∑ m ∈ Finset.univ.filter (fun m : Fin (r - 1) ↦ m.1 < i - 1), suffixSum d m) +
-      ∑ m ∈ Finset.univ.filter (fun m : Fin (r - 1) ↦ i - 1 ≤ m.1), suffixSum d m :=
+      (∑ m ∈ Finset.univ.filter (fun m : Fin (r - 1) ↦ m.val < i - 1), suffixSum d m) +
+      ∑ m ∈ Finset.univ.filter (fun m : Fin (r - 1) ↦ i - 1 ≤ m.val), suffixSum d m :=
     ((Finset.sum_filter_add_sum_filter_not Finset.univ
-      (fun m : Fin (r - 1) ↦ m.1 < i - 1) (suffixSum d)).symm).trans
+      (fun m : Fin (r - 1) ↦ m.val < i - 1) (suffixSum d)).symm).trans
       (congrArg _ (Finset.sum_congr (by ext m; simp [not_lt]) fun _ _ ↦ rfl))
-  have hle : (∑ m ∈ Finset.univ.filter (fun m : Fin (r - 1) ↦ m.1 < i - 1), suffixSum d m) ≤
+  have hle : (∑ m ∈ Finset.univ.filter (fun m : Fin (r - 1) ↦ m.val < i - 1), suffixSum d m) ≤
       ∑ m : Fin (r - 1), suffixSum d m ^ 2 :=
     (Finset.sum_le_univ_sum_of_nonneg fun _ ↦ Nat.zero_le _).trans
       (Finset.sum_le_sum fun _ _ ↦ by nlinarith)
   have hprod : (∏ m : Fin (r - 1), qPochhammer q q (d m)) =
-      (∏ m : Fin (r - 1 - 1), qPochhammer q q (d ⟨m.1, by omega⟩)) *
+      (∏ m : Fin (r - 1 - 1), qPochhammer q q (d ⟨m.val, by omega⟩)) *
       qPochhammer q q (d ⟨r - 1 - 1, by omega⟩) := by
     let last : Fin (r - 1) := ⟨r - 1 - 1, by omega⟩
     rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ last), mul_comm]; congr 1; symm
-    refine Finset.prod_nbij (fun m : Fin (r - 1 - 1) ↦ (⟨m.1, by omega⟩ : Fin (r - 1)))
+    refine Finset.prod_nbij (fun m : Fin (r - 1 - 1) ↦ (⟨m.val, by omega⟩ : Fin (r - 1)))
       (fun m _ ↦ Finset.mem_erase.mpr
         ⟨fun h ↦ by have := congrArg Fin.val h; dsimp [last] at this; omega, Finset.mem_univ _⟩)
       (fun _ _ _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-      (fun m hm ↦ ⟨⟨m.1, by have hne := (Finset.mem_erase.mp (Finset.mem_coe.mp hm)).1
-                            have : m.1 ≠ r - 1 - 1 := fun h ↦ hne (Fin.ext h); omega⟩,
+      (fun m hm ↦ ⟨⟨m.val, by have hne := (Finset.mem_erase.mp (Finset.mem_coe.mp hm)).1
+                              have : m.val ≠ r - 1 - 1 := fun h ↦ hne (Fin.ext h); omega⟩,
         Finset.mem_coe.mpr (Finset.mem_univ _), Fin.ext rfl⟩)
       (fun _ _ ↦ rfl)
   rw [← pow_add, show (∑ m : Fin (r - 1), suffixSum d m ^ 2) -
-      (∑ m ∈ Finset.univ.filter (fun m : Fin (r - 1) ↦ m.1 < i - 1), suffixSum d m) +
+      (∑ m ∈ Finset.univ.filter (fun m : Fin (r - 1) ↦ m.val < i - 1), suffixSum d m) +
       (∑ m : Fin (r - 1), suffixSum d m) = (∑ m : Fin (r - 1), suffixSum d m ^ 2) +
-      ∑ m ∈ Finset.univ.filter (fun m : Fin (r - 1) ↦ i - 1 ≤ m.1), suffixSum d m by omega,
+      ∑ m ∈ Finset.univ.filter (fun m : Fin (r - 1) ↦ i - 1 ≤ m.val), suffixSum d m by omega,
     hprod, QCalculus.slaterPentagonalBeta_def, div_eq_mul_inv, div_eq_mul_inv, mul_inv, mul_assoc]
 
 variable [CompleteSpace 𝕜]
@@ -544,7 +549,7 @@ variable [CompleteSpace 𝕜]
 theorem summable_andrewsGordon {r i : ℕ} (hr : 2 ≤ r) (hir : i ≤ r) {q : 𝕜} (hq : ‖q‖ < 1) :
     Summable fun d : Fin (r - 1) → ℕ ↦
       q ^ ((∑ m : Fin (r - 1), suffixSum d m ^ 2) +
-          ∑ m ∈ Finset.univ.filter (fun m : Fin (r - 1) ↦ i - 1 ≤ m.1), suffixSum d m) /
+          ∑ m ∈ Finset.univ.filter (fun m : Fin (r - 1) ↦ i - 1 ≤ m.val), suffixSum d m) /
         ∏ m : Fin (r - 1), qPochhammer q q (d m) :=
   (QCalculus.summable_bailey_lattice (k := r - 1) (j := i - 1) (by omega) (by omega)
     (QCalculus.isBaileyPair_slaterPentagonal (QCalculus.qPochhammer_self_ne_zero_of_norm_lt_one hq))
@@ -611,7 +616,7 @@ private lemma tsum_ag_bilateral_eq_qPochhammerInf {r i : ℕ} (hi1 : 1 ≤ i) (h
 theorem tsum_andrewsGordon {r i : ℕ} (hr : 2 ≤ r) (hi1 : 1 ≤ i) (hir : i ≤ r)
     {q : 𝕜} (hq : ‖q‖ < 1) :
     (∑' d : Fin (r - 1) → ℕ, q ^ ((∑ m : Fin (r - 1), suffixSum d m ^ 2) +
-          ∑ m ∈ Finset.univ.filter (fun m : Fin (r - 1) ↦ i - 1 ≤ m.1), suffixSum d m) /
+          ∑ m ∈ Finset.univ.filter (fun m : Fin (r - 1) ↦ i - 1 ≤ m.val), suffixSum d m) /
         ∏ m : Fin (r - 1), qPochhammer q q (d m)) =
       (qPochhammerInf q q)⁻¹ * (qPochhammerInf (q ^ (2 * r + 1)) (q ^ (2 * r + 1)) *
         qPochhammerInf (q ^ i) (q ^ (2 * r + 1)) *
@@ -668,12 +673,13 @@ section FormalAndrewsGordon
 /-- Quadratic--linear exponent of a tuple `d : Fin (r - 1) → ℕ` in the Andrews--Gordon multisum. -/
 def andrewsGordonExp (r i : ℕ) (d : Fin (r - 1) → ℕ) : ℕ :=
   (∑ m : Fin (r - 1), QCalculus.suffixSum d m ^ 2) +
-    ∑ m ∈ Finset.univ.filter (fun m : Fin (r - 1) ↦ i - 1 ≤ m.1), QCalculus.suffixSum d m
+    ∑ m ∈ Finset.univ.filter (fun m : Fin (r - 1) ↦ i - 1 ≤ m.val), QCalculus.suffixSum d m
 
 /-- Definitional formula for `PowerSeries.andrewsGordonExp`. -/
 theorem andrewsGordonExp_def (r i : ℕ) (d : Fin (r - 1) → ℕ) : andrewsGordonExp r i d =
     (∑ m : Fin (r - 1), QCalculus.suffixSum d m ^ 2) +
-      ∑ m ∈ Finset.univ.filter (fun m : Fin (r - 1) ↦ i - 1 ≤ m.1), QCalculus.suffixSum d m := rfl
+      ∑ m ∈ Finset.univ.filter (fun m : Fin (r - 1) ↦ i - 1 ≤ m.val), QCalculus.suffixSum d m :=
+  rfl
 
 private lemma le_andrewsGordonExp (r i : ℕ) (d : Fin (r - 1) → ℕ) (m : Fin (r - 1)) :
     d m ≤ andrewsGordonExp r i d := by
@@ -1141,7 +1147,7 @@ namespace QSeries
 /-- Non-vacuity witness for `QSeries.tsum_andrewsGordon` at `r = 2`, `i = 2`, `q = 1 / 2`. -/
 theorem tsum_andrewsGordon_half_witness :
     (∑' d : Fin 1 → ℕ, (1 / 2 : ℝ) ^ ((∑ m : Fin 1, QCalculus.suffixSum d m ^ 2) +
-        ∑ m ∈ Finset.univ.filter (fun m : Fin 1 ↦ 1 ≤ m.1), QCalculus.suffixSum d m) /
+        ∑ m ∈ Finset.univ.filter (fun m : Fin 1 ↦ 1 ≤ m.val), QCalculus.suffixSum d m) /
       ∏ m : Fin 1, TauCeti.qPochhammer (1 / 2 : ℝ) (1 / 2) (d m)) =
     (TauCeti.qPochhammerInf (1 / 2 : ℝ) (1 / 2))⁻¹ *
       (TauCeti.qPochhammerInf ((1 / 2 : ℝ) ^ 5) ((1 / 2 : ℝ) ^ 5) *

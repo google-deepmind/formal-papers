@@ -7,7 +7,7 @@ import Mathlib.Basic.Finite.Sum
 /-!
 # Direct-Product Transfer for `DP(G, ab)` and Decidable Base Witnesses
 
-Proves direct-product undecidability transfer (`\label{l: DPab_in_direct_products}`): if either
+Proves direct-product undecidability transfer: if either
 factor of a direct product `G₁ × G₂` has an undecidable Diophantine problem with abelianisation
 constraints (`DP(Gᵢ, ab)`), then so does `G₁ × G₂` relative to any finite generating set. Also
 provides the (under standard Lean axioms) decidable base `isDecidableDPAb_punit` and nontrivial
@@ -16,13 +16,18 @@ unsatisfiability witnesses over `FreeGroup (Fin 2)` and `ℤ`.
 
 ## Main declarations
 
-- **Product generating sets & direct-product transfer (`\label{l: DPab_in_direct_products}`)**:
+- **Product generating sets & direct-product transfer**:
   `Group.Generators.prod`, `isDecidableDPAb_of_prod_left`, `isDecidableDPAb_of_prod_right`,
   `not_isDecidableDPAb_prod_of_left`, `not_isDecidableDPAb_prod_of_right`,
   `not_isDecidableDPAb_of_prod_left_finite`, `not_isDecidableDPAb_of_prod_right_finite`.
 - **Decidable base and (under standard Lean axioms) separation witnesses**: `isDecidableDPAb_punit`,
   `exists_satisfiable_and_unsatisfiable_abelian_freeGroup2`,
   `exists_satisfiable_and_unsatisfiable_ring_int`.
+
+## References
+
+* Laura Ciobanu, Albert Garreta, *Group equations with abelian predicates*, arXiv:2204.13946
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -74,7 +79,7 @@ def prod {G₁ G₂ ι₁ ι₂ : Type*} [Group G₁] [Group G₂]
 
 end Group.Generators
 
-/-- **Direct-Product Transfer (Left Factor)** (`\label{l: DPab_in_direct_products}`): if
+/-- **Direct-Product Transfer (Left Factor)**: if
 `DP(G₁ × G₂, ab)` is decidable relative to `P₁.prod P₂`, then `DP(G₁, ab)` is decidable relative
 to `P₁`. -/
 theorem isDecidableDPAb_of_prod_left {G₁ G₂ ι₁ ι₂ : Type*} [Group G₁] [Group G₂]
@@ -152,7 +157,7 @@ theorem isDecidableDPAb_of_prod_left {G₁ G₂ ι₁ ι₂ : Type*} [Group G₁
         simpa [Group.Abelianization.map_of, heval_fst] using hmap
       | succ k => simp [trA] at ha'
 
-/-- **Direct-Product Transfer (Right Factor)** (`\label{l: DPab_in_direct_products}`): if
+/-- **Direct-Product Transfer (Right Factor)**: if
 `DP(G₁ × G₂, ab)` is decidable relative to `P₁.prod P₂`, then `DP(G₂, ab)` is decidable relative
 to `P₂`. -/
 theorem isDecidableDPAb_of_prod_right {G₁ G₂ ι₁ ι₂ : Type*} [Group G₁] [Group G₂]
@@ -244,7 +249,7 @@ theorem not_isDecidableDPAb_prod_of_right {G₁ G₂ ι₁ ι₂ : Type*} [Group
     (h : ¬ IsDecidableDPAb P₂) : ¬ IsDecidableDPAb (P₁.prod P₂) :=
   fun hp ↦ h (isDecidableDPAb_of_prod_right P₁ P₂ hp)
 
-/-- Direct-product undecidability transfer (`\label{l: DPab_in_direct_products}`) for any finite
+/-- Direct-product undecidability transfer for any finite
 generating set of `G₁ × G₂` when `G₁` has undecidable `DP(G₁, ab)`. -/
 theorem not_isDecidableDPAb_of_prod_left_finite {G₁ G₂ ι₁ ι₂ ι : Type*} [Group G₁] [Group G₂]
     [Finite ι₁] [Primcodable ι₁] [Finite ι₂] [Primcodable ι₂] [Finite ι] [Primcodable ι]
@@ -254,7 +259,7 @@ theorem not_isDecidableDPAb_of_prod_left_finite {G₁ G₂ ι₁ ι₂ ι : Type
   fun hp ↦ h (isDecidableDPAb_of_prod_left P₁ P₂
     ((isDecidableDPAb_iff_of_generators P (P₁.prod P₂)).mp hp))
 
-/-- Direct-product undecidability transfer (`\label{l: DPab_in_direct_products}`) for any finite
+/-- Direct-product undecidability transfer for any finite
 generating set of `G₁ × G₂` when `G₂` has undecidable `DP(G₂, ab)`. -/
 theorem not_isDecidableDPAb_of_prod_right_finite {G₁ G₂ ι₁ ι₂ ι : Type*} [Group G₁] [Group G₂]
     [Finite ι₁] [Primcodable ι₁] [Finite ι₂] [Primcodable ι₂] [Finite ι] [Primcodable ι]

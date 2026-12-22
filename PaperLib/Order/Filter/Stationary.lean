@@ -27,11 +27,15 @@ characterization both on arbitrary index types and specialized to `ℕ` below `F
   infinitude of $F$-positive sets for free filters and pushforward identification of `Nat.nth` on
   infinite subsets of `ℕ`.
 - `Filter.negligibleIdeal`, `Order.Ideal.complFilter`, `Filter.negligibleIdealOrderIso`,
+  `Filter.negligibleIdeal_bot`, `Filter.negligibleIdeal_top`,
+  `Filter.negligibleIdeal_injective`, `Order.Ideal.complFilter_bot`,
+  `Order.Ideal.complFilter_top`, `Order.Ideal.complFilter_injective`,
   `Filter.isPositiveSet_iff_notMem_negligibleIdeal`, `Filter.isProper_negligibleIdeal_iff`,
-  `Order.Ideal.isProper_iff_complFilter_neBot`, `Ultrafilter.isMaximal_negligibleIdeal`,
-  `Filter.negligibleIdeal_isMaximal_iff`: antitone order isomorphism between `Filter α` and
-  `Order.Ideal (Set α)`, translating $F$-positivity into ideal non-membership, `Filter.NeBot` into
-  `Order.Ideal.IsProper`, and ultrafilters into maximal ideals.
+  `Order.Ideal.isProper_iff_complFilter_neBot`, `Order.Ideal.IsProper.complFilter_neBot`,
+  `Ultrafilter.isMaximal_negligibleIdeal`, `Filter.negligibleIdeal_isMaximal_iff`:
+  antitone order isomorphism between `Filter α` and `Order.Ideal (Set α)`, translating
+  $F$-positivity into ideal non-membership, `Filter.NeBot` into `Order.Ideal.IsProper`, and
+  ultrafilters into maximal ideals.
 - `Filter.IsPositiveSet.neBot_inf_principal`, `Filter.IsFree.inf_principal`: properness and
   freeness of trace filters `F ⊓ Filter.principal I` on $F$-positive sets.
 - `Filter.tendsto_isPositiveSet_tfae`, `Filter.tendsto_iff_forall_isPositiveSet_tendsto`,
@@ -42,9 +46,14 @@ characterization both on arbitrary index types and specialized to `ℕ` below `F
   `Filter.tendsto_iff_forall_isPositiveSet_clusterPt_nat_nth`: the
   Cascales–Kadets–Leonov–Aviles stationary convergence theorem on general types (without `NeBot`
   or `IsFree`) and on `ℕ` for filters refining `Filter.atTop`.
+
+## References
+
+* V. Kadets, M. Manskova, *Norms of partial sums operators for a basis with respect to a
+  filter*, arXiv:2509.20002 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Topology
 
@@ -56,7 +65,7 @@ variable {α : Type*}
 
 /-- A filter $F$ on $\alpha$ is *free* if it is proper (`Filter.NeBot`) and refines
 `Filter.cofinite`. -/
-def IsFree (F : Filter α) : Prop :=
+@[expose] def IsFree (F : Filter α) : Prop :=
   F.NeBot ∧ F ≤ Filter.cofinite
 
 /-- Definitional unfolding of `Filter.IsFree`. -/
@@ -193,7 +202,7 @@ variable {α : Type*}
 namespace Filter
 
 /-- The order ideal on `Set α` of $F$-negligible sets `{A : Set α | Aᶜ ∈ F}`. -/
-def negligibleIdeal (F : Filter α) : Order.Ideal (Set α) where
+@[expose] def negligibleIdeal (F : Filter α) : Order.Ideal (Set α) where
   carrier := {A : Set α | Aᶜ ∈ F}
   lower' := fun {_ _} hAB (hB : _ ∈ F) ↦
     Filter.mem_of_superset hB (Set.compl_subset_compl.mpr hAB)
@@ -219,7 +228,7 @@ namespace Order.Ideal
 
 /-- The filter on `α` dual to an order ideal `I : Order.Ideal (Set α)`, consisting of complements of
 members of `I`. -/
-def complFilter (I : Order.Ideal (Set α)) : Filter α where
+@[expose] def complFilter (I : Order.Ideal (Set α)) : Filter α where
   sets := {A : Set α | Aᶜ ∈ I}
   univ_sets := by
     change (Set.univ : Set α)ᶜ ∈ I
@@ -243,6 +252,20 @@ lemma mem_complFilter_iff {I : Order.Ideal (Set α)} {A : Set α} :
     A ∈ I.complFilter ↔ Aᶜ ∈ I :=
   Iff.rfl
 
+/-- The dual filter of `(⊥ : Order.Ideal (Set α))` is `⊤ : Filter α`. -/
+@[simp]
+theorem complFilter_bot : (⊥ : Order.Ideal (Set α)).complFilter = ⊤ := by
+  ext s
+  rw [mem_complFilter_iff, Filter.mem_top, ← Order.Ideal.principal_bot,
+    Order.Ideal.mem_principal, Set.bot_eq_empty, Set.subset_empty_iff, Set.compl_empty_iff]
+
+/-- The dual filter of `(⊤ : Order.Ideal (Set α))` is `⊥ : Filter α`. -/
+@[simp]
+theorem complFilter_top : (⊤ : Order.Ideal (Set α)).complFilter = ⊥ := by
+  ext s
+  rw [mem_complFilter_iff, ← SetLike.mem_coe, Order.Ideal.coe_top]
+  simp
+
 end Order.Ideal
 
 namespace Filter
@@ -260,6 +283,22 @@ lemma _root_.Order.Ideal.negligibleIdeal_complFilter (I : Order.Ideal (Set α)) 
   ext A
   simp
 
+/-- The negligible ideal of `(⊥ : Filter α)` is `⊤ : Order.Ideal (Set α)`. -/
+@[simp]
+theorem negligibleIdeal_bot : (⊥ : Filter α).negligibleIdeal = ⊤ := by
+  ext A
+  rw [SetLike.mem_coe, SetLike.mem_coe, mem_negligibleIdeal_iff, ← SetLike.mem_coe,
+    Order.Ideal.coe_top]
+  simp
+
+/-- The negligible ideal of `(⊤ : Filter α)` is `⊥ : Order.Ideal (Set α)`. -/
+@[simp]
+theorem negligibleIdeal_top : (⊤ : Filter α).negligibleIdeal = ⊥ := by
+  ext A
+  rw [SetLike.mem_coe, SetLike.mem_coe, mem_negligibleIdeal_iff, Filter.mem_top,
+    ← Order.Ideal.principal_bot, Order.Ideal.mem_principal, Set.bot_eq_empty,
+    Set.subset_empty_iff, Set.compl_univ_iff]
+
 /-- `Filter.negligibleIdeal` reverses the filter ordering. -/
 lemma negligibleIdeal_le_iff {F G : Filter α} :
     G.negligibleIdeal ≤ F.negligibleIdeal ↔ F ≤ G := by
@@ -269,6 +308,11 @@ lemma negligibleIdeal_le_iff {F G : Filter α} :
     exact hAG
   have hAc' : Aᶜᶜ ∈ F := h hAc
   rwa [compl_compl] at hAc'
+
+/-- `Filter.negligibleIdeal` is injective. -/
+theorem negligibleIdeal_injective :
+    Function.Injective (negligibleIdeal : Filter α → Order.Ideal (Set α)) :=
+  fun F G h ↦ by rw [← complFilter_negligibleIdeal F, h, complFilter_negligibleIdeal G]
 
 /-- `Order.Ideal.complFilter` reverses the ideal ordering. -/
 lemma _root_.Order.Ideal.complFilter_le_iff {I J : Order.Ideal (Set α)} :
@@ -280,10 +324,16 @@ lemma _root_.Order.Ideal.complFilter_le_iff {I J : Order.Ideal (Set α)} :
   have hAc' : Aᶜᶜ ∈ J := h hAc
   rwa [compl_compl] at hAc'
 
+/-- `Order.Ideal.complFilter` is injective. -/
+theorem _root_.Order.Ideal.complFilter_injective :
+    Function.Injective (Order.Ideal.complFilter : Order.Ideal (Set α) → Filter α) :=
+  fun I J h ↦ by
+    rw [← Order.Ideal.negligibleIdeal_complFilter I, h, Order.Ideal.negligibleIdeal_complFilter J]
+
 variable (α) in
 /-- Canonical order isomorphism `Filter α ≃o (Order.Ideal (Set α))ᵒᵈ` between filters on `α` and
 the order dual of ideals on `Set α`. -/
-def negligibleIdealOrderIso : Filter α ≃o (Order.Ideal (Set α))ᵒᵈ where
+@[expose] def negligibleIdealOrderIso : Filter α ≃o (Order.Ideal (Set α))ᵒᵈ where
   toFun F := OrderDual.toDual F.negligibleIdeal
   invFun I := (OrderDual.ofDual I).complFilter
   left_inv := complFilter_negligibleIdeal
@@ -319,6 +369,11 @@ theorem _root_.Order.Ideal.isProper_iff_complFilter_neBot {I : Order.Ideal (Set 
   rw [← Order.Ideal.negligibleIdeal_complFilter I, isProper_negligibleIdeal_iff,
     Order.Ideal.negligibleIdeal_complFilter]
 
+/-- If `I : Order.Ideal (Set α)` is proper, then `I.complFilter` is `Filter.NeBot`. -/
+theorem _root_.Order.Ideal.IsProper.complFilter_neBot {I : Order.Ideal (Set α)} (hI : I.IsProper) :
+    I.complFilter.NeBot :=
+  Order.Ideal.isProper_iff_complFilter_neBot.mp hI
+
 /-- The negligible ideal of `Filter.cofinite` consists precisely of the finite subsets of `α`. -/
 @[grind =]
 lemma negligibleIdeal_cofinite {A : Set α} :
@@ -337,7 +392,7 @@ theorem _root_.Ultrafilter.isMaximal_negligibleIdeal (U : Ultrafilter α) :
     (U : Filter α).negligibleIdeal.IsMaximal := by
   rw [Order.Ideal.isMaximal_iff_isCoatom]
   refine ⟨(isProper_negligibleIdeal_iff.mpr U.neBot).ne_top, fun J hIJ ↦ ?_⟩
-  obtain ⟨A, hAJ, hAI⟩ := IsConcreteLE.exists_of_lt hIJ
+  obtain ⟨A, hAJ, hAI⟩ := exists_mem_notMem_of_lt hIJ
   have hAc_notMem : Aᶜ ∉ (U : Filter α) := fun h ↦ hAI h
   have hA_mem : A ∈ (U : Filter α) := (U.compl_notMem_iff.mp hAc_notMem)
   have hAc_mem_I : Aᶜ ∈ (U : Filter α).negligibleIdeal := by

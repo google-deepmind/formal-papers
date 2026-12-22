@@ -75,6 +75,11 @@ quadratic shift decoupling the gauge anomaly:
 * `LieAlgebra.Virasoro.circleVectToLoopDerivation`,
   `LieAlgebra.Virasoro.sugawaraShiftedPotential`,
   `LieAlgebra.Virasoro.sugawaraShiftedPotential_coadjoint_decoupling`.
+
+## References
+
+* Viacheslav Goncharov, *An easier way to compute 2-cocycles coming from a reduction for
+  semidirect products*, arXiv:2509.16169 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

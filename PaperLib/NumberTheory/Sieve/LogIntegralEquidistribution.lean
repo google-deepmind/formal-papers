@@ -6,6 +6,7 @@ public import PaperLib.NumberTheory.Sieve.ProgressionAsymptotic
 import PaperLib.NumberTheory.Sieve.TypeIIPerron
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Integrals.InvLog
 
 /-!
 # Logarithmic-Integral Bombieri–Vinogradov Equidistribution and the Elliott–Halberstam Conjecture
@@ -40,6 +41,11 @@ predicate under standard Lean axioms.
   `Nat.ElliottHalberstamAt.sum_le_of_le_div_rpow_log`, unconditional base case
   `Nat.elliottHalberstamAt_of_lt_half` ($\vartheta < 1 / 2$), and sharpness refutation
   `Nat.not_elliottHalberstamAt_of_one_le` ($\vartheta \ge 1$).
+
+## References
+
+* Benoit Cloitre, *Primes in LCM recurrences*, arXiv:2510.18891 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

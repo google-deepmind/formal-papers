@@ -5,6 +5,7 @@ public import PaperLib.NumberTheory.Analytic.FareyArcs.Defs
 public import PaperLib.NumberTheory.Analytic.FareyArcs.ReciprocalSum
 
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # Well-Spaced Frequencies, Sifted Sets, and Gallagher's Sobolev–Fourier Inequality

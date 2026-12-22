@@ -55,6 +55,12 @@ provides binary attainment and strictness witnesses on `Bool`, all under standar
   `PaperLib.InformationTheory.exists_bool_fAlphaPinsker_attained_of_one_div_le`,
   `PaperLib.InformationTheory.exists_bool_fAlphaPinsker_subcritical_strict`: Bernoulli and Dirac
   attainment and strictness witnesses on `Bool`.
+
+## References
+
+* Leonhard Grosse, Sara Saeidian, Tobias J. Oechtering, Mikael Skoglund, *Bounds on the privacy
+  amplification of arbitrary channels via the contraction of $f_α$-divergence*, arXiv:2501.11473
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

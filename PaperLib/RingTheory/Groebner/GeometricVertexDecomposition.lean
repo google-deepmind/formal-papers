@@ -2,7 +2,8 @@ module
 
 public import PaperLib.RingTheory.CohenMacaulay.Unmixed.Defs
 public import PaperLib.RingTheory.Groebner.InitialIdealDim
-public import TauCeti.RingTheory.MvPolynomial.Initial.Groebner
+public import TauCeti.Data.Finsupp.MonomialOrder.Refinement
+public import TauCeti.RingTheory.MvPolynomial.Initial.Weight
 
 import PaperLib.RingTheory.CohenMacaulay.Unmixed.Witness
 import TauCeti.Data.Finsupp.MapDomain
@@ -34,13 +35,15 @@ initial ideals imply compatible GVD, and concrete separation/sharpness witnesses
   `MvPolynomial.not_isCompatiblyGeometricallyVertexDecomposable_swap_X1_sq_add_X0_rat`,
   `MvPolynomial.not_isGeometricallyVertexDecomposable_X0_sq_mul_rat`,
   `MvPolynomial.isNondegenerateGVD_X0_mul_X1_rat`
+## References
+* Mike Cummings, Sergio Da Silva, Megumi Harada, Jenna Rajchgot, *Gröbner geometry for regular
+  nilpotent Hessenberg Schubert cells*, arXiv:2305.19335 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
-
 open MvPolynomial
 open scoped MonomialOrder
-
 universe u v w
 
 /-! ### 1. Monomial order restriction, lexicographic orders, and maximum variable -/
@@ -57,7 +60,7 @@ noncomputable def comap {σ : Type u} {τ : Type v} (m : MonomialOrder.{u, w} σ
       map_add' := fun _ _ ↦ Finsupp.mapDomain_add }
   { syn := AddMonoidHom.mrange φ
     isOrderedAddMonoid_syn :=
-      { add_le_add_left := fun a b h c ↦ add_le_add_left (α := m.syn) h c.1 }
+      { add_le_add_left := fun a b h c ↦ add_le_add_left (α := m.syn) h c.val }
     toSyn := AddEquiv.ofLeftInverse' φ
       (g := fun x ↦ (m.toSyn.symm (x : m.syn)).comapDomain f hf.injOn)
       fun a ↦ by
@@ -69,21 +72,16 @@ noncomputable def comap {σ : Type u} {τ : Type v} (m : MonomialOrder.{u, w} σ
     wellFoundedLT_syn := InvImage.wf (fun x : AddMonoidHom.mrange φ ↦ (x : m.syn)) wellFounded_lt }
 
 /-- Weak comparison in `m.comap f hf` matches `m` after `Finsupp.mapDomain f`. -/
-@[simp, grind =]
-theorem comap_le_iff {σ : Type u} {τ : Type v} (m : MonomialOrder.{u, w} σ)
+@[simp, grind =] theorem comap_le_iff {σ : Type u} {τ : Type v} (m : MonomialOrder.{u, w} σ)
     {f : τ → σ} (hf : Function.Injective f) {a b : τ →₀ ℕ} :
-    a ≼[m.comap f hf] b ↔ a.mapDomain f ≼[m] b.mapDomain f :=
-  Iff.rfl
+    a ≼[m.comap f hf] b ↔ a.mapDomain f ≼[m] b.mapDomain f := Iff.rfl
 
 /-- Strict comparison in `m.comap f hf` matches `m` after `Finsupp.mapDomain f`. -/
-@[simp, grind =]
-theorem comap_lt_iff {σ : Type u} {τ : Type v} (m : MonomialOrder.{u, w} σ)
+@[simp, grind =] theorem comap_lt_iff {σ : Type u} {τ : Type v} (m : MonomialOrder.{u, w} σ)
     {f : τ → σ} (hf : Function.Injective f) {a b : τ →₀ ℕ} :
-    a ≺[m.comap f hf] b ↔ a.mapDomain f ≺[m] b.mapDomain f :=
-  Iff.rfl
+    a ≺[m.comap f hf] b ↔ a.mapDomain f ≺[m] b.mapDomain f := Iff.rfl
 
 end Comap
-
 section LexOrder
 
 /-- A monomial order `m` is *lexicographic* if some well-founded-above linear order on `σ`
@@ -102,23 +100,18 @@ theorem isLexMonomialOrder_lex {σ : Type u} [LinearOrder σ] [WellFoundedGT σ]
     (MonomialOrder.lex (σ := σ)).IsLexMonomialOrder :=
   ⟨inferInstance, inferInstance, fun _ _ ↦ Iff.rfl⟩
 
-/-- Restricting a lexicographic monomial order along an injection produces a lexicographic
-monomial order. -/
+/-- Restricting a lexicographic monomial order along an injection is lexicographic. -/
 theorem IsLexMonomialOrder.comap {σ : Type u} {τ : Type v} {m : MonomialOrder.{u, w} σ}
     (hm : m.IsLexMonomialOrder) {f : τ → σ} (hf : Function.Injective f) :
     (m.comap f hf).IsLexMonomialOrder := by
   obtain ⟨inst, hwf, hiff⟩ := hm
   let instτ : LinearOrder τ := LinearOrder.lift' f hf
-  have hmono : @StrictMono τ σ instτ.toPreorder inst.toPreorder f := fun _ _ hab ↦ hab
-  have hwfτ : @WellFoundedGT τ instτ.toLT := by
-    let _ := instτ; let _ := inst; exact InvImage.wf f hwf
-  refine ⟨instτ, hwfτ, fun a b ↦ ?_⟩
+  refine ⟨instτ, let _ := instτ; let _ := inst; InvImage.wf f hwf, fun a b ↦ ?_⟩
   rw [comap_le_iff, hiff (a.mapDomain f) (b.mapDomain f)]
   let _ := inst; let _ := instτ
-  exact Finsupp.toLex_mapDomain_le_toLex_mapDomain_iff hmono
+  exact Finsupp.toLex_mapDomain_le_toLex_mapDomain_iff (f := f) fun _ _ hab ↦ hab
 
 end LexOrder
-
 section MaxVar
 
 /-- For nonempty finite `σ`, `m.maxVar` is the unique variable maximizing `Finsupp.single y 1`. -/
@@ -130,14 +123,12 @@ noncomputable def maxVar {σ : Type u} [Finite σ] [Nonempty σ] (m : MonomialOr
 /-- Every `Finsupp.single x 1` is at most `Finsupp.single m.maxVar 1` in `m`. -/
 theorem single_le_single_maxVar {σ : Type u} [Finite σ] [Nonempty σ]
     (m : MonomialOrder.{u, w} σ) (x : σ) :
-    Finsupp.single x 1 ≼[m] Finsupp.single m.maxVar 1 := by
-  classical
+    Finsupp.single x 1 ≼[m] Finsupp.single m.maxVar 1 :=
   let _ := Fintype.ofFinite σ
-  exact (Classical.choose_spec <| Finset.exists_max_image Finset.univ
+  (Classical.choose_spec <| Finset.exists_max_image Finset.univ
     (fun y : σ ↦ m.toSyn (Finsupp.single y 1)) Finset.univ_nonempty).2 x (Finset.mem_univ x)
 
-/-- Every variable `x ≠ m.maxVar` satisfies `Finsupp.single x 1 ≺[m] Finsupp.single m.maxVar 1`.
--/
+/-- Every `x ≠ m.maxVar` satisfies `Finsupp.single x 1 ≺[m] Finsupp.single m.maxVar 1`. -/
 theorem single_lt_single_maxVar_of_ne {σ : Type u} [Finite σ] [Nonempty σ]
     (m : MonomialOrder.{u, w} σ) {x : σ} (hx : x ≠ m.maxVar) :
     Finsupp.single x 1 ≺[m] Finsupp.single m.maxVar 1 :=
@@ -147,19 +138,16 @@ theorem single_lt_single_maxVar_of_ne {σ : Type u} [Finite σ] [Nonempty σ]
 /-- Any variable maximizing `Finsupp.single y 1` in `m` equals `m.maxVar`. -/
 theorem eq_maxVar_of_forall_single_le {σ : Type u} [Finite σ] [Nonempty σ]
     (m : MonomialOrder.{u, w} σ) {y : σ}
-    (hy : ∀ x : σ, Finsupp.single x 1 ≼[m] Finsupp.single y 1) :
-    y = m.maxVar :=
+    (hy : ∀ x : σ, Finsupp.single x 1 ≼[m] Finsupp.single y 1) : y = m.maxVar :=
   Finsupp.single_left_injective one_ne_zero <| m.toSyn.injective <|
     le_antisymm (m.single_le_single_maxVar y) (hy m.maxVar)
 
 /-- There exists a unique variable `y : σ` maximizing `Finsupp.single y 1` in `m`. -/
-theorem existsUnique_maxVar {σ : Type u} [Finite σ] [Nonempty σ]
-    (m : MonomialOrder.{u, w} σ) :
+theorem existsUnique_maxVar {σ : Type u} [Finite σ] [Nonempty σ] (m : MonomialOrder.{u, w} σ) :
     ∃! y : σ, ∀ x : σ, Finsupp.single x 1 ≼[m] Finsupp.single y 1 :=
   ⟨m.maxVar, m.single_le_single_maxVar, fun _ hy ↦ m.eq_maxVar_of_forall_single_le hy⟩
 
 end MaxVar
-
 end MonomialOrder
 
 /-! ### 2. One-variable weight degeneration and geometric vertex decomposition -/
@@ -170,13 +158,11 @@ section VarWeight
 
 /-- The indicator weight assigning weight `1` to variable `y` and `0` to all other variables. -/
 noncomputable def varWeight {σ : Type*} (y : σ) : σ → ℕ :=
-  let _ := Classical.decEq σ
-  Pi.single y 1
+  let _ := Classical.decEq σ; Pi.single y 1
 
 /-- Definitional unfolding of `MvPolynomial.varWeight`. -/
 theorem varWeight_def {σ : Type*} (y : σ) :
-    varWeight y = (let _ := Classical.decEq σ; Pi.single y 1) :=
-  rfl
+    varWeight y = (let _ := Classical.decEq σ; Pi.single y 1) := rfl
 
 /-- `varWeight y` evaluates to `1` at `y`. -/
 @[simp] theorem varWeight_self {σ : Type*} (y : σ) : varWeight y y = 1 := by
@@ -191,32 +177,26 @@ theorem varWeight_def {σ : Type*} (y : σ) :
     Finsupp.weight (varWeight y) α = α y := by
   classical
   simp only [Finsupp.weight_apply, Finsupp.sum]
-  rw [Finset.sum_eq_single y]
-  · simp
-  · intro x _ hxy; simp [varWeight_of_ne hxy]
-  · intro hy; simp [Finsupp.notMem_support_iff.1 hy]
+  rw [Finset.sum_eq_single y (fun _ _ h ↦ by simp [varWeight_of_ne h])
+    (fun hy ↦ by simp [Finsupp.notMem_support_iff.1 hy])]
+  simp
 
 /-- The `varWeight y`-weighted total degree of `p` equals `p.degreeOf y`. -/
 @[simp] theorem weightedTotalDegree_varWeight {σ R : Type*} [CommSemiring R] (y : σ)
     (p : MvPolynomial σ R) : p.weightedTotalDegree (varWeight y) = p.degreeOf y := by
   simp [weightedTotalDegree, degreeOf_eq_sup]
 
-/-- Equivalence `Option {x : σ // x ≠ y} ≃ σ` identifying `none` with `y` and `some x` with `x.1`.
--/
+/-- Equivalence `Option {x : σ // x ≠ y} ≃ σ` sending `none` to `y` and `some x` to `x.1`. -/
 noncomputable def optionNeEquiv {σ : Type*} (y : σ) : Option {x : σ // x ≠ y} ≃ σ where
   toFun o := o.elim y Subtype.val
   invFun x := @dite _ (x = y) (Classical.propDecidable _) (fun _ ↦ none) fun h ↦ some ⟨x, h⟩
-  left_inv x := by cases x with | none => simp | some x => simp [x.2]
+  left_inv x := by cases x with | none => simp | some x => simp [x.property]
   right_inv x := by by_cases hx : x = y <;> simp [hx]
-
 @[simp] theorem optionNeEquiv_none {σ : Type*} (y : σ) : optionNeEquiv y none = y := rfl
-
 @[simp] theorem optionNeEquiv_some {σ : Type*} (y : σ) (x : {x : σ // x ≠ y}) :
-    optionNeEquiv y (some x) = x.1 := rfl
-
+    optionNeEquiv y (some x) = x.val := rfl
 @[simp] theorem optionNeEquiv_symm_self {σ : Type*} (y : σ) :
     (optionNeEquiv y).symm y = none := by simp [optionNeEquiv]
-
 @[simp] theorem optionNeEquiv_symm_of_ne {σ : Type*} {x y : σ} (h : x ≠ y) :
     (optionNeEquiv y).symm x = some ⟨x, h⟩ := by simp [optionNeEquiv, h]
 
@@ -242,11 +222,12 @@ theorem varSplitEquiv_X_of_ne {σ R : Type*} [CommSemiring R] {x y : σ} (h : x 
 /-- `varSplitEquiv R y` maps `rename Subtype.val c` to the constant polynomial `Polynomial.C c`. -/
 theorem varSplitEquiv_rename_subtype {σ R : Type*} [CommSemiring R] (y : σ)
     (c : MvPolynomial {x : σ // x ≠ y} R) :
-    varSplitEquiv R y (rename Subtype.val c) = Polynomial.C c := by
-  have hcomp : (varSplitEquiv R y).toAlgHom.comp (rename (R := R) Subtype.val) =
+    varSplitEquiv R y (rename Subtype.val c) = Polynomial.C c :=
+  DFunLike.congr_fun (by
+    ext x; simp [varSplitEquiv_X_of_ne x.property] :
+    (varSplitEquiv R y).toAlgHom.comp (rename (R := R) Subtype.val) =
       IsScalarTower.toAlgHom R (MvPolynomial {x : σ // x ≠ y} R)
-        (Polynomial (MvPolynomial {x : σ // x ≠ y} R)) := by ext x; simp [varSplitEquiv_X_of_ne x.2]
-  exact DFunLike.congr_fun hcomp c
+        (Polynomial (MvPolynomial {x : σ // x ≠ y} R))) c
 
 /-- The univariate degree of `varSplitEquiv R y p` equals `p.degreeOf y`. -/
 theorem natDegree_varSplitEquiv {σ R : Type*} [CommSemiring R] (y : σ) (p : MvPolynomial σ R) :
@@ -254,8 +235,8 @@ theorem natDegree_varSplitEquiv {σ R : Type*} [CommSemiring R] (y : σ) (p : Mv
   classical
   let e := renameEquiv R (optionNeEquiv y)
   have hp : p = rename (optionNeEquiv y) (e.symm p) := (e.apply_symm_apply p).symm
-  have hnone := (degreeOf_rename_of_injective (optionNeEquiv y).injective (p := e.symm p) none).symm
-  simpa [varSplitEquiv, e, ← hp] using hnone
+  simpa [varSplitEquiv, e, ← hp] using
+    (degreeOf_rename_of_injective (optionNeEquiv y).injective (p := e.symm p) none).symm
 
 /-- `varLeadCoeff y 0 = 0`. -/
 @[simp] theorem varLeadCoeff_zero {σ R : Type*} [CommSemiring R] (y : σ) :
@@ -267,8 +248,7 @@ theorem natDegree_varSplitEquiv {σ R : Type*} [CommSemiring R] (y : σ) (p : Mv
 
 /-- The top-`y`-degree coefficient of a polynomial free of `y` is itself. -/
 theorem varLeadCoeff_rename_subtype {σ R : Type*} [CommSemiring R] (y : σ)
-    (c : MvPolynomial {x : σ // x ≠ y} R) :
-    varLeadCoeff y (rename Subtype.val c) = c := by
+    (c : MvPolynomial {x : σ // x ≠ y} R) : varLeadCoeff y (rename Subtype.val c) = c := by
   simp [varLeadCoeff, varSplitEquiv_rename_subtype]
 
 /-- Any polynomial renamed from `{x : σ // x ≠ y}` has `y`-degree `0`. -/
@@ -276,7 +256,6 @@ private lemma degreeOf_rename_subtype {σ R : Type*} [CommSemiring R] (y : σ)
     (c : MvPolynomial {x : σ // x ≠ y} R) :
     (rename (Subtype.val : {x : σ // x ≠ y} → σ) c).degreeOf y = 0 := by
   rw [← natDegree_varSplitEquiv, varSplitEquiv_rename_subtype, Polynomial.natDegree_C]
-
 private lemma varSplitEquiv_coeff_coeff {σ R : Type*} [CommSemiring R] (y : σ)
     (q : MvPolynomial σ R) (n : ℕ) (α : {x : σ // x ≠ y} →₀ ℕ) :
     ((varSplitEquiv R y q).coeff n).coeff α =
@@ -290,23 +269,11 @@ private lemma varSplitEquiv_coeff_coeff {σ R : Type*} [CommSemiring R] (y : σ)
     ((renameEquiv R (optionNeEquiv y)).symm q) (α.optionElim n)
   rw [← renameEquiv_apply, (renameEquiv R (optionNeEquiv y)).apply_symm_apply q] at hren
   rw [hq, ← hren]; congr 1; ext z
+  rw [Finsupp.mapDomain_equiv_apply, add_apply]
   rcases eq_or_ne z y with rfl | hzy
-  · have hnotin : z ∉ Set.range (Subtype.val : {x : σ // x ≠ z} → σ) := fun ⟨x, hx⟩ ↦ x.2 hx
-    have hl : (Finsupp.mapDomain (optionNeEquiv z) (Finsupp.optionElim n α))
-        (optionNeEquiv z none) = n := by
-      rw [Finsupp.mapDomain_apply_of_injective (optionNeEquiv z).injective]; simp
-    change (Finsupp.mapDomain (optionNeEquiv z) (Finsupp.optionElim n α))
-        (optionNeEquiv z none) = _
-    rw [hl, Finsupp.add_apply, Finsupp.mapDomain_of_notMem_range _ _ hnotin,
-      Finsupp.single_eq_same, zero_add]
-  · have hl : (Finsupp.mapDomain (optionNeEquiv y) (Finsupp.optionElim n α))
-        (optionNeEquiv y (some ⟨z, hzy⟩)) = α ⟨z, hzy⟩ := by
-      rw [Finsupp.mapDomain_apply_of_injective (optionNeEquiv y).injective]; simp
-    have hr : (Finsupp.mapDomain (Subtype.val : {x : σ // x ≠ y} → σ) α) z = α ⟨z, hzy⟩ :=
-      Finsupp.mapDomain_apply_of_injective Subtype.val_injective α ⟨z, hzy⟩
-    change (Finsupp.mapDomain (optionNeEquiv y) (Finsupp.optionElim n α))
-        (optionNeEquiv y (some ⟨z, hzy⟩)) = _
-    rw [hl, Finsupp.add_apply, hr, Finsupp.single_eq_of_ne hzy, add_zero]
+  · have hnotin : z ∉ Set.range (Subtype.val : {x : σ // x ≠ z} → σ) := fun ⟨x, hx⟩ ↦ x.property hx
+    simp [Finsupp.mapDomain_of_notMem_range _ _ hnotin]
+  · simp [hzy, Finsupp.mapDomain_apply_of_injective Subtype.val_injective α ⟨z, hzy⟩]
 
 /-- The `varWeight y`-initial form of `p` is `rename Subtype.val (varLeadCoeff y p) * X y ^ d`. -/
 theorem weightInitialForm_varWeight_eq {σ R : Type*} [CommSemiring R] (y : σ)
@@ -322,11 +289,9 @@ theorem weightInitialForm_varWeight_eq {σ R : Type*} [CommSemiring R] (y : σ)
   ext n α
   rw [varSplitEquiv_coeff_coeff, coeff_weightInitialForm, weightedTotalDegree_varWeight,
     weight_varWeight]
-  have hnotin : y ∉ Set.range (Subtype.val : {x : σ // x ≠ y} → σ) := fun ⟨x, hx⟩ ↦ x.2 hx
-  have hdeg_supp : (α.mapDomain Subtype.val + Finsupp.single y n) y = n := by
-    rw [Finsupp.add_apply, Finsupp.mapDomain_of_notMem_range _ _ hnotin,
-      Finsupp.single_eq_same, zero_add]
-  rw [hdeg_supp, Polynomial.coeff_monomial, natDegree_varSplitEquiv]
+  have hnotin : y ∉ Set.range (Subtype.val : {x : σ // x ≠ y} → σ) := fun ⟨x, hx⟩ ↦ x.property hx
+  rw [add_apply, Finsupp.mapDomain_of_notMem_range _ _ hnotin, Finsupp.single_eq_same, zero_add,
+    Polynomial.coeff_monomial, natDegree_varSplitEquiv]
   by_cases h1 : n = p.degreeOf y
   · subst h1; simp [Polynomial.leadingCoeff, natDegree_varSplitEquiv, varSplitEquiv_coeff_coeff]
   · simp [h1]
@@ -334,41 +299,61 @@ theorem weightInitialForm_varWeight_eq {σ R : Type*} [CommSemiring R] (y : σ)
 /-- A polynomial of `y`-degree `0` equals its `varWeight y`-initial form. -/
 theorem weightInitialForm_varWeight_eq_self_of_degreeOf_eq_zero {σ R : Type*} [CommSemiring R]
     {y : σ} {p : MvPolynomial σ R} (hp : p.degreeOf y = 0) :
-    weightInitialForm (varWeight y) p = p := by
-  have hhom : p.IsWeightedHomogeneous (varWeight y) 0 := fun d hd ↦ by
+    weightInitialForm (varWeight y) p = p :=
+  MvPolynomial.IsWeightedHomogeneous.weightInitialForm (varWeight y) (n := 0) fun d hd ↦ by
     rw [weight_varWeight]
     exact Nat.eq_zero_of_le_zero (hp ▸ degreeOf_le_iff.1 le_rfl d (mem_support_iff.2 hd))
-  exact hhom.weightInitialForm (varWeight y)
 
 end VarWeight
 end MvPolynomial
 
 namespace Ideal
 section GVDDefs
-
 variable {σ : Type u} {R : Type v} [CommSemiring R]
 
-/-- The one-variable weight-initial ideal `in_y(I)` of `I` for weight `1` at `y` and `0` elsewhere.
--/
+/-- The `w`-weighted initial ideal of `I`, generated by `weightInitialForm w f` for `f ∈ I`. -/
+noncomputable def _root_.PaperLib.RingTheory.Groebner.weightInitialIdeal (I : Ideal
+  (MvPolynomial σ R)) (w : σ → ℕ) :
+    Ideal (MvPolynomial σ R) := Ideal.span (weightInitialForm w '' (I : Set (MvPolynomial σ R)))
+
+private lemma weightInitialForm_mem_weightInitialIdeal {I : Ideal (MvPolynomial σ R)} (w : σ → ℕ)
+    {f : MvPolynomial σ R} (hf : f ∈ I) : weightInitialForm w f ∈
+      (PaperLib.RingTheory.Groebner.weightInitialIdeal I) w :=
+  Ideal.subset_span ⟨f, hf, rfl⟩
+
+private lemma weightInitialIdeal_le_iff {I J : Ideal (MvPolynomial σ R)} {w : σ → ℕ} :
+    (PaperLib.RingTheory.Groebner.weightInitialIdeal I) w ≤ J ↔ ∀ f ∈ I,
+      weightInitialForm w f ∈ J :=
+  Ideal.span_le.trans Set.image_subset_iff
+
+private lemma weightInitialIdeal_span_singleton {R : Type v} [CommRing R] [NoZeroDivisors R]
+    (w : σ → ℕ) (f : MvPolynomial σ R) :
+    (PaperLib.RingTheory.Groebner.weightInitialIdeal (Ideal.span {f})) w = Ideal.span
+      {weightInitialForm w f} := by
+  refine le_antisymm (weightInitialIdeal_le_iff.2 fun _ hg ↦ ?_) ((Ideal.span_singleton_le_iff_mem
+    _).2 (weightInitialForm_mem_weightInitialIdeal w (Ideal.mem_span_singleton_self f)))
+  obtain ⟨_, rfl⟩ := Ideal.mem_span_singleton.1 hg
+  rw [weightInitialForm_mul]; exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
+
+/-- The one-variable weight-initial ideal `in_y(I)` for weight `1` at `y` and `0` elsewhere. -/
 noncomputable def varInitialIdeal (I : Ideal (MvPolynomial σ R)) (y : σ) :
-    Ideal (MvPolynomial σ R) :=
-  I.weightInitialIdeal (varWeight y)
+    Ideal (MvPolynomial σ R) := (PaperLib.RingTheory.Groebner.weightInitialIdeal I) (varWeight y)
 
 /-- Definitional unfolding of `Ideal.varInitialIdeal`. -/
 theorem varInitialIdeal_def (I : Ideal (MvPolynomial σ R)) (y : σ) :
-    I.varInitialIdeal y = I.weightInitialIdeal (varWeight y) := rfl
+    I.varInitialIdeal y = (PaperLib.RingTheory.Groebner.weightInitialIdeal I) (varWeight y) := rfl
 
 /-- The elimination ideal `N_{y, I} = ι_y⁻¹(I)` in `{x : σ // x ≠ y}`. -/
 noncomputable def gvdElimIdeal (I : Ideal (MvPolynomial σ R)) (y : σ) :
-    Ideal (MvPolynomial {x : σ // x ≠ y} R) := I.comap (rename Subtype.val)
+    Ideal (MvPolynomial {x : σ // x ≠ y} R) := I.comap (rename Subtype.val).toRingHom
 
 /-- Definitional unfolding of `Ideal.gvdElimIdeal`. -/
 theorem gvdElimIdeal_def (I : Ideal (MvPolynomial σ R)) (y : σ) :
-    I.gvdElimIdeal y = I.comap (rename Subtype.val) := rfl
+    I.gvdElimIdeal y = I.comap (rename Subtype.val).toRingHom := rfl
 
 @[simp, grind =] theorem mem_gvdElimIdeal_iff {I : Ideal (MvPolynomial σ R)} {y : σ}
-    {c : MvPolynomial {x : σ // x ≠ y} R} :
-    c ∈ I.gvdElimIdeal y ↔ rename Subtype.val c ∈ I := Iff.rfl
+    {c : MvPolynomial {x : σ // x ≠ y} R} : c ∈ I.gvdElimIdeal y ↔ rename Subtype.val c ∈ I :=
+  Iff.rfl
 
 /-- The leading-coefficient ideal `C_{y, I} = {c ∈ R[σ_y] | ∃ d, ι_y(c) * X y ^ d ∈ in_y(I)}`. -/
 noncomputable def gvdCoeffIdeal (I : Ideal (MvPolynomial σ R)) (y : σ) :
@@ -377,39 +362,35 @@ noncomputable def gvdCoeffIdeal (I : Ideal (MvPolynomial σ R)) (y : σ) :
   zero_mem' := ⟨0, by simp⟩
   add_mem' := by
     rintro c₁ c₂ ⟨d₁, h₁⟩ ⟨d₂, h₂⟩; refine ⟨max d₁ d₂, ?_⟩; rw [map_add, add_mul]
-    have hpow₁ : rename (R := R) Subtype.val c₁ * X y ^ max d₁ d₂ =
-        (rename Subtype.val c₁ * X y ^ d₁) * X y ^ (max d₁ d₂ - d₁) := by
-      rw [mul_assoc, ← pow_add, Nat.add_sub_cancel' (le_max_left d₁ d₂)]
-    have hpow₂ : rename (R := R) Subtype.val c₂ * X y ^ max d₁ d₂ =
-        (rename Subtype.val c₂ * X y ^ d₂) * X y ^ (max d₁ d₂ - d₂) := by
-      rw [mul_assoc, ← pow_add, Nat.add_sub_cancel' (le_max_right d₁ d₂)]
-    rw [hpow₁, hpow₂]; exact add_mem (mul_mem_right _ _ h₁) (mul_mem_right _ _ h₂)
-  smul_mem' := by
-    rintro a c ⟨d, hc⟩
-    exact ⟨d, by rw [smul_eq_mul, map_mul, mul_assoc]; exact mul_mem_left _ _ hc⟩
+    have hpow (c : MvPolynomial {x : σ // x ≠ y} R) {d m : ℕ} (h : d ≤ m) :
+        rename Subtype.val c * X y ^ m = (rename Subtype.val c * X y ^ d) * X y ^ (m - d) := by
+      rw [mul_assoc, ← pow_add, Nat.add_sub_cancel' h]
+    rw [hpow c₁ (le_max_left d₁ d₂), hpow c₂ (le_max_right d₁ d₂)]
+    exact add_mem (mul_mem_right _ _ h₁) (mul_mem_right _ _ h₂)
+  smul_mem' := fun _ _ ⟨d, hc⟩ ↦
+    ⟨d, by rw [smul_eq_mul, map_mul, mul_assoc]; exact mul_mem_left _ _ hc⟩
 
 @[simp, grind =] theorem mem_gvdCoeffIdeal_iff {I : Ideal (MvPolynomial σ R)} {y : σ}
     {c : MvPolynomial {x : σ // x ≠ y} R} :
-    c ∈ I.gvdCoeffIdeal y ↔ ∃ d : ℕ, rename Subtype.val c * X y ^ d ∈ I.varInitialIdeal y :=
-  Iff.rfl
+    c ∈ I.gvdCoeffIdeal y ↔ ∃ d : ℕ, rename Subtype.val c * X y ^ d ∈ I.varInitialIdeal y := Iff.rfl
 
 /-- An ideal `I` admits a *geometric vertex decomposition with respect to `y`* if
 `in_y(I) = C_{y, I} R[σ] ⊓ (N_{y, I} R[σ] ⊔ span {X y})`. -/
 def AdmitsGeometricVertexDecomposition (I : Ideal (MvPolynomial σ R)) (y : σ) : Prop :=
-  I.varInitialIdeal y = (I.gvdCoeffIdeal y).map (rename Subtype.val) ⊓
-    ((I.gvdElimIdeal y).map (rename Subtype.val) ⊔ Ideal.span {X y})
+  I.varInitialIdeal y = (I.gvdCoeffIdeal y).map (rename Subtype.val).toRingHom ⊓
+    ((I.gvdElimIdeal y).map (rename Subtype.val).toRingHom ⊔ Ideal.span {X y})
 
 /-- Definitional unfolding of `Ideal.AdmitsGeometricVertexDecomposition`. -/
 theorem admitsGeometricVertexDecomposition_def (I : Ideal (MvPolynomial σ R)) (y : σ) :
     I.AdmitsGeometricVertexDecomposition y =
-      (I.varInitialIdeal y = (I.gvdCoeffIdeal y).map (rename Subtype.val) ⊓
-        ((I.gvdElimIdeal y).map (rename Subtype.val) ⊔ Ideal.span {X y})) := rfl
+      (I.varInitialIdeal y = (I.gvdCoeffIdeal y).map (rename Subtype.val).toRingHom ⊓
+        ((I.gvdElimIdeal y).map (rename Subtype.val).toRingHom ⊔ Ideal.span {X y})) := rfl
 
 /-- Characterization of `Ideal.AdmitsGeometricVertexDecomposition`. -/
 @[grind =] theorem admitsGeometricVertexDecomposition_iff {I : Ideal (MvPolynomial σ R)} {y : σ} :
     I.AdmitsGeometricVertexDecomposition y ↔
-      I.varInitialIdeal y = (I.gvdCoeffIdeal y).map (rename Subtype.val) ⊓
-        ((I.gvdElimIdeal y).map (rename Subtype.val) ⊔ Ideal.span {X y}) := Iff.rfl
+      I.varInitialIdeal y = (I.gvdCoeffIdeal y).map (rename Subtype.val).toRingHom ⊓
+        ((I.gvdElimIdeal y).map (rename Subtype.val).toRingHom ⊔ Ideal.span {X y}) := Iff.rfl
 
 /-- A geometric vertex decomposition of `I` with respect to `y` is *degenerate* if
 `C_{y, I} = ⊤` or `√C_{y, I} = √N_{y, I}`. -/
@@ -447,7 +428,7 @@ private lemma exists_rename_subtype_eq_of_degreeOf_zero
 
 /-- Over any commutative semiring, contracting `in_y(I)` to `R[σ_y]` recovers `N_{y, I}`. -/
 @[simp] theorem comap_rename_varInitialIdeal (I : Ideal (MvPolynomial σ R)) (y : σ) :
-    (I.varInitialIdeal y).comap (rename Subtype.val) = I.gvdElimIdeal y := by
+    (I.varInitialIdeal y).comap (rename Subtype.val).toRingHom = I.gvdElimIdeal y := by
   refine le_antisymm ?_ (fun c hc ↦ ?_)
   · let ev0 : MvPolynomial σ R →ₐ[R] MvPolynomial {x : σ // x ≠ y} R :=
       killCompl Subtype.val_injective
@@ -479,7 +460,7 @@ private lemma evalOneAt_X_self (y : σ) : evalOneAt (R := R) y (X y) = 1 := by s
 
 private lemma evalOneAt_rename_subtype (y : σ) (c : MvPolynomial {x : σ // x ≠ y} R) :
     evalOneAt y (rename Subtype.val c) = c :=
-  DFunLike.congr_fun (by ext x; simp [evalOneAt, x.2] :
+  DFunLike.congr_fun (by ext x; simp [evalOneAt, x.property] :
     (evalOneAt (R := R) y).comp (rename (R := R) Subtype.val) = AlgHom.id R _) c
 
 private lemma evalOneAt_weightInitialForm (y : σ) (g : MvPolynomial σ R) :
@@ -518,6 +499,37 @@ end GVDDefs
 section GroebnerFormulas
 
 variable {σ : Type u} {R : Type v} [CommRing R]
+
+private lemma _root_.MonomialOrder.IsGroebnerBasis.weightInitialIdeal_eq_span
+    {m : MonomialOrder σ} {w : σ → ℕ} {G : Set (MvPolynomial σ R)} {I : Ideal (MvPolynomial σ R)}
+    (hG : (m.weightRefinement w).IsGroebnerBasis G I) :
+    (PaperLib.RingTheory.Groebner.weightInitialIdeal I) w = Ideal.span (weightInitialForm w '' G) :=
+      by
+  classical
+  let m' := m.weightRefinement w
+  refine le_antisymm (Ideal.weightInitialIdeal_le_iff.2 fun f hf ↦ ?_)
+    (Ideal.span_mono (Set.image_mono hG.subset))
+  by_cases hf0 : f = 0; · simp [hf0]
+  obtain ⟨q, hq, hdeg⟩ := (hG.isRemainder_zero_iff_mem.2 hf).exists_linearCombination
+  rw [add_zero, Finsupp.linearCombination_apply, Finsupp.sum] at hq
+  have hcomp := congrArg (weightedHomogeneousComponent w (f.weightedTotalDegree w)) hq
+  rw [← weightInitialForm_def, map_sum] at hcomp; rw [hcomp]
+  refine Submodule.sum_mem _ fun b _ ↦ ?_; rw [smul_eq_mul]
+  by_cases hqb : q b = 0; · simp [hqb]
+  by_cases hb0 : (b : MvPolynomial σ R) = 0; · simp [hb0]
+  have hle : m'.degree (b : MvPolynomial σ R) + m'.degree (q b) ≼[m'] m'.degree f := by
+    simpa [map_add] using (m'.toWithBotSyn_withBotDegree_add_le_iff hb0 hqb hf0).1 (hdeg b)
+  have hw := m.weight_le_of_weightRefinement_le w hle
+  rw [map_add, m.weight_degree_weightRefinement, m.weight_degree_weightRefinement,
+    m.weight_degree_weightRefinement] at hw
+  rcases lt_or_eq_of_le hw with hlt | heq
+  · rw [weightedHomogeneousComponent_eq_zero' _ _ fun d hd ↦ ne_of_lt <|
+      (Finset.le_sup (f := fun s ↦ Finsupp.weight w s) hd).trans_lt <|
+        (weightedTotalDegree_mul_le w (q b) b).trans_lt (by omega)]
+    exact zero_mem _
+  · rw [← heq, add_comm, weightedHomogeneousComponent_weightedTotalDegree_add,
+      ← weightInitialForm_def, ← weightInitialForm_def]
+    exact Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨b.val, b.property, rfl⟩)
 
 /-- If `G` is a Gröbner basis of `I` for the `y`-weight refinement of a monomial order `m`,
 then `C_{y, I}` is generated by the top-`y`-degree coefficients `varLeadCoeff y g` of nonzero
@@ -563,7 +575,8 @@ theorem gvdElimIdeal_eq_span_of_isGroebnerBasis {m : MonomialOrder σ}
       killCompl Subtype.val_injective
     have hmap := Ideal.mem_map_of_mem ev0.toRingHom hc
     rw [Ideal.map_span, ← Set.image_comp] at hmap
-    have heq : c = ev0.toRingHom (rename Subtype.val c) := by simp [ev0, killCompl_rename_app]
+    have heq : c = ev0.toRingHom ((rename Subtype.val).toRingHom c) := by
+      simp [ev0, killCompl_rename_app]
     rw [← heq] at hmap
     have hX0 : ev0 (X y) = 0 := by
       rw [show ev0 = killCompl Subtype.val_injective from rfl, killCompl, aeval_X, dite_eq_right]
@@ -708,10 +721,10 @@ private lemma isHeightUnmixed_span_X_image {σ : Type u} [Finite σ] {K : Type v
 private lemma eq_bot_or_top_of_isEmpty {σ : Type u} [IsEmpty σ] {K : Type v} [Field K]
     (I : Ideal (MvPolynomial σ K)) : I = ⊥ ∨ I = ⊤ := by
   let e : MvPolynomial σ K ≃+* K := isEmptyRingEquiv K σ
-  rcases Ideal.eq_bot_or_top (I.map e) with h | h
-  · exact Or.inl <| by
-      rw [← I.comap_map_of_bijective e e.bijective, h, Ideal.comap_bot_of_injective e e.injective]
-  · exact Or.inr <| by rw [← I.comap_map_of_bijective e e.bijective, h, Ideal.comap_top]
+  have hcm := I.comap_map_of_bijective e.toRingHom e.bijective
+  rcases Ideal.eq_bot_or_top (I.map e.toRingHom) with h | h
+  · exact Or.inl <| by rw [← hcm, h, Ideal.comap_bot_of_injective e.toRingHom e.injective]
+  · exact Or.inr <| by rw [← hcm, h, Ideal.comap_top]
 
 /-- An ideal `I ⊆ K[x_σ]` is *geometrically vertex decomposable* if it is height-unmixed (or `⊤`)
 and either `I = ⊤`, `I = ⟨x_s : s ∈ S⟩` for some `S ⊆ σ`, or there exists `y : σ` such that `I`
@@ -738,8 +751,7 @@ theorem isGeometricallyVertexDecomposable_iff {σ : Type u} [Finite σ] {K : Typ
             (I.gvdElimIdeal y).IsGeometricallyVertexDecomposable) := by
   rw [IsGeometricallyVertexDecomposable]
 
-/-- Every geometrically vertex decomposable ideal is height-unmixed (vacuously height `0` at `⊤`).
--/
+/-- Every geometrically vertex decomposable ideal is height-unmixed (vacuously at `⊤`). -/
 theorem IsGeometricallyVertexDecomposable.isHeightUnmixed {σ : Type u} [Finite σ]
     {K : Type v} [Field K] {I : Ideal (MvPolynomial σ K)}
     (h : I.IsGeometricallyVertexDecomposable) : ∃ k : ℕ, I.IsHeightUnmixed k :=
@@ -756,8 +768,7 @@ theorem isGeometricallyVertexDecomposable_top {σ : Type u} [Finite σ] {K : Typ
     (⊤ : Ideal (MvPolynomial σ K)).IsGeometricallyVertexDecomposable :=
   isGeometricallyVertexDecomposable_iff.2 ⟨⟨0, Ideal.isHeightUnmixed_top 0⟩, Or.inl rfl⟩
 
-/-- Every ideal generated by a subset of the indeterminates is geometrically vertex decomposable.
--/
+/-- Every ideal generated by indeterminates is geometrically vertex decomposable. -/
 theorem isGeometricallyVertexDecomposable_span_X_image {σ : Type u} [Finite σ]
     {K : Type v} [Field K] (S : Set σ) :
     (Ideal.span (X '' S : Set (MvPolynomial σ K))).IsGeometricallyVertexDecomposable :=
@@ -771,10 +782,9 @@ theorem isGeometricallyVertexDecomposable_bot {σ : Type u} [Finite σ] {K : Typ
 /-- Over an empty variable set, every ideal of `K[x_∅]` is geometrically vertex decomposable. -/
 theorem isGeometricallyVertexDecomposable_of_isEmpty {σ : Type u} [Finite σ] [IsEmpty σ]
     {K : Type v} [Field K] (I : Ideal (MvPolynomial σ K)) :
-    I.IsGeometricallyVertexDecomposable := by
-  rcases eq_bot_or_top_of_isEmpty I with rfl | rfl
-  · exact isGeometricallyVertexDecomposable_bot
-  · exact isGeometricallyVertexDecomposable_top
+    I.IsGeometricallyVertexDecomposable :=
+  (eq_bot_or_top_of_isEmpty I).elim (fun h ↦ h ▸ isGeometricallyVertexDecomposable_bot)
+    fun h ↦ h ▸ isGeometricallyVertexDecomposable_top
 
 /-- For a monomial order `m` on `σ →₀ ℕ`, an ideal `I ⊆ K[x_σ]` is *`m`-compatibly
 geometrically vertex decomposable* if it is height-unmixed (or `⊤`) and, when `σ` is nonempty,
@@ -825,12 +835,12 @@ theorem IsCompatiblyGeometricallyVertexDecomposable.isUnmixed {σ : Type u} [Fin
 /-- Over an empty variable set, every ideal is `m`-compatibly geometrically vertex decomposable. -/
 theorem isCompatiblyGeometricallyVertexDecomposable_of_isEmpty {σ : Type u} [Finite σ] [IsEmpty σ]
     {K : Type v} [Field K] (m : MonomialOrder.{u, w} σ) (I : Ideal (MvPolynomial σ K)) :
-    I.IsCompatiblyGeometricallyVertexDecomposable m := by
-  rw [isCompatiblyGeometricallyVertexDecomposable_iff]
-  refine ⟨?_, fun h ↦ absurd h (not_nonempty_iff.mpr inferInstance)⟩
-  rcases eq_bot_or_top_of_isEmpty I with rfl | rfl
-  · simpa using isHeightUnmixed_span_X_image (σ := σ) (K := K) ∅
-  · exact ⟨0, Ideal.isHeightUnmixed_top 0⟩
+    I.IsCompatiblyGeometricallyVertexDecomposable m :=
+  isCompatiblyGeometricallyVertexDecomposable_iff.2
+    ⟨(eq_bot_or_top_of_isEmpty I).elim
+      (fun h ↦ by simpa [h] using isHeightUnmixed_span_X_image (σ := σ) (K := K) ∅)
+      (fun h ↦ ⟨0, h ▸ Ideal.isHeightUnmixed_top 0⟩),
+      fun h ↦ absurd h (not_nonempty_iff.mpr inferInstance)⟩
 
 /-- The unit ideal `⊤` is `m`-compatibly geometrically vertex decomposable for every `m`. -/
 theorem isCompatiblyGeometricallyVertexDecomposable_top {σ : Type u} [Finite σ]
@@ -928,28 +938,28 @@ private lemma isPrime_and_height_of_initialIdeal_eq_span_X {σ : Type u} [Finite
   obtain ⟨G, hG⟩ := m.exists_isReducedGroebnerBasis I
   obtain ⟨hG_deg, hS_deg⟩ := existsUnique_mem_reduced_of_initialIdeal_eq_span_X hG hinit
   let τ := {i : σ // i ∉ S}
-  let gOf : S → MvPolynomial σ K := fun s ↦ Classical.choose (hS_deg s.1 s.2)
-  have hgOf_mem (s : S) : gOf s ∈ G := (Classical.choose_spec (hS_deg s.1 s.2)).1.1
-  have hgOf_deg (s : S) : m.degree (gOf s) = Finsupp.single s.1 1 :=
-    (Classical.choose_spec (hS_deg s.1 s.2)).1.2
+  let gOf : S → MvPolynomial σ K := fun s ↦ Classical.choose (hS_deg s.val s.property)
+  have hgOf_mem (s : S) : gOf s ∈ G := (Classical.choose_spec (hS_deg s.val s.property)).1.1
+  have hgOf_deg (s : S) : m.degree (gOf s) = Finsupp.single s.val 1 :=
+    (Classical.choose_spec (hS_deg s.val s.property)).1.2
   have hgOf_eq (s : S) : rename (R := K) (Subtype.val : τ → σ)
-      (killCompl Subtype.val_injective (X s.1 - gOf s)) = X s.1 - gOf s := by
-    refine exists_rename_eq_of_vars_subset_range (X s.1 - gOf s) Subtype.val
+      (killCompl Subtype.val_injective (X s.val - gOf s)) = X s.val - gOf s := by
+    refine exists_rename_eq_of_vars_subset_range (X s.val - gOf s) Subtype.val
       Subtype.val_injective (fun i hi ↦ ?_) |>.elim fun q hq ↦ by rw [← hq, killCompl_rename_app]
     obtain ⟨α, hα, hαi⟩ := (mem_vars_iff_mem_support i).1 hi
     by_contra hnot
     have hiS : i ∈ S := by by_contra hiS'; exact hnot ⟨⟨i, hiS'⟩, rfl⟩
-    have hα_ne : α ≠ Finsupp.single s.1 1 := fun heq ↦ by
+    have hα_ne : α ≠ Finsupp.single s.val 1 := fun heq ↦ by
       subst heq; exact (mem_support_iff.1 hα) <| by
-        rw [coeff_sub, X, coeff_monomial, ite_eq_left rfl,
+        rw [AddMonoidAlgebra.coeff_sub, sub_apply, X, coeff_monomial, ite_eq_left rfl,
           ← hgOf_deg s, (hG.monic (gOf s) (hgOf_mem s)).coeff_degree, sub_self]
     have hα_g : α ∈ (gOf s).support := by
-      rcases Finset.mem_union.1 (support_sub σ (X s.1) (gOf s) hα) with hX | hg
+      rcases Finset.mem_union.1 (support_sub σ (X s.val) (gOf s) hα) with hX | hg
       · rw [X, support_monomial] at hX
         simp only [one_ne_zero, ↓reduceIte, Finset.mem_singleton] at hX
         exact absurd hX hα_ne
       · exact hg
-    by_cases his : i = s.1
+    by_cases his : i = s.val
     · have hle1 := m.toSyn_monotone (Finsupp.single_le_iff.2
         (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.1 (his ▸ hαi))))
       exact hα_ne (m.toSyn.injective (le_antisymm (hgOf_deg s ▸ m.le_degree hα_g) hle1))
@@ -963,7 +973,7 @@ private lemma isPrime_and_height_of_initialIdeal_eq_span_X {σ : Type u} [Finite
       (fun hi ↦ killCompl Subtype.val_injective (X i - gOf ⟨i, hi⟩)) (fun hi ↦ X ⟨i, hi⟩)
   let φ : MvPolynomial σ K →ₐ[K] MvPolynomial τ K := aeval valMap
   have hφ_ren : φ.comp (rename (R := K) (Subtype.val : τ → σ)) = AlgHom.id K _ := by
-    ext x; simp [φ, valMap, x.2]
+    ext x; simp [φ, valMap, x.property]
   have hφ_surj : Function.Surjective φ := fun q ↦
     ⟨rename Subtype.val q, DFunLike.congr_fun hφ_ren q⟩
   have hker : RingHom.ker φ.toRingHom = I := by
@@ -1072,7 +1082,8 @@ private lemma isGroebnerBasis_gvdElimIdeal_of_initialIdeal_eq_span_X {σ : Type 
     fun p hp hp0 ↦ ?_⟩
   have hp_ne0 : rename (R := K) Subtype.val p ≠ 0 :=
     fun h ↦ hp0 (rename_injective Subtype.val Subtype.val_injective (h.trans (map_zero _).symm))
-  obtain ⟨g, hg, -, hgd⟩ := hG.isGroebnerBasis.exists_degree_le_degree hp hp_ne0
+  obtain ⟨g, hg, -, hgd⟩ :=
+    hG.isGroebnerBasis.exists_degree_le_degree (mem_gvdElimIdeal_iff.1 hp) hp_ne0
   obtain ⟨s, -, hgs_deg⟩ := hG_deg g hg
   have hsy : s ≠ y := by
     intro h; rw [h] at hgs_deg
@@ -1089,7 +1100,7 @@ private lemma isGroebnerBasis_gvdElimIdeal_of_initialIdeal_eq_span_X {σ : Type 
   have hd2 := MonomialOrder.degree_rename hm_ren p
   rw [hg'] at hd1; rw [hd1, hd2] at hgd
   refine Finsupp.le_def.2 fun i ↦ ?_
-  have hi := hgd i.1
+  have hi := hgd i.val
   change (Finsupp.mapDomain (Subtype.val : σ' → σ) (m'.degree g')) (Subtype.val i) ≤
     (Finsupp.mapDomain (Subtype.val : σ' → σ) (m'.degree p)) (Subtype.val i) at hi
   rwa [Finsupp.mapDomain_apply_of_injective Subtype.val_injective,
@@ -1105,7 +1116,7 @@ private lemma initialIdeal_gvdElimIdeal_eq_span_X {σ : Type u} {K : Type v} [Fi
       (rename (R := K) Subtype.val ⁻¹' G) (I.gvdElimIdeal y)) :
     (m.comap (Subtype.val : {x : σ // x ≠ y} → σ) Subtype.val_injective).initialIdeal
         (I.gvdElimIdeal y) =
-      Ideal.span (X '' {x : {x : σ // x ≠ y} | x.1 ∈ S} :
+      Ideal.span (X '' {x : {x : σ // x ≠ y} | x.val ∈ S} :
         Set (MvPolynomial {x : σ // x ≠ y} K)) := by
   let σ' := {x : σ // x ≠ y}
   let m' : MonomialOrder.{u, w} σ' := m.comap Subtype.val Subtype.val_injective
@@ -1168,10 +1179,11 @@ theorem isCompatiblyGeometricallyVertexDecomposable_of_initialIdeal_eq_span_X
     have hN_gvd : (I.gvdElimIdeal y).IsCompatiblyGeometricallyVertexDecomposable m' :=
       isCompatiblyGeometricallyVertexDecomposable_of_initialIdeal_eq_span_X
         (hm.comap Subtype.val_injective) h_elim_init
-    have h_elim_eq_img : (I.gvdElimIdeal y).map (rename Subtype.val) =
+    have h_elim_eq_img : (I.gvdElimIdeal y).map (rename Subtype.val).toRingHom =
         Ideal.span (weightInitialForm (varWeight y) ''
           {g ∈ G | g ≠ 0 ∧ g.degreeOf y = 0}) := by
       rw [gvdElimIdeal_eq_span_of_isGroebnerBasis y hG_ref, Ideal.map_span, Set.image_image]
+      simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
       congr 1; ext p; constructor <;>
         · rintro ⟨g, ⟨hg, hg0, hdeg⟩, rfl⟩
           exact ⟨g, ⟨hg, hg0, hdeg⟩,
@@ -1195,7 +1207,7 @@ theorem isCompatiblyGeometricallyVertexDecomposable_of_initialIdeal_eq_span_X
         · subst hα
           rw [← hg_y_deg, (hG.monic g_y hg_y).coeff_degree, hg_y_deg, Finsupp.single_eq_same]
           simp
-        · rw [ite_eq_right (Ne.symm hα)]
+        · rw [ite_eq_right hα]
           split_ifs with h1
           · exact notMem_support_iff.1 fun hs ↦ hα <| m.toSyn.injective <| le_antisymm
               (hg_y_deg ▸ m.le_degree hs)
@@ -1237,7 +1249,8 @@ theorem isCompatiblyGeometricallyVertexDecomposable_of_initialIdeal_eq_span_X
         · rintro ⟨g, ⟨hg, _⟩, rfl⟩; exact ⟨g, ⟨hg, h_all_zero g hg⟩, rfl⟩
         · rintro ⟨g, ⟨hg, hg0, _⟩, rfl⟩; exact ⟨g, ⟨hg, hg0⟩, rfl⟩
       have hgvd : I.AdmitsGeometricVertexDecomposition y := by
-        have h_init_eq : I.varInitialIdeal y = (I.gvdElimIdeal y).map (rename Subtype.val) := by
+        have h_init_eq :
+            I.varInitialIdeal y = (I.gvdElimIdeal y).map (rename Subtype.val).toRingHom := by
           rw [varInitialIdeal_def, hG_ref.weightInitialIdeal_eq_span, h_elim_eq_img]
           congr 1; ext p; constructor
           · rintro ⟨g, hg, rfl⟩; exact ⟨g, ⟨hg, h_all_zero g hg⟩, rfl⟩
@@ -1280,7 +1293,7 @@ private lemma initialIdeal_lex_X1_sq_add_X0_rat :
     intro h; exfalso; simpa using congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) h
   have hf0 : (Finsupp.single (0 : Fin 2) 1) ∈
       (X (1 : Fin 2) ^ 2 + X 0 : MvPolynomial (Fin 2) ℚ).support := by
-    rw [mem_support_iff, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, h1c, zero_add]; simp
+    rw [mem_support_iff, AddMonoidAlgebra.coeff_add, add_apply, h1c, zero_add]; simp
   have hdeg : m.degree (X (1 : Fin 2) ^ 2 + X 0 : MvPolynomial (Fin 2) ℚ) =
       Finsupp.single 0 1 := by
     refine m.toSyn.injective (le_antisymm (m.degree_le_iff.2 fun α hα ↦ ?_) (m.le_degree hf0))
@@ -1293,7 +1306,7 @@ private lemma initialIdeal_lex_X1_sq_add_X0_rat :
   rw [MonomialOrder.initialIdeal_span_singleton, Set.image_singleton]
   have hlt : m.leadingTerm (X (1 : Fin 2) ^ 2 + X 0 : MvPolynomial (Fin 2) ℚ) = X 0 := by
     rw [MonomialOrder.leadingTerm, hdeg, MonomialOrder.leadingCoeff, hdeg,
-      AddMonoidAlgebra.coeff_add, Finsupp.add_apply, h1c, zero_add]; simp [X]
+      AddMonoidAlgebra.coeff_add, add_apply, h1c, zero_add]; simp [X]
   rw [hlt]
 
 /-- In `ℚ[X₀, X₁]`, the ideal `⟨X₁² + X₀⟩` has initial ideal `⟨X₀⟩` under `MonomialOrder.lex`
@@ -1322,10 +1335,9 @@ private lemma weightInitialForm_varWeight1_X1_sq_add_X0 :
       (X (1 : Fin 2) ^ 2 : MvPolynomial (Fin 2) ℚ).weightedTotalDegree (varWeight 1))]
   have hx : (X (1 : Fin 2) : MvPolynomial (Fin 2) ℚ).IsWeightedHomogeneous (varWeight 1) 1 := by
     simpa using isWeightedHomogeneous_X ℚ (varWeight (1 : Fin 2)) (1 : Fin 2)
-  have hhom :
-      (X (1 : Fin 2) ^ 2 : MvPolynomial (Fin 2) ℚ).IsWeightedHomogeneous (varWeight 1) 2 := by
-    simpa [sq] using hx.mul hx
-  exact hhom.weightInitialForm (varWeight 1)
+  exact ((by simpa [sq] using hx.mul hx :
+    (X (1 : Fin 2) ^ 2 : MvPolynomial (Fin 2) ℚ).IsWeightedHomogeneous (varWeight 1) 2)
+    ).weightInitialForm (varWeight 1)
 
 /-- In `ℚ[X₀, X₁]`, under the opposite lexicographic order `m₁₀` (`X₁ ≻ X₀`), `y_max(m₁₀) = 1`,
 `in_1(I) = ⟨X₁²⟩`, `N_{1, I} = ⊥`, `C_{1, I} = ⊤`, `I` fails to admit a geometric vertex
@@ -1355,18 +1367,16 @@ theorem not_isCompatiblyGeometricallyVertexDecomposable_swap_X1_sq_add_X0_rat :
       weightInitialForm_varWeight1_X1_sq_add_X0]
   have hN : I.gvdElimIdeal 1 = ⊥ := by
     rw [Submodule.eq_bot_iff]; intro c hc
-    obtain ⟨q, hq⟩ := Ideal.mem_span_singleton.1 hc
+    obtain ⟨q, hq⟩ := Ideal.mem_span_singleton.1 (Ideal.mem_gvdElimIdeal_iff.1 hc)
     have hinit_eq := congrArg (weightInitialForm (varWeight (1 : Fin 2))) hq
     rw [weightInitialForm_varWeight_eq_self_of_degreeOf_eq_zero (degreeOf_rename_subtype 1 c),
       weightInitialForm_mul, weightInitialForm_varWeight1_X1_sq_add_X0] at hinit_eq
     have hkill := congrArg (killCompl (R := ℚ) (f := (Subtype.val : {x : Fin 2 // x ≠ 1} → Fin 2))
       Subtype.val_injective) hinit_eq
-    have hnotin : (1 : Fin 2) ∉ Set.range (Subtype.val : {x : Fin 2 // x ≠ 1} → Fin 2) := by
-      rintro ⟨⟨z, hz⟩, rfl⟩; exact hz rfl
     have hX1_zero : killCompl (R := ℚ) (f := (Subtype.val : {x : Fin 2 // x ≠ 1} → Fin 2))
-        Subtype.val_injective (X 1) = 0 := by rw [killCompl, aeval_X, dite_eq_right hnotin]
-    rw [killCompl_rename_app, map_mul, map_pow, hX1_zero, zero_pow two_ne_zero, zero_mul] at hkill
-    exact hkill
+        Subtype.val_injective (X 1) = 0 := by
+      rw [killCompl, aeval_X, dite_eq_right]; rintro ⟨⟨_, hz⟩, rfl⟩; exact hz rfl
+    rwa [killCompl_rename_app, map_mul, map_pow, hX1_zero, zero_pow two_ne_zero, zero_mul] at hkill
   have hC : I.gvdCoeffIdeal 1 = ⊤ := by
     rw [Ideal.eq_top_iff_one, Ideal.mem_gvdCoeffIdeal_iff]
     exact ⟨2, by rw [map_one, one_mul, h_init1]; exact Ideal.mem_span_singleton_self _⟩
@@ -1451,7 +1461,7 @@ theorem isNondegenerateGVD_X0_mul_X1_rat :
         rw [pow_one, rename_X, hinit, mul_comm]; exact Ideal.mem_span_singleton_self _⟩
   have hgvd : I.AdmitsGeometricVertexDecomposition 0 := by
     rw [Ideal.admitsGeometricVertexDecomposition_iff, hinit, hN, hC, Ideal.map_bot, bot_sup_eq,
-      Ideal.map_span, Set.image_singleton, rename_X]
+      Ideal.map_span, Set.image_singleton, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, rename_X]
     refine le_antisymm (le_inf ((Ideal.span_singleton_le_iff_mem _).2
       (Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton_self _)))
       ((Ideal.span_singleton_le_iff_mem _).2

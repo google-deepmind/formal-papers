@@ -1,59 +1,101 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The PaperLib contributors
+-/
 module
 
 public import PaperLib.Dynamics.Circle.OstrowskiBirkhoff
 public import Mathlib.Analysis.BoundedVariation
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 
+import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
 # Centered Periodic Birkhoff Sums and Classical Denjoy–Koksma Inequality
 
 This module develops the centered periodic circle-rotation Birkhoff sum
 `Dynamics.periodicBirkhoffSum` and the classical Denjoy–Koksma inequality at continuant
-denominators `Dynamics.convDen α k`, together with circle vs. half-open total-variation bridges,
-Ostrowski-numeration telescoping bounds, and sawtooth/step-indicator sharpness and endpoint-jump
-witnesses.
+denominators `Dynamics.convDen α k` for observables valued in real Banach spaces (and `ℝ`),
+together with circle vs. half-open total-variation bridges, Ostrowski-numeration telescoping
+bounds, a `ContDiff ℝ 1` bounded-variation criterion, and sawtooth/step-indicator sharpness and
+endpoint-jump witnesses. All results are proved unconditionally under standard Lean axioms
+(`propext`, `Classical.choice`, `Quot.sound`).
 
 ## Main declarations
 
 - `Dynamics.periodicBirkhoffSum`: centered circle-rotation Birkhoff sum
-  `S_N(f, α, q) = (∑ n ∈ Icc 1 N, f (n * α + q)) - N * ∫ x in Ico 0 1, f x`, with cocycle
-  additivity, integer phase/rotation invariance, translation, linearity, congruence, and sawtooth
-  specialization to `Dynamics.fractCenteredBirkhoffSum`.
-- `Dynamics.eVariationOn_Icc_add_one_eq_of_periodic`,
+  `S_N(f, α, q) = (∑ n ∈ Icc 1 N, f (n * α + q)) - N • ∫ x in Ico 0 1, f x` for
+  vector-valued observables `f : ℝ → E`, with cocycle additivity, integer phase/rotation
+  invariance, translation, linearity, congruence, and sawtooth specialization to
+  `Dynamics.fractCenteredBirkhoffSum`.
+- `Dynamics.eVariationOn_shift_Icc_of_periodic`,
+  `Dynamics.intervalIntegral_shift_of_periodic`,
   `Dynamics.eVariationOn_Icc_le_two_mul_Ico_of_periodic`,
   `Dynamics.boundedVariationOn_Icc_iff_Ico_of_periodic`,
   `Dynamics.toReal_eVariationOn_Icc_le_two_mul_Ico_of_periodic`,
   `Dynamics.eVariationOn_Icc_eq_Ico_of_periodic_of_tendsto`: shift invariance of circle total
-  variation `eVariationOn f (Icc 0 1)` and exact bridges to half-open variation on `Ico 0 1`.
-- `Dynamics.abs_periodicBirkhoffSum_convDen_le`,
+  variation `eVariationOn f (Icc 0 1)` and interval integrals under `1`-periodicity, and exact
+  bridges to half-open variation on `Ico 0 1`.
+- `Dynamics.norm_periodicBirkhoffSum_convDen_le`, `Dynamics.abs_periodicBirkhoffSum_convDen_le`,
+  `Dynamics.norm_periodicBirkhoffSum_convDen_zero_le_Ico`,
   `Dynamics.abs_periodicBirkhoffSum_convDen_zero_le_Ico`,
+  `Dynamics.norm_periodicBirkhoffSum_convDen_le_Ico_of_tendsto`,
   `Dynamics.abs_periodicBirkhoffSum_convDen_le_Ico_of_tendsto`,
+  `Dynamics.norm_periodicBirkhoffSum_convDen_le_two_mul_Ico`,
   `Dynamics.abs_periodicBirkhoffSum_convDen_le_two_mul_Ico`,
+  `Dynamics.norm_periodicBirkhoffSum_le_mul_sum_ostrowskiDigit`,
   `Dynamics.abs_periodicBirkhoffSum_le_mul_sum_ostrowskiDigit`,
+  `Dynamics.norm_periodicBirkhoffSum_le_mul_sum_cfPartQuotNat`,
   `Dynamics.abs_periodicBirkhoffSum_le_mul_sum_cfPartQuotNat`,
+  `Dynamics.norm_periodicBirkhoffSum_le_two_mul_Ico_mul_sum_ostrowskiDigit`,
   `Dynamics.abs_periodicBirkhoffSum_le_two_mul_Ico_mul_sum_ostrowskiDigit`,
-  `Dynamics.abs_periodicBirkhoffSum_le_two_mul_Ico_mul_sum_cfPartQuotNat`: classical
-  Denjoy–Koksma inequalities at `convDen α k` and Ostrowski telescoping bounds.
+  `Dynamics.norm_periodicBirkhoffSum_le_two_mul_Ico_mul_sum_cfPartQuotNat`,
+  `Dynamics.abs_periodicBirkhoffSum_le_two_mul_Ico_mul_sum_cfPartQuotNat`: Banach-space and
+  real-valued Denjoy–Koksma inequalities at `convDen α k` and Ostrowski telescoping bounds.
+- `Dynamics.lipschitzOnWith_of_continuous_deriv`, `Dynamics.boundedVariationOn_Icc_of_contDiff`:
+  `C^1` Lipschitz and bounded-variation criteria on compact intervals.
 - `Dynamics.eVariationOn_sawtooth_Ico`, `Dynamics.abs_periodicBirkhoffSum_sawtooth_one_neg_sub`,
   `Dynamics.eVariationOn_step_half_Ico`, `Dynamics.abs_periodicBirkhoffSum_step_half_sqrt_two`,
   `Dynamics.not_forall_abs_periodicBirkhoffSum_convDen_le_Ico`: sawtooth and step-indicator
   witnesses and the endpoint-jump counterexample. Specifically, for a `1`-periodic observable
-  `f : ℝ → ℝ`, the constant-`1` Denjoy–Koksma bound `|S_{q_k(α)}(f, α, q)| ≤ Var(f)` holds for
+  `f : ℝ → E`, the constant-`1` Denjoy–Koksma bound `‖S_{q_k(α)}(f, α, q)‖ ≤ Var(f)` holds for
   arbitrary initial phase `q ∈ ℝ` with respect to circle total variation
   `Var_{[0, 1]}(f) = (eVariationOn f (Set.Icc 0 1)).toReal`
-  (`Dynamics.abs_periodicBirkhoffSum_convDen_le`), as well as at `q = 0`
-  (`Dynamics.abs_periodicBirkhoffSum_convDen_zero_le_Ico`) or when `f(1⁻) = f(0)`
-  (`Dynamics.abs_periodicBirkhoffSum_convDen_le_Ico_of_tendsto`) against half-open variation
+  (`Dynamics.norm_periodicBirkhoffSum_convDen_le`), as well as at `q = 0`
+  (`Dynamics.norm_periodicBirkhoffSum_convDen_zero_le_Ico`) or when `f(1⁻) = f(0)`
+  (`Dynamics.norm_periodicBirkhoffSum_convDen_le_Ico_of_tendsto`) against half-open variation
   `Var_{[0, 1)}(f) = (eVariationOn f (Set.Ico 0 1)).toReal`. Because omitting `1` drops the
-  wraparound jump `|f(0) - f(1⁻)|`, for arbitrary phase `q ∈ ℝ` against `Var_{[0, 1)}(f)` the sharp
-  constant is `2` (`Dynamics.abs_periodicBirkhoffSum_convDen_le_two_mul_Ico`), witnessed by
+  wraparound jump `‖f(0) - f(1⁻)‖`, for arbitrary phase `q ∈ ℝ` against `Var_{[0, 1)}(f)` the
+  sharp constant is `2` (`Dynamics.norm_periodicBirkhoffSum_convDen_le_two_mul_Ico`), witnessed by
   `f(x) = 1_{[0, 29/50)}({x})` at `α = √2, k = 1, q = 17 / 100` where `Var_{[0, 1)}(f) = 1` and
   `|S_{q_1(√2)}(f, √2, 17 / 100)| = 29 / 25 > 1`
   (`Dynamics.not_forall_abs_periodicBirkhoffSum_convDen_le_Ico`).
+
+## References
+
+- M.-R. Herman, *Sur la conjugaison différentiable des difféomorphismes du cercle à des
+  rotations*, Publ. Math. Inst. Hautes Études Sci. **49** (1979), 5–233,
+  doi:10.1007/bf02684798.
+- A. Iwanik, M. Lemańczyk, and D. Rudolph, *Absolutely continuous cocycles over irrational
+  rotations*, Israel J. Math. **83** (1993), 73–95, doi:10.1007/bf02764637.
+- A. Katok and B. Hasselblatt, *Introduction to the Modern Theory of Dynamical Systems*,
+  Encyclopedia of Mathematics and Its Applications **54**, Cambridge University Press, 1995,
+  ISBN 0-521-34187-6, doi:10.1017/cbo9780511809187, Section 12.1.
+- W. de Melo and S. van Strien, *One-Dimensional Dynamics*, Springer-Verlag, Berlin, 1993,
+  ISBN 978-3-642-78043-1, doi:10.1007/978-3-642-78043-1.
+* Lorenz Frühwirth, Manuel Hauke, *On the metric upper density of Birkhoff sums for irrational
+  rotations*, arXiv:2303.15992 (2023) (source licensed under CC BY 4.0).
+## Tags
+
+circle rotation, Birkhoff sum, Denjoy-Koksma inequality, bounded variation, Ostrowski numeration
 -/
 
-@[expose] public section
+public section
 
 open Finset Filter Function MeasureTheory Set
 open scoped ENNReal NNReal Topology
@@ -67,41 +109,50 @@ open PaperLib.Dynamics
 section PeriodicBirkhoffSum
 
 /-- Centered circle-rotation Birkhoff sum
-`S_N(f, α, q) = (∑ n ∈ Icc 1 N, f (n * α + q)) - N * ∫ x in Ico 0 1, f x`. -/
-noncomputable def periodicBirkhoffSum (f : ℝ → ℝ) (α q : ℝ) (N : ℕ) : ℝ :=
-  (∑ n ∈ Finset.Icc 1 N, f ((n : ℝ) * α + q)) - (N : ℝ) * ∫ x in Set.Ico (0 : ℝ) 1, f x
+`S_N(f, α, q) = (∑ n ∈ Icc 1 N, f (n * α + q)) - N • ∫ x in Ico 0 1, f x`. -/
+@[expose]
+noncomputable def periodicBirkhoffSum {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (f : ℝ → E) (α q : ℝ) (N : ℕ) : E :=
+  (∑ n ∈ Finset.Icc 1 N, f ((n : ℝ) * α + q)) - (N : ℝ) • ∫ x in Set.Ico (0 : ℝ) 1, f x
 
 /-- Definitional formula for `Dynamics.periodicBirkhoffSum`. -/
-theorem periodicBirkhoffSum_def (f : ℝ → ℝ) (α q : ℝ) (N : ℕ) :
+theorem periodicBirkhoffSum_def {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (f : ℝ → E) (α q : ℝ) (N : ℕ) :
     periodicBirkhoffSum f α q N =
       (∑ n ∈ Finset.Icc 1 N, f ((n : ℝ) * α + q)) -
-        (N : ℝ) * ∫ x in Set.Ico (0 : ℝ) 1, f x := rfl
+        (N : ℝ) • ∫ x in Set.Ico (0 : ℝ) 1, f x := rfl
 
 /-- At horizon `N = 0`, `periodicBirkhoffSum f α q 0 = 0`. -/
 @[simp, grind =]
-theorem periodicBirkhoffSum_zero (f : ℝ → ℝ) (α q : ℝ) :
+theorem periodicBirkhoffSum_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (f : ℝ → E) (α q : ℝ) :
     periodicBirkhoffSum f α q 0 = 0 := by simp [periodicBirkhoffSum_def]
 
 /-- One-step recurrence for `periodicBirkhoffSum f α q (N + 1)`. -/
-theorem periodicBirkhoffSum_succ (f : ℝ → ℝ) (α q : ℝ) (N : ℕ) :
+theorem periodicBirkhoffSum_succ {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (f : ℝ → E) (α q : ℝ) (N : ℕ) :
     periodicBirkhoffSum f α q (N + 1) =
       periodicBirkhoffSum f α q N +
         (f (((N + 1 : ℕ) : ℝ) * α + q) - ∫ x in Set.Ico (0 : ℝ) 1, f x) := by
   rw [periodicBirkhoffSum_def, periodicBirkhoffSum_def,
     Finset.sum_Icc_succ_top (Nat.succ_le_succ (Nat.zero_le N))]
-  push_cast; ring
+  push_cast
+  rw [add_smul, one_smul]
+  abel
 
 /-- At horizon `N = 1`, `periodicBirkhoffSum f α q 1 = f (α + q) - ∫ x in Ico 0 1, f x`. -/
 @[simp, grind =]
-theorem periodicBirkhoffSum_one (f : ℝ → ℝ) (α q : ℝ) :
+theorem periodicBirkhoffSum_one {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (f : ℝ → E) (α q : ℝ) :
     periodicBirkhoffSum f α q 1 = f (α + q) - ∫ x in Set.Ico (0 : ℝ) 1, f x := by
   simp [periodicBirkhoffSum_succ]
 
 /-- Bridge to Mathlib's `birkhoffSum`: `periodicBirkhoffSum f α q N` is the centered `N`-step
 Birkhoff sum of `f` along `x ↦ x + α` starting from `α + q`. -/
-theorem periodicBirkhoffSum_eq_birkhoffSum (f : ℝ → ℝ) (α q : ℝ) (N : ℕ) :
+theorem periodicBirkhoffSum_eq_birkhoffSum {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (f : ℝ → E) (α q : ℝ) (N : ℕ) :
     periodicBirkhoffSum f α q N =
-      birkhoffSum (· + α) f N (α + q) - (N : ℝ) * ∫ x in Set.Ico (0 : ℝ) 1, f x := by
+      birkhoffSum (· + α) f N (α + q) - (N : ℝ) • ∫ x in Set.Ico (0 : ℝ) 1, f x := by
   induction N with
   | zero => simp
   | succ N ih =>
@@ -110,10 +161,14 @@ theorem periodicBirkhoffSum_eq_birkhoffSum (f : ℝ → ℝ) (α q : ℝ) (N : �
       induction k with
       | zero => simp
       | succ k ihk => rw [Function.iterate_succ_apply', ihk]; push_cast; ring
-    rw [hiter N]; push_cast; ring
+    rw [hiter N]
+    push_cast
+    rw [add_smul, one_smul]
+    abel
 
 /-- Cocycle additivity `S_{M + N}(f, α, q) = S_M(f, α, q) + S_N(f, α, q + M * α)`. -/
-theorem periodicBirkhoffSum_add (f : ℝ → ℝ) (α q : ℝ) (M N : ℕ) :
+theorem periodicBirkhoffSum_add {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (f : ℝ → E) (α q : ℝ) (M N : ℕ) :
     periodicBirkhoffSum f α q (M + N) =
       periodicBirkhoffSum f α q M + periodicBirkhoffSum f α (q + (M : ℝ) * α) N := by
   induction N with
@@ -125,59 +180,72 @@ theorem periodicBirkhoffSum_add (f : ℝ → ℝ) (α q : ℝ) (M N : ℕ) :
     rw [harg, add_assoc]
 
 /-- Integer phase invariance `S_N(f, α, q + m) = S_N(f, α, q)` for `1`-periodic `f` and `m : ℤ`. -/
-theorem periodicBirkhoffSum_add_int_phase {f : ℝ → ℝ} (hf : Function.Periodic f 1) (α q : ℝ)
-    (m : ℤ) (N : ℕ) :
+theorem periodicBirkhoffSum_add_int_phase {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ℝ → E} (hf : Function.Periodic f 1) (α q : ℝ) (m : ℤ) (N : ℕ) :
     periodicBirkhoffSum f α (q + (m : ℝ)) N = periodicBirkhoffSum f α q N := by
   simp only [periodicBirkhoffSum_def]
-  congr 1; refine Finset.sum_congr rfl fun n _ ↦ ?_
-  rw [← add_assoc]; simpa using hf.int_mul m ((n : ℝ) * α + q)
+  congr 1
+  refine Finset.sum_congr rfl fun n _ ↦ ?_
+  rw [← add_assoc]
+  simpa using hf.int_mul m ((n : ℝ) * α + q)
 
 /-- Unit phase invariance `S_N(f, α, q + 1) = S_N(f, α, q)` for `1`-periodic `f`. -/
-theorem periodicBirkhoffSum_add_one_phase {f : ℝ → ℝ} (hf : Function.Periodic f 1) (α q : ℝ)
-    (N : ℕ) :
+theorem periodicBirkhoffSum_add_one_phase {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ℝ → E} (hf : Function.Periodic f 1) (α q : ℝ) (N : ℕ) :
     periodicBirkhoffSum f α (q + 1) N = periodicBirkhoffSum f α q N := by
   simpa using periodicBirkhoffSum_add_int_phase hf α q 1 N
 
 /-- Integer rotation invariance `S_N(f, α + m, q) = S_N(f, α, q)` for `1`-periodic `f` and
 `m : ℤ`. -/
-theorem periodicBirkhoffSum_add_int_rot {f : ℝ → ℝ} (hf : Function.Periodic f 1) (α q : ℝ)
-    (m : ℤ) (N : ℕ) :
+theorem periodicBirkhoffSum_add_int_rot {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ℝ → E} (hf : Function.Periodic f 1) (α q : ℝ) (m : ℤ) (N : ℕ) :
     periodicBirkhoffSum f (α + (m : ℝ)) q N = periodicBirkhoffSum f α q N := by
   simp only [periodicBirkhoffSum_def]
-  congr 1; refine Finset.sum_congr rfl fun n _ ↦ ?_
+  congr 1
+  refine Finset.sum_congr rfl fun n _ ↦ ?_
   have hshift : (n : ℝ) * (α + (m : ℝ)) + q = ((n : ℝ) * α + q) + ((n * m : ℤ) : ℝ) * 1 := by
     push_cast; ring
-  rw [hshift]; exact hf.int_mul (n * m) ((n : ℝ) * α + q)
+  rw [hshift]
+  exact hf.int_mul (n * m) ((n : ℝ) * α + q)
 
 /-- Unit rotation invariance `S_N(f, α + 1, q) = S_N(f, α, q)` for `1`-periodic `f`. -/
-theorem periodicBirkhoffSum_add_one_rot {f : ℝ → ℝ} (hf : Function.Periodic f 1) (α q : ℝ)
-    (N : ℕ) :
+theorem periodicBirkhoffSum_add_one_rot {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ℝ → E} (hf : Function.Periodic f 1) (α q : ℝ) (N : ℕ) :
     periodicBirkhoffSum f (α + 1) q N = periodicBirkhoffSum f α q N := by
   simpa using periodicBirkhoffSum_add_int_rot hf α q 1 N
 
 /-- Fractional-part phase reduction `S_N(f, α, Int.fract q) = S_N(f, α, q)` for `1`-periodic `f`.
 -/
-theorem periodicBirkhoffSum_fract_phase {f : ℝ → ℝ} (hf : Function.Periodic f 1) (α q : ℝ)
-    (N : ℕ) :
+theorem periodicBirkhoffSum_fract_phase {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ℝ → E} (hf : Function.Periodic f 1) (α q : ℝ) (N : ℕ) :
     periodicBirkhoffSum f α (Int.fract q) N = periodicBirkhoffSum f α q N := by
   have h := periodicBirkhoffSum_add_int_phase hf α q (-⌊q⌋) N
   rwa [Int.cast_neg, ← sub_eq_add_neg, ← Int.fract] at h
 
 /-- Fractional-part rotation reduction `S_N(f, Int.fract α, q) = S_N(f, α, q)` for `1`-periodic
 `f`. -/
-theorem periodicBirkhoffSum_fract_rot {f : ℝ → ℝ} (hf : Function.Periodic f 1) (α q : ℝ)
-    (N : ℕ) :
+theorem periodicBirkhoffSum_fract_rot {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ℝ → E} (hf : Function.Periodic f 1) (α q : ℝ) (N : ℕ) :
     periodicBirkhoffSum f (Int.fract α) q N = periodicBirkhoffSum f α q N := by
   have h := periodicBirkhoffSum_add_int_rot hf α q (-⌊α⌋) N
   rwa [Int.cast_neg, ← sub_eq_add_neg, ← Int.fract] at h
 
-private lemma setIntegral_Ico_eq_intervalIntegral (g : ℝ → ℝ) (a b : ℝ) (hab : a ≤ b) :
+private lemma setIntegral_Ico_eq_intervalIntegral {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (g : ℝ → E) (a b : ℝ) (hab : a ≤ b) :
     ∫ x in Set.Ico a b, g x = ∫ x in a..b, g x := by
   rw [intervalIntegral.integral_of_le hab, MeasureTheory.setIntegral_congr_set Ico_ae_eq_Ioc]
 
+/-- The interval integral over `[0, 1]` of a `1`-periodic function into a normed real vector
+space is invariant under arbitrary real translations. -/
+theorem intervalIntegral_shift_of_periodic {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ℝ → E} (hper : Function.Periodic f 1) (x : ℝ) :
+    ∫ t in (0 : ℝ)..1, f (x + t) = ∫ t in (0 : ℝ)..1, f t := by
+  rw [intervalIntegral.integral_comp_add_left, add_zero]
+  simpa only [zero_add] using hper.intervalIntegral_add_eq x 0
+
 /-- Observable translation `S_N(x ↦ f (x + y), α, q) = S_N(f, α, q + y)` for `1`-periodic `f`. -/
-theorem periodicBirkhoffSum_translate {f : ℝ → ℝ} (hf : Function.Periodic f 1) (y α q : ℝ)
-    (N : ℕ) :
+theorem periodicBirkhoffSum_translate {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ℝ → E} (hf : Function.Periodic f 1) (y α q : ℝ) (N : ℕ) :
     periodicBirkhoffSum (fun x ↦ f (x + y)) α q N = periodicBirkhoffSum f α (q + y) N := by
   simp only [periodicBirkhoffSum_def]
   have hsum : (∑ n ∈ Finset.Icc 1 N, f (((n : ℝ) * α + q) + y)) =
@@ -185,27 +253,32 @@ theorem periodicBirkhoffSum_translate {f : ℝ → ℝ} (hf : Function.Periodic 
     Finset.sum_congr rfl fun _ _ ↦ by rw [add_assoc]
   have hint : ∫ x in Set.Ico (0 : ℝ) 1, f (x + y) = ∫ x in Set.Ico (0 : ℝ) 1, f x := by
     rw [setIntegral_Ico_eq_intervalIntegral _ 0 1 zero_le_one,
-      setIntegral_Ico_eq_intervalIntegral _ 0 1 zero_le_one,
-      intervalIntegral.integral_comp_add_right, zero_add, add_comm 1 y,
-      hf.intervalIntegral_add_eq y 0, zero_add]
+      setIntegral_Ico_eq_intervalIntegral _ 0 1 zero_le_one]
+    simpa only [add_comm y] using intervalIntegral_shift_of_periodic hf y
   rw [hsum, hint]
 
 /-- Additivity of `periodicBirkhoffSum` in the observable under `IntegrableOn` on `[0, 1)`. -/
-theorem periodicBirkhoffSum_add_fun {f g : ℝ → ℝ} (hf : IntegrableOn f (Set.Ico (0 : ℝ) 1))
+theorem periodicBirkhoffSum_add_fun {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f g : ℝ → E} (hf : IntegrableOn f (Set.Ico (0 : ℝ) 1))
     (hg : IntegrableOn g (Set.Ico (0 : ℝ) 1)) (α q : ℝ) (N : ℕ) :
     periodicBirkhoffSum (fun x ↦ f x + g x) α q N =
       periodicBirkhoffSum f α q N + periodicBirkhoffSum g α q N := by
   simp only [periodicBirkhoffSum_def, Finset.sum_add_distrib]
-  rw [MeasureTheory.integral_add hf hg]; ring
+  rw [MeasureTheory.integral_add hf hg, smul_add]
+  abel
 
 /-- Negation of `periodicBirkhoffSum` in the observable. -/
 @[simp]
-theorem periodicBirkhoffSum_neg_fun (f : ℝ → ℝ) (α q : ℝ) (N : ℕ) :
+theorem periodicBirkhoffSum_neg_fun {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (f : ℝ → E) (α q : ℝ) (N : ℕ) :
     periodicBirkhoffSum (fun x ↦ -f x) α q N = -periodicBirkhoffSum f α q N := by
-  simp only [periodicBirkhoffSum_def, Finset.sum_neg_distrib, MeasureTheory.integral_neg]; ring
+  simp only [periodicBirkhoffSum_def, Finset.sum_neg_distrib, MeasureTheory.integral_neg,
+    smul_neg]
+  abel
 
 /-- Subtraction of `periodicBirkhoffSum` in the observable under `IntegrableOn` on `[0, 1)`. -/
-theorem periodicBirkhoffSum_sub_fun {f g : ℝ → ℝ} (hf : IntegrableOn f (Set.Ico (0 : ℝ) 1))
+theorem periodicBirkhoffSum_sub_fun {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f g : ℝ → E} (hf : IntegrableOn f (Set.Ico (0 : ℝ) 1))
     (hg : IntegrableOn g (Set.Ico (0 : ℝ) 1)) (α q : ℝ) (N : ℕ) :
     periodicBirkhoffSum (fun x ↦ f x - g x) α q N =
       periodicBirkhoffSum f α q N - periodicBirkhoffSum g α q N := by
@@ -215,21 +288,34 @@ theorem periodicBirkhoffSum_sub_fun {f g : ℝ → ℝ} (hf : IntegrableOn f (Se
   simp only [sub_eq_add_neg]
   change periodicBirkhoffSum (fun x ↦ f x + (-g) x) α q N =
     periodicBirkhoffSum f α q N + -periodicBirkhoffSum g α q N
-  rw [h]; exact congrArg (periodicBirkhoffSum f α q N + ·) hneg
+  rw [h]
+  exact congrArg (periodicBirkhoffSum f α q N + ·) hneg
 
-/-- Scalar multiplication of `periodicBirkhoffSum` in the observable. -/
+/-- Scalar multiplication of `periodicBirkhoffSum` in a normed vector space observable. -/
+theorem periodicBirkhoffSum_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (c : ℝ) (f : ℝ → E) (α q : ℝ) (N : ℕ) :
+    periodicBirkhoffSum (fun x ↦ c • f x) α q N = c • periodicBirkhoffSum f α q N := by
+  simp only [periodicBirkhoffSum_def, ← Finset.smul_sum, MeasureTheory.integral_smul,
+    smul_sub, smul_comm (N : ℝ) c]
+
+/-- Scalar multiplication of `periodicBirkhoffSum` in a real-valued observable. -/
 theorem periodicBirkhoffSum_smul_fun (c : ℝ) (f : ℝ → ℝ) (α q : ℝ) (N : ℕ) :
-    periodicBirkhoffSum (fun x ↦ c * f x) α q N = c * periodicBirkhoffSum f α q N := by
-  simp only [periodicBirkhoffSum_def, ← Finset.mul_sum, MeasureTheory.integral_const_mul]; ring
+    periodicBirkhoffSum (fun x ↦ c * f x) α q N = c * periodicBirkhoffSum f α q N :=
+  periodicBirkhoffSum_smul c f α q N
 
 /-- Constant observables have vanishing centered Birkhoff sums. -/
 @[simp]
-theorem periodicBirkhoffSum_const (c α q : ℝ) (N : ℕ) :
-    periodicBirkhoffSum (fun _ ↦ c) α q N = 0 := by simp [periodicBirkhoffSum_def]
+theorem periodicBirkhoffSum_const {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (c : E) (α q : ℝ) (N : ℕ) :
+    periodicBirkhoffSum (fun _ ↦ c) α q N = 0 := by
+  rw [periodicBirkhoffSum_def, Finset.sum_const, Nat.card_Icc, Nat.add_sub_cancel,
+    MeasureTheory.setIntegral_const, Real.volume_real_Ico, sub_zero, max_eq_left zero_le_one,
+    one_smul, Nat.cast_smul_eq_nsmul, sub_self]
 
 /-- Congruence of `periodicBirkhoffSum` when two observables agree along the finite orbit and have
 equal integrals over `[0, 1)`. -/
-theorem periodicBirkhoffSum_congr_orbit {f g : ℝ → ℝ} {α q : ℝ} {N : ℕ}
+theorem periodicBirkhoffSum_congr_orbit {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f g : ℝ → E} {α q : ℝ} {N : ℕ}
     (horb : ∀ n ∈ Finset.Icc 1 N, f ((n : ℝ) * α + q) = g ((n : ℝ) * α + q))
     (hint : ∫ x in Set.Ico (0 : ℝ) 1, f x = ∫ x in Set.Ico (0 : ℝ) 1, g x) :
     periodicBirkhoffSum f α q N = periodicBirkhoffSum g α q N := by
@@ -239,7 +325,7 @@ theorem periodicBirkhoffSum_congr_orbit {f g : ℝ → ℝ} {α q : ℝ} {N : �
 `Dynamics.fractCenteredBirkhoffSum`. -/
 theorem periodicBirkhoffSum_sawtooth_zero (α : ℝ) (N : ℕ) :
     periodicBirkhoffSum (fun x ↦ Int.fract x - 1 / 2) α 0 N = fractCenteredBirkhoffSum α N := by
-  rw [periodicBirkhoffSum_def, fractCenteredBirkhoffSum_def]
+  rw [periodicBirkhoffSum_def, fractCenteredBirkhoffSum_def, smul_eq_mul]
   have hsum : (∑ n ∈ Finset.Icc 1 N, (Int.fract ((n : ℝ) * α + 0) - 1 / 2)) =
       ∑ n ∈ Finset.Icc 1 N, (Int.fract ((n : ℝ) * α) - 1 / 2) :=
     Finset.sum_congr rfl fun _ _ ↦ by rw [add_zero]
@@ -265,7 +351,8 @@ end PeriodicBirkhoffSum
 
 section DenjoyKoksma
 
-private lemma eVariationOn_Icc_add_right (f : ℝ → ℝ) (a b c : ℝ) :
+private lemma eVariationOn_Icc_add_right {E : Type*} [PseudoEMetricSpace E] (f : ℝ → E)
+    (a b c : ℝ) :
     eVariationOn f (Set.Icc (a + c) (b + c)) =
       eVariationOn (fun x ↦ f (x + c)) (Set.Icc a b) := by
   let φ : ℝ → ℝ := fun x ↦ x + c
@@ -276,38 +363,19 @@ private lemma eVariationOn_Icc_add_right (f : ℝ → ℝ) (a b c : ℝ) :
       fun hy ↦ ⟨y - c, ⟨by linarith, by linarith⟩, by ring⟩⟩
   rw [← himg, ← eVariationOn.comp_eq_of_monotoneOn f φ hmono]; rfl
 
-private lemma eVariationOn_Icc_add_int_of_periodic {f : ℝ → ℝ} (hf : Function.Periodic f 1)
-    (a b : ℝ) (m : ℤ) :
-    eVariationOn f (Set.Icc (a + (m : ℝ)) (b + (m : ℝ))) = eVariationOn f (Set.Icc a b) := by
-  rw [eVariationOn_Icc_add_right]
-  exact eVariationOn.congr fun x _ ↦ by simpa using hf.int_mul m x
+/-- The total variation on `[0, 1]` of a `1`-periodic function into any pseudo-extended-metric
+space is invariant under arbitrary real translations. -/
+theorem eVariationOn_shift_Icc_of_periodic {E : Type*} [PseudoEMetricSpace E] {f : ℝ → E}
+    (hper : Function.Periodic f 1) (x : ℝ) :
+    eVariationOn (fun t ↦ f (x + t)) (Set.Icc 0 1) = eVariationOn f (Set.Icc 0 1) := by
+  have hfun : (fun t ↦ f (x + t)) = fun t ↦ f (t + x) := funext fun t ↦ by rw [add_comm]
+  rw [hfun, ← eVariationOn_Icc_add_right, zero_add, add_comm 1 x]
+  exact hper.eVariationOn_Icc_add x
 
-/-- For any `1`-periodic function `f : ℝ → ℝ` and any `a : ℝ`, the total variation on
-`[a, a + 1]` equals the circle total variation on `[0, 1]`. -/
-theorem eVariationOn_Icc_add_one_eq_of_periodic {f : ℝ → ℝ} (hf : Function.Periodic f 1)
-    (a : ℝ) :
-    eVariationOn f (Set.Icc a (a + 1)) = eVariationOn f (Set.Icc (0 : ℝ) 1) := by
-  let r : ℝ := Int.fract a
-  have hr0 : 0 ≤ r := Int.fract_nonneg a
-  have hr1 : r ≤ 1 := (Int.fract_lt_one a).le
-  have ha : a = r + (⌊a⌋ : ℝ) := (Int.fract_add_floor a).symm
-  have ha1 : a + 1 = (r + 1) + (⌊a⌋ : ℝ) := by linarith
-  have hIcc : Set.Icc a (a + 1) = Set.Icc (r + (⌊a⌋ : ℝ)) ((r + 1) + (⌊a⌋ : ℝ)) :=
-    congrArg₂ Set.Icc ha ha1
-  rw [hIcc, eVariationOn_Icc_add_int_of_periodic hf r (r + 1) ⌊a⌋]
-  have hsplit1 : eVariationOn f (Set.Icc r 1) + eVariationOn f (Set.Icc 1 (r + 1)) =
-      eVariationOn f (Set.Icc r (r + 1)) := by
-    simpa using eVariationOn.Icc_add_Icc f (s := Set.univ) hr1 (by linarith) (Set.mem_univ 1)
-  have hsplit2 : eVariationOn f (Set.Icc 0 r) + eVariationOn f (Set.Icc r 1) =
-      eVariationOn f (Set.Icc (0 : ℝ) 1) := by
-    simpa using eVariationOn.Icc_add_Icc f (s := Set.univ) hr0 hr1 (Set.mem_univ r)
-  have hper : eVariationOn f (Set.Icc 1 (r + 1)) = eVariationOn f (Set.Icc 0 r) := by
-    simpa using eVariationOn_Icc_add_int_of_periodic hf 0 r 1
-  rw [← hsplit1, hper, add_comm, hsplit2]
-
-/-- For a `1`-periodic function `f : ℝ → ℝ`, the circle total variation on `[0, 1]` is at most
+/-- For a `1`-periodic function `f : ℝ → E`, the circle total variation on `[0, 1]` is at most
 twice the half-open total variation on `[0, 1)`. -/
-theorem eVariationOn_Icc_le_two_mul_Ico_of_periodic {f : ℝ → ℝ} (hf : Function.Periodic f 1) :
+theorem eVariationOn_Icc_le_two_mul_Ico_of_periodic {E : Type*} [PseudoEMetricSpace E]
+    {f : ℝ → E} (hf : Function.Periodic f 1) :
     eVariationOn f (Set.Icc (0 : ℝ) 1) ≤ 2 * eVariationOn f (Set.Ico (0 : ℝ) 1) := by
   rw [eVariationOn.eVariationOn_eq_strictMonoOn]
   refine iSup_le ?_; rintro ⟨n, u, hu_mono, hu_mem⟩
@@ -334,9 +402,10 @@ theorem eVariationOn_Icc_le_two_mul_Ico_of_periodic {f : ℝ → ℝ} (hf : Func
           (hu_mono.monotoneOn.mono (Set.Iic_subset_Iic.mpr (Nat.le_succ m))) hmem)
         (eVariationOn.edist_le f ⟨le_rfl, zero_lt_one⟩ (hmem m le_rfl))
 
-/-- For a `1`-periodic function `f : ℝ → ℝ`, `BoundedVariationOn f (Icc 0 1)` holds if and only
+/-- For a `1`-periodic function `f : ℝ → E`, `BoundedVariationOn f (Icc 0 1)` holds if and only
 if `BoundedVariationOn f (Ico 0 1)` holds. -/
-theorem boundedVariationOn_Icc_iff_Ico_of_periodic {f : ℝ → ℝ} (hf : Function.Periodic f 1) :
+theorem boundedVariationOn_Icc_iff_Ico_of_periodic {E : Type*} [PseudoEMetricSpace E]
+    {f : ℝ → E} (hf : Function.Periodic f 1) :
     BoundedVariationOn f (Set.Icc (0 : ℝ) 1) ↔ BoundedVariationOn f (Set.Ico (0 : ℝ) 1) :=
   ⟨fun h ↦ h.mono Set.Ico_subset_Icc_self, fun h ↦
     ne_top_of_le_ne_top (ENNReal.mul_ne_top (by simp) h)
@@ -344,18 +413,18 @@ theorem boundedVariationOn_Icc_iff_Ico_of_periodic {f : ℝ → ℝ} (hf : Funct
 
 /-- Real-valued total variation comparison `Var_{[0, 1]}(f) ≤ 2 * Var_{[0, 1)}(f)` for `1`-periodic
 `f`. -/
-theorem toReal_eVariationOn_Icc_le_two_mul_Ico_of_periodic {f : ℝ → ℝ}
-    (hf : Function.Periodic f 1) (hbv : BoundedVariationOn f (Set.Ico (0 : ℝ) 1)) :
+theorem toReal_eVariationOn_Icc_le_two_mul_Ico_of_periodic {E : Type*} [PseudoEMetricSpace E]
+    {f : ℝ → E} (hf : Function.Periodic f 1) (hbv : BoundedVariationOn f (Set.Ico (0 : ℝ) 1)) :
     (eVariationOn f (Set.Icc (0 : ℝ) 1)).toReal ≤
       2 * (eVariationOn f (Set.Ico (0 : ℝ) 1)).toReal := by
   have hle := ENNReal.toReal_mono (ENNReal.mul_ne_top (by simp) hbv)
     (eVariationOn_Icc_le_two_mul_Ico_of_periodic hf)
   simpa [ENNReal.toReal_mul] using hle
 
-/-- When a `1`-periodic function `f : ℝ → ℝ` has left limit `f 0` at `1`, its circle total
+/-- When a `1`-periodic function `f : ℝ → E` has left limit `f 0` at `1`, its circle total
 variation on `[0, 1]` coincides with its half-open total variation on `[0, 1)`. -/
-theorem eVariationOn_Icc_eq_Ico_of_periodic_of_tendsto {f : ℝ → ℝ} (hf : Function.Periodic f 1)
-    (htend : Tendsto f (𝓝[<] 1) (𝓝 (f 0))) :
+theorem eVariationOn_Icc_eq_Ico_of_periodic_of_tendsto {E : Type*} [PseudoEMetricSpace E]
+    {f : ℝ → E} (hf : Function.Periodic f 1) (htend : Tendsto f (𝓝[<] 1) (𝓝 (f 0))) :
     eVariationOn f (Set.Icc (0 : ℝ) 1) = eVariationOn f (Set.Ico (0 : ℝ) 1) := by
   have hcont : ContinuousWithinAt f (Set.Ici (0 : ℝ) ∩ Set.Iic 1) 1 := by
     have h1 : ContinuousWithinAt f (Set.Iio 1) 1 := by
@@ -367,10 +436,10 @@ theorem eVariationOn_Icc_eq_Ico_of_periodic_of_tendsto {f : ℝ → ℝ} (hf : F
     exact nhdsLT_neBot_of_exists_lt ⟨0, zero_lt_one⟩
   exact (eVariationOn.eVariationOn_inter_Iio_eq_inter_Iic_of_continuousWithinAt hne hcont).symm
 
-private lemma intervalIntegrable_of_boundedVariationOn_Ico {f : ℝ → ℝ} {a : ℝ}
-    (hf : BoundedVariationOn f (Set.Ico a (a + 1))) :
+private lemma intervalIntegrable_of_boundedVariationOn_Ico {E : Type*} [NormedAddCommGroup E]
+    {f : ℝ → E} {a : ℝ} (hf : BoundedVariationOn f (Set.Ico a (a + 1))) :
     IntervalIntegrable f volume a (a + 1) := by
-  let g : ℝ → ℝ := fun x ↦ f (a + Int.fract (x - a))
+  let g : ℝ → E := fun x ↦ f (a + Int.fract (x - a))
   have hg_per : Function.Periodic (fun x ↦ g (x + a)) 1 := fun x ↦ by
     dsimp only [g]; simp [show x + 1 + a - a = (x + a - a) + 1 by ring]
   have hg_eq : Set.EqOn (fun x ↦ g (x + a)) (fun x ↦ f (x + a)) (Set.Ico (0 : ℝ) 1) := by
@@ -397,12 +466,12 @@ private lemma intervalIntegrable_of_boundedVariationOn_Ico {f : ℝ → ℝ} {a 
   have hcomp := hint_f0.comp_add_right (-a)
   simpa [sub_neg_eq_add, zero_add, add_comm 1 a] using hcomp
 
-private lemma sum_abs_sub_le_toReal_eVariationOn {f : ℝ → ℝ} {s : Set ℝ}
-    (hf : BoundedVariationOn f s) {a : ℝ} {m : ℕ} (hm : 1 ≤ m)
+private lemma sum_norm_sub_le_toReal_eVariationOn {E : Type*} [NormedAddCommGroup E]
+    {f : ℝ → E} {s : Set ℝ} (hf : BoundedVariationOn f s) {a : ℝ} {m : ℕ} (hm : 1 ≤ m)
     (hs : Set.Ico a (a + 1) ⊆ s) {t x : ℕ → ℝ}
     (ht : ∀ i < m, t i ∈ Set.Ico (a + (i : ℝ) / (m : ℝ)) (a + ((i + 1 : ℕ) : ℝ) / (m : ℝ)))
     (hx : ∀ i < m, x i ∈ Set.Ico (a + (i : ℝ) / (m : ℝ)) (a + ((i + 1 : ℕ) : ℝ) / (m : ℝ))) :
-    ∑ i ∈ Finset.range m, |f (t i) - f (x i)| ≤ (eVariationOn f s).toReal := by
+    ∑ i ∈ Finset.range m, ‖f (t i) - f (x i)‖ ≤ (eVariationOn f s).toReal := by
   have hmR : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr hm
   let v : ℕ → ℝ := fun r ↦
     if r / 2 < m then
@@ -448,26 +517,27 @@ private lemma sum_abs_sub_le_toReal_eVariationOn {f : ℝ → ℝ} {s : Set ℝ}
       obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hr
       exact Finset.mem_range.mpr (by have := Finset.mem_range.mp hi; omega)
     exact (Finset.sum_image (f := F) hinj).symm.trans_le (Finset.sum_le_sum_of_subset hmap)
-  have hterm : ∀ i ∈ Finset.range m, ENNReal.ofReal |f (t i) - f (x i)| = F (2 * i) := fun i hi ↦ by
+  have hterm : ∀ i ∈ Finset.range m, ENNReal.ofReal ‖f (t i) - f (x i)‖ = F (2 * i) := fun i hi ↦ by
     have him : i < m := Finset.mem_range.mp hi
     have hv0 : v (2 * i) = min (t i) (x i) := by
       simp [v, show (2 * i) / 2 = i by omega, him, show (2 * i) % 2 = 0 by omega]
     have hv1 : v (2 * i + 1) = max (t i) (x i) := by
       simp [v, show (2 * i + 1) / 2 = i by omega, him]
-    dsimp only [F]; rw [hv0, hv1, edist_dist, Real.dist_eq]
+    dsimp only [F]; rw [hv0, hv1, edist_dist, dist_eq_norm]
     rcases le_total (t i) (x i) with hle | hle
-    · rw [min_eq_left hle, max_eq_right hle, abs_sub_comm]
+    · rw [min_eq_left hle, max_eq_right hle, norm_sub_rev]
     · rw [min_eq_right hle, max_eq_left hle]
-  have hofReal : ENNReal.ofReal (∑ i ∈ Finset.range m, |f (t i) - f (x i)|) ≤ eVariationOn f s := by
-    rw [ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ abs_nonneg _, Finset.sum_congr rfl hterm]
+  have hofReal : ENNReal.ofReal (∑ i ∈ Finset.range m, ‖f (t i) - f (x i)‖) ≤ eVariationOn f s := by
+    rw [ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ norm_nonneg _, Finset.sum_congr rfl hterm]
     exact hsum_edist.trans (eVariationOn.sum_le hv_mono hv_mem)
   exact (ENNReal.ofReal_le_iff_le_toReal hf).mp hofReal
 
-private lemma abs_sum_sub_integral_le_eVariationOn {f : ℝ → ℝ} {s : Set ℝ}
+private lemma norm_sum_sub_integral_le_eVariationOn {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {s : Set ℝ}
     (hf : BoundedVariationOn f s) {a : ℝ} {m : ℕ} (hm : 1 ≤ m)
     (hs : Set.Ico a (a + 1) ⊆ s) {t : ℕ → ℝ}
     (ht : ∀ i < m, t i ∈ Set.Ico (a + (i : ℝ) / (m : ℝ)) (a + ((i + 1 : ℕ) : ℝ) / (m : ℝ))) :
-    |(∑ i ∈ Finset.range m, f (t i)) - (m : ℝ) * ∫ x in Set.Ico a (a + 1), f x| ≤
+    ‖(∑ i ∈ Finset.range m, f (t i)) - (m : ℝ) • ∫ x in Set.Ico a (a + 1), f x‖ ≤
       (eVariationOn f s).toReal := by
   have hmR : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr hm
   have hbv_Ico : BoundedVariationOn f (Set.Ico a (a + 1)) := hf.mono hs
@@ -492,7 +562,7 @@ private lemma abs_sum_sub_integral_le_eVariationOn {f : ℝ → ℝ} {s : Set �
     simpa only [zero_add] using intervalIntegrable_of_boundedVariationOn_Ico hbv_comp
   have hpiece_eq : ∀ i < m,
       ∫ u in (0 : ℝ)..1, f (a + ((i : ℝ) + u) / (m : ℝ)) =
-        (m : ℝ) *
+        (m : ℝ) •
           ∫ x in (a + (i : ℝ) / (m : ℝ))..(a + ((i + 1 : ℕ) : ℝ) / (m : ℝ)), f x := fun i _ ↦ by
     have hlin : (fun u : ℝ ↦ f (a + ((i : ℝ) + u) / (m : ℝ))) =
         fun u : ℝ ↦ f ((1 / (m : ℝ)) * u + (a + (i : ℝ) / (m : ℝ))) := by
@@ -501,7 +571,7 @@ private lemma abs_sum_sub_integral_le_eVariationOn {f : ℝ → ℝ} {s : Set �
       show (1 / (m : ℝ)) * 0 + (a + (i : ℝ) / (m : ℝ)) = a + (i : ℝ) / (m : ℝ) by ring,
       show (1 / (m : ℝ)) * 1 + (a + (i : ℝ) / (m : ℝ)) = a + ((i + 1 : ℕ) : ℝ) / (m : ℝ) by
         push_cast; ring,
-      one_div, inv_inv, smul_eq_mul]
+      one_div, inv_inv]
   have hadj : (∑ i ∈ Finset.range m,
         ∫ x in (a + (i : ℝ) / (m : ℝ))..(a + ((i + 1 : ℕ) : ℝ) / (m : ℝ)), f x) =
       ∫ x in a..(a + 1), f x := by
@@ -514,32 +584,30 @@ private lemma abs_sum_sub_integral_le_eVariationOn {f : ℝ → ℝ} {s : Set �
       linarith
     simpa [div_self hmR.ne'] using intervalIntegral.sum_integral_adjacent_intervals
       (a := fun k : ℕ ↦ a + (k : ℝ) / (m : ℝ)) hsub_int
-  have hdecomp : (∑ i ∈ Finset.range m, f (t i)) - (m : ℝ) * ∫ x in Set.Ico a (a + 1), f x =
+  have hdecomp : (∑ i ∈ Finset.range m, f (t i)) - (m : ℝ) • ∫ x in Set.Ico a (a + 1), f x =
       ∫ u in Set.Ico (0 : ℝ) 1,
         ∑ i ∈ Finset.range m, (f (t i) - f (a + ((i : ℝ) + u) / (m : ℝ))) := by
     rw [setIntegral_Ico_eq_intervalIntegral _ a (a + 1) (by linarith),
       setIntegral_Ico_eq_intervalIntegral _ 0 1 zero_le_one, intervalIntegral.integral_finsetSum]
     · have hterm_int : ∀ i ∈ Finset.range m,
           ∫ u in (0 : ℝ)..1, (f (t i) - f (a + ((i : ℝ) + u) / (m : ℝ))) =
-            f (t i) - (m : ℝ) *
+            f (t i) - (m : ℝ) •
               ∫ x in (a + (i : ℝ) / (m : ℝ))..(a + ((i + 1 : ℕ) : ℝ) / (m : ℝ)), f x :=
         fun i hi ↦ by
         rw [intervalIntegral.integral_sub intervalIntegrable_const
             (hint_piece i (Finset.mem_range.mp hi)),
           intervalIntegral.integral_const, sub_zero, one_smul,
           hpiece_eq i (Finset.mem_range.mp hi)]
-      rw [Finset.sum_congr rfl hterm_int, Finset.sum_sub_distrib, ← Finset.mul_sum, hadj]
+      rw [Finset.sum_congr rfl hterm_int, Finset.sum_sub_distrib, ← Finset.smul_sum, hadj]
     · exact fun i hi ↦ intervalIntegrable_const.sub (hint_piece i (Finset.mem_range.mp hi))
-  rw [hdecomp, ← Real.norm_eq_abs]
+  rw [hdecomp]
   have hpt : ∀ u ∈ Set.Ico (0 : ℝ) 1,
       ‖∑ i ∈ Finset.range m, (f (t i) - f (a + ((i : ℝ) + u) / (m : ℝ)))‖ ≤
         (eVariationOn f s).toReal := fun u hu ↦ by
     calc ‖∑ i ∈ Finset.range m, (f (t i) - f (a + ((i : ℝ) + u) / (m : ℝ)))‖
         ≤ ∑ i ∈ Finset.range m, ‖f (t i) - f (a + ((i : ℝ) + u) / (m : ℝ))‖ := norm_sum_le _ _
-      _ = ∑ i ∈ Finset.range m, |f (t i) - f (a + ((i : ℝ) + u) / (m : ℝ))| := by
-          simp only [Real.norm_eq_abs]
       _ ≤ (eVariationOn f s).toReal := by
-          refine sum_abs_sub_le_toReal_eVariationOn hf hm hs ht fun i _ ↦ ⟨?_, ?_⟩
+          refine sum_norm_sub_le_toReal_eVariationOn hf hm hs ht fun i _ ↦ ⟨?_, ?_⟩
           · have h1 := div_le_div_of_nonneg_right
               (le_add_of_nonneg_right hu.1 : (i : ℝ) ≤ i + u) hmR.le
             linarith
@@ -613,8 +681,8 @@ private lemma abs_convDen_mul_sub_convNum_lt_inv_convDen {α : ℝ} (hα : Irrat
   have hrat : α = (r : ℝ) := by push_cast [r]; field_simp [hm_pos.ne']; linarith
   exact hα ⟨r, hrat.symm⟩
 
-private lemma convDen_orbit_decomp {f : ℝ → ℝ} (hf_per : Function.Periodic f 1)
-    {α : ℝ} (hα : Irrational α) (k : ℕ) (q : ℝ) :
+private lemma convDen_orbit_decomp {E : Type*} [AddCommMonoid E] {f : ℝ → E}
+    (hf_per : Function.Periodic f 1) {α : ℝ} (hα : Irrational α) (k : ℕ) (q : ℝ) :
     let m := convDen α k; let δ := (m : ℝ) * α - (convNum α k : ℝ); let r := Int.fract ((m : ℝ) * q)
     ∃ g : ℕ → ℕ, (∀ i < m, g i ∈ Finset.Icc 1 m) ∧
       (∑ n ∈ Finset.Icc 1 m, f ((n : ℝ) * α + q)) =
@@ -675,13 +743,14 @@ private lemma convDen_orbit_decomp {f : ℝ → ℝ} (hf_per : Function.Periodic
           (r + ((i + 1 : ℕ) : ℝ)) / (m : ℝ) by ring]
         exact div_lt_div_of_pos_right (by push_cast; linarith) hmR
 
-/-- **Classical Denjoy–Koksma inequality** (circle variation form): for any `1`-periodic `f : ℝ → ℝ`
-of bounded variation on `[0, 1]`, any irrational `α : ℝ`, any `k : ℕ`, and any initial phase
-`q : ℝ`, `|S_{q_k(α)}(f, α, q)| ≤ Var_{[0, 1]}(f)`. -/
-theorem abs_periodicBirkhoffSum_convDen_le {f : ℝ → ℝ} (hf_per : Function.Periodic f 1)
+/-- **Classical Denjoy–Koksma inequality** in a real Banach space (circle variation form): for any
+`1`-periodic `f : ℝ → E` of bounded variation on `[0, 1]`, any irrational `α : ℝ`, any `k : ℕ`,
+and any initial phase `q : ℝ`, `‖S_{q_k(α)}(f, α, q)‖ ≤ Var_{[0, 1]}(f)`. -/
+theorem norm_periodicBirkhoffSum_convDen_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {f : ℝ → E} (hf_per : Function.Periodic f 1)
     (hf_bv : BoundedVariationOn f (Set.Icc (0 : ℝ) 1)) {α : ℝ} (hα : Irrational α)
     (k : ℕ) (q : ℝ) :
-    |periodicBirkhoffSum f α q (convDen α k)| ≤ (eVariationOn f (Set.Icc (0 : ℝ) 1)).toReal := by
+    ‖periodicBirkhoffSum f α q (convDen α k)‖ ≤ (eVariationOn f (Set.Icc (0 : ℝ) 1)).toReal := by
   let m : ℕ := convDen α k
   have hm : 1 ≤ m := one_le_convDen hα k
   let δ : ℝ := (m : ℝ) * α - (convNum α k : ℝ)
@@ -699,18 +768,29 @@ theorem abs_periodicBirkhoffSum_convDen_le {f : ℝ → ℝ} (hf_per : Function.
     rw [setIntegral_Ico_eq_intervalIntegral _ 0 1 zero_le_one,
       setIntegral_Ico_eq_intervalIntegral _ base (base + 1) (by linarith)]
     simpa using (hf_per.intervalIntegral_add_eq base 0).symm
-  have hvar_eq := eVariationOn_Icc_add_one_eq_of_periodic hf_per base
+  have hvar_eq := hf_per.eVariationOn_Icc_add base
   have hbv_base : BoundedVariationOn f (Set.Icc base (base + 1)) := by
     rwa [BoundedVariationOn, hvar_eq]
   rw [periodicBirkhoffSum_def, hsum_eq, hint_eq, ← hvar_eq]
-  exact abs_sum_sub_integral_le_eVariationOn hbv_base hm Set.Ico_subset_Icc_self hy_mem
+  exact norm_sum_sub_integral_le_eVariationOn hbv_base hm Set.Ico_subset_Icc_self hy_mem
 
-/-- **Zero-phase Denjoy–Koksma inequality on `[0, 1)`**: for any `1`-periodic `f : ℝ → ℝ` of
-bounded variation on `[0, 1)`, any irrational `α : ℝ`, and any `k : ℕ`,
-`|S_{q_k(α)}(f, α, 0)| ≤ Var_{[0, 1)}(f)`. -/
-theorem abs_periodicBirkhoffSum_convDen_zero_le_Ico {f : ℝ → ℝ} (hf_per : Function.Periodic f 1)
+/-- **Classical Denjoy–Koksma inequality** (circle variation form): for any `1`-periodic `f : ℝ → ℝ`
+of bounded variation on `[0, 1]`, any irrational `α : ℝ`, any `k : ℕ`, and any initial phase
+`q : ℝ`, `|S_{q_k(α)}(f, α, q)| ≤ Var_{[0, 1]}(f)`. -/
+theorem abs_periodicBirkhoffSum_convDen_le {f : ℝ → ℝ} (hf_per : Function.Periodic f 1)
+    (hf_bv : BoundedVariationOn f (Set.Icc (0 : ℝ) 1)) {α : ℝ} (hα : Irrational α)
+    (k : ℕ) (q : ℝ) :
+    |periodicBirkhoffSum f α q (convDen α k)| ≤ (eVariationOn f (Set.Icc (0 : ℝ) 1)).toReal :=
+  (Real.norm_eq_abs _).symm.trans_le
+    (norm_periodicBirkhoffSum_convDen_le hf_per hf_bv hα k q)
+
+/-- **Zero-phase Denjoy–Koksma inequality on `[0, 1)`** in a real Banach space: for any
+`1`-periodic `f : ℝ → E` of bounded variation on `[0, 1)`, any irrational `α : ℝ`, and any
+`k : ℕ`, `‖S_{q_k(α)}(f, α, 0)‖ ≤ Var_{[0, 1)}(f)`. -/
+theorem norm_periodicBirkhoffSum_convDen_zero_le_Ico {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} (hf_per : Function.Periodic f 1)
     (hf_bv : BoundedVariationOn f (Set.Ico (0 : ℝ) 1)) {α : ℝ} (hα : Irrational α) (k : ℕ) :
-    |periodicBirkhoffSum f α 0 (convDen α k)| ≤ (eVariationOn f (Set.Ico (0 : ℝ) 1)).toReal := by
+    ‖periodicBirkhoffSum f α 0 (convDen α k)‖ ≤ (eVariationOn f (Set.Ico (0 : ℝ) 1)).toReal := by
   let m : ℕ := convDen α k
   have hm : 1 ≤ m := one_le_convDen hα k
   have hmR : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr hm
@@ -760,23 +840,54 @@ theorem abs_periodicBirkhoffSum_convDen_zero_le_Ico {f : ℝ → ℝ} (hf_per : 
         exact ⟨by linarith [hb'.1], by linarith [hb'.2]⟩
     rw [periodicBirkhoffSum_def, show (∑ n ∈ Finset.Icc 1 (convDen α k), f (↑n * α + 0)) =
       ∑ i ∈ Finset.range m, f (t i) from hsum_y.trans hsum_t]
-    simpa only [zero_add] using abs_sum_sub_integral_le_eVariationOn hf_bv hm hsub0 ht_mem
+    simpa only [zero_add] using norm_sum_sub_integral_le_eVariationOn hf_bv hm hsub0 ht_mem
   · have hy_mem : ∀ i < m, y i ∈ Set.Ico (0 + (i : ℝ) / (m : ℝ))
         (0 + ((i + 1 : ℕ) : ℝ) / (m : ℝ)) := fun i hi ↦ by
       simpa [y, hr0] using (hy_bounds i hi).2 hδ_pos
     rw [periodicBirkhoffSum_def, show (∑ n ∈ Finset.Icc 1 (convDen α k), f (↑n * α + 0)) =
       ∑ i ∈ Finset.range m, f (y i) from hsum_y]
-    simpa only [zero_add] using abs_sum_sub_integral_le_eVariationOn hf_bv hm hsub0 hy_mem
+    simpa only [zero_add] using norm_sum_sub_integral_le_eVariationOn hf_bv hm hsub0 hy_mem
+
+/-- **Zero-phase Denjoy–Koksma inequality on `[0, 1)`**: for any `1`-periodic `f : ℝ → ℝ` of
+bounded variation on `[0, 1)`, any irrational `α : ℝ`, and any `k : ℕ`,
+`|S_{q_k(α)}(f, α, 0)| ≤ Var_{[0, 1)}(f)`. -/
+theorem abs_periodicBirkhoffSum_convDen_zero_le_Ico {f : ℝ → ℝ} (hf_per : Function.Periodic f 1)
+    (hf_bv : BoundedVariationOn f (Set.Ico (0 : ℝ) 1)) {α : ℝ} (hα : Irrational α) (k : ℕ) :
+    |periodicBirkhoffSum f α 0 (convDen α k)| ≤ (eVariationOn f (Set.Ico (0 : ℝ) 1)).toReal :=
+  (Real.norm_eq_abs _).symm.trans_le
+    (norm_periodicBirkhoffSum_convDen_zero_le_Ico hf_per hf_bv hα k)
+
+/-- Constant-`1` Denjoy–Koksma inequality in a real Banach space against half-open variation
+`Var_{[0, 1)}(f)` for all phases `q : ℝ` whenever `f` has no wraparound jump at `1`. -/
+theorem norm_periodicBirkhoffSum_convDen_le_Ico_of_tendsto {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} (hf_per : Function.Periodic f 1)
+    (hf_bv : BoundedVariationOn f (Set.Ico (0 : ℝ) 1)) (htend : Tendsto f (𝓝[<] 1) (𝓝 (f 0)))
+    {α : ℝ} (hα : Irrational α) (k : ℕ) (q : ℝ) :
+    ‖periodicBirkhoffSum f α q (convDen α k)‖ ≤ (eVariationOn f (Set.Ico (0 : ℝ) 1)).toReal := by
+  rw [← eVariationOn_Icc_eq_Ico_of_periodic_of_tendsto hf_per htend]
+  exact norm_periodicBirkhoffSum_convDen_le hf_per
+    ((boundedVariationOn_Icc_iff_Ico_of_periodic hf_per).mpr hf_bv) hα k q
 
 /-- Constant-`1` Denjoy–Koksma inequality against half-open variation `Var_{[0, 1)}(f)` for all
 phases `q : ℝ` whenever `f` has no wraparound jump at `1` (`Tendsto f (𝓝[<] 1) (𝓝 (f 0))`). -/
 theorem abs_periodicBirkhoffSum_convDen_le_Ico_of_tendsto {f : ℝ → ℝ}
     (hf_per : Function.Periodic f 1) (hf_bv : BoundedVariationOn f (Set.Ico (0 : ℝ) 1))
     (htend : Tendsto f (𝓝[<] 1) (𝓝 (f 0))) {α : ℝ} (hα : Irrational α) (k : ℕ) (q : ℝ) :
-    |periodicBirkhoffSum f α q (convDen α k)| ≤ (eVariationOn f (Set.Ico (0 : ℝ) 1)).toReal := by
-  rw [← eVariationOn_Icc_eq_Ico_of_periodic_of_tendsto hf_per htend]
-  exact abs_periodicBirkhoffSum_convDen_le hf_per
-    ((boundedVariationOn_Icc_iff_Ico_of_periodic hf_per).mpr hf_bv) hα k q
+    |periodicBirkhoffSum f α q (convDen α k)| ≤ (eVariationOn f (Set.Ico (0 : ℝ) 1)).toReal :=
+  (Real.norm_eq_abs _).symm.trans_le
+    (norm_periodicBirkhoffSum_convDen_le_Ico_of_tendsto hf_per hf_bv htend hα k q)
+
+/-- Sharp general-phase Denjoy–Koksma inequality in a real Banach space against half-open
+variation `Var_{[0, 1)}(f)`: `‖S_{q_k(α)}(f, α, q)‖ ≤ 2 * Var_{[0, 1)}(f)`. -/
+theorem norm_periodicBirkhoffSum_convDen_le_two_mul_Ico {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} (hf_per : Function.Periodic f 1)
+    (hf_bv : BoundedVariationOn f (Set.Ico (0 : ℝ) 1)) {α : ℝ} (hα : Irrational α)
+    (k : ℕ) (q : ℝ) :
+    ‖periodicBirkhoffSum f α q (convDen α k)‖ ≤
+      2 * (eVariationOn f (Set.Ico (0 : ℝ) 1)).toReal :=
+  (norm_periodicBirkhoffSum_convDen_le hf_per
+    ((boundedVariationOn_Icc_iff_Ico_of_periodic hf_per).mpr hf_bv) hα k q).trans
+    (toReal_eVariationOn_Icc_le_two_mul_Ico_of_periodic hf_per hf_bv)
 
 /-- Sharp general-phase Denjoy–Koksma inequality against half-open variation `Var_{[0, 1)}(f)`:
 `|S_{q_k(α)}(f, α, q)| ≤ 2 * Var_{[0, 1)}(f)` for all `1`-periodic `f` of bounded variation on
@@ -786,37 +897,38 @@ theorem abs_periodicBirkhoffSum_convDen_le_two_mul_Ico {f : ℝ → ℝ}
     {α : ℝ} (hα : Irrational α) (k : ℕ) (q : ℝ) :
     |periodicBirkhoffSum f α q (convDen α k)| ≤
       2 * (eVariationOn f (Set.Ico (0 : ℝ) 1)).toReal :=
-  (abs_periodicBirkhoffSum_convDen_le hf_per
-    ((boundedVariationOn_Icc_iff_Ico_of_periodic hf_per).mpr hf_bv) hα k q).trans
-    (toReal_eVariationOn_Icc_le_two_mul_Ico_of_periodic hf_per hf_bv)
+  (Real.norm_eq_abs _).symm.trans_le
+    (norm_periodicBirkhoffSum_convDen_le_two_mul_Ico hf_per hf_bv hα k q)
 
-private lemma abs_periodicBirkhoffSum_mul_le {f : ℝ → ℝ} {α : ℝ} {M : ℕ} {B : ℝ}
-    (hB : ∀ q : ℝ, |periodicBirkhoffSum f α q M| ≤ B) (b : ℕ) (q : ℝ) :
-    |periodicBirkhoffSum f α q (b * M)| ≤ (b : ℝ) * B := by
+private lemma norm_periodicBirkhoffSum_mul_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ℝ → E} {α : ℝ} {M : ℕ} {B : ℝ}
+    (hB : ∀ q : ℝ, ‖periodicBirkhoffSum f α q M‖ ≤ B) (b : ℕ) (q : ℝ) :
+    ‖periodicBirkhoffSum f α q (b * M)‖ ≤ (b : ℝ) * B := by
   induction b with
   | zero => simp
   | succ b ih =>
     rw [Nat.succ_mul, periodicBirkhoffSum_add]
-    calc |periodicBirkhoffSum f α q (b * M) +
-            periodicBirkhoffSum f α (q + ((b * M : ℕ) : ℝ) * α) M|
-        ≤ |periodicBirkhoffSum f α q (b * M)| +
-            |periodicBirkhoffSum f α (q + ((b * M : ℕ) : ℝ) * α) M| := abs_add_le _ _
+    calc ‖periodicBirkhoffSum f α q (b * M) +
+            periodicBirkhoffSum f α (q + ((b * M : ℕ) : ℝ) * α) M‖
+        ≤ ‖periodicBirkhoffSum f α q (b * M)‖ +
+            ‖periodicBirkhoffSum f α (q + ((b * M : ℕ) : ℝ) * α) M‖ := norm_add_le _ _
       _ ≤ (b : ℝ) * B + B := add_le_add ih (hB _)
       _ = ((b + 1 : ℕ) : ℝ) * B := by push_cast; ring
 
-private lemma abs_periodicBirkhoffSum_sum_convDen_le {f : ℝ → ℝ} {α : ℝ} {K : ℕ} {B : ℝ}
-    (hB : ∀ ℓ < K, ∀ q : ℝ, |periodicBirkhoffSum f α q (convDen α ℓ)| ≤ B)
+private lemma norm_periodicBirkhoffSum_sum_convDen_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ → E} {α : ℝ} {K : ℕ} {B : ℝ}
+    (hB : ∀ ℓ < K, ∀ q : ℝ, ‖periodicBirkhoffSum f α q (convDen α ℓ)‖ ≤ B)
     (d : ℕ → ℕ) (q : ℝ) :
-    |periodicBirkhoffSum f α q (∑ ℓ ∈ Finset.range K, d ℓ * convDen α ℓ)| ≤
+    ‖periodicBirkhoffSum f α q (∑ ℓ ∈ Finset.range K, d ℓ * convDen α ℓ)‖ ≤
       B * ∑ ℓ ∈ Finset.range K, (d ℓ : ℝ) := by
   induction K with
   | zero => simp
   | succ K ih =>
     rw [Finset.sum_range_succ, Finset.sum_range_succ, periodicBirkhoffSum_add]
     have ih' := ih fun ℓ hℓ ↦ hB ℓ (Nat.lt_succ_of_lt hℓ)
-    have hlast := abs_periodicBirkhoffSum_mul_le (hB K (Nat.lt_succ_self K)) (d K)
+    have hlast := norm_periodicBirkhoffSum_mul_le (hB K (Nat.lt_succ_self K)) (d K)
       (q + ((∑ ℓ ∈ Finset.range K, d ℓ * convDen α ℓ : ℕ) : ℝ) * α)
-    exact (abs_add_le _ _).trans ((add_le_add ih' hlast).trans_eq (by ring))
+    exact (norm_add_le _ _).trans ((add_le_add ih' hlast).trans_eq (by ring))
 
 private lemma sum_ostrowskiDigit_le_sum_cfPartQuotNat {α : ℝ} (hα : Irrational α) {K N : ℕ}
     (hN : N < convDen α K) :
@@ -833,6 +945,22 @@ private lemma sum_ostrowskiDigit_le_sum_cfPartQuotNat {α : ℝ} (hα : Irration
       by have := Finset.mem_Icc.mp hi; omega⟩)
     (fun _ _ ↦ rfl)
 
+/-- **Ostrowski telescoping bound** (Banach-space digit sum form): for `1`-periodic `f : ℝ → E` of
+bounded variation on `[0, 1]`, irrational `α : ℝ`, `N < q_K(α)`, and `q : ℝ`,
+`‖S_N(f, α, q)‖ ≤ Var_{[0, 1]}(f) * ∑ ℓ < K, b_ℓ(N)`. -/
+theorem norm_periodicBirkhoffSum_le_mul_sum_ostrowskiDigit {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} (hf_per : Function.Periodic f 1)
+    (hf_bv : BoundedVariationOn f (Set.Icc (0 : ℝ) 1)) {α : ℝ} (hα : Irrational α)
+    {K N : ℕ} (hN : N < convDen α K) (q : ℝ) :
+    ‖periodicBirkhoffSum f α q N‖ ≤
+      (eVariationOn f (Set.Icc (0 : ℝ) 1)).toReal *
+        ∑ ℓ ∈ Finset.range K, (ostrowskiDigit α N ℓ : ℝ) := by
+  have hK : (K : ℕ∞) ≤ cfLength α := by rw [cfLength_eq_top_iff.mpr hα]; exact le_top
+  conv_lhs => rw [← sum_ostrowskiDigit_mul_convDen_eq hK hN]
+  exact norm_periodicBirkhoffSum_sum_convDen_le
+    (fun ℓ _ q' ↦ norm_periodicBirkhoffSum_convDen_le hf_per hf_bv hα ℓ q')
+    (ostrowskiDigit α N) q
+
 /-- **Ostrowski telescoping bound** (digit sum form): for `1`-periodic `f : ℝ → ℝ` of bounded
 variation on `[0, 1]`, irrational `α : ℝ`, `N < q_K(α)`, and `q : ℝ`,
 `|S_N(f, α, q)| ≤ Var_{[0, 1]}(f) * ∑ ℓ < K, b_ℓ(N)`. -/
@@ -841,12 +969,23 @@ theorem abs_periodicBirkhoffSum_le_mul_sum_ostrowskiDigit {f : ℝ → ℝ}
     {α : ℝ} (hα : Irrational α) {K N : ℕ} (hN : N < convDen α K) (q : ℝ) :
     |periodicBirkhoffSum f α q N| ≤
       (eVariationOn f (Set.Icc (0 : ℝ) 1)).toReal *
-        ∑ ℓ ∈ Finset.range K, (ostrowskiDigit α N ℓ : ℝ) := by
-  have hK : (K : ℕ∞) ≤ cfLength α := by rw [cfLength_eq_top_iff.mpr hα]; exact le_top
-  conv_lhs => rw [← sum_ostrowskiDigit_mul_convDen_eq hK hN]
-  exact abs_periodicBirkhoffSum_sum_convDen_le
-    (fun ℓ _ q' ↦ abs_periodicBirkhoffSum_convDen_le hf_per hf_bv hα ℓ q')
-    (ostrowskiDigit α N) q
+        ∑ ℓ ∈ Finset.range K, (ostrowskiDigit α N ℓ : ℝ) :=
+  (Real.norm_eq_abs _).symm.trans_le
+    (norm_periodicBirkhoffSum_le_mul_sum_ostrowskiDigit hf_per hf_bv hα hN q)
+
+/-- **Ostrowski telescoping bound** (Banach-space partial-quotient sum form): for `1`-periodic
+`f : ℝ → E` of bounded variation on `[0, 1]`, irrational `α : ℝ`, `N < q_K(α)`, and `q : ℝ`,
+`‖S_N(f, α, q)‖ ≤ Var_{[0, 1]}(f) * ∑ i ∈ Icc 1 K, a_i(α)`. -/
+theorem norm_periodicBirkhoffSum_le_mul_sum_cfPartQuotNat {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} (hf_per : Function.Periodic f 1)
+    (hf_bv : BoundedVariationOn f (Set.Icc (0 : ℝ) 1)) {α : ℝ} (hα : Irrational α)
+    {K N : ℕ} (hN : N < convDen α K) (q : ℝ) :
+    ‖periodicBirkhoffSum f α q N‖ ≤
+      (eVariationOn f (Set.Icc (0 : ℝ) 1)).toReal *
+        ∑ i ∈ Finset.Icc 1 K, (cfPartQuotNat α i : ℝ) :=
+  (norm_periodicBirkhoffSum_le_mul_sum_ostrowskiDigit hf_per hf_bv hα hN q).trans
+    (mul_le_mul_of_nonneg_left (sum_ostrowskiDigit_le_sum_cfPartQuotNat hα hN)
+      ENNReal.toReal_nonneg)
 
 /-- **Ostrowski telescoping bound** (partial-quotient sum form): for `1`-periodic `f : ℝ → ℝ` of
 bounded variation on `[0, 1]`, irrational `α : ℝ`, `N < q_K(α)`, and `q : ℝ`,
@@ -857,9 +996,22 @@ theorem abs_periodicBirkhoffSum_le_mul_sum_cfPartQuotNat {f : ℝ → ℝ}
     |periodicBirkhoffSum f α q N| ≤
       (eVariationOn f (Set.Icc (0 : ℝ) 1)).toReal *
         ∑ i ∈ Finset.Icc 1 K, (cfPartQuotNat α i : ℝ) :=
-  (abs_periodicBirkhoffSum_le_mul_sum_ostrowskiDigit hf_per hf_bv hα hN q).trans
-    (mul_le_mul_of_nonneg_left (sum_ostrowskiDigit_le_sum_cfPartQuotNat hα hN)
-      ENNReal.toReal_nonneg)
+  (Real.norm_eq_abs _).symm.trans_le
+    (norm_periodicBirkhoffSum_le_mul_sum_cfPartQuotNat hf_per hf_bv hα hN q)
+
+/-- Ostrowski digit-sum bound in a real Banach space in terms of half-open variation
+`Var_{[0, 1)}(f)`: `‖S_N(f, α, q)‖ ≤ 2 * Var_{[0, 1)}(f) * ∑ ℓ < K, b_ℓ(N)`. -/
+theorem norm_periodicBirkhoffSum_le_two_mul_Ico_mul_sum_ostrowskiDigit {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E}
+    (hf_per : Function.Periodic f 1) (hf_bv : BoundedVariationOn f (Set.Ico (0 : ℝ) 1))
+    {α : ℝ} (hα : Irrational α) {K N : ℕ} (hN : N < convDen α K) (q : ℝ) :
+    ‖periodicBirkhoffSum f α q N‖ ≤
+      2 * (eVariationOn f (Set.Ico (0 : ℝ) 1)).toReal *
+        ∑ ℓ ∈ Finset.range K, (ostrowskiDigit α N ℓ : ℝ) :=
+  (norm_periodicBirkhoffSum_le_mul_sum_ostrowskiDigit hf_per
+    ((boundedVariationOn_Icc_iff_Ico_of_periodic hf_per).mpr hf_bv) hα hN q).trans
+    (mul_le_mul_of_nonneg_right (toReal_eVariationOn_Icc_le_two_mul_Ico_of_periodic hf_per hf_bv)
+      (Finset.sum_nonneg fun _ _ ↦ Nat.cast_nonneg _))
 
 /-- Ostrowski digit-sum bound in terms of half-open variation `Var_{[0, 1)}(f)`:
 `|S_N(f, α, q)| ≤ 2 * Var_{[0, 1)}(f) * ∑ ℓ < K, b_ℓ(N)`. -/
@@ -869,10 +1021,20 @@ theorem abs_periodicBirkhoffSum_le_two_mul_Ico_mul_sum_ostrowskiDigit {f : ℝ �
     |periodicBirkhoffSum f α q N| ≤
       2 * (eVariationOn f (Set.Ico (0 : ℝ) 1)).toReal *
         ∑ ℓ ∈ Finset.range K, (ostrowskiDigit α N ℓ : ℝ) :=
-  (abs_periodicBirkhoffSum_le_mul_sum_ostrowskiDigit hf_per
-    ((boundedVariationOn_Icc_iff_Ico_of_periodic hf_per).mpr hf_bv) hα hN q).trans
-    (mul_le_mul_of_nonneg_right (toReal_eVariationOn_Icc_le_two_mul_Ico_of_periodic hf_per hf_bv)
-      (Finset.sum_nonneg fun _ _ ↦ Nat.cast_nonneg _))
+  (Real.norm_eq_abs _).symm.trans_le
+    (norm_periodicBirkhoffSum_le_two_mul_Ico_mul_sum_ostrowskiDigit hf_per hf_bv hα hN q)
+
+/-- Ostrowski partial-quotient-sum bound in a real Banach space in terms of half-open variation
+`Var_{[0, 1)}(f)`: `‖S_N(f, α, q)‖ ≤ 2 * Var_{[0, 1)}(f) * ∑ i ∈ Icc 1 K, a_i(α)`. -/
+theorem norm_periodicBirkhoffSum_le_two_mul_Ico_mul_sum_cfPartQuotNat {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E}
+    (hf_per : Function.Periodic f 1) (hf_bv : BoundedVariationOn f (Set.Ico (0 : ℝ) 1))
+    {α : ℝ} (hα : Irrational α) {K N : ℕ} (hN : N < convDen α K) (q : ℝ) :
+    ‖periodicBirkhoffSum f α q N‖ ≤
+      2 * (eVariationOn f (Set.Ico (0 : ℝ) 1)).toReal *
+        ∑ i ∈ Finset.Icc 1 K, (cfPartQuotNat α i : ℝ) :=
+  (norm_periodicBirkhoffSum_le_two_mul_Ico_mul_sum_ostrowskiDigit hf_per hf_bv hα hN q).trans
+    (mul_le_mul_of_nonneg_left (sum_ostrowskiDigit_le_sum_cfPartQuotNat hα hN) (by positivity))
 
 /-- Ostrowski partial-quotient-sum bound in terms of half-open variation `Var_{[0, 1)}(f)`:
 `|S_N(f, α, q)| ≤ 2 * Var_{[0, 1)}(f) * ∑ i ∈ Icc 1 K, a_i(α)`. -/
@@ -882,8 +1044,30 @@ theorem abs_periodicBirkhoffSum_le_two_mul_Ico_mul_sum_cfPartQuotNat {f : ℝ �
     |periodicBirkhoffSum f α q N| ≤
       2 * (eVariationOn f (Set.Ico (0 : ℝ) 1)).toReal *
         ∑ i ∈ Finset.Icc 1 K, (cfPartQuotNat α i : ℝ) :=
-  (abs_periodicBirkhoffSum_le_two_mul_Ico_mul_sum_ostrowskiDigit hf_per hf_bv hα hN q).trans
-    (mul_le_mul_of_nonneg_left (sum_ostrowskiDigit_le_sum_cfPartQuotNat hα hN) (by positivity))
+  (Real.norm_eq_abs _).symm.trans_le
+    (norm_periodicBirkhoffSum_le_two_mul_Ico_mul_sum_cfPartQuotNat hf_per hf_bv hα hN q)
+
+/-- A differentiable function on `ℝ` with continuous derivative is Lipschitz on every compact
+interval `[a, b]`. -/
+theorem lipschitzOnWith_of_continuous_deriv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ℝ → E} (hd : Differentiable ℝ f) (hc : Continuous (deriv f)) (a b : ℝ) :
+    ∃ C : NNReal, LipschitzOnWith C f (Set.Icc a b) := by
+  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
+    (continuous_norm.comp hc).continuousOn (s := Set.Icc a b)
+  refine ⟨Real.toNNReal (max M 0), ?_⟩
+  refine (convex_Icc a b).lipschitzOnWith_of_nnNorm_deriv_le (fun x _ ↦ hd x) ?_
+  intro x hx
+  rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal _ (le_max_right M 0)]
+  simpa only [Function.comp_apply, norm_norm] using (hM x hx).trans (le_max_left M 0)
+
+/-- Every `ContDiff ℝ 1` function `f : ℝ → E` has bounded variation on any compact interval
+`[a, b]`. -/
+theorem boundedVariationOn_Icc_of_contDiff {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ℝ → E} (hf : ContDiff ℝ 1 f) (a b : ℝ) :
+    BoundedVariationOn f (Set.Icc a b) := by
+  obtain ⟨C, hLip⟩ := lipschitzOnWith_of_continuous_deriv hf.differentiable_one
+    hf.continuous_deriv_one a b
+  exact hLip.comp_boundedVariationOn (Set.mapsTo_id _) (BoundedVariationOn.id_Icc a b)
 
 /-- The centered sawtooth observable `x ↦ Int.fract x - 1 / 2` has total variation `1` on
 `[0, 1)`. -/
@@ -988,7 +1172,7 @@ private lemma integral_step_lt_Ico {c : ℝ} (hc0 : 0 ≤ c) (hc1 : c ≤ 1) :
 
 /-- Step-indicator evaluation `|S_1(1_{[0, 1/2)}({·}), √2, 0)| = 1 / 2`. -/
 theorem abs_periodicBirkhoffSum_step_half_sqrt_two :
-    |periodicBirkhoffSum (fun x ↦ if Int.fract x < 1 / 2 then 1 else 0) (Real.sqrt 2) 0 1| =
+    |periodicBirkhoffSum (fun x ↦ if Int.fract x < 1 / 2 then (1 : ℝ) else 0) (Real.sqrt 2) 0 1| =
       1 / 2 := by
   rw [periodicBirkhoffSum_one, add_zero, integral_step_lt_Ico (by norm_num) (by norm_num)]
   have hsq1 : (7 / 5 : ℝ) < Real.sqrt 2 := by
@@ -1038,7 +1222,7 @@ theorem not_forall_abs_periodicBirkhoffSum_convDen_le_Ico :
       Int.floor_eq_iff.mpr ⟨by norm_num; linarith, by norm_num; linarith⟩
     rw [hfr2, hinv, hfl]; rfl
   refine ⟨f, Real.sqrt 2, 1, 17 / 100, hf_per, hf_bv, irrational_sqrt_two, ?_⟩
-  rw [hf_var, ENNReal.toReal_one, hq1, periodicBirkhoffSum_def,
+  rw [hf_var, ENNReal.toReal_one, hq1, periodicBirkhoffSum_def, smul_eq_mul,
     integral_step_lt_Ico (by norm_num) (by norm_num)]
   have hsum : (∑ n ∈ Finset.Icc (1 : ℕ) 2, f ((n : ℝ) * Real.sqrt 2 + 17 / 100)) = 0 := by
     rw [show Finset.Icc (1 : ℕ) 2 = {1, 2} by rfl, Finset.sum_pair (by decide)]

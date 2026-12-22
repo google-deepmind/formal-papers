@@ -32,14 +32,27 @@ system, whose solution predicate `IsModeStokesSol` and downstream solvability th
 
 * Reusable 1D complex Dirichlet Helmholtz and clamped biharmonic solver infrastructure
   (`PaperLib`), independent of any specific paper.
+
+## References
+
+* Jie Shen, *Efficient Spectral-Galerkin Method I. Direct Solvers of Second- and Fourth-Order
+  Equations Using Legendre Polynomials*, SIAM Journal on Scientific Computing, 1994
+  (`DOI: 10.1137/0915089`).
+* Jie Shen, *Efficient Spectral-Galerkin Method II. Direct Solvers of Second- and Fourth-Order
+  Equations Using Chebyshev Polynomials*, SIAM Journal on Scientific Computing, 1995
+  (`DOI: 10.1137/0916006`).
+* Jie Shen, Tao Tang, and Li-Lian Wang, *Spectral Methods: Algorithms, Analysis and Applications*,
+  Springer, 2011 (`DOI: 10.1007/978-3-540-71041-7`).
+* Jacques-Louis Lions and Enrico Magenes, *Non-Homogeneous Boundary Value Problems and
+  Applications*, Springer, 1973 (`DOI: 10.1007/978-3-642-65393-3`).
 -/
 
-@[expose] public section
-
-namespace TauCeti.PDE.ChannelStokes
+public section
 
 open Filter MeasureTheory Set TopologicalSpace intervalIntegral
 open scoped ENNReal Interval Topology InnerProductSpace
+
+namespace TauCeti.PDE.ChannelStokes
 
 /-! ### Private analytic and Hilbert-space helpers on `(-1, 1)` -/
 
@@ -179,7 +192,8 @@ private lemma deriv2_sub_ae_of_isInH2 {u v : ℝ → ℂ} (hu : IsInH2Interval u
           Filter.eventually_of_mem (Ioo_mem_nhds hy.1 hy.2) fun t ht ↦
             h3 (Ioo_subset_Icc_self ht)
       : deriv (derivWithin (u - v) I1) =ᵐ[volume.restrict O1]
-          deriv (derivWithin u I1 - derivWithin v I1)).trans (deriv_sub_ae_of_isInH1 hu.2 hv.2)
+          deriv (derivWithin u I1 - derivWithin v I1)).trans
+        (deriv_sub_ae_of_isInH1 hu.isInH1Interval_derivWithin hv.isInH1Interval_derivWithin)
   rw [EventuallyEq, ae_restrict_iff' measurableSet_Ioo] at h4 ⊢
   filter_upwards [h4] with y hy hyO
   simpa only [Pi.sub_apply, deriv_derivWithin_I1_eq_deriv2_of_mem hyO] using hy hyO
@@ -209,10 +223,10 @@ private lemma isInH1Interval_congr_on_I1 {u v : ℝ → ℂ} (huv : EqOn u v I1)
   exact Eventually.of_forall fun _ hy ↦ huv (Ioo_subset_Icc_self hy)
 
 private noncomputable def h1ZeroStar (u : H1ZeroComplex) : H1ZeroComplex :=
-  ⟨fun y ↦ star (u.1 y), u.2.star, fun y hy ↦ by simp [u.3 y hy]⟩
+  ⟨fun y ↦ star (u.val y), u.isInH1Zero.star, fun y hy ↦ by simp [u.eq_zero_of_notMem y hy]⟩
 
 private noncomputable def h2ZeroStar (u : H2ZeroComplex) : H2ZeroComplex :=
-  ⟨fun y ↦ star (u.1 y), u.2.star, fun y hy ↦ by simp [u.3 y hy]⟩
+  ⟨fun y ↦ star (u.val y), u.isInH2Zero.star, fun y hy ↦ by simp [u.eq_zero_of_notMem y hy]⟩
 
 private lemma h1ZeroStar_h1ZeroStar (u : H1ZeroComplex) : h1ZeroStar (h1ZeroStar u) = u := by
   ext y; simp [h1ZeroStar]
@@ -222,33 +236,35 @@ private lemma h2ZeroStar_h2ZeroStar (u : H2ZeroComplex) : h2ZeroStar (h2ZeroStar
 
 private lemma h1ZeroStar_add (u v : H1ZeroComplex) :
     h1ZeroStar (u + v) = h1ZeroStar u + h1ZeroStar v := by
-  ext y; change star (u.1 y + v.1 y) = star (u.1 y) + star (v.1 y); rw [star_add]
+  ext y; change star (u.val y + v.val y) = star (u.val y) + star (v.val y); rw [star_add]
 
 private lemma h1ZeroStar_smul (c : ℂ) (u : H1ZeroComplex) :
     h1ZeroStar (c • u) = star c • h1ZeroStar u := by
-  ext y; change star (c * u.1 y) = star c * star (u.1 y); rw [star_mul']
+  ext y; change star (c * u.val y) = star c * star (u.val y); rw [star_mul']
 
 private lemma deriv_h1ZeroStar_ae (u : H1ZeroComplex) :
-    deriv (h1ZeroStar u).1 =ᵐ[volume.restrict O1] fun y ↦ star (deriv u.1 y) :=
-  deriv_star_ae_of_isInH1 u.2.isInH1Interval
+    deriv (h1ZeroStar u).val =ᵐ[volume.restrict O1] fun y ↦ star (deriv u.val y) :=
+  deriv_star_ae_of_isInH1 u.isInH1Zero.isInH1Interval
 
 private lemma deriv2_h2ZeroStar_ae (u : H2ZeroComplex) :
-    deriv (deriv (h2ZeroStar u).1) =ᵐ[volume.restrict O1] fun y ↦ star (deriv (deriv u.1) y) := by
-  have h2 : deriv (derivWithin (h2ZeroStar u).1 I1) =ᵐ[volume.restrict O1]
-      deriv (fun y ↦ star (derivWithin u.1 I1 y)) := by
+    deriv (deriv (h2ZeroStar u).val) =ᵐ[volume.restrict O1]
+      fun y ↦ star (deriv (deriv u.val) y) := by
+  have h2 : deriv (derivWithin (h2ZeroStar u).val I1) =ᵐ[volume.restrict O1]
+      deriv (fun y ↦ star (derivWithin u.val I1 y)) := by
     rw [EventuallyEq, ae_restrict_iff' measurableSet_Ioo]
     exact Eventually.of_forall fun y hy ↦ Filter.EventuallyEq.deriv_eq <| by
       filter_upwards [Ioo_mem_nhds hy.1 hy.2] with t ht
-      have hd := (u.2.isInH2Interval.hasDerivWithinAt (Ioo_subset_Icc_self ht)).hasDerivAt
+      have hd := (u.isInH2Zero.isInH2Interval.hasDerivWithinAt (Ioo_subset_Icc_self ht)).hasDerivAt
         (Filter.mem_of_superset (Ioo_mem_nhds ht.1 ht.2) Ioo_subset_Icc_self)
-      have hds : HasDerivAt (fun r ↦ star (u.1 r)) (star (derivWithin u.1 I1 t)) t := by
+      have hds : HasDerivAt (fun r ↦ star (u.val r)) (star (derivWithin u.val I1 t)) t := by
         simpa only [Function.comp_def, ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply,
           Complex.star_def] using Complex.conjCLE.hasFDerivAt.comp_hasDerivAt t hd
-      change derivWithin (fun r ↦ star (u.1 r)) I1 t = _
+      change derivWithin (fun r ↦ star (u.val r)) I1 t = _
       rw [derivWithin_I1_eq_deriv_of_mem ht, hds.deriv]
   rw [EventuallyEq, ae_restrict_iff' measurableSet_Ioo] at h2 ⊢
   filter_upwards [h2, (ae_restrict_iff' measurableSet_Ioo).1
-    (deriv_star_ae_of_isInH1 u.2.isInH2Interval.2)] with y hy2 hy3 hy
+    (deriv_star_ae_of_isInH1 u.isInH2Zero.isInH2Interval.isInH1Interval_derivWithin)]
+    with y hy2 hy3 hy
   rw [← deriv_derivWithin_I1_eq_deriv2_of_mem hy, hy2 hy, hy3 hy,
     deriv_derivWithin_I1_eq_deriv2_of_mem hy]
 
@@ -272,7 +288,7 @@ private lemma prim_isInH1 {f : ℝ → ℂ} (hf : TauCeti.IsInL2Interval (-1) 1 
 
 private lemma exists_h1Zero_of_integral_eq_zero {g : ℝ → ℂ}
     (hg : TauCeti.IsInL2Interval (-1) 1 g) (hint : ∫ y in (-1 : ℝ)..1, g y = 0) :
-    ∃ u : H1ZeroComplex, deriv u.1 =ᵐ[volume.restrict O1] g := by
+    ∃ u : H1ZeroComplex, deriv u.val =ᵐ[volume.restrict O1] g := by
   classical
   obtain ⟨hp_h1, hp_deriv⟩ := prim_isInH1 hg
   let u : ℝ → ℂ := fun y ↦ if y ∈ I1 then prim g y else 0
@@ -293,7 +309,7 @@ private lemma exists_h1Zero_of_integral_eq_zero {g : ℝ → ℂ}
   exact hloc.trans hp_deriv
 
 private lemma ae_eq_const_of_orthogonal_h1Zero {W : ℝ → ℂ} (hW : TauCeti.IsInL2Interval (-1) 1 W)
-    (horth : ∀ v : H1ZeroComplex, ∫ y in (-1 : ℝ)..1, W y * deriv v.1 y = 0) :
+    (horth : ∀ v : H1ZeroComplex, ∫ y in (-1 : ℝ)..1, W y * deriv v.val y = 0) :
     ∃ c : ℂ, W =ᵐ[volume.restrict O1] fun _ ↦ c := by
   let c : ℂ := (1 / 2 : ℂ) * ∫ y in (-1 : ℝ)..1, W y
   let g : ℝ → ℂ := fun y ↦ W y - c
@@ -309,14 +325,14 @@ private lemma ae_eq_const_of_orthogonal_h1Zero {W : ℝ → ℂ} (hW : TauCeti.I
   obtain ⟨v, hv⟩ := exists_h1Zero_of_integral_eq_zero hg_l2.star hg_star_int
   have hnorm_zero : ∫ y in (-1 : ℝ)..1, ‖g y‖ ^ 2 = 0 := by
     have hae : (fun y ↦ ((‖g y‖ ^ 2 : ℝ) : ℂ)) =ᵐ[volume.restrict O1]
-        fun y ↦ W y * deriv v.1 y - c * star (g y) := by
+        fun y ↦ W y * deriv v.val y - c * star (g y) := by
       filter_upwards [hv] with y hy
       rw [hy, show W y = g y + c from by simp only [g]; ring, Complex.ofReal_pow,
         ← Complex.mul_conj', ← Complex.star_def]; ring
     have h0 : ∫ y in (-1 : ℝ)..1, ((‖g y‖ ^ 2 : ℝ) : ℂ) = 0 := by
       rw [intervalIntegral_congr_ae_Ioo hae, intervalIntegral.integral_sub
         (intervalIntegrable_mul_of_isInL2 hW
-          (TauCeti.isInL2Interval_iff.2 v.2.isInH1Interval.memLp_deriv))
+          (TauCeti.isInL2Interval_iff.2 v.isInH1Zero.isInH1Interval.memLp_deriv))
         ((hg_l2.star.intervalIntegrable neg_one_le_one).const_mul c),
         horth v, intervalIntegral.integral_const_mul, hg_star_int, mul_zero, sub_zero]
     rw [intervalIntegral.integral_ofReal] at h0
@@ -331,7 +347,7 @@ private lemma ae_eq_const_of_orthogonal_h1Zero {W : ℝ → ℂ} (hW : TauCeti.I
 
 private lemma ae_eq_affine_of_orthogonal_h2Zero {W : ℝ → ℂ}
     (hW : TauCeti.IsInL2Interval (-1) 1 W)
-    (horth : ∀ v : H2ZeroComplex, ∫ y in (-1 : ℝ)..1, W y * deriv (deriv v.1) y = 0) :
+    (horth : ∀ v : H2ZeroComplex, ∫ y in (-1 : ℝ)..1, W y * deriv (deriv v.val) y = 0) :
     ∃ c₀ c₁ : ℂ, W =ᵐ[volume.restrict O1] fun y ↦ c₀ + c₁ * (y : ℂ) := by
   let c₀ : ℂ := (1 / 2 : ℂ) * ∫ y in (-1 : ℝ)..1, W y
   let c₁ : ℂ := (3 / 2 : ℂ) * ∫ y in (-1 : ℝ)..1, (y : ℂ) * W y
@@ -379,28 +395,30 @@ private lemma ae_eq_affine_of_orthogonal_h2Zero {W : ℝ → ℂ}
       funext fun y ↦ by rw [star_mul', Complex.star_def, Complex.conj_ofReal]
     rw [heq, intervalIntegral_star_eq, hg1, star_zero]
   obtain ⟨w, hw⟩ := exists_h1Zero_of_integral_eq_zero hg_l2.star hg0s
-  have hw_int : ∫ y in (-1 : ℝ)..1, w.1 y = 0 := by
+  have hw_int : ∫ y in (-1 : ℝ)..1, w.val y = 0 := by
     have hcoord : TauCeti.IsInH1Interval (-1) 1 (fun y : ℝ ↦ (y : ℂ)) :=
       TauCeti.isInH1Interval_of_contDiff Complex.ofRealCLM.contDiff
-    have hibp := TauCeti.integral_deriv_mul_star_of_h1Zero neg_one_le_one hcoord w.2
+    have hibp := TauCeti.integral_deriv_mul_star_of_h1Zero neg_one_le_one hcoord w.isInH1Zero
     have hd1 : ∀ y, deriv (fun t : ℝ ↦ (t : ℂ)) y = 1 := fun y ↦ by
       simpa only [Function.comp_def, Complex.ofRealCLM_apply, id_eq, Complex.ofReal_one] using
         (Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt y (hasDerivAt_id y)).deriv
     simp only [hd1, one_mul] at hibp
-    have hae : (fun y : ℝ ↦ (y : ℂ) * star (deriv w.1 y)) =ᵐ[volume.restrict O1]
+    have hae : (fun y : ℝ ↦ (y : ℂ) * star (deriv w.val y)) =ᵐ[volume.restrict O1]
         fun y : ℝ ↦ (y : ℂ) * g y := by
       filter_upwards [hw] with y hy
       rw [hy, star_star]
     rw [intervalIntegral_congr_ae_Ioo hae, hg1, neg_zero, intervalIntegral_star_eq] at hibp
     exact star_eq_zero.1 hibp
-  obtain ⟨u, hu⟩ := exists_h1Zero_of_integral_eq_zero w.2.isInH1Interval.isInL2Interval hw_int
-  have ⟨hu2, heq⟩ := isInH2Interval_of_deriv_ae_eq u.2.isInH1Interval w.2.isInH1Interval hu.symm
+  obtain ⟨u, hu⟩ :=
+    exists_h1Zero_of_integral_eq_zero w.isInH1Zero.isInH1Interval.isInL2Interval hw_int
+  have ⟨hu2, heq⟩ := isInH2Interval_of_deriv_ae_eq u.isInH1Zero.isInH1Interval
+    w.isInH1Zero.isInH1Interval hu.symm
   let v : H2ZeroComplex :=
-    ⟨u.1, ⟨hu2, u.2.left_eq_zero, u.2.right_eq_zero,
-      (heq ⟨le_rfl, neg_one_le_one⟩).trans w.2.left_eq_zero,
-      (heq ⟨neg_one_le_one, le_rfl⟩).trans w.2.right_eq_zero⟩, u.3⟩
-  have hv2 : deriv (deriv v.1) =ᵐ[volume.restrict O1] fun y ↦ star (g y) := by
-    have hloc : deriv (deriv v.1) =ᵐ[volume.restrict O1] deriv w.1 := by
+    ⟨u.val, ⟨hu2, u.isInH1Zero.left_eq_zero, u.isInH1Zero.right_eq_zero,
+      (heq ⟨le_rfl, neg_one_le_one⟩).trans w.isInH1Zero.left_eq_zero,
+      (heq ⟨neg_one_le_one, le_rfl⟩).trans w.isInH1Zero.right_eq_zero⟩, u.eq_zero_of_notMem⟩
+  have hv2 : deriv (deriv v.val) =ᵐ[volume.restrict O1] fun y ↦ star (g y) := by
+    have hloc : deriv (deriv v.val) =ᵐ[volume.restrict O1] deriv w.val := by
       rw [EventuallyEq, ae_restrict_iff' measurableSet_Ioo]
       exact Eventually.of_forall fun y hy ↦ by
         rw [← deriv_derivWithin_I1_eq_deriv2_of_mem hy]
@@ -409,12 +427,13 @@ private lemma ae_eq_affine_of_orthogonal_h2Zero {W : ℝ → ℂ}
     exact hloc.trans hw
   have hnorm_zero : ∫ y in (-1 : ℝ)..1, ‖g y‖ ^ 2 = 0 := by
     have hae : (fun y ↦ ((‖g y‖ ^ 2 : ℝ) : ℂ)) =ᵐ[volume.restrict O1]
-        fun y ↦ W y * deriv (deriv v.1) y - c₀ * star (g y) - c₁ * ((y : ℂ) * star (g y)) := by
+        fun y ↦ W y * deriv (deriv v.val) y - c₀ * star (g y) - c₁ * ((y : ℂ) * star (g y)) := by
       filter_upwards [hv2] with y hy
       rw [hy, show W y = g y + (c₀ + c₁ * (y : ℂ)) from by simp only [g]; ring,
         Complex.ofReal_pow, ← Complex.mul_conj', ← Complex.star_def]; ring
     have h0 : ∫ y in (-1 : ℝ)..1, ((‖g y‖ ^ 2 : ℝ) : ℂ) = 0 := by
-      have hi1 := intervalIntegrable_mul_of_isInL2 hW v.2.isInH2Interval.isInL2Interval_deriv2
+      have hi1 :=
+        intervalIntegrable_mul_of_isInL2 hW v.isInH2Zero.isInH2Interval.isInL2Interval_deriv2
       have hi2 := (hg_l2.star.intervalIntegrable neg_one_le_one).const_mul c₀
       have hi3 := (intervalIntegrable_mul_of_isInL2 hl2_y hg_l2.star).const_mul c₁
       rw [intervalIntegral_congr_ae_Ioo hae, intervalIntegral.integral_sub (hi1.sub hi2) hi3,
@@ -448,7 +467,7 @@ private lemma existsUnique_riesz_of_coercive_map {H E : Type*}
     LinearEquiv.toContinuousLinearEquivOfBounds e_lin ‖T‖ 1
       (fun x ↦ by change ‖T x‖ ≤ ‖T‖ * ‖x‖; exact T.le_opNorm x)
       (fun y ↦ by
-        obtain ⟨x, hx⟩ := y.2
+        obtain ⟨x, hx⟩ := y.property
         have heq : e_lin.symm y = x := e_lin.symm_apply_eq.2 (Subtype.ext hx.symm)
         rw [heq, one_mul]
         refine (hcoerc x).trans ?_
@@ -460,9 +479,9 @@ private lemma existsUnique_riesz_of_coercive_map {H E : Type*}
   refine ⟨e.symm z, fun v ↦ ?_, fun u' hu' ↦ ?_⟩
   · have h1 := InnerProductSpace.toDual_symm_apply (𝕜 := ℂ) (x := e v) (y := ℓS)
     change ⟪z, e v⟫_ℂ = ℓS (e v) at h1
-    have hez : T (e.symm z) = z.1 := congrArg Subtype.val (e.apply_symm_apply z)
-    change ⟪z.1, (e v).1⟫_ℂ = _ at h1
-    rw [← hez, show (e v).1 = T v from rfl] at h1
+    have hez : T (e.symm z) = z.val := congrArg Subtype.val (e.apply_symm_apply z)
+    change ⟪z.val, (e v).val⟫_ℂ = _ at h1
+    rw [← hez, show (e v).val = T v from rfl] at h1
     simpa only [ℓS, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
       e.symm_apply_apply] using h1
   · have huniq : e u' = z := by
@@ -481,38 +500,38 @@ private lemma existsUnique_riesz_of_coercive_map {H E : Type*}
 
 private lemma ibp_h2Zero_deriv1 {f : ℝ → ℂ} (hf : TauCeti.IsInL2Interval (-1) 1 f)
     (v : H2ZeroComplex) :
-    ∫ y in (-1 : ℝ)..1, prim f y * deriv (deriv v.1) y =
-      -∫ y in (-1 : ℝ)..1, f y * deriv v.1 y := by
+    ∫ y in (-1 : ℝ)..1, prim f y * deriv (deriv v.val) y =
+      -∫ y in (-1 : ℝ)..1, f y * deriv v.val y := by
   obtain ⟨hp_h1, hp_deriv⟩ := prim_isInH1 hf
   have hibp := TauCeti.integral_deriv_mul_star_add_mul_deriv_star neg_one_le_one
-    hp_h1 (h2ZeroStar v).2.isInH2Interval.2
-  have hbdy : prim f 1 * star (derivWithin (h2ZeroStar v).1 I1 1) -
-      prim f (-1) * star (derivWithin (h2ZeroStar v).1 I1 (-1)) = 0 := by
-    rw [(h2ZeroStar v).2.isInH1ZeroInterval_derivWithin.right_eq_zero,
-      (h2ZeroStar v).2.isInH1ZeroInterval_derivWithin.left_eq_zero]; simp
+    hp_h1 (h2ZeroStar v).isInH2Zero.isInH2Interval.isInH1Interval_derivWithin
+  have hbdy : prim f 1 * star (derivWithin (h2ZeroStar v).val I1 1) -
+      prim f (-1) * star (derivWithin (h2ZeroStar v).val I1 (-1)) = 0 := by
+    rw [(h2ZeroStar v).isInH2Zero.isInH1ZeroInterval_derivWithin.right_eq_zero,
+      (h2ZeroStar v).isInH2Zero.isInH1ZeroInterval_derivWithin.left_eq_zero]; simp
   rw [hbdy] at hibp
-  have hl : ∫ y in (-1 : ℝ)..1, deriv (prim f) y * star (derivWithin (h2ZeroStar v).1 I1 y) =
-      ∫ y in (-1 : ℝ)..1, f y * deriv v.1 y := by
+  have hl : ∫ y in (-1 : ℝ)..1, deriv (prim f) y * star (derivWithin (h2ZeroStar v).val I1 y) =
+      ∫ y in (-1 : ℝ)..1, f y * deriv v.val y := by
     have hae : (fun y ↦ deriv (prim f) y *
-          star (derivWithin (h2ZeroStar v).1 I1 y)) =ᵐ[volume.restrict O1]
-        fun y ↦ f y * deriv v.1 y := by
-      filter_upwards [hp_deriv, deriv_star_ae_of_isInH1 v.2.isInH2Interval.1,
+          star (derivWithin (h2ZeroStar v).val I1 y)) =ᵐ[volume.restrict O1]
+        fun y ↦ f y * deriv v.val y := by
+      filter_upwards [hp_deriv, deriv_star_ae_of_isInH1 v.isInH2Zero.isInH2Interval.isInH1Interval,
         (ae_restrict_iff' measurableSet_Ioo).2 (Eventually.of_forall fun y (hy : y ∈ O1) ↦ hy)]
         with y hy1 hy2 hy
       rw [derivWithin_I1_eq_deriv_of_mem hy]
-      change _ * star (deriv (fun t ↦ star (v.1 t)) y) = _
+      change _ * star (deriv (fun t ↦ star (v.val t)) y) = _
       rw [hy2, star_star, hy1]
     exact intervalIntegral_congr_ae_Ioo hae
-  have hr : ∫ y in (-1 : ℝ)..1, prim f y * star (deriv (derivWithin (h2ZeroStar v).1 I1) y) =
-      ∫ y in (-1 : ℝ)..1, prim f y * deriv (deriv v.1) y := by
+  have hr : ∫ y in (-1 : ℝ)..1, prim f y * star (deriv (derivWithin (h2ZeroStar v).val I1) y) =
+      ∫ y in (-1 : ℝ)..1, prim f y * deriv (deriv v.val) y := by
     have hae : (fun y ↦ prim f y *
-          star (deriv (derivWithin (h2ZeroStar v).1 I1) y)) =ᵐ[volume.restrict O1]
-        fun y ↦ prim f y * deriv (deriv v.1) y := by
+          star (deriv (derivWithin (h2ZeroStar v).val I1) y)) =ᵐ[volume.restrict O1]
+        fun y ↦ prim f y * deriv (deriv v.val) y := by
       filter_upwards [deriv2_h2ZeroStar_ae v,
         (ae_restrict_iff' measurableSet_Ioo).2 (Eventually.of_forall fun y (hy : y ∈ O1) ↦ hy)]
         with y hy2 hy
       rw [deriv_derivWithin_I1_eq_deriv2_of_mem hy]
-      have hy2' : deriv (deriv (h2ZeroStar v).1) y = star (deriv (deriv v.1) y) := hy2
+      have hy2' : deriv (deriv (h2ZeroStar v).val) y = star (deriv (deriv v.val) y) := hy2
       rw [hy2', star_star]
     exact intervalIntegral_congr_ae_Ioo hae
   rw [hl, hr] at hibp
@@ -520,31 +539,31 @@ private lemma ibp_h2Zero_deriv1 {f : ℝ → ℂ} (hf : TauCeti.IsInL2Interval (
 
 private lemma ibp_h2Zero_deriv0 {f : ℝ → ℂ} (hf : TauCeti.IsInL2Interval (-1) 1 f)
     (v : H2ZeroComplex) :
-    ∫ y in (-1 : ℝ)..1, prim (prim f) y * deriv (deriv v.1) y =
-      ∫ y in (-1 : ℝ)..1, f y * v.1 y := by
+    ∫ y in (-1 : ℝ)..1, prim (prim f) y * deriv (deriv v.val) y =
+      ∫ y in (-1 : ℝ)..1, f y * v.val y := by
   obtain ⟨hp1_h1, _⟩ := prim_isInH1 hf
   rw [ibp_h2Zero_deriv1 hp1_h1.isInL2Interval v]
   have hibp := TauCeti.integral_deriv_mul_star_add_mul_deriv_star neg_one_le_one
-    hp1_h1 (h2ZeroStar v).2.isInH1ZeroInterval.isInH1Interval
-  have hbdy : prim f 1 * star ((h2ZeroStar v).1 1) -
-      prim f (-1) * star ((h2ZeroStar v).1 (-1)) = 0 := by
-    rw [(h2ZeroStar v).2.isInH1ZeroInterval.right_eq_zero,
-      (h2ZeroStar v).2.isInH1ZeroInterval.left_eq_zero]; simp
+    hp1_h1 (h2ZeroStar v).isInH2Zero.isInH1ZeroInterval.isInH1Interval
+  have hbdy : prim f 1 * star ((h2ZeroStar v).val 1) -
+      prim f (-1) * star ((h2ZeroStar v).val (-1)) = 0 := by
+    rw [(h2ZeroStar v).isInH2Zero.isInH1ZeroInterval.right_eq_zero,
+      (h2ZeroStar v).isInH2Zero.isInH1ZeroInterval.left_eq_zero]; simp
   rw [hbdy] at hibp
-  have hl : ∫ y in (-1 : ℝ)..1, deriv (prim f) y * star ((h2ZeroStar v).1 y) =
-      ∫ y in (-1 : ℝ)..1, f y * v.1 y := by
-    have hae : (fun y ↦ deriv (prim f) y * star ((h2ZeroStar v).1 y)) =ᵐ[volume.restrict O1]
-        fun y ↦ f y * v.1 y := by
+  have hl : ∫ y in (-1 : ℝ)..1, deriv (prim f) y * star ((h2ZeroStar v).val y) =
+      ∫ y in (-1 : ℝ)..1, f y * v.val y := by
+    have hae : (fun y ↦ deriv (prim f) y * star ((h2ZeroStar v).val y)) =ᵐ[volume.restrict O1]
+        fun y ↦ f y * v.val y := by
       filter_upwards [(prim_isInH1 hf).2] with y hy
-      change _ * star (star (v.1 y)) = _
+      change _ * star (star (v.val y)) = _
       rw [star_star, hy]
     exact intervalIntegral_congr_ae_Ioo hae
-  have hr : ∫ y in (-1 : ℝ)..1, prim f y * star (deriv (h2ZeroStar v).1 y) =
-      ∫ y in (-1 : ℝ)..1, prim f y * deriv v.1 y := by
-    have hae : (fun y ↦ prim f y * star (deriv (h2ZeroStar v).1 y)) =ᵐ[volume.restrict O1]
-        fun y ↦ prim f y * deriv v.1 y := by
-      filter_upwards [deriv_star_ae_of_isInH1 v.2.isInH2Interval.1] with y hy
-      change _ * star (deriv (fun t ↦ star (v.1 t)) y) = _
+  have hr : ∫ y in (-1 : ℝ)..1, prim f y * star (deriv (h2ZeroStar v).val y) =
+      ∫ y in (-1 : ℝ)..1, prim f y * deriv v.val y := by
+    have hae : (fun y ↦ prim f y * star (deriv (h2ZeroStar v).val y)) =ᵐ[volume.restrict O1]
+        fun y ↦ prim f y * deriv v.val y := by
+      filter_upwards [deriv_star_ae_of_isInH1 v.isInH2Zero.isInH2Interval.isInH1Interval] with y hy
+      change _ * star (deriv (fun t ↦ star (v.val t)) y) = _
       rw [hy, star_star]
     exact intervalIntegral_congr_ae_Ioo hae
   rw [hl, hr] at hibp
@@ -558,18 +577,19 @@ private noncomputable def helmholtzMap (ξ : ℝ) :
     H1ZeroComplex →L[ℂ] WithLp 2 (L2O1 × L2O1) :=
   LinearMap.mkContinuous
     ({ toFun := fun u ↦ WithLp.toLp 2
-         (h1ZeroToL2 u, (ξ : ℂ) • toL2O1 u.2.isInH1Interval.isInL2Interval)
+         (h1ZeroToL2 u, (ξ : ℂ) • toL2O1 u.isInH1Zero.isInH1Interval.isInL2Interval)
        map_add' := fun u v ↦ by
-         have h1 := toL2O1_add_of_ae u.2.isInH1Interval.isInL2Interval
-           v.2.isInH1Interval.isInL2Interval (u + v).2.isInH1Interval.isInL2Interval
+         have h1 := toL2O1_add_of_ae u.isInH1Zero.isInH1Interval.isInL2Interval
+           v.isInH1Zero.isInH1Interval.isInL2Interval
+           (u + v).isInH1Zero.isInH1Interval.isInL2Interval
            (EventuallyEq.of_eq rfl)
          apply (WithLp.equiv 2 (L2O1 × L2O1)).injective
          change (h1ZeroToL2 (u + v), (ξ : ℂ) • toL2O1 _) =
            (h1ZeroToL2 u, (ξ : ℂ) • toL2O1 _) + (h1ZeroToL2 v, (ξ : ℂ) • toL2O1 _)
          exact Prod.ext (map_add h1ZeroToL2 u v) (by rw [h1, smul_add]; rfl)
        map_smul' := fun c u ↦ by
-         have h1 := toL2O1_smul_of_ae c u.2.isInH1Interval.isInL2Interval
-           (c • u).2.isInH1Interval.isInL2Interval (EventuallyEq.of_eq rfl)
+         have h1 := toL2O1_smul_of_ae c u.isInH1Zero.isInH1Interval.isInL2Interval
+           (c • u).isInH1Zero.isInH1Interval.isInL2Interval (EventuallyEq.of_eq rfl)
          apply (WithLp.equiv 2 (L2O1 × L2O1)).injective
          change (h1ZeroToL2 (c • u), (ξ : ℂ) • toL2O1 _) =
            c • (h1ZeroToL2 u, (ξ : ℂ) • toL2O1 _)
@@ -581,7 +601,7 @@ private noncomputable def helmholtzMap (ξ : ℝ) :
       dsimp only [LinearMap.coe_mk, AddHom.coe_mk, WithLp.toLp_fst, WithLp.toLp_snd]
       rw [show ‖h1ZeroToL2 u‖ ^ 2 = ‖u‖ ^ 2 from rfl, norm_smul, Complex.norm_real,
         Real.norm_eq_abs, mul_pow, sq_abs, toL2O1_norm_sq, h1ZeroComplex_norm_sq_apply]
-      have hp := integral_norm_sq_le_four_mul_integral_deriv_sq_of_h1Zero u.2
+      have hp := integral_norm_sq_le_four_mul_integral_deriv_sq_of_h1Zero u.isInH1Zero
       nlinarith [sq_nonneg ξ]
 
 private lemma helmholtzMap_coercive (ξ : ℝ) (u : H1ZeroComplex) :
@@ -592,17 +612,17 @@ private lemma helmholtzMap_coercive (ξ : ℝ) (u : H1ZeroComplex) :
 private lemma helmholtzMap_inner (ξ : ℝ) (u v : H1ZeroComplex) :
     ⟪helmholtzMap ξ u, helmholtzMap ξ v⟫_ℂ =
       ∫ y in (-1 : ℝ)..1,
-        (star (deriv u.1 y) * deriv v.1 y + (ξ : ℂ) ^ 2 * (star (u.1 y) * v.1 y)) := by
+        (star (deriv u.val y) * deriv v.val y + (ξ : ℂ) ^ 2 * (star (u.val y) * v.val y)) := by
   rw [WithLp.prod_inner_apply]
   dsimp only [helmholtzMap, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk,
     WithLp.toLp_fst, WithLp.toLp_snd]
   have hfst : ⟪h1ZeroToL2 u, h1ZeroToL2 v⟫_ℂ = ⟪u, v⟫_ℂ := by
     rw [h1ZeroComplex_inner_apply]
-    exact toL2O1_inner (TauCeti.isInL2Interval_iff.2 u.2.isInH1Interval.memLp_deriv)
-      (TauCeti.isInL2Interval_iff.2 v.2.isInH1Interval.memLp_deriv)
-  have hsnd : ⟪(ξ : ℂ) • toL2O1 u.2.isInH1Interval.isInL2Interval,
-      (ξ : ℂ) • toL2O1 v.2.isInH1Interval.isInL2Interval⟫_ℂ =
-      ∫ y in (-1 : ℝ)..1, (ξ : ℂ) ^ 2 * (star (u.1 y) * v.1 y) := by
+    exact toL2O1_inner (TauCeti.isInL2Interval_iff.2 u.isInH1Zero.isInH1Interval.memLp_deriv)
+      (TauCeti.isInL2Interval_iff.2 v.isInH1Zero.isInH1Interval.memLp_deriv)
+  have hsnd : ⟪(ξ : ℂ) • toL2O1 u.isInH1Zero.isInH1Interval.isInL2Interval,
+      (ξ : ℂ) • toL2O1 v.isInH1Zero.isInH1Interval.isInL2Interval⟫_ℂ =
+      ∫ y in (-1 : ℝ)..1, (ξ : ℂ) ^ 2 * (star (u.val y) * v.val y) := by
     rw [inner_smul_left, inner_smul_right, toL2O1_inner, starRingEnd_apply, Complex.star_def,
       Complex.conj_ofReal, ← intervalIntegral.integral_const_mul,
       ← intervalIntegral.integral_const_mul]
@@ -610,15 +630,15 @@ private lemma helmholtzMap_inner (ξ : ℝ) (u v : H1ZeroComplex) :
   rw [hfst, h1ZeroComplex_inner_apply, hsnd,
     ← intervalIntegral.integral_add
       (intervalIntegrable_mul_of_isInL2
-        (TauCeti.isInL2Interval_iff.2 u.2.isInH1Interval.memLp_deriv).star
-        (TauCeti.isInL2Interval_iff.2 v.2.isInH1Interval.memLp_deriv))
-      ((intervalIntegrable_mul_of_isInL2 u.2.isInH1Interval.isInL2Interval.star
-        v.2.isInH1Interval.isInL2Interval).const_mul _)]
+        (TauCeti.isInL2Interval_iff.2 u.isInH1Zero.isInH1Interval.memLp_deriv).star
+        (TauCeti.isInL2Interval_iff.2 v.isInH1Zero.isInH1Interval.memLp_deriv))
+      ((intervalIntegrable_mul_of_isInL2 u.isInH1Zero.isInH1Interval.isInL2Interval.star
+        v.isInH1Zero.isInH1Interval.isInL2Interval).const_mul _)]
 
 private lemma weak_helmholtz_existsUnique (ξ : ℝ) (ℓ : H1ZeroComplex →L[ℂ] ℂ) :
     ∃! u : H1ZeroComplex, ∀ v : H1ZeroComplex,
       ∫ y in (-1 : ℝ)..1,
-          (deriv u.1 y * star (deriv v.1 y) + (ξ : ℂ) ^ 2 * (u.1 y * star (v.1 y))) =
+          (deriv u.val y * star (deriv v.val y) + (ξ : ℂ) ^ 2 * (u.val y * star (v.val y))) =
         ℓ (h1ZeroStar v) := by
   let ℓ' : H1ZeroComplex →L[ℂ] ℂ :=
     { toFun := fun v ↦ star (ℓ (h1ZeroStar v))
@@ -632,7 +652,7 @@ private lemma weak_helmholtz_existsUnique (ξ : ℝ) (ℓ : H1ZeroComplex →L[�
           rw [dist_eq_norm, dist_eq_norm, ← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _),
             h1ZeroComplex_norm_sq_apply, h1ZeroComplex_norm_sq_apply]
           have hsub : h1ZeroStar u - h1ZeroStar v = h1ZeroStar (u - v) := by
-            ext y; change star (u.1 y) - star (v.1 y) = star (u.1 y - v.1 y); rw [star_sub]
+            ext y; change star (u.val y) - star (v.val y) = star (u.val y - v.val y); rw [star_sub]
           rw [hsub]
           refine intervalIntegral_congr_ae_Ioo ?_
           filter_upwards [deriv_h1ZeroStar_ae (u - v)] with y hy
@@ -648,8 +668,8 @@ private lemma weak_helmholtz_existsUnique (ξ : ℝ) (ℓ : H1ZeroComplex →L[�
     refine intervalIntegral_congr_Ioo fun y _ ↦ ?_
     simp only [star_add, star_mul', map_pow, Complex.star_def, Complex.conj_ofReal,
       Complex.conj_conj, mul_comm]
-  · have h1 : ∫ y in (-1 : ℝ)..1, star (deriv w.1 y * star (deriv v.1 y) +
-        (ξ : ℂ) ^ 2 * (w.1 y * star (v.1 y))) = ℓ' v := by
+  · have h1 : ∫ y in (-1 : ℝ)..1, star (deriv w.val y * star (deriv v.val y) +
+        (ξ : ℂ) ^ 2 * (w.val y * star (v.val y))) = ℓ' v := by
       rw [intervalIntegral_star_eq, hw v]; rfl
     rw [helmholtzMap_inner, ← h1]
     refine intervalIntegral_congr_Ioo fun y _ ↦ ?_
@@ -666,13 +686,13 @@ theorem helmholtz_energy_identity {ξ : ℝ} {f u : ℝ → ℂ}
       (‖deriv (deriv u) y‖ ^ 2 + 2 * ξ ^ 2 * ‖deriv u y‖ ^ 2 + ξ ^ 4 * ‖u y‖ ^ 2) =
       ∫ y in (-1 : ℝ)..1, ‖f y‖ ^ 2 := by
   have hz : TauCeti.IsInH1ZeroInterval (-1) 1 u :=
-    TauCeti.isInH1ZeroInterval_iff.2 ⟨hu.1, hu0, hu1⟩
+    TauCeti.isInH1ZeroInterval_iff.2 ⟨hu.isInH1Interval, hu0, hu1⟩
   have h1 : IntervalIntegrable (fun y ↦ ‖deriv (deriv u) y‖ ^ 2) volume (-1) 1 :=
     integrable_norm_sq_of_isInL2 hu.isInL2Interval_deriv2
   have h2 : IntervalIntegrable (fun y ↦ ‖deriv u y‖ ^ 2) volume (-1) 1 :=
-    integrable_norm_sq_of_isInL2 (TauCeti.isInL2Interval_iff.2 hu.1.memLp_deriv)
+    integrable_norm_sq_of_isInL2 (TauCeti.isInL2Interval_iff.2 hu.isInH1Interval.memLp_deriv)
   have h3 : IntervalIntegrable (fun y ↦ ‖u y‖ ^ 2) volume (-1) 1 :=
-    integrable_norm_sq_of_isInL2 hu.1.isInL2Interval
+    integrable_norm_sq_of_isInL2 hu.isInH1Interval.isInL2Interval
   have hid : ∫ y in (-1 : ℝ)..1, ((‖f y‖ ^ 2 : ℝ) : ℂ) =
       ∫ y in (-1 : ℝ)..1, ((((‖deriv (deriv u) y‖ ^ 2 + 2 * ξ ^ 2 * ‖deriv u y‖ ^ 2 +
         ξ ^ 4 * ‖u y‖ ^ 2) : ℝ) : ℂ)) := by
@@ -718,8 +738,10 @@ theorem helmholtz_energy_identity {ξ : ℝ} {f u : ℝ → ℂ}
       ⟨h1.1.ofReal, h1.2.ofReal⟩
     have i2 : IntervalIntegrable (fun y ↦ ((ξ ^ 4 * ‖u y‖ ^ 2 : ℝ) : ℂ)) volume (-1) 1 :=
       ⟨(h3.1.const_mul _).ofReal, (h3.2.const_mul _).ofReal⟩
-    have i3 := intervalIntegrable_mul_of_isInL2 hu.isInL2Interval_deriv2 hu.1.isInL2Interval.star
-    have i4 := intervalIntegrable_mul_of_isInL2 hu.1.isInL2Interval hu.isInL2Interval_deriv2.star
+    have i3 := intervalIntegrable_mul_of_isInL2 hu.isInL2Interval_deriv2
+      hu.isInH1Interval.isInL2Interval.star
+    have i4 := intervalIntegrable_mul_of_isInL2 hu.isInH1Interval.isInL2Interval
+      hu.isInL2Interval_deriv2.star
     rw [hexp, intervalIntegral.integral_sub (i1.add i2) ((i3.add i4).const_mul _),
       intervalIntegral.integral_add i1 i2, intervalIntegral.integral_const_mul,
       intervalIntegral.integral_add i3 i4, hibp1, hibp2, hae_d]
@@ -751,7 +773,7 @@ theorem helmholtz_unique_on_Icc (ξ : ℝ) {f u₁ u₂ : ℝ → ℂ}
     EqOn u₁ u₂ (Set.Icc (-1 : ℝ) 1) := by
   have hd : IsInH2Interval (u₁ - u₂) := hu₁.sub hu₂
   have hz : TauCeti.IsInH1ZeroInterval (-1) 1 (u₁ - u₂) :=
-    TauCeti.isInH1ZeroInterval_iff.2 ⟨hd.1, by simp [hu₁0, hu₂0], by simp [hu₁1, hu₂1]⟩
+    TauCeti.isInH1ZeroInterval_iff.2 ⟨hd.isInH1Interval, by simp [hu₁0, hu₂0], by simp [hu₁1, hu₂1]⟩
   have hdiff_ae : ∀ᵐ y ∂(volume.restrict O1),
       -deriv (deriv (u₁ - u₂)) y + (ξ : ℂ) ^ 2 * (u₁ - u₂) y = 0 := by
     filter_upwards [deriv2_sub_ae_of_isInH2 hu₁ hu₂, heq₁, heq₂] with y hy hy1 hy2
@@ -760,8 +782,9 @@ theorem helmholtz_unique_on_Icc (ξ : ℝ) {f u₁ u₂ : ℝ → ℂ}
   have hen := helmholtz_energy_identity hd (by simp [hu₁0, hu₂0]) (by simp [hu₁1, hu₂1]) hdiff_ae
   simp only [norm_zero, zero_pow two_ne_zero, intervalIntegral.integral_zero] at hen
   have h1 := integrable_norm_sq_of_isInL2 hd.isInL2Interval_deriv2
-  have h2 := integrable_norm_sq_of_isInL2 (TauCeti.isInL2Interval_iff.2 hd.1.memLp_deriv)
-  have h3 := integrable_norm_sq_of_isInL2 hd.1.isInL2Interval
+  have h2 := integrable_norm_sq_of_isInL2
+    (TauCeti.isInL2Interval_iff.2 hd.isInH1Interval.memLp_deriv)
+  have h3 := integrable_norm_sq_of_isInL2 hd.isInH1Interval.isInL2Interval
   rw [intervalIntegral.integral_add (h1.add (h2.const_mul _)) (h3.const_mul _),
     intervalIntegral.integral_add h1 (h2.const_mul _), intervalIntegral.integral_const_mul] at hen
   have hi1 : 0 ≤ ∫ y in (-1 : ℝ)..1, ‖deriv (deriv (u₁ - u₂)) y‖ ^ 2 :=
@@ -786,7 +809,7 @@ theorem helmholtz_unique_on_Icc (ξ : ℝ) {f u₁ u₂ : ℝ → ℂ}
       exact hy hyO
     have hconst : ∀ y ∈ I1, derivWithin (u₁ - u₂) I1 y = derivWithin (u₁ - u₂) I1 (-1) := by
       intro y hy
-      have hint := hd.2.integral_deriv_eq_sub ⟨le_rfl, neg_one_le_one⟩ hy
+      have hint := hd.isInH1Interval_derivWithin.integral_deriv_eq_sub ⟨le_rfl, neg_one_le_one⟩ hy
       have hi0 : ∫ t in (-1 : ℝ)..y, deriv (derivWithin (u₁ - u₂) I1) t = 0 := by
         rw [intervalIntegral.integral_of_le hy.1, MeasureTheory.integral_Ioc_eq_integral_Ioo]
         have hae' : deriv (derivWithin (u₁ - u₂) I1) =ᵐ[volume.restrict (Set.Ioo (-1 : ℝ) y)] 0 :=
@@ -796,7 +819,7 @@ theorem helmholtz_unique_on_Icc (ξ : ℝ) {f u₁ u₂ : ℝ → ℂ}
       rw [hi0, eq_comm, sub_eq_zero] at hint
       exact hint
     have h0_int : ∫ y in (-1 : ℝ)..1, deriv (u₁ - u₂) y = 0 := by
-      rw [hd.1.integral_deriv_eq_sub ⟨le_rfl, neg_one_le_one⟩ ⟨neg_one_le_one, le_rfl⟩,
+      rw [hd.isInH1Interval.integral_deriv_eq_sub ⟨le_rfl, neg_one_le_one⟩ ⟨neg_one_le_one, le_rfl⟩,
         hz.right_eq_zero, hz.left_eq_zero, sub_self]
     have hconst0 : derivWithin (u₁ - u₂) I1 (-1) = 0 := by
       have hae : deriv (u₁ - u₂) =ᵐ[volume.restrict O1] fun _ ↦ derivWithin (u₁ - u₂) I1 (-1) := by
@@ -841,80 +864,81 @@ theorem existsUnique_helmholtz_dirichlet (ξ : ℝ) {f : ℝ → ℂ}
         EqOn u' u (Set.Icc (-1 : ℝ) 1)) := by
   let ℓ : H1ZeroComplex →L[ℂ] ℂ := l2ToHMinusOne f hf
   obtain ⟨u, hu, _⟩ := weak_helmholtz_existsUnique ξ ℓ
-  let g : ℝ → ℂ := fun y ↦ (ξ : ℂ) ^ 2 * u.1 y - f y
+  let g : ℝ → ℂ := fun y ↦ (ξ : ℂ) ^ 2 * u.val y - f y
   have hg_l2 : TauCeti.IsInL2Interval (-1) 1 g :=
-    (u.2.isInH1Interval.isInL2Interval.const_smul ((ξ : ℂ) ^ 2)).sub hf
+    (u.isInH1Zero.isInH1Interval.isInL2Interval.const_smul ((ξ : ℂ) ^ 2)).sub hf
   have hweak_ibp : ∀ v : H1ZeroComplex,
-      ∫ y in (-1 : ℝ)..1, (deriv u.1 y - prim g y) * deriv v.1 y = 0 := by
+      ∫ y in (-1 : ℝ)..1, (deriv u.val y - prim g y) * deriv v.val y = 0 := by
     intro v
     let vs := h1ZeroStar v
     have htest := hu vs
-    have hprim_ibp : ∫ y in (-1 : ℝ)..1, prim g y * deriv v.1 y =
-        -∫ y in (-1 : ℝ)..1, g y * v.1 y := by
+    have hprim_ibp : ∫ y in (-1 : ℝ)..1, prim g y * deriv v.val y =
+        -∫ y in (-1 : ℝ)..1, g y * v.val y := by
       obtain ⟨hp_h1, hp_deriv⟩ := prim_isInH1 hg_l2
       have hibp := TauCeti.integral_deriv_mul_star_add_mul_deriv_star neg_one_le_one
-        hp_h1 vs.2.isInH1Interval
-      have hbdy : prim g 1 * star (vs.1 1) - prim g (-1) * star (vs.1 (-1)) = 0 := by
-        rw [vs.2.right_eq_zero, vs.2.left_eq_zero]; simp
+        hp_h1 vs.isInH1Zero.isInH1Interval
+      have hbdy : prim g 1 * star (vs.val 1) - prim g (-1) * star (vs.val (-1)) = 0 := by
+        rw [vs.isInH1Zero.right_eq_zero, vs.isInH1Zero.left_eq_zero]; simp
       rw [hbdy] at hibp
-      have hae1 : (fun y ↦ deriv (prim g) y * star (vs.1 y)) =ᵐ[volume.restrict O1]
-          fun y ↦ g y * v.1 y := by
+      have hae1 : (fun y ↦ deriv (prim g) y * star (vs.val y)) =ᵐ[volume.restrict O1]
+          fun y ↦ g y * v.val y := by
         filter_upwards [hp_deriv] with y hy
-        change _ * star (star (v.1 y)) = _; rw [star_star, hy]
-      have hae2 : (fun y ↦ prim g y * star (deriv vs.1 y)) =ᵐ[volume.restrict O1]
-          fun y ↦ prim g y * deriv v.1 y := by
+        change _ * star (star (v.val y)) = _; rw [star_star, hy]
+      have hae2 : (fun y ↦ prim g y * star (deriv vs.val y)) =ᵐ[volume.restrict O1]
+          fun y ↦ prim g y * deriv v.val y := by
         filter_upwards [deriv_h1ZeroStar_ae v] with y hy
-        change _ * star (deriv (h1ZeroStar v).1 y) = _; rw [hy, star_star]
+        change _ * star (deriv (h1ZeroStar v).val y) = _; rw [hy, star_star]
       rw [intervalIntegral_congr_ae_Ioo hae1, intervalIntegral_congr_ae_Ioo hae2] at hibp
       linear_combination hibp
-    have htest' : (∫ y in (-1 : ℝ)..1, deriv u.1 y * deriv v.1 y) +
-        ∫ y in (-1 : ℝ)..1, g y * v.1 y = 0 := by
-      have hae_lhs : (fun y ↦ deriv u.1 y * star (deriv vs.1 y) +
-            (ξ : ℂ) ^ 2 * (u.1 y * star (vs.1 y))) =ᵐ[volume.restrict O1]
-          fun y ↦ deriv u.1 y * deriv v.1 y + (ξ : ℂ) ^ 2 * (u.1 y * v.1 y) := by
+    have htest' : (∫ y in (-1 : ℝ)..1, deriv u.val y * deriv v.val y) +
+        ∫ y in (-1 : ℝ)..1, g y * v.val y = 0 := by
+      have hae_lhs : (fun y ↦ deriv u.val y * star (deriv vs.val y) +
+            (ξ : ℂ) ^ 2 * (u.val y * star (vs.val y))) =ᵐ[volume.restrict O1]
+          fun y ↦ deriv u.val y * deriv v.val y + (ξ : ℂ) ^ 2 * (u.val y * v.val y) := by
         filter_upwards [deriv_h1ZeroStar_ae v] with y hy
-        change deriv u.1 y * star (deriv (h1ZeroStar v).1 y) +
-            (ξ : ℂ) ^ 2 * (u.1 y * star (star (v.1 y))) = _
+        change deriv u.val y * star (deriv (h1ZeroStar v).val y) +
+            (ξ : ℂ) ^ 2 * (u.val y * star (star (v.val y))) = _
         rw [hy, star_star, star_star]
-      have hae_rhs : ℓ (h1ZeroStar vs) = ∫ y in (-1 : ℝ)..1, f y * v.1 y := by
+      have hae_rhs : ℓ (h1ZeroStar vs) = ∫ y in (-1 : ℝ)..1, f y * v.val y := by
         rw [show vs = h1ZeroStar v from rfl, h1ZeroStar_h1ZeroStar]; rfl
       rw [intervalIntegral_congr_ae_Ioo hae_lhs, hae_rhs] at htest
       have hi1 := intervalIntegrable_mul_of_isInL2
-        (TauCeti.isInL2Interval_iff.2 u.2.isInH1Interval.memLp_deriv)
-        (TauCeti.isInL2Interval_iff.2 v.2.isInH1Interval.memLp_deriv)
-      have hi2 := (intervalIntegrable_mul_of_isInL2 u.2.isInH1Interval.isInL2Interval
-        v.2.isInH1Interval.isInL2Interval).const_mul ((ξ : ℂ) ^ 2)
-      have hi3 := intervalIntegrable_mul_of_isInL2 hf v.2.isInH1Interval.isInL2Interval
+        (TauCeti.isInL2Interval_iff.2 u.isInH1Zero.isInH1Interval.memLp_deriv)
+        (TauCeti.isInL2Interval_iff.2 v.isInH1Zero.isInH1Interval.memLp_deriv)
+      have hi2 := (intervalIntegrable_mul_of_isInL2 u.isInH1Zero.isInH1Interval.isInL2Interval
+        v.isInH1Zero.isInH1Interval.isInL2Interval).const_mul ((ξ : ℂ) ^ 2)
+      have hi3 := intervalIntegrable_mul_of_isInL2 hf v.isInH1Zero.isInH1Interval.isInL2Interval
       rw [intervalIntegral.integral_add hi1 hi2, intervalIntegral.integral_const_mul] at htest
-      have hgm : (fun y ↦ g y * v.1 y) = fun y ↦ (ξ : ℂ) ^ 2 * (u.1 y * v.1 y) - f y * v.1 y :=
+      have hgm : (fun y ↦ g y * v.val y) =
+          fun y ↦ (ξ : ℂ) ^ 2 * (u.val y * v.val y) - f y * v.val y :=
         funext fun _ ↦ by simp only [g]; ring
       rw [hgm, intervalIntegral.integral_sub hi2 hi3, intervalIntegral.integral_const_mul]
       linear_combination htest
-    have hi_sub : (fun y ↦ (deriv u.1 y - prim g y) * deriv v.1 y) =
-        fun y ↦ deriv u.1 y * deriv v.1 y - prim g y * deriv v.1 y := funext fun _ ↦ by ring
+    have hi_sub : (fun y ↦ (deriv u.val y - prim g y) * deriv v.val y) =
+        fun y ↦ deriv u.val y * deriv v.val y - prim g y * deriv v.val y := funext fun _ ↦ by ring
     rw [hi_sub, intervalIntegral.integral_sub
       (intervalIntegrable_mul_of_isInL2
-        (TauCeti.isInL2Interval_iff.2 u.2.isInH1Interval.memLp_deriv)
-        (TauCeti.isInL2Interval_iff.2 v.2.isInH1Interval.memLp_deriv))
+        (TauCeti.isInL2Interval_iff.2 u.isInH1Zero.isInH1Interval.memLp_deriv)
+        (TauCeti.isInL2Interval_iff.2 v.isInH1Zero.isInH1Interval.memLp_deriv))
       (intervalIntegrable_mul_of_isInL2 (prim_isInH1 hg_l2).1.isInL2Interval
-        (TauCeti.isInL2Interval_iff.2 v.2.isInH1Interval.memLp_deriv)),
+        (TauCeti.isInL2Interval_iff.2 v.isInH1Zero.isInH1Interval.memLp_deriv)),
       hprim_ibp]
     linear_combination htest'
-  have hW_l2 : TauCeti.IsInL2Interval (-1) 1 (fun y ↦ deriv u.1 y - prim g y) :=
-    (TauCeti.isInL2Interval_iff.2 u.2.isInH1Interval.memLp_deriv).sub
+  have hW_l2 : TauCeti.IsInL2Interval (-1) 1 (fun y ↦ deriv u.val y - prim g y) :=
+    (TauCeti.isInL2Interval_iff.2 u.isInH1Zero.isInH1Interval.memLp_deriv).sub
       (prim_isInH1 hg_l2).1.isInL2Interval
   obtain ⟨c, hc⟩ := ae_eq_const_of_orthogonal_h1Zero hW_l2 hweak_ibp
   let w : ℝ → ℂ := fun y ↦ prim g y + c
   have hw_h1 : TauCeti.IsInH1Interval (-1) 1 w :=
     (prim_isInH1 hg_l2).1.add (TauCeti.isInH1Interval_const (-1) 1 c)
-  have hw_ae : w =ᵐ[volume.restrict O1] deriv u.1 := by
+  have hw_ae : w =ᵐ[volume.restrict O1] deriv u.val := by
     filter_upwards [hc] with y hy
-    change prim g y + c = deriv u.1 y
-    have hy' : deriv u.1 y - prim g y = c := hy
+    change prim g y + c = deriv u.val y
+    have hy' : deriv u.val y - prim g y = c := hy
     linear_combination -hy'
-  obtain ⟨hu2, heq_w⟩ := isInH2Interval_of_deriv_ae_eq u.2.isInH1Interval hw_h1 hw_ae
-  have hd2_ae : deriv (deriv u.1) =ᵐ[volume.restrict O1] g := by
-    have hloc : deriv (derivWithin u.1 I1) =ᵐ[volume.restrict O1] deriv w := by
+  obtain ⟨hu2, heq_w⟩ := isInH2Interval_of_deriv_ae_eq u.isInH1Zero.isInH1Interval hw_h1 hw_ae
+  have hd2_ae : deriv (deriv u.val) =ᵐ[volume.restrict O1] g := by
+    have hloc : deriv (derivWithin u.val I1) =ᵐ[volume.restrict O1] deriv w := by
       rw [EventuallyEq, ae_restrict_iff' measurableSet_Ioo]
       exact Eventually.of_forall fun y hy ↦ Filter.EventuallyEq.deriv_eq <|
         Filter.eventually_of_mem (Ioo_mem_nhds hy.1 hy.2) fun t ht ↦
@@ -928,13 +952,14 @@ theorem existsUnique_helmholtz_dirichlet (ξ : ℝ) {f : ℝ → ℂ}
     filter_upwards [hloc, hdw_ae, (ae_restrict_iff' measurableSet_Ioo).1 (prim_isInH1 hg_l2).2]
       with y hy1 hy2 hy3 hyO
     rw [← deriv_derivWithin_I1_eq_deriv2_of_mem hyO, hy1 hyO, hy2 hyO, hy3 hyO]
-  have hpde : ∀ᵐ y ∂(volume.restrict O1), -deriv (deriv u.1) y + (ξ : ℂ) ^ 2 * u.1 y = f y := by
+  have hpde : ∀ᵐ y ∂(volume.restrict O1), -deriv (deriv u.val) y + (ξ : ℂ) ^ 2 * u.val y = f y := by
     filter_upwards [hd2_ae] with y hy
     rw [hy]; simp only [g]; ring
-  exact ⟨u.1, hu2, u.2.left_eq_zero, u.2.right_eq_zero, u.3, hpde,
-    helmholtz_energy_identity hu2 u.2.left_eq_zero u.2.right_eq_zero hpde,
+  exact ⟨u.val, hu2, u.isInH1Zero.left_eq_zero, u.isInH1Zero.right_eq_zero, u.eq_zero_of_notMem,
+    hpde, helmholtz_energy_identity hu2 u.isInH1Zero.left_eq_zero u.isInH1Zero.right_eq_zero hpde,
     fun u' hu' hu'0 hu'1 hpde' ↦
-      helmholtz_unique_on_Icc ξ hu' hu'0 hu'1 hu2 u.2.left_eq_zero u.2.right_eq_zero hpde' hpde⟩
+      helmholtz_unique_on_Icc ξ hu' hu'0 hu'1 hu2 u.isInH1Zero.left_eq_zero
+        u.isInH1Zero.right_eq_zero hpde' hpde⟩
 
 end Helmholtz
 
@@ -948,30 +973,33 @@ private noncomputable def biharmonicMap (ξ : ℝ) :
     ({ toFun := fun u ↦ WithLp.toLp 2
          (h2ZeroToL2 u,
           WithLp.toLp 2
-            (((Real.sqrt 2 * ξ : ℝ) : ℂ) •
-               toL2O1 (TauCeti.isInL2Interval_iff.2 u.2.isInH2Interval.isInH1Interval.memLp_deriv),
-             (ξ ^ 2 : ℂ) • toL2O1 u.2.isInH2Interval.isInH1Interval.isInL2Interval))
+            (((Real.sqrt 2 * ξ : ℝ) : ℂ) • toL2O1
+               (TauCeti.isInL2Interval_iff.2
+                 u.isInH2Zero.isInH2Interval.isInH1Interval.memLp_deriv),
+             (ξ ^ 2 : ℂ) • toL2O1 u.isInH2Zero.isInH2Interval.isInH1Interval.isInL2Interval))
        map_add' := fun u v ↦ by
          have hd := toL2O1_add_of_ae
-           (TauCeti.isInL2Interval_iff.2 u.2.isInH2Interval.isInH1Interval.memLp_deriv)
-           (TauCeti.isInL2Interval_iff.2 v.2.isInH2Interval.isInH1Interval.memLp_deriv)
-           (TauCeti.isInL2Interval_iff.2 (u + v).2.isInH2Interval.isInH1Interval.memLp_deriv)
-           (deriv_add_ae_of_isInH1 u.2.isInH2Interval.isInH1Interval
-             v.2.isInH2Interval.isInH1Interval)
-         have h0 := toL2O1_add_of_ae u.2.isInH2Interval.isInH1Interval.isInL2Interval
-           v.2.isInH2Interval.isInH1Interval.isInL2Interval
-           (u + v).2.isInH2Interval.isInH1Interval.isInL2Interval (EventuallyEq.of_eq rfl)
+           (TauCeti.isInL2Interval_iff.2 u.isInH2Zero.isInH2Interval.isInH1Interval.memLp_deriv)
+           (TauCeti.isInL2Interval_iff.2 v.isInH2Zero.isInH2Interval.isInH1Interval.memLp_deriv)
+           (TauCeti.isInL2Interval_iff.2
+             (u + v).isInH2Zero.isInH2Interval.isInH1Interval.memLp_deriv)
+           (deriv_add_ae_of_isInH1 u.isInH2Zero.isInH2Interval.isInH1Interval
+             v.isInH2Zero.isInH2Interval.isInH1Interval)
+         have h0 := toL2O1_add_of_ae u.isInH2Zero.isInH2Interval.isInH1Interval.isInL2Interval
+           v.isInH2Zero.isInH2Interval.isInH1Interval.isInL2Interval
+           (u + v).isInH2Zero.isInH2Interval.isInH1Interval.isInL2Interval (EventuallyEq.of_eq rfl)
          apply (WithLp.equiv 2 (L2O1 × WithLp 2 (L2O1 × L2O1))).injective
          refine Prod.ext (map_add h2ZeroToL2 u v) ?_
          apply (WithLp.equiv 2 (L2O1 × L2O1)).injective
          exact Prod.ext (by rw [hd, smul_add]; rfl) (by rw [h0, smul_add]; rfl)
        map_smul' := fun c u ↦ by
          have hd := toL2O1_smul_of_ae c
-           (TauCeti.isInL2Interval_iff.2 u.2.isInH2Interval.isInH1Interval.memLp_deriv)
-           (TauCeti.isInL2Interval_iff.2 (c • u).2.isInH2Interval.isInH1Interval.memLp_deriv)
-           (deriv_smul_ae_of_isInH1 u.2.isInH2Interval.isInH1Interval c)
-         have h0 := toL2O1_smul_of_ae c u.2.isInH2Interval.isInH1Interval.isInL2Interval
-           (c • u).2.isInH2Interval.isInH1Interval.isInL2Interval (EventuallyEq.of_eq rfl)
+           (TauCeti.isInL2Interval_iff.2 u.isInH2Zero.isInH2Interval.isInH1Interval.memLp_deriv)
+           (TauCeti.isInL2Interval_iff.2
+             (c • u).isInH2Zero.isInH2Interval.isInH1Interval.memLp_deriv)
+           (deriv_smul_ae_of_isInH1 u.isInH2Zero.isInH2Interval.isInH1Interval c)
+         have h0 := toL2O1_smul_of_ae c u.isInH2Zero.isInH2Interval.isInH1Interval.isInL2Interval
+           (c • u).isInH2Zero.isInH2Interval.isInH1Interval.isInL2Interval (EventuallyEq.of_eq rfl)
          apply (WithLp.equiv 2 (L2O1 × WithLp 2 (L2O1 × L2O1))).injective
          refine Prod.ext (map_smul h2ZeroToL2 c u) ?_
          apply (WithLp.equiv 2 (L2O1 × L2O1)).injective
@@ -988,8 +1016,8 @@ private noncomputable def biharmonicMap (ξ : ℝ) :
         show (|ξ| ^ 2) ^ 2 = ξ ^ 4 from by rw [sq_abs]; ring,
         mul_pow, Real.sq_sqrt (by norm_num), toL2O1_norm_sq, toL2O1_norm_sq,
         h2ZeroComplex_norm_sq_apply]
-      have hd1 := integral_deriv_sq_le_integral_deriv2_sq_of_h2Zero u.2
-      have hd0 := integral_norm_sq_le_integral_deriv2_sq_of_h2Zero u.2
+      have hd1 := integral_deriv_sq_le_integral_deriv2_sq_of_h2Zero u.isInH2Zero
+      have hd0 := integral_norm_sq_le_integral_deriv2_sq_of_h2Zero u.isInH2Zero
       nlinarith [sq_nonneg ξ, sq_nonneg (ξ ^ 2)]
 
 private lemma biharmonicMap_coercive (ξ : ℝ) (u : H2ZeroComplex) :
@@ -1000,20 +1028,22 @@ private lemma biharmonicMap_coercive (ξ : ℝ) (u : H2ZeroComplex) :
 private lemma biharmonicMap_inner (ξ : ℝ) (u v : H2ZeroComplex) :
     ⟪biharmonicMap ξ u, biharmonicMap ξ v⟫_ℂ =
       ∫ y in (-1 : ℝ)..1,
-        (star (deriv (deriv u.1) y) * deriv (deriv v.1) y +
-          2 * (ξ : ℂ) ^ 2 * (star (deriv u.1 y) * deriv v.1 y) +
-          (ξ : ℂ) ^ 4 * (star (u.1 y) * v.1 y)) := by
+        (star (deriv (deriv u.val) y) * deriv (deriv v.val) y +
+          2 * (ξ : ℂ) ^ 2 * (star (deriv u.val y) * deriv v.val y) +
+          (ξ : ℂ) ^ 4 * (star (u.val y) * v.val y)) := by
   rw [WithLp.prod_inner_apply, WithLp.prod_inner_apply]
   dsimp only [biharmonicMap, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk,
     WithLp.toLp_fst, WithLp.toLp_snd]
   have hfst : ⟪h2ZeroToL2 u, h2ZeroToL2 v⟫_ℂ =
-      ∫ y in (-1 : ℝ)..1, star (deriv (deriv u.1) y) * deriv (deriv v.1) y :=
-    toL2O1_inner u.2.isInH2Interval.isInL2Interval_deriv2 v.2.isInH2Interval.isInL2Interval_deriv2
-  have hsnd1 : ⟪((Real.sqrt 2 * ξ : ℝ) : ℂ) •
-        toL2O1 (TauCeti.isInL2Interval_iff.2 u.2.isInH2Interval.isInH1Interval.memLp_deriv),
-      ((Real.sqrt 2 * ξ : ℝ) : ℂ) •
-        toL2O1 (TauCeti.isInL2Interval_iff.2 v.2.isInH2Interval.isInH1Interval.memLp_deriv)⟫_ℂ =
-      ∫ y in (-1 : ℝ)..1, 2 * (ξ : ℂ) ^ 2 * (star (deriv u.1 y) * deriv v.1 y) := by
+      ∫ y in (-1 : ℝ)..1, star (deriv (deriv u.val) y) * deriv (deriv v.val) y :=
+    toL2O1_inner u.isInH2Zero.isInH2Interval.isInL2Interval_deriv2
+      v.isInH2Zero.isInH2Interval.isInL2Interval_deriv2
+  have hsnd1 : ⟪((Real.sqrt 2 * ξ : ℝ) : ℂ) • toL2O1
+        (TauCeti.isInL2Interval_iff.2 u.isInH2Zero.isInH2Interval.isInH1Interval.memLp_deriv),
+      ((Real.sqrt 2 * ξ : ℝ) : ℂ) • toL2O1
+        (TauCeti.isInL2Interval_iff.2
+          v.isInH2Zero.isInH2Interval.isInH1Interval.memLp_deriv)⟫_ℂ =
+      ∫ y in (-1 : ℝ)..1, 2 * (ξ : ℂ) ^ 2 * (star (deriv u.val y) * deriv v.val y) := by
     rw [inner_smul_left, inner_smul_right, toL2O1_inner, starRingEnd_apply, Complex.star_def,
       Complex.conj_ofReal, ← intervalIntegral.integral_const_mul,
       ← intervalIntegral.integral_const_mul]
@@ -1021,24 +1051,26 @@ private lemma biharmonicMap_inner (ξ : ℝ) (u v : H2ZeroComplex) :
     have hs2 : ((Real.sqrt 2 : ℝ) : ℂ) ^ 2 = 2 := by
       rw [← Complex.ofReal_pow, Real.sq_sqrt (by norm_num)]; norm_num
     simp only [Complex.ofReal_mul]
-    calc ((Real.sqrt 2 : ℂ) * ξ) * (((Real.sqrt 2 : ℂ) * ξ) * (star (deriv u.1 y) * deriv v.1 y))
-        = ((Real.sqrt 2 : ℂ) ^ 2) * (ξ : ℂ) ^ 2 * (star (deriv u.1 y) * deriv v.1 y) := by ring
-      _ = 2 * (ξ : ℂ) ^ 2 * (star (deriv u.1 y) * deriv v.1 y) := by rw [hs2]
-  have hsnd2 : ⟪(ξ ^ 2 : ℂ) • toL2O1 u.2.isInH2Interval.isInH1Interval.isInL2Interval,
-      (ξ ^ 2 : ℂ) • toL2O1 v.2.isInH2Interval.isInH1Interval.isInL2Interval⟫_ℂ =
-      ∫ y in (-1 : ℝ)..1, (ξ : ℂ) ^ 4 * (star (u.1 y) * v.1 y) := by
+    calc ((Real.sqrt 2 : ℂ) * ξ) *
+          (((Real.sqrt 2 : ℂ) * ξ) * (star (deriv u.val y) * deriv v.val y))
+        = ((Real.sqrt 2 : ℂ) ^ 2) * (ξ : ℂ) ^ 2 * (star (deriv u.val y) * deriv v.val y) := by ring
+      _ = 2 * (ξ : ℂ) ^ 2 * (star (deriv u.val y) * deriv v.val y) := by rw [hs2]
+  have hsnd2 : ⟪(ξ ^ 2 : ℂ) • toL2O1 u.isInH2Zero.isInH2Interval.isInH1Interval.isInL2Interval,
+      (ξ ^ 2 : ℂ) • toL2O1 v.isInH2Zero.isInH2Interval.isInH1Interval.isInL2Interval⟫_ℂ =
+      ∫ y in (-1 : ℝ)..1, (ξ : ℂ) ^ 4 * (star (u.val y) * v.val y) := by
     rw [inner_smul_left, inner_smul_right, toL2O1_inner, starRingEnd_apply, Complex.star_def,
       ← Complex.ofReal_pow, Complex.conj_ofReal, ← intervalIntegral.integral_const_mul,
       ← intervalIntegral.integral_const_mul, Complex.ofReal_pow]
     congr 1; ext y; ring
-  have i1 := intervalIntegrable_mul_of_isInL2 u.2.isInH2Interval.isInL2Interval_deriv2.star
-    v.2.isInH2Interval.isInL2Interval_deriv2
+  have i1 := intervalIntegrable_mul_of_isInL2 u.isInH2Zero.isInH2Interval.isInL2Interval_deriv2.star
+    v.isInH2Zero.isInH2Interval.isInL2Interval_deriv2
   have i2 := (intervalIntegrable_mul_of_isInL2
-    (TauCeti.isInL2Interval_iff.2 u.2.isInH2Interval.isInH1Interval.memLp_deriv).star
-    (TauCeti.isInL2Interval_iff.2 v.2.isInH2Interval.isInH1Interval.memLp_deriv)).const_mul
+    (TauCeti.isInL2Interval_iff.2 u.isInH2Zero.isInH2Interval.isInH1Interval.memLp_deriv).star
+    (TauCeti.isInL2Interval_iff.2 v.isInH2Zero.isInH2Interval.isInH1Interval.memLp_deriv)).const_mul
       (2 * (ξ : ℂ) ^ 2)
-  have i3 := (intervalIntegrable_mul_of_isInL2 u.2.isInH2Interval.isInH1Interval.isInL2Interval.star
-    v.2.isInH2Interval.isInH1Interval.isInL2Interval).const_mul ((ξ : ℂ) ^ 4)
+  have i3 := (intervalIntegrable_mul_of_isInL2
+    u.isInH2Zero.isInH2Interval.isInH1Interval.isInL2Interval.star
+    v.isInH2Zero.isInH2Interval.isInH1Interval.isInL2Interval).const_mul ((ξ : ℂ) ^ 4)
   rw [hfst, hsnd1, hsnd2, ← intervalIntegral.integral_add i2 i3,
     ← intervalIntegral.integral_add i1 (i2.add i3)]
   refine intervalIntegral_congr_Ioo fun y _ ↦ ?_; ring
@@ -1046,19 +1078,19 @@ private lemma biharmonicMap_inner (ξ : ℝ) (u v : H2ZeroComplex) :
 private lemma weak_biharmonic_bilinear_existsUnique (ξ : ℝ) (h : HMinusOneComplex) :
     ∃! φ : H2ZeroComplex, ∀ v : H2ZeroComplex,
       ∫ y in (-1 : ℝ)..1,
-          (deriv (deriv φ.1) y * deriv (deriv v.1) y +
-            2 * (ξ : ℂ) ^ 2 * (deriv φ.1 y * deriv v.1 y) +
-            (ξ : ℂ) ^ 4 * (φ.1 y * v.1 y)) =
+          (deriv (deriv φ.val) y * deriv (deriv v.val) y +
+            2 * (ξ : ℂ) ^ 2 * (deriv φ.val y * deriv v.val y) +
+            (ξ : ℂ) ^ 4 * (φ.val y * v.val y)) =
         h (h2ZeroToH1ZeroL v) := by
   let ℓ' : H2ZeroComplex →L[ℂ] ℂ :=
     { toFun := fun v ↦ star (h (h2ZeroToH1ZeroL (h2ZeroStar v)))
       map_add' := fun u v ↦ by
         have hadd : h2ZeroStar (u + v) = h2ZeroStar u + h2ZeroStar v := by
-          ext y; change star (u.1 y + v.1 y) = star (u.1 y) + star (v.1 y); rw [star_add]
+          ext y; change star (u.val y + v.val y) = star (u.val y) + star (v.val y); rw [star_add]
         rw [hadd, map_add, map_add, star_add]
       map_smul' := fun c u ↦ by
         have hsm : h2ZeroStar (c • u) = star c • h2ZeroStar u := by
-          ext y; change star (c * u.1 y) = star c * star (u.1 y); rw [star_mul']
+          ext y; change star (c * u.val y) = star c * star (u.val y); rw [star_mul']
         rw [hsm, map_smul, map_smul, smul_eq_mul, star_mul', star_star, RingHom.id_apply,
           smul_eq_mul]
       cont := by
@@ -1067,7 +1099,7 @@ private lemma weak_biharmonic_bilinear_existsUnique (ξ : ℝ) (h : HMinusOneCom
           rw [dist_eq_norm, dist_eq_norm, ← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _),
             h2ZeroComplex_norm_sq_apply, h2ZeroComplex_norm_sq_apply]
           have hsub : h2ZeroStar u - h2ZeroStar v = h2ZeroStar (u - v) := by
-            ext y; change star (u.1 y) - star (v.1 y) = star (u.1 y - v.1 y); rw [star_sub]
+            ext y; change star (u.val y) - star (v.val y) = star (u.val y - v.val y); rw [star_sub]
           rw [hsub]
           refine intervalIntegral_congr_ae_Ioo ?_
           filter_upwards [deriv2_h2ZeroStar_ae (u - v)] with y hy
@@ -1084,22 +1116,22 @@ private lemma weak_biharmonic_bilinear_existsUnique (ξ : ℝ) (h : HMinusOneCom
     rw [← h1]
     refine intervalIntegral_congr_ae_Ioo ?_
     filter_upwards [deriv2_h2ZeroStar_ae v,
-      deriv_star_ae_of_isInH1 v.2.isInH2Interval.isInH1Interval] with y hy2 hy1
-    have hy1' : deriv (h2ZeroStar v).1 y = star (deriv v.1 y) := hy1
-    have hval : (h2ZeroStar v).1 y = star (v.1 y) := rfl
+      deriv_star_ae_of_isInH1 v.isInH2Zero.isInH2Interval.isInH1Interval] with y hy2 hy1
+    have hy1' : deriv (h2ZeroStar v).val y = star (deriv v.val y) := hy1
+    have hval : (h2ZeroStar v).val y = star (v.val y) := rfl
     rw [hy2, hy1', hval]
     simp only [star_add, star_mul', map_pow, Complex.star_def, Complex.conj_ofReal,
       Complex.conj_conj, star_ofNat]
-  · have h1 : ∫ y in (-1 : ℝ)..1, star (deriv (deriv ψ.1) y * deriv (deriv (h2ZeroStar v).1) y +
-        2 * (ξ : ℂ) ^ 2 * (deriv ψ.1 y * deriv (h2ZeroStar v).1 y) +
-        (ξ : ℂ) ^ 4 * (ψ.1 y * (h2ZeroStar v).1 y)) = ℓ' v := by
+  · have h1 : ∫ y in (-1 : ℝ)..1, star (deriv (deriv ψ.val) y * deriv (deriv (h2ZeroStar v).val) y +
+        2 * (ξ : ℂ) ^ 2 * (deriv ψ.val y * deriv (h2ZeroStar v).val y) +
+        (ξ : ℂ) ^ 4 * (ψ.val y * (h2ZeroStar v).val y)) = ℓ' v := by
       rw [intervalIntegral_star_eq, hψ (h2ZeroStar v)]; rfl
     rw [biharmonicMap_inner, ← h1]
     refine intervalIntegral_congr_ae_Ioo ?_
     filter_upwards [deriv2_h2ZeroStar_ae v,
-      deriv_star_ae_of_isInH1 v.2.isInH2Interval.isInH1Interval] with y hy2 hy1
-    have hy1' : deriv (h2ZeroStar v).1 y = star (deriv v.1 y) := hy1
-    have hval : (h2ZeroStar v).1 y = star (v.1 y) := rfl
+      deriv_star_ae_of_isInH1 v.isInH2Zero.isInH2Interval.isInH1Interval] with y hy2 hy1
+    have hy1' : deriv (h2ZeroStar v).val y = star (deriv v.val y) := hy1
+    have hval : (h2ZeroStar v).val y = star (v.val y) := rfl
     rw [hy2, hy1', hval]
     simp only [star_add, star_mul', map_pow, Complex.star_def, Complex.conj_ofReal,
       Complex.conj_conj, star_ofNat]
@@ -1109,12 +1141,12 @@ private lemma weak_biharmonic_bilinear_existsUnique (ξ : ℝ) (h : HMinusOneCom
 theorem biharmonic_apriori_estimate (ξ : ℝ) (h : HMinusOneComplex) {φ : H2ZeroComplex}
     (hsol : ∀ v : H2ZeroComplex,
       ∫ y in (-1 : ℝ)..1,
-          (deriv (deriv φ.1) y * deriv (deriv v.1) y +
-            2 * (ξ : ℂ) ^ 2 * (deriv φ.1 y * deriv v.1 y) +
-            (ξ : ℂ) ^ 4 * (φ.1 y * v.1 y)) =
+          (deriv (deriv φ.val) y * deriv (deriv v.val) y +
+            2 * (ξ : ℂ) ^ 2 * (deriv φ.val y * deriv v.val y) +
+            (ξ : ℂ) ^ 4 * (φ.val y * v.val y)) =
         h (h2ZeroToH1ZeroL v)) :
     ∫ y in (-1 : ℝ)..1,
-      (‖deriv (deriv φ.1) y‖ ^ 2 + 2 * ξ ^ 2 * ‖deriv φ.1 y‖ ^ 2 + ξ ^ 4 * ‖φ.1 y‖ ^ 2) ≤
+      (‖deriv (deriv φ.val) y‖ ^ 2 + 2 * ξ ^ 2 * ‖deriv φ.val y‖ ^ 2 + ξ ^ 4 * ‖φ.val y‖ ^ 2) ≤
       ‖h‖ ^ 2 := by
   have htest := hsol (h2ZeroStar φ)
   have hstar_norm : ‖h2ZeroToH1ZeroL (h2ZeroStar φ)‖ ≤ ‖φ‖ := by
@@ -1127,49 +1159,51 @@ theorem biharmonic_apriori_estimate (ξ : ℝ) (h : HMinusOneComplex) {φ : H2Ze
       filter_upwards [deriv2_h2ZeroStar_ae φ] with y hy
       rw [hy, norm_star]
     nlinarith [norm_nonneg (h2ZeroStar φ)]
-  have h1 := integrable_norm_sq_of_isInL2 φ.2.isInH2Interval.isInL2Interval_deriv2
+  have h1 := integrable_norm_sq_of_isInL2 φ.isInH2Zero.isInH2Interval.isInL2Interval_deriv2
   have h2 := integrable_norm_sq_of_isInL2
-    (TauCeti.isInL2Interval_iff.2 φ.2.isInH2Interval.isInH1Interval.memLp_deriv)
-  have h3 := integrable_norm_sq_of_isInL2 φ.2.isInH2Interval.isInH1Interval.isInL2Interval
+    (TauCeti.isInL2Interval_iff.2 φ.isInH2Zero.isInH2Interval.isInH1Interval.memLp_deriv)
+  have h3 := integrable_norm_sq_of_isInL2 φ.isInH2Zero.isInH2Interval.isInH1Interval.isInL2Interval
   have hL : ∫ y in (-1 : ℝ)..1,
-        (deriv (deriv φ.1) y * deriv (deriv (h2ZeroStar φ).1) y +
-          2 * (ξ : ℂ) ^ 2 * (deriv φ.1 y * deriv (h2ZeroStar φ).1 y) +
-          (ξ : ℂ) ^ 4 * (φ.1 y * (h2ZeroStar φ).1 y)) =
+        (deriv (deriv φ.val) y * deriv (deriv (h2ZeroStar φ).val) y +
+          2 * (ξ : ℂ) ^ 2 * (deriv φ.val y * deriv (h2ZeroStar φ).val y) +
+          (ξ : ℂ) ^ 4 * (φ.val y * (h2ZeroStar φ).val y)) =
       ((∫ y in (-1 : ℝ)..1,
-        (‖deriv (deriv φ.1) y‖ ^ 2 + 2 * ξ ^ 2 * ‖deriv φ.1 y‖ ^ 2 + ξ ^ 4 * ‖φ.1 y‖ ^ 2) : ℝ) :
+        (‖deriv (deriv φ.val) y‖ ^ 2 + 2 * ξ ^ 2 * ‖deriv φ.val y‖ ^ 2 +
+          ξ ^ 4 * ‖φ.val y‖ ^ 2) : ℝ) :
         ℂ) := by
-    have hae : (fun y ↦ deriv (deriv φ.1) y * deriv (deriv (h2ZeroStar φ).1) y +
-          2 * (ξ : ℂ) ^ 2 * (deriv φ.1 y * deriv (h2ZeroStar φ).1 y) +
-          (ξ : ℂ) ^ 4 * (φ.1 y * (h2ZeroStar φ).1 y)) =ᵐ[volume.restrict O1]
-        fun y ↦ (((‖deriv (deriv φ.1) y‖ ^ 2 + 2 * ξ ^ 2 * ‖deriv φ.1 y‖ ^ 2 +
-          ξ ^ 4 * ‖φ.1 y‖ ^ 2) : ℝ) : ℂ) := by
+    have hae : (fun y ↦ deriv (deriv φ.val) y * deriv (deriv (h2ZeroStar φ).val) y +
+          2 * (ξ : ℂ) ^ 2 * (deriv φ.val y * deriv (h2ZeroStar φ).val y) +
+          (ξ : ℂ) ^ 4 * (φ.val y * (h2ZeroStar φ).val y)) =ᵐ[volume.restrict O1]
+        fun y ↦ (((‖deriv (deriv φ.val) y‖ ^ 2 + 2 * ξ ^ 2 * ‖deriv φ.val y‖ ^ 2 +
+          ξ ^ 4 * ‖φ.val y‖ ^ 2) : ℝ) : ℂ) := by
       filter_upwards [deriv2_h2ZeroStar_ae φ,
-        deriv_star_ae_of_isInH1 φ.2.isInH2Interval.isInH1Interval] with y hy2 hy1
-      have hy1' : deriv (h2ZeroStar φ).1 y = star (deriv φ.1 y) := hy1
-      have hval : (h2ZeroStar φ).1 y = star (φ.1 y) := rfl
+        deriv_star_ae_of_isInH1 φ.isInH2Zero.isInH2Interval.isInH1Interval] with y hy2 hy1
+      have hy1' : deriv (h2ZeroStar φ).val y = star (deriv φ.val y) := hy1
+      have hval : (h2ZeroStar φ).val y = star (φ.val y) := rfl
       rw [hy2, hy1', hval, Complex.star_def, Complex.mul_conj', Complex.mul_conj',
         Complex.mul_conj']
       simp only [Complex.ofReal_add, Complex.ofReal_mul, Complex.ofReal_ofNat, Complex.ofReal_pow]
     rw [intervalIntegral_congr_ae_Ioo hae, intervalIntegral.integral_ofReal]
-  have hnorm_eq : ‖((∫ y in (-1 : ℝ)..1, (‖deriv (deriv φ.1) y‖ ^ 2 +
-      2 * ξ ^ 2 * ‖deriv φ.1 y‖ ^ 2 + ξ ^ 4 * ‖φ.1 y‖ ^ 2) : ℝ) : ℂ)‖ =
+  have hnorm_eq : ‖((∫ y in (-1 : ℝ)..1, (‖deriv (deriv φ.val) y‖ ^ 2 +
+      2 * ξ ^ 2 * ‖deriv φ.val y‖ ^ 2 + ξ ^ 4 * ‖φ.val y‖ ^ 2) : ℝ) : ℂ)‖ =
       ∫ y in (-1 : ℝ)..1,
-        (‖deriv (deriv φ.1) y‖ ^ 2 + 2 * ξ ^ 2 * ‖deriv φ.1 y‖ ^ 2 + ξ ^ 4 * ‖φ.1 y‖ ^ 2) := by
+        (‖deriv (deriv φ.val) y‖ ^ 2 + 2 * ξ ^ 2 * ‖deriv φ.val y‖ ^ 2 +
+          ξ ^ 4 * ‖φ.val y‖ ^ 2) := by
     rw [Complex.norm_real, Real.norm_of_nonneg]
     exact intervalIntegral.integral_nonneg neg_one_le_one fun _ _ ↦ by positivity
   have hbd : ∫ y in (-1 : ℝ)..1,
-      (‖deriv (deriv φ.1) y‖ ^ 2 + 2 * ξ ^ 2 * ‖deriv φ.1 y‖ ^ 2 + ξ ^ 4 * ‖φ.1 y‖ ^ 2) ≤
+      (‖deriv (deriv φ.val) y‖ ^ 2 + 2 * ξ ^ 2 * ‖deriv φ.val y‖ ^ 2 + ξ ^ 4 * ‖φ.val y‖ ^ 2) ≤
       ‖h‖ * ‖φ‖ := by
     rw [← hnorm_eq, ← hL, htest]
     exact (h.le_opNorm _).trans (mul_le_mul_of_nonneg_left hstar_norm (norm_nonneg h))
   have hφ_le : ‖φ‖ ^ 2 ≤ ∫ y in (-1 : ℝ)..1,
-      (‖deriv (deriv φ.1) y‖ ^ 2 + 2 * ξ ^ 2 * ‖deriv φ.1 y‖ ^ 2 + ξ ^ 4 * ‖φ.1 y‖ ^ 2) := by
+      (‖deriv (deriv φ.val) y‖ ^ 2 + 2 * ξ ^ 2 * ‖deriv φ.val y‖ ^ 2 + ξ ^ 4 * ‖φ.val y‖ ^ 2) := by
     rw [h2ZeroComplex_norm_sq_apply,
       intervalIntegral.integral_add (h1.add (h2.const_mul _)) (h3.const_mul _),
       intervalIntegral.integral_add h1 (h2.const_mul _)]
-    have hi2 : 0 ≤ ∫ y in (-1 : ℝ)..1, 2 * ξ ^ 2 * ‖deriv φ.1 y‖ ^ 2 :=
+    have hi2 : 0 ≤ ∫ y in (-1 : ℝ)..1, 2 * ξ ^ 2 * ‖deriv φ.val y‖ ^ 2 :=
       intervalIntegral.integral_nonneg neg_one_le_one fun _ _ ↦ by positivity
-    have hi3 : 0 ≤ ∫ y in (-1 : ℝ)..1, ξ ^ 4 * ‖φ.1 y‖ ^ 2 :=
+    have hi3 : 0 ≤ ∫ y in (-1 : ℝ)..1, ξ ^ 4 * ‖φ.val y‖ ^ 2 :=
       intervalIntegral.integral_nonneg neg_one_le_one fun _ _ ↦ by positivity
     linarith
   nlinarith [norm_nonneg h, norm_nonneg φ, sq_nonneg (‖h‖ - ‖φ‖)]
@@ -1180,54 +1214,57 @@ theorem biharmonic_apriori_estimate_l2 {ξ : ℝ} (hξ : ξ ≠ 0) {f : ℝ → 
     (hf : TauCeti.IsInL2Interval (-1) 1 f) {φ : H2ZeroComplex}
     (hsol : ∀ v : H2ZeroComplex,
       ∫ y in (-1 : ℝ)..1,
-          (deriv (deriv φ.1) y * deriv (deriv v.1) y +
-            2 * (ξ : ℂ) ^ 2 * (deriv φ.1 y * deriv v.1 y) +
-            (ξ : ℂ) ^ 4 * (φ.1 y * v.1 y)) =
+          (deriv (deriv φ.val) y * deriv (deriv v.val) y +
+            2 * (ξ : ℂ) ^ 2 * (deriv φ.val y * deriv v.val y) +
+            (ξ : ℂ) ^ 4 * (φ.val y * v.val y)) =
         l2ToHMinusOne f hf (h2ZeroToH1ZeroL v)) :
     ∫ y in (-1 : ℝ)..1,
-      (‖deriv (deriv φ.1) y‖ ^ 2 + 2 * ξ ^ 2 * ‖deriv φ.1 y‖ ^ 2 + ξ ^ 4 * ‖φ.1 y‖ ^ 2) ≤
+      (‖deriv (deriv φ.val) y‖ ^ 2 + 2 * ξ ^ 2 * ‖deriv φ.val y‖ ^ 2 + ξ ^ 4 * ‖φ.val y‖ ^ 2) ≤
       ξ⁻¹ ^ 2 * ∫ y in (-1 : ℝ)..1, ‖f y‖ ^ 2 := by
   have htest := hsol (h2ZeroStar φ)
-  have h1 := integrable_norm_sq_of_isInL2 φ.2.isInH2Interval.isInL2Interval_deriv2
+  have h1 := integrable_norm_sq_of_isInL2 φ.isInH2Zero.isInH2Interval.isInL2Interval_deriv2
   have h2 := integrable_norm_sq_of_isInL2
-    (TauCeti.isInL2Interval_iff.2 φ.2.isInH2Interval.isInH1Interval.memLp_deriv)
-  have h3 := integrable_norm_sq_of_isInL2 φ.2.isInH2Interval.isInH1Interval.isInL2Interval
+    (TauCeti.isInL2Interval_iff.2 φ.isInH2Zero.isInH2Interval.isInH1Interval.memLp_deriv)
+  have h3 := integrable_norm_sq_of_isInL2 φ.isInH2Zero.isInH2Interval.isInH1Interval.isInL2Interval
   have hL : ∫ y in (-1 : ℝ)..1,
-        (deriv (deriv φ.1) y * deriv (deriv (h2ZeroStar φ).1) y +
-          2 * (ξ : ℂ) ^ 2 * (deriv φ.1 y * deriv (h2ZeroStar φ).1 y) +
-          (ξ : ℂ) ^ 4 * (φ.1 y * (h2ZeroStar φ).1 y)) =
+        (deriv (deriv φ.val) y * deriv (deriv (h2ZeroStar φ).val) y +
+          2 * (ξ : ℂ) ^ 2 * (deriv φ.val y * deriv (h2ZeroStar φ).val y) +
+          (ξ : ℂ) ^ 4 * (φ.val y * (h2ZeroStar φ).val y)) =
       ((∫ y in (-1 : ℝ)..1,
-        (‖deriv (deriv φ.1) y‖ ^ 2 + 2 * ξ ^ 2 * ‖deriv φ.1 y‖ ^ 2 + ξ ^ 4 * ‖φ.1 y‖ ^ 2) : ℝ) :
+        (‖deriv (deriv φ.val) y‖ ^ 2 + 2 * ξ ^ 2 * ‖deriv φ.val y‖ ^ 2 +
+          ξ ^ 4 * ‖φ.val y‖ ^ 2) : ℝ) :
         ℂ) := by
-    have hae : (fun y ↦ deriv (deriv φ.1) y * deriv (deriv (h2ZeroStar φ).1) y +
-          2 * (ξ : ℂ) ^ 2 * (deriv φ.1 y * deriv (h2ZeroStar φ).1 y) +
-          (ξ : ℂ) ^ 4 * (φ.1 y * (h2ZeroStar φ).1 y)) =ᵐ[volume.restrict O1]
-        fun y ↦ (((‖deriv (deriv φ.1) y‖ ^ 2 + 2 * ξ ^ 2 * ‖deriv φ.1 y‖ ^ 2 +
-          ξ ^ 4 * ‖φ.1 y‖ ^ 2) : ℝ) : ℂ) := by
+    have hae : (fun y ↦ deriv (deriv φ.val) y * deriv (deriv (h2ZeroStar φ).val) y +
+          2 * (ξ : ℂ) ^ 2 * (deriv φ.val y * deriv (h2ZeroStar φ).val y) +
+          (ξ : ℂ) ^ 4 * (φ.val y * (h2ZeroStar φ).val y)) =ᵐ[volume.restrict O1]
+        fun y ↦ (((‖deriv (deriv φ.val) y‖ ^ 2 + 2 * ξ ^ 2 * ‖deriv φ.val y‖ ^ 2 +
+          ξ ^ 4 * ‖φ.val y‖ ^ 2) : ℝ) : ℂ) := by
       filter_upwards [deriv2_h2ZeroStar_ae φ,
-        deriv_star_ae_of_isInH1 φ.2.isInH2Interval.isInH1Interval] with y hy2 hy1
-      have hy1' : deriv (h2ZeroStar φ).1 y = star (deriv φ.1 y) := hy1
-      have hval : (h2ZeroStar φ).1 y = star (φ.1 y) := rfl
+        deriv_star_ae_of_isInH1 φ.isInH2Zero.isInH2Interval.isInH1Interval] with y hy2 hy1
+      have hy1' : deriv (h2ZeroStar φ).val y = star (deriv φ.val y) := hy1
+      have hval : (h2ZeroStar φ).val y = star (φ.val y) := rfl
       rw [hy2, hy1', hval, Complex.star_def, Complex.mul_conj', Complex.mul_conj',
         Complex.mul_conj']
       simp only [Complex.ofReal_add, Complex.ofReal_mul, Complex.ofReal_ofNat, Complex.ofReal_pow]
     rw [intervalIntegral_congr_ae_Ioo hae, intervalIntegral.integral_ofReal]
-  have hnorm_eq : ‖((∫ y in (-1 : ℝ)..1, (‖deriv (deriv φ.1) y‖ ^ 2 +
-      2 * ξ ^ 2 * ‖deriv φ.1 y‖ ^ 2 + ξ ^ 4 * ‖φ.1 y‖ ^ 2) : ℝ) : ℂ)‖ =
+  have hnorm_eq : ‖((∫ y in (-1 : ℝ)..1, (‖deriv (deriv φ.val) y‖ ^ 2 +
+      2 * ξ ^ 2 * ‖deriv φ.val y‖ ^ 2 + ξ ^ 4 * ‖φ.val y‖ ^ 2) : ℝ) : ℂ)‖ =
       ∫ y in (-1 : ℝ)..1,
-        (‖deriv (deriv φ.1) y‖ ^ 2 + 2 * ξ ^ 2 * ‖deriv φ.1 y‖ ^ 2 + ξ ^ 4 * ‖φ.1 y‖ ^ 2) := by
+        (‖deriv (deriv φ.val) y‖ ^ 2 + 2 * ξ ^ 2 * ‖deriv φ.val y‖ ^ 2 +
+          ξ ^ 4 * ‖φ.val y‖ ^ 2) := by
     rw [Complex.norm_real, Real.norm_of_nonneg]
     exact intervalIntegral.integral_nonneg neg_one_le_one fun _ _ ↦ by positivity
-  have hcs := norm_integral_mul_le_l2 hf φ.2.isInH2Interval.isInH1Interval.isInL2Interval.star
+  have hcs :=
+    norm_integral_mul_le_l2 hf φ.isInH2Zero.isInH2Interval.isInH1Interval.isInL2Interval.star
   have hrhs_eq : ‖l2ToHMinusOne f hf (h2ZeroToH1ZeroL (h2ZeroStar φ))‖ =
-      ‖∫ y in (-1 : ℝ)..1, f y * star (φ.1 y)‖ := rfl
-  have hstar_norm : ∫ y in (-1 : ℝ)..1, ‖star (φ.1 y)‖ ^ 2 = ∫ y in (-1 : ℝ)..1, ‖φ.1 y‖ ^ 2 :=
+      ‖∫ y in (-1 : ℝ)..1, f y * star (φ.val y)‖ := rfl
+  have hstar_norm : ∫ y in (-1 : ℝ)..1, ‖star (φ.val y)‖ ^ 2 = ∫ y in (-1 : ℝ)..1, ‖φ.val y‖ ^ 2 :=
     intervalIntegral_congr_Ioo fun y _ ↦ by rw [norm_star]
   rw [hstar_norm] at hcs
   set E := ∫ y in (-1 : ℝ)..1,
-    (‖deriv (deriv φ.1) y‖ ^ 2 + 2 * ξ ^ 2 * ‖deriv φ.1 y‖ ^ 2 + ξ ^ 4 * ‖φ.1 y‖ ^ 2)
+    (‖deriv (deriv φ.val) y‖ ^ 2 + 2 * ξ ^ 2 * ‖deriv φ.val y‖ ^ 2 + ξ ^ 4 * ‖φ.val y‖ ^ 2)
   set F := ∫ y in (-1 : ℝ)..1, ‖f y‖ ^ 2
-  set U := ∫ y in (-1 : ℝ)..1, ‖φ.1 y‖ ^ 2
+  set U := ∫ y in (-1 : ℝ)..1, ‖φ.val y‖ ^ 2
   have hE_le : E ≤ Real.sqrt F * Real.sqrt U := by
     rw [← hnorm_eq, ← hL, htest, hrhs_eq]; exact hcs
   have hF_nonneg : 0 ≤ F := intervalIntegral.integral_nonneg neg_one_le_one fun _ _ ↦ sq_nonneg _
@@ -1238,13 +1275,13 @@ theorem biharmonic_apriori_estimate_l2 {ξ : ℝ} (hξ : ξ ≠ 0) {f : ℝ → 
     rw [mul_pow, Real.sq_sqrt hF_nonneg, Real.sq_sqrt hU_nonneg] at h1'
     exact h1'
   have hU_le_E : U ≤ E := by
-    have hpoinc := integral_norm_sq_le_integral_deriv2_sq_of_h2Zero φ.2
-    have hi2 : 0 ≤ ∫ y in (-1 : ℝ)..1, 2 * ξ ^ 2 * ‖deriv φ.1 y‖ ^ 2 :=
+    have hpoinc := integral_norm_sq_le_integral_deriv2_sq_of_h2Zero φ.isInH2Zero
+    have hi2 : 0 ≤ ∫ y in (-1 : ℝ)..1, 2 * ξ ^ 2 * ‖deriv φ.val y‖ ^ 2 :=
       intervalIntegral.integral_nonneg neg_one_le_one fun _ _ ↦ by positivity
-    have hi3 : 0 ≤ ∫ y in (-1 : ℝ)..1, ξ ^ 4 * ‖φ.1 y‖ ^ 2 :=
+    have hi3 : 0 ≤ ∫ y in (-1 : ℝ)..1, ξ ^ 4 * ‖φ.val y‖ ^ 2 :=
       intervalIntegral.integral_nonneg neg_one_le_one fun _ _ ↦ by positivity
-    rw [show E = ∫ y in (-1 : ℝ)..1, (‖deriv (deriv φ.1) y‖ ^ 2 +
-        2 * ξ ^ 2 * ‖deriv φ.1 y‖ ^ 2 + ξ ^ 4 * ‖φ.1 y‖ ^ 2) from rfl,
+    rw [show E = ∫ y in (-1 : ℝ)..1, (‖deriv (deriv φ.val) y‖ ^ 2 +
+        2 * ξ ^ 2 * ‖deriv φ.val y‖ ^ 2 + ξ ^ 4 * ‖φ.val y‖ ^ 2) from rfl,
       intervalIntegral.integral_add (h1.add (h2.const_mul _)) (h3.const_mul _),
       intervalIntegral.integral_add h1 (h2.const_mul _)]
     linarith
@@ -1260,10 +1297,10 @@ theorem biharmonic_apriori_estimate_l2 {ξ : ℝ} (hξ : ξ ≠ 0) {f : ℝ → 
       nlinarith
     · have hξ4U_le_E : ξ ^ 4 * U ≤ E := by
         have hi12 : 0 ≤ ∫ y in (-1 : ℝ)..1,
-            (‖deriv (deriv φ.1) y‖ ^ 2 + 2 * ξ ^ 2 * ‖deriv φ.1 y‖ ^ 2) :=
+            (‖deriv (deriv φ.val) y‖ ^ 2 + 2 * ξ ^ 2 * ‖deriv φ.val y‖ ^ 2) :=
           intervalIntegral.integral_nonneg neg_one_le_one fun _ _ ↦ by positivity
-        rw [show E = ∫ y in (-1 : ℝ)..1, (‖deriv (deriv φ.1) y‖ ^ 2 +
-            2 * ξ ^ 2 * ‖deriv φ.1 y‖ ^ 2 + ξ ^ 4 * ‖φ.1 y‖ ^ 2) from rfl,
+        rw [show E = ∫ y in (-1 : ℝ)..1, (‖deriv (deriv φ.val) y‖ ^ 2 +
+            2 * ξ ^ 2 * ‖deriv φ.val y‖ ^ 2 + ξ ^ 4 * ‖φ.val y‖ ^ 2) from rfl,
           intervalIntegral.integral_add (h1.add (h2.const_mul _)) (h3.const_mul _),
           intervalIntegral.integral_const_mul]
         linarith
@@ -1288,15 +1325,15 @@ theorem biharmonic_apriori_estimate_l2 {ξ : ℝ} (hξ : ξ ≠ 0) {f : ℝ → 
 theorem clamped_biharmonic_unique (ξ : ℝ) (h : HMinusOneComplex) {φ₁ φ₂ : H2ZeroComplex}
     (hsol₁ : ∀ v : H2ZeroComplex,
       ∫ y in (-1 : ℝ)..1,
-          (deriv (deriv φ₁.1) y * deriv (deriv v.1) y +
-            2 * (ξ : ℂ) ^ 2 * (deriv φ₁.1 y * deriv v.1 y) +
-            (ξ : ℂ) ^ 4 * (φ₁.1 y * v.1 y)) =
+          (deriv (deriv φ₁.val) y * deriv (deriv v.val) y +
+            2 * (ξ : ℂ) ^ 2 * (deriv φ₁.val y * deriv v.val y) +
+            (ξ : ℂ) ^ 4 * (φ₁.val y * v.val y)) =
         h (h2ZeroToH1ZeroL v))
     (hsol₂ : ∀ v : H2ZeroComplex,
       ∫ y in (-1 : ℝ)..1,
-          (deriv (deriv φ₂.1) y * deriv (deriv v.1) y +
-            2 * (ξ : ℂ) ^ 2 * (deriv φ₂.1 y * deriv v.1 y) +
-            (ξ : ℂ) ^ 4 * (φ₂.1 y * v.1 y)) =
+          (deriv (deriv φ₂.val) y * deriv (deriv v.val) y +
+            2 * (ξ : ℂ) ^ 2 * (deriv φ₂.val y * deriv v.val y) +
+            (ξ : ℂ) ^ 4 * (φ₂.val y * v.val y)) =
         h (h2ZeroToH1ZeroL v)) :
     φ₁ = φ₂ :=
   (weak_biharmonic_bilinear_existsUnique ξ h).unique hsol₁ hsol₂
@@ -1305,12 +1342,12 @@ theorem clamped_biharmonic_unique (ξ : ℝ) (h : HMinusOneComplex) {φ₁ φ₂
 `φ'''' - 2ξ² φ'' + ξ⁴ φ = h` on `(-1, 1)`, `φ(±1) = φ'(±1) = 0`, for any `ξ : ℝ` and
 `h : HMinusOneComplex`. -/
 theorem existsUnique_clamped_biharmonic (ξ : ℝ) (h : HMinusOneComplex) :
-    ∃! φ : H2ZeroComplex, IsInH3ZeroInterval φ.1 ∧
+    ∃! φ : H2ZeroComplex, IsInH3ZeroInterval φ.val ∧
       ∀ v : H2ZeroComplex,
         ∫ y in (-1 : ℝ)..1,
-            (deriv (deriv φ.1) y * deriv (deriv v.1) y +
-              2 * (ξ : ℂ) ^ 2 * (deriv φ.1 y * deriv v.1 y) +
-              (ξ : ℂ) ^ 4 * (φ.1 y * v.1 y)) =
+            (deriv (deriv φ.val) y * deriv (deriv v.val) y +
+              2 * (ξ : ℂ) ^ 2 * (deriv φ.val y * deriv v.val y) +
+              (ξ : ℂ) ^ 4 * (φ.val y * v.val y)) =
           h (h2ZeroToH1ZeroL v) := by
   obtain ⟨φ, hφ, hφ_uniq⟩ := weak_biharmonic_bilinear_existsUnique ξ h
   let h' : H1ZeroComplex →L[ℂ] ℂ :=
@@ -1325,14 +1362,14 @@ theorem existsUnique_clamped_biharmonic (ξ : ℝ) (h : HMinusOneComplex) :
           rw [dist_eq_norm, dist_eq_norm, ← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _),
             h1ZeroComplex_norm_sq_apply, h1ZeroComplex_norm_sq_apply]
           have hsub : h1ZeroStar u - h1ZeroStar v = h1ZeroStar (u - v) := by
-            ext y; change star (u.1 y) - star (v.1 y) = star (u.1 y - v.1 y); rw [star_sub]
+            ext y; change star (u.val y) - star (v.val y) = star (u.val y - v.val y); rw [star_sub]
           rw [hsub]
           refine intervalIntegral_congr_ae_Ioo ?_
           filter_upwards [deriv_h1ZeroStar_ae (u - v)] with y hy
           rw [hy, norm_star]
         exact continuous_star.comp (h.continuous.comp hc) }
   let z : H1ZeroComplex := (InnerProductSpace.toDual ℂ H1ZeroComplex).symm h'
-  have hz_rep : ∀ v : H1ZeroComplex, h v = ∫ y in (-1 : ℝ)..1, deriv z.1 y * deriv v.1 y := by
+  have hz_rep : ∀ v : H1ZeroComplex, h v = ∫ y in (-1 : ℝ)..1, deriv z.val y * deriv v.val y := by
     intro v
     have h1 := congrArg star (InnerProductSpace.toDual_symm_apply (𝕜 := ℂ)
       (x := h1ZeroStar v) (y := h'))
@@ -1345,61 +1382,64 @@ theorem existsUnique_clamped_biharmonic (ξ : ℝ) (h : HMinusOneComplex) :
     refine intervalIntegral_congr_ae_Ioo ?_
     filter_upwards [deriv_h1ZeroStar_ae v] with y hy
     rw [hy, star_mul', star_star, star_star]
-  let g₁ : ℝ → ℂ := fun y ↦ 2 * (ξ : ℂ) ^ 2 * deriv φ.1 y - deriv z.1 y
-  let g₀ : ℝ → ℂ := fun y ↦ -((ξ : ℂ) ^ 4 * φ.1 y)
+  let g₁ : ℝ → ℂ := fun y ↦ 2 * (ξ : ℂ) ^ 2 * deriv φ.val y - deriv z.val y
+  let g₀ : ℝ → ℂ := fun y ↦ -((ξ : ℂ) ^ 4 * φ.val y)
   have hg₁_l2 : TauCeti.IsInL2Interval (-1) 1 g₁ :=
-    ((TauCeti.isInL2Interval_iff.2 φ.2.isInH2Interval.isInH1Interval.memLp_deriv).const_smul
-      _).sub (TauCeti.isInL2Interval_iff.2 z.2.isInH1Interval.memLp_deriv)
+    ((TauCeti.isInL2Interval_iff.2
+      φ.isInH2Zero.isInH2Interval.isInH1Interval.memLp_deriv).const_smul
+      _).sub (TauCeti.isInL2Interval_iff.2 z.isInH1Zero.isInH1Interval.memLp_deriv)
   have hg₀_l2 : TauCeti.IsInL2Interval (-1) 1 g₀ :=
-    (φ.2.isInH2Interval.isInH1Interval.isInL2Interval.const_smul _).neg
-  let W : ℝ → ℂ := fun y ↦ deriv (deriv φ.1) y - prim g₁ y - prim (prim g₀) y
+    (φ.isInH2Zero.isInH2Interval.isInH1Interval.isInL2Interval.const_smul _).neg
+  let W : ℝ → ℂ := fun y ↦ deriv (deriv φ.val) y - prim g₁ y - prim (prim g₀) y
   have hW_l2 : TauCeti.IsInL2Interval (-1) 1 W :=
-    (φ.2.isInH2Interval.isInL2Interval_deriv2.sub (prim_isInH1 hg₁_l2).1.isInL2Interval).sub
+    (φ.isInH2Zero.isInH2Interval.isInL2Interval_deriv2.sub
+      (prim_isInH1 hg₁_l2).1.isInL2Interval).sub
       (prim_isInH1 (prim_isInH1 hg₀_l2).1.isInL2Interval).1.isInL2Interval
-  have horth : ∀ v : H2ZeroComplex, ∫ y in (-1 : ℝ)..1, W y * deriv (deriv v.1) y = 0 := by
+  have horth : ∀ v : H2ZeroComplex, ∫ y in (-1 : ℝ)..1, W y * deriv (deriv v.val) y = 0 := by
     intro v
     have htest := hφ v
-    have hv_rep : h (h2ZeroToH1ZeroL v) = ∫ y in (-1 : ℝ)..1, deriv z.1 y * deriv v.1 y :=
+    have hv_rep : h (h2ZeroToH1ZeroL v) = ∫ y in (-1 : ℝ)..1, deriv z.val y * deriv v.val y :=
       hz_rep (h2ZeroToH1ZeroL v)
     have hibp1 := ibp_h2Zero_deriv1 hg₁_l2 v
     have hibp0 := ibp_h2Zero_deriv0 hg₀_l2 v
-    have hi_dd := intervalIntegrable_mul_of_isInL2 φ.2.isInH2Interval.isInL2Interval_deriv2
-      v.2.isInH2Interval.isInL2Interval_deriv2
+    have hi_dd := intervalIntegrable_mul_of_isInL2 φ.isInH2Zero.isInH2Interval.isInL2Interval_deriv2
+      v.isInH2Zero.isInH2Interval.isInL2Interval_deriv2
     have hi_p1 := intervalIntegrable_mul_of_isInL2 (prim_isInH1 hg₁_l2).1.isInL2Interval
-      v.2.isInH2Interval.isInL2Interval_deriv2
+      v.isInH2Zero.isInH2Interval.isInL2Interval_deriv2
     have hi_p0 := intervalIntegrable_mul_of_isInL2
       (prim_isInH1 (prim_isInH1 hg₀_l2).1.isInL2Interval).1.isInL2Interval
-      v.2.isInH2Interval.isInL2Interval_deriv2
-    have hsplit : (fun y ↦ W y * deriv (deriv v.1) y) = fun y ↦
-        deriv (deriv φ.1) y * deriv (deriv v.1) y - prim g₁ y * deriv (deriv v.1) y -
-          prim (prim g₀) y * deriv (deriv v.1) y := funext fun _ ↦ by simp only [W]; ring
+      v.isInH2Zero.isInH2Interval.isInL2Interval_deriv2
+    have hsplit : (fun y ↦ W y * deriv (deriv v.val) y) = fun y ↦
+        deriv (deriv φ.val) y * deriv (deriv v.val) y - prim g₁ y * deriv (deriv v.val) y -
+          prim (prim g₀) y * deriv (deriv v.val) y := funext fun _ ↦ by simp only [W]; ring
     rw [hsplit, intervalIntegral.integral_sub (hi_dd.sub hi_p1) hi_p0,
       intervalIntegral.integral_sub hi_dd hi_p1, hibp1, hibp0]
     have i1 := intervalIntegrable_mul_of_isInL2
-      (TauCeti.isInL2Interval_iff.2 φ.2.isInH2Interval.isInH1Interval.memLp_deriv)
-      (TauCeti.isInL2Interval_iff.2 v.2.isInH2Interval.isInH1Interval.memLp_deriv)
+      (TauCeti.isInL2Interval_iff.2 φ.isInH2Zero.isInH2Interval.isInH1Interval.memLp_deriv)
+      (TauCeti.isInL2Interval_iff.2 v.isInH2Zero.isInH2Interval.isInH1Interval.memLp_deriv)
     have i2 := intervalIntegrable_mul_of_isInL2
-      (TauCeti.isInL2Interval_iff.2 z.2.isInH1Interval.memLp_deriv)
-      (TauCeti.isInL2Interval_iff.2 v.2.isInH2Interval.isInH1Interval.memLp_deriv)
-    have i3 := (intervalIntegrable_mul_of_isInL2 φ.2.isInH2Interval.isInH1Interval.isInL2Interval
-      v.2.isInH2Interval.isInH1Interval.isInL2Interval).const_mul ((ξ : ℂ) ^ 4)
-    have hg₁_mul : ∫ y in (-1 : ℝ)..1, g₁ y * deriv v.1 y =
-        2 * (ξ : ℂ) ^ 2 * (∫ y in (-1 : ℝ)..1, deriv φ.1 y * deriv v.1 y) -
-          ∫ y in (-1 : ℝ)..1, deriv z.1 y * deriv v.1 y := by
-      have hgm : (fun y ↦ g₁ y * deriv v.1 y) = fun y ↦
-          2 * (ξ : ℂ) ^ 2 * (deriv φ.1 y * deriv v.1 y) - deriv z.1 y * deriv v.1 y :=
+      (TauCeti.isInL2Interval_iff.2 z.isInH1Zero.isInH1Interval.memLp_deriv)
+      (TauCeti.isInL2Interval_iff.2 v.isInH2Zero.isInH2Interval.isInH1Interval.memLp_deriv)
+    have i3 := (intervalIntegrable_mul_of_isInL2
+      φ.isInH2Zero.isInH2Interval.isInH1Interval.isInL2Interval
+      v.isInH2Zero.isInH2Interval.isInH1Interval.isInL2Interval).const_mul ((ξ : ℂ) ^ 4)
+    have hg₁_mul : ∫ y in (-1 : ℝ)..1, g₁ y * deriv v.val y =
+        2 * (ξ : ℂ) ^ 2 * (∫ y in (-1 : ℝ)..1, deriv φ.val y * deriv v.val y) -
+          ∫ y in (-1 : ℝ)..1, deriv z.val y * deriv v.val y := by
+      have hgm : (fun y ↦ g₁ y * deriv v.val y) = fun y ↦
+          2 * (ξ : ℂ) ^ 2 * (deriv φ.val y * deriv v.val y) - deriv z.val y * deriv v.val y :=
         funext fun _ ↦ by simp only [g₁]; ring
       rw [hgm, intervalIntegral.integral_sub (i1.const_mul _) i2,
         intervalIntegral.integral_const_mul]
-    have hg₀_mul : ∫ y in (-1 : ℝ)..1, g₀ y * v.1 y =
-        -((ξ : ℂ) ^ 4 * ∫ y in (-1 : ℝ)..1, φ.1 y * v.1 y) := by
-      have hgm : (fun y ↦ g₀ y * v.1 y) = fun y ↦ -((ξ : ℂ) ^ 4) * (φ.1 y * v.1 y) :=
+    have hg₀_mul : ∫ y in (-1 : ℝ)..1, g₀ y * v.val y =
+        -((ξ : ℂ) ^ 4 * ∫ y in (-1 : ℝ)..1, φ.val y * v.val y) := by
+      have hgm : (fun y ↦ g₀ y * v.val y) = fun y ↦ -((ξ : ℂ) ^ 4) * (φ.val y * v.val y) :=
         funext fun _ ↦ by simp only [g₀]; ring
       rw [hgm, intervalIntegral.integral_const_mul]; ring
-    have htest_split : (∫ y in (-1 : ℝ)..1, deriv (deriv φ.1) y * deriv (deriv v.1) y) +
-        (2 * (ξ : ℂ) ^ 2 * (∫ y in (-1 : ℝ)..1, deriv φ.1 y * deriv v.1 y) +
-          (ξ : ℂ) ^ 4 * ∫ y in (-1 : ℝ)..1, φ.1 y * v.1 y) =
-        ∫ y in (-1 : ℝ)..1, deriv z.1 y * deriv v.1 y := by
+    have htest_split : (∫ y in (-1 : ℝ)..1, deriv (deriv φ.val) y * deriv (deriv v.val) y) +
+        (2 * (ξ : ℂ) ^ 2 * (∫ y in (-1 : ℝ)..1, deriv φ.val y * deriv v.val y) +
+          (ξ : ℂ) ^ 4 * ∫ y in (-1 : ℝ)..1, φ.val y * v.val y) =
+        ∫ y in (-1 : ℝ)..1, deriv z.val y * deriv v.val y := by
       rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_const_mul,
         ← intervalIntegral.integral_add (i1.const_mul _) i3,
         ← intervalIntegral.integral_add hi_dd ((i1.const_mul _).add i3), ← hv_rep, ← htest]
@@ -1412,12 +1452,13 @@ theorem existsUnique_clamped_biharmonic (ξ : ℝ) (h : HMinusOneComplex) :
     ((prim_isInH1 hg₁_l2).1.add (prim_isInH1 (prim_isInH1 hg₀_l2).1.isInL2Interval).1).add
       ((TauCeti.isInH1Interval_const (-1) 1 c₀).add
         ((TauCeti.isInH1Interval_of_contDiff Complex.ofRealCLM.contDiff).const_smul c₁))
-  have hw_ae : w =ᵐ[volume.restrict O1] deriv (deriv φ.1) := by
+  have hw_ae : w =ᵐ[volume.restrict O1] deriv (deriv φ.val) := by
     filter_upwards [hc] with y hy
-    change prim g₁ y + prim (prim g₀) y + (c₀ + c₁ * (y : ℂ)) = deriv (deriv φ.1) y
-    have hy' : deriv (deriv φ.1) y - prim g₁ y - prim (prim g₀) y = c₀ + c₁ * (y : ℂ) := hy
+    change prim g₁ y + prim (prim g₀) y + (c₀ + c₁ * (y : ℂ)) = deriv (deriv φ.val) y
+    have hy' : deriv (deriv φ.val) y - prim g₁ y - prim (prim g₀) y = c₀ + c₁ * (y : ℂ) := hy
     linear_combination -hy'
-  exact ⟨φ, ⟨⟨isInH3Interval_of_deriv2_ae_eq φ.2.isInH2Interval hw_h1 hw_ae, φ.2⟩, hφ⟩,
+  exact ⟨φ, ⟨⟨isInH3Interval_of_deriv2_ae_eq φ.isInH2Zero.isInH2Interval hw_h1 hw_ae,
+      φ.isInH2Zero⟩, hφ⟩,
     fun ψ hψ ↦ hφ_uniq ψ hψ.2⟩
 
 end Biharmonic

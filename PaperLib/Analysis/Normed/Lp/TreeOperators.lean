@@ -47,6 +47,11 @@ Toeplitz operator `T_φ f = Δ(φ · ∇f)` (`IsTree.toeplitzFun`), together wit
   `SimpleGraph.IsTree.toeplitzFun_piSingle_of_isAncestor_ne`,
   `SimpleGraph.IsTree.toeplitzFun_piSingle_of_not_isAncestor`,
   `SimpleGraph.toeplitzFun_hasse_int_piSingle_zero`
+
+## References
+
+* Mingmei Huang, Xiaoyan Zhang, Xianfeng Zhao, *Toeplitz operators on $\mathcal L^p$-spaces of a
+  tree*, arXiv:2301.08370 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -103,15 +108,15 @@ section TreeDeltaDeriv
 variable {V : Type*} {G : SimpleGraph V} (hG : G.IsTree) (o : V)
 
 /-- The sector-sum operator `Δf(u) = ∑'_{v ∈ sector(u)} f(v)` on a rooted tree `(G, o)`. -/
-noncomputable def IsTree.treeDelta (f : V → ℂ) (u : V) : ℂ := ∑' v : hG.sector o u, f v.1
+noncomputable def IsTree.treeDelta (f : V → ℂ) (u : V) : ℂ := ∑' v : hG.sector o u, f v.val
 
 /-- Definitional unfolding of `IsTree.treeDelta` as a function on vertices. -/
 theorem IsTree.treeDelta_def (f : V → ℂ) :
-    hG.treeDelta o f = fun u ↦ ∑' v : hG.sector o u, f v.1 := rfl
+    hG.treeDelta o f = fun u ↦ ∑' v : hG.sector o u, f v.val := rfl
 
 /-- Pointwise evaluation of `IsTree.treeDelta` as the `tsum` over `hG.sector o u`. -/
 @[simp, grind =] theorem IsTree.treeDelta_apply (f : V → ℂ) (u : V) :
-    hG.treeDelta o f u = ∑' v : hG.sector o u, f v.1 := rfl
+    hG.treeDelta o f u = ∑' v : hG.sector o u, f v.val := rfl
 
 /-- The sector-sum operator vanishes on the zero function. -/
 theorem IsTree.treeDelta_zero : hG.treeDelta o 0 = 0 := by funext u; simp
@@ -280,7 +285,7 @@ theorem IsTree.toeplitzFun_def (φ f : V → ℂ) :
 
 /-- Pointwise evaluation of `IsTree.toeplitzFun` as the sector `tsum` of `φ · ∇f`. -/
 @[simp, grind =] theorem IsTree.toeplitzFun_apply (φ f : V → ℂ) (u : V) :
-    hG.toeplitzFun o φ f u = ∑' v : hG.sector o u, φ v.1 * hG.treeNabla o f v.1 := rfl
+    hG.toeplitzFun o φ f u = ∑' v : hG.sector o u, φ v.val * hG.treeNabla o f v.val := rfl
 
 /-- The tree Toeplitz operator with zero symbol vanishes identically. -/
 theorem IsTree.toeplitzFun_zero_symbol (f : V → ℂ) : hG.toeplitzFun o 0 f = 0 := by funext u; simp
@@ -394,8 +399,8 @@ theorem IsTree.norm_parentShift_le_norm_infty (o : V) (φ : lp (fun _ : V ↦ �
 
 private noncomputable def IsTree.ancestorSubtypeEquivFinset [DecidableEq V] (o u : V) :
     {v : V // hG.IsAncestor o v u} ≃ hG.ancestorFinset o u :=
-  ⟨fun v ↦ ⟨v.1, hG.mem_ancestorFinset_iff.mpr v.2⟩,
-    fun v ↦ ⟨v.1, hG.mem_ancestorFinset_iff.mp v.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  ⟨fun v ↦ ⟨v.val, hG.mem_ancestorFinset_iff.mpr v.property⟩,
+    fun v ↦ ⟨v.val, hG.mem_ancestorFinset_iff.mp v.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 private theorem IsTree.tsum_const_ancestor (o u : V) (c : ℝ) :
     (∑' _ : {v : V // hG.IsAncestor o v u}, c) = ((G.vertexLength o u + 1 : ℕ) : ℝ) * c := by
@@ -409,9 +414,9 @@ private theorem IsTree.finite_ancestorSubtype (o u : V) : Finite {v : V // hG.Is
 /-- Double-counting summability criterion: a nonnegative `a : V → ℝ` is summable over
 `Σ v, sector o v` iff `(vertexLength o u + 1) * a u` is summable over `V`. -/
 theorem IsTree.summable_sigma_sector_iff (o : V) {a : V → ℝ} (ha : ∀ v, 0 ≤ a v) :
-    Summable (fun x : Σ v : V, hG.sector o v ↦ a x.2.1) ↔
+    Summable (fun x : Σ v : V, hG.sector o v ↦ a x.2.val) ↔
       Summable (fun u : V ↦ ((G.vertexLength o u + 1 : ℕ) : ℝ) * a u) := by
-  have heq : Summable (fun x : Σ v : V, hG.sector o v ↦ a x.2.1) ↔
+  have heq : Summable (fun x : Σ v : V, hG.sector o v ↦ a x.2.val) ↔
       Summable (fun q : Σ u : V, {v : V // hG.IsAncestor o v u} ↦ a q.1) := by
     simpa [Function.comp_def] using (hG.sigmaSectorEquivSigmaAncestor o).summable_iff
       (f := fun q : Σ u : V, {v : V // hG.IsAncestor o v u} ↦ a q.1)
@@ -424,14 +429,14 @@ theorem IsTree.summable_sigma_sector_iff (o : V) {a : V → ℝ} (ha : ∀ v, 0 
 `∑'_v ∑'_{u ∈ sector o v} a u = ∑'_u (vertexLength o u + 1) * a u`. -/
 theorem IsTree.tsum_tsum_sector_eq_tsum_weighted (o : V) {a : V → ℝ} (ha : ∀ v, 0 ≤ a v)
     (hsum : Summable (fun u : V ↦ ((G.vertexLength o u + 1 : ℕ) : ℝ) * a u)) :
-    (∑' v : V, ∑' u : hG.sector o v, a u.1) =
+    (∑' v : V, ∑' u : hG.sector o v, a u.val) =
       ∑' u : V, ((G.vertexLength o u + 1 : ℕ) : ℝ) * a u := by
   have hσ := (hG.summable_sigma_sector_iff o ha).mpr hsum
   have hσ' : Summable (fun q : Σ u : V, {v : V // hG.IsAncestor o v u} ↦ a q.1) := by
     simpa [Function.comp_def] using ((hG.sigmaSectorEquivSigmaAncestor o).summable_iff
       (f := fun q : Σ u : V, {v : V // hG.IsAncestor o v u} ↦ a q.1)).mp hσ
-  calc (∑' v : V, ∑' u : hG.sector o v, a u.1)
-      = ∑' x : Σ v : V, hG.sector o v, a x.2.1 :=
+  calc (∑' v : V, ∑' u : hG.sector o v, a u.val)
+      = ∑' x : Σ v : V, hG.sector o v, a x.2.val :=
         (hσ.tsum_sigma' fun v ↦ hσ.comp_injective (sigma_mk_injective (i := v))).symm
     _ = ∑' q : Σ u : V, {v : V // hG.IsAncestor o v u}, a q.1 :=
         (hG.sigmaSectorEquivSigmaAncestor o).tsum_eq (fun q ↦ a q.1)
@@ -442,12 +447,12 @@ theorem IsTree.tsum_tsum_sector_eq_tsum_weighted (o : V) {a : V → ℝ} (ha : �
 private theorem IsTree.summable_norm_treeDelta_and_outer (o : V) {a : V → ℂ}
     (hsum : Summable (fun u : V ↦ ((G.vertexLength o u + 1 : ℕ) : ℝ) * ‖a u‖)) :
     Summable (fun v : V ↦ ‖hG.treeDelta o a v‖) ∧
-      Summable (fun v : V ↦ ∑' u : hG.sector o v, ‖a u.1‖) ∧
-      ∀ v : V, ‖hG.treeDelta o a v‖ ≤ ∑' u : hG.sector o v, ‖a u.1‖ := by
+      Summable (fun v : V ↦ ∑' u : hG.sector o v, ‖a u.val‖) ∧
+      ∀ v : V, ‖hG.treeDelta o a v‖ ≤ ∑' u : hG.sector o v, ‖a u.val‖ := by
   have hσ := (hG.summable_sigma_sector_iff o fun _ ↦ norm_nonneg _).mpr hsum
   have houter := (summable_sigma_of_nonneg (fun x : Σ v : V, hG.sector o v ↦
-    norm_nonneg (a x.2.1))).mp hσ |>.2
-  have hle : ∀ v : V, ‖hG.treeDelta o a v‖ ≤ ∑' u : hG.sector o v, ‖a u.1‖ := fun v ↦
+    norm_nonneg (a x.2.val))).mp hσ |>.2
+  have hle : ∀ v : V, ‖hG.treeDelta o a v‖ ≤ ∑' u : hG.sector o v, ‖a u.val‖ := fun v ↦
     norm_tsum_le_tsum_norm (hσ.comp_injective (sigma_mk_injective (i := v)))
   exact ⟨Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hle houter, houter, hle⟩
 
@@ -477,8 +482,9 @@ variable {V : Type*} {G : SimpleGraph V} (hG : G.IsTree)
 /-- Canonical bijection between parent-child pairs `(v, c)` and non-root vertices `w ≠ o`. -/
 noncomputable def IsTree.sigmaChildrenEquivNeRoot (o : V) :
     (Σ v : V, hG.children o v) ≃ {w : V // w ≠ o} where
-  toFun p := ⟨p.2.1, (hG.mem_children_iff.mp p.2.2).ne_root⟩
-  invFun w := ⟨hG.treeParent o w.1, ⟨w.1, hG.mem_children_iff.mpr (hG.isChild_treeParent w.2)⟩⟩
+  toFun p := ⟨p.2.val, (hG.mem_children_iff.mp p.2.property).ne_root⟩
+  invFun w := ⟨hG.treeParent o w.val, ⟨w.val, hG.mem_children_iff.mpr
+      (hG.isChild_treeParent w.property)⟩⟩
   left_inv p := by
     rcases p with ⟨v, c, hvc⟩
     have hp := hG.isAncestor_treeParent_of_isChild (hG.mem_children_iff.mp hvc)
@@ -488,26 +494,27 @@ noncomputable def IsTree.sigmaChildrenEquivNeRoot (o : V) :
 
 /-- Forward evaluation of `IsTree.sigmaChildrenEquivNeRoot` on the underlying vertex. -/
 @[simp] theorem IsTree.sigmaChildrenEquivNeRoot_apply_val (o : V)
-    (p : Σ v : V, hG.children o v) : (hG.sigmaChildrenEquivNeRoot o p).1 = p.2.1 := rfl
+    (p : Σ v : V, hG.children o v) : (hG.sigmaChildrenEquivNeRoot o p).val = p.2.val := rfl
 
 /-- Inverse evaluation of `IsTree.sigmaChildrenEquivNeRoot` on the child vertex. -/
 @[simp] theorem IsTree.sigmaChildrenEquivNeRoot_symm_snd_val (o : V)
-    (w : {w : V // w ≠ o}) : ((hG.sigmaChildrenEquivNeRoot o).symm w).2.1 = w.1 := rfl
+    (w : {w : V // w ≠ o}) : ((hG.sigmaChildrenEquivNeRoot o).symm w).2.val = w.val := rfl
 
 /-- Canonical bijection between pairs `(v, c)` with `v ∈ sector o u`, `c ∈ children o v` and
 strict descendants `{w : V // w ∈ sector o u ∧ w ≠ u}`. -/
 noncomputable def IsTree.sigmaSectorChildrenEquiv (o u : V) :
-    (Σ v : hG.sector o u, hG.children o v.1) ≃ {w : V // w ∈ hG.sector o u ∧ w ≠ u} where
+    (Σ v : hG.sector o u, hG.children o v.val) ≃ {w : V // w ∈ hG.sector o u ∧ w ≠ u} where
   toFun p :=
-    let hvc := hG.mem_children_iff.mp p.2.2
-    ⟨p.2.1, hG.isAncestor_trans p.1.2 hvc.isAncestor, fun h ↦ hvc.ne
-      ((hG.isAncestor_antisymm p.1.2 (by simpa [h] using hvc.isAncestor)).symm.trans h.symm)⟩
+    let hvc := hG.mem_children_iff.mp p.2.property
+    ⟨p.2.val, hG.isAncestor_trans p.1.property hvc.isAncestor, fun h ↦ hvc.ne
+      ((hG.isAncestor_antisymm p.1.property (by simpa [h] using hvc.isAncestor)).symm.trans h.symm)⟩
   invFun w :=
-    have hwo : w.1 ≠ o := fun h ↦
-      w.2.2 (h.trans (hG.isAncestor_root_iff.mp (by simpa [h] using w.2.1)).symm)
-    have hpar : hG.treeParent o w.1 ∈ hG.sector o u :=
-      ((hG.isAncestor_iff_eq_or_isAncestor_treeParent hwo).mp w.2.1).resolve_left w.2.2.symm
-    ⟨⟨hG.treeParent o w.1, hpar⟩, ⟨w.1, hG.mem_children_iff.mpr (hG.isChild_treeParent hwo)⟩⟩
+    have hwo : w.val ≠ o := fun h ↦
+      w.property.2 (h.trans (hG.isAncestor_root_iff.mp (by simpa [h] using w.property.1)).symm)
+    have hpar : hG.treeParent o w.val ∈ hG.sector o u :=
+      ((hG.isAncestor_iff_eq_or_isAncestor_treeParent hwo).mp w.property.1).resolve_left
+          w.property.2.symm
+    ⟨⟨hG.treeParent o w.val, hpar⟩, ⟨w.val, hG.mem_children_iff.mpr (hG.isChild_treeParent hwo)⟩⟩
   left_inv p := by
     rcases p with ⟨⟨v, hv⟩, c, hvc⟩
     have hp := hG.isAncestor_treeParent_of_isChild (hG.mem_children_iff.mp hvc)
@@ -517,75 +524,78 @@ noncomputable def IsTree.sigmaSectorChildrenEquiv (o u : V) :
 
 /-- Forward evaluation of `IsTree.sigmaSectorChildrenEquiv` on the underlying vertex. -/
 @[simp] theorem IsTree.sigmaSectorChildrenEquiv_apply_val (o u : V)
-    (p : Σ v : hG.sector o u, hG.children o v.1) : (hG.sigmaSectorChildrenEquiv o u p).1 = p.2.1 :=
+    (p : Σ v : hG.sector o u, hG.children o v.val) : (hG.sigmaSectorChildrenEquiv o u p).val =
+        p.2.val :=
   rfl
 
 /-- Inverse evaluation of `IsTree.sigmaSectorChildrenEquiv` on the child vertex. -/
 @[simp] theorem IsTree.sigmaSectorChildrenEquiv_symm_snd_val (o u : V)
     (w : {w : V // w ∈ hG.sector o u ∧ w ≠ u}) :
-    ((hG.sigmaSectorChildrenEquiv o u).symm w).2.1 = w.1 := rfl
+    ((hG.sigmaSectorChildrenEquiv o u).symm w).2.val = w.val := rfl
 
 private theorem IsTree.tsum_sector_eq_add_strict (o u : V) {g : V → ℂ} (hg : Summable g) :
-    (∑' v : hG.sector o u, g v.1) =
-      g u + ∑' v : {v : V // v ∈ hG.sector o u ∧ v ≠ u}, g v.1 := by
+    (∑' v : hG.sector o u, g v.val) =
+      g u + ∑' v : {v : V // v ∈ hG.sector o u ∧ v ≠ u}, g v.val := by
   classical
-  have hsub : Summable (fun v : hG.sector o u ↦ g v.1) := hg.comp_injective Subtype.val_injective
+  have hsub : Summable (fun v : hG.sector o u ↦ g v.val) := hg.comp_injective Subtype.val_injective
   rw [hsub.tsum_eq_add_tsum_ite ⟨u, hG.self_mem_sector o u⟩]; congr 1
-  let ι : {v : V // v ∈ hG.sector o u ∧ v ≠ u} → hG.sector o u := fun v ↦ ⟨v.1, v.2.1⟩
-  have hι : Function.Injective ι := fun _ _ h ↦ Subtype.ext (congrArg (·.1) h)
+  let ι : {v : V // v ∈ hG.sector o u ∧ v ≠ u} → hG.sector o u := fun v ↦ ⟨v.val, v.property.1⟩
+  have hι : Function.Injective ι := fun _ _ h ↦ Subtype.ext (congrArg (·.val) h)
   rw [← hι.tsum_eq (f := fun v : hG.sector o u ↦
-      if v = ⟨u, hG.self_mem_sector o u⟩ then 0 else g v.1)]
-  · exact tsum_congr fun v ↦ by simp [ι, Subtype.ext_iff, v.2.2]
-  · refine fun x hx ↦ ⟨⟨x.1, x.2, fun hxu ↦ ?_⟩, rfl⟩
+      if v = ⟨u, hG.self_mem_sector o u⟩ then 0 else g v.val)]
+  · exact tsum_congr fun v ↦ by simp [ι, Subtype.ext_iff, v.property.2]
+  · refine fun x hx ↦ ⟨⟨x.val, x.property, fun hxu ↦ ?_⟩, rfl⟩
     simp [Function.mem_support, show x = ⟨u, hG.self_mem_sector o u⟩ from Subtype.ext hxu] at hx
 variable [G.LocallyFinite]
 private theorem IsTree.tsum_children_eq_sum_childrenFinset (o u : V) {E : Type*}
     [AddCommMonoid E] [TopologicalSpace E] (g : V → E) :
-    (∑' c : hG.children o u, g c.1) = ∑ c ∈ hG.childrenFinset o u, g c := by
+    (∑' c : hG.children o u, g c.val) = ∑ c ∈ hG.childrenFinset o u, g c := by
   let e : hG.children o u ≃ hG.childrenFinset o u :=
-    ⟨fun c ↦ ⟨c.1, hG.mem_childrenFinset_iff.mpr c.2⟩,
-      fun c ↦ ⟨c.1, hG.mem_childrenFinset_iff.mp c.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
-  rw [← e.symm.tsum_eq (fun c ↦ g c.1), tsum_fintype, Finset.univ_eq_attach]
+    ⟨fun c ↦ ⟨c.val, hG.mem_childrenFinset_iff.mpr c.property⟩,
+      fun c ↦ ⟨c.val, hG.mem_childrenFinset_iff.mp c.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  rw [← e.symm.tsum_eq (fun c ↦ g c.val), tsum_fintype, Finset.univ_eq_attach]
   exact Finset.sum_attach (hG.childrenFinset o u) g
 
 private theorem IsTree.summable_and_tsum_sum_children_le (o : V) {a : V → ℝ}
     (ha : ∀ v, 0 ≤ a v) (hsum : Summable a) :
     Summable (fun v : V ↦ ∑ c ∈ hG.childrenFinset o v, a c) ∧
       (∑' v : V, ∑ c ∈ hG.childrenFinset o v, a c) ≤ ∑' w : V, a w := by
-  have hne : Summable (fun w : {w : V // w ≠ o} ↦ a w.1) :=
+  have hne : Summable (fun w : {w : V // w ≠ o} ↦ a w.val) :=
     hsum.comp_injective Subtype.val_injective
-  have hσ : Summable (fun p : Σ v : V, hG.children o v ↦ a p.2.1) := by
+  have hσ : Summable (fun p : Σ v : V, hG.children o v ↦ a p.2.val) := by
     simpa [Function.comp_def] using ((hG.sigmaChildrenEquivNeRoot o).summable_iff
-      (f := fun w : {w : V // w ≠ o} ↦ a w.1)).mpr hne
+      (f := fun w : {w : V // w ≠ o} ↦ a w.val)).mpr hne
   refine ⟨by simpa [hG.tsum_children_eq_sum_childrenFinset o] using
-    (summable_sigma_of_nonneg (fun p : Σ v : V, hG.children o v ↦ ha p.2.1)).mp hσ |>.2, ?_⟩
+    (summable_sigma_of_nonneg (fun p : Σ v : V, hG.children o v ↦ ha p.2.val)).mp hσ |>.2, ?_⟩
   calc (∑' v : V, ∑ c ∈ hG.childrenFinset o v, a c)
-      = ∑' v : V, ∑' c : hG.children o v, a c.1 := by
+      = ∑' v : V, ∑' c : hG.children o v, a c.val := by
         simp_rw [hG.tsum_children_eq_sum_childrenFinset o]
-    _ = ∑' p : Σ v : V, hG.children o v, a p.2.1 :=
+    _ = ∑' p : Σ v : V, hG.children o v, a p.2.val :=
         (hσ.tsum_sigma' fun v ↦ hσ.comp_injective (sigma_mk_injective (i := v))).symm
-    _ = ∑' w : {w : V // w ≠ o}, a w.1 := (hG.sigmaChildrenEquivNeRoot o).tsum_eq (fun w ↦ a w.1)
+    _ = ∑' w : {w : V // w ≠ o}, a w.val :=
+        (hG.sigmaChildrenEquivNeRoot o).tsum_eq (fun w ↦ a w.val)
     _ ≤ ∑' w : V, a w := hne.tsum_le_tsum_of_inj Subtype.val Subtype.val_injective
         (fun _ _ ↦ ha _) (fun _ ↦ le_rfl) hsum
 
 private theorem IsTree.summable_and_tsum_sector_sum_children (o u : V) {g : V → ℂ}
     (hg : Summable (fun v ↦ ‖g v‖)) :
-    Summable (fun v : hG.sector o u ↦ ∑ c ∈ hG.childrenFinset o v.1, g c) ∧
-      (∑' v : hG.sector o u, ∑ c ∈ hG.childrenFinset o v.1, g c) =
-        ∑' w : {w : V // w ∈ hG.sector o u ∧ w ≠ u}, g w.1 := by
-  have hσ_norm : Summable (fun p : Σ v : hG.sector o u, hG.children o v.1 ↦ ‖g p.2.1‖) := by
+    Summable (fun v : hG.sector o u ↦ ∑ c ∈ hG.childrenFinset o v.val, g c) ∧
+      (∑' v : hG.sector o u, ∑ c ∈ hG.childrenFinset o v.val, g c) =
+        ∑' w : {w : V // w ∈ hG.sector o u ∧ w ≠ u}, g w.val := by
+  have hσ_norm : Summable (fun p : Σ v : hG.sector o u, hG.children o v.val ↦ ‖g p.2.val‖) := by
     simpa [Function.comp_def] using ((hG.sigmaSectorChildrenEquiv o u).summable_iff
-      (f := fun w : {w : V // w ∈ hG.sector o u ∧ w ≠ u} ↦ ‖g w.1‖)).mpr
+      (f := fun w : {w : V // w ∈ hG.sector o u ∧ w ≠ u} ↦ ‖g w.val‖)).mpr
       (hg.comp_injective Subtype.val_injective)
-  have hσ : Summable (fun p : Σ v : hG.sector o u, hG.children o v.1 ↦ g p.2.1) := hσ_norm.of_norm
-  have houter : Summable (fun v : hG.sector o u ↦ ∑' c : hG.children o v.1, g c.1) :=
+  have hσ : Summable (fun p : Σ v : hG.sector o u, hG.children o v.val ↦ g p.2.val) :=
+      hσ_norm.of_norm
+  have houter : Summable (fun v : hG.sector o u ↦ ∑' c : hG.children o v.val, g c.val) :=
     Summable.of_norm_bounded ((summable_sigma_of_nonneg (fun p : Σ v : hG.sector o u,
-      hG.children o v.1 ↦ norm_nonneg (g p.2.1))).mp hσ_norm |>.2) fun v ↦
+      hG.children o v.val ↦ norm_nonneg (g p.2.val))).mp hσ_norm |>.2) fun v ↦
         norm_tsum_le_tsum_norm (hσ_norm.comp_injective (sigma_mk_injective (i := v)))
-  have htsum : (∑' v : hG.sector o u, ∑' c : hG.children o v.1, g c.1) =
-      ∑' w : {w : V // w ∈ hG.sector o u ∧ w ≠ u}, g w.1 := by
+  have htsum : (∑' v : hG.sector o u, ∑' c : hG.children o v.val, g c.val) =
+      ∑' w : {w : V // w ∈ hG.sector o u ∧ w ≠ u}, g w.val := by
     rw [← hσ.tsum_sigma' fun v ↦ hσ.comp_injective (sigma_mk_injective (i := v))]
-    exact (hG.sigmaSectorChildrenEquiv o u).tsum_eq (fun w ↦ g w.1)
+    exact (hG.sigmaSectorChildrenEquiv o u).tsum_eq (fun w ↦ g w.val)
   simpa only [hG.tsum_children_eq_sum_childrenFinset o] using And.intro houter htsum
 
 /-- Sector-telescoping identity: for `h ∈ ℓ¹`, the sector sum at `u` splits as `h u` plus the sum
@@ -595,15 +605,16 @@ theorem IsTree.treeDelta_eq_add_sum_children {o : V} {h : V → ℂ} (hh : Mem�
   have hh_norm : Summable (fun v ↦ ‖h v‖) := by simpa using hh.summable (by simp)
   rw [treeDelta_apply, hG.tsum_sector_eq_add_strict o u hh.summable_of_one]
   congr 1
-  have hσ_norm : Summable (fun p : Σ c : hG.children o u, hG.sector o c.1 ↦ ‖h p.2.1‖) := by
+  have hσ_norm : Summable (fun p : Σ c : hG.children o u, hG.sector o c.val ↦ ‖h p.2.val‖) := by
     simpa [Function.comp_def] using ((hG.sigmaChildrenSectorEquiv o u).summable_iff
-      (f := fun v : {v : V // v ∈ hG.sector o u ∧ v ≠ u} ↦ ‖h v.1‖)).mpr
+      (f := fun v : {v : V // v ∈ hG.sector o u ∧ v ≠ u} ↦ ‖h v.val‖)).mpr
       (hh_norm.comp_injective Subtype.val_injective)
-  have hσ : Summable (fun p : Σ c : hG.children o u, hG.sector o c.1 ↦ h p.2.1) := hσ_norm.of_norm
-  calc (∑' v : {v : V // v ∈ hG.sector o u ∧ v ≠ u}, h v.1)
-      = ∑' p : Σ c : hG.children o u, hG.sector o c.1, h p.2.1 :=
-        ((hG.sigmaChildrenSectorEquiv o u).tsum_eq (fun v ↦ h v.1)).symm
-    _ = ∑' c : hG.children o u, ∑' w : hG.sector o c.1, h w.1 :=
+  have hσ : Summable (fun p : Σ c : hG.children o u, hG.sector o c.val ↦ h p.2.val) :=
+      hσ_norm.of_norm
+  calc (∑' v : {v : V // v ∈ hG.sector o u ∧ v ≠ u}, h v.val)
+      = ∑' p : Σ c : hG.children o u, hG.sector o c.val, h p.2.val :=
+        ((hG.sigmaChildrenSectorEquiv o u).tsum_eq (fun v ↦ h v.val)).symm
+    _ = ∑' c : hG.children o u, ∑' w : hG.sector o c.val, h w.val :=
         hσ.tsum_sigma' fun c ↦ hσ.comp_injective (sigma_mk_injective (i := c))
     _ = ∑ c ∈ hG.childrenFinset o u, hG.treeDelta o h c :=
         hG.tsum_children_eq_sum_childrenFinset o u (hG.treeDelta o h)
@@ -620,7 +631,7 @@ theorem IsTree.treeDelta_treeNabla {o : V} {f : V → ℂ} (hf : Memℓp f 1) :
   have hf_sum : Summable f := hf.summable_of_one
   funext u
   obtain ⟨hchild_sum, hchild_eq⟩ := hG.summable_and_tsum_sector_sum_children o u hf_norm
-  have hf_sec : Summable (fun v : hG.sector o u ↦ f v.1) :=
+  have hf_sec : Summable (fun v : hG.sector o u ↦ f v.val) :=
     hf_sum.comp_injective Subtype.val_injective
   rw [treeDelta_apply]; simp only [treeNabla_apply]
   rw [hf_sec.tsum_sub hchild_sum, hG.tsum_sector_eq_add_strict o u hf_sum, hchild_eq,
@@ -709,19 +720,20 @@ theorem IsTree.toeplitzFun_eq_mul_parentShift_add_treeDelta {o : V} {p q : ℝ�
   have hab : ∀ v, a v - b v = f v * hG.treeDeriv o φ v := fun v ↦ by
     simp only [a, b, treeDeriv_apply]; ring
   obtain ⟨hchild_sum, hchild_eq⟩ := hG.summable_and_tsum_sector_sum_children o u hb_norm
-  have ha_sec : Summable (fun v : hG.sector o u ↦ a v.1) := ha.comp_injective Subtype.val_injective
-  have ha_str : Summable (fun w : {w : V // w ∈ hG.sector o u ∧ w ≠ u} ↦ a w.1) :=
+  have ha_sec : Summable (fun v : hG.sector o u ↦ a v.val) :=
+      ha.comp_injective Subtype.val_injective
+  have ha_str : Summable (fun w : {w : V // w ∈ hG.sector o u ∧ w ≠ u} ↦ a w.val) :=
     ha.comp_injective Subtype.val_injective
-  have hb_str : Summable (fun w : {w : V // w ∈ hG.sector o u ∧ w ≠ u} ↦ b w.1) :=
+  have hb_str : Summable (fun w : {w : V // w ∈ hG.sector o u ∧ w ≠ u} ↦ b w.val) :=
     hb.comp_injective Subtype.val_injective
   have h1 : hG.toeplitzFun o φ f u =
-      a u + ∑' w : {w : V // w ∈ hG.sector o u ∧ w ≠ u}, (a w.1 - b w.1) := by
+      a u + ∑' w : {w : V // w ∈ hG.sector o u ∧ w ≠ u}, (a w.val - b w.val) := by
     rw [toeplitzFun_apply]; simp_rw [hG.mul_treeNabla_eq o φ f]
-    change (∑' v : hG.sector o u, (a v.1 - ∑ c ∈ hG.childrenFinset o v.1, b c)) = _
+    change (∑' v : hG.sector o u, (a v.val - ∑ c ∈ hG.childrenFinset o v.val, b c)) = _
     rw [ha_sec.tsum_sub hchild_sum, hG.tsum_sector_eq_add_strict o u ha, hchild_eq, add_sub_assoc,
       ← ha_str.tsum_sub hb_str]
   have h2 : hG.treeDelta o (fun v ↦ f v * hG.treeDeriv o φ v) u =
-      (a u - b u) + ∑' w : {w : V // w ∈ hG.sector o u ∧ w ≠ u}, (a w.1 - b w.1) := by
+      (a u - b u) + ∑' w : {w : V // w ∈ hG.sector o u ∧ w ≠ u}, (a w.val - b w.val) := by
     rw [treeDelta_apply]; simp_rw [← hab]; exact hG.tsum_sector_eq_add_strict o u (ha.sub hb)
   rw [h1, h2, show f u * hG.parentShift o φ u = b u from mul_comm _ _]; ring
 
@@ -768,9 +780,9 @@ theorem IsTree.toeplitzFun_piSingle_self (o ξ : V) (φ : V → ℂ) :
   rw [toeplitzFun_apply, tsum_eq_single (⟨ξ, hG.self_mem_sector o ξ⟩ : hG.sector o ξ)]
   · rw [hG.treeNabla_piSingle_self o ξ, mul_one]
   · intro v hv
-    have hne : v.1 ≠ ξ := fun h ↦ hv (Subtype.ext h)
+    have hne : v.val ≠ ξ := fun h ↦ hv (Subtype.ext h)
     rw [hG.treeNabla_piSingle_of_ne_of_not_isChild hne
-      (fun hc ↦ hne (hG.isAncestor_antisymm hc.isAncestor v.2)), mul_zero]
+      (fun hc ↦ hne (hG.isAncestor_antisymm hc.isAncestor v.property)), mul_zero]
 
 /-- At any strict ancestor `u` of `ξ`, `T_φ(Pi.single ξ 1) u = φ'(ξ)` for every `φ : V → ℂ`. -/
 theorem IsTree.toeplitzFun_piSingle_of_isAncestor_ne {o u ξ : V} (φ : V → ℂ)
@@ -795,9 +807,10 @@ theorem IsTree.toeplitzFun_piSingle_of_isAncestor_ne {o u ξ : V} (φ : V → �
 theorem IsTree.toeplitzFun_piSingle_of_not_isAncestor {o u ξ : V} (φ : V → ℂ)
     (hanc : ¬ hG.IsAncestor o u ξ) : hG.toeplitzFun o φ (Pi.single ξ (1 : ℂ)) u = 0 := by
   rw [toeplitzFun_apply]
-  have hzero : ∀ v : hG.sector o u, φ v.1 * hG.treeNabla o (Pi.single ξ (1 : ℂ)) v.1 = 0 :=
-    fun v ↦ by rw [hG.treeNabla_piSingle_of_ne_of_not_isChild (fun h : v.1 = ξ ↦ hanc (h ▸ v.2))
-      (fun hc ↦ hanc (hG.isAncestor_trans v.2 hc.isAncestor)), mul_zero]
+  have hzero : ∀ v : hG.sector o u, φ v.val * hG.treeNabla o (Pi.single ξ (1 : ℂ)) v.val = 0 :=
+    fun v ↦ by rw [hG.treeNabla_piSingle_of_ne_of_not_isChild (fun h : v.val =
+        ξ ↦ hanc (h ▸ v.property))
+      (fun hc ↦ hanc (hG.isAncestor_trans v.property hc.isAncestor)), mul_zero]
   simp only [hzero, tsum_zero]
 
 end CoordinateVectors

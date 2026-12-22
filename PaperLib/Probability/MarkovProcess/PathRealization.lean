@@ -63,6 +63,12 @@ laws, and establish the general Markovian coupling path-law projection theorem:
 * `Matrix.markovPathLaw_flipGeneratorFinTwo_eval`,
   `Matrix.exists_markovPathLaw_coupling_fin_two`,
   `Matrix.not_markovPathLaw_map_fst_eq_zero_vs_flip`.
+
+## References
+
+* Alekos Cecchin, Luca Di Persio, Nicola Fraccarolo, *A uniqueness result for finite-state mean
+  field games with non-separable Hamiltonian*, arXiv:2607.22537 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -78,7 +84,7 @@ section ListHelpers
 
 private noncomputable def sortedPathPairs {S : Type*} {t₀ : ℝ}
     (I : Finset (Set.Ici t₀)) (y : ∀ _ : I, S) : List (Set.Ici t₀ × S) :=
-  (I.sort (· ≤ ·)).attach.map fun s ↦ (s.1, y ⟨s.1, (Finset.mem_sort (· ≤ ·)).mp s.2⟩)
+  (I.sort (· ≤ ·)).attach.map fun s ↦ (s.val, y ⟨s.val, (Finset.mem_sort (· ≤ ·)).mp s.property⟩)
 
 private lemma sortedPathPairs_map_fst {S : Type*} {t₀ : ℝ}
     (I : Finset (Set.Ici t₀)) (y : ∀ _ : I, S) :
@@ -169,7 +175,7 @@ private lemma list_pair_eq_of_map_fst_eq {S : Type*} {t₀ : ℝ} {L₁ L₂ : L
 
 private noncomputable def insertPathVal {S : Type*} {t₀ : ℝ} {I : Finset (Set.Ici t₀)}
     (u : Set.Ici t₀) (y : ∀ _ : I, S) (x : S) : ∀ _ : ↥(insert u I), S :=
-  fun s ↦ if h : s.1 = u then x else y ⟨s.1, (Finset.mem_insert.mp s.2).resolve_left h⟩
+  fun s ↦ if h : s.val = u then x else y ⟨s.val, (Finset.mem_insert.mp s.property).resolve_left h⟩
 
 private lemma sortedPathPairs_insert {S : Type*} {t₀ : ℝ} {I : Finset (Set.Ici t₀)}
     {u : Set.Ici t₀} (hu : u ∉ I) (y : ∀ _ : I, S) (x : S) :
@@ -207,7 +213,7 @@ private noncomputable def piInsertEquiv {S : Type*} {t₀ : ℝ} {I : Finset (Se
     apply Prod.ext
     · simp [insertPathVal]
     · ext s
-      have hs : s.1 ≠ u := fun h ↦ hu (h ▸ s.2)
+      have hs : s.val ≠ u := fun h ↦ hu (h ▸ s.property)
       simp [insertPathVal, hs]
 
 end ListHelpers
@@ -221,14 +227,14 @@ variable {S : Type*} [Fintype S] [DecidableEq S]
 noncomputable def markovChainProd (a : ℝ → Matrix S S ℝ) {t₀ : ℝ} (s : Set.Ici t₀) (x : S) :
     List (Set.Ici t₀ × S) → ℝ
   | [] => 1
-  | (u, y) :: l => markovEvolution a s.1 u.1 x y * markovChainProd a u y l
+  | (u, y) :: l => markovEvolution a s.val u.val x y * markovChainProd a u y l
 
 /-- Definitional unfolding of `Matrix.markovChainProd`. -/
 theorem markovChainProd_def (a : ℝ → Matrix S S ℝ) {t₀ : ℝ} (s : Set.Ici t₀) (x : S)
     (l : List (Set.Ici t₀ × S)) :
     markovChainProd a s x l = match l with
       | [] => 1
-      | (u, y) :: rest => markovEvolution a s.1 u.1 x y * markovChainProd a u y rest := by
+      | (u, y) :: rest => markovEvolution a s.val u.val x y * markovChainProd a u y rest := by
   cases l <;> rfl
 
 /-- Base evaluation of `Matrix.markovChainProd` on the empty list. -/
@@ -241,7 +247,7 @@ theorem markovChainProd_nil (a : ℝ → Matrix S S ℝ) {t₀ : ℝ} (s : Set.I
 theorem markovChainProd_cons (a : ℝ → Matrix S S ℝ) {t₀ : ℝ} (s u : Set.Ici t₀) (x y : S)
     (l : List (Set.Ici t₀ × S)) :
     markovChainProd a s x ((u, y) :: l) =
-      markovEvolution a s.1 u.1 x y * markovChainProd a u y l := rfl
+      markovEvolution a s.val u.val x y * markovChainProd a u y l := rfl
 
 /-- Nonnegativity of `Matrix.markovChainProd` along nondecreasing lists of times in `Set.Ici t₀`. -/
 theorem markovChainProd_nonneg {a : ℝ → Matrix S S ℝ} (ha : IsLocallyIntegrableGenerator a)
@@ -255,7 +261,7 @@ theorem markovChainProd_nonneg {a : ℝ → Matrix S S ℝ} (ha : IsLocallyInteg
     simp only [List.map_cons, List.isChain_cons_cons] at hl
     rw [markovChainProd_cons]
     refine mul_nonneg ?_ (ih u y hl.2)
-    exact (isStochasticMatrix_markovEvolution ha (ht₀.trans s.2) hl.1).nonneg x y
+    exact (isStochasticMatrix_markovEvolution ha (ht₀.trans s.property) hl.1).nonneg x y
 
 variable [MeasurableSpace S]
 
@@ -265,7 +271,7 @@ noncomputable def markovListWeight (a : ℝ → Matrix S S ℝ) (t₀ : ℝ) (ν
     List (Set.Ici t₀ × S) → ℝ
   | [] => 1
   | (s, x) :: l =>
-      (∑ x₀ : S, ν₀.real {x₀} * markovEvolution a t₀ s.1 x₀ x) * markovChainProd a s x l
+      (∑ x₀ : S, ν₀.real {x₀} * markovEvolution a t₀ s.val x₀ x) * markovChainProd a s x l
 
 /-- Definitional unfolding of `Matrix.markovListWeight`. -/
 theorem markovListWeight_def (a : ℝ → Matrix S S ℝ) (t₀ : ℝ) (ν₀ : Measure S)
@@ -273,7 +279,7 @@ theorem markovListWeight_def (a : ℝ → Matrix S S ℝ) (t₀ : ℝ) (ν₀ : 
     markovListWeight a t₀ ν₀ l = match l with
       | [] => 1
       | (s, x) :: rest =>
-          (∑ x₀ : S, ν₀.real {x₀} * markovEvolution a t₀ s.1 x₀ x) *
+          (∑ x₀ : S, ν₀.real {x₀} * markovEvolution a t₀ s.val x₀ x) *
             markovChainProd a s x rest := by
   cases l <;> rfl
 
@@ -287,7 +293,7 @@ theorem markovListWeight_nil (a : ℝ → Matrix S S ℝ) (t₀ : ℝ) (ν₀ : 
 theorem markovListWeight_cons (a : ℝ → Matrix S S ℝ) (t₀ : ℝ) (ν₀ : Measure S)
     (s : Set.Ici t₀) (x : S) (l : List (Set.Ici t₀ × S)) :
     markovListWeight a t₀ ν₀ ((s, x) :: l) =
-      (∑ x₀ : S, ν₀.real {x₀} * markovEvolution a t₀ s.1 x₀ x) * markovChainProd a s x l := rfl
+      (∑ x₀ : S, ν₀.real {x₀} * markovEvolution a t₀ s.val x₀ x) * markovChainProd a s x l := rfl
 
 /-- Nonnegativity of `Matrix.markovListWeight` along nondecreasing lists of times in `Set.Ici t₀`.
 -/
@@ -303,7 +309,7 @@ theorem markovListWeight_nonneg {a : ℝ → Matrix S S ℝ} (ha : IsLocallyInte
     rw [markovListWeight_cons]
     refine mul_nonneg (Finset.sum_nonneg fun x₀ _ ↦ mul_nonneg measureReal_nonneg ?_)
       (markovChainProd_nonneg ha ht₀ s x hl)
-    exact (isStochasticMatrix_markovEvolution ha ht₀ s.2).nonneg x₀ x
+    exact (isStochasticMatrix_markovEvolution ha ht₀ s.property).nonneg x₀ x
 
 /-- Finite-dimensional marginal measure on `∀ s : I, S` (`I : Finset (Set.Ici t₀)`) of the
 time-inhomogeneous Markov jump process with generator `a` started at time `t₀` from `ν₀`,
@@ -313,7 +319,7 @@ noncomputable def markovProjectiveFamily (a : ℝ → Matrix S S ℝ) (t₀ : �
   Measure.sum fun y : (∀ _ : I, S) ↦
     ENNReal.ofReal (markovListWeight a t₀ ν₀
       ((I.sort (· ≤ ·)).attach.map fun s ↦
-        (s.1, y ⟨s.1, (Finset.mem_sort (· ≤ ·)).mp s.2⟩))) • Measure.dirac y
+        (s.val, y ⟨s.val, (Finset.mem_sort (· ≤ ·)).mp s.property⟩))) • Measure.dirac y
 
 /-- Definitional unfolding of `Matrix.markovProjectiveFamily`. -/
 theorem markovProjectiveFamily_def (a : ℝ → Matrix S S ℝ) (t₀ : ℝ) (ν₀ : Measure S)
@@ -322,7 +328,7 @@ theorem markovProjectiveFamily_def (a : ℝ → Matrix S S ℝ) (t₀ : ℝ) (ν
       Measure.sum fun y : (∀ _ : I, S) ↦
         ENNReal.ofReal (markovListWeight a t₀ ν₀
           ((I.sort (· ≤ ·)).attach.map fun s ↦
-            (s.1, y ⟨s.1, (Finset.mem_sort (· ≤ ·)).mp s.2⟩))) • Measure.dirac y := rfl
+            (s.val, y ⟨s.val, (Finset.mem_sort (· ≤ ·)).mp s.property⟩))) • Measure.dirac y := rfl
 
 /-- Nonnegativity of the sorted cylinder weight defining `Matrix.markovProjectiveFamily`. -/
 theorem markovListWeight_sorted_nonneg {a : ℝ → Matrix S S ℝ}
@@ -330,7 +336,7 @@ theorem markovListWeight_sorted_nonneg {a : ℝ → Matrix S S ℝ}
     (I : Finset (Set.Ici t₀)) (y : ∀ _ : I, S) :
     0 ≤ markovListWeight a t₀ ν₀
       ((I.sort (· ≤ ·)).attach.map fun s ↦
-        (s.1, y ⟨s.1, (Finset.mem_sort (· ≤ ·)).mp s.2⟩)) :=
+        (s.val, y ⟨s.val, (Finset.mem_sort (· ≤ ·)).mp s.property⟩)) :=
   markovListWeight_nonneg ha ht₀ ν₀ (sortedPathPairs_isChain I y)
 
 variable [DiscreteMeasurableSpace S]
@@ -341,7 +347,7 @@ theorem markovProjectiveFamily_apply (a : ℝ → Matrix S S ℝ) (t₀ : ℝ) (
     markovProjectiveFamily a t₀ ν₀ I A =
       ∑ y : (∀ _ : I, S), A.indicator (fun y ↦ ENNReal.ofReal (markovListWeight a t₀ ν₀
         ((I.sort (· ≤ ·)).attach.map fun s ↦
-          (s.1, y ⟨s.1, (Finset.mem_sort (· ≤ ·)).mp s.2⟩)))) y := by
+          (s.val, y ⟨s.val, (Finset.mem_sort (· ≤ ·)).mp s.property⟩)))) y := by
   classical
   rw [markovProjectiveFamily_def, Measure.sum_apply _ MeasurableSet.of_discrete, tsum_fintype]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
@@ -356,7 +362,7 @@ theorem markovProjectiveFamily_singleton (a : ℝ → Matrix S S ℝ) (t₀ : �
     markovProjectiveFamily a t₀ ν₀ I {y} =
       ENNReal.ofReal (markovListWeight a t₀ ν₀
         ((I.sort (· ≤ ·)).attach.map fun s ↦
-          (s.1, y ⟨s.1, (Finset.mem_sort (· ≤ ·)).mp s.2⟩))) := by
+          (s.val, y ⟨s.val, (Finset.mem_sort (· ≤ ·)).mp s.property⟩))) := by
   rw [markovProjectiveFamily_def]
   exact Measure.sum_smul_dirac_singleton
 
@@ -368,7 +374,7 @@ theorem markovProjectiveFamily_real_singleton {a : ℝ → Matrix S S ℝ}
     (markovProjectiveFamily a t₀ ν₀ I).real {y} =
       markovListWeight a t₀ ν₀
         ((I.sort (· ≤ ·)).attach.map fun s ↦
-          (s.1, y ⟨s.1, (Finset.mem_sort (· ≤ ·)).mp s.2⟩)) := by
+          (s.val, y ⟨s.val, (Finset.mem_sort (· ≤ ·)).mp s.property⟩)) := by
   rw [Measure.real, markovProjectiveFamily_singleton,
     ENNReal.toReal_ofReal (markovListWeight_sorted_nonneg ha ht₀ ν₀ I y)]
 
@@ -381,7 +387,7 @@ private lemma sum_markovChainProd_insertTimeState {a : ℝ → Matrix S S ℝ}
   induction l generalizing s x hsu with
   | nil =>
     simp only [insertTimeState, markovChainProd_cons, markovChainProd_nil, mul_one]
-    exact (isStochasticMatrix_markovEvolution ha (ht₀.trans s.2) hsu).row_sum x
+    exact (isStochasticMatrix_markovEvolution ha (ht₀.trans s.property) hsu).row_sum x
   | cons p rest ih =>
     rcases p with ⟨v, y⟩
     simp only [List.map_cons, List.isChain_cons_cons] at hl
@@ -389,13 +395,13 @@ private lemma sum_markovChainProd_insertTimeState {a : ℝ → Matrix S S ℝ}
     split_ifs with huv
     · simp only [markovChainProd_cons]
       have hmul : ∑ z : S,
-          markovEvolution a s.1 u.1 x z *
-            (markovEvolution a u.1 v.1 z y * markovChainProd a v y rest) =
-          (∑ z : S, markovEvolution a s.1 u.1 x z * markovEvolution a u.1 v.1 z y) *
+          markovEvolution a s.val u.val x z *
+            (markovEvolution a u.val v.val z y * markovChainProd a v y rest) =
+          (∑ z : S, markovEvolution a s.val u.val x z * markovEvolution a u.val v.val z y) *
             markovChainProd a v y rest := by
         simp_rw [← mul_assoc, ← Finset.sum_mul]
       rw [hmul, ← Matrix.mul_apply,
-        markovEvolution_comp ha (ht₀.trans s.2) hsu huv]
+        markovEvolution_comp ha (ht₀.trans s.property) hsu huv]
     · have hvu : v ≤ u := le_of_not_ge huv
       simp only [markovChainProd_cons, ← Finset.mul_sum]
       rw [ih v hvu y hl.2]
@@ -411,8 +417,9 @@ private lemma sum_markovListWeight_insertTimeState {a : ℝ → Matrix S S ℝ}
       markovListWeight_nil]
     rw [Finset.sum_comm]
     have hstoch : ∀ x₀ : S,
-        ∑ z : S, ν₀.real {x₀} * markovEvolution a t₀ u.1 x₀ z = ν₀.real {x₀} := fun x₀ ↦ by
-      rw [← Finset.mul_sum, (isStochasticMatrix_markovEvolution ha ht₀ u.2).row_sum x₀, mul_one]
+        ∑ z : S, ν₀.real {x₀} * markovEvolution a t₀ u.val x₀ z = ν₀.real {x₀} := fun x₀ ↦ by
+      rw [← Finset.mul_sum,
+          (isStochasticMatrix_markovEvolution ha ht₀ u.property).row_sum x₀, mul_one]
     simp_rw [hstoch]
     have huniv_eq : (⋃ x₀ ∈ (Finset.univ : Finset S), ({x₀} : Set S)) = Set.univ := by
       ext z; simp
@@ -428,10 +435,10 @@ private lemma sum_markovListWeight_insertTimeState {a : ℝ → Matrix S S ℝ}
     split_ifs with hus
     · simp only [markovListWeight_cons, markovChainProd_cons]
       have hswap : ∑ z : S,
-          (∑ x₀ : S, ν₀.real {x₀} * markovEvolution a t₀ u.1 x₀ z) *
-            (markovEvolution a u.1 s.1 z x * markovChainProd a s x rest) =
+          (∑ x₀ : S, ν₀.real {x₀} * markovEvolution a t₀ u.val x₀ z) *
+            (markovEvolution a u.val s.val z x * markovChainProd a s x rest) =
           (∑ x₀ : S, ν₀.real {x₀} *
-            ∑ z : S, markovEvolution a t₀ u.1 x₀ z * markovEvolution a u.1 s.1 z x) *
+            ∑ z : S, markovEvolution a t₀ u.val x₀ z * markovEvolution a u.val s.val z x) *
             markovChainProd a s x rest := by
         simp_rw [Finset.sum_mul]
         rw [Finset.sum_comm]
@@ -440,9 +447,9 @@ private lemma sum_markovListWeight_insertTimeState {a : ℝ → Matrix S S ℝ}
         refine Finset.sum_congr rfl fun z _ ↦ by ring
       rw [hswap]
       have hcomp (x₀ : S) :
-          ∑ z : S, markovEvolution a t₀ u.1 x₀ z * markovEvolution a u.1 s.1 z x =
-            markovEvolution a t₀ s.1 x₀ x := by
-        rw [← Matrix.mul_apply, markovEvolution_comp ha ht₀ u.2 hus]
+          ∑ z : S, markovEvolution a t₀ u.val x₀ z * markovEvolution a u.val s.val z x =
+            markovEvolution a t₀ s.val x₀ x := by
+        rw [← Matrix.mul_apply, markovEvolution_comp ha ht₀ u.property hus]
       simp_rw [hcomp]
     · have hsu : s ≤ u := le_of_not_ge hus
       simp only [markovListWeight_cons, ← Finset.mul_sum]
@@ -495,7 +502,8 @@ private lemma markovProjectiveFamily_insert {a : ℝ → Matrix S S ℝ}
             ((piInsertEquiv hu).symm (x, y')) = y
         then ENNReal.ofReal (markovListWeight a t₀ ν₀
           (((insert u I).sort (· ≤ ·)).attach.map fun s ↦
-            (s.1, (piInsertEquiv hu).symm (x, y') ⟨s.1, (Finset.mem_sort (· ≤ ·)).mp s.2⟩)))
+            (s.val, (piInsertEquiv hu).symm (x, y') ⟨s.val, (Finset.mem_sort (· ≤
+                ·)).mp s.property⟩)))
         else 0) =
       ∑ x : S, ENNReal.ofReal (markovListWeight a t₀ ν₀
         (sortedPathPairs (insert u I) (insertPathVal u y x))) :=
@@ -580,12 +588,12 @@ theorem isProbabilityMeasure_markovProjectiveFamily {a : ℝ → Matrix S S ℝ}
   rw [(isProjectiveMeasureFamily_markovProjectiveFamily ha ht₀).measure_univ_eq_of_subset
     (Finset.empty_subset I)]
   let y₀ : ∀ _ : (∅ : Finset (Set.Ici t₀)), S :=
-    fun s ↦ (Finset.notMem_empty s.1 s.2).elim
+    fun s ↦ (Finset.notMem_empty s.val s.property).elim
   have huniv : (Set.univ : Set (∀ _ : (∅ : Finset (Set.Ici t₀)), S)) = {y₀} := by
     ext y
     simp only [Set.mem_univ, Set.mem_singleton_iff, true_iff]
     ext s
-    exact (Finset.notMem_empty s.1 s.2).elim
+    exact (Finset.notMem_empty s.val s.property).elim
   have hempty : sortedPathPairs (S := S) (∅ : Finset (Set.Ici t₀)) y₀ = [] := by
     rw [← List.length_eq_zero_iff]
     simp [sortedPathPairs]
@@ -704,7 +712,7 @@ theorem map_eval_markovPathLaw_singleton {a : ℝ → Matrix S S ℝ}
     (ha : IsLocallyIntegrableGenerator a) {t₀ : ℝ} (ht₀ : 0 ≤ t₀) (ν₀ : Measure S)
     [IsProbabilityMeasure ν₀] (s : Set.Ici t₀) (y : S) :
     ((markovPathLaw a t₀ ν₀).map (fun ω ↦ ω s)) {y} =
-      ENNReal.ofReal (∑ x₀ : S, ν₀.real {x₀} * markovEvolution a t₀ s.1 x₀ y) := by
+      ENNReal.ofReal (∑ x₀ : S, ν₀.real {x₀} * markovEvolution a t₀ s.val x₀ y) := by
   have hev : Measurable (fun x : ({s} : Finset (Set.Ici t₀)) → S ↦
       x ⟨s, Finset.mem_singleton_self s⟩) := measurable_pi_apply _
   have hcomp : (fun ω : (∀ _ : Set.Ici t₀, S) ↦ ω s) =
@@ -718,7 +726,8 @@ theorem map_eval_markovPathLaw_singleton {a : ℝ → Matrix S S ℝ}
     ext x
     simp only [Set.mem_preimage, Set.mem_singleton_iff, funext_iff]
     exact ⟨fun h i ↦ by
-      have hi : i = ⟨s, Finset.mem_singleton_self s⟩ := Subtype.ext (Finset.mem_singleton.mp i.2)
+      have hi : i = ⟨s, Finset.mem_singleton_self s⟩ :=
+          Subtype.ext (Finset.mem_singleton.mp i.property)
       rw [hi]; exact h,
       fun h ↦ h ⟨s, Finset.mem_singleton_self s⟩⟩
   have hsingle : sortedPathPairs ({s} : Finset (Set.Ici t₀)) (fun _ ↦ y) = [(s, y)] := by
@@ -739,7 +748,7 @@ theorem markovPathLaw_eval_singleton {a : ℝ → Matrix S S ℝ}
     (ha : IsLocallyIntegrableGenerator a) {t₀ : ℝ} (ht₀ : 0 ≤ t₀) (ν₀ : Measure S)
     [IsProbabilityMeasure ν₀] (s : Set.Ici t₀) (y : S) :
     markovPathLaw a t₀ ν₀ {ω | ω s = y} =
-      ENNReal.ofReal (∑ x₀ : S, ν₀.real {x₀} * markovEvolution a t₀ s.1 x₀ y) := by
+      ENNReal.ofReal (∑ x₀ : S, ν₀.real {x₀} * markovEvolution a t₀ s.val x₀ y) := by
   rw [← map_eval_markovPathLaw_singleton ha ht₀ ν₀ s y,
     Measure.map_apply (measurable_pi_apply s) (measurableSet_singleton y)]
   rfl
@@ -751,16 +760,17 @@ theorem markovPathLaw_eval_singleton_dirac {a : ℝ → Matrix S S ℝ}
     (ha : IsLocallyIntegrableGenerator a) {t₀ : ℝ} (ht₀ : 0 ≤ t₀) (x₀ : S)
     (s : Set.Ici t₀) (y : S) :
     (markovPathLaw a t₀ (Measure.dirac x₀)).real {ω | ω s = y} =
-      markovEvolution a t₀ s.1 x₀ y := by
+      markovEvolution a t₀ s.val x₀ y := by
   rw [Measure.real, markovPathLaw_eval_singleton ha ht₀ (Measure.dirac x₀) s y]
-  have hsum : ∑ x : S, (Measure.dirac x₀).real {x} * markovEvolution a t₀ s.1 x y =
-      markovEvolution a t₀ s.1 x₀ y := by
+  have hsum : ∑ x : S, (Measure.dirac x₀).real {x} * markovEvolution a t₀ s.val x y =
+      markovEvolution a t₀ s.val x₀ y := by
     rw [Finset.sum_eq_single x₀]
     · simp [Measure.real]
     · intro x _ hx
       simp [Measure.real, Measure.dirac_apply' _ (measurableSet_singleton x), hx]
     · simp
-  rw [hsum, ENNReal.toReal_ofReal ((isStochasticMatrix_markovEvolution ha ht₀ s.2).nonneg x₀ y)]
+  rw [hsum, ENNReal.toReal_ofReal
+      ((isStochasticMatrix_markovEvolution ha ht₀ s.property).nonneg x₀ y)]
 
 /-- **One-time observable expectation from an arbitrary initial probability measure**: integrating
 `ω ↦ φ (ω s)` against `markovPathLaw a t₀ ν₀` yields
@@ -769,7 +779,7 @@ theorem integral_eval_markovPathLaw {a : ℝ → Matrix S S ℝ}
     (ha : IsLocallyIntegrableGenerator a) {t₀ : ℝ} (ht₀ : 0 ≤ t₀) (ν₀ : Measure S)
     [IsProbabilityMeasure ν₀] (s : Set.Ici t₀) (φ : S → ℝ) :
     ∫ ω, φ (ω s) ∂(markovPathLaw a t₀ ν₀) =
-      ∑ y : S, (∑ x₀ : S, ν₀.real {x₀} * markovEvolution a t₀ s.1 x₀ y) * φ y := by
+      ∑ y : S, (∑ x₀ : S, ν₀.real {x₀} * markovEvolution a t₀ s.val x₀ y) * φ y := by
   have _ : IsProbabilityMeasure (markovPathLaw a t₀ ν₀) :=
     isProbabilityMeasure_markovPathLaw ha ht₀ ν₀
   have hev : Measurable (fun ω : (∀ _ : Set.Ici t₀, S) ↦ ω s) := measurable_pi_apply s
@@ -781,7 +791,8 @@ theorem integral_eval_markovPathLaw {a : ℝ → Matrix S S ℝ}
   have hpre : (fun ω : (∀ _ : Set.Ici t₀, S) ↦ ω s) ⁻¹' {y} = {ω | ω s = y} := rfl
   rw [hpre, Measure.real, markovPathLaw_eval_singleton ha ht₀ ν₀ s y, ENNReal.toReal_ofReal]
   exact Finset.sum_nonneg fun x₀ _ ↦
-    mul_nonneg measureReal_nonneg ((isStochasticMatrix_markovEvolution ha ht₀ s.2).nonneg x₀ y)
+    mul_nonneg measureReal_nonneg
+        ((isStochasticMatrix_markovEvolution ha ht₀ s.property).nonneg x₀ y)
 
 /-- **One-time observable expectation from a Dirac initial state**: integrating `ω ↦ φ (ω s)`
 against `markovPathLaw a t₀ (Measure.dirac x₀)` recovers `∑ y, markovEvolution a t₀ s.1 x₀ y * φ y`.
@@ -790,7 +801,7 @@ theorem integral_eval_markovPathLaw_dirac {a : ℝ → Matrix S S ℝ}
     (ha : IsLocallyIntegrableGenerator a) {t₀ : ℝ} (ht₀ : 0 ≤ t₀) (x₀ : S)
     (s : Set.Ici t₀) (φ : S → ℝ) :
     ∫ ω, φ (ω s) ∂(markovPathLaw a t₀ (Measure.dirac x₀)) =
-      ∑ y : S, markovEvolution a t₀ s.1 x₀ y * φ y := by
+      ∑ y : S, markovEvolution a t₀ s.val x₀ y * φ y := by
   rw [integral_eval_markovPathLaw ha ht₀ (Measure.dirac x₀) s φ]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
   rw [Finset.sum_eq_single x₀]
@@ -1059,12 +1070,12 @@ private lemma sum_markovChainProd_pairList {A B C : Type*}
     have hterm : ∀ y₂ : B, ∀ g : Fin rest.length → B,
         markovChainProd Q s (e.symm (x₁, x₂))
           (pairList (fun x y ↦ e.symm (x, y)) ((u, y₁) :: rest) (eFin.symm (y₂, g))) =
-          markovEvolution Q s.1 u.1 (e.symm (x₁, x₂)) (e.symm (y₁, y₂)) *
+          markovEvolution Q s.val u.val (e.symm (x₁, x₂)) (e.symm (y₁, y₂)) *
             markovChainProd Q u (e.symm (y₁, y₂))
               (pairList (fun x y ↦ e.symm (x, y)) rest g) := fun y₂ g ↦ by
       simp [eFin, pairList]
     simp_rw [hterm, ← Finset.mul_sum, ih u y₁ _ hL.2, ← Finset.sum_mul]
-    rw [h_ev s.2 hL.1 x₁ x₂ y₁]
+    rw [h_ev s.property hL.1 x₁ x₂ y₁]
     rfl
 
 private lemma sum_markovListWeight_pairList {A B C : Type*}
@@ -1101,7 +1112,7 @@ private lemma sum_markovListWeight_pairList {A B C : Type*}
     have hterm : ∀ x₂ : B, ∀ g : Fin rest.length → B,
         markovListWeight Q t₀ ν
           (pairList (fun x y ↦ e.symm (x, y)) ((s, x₁) :: rest) (eFin.symm (x₂, g))) =
-          (∑ p₀ : C, ν.real {p₀} * markovEvolution Q t₀ s.1 p₀ (e.symm (x₁, x₂))) *
+          (∑ p₀ : C, ν.real {p₀} * markovEvolution Q t₀ s.val p₀ (e.symm (x₁, x₂))) *
             markovChainProd Q s (e.symm (x₁, x₂))
               (pairList (fun x y ↦ e.symm (x, y)) rest g) := fun x₂ g ↦ by
       simp [eFin, pairList]
@@ -1110,11 +1121,11 @@ private lemma sum_markovListWeight_pairList {A B C : Type*}
     congr 1
     rw [Finset.sum_comm]
     have hinner : ∀ p₀ : C,
-        ∑ x₂ : B, ν.real {p₀} * markovEvolution Q t₀ s.1 p₀ (e.symm (x₁, x₂)) =
-          ν.real {p₀} * markovEvolution a t₀ s.1 (e p₀).1 x₁ := fun p₀ ↦ by
-      have hsum_ev : ∑ x₂ : B, markovEvolution Q t₀ s.1 p₀ (e.symm (x₁, x₂)) =
-          markovEvolution a t₀ s.1 (e p₀).1 x₁ := by
-        simpa using h_ev le_rfl s.2 (e p₀).1 (e p₀).2 x₁
+        ∑ x₂ : B, ν.real {p₀} * markovEvolution Q t₀ s.val p₀ (e.symm (x₁, x₂)) =
+          ν.real {p₀} * markovEvolution a t₀ s.val (e p₀).1 x₁ := fun p₀ ↦ by
+      have hsum_ev : ∑ x₂ : B, markovEvolution Q t₀ s.val p₀ (e.symm (x₁, x₂)) =
+          markovEvolution a t₀ s.val (e p₀).1 x₁ := by
+        simpa using h_ev le_rfl s.property (e p₀).1 (e p₀).2 x₁
       rw [← Finset.mul_sum, hsum_ev]
     simp_rw [hinner]
     rw [← e.symm.sum_comp, Fintype.sum_prod_type]
@@ -1196,7 +1207,7 @@ private lemma map_equiv_markovProjectiveFamily {A B C : Type*}
         if (fun s ↦ (e (eProd.symm (y₁, y₂) s)).1) = z
         then ENNReal.ofReal (markovListWeight Q t₀ ν
           ((I.sort (· ≤ ·)).attach.map fun s ↦
-            (s.1, eProd.symm (y₁, y₂) ⟨s.1, (Finset.mem_sort (· ≤ ·)).mp s.2⟩)))
+            (s.val, eProd.symm (y₁, y₂) ⟨s.val, (Finset.mem_sort (· ≤ ·)).mp s.property⟩)))
         else 0) =
       ∑ y₂ : (∀ _ : I, B), ENNReal.ofReal (markovListWeight Q t₀ ν
         (sortedPathPairs I (fun s ↦ e.symm (z s, y₂ s)))) :=
@@ -1297,10 +1308,10 @@ theorem markovPathLaw_flipGeneratorFinTwo_eval {t₀ : ℝ} (ht₀ : 0 ≤ t₀)
     (x₀ y : Fin 2) :
     (markovPathLaw (fun _ : ℝ ↦ flipGeneratorFinTwo) t₀ (Measure.dirac x₀)).real
       {ω | ω s = y} =
-        if x₀ = y then (1 + Real.exp (-2 * (s.1 - t₀))) / 2
-        else (1 - Real.exp (-2 * (s.1 - t₀))) / 2 := by
+        if x₀ = y then (1 + Real.exp (-2 * (s.val - t₀))) / 2
+        else (1 - Real.exp (-2 * (s.val - t₀))) / 2 := by
   rw [markovPathLaw_eval_singleton_dirac isLocallyIntegrableGenerator_flipGeneratorFinTwo ht₀,
-    markovEvolution_flipGeneratorFinTwo ht₀ s.2, exp_smul_flipGeneratorFinTwo_apply]
+    markovEvolution_flipGeneratorFinTwo ht₀ s.property, exp_smul_flipGeneratorFinTwo_apply]
 
 /-- **Positive coupling witness**: the synchronous simultaneous-flip generator on `Fin 2 × Fin 2`
 is a locally integrable Markov generator with nonzero simultaneous-jump rate `(0, 0) → (1, 1)`
@@ -1369,11 +1380,12 @@ theorem not_markovPathLaw_map_fst_eq_zero_vs_flip :
   rw [markovPathLaw_eval_singleton_dirac hzero_gen₁ le_rfl 0 s₁ 1,
     markovPathLaw_flipGeneratorFinTwo_eval le_rfl s₁ 0 1] at h01
   have hleft : markovEvolution (fun _ : ℝ ↦ (0 : Matrix (Fin 2) (Fin 2) ℝ)) 0 1 0 1 = 0 := by
+    open scoped Matrix.Norms.Operator in
     rw [markovEvolution_const isMarkovGenerator_zero le_rfl zero_le_one, sub_zero, smul_zero,
       NormedSpace.exp_zero]
     norm_num
-  have hright : (if (0 : Fin 2) = 1 then (1 + Real.exp (-2 * (s₁.1 - 0))) / 2
-      else (1 - Real.exp (-2 * (s₁.1 - 0))) / 2) = (1 - Real.exp (-2)) / 2 := by
+  have hright : (if (0 : Fin 2) = 1 then (1 + Real.exp (-2 * (s₁.val - 0))) / 2
+      else (1 - Real.exp (-2 * (s₁.val - 0))) / 2) = (1 - Real.exp (-2)) / 2 := by
     simp [s₁]
   change markovEvolution (fun _ : ℝ ↦ (0 : Matrix (Fin 2) (Fin 2) ℝ)) 0 1 0 1 = _ at h01
   rw [hleft, hright] at h01

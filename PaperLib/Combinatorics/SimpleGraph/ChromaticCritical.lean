@@ -42,6 +42,11 @@ chromatic number strictly less than `k`.
 - Concrete witnesses: `SimpleGraph.isChromaticCritical_top`,
   `SimpleGraph.isChromaticCritical_cycleGraph_five`,
   `SimpleGraph.not_isChromaticCritical_pathGraph_three`.
+
+## References
+
+* Saieed Akbari, Arash Beikmohammadi, *Bounds for the Vertex Chromatic Number of Connected
+  Triangle-Free Graphs*, arXiv:2609.07014 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -145,17 +150,17 @@ theorem isChromaticCritical_one_iff : H.IsChromaticCritical 1 ↔ Nonempty W ∧
     apply hJ
     ext u v
     · simp only [Subgraph.verts_top, Set.mem_univ, iff_true]
-      exact (hsub u x.1).symm ▸ x.2
+      exact (hsub u x.val).symm ▸ x.property
     · exact ⟨fun hadj ↦ J.adj_sub hadj, fun hadj ↦ absurd (hsub u v) hadj.ne⟩
 
 private def isoMapSubgraph {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
     (J : H.Subgraph) : (J.map e.symm.toHom).coe ≃g J.coe where
-  toFun x := ⟨e x.1, by
-    obtain ⟨y, hy, hyx⟩ := x.2
+  toFun x := ⟨e x.val, by
+    obtain ⟨y, hy, hyx⟩ := x.property
     exact (hyx ▸ e.apply_symm_apply y) ▸ hy⟩
-  invFun y := ⟨e.symm y.1, Set.mem_image_of_mem _ y.2⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  invFun y := ⟨e.symm y.val, Set.mem_image_of_mem _ y.property⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' := by
     rintro ⟨u, hu⟩ ⟨v, hv⟩
     change J.Adj (e u) (e v) ↔ (J.map e.symm.toHom).Adj u v
@@ -252,7 +257,7 @@ theorem isChromaticCritical_iff_isVertexCritical_and_isEdgeChromaticCritical {k 
       exact hv (Set.eq_univ_of_forall hall)
     obtain ⟨v, hv_not⟩ := hex
     let f : J.coe →g H.induce ({v}ᶜ : Set W) :=
-      { toFun := fun x ↦ ⟨x.1, fun hxv ↦ hv_not (hxv ▸ x.2)⟩
+      { toFun := fun x ↦ ⟨x.val, fun hxv ↦ hv_not (hxv ▸ x.property)⟩
         map_rel' := J.adj_sub }
     exact (chromaticNumber_mono_of_hom f).trans_lt (hvc.chromaticNumber_induce_compl_singleton_lt v)
 
@@ -339,9 +344,9 @@ theorem IsIndepSet.sub_one_le_chromaticNumber_induce_compl {S : Set V} {k : ℕ}
 private def isoCoeSubgraph {G : SimpleGraph V} (H : G.Subgraph) (J : H.coe.Subgraph) :
     (H.coeSubgraph J).coe ≃g J.coe where
   toFun x :=
-    ⟨⟨x.1, by obtain ⟨y, _, hyx⟩ := x.2; exact hyx ▸ y.2⟩,
-      by obtain ⟨y, hy, hyx⟩ := x.2; exact (Subtype.ext hyx : y = ⟨x.1, _⟩) ▸ hy⟩
-  invFun y := ⟨y.1.1, ⟨y.1, y.2, rfl⟩⟩
+    ⟨⟨x.val, by obtain ⟨y, _, hyx⟩ := x.property; exact hyx ▸ y.property⟩,
+      by obtain ⟨y, hy, hyx⟩ := x.property; exact (Subtype.ext hyx : y = ⟨x.val, _⟩) ▸ hy⟩
+  invFun y := ⟨y.val.val, ⟨y.val, y.property, rfl⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := by

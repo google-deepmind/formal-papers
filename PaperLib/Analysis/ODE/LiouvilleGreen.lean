@@ -51,6 +51,11 @@ complex-exponential, and real phase-amplitude forms, zero-amplitude unique conti
 * `ODE.lgOscVolterraOp`, `ODE.contractingWith_lgOscVolterraOp`, `ODE.exists_lgOsc_realization`:
   oscillatory Volterra integral operator on `Ici ξ₁ →ᵇ 𝕜`, Banach contraction bound, and `C²`
   realization of arbitrary prescribed asymptotic amplitudes `(c₁, c₂) ∈ 𝕜²`.
+
+## References
+
+* Joshua Holroyd, Nalini Joshi, *On the Perturbed Second Painlevé Equation*, arXiv:2209.01523
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -234,60 +239,61 @@ private lemma separableTailVolterra_cont_and_bound {𝕜 : Type*} [RCLike 𝕜] 
     (hB_nn : 0 ≤ B) (hK_bdd : ∀ x ≥ ξ₁, ∀ s > x, |K x s| ≤ B)
     {η : ℝ → 𝕜} (hη_cont : ContinuousOn η (Ici ξ₁)) (hη_int : IntegrableOn η (Ici ξ₁))
     (u : Ici ξ₁ →ᵇ 𝕜) :
-    Continuous (fun x : Ici ξ₁ ↦ f₀ x.1 +
-      ∫ s in Ioi x.1, K x.1 s • (η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)) ∧
+    Continuous (fun x : Ici ξ₁ ↦ f₀ x.val +
+      ∫ s in Ioi x.val, K x.val s • (η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)) ∧
     ∀ x : Ici ξ₁,
-      ‖f₀ x.1 + ∫ s in Ioi x.1,
-        K x.1 s • (η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)‖ ≤
+      ‖f₀ x.val + ∫ s in Ioi x.val,
+        K x.val s • (η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)‖ ≤
         B₀ + B * ‖u‖ * ∫ s in Ioi ξ₁, ‖η s‖ := by
   have h1 := tail_prim_cont_and_deriv ψ₁ hψ₁ hψ₁_bdd hη_cont hη_int u
   have h2 := tail_prim_cont_and_deriv ψ₂ hψ₂ hψ₂_bdd hη_cont hη_int u
   let F₁ : ℝ → 𝕜 := fun s ↦ ψ₁ s • (η (max s ξ₁) * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)
   let F₂ : ℝ → 𝕜 := fun s ↦ ψ₂ s • (η (max s ξ₁) * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)
   constructor
-  · have hfn : (fun x : Ici ξ₁ ↦ f₀ x.1 +
-        ∫ s in Ioi x.1, K x.1 s • (η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)) =
-      fun x : Ici ξ₁ ↦ f₀ x.1 +
-        (φ₁ x.1 • ((∫ s in Ioi ξ₁, F₁ s) - ∫ s in ξ₁..x.1, F₁ s) +
-          φ₂ x.1 • ((∫ s in Ioi ξ₁, F₂ s) - ∫ s in ξ₁..x.1, F₂ s)) := by
+  · have hfn : (fun x : Ici ξ₁ ↦ f₀ x.val +
+        ∫ s in Ioi x.val, K x.val s • (η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)) =
+      fun x : Ici ξ₁ ↦ f₀ x.val +
+        (φ₁ x.val • ((∫ s in Ioi ξ₁, F₁ s) - ∫ s in ξ₁..x.val, F₁ s) +
+          φ₂ x.val • ((∫ s in Ioi ξ₁, F₂ s) - ∫ s in ξ₁..x.val, F₂ s)) := by
       funext x
-      have hi1 : IntegrableOn (fun s ↦ φ₁ x.1 • F₁ s) (Ioi x.1) :=
-        (h1.1.mono_set (Ioi_subset_Ioi x.2)).smul (φ₁ x.1)
-      have hi2 : IntegrableOn (fun s ↦ φ₂ x.1 • F₂ s) (Ioi x.1) :=
-        (h2.1.mono_set (Ioi_subset_Ioi x.2)).smul (φ₂ x.1)
-      rw [← tail_integral_eq_sub_intervalIntegral h1.1 x.2,
-        ← tail_integral_eq_sub_intervalIntegral h2.1 x.2, ← integral_smul, ← integral_smul,
+      have hi1 : IntegrableOn (fun s ↦ φ₁ x.val • F₁ s) (Ioi x.val) :=
+        (h1.1.mono_set (Ioi_subset_Ioi x.property)).smul (φ₁ x.val)
+      have hi2 : IntegrableOn (fun s ↦ φ₂ x.val • F₂ s) (Ioi x.val) :=
+        (h2.1.mono_set (Ioi_subset_Ioi x.property)).smul (φ₂ x.val)
+      rw [← tail_integral_eq_sub_intervalIntegral h1.1 x.property,
+        ← tail_integral_eq_sub_intervalIntegral h2.1 x.property, ← integral_smul, ← integral_smul,
         ← integral_add hi1 hi2]
       congr 1
       refine setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ ?_
       dsimp only [F₁, F₂]
-      rw [congrArg η (max_eq_left (x.2.trans hs.out.le)), hK_eq x.1 x.2 s hs]
+      rw [congrArg η (max_eq_left (x.property.trans hs.out.le)), hK_eq x.val x.property s hs]
       module
     rw [hfn]
     have hc1 : Continuous fun x : ℝ ↦ (∫ s in Ioi ξ₁, F₁ s) - ∫ s in ξ₁..x, F₁ s :=
       continuous_iff_continuousAt.mpr fun x ↦ (h1.2.2 x).continuousAt
     have hc2 : Continuous fun x : ℝ ↦ (∫ s in Ioi ξ₁, F₂ s) - ∫ s in ξ₁..x, F₂ s :=
       continuous_iff_continuousAt.mpr fun x ↦ (h2.2.2 x).continuousAt
-    exact (hf₀_cont.comp continuous_subtype_val).add
-      (((hφ₁.comp continuous_subtype_val).smul (hc1.comp continuous_subtype_val)).add
-        ((hφ₂.comp continuous_subtype_val).smul (hc2.comp continuous_subtype_val)))
+    exact (hf₀_cont.comp continuous_subtypeVal).add
+      (((hφ₁.comp continuous_subtypeVal).smul (hc1.comp continuous_subtypeVal)).add
+        ((hφ₂.comp continuous_subtypeVal).smul (hc2.comp continuous_subtypeVal)))
   · intro x
     have hη_norm : IntegrableOn (fun s ↦ ‖η s‖) (Ioi ξ₁) :=
       (Iff.mp integrableOn_Ici_iff_integrableOn_Ioi hη_int).norm
-    have hstep : ‖∫ s in Ioi x.1,
-          K x.1 s • (η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)‖ ≤
-        ∫ s in Ioi x.1, (B * ‖u‖) * ‖η s‖ :=
+    have hstep : ‖∫ s in Ioi x.val,
+          K x.val s • (η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)‖ ≤
+        ∫ s in Ioi x.val, (B * ‖u‖) * ‖η s‖ :=
       norm_setIntegral_Ioi_le_of_norm_le
-        ((hη_norm.mono_set (Ioi_subset_Ioi x.2)).const_mul (B * ‖u‖)) fun s hs ↦ by
+        ((hη_norm.mono_set (Ioi_subset_Ioi x.property)).const_mul (B * ‖u‖)) fun s hs ↦ by
           rw [norm_smul, norm_mul, Real.norm_eq_abs]
-          calc |K x.1 s| * (‖η s‖ * ‖u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩‖)
-              ≤ B * (‖η s‖ * ‖u‖) := by gcongr; exacts [hK_bdd x.1 x.2 s hs, u.norm_coe_le_norm _]
+          calc |K x.val s| * (‖η s‖ * ‖u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩‖)
+              ≤ B * (‖η s‖ * ‖u‖) := by
+                gcongr; exacts [hK_bdd x.val x.property s hs, u.norm_coe_le_norm _]
             _ = (B * ‖u‖) * ‖η s‖ := by ring
-    refine (norm_add_le _ _).trans (add_le_add (hf₀_bdd x.1 x.2) (hstep.trans ?_))
+    refine (norm_add_le _ _).trans (add_le_add (hf₀_bdd x.val x.property) (hstep.trans ?_))
     rw [integral_const_mul]
     exact mul_le_mul_of_nonneg_left
       (setIntegral_mono_set hη_norm (.of_forall fun _ ↦ norm_nonneg _)
-        (Ioi_subset_Ioi x.2).eventuallySubset) (mul_nonneg hB_nn (norm_nonneg u))
+        (Ioi_subset_Ioi x.property).eventuallySubset) (mul_nonneg hB_nn (norm_nonneg u))
 
 private lemma contractingWith_tailVolterra {𝕜 : Type*} [RCLike 𝕜] {ξ₁ B : ℝ} {q : ℝ≥0}
     (hq : q < 1) (hB_nn : 0 ≤ B) {f₀ : ℝ → 𝕜} {K : ℝ → ℝ → ℝ}
@@ -296,8 +302,8 @@ private lemma contractingWith_tailVolterra {𝕜 : Type*} [RCLike 𝕜] {ξ₁ B
     {η : ℝ → 𝕜} (hη_cont : ContinuousOn η (Ici ξ₁)) (hη_int : IntegrableOn η (Ici ξ₁))
     (hsmall : B * ∫ s in Ioi ξ₁, ‖η s‖ ≤ q)
     (T : (Ici ξ₁ →ᵇ 𝕜) → (Ici ξ₁ →ᵇ 𝕜))
-    (hT : ∀ u (x : Ici ξ₁), T u x = f₀ x.1 +
-      ∫ s in Ioi x.1, K x.1 s • (η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)) :
+    (hT : ∀ u (x : Ici ξ₁), T u x = f₀ x.val +
+      ∫ s in Ioi x.val, K x.val s • (η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)) :
     ContractingWith q T := by
   refine ⟨hq, LipschitzWith.of_dist_le_mul fun u v ↦ ?_⟩
   rw [BoundedContinuousFunction.dist_le (by positivity)]
@@ -306,44 +312,45 @@ private lemma contractingWith_tailVolterra {𝕜 : Type*} [RCLike 𝕜] {ξ₁ B
   have hη_norm : IntegrableOn (fun s ↦ ‖η s‖) (Ioi ξ₁) :=
     (Iff.mp integrableOn_Ici_iff_integrableOn_Ioi hη_int).norm
   have hint : ∀ w : Ici ξ₁ →ᵇ 𝕜, IntegrableOn
-      (fun s ↦ K x.1 s • (η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)) (Ioi x.1) :=
+      (fun s ↦ K x.val s • (η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)) (Ioi x.val) :=
     fun w ↦ by
       have hc : ContinuousOn
-          (fun s ↦ K x.1 s • (η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)) (Ioi x.1) :=
-        (hK_cont x.1 x.2).smul ((hη_cont.mono (Ioi_subset_Ici x.2)).mul
+          (fun s ↦ K x.val s • (η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)) (Ioi x.val) :=
+        (hK_cont x.val x.property).smul ((hη_cont.mono (Ioi_subset_Ici x.property)).mul
           (w.continuous.comp (Continuous.subtype_mk (continuous_id.max continuous_const)
             fun s ↦ mem_Ici.mpr (le_max_right s ξ₁))).continuousOn)
-      refine ((hη_norm.mono_set (Ioi_subset_Ioi x.2)).const_mul (B * ‖w‖)).mono'
+      refine ((hη_norm.mono_set (Ioi_subset_Ioi x.property)).const_mul (B * ‖w‖)).mono'
         (hc.aestronglyMeasurable measurableSet_Ioi) ?_
       filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
       rw [norm_smul, norm_mul, Real.norm_eq_abs]
-      calc |K x.1 s| * (‖η s‖ * ‖w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩‖)
-          ≤ B * (‖η s‖ * ‖w‖) := by gcongr; exacts [hK_bdd x.1 x.2 s hs.out, w.norm_coe_le_norm _]
+      calc |K x.val s| * (‖η s‖ * ‖w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩‖)
+          ≤ B * (‖η s‖ * ‖w‖) := by
+            gcongr; exacts [hK_bdd x.val x.property s hs.out, w.norm_coe_le_norm _]
         _ = (B * ‖w‖) * ‖η s‖ := by ring
   rw [add_sub_add_left_eq_sub, ← integral_sub (hint u) (hint v)]
-  have hstep : ‖∫ s in Ioi x.1,
-        (K x.1 s • (η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩) -
-          K x.1 s • (η s * v ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩))‖ ≤
-      ∫ s in Ioi x.1, (B * dist u v) * ‖η s‖ :=
+  have hstep : ‖∫ s in Ioi x.val,
+        (K x.val s • (η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩) -
+          K x.val s • (η s * v ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩))‖ ≤
+      ∫ s in Ioi x.val, (B * dist u v) * ‖η s‖ :=
     norm_setIntegral_Ioi_le_of_norm_le
-      ((hη_norm.mono_set (Ioi_subset_Ioi x.2)).const_mul (B * dist u v)) fun s hs ↦ by
+      ((hη_norm.mono_set (Ioi_subset_Ioi x.property)).const_mul (B * dist u v)) fun s hs ↦ by
         rw [← smul_sub, ← mul_sub, norm_smul, norm_mul, Real.norm_eq_abs]
         have hd : ‖u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩ -
               v ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩‖ ≤ dist u v := by
           simpa [dist_eq_norm] using
             (u - v).norm_coe_le_norm ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩
-        calc |K x.1 s| * (‖η s‖ *
+        calc |K x.val s| * (‖η s‖ *
               ‖u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩ -
                 v ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩‖)
-            ≤ B * (‖η s‖ * dist u v) := by gcongr; exact hK_bdd x.1 x.2 s hs
+            ≤ B * (‖η s‖ * dist u v) := by gcongr; exact hK_bdd x.val x.property s hs
           _ = (B * dist u v) * ‖η s‖ := by ring
   refine hstep.trans ?_
   rw [integral_const_mul]
-  calc (B * dist u v) * ∫ s in Ioi x.1, ‖η s‖
+  calc (B * dist u v) * ∫ s in Ioi x.val, ‖η s‖
       ≤ (B * dist u v) * ∫ s in Ioi ξ₁, ‖η s‖ :=
         mul_le_mul_of_nonneg_left
           (setIntegral_mono_set hη_norm (.of_forall fun _ ↦ norm_nonneg _)
-            (Ioi_subset_Ioi x.2).eventuallySubset) (mul_nonneg hB_nn dist_nonneg)
+            (Ioi_subset_Ioi x.property).eventuallySubset) (mul_nonneg hB_nn dist_nonneg)
     _ = (B * ∫ s in Ioi ξ₁, ‖η s‖) * dist u v := by ring
     _ ≤ (q : ℝ) * dist u v := by gcongr
 
@@ -537,7 +544,7 @@ private lemma norm_W_le_of_lgOsc {κ ξ₀ : ℝ} (hκ : 0 < κ) {W W' η : ℝ 
             Real.exp (2 * κ⁻¹ * ∫ s in Ioi ξ₀, ‖η s‖) :=
           lgOscAmp_norm_sq_le_exp hκ hη_cont hη_int hW hW' hξ
       _ = R ^ 2 := by
-          dsimp only [R]; rw [mul_pow, Real.sq_sqrt (by positivity), ← Real.exp_nat_mul]
+          dsimp only [R]; rw [mul_pow, Real.sq_sqrt (by positivity), ← Real.exp_natCast_mul]
           congr 2; ring
   have hsq := Real.sqrt_le_sqrt hW_sq
   rwa [Real.sqrt_sq (norm_nonneg _), Real.sqrt_sq hR_nn] at hsq
@@ -961,8 +968,8 @@ noncomputable def lgOscVolterraOp (κ ξ₁ : ℝ) (η : ℝ → 𝕜) (hη_cont
 theorem lgOscVolterraOp_def (κ ξ₁ : ℝ) (η : ℝ → 𝕜) (hη_cont : ContinuousOn η (Ici ξ₁))
     (hη_int : IntegrableOn η (Ici ξ₁)) (c₁ c₂ : 𝕜) (u : Ici ξ₁ →ᵇ 𝕜) (x : Ici ξ₁) :
     lgOscVolterraOp κ ξ₁ η hη_cont hη_int c₁ c₂ u x =
-      Real.cos (κ * x.1) • c₁ + Real.sin (κ * x.1) • c₂ +
-        ∫ s in Ioi x.1, (-(κ⁻¹ * Real.sin (κ * (x.1 - s)))) •
+      Real.cos (κ * x.val) • c₁ + Real.sin (κ * x.val) • c₂ +
+        ∫ s in Ioi x.val, (-(κ⁻¹ * Real.sin (κ * (x.val - s)))) •
           (η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩) := by
   unfold lgOscVolterraOp
   simp
@@ -971,8 +978,8 @@ theorem lgOscVolterraOp_def (κ ξ₁ : ℝ) (η : ℝ → 𝕜) (hη_cont : Con
 theorem lgOscVolterraOp_apply (κ ξ₁ : ℝ) (η : ℝ → 𝕜) (hη_cont : ContinuousOn η (Ici ξ₁))
     (hη_int : IntegrableOn η (Ici ξ₁)) (c₁ c₂ : 𝕜) (u : Ici ξ₁ →ᵇ 𝕜) (x : Ici ξ₁) :
     lgOscVolterraOp κ ξ₁ η hη_cont hη_int c₁ c₂ u x =
-      Real.cos (κ * x.1) • c₁ + Real.sin (κ * x.1) • c₂ +
-        ∫ s in Ioi x.1, (-(κ⁻¹ * Real.sin (κ * (x.1 - s)))) •
+      Real.cos (κ * x.val) • c₁ + Real.sin (κ * x.val) • c₂ +
+        ∫ s in Ioi x.val, (-(κ⁻¹ * Real.sin (κ * (x.val - s)))) •
           (η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩) :=
   lgOscVolterraOp_def κ ξ₁ η hη_cont hη_int c₁ c₂ u x
 

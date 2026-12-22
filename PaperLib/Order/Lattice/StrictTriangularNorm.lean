@@ -46,6 +46,12 @@ Ling (1965).
   `TNorm.isAdditiveGenerator_product`, `TNorm.isStrict_product`, `TNorm.not_isStrict_godel`,
   `TNorm.not_isStrict_lukasiewicz`: the logarithmic generator $-\ln x$ of the product t-norm and
   non-strictness of the Gödel and Łukasiewicz t-norms.
+
+## References
+
+* Lantian Liu, Xinxing Wu, Guanrong Chen, *Picture Fuzzy Interactional Bonferroni Mean Operators
+  via Strict Triangular Norms and Applications to Multi-Criteria Decision Making*,
+  arXiv:2301.01192 (2023) (source licensed under CC BY 4.0).
 -/
 
 open Filter Topology
@@ -220,7 +226,7 @@ theorem pseudoInverse_eq_unitPseudoInverse (τ : unitInterval → ℝ≥0∞) (h
       have hyu : y < τ u := by
         rw [← EReal.coe_ennreal_lt_coe_ennreal_iff, ← hf u]; exact hyz
       exact EReal.coe_le_coe_iff.mpr (le_unitPseudoInverse hyu)
-    · exact EReal.coe_le_coe_iff.mpr (unitPseudoInverse τ y).2.1
+    · exact EReal.coe_le_coe_iff.mpr (unitPseudoInverse τ y).property.1
   · set p : EReal := sSup ({x : EReal | 0 ≤ x ∧ x ≤ 1 ∧ (y : EReal) < f x} ∪ {0})
     have hp0 : (0 : EReal) ≤ p := le_sSup (Set.mem_union_right _ (Set.mem_singleton 0))
     have hp1 : p ≤ 1 := sSup_le fun x hx ↦ hx.elim (fun h ↦ h.2.1)
@@ -235,7 +241,8 @@ theorem pseudoInverse_eq_unitPseudoInverse (τ : unitInterval → ℝ≥0∞) (h
       intro u hu
       have hmem : ((u : ℝ) : EReal) ∈
           {x : EReal | 0 ≤ x ∧ x ≤ 1 ∧ (y : EReal) < f x} ∪ {0} :=
-        Set.mem_union_left _ ⟨EReal.coe_le_coe_iff.mpr u.2.1, EReal.coe_le_coe_iff.mpr u.2.2,
+        Set.mem_union_left _ ⟨EReal.coe_le_coe_iff.mpr u.property.1, EReal.coe_le_coe_iff.mpr
+            u.property.2,
           (hf u).symm ▸ EReal.coe_ennreal_lt_coe_ennreal_iff.mpr hu⟩
       exact EReal.coe_le_coe_iff.mp (hrp.symm ▸ le_sSup hmem)
     rw [← hrp]
@@ -657,7 +664,7 @@ private lemma pow_strictMono_of_isStrict {T : TNorm} (hT : T.IsStrict) {n : ℕ}
   | succ k ih =>
     intro a b hab
     dsimp only
-    have hb : 0 < b := lt_of_le_of_lt a.2.1 hab
+    have hb : 0 < b := lt_of_le_of_lt a.property.1 hab
     rcases eq_or_lt_of_le (unitInterval.nonneg a) with ha0 | ha
     · have ha' : a = 0 := Subtype.ext ha0.symm
       rw [ha', T.pow_zero_base (Nat.succ_pos _)]
@@ -1218,7 +1225,7 @@ theorem isStrictGenerator_productGenerator : IsStrictGenerator productGenerator 
       have hx_pos : (0 : ℝ) < (x : ℝ) := hx
       have hlog : Real.log (x : ℝ) < Real.log (y : ℝ) := Real.log_lt_log hx_pos hxy
       have hneg_pos : 0 < -Real.log (x : ℝ) := by
-        linarith [Real.log_neg hx_pos (lt_of_lt_of_le hxy y.2.2)]
+        linarith [Real.log_neg hx_pos (lt_of_lt_of_le hxy y.property.2)]
       exact (ENNReal.ofReal_lt_ofReal_iff hneg_pos).mpr (by linarith)
   have hcont : Continuous productGenerator := by
     rw [continuous_iff_continuousAt]
@@ -1228,7 +1235,7 @@ theorem isStrictGenerator_productGenerator : IsStrictGenerator productGenerator 
       rw [hx', ContinuousAt, productGenerator_zero, ENNReal.tendsto_nhds_top_iff_nnreal]
       intro M
       have hev : ∀ᶠ y : unitInterval in 𝓝 (0 : unitInterval), (y : ℝ) < Real.exp (-(M : ℝ)) :=
-        continuous_subtype_val.continuousAt.eventually (gt_mem_nhds (Real.exp_pos _))
+        continuous_subtypeVal.continuousAt.eventually (gt_mem_nhds (Real.exp_pos _))
       filter_upwards [hev] with y hy
       rcases eq_or_lt_of_le (unitInterval.nonneg y) with hy0 | hy0
       · rw [show y = 0 from Subtype.ext hy0.symm, productGenerator_zero]; exact ENNReal.coe_lt_top
@@ -1243,7 +1250,7 @@ theorem isStrictGenerator_productGenerator : IsStrictGenerator productGenerator 
         ENNReal.continuous_ofReal.continuousAt.comp
           (continuous_neg.continuousAt.comp
             ((Real.continuousAt_log (ne_of_gt (show (0 : ℝ) < (x : ℝ) from hx))).comp
-              continuous_subtype_val.continuousAt))
+              continuous_subtypeVal.continuousAt))
       refine hcont_aux.congr ?_
       filter_upwards [Ioi_mem_nhds (show (0 : unitInterval) < x from hx)] with y hy
       exact (productGenerator_of_pos hy).symm
@@ -1268,8 +1275,8 @@ theorem isAdditiveGenerator_product : product.IsAdditiveGenerator productGenerat
     coe_product]
   have hx_pos : (0 : ℝ) < (x : ℝ) := hx
   have hy_pos : (0 : ℝ) < (y : ℝ) := hy
-  have hnx : 0 ≤ -Real.log (x : ℝ) := neg_nonneg.mpr (Real.log_nonpos hx_pos.le x.2.2)
-  have hny : 0 ≤ -Real.log (y : ℝ) := neg_nonneg.mpr (Real.log_nonpos hy_pos.le y.2.2)
+  have hnx : 0 ≤ -Real.log (x : ℝ) := neg_nonneg.mpr (Real.log_nonpos hx_pos.le x.property.2)
+  have hny : 0 ≤ -Real.log (y : ℝ) := neg_nonneg.mpr (Real.log_nonpos hy_pos.le y.property.2)
   rw [← ENNReal.ofReal_add hnx hny, Real.log_mul hx_pos.ne' hy_pos.ne']
   ring_nf
 

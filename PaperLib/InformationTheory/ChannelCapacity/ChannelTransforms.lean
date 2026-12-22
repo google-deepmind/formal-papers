@@ -63,6 +63,11 @@ memoryless channels:
   `InformationTheory.channelMutualInfo_binaryAsymmetricChannel`,
   `InformationTheory.channelMutualInfo_binarySymmetricChannel`,
   `InformationTheory.channelMutualInfo_marginalStateChannel_bsc_le`.
+
+## References
+
+* Sarah Bahanshal, Ahmad Abdel-Qader, Anas Chaaban, *Binary Modelling and Capacity-Approaching
+  Coding for the IM/DD Channel*, arXiv:2303.09696 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

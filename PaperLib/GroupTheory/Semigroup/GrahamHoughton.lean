@@ -305,7 +305,7 @@ private lemma fitzGerald_hall_of_word {a x : S}
     rw [List.drop_zero, hW_prod, List.take_zero, List.prod_nil, mul_one]
   have hh1 : hW (n + 1) = xW * aW := by dsimp only [hW]; rw [hs_end, hp_end, one_mul]
   let L : List S := List.ofFn fun k : Fin (2 * n + 1) ↦
-    if Even k.1 then gS (k.1 / 2) else hS ((k.1 + 1) / 2)
+    if Even k.val then gS (k.val / 2) else hS ((k.val + 1) / 2)
   have hL : L ≠ [] := List.ne_nil_of_length_pos (by simp [L])
   have hL_len : L.length = 2 * n + 1 := List.length_ofFn
   have hL_ev : ∀ i (hi : 2 * i < L.length), L[2 * i] = gS i := fun i hi ↦ by
@@ -382,21 +382,21 @@ section GrahamHoughtonGraph
 
 /-- Setoid on `greenDClass a` induced by Green's $\mathcal{R}$-relation. -/
 def greenRDSetoid {S : Type*} [Semigroup S] (a : S) : Setoid (greenDClass a) where
-  r x y := GreenR x.1 y.1
-  iseqv := ⟨fun x ↦ GreenR.refl x.1, fun h ↦ h.symm, fun h1 h2 ↦ h1.trans h2⟩
+  r x y := GreenR x.val y.val
+  iseqv := ⟨fun x ↦ GreenR.refl x.val, fun h ↦ h.symm, fun h1 h2 ↦ h1.trans h2⟩
 
 /-- Simp characterization of `greenRDSetoid`. -/
 @[simp, grind =] theorem greenRDSetoid_r {S : Type*} [Semigroup S] (a : S)
-    (x y : greenDClass a) : (greenRDSetoid a).r x y ↔ GreenR x.1 y.1 := Iff.rfl
+    (x y : greenDClass a) : (greenRDSetoid a).r x y ↔ GreenR x.val y.val := Iff.rfl
 
 /-- Setoid on `greenDClass a` induced by Green's $\mathcal{L}$-relation. -/
 def greenLDSetoid {S : Type*} [Semigroup S] (a : S) : Setoid (greenDClass a) where
-  r x y := GreenL x.1 y.1
-  iseqv := ⟨fun x ↦ GreenL.refl x.1, fun h ↦ h.symm, fun h1 h2 ↦ h1.trans h2⟩
+  r x y := GreenL x.val y.val
+  iseqv := ⟨fun x ↦ GreenL.refl x.val, fun h ↦ h.symm, fun h1 h2 ↦ h1.trans h2⟩
 
 /-- Simp characterization of `greenLDSetoid`. -/
 @[simp, grind =] theorem greenLDSetoid_r {S : Type*} [Semigroup S] (a : S)
-    (x y : greenDClass a) : (greenLDSetoid a).r x y ↔ GreenL x.1 y.1 := Iff.rfl
+    (x y : greenDClass a) : (greenLDSetoid a).r x y ↔ GreenL x.val y.val := Iff.rfl
 
 /-- Vertex type $I \sqcup J$ of the Graham–Houghton graph of $D_{e_0}$. -/
 abbrev GHVertex {S : Type*} [Semigroup S] (e₀ : IdempotentPoset S) : Type _ :=
@@ -406,7 +406,7 @@ abbrev GHVertex {S : Type*} [Semigroup S] (e₀ : IdempotentPoset S) : Type _ :=
 $\mathrm{GH}(D_{e_0})$. -/
 def ghAdjRL {S : Type*} [Semigroup S] {e₀ : IdempotentPoset S} :
     Quotient (greenRDSetoid e₀.val) → Quotient (greenLDSetoid e₀.val) → Prop :=
-  Quotient.lift₂ (fun x y ↦ ∃ e : S, IsIdempotentElem e ∧ GreenR e x.1 ∧ GreenL e y.1)
+  Quotient.lift₂ (fun x y ↦ ∃ e : S, IsIdempotentElem e ∧ GreenR e x.val ∧ GreenL e y.val)
     fun _ _ _ _ hx hy ↦ propext
       ⟨fun ⟨e, he, hR, hL⟩ ↦ ⟨e, he, hR.trans hx, hL.trans hy⟩,
        fun ⟨e, he, hR, hL⟩ ↦ ⟨e, he, hR.trans hx.symm, hL.trans hy.symm⟩⟩
@@ -416,7 +416,7 @@ def ghAdjRL {S : Type*} [Semigroup S] {e₀ : IdempotentPoset S} :
     (x y : greenDClass e₀.val) :
     ghAdjRL (e₀ := e₀) (Quotient.mk (greenRDSetoid e₀.val) x)
         (Quotient.mk (greenLDSetoid e₀.val) y) ↔
-      ∃ e : S, IsIdempotentElem e ∧ GreenR e x.1 ∧ GreenL e y.1 := Iff.rfl
+      ∃ e : S, IsIdempotentElem e ∧ GreenR e x.val ∧ GreenL e y.val := Iff.rfl
 
 /-- The **Graham–Houghton graph** $\mathrm{GH}(D_{e_0})$ of an idempotent $e_0 \in E(S)$: the
 bipartite simple graph on the $\mathcal{R}$- and $\mathcal{L}$-classes in $D_{e_0}$, with an edge
@@ -441,13 +441,13 @@ lemma grahamHoughtonGraph_adj_def (e₀ : IdempotentPoset S) (u v : GHVertex e�
     (x y : greenDClass e₀.val) :
     (grahamHoughtonGraph S e₀).Adj (Sum.inl (Quotient.mk (greenRDSetoid e₀.val) x))
         (Sum.inr (Quotient.mk (greenLDSetoid e₀.val) y)) ↔
-      ∃ e : S, IsIdempotentElem e ∧ GreenR e x.1 ∧ GreenL e y.1 := Iff.rfl
+      ∃ e : S, IsIdempotentElem e ∧ GreenR e x.val ∧ GreenL e y.val := Iff.rfl
 
 @[simp, grind =] theorem grahamHoughtonGraph_adj_inr_inl (e₀ : IdempotentPoset S)
     (x y : greenDClass e₀.val) :
     (grahamHoughtonGraph S e₀).Adj (Sum.inr (Quotient.mk (greenLDSetoid e₀.val) y))
         (Sum.inl (Quotient.mk (greenRDSetoid e₀.val) x)) ↔
-      ∃ e : S, IsIdempotentElem e ∧ GreenR e x.1 ∧ GreenL e y.1 := Iff.rfl
+      ∃ e : S, IsIdempotentElem e ∧ GreenR e x.val ∧ GreenL e y.val := Iff.rfl
 
 @[simp] theorem grahamHoughtonGraph_adj_inl_inl (e₀ : IdempotentPoset S)
     (i₁ i₂ : Quotient (greenRDSetoid e₀.val)) :
@@ -470,9 +470,9 @@ theorem grahamHoughtonGraph_adj_iff_isSubgroupSet (e₀ : IdempotentPoset S)
     (x y : greenDClass e₀.val) :
     (grahamHoughtonGraph S e₀).Adj (Sum.inl (Quotient.mk (greenRDSetoid e₀.val) x))
         (Sum.inr (Quotient.mk (greenLDSetoid e₀.val) y)) ↔
-      IsSubgroupSet (greenRClass x.1 ∩ greenLClass y.1) := by
-  obtain ⟨a, haR, haL⟩ := exists_greenL_and_greenR_iff.mp (x.2.trans y.2.symm)
-  have h_eq : greenRClass x.1 ∩ greenLClass y.1 = greenHClass a := by
+      IsSubgroupSet (greenRClass x.val ∩ greenLClass y.val) := by
+  obtain ⟨a, haR, haL⟩ := exists_greenL_and_greenR_iff.mp (x.property.trans y.property.symm)
+  have h_eq : greenRClass x.val ∩ greenLClass y.val = greenHClass a := by
     ext z; simp only [Set.mem_inter_iff, mem_greenRClass_iff, mem_greenLClass_iff,
       mem_greenHClass_iff, greenH_iff]
     exact ⟨fun ⟨hRx, hLy⟩ ↦ ⟨hLy.trans haL.symm, hRx.trans haR⟩,
@@ -516,8 +516,9 @@ theorem grahamHoughtonGraph_connected (e₀ : IdempotentPoset S)
   have hReachRL : ∀ (x y : greenDClass e₀.val),
       G.Reachable (Sum.inl (Quotient.mk (greenRDSetoid e₀.val) x))
         (Sum.inr (Quotient.mk (greenLDSetoid e₀.val) y)) := by
-    intro x y; obtain ⟨a, hxaR, hayL⟩ := exists_greenL_and_greenR_iff.mp (x.2.trans y.2.symm)
-    have haD : GreenD a e₀.val := hxaR.symm.greenD.trans x.2
+    intro x y; obtain ⟨a, hxaR, hayL⟩ :=
+        exists_greenL_and_greenR_iff.mp (x.property.trans y.property.symm)
+    have haD : GreenD a e₀.val := hxaR.symm.greenD.trans x.property
     obtain ⟨L, hL, hOdd, hIdem, _, hRa_head, hAlt, hL_last_a⟩ := fitzGerald_hall_factorization
       (isVonNeumannRegularElem_of_greenD_of_isIdempotentElem e₀.isIdempotent haD)
       (hGen ▸ Subsemigroup.mem_top a)

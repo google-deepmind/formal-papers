@@ -49,6 +49,12 @@ time-shifting $\beta = \alpha / 2$.
   `ODE.exists_localUnstableManifold_obliqueNonhyperbolic_witness`,
   `ODE.not_mem_range_projUnstable_center_witness`: concrete nonhyperbolic positive and
   sharpness witnesses on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Pablo Almaraz, Piotr Kalita, José A. Langa, Fernando Soler-Toscano, *Structural stability of
+  invasion graphs for Lotka--Volterra systems*, arXiv:2209.09802 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -301,7 +307,7 @@ theorem norm_exp_neg_smul_coe_le {β : ℝ} (hβ : 0 ≤ β) (w : ℝ≥0 →ᵇ
     ‖Real.exp (-β * (s : ℝ)) • w s‖ ≤ ‖w‖ := by
   rw [norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _)]
   have hexp : Real.exp (-β * (s : ℝ)) ≤ 1 :=
-    Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hβ) s.2)
+    Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hβ) s.val_nonneg)
   exact (mul_le_mul hexp (w.norm_coe_le_norm s) (norm_nonneg _) zero_le_one).trans_eq (one_mul _)
 
 /-- Exponentially decaying time-scaling operator `w ↦ (s ↦ exp (-β * s) • w s)` on
@@ -423,7 +429,7 @@ theorem hasFDerivAt_weightedNonlinearityOp {β r : ℝ} (hβ : 0 ≤ β)
   have he_prod : epos * eneg = 1 := by
     dsimp [epos, eneg]; rw [← Real.exp_add, neg_mul, add_neg_cancel, Real.exp_zero]
   have heneg_le : eneg ≤ 1 :=
-    Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hβ) s.2)
+    Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hβ) s.val_nonneg)
   let u : E := eneg • w s; let k : E := eneg • h s
   have hu_norm : ‖u‖ ≤ ‖w‖ := norm_exp_neg_smul_coe_le hβ w s
   have hball_sub : ball u ρ ⊆ ball (0 : E) r := fun y hy ↦ by
@@ -528,9 +534,10 @@ theorem norm_exp_smul_Q_le {B Q : X →L[ℝ] X} {K α : ℝ≥0}
     (ξ : X) (t : ℝ≥0) :
     ‖NormedSpace.exp ((t : ℝ) • B) (Q ξ)‖ ≤ K * ‖ξ‖ := by
   have hexp : Real.exp (-(α : ℝ) * t) ≤ 1 :=
-    Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr α.2) t.2)
+    Real.exp_le_one_iff.mpr
+      (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr α.val_nonneg) t.val_nonneg)
   calc ‖NormedSpace.exp ((t : ℝ) • B) (Q ξ)‖
-      ≤ K * Real.exp (-(α : ℝ) * t) * ‖ξ‖ := hs t t.2 ξ
+      ≤ K * Real.exp (-(α : ℝ) * t) * ‖ξ‖ := hs t t.val_nonneg ξ
     _ ≤ K * 1 * ‖ξ‖ := by gcongr
     _ = K * ‖ξ‖ := by ring
 
@@ -756,10 +763,11 @@ theorem eq_lyapunovPerronOpFixedPoint_of_isIntegralCurveOn (hQ : IsIdempotentEle
       (add_le_add ?_ (ContinuousLinearMap.norm_lyapunovPerronIntegral_le hs hu hα
         (fun s ↦ (Θ z).norm_coe_le_norm _) ht))))
     have hexp1 : Real.exp (-(α : ℝ) * t) ≤ 1 :=
-      Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr α.2) ht)
-    exact (hs t ht _).trans (by gcongr; exact (mul_le_of_le_one_right K.2 hexp1).trans_eq rfl)
+      Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr α.val_nonneg) ht)
+    exact (hs t ht _).trans (by gcongr; exact
+        (mul_le_of_le_one_right K.val_nonneg hexp1).trans_eq rfl)
   ext s
-  have h := hdiff_exp (s : ℝ) s.2; rw [hdiff0, map_zero] at h
+  have h := hdiff_exp (s : ℝ) s.val_nonneg; rw [hdiff0, map_zero] at h
   have hzs : z s = W (s : ℝ) := sub_eq_zero.mp (by simpa only [diff, Real.toNNReal_coe] using h)
   rw [hzs]
   simp only [W, g, FunLike.coe_add, Pi.add_apply, lyapunovPerronOpHomogeneousCLM_apply,
@@ -823,7 +831,7 @@ private lemma orbitalGauge_bddAbove {X : Type*} [NormedAddCommGroup X] [NormedSp
   rintro _ ⟨s, rfl⟩; dsimp only
   rw [map_smul, norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _)]
   have hexp1 : Real.exp (-β * (s : ℝ)) ≤ 1 :=
-    Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hβ) s.2)
+    Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hβ) s.val_nonneg)
   calc Real.exp (-β * s) * ‖Q (w_star ξ s)‖
       ≤ 1 * (‖Q‖ * ‖w_star ξ s‖) := mul_le_mul hexp1 (Q.le_opNorm _) (norm_nonneg _) zero_le_one
     _ ≤ ‖Q‖ * ‖w_star ξ‖ := by
@@ -842,7 +850,7 @@ private lemma continuous_orbitalGauge {X : Type*} [NormedAddCommGroup X] [Normed
     refine sub_le_iff_le_add.mpr (csSup_le (Set.range_nonempty _) ?_)
     rintro _ ⟨s, rfl⟩; dsimp only
     have hexp1 : Real.exp (-β * (s : ℝ)) ≤ 1 :=
-      Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hβ) s.2)
+      Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hβ) s.val_nonneg)
     have htri := norm_sub_norm_le
       (Q (Real.exp (-β * (s : ℝ)) • w_star a s)) (Q (Real.exp (-β * (s : ℝ)) • w_star b s))
     have hdiff : ‖Q (Real.exp (-β * (s : ℝ)) • w_star a s) -
@@ -1184,8 +1192,7 @@ theorem exists_localUnstableManifold_of_trichotomy {E : Type*}
         hN_ucd).2.2.2.uniformContinuousOn
       simpa using hasFDerivAt_weightedNonlinearityOp hβ_pos.le hNr_lip hNr0
         (hNr_eq.mono ball_subset_closedBall)
-        (fun x hx ↦ ((hN_ucd.differentiableOn hk x hx).differentiableAt
-          (isOpen_ball.mem_nhds hx)).hasFDerivAt)
+        (fun x hx ↦ (hN_ucd.differentiableAt hk hx).hasFDerivAt)
         hN'u (mem_ball_self hr) (Φ := 0) fun s ↦ by simp [hN_der0.fderiv]
     have hw_comp0 : HasFDerivAt (fun ξ ↦ Θ (w_star ξ)) (0 : E →L[ℝ] (ℝ≥0 →ᵇ E)) 0 := by
       have hw0 : w_star 0 = 0 :=

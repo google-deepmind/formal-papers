@@ -11,7 +11,7 @@ import TauCeti.Probability.Independence.InfinitePi
 Building on `PaperLib.Probability.Percolation.CorrelationInequality`, this module develops the
 independent thinning and sprinkling constructions for Bernoulli product measures, positive
 correlation (Harris–FKG) on product spaces and monotone couplings, coordinate splitting of monotone
-couplings, and Bernoulli lower-tail / binomial tail estimates used in percolation renormalization:
+couplings, and Bernoulli lower-tail estimates used in percolation renormalization:
 
 1. **Thinning and sprinkling probabilities on `unitInterval`**: canonical parameters
    `ProbabilityTheory.thinningProb` ($q / p$) and `ProbabilityTheory.sprinklingProb`
@@ -26,10 +26,9 @@ couplings, and Bernoulli lower-tail / binomial tail estimates used in percolatio
    and to `bernoulliMonotoneCoupling q p`, the measure-preserving coordinate splitting equivalence
    `ProbabilityTheory.splitSetCouplingEquiv` along arbitrary $S \subseteq \iota$, and exact
    all-false / all-true finite-set probabilities under `bernoulliHomMeasure`.
-4. **Bernoulli lower-tail Chernoff and binomial sum bounds**: quadratic multiplicative Chernoff
-   lower-tail bound for open-coordinate counts under `bernoulliHomMeasure`, the elementary entropy
-   bound $\sum_{i = 0}^{k} \binom{N}{i} \le (e N / k)^k$, and a concrete nontrivial witness on
-   `Fin 2`.
+4. **Bernoulli lower-tail Chernoff bound**: quadratic multiplicative Chernoff lower-tail bound for
+   open-coordinate counts under `bernoulliHomMeasure`, together with a concrete nontrivial witness
+   on `Fin 2`.
 
 ## Main declarations
 
@@ -50,9 +49,14 @@ couplings, and Bernoulli lower-tail / binomial tail estimates used in percolatio
   `ProbabilityTheory.bernoulliMonotoneCoupling`.
 - `ProbabilityTheory.bernoulliHomMeasure_real_forall_false`,
   `ProbabilityTheory.bernoulliHomMeasure_real_card_true_le_exp`,
-  `ProbabilityTheory.sum_range_choose_le`,
   `ProbabilityTheory.exists_nontrivial_thinningSprinkling_witness`: finite-set probabilities,
-  lower-tail Chernoff bound, binomial prefix sum bound, and sharpness witness.
+  lower-tail Chernoff bound, and sharpness witness.
+
+## References
+
+* Sahar Diskin, Lyuben Lichev, Ritvik Ramanan Radhakrishnan, Benny Sudakov, Laury Verhoeven,
+  *Anchored isoperimetry in percolation*, arXiv:2610.38941 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -79,7 +83,7 @@ theorem thinningProb_def (q p : unitInterval) :
 theorem coe_thinningProb {q p : unitInterval} (hqp : q ≤ p) (hp : 0 < (p : ℝ)) :
     (thinningProb q p : ℝ) = (q : ℝ) / (p : ℝ) := by
   have hmem : (q : ℝ) / (p : ℝ) ∈ Set.Icc (0 : ℝ) 1 :=
-    ⟨div_nonneg q.2.1 hp.le, (div_le_one hp).mpr hqp⟩
+    ⟨div_nonneg q.property.1 hp.le, (div_le_one hp).mpr hqp⟩
   rw [thinningProb_def, Set.coe_projIcc]
   exact Set.projIcc_of_mem zero_le_one hmem |> congrArg Subtype.val
 
@@ -138,7 +142,7 @@ theorem coe_sprinklingProb {q p : unitInterval} (hqp : q ≤ p) (hq : (q : ℝ) 
   have h1q : 0 < 1 - (q : ℝ) := sub_pos.mpr hq
   have hmem : ((p : ℝ) - (q : ℝ)) / (1 - (q : ℝ)) ∈ Set.Icc (0 : ℝ) 1 :=
     ⟨div_nonneg (sub_nonneg.mpr hqp) h1q.le,
-      (div_le_one h1q).mpr (sub_le_sub_right p.2.2 (q : ℝ))⟩
+      (div_le_one h1q).mpr (sub_le_sub_right p.property.2 (q : ℝ))⟩
   rw [sprinklingProb_def, Set.coe_projIcc]
   exact Set.projIcc_of_mem zero_le_one hmem |> congrArg Subtype.val
 
@@ -182,7 +186,7 @@ theorem sprinklingProb_one_right {q : unitInterval} (hq : (q : ℝ) < 1) :
 /-- Whenever $q < p$, the sprinkling probability `sprinklingProb q p` is strictly positive. -/
 theorem sprinklingProb_pos {q p : unitInterval} (hqp : q < p) :
     0 < (sprinklingProb q p : ℝ) := by
-  have hq : (q : ℝ) < 1 := lt_of_lt_of_le hqp p.2.2
+  have hq : (q : ℝ) < 1 := lt_of_lt_of_le hqp p.property.2
   rw [coe_sprinklingProb hqp.le hq]
   exact div_pos (sub_pos.mpr hqp) (sub_pos.mpr hq)
 
@@ -435,7 +439,7 @@ private lemma map_thinningPair_bernoulliMeasure {p r q : unitInterval}
       ext ⟨x, y⟩; cases x <;> cases y <;> simp
     rw [hpre, Measure.prod_prod, hber_t p, hber_f r, bernoulliPairCoupling_false_true,
       ENNReal.coe_nnreal_eq, ENNReal.coe_nnreal_eq, coe_toNNReal, coe_toNNReal, coe_symm_eq,
-      ← ENNReal.ofReal_mul p.2.1]
+      ← ENNReal.ofReal_mul p.property.1]
     congr 1
     linarith
   · have hpre : (fun b : Bool × Bool ↦ (b.1 && b.2, b.1)) ⁻¹' {(true, false)} = ∅ := by
@@ -446,7 +450,7 @@ private lemma map_thinningPair_bernoulliMeasure {p r q : unitInterval}
       ext ⟨x, y⟩; cases x <;> cases y <;> simp
     rw [hpre, Measure.prod_prod, hber_t p, hber_t r, bernoulliPairCoupling_true_true,
       ENNReal.coe_nnreal_eq, ENNReal.coe_nnreal_eq, ENNReal.coe_nnreal_eq,
-      coe_toNNReal, coe_toNNReal, coe_toNNReal, ← ENNReal.ofReal_mul p.2.1, h]
+      coe_toNNReal, coe_toNNReal, coe_toNNReal, ← ENNReal.ofReal_mul p.property.1, h]
 
 private lemma map_sprinklingPair_bernoulliMeasure {q s p : unitInterval}
     (h : (q : ℝ) + (1 - (q : ℝ)) * (s : ℝ) = (p : ℝ)) :
@@ -468,7 +472,7 @@ private lemma map_sprinklingPair_bernoulliMeasure {q s p : unitInterval}
     rw [hpre, Measure.prod_prod, hber_f q, hber_f s, bernoulliPairCoupling_false_false,
       ENNReal.coe_nnreal_eq, ENNReal.coe_nnreal_eq, ENNReal.coe_nnreal_eq,
       coe_toNNReal, coe_toNNReal, coe_toNNReal, coe_symm_eq, coe_symm_eq, coe_symm_eq,
-      ← ENNReal.ofReal_mul (sub_nonneg.mpr q.2.2)]
+      ← ENNReal.ofReal_mul (sub_nonneg.mpr q.property.2)]
     congr 1
     linarith
   · have hpre : (fun b : Bool × Bool ↦ (b.1, b.1 || b.2)) ⁻¹' {(false, true)} =
@@ -476,7 +480,7 @@ private lemma map_sprinklingPair_bernoulliMeasure {q s p : unitInterval}
       ext ⟨x, y⟩; cases x <;> cases y <;> simp
     rw [hpre, Measure.prod_prod, hber_f q, hber_t s, bernoulliPairCoupling_false_true,
       ENNReal.coe_nnreal_eq, ENNReal.coe_nnreal_eq, coe_toNNReal, coe_toNNReal, coe_symm_eq,
-      ← ENNReal.ofReal_mul (sub_nonneg.mpr q.2.2)]
+      ← ENNReal.ofReal_mul (sub_nonneg.mpr q.property.2)]
     congr 1
     linarith
   · have hpre : (fun b : Bool × Bool ↦ (b.1, b.1 || b.2)) ⁻¹' {(true, false)} = ∅ := by
@@ -565,7 +569,7 @@ theorem map_fst_thinningMap_bernoulliProdMeasure {ι : Type*} {p r q : ι → un
   have hqp : q ≤ p := fun i ↦ by
     change (q i : ℝ) ≤ (p i : ℝ)
     rw [← h i]
-    exact mul_le_of_le_one_right (p i).2.1 (r i).2.2
+    exact mul_le_of_le_one_right (p i).property.1 (r i).property.2
   have hcomp : (fun z : (ι → Bool) × (ι → Bool) ↦ fun i ↦ z.1 i && z.2 i) =
       Prod.fst ∘ thinningMap := rfl
   rw [hcomp, ← Measure.map_map measurable_fst measurable_thinningMap,
@@ -581,7 +585,7 @@ theorem map_snd_sprinklingMap_bernoulliProdMeasure {ι : Type*} {q s p : ι → 
   have hqp : q ≤ p := fun i ↦ by
     change (q i : ℝ) ≤ (p i : ℝ)
     rw [← h i]
-    exact le_add_of_nonneg_right (mul_nonneg (sub_nonneg.mpr (q i).2.2) (s i).2.1)
+    exact le_add_of_nonneg_right (mul_nonneg (sub_nonneg.mpr (q i).property.2) (s i).property.1)
   have hcomp : (fun z : (ι → Bool) × (ι → Bool) ↦ fun i ↦ z.1 i || z.2 i) =
       Prod.snd ∘ sprinklingMap := rfl
   rw [hcomp, ← Measure.map_map measurable_snd measurable_sprinklingMap,
@@ -646,9 +650,9 @@ theorem bernoulliMonotoneCoupling_real_mul_le_inter_of_isUpperSet {ι : Type*} [
   have hr : ∀ i, (p i : ℝ) * (r i : ℝ) = (q i : ℝ) := fun i ↦ by
     dsimp only [r]
     by_cases hp0 : (p i : ℝ) = 0
-    · have hq0 : (q i : ℝ) = 0 := le_antisymm (hp0 ▸ hqp i) (q i).2.1
+    · have hq0 : (q i : ℝ) = 0 := le_antisymm (hp0 ▸ hqp i) (q i).property.1
       simp [hp0, hq0]
-    · have hp_pos : 0 < (p i : ℝ) := lt_of_le_of_ne (p i).2.1 (Ne.symm hp0)
+    · have hp_pos : 0 < (p i : ℝ) := lt_of_le_of_ne (p i).property.1 (Ne.symm hp0)
       simp only [hp0, ↓reduceIte]
       exact mul_thinningProb (hqp i) hp_pos
   have hmap := map_thinningMap_bernoulliProdMeasure hr
@@ -734,10 +738,10 @@ theorem measurePreserving_splitSetCouplingEquiv {ι : Type*} (S : Set ι)
     fun i ↦ isProbabilityMeasure_bernoulliPairCoupling (hqp i)
   have hprobS : ∀ i : S,
       IsProbabilityMeasure (bernoulliPairCoupling ((q ∘ Subtype.val) i) ((p ∘ Subtype.val) i)) :=
-    fun i ↦ hprob i.1
+    fun i ↦ hprob i.val
   have hprobSc : ∀ i : (Sᶜ : Set ι),
       IsProbabilityMeasure (bernoulliPairCoupling ((q ∘ Subtype.val) i) ((p ∘ Subtype.val) i)) :=
-    fun i ↦ hprob i.1
+    fun i ↦ hprob i.val
   refine ⟨(splitSetCouplingEquiv S).measurable, ?_⟩
   rw [bernoulliMonotoneCoupling_def, bernoulliMonotoneCoupling_def, bernoulliMonotoneCoupling_def,
     Measure.map_map (splitSetCouplingEquiv S).measurable measurable_unzipBool]
@@ -787,9 +791,9 @@ theorem bernoulliHomMeasure_real_forall_true {ι : Type*} (r : unitInterval) (F 
 
 end ProductFKGAndSplitting
 
-/-! ### Bernoulli lower-tail Chernoff and elementary binomial sum bounds -/
+/-! ### Bernoulli lower-tail Chernoff bound -/
 
-section LowerTailAndBinomial
+section LowerTail
 
 /-- **Bernoulli lower-tail multiplicative Chernoff bound**: for any homogeneous Bernoulli product
 measure `bernoulliHomMeasure ι θ`, any finite subset $s \subseteq \iota$, and any $\delta \ge 0$,
@@ -830,49 +834,7 @@ theorem bernoulliHomMeasure_real_card_true_le_exp {ι : Type*} (θ : unitInterva
   have hchernoff := hIndep.measureReal_sum_le_one_sub_mul_le_exp hX h01 hδ
   simpa only [hsum_eq, hsum_int] using hchernoff
 
-/-- **Elementary binomial prefix sum bound**: for integers $1 \le k \le N$,
-$\sum_{i = 0}^{k} \binom{N}{i} \le (e N / k)^k$. -/
-theorem sum_range_choose_le {k N : ℕ} (hk : 1 ≤ k) (hkN : k ≤ N) :
-    ∑ i ∈ Finset.range (k + 1), (N.choose i : ℝ) ≤ (Real.exp 1 * (N : ℝ) / (k : ℝ)) ^ k := by
-  have hk_pos : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr (lt_of_lt_of_le Nat.zero_lt_one hk)
-  have hN_pos : (0 : ℝ) < (N : ℝ) :=
-    Nat.cast_pos.mpr (lt_of_lt_of_le (lt_of_lt_of_le Nat.zero_lt_one hk) hkN)
-  set x : ℝ := (k : ℝ) / (N : ℝ)
-  have hx_pos : 0 < x := div_pos hk_pos hN_pos
-  have hx_le : x ≤ 1 := (div_le_one hN_pos).mpr (Nat.cast_le.mpr hkN)
-  have hstep : x ^ k * ∑ i ∈ Finset.range (k + 1), (N.choose i : ℝ) ≤ (Real.exp 1) ^ k := by
-    calc
-      x ^ k * ∑ i ∈ Finset.range (k + 1), (N.choose i : ℝ)
-        = ∑ i ∈ Finset.range (k + 1), (N.choose i : ℝ) * x ^ k := by
-          rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
-      _ ≤ ∑ i ∈ Finset.range (k + 1), (N.choose i : ℝ) * x ^ i := by
-          refine Finset.sum_le_sum fun i hi ↦ ?_
-          have hik : i ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-          exact mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hx_pos.le hx_le hik)
-            (Nat.cast_nonneg _)
-      _ ≤ ∑ i ∈ Finset.range (N + 1), (N.choose i : ℝ) * x ^ i := by
-          refine Finset.sum_le_sum_of_subset_of_nonneg
-            (Finset.range_mono (Nat.succ_le_succ hkN)) fun i _ _ ↦ by positivity
-      _ = (x + 1) ^ N := by
-          rw [add_pow]
-          refine Finset.sum_congr rfl fun i _ ↦ by simp [mul_comm]
-      _ ≤ (Real.exp x) ^ N := pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp x) N
-      _ = Real.exp ((N : ℝ) * x) := (Real.exp_nat_mul x N).symm
-      _ = Real.exp (k : ℝ) := by
-          congr 1
-          dsimp only [x]
-          exact mul_div_cancel₀ (k : ℝ) hN_pos.ne'
-      _ = (Real.exp 1) ^ k := by rw [← Real.exp_nat_mul, mul_one]
-  have hdiv : ∑ i ∈ Finset.range (k + 1), (N.choose i : ℝ) ≤ (Real.exp 1) ^ k / x ^ k :=
-    (le_div_iff₀' (pow_pos hx_pos k)).mpr hstep
-  refine hdiv.trans_eq ?_
-  rw [← div_pow]
-  congr 1
-  dsimp only [x]
-  rw [div_div_eq_mul_div]
-
-end LowerTailAndBinomial
+end LowerTail
 
 /-! ### Nontrivial sharpness witness on `Fin 2` -/
 

@@ -75,6 +75,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 - D. J. S. Robinson, *A Course in the Theory of Groups*, 2nd ed., Graduate Texts in Mathematics
   **80**, Springer-Verlag, New York, 1996, `doi:10.1007/978-1-4419-8594-1`,
   ISBN 978-0-387-94461-6.
+* Su Gao, Feng Li, *On the Isomorphism Relation for Omnigenous Locally Finite Groups*,
+  arXiv:2507.03907 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -164,7 +166,7 @@ theorem of_injective {G H : Type*} [Group G] [Group H] [TauCeti.Group.IsLocallyF
     have hfin := TauCeti.Group.IsLocallyFinite.finite_closure (f '' s) (hs.image f)
     rw [← MonoidHom.map_closure f s] at hfin
     exact Finite.of_injective
-      (fun x : Subgroup.closure s ↦ (⟨f x.1, Subgroup.mem_map_of_mem f x.2⟩ :
+      (fun x : Subgroup.closure s ↦ (⟨f x.val, Subgroup.mem_map_of_mem f x.property⟩ :
         (Subgroup.closure s).map f))
       (fun _ _ hxy ↦ Subtype.ext (hf (Subtype.ext_iff.mp hxy)))⟩
 
@@ -177,10 +179,10 @@ scoped instance instSubgroup {G : Type*} [Group G] [TauCeti.Group.IsLocallyFinit
 theorem of_surjective {G H : Type*} [Group G] [Group H] [TauCeti.Group.IsLocallyFinite G]
     (f : G →* H) (hf : Function.Surjective f) : TauCeti.Group.IsLocallyFinite H :=
   ⟨fun s hs ↦ by
-    have := hs.to_subtype; let pre : s → G := fun x ↦ (hf x.1).choose
-    have hpre : ∀ x : s, f (pre x) = x.1 := fun x ↦ (hf x.1).choose_spec
+    have := hs.to_subtype; let pre : s → G := fun x ↦ (hf x.val).choose
+    have hpre : ∀ x : s, f (pre x) = x.val := fun x ↦ (hf x.val).choose_spec
     have himg : f '' Set.range pre = s := Set.ext fun y ↦
-      ⟨by rintro ⟨_, ⟨x, rfl⟩, rfl⟩; rw [hpre]; exact x.2,
+      ⟨by rintro ⟨_, ⟨x, rfl⟩, rfl⟩; rw [hpre]; exact x.property,
        fun hy ↦ ⟨pre ⟨y, hy⟩, ⟨⟨y, hy⟩, rfl⟩, hpre _⟩⟩
     have := TauCeti.Group.IsLocallyFinite.finite_closure (Set.range pre) (Set.finite_range pre)
     have hcoe : (Subgroup.closure s : Set H) = f '' (Subgroup.closure (Set.range pre) : Set G) := by
@@ -216,22 +218,23 @@ scoped instance instPiOfFiniteIndex {ι : Type*} [Finite ι] {G : ι → Type*} 
     have : ∀ i, Finite (H i) := fun i ↦ TauCeti.Group.IsLocallyFinite.finite_closure _ (hs.image _)
     have hle : ∀ i, Subgroup.closure s ≤ (H i).comap (Pi.evalMonoidHom G i) := fun i ↦
       (Subgroup.closure_le _).mpr fun y hy ↦ Subgroup.subset_closure ⟨y, hy, rfl⟩
-    exact Finite.of_injective (fun x : Subgroup.closure s ↦ (fun i ↦ ⟨x.1 i, hle i x.2⟩ : ∀ i, H i))
+    exact Finite.of_injective (fun x : Subgroup.closure s ↦ (fun i ↦ ⟨x.val i,
+      hle i x.property⟩ : ∀ i, H i))
       (fun _ _ hxy ↦ Subtype.ext (funext fun i ↦ congr_arg Subtype.val (congr_fun hxy i)))⟩
 
 private theorem exists_injective_closure_pi {I : Type*} {F : Type*} [Group F]
     (s : Set (I → F)) :
-    ∃ f : Subgroup.closure s → (Set.range (fun (i : I) (x : s) ↦ x.1 i) → F),
+    ∃ f : Subgroup.closure s → (Set.range (fun (i : I) (x : s) ↦ x.val i) → F),
       Function.Injective f := by
-  let prof : I → (s → F) := fun i x ↦ x.1 i
-  let rep : Set.range prof → I := fun p ↦ p.2.choose
-  have hrep : ∀ p : Set.range prof, prof (rep p) = p.1 := fun p ↦ p.2.choose_spec
+  let prof : I → (s → F) := fun i x ↦ x.val i
+  let rep : Set.range prof → I := fun p ↦ p.property.choose
+  have hrep : ∀ p : Set.range prof, prof (rep p) = p.val := fun p ↦ p.property.choose_spec
   have heq : ∀ i : I, Subgroup.closure s ≤ MonoidHom.eqLocus (Pi.evalMonoidHom (fun _ ↦ F) i)
       (Pi.evalMonoidHom (fun _ ↦ F) (rep ⟨prof i, ⟨i, rfl⟩⟩)) := fun i ↦
     (Subgroup.closure_le _).mpr fun x hx ↦ (congr_fun (hrep ⟨prof i, ⟨i, rfl⟩⟩) ⟨x, hx⟩).symm
-  refine ⟨fun (g : Subgroup.closure s) (p : Set.range prof) ↦ g.1 (rep p), fun g₁ g₂ hg ↦ ?_⟩
+  refine ⟨fun (g : Subgroup.closure s) (p : Set.range prof) ↦ g.val (rep p), fun g₁ g₂ hg ↦ ?_⟩
   ext i
-  exact (heq i g₁.2).trans ((congr_fun hg ⟨prof i, ⟨i, rfl⟩⟩).trans (heq i g₂.2).symm)
+  exact (heq i g₁.property).trans ((congr_fun hg ⟨prof i, ⟨i, rfl⟩⟩).trans (heq i g₂.property).symm)
 
 /-- Explicit double-exponential cardinality bound `|⟨s⟩| ≤ |F| ^ |F| ^ |s|` for finitely generated
 subgroups of an unrestricted direct power `I → F` of a finite group `F`. -/
@@ -239,7 +242,7 @@ theorem card_closure_pi_le {I : Type*} {F : Type*} [Group F] [Finite F]
     (s : Set (I → F)) (hs : s.Finite) :
     Nat.card (Subgroup.closure s) ≤ Nat.card F ^ (Nat.card F ^ s.ncard) := by
   have := hs.to_subtype
-  let prof : I → (s → F) := fun i x ↦ x.1 i
+  let prof : I → (s → F) := fun i x ↦ x.val i
   obtain ⟨f, hf⟩ := exists_injective_closure_pi s
   have hle₁ : Nat.card (Subgroup.closure s) ≤ Nat.card (Set.range prof → F) :=
     Nat.card_le_card_of_injective f hf
@@ -287,16 +290,16 @@ instance instCountableFinMulSupportSubgroup {ι : Type*} [Countable ι] {G : ι 
     [∀ i, Group (G i)] [∀ i, Countable (G i)] : Countable (finMulSupportSubgroup G) := by
   classical
   let graph : finMulSupportSubgroup G → Finset (Σ i : ι, G i) := fun f ↦
-    (mem_finMulSupportSubgroup_iff.mp f.2).toFinset.image fun i ↦ ⟨i, f.1 i⟩
+    (mem_finMulSupportSubgroup_iff.mp f.property).toFinset.image fun i ↦ ⟨i, f.val i⟩
   have hsub : ∀ {f₁ f₂ : finMulSupportSubgroup G}, graph f₁ = graph f₂ →
-      ∀ i, f₁.1 i ≠ 1 → f₁.1 i = f₂.1 i := fun {f₁ f₂} h i hi ↦ by
-    have hmem : (⟨i, f₁.1 i⟩ : Σ j, G j) ∈ graph f₂ :=
+      ∀ i, f₁.val i ≠ 1 → f₁.val i = f₂.val i := fun {f₁ f₂} h i hi ↦ by
+    have hmem : (⟨i, f₁.val i⟩ : Σ j, G j) ∈ graph f₂ :=
       h ▸ Finset.mem_image_of_mem _ ((Set.Finite.mem_toFinset _).mpr hi)
     rcases Finset.mem_image.mp hmem with ⟨j, _, hj⟩
     rcases Sigma.mk.inj_iff.mp hj with ⟨rfl, hval⟩; exact (eq_of_heq hval).symm
   refine Function.Injective.countable (f := graph) fun f₁ f₂ h ↦ Subtype.ext (funext fun i ↦ ?_)
-  by_cases hi₁ : f₁.1 i = 1
-  · exact if hi₂ : f₂.1 i = 1 then hi₁.trans hi₂.symm else (hsub h.symm i hi₂).symm
+  by_cases hi₁ : f₁.val i = 1
+  · exact if hi₂ : f₂.val i = 1 then hi₁.trans hi₂.symm else (hsub h.symm i hi₂).symm
   · exact hsub h i hi₁
 
 /-- Restricted direct product `finMulSupportSubgroup G` of locally finite groups is locally
@@ -305,10 +308,10 @@ instance instIsLocallyFiniteFinMulSupportSubgroup {ι : Type*} {G : ι → Type*
     [∀ i, Group (G i)] [∀ i, TauCeti.Group.IsLocallyFinite (G i)] :
     TauCeti.Group.IsLocallyFinite (finMulSupportSubgroup G) :=
   ⟨fun s hs ↦ by
-    let J : Set ι := ⋃ f ∈ s, {i : ι | f.1 i ≠ 1}
-    have := (hs.biUnion fun f _ ↦ mem_finMulSupportSubgroup_iff.mp f.2).to_subtype
-    let res : finMulSupportSubgroup G →* (∀ j : J, G j.1) :=
-      { toFun := fun g j ↦ g.1 j.1, map_one' := rfl, map_mul' := fun _ _ ↦ rfl }
+    let J : Set ι := ⋃ f ∈ s, {i : ι | f.val i ≠ 1}
+    have := (hs.biUnion fun f _ ↦ mem_finMulSupportSubgroup_iff.mp f.property).to_subtype
+    let res : finMulSupportSubgroup G →* (∀ j : J, G j.val) :=
+      { toFun := fun g j ↦ g.val j.val, map_one' := rfl, map_mul' := fun _ _ ↦ rfl }
     have hker : ∀ i, i ∉ J → Subgroup.closure s ≤
         ((Pi.evalMonoidHom G i).comp (finMulSupportSubgroup G).subtype).ker := fun i hi ↦
       (Subgroup.closure_le _).mpr fun f hf ↦ by by_contra hne; exact hi (Set.mem_biUnion hf hne)
@@ -316,11 +319,11 @@ instance instIsLocallyFiniteFinMulSupportSubgroup {ι : Type*} {G : ι → Type*
     rw [← MonoidHom.map_closure res s] at hfin
     refine Finite.of_injective
       (fun g : Subgroup.closure s ↦
-        (⟨res g.1, Subgroup.mem_map_of_mem _ g.2⟩ : (Subgroup.closure s).map res))
+        (⟨res g.val, Subgroup.mem_map_of_mem _ g.property⟩ : (Subgroup.closure s).map res))
       fun g₁ g₂ hg ↦ Subtype.ext (Subtype.ext (funext fun i ↦ ?_))
     by_cases hi : i ∈ J
     · exact congr_fun (Subtype.ext_iff.mp hg) ⟨i, hi⟩
-    · exact (hker i hi g₁.2).trans (hker i hi g₂.2).symm⟩
+    · exact (hker i hi g₁.property).trans (hker i hi g₂.property).symm⟩
 
 /-- Unrestricted product `∀ n : ℕ, Multiplicative (ZMod (n + 2))` is not locally finite. -/
 theorem not_isLocallyFinite_pi_zmod :
@@ -507,9 +510,9 @@ instance instCountable [∀ n, Countable (G n)] : Countable (SeqDirectLimit G φ
 instance instIsLocallyFinite [∀ n, TauCeti.Group.IsLocallyFinite (G n)] :
     TauCeti.Group.IsLocallyFinite (SeqDirectLimit G φ) :=
   ⟨fun s hs ↦ by
-    have := hs.to_subtype; obtain ⟨i, g, hg⟩ := exists_finset_of (fun x : s ↦ x.1)
+    have := hs.to_subtype; obtain ⟨i, g, hg⟩ := exists_finset_of (fun x : s ↦ x.val)
     have himg : of G φ i '' Set.range g = s := Set.ext fun y ↦
-      ⟨by rintro ⟨_, ⟨x, rfl⟩, rfl⟩; rw [hg]; exact x.2,
+      ⟨by rintro ⟨_, ⟨x, rfl⟩, rfl⟩; rw [hg]; exact x.property,
        fun hy ↦ ⟨g ⟨y, hy⟩, ⟨⟨y, hy⟩, rfl⟩, hg _⟩⟩
     have := TauCeti.Group.IsLocallyFinite.finite_closure (Set.range g) (Set.finite_range g)
     have hcoe : (Subgroup.closure s : Set (SeqDirectLimit G φ)) =
@@ -606,12 +609,14 @@ private noncomputable def mulEquivRange {G H : Type*} [Group G] [Group H]
 
 private noncomputable def comapMulEquivOfSubsetRange {A B : Type*} [Group A] [Group B]
     (f : A →* B) (hf : Function.Injective f) (H : Subgroup B)
-    (hH : ∀ y : H, ∃ a : A, f a = y.1) : H.comap f ≃* H :=
+    (hH : ∀ y : H, ∃ a : A, f a = y.val) : H.comap f ≃* H :=
   MulEquiv.ofBijective
-    ({ toFun := fun a ↦ ⟨f a.1, a.2⟩, map_one' := Subtype.ext (map_one f)
-       map_mul' := fun a b ↦ Subtype.ext (map_mul f a.1 b.1) } : H.comap f →* H)
+    ({ toFun := fun a ↦ ⟨f a.val, a.property⟩, map_one' := Subtype.ext (map_one f)
+       map_mul' := fun a b ↦ Subtype.ext (map_mul f a.val b.val) } : H.comap f →* H)
     ⟨fun _ _ h ↦ Subtype.ext (hf (congr_arg Subtype.val h)),
-     fun y ↦ let ⟨a, ha⟩ := hH y; ⟨⟨a, by change f a ∈ H; rw [ha]; exact y.2⟩, Subtype.ext ha⟩⟩
+     fun y ↦
+       let ⟨a, ha⟩ := hH y
+       ⟨⟨a, by change f a ∈ H; rw [ha]; exact y.property⟩, Subtype.ext ha⟩⟩
 
 /-- A group `G` is **universal for finite groups** if every finite group `F` embeds into `G`. -/
 def IsUniversalForFiniteGroups (G : Type*) [Group G] : Prop :=
@@ -678,30 +683,30 @@ theorem IsUniversalForFiniteGroups.not_isMulCommutative {G : Type*} [Group G]
 subgroups of `G` is induced by inner conjugation in `G`. -/
 def IsUltrahomogeneousForFinite (G : Type*) [Group G] : Prop :=
   ∀ (H₁ H₂ : Subgroup G) [Finite H₁] [Finite H₂] (e : H₁ ≃* H₂),
-    ∃ g : G, ∀ x : H₁, g * x.1 * g⁻¹ = (e x).1
+    ∃ g : G, ∀ x : H₁, g * x.val * g⁻¹ = (e x).val
 
 theorem isUltrahomogeneousForFinite_def (G : Type*) [Group G] :
     IsUltrahomogeneousForFinite G = ∀ (H₁ H₂ : Subgroup G) [Finite H₁] [Finite H₂] (e : H₁ ≃* H₂),
-      ∃ g : G, ∀ x : H₁, g * x.1 * g⁻¹ = (e x).1 := by rfl
+      ∃ g : G, ∀ x : H₁, g * x.val * g⁻¹ = (e x).val := by rfl
 
 theorem isUltrahomogeneousForFinite_iff {G : Type*} [Group G] :
     IsUltrahomogeneousForFinite G ↔ ∀ (H₁ H₂ : Subgroup G) [Finite H₁] [Finite H₂] (e : H₁ ≃* H₂),
-      ∃ g : G, ∀ x : H₁, g * x.1 * g⁻¹ = (e x).1 := by rfl
+      ∃ g : G, ∀ x : H₁, g * x.val * g⁻¹ = (e x).val := by rfl
 
 /-- `IsUltrahomogeneousForFinite` transfers along a multiplicative equivalence. -/
 theorem IsUltrahomogeneousForFinite.of_mulEquiv {G H : Type*} [Group G] [Group H]
     (hG : IsUltrahomogeneousForFinite G) (f : G ≃* H) : IsUltrahomogeneousForFinite H := by
   intro H₁ H₂ _ _ e
   let e₁ := comapMulEquivOfSubsetRange f.toMonoidHom f.injective H₁
-    fun y ↦ ⟨f.symm y.1, f.apply_symm_apply y.1⟩
+    fun y ↦ ⟨f.symm y.val, f.apply_symm_apply y.val⟩
   let e₂ := comapMulEquivOfSubsetRange f.toMonoidHom f.injective H₂
-    fun y ↦ ⟨f.symm y.1, f.apply_symm_apply y.1⟩
+    fun y ↦ ⟨f.symm y.val, f.apply_symm_apply y.val⟩
   have : Finite (H₁.comap f.toMonoidHom) := Finite.of_equiv H₁ e₁.symm.toEquiv
   have : Finite (H₂.comap f.toMonoidHom) := Finite.of_equiv H₂ e₂.symm.toEquiv
   obtain ⟨g, hg⟩ := hG _ _ (e₁.trans (e.trans e₂.symm)); refine ⟨f g, fun x ↦ ?_⟩
   have hx := congr_arg f (hg (e₁.symm x))
-  have hl : f (e₁.symm x).1 = x.1 := congr_arg Subtype.val (e₁.apply_symm_apply x)
-  have hr : f (e₂.symm (e x)).1 = (e x).1 := congr_arg Subtype.val (e₂.apply_symm_apply (e x))
+  have hl : f (e₁.symm x).val = x.val := congr_arg Subtype.val (e₁.apply_symm_apply x)
+  have hr : f (e₂.symm (e x)).val = (e x).val := congr_arg Subtype.val (e₂.apply_symm_apply (e x))
   simp only [map_mul, map_inv, MulEquiv.trans_apply, MulEquiv.apply_symm_apply] at hx
   rwa [hl, hr] at hx
 
@@ -717,14 +722,14 @@ private def rightCosetSetoid {F : Type*} [Group F] (A : Subgroup F) : Setoid F w
 
 private noncomputable def subgroupRightCosetEquiv {F : Type*} [Group F] (A : Subgroup F) :
     A × Quotient (rightCosetSetoid A) ≃ F where
-  toFun p := p.1.1 * p.2.out
+  toFun p := p.1.val * p.2.out
   invFun x := (⟨x * (⟦x⟧ : Quotient (rightCosetSetoid A)).out⁻¹,
     Quotient.exact (Quotient.out_eq (⟦x⟧ : Quotient (rightCosetSetoid A))).symm⟩, ⟦x⟧)
   left_inv := fun ⟨a, q⟩ ↦ by
-    have hq : (⟦a.1 * q.out⟧ : Quotient (rightCosetSetoid A)) = q := by
+    have hq : (⟦a.val * q.out⟧ : Quotient (rightCosetSetoid A)) = q := by
       conv_rhs => rw [← Quotient.out_eq q]
       exact Quotient.sound
-        (show (a.1 * q.out) * q.out⁻¹ ∈ A by rw [mul_inv_cancel_right]; exact a.2)
+        (show (a.val * q.out) * q.out⁻¹ ∈ A by rw [mul_inv_cancel_right]; exact a.property)
     ext; · dsimp only; rw [hq, mul_inv_cancel_right]
     · exact hq
   right_inv x := inv_mul_cancel_right x _
@@ -847,13 +852,13 @@ theorem IsWeaklyHomogeneousForFinite.isUltrahomogeneousForFinite {G : Type*} [Gr
       Equiv.congr_fun hxy 1
   obtain ⟨Φ, _, hΦ_comp⟩ := hG.exists_extension F.subtype (MulAction.toPermHom F F)
     F.subtype_injective hreg
-  have hΦ : ∀ z : F, Φ (MulAction.toPerm z) = z.1 := fun z ↦ DFunLike.congr_fun hΦ_comp z
+  have hΦ : ∀ z : F, Φ (MulAction.toPerm z) = z.val := fun z ↦ DFunLike.congr_fun hΦ_comp z
   refine ⟨Φ τ, fun x ↦ ?_⟩
   have hconj := congr_arg Φ (hτ (eA x))
   simp only [map_mul, map_inv, MulEquiv.trans_apply, MulEquiv.symm_apply_apply] at hconj
-  rwa [show Φ (MulAction.toPerm ((eA x : (Subgroup.inclusion hle₁).range) : F)) = x.1 from
+  rwa [show Φ (MulAction.toPerm ((eA x : (Subgroup.inclusion hle₁).range) : F)) = x.val from
       hΦ (Subgroup.inclusion hle₁ x),
-    show Φ (MulAction.toPerm ((eB (e x) : (Subgroup.inclusion hle₂).range) : F)) = (e x).1 from
+    show Φ (MulAction.toPerm ((eB (e x) : (Subgroup.inclusion hle₂).range) : F)) = (e x).val from
       hΦ (Subgroup.inclusion hle₂ (e x))] at hconj
 
 /-- On any locally finite group `G`, weak homogeneity for finite groups is equivalent to finite
@@ -876,7 +881,7 @@ private noncomputable def seqDirectLimitSubgroupMulEquiv {G : Type u} [Group G]
   refine MulEquiv.ofBijective L ⟨fun z₁ z₂ hz ↦ ?_, fun x ↦ ?_⟩
   · obtain ⟨n, x₁, x₂, rfl, rfl⟩ := SeqDirectLimit.exists_of₂ z₁ z₂
     exact congr_arg _ (Subtype.ext
-      (((rfl : L (SeqDirectLimit.of _ _ n x₁) = x₁.1).symm.trans hz).trans rfl))
+      (((rfl : L (SeqDirectLimit.of _ _ n x₁) = x₁.val).symm.trans hz).trans rfl))
   · obtain ⟨n, hn⟩ := hexh x; exact ⟨SeqDirectLimit.of _ _ n ⟨x, hn⟩, rfl⟩
 
 /-- Every countable locally finite group `L` embeds into any weakly homogeneous group `G`. -/
@@ -892,22 +897,23 @@ theorem IsWeaklyHomogeneousForFinite.nonempty_mulEmbedding_of_countable_isLocall
       (Finset.mem_range.mpr (Nat.lt_succ_of_lt (Finset.mem_range.mp hk)))))
   let chain : ∀ n : ℕ, { φ : K n →* G // Function.Injective φ } := Nat.rec
     ⟨1, fun x y _ ↦ Subtype.ext <| by
-      have hx : x.1 ∈ (⊥ : Subgroup L) := by simpa [K] using x.2
-      have hy : y.1 ∈ (⊥ : Subgroup L) := by simpa [K] using y.2
+      have hx : x.val ∈ (⊥ : Subgroup L) := by simpa [K] using x.property
+      have hy : y.val ∈ (⊥ : Subgroup L) := by simpa [K] using y.property
       rw [Subgroup.mem_bot.mp hx, Subgroup.mem_bot.mp hy]⟩
     fun n p ↦
-      let ext := hG.exists_extension p.1 (Subgroup.inclusion (hK n)) p.2
+      let ext := hG.exists_extension p.val (Subgroup.inclusion (hK n)) p.property
         (Subgroup.inclusion_injective (hK n))
       ⟨ext.choose, ext.choose_spec.1⟩
-  have hcompat : ∀ n (x : K n), (chain (n + 1)).1 (Subgroup.inclusion (hK n) x) = (chain n).1 x :=
-    fun n x ↦ DFunLike.congr_fun (hG.exists_extension (chain n).1 (Subgroup.inclusion (hK n))
-      (chain n).2 (Subgroup.inclusion_injective (hK n))).choose_spec.2 x
+  have hcompat : ∀ n (x : K n), (chain (n + 1)).val (Subgroup.inclusion (hK n) x) =
+    (chain n).val x :=
+    fun n x ↦ DFunLike.congr_fun (hG.exists_extension (chain n).val (Subgroup.inclusion (hK n))
+      (chain n).property (Subgroup.inclusion_injective (hK n))).choose_spec.2 x
   let Ψ := SeqDirectLimit.lift (G := fun n ↦ K n) (φ := fun n ↦ Subgroup.inclusion (hK n))
-    (fun n ↦ (chain n).1) hcompat
+    (fun n ↦ (chain n).val) hcompat
   have hΨ : Function.Injective Ψ := fun z₁ z₂ hz ↦ by
     obtain ⟨n, x₁, x₂, rfl, rfl⟩ := SeqDirectLimit.exists_of₂ z₁ z₂
-    exact congr_arg _ ((chain n).2
-      (((rfl : Ψ (SeqDirectLimit.of _ _ n x₁) = (chain n).1 x₁).symm.trans hz).trans rfl))
+    exact congr_arg _ ((chain n).property
+      (((rfl : Ψ (SeqDirectLimit.of _ _ n x₁) = (chain n).val x₁).symm.trans hz).trans rfl))
   have hexh : ∀ x : L, ∃ n, x ∈ K n := fun x ↦ by
     obtain ⟨n, rfl⟩ := henum x; exact ⟨n + 1, Subgroup.subset_closure (Finset.mem_coe.mpr
       (Finset.mem_image_of_mem enum (Finset.mem_range.mpr (Nat.lt_succ_self n))))⟩
@@ -926,7 +932,7 @@ private noncomputable def PartialFinIso.extendLeft {G₁ : Type u} {G₂ : Type 
     [Group G₂] [TauCeti.Group.IsLocallyFinite G₁] (hG₂ : IsWeaklyHomogeneousForFinite G₂)
     (p : PartialFinIso G₁ G₂) (a : G₁) :
     { q : PartialFinIso G₁ G₂ // p.dom ≤ q.dom ∧ a ∈ q.dom ∧ p.cod ≤ q.cod ∧
-        ∀ x : p.dom, ∀ hx : x.1 ∈ q.dom, (q.equiv ⟨x.1, hx⟩).1 = (p.equiv x).1 } := by
+        ∀ x : p.dom, ∀ hx : x.val ∈ q.dom, (q.equiv ⟨x.val, hx⟩).val = (p.equiv x).val } := by
   have := p.finite_dom; have := p.finite_cod
   let dom' : Subgroup G₁ := Subgroup.closure ((p.dom : Set G₁) ∪ {a})
   have : Finite dom' := TauCeti.Group.IsLocallyFinite.finite_closure _
@@ -952,36 +958,38 @@ theorem IsWeaklyHomogeneousForFinite.nonempty_mulEquiv {G₁ : Type u} {G₂ : T
   obtain ⟨e₁, he₁⟩ := exists_surjective_nat G₁; obtain ⟨e₂, he₂⟩ := exists_surjective_nat G₂
   let base : PartialFinIso G₁ G₂ := ⟨⊥, ⊥, inferInstance, inferInstance,
     { toFun := fun _ ↦ ⟨1, one_mem _⟩, invFun := fun _ ↦ ⟨1, one_mem _⟩
-      left_inv := fun x ↦ Subtype.ext (Subgroup.mem_bot.mp x.2).symm
-      right_inv := fun y ↦ Subtype.ext (Subgroup.mem_bot.mp y.2).symm
+      left_inv := fun x ↦ Subtype.ext (Subgroup.mem_bot.mp x.property).symm
+      right_inv := fun y ↦ Subtype.ext (Subgroup.mem_bot.mp y.property).symm
       map_mul' := fun _ _ ↦ Subtype.ext (mul_one 1).symm }⟩
   let nextStep : ∀ (p : PartialFinIso G₁ G₂) (n : ℕ),
       { q : PartialFinIso G₁ G₂ // p.dom ≤ q.dom ∧ e₁ n ∈ q.dom ∧ p.cod ≤ q.cod ∧ e₂ n ∈ q.cod ∧
-          ∀ x : p.dom, ∀ hx : x.1 ∈ q.dom, (q.equiv ⟨x.1, hx⟩).1 = (p.equiv x).1 } := fun p n ↦ by
+          ∀ x : p.dom, ∀ hx : x.val ∈ q.dom, (q.equiv ⟨x.val, hx⟩).val = (p.equiv x).val } :=
+            fun p n ↦ by
     obtain ⟨mid, hdom₁, he₁_mem, hcod₁, hcompat₁⟩ := p.extendLeft hG₂ (e₁ n)
     obtain ⟨rev, hcod₂, he₂_mem, hdom₂, hcompat₂⟩ := mid.symm.extendLeft hG₁ (e₂ n)
     refine ⟨rev.symm, hdom₁.trans hdom₂, hdom₂ he₁_mem, hcod₁.trans hcod₂, he₂_mem, fun x hx ↦ ?_⟩
-    let x_mid : mid.dom := ⟨x.1, hdom₁ x.2⟩; let y_mid : mid.cod := mid.equiv x_mid
-    have hback : (rev.equiv ⟨y_mid.1, hcod₂ y_mid.2⟩).1 = x.1 :=
-      (hcompat₂ y_mid (hcod₂ y_mid.2)).trans
+    let x_mid : mid.dom := ⟨x.val, hdom₁ x.property⟩; let y_mid : mid.cod := mid.equiv x_mid
+    have hback : (rev.equiv ⟨y_mid.val, hcod₂ y_mid.property⟩).val = x.val :=
+      (hcompat₂ y_mid (hcod₂ y_mid.property)).trans
         (congr_arg Subtype.val (mid.equiv.symm_apply_apply x_mid))
-    let x_rev : rev.cod := ⟨x.1, hx⟩
-    have hfwd : rev.equiv.symm x_rev = ⟨y_mid.1, hcod₂ y_mid.2⟩ := by
-      rw [← (Subtype.ext hback : rev.equiv ⟨y_mid.1, hcod₂ y_mid.2⟩ = x_rev),
+    let x_rev : rev.cod := ⟨x.val, hx⟩
+    have hfwd : rev.equiv.symm x_rev = ⟨y_mid.val, hcod₂ y_mid.property⟩ := by
+      rw [← (Subtype.ext hback : rev.equiv ⟨y_mid.val, hcod₂ y_mid.property⟩ = x_rev),
         MulEquiv.symm_apply_apply]
-    exact (congr_arg Subtype.val hfwd).trans (hcompat₁ x (hdom₁ x.2))
-  let tower : ℕ → PartialFinIso G₁ G₂ := Nat.rec base fun n p ↦ (nextStep p n).1
-  have hdom_mono : ∀ n, (tower n).dom ≤ (tower (n + 1)).dom := fun n ↦ (nextStep (tower n) n).2.1
+    exact (congr_arg Subtype.val hfwd).trans (hcompat₁ x (hdom₁ x.property))
+  let tower : ℕ → PartialFinIso G₁ G₂ := Nat.rec base fun n p ↦ (nextStep p n).val
+  have hdom_mono : ∀ n, (tower n).dom ≤ (tower (n + 1)).dom :=
+    fun n ↦ (nextStep (tower n) n).property.1
   have hcod_mono : ∀ n, (tower n).cod ≤ (tower (n + 1)).cod :=
-    fun n ↦ (nextStep (tower n) n).2.2.2.1
+    fun n ↦ (nextStep (tower n) n).property.2.2.1
   have hcompat : ∀ n (x : (tower n).dom),
       (tower (n + 1)).equiv (Subgroup.inclusion (hdom_mono n) x) =
         Subgroup.inclusion (hcod_mono n) ((tower n).equiv x) :=
-    fun n x ↦ Subtype.ext ((nextStep (tower n) n).2.2.2.2.2 x (hdom_mono n x.2))
+    fun n x ↦ Subtype.ext ((nextStep (tower n) n).property.2.2.2.2 x (hdom_mono n x.property))
   have hexh₁ : ∀ x : G₁, ∃ n, x ∈ (tower n).dom := fun x ↦ by
-    obtain ⟨n, rfl⟩ := he₁ x; exact ⟨n + 1, (nextStep (tower n) n).2.2.1⟩
+    obtain ⟨n, rfl⟩ := he₁ x; exact ⟨n + 1, (nextStep (tower n) n).property.2.1⟩
   have hexh₂ : ∀ y : G₂, ∃ n, y ∈ (tower n).cod := fun y ↦ by
-    obtain ⟨n, rfl⟩ := he₂ y; exact ⟨n + 1, (nextStep (tower n) n).2.2.2.2.1⟩
+    obtain ⟨n, rfl⟩ := he₂ y; exact ⟨n + 1, (nextStep (tower n) n).property.2.2.2.1⟩
   exact ⟨(seqDirectLimitSubgroupMulEquiv (fun n ↦ (tower n).dom) hdom_mono hexh₁).symm.trans
     ((SeqDirectLimit.mapMulEquiv (fun n ↦ (tower n).equiv) hcompat).trans
       (seqDirectLimitSubgroupMulEquiv (fun n ↦ (tower n).cod) hcod_mono hexh₂))⟩
@@ -1115,7 +1123,7 @@ instance instNontrivial : Nontrivial HallGroup := inferInstance
 theorem isUltrahomogeneousForFinite : IsUltrahomogeneousForFinite HallGroup := by
   intro H₁ H₂ _ _ e
   obtain ⟨n, liftMap, hlift⟩ := SeqDirectLimit.exists_finset_of
-    (G := HallStage) (φ := hallStep) (Sum.elim (fun x : H₁ ↦ x.1) (fun y : H₂ ↦ y.1))
+    (G := HallStage) (φ := hallStep) (Sum.elim (fun x : H₁ ↦ x.val) (fun y : H₂ ↦ y.val))
   let ιn : HallStage n →* HallGroup := SeqDirectLimit.of HallStage hallStep n
   let ιsucc : Equiv.Perm (HallStage n × Equiv.Perm (Fin (n + 1))) →* HallGroup :=
     SeqDirectLimit.of HallStage hallStep (n + 1)
@@ -1130,12 +1138,12 @@ theorem isUltrahomogeneousForFinite : IsUltrahomogeneousForFinite HallGroup := b
     (f₁.symm.trans (e₁.trans (e.trans (e₂.symm.trans f₂))))
   refine ⟨ιsucc τ, fun x ↦ ?_⟩; let a := e₁.symm x
   have hstep_a : ιsucc (MulAction.toPerm ((f₁ a : (H₁.comap ιn).map inlHom) :
-      HallStage n × Equiv.Perm (Fin (n + 1)))) = x.1 :=
-    (SeqDirectLimit.of_step_apply (G := HallStage) (φ := hallStep) n a.1).trans
+      HallStage n × Equiv.Perm (Fin (n + 1)))) = x.val :=
+    (SeqDirectLimit.of_step_apply (G := HallStage) (φ := hallStep) n a.val).trans
       (congr_arg Subtype.val (e₁.apply_symm_apply x))
   have hstep_b : ιsucc (MulAction.toPerm ((f₂ (e₂.symm (e x)) : (H₂.comap ιn).map inlHom) :
-      HallStage n × Equiv.Perm (Fin (n + 1)))) = (e x).1 :=
-    (SeqDirectLimit.of_step_apply (G := HallStage) (φ := hallStep) n (e₂.symm (e x)).1).trans
+      HallStage n × Equiv.Perm (Fin (n + 1)))) = (e x).val :=
+    (SeqDirectLimit.of_step_apply (G := HallStage) (φ := hallStep) n (e₂.symm (e x)).val).trans
       (congr_arg Subtype.val (e₂.apply_symm_apply (e x)))
   have htarget : (f₁.symm.trans (e₁.trans (e.trans (e₂.symm.trans f₂)))) (f₁ a) =
       f₂ (e₂.symm (e x)) := by simp [a]

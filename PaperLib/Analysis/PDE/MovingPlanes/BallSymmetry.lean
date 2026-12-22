@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.LocalExtr.Rolle
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.HopfLemma
 import TauCeti.Analysis.InnerProductSpace.Laplacian.StrongMaximumPrinciple
 
@@ -60,6 +61,9 @@ sharpness theorem `sin (π x / R)`.
   Cambridge University Press, 2000, `doi:10.1017/cbo9780511569203`.
 * D. Gilbarg and N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
   Springer, 2001, `doi:10.1007/978-3-642-61798-0`.
+* Antonio Celentano, Alba Lia Masiello, Gloria Paoli, *A remark on solutions to semilinear
+  equations with Robin boundary conditions*, arXiv:2304.00806 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -687,7 +691,7 @@ private lemma mp_sInf_eq_zero
     have hD₁_cont : ContinuousOn (fun z ↦ fderivWithin ℝ u (Metric.closedBall c R) z e)
         (Metric.closedBall c R) :=
       (ContinuousLinearMap.apply ℝ ℝ e).continuous.comp_continuousOn
-        (hu_c2.fderivWithin (uniqueDiffOn_closedBall_of_pos c hR) (m := 1) le_rfl).continuousOn
+        (hu_c2.fderivWithin (TauCeti.uniqueDiffOn_closedBall c hR) (m := 1) le_rfl).continuousOn
     have hD₁_xbar : fderivWithin ℝ u (Metric.closedBall c R) xbar e = fderiv ℝ u xbar e := by
       rw [fderivWithin_of_mem_nhds (Filter.mem_of_superset (isOpen_ball.mem_nhds hxbar_oball)
         ball_subset_closedBall)]
@@ -1138,7 +1142,8 @@ private theorem paraboloid_witness_ball
       simp only [u, ρ, ← sub_eq_add_neg]
     have htrans := congrFun (TauCeti.laplacian_comp_add_right (fun z : E ↦ ρ (‖z‖ ^ 2)) (-c)) x
     rw [← hu_eq] at htrans
-    rw [htrans, ← sub_eq_add_neg, hρ_cd.laplacian_comp_norm_sq (x - c)]
+    rw [htrans, ← sub_eq_add_neg,
+      ContDiffAt.laplacian_comp_norm_sq (x := x - c) hρ_cd.contDiffAt]
     have hd1 : ∀ s : ℝ, deriv ρ s = -1 := fun s ↦ by
       have h : HasDerivAt (fun t : ℝ ↦ R ^ 2 - t) (-1) s := by
         simpa using (hasDerivAt_id s).const_sub (R ^ 2)

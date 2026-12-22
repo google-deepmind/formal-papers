@@ -4,7 +4,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
 public import Mathlib.Probability.Independence.Basic
-public import TauCeti.Combinatorics.SimpleGraph.Measurable
+public import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+public import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 public import TauCeti.Probability.Distributions.Bernoulli.Basic
 public import TauCeti.Probability.Distributions.Binomial.Basic
 
@@ -80,6 +81,11 @@ random graph `G(V, p)` on `SimpleGraph V` under standard Lean axioms:
   `SimpleGraph.padGraph_eq_map_castLE`, `SimpleGraph.padGraph_le_of_comap_castLE`,
   `SimpleGraph.edgeFinset_padGraph`, `SimpleGraph.card_edgeFinset_padGraph`,
   `SimpleGraph.binomialRandom_fin_three_half_edge_witness`.
+
+## References
+
+* Hoang Ta, *Non-Adaptive Learning of Sparse Erdős--Rényi Graphs via Affine Splitting*,
+  arXiv:2609.33704 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -186,7 +192,7 @@ private lemma graphEdgeIndicator_propGraphFromPred {V : Type*}
 indexed by non-diagonal unordered pairs `e : {e : Sym2 V // ¬ e.IsDiag}` are mutually
 independent. -/
 theorem iIndepFun_graphEdgeIndicator_binomialRandom {V : Type*} [Finite V] (p : unitInterval) :
-    iIndepFun (fun e : {e : Sym2 V // ¬ e.IsDiag} ↦ graphEdgeIndicator e.1) G(V, p) := by
+    iIndepFun (fun e : {e : Sym2 V // ¬ e.IsDiag} ↦ graphEdgeIndicator e.val) G(V, p) := by
   classical
   let μ₀ : Sym2 V → Measure Prop := fun e ↦ Ber(e ∈ (Sym2.diagSetᶜ : Set (Sym2 V)), False, p)
   let indProp : Prop → ℝ := fun b ↦ if b then 1 else 0
@@ -195,68 +201,68 @@ theorem iIndepFun_graphEdgeIndicator_binomialRandom {V : Type*} [Finite V] (p : 
     iIndepFun_infinitePi (P := μ₀) (X := fun _ ↦ indProp) (fun _ ↦ measurable_of_countable _)
   have hind_sub : iIndepFun
       (fun (e : {e : Sym2 V // ¬ e.IsDiag}) (q : Sym2 V → Prop) ↦
-        graphEdgeIndicator e.1 (propGraphFromPred q))
+        graphEdgeIndicator e.val (propGraphFromPred q))
       (Measure.infinitePi μ₀) := by
     have hpre := hind_pi.precomp
-      (g := fun e : {e : Sym2 V // ¬ e.IsDiag} ↦ e.1) Subtype.val_injective
+      (g := fun e : {e : Sym2 V // ¬ e.IsDiag} ↦ e.val) Subtype.val_injective
     refine hpre.congr fun e ↦ Filter.Eventually.of_forall fun q ↦ ?_
-    exact (graphEdgeIndicator_propGraphFromPred e.2 q).symm
-  have hmeas_g : ∀ e : {e : Sym2 V // ¬ e.IsDiag}, Measurable (graphEdgeIndicator e.1) :=
-    fun e ↦ measurable_graphEdgeIndicator e.1
+    exact (graphEdgeIndicator_propGraphFromPred e.property q).symm
+  have hmeas_g : ∀ e : {e : Sym2 V // ¬ e.IsDiag}, Measurable (graphEdgeIndicator e.val) :=
+    fun e ↦ measurable_graphEdgeIndicator e.val
   rw [iIndepFun_iff_map_fun_eq_infinitePi_map hmeas_g]
   have hcomp : (fun (G : SimpleGraph V) (e : {e : Sym2 V // ¬ e.IsDiag}) ↦
-      graphEdgeIndicator e.1 G) ∘ propGraphFromPred =
+      graphEdgeIndicator e.val G) ∘ propGraphFromPred =
       fun (q : Sym2 V → Prop) (e : {e : Sym2 V // ¬ e.IsDiag}) ↦
-        graphEdgeIndicator e.1 (propGraphFromPred q) := rfl
+        graphEdgeIndicator e.val (propGraphFromPred q) := rfl
   rw [binomialRandom_eq_map_infinitePi,
     Measure.map_map (measurable_pi_iff.mpr hmeas_g) measurable_propGraphFromPred, hcomp]
   change (Measure.infinitePi μ₀).map
       (fun q (e : {e : Sym2 V // ¬ e.IsDiag}) ↦
-        (graphEdgeIndicator e.1 ∘ propGraphFromPred) q) = _
+        (graphEdgeIndicator e.val ∘ propGraphFromPred) q) = _
   rw [(iIndepFun_iff_map_fun_eq_infinitePi_map
     (X := fun (e : {e : Sym2 V // ¬ e.IsDiag}) (q : Sym2 V → Prop) ↦
-      (graphEdgeIndicator e.1 ∘ propGraphFromPred) q)
-    (fun e ↦ (measurable_graphEdgeIndicator e.1).comp measurable_propGraphFromPred)).mp hind_sub]
+      (graphEdgeIndicator e.val ∘ propGraphFromPred) q)
+    (fun e ↦ (measurable_graphEdgeIndicator e.val).comp measurable_propGraphFromPred)).mp hind_sub]
   refine congrArg Measure.infinitePi (funext fun e ↦ ?_)
-  rw [Measure.map_map (measurable_graphEdgeIndicator e.1) measurable_propGraphFromPred]
+  rw [Measure.map_map (measurable_graphEdgeIndicator e.val) measurable_propGraphFromPred]
 
 /-- Under `G(V, p)` on a finite vertex type `V`, each non-diagonal pair `e` has edge indicator
 distributed as `Ber((1 : ℝ), 0, p)`. -/
 theorem hasLaw_graphEdgeIndicator_binomialRandom {V : Type*} [Finite V] (p : unitInterval)
     (e : {e : Sym2 V // ¬ e.IsDiag}) :
-    HasLaw (graphEdgeIndicator e.1) Ber((1 : ℝ), 0, p) G(V, p) := by
+    HasLaw (graphEdgeIndicator e.val) Ber((1 : ℝ), 0, p) G(V, p) := by
   classical
   let μ₀ : Sym2 V → Measure Prop := fun e' ↦ Ber(e' ∈ (Sym2.diagSetᶜ : Set (Sym2 V)), False, p)
   let indProp : Prop → ℝ := fun b ↦ if b then 1 else 0
-  have heval : HasLaw (fun q : Sym2 V → Prop ↦ q e.1) (μ₀ e.1) (Measure.infinitePi μ₀) :=
-    ⟨measurable_pi_apply e.1 |>.aemeasurable, infinitePi_map_eval μ₀ e.1⟩
-  have hmem_true : (e.1 ∈ (Sym2.diagSetᶜ : Set (Sym2 V))) = True :=
-    propext ⟨fun _ ↦ trivial, fun _ ↦ e.2⟩
-  have hlaw_ind : HasLaw (fun q : Sym2 V → Prop ↦ indProp (q e.1)) Ber((1 : ℝ), 0, p)
+  have heval : HasLaw (fun q : Sym2 V → Prop ↦ q e.val) (μ₀ e.val) (Measure.infinitePi μ₀) :=
+    ⟨measurable_pi_apply e.val |>.aemeasurable, infinitePi_map_eval μ₀ e.val⟩
+  have hmem_true : (e.val ∈ (Sym2.diagSetᶜ : Set (Sym2 V))) = True :=
+    propext ⟨fun _ ↦ trivial, fun _ ↦ e.property⟩
+  have hlaw_ind : HasLaw (fun q : Sym2 V → Prop ↦ indProp (q e.val)) Ber((1 : ℝ), 0, p)
       (Measure.infinitePi μ₀) := by
-    have hmap : HasLaw indProp Ber((1 : ℝ), 0, p) (μ₀ e.1) := by
+    have hmap : HasLaw indProp Ber((1 : ℝ), 0, p) (μ₀ e.val) := by
       refine ⟨Measurable.of_discrete.aemeasurable, ?_⟩
       dsimp only [μ₀]
       rw [hmem_true, map_bernoulliMeasure]
       simp [indProp]
     exact hmap.fun_comp heval
-  have hcongr : (fun q : Sym2 V → Prop ↦ graphEdgeIndicator e.1 (propGraphFromPred q)) =
-      fun q : Sym2 V → Prop ↦ indProp (q e.1) :=
-    funext fun q ↦ graphEdgeIndicator_propGraphFromPred e.2 q
-  have hlaw_comp : HasLaw (graphEdgeIndicator e.1 ∘ propGraphFromPred) Ber((1 : ℝ), 0, p)
+  have hcongr : (fun q : Sym2 V → Prop ↦ graphEdgeIndicator e.val (propGraphFromPred q)) =
+      fun q : Sym2 V → Prop ↦ indProp (q e.val) :=
+    funext fun q ↦ graphEdgeIndicator_propGraphFromPred e.property q
+  have hlaw_comp : HasLaw (graphEdgeIndicator e.val ∘ propGraphFromPred) Ber((1 : ℝ), 0, p)
       (Measure.infinitePi μ₀) := by
     rw [Function.comp_def, hcongr]
     exact hlaw_ind
-  refine ⟨(measurable_graphEdgeIndicator e.1).aemeasurable, ?_⟩
+  refine ⟨(measurable_graphEdgeIndicator e.val).aemeasurable, ?_⟩
   rw [binomialRandom_eq_map_infinitePi,
-    Measure.map_map (measurable_graphEdgeIndicator e.1) measurable_propGraphFromPred]
+    Measure.map_map (measurable_graphEdgeIndicator e.val) measurable_propGraphFromPred]
   exact hlaw_comp.map_eq
 
 /-- Expected value of a non-diagonal edge indicator under `G(V, p)`:
 `∫ G, graphEdgeIndicator e.1 G ∂G(V, p) = (p : ℝ)`. -/
 theorem integral_graphEdgeIndicator_binomialRandom {V : Type*} [Finite V] (p : unitInterval)
     (e : {e : Sym2 V // ¬ e.IsDiag}) :
-    ∫ G, graphEdgeIndicator e.1 G ∂G(V, p) = (p : ℝ) :=
+    ∫ G, graphEdgeIndicator e.val G ∂G(V, p) = (p : ℝ) :=
   TauCeti.Probability.integral_of_hasLaw_bernoulliMeasure
     (hasLaw_graphEdgeIndicator_binomialRandom p e)
 
@@ -264,9 +270,10 @@ theorem integral_graphEdgeIndicator_binomialRandom {V : Type*} [Finite V] (p : u
 `∫ G, graphEdgeIndicator e.1 G ^ 2 ∂G(V, p) = (p : ℝ)`. -/
 theorem integral_sq_graphEdgeIndicator_binomialRandom {V : Type*} [Finite V] (p : unitInterval)
     (e : {e : Sym2 V // ¬ e.IsDiag}) :
-    ∫ G, graphEdgeIndicator e.1 G ^ 2 ∂G(V, p) = (p : ℝ) := by
+    ∫ G, graphEdgeIndicator e.val G ^ 2 ∂G(V, p) = (p : ℝ) := by
   classical
-  have hsq : (fun G : SimpleGraph V ↦ graphEdgeIndicator e.1 G ^ 2) = graphEdgeIndicator e.1 := by
+  have hsq : (fun G : SimpleGraph V ↦ graphEdgeIndicator e.val G ^ 2) =
+      graphEdgeIndicator e.val := by
     ext G
     rw [graphEdgeIndicator_apply]
     split_ifs <;> norm_num
@@ -274,31 +281,33 @@ theorem integral_sq_graphEdgeIndicator_binomialRandom {V : Type*} [Finite V] (p 
 
 private lemma integrable_graphEdgeIndicator_binomialRandom {V : Type*} [Finite V]
     (p : unitInterval) (e : {e : Sym2 V // ¬ e.IsDiag}) :
-    Integrable (graphEdgeIndicator e.1) G(V, p) :=
-  Integrable.of_bound (measurable_graphEdgeIndicator e.1).aestronglyMeasurable 1
+    Integrable (graphEdgeIndicator e.val) G(V, p) :=
+  Integrable.of_bound (measurable_graphEdgeIndicator e.val).aestronglyMeasurable 1
     (Filter.Eventually.of_forall fun G ↦ by
-      rw [Real.norm_of_nonneg (graphEdgeIndicator_nonneg e.1 G)]
-      exact graphEdgeIndicator_le_one e.1 G)
+      rw [Real.norm_of_nonneg (graphEdgeIndicator_nonneg e.val G)]
+      exact graphEdgeIndicator_le_one e.val G)
 
 /-- Centered second moment (variance) of a non-diagonal edge indicator under `G(V, p)`:
 `∫ G, (graphEdgeIndicator e.1 G - (p : ℝ)) ^ 2 ∂G(V, p) = (p : ℝ) * (1 - (p : ℝ))`. -/
 theorem integral_centered_graphEdgeIndicator_sq_binomialRandom {V : Type*} [Finite V]
     (p : unitInterval) (e : {e : Sym2 V // ¬ e.IsDiag}) :
-    ∫ G, (graphEdgeIndicator e.1 G - (p : ℝ)) ^ 2 ∂G(V, p) = (p : ℝ) * (1 - (p : ℝ)) := by
+    ∫ G, (graphEdgeIndicator e.val G - (p : ℝ)) ^ 2 ∂G(V, p) = (p : ℝ) * (1 - (p : ℝ)) := by
   have hint1 := integrable_graphEdgeIndicator_binomialRandom p e
-  have hint2 : Integrable (fun G : SimpleGraph V ↦ graphEdgeIndicator e.1 G ^ 2) G(V, p) := by
-    have hsq : (fun G : SimpleGraph V ↦ graphEdgeIndicator e.1 G ^ 2) = graphEdgeIndicator e.1 := by
+  have hint2 : Integrable (fun G : SimpleGraph V ↦ graphEdgeIndicator e.val G ^ 2) G(V, p) := by
+    have hsq : (fun G : SimpleGraph V ↦ graphEdgeIndicator e.val G ^ 2) =
+        graphEdgeIndicator e.val := by
       ext G
       classical
       rw [graphEdgeIndicator_apply]
       split_ifs <;> norm_num
     rwa [hsq]
   have h12 : Integrable (fun G : SimpleGraph V ↦
-      graphEdgeIndicator e.1 G ^ 2 - 2 * (p : ℝ) * graphEdgeIndicator e.1 G) G(V, p) :=
+      graphEdgeIndicator e.val G ^ 2 - 2 * (p : ℝ) * graphEdgeIndicator e.val G) G(V, p) :=
     hint2.sub (hint1.const_mul _)
-  have hexp : (fun G : SimpleGraph V ↦ (graphEdgeIndicator e.1 G - (p : ℝ)) ^ 2) =
+  have hexp : (fun G : SimpleGraph V ↦ (graphEdgeIndicator e.val G - (p : ℝ)) ^ 2) =
       fun G : SimpleGraph V ↦
-        (graphEdgeIndicator e.1 G ^ 2 - 2 * (p : ℝ) * graphEdgeIndicator e.1 G) + (p : ℝ) ^ 2 := by
+        (graphEdgeIndicator e.val G ^ 2 - 2 * (p : ℝ) * graphEdgeIndicator e.val G) +
+            (p : ℝ) ^ 2 := by
     ext G
     ring
   rw [hexp, integral_add h12 (integrable_const _),
@@ -318,13 +327,13 @@ section SubgraphBinomialLaws
 non-diagonal unordered pairs has law `Bin(S.card, p)`. -/
 theorem hasLaw_sum_graphEdgeIndicator_binomialRandom {V : Type*} [Finite V]
     (p : unitInterval) (S : Finset {e : Sym2 V // ¬ e.IsDiag}) :
-    HasLaw (fun G : SimpleGraph V ↦ ∑ e ∈ S, G.edgeSet.indicator 1 e.1)
+    HasLaw (fun G : SimpleGraph V ↦ ∑ e ∈ S, G.edgeSet.indicator 1 e.val)
       Bin(S.card, p) G(V, p) := by
   classical
   let toNat : ℝ → ℕ := fun x ↦ if x = 1 then 1 else 0
   have hmeas_toNat : Measurable toNat :=
     Measurable.ite (measurableSet_singleton (1 : ℝ)) measurable_const measurable_const
-  let Y : S → SimpleGraph V → ℕ := fun e G ↦ toNat (graphEdgeIndicator e.1.1 G)
+  let Y : S → SimpleGraph V → ℕ := fun e G ↦ toNat (graphEdgeIndicator e.val.val G)
   have hind : iIndepFun Y G(V, p) :=
     ((iIndepFun_graphEdgeIndicator_binomialRandom p).precomp Subtype.val_injective).comp
       (fun _ ↦ toNat) (fun _ ↦ hmeas_toNat)
@@ -333,11 +342,11 @@ theorem hasLaw_sum_graphEdgeIndicator_binomialRandom {V : Type*} [Finite V]
       refine ⟨hmeas_toNat.aemeasurable, ?_⟩
       rw [map_bernoulliMeasure' _ _ hmeas_toNat]
       simp [toNat]
-    exact hmap.fun_comp (hasLaw_graphEdgeIndicator_binomialRandom p e.1)
+    exact hmap.fun_comp (hasLaw_graphEdgeIndicator_binomialRandom p e.val)
   have hsum := TauCeti.Probability.iIndepFun.hasLaw_sum_bernoulli hind hlaw_each
   rw [Fintype.card_coe] at hsum
   have hfn : (fun G : SimpleGraph V ↦ ∑ e : S, Y e G) =
-      fun G : SimpleGraph V ↦ ∑ e ∈ S, G.edgeSet.indicator 1 e.1 := by
+      fun G : SimpleGraph V ↦ ∑ e ∈ S, G.edgeSet.indicator 1 e.val := by
     ext G
     rw [← Finset.sum_coe_sort S]
     refine Finset.sum_congr rfl fun e _ ↦ ?_
@@ -358,7 +367,7 @@ theorem hasLaw_card_edgeFinset_filter_binomialRandom {V : Type*} [Finite V] [Dec
     rw [Finset.card_subtype, Finset.filter_true_of_mem hS]
   have hlaw := hasLaw_sum_graphEdgeIndicator_binomialRandom p S'
   rw [hcard] at hlaw
-  have hfn : (fun G : SimpleGraph V ↦ ∑ e ∈ S', G.edgeSet.indicator 1 e.1) =
+  have hfn : (fun G : SimpleGraph V ↦ ∑ e ∈ S', G.edgeSet.indicator 1 e.val) =
       fun G : SimpleGraph V ↦ #(G.edgeFinset.filter (· ∈ S)) := by
     ext G
     have hfilt : G.edgeFinset.filter (· ∈ S) = S.filter (· ∈ G.edgeFinset) := by
@@ -366,8 +375,8 @@ theorem hasLaw_card_edgeFinset_filter_binomialRandom {V : Type*} [Finite V] [Dec
       simp only [Finset.mem_filter]
       exact and_comm
     rw [hfilt, Finset.card_filter]
-    have hsub : (∑ e ∈ S', G.edgeSet.indicator 1 e.1) =
-        ∑ e ∈ S', if e.1 ∈ G.edgeFinset then (1 : ℕ) else 0 := by
+    have hsub : (∑ e ∈ S', G.edgeSet.indicator 1 e.val) =
+        ∑ e ∈ S', if e.val ∈ G.edgeFinset then (1 : ℕ) else 0 := by
       refine Finset.sum_congr rfl fun e _ ↦ ?_
       simp [Set.indicator_apply, mem_edgeFinset]
     rw [hsub]
@@ -450,42 +459,42 @@ theorem binomialRandom_real_sum_weight_ge_le_exp_bernstein {V : Type*} [Finite V
     (hw_nonneg : ∀ e ∈ S, 0 ≤ w e) (hw_le : ∀ e ∈ S, w e ≤ b) (hb : 0 < b)
     (hV : (p : ℝ) * ∑ e ∈ S, w e ^ 2 ≤ V_bound) (ht : 0 ≤ t) :
     (G(V, p)).real {G : SimpleGraph V |
-        (p : ℝ) * (∑ e ∈ S, w e) + t ≤ ∑ e ∈ S, w e * graphEdgeIndicator e.1 G} ≤
+        (p : ℝ) * (∑ e ∈ S, w e) + t ≤ ∑ e ∈ S, w e * graphEdgeIndicator e.val G} ≤
       Real.exp (-t ^ 2 / (2 * V_bound + 2 / 3 * b * t)) := by
   let X : {e : Sym2 V // ¬ e.IsDiag} → SimpleGraph V → ℝ :=
-    fun e G ↦ w e * (graphEdgeIndicator e.1 G - (p : ℝ))
+    fun e G ↦ w e * (graphEdgeIndicator e.val G - (p : ℝ))
   have hX_indep : iIndepFun X G(V, p) :=
     (iIndepFun_graphEdgeIndicator_binomialRandom p).comp
       (fun e y ↦ w e * (y - (p : ℝ))) (fun _ ↦ by fun_prop)
   have hX_memLp : ∀ e ∈ S, MemLp (X e) 2 G(V, p) := fun e he ↦
     MemLp.of_bound
-      ((measurable_graphEdgeIndicator e.1).sub_const (p : ℝ) |>.const_mul
+      ((measurable_graphEdgeIndicator e.val).sub_const (p : ℝ) |>.const_mul
         (w e)).aestronglyMeasurable
       b (Filter.Eventually.of_forall fun G ↦ by
         rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (hw_nonneg e he)]
-        have habs : |graphEdgeIndicator e.1 G - (p : ℝ)| ≤ 1 := by
+        have habs : |graphEdgeIndicator e.val G - (p : ℝ)| ≤ 1 := by
           rw [abs_sub_le_iff]
-          constructor <;> linarith [graphEdgeIndicator_nonneg e.1 G,
-            graphEdgeIndicator_le_one e.1 G, unitInterval.nonneg p, unitInterval.le_one p]
+          constructor <;> linarith [graphEdgeIndicator_nonneg e.val G,
+            graphEdgeIndicator_le_one e.val G, unitInterval.nonneg p, unitInterval.le_one p]
         exact (mul_le_of_le_one_right (hw_nonneg e he) habs).trans (hw_le e he))
   have hX_mean : ∀ e ∈ S, G(V, p)[X e] = 0 := fun e _ ↦ by
-    change ∫ G, w e * (graphEdgeIndicator e.1 G - (p : ℝ)) ∂G(V, p) = 0
+    change ∫ G, w e * (graphEdgeIndicator e.val G - (p : ℝ)) ∂G(V, p) = 0
     rw [integral_const_mul,
       integral_sub (integrable_graphEdgeIndicator_binomialRandom p e) (integrable_const _),
       integral_graphEdgeIndicator_binomialRandom, integral_const]
     simp
   have hX_le : ∀ e ∈ S, ∀ᵐ G ∂G(V, p), X e G ≤ b := fun e he ↦
     Filter.Eventually.of_forall fun G ↦ by
-      have hsub : graphEdgeIndicator e.1 G - (p : ℝ) ≤ 1 := by
-        linarith [graphEdgeIndicator_le_one e.1 G, unitInterval.nonneg p]
+      have hsub : graphEdgeIndicator e.val G - (p : ℝ) ≤ 1 := by
+        linarith [graphEdgeIndicator_le_one e.val G, unitInterval.nonneg p]
       exact (mul_le_of_le_one_right (hw_nonneg e he) hsub).trans (hw_le e he)
   have hsum_eq : ∀ G : SimpleGraph V,
-      ∑ e ∈ S, X e G = ∑ e ∈ S, w e * graphEdgeIndicator e.1 G - (p : ℝ) * (∑ e ∈ S, w e) :=
+      ∑ e ∈ S, X e G = ∑ e ∈ S, w e * graphEdgeIndicator e.val G - (p : ℝ) * (∑ e ∈ S, w e) :=
     fun G ↦ by
       simp_rw [X, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul]
       rw [mul_comm (∑ e ∈ S, w e) (p : ℝ)]
   have hset : {G : SimpleGraph V |
-      (p : ℝ) * (∑ e ∈ S, w e) + t ≤ ∑ e ∈ S, w e * graphEdgeIndicator e.1 G} =
+      (p : ℝ) * (∑ e ∈ S, w e) + t ≤ ∑ e ∈ S, w e * graphEdgeIndicator e.val G} =
       {G : SimpleGraph V | t ≤ ∑ e ∈ S, X e G} := by
     ext G
     simp only [Set.mem_ofPred_eq, hsum_eq G]
@@ -496,7 +505,7 @@ theorem binomialRandom_real_sum_weight_ge_le_exp_bernstein {V : Type*} [Finite V
     have hterm : ∀ e : {e : Sym2 V // ¬ e.IsDiag},
         ∫ G, X e G ^ 2 ∂G(V, p) = w e ^ 2 * ((p : ℝ) * (1 - (p : ℝ))) := fun e ↦ by
       have hsq : (fun G : SimpleGraph V ↦ X e G ^ 2) =
-          fun G : SimpleGraph V ↦ w e ^ 2 * (graphEdgeIndicator e.1 G - (p : ℝ)) ^ 2 := by
+          fun G : SimpleGraph V ↦ w e ^ 2 * (graphEdgeIndicator e.val G - (p : ℝ)) ^ 2 := by
         ext G; dsimp only [X]; ring
       rw [hsq, integral_const_mul, integral_centered_graphEdgeIndicator_sq_binomialRandom]
     dsimp only [v]
@@ -709,15 +718,15 @@ crossing-edge probability `1 / 4` across `({0}, {0}ᶜ)`, the Bernstein upper-ta
 theorem binomialRandom_fin_three_half_edge_witness :
     let p : unitInterval := ⟨1 / 2, by norm_num, by norm_num⟩
     (∀ e : {e : Sym2 (Fin 3) // ¬ e.IsDiag},
-        ∫ G, graphEdgeIndicator e.1 G ∂G(Fin 3, p) = 1 / 2 ∧
-          ∫ G, (graphEdgeIndicator e.1 G - (1 / 2 : ℝ)) ^ 2 ∂G(Fin 3, p) = 1 / 4) ∧
+        ∫ G, graphEdgeIndicator e.val G ∂G(Fin 3, p) = 1 / 2 ∧
+          ∫ G, (graphEdgeIndicator e.val G - (1 / 2 : ℝ)) ^ 2 ∂G(Fin 3, p) = 1 / 4) ∧
       (G(Fin 3, p)).real {G : SimpleGraph (Fin 3) |
         ({e : Sym2 (Fin 3) | e ∈ G.edgeSet ∧
           ∃ x ∈ ({0} : Finset (Fin 3)), ∃ y ∉ ({0} : Finset (Fin 3)), e = s(x, y)}).ncard =
           2} = 1 / 4 ∧
       (G(Fin 3, p)).real {G : SimpleGraph (Fin 3) |
         (3 / 2 : ℝ) + 1 ≤
-          ∑ e : {e : Sym2 (Fin 3) // ¬ e.IsDiag}, graphEdgeIndicator e.1 G} ≤
+          ∑ e : {e : Sym2 (Fin 3) // ¬ e.IsDiag}, graphEdgeIndicator e.val G} ≤
         Real.exp (-3 / 11) ∧
       #(padGraph 3 (⊤ : SimpleGraph (Fin 2))).edgeFinset = 1 := by
   intro p

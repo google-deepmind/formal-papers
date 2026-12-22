@@ -30,6 +30,11 @@ extension of `u` outside `movingHeatSlab s T`.
   extension of `u` outside `movingHeatSlab s T`.
 * `MovingBoundaryHeat.fluxIdentity_exactStefan_witness`: concrete active witness for the exact
   Stefan profile `u(x, t) = exp(t - x) - 1`, `s(t) = t`, `T = 1`.
+
+## References
+
+* Evangelos F. Magirou, Paraskevas Vassalos, Nikolaos Barakitis, *On a Boundary Updating Method
+  for the Scalar Stefan Problem*, arXiv:2202.06418 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

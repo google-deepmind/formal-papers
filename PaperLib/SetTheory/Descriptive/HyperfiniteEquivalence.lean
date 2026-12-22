@@ -61,7 +61,7 @@ namespace Descriptive
 theorem measurableEmbedding_prodMap_subtype_coe {X Y : Type*} [MeasurableSpace X]
     [MeasurableSpace Y] {s : Set X} {t : Set Y} (hs : MeasurableSet s) (ht : MeasurableSet t) :
     MeasurableEmbedding (Prod.map (Subtype.val : s → X) (Subtype.val : t → Y)) :=
-  (MeasurableEmbedding.subtype_coe (hs.prod ht)).comp
+  (MeasurableEmbedding.subtypeVal (hs.prod ht)).comp
     (MeasurableEquiv.Set.prod s t).symm.measurableEmbedding
 
 end Descriptive
@@ -392,7 +392,7 @@ theorem measurableSet_exists_of_bounded_sections {R : X → X → Prop} {Δ : �
   have h_eq : {x : X | ∃ y ∈ B, R x y} = {x : X | 1 ≤ {y : X | Q x y}.ncard} := by
     ext x
     simp only [Q, mem_ofPred_eq, Nat.one_le_iff_ne_zero, Ne, ncard_eq_zero (hQ_fin x).1,
-      ← nonempty_iff_ne_empty, Set.Nonempty]
+      ne_empty_iff_nonempty, Set.Nonempty]
     exact ⟨fun ⟨y, hyB, hRxy⟩ ↦ ⟨y, hRxy, hyB⟩, fun ⟨y, hRxy, hyB⟩ ↦ ⟨y, hyB, hRxy⟩⟩
   rw [h_eq]
   exact measurableSet_le_ncard_of_bounded_sections hQ_meas hQ_fin 1

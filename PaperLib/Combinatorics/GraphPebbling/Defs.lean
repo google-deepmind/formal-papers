@@ -46,6 +46,18 @@ Foundational definitions and structural API for optimal graph pebbling and deman
   `SimpleGraph.IsDemandSolvable`, `SimpleGraph.IsPebblingSolvable`
 - `SimpleGraph.IsOptimalDemandPebblingNumber`, `SimpleGraph.IsOptimalPebblingNumber`,
   `SimpleGraph.optimalDemandPebblingNumber`, `SimpleGraph.optimalPebblingNumber`
+
+## References
+
+* Lior Pachter, Hunter S. Snevily, and Bill Voxman (1995), On pebbling graphs, Congressus
+  Numerantium 107 — foundational classical reference introducing optimal pebbling o(G)
+* David Moews (1998), Optimally pebbling hypercubes and powers, Discrete Mathematics 190 —
+  classical (4/3)^n lower bound on optimal pebbling of hypercubes.
+* David S. Herscovici, Benjamin D. Hester, and Glenn H. Hurlbert (2013), Optimal pebbling in
+  products of graphs, Australasian J. Combinatorics 55 — named in BoxProduct.lean docstring
+  without bibliographic metadata.
+* Prior mechanization — Lean 4 / Mathlib: Lior Pachter (2026), Optimal pebbling of the hypercube
+  (arXiv:2606.01685), https://github.com/pachterlab/P_2026_2.
 -/
 
 @[expose] public section

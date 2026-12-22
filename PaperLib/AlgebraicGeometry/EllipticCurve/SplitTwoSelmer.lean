@@ -10,11 +10,14 @@ public import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 
 import Mathlib.Data.Rat.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.NumberTheory.Padics.PadicIntegers
 import Mathlib.Tactic.NormNum
 import TauCeti.Algebra.Squarefree
+import TauCeti.Data.Rat.SquarefreePart
 import TauCeti.NumberTheory.LocalField.Squares
-import TauCeti.NumberTheory.Padics.ExpLog
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.NumberTheory.Padics.UnitFiltration
 
 /-!
 # Split-Cubic Two-Selmer Coordinates and Homogeneous Spaces
@@ -63,6 +66,11 @@ the $4$-element rational $2$-torsion image when none of $(e_i, 0)$ lies in $2 \c
   `WeierstrassCurve.map_torsion_splitCubic_eq`,
   `WeierstrassCurve.card_map_torsion_splitCubic`: global bad-prime support, good-prime local
   solvability, squarefree coordinates, and $2$-torsion image over $\mathbb{Q}$.
+
+## References
+
+* Debopam Chakraborty, Vinodkumar Ghale, *Heronian elliptic curves and the size of the
+  $2$-Selmer group*, arXiv:2301.08099 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -136,9 +144,9 @@ private theorem splitCubicEquivProd₃_algebraMap (e₁ e₂ e₃ : K) (hchar : 
 /-- `K`-algebra equivalence splitting `(splitCubic e₁ e₂ e₃).toAffine.A ≃ₐ[K] K × K × K`. -/
 noncomputable def splitCubicAlgEquivProd₃ (e₁ e₂ e₃ : K) (hchar : ringChar K ≠ 2)
     (h₁₂ : e₁ ≠ e₂) (h₁₃ : e₁ ≠ e₃) (h₂₃ : e₂ ≠ e₃) :
-    (splitCubic e₁ e₂ e₃).toAffine.A ≃ₐ[K] K × K × K where
-  __ := splitCubicEquivProd₃ e₁ e₂ e₃ hchar h₁₂ h₁₃ h₂₃
-  commutes' c := splitCubicEquivProd₃_algebraMap e₁ e₂ e₃ hchar h₁₂ h₁₃ h₂₃ c
+    (splitCubic e₁ e₂ e₃).toAffine.A ≃ₐ[K] K × K × K :=
+  AlgEquiv.ofCommutes (splitCubicEquivProd₃ e₁ e₂ e₃ hchar h₁₂ h₁₃ h₂₃)
+    (splitCubicEquivProd₃_algebraMap e₁ e₂ e₃ hchar h₁₂ h₁₃ h₂₃)
 
 @[simp]
 theorem splitCubicAlgEquivProd₃_apply (e₁ e₂ e₃ : K) (hchar : ringChar K ≠ 2)
@@ -310,7 +318,7 @@ noncomputable def splitCubicKerNormMEquiv (e₁ e₂ e₃ : K) (hchar : ringChar
     apply Subtype.ext ((splitCubicMEquiv e₁ e₂ e₃ hchar h₁₂ h₁₃ h₂₃).injective ?_)
     rw [MulEquiv.apply_symm_apply]
     refine Prod.ext rfl (Prod.ext rfl ?_)
-    have hker : (splitCubic e₁ e₂ e₃).toAffine.normM (m : _) = 1 := m.2
+    have hker : (splitCubic e₁ e₂ e₃).toAffine.normM (m : _) = 1 := m.property
     rw [normM_eq_of_splitCubicMEquiv e₁ e₂ e₃ hchar h₁₂ h₁₃ h₂₃] at hker
     let t := splitCubicMEquiv e₁ e₂ e₃ hchar h₁₂ h₁₃ h₂₃ (m : _)
     change t.1 * t.2.1 = t.2.2
@@ -1252,8 +1260,12 @@ theorem exists_squarefree_pair_of_mem_ker_normM (e₁ e₂ e₃ : ℚ) (h₁₂ 
     (splitCubicKerNormMEquiv e₁ e₂ e₃ (by simp) h₁₂ h₁₃ h₂₃ ⟨m, hm⟩).1
   obtain ⟨u₂, hu₂⟩ := QuotientGroup.mk_surjective
     (splitCubicKerNormMEquiv e₁ e₂ e₃ (by simp) h₁₂ h₁₃ h₂₃ ⟨m, hm⟩).2
-  obtain ⟨b₁, c₁, hb₁, _, hq₁⟩ := Rat.exists_squarefree_int_mul_sq u₁.ne_zero
-  obtain ⟨b₂, c₂, hb₂, _, hq₂⟩ := Rat.exists_squarefree_int_mul_sq u₂.ne_zero
+  set b₁ : ℤ := Rat.squarefreePart (u₁ : ℚ)
+  have hb₁ : Squarefree b₁ := Rat.squarefree_squarefreePart u₁.ne_zero
+  obtain ⟨c₁, _, hq₁⟩ := Rat.exists_eq_squarefreePart_mul_sq u₁.ne_zero
+  set b₂ : ℤ := Rat.squarefreePart (u₂ : ℚ)
+  have hb₂ : Squarefree b₂ := Rat.squarefree_squarefreePart u₂.ne_zero
+  obtain ⟨c₂, _, hq₂⟩ := Rat.exists_eq_squarefreePart_mul_sq u₂.ne_zero
   have hcl (u : ℚˣ) {b : ℤ} {c : ℚ} (hb : Squarefree b) (hq : (u : ℚ) = b * c ^ 2) :
       (QuotientGroup.mk u : ℚˣ ⧸ (powMonoidHom 2 : ℚˣ →* ℚˣ).range) =
         QuotientGroup.mk (Units.mk0 (b : ℚ) (Int.cast_ne_zero.mpr hb.ne_zero)) := by
@@ -1315,7 +1327,9 @@ theorem map_torsion_splitCubic_eq {K : Type*} [Field K] [DecidableEq K]
       P = 0 ∨ ∃ x : K, (x = e₁ ∨ x = e₂ ∨ x = e₃) ∧
         ∃ h : W.Nonsingular x 0, P = .some x 0 h := by
     rintro (_ | ⟨x, y, h⟩) hP; · exact Or.inl rfl
-    right; obtain rfl : y = 0 := y_eq_zero_of_order_two (Ring.two_ne_zero hchar) h hP
+    right
+    obtain rfl : y = 0 :=
+      (Affine.Point.two_nsmul_some_eq_zero_iff (Ring.two_ne_zero hchar) h).mp hP
     have hf : (x - e₁) * (x - e₂) * (x - e₃) = 0 :=
       ((splitCubic_equation_iff e₁ e₂ e₃ x 0).mp h.1).symm.trans (by ring)
     rcases mul_eq_zero.mp hf with h12 | h3
@@ -1325,7 +1339,8 @@ theorem map_torsion_splitCubic_eq {K : Type*} [Field K] [DecidableEq K]
   have hno4 : ∀ R : W.Point, 2 • R = 0 → R ≠ 0 → ¬ ∃ Q : W.Point, R = 2 • Q := by
     intro R hR hRne ⟨Q, hQ⟩
     rcases h2tor R hR with rfl | ⟨x, hx, hns, rfl⟩; · exact hRne rfl
-    have hμR : W.μX x = 1 := by simpa using congrArg W.μ (congrArg Multiplicative.ofAdd hQ)
+    have hμR : W.μX x = 1 := by
+      rw [← Affine.μ₀_some (W := W) (y := 0) hns, hQ, Affine.μ₀_two_nsmul]
     rcases hx with rfl | rfl | rfl <;> exact absurd hμR ‹_›
   apply le_antisymm
   · rintro m ⟨P', hP', rfl⟩

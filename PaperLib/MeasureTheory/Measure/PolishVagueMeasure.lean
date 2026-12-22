@@ -49,6 +49,11 @@ This module establishes the Polish structure and density-integration API on
 - `MeasureTheory.LocallyFiniteMeasure.polishSpace_real`,
   `MeasureTheory.LocallyFiniteMeasure.tendsto_ofDensity_real_witness`:
   concrete witnesses on `ℝ`.
+
+## References
+
+* Yan Ru Pei, *Uniform displacement bounds and Gibbs limits for periodic one-dimensional Riesz
+  gases*, arXiv:2609.28503 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

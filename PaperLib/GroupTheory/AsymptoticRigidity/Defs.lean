@@ -955,7 +955,7 @@ theorem HasExponentDividing.isMulTorsion {G : Type*} [Group G] {n : ℕ}
 /-- Subgroups inherit `Group.HasExponentDividing`. -/
 theorem HasExponentDividing.subgroup {G : Type*} [Group G] {n : ℕ}
     (h : HasExponentDividing G n) (H : Subgroup G) : HasExponentDividing H n :=
-  ⟨h.1, fun x ↦ Subtype.ext (by simpa using h.2 x.1)⟩
+  ⟨h.1, fun x ↦ Subtype.ext (by simpa using h.2 x.val)⟩
 
 /-- Surjective homomorphic images inherit `Group.HasExponentDividing`. -/
 theorem HasExponentDividing.of_surjective {G Q : Type*} [Group G] [Group Q] {n : ℕ}

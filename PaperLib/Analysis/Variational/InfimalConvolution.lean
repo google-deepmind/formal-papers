@@ -35,6 +35,11 @@ identities are proved with explicit non-degeneracy guards.
   Moreau–Yosida approximations, resolvents, and Hilbert proximal operators.
 * `TauCeti.exists_isExactInfimalConv_and_not_at` and
   `TauCeti.exists_isProper_convex_not_isExactInfimalConv`: `[Nontrivial]` witnesses.
+
+## References
+
+* Alexander Mielke, *Non-equilibrium steady states as saddle points and EDP-convergence for
+  slow-fast gradient systems*, arXiv:2303.07175 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

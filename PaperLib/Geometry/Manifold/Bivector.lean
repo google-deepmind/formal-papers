@@ -6,7 +6,10 @@ public import TauCeti.Geometry.Manifold.VectorField.Derivation
 import TauCeti.Geometry.Manifold.Algebra.VanishingIdeal.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.ExtChartAt
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 
 /-!
 # Alternating Biderivations, Differential Locality, Local Coframes, and Smooth Bivector Anchors
@@ -49,6 +52,11 @@ is automatically differentially local and induces a smooth skew-adjoint sharp bu
   `LinearMap.IsAlternatingBiderivation.bivectorAt`,
   `LinearMap.IsAlternatingBiderivation.contMDiff_sharpAt`,
   `LinearMap.IsAlternatingBiderivation.sharpSection`.
+
+## References
+
+* C. Sardón, X. Zhao, *(Quasi) Hamiltonian Systems and Non-Decomposable Poisson Geometry*,
+  arXiv:2510.08307 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -242,29 +250,27 @@ theorem exists_local_coframe_expansion (s : (x : M) → TangentSpace I x →L[�
     ⟨fun y ↦ φ i (F y), (φ i).contMDiff.comp F.contMDiff⟩
   let e := trivializationAt E (TangentSpace I) x₀
   obtain ⟨V, hV_smooth, hV_eq⟩ :=
-    e.exists_contMDiff_eventuallyEq_localFrame (I := I) b (mem_baseSet_trivializationAt _ _ x₀)
+    e.exists_contMDiff_eventuallyEq_localFrame (I := I) b le_rfl
+      (mem_baseSet_trivializationAt _ _ x₀)
   let u (i : Fin (Module.finrank ℝ E)) : C^∞⟮I, M; ℝ⟯ := ⟨fun y ↦ s y (V i y), fun z ↦ by
       have hz := (hs z).clm_bundle_apply (E₂ := Bundle.Trivial M ℝ) (hV_smooth i z)
       rw [contMDiffAt_section_iff] at hz
       simpa only [Trivial.eq_trivialization M ℝ, Trivial.trivialization_apply] using hz⟩
   refine ⟨u, c, ?_⟩
   filter_upwards [hF.eventuallyEq_nhds, (chartAt H x₀).open_source.mem_nhds (mem_chart_source H x₀),
-    e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt _ _ x₀),
-    Filter.eventually_all.mpr hV_eq] with y hFy hy hye hVy
+    e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt _ _ x₀), hV_eq] with y hFy hy hye hVy
   ext w; rw [FunLike.coe_sum, Finset.sum_apply]
   have hFd : MDiffAt F y := F.contMDiff.mdifferentiable (by simp) y
   have hci (i : Fin (Module.finrank ℝ E)) (v : TangentSpace I y) :
       mvfderiv I (c i) y v = b.repr (e.continuousLinearMapAt ℝ y v) i := by
     have hci' : mvfderiv I (φ i ∘ F) y v = b.coord i (mvfderiv I (extChartAt I x₀) y v) := by
-      rw [← hFy.mvfderiv_eq, mvfderiv_comp y (φ i).mdifferentiableAt hFd,
-        ContinuousLinearMap.comp_apply, mvfderiv_eq_fderiv, (φ i).fderiv,
-        ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap',
-        mvfderiv_apply_eq_mfderiv_apply, ContinuousLinearEquiv.coe_coe,
-        NormedSpace.fromTangentSpace_apply]
+      rw [← hFy.mvfderiv_eq, (φ i).mvfderiv_comp hFd, ContinuousLinearMap.comp_apply,
+        LinearMap.coe_toContinuousLinearMap']
     have ht := e.continuousLinearMapAt_apply_of_mem (R := ℝ) (b := y) hye v
     have ht' := ht; rw [TangentBundle.continuousLinearMapAt_trivializationAt hy] at ht'
     have htriv : e.continuousLinearMapAt ℝ y v = mvfderiv I (extChartAt I x₀) y v := by
-      rw [mvfderiv_apply_eq_mfderiv_apply]; exact ht.trans ht'.symm
+      rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
+      exact ht.trans ht'.symm
     rw [show (c i : M → ℝ) = φ i ∘ F from rfl, hci', ← htriv, b.coord_apply]
   conv_lhs => rw [b.eq_sum_repr_continuousLinearMapAt_smul_localFrame hye w, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -343,13 +349,13 @@ theorem IsAlternatingBiderivation.schoutenJacobiator_congr_mvfderiv
 
 private noncomputable def sharpOnVanishing (hΛ : Λ.IsAlternatingBiderivation) (x : M) :
     smoothVanishingIdeal I x →ₗ[ℝ] TangentSpace I x where
-  toFun f := (hΛ.rightDerivation f.1).vectorField x
+  toFun f := (hΛ.rightDerivation f.val).vectorField x
   map_add' f₁ f₂ := by
-    have hadd : hΛ.rightDerivation (f₁.1 + f₂.1) =
-        hΛ.rightDerivation f₁.1 + hΛ.rightDerivation f₂.1 := by ext g; simp
+    have hadd : hΛ.rightDerivation (f₁.val + f₂.val) =
+        hΛ.rightDerivation f₁.val + hΛ.rightDerivation f₂.val := by ext g; simp
     exact hadd ▸ Derivation.vectorField_add _ _ x
   map_smul' c f := by
-    have hsmul : hΛ.rightDerivation (c • f.1) = c • hΛ.rightDerivation f.1 := by ext g; simp
+    have hsmul : hΛ.rightDerivation (c • f.val) = c • hΛ.rightDerivation f.val := by ext g; simp
     exact hsmul ▸ Derivation.vectorField_const_smul c _ x
 
 private lemma sharpOnVanishing_mul (hΛ : Λ.IsAlternatingBiderivation) (x : M)
@@ -357,10 +363,10 @@ private lemma sharpOnVanishing_mul (hΛ : Λ.IsAlternatingBiderivation) (x : M)
   apply tangentToPointDerivation_injective (I := I) x
   ext (h : C^∞⟮I, M; ℝ⟯)
   rw [tangentToPointDerivation_apply, tangentToPointDerivation_apply, map_zero]
-  change mvfderiv I h x ((hΛ.rightDerivation (f.1 * g.1)).vectorField x) = 0
+  change mvfderiv I h x ((hΛ.rightDerivation (f.val * g.val)).vectorField x) = 0
   rw [Derivation.mvfderiv_vectorField, hΛ.rightDerivation_apply]
-  have hsq : (f.1 * g.1) ∈ smoothVanishingIdeal I x ^ 2 := by
-    rw [sq]; exact Ideal.mul_mem_mul f.2 g.2
+  have hsq : (f.val * g.val) ∈ smoothVanishingIdeal I x ^ 2 := by
+    rw [sq]; exact Ideal.mul_mem_mul f.property g.property
   exact hΛ.apply_eq_zero_of_mvfderiv_left_eq_zero
     (mvfderiv_eq_zero_of_mem_smoothVanishingIdeal_sq hsq) h
 
@@ -380,9 +386,9 @@ noncomputable def IsAlternatingBiderivation.sharpAt (hΛ : Λ.IsAlternatingBider
     hΛ.sharpAt x (mvfderiv I f x) = (hΛ.rightDerivation f).vectorField x := by
   let f₀ : smoothVanishingIdeal I x :=
     ⟨f - algebraMap ℝ C^∞⟮I, M; ℝ⟯ (f x), mem_smoothVanishingIdeal_iff.mpr (by simp)⟩
-  have hdf : mvfderiv I (f₀.1 : C^∞⟮I, M; ℝ⟯) x = mvfderiv I f x := by
+  have hdf : mvfderiv I (f₀.val : C^∞⟮I, M; ℝ⟯) x = mvfderiv I f x := by
     have hc : ⇑(algebraMap ℝ C^∞⟮I, M; ℝ⟯ (f x)) = fun _ ↦ f x := rfl
-    rw [show ⇑f₀.1 = ⇑(f - algebraMap ℝ C^∞⟮I, M; ℝ⟯ (f x)) from rfl, ContMDiffMap.coe_sub, hc,
+    rw [show ⇑f₀.val = ⇑(f - algebraMap ℝ C^∞⟮I, M; ℝ⟯ (f x)) from rfl, ContMDiffMap.coe_sub, hc,
       mvfderiv_sub (f.contMDiff.mdifferentiableAt (by simp)) mdifferentiableAt_const,
       mvfderiv_const, sub_zero]
   rw [← hdf, ← smoothCotangentEquiv_toCotangent BoundarylessManifold.isInteriorPoint f₀]

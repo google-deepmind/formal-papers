@@ -40,6 +40,11 @@ congruence and singular from regular non-degenerate behavior under standard Lean
   `InnerProductGeometry.framedCurvatures_circularHelix`,
   `InnerProductGeometry.not_isFramedCongruentOn_reflected_circularHelix_one_one`,
   `InnerProductGeometry.exists_singular_framedCurve_nonDegenerate_on_Ioi`
+
+## References
+
+* Nozomi Nakatsuyama, Masatomo Takahashi, *Bertrand types of regular curves and Bertrand framed
+  curves in the Euclidean 3-space*, arXiv:2403.19138 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -6,7 +6,7 @@ public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 import Mathlib.Data.Matrix.Basis
 import PaperLib.Analysis.OperatorSpace.Choi
 import PaperLib.Optimization.Conic.HermitianSemidefinite
-import TauCeti.Analysis.CStarAlgebra.MatrixOrder
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # Quantum Channels, Operations, Instruments, and the Choi–Jamiołkowski Isomorphism
@@ -50,6 +50,11 @@ over $\mathbb{C}$:
 7. **Concrete `Fin 2` witnesses**: `PaperLib.QuantumChannel.isCPTP_id`,
    `transposeMap_isHermitianPreserving_isTracePreserving_not_isCompletelyPositive`,
    and `PaperLib.QuantumChannel.exists_nontrivial_isQuantumInstrument_fin_two`.
+
+## References
+
+* Xuanqiang Zhao, Lei Zhang, Benchi Zhao, Xin Wang, *Power of quantum measurement in simulating
+  unphysical operations*, arXiv:2309.09963 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

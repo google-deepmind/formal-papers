@@ -53,6 +53,11 @@ explicit counterexample and sharpness witnesses on `R × R`.
   `HomBracket.commuting_averagingOp_add_not_isAveragingOp`,
   `HomBracket.averagingBracket_affineBracket_fstProjOp`,
   `HomBracket.not_isHomLie_averagingBracket_affineBracket_fstProjOp`: witnesses on `R × R`.
+
+## References
+
+* Ismail Laraiedh, Sergei Silvestrov, *Averaging operators on $q$-deformed Witt and $q$-deformed
+  $W(2,2)$ algebras*, arXiv:2304.00662 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -255,7 +260,7 @@ attribute [instance] IsAveragingOp.isHomSubalgebra_range
 `LinearMap.range P` of any averaging operator `P`. -/
 theorem IsAveragingOp.restrict_range_self_eq_zero {B : A →ₗ[R] A →ₗ[R] A} {α P : Module.End R A}
     [IsAveragingOp B α P] (halt : ∀ x : A, B x x = 0) (x : LinearMap.range P) :
-    restrictBracket B α (LinearMap.range P) x x = 0 := Subtype.ext (halt x.1)
+    restrictBracket B α (LinearMap.range P) x x = 0 := Subtype.ext (halt x.val)
 
 /-- The kernel `LinearMap.ker P` of an averaging operator `P` is invariant under `α`. -/
 theorem IsAveragingOp.twist_mem_ker {B : A →ₗ[R] A →ₗ[R] A} {α P : Module.End R A}
@@ -740,17 +745,17 @@ theorem IsAveragingOp.symm {B : A →ₗ[R] A →ₗ[R] A} {α : Module.End R A}
     (he : IsAveragingOp B α e.toLinearMap) : IsAveragingOp B α e.symm.toLinearMap where
   comm_twist := by
     ext x; apply e.injective
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, e.apply_symm_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, e.apply_symm_apply]
     have h := (he.comm_twist_apply (e.symm x)).symm
-    simp only [LinearEquiv.coe_coe, e.apply_symm_apply] at h; exact h
+    simp only [LinearEquiv.coe_toLinearMap, e.apply_symm_apply] at h; exact h
   map_bracket_left x y := by
-    apply e.injective; simp only [LinearEquiv.coe_coe, e.apply_symm_apply]
+    apply e.injective; simp only [LinearEquiv.coe_toLinearMap, e.apply_symm_apply]
     have h := he.map_bracket_left (e.symm (e.symm x)) (e.symm y)
-    simp only [LinearEquiv.coe_coe, e.apply_symm_apply] at h; exact h.symm
+    simp only [LinearEquiv.coe_toLinearMap, e.apply_symm_apply] at h; exact h.symm
   map_bracket_right x y := by
-    apply e.injective; simp only [LinearEquiv.coe_coe, e.apply_symm_apply]
+    apply e.injective; simp only [LinearEquiv.coe_toLinearMap, e.apply_symm_apply]
     have h := he.map_bracket_right (e.symm x) (e.symm (e.symm y))
-    simp only [LinearEquiv.coe_coe, e.apply_symm_apply] at h; exact h.symm
+    simp only [LinearEquiv.coe_toLinearMap, e.apply_symm_apply] at h; exact h.symm
 
 /-- Equivalence invariance of `IsAveragingOp` under passing from `e : A ≃ₗ[R] A` to `e.symm`. -/
 theorem isAveragingOp_symm_iff {B : A →ₗ[R] A →ₗ[R] A} {α : Module.End R A} (e : A ≃ₗ[R] A) :
@@ -780,8 +785,8 @@ theorem isIdempotentOp_projection {α : Module.End R A} {A₀ A₁ : Submodule R
         rw [Submodule.projection_apply_left hCompl u, Submodule.projection_apply_right hCompl v,
           add_zero]
       _ = A₀.projection A₁ hCompl (α u) + A₀.projection A₁ hCompl (α v) := by
-        rw [Submodule.projection_apply_of_mem_left hCompl (h₀ u.1 u.2),
-          Submodule.projection_apply_of_mem_right hCompl (h₁ v.1 v.2), add_zero]
+        rw [Submodule.projection_apply_of_mem_left hCompl (h₀ u.val u.property),
+          Submodule.projection_apply_of_mem_right hCompl (h₁ v.val v.property), add_zero]
       _ = A₀.projection A₁ hCompl (α (u + v)) := by rw [← map_add, ← map_add]
   idem := Submodule.isIdempotentElem_projection hCompl
 
@@ -803,21 +808,22 @@ noncomputable def idempotentOpEquivIsCompl (α : Module.End R A) :
     {P : Module.End R A // IsIdempotentOp α P} ≃
       {S : Submodule R A × Submodule R A //
         IsCompl S.1 S.2 ∧ (∀ x ∈ S.1, α x ∈ S.1) ∧ ∀ x ∈ S.2, α x ∈ S.2} where
-  toFun P := ⟨(LinearMap.range P.1, LinearMap.ker P.1),
-    P.2.isCompl_range_ker, P.2.twist_mem_range, P.2.twist_mem_ker⟩
-  invFun S := ⟨S.1.1.projection S.1.2 S.2.1, isIdempotentOp_projection S.2.1 S.2.2.1 S.2.2.2⟩
-  left_inv P := Subtype.ext P.2.eq_projection_range_ker.symm
-  right_inv S := Subtype.ext (Prod.ext (Submodule.range_projection S.2.1)
-    (Submodule.ker_projection S.2.1))
+  toFun P := ⟨(LinearMap.range P.val, LinearMap.ker P.val),
+    P.property.isCompl_range_ker, P.property.twist_mem_range, P.property.twist_mem_ker⟩
+  invFun S := ⟨S.val.1.projection S.val.2 S.property.1, isIdempotentOp_projection S.property.1
+      S.property.2.1 S.property.2.2⟩
+  left_inv P := Subtype.ext P.property.eq_projection_range_ker.symm
+  right_inv S := Subtype.ext (Prod.ext (Submodule.range_projection S.property.1)
+    (Submodule.ker_projection S.property.1))
 
 @[simp] theorem idempotentOpEquivIsCompl_apply (α : Module.End R A)
     (P : {P : Module.End R A // IsIdempotentOp α P}) :
-    (idempotentOpEquivIsCompl α P).1 = (LinearMap.range P.1, LinearMap.ker P.1) := rfl
+    (idempotentOpEquivIsCompl α P).val = (LinearMap.range P.val, LinearMap.ker P.val) := rfl
 
 @[simp] theorem idempotentOpEquivIsCompl_symm_apply (α : Module.End R A)
     (S : {S : Submodule R A × Submodule R A //
       IsCompl S.1 S.2 ∧ (∀ x ∈ S.1, α x ∈ S.1) ∧ ∀ x ∈ S.2, α x ∈ S.2}) :
-    ((idempotentOpEquivIsCompl α).symm S).1 = S.1.1.projection S.1.2 S.2.1 := rfl
+    ((idempotentOpEquivIsCompl α).symm S).val = S.val.1.projection S.val.2 S.property.1 := rfl
 
 /-- Direct-sum averaging criterion for idempotent operators: an idempotent operator `P` on
 `(A, B, α)` is an averaging operator if and only if `B(im P, im P) ⊆ im P`,

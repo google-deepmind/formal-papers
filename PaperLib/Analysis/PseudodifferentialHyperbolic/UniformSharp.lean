@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Analysis.Pseudodifferential.Composition.Uniform.Sharp
 public import PaperLib.Analysis.PseudodifferentialHyperbolic.LatticeSymbol
 public import TauCeti.Analysis.Pseudodifferential.Composition.Classical
 
@@ -7,6 +8,11 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Fourier.Inversion
 import TauCeti.Analysis.Fourier.Decay
+import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
+import TauCeti.Analysis.Pseudodifferential.Sobolev
+import TauCeti.Analysis.Pseudodifferential.Symbol.Comp
+import TauCeti.Analysis.Pseudodifferential.Symbol.Frequency.Laplacian
+import TauCeti.Analysis.Pseudodifferential.Symbol.WeightedSlice
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
@@ -14,8 +20,10 @@ import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 # Global Uniform Composition Symbol Calculus
 
 This module extends TauCeti's compact-spatial-support composition calculus (`Symbol.sharp`,
-`Symbol.sharpRemainder`, and `ClassicalSymbol.sharp`) to arbitrary global uniform Hörmander
-symbols `a ∈ S^{m'}_{\mathrm{unif}}(ℝⁿ; 𝓛(W, U))` and `b ∈ S^m_{\mathrm{unif}}(ℝⁿ; 𝓛(V, W))`:
+`Symbol.sharpRemainder`, and `ClassicalSymbol.sharp`) and uniform composition symbol
+(`Symbol.uniformSharp`) to global uniform composition remainders, lattice-piece series
+representations, and classicality for uniform Hörmander symbols
+`a ∈ S^{m'}_{\mathrm{unif}}(ℝⁿ; 𝓛(W, U))` and `b ∈ S^m_{\mathrm{unif}}(ℝⁿ; 𝓛(V, W))`:
 
 1. **Uniform spatial decay of localized composition slices**: for a smooth compactly supported
    cutoff `φ`, the shifted composition integral `scaledSharp a (cutoffSymbol φ c b) t x ξ` is
@@ -25,11 +33,11 @@ symbols `a ∈ S^{m'}_{\mathrm{unif}}(ℝⁿ; 𝓛(W, U))` and `b ∈ S^m_{\math
 2. **Uniform spatial decay of remainder derivatives**: differentiating the interpolating family in
    `t` and applying the Leibniz rules for `cutoffSymbol` and `sharpRemainder` lifts the
    `(1 + ‖x - c‖)^(2n)` decay to all mixed derivatives of `a.sharpRemainder (cutoffSymbol φ c b) N`.
-3. **Global uniform composition symbol and remainder**: summing over the lattice partition
-   `b.latticePiece k` via `Symbol.symbolTsum` defines `Symbol.uniformSharpRemainder` and
-   `Symbol.uniformSharp` as uniform symbols of orders `m' + m - N` and `m' + m`, satisfying the
-   exact asymptotic expansion, `Op(a #_u b) u = Op(a) (Op(b) u)` on Schwartz space, and
-   preservation of classicality and principal symbols.
+3. **Global uniform composition remainders and classicality**: summing over the lattice partition
+   `b.latticePiece k` via `Symbol.symbolTsum` defines `Symbol.uniformSharpRemainder` of order
+   `m' + m - N`, establishes the lattice-piece series representation
+   `Symbol.coefficient_uniformSharp_eq_tsum_latticePiece` and exact asymptotic expansion of
+   `Symbol.uniformSharp`, and proves preservation of classicality and principal symbols.
 -/
 
 public section
@@ -111,7 +119,7 @@ private lemma contDiff_compSlice
     (s : ℝ) (x ξ : CoordinateSpace n) :
     ContDiff ℝ ∞ (compSlice φ c a b s x ξ) := by
   let Φ : (W →L[ℂ] U) →L[ℝ] (V →L[ℂ] W) →L[ℝ] (V →L[ℂ] U) :=
-    (ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ
+    (ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ ℝ
   have h1 : ContDiff ℝ ∞ fun η ↦ a.coefficient (x, ξ + s • η) :=
     a.contDiff_coefficient.comp
       (contDiff_const.prodMk (contDiff_const.add (contDiff_id.const_smul s)))
@@ -128,7 +136,7 @@ private lemma coordinateDeriv_singleton_compSlice
       s • compSlice φ c (frequencyDeriv j a) b s x ξ η +
         (-(2 * π * Complex.I)) • compSlice (fun z ↦ z j * φ z) c a b s x ξ η := by
   let Φ : (W →L[ℂ] U) →L[ℝ] (V →L[ℂ] W) →L[ℝ] (V →L[ℂ] U) :=
-    (ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ
+    (ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ ℝ
   let f1 : CoordinateSpace n → W →L[ℂ] U := fun η' ↦ a.coefficient (x, ξ + s • η')
   let f2 : CoordinateSpace n → V →L[ℂ] W :=
     fun η' ↦ 𝓕 (fun z ↦ φ z • b.coefficient (z + c, ξ)) η'
@@ -162,7 +170,7 @@ private lemma coordinateDeriv_singleton_compSlice
   rw [coordinateDeriv_cons, coordinateDeriv_nil, hcomp.fderiv]
   simp only [add_apply, ContinuousLinearMap.flip_apply, ContinuousLinearMap.comp_apply,
     Function.comp_apply, hd1, hd2, Φ, f1, f2,
-    ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
+    ContinuousLinearMap.bilinearRestrictScalars_apply, ContinuousLinearMap.coe_restrictScalars',
     ContinuousLinearMap.compL_apply, ContinuousLinearMap.comp_smul, ContinuousLinearMap.smul_comp,
     compSlice]
   rw [add_comm]
@@ -423,7 +431,7 @@ private lemma hasDerivAt_sharpIntegrand (hb : b.HasCompactSpatialSupport) (t : �
   set c : CoordinateSpace n := (2 * π) • η
   set B := 𝓕 (fun y ↦ b.coefficient (y, ξ)) η
   set Φ : (W →L[ℂ] U) →L[ℝ] (V →L[ℂ] W) →L[ℝ] (V →L[ℂ] U) :=
-    (ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ
+    (ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ ℝ
   set g : CoordinateSpace n → W →L[ℂ] U := fun ζ ↦ a.coefficient (x, ζ)
   have hg : HasFDerivAt g (fderiv ℝ g (ξ + (t * (2 * π)) • η)) (ξ + (t * (2 * π)) • η) :=
     ((a.contDiff_coefficient.comp (contDiff_prodMk_right x)).differentiable (by simp)
@@ -437,15 +445,15 @@ private lemma hasDerivAt_sharpIntegrand (hb : b.HasCompactSpatialSupport) (t : �
     rw [coefficient_frequencyDeriv, coordinateDeriv_cons, coordinateDeriv_nil]
   refine (h.congr_of_eventuallyEq (.of_forall fun s ↦ ?_)).congr_deriv ?_
   · simp only [sharpIntegrand_apply, Pi.smul_apply, Function.comp_apply,
-      ContinuousLinearMap.flip_apply, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
-      ContinuousLinearMap.compL_apply, Φ, g, B]
+      ContinuousLinearMap.flip_apply, ContinuousLinearMap.bilinearRestrictScalars_apply,
+      ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.compL_apply, Φ, g, B]
   rw [ContinuousLinearMap.apply_eq_sum_single (fderiv ℝ g (ξ + (t * (2 * π)) • η)) c, map_sum,
     Finset.smul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   simp only [sharpIntegrand_apply, hb.fourier_spatialDeriv_slice, hgj, map_smul, Φ, c, B,
-    ContinuousLinearMap.flip_apply, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
-    ContinuousLinearMap.comp_smul, PiLp.smul_apply, smul_smul, EuclideanSpace.inner_single_right,
-    ← Complex.coe_smul]
+    ContinuousLinearMap.flip_apply, ContinuousLinearMap.bilinearRestrictScalars_apply,
+    ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.comp_smul, PiLp.smul_apply,
+    smul_smul, EuclideanSpace.inner_single_right, ← Complex.coe_smul]
   rw [smul_apply, ContinuousLinearMap.compL_apply, smul_smul]
   congr 1
   simp only [smul_eq_mul, starRingEnd_apply, star_trivial, one_mul]
@@ -877,96 +885,31 @@ theorem isUniform_uniformSharpRemainder (a : Symbol n W U m') (ha : a.IsUniform)
     (uniformSharpRemainder a ha b hb N).IsUniform :=
   isUniform_symbolTsum _ _
 
-/-- The global uniform composition symbol `a #_u b ∈ S^{m' + m}_{\mathrm{unif}}` for uniform
-symbols `a` and `b`. -/
-def uniformSharp (a : Symbol n W U m') (ha : a.IsUniform)
-    (b : Symbol n V W m) (hb : b.IsUniform) : Symbol n V U (m' + m) :=
-  inclusion (by simp) (uniformSharpRemainder a ha b hb 0)
-
-/-- `uniformSharp` satisfies uniform symbol estimates. -/
-theorem isUniform_uniformSharp (a : Symbol n W U m') (ha : a.IsUniform)
-    (b : Symbol n V W m) (hb : b.IsUniform) :
-    (uniformSharp a ha b hb).IsUniform :=
-  (isUniform_uniformSharpRemainder a ha b hb 0).inclusion (by simp)
-
-/-- Pointwise series representation of `uniformSharp`. -/
-theorem coefficient_uniformSharp (a : Symbol n W U m') (ha : a.IsUniform)
+private lemma coefficient_uniformSharpRemainder_zero (a : Symbol n W U m') (ha : a.IsUniform)
     (b : Symbol n V W m) (hb : b.IsUniform) (p : CoordinateSpace n × CoordinateSpace n) :
-    (uniformSharp a ha b hb).coefficient p =
+    (uniformSharpRemainder a ha b hb 0).coefficient p =
       ∑' k : Fin n → ℤ,
         (a.sharp (b.latticePiece k) (b.hasCompactSpatialSupport_latticePiece k)).coefficient p := by
-  rw [uniformSharp, coefficient_inclusion, uniformSharpRemainder, coefficient_symbolTsum]
+  rw [uniformSharpRemainder, coefficient_symbolTsum]
   refine tsum_congr fun k ↦ ?_
   simp [coefficient_sharpRemainder]
 
-/-- Pointwise asymptotic expansion identity for `uniformSharpRemainder`. -/
-theorem coefficient_uniformSharpRemainder (a : Symbol n W U m') (ha : a.IsUniform)
-    (b : Symbol n V W m) (hb : b.IsUniform) (N : ℕ) (p : CoordinateSpace n × CoordinateSpace n) :
-    (uniformSharpRemainder a ha b hb N).coefficient p =
-      (uniformSharp a ha b hb).coefficient p -
-        ∑ j ∈ range N, (a.sharpTerm b j).coefficient p := by
-  obtain ⟨x, ξ⟩ := p
-  rw [uniformSharpRemainder, coefficient_symbolTsum, coefficient_uniformSharp]
-  have hsum_sharp : Summable fun k : Fin n → ℤ ↦
-      (a.sharp (b.latticePiece k) (b.hasCompactSpatialSupport_latticePiece k)).coefficient
-        (x, ξ) := by
-    obtain ⟨C, hC0, hC⟩ :=
-      exists_decay_mixedDeriv_sharpRemainder_latticePiece a ha b hb 0 [] []
-    refine Summable.of_norm (Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun k ↦ ?_)
-      ((summable_inv_one_add_norm_pow x).mul_left (C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2))))
-    have hpos : 0 < (1 + ‖x - latticePoint k‖) ^ (2 * n) := by positivity
-    rw [le_mul_inv_iff₀ hpos, mul_comm]
-    simpa [mixedDeriv_nil_nil, coefficient_sharpRemainder] using hC k x ξ
-  have hterm_zero (j : ℕ) {k : Fin n → ℤ} (hk : k ∉ localLatticeFinset x) :
-      (a.sharpTerm (b.latticePiece k) j).coefficient (x, ξ) = 0 := by
-    rw [coefficient_sharpTerm]
-    simp [Symbol.mixedDeriv_latticePiece_eq_zero b hk]
-  have hsum_poly : Summable fun k : Fin n → ℤ ↦
-      ∑ j ∈ range N, (a.sharpTerm (b.latticePiece k) j).coefficient (x, ξ) :=
-    summable_of_ne_finset_zero (s := localLatticeFinset x) fun k hk ↦
-      Finset.sum_eq_zero fun j _ ↦ hterm_zero j hk
-  have htsum_poly :
-      (∑' k : Fin n → ℤ, ∑ j ∈ range N, (a.sharpTerm (b.latticePiece k) j).coefficient (x, ξ)) =
-        ∑ j ∈ range N, (a.sharpTerm b j).coefficient (x, ξ) := by
-    rw [tsum_eq_sum (s := localLatticeFinset x) fun k hk ↦
-      Finset.sum_eq_zero fun j _ ↦ hterm_zero j hk, Finset.sum_comm]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    simp only [coefficient_sharpTerm, ← Finset.smul_sum]
-    congr 1
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun w _ ↦ ?_
-    rw [← ContinuousLinearMap.comp_finsetSum]
-    congr 1
-    have hts := Symbol.tsum_mixedDeriv_latticePiece b (List.ofFn w) [] x ξ
-    rw [tsum_eq_sum (s := localLatticeFinset x) fun k hk ↦
-      Symbol.mixedDeriv_latticePiece_eq_zero b hk (List.ofFn w) [] ξ] at hts
-    exact hts
-  have hpoint (k : Fin n → ℤ) :
-      (a.sharpRemainder (b.latticePiece k) (b.hasCompactSpatialSupport_latticePiece k)
-          N).coefficient (x, ξ) =
-        (a.sharp (b.latticePiece k) (b.hasCompactSpatialSupport_latticePiece k)).coefficient
-            (x, ξ) -
-          ∑ j ∈ range N, (a.sharpTerm (b.latticePiece k) j).coefficient (x, ξ) := by
-    have h := congrFun (coefficient_sharpRemainder (a := a)
-      (b.hasCompactSpatialSupport_latticePiece k) N) (x, ξ)
-    simpa only [Pi.sub_apply, Finset.sum_apply] using h
-  simp_rw [hpoint]
-  rw [hsum_sharp.tsum_sub hsum_poly, htsum_poly]
-
-/-- First-order remainder identity: `a #_u b - a ∘ b = uniformSharpRemainder a b 1`. -/
-theorem coefficient_uniformSharp_sub_comp (a : Symbol n W U m') (ha : a.IsUniform)
+private lemma summable_coefficient_sharp_latticePiece (a : Symbol n W U m') (ha : a.IsUniform)
     (b : Symbol n V W m) (hb : b.IsUniform) (p : CoordinateSpace n × CoordinateSpace n) :
-    (uniformSharp a ha b hb).coefficient p - (a.comp b).coefficient p =
-      (uniformSharpRemainder a ha b hb 1).coefficient p := by
-  rw [coefficient_uniformSharpRemainder]
-  simp
+    Summable fun k : Fin n → ℤ ↦
+      (a.sharp (b.latticePiece k) (b.hasCompactSpatialSupport_latticePiece k)).coefficient p := by
+  obtain ⟨x, ξ⟩ := p
+  obtain ⟨C, hC0, hC⟩ := exists_decay_mixedDeriv_sharpRemainder_latticePiece a ha b hb 0 [] []
+  refine Summable.of_norm (Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun k ↦ ?_)
+    ((summable_inv_one_add_norm_pow x).mul_left (C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2))))
+  have hpos : 0 < (1 + ‖x - latticePoint k‖) ^ (2 * n) := by positivity
+  rw [le_mul_inv_iff₀ hpos, mul_comm]
+  simpa [mixedDeriv_nil_nil, coefficient_sharpRemainder] using hC k x ξ
 
-/-- **Composition of Kohn–Nirenberg quantizations for global uniform symbols:**
-`Op(a #_u b) u = Op(a) (Op(b) u)` pointwise for every Schwartz function `u`. -/
-theorem quantizeSchwartzValue_uniformSharp (a : Symbol n W U m') (ha : a.IsUniform)
-    (b : Symbol n V W m) (hb : b.IsUniform)
+private lemma quantizeSchwartzValue_uniformSharpRemainder_zero (a : Symbol n W U m')
+    (ha : a.IsUniform) (b : Symbol n V W m) (hb : b.IsUniform)
     (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
-    quantizeSchwartzValue (uniformSharp a ha b hb).coefficient u x =
+    quantizeSchwartzValue (uniformSharpRemainder a ha b hb 0).coefficient u x =
       quantizeSchwartzValue a.coefficient (b.quantizeUniformCLM hb u) x := by
   let w : 𝓢(CoordinateSpace n, W) := b.quantizeUniformCLM hb u
   have hpiece (k : Fin n → ℤ) :
@@ -1036,31 +979,258 @@ theorem quantizeSchwartzValue_uniformSharp (a : Symbol n W U m') (ha : a.IsUnifo
     rw [heq]
     exact ((𝓕 u).integrable_one_add_norm_smul_sq_rpow_mul_norm (2 * π) (m' + m)).const_mul _
   have hlim : ∀ᵐ ζ ∂volume, HasSum (fun k ↦ F k ζ)
-      (𝐞 ⟪ζ, x⟫ • (uniformSharp a ha b hb).coefficient (x, (2 * π) • ζ) (𝓕 u ζ)) :=
+      (𝐞 ⟪ζ, x⟫ • (uniformSharpRemainder a ha b hb 0).coefficient (x, (2 * π) • ζ) (𝓕 u ζ)) :=
     .of_forall fun ζ ↦ by
-      have hsum_op : Summable fun k : Fin n → ℤ ↦
-          (a.sharp (b.latticePiece k)
-            (b.hasCompactSpatialSupport_latticePiece k)).coefficient (x, (2 * π) • ζ) := by
-        refine Summable.of_norm (Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun k ↦ ?_)
-          ((summable_inv_one_add_norm_pow x).mul_left
-            (C * (1 + ‖(2 * π) • ζ‖ ^ 2) ^ ((m' + m) / 2))))
-        have hpos : 0 < (1 + ‖x - latticePoint k‖) ^ (2 * n) := by positivity
-        rw [le_mul_inv_iff₀ hpos, mul_comm]
-        simpa [mixedDeriv_nil_nil, coefficient_sharpRemainder] using hC k x ((2 * π) • ζ)
       have hhs_op : HasSum (fun k : Fin n → ℤ ↦
           (a.sharp (b.latticePiece k)
             (b.hasCompactSpatialSupport_latticePiece k)).coefficient (x, (2 * π) • ζ))
-          ((uniformSharp a ha b hb).coefficient (x, (2 * π) • ζ)) := by
-        rw [coefficient_uniformSharp]
-        exact hsum_op.hasSum
+          ((uniformSharpRemainder a ha b hb 0).coefficient (x, (2 * π) • ζ)) := by
+        rw [coefficient_uniformSharpRemainder_zero]
+        exact (summable_coefficient_sharp_latticePiece a ha b hb (x, (2 * π) • ζ)).hasSum
       exact ((ContinuousLinearMap.apply ℂ U (𝓕 u ζ)).hasSum hhs_op).const_smul (𝐞 ⟪ζ, x⟫)
   have hsum_lhs : HasSum (fun k : Fin n → ℤ ↦
       quantizeSchwartzValue
         (a.sharp (b.latticePiece k) (b.hasCompactSpatialSupport_latticePiece k)).coefficient u x)
-      (quantizeSchwartzValue (uniformSharp a ha b hb).coefficient u x) := by
+      (quantizeSchwartzValue (uniformSharpRemainder a ha b hb 0).coefficient u x) := by
     simpa only [quantizeSchwartzValue_def, F] using
       hasSum_integral_of_dominated_convergence bound hF_meas hF_bound hbound_sum hbound_int hlim
   exact hsum_lhs.unique hsum_rhs
+
+private lemma coefficient_uniformSharp_eq_tsum_latticePiece_of_completeSpace [CompleteSpace V]
+    (a : Symbol n W U m') (ha : a.IsUniform) (b : Symbol n V W m) (hb : b.IsUniform)
+    (p : CoordinateSpace n × CoordinateSpace n) :
+    (a.uniformSharp b hb).coefficient p =
+      ∑' k : Fin n → ℤ,
+        (a.sharp (b.latticePiece k) (b.hasCompactSpatialSupport_latticePiece k)).coefficient p := by
+  have hcoef : (uniformSharpRemainder a ha b hb 0).coefficient =
+      (a.uniformSharp b hb).coefficient :=
+    coefficient_eq_uniformSharp_of_forall_quantizeSchwartzValue_eq hb fun u _ x ↦
+      quantizeSchwartzValue_uniformSharpRemainder_zero a ha b hb u x
+  rw [← hcoef, coefficient_uniformSharpRemainder_zero]
+
+omit [CompleteSpace W] [CompleteSpace U] in
+private lemma integrable_comp_fourier_weightedSlice
+    (a' : Symbol n W U m') (ha' : a'.IsUniform) (b : Symbol n V W m) (hb : b.IsUniform)
+    (x ξ : CoordinateSpace n) :
+    Integrable fun η : CoordinateSpace n ↦
+      (a'.coefficient (x, ξ + (2 * π) • η)).comp (𝓕 (weightedSlice b x ξ) η) := by
+  obtain ⟨Ca, hCa0, hCa⟩ := ha'.exists_bound_coefficient
+  obtain ⟨Cb, hCb0, hCb⟩ := hb.exists_norm_fourier_weightedSlice_le (|m'| + (n : ℝ) + 1)
+  have hcont1 : Continuous fun η : CoordinateSpace n ↦ a'.coefficient (x, ξ + (2 * π) • η) :=
+    a'.contDiff_coefficient.continuous.comp
+      (continuous_const.prodMk (continuous_const.add (continuous_const_smul _)))
+  have hcont2 : Continuous fun η : CoordinateSpace n ↦ 𝓕 (weightedSlice b x ξ) η :=
+    Continuous.comp
+      (g := fun q : (CoordinateSpace n × CoordinateSpace n) × CoordinateSpace n ↦
+        𝓕 (weightedSlice b q.1.1 q.1.2) q.2)
+      (f := fun η ↦ ((x, ξ), η))
+      hb.continuous_fourier_weightedSlice (continuous_const.prodMk continuous_id)
+  have hcont : Continuous fun η : CoordinateSpace n ↦
+      (a'.coefficient (x, ξ + (2 * π) • η)).comp (𝓕 (weightedSlice b x ξ) η) :=
+    hcont1.clm_comp hcont2
+  refine (integrable_one_add_norm_sq_rpow_neg_succ_div_two.const_mul
+    (Ca * 2 ^ (|m'| / 2) * (1 + ‖ξ‖ ^ 2) ^ (m' / 2) * (2 * π) ^ |m'| *
+      (Cb * (1 + ‖ξ‖ ^ 2) ^ (m / 2)))).mono' hcont.aestronglyMeasurable
+    (.of_forall fun η ↦ ?_)
+  have h1 : ‖a'.coefficient (x, ξ + (2 * π) • η)‖ ≤
+      Ca * (1 + ‖ξ + (2 * π) • η‖ ^ 2) ^ (m' / 2) := hCa x (ξ + (2 * π) • η)
+  have h2 : (1 + ‖ξ + (2 * π) • η‖ ^ 2) ^ (m' / 2) ≤
+      2 ^ (|m'| / 2) * (1 + ‖ξ‖ ^ 2) ^ (m' / 2) *
+        (1 + ‖(2 * π) • η‖ ^ 2) ^ (|m'| / 2) :=
+    one_add_norm_add_sq_rpow_le_mul m' ξ ((2 * π) • η)
+  have h3 : (1 + ‖(2 * π) • η‖ ^ 2) ^ (|m'| / 2) ≤
+      (2 * π) ^ |m'| * (1 + ‖η‖ ^ 2) ^ (|m'| / 2) := by
+    simpa only [abs_abs] using
+      one_add_norm_smul_sq_rpow_le (by linarith [Real.two_le_pi]) |m'| η
+  have hη : (1 + ‖η‖ ^ 2) ^ (|m'| / 2) *
+      (1 + ‖η‖ ^ 2) ^ (-(|m'| + (n : ℝ) + 1) / 2) =
+      (1 + ‖η‖ ^ 2) ^ (-((n : ℝ) + 1) / 2) := by
+    rw [← Real.rpow_add (by positivity)]
+    ring_nf
+  calc ‖(a'.coefficient (x, ξ + (2 * π) • η)).comp (𝓕 (weightedSlice b x ξ) η)‖
+      ≤ ‖a'.coefficient (x, ξ + (2 * π) • η)‖ * ‖𝓕 (weightedSlice b x ξ) η‖ :=
+        ContinuousLinearMap.opNorm_comp_le _ _
+    _ ≤ (Ca * (2 ^ (|m'| / 2) * (1 + ‖ξ‖ ^ 2) ^ (m' / 2) *
+          ((2 * π) ^ |m'| * (1 + ‖η‖ ^ 2) ^ (|m'| / 2)))) *
+          (Cb * (1 + ‖ξ‖ ^ 2) ^ (m / 2) *
+            (1 + ‖η‖ ^ 2) ^ (-(|m'| + (n : ℝ) + 1) / 2)) := by
+        gcongr
+        · exact h1.trans (by gcongr; exact h2.trans (by gcongr))
+        · exact hCb x ξ η
+    _ = Ca * 2 ^ (|m'| / 2) * (1 + ‖ξ‖ ^ 2) ^ (m' / 2) * (2 * π) ^ |m'| *
+          (Cb * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) *
+          ((1 + ‖η‖ ^ 2) ^ (|m'| / 2) *
+            (1 + ‖η‖ ^ 2) ^ (-(|m'| + (n : ℝ) + 1) / 2)) := by ring
+    _ = _ := by rw [hη]
+
+private lemma coefficient_uniformSharp_comp_const
+    (a : Symbol n W U m') (ha : a.IsUniform) (b : Symbol n V W m) (hb : b.IsUniform)
+    (L : ℂ →L[ℂ] V) (x ξ : CoordinateSpace n) :
+    (a.uniformSharp (b.comp (Symbol.const L)) (hb.comp (isUniform_const L))).coefficient (x, ξ) =
+      ((a.uniformSharp b hb).coefficient (x, ξ)).comp L := by
+  let preW : (V →L[ℂ] W) →L[ℂ] (ℂ →L[ℂ] W) := (ContinuousLinearMap.compL ℂ ℂ V W).flip L
+  let preU : (V →L[ℂ] U) →L[ℂ] (ℂ →L[ℂ] U) := (ContinuousLinearMap.compL ℂ ℂ V U).flip L
+  change (a.uniformSharp (b.comp (Symbol.const L))
+      (hb.comp (isUniform_const L))).coefficient (x, ξ) =
+    preU ((a.uniformSharp b hb).coefficient (x, ξ))
+  rw [Symbol.coefficient_uniformSharp (hb.comp (isUniform_const L)),
+    Symbol.coefficient_uniformSharp hb]
+  have hfw (η : CoordinateSpace n) :
+      𝓕 (weightedSlice (b.comp (Symbol.const L)) x ξ) η = preW (𝓕 (weightedSlice b x ξ) η) := by
+    rw [Real.fourier_eq, Real.fourier_eq]
+    simp only [Circle.smul_def]
+    have hint : Integrable fun z : CoordinateSpace n ↦
+        (𝐞 (-⟪z, η⟫) : ℂ) • weightedSlice b x ξ z :=
+      (hb.integrable_weightedSlice x ξ).norm.mono'
+        ((continuous_subtypeVal.comp
+          (Real.continuous_fourierChar.comp (by fun_prop))).smul
+          (contDiff_weightedSlice b x ξ).continuous).aestronglyMeasurable
+        (.of_forall fun z ↦ by rw [norm_smul, Circle.norm_coe, one_mul])
+    rw [← preW.integral_comp_comm hint]
+    refine integral_congr_ae (.of_forall fun z ↦ ?_)
+    dsimp only
+    simp only [map_smul, preW, ContinuousLinearMap.flip_apply,
+      ContinuousLinearMap.compL_apply, weightedSlice_apply, coefficient_comp,
+      coefficient_const, ContinuousLinearMap.smul_comp]
+  have hint_comp := integrable_comp_fourier_weightedSlice
+    ((oneSubFrequencyLaplacian (m := m'))^[n + 1] a)
+    (ha.iterate_oneSubFrequencyLaplacian (n + 1)) b hb x ξ
+  rw [← preU.integral_comp_comm hint_comp]
+  refine integral_congr_ae (.of_forall fun η ↦ ?_)
+  dsimp only
+  rw [hfw η]
+  rfl
+
+private lemma coefficient_sharp_latticePiece_comp_const
+    (a : Symbol n W U m') (b : Symbol n V W m) (L : ℂ →L[ℂ] V)
+    (k : Fin n → ℤ) (x ξ : CoordinateSpace n) :
+    (a.sharp ((b.comp (Symbol.const L)).latticePiece k)
+      ((b.comp (Symbol.const L)).hasCompactSpatialSupport_latticePiece k)).coefficient (x, ξ) =
+      ((a.sharp (b.latticePiece k)
+        (b.hasCompactSpatialSupport_latticePiece k)).coefficient (x, ξ)).comp L := by
+  let preW : (V →L[ℂ] W) →L[ℂ] (ℂ →L[ℂ] W) := (ContinuousLinearMap.compL ℂ ℂ V W).flip L
+  let preU : (V →L[ℂ] U) →L[ℂ] (ℂ →L[ℂ] U) := (ContinuousLinearMap.compL ℂ ℂ V U).flip L
+  change (a.sharp ((b.comp (Symbol.const L)).latticePiece k)
+      ((b.comp (Symbol.const L)).hasCompactSpatialSupport_latticePiece k)).coefficient (x, ξ) =
+    preU ((a.sharp (b.latticePiece k)
+      (b.hasCompactSpatialSupport_latticePiece k)).coefficient (x, ξ))
+  rw [Symbol.coefficient_sharp, Symbol.coefficient_sharp]
+  have hfb (η : CoordinateSpace n) :
+      𝓕 (fun y ↦ ((b.comp (Symbol.const L)).latticePiece k).coefficient (y, ξ)) η =
+        preW (𝓕 (fun y ↦ (b.latticePiece k).coefficient (y, ξ)) η) := by
+    rw [Real.fourier_eq, Real.fourier_eq]
+    simp only [Circle.smul_def]
+    have hbk := b.hasCompactSpatialSupport_latticePiece k
+    have hint0 : Integrable fun y : CoordinateSpace n ↦
+        (b.latticePiece k).coefficient (y, ξ) := by
+      rw [← hbk.coe_sliceSchwartz ξ]
+      exact (hbk.sliceSchwartz ξ).integrable
+    have hint : Integrable fun y : CoordinateSpace n ↦
+        (𝐞 (-⟪y, η⟫) : ℂ) • (b.latticePiece k).coefficient (y, ξ) :=
+      hint0.norm.mono'
+        ((continuous_subtypeVal.comp
+          (Real.continuous_fourierChar.comp (by fun_prop))).smul
+          ((b.latticePiece k).contDiff_coefficient.continuous.comp
+            (continuous_id.prodMk continuous_const))).aestronglyMeasurable
+        (.of_forall fun y ↦ by rw [norm_smul, Circle.norm_coe, one_mul])
+    rw [← preW.integral_comp_comm hint]
+    refine integral_congr_ae (.of_forall fun y ↦ ?_)
+    dsimp only
+    simp only [map_smul, preW, ContinuousLinearMap.flip_apply,
+      ContinuousLinearMap.compL_apply, Symbol.coefficient_latticePiece, coefficient_comp,
+      coefficient_const, ContinuousLinearMap.smul_comp]
+  have hint_sharp : Integrable fun η : CoordinateSpace n ↦
+      (𝐞 ⟪η, x⟫ : ℂ) • (a.coefficient (x, ξ + (2 * π) • η)).comp
+        (𝓕 (fun y ↦ (b.latticePiece k).coefficient (y, ξ)) η) :=
+    ((b.hasCompactSpatialSupport_latticePiece k).integrable_sharpIntegrand (a := a) (2 * π)
+      (x, ξ)).congr (.of_forall fun η ↦
+        sharpIntegrand_apply a (b.latticePiece k) (2 * π) (x, ξ) η)
+  rw [← preU.integral_comp_comm hint_sharp]
+  refine integral_congr_ae (.of_forall fun η ↦ ?_)
+  dsimp only
+  rw [hfb η]
+  simp only [map_smul, preW, preU, ContinuousLinearMap.flip_apply,
+    ContinuousLinearMap.compL_apply, ContinuousLinearMap.comp_assoc]
+
+/-- Pointwise lattice-piece series representation of `Symbol.uniformSharp`. -/
+theorem coefficient_uniformSharp_eq_tsum_latticePiece (a : Symbol n W U m') (ha : a.IsUniform)
+    (b : Symbol n V W m) (hb : b.IsUniform) (p : CoordinateSpace n × CoordinateSpace n) :
+    (a.uniformSharp b hb).coefficient p =
+      ∑' k : Fin n → ℤ,
+        (a.sharp (b.latticePiece k) (b.hasCompactSpatialSupport_latticePiece k)).coefficient p := by
+  obtain ⟨x, ξ⟩ := p
+  ext v
+  let L : ℂ →L[ℂ] V := (ContinuousLinearMap.id ℂ ℂ).smulRight v
+  let preU : (V →L[ℂ] U) →L[ℂ] (ℂ →L[ℂ] U) := (ContinuousLinearMap.compL ℂ ℂ V U).flip L
+  have hL := coefficient_uniformSharp_eq_tsum_latticePiece_of_completeSpace a ha
+    (b.comp (Symbol.const L)) (hb.comp (isUniform_const L)) (x, ξ)
+  rw [coefficient_uniformSharp_comp_const a ha b hb L x ξ] at hL
+  have htsum :
+      (∑' k : Fin n → ℤ, (a.sharp ((b.comp (Symbol.const L)).latticePiece k)
+        ((b.comp (Symbol.const L)).hasCompactSpatialSupport_latticePiece k)).coefficient (x, ξ)) =
+        (∑' k : Fin n → ℤ, (a.sharp (b.latticePiece k)
+          (b.hasCompactSpatialSupport_latticePiece k)).coefficient (x, ξ)).comp L := by
+    change _ = preU _
+    rw [preU.map_tsum (summable_coefficient_sharp_latticePiece a ha b hb (x, ξ))]
+    exact tsum_congr fun k ↦ coefficient_sharp_latticePiece_comp_const a b L k x ξ
+  rw [htsum] at hL
+  have h1 := congrArg (fun T : ℂ →L[ℂ] U ↦ T (1 : ℂ)) hL
+  simpa only [ContinuousLinearMap.comp_apply, L, ContinuousLinearMap.smulRight_apply,
+    ContinuousLinearMap.id_apply, one_smul] using h1
+
+/-- Pointwise asymptotic expansion identity for `uniformSharpRemainder`. -/
+theorem coefficient_uniformSharpRemainder (a : Symbol n W U m') (ha : a.IsUniform)
+    (b : Symbol n V W m) (hb : b.IsUniform) (N : ℕ) (p : CoordinateSpace n × CoordinateSpace n) :
+    (uniformSharpRemainder a ha b hb N).coefficient p =
+      (a.uniformSharp b hb).coefficient p -
+        ∑ j ∈ range N, (a.sharpTerm b j).coefficient p := by
+  obtain ⟨x, ξ⟩ := p
+  rw [uniformSharpRemainder, coefficient_symbolTsum,
+    coefficient_uniformSharp_eq_tsum_latticePiece a ha b hb]
+  have hsum_sharp := summable_coefficient_sharp_latticePiece a ha b hb (x, ξ)
+  have hterm_zero (j : ℕ) {k : Fin n → ℤ} (hk : k ∉ localLatticeFinset x) :
+      (a.sharpTerm (b.latticePiece k) j).coefficient (x, ξ) = 0 := by
+    rw [coefficient_sharpTerm]
+    simp [Symbol.mixedDeriv_latticePiece_eq_zero b hk]
+  have hsum_poly : Summable fun k : Fin n → ℤ ↦
+      ∑ j ∈ range N, (a.sharpTerm (b.latticePiece k) j).coefficient (x, ξ) :=
+    summable_of_ne_finset_zero (s := localLatticeFinset x) fun k hk ↦
+      Finset.sum_eq_zero fun j _ ↦ hterm_zero j hk
+  have htsum_poly :
+      (∑' k : Fin n → ℤ, ∑ j ∈ range N, (a.sharpTerm (b.latticePiece k) j).coefficient (x, ξ)) =
+        ∑ j ∈ range N, (a.sharpTerm b j).coefficient (x, ξ) := by
+    rw [tsum_eq_sum (s := localLatticeFinset x) fun k hk ↦
+      Finset.sum_eq_zero fun j _ ↦ hterm_zero j hk, Finset.sum_comm]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    simp only [coefficient_sharpTerm, ← Finset.smul_sum]
+    congr 1
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun w _ ↦ ?_
+    rw [← ContinuousLinearMap.comp_finsetSum]
+    congr 1
+    have hts := Symbol.tsum_mixedDeriv_latticePiece b (List.ofFn w) [] x ξ
+    rw [tsum_eq_sum (s := localLatticeFinset x) fun k hk ↦
+      Symbol.mixedDeriv_latticePiece_eq_zero b hk (List.ofFn w) [] ξ] at hts
+    exact hts
+  have hpoint (k : Fin n → ℤ) :
+      (a.sharpRemainder (b.latticePiece k) (b.hasCompactSpatialSupport_latticePiece k)
+          N).coefficient (x, ξ) =
+        (a.sharp (b.latticePiece k) (b.hasCompactSpatialSupport_latticePiece k)).coefficient
+            (x, ξ) -
+          ∑ j ∈ range N, (a.sharpTerm (b.latticePiece k) j).coefficient (x, ξ) := by
+    have h := congrFun (coefficient_sharpRemainder (a := a)
+      (b.hasCompactSpatialSupport_latticePiece k) N) (x, ξ)
+    simpa only [Pi.sub_apply, Finset.sum_apply] using h
+  simp_rw [hpoint]
+  rw [hsum_sharp.tsum_sub hsum_poly, htsum_poly]
+
+/-- First-order remainder identity: `a #_u b - a ∘ b = uniformSharpRemainder a b 1`. -/
+theorem coefficient_uniformSharp_sub_comp (a : Symbol n W U m') (ha : a.IsUniform)
+    (b : Symbol n V W m) (hb : b.IsUniform) (p : CoordinateSpace n × CoordinateSpace n) :
+    (a.uniformSharp b hb).coefficient p - (a.comp b).coefficient p =
+      (uniformSharpRemainder a ha b hb 1).coefficient p := by
+  rw [coefficient_uniformSharpRemainder]
+  simp
 
 end UniformSharp
 
@@ -1079,10 +1249,10 @@ theorem exists_classicalSymbol_uniformSharp
     (a : ClassicalSymbol n W U m') (ha : a.toSymbol.IsUniform)
     (b : ClassicalSymbol n V W m) (hb : b.toSymbol.IsUniform) :
     ∃ c : ClassicalSymbol n V U (m' + m),
-      c.toSymbol = Symbol.uniformSharp a.toSymbol ha b.toSymbol hb ∧
+      c.toSymbol = Symbol.uniformSharp a.toSymbol b.toSymbol hb ∧
         c.principal = a.principal.comp b.principal := by
   have hex : ∀ N : ℕ, ∃ r : Symbol n V U (m' + m - N), ∀ p, r.coefficient p =
-      (Symbol.uniformSharp a.toSymbol ha b.toSymbol hb).coefficient p -
+      (Symbol.uniformSharp a.toSymbol b.toSymbol hb).coefficient p -
         ∑ j ∈ range N, (default : FrequencyCutoff (CoordinateSpace n)) p.2 •
           (sharpTerms a.term b.term j).coefficient p := by
     intro N
@@ -1101,7 +1271,7 @@ theorem exists_classicalSymbol_uniformSharp
         ((a.sharpTerm b k).term i).coefficient p]
     abel
   let c : ClassicalSymbol n V U (m' + m) :=
-    { toSymbol := Symbol.uniformSharp a.toSymbol ha b.toSymbol hb
+    { toSymbol := Symbol.uniformSharp a.toSymbol b.toSymbol hb
       term := sharpTerms a.term b.term
       exists_remainder' := ⟨default, hex⟩ }
   refine ⟨c, rfl, ?_⟩

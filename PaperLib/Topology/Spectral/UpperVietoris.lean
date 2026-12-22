@@ -36,6 +36,11 @@ forth condition.
 - `TopologicalSpace.focalFinTwoTopology`, `exists_nontrivial_focalFinTwo_uvSpace`,
   `exists_nontrivial_nonDiscrete_not_uvSpace`, `TopologicalSpace.doubledNatTopology`,
   `exists_nontrivial_not_isCoherentSpace`: nontrivial positive and negative witnesses.
+
+## References
+
+* Joseph McDonald, *Canonical completion and duality for cylindric ortholattices and cylindric
+  Boolean algebras*, arXiv:2507.17715 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -160,7 +165,7 @@ namespace CoReg
 
 /-- `SetLike` instance viewing an element of `CoReg X` as a subset of $X$. -/
 instance instSetLike : SetLike (CoReg X) X where
-  coe U := U.1
+  coe U := U.val
   coe_injective _ _ h := Subtype.ext h
 
 /-- Construct an element of `CoReg X` from $U \subseteq X$ and `IsCoReg U`. -/
@@ -179,16 +184,16 @@ lemma mk_def (U : Set X) (hU : IsCoReg U) : mk U hU = ⟨U, hU⟩ := rfl
 @[simp, grind =] lemma mem_mk (U : Set X) (hU : IsCoReg U) (x : X) : x ∈ mk U hU ↔ x ∈ U := Iff.rfl
 
 /-- Every element of `CoReg X` satisfies `TopologicalSpace.IsCoReg`. -/
-theorem isCoReg (U : CoReg X) : IsCoReg (U : Set X) := U.2
+theorem isCoReg (U : CoReg X) : IsCoReg (U : Set X) := U.property
 
 /-- Every element of `CoReg X` is quasi-compact. -/
-theorem isCompact (U : CoReg X) : IsCompact (U : Set X) := U.2.1
+theorem isCompact (U : CoReg X) : IsCompact (U : Set X) := U.property.1
 
 /-- Every element of `CoReg X` is open. -/
-theorem isOpen (U : CoReg X) : IsOpen (U : Set X) := U.2.2.1
+theorem isOpen (U : CoReg X) : IsOpen (U : Set X) := U.property.2.1
 
 /-- Every element of `CoReg X` is specialization-regular open. -/
-theorem isSpecRegularOpen (U : CoReg X) : IsSpecRegularOpen (U : Set X) := U.2.2.2
+theorem isSpecRegularOpen (U : CoReg X) : IsSpecRegularOpen (U : Set X) := U.property.2.2
 
 /-- Inclusion partial order on `CoReg X`. -/
 instance instPartialOrder : PartialOrder (CoReg X) := PartialOrder.ofSetLike (CoReg X)
@@ -473,15 +478,16 @@ theorem exists_finset_coReg_eq_of_isCompact_isOpen [UVSpace X] {U : Set X}
     ∃ s : Finset (CoReg X), U = ⋃ W ∈ s, (W : Set X) := by
   classical
   let Sub : Type _ := {W : CoReg X // (W : Set X) ⊆ U}
-  have hcov : U ⊆ ⋃ w : Sub, (w.1 : Set X) := fun x hx ↦ by
+  have hcov : U ⊆ ⋃ w : Sub, (w.val : Set X) := fun x hx ↦ by
     obtain ⟨W, hW, hxW, hWU⟩ := UVSpace.isTopologicalBasis_isCoReg.exists_subset_of_mem_open hx hUo
     exact Set.mem_iUnion.mpr ⟨⟨CoReg.mk W hW, hWU⟩, hxW⟩
-  obtain ⟨t, ht⟩ := hUc.elim_finite_subcover (fun w : Sub ↦ (w.1 : Set X)) (fun w ↦ w.1.isOpen) hcov
+  obtain ⟨t, ht⟩ :=
+      hUc.elim_finite_subcover (fun w : Sub ↦ (w.val : Set X)) (fun w ↦ w.val.isOpen) hcov
   refine ⟨t.image Subtype.val, Set.Subset.antisymm (ht.trans fun x hx ↦ ?_) ?_⟩
   · rcases Set.mem_iUnion₂.mp hx with ⟨w, hwt, hxw⟩
-    exact Set.mem_iUnion₂.mpr ⟨w.1, Finset.mem_image_of_mem _ hwt, hxw⟩
+    exact Set.mem_iUnion₂.mpr ⟨w.val, Finset.mem_image_of_mem _ hwt, hxw⟩
   · refine Set.iUnion₂_subset fun W hW ↦ ?_
-    rcases Finset.mem_image.mp hW with ⟨w, _, rfl⟩; exact w.2
+    rcases Finset.mem_image.mp hW with ⟨w, _, rfl⟩; exact w.property
 
 /-- Every upper Vietoris space is quasi-compact. -/
 instance (priority := 100) instCompactSpace [UVSpace X] : CompactSpace X := ⟨isCoReg_univ.1⟩
@@ -706,7 +712,7 @@ namespace UVMap
 
 /-- `FunLike` instance for bundled upper Vietoris maps. -/
 instance instFunLike : FunLike (UVMap X Y) X Y where
-  coe f := f.1
+  coe f := f.val
   coe_injective _ _ h := Subtype.ext h
 
 /-- Construct a bundled `UVMap` from $f : X \to Y$ and `IsUVMap f`. -/
@@ -725,7 +731,7 @@ lemma mk_def (f : X → Y) (hf : IsUVMap f) : mk f hf = ⟨f, hf⟩ := rfl
 @[simp, grind =] lemma mk_apply (f : X → Y) (hf : IsUVMap f) (x : X) : mk f hf x = f x := rfl
 
 /-- Every bundled `UVMap` satisfies `IsUVMap`. -/
-theorem isUVMap (f : UVMap X Y) : IsUVMap f := f.2
+theorem isUVMap (f : UVMap X Y) : IsUVMap f := f.property
 
 /-- Every bundled `UVMap` into a prespectral space is continuous. -/
 theorem continuous [PrespectralSpace Y] (f : UVMap X Y) : Continuous f := f.isUVMap.continuous

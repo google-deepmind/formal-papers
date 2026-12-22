@@ -51,6 +51,11 @@ set function under a cardinality constraint $\lvert S \rvert \le K$:
 * `Optimization.stochasticGreedy_approx_raw`, `Optimization.stochasticGreedy_approx`.
 * `Optimization.exists_stochasticGreedy_witness_fin_three`,
   `Optimization.exists_stochasticGreedy_zero_sample_fails_fin_two`.
+
+## References
+
+* Ege C. Kaya, Abolfazl Hashemi, *Localized Distributional Robustness in Submodular Multi-Task
+  Subset Selection*, arXiv:2404.03759 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -461,7 +466,7 @@ theorem hit_prob_ge_one_sub_eps {E : Type*} [DecidableEq E] {pool A : Finset E}
       pow_le_pow_left₀ h1_nn h1 r
     have hexp_pow : (Real.exp (-((A.card : ℝ) / m))) ^ r =
         Real.exp (-((r : ℝ) * (A.card : ℝ) / m)) := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       ring_nf
     have hlog_nn : 0 ≤ Real.log (1 / ε) :=
       Real.log_nonneg ((one_le_div hε0).mpr hε1)
@@ -530,13 +535,13 @@ private lemma avg_max_ge_hit_prob_mul_avg {pool A : Finset E} (hAp : A ⊆ pool)
   have hc_pos : (0 : ℝ) < cands.card := by
     exact_mod_cast (Finset.powersetCard_nonempty.mpr hrp).card_pos
   have ha_pos : (0 : ℝ) < A.card := Nat.cast_pos.mpr hAne.card_pos
-  obtain ⟨σ₀, hσ₀⟩ := exists_equiv_antitone (fun a : ↥A ↦ g a.1)
+  obtain ⟨σ₀, hσ₀⟩ := exists_equiv_antitone (fun a : ↥A ↦ g a.val)
   let σ : Fin A.card ≃ ↥A := (finCongr (Fintype.card_coe A).symm).trans σ₀
-  have hσ_anti : Antitone (fun i : Fin A.card ↦ g (σ i).1) :=
+  have hσ_anti : Antitone (fun i : Fin A.card ↦ g (σ i).val) :=
     fun i j hij ↦ hσ₀ (show (finCongr (Fintype.card_coe A).symm i) ≤
       (finCongr (Fintype.card_coe A).symm j) from hij)
-  let elem : Fin A.card → E := fun i ↦ (σ i).1
-  have helem_mem : ∀ i, elem i ∈ A := fun i ↦ (σ i).2
+  let elem : Fin A.card → E := fun i ↦ (σ i).val
+  have helem_mem : ∀ i, elem i ∈ A := fun i ↦ (σ i).property
   have helem_inj : Function.Injective elem := fun i j hij ↦
     σ.injective (Subtype.ext hij)
   let B : Fin A.card → Finset (Finset E) := fun j ↦
@@ -646,8 +651,8 @@ private lemma avg_max_ge_hit_prob_mul_avg {pool A : Finset E} (hAp : A ⊆ pool)
       _ = (A.card : ℝ) * ∑ j : Fin A.card, ((B j).card : ℝ) * g (elem j) := by
         congr 1; exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
   have hsum_A : ∑ j : Fin A.card, g (elem j) = ∑ e ∈ A, g e := by
-    have h1 : ∑ j : Fin A.card, g (elem j) = ∑ a : ↥A, g a.1 :=
-      Equiv.sum_comp σ (fun a : ↥A ↦ g a.1)
+    have h1 : ∑ j : Fin A.card, g (elem j) = ∑ a : ↥A, g a.val :=
+      Equiv.sum_comp σ (fun a : ↥A ↦ g a.val)
     rw [h1]
     exact Finset.sum_coe_sort A g
   have hsum_B_cards : (∑ j : Fin A.card, ((B j).card : ℝ)) =
@@ -716,7 +721,7 @@ theorem expected_stochasticGreedyStep_gain {f : Finset E → ℝ} (hf_mono : Mon
     exact Finset.sum_nonneg fun R _ ↦ hterm_nonneg R
   · push Not at hrem
     have hAne : A.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro hA0
       have hTS : T ⊆ S := Finset.sdiff_eq_empty_iff_subset.mp hA0
       linarith [hf_mono hTS]
@@ -898,7 +903,7 @@ theorem stochasticGreedy_approx {f : Finset E → ℝ} (h0 : f ∅ = 0) (hf_mono
         simp [hmem]
     simp [h0, hexp0]
   · have hD_pos : (0 : ℝ) < D.card :=
-      Nat.cast_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hD_empty).card_pos
+      Nat.cast_pos.mpr (Finset.ne_empty_iff_nonempty.mp hD_empty).card_pos
     have hK_pos : (0 : ℝ) < K := Nat.cast_pos.mpr hK
     have hlog_pos : 0 < Real.log (1 / ε) := Real.log_pos ((one_lt_div hε0).mpr hε1)
     have hr_pos : (0 : ℝ) < r := lt_of_lt_of_le (mul_pos (div_pos hD_pos hK_pos) hlog_pos) hr_lb

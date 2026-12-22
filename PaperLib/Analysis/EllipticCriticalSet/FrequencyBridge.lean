@@ -445,7 +445,8 @@ theorem exists_pushforward_normalFrame {lam : ℝ} {B : Matrix (Fin d) (Fin d) �
       normalProjCLM w (ellipticSqrtCLM B v) = 0 := fun v hv ↦ by
     rw [normalProjCLM_apply]
     refine Finset.sum_eq_zero fun a _ ↦ ?_
-    rw [real_inner_comm, (Submodule.mem_orthogonal W _).mp (b (finCongr hdim_Wperp.symm a)).2 _
+    rw [real_inner_comm, (Submodule.mem_orthogonal W _).mp (b
+        (finCongr hdim_Wperp.symm a)).property _
       ⟨v, hv, he_eq v⟩, zero_smul]
   refine ⟨w, hw_orth, hker, fun v ↦ ?_⟩
   have hproj : normalProjCLM w (ellipticSqrtCLM B v) =

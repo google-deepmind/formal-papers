@@ -451,7 +451,8 @@ theorem Module.isFlat_iff (F : Type u) [AddCommGroup F] [Module R F] :
 
 /-- Every ring `R` is flat as a left module over itself. -/
 theorem Module.isFlat_self : Module.IsFlat R R :=
-  fun _ _ _ _ f ↦ ⟨1, (Finsupp.lsingle 0).comp f, Finsupp.lapply 0, by ext; simp⟩
+  fun _ _ _ _ f ↦
+    ⟨1, (Finsupp.lsingle 0).comp f, FunLike.evalLinearMap R (Fin 1 →₀ R) 0, by ext; simp⟩
 
 /-- A left `R`-module `C` is cotorsion if every injective `R`-linear map `i : A →ₗ[R] B` whose
 cokernel `B ⧸ LinearMap.range i` satisfies `Module.IsFlat R` is `C`-injective. -/
@@ -829,11 +830,11 @@ theorem Module.not_isFlat_int_quotient_span_two :
     exact Ideal.mem_span_singleton_self 2
   have hg0 : g q1 = 0 := by
     ext i
-    simp only [Finsupp.coe_zero, Pi.zero_apply]
+    simp only [FunLike.coe_zero, Pi.zero_apply]
     have hadd := g.map_add q1 q1
     have hi : (g q1) i + (g q1) i = 0 := by
       have hc := congrArg (fun v : Fin k →₀ ℤ ↦ v i) (hadd.symm.trans (by rw [h20, map_zero]))
-      simpa only [Finsupp.coe_add, Pi.add_apply, Finsupp.coe_zero, Pi.zero_apply] using hc
+      simpa only [FunLike.coe_add, Pi.add_apply, FunLike.coe_zero, Pi.zero_apply] using hc
     omega
   have h10 : q1 = 0 := by
     have h1 := LinearMap.congr_fun hgh q1
@@ -906,7 +907,7 @@ theorem Module.not_isCotorsion_ratPresentationKer :
       (π.quotKerEquivOfSurjective hπ).injective (by simp [π])
     have hs1 : s 1 = p (Finsupp.single (1 : ℚ) 1) := by simp [s, hq]
     have hrk : π (Module.ratPresentationKer.subtype (r (Finsupp.single (1 : ℚ) 1))) = 0 :=
-      (r (Finsupp.single (1 : ℚ) 1)).2
+      (r (Finsupp.single (1 : ℚ) 1)).property
     rw [hs1, LinearMap.sub_apply, map_sub, LinearMap.id_apply, LinearMap.comp_apply, hrk, sub_zero]
     simp [π]
   rw [hs0] at h1

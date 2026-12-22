@@ -15,10 +15,17 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.Topology.Algebra.Monoid
 import Mathlib.Topology.Compactness.SigmaCompact
 import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
+import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
+import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # Pointwise, Integral, Spectral, and Minimality Properties of the Dirichlet Heat Kernel
@@ -43,6 +50,12 @@ positive dimension `1 ≤ finrank ℝ E`:
   equation (`domainHeatKernel_le_of_fundamental_solution`).
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Luis J. Alias, Josue Melendez, Matias Navarro, Didier A. Solis, *Codimension two spacelike
+  submanifolds into null hypersurfaces of generalized Robertson-Walker spacetimes*,
+  arXiv:2508.13852 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,32 +124,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
-omit [I.Boundaryless] [T2Space M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- Pointwise inequality on an open set from an a.e. inequality of continuous functions. -/
-private lemma le_of_ae_le_on_open {Ω : Opens M} {f g : M → ℝ}
-    (hf : ContinuousOn f (Ω : Set M)) (hg : ContinuousOn g (Ω : Set M))
-    (hle : f ≤ᵐ[(riemannianVolume I M).restrict (Ω : Set M)] g) :
-    ∀ x ∈ (Ω : Set M), f x ≤ g x := by
-  let _ : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
-  intro x hx
-  by_contra hlt
-  push Not at hlt
-  let U : Set M := (Ω : Set M) ∩ {y | g y < f y}
-  have hU_open : IsOpen U := by
-    convert (hf.sub hg).isOpen_inter_preimage Ω.isOpen (isOpen_Ioi (a := (0 : ℝ))) using 1
-    ext y
-    simp only [U, mem_inter_iff, mem_ofPred_eq, mem_preimage, mem_Ioi, Pi.sub_apply, sub_pos]
-  have hpos : 0 < riemannianVolume I M U :=
-    hU_open.measure_pos (riemannianVolume I M) ⟨x, hx, hlt⟩
-  have hnull : riemannianVolume I M U = 0 := by
-    have hle' : (riemannianVolume I M).restrict (Ω : Set M) {y | ¬ f y ≤ g y} = 0 := by
-      simpa only [Filter.EventuallyLE, ae_iff] using hle
-    rw [Measure.restrict_apply' Ω.isOpen.measurableSet] at hle'
-    exact measure_mono_null (show U ⊆ {y | ¬ f y ≤ g y} ∩ (Ω : Set M) from
-      fun y hy ↦ ⟨not_le.mpr hy.2, hy.1⟩) hle'
-  exact hpos.ne' hnull
-
 omit [T2Space M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
@@ -154,32 +141,6 @@ private lemma exists_chart_closedBall_in_open {n : ℕ} (hdim : Module.finrank �
       by simpa only [mem_preimage, hkCoordFromEuc_hkCoordToEuc hdim hp_src] using hp⟩
   obtain ⟨r, hr, hsub⟩ := Metric.nhds_basis_closedBall.mem_iff.mp (hopen.mem_nhds hmem)
   exact ⟨r, hr, hsub.trans inter_subset_left, image_subset_iff.mpr (hsub.trans inter_subset_right)⟩
-
-omit [I.Boundaryless] [T2Space M] [SecondCountableTopology M]
-  [MeasurableSpace M] [BorelSpace M]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
-/-- Locality of `laplaceBeltrami` for `C²` functions agreeing on a neighborhood of `x`. -/
-private lemma laplaceBeltrami_congr_of_eventuallyEq {f g : M → ℝ} {x : M}
-    (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) (hfg : f =ᶠ[𝓝 x] g) :
-    laplaceBeltrami I f x = laplaceBeltrami I g x := by
-  let _ : IsManifold I 2 M := IsManifold.of_le (n := ∞) (by simp)
-  let _ : IsManifold I ((1 : ℕ∞ω) + 1) M := IsManifold.of_le (n := ∞) (by simp)
-  let _ : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
-    IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
-  have hg : ContMDiffAt I 𝓘(ℝ) 2 g x := hf.congr_of_eventuallyEq hfg.symm
-  have hgrad {u : M → ℝ} (hu : ContMDiffAt I 𝓘(ℝ) 2 u x) :
-      MDifferentiableAt I I.tangent (fun y ↦ (⟨y, mgradient I u y⟩ : TangentBundle I M)) x :=
-    (contMDiffAt_mgradient (I := I) (n := 1)
-      (by simpa only [one_add_one_eq_two] using hu)).mdifferentiableAt (by simp)
-  have hev : ∀ᶠ y in 𝓝 x, mgradient I f y = mgradient I g y := by
-    filter_upwards [hfg.eventuallyEq_nhds] with y hy
-    apply ext_inner_right ℝ
-    intro v
-    rw [inner_mgradient, inner_mgradient, hy.mvfderiv_eq]
-  have hcov := (CovariantDerivative.leviCivitaConnection I M).isCovariantDerivativeOnUniv
-  rw [laplaceBeltrami_def, divergence_def,
-    hcov.congr_of_eventuallyEq (hgrad hf) (hgrad hg) Filter.univ_mem hev,
-    ← divergence_def, ← laplaceBeltrami_def]
 
 omit [I.Boundaryless] [T2Space M] [SecondCountableTopology M]
   [MeasurableSpace M] [BorelSpace M]
@@ -228,6 +189,9 @@ omit [I.Boundaryless] [T2Space M] [SecondCountableTopology M]
 /-- Applying `-laplaceBeltrami` preserves `DomainSmoothCompact I Ω`. -/
 private def negLaplaceSmoothCompact {Ω : Opens M} (ψ : DomainSmoothCompact I Ω) :
     DomainSmoothCompact I Ω := by
+  let _ : IsManifold I 2 M := IsManifold.of_le (n := ∞) (by simp)
+  let _ : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
   have hsm : ContMDiff I 𝓘(ℝ) ∞ (-laplaceBeltrami I (ψ : M → ℝ)) :=
     (contMDiffOn_univ.mp (contMDiffOn_laplaceBeltrami isOpen_univ ψ.contMDiff.contMDiffOn)).neg
   have htsupp : tsupport (-laplaceBeltrami I (ψ : M → ℝ)) ⊆ tsupport (ψ : M → ℝ) := by
@@ -309,54 +273,6 @@ private lemma integral_domainHeatKernel_eq_setIntegral (hdim : 1 ≤ Module.finr
   refine (setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦ ?_).symm
   exact domainHeatKernel_eq_zero_of_not_mem I hdim Ω hne hΩ fun h ↦ hy h.2.1
 
-omit [I.Boundaryless] [T2Space M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- On a nonempty open subset `U` with finite measure, a function strictly positive everywhere on
-`U` with nonpositive set integral gives a contradiction. -/
-private lemma false_of_setIntegral_nonpos_of_pos_on_open {U : Set M} (hU : IsOpen U)
-    (hneU : U.Nonempty) {g : M → ℝ} (hg_int : IntegrableOn g U (riemannianVolume I M))
-    (hg_pos : ∀ z ∈ U, 0 < g z)
-    (hg_le : ∫ z in U, g z ∂riemannianVolume I M ≤ 0) : False := by
-  let _ : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
-  have hnn : 0 ≤ᵐ[(riemannianVolume I M).restrict U] g := by
-    filter_upwards [ae_restrict_mem hU.measurableSet] with z hz
-    exact (hg_pos z hz).le
-  have hzero : ∫ z in U, g z ∂riemannianVolume I M = 0 :=
-    le_antisymm hg_le (integral_nonneg_of_ae hnn)
-  have hae0 : g =ᵐ[(riemannianVolume I M).restrict U] 0 :=
-    (integral_eq_zero_iff_of_nonneg_ae hnn hg_int).mp hzero
-  have hnull : riemannianVolume I M U = 0 := by
-    have h1 : (riemannianVolume I M).restrict U {z | g z ≠ 0} = 0 := by
-      simpa only [Filter.EventuallyEq, ae_iff, Pi.zero_apply] using hae0
-    rw [Measure.restrict_apply' hU.measurableSet] at h1
-    exact measure_mono_null (show U ⊆ {z | g z ≠ 0} ∩ U from fun z hz ↦ ⟨(hg_pos z hz).ne', hz⟩) h1
-  exact (hU.measure_pos (riemannianVolume I M) hneU).ne' hnull
-
-private lemma tendsto_finset_sum_zero_real {α ι : Type*} {l : Filter α} (s : Finset ι)
-    {f : ι → α → ℝ} (hf : ∀ i ∈ s, Tendsto (f i) l (𝓝 0)) :
-    Tendsto (fun x ↦ ∑ i ∈ s, f i x) l (𝓝 0) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using tendsto_const_nhds
-  | @insert a t ha ih =>
-    have heq : (fun x ↦ ∑ i ∈ insert a t, f i x) = fun x ↦ f a x + ∑ i ∈ t, f i x :=
-      funext fun x ↦ Finset.sum_insert ha
-    rw [heq]
-    simpa only [add_zero] using
-      (hf a (Finset.mem_insert_self a t)).add (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-
-private lemma continuousOn_finset_sum_real {X ι : Type*} [TopologicalSpace X] {s : Finset ι}
-    {U : Set X} {f : ι → X → ℝ} (hf : ∀ i ∈ s, ContinuousOn (f i) U) :
-    ContinuousOn (fun x ↦ ∑ i ∈ s, f i x) U := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using continuousOn_const
-  | @insert a t ha ih =>
-    have heq : (fun x ↦ ∑ i ∈ insert a t, f i x) = fun x ↦ f a x + ∑ i ∈ t, f i x :=
-      funext fun x ↦ Finset.sum_insert ha
-    rw [heq]
-    exact (hf a (Finset.mem_insert_self a t)).add (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-
 end PrivateHelpers
 
 /-! ### Section 3: Nonnegativity, Monotonicity, Integrability, and Mass Properties -/
@@ -381,6 +297,7 @@ theorem domainHeatKernel_nonneg (hdim : 1 ≤ Module.finrank ℝ E) (Ω : Opens 
   · obtain ⟨hx, hy, ht⟩ := hmem
     by_contra hlt
     push Not at hlt
+    let _ : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
     let μ := riemannianVolume I M
     let μΩ := μ.restrict (Ω : Set M)
     let U : Set M := (Ω : Set M) ∩ {z | domainHeatKernel I hdim Ω hne hΩ x z t < 0}
@@ -403,7 +320,7 @@ theorem domainHeatKernel_nonneg (hdim : 1 ≤ Module.finrank ℝ E) (Ω : Opens 
         dirichletHeatSemigroup_ae_eq_integral_domainHeatKernel I hdim Ω hne hΩ ht f] with w h1 h2
       rwa [← h2]
     have hx_nn : 0 ≤ ∫ z in (Ω : Set M), domainHeatKernel I hdim Ω hne hΩ x z t * f z ∂μ :=
-      le_of_ae_le_on_open I continuousOn_const
+      continuousOn_const.le_of_ae_le Ω.isOpen
         (continuousOn_integral_domainHeatKernel_mul I hdim Ω hne hΩ ht f) hP_nn x hx
     have hint_eq : ∫ z in (Ω : Set M), domainHeatKernel I hdim Ω hne hΩ x z t * f z ∂μ =
         ∫ z in U, domainHeatKernel I hdim Ω hne hΩ x z t ∂μ := by
@@ -424,8 +341,9 @@ theorem domainHeatKernel_nonneg (hdim : 1 ≤ Module.finrank ℝ E) (Ω : Opens 
       exact (hΩ_int.mono_set hU_sub).neg
     have hneg_le : ∫ z in U, -domainHeatKernel I hdim Ω hne hΩ x z t ∂μ ≤ 0 := by
       rw [integral_neg, ← hint_eq]; linarith
-    exact false_of_setIntegral_nonpos_of_pos_on_open I hU_open ⟨y, hy, hlt⟩ hneg_int
-      (fun z hz ↦ neg_pos.mpr hz.2) hneg_le
+    exact (setIntegral_pos_of_ae_pos (hU_open.measure_pos μ ⟨y, hy, hlt⟩).ne' hneg_int
+      (ae_restrict_of_forall_mem hU_open.measurableSet
+        fun z hz ↦ neg_pos.mpr hz.2)).not_ge hneg_le
   · rw [domainHeatKernel_eq_zero_of_not_mem I hdim Ω hne hΩ hmem]
 
 /-- Domain monotonicity of the Dirichlet heat kernel: for precompact open domains `Ω₁ ≤ Ω₂`,
@@ -440,6 +358,7 @@ theorem domainHeatKernel_mono_opens (hdim : 1 ≤ Module.finrank ℝ E)
   · obtain ⟨hx, hy, ht⟩ := hmem
     by_contra hlt
     push Not at hlt
+    let _ : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
     let μ := riemannianVolume I M
     let μ₁ := μ.restrict (Ω₁ : Set M)
     let μ₂ := μ.restrict (Ω₂ : Set M)
@@ -479,8 +398,7 @@ theorem domainHeatKernel_mono_opens (hdim : 1 ≤ Module.finrank ℝ E)
       rw [← h1, ← h2, ← h4]; exact h3
     have hx_le : ∫ z in (Ω₁ : Set M), p₁ x z t * f z ∂μ ≤
         ∫ z in (Ω₂ : Set M), p₂ x z t * (extendZeroLpOpens I h f) z ∂μ :=
-      le_of_ae_le_on_open I
-        (continuousOn_integral_domainHeatKernel_mul I hdim Ω₁ hne₁ hΩ₁ ht f)
+      (continuousOn_integral_domainHeatKernel_mul I hdim Ω₁ hne₁ hΩ₁ ht f).le_of_ae_le Ω₁.isOpen
         ((continuousOn_integral_domainHeatKernel_mul I hdim Ω₂ hne₂ hΩ₂ ht
           (extendZeroLpOpens I h f)).mono h)
         hP_le x hx
@@ -523,8 +441,9 @@ theorem domainHeatKernel_mono_opens (hdim : 1 ≤ Module.finrank ℝ E)
     have hint₂ : IntegrableOn (fun z ↦ p₂ x z t) U μ := hΩ₂_int.mono_set hU_sub₂
     have hdiff_le : ∫ z in U, (p₁ x z t - p₂ x z t) ∂μ ≤ 0 := by
       rw [integral_sub hint₁ hint₂, ← hI₁, ← hI₂]; linarith
-    exact false_of_setIntegral_nonpos_of_pos_on_open I hU_open ⟨y, hy, hlt⟩ (hint₁.sub hint₂)
-      (fun z hz ↦ sub_pos.mpr hz.2) hdiff_le
+    exact (setIntegral_pos_of_ae_pos (hU_open.measure_pos μ ⟨y, hy, hlt⟩).ne' (hint₁.sub hint₂)
+      (ae_restrict_of_forall_mem hU_open.measurableSet
+        fun z hz ↦ sub_pos.mpr hz.2)).not_ge hdiff_le
   · rw [domainHeatKernel_eq_zero_of_not_mem I hdim Ω₁ hne₁ hΩ₁ hmem]
     exact domainHeatKernel_nonneg I hdim Ω₂ hne₂ hΩ₂ x y t
 
@@ -567,6 +486,7 @@ theorem integral_domainHeatKernel_le_one (hdim : 1 ≤ Module.finrank ℝ E) (Ω
     ∫ y, domainHeatKernel I hdim Ω hne hΩ x y t ∂riemannianVolume I M ≤ 1 := by
   by_cases h : x ∈ (Ω : Set M) ∧ 0 < t
   · obtain ⟨hx, ht⟩ := h
+    let _ : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
     let μ := riemannianVolume I M
     let μΩ := μ.restrict (Ω : Set M)
     let f₁ := oneLpOpens I Ω hΩ
@@ -577,9 +497,8 @@ theorem integral_domainHeatKernel_le_one (hdim : 1 ≤ Module.finrank ℝ E) (Ω
       filter_upwards [dirichletHeatSemigroup_le_const I hdim Ω hne hΩ ht.le zero_le_one hf₁_le,
         dirichletHeatSemigroup_ae_eq_integral_domainHeatKernel I hdim Ω hne hΩ ht f₁] with z h1 h2
       rwa [← h2]
-    have hx_le := le_of_ae_le_on_open I
-      (continuousOn_integral_domainHeatKernel_mul I hdim Ω hne hΩ ht f₁) continuousOn_const
-      hP_le x hx
+    have hx_le := (continuousOn_integral_domainHeatKernel_mul I hdim Ω hne hΩ ht f₁).le_of_ae_le
+      Ω.isOpen continuousOn_const hP_le x hx
     rw [integral_domainHeatKernel_eq_setIntegral]
     refine (le_of_eq (integral_congr_ae ?_)).trans hx_le
     filter_upwards [oneLpOpens_ae_eq I Ω hΩ] with y hy
@@ -597,7 +516,8 @@ theorem integral_domainHeatKernel_antitone (hdim : 1 ≤ Module.finrank ℝ E) (
     ∫ y, domainHeatKernel I hdim Ω hne hΩ x y t ∂riemannianVolume I M ≤
       ∫ y, domainHeatKernel I hdim Ω hne hΩ x y s ∂riemannianVolume I M := by
   by_cases hx : x ∈ (Ω : Set M)
-  · have ht : 0 < t := hs.trans_le hst
+  · let _ : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
+    have ht : 0 < t := hs.trans_le hst
     have hsub : 0 ≤ t - s := sub_nonneg.mpr hst
     let μ := riemannianVolume I M
     let μΩ := μ.restrict (Ω : Set M)
@@ -619,9 +539,8 @@ theorem integral_domainHeatKernel_antitone (hdim : 1 ≤ Module.finrank ℝ E) (
         dirichletHeatSemigroup_ae_eq_integral_domainHeatKernel I hdim Ω hne hΩ hs f₁,
         hP_mono] with z h1 h2 h3
       rwa [← h1, ← h2]
-    have hx_le := le_of_ae_le_on_open I
-      (continuousOn_integral_domainHeatKernel_mul I hdim Ω hne hΩ ht f₁)
-      (continuousOn_integral_domainHeatKernel_mul I hdim Ω hne hΩ hs f₁) hint_le x hx
+    have hx_le := (continuousOn_integral_domainHeatKernel_mul I hdim Ω hne hΩ ht f₁).le_of_ae_le
+      Ω.isOpen (continuousOn_integral_domainHeatKernel_mul I hdim Ω hne hΩ hs f₁) hint_le x hx
     rw [integral_domainHeatKernel_eq_setIntegral, integral_domainHeatKernel_eq_setIntegral]
     have heq_t : ∫ y in (Ω : Set M), domainHeatKernel I hdim Ω hne hΩ x y t ∂μ =
         ∫ y in (Ω : Set M), domainHeatKernel I hdim Ω hne hΩ x y t * f₁ y ∂μ :=
@@ -694,11 +613,12 @@ theorem tendsto_integral_domainHeatKernel_mul (hdim : 1 ≤ Module.finrank ℝ E
   have hbound_tend : Tendsto (fun t : ℝ ↦ C * ∑ i ∈ Finset.range (m + 1),
       ‖dirichletHeatSemigroup I hdim Ω hne hΩ t (f i) - f i‖) (𝓝[>] 0) (𝓝 0) := by
     have hsum : Tendsto (fun t : ℝ ↦ ∑ i ∈ Finset.range (m + 1),
-        ‖dirichletHeatSemigroup I hdim Ω hne hΩ t (f i) - f i‖) (𝓝[>] 0) (𝓝 0) :=
-      tendsto_finset_sum_zero_real (Finset.range (m + 1)) fun i _ ↦
-        tendsto_iff_norm_sub_tendsto_zero.mp
-          ((tendsto_dirichletHeatSemigroup_zero I hdim Ω hne hΩ (f i)).mono_left
-            (nhdsWithin_mono 0 Ioi_subset_Ici_self))
+        ‖dirichletHeatSemigroup I hdim Ω hne hΩ t (f i) - f i‖) (𝓝[>] 0) (𝓝 0) := by
+      simpa only [Finset.sum_const_zero] using
+        tendsto_finsetSum (Finset.range (m + 1)) fun i _ ↦
+          tendsto_iff_norm_sub_tendsto_zero.mp
+            ((tendsto_dirichletHeatSemigroup_zero I hdim Ω hne hΩ (f i)).mono_left
+              (nhdsWithin_mono 0 Ioi_subset_Ici_self))
     simpa only [mul_zero] using hsum.const_mul C
   rw [tendsto_iff_norm_sub_tendsto_zero]
   refine squeeze_zero' (Filter.Eventually.of_forall fun _ ↦ norm_nonneg _) ?_ hbound_tend
@@ -837,7 +757,7 @@ theorem integral_exp_mul_integral_domainHeatKernel (hdim : 1 ≤ Module.finrank 
     let S : ℕ → ℝ × M → ℝ := fun N p ↦
       ∑ k ∈ Finset.range N, Real.exp (-eig k * p.1) * ⟪b k, f₁⟫_ℝ * φ k p.2
     have hS_cont : ∀ N, ContinuousOn (S N) (Ioi (0 : ℝ) ×ˢ (Ω : Set M)) := fun N ↦
-      continuousOn_finset_sum_real fun k _ ↦
+      continuousOn_finsetSum (Finset.range N) fun k _ ↦
         ((Real.continuous_exp.comp (continuous_const.mul continuous_fst)).continuousOn.mul
           continuousOn_const).mul ((hφ_sm k).continuousOn.comp continuousOn_snd fun _ hp ↦ hp.2)
     have hS_lim : ∀ p ∈ Ioi (0 : ℝ) ×ˢ (Ω : Set M),
@@ -976,6 +896,7 @@ theorem domainHeatKernel_le_of_fundamental_solution (hdim : 1 ≤ Module.finrank
     domainHeatKernel I hdim Ω hne hΩ x y t ≤ q x y t := by
   by_cases hmem : x ∈ (Ω : Set M) ∧ y ∈ (Ω : Set M)
   · obtain ⟨hx, hy⟩ := hmem
+    let _ : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
     let μ := riemannianVolume I M
     let μΩ := μ.restrict (Ω : Set M)
     obtain ⟨χ, hχ01, hχy⟩ := exists_domainSmoothCompact_bump_at I Ω hy
@@ -1025,10 +946,9 @@ theorem domainHeatKernel_le_of_fundamental_solution (hdim : 1 ≤ Module.finrank
       have hqtε_cont : ContinuousOn (fun w ↦ q w y (t + ε)) (Ω : Set M) :=
         (hqy_smooth.comp_contMDiff (contMDiff_id.prodMk contMDiff_const)
           fun w ↦ ⟨mem_univ w, Set.mem_Ioi.mpr (by linarith)⟩).continuous.continuousOn
-      have hx_le := le_of_ae_le_on_open I
-        (continuousOn_integral_domainHeatKernel_mul I hdim Ω hne hΩ ht
-          (DomainH10.toLpRestrict I Ω (DomainH10.ofSmoothCompact fε)))
-        hqtε_cont hae x hx
+      have hx_le := (continuousOn_integral_domainHeatKernel_mul I hdim Ω hne hΩ ht
+          (DomainH10.toLpRestrict I Ω (DomainH10.ofSmoothCompact fε))).le_of_ae_le
+        Ω.isOpen hqtε_cont hae x hx
       have heq_int : ∫ z, q y z ε * ψ z ∂μ =
           ∫ z in (Ω : Set M), domainHeatKernel I hdim Ω hne hΩ x z t *
             (DomainH10.toLpRestrict I Ω (DomainH10.ofSmoothCompact fε)) z ∂μ := by

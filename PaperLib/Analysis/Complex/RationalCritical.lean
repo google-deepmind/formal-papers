@@ -55,6 +55,11 @@ points (Wronskian zeros) and double-pole derivatives:
   `sum_inv_roots_eq_of_wronskian_root`.
 * Witnesses: `witness_stationary_one`, `witness_not_stationary_one`, `witness_centroid_one`,
   `witness_not_centroid_one`, `witness_isConjInvariant_one`, `witness_not_isConjInvariant_one`.
+
+## References
+
+* Tom Alberts, Sung-Soo Byun, Nam-Gyu Kang, Nikolai Makarov, *Pole dynamics and an integral of
+  motion for multiple SLE(0)*, arXiv:2011.05714 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

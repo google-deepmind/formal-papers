@@ -46,6 +46,11 @@ separation witnesses on `Fin 2` and `Fin 3`.
   `SimpleGraph.exists_mem_associatedPrimes_closedNeighborhoodIdeal_sq_fin_two`,
   `SimpleGraph.exists_notMem_associatedPrimes_closedNeighborhoodIdeal_sq_fin_three`:
   explicit separation witnesses over `ℚ` on `Fin 2` and `Fin 3`.
+
+## References
+
+* Ha Thi Thu Hien, Thanh Vu, *Associated primes of the second power of closed neighborhood
+  ideals of graphs*, arXiv:2507.08777 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -147,7 +152,7 @@ theorem colon_singleton_monomial_eq_idealOfVars_iff [CommSemiring R] [Nontrivial
     classical
     rw [MvPolynomial.coeff_monomial]
     refine ite_eq_right fun h0m ↦ hnot ?_
-    rwa [h0m, zero_add] at hm
+    rwa [← h0m, zero_add] at hm
 
 end ColonIdealOfVars
 
@@ -302,7 +307,7 @@ private lemma indicator_closedNeighborSet_apply [Finite V] (G : SimpleGraph V) (
     (((G.closedNeighborSet u).toFinite.toFinset).sum fun z ↦ Finsupp.single z (1 : ℕ)) w =
       if w ∈ G.closedNeighborSet u then 1 else 0 := by
   classical
-  rw [Finset.sum_apply']
+  rw [sum_apply]
   by_cases hw : w ∈ G.closedNeighborSet u
   · have hmem : w ∈ (G.closedNeighborSet u).toFinite.toFinset :=
       (Set.Finite.mem_toFinset _).mpr hw
@@ -313,7 +318,7 @@ private lemma indicator_closedNeighborSet_apply [Finite V] (G : SimpleGraph V) (
 
 private lemma finset_indicator_apply [DecidableEq V] (U : Finset V) (w : V) :
     (U.sum fun z ↦ Finsupp.single z (1 : ℕ)) w = if w ∈ U then 1 else 0 := by
-  rw [Finset.sum_apply']
+  rw [sum_apply]
   by_cases hw : w ∈ U
   · rw [Finset.sum_eq_single w (fun z _ hzw ↦ Finsupp.single_eq_of_ne hzw.symm)
       (fun hnot ↦ False.elim (hnot hw)), Finsupp.single_eq_same, ite_eq_left hw]
@@ -339,7 +344,7 @@ theorem mem_monomialUpperSet_closedNeighborhoodIdeal_sq_iff {R : Type*} [CommSem
     obtain ⟨v, hv⟩ := mem_monomialUpperSet_closedNeighborhoodIdeal_iff.mp hβ₂
     refine ⟨u, v, fun w ↦ ?_⟩
     have hwle := hle w
-    rw [Finsupp.add_apply] at hwle
+    rw [add_apply] at hwle
     have h1 : (if w ∈ G.closedNeighborSet u then 1 else 0) ≤ β₁ w := by
       split_ifs with hwu
       · exact hu w hwu
@@ -359,7 +364,7 @@ theorem mem_monomialUpperSet_closedNeighborhoodIdeal_sq_iff {R : Type*} [CommSem
       rw [MvPolynomial.mem_monomialUpperSet_iff, ← MvPolynomial.squarefreeMonomial_eq_monomial]
       exact G.squarefreeMonomial_closedNeighborSet_mem_closedNeighborhoodIdeal R v
     refine ⟨γ₁, hγ₁, γ₂, hγ₂, fun w ↦ ?_⟩
-    rw [Finsupp.add_apply]
+    rw [add_apply]
     have heq1 : γ₁ w = if w ∈ G.closedNeighborSet u then 1 else 0 := by
       have hc := indicator_closedNeighborSet_apply G u w
       convert hc
@@ -452,7 +457,7 @@ theorem X_mul_squarefreeMonomial_mem_closedNeighborhoodIdeal_sq_iff_of_mem
         by_cases hwi : w = i
         · exact hwi ▸ hi
         · have hw := huv w
-          rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hwi, zero_add,
+          rw [add_apply, Finsupp.single_eq_of_ne hwi, zero_add,
             finset_indicator_apply, ite_eq_left hwu] at hw
           by_contra hwU
           rw [ite_eq_right hwU] at hw
@@ -461,7 +466,7 @@ theorem X_mul_squarefreeMonomial_mem_closedNeighborhoodIdeal_sq_iff_of_mem
         by_cases hwi : w = i
         · exact hwi ▸ hi
         · have hw := huv w
-          rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hwi, zero_add,
+          rw [add_apply, Finsupp.single_eq_of_ne hwi, zero_add,
             finset_indicator_apply, ite_eq_left hwv] at hw
           by_contra hwU
           rw [ite_eq_right hwU] at hw
@@ -474,20 +479,20 @@ theorem X_mul_squarefreeMonomial_mem_closedNeighborhoodIdeal_sq_iff_of_mem
     · rw [Set.mem_singleton_iff]
       by_contra hwi
       have hw := huv w
-      rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hwi, zero_add,
+      rw [add_apply, Finsupp.single_eq_of_ne hwi, zero_add,
         finset_indicator_apply, ite_eq_left hwu, ite_eq_left hwv] at hw
       split_ifs at hw <;> omega
     · rw [Set.singleton_subset_iff]
       have hw₀i : w₀ = i := by
         by_contra hwi
         have hw := huv w₀
-        rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hwi, zero_add,
+        rw [add_apply, Finsupp.single_eq_of_ne hwi, zero_add,
           finset_indicator_apply, ite_eq_left hw₀u, ite_eq_left hw₀v] at hw
         split_ifs at hw <;> omega
       exact hw₀i ▸ ⟨hw₀u, hw₀v⟩
   · rintro ⟨u, v, hint, hsub⟩
     refine ⟨u, v, fun w ↦ ?_⟩
-    rw [Finsupp.add_apply, finset_indicator_apply]
+    rw [add_apply, finset_indicator_apply]
     by_cases hwi : w = i
     · subst hwi
       rw [Finsupp.single_eq_same, ite_eq_left hi]
@@ -772,7 +777,7 @@ theorem notMem_associatedPrimes_closedNeighborhoodIdeal_top_sq_fin_three :
     exact MvPolynomial.mem_support_iff.mp hm
   have hmon_mem := hmon_sq.mem_iff.mp hXjk (Finsupp.single j k + m) hsupp
   have h2le := (hmem_sq_iff (Finsupp.single j k + m)).mp hmon_mem w
-  rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hjw.symm, zero_add] at h2le
+  rw [add_apply, Finsupp.single_eq_of_ne hjw.symm, zero_add] at h2le
   omega
 
 /-- Existential positive witness on `Fin 2`: there exists a simple graph `G` on `Fin 2` such that

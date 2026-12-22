@@ -56,6 +56,11 @@ bridge $D_{L/K}(z_1,\dots,z_d) = \det[\sigma_i(z_j)]^2$ over splitting fields an
   $\mathbb{Q}(\sqrt{-5})$ with $\mathfrak{p} = (2, \sqrt{-5} - 1)$ separating `idealDiscr` from
   `relDiscr`, evaluating a non-integral fractional discriminant, and verifying
   $\det[\sigma_i(z_j)]^2$.
+
+## References
+
+* Martin Widmer, *On the Northcott property for infinite extensions*, arXiv:2310.11337 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -353,18 +358,18 @@ theorem idealDiscr_eq_relDiscr_mul_relNorm_sq (I : FractionalIdeal B⁰ L) :
     rw [show Algebra.discr K b' = Algebra.discr K b * b.det b' ^ 2 by
       rw [discr_eq_det_sq_mul_discr b b', mul_comm]]
     exact FractionalIdeal.mul_mem_mul (FractionalIdeal.mem_spanSingleton_self A⁰ _) hsq_mem
-  · have hnum_ne : J.1.num ≠ ⊥ := FractionalIdeal.num_eq_zero_iff.not.mpr (Units.ne_zero J)
+  · have hnum_ne : J.val.num ≠ ⊥ := FractionalIdeal.num_eq_zero_iff.not.mpr (Units.ne_zero J)
     obtain ⟨a₁, ha₁_mem, ha₁⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hnum_ne
     obtain ⟨a₂, hnum_eq⟩ := IsDedekindDomain.exists_eq_span_pair ha₁_mem ha₁
-    let d : K := algebraMap A K (J.1.den : A)
-    have hd0 : d ≠ 0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors J.1.den.2
+    let d : K := algebraMap A K (J.val.den : A)
+    have hd0 : d ≠ 0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors J.val.den.property
     let c₁ : K := d⁻¹ * algebraMap A K a₁
     let c₂ : K := d⁻¹ * algebraMap A K a₂
-    have hmem_J : ∀ a ∈ J.1.num, d⁻¹ * algebraMap A K a ∈ (J : FractionalIdeal A⁰ K) := by
+    have hmem_J : ∀ a ∈ J.val.num, d⁻¹ * algebraMap A K a ∈ (J : FractionalIdeal A⁰ K) := by
       intro a ha
       have ha' : algebraMap A K a ∈
           FractionalIdeal.spanSingleton A⁰ d * (J : FractionalIdeal A⁰ K) := by
-        rw [J.1.den_mul_self_eq_num']
+        rw [J.val.den_mul_self_eq_num']
         exact (FractionalIdeal.mem_coeIdeal A⁰).mpr ⟨a, ha, rfl⟩
       obtain ⟨y, hyJ, hy_eq⟩ := FractionalIdeal.mem_singleton_mul.mp ha'
       exact (by rw [hy_eq, ← mul_assoc, inv_mul_cancel₀ hd0, one_mul] :
@@ -378,7 +383,7 @@ theorem idealDiscr_eq_relDiscr_mul_relNorm_sq (I : FractionalIdeal B⁰ L) :
       have hmul_sq : FractionalIdeal.spanSingleton A⁰ (d ^ 2) * (J : FractionalIdeal A⁰ K) ^ 2 =
           FractionalIdeal.spanSingleton A⁰ (algebraMap A K (a₁ ^ 2)) ⊔
             FractionalIdeal.spanSingleton A⁰ (algebraMap A K (a₂ ^ 2)) := by
-        rw [map_pow, ← mul_pow, J.1.den_mul_self_eq_num', ← FractionalIdeal.coeIdeal_pow,
+        rw [map_pow, ← mul_pow, J.val.den_mul_self_eq_num', ← FractionalIdeal.coeIdeal_pow,
           hnum_eq, ← Ideal.span_pair_sq_eq_span_sq, show Ideal.span {a₁ ^ 2, a₂ ^ 2} =
             Ideal.span {a₁ ^ 2} ⊔ Ideal.span {a₂ ^ 2} from by
             rw [← Ideal.span_union, Set.singleton_union],
@@ -409,18 +414,16 @@ theorem idealDiscr_eq_relDiscr_mul_relNorm_sq (I : FractionalIdeal B⁰ L) :
         · by_cases hk : k = ⟨0, hpos⟩
           · subst hk; simp [z, hi, Ne.symm hi]
           · simp only [z, hi, hk, ↓reduceIte, Basis.repr_self, Finsupp.single_apply]
-            by_cases hik : i = k
-            · simp [hik]
-            · simp [hik]
+            by_cases hki : k = i <;> simp [hki]
       have htoMat : b.toMatrix z =
           Matrix.diagonal (fun i : Fin (Module.finrank K L) ↦ if i = ⟨0, hpos⟩ then c else 1) := by
         ext i k; rw [Basis.toMatrix_apply, Matrix.diagonal_apply]
         by_cases hk : k = ⟨0, hpos⟩
         · subst hk; simp only [z, ↓reduceIte, map_smul, Basis.repr_self, Finsupp.smul_single_one,
             Finsupp.single_apply]
-          by_cases hi : i = ⟨0, hpos⟩ <;> simp [hi, Ne.symm]
+          by_cases hi : i = ⟨0, hpos⟩ <;> simp [hi]
         · simp only [z, hk, ↓reduceIte, Basis.repr_self, Finsupp.single_apply]
-          by_cases hik : i = k <;> simp [hik, hk, Ne.symm]
+          by_cases hik : i = k <;> simp [hik, hk]
       have hdetz : b.det z = c := by
         rw [Basis.det_apply, htoMat, Matrix.det_diagonal, Finset.prod_ite_eq']; simp
       rw [show Algebra.discr K b * c ^ 2 = Algebra.discr K z by
@@ -748,7 +751,7 @@ theorem idealDiscr_self (I : FractionalIdeal (𝓞 K)⁰ K) :
     obtain ⟨a₁, ha₁_mem, ha₁⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hnum_ne
     obtain ⟨a₂, hnum_eq⟩ := IsDedekindDomain.exists_eq_span_pair ha₁_mem ha₁
     let d : K := algebraMap (𝓞 K) K (I.den : 𝓞 K)
-    have hd0 : d ≠ 0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors I.den.2
+    have hd0 : d ≠ 0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors I.den.property
     have hmem_I : ∀ a ∈ I.num, d⁻¹ * algebraMap (𝓞 K) K a ∈ I := fun a ha ↦ by
       have ha' : algebraMap (𝓞 K) K a ∈ FractionalIdeal.spanSingleton (𝓞 K)⁰ d * I := by
         rw [I.den_mul_self_eq_num']

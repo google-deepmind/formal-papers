@@ -55,6 +55,11 @@ divergent partial-quotient set $E(B)$, the exponent of convergence $\tau(B)$ of 
   `dimH_divergentPartialQuotientSet_Ici_one_le`, `dimH_divergentPartialQuotientSet_pow_le`,
   `dimH_divergentPartialQuotientSet_sq_le`, `dimH_divergentPartialQuotientSet_two_pow`,
   `golden_ratio_not_mem_divergentPartialQuotientSet`.
+
+## References
+
+* Hiroki Takahasi, *Hausdorff dimension of sets with restricted, slowly growing partial
+  quotients*, arXiv:2111.02694 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -341,19 +346,19 @@ theorem summable_rpow_neg_of_exponentOfConvergence_lt {B : Set ℕ} {s : ℝ}
   obtain ⟨s₀, hs₀, hs₀s⟩ := exists_lt_of_csInf_lt (convSet_nonempty B) hs
   exact Summable.of_nonneg_of_le
     (fun k ↦ Real.rpow_nonneg (Nat.cast_nonneg _) _)
-    (fun k ↦ rpow_neg_antitone_on_nat k.1 hs₀.1 hs₀s.le)
+    (fun k ↦ rpow_neg_antitone_on_nat k.val hs₀.1 hs₀s.le)
     hs₀.2
 
 private lemma tsum_subtype_inter_Ici_eq_tsum_nat_add (B : Set ℕ) (s : ℝ) (M : ℕ) :
-    (∑' k : {n : ℕ // n ∈ B ∧ M ≤ n}, (k.1 : ℝ) ^ (-s)) =
+    (∑' k : {n : ℕ // n ∈ B ∧ M ≤ n}, (k.val : ℝ) ^ (-s)) =
       ∑' k : ℕ, (B.indicator (fun n : ℕ ↦ (n : ℝ) ^ (-s))) (k + M) := by
   let f : ℕ → ℝ := fun n ↦ (n : ℝ) ^ (-s)
   let e : ℕ ≃ {n : ℕ // M ≤ n} :=
-    ⟨fun k ↦ ⟨k + M, Nat.le_add_left M k⟩, fun n ↦ n.1 - M,
-      fun k ↦ Nat.add_sub_cancel k M, fun n ↦ Subtype.ext (Nat.sub_add_cancel n.2)⟩
-  have h1 : (∑' k : {n : ℕ // n ∈ B ∧ M ≤ n}, (k.1 : ℝ) ^ (-s)) =
-      ∑' n : {n : ℕ // M ≤ n}, (B.indicator f) n.1 := by
-    change (∑' k : ↥(B ∩ Set.Ici M), f k.1) = ∑' n : ↥(Set.Ici M), (B.indicator f) n.1
+    ⟨fun k ↦ ⟨k + M, Nat.le_add_left M k⟩, fun n ↦ n.val - M,
+      fun k ↦ Nat.add_sub_cancel k M, fun n ↦ Subtype.ext (Nat.sub_add_cancel n.property)⟩
+  have h1 : (∑' k : {n : ℕ // n ∈ B ∧ M ≤ n}, (k.val : ℝ) ^ (-s)) =
+      ∑' n : {n : ℕ // M ≤ n}, (B.indicator f) n.val := by
+    change (∑' k : ↥(B ∩ Set.Ici M), f k.val) = ∑' n : ↥(Set.Ici M), (B.indicator f) n.val
     rw [tsum_subtype (B ∩ Set.Ici M) f, tsum_subtype (Set.Ici M) (B.indicator f),
       Set.indicator_indicator, Set.inter_comm]
   rw [h1, ← e.tsum_eq]
@@ -363,13 +368,13 @@ private lemma tsum_subtype_inter_Ici_eq_tsum_nat_add (B : Set ℕ) (s : ℝ) (M 
 `exponentOfConvergence B < s`. -/
 theorem tendsto_tsum_tail_rpow_neg_of_exponentOfConvergence_lt {B : Set ℕ} {s : ℝ}
     (hs : exponentOfConvergence B < s) :
-    Tendsto (fun M : ℕ ↦ ∑' k : {n : ℕ // n ∈ B ∧ M ≤ n}, (k.1 : ℝ) ^ (-s))
+    Tendsto (fun M : ℕ ↦ ∑' k : {n : ℕ // n ∈ B ∧ M ≤ n}, (k.val : ℝ) ^ (-s))
       atTop (𝓝 0) := by
   let f : ℕ → ℝ := B.indicator fun n : ℕ ↦ (n : ℝ) ^ (-s)
   have hsum : Summable f :=
     (summable_subtype_iff_indicator (s := B) (f := fun n : ℕ ↦ (n : ℝ) ^ (-s))).mp
       (summable_rpow_neg_of_exponentOfConvergence_lt hs)
-  have hfun : (fun M : ℕ ↦ ∑' k : {n : ℕ // n ∈ B ∧ M ≤ n}, (k.1 : ℝ) ^ (-s)) =
+  have hfun : (fun M : ℕ ↦ ∑' k : {n : ℕ // n ∈ B ∧ M ≤ n}, (k.val : ℝ) ^ (-s)) =
       fun M : ℕ ↦ (∑' i, f i) - ∑ i ∈ Finset.range M, f i := by
     ext M
     rw [tsum_subtype_inter_Ici_eq_tsum_nat_add B s M]
@@ -381,7 +386,7 @@ theorem tendsto_tsum_tail_rpow_neg_of_exponentOfConvergence_lt {B : Set ℕ} {s 
 `∑_{k ∈ B, k ≥ M} k ^ (-s)` is at most `ε`. -/
 theorem exists_tsum_tail_rpow_neg_le {B : Set ℕ} {s ε : ℝ}
     (hs : exponentOfConvergence B < s) (hε : 0 < ε) :
-    ∃ M ≥ 2, ∑' k : {n : ℕ // n ∈ B ∧ M ≤ n}, (k.1 : ℝ) ^ (-s) ≤ ε := by
+    ∃ M ≥ 2, ∑' k : {n : ℕ // n ∈ B ∧ M ≤ n}, (k.val : ℝ) ^ (-s) ≤ ε := by
   have ht := (tendsto_tsum_tail_rpow_neg_of_exponentOfConvergence_lt hs).eventually
     (Iic_mem_nhds hε)
   obtain ⟨M, hMe, hM2⟩ := (ht.and (eventually_ge_atTop 2)).exists
@@ -396,7 +401,7 @@ theorem not_summable_rpow_neg_of_lt_exponentOfConvergence {B : Set ℕ} {s : ℝ
 `0 ≤ s < exponentOfConvergence B`. -/
 theorem not_summable_tail_rpow_neg_of_lt_exponentOfConvergence {B : Set ℕ} {s : ℝ} (hs0 : 0 ≤ s)
     (hs : s < exponentOfConvergence B) (M : ℕ) :
-    ¬ Summable fun k : {n : ℕ // n ∈ B ∧ M ≤ n} ↦ (k.1 : ℝ) ^ (-s) := by
+    ¬ Summable fun k : {n : ℕ // n ∈ B ∧ M ≤ n} ↦ (k.val : ℝ) ^ (-s) := by
   rw [← exponentOfConvergence_inter_Ici B M] at hs
   exact not_summable_rpow_neg_of_lt_exponentOfConvergence hs0 hs
 
@@ -447,8 +452,8 @@ theorem exponentOfConvergence_Ici_one : exponentOfConvergence (Set.Ici 1) = 1 :=
   have hs_nat : Summable fun k : ℕ ↦ (k : ℝ) ^ (-s) := by
     have hs1 : Summable fun k : ℕ ↦ ((k + 1 : ℕ) : ℝ) ^ (-s) := by
       let e : ℕ ≃ ↥(Set.Ici (1 : ℕ)) :=
-        ⟨fun k ↦ ⟨k + 1, Nat.le_add_left 1 k⟩, fun n ↦ n.1 - 1,
-          fun k ↦ Nat.add_sub_cancel k 1, fun n ↦ Subtype.ext (Nat.sub_add_cancel n.2)⟩
+        ⟨fun k ↦ ⟨k + 1, Nat.le_add_left 1 k⟩, fun n ↦ n.val - 1,
+          fun k ↦ Nat.add_sub_cancel k 1, fun n ↦ Subtype.ext (Nat.sub_add_cancel n.property)⟩
       exact (e.summable_iff).mpr hs.2
     exact (_root_.summable_nat_add_iff (f := fun k : ℕ ↦ (k : ℝ) ^ (-s)) 1).mp hs1
   rw [Real.summable_nat_rpow] at hs_nat
@@ -553,15 +558,15 @@ private lemma one_le_concatSeq {N m : ℕ} {w : Fin N → ℕ} {b : Fin m → �
   · exact le_rfl
 
 private lemma concatSeq_prefix {N m : ℕ} (w : Fin N → ℕ) (b : Fin m → ℕ) (i : Fin N) :
-    concatSeq w b (i.1 + 1) = w i := by
+    concatSeq w b (i.val + 1) = w i := by
   unfold concatSeq
   split_ifs with h1 h2
   · congr 1
   · omega
-  · exfalso; exact h1 ⟨Nat.succ_pos i.1, i.2⟩
+  · exfalso; exact h1 ⟨Nat.succ_pos i.val, i.isLt⟩
 
 private lemma concatSeq_suffix {N m : ℕ} (w : Fin N → ℕ) (b : Fin m → ℕ) (j : Fin m) :
-    concatSeq w b (N + j.1 + 1) = b j := by
+    concatSeq w b (N + j.val + 1) = b j := by
   unfold concatSeq
   split_ifs with h1 h2
   · omega
@@ -669,12 +674,12 @@ theorem hausdorffMeasure_divergentPartialQuotientSet_eq_zero (B : Set ℕ) {s : 
     exact summable_rpow_neg_of_exponentOfConvergence_lt hsBM
   let piece : (N : ℕ) → (Fin N → Bpos) → Set ℝ := fun N w ↦
     {x ∈ irrationalUnitInterval |
-      (∀ i : Fin N, cfDigit x (i.1 + 1) = (w i).1) ∧ ∀ n, N < n → cfDigit x n ∈ BM}
+      (∀ i : Fin N, cfDigit x (i.val + 1) = (w i).val) ∧ ∀ n, N < n → cfDigit x n ∈ BM}
   have hcov : divergentPartialQuotientSet B ⊆ ⋃ p : (Σ N : ℕ, Fin N → Bpos), piece p.1 p.2 := by
     intro x ⟨hx, hB, htend⟩
     obtain ⟨N, hN⟩ := eventually_atTop.mp (htend.eventually_ge_atTop M)
     let w : Fin N → Bpos := fun i ↦
-      ⟨cfDigit x (i.1 + 1), hB (i.1 + 1) (by omega),
+      ⟨cfDigit x (i.val + 1), hB (i.val + 1) (by omega),
         one_le_cfDigit_of_mem_irrationalUnitInterval hx (by omega)⟩
     refine mem_iUnion.mpr ⟨⟨N, w⟩, hx, fun i ↦ rfl, fun n hn ↦ ?_⟩
     dsimp only at hn
@@ -684,7 +689,7 @@ theorem hausdorffMeasure_divergentPartialQuotientSet_eq_zero (B : Set ℕ) {s : 
   let ι : ℕ → Type := fun m ↦ Fin (m + 1) → BM
   let r : ℕ → ℝ≥0∞ := fun m ↦ ENNReal.ofReal (((M : ℝ) ^ 2)⁻¹ ^ (m + 1))
   let t : ∀ m : ℕ, ι m → Set ℝ := fun m b ↦
-    cylinder (concatSeq (fun i ↦ (w i).1) (fun j ↦ (b j).1)) (N + (m + 1))
+    cylinder (concatSeq (fun i ↦ (w i).val) (fun j ↦ (b j).val)) (N + (m + 1))
   have hr : Tendsto r atTop (𝓝 0) := by
     have hbase0 : 0 ≤ ((M : ℝ) ^ 2)⁻¹ := by positivity
     have hbase1 : ((M : ℝ) ^ 2)⁻¹ < 1 := by
@@ -697,25 +702,26 @@ theorem hausdorffMeasure_divergentPartialQuotientSet_eq_zero (B : Set ℕ) {s : 
     simpa only [Function.comp_def, ENNReal.ofReal_zero] using hr_enn
   have hdiam : ∀ᶠ m in atTop, ∀ b : ι m, Metric.ediam (t m b) ≤ r m := by
     refine Eventually.of_forall fun m b ↦ ?_
-    exact ediam_cylinder_concat_le_inv_pow (fun i ↦ (w i).2.2) hM2 fun j ↦ (b j).2.2
+    exact ediam_cylinder_concat_le_inv_pow (fun i ↦ (w i).property.2) hM2 fun j ↦ (b j).property.2
   have hpiece_cov : ∀ᶠ m in atTop, piece N w ⊆ ⋃ b : ι m, t m b := by
     refine Eventually.of_forall fun m x ⟨hx, hxw, hxtail⟩ ↦ ?_
-    let b : ι m := fun j ↦ ⟨cfDigit x (N + j.1 + 1), hxtail (N + j.1 + 1) (by omega)⟩
+    let b : ι m := fun j ↦ ⟨cfDigit x (N + j.val + 1), hxtail (N + j.val + 1) (by omega)⟩
     refine mem_iUnion.mpr ⟨b, ?_⟩
     have ha : ∀ j, 1 ≤ j → j ≤ N + (m + 1) →
-        1 ≤ concatSeq (fun i ↦ (w i).1) (fun j ↦ (b j).1) j :=
-      fun j _ _ ↦ one_le_concatSeq (fun i ↦ (w i).2.2) (fun j ↦ le_trans (by omega) (b j).2.2) j
+        1 ≤ concatSeq (fun i ↦ (w i).val) (fun j ↦ (b j).val) j :=
+      fun j _ _ ↦ one_le_concatSeq (fun i ↦ (w i).property.2)
+        (fun j ↦ le_trans (by omega) (b j).property.2) j
     rw [mem_cylinder_iff_of_irrational (irrationalUnitInterval_subset_Ico hx) hx.2 ha]
     intro k hk1 hklen
     by_cases hkN : k ≤ N
     · let i0 : Fin N := ⟨k - 1, by omega⟩
-      have hpref := concatSeq_prefix (fun i ↦ (w i).1) (fun j ↦ (b j).1) i0
-      have hsub : i0.1 + 1 = k := by simp [i0]; omega
+      have hpref := concatSeq_prefix (fun i ↦ (w i).val) (fun j ↦ (b j).val) i0
+      have hsub : i0.val + 1 = k := by simp [i0]; omega
       rw [hsub] at hpref
       rw [hpref, ← hxw i0, hsub]
     · let j0 : Fin (m + 1) := ⟨k - N - 1, by omega⟩
-      have hsuf := concatSeq_suffix (fun i ↦ (w i).1) (fun j ↦ (b j).1) j0
-      have hsub : N + j0.1 + 1 = k := by simp [j0]; omega
+      have hsuf := concatSeq_suffix (fun i ↦ (w i).val) (fun j ↦ (b j).val) j0
+      have hsub : N + j0.val + 1 = k := by simp [j0]; omega
       rw [hsub] at hsuf
       rw [hsuf]
       dsimp only [b]; rw [hsub]
@@ -723,15 +729,15 @@ theorem hausdorffMeasure_divergentPartialQuotientSet_eq_zero (B : Set ℕ) {s : 
   have hsum_bound : ∀ m : ℕ, ∑' b : ι m, Metric.ediam (t m b) ^ s ≤ (2⁻¹ : ℝ≥0∞) ^ (m + 1) := by
     intro m
     calc ∑' b : ι m, Metric.ediam (t m b) ^ s
-        ≤ ∑' b : ι m, ∏ j : Fin (m + 1), ENNReal.ofReal (((b j).1 : ℝ) ^ (-(2 * s))) :=
-          tsum_le_tsum fun b ↦ ediam_cylinder_concat_rpow_le (fun i ↦ (w i).2.2)
-            (fun j ↦ le_trans (by omega) (b j).2.2) hs0.le
-      _ = (∑' k : BM, ENNReal.ofReal ((k.1 : ℝ) ^ (-(2 * s)))) ^ (m + 1) :=
-          tsum_prod_fin_ennreal (fun k : BM ↦ ENNReal.ofReal ((k.1 : ℝ) ^ (-(2 * s)))) (m + 1)
-      _ = (ENNReal.ofReal (∑' k : BM, (k.1 : ℝ) ^ (-(2 * s)))) ^ (m + 1) := by
+        ≤ ∑' b : ι m, ∏ j : Fin (m + 1), ENNReal.ofReal (((b j).val : ℝ) ^ (-(2 * s))) :=
+          tsum_le_tsum fun b ↦ ediam_cylinder_concat_rpow_le (fun i ↦ (w i).property.2)
+            (fun j ↦ le_trans (by omega) (b j).property.2) hs0.le
+      _ = (∑' k : BM, ENNReal.ofReal ((k.val : ℝ) ^ (-(2 * s)))) ^ (m + 1) :=
+          tsum_prod_fin_ennreal (fun k : BM ↦ ENNReal.ofReal ((k.val : ℝ) ^ (-(2 * s)))) (m + 1)
+      _ = (ENNReal.ofReal (∑' k : BM, (k.val : ℝ) ^ (-(2 * s)))) ^ (m + 1) := by
           rw [ENNReal.ofReal_tsum_of_nonneg (fun k ↦ Real.rpow_nonneg (Nat.cast_nonneg _) _) hsumBM]
       _ ≤ (ENNReal.ofReal (1 / 2)) ^ (m + 1) :=
-          pow_le_pow_left' (ENNReal.ofReal_le_ofReal hMtail) (m + 1)
+          pow_le_pow_left (ENNReal.ofReal_le_ofReal hMtail) (m + 1)
       _ = (2⁻¹ : ℝ≥0∞) ^ (m + 1) := by
           rw [one_div, ENNReal.ofReal_inv_of_pos zero_lt_two, ENNReal.ofReal_ofNat]
   have hpow0 : Tendsto (fun m : ℕ ↦ (2⁻¹ : ℝ≥0∞) ^ (m + 1)) atTop (𝓝 0) :=

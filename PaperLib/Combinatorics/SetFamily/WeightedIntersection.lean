@@ -53,6 +53,11 @@ sharpness witnesses:
   `Finset.exists_weighted_intersection_witness_fin_three`,
   `Finset.exists_weighted_intersection_witness_fin_four`: equality, strict exceedance, and
   concrete `[Nontrivial]` witnesses.
+
+## References
+
+* Xuan Wang, Tuvi Etzion, Denis Krotov, Minjia Shi, *Maximum Size $t$-Intersecting Families and
+  Anticodes*, arXiv:2503.15116 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

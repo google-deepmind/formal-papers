@@ -5,7 +5,11 @@ public import PaperLib.Probability.GeneratingFunction.HarperDarroch
 public import TauCeti.Probability.Quantile.Discrete
 
 import TauCeti.MeasureTheory.Group.Convolution.Nat
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Discrete Medians, Threshold Rates, and Modal Jumps for Poisson Distributions of Order $k$
@@ -75,6 +79,11 @@ to $\{2\}$ across $r = \sqrt{3} - 1$.
   `ProbabilityTheory.isDiscreteMode_poissonOrderMeasure_two_of_gt_of_le_one`: complete modal
   classification for `poissonMeasure r` ($r > 0$) and the order-$2$ non-unit modal jump skipping
   $1$ across $r = \sqrt{3} - 1$ on $[0, 1]$.
+
+## References
+
+* S. R. Mane, *Scaling behavior for the median of the Poisson distribution of order $k$*,
+  arXiv:2310.14537 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

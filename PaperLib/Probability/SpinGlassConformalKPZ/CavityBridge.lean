@@ -47,7 +47,7 @@ lemma continuous_principalMat (r : ℕ) : Continuous (principalMat r) :=
 lemma abs_principalMat_le (r : ℕ) (Q : OverlapArray) (i j : Fin r) :
     |principalMat r Q i j| ≤ 1 := by
   rw [principalMat_apply, overlapCoord_apply]
-  exact abs_le.mpr (Q (i, j)).2
+  exact abs_le.mpr (Q (i, j)).property
 
 lemma posSemidef_principalMat {r : ℕ} {Q : OverlapArray} (hQ : Q ∈ psdOverlapCone) :
     (principalMat r Q).PosSemidef := by
@@ -189,14 +189,15 @@ lemma exists_cavityPolyMap (cZ cY h L : ℝ) (Pz Py : ℝ[X]) :
     have hM : 0 ≤ M := cavityPolyBound_nonneg h L Pz Py
     let f : psdOverlapCone →ᵇ ℝ :=
       BoundedContinuousFunction.ofNormedAddCommGroup
-        (fun Q : psdOverlapCone ↦ cavityPolyRaw cZ cY h L Pz Py Q.1)
+        (fun Q : psdOverlapCone ↦ cavityPolyRaw cZ cY h L Pz Py Q.val)
         (continuousOn_iff_continuous_domRestrict.mp
           (continuousOn_cavityPolyRaw hcond.1 hcond.2.1 h hcond.2.2 Pz Py))
-        M fun Q ↦ by rw [Real.norm_eq_abs]; exact abs_cavityPolyRaw_le cZ cY h hcond.2.2 Pz Py Q.1
+        M fun Q ↦ by rw [Real.norm_eq_abs]; exact abs_cavityPolyRaw_le cZ cY h hcond.2.2 Pz Py Q.val
     obtain ⟨g, hg_mem, hg_eq⟩ :=
       BoundedContinuousFunction.exists_forall_mem_domRestrict_eq_of_closed
         f isClosed_psdOverlapCone (t := Set.Icc (-M) M)
-        (fun Q ↦ abs_le.mp (abs_cavityPolyRaw_le cZ cY h hcond.2.2 Pz Py Q.1)) ⟨0, by linarith, hM⟩
+        (fun Q ↦ abs_le.mp (abs_cavityPolyRaw_le cZ cY h hcond.2.2 Pz Py Q.val)) ⟨0, by linarith,
+            hM⟩
     refine ⟨g, fun Q ↦ abs_le.mpr (hg_mem Q), fun _ Q hQ ↦ ?_⟩
     exact congrFun (congrArg DFunLike.coe hg_eq) ⟨Q, hQ⟩
   · refine ⟨0, fun Q ↦ by simpa using cavityPolyBound_nonneg h L Pz Py,
@@ -289,10 +290,10 @@ lemma exists_delta_cavityPolyMap_coeff {cZ cY : ℝ} (hcZ : 0 ≤ cZ) (hcY : 0 �
     have hPz0 : Pz.natDegree = 0 := Nat.eq_zero_of_le_zero ((le_max_left _ _).trans_eq hD0)
     have hPy0 : Py.natDegree = 0 := Nat.eq_zero_of_le_zero ((le_max_right _ _).trans_eq hD0)
     simp [hPz0, hPy0, hε]
-  let mZ : ℝ := s.attach.inf' hs_ne fun r ↦ δz r.1 r.2
-  let mY : ℝ := s.attach.inf' hs_ne fun r ↦ δy r.1 r.2
-  have hmZ : 0 < mZ := (Finset.lt_inf'_iff _).mpr fun r _ ↦ hδz_pos r.1 r.2
-  have hmY : 0 < mY := (Finset.lt_inf'_iff _).mpr fun r _ ↦ hδy_pos r.1 r.2
+  let mZ : ℝ := s.attach.inf' hs_ne fun r ↦ δz r.val r.property
+  let mY : ℝ := s.attach.inf' hs_ne fun r ↦ δy r.val r.property
+  have hmZ : 0 < mZ := (Finset.lt_inf'_iff _).mpr fun r _ ↦ hδz_pos r.val r.property
+  have hmY : 0 < mY := (Finset.lt_inf'_iff _).mpr fun r _ ↦ hδy_pos r.val r.property
   refine ⟨min 1 (min mZ mY), lt_min zero_lt_one (lt_min hmZ hmY), ?_⟩
   intro cZ' cY' hcZ' hcY' hZ hY Q hQ
   have hQpsd : Q ∈ psdOverlapCone := (mem_unitPsdOverlapCone_iff.mp hQ).1
@@ -300,9 +301,9 @@ lemma exists_delta_cavityPolyMap_coeff {cZ cY : ℝ} (hcZ : 0 ≤ cZ) (hcY : 0 �
     cavityPolyMap_eq_raw hcZ hcY h hL Pz Py hQpsd,
     cavityPolyRaw_def, cavityPolyRaw_def]
   have hmZ_le : ∀ r (hr : r ∈ s), mZ ≤ δz r hr := fun r hr ↦
-    Finset.inf'_le (fun u : s ↦ δz u.1 u.2) (Finset.mem_attach s ⟨r, hr⟩)
+    Finset.inf'_le (fun u : s ↦ δz u.val u.property) (Finset.mem_attach s ⟨r, hr⟩)
   have hmY_le : ∀ r (hr : r ∈ s), mY ≤ δy r hr := fun r hr ↦
-    Finset.inf'_le (fun u : s ↦ δy u.1 u.2) (Finset.mem_attach s ⟨r, hr⟩)
+    Finset.inf'_le (fun u : s ↦ δy u.val u.property) (Finset.mem_attach s ⟨r, hr⟩)
   have hcZ_diff : |cZ' - cZ| < min 1 mZ := lt_of_lt_of_le hZ (min_le_min le_rfl (min_le_left _ _))
   have hcY_diff : |cY' - cY| < min 1 mY := lt_of_lt_of_le hY (min_le_min le_rfl (min_le_right _ _))
   have hz_diff : |∑ r ∈ Finset.Ico 1 (Pz.natDegree + 1), Pz.coeff r *
@@ -610,8 +611,8 @@ private lemma continuous_gramMat {H : Type*} [NormedAddCommGroup H] [InnerProduc
     Continuous (fun u : Fin r → Metric.closedBall (0 : H) 1 ↦
       Matrix.of fun i j : Fin r ↦ ⟪(u i : H), (u j : H)⟫_ℝ) :=
   continuous_pi fun i ↦ continuous_pi fun j ↦
-    Continuous.inner (continuous_subtype_val.comp (continuous_apply i))
-      (continuous_subtype_val.comp (continuous_apply j))
+    Continuous.inner (continuous_subtypeVal.comp (continuous_apply i))
+      (continuous_subtypeVal.comp (continuous_apply j))
 
 private lemma polynomial_eval_eq_zero_add {P : ℝ[X]} (x : ℝ) :
     P.eval x = P.eval 0 + ∑ r ∈ Finset.Ico 1 (P.natDegree + 1), P.coeff r * x ^ r := by
@@ -1026,7 +1027,7 @@ theorem abs_integral_cavityPolyMap_sub_cavity_le
         (∫ ω', Real.log (∑ s : S, w ω s * Real.exp (Y ω' s)) ∂P')) ∂P| ≤
       εz + εy + 4 * Real.exp (|h| - L / 2 + 9 / 8 * cZ) + 8 * Real.exp (-L / 2 + 9 / 2 * cY) := by
   have he_norm (s : S) : ‖(e s : H)‖ ≤ 1 :=
-    (dist_zero_right (e s : H)) ▸ Metric.mem_closedBall.mp (e s).2
+    (dist_zero_right (e s : H)) ▸ Metric.mem_closedBall.mp (e s).property
   have hvZ_law (s : S) :
       P'.map (fun ω' ↦ Z ω' s) = gaussianReal 0 (cZ * ‖(e s : H)‖ ^ 2).toNNReal := by
     have hlaw := (hZ.eval s).map_eq_gaussianReal

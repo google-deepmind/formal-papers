@@ -51,6 +51,11 @@ hypothesis-sharpness counterexamples via Tutte's $1$-factor theorem on Lovász's
   `Graph.sharpness_lovasz_parity_complete_fin3`, `Graph.sharpness_lovasz_bounds_bouquet`,
   `Graph.not_hasFFactor_one_complete_fin3`: base cases and sharpness witnesses showing that
   neither $g \equiv f \pmod{2}$ nor $g \le f$ can be omitted.
+
+## References
+
+* Mateja Šajna, Andrew Wagner, *$\ell$-covering $k$-hypergraphs are quasi-eulerian*,
+  arXiv:2101.11165 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,12 +97,12 @@ private theorem eq_restrict_edgeSet_of_isSpanningSubgraph {G F : Graph α β} (h
     (by rw [edgeSet_restrict, inter_eq_right.mpr h.le.edgeSet_mono])
 
 private theorem finite_incidenceSet_of_isGFFactor {G F : Graph α β} {g f : V(G) → ℕ}
-    (h : G.IsGFFactor g f F) (v : V(G)) : (F.incidenceSet v.1).Finite :=
-  (F.finite_incidenceSet_iff_eDegree_lt_top v.1).mpr
+    (h : G.IsGFFactor g f F) (v : V(G)) : (F.incidenceSet v.val).Finite :=
+  (F.finite_incidenceSet_iff_eDegree_lt_top v.val).mpr
     (((isGFFactor_iff.mp h).2 v).2.trans_lt (ENat.natCast_lt_top (f v)))
 
 private theorem cast_degree_eq_of_isGFFactor {G F : Graph α β} {g f : V(G) → ℕ}
-    (h : G.IsGFFactor g f F) (v : V(G)) : (F.degree v.1 : ℕ∞) = F.eDegree v.1 :=
+    (h : G.IsGFFactor g f F) (v : V(G)) : (F.degree v.val : ℕ∞) = F.eDegree v.val :=
   F.cast_degree_eq (finite_incidenceSet_of_isGFFactor h v)
 
 private def Iso.restrictIso {G : Graph α β} {H : Graph α' β'} (Φ : G.Iso H) (E₀ : Set β) :
@@ -105,20 +110,21 @@ private def Iso.restrictIso {G : Graph α β} {H : Graph α' β'} (Φ : G.Iso H)
   vertexEquiv := Φ.vertexEquiv
   edgeEquiv :=
     { toFun e :=
-        ⟨Φ.edgeEquiv ⟨e.1, e.2.1⟩, (Φ.edgeEquiv ⟨e.1, e.2.1⟩).2, by
+        ⟨Φ.edgeEquiv ⟨e.val, e.property.1⟩, (Φ.edgeEquiv ⟨e.val, e.property.1⟩).property, by
           rw [Φ.mem_mapEdgeSet_iff]
-          simpa only [Equiv.symm_apply_apply] using e.2.2⟩
+          simpa only [Equiv.symm_apply_apply] using e.property.2⟩
       invFun e' :=
-        ⟨Φ.edgeEquiv.symm ⟨e'.1, e'.2.1⟩, (Φ.edgeEquiv.symm ⟨e'.1, e'.2.1⟩).2,
-          (Φ.mem_mapEdgeSet_iff E₀ ⟨e'.1, e'.2.1⟩).mp e'.2.2⟩
+        ⟨Φ.edgeEquiv.symm ⟨e'.val, e'.property.1⟩,
+            (Φ.edgeEquiv.symm ⟨e'.val, e'.property.1⟩).property,
+          (Φ.mem_mapEdgeSet_iff E₀ ⟨e'.val, e'.property.1⟩).mp e'.property.2⟩
       left_inv e := by ext; simp
       right_inv e' := by ext; simp }
   map_isLink_iff e x y := by
     simp only [restrict_isLink]
-    refine ⟨fun hl ↦ ⟨e.2.2, (Φ.map_isLink_iff ⟨e.1, e.2.1⟩ x y).mp hl.2⟩,
-      fun hl ↦ ⟨(Φ.mem_mapEdgeSet_iff E₀ (Φ.edgeEquiv ⟨e.1, e.2.1⟩)).mpr
+    refine ⟨fun hl ↦ ⟨e.property.2, (Φ.map_isLink_iff ⟨e.val, e.property.1⟩ x y).mp hl.2⟩,
+      fun hl ↦ ⟨(Φ.mem_mapEdgeSet_iff E₀ (Φ.edgeEquiv ⟨e.val, e.property.1⟩)).mpr
         (by simpa only [Equiv.symm_apply_apply] using hl.1),
-        (Φ.map_isLink_iff ⟨e.1, e.2.1⟩ x y).mpr hl.2⟩⟩
+        (Φ.map_isLink_iff ⟨e.val, e.property.1⟩ x y).mpr hl.2⟩⟩
 
 private theorem sum_modEq_two {ι : Type*} (s : Finset ι) {a b : ι → ℕ}
     (h : ∀ i ∈ s, a i ≡ b i [MOD 2]) : (∑ i ∈ s, a i) ≡ (∑ i ∈ s, b i) [MOD 2] := by
@@ -243,15 +249,15 @@ private theorem betweenEdgeCount_singleton_add_le_degree {H : Graph α β} [Fini
 private theorem betweenEdgeCount_image_eq_sum {G H : Graph α β} [Finite E(H)]
     (S : Finset V(G)) {B : Set α} (hSB : Disjoint (Subtype.val '' (S : Set V(G))) B) :
     H.betweenEdgeCount (Subtype.val '' (S : Set V(G))) B =
-      ∑ x ∈ S, H.betweenEdgeCount {x.1} B := by
+      ∑ x ∈ S, H.betweenEdgeCount {x.val} B := by
   have hunion : H.betweenEdgeSet (Subtype.val '' (S : Set V(G))) B =
-      ⋃ x ∈ S, H.betweenEdgeSet {x.1} B := by
+      ⋃ x ∈ S, H.betweenEdgeSet {x.val} B := by
     ext e
     simp only [mem_betweenEdgeSet_iff, mem_image, Finset.mem_coe, exists_exists_and_eq_and,
       mem_iUnion, mem_singleton_iff, exists_eq_left]
     exact ⟨fun ⟨x, hx, y, hy, hl⟩ ↦ ⟨x, hx, y, hy, hl⟩,
       fun ⟨x, hx, y, hy, hl⟩ ↦ ⟨x, hx, y, hy, hl⟩⟩
-  have hdisj : (S : Set V(G)).PairwiseDisjoint fun x ↦ H.betweenEdgeSet {x.1} B :=
+  have hdisj : (S : Set V(G)).PairwiseDisjoint fun x ↦ H.betweenEdgeSet {x.val} B :=
     fun x hx y _ hxy ↦ disjoint_betweenEdgeSet_left H
       (Set.disjoint_singleton.mpr fun h ↦ hxy (Subtype.ext h))
       (Set.disjoint_singleton_left.mpr fun hB ↦
@@ -265,25 +271,25 @@ private theorem betweenEdgeCount_add_le_sum_degree {G H : Graph α β} [Finite E
     (hSA : Disjoint (Subtype.val '' (S : Set V(G))) A)
     (hSB : Disjoint (Subtype.val '' (S : Set V(G))) B) :
     H.betweenEdgeCount (Subtype.val '' (S : Set V(G))) A +
-      H.betweenEdgeCount (Subtype.val '' (S : Set V(G))) B ≤ ∑ x ∈ S, H.degree x.1 := by
+      H.betweenEdgeCount (Subtype.val '' (S : Set V(G))) B ≤ ∑ x ∈ S, H.degree x.val := by
   rw [betweenEdgeCount_image_eq_sum S hSA, betweenEdgeCount_image_eq_sum S hSB,
     ← Finset.sum_add_distrib]
-  refine Finset.sum_le_sum fun x hx ↦ betweenEdgeCount_singleton_add_le_degree x.1 hAB ?_
+  refine Finset.sum_le_sum fun x hx ↦ betweenEdgeCount_singleton_add_le_degree x.val hAB ?_
   exact fun hxA ↦ Set.disjoint_left.mp hSA ⟨x, Finset.mem_coe.mpr hx, rfl⟩ hxA
 
 private theorem sum_comp_betweenEdgeCount_le {G H : Graph α β} [Finite E(H)]
     {U B : Set α} (hWB : Disjoint (V(G) \ U) B)
     (𝒞 : Finset (G.deleteVerts U).ConnectedComponent) :
-    ∑ C ∈ 𝒞, H.betweenEdgeCount V(C.1) B ≤ H.betweenEdgeCount (V(G) \ U) B := by
-  have hsubC (C : (G.deleteVerts U).ConnectedComponent) : V(C.1) ⊆ V(G) \ U := by
+    ∑ C ∈ 𝒞, H.betweenEdgeCount V(C.val) B ≤ H.betweenEdgeCount (V(G) \ U) B := by
+  have hsubC (C : (G.deleteVerts U).ConnectedComponent) : V(C.val) ⊆ V(G) \ U := by
     have hle := C.property.le.vertexSet_mono
     rwa [vertexSet_deleteVerts] at hle
   have hdisj : (𝒞 : Set (G.deleteVerts U).ConnectedComponent).PairwiseDisjoint
-      fun C ↦ H.betweenEdgeSet V(C.1) B :=
+      fun C ↦ H.betweenEdgeSet V(C.val) B :=
     fun C₁ _ C₂ _ hne ↦ disjoint_betweenEdgeSet_left H
       (Set.disjoint_left.mpr fun x hx₁ hx₂ ↦ hne (ConnectedComponent.eq_of_mem_of_mem hx₁ hx₂))
       (hWB.mono_left (hsubC C₁))
-  have hsub : (⋃ C ∈ 𝒞, H.betweenEdgeSet V(C.1) B) ⊆ H.betweenEdgeSet (V(G) \ U) B := by
+  have hsub : (⋃ C ∈ 𝒞, H.betweenEdgeSet V(C.val) B) ⊆ H.betweenEdgeSet (V(G) \ U) B := by
     rintro e he
     obtain ⟨C, -, heC⟩ := mem_iUnion₂.mp he
     exact betweenEdgeSet_mono le_rfl (hsubC C) Subset.rfl heC
@@ -306,17 +312,17 @@ and `g v ≡ f v [MOD 2]`. Because `G.IsGFFactor g f F` bounds `F.eDegree v.1 �
 `(F.incidenceSet v.1).Finite` holds automatically even when `E(G)` is infinite, so `F.degree v.1`
 is always the exact valency of `v.1` in `F`. -/
 def IsGFParityFactor (G : Graph α β) (g f : V(G) → ℕ) (F : Graph α β) : Prop :=
-  G.IsGFFactor g f F ∧ ∀ v : V(G), F.degree v.1 ≡ f v [MOD 2] ∧ g v ≡ f v [MOD 2]
+  G.IsGFFactor g f F ∧ ∀ v : V(G), F.degree v.val ≡ f v [MOD 2] ∧ g v ≡ f v [MOD 2]
 
 /-- Unfolding characterization of `Graph.IsGFParityFactor`. -/
 theorem isGFParityFactor_def (G : Graph α β) (g f : V(G) → ℕ) (F : Graph α β) :
     G.IsGFParityFactor g f F =
-      (G.IsGFFactor g f F ∧ ∀ v : V(G), F.degree v.1 ≡ f v [MOD 2] ∧ g v ≡ f v [MOD 2]) := (rfl)
+      (G.IsGFFactor g f F ∧ ∀ v : V(G), F.degree v.val ≡ f v [MOD 2] ∧ g v ≡ f v [MOD 2]) := (rfl)
 
 /-- Logical characterization of `Graph.IsGFParityFactor`. -/
 theorem isGFParityFactor_iff {G : Graph α β} {g f : V(G) → ℕ} {F : Graph α β} :
     G.IsGFParityFactor g f F ↔
-      G.IsGFFactor g f F ∧ ∀ v : V(G), F.degree v.1 ≡ f v [MOD 2] ∧ g v ≡ f v [MOD 2] := Iff.rfl
+      G.IsGFFactor g f F ∧ ∀ v : V(G), F.degree v.val ≡ f v [MOD 2] ∧ g v ≡ f v [MOD 2] := Iff.rfl
 
 /-- Every `(g, f)`-parity factor of `G` is a `(g, f)`-factor of `G`. -/
 theorem IsGFParityFactor.isGFFactor {G : Graph α β} {g f : V(G) → ℕ} {F : Graph α β}
@@ -333,22 +339,22 @@ theorem IsGFParityFactor.le {G : Graph α β} {g f : V(G) → ℕ} {F : Graph α
 /-- Every actual vertex `v : V(G)` has finite `F`-incidence set in any `(g, f)`-parity factor `F`,
 without assuming `[Finite E(G)]`. -/
 theorem IsGFParityFactor.finite_incidenceSet {G : Graph α β} {g f : V(G) → ℕ} {F : Graph α β}
-    (h : G.IsGFParityFactor g f F) (v : V(G)) : (F.incidenceSet v.1).Finite :=
+    (h : G.IsGFParityFactor g f F) (v : V(G)) : (F.incidenceSet v.val).Finite :=
   finite_incidenceSet_of_isGFFactor h.1 v
 
 /-- In any `(g, f)`-parity factor `F`, `(F.degree v.1 : ℕ∞) = F.eDegree v.1` at every `v : V(G)`. -/
 theorem IsGFParityFactor.cast_degree_eq {G : Graph α β} {g f : V(G) → ℕ} {F : Graph α β}
-    (h : G.IsGFParityFactor g f F) (v : V(G)) : (F.degree v.1 : ℕ∞) = F.eDegree v.1 :=
+    (h : G.IsGFParityFactor g f F) (v : V(G)) : (F.degree v.val : ℕ∞) = F.eDegree v.val :=
   cast_degree_eq_of_isGFFactor h.1 v
 
 /-- Lower `Graph.degree` bound for a `(g, f)`-parity factor (valid without `[Finite E(G)]`). -/
 theorem IsGFParityFactor.degree_ge {G : Graph α β} {g f : V(G) → ℕ} {F : Graph α β}
-    (h : G.IsGFParityFactor g f F) (v : V(G)) : g v ≤ F.degree v.1 :=
+    (h : G.IsGFParityFactor g f F) (v : V(G)) : g v ≤ F.degree v.val :=
   Nat.cast_le.mp (((isGFFactor_iff.mp h.1).2 v).1.trans_eq (h.cast_degree_eq v).symm)
 
 /-- Upper `Graph.degree` bound for a `(g, f)`-parity factor (valid without `[Finite E(G)]`). -/
 theorem IsGFParityFactor.degree_le {G : Graph α β} {g f : V(G) → ℕ} {F : Graph α β}
-    (h : G.IsGFParityFactor g f F) (v : V(G)) : F.degree v.1 ≤ f v :=
+    (h : G.IsGFParityFactor g f F) (v : V(G)) : F.degree v.val ≤ f v :=
   Nat.cast_le.mp ((h.cast_degree_eq v).trans_le ((isGFFactor_iff.mp h.1).2 v).2)
 
 /-- Existence of a `(g, f)`-parity factor forces `g v ≤ f v` at every `v : V(G)`. -/
@@ -358,7 +364,7 @@ theorem IsGFParityFactor.le_bounds {G : Graph α β} {g f : V(G) → ℕ} {F : G
 
 /-- Upper-bound parity congruence `F.degree v.1 ≡ f v [MOD 2]` for a `(g, f)`-parity factor. -/
 theorem IsGFParityFactor.degree_modEq_right {G : Graph α β} {g f : V(G) → ℕ} {F : Graph α β}
-    (h : G.IsGFParityFactor g f F) (v : V(G)) : F.degree v.1 ≡ f v [MOD 2] :=
+    (h : G.IsGFParityFactor g f F) (v : V(G)) : F.degree v.val ≡ f v [MOD 2] :=
   (h.2 v).1
 
 /-- Capacity parity congruence `g v ≡ f v [MOD 2]` for a `(g, f)`-parity factor. -/
@@ -368,7 +374,7 @@ theorem IsGFParityFactor.bounds_modEq {G : Graph α β} {g f : V(G) → ℕ} {F 
 
 /-- Lower-bound parity congruence `F.degree v.1 ≡ g v [MOD 2]` for a `(g, f)`-parity factor. -/
 theorem IsGFParityFactor.degree_modEq_left {G : Graph α β} {g f : V(G) → ℕ} {F : Graph α β}
-    (h : G.IsGFParityFactor g f F) (v : V(G)) : F.degree v.1 ≡ g v [MOD 2] :=
+    (h : G.IsGFParityFactor g f F) (v : V(G)) : F.degree v.val ≡ g v [MOD 2] :=
   (h.degree_modEq_right v).trans (h.bounds_modEq v).symm
 
 /-- Natural-number `Graph.degree` characterization of `Graph.IsGFParityFactor` when `E(G)` is
@@ -376,8 +382,8 @@ finite. -/
 theorem isGFParityFactor_iff_degree {G : Graph α β} [Finite E(G)] {g f : V(G) → ℕ}
     {F : Graph α β} :
     G.IsGFParityFactor g f F ↔
-      F ≤s G ∧ ∀ v : V(G), g v ≤ F.degree v.1 ∧ F.degree v.1 ≤ f v ∧
-        F.degree v.1 ≡ f v [MOD 2] ∧ g v ≡ f v [MOD 2] := by
+      F ≤s G ∧ ∀ v : V(G), g v ≤ F.degree v.val ∧ F.degree v.val ≤ f v ∧
+        F.degree v.val ≡ f v [MOD 2] ∧ g v ≡ f v [MOD 2] := by
   rw [isGFParityFactor_iff, isGFFactor_iff_degree]
   exact ⟨fun ⟨⟨hFG, hb⟩, hp⟩ ↦ ⟨hFG, fun v ↦ ⟨(hb v).1, (hb v).2, (hp v).1, (hp v).2⟩⟩,
     fun ⟨hFG, h⟩ ↦ ⟨⟨hFG, fun v ↦ ⟨(h v).1, (h v).2.1⟩⟩, fun v ↦ ⟨(h v).2.2.1, (h v).2.2.2⟩⟩⟩
@@ -393,11 +399,11 @@ theorem IsGFParityFactor.mono_bounds {G : Graph α β} {g f g' f' : V(G) → ℕ
 factor of the spanning supergraph `G'` for the same vertex capacities. -/
 theorem IsGFParityFactor.of_isSpanningSubgraph {G G' F : Graph α β} {g' f' : V(G') → ℕ}
     (hGG' : G ≤s G')
-    (hF : G.IsGFParityFactor (fun v ↦ g' ⟨v.1, hGG'.vertexSet_eq ▸ v.2⟩)
-      (fun v ↦ f' ⟨v.1, hGG'.vertexSet_eq ▸ v.2⟩) F) :
+    (hF : G.IsGFParityFactor (fun v ↦ g' ⟨v.val, hGG'.vertexSet_eq ▸ v.property⟩)
+      (fun v ↦ f' ⟨v.val, hGG'.vertexSet_eq ▸ v.property⟩) F) :
     G'.IsGFParityFactor g' f' F :=
   ⟨hF.1.of_isSpanningSubgraph hGG', fun w ↦ by
-    simpa only [Subtype.coe_eta] using hF.2 ⟨w.1, hGG'.vertexSet_eq.symm ▸ w.2⟩⟩
+    simpa only [Subtype.coe_eta] using hF.2 ⟨w.val, hGG'.vertexSet_eq.symm ▸ w.property⟩⟩
 
 /-- A multigraph `G` **has a `(g, f)`-parity factor** if there exists a spanning subgraph `F`
 satisfying `G.IsGFParityFactor g f F`. -/
@@ -449,8 +455,8 @@ theorem HasGFParityFactor.mono_bounds {G : Graph α β} {g f g' f' : V(G) → �
 `G ≤s G'`. -/
 theorem HasGFParityFactor.of_isSpanningSubgraph {G G' : Graph α β} {g' f' : V(G') → ℕ}
     (hGG' : G ≤s G')
-    (hG : G.HasGFParityFactor (fun v ↦ g' ⟨v.1, hGG'.vertexSet_eq ▸ v.2⟩)
-      (fun v ↦ f' ⟨v.1, hGG'.vertexSet_eq ▸ v.2⟩)) :
+    (hG : G.HasGFParityFactor (fun v ↦ g' ⟨v.val, hGG'.vertexSet_eq ▸ v.property⟩)
+      (fun v ↦ f' ⟨v.val, hGG'.vertexSet_eq ▸ v.property⟩)) :
     G'.HasGFParityFactor g' f' :=
   let ⟨F, hF⟩ := hG; ⟨F, hF.of_isSpanningSubgraph hGG'⟩
 
@@ -476,7 +482,7 @@ theorem Iso.isGFParityFactor_restrict_image_iff {G : Graph α β} {H : Graph α'
     {g f : V(G) → ℕ} {E₀ : Set β} :
     G.IsGFParityFactor g f (G.restrict E₀) ↔
       H.IsGFParityFactor (g ∘ Φ.symm.vertexEquiv) (f ∘ Φ.symm.vertexEquiv)
-        (H.restrict (Subtype.val '' (Φ.edgeEquiv '' {e : E(G) | e.1 ∈ E₀}))) := by
+        (H.restrict (Subtype.val '' (Φ.edgeEquiv '' {e : E(G) | e.val ∈ E₀}))) := by
   rw [← Φ.mapEdgeSet_eq_image]
   refine ⟨Φ.isGFParityFactor_restrict_mapEdgeSet_imp, fun h ↦ ?_⟩
   have h' := Φ.symm.isGFParityFactor_restrict_mapEdgeSet_imp h
@@ -517,7 +523,7 @@ theorem IsFFactor.isGFParityFactor {G : Graph α β} {f : V(G) → ℕ} {F : Gra
     (h : G.IsFFactor f F) : G.IsGFParityFactor f f F := by
   have hGF : G.IsGFFactor f f F := isFFactor_def G f F ▸ h
   refine ⟨hGF, fun v ↦ ⟨?_, Nat.ModEq.refl (f v)⟩⟩
-  have hdeg : F.degree v.1 = f v :=
+  have hdeg : F.degree v.val = f v :=
     Nat.cast_injective (R := ℕ∞)
       ((cast_degree_eq_of_isGFFactor hGF v).trans ((isFFactor_iff.mp h).2 v))
   rw [hdeg]
@@ -538,7 +544,7 @@ factor of `Graph.ofSimpleGraph H` if and only if `F` is a simple-graph `(g, f)`-
 `H`. -/
 theorem isGFParityFactor_ofSimpleGraph_iff {V : Type u} (H : SimpleGraph V) [H.LocallyFinite]
     (g f : V → ℕ) (F : SimpleGraph V) :
-    (Graph.ofSimpleGraph H).IsGFParityFactor (fun v ↦ g v.1) (fun v ↦ f v.1)
+    (Graph.ofSimpleGraph H).IsGFParityFactor (fun v ↦ g v.val) (fun v ↦ f v.val)
         (Graph.ofSimpleGraph F) ↔
       F.IsGFParityFactor g f H := by
   classical
@@ -553,11 +559,11 @@ theorem isGFParityFactor_ofSimpleGraph_iff {V : Type u} (H : SimpleGraph V) [H.L
     rw [hdeg] at hv
     exact ⟨(hb v).1, (hb v).2, hv.1.trans hv.2.symm, hv.2⟩
   · exact ⟨(h v).1, (h v).2.1⟩
-  · have hv := h v.1
-    have hdeg : (Graph.ofSimpleGraph F).degree v.1 = (F.neighborSet v.1).ncard := by
+  · have hv := h v.val
+    have hdeg : (Graph.ofSimpleGraph F).degree v.val = (F.neighborSet v.val).ncard := by
       rw [degree_eq_incidenceCount, incidenceCount_def, incidenceSet_ofSimpleGraph,
         ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
-      exact Nat.card_congr (F.incidenceSetEquivNeighborSet v.1)
+      exact Nat.card_congr (F.incidenceSetEquivNeighborSet v.val)
     rw [hdeg]
     exact ⟨hv.2.2.1.trans hv.2.2.2, hv.2.2.2⟩
 
@@ -565,7 +571,7 @@ theorem isGFParityFactor_ofSimpleGraph_iff {V : Type u} (H : SimpleGraph V) [H.L
 `(g, f)`-parity factor if and only if `H` has a simple-graph `(g, f)`-parity factor. -/
 theorem hasGFParityFactor_ofSimpleGraph_iff {V : Type u} (H : SimpleGraph V) [H.LocallyFinite]
     (g f : V → ℕ) :
-    (Graph.ofSimpleGraph H).HasGFParityFactor (fun v ↦ g v.1) (fun v ↦ f v.1) ↔
+    (Graph.ofSimpleGraph H).HasGFParityFactor (fun v ↦ g v.val) (fun v ↦ f v.val) ↔
       H.HasGFParityFactor g f := by
   rw [hasGFParityFactor_iff, SimpleGraph.hasGFParityFactor_iff]
   constructor
@@ -592,20 +598,20 @@ component `C` of `G.deleteVerts U` (returning `0` if that component vertex set i
 noncomputable def compCapSum (G : Graph α β) (f : V(G) → ℕ) (U : Set α)
     (C : (G.deleteVerts U).ConnectedComponent) : ℕ := by
   classical
-  exact if h : {v : V(G) | v.1 ∈ V(C.1)}.Finite then ∑ v ∈ h.toFinset, f v else 0
+  exact if h : {v : V(G) | v.val ∈ V(C.val)}.Finite then ∑ v ∈ h.toFinset, f v else 0
 
 /-- Unfolding characterization of `Graph.compCapSum`. -/
 theorem compCapSum_def (G : Graph α β) (f : V(G) → ℕ) (U : Set α)
     (C : (G.deleteVerts U).ConnectedComponent) :
     G.compCapSum f U C = by
       classical
-      exact if h : {v : V(G) | v.1 ∈ V(C.1)}.Finite then ∑ v ∈ h.toFinset, f v else 0 := (rfl)
+      exact if h : {v : V(G) | v.val ∈ V(C.val)}.Finite then ∑ v ∈ h.toFinset, f v else 0 := (rfl)
 
 /-- When `{v : V(G) | v.1 ∈ V(C.1)}` is finite, `G.compCapSum f U C` equals the `Finset` sum of
 `f` over `h.toFinset`. -/
 theorem compCapSum_eq_sum_toFinset {G : Graph α β} (f : V(G) → ℕ) (U : Set α)
     (C : (G.deleteVerts U).ConnectedComponent)
-    (h : {v : V(G) | v.1 ∈ V(C.1)}.Finite) :
+    (h : {v : V(G) | v.val ∈ V(C.val)}.Finite) :
     G.compCapSum f U C = ∑ v ∈ h.toFinset, f v := by
   classical
   simp only [compCapSum_def, h, ↓reduceDIte]
@@ -613,9 +619,9 @@ theorem compCapSum_eq_sum_toFinset {G : Graph α β} (f : V(G) → ℕ) (U : Set
 /-- Under `[Fintype V(G)]`, `G.compCapSum f U C` equals the sum of `f v` over the filtered
 `Finset` `{v ∈ Finset.univ | v.1 ∈ V(C.1)}`. -/
 theorem compCapSum_eq_sum_filter (G : Graph α β) [Fintype V(G)] (f : V(G) → ℕ) (U : Set α)
-    (C : (G.deleteVerts U).ConnectedComponent) [DecidablePred (· ∈ V(C.1))] :
-    G.compCapSum f U C = ∑ v ∈ Finset.univ.filter (fun v : V(G) ↦ v.1 ∈ V(C.1)), f v := by
-  have h : {v : V(G) | v.1 ∈ V(C.1)}.Finite := Set.toFinite _
+    (C : (G.deleteVerts U).ConnectedComponent) [DecidablePred (· ∈ V(C.val))] :
+    G.compCapSum f U C = ∑ v ∈ Finset.univ.filter (fun v : V(G) ↦ v.val ∈ V(C.val)), f v := by
+  have h : {v : V(G) | v.val ∈ V(C.val)}.Finite := Set.toFinite _
   rw [compCapSum_eq_sum_toFinset f U C h]
   refine Finset.sum_congr ?_ fun _ _ ↦ rfl
   ext v
@@ -625,7 +631,7 @@ theorem compCapSum_eq_sum_filter (G : Graph α β) [Fintype V(G)] (f : V(G) → 
 /-- If `f v` is even for every vertex `v : V(G)` in `C`, then `G.compCapSum f U C` is even. -/
 theorem even_compCapSum_of_forall_even {G : Graph α β} (f : V(G) → ℕ) (U : Set α)
     (C : (G.deleteVerts U).ConnectedComponent)
-    (hf : ∀ v : V(G), v.1 ∈ V(C.1) → Even (f v)) :
+    (hf : ∀ v : V(G), v.val ∈ V(C.val) → Even (f v)) :
     Even (G.compCapSum f U C) := by
   classical
   rw [compCapSum_def]
@@ -649,14 +655,14 @@ def lovaszOddCompSet (G : Graph α β) (f : V(G) → ℕ) (S T : Finset V(G)) :
       (Subtype.val '' (S : Set V(G)) ∪ Subtype.val '' (T : Set V(G)))).ConnectedComponent :=
   {C | Odd (G.compCapSum f
       (Subtype.val '' (S : Set V(G)) ∪ Subtype.val '' (T : Set V(G))) C +
-    G.betweenEdgeCount V(C.1) (Subtype.val '' (T : Set V(G))))}
+    G.betweenEdgeCount V(C.val) (Subtype.val '' (T : Set V(G))))}
 
 /-- Unfolding characterization of `Graph.lovaszOddCompSet`. -/
 theorem lovaszOddCompSet_def (G : Graph α β) (f : V(G) → ℕ) (S T : Finset V(G)) :
     G.lovaszOddCompSet f S T =
       {C | Odd (G.compCapSum f
           (Subtype.val '' (S : Set V(G)) ∪ Subtype.val '' (T : Set V(G))) C +
-        G.betweenEdgeCount V(C.1) (Subtype.val '' (T : Set V(G))))} := (rfl)
+        G.betweenEdgeCount V(C.val) (Subtype.val '' (T : Set V(G))))} := (rfl)
 
 /-- Membership characterization for `Graph.lovaszOddCompSet`. -/
 @[simp, grind =]
@@ -666,7 +672,7 @@ theorem mem_lovaszOddCompSet_iff {G : Graph α β} {f : V(G) → ℕ} {S T : Fin
     C ∈ G.lovaszOddCompSet f S T ↔
       Odd (G.compCapSum f
           (Subtype.val '' (S : Set V(G)) ∪ Subtype.val '' (T : Set V(G))) C +
-        G.betweenEdgeCount V(C.1) (Subtype.val '' (T : Set V(G)))) := Iff.rfl
+        G.betweenEdgeCount V(C.val) (Subtype.val '' (T : Set V(G)))) := Iff.rfl
 
 /-- **Lovász's odd-component count** `q(S, T)`: the cardinality (`Set.ncard`) of
 `G.lovaszOddCompSet f S T`. -/
@@ -697,12 +703,12 @@ theorem mem_lovaszOddCompSet_iff_of_even {G : Graph α β} {f : V(G) → ℕ} {S
     (C : (G.deleteVerts
       (Subtype.val '' (S : Set V(G)) ∪ Subtype.val '' (T : Set V(G)))).ConnectedComponent) :
     C ∈ G.lovaszOddCompSet f S T ↔
-      Odd (G.betweenEdgeCount V(C.1) (Subtype.val '' (T : Set V(G)))) := by
+      Odd (G.betweenEdgeCount V(C.val) (Subtype.val '' (T : Set V(G)))) := by
   rw [mem_lovaszOddCompSet_iff]
   have heven : Even (G.compCapSum f
       (Subtype.val '' (S : Set V(G)) ∪ Subtype.val '' (T : Set V(G))) C) := by
     refine even_compCapSum_of_forall_even f _ C fun v hv ↦ ?_
-    have hvdel : v.1 ∈ V(G.deleteVerts
+    have hvdel : v.val ∈ V(G.deleteVerts
         (Subtype.val '' (S : Set V(G)) ∪ Subtype.val '' (T : Set V(G)))) :=
       C.property.le.vertexSet_mono hv
     rw [vertexSet_deleteVerts] at hvdel
@@ -738,7 +744,7 @@ theorem lovaszOddCompCount_le_betweenEdgeCount_of_even {G : Graph α β} [Finite
     (Set.toFinite V(G)).subset deleteVerts_le.vertexSet_mono |>.to_subtype
   have hfinOdd : (G.lovaszOddCompSet f S T).Finite := Set.toFinite _
   have hpos : ∀ C ∈ hfinOdd.toFinset,
-      1 ≤ G.betweenEdgeCount V(C.1) (Subtype.val '' (T : Set V(G))) := by
+      1 ≤ G.betweenEdgeCount V(C.val) (Subtype.val '' (T : Set V(G))) := by
     intro C hC
     obtain ⟨k, hk⟩ := (mem_lovaszOddCompSet_iff_of_even hf C).mp (hfinOdd.mem_toFinset.mp hC)
     omega
@@ -748,7 +754,7 @@ theorem lovaszOddCompCount_le_betweenEdgeCount_of_even {G : Graph α β} [Finite
       = hfinOdd.toFinset.card := by
           rw [lovaszOddCompCount_def, Set.ncard_eq_toFinset_card _ hfinOdd]
     _ = ∑ _ ∈ hfinOdd.toFinset, 1 := by simp
-    _ ≤ ∑ C ∈ hfinOdd.toFinset, G.betweenEdgeCount V(C.1) (Subtype.val '' (T : Set V(G))) :=
+    _ ≤ ∑ C ∈ hfinOdd.toFinset, G.betweenEdgeCount V(C.val) (Subtype.val '' (T : Set V(G))) :=
           Finset.sum_le_sum hpos
     _ ≤ G.betweenEdgeCount (V(G) \ U) (Subtype.val '' (T : Set V(G))) :=
           sum_comp_betweenEdgeCount_le hdisjWT hfinOdd.toFinset
@@ -760,7 +766,7 @@ theorem lovaszOddCompCount_le_sum_betweenEdgeCount_of_even {G : Graph α β} [Fi
     (hf : ∀ v : V(G), v ∉ S → v ∉ T → Even (f v)) :
     G.lovaszOddCompCount f S T ≤
       ∑ t ∈ T, G.betweenEdgeCount
-        (V(G) \ (Subtype.val '' (S : Set V(G)) ∪ Subtype.val '' (T : Set V(G)))) {t.1} := by
+        (V(G) \ (Subtype.val '' (S : Set V(G)) ∪ Subtype.val '' (T : Set V(G)))) {t.val} := by
   let U := Subtype.val '' (S : Set V(G)) ∪ Subtype.val '' (T : Set V(G))
   have hdisj : Disjoint (Subtype.val '' (T : Set V(G))) (V(G) \ U) :=
     Set.disjoint_left.mpr fun _ hxT hxW ↦ hxW.2 (.inr hxT)
@@ -769,9 +775,9 @@ theorem lovaszOddCompCount_le_sum_betweenEdgeCount_of_even {G : Graph α β} [Fi
           lovaszOddCompCount_le_betweenEdgeCount_of_even hf
     _ = G.betweenEdgeCount (Subtype.val '' (T : Set V(G))) (V(G) \ U) :=
           G.betweenEdgeCount_symm _ _
-    _ = ∑ t ∈ T, G.betweenEdgeCount {t.1} (V(G) \ U) :=
+    _ = ∑ t ∈ T, G.betweenEdgeCount {t.val} (V(G) \ U) :=
           betweenEdgeCount_image_eq_sum T hdisj
-    _ = ∑ t ∈ T, G.betweenEdgeCount (V(G) \ U) {t.1} :=
+    _ = ∑ t ∈ T, G.betweenEdgeCount (V(G) \ U) {t.val} :=
           Finset.sum_congr rfl fun t _ ↦ G.betweenEdgeCount_symm _ _
 
 /-- For disjoint `S, T : Finset V(G)` with `f` even outside `S ∪ T`, the sum of cross-edges
@@ -780,7 +786,7 @@ theorem betweenEdgeCount_add_lovaszOddCompCount_le_sum_degree_of_even {G : Graph
     [Finite V(G)] [Finite E(G)] {f : V(G) → ℕ} {S T : Finset V(G)} (hST : Disjoint S T)
     (hf : ∀ v : V(G), v ∉ S → v ∉ T → Even (f v)) :
     G.betweenEdgeCount (Subtype.val '' (S : Set V(G))) (Subtype.val '' (T : Set V(G))) +
-      G.lovaszOddCompCount f S T ≤ ∑ t ∈ T, G.degree t.1 := by
+      G.lovaszOddCompCount f S T ≤ ∑ t ∈ T, G.degree t.val := by
   let S' := Subtype.val '' (S : Set V(G))
   let T' := Subtype.val '' (T : Set V(G))
   let W := V(G) \ (S' ∪ T')
@@ -797,29 +803,29 @@ theorem betweenEdgeCount_add_lovaszOddCompCount_le_sum_degree_of_even {G : Graph
 most `∑ t ∈ T, G.degree t.1`. -/
 theorem lovaszOddCompCount_le_sum_degree_of_even {G : Graph α β} [Finite V(G)] [Finite E(G)]
     {f : V(G) → ℕ} {S T : Finset V(G)} (hf : ∀ v : V(G), v ∉ S → v ∉ T → Even (f v)) :
-    G.lovaszOddCompCount f S T ≤ ∑ t ∈ T, G.degree t.1 := by
+    G.lovaszOddCompCount f S T ≤ ∑ t ∈ T, G.degree t.val := by
   let U := Subtype.val '' (S : Set V(G)) ∪ Subtype.val '' (T : Set V(G))
   calc G.lovaszOddCompCount f S T
-      ≤ ∑ t ∈ T, G.betweenEdgeCount (V(G) \ U) {t.1} :=
+      ≤ ∑ t ∈ T, G.betweenEdgeCount (V(G) \ U) {t.val} :=
           lovaszOddCompCount_le_sum_betweenEdgeCount_of_even hf
-    _ ≤ ∑ t ∈ T, G.degree t.1 := by
+    _ ≤ ∑ t ∈ T, G.degree t.val := by
           refine Finset.sum_le_sum fun t ht ↦ ?_
           rw [G.betweenEdgeCount_symm]
-          have h := betweenEdgeCount_singleton_add_le_degree (H := G) t.1
+          have h := betweenEdgeCount_singleton_add_le_degree (H := G) t.val
             (disjoint_empty (V(G) \ U)) (fun htW ↦ htW.2 (.inr ⟨t, Finset.mem_coe.mpr ht, rfl⟩))
           rwa [betweenEdgeCount_empty_right, add_zero] at h
 
 /-- **Lovász's integer margin** `γ(S, T)` for `(g, f)`-parity factors at `(S, T)`:
 `(∑_{x ∈ S} f(x)) + (∑_{x ∈ T} (d_G(x) - g(x))) - e_G(S, T) - q(S, T)`. -/
 noncomputable def lovaszMargin (G : Graph α β) (g f : V(G) → ℕ) (S T : Finset V(G)) : ℤ :=
-  (∑ x ∈ S, (f x : ℤ)) + (∑ x ∈ T, ((G.degree x.1 : ℤ) - (g x : ℤ))) -
+  (∑ x ∈ S, (f x : ℤ)) + (∑ x ∈ T, ((G.degree x.val : ℤ) - (g x : ℤ))) -
     (G.betweenEdgeCount (Subtype.val '' (S : Set V(G))) (Subtype.val '' (T : Set V(G))) : ℤ) -
     (G.lovaszOddCompCount f S T : ℤ)
 
 /-- Unfolding characterization of `Graph.lovaszMargin`. -/
 theorem lovaszMargin_def (G : Graph α β) (g f : V(G) → ℕ) (S T : Finset V(G)) :
     G.lovaszMargin g f S T =
-      (∑ x ∈ S, (f x : ℤ)) + (∑ x ∈ T, ((G.degree x.1 : ℤ) - (g x : ℤ))) -
+      (∑ x ∈ S, (f x : ℤ)) + (∑ x ∈ T, ((G.degree x.val : ℤ) - (g x : ℤ))) -
         (G.betweenEdgeCount (Subtype.val '' (S : Set V(G))) (Subtype.val '' (T : Set V(G))) : ℤ) -
         (G.lovaszOddCompCount f S T : ℤ) := (rfl)
 
@@ -834,8 +840,8 @@ theorem lovaszMargin_anti_left {G : Graph α β} {g g' : V(G) → ℕ} (f : V(G)
     {S T : Finset V(G)} (hg : ∀ x ∈ T, g' x ≤ g x) :
     G.lovaszMargin g f S T ≤ G.lovaszMargin g' f S T := by
   rw [lovaszMargin_def, lovaszMargin_def]
-  have hsum : ∑ x ∈ T, ((G.degree x.1 : ℤ) - (g x : ℤ)) ≤
-      ∑ x ∈ T, ((G.degree x.1 : ℤ) - (g' x : ℤ)) :=
+  have hsum : ∑ x ∈ T, ((G.degree x.val : ℤ) - (g x : ℤ)) ≤
+      ∑ x ∈ T, ((G.degree x.val : ℤ) - (g' x : ℤ)) :=
     Finset.sum_le_sum fun x hx ↦ sub_le_sub_left (Int.ofNat_le.mpr (hg x hx)) _
   linarith
 
@@ -872,13 +878,13 @@ private theorem edgeCut_comp_eq_union_betweenEdgeSet {G F : Graph α β} (hFG : 
     {S T : Finset V(G)}
     (C : (G.deleteVerts
       (Subtype.val '' (S : Set V(G)) ∪ Subtype.val '' (T : Set V(G)))).ConnectedComponent) :
-    F.edgeCut V(C.1) =
-      F.betweenEdgeSet V(C.1) (Subtype.val '' (S : Set V(G))) ∪
-        F.betweenEdgeSet V(C.1) (Subtype.val '' (T : Set V(G))) := by
+    F.edgeCut V(C.val) =
+      F.betweenEdgeSet V(C.val) (Subtype.val '' (S : Set V(G))) ∪
+        F.betweenEdgeSet V(C.val) (Subtype.val '' (T : Set V(G))) := by
   let S' := Subtype.val '' (S : Set V(G))
   let T' := Subtype.val '' (T : Set V(G))
   let U := S' ∪ T'
-  have hVC : V(C.1) ⊆ V(G) \ U := by
+  have hVC : V(C.val) ⊆ V(G) \ U := by
     have hle := C.property.le.vertexSet_mono
     rwa [vertexSet_deleteVerts] at hle
   ext e
@@ -906,23 +912,23 @@ private theorem one_le_betweenEdgeCount_of_mem_lovaszOddCompSet {G F : Graph α 
     {C : (G.deleteVerts
       (Subtype.val '' (S : Set V(G)) ∪ Subtype.val '' (T : Set V(G)))).ConnectedComponent}
     (hC : C ∈ G.lovaszOddCompSet f S T) :
-    1 ≤ F.betweenEdgeCount V(C.1) (Subtype.val '' (S : Set V(G))) +
-      (G.deleteEdges E(F)).betweenEdgeCount V(C.1) (Subtype.val '' (T : Set V(G))) := by
+    1 ≤ F.betweenEdgeCount V(C.val) (Subtype.val '' (S : Set V(G))) +
+      (G.deleteEdges E(F)).betweenEdgeCount V(C.val) (Subtype.val '' (T : Set V(G))) := by
   let S' := Subtype.val '' (S : Set V(G))
   let T' := Subtype.val '' (T : Set V(G))
   let U := S' ∪ T'
   let K := G.deleteEdges E(F)
   have hfinF : Finite E(F) :=
     (Set.toFinite E(G)).subset hF.le.edgeSet_mono |>.to_subtype
-  have hVC_del : V(C.1) ⊆ V(G) \ U := by
+  have hVC_del : V(C.val) ⊆ V(G) \ U := by
     have hle := C.property.le.vertexSet_mono
     rwa [vertexSet_deleteVerts] at hle
-  have hVC_G : V(C.1) ⊆ V(G) := fun x hx ↦ (hVC_del hx).1
-  have hVC_F : V(C.1) ⊆ V(F) := hF.isSpanningSubgraph.vertexSet_eq.symm ▸ hVC_G
-  have hfinVC : V(C.1).Finite := (Set.toFinite V(G)).subset hVC_G
-  have hfinSub : {v : V(G) | v.1 ∈ V(C.1)}.Finite := Set.toFinite _
-  have hsum_deg : ∑ v ∈ hfinSub.toFinset, F.degree v.1 = ∑ x ∈ hfinVC.toFinset, F.degree x :=
-    Finset.sum_bij (fun v _ ↦ v.1)
+  have hVC_G : V(C.val) ⊆ V(G) := fun x hx ↦ (hVC_del hx).1
+  have hVC_F : V(C.val) ⊆ V(F) := hF.isSpanningSubgraph.vertexSet_eq.symm ▸ hVC_G
+  have hfinVC : V(C.val).Finite := (Set.toFinite V(G)).subset hVC_G
+  have hfinSub : {v : V(G) | v.val ∈ V(C.val)}.Finite := Set.toFinite _
+  have hsum_deg : ∑ v ∈ hfinSub.toFinset, F.degree v.val = ∑ x ∈ hfinVC.toFinset, F.degree x :=
+    Finset.sum_bij (fun v _ ↦ v.val)
       (fun v hv ↦ hfinVC.mem_toFinset.mpr (hfinSub.mem_toFinset.mp hv))
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun x hx ↦ ⟨⟨x, hVC_G (hfinVC.mem_toFinset.mp hx)⟩,
@@ -934,22 +940,23 @@ private theorem one_le_betweenEdgeCount_of_mem_lovaszOddCompSet {G F : Graph α 
   have hshake := F.sum_degree_toFinset_eq_two_mul_ncard_induce_add_ncard_edgeCut hVC_F hfinVC
   have hST' : Disjoint S' T' :=
     (Set.disjoint_image_iff Subtype.val_injective).mpr (Finset.disjoint_coe.mpr hST)
-  have hCS' : Disjoint S' V(C.1) := Set.disjoint_left.mpr fun _ hxS hxC ↦ (hVC_del hxC).2 (.inl hxS)
-  have hdisj_cut : Disjoint (F.betweenEdgeSet V(C.1) S') (F.betweenEdgeSet V(C.1) T') :=
+  have hCS' : Disjoint S' V(C.val) :=
+      Set.disjoint_left.mpr fun _ hxS hxC ↦ (hVC_del hxC).2 (.inl hxS)
+  have hdisj_cut : Disjoint (F.betweenEdgeSet V(C.val) S') (F.betweenEdgeSet V(C.val) T') :=
     disjoint_betweenEdgeSet_right F hST' hCS'
-  have hcut_card : (F.edgeCut V(C.1)).ncard =
-      F.betweenEdgeCount V(C.1) S' + F.betweenEdgeCount V(C.1) T' := by
+  have hcut_card : (F.edgeCut V(C.val)).ncard =
+      F.betweenEdgeCount V(C.val) S' + F.betweenEdgeCount V(C.val) T' := by
     rw [edgeCut_comp_eq_union_betweenEdgeSet hF.le C,
       Set.ncard_union_eq hdisj_cut (F.finite_betweenEdgeSet _ _) (F.finite_betweenEdgeSet _ _),
       ← betweenEdgeCount_def, ← betweenEdgeCount_def]
-  have hsplitT : F.betweenEdgeCount V(C.1) T' + K.betweenEdgeCount V(C.1) T' =
-      G.betweenEdgeCount V(C.1) T' :=
-    betweenEdgeCount_add_deleteEdges_of_le hF.le V(C.1) T'
+  have hsplitT : F.betweenEdgeCount V(C.val) T' + K.betweenEdgeCount V(C.val) T' =
+      G.betweenEdgeCount V(C.val) T' :=
+    betweenEdgeCount_add_deleteEdges_of_le hF.le V(C.val) T'
   obtain ⟨m, hm⟩ := mem_lovaszOddCompSet_iff.mp hC
   have hmod2 : (G.compCapSum f U C) % 2 = (∑ x ∈ hfinVC.toFinset, F.degree x) % 2 := hmod_cap
   rw [hcut_card] at hshake
-  change G.compCapSum f U C + G.betweenEdgeCount V(C.1) T' = 2 * m + 1 at hm
-  change 1 ≤ F.betweenEdgeCount V(C.1) S' + K.betweenEdgeCount V(C.1) T'
+  change G.compCapSum f U C + G.betweenEdgeCount V(C.val) T' = 2 * m + 1 at hm
+  change 1 ≤ F.betweenEdgeCount V(C.val) S' + K.betweenEdgeCount V(C.val) T'
   omega
 
 /-- **Necessity of Lovász's `(g, f)`-parity factor condition**: if a finite multigraph `G` admits
@@ -978,15 +985,15 @@ theorem HasGFParityFactor.satisfiesLovaszGFCondition {G : Graph α β} [Finite V
   have hS_bound : F.betweenEdgeCount S' W + F.betweenEdgeCount S' T' ≤ ∑ x ∈ S, f x :=
     (betweenEdgeCount_add_le_sum_degree (G := G) (H := F) S hTW.symm hSW hST').trans
       (Finset.sum_le_sum fun x _ ↦ hF.degree_le x)
-  have hT_deg : K.betweenEdgeCount T' W + K.betweenEdgeCount T' S' ≤ ∑ y ∈ T, K.degree y.1 :=
+  have hT_deg : K.betweenEdgeCount T' W + K.betweenEdgeCount T' S' ≤ ∑ y ∈ T, K.degree y.val :=
     betweenEdgeCount_add_le_sum_degree (G := G) (H := K) T hSW.symm hTW hST'.symm
   have hT_int : ((K.betweenEdgeCount T' W + K.betweenEdgeCount T' S' : ℕ) : ℤ) ≤
-      ∑ y ∈ T, ((G.degree y.1 : ℤ) - (g y : ℤ)) := by
+      ∑ y ∈ T, ((G.degree y.val : ℤ) - (g y : ℤ)) := by
     refine (Int.ofNat_le.mpr hT_deg).trans ?_
     push_cast
     refine Finset.sum_le_sum fun y _ ↦ ?_
-    have hdeg_y : K.degree y.1 + F.degree y.1 = G.degree y.1 :=
-      degree_deleteEdges_add_degree_of_le hF.le y.1
+    have hdeg_y : K.degree y.val + F.degree y.val = G.degree y.val :=
+      degree_deleteEdges_add_degree_of_le hF.le y.val
     have hg_y := hF.degree_ge y
     omega
   have hfinOdd : (G.lovaszOddCompSet f S T).Finite := Set.toFinite _
@@ -997,11 +1004,11 @@ theorem HasGFParityFactor.satisfiesLovaszGFCondition {G : Graph α β} [Finite V
             rw [lovaszOddCompCount_def, Set.ncard_eq_toFinset_card _ hfinOdd]
       _ = ∑ _ ∈ hfinOdd.toFinset, 1 := by simp
       _ ≤ ∑ C ∈ hfinOdd.toFinset,
-            (F.betweenEdgeCount V(C.1) S' + K.betweenEdgeCount V(C.1) T') :=
+            (F.betweenEdgeCount V(C.val) S' + K.betweenEdgeCount V(C.val) T') :=
             Finset.sum_le_sum fun C hC ↦
               one_le_betweenEdgeCount_of_mem_lovaszOddCompSet hF hST (hfinOdd.mem_toFinset.mp hC)
-      _ = (∑ C ∈ hfinOdd.toFinset, F.betweenEdgeCount V(C.1) S') +
-            (∑ C ∈ hfinOdd.toFinset, K.betweenEdgeCount V(C.1) T') := Finset.sum_add_distrib
+      _ = (∑ C ∈ hfinOdd.toFinset, F.betweenEdgeCount V(C.val) S') +
+            (∑ C ∈ hfinOdd.toFinset, K.betweenEdgeCount V(C.val) T') := Finset.sum_add_distrib
       _ ≤ F.betweenEdgeCount W S' + K.betweenEdgeCount W T' :=
             Nat.add_le_add (sum_comp_betweenEdgeCount_le hSW.symm hfinOdd.toFinset)
               (sum_comp_betweenEdgeCount_le hTW.symm hfinOdd.toFinset)
@@ -1042,13 +1049,13 @@ theorem hasGFParityFactor_of_lovasz
     (hcond : G.SatisfiesLovaszGFCondition g f) :
     G.HasGFParityFactor g f := by
   have hcond' : ∀ S T : Finset V(G), Disjoint S T →
-      0 ≤ (∑ x ∈ S, (f x : ℤ)) + (∑ x ∈ T, ((G.degree x.1 : ℤ) - (g x : ℤ))) -
+      0 ≤ (∑ x ∈ S, (f x : ℤ)) + (∑ x ∈ T, ((G.degree x.val : ℤ) - (g x : ℤ))) -
         (G.betweenEdgeCount
           (Subtype.val '' (S : Set V(G))) (Subtype.val '' (T : Set V(G))) : ℤ) -
         (({C : (G.deleteVerts
             (Subtype.val '' (S : Set V(G)) ∪ Subtype.val '' (T : Set V(G)))).ConnectedComponent |
-          Odd ((∑ v ∈ (Set.toFinite {v : V(G) | v.1 ∈ V(C.1)}).toFinset, f v) +
-            G.betweenEdgeCount V(C.1) (Subtype.val '' (T : Set V(G))))}).ncard : ℤ) := by
+          Odd ((∑ v ∈ (Set.toFinite {v : V(G) | v.val ∈ V(C.val)}).toFinset, f v) +
+            G.betweenEdgeCount V(C.val) (Subtype.val '' (T : Set V(G))))}).ncard : ℤ) := by
     intro S T hST
     have hm := hcond S T hST
     rw [lovaszMargin_def, lovaszOddCompCount_def, lovaszOddCompSet_def] at hm
@@ -1057,11 +1064,11 @@ theorem hasGFParityFactor_of_lovasz
             (Subtype.val '' (S : Set V(G)) ∪ Subtype.val '' (T : Set V(G)))).ConnectedComponent |
           Odd (G.compCapSum f
               (Subtype.val '' (S : Set V(G)) ∪ Subtype.val '' (T : Set V(G))) C +
-            G.betweenEdgeCount V(C.1) (Subtype.val '' (T : Set V(G))))} =
+            G.betweenEdgeCount V(C.val) (Subtype.val '' (T : Set V(G))))} =
         {C : (G.deleteVerts
             (Subtype.val '' (S : Set V(G)) ∪ Subtype.val '' (T : Set V(G)))).ConnectedComponent |
-          Odd ((∑ v ∈ (Set.toFinite {v : V(G) | v.1 ∈ V(C.1)}).toFinset, f v) +
-            G.betweenEdgeCount V(C.1) (Subtype.val '' (T : Set V(G))))} := by
+          Odd ((∑ v ∈ (Set.toFinite {v : V(G) | v.val ∈ V(C.val)}).toFinset, f v) +
+            G.betweenEdgeCount V(C.val) (Subtype.val '' (T : Set V(G))))} := by
       ext C
       simp only [Set.mem_ofPred_eq]
       rw [compCapSum_eq_sum_toFinset f _ C (Set.toFinite _)]
@@ -1135,19 +1142,19 @@ theorem satisfiesLovaszGFCondition_zero_of_even {G : Graph α β} [Finite V(G)] 
 
 /-- Every finite-edge multigraph `G` is an `f`-factor of itself for `f v = G.degree v.1`. -/
 theorem isFFactor_self (G : Graph α β) [Finite E(G)] :
-    G.IsFFactor (fun v ↦ G.degree v.1) G :=
+    G.IsFFactor (fun v ↦ G.degree v.val) G :=
   isFFactor_iff_degree.mpr ⟨⟨⟨Subset.rfl, fun _ _ _ h ↦ h⟩, rfl⟩, fun _ ↦ rfl⟩
 
 /-- **Unconditional self-degree base case**: every finite-edge multigraph `G` has an `f`-factor
 for `f v = G.degree v.1`. -/
 theorem hasFFactor_self (G : Graph α β) [Finite E(G)] :
-    G.HasFFactor (fun v ↦ G.degree v.1) :=
+    G.HasFFactor (fun v ↦ G.degree v.val) :=
   hasFFactor_iff.mpr ⟨G, G.isFFactor_self⟩
 
 /-- Every finite multigraph unconditionally satisfies Tutte's barrier condition at its own degree
 function `f v = G.degree v.1`. -/
 theorem satisfiesLovaszGFCondition_degree_self (G : Graph α β) [Finite V(G)] [Finite E(G)] :
-    G.SatisfiesLovaszGFCondition (fun v ↦ G.degree v.1) (fun v ↦ G.degree v.1) :=
+    G.SatisfiesLovaszGFCondition (fun v ↦ G.degree v.val) (fun v ↦ G.degree v.val) :=
   (hasGFParityFactor_self_iff.mpr G.hasFFactor_self).satisfiesLovaszGFCondition
 
 private theorem degree_complete_fin3 (x : Fin 3) :
@@ -1166,11 +1173,11 @@ theorem sharpness_lovasz_parity_complete_fin3 :
       K3.SatisfiesLovaszGFCondition (fun _ ↦ 1) (fun _ ↦ 2) ∧
       ¬ K3.HasGFParityFactor (fun _ ↦ 1) (fun _ ↦ 2) ∧
       ¬ ∃ F : Graph (Fin 3) (Sym2 (Fin 3)),
-          F ≤s K3 ∧ ∀ v : V(K3), F.degree v.1 ≡ 1 [MOD 2] := by
+          F ≤s K3 ∧ ∀ v : V(K3), F.degree v.val ≡ 1 [MOD 2] := by
   dsimp only
   let K3 : Graph (Fin 3) (Sym2 (Fin 3)) := Graph.ofSimpleGraph (⊤ : SimpleGraph (Fin 3))
-  have hdeg2 : (fun v : V(K3) ↦ K3.degree v.1) = fun _ ↦ 2 :=
-    funext fun v ↦ degree_complete_fin3 v.1
+  have hdeg2 : (fun v : V(K3) ↦ K3.degree v.val) = fun _ ↦ 2 :=
+    funext fun v ↦ degree_complete_fin3 v.val
   have hsat22 : K3.SatisfiesLovaszGFCondition (fun _ ↦ 2) (fun _ ↦ 2) := by
     simpa only [hdeg2] using K3.satisfiesLovaszGFCondition_degree_self
   refine ⟨fun _ ↦ by omega, hsat22.anti_left (fun _ ↦ by omega), ?_, ?_⟩
@@ -1187,13 +1194,13 @@ theorem sharpness_lovasz_parity_complete_fin3 :
     have h0 : F.degree 0 % 2 = 1 := hodd ⟨0, Set.mem_univ 0⟩
     have h1 : F.degree 1 % 2 = 1 := hodd ⟨1, Set.mem_univ 1⟩
     have h2 : F.degree 2 % 2 = 1 := hodd ⟨2, Set.mem_univ 2⟩
-    have hsum_univ : ∑ x : V(F), F.degree x.1 = F.degree 0 + F.degree 1 + F.degree 2 := by
+    have hsum_univ : ∑ x : V(F), F.degree x.val = F.degree 0 + F.degree 1 + F.degree 2 := by
       let e : Fin 3 ≃ V(F) :=
         { toFun i := ⟨i, hVF ▸ Set.mem_univ i⟩
-          invFun x := x.1
+          invFun x := x.val
           left_inv _ := rfl
           right_inv _ := rfl }
-      rw [← Equiv.sum_comp e (fun x : V(F) ↦ F.degree x.1)]
+      rw [← Equiv.sum_comp e (fun x : V(F) ↦ F.degree x.val)]
       simp only [e, Equiv.coe_fn_mk, Fin.sum_univ_three]
     omega
 
@@ -1230,8 +1237,8 @@ theorem sharpness_lovasz_bounds_bouquet :
       have hempty : G.lovaszOddCompSet (fun _ ↦ 0) S T = ∅ := by
         ext C
         rw [mem_lovaszOddCompSet_iff_of_even (fun _ _ _ ↦ Even.zero) C]
-        have hCT : G.betweenEdgeCount V(C.1) (Subtype.val '' (T : Set V(G))) = 0 := by
-          have he : G.betweenEdgeSet V(C.1) (Subtype.val '' (T : Set V(G))) = ∅ := by
+        have hCT : G.betweenEdgeCount V(C.val) (Subtype.val '' (T : Set V(G))) = 0 := by
+          have he : G.betweenEdgeSet V(C.val) (Subtype.val '' (T : Set V(G))) = ∅ := by
             ext e
             simp only [mem_betweenEdgeSet_iff, mem_empty_iff_false, iff_false]
             rintro ⟨u, huC, _, ⟨t, ht, rfl⟩, hl⟩
@@ -1240,14 +1247,14 @@ theorem sharpness_lovasz_bounds_bouquet :
                 (Subtype.val '' (S : Set V(G)) ∪ Subtype.val '' (T : Set V(G))) := by
               have hle := C.property.le.vertexSet_mono huC
               rwa [vertexSet_deleteVerts] at hle
-            have hut : u = t.1 := hl.2.1.trans hl.2.2.symm
+            have hut : u = t.val := hl.2.1.trans hl.2.2.symm
             exact hu_del.2 (.inr ⟨t, Finset.mem_coe.mpr ht, hut.symm⟩)
           rw [betweenEdgeCount_def, he, Set.ncard_empty]
         simp [hCT]
       rw [lovaszOddCompCount_def, hempty, Set.ncard_empty]
-    have hT_zero : ∑ x ∈ T, ((G.degree x.1 : ℤ) - ((2 : ℕ) : ℤ)) = 0 := by
+    have hT_zero : ∑ x ∈ T, ((G.degree x.val : ℤ) - ((2 : ℕ) : ℤ)) = 0 := by
       refine Finset.sum_eq_zero fun x _ ↦ ?_
-      have hx : x.1 = 0 := by simpa [G] using x.2
+      have hx : x.val = 0 := by simpa [G] using x.property
       rw [hx, hdeg0, sub_self]
     rw [lovaszMargin_def, hT_zero, hST_zero, hq_zero]
     simp
@@ -1289,17 +1296,17 @@ theorem not_hasFFactor_one_complete_fin3 :
     intro C
     obtain ⟨x, hx⟩ := C.property.nonempty
     exact ConnectedComponent.eq_of_mem_of_mem hx (C.property.le.vertexSet_mono hx)
-  have hVC0 : V(C0.1) = Set.univ := by
+  have hVC0 : V(C0.val) = Set.univ := by
     change V(K3.deleteVerts U0) = Set.univ
     rw [hU0, deleteVerts_empty]
     rfl
   have hcap : K3.compCapSum (fun _ ↦ 1) U0 C0 = 3 := by
-    have hfinSub : {v : V(K3) | v.1 ∈ V(C0.1)}.Finite := Set.toFinite _
+    have hfinSub : {v : V(K3) | v.val ∈ V(C0.val)}.Finite := Set.toFinite _
     rw [compCapSum_eq_sum_toFinset _ U0 C0 hfinSub]
     have hcard : hfinSub.toFinset.card = 3 := by
       let e : Fin 3 ≃ hfinSub.toFinset :=
         { toFun i := ⟨⟨i, Set.mem_univ i⟩, hfinSub.mem_toFinset.mpr (by simp [hVC0])⟩
-          invFun v := v.1.1
+          invFun v := v.val.val
           left_inv _ := rfl
           right_inv _ := rfl }
       simpa only [Fintype.card_coe, Fintype.card_fin] using Fintype.card_congr e.symm
@@ -1309,7 +1316,7 @@ theorem not_hasFFactor_one_complete_fin3 :
     rw [mem_singleton_iff, huniq C]
     simp only [iff_true, mem_lovaszOddCompSet_iff]
     change Odd (K3.compCapSum (fun _ ↦ 1) U0 C0 +
-      K3.betweenEdgeCount V(C0.1) (Subtype.val '' ((∅ : Finset V(K3)) : Set V(K3))))
+      K3.betweenEdgeCount V(C0.val) (Subtype.val '' ((∅ : Finset V(K3)) : Set V(K3))))
     rw [hcap, Finset.coe_empty, image_empty, betweenEdgeCount_empty_right, add_zero]
     exact ⟨1, rfl⟩
   have hq : K3.lovaszOddCompCount (fun _ ↦ 1) ∅ ∅ = 1 := by

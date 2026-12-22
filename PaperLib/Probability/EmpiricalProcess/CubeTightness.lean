@@ -26,6 +26,11 @@ central limit theorem `tendstoInDistribution_evalFinset_cubeEmpiricalProcess` co
   `ProbabilityTheory.isTightMeasureSet_range_map_cubeMultilinearInterp`.
 - **Finite-dimensional multivariate empirical CLT**:
   `ProbabilityTheory.tendstoInDistribution_evalFinset_cubeEmpiricalProcess`.
+
+## References
+
+* Youri Davydov, Arkady Tempelman, *Randomized limit theorems for stationary ergodic random
+  processes and fields*, arXiv:2201.08981 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -93,9 +98,9 @@ theorem measureReal_sSup_abs_cubeEmpiricalProcess_sub_interp_ge_le (l : ℕ) :
     · have hk_pos : (0 : ℝ) < k := Nat.cast_pos.mpr (by omega)
       let p : ℕ := 2 * l + 2
       let loPt : (Fin l → Fin k) → Cube01 l := fun cell ↦
-        cubeGridPt k fun r ↦ ⟨(cell r).1, by omega⟩
+        cubeGridPt k fun r ↦ ⟨(cell r).val, by omega⟩
       let hiPt : (Fin l → Fin k) → Cube01 l := fun cell ↦
-        cubeGridPt k fun r ↦ ⟨(cell r).1 + 1, by omega⟩
+        cubeGridPt k fun r ↦ ⟨(cell r).val + 1, by omega⟩
       have hsub : {ω : Ω | ε ≤ sSup (Set.range fun x : Cube01 l ↦
             |V ω x - cubeMultilinearInterp k (V ω) x|)} ⊆
           ⋃ cell : Fin l → Fin k, {ω : Ω | ε / 2 ≤
@@ -121,11 +126,11 @@ theorem measureReal_sSup_abs_cubeEmpiricalProcess_sub_interp_ge_le (l : ℕ) :
         refine Set.mem_iUnion.mpr ⟨cell, ?_⟩
         have hlo_le_x : loPt cell ≤ x := fun r ↦ by
           obtain ⟨_, ha_le, _, _, _, _⟩ := cubeHatBasis_cell_split hk (x r)
-          change ((cell r).1 : ℝ) / (k : ℝ) ≤ (x r : ℝ)
+          change ((cell r).val : ℝ) / (k : ℝ) ≤ (x r : ℝ)
           rwa [div_le_iff₀ hk_pos, mul_comm]
         have hx_le_hi : x ≤ hiPt cell := fun r ↦ by
           obtain ⟨_, _, hu_le, _, _, _⟩ := cubeHatBasis_cell_split hk (x r)
-          change (x r : ℝ) ≤ (((cell r).1 + 1 : ℕ) : ℝ) / (k : ℝ)
+          change (x r : ℝ) ≤ (((cell r).val + 1 : ℕ) : ℝ) / (k : ℝ)
           rw [le_div_iff₀ hk_pos, Nat.cast_add, Nat.cast_one, mul_comm]; exact hu_le
         have hlo_hi : loPt cell ≤ hiPt cell := hlo_le_x.trans hx_le_hi
         let Δ : ℝ := √(k : ℝ) * (J (hiPt cell) - J (loPt cell))
@@ -135,7 +140,8 @@ theorem measureReal_sSup_abs_cubeEmpiricalProcess_sub_interp_ge_le (l : ℕ) :
           have hJ_sub : J (hiPt cell) - J (loPt cell) ≤ (l : ℝ) * (k : ℝ)⁻¹ := by
             refine (cubeCdf_sub_le_of_hasLipschitzCubeMarginals hlip hlo_hi).trans ?_
             have hstep (r : Fin l) : (hiPt cell r : ℝ) - (loPt cell r : ℝ) = (k : ℝ)⁻¹ := by
-              change (((cell r).1 + 1 : ℕ) : ℝ) / (k : ℝ) - ((cell r).1 : ℝ) / (k : ℝ) = (k : ℝ)⁻¹
+              change (((cell r).val + 1 : ℕ) : ℝ) / (k : ℝ) - ((cell r).val : ℝ) / (k : ℝ) =
+                  (k : ℝ)⁻¹
               push_cast; field_simp [hk_pos.ne']; ring
             simp [hstep]
           calc 2 * Δ ≤ 2 * √(k : ℝ) * ((l : ℝ) * (k : ℝ)⁻¹) := by
@@ -158,27 +164,27 @@ theorem measureReal_sSup_abs_cubeEmpiricalProcess_sub_interp_ge_le (l : ℕ) :
         have hI_box : V ω (loPt cell) - Δ ≤ cubeMultilinearInterp k (V ω) x ∧
             cubeMultilinearInterp k (V ω) x ≤ V ω (hiPt cell) + Δ := by
           have hterm_bds (m : Fin l → Fin (k + 1)) :
-              (∏ r : Fin l, cubeHatBasis k (m r).1 (x r)) * (V ω (loPt cell) - Δ) ≤
-                (∏ r : Fin l, cubeHatBasis k (m r).1 (x r)) * V ω (cubeGridPt k m) ∧
-                (∏ r : Fin l, cubeHatBasis k (m r).1 (x r)) * V ω (cubeGridPt k m) ≤
-                  (∏ r : Fin l, cubeHatBasis k (m r).1 (x r)) * (V ω (hiPt cell) + Δ) := by
-            have hwt_nn : 0 ≤ ∏ r : Fin l, cubeHatBasis k (m r).1 (x r) :=
+              (∏ r : Fin l, cubeHatBasis k (m r).val (x r)) * (V ω (loPt cell) - Δ) ≤
+                (∏ r : Fin l, cubeHatBasis k (m r).val (x r)) * V ω (cubeGridPt k m) ∧
+                (∏ r : Fin l, cubeHatBasis k (m r).val (x r)) * V ω (cubeGridPt k m) ≤
+                  (∏ r : Fin l, cubeHatBasis k (m r).val (x r)) * (V ω (hiPt cell) + Δ) := by
+            have hwt_nn : 0 ≤ ∏ r : Fin l, cubeHatBasis k (m r).val (x r) :=
               Finset.prod_nonneg fun r _ ↦ cubeHatBasis_nonneg _ _ _
-            by_cases hwt0 : (∏ r : Fin l, cubeHatBasis k (m r).1 (x r)) = 0
+            by_cases hwt0 : (∏ r : Fin l, cubeHatBasis k (m r).val (x r)) = 0
             · simp [hwt0]
             · have hactive (r : Fin l) :
-                  (m r).1 = (cell r).1 ∨ (m r).1 = (cell r).1 + 1 := by
+                  (m r).val = (cell r).val ∨ (m r).val = (cell r).val + 1 := by
                 by_contra! hnot
                 obtain ⟨_, _, _, _, _, h_zero⟩ := cubeHatBasis_cell_split hk (x r)
                 exact hwt0 (Finset.prod_eq_zero (Finset.mem_univ r)
                   (h_zero (m r) hnot.1 hnot.2))
               have hm_lo : loPt cell ≤ cubeGridPt k m := fun r ↦ by
-                change ((cell r).1 : ℝ) / (k : ℝ) ≤ ((m r).1 : ℝ) / (k : ℝ)
+                change ((cell r).val : ℝ) / (k : ℝ) ≤ ((m r).val : ℝ) / (k : ℝ)
                 gcongr
                 exact_mod_cast (hactive r).elim (fun h ↦ h.symm.le) fun h ↦ by
                   rw [h]; exact Nat.le_succ _
               have hm_hi : cubeGridPt k m ≤ hiPt cell := fun r ↦ by
-                change ((m r).1 : ℝ) / (k : ℝ) ≤ (((cell r).1 + 1 : ℕ) : ℝ) / (k : ℝ)
+                change ((m r).val : ℝ) / (k : ℝ) ≤ (((cell r).val + 1 : ℕ) : ℝ) / (k : ℝ)
                 gcongr
                 exact_mod_cast (hactive r).elim (fun h ↦ by
                   rw [h]; exact Nat.le_succ _) le_of_eq
@@ -198,8 +204,8 @@ theorem measureReal_sSup_abs_cubeEmpiricalProcess_sub_interp_ge_le (l : ℕ) :
           exact ⟨by linarith [hVx.1, hI_box.2, le_abs_self (V ω (hiPt cell) - V ω (loPt cell))],
             by linarith [hVx.2, hI_box.1, le_abs_self (V ω (hiPt cell) - V ω (loPt cell))]⟩
         simp only [Set.mem_ofPred_eq]
-        rw [cubeMultilinearInterp_gridPt hk (V ω) (fun r ↦ ⟨(cell r).1 + 1, by omega⟩),
-          cubeMultilinearInterp_gridPt hk (V ω) (fun r ↦ ⟨(cell r).1, by omega⟩)]
+        rw [cubeMultilinearInterp_gridPt hk (V ω) (fun r ↦ ⟨(cell r).val + 1, by omega⟩),
+          cubeMultilinearInterp_gridPt hk (V ω) (fun r ↦ ⟨(cell r).val, by omega⟩)]
         change ε / 2 ≤ |V ω (hiPt cell) - V ω (loPt cell)|
         linarith
       have hcell_prob (cell : Fin l → Fin k) :
@@ -217,8 +223,10 @@ theorem measureReal_sSup_abs_cubeEmpiricalProcess_sub_interp_ge_le (l : ℕ) :
                   (hU_meas i (Finset.mem_range.mp hi)))).sub measurable_const)
         have hdist_cell : dist (hiPt cell) (loPt cell) ≤ (k : ℝ)⁻¹ :=
           (dist_pi_le_iff (inv_nonneg.mpr hk_pos.le)).mpr fun r ↦ by
-            change |(((cell r).1 + 1 : ℕ) : ℝ) / (k : ℝ) - ((cell r).1 : ℝ) / (k : ℝ)| ≤ (k : ℝ)⁻¹
-            rw [show (((cell r).1 + 1 : ℕ) : ℝ) / (k : ℝ) - ((cell r).1 : ℝ) / (k : ℝ) = (k : ℝ)⁻¹
+            change |(((cell r).val + 1 : ℕ) : ℝ) / (k : ℝ) - ((cell r).val : ℝ) / (k : ℝ)| ≤
+                (k : ℝ)⁻¹
+            rw [show (((cell r).val + 1 : ℕ) : ℝ) / (k : ℝ) - ((cell r).val : ℝ) / (k : ℝ) =
+                (k : ℝ)⁻¹
               by push_cast; field_simp [hk_pos.ne']; ring, abs_of_pos (inv_pos.mpr hk_pos)]
         have hp_ne0 : ENNReal.ofReal (p : ℝ) ≠ 0 :=
           ENNReal.ofReal_pos.mpr (by positivity) |>.ne'
@@ -324,35 +332,35 @@ private def dyadicProj {l : ℕ} (m : ℕ) (x : Cube01 l) : Cube01 l :=
 
 private lemma dyadicProj_props {l : ℕ} (m : ℕ) (x : Cube01 l) :
     x ≤ dyadicProj m x ∧ dist (dyadicProj m x) x ≤ (2 : ℝ)⁻¹ ^ m ∧
-      ∀ r : Fin l, (dyadicIdxVec m x r).1 = ((dyadicIdxVec (m + 1) x r).1 + 1) / 2 := by
+      ∀ r : Fin l, (dyadicIdxVec m x r).val = ((dyadicIdxVec (m + 1) x r).val + 1) / 2 := by
   have h2m_pos : (0 : ℝ) < (2 : ℝ) ^ m := by positivity
   refine ⟨fun r ↦ ?_, (dist_pi_le_iff (by positivity)).mpr fun r ↦ ?_, fun r ↦ ?_⟩
-  · change (x r : ℝ) ≤ ((dyadicIdxVec m x r).1 : ℝ) / ((2 ^ m : ℕ) : ℝ)
+  · change (x r : ℝ) ≤ ((dyadicIdxVec m x r).val : ℝ) / ((2 ^ m : ℕ) : ℝ)
     rw [Nat.cast_pow, Nat.cast_ofNat, le_div_iff₀ h2m_pos, mul_comm]
     rcases le_or_gt (2 ^ m) (⌊(2 : ℝ) ^ m * (x r : ℝ)⌋₊ + 1) with hle | hlt
     · simp only [dyadicIdxVec, min_eq_left hle, Nat.cast_pow, Nat.cast_ofNat]
-      exact mul_le_of_le_one_right h2m_pos.le (x r).2.2
+      exact mul_le_of_le_one_right h2m_pos.le (x r).property.2
     · simp only [dyadicIdxVec, min_eq_right hlt.le, Nat.cast_add, Nat.cast_one]
       exact (Nat.lt_floor_add_one _).le
   · have hge : (x r : ℝ) ≤ (dyadicProj m x r : ℝ) := by
-      change (x r : ℝ) ≤ ((dyadicIdxVec m x r).1 : ℝ) / ((2 ^ m : ℕ) : ℝ)
+      change (x r : ℝ) ≤ ((dyadicIdxVec m x r).val : ℝ) / ((2 ^ m : ℕ) : ℝ)
       rw [Nat.cast_pow, Nat.cast_ofNat, le_div_iff₀ h2m_pos, mul_comm]
       rcases le_or_gt (2 ^ m) (⌊(2 : ℝ) ^ m * (x r : ℝ)⌋₊ + 1) with hle | hlt
       · simp only [dyadicIdxVec, min_eq_left hle, Nat.cast_pow, Nat.cast_ofNat]
-        exact mul_le_of_le_one_right h2m_pos.le (x r).2.2
+        exact mul_le_of_le_one_right h2m_pos.le (x r).property.2
       · simp only [dyadicIdxVec, min_eq_right hlt.le, Nat.cast_add, Nat.cast_one]
         exact (Nat.lt_floor_add_one _).le
     change |(dyadicProj m x r : ℝ) - (x r : ℝ)| ≤ (2 : ℝ)⁻¹ ^ m
     rw [abs_of_nonneg (sub_nonneg.mpr hge), sub_le_iff_le_add', inv_pow, ← one_div]
-    change ((dyadicIdxVec m x r).1 : ℝ) / ((2 ^ m : ℕ) : ℝ) ≤ (x r : ℝ) + 1 / (2 : ℝ) ^ m
+    change ((dyadicIdxVec m x r).val : ℝ) / ((2 ^ m : ℕ) : ℝ) ≤ (x r : ℝ) + 1 / (2 : ℝ) ^ m
     rw [Nat.cast_pow, Nat.cast_ofNat, div_le_iff₀ h2m_pos, add_mul, one_div_mul_cancel h2m_pos.ne']
-    have hle_fl : ((dyadicIdxVec m x r).1 : ℝ) ≤ (⌊(2 : ℝ) ^ m * (x r : ℝ)⌋₊ : ℝ) + 1 := by
+    have hle_fl : ((dyadicIdxVec m x r).val : ℝ) ≤ (⌊(2 : ℝ) ^ m * (x r : ℝ)⌋₊ : ℝ) + 1 := by
       dsimp [dyadicIdxVec]
       exact_mod_cast min_le_right (2 ^ m) (⌊(2 : ℝ) ^ m * (x r : ℝ)⌋₊ + 1)
-    linarith [Nat.floor_le (mul_nonneg h2m_pos.le (x r).2.1)]
+    linarith [Nat.floor_le (mul_nonneg h2m_pos.le (x r).property.1)]
   · dsimp only [dyadicIdxVec]
     set y : ℝ := (2 : ℝ) ^ m * (x r : ℝ)
-    have hy_nn : 0 ≤ y := mul_nonneg h2m_pos.le (x r).2.1
+    have hy_nn : 0 ≤ y := mul_nonneg h2m_pos.le (x r).property.1
     have h2y : (2 : ℝ) ^ (m + 1) * (x r : ℝ) = 2 * y := by rw [pow_succ']; ring
     rw [h2y]
     have hfl1 : 2 * ⌊y⌋₊ ≤ ⌊2 * y⌋₊ := Nat.le_floor (by push_cast; linarith [Nat.floor_le hy_nn])
@@ -461,7 +469,8 @@ theorem isTightMeasureSet_range_map_cubeMultilinearInterp {l : ℕ}
     have hdist_le1 : dist t (1 : Cube01 l) ≤ 1 :=
       (dist_pi_le_iff zero_le_one).mpr fun r ↦ by
         change |(t r : ℝ) - 1| ≤ 1
-        rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr (t r).2.2)]; linarith [(t r).2.1]
+        rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr
+            (t r).property.2)]; linarith [(t r).property.1]
     have hRp : R ≤ R ^ p := le_self_pow₀ hR_ge1 (by dsimp [p]; omega)
     calc (P n) (((fun γ : C(Cube01 l, ℝ) ↦ γ t) ∘ W_n n) ⁻¹' (Metric.closedBall (0 : ℝ) R)ᶜ)
       _ ≤ (P n) {ω | R ≤ |W_n n ω t - W_n n ω 1|} := measure_mono hsub_ev
@@ -515,9 +524,10 @@ theorem isTightMeasureSet_range_map_cubeMultilinearInterp {l : ℕ}
       refine ⟨(2 : ℝ)⁻¹ ^ m₀, by positivity, ?_⟩
       rintro _ ⟨n, rfl⟩
       let shiftIdx : (Fin l → Fin (2 ^ m₀ + 1)) → (Fin l → Fin 5) → (Fin l → Fin (2 ^ m₀ + 1)) :=
-        fun idx δ r ↦ ⟨min (2 ^ m₀) ((idx r).1 + (δ r).1 - 2), Nat.lt_succ_of_le (min_le_left _ _)⟩
+        fun idx δ r ↦ ⟨min (2 ^ m₀) ((idx r).val +
+            (δ r).val - 2), Nat.lt_succ_of_le (min_le_left _ _)⟩
       let parentIdx : ∀ m : ℕ, (Fin l → Fin (2 ^ (m + 1) + 1)) → (Fin l → Fin (2 ^ m + 1)) :=
-        fun m idx r ↦ ⟨((idx r).1 + 1) / 2, by
+        fun m idx r ↦ ⟨((idx r).val + 1) / 2, by
           have := (idx r).isLt; have h2 : 2 ^ (m + 1) = 2 * 2 ^ m := pow_succ' 2 m; omega⟩
       let E_base : Set (Ω n) :=
         ⋃ (idx : Fin l → Fin (2 ^ m₀ + 1)) (δ : Fin l → Fin 5),
@@ -603,28 +613,28 @@ theorem isTightMeasureSet_range_map_cubeMultilinearInterp {l : ℕ}
               have hdiv (a b : ℝ) :
                   (2 : ℝ) ^ m₀ * (a / (2 : ℝ) ^ m₀ - b / (2 : ℝ) ^ m₀) = a - b := by
                 rw [mul_sub, mul_div_cancel₀ _ h20, mul_div_cancel₀ _ h20]
-              change (2 : ℝ) ^ m₀ * (((idx₁ r).1 : ℝ) / ((2 ^ m₀ : ℕ) : ℝ) -
-                ((idx₂ r).1 : ℝ) / ((2 ^ m₀ : ℕ) : ℝ)) = _
+              change (2 : ℝ) ^ m₀ * (((idx₁ r).val : ℝ) / ((2 ^ m₀ : ℕ) : ℝ) -
+                ((idx₂ r).val : ℝ) / ((2 ^ m₀ : ℕ) : ℝ)) = _
               rw [Nat.cast_pow, Nat.cast_ofNat]
-              exact hdiv ((idx₁ r).1 : ℝ) ((idx₂ r).1 : ℝ)
+              exact hdiv ((idx₁ r).val : ℝ) ((idx₂ r).val : ℝ)
             rwa [hlhs, ← mul_assoc, mul_comm ((2 : ℝ) ^ m₀) 3, mul_assoc, inv_pow,
               mul_inv_cancel₀ h20, mul_one] at hmul
-          let δ : Fin l → Fin 5 := fun r ↦ ⟨(idx₂ r).1 + 2 - (idx₁ r).1, by
+          let δ : Fin l → Fin 5 := fun r ↦ ⟨(idx₂ r).val + 2 - (idx₁ r).val, by
             have hlt3 := abs_lt.mp (hidx_diff r)
-            have h1 : (idx₁ r).1 ≤ (idx₂ r).1 + 2 := by
-              have : ((idx₁ r).1 : ℝ) < ((idx₂ r).1 : ℝ) + 3 := by linarith
+            have h1 : (idx₁ r).val ≤ (idx₂ r).val + 2 := by
+              have : ((idx₁ r).val : ℝ) < ((idx₂ r).val : ℝ) + 3 := by linarith
               exact Nat.le_of_lt_succ (by exact_mod_cast this)
-            have h2 : (idx₂ r).1 ≤ (idx₁ r).1 + 2 := by
-              have : ((idx₂ r).1 : ℝ) < ((idx₁ r).1 : ℝ) + 3 := by linarith
+            have h2 : (idx₂ r).val ≤ (idx₁ r).val + 2 := by
+              have : ((idx₂ r).val : ℝ) < ((idx₁ r).val : ℝ) + 3 := by linarith
               exact Nat.le_of_lt_succ (by exact_mod_cast this)
             omega⟩
           have hshift_eq : shiftIdx idx₁ δ = idx₂ := by
             ext r; dsimp only [shiftIdx, δ]
             have hlt3 := abs_lt.mp (hidx_diff r)
-            have h1 : (idx₁ r).1 ≤ (idx₂ r).1 + 2 := by
-              have hlt : ((idx₁ r).1 : ℝ) < (idx₂ r).1 + 3 := by linarith
+            have h1 : (idx₁ r).val ≤ (idx₂ r).val + 2 := by
+              have hlt : ((idx₁ r).val : ℝ) < (idx₂ r).val + 3 := by linarith
               exact Nat.le_of_lt_succ (by exact_mod_cast hlt)
-            have h2 : (idx₂ r).1 ≤ 2 ^ m₀ := Nat.le_of_lt_succ (idx₂ r).isLt
+            have h2 : (idx₂ r).val ≤ 2 ^ m₀ := Nat.le_of_lt_succ (idx₂ r).isLt
             omega
           have hmem := hnot.1 idx₁ δ
           simp only [Set.mem_ofPred_eq, not_le, hshift_eq] at hmem
@@ -652,16 +662,16 @@ theorem isTightMeasureSet_range_map_cubeMultilinearInterp {l : ℕ}
               2 * (2 : ℝ)⁻¹ ^ m₀ :=
           (dist_pi_le_iff (by positivity)).mpr fun r ↦ by
             have h2m_pos : (0 : ℝ) < (2 : ℝ) ^ m₀ := by positivity
-            change |((idx r).1 : ℝ) / ((2 ^ m₀ : ℕ) : ℝ) -
-              ((shiftIdx idx δ r).1 : ℝ) / ((2 ^ m₀ : ℕ) : ℝ)| ≤ 2 * (2 : ℝ)⁻¹ ^ m₀
+            change |((idx r).val : ℝ) / ((2 ^ m₀ : ℕ) : ℝ) -
+              ((shiftIdx idx δ r).val : ℝ) / ((2 ^ m₀ : ℕ) : ℝ)| ≤ 2 * (2 : ℝ)⁻¹ ^ m₀
             rw [Nat.cast_pow, Nat.cast_ofNat, ← sub_div, abs_div, abs_of_pos h2m_pos,
               inv_pow, ← div_eq_mul_inv, div_le_div_iff_of_pos_right h2m_pos]
-            have hnat : (idx r).1 ≤ (shiftIdx idx δ r).1 + 2 ∧
-                (shiftIdx idx δ r).1 ≤ (idx r).1 + 2 := by
+            have hnat : (idx r).val ≤ (shiftIdx idx δ r).val + 2 ∧
+                (shiftIdx idx δ r).val ≤ (idx r).val + 2 := by
               dsimp [shiftIdx]; have := (idx r).isLt; have := (δ r).isLt; omega
-            have h1 : ((idx r).1 : ℝ) ≤ ((shiftIdx idx δ r).1 : ℝ) + 2 := by
+            have h1 : ((idx r).val : ℝ) ≤ ((shiftIdx idx δ r).val : ℝ) + 2 := by
               exact_mod_cast hnat.1
-            have h2 : ((shiftIdx idx δ r).1 : ℝ) ≤ ((idx r).1 : ℝ) + 2 := by
+            have h2 : ((shiftIdx idx δ r).val : ℝ) ≤ ((idx r).val : ℝ) + 2 := by
               exact_mod_cast hnat.2
             exact abs_sub_le_iff.mpr ⟨by linarith, by linarith⟩
         calc (P n) E_base
@@ -719,23 +729,23 @@ theorem isTightMeasureSet_range_map_cubeMultilinearInterp {l : ℕ}
               (2 : ℝ)⁻¹ ^ (m + 1) :=
           (dist_pi_le_iff (by positivity)).mpr fun r ↦ by
             have h2m_pos : (0 : ℝ) < (2 : ℝ) ^ (m + 1) := by positivity
-            change |((idx r).1 : ℝ) / ((2 ^ (m + 1) : ℕ) : ℝ) -
-              ((parentIdx m idx r).1 : ℝ) / ((2 ^ m : ℕ) : ℝ)| ≤ (2 : ℝ)⁻¹ ^ (m + 1)
+            change |((idx r).val : ℝ) / ((2 ^ (m + 1) : ℕ) : ℝ) -
+              ((parentIdx m idx r).val : ℝ) / ((2 ^ m : ℕ) : ℝ)| ≤ (2 : ℝ)⁻¹ ^ (m + 1)
             have h2eq : ((2 ^ (m + 1) : ℕ) : ℝ) = 2 * ((2 ^ m : ℕ) : ℝ) := by
               push_cast; rw [pow_succ' (2 : ℝ) m]
-            have hnum : |((idx r).1 : ℝ) - 2 * (((idx r).1 + 1) / 2 : ℕ)| ≤ 1 := by
-              have h1 : 2 * (((idx r).1 + 1) / 2) ≤ (idx r).1 + 1 := Nat.mul_div_le _ 2
-              have h2 : (idx r).1 ≤ 2 * (((idx r).1 + 1) / 2) := by omega
-              have hle1 : ((idx r).1 : ℝ) ≤ (2 * (((idx r).1 + 1) / 2) : ℕ) + 1 := by
+            have hnum : |((idx r).val : ℝ) - 2 * (((idx r).val + 1) / 2 : ℕ)| ≤ 1 := by
+              have h1 : 2 * (((idx r).val + 1) / 2) ≤ (idx r).val + 1 := Nat.mul_div_le _ 2
+              have h2 : (idx r).val ≤ 2 * (((idx r).val + 1) / 2) := by omega
+              have hle1 : ((idx r).val : ℝ) ≤ (2 * (((idx r).val + 1) / 2) : ℕ) + 1 := by
                 exact_mod_cast Nat.le_succ_of_le h2
-              have hle2 : (2 * (((idx r).1 + 1) / 2) : ℕ) ≤ ((idx r).1 : ℝ) + 1 := by
+              have hle2 : (2 * (((idx r).val + 1) / 2) : ℕ) ≤ ((idx r).val : ℝ) + 1 := by
                 exact_mod_cast h1
               push_cast at hle1 hle2
               rw [abs_sub_le_iff]
               exact ⟨by linarith, by linarith⟩
-            have hdiff : ((idx r).1 : ℝ) / ((2 ^ (m + 1) : ℕ) : ℝ) -
-                ((parentIdx m idx r).1 : ℝ) / ((2 ^ m : ℕ) : ℝ) =
-                (((idx r).1 : ℝ) - 2 * (((idx r).1 + 1) / 2 : ℕ)) / (2 : ℝ) ^ (m + 1) := by
+            have hdiff : ((idx r).val : ℝ) / ((2 ^ (m + 1) : ℕ) : ℝ) -
+                ((parentIdx m idx r).val : ℝ) / ((2 ^ m : ℕ) : ℝ) =
+                (((idx r).val : ℝ) - 2 * (((idx r).val + 1) / 2 : ℕ)) / (2 : ℝ) ^ (m + 1) := by
               dsimp [parentIdx]; rw [h2eq]; push_cast
               have h2m_ne : (2 : ℝ) ^ m ≠ 0 := by positivity
               rw [pow_succ' (2 : ℝ) m]
@@ -893,24 +903,26 @@ theorem tendstoInDistribution_evalFinset_cubeEmpiricalProcess {l : ℕ}
     (hJ : ∀ x : Cube01 l, Tendsto (fun n ↦ cubeCdf ((P n).map (Y n 0)) x) atTop (𝓝 (cubeCdf μ x)))
     (T : Finset (Cube01 l)) :
     TendstoInDistribution
-      (fun n ω (x : T) ↦ cubeEmpiricalProcess (k n) (Y n) (cubeCdf ((P n).map (Y n 0))) ω x.1)
+      (fun n ω (x : T) ↦ cubeEmpiricalProcess (k n) (Y n) (cubeCdf ((P n).map (Y n 0))) ω x.val)
       atTop (ContinuousMap.evalFinset T) P (pinnedBridgeLaw μ hcont : Measure C(Cube01 l, ℝ)) := by
   classical
   let K := pinnedBridgeCov (cubeCdf μ)
-  let S : Matrix T T ℝ := Matrix.of fun a b : T ↦ K a.1 b.1
+  let S : Matrix T T ℝ := Matrix.of fun a b : T ↦ K a.val b.val
   have hS : S.PosSemidef := isCovarianceKernel_pinnedBridgeCov μ T
   let W : Measure C(Cube01 l, ℝ) := pinnedBridgeLaw μ hcont
   let Jn : ℕ → Cube01 l → ℝ := fun n ↦ cubeCdf ((P n).map (Y n 0))
   let X : (n : ℕ) → ℕ → Ω n → EuclideanSpace ℝ T := fun n j ω ↦
     if j < k n then
-      WithLp.toLp 2 fun a : T ↦ (√(k n : ℝ))⁻¹ * (cubeQuadrantIndicator a.1 (Y n j ω) - Jn n a.1)
+      WithLp.toLp 2 fun a : T ↦ (√(k n : ℝ))⁻¹ * (cubeQuadrantIndicator a.val (Y n j ω) -
+          Jn n a.val)
     else 0
   have hX_meas (n j : ℕ) (hj : j < k n) : Measurable (X n j) := by
     rw [show X n j = fun ω ↦ WithLp.toLp 2 fun a : T ↦
-        (√(k n : ℝ))⁻¹ * (cubeQuadrantIndicator a.1 (Y n j ω) - Jn n a.1) by ext ω; simp [X, hj]]
+        (√(k n : ℝ))⁻¹ * (cubeQuadrantIndicator a.val (Y n j ω) -
+            Jn n a.val) by ext ω; simp [X, hj]]
     exact (MeasurableEquiv.toLp 2 (T → ℝ)).measurable.comp <|
       measurable_pi_iff.mpr fun a ↦
-        measurable_const.mul (((measurable_cubeQuadrantIndicator a.1).comp (hY_meas n j hj)).sub
+        measurable_const.mul (((measurable_cubeQuadrantIndicator a.val).comp (hY_meas n j hj)).sub
           measurable_const)
   have hX_norm_sq (n j : ℕ) (ω : Ω n) : ‖X n j ω‖ ^ 2 ≤ (T.card : ℝ) * (k n : ℝ)⁻¹ := by
     by_cases hj : j < k n
@@ -920,11 +932,11 @@ theorem tendstoInDistribution_evalFinset_cubeEmpiricalProcess {l : ℕ}
             have : IsProbabilityMeasure ((P n).map (Y n 0)) :=
               (Measure.isProbabilityMeasure_map_iff (hY_meas n 0 (by omega)).aemeasurable).mpr
                 inferInstance
-            have habs : |cubeQuadrantIndicator a.1 (Y n j ω) - Jn n a.1| ≤ 1 :=
-              abs_le.mpr ⟨by linarith [cubeQuadrantIndicator_nonneg a.1 (Y n j ω),
-                  cubeCdf_le_one ((P n).map (Y n 0)) a.1],
-                by linarith [cubeQuadrantIndicator_le_one a.1 (Y n j ω),
-                  cubeCdf_nonneg ((P n).map (Y n 0)) a.1]⟩
+            have habs : |cubeQuadrantIndicator a.val (Y n j ω) - Jn n a.val| ≤ 1 :=
+              abs_le.mpr ⟨by linarith [cubeQuadrantIndicator_nonneg a.val (Y n j ω),
+                  cubeCdf_le_one ((P n).map (Y n 0)) a.val],
+                by linarith [cubeQuadrantIndicator_le_one a.val (Y n j ω),
+                  cubeCdf_nonneg ((P n).map (Y n 0)) a.val]⟩
             simp only [X, hj, ↓reduceIte, WithLp.ofLp_toLp, Real.norm_eq_abs, abs_mul,
               abs_inv, mul_pow, inv_pow]
             rw [abs_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt (Nat.cast_nonneg (k n))]
@@ -939,14 +951,14 @@ theorem tendstoInDistribution_evalFinset_cubeEmpiricalProcess {l : ℕ}
         rw [← Real.sqrt_sq (norm_nonneg _)]; exact Real.sqrt_le_sqrt (hX_norm_sq n j ω)
   have hindep_X (n : ℕ) : iIndepFun ((Finset.range (k n)).restrict (X n)) (P n) := by
     let g : Finset.range (k n) → Cube01 l → EuclideanSpace ℝ T := fun j z ↦
-      WithLp.toLp 2 fun a : T ↦ (√(k n : ℝ))⁻¹ * (cubeQuadrantIndicator a.1 z - Jn n a.1)
+      WithLp.toLp 2 fun a : T ↦ (√(k n : ℝ))⁻¹ * (cubeQuadrantIndicator a.val z - Jn n a.val)
     have hg_meas (j : Finset.range (k n)) : Measurable (g j) :=
       (MeasurableEquiv.toLp 2 (T → ℝ)).measurable.comp <|
         measurable_pi_iff.mpr fun a ↦
-          measurable_const.mul ((measurable_cubeQuadrantIndicator a.1).sub measurable_const)
+          measurable_const.mul ((measurable_cubeQuadrantIndicator a.val).sub measurable_const)
     have heq : (Finset.range (k n)).restrict (X n) =
         fun j ω ↦ g j (((Finset.range (k n)).restrict (Y n)) j ω) := by
-      ext j ω a; simp [X, Finset.mem_range.mp j.2, g]
+      ext j ω a; simp [X, Finset.mem_range.mp j.property, g]
     rw [heq]; exact (hindep n).comp g hg_meas
   have hmean (n j : ℕ) (hj : j < k n) : ∫ ω, X n j ω ∂(P n) = 0 := by
     refine (EuclideanSpace.equiv T ℝ).injective ?_
@@ -958,20 +970,20 @@ theorem tendstoInDistribution_evalFinset_cubeEmpiricalProcess {l : ℕ}
     change evalCLM (∫ ω, X n j ω ∂(P n)) = 0
     rw [← evalCLM.integral_comp_comm ((hLp n j hj).integrable one_le_two)]
     have hpt : (fun ω ↦ evalCLM (X n j ω)) =
-        fun ω ↦ (√(k n : ℝ))⁻¹ * (cubeQuadrantIndicator a.1 (Y n j ω) - Jn n a.1) := by
+        fun ω ↦ (√(k n : ℝ))⁻¹ * (cubeQuadrantIndicator a.val (Y n j ω) - Jn n a.val) := by
       ext ω; simp [evalCLM, X, hj]
     have : IsProbabilityMeasure ((P n).map (Y n j)) :=
       (Measure.isProbabilityMeasure_map_iff (hY_meas n j hj).aemeasurable).mpr inferInstance
     have : IsProbabilityMeasure ((P n).map (Y n 0)) :=
       (Measure.isProbabilityMeasure_map_iff (hY_meas n 0 (by omega)).aemeasurable).mpr inferInstance
-    have hint_meas : Integrable (fun ω ↦ cubeQuadrantIndicator a.1 (Y n j ω)) (P n) := by
-      have h := (memLp_cubeQuadrantIndicator ((P n).map (Y n j)) a.1 1).integrable le_rfl
-      rwa [integrable_map_measure (measurable_cubeQuadrantIndicator a.1).aestronglyMeasurable
+    have hint_meas : Integrable (fun ω ↦ cubeQuadrantIndicator a.val (Y n j ω)) (P n) := by
+      have h := (memLp_cubeQuadrantIndicator ((P n).map (Y n j)) a.val 1).integrable le_rfl
+      rwa [integrable_map_measure (measurable_cubeQuadrantIndicator a.val).aestronglyMeasurable
         (hY_meas n j hj).aemeasurable] at h
     rw [hpt, integral_const_mul, integral_sub hint_meas (integrable_const _)]
-    have hint_j : ∫ ω, cubeQuadrantIndicator a.1 (Y n j ω) ∂(P n) = Jn n a.1 := by
+    have hint_j : ∫ ω, cubeQuadrantIndicator a.val (Y n j ω) ∂(P n) = Jn n a.val := by
       rw [← integral_map (hY_meas n j hj).aemeasurable
-          (measurable_cubeQuadrantIndicator a.1).aestronglyMeasurable,
+          (measurable_cubeQuadrantIndicator a.val).aestronglyMeasurable,
         hiid n j hj, integral_cubeQuadrantIndicator]
     rw [hint_j, integral_const, probReal_univ, one_smul, sub_self, mul_zero]
   have hlind (ε : ℝ) (hε : 0 < ε) :
@@ -991,30 +1003,30 @@ theorem tendstoInDistribution_evalFinset_cubeEmpiricalProcess {l : ℕ}
   have hcov (a b : T) :
       Tendsto (fun n ↦ ∑ j ∈ Finset.range (k n), ∫ ω, X n j ω a * X n j ω b ∂(P n))
         atTop (𝓝 (S a b)) := by
-    have hlim : Tendsto (fun n ↦ pinnedBridgeCov (Jn n) a.1 b.1) atTop (𝓝 (S a b)) :=
-      (hJ (a.1 ⊓ b.1)).sub ((hJ a.1).mul (hJ b.1))
+    have hlim : Tendsto (fun n ↦ pinnedBridgeCov (Jn n) a.val b.val) atTop (𝓝 (S a b)) :=
+      (hJ (a.val ⊓ b.val)).sub ((hJ a.val).mul (hJ b.val))
     refine hlim.congr' ?_
     filter_upwards [hk.eventually (eventually_ge_atTop 1)] with n hn
     have hk_pos : (0 : ℝ) < k n := by positivity
     have : IsProbabilityMeasure ((P n).map (Y n 0)) :=
       (Measure.isProbabilityMeasure_map_iff (hY_meas n 0 (by omega)).aemeasurable).mpr inferInstance
     have hterm (j : ℕ) (hj : j < k n) :
-        ∫ ω, X n j ω a * X n j ω b ∂(P n) = (k n : ℝ)⁻¹ * pinnedBridgeCov (Jn n) a.1 b.1 := by
+        ∫ ω, X n j ω a * X n j ω b ∂(P n) = (k n : ℝ)⁻¹ * pinnedBridgeCov (Jn n) a.val b.val := by
       have hfn : (fun ω ↦ X n j ω a * X n j ω b) = fun ω ↦ (k n : ℝ)⁻¹ *
-          ((cubeQuadrantIndicator a.1 (Y n j ω) - Jn n a.1) *
-            (cubeQuadrantIndicator b.1 (Y n j ω) - Jn n b.1)) := by
+          ((cubeQuadrantIndicator a.val (Y n j ω) - Jn n a.val) *
+            (cubeQuadrantIndicator b.val (Y n j ω) - Jn n b.val)) := by
         ext ω; simp only [X, hj, ↓reduceIte, WithLp.ofLp_toLp]
         rw [mul_mul_mul_comm, ← mul_inv, Real.mul_self_sqrt hk_pos.le]
       rw [hfn, integral_const_mul]
       congr 1
-      have hcov_eq := covariance_cubeQuadrantIndicator ((P n).map (Y n 0)) a.1 b.1
+      have hcov_eq := covariance_cubeQuadrantIndicator ((P n).map (Y n 0)) a.val b.val
       have hprod_meas : AEStronglyMeasurable
           (fun z : Cube01 l ↦
-            (cubeQuadrantIndicator a.1 z - Jn n a.1) *
-              (cubeQuadrantIndicator b.1 z - Jn n b.1))
+            (cubeQuadrantIndicator a.val z - Jn n a.val) *
+              (cubeQuadrantIndicator b.val z - Jn n b.val))
           ((P n).map (Y n j)) :=
-        (((measurable_cubeQuadrantIndicator a.1).sub measurable_const).mul
-          ((measurable_cubeQuadrantIndicator b.1).sub measurable_const)).aestronglyMeasurable
+        (((measurable_cubeQuadrantIndicator a.val).sub measurable_const).mul
+          ((measurable_cubeQuadrantIndicator b.val).sub measurable_const)).aestronglyMeasurable
       rw [covariance, integral_cubeQuadrantIndicator, integral_cubeQuadrantIndicator] at hcov_eq
       rw [← integral_map (hY_meas n j hj).aemeasurable hprod_meas, hiid n j hj]
       exact hcov_eq
@@ -1052,7 +1064,7 @@ theorem tendstoInDistribution_evalFinset_cubeEmpiricalProcess {l : ℕ}
   have hback := hclt.continuous_comp (EuclideanSpace.equiv T ℝ).continuous
   have hsum_eq (n : ℕ) (ω : Ω n) :
       ((EuclideanSpace.equiv T ℝ) (∑ j ∈ Finset.range (k n), X n j ω) : T → ℝ) =
-        fun a : T ↦ cubeEmpiricalProcess (k n) (Y n) (Jn n) ω a.1 := by
+        fun a : T ↦ cubeEmpiricalProcess (k n) (Y n) (Jn n) ω a.val := by
     ext a
     change (∑ j ∈ Finset.range (k n), X n j ω).ofLp a = _
     rw [WithLp.ofLp_sum, cubeEmpiricalProcess_eq_inv_sqrt_mul_sum, Finset.mul_sum]

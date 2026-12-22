@@ -31,6 +31,12 @@ axioms. The sharp exponent is `p + α * (K - p - 1)` for `α ≤ 1` (via Carath�
   worst-case, `Metric.euclideanStdSimplex V` (`R = 1`), and compact-interval uniform bounds.
 - `ProbabilityTheory.exists_dirichletSmallBall_fin_two_witness`,
   `ProbabilityTheory.exists_dirichletBallExponent_collinear_fin_three_sharp`: sharpness witnesses.
+
+## References
+
+* Sunrit Chakraborty, Rayleigh Lei, XuanLong Nguyen, *Learning topic hierarchies by
+  tree-directed latent variable models*, arXiv:2408.14327 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -127,7 +133,7 @@ theorem affineDim_convexHull_range_le {ι E : Type*} [Fintype ι] [Nonempty ι]
   classical
   obtain ⟨i₀⟩ := ‹Nonempty ι›
   rw [Convex.affineDim_def, ← direction_affineSpan, affineSpan_convexHull, direction_affineSpan]
-  let f : {i : ι // i ≠ i₀} → E := fun j ↦ θ j.1 - θ i₀
+  let f : {i : ι // i ≠ i₀} → E := fun j ↦ θ j.val - θ i₀
   have hle : vectorSpan ℝ (Set.range θ) ≤ Submodule.span ℝ (Set.range f) := by
     rw [vectorSpan_def, Submodule.span_le]; rintro _ ⟨_, ⟨i, rfl⟩, _, ⟨j, rfl⟩, rfl⟩
     have hmem : ∀ k : ι, θ k - θ i₀ ∈ Submodule.span ℝ (Set.range f) := fun k ↦ by
@@ -153,10 +159,11 @@ theorem exists_caratheodory_weights_mem_convexHull {ι E : Type*} [Fintype ι]
   classical
   rw [convexHull_eq_union] at hη; simp only [Set.mem_iUnion, exists_prop] at hη
   obtain ⟨t, ht_sub, ht_ind, hη_t⟩ := hη
-  have ht_ne : t.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun h ↦ by simp [h] at hη_t
+  have ht_ne : t.Nonempty := Finset.ne_empty_iff_nonempty.mp fun h ↦ by simp [h] at hη_t
   rw [t.convexHull_eq] at hη_t; simp only [Set.mem_ofPred_eq] at hη_t
   obtain ⟨f, hf_nn, hf_sum, hf_comb⟩ := hη_t
-  choose kOf hkOf using (fun y : t ↦ ht_sub (Finset.mem_coe.mpr y.2) : ∀ y : t, ∃ k, θ k = y.1)
+  choose kOf hkOf using (fun y : t ↦ ht_sub
+      (Finset.mem_coe.mpr y.property) : ∀ y : t, ∃ k, θ k = y.val)
   have hkOf_inj : Function.Injective kOf :=
     fun y₁ y₂ heq ↦ Subtype.ext (by rw [← hkOf y₁, ← hkOf y₂, heq])
   let T : Finset ι := Finset.univ.image kOf
@@ -172,16 +179,16 @@ theorem exists_caratheodory_weights_mem_convexHull {ι E : Type*} [Fintype ι]
         ht_sub.trans (subset_convexHull ℝ (Set.range θ))
     rw [← hcard, ← Convex.affineDim_def]
     exact Nat.add_le_add_right (Convex.affineDim_mono hsub) 1
-  let w : ι → ℝ := fun k ↦ if hk : ∃ y : t, kOf y = k then f hk.choose.1 else 0
+  let w : ι → ℝ := fun k ↦ if hk : ∃ y : t, kOf y = k then f hk.choose.val else 0
   have hw_nmem : ∀ k ∉ T, w k = 0 := fun k hkT ↦ dite_eq_right_iff.mpr fun ⟨y, hy⟩ ↦
     absurd (Finset.mem_image.mpr ⟨y, Finset.mem_univ y, hy⟩) hkT
-  have hw_eval : ∀ y : t, w (kOf y) = f y.1 := fun y ↦ by
+  have hw_eval : ∀ y : t, w (kOf y) = f y.val := fun y ↦ by
     dsimp [w]; split_ifs with h
-    · exact congrArg (fun z : t ↦ f z.1) (hkOf_inj h.choose_spec)
+    · exact congrArg (fun z : t ↦ f z.val) (hkOf_inj h.choose_spec)
     · exact absurd ⟨y, rfl⟩ h
   refine ⟨T, hT_ne, hT_card ▸ ht_dim, w, fun k ↦ ?_, hw_nmem, ?_, ?_⟩
   · dsimp [w]; split_ifs with hk
-    · exact hf_nn _ hk.choose.2
+    · exact hf_nn _ hk.choose.property
     · exact le_rfl
   · calc ∑ k : ι, w k = ∑ k ∈ T, w k :=
           (Finset.sum_subset (Finset.subset_univ T) fun k _ hk ↦ hw_nmem k hk).symm
@@ -297,7 +304,7 @@ private def smallBallDelta (K : ℕ) (R ε : ℝ) : ℝ := ε / (6 * (K : ℝ) *
 
 private def smallBallBox {K : ℕ} (T : Finset (Fin K)) (i₀ : Fin K) (w : Fin K → ℝ)
     (δ₀ : ℝ) (j : {i : Fin K // i ≠ i₀}) : Set ℝ :=
-  if j.1 ∈ T ∧ 2 * δ₀ < w j.1 then Set.Icc (w j.1 - δ₀) (w j.1) else Set.Icc δ₀ (2 * δ₀)
+  if j.val ∈ T ∧ 2 * δ₀ < w j.val then Set.Icc (w j.val - δ₀) (w j.val) else Set.Icc δ₀ (2 * δ₀)
 
 private def smallBallChartConst (K tCard : ℕ) (α δ₀ : ℝ) : ℝ :=
   (Real.Gamma ((K : ℝ) * α) / (Real.Gamma α) ^ K) *
@@ -312,7 +319,7 @@ private lemma smallBall_box_containment {E : Type*} [NormedAddCommGroup E] [Norm
     {ε : ℝ} (hε : 0 < ε) (hεK : ε ≤ 1 / (K : ℝ)) :
     let δ₀ := smallBallDelta K R ε
     ∀ x ∈ Set.pi Set.univ (smallBallBox T i₀ w δ₀),
-      (∀ j, δ₀ ≤ x j) ∧ (∀ j, x j ≤ 1) ∧ (∀ j, j.1 ∉ T → x j ≤ 2 * δ₀) ∧
+      (∀ j, δ₀ ≤ x j) ∧ (∀ j, x j ≤ 1) ∧ (∀ j, j.val ∉ T → x j ≤ 2 * δ₀) ∧
       (2 / (3 * (K : ℝ)) ≤ 1 - ∑ j, x j ∧ 1 - ∑ j, x j ≤ 1) ∧
       x ∈ TauCeti.Probability.dirichletChartRegion i₀ ∧
       dirichletLinearMap θ (TauCeti.Probability.dirichletChart i₀ x) ∈
@@ -345,21 +352,21 @@ private lemma smallBall_box_containment {E : Type*} [NormedAddCommGroup E] [Norm
     · linarith [h.1, hc.2]
     · exact h.1
   have hxj_pos : ∀ j, 0 < x j := fun j ↦ lt_of_lt_of_le hδ₀_pos (hxj_lb j)
-  have hxj_le_sum : ∀ j, x j ≤ w j.1 + 2 * δ₀ := fun j ↦ by
+  have hxj_le_sum : ∀ j, x j ≤ w j.val + 2 * δ₀ := fun j ↦ by
     have h := hm j; dsimp [smallBallBox] at h
     split_ifs at h
     · linarith [h.2]
-    · linarith [h.2, hw_nn j.1]
-  have hxj_abs : ∀ j, |x j - w j.1| ≤ 2 * δ₀ := fun j ↦ by
+    · linarith [h.2, hw_nn j.val]
+  have hxj_abs : ∀ j, |x j - w j.val| ≤ 2 * δ₀ := fun j ↦ by
     have h := hm j; dsimp [smallBallBox] at h; split_ifs at h with hc
     · rw [abs_le]; constructor <;> linarith [h.1, h.2]
-    · have hwj : w j.1 ≤ 2 * δ₀ :=
-        (not_and_or.mp hc).elim (fun hn ↦ by rw [hw_nmem j.1 hn]; linarith) not_lt.mp
-      rw [abs_le]; constructor <;> linarith [h.1, h.2, hw_nn j.1]
-  have hxj_notT : ∀ j : {i : Fin K // i ≠ i₀}, j.1 ∉ T → x j ≤ 2 * δ₀ := fun j hj ↦ by
+    · have hwj : w j.val ≤ 2 * δ₀ :=
+        (not_and_or.mp hc).elim (fun hn ↦ by rw [hw_nmem j.val hn]; linarith) not_lt.mp
+      rw [abs_le]; constructor <;> linarith [h.1, h.2, hw_nn j.val]
+  have hxj_notT : ∀ j : {i : Fin K // i ≠ i₀}, j.val ∉ T → x j ≤ 2 * δ₀ := fun j hj ↦ by
     have h := hm j; dsimp [smallBallBox] at h
     rw [ite_eq_right_iff.mpr fun hc ↦ absurd hc.1 hj] at h; exact h.2
-  have hsum_w_sub : ∑ j : {i : Fin K // i ≠ i₀}, w j.1 = 1 - w i₀ := by
+  have hsum_w_sub : ∑ j : {i : Fin K // i ≠ i₀}, w j.val = 1 - w i₀ := by
     have hsp := Fintype.sum_eq_add_sum_subtype_ne w i₀; linarith
   have hcard_ne : (Fintype.card {i : Fin K // i ≠ i₀} : ℝ) ≤ K := by
     rw [card_subtype_ne i₀, Fintype.card_fin]; exact_mod_cast Nat.sub_le K 1
@@ -383,20 +390,20 @@ private lemma smallBall_box_containment {E : Type*} [NormedAddCommGroup E] [Norm
     exact (convex_convexHull ℝ _).sum_mem (fun k _ ↦ (TauCeti.Probability.dirichletChart_pos
       hx_reg k).le) (TauCeti.Probability.sum_dirichletChart i₀ x)
       fun k _ ↦ subset_convexHull ℝ (Set.range θ) (Set.mem_range_self k)
-  have hsum_abs_sub : ∑ j : {i : Fin K // i ≠ i₀}, |x j - w j.1| ≤ 2 * (K : ℝ) * δ₀ :=
+  have hsum_abs_sub : ∑ j : {i : Fin K // i ≠ i₀}, |x j - w j.val| ≤ 2 * (K : ℝ) * δ₀ :=
     ((Finset.sum_le_sum fun j _ ↦ hxj_abs j).trans_eq <| by
       rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]).trans
       (by nlinarith [mul_le_mul_of_nonneg_right hcard_ne (by linarith : 0 ≤ 2 * δ₀)])
   have hL1 : ∑ k : Fin K, |β k - w k| ≤ 4 * (K : ℝ) * δ₀ := by
-    have hβ_i₀ : |β i₀ - w i₀| ≤ ∑ j : {i : Fin K // i ≠ i₀}, |x j - w j.1| := by
-      have hdiff : β i₀ - w i₀ = ∑ j : {i : Fin K // i ≠ i₀}, (w j.1 - x j) := by
+    have hβ_i₀ : |β i₀ - w i₀| ≤ ∑ j : {i : Fin K // i ≠ i₀}, |x j - w j.val| := by
+      have hdiff : β i₀ - w i₀ = ∑ j : {i : Fin K // i ≠ i₀}, (w j.val - x j) := by
         rw [TauCeti.Probability.dirichletChart_apply_self, Finset.sum_sub_distrib]; linarith
       rw [hdiff]
       exact (Finset.abs_sum_le_sum_abs _ _).trans
         (Finset.sum_le_sum fun j _ ↦ by rw [abs_sub_comm])
     rw [Fintype.sum_eq_add_sum_subtype_ne (fun k ↦ |β k - w k|) i₀]
-    have htail : ∑ j : {i : Fin K // i ≠ i₀}, |β j.1 - w j.1| =
-        ∑ j : {i : Fin K // i ≠ i₀}, |x j - w j.1| :=
+    have htail : ∑ j : {i : Fin K // i ≠ i₀}, |β j.val - w j.val| =
+        ∑ j : {i : Fin K // i ≠ i₀}, |x j - w j.val| :=
       Finset.sum_congr rfl fun j _ ↦ by rw [TauCeti.Probability.dirichletChart_apply_coe]
     linarith
   have hdist : dist (dirichletLinearMap θ β) η < ε := by
@@ -425,7 +432,7 @@ private lemma smallBall_chart_pdf_lower_bound
     let C_pdf := smallBallChartConst K T.card α δ₀
     (0 ≤ C_pdf) ∧
     (∀ x : {i : Fin K // i ≠ i₀} → ℝ,
-      (∀ j, δ₀ ≤ x j) → (∀ j, x j ≤ 1) → (∀ j, j.1 ∉ T → x j ≤ 2 * δ₀) →
+      (∀ j, δ₀ ≤ x j) → (∀ j, x j ≤ 1) → (∀ j, j.val ∉ T → x j ≤ 2 * δ₀) →
       (2 / (3 * (K : ℝ)) ≤ 1 - ∑ j, x j ∧ 1 - ∑ j, x j ≤ 1) →
       x ∈ TauCeti.Probability.dirichletChartRegion i₀ →
       C_pdf ≤ TauCeti.Probability.dirichletChartPDFReal (fun _ : Fin K ↦ α) i₀ x) ∧
@@ -456,11 +463,11 @@ private lemma smallBall_chart_pdf_lower_bound
     · have hexp_nonpos : α - 1 ≤ 0 := sub_nonpos.mpr hα1
       have hrem_ge1 : 1 ≤ (1 - ∑ j, x j) ^ (α - 1) := by
         simpa using Real.rpow_le_rpow_of_nonpos hrem_pos hrem.2 hexp_nonpos
-      let S₀ : Finset {i : Fin K // i ≠ i₀} := Finset.univ.filter fun j ↦ j.1 ∈ T
+      let S₀ : Finset {i : Fin K // i ≠ i₀} := Finset.univ.filter fun j ↦ j.val ∈ T
       have hS₀_img : S₀.image Subtype.val = T.erase i₀ := by
         ext k; simp only [S₀, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and,
           Finset.mem_erase]
-        exact ⟨fun ⟨j, hjT, hj⟩ ↦ hj ▸ ⟨j.2, hjT⟩, fun ⟨hne, hkT⟩ ↦ ⟨⟨k, hne⟩, hkT, rfl⟩⟩
+        exact ⟨fun ⟨j, hjT, hj⟩ ↦ hj ▸ ⟨j.property, hjT⟩, fun ⟨hne, hkT⟩ ↦ ⟨⟨k, hne⟩, hkT, rfl⟩⟩
       have hS₀c_card : S₀ᶜ.card = K - T.card := by
         have hS₀_card : S₀.card = T.card - 1 := by
           rw [← Finset.card_image_of_injective S₀ Subtype.val_injective, hS₀_img,

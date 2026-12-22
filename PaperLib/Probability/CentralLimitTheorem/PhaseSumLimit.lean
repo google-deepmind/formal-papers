@@ -43,6 +43,11 @@ and modulo-`2π` wrapping invariance for sums of independent random angles.
   `ProbabilityTheory.iIndepFun.prodMk_of_disjoint`, `ProbabilityTheory.iIndepFun_wrapTwoPi_add`,
   `ProbabilityTheory.iIndepFun_wrapTwoPi_add_of_disjoint`: uniform-phase invariance under
   independent modulo-`2π` phase addition and disjoint-pair independence preservation.
+
+## References
+
+* Matteo Nerini, Gabriele Gradoni, Bruno Clerckx, *Physics-Compliant Modeling and Scaling Laws
+  of Multi-RIS Aided Systems*, arXiv:2410.13089 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,7 +112,7 @@ theorem integral_cexp_nat_mul_of_isUniform_two_pi
       Complex.exp (((m : ℂ) * Complex.I) * ((2 * Real.pi : ℝ) : ℂ)) = 1 := by
     rw [show ((m : ℂ) * Complex.I) * ((2 * Real.pi : ℝ) : ℂ) =
         (m : ℂ) * (2 * Real.pi * Complex.I) by push_cast; ring,
-      Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow]
+      Complex.exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow]
   rw [hexp_top]
   simp
 
@@ -435,9 +440,9 @@ theorem isUniform_wrapTwoPi_add
   let unwrapIco : AddCircle T → ℝ := fun z ↦ (AddCircle.equivIco T 0 z : ℝ)
   let unwrapIoc : AddCircle T → ℝ := fun z ↦ (AddCircle.equivIoc T 0 z : ℝ)
   have hunwrap_ico_meas : Measurable unwrapIco :=
-    measurable_subtype_coe.comp (AddCircle.measurableEquivIco T 0).measurable
+    measurable_subtypeVal.comp (AddCircle.measurableEquivIco T 0).measurable
   have hunwrap_ioc_meas : Measurable unwrapIoc :=
-    measurable_subtype_coe.comp (AddCircle.measurableEquivIoc T 0).measurable
+    measurable_subtypeVal.comp (AddCircle.measurableEquivIoc T 0).measurable
   have hcomp_wrap : (fun ω ↦ wrapTwoPi (φ ω + ψ ω)) = unwrapIco ∘ fun ω ↦ mkC (φ ω + ψ ω) := by
     ext ω
     dsimp only [Function.comp_apply, unwrapIco, mkC, T]
@@ -463,7 +468,7 @@ theorem isUniform_wrapTwoPi_add
     apply hz
     let y : ℝ := unwrapIco z
     have hy_coe : y ∈ Set.Ico 0 (0 + T) := by
-      simpa only [zero_add] using (AddCircle.equivIco T 0 z).2
+      simpa only [zero_add] using (AddCircle.equivIco T 0 z).property
     have hy_mk : mkC y = z := AddCircle.coe_equivIco
     have hy_ne : y ≠ 0 := by
       intro hy0
@@ -482,10 +487,10 @@ theorem isUniform_wrapTwoPi_add
       (volume : Measure (AddCircle T)).map unwrapIoc = volume.restrict (Set.Ioc 0 T) := by
     have hcomp_eq : unwrapIoc = Subtype.val ∘ AddCircle.measurableEquivIoc T 0 := rfl
     have hmp := (AddCircle.measurePreserving_equivIoc T (a := 0)).map_eq
-    rw [hcomp_eq, ← Measure.map_map measurable_subtype_coe
+    rw [hcomp_eq, ← Measure.map_map measurable_subtypeVal
       (AddCircle.measurableEquivIoc T 0).measurable]
     change ((volume : Measure (AddCircle T)).map (AddCircle.equivIoc T 0)).map Subtype.val = _
-    rw [hmp, map_comap_subtype_coe (by simpa only [zero_add] using measurableSet_Ioc),
+    rw [hmp, map_comap_subtypeVal (by simpa only [zero_add] using measurableSet_Ioc),
       zero_add]
   have hsum_meas : AEMeasurable (fun ω ↦ mkC (φ ω + ψ ω)) P :=
     hmk_meas.comp_aemeasurable (hφ.aemeasurable.add hψ)
@@ -560,7 +565,7 @@ theorem iIndepFun.prodMk_of_disjoint
       rw [hf_eq i hi]
       exact (hY_indep.indepFun (hdisj i i)).measure_inter_preimage_eq_mul (A i) (B i)
         (hA_meas i) (hB_meas i)
-    let e : s × Bool → κ := fun p ↦ if p.2 then idx₂ p.1.1 else idx₁ p.1.1
+    let e : s × Bool → κ := fun p ↦ if p.2 then idx₂ p.1.val else idx₁ p.1.val
     have he_inj : Function.Injective e := by
       rintro ⟨⟨i₁, hi₁⟩, b₁⟩ ⟨⟨i₂, hi₂⟩, b₂⟩ heq
       cases b₁ <;> cases b₂
@@ -573,21 +578,21 @@ theorem iIndepFun.prodMk_of_disjoint
       · simp only [e, ↓reduceIte] at heq
         exact Prod.ext (Subtype.ext (h₂ heq)) rfl
     let S : s × Bool → Set Ω := fun p ↦
-      if p.2 then Y (idx₂ p.1.1) ⁻¹' B p.1.1 else Y (idx₁ p.1.1) ⁻¹' A p.1.1
+      if p.2 then Y (idx₂ p.1.val) ⁻¹' B p.1.val else Y (idx₁ p.1.val) ⁻¹' A p.1.val
     have hS_meas (p : s × Bool) :
         MeasurableSet[MeasurableSpace.comap (Y (e p)) inferInstance] (S p) := by
       cases hp : p.2
-      · refine ⟨A p.1.1, hA_meas p.1.1, ?_⟩
+      · refine ⟨A p.1.val, hA_meas p.1.val, ?_⟩
         simp [e, S, hp]
-      · refine ⟨B p.1.1, hB_meas p.1.1, ?_⟩
+      · refine ⟨B p.1.val, hB_meas p.1.val, ?_⟩
         simp [e, S, hp]
     have hinter_eq : (⋂ i ∈ s, f i) = ⋂ p : s × Bool, S p := by
       ext ω
       simp only [Set.mem_iInter, Prod.forall]
       constructor
       · intro h i b
-        have hfi : ω ∈ f i.1 := h i.1 i.2
-        rw [hf_eq i.1 i.2] at hfi
+        have hfi : ω ∈ f i.val := h i.val i.property
+        rw [hf_eq i.val i.property] at hfi
         cases b
         · simpa [S] using hfi.1
         · simpa [S] using hfi.2
@@ -598,7 +603,7 @@ theorem iIndepFun.prodMk_of_disjoint
         (∏ p : s × Bool, P (S p)) = ∏ i ∈ s, P (f i) := by
       rw [Fintype.prod_prod_type, ← Finset.prod_coe_sort s fun i ↦ P (f i)]
       refine Finset.prod_congr rfl fun i _ ↦ ?_
-      rw [Fintype.prod_bool, h_f_meas i.1 i.2, mul_comm]
+      rw [Fintype.prod_bool, h_f_meas i.val i.property, mul_comm]
       simp [S]
     rw [hinter_eq, (hY_indep.precomp he_inj).meas_iInter hS_meas, hpair_prod]
   have hpair_indep : iIndepFun pair P :=

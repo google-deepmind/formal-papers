@@ -52,6 +52,11 @@ $\lambda_0 + \sum_{i=1}^d \lambda_i \le s$, where $\xi_0 = \sum_{i=1}^d \xi_i^2$
   `EuclideanGeometry.finrank_distancePolySpace`: exact rank
   $\dim_R P_s(R, d) = \binom{d + s}{s} + \binom{d + s - 1}{s - 1}$ for $d, s > 0$ over any
   integral domain `R` (and `1` when $d = 0 \lor s = 0$).
+
+## References
+
+* Hiroshi Nozaki, *Bounds for sets with few distances distinct modulo a prime ideal*,
+  arXiv:2203.04492 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -294,31 +299,31 @@ variable (R : Type*) [CommSemiring R]
 `distancePolySpace R d s`. -/
 noncomputable def distancePolySlice (d s : ℕ) (k : Fin s) :
     Submodule R (MvPolynomial (Fin d) R) :=
-  (homogeneousSubmodule (Fin d) R (s - (k.1 + 1))).map
-    (LinearMap.mulLeft R (sqNormPoly R d ^ (k.1 + 1)))
+  (homogeneousSubmodule (Fin d) R (s - (k.val + 1))).map
+    (LinearMap.mulLeft R (sqNormPoly R d ^ (k.val + 1)))
 
 theorem distancePolySlice_def (d s : ℕ) (k : Fin s) :
     distancePolySlice R d s k =
-      (homogeneousSubmodule (Fin d) R (s - (k.1 + 1))).map
-        (LinearMap.mulLeft R (sqNormPoly R d ^ (k.1 + 1))) := rfl
+      (homogeneousSubmodule (Fin d) R (s - (k.val + 1))).map
+        (LinearMap.mulLeft R (sqNormPoly R d ^ (k.val + 1))) := rfl
 
 @[simp, grind =]
 theorem mem_distancePolySlice_iff {d s : ℕ} {k : Fin s} {p : MvPolynomial (Fin d) R} :
     p ∈ distancePolySlice R d s k ↔
       ∃ q : MvPolynomial (Fin d) R,
-        q.IsHomogeneous (s - (k.1 + 1)) ∧ sqNormPoly R d ^ (k.1 + 1) * q = p := by
+        q.IsHomogeneous (s - (k.val + 1)) ∧ sqNormPoly R d ^ (k.val + 1) * q = p := by
   simp [distancePolySlice_def, mem_homogeneousSubmodule]
 
 /-- Every shifted slice `distancePolySlice R d s k` is homogeneous of degree `s + (k + 1)`. -/
 theorem distancePolySlice_le_homogeneousSubmodule (d s : ℕ) (k : Fin s) :
-    distancePolySlice R d s k ≤ homogeneousSubmodule (Fin d) R (s + (k.1 + 1)) := by
+    distancePolySlice R d s k ≤ homogeneousSubmodule (Fin d) R (s + (k.val + 1)) := by
   rintro p hp
   rcases (mem_distancePolySlice_iff R).mp hp with ⟨q, hq, rfl⟩
   rw [mem_homogeneousSubmodule]
-  have hpow : (sqNormPoly R d ^ (k.1 + 1)).IsHomogeneous (2 * (k.1 + 1)) := by
-    simpa [smul_eq_mul, Nat.mul_comm] using (isHomogeneous_sqNormPoly R d).pow (k.1 + 1)
+  have hpow : (sqNormPoly R d ^ (k.val + 1)).IsHomogeneous (2 * (k.val + 1)) := by
+    simpa [smul_eq_mul, Nat.mul_comm] using (isHomogeneous_sqNormPoly R d).pow (k.val + 1)
   have hmul := hpow.mul hq
-  rwa [show 2 * (k.1 + 1) + (s - (k.1 + 1)) = s + (k.1 + 1) by omega] at hmul
+  rwa [show 2 * (k.val + 1) + (s - (k.val + 1)) = s + (k.val + 1) by omega] at hmul
 
 private lemma mul_sqNormPoly_pow_mem_of_mem_homogeneous {d n k : ℕ}
     {S : Submodule R (MvPolynomial (Fin d) R)}
@@ -363,9 +368,9 @@ theorem distancePolySpace_eq_sup_iSup (d s : ℕ) :
       have ht_le_lam : t ≤ lam₀ := by omega
       have ht_le_s : t ≤ s := by omega
       let k : Fin s := ⟨t - 1, by omega⟩
-      have hk_eq : k.1 + 1 = t := by simp [k]; omega
+      have hk_eq : k.val + 1 = t := by simp [k]; omega
       have hsplit : sqNormPoly R d ^ lam₀ * monomial mu (1 : R) =
-          sqNormPoly R d ^ (k.1 + 1) * (sqNormPoly R d ^ (lam₀ - t) * monomial mu 1) := by
+          sqNormPoly R d ^ (k.val + 1) * (sqNormPoly R d ^ (lam₀ - t) * monomial mu 1) := by
         rw [hk_eq, ← mul_assoc, ← pow_add, show t + (lam₀ - t) = lam₀ by omega]
       rw [hsplit]
       refine SetLike.mem_coe.mpr (Submodule.mem_sup_right ?_)
@@ -373,12 +378,12 @@ theorem distancePolySpace_eq_sup_iSup (d s : ℕ) :
         ⟨sqNormPoly R d ^ (lam₀ - t) * monomial mu 1, ?_, rfl⟩)
       have h1 : (sqNormPoly R d ^ (lam₀ - t)).IsHomogeneous (2 * (lam₀ - t)) := by
         simpa [smul_eq_mul, Nat.mul_comm] using (isHomogeneous_sqNormPoly R d).pow (lam₀ - t)
-      have hdeg_q : 2 * (lam₀ - t) + mu.degree = s - (k.1 + 1) := by omega
+      have hdeg_q : 2 * (lam₀ - t) + mu.degree = s - (k.val + 1) := by omega
       simpa [hdeg_q] using h1.mul (isHomogeneous_monomial _ (rfl : mu.degree = mu.degree))
   · rcases (mem_distancePolySlice_iff R).mp hp with ⟨q, hq, hqp⟩
     rw [← hqp]
     exact mul_sqNormPoly_pow_mem_of_mem_homogeneous R (S := distancePolySpace R d s)
-      (fun nu hnu ↦ Submodule.subset_span ⟨k.1 + 1, nu, by omega, rfl⟩)
+      (fun nu hnu ↦ Submodule.subset_span ⟨k.val + 1, nu, by omega, rfl⟩)
       ((mem_homogeneousSubmodule _ _).mpr hq)
 
 /-- Indexed family combining `restrictTotalDegree (Fin d) R s` (`none`) with the shifted
@@ -415,9 +420,9 @@ section FinrankUpper
 variable (R : Type*) [CommSemiring R]
 
 private lemma sum_fin_multichoose_rev (d s : ℕ) (hs : 0 < s) :
-    ∑ k : Fin s, d.multichoose (s - (k.1 + 1)) = (d + s - 1).choose (s - 1) := by
+    ∑ k : Fin s, d.multichoose (s - (k.val + 1)) = (d + s - 1).choose (s - 1) := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hs.ne'
-  have hrev : ∑ k : Fin (m + 1), d.multichoose (m + 1 - (k.1 + 1)) =
+  have hrev : ∑ k : Fin (m + 1), d.multichoose (m + 1 - (k.val + 1)) =
       ∑ j ∈ Finset.range (m + 1), d.multichoose j := by
     rw [← Fin.sum_univ_eq_sum_range (f := fun j ↦ d.multichoose j)]
     refine Finset.sum_equiv Fin.revPerm (fun _ ↦ by simp) fun k _ ↦ ?_
@@ -427,9 +432,9 @@ private lemma sum_fin_multichoose_rev (d s : ℕ) (hs : 0 < s) :
 
 private noncomputable def distancePolySurjection (d s : ℕ) :
     (restrictTotalDegree (Fin d) R s ×
-        ((k : Fin s) → homogeneousSubmodule (Fin d) R (s - (k.1 + 1)))) →ₗ[R]
+        ((k : Fin s) → homogeneousSubmodule (Fin d) R (s - (k.val + 1)))) →ₗ[R]
       MvPolynomial (Fin d) R where
-  toFun x := x.1.1 + ∑ k : Fin s, sqNormPoly R d ^ (k.1 + 1) * (x.2 k).1
+  toFun x := x.1.val + ∑ k : Fin s, sqNormPoly R d ^ (k.val + 1) * (x.2 k).val
   map_add' x y := by
     simp only [Prod.fst_add, Prod.snd_add, Submodule.coe_add, Pi.add_apply, mul_add,
       Finset.sum_add_distrib]
@@ -443,10 +448,10 @@ private lemma range_distancePolySurjection (d s : ℕ) :
   refine le_antisymm ?_ ?_
   · rintro _ ⟨x, rfl⟩
     rw [distancePolySpace_eq_sup_iSup]
-    refine SetLike.mem_coe.mpr (Submodule.add_mem _ (Submodule.mem_sup_left x.1.2)
+    refine SetLike.mem_coe.mpr (Submodule.add_mem _ (Submodule.mem_sup_left x.1.property)
       (Submodule.mem_sup_right (Submodule.sum_mem _ fun k _ ↦
         Submodule.mem_iSup_of_mem k ((mem_distancePolySlice_iff R).mpr
-          ⟨(x.2 k).1, (mem_homogeneousSubmodule _ _).mp (x.2 k).2, rfl⟩))))
+          ⟨(x.2 k).val, (mem_homogeneousSubmodule _ _).mp (x.2 k).property, rfl⟩))))
   · rw [distancePolySpace_eq_sup_iSup]
     refine sup_le ?_ (iSup_le fun k p hp ↦ ?_)
     · intro p hp
@@ -462,11 +467,11 @@ private lemma range_distancePolySurjection (d s : ℕ) :
       simp
 
 private lemma distancePolySlice_range_eq {d s : ℕ} (k : Fin s) :
-    LinearMap.range ((LinearMap.mulLeft R (sqNormPoly R d ^ (k.1 + 1))).comp
-      (homogeneousSubmodule (Fin d) R (s - (k.1 + 1))).subtype) =
+    LinearMap.range ((LinearMap.mulLeft R (sqNormPoly R d ^ (k.val + 1))).comp
+      (homogeneousSubmodule (Fin d) R (s - (k.val + 1))).subtype) =
       distancePolySlice R d s k := by
   ext p
-  simp [distancePolySlice_def, LinearMap.mem_range]
+  simp [distancePolySlice_def]
 
 /-- Every shifted homogeneous slice `distancePolySlice R d s k` is a finitely generated `R`-module
 over any commutative semiring `R`. -/
@@ -516,10 +521,10 @@ theorem finrank_distancePolySpace_le [StrongRankCondition R]
     calc
       finrank R (LinearMap.range (distancePolySurjection R d s))
         ≤ finrank R (restrictTotalDegree (Fin d) R s ×
-            ((k : Fin s) → homogeneousSubmodule (Fin d) R (s - (k.1 + 1)))) :=
+            ((k : Fin s) → homogeneousSubmodule (Fin d) R (s - (k.val + 1)))) :=
           LinearMap.finrank_range_le (distancePolySurjection R d s)
       _ = finrank R (restrictTotalDegree (Fin d) R s) +
-          ∑ k : Fin s, finrank R (homogeneousSubmodule (Fin d) R (s - (k.1 + 1))) := by
+          ∑ k : Fin s, finrank R (homogeneousSubmodule (Fin d) R (s - (k.val + 1))) := by
           rw [Module.finrank_prod, Module.finrank_pi_fintype]
       _ = (d + s).choose s + (d + s - 1).choose (s - 1) := by
           rw [TauCeti.finrank_restrictTotalDegree, Fintype.card_fin, Nat.add_comm s d,
@@ -542,22 +547,22 @@ theorem iSupIndep_distancePolyOptionFamily (d s : ℕ) :
   intro T f hf hsum
   have hg : ∀ k : Fin s, some k ∈ T → f (some k) = 0 := by
     intro k hk
-    have hcomp := congrArg (homogeneousComponent (s + (k.1 + 1))) hsum
+    have hcomp := congrArg (homogeneousComponent (s + (k.val + 1))) hsum
     rw [map_sum, map_zero] at hcomp
-    have hterm : ∀ i ∈ T, homogeneousComponent (s + (k.1 + 1)) (f i) =
+    have hterm : ∀ i ∈ T, homogeneousComponent (s + (k.val + 1)) (f i) =
         if i = some k then f (some k) else 0 := by
       rintro (⟨_⟩ | j) hi
       · simp only [reduceCtorEq, ↓reduceIte]
-        have hlt : (f none).totalDegree < s + (k.1 + 1) := by
+        have hlt : (f none).totalDegree < s + (k.val + 1) := by
           have hmem := (mem_restrictTotalDegree (Fin d) s _).mp (hf none hi)
           omega
-        exact homogeneousComponent_eq_zero (s + (k.1 + 1)) (f none) hlt
+        exact homogeneousComponent_eq_zero (s + (k.val + 1)) (f none) hlt
       · have hhom := distancePolySlice_le_homogeneousSubmodule R d s j (hf (some j) hi)
         rw [homogeneousComponent_of_mem hhom]
         by_cases hjk : j = k
         · subst hjk
           simp
-        · rw [ite_eq_right (by omega : s + (k.1 + 1) ≠ s + (j.1 + 1)),
+        · rw [ite_eq_right (by omega : s + (k.val + 1) ≠ s + (j.val + 1)),
             ite_eq_right (by simp [hjk])]
     rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq'] at hcomp
     simpa [hk] using hcomp
@@ -615,7 +620,7 @@ variable (R : Type*) [CommRing R] [IsDomain R]
 `distancePolySlice R d s k` is a free `R`-module. -/
 theorem distancePolySlice_free {d s : ℕ} (hd : 0 < d) (k : Fin s) :
     Free R (distancePolySlice R d s k) := by
-  let e : homogeneousSubmodule (Fin d) R (s - (k.1 + 1)) ≃ₗ[R] distancePolySlice R d s k :=
+  let e : homogeneousSubmodule (Fin d) R (s - (k.val + 1)) ≃ₗ[R] distancePolySlice R d s k :=
     (LinearEquiv.ofInjective _ (fun ⟨p, _⟩ ⟨q, _⟩ hpq ↦ Subtype.ext <|
       mul_left_cancel₀ (pow_ne_zero _ (sqNormPoly_ne_zero R hd)) hpq)).trans
       (LinearEquiv.ofEq _ _ (distancePolySlice_range_eq R k))
@@ -643,8 +648,8 @@ theorem finrank_distancePolySpace_of_pos {d s : ℕ} (hd : 0 < d) (hs : 0 < s) :
     rw [distancePolyOptionFamily_none, TauCeti.finrank_restrictTotalDegree, Fintype.card_fin,
       Nat.add_comm s d, Nat.choose_symm_add]
   have h1 : ∀ k : Fin s, finrank R (distancePolyOptionFamily R d s (some k)) =
-      d.multichoose (s - (k.1 + 1)) := fun k ↦ by
-    let e : homogeneousSubmodule (Fin d) R (s - (k.1 + 1)) ≃ₗ[R]
+      d.multichoose (s - (k.val + 1)) := fun k ↦ by
+    let e : homogeneousSubmodule (Fin d) R (s - (k.val + 1)) ≃ₗ[R]
         distancePolyOptionFamily R d s (some k) :=
       (LinearEquiv.ofInjective _ (fun ⟨p, _⟩ ⟨q, _⟩ hpq ↦ Subtype.ext <|
         mul_left_cancel₀ (pow_ne_zero _ (sqNormPoly_ne_zero R hd)) hpq)).trans

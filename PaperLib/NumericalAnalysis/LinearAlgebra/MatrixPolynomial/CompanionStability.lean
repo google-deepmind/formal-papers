@@ -54,6 +54,12 @@ block companion matrices over `ℂ` (and commutative rings / fields):
   `MatrixPolynomial.exists_unbounded_blockCompanion4_two`,
   `MatrixPolynomial.exists_unbounded_blockCompanion4_five`,
   `MatrixPolynomial.exists_unbounded_blockCompanion4_of_one_lt_norm`.
+
+## References
+
+* Jiuhua Hu, Daniel Appelo, Yingda Cheng, *Gregory Nested Picard Iteration Schemes for Open
+  Quantum Systems Governed by the Lindblad Equation*, arXiv:2606.29002 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -70,15 +76,15 @@ variable {R : Type*} [CommRing R] {m : ℕ}
 /-- Monic companion polynomial $X^m - \sum_{k=0}^{m-1} d_k X^{m-1-k}$ associated with the scalar
 recurrence $y_{n+m} = \sum_{k=0}^{m-1} d_k y_{n+m-1-k}$. -/
 noncomputable def scalarCompanionPoly (d : Fin m → R) : R[X] :=
-  Polynomial.X ^ m - ∑ k : Fin m, Polynomial.C (d k) * Polynomial.X ^ (m - 1 - k.1)
+  Polynomial.X ^ m - ∑ k : Fin m, Polynomial.C (d k) * Polynomial.X ^ (m - 1 - k.val)
 
 /-- Definitional expansion of `MatrixPolynomial.scalarCompanionPoly`. -/
 theorem scalarCompanionPoly_def (d : Fin m → R) :
     scalarCompanionPoly d =
-      Polynomial.X ^ m - ∑ k : Fin m, Polynomial.C (d k) * Polynomial.X ^ (m - 1 - k.1) := rfl
+      Polynomial.X ^ m - ∑ k : Fin m, Polynomial.C (d k) * Polynomial.X ^ (m - 1 - k.val) := rfl
 
 @[simp, grind =] theorem scalarCompanionPoly_eval (d : Fin m → R) (z : R) :
-    (scalarCompanionPoly d).eval z = z ^ m - ∑ k : Fin m, d k * z ^ (m - 1 - k.1) := by
+    (scalarCompanionPoly d).eval z = z ^ m - ∑ k : Fin m, d k * z ^ (m - 1 - k.val) := by
   change Polynomial.evalRingHom z (scalarCompanionPoly d) = _
   simp [scalarCompanionPoly_def, map_sub, map_sum]
 
@@ -92,18 +98,18 @@ theorem scalarCompanionPoly_monic (d : Fin m → R) : (scalarCompanionPoly d).Mo
     intro k _
     refine (Polynomial.degree_C_mul_X_pow_le _ _).trans_lt ?_
     rw [Polynomial.degree_X_pow]
-    exact_mod_cast (by omega : m - 1 - k.1 < m)
+    exact_mod_cast (by omega : m - 1 - k.val < m)
 
 /-- Ascending-power expression for `scalarCompanionPoly d` obtained by reversing indices. -/
 theorem scalarCompanionPoly_eq_sub_sum_rev (d : Fin m → R) :
     scalarCompanionPoly d =
-      Polynomial.X ^ m - ∑ k : Fin m, Polynomial.C (d k.rev) * Polynomial.X ^ k.1 := by
+      Polynomial.X ^ m - ∑ k : Fin m, Polynomial.C (d k.rev) * Polynomial.X ^ k.val := by
   rw [scalarCompanionPoly_def]
   congr 1
   refine (Equiv.sum_comp Fin.revPerm fun k : Fin m ↦
-    Polynomial.C (d k) * Polynomial.X ^ (m - 1 - k.1)).symm.trans
+    Polynomial.C (d k) * Polynomial.X ^ (m - 1 - k.val)).symm.trans
     (Finset.sum_congr rfl fun k _ ↦ ?_)
-  have hlt : k.1 < m := k.2
+  have hlt : k.val < m := k.isLt
   simp only [Fin.revPerm_apply, Fin.val_rev]; congr 2; omega
 
 end ScalarCompanionPoly
@@ -114,16 +120,17 @@ section ScalarCompanionMatrix
 $[y_{n+m-1}, \dots, y_n]^{\top}$ to $[y_{n+m}, \dots, y_{n+1}]^{\top}$. -/
 def scalarCompanion {R : Type*} [Zero R] [One R] {m : ℕ} (d : Fin m → R) :
     Matrix (Fin m) (Fin m) R :=
-  Matrix.of fun i j : Fin m ↦ if i.1 = 0 then d j else if i.1 = j.1 + 1 then 1 else 0
+  Matrix.of fun i j : Fin m ↦ if i.val = 0 then d j else if i.val = j.val + 1 then 1 else 0
 
 /-- Definitional expansion of `MatrixPolynomial.scalarCompanion`. -/
 theorem scalarCompanion_def {R : Type*} [Zero R] [One R] {m : ℕ} (d : Fin m → R) :
     scalarCompanion d =
-      Matrix.of fun i j : Fin m ↦ if i.1 = 0 then d j else if i.1 = j.1 + 1 then 1 else 0 := rfl
+      Matrix.of fun i j : Fin m ↦ if i.val = 0 then d j else if i.val =
+          j.val + 1 then 1 else 0 := rfl
 
 @[simp, grind =] theorem scalarCompanion_apply {R : Type*} [Zero R] [One R] {m : ℕ}
     (d : Fin m → R) (i j : Fin m) :
-    scalarCompanion d i j = if i.1 = 0 then d j else if i.1 = j.1 + 1 then 1 else 0 := rfl
+    scalarCompanion d i j = if i.val = 0 then d j else if i.val = j.val + 1 then 1 else 0 := rfl
 
 section ScalarCompanionRing
 variable {R : Type*} [CommRing R] {m : ℕ}
@@ -134,21 +141,21 @@ theorem scalarCompanion_mulVec_zero (hm : 1 ≤ m) (d : Fin m → R) (v : Fin m 
   simp [Matrix.mulVec, dotProduct]
 
 /-- Shift rows `1 ≤ i < m` of `scalarCompanion d *ᵥ v`. -/
-theorem scalarCompanion_mulVec_of_pos (d : Fin m → R) (v : Fin m → R) {i : Fin m} (hi : i.1 ≠ 0) :
-    (scalarCompanion d *ᵥ v) i = v ⟨i.1 - 1, by omega⟩ := by
+theorem scalarCompanion_mulVec_of_pos (d : Fin m → R) (v : Fin m → R) {i : Fin m} (hi : i.val ≠ 0) :
+    (scalarCompanion d *ᵥ v) i = v ⟨i.val - 1, by omega⟩ := by
   simp only [Matrix.mulVec, dotProduct, scalarCompanion_apply, hi, ↓reduceIte]
-  let i' : Fin m := ⟨i.1 - 1, by omega⟩
+  let i' : Fin m := ⟨i.val - 1, by omega⟩
   rw [Finset.sum_eq_single i']
-  · have hstep : i.1 = i'.1 + 1 := by simp [i']; omega
+  · have hstep : i.val = i'.val + 1 := by simp [i']; omega
     simp [hstep]
   · intro j _ hji
-    have hnot : i.1 ≠ j.1 + 1 := fun h ↦ hji (Fin.ext (by simp [i']; omega))
+    have hnot : i.val ≠ j.val + 1 := fun h ↦ hji (Fin.ext (by simp [i']; omega))
     simp [hnot]
   · intro hi'; exact False.elim (hi' (Finset.mem_univ i'))
 
 private def scalarCompanionMatPoly (hm : 1 ≤ m) (d : Fin m → R) :
     Fin (m + 1) → Matrix (Fin 1) (Fin 1) R :=
-  fun k ↦ if _ : k.1 = m then 1 else Matrix.of fun _ _ ↦ -d ⟨m - 1 - k.1, by omega⟩
+  fun k ↦ if _ : k.val = m then 1 else Matrix.of fun _ _ ↦ -d ⟨m - 1 - k.val, by omega⟩
 
 private def prodFinOneEquiv (m : ℕ) : Fin m × Fin 1 ≃ Fin m where
   toFun := Prod.fst
@@ -162,21 +169,21 @@ private lemma toPolyMatrix_scalarCompanionMatPoly (hm : 1 ≤ m) (d : Fin m → 
   simp only [Matrix.sum_apply, Matrix.smul_apply, Matrix.map_apply, smul_eq_mul,
     Fin.sum_univ_castSucc]
   rw [add_comm]
-  have htop : (Polynomial.X : R[X]) ^ (Fin.last m : Fin (m + 1)).1 *
+  have htop : (Polynomial.X : R[X]) ^ (Fin.last m : Fin (m + 1)).val *
       Polynomial.C ((scalarCompanionMatPoly hm d (Fin.last m)) 0 0) = Polynomial.X ^ m := by
     simp [scalarCompanionMatPoly]
-  have hsum : ∑ x : Fin m, (Polynomial.X : R[X]) ^ x.castSucc.1 *
+  have hsum : ∑ x : Fin m, (Polynomial.X : R[X]) ^ x.castSucc.val *
       Polynomial.C ((scalarCompanionMatPoly hm d x.castSucc) 0 0) =
-      -∑ k : Fin m, Polynomial.C (d k) * (Polynomial.X : R[X]) ^ (m - 1 - k.1) := by
+      -∑ k : Fin m, Polynomial.C (d k) * (Polynomial.X : R[X]) ^ (m - 1 - k.val) := by
     rw [← Finset.sum_neg_distrib]
     refine (Equiv.sum_comp Fin.revPerm fun x : Fin m ↦
-      (Polynomial.X : R[X]) ^ x.castSucc.1 *
+      (Polynomial.X : R[X]) ^ x.castSucc.val *
         Polynomial.C ((scalarCompanionMatPoly hm d x.castSucc) 0 0)).symm.trans
       (Finset.sum_congr rfl fun k _ ↦ ?_)
-    have hk_ne : k.rev.castSucc.1 ≠ m := by simp [Fin.val_castSucc]; omega
-    have hrev_sub : k.rev.castSucc.1 = m - 1 - k.1 := by
+    have hk_ne : k.rev.castSucc.val ≠ m := by simp [Fin.val_castSucc]; omega
+    have hrev_sub : k.rev.castSucc.val = m - 1 - k.val := by
       simp [Fin.val_castSucc, Fin.val_rev]; omega
-    have hfin : (⟨m - 1 - k.rev.castSucc.1, by simp [Fin.val_castSucc]; omega⟩ : Fin m) = k := by
+    have hfin : (⟨m - 1 - k.rev.castSucc.val, by simp [Fin.val_castSucc]; omega⟩ : Fin m) = k := by
       ext; simp [Fin.val_castSucc, Fin.val_rev]; omega
     rw [Fin.revPerm_apply, scalarCompanionMatPoly, dite_eq_right_of_eq_false (eq_false hk_ne),
       Matrix.of_apply, hfin, map_neg, hrev_sub]
@@ -194,16 +201,16 @@ private lemma frobeniusCompanion_scalarCompanion_reindex (hm : 1 ≤ m) (d : Fin
     simp only [Matrix.reindex_apply, Matrix.submatrix_apply, hsymm, frobeniusCompanionX_def,
       Matrix.comp_apply, Matrix.diagonal_apply, Matrix.one_apply]
     by_cases hij : i = j
-    · subst hij; by_cases hi : i.1 = 0 <;> simp [hi, scalarCompanionMatPoly, Fin.last]
+    · subst hij; by_cases hi : i.val = 0 <;> simp [hi, scalarCompanionMatPoly, Fin.last]
     · simp [hij]
   · ext i j
     simp only [Matrix.reindex_apply, Matrix.submatrix_apply, hsymm, frobeniusCompanionY_def,
       Matrix.comp_apply, Matrix.of_apply, Matrix.neg_apply, scalarCompanion_apply]
-    by_cases hi0 : i.1 = 0
-    · have hne : (m - 1 - j.1) ≠ m := by omega
-      have hfin : (⟨m - 1 - (m - 1 - j.1), by omega⟩ : Fin m) = j := by ext; simp; omega
+    by_cases hi0 : i.val = 0
+    · have hne : (m - 1 - j.val) ≠ m := by omega
+      have hfin : (⟨m - 1 - (m - 1 - j.val), by omega⟩ : Fin m) = j := by ext; simp; omega
       simp [hi0, scalarCompanionMatPoly, hne, hfin]
-    · by_cases hstep : i.1 = j.1 + 1 <;> simp [hi0, hstep]
+    · by_cases hstep : i.val = j.val + 1 <;> simp [hi0, hstep]
 
 /-- **Eigenvector characterization of `scalarCompanion`**: for `1 ≤ m`, `scalarCompanion d *ᵥ v =
 z • v` holds iff `v a = z ^ (m - 1 - a.1) * v ⟨m - 1, _⟩` for all `a` and
@@ -211,11 +218,11 @@ z • v` holds iff `v a = z ^ (m - 1 - a.1) * v ⟨m - 1, _⟩` for all `a` and
 theorem scalarCompanion_mulVec_eq_smul_iff (hm : 1 ≤ m) (d : Fin m → R) (z : R)
     (v : Fin m → R) :
     scalarCompanion d *ᵥ v = z • v ↔
-      (∀ a : Fin m, v a = z ^ (m - 1 - a.1) * v ⟨m - 1, by omega⟩) ∧
+      (∀ a : Fin m, v a = z ^ (m - 1 - a.val) * v ⟨m - 1, by omega⟩) ∧
         (scalarCompanionPoly d).eval z * v ⟨m - 1, by omega⟩ = 0 := by
-  have hsum_eq (hchain : ∀ a : Fin m, v a = z ^ (m - 1 - a.1) * v ⟨m - 1, by omega⟩) :
+  have hsum_eq (hchain : ∀ a : Fin m, v a = z ^ (m - 1 - a.val) * v ⟨m - 1, by omega⟩) :
       ∑ j : Fin m, d j * v j =
-        (∑ j : Fin m, d j * z ^ (m - 1 - j.1)) * v ⟨m - 1, by omega⟩ := by
+        (∑ j : Fin m, d j * z ^ (m - 1 - j.val)) * v ⟨m - 1, by omega⟩ := by
     rw [Finset.sum_mul]
     exact Finset.sum_congr rfl fun j _ ↦ by rw [hchain j, mul_assoc]
   constructor
@@ -227,16 +234,16 @@ theorem scalarCompanion_mulVec_eq_smul_iff (hm : 1 ≤ m) (d : Fin m → R) (z :
       | succ k ih =>
         intro hk
         have hlt : m - 1 - k < m := by omega
-        have hne0 : (⟨m - 1 - k, hlt⟩ : Fin m).1 ≠ 0 := by simp; omega
+        have hne0 : (⟨m - 1 - k, hlt⟩ : Fin m).val ≠ 0 := by simp; omega
         have hs := congr_fun hv ⟨m - 1 - k, hlt⟩
         rw [scalarCompanion_mulVec_of_pos d v hne0, Pi.smul_apply, smul_eq_mul] at hs
-        have hsub : (⟨(⟨m - 1 - k, hlt⟩ : Fin m).1 - 1, by omega⟩ : Fin m) =
+        have hsub : (⟨(⟨m - 1 - k, hlt⟩ : Fin m).val - 1, by omega⟩ : Fin m) =
             ⟨m - 1 - (k + 1), by omega⟩ := by ext; simp; omega
         rw [hsub] at hs
         rw [hs, ih (by omega), pow_succ', mul_assoc]
-    have hchain (a : Fin m) : v a = z ^ (m - 1 - a.1) * v ⟨m - 1, by omega⟩ := by
-      have h := hchain_aux (m - 1 - a.1) (by omega)
-      have ha_eq : (⟨m - 1 - (m - 1 - a.1), by omega⟩ : Fin m) = a := by ext; simp; omega
+    have hchain (a : Fin m) : v a = z ^ (m - 1 - a.val) * v ⟨m - 1, by omega⟩ := by
+      have h := hchain_aux (m - 1 - a.val) (by omega)
+      have ha_eq : (⟨m - 1 - (m - 1 - a.val), by omega⟩ : Fin m) = a := by ext; simp; omega
       rwa [ha_eq] at h
     refine ⟨hchain, ?_⟩
     have h0 := congr_fun hv ⟨0, hm⟩
@@ -245,14 +252,14 @@ theorem scalarCompanion_mulVec_eq_smul_iff (hm : 1 ≤ m) (d : Fin m → R) (z :
     rw [scalarCompanionPoly_eval, sub_mul, h0, sub_self]
   · rintro ⟨hchain, heval⟩
     ext i
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · rw [show i = ⟨0, hm⟩ from Fin.ext hi0, scalarCompanion_mulVec_zero hm d v, Pi.smul_apply,
         smul_eq_mul, hchain ⟨0, hm⟩, Nat.sub_zero, hsum_eq hchain]
       rw [scalarCompanionPoly_eval, sub_mul, sub_eq_zero] at heval
       rw [← mul_assoc, ← pow_succ', Nat.sub_add_cancel hm, heval]
     · rw [scalarCompanion_mulVec_of_pos d v hi0, Pi.smul_apply, smul_eq_mul,
-        hchain ⟨i.1 - 1, by omega⟩, hchain i]
-      have hexp : m - 1 - (i.1 - 1) = (m - 1 - i.1) + 1 := by omega
+        hchain ⟨i.val - 1, by omega⟩, hchain i]
+      have hexp : m - 1 - (i.val - 1) = (m - 1 - i.val) + 1 := by omega
       rw [hexp, pow_succ', mul_assoc]
 
 end ScalarCompanionRing
@@ -337,7 +344,7 @@ theorem mem_spectrum_scalarCompanion_iff (d : Fin m → K) (z : K) :
       exact (mul_eq_zero.mp heval).resolve_right fun hv0 ↦
         hv_ne (funext fun a ↦ by rw [hchain a, hv0, mul_zero]; rfl)
     · intro heval
-      refine ⟨fun a ↦ z ^ (m - 1 - a.1), fun hv0 ↦ by
+      refine ⟨fun a ↦ z ^ (m - 1 - a.val), fun hv0 ↦ by
         simpa using congr_fun hv0 ⟨m - 1, by omega⟩, ?_⟩
       rw [scalarCompanion_mulVec_eq_smul_iff hm d z]
       exact ⟨fun _ ↦ by simp, by simp [heval]⟩
@@ -473,19 +480,19 @@ section NonnegSchurPolynomial
 private lemma norm_pow_le_sum_nonneg_of_eval_zero {m : ℕ} (c : Fin m → ℝ)
     (hc : ∀ k : Fin m, 0 ≤ c k) {z : ℂ}
     (hz : (Polynomial.X ^ m -
-        ∑ k : Fin m, Polynomial.C (c k : ℂ) * Polynomial.X ^ k.1).eval z = 0) :
-    ‖z‖ ^ m ≤ ∑ k : Fin m, c k * ‖z‖ ^ k.1 := by
-  have hz' : z ^ m = ∑ k : Fin m, (c k : ℂ) * z ^ k.1 := by
+        ∑ k : Fin m, Polynomial.C (c k : ℂ) * Polynomial.X ^ k.val).eval z = 0) :
+    ‖z‖ ^ m ≤ ∑ k : Fin m, c k * ‖z‖ ^ k.val := by
+  have hz' : z ^ m = ∑ k : Fin m, (c k : ℂ) * z ^ k.val := by
     have h0 : Polynomial.evalRingHom z
-        (Polynomial.X ^ m - ∑ k : Fin m, Polynomial.C (c k : ℂ) * Polynomial.X ^ k.1) = 0 := hz
+        (Polynomial.X ^ m - ∑ k : Fin m, Polynomial.C (c k : ℂ) * Polynomial.X ^ k.val) = 0 := hz
     simp only [map_sub, map_pow, map_sum, map_mul, Polynomial.coe_evalRingHom, Polynomial.eval_X,
       Polynomial.eval_C, sub_eq_zero] at h0
     exact h0
   calc
     ‖z‖ ^ m = ‖z ^ m‖ := (norm_pow z m).symm
-    _ = ‖∑ k : Fin m, (c k : ℂ) * z ^ k.1‖ := by rw [hz']
-    _ ≤ ∑ k : Fin m, ‖(c k : ℂ) * z ^ k.1‖ := norm_sum_le _ _
-    _ = ∑ k : Fin m, c k * ‖z‖ ^ k.1 := Finset.sum_congr rfl fun k _ ↦ by
+    _ = ‖∑ k : Fin m, (c k : ℂ) * z ^ k.val‖ := by rw [hz']
+    _ ≤ ∑ k : Fin m, ‖(c k : ℂ) * z ^ k.val‖ := norm_sum_le _ _
+    _ = ∑ k : Fin m, c k * ‖z‖ ^ k.val := Finset.sum_congr rfl fun k _ ↦ by
       rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hc k), norm_pow]
 
 /-- **Open-unit-disk criterion for nonnegative-coefficient monic polynomials**: for `1 ≤ m` and
@@ -495,10 +502,10 @@ $P(\lambda) = \lambda^m - \sum_{k=0}^{m-1} c_k \lambda^k$ satisfies `‖z‖ < 1
 theorem forall_norm_lt_one_iff_eval_one_pos_of_nonneg {m : ℕ} (hm : 1 ≤ m)
     (c : Fin m → ℝ) (hc : ∀ k : Fin m, 0 ≤ c k) :
     (∀ z : ℂ,
-      (Polynomial.X ^ m - ∑ k : Fin m, Polynomial.C (c k : ℂ) * Polynomial.X ^ k.1).eval z = 0 →
+      (Polynomial.X ^ m - ∑ k : Fin m, Polynomial.C (c k : ℂ) * Polynomial.X ^ k.val).eval z = 0 →
         ‖z‖ < 1) ↔
       0 < (1 : ℝ) - ∑ k : Fin m, c k := by
-  let P : ℂ[X] := Polynomial.X ^ m - ∑ k : Fin m, Polynomial.C (c k : ℂ) * Polynomial.X ^ k.1
+  let P : ℂ[X] := Polynomial.X ^ m - ∑ k : Fin m, Polynomial.C (c k : ℂ) * Polynomial.X ^ k.val
   change (∀ z : ℂ, P.eval z = 0 → ‖z‖ < 1) ↔ 0 < (1 : ℝ) - ∑ k : Fin m, c k
   constructor
   · intro hroots
@@ -506,15 +513,15 @@ theorem forall_norm_lt_one_iff_eval_one_pos_of_nonneg {m : ℕ} (hm : 1 ≤ m)
     have hS_nn : 0 ≤ S := Finset.sum_nonneg fun k _ ↦ hc k
     by_contra! hle
     have hS_ge : 1 ≤ S := by linarith
-    let f : ℝ → ℝ := fun t ↦ t ^ m - ∑ k : Fin m, c k * t ^ k.1
+    let f : ℝ → ℝ := fun t ↦ t ^ m - ∑ k : Fin m, c k * t ^ k.val
     have hf1 : f 1 ≤ 0 := by dsimp [f]; simp [S] at hS_ge ⊢; linarith
     let R : ℝ := 1 + S
     have h1_le_R : (1 : ℝ) ≤ R := by dsimp [R]; linarith
     have hfR : 0 ≤ f R := by
       dsimp [f]
-      have hsum_le : ∑ k : Fin m, c k * R ^ k.1 ≤ ∑ k : Fin m, c k * R ^ (m - 1) :=
+      have hsum_le : ∑ k : Fin m, c k * R ^ k.val ≤ ∑ k : Fin m, c k * R ^ (m - 1) :=
         Finset.sum_le_sum fun k _ ↦
-          mul_le_mul_of_nonneg_left (pow_le_pow_right₀ h1_le_R (by omega : k.1 ≤ m - 1)) (hc k)
+          mul_le_mul_of_nonneg_left (pow_le_pow_right₀ h1_le_R (by omega : k.val ≤ m - 1)) (hc k)
       have hSR_le : ∑ k : Fin m, c k * R ^ (m - 1) < R ^ m := by
         have hSLt : S < R := by dsimp [R]; linarith
         rw [← Finset.sum_mul]
@@ -536,10 +543,10 @@ theorem forall_norm_lt_one_iff_eval_one_pos_of_nonneg {m : ℕ} (hm : 1 ≤ m)
     by_contra! hge
     have hpow_pos : 0 < ‖z‖ ^ m := pow_pos (lt_of_lt_of_le zero_lt_one hge) m
     have htri := norm_pow_le_sum_nonneg_of_eval_zero c hc hz
-    have hpow_le : ∑ k : Fin m, c k * ‖z‖ ^ k.1 ≤ (∑ k : Fin m, c k) * ‖z‖ ^ m := by
+    have hpow_le : ∑ k : Fin m, c k * ‖z‖ ^ k.val ≤ (∑ k : Fin m, c k) * ‖z‖ ^ m := by
       rw [Finset.sum_mul]
       exact Finset.sum_le_sum fun k _ ↦
-        mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hge k.2.le) (hc k)
+        mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hge k.isLt.le) (hc k)
     have hlt : (∑ k : Fin m, c k) * ‖z‖ ^ m < 1 * ‖z‖ ^ m :=
       mul_lt_mul_of_pos_right hsum_lt hpow_pos
     linarith
@@ -549,12 +556,12 @@ theorem forall_norm_lt_one_iff_eval_one_pos_of_nonneg {m : ℕ} (hm : 1 ≤ m)
 `1` and all its complex roots lie in the closed unit disk `‖z‖ ≤ 1`. -/
 theorem eval_one_eq_zero_and_norm_le_one_of_sum_eq_one {m : ℕ} (_hm : 1 ≤ m)
     (c : Fin m → ℝ) (hc : ∀ k : Fin m, 0 ≤ c k) (hsum : ∑ k : Fin m, c k = 1) :
-    let P : ℂ[X] := Polynomial.X ^ m - ∑ k : Fin m, Polynomial.C (c k : ℂ) * Polynomial.X ^ k.1
+    let P : ℂ[X] := Polynomial.X ^ m - ∑ k : Fin m, Polynomial.C (c k : ℂ) * Polynomial.X ^ k.val
     P.eval 1 = 0 ∧ ∀ z : ℂ, P.eval z = 0 → ‖z‖ ≤ 1 := by
   dsimp only
   refine ⟨?_, fun z hz ↦ ?_⟩
   · change Polynomial.evalRingHom (1 : ℂ)
-        (Polynomial.X ^ m - ∑ k : Fin m, Polynomial.C (c k : ℂ) * Polynomial.X ^ k.1) = 0
+        (Polynomial.X ^ m - ∑ k : Fin m, Polynomial.C (c k : ℂ) * Polynomial.X ^ k.val) = 0
     simp only [map_sub, map_pow, map_sum, map_mul, Polynomial.coe_evalRingHom,
       Polynomial.eval_X, Polynomial.eval_C, one_pow, mul_one]
     have hsumC : ∑ k : Fin m, (c k : ℂ) = 1 := by exact_mod_cast hsum
@@ -564,11 +571,11 @@ theorem eval_one_eq_zero_and_norm_le_one_of_sum_eq_one {m : ℕ} (_hm : 1 ≤ m)
       by_contra! hle; linarith [Finset.sum_nonpos fun k (_ : k ∈ Finset.univ) ↦ hle k]
     obtain ⟨k₀, hk₀_pos⟩ := hk₀_ex
     have htri := norm_pow_le_sum_nonneg_of_eval_zero c hc hz
-    have hstrict : ∑ k : Fin m, c k * ‖z‖ ^ k.1 < (∑ k : Fin m, c k) * ‖z‖ ^ m := by
+    have hstrict : ∑ k : Fin m, c k * ‖z‖ ^ k.val < (∑ k : Fin m, c k) * ‖z‖ ^ m := by
       rw [Finset.sum_mul]
       exact Finset.sum_lt_sum (fun k _ ↦ mul_le_mul_of_nonneg_left
-          (pow_le_pow_right₀ hgt.le k.2.le) (hc k))
-        ⟨k₀, Finset.mem_univ k₀, mul_lt_mul_of_pos_left (pow_lt_pow_right₀ hgt k₀.2) hk₀_pos⟩
+          (pow_le_pow_right₀ hgt.le k.isLt.le) (hc k))
+        ⟨k₀, Finset.mem_univ k₀, mul_lt_mul_of_pos_left (pow_lt_pow_right₀ hgt k₀.isLt) hk₀_pos⟩
     rw [hsum, one_mul] at hstrict
     linarith
 
@@ -579,7 +586,7 @@ theorem forall_norm_lt_one_iff_eval_one_pos_scalarCompanionPoly_of_nonneg {m : �
     (∀ z : ℂ, (scalarCompanionPoly fun k ↦ (d k : ℂ)).eval z = 0 → ‖z‖ < 1) ↔
       0 < (1 : ℝ) - ∑ k : Fin m, d k := by
   rw [show scalarCompanionPoly (fun k ↦ (d k : ℂ)) = Polynomial.X ^ m -
-      ∑ k : Fin m, Polynomial.C ((d k.rev : ℝ) : ℂ) * Polynomial.X ^ k.1 by
+      ∑ k : Fin m, Polynomial.C ((d k.rev : ℝ) : ℂ) * Polynomial.X ^ k.val by
     simpa using scalarCompanionPoly_eq_sub_sum_rev (fun k ↦ (d k : ℂ)),
     ← Equiv.sum_comp Fin.revPerm d]
   exact forall_norm_lt_one_iff_eval_one_pos_of_nonneg hm (fun k ↦ d k.rev) fun k ↦ hd k.rev
@@ -591,7 +598,7 @@ theorem eval_one_eq_zero_and_norm_le_one_scalarCompanionPoly_of_sum_eq_one {m : 
     (scalarCompanionPoly fun k ↦ (d k : ℂ)).eval 1 = 0 ∧
       ∀ z : ℂ, (scalarCompanionPoly fun k ↦ (d k : ℂ)).eval z = 0 → ‖z‖ ≤ 1 := by
   rw [show scalarCompanionPoly (fun k ↦ (d k : ℂ)) = Polynomial.X ^ m -
-      ∑ k : Fin m, Polynomial.C ((d k.rev : ℝ) : ℂ) * Polynomial.X ^ k.1 by
+      ∑ k : Fin m, Polynomial.C ((d k.rev : ℝ) : ℂ) * Polynomial.X ^ k.val by
     simpa using scalarCompanionPoly_eq_sub_sum_rev (fun k ↦ (d k : ℂ))]
   exact eval_one_eq_zero_and_norm_le_one_of_sum_eq_one hm (fun k ↦ d k.rev) (fun k ↦ hd k.rev)
     ((Equiv.sum_comp Fin.revPerm d).trans hsum)
@@ -607,7 +614,7 @@ and subdiagonal identity blocks `I_r`. -/
 def generalBlockCompanion {R : Type*} [Zero R] [One R] {m r : ℕ}
     (A : Fin m → Matrix (Fin r) (Fin r) R) : Matrix (Fin m × Fin r) (Fin m × Fin r) R :=
   Matrix.comp (Fin m) (Fin m) (Fin r) (Fin r) R
-    (Matrix.of fun i j : Fin m ↦ if i.1 = 0 then A j else if i.1 = j.1 + 1 then 1 else 0)
+    (Matrix.of fun i j : Fin m ↦ if i.val = 0 then A j else if i.val = j.val + 1 then 1 else 0)
 
 /-- Definitional expansion of `MatrixPolynomial.generalBlockCompanion`. -/
 theorem generalBlockCompanion_def {R : Type*} [Zero R] [One R] {m r : ℕ}
@@ -615,12 +622,12 @@ theorem generalBlockCompanion_def {R : Type*} [Zero R] [One R] {m r : ℕ}
     generalBlockCompanion A =
       Matrix.comp (Fin m) (Fin m) (Fin r) (Fin r) R
         (Matrix.of fun i j : Fin m ↦
-          if i.1 = 0 then A j else if i.1 = j.1 + 1 then 1 else 0) := rfl
+          if i.val = 0 then A j else if i.val = j.val + 1 then 1 else 0) := rfl
 
 @[simp, grind =] theorem generalBlockCompanion_apply {R : Type*} [Zero R] [One R] {m r : ℕ}
     (A : Fin m → Matrix (Fin r) (Fin r) R) (i j : Fin m) (α β : Fin r) :
     generalBlockCompanion A (i, α) (j, β) =
-      if i.1 = 0 then A j α β else if i.1 = j.1 + 1 then (if α = β then 1 else 0) else 0 := by
+      if i.val = 0 then A j α β else if i.val = j.val + 1 then (if α = β then 1 else 0) else 0 := by
   simp only [generalBlockCompanion_def, Matrix.comp_apply, Matrix.of_apply]
   split_ifs <;> simp [Matrix.one_apply, *]
 
@@ -629,11 +636,11 @@ middle rows `δ_{k,m-1} star ς` and `δ_{k,m-1} ς`, and bottom-right entry `d_
 def blockCompanion4Block {m : ℕ} (b : Fin m → ℂ) (ς : ℂ) (d : Fin m → ℂ)
     (k : Fin m) : Matrix (Fin 4) (Fin 4) ℂ :=
   Matrix.of fun α β : Fin 4 ↦
-    match α.1, β.1 with
-    | 0, 0 => if k.1 + 1 = m then 1 else 0
+    match α.val, β.val with
+    | 0, 0 => if k.val + 1 = m then 1 else 0
     | 0, 3 => b k
-    | 1, 1 => if k.1 + 1 = m then star ς else 0
-    | 2, 2 => if k.1 + 1 = m then ς else 0
+    | 1, 1 => if k.val + 1 = m then star ς else 0
+    | 2, 2 => if k.val + 1 = m then ς else 0
     | 3, 3 => d k
     | _, _ => 0
 
@@ -642,22 +649,22 @@ theorem blockCompanion4Block_def {m : ℕ} (b : Fin m → ℂ) (ς : ℂ) (d : F
     (k : Fin m) :
     blockCompanion4Block b ς d k =
       Matrix.of fun α β : Fin 4 ↦
-        match α.1, β.1 with
-        | 0, 0 => if k.1 + 1 = m then 1 else 0
+        match α.val, β.val with
+        | 0, 0 => if k.val + 1 = m then 1 else 0
         | 0, 3 => b k
-        | 1, 1 => if k.1 + 1 = m then star ς else 0
-        | 2, 2 => if k.1 + 1 = m then ς else 0
+        | 1, 1 => if k.val + 1 = m then star ς else 0
+        | 2, 2 => if k.val + 1 = m then ς else 0
         | 3, 3 => d k
         | _, _ => 0 := rfl
 
 @[simp, grind =] theorem blockCompanion4Block_apply {m : ℕ} (b : Fin m → ℂ) (ς : ℂ)
     (d : Fin m → ℂ) (k : Fin m) (α β : Fin 4) :
     blockCompanion4Block b ς d k α β =
-      match α.1, β.1 with
-      | 0, 0 => if k.1 + 1 = m then 1 else 0
+      match α.val, β.val with
+      | 0, 0 => if k.val + 1 = m then 1 else 0
       | 0, 3 => b k
-      | 1, 1 => if k.1 + 1 = m then star ς else 0
-      | 2, 2 => if k.1 + 1 = m then ς else 0
+      | 1, 1 => if k.val + 1 = m then star ς else 0
+      | 2, 2 => if k.val + 1 = m then ς else 0
       | 3, 3 => d k
       | _, _ => 0 := rfl
 
@@ -680,8 +687,8 @@ theorem blockCompanion4_def {m : ℕ} (b : Fin m → ℂ) (ς : ℂ) (d : Fin m 
 @[simp, grind =] theorem blockCompanion4_apply {m : ℕ} (b : Fin m → ℂ) (ς : ℂ)
     (d : Fin m → ℂ) (i j : Fin m) (α β : Fin 4) :
     blockCompanion4 b ς d (i, α) (j, β) =
-      if i.1 = 0 then blockCompanion4Block b ς d j α β
-      else if i.1 = j.1 + 1 then (if α = β then 1 else 0)
+      if i.val = 0 then blockCompanion4Block b ς d j α β
+      else if i.val = j.val + 1 then (if α = β then 1 else 0)
       else 0 := by
   rw [blockCompanion4_def, generalBlockCompanion_apply]
 
@@ -699,13 +706,13 @@ theorem blockTriangular_blockCompanion4 {m : ℕ} (b : Fin m → ℂ) (ς : ℂ)
 
 private lemma scalarCompanionPoly_single_last {K : Type*} [Field K] {m : ℕ} (hm : 1 ≤ m)
     (c : K) :
-    scalarCompanionPoly (fun j : Fin m ↦ if j.1 + 1 = m then c else 0) =
+    scalarCompanionPoly (fun j : Fin m ↦ if j.val + 1 = m then c else 0) =
       Polynomial.X ^ m - Polynomial.C c := by
   rw [scalarCompanionPoly_def]
   congr 1
   rw [Finset.sum_eq_single ⟨m - 1, by omega⟩]
-  · simp [show (⟨m - 1, by omega⟩ : Fin m).1 + 1 = m by dsimp; omega]
-  · intro j _ hj; simp [show j.1 + 1 ≠ m from fun h ↦ hj (Fin.ext (by dsimp; omega))]
+  · simp [show (⟨m - 1, by omega⟩ : Fin m).val + 1 = m by dsimp; omega]
+  · intro j _ hj; simp [show j.val + 1 ≠ m from fun h ↦ hj (Fin.ext (by dsimp; omega))]
   · intro hm1; exact False.elim (hm1 (Finset.mem_univ _))
 
 /-- **Characteristic polynomial of `blockCompanion4`**: for `1 ≤ m`,
@@ -716,27 +723,27 @@ theorem charpoly_blockCompanion4 {m : ℕ} (hm : 1 ≤ m) (b : Fin m → ℂ) (�
     (blockCompanion4 b ς d).charpoly =
       (Polynomial.X ^ m - 1) * (Polynomial.X ^ m - Polynomial.C (star ς)) *
         (Polynomial.X ^ m - Polynomial.C ς) * scalarCompanionPoly d := by
-  rw [(blockTriangular_blockCompanion4 b ς d).charpoly]
+  rw [(blockTriangular_blockCompanion4 b ς d).charpoly_eq]
   have himg : Finset.image Prod.snd (Finset.univ : Finset (Fin m × Fin 4)) = Finset.univ := by
     ext α; exact ⟨fun _ ↦ Finset.mem_univ _, fun _ ↦ Finset.mem_image.mpr ⟨(⟨0, hm⟩, α),
       Finset.mem_univ _, rfl⟩⟩
   rw [himg, Fin.prod_univ_four]
-  let coeffOf : Fin 4 → Fin m → ℂ := fun α j ↦ match α.1 with
-    | 0 => if j.1 + 1 = m then 1 else 0
-    | 1 => if j.1 + 1 = m then star ς else 0
-    | 2 => if j.1 + 1 = m then ς else 0
+  let coeffOf : Fin 4 → Fin m → ℂ := fun α j ↦ match α.val with
+    | 0 => if j.val + 1 = m then 1 else 0
+    | 1 => if j.val + 1 = m then star ς else 0
+    | 2 => if j.val + 1 = m then ς else 0
     | _ => d j
   have hblk (α : Fin 4) :
       ((blockCompanion4 b ς d).toSquareBlock Prod.snd α).charpoly =
         scalarCompanionPoly (coeffOf α) := by
     let e : {p : Fin m × Fin 4 // p.2 = α} ≃ Fin m :=
-      { toFun := fun p ↦ p.1.1, invFun := fun i ↦ ⟨(i, α), rfl⟩,
+      { toFun := fun p ↦ p.val.1, invFun := fun i ↦ ⟨(i, α), rfl⟩,
         left_inv := fun ⟨⟨_, _⟩, hβ⟩ ↦ by subst hβ; rfl, right_inv := fun _ ↦ rfl }
     rw [← Matrix.charpoly_reindex e, ← charpoly_scalarCompanion hm (coeffOf α)]
     congr 1; ext i j
     change (blockCompanion4 b ς d) (i, α) (j, α) = scalarCompanion (coeffOf α) i j
     rw [blockCompanion4_apply, scalarCompanion_apply]
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · simp only [hi0, ↓reduceIte]; fin_cases α <;> rfl
     · simp only [hi0, ↓reduceIte]
   rw [hblk 0, hblk 1, hblk 2, hblk 3]
@@ -751,16 +758,16 @@ theorem charpoly_blockCompanion4 {m : ℕ} (hm : 1 ≤ m) (b : Fin m → ℂ) (�
 section PowerDynamics
 
 private lemma sum_ite_last_mul {m : ℕ} (hm : 1 ≤ m) (c : ℂ) (g : Fin m → ℂ) :
-    ∑ k : Fin m, (if k.1 + 1 = m then c else 0) * g k = c * g ⟨m - 1, by omega⟩ := by
+    ∑ k : Fin m, (if k.val + 1 = m then c else 0) * g k = c * g ⟨m - 1, by omega⟩ := by
   rw [Finset.sum_eq_single ⟨m - 1, by omega⟩]
-  · simp [show (⟨m - 1, by omega⟩ : Fin m).1 + 1 = m by dsimp; omega]
-  · intro k _ hk; simp [show k.1 + 1 ≠ m from fun h ↦ hk (Fin.ext (by dsimp; omega))]
+  · simp [show (⟨m - 1, by omega⟩ : Fin m).val + 1 = m by dsimp; omega]
+  · intro k _ hk; simp [show k.val + 1 ≠ m from fun h ↦ hk (Fin.ext (by dsimp; omega))]
   · intro hk; exact False.elim (hk (Finset.mem_univ _))
 
 private lemma blockCompanion4_mulVec_zero_apply {m : ℕ} (hm : 1 ≤ m) (b : Fin m → ℂ)
     (ς : ℂ) (d : Fin m → ℂ) (u : Fin m × Fin 4 → ℂ) (α : Fin 4) :
     (blockCompanion4 b ς d *ᵥ u) (⟨0, hm⟩, α) =
-      match α.1 with
+      match α.val with
       | 0 => u (⟨m - 1, by omega⟩, 0) + ∑ k : Fin m, b k * u (k, 3)
       | 1 => star ς * u (⟨m - 1, by omega⟩, 1)
       | 2 => ς * u (⟨m - 1, by omega⟩, 2)
@@ -778,19 +785,19 @@ private lemma blockCompanion4_mulVec_zero_apply {m : ℕ} (hm : 1 ≤ m) (b : Fi
   · simp [blockCompanion4Block_apply]
 
 private lemma blockCompanion4_mulVec_of_pos {m : ℕ} (b : Fin m → ℂ) (ς : ℂ) (d : Fin m → ℂ)
-    (u : Fin m × Fin 4 → ℂ) {i : Fin m} (hi : i.1 ≠ 0) (α : Fin 4) :
-    (blockCompanion4 b ς d *ᵥ u) (i, α) = u (⟨i.1 - 1, by omega⟩, α) := by
+    (u : Fin m × Fin 4 → ℂ) {i : Fin m} (hi : i.val ≠ 0) (α : Fin 4) :
+    (blockCompanion4 b ς d *ᵥ u) (i, α) = u (⟨i.val - 1, by omega⟩, α) := by
   simp only [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, blockCompanion4_apply, hi,
     ↓reduceIte]
-  let i' : Fin m := ⟨i.1 - 1, by omega⟩
+  let i' : Fin m := ⟨i.val - 1, by omega⟩
   rw [Finset.sum_eq_single i']
-  · have hstep : i.1 = i'.1 + 1 := by simp [i']; omega
+  · have hstep : i.val = i'.val + 1 := by simp [i']; omega
     simp only [hstep, ↓reduceIte]
     rw [Finset.sum_eq_single α]
     · simp
     · intro β _ hβα; simp [hβα.symm]
     · intro hα; exact False.elim (hα (Finset.mem_univ α))
-  · intro j _ hji; simp [show i.1 ≠ j.1 + 1 from fun h ↦ hji (Fin.ext (by simp [i']; omega))]
+  · intro j _ hji; simp [show i.val ≠ j.val + 1 from fun h ↦ hji (Fin.ext (by simp [i']; omega))]
   · intro hi'; exact False.elim (hi' (Finset.mem_univ i'))
 
 /-- **Decoupling of component `3` in `blockCompanion4`**: powers of `blockCompanion4 b ς d` act on
@@ -803,49 +810,50 @@ theorem blockCompanion4_pow_mulVec_three {m : ℕ} (b : Fin m → ℂ) (ς : ℂ
   | zero => simp
   | succ n ih =>
     rw [pow_succ', ← Matrix.mulVec_mulVec, pow_succ', ← Matrix.mulVec_mulVec]
-    rcases Nat.eq_zero_or_pos k.1 with hk0 | hk_pos
+    rcases Nat.eq_zero_or_pos k.val with hk0 | hk_pos
     · have hm : 1 ≤ m := by omega
       rw [show k = ⟨0, hm⟩ from Fin.ext hk0, blockCompanion4_mulVec_zero_apply hm b ς d _ 3,
         scalarCompanion_mulVec_zero hm d _]
       exact Finset.sum_congr rfl fun j _ ↦ by rw [ih j]
     · rw [blockCompanion4_mulVec_of_pos b ς d _ hk_pos.ne' 3,
         scalarCompanion_mulVec_of_pos d _ hk_pos.ne']
-      exact ih ⟨k.1 - 1, by omega⟩
+      exact ih ⟨k.val - 1, by omega⟩
 
 private lemma blockCompanion4_pow_mulVec_zero_add_aux {m : ℕ} (hm : 1 ≤ m) (b : Fin m → ℂ)
     (ς : ℂ) (d : Fin m → ℂ) (v : Fin m × Fin 4 → ℂ) (n : ℕ) :
     ∀ r : ℕ, r ≤ m → ∀ i : Fin m,
       (((blockCompanion4 b ς d) ^ (n + r)) *ᵥ v) (i, 0) =
-        if h : i.1 < r then
-          (((blockCompanion4 b ς d) ^ n) *ᵥ v) (⟨m - r + i.1, by omega⟩, 0) +
-            ∑ k : Fin m, b k * (((blockCompanion4 b ς d) ^ (n + (r - 1 - i.1))) *ᵥ v) (k, 3)
-        else (((blockCompanion4 b ς d) ^ n) *ᵥ v) (⟨i.1 - r, by omega⟩, 0) := by
+        if h : i.val < r then
+          (((blockCompanion4 b ς d) ^ n) *ᵥ v) (⟨m - r + i.val, by omega⟩, 0) +
+            ∑ k : Fin m, b k * (((blockCompanion4 b ς d) ^ (n + (r - 1 - i.val))) *ᵥ v) (k, 3)
+        else (((blockCompanion4 b ς d) ^ n) *ᵥ v) (⟨i.val - r, by omega⟩, 0) := by
   intro r
   induction r with
-  | zero => intro _ i; simp [show ¬ i.1 < 0 by omega]
+  | zero => intro _ i; simp [show ¬ i.val < 0 by omega]
   | succ r ih =>
     intro hr_le i
     have ih_r := ih (by omega)
     rw [← add_assoc, pow_succ', ← Matrix.mulVec_mulVec]
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · rw [show i = ⟨0, hm⟩ from Fin.ext hi0, blockCompanion4_mulVec_zero_apply hm b ς d _ 0]
       have hlast := ih_r ⟨m - 1, by omega⟩
       simp only [show ¬ m - 1 < r by omega, ↓reduceDIte] at hlast
       have hm1_sub : (⟨m - 1 - r, by omega⟩ : Fin m) = ⟨m - (r + 1) + 0, by omega⟩ := by
         ext; dsimp; omega
-      simp only [show (⟨0, hm⟩ : Fin m).1 < r + 1 by simp, ↓reduceDIte, Nat.add_zero,
+      simp only [show (⟨0, hm⟩ : Fin m).val < r + 1 by simp, ↓reduceDIte, Nat.add_zero,
         Nat.add_sub_cancel, Nat.sub_zero, hlast, hm1_sub]
       rfl
     · rw [blockCompanion4_mulVec_of_pos b ς d _ hi0 0]
-      have hprev := ih_r ⟨i.1 - 1, by omega⟩
-      by_cases hlt : i.1 < r + 1
-      · simp only [hlt, ↓reduceDIte, show (⟨i.1 - 1, by omega⟩ : Fin m).1 < r by dsimp; omega]
+      have hprev := ih_r ⟨i.val - 1, by omega⟩
+      by_cases hlt : i.val < r + 1
+      · simp only [hlt, ↓reduceDIte, show (⟨i.val - 1, by omega⟩ : Fin m).val < r by dsimp; omega]
           at hprev ⊢
-        rw [hprev, show (⟨m - r + (i.1 - 1), by omega⟩ : Fin m) = ⟨m - (r + 1) + i.1, by omega⟩ by
-          ext; dsimp; omega, show r - 1 - (i.1 - 1) = r + 1 - 1 - i.1 by omega]
-      · simp only [hlt, ↓reduceDIte, show ¬ (⟨i.1 - 1, by omega⟩ : Fin m).1 < r by dsimp; omega]
+        rw [hprev, show (⟨m - r + (i.val - 1), by omega⟩ : Fin m) =
+            ⟨m - (r + 1) + i.val, by omega⟩ by
+          ext; dsimp; omega, show r - 1 - (i.val - 1) = r + 1 - 1 - i.val by omega]
+      · simp only [hlt, ↓reduceDIte, show ¬ (⟨i.val - 1, by omega⟩ : Fin m).val < r by dsimp; omega]
           at hprev ⊢
-        rw [hprev, show (⟨i.1 - 1 - r, by omega⟩ : Fin m) = ⟨i.1 - (r + 1), by omega⟩ by
+        rw [hprev, show (⟨i.val - 1 - r, by omega⟩ : Fin m) = ⟨i.val - (r + 1), by omega⟩ by
           ext; dsimp; omega]
 
 /-- **Residue-class telescoping identity on component `0` across period `m`**: for `1 ≤ m`,
@@ -855,9 +863,9 @@ theorem blockCompanion4_pow_mulVec_zero_add_m {m : ℕ} (hm : 1 ≤ m) (b : Fin 
     (d : Fin m → ℂ) (v : Fin m × Fin 4 → ℂ) (n : ℕ) (i : Fin m) :
     (((blockCompanion4 b ς d) ^ (n + m)) *ᵥ v) (i, 0) =
       (((blockCompanion4 b ς d) ^ n) *ᵥ v) (i, 0) +
-        ∑ k : Fin m, b k * (((blockCompanion4 b ς d) ^ (n + (m - 1 - i.1))) *ᵥ v) (k, 3) := by
+        ∑ k : Fin m, b k * (((blockCompanion4 b ς d) ^ (n + (m - 1 - i.val))) *ᵥ v) (k, 3) := by
   have h := blockCompanion4_pow_mulVec_zero_add_aux hm b ς d v n m le_rfl i
-  simp only [i.2, ↓reduceDIte, Nat.sub_self, zero_add] at h
+  simp only [i.isLt, ↓reduceDIte, Nat.sub_self, zero_add] at h
   exact h
 
 /-- **Period-`m` summation formula for component `(0, 0)`**: for `1 ≤ m` and `q : ℕ`,
@@ -881,30 +889,30 @@ section MainPowerBoundednessAndSharpness
 open scoped Matrix.Norms.L2Operator
 
 private def cycShiftPerm (m : ℕ) (hm : 1 ≤ m) : Equiv.Perm (Fin m) where
-  toFun i := if _ : i.1 = 0 then ⟨m - 1, by omega⟩ else ⟨i.1 - 1, by omega⟩
-  invFun j := if _ : j.1 + 1 = m then ⟨0, hm⟩ else ⟨j.1 + 1, by omega⟩
+  toFun i := if _ : i.val = 0 then ⟨m - 1, by omega⟩ else ⟨i.val - 1, by omega⟩
+  invFun j := if _ : j.val + 1 = m then ⟨0, hm⟩ else ⟨j.val + 1, by omega⟩
   left_inv i := by
-    by_cases hi0 : i.1 = 0
-    · simp only [hi0, show (⟨m - 1, by omega⟩ : Fin m).1 + 1 = m by dsimp; omega, ↓reduceDIte]
+    by_cases hi0 : i.val = 0
+    · simp only [hi0, show (⟨m - 1, by omega⟩ : Fin m).val + 1 = m by dsimp; omega, ↓reduceDIte]
       ext; exact hi0.symm
-    · simp only [hi0, show (⟨i.1 - 1, by omega⟩ : Fin m).1 + 1 ≠ m by dsimp; omega, ↓reduceDIte]
+    · simp only [hi0, show (⟨i.val - 1, by omega⟩ : Fin m).val + 1 ≠ m by dsimp; omega, ↓reduceDIte]
       ext; dsimp; omega
   right_inv j := by
-    by_cases hj : j.1 + 1 = m
+    by_cases hj : j.val + 1 = m
     · simp only [hj, ↓reduceDIte]; ext; dsimp; omega
     · simp [hj]
 
 private lemma norm_shiftFeedback_le {m : ℕ} (hm : 1 ≤ m) {μ : ℂ} (hμ : ‖μ‖ ≤ 1)
     (x : EuclideanSpace ℂ (Fin m)) :
     ‖WithLp.toLp 2 (fun i : Fin m ↦
-        if i.1 = 0 then μ * x.ofLp ⟨m - 1, by omega⟩ else x.ofLp ⟨i.1 - 1, by omega⟩)‖ ≤
+        if i.val = 0 then μ * x.ofLp ⟨m - 1, by omega⟩ else x.ofLp ⟨i.val - 1, by omega⟩)‖ ≤
       ‖x‖ := by
   let y : EuclideanSpace ℂ (Fin m) := WithLp.toLp 2 fun i : Fin m ↦
-    if i.1 = 0 then μ * x.ofLp ⟨m - 1, by omega⟩ else x.ofLp ⟨i.1 - 1, by omega⟩
+    if i.val = 0 then μ * x.ofLp ⟨m - 1, by omega⟩ else x.ofLp ⟨i.val - 1, by omega⟩
   refine (sq_le_sq₀ (norm_nonneg y) (norm_nonneg x)).mp ?_
   rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
   have hle : ∀ i : Fin m, ‖y.ofLp i‖ ^ 2 ≤ ‖x.ofLp (cycShiftPerm m hm i)‖ ^ 2 := fun i ↦ by
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · simp only [y, cycShiftPerm, hi0, ↓reduceDIte, ↓reduceIte, Equiv.coe_fn_mk, norm_mul, mul_pow]
       exact mul_le_of_le_one_left (sq_nonneg _) (pow_le_one₀ (norm_nonneg _) hμ)
     · simp only [y, cycShiftPerm, hi0, ↓reduceDIte, ↓reduceIte, Equiv.coe_fn_mk, le_refl]
@@ -932,11 +940,11 @@ private lemma norm_blockCompanion4_shift_slice_le {m : ℕ} (hm : 1 ≤ m) (b : 
     let μ : ℂ := if α = 1 then star ς else ς
     have hμ : ‖μ‖ ≤ 1 := by rcases hα with rfl | rfl <;> simpa [μ] using hς
     have heq : comp (k + 1) = WithLp.toLp 2 fun i : Fin m ↦
-        if i.1 = 0 then μ * (comp k).ofLp ⟨m - 1, by omega⟩
-        else (comp k).ofLp ⟨i.1 - 1, by omega⟩ := by
+        if i.val = 0 then μ * (comp k).ofLp ⟨m - 1, by omega⟩
+        else (comp k).ofLp ⟨i.val - 1, by omega⟩ := by
       apply WithLp.ofLp_injective 2; ext i
       rw [WithLp.ofLp_toLp, pow_succ', ← Matrix.mulVec_mulVec]
-      by_cases hi0 : i.1 = 0
+      by_cases hi0 : i.val = 0
       · rw [show i = ⟨0, hm⟩ from Fin.ext hi0, blockCompanion4_mulVec_zero_apply hm b ς d _ α]
         rcases hα with rfl | rfl <;> simp [comp, μ]
       · rw [blockCompanion4_mulVec_of_pos b ς d _ hi0 α]; simp [comp, hi0]
@@ -955,11 +963,11 @@ private lemma norm_blockCompanion4_zero_slice_step_le {m : ℕ} (hm : 1 ≤ m) (
   let comp3 : ℕ → EuclideanSpace ℂ (Fin m) := fun n ↦
     WithLp.toLp 2 fun i : Fin m ↦ (((blockCompanion4 b ς d) ^ n) *ᵥ z.ofLp) (i, 3)
   let e₀ : EuclideanSpace ℂ (Fin m) :=
-    WithLp.toLp 2 fun i : Fin m ↦ if i.1 = 0 then (1 : ℂ) else 0
+    WithLp.toLp 2 fun i : Fin m ↦ if i.val = 0 then (1 : ℂ) else 0
   have he₀_norm : ‖e₀‖ = 1 := (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp <| by
     rw [EuclideanSpace.norm_sq_eq, Finset.sum_eq_single ⟨0, hm⟩]
     · simp [e₀]
-    · intro i _ hi; simp [e₀, show i.1 ≠ 0 from fun h ↦ hi (Fin.ext h)]
+    · intro i _ hi; simp [e₀, show i.val ≠ 0 from fun h ↦ hi (Fin.ext h)]
     · intro h0; exact False.elim (h0 (Finset.mem_univ _))
   let f_k : ℂ := ∑ j : Fin m, b j * (comp3 k).ofLp j
   let s_k : EuclideanSpace ℂ (Fin m) :=
@@ -968,7 +976,7 @@ private lemma norm_blockCompanion4_zero_slice_step_le {m : ℕ} (hm : 1 ≤ m) (
     apply WithLp.ofLp_injective 2; ext i
     change (((blockCompanion4 b ς d) ^ (k + 1)) *ᵥ z.ofLp) (i, 0) = _
     rw [pow_succ', ← Matrix.mulVec_mulVec]
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · rw [show i = ⟨0, hm⟩ from Fin.ext hi0, blockCompanion4_mulVec_zero_apply hm b ς d _ 0]
       simp [s_k, e₀, f_k, cycShiftPerm, comp0, comp3]
     · rw [blockCompanion4_mulVec_of_pos b ς d _ hi0 0]
@@ -1112,10 +1120,10 @@ theorem unbounded_blockCompanion4_of_sum_eq_one {m : ℕ} (hm : 1 ≤ m)
     | succ t ih =>
       intro k
       rw [pow_succ', ← Matrix.mulVec_mulVec]
-      by_cases hk0 : k.1 = 0
+      by_cases hk0 : k.val = 0
       · rw [show k = ⟨0, hm⟩ from Fin.ext hk0, blockCompanion4_mulVec_zero_apply hm b ς d _ 3]
         dsimp; simp_rw [ih, mul_one, hd_sum]
-      · rw [blockCompanion4_mulVec_of_pos b ς d _ hk0 3]; exact ih ⟨k.1 - 1, by omega⟩
+      · rw [blockCompanion4_mulVec_of_pos b ς d _ hk0 3]; exact ih ⟨k.val - 1, by omega⟩
   have hval : ∀ n : ℕ, (((blockCompanion4 b ς d) ^ (n * m)) *ᵥ v₀) (⟨0, hm⟩, 0) =
       (n : ℂ) * ∑ k : Fin m, b k := fun n ↦ by
     rw [blockCompanion4_pow_mulVec_zero_mul_m hm b ς d v₀ n, show v₀ (⟨0, hm⟩, 0) = 0 by simp [v₀],
@@ -1173,7 +1181,7 @@ private lemma scalarCompanionPoly_const_sum_eq_one {m : ℕ} (hm : 1 ≤ m) {c :
 roots of `scalarCompanionPoly d` lie in the open unit disk and `blockCompanion4 b ς d` is
 power-bounded. -/
 theorem exists_powerBounded_blockCompanion4_two :
-    let b : Fin 2 → ℂ := fun k ↦ ((k.1 + 1 : ℝ) : ℂ)
+    let b : Fin 2 → ℂ := fun k ↦ ((k.val + 1 : ℝ) : ℂ)
     let ς : ℂ := Complex.I
     let d : Fin 2 → ℂ := fun _ ↦ (1 / 4 : ℂ)
     (∀ z : ℂ, (scalarCompanionPoly d).eval z = 0 → ‖z‖ < 1) ∧
@@ -1191,7 +1199,7 @@ theorem exists_powerBounded_blockCompanion4_two :
 `d k = 1 / 10`, all roots of `scalarCompanionPoly d` lie in the open unit disk and
 `blockCompanion4 b ς d` is power-bounded. -/
 theorem exists_powerBounded_blockCompanion4_five :
-    let b : Fin 5 → ℂ := fun k ↦ ((k.1 + 1 : ℝ) : ℂ)
+    let b : Fin 5 → ℂ := fun k ↦ ((k.val + 1 : ℝ) : ℂ)
     let ς : ℂ := (3 / 5 : ℂ) + (4 / 5 : ℂ) * Complex.I
     let d : Fin 5 → ℂ := fun _ ↦ (1 / 10 : ℂ)
     (∀ z : ℂ, (scalarCompanionPoly d).eval z = 0 → ‖z‖ < 1) ∧
@@ -1262,7 +1270,7 @@ theorem exists_unbounded_blockCompanion4_of_one_lt_norm :
       have h1 : (((blockCompanion4 (0 : Fin 2 → ℂ) 2 0) ^ (2 * q + 1)) *ᵥ v₀) (1, 2) =
           (2 : ℂ) ^ q := by
         rw [pow_succ', ← Matrix.mulVec_mulVec,
-          blockCompanion4_mulVec_of_pos _ _ _ _ (by decide : (1 : Fin 2).1 ≠ 0) 2]
+          blockCompanion4_mulVec_of_pos _ _ _ _ (by decide : (1 : Fin 2).val ≠ 0) 2]
         exact ih
       rw [show 2 * (q + 1) = (2 * q + 1) + 1 by omega, pow_succ', ← Matrix.mulVec_mulVec,
         show (0 : Fin 2) = ⟨0, by omega⟩ from rfl,

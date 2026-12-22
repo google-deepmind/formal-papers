@@ -50,6 +50,11 @@ and coherent-state overlap formulas on $\Gamma_{\mathrm{sym}}(\mathbb{C}^k)$:
 - `SymmetricFock.operatorTrace_displacedThermalState_comp_rankOne_coherentState`,
   `SymmetricFock.re_operatorTrace_displacedThermalState_comp_rankOne_coherentState_le_exp`:
   exact coherent-state overlap and exponential upper bound.
+
+## References
+
+* Gökhan Elmas, Janis Nötzel, *Deterministic Multi-User Identification over Bosonic Channels*,
+  arXiv:2604.22804 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -294,7 +299,7 @@ private def sliceLp {k : ℕ} (φ : lp (fun _ : (Fin (k + 1) → ℕ) ↦ ℂ) 2
     lp (fun _ : (Fin k → ℕ) ↦ ℂ) 2 :=
   ⟨fun n' ↦ φ (Fin.cons r n'), by
     have hφ_sum : Summable (fun n : Fin (k + 1) → ℕ ↦ ‖φ n‖ ^ 2) := by
-      have hm : Memℓp (fun n ↦ φ n) 2 := φ.2
+      have hm : Memℓp (fun n ↦ φ n) 2 := φ.memℓp
       rw [memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)] at hm
       simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using hm
     change Memℓp (fun n' ↦ φ (Fin.cons r n')) 2
@@ -309,7 +314,7 @@ private lemma norm_sliceLp_le {k : ℕ} (φ : lp (fun _ : (Fin (k + 1) → ℕ) 
     ← h2, lp.norm_rpow_eq_tsum (by norm_num), lp.norm_rpow_eq_tsum (by norm_num)]
   simp only [ENNReal.toReal_ofNat, Real.rpow_two]
   have hφ_sum : Summable (fun n : Fin (k + 1) → ℕ ↦ ‖φ n‖ ^ 2) := by
-    have hm : Memℓp (fun n ↦ φ n) 2 := φ.2
+    have hm : Memℓp (fun n ↦ φ n) 2 := φ.memℓp
     rw [memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)] at hm
     simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using hm
   let g : ℕ × (Fin k → ℕ) → ℝ := fun p ↦ ‖φ ((finFunSuccEquiv k).symm p)‖ ^ 2
@@ -590,7 +595,7 @@ theorem fockDiagOp_apply_basis (k : ℕ) (w : (Fin k → ℕ) → ℂ) (C : ℝ)
   have hdiag : lp.diagonalCLM (p := 2) ⟨w, memℓp_infty ⟨C, by rintro _ ⟨m, rfl⟩; exact hC m⟩⟩
       (lp.single 2 n 1) = w n • lp.single 2 n 1 := by
     refine lp.ext (funext fun m ↦ ?_)
-    simp only [lp.diagonalCLM_apply, lp.coeFn_smul, Pi.smul_apply, lp.coeFn_single,
+    simp only [lp.diagonalCLM_apply, FunLike.coe_smul, Pi.smul_apply, lp.coeFn_single,
       Pi.single_apply, smul_eq_mul]
     by_cases hm : m = n
     · subst hm; simp
@@ -609,7 +614,7 @@ theorem fockDiagOp_comp (k : ℕ) (w₁ w₂ : (Fin k → ℕ) → ℂ) (C₁ C�
     LinearIsometryEquiv.apply_symm_apply]
   congr 1
   refine lp.ext (funext fun n ↦ ?_)
-  simp only [lp.diagonalCLM_apply, mul_assoc]
+  simp only [lp.diagonalCLM_apply, lp.coe_mk, mul_assoc]
 
 /-- Adjoint of a diagonal Fock occupation operator conjugates its eigenvalues. -/
 theorem fockDiagOp_adjoint (k : ℕ) (w : (Fin k → ℕ) → ℂ) (C : ℝ) (hC : ∀ n, ‖w n‖ ≤ C) :
@@ -621,7 +626,7 @@ theorem fockDiagOp_adjoint (k : ℕ) (w : (Fin k → ℕ) → ℂ) (C : ℝ) (hC
     ← (bargmannIsometry k).inner_map_map, LinearIsometryEquiv.apply_symm_apply,
     lp.inner_eq_tsum, lp.inner_eq_tsum]
   refine tsum_congr fun n ↦ ?_
-  simp only [lp.diagonalCLM_apply, RCLike.inner_apply, map_mul, Complex.star_def]
+  simp only [lp.diagonalCLM_apply, lp.coe_mk, RCLike.inner_apply, map_mul, Complex.star_def]
   ring
 
 /-- A diagonal Fock occupation operator with nonnegative real eigenvalues is positive. -/
@@ -646,7 +651,7 @@ theorem fockDiagOp_nonneg_of_real (k : ℕ) (r : (Fin k → ℕ) → ℝ) (hr₀
     bargmannIsometry k ψ n⟫_ℂ)
   rw [Complex.reCLM.map_tsum hsum]
   refine tsum_nonneg fun n ↦ ?_
-  simp only [Complex.reCLM_apply, lp.diagonalCLM_apply, RCLike.inner_apply]
+  simp only [Complex.reCLM_apply, lp.diagonalCLM_apply, lp.coe_mk, RCLike.inner_apply]
   have hm : bargmannIsometry k ψ n *
       starRingEnd ℂ (((r n : ℝ) : ℂ) * bargmannIsometry k ψ n) =
       ((r n * ‖bargmannIsometry k ψ n‖ ^ 2 : ℝ) : ℂ) := by
@@ -682,7 +687,7 @@ theorem fockDiagOp_le_one_of_real (k : ℕ) (r : (Fin k → ℕ) → ℝ) (hr₁
     rw [sub_apply, fockDiagOp_apply, fockDiagOp_apply, fockDiagOp_apply, ← map_sub]
     congr 1
     refine lp.ext (funext fun n ↦ ?_)
-    simp only [lp.coeFn_sub, Pi.sub_apply, lp.diagonalCLM_apply, one_mul]
+    simp only [FunLike.coe_sub, Pi.sub_apply, lp.diagonalCLM_apply, lp.coe_mk, one_mul]
     push_cast
     ring
   rw [hsub]

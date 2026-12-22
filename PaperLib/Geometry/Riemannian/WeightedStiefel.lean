@@ -749,8 +749,8 @@ theorem mul_transpose_eq_of_weightedGrassmannRel {C C' : Matrix d N ℝ}
 /-- The setoid on $\mathrm{St}_S(d, N)$ induced by right $\mathrm{O}(N)$-equivalence. -/
 def weightedGrassmannSetoid [Fintype d] (S : Matrix d d ℝ) :
     Setoid {C : Matrix d N ℝ // IsWeightedStiefel S C} where
-  r C₁ C₂ := WeightedGrassmannRel C₁.1 C₂.1
-  iseqv := ⟨fun C ↦ equivalence_weightedGrassmannRel.refl C.1,
+  r C₁ C₂ := WeightedGrassmannRel C₁.val C₂.val
+  iseqv := ⟨fun C ↦ equivalence_weightedGrassmannRel.refl C.val,
     fun h ↦ equivalence_weightedGrassmannRel.symm h,
     fun h₁ h₂ ↦ equivalence_weightedGrassmannRel.trans h₁ h₂⟩
 
@@ -1019,11 +1019,11 @@ section Witnesses
 
 /-- Diagonal positive definite weight matrix $S = \mathrm{diag}(1, 4, 9)$ on `Fin 3`. -/
 def sampleWeightFin3 : Matrix (Fin 3) (Fin 3) ℝ :=
-  Matrix.diagonal fun i : Fin 3 ↦ ((i.1 : ℝ) + 1) ^ 2
+  Matrix.diagonal fun i : Fin 3 ↦ ((i.val : ℝ) + 1) ^ 2
 
 /-- Canonical $3 \times 2$ $S$-orthonormal frame for $S = \mathrm{diag}(1, 4, 9)$. -/
 noncomputable def sampleFrameFin32 : Matrix (Fin 3) (Fin 2) ℝ :=
-  Matrix.of fun i j ↦ if i.1 = j.1 then ((j.1 : ℝ) + 1)⁻¹ else 0
+  Matrix.of fun i j ↦ if i.val = j.val then ((j.val : ℝ) + 1)⁻¹ else 0
 
 /-- Nonzero $2 \times 2$ skew-symmetric orthogonal matrix $J_2$ on `Fin 2`. -/
 def sampleSkewOrthFin2 : Matrix (Fin 2) (Fin 2) ℝ :=
@@ -1039,7 +1039,7 @@ theorem sampleWeightFin3_posDef : sampleWeightFin3.PosDef := by
     ((Matrix.isHermitian_iff_isSymm).mpr (Matrix.isSymm_diagonal _)) fun x hx ↦ ?_
   obtain ⟨i₀, hi₀⟩ : ∃ i : Fin 3, x i ≠ 0 := by
     by_contra hall; push Not at hall; exact hx (funext hall)
-  have hquad : star x ⬝ᵥ sampleWeightFin3 *ᵥ x = ∑ i : Fin 3, ((i.1 : ℝ) + 1) ^ 2 * x i ^ 2 := by
+  have hquad : star x ⬝ᵥ sampleWeightFin3 *ᵥ x = ∑ i : Fin 3, ((i.val : ℝ) + 1) ^ 2 * x i ^ 2 := by
     simp only [dotProduct, sampleWeightFin3, Matrix.mulVec_diagonal, star_trivial]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
   rw [hquad]

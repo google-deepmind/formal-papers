@@ -12,7 +12,8 @@ import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 # Chromatic Polynomials of Paths and Cycles, and Colorability Thresholds
 
 This module characterizes `q`-colorability and the chromatic number of a finite simple graph `G`
-via non-negative integer evaluations of `SimpleGraph.chromaticPolynomial`, and establishes closed
+via non-negative integer evaluations of `PaperLib.Combinatorics.chromaticPolynomial`, and
+establishes closed
 forms for the chromatic polynomials of finite path graphs `pathGraph n` and cycle graphs
 `cycleGraph n` (`n ≥ 3`). All results are proved under standard Lean axioms (`propext`,
 `Classical.choice`, `Quot.sound`).
@@ -48,6 +49,9 @@ forms for the chromatic polynomials of finite path graphs `pathGraph n` and cycl
 - B. Bollobás, *Modern Graph Theory*, Springer, New York, 1998, doi:10.1007/978-1-4612-0619-4.
 - J. A. Bondy and U. S. R. Murty, *Graph Theory*, Springer, London, 2007,
   doi:10.1007/978-1-84628-970-5.
+* Rogelio N. Lopez-Bonilla, Julian Allagan, Shawn M. Langley, Angel J. Clinton, *Golden Ratio
+  Growth and Phase Transitions in Chromatic Counts of Circular Chord Graphs*, arXiv:2509.05845
+  (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -71,14 +75,14 @@ private lemma finite_coloring' [Finite V] (G : SimpleGraph V) (α : Type*) [Fini
 /-- Evaluating `G.chromaticPolynomial` at any non-negative integer `q : ℕ` yields a non-negative
 integer. -/
 theorem eval_chromaticPolynomial_nonneg [Finite V] (G : SimpleGraph V) (q : ℕ) :
-    0 ≤ G.chromaticPolynomial.eval (q : ℤ) := by
+    0 ≤ (PaperLib.Combinatorics.chromaticPolynomial G).eval (q : ℤ) := by
   rw [eval_chromaticPolynomial_natCast_eq_natCard]
   exact Nat.cast_nonneg _
 
 /-- A finite simple graph `G` is `q`-colorable if and only if its chromatic polynomial is strictly
 positive at `q`. -/
 theorem colorable_iff_eval_chromaticPolynomial_pos [Finite V] {G : SimpleGraph V} {q : ℕ} :
-    G.Colorable q ↔ 0 < G.chromaticPolynomial.eval (q : ℤ) := by
+    G.Colorable q ↔ 0 < (PaperLib.Combinatorics.chromaticPolynomial G).eval (q : ℤ) := by
   have : Finite (G.Coloring (Fin q)) := finite_coloring' G (Fin q)
   rw [eval_chromaticPolynomial_natCast_eq_natCard, Nat.cast_pos, Nat.card_pos_iff]
   exact ⟨fun h ↦ ⟨h, inferInstance⟩, fun h ↦ h.1⟩
@@ -86,7 +90,7 @@ theorem colorable_iff_eval_chromaticPolynomial_pos [Finite V] {G : SimpleGraph V
 /-- A finite simple graph `G` is not `q`-colorable if and only if its chromatic polynomial vanishes
 at `q`. -/
 theorem not_colorable_iff_eval_chromaticPolynomial_eq_zero [Finite V] {G : SimpleGraph V} {q : ℕ} :
-    ¬ G.Colorable q ↔ G.chromaticPolynomial.eval (q : ℤ) = 0 := by
+    ¬ G.Colorable q ↔ (PaperLib.Combinatorics.chromaticPolynomial G).eval (q : ℤ) = 0 := by
   rw [colorable_iff_eval_chromaticPolynomial_pos]
   have hnn := eval_chromaticPolynomial_nonneg G q
   omega
@@ -95,14 +99,15 @@ theorem not_colorable_iff_eval_chromaticPolynomial_eq_zero [Finite V] {G : Simpl
 `0 < G.chromaticPolynomial.eval (q : ℤ)`. -/
 theorem chromaticNumber_le_iff_eval_chromaticPolynomial_pos [Finite V] {G : SimpleGraph V}
     {q : ℕ} :
-    G.chromaticNumber ≤ q ↔ 0 < G.chromaticPolynomial.eval (q : ℤ) := by
+    G.chromaticNumber ≤ q ↔ 0 < (PaperLib.Combinatorics.chromaticPolynomial G).eval (q : ℤ) := by
   rw [chromaticNumber_le_iff_colorable, colorable_iff_eval_chromaticPolynomial_pos]
 
 /-- For a finite simple graph `G`, `(q : ℕ∞) < G.chromaticNumber` if and only if
 `G.chromaticPolynomial.eval (q : ℤ) = 0`. -/
 theorem lt_chromaticNumber_iff_eval_chromaticPolynomial_eq_zero [Finite V] {G : SimpleGraph V}
     {q : ℕ} :
-    (q : ℕ∞) < G.chromaticNumber ↔ G.chromaticPolynomial.eval (q : ℤ) = 0 := by
+    (q : ℕ∞) < G.chromaticNumber ↔ (PaperLib.Combinatorics.chromaticPolynomial G).eval (q : ℤ) = 0
+      := by
   rw [← not_le, chromaticNumber_le_iff_colorable,
     not_colorable_iff_eval_chromaticPolynomial_eq_zero]
 
@@ -112,15 +117,18 @@ section PathsAndCycles
 
 /-- The chromatic polynomial of the path graph on `n ≥ 1` vertices is `X * (X - 1) ^ (n - 1)`. -/
 theorem chromaticPolynomial_pathGraph {n : ℕ} (hn : 1 ≤ n) :
-    (pathGraph n).chromaticPolynomial = X * (X - 1) ^ (n - 1) := by
+    (PaperLib.Combinatorics.chromaticPolynomial (pathGraph n)) = X * (X - 1) ^ (n - 1) := by
   have htree : (pathGraph n).IsTree := isTree_pathGraph.mpr (Nat.ne_of_gt hn)
-  simpa [Fintype.card_fin] using htree.chromaticPolynomial_eq
+  simpa
+    [Fintype.card_fin] using (PaperLib.Combinatorics.ChromaticPolynomial.chromaticPolynomial_eq
+    htree)
 
 /-- The chromatic polynomial of the empty path graph `pathGraph 0` is `1`. -/
 @[simp]
-theorem chromaticPolynomial_pathGraph_zero : (pathGraph 0).chromaticPolynomial = 1 := by
+theorem chromaticPolynomial_pathGraph_zero : (PaperLib.Combinatorics.chromaticPolynomial
+  (pathGraph 0)) = 1 := by
   have hbot : pathGraph 0 = ⊥ := Subsingleton.elim _ _
-  rw [hbot, chromaticPolynomial_bot, Fintype.card_fin, pow_zero]
+  rw [hbot, Combinatorics.chromaticPolynomial_bot, Fintype.card_fin, pow_zero]
 
 private def PathEndDiffColoring (m q : ℕ) : Type :=
   {c : (pathGraph (m + 1)).Coloring (Fin q) // c 0 ≠ c (Fin.last m)}
@@ -132,7 +140,7 @@ private noncomputable def restrictPathColoring {m q : ℕ}
 
 private noncomputable def extendPathColoring {m q : ℕ} (d : (pathGraph (m + 1)).Coloring (Fin q))
     (x : {x : Fin q // x ≠ d (Fin.last m)}) : (pathGraph (m + 2)).Coloring (Fin q) :=
-  Coloring.mk (Fin.lastCases x.1 (⇑d)) fun {a b} hab ↦ by
+  Coloring.mk (Fin.lastCases x.val (⇑d)) fun {a b} hab ↦ by
     cases a using Fin.lastCases with
     | last =>
       cases b using Fin.lastCases with
@@ -143,7 +151,7 @@ private noncomputable def extendPathColoring {m q : ℕ} (d : (pathGraph (m + 1)
           simp only [Fin.val_last, Fin.val_castSucc] at hab
           have := Fin.val_last m
           omega)
-        subst hj; simpa using x.2
+        subst hj; simpa using x.property
     | cast i =>
       cases b using Fin.lastCases with
       | last =>
@@ -152,20 +160,20 @@ private noncomputable def extendPathColoring {m q : ℕ} (d : (pathGraph (m + 1)
           simp only [Fin.val_last, Fin.val_castSucc] at hab
           have := Fin.val_last m
           omega)
-        subst hi; simpa using x.2.symm
+        subst hi; simpa using x.property.symm
       | cast j =>
         simpa using d.valid (by rw [pathGraph_adj] at hab ⊢; simpa [Fin.val_castSucc] using hab)
 
 private lemma extendPathColoring_last {m q : ℕ} (d : (pathGraph (m + 1)).Coloring (Fin q))
     (x : {x : Fin q // x ≠ d (Fin.last m)}) :
-    extendPathColoring d x (Fin.last (m + 1)) = x.1 := by
-  change Fin.lastCases x.1 (⇑d) (Fin.last (m + 1)) = x.1
+    extendPathColoring d x (Fin.last (m + 1)) = x.val := by
+  change Fin.lastCases x.val (⇑d) (Fin.last (m + 1)) = x.val
   exact Fin.lastCases_last
 
 private lemma extendPathColoring_castSucc {m q : ℕ} (d : (pathGraph (m + 1)).Coloring (Fin q))
     (x : {x : Fin q // x ≠ d (Fin.last m)}) (i : Fin (m + 1)) :
     extendPathColoring d x i.castSucc = d i := by
-  change Fin.lastCases x.1 (⇑d) i.castSucc = d i
+  change Fin.lastCases x.val (⇑d) i.castSucc = d i
   exact Fin.lastCases_castSucc i
 
 private noncomputable def pathColoringExtendEquiv (m q : ℕ) :
@@ -197,8 +205,8 @@ private noncomputable def pathColoringSplitEquiv (m q : ℕ) :
           (hEq.symm.trans h0)⟩
     else Sum.inl ⟨c, h0⟩
   invFun
-    | Sum.inl c => c.1
-    | Sum.inr d => extendPathColoring d.1 ⟨d.1 0, d.2⟩
+    | Sum.inl c => c.val
+    | Sum.inr d => extendPathColoring d.val ⟨d.val 0, d.property⟩
   left_inv c := by
     classical
     dsimp only
@@ -245,7 +253,7 @@ private lemma card_pathEndDiffColoring_cast :
   | 0, hm, _ => absurd hm (by decide)
   | 1, _, q => by
     have h1 : PathEndDiffColoring 1 q ≃ (pathGraph 2).Coloring (Fin q) :=
-      { toFun := fun c ↦ c.1
+      { toFun := fun c ↦ c.val
         invFun := fun c ↦ ⟨c, c.valid (by decide)⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
@@ -302,7 +310,8 @@ private lemma cycleGraph_adj_iff_pathGraph_or_ends (m : ℕ) {x y : Fin (m + 3)}
 /-- The chromatic polynomial of the cycle graph `cycleGraph n` for `n ≥ 3` is
 `(X - 1) ^ n + (-1) ^ n * (X - 1)`. -/
 theorem chromaticPolynomial_cycleGraph {n : ℕ} (hn : 3 ≤ n) :
-    (cycleGraph n).chromaticPolynomial = (X - 1) ^ n + (-1) ^ n * (X - 1) := by
+    (PaperLib.Combinatorics.chromaticPolynomial (cycleGraph n)) = (X - 1) ^ n + (-1) ^ n * (X - 1)
+      := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
   symm
   refine eq_chromaticPolynomial_of_eval_natCast_natCard fun q ↦ ?_
@@ -320,17 +329,17 @@ theorem chromaticPolynomial_cycleGraph {n : ℕ} (hn : 3 ≤ n) :
 
 /-- Concrete triangle chromatic polynomial: `P(C₃, X) = X (X - 1) (X - 2)`. -/
 theorem chromaticPolynomial_cycleGraph_three :
-    (cycleGraph 3).chromaticPolynomial = X * (X - 1) * (X - 2) := by
+    (PaperLib.Combinatorics.chromaticPolynomial (cycleGraph 3)) = X * (X - 1) * (X - 2) := by
   rw [chromaticPolynomial_cycleGraph (by decide)]; ring
 
 /-- Concrete `4`-cycle chromatic polynomial: `P(C₄, X) = (X - 1)^4 + (X - 1)`. -/
 private theorem chromaticPolynomial_cycleGraph_four :
-    (cycleGraph 4).chromaticPolynomial = (X - 1) ^ 4 + (X - 1) := by
+    (PaperLib.Combinatorics.chromaticPolynomial (cycleGraph 4)) = (X - 1) ^ 4 + (X - 1) := by
   rw [chromaticPolynomial_cycleGraph (by decide)]; ring
 
 /-- The even cycle `C₄` has exactly `2` proper `2`-colorings. -/
 theorem eval_two_chromaticPolynomial_cycleGraph_four :
-    (cycleGraph 4).chromaticPolynomial.eval 2 = 2 := by
+    (PaperLib.Combinatorics.chromaticPolynomial (cycleGraph 4)).eval 2 = 2 := by
   rw [chromaticPolynomial_cycleGraph_four]; norm_num
 
 /-- Positive colorability witness: `C₄` is `2`-colorable. -/
@@ -340,7 +349,7 @@ theorem colorable_two_cycleGraph_four : (cycleGraph 4).Colorable 2 := by
 
 /-- The odd cycle `C₅` has `0` proper `2`-colorings. -/
 theorem eval_two_chromaticPolynomial_cycleGraph_five :
-    (cycleGraph 5).chromaticPolynomial.eval 2 = 0 := by
+    (PaperLib.Combinatorics.chromaticPolynomial (cycleGraph 5)).eval 2 = 0 := by
   rw [chromaticPolynomial_cycleGraph (by decide)]; norm_num
 
 /-- Negative colorability witness: the odd cycle `C₅` is not `2`-colorable. -/

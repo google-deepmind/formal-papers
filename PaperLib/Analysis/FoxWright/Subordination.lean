@@ -6,10 +6,12 @@ public import PaperLib.Analysis.SpecialFunctions.MittagLeffler
 public import PaperLib.Probability.JumpDirichletHeatKernel.StableSubordinator
 public import TauCeti.Analysis.CompletelyMonotone.Basic
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import TauCeti.Analysis.CompletelyMonotone.Laplace.Representation
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
 
 /-!
 # Stable-Beta Subordination Kernels and Schneider Complete Monotonicity
@@ -32,6 +34,12 @@ and proves Schneider's complete monotonicity theorem for $s \mapsto E_{\alpha, \
   `Real.integral_exp_neg_mul_wrightSubordKernel`
 * `Real.completelyMonotoneOn_mittagLeffler_neg`, `Real.isCompletelyMonotone_mittagLeffler_neg`,
   `Real.mittagLeffler_neg_nonneg_of_le`, `Real.not_completelyMonotoneOn_mittagLeffler_two_one_neg`
+
+## References
+
+* José Luís da Silva, Mohamed Erraoui, *Identification of the residual term in multiplicative
+  self-decomposition using Fox $H$-functions*, arXiv:2507.23467 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -152,7 +160,7 @@ private lemma eqOn_rightHalfPlane_of_ofReal_pos_eq {f g : ℂ → ℂ}
   let U : Set ℂ := {z : ℂ | 0 < z.re}
   have hU_open : IsOpen U := isOpen_lt continuous_const Complex.continuous_re
   have hU_pre : IsPreconnected U := (convex_halfSpace_gt Complex.reLm.isLinear 0).isPreconnected
-  refine (hf.analyticOnNhd hU_open).eqOn_of_preconnected_of_frequently_eq
+  refine AnalyticOnNhd.eqOn_of_preconnected_of_frequently_eq (hf.analyticOnNhd hU_open)
     (hg.analyticOnNhd hU_open) hU_pre (by simp [U] : (1 : ℂ) ∈ U) ?_
   have htend : Tendsto (fun n : ℕ ↦ (((1 : ℝ) + 1 / ((n : ℝ) + 1) : ℝ) : ℂ)) atTop
       (𝓝[≠] (1 : ℂ)) := by
@@ -263,9 +271,11 @@ private lemma isCompletelyMonotoneOnIoi_of_laplace_nonneg {f g : ℝ → ℝ}
   refine hcm.congr fun s hs ↦ ?_
   rw [heq s hs, TauCeti.laplaceTransform_apply,
     integral_map measurable_real_toNNReal.aemeasurable (by fun_prop),
-    TauCeti.Probability.integral_withDensity_ofReal hg_meas.aemeasurable (ae_of_all _ hg_nn)]
+    integral_withDensity_eq_integral_toReal_smul hg_meas.ennreal_ofReal
+      (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
   refine setIntegral_congr_fun measurableSet_Ioi fun x hx ↦ ?_
-  rw [Real.coe_toNNReal x (le_of_lt hx), smul_eq_mul, mul_comm]; congr 2; ring
+  rw [ENNReal.toReal_ofReal (hg_nn x), Real.coe_toNNReal x (le_of_lt hx), smul_eq_mul, mul_comm]
+  congr 2; ring
 
 /-! ### 1. Inverted One-Sided Stable Subordinator Kernel `Real.stableInvKernel` -/
 

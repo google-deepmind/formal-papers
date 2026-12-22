@@ -17,6 +17,11 @@ for zigzags in a noetherian form `F : 𝒳 ⥤ 𝒞`:
 - `Zigzag.inducesIso_unique`, `Zigzag.inducesIso_iff_chase_endpoints`,
   `Zigzag.exists_inducesIso_iff`, `Zigzag.universalIsomorphism`: `z` induces a (unique)
   isomorphism `e : G ≅ H` iff forward and backward chasing preserve both `⊥` and `⊤`.
+
+## References
+
+* Kishan Dayaram, Amartya Goswami, Zurab Janelidze, *Isbell's subfactor projections in a
+  noetherian form*, arXiv:2408.05731 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

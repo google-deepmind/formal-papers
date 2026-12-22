@@ -30,6 +30,11 @@ This module develops two surface-embedding building blocks for finite simple-gra
 * `SimpleGraph.graphGenus_sup_edge_eq_of_not_reachable`
 * `SimpleGraph.graphGenus_sum_sup_bridges_le`
 * `SimpleGraph.admitsQuadrilateralEmbedding_of_forall_faceDegree_eq_four`
+
+## References
+
+* Christian Millichap, Fabian Salinas, *Embedding Grid Graphs on Surfaces*, arXiv:2104.12270
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,8 +82,8 @@ private lemma card_orbitRelQuotient_permCongr_bg {X Y : Type*} (e : X ≃ Y) (ρ
         Quotient.sound (h ▸ h1 g hg _)
       invFun := Quotient.lift (fun y ↦ Quotient.mk'' (e.symm y)) fun _ _ ⟨⟨g, hg⟩, h⟩ ↦
         Quotient.sound (h ▸ h2 g hg _)
-      left_inv := fun q ↦ Quotient.inductionOn' q fun _ ↦ by simp
-      right_inv := fun q ↦ Quotient.inductionOn' q fun _ ↦ by simp }
+      left_inv := fun q ↦ Quotient.inductionOn q fun _ ↦ by simp
+      right_inv := fun q ↦ Quotient.inductionOn q fun _ ↦ by simp }
   exact Nat.card_congr φ.symm
 
 private lemma reachable_of_mem_closure_rot_symm {V : Type u} {G : SimpleGraph V}
@@ -409,7 +414,7 @@ theorem graphGenus_sup_edge_eq_of_not_reachable {V : Type u} [Finite V] {G : Sim
           have hry := reachable_of_mem_closure_rot_symm hρ g hg hy.choose
           rw [hgd, hx.choose_spec, hy.choose_spec] at hry; exact hreach hry.symm
         let q' : {c : orbitRel.Quotient H G.Dart // c ≠ Quotient.mk'' hy.choose} →
-            orbitRel.Quotient H' (G.Dart ⊕ Bool) := fun c ↦ q c.1
+            orbitRel.Quotient H' (G.Dart ⊕ Bool) := fun c ↦ q c.val
         have hq'_surj : Function.Surjective q' := fun z ↦ by
           obtain ⟨c, rfl⟩ := hq_surj z
           by_cases hc : c = Quotient.mk'' hy.choose
@@ -544,7 +549,7 @@ private lemma mem_facePow_iff_rotationFaceOf_bg {V : Type*} [Fintype V] [Decidab
     rotationFaceOf G ρ x = rotationFaceOf G ρ d ↔
       ∃ k : Fin 4, (rotationFacePerm G ρ ^ k.val) d = x := by
   refine ⟨fun hx ↦ ⟨Fin.cast hdeg ((faceCycleEquiv G ρ d).symm ⟨x, hx⟩), ?_⟩,
-    fun ⟨k, hk⟩ ↦ hk ▸ (faceCycleEquiv G ρ d (Fin.cast hdeg.symm k)).2⟩
+    fun ⟨k, hk⟩ ↦ hk ▸ (faceCycleEquiv G ρ d (Fin.cast hdeg.symm k)).property⟩
   have hv := congrArg Subtype.val ((faceCycleEquiv G ρ d).apply_symm_apply ⟨x, hx⟩)
   rw [faceCycleEquiv_apply] at hv; exact hv
 
@@ -603,11 +608,12 @@ theorem admitsQuadrilateralEmbedding_of_forall_faceDegree_eq_four
     refine ⟨inferInstanceAs (Finite ({c : C.Corner // C.cornerVertex c = v} × Bool)),
       ?_, .inl fun e _ ↦ ?_⟩
     · have hstep : ∀ a : (C.vertexLink v).V,
-          Nonempty ((C.vertexLink v).Path a ⟨ρ a.1, (hρ.fst_apply a.1).trans a.2⟩) := fun a ↦ by
-        obtain ⟨c, hc⟩ := hout_bij.2 a.1
+          Nonempty ((C.vertexLink v).Path a ⟨ρ a.val, (hρ.fst_apply a.val).trans a.property⟩) :=
+              fun a ↦ by
+        obtain ⟨c, hc⟩ := hout_bij.2 a.val
         have hcv : C.cornerVertex c = v :=
-          (C.src_outgoing c).symm.trans ((congrArg (fun x : G.Dart ↦ x.fst) hc).trans a.2)
-        have hrot_eq : C.graph.rev (C.incoming c) = ρ a.1 := by
+          (C.src_outgoing c).symm.trans ((congrArg (fun x : G.Dart ↦ x.fst) hc).trans a.property)
+        have hrot_eq : C.graph.rev (C.incoming c) = ρ a.val := by
           have hstepC : C.outgoing c = rotationFacePerm G ρ (C.incoming c) := by
             rw [C.outgoing_def c, C.incoming_def c]
             let j : Fin 4 := (finRotate 4).symm c.2
@@ -617,30 +623,30 @@ theorem admitsQuadrilateralEmbedding_of_forall_faceDegree_eq_four
             rw [hc2, faceStep_fwd_bg (hbase_deg c.1) j]
           rw [hc] at hstepC
           let d_in : G.Dart := C.incoming c
-          have hstepC' : (a.1 : G.Dart) = rotationFacePerm G ρ d_in := hstepC
+          have hstepC' : (a.val : G.Dart) = rotationFacePerm G ρ d_in := hstepC
           rw [rotationFacePerm_apply] at hstepC'
           have hρ_apply := congrArg ρ hstepC'
-          change ρ a.1 = ρ (ρ.symm d_in.symm) at hρ_apply
+          change ρ a.val = ρ (ρ.symm d_in.symm) at hρ_apply
           rw [Equiv.apply_symm_apply] at hρ_apply
-          change d_in.symm = ρ a.1; exact hρ_apply.symm
+          change d_in.symm = ρ a.val; exact hρ_apply.symm
         exact C.nonempty_vertexLink_path ⟨c, hcv⟩ hc.symm hrot_eq.symm
       have hcomp : ∀ {x y z : (C.vertexLink v).V},
           y = z → Nonempty ((C.vertexLink v).Path x y) → Nonempty ((C.vertexLink v).Path x z) := by
         rintro x y _ rfl h; exact h
       have hpow : ∀ (n : ℕ) (a : (C.vertexLink v).V),
           Nonempty ((C.vertexLink v).Path a
-            ⟨(ρ ^ n) a.1, ((hρ _ _).mp (hsc_pow n a.1)).trans a.2⟩) := fun n ↦ by
+            ⟨(ρ ^ n) a.val, ((hρ _ _).mp (hsc_pow n a.val)).trans a.property⟩) := fun n ↦ by
         induction n with
         | zero => intro a; exact ⟨.nil⟩
         | succ k ih =>
           intro a
           let v1 : (C.vertexLink v).V :=
-            ⟨(ρ ^ k) a.1, ((hρ _ _).mp (hsc_pow k a.1)).trans a.2⟩
-          let v2 : (C.vertexLink v).V := ⟨ρ v1.1, (hρ.fst_apply v1.1).trans v1.2⟩
+            ⟨(ρ ^ k) a.val, ((hρ _ _).mp (hsc_pow k a.val)).trans a.property⟩
+          let v2 : (C.vertexLink v).V := ⟨ρ v1.val, (hρ.fst_apply v1.val).trans v1.property⟩
           let v3 : (C.vertexLink v).V :=
-            ⟨(ρ ^ (k + 1)) a.1, ((hρ _ _).mp (hsc_pow (k + 1) a.1)).trans a.2⟩
+            ⟨(ρ ^ (k + 1)) a.val, ((hρ _ _).mp (hsc_pow (k + 1) a.val)).trans a.property⟩
           have hv23 : v2 = v3 := Subtype.ext (by
-            let da : G.Dart := a.1
+            let da : G.Dart := a.val
             change ρ ((ρ ^ k) da) = (ρ ^ (k + 1)) da
             rw [pow_succ', Perm.mul_apply])
           obtain ⟨p₁⟩ := ih a; obtain ⟨p₂⟩ := hstep v1; exact hcomp hv23 ⟨p₁.comp p₂⟩
@@ -650,7 +656,8 @@ theorem admitsQuadrilateralEmbedding_of_forall_faceDegree_eq_four
       let a₀ : (C.vertexLink v).V := ⟨⟨(v, w), (mem_neighborFinset G v w).mp hw⟩, rfl⟩
       refine (C.vertexLink v).connected_iff.mpr
         ⟨⟨a₀⟩, (C.vertexLink v).preconnected_of_forall_nonempty_path a₀ fun b ↦ ?_⟩
-      obtain ⟨n, -, -, hn⟩ := Equiv.Perm.SameCycle.exists_pow_eq ρ ((hρ a₀.1 b.1).mpr b.2.symm)
+      obtain ⟨n, -, -, hn⟩ :=
+          Equiv.Perm.SameCycle.exists_pow_eq ρ ((hρ a₀.val b.val).mpr b.property.symm)
       exact hcomp (Subtype.ext hn) (hpow n a₀)
     · rw [C.linkDegree_eq_sideCount_rev_add_sideCount e]
       exact congrArg₂ (· + ·) (hsc (C.graph.rev e)) (hsc e)

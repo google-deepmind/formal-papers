@@ -46,6 +46,12 @@ scaling `(ℓ, m)`, and the variable-exponent power lemma.
   `MusielakOrliczSpace.bddAbove_range_norm_iff_bddAbove_range_musielakIntegral`,
   `rpow_memGenMusielakOrlicz`, `norm_rpow_le_add`, `nontrivial_musielakOrliczSpace_real`,
   `not_memGenMusielakOrlicz_const_one_volume`.
+
+## References
+
+* Anouar Bahrouni, Hlel Missaoui, Hichem Ounaies, *On the fractional Musielak-Sobolev spaces in
+  R d : Embedding results & applications*, arXiv:2302.09073 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -1390,7 +1396,7 @@ theorem rpow_memGenMusielakOrlicz (hh₁_meas : Measurable h₁) (hh₂_meas : M
     hh₂_bd hh₁₂ hu
   ⟨hmeas, hle.trans_lt ENNReal.ofReal_lt_top⟩
 
-/-- **Variable-exponent power norm bound (`\label{prop:ms-bs-rpow-and-witnesses}`)**:
+/-- **Variable-exponent power norm bound**:
 `‖|u| ^ h₁‖_{L^B} ≤ max 1 h₁_hi ^ (1 / h₂_lo) * (‖u‖_{L^P} ^ h₁_lo + ‖u‖_{L^P} ^ h₁_hi)`. -/
 theorem norm_rpow_le_add (hh₁_meas : Measurable h₁) (hh₂_meas : Measurable h₂)
     (hh₁_lo : 0 < h₁_lo) (hh₁_bd : ∀ x, h₁_lo ≤ h₁ x ∧ h₁ x ≤ h₁_hi)

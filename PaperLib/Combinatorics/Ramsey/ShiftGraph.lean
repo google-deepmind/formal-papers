@@ -43,6 +43,11 @@ shift-path Ramsey numbers `Finset.shiftPathRamsey` and `Finset.shiftPathRamsey�
   `Finset.isShiftPath_iff_exists_orderEmb`, hypergraph upper bound
   `Finset.shiftPathRamsey₂_le_hypergraphRamsey₂`, and exact length-`2` chromatic threshold
   identity `Finset.shiftPathRamsey_const_two_eq_shiftColorMax_add_one`.
+
+## References
+
+* Pavel Pudlák, Vojtěch Rödl, William J. Wesley, *A lower bound on the Ramsey number
+  $R_k(k+1,k+1)$*, arXiv:2412.16637 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -131,8 +136,8 @@ theorem IsHypergraphRamsey₂.of_succ {k l m : ℕ} {V : Type*} [LinearOrder V]
   rw [isHypergraphRamsey₂_iff] at h ⊢
   intro c
   let c' : {e : Finset V // e.card = k + 1} → Fin 2 := fun e ↦
-    have he : e.1.Nonempty := card_pos.mp (by omega)
-    c ⟨e.1.erase (e.1.max' he), by have := card_erase_add_one (max'_mem e.1 he); omega⟩
+    have he : e.val.Nonempty := card_pos.mp (by omega)
+    c ⟨e.val.erase (e.val.max' he), by have := card_erase_add_one (max'_mem e.val he); omega⟩
   have herase_mono : ∀ {t : ℕ} {i : Fin 2} {Y : Finset V}, Y.card = t + 1 →
       IsUniformMono (k + 1) c' i Y → ∃ S : Finset V, S.card = t ∧ IsUniformMono k c i S := by
     intro t i Y hYcard hYmono
@@ -179,18 +184,18 @@ there exists a `(k + 1)`-element subset `Z ⊆ Fin N` such that `X` is obtained 
 and `Y` is obtained by erasing `Z.min'`. -/
 def ShiftDir {N k : ℕ} (X Y : {e : Finset (Fin N) // e.card = k}) : Prop :=
   X ≠ Y ∧ ∃ Z : Finset (Fin N), Z.card = k + 1 ∧ ∃ hZ : Z.Nonempty,
-    X.1 = Z.erase (Z.max' hZ) ∧ Y.1 = Z.erase (Z.min' hZ)
+    X.val = Z.erase (Z.max' hZ) ∧ Y.val = Z.erase (Z.min' hZ)
 
 /-- Definitional equality for `Finset.ShiftDir`. -/
 lemma shiftDir_def {N k : ℕ} (X Y : {e : Finset (Fin N) // e.card = k}) :
     ShiftDir X Y = (X ≠ Y ∧ ∃ Z : Finset (Fin N), Z.card = k + 1 ∧ ∃ hZ : Z.Nonempty,
-      X.1 = Z.erase (Z.max' hZ) ∧ Y.1 = Z.erase (Z.min' hZ)) := by rfl
+      X.val = Z.erase (Z.max' hZ) ∧ Y.val = Z.erase (Z.min' hZ)) := by rfl
 
 /-- Unfolding equivalence for `Finset.ShiftDir`. -/
 @[simp, grind =]
 lemma shiftDir_iff {N k : ℕ} {X Y : {e : Finset (Fin N) // e.card = k}} :
     ShiftDir X Y ↔ X ≠ Y ∧ ∃ Z : Finset (Fin N), Z.card = k + 1 ∧ ∃ hZ : Z.Nonempty,
-      X.1 = Z.erase (Z.max' hZ) ∧ Y.1 = Z.erase (Z.min' hZ) := by rfl
+      X.val = Z.erase (Z.max' hZ) ∧ Y.val = Z.erase (Z.min' hZ) := by rfl
 
 /-- Distinctness of endpoints of any directed shift edge. -/
 theorem shiftDir_ne {N k : ℕ} {X Y : {e : Finset (Fin N) // e.card = k}} (h : ShiftDir X Y) :
@@ -198,7 +203,7 @@ theorem shiftDir_ne {N k : ℕ} {X Y : {e : Finset (Fin N) // e.card = k}} (h : 
 
 /-- At arity `k = 0`, `Finset.ShiftDir` never holds since `∅` is the unique `0`-subset. -/
 lemma not_shiftDir_zero {N : ℕ} (X Y : {e : Finset (Fin N) // e.card = 0}) : ¬ ShiftDir X Y :=
-  fun h ↦ h.1 (Subtype.ext ((card_eq_zero.mp X.2).trans (card_eq_zero.mp Y.2).symm))
+  fun h ↦ h.1 (Subtype.ext ((card_eq_zero.mp X.property).trans (card_eq_zero.mp Y.property).symm))
 
 private lemma min'_lt_max'_of_two_le_card {α : Type*} [LinearOrder α] {Z : Finset α}
     (hcard : 2 ≤ Z.card) (hZ : Z.Nonempty) : Z.min' hZ < Z.max' hZ := by
@@ -210,38 +215,38 @@ private lemma min'_lt_max'_of_two_le_card {α : Type*} [LinearOrder α] {Z : Fin
 
 private lemma shiftDir_of_witness_of_one_le {N k : ℕ} (hk : 1 ≤ k)
     {X Y : {e : Finset (Fin N) // e.card = k}} {Z : Finset (Fin N)} (hZcard : Z.card = k + 1)
-    (hZ : Z.Nonempty) (hX : X.1 = Z.erase (Z.max' hZ)) (hY : Y.1 = Z.erase (Z.min' hZ)) :
+    (hZ : Z.Nonempty) (hX : X.val = Z.erase (Z.max' hZ)) (hY : Y.val = Z.erase (Z.min' hZ)) :
     ShiftDir X Y := by
   refine ⟨fun hXY ↦ ?_, Z, hZcard, hZ, hX, hY⟩
   have hlt : Z.min' hZ < Z.max' hZ := min'_lt_max'_of_two_le_card (by omega) hZ
-  have hmemX : Z.min' hZ ∈ X.1 := hX ▸ mem_erase.mpr ⟨hlt.ne, min'_mem Z hZ⟩
+  have hmemX : Z.min' hZ ∈ X.val := hX ▸ mem_erase.mpr ⟨hlt.ne, min'_mem Z hZ⟩
   exact (hY ▸ notMem_erase (Z.min' hZ) Z) (congrArg Subtype.val hXY ▸ hmemX)
 
 private lemma orderEmbOfFin_erase_max' {N k : ℕ} {Z : Finset (Fin N)} (hZcard : Z.card = k + 1)
     (hZ : Z.Nonempty) {X : Finset (Fin N)} (hXcard : X.card = k) (hX : X = Z.erase (Z.max' hZ)) :
-    (fun j : Fin k ↦ Z.orderEmbOfFin hZcard ⟨j.1, by omega⟩) = X.orderEmbOfFin hXcard := by
+    (fun j : Fin k ↦ Z.orderEmbOfFin hZcard ⟨j.val, by omega⟩) = X.orderEmbOfFin hXcard := by
   subst hX
   refine orderEmbOfFin_unique hXcard (fun j ↦ ?_)
     ((Z.orderEmbOfFin hZcard).strictMono.comp fun _ _ hab ↦ Fin.mk_lt_mk.mpr hab)
   have hzk : Z.orderEmbOfFin hZcard ⟨k, by omega⟩ = Z.max' hZ := by
     simpa using orderEmbOfFin_last hZcard (by omega)
-  have hne : Z.orderEmbOfFin hZcard ⟨j.1, by omega⟩ ≠ Z.max' hZ := by
+  have hne : Z.orderEmbOfFin hZcard ⟨j.val, by omega⟩ ≠ Z.max' hZ := by
     intro h
-    exact Fin.ne_of_lt j.2 ((Z.orderEmbOfFin hZcard).injective (h.trans hzk.symm))
+    exact Fin.ne_of_lt j.isLt ((Z.orderEmbOfFin hZcard).injective (h.trans hzk.symm))
   exact mem_erase.mpr ⟨hne, orderEmbOfFin_mem Z hZcard _⟩
 
 private lemma orderEmbOfFin_erase_min' {N k : ℕ} {Z : Finset (Fin N)} (hZcard : Z.card = k + 1)
     (hZ : Z.Nonempty) {Y : Finset (Fin N)} (hYcard : Y.card = k) (hY : Y = Z.erase (Z.min' hZ)) :
-    (fun j : Fin k ↦ Z.orderEmbOfFin hZcard ⟨j.1 + 1, by omega⟩) = Y.orderEmbOfFin hYcard := by
+    (fun j : Fin k ↦ Z.orderEmbOfFin hZcard ⟨j.val + 1, by omega⟩) = Y.orderEmbOfFin hYcard := by
   subst hY
   refine orderEmbOfFin_unique hYcard (fun j ↦ ?_)
     ((Z.orderEmbOfFin hZcard).strictMono.comp fun _ _ hab ↦
       Fin.mk_lt_mk.mpr (Nat.add_lt_add_right hab 1))
   have hz0 : Z.orderEmbOfFin hZcard ⟨0, by omega⟩ = Z.min' hZ :=
     orderEmbOfFin_zero hZcard (by omega)
-  have hne : Z.orderEmbOfFin hZcard ⟨j.1 + 1, by omega⟩ ≠ Z.min' hZ := by
+  have hne : Z.orderEmbOfFin hZcard ⟨j.val + 1, by omega⟩ ≠ Z.min' hZ := by
     intro h
-    exact Fin.ne_of_gt (Nat.succ_pos j.1) ((Z.orderEmbOfFin hZcard).injective (h.trans hz0.symm))
+    exact Fin.ne_of_gt (Nat.succ_pos j.val) ((Z.orderEmbOfFin hZcard).injective (h.trans hz0.symm))
   exact mem_erase.mpr ⟨hne, orderEmbOfFin_mem Z hZcard _⟩
 
 /-- Characterization of `Finset.ShiftDir` via `Finset.orderEmbOfFin` for `1 ≤ k`: `ShiftDir X Y`
@@ -250,34 +255,36 @@ holds if and only if the minimum of `X` is strictly less than the minimum of `Y`
 theorem shiftDir_iff_orderEmbOfFin {N k : ℕ} (hk : 1 ≤ k)
     {X Y : {e : Finset (Fin N) // e.card = k}} :
     ShiftDir X Y ↔
-      (X.1.orderEmbOfFin X.2 ⟨0, hk⟩ < Y.1.orderEmbOfFin Y.2 ⟨0, hk⟩) ∧
+      (X.val.orderEmbOfFin X.property ⟨0, hk⟩ < Y.val.orderEmbOfFin Y.property ⟨0, hk⟩) ∧
         ∀ (i : ℕ) (hi : i + 1 < k),
-          X.1.orderEmbOfFin X.2 ⟨i + 1, hi⟩ = Y.1.orderEmbOfFin Y.2 ⟨i, by omega⟩ := by
+          X.val.orderEmbOfFin X.property ⟨i + 1, hi⟩ =
+              Y.val.orderEmbOfFin Y.property ⟨i, by omega⟩ := by
   constructor
   · rintro ⟨_, Z, hZcard, hZ, hX, hY⟩
-    rw [← orderEmbOfFin_erase_max' hZcard hZ X.2 hX, ← orderEmbOfFin_erase_min' hZcard hZ Y.2 hY]
+    rw [← orderEmbOfFin_erase_max' hZcard hZ X.property hX, ← orderEmbOfFin_erase_min' hZcard hZ
+        Y.property hY]
     exact ⟨(Z.orderEmbOfFin hZcard).strictMono (Fin.mk_lt_mk.mpr Nat.zero_lt_one), fun _ _ ↦ rfl⟩
   · rintro ⟨h0, hshift⟩
-    let x := X.1.orderEmbOfFin X.2
-    let y := Y.1.orderEmbOfFin Y.2
+    let x := X.val.orderEmbOfFin X.property
+    let y := Y.val.orderEmbOfFin Y.property
     let f : Fin (k + 1) → Fin N := fun j ↦
-      if hj : j.1 < k then x ⟨j.1, hj⟩ else y ⟨k - 1, by omega⟩
+      if hj : j.val < k then x ⟨j.val, hj⟩ else y ⟨k - 1, by omega⟩
     have hf_strict : StrictMono f := by
       refine Fin.strictMono_iff_lt_succ.mpr fun j ↦ ?_
-      have hj : j.1 < k := j.2
+      have hj : j.val < k := j.isLt
       dsimp only [f, Fin.val_castSucc, Fin.val_succ]
       simp only [hj, ↓reduceDIte]
-      by_cases hj1 : j.1 + 1 < k
+      by_cases hj1 : j.val + 1 < k
       · simp only [hj1, ↓reduceDIte]
-        exact x.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self j.1))
+        exact x.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self j.val))
       · simp only [hj1, ↓reduceDIte]
         rcases eq_or_lt_of_le hk with rfl | hk2
-        · exact (Subsingleton.elim (⟨j.1, hj⟩ : Fin 1) ⟨0, hk⟩) ▸ h0
+        · exact (Subsingleton.elim (⟨j.val, hj⟩ : Fin 1) ⟨0, hk⟩) ▸ h0
         · have hprev : x ⟨k - 1, by omega⟩ = y ⟨k - 2, by omega⟩ := by
             have hidx : (⟨k - 2 + 1, by omega⟩ : Fin k) = ⟨k - 1, by omega⟩ :=
               Fin.ext (by dsimp; omega)
             exact hidx ▸ hshift (k - 2) (by omega)
-          have hj_eq : (⟨j.1, hj⟩ : Fin k) = ⟨k - 1, by omega⟩ := Fin.ext (by dsimp; omega)
+          have hj_eq : (⟨j.val, hj⟩ : Fin k) = ⟨k - 1, by omega⟩ := Fin.ext (by dsimp; omega)
           rw [hj_eq, hprev]
           exact y.strictMono (Fin.mk_lt_mk.mpr (by omega))
     let fEmb : Fin (k + 1) ↪o Fin N := OrderEmbedding.ofStrictMono f hf_strict
@@ -292,34 +299,35 @@ theorem shiftDir_iff_orderEmbOfFin {N k : ℕ} (hk : 1 ≤ k)
       have hlast := orderEmbOfFin_last hZcard (by omega)
       simp only [Nat.add_sub_cancel, hZord] at hlast
       exact hlast.symm
-    have hfX : ∀ j : Fin k, f ⟨j.1, by omega⟩ = x j := fun j ↦ by
-      dsimp only [f]; simp only [j.2, ↓reduceDIte]
-    have hfY : ∀ j : Fin k, f ⟨j.1 + 1, by omega⟩ = y j := fun j ↦ by
+    have hfX : ∀ j : Fin k, f ⟨j.val, by omega⟩ = x j := fun j ↦ by
+      dsimp only [f]; simp only [j.isLt, ↓reduceDIte]
+    have hfY : ∀ j : Fin k, f ⟨j.val + 1, by omega⟩ = y j := fun j ↦ by
       dsimp only [f]
-      by_cases hj1 : j.1 + 1 < k
-      · simp only [hj1, ↓reduceDIte]; exact hshift j.1 hj1
+      by_cases hj1 : j.val + 1 < k
+      · simp only [hj1, ↓reduceDIte]; exact hshift j.val hj1
       · simp only [hj1, ↓reduceDIte]; exact congrArg y (Fin.ext (by dsimp; omega))
-    have hXeq : X.1 = Z.erase (Z.max' hZne) := by
-      rw [← map_orderEmbOfFin_univ X.1 X.2]; ext a
+    have hXeq : X.val = Z.erase (Z.max' hZne) := by
+      rw [← map_orderEmbOfFin_univ X.val X.property]; ext a
       simp only [Z, hZmax, mem_map, mem_univ, true_and, mem_erase, RelEmbedding.coe_toEmbedding]
       refine ⟨fun ⟨j, hj⟩ ↦ ⟨hj ▸ (hfX j).symm.trans_ne
-        (hf_strict (Fin.mk_lt_mk.mpr j.2)).ne, ⟨j.1, by omega⟩, (hfX j).trans hj⟩,
+        (hf_strict (Fin.mk_lt_mk.mpr j.isLt)).ne, ⟨j.val, by omega⟩, (hfX j).trans hj⟩,
         fun ⟨hne, j, hj⟩ ↦ ?_⟩
-      have hjk : j.1 < k := by
+      have hjk : j.val < k := by
         by_contra hge
         exact hne (hj ▸ congrArg f (Fin.ext (by dsimp; omega) : j = ⟨k, by omega⟩))
-      exact ⟨⟨j.1, hjk⟩, (hfX ⟨j.1, hjk⟩).symm.trans hj⟩
-    have hYeq : Y.1 = Z.erase (Z.min' hZne) := by
-      rw [← map_orderEmbOfFin_univ Y.1 Y.2]; ext a
+      exact ⟨⟨j.val, hjk⟩, (hfX ⟨j.val, hjk⟩).symm.trans hj⟩
+    have hYeq : Y.val = Z.erase (Z.min' hZne) := by
+      rw [← map_orderEmbOfFin_univ Y.val Y.property]; ext a
       simp only [Z, hZmin, mem_map, mem_univ, true_and, mem_erase, RelEmbedding.coe_toEmbedding]
       refine ⟨fun ⟨j, hj⟩ ↦ ⟨hj ▸ (hfY j).symm.trans_ne
-        (hf_strict (Fin.mk_lt_mk.mpr (Nat.succ_pos j.1))).ne', ⟨j.1 + 1, by omega⟩,
+        (hf_strict (Fin.mk_lt_mk.mpr (Nat.succ_pos j.val))).ne', ⟨j.val + 1, by omega⟩,
         (hfY j).trans hj⟩, fun ⟨hne, j, hj⟩ ↦ ?_⟩
-      have hj0 : 0 < j.1 := by
+      have hj0 : 0 < j.val := by
         by_contra hle
         exact hne (hj ▸ congrArg f (Fin.ext (by dsimp; omega) : j = ⟨0, by omega⟩))
-      refine ⟨⟨j.1 - 1, by omega⟩, (hfY ⟨j.1 - 1, by omega⟩).symm.trans ?_⟩
-      exact (congrArg f (Fin.ext (by dsimp; omega) : (⟨(j.1 - 1) + 1, by omega⟩ : Fin _) = j)).trans
+      refine ⟨⟨j.val - 1, by omega⟩, (hfY ⟨j.val - 1, by omega⟩).symm.trans ?_⟩
+      exact (congrArg f (Fin.ext (by dsimp; omega) : (⟨(j.val - 1) + 1, by omega⟩ : Fin _) =
+          j)).trans
         hj
     exact shiftDir_of_witness_of_one_le hk hZcard hZne hXeq hYeq
 
@@ -345,16 +353,16 @@ lemma shiftGraph_adj {N k : ℕ} {X Y : {e : Finset (Fin N) // e.card = k}} :
 
 private lemma shiftDir_map_orderEmb {N₁ N₂ k : ℕ} (f : Fin N₁ ↪o Fin N₂)
     {X Y : {e : Finset (Fin N₁) // e.card = k}} (h : ShiftDir X Y) :
-    ShiftDir ⟨X.1.map f.toEmbedding, (card_map _).trans X.2⟩
-      ⟨Y.1.map f.toEmbedding, (card_map _).trans Y.2⟩ := by
+    ShiftDir ⟨X.val.map f.toEmbedding, (card_map _).trans X.property⟩
+      ⟨Y.val.map f.toEmbedding, (card_map _).trans Y.property⟩ := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · exact (not_shiftDir_zero X Y h).elim
   · rw [shiftDir_iff_orderEmbOfFin hk] at h ⊢
     have hord : ∀ U : {e : Finset (Fin N₁) // e.card = k},
-        (U.1.map f.toEmbedding).orderEmbOfFin ((card_map _).trans U.2) =
-          (U.1.orderEmbOfFin U.2).trans f := fun U ↦
-      (orderEmbOfFin_unique' ((card_map _).trans U.2) fun i ↦
-        mem_map.mpr ⟨_, orderEmbOfFin_mem U.1 U.2 i, rfl⟩).symm
+        (U.val.map f.toEmbedding).orderEmbOfFin ((card_map _).trans U.property) =
+          (U.val.orderEmbOfFin U.property).trans f := fun U ↦
+      (orderEmbOfFin_unique' ((card_map _).trans U.property) fun i ↦
+        mem_map.mpr ⟨_, orderEmbOfFin_mem U.val U.property i, rfl⟩).symm
     rw [hord X, hord Y]
     exact ⟨f.strictMono h.1, fun i hi ↦ congrArg f (h.2 i hi)⟩
 
@@ -362,7 +370,7 @@ private lemma shiftDir_map_orderEmb {N₁ N₂ k : ℕ} (f : Fin N₁ ↪o Fin N
 `N₁ ≤ N₂`. -/
 def shiftGraphHomCastLE {N₁ N₂ : ℕ} (h : N₁ ≤ N₂) (k : ℕ) :
     shiftGraph N₁ k →g shiftGraph N₂ k where
-  toFun X := ⟨X.1.map (Fin.castLEEmb h), (card_map _).trans X.2⟩
+  toFun X := ⟨X.val.map (Fin.castLEEmb h), (card_map _).trans X.property⟩
   map_rel' {_ _} hadj := hadj.elim
     (fun hXY ↦ Or.inl (shiftDir_map_orderEmb (Fin.castLEOrderEmb h) hXY))
     (fun hYX ↦ Or.inr (shiftDir_map_orderEmb (Fin.castLEOrderEmb h) hYX))
@@ -381,48 +389,49 @@ theorem chromaticNumber_shiftGraph_mono {N₁ N₂ k : ℕ} (h : N₁ ≤ N₂) 
 embedding `y : Fin m ↪o Fin N` when `i + k ≤ m`. -/
 def consecWindow {N m : ℕ} (y : Fin m ↪o Fin N) (k i : ℕ) (hi : i + k ≤ m) :
     {e : Finset (Fin N) // e.card = k} :=
-  ⟨(univ.filter (fun j : Fin m ↦ i ≤ j.1 ∧ j.1 < i + k)).map y.toEmbedding, by
+  ⟨(univ.filter (fun j : Fin m ↦ i ≤ j.val ∧ j.val < i + k)).map y.toEmbedding, by
     rw [card_map]
-    let g : Fin k ↪ Fin m := ⟨fun r ↦ ⟨i + r.1, by omega⟩, fun a b hab ↦
+    let g : Fin k ↪ Fin m := ⟨fun r ↦ ⟨i + r.val, by omega⟩, fun a b hab ↦
       Fin.ext (Nat.add_left_cancel (congrArg Fin.val hab))⟩
-    have hfg : univ.filter (fun j : Fin m ↦ i ≤ j.1 ∧ j.1 < i + k) = univ.map g := by
+    have hfg : univ.filter (fun j : Fin m ↦ i ≤ j.val ∧ j.val < i + k) = univ.map g := by
       ext j
       simp only [mem_filter, mem_univ, true_and, mem_map]
-      refine ⟨fun ⟨h1, h2⟩ ↦ ⟨⟨j.1 - i, by omega⟩, Fin.ext (show i + (j.1 - i) = j.1 by omega)⟩,
+      refine ⟨fun ⟨h1, h2⟩ ↦ ⟨⟨j.val - i, by omega⟩, Fin.ext (show i + (j.val - i) =
+          j.val by omega)⟩,
         fun ⟨r, hr⟩ ↦ ?_⟩
-      have hv : i + r.1 = j.1 := congrArg Fin.val hr
+      have hv : i + r.val = j.val := congrArg Fin.val hr
       omega
     rw [hfg, card_map, card_fin]⟩
 
 /-- Definitional equality for `Finset.consecWindow`. -/
 lemma consecWindow_def {N m : ℕ} (y : Fin m ↪o Fin N) (k i : ℕ) (hi : i + k ≤ m) :
-    (consecWindow y k i hi).1 =
-      (univ.filter (fun j : Fin m ↦ i ≤ j.1 ∧ j.1 < i + k)).map y.toEmbedding := by rfl
+    (consecWindow y k i hi).val =
+      (univ.filter (fun j : Fin m ↦ i ≤ j.val ∧ j.val < i + k)).map y.toEmbedding := by rfl
 
 /-- Membership characterization for `Finset.consecWindow`. -/
 @[simp, grind =]
 lemma mem_consecWindow_iff {N m : ℕ} {y : Fin m ↪o Fin N} {k i : ℕ} {hi : i + k ≤ m}
     {x : Fin N} :
-    x ∈ (consecWindow y k i hi).1 ↔ ∃ j : Fin m, (i ≤ j.1 ∧ j.1 < i + k) ∧ y j = x := by
+    x ∈ (consecWindow y k i hi).val ↔ ∃ j : Fin m, (i ≤ j.val ∧ j.val < i + k) ∧ y j = x := by
   simp [consecWindow_def]
 
 /-- Every consecutive window of `y : Fin m ↪o Fin N` is contained in the image of `y`. -/
 theorem consecWindow_subset {N m : ℕ} (y : Fin m ↪o Fin N) (k i : ℕ) (hi : i + k ≤ m) :
-    (consecWindow y k i hi).1 ⊆ univ.map y.toEmbedding :=
+    (consecWindow y k i hi).val ⊆ univ.map y.toEmbedding :=
   map_subset_map.mpr (filter_subset _ _)
 
 /-- Sorted-element formula for `Finset.consecWindow`: its `j`-th element is `y ⟨i + j, _⟩`. -/
 @[simp]
 theorem orderEmbOfFin_consecWindow {N m : ℕ} (y : Fin m ↪o Fin N) (k i : ℕ) (hi : i + k ≤ m)
     (j : Fin k) :
-    (consecWindow y k i hi).1.orderEmbOfFin (consecWindow y k i hi).2 j =
-      y ⟨i + j.1, by omega⟩ := by
-  have heq : (fun r : Fin k ↦ y ⟨i + r.1, by omega⟩) =
-      (consecWindow y k i hi).1.orderEmbOfFin (consecWindow y k i hi).2 := by
-    refine orderEmbOfFin_unique (consecWindow y k i hi).2 (fun r ↦ ?_)
+    (consecWindow y k i hi).val.orderEmbOfFin (consecWindow y k i hi).property j =
+      y ⟨i + j.val, by omega⟩ := by
+  have heq : (fun r : Fin k ↦ y ⟨i + r.val, by omega⟩) =
+      (consecWindow y k i hi).val.orderEmbOfFin (consecWindow y k i hi).property := by
+    refine orderEmbOfFin_unique (consecWindow y k i hi).property (fun r ↦ ?_)
       (y.strictMono.comp fun _ _ hab ↦ Fin.mk_lt_mk.mpr (Nat.add_lt_add_left hab i))
     exact mem_consecWindow_iff.mpr
-      ⟨⟨i + r.1, by omega⟩, ⟨Nat.le_add_right i r.1, Nat.add_lt_add_left r.2 i⟩, rfl⟩
+      ⟨⟨i + r.val, by omega⟩, ⟨Nat.le_add_right i r.val, Nat.add_lt_add_left r.isLt i⟩, rfl⟩
   exact (congrFun heq j).symm
 
 /-- Adjacent windows `i` and `i + 1` of `y : Fin m ↪o Fin N` satisfy `Finset.ShiftDir` whenever
@@ -471,22 +480,22 @@ theorem three_le_chromaticNumber_shiftGraph {N k : ℕ} (hk : 1 ≤ k) (hN : 2 *
   have hstart : consecWindow y₂ k 0 (by omega) = consecWindow y₁ k 0 (by omega) := by
     let w₂ := consecWindow y₂ k 0 (by omega); let w₁ := consecWindow y₁ k 0 (by omega)
     apply Subtype.ext
-    rw [← map_orderEmbOfFin_univ w₂.1 w₂.2, ← map_orderEmbOfFin_univ w₁.1 w₁.2]
-    have hfun : w₂.1.orderEmbOfFin w₂.2 = w₁.1.orderEmbOfFin w₁.2 := by
+    rw [← map_orderEmbOfFin_univ w₂.val w₂.property, ← map_orderEmbOfFin_univ w₁.val w₁.property]
+    have hfun : w₂.val.orderEmbOfFin w₂.property = w₁.val.orderEmbOfFin w₁.property := by
       refine DFunLike.ext _ _ fun j ↦ ?_
       simp only [w₂, w₁, orderEmbOfFin_consecWindow, OrderIso.coe_toOrderEmbedding,
         OrderIso.refl_apply, zero_add, y₁, y₂, Fin.succAboveOrderEmb_apply]
-      rw [Fin.succAbove_of_castSucc_lt piv _ (Fin.mk_lt_mk.mpr j.2)]; rfl
+      rw [Fin.succAbove_of_castSucc_lt piv _ (Fin.mk_lt_mk.mpr j.isLt)]; rfl
     rw [hfun]
   have hend : consecWindow y₂ k k (by omega) = consecWindow y₁ k (k + 1) (by omega) := by
     let w₂ := consecWindow y₂ k k (by omega); let w₁ := consecWindow y₁ k (k + 1) (by omega)
     apply Subtype.ext
-    rw [← map_orderEmbOfFin_univ w₂.1 w₂.2, ← map_orderEmbOfFin_univ w₁.1 w₁.2]
-    have hfun : w₂.1.orderEmbOfFin w₂.2 = w₁.1.orderEmbOfFin w₁.2 := by
+    rw [← map_orderEmbOfFin_univ w₂.val w₂.property, ← map_orderEmbOfFin_univ w₁.val w₁.property]
+    have hfun : w₂.val.orderEmbOfFin w₂.property = w₁.val.orderEmbOfFin w₁.property := by
       refine DFunLike.ext _ _ fun j ↦ ?_
       simp only [w₂, w₁, orderEmbOfFin_consecWindow, OrderIso.coe_toOrderEmbedding,
         OrderIso.refl_apply, y₁, y₂, Fin.succAboveOrderEmb_apply]
-      rw [Fin.succAbove_of_le_castSucc piv _ (Fin.mk_le_mk.mpr (Nat.le_add_right k j.1))]
+      rw [Fin.succAbove_of_le_castSucc piv _ (Fin.mk_le_mk.mpr (Nat.le_add_right k j.val))]
       exact Fin.ext (by dsimp; omega)
     rw [hfun]
   let loop := p₁.append (p₂.copy hstart hend).reverse
@@ -514,8 +523,8 @@ theorem shiftGraph_chromaticNumber_unbounded {k : ℕ} (hk : 1 ≤ k) (q : ℕ) 
   let Y : {e : Finset (Fin N) // e.card = k} :=
     ⟨Z.erase (Z.min' hZne), by have := card_erase_add_one (min'_mem Z hZne); omega⟩
   exact C.valid (Or.inl (shiftDir_of_witness_of_one_le hk hZcard hZne rfl rfl))
-    ((isUniformMono_iff.mp hZmono X.1 X.2 (erase_subset _ _)).trans
-      (isUniformMono_iff.mp hZmono Y.1 Y.2 (erase_subset _ _)).symm)
+    ((isUniformMono_iff.mp hZmono X.val X.property (erase_subset _ _)).trans
+      (isUniformMono_iff.mp hZmono Y.val Y.property (erase_subset _ _)).symm)
 
 end OddCycleAndUnbounded
 
@@ -541,8 +550,8 @@ private lemma colorable_shiftGraph_of_lt {N q k : ℕ} (hNk : N < k) :
     (shiftGraph N k).Colorable q := by
   have hempty : IsEmpty {e : Finset (Fin N) // e.card = k} :=
     ⟨fun X ↦ by
-      have hle : X.1.card ≤ N := by simpa using card_le_univ X.1
-      have hk := X.2
+      have hle : X.val.card ≤ N := by simpa using card_le_univ X.val
+      have hk := X.property
       omega⟩
   exact ⟨SimpleGraph.Coloring.mk isEmptyElim fun {X} _ _ ↦ isEmptyElim X⟩
 
@@ -588,10 +597,10 @@ theorem shiftColorMax_one (q : ℕ) : shiftColorMax q 1 = q := by
     · exact C.valid (Or.inl (hadj h1)) hgab
     · exact C.valid (Or.inr (hadj h2)) hgab
   · rw [le_shiftColorMax_iff hk1]
-    refine ⟨SimpleGraph.Coloring.mk (fun X ↦ X.1.min' (card_pos.mp (by omega))) ?_⟩
+    refine ⟨SimpleGraph.Coloring.mk (fun X ↦ X.val.min' (card_pos.mp (by omega))) ?_⟩
     intro X Y hadj heq
-    obtain ⟨x, hx⟩ := card_eq_one.mp X.2
-    obtain ⟨y, hy⟩ := card_eq_one.mp Y.2
+    obtain ⟨x, hx⟩ := card_eq_one.mp X.property
+    obtain ⟨y, hy⟩ := card_eq_one.mp Y.property
     have hxy : x = y := by simpa [hx, hy] using heq
     exact hadj.elim (fun h ↦ h.1 (Subtype.ext (by rw [hx, hy, hxy])))
       (fun h ↦ h.1 (Subtype.ext (by rw [hx, hy, hxy])))
@@ -612,37 +621,37 @@ private lemma shiftDir_pair_of_lt {n : ℕ} {u v w : Fin n} (huv : u < v) (hvw :
 private lemma colorable_shiftGraph_two_pow (q : ℕ) : (shiftGraph (2 ^ q) 2).Colorable q := by
   classical
   have hbit : ∀ {a b : Fin (2 ^ q)}, a < b →
-      ∃ i : Fin q, a.1.testBit i.1 = false ∧ b.1.testBit i.1 = true := by
+      ∃ i : Fin q, a.val.testBit i.val = false ∧ b.val.testBit i.val = true := by
     intro a b hab
     by_contra! hall
-    have hle_and : b.1 ≤ a.1 := by
-      have hand : a.1 &&& b.1 = b.1 := by
+    have hle_and : b.val ≤ a.val := by
+      have hand : a.val &&& b.val = b.val := by
         refine Nat.eq_of_testBit_eq fun i ↦ ?_
         rw [Nat.testBit_and]
         by_cases hi : i < q
-        · cases hb : b.1.testBit i
+        · cases hb : b.val.testBit i
           · simp
-          · cases ha : a.1.testBit i
+          · cases ha : a.val.testBit i
             · exfalso
               exact (hall ⟨i, hi⟩ ha) hb
             · simp
-        · have ha0 : a.1.testBit i = false := Nat.testBit_lt_two_pow
-            (a.2.trans_le (Nat.pow_le_pow_right (by omega) (by omega)))
-          have hb0 : b.1.testBit i = false := Nat.testBit_lt_two_pow
-            (b.2.trans_le (Nat.pow_le_pow_right (by omega) (by omega)))
+        · have ha0 : a.val.testBit i = false := Nat.testBit_lt_two_pow
+            (a.isLt.trans_le (Nat.pow_le_pow_right (by omega) (by omega)))
+          have hb0 : b.val.testBit i = false := Nat.testBit_lt_two_pow
+            (b.isLt.trans_le (Nat.pow_le_pow_right (by omega) (by omega)))
           simp [ha0, hb0]
       exact hand ▸ Nat.and_le_left
     exact not_le_of_gt (Fin.lt_def.mp hab) hle_and
   have h01 : (0 : Fin 2) < 1 := by decide
   let f : {e : Finset (Fin (2 ^ q)) // e.card = 2} → Fin q := fun X ↦
-    (hbit ((X.1.orderEmbOfFin X.2).strictMono h01)).choose
+    (hbit ((X.val.orderEmbOfFin X.property).strictMono h01)).choose
   have hf_spec : ∀ X : {e : Finset (Fin (2 ^ q)) // e.card = 2},
-      (X.1.orderEmbOfFin X.2 0).1.testBit (f X).1 = false ∧
-      (X.1.orderEmbOfFin X.2 1).1.testBit (f X).1 = true := fun X ↦
-    (hbit ((X.1.orderEmbOfFin X.2).strictMono h01)).choose_spec
+      (X.val.orderEmbOfFin X.property 0).val.testBit (f X).val = false ∧
+      (X.val.orderEmbOfFin X.property 1).val.testBit (f X).val = true := fun X ↦
+    (hbit ((X.val.orderEmbOfFin X.property).strictMono h01)).choose_spec
   have hvalid : ∀ {X Y : {e : Finset (Fin (2 ^ q)) // e.card = 2}}, ShiftDir X Y → f X ≠ f Y := by
     intro X Y hXY heq
-    have h1 : X.1.orderEmbOfFin X.2 1 = Y.1.orderEmbOfFin Y.2 0 :=
+    have h1 : X.val.orderEmbOfFin X.property 1 = Y.val.orderEmbOfFin Y.property 0 :=
       ((shiftDir_iff_orderEmbOfFin (by omega)).mp hXY).2 0 (by omega)
     have htrue := (hf_spec X).2
     have hfalse := (hf_spec Y).1
@@ -679,36 +688,39 @@ theorem shiftColorMax_two (q : ℕ) : shiftColorMax q 2 = 2 ^ q := by
 
 private def dropMax {N k : ℕ} (X : {e : Finset (Fin N) // e.card = k + 1}) :
     {e : Finset (Fin N) // e.card = k} :=
-  have hne : X.1.Nonempty := card_pos.mp (by omega)
-  ⟨X.1.erase (X.1.max' hne), by have := card_erase_add_one (max'_mem X.1 hne); omega⟩
+  have hne : X.val.Nonempty := card_pos.mp (by omega)
+  ⟨X.val.erase (X.val.max' hne), by have := card_erase_add_one (max'_mem X.val hne); omega⟩
 
 private def dropMin {N k : ℕ} (X : {e : Finset (Fin N) // e.card = k + 1}) :
     {e : Finset (Fin N) // e.card = k} :=
-  have hne : X.1.Nonempty := card_pos.mp (by omega)
-  ⟨X.1.erase (X.1.min' hne), by have := card_erase_add_one (min'_mem X.1 hne); omega⟩
+  have hne : X.val.Nonempty := card_pos.mp (by omega)
+  ⟨X.val.erase (X.val.min' hne), by have := card_erase_add_one (min'_mem X.val hne); omega⟩
 
 private lemma shiftDir_dropMax_dropMin {N k : ℕ} (hk : 1 ≤ k)
     (X : {e : Finset (Fin N) // e.card = k + 1}) :
     ShiftDir (dropMax X) (dropMin X) :=
-  shiftDir_of_witness_of_one_le hk X.2 (card_pos.mp (by omega)) rfl rfl
+  shiftDir_of_witness_of_one_le hk X.property (card_pos.mp (by omega)) rfl rfl
 
 private lemma dropMin_eq_dropMax_of_shiftDir {N k : ℕ}
     {X Y : {e : Finset (Fin N) // e.card = k + 1}} (h : ShiftDir X Y) :
     dropMin X = dropMax Y := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
-  · exact Subtype.ext ((card_eq_zero.mp (dropMin X).2).trans (card_eq_zero.mp (dropMax Y).2).symm)
+  · exact Subtype.ext ((card_eq_zero.mp (dropMin X).property).trans (card_eq_zero.mp
+      (dropMax Y).property).symm)
   · obtain ⟨_, hshift⟩ := (shiftDir_iff_orderEmbOfFin (by omega)).mp h
-    have hordX := orderEmbOfFin_erase_min' X.2 (card_pos.mp (by omega)) (dropMin X).2 rfl
-    have hordY := orderEmbOfFin_erase_max' Y.2 (card_pos.mp (by omega)) (dropMax Y).2 rfl
-    have heq_ord : (dropMin X).1.orderEmbOfFin (dropMin X).2 =
-        (dropMax Y).1.orderEmbOfFin (dropMax Y).2 := by
+    have hordX := orderEmbOfFin_erase_min' X.property (card_pos.mp (by omega))
+        (dropMin X).property rfl
+    have hordY := orderEmbOfFin_erase_max' Y.property (card_pos.mp (by omega))
+        (dropMax Y).property rfl
+    have heq_ord : (dropMin X).val.orderEmbOfFin (dropMin X).property =
+        (dropMax Y).val.orderEmbOfFin (dropMax Y).property := by
       apply DFunLike.coe_injective
       rw [← hordX, ← hordY]
       funext i
-      exact hshift i.1 (by omega)
+      exact hshift i.val (by omega)
     apply Subtype.ext
-    rw [← map_orderEmbOfFin_univ (dropMin X).1 (dropMin X).2,
-      ← map_orderEmbOfFin_univ (dropMax Y).1 (dropMax Y).2, heq_ord]
+    rw [← map_orderEmbOfFin_univ (dropMin X).val (dropMin X).property,
+      ← map_orderEmbOfFin_univ (dropMax Y).val (dropMax Y).property, heq_ord]
 
 private def dropMaxHom {N k : ℕ} (hk : 1 ≤ k) :
     shiftGraph N (k + 1) →g shiftGraph N k where
@@ -763,20 +775,20 @@ theorem colorable_shiftGraph_succ_of_choose {N k m C : ℕ} (hk : 1 ≤ k)
   let Mid := {S : Finset (Fin m) // S.card = m / 2}
   have hcard_mid : Fintype.card Mid = m.choose (m / 2) := by
     let eMid : Mid ≃ ((univ : Finset (Fin m)).powersetCard (m / 2)) :=
-      { toFun := fun S ↦ ⟨S.1, mem_powersetCard.mpr ⟨subset_univ S.1, S.2⟩⟩
-        invFun := fun S ↦ ⟨S.1, (mem_powersetCard.mp S.2).2⟩
+      { toFun := fun S ↦ ⟨S.val, mem_powersetCard.mpr ⟨subset_univ S.val, S.property⟩⟩
+        invFun := fun S ↦ ⟨S.val, (mem_powersetCard.mp S.property).2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [Fintype.card_congr eMid, Fintype.card_coe, card_powersetCard, card_fin]
   let emb : Fin C ↪ Mid :=
     (Function.Embedding.nonempty_of_card_le (by simpa [hcard_mid] using hC)).some
-  let A : {e : Finset (Fin N) // e.card = k} → Finset (Fin m) := fun U ↦ (emb (f U)).1
+  let A : {e : Finset (Fin N) // e.card = k} → Finset (Fin m) := fun U ↦ (emb (f U)).val
   have hex_diff : ∀ X : {e : Finset (Fin N) // e.card = k + 1},
       ∃ c : Fin m, c ∈ A (dropMax X) ∧ c ∉ A (dropMin X) := fun X ↦ by
     have hneA : A (dropMax X) ≠ A (dropMin X) := fun heq ↦
       f.valid (Or.inl (shiftDir_dropMax_dropMin hk X)) (emb.injective (Subtype.ext heq))
     exact not_subset.mp fun hsub ↦
-      hneA (eq_of_subset_of_card_le hsub (by rw [(emb _).2, (emb _).2]))
+      hneA (eq_of_subset_of_card_le hsub (by rw [(emb _).property, (emb _).property]))
   let g : {e : Finset (Fin N) // e.card = k + 1} → Fin m := fun X ↦ (hex_diff X).choose
   have hvalid : ∀ {X Y : {e : Finset (Fin N) // e.card = k + 1}}, ShiftDir X Y → g X ≠ g Y := by
     intro X Y hXY heq
@@ -787,17 +799,17 @@ theorem colorable_shiftGraph_succ_of_choose {N k m C : ℕ} (hk : 1 ≤ k)
   exact ⟨SimpleGraph.Coloring.mk g fun hadj ↦ hadj.elim hvalid fun hYX h ↦ hvalid hYX h.symm⟩
 
 private def recolor4to3 (a b c : Fin 4) : Fin 3 :=
-  if hb : b.1 < 3 then ⟨b.1, hb⟩
-  else if a.1 ≠ 0 ∧ c.1 ≠ 0 then 0
-  else if a.1 ≠ 1 ∧ c.1 ≠ 1 then 1
+  if hb : b.val < 3 then ⟨b.val, hb⟩
+  else if a.val ≠ 0 ∧ c.val ≠ 0 then 0
+  else if a.val ≠ 1 ∧ c.val ≠ 1 then 1
   else 2
 
 private lemma recolor4to3_ne {a b c d : Fin 4} (hab : a ≠ b) (hbc : b ≠ c) (hcd : c ≠ d) :
     recolor4to3 a b c ≠ recolor4to3 b c d := by
-  have ha := a.2; have hb := b.2; have hc := c.2; have hd := d.2
-  have hab' : a.1 ≠ b.1 := Fin.val_ne_of_ne hab
-  have hbc' : b.1 ≠ c.1 := Fin.val_ne_of_ne hbc
-  have hcd' : c.1 ≠ d.1 := Fin.val_ne_of_ne hcd
+  have ha := a.isLt; have hb := b.isLt; have hc := c.isLt; have hd := d.isLt
+  have hab' : a.val ≠ b.val := Fin.val_ne_of_ne hab
+  have hbc' : b.val ≠ c.val := Fin.val_ne_of_ne hbc
+  have hcd' : c.val ≠ d.val := Fin.val_ne_of_ne hcd
   dsimp only [recolor4to3]
   split_ifs <;> intro heq <;>
     (have hval := congrArg Fin.val heq; simp only [Fin.val_zero, Fin.val_one, Fin.val_two] at hval;
@@ -982,13 +994,13 @@ consecutive `k`-element windows are `p 0, ..., p (m - 1)`. -/
 theorem isShiftPath_iff_exists_orderEmb {N k m : ℕ} (hk : 1 ≤ k) (hm : 1 ≤ m)
     {p : Fin m → {e : Finset (Fin N) // e.card = k}} :
     IsShiftPath p ↔
-      ∃ y : Fin (k + m - 1) ↪o Fin N, ∀ i : Fin m, p i = consecWindow y k i.1 (by omega) := by
+      ∃ y : Fin (k + m - 1) ↪o Fin N, ∀ i : Fin m, p i = consecWindow y k i.val (by omega) := by
   constructor
   · intro hp
-    let x : ∀ i : Fin m, Fin k ↪o Fin N := fun i ↦ (p i).1.orderEmbOfFin (p i).2
+    let x : ∀ i : Fin m, Fin k ↪o Fin N := fun i ↦ (p i).val.orderEmbOfFin (p i).property
     let yFun : Fin (k + m - 1) → Fin N := fun t ↦
-      if ht : t.1 < k then x ⟨0, hm⟩ ⟨t.1, ht⟩
-      else x ⟨t.1 - (k - 1), by omega⟩ ⟨k - 1, by omega⟩
+      if ht : t.val < k then x ⟨0, hm⟩ ⟨t.val, ht⟩
+      else x ⟨t.val - (k - 1), by omega⟩ ⟨k - 1, by omega⟩
     have hdiag : ∀ (i : ℕ) (hi : i < m) (j : ℕ) (hj : j < k),
         x ⟨i, hi⟩ ⟨j, hj⟩ = yFun ⟨i + j, by omega⟩ := by
       intro i
@@ -1036,25 +1048,26 @@ theorem isShiftPath_iff_exists_orderEmb {N k m : ℕ} (hk : 1 ≤ k) (hm : 1 ≤
           exact (x ⟨i' + 1, hi_lt⟩).strictMono (Fin.mk_lt_mk.mpr (by omega))
     have hy_strict : StrictMono yFun := fun a b hab ↦ by
       obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_lt (Fin.lt_def.mp hab)
-      have hchain : ∀ (d' : ℕ) (hd_lt : a.1 + d' + 1 < k + m - 1),
-          yFun a < yFun ⟨a.1 + d' + 1, hd_lt⟩ := by
+      have hchain : ∀ (d' : ℕ) (hd_lt : a.val + d' + 1 < k + m - 1),
+          yFun a < yFun ⟨a.val + d' + 1, hd_lt⟩ := by
         intro d'
         induction d' with
-        | zero => intro hd_lt; simpa using hstep_lt a.1 hd_lt
+        | zero => intro hd_lt; simpa using hstep_lt a.val hd_lt
         | succ d' ih =>
           intro hd_lt
           exact (ih (by omega)).trans
-            (by simpa [Nat.add_assoc] using hstep_lt (a.1 + d' + 1) (by omega))
-      exact (Fin.ext (by dsimp; omega) : (⟨a.1 + d + 1, by omega⟩ : Fin _) = b) ▸
+            (by simpa [Nat.add_assoc] using hstep_lt (a.val + d' + 1) (by omega))
+      exact (Fin.ext (by dsimp; omega) : (⟨a.val + d + 1, by omega⟩ : Fin _) = b) ▸
         hchain d (by omega)
     let y : Fin (k + m - 1) ↪o Fin N := OrderEmbedding.ofStrictMono yFun hy_strict
     refine ⟨y, fun i ↦ ?_⟩
-    let w := consecWindow y k i.1 (by omega)
+    let w := consecWindow y k i.val (by omega)
     apply Subtype.ext
-    rw [← map_orderEmbOfFin_univ (p i).1 (p i).2, ← map_orderEmbOfFin_univ w.1 w.2]
-    have hfun : (p i).1.orderEmbOfFin (p i).2 = w.1.orderEmbOfFin w.2 :=
+    rw [← map_orderEmbOfFin_univ (p i).val
+        (p i).property, ← map_orderEmbOfFin_univ w.val w.property]
+    have hfun : (p i).val.orderEmbOfFin (p i).property = w.val.orderEmbOfFin w.property :=
       DFunLike.ext _ _ fun j ↦ by
-        rw [orderEmbOfFin_consecWindow]; exact hdiag i.1 i.2 j.1 j.2
+        rw [orderEmbOfFin_consecWindow]; exact hdiag i.val i.isLt j.val j.isLt
     rw [hfun]
   · rintro ⟨y, hy⟩ i hi
     rw [hy ⟨i, by omega⟩, hy ⟨i + 1, hi⟩]
@@ -1145,8 +1158,8 @@ theorem IsShiftPathRamsey.of_le {k N₁ N₂ : ℕ} {κ : Type*} {l : κ → ℕ
   rw [isShiftPathRamsey_iff] at h ⊢
   intro c
   let f := Fin.castLEOrderEmb hN
-  obtain ⟨a, p, hp, hmono⟩ := h (fun e ↦ c ⟨e.1.map f.toEmbedding, (card_map _).trans e.2⟩)
-  exact ⟨a, fun j ↦ ⟨(p j).1.map f.toEmbedding, (card_map _).trans (p j).2⟩,
+  obtain ⟨a, p, hp, hmono⟩ := h (fun e ↦ c ⟨e.val.map f.toEmbedding, (card_map _).trans e.property⟩)
+  exact ⟨a, fun j ↦ ⟨(p j).val.map f.toEmbedding, (card_map _).trans (p j).property⟩,
     fun i hi ↦ shiftDir_map_orderEmb f (hp i hi), hmono⟩
 
 /-- Upward persistence of `Finset.IsShiftPathRamsey₂` in `N`. -/
@@ -1161,10 +1174,11 @@ private lemma shiftPath_of_isUniformMono {N k m : ℕ} {κ : Type*}
     ∃ p : Fin m → {e : Finset (Fin N) // e.card = k},
       IsShiftPath p ∧ ∀ j : Fin m, c (p j) = a := by
   let y := S.orderEmbOfFin hScard
-  refine ⟨fun i ↦ consecWindow y k i.1 (by omega),
+  refine ⟨fun i ↦ consecWindow y k i.val (by omega),
     (isShiftPath_iff_exists_orderEmb hk hm).mpr ⟨y, fun _ ↦ rfl⟩, fun i ↦ ?_⟩
-  let w := consecWindow y k i.1 (by omega)
-  exact isUniformMono_iff.mp hSmono w.1 w.2 ((consecWindow_subset y k i.1 _).trans (by simp [y]))
+  let w := consecWindow y k i.val (by omega)
+  exact isUniformMono_iff.mp hSmono w.val w.property ((consecWindow_subset y k i.val _).trans
+      (by simp [y]))
 
 /-- Every monochromatic `(k + m - 1)`-subset or `(k + n - 1)`-subset in arity `k` (`1 ≤ k`,
 `1 ≤ m`, `1 ≤ n`) yields a monochromatic ordered shift path of `m` or `n` vertices via its
@@ -1185,8 +1199,8 @@ theorem exists_isShiftPathRamsey {k : ℕ} (hk : 1 ≤ k) {κ : Type*} [Finite �
   refine ⟨N, isShiftPathRamsey_iff.mpr fun c ↦ ?_⟩
   obtain ⟨a, S, hScard, hSmono⟩ := isHypergraphRamsey_iff.mp hN c
   rcases Nat.eq_zero_or_pos (l a) with hla0 | hlapos
-  · exact ⟨a, fun j ↦ (Nat.not_lt_zero j.1 (hla0 ▸ j.2)).elim, fun i hi ↦ by omega,
-      fun j ↦ (Nat.not_lt_zero j.1 (hla0 ▸ j.2)).elim⟩
+  · exact ⟨a, fun j ↦ (Nat.not_lt_zero j.val (hla0 ▸ j.isLt)).elim, fun i hi ↦ by omega,
+      fun j ↦ (Nat.not_lt_zero j.val (hla0 ▸ j.isLt)).elim⟩
   · obtain ⟨S', hS'sub, hS'card⟩ := exists_subset_card_eq (s := S) (n := k + l a - 1) (by omega)
     exact ⟨a, shiftPath_of_isUniformMono hk hlapos hS'card (hSmono.subset hS'sub)⟩
 

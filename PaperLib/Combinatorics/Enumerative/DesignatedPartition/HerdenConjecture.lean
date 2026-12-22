@@ -38,6 +38,9 @@ All proofs in this module use only standard Lean axioms.
   $4$, and $3$*, *INTEGERS* **23** (2023), Article A43, `zbMATH:1553.11097`.
 - G. E. Andrews, *The Theory of Partitions*, Cambridge University Press, 1984,
   `doi:10.1017/cbo9780511608650`.
+* James A. Sellers, *New Infinite Families of Congruences Modulo Powers of 2 for 2--Regular
+  Partitions with Designated Summands*, arXiv:2306.15130 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

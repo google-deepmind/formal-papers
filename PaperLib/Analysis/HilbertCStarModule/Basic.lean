@@ -39,6 +39,12 @@ and adjointable operators `CStarModule.AdjointableEnd A E` on complete Hilbert $
   `CStarModule.AdjointableEnd.isUnit_cfcSqrt_of_isUnit`,
   `CStarModule.AdjointableEnd.commute_cfcSqrt_of_commute`.
 * `CStarModule.AdjointableMap.injective_adjoint_of_denseRange`.
+
+## References
+
+* Hatim Labrigui, Mohamed Rossafi, Abdeslam Touri, Nadia Assila, *Controlled $\ast$-K-operator
+  frame for $End_\mathcal{A}^\ast (\mathcal{H})$*, arXiv:2302.07847 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

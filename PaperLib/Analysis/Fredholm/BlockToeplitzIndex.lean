@@ -45,6 +45,11 @@ and eigenvalue-sum formulas for the circle winding number:
   `PaperLib.BlockToeplitz.circleWindingNumber_prod_eigenvalues`,
   `PaperLib.BlockToeplitz.circleWindingNumber_eq_zero_of_im_eq_zero`,
   `PaperLib.BlockToeplitz.index_continuousBlockToeplitz_eq_zero_of_isHermitian`.
+
+## References
+
+* K. Monkman, J. Sirker, *Hidden zero modes and topology of multiband non-Hermitian systems*,
+  arXiv:2405.09728 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,37 +93,37 @@ private lemma index_and_winding_eq_of_homotopy {n : ℕ}
         circleWindingNumber (detContinuousMap (γ 0)) := by
   have hind : (continuousBlockToeplitz (γ 1)).index = (continuousBlockToeplitz (γ 0)).index := by
     have : PreconnectedSpace (Set.Icc (0 : ℝ) 1) := Subtype.preconnectedSpace isPreconnected_Icc
-    have hcont' : Continuous fun s : Set.Icc (0 : ℝ) 1 ↦ continuousBlockToeplitz (γ s.1) :=
-      (continuous_continuousBlockToeplitz n).comp (hγ_cont.comp continuous_subtype_val)
-    have hfred : ∀ s : Set.Icc (0 : ℝ) 1, (continuousBlockToeplitz (γ s.1)).IsFredholm :=
-      fun s ↦ isFredholm_continuousBlockToeplitz_iff.mpr (hγ_det s.1 s.2)
+    have hcont' : Continuous fun s : Set.Icc (0 : ℝ) 1 ↦ continuousBlockToeplitz (γ s.val) :=
+      (continuous_continuousBlockToeplitz n).comp (hγ_cont.comp continuous_subtypeVal)
+    have hfred : ∀ s : Set.Icc (0 : ℝ) 1, (continuousBlockToeplitz (γ s.val)).IsFredholm :=
+      fun s ↦ isFredholm_continuousBlockToeplitz_iff.mpr (hγ_det s.val s.property)
     exact Continuous.index_eq_of_preconnectedSpace hcont' hfred ⟨1, by norm_num⟩ ⟨0, by norm_num⟩
   have hwind : circleWindingNumber (detContinuousMap (γ 1)) =
       circleWindingNumber (detContinuousMap (γ 0)) := by
     have : PreconnectedSpace (Set.Icc (0 : ℝ) 1) := Subtype.preconnectedSpace isPreconnected_Icc
     let u : Set.Icc (0 : ℝ) 1 → (C(UnitAddCircle, ℂ))ˣ := fun s ↦
-      ((ContinuousMap.isUnit_iff_forall_ne_zero (detContinuousMap (γ s.1))).mpr
-        (hγ_det s.1 s.2)).unit
+      ((ContinuousMap.isUnit_iff_forall_ne_zero (detContinuousMap (γ s.val))).mpr
+        (hγ_det s.val s.property)).unit
     have hu_cont : Continuous u := by
       rw [Units.continuous_iff]
-      have hpair : Continuous fun p : Set.Icc (0 : ℝ) 1 × UnitAddCircle ↦ γ p.1.1 p.2 :=
+      have hpair : Continuous fun p : Set.Icc (0 : ℝ) 1 × UnitAddCircle ↦ γ p.1.val p.2 :=
         continuous_eval.comp
-          ((hγ_cont.comp (continuous_subtype_val.comp continuous_fst)).prodMk continuous_snd)
+          ((hγ_cont.comp (continuous_subtypeVal.comp continuous_fst)).prodMk continuous_snd)
       constructor
       · refine ContinuousMap.continuous_of_continuous_uncurry _ ?_
         exact hpair.matrix_det
       · refine ContinuousMap.continuous_of_continuous_uncurry _ ?_
         have hval (s : Set.Icc (0 : ℝ) 1) (t : UnitAddCircle) :
-            ((↑(u s)⁻¹ : C(UnitAddCircle, ℂ)) t) = ((γ s.1 t).det)⁻¹ := by
-          apply mul_left_cancel₀ (hγ_det s.1 s.2 t)
-          have hmul : detContinuousMap (γ s.1) t * (↑(u s)⁻¹ : C(UnitAddCircle, ℂ)) t = 1 :=
+            ((↑(u s)⁻¹ : C(UnitAddCircle, ℂ)) t) = ((γ s.val t).det)⁻¹ := by
+          apply mul_left_cancel₀ (hγ_det s.val s.property t)
+          have hmul : detContinuousMap (γ s.val) t * (↑(u s)⁻¹ : C(UnitAddCircle, ℂ)) t = 1 :=
             congrArg (fun f : C(UnitAddCircle, ℂ) ↦ f t) (u s).val_inv
-          have heq : (γ s.1 t).det * (↑(u s)⁻¹ : C(UnitAddCircle, ℂ)) t = 1 := hmul
-          rw [heq, mul_inv_cancel₀ (hγ_det s.1 s.2 t)]
+          have heq : (γ s.val t).det * (↑(u s)⁻¹ : C(UnitAddCircle, ℂ)) t = 1 := hmul
+          rw [heq, mul_inv_cancel₀ (hγ_det s.val s.property t)]
         rw [show (Function.uncurry fun s t ↦ (↑(u s)⁻¹ : C(UnitAddCircle, ℂ)) t) =
-            fun p : Set.Icc (0 : ℝ) 1 × UnitAddCircle ↦ ((γ p.1.1 p.2).det)⁻¹ from
+            fun p : Set.Icc (0 : ℝ) 1 × UnitAddCircle ↦ ((γ p.1.val p.2).det)⁻¹ from
           funext fun p ↦ hval p.1 p.2]
-        exact hpair.matrix_det.inv₀ fun p ↦ hγ_det p.1.1 p.1.2 p.2
+        exact hpair.matrix_det.inv₀ fun p ↦ hγ_det p.1.val p.1.property p.2
     have hloc := isLocallyConstant_circleWindingNumber.comp_continuous hu_cont
     exact hloc.apply_eq_of_preconnectedSpace ⟨1, by norm_num⟩ ⟨0, by norm_num⟩
   exact ⟨hind, hwind⟩
@@ -217,7 +222,8 @@ private def vecHardySuccCLE (m : ℕ) :
       · intro hm; exact absurd (Finset.mem_univ _) hm
   let e_lp : lp (fun _ : Fin (m + 1) ↦ HardySpace) 2 ≃L[ℂ]
       HardySpace × lp (fun _ : Fin m ↦ HardySpace) 2 :=
-    ContinuousLinearEquiv.equivOfInverse (lpSuccCLM m) (lpSuccInvCLM m) h1 h2
+    ContinuousLinearEquiv.ofContinuousLinearMap (lpSuccCLM m) (lpSuccInvCLM m)
+      (ContinuousLinearMap.ext h2) (ContinuousLinearMap.ext h1)
   ((vecHardyFinEquiv (m + 1)).toContinuousLinearEquiv.trans e_lp).trans
     ((ContinuousLinearEquiv.refl ℂ HardySpace).prodCongr
       (vecHardyFinEquiv m).symm.toContinuousLinearEquiv)
@@ -340,7 +346,7 @@ private lemma index_continuousBlockToeplitz_const {n : ℕ} (M : Matrix (Fin n) 
   have hconst (N : Matrix (Fin n) (Fin n) ℂ) (f : VecHardySpace (EuclideanSpace ℂ (Fin n))) :
       (continuousBlockToeplitz (ContinuousMap.const UnitAddCircle N) f :
         Lp (EuclideanSpace ℂ (Fin n)) 2 (AddCircle.haarAddCircle (T := 1))) =
-        (Matrix.toEuclideanCLM (𝕜 := ℂ) N).compLpL 2 (AddCircle.haarAddCircle (T := 1)) f.1 := by
+        (Matrix.toEuclideanCLM (𝕜 := ℂ) N).compLpL 2 (AddCircle.haarAddCircle (T := 1)) f.val := by
     rw [continuousBlockToeplitz_const, blockToeplitz_const]
     exact coe_vecToeplitz_const_apply (Matrix.toEuclideanCLM (𝕜 := ℂ) N) _ f
   have hu : IsUnit M.det := isUnit_iff_ne_zero.mpr hM
@@ -353,12 +359,12 @@ private lemma index_continuousBlockToeplitz_const {n : ℕ} (M : Matrix (Fin n) 
       have hST : (S (T f) : Lp (EuclideanSpace ℂ (Fin n)) 2 (AddCircle.haarAddCircle (T := 1))) =
           (Matrix.toEuclideanCLM (𝕜 := ℂ) M⁻¹).compLpL 2 (AddCircle.haarAddCircle (T := 1))
             ((Matrix.toEuclideanCLM (𝕜 := ℂ) M).compLpL 2 (AddCircle.haarAddCircle (T := 1))
-              f.1) := by
+              f.val) := by
         rw [hconst M⁻¹ (T f), hconst M f]
       rw [hST]
       filter_upwards [(Matrix.toEuclideanCLM (𝕜 := ℂ) M⁻¹).coeFn_compLpL
-          ((Matrix.toEuclideanCLM (𝕜 := ℂ) M).compLpL 2 (AddCircle.haarAddCircle (T := 1)) f.1),
-        (Matrix.toEuclideanCLM (𝕜 := ℂ) M).coeFn_compLpL f.1] with t h1 h2
+          ((Matrix.toEuclideanCLM (𝕜 := ℂ) M).compLpL 2 (AddCircle.haarAddCircle (T := 1)) f.val),
+        (Matrix.toEuclideanCLM (𝕜 := ℂ) M).coeFn_compLpL f.val] with t h1 h2
       rw [h1, h2]
       ext i
       simp [Matrix.mulVec_mulVec, hMinv]
@@ -366,12 +372,12 @@ private lemma index_continuousBlockToeplitz_const {n : ℕ} (M : Matrix (Fin n) 
       have hTS : (T (S f) : Lp (EuclideanSpace ℂ (Fin n)) 2 (AddCircle.haarAddCircle (T := 1))) =
           (Matrix.toEuclideanCLM (𝕜 := ℂ) M).compLpL 2 (AddCircle.haarAddCircle (T := 1))
             ((Matrix.toEuclideanCLM (𝕜 := ℂ) M⁻¹).compLpL 2 (AddCircle.haarAddCircle (T := 1))
-              f.1) := by
+              f.val) := by
         rw [hconst M (S f), hconst M⁻¹ f]
       rw [hTS]
       filter_upwards [(Matrix.toEuclideanCLM (𝕜 := ℂ) M).coeFn_compLpL
-          ((Matrix.toEuclideanCLM (𝕜 := ℂ) M⁻¹).compLpL 2 (AddCircle.haarAddCircle (T := 1)) f.1),
-        (Matrix.toEuclideanCLM (𝕜 := ℂ) M⁻¹).coeFn_compLpL f.1] with t h1 h2
+          ((Matrix.toEuclideanCLM (𝕜 := ℂ) M⁻¹).compLpL 2 (AddCircle.haarAddCircle (T := 1)) f.val),
+        (Matrix.toEuclideanCLM (𝕜 := ℂ) M⁻¹).coeFn_compLpL f.val] with t h1 h2
       rw [h1, h2]
       ext i
       simp [Matrix.mulVec_mulVec, hMinv']
@@ -393,14 +399,14 @@ private lemma continuous_finsetSum {α ι M : Type*} [TopologicalSpace α] [AddC
       (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
 
 private def polyEvalSymbol (p : Polynomial ℂ) : C(UnitAddCircle, ℂ) where
-  toFun t := p.eval (fourier (T := 1) 1 t)
+  toFun t := p.eval (AddCircle.fourier (T := 1) 1 t)
   continuous_toFun := by
-    have heq : (fun t ↦ p.eval (fourier (T := 1) 1 t)) =
-        fun t ↦ ∑ k ∈ p.support, p.coeff k * (fourier (T := 1) 1 t) ^ k :=
+    have heq : (fun t ↦ p.eval (AddCircle.fourier (T := 1) 1 t)) =
+        fun t ↦ ∑ k ∈ p.support, p.coeff k * (AddCircle.fourier (T := 1) 1 t) ^ k :=
       funext fun t ↦ p.eval_eq_sum
     rw [heq]
     exact continuous_finsetSum p.support fun k _ ↦
-      continuous_const.mul ((fourier (T := 1) 1).continuous.pow k)
+      continuous_const.mul ((AddCircle.fourier (T := 1) 1).continuous.pow k)
 
 private def polyMatrixSymbol {n : ℕ} (P : Matrix (Fin n) (Fin n) (Polynomial ℂ)) :
     C(UnitAddCircle, Matrix (Fin n) (Fin n) ℂ) :=
@@ -410,14 +416,14 @@ private lemma polyMatrixSymbol_mul {n : ℕ} (P Q : Matrix (Fin n) (Fin n) (Poly
     polyMatrixSymbol (P * Q) = polyMatrixSymbol P * polyMatrixSymbol Q := by
   ext t i j
   simp only [polyMatrixSymbol, ofMatrixContinuousMap_apply, Matrix.map_apply,
-    polyEvalSymbol, ContinuousMap.coe_mk, ContinuousMap.mul_apply, Matrix.mul_apply,
+    polyEvalSymbol, ContinuousMap.coe_mk, mul_apply, Matrix.mul_apply,
     ← Polynomial.coe_evalRingHom, map_sum, map_mul]
 
 private lemma polyMatrixSymbol_det_eq_eval {n : ℕ}
     (P : Matrix (Fin n) (Fin n) (Polynomial ℂ)) (t : UnitAddCircle) :
-    (polyMatrixSymbol P t).det = P.det.eval (fourier (T := 1) 1 t) := by
+    (polyMatrixSymbol P t).det = P.det.eval (AddCircle.fourier (T := 1) 1 t) := by
   have hmap : polyMatrixSymbol P t =
-      P.map (Polynomial.evalRingHom (fourier (T := 1) 1 t)) := by
+      P.map (Polynomial.evalRingHom (AddCircle.fourier (T := 1) 1 t)) := by
     ext i j; simp [polyMatrixSymbol, polyEvalSymbol]
   rw [hmap, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
   rfl
@@ -559,7 +565,7 @@ private lemma index_polyMatrixSymbol {n : ℕ} (P : Matrix (Fin n) (Fin n) (Poly
             exact ⟨fun _ ↦ hsw_det a b, hconst.1, hconst.2⟩
           let Q₁ := swL 0 i₀ * Q * swL 0 j₀
           have hQ₁_det : ∀ t, (polyMatrixSymbol Q₁ t).det ≠ 0 := fun t ↦ by
-            simp only [Q₁, polyMatrixSymbol_mul, ContinuousMap.mul_apply, Matrix.det_mul]
+            simp only [Q₁, polyMatrixSymbol_mul, mul_apply, Matrix.det_mul]
             exact mul_ne_zero (mul_ne_zero ((hsw_good 0 i₀).1 t) (hQ t)) ((hsw_good 0 j₀).1 t)
           have hQ₁_eq :
               (continuousBlockToeplitz (polyMatrixSymbol Q₁)).index =
@@ -825,7 +831,7 @@ private lemma index_polyMatrixSymbol {n : ℕ} (P : Matrix (Fin n) (Fin n) (Poly
                 rw [heq]; exact hR_good_list _
               let Q' := L_elim * Q₁ * R_elim
               have hQ'_det : ∀ t, (polyMatrixSymbol Q' t).det ≠ 0 := fun t ↦ by
-                simp only [Q', polyMatrixSymbol_mul, ContinuousMap.mul_apply, Matrix.det_mul]
+                simp only [Q', polyMatrixSymbol_mul, mul_apply, Matrix.det_mul]
                 exact mul_ne_zero (mul_ne_zero (hL_good.1 t) (hQ₁_det t)) (hR_good.1 t)
               have hQ'_eq :
                   (continuousBlockToeplitz (polyMatrixSymbol Q')).index =
@@ -1038,17 +1044,18 @@ private lemma exists_norm_sub_lt_of_forall_det_ne_zero {n : ℕ}
 private lemma polyEvalSymbol_sum {ι : Type*} (s : Finset ι)
     (c : ι → ℂ) (k : ι → ℕ) (t : UnitAddCircle) :
     polyEvalSymbol (∑ x ∈ s, Polynomial.C (c x) * Polynomial.X ^ k x) t =
-      ∑ x ∈ s, c x * (fourier (T := 1) 1 t) ^ k x := by
-  change (Polynomial.evalRingHom (fourier (T := 1) 1 t))
+      ∑ x ∈ s, c x * (AddCircle.fourier (T := 1) 1 t) ^ k x := by
+  change (Polynomial.evalRingHom (AddCircle.fourier (T := 1) 1 t))
     (∑ x ∈ s, Polynomial.C (c x) * Polynomial.X ^ k x) = _
   simp [Polynomial.coe_evalRingHom]
 
 private lemma exists_trigPoly_close (φ : C(UnitAddCircle, ℂ)) {δ : ℝ} (hδ : 0 < δ) :
     ∃ (c : ℤ →₀ ℂ),
-      ‖(∑ k ∈ c.support, c k • fourier (T := 1) k) - φ‖ < δ := by
-  have hd : Dense (Submodule.span ℂ (Set.range (@fourier 1)) : Set C(UnitAddCircle, ℂ)) := by
+      ‖(∑ k ∈ c.support, c k • AddCircle.fourier (T := 1) k) - φ‖ < δ := by
+  have hd : Dense (Submodule.span ℂ (Set.range
+      (@AddCircle.fourier 1)) : Set C(UnitAddCircle, ℂ)) := by
     simpa [Submodule.dense_iff_topologicalClosure_eq_top] using
-      (span_fourier_closure_eq_top (T := 1))
+      (AddCircle.span_fourier_closure_eq_top (T := 1))
   obtain ⟨p, hp_mem, hp_dist⟩ := Metric.mem_closure_iff.mp (hd.closure_eq ▸ Set.mem_univ φ) δ hδ
   rw [SetLike.mem_coe, Finsupp.mem_span_range_iff_exists_finsupp] at hp_mem
   obtain ⟨c, rfl⟩ := hp_mem
@@ -1056,11 +1063,11 @@ private lemma exists_trigPoly_close (φ : C(UnitAddCircle, ℂ)) {δ : ℝ} (hδ
   simpa [dist_eq_norm, Finsupp.sum, norm_sub_rev] using hp_dist
 
 private lemma fourier_natCast_eq_pow (m : ℕ) (t : UnitAddCircle) :
-    fourier (T := 1) (m : ℤ) t = (fourier (T := 1) 1 t) ^ m := by
+    AddCircle.fourier (T := 1) (m : ℤ) t = (AddCircle.fourier (T := 1) 1 t) ^ m := by
   induction m with
   | zero => simp
   | succ k ih =>
-    rw [Nat.cast_succ, fourier_add, ih, pow_succ]
+    rw [Nat.cast_succ, AddCircle.fourier_add, ih, pow_succ]
 
 /-- **Gohberg--Krein block Toeplitz index formula**: for every continuous matrix symbol `A` with
 `(A t).det ≠ 0` everywhere on `UnitAddCircle`, the Fredholm index of `continuousBlockToeplitz A`
@@ -1071,11 +1078,13 @@ theorem index_continuousBlockToeplitz {n : ℕ}
     (continuousBlockToeplitz A).index = -TauCeti.circleWindingNumber (detContinuousMap A) := by
   obtain ⟨δ, hδ, hhom_det⟩ := exists_norm_sub_lt_of_forall_det_ne_zero A hA
   have hex : ∀ p : Fin n × Fin n, ∃ c : ℤ →₀ ℂ,
-      ‖(∑ k ∈ c.support, c k • fourier (T := 1) k) - continuousMatrixEntry A p.1 p.2‖ < δ :=
+      ‖(∑ k ∈ c.support, c k • AddCircle.fourier (T :=
+          1) k) - continuousMatrixEntry A p.1 p.2‖ < δ :=
     fun p ↦ exists_trigPoly_close (continuousMatrixEntry A p.1 p.2) hδ
   choose c hc using hex
   let B : C(UnitAddCircle, Matrix (Fin n) (Fin n) ℂ) :=
-    ofMatrixContinuousMap (Matrix.of fun i j ↦ ∑ k ∈ (c (i, j)).support, c (i, j) k • fourier k)
+    ofMatrixContinuousMap (Matrix.of fun i j ↦ ∑ k ∈ (c (i, j)).support, c
+        (i, j) k • AddCircle.fourier k)
   let γ : ℝ → C(UnitAddCircle, Matrix (Fin n) (Fin n) ℂ) :=
     fun s ↦ ((1 - s : ℝ) : ℂ) • A + (s : ℂ) • B
   have hγ_cont : Continuous γ := by
@@ -1101,11 +1110,13 @@ theorem index_continuousBlockToeplitz {n : ℕ}
     have h0 : 0 ≤ k + (M : ℤ) := by omega
     exact Int.toNat_of_nonneg h0
   let shiftM : C(UnitAddCircle, Matrix (Fin n) (Fin n) ℂ) :=
-    ofMatrixContinuousMap (Matrix.of fun i j ↦ if i = j then fourier (T := 1) (M : ℤ) else 0)
+    ofMatrixContinuousMap (Matrix.of fun i j ↦ if i = j then AddCircle.fourier (T :=
+        1) (M : ℤ) else 0)
   have hshift_diag := index_continuousBlockToeplitz_diagonal
-    (fun _ : Fin n ↦ fourier (T := 1) (M : ℤ)) (fun _ ↦ fourier_apply_ne_zero _)
+    (fun _ : Fin n ↦ AddCircle.fourier (T := 1) (M : ℤ)) (fun _ ↦ fourier_apply_ne_zero _)
   have hshift_det : ∀ t, (shiftM t).det ≠ 0 := fun t ↦ by
-    have hdiag : shiftM t = Matrix.diagonal (fun _ : Fin n ↦ fourier (T := 1) (M : ℤ) t) := by
+    have hdiag : shiftM t = Matrix.diagonal (fun _ : Fin n ↦ AddCircle.fourier (T :=
+        1) (M : ℤ) t) := by
       ext i j; by_cases hij : i = j <;> simp [shiftM, hij]
     rw [hdiag, Matrix.det_diagonal]
     exact Finset.prod_ne_zero_iff.mpr fun _ _ ↦ fourier_apply_ne_zero _ _
@@ -1114,21 +1125,21 @@ theorem index_continuousBlockToeplitz {n : ℕ}
       Polynomial.C (c (i, j) k) * Polynomial.X ^ (k + (M : ℤ)).toNat
   have hshift_mul : shiftM * B = polyMatrixSymbol P := by
     ext t i j
-    simp only [ContinuousMap.mul_apply, Matrix.mul_apply, shiftM, B,
+    simp only [mul_apply, Matrix.mul_apply, shiftM, B,
       ofMatrixContinuousMap_apply, Matrix.of_apply]
     rw [Finset.sum_eq_single i]
     · simp only [ite_true, polyMatrixSymbol, P, ofMatrixContinuousMap_apply, Matrix.map_apply,
         Matrix.of_apply]
       rw [polyEvalSymbol_sum]
-      simp only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply, smul_eq_mul,
+      simp only [FunLike.coe_sum, Finset.sum_apply, smul_apply, smul_eq_mul,
         Finset.mul_sum]
       refine Finset.sum_congr rfl fun k hk ↦ ?_
-      rw [← fourier_natCast_eq_pow, hM (i, j) k hk, fourier_add]
+      rw [← fourier_natCast_eq_pow, hM (i, j) k hk, AddCircle.fourier_add]
       ring
     · intro r _ hri; simp [hri.symm]
     · intro hm; exact absurd (Finset.mem_univ _) hm
   have hP_det : ∀ t, (polyMatrixSymbol P t).det ≠ 0 := fun t ↦ by
-    rw [← hshift_mul, ContinuousMap.mul_apply, Matrix.det_mul]
+    rw [← hshift_mul, mul_apply, Matrix.det_mul]
     exact mul_ne_zero (hshift_det t) (hB_det t)
   have hP_ind := index_polyMatrixSymbol P hP_det
   rw [← hshift_mul, index_continuousBlockToeplitz_mul hshift_det hB_det, detContinuousMap_mul,
@@ -1186,14 +1197,15 @@ theorem circleWindingNumber_eq_integral {a : C(UnitAddCircle, ℂ)} {f : ℝ →
       Complex.exp (g k) = f k * Complex.exp (-(Complex.I * (d : ℂ) * (k : ℂ))) := by
     have hfk := hL (((k / (2 * Real.pi) : ℝ) : UnitAddCircle))
     rw [ha k] at hfk
-    have hfour : fourier (T := 1) d (((k / (2 * Real.pi) : ℝ) : UnitAddCircle)) =
+    have hfour : AddCircle.fourier (T := 1) d (((k / (2 * Real.pi) : ℝ) : UnitAddCircle)) =
         Complex.exp (Complex.I * (d : ℂ) * (k : ℂ)) := by
-      rw [fourier_coe_apply]
+      rw [AddCircle.fourier_coe_apply]
       congr 1; push_cast
       have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
       field_simp [hpi]
     change f k =
-      fourier (T := 1) d (((k / (2 * Real.pi) : ℝ) : UnitAddCircle)) * Complex.exp (g k) at hfk
+      AddCircle.fourier (T :=
+          1) d (((k / (2 * Real.pi) : ℝ) : UnitAddCircle)) * Complex.exp (g k) at hfk
     rw [hfk, hfour, mul_comm (Complex.exp (Complex.I * (d : ℂ) * (k : ℂ))) (Complex.exp (g k)),
       mul_assoc, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero, mul_one]
   let h : ℝ → ℂ := fun k ↦ f k * Complex.exp (-(Complex.I * (d : ℂ) * (k : ℂ)))
@@ -1271,7 +1283,7 @@ private lemma circleWindingNumber_prod {ι : Type*} (s : Finset ι) (a : ι → 
     rw [Finset.prod_insert hx, Finset.sum_insert hx]
     have hx_ne : ∀ t, a x t ≠ 0 := ha x (Finset.mem_insert_self x s)
     have hs_ne : ∀ t, (∏ i ∈ s, a i) t ≠ 0 := fun t ↦ by
-      rw [ContinuousMap.coe_prod, Finset.prod_apply]
+      rw [FunLike.coe_prod, Finset.prod_apply]
       exact Finset.prod_ne_zero_iff.mpr fun i hi ↦ ha i (Finset.mem_insert_of_mem hi) t
     rw [circleWindingNumber_mul hx_ne hs_ne, ih fun i hi ↦ ha i (Finset.mem_insert_of_mem hi)]
 
@@ -1334,7 +1346,7 @@ theorem circleWindingNumber_prod_eigenvalues {n : ℕ}
     have heq : (((2 * Real.pi * r) / (2 * Real.pi) : ℝ) : UnitAddCircle) =
         (r : UnitAddCircle) := by
       congr 1; field_simp [Real.pi_ne_zero]
-    rw [← heq, detContinuousMap_apply, hdet (2 * Real.pi * r), ContinuousMap.coe_prod,
+    rw [← heq, detContinuousMap_apply, hdet (2 * Real.pi * r), FunLike.coe_prod,
       Finset.prod_apply]
     refine Finset.prod_congr rfl fun j _ ↦ (heigSym j (2 * Real.pi * r)).symm
   have hwind_sum : circleWindingNumber (detContinuousMap A) =
@@ -1370,12 +1382,12 @@ theorem circleWindingNumber_eq_zero_of_im_eq_zero {a : C(UnitAddCircle, ℂ)}
         (Set.mem_univ t) (Set.mem_univ (0 : UnitAddCircle))
         hre_cont.continuousOn continuousOn_const hlt.le h0.le
       exact hre_ne c hc
-    have hlog : HasContinuousLogOn (fun x ↦ a x / fourier 0 x) Set.univ := by
+    have hlog : HasContinuousLogOn (fun x ↦ a x / AddCircle.fourier 0 x) Set.univ := by
       refine hasContinuousLogOn_of_mapsTo_slitPlane
-        (a.continuous.continuousOn.div (fourier 0).continuous.continuousOn
+        (a.continuous.continuousOn.div (AddCircle.fourier 0).continuous.continuousOn
           fun _ _ ↦ fourier_apply_ne_zero 0 _)
         fun t _ ↦ ?_
-      rw [fourier_zero, div_one]
+      rw [AddCircle.fourier_zero, div_one]
       exact Or.inl (hpos t)
     exact (circleWindingNumber_eq_iff ha_ne).mpr hlog
   · have h0' : (a 0).re < 0 := lt_of_le_of_ne (not_lt.mp h0) (hre_ne 0)
@@ -1390,12 +1402,12 @@ theorem circleWindingNumber_eq_zero_of_im_eq_zero {a : C(UnitAddCircle, ℂ)}
         hre_cont.continuousOn continuousOn_const h0'.le hgt.le
       exact hre_ne c hc
     have hna_ne : ∀ t : UnitAddCircle, (-a) t ≠ 0 := fun t ↦ neg_ne_zero.mpr (ha_ne t)
-    have hlog : HasContinuousLogOn (fun x ↦ (-a) x / fourier 0 x) Set.univ := by
+    have hlog : HasContinuousLogOn (fun x ↦ (-a) x / AddCircle.fourier 0 x) Set.univ := by
       refine hasContinuousLogOn_of_mapsTo_slitPlane
-        ((-a).continuous.continuousOn.div (fourier 0).continuous.continuousOn
+        ((-a).continuous.continuousOn.div (AddCircle.fourier 0).continuous.continuousOn
           fun _ _ ↦ fourier_apply_ne_zero 0 _)
         fun t _ ↦ ?_
-      exact Or.inl (by simp [neg_pos.mpr (hneg t)])
+      exact Or.inl (by simp [hneg t])
     have hwna : circleWindingNumber (-a) = 0 := (circleWindingNumber_eq_iff hna_ne).mpr hlog
     have hna_mul : -a = ContinuousMap.const UnitAddCircle (-1 : ℂ) * a := by
       ext t; simp
@@ -1434,12 +1446,12 @@ private theorem exists_continuousBlockToeplitz_fredholm_nontrivial :
         circleWindingNumber (detContinuousMap A) = 1 ∧
         (continuousBlockToeplitz A).index = -1 := by
   let A : C(UnitAddCircle, Matrix (Fin 2) (Fin 2) ℂ) :=
-    ofMatrixContinuousMap (Matrix.of ![![fourier (T := 1) 1, 0], ![0, 1]])
-  have hdet (t : UnitAddCircle) : (A t).det = fourier (T := 1) 1 t := by
+    ofMatrixContinuousMap (Matrix.of ![![AddCircle.fourier (T := 1) 1, 0], ![0, 1]])
+  have hdet (t : UnitAddCircle) : (A t).det = AddCircle.fourier (T := 1) 1 t := by
     simp [A, Matrix.det_fin_two]
   have hAne (t : UnitAddCircle) : (A t).det ≠ 0 := by
     rw [hdet]; exact fourier_apply_ne_zero 1 t
-  have hdet_eq : detContinuousMap A = fourier (T := 1) 1 := by ext t; exact hdet t
+  have hdet_eq : detContinuousMap A = AddCircle.fourier (T := 1) 1 := by ext t; exact hdet t
   refine ⟨A, hAne, isFredholm_continuousBlockToeplitz_iff.mpr hAne, ?_, ?_⟩
   · rw [hdet_eq, circleWindingNumber_fourier]
   · rw [index_continuousBlockToeplitz hAne, hdet_eq, circleWindingNumber_fourier]
@@ -1454,10 +1466,11 @@ private theorem exists_continuousBlockToeplitz_hermitian_index_zero :
         circleWindingNumber (detContinuousMap A) = 0 ∧
         (continuousBlockToeplitz A).index = 0 := by
   let A : C(UnitAddCircle, Matrix (Fin 2) (Fin 2) ℂ) :=
-    ofMatrixContinuousMap (Matrix.of ![![0, fourier (T := 1) (-1)], ![fourier (T := 1) 1, 0]])
+    ofMatrixContinuousMap (Matrix.of ![![0, AddCircle.fourier (T :=
+        1) (-1)], ![AddCircle.fourier (T := 1) 1, 0]])
   have hE (t : UnitAddCircle) :
       A t 0 0 = 0 ∧ A t 1 1 = 0 ∧
-      A t 0 1 = fourier (T := 1) (-1) t ∧ A t 1 0 = fourier (T := 1) 1 t :=
+      A t 0 1 = AddCircle.fourier (T := 1) (-1) t ∧ A t 1 0 = AddCircle.fourier (T := 1) 1 t :=
     ⟨by simp [A], by simp [A], by simp [A], by simp [A]⟩
   have hHerm (t : UnitAddCircle) : (A t).IsHermitian := by
     obtain ⟨h00, h11, h01, h10⟩ := hE t
@@ -1465,12 +1478,12 @@ private theorem exists_continuousBlockToeplitz_hermitian_index_zero :
     rw [Fin.forall_fin_two]; simp_rw [Fin.forall_fin_two]
     simp only [Matrix.conjTranspose_apply]
     refine ⟨⟨by simp [h00], ?_⟩, ⟨?_, by simp [h11]⟩⟩
-    · rw [h10, h01, fourier_neg, Complex.star_def]
-    · rw [h01, h10, fourier_neg, ← Complex.star_def, star_star]
+    · rw [h10, h01, AddCircle.fourier_neg, Complex.star_def]
+    · rw [h01, h10, AddCircle.fourier_neg, ← Complex.star_def, star_star]
   have hAne (t : UnitAddCircle) : (A t).det ≠ 0 := by
     obtain ⟨h00, h11, h01, h10⟩ := hE t
     have hdet : (A t).det = -1 := by
-      rw [Matrix.det_fin_two, h00, h11, h01, h10, zero_mul, zero_sub, ← fourier_add]; simp
+      rw [Matrix.det_fin_two, h00, h11, h01, h10, zero_mul, zero_sub, ← AddCircle.fourier_add]; simp
     rw [hdet]; norm_num
   exact ⟨A, hHerm, hAne, index_continuousBlockToeplitz_eq_zero_of_isHermitian hHerm hAne⟩
 

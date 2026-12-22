@@ -56,6 +56,11 @@ isometries on finite matrix $C^*$-algebras `CStarMatrix (Fin n) (Fin n) ℂ` and
   `CStarAlgebra.cstarMatrixTwoTransposeEquiv_symm_apply`,
   `CStarAlgebra.cstarMatrixTwoTranspose_unitary_or_transpose_witness`: concrete non-degenerate
   witnesses.
+
+## References
+
+* Shiho Oi, *ISOMETRIES AND HERMITIAN OPERATORS ON SPACES OF VECTOR-VALUED LIPSCHITZ MAPS*,
+  arXiv:2106.11546 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -145,7 +150,7 @@ theorem isJordanStarHom_of_linearIsometryEquiv_of_map_one {A B : Type*} [CStarAl
         NormedSpace.comp_mem_algStateSpace_of_norm_le_one hJ1 hJ_norm hψ
       rw [NormedSpace.algStateSpace_eq_cstarStateSpace A] at hφ_mem
       have him :=
-        (TauCeti.isSelfAdjoint_iff_forall_stateSpace_im_eq_zero.mp a.2) _ hφ_mem
+        (TauCeti.isSelfAdjoint_iff_forall_stateSpace_im_eq_zero.mp a.property) _ hφ_mem
       simpa using him
     have hJsymm1 : J.symm 1 = 1 := by rw [← hJ1, J.symm_apply_apply]
     have hJsymm_sa : ∀ b : selfAdjoint B, IsSelfAdjoint (J.symm (b : B)) := fun b ↦ by
@@ -160,7 +165,7 @@ theorem isJordanStarHom_of_linearIsometryEquiv_of_map_one {A B : Type*} [CStarAl
         NormedSpace.comp_mem_algStateSpace_of_norm_le_one hJsymm1 hJs_norm hφ
       rw [NormedSpace.algStateSpace_eq_cstarStateSpace B] at hψ_mem
       have him :=
-        (TauCeti.isSelfAdjoint_iff_forall_stateSpace_im_eq_zero.mp b.2) _ hψ_mem
+        (TauCeti.isSelfAdjoint_iff_forall_stateSpace_im_eq_zero.mp b.property) _ hψ_mem
       simpa using him
     let L : selfAdjoint A ≃ₗᵢ[ℝ] selfAdjoint B :=
       { toFun := fun a ↦ ⟨J (a : A), hJ_sa a⟩
@@ -507,8 +512,8 @@ theorem IsStarDerivation.of_map_sq_of_isSelfAdjoint {A : Type*} [CStarAlgebra A]
   refine IsStarDerivation.of_map_sq hstar fun a ↦ ?_
   let h₁ : A := (ℜ a : A)
   let h₂ : A := (ℑ a : A)
-  have hh₁ : IsSelfAdjoint h₁ := (ℜ a).2
-  have hh₂ : IsSelfAdjoint h₂ := (ℑ a).2
+  have hh₁ : IsSelfAdjoint h₁ := (ℜ a).property
+  have hh₂ : IsSelfAdjoint h₂ := (ℑ a).property
   have ha_eq : a = h₁ + Complex.I • h₂ := (realPart_add_I_smul_imaginaryPart a).symm
   have h12 : D (h₁ * h₂ + h₂ * h₁) = D h₁ * h₂ + h₁ * D h₂ + D h₂ * h₁ + h₂ * D h₁ := by
     have hsum := hsa (h₁ + h₂) (hh₁.add hh₂)
@@ -961,10 +966,7 @@ theorem exists_unitary_conj_or_transpose_of_matrix_linearIsometryEquiv {n : ℕ}
           right_inv := fun Y ↦ by simp
           map_mul' := fun X Y ↦ by simp only [Matrix.transpose_mul, hψ_anti]
           map_add' := fun X Y ↦ by simp [Matrix.transpose_add]
-          commutes' := fun z ↦ by
-            rw [Algebra.algebraMap_eq_smul_one]
-            ext i j
-            simp [Matrix.transpose_smul, ψ.map_smul, hψ1] }
+          map_smul' := fun z X ↦ by simp [Matrix.transpose_smul, ψ.map_smul] }
       have heφ_star : ∀ X : Matrix (Fin n) (Fin n) ℂ, eφ (star X) = star (eφ X) := fun X ↦ by
         change ψ ((star X)ᵀ) = star (ψ (Xᵀ))
         have hst : (star X)ᵀ = star (Xᵀ) := by
@@ -990,11 +992,7 @@ theorem exists_unitary_conj_or_transpose_of_matrix_linearIsometryEquiv {n : ℕ}
         rw [hψ_eq, hψ_eq, hψ_eq, hσ1.2]
       let eψ : Matrix (Fin n) (Fin n) ℂ ≃ₐ[ℂ] Matrix (Fin n) (Fin n) ℂ :=
         { ψ.toLinearEquiv with
-          map_mul' := hψ_hom
-          commutes' := fun z ↦ by
-            rw [Algebra.algebraMap_eq_smul_one]
-            change ψ (z • 1) = z • 1
-            rw [ψ.map_smul, hψ1] }
+          map_mul' := hψ_hom }
       obtain ⟨V, hV, hV_conj⟩ := exists_unitary_conj_of_starAlgEquiv eψ hψ_jordan.1
       exact ⟨V, hV, Or.inl hV_conj⟩
 

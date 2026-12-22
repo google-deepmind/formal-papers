@@ -10,6 +10,11 @@ Develops the $S_\infty$-action `permAlgHom`, variable-splitting isomorphism `spl
 word-independent divided differences `divDiff S w`, left $S[x]$-linear independence of
 `{divDiff S u | u ∈ S_n}`, and skew divided differences `skewDivDiff S u w` (generalized Leibniz
 rule, right-descent recurrence, diagonal evaluation, and linear-factor evaluation).
+
+## References
+
+* Matthew J. Samuel, *A Molev-Sagan type formula for double Schubert polynomials*,
+  arXiv:2401.11060 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -83,7 +88,7 @@ section SplitFinEquiv
 def splitFinEquiv (n : ℕ) : Fin n ⊕ {k : ℕ // n ≤ k} ≃ ℕ where
   toFun := Sum.elim Fin.val Subtype.val
   invFun k := if h : k < n then Sum.inl ⟨k, h⟩ else Sum.inr ⟨k, Nat.le_of_not_lt h⟩
-  left_inv x := by cases x with | inl p => simp [p.2] | inr p => simp [Nat.not_lt.mpr p.2]
+  left_inv x := by cases x with | inl p => simp [p.isLt] | inr p => simp [Nat.not_lt.mpr p.property]
   right_inv k := by by_cases hk : k < n <;> simp [hk]
 
 @[simp, grind =] theorem splitFinEquiv_inl (n : ℕ) (i : Fin n) :
@@ -252,7 +257,7 @@ theorem splitFinAlgEquiv_divDiff {n : ℕ} {w : SymmInf} (hw : w ∈ symmSubgrou
 /-- Left `MvPolynomial ℕ S`-linear independence of `{divDiff S u | u ∈ symmSubgroup n}`. -/
 theorem eq_zero_of_sum_lmul_divDiff_eq_zero {n : ℕ} {P : symmSubgroup n → MvPolynomial ℕ S}
     (hsum : (∑ u : symmSubgroup n,
-        Algebra.lmul S (MvPolynomial ℕ S) (P u) * divDiff S u.1) = 0) :
+        Algebra.lmul S (MvPolynomial ℕ S) (P u) * divDiff S u.val) = 0) :
     ∀ u : symmSubgroup n, P u = 0 := by
   let R' := MvPolynomial {k : ℕ // n ≤ k} S; let φ := symmSubgroupEquivPermFin n
   let Q : Equiv.Perm (Fin n) → MvPolynomial (Fin n) R' :=
@@ -270,8 +275,8 @@ theorem eq_zero_of_sum_lmul_divDiff_eq_zero {n : ℕ} {P : symmSubgroup n → Mv
       ((Finset.sum_congr rfl fun u _ ↦ ?_).trans he0)
     change splitFinAlgEquiv S n (P (φ.symm (φ u))) *
         PaperLib.MvPolynomial.permDividedDiff R' (φ u) g =
-      splitFinAlgEquiv S n (P u * divDiff S u.1 ((splitFinAlgEquiv S n).symm g))
-    rw [φ.symm_apply_apply, map_mul, splitFinAlgEquiv_divDiff u.2,
+      splitFinAlgEquiv S n (P u * divDiff S u.val ((splitFinAlgEquiv S n).symm g))
+    rw [φ.symm_apply_apply, map_mul, splitFinAlgEquiv_divDiff u.property,
       (splitFinAlgEquiv S n).apply_symm_apply]
   have hQ0 := PaperLib.MvPolynomial.eq_zero_of_sum_lmul_comp_permDividedDiff_eq_zero hQ
   intro u; exact (splitFinAlgEquiv S n).injective <| by simpa [Q, φ] using hQ0 (φ u)
@@ -442,7 +447,7 @@ theorem wordSkewDivDiff_eq_zero_of_not_mem {n : ℕ} {L : List ℕ}
 theorem prod_adjNatDivDiff_mul_eq_sum {n : ℕ} {L : List ℕ} (hL : ∀ i ∈ L, i + 1 < n)
     (P Q : MvPolynomial ℕ S) :
     ((L.map (adjNatDivDiff S)).prod) (P * Q) =
-      ∑ u : symmSubgroup n, divDiff S u.1 P * wordSkewDivDiff S L u.1 Q := by
+      ∑ u : symmSubgroup n, divDiff S u.val P * wordSkewDivDiff S L u.val Q := by
   classical
   induction L using List.reverseRecOn generalizing P Q with
   | nil =>
@@ -457,23 +462,24 @@ theorem prod_adjNatDivDiff_mul_eq_sum {n : ℕ} {L : List ℕ} (hL : ∀ i ∈ L
     rw [List.map_append, List.prod_append, List.map_singleton, List.prod_singleton,
       mul_apply_eq_comp, adjNatDivDiff_mul_symm, map_add, ih hL' P (adjNatDivDiff S i Q),
       ih hL' (adjNatDivDiff S i P) _, ← permAlgHom_simpleReflection]
-    have hsplit : (∑ v : symmSubgroup n, divDiff S v.1 (adjNatDivDiff S i P) *
-          wordSkewDivDiff S L v.1 (permAlgHom S (simpleReflection i) Q)) =
-        ∑ u : symmSubgroup n, if coxeterLength (u.1 * simpleReflection i) < coxeterLength u.1 then
-          divDiff S u.1 P * (wordSkewDivDiff S L (u.1 * simpleReflection i) *
+    have hsplit : (∑ v : symmSubgroup n, divDiff S v.val (adjNatDivDiff S i P) *
+          wordSkewDivDiff S L v.val (permAlgHom S (simpleReflection i) Q)) =
+        ∑ u : symmSubgroup n, if coxeterLength
+            (u.val * simpleReflection i) < coxeterLength u.val then
+          divDiff S u.val P * (wordSkewDivDiff S L (u.val * simpleReflection i) *
             (permAlgHom S (simpleReflection i)).toLinearMap) Q else 0 := by
       refine (Finset.sum_congr rfl fun v _ ↦ ?_).trans (Equiv.sum_comp (Equiv.mulRight si) _)
-      have hvsi : ((Equiv.mulRight si v : symmSubgroup n) : SymmInf) = v.1 * simpleReflection i :=
+      have hvsi : ((Equiv.mulRight si v : symmSubgroup n) : SymmInf) = v.val * simpleReflection i :=
         rfl
-      have hvsi2 : v.1 * simpleReflection i * simpleReflection i = v.1 := by
+      have hvsi2 : v.val * simpleReflection i * simpleReflection i = v.val := by
         rw [mul_assoc, simpleReflection_mul_self, mul_one]
       rw [hvsi, hvsi2, ← divDiff_simpleReflection (S := S) i]
-      by_cases hlt : coxeterLength v.1 < coxeterLength (v.1 * simpleReflection i)
+      by_cases hlt : coxeterLength v.val < coxeterLength (v.val * simpleReflection i)
       · rw [ite_eq_left hlt, divDiff_mul_of_length_add_apply (by
           rw [coxeterLength_simpleReflection]
           exact coxeterLength_mul_simpleReflection_of_lt
             (coxeterLength_lt_mul_simpleReflection_iff.mp hlt))]; rfl
-      · have hgt := (lt_or_gt_of_ne ((v.1 : Equiv.Perm ℕ).injective.ne (Nat.lt_succ_self i).ne))
+      · have hgt := (lt_or_gt_of_ne ((v.val : Equiv.Perm ℕ).injective.ne (Nat.lt_succ_self i).ne))
           |>.elim (fun h1 ↦ absurd (coxeterLength_lt_mul_simpleReflection_iff.mpr h1) hlt)
           coxeterLength_mul_simpleReflection_lt_iff.mpr
         rw [ite_eq_right hlt, divDiff_mul_eq_zero_of_length_lt_apply
@@ -496,16 +502,16 @@ theorem wordSkewDivDiff_eq_of_wordProd_eq_of_reduced {w : SymmInf} {L₁ L₂ : 
   by_cases hu : u ∈ symmSubgroup n
   · apply LinearMap.ext; intro Q
     have hcoeff : ∀ v : symmSubgroup n,
-        wordSkewDivDiff S L₁ v.1 Q - wordSkewDivDiff S L₂ v.1 Q = 0 := by
+        wordSkewDivDiff S L₁ v.val Q - wordSkewDivDiff S L₂ v.val Q = 0 := by
       refine eq_zero_of_sum_lmul_divDiff_eq_zero (n := n) (LinearMap.ext fun P ↦ ?_)
       have h1 := prod_adjNatDivDiff_mul_eq_sum (S := S) hbd₁ P Q
       have h2 := prod_adjNatDivDiff_mul_eq_sum (S := S) hbd₂ P Q
       rw [← divDiff_eq_prod_of_reduced hp₁ hl₁] at h1
       rw [← divDiff_eq_prod_of_reduced hp₂ hl₂] at h2
       rw [LinearMap.sum_apply, LinearMap.zero_apply, Finset.sum_congr rfl fun v _ ↦ by
-          change (wordSkewDivDiff S L₁ v.1 Q - wordSkewDivDiff S L₂ v.1 Q) * divDiff S v.1 P =
-            divDiff S v.1 P * wordSkewDivDiff S L₁ v.1 Q -
-              divDiff S v.1 P * wordSkewDivDiff S L₂ v.1 Q
+          change (wordSkewDivDiff S L₁ v.val Q - wordSkewDivDiff S L₂ v.val Q) * divDiff S v.val P =
+            divDiff S v.val P * wordSkewDivDiff S L₁ v.val Q -
+              divDiff S v.val P * wordSkewDivDiff S L₂ v.val Q
           ring,
         Finset.sum_sub_distrib, ← h1, ← h2, sub_self]
     exact sub_eq_zero.mp (hcoeff ⟨u, hu⟩)
@@ -591,11 +597,11 @@ theorem skewDivDiff_rec_of_rightDescent {u w : SymmInf} {i : ℕ}
 for $w \in S_n$. -/
 theorem divDiff_mul_eq_sum {n : ℕ} {w : SymmInf} (hw : w ∈ symmSubgroup n)
     (P Q : MvPolynomial ℕ S) :
-    divDiff S w (P * Q) = ∑ u : symmSubgroup n, divDiff S u.1 P * skewDivDiff S u.1 w Q := by
+    divDiff S w (P * Q) = ∑ u : symmSubgroup n, divDiff S u.val P * skewDivDiff S u.val w Q := by
   obtain ⟨L, hprod, hlen, hbd⟩ := exists_reduced_word_of_mem_symmSubgroup hw
   rw [divDiff_eq_prod_of_reduced hprod hlen, prod_adjNatDivDiff_mul_eq_sum hbd]
   exact Finset.sum_congr rfl fun u _ ↦ by
-    rw [skewDivDiff_eq_wordSkewDivDiff_of_reduced u.1 hprod hlen]
+    rw [skewDivDiff_eq_wordSkewDivDiff_of_reduced u.val hprod hlen]
 
 /-- At $u = 1$, $\partial_1^w = \partial^w$. -/
 theorem skewDivDiff_one_left (w : SymmInf) : skewDivDiff S 1 w = divDiff S w := by

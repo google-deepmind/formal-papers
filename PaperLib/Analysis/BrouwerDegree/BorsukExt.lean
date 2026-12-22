@@ -51,6 +51,11 @@ showing that neither oddness on `frontier Ω` nor membership `0 ∈ Ω` can be o
   `BrouwerDegree.brouwerDegree_sq_add_one_ball`,
   `BrouwerDegree.brouwerDegree_id_symm_balls_notMem_zero`:
   sharpness witnesses demonstrating necessity of boundary oddness and of `0 ∈ Ω`.
+
+## References
+
+* Daniel Maroncelli, *On the solvability of the discrete nonlinear Schrodinger equation with
+  subcubic potential*, arXiv:2605.29145 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -732,11 +737,11 @@ theorem exists_mem_sphere_map_neg_eq {F : Type*} [NormedAddCommGroup F] [NormedS
     congrArg (fun k : C(sphere (0 : E) R, F) ↦ k ⟨x, hx⟩) hgExt
   let bF := Module.finBasis ℝ F
   let bE := Module.finBasis ℝ E
-  let ι₀ : F →ₗ[ℝ] E := bF.constr ℝ fun i ↦ bE (Fin.castLT i (i.2.trans hdim))
-  let π₀ : E →ₗ[ℝ] F := bE.constr ℝ fun j ↦ if hj : j.1 < finrank ℝ F then bF ⟨j.1, hj⟩ else 0
+  let ι₀ : F →ₗ[ℝ] E := bF.constr ℝ fun i ↦ bE (Fin.castLT i (i.isLt.trans hdim))
+  let π₀ : E →ₗ[ℝ] F := bE.constr ℝ fun j ↦ if hj : j.val < finrank ℝ F then bF ⟨j.val, hj⟩ else 0
   have hπι : π₀.comp ι₀ = LinearMap.id := bF.ext fun i ↦ by
     simp only [LinearMap.comp_apply, LinearMap.id_apply, ι₀, π₀, Basis.constr_basis,
-      Fin.val_castLT, i.2, ↓reduceDIte]
+      Fin.val_castLT, i.isLt, ↓reduceDIte]
   have hι_inj : Injective ι₀ := fun y₁ y₂ hy ↦ by
     simpa using (LinearMap.congr_fun hπι y₁).symm.trans
       ((congrArg π₀ hy).trans (LinearMap.congr_fun hπι y₂))
@@ -762,7 +767,7 @@ theorem exists_mem_sphere_map_neg_eq {F : Type*} [NormedAddCommGroup F] [NormedS
   let w : E := bE lastIdx
   have hw_ne : w ≠ 0 := bE.ne_zero lastIdx
   have hπw : π₀ w = 0 := by
-    have hge : ¬lastIdx.1 < finrank ℝ F := by dsimp [lastIdx]; omega
+    have hge : ¬lastIdx.val < finrank ℝ F := by dsimp [lastIdx]; omega
     simp only [w, π₀, Basis.constr_basis, hge, ↓reduceDIte]
   have hw_notMem : w ∉ LinearMap.range ι₀ := by
     rintro ⟨y, hy⟩

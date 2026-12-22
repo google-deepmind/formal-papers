@@ -195,32 +195,32 @@ def finToFinsupp {n : ℕ} (a : Fin n → 𝕜) : ℕ →₀ 𝕜 :=
 
 lemma finToFinsupp_apply {n : ℕ} (a : Fin n → 𝕜) (k : ℕ) :
     finToFinsupp a k = if h : k < n then a ⟨k, h⟩ else 0 := by
-  simp only [finToFinsupp, Finset.sum_apply', Finsupp.single_apply]
+  simp only [finToFinsupp, sum_apply, Finsupp.single_apply]
   split_ifs with hk
   · rw [Finset.sum_eq_single ⟨k, hk⟩]
     · simp
     · intro b _ hb
-      simp [Fin.ext_iff.not.1 hb]
+      simp [Fin.ext_iff.not.1 hb.symm]
     · intro h; exact absurd (mem_univ _) h
   · refine Finset.sum_eq_zero fun b _ ↦ ?_
-    simp [show (b : ℕ) ≠ k by omega]
+    simp [show k ≠ (b : ℕ) by omega]
 
 lemma finToFinsupp_zero (n : ℕ) : finToFinsupp (0 : Fin n → 𝕜) = 0 := by
   ext k; simp [finToFinsupp_apply]
 
 lemma finToFinsupp_add {n : ℕ} (a b : Fin n → 𝕜) :
     finToFinsupp (a + b) = finToFinsupp a + finToFinsupp b := by
-  ext k; simp only [Finsupp.add_apply, finToFinsupp_apply, Pi.add_apply]
+  ext k; simp only [add_apply, finToFinsupp_apply, Pi.add_apply]
   split_ifs <;> simp
 
 lemma finToFinsupp_smul {n : ℕ} (c : 𝕜) (a : Fin n → 𝕜) :
     finToFinsupp (c • a) = c • finToFinsupp a := by
-  ext k; simp only [Finsupp.smul_apply, finToFinsupp_apply, Pi.smul_apply, smul_eq_mul]
+  ext k; simp only [smul_apply, finToFinsupp_apply, Pi.smul_apply, smul_eq_mul]
   split_ifs <;> simp
 
 lemma finToFinsupp_sub {n : ℕ} (a b : Fin n → 𝕜) :
     finToFinsupp (a - b) = finToFinsupp a - finToFinsupp b := by
-  ext k; simp only [Finsupp.sub_apply, finToFinsupp_apply, Pi.sub_apply]
+  ext k; simp only [sub_apply, finToFinsupp_apply, Pi.sub_apply]
   split_ifs <;> simp
 
 lemma finToFinsupp_support_subset {n : ℕ} (a : Fin n → 𝕜) :
@@ -247,14 +247,14 @@ variable {𝕜 : Type*} [RCLike 𝕜]
 
 lemma indicatorVec_apply (S : Finset ℕ) (k : ℕ) :
     indicatorVec 𝕜 S k = if k ∈ S then 1 else 0 := by
-  simp only [indicatorVec, Finset.sum_apply', Finsupp.single_apply]
+  simp only [indicatorVec, sum_apply, Finsupp.single_apply]
   split_ifs with hk
   · rw [Finset.sum_eq_single k]
     · simp
-    · intro b _ hb; simp [hb]
+    · intro b _ hb; simp [hb.symm]
     · intro h; exact absurd hk h
   · refine Finset.sum_eq_zero fun b hb ↦ ?_
-    simp [show b ≠ k from fun h ↦ hk (h ▸ hb)]
+    simp [show k ≠ b by rintro rfl; exact hk hb]
 
 @[simp] lemma indicatorVec_support (S : Finset ℕ) : (indicatorVec 𝕜 S).support = S := by
   ext k
@@ -378,12 +378,10 @@ lemma single_one_at (k : ℕ) : μ (Finsupp.single k (1 : 𝕜)) = 1 := by
 lemma norm_apply_le (a : ℕ →₀ 𝕜) (k : ℕ) : ‖a k‖ ≤ μ a := by
   have hfilt : a.filter (· ∈ ({k} : Finset ℕ)) = a k • Finsupp.single k (1 : 𝕜) := by
     ext i
-    simp only [Finsupp.filter_apply, mem_singleton, Finsupp.smul_apply, Finsupp.single_apply,
+    simp only [Finsupp.filter_apply, mem_singleton, smul_apply, Finsupp.single_apply,
       smul_eq_mul]
-    split_ifs with h1 h2 h2
+    split_ifs with h1
     · subst h1; simp
-    · omega
-    · omega
     · simp
   have h := μ.suppression {k} a
   rw [hfilt, μ.smul, μ.single_one_at, mul_one] at h
@@ -392,15 +390,15 @@ lemma norm_apply_le (a : ℕ →₀ 𝕜) (k : ℕ) : ‖a k‖ ≤ μ a := by
 lemma le_sum_norm (a : ℕ →₀ 𝕜) : μ a ≤ ∑ i ∈ a.support, ‖a i‖ := by
   have hsum : a = ∑ i ∈ a.support, a i • Finsupp.single i (1 : 𝕜) := by
     ext k
-    simp only [Finset.sum_apply', Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul]
+    simp only [sum_apply, smul_apply, Finsupp.single_apply, smul_eq_mul]
     by_cases hk : k ∈ a.support
     · rw [Finset.sum_eq_single k]
       · simp
-      · intro b _ hb; simp [hb]
+      · intro b _ hb; simp [hb.symm]
       · intro h; exact absurd hk h
     · rw [Finsupp.notMem_support_iff.1 hk]
       refine (Finset.sum_eq_zero fun b hb ↦ ?_).symm
-      simp [show b ≠ k from fun h ↦ hk (h ▸ hb)]
+      simp [show k ≠ b by rintro rfl; exact hk hb]
   conv_lhs => rw [hsum]
   refine (μ.sum_le _ _).trans ?_
   refine sum_le_sum fun i _ ↦ ?_
@@ -473,7 +471,7 @@ lemma mulReal_le {c : ℕ → ℝ} {M : ℝ} (hM : 0 ≤ M) (a : ℕ →₀ 𝕜
     rcases S.eq_empty_or_nonempty with hS | hS
     · have hz : mulReal c a = 0 := by
         ext i
-        rw [mulReal_apply, Finsupp.coe_zero, Pi.zero_apply]
+        rw [mulReal_apply, FunLike.coe_zero, Pi.zero_apply]
         by_cases hi : i ∈ a.support
         · have hnot : i ∉ S := by rw [hS]; simp
           have hle0 : c i ≤ 0 := not_lt.1 fun hpos ↦ hnot (mem_filter.2 ⟨hi, hpos⟩)
@@ -489,7 +487,7 @@ lemma mulReal_le {c : ℕ → ℝ} {M : ℝ} (hM : 0 ≤ M) (a : ℕ →₀ 𝕜
       let c' : ℕ → ℝ := fun i ↦ if i ∈ S then c i - m else 0
       have hdecomp : mulReal c a = ((m : ℝ) : 𝕜) • (a.filter (· ∈ S)) + mulReal c' a := by
         ext i
-        simp only [Finsupp.add_apply, Finsupp.smul_apply, Finsupp.filter_apply, mulReal_apply,
+        simp only [add_apply, smul_apply, Finsupp.filter_apply, mulReal_apply,
           smul_eq_mul, c']
         by_cases hiS : i ∈ S
         · simp only [hiS, ↓reduceIte]
@@ -562,7 +560,7 @@ lemma mulReal_abs_le {c : ℕ → ℝ} {M : ℝ} (hM : 0 ≤ M) (a : ℕ →₀ 
   let cneg : ℕ → ℝ := fun i ↦ max (-c i) 0
   have hdecomp : mulReal c a = mulReal cpos a - mulReal cneg a := by
     ext i
-    simp only [Finsupp.sub_apply, mulReal_apply, cpos, cneg]
+    simp only [sub_apply, mulReal_apply, cpos, cneg]
     rw [← sub_mul, ← map_sub]
     have hsplit : c i = max (c i) 0 - max (-c i) 0 := by
       rcases le_total 0 (c i) with h | h
@@ -656,11 +654,11 @@ lemma cotype_disjoint_sum {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X
     have hvec : finToFinsupp (fun k : Fin N ↦ ∑ i : Fin m, rademacherChar 𝕜 (ε i) * v i k) =
         ∑ i : Fin m, rademacherChar 𝕜 (ε i) • v i := by
       ext k
-      rw [finToFinsupp_apply, Finset.sum_apply']
+      rw [finToFinsupp_apply, sum_apply]
       split_ifs with hk
-      · simp [Finsupp.smul_apply]
+      · simp [smul_apply]
       · refine (Finset.sum_eq_zero fun i _ ↦ ?_).symm
-        rw [Finsupp.smul_apply,
+        rw [smul_apply,
           Finsupp.notMem_support_iff.1 fun hmem ↦ hk (mem_range.1 (hsupp i hmem)), smul_zero]
     rw [hvec] at hup
     refine hup.trans (mul_le_mul_of_nonneg_left ?_ (by linarith))
@@ -669,7 +667,7 @@ lemma cotype_disjoint_sum {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X
     have hsplit : ∑ i : Fin m, rademacherChar 𝕜 (ε i) • v i =
         (∑ i : Fin m, v i).filter (· ∈ Spos) - (∑ i : Fin m, v i).filter (· ∈ Sneg) := by
       ext k
-      simp only [Finset.sum_apply', Finsupp.smul_apply, Finsupp.sub_apply,
+      simp only [sum_apply, smul_apply, sub_apply,
         Finsupp.filter_apply, smul_eq_mul]
       by_cases hex : ∃ i : Fin m, k ∈ (v i).support
       · obtain ⟨i₀, hi₀⟩ := hex
@@ -761,24 +759,24 @@ lemma constBlock_ge_of_cotype {X : Type*} [NormedAddCommGroup X] [NormedSpace �
       rw [Finset.disjoint_left]
       intro k hk1 hk2
       simp only [Finsupp.mem_support_iff, Finsupp.single_apply, ne_eq] at hk1 hk2
-      by_cases hi : (i : ℕ) = k
-      · by_cases hj : (j : ℕ) = k
-        · exact hij (Fin.ext (hi.trans hj.symm))
+      by_cases hi : k = (i : ℕ)
+      · by_cases hj : k = (j : ℕ)
+        · exact hij (Fin.ext (hi.symm.trans hj))
         · simp [hj] at hk2
       · simp [hi] at hk1)
   have hlhs : ∑ i : Fin L, μ (Finsupp.single (i : ℕ) (1 : 𝕜)) ^ q = (L : ℝ) := by
     simp [μ.single_one_at]
   have hrhs : ∑ i : Fin L, Finsupp.single (i : ℕ) (1 : 𝕜) = constBlock 𝕜 L := by
     ext k
-    simp only [constBlock, indicatorVec_apply, Finset.sum_apply', Finsupp.single_apply,
+    simp only [constBlock, indicatorVec_apply, sum_apply, Finsupp.single_apply,
       mem_range]
     split_ifs with hk
     · rw [Finset.sum_eq_single ⟨k, hk⟩]
       · simp
-      · intro b _ hb; simp [Fin.ext_iff.not.1 hb]
+      · intro b _ hb; simp [Fin.ext_iff.not.1 hb.symm]
       · intro h; exact absurd (mem_univ _) h
     · refine Finset.sum_eq_zero fun b _ ↦ ?_
-      simp [show (b : ℕ) ≠ k by omega]
+      simp [show k ≠ (b : ℕ) by omega]
   rw [hlhs, hrhs] at h
   exact h
 
@@ -826,7 +824,7 @@ def contigBlock (M : ℕ) (u a : ℕ →₀ 𝕜) : ℕ →₀ 𝕜 :=
 lemma contigBlock_apply {M : ℕ} {u : ℕ →₀ 𝕜} (hu : u.support ⊆ range M) (hM : 0 < M)
     (a : ℕ →₀ 𝕜) (k : ℕ) :
     contigBlock M u a k = a (k / M) * u (k % M) := by
-  simp only [contigBlock, Finset.sum_apply', Finsupp.smul_apply, Finsupp.single_apply,
+  simp only [contigBlock, sum_apply, smul_apply, Finsupp.single_apply,
     smul_eq_mul, mul_ite, mul_one, mul_zero]
   by_cases hdiv : k / M ∈ a.support
   · rw [Finset.sum_eq_single (k / M)]
@@ -834,28 +832,28 @@ lemma contigBlock_apply {M : ℕ} {u : ℕ →₀ 𝕜} (hu : u.support ⊆ rang
       · rw [Finset.sum_eq_single (k % M)]
         · simp [mul_comm, Nat.div_add_mod]
         · intro r hr hne
-          have hne' : k / M * M + r ≠ k := fun heq ↦ by
-            have hm : k % M = r := by rw [← heq]; exact mul_add_mod_eq (mem_range.1 (hu hr))
+          have hne' : k ≠ k / M * M + r := fun heq ↦ by
+            have hm : k % M = r := by rw [heq]; exact mul_add_mod_eq (mem_range.1 (hu hr))
             exact hne hm.symm
           simp [hne']
         · intro h; exact absurd hmod h
       · rw [Finsupp.notMem_support_iff.1 hmod, mul_zero]
         refine Finset.sum_eq_zero fun r hr ↦ ?_
-        have hne' : k / M * M + r ≠ k := fun heq ↦ by
-          have hm : k % M = r := by rw [← heq]; exact mul_add_mod_eq (mem_range.1 (hu hr))
+        have hne' : k ≠ k / M * M + r := fun heq ↦ by
+          have hm : k % M = r := by rw [heq]; exact mul_add_mod_eq (mem_range.1 (hu hr))
           exact hmod (hm ▸ hr)
         simp [hne']
     · intro i _ hne
       refine Finset.sum_eq_zero fun r hr ↦ ?_
-      have hne' : i * M + r ≠ k := fun heq ↦ by
-        have hd : k / M = i := by rw [← heq]; exact mul_add_div_eq hM (mem_range.1 (hu hr))
+      have hne' : k ≠ i * M + r := fun heq ↦ by
+        have hd : k / M = i := by rw [heq]; exact mul_add_div_eq hM (mem_range.1 (hu hr))
         exact hne hd.symm
       simp [hne']
     · intro h; exact absurd hdiv h
   · rw [Finsupp.notMem_support_iff.1 hdiv, zero_mul]
     refine Finset.sum_eq_zero fun i hi ↦ Finset.sum_eq_zero fun r hr ↦ ?_
-    have hne' : i * M + r ≠ k := fun heq ↦ by
-      have hd : k / M = i := by rw [← heq]; exact mul_add_div_eq hM (mem_range.1 (hu hr))
+    have hne' : k ≠ i * M + r := fun heq ↦ by
+      have hd : k / M = i := by rw [heq]; exact mul_add_div_eq hM (mem_range.1 (hu hr))
       exact hdiv (hd ▸ hi)
     simp [hne']
 
@@ -899,7 +897,7 @@ lemma contigBlock_single_zero_right {M : ℕ} {u : ℕ →₀ 𝕜} (hu : u.supp
   · rw [zero_mul]
     symm
     exact Finsupp.notMem_support_iff.1 fun hmem ↦
-      h0 (Nat.div_eq_of_lt (mem_range.1 (hu hmem))).symm
+      h0 (Nat.div_eq_of_lt (mem_range.1 (hu hmem)))
 
 lemma contigBlock_add_left {n : ℕ} {a b : ℕ →₀ 𝕜} (ha : a.support ⊆ range n)
     (hb : b.support ⊆ range n) (hn : 0 < n) (u : ℕ →₀ 𝕜) :
@@ -912,7 +910,7 @@ lemma contigBlock_smul_left {n : ℕ} {a : ℕ →₀ 𝕜} (ha : a.support ⊆ 
     contigBlock n (c • a) u = c • contigBlock n a u := by
   have hca : (c • a).support ⊆ range n := Finsupp.support_smul.trans ha
   ext k
-  simp only [contigBlock_apply hca hn, contigBlock_apply ha hn, Finsupp.smul_apply, smul_eq_mul]
+  simp only [contigBlock_apply hca hn, contigBlock_apply ha hn, smul_apply, smul_eq_mul]
   ring
 
 /-- Stretch every coordinate of `u` into a constant block of length `m`. -/
@@ -1022,33 +1020,33 @@ lemma SpreadingNorm.contigNorm_finRepIn (μ : SpreadingNorm 𝕜) {X : Type*}
   intro n ε hε
   obtain ⟨x, hx⟩ := hFR (n * M) hε
   let y : Fin n → X := fun i ↦
-    (((μ u)⁻¹ : ℝ) : 𝕜) • ∑ r : Fin M, u r • x ⟨i.1 * M + r.1, by
-      have hmul : (i.1 + 1) * M ≤ n * M := Nat.mul_le_mul_right M i.isLt
+    (((μ u)⁻¹ : ℝ) : 𝕜) • ∑ r : Fin M, u r • x ⟨i.val * M + r.val, by
+      have hmul : (i.val + 1) * M ≤ n * M := Nat.mul_le_mul_right M i.isLt
       nlinarith [r.isLt]⟩
   refine ⟨y, fun a ↦ ?_⟩
-  have hdiv_lt : ∀ k : Fin (n * M), k.1 / M < n := fun k ↦
+  have hdiv_lt : ∀ k : Fin (n * M), k.val / M < n := fun k ↦
     Nat.div_lt_of_lt_mul (by linarith [k.isLt, mul_comm n M])
   let b : Fin (n * M) → 𝕜 := fun k ↦
-    ((μ u)⁻¹ : ℝ) * (a ⟨k.1 / M, hdiv_lt k⟩ * u (k.1 % M))
+    ((μ u)⁻¹ : ℝ) * (a ⟨k.val / M, hdiv_lt k⟩ * u (k.val % M))
   have hsum_eq : ∑ i : Fin n, a i • y i = ∑ k : Fin (n * M), b k • x k := by
     simp only [y, smul_sum, smul_smul]
     let e : Fin n × Fin M ≃ Fin (n * M) :=
-      { toFun := fun p ↦ ⟨p.1.1 * M + p.2.1, by
-          have hmul : (p.1.1 + 1) * M ≤ n * M := Nat.mul_le_mul_right M p.1.isLt
+      { toFun := fun p ↦ ⟨p.1.val * M + p.2.val, by
+          have hmul : (p.1.val + 1) * M ≤ n * M := Nat.mul_le_mul_right M p.1.isLt
           nlinarith [p.2.isLt]⟩
-        invFun := fun k ↦ (⟨k.1 / M, hdiv_lt k⟩, ⟨k.1 % M, Nat.mod_lt k.1 hM⟩)
+        invFun := fun k ↦ (⟨k.val / M, hdiv_lt k⟩, ⟨k.val % M, Nat.mod_lt k.val hM⟩)
         left_inv := fun ⟨i, r⟩ ↦ Prod.ext
           (Fin.ext (mul_add_div_eq hM r.isLt)) (Fin.ext (mul_add_mod_eq r.isLt))
         right_inv := fun k ↦ Fin.ext (by dsimp; rw [mul_comm, Nat.div_add_mod]) }
     rw [← Fintype.sum_prod_type']
     refine Fintype.sum_equiv e _ _ fun ⟨i, r⟩ ↦ ?_
     dsimp [e, b]
-    have h1 := mul_add_div_eq (i := i.1) hM r.isLt
-    have h2 := mul_add_mod_eq (i := i.1) r.isLt
+    have h1 := mul_add_div_eq (i := i.val) hM r.isLt
+    have h2 := mul_add_mod_eq (i := i.val) r.isLt
     congr 1; simp only [h1, h2]; ring
   have hvec : finToFinsupp b = (((μ u)⁻¹ : ℝ) : 𝕜) • contigBlock M u (finToFinsupp a) := by
     ext k
-    rw [finToFinsupp_apply, Finsupp.smul_apply, contigBlock_apply hu hM, finToFinsupp_apply,
+    rw [finToFinsupp_apply, smul_apply, contigBlock_apply hu hM, finToFinsupp_apply,
       smul_eq_mul]
     by_cases hk : k < n * M
     · have hdk : k / M < n := Nat.div_lt_of_lt_mul (by linarith [mul_comm n M])
@@ -1249,34 +1247,34 @@ lemma SpreadingNorm.interleaveNorm_finRepIn (μ : SpreadingNorm 𝕜) {X : Type*
   let M := suppWidth u
   have hu : u.support ⊆ range M := support_subset_range_suppWidth u
   obtain ⟨x, hx⟩ := hFR (M * n) hε
-  have hdiv_lt : ∀ k : Fin (M * n), k.1 / n < M := fun k ↦
+  have hdiv_lt : ∀ k : Fin (M * n), k.val / n < M := fun k ↦
     Nat.div_lt_of_lt_mul (by linarith [k.isLt, mul_comm M n])
   let y : Fin n → X := fun i ↦
-    (((μ u)⁻¹ : ℝ) : 𝕜) • ∑ r : Fin M, u r • x ⟨r.1 * n + i.1, by
-      have hmul : (r.1 + 1) * n ≤ M * n := Nat.mul_le_mul_right n r.isLt
+    (((μ u)⁻¹ : ℝ) : 𝕜) • ∑ r : Fin M, u r • x ⟨r.val * n + i.val, by
+      have hmul : (r.val + 1) * n ≤ M * n := Nat.mul_le_mul_right n r.isLt
       nlinarith [i.isLt]⟩
   refine ⟨y, fun a ↦ ?_⟩
   let b : Fin (M * n) → 𝕜 := fun k ↦
-    ((μ u)⁻¹ : ℝ) * (u (k.1 / n) * a ⟨k.1 % n, Nat.mod_lt k.1 hn⟩)
+    ((μ u)⁻¹ : ℝ) * (u (k.val / n) * a ⟨k.val % n, Nat.mod_lt k.val hn⟩)
   have hsum_eq : ∑ i : Fin n, a i • y i = ∑ k : Fin (M * n), b k • x k := by
     simp only [y, smul_sum, smul_smul]
     let e : Fin n × Fin M ≃ Fin (M * n) :=
-      { toFun := fun p ↦ ⟨p.2.1 * n + p.1.1, by
-          have hmul : (p.2.1 + 1) * n ≤ M * n := Nat.mul_le_mul_right n p.2.isLt
+      { toFun := fun p ↦ ⟨p.2.val * n + p.1.val, by
+          have hmul : (p.2.val + 1) * n ≤ M * n := Nat.mul_le_mul_right n p.2.isLt
           nlinarith [p.1.isLt]⟩
-        invFun := fun k ↦ (⟨k.1 % n, Nat.mod_lt k.1 hn⟩, ⟨k.1 / n, hdiv_lt k⟩)
+        invFun := fun k ↦ (⟨k.val % n, Nat.mod_lt k.val hn⟩, ⟨k.val / n, hdiv_lt k⟩)
         left_inv := fun ⟨i, r⟩ ↦ Prod.ext
           (Fin.ext (mul_add_mod_eq i.isLt)) (Fin.ext (mul_add_div_eq hn i.isLt))
         right_inv := fun k ↦ Fin.ext (by dsimp; rw [mul_comm, Nat.div_add_mod]) }
     rw [← Fintype.sum_prod_type']
     refine Fintype.sum_equiv e _ _ fun ⟨i, r⟩ ↦ ?_
     dsimp [e, b]
-    have h1 := mul_add_div_eq (i := r.1) hn i.isLt
-    have h2 := mul_add_mod_eq (i := r.1) i.isLt
+    have h1 := mul_add_div_eq (i := r.val) hn i.isLt
+    have h2 := mul_add_mod_eq (i := r.val) i.isLt
     congr 1; simp only [h1, h2]; ring
   have hvec : finToFinsupp b = (((μ u)⁻¹ : ℝ) : 𝕜) • contigBlock n (finToFinsupp a) u := by
     ext k
-    rw [finToFinsupp_apply, Finsupp.smul_apply,
+    rw [finToFinsupp_apply, smul_apply,
       contigBlock_apply (finToFinsupp_support_subset a) hn, finToFinsupp_apply, smul_eq_mul]
     have hmod : k % n < n := Nat.mod_lt k hn
     by_cases hk : k < M * n
@@ -1408,7 +1406,7 @@ lemma SpreadingNorm.ultrafilterLimit_finRepIn {X : Type*} [NormedAddCommGroup X]
     obtain ⟨i₀, _, hi₀⟩ := Finset.exists_mem_eq_sup univ hne (fun i : Fin n ↦ ‖u i‖₊)
     have hnorm_eq : ‖u‖ = ‖u i₀‖ := by
       rw [Pi.norm_def, hi₀]; rfl
-    have hle := ν.norm_apply_le (finToFinsupp u) i₀.1
+    have hle := ν.norm_apply_le (finToFinsupp u) i₀.val
     rw [finToFinsupp_apply] at hle
     simp only [i₀.isLt, ↓reduceDIte] at hle
     linarith [hnorm_eq, hu_norm]

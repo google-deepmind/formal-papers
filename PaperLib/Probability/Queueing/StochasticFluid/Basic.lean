@@ -30,6 +30,12 @@ fluid rate matrices, and sign-reversal duality.
 * `ProbabilityTheory.sfmRateVec`, `IsFluidRateSplit`, `fluidCPos`, `fluidAbsCNeg`, `sfmBlockPP`..
   `sfmBlock00`, `sfmBlockNonpos`, `sfmBlockActive`, `sfmFromActiveBlocks`, `sfmFromBlocks`,
   `sfmDualEquiv`, `sfmDualGen`: rates, nine blocks, and sign-reversal duality.
+
+## References
+
+* Anna Aksamit, Małgorzata M. O'Reilly, Zbigniew Palmowski, *Sensitivity analysis of Stochastic
+  Fluid Models: Stationary and transient quantities with applications*, arXiv:2605.21209 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -354,7 +360,7 @@ lemma sfmUnifPathLaw_def [MeasurableSpace S] [MeasurableSingletonClass S] (ν₀
 /-- Exact finite-prefix cylinder probability formula for `ProbabilityTheory.sfmUnifPathLaw`. -/
 theorem sfmUnifPathLaw_prefix_singleton [MeasurableSpace S] [MeasurableSingletonClass S]
     (ν₀ : Measure S) (n : ℕ) (w : Fin (n + 1) → S) :
-    ((sfmUnifPathLaw hT hq hbound ν₀).map fun ω (i : Fin (n + 1)) ↦ ω i.1) {w} =
+    ((sfmUnifPathLaw hT hq hbound ν₀).map fun ω (i : Fin (n + 1)) ↦ ω i.val) {w} =
       ν₀ {w 0} * ∏ i : Fin n, ENNReal.ofReal (T.uniformizedChain q (w i.castSucc) (w i.succ)) := by
   rw [sfmUnifPathLaw_def, markovChainLaw_map_prefix_apply_singleton];
     simp_rw [sfmUnifKernel_apply_singleton]

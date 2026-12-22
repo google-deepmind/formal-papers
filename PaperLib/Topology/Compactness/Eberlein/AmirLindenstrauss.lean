@@ -3,6 +3,8 @@ module
 public import PaperLib.Topology.Compactness.Eberlein.ProjectionalResolution
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
 
+import Mathlib.Analysis.Normed.Module.HahnBanach
+import TauCeti.Analysis.Normed.Module.Dual.Norming
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 
 /-!
@@ -12,7 +14,7 @@ This module proves the Amir–Lindenstrauss theorem (1968): every weakly compact
 real Banach space admits a contractive injective continuous linear operator into
 $C_0(\Gamma, \mathbb{R})$ for a discrete space $\Gamma$ in the same universe, and every compact
 subset of a real Banach space in the weak topology embeds homeomorphically into
-$\{f : T \to \mathbb{R} \mid f \to 0 \text{ along cofinite}\}$ equipped with the pointwise
+$\{f: T \to \mathbb{R} \mid f \to 0 \text{ along cofinite}\}$ equipped with the pointwise
 topology.
 
 The proof proceeds by well-founded induction on the density cardinal $\kappa$ of the WCG space:
@@ -32,7 +34,7 @@ The proof proceeds by well-founded induction on the density cardinal $\kappa$ of
   continuous linear map from the closed linear span of a weakly compact set into
   $C_0(\Gamma, \mathbb{R})$.
 - `WeakSpace.exists_isEmbedding_zeroAtInfty_pointwise_of_isCompact`: topological embedding of any
-  compact subset of `WeakSpace ℝ E` into $\{f : T \to \mathbb{R} \mid f \to 0 \text{ at }\infty\}$
+  compact subset of `WeakSpace ℝ E` into $\{f: T \to \mathbb{R} \mid f \to 0 \text{ at }\infty\}$
   with the pointwise topology.
 - `WeakSpace.isCompact_insert_zero_range_single_one`,
   `WeakSpace.zeroAtInfty_nat_wcg_witness`,
@@ -41,16 +43,22 @@ The proof proceeds by well-founded induction on the density cardinal $\kappa$ of
 
 ## Source correspondence
 
-- `\label{thm:al-c0-embedding}`:
+-
   `WeakSpace.exists_continuousLinearMap_injective_zeroAtInfty_of_wcg`,
   `WeakSpace.exists_continuousLinearMap_injective_zeroAtInfty_of_isCompact`,
   `WeakSpace.exists_isEmbedding_zeroAtInfty_pointwise_of_isCompact`.
-- `\label{prop:al-c0-wcg-witnesses}`:
+-
   `WeakSpace.isCompact_insert_zero_range_single_one`,
   `WeakSpace.zeroAtInfty_nat_wcg_witness`,
   `WeakSpace.zeroAtInfty_uncountable_pri_witness`.
 - Literature: D. Amir and J. Lindenstrauss, *The structure of weakly compact sets in Banach
   spaces*, Ann. of Math. (2) **88** (1968), 35–46.
+
+## References
+
+* Oleksandr Maslyuchenko, Vadym Myronyk, Roman Ivasiuk, *Compact subspaces of the space of
+  separately continuous functions with the cross-uniform topology*, arXiv:2406.05705 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,12 +83,14 @@ private lemma exists_strictMono_mem_of_infinite_ordinal {μ : Ordinal.{u}}
       by_contra hnone; push Not at hnone
       exact hS₀inf ((hS₀fin α hα).subset fun γ hγ ↦ ⟨hγ, hnone γ hγ⟩)
     let f : ↥S₀ → ↥S₀ := fun α ↦
-      ⟨Classical.choose (hstep α.1 α.2), (Classical.choose_spec (hstep α.1 α.2)).1⟩
+      ⟨Classical.choose (hstep α.val α.property),
+        (Classical.choose_spec (hstep α.val α.property)).1⟩
     let a₀ : ↥S₀ := ⟨hS₀inf.nonempty.some, hS₀inf.nonempty.some_mem⟩
     let σ₀ : ℕ → ↥S₀ := Nat.rec a₀ (fun _ prev ↦ f prev)
-    exact ⟨fun n ↦ (σ₀ n).1,
-      strictMono_nat_of_lt_succ fun n ↦ (Classical.choose_spec (hstep (σ₀ n).1 (σ₀ n).2)).2,
-      fun n ↦ (σ₀ n).2⟩
+    exact ⟨fun n ↦ (σ₀ n).val,
+      strictMono_nat_of_lt_succ fun n ↦
+        (Classical.choose_spec (hstep (σ₀ n).val (σ₀ n).property)).2,
+      fun n ↦ (σ₀ n).property⟩
   let T : Set (Set.Iio μ) := {α ∈ S | (S ∩ Set.Iio α).Infinite}
   by_cases hT : T.Nonempty
   · let αstar : Set.Iio μ := wellFounded_lt.min T hT
@@ -110,16 +120,18 @@ private lemma isEmbedding_toWeakSpace_subtype {E : Type u}
   let ι : WeakSpace ℝ F → WeakSpace ℝ E := fun w ↦
     toWeakSpace ℝ E (F.subtype ((toWeakSpace ℝ F).symm w))
   have hcont : Continuous ι := WeakBilin.continuous_of_continuous_eval _ fun g ↦
-    WeakBilin.eval_continuous (topDualPairing ℝ F).flip (g.comp F.subtypeL)
+    LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ F) (g.comp F.subtypeL)
   have hinj : Function.Injective ι := fun _ _ h ↦
     (toWeakSpace ℝ F).symm.injective (Subtype.ext ((toWeakSpace ℝ E).injective h))
-  have hinjF : Function.Injective (topDualPairing ℝ F).flip := fun x y h ↦ by
+  have hinjF : Function.Injective (WeakSpace.pairing ℝ F) := fun x y h ↦ by
     by_contra hne
-    obtain ⟨f, hf⟩ := SeparatingDual.exists_separating_of_ne (R := ℝ) hne
+    obtain ⟨f, hf⟩ := SeparatingDual.exists_separating_of_ne (R := ℝ)
+      (show (toWeakSpace ℝ F).symm x ≠ (toWeakSpace ℝ F).symm y from
+        fun h' ↦ hne ((toWeakSpace ℝ F).symm.injective h'))
     exact hf (DFunLike.congr_fun h f)
-  let φF : WeakSpace ℝ F → (StrongDual ℝ F → ℝ) := fun w f ↦ (topDualPairing ℝ F).flip w f
+  let φF : WeakSpace ℝ F → (StrongDual ℝ F → ℝ) := fun w f ↦ WeakSpace.pairing ℝ F w f
   have hφF : Topology.IsEmbedding φF :=
-    WeakBilin.isEmbedding (B := (topDualPairing ℝ F).flip) hinjF
+    LinearMap.IsWeak.isEmbedding (B := WeakSpace.pairing ℝ F) hinjF
   have hle_ind : TopologicalSpace.induced ι inferInstance ≤
       (inferInstance : TopologicalSpace (WeakSpace ℝ F)) := by
     rw [hφF.isInducing.eq_induced]
@@ -136,7 +148,7 @@ private lemma isEmbedding_toWeakSpace_subtype {E : Type u}
     rw [heq]
     exact @Continuous.comp (WeakSpace ℝ F) (WeakSpace ℝ E) ℝ
       (TopologicalSpace.induced ι inferInstance) inferInstance inferInstance _ _
-      (WeakBilin.eval_continuous (topDualPairing ℝ E).flip g) continuous_induced_dom
+      (LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ E) g) continuous_induced_dom
   exact ⟨⟨le_antisymm (continuous_iff_le_induced.mp hcont) hle_ind⟩, hinj⟩
 
 /-! ### Induction on density cardinal -/
@@ -155,7 +167,7 @@ private lemma amirLindenstrauss_base_countable {κ : Cardinal.{u}} (hκ : κ ≤
   have hS_count : S.Countable := Cardinal.le_aleph0_iff_set_countable.mp (hScard.trans hκ)
   have hsep : TopologicalSpace.IsSeparable (Set.univ : Set E) :=
     hS.closure_eq ▸ hS_count.isSeparable.closure
-  obtain ⟨f, hf_norm, hf_inj⟩ := TauCeti.exists_seq_dual_injOn_of_isSeparable ℝ hsep
+  obtain ⟨f, hf_norm, hf_inj⟩ := hsep.exists_seq_dual_injOn ℝ
   let : TopologicalSpace (ULift.{u} ℕ) := ⊥
   let hdisc : DiscreteTopology (ULift.{u} ℕ) := discreteTopology_bot (ULift.{u} ℕ)
   let coeff : ℕ → ℝ := fun n ↦ (1 / 2 : ℝ) ^ (n + 1)
@@ -222,18 +234,19 @@ private lemma amirLindenstrauss_fiber_step {E : Type u}
     (hPP : ∀ α, (P α).comp (P α) = P α)
     (hcomm : ∀ {α β}, β ≤ α → (P α).comp (P β) = P β ∧ (P β).comp (P α) = P β)
     (hDprops : ∀ α, D α ⊆ Set.range (P α) ∧ Set.range (P α) ⊆ closure (D α) ∧
-      #(D α) ≤ max Cardinal.aleph0 α.1.card)
+      #(D α) ≤ max Cardinal.aleph0 α.val.card)
     (ih : ∀ lam < κ, AmirLindenstraussAux.{u} lam) (i : κ.ord.ToType) :
-    let Q := P ⟨Order.succ i.toOrd.1, (hμ_lim.succ_lt i.toOrd.2).le⟩ - P ⟨i.toOrd.1, i.toOrd.2.le⟩
+    let Q := P ⟨Order.succ i.toOrd.val, (hμ_lim.succ_lt i.toOrd.property).le⟩ -
+      P ⟨i.toOrd.val, i.toOrd.property.le⟩
     ∃ (Γ : Type u) (_ : TopologicalSpace Γ), DiscreteTopology Γ ∧
       ∃ T : LinearMap.range Q.toLinearMap →L[ℝ] C₀(Γ, ℝ), ‖T‖ ≤ 1 ∧ Function.Injective T := by
-  let p₁ := P ⟨Order.succ i.toOrd.1, (hμ_lim.succ_lt i.toOrd.2).le⟩
-  let p₀ := P ⟨i.toOrd.1, i.toOrd.2.le⟩
+  let p₁ := P ⟨Order.succ i.toOrd.val, (hμ_lim.succ_lt i.toOrd.property).le⟩
+  let p₀ := P ⟨i.toOrd.val, i.toOrd.property.le⟩
   let Q := p₁ - p₀
   have hp1 : p₁.comp p₁ = p₁ := hPP _
   have hp0 : p₀.comp p₀ = p₀ := hPP _
-  have h10 : p₁.comp p₀ = p₀ := (hcomm (Order.le_succ i.toOrd.1)).1
-  have h01 : p₀.comp p₁ = p₀ := (hcomm (Order.le_succ i.toOrd.1)).2
+  have h10 : p₁.comp p₀ = p₀ := (hcomm (Order.le_succ i.toOrd.val)).1
+  have h01 : p₀.comp p₁ = p₀ := (hcomm (Order.le_succ i.toOrd.val)).2
   have hQQ : Q.comp Q = Q := by
     ext x
     change (p₁ - p₀) ((p₁ - p₀) x) = (p₁ - p₀) x
@@ -253,10 +266,10 @@ private lemma amirLindenstrauss_fiber_step {E : Type u}
     exact (ContinuousLinearMap.id ℝ E - Q).isClosed_ker
   have : CompleteSpace E_sub := hE_closed.completeSpace_coe
   let q : E →L[ℝ] E_sub := Q.codRestrict E_sub fun x ↦ ⟨x, rfl⟩
-  have hq_self (y : E_sub) : q y.1 = y := by
-    obtain ⟨u, hu⟩ := y.2
+  have hq_self (y : E_sub) : q y.val = y := by
+    obtain ⟨u, hu⟩ := y.property
     apply Subtype.ext
-    have hcomp : Q y.1 = y.1 := by
+    have hcomp : Q y.val = y.val := by
       rw [← hu]; exact DFunLike.congr_fun hQQ u
     exact hcomp
   let Ki : Set E_sub := q '' K
@@ -264,7 +277,7 @@ private lemma amirLindenstrauss_fiber_step {E : Type u}
     let f_w : WeakSpace ℝ E → WeakSpace ℝ E_sub := fun w ↦
       toWeakSpace ℝ E_sub (q ((toWeakSpace ℝ E).symm w))
     have hf_w : Continuous f_w := WeakBilin.continuous_of_continuous_eval _ fun φ ↦
-      WeakBilin.eval_continuous (topDualPairing ℝ E).flip (φ.comp q)
+      LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ E) (φ.comp q)
     have himg : f_w '' (toWeakSpace ℝ E '' K) = toWeakSpace ℝ E_sub '' Ki := by
       ext w
       simp only [f_w, Ki, Set.mem_image]
@@ -277,46 +290,48 @@ private lemma amirLindenstrauss_fiber_step {E : Type u}
   have hKi_span : closure (Submodule.span ℝ Ki : Set E_sub) = Set.univ := by
     rw [eq_univ_iff_forall]
     intro y
-    have hy_cl : y.1 ∈ closure (Submodule.span ℝ K : Set E) := hspan.symm ▸ Set.mem_univ y.1
+    have hy_cl : y.val ∈ closure (Submodule.span ℝ K : Set E) := hspan.symm ▸ Set.mem_univ y.val
     rw [← hq_self y]
-    have himg_cl : q y.1 ∈ closure (q '' (Submodule.span ℝ K : Set E)) :=
-      image_closure_subset_closure_image q.continuous ⟨y.1, hy_cl, rfl⟩
+    have himg_cl : q y.val ∈ closure (q '' (Submodule.span ℝ K : Set E)) :=
+      image_closure_subset_closure_image q.continuous ⟨y.val, hy_cl, rfl⟩
     have hmap_span : q '' (Submodule.span ℝ K : Set E) = (Submodule.span ℝ Ki : Set E_sub) := by
       change q.toLinearMap '' (Submodule.span ℝ K : Set E) = _
       rw [← Submodule.map_coe q.toLinearMap (Submodule.span ℝ K), Submodule.map_span]
       rfl
     rwa [hmap_span] at himg_cl
-  let Si : Set E_sub := q '' D ⟨Order.succ i.toOrd.1, (hμ_lim.succ_lt i.toOrd.2).le⟩
+  let Si : Set E_sub := q '' D ⟨Order.succ i.toOrd.val, (hμ_lim.succ_lt i.toOrd.property).le⟩
   have hSi_dense : Dense Si := fun y ↦ by
-    have hy_range : y.1 ∈ Set.range p₁ := by
-      obtain ⟨u, hu⟩ := y.2
+    have hy_range : y.val ∈ Set.range p₁ := by
+      obtain ⟨u, hu⟩ := y.property
       refine ⟨Q u, ?_⟩
       rw [← hu]
       change p₁ (p₁ u - p₀ u) = p₁ u - p₀ u
       rw [map_sub, ← ContinuousLinearMap.comp_apply, hp1, ← ContinuousLinearMap.comp_apply, h10]
-    have hy_cl : y.1 ∈ closure (D ⟨Order.succ i.toOrd.1, (hμ_lim.succ_lt i.toOrd.2).le⟩) :=
-      (hDprops ⟨Order.succ i.toOrd.1, (hμ_lim.succ_lt i.toOrd.2).le⟩).2.1 hy_range
+    have hy_cl : y.val ∈
+        closure (D ⟨Order.succ i.toOrd.val, (hμ_lim.succ_lt i.toOrd.property).le⟩) :=
+      (hDprops ⟨Order.succ i.toOrd.val, (hμ_lim.succ_lt i.toOrd.property).le⟩).2.1 hy_range
     rw [← hq_self y]
-    exact image_closure_subset_closure_image q.continuous ⟨y.1, hy_cl, rfl⟩
-  let lam_i : Cardinal.{u} := max Cardinal.aleph0 (Order.succ i.toOrd.1).card
+    exact image_closure_subset_closure_image q.continuous ⟨y.val, hy_cl, rfl⟩
+  let lam_i : Cardinal.{u} := max Cardinal.aleph0 (Order.succ i.toOrd.val).card
   have hlam_lt : lam_i < κ := by
     refine max_lt hκ ?_
     rw [← Cardinal.lt_ord]
-    exact hμ_lim.succ_lt i.toOrd.2
+    exact hμ_lim.succ_lt i.toOrd.property
   have hSi_card : #Si ≤ lam_i :=
     Cardinal.mk_image_le.trans
-      (hDprops ⟨Order.succ i.toOrd.1, (hμ_lim.succ_lt i.toOrd.2).le⟩).2.2
+      (hDprops ⟨Order.succ i.toOrd.val, (hμ_lim.succ_lt i.toOrd.property).le⟩).2.2
   exact ih lam_i hlam_lt E_sub Ki hKi_compact h0Ki hKi_span Si hSi_dense hSi_card
 
 private lemma amirLindenstrauss_assemble_tendsto {E : Type u}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Ordinal.{u}}
     (hμ_lim : Order.IsSuccLimit μ) (P : {α : Ordinal.{u} // α ≤ μ} → (E →L[ℝ] E))
-    (hlim : ∀ (α : {α : Ordinal.{u} // α ≤ μ}), Order.IsSuccLimit α.1 →
-      ∀ x : E, Tendsto (fun β : Set.Iio α.1 ↦ P ⟨β.1, β.2.le.trans α.2⟩ x) atTop (𝓝 (P α x)))
+    (hlim : ∀ (α : {α : Ordinal.{u} // α ≤ μ}), Order.IsSuccLimit α.val →
+      ∀ x : E, Tendsto (fun β : Set.Iio α.val ↦ P ⟨β.val, β.property.le.trans α.property⟩ x)
+        atTop (𝓝 (P α x)))
     (Γi : μ.ToType → Type u) [∀ i, TopologicalSpace (Γi i)] [∀ i, DiscreteTopology (Γi i)]
     (Q : μ.ToType → (E →L[ℝ] E))
-    (hQ_def : ∀ i, Q i = P ⟨Order.succ i.toOrd.1, (hμ_lim.succ_lt i.toOrd.2).le⟩ -
-      P ⟨i.toOrd.1, i.toOrd.2.le⟩)
+    (hQ_def : ∀ i, Q i = P ⟨Order.succ i.toOrd.val, (hμ_lim.succ_lt i.toOrd.property).le⟩ -
+      P ⟨i.toOrd.val, i.toOrd.property.le⟩)
     (q : ∀ i : μ.ToType, E →L[ℝ] LinearMap.range (Q i).toLinearMap)
     (hq_def : ∀ i x, (q i x : E) = Q i x)
     (Ti : ∀ i : μ.ToType, LinearMap.range (Q i).toLinearMap →L[ℝ] C₀(Γi i, ℝ))
@@ -354,47 +369,47 @@ private lemma amirLindenstrauss_assemble_tendsto {E : Type u}
     exact hBad_inf ((hfin.biUnion fun α _ ↦
       (hslice_fin (Ordinal.ToType.mk α)).image _).subset hbad_sub)
   obtain ⟨σ, hσmono, hσmem⟩ := exists_strictMono_mem_of_infinite_ordinal hSbad_inf
-  let δ : Ordinal.{u} := ⨆ n : ℕ, Order.succ (σ n).1
-  have hδ_le : δ ≤ μ := Ordinal.iSup_le fun n ↦ (hμ_lim.succ_lt (σ n).2).le
+  let δ : Ordinal.{u} := ⨆ n : ℕ, Order.succ (σ n).val
+  have hδ_le : δ ≤ μ := Ordinal.iSup_le fun n ↦ (hμ_lim.succ_lt (σ n).property).le
   have hδ_lim : Order.IsSuccLimit δ := by
     have hne0 : δ ≠ 0 :=
-      ((bot_le.trans_lt (Order.lt_succ (σ 0).1)).trans_le
+      ((bot_le.trans_lt (Order.lt_succ (σ 0).val)).trans_le
         (le_ciSup Ordinal.bddAbove_of_small 0)).ne'
     refine Ordinal.isSuccLimit_iff.mpr ⟨hne0, Order.isSuccPrelimit_iff_succ_lt.mpr fun η hη ↦ ?_⟩
     rw [Ordinal.lt_iSup_iff] at hη
     obtain ⟨k, hk⟩ := hη
     exact ((Order.succ_le_succ (Order.lt_succ_iff.mp hk)).trans_lt
-      (Order.succ_lt_succ (show (σ k).1 < (σ (k + 1)).1 from
+      (Order.succ_lt_succ (show (σ k).val < (σ (k + 1)).val from
         hσmono (Nat.lt_succ_self k)))).trans_le (le_ciSup Ordinal.bddAbove_of_small (k + 1))
   have : Nonempty (Set.Iio δ) := ⟨⟨0, hδ_lim.pos⟩⟩
   have hcont_δ := hlim ⟨δ, hδ_le⟩ hδ_lim x
   rw [Metric.tendsto_atTop] at hcont_δ
   obtain ⟨β₀, hβ₀⟩ := hcont_δ (ε / 2) (half_pos hε)
-  have hβ₀_lt : β₀.1 < δ := β₀.2
+  have hβ₀_lt : β₀.val < δ := β₀.property
   rw [Ordinal.lt_iSup_iff] at hβ₀_lt
   obtain ⟨n, hn⟩ := hβ₀_lt
-  have hn1_lt : (σ (n + 1)).1 < δ :=
+  have hn1_lt : (σ (n + 1)).val < δ :=
     (Order.lt_succ _).trans_le (le_ciSup Ordinal.bddAbove_of_small (n + 1))
-  have hsn1_lt : Order.succ (σ (n + 1)).1 < δ :=
-    (Order.succ_lt_succ (show (σ (n + 1)).1 < (σ (n + 2)).1 from
+  have hsn1_lt : Order.succ (σ (n + 1)).val < δ :=
+    (Order.succ_lt_succ (show (σ (n + 1)).val < (σ (n + 2)).val from
       hσmono (Nat.lt_succ_self (n + 1)))).trans_le
       (le_ciSup Ordinal.bddAbove_of_small (n + 2))
-  have hle1 : β₀ ≤ ⟨(σ (n + 1)).1, hn1_lt⟩ :=
+  have hle1 : β₀ ≤ ⟨(σ (n + 1)).val, hn1_lt⟩ :=
     hn.le.trans (Order.succ_le_of_lt (hσmono (Nat.lt_succ_self n)))
-  have hd1 := hβ₀ ⟨(σ (n + 1)).1, hn1_lt⟩ hle1
-  have hd2 := hβ₀ ⟨Order.succ (σ (n + 1)).1, hsn1_lt⟩
+  have hd1 := hβ₀ ⟨(σ (n + 1)).val, hn1_lt⟩ hle1
+  have hd2 := hβ₀ ⟨Order.succ (σ (n + 1)).val, hsn1_lt⟩
     (hle1.trans (Subtype.mk_le_mk.mpr (Order.le_succ _)))
   have hQ_small : ‖Q (Ordinal.ToType.mk (σ (n + 1))) x‖ < ε := by
     have hi_eq : (Ordinal.ToType.mk (σ (n + 1))).toOrd = σ (n + 1) :=
       Ordinal.ToType.mk.symm_apply_apply _
     have hq_eq : Q (Ordinal.ToType.mk (σ (n + 1))) x =
-        P ⟨Order.succ (σ (n + 1)).1, (hμ_lim.succ_lt (σ (n + 1)).2).le⟩ x -
-        P ⟨(σ (n + 1)).1, (σ (n + 1)).2.le⟩ x := by
+        P ⟨Order.succ (σ (n + 1)).val, (hμ_lim.succ_lt (σ (n + 1)).property).le⟩ x -
+        P ⟨(σ (n + 1)).val, (σ (n + 1)).property.le⟩ x := by
       rw [hQ_def]; simp [hi_eq]
     rw [hq_eq, ← dist_eq_norm]
-    calc dist (P ⟨Order.succ (σ (n + 1)).1, _⟩ x) (P ⟨(σ (n + 1)).1, _⟩ x)
-        ≤ dist (P ⟨Order.succ (σ (n + 1)).1, _⟩ x) (P ⟨δ, hδ_le⟩ x) +
-          dist (P ⟨δ, hδ_le⟩ x) (P ⟨(σ (n + 1)).1, _⟩ x) := dist_triangle _ _ _
+    calc dist (P ⟨Order.succ (σ (n + 1)).val, _⟩ x) (P ⟨(σ (n + 1)).val, _⟩ x)
+        ≤ dist (P ⟨Order.succ (σ (n + 1)).val, _⟩ x) (P ⟨δ, hδ_le⟩ x) +
+          dist (P ⟨δ, hδ_le⟩ x) (P ⟨(σ (n + 1)).val, _⟩ x) := dist_triangle _ _ _
       _ < ε / 2 + ε / 2 := by rw [dist_comm (P ⟨δ, hδ_le⟩ x)]; exact add_lt_add hd2 hd1
       _ = ε := add_halves ε
   obtain ⟨γ, hγ⟩ := hσmem (n + 1)
@@ -417,17 +432,20 @@ private lemma amirLindenstrauss_assemble {E : Type u}
     (hP0 : P ⟨0, bot_le⟩ = 0)
     (hPμ : P ⟨μ, le_rfl⟩ = ContinuousLinearMap.id ℝ E)
     (hPnorm : ∀ α, ‖P α‖ ≤ 1)
-    (hlim : ∀ (α : {α : Ordinal.{u} // α ≤ μ}), Order.IsSuccLimit α.1 →
-      ∀ x : E, Tendsto (fun β : Set.Iio α.1 ↦ P ⟨β.1, β.2.le.trans α.2⟩ x) atTop (𝓝 (P α x)))
+    (hlim : ∀ (α : {α : Ordinal.{u} // α ≤ μ}), Order.IsSuccLimit α.val →
+      ∀ x : E, Tendsto (fun β : Set.Iio α.val ↦ P ⟨β.val, β.property.le.trans α.property⟩ x)
+        atTop (𝓝 (P α x)))
     (Γi : μ.ToType → Type u) [∀ i, TopologicalSpace (Γi i)] [∀ i, DiscreteTopology (Γi i)]
-    (Ti : ∀ i : μ.ToType, (LinearMap.range ((P ⟨Order.succ i.toOrd.1,
-      (hμ_lim.succ_lt i.toOrd.2).le⟩ - P ⟨i.toOrd.1, i.toOrd.2.le⟩).toLinearMap)) →L[ℝ]
+    (Ti : ∀ i : μ.ToType, (LinearMap.range ((P ⟨Order.succ i.toOrd.val,
+      (hμ_lim.succ_lt i.toOrd.property).le⟩ -
+      P ⟨i.toOrd.val, i.toOrd.property.le⟩).toLinearMap)) →L[ℝ]
       C₀(Γi i, ℝ))
     (hTi_norm : ∀ i, ‖Ti i‖ ≤ 1) (hTi_inj : ∀ i, Function.Injective (Ti i)) :
     ∃ (Γ : Type u) (_ : TopologicalSpace Γ), DiscreteTopology Γ ∧
       ∃ T : E →L[ℝ] C₀(Γ, ℝ), ‖T‖ ≤ 1 ∧ Function.Injective T := by
   let Q : μ.ToType → (E →L[ℝ] E) := fun i ↦
-    P ⟨Order.succ i.toOrd.1, (hμ_lim.succ_lt i.toOrd.2).le⟩ - P ⟨i.toOrd.1, i.toOrd.2.le⟩
+    P ⟨Order.succ i.toOrd.val, (hμ_lim.succ_lt i.toOrd.property).le⟩ -
+      P ⟨i.toOrd.val, i.toOrd.property.le⟩
   have hQnorm (i : μ.ToType) : ‖Q i‖ ≤ 2 :=
     (norm_sub_le _ _).trans ((add_le_add (hPnorm _) (hPnorm _)).trans_eq (by norm_num))
   let q : ∀ i : μ.ToType, E →L[ℝ] LinearMap.range (Q i).toLinearMap := fun i ↦
@@ -469,7 +487,8 @@ private lemma amirLindenstrauss_assemble {E : Type u}
   rw [injective_iff_map_eq_zero]
   intro x hx
   have hQ_zero : ∀ α : Set.Iio μ,
-      P ⟨Order.succ α.1, (hμ_lim.succ_lt α.2).le⟩ x = P ⟨α.1, α.2.le⟩ x := fun α ↦ by
+      P ⟨Order.succ α.val, (hμ_lim.succ_lt α.property).le⟩ x =
+        P ⟨α.val, α.property.le⟩ x := fun α ↦ by
     let i := Ordinal.ToType.mk α
     have hi : Ti i (q i x) = 0 := by
       ext γ
@@ -478,7 +497,7 @@ private lemma amirLindenstrauss_assemble {E : Type u}
       exact mul_eq_zero.mp hcoord |>.resolve_left (by norm_num)
     have hQi : Q i x = 0 := congrArg Subtype.val (hTi_inj i (hi.trans (map_zero (Ti i)).symm))
     have hi_eq : i.toOrd = α := Ordinal.ToType.mk.symm_apply_apply α
-    change P ⟨Order.succ i.toOrd.1, _⟩ x - P ⟨i.toOrd.1, _⟩ x = 0 at hQi
+    change P ⟨Order.succ i.toOrd.val, _⟩ x - P ⟨i.toOrd.val, _⟩ x = 0 at hQi
     rw [hi_eq] at hQi; exact sub_eq_zero.mp hQi
   have hP_zero : ∀ α : Ordinal.{u}, ∀ hα : α ≤ μ, P ⟨α, hα⟩ x = 0 := by
     intro α hα
@@ -490,8 +509,8 @@ private lemma amirLindenstrauss_assemble {E : Type u}
       have hβ_lt : β < μ := (Order.lt_succ β).trans_le hα
       rw [hQ_zero ⟨β, hβ_lt⟩]; exact ih β (Order.lt_succ β) hβ_lt.le
     · have htend := hlim ⟨α, hα⟩ hα_lim x
-      have hconst : Tendsto (fun β : Set.Iio α ↦ P ⟨β.1, β.2.le.trans hα⟩ x) atTop (𝓝 0) :=
-        tendsto_const_nhds.congr fun β ↦ (ih β.1 β.2 (β.2.le.trans hα)).symm
+      have hconst : Tendsto (fun β : Set.Iio α ↦ P ⟨β.val, β.property.le.trans hα⟩ x) atTop (𝓝 0) :=
+        tendsto_const_nhds.congr fun β ↦ (ih β.val β.property (β.property.le.trans hα)).symm
       have : Nonempty (Set.Iio α) := ⟨⟨0, hα_lim.pos⟩⟩
       exact tendsto_nhds_unique htend hconst
   simpa [hPμ] using hP_zero μ le_rfl
@@ -569,7 +588,7 @@ theorem exists_continuousLinearMap_injective_zeroAtInfty_of_isCompact
     have hsp : F.subtype '' (Submodule.span ℝ K₁ : Set F) = (Submodule.span ℝ K : Set E) := by
       rw [← Submodule.map_coe F.subtype (Submodule.span ℝ K₁), Submodule.map_span, hK₁_img]
     rw [hsp]
-    exact y.2
+    exact y.property
   exact exists_continuousLinearMap_injective_zeroAtInfty_of_wcg hK₁ hspan₁
 
 /-- **Amir–Lindenstrauss theorem (Eberlein compact embedding)**: every compact subset $K$ of
@@ -589,26 +608,26 @@ theorem exists_isEmbedding_zeroAtInfty_pointwise_of_isCompact
     exists_continuousLinearMap_injective_zeroAtInfty_of_isCompact hK₀
   let : TopologicalSpace Γ := tΓ
   let : DiscreteTopology Γ := hdisc
-  let memF : ∀ w : K, (toWeakSpace ℝ E).symm w.1 ∈ F := fun w ↦
-    Submodule.le_topologicalClosure _ (Submodule.subset_span w.2)
+  let memF : ∀ w : K, (toWeakSpace ℝ E).symm w.val ∈ F := fun w ↦
+    Submodule.le_topologicalClosure _ (Submodule.subset_span w.property)
   let f : K → {g : Γ → ℝ | Tendsto g cofinite (𝓝 0)} := fun w ↦
-    ⟨T ⟨(toWeakSpace ℝ E).symm w.1, memF w⟩,
-      ZeroAtInftyContinuousMap.tendsto_cofinite (T ⟨(toWeakSpace ℝ E).symm w.1, memF w⟩)⟩
+    ⟨T ⟨(toWeakSpace ℝ E).symm w.val, memF w⟩,
+      ZeroAtInftyContinuousMap.tendsto_cofinite (T ⟨(toWeakSpace ℝ E).symm w.val, memF w⟩)⟩
   have hf_cont : Continuous f := by
     refine Continuous.subtype_mk (continuous_pi fun γ ↦ ?_) _
     let φ : StrongDual ℝ F := (ZeroAtInftyContinuousMap.evalCLM ℝ γ).comp T
     obtain ⟨ψ, hψ, -⟩ := exists_extension_norm_eq F φ
-    have heq : (fun w : K ↦ (T ⟨(toWeakSpace ℝ E).symm w.1, memF w⟩) γ) =
-        fun w : K ↦ ψ ((toWeakSpace ℝ E).symm w.1) := by
+    have heq : (fun w : K ↦ (T ⟨(toWeakSpace ℝ E).symm w.val, memF w⟩) γ) =
+        fun w : K ↦ ψ ((toWeakSpace ℝ E).symm w.val) := by
       ext w
-      simpa [φ] using (hψ ⟨(toWeakSpace ℝ E).symm w.1, memF w⟩).symm
+      simpa [φ] using (hψ ⟨(toWeakSpace ℝ E).symm w.val, memF w⟩).symm
     rw [heq]
-    exact (WeakBilin.eval_continuous (topDualPairing ℝ E).flip ψ).comp continuous_subtype_val
+    exact (LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ E) ψ).comp continuous_subtypeVal
   have hf_inj : Function.Injective f := fun w₁ w₂ h ↦ by
-    have hT : T ⟨(toWeakSpace ℝ E).symm w₁.1, memF w₁⟩ =
-        T ⟨(toWeakSpace ℝ E).symm w₂.1, memF w₂⟩ := by
+    have hT : T ⟨(toWeakSpace ℝ E).symm w₁.val, memF w₁⟩ =
+        T ⟨(toWeakSpace ℝ E).symm w₂.val, memF w₂⟩ := by
       ext γ; exact congrFun (congrArg Subtype.val h) γ
-    have hx : (toWeakSpace ℝ E).symm w₁.1 = (toWeakSpace ℝ E).symm w₂.1 :=
+    have hx : (toWeakSpace ℝ E).symm w₁.val = (toWeakSpace ℝ E).symm w₂.val :=
       congrArg (Subtype.val : F → E) (hTinj hT)
     exact Subtype.ext ((toWeakSpace ℝ E).symm.injective hx)
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
@@ -634,13 +653,14 @@ theorem isCompact_insert_zero_range_single_one (I : Type u) [TopologicalSpace I]
   have htend : Tendsto
       (fun i : I ↦ toWeakSpace ℝ C₀(I, ℝ) (ZeroAtInftyContinuousMap.single i (1 : ℝ)))
       cofinite (𝓝 0) := by
-    have hinj : Function.Injective (topDualPairing ℝ C₀(I, ℝ)).flip := by
-      intro x y h
+    have hinj : Function.Injective (WeakSpace.pairing ℝ C₀(I, ℝ)) := fun x y h ↦ by
       by_contra hne
-      obtain ⟨f, hf⟩ := SeparatingDual.exists_separating_of_ne (R := ℝ) hne
+      obtain ⟨f, hf⟩ := SeparatingDual.exists_separating_of_ne (R := ℝ)
+        (show (toWeakSpace ℝ C₀(I, ℝ)).symm x ≠ (toWeakSpace ℝ C₀(I, ℝ)).symm y from
+          fun h' ↦ hne ((toWeakSpace ℝ C₀(I, ℝ)).symm.injective h'))
       exact hf (DFunLike.congr_fun h f)
-    refine (WeakBilin.tendsto_iff_forall_eval_tendsto (B := (topDualPairing ℝ C₀(I, ℝ)).flip)
-      hinj).mpr fun φ ↦ ?_
+    refine (LinearMap.IsWeak.tendsto_iff_forall_eval_tendsto
+      (B := WeakSpace.pairing ℝ C₀(I, ℝ)) hinj).mpr fun φ ↦ ?_
     have hsum : Summable (fun i : I ↦ |φ (ZeroAtInftyContinuousMap.single i (1 : ℝ))|) := by
       refine summable_of_sum_le (c := ‖φ‖) (fun _ ↦ abs_nonneg _) (fun s ↦ ?_)
       let σ : I → ℝ := fun i ↦
@@ -664,10 +684,10 @@ theorem isCompact_insert_zero_range_single_one (I : Type u) [TopologicalSpace I]
         _ ≤ ‖φ‖ * ‖∑ i ∈ s, ZeroAtInftyContinuousMap.single i (σ i)‖ := φ.le_opNorm _
         _ ≤ ‖φ‖ * 1 := by gcongr
         _ = ‖φ‖ := mul_one _
-    have hev_eq : (fun i : I ↦ (topDualPairing ℝ C₀(I, ℝ)).flip
+    have hev_eq : (fun i : I ↦ WeakSpace.pairing ℝ C₀(I, ℝ)
         (toWeakSpace ℝ C₀(I, ℝ) (ZeroAtInftyContinuousMap.single i (1 : ℝ))) φ) =
         fun i : I ↦ φ (ZeroAtInftyContinuousMap.single i (1 : ℝ)) := rfl
-    have h0_eq : ((topDualPairing ℝ C₀(I, ℝ)).flip (0 : WeakSpace ℝ C₀(I, ℝ))) φ = 0 :=
+    have h0_eq : WeakSpace.pairing ℝ C₀(I, ℝ) (0 : WeakSpace ℝ C₀(I, ℝ)) φ = 0 :=
       map_zero φ
     rw [hev_eq, h0_eq]
     exact tendsto_zero_iff_norm_tendsto_zero.mpr (by simpa [Real.norm_eq_abs] using

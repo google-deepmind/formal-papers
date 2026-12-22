@@ -55,6 +55,11 @@ canonical bijection $E(S) \simeq \mathcal{F}$.
 - `RegularStarSemigroup.exists_nontrivial_noninverse`,
   `RegularStarSemigroup.exists_nontrivial_inverse`: nontrivial witnesses on the $2 \times 2$
   rectangular band and `Multiplicative ℤ`.
+
+## References
+
+* James East, *Presentations for Temperley-Lieb algebras*, arXiv:2101.02862 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -82,10 +87,10 @@ namespace StarMulHom
 variable {S T U V : Type*} [Mul S] [Star S] [Mul T] [Star T] [Mul U] [Star U] [Mul V] [Star V]
 
 /-- Underlying multiplicative homomorphism of a `StarMulHom`. -/
-def toMulHom (f : StarMulHom S T) : S →ₙ* T := f.1
+def toMulHom (f : StarMulHom S T) : S →ₙ* T := f.val
 
 /-- Definitional unfolding of `StarMulHom.toMulHom`. -/
-lemma toMulHom_def (f : StarMulHom S T) : f.toMulHom = f.1 := rfl
+lemma toMulHom_def (f : StarMulHom S T) : f.toMulHom = f.val := rfl
 
 /-- Construct a `StarMulHom` from a multiplicative homomorphism preserving `star`. -/
 def mk (f : S →ₙ* T) (hstar : ∀ s : S, f (star s) = star (f s)) : StarMulHom S T := ⟨f, hstar⟩
@@ -96,14 +101,14 @@ lemma mk_def (f : S →ₙ* T) (hstar : ∀ s : S, f (star s) = star (f s)) :
 
 /-- `FunLike` instance for `StarMulHom`. -/
 instance instFunLike : FunLike (StarMulHom S T) S T where
-  coe f := f.1
+  coe f := f.val
   coe_injective _ _ h := Subtype.ext (DFunLike.coe_injective h)
 
 /-- `MulHomClass` instance for `StarMulHom`. -/
-instance instMulHomClass : MulHomClass (StarMulHom S T) S T := ⟨fun f ↦ map_mul f.1⟩
+instance instMulHomClass : MulHomClass (StarMulHom S T) S T := ⟨fun f ↦ map_mul f.val⟩
 
 /-- `StarHomClass` instance for `StarMulHom`. -/
-instance instStarHomClass : StarHomClass (StarMulHom S T) S T := ⟨fun f ↦ f.2⟩
+instance instStarHomClass : StarHomClass (StarMulHom S T) S T := ⟨fun f ↦ f.property⟩
 
 /-- Coercion of `StarMulHom.toMulHom` to a function agrees with `f`. -/
 @[simp, grind =] theorem coe_toMulHom (f : StarMulHom S T) : ⇑f.toMulHom = f := rfl
@@ -469,14 +474,14 @@ theorem projLE_antisymm {p q : S} (hp : p ∈ projections S) (hq : q ∈ project
 variable (S) in
 /-- The partial order `projLE` on `↥(projections S)`. -/
 instance instPartialOrderProjections : PartialOrder ↥(projections S) where
-  le p q := projLE p.1 q.1
-  le_refl p := projLE_refl p.2
-  le_trans p q r hpq hqr := projLE_trans p.2 q.2 r.2 hpq hqr
-  le_antisymm p q hpq hqp := Subtype.ext (projLE_antisymm p.2 q.2 hpq hqp)
+  le p q := projLE p.val q.val
+  le_refl p := projLE_refl p.property
+  le_trans p q r hpq hqr := projLE_trans p.property q.property r.property hpq hqr
+  le_antisymm p q hpq hqp := Subtype.ext (projLE_antisymm p.property q.property hpq hqp)
 
 /-- Simp characterization of the partial order on `↥(projections S)`. -/
 @[simp, grind =] theorem projections_le_iff {p q : ↥(projections S)} :
-    p ≤ q ↔ projLE p.1 q.1 := Iff.rfl
+    p ≤ q ↔ projLE p.val q.val := Iff.rfl
 
 end ProjOrder
 
@@ -698,30 +703,35 @@ variable (S) in
 projections, sending $e \in E(S)$ to $(e e^*, e^* e)$ with inverse $(p, q) \mapsto p q$. -/
 def idempotentsEquivProjFriend :
     ↥(InverseSemigroup.idempotents S) ≃
-      {pq : ↥(projections S) × ↥(projections S) // projFriend pq.1.1 pq.2.1} where
+      {pq : ↥(projections S) × ↥(projections S) // projFriend pq.1.val pq.2.val} where
   toFun e :=
-    ⟨(⟨e.1 * star e.1, mul_star_self_mem_projections e.1⟩,
-      ⟨star e.1 * e.1, star_mul_self_mem_projections e.1⟩),
+    ⟨(⟨e.val * star e.val, mul_star_self_mem_projections e.val⟩,
+      ⟨star e.val * e.val, star_mul_self_mem_projections e.val⟩),
      ⟨by
-        have he : e.1 * e.1 = e.1 := e.2
-        have hse : star e.1 * star e.1 = star e.1 := by rw [← star_mul, he]
-        calc e.1 * star e.1 = (e.1 * star e.1 * e.1) * star e.1 := by
+        have he : e.val * e.val = e.val := e.property
+        have hse : star e.val * star e.val = star e.val := by rw [← star_mul, he]
+        calc e.val * star e.val = (e.val * star e.val * e.val) * star e.val := by
               rw [RegularStarSemigroup.mul_star_mul_self]
-          _ = e.1 * (star e.1 * star e.1) * (e.1 * e.1) * star e.1 := by rw [hse, he]
-          _ = (e.1 * star e.1) * (star e.1 * e.1) * (e.1 * star e.1) := by simp only [mul_assoc],
+          _ = e.val * (star e.val * star e.val) * (e.val * e.val) * star e.val := by rw [hse, he]
+          _ = (e.val * star e.val) * (star e.val * e.val) * (e.val * star e.val) := by
+            simp only [mul_assoc],
       by
-        have he : e.1 * e.1 = e.1 := e.2
-        have hse : star e.1 * star e.1 = star e.1 := by rw [← star_mul, he]
-        calc star e.1 * e.1 = (star e.1 * e.1 * star e.1) * e.1 := by rw [star_mul_self_mul_star]
-          _ = star e.1 * (e.1 * e.1) * (star e.1 * star e.1) * e.1 := by rw [he, hse]
-          _ = (star e.1 * e.1) * (e.1 * star e.1) * (star e.1 * e.1) := by simp only [mul_assoc]⟩⟩
-  invFun pq := ⟨pq.1.1.1 * pq.1.2.1, mul_mem_idempotents_of_mem_projections pq.1.1.2 pq.1.2.2⟩
+        have he : e.val * e.val = e.val := e.property
+        have hse : star e.val * star e.val = star e.val := by rw [← star_mul, he]
+        calc star e.val * e.val = (star e.val * e.val * star e.val) * e.val := by
+              rw [star_mul_self_mul_star]
+          _ = star e.val * (e.val * e.val) * (star e.val * star e.val) * e.val := by rw [he, hse]
+          _ = (star e.val * e.val) * (e.val * star e.val) * (star e.val * e.val) := by
+            simp only [mul_assoc]⟩⟩
+  invFun pq := ⟨pq.val.1.val * pq.val.2.val,
+    mul_mem_idempotents_of_mem_projections pq.val.1.property pq.val.2.property⟩
   left_inv e := Subtype.ext <| by
-    have hse : star e.1 * star e.1 = star e.1 := by rw [← star_mul, e.2]
-    calc (e.1 * star e.1) * (star e.1 * e.1) = e.1 * (star e.1 * star e.1) * e.1 := by
+    have hse : star e.val * star e.val = star e.val := by rw [← star_mul, e.property]
+    calc (e.val * star e.val) * (star e.val * e.val) =
+      e.val * (star e.val * star e.val) * e.val := by
           simp only [mul_assoc]
-      _ = e.1 * star e.1 * e.1 := by rw [hse]
-      _ = e.1 := RegularStarSemigroup.mul_star_mul_self e.1
+      _ = e.val * star e.val * e.val := by rw [hse]
+      _ = e.val := RegularStarSemigroup.mul_star_mul_self e.val
   right_inv pq := by
     rcases pq with ⟨⟨⟨p, hp⟩, ⟨q, hq⟩⟩, hpq⟩
     refine Subtype.ext (Prod.ext (Subtype.ext ?_) (Subtype.ext ?_))
@@ -737,18 +747,18 @@ def idempotentsEquivProjFriend :
 /-- First projection component of `idempotentsEquivProjFriend e`. -/
 @[simp, grind =] theorem idempotentsEquivProjFriend_apply_fst
     (e : ↥(InverseSemigroup.idempotents S)) :
-    ((idempotentsEquivProjFriend S e).1.1 : S) = e.1 * star e.1 := rfl
+    ((idempotentsEquivProjFriend S e).val.1 : S) = e.val * star e.val := rfl
 
 /-- Second projection component of `idempotentsEquivProjFriend e`. -/
 @[simp, grind =] theorem idempotentsEquivProjFriend_apply_snd
     (e : ↥(InverseSemigroup.idempotents S)) :
-    ((idempotentsEquivProjFriend S e).1.2 : S) = star e.1 * e.1 := rfl
+    ((idempotentsEquivProjFriend S e).val.2 : S) = star e.val * e.val := rfl
 
 /-- Underlying idempotent of `(idempotentsEquivProjFriend S).symm pq`. -/
 @[simp, grind =] theorem idempotentsEquivProjFriend_symm_apply
-    (pq : {pq : ↥(projections S) × ↥(projections S) // projFriend pq.1.1 pq.2.1}) :
+    (pq : {pq : ↥(projections S) × ↥(projections S) // projFriend pq.1.val pq.2.val}) :
     (((idempotentsEquivProjFriend S).symm pq : ↥(InverseSemigroup.idempotents S)) : S) =
-      pq.1.1.1 * pq.1.2.1 := rfl
+      pq.val.1.val * pq.val.2.val := rfl
 
 end FriendshipAndIdempotentBijection
 

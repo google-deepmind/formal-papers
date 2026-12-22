@@ -608,9 +608,9 @@ theorem IsTreeDecomposition.exists_bag_isBrambleCover {G : SimpleGraph V} {T : S
     ∃ t : I, IsBrambleCover ℬ (X t) := by
   have : Finite ℬ := hfin.to_subtype
   obtain ⟨t, ht⟩ := hTD.isTree.iInter_nonempty_of_preconnected
-    (F := fun B : ℬ ↦ bagFiber X B.1)
-    (fun B ↦ (hTD.connected_bagFiber (hℬ.connected_of_mem B.2)).preconnected)
-    (fun B₁ B₂ ↦ hTD.bagFiber_inter_nonempty (hℬ.touches B₁.2 B₂.2))
+    (F := fun B : ℬ ↦ bagFiber X B.val)
+    (fun B ↦ (hTD.connected_bagFiber (hℬ.connected_of_mem B.property)).preconnected)
+    (fun B₁ B₂ ↦ hTD.bagFiber_inter_nonempty (hℬ.touches B₁.property B₂.property))
   exact ⟨t, fun B hB ↦ Set.mem_iInter.mp ht ⟨B, hB⟩⟩
 
 /-- Every bramble `ℬ` in a finite simple graph `G` satisfies `brambleOrder ℬ ≤ G.treewidth + 1`. -/
@@ -1125,7 +1125,7 @@ private lemma connected_induce_image_connectedComponent_supp (G : SimpleGraph V)
     (C : (G.induce U).ConnectedComponent) :
     (G.induce (Subtype.val '' C.supp)).Connected := by
   obtain ⟨x₀, hx₀⟩ := C.nonempty_supp
-  have : Nonempty (Subtype.val '' C.supp) := ⟨⟨x₀.1, x₀, hx₀, rfl⟩⟩
+  have : Nonempty (Subtype.val '' C.supp) := ⟨⟨x₀.val, x₀, hx₀, rfl⟩⟩
   refine ⟨fun ⟨_, x, hx, hu⟩ ⟨_, y, hy, hv⟩ ↦ ?_⟩
   subst hu hv
   have hreach : (G.induce U).Reachable x y :=
@@ -1133,7 +1133,7 @@ private lemma connected_induce_image_connectedComponent_supp (G : SimpleGraph V)
   obtain ⟨p⟩ := hreach
   have hwalk : ∀ {a b : U} (_ : (G.induce U).Walk a b) (ha : a ∈ C.supp),
       ∃ hb : b ∈ C.supp,
-        (G.induce (Subtype.val '' C.supp)).Reachable ⟨a.1, a, ha, rfl⟩ ⟨b.1, b, hb, rfl⟩ := by
+        (G.induce (Subtype.val '' C.supp)).Reachable ⟨a.val, a, ha, rfl⟩ ⟨b.val, b, hb, rfl⟩ := by
     intro a b q ha
     induction q with
     | nil => exact ⟨ha, Reachable.refl _⟩
@@ -1143,7 +1143,7 @@ private lemma connected_induce_image_connectedComponent_supp (G : SimpleGraph V)
         exact (ConnectedComponent.eq.mpr ⟨hadj.toWalk⟩).symm.trans ha
       obtain ⟨hb, hrb⟩ := ih ha'
       have hadj' : (G.induce (Subtype.val '' C.supp)).Adj
-          ⟨a.1, a, ha, rfl⟩ ⟨a'.1, a', ha', rfl⟩ := hadj
+          ⟨a.val, a, ha, rfl⟩ ⟨a'.val, a', ha', rfl⟩ := hadj
       exact ⟨hb, hadj'.reachable.trans hrb⟩
   exact (hwalk p hx).2
 
@@ -1174,7 +1174,7 @@ theorem IsTreeDecomposition.exists_bag_weighted_balanced [Finite V] {G : SimpleG
   have hmem : Subtype.val '' C.supp ∈ ℬ :=
     ⟨connected_induce_image_connectedComponent_supp G (X t)ᶜ C, hgt⟩
   obtain ⟨_, hvbag, x, -, rfl⟩ := ht (Subtype.val '' C.supp) hmem
-  exact x.2 hvbag
+  exact x.property hvbag
 
 /-- **Robertson–Seymour Treewidth-to-Balanced-Separator Theorem**: every finite simple graph `G`
 admits, for every nonnegative `μ : V → ℝ`, a $\frac{1}{2}$-weighted balanced separator of

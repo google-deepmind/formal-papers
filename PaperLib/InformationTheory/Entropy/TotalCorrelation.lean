@@ -42,6 +42,11 @@ correlations with Shannon fiber-grouping decompositions, and explicit witnesses 
   `InformationTheory.condDualTotalCorrelationReal_pmf_eq_sum_fiber`.
 - `InformationTheory.pmfShannonEntropyReal_uniform_of_inj`,
   `InformationTheory.exists_fin_three_bool_totalCorrelation_pos_and_zero`.
+
+## References
+
+* Yunxiao Zhao, Changxiao Cai, *Adaptation to Intrinsic Dependence in Diffusion Language
+  Models*, arXiv:2602.20126 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -172,11 +177,11 @@ theorem IsPolymatroidRank.polymatroidTC_le_pred_mul_polymatroidDTC [DecidableEq 
     subst hS
     simp [hf.map_empty]
   · let e : Fin (m + 1) ≃ S := (Finset.equivFinOfCardEq hcard).symm
-    let σ : Fin (m + 1) → Fin (m + 1) → I := fun j k ↦ (e (finRot m j k)).1
+    let σ : Fin (m + 1) → Fin (m + 1) → I := fun j k ↦ (e (finRot m j k)).val
     have himg : ∀ j : Fin (m + 1), Finset.univ.image (σ j) = S := fun j ↦ by
       ext x
       simp only [Finset.mem_image, Finset.mem_univ, true_and, σ]
-      refine ⟨fun ⟨k, hk⟩ ↦ hk ▸ (e (finRot m j k)).2, fun hx ↦ ?_⟩
+      refine ⟨fun ⟨k, hk⟩ ↦ hk ▸ (e (finRot m j k)).property, fun hx ↦ ?_⟩
       refine ⟨(finRot m j).symm (e.symm ⟨x, hx⟩), ?_⟩
       simp
     have h0_le : Finset.univ.filter (· ≤ (0 : Fin (m + 1))) = {0} := by
@@ -187,12 +192,12 @@ theorem IsPolymatroidRank.polymatroidTC_le_pred_mul_polymatroidDTC [DecidableEq 
         Finset.univ.filter (· ≤ r.succ) = insert r.succ (Finset.univ.filter (· < r.succ)) := by
       intro r; ext k; simp [le_iff_eq_or_lt]
     have hrot_bound : ∀ j : Fin (m + 1),
-        f {(e j).1} + ∑ r : Fin m, (f S - f (S.erase (σ j r.succ))) ≤ f S := fun j ↦ by
+        f {(e j).val} + ∑ r : Fin m, (f S - f (S.erase (σ j r.succ))) ≤ f S := fun j ↦ by
       have htele := hf.eq_sum_fin_insert_sub (σ j)
       rw [himg j, Fin.sum_univ_succ] at htele
       have hfirst :
           f ((Finset.univ.filter (· ≤ (0 : Fin (m + 1)))).image (σ j)) -
-            f ((Finset.univ.filter (· < (0 : Fin (m + 1)))).image (σ j)) = f {(e j).1} := by
+            f ((Finset.univ.filter (· < (0 : Fin (m + 1)))).image (σ j)) = f {(e j).val} := by
         rw [h0_le, h0_lt, Finset.image_singleton, Finset.image_empty, hf.map_empty, sub_zero]
         simp [σ, finRot_zero]
       have htail :
@@ -209,7 +214,7 @@ theorem IsPolymatroidRank.polymatroidTC_le_pred_mul_polymatroidDTC [DecidableEq 
           have hk_lt : k < r.succ := (Finset.mem_filter.mp hk).2
           have hfin : finRot m j k = finRot m j r.succ := e.injective (Subtype.ext heq)
           exact hk_lt.ne ((finRot m j).injective hfin)
-        have hx_mem_S : x ∈ S := (e (finRot m j r.succ)).2
+        have hx_mem_S : x ∈ S := (e (finRot m j r.succ)).property
         have hP_sub : P ⊆ S.erase x := by
           intro y hy
           refine Finset.mem_erase.mpr ⟨?_, ?_⟩
@@ -225,8 +230,8 @@ theorem IsPolymatroidRank.polymatroidTC_le_pred_mul_polymatroidDTC [DecidableEq 
       hrot_bound j
     rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
       nsmul_eq_mul] at hsum_all
-    have hsum_single : (∑ j : Fin (m + 1), f {(e j).1}) = ∑ i ∈ S, f {i} := by
-      rw [e.sum_comp (fun x : ↥S ↦ f {x.1}), Finset.sum_coe_sort S (fun i ↦ f {i})]
+    have hsum_single : (∑ j : Fin (m + 1), f {(e j).val}) = ∑ i ∈ S, f {i} := by
+      rw [e.sum_comp (fun x : ↥S ↦ f {x.val}), Finset.sum_coe_sort S (fun i ↦ f {i})]
     have hsum_erase :
         (∑ j : Fin (m + 1), ∑ r : Fin m, (f S - f (S.erase (σ j r.succ)))) =
           (m : ℝ) * ∑ i ∈ S, (f S - f (S.erase i)) := by
@@ -234,11 +239,12 @@ theorem IsPolymatroidRank.polymatroidTC_le_pred_mul_polymatroidDTC [DecidableEq 
       have hinner : ∀ r : Fin m,
           (∑ j : Fin (m + 1), (f S - f (S.erase (σ j r.succ)))) =
             ∑ i ∈ S, (f S - f (S.erase i)) := fun r ↦ by
-        have hbij : ∀ j : Fin (m + 1), σ j r.succ = (((finRot m r.succ).trans e) j).1 := fun j ↦ by
+        have hbij : ∀ j : Fin (m + 1), σ j r.succ = (((finRot m r.succ).trans e) j).val :=
+            fun j ↦ by
           dsimp only [σ, Equiv.trans_apply]
           rw [finRot_comm m j r.succ]
         simp_rw [hbij]
-        rw [((finRot m r.succ).trans e).sum_comp (fun x : ↥S ↦ f S - f (S.erase x.1)),
+        rw [((finRot m r.succ).trans e).sum_comp (fun x : ↥S ↦ f S - f (S.erase x.val)),
           Finset.sum_coe_sort S (fun i ↦ f S - f (S.erase i))]
       simp_rw [hinner, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     rw [hsum_single, hsum_erase] at hsum_all
@@ -254,8 +260,8 @@ section MeasureAndPMFTotalCorrelation
 
 private lemma measurable_finset_restrict_local {I : Type*} {X : I → Type*}
     [∀ i, MeasurableSpace (X i)] (S : Finset I) :
-    Measurable (S.restrict : (∀ i : I, X i) → (∀ i : ↥S, X i.1)) :=
-  measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+    Measurable (S.restrict : (∀ i : I, X i) → (∀ i : ↥S, X i.val)) :=
+  measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
 
 private lemma shannonEntropyReal_map_eval_eq_subsetEntropyReal_singleton {I : Type*}
     {X : I → Type*} [∀ i, Fintype (X i)] [∀ i, MeasurableSpace (X i)]
@@ -263,11 +269,11 @@ private lemma shannonEntropyReal_map_eval_eq_subsetEntropyReal_singleton {I : Ty
     shannonEntropyReal (μ.map (fun x ↦ x i)) = subsetEntropyReal μ {i} := by
   classical
   rw [subsetEntropyReal_eq_shannonEntropyReal]
-  let e : (∀ j : ({i} : Finset I), X j.1) ≃ᵐ X i :=
+  let e : (∀ j : ({i} : Finset I), X j.val) ≃ᵐ X i :=
     { toEquiv :=
         { toFun := fun f ↦ f ⟨i, Finset.mem_singleton_self i⟩
           invFun := fun y (j : ↥({i} : Finset I)) ↦
-            cast (congrArg X (Finset.mem_singleton.mp j.2).symm) y
+            cast (congrArg X (Finset.mem_singleton.mp j.property).symm) y
           left_inv := fun f ↦ by
             ext ⟨j, hj⟩
             have hji : j = i := Finset.mem_singleton.mp hj
@@ -290,14 +296,16 @@ private lemma condEntropyRVReal_eval_erase {I : Type*} [DecidableEq I] {X : I �
   classical
   have hU_meas : AEMeasurable (fun x : ∀ j : I, X j ↦ x i) μ :=
     (measurable_pi_apply i).aemeasurable
-  have hV_meas : AEMeasurable ((U.erase i).restrict : (∀ j : I, X j) → (∀ j : ↥(U.erase i), X j.1))
+  have hV_meas : AEMeasurable ((U.erase i).restrict : (∀ j : I, X j) →
+      (∀ j : ↥(U.erase i), X j.val))
       μ := (measurable_finset_restrict_local (U.erase i)).aemeasurable
   have hchain := shannonEntropyRVReal_prod_eq_right (P := μ) hU_meas hV_meas
-  let e : X i × (∀ j : ↥(U.erase i), X j.1) ≃ᵐ (∀ j : ↥U, X j.1) :=
+  let e : X i × (∀ j : ↥(U.erase i), X j.val) ≃ᵐ (∀ j : ↥U, X j.val) :=
     { toEquiv :=
         { toFun := fun p j ↦
-            if hji : j.1 = i then hji ▸ p.1 else p.2 ⟨j.1, Finset.mem_erase.mpr ⟨hji, j.2⟩⟩
-          invFun := fun z ↦ (z ⟨i, hi⟩, fun j ↦ z ⟨j.1, Finset.mem_of_mem_erase j.2⟩)
+            if hji : j.val =
+                i then hji ▸ p.1 else p.2 ⟨j.val, Finset.mem_erase.mpr ⟨hji, j.property⟩⟩
+          invFun := fun z ↦ (z ⟨i, hi⟩, fun j ↦ z ⟨j.val, Finset.mem_of_mem_erase j.property⟩)
           left_inv := fun ⟨xi, y⟩ ↦ by
             ext1
             · dsimp only
@@ -318,7 +326,7 @@ private lemma condEntropyRVReal_eval_erase {I : Type*} [DecidableEq I] {X : I �
             · rfl }
       measurable_toFun := Measurable.of_discrete
       measurable_invFun := Measurable.of_discrete }
-  have hcomp : (U.restrict : (∀ j : I, X j) → (∀ j : ↥U, X j.1)) =
+  have hcomp : (U.restrict : (∀ j : I, X j) → (∀ j : ↥U, X j.val)) =
       e ∘ (fun x ↦ (x i, (U.erase i).restrict x)) := by
     funext x
     ext ⟨j, hj⟩
@@ -383,7 +391,7 @@ def dualTotalCorrelationRVReal {Ω I : Type*} [MeasurableSpace Ω] [DecidableEq 
     [∀ i, Fintype (X i)] [∀ i, MeasurableSpace (X i)]
     (U : ∀ i : I, Ω → X i) (P : Measure Ω) (S : Finset I) : ℝ :=
   subsetEntropyRVReal U P S -
-    ∑ i ∈ S, condEntropyRVReal (U i) (fun ω (j : ↥(S.erase i)) ↦ U j.1 ω) P
+    ∑ i ∈ S, condEntropyRVReal (U i) (fun ω (j : ↥(S.erase i)) ↦ U j.val ω) P
 
 /-- Definitional unfolding of `dualTotalCorrelationRVReal`. -/
 lemma dualTotalCorrelationRVReal_def {Ω I : Type*} [MeasurableSpace Ω] [DecidableEq I]
@@ -391,7 +399,7 @@ lemma dualTotalCorrelationRVReal_def {Ω I : Type*} [MeasurableSpace Ω] [Decida
     (U : ∀ i : I, Ω → X i) (P : Measure Ω) (S : Finset I) :
     dualTotalCorrelationRVReal U P S =
       subsetEntropyRVReal U P S -
-        ∑ i ∈ S, condEntropyRVReal (U i) (fun ω (j : ↥(S.erase i)) ↦ U j.1 ω) P := rfl
+        ∑ i ∈ S, condEntropyRVReal (U i) (fun ω (j : ↥(S.erase i)) ↦ U j.val ω) P := rfl
 
 /-- Real-valued total correlation of a joint probability mass function `p : PMF (∀ i : I, X i)`
 on a subset `S : Finset I`. -/
@@ -847,15 +855,15 @@ theorem subsetEntropyReal_union_sub_eq_sum_fiber {I : Type*} [DecidableEq I] {X 
     [∀ i, Fintype (X i)] [∀ i, MeasurableSpace (X i)] [∀ i, MeasurableSingletonClass (X i)]
     (p : PMF (∀ i : I, X i)) (U B : Finset I) :
     subsetEntropyReal p.toMeasure (U ∪ B) - subsetEntropyReal p.toMeasure B =
-      ∑ b : ∀ j : ↥B, X j.1,
+      ∑ b : ∀ j : ↥B, X j.val,
         if hb : p.map B.restrict b ≠ 0 then
           (p.map B.restrict b).toReal *
             subsetEntropyReal (p.fiberCond B.restrict b hb).toMeasure U
         else 0 := by
-  let q : PMF (∀ i : ↥(U ∪ B), X i.1) := p.map (U ∪ B).restrict
-  let f : (∀ i : ↥(U ∪ B), X i.1) → (∀ j : ↥B, X j.1) :=
+  let q : PMF (∀ i : ↥(U ∪ B), X i.val) := p.map (U ∪ B).restrict
+  let f : (∀ i : ↥(U ∪ B), X i.val) → (∀ j : ↥B, X j.val) :=
     Finset.restrict₂ (π := X) Finset.subset_union_right
-  let g : (∀ i : ↥(U ∪ B), X i.1) → (∀ i : ↥U, X i.1) :=
+  let g : (∀ i : ↥(U ∪ B), X i.val) → (∀ i : ↥U, X i.val) :=
     Finset.restrict₂ (π := X) Finset.subset_union_left
   have hqf : q.map f = p.map B.restrict := by
     dsimp only [q, f]
@@ -871,7 +879,7 @@ theorem subsetEntropyReal_union_sub_eq_sum_fiber {I : Type*} [DecidableEq I] {X 
       shannonEntropyReal_toMeasure]
   have hgroup := pmfShannonEntropyReal_grouping q f
   rw [hq_ent, hB_ent] at hgroup
-  have hfib_eq : ∀ b : ∀ j : ↥B, X j.1,
+  have hfib_eq : ∀ b : ∀ j : ↥B, X j.val,
       (if hb : q.map f b ≠ 0 then
         (q.map f b).toReal * pmfShannonEntropyReal (q.fiberCond f b hb)
       else 0) =
@@ -940,11 +948,11 @@ expectation of `pmfTotalCorrelationReal (p.fiberCond B.restrict b hb) A`. -/
 theorem condTotalCorrelationReal_pmf_eq_sum_fiber {I : Type*} [DecidableEq I] {X : I → Type*}
     [∀ i, Fintype (X i)] [∀ i, MeasurableSpace (X i)] [∀ i, MeasurableSingletonClass (X i)]
     (p : PMF (∀ i : I, X i)) (A B : Finset I) (hdisj : Disjoint A B) :
-    (∑ b : ∀ j : ↥B, X j.1,
+    (∑ b : ∀ j : ↥B, X j.val,
       if hb : p.map B.restrict b ≠ 0 then
         (p.map B.restrict b).toReal * pmfTotalCorrelationReal (p.fiberCond B.restrict b hb) A
       else 0) = condTotalCorrelationReal p.toMeasure A B := by
-  have hterm : ∀ b : ∀ j : ↥B, X j.1,
+  have hterm : ∀ b : ∀ j : ↥B, X j.val,
       (if hb : p.map B.restrict b ≠ 0 then
         (p.map B.restrict b).toReal * pmfTotalCorrelationReal (p.fiberCond B.restrict b hb) A
       else 0) =
@@ -965,7 +973,7 @@ theorem condTotalCorrelationReal_pmf_eq_sum_fiber {I : Type*} [DecidableEq I] {X
   simp_rw [hterm, Finset.sum_sub_distrib]
   rw [Finset.sum_comm, ← subsetEntropyReal_union_sub_eq_sum_fiber p A B]
   have hsingle : ∀ i ∈ A,
-      (∑ b : ∀ j : ↥B, X j.1,
+      (∑ b : ∀ j : ↥B, X j.val,
         if hb : p.map B.restrict b ≠ 0 then
           (p.map B.restrict b).toReal *
             subsetEntropyReal (p.fiberCond B.restrict b hb).toMeasure {i}
@@ -987,11 +995,11 @@ theorem condTotalCorrelationReal_pmf_eq_sum_fiber {I : Type*} [DecidableEq I] {X
 theorem condDualTotalCorrelationReal_pmf_eq_sum_fiber {I : Type*} [DecidableEq I] {X : I → Type*}
     [∀ i, Fintype (X i)] [∀ i, MeasurableSpace (X i)] [∀ i, MeasurableSingletonClass (X i)]
     (p : PMF (∀ i : I, X i)) (A B : Finset I) (hdisj : Disjoint A B) :
-    (∑ b : ∀ j : ↥B, X j.1,
+    (∑ b : ∀ j : ↥B, X j.val,
       if hb : p.map B.restrict b ≠ 0 then
         (p.map B.restrict b).toReal * pmfDualTotalCorrelationReal (p.fiberCond B.restrict b hb) A
       else 0) = condDualTotalCorrelationReal p.toMeasure A B := by
-  have hterm : ∀ b : ∀ j : ↥B, X j.1,
+  have hterm : ∀ b : ∀ j : ↥B, X j.val,
       (if hb : p.map B.restrict b ≠ 0 then
         (p.map B.restrict b).toReal * pmfDualTotalCorrelationReal (p.fiberCond B.restrict b hb) A
       else 0) =
@@ -1019,7 +1027,7 @@ theorem condDualTotalCorrelationReal_pmf_eq_sum_fiber {I : Type*} [DecidableEq I
   rw [Finset.sum_congr rfl (fun b _ ↦ hterm b), Finset.sum_sub_distrib,
     ← subsetEntropyReal_union_sub_eq_sum_fiber p A B, Finset.sum_comm]
   have hinner_sub : ∀ i ∈ A,
-      (∑ b : ∀ j : ↥B, X j.1,
+      (∑ b : ∀ j : ↥B, X j.val,
         ((if hb : p.map B.restrict b ≠ 0 then
           (p.map B.restrict b).toReal *
             subsetEntropyReal (p.fiberCond B.restrict b hb).toMeasure A
@@ -1029,7 +1037,7 @@ theorem condDualTotalCorrelationReal_pmf_eq_sum_fiber {I : Type*} [DecidableEq I
             subsetEntropyReal (p.fiberCond B.restrict b hb).toMeasure (A.erase i)
         else 0))) =
       (subsetEntropyReal p.toMeasure (A ∪ B) - subsetEntropyReal p.toMeasure B) -
-        (∑ b : ∀ j : ↥B, X j.1,
+        (∑ b : ∀ j : ↥B, X j.val,
           if hb : p.map B.restrict b ≠ 0 then
             (p.map B.restrict b).toReal *
               subsetEntropyReal (p.fiberCond B.restrict b hb).toMeasure (A.erase i)
@@ -1038,7 +1046,7 @@ theorem condDualTotalCorrelationReal_pmf_eq_sum_fiber {I : Type*} [DecidableEq I
   rw [Finset.sum_congr rfl hinner_sub]
   have herase_term : ∀ i ∈ A,
       ((subsetEntropyReal p.toMeasure (A ∪ B) - subsetEntropyReal p.toMeasure B) -
-        (∑ b : ∀ j : ↥B, X j.1,
+        (∑ b : ∀ j : ↥B, X j.val,
           if hb : p.map B.restrict b ≠ 0 then
             (p.map B.restrict b).toReal *
               subsetEntropyReal (p.fiberCond B.restrict b hb).toMeasure (A.erase i)

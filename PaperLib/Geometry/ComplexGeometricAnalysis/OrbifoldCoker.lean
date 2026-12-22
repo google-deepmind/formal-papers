@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Projectivization.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Data.Fintype.BigOperators
+import Mathlib.LinearAlgebra.CrossProduct
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.Algebra.Module.Submodule.Lattice
 import Mathlib.RingTheory.Coprime.Basic
@@ -78,26 +79,12 @@ theorem LineArrangementForms.mult_def {d : ℕ} (A : LineArrangementForms d)
     (p : ℙ ℂ (Fin 3 → ℂ)) :
     A.mult p = (Finset.univ.filter fun i ↦ p.rep ⬝ᵥ A.forms i = 0).card := rfl
 
-/-- Standard 3D cross product on `Fin 3 → ℂ`. -/
-def cross3 (a b : Fin 3 → ℂ) : Fin 3 → ℂ :=
-  ![a 1 * b 2 - a 2 * b 1, a 2 * b 0 - a 0 * b 2, a 0 * b 1 - a 1 * b 0]
-
-private lemma cross3_dot_left (a b : Fin 3 → ℂ) : cross3 a b ⬝ᵥ a = 0 := by
-  simp only [cross3, dotProduct, Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val]
-  ring
-
-private lemma cross3_dot_right (a b : Fin 3 → ℂ) : cross3 a b ⬝ᵥ b = 0 := by
-  simp only [cross3, dotProduct, Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val]
-  ring
-
-private lemma cross3_ne_zero {a b : Fin 3 → ℂ} (ha : a ≠ 0) (hind : ∀ c : ℂ, c • a ≠ b) :
-    cross3 a b ≠ 0 := by
+private lemma crossProduct_ne_zero {a b : Fin 3 → ℂ} (ha : a ≠ 0) (hind : ∀ c : ℂ, c • a ≠ b) :
+    crossProduct a b ≠ 0 := by
   intro h0
-  have hc0 : a 1 * b 2 - a 2 * b 1 = 0 := by simpa [cross3] using congr_fun h0 0
-  have hc1 : a 2 * b 0 - a 0 * b 2 = 0 := by simpa [cross3] using congr_fun h0 1
-  have hc2 : a 0 * b 1 - a 1 * b 0 = 0 := by simpa [cross3] using congr_fun h0 2
+  have hc0 : a 1 * b 2 - a 2 * b 1 = 0 := by simpa [cross_apply] using congr_fun h0 0
+  have hc1 : a 2 * b 0 - a 0 * b 2 = 0 := by simpa [cross_apply] using congr_fun h0 1
+  have hc2 : a 0 * b 1 - a 1 * b 0 = 0 := by simpa [cross_apply] using congr_fun h0 2
   by_cases ha0 : a 0 ≠ 0
   · apply hind (b 0 / a 0); ext j; fin_cases j
     · change (b 0 / a 0) * a 0 = b 0; rw [div_mul_cancel₀ _ ha0]
@@ -120,56 +107,58 @@ private lemma cross3_ne_zero {a b : Fin 3 → ℂ} (ha : a ≠ 0) (hind : ∀ c 
         rw [div_mul_eq_mul_div, div_eq_iff ha2]; linear_combination hc0
       · change (b 2 / a 2) * a 2 = b 2; rw [div_mul_cancel₀ _ ha2]
 
-private lemma cross3_unique_null {a b v : Fin 3 → ℂ} (ha : a ≠ 0) (hind : ∀ c : ℂ, c • a ≠ b)
-    (hva : v ⬝ᵥ a = 0) (hvb : v ⬝ᵥ b = 0) : ∃ c : ℂ, v = c • cross3 a b := by
-  have hne := cross3_ne_zero ha hind
+private lemma crossProduct_unique_null {a b v : Fin 3 → ℂ} (ha : a ≠ 0)
+    (hind : ∀ c : ℂ, c • a ≠ b) (hva : v ⬝ᵥ a = 0) (hvb : v ⬝ᵥ b = 0) :
+    ∃ c : ℂ, v = c • crossProduct a b := by
+  have hne := crossProduct_ne_zero ha hind
   have hdot : ∀ (u : Fin 3 → ℂ), u ⬝ᵥ a = 0 → u ⬝ᵥ b = 0 →
-      u 0 * cross3 a b 1 = u 1 * cross3 a b 0 ∧
-      u 0 * cross3 a b 2 = u 2 * cross3 a b 0 ∧
-      u 1 * cross3 a b 2 = u 2 * cross3 a b 1 := by
+      u 0 * crossProduct a b 1 = u 1 * crossProduct a b 0 ∧
+      u 0 * crossProduct a b 2 = u 2 * crossProduct a b 0 ∧
+      u 1 * crossProduct a b 2 = u 2 * crossProduct a b 1 := by
     intro u hua hub
     simp only [dotProduct, Fin.sum_univ_three] at hua hub
-    simp only [cross3, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+    simp only [cross_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     refine ⟨?_, ?_, ?_⟩
     · linear_combination -(b 2 * hua) + a 2 * hub
     · linear_combination b 1 * hua - a 1 * hub
     · linear_combination -(b 0 * hua) + a 0 * hub
   obtain ⟨h01, h02, h12⟩ := hdot v hva hvb
-  by_cases h0 : cross3 a b 0 ≠ 0
-  · refine ⟨v 0 / cross3 a b 0, ?_⟩; ext j; fin_cases j
-    · change v 0 = (v 0 / cross3 a b 0) * cross3 a b 0
+  by_cases h0 : crossProduct a b 0 ≠ 0
+  · refine ⟨v 0 / crossProduct a b 0, ?_⟩; ext j; fin_cases j
+    · change v 0 = (v 0 / crossProduct a b 0) * crossProduct a b 0
       rw [div_mul_cancel₀ _ h0]
-    · change v 1 = (v 0 / cross3 a b 0) * cross3 a b 1
+    · change v 1 = (v 0 / crossProduct a b 0) * crossProduct a b 1
       rw [div_mul_eq_mul_div, eq_div_iff h0]; linear_combination -h01
-    · change v 2 = (v 0 / cross3 a b 0) * cross3 a b 2
+    · change v 2 = (v 0 / crossProduct a b 0) * crossProduct a b 2
       rw [div_mul_eq_mul_div, eq_div_iff h0]; linear_combination -h02
-  · by_cases h1 : cross3 a b 1 ≠ 0
-    · refine ⟨v 1 / cross3 a b 1, ?_⟩; ext j; fin_cases j
-      · change v 0 = (v 1 / cross3 a b 1) * cross3 a b 0
+  · by_cases h1 : crossProduct a b 1 ≠ 0
+    · refine ⟨v 1 / crossProduct a b 1, ?_⟩; ext j; fin_cases j
+      · change v 0 = (v 1 / crossProduct a b 1) * crossProduct a b 0
         rw [div_mul_eq_mul_div, eq_div_iff h1]; linear_combination h01
-      · change v 1 = (v 1 / cross3 a b 1) * cross3 a b 1
+      · change v 1 = (v 1 / crossProduct a b 1) * crossProduct a b 1
         rw [div_mul_cancel₀ _ h1]
-      · change v 2 = (v 1 / cross3 a b 1) * cross3 a b 2
+      · change v 2 = (v 1 / crossProduct a b 1) * crossProduct a b 2
         rw [div_mul_eq_mul_div, eq_div_iff h1]; linear_combination -h12
-    · have h2 : cross3 a b 2 ≠ 0 := fun h2 ↦ hne (by ext j; fin_cases j <;> simp_all)
-      refine ⟨v 2 / cross3 a b 2, ?_⟩; ext j; fin_cases j
-      · change v 0 = (v 2 / cross3 a b 2) * cross3 a b 0
+    · have h2 : crossProduct a b 2 ≠ 0 := fun h2 ↦ hne (by ext j; fin_cases j <;> simp_all)
+      refine ⟨v 2 / crossProduct a b 2, ?_⟩; ext j; fin_cases j
+      · change v 0 = (v 2 / crossProduct a b 2) * crossProduct a b 0
         rw [div_mul_eq_mul_div, eq_div_iff h2]; linear_combination h02
-      · change v 1 = (v 2 / cross3 a b 2) * cross3 a b 1
+      · change v 1 = (v 2 / crossProduct a b 2) * crossProduct a b 1
         rw [div_mul_eq_mul_div, eq_div_iff h2]; linear_combination h12
-      · change v 2 = (v 2 / cross3 a b 2) * cross3 a b 2
+      · change v 2 = (v 2 / crossProduct a b 2) * crossProduct a b 2
         rw [div_mul_cancel₀ _ h2]
 
-private lemma cross3_coords_ne_zero {d : ℕ} (A : LineArrangementForms d)
+private lemma crossProduct_coords_ne_zero {d : ℕ} (A : LineArrangementForms d)
     {r s : Fin d} (hrs : r ≠ s) :
-    cross3 (A.forms r) (A.forms s) 0 ≠ 0 ∧
-    cross3 (A.forms r) (A.forms s) 1 ≠ 0 ∧
-    cross3 (A.forms r) (A.forms s) 2 ≠ 0 := by
-  have hne := cross3_ne_zero (A.ne_zero r) (A.pairwise_indep r s hrs)
-  let p : ℙ ℂ (Fin 3 → ℂ) := Projectivization.mk ℂ (cross3 (A.forms r) (A.forms s)) hne
+    crossProduct (A.forms r) (A.forms s) 0 ≠ 0 ∧
+    crossProduct (A.forms r) (A.forms s) 1 ≠ 0 ∧
+    crossProduct (A.forms r) (A.forms s) 2 ≠ 0 := by
+  have hne := crossProduct_ne_zero (A.ne_zero r) (A.pairwise_indep r s hrs)
+  let p : ℙ ℂ (Fin 3 → ℂ) := Projectivization.mk ℂ (crossProduct (A.forms r) (A.forms s)) hne
   obtain ⟨c, hc⟩ := (mk_eq_mk_iff' ℂ _ _ _ _).mp (mk_rep p)
   have hc0 : c ≠ 0 := fun h ↦ by subst h; exact p.rep_ne_zero (by simpa using hc.symm)
-  have hdot : ∀ i, p.rep ⬝ᵥ A.forms i = 0 ↔ cross3 (A.forms r) (A.forms s) ⬝ᵥ A.forms i = 0 := by
+  have hdot : ∀ i, p.rep ⬝ᵥ A.forms i = 0 ↔
+      crossProduct (A.forms r) (A.forms s) ⬝ᵥ A.forms i = 0 := by
     intro i; rw [← hc, smul_dotProduct, smul_eq_mul, mul_eq_zero, or_iff_right hc0]
   have hp_mem : p ∈ A.pts := by
     rw [A.mem_pts_iff]
@@ -177,8 +166,9 @@ private lemma cross3_coords_ne_zero {d : ℕ} (A : LineArrangementForms d)
         Finset.univ.filter fun i ↦ p.rep ⬝ᵥ A.forms i = 0 := by
       intro i hi; rw [Finset.mem_filter]; refine ⟨Finset.mem_univ _, ?_⟩
       rcases Finset.mem_insert.mp hi with rfl | hi'
-      · exact (hdot i).mpr (cross3_dot_left _ _)
-      · rw [Finset.mem_singleton.mp hi']; exact (hdot s).mpr (cross3_dot_right _ _)
+      · exact (hdot i).mpr ((dotProduct_comm _ _).trans (dot_self_cross _ _))
+      · rw [Finset.mem_singleton.mp hi']
+        exact (hdot s).mpr ((dotProduct_comm _ _).trans (dot_cross_self _ _))
     calc 2 = ({r, s} : Finset (Fin d)).card := (Finset.card_pair hrs).symm
       _ ≤ _ := Finset.card_le_card hsub
   obtain ⟨hp0, hp1, hp2⟩ := A.pts_nonzero p hp_mem
@@ -217,14 +207,14 @@ theorem LineArrangementForms.sum_mult_mul_sub_one {d : ℕ} (A : LineArrangement
     · rintro ⟨_, _, hij, _⟩; exact hij
     · intro hij
       have hne : i ≠ j := (Finset.mem_filter.mp hij).2
-      have hcne := cross3_ne_zero (A.ne_zero i) (A.pairwise_indep i j hne)
-      let p : ℙ ℂ (Fin 3 → ℂ) := Projectivization.mk ℂ (cross3 (A.forms i) (A.forms j)) hcne
+      have hcne := crossProduct_ne_zero (A.ne_zero i) (A.pairwise_indep i j hne)
+      let p : ℙ ℂ (Fin 3 → ℂ) := Projectivization.mk ℂ (crossProduct (A.forms i) (A.forms j)) hcne
       obtain ⟨c, hc⟩ := (mk_eq_mk_iff' ℂ _ _ _ _).mp (mk_rep p)
       have hc0 : c ≠ 0 := fun h ↦ by subst h; exact p.rep_ne_zero (by simpa using hc.symm)
       have hi0 : p.rep ⬝ᵥ A.forms i = 0 := by
-        rw [← hc, smul_dotProduct, cross3_dot_left, smul_zero]
+        rw [← hc, smul_dotProduct, dotProduct_comm, dot_self_cross, smul_zero]
       have hj0 : p.rep ⬝ᵥ A.forms j = 0 := by
-        rw [← hc, smul_dotProduct, cross3_dot_right, smul_zero]
+        rw [← hc, smul_dotProduct, dotProduct_comm, dot_cross_self, smul_zero]
       have hp : p ∈ A.pts := by
         rw [A.mem_pts_iff]
         have hsub : ({i, j} : Finset (Fin d)) ⊆
@@ -242,8 +232,10 @@ theorem LineArrangementForms.sum_mult_mul_sub_one {d : ℕ} (A : LineArrangement
     rw [Finset.disjoint_left]
     intro ⟨i, j⟩ hp hq
     simp only [fiber, pairs, Finset.mem_filter, Finset.mem_univ, true_and] at hp hq
-    obtain ⟨cp, hcp⟩ := cross3_unique_null (A.ne_zero i) (A.pairwise_indep i j hp.1) hp.2.1 hp.2.2
-    obtain ⟨cq, hcq⟩ := cross3_unique_null (A.ne_zero i) (A.pairwise_indep i j hp.1) hq.2.1 hq.2.2
+    obtain ⟨cp, hcp⟩ :=
+      crossProduct_unique_null (A.ne_zero i) (A.pairwise_indep i j hp.1) hp.2.1 hp.2.2
+    obtain ⟨cq, hcq⟩ :=
+      crossProduct_unique_null (A.ne_zero i) (A.pairwise_indep i j hp.1) hq.2.1 hq.2.2
     have hcp0 : cp ≠ 0 := fun h ↦ p.rep_ne_zero (by rw [hcp, h, zero_smul])
     have hcq0 : cq ≠ 0 := fun h ↦ q.rep_ne_zero (by rw [hcq, h, zero_smul])
     apply hpq
@@ -315,8 +307,8 @@ theorem orbifold_ses {d : ℕ} (A : LineArrangementForms d) (n : ℕ) :
     (gradedQuotMk (orbifoldSubmodule A n))
     (fun _ _ _ h ↦ Subtype.ext h)
     (fun _ x ↦ by
-      change Submodule.Quotient.mk x.1 = 0
-      rw [Submodule.Quotient.mk_eq_zero]; exact x.2)
+      change Submodule.Quotient.mk x.val = 0
+      rw [Submodule.Quotient.mk_eq_zero]; exact x.property)
     (fun _ y hy ↦ by
       change Submodule.Quotient.mk y = 0 at hy
       rw [Submodule.Quotient.mk_eq_zero] at hy
@@ -385,8 +377,9 @@ private lemma actHomog_X_pow (M : GradedP2Module) (j : Fin 3) (D : ℕ) (k : ℤ
   induction D with
   | zero =>
     rw [pow_zero, show (1 : Poly3) = MvPolynomial.monomial 0 1 by simp,
-      M.actHomog_monomial 0 0 1 (by simp), one_smul, GradedP2Module.actMonom_apply]
-    simp only [Finsupp.coe_zero, Pi.zero_apply, GradedP2Module.actPow_zero,
+      M.actHomog_monomial 0 0 1 (by simp), one_smul]
+    change M.castPiece _ (M.actMonom 0 0 0 k x) = _
+    simp only [GradedP2Module.actMonom_apply, GradedP2Module.actPow_zero,
       GradedP2Module.castPiece_trans]
   | succ D ih =>
     have hmul := M.actHomog_mul (MvPolynomial.isHomogeneous_X ℂ j)
@@ -481,8 +474,9 @@ private lemma exists_elim_combo {d : ℕ} (A : LineArrangementForms d) {i j : Fi
     ∃ α β γ : ℂ,
       MvPolynomial.X j - MvPolynomial.C γ * MvPolynomial.X i =
         MvPolynomial.C α * A.linePoly r + MvPolynomial.C β * A.linePoly s := by
-  obtain ⟨hc0, hc1, hc2⟩ := cross3_coords_ne_zero A hrs
-  simp only [cross3, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at hc0 hc1 hc2
+  obtain ⟨hc0, hc1, hc2⟩ := crossProduct_coords_ne_zero A hrs
+  simp only [cross_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val] at hc0 hc1 hc2
   have hL : ∀ t : Fin d, A.linePoly t =
       MvPolynomial.C (A.forms t 0) * MvPolynomial.X 0 +
       MvPolynomial.C (A.forms t 1) * MvPolynomial.X 1 +
@@ -823,11 +817,9 @@ theorem orbifoldCoker_hinv {d : ℕ} (A : LineArrangementForms d) (n : ℕ) :
   by_cases hij : i = j
   · subst hij
     refine ⟨0, 1, MvPolynomial.isHomogeneous_one (Fin 3) ℂ, fun k x ↦ ?_⟩
-    rw [show (1 : Poly3) = MvPolynomial.monomial 0 1 by simp,
-      (orbifoldCoker A n).actHomog_monomial 0 0 1 (by simp)]
-    simp only [one_smul, GradedP2Module.actMonom_apply, Finsupp.coe_zero, Pi.zero_apply,
-      GradedP2Module.actPow_zero, GradedP2Module.castPiece_trans, GradedP2Module.castPiece_refl,
-      GradedP2Module.actPow_succ, GradedP2Module.castPiece_act]
+    rw [show (1 : Poly3) = MvPolynomial.X i ^ 0 by simp, actHomog_X_pow]
+    simp only [GradedP2Module.actPow_zero, GradedP2Module.actPow_succ,
+      GradedP2Module.castPiece_act, GradedP2Module.castPiece_trans, GradedP2Module.castPiece_refl]
   · let c0 := orbifoldExp (2 * n) 3 d ⟨0, by omega⟩
     by_cases hc0 : c0 = 0
     · have hzero : ∀ (k : ℤ) (x : (orbifoldCoker A n).piece k), x = 0 := fun k x ↦ by

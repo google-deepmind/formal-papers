@@ -16,6 +16,11 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 Local $L^p_{\mathrm{loc}}(\Omega; F)$ and Sobolev classes $W^{1,p}_{\mathrm{loc}}(\Omega)$ with
 canonical weak gradients on open sets of a finite-dimensional real inner product space $E$, smooth
 cutoff localization into $W^{1,p}(E)$, and weak differentiability across finite pole sets
+
+## References
+
+* A. Canale, *Multipolar potentials and weighted Hardy inequalities*, arXiv:2212.00835 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -399,7 +404,7 @@ theorem hasWeakFDerivOn_top_of_hasFDerivAt_off_finset (s : Finset E) (u : E → 
           fun y hy ↦ hρ_0 k a y (by simpa [mem_closedBall, not_le] using hy)
         rw [← (hρ_fd k a x).fderiv, h0.fderiv_eq, fderiv_const_apply, norm_zero]; positivity
       · have hxa : 0 < ‖x - a‖ := (hr k).trans_le hge
-        calc ‖ρ' k a x‖ ≤ C * (r k)⁻¹ := hρ_bd k a x
+        calc ‖ρ' k a x‖ ≤ C * (r k)⁻¹ := (hρ_bd k a).1 x
           _ ≤ C * (2 / ‖x - a‖) := mul_le_mul_of_nonneg_left
               ((le_div_iff₀ hxa).2 ((inv_mul_le_iff₀ (hr k)).2 (hle.trans_eq (mul_comm _ _)))) hC0
           _ = 2 * C / ‖x - a‖ := by ring

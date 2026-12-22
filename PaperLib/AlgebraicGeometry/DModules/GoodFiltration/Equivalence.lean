@@ -100,11 +100,11 @@ private lemma exists_smul_eq_deg (F : ℕ → Submodule R A) (Γ : ℕ → Submo
       (s • moduleSymbol Γ k m) n =
         if hkn : k ≤ n then
           modulePrincipalSymbol Γ n
-            ⟨a.1 • m.1, graded_smul_mem_eq a.2 m.2 (Nat.sub_add_cancel hkn)⟩
+            ⟨a.val • m.val, graded_smul_mem_eq a.property m.property (Nat.sub_add_cancel hkn)⟩
         else 0 := by
   have haux : ∀ (p : ℕ) (a : F p) (ha : principalSymbol F p a = s p) (hp : p + k = n),
       (s • moduleSymbol Γ k m) n =
-        modulePrincipalSymbol Γ n ⟨a.1 • m.1, graded_smul_mem_eq a.2 m.2 hp⟩ := by
+        modulePrincipalSymbol Γ n ⟨a.val • m.val, graded_smul_mem_eq a.property m.property hp⟩ := by
     rintro p a ha rfl; rw [smul_moduleSymbol_apply_add, ← ha, gradedModuleSMul_principalSymbol]
   obtain ⟨a, ha⟩ := principalSymbol_surjective F (n - k) (s (n - k))
   refine ⟨a, ?_⟩
@@ -125,34 +125,34 @@ theorem exists_homogeneous_generators_of_finite (F : ℕ → Submodule R A)
   classical
   obtain ⟨S, hS⟩ := hfin.fg_top
   let T : Finset (Σ n : ℕ, GradedModulePiece Γ n) :=
-    S.biUnion fun x ↦ (DFinsupp.support x).attach.image fun kn ↦ ⟨kn.1, x kn.1⟩
+    S.biUnion fun x ↦ (DFinsupp.support x).attach.image fun kn ↦ ⟨kn.val, x kn.val⟩
   have hS_le : (S : Set (AssociatedGradedModule Γ)) ⊆
       Submodule.span (AssociatedGraded F)
-        (Set.range fun p : T ↦ DirectSum.lof R ℕ (GradedModulePiece Γ) p.1.1 p.1.2) := by
+        (Set.range fun p : T ↦ DirectSum.lof R ℕ (GradedModulePiece Γ) p.val.1 p.val.2) := by
     intro x hx
     have hx_sum : x = ∑ k ∈ DFinsupp.support x,
         DirectSum.lof R ℕ (GradedModulePiece Γ) k (x k) := by
       simpa only [DirectSum.lof_eq_of R] using (DirectSum.sum_support_of x).symm
     rw [hx_sum, ← Finset.sum_attach (DFinsupp.support x)]
-    exact sum_mem fun kn _ ↦ Submodule.subset_span ⟨⟨⟨kn.1, x kn.1⟩,
+    exact sum_mem fun kn _ ↦ Submodule.subset_span ⟨⟨⟨kn.val, x kn.val⟩,
       Finset.mem_biUnion.mpr ⟨x, hx, Finset.mem_image.mpr ⟨kn, Finset.mem_attach _ _, rfl⟩⟩⟩, rfl⟩
   let e : Fin T.card ≃ T := T.equivFin.symm
-  let k : Fin T.card → ℕ := fun i ↦ (e i).1.1
+  let k : Fin T.card → ℕ := fun i ↦ (e i).val.1
   let m : ∀ i : Fin T.card, Γ (k i) := fun i ↦
-    Classical.choose (modulePrincipalSymbol_surjective Γ (k i) (e i).1.2)
+    Classical.choose (modulePrincipalSymbol_surjective Γ (k i) (e i).val.2)
   have hm : ∀ i : Fin T.card,
       moduleSymbol Γ (k i) (m i) =
-        DirectSum.lof R ℕ (GradedModulePiece Γ) (e i).1.1 (e i).1.2 := fun i ↦ by
+        DirectSum.lof R ℕ (GradedModulePiece Γ) (e i).val.1 (e i).val.2 := fun i ↦ by
     rw [← lof_modulePrincipalSymbol]
     exact congrArg (DirectSum.lof R ℕ (GradedModulePiece Γ) (k i))
-      (Classical.choose_spec (modulePrincipalSymbol_surjective Γ (k i) (e i).1.2))
+      (Classical.choose_spec (modulePrincipalSymbol_surjective Γ (k i) (e i).val.2))
   refine ⟨T.card, k, m, top_unique ?_⟩
   rw [← hS, Submodule.span_le]
   refine hS_le.trans (Submodule.span_mono ?_)
   rintro _ ⟨p, rfl⟩
   refine ⟨e.symm p, ?_⟩
   change moduleSymbol Γ (k (e.symm p)) (m (e.symm p)) =
-    DirectSum.lof R ℕ (GradedModulePiece Γ) p.1.1 p.1.2
+    DirectSum.lof R ℕ (GradedModulePiece Γ) p.val.1 p.val.2
   rw [hm (e.symm p), e.apply_symm_apply]
 
 /-- **Stepwise finite-generator characterization of good filtrations**: for an exhaustive
@@ -167,15 +167,15 @@ theorem isGoodModuleFiltration_iff_exists_generators (F : ℕ → Submodule R A)
     IsGoodModuleFiltration F Γ ↔
       ∃ (r : ℕ) (k : Fin r → ℕ) (m : ∀ i : Fin r, Γ (k i)), ∀ n : ℕ,
         Γ n = ⨆ (i : Fin r) (_ : k i ≤ n),
-          (F (n - k i)).map ((LinearMap.toSpanSingleton A M (m i).1).restrictScalars R) := by
+          (F (n - k i)).map ((LinearMap.toSpanSingleton A M (m i).val).restrictScalars R) := by
   classical
   let stepSub : ∀ {r : ℕ} (k : Fin r → ℕ) (m : ∀ i : Fin r, Γ (k i)) (n : ℕ), Submodule R M :=
     fun {r} k m n ↦ ⨆ (i : Fin r) (_ : k i ≤ n),
-      (F (n - k i)).map ((LinearMap.toSpanSingleton A M (m i).1).restrictScalars R)
+      (F (n - k i)).map ((LinearMap.toSpanSingleton A M (m i).val).restrictScalars R)
   have hstep_le : ∀ {r : ℕ} (k : Fin r → ℕ) (m : ∀ i : Fin r, Γ (k i)) (n : ℕ),
       stepSub k m n ≤ Γ n := fun {r} k m n ↦
     iSup₂_le fun i hi ↦ Submodule.map_le_iff_le_comap.mpr fun a ha ↦
-      graded_smul_mem_eq ha (m i).2 (Nat.sub_add_cancel hi)
+      graded_smul_mem_eq ha (m i).property (Nat.sub_add_cancel hi)
   have hstep_mono : ∀ {r : ℕ} (k : Fin r → ℕ) (m : ∀ i : Fin r, Γ (k i)) {n₁ n₂ : ℕ},
       n₁ ≤ n₂ → stepSub k m n₁ ≤ stepSub k m n₂ := fun {r} k m {n₁ n₂} hle ↦
     iSup₂_le fun i (hi : k i ≤ n₁) ↦ le_iSup₂_of_le i (le_trans hi hle) <|
@@ -193,19 +193,20 @@ theorem isGoodModuleFiltration_iff_exists_generators (F : ℕ → Submodule R A)
       rw [dfinsupp_sum_apply, moduleSymbol_def, LinearMap.comp_apply, DirectSum.lof_eq_of,
         DirectSum.of_eq_same] at hcd
       choose a ha using fun i : Fin r ↦ exists_smul_eq_deg F Γ (c i) (m i) (n := d)
-      let y : M := ∑ i : Fin r, if k i ≤ d then (a i).1 • (m i).1 else 0
+      let y : M := ∑ i : Fin r, if k i ≤ d then (a i).val • (m i).val else 0
       have hy_step : y ∈ stepSub k m d := sum_mem fun i _ ↦ by
         split_ifs with hki
         · exact (le_iSup₂ (f := fun j (_ : k j ≤ d) ↦
-            (F (d - k j)).map ((LinearMap.toSpanSingleton A M (m j).1).restrictScalars R))
-            i hki) ⟨(a i).1, (a i).2, rfl⟩
+            (F (d - k j)).map ((LinearMap.toSpanSingleton A M (m j).val).restrictScalars R))
+            i hki) ⟨(a i).val, (a i).property, rfl⟩
         · exact zero_mem _
       have hy_mem : y ∈ Γ d := hstep_le k m d hy_step
       refine ⟨y, hy_step, hy_mem, ?_⟩
       rw [← hcd]; symm
       have hsum : (⟨y, hy_mem⟩ : Γ d) = ∑ i : Fin r,
           if hki : k i ≤ d then
-            ⟨(a i).1 • (m i).1, graded_smul_mem_eq (a i).2 (m i).2 (Nat.sub_add_cancel hki)⟩
+            ⟨(a i).val • (m i).val, graded_smul_mem_eq (a i).property (m i).property
+                (Nat.sub_add_cancel hki)⟩
           else 0 := Subtype.ext <| by
         change y = ((Γ d).subtype) (∑ i : Fin r, _); rw [map_sum]
         exact Finset.sum_congr rfl fun i _ ↦ by split_ifs <;> rfl
@@ -261,19 +262,19 @@ theorem isGoodModuleFiltration_iff_exists_generators (F : ℕ → Submodule R A)
               exact Submodule.smul_mem _ _ hm⟩ }
       have hleP : stepSub k m n ≤ P :=
         iSup₂_le fun i hi ↦ Submodule.map_le_iff_le_comap.mpr fun a ha ↦ by
-          change ∃ hw : a • (m i).1 ∈ Γ n,
-            moduleSymbol Γ n ⟨a • (m i).1, hw⟩ ∈
+          change ∃ hw : a • (m i).val ∈ Γ n,
+            moduleSymbol Γ n ⟨a • (m i).val, hw⟩ ∈
               Submodule.span (AssociatedGraded F) (G : Set (AssociatedGradedModule Γ))
-          have hmem := graded_smul_mem_eq ha (m i).2 (Nat.sub_add_cancel hi)
+          have hmem := graded_smul_mem_eq ha (m i).property (Nat.sub_add_cancel hi)
           refine ⟨hmem, ?_⟩
-          have hsym : moduleSymbol Γ n ⟨a • (m i).1, hmem⟩ =
+          have hsym : moduleSymbol Γ n ⟨a • (m i).val, hmem⟩ =
               symbol F (n - k i) ⟨a, ha⟩ • moduleSymbol Γ (k i) (m i) := by
             rw [symbol_smul_moduleSymbol]
             exact moduleSymbol_congr_deg (Nat.sub_add_cancel hi).symm _ _ rfl
           rw [hsym]
           exact Submodule.smul_mem _ _ (Submodule.subset_span (Finset.mem_coe.mpr
             (Finset.mem_image_of_mem _ (Finset.mem_univ i))))
-      exact (hleP ((le_of_eq (hgen n)) x.2)).2
+      exact (hleP ((le_of_eq (hgen n)) x.property)).2
 
 /-- Any `A`-module `M` admitting a good `F`-module filtration is finitely generated over `A`. -/
 theorem moduleFinite_of_isGoodModuleFiltration {F : ℕ → Submodule R A} {Γ : ℕ → Submodule R M}
@@ -282,11 +283,11 @@ theorem moduleFinite_of_isGoodModuleFiltration {F : ℕ → Submodule R A} {Γ :
   classical
   have := ((isGoodModuleFiltration_iff F Γ).mp hgood).1
   obtain ⟨r, k, m, hgen⟩ := (isGoodModuleFiltration_iff_exists_generators F Γ).mp hgood
-  let S : Finset M := Finset.univ.image fun i : Fin r ↦ (m i).1
+  let S : Finset M := Finset.univ.image fun i : Fin r ↦ (m i).val
   refine ⟨⟨S, top_unique fun x _ ↦ ?_⟩⟩
   obtain ⟨n, hn⟩ := exists_mem_module Γ x; rw [hgen n] at hn
   have hle : (⨆ (i : Fin r) (_ : k i ≤ n),
-      (F (n - k i)).map ((LinearMap.toSpanSingleton A M (m i).1).restrictScalars R)) ≤
+      (F (n - k i)).map ((LinearMap.toSpanSingleton A M (m i).val).restrictScalars R)) ≤
       (Submodule.span A (S : Set M)).restrictScalars R :=
     iSup₂_le fun i _ ↦ Submodule.map_le_iff_le_comap.mpr fun a _ ↦
       Submodule.smul_mem (Submodule.span A (S : Set M)) a (Submodule.subset_span
@@ -379,10 +380,10 @@ theorem isGoodModuleFiltration_stdModuleFiltration (F : ℕ → Submodule R A)
   rw [isGoodModuleFiltration_iff_exists_generators]
   let e : Fin s.card ≃ s := s.equivFin.symm
   refine ⟨s.card, fun _ ↦ 0,
-    fun i ↦ ⟨(e i).1, mem_zero_stdModuleFiltration F (e i).2⟩, fun n ↦ ?_⟩
+    fun i ↦ ⟨(e i).val, mem_zero_stdModuleFiltration F (e i).property⟩, fun n ↦ ?_⟩
   simp only [Nat.zero_le, Nat.sub_zero, iSup_pos]
   refine le_antisymm (iSup₂_le fun m hm ↦ le_iSup_of_le (e.symm ⟨m, hm⟩) ?_)
-    (iSup_le fun i ↦ le_iSup₂_of_le (e i).1 (e i).2 le_rfl)
+    (iSup_le fun i ↦ le_iSup₂_of_le (e i).val (e i).property le_rfl)
   rw [congrArg Subtype.val (e.apply_symm_apply ⟨m, hm⟩)]
 
 /-- Over an algebra with exhaustive filtration `F`, a left `A`-module `M` admits a good `F`-module
@@ -406,12 +407,12 @@ theorem exists_le_shift_of_isGoodModuleFiltration {F : ℕ → Submodule R A}
     IsModuleFiltrationDominated Γ Γ' := by
   have := ((isGoodModuleFiltration_iff F Γ).mp hgood).1
   obtain ⟨r, k, m, hgen⟩ := (isGoodModuleFiltration_iff_exists_generators F Γ).mp hgood
-  choose d_i hd_i using fun i : Fin r ↦ exists_mem_module Γ' (m i).1
+  choose d_i hd_i using fun i : Fin r ↦ exists_mem_module Γ' (m i).val
   let d : ℕ := Finset.univ.sup d_i
   rw [isModuleFiltrationDominated_iff]
   refine ⟨d, fun n ↦ ?_⟩; rw [hgen n]
   refine iSup₂_le fun i hi ↦ Submodule.map_le_iff_le_comap.mpr fun a ha ↦ ?_
-  have hmi : (m i).1 ∈ Γ' (k i + d) :=
+  have hmi : (m i).val ∈ Γ' (k i + d) :=
     moduleMono Γ' (le_trans (Finset.le_sup (Finset.mem_univ i)) (Nat.le_add_left d (k i))) (hd_i i)
   exact graded_smul_mem_eq ha hmi (by omega)
 
@@ -496,7 +497,7 @@ theorem surjective_mapAssociatedGradedModule_pushforward (F : ℕ → Submodule 
     rcases ih₁ with ⟨x₁, rfl⟩; rcases ih₂ with ⟨x₂, rfl⟩; exact ⟨x₁ + x₂, map_add _ x₁ x₂⟩
   | of n v =>
     obtain ⟨q, rfl⟩ := modulePrincipalSymbol_surjective (pushforwardModuleFiltration Γ π) n v
-    obtain ⟨m, hm, hπm⟩ := (mem_pushforwardModuleFiltration_iff Γ π n q.1).mp q.2
+    obtain ⟨m, hm, hπm⟩ := (mem_pushforwardModuleFiltration_iff Γ π n q.val).mp q.property
     refine ⟨moduleSymbol Γ n ⟨m, hm⟩, ?_⟩
     rw [mapAssociatedGradedModule_moduleSymbol, ← DirectSum.lof_eq_of R, lof_modulePrincipalSymbol]
     exact congrArg (moduleSymbol (pushforwardModuleFiltration Γ π) n) (Subtype.ext hπm)
@@ -547,20 +548,20 @@ theorem exact_mapAssociatedGradedModule_pullback_pushforward (F : ℕ → Submod
       cases k with
       | zero =>
         rw [modulePrev_zero, Submodule.mem_bot] at hπ0
-        obtain ⟨x, hx⟩ := (hexact m.1).mp hπ0
-        refine ⟨⟨x, by rw [mem_pullbackModuleFiltration_iff, hx]; exact m.2⟩, ?_⟩
+        obtain ⟨x, hx⟩ := (hexact m.val).mp hπ0
+        refine ⟨⟨x, by rw [mem_pullbackModuleFiltration_iff, hx]; exact m.property⟩, ?_⟩
         rw [mapGradedModulePiece_principalSymbol, ← hm]
         exact congrArg (modulePrincipalSymbol Γ 0) (Subtype.ext hx)
       | succ k =>
         rw [modulePrev_succ, mem_pushforwardModuleFiltration_iff] at hπ0
         obtain ⟨m', hm', hπm'⟩ := hπ0
-        obtain ⟨x, hx⟩ := (hexact (m.1 - m')).mp (by rw [map_sub, hπm', sub_self])
+        obtain ⟨x, hx⟩ := (hexact (m.val - m')).mp (by rw [map_sub, hπm', sub_self])
         refine ⟨⟨x, by
           rw [mem_pullbackModuleFiltration_iff, hx]
-          exact (Γ (k + 1)).sub_mem m.2 (moduleMono Γ (Nat.le_succ k) hm')⟩, ?_⟩
+          exact (Γ (k + 1)).sub_mem m.property (moduleMono Γ (Nat.le_succ k) hm')⟩, ?_⟩
         rw [mapGradedModulePiece_principalSymbol, ← hm, ← sub_eq_zero, ← map_sub,
           modulePrincipalSymbol_eq_zero_iff, modulePrev_succ]
-        change ι x - m.1 ∈ Γ k; rw [hx]
+        change ι x - m.val ∈ Γ k; rw [hx]
         simpa only [sub_sub_cancel_left] using (Γ k).neg_mem hm'
     classical
     choose w hw using hdeg
@@ -581,7 +582,7 @@ theorem exact_mapAssociatedGradedModule_pullback_pushforward (F : ℕ → Submod
     ext k; rw [mapAssociatedGradedModule_apply_deg, DirectSum.zero_apply]
     obtain ⟨w, hw⟩ := modulePrincipalSymbol_surjective (pullbackModuleFiltration Γ ι) k (x k)
     rw [← hw, mapGradedModulePiece_principalSymbol, modulePrincipalSymbol_eq_zero_iff]
-    change π (ι w.1) ∈ modulePrev (pushforwardModuleFiltration Γ π) k
+    change π (ι w.val) ∈ modulePrev (pushforwardModuleFiltration Γ π) k
     rw [hexact.apply_apply_eq_zero]; exact zero_mem _
 end GoodFiltrationEquivalence
 
@@ -620,13 +621,13 @@ theorem not_isGoodModuleFiltration_const_top_polynomial [Nontrivial R] :
     (@isGoodModuleFiltration_iff_exists_generators R R[X] R[X] _ _ _ _ _ _ _
       (polyDegreeFiltration R) Γtop _ hmod hex).mp hgood
   classical
-  let S : Finset R[X] := Finset.univ.image fun i : Fin r ↦ (m i).1
+  let S : Finset R[X] := Finset.univ.image fun i : Fin r ↦ (m i).val
   refine ⟨⟨S, top_unique fun p _ ↦ ?_⟩⟩
   have hp0 : p ∈ Γtop 0 := Submodule.mem_top; rw [hgen 0] at hp0
   exact (iSup₂_le (α := Submodule R R[X]) fun i _ ↦
     Submodule.map_le_iff_le_comap.mpr fun a ha ↦ by
       have ha0 : a.degree ≤ (0 : ℕ) := (mem_polyDegreeFiltration_iff R).mp (by simpa using ha)
-      rw [Nat.cast_zero] at ha0; change a * (m i).1 ∈ Submodule.span R (S : Set R[X])
+      rw [Nat.cast_zero] at ha0; change a * (m i).val ∈ Submodule.span R (S : Set R[X])
       rw [Polynomial.eq_C_of_degree_le_zero ha0, Polynomial.C_mul']
       exact Submodule.smul_mem _ (a.coeff 0) (Submodule.subset_span (Finset.mem_coe.mpr
         (Finset.mem_image_of_mem _ (Finset.mem_univ i))))) hp0

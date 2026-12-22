@@ -42,6 +42,11 @@ $P \in \mathbb{C}[X]$ with $\mathrm{natDegree}(P) \ge 2$ is either superattracti
 - `Polynomial.isPostcriticallyFinite_X_sq_sub_two`, `Polynomial.isRepellingFixedPt_X_sq_sub_two`,
   `Polynomial.not_isPostcriticallyFinite_half_smul_X_add_X_sq`,
   `Polynomial.exists_isPostcriticallyFinite_periodicPt_witnesses`
+
+## References
+
+* Van Tu Le, *Fixed points of Koch's maps*, arXiv:2110.09340 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -447,7 +452,7 @@ theorem IsPostcriticallyFinite.exists_analyticOnNhd_iterate_inv {Q : ℂ[X]} (hd
       rw [inv_pow]; exact eq_inv_of_mul_eq_one_right hd_comp
     exact ⟨gn, hgn_an, hgn_inv, hgn_z0, hgn_deriv_z0,
       fun w hw ↦ norm_inv_branch_le hd hw (hgn_inv w hw)⟩
-  choose g hg using fun n : {n : ℕ // 1 ≤ n} ↦ hstep_n n.1 n.2
+  choose g hg using fun n : {n : ℕ // 1 ≤ n} ↦ hstep_n n.val n.property
   refine ⟨δ, fun n ↦ if hn : 1 ≤ n then g ⟨n, hn⟩ else id, hδ, fun n hn ↦ ?_⟩
   simp only [hn, ↓reduceDIte]; exact hg ⟨n, hn⟩
 end GlobalAnalyticInverseBranches

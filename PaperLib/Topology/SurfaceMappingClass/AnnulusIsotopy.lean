@@ -44,18 +44,18 @@ namespace TauCeti
 
 /-- The strip lift of `annulusTwistHomeo k` fixing `0` and shifting `im = 1` by `k`. -/
 private noncomputable def twistStripLift (k : ℤ) : annulusStrip ≃ₜ annulusStrip where
-  toFun z := ⟨z.1 + (k : ℂ) * (z.1.im : ℂ), by
-    have hz := z.2; simp only [annulusStrip_def, mem_ofPred_eq] at hz ⊢; simpa using hz⟩
-  invFun z := ⟨z.1 - (k : ℂ) * (z.1.im : ℂ), by
-    have hz := z.2; simp only [annulusStrip_def, mem_ofPred_eq] at hz ⊢; simpa using hz⟩
+  toFun z := ⟨z.val + (k : ℂ) * (z.val.im : ℂ), by
+    have hz := z.property; simp only [annulusStrip_def, mem_ofPred_eq] at hz ⊢; simpa using hz⟩
+  invFun z := ⟨z.val - (k : ℂ) * (z.val.im : ℂ), by
+    have hz := z.property; simp only [annulusStrip_def, mem_ofPred_eq] at hz ⊢; simpa using hz⟩
   left_inv z := Subtype.ext (by simp)
   right_inv z := Subtype.ext (by simp)
-  continuous_toFun := Continuous.subtype_mk (continuous_subtype_val.add
+  continuous_toFun := Continuous.subtype_mk (continuous_subtypeVal.add
     (continuous_const.mul (Complex.continuous_ofReal.comp
-      (Complex.continuous_im.comp continuous_subtype_val)))) _
-  continuous_invFun := Continuous.subtype_mk (continuous_subtype_val.sub
+      (Complex.continuous_im.comp continuous_subtypeVal)))) _
+  continuous_invFun := Continuous.subtype_mk (continuous_subtypeVal.sub
     (continuous_const.mul (Complex.continuous_ofReal.comp
-      (Complex.continuous_im.comp continuous_subtype_val)))) _
+      (Complex.continuous_im.comp continuous_subtypeVal)))) _
 
 private lemma stripToAnnulus_twistStripLift (k : ℤ) (z : annulusStrip) :
     stripToAnnulus (twistStripLift k z) = annulusTwistHomeo k (stripToAnnulus z) := by
@@ -86,13 +86,13 @@ theorem exists_ambientIsotopy_annulus_rel_boundary_of_zero_twist
     have hre := congrArg Complex.re h1
     simp only [Complex.I_re, Complex.add_re, Complex.intCast_re, zero_add] at hre
     exact_mod_cast hre.symm
-  have hF_top (z : annulusStrip) (hz : z.1.im = 1) : F z = z := by
+  have hF_top (z : annulusStrip) (hz : z.val.im = 1) : F z = z := by
     rw [hF_top_k z hz, hk0]; exact Subtype.ext (by simp [stripShift_coe])
   obtain ⟨x₀, γ, hγ, hx₀, hγ_collar⟩ :=
     exists_isAnnulusSeamArc_in_lift_collar hFshift hF_bot hF_top
   let α : Path (0 : ℂ) Complex.I :=
     { toFun := fun t ↦ (F.symm ⟨γ t, hγ.mem_strip t⟩ : ℂ)
-      continuous_toFun := continuous_subtype_val.comp
+      continuous_toFun := continuous_subtypeVal.comp
         (F.symm.continuous.comp (Continuous.subtype_mk γ.continuous _))
       source' := by
         have h0 : (⟨γ 0, hγ.mem_strip 0⟩ : annulusStrip) =
@@ -106,7 +106,7 @@ theorem exists_ambientIsotopy_annulus_rel_boundary_of_zero_twist
         rw [h1, F.symm_apply_apply] }
   let seamPath : Path (0 : ℂ) Complex.I :=
     { toFun := fun t ↦ ((t : ℝ) : ℂ) * Complex.I
-      continuous_toFun := (Complex.continuous_ofReal.comp continuous_subtype_val).mul
+      continuous_toFun := (Complex.continuous_ofReal.comp continuous_subtypeVal).mul
         continuous_const
       source' := by simp
       target' := by simp }
@@ -118,9 +118,9 @@ theorem exists_ambientIsotopy_annulus_rel_boundary_of_zero_twist
     (x₀ := 1 / 2) hseam_i hα_i
     (fun t ↦ by simp [seamPath]; norm_num)
     (fun t ↦ by
-      rcases eq_or_lt_of_le t.2.1 with h0 | h0
+      rcases eq_or_lt_of_le t.property.1 with h0 | h0
       · rw [show t = 0 from Subtype.ext h0.symm, α.source]; norm_num
-      · rcases eq_or_lt_of_le t.2.2 with h1 | h1
+      · rcases eq_or_lt_of_le t.property.2 with h1 | h1
         · rw [show t = 1 from Subtype.ext h1, α.target]; norm_num
         · have h := hγ_collar t ⟨h0, h1⟩
           change (1 / 2 : ℝ) - 1 < (F.symm ⟨γ t, hγ.mem_strip t⟩ : ℂ).re ∧
@@ -130,7 +130,7 @@ theorem exists_ambientIsotopy_annulus_rel_boundary_of_zero_twist
     (fun t ht ↦ ⟨(hγ_collar t ht).2.2.1, (hγ_collar t ht).2.2.2⟩)
   obtain ⟨Φ₁, Ψ₁, hΦ₁_bd, hΨ₁_cov, hγ₁_re⟩ :=
     exists_ambientIsotopy_annulus_disjoint_vertical hx₀ hγ
-  have hΨ₁_end (z : annulusStrip) (hz : z.1.im = 0 ∨ z.1.im = 1) :
+  have hΨ₁_end (z : annulusStrip) (hz : z.val.im = 0 ∨ z.val.im = 1) :
       Ψ₁.finalHomeomorph z = z := by
     have hcomp : stripToAnnulus ∘ (fun s : I ↦ Ψ₁.toContinuousMap (s, z)) =
         stripToAnnulus ∘ (fun _ : I ↦ z) := funext fun s ↦ by
@@ -143,7 +143,7 @@ theorem exists_ambientIsotopy_annulus_rel_boundary_of_zero_twist
     simpa [AmbientIsotopy.finalHomeomorph_apply, AmbientIsotopy.final_apply] using congrFun heq 1
   let γ₁ : Path (0 : ℂ) Complex.I :=
     { toFun := fun t ↦ (Ψ₁.finalHomeomorph ⟨γ t, hγ.mem_strip t⟩ : ℂ)
-      continuous_toFun := continuous_subtype_val.comp
+      continuous_toFun := continuous_subtypeVal.comp
         (Ψ₁.finalHomeomorph.continuous.comp (Continuous.subtype_mk γ.continuous _))
       source' := by
         simpa [γ.source] using
@@ -154,7 +154,7 @@ theorem exists_ambientIsotopy_annulus_rel_boundary_of_zero_twist
   have hγ₁_i : Injective γ₁ := fun s t h ↦ hγ.injective <|
     congrArg Subtype.val (Ψ₁.finalHomeomorph.injective (Subtype.ext h))
   have hγ₁_im : ∀ t ∈ Ioo (0 : I) 1, 0 < (γ₁ t).im ∧ (γ₁ t).im < 1 := fun t ht ↦ by
-    have him := (Ψ₁.finalHomeomorph ⟨γ t, hγ.mem_strip t⟩).2
+    have him := (Ψ₁.finalHomeomorph ⟨γ t, hγ.mem_strip t⟩).property
     refine ⟨lt_of_le_of_ne him.1 fun h0 ↦ ?_, lt_of_le_of_ne him.2 fun h1 ↦ ?_⟩
     · have hEq := congrArg Subtype.val
         (Ψ₁.finalHomeomorph.injective (hΨ₁_end _ (Or.inl h0.symm)))
@@ -183,25 +183,25 @@ theorem exists_ambientIsotopy_annulus_rel_boundary_of_zero_twist
         hfix_sub hΦ₁_bd p hp, hfix_sub hΦ₂_bd p hp]
     · rw [mem_annulusSeam_iff] at hp
       have hp_eq : p = stripToAnnulus ⟨seamPath p.2, by
-          simp [annulusStrip_def, seamPath, p.2.2.1, p.2.2.2]⟩ := by
+          simp [annulusStrip_def, seamPath, p.2.property.1, p.2.property.2]⟩ := by
         rw [stripToAnnulus_apply]
         exact Prod.ext (by simp [seamPath, hp]) (Subtype.ext (by simp [seamPath]))
       rw [hp_eq]
       simp only [g, Homeomorph.mul_apply]
-      rw [hΘ_fin p.2 _ (F.symm ⟨γ p.2, hγ.mem_strip p.2⟩).2]
+      rw [hΘ_fin p.2 _ (F.symm ⟨γ p.2, hγ.mem_strip p.2⟩).property]
       have hf_α : f (stripToAnnulus (F.symm ⟨γ p.2, hγ.mem_strip p.2⟩)) =
           stripToAnnulus ⟨γ p.2, hγ.mem_strip p.2⟩ := by
         rw [← hFcov, F.apply_symm_apply]
-      have hα_sub : (⟨α p.2, (F.symm ⟨γ p.2, hγ.mem_strip p.2⟩).2⟩ : annulusStrip) =
+      have hα_sub : (⟨α p.2, (F.symm ⟨γ p.2, hγ.mem_strip p.2⟩).property⟩ : annulusStrip) =
           F.symm ⟨γ p.2, hγ.mem_strip p.2⟩ := Subtype.ext rfl
       rw [hα_sub, hf_α]
       have hΦ₁_γ : Φ₁.finalHomeomorph (stripToAnnulus ⟨γ p.2, hγ.mem_strip p.2⟩) =
-          stripToAnnulus ⟨γ₁ p.2, (Ψ₁.finalHomeomorph ⟨γ p.2, hγ.mem_strip p.2⟩).2⟩ := by
+          stripToAnnulus ⟨γ₁ p.2, (Ψ₁.finalHomeomorph ⟨γ p.2, hγ.mem_strip p.2⟩).property⟩ := by
         rw [AmbientIsotopy.finalHomeomorph_apply, AmbientIsotopy.final_apply, ← hΨ₁_cov]
         congr 1; apply Subtype.ext
         rw [← AmbientIsotopy.final_apply, ← AmbientIsotopy.finalHomeomorph_apply]; rfl
       rw [hΦ₁_γ, hΦ₂_fin p.2 _
-        (by simp [annulusStrip_def, seamPath, p.2.2.1, p.2.2.2])]
+        (by simp [annulusStrip_def, seamPath, p.2.property.1, p.2.property.2])]
   obtain ⟨Φg, hΦg_fin, hΦg_bd⟩ :=
     Homeomorph.exists_ambientIsotopy_compactAnnulus_seam g hg_bd_seam
   let mkMem (h : CompactAnnulus ≃ₜ CompactAnnulus) (hh : ∀ p ∈ annulusBoundary, h p = p) :
@@ -248,14 +248,14 @@ lies in `Homeomorph.relIsotopyIdentitySubgroup CompactAnnulus annulusBoundary`. 
 theorem mem_relIsotopyIdentitySubgroup_annulus_of_zero_twist
     (f : fixingSubgroup (CompactAnnulus ≃ₜ CompactAnnulus) annulusBoundary)
     (hzero : ∀ F : TauCeti.annulusStrip ≃ₜ TauCeti.annulusStrip,
-      (∀ z, TauCeti.stripToAnnulus (F z) = f.1 (TauCeti.stripToAnnulus z)) →
+      (∀ z, TauCeti.stripToAnnulus (F z) = f.val (TauCeti.stripToAnnulus z)) →
       (F ⟨0, by simp [TauCeti.annulusStrip_def]⟩ : ℂ) = 0 →
       (F ⟨Complex.I, by simp [TauCeti.annulusStrip_def]⟩ : ℂ) = Complex.I) :
     f ∈ Homeomorph.relIsotopyIdentitySubgroup CompactAnnulus annulusBoundary := by
   rw [Homeomorph.mem_relIsotopyIdentitySubgroup_iff,
     Homeomorph.isRelIsotopic_one_left_iff_exists_ambientIsotopy]
-  exact TauCeti.exists_ambientIsotopy_annulus_rel_boundary_of_zero_twist f.1
-    ((mem_fixingSubgroup_iff _).mp f.2) hzero
+  exact TauCeti.exists_ambientIsotopy_annulus_rel_boundary_of_zero_twist f.val
+    ((mem_fixingSubgroup_iff _).mp f.property) hzero
 
 /-- **Full Annulus Mapping Class Group Theorem**: the Dehn-twist homomorphism
 `annulusTwistHom : Multiplicative ℤ →* RelMappingClassGroup CompactAnnulus annulusBoundary` is
@@ -263,8 +263,8 @@ bijective. -/
 theorem bijective_annulusTwistHom : Function.Bijective annulusTwistHom := by
   refine ⟨annulusTwistHom_injective, fun x ↦ ?_⟩
   obtain ⟨f, rfl⟩ := Homeomorph.RelMappingClassGroup.mk_surjective annulusBoundary x
-  have hfbd : ∀ p ∈ annulusBoundary, f.1 p = p := (mem_fixingSubgroup_iff _).mp f.2
-  obtain ⟨F, k, hFcov, -, hF_bot, hF_top⟩ := TauCeti.exists_strip_lift_homeo f.1 hfbd
+  have hfbd : ∀ p ∈ annulusBoundary, f.val p = p := (mem_fixingSubgroup_iff _).mp f.property
+  obtain ⟨F, k, hFcov, -, hF_bot, hF_top⟩ := TauCeti.exists_strip_lift_homeo f.val hfbd
   have hF0 : (F ⟨0, by simp [TauCeti.annulusStrip_def]⟩ : ℂ) = 0 :=
     congrArg Subtype.val (hF_bot ⟨0, by simp [TauCeti.annulusStrip_def]⟩ rfl)
   have hFI :
@@ -279,9 +279,9 @@ theorem bijective_annulusTwistHom : Function.Bijective annulusTwistHom := by
     intro G hGcov hG0
     let G₀ := F.trans (TauCeti.twistStripLift (-k))
     have hG₀cov (z : TauCeti.annulusStrip) :
-        TauCeti.stripToAnnulus (G₀ z) = (annulusTwist (-k) * f).1 (TauCeti.stripToAnnulus z) := by
+        TauCeti.stripToAnnulus (G₀ z) = (annulusTwist (-k) * f).val (TauCeti.stripToAnnulus z) := by
       change TauCeti.stripToAnnulus (TauCeti.twistStripLift (-k) (F z)) =
-        annulusTwistHomeo (-k) (f.1 (TauCeti.stripToAnnulus z))
+        annulusTwistHomeo (-k) (f.val (TauCeti.stripToAnnulus z))
       rw [TauCeti.stripToAnnulus_twistStripLift, hFcov]
     have hG₀0 : G₀ ⟨0, by simp [TauCeti.annulusStrip_def]⟩ =
         ⟨0, by simp [TauCeti.annulusStrip_def]⟩ :=
@@ -301,7 +301,7 @@ theorem bijective_annulusTwistHom : Function.Bijective annulusTwistHom := by
   have hmul : f = annulusTwist k * (annulusTwist (-k) * f) := by
     rw [← mul_assoc, ← annulusTwist_add, add_neg_cancel, annulusTwist_zero, one_mul]
   rw [hmul]
-  have h1 := Homeomorph.IsRelIsotopic.refl_of_mem (annulusTwist k).2
+  have h1 := Homeomorph.IsRelIsotopic.refl_of_mem (annulusTwist k).property
   simpa [mul_one] using (h1.mul hrel).symm
 
 /-- Canonical group isomorphism
@@ -334,15 +334,15 @@ private noncomputable def radInv (r₁ r₀ r₂ r : ℝ) : ℝ :=
 private lemma radMap_bounds {r₁ r₀ r₂ : ℝ} (h10 : r₁ < r₀) (h02 : r₀ < r₂) (s : I) :
     r₁ ≤ radMap r₁ r₀ r₂ s ∧ radMap r₁ r₀ r₂ s ≤ r₂ := by
   dsimp only [radMap]; split_ifs with h
-  · exact ⟨by nlinarith [s.2.1], by nlinarith [s.2.2]⟩
-  · exact ⟨by nlinarith, by nlinarith [s.2.2]⟩
+  · exact ⟨by nlinarith [s.property.1], by nlinarith [s.property.2]⟩
+  · exact ⟨by nlinarith, by nlinarith [s.property.2]⟩
 
 private lemma continuous_radMap (r₁ r₀ r₂ : ℝ) :
     Continuous (fun s : I ↦ radMap r₁ r₀ r₂ s) :=
   Continuous.if_le
-    (continuous_const.add (continuous_const.mul continuous_subtype_val))
-    (continuous_const.add (continuous_const.mul (continuous_subtype_val.sub continuous_const)))
-    continuous_subtype_val continuous_const
+    (continuous_const.add (continuous_const.mul continuous_subtypeVal))
+    (continuous_const.add (continuous_const.mul (continuous_subtypeVal.sub continuous_const)))
+    continuous_subtypeVal continuous_const
     (fun s hs ↦ by rw [hs]; ring)
 
 private lemma continuous_radInv {r₁ r₀ : ℝ} (h10 : r₁ < r₀) (r₂ : ℝ) :
@@ -376,9 +376,9 @@ private noncomputable def stdComplexAnnulus {r₁ r₀ r₂ : ℝ} (hr₁ : 0 < 
       exact ⟨mem_closedBall_zero_iff.mpr (by rw [hn]; exact hb.2),
         fun h ↦ not_lt_of_ge hb.1 (by rw [← hn]; exact mem_ball_zero_iff.mp h)⟩⟩
   invFun z :=
-    have hz_ge : r₁ ≤ ‖(z : ℂ)‖ := not_lt.mp fun h ↦ z.2.2 (mem_ball_zero_iff.mpr h)
+    have hz_ge : r₁ ≤ ‖(z : ℂ)‖ := not_lt.mp fun h ↦ z.property.2 (mem_ball_zero_iff.mpr h)
     have hz_pos : 0 < ‖(z : ℂ)‖ := lt_of_lt_of_le hr₁ hz_ge
-    have hz_le : ‖(z : ℂ)‖ ≤ r₂ := mem_closedBall_zero_iff.mp z.2.1
+    have hz_le : ‖(z : ℂ)‖ ≤ r₂ := mem_closedBall_zero_iff.mp z.property.1
     ((AddCircle.homeomorphCircle one_ne_zero).symm
       (mkCircle ((z : ℂ) / (‖(z : ℂ)‖ : ℂ)) <| by
         rw [norm_div, Complex.norm_real, Real.norm_of_nonneg hz_pos.le, div_self hz_pos.ne']),
@@ -417,7 +417,7 @@ private noncomputable def stdComplexAnnulus {r₁ r₀ r₂ : ℝ} (hr₁ : 0 < 
         linarith
       · field_simp [(sub_pos.mpr h02).ne']; ring
   right_inv := fun z ↦ Subtype.ext <| by
-    have hz_ge : r₁ ≤ ‖(z : ℂ)‖ := not_lt.mp fun h ↦ z.2.2 (mem_ball_zero_iff.mpr h)
+    have hz_ge : r₁ ≤ ‖(z : ℂ)‖ := not_lt.mp fun h ↦ z.property.2 (mem_ball_zero_iff.mpr h)
     have hz_pos : 0 < ‖(z : ℂ)‖ := lt_of_lt_of_le hr₁ hz_ge
     dsimp only
     rw [(AddCircle.homeomorphCircle one_ne_zero).apply_symm_apply]
@@ -438,19 +438,19 @@ private noncomputable def stdComplexAnnulus {r₁ r₀ r₂ : ℝ} (hr₁ : 0 < 
     rw [hrad_inv, mul_div_cancel₀ _ (Complex.ofReal_ne_zero.mpr hz_pos.ne')]
   continuous_toFun := Continuous.subtype_mk
     ((Complex.continuous_ofReal.comp ((continuous_radMap r₁ r₀ r₂).comp continuous_snd)).mul
-      (continuous_subtype_val.comp
+      (continuous_subtypeVal.comp
         ((AddCircle.homeomorphCircle one_ne_zero).continuous.comp continuous_fst))) _
   continuous_invFun := by
     have hnz :
         ∀ z : ↥(closedBall (0 : ℂ) r₂ \ ball (0 : ℂ) r₁), (‖(z : ℂ)‖ : ℂ) ≠ 0 :=
       fun z ↦ Complex.ofReal_ne_zero.mpr (lt_of_lt_of_le hr₁
-        (not_lt.mp fun h ↦ z.2.2 (mem_ball_zero_iff.mpr h))).ne'
+        (not_lt.mp fun h ↦ z.property.2 (mem_ball_zero_iff.mpr h))).ne'
     exact ((AddCircle.homeomorphCircle one_ne_zero).symm.continuous.comp
       (Continuous.subtype_mk
-        (continuous_subtype_val.div
-          (Complex.continuous_ofReal.comp (continuous_norm.comp continuous_subtype_val)) hnz) _))
+        (continuous_subtypeVal.div
+          (Complex.continuous_ofReal.comp (continuous_norm.comp continuous_subtypeVal)) hnz) _))
       |>.prodMk (Continuous.subtype_mk
-        ((continuous_radInv h10 r₂).comp (continuous_norm.comp continuous_subtype_val)) _)
+        ((continuous_radInv h10 r₂).comp (continuous_norm.comp continuous_subtypeVal)) _)
 
 private lemma stdComplexAnnulus_coe {r₁ r₀ r₂ : ℝ} (hr₁ : 0 < r₁)
     (h10 : r₁ < r₀) (h02 : r₀ < r₂) (p : CompactAnnulus) :
@@ -462,9 +462,9 @@ private lemma stdComplexAnnulus_coe {r₁ r₀ r₂ : ℝ} (hr₁ : 0 < r₁)
 private noncomputable def glueHalfAnnulus (f₁ f₂ : CompactAnnulus → ℂ)
     (p : CompactAnnulus) : ℂ :=
   if h : (p.2 : ℝ) ≤ 1 / 2 then
-    f₁ (p.1, ⟨2 * (p.2 : ℝ), by linarith [p.2.2.1], by linarith⟩)
+    f₁ (p.1, ⟨2 * (p.2 : ℝ), by linarith [p.2.property.1], by linarith⟩)
   else
-    f₂ (p.1, ⟨2 * (p.2 : ℝ) - 1, by linarith, by linarith [p.2.2.2]⟩)
+    f₂ (p.1, ⟨2 * (p.2 : ℝ) - 1, by linarith, by linarith [p.2.property.2]⟩)
 
 private lemma continuous_glueHalfAnnulus {f₁ f₂ : CompactAnnulus → ℂ}
     (hf₁ : Continuous f₁) (hf₂ : Continuous f₂)
@@ -475,12 +475,12 @@ private lemma continuous_glueHalfAnnulus {f₁ f₂ : CompactAnnulus → ℂ}
   have hcov : S₁ ∪ S₂ = univ := by
     ext p; simp only [S₁, S₂, mem_union, mem_ofPred_eq, mem_univ, iff_true]; exact le_total _ _
   refine continuousOn_univ.mp (hcov ▸ ContinuousOn.union_of_isClosed ?_ ?_
-    (isClosed_le (continuous_subtype_val.comp continuous_snd) continuous_const)
-    (isClosed_le continuous_const (continuous_subtype_val.comp continuous_snd)))
+    (isClosed_le (continuous_subtypeVal.comp continuous_snd) continuous_const)
+    (isClosed_le continuous_const (continuous_subtypeVal.comp continuous_snd)))
   · rw [continuousOn_iff_continuous_domRestrict]
     have hEq : S₁.domRestrict (glueHalfAnnulus f₁ f₂) = fun q : S₁ ↦
-        f₁ (q.1.1, ⟨2 * (q.1.2 : ℝ), by linarith [q.1.2.2.1],
-          by have hq : (q.1.2 : ℝ) ≤ 1 / 2 := q.2; linarith⟩) := by
+        f₁ (q.val.1, ⟨2 * (q.val.2 : ℝ), by linarith [q.val.2.property.1],
+          by have hq : (q.val.2 : ℝ) ≤ 1 / 2 := q.property; linarith⟩) := by
       ext ⟨p, hp⟩
       have hp' : (p.2 : ℝ) ≤ 1 / 2 := hp
       change glueHalfAnnulus f₁ f₂ p = _; dsimp only [glueHalfAnnulus]
@@ -488,27 +488,28 @@ private lemma continuous_glueHalfAnnulus {f₁ f₂ : CompactAnnulus → ℂ}
       · rfl
       · exact absurd hp' h
     rw [hEq]
-    exact hf₁.comp ((continuous_fst.comp continuous_subtype_val).prodMk
+    exact hf₁.comp ((continuous_fst.comp continuous_subtypeVal).prodMk
       (Continuous.subtype_mk (continuous_const.mul
-        (continuous_subtype_val.comp (continuous_snd.comp continuous_subtype_val))) _))
+        (continuous_subtypeVal.comp (continuous_snd.comp continuous_subtypeVal))) _))
   · rw [continuousOn_iff_continuous_domRestrict]
     have hEq : S₂.domRestrict (glueHalfAnnulus f₁ f₂) = fun q : S₂ ↦
-        f₂ (q.1.1, ⟨2 * (q.1.2 : ℝ) - 1,
-          by have hq : (1 / 2 : ℝ) ≤ q.1.2 := q.2; linarith, by linarith [q.1.2.2.2]⟩) := by
+        f₂ (q.val.1, ⟨2 * (q.val.2 : ℝ) - 1,
+          by have hq : (1 / 2 : ℝ) ≤ q.val.2 :=
+              q.property; linarith, by linarith [q.val.2.property.2]⟩) := by
       ext ⟨p, hp⟩
       have hp' : (1 / 2 : ℝ) ≤ p.2 := hp
       change glueHalfAnnulus f₁ f₂ p = _; dsimp only [glueHalfAnnulus]; split_ifs with h
       · have hhalf : (p.2 : ℝ) = 1 / 2 := le_antisymm h hp'
-        have e1 : (⟨2 * (p.2 : ℝ), by linarith [p.2.2.1], by linarith⟩ : I) = 1 :=
+        have e1 : (⟨2 * (p.2 : ℝ), by linarith [p.2.property.1], by linarith⟩ : I) = 1 :=
           Subtype.ext (by change 2 * (p.2 : ℝ) = 1; linarith)
-        have e2 : (⟨2 * (p.2 : ℝ) - 1, by linarith, by linarith [p.2.2.2]⟩ : I) = 0 :=
+        have e2 : (⟨2 * (p.2 : ℝ) - 1, by linarith, by linarith [p.2.property.2]⟩ : I) = 0 :=
           Subtype.ext (by change 2 * (p.2 : ℝ) - 1 = 0; linarith)
         rw [e1, e2, hmatch]
       · rfl
     rw [hEq]
-    exact hf₂.comp ((continuous_fst.comp continuous_subtype_val).prodMk
+    exact hf₂.comp ((continuous_fst.comp continuous_subtypeVal).prodMk
       (Continuous.subtype_mk ((continuous_const.mul
-        (continuous_subtype_val.comp (continuous_snd.comp continuous_subtype_val))).sub
+        (continuous_subtypeVal.comp (continuous_snd.comp continuous_subtypeVal))).sub
           continuous_const) _))
 
 /-- **Planar Annulus Core-Curve Isotopy Theorem**: given `0 < r₁ < r₀ < r₂` and a planar
@@ -557,7 +558,7 @@ theorem exists_ambientIsotopy_complex_annulus_core {r₁ r₀ r₂ : ℝ}
       himg ▸ ⟨(θ, s), ⟨mem_univ _, mem_singleton_iff.mpr rfl⟩, rfl⟩
     let f : AddCircle (1 : ℝ) → S := fun θ ↦ ⟨(e (θ, s) : ℂ), hmem θ⟩
     have hcont : Continuous f :=
-      Continuous.subtype_mk (continuous_subtype_val.comp
+      Continuous.subtype_mk (continuous_subtypeVal.comp
         (e.continuous.comp (continuous_id.prodMk continuous_const))) _
     have hbij : Bijective f :=
       ⟨fun θ₁ θ₂ h ↦ by
@@ -613,15 +614,17 @@ theorem exists_ambientIsotopy_complex_annulus_core {r₁ r₀ r₂ : ℝ}
       glueHalfAnnulus (fun q ↦ (e₁' q : ℂ)) (fun q ↦ (g₂ q : ℂ)) p ∈
         closedBall (0 : ℂ) r₂ \ ball (0 : ℂ) r₁ := by
     dsimp only [glueHalfAnnulus]; split_ifs with h
-    · obtain ⟨hm1, hm2⟩ := (e₁' (p.1, ⟨2 * (p.2 : ℝ), by linarith [p.2.2.1], by linarith⟩)).2
+    · obtain ⟨hm1, hm2⟩ :=
+        (e₁' (p.1, ⟨2 * (p.2 : ℝ), by linarith [p.2.property.1], by linarith⟩)).property
       exact ⟨hJ_sub_cb hm1, fun hb ↦ hm2 ((Set.ext_iff.mp hS1_eq _).mpr hb)⟩
-    · obtain ⟨hm1, hm2⟩ := (g₂ (p.1, ⟨2 * (p.2 : ℝ) - 1, by linarith, by linarith [p.2.2.2]⟩)).2
+    · obtain ⟨hm1, hm2⟩ :=
+        (g₂ (p.1, ⟨2 * (p.2 : ℝ) - 1, by linarith, by linarith [p.2.property.2]⟩)).property
       exact ⟨(Set.ext_iff.mp hS2_eq _).mp hm1,
         fun hb ↦ hm2 (hcb1_sub_J (ball_subset_closedBall hb))⟩
   let Hfun := glueHalfAnnulus (fun q ↦ (e₁' q : ℂ)) (fun q ↦ (e₂' q : ℂ))
   have hH_cont : Continuous Hfun :=
-    continuous_glueHalfAnnulus (continuous_subtype_val.comp e₁'.continuous)
-      (continuous_subtype_val.comp e₂'.continuous) he₁'e₂'_match
+    continuous_glueHalfAnnulus (continuous_subtypeVal.comp e₁'.continuous)
+      (continuous_subtypeVal.comp e₂'.continuous) he₁'e₂'_match
   have hH_nz (p : CompactAnnulus) : Hfun p ≠ 0 := fun h0 ↦
     (hmem_glue (g₂ := fun q ↦ e₂' q) p).2 (by change Hfun p ∈ _; rw [h0]; exact mem_ball_self hr₁)
   let ψC : Circle ≃ₜ Circle := cH.symm.trans (ψ.trans cH)
@@ -629,7 +632,7 @@ theorem exists_ambientIsotopy_complex_annulus_core {r₁ r₀ r₂ : ℝ}
     let Hq : I × Circle → ℂ := fun q ↦ Hfun (cH.symm q.2, q.1)
     have hHq_cont : Continuous Hq :=
       hH_cont.comp ((cH.symm.continuous.comp continuous_snd).prodMk continuous_fst)
-    have hhom : (ContinuousMap.id Circle).Homotopic (ψC : C(Circle, Circle)) := by
+    have hhom : (ContinuousMap.id Circle).Homotopic ψC.toContinuousMap := by
       refine ⟨{ toFun := fun q ↦ ⟨Hq q / (‖Hq q‖ : ℂ), mem_unitSphere_of_norm_eq_one <| by
                   have hpos : 0 < ‖Hq q‖ := norm_pos_iff.mpr (hH_nz _)
                   rw [norm_div, Complex.norm_real, Real.norm_of_nonneg hpos.le,
@@ -657,9 +660,10 @@ theorem exists_ambientIsotopy_complex_annulus_core {r₁ r₀ r₂ : ℝ}
                     have e1 : (⟨2 * ((1 : I) : ℝ) - 1, by norm_num, by norm_num⟩ : I) = 1 :=
                       Subtype.ext (by norm_num)
                     rw [e1, he₂'_1]; rfl
-                  simp only [ContinuousMap.coe_mk, h1, norm_mul, Complex.norm_real,
-                    Real.norm_of_nonneg hr₂.le, Circle.norm_coe, mul_one,
-                    mul_div_cancel_left₀ _ (Complex.ofReal_ne_zero.mpr hr₂.ne')] }⟩
+                  simp only [h1, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr₂.le,
+                    Circle.norm_coe, mul_one,
+                    mul_div_cancel_left₀ _ (Complex.ofReal_ne_zero.mpr hr₂.ne'),
+                    Homeomorph.coe_toContinuousMap] }⟩
     exact (Homeomorph.homotopic_iff_circleOrientationHom_eq.mp hhom.symm).trans
       Homeomorph.circleOrientationHom_refl
   obtain ⟨Φψ, hΦψ_fin⟩ :=
@@ -705,8 +709,8 @@ theorem exists_ambientIsotopy_complex_annulus_core {r₁ r₀ r₂ : ℝ}
       he₂'_1, ψ.apply_symm_apply]
   let H'fun := glueHalfAnnulus (fun q ↦ (e₁' q : ℂ)) (fun q ↦ (e₂'' q : ℂ))
   have hH'_cont : Continuous H'fun :=
-    continuous_glueHalfAnnulus (continuous_subtype_val.comp e₁'.continuous)
-      (continuous_subtype_val.comp e₂''.continuous) (fun θ ↦ (he₂''_0 θ).symm)
+    continuous_glueHalfAnnulus (continuous_subtypeVal.comp e₁'.continuous)
+      (continuous_subtypeVal.comp e₂''.continuous) (fun θ ↦ (he₂''_0 θ).symm)
   have he₁'_J_iff (p : CompactAnnulus) : (e₁' p : ℂ) ∈ J ↔ p.2 = 1 := by
     rcases p with ⟨θ₀, s₀⟩
     constructor
@@ -735,19 +739,19 @@ theorem exists_ambientIsotopy_complex_annulus_core {r₁ r₀ r₂ : ℝ}
         refine Prod.ext hθ (Subtype.ext ?_)
         have hs' := congrArg Subtype.val hs; dsimp only at hs'; linarith
       · let q₁ : CompactAnnulus :=
-          (p₁.1, ⟨2 * (p₁.2 : ℝ), by linarith [p₁.2.2.1], by linarith⟩)
+          (p₁.1, ⟨2 * (p₁.2 : ℝ), by linarith [p₁.2.property.1], by linarith⟩)
         let q₂ : CompactAnnulus :=
-          (p₂.1, ⟨2 * (p₂.2 : ℝ) - 1, by linarith, by linarith [p₂.2.2.2]⟩)
-        have hm1 := (e₁' q₁).2; have hm2 := (e₂'' q₂).2
+          (p₂.1, ⟨2 * (p₂.2 : ℝ) - 1, by linarith, by linarith [p₂.2.property.2]⟩)
+        have hm1 := (e₁' q₁).property; have hm2 := (e₂'' q₂).property
         have hinJ : (e₂'' q₂ : ℂ) ∈ J := by
           by_contra hnot; exact hm2.2 ⟨h ▸ hm1.1, hnot⟩
         have hq0 : (q₂.2 : ℝ) = 0 := congrArg Subtype.val ((he₂''_J_iff q₂).mp hinJ)
         dsimp only [q₂] at hq0; linarith
       · let q₁ : CompactAnnulus :=
-          (p₁.1, ⟨2 * (p₁.2 : ℝ) - 1, by linarith, by linarith [p₁.2.2.2]⟩)
+          (p₁.1, ⟨2 * (p₁.2 : ℝ) - 1, by linarith, by linarith [p₁.2.property.2]⟩)
         let q₂ : CompactAnnulus :=
-          (p₂.1, ⟨2 * (p₂.2 : ℝ), by linarith [p₂.2.2.1], by linarith⟩)
-        have hm1 := (e₁' q₂).2; have hm2 := (e₂'' q₁).2
+          (p₂.1, ⟨2 * (p₂.2 : ℝ), by linarith [p₂.2.property.1], by linarith⟩)
+        have hm1 := (e₁' q₂).property; have hm2 := (e₂'' q₁).property
         have hinJ : (e₂'' q₁ : ℂ) ∈ J := by
           by_contra hnot; exact hm2.2 ⟨h.symm ▸ hm1.1, hnot⟩
         have hq0 : (q₁.2 : ℝ) = 0 := congrArg Subtype.val ((he₂''_J_iff q₁).mp hinJ)
@@ -758,26 +762,27 @@ theorem exists_ambientIsotopy_complex_annulus_core {r₁ r₀ r₂ : ℝ}
     · rintro ⟨z, hz⟩
       by_cases hzJ : z ∈ filledHull J
       · obtain ⟨⟨θ, s⟩, hEq⟩ := e₁'.surjective ⟨z, hzJ, by rw [hS1_eq]; exact hz.2⟩
-        refine ⟨(θ, ⟨(s : ℝ) / 2, by linarith [s.2.1], by linarith [s.2.2]⟩),
+        refine ⟨(θ, ⟨(s : ℝ) / 2, by linarith [s.property.1], by linarith [s.property.2]⟩),
           Subtype.ext ?_⟩
         dsimp only [H'fun, glueHalfAnnulus]
-        have hle : (s : ℝ) / 2 ≤ 1 / 2 := by linarith [s.2.2]
+        have hle : (s : ℝ) / 2 ≤ 1 / 2 := by linarith [s.property.2]
         simp only [hle, ↓reduceDIte]
-        have hsEq : (⟨2 * ((s : ℝ) / 2), by linarith [s.2.1], by linarith [s.2.2]⟩ : I) = s :=
+        have hsEq : (⟨2 * ((s : ℝ) / 2), by linarith [s.property.1], by linarith [s.property.2]⟩ :
+            I) = s :=
           Subtype.ext (by ring)
         rw [hsEq]; exact congrArg Subtype.val hEq
       · obtain ⟨⟨θ, s⟩, hEq⟩ :=
           e₂''.surjective ⟨z, by rw [hS2_eq]; exact hz.1, fun h ↦ hzJ h.1⟩
-        have hs_pos : (0 : ℝ) < s := lt_of_le_of_ne s.2.1 fun h0 ↦ by
+        have hs_pos : (0 : ℝ) < s := lt_of_le_of_ne s.property.1 fun h0 ↦ by
           have hEq' : (e₂'' (θ, s) : ℂ) = z := congrArg Subtype.val hEq
           exact hzJ (subset_filledHull (hEq' ▸ (he₂''_J_iff (θ, s)).mpr (Subtype.ext h0.symm)))
-        refine ⟨(θ, ⟨(1 + (s : ℝ)) / 2, by linarith [s.2.1], by linarith [s.2.2]⟩),
+        refine ⟨(θ, ⟨(1 + (s : ℝ)) / 2, by linarith [s.property.1], by linarith [s.property.2]⟩),
           Subtype.ext ?_⟩
         dsimp only [H'fun, glueHalfAnnulus]
         have hgt : ¬((1 + (s : ℝ)) / 2 ≤ 1 / 2) := by linarith
         simp only [hgt, ↓reduceDIte]
         have hsEq :
-            (⟨2 * ((1 + (s : ℝ)) / 2) - 1, by linarith, by linarith [s.2.2]⟩ : I) = s :=
+            (⟨2 * ((1 + (s : ℝ)) / 2) - 1, by linarith, by linarith [s.property.2]⟩ : I) = s :=
           Subtype.ext (by ring)
         rw [hsEq]; exact congrArg Subtype.val hEq
   let H' : CompactAnnulus ≃ₜ ↥(closedBall (0 : ℂ) r₂ \ ball (0 : ℂ) r₁) :=
@@ -793,14 +798,14 @@ theorem exists_ambientIsotopy_complex_annulus_core {r₁ r₀ r₂ : ℝ}
       dsimp only [H'fun, glueHalfAnnulus, radMap]
       have hle : (p.2 : ℝ) ≤ 1 / 2 := by linarith
       simp only [hle, ↓reduceDIte, ↓reduceIte]
-      have e0 : (⟨2 * (p.2 : ℝ), by linarith [p.2.2.1], by linarith⟩ : I) = 0 :=
+      have e0 : (⟨2 * (p.2 : ℝ), by linarith [p.2.property.1], by linarith⟩ : I) = 0 :=
         Subtype.ext (by change 2 * (p.2 : ℝ) = (0 : I); rw [h0]; simp)
       rw [e0, he₁'_0, h0]; simp [cH]
     · rw [stdComplexAnnulus_coe]; change H'fun p = _
       dsimp only [H'fun, glueHalfAnnulus, radMap]
       have hgt : ¬((p.2 : ℝ) ≤ 1 / 2) := by linarith
       simp only [hgt, ↓reduceDIte, ↓reduceIte]
-      have e1 : (⟨2 * (p.2 : ℝ) - 1, by linarith, by linarith [p.2.2.2]⟩ : I) = 1 :=
+      have e1 : (⟨2 * (p.2 : ℝ) - 1, by linarith, by linarith [p.2.property.2]⟩ : I) = 1 :=
         Subtype.ext (by change 2 * (p.2 : ℝ) - 1 = (1 : I); rw [h1]; norm_num)
       rw [e1, he₂''_1, h1]; dsimp only [cH]; congr 1; norm_cast; ring
   obtain ⟨Fh, k, hFh_cov, hFh_shift, hFh_bot, hFh_top⟩ := exists_strip_lift_homeo h hh_bd
@@ -849,8 +854,8 @@ theorem exists_ambientIsotopy_complex_annulus_core {r₁ r₀ r₂ : ℝ}
       ext z; simp only [mem_image, mem_compl_iff, mem_annulusBoundary_iff, mem_ofPred_eq]
       constructor
       · rintro ⟨⟨θ, s⟩, hs, rfl⟩
-        have hs0 : (0 : ℝ) < s := lt_of_le_of_ne s.2.1 (Ne.symm (not_or.mp hs).1)
-        have hs1 : (s : ℝ) < 1 := lt_of_le_of_ne s.2.2 (not_or.mp hs).2
+        have hs0 : (0 : ℝ) < s := lt_of_le_of_ne s.property.1 (Ne.symm (not_or.mp hs).1)
+        have hs1 : (s : ℝ) < 1 := lt_of_le_of_ne s.property.2 (not_or.mp hs).2
         have hn : ‖ι (θ, s)‖ = radMap r₁ r₀ r₂ s := by
           dsimp only [ι]; rw [stdComplexAnnulus_coe, norm_mul, Complex.norm_real,
             Real.norm_of_nonneg (lt_of_lt_of_le hr₁ (radMap_bounds h10 h02 s).1).le,
@@ -881,7 +886,7 @@ theorem exists_ambientIsotopy_complex_annulus_core {r₁ r₀ r₂ : ℝ}
     exact (isOpen_lt continuous_const continuous_norm).inter
       (isOpen_lt continuous_norm continuous_const)
   obtain ⟨Φ, hΦ_in, hΦ_out⟩ := exists_extendAmbientIsotopy_of_open_interior ι
-    (continuous_subtype_val.comp stdA.continuous) (Subtype.val_injective.comp stdA.injective)
+    (continuous_subtypeVal.comp stdA.continuous) (Subtype.val_injective.comp stdA.injective)
     hι_open ΦA₀ hΦA₀_bd
   refine ⟨Φ, fun t z hz ↦ ?_, ?_⟩
   · by_cases hr : z ∈ range ι
@@ -893,8 +898,8 @@ theorem exists_ambientIsotopy_complex_annulus_core {r₁ r₀ r₂ : ℝ}
             Circle.norm_coe, mul_one]
         rw [hn] at hz; rw [mem_annulusBoundary_iff]; dsimp only [radMap] at hz
         rcases hz with h1 | h2
-        · left; split_ifs at h1 <;> nlinarith [p.2.2.1, p.2.2.2]
-        · right; split_ifs at h2 <;> nlinarith [p.2.2.1, p.2.2.2]
+        · left; split_ifs at h1 <;> nlinarith [p.2.property.1, p.2.property.2]
+        · right; split_ifs at h2 <;> nlinarith [p.2.property.1, p.2.property.2]
       rw [hΦ_in t p, hΦA₀_bd t p hp_bd]
     · exact hΦ_out t hr
   · let s₀ : I := ⟨1 / 2, by norm_num, by norm_num⟩
@@ -985,7 +990,7 @@ theorem exists_ambientIsotopy_compactAnnulus_core {J : Set CompactAnnulus}
     have hp_i := (mem_annulusInterior_iff p).mp (hJ_int hp)
     have hn : ‖(e p : ℂ)‖ = 1 + (p.2 : ℝ) := by
       rw [compactAnnulusToComplex_apply, norm_mul, Complex.norm_real,
-        Real.norm_of_nonneg (by linarith [p.2.2.1]), Circle.norm_coe, mul_one]
+        Real.norm_of_nonneg (by linarith [p.2.property.1]), Circle.norm_coe, mul_one]
     exact ⟨by linarith, by linarith⟩
   obtain ⟨Φℂ, hΦℂ_fix, hΦℂ_img⟩ := exists_ambientIsotopy_complex_annulus_core
     (r₁ := 1) (r₀ := 3 / 2) (r₂ := 2) zero_lt_one (by norm_num) (by norm_num)
@@ -1008,52 +1013,52 @@ theorem exists_ambientIsotopy_compactAnnulus_core {J : Set CompactAnnulus}
     · exact not_lt_of_ge (mem_closedBall_zero_iff.mp hz.1) (hEq ▸ h2)
   let ΦA : AmbientIsotopy ↥(closedBall (0 : ℂ) 2 \ ball (0 : ℂ) 1) :=
     { toContinuousMap :=
-        ⟨fun q ↦ ⟨Φℂ.toContinuousMap (q.1, q.2.1), hΦℂ_A q.1 q.2.1 q.2.2⟩,
+        ⟨fun q ↦ ⟨Φℂ.toContinuousMap (q.1, q.2.val), hΦℂ_A q.1 q.2.val q.2.property⟩,
          Continuous.subtype_mk (Φℂ.continuous.comp
-           (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))) _⟩
+           (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))) _⟩
       isHomeomorph_total' := by
         have hinv_mem (q : I × ↥(closedBall (0 : ℂ) 2 \ ball (0 : ℂ) 1)) :
-            (Φℂ.totalHomeomorph.symm (q.1, q.2.1)).2 ∈
+            (Φℂ.totalHomeomorph.symm (q.1, q.2.val)).2 ∈
               closedBall (0 : ℂ) 2 \ ball (0 : ℂ) 1 := by
-          have ht_eq := Φℂ.totalHomeomorph_symm_fst (q.1, q.2.1)
-          have hval := congrArg Prod.snd (Φℂ.totalHomeomorph.apply_symm_apply (q.1, q.2.1))
+          have ht_eq := Φℂ.totalHomeomorph_symm_fst (q.1, q.2.val)
+          have hval := congrArg Prod.snd (Φℂ.totalHomeomorph.apply_symm_apply (q.1, q.2.val))
           rw [AmbientIsotopy.totalHomeomorph_apply] at hval; dsimp only at hval
-          rw [← Prod.mk.eta (p := Φℂ.totalHomeomorph.symm (q.1, q.2.1)), ht_eq] at hval
+          rw [← Prod.mk.eta (p := Φℂ.totalHomeomorph.symm (q.1, q.2.val)), ht_eq] at hval
           by_contra hnot
-          have hnorm : ‖(Φℂ.totalHomeomorph.symm (q.1, q.2.1)).2‖ < 1 ∨
-              2 < ‖(Φℂ.totalHomeomorph.symm (q.1, q.2.1)).2‖ := by
+          have hnorm : ‖(Φℂ.totalHomeomorph.symm (q.1, q.2.val)).2‖ < 1 ∨
+              2 < ‖(Φℂ.totalHomeomorph.symm (q.1, q.2.val)).2‖ := by
             simp only [mem_sdiff, mem_closedBall_zero_iff, mem_ball_zero_iff, not_and,
               not_not] at hnot
-            by_cases h2 : ‖(Φℂ.totalHomeomorph.symm (q.1, q.2.1)).2‖ ≤ 2
+            by_cases h2 : ‖(Φℂ.totalHomeomorph.symm (q.1, q.2.val)).2‖ ≤ 2
             · exact Or.inl (hnot h2)
             · exact Or.inr (lt_of_not_ge h2)
           have hfix := hΦℂ_fix q.1 _ (hnorm.elim (Or.inl ∘ le_of_lt) (Or.inr ∘ le_of_lt))
           rw [hval] at hfix
           rcases hnorm with h1 | h2
-          · exact q.2.2.2 (mem_ball_zero_iff.mpr (hfix ▸ h1))
-          · exact not_lt_of_ge (mem_closedBall_zero_iff.mp q.2.2.1) (hfix ▸ h2)
+          · exact q.2.property.2 (mem_ball_zero_iff.mpr (hfix ▸ h1))
+          · exact not_lt_of_ge (mem_closedBall_zero_iff.mp q.2.property.1) (hfix ▸ h2)
         let H : (I × ↥(closedBall (0 : ℂ) 2 \ ball (0 : ℂ) 1)) ≃ₜ
             (I × ↥(closedBall (0 : ℂ) 2 \ ball (0 : ℂ) 1)) :=
           { toFun := fun q ↦
-              (q.1, ⟨Φℂ.toContinuousMap (q.1, q.2.1), hΦℂ_A q.1 q.2.1 q.2.2⟩)
-            invFun := fun q ↦ (q.1, ⟨(Φℂ.totalHomeomorph.symm (q.1, q.2.1)).2, hinv_mem q⟩)
+              (q.1, ⟨Φℂ.toContinuousMap (q.1, q.2.val), hΦℂ_A q.1 q.2.val q.2.property⟩)
+            invFun := fun q ↦ (q.1, ⟨(Φℂ.totalHomeomorph.symm (q.1, q.2.val)).2, hinv_mem q⟩)
             left_inv := fun q ↦ Prod.ext rfl (Subtype.ext <| by
-              have := congrArg Prod.snd (Φℂ.totalHomeomorph.symm_apply_apply (q.1, q.2.1))
+              have := congrArg Prod.snd (Φℂ.totalHomeomorph.symm_apply_apply (q.1, q.2.val))
               simpa [AmbientIsotopy.totalHomeomorph_apply] using this)
             right_inv := fun q ↦ Prod.ext rfl (Subtype.ext <| by
-              have ht_eq := Φℂ.totalHomeomorph_symm_fst (q.1, q.2.1)
-              have hval := congrArg Prod.snd (Φℂ.totalHomeomorph.apply_symm_apply (q.1, q.2.1))
+              have ht_eq := Φℂ.totalHomeomorph_symm_fst (q.1, q.2.val)
+              have hval := congrArg Prod.snd (Φℂ.totalHomeomorph.apply_symm_apply (q.1, q.2.val))
               rw [AmbientIsotopy.totalHomeomorph_apply] at hval; dsimp only at hval
-              rw [← Prod.mk.eta (p := Φℂ.totalHomeomorph.symm (q.1, q.2.1)), ht_eq] at hval
+              rw [← Prod.mk.eta (p := Φℂ.totalHomeomorph.symm (q.1, q.2.val)), ht_eq] at hval
               exact hval)
             continuous_toFun := continuous_fst.prodMk (Continuous.subtype_mk
               (Φℂ.continuous.comp (continuous_fst.prodMk
-                (continuous_subtype_val.comp continuous_snd))) _)
+                (continuous_subtypeVal.comp continuous_snd))) _)
             continuous_invFun := continuous_fst.prodMk (Continuous.subtype_mk
               (continuous_snd.comp (Φℂ.totalHomeomorph.symm.continuous.comp
-                (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd)))) _) }
+                (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)))) _) }
         exact H.isHomeomorph
-      map_zero_left' := fun z ↦ Subtype.ext (Φℂ.map_zero_left z.1) }
+      map_zero_left' := fun z ↦ Subtype.ext (Φℂ.map_zero_left z.val) }
   let Φ : AmbientIsotopy CompactAnnulus := ΦA.transport e.symm
   refine ⟨Φ, fun t p hp ↦ ?_, ?_⟩
   · rw [show Φ.toContinuousMap (t, p) = e.symm (ΦA.toContinuousMap (t, e p)) from
@@ -1062,7 +1067,7 @@ theorem exists_ambientIsotopy_compactAnnulus_core {J : Set CompactAnnulus}
       refine hΦℂ_fix t (e p : ℂ) ?_
       have hn : ‖(e p : ℂ)‖ = 1 + (p.2 : ℝ) := by
         rw [compactAnnulusToComplex_apply, norm_mul, Complex.norm_real,
-          Real.norm_of_nonneg (by linarith [p.2.2.1]), Circle.norm_coe, mul_one]
+          Real.norm_of_nonneg (by linarith [p.2.property.1]), Circle.norm_coe, mul_one]
       rcases (mem_annulusBoundary_iff p).mp hp with h0 | h1
       · exact Or.inl (by linarith)
       · exact Or.inr (by linarith)
@@ -1083,7 +1088,7 @@ theorem exists_ambientIsotopy_compactAnnulus_core {J : Set CompactAnnulus}
         refine ⟨e.symm ⟨z, hzA⟩, ?_, by simp⟩
         have hnorm := congrArg norm (show (e (e.symm ⟨z, hzA⟩) : ℂ) = z by simp)
         rw [compactAnnulusToComplex_apply, norm_mul, Complex.norm_real,
-          Real.norm_of_nonneg (by linarith [(e.symm ⟨z, hzA⟩).2.2.1]), Circle.norm_coe,
+          Real.norm_of_nonneg (by linarith [(e.symm ⟨z, hzA⟩).2.property.1]), Circle.norm_coe,
           mul_one] at hnorm
         exact Subtype.ext (by dsimp only [s₀]; linarith)
     apply Set.image_injective.mpr (Subtype.val_injective.comp e.injective)

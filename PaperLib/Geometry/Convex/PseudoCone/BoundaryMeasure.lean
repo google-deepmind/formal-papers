@@ -66,6 +66,11 @@ Reusable finite-dimensional Euclidean Hausdorff measure and convex-analysis lemm
   `Convex.convexOn_absCoordZeroEuclideanFinTwo`, `Convex.absCoordZeroEuclideanFinTwo_smul_pos`,
   `Convex.ae_toSphere_differentiableAt_absCoordZero`,
   `Convex.not_differentiableAt_absCoordZero_unitVecOne`.
+
+## References
+
+* Vu Trung Hieu, Akiko Takeda, *Computing local minimizers in polynomial optimization under
+  genericity conditions*, arXiv:2311.00838 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -185,7 +190,7 @@ theorem frontier_inter_inner_eq_eq_image {K : Set E} (hK_closed : IsClosed K)
       (fun y : (ℝ ∙ v)ᗮ ↦ c • v + (y : E)) ''
         frontier ((fun y : (ℝ ∙ v)ᗮ ↦ c • v + (y : E)) ⁻¹' K) := by
   set φ : (ℝ ∙ v)ᗮ → E := fun y ↦ c • v + (y : E)
-  have hφ_cont : Continuous φ := continuous_const.add continuous_subtype_val
+  have hφ_cont : Continuous φ := continuous_const.add continuous_subtypeVal
   have horth : ∀ w : E, ⟪w, v⟫ = c → w - c • v ∈ (ℝ ∙ v)ᗮ := fun w hwc ↦ by
     rw [Submodule.mem_orthogonal_singleton_iff_inner_left, inner_sub_left,
       real_inner_smul_left, real_inner_self_eq_norm_sq, hv, hwc]; ring
@@ -227,7 +232,7 @@ theorem frontier_inter_inner_eq_eq_image {K : Set E} (hK_closed : IsClosed K)
       exact hcomb ▸ hK_conv.combo_self_interior_mem_interior hy'_K hzInt
         (by positivity) (by positivity) (by rw [← add_div, div_self h1t])
   · rintro ⟨y, hyFr, rfl⟩
-    have hy0 : ⟪(y : E), v⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2
+    have hy0 : ⟪(y : E), v⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
     have hy_pre : y ∈ φ ⁻¹' K :=
       (hK_closed.preimage hφ_cont).closure_eq ▸ frontier_subset_closure hyFr
     refine ⟨⟨subset_closure hy_pre, fun hxInt ↦ hyFr.2 ?_⟩,
@@ -321,7 +326,7 @@ theorem euclideanHausdorffMeasure_frontier_inter_inner_eq_mono
   have hC_pre_bdd : Bornology.IsBounded (φ ⁻¹' C) := by
     obtain ⟨R, hR⟩ := hC_bdd.subset_closedBall 0
     refine isBounded_iff_forall_norm_le.mpr ⟨R + |c|, fun y hy ↦ ?_⟩
-    have hy0 : ⟪(y : E), v⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2
+    have hy0 : ⟪(y : E), v⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
     have hmem : ‖φ y‖ ≤ R := mem_closedBall_zero_iff.mp (hR ⟨hy, by
       simp [φ, inner_add_left, real_inner_smul_left, hv, hy0]⟩)
     have htri : ‖(y : E)‖ ≤ ‖φ y‖ + ‖c • v‖ := by
@@ -422,7 +427,7 @@ private lemma tsum_dyadicInterval_le {E : Type*} [NormedAddCommGroup E]
         ediam (s ×ˢ dyadicInterval a L M k) ^ ((d + 1 : ℕ) : ℝ))
       ≤ ∑ _k ∈ Finset.range M, h ^ (d + 1) := Finset.sum_le_sum fun k _ ↦ iSup_le fun _ ↦ by
           rw [ENNReal.rpow_natCast]
-          exact pow_le_pow_left' ((ediam_prod_le _ _).trans (max_le hs (hstep k))) (d + 1)
+          exact pow_le_pow_left ((ediam_prod_le _ _).trans (max_le hs (hstep k))) (d + 1)
     _ = (M : ℝ≥0∞) * h ^ (d + 1) := by simp
 
 private lemma exists_small_delta_prod_Icc {L : ℝ} {μ R C : ℝ≥0∞}

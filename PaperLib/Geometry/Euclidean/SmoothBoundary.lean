@@ -33,6 +33,11 @@ ellipse model in `EuclideanSpace ℝ (Fin 2)`.
   `minBoundaryDist_openEllipse_zero`, `maxBoundaryDist_openEllipse_zero`, `openEllipse_ne_ball`,
   `exists_mem_frontier_openEllipse_norm_eq`, `abs_apply_eq_of_mem_frontier_openEllipse_of_norm_eq`,
   `unitBall_fin_two_witness`, `openEllipse_one_two_not_ball_witness`.
+
+## References
+
+* Lucio Cadeddu, Antonio Greco, Benyam Mebrate, *Non-autonomous overdetermined problems for the
+  normalized p-Laplacian*, arXiv:2209.04625 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -992,7 +997,7 @@ private lemma levelSetMeanCurvature_eq_sum_orth {ι : Type*} [Fintype ι]
   have hν_norm : ‖ν‖ = 1 := by
     rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hg_pos.le), inv_mul_cancel₀ hg_pos.ne']
   have h_orth : ∀ i : ι, ⟪ν, (b i : E)⟫_ℝ = 0 := fun i ↦
-    (Submodule.mem_orthogonal_singleton_iff_inner_right).mp (b i).2
+    (Submodule.mem_orthogonal_singleton_iff_inner_right).mp (b i).property
   let vfam : ι ⊕ Unit → E := Sum.elim (fun i ↦ (b i : E)) (fun _ ↦ ν)
   have hon : Orthonormal ℝ vfam := by
     rw [orthonormal_iff_ite]; rintro (i | _) (j | _)
@@ -1049,7 +1054,7 @@ private lemma levelSetMeanCurvature_le_of_subset_aux {Ω₁ Ω₂ U₁ U₂ : Se
   refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦ ?_)
     (div_nonneg zero_le_one (by linarith))
   simpa [b₁, b₂] using hessianOperator_div_norm_gradient_le_of_subset hopen₁ hopen₂ hsub hP hρ₁ hρ₂
-    ((Submodule.mem_orthogonal_singleton_iff_inner_right).mp (b i).2)
+    ((Submodule.mem_orthogonal_singleton_iff_inner_right).mp (b i).property)
 
 /-- **Independence of defining function for level-set mean curvature**. -/
 theorem levelSetMeanCurvature_eq_of_isLocalDefiningFun {Ω U₁ U₂ : Set E} {ρ₁ ρ₂ : E → ℝ} {P : E}

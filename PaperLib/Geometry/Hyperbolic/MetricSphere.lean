@@ -50,6 +50,11 @@ recovery of Euclidean and hyperbolic sphere parameters from `C^m` spherical sect
   affinely independent `(d + 2)`-point configurations on finite-dimensional spheres.
 * `TauCeti.UpperHalfSpace.contDiffAt_sphere_params_of_sections`:
   `C^m` recovery of `(c, k, r)` and hyperbolic parameters from `C^m` spherical sections.
+
+## References
+
+* Keomkyo Seo, *Sphere-foliated minimal and constant mean curvature hypersurfaces in product
+  spaces*, arXiv:1002.3897 (2010) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -325,7 +330,7 @@ private theorem sqrt_sq_sub_sq_mul_cosh {k r : ℝ} (hr : 0 ≤ r) (hrk : r < k)
   have hadd : 0 < k + r := by linarith
   have hquot : 0 < (k + r) / (k - r) := div_pos hadd hsub
   have hexp2 : Real.exp R ^ 2 = (k + r) / (k - r) := by
-    rw [← Real.exp_nat_mul, show (2 : ℕ) * R = Real.log ((k + r) / (k - r)) by dsimp [R]; ring,
+    rw [← Real.exp_natCast_mul, show (2 : ℕ) * R = Real.log ((k + r) / (k - r)) by dsimp [R]; ring,
       Real.exp_log hquot]
   have hexp : Real.exp R = Real.sqrt (k + r) / Real.sqrt (k - r) := by
     refine (sq_eq_sq₀ (Real.exp_pos R).le (div_nonneg (Real.sqrt_nonneg _)

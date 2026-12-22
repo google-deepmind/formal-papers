@@ -22,6 +22,11 @@ shifts of finite type.
   `Dynamics.exists_exp_gap_sftTopologicalPressure_of_isPrimitive`,
   `Dynamics.groundStateSet_eq_univ_iff_cohomologous`,
   `Dynamics.sftTopologicalPressure_dichotomy_of_isPrimitive`.
+
+## References
+
+* Liangang Ma, Mark Pollicott, *Rigidity of pressures of H\"older potentials and the fitting of
+  analytic functions via them*, arXiv:2210.16794 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -72,13 +77,14 @@ section GroundStateSubshift
 
 private def finBlockEquiv {A : Type*} (k m : ℕ) (hm : 0 < m) :
     (Fin k → Fin m → A) ≃ (Fin (k * m) → A) where
-  toFun f i := f ⟨i.1 / m, Nat.div_lt_of_lt_mul (by linarith [i.2])⟩ ⟨i.1 % m, Nat.mod_lt _ hm⟩
-  invFun w j r := w ⟨j.1 * m + r.1, by have := j.2; have := r.2; nlinarith⟩
+  toFun f i := f ⟨i.val / m, Nat.div_lt_of_lt_mul
+      (by linarith [i.isLt])⟩ ⟨i.val % m, Nat.mod_lt _ hm⟩
+  invFun w j r := w ⟨j.val * m + r.val, by have := j.isLt; have := r.isLt; nlinarith⟩
   left_inv f := by
     funext j r; dsimp; congr 1
-    · exact Fin.ext (by dsimp; rw [mul_comm, Nat.mul_add_div hm, Nat.div_eq_of_lt r.2, add_zero])
-    · exact Fin.ext (by dsimp; rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt r.2])
-  right_inv w := funext fun i ↦ congrArg w (Fin.ext (Nat.div_add_mod' i.1 m))
+    · exact Fin.ext (by dsimp; rw [mul_comm, Nat.mul_add_div hm, Nat.div_eq_of_lt r.isLt, add_zero])
+    · exact Fin.ext (by dsimp; rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt r.isLt])
+  right_inv w := funext fun i ↦ congrArg w (Fin.ext (Nat.div_add_mod' i.val m))
 
 /-- Ground-state subshift $Z_0(\psi) = \{x \mid \forall k, \psi(\sigma^k x) = 0\}$. -/
 def groundStateSet {A : Type*} (T : A → A → Prop) (ψ : OneSidedMarkovSpace T → ℝ) :
@@ -109,7 +115,7 @@ theorem groundStateSet_nonempty_of_calibrated {ι : Type*} [Finite ι] {T : ι �
     [hne : Nonempty (OneSidedMarkovSpace T)] {ρ : ℝ} (hρ1 : ρ < 1)
     {ψ : OneSidedMarkovSpace T → ℝ} (hψ : IsOneSidedHolder ρ ψ)
     (hcal : ∀ x : OneSidedMarkovSpace T,
-      ∃ (a : ι) (h : T a (x.1 0)), ψ (oneSidedMarkovCons a x h) = 0) :
+      ∃ (a : ι) (h : T a (x.val 0)), ψ (oneSidedMarkovCons a x h) = 0) :
     (groundStateSet T ψ).Nonempty := by
   let _ : TopologicalSpace ι := ⊥; have : DiscreteTopology ι := ⟨rfl⟩
   let K : ℕ → Set (OneSidedMarkovSpace T) :=
@@ -136,15 +142,15 @@ theorem groundStateSet_nonempty_of_calibrated {ι : Type*} [Finite ι] {T : ι �
 /-- Admissible finite words of length `N` occurring in `groundStateSet T ψ`. -/
 def IsGroundStateWord {A : Type*} (T : A → A → Prop) (ψ : OneSidedMarkovSpace T → ℝ) (N : ℕ)
     (w : Fin N → A) : Prop :=
-  ∃ x ∈ groundStateSet T ψ, ∀ j : Fin N, x.1 j.1 = w j
+  ∃ x ∈ groundStateSet T ψ, ∀ j : Fin N, x.val j.val = w j
 
 lemma isGroundStateWord_def {A : Type*} (T : A → A → Prop) (ψ : OneSidedMarkovSpace T → ℝ) (N : ℕ)
     (w : Fin N → A) :
-    IsGroundStateWord T ψ N w = (∃ x ∈ groundStateSet T ψ, ∀ j : Fin N, x.1 j.1 = w j) := rfl
+    IsGroundStateWord T ψ N w = (∃ x ∈ groundStateSet T ψ, ∀ j : Fin N, x.val j.val = w j) := rfl
 
 @[simp, grind =] lemma isGroundStateWord_iff {A : Type*} {T : A → A → Prop}
     {ψ : OneSidedMarkovSpace T → ℝ} {N : ℕ} {w : Fin N → A} :
-    IsGroundStateWord T ψ N w ↔ ∃ x ∈ groundStateSet T ψ, ∀ j : Fin N, x.1 j.1 = w j := Iff.rfl
+    IsGroundStateWord T ψ N w ↔ ∃ x ∈ groundStateSet T ψ, ∀ j : Fin N, x.val j.val = w j := Iff.rfl
 
 /-- Cardinality `#L_N(Z_0)` of length-`N` ground-state words. -/
 noncomputable def groundStateWordCount {ι : Type*} (T : ι → ι → Prop)
@@ -161,7 +167,7 @@ lemma one_le_groundStateWordCount {ι : Type*} [Finite ι] {T : ι → ι → Pr
   classical
   have := Fintype.ofFinite ι
   obtain ⟨x, hx⟩ := hne
-  exact Nat.card_pos_iff.mpr ⟨⟨⟨fun j ↦ x.1 j.1, x, hx, fun _ ↦ rfl⟩⟩, Finite.of_fintype _⟩
+  exact Nat.card_pos_iff.mpr ⟨⟨⟨fun j ↦ x.val j.val, x, hx, fun _ ↦ rfl⟩⟩, Finite.of_fintype _⟩
 
 lemma groundStateWordCount_le_pow {ι : Type*} [Fintype ι] (T : ι → ι → Prop)
     (ψ : OneSidedMarkovSpace T → ℝ) (N : ℕ) :
@@ -180,18 +186,18 @@ lemma groundStateWordCount_add_le {ι : Type*} [Finite ι] (T : ι → ι → Pr
   let f : {w : Fin (m + n) → ι // IsGroundStateWord T ψ (m + n) w} →
       {u : Fin m → ι // IsGroundStateWord T ψ m u} ×
         {v : Fin n → ι // IsGroundStateWord T ψ n v} := fun w ↦
-    (⟨fun i ↦ w.1 (Fin.castAdd n i), by
-        obtain ⟨x, hx, hxw⟩ := w.2; exact ⟨x, hx, fun i ↦ hxw (Fin.castAdd n i)⟩⟩,
-     ⟨fun j ↦ w.1 (Fin.natAdd m j), by
-        obtain ⟨x, hx, hxw⟩ := w.2
+    (⟨fun i ↦ w.val (Fin.castAdd n i), by
+        obtain ⟨x, hx, hxw⟩ := w.property; exact ⟨x, hx, fun i ↦ hxw (Fin.castAdd n i)⟩⟩,
+     ⟨fun j ↦ w.val (Fin.natAdd m j), by
+        obtain ⟨x, hx, hxw⟩ := w.property
         refine ⟨(oneSidedMarkovShift T)^[m] x, fun k ↦ by
           rw [← Function.iterate_add_apply]; exact hx (k + m), fun j ↦ ?_⟩
         rw [oneSidedMarkovShift_iterate_val_apply, add_comm]; exact hxw (Fin.natAdd m j)⟩)
   refine Fintype.card_le_of_injective f fun a b hab ↦ Subtype.ext (funext fun k ↦ ?_)
-  by_cases hk : k.1 < m
-  · simpa [f] using congrFun (congrArg (fun p ↦ p.1.1) hab) ⟨k.1, hk⟩
-  · have hidx : Fin.natAdd m ⟨k.1 - m, by omega⟩ = k := by ext; simp; omega
-    simpa [f, hidx] using congrFun (congrArg (fun p ↦ p.2.1) hab) ⟨k.1 - m, by omega⟩
+  by_cases hk : k.val < m
+  · simpa [f] using congrFun (congrArg (fun p ↦ p.1.val) hab) ⟨k.val, hk⟩
+  · have hidx : Fin.natAdd m ⟨k.val - m, by omega⟩ = k := by ext; simp; omega
+    simpa [f, hidx] using congrFun (congrArg (fun p ↦ p.2.val) hab) ⟨k.val - m, by omega⟩
 
 /-- Topological entropy $h_{\mathrm{top}}(Z_0) = \inf_{N \ge 1} \frac{1}{N} \log \#L_N(Z_0)$. -/
 noncomputable def groundStateEntropy {ι : Type*} (T : ι → ι → Prop)
@@ -239,18 +245,18 @@ lemma groundStateEntropy_le_log_card {ι : Type*} [Fintype ι] {T : ι → ι �
 private lemma exists_groundState_slice {ι : Type*} [Fintype ι] {T : ι → ι → Prop}
     {ψ : OneSidedMarkovSpace T → ℝ} (hne : (groundStateSet T ψ).Nonempty) (N : ℕ) :
     ∃ (b : ι) (z : OneSidedMarkovSpace T) (W : Finset (Fin N → ι)),
-      z.1 0 = b ∧ (groundStateWordCount T ψ N : ℝ) ≤ (Fintype.card ι : ℝ) * (W.card : ℝ) ∧
-      ∀ w ∈ W, ∃ x ∈ groundStateSet T ψ, (∀ j : Fin N, x.1 j.1 = w j) ∧ x.1 N = b := by
+      z.val 0 = b ∧ (groundStateWordCount T ψ N : ℝ) ≤ (Fintype.card ι : ℝ) * (W.card : ℝ) ∧
+      ∀ w ∈ W, ∃ x ∈ groundStateSet T ψ, (∀ j : Fin N, x.val j.val = w j) ∧ x.val N = b := by
   classical
-  have : Nonempty ι := ⟨hne.some.1 0⟩
+  have : Nonempty ι := ⟨hne.some.val 0⟩
   let S : Finset (Fin N → ι) := Finset.univ.filter (IsGroundStateWord T ψ N)
   have hScard : S.card = groundStateWordCount T ψ N := by
     rw [groundStateWordCount_def, Nat.card_eq_fintype_card, Fintype.card_subtype]
-  have hchoose : ∀ w ∈ S, ∃ x ∈ groundStateSet T ψ, ∀ j : Fin N, x.1 j.1 = w j :=
+  have hchoose : ∀ w ∈ S, ∃ x ∈ groundStateSet T ψ, ∀ j : Fin N, x.val j.val = w j :=
     fun w hw ↦ (Finset.mem_filter.mp hw).2
   let xof : (Fin N → ι) → OneSidedMarkovSpace T := fun w ↦
     if hw : w ∈ S then (hchoose w hw).choose else hne.some
-  let Wb (b : ι) : Finset (Fin N → ι) := S.filter fun w ↦ (xof w).1 N = b
+  let Wb (b : ι) : Finset (Fin N → ι) := S.filter fun w ↦ (xof w).val N = b
   have hsum : ∑ b : ι, (Wb b).card = S.card := by
     rw [← Finset.card_biUnion (fun a _ b _ hab ↦ Finset.disjoint_filter.mpr fun _ _ ha hb ↦
       hab (ha.symm.trans hb))]
@@ -280,7 +286,7 @@ theorem groundStateEntropy_le_sftTopologicalPressure_smul {ι : Type*} [Fintype 
     (hne : (groundStateSet T ψ).Nonempty) {t : ℝ} (ht : 0 ≤ t) :
     groundStateEntropy T ψ ≤ sftTopologicalPressure T (t • ψ) := by
   classical
-  have : Nonempty ι := ⟨hne.some.1 0⟩
+  have : Nonempty ι := ⟨hne.some.val 0⟩
   have hcard_pos : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.mpr Fintype.card_pos
   have hM : ∀ y, |ψ y| ≤ oneSidedSupNorm ψ := abs_apply_le_oneSidedSupNorm hψ
   let D := oneSidedHolderSeminorm ρ ψ * (ρ / (1 - ρ))
@@ -298,10 +304,10 @@ theorem groundStateEntropy_le_sftTopologicalPressure_smul {ι : Type*} [Fintype 
             · exact le_rfl))
       obtain ⟨x, hx0, hxw, hxN⟩ := hW w hw
       have hpre : IsOneSidedPrefix T N z w := ⟨fun k hk ↦ by
-          rw [← hxw ⟨k, by omega⟩, ← hxw ⟨k + 1, hk⟩]; exact x.2 k,
+          rw [← hxw ⟨k, by omega⟩, ← hxw ⟨k + 1, hk⟩]; exact x.property k,
         fun hN ↦ by
           rw [hzb, ← hxw ⟨N - 1, by omega⟩, ← hxN]
-          simpa [show N - 1 + 1 = N by omega] using x.2 (N - 1)⟩
+          simpa [show N - 1 + 1 = N by omega] using x.property (N - 1)⟩
       rw [dite_eq_left hpre, mul_one, birkhoffSum_smul_apply]
       refine Real.exp_le_exp.mpr ?_
       have hdist := abs_birkhoffSum_sub_le hρ0 hρ1 hψ
@@ -337,21 +343,21 @@ private lemma exists_nonGroundState_birkhoffSum_gap {ι : Type*} [Finite ι] {T 
     {ρ : ℝ} (hρ1 : ρ < 1) {ψ : OneSidedMarkovSpace T → ℝ} (hψ : IsOneSidedHolder ρ ψ)
     (hψ_le : ∀ x, ψ x ≤ 0) {m : ℕ} (hm1 : 1 ≤ m) :
     ∃ (p : ℕ) (δ : ℝ), 0 < p ∧ 0 < δ ∧
-      ∀ x : OneSidedMarkovSpace T, ¬ IsGroundStateWord T ψ m (fun j : Fin m ↦ x.1 j.1) →
+      ∀ x : OneSidedMarkovSpace T, ¬ IsGroundStateWord T ψ m (fun j : Fin m ↦ x.val j.val) →
         birkhoffSum (oneSidedMarkovShift T) ψ (p * m) x ≤ -δ := by
   classical
   let _ : TopologicalSpace ι := ⊥; have : DiscreteTopology ι := ⟨rfl⟩
   have hcont : Continuous ψ := hψ.continuous hρ1
   let K : Set (OneSidedMarkovSpace T) :=
-    ⋃ w : {w : Fin m → ι // ¬ IsGroundStateWord T ψ m w}, oneSidedCylinder T w.1
+    ⋃ w : {w : Fin m → ι // ¬ IsGroundStateWord T ψ m w}, oneSidedCylinder T w.val
   have hK_cpt : IsCompact K := (isClosed_iUnion_of_finite
-    (s := fun w : {w : Fin m → ι // ¬ IsGroundStateWord T ψ m w} ↦ oneSidedCylinder T w.1)
-    fun w ↦ (isClopen_oneSidedCylinder T w.1).isClosed).isCompact
+    (s := fun w : {w : Fin m → ι // ¬ IsGroundStateWord T ψ m w} ↦ oneSidedCylinder T w.val)
+    fun w ↦ (isClopen_oneSidedCylinder T w.val).isClosed).isCompact
   have hmemK (x : OneSidedMarkovSpace T) :
-      x ∈ K ↔ ¬ IsGroundStateWord T ψ m (fun j : Fin m ↦ x.1 j.1) := by
+      x ∈ K ↔ ¬ IsGroundStateWord T ψ m (fun j : Fin m ↦ x.val j.val) := by
     simp only [K, Set.mem_iUnion, mem_oneSidedCylinder_iff]
     exact ⟨fun ⟨⟨w, hw⟩, hxw⟩ h ↦ hw (by convert h using 1; ext j; exact (hxw j).symm),
-      fun h ↦ ⟨⟨fun j ↦ x.1 j.1, h⟩, fun _ ↦ rfl⟩⟩
+      fun h ↦ ⟨⟨fun j ↦ x.val j.val, h⟩, fun _ ↦ rfl⟩⟩
   have hcontS (L : ℕ) : Continuous (birkhoffSum (oneSidedMarkovShift T) ψ L) := by
     induction L with
     | zero =>
@@ -398,7 +404,7 @@ private lemma birkhoffSum_le_of_nonGroundState_blocks {ι : Type*} {T : ι → �
     {ψ : OneSidedMarkovSpace T → ℝ} (hψ_le : ∀ x, ψ x ≤ 0) {m k p : ℕ} {δ : ℝ}
     (hm : 0 < m) (hp_pos : 0 < p) (hδ_pos : 0 < δ)
     (hK_le : ∀ x : OneSidedMarkovSpace T,
-      ¬ IsGroundStateWord T ψ m (fun j : Fin m ↦ x.1 j.1) →
+      ¬ IsGroundStateWord T ψ m (fun j : Fin m ↦ x.val j.val) →
         birkhoffSum (oneSidedMarkovShift T) ψ (p * m) x ≤ -δ)
     (x : OneSidedMarkovSpace T) (f : Fin k → Fin m → ι)
     (hw : IsOneSidedPrefix T (k * m) x (finBlockEquiv k m hm f)) (bad : Finset (Fin k))
@@ -408,33 +414,33 @@ private lemma birkhoffSum_le_of_nonGroundState_blocks {ι : Type*} {T : ι → �
       δ - (bad.card : ℝ) * (δ / (p : ℝ)) := by
   classical
   let y := oneSidedPrefixCons (finBlockEquiv k m hm f) x hw
-  let bad0 := bad.filter fun j : Fin k ↦ j.1 + p ≤ k
+  let bad0 := bad.filter fun j : Fin k ↦ j.val + p ≤ k
   have hbad_card : bad.card ≤ bad0.card + p := by
-    have htail : (bad.filter fun j : Fin k ↦ ¬ (j.1 + p ≤ k)).card ≤ p := by
-      have hsub : (bad.filter fun j : Fin k ↦ ¬ (j.1 + p ≤ k)).image
-          (fun j ↦ k - 1 - j.1) ⊆ Finset.range p := fun s hs ↦ by
+    have htail : (bad.filter fun j : Fin k ↦ ¬ (j.val + p ≤ k)).card ≤ p := by
+      have hsub : (bad.filter fun j : Fin k ↦ ¬ (j.val + p ≤ k)).image
+          (fun j ↦ k - 1 - j.val) ⊆ Finset.range p := fun s hs ↦ by
         obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hs
         have := (Finset.mem_filter.mp hj).2; exact Finset.mem_range.mpr (by omega)
-      have hinj : Set.InjOn (fun j : Fin k ↦ k - 1 - j.1)
-          (bad.filter fun j : Fin k ↦ ¬ (j.1 + p ≤ k)) := fun a _ b _ hab ↦ by
-        dsimp only at hab; have := a.2; have := b.2; ext; omega
+      have hinj : Set.InjOn (fun j : Fin k ↦ k - 1 - j.val)
+          (bad.filter fun j : Fin k ↦ ¬ (j.val + p ≤ k)) := fun a _ b _ hab ↦ by
+        dsimp only at hab; have := a.isLt; have := b.isLt; ext; omega
       exact (Finset.card_image_of_injOn hinj).symm.trans_le
         ((Finset.card_le_card hsub).trans (by simp))
-    have hpart : bad0.card + (bad.filter fun j : Fin k ↦ ¬ (j.1 + p ≤ k)).card = bad.card :=
-      Finset.card_filter_add_card_filter_not (fun j : Fin k ↦ j.1 + p ≤ k)
+    have hpart : bad0.card + (bad.filter fun j : Fin k ↦ ¬ (j.val + p ≤ k)).card = bad.card :=
+      Finset.card_filter_add_card_filter_not (fun j : Fin k ↦ j.val + p ≤ k)
     omega
   have hres (r : Fin p) : birkhoffSum (oneSidedMarkovShift T) ψ (k * m) y ≤
-      -((bad0.filter fun j : Fin k ↦ j.1 % p = r.1).card : ℝ) * δ := by
-    let Br := bad0.filter fun j : Fin k ↦ j.1 % p = r.1
-    let I (j : Fin k) : Finset ℕ := Finset.Ico (j.1 * m) ((j.1 + p) * m)
+      -((bad0.filter fun j : Fin k ↦ j.val % p = r.val).card : ℝ) * δ := by
+    let Br := bad0.filter fun j : Fin k ↦ j.val % p = r.val
+    let I (j : Fin k) : Finset ℕ := Finset.Ico (j.val * m) ((j.val + p) * m)
     have hdisj : Set.PairwiseDisjoint (Br : Set (Fin k)) I := fun a ha b hb hab ↦ by
-      have ha' : a.1 % p = r.1 := (Finset.mem_filter.mp ha).2
-      have hb' : b.1 % p = r.1 := (Finset.mem_filter.mp hb).2
-      have hda := Nat.div_add_mod a.1 p; have hdb := Nat.div_add_mod b.1 p
+      have ha' : a.val % p = r.val := (Finset.mem_filter.mp ha).2
+      have hb' : b.val % p = r.val := (Finset.mem_filter.mp hb).2
+      have hda := Nat.div_add_mod a.val p; have hdb := Nat.div_add_mod b.val p
       refine Finset.disjoint_left.mpr fun s hsa hsb ↦ ?_
       simp only [I, Finset.mem_Ico] at hsa hsb
-      have hne : a.1 ≠ b.1 := fun h ↦ hab (Fin.ext h)
-      rcases lt_or_gt_of_ne (show a.1 / p ≠ b.1 / p from fun h ↦
+      have hne : a.val ≠ b.val := fun h ↦ hab (Fin.ext h)
+      rcases lt_or_gt_of_ne (show a.val / p ≠ b.val / p from fun h ↦
         hne (by rw [← hda, ← hdb, h, ha', hb'])) with h | h <;> nlinarith
     have hsub : Br.biUnion I ⊆ Finset.range (k * m) := fun s hs ↦ by
       obtain ⟨j, hj, hsj⟩ := Finset.mem_biUnion.mp hs
@@ -447,12 +453,12 @@ private lemma birkhoffSum_le_of_nonGroundState_blocks {ι : Type*} {T : ι → �
     refine hstep1.trans
       ((Finset.sum_le_sum (g := fun _ ↦ -δ) fun j hj ↦ ?_).trans_eq (by simp [Br]))
     have hblk : ∑ i ∈ I j, ψ ((oneSidedMarkovShift T)^[i] y) =
-        birkhoffSum (oneSidedMarkovShift T) ψ (p * m) ((oneSidedMarkovShift T)^[j.1 * m] y) :=
-      Finset.sum_bij (fun i _ ↦ i - j.1 * m)
+        birkhoffSum (oneSidedMarkovShift T) ψ (p * m) ((oneSidedMarkovShift T)^[j.val * m] y) :=
+      Finset.sum_bij (fun i _ ↦ i - j.val * m)
         (fun i hi ↦ Finset.mem_range.mpr (by
           simp only [I, Finset.mem_Ico] at hi; rw [add_mul] at hi; omega))
         (fun a ha b hb hab ↦ by simp only [I, Finset.mem_Ico] at ha hb; omega)
-        (fun s hs ↦ ⟨j.1 * m + s, Finset.mem_Ico.mpr
+        (fun s hs ↦ ⟨j.val * m + s, Finset.mem_Ico.mpr
           ⟨by omega, by rw [Finset.mem_range] at hs; nlinarith⟩, by omega⟩)
         (fun i hi ↦ by
           simp only [I, Finset.mem_Ico] at hi
@@ -461,20 +467,20 @@ private lemma birkhoffSum_le_of_nonGroundState_blocks {ι : Type*} {T : ι → �
     have hnb := hbad j (Finset.mem_filter.mp (Finset.mem_filter.mp hj).1).1
     refine hnb (by
       convert hg using 1; ext s; rw [oneSidedMarkovShift_iterate_val_apply,
-        oneSidedPrefixCons_val_of_lt _ _ _ (by have := j.2; have := s.2; nlinarith)]
+        oneSidedPrefixCons_val_of_lt _ _ _ (by have := j.isLt; have := s.isLt; nlinarith)]
       dsimp [finBlockEquiv]; congr 1
-      · exact Fin.ext (by dsimp; rw [Nat.add_comm s.1 (j.1 * m), mul_comm j.1 m,
-          Nat.mul_add_div hm, Nat.div_eq_of_lt s.2, add_zero])
-      · exact Fin.ext (by dsimp; rw [Nat.add_comm s.1 (j.1 * m), mul_comm j.1 m,
-          Nat.mul_add_mod, Nat.mod_eq_of_lt s.2]))
+      · exact Fin.ext (by dsimp; rw [Nat.add_comm s.val (j.val * m), mul_comm j.val m,
+          Nat.mul_add_div hm, Nat.div_eq_of_lt s.isLt, add_zero])
+      · exact Fin.ext (by dsimp; rw [Nat.add_comm s.val (j.val * m), mul_comm j.val m,
+          Nat.mul_add_mod, Nat.mod_eq_of_lt s.isLt]))
   have hsum_r := Finset.sum_le_sum fun r (_ : r ∈ Finset.univ) ↦ hres r
-  have hcsum : ∑ r : Fin p, (bad0.filter fun j : Fin k ↦ j.1 % p = r.1).card = bad0.card := by
+  have hcsum : ∑ r : Fin p, (bad0.filter fun j : Fin k ↦ j.val % p = r.val).card = bad0.card := by
     rw [← Finset.card_biUnion (fun a _ b _ hab ↦ Finset.disjoint_filter.mpr
       fun _ _ ha hb ↦ hab (Fin.ext (ha.symm.trans hb)))]
     congr 1; ext j; simp only [Finset.mem_biUnion, Finset.mem_univ, Finset.mem_filter, true_and]
-    exact ⟨fun ⟨_, h, _⟩ ↦ h, fun h ↦ ⟨⟨j.1 % p, Nat.mod_lt _ hp_pos⟩, h, rfl⟩⟩
+    exact ⟨fun ⟨_, h, _⟩ ↦ h, fun h ↦ ⟨⟨j.val % p, Nat.mod_lt _ hp_pos⟩, h, rfl⟩⟩
   have hrhs_eq :
-      (∑ r : Fin p, -((bad0.filter fun j : Fin k ↦ j.1 % p = r.1).card : ℝ) * δ) =
+      (∑ r : Fin p, -((bad0.filter fun j : Fin k ↦ j.val % p = r.val).card : ℝ) * δ) =
       -(bad0.card : ℝ) * δ := by
     rw [← Finset.sum_mul, Finset.sum_neg_distrib, ← Nat.cast_sum, hcsum]
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, hrhs_eq] at hsum_r
@@ -487,7 +493,7 @@ private lemma sftPartitionSum_le_of_nonGroundState_gap {ι : Type*} [Fintype ι]
     [Nonempty (OneSidedMarkovSpace T)] {ψ : OneSidedMarkovSpace T → ℝ} (hψ_le : ∀ x, ψ x ≤ 0)
     {m k p : ℕ} {δ t : ℝ} (hm : 0 < m) (hp_pos : 0 < p) (hδ_pos : 0 < δ) (ht : 0 ≤ t)
     (hK_le : ∀ x : OneSidedMarkovSpace T,
-      ¬ IsGroundStateWord T ψ m (fun j : Fin m ↦ x.1 j.1) →
+      ¬ IsGroundStateWord T ψ m (fun j : Fin m ↦ x.val j.val) →
         birkhoffSum (oneSidedMarkovShift T) ψ (p * m) x ≤ -δ) :
     sftPartitionSum T (t • ψ) (k * m) ≤ Real.exp (t * δ) *
       ((groundStateWordCount T ψ m : ℝ) +
@@ -512,7 +518,7 @@ private lemma sftPartitionSum_le_of_nonGroundState_gap {ι : Type*} [Fintype ι]
           (fun j ↦ IsGroundStateWord T ψ m (f j)),
           Finset.prod_eq_one (fun j hj ↦ ite_eq_left (Finset.mem_filter.mp hj).2),
           one_mul, Finset.prod_congr rfl (fun j hj ↦ ite_eq_right (Finset.mem_filter.mp hj).2),
-          Finset.prod_const, ← Real.exp_nat_mul]
+          Finset.prod_const, ← Real.exp_natCast_mul]
         congr 1; ring
       rw [hprod, ← Real.exp_add]; refine Real.exp_le_exp.mpr ?_
       have hS_div := birkhoffSum_le_of_nonGroundState_blocks hψ_le hm hp_pos hδ_pos hK_le x f hw
@@ -610,9 +616,9 @@ section ExponentialGap
 /-- Replacement block bridging `a → z₁[0..r] → b` in `m = M₀ + r + M₀` steps. -/
 private def spliceBridgeBlock {ι : Type*} {T : ι → ι → Prop} {M₀ : ℕ} (r : ℕ)
     (walk : ι → ι → Fin (M₀ + 1) → ι) (z₁ : OneSidedMarkovSpace T) (a b : ι) (s : ℕ) : ι :=
-  if h1 : s < M₀ then walk a (z₁.1 0) ⟨s, by omega⟩
-  else if h2 : s < M₀ + r then z₁.1 (s - M₀)
-  else if h3 : s < M₀ + r + M₀ then walk (z₁.1 r) b ⟨s - (M₀ + r), by omega⟩
+  if h1 : s < M₀ then walk a (z₁.val 0) ⟨s, by omega⟩
+  else if h2 : s < M₀ + r then z₁.val (s - M₀)
+  else if h3 : s < M₀ + r + M₀ then walk (z₁.val r) b ⟨s - (M₀ + r), by omega⟩
   else b
 
 private lemma spliceBridgeBlock_spec {ι : Type*} {T : ι → ι → Prop} {M₀ : ℕ} (r : ℕ)
@@ -622,15 +628,15 @@ private lemma spliceBridgeBlock_spec {ι : Type*} {T : ι → ι → Prop} {M₀
     let blk := spliceBridgeBlock r walk z₁
     let m := M₀ + r + M₀
     (∀ a b, blk a b 0 = a) ∧ (∀ a b, blk a b m = b) ∧
-    (∀ a b j, j ≤ r → blk a b (M₀ + j) = z₁.1 j) ∧
+    (∀ a b j, j ≤ r → blk a b (M₀ + j) = z₁.val j) ∧
     (∀ a b s, s < m → T (blk a b s) (blk a b (s + 1))) := by
   intro blk m
   have hzero (a b : ι) : blk a b 0 = a := by
-    simp only [blk, spliceBridgeBlock, hM₀_pos, ↓reduceDIte]; exact (hwalk a (z₁.1 0)).2.1
+    simp only [blk, spliceBridgeBlock, hM₀_pos, ↓reduceDIte]; exact (hwalk a (z₁.val 0)).2.1
   have hend (a b : ι) : blk a b m = b := by
     simp only [blk, spliceBridgeBlock, m, show ¬ (M₀ + r + M₀ < M₀) by omega,
       show ¬ (M₀ + r + M₀ < M₀ + r) by omega, lt_irrefl, ↓reduceDIte]
-  have hmid (a b : ι) (j : ℕ) (hj : j ≤ r) : blk a b (M₀ + j) = z₁.1 j := by
+  have hmid (a b : ι) (j : ℕ) (hj : j ≤ r) : blk a b (M₀ + j) = z₁.val j := by
     by_cases hlt : j < r
     · simp only [blk, spliceBridgeBlock, show ¬ (M₀ + j < M₀) by omega,
         show M₀ + j < M₀ + r by omega, ↓reduceDIte, Nat.add_sub_cancel_left]
@@ -639,176 +645,179 @@ private lemma spliceBridgeBlock_spec {ι : Type*} {T : ι → ι → Prop} {M₀
       simp only [blk, spliceBridgeBlock, show ¬ (M₀ + r < M₀) by omega,
         show ¬ (M₀ + r < M₀ + r) by omega, show M₀ + r < M₀ + r + M₀ by omega, ↓reduceDIte,
         Nat.sub_self]
-      exact (hwalk (z₁.1 r) b).2.1
+      exact (hwalk (z₁.val r) b).2.1
   refine ⟨hzero, hend, hmid, fun a b s hs ↦ ?_⟩
   by_cases h1 : s + 1 < M₀
   · simp only [blk, spliceBridgeBlock, show s < M₀ by omega, h1, ↓reduceDIte]
-    exact (hwalk a (z₁.1 0)).1 ⟨s, by omega⟩
+    exact (hwalk a (z₁.val 0)).1 ⟨s, by omega⟩
   · by_cases h1e : s + 1 = M₀
     · have h1s : s < M₀ := by omega
-      have hstep := (hwalk a (z₁.1 0)).1 ⟨s, h1s⟩
+      have hstep := (hwalk a (z₁.val 0)).1 ⟨s, h1s⟩
       have hlast : (⟨s, h1s⟩ : Fin M₀).succ = Fin.last M₀ := Fin.ext (by simp; omega)
-      rw [hlast, (hwalk a (z₁.1 0)).2.2] at hstep
-      have hbl : blk a b s = walk a (z₁.1 0) ⟨s, by omega⟩ := by
+      rw [hlast, (hwalk a (z₁.val 0)).2.2] at hstep
+      have hbl : blk a b s = walk a (z₁.val 0) ⟨s, by omega⟩ := by
         simp only [blk, spliceBridgeBlock, h1s, ↓reduceDIte]
-      have hbr : blk a b (s + 1) = z₁.1 0 := by
+      have hbr : blk a b (s + 1) = z₁.val 0 := by
         rw [h1e]; simpa using hmid a b 0 (Nat.zero_le r)
       rw [hbl, hbr]; exact hstep
     · by_cases h2 : s + 1 < M₀ + r
       · simp only [blk, spliceBridgeBlock, show ¬ (s < M₀) by omega, show s < M₀ + r by omega,
           show ¬ (s + 1 < M₀) by omega, h2, ↓reduceDIte]
-        rw [show s + 1 - M₀ = s - M₀ + 1 by omega]; exact z₁.2 (s - M₀)
+        rw [show s + 1 - M₀ = s - M₀ + 1 by omega]; exact z₁.property (s - M₀)
       · by_cases h2e : s + 1 = M₀ + r
         · have hsm : s - M₀ = r - 1 := by omega
-          have hbl : blk a b s = z₁.1 (r - 1) := by
+          have hbl : blk a b s = z₁.val (r - 1) := by
             simp only [blk, spliceBridgeBlock, show ¬ (s < M₀) by omega,
               show s < M₀ + r by omega, ↓reduceDIte, hsm]
-          have hbr : blk a b (s + 1) = z₁.1 r := by rw [h2e]; exact hmid a b r le_rfl
-          rw [hbl, hbr, show r = r - 1 + 1 by omega]; exact z₁.2 (r - 1)
+          have hbr : blk a b (s + 1) = z₁.val r := by rw [h2e]; exact hmid a b r le_rfl
+          rw [hbl, hbr, show r = r - 1 + 1 by omega]; exact z₁.property (r - 1)
         · by_cases h3 : s + 1 < m
           · simp only [blk, spliceBridgeBlock, show ¬ (s < M₀) by omega,
               show ¬ (s < M₀ + r) by omega, show s < M₀ + r + M₀ by omega,
               show ¬ (s + 1 < M₀) by omega, show ¬ (s + 1 < M₀ + r) by omega,
               show s + 1 < M₀ + r + M₀ by omega, ↓reduceDIte]
-            have hst := (hwalk (z₁.1 r) b).1 ⟨s - (M₀ + r), by omega⟩
+            have hst := (hwalk (z₁.val r) b).1 ⟨s - (M₀ + r), by omega⟩
             have harg : (⟨s - (M₀ + r), by omega⟩ : Fin M₀).succ =
                 ⟨s + 1 - (M₀ + r), by omega⟩ := Fin.ext (by simp; omega)
             rw [harg] at hst; exact hst
           · have h3e : s + 1 = m := by omega
-            have hbl : blk a b s = walk (z₁.1 r) b ⟨M₀ - 1, by omega⟩ := by
+            have hbl : blk a b s = walk (z₁.val r) b ⟨M₀ - 1, by omega⟩ := by
               simp only [blk, spliceBridgeBlock, show ¬ (s < M₀) by omega,
                 show ¬ (s < M₀ + r) by omega, show s < M₀ + r + M₀ by omega, ↓reduceDIte]
               congr 1; exact Fin.ext (by dsimp [m] at h3e; dsimp; omega)
             have hbr : blk a b (s + 1) = b := by rw [h3e]; exact hend a b
             rw [hbl, hbr]
-            have hst := (hwalk (z₁.1 r) b).1 ⟨M₀ - 1, by omega⟩
+            have hst := (hwalk (z₁.val r) b).1 ⟨M₀ - 1, by omega⟩
             have hlast : (⟨M₀ - 1, by omega⟩ : Fin M₀).succ = Fin.last M₀ :=
               Fin.ext (by simp; omega)
-            rw [hlast, (hwalk (z₁.1 r) b).2.2] at hst; exact hst
+            rw [hlast, (hwalk (z₁.val r) b).2.2] at hst; exact hst
 
 /-- Replacement block for index `q : Fin k` using endpoints from `u` and terminal symbol `b`. -/
 private def spliceBlk {ι : Type*} {k m : ℕ} (hm : 0 < m) (blk : ι → ι → ℕ → ι) (b : ι)
     (u : Fin (k * m) → ι) (q : Fin k) (s : ℕ) : ι :=
-  blk (u ⟨q.1 * m, Nat.mul_lt_mul_of_pos_right q.2 hm⟩)
-    (if hq : q.1 + 1 < k then u ⟨(q.1 + 1) * m, Nat.mul_lt_mul_of_pos_right hq hm⟩ else b) s
+  blk (u ⟨q.val * m, Nat.mul_lt_mul_of_pos_right q.isLt hm⟩)
+    (if hq : q.val + 1 < k then u ⟨(q.val + 1) * m, Nat.mul_lt_mul_of_pos_right hq hm⟩ else b) s
 
 /-- Splice replacement blocks `blk` into the length-`m` blocks indexed by `I ⊆ Fin k`. -/
 private def spliceWord {ι : Type*} {k m : ℕ} (hm : 0 < m) (blk : ι → ι → ℕ → ι) (b : ι)
     (u : Fin (k * m) → ι) (I : Finset (Fin k)) (i : Fin (k * m)) : ι :=
-  let q : Fin k := ⟨i.1 / m, Nat.div_lt_of_lt_mul (mul_comm k m ▸ i.2)⟩
-  if q ∈ I then spliceBlk hm blk b u q (i.1 % m) else u i
+  let q : Fin k := ⟨i.val / m, Nat.div_lt_of_lt_mul (mul_comm k m ▸ i.isLt)⟩
+  if q ∈ I then spliceBlk hm blk b u q (i.val % m) else u i
 
 private lemma spliceWord_eq_of_div {ι : Type*} {k m : ℕ} (hm : 0 < m) (blk : ι → ι → ℕ → ι) (b : ι)
-    (u : Fin (k * m) → ι) (I : Finset (Fin k)) (i : Fin (k * m)) (q : Fin k) (hq : i.1 / m = q.1) :
-    spliceWord hm blk b u I i = if q ∈ I then spliceBlk hm blk b u q (i.1 % m) else u i := by
+    (u : Fin (k * m) →
+        ι) (I : Finset (Fin k)) (i : Fin (k * m)) (q : Fin k) (hq : i.val / m = q.val) :
+    spliceWord hm blk b u I i = if q ∈ I then spliceBlk hm blk b u q (i.val % m) else u i := by
   dsimp only [spliceWord]
-  have hfin : (⟨i.1 / m, Nat.div_lt_of_lt_mul (mul_comm k m ▸ i.2)⟩ : Fin k) = q := Fin.ext hq
+  have hfin : (⟨i.val / m, Nat.div_lt_of_lt_mul (mul_comm k m ▸ i.isLt)⟩ : Fin k) = q := Fin.ext hq
   rw [hfin]
 
 private lemma spliceWord_isOneSidedPrefix {ι : Type*} {T : ι → ι → Prop} {k m : ℕ} (hk : 1 ≤ k)
     (hm : 0 < m) {blk : ι → ι → ℕ → ι} (hblk0 : ∀ a c, blk a c 0 = a)
     (hblkm : ∀ a c, blk a c m = c) (hblks : ∀ a c s, s < m → T (blk a c s) (blk a c (s + 1)))
-    {b : ι} {zb : OneSidedMarkovSpace T} (hzb : zb.1 0 = b) {u : Fin (k * m) → ι}
-    {xu : OneSidedMarkovSpace T} (hxuw : ∀ j : Fin (k * m), xu.1 j.1 = u j)
-    (hxub : xu.1 (k * m) = b) (I : Finset (Fin k)) :
+    {b : ι} {zb : OneSidedMarkovSpace T} (hzb : zb.val 0 = b) {u : Fin (k * m) → ι}
+    {xu : OneSidedMarkovSpace T} (hxuw : ∀ j : Fin (k * m), xu.val j.val = u j)
+    (hxub : xu.val (k * m) = b) (I : Finset (Fin k)) :
     IsOneSidedPrefix T (k * m) zb (spliceWord hm blk b u I) := by
   have hmul_lt (j : ℕ) (hj : j < k) : j * m < k * m := Nat.mul_lt_mul_of_pos_right hj hm
   have hstart (q : Fin k) :
-      spliceWord hm blk b u I ⟨q.1 * m, hmul_lt q.1 q.2⟩ = u ⟨q.1 * m, hmul_lt q.1 q.2⟩ := by
-    rw [spliceWord_eq_of_div hm blk b u I _ q (Nat.mul_div_cancel q.1 hm)]
+      spliceWord hm blk b u I ⟨q.val * m, hmul_lt q.val q.isLt⟩ =
+          u ⟨q.val * m, hmul_lt q.val q.isLt⟩ := by
+    rw [spliceWord_eq_of_div hm blk b u I _ q (Nat.mul_div_cancel q.val hm)]
     split_ifs
     · simp only [spliceBlk, Nat.mul_mod_left, hblk0]
     · rfl
   rw [isOneSidedPrefix_iff]; refine ⟨fun t ht ↦ ?_, fun _ ↦ ?_⟩
   · let q : Fin k := ⟨t / m, Nat.div_lt_of_lt_mul (mul_comm k m ▸ (by omega : t < k * m))⟩
     let s := t % m
-    have hts : t = q.1 * m + s := (Nat.div_add_mod' t m).symm
+    have hts : t = q.val * m + s := (Nat.div_add_mod' t m).symm
     by_cases hs : s + 1 < m
-    · have hd1 : (t + 1) / m = q.1 := by
-        rw [hts, add_assoc, mul_comm q.1 m, Nat.mul_add_div hm, Nat.div_eq_of_lt hs, add_zero]
+    · have hd1 : (t + 1) / m = q.val := by
+        rw [hts, add_assoc, mul_comm q.val m, Nat.mul_add_div hm, Nat.div_eq_of_lt hs, add_zero]
       have hm1 : (t + 1) % m = s + 1 := by
-        rw [hts, add_assoc, mul_comm q.1 m, Nat.mul_add_mod, Nat.mod_eq_of_lt hs]
+        rw [hts, add_assoc, mul_comm q.val m, Nat.mul_add_mod, Nat.mod_eq_of_lt hs]
       rw [spliceWord_eq_of_div hm blk b u I ⟨t, by omega⟩ q rfl,
         spliceWord_eq_of_div hm blk b u I ⟨t + 1, ht⟩ q hd1]
       by_cases hqI : q ∈ I
       · simp only [hqI, ↓reduceIte, spliceBlk, hm1]; exact hblks _ _ s (Nat.mod_lt t hm)
-      · simp only [hqI, ↓reduceIte]; rw [← hxuw ⟨t, by omega⟩, ← hxuw ⟨t + 1, ht⟩]; exact xu.2 t
+      · simp only [hqI, ↓reduceIte]; rw [← hxuw ⟨t, by omega⟩, ← hxuw ⟨t +
+          1, ht⟩]; exact xu.property t
     · have hse : s + 1 = m := by have := Nat.mod_lt t hm; omega
-      have ht1 : t + 1 = (q.1 + 1) * m := by rw [add_mul, one_mul]; omega
-      have hqlt : q.1 + 1 < k := by
+      have ht1 : t + 1 = (q.val + 1) * m := by rw [add_mul, one_mul]; omega
+      have hqlt : q.val + 1 < k := by
         by_contra hge
-        have : k * m ≤ (q.1 + 1) * m := Nat.mul_le_mul_right m (not_lt.mp hge); omega
-      have hnxt : spliceWord hm blk b u I ⟨t + 1, ht⟩ = u ⟨(q.1 + 1) * m, hmul_lt _ hqlt⟩ := by
-        convert hstart ⟨q.1 + 1, hqlt⟩ using 2; exact Fin.ext ht1
+        have : k * m ≤ (q.val + 1) * m := Nat.mul_le_mul_right m (not_lt.mp hge); omega
+      have hnxt : spliceWord hm blk b u I ⟨t + 1, ht⟩ = u ⟨(q.val + 1) * m, hmul_lt _ hqlt⟩ := by
+        convert hstart ⟨q.val + 1, hqlt⟩ using 2; exact Fin.ext ht1
       rw [hnxt, spliceWord_eq_of_div hm blk b u I ⟨t, by omega⟩ q rfl]
       by_cases hqI : q ∈ I
       · simp only [hqI, ↓reduceIte, spliceBlk, hqlt, ↓reduceDIte]
-        have hst := hblks (u ⟨q.1 * m, hmul_lt q.1 q.2⟩)
-          (u ⟨(q.1 + 1) * m, hmul_lt _ hqlt⟩) s (Nat.mod_lt t hm)
-        have hbr : blk (u ⟨q.1 * m, hmul_lt q.1 q.2⟩)
-            (u ⟨(q.1 + 1) * m, hmul_lt _ hqlt⟩) (s + 1) =
-            u ⟨(q.1 + 1) * m, hmul_lt _ hqlt⟩ := by rw [hse]; exact hblkm _ _
+        have hst := hblks (u ⟨q.val * m, hmul_lt q.val q.isLt⟩)
+          (u ⟨(q.val + 1) * m, hmul_lt _ hqlt⟩) s (Nat.mod_lt t hm)
+        have hbr : blk (u ⟨q.val * m, hmul_lt q.val q.isLt⟩)
+            (u ⟨(q.val + 1) * m, hmul_lt _ hqlt⟩) (s + 1) =
+            u ⟨(q.val + 1) * m, hmul_lt _ hqlt⟩ := by rw [hse]; exact hblkm _ _
         rwa [hbr] at hst
       · simp only [hqI, ↓reduceIte]
-        rw [← hxuw ⟨t, by omega⟩, ← hxuw ⟨(q.1 + 1) * m, hmul_lt _ hqlt⟩]
-        simpa [ht1] using xu.2 t
+        rw [← hxuw ⟨t, by omega⟩, ← hxuw ⟨(q.val + 1) * m, hmul_lt _ hqlt⟩]
+        simpa [ht1] using xu.property t
   · let q : Fin k := ⟨k - 1, by omega⟩
     have hk1 : k * m - 1 = (k - 1) * m + (m - 1) := by
       cases k with | zero => omega | succ k' => simp [Nat.succ_mul]; omega
-    have hqe : (k * m - 1) / m = q.1 := by
+    have hqe : (k * m - 1) / m = q.val := by
       dsimp [q]; rw [hk1, mul_comm (k - 1) m, Nat.mul_add_div hm,
         Nat.div_eq_of_lt (by omega : m - 1 < m), add_zero]
     have hme : (k * m - 1) % m = m - 1 := by
       rw [hk1, mul_comm (k - 1) m, Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega : m - 1 < m)]
     rw [hzb, spliceWord_eq_of_div hm blk b u I ⟨k * m - 1, by omega⟩ q hqe]
     by_cases hqI : q ∈ I
-    · simp only [hqI, ↓reduceIte, spliceBlk, show ¬ (q.1 + 1 < k) by dsimp [q]; omega,
+    · simp only [hqI, ↓reduceIte, spliceBlk, show ¬ (q.val + 1 < k) by dsimp [q]; omega,
         ↓reduceDIte, hme]
-      have hst := hblks (u ⟨q.1 * m, hmul_lt q.1 q.2⟩) b (m - 1) (by omega)
-      have hbr : blk (u ⟨q.1 * m, hmul_lt q.1 q.2⟩) b (m - 1 + 1) = b := by
+      have hst := hblks (u ⟨q.val * m, hmul_lt q.val q.isLt⟩) b (m - 1) (by omega)
+      have hbr : blk (u ⟨q.val * m, hmul_lt q.val q.isLt⟩) b (m - 1 + 1) = b := by
         rw [Nat.sub_add_cancel (by omega : 1 ≤ m)]; exact hblkm _ _
       rwa [hbr] at hst
     · simp only [hqI, ↓reduceIte]
       rw [← hxuw ⟨k * m - 1, by omega⟩, ← hxub]
-      simpa [Nat.sub_add_cancel (Nat.mul_pos (by omega : 0 < k) hm)] using xu.2 (k * m - 1)
+      simpa [Nat.sub_add_cancel (Nat.mul_pos (by omega : 0 < k) hm)] using xu.property (k * m - 1)
 
 /-- Unique recovery of the spliced block subset `I` from the spliced word `spliceWord`. -/
 private lemma mem_iff_spliceWord_match {ι : Type*} {T : ι → ι → Prop} {ρ : ℝ}
     {ψ : OneSidedMarkovSpace T → ℝ} (hψ : IsOneSidedHolder ρ ψ) {z₁ : OneSidedMarkovSpace T}
     (hz₁ : ψ z₁ < 0) {M₀ r k : ℕ} (hM₀ : 0 < M₀) (hm : 0 < M₀ + r + M₀)
     (hCr : oneSidedHolderSeminorm ρ ψ * ρ ^ (r + 1) < -ψ z₁) {blk : ι → ι → ℕ → ι}
-    (hblkm : ∀ a c j, j ≤ r → blk a c (M₀ + j) = z₁.1 j) (b : ι) {u : Fin (k * (M₀ + r + M₀)) → ι}
+    (hblkm : ∀ a c j, j ≤ r → blk a c (M₀ + j) = z₁.val j) (b : ι) {u : Fin (k * (M₀ + r + M₀)) → ι}
     {xu : OneSidedMarkovSpace T} (hxu_gs : xu ∈ groundStateSet T ψ)
-    (hxuw : ∀ j : Fin (k * (M₀ + r + M₀)), xu.1 j.1 = u j) (I : Finset (Fin k)) (q : Fin k) :
+    (hxuw : ∀ j : Fin (k * (M₀ + r + M₀)), xu.val j.val = u j) (I : Finset (Fin k)) (q : Fin k) :
     q ∈ I ↔ ∀ j : ℕ, (hj : j ≤ r) →
-      spliceWord hm blk b u I ⟨q.1 * (M₀ + r + M₀) + M₀ + j, by
-        have h1 : (q.1 + 1) * (M₀ + r + M₀) ≤ k * (M₀ + r + M₀) := Nat.mul_le_mul_right _ q.2
-        rw [add_mul, one_mul] at h1; omega⟩ = z₁.1 j := by
+      spliceWord hm blk b u I ⟨q.val * (M₀ + r + M₀) + M₀ + j, by
+        have h1 : (q.val + 1) * (M₀ + r + M₀) ≤ k * (M₀ + r + M₀) := Nat.mul_le_mul_right _ q.isLt
+        rw [add_mul, one_mul] at h1; omega⟩ = z₁.val j := by
   let m := M₀ + r + M₀
-  have hlt (j : ℕ) (hj : j ≤ r) : q.1 * m + M₀ + j < k * m := by
-    have h1 : (q.1 + 1) * m ≤ k * m := Nat.mul_le_mul_right m q.2
+  have hlt (j : ℕ) (hj : j ≤ r) : q.val * m + M₀ + j < k * m := by
+    have h1 : (q.val + 1) * m ≤ k * m := Nat.mul_le_mul_right m q.isLt
     rw [add_mul, one_mul] at h1; omega
-  have hdiv (j : ℕ) (hj : j ≤ r) : (q.1 * m + M₀ + j) / m = q.1 := by
-    rw [add_assoc, mul_comm q.1 m, Nat.mul_add_div hm, Nat.div_eq_of_lt (by omega), add_zero]
-  have hmod (j : ℕ) (hj : j ≤ r) : (q.1 * m + M₀ + j) % m = M₀ + j := by
-    rw [add_assoc, mul_comm q.1 m, Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
+  have hdiv (j : ℕ) (hj : j ≤ r) : (q.val * m + M₀ + j) / m = q.val := by
+    rw [add_assoc, mul_comm q.val m, Nat.mul_add_div hm, Nat.div_eq_of_lt (by omega), add_zero]
+  have hmod (j : ℕ) (hj : j ≤ r) : (q.val * m + M₀ + j) % m = M₀ + j := by
+    rw [add_assoc, mul_comm q.val m, Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
   constructor
   · intro hqI j hj
     rw [spliceWord_eq_of_div hm blk b u I _ q (hdiv j hj)]
     simp only [hqI, ↓reduceIte, spliceBlk]
-    rw [show (q.1 * (M₀ + r + M₀) + M₀ + j) % (M₀ + r + M₀) = M₀ + j from hmod j hj]
+    rw [show (q.val * (M₀ + r + M₀) + M₀ + j) % (M₀ + r + M₀) = M₀ + j from hmod j hj]
     exact hblkm _ _ j hj
   · intro hmatch; by_contra hqI
     have hagree : OneSidedAgreesUpTo (r + 1)
-        ((oneSidedMarkovShift T)^[q.1 * m + M₀] xu) z₁ := fun j hj ↦ by
+        ((oneSidedMarkovShift T)^[q.val * m + M₀] xu) z₁ := fun j hj ↦ by
       have hj' : j ≤ r := by omega
       have hm' := hmatch j hj'
       rw [spliceWord_eq_of_div hm blk b u I _ q (hdiv j hj')] at hm'
       simp only [hqI, ↓reduceIte] at hm'
-      rw [oneSidedMarkovShift_iterate_val_apply, add_comm j (q.1 * m + M₀),
-        hxuw ⟨q.1 * m + M₀ + j, hlt j hj'⟩]; exact hm'
+      rw [oneSidedMarkovShift_iterate_val_apply, add_comm j (q.val * m + M₀),
+        hxuw ⟨q.val * m + M₀ + j, hlt j hj'⟩]; exact hm'
     have hdiff := abs_sub_le_oneSidedHolderSeminorm_mul_pow hψ hagree
-    have h0 : ψ ((oneSidedMarkovShift T)^[q.1 * m + M₀] xu) = 0 := hxu_gs (q.1 * m + M₀)
+    have h0 : ψ ((oneSidedMarkovShift T)^[q.val * m + M₀] xu) = 0 := hxu_gs (q.val * m + M₀)
     rw [h0, zero_sub, abs_neg, abs_of_neg hz₁] at hdiff; linarith
 
 /-- Birkhoff-sum lower bound for a spliced prefix word with `I.card` replaced blocks. -/
@@ -816,7 +825,7 @@ private lemma spliceWord_birkhoffSum_ge {ι : Type*} {T : ι → ι → Prop} {�
     (hρ1 : ρ < 1) {ψ : OneSidedMarkovSpace T → ℝ} (hψ : IsOneSidedHolder ρ ψ) {k m : ℕ}
     (hm : 0 < m) {blk : ι → ι → ℕ → ι} {b : ι} {zb : OneSidedMarkovSpace T}
     {u : Fin (k * m) → ι} {xu : OneSidedMarkovSpace T} (hxu_gs : xu ∈ groundStateSet T ψ)
-    (hxuw : ∀ j : Fin (k * m), xu.1 j.1 = u j) (I : Finset (Fin k))
+    (hxuw : ∀ j : Fin (k * m), xu.val j.val = u j) (I : Finset (Fin k))
     (hpre : IsOneSidedPrefix T (k * m) zb (spliceWord hm blk b u I)) :
     let D := oneSidedHolderSeminorm ρ ψ * (ρ / (1 - ρ))
     let K := (m : ℝ) * oneSidedSupNorm ψ + D
@@ -840,7 +849,7 @@ private lemma spliceWord_birkhoffSum_ge {ι : Type*} {T : ι → ι → Prop} {�
       (∑ j ∈ goodIdx, ψ ((oneSidedMarkovShift T)^[j] y)) := by
     rw [birkhoffSum, Finset.sum_filter_add_sum_filter_not]
   have hbad_card : badIdx.card ≤ I.card * m := by
-    let f : Fin k × Fin m → ℕ := fun p ↦ p.1.1 * m + p.2.1
+    let f : Fin k × Fin m → ℕ := fun p ↦ p.1.val * m + p.2.val
     have hsub : badIdx ⊆ (I ×ˢ (Finset.univ : Finset (Fin m))).image f := fun j hj ↦ by
       rw [Finset.mem_filter, Finset.mem_range] at hj
       obtain ⟨hjm, hqI⟩ := hj.2
@@ -860,7 +869,7 @@ private lemma spliceWord_birkhoffSum_ge {ι : Type*} {T : ι → ι → Prop} {�
   have hnxt_mem (j : ℕ) (hj : j ∈ goodIdx) :
       let S := stops.filter fun p ↦ j < p * m
       ∃ (hS : S.Nonempty), S.min' hS ∈ stops ∧ j < S.min' hS * m ∧
-        ∀ r' : ℕ, j ≤ r' → r' < S.min' hS * m → y.1 r' = xu.1 r' := by
+        ∀ r' : ℕ, j ≤ r' → r' < S.min' hS * m → y.val r' = xu.val r' := by
     have hjlt : j < k * m := Finset.mem_range.mp (Finset.mem_filter.mp hj).1
     let S := stops.filter fun p ↦ j < p * m
     have hSne : S.Nonempty := ⟨k, Finset.mem_filter.mpr ⟨Finset.mem_insert_self _ _, hjlt⟩⟩
@@ -935,12 +944,12 @@ private lemma spliceWord_transferOp_ge {ι : Type*} [Fintype ι] [Nonempty ι] {
     (hM₀ : 0 < M₀) (hk : 1 ≤ k) (hCr : oneSidedHolderSeminorm ρ ψ * ρ ^ (r + 1) < -ψ z₁)
     {blk : ι → ι → ℕ → ι} (hblk0 : ∀ a c, blk a c 0 = a)
     (hblkm : ∀ a c, blk a c (M₀ + r + M₀) = c)
-    (hblkmid : ∀ a c j, j ≤ r → blk a c (M₀ + j) = z₁.1 j)
+    (hblkmid : ∀ a c j, j ≤ r → blk a c (M₀ + j) = z₁.val j)
     (hblks : ∀ a c s, s < M₀ + r + M₀ → T (blk a c s) (blk a c (s + 1)))
-    {b : ι} {zb : OneSidedMarkovSpace T} (hzb : zb.1 0 = b)
+    {b : ι} {zb : OneSidedMarkovSpace T} (hzb : zb.val 0 = b)
     (W : Finset (Fin (k * (M₀ + r + M₀)) → ι))
     (hW : ∀ w ∈ W, ∃ x ∈ groundStateSet T ψ,
-      (∀ j : Fin (k * (M₀ + r + M₀)), x.1 j.1 = w j) ∧ x.1 (k * (M₀ + r + M₀)) = b) :
+      (∀ j : Fin (k * (M₀ + r + M₀)), x.val j.val = w j) ∧ x.val (k * (M₀ + r + M₀)) = b) :
     let m := M₀ + r + M₀
     let D := oneSidedHolderSeminorm ρ ψ * (ρ / (1 - ρ))
     let K := (m : ℝ) * oneSidedSupNorm ψ + D
@@ -951,7 +960,7 @@ private lemma spliceWord_transferOp_ge {ι : Type*} [Fintype ι] [Nonempty ι] {
   intro m D K q_wt
   have hm : 0 < m := by omega
   have hcard_pos : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.mpr Fintype.card_pos
-  have hdiv_lt (i : Fin (k * m)) : i.1 / m < k := Nat.div_lt_of_lt_mul (mul_comm k m ▸ i.2)
+  have hdiv_lt (i : Fin (k * m)) : i.val / m < k := Nat.div_lt_of_lt_mul (mul_comm k m ▸ i.isLt)
   have hsplice_pref (u : Fin (k * m) → ι) (hu : u ∈ W) (I : Finset (Fin k)) :
       IsOneSidedPrefix T (k * m) zb (spliceWord hm blk b u I) := by
     obtain ⟨xu, _, hxuw, hxub⟩ := hW u hu
@@ -986,28 +995,28 @@ private lemma spliceWord_transferOp_ge {ι : Type*} [Fintype ι] [Nonempty ι] {
       mem_iff_spliceWord_match hψ hz₁ hM₀ hm hCr hblkmid b hx₀_gs hx₀w I₀ q, hsame]
   have hfib_card : (P.filter (fun p ↦ Φ p = w)).card ≤ (Fintype.card ι) ^ (m * I₀.card) := by
     let Bidx : Finset (Fin (k * m)) :=
-      Finset.univ.filter fun i ↦ (⟨i.1 / m, hdiv_lt i⟩ : Fin k) ∈ I₀
+      Finset.univ.filter fun i ↦ (⟨i.val / m, hdiv_lt i⟩ : Fin k) ∈ I₀
     have hBcard : Bidx.card ≤ m * I₀.card := by
       let f : Fin k × Fin m → Fin (k * m) := fun p ↦
-        ⟨p.1.1 * m + p.2.1, by have := p.1.2; have := p.2.2; nlinarith⟩
+        ⟨p.1.val * m + p.2.val, by have := p.1.isLt; have := p.2.isLt; nlinarith⟩
       have hsub : Bidx ⊆ (I₀ ×ˢ (Finset.univ : Finset (Fin m))).image f := fun i hi ↦ by
-        exact Finset.mem_image.mpr ⟨(⟨i.1 / m, hdiv_lt i⟩, ⟨i.1 % m, Nat.mod_lt i.1 hm⟩),
+        exact Finset.mem_image.mpr ⟨(⟨i.val / m, hdiv_lt i⟩, ⟨i.val % m, Nat.mod_lt i.val hm⟩),
           Finset.mem_product.mpr ⟨(Finset.mem_filter.mp hi).2, Finset.mem_univ _⟩,
-          Fin.ext (Nat.div_add_mod' i.1 m)⟩
+          Fin.ext (Nat.div_add_mod' i.val m)⟩
       exact (Finset.card_le_card hsub).trans (Finset.card_image_le.trans (by simp [mul_comm]))
-    have hinj : Set.InjOn (fun p : (Fin (k * m) → ι) × Finset (Fin k) ↦ fun j : Bidx ↦ p.1 j.1)
+    have hinj : Set.InjOn (fun p : (Fin (k * m) → ι) × Finset (Fin k) ↦ fun j : Bidx ↦ p.1 j.val)
         (P.filter (fun p ↦ Φ p = w)) := fun p₁ hp₁ p₂ hp₂ heq ↦ by
       have hI1 := hfib_I p₁ hp₁; have hI2 := hfib_I p₂ hp₂
       have hw1 := (Finset.mem_filter.mp hp₁).2; have hw2 := (Finset.mem_filter.mp hp₂).2
       refine Prod.ext (funext fun i ↦ ?_) (hI1.trans hI2.symm)
       by_cases hi : i ∈ Bidx
       · exact congrFun heq ⟨i, hi⟩
-      · have hni : (⟨i.1 / m, hdiv_lt i⟩ : Fin k) ∉ I₀ := by simpa [Bidx] using hi
+      · have hni : (⟨i.val / m, hdiv_lt i⟩ : Fin k) ∉ I₀ := by simpa [Bidx] using hi
         have h1 : Φ p₁ i = p₁.1 i := by dsimp [Φ, spliceWord]; rw [hI1]; simp [hni]
         have h2 : Φ p₂ i = p₂.1 i := by dsimp [Φ, spliceWord]; rw [hI2]; simp [hni]
         rw [← h1, ← h2, hw1, hw2]
     calc (P.filter (fun p ↦ Φ p = w)).card
-        = ((P.filter (fun p ↦ Φ p = w)).image (fun p ↦ fun j : Bidx ↦ p.1 j.1)).card :=
+        = ((P.filter (fun p ↦ Φ p = w)).image (fun p ↦ fun j : Bidx ↦ p.1 j.val)).card :=
           (Finset.card_image_of_injOn hinj).symm
       _ ≤ Fintype.card (Bidx → ι) := Finset.card_le_univ _
       _ = (Fintype.card ι) ^ Bidx.card := by simp
@@ -1039,7 +1048,7 @@ private lemma spliceWord_transferOp_ge {ι : Type*} [Fintype ι] [Nonempty ι] {
     _ ≤ 1 * (Real.exp (-t * D) * Real.exp (-t * K) ^ I₀.card) :=
         mul_le_mul_of_nonneg_right hcard_r (by positivity)
     _ = Real.exp (t * (-D - (I₀.card : ℝ) * K)) := by
-        rw [one_mul, ← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring
+        rw [one_mul, ← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; ring
     _ ≤ Real.exp (t * birkhoffSum (oneSidedMarkovShift T) ψ (k * m)
           (oneSidedPrefixCons (spliceWord hm blk b u₀ I₀) zb (hsplice_pref u₀ hu₀ I₀))) :=
         Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hS0 ht)
@@ -1058,7 +1067,7 @@ theorem exists_exp_gap_calibrated_of_ne_univ {ι : Type*} [Fintype ι] [Decidabl
       sftTopologicalPressure T (t • ψ) := by
   classical
   have : Nonempty (OneSidedMarkovSpace T) := ⟨hne.some⟩
-  have : Nonempty ι := ⟨hne.some.1 0⟩
+  have : Nonempty ι := ⟨hne.some.val 0⟩
   have hcard_pos : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.mpr Fintype.card_pos
   have hM : ∀ y, |ψ y| ≤ oneSidedSupNorm ψ := abs_apply_le_oneSidedSupNorm hψ
   let M := oneSidedSupNorm ψ; let C := oneSidedHolderSeminorm ρ ψ
@@ -1152,7 +1161,7 @@ theorem exists_exp_gap_sftTopologicalPressure_of_isPrimitive {ι : Type*} [Finty
           (t * maxErgodicAverage T φ +
             groundStateEntropy T (calibratedPotential T φ u (maxErgodicAverage T φ))) := by
   have : Nonempty (OneSidedMarkovSpace T) := ⟨hne.some⟩
-  have : Nonempty ι := ⟨hne.some.1 0⟩
+  have : Nonempty ι := ⟨hne.some.val 0⟩
   let ψ := calibratedPotential T φ u (maxErgodicAverage T φ)
   have hψ : IsOneSidedHolder ρ ψ := isOneSidedHolder_calibratedPotential hφ hu _
   obtain ⟨m, K, hm_pos, hK_nn, hgap⟩ :=
@@ -1226,11 +1235,11 @@ theorem groundStateSet_eq_univ_iff_cohomologous {ι : Type*} [Fintype ι] [Decid
     obtain ⟨r, hr⟩ := eventually_atTop.mp (hpow0.eventually (gt_mem_nhds (neg_pos.mpr hz₁)))
     have hCr : C * ρ ^ (r + 1) < -ψ z₁ := hr r le_rfl
     obtain ⟨M₀, hM₀_pos, hpow_pos⟩ := hprim.exists_pos_pow
-    obtain ⟨w, hw, hw0, hwl⟩ := exists_isMarkovWord_of_pow_pos (hpow_pos (z₁.1 r) (z₁.1 0))
+    obtain ⟨w, hw, hw0, hwl⟩ := exists_isMarkovWord_of_pow_pos (hpow_pos (z₁.val r) (z₁.val 0))
     let L := r + M₀
     have hL_pos : 0 < L := by omega
     let cyc : ℕ → ι := fun n ↦
-      if h : n % L < r then z₁.1 (n % L)
+      if h : n % L < r then z₁.val (n % L)
       else w ⟨n % L - r, by have := Nat.mod_lt n hL_pos; omega⟩
     have hcyc_step (n : ℕ) : T (cyc n) (cyc (n + 1)) := by
       let s := n % L
@@ -1240,12 +1249,12 @@ theorem groundStateSet_eq_univ_iff_cohomologous {ι : Type*} [Fintype ι] [Decid
           have : n + 1 = n / L * L + (s + 1) := by have := Nat.div_add_mod' n L; omega
           rw [this, mul_comm (n / L) L, Nat.mul_add_mod, Nat.mod_eq_of_lt hs1]
         by_cases hsr : s + 1 < r
-        · simp only [cyc, show n % L < r by omega, hn1, hsr, ↓reduceDIte]; exact z₁.2 s
+        · simp only [cyc, show n % L < r by omega, hn1, hsr, ↓reduceDIte]; exact z₁.property s
         · by_cases hsre : s + 1 = r
           · simp only [cyc, show n % L < r by omega, hn1, hsre, lt_irrefl, ↓reduceDIte,
               Nat.sub_self]
-            have h0 : w ⟨0, by omega⟩ = z₁.1 r := hw0
-            rw [h0, ← hsre]; exact z₁.2 s
+            have h0 : w ⟨0, by omega⟩ = z₁.val r := hw0
+            rw [h0, ← hsre]; exact z₁.property s
           · simp only [cyc, show ¬ (n % L < r) by omega, hn1, show ¬ (s + 1 < r) by omega,
               ↓reduceDIte]
             have hst := hw ⟨s - r, by omega⟩
@@ -1257,7 +1266,7 @@ theorem groundStateSet_eq_univ_iff_cohomologous {ι : Type*} [Fintype ι] [Decid
           have : n + 1 = (n / L + 1) * L := by
             have hd := Nat.div_add_mod' n L; rw [add_mul, one_mul]; omega
           rw [this, Nat.mul_mod_left]
-        have hcyc0 : cyc (n + 1) = z₁.1 0 := by
+        have hcyc0 : cyc (n + 1) = z₁.val 0 := by
           by_cases hr0 : 0 < r
           · simp only [cyc, hn1, hr0, ↓reduceDIte]
           · have hr' : r = 0 := by omega
@@ -1325,7 +1334,7 @@ theorem sftTopologicalPressure_dichotomy_of_isPrimitive {ι : Type*} [Fintype ι
   let ψ := calibratedPotential T φ u β
   have hψ : IsOneSidedHolder ρ ψ := isOneSidedHolder_calibratedPotential hφ hu β
   have hψ_le : ∀ x, ψ x ≤ 0 := fun x ↦ by
-    have hstep := (hcal (oneSidedMarkovShift T x)).1 (x.1 0) (by simpa using x.2 0)
+    have hstep := (hcal (oneSidedMarkovShift T x)).1 (x.val 0) (by simpa using x.property 0)
     rw [oneSidedMarkovCons_oneSidedMarkovShift x] at hstep
     dsimp [ψ]; linarith
   have hne : (groundStateSet T ψ).Nonempty :=

@@ -53,6 +53,11 @@ additively saturated submonoids (faces) of $S_\sigma$.
   `TauCeti.Toric.finrank_quotient_coneSublattice_quadrantCone2_faces`,
   `TauCeti.Toric.quadrantEvenRaySubmonoid`,
   `TauCeti.Toric.not_addSaturated_quadrantEvenRaySubmonoid`.
+
+## References
+
+* Ekaterina Nistiuk (Presnova), Yulia Zaitseva, *Root monoids and active algebraic groups*,
+  arXiv:2510.16638 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -130,8 +135,8 @@ theorem addSaturated_dualSemigroupPerp (hi : IsIntegralLattice i)
   AddSubmonoid.AddSaturated.of_left fun m₁ m₂ hm y hy ↦ by
     have hsum : hi.realCharacter (m₁ : N →+ ℤ) y + hi.realCharacter (m₂ : N →+ ℤ) y = 0 := by
       simpa [AddSubmonoid.coe_add, map_add, LinearMap.add_apply] using hm y hy
-    exact ((add_eq_zero_iff_of_nonneg ((mem_dualSemigroup hi _).mp m₁.2 (hτσ hy))
-      ((mem_dualSemigroup hi _).mp m₂.2 (hτσ hy))).mp hsum).1
+    exact ((add_eq_zero_iff_of_nonneg ((mem_dualSemigroup hi _).mp m₁.property (hτσ hy))
+      ((mem_dualSemigroup hi _).mp m₂.property (hτσ hy))).mp hsum).1
 
 /-- The perpendicular submonoid $S_\sigma \cap \tau^\perp$ of a subcone $\tau \le \sigma$, bundled
 as a saturated additive submonoid (face) of $S_\sigma$. -/
@@ -308,9 +313,9 @@ noncomputable def quotientConeSublatticeCharEquiv (hi : IsIntegralLattice i)
   toFun m := ⟨⟨m.comp (QuotientAddGroup.mk' (coneSublattice i σ)),
       hσ.comp_mk'_mem_dualSemigroup hi m⟩,
     fun _ hy ↦ hσ.realCharacter_comp_mk'_eq_zero hi m hy⟩
-  invFun m := QuotientAddGroup.lift (coneSublattice i σ) (m.1 : N →+ ℤ)
-    ((hσ.forall_realCharacter_eq_zero_iff_coneSublattice_le_ker hi m.1).mp
-      (mem_dualSemigroupPerp_iff.mp m.2))
+  invFun m := QuotientAddGroup.lift (coneSublattice i σ) (m.val : N →+ ℤ)
+    ((hσ.forall_realCharacter_eq_zero_iff_coneSublattice_le_ker hi m.val).mp
+      (mem_dualSemigroupPerp_iff.mp m.property))
   left_inv m := AddMonoidHom.ext fun q ↦ by
     obtain ⟨n, rfl⟩ := QuotientAddGroup.mk'_surjective (coneSublattice i σ) q
     rfl
@@ -339,7 +344,7 @@ theorem coe_quotientConeSublatticeCharEquiv_apply (hi : IsIntegralLattice i)
 theorem quotientConeSublatticeCharEquiv_symm_apply (hi : IsIntegralLattice i)
     {σ : PointedCone ℝ V} (hσ : IsLatticeRational i σ) (m : dualSemigroupPerp hi σ σ) (n : N) :
     (quotientConeSublatticeCharEquiv hi hσ).symm m (n : N ⧸ coneSublattice i σ) =
-      (m.1 : N →+ ℤ) n :=
+      (m.val : N →+ ℤ) n :=
   (rfl)
 
 /-- For a lattice-rational cone $\sigma$ and any commutative ring $R$, the quotient algebra
@@ -390,30 +395,8 @@ of the saturated cone sublattice $N_\sigma$ equals $\dim_{\mathbb{R}}\mathrm{spa
 (\sigma)$. -/
 theorem finrank_coneSublattice_eq_finrank_span (hi : IsIntegralLattice i)
     {σ : PointedCone ℝ V} (hσ : IsLatticeRational i σ) :
-    Module.finrank ℤ (coneSublattice i σ) = Module.finrank ℝ (Submodule.span ℝ (σ : Set V)) := by
-  classical
-  let _ := hi.free; let _ := hi.finite
-  let L : Submodule ℤ N := (coneSublattice i σ).toIntSubmodule
-  let b := Module.Free.chooseBasis ℤ L
-  let v : Module.Free.ChooseBasisIndex ℤ L → N := fun j ↦ (b j : N)
-  have hv_real : LinearIndependent ℝ (i ∘ v) :=
-    (linearIndependent_comp_iff_of_liftBaseChange_injective
-      hi.isBaseChange.liftBaseChange_injective).mpr
-      (b.linearIndependent.map' L.subtype L.ker_subtype)
-  have hspan : Submodule.span ℝ (Set.range (i ∘ v)) = Submodule.span ℝ (σ : Set V) := by
-    refine le_antisymm (Submodule.span_le.mpr fun _ ⟨j, h⟩ ↦ h ▸ mem_coneSublattice.mp (b j).2) ?_
-    obtain ⟨s, rfl⟩ := isLatticeRational_iff.mp hσ
-    rw [PointedCone.hull, Submodule.span_span_of_tower]
-    refine Submodule.span_le.mpr ?_
-    rintro _ ⟨n, hn, rfl⟩
-    have hnL : n ∈ L :=
-      mem_coneSublattice.mpr (Submodule.subset_span (PointedCone.subset_hull ⟨n, hn, rfl⟩))
-    have hmem : (⟨n, hnL⟩ : L) ∈ Submodule.span ℤ (Set.range b) := b.span_eq ▸ Submodule.mem_top
-    have himg := Submodule.apply_mem_span_image_of_mem_span (i.toIntLinearMap.comp L.subtype) hmem
-    rw [← Set.range_comp] at himg
-    exact Submodule.span_le_restrictScalars ℤ ℝ _ himg
-  rw [← hspan, finrank_span_eq_card hv_real]
-  exact Module.finrank_eq_card_chooseBasisIndex ℤ L
+    Module.finrank ℤ (coneSublattice i σ) = Module.finrank ℝ (Submodule.span ℝ (σ : Set V)) :=
+  hσ.finrank_coneSublattice hi
 
 /-- For a lattice-rational cone $\sigma$ in an integral lattice $i : N \to V$, the rank of the
 quotient lattice $N / N_\sigma$ plus $\dim_{\mathbb{R}}\mathrm{span}_{\mathbb{R}}(\sigma)$ equals
@@ -435,13 +418,13 @@ theorem finrank_quotient_coneSublattice_add_finrank_span (hi : IsIntegralLattice
     LinearMap.congr_fun (bQ.ext fun j ↦ by simp [sec, Classical.choose_spec (hπ (bQ j))] :
       π.comp sec = LinearMap.id)
   let e : (Q × L) ≃ₗ[ℤ] N :=
-    { toFun p := sec p.1 + p.2.1
+    { toFun p := sec p.1 + p.2.val
       map_add' _ _ := by simp [add_add_add_comm]
       map_smul' _ _ := by simp [smul_add]
       invFun n := (π n, ⟨n - sec (π n), (QuotientAddGroup.eq_zero_iff _).mp <| by
         change π (n - sec (π n)) = 0; rw [map_sub, hsec, sub_self]⟩)
       left_inv p := by
-        have hp2 : π p.2.1 = 0 := (QuotientAddGroup.eq_zero_iff p.2.1).mpr p.2.2
+        have hp2 : π p.2.val = 0 := (QuotientAddGroup.eq_zero_iff p.2.val).mpr p.2.property
         ext <;> simp [π, map_add, hsec, hp2]
       right_inv _ := by simp }
   rw [← finrank_coneSublattice_eq_finrank_span hi hσ]
@@ -525,14 +508,14 @@ noncomputable def dualSemigroupFaceCone (hi : IsIntegralLattice i) {σ : Pointed
   carrier := {x : V | x ∈ σ ∧ ∀ m ∈ F, hi.realCharacter (m : N →+ ℤ) x = 0}
   zero_mem' := ⟨σ.zero_mem, fun _ _ ↦ by simp⟩
   add_mem' {x y} hx hy := ⟨σ.add_mem hx.1 hy.1, fun m hm ↦ by simp [hx.2 m hm, hy.2 m hm]⟩
-  smul_mem' c {x} hx := ⟨σ.smul_mem c.2 hx.1, fun m hm ↦ by
+  smul_mem' c {x} hx := ⟨σ.smul_mem c.val_nonneg hx.1, fun m hm ↦ by
     rw [← Nonneg.coe_smul, map_smul, hx.2 m hm, smul_zero]⟩
   isFaceOf := ⟨fun _ hx ↦ hx.1, fun {x y a} hx hy ha hxy ↦ ⟨hx, fun m hm ↦ by
     have hsum : a * hi.realCharacter (m : N →+ ℤ) x + hi.realCharacter (m : N →+ ℤ) y = 0 := by
       simpa [map_add, map_smul, smul_eq_mul] using hxy.2 m hm
     have hax : a * hi.realCharacter (m : N →+ ℤ) x = 0 :=
-      ((add_eq_zero_iff_of_nonneg (mul_nonneg ha.le ((mem_dualSemigroup hi _).mp m.2 hx))
-        ((mem_dualSemigroup hi _).mp m.2 hy)).mp hsum).1
+      ((add_eq_zero_iff_of_nonneg (mul_nonneg ha.le ((mem_dualSemigroup hi _).mp m.property hx))
+        ((mem_dualSemigroup hi _).mp m.property hy)).mp hsum).1
     exact (mul_eq_zero.mp hax).resolve_left ha.ne'⟩⟩
 
 /-- Membership in `dualSemigroupFaceCone hi F` holds iff `x ∈ σ` and every character in `F`
@@ -579,7 +562,8 @@ theorem IsLatticeRational.dualSemigroupFace_cone (hi : IsIntegralLattice i)
       have hφ : φy (∑ g ∈ SF, g) = 0 := hyu
       simpa [φy, map_sum] using hφ
     have hg0 : ∀ g ∈ SF, hi.realCharacter (g : N →+ ℤ) y = 0 :=
-      (Finset.sum_eq_zero_iff_of_nonneg fun g _ ↦ (mem_dualSemigroup hi _).mp g.2 hyσ).mp hsum
+      (Finset.sum_eq_zero_iff_of_nonneg fun g _ ↦
+        (mem_dualSemigroup hi _).mp g.property hyσ).mp hsum
     have hcl : w ∈ AddSubmonoid.closure (SF : Set (dualSemigroup hi σ)) := hF_closure hw
     clear hw
     induction hcl using AddSubmonoid.closure_induction with
@@ -592,7 +576,7 @@ theorem IsLatticeRational.dualSemigroupFace_cone (hi : IsIntegralLattice i)
   have hneg : -(m : N →+ ℤ) ∈ dualSemigroup hi
       (σ ⊓ PointedCone.ofSubmodule (LinearMap.ker (hi.realCharacter (u : N →+ ℤ)))) := by
     rw [hker, mem_dualSemigroup]; intro y hy; simp [hm y hy]
-  obtain ⟨k, hk⟩ := exists_add_nsmul_mem_dualSemigroup hi hσ.fg u.2 hneg
+  obtain ⟨k, hk⟩ := exists_add_nsmul_mem_dualSemigroup hi hσ.fg u.property hneg
   let w : dualSemigroup hi σ := ⟨-(m : N →+ ℤ) + k • (u : N →+ ℤ), hk⟩
   have hmw : m + w = k • u := by ext n; simp [w]
   exact (F.addSaturated (hmw ▸ nsmul_mem huF k)).1
@@ -703,8 +687,9 @@ private lemma intCast_fin_two_single (j : Fin 2) :
 theorem mem_quadrantCone2_iff {x : Fin 2 → ℝ} :
     x ∈ quadrantCone2 ↔ 0 ≤ x 0 ∧ 0 ≤ x 1 := by
   rw [quadrantCone2_def, Submodule.mem_span_pair]
-  refine ⟨fun ⟨a, b, hx⟩ ↦ by subst hx; simp [← Nonneg.coe_smul, a.2, b.2], fun ⟨h0, h1⟩ ↦
-    ⟨⟨x 0, h0⟩, ⟨x 1, h1⟩, by simp only [← Nonneg.coe_smul]; exact (fin_two_eq_add_single x).symm⟩⟩
+  refine ⟨fun ⟨a, b, hx⟩ ↦ by subst hx; simp [← Nonneg.coe_smul, a.val_nonneg, b.val_nonneg],
+    fun ⟨h0, h1⟩ ↦ ⟨⟨x 0, h0⟩, ⟨x 1, h1⟩, by
+      simp only [← Nonneg.coe_smul]; exact (fin_two_eq_add_single x).symm⟩⟩
 
 /-- A vector `x : Fin 2 → ℝ` belongs to `quadrantRay2Fst` iff `0 ≤ x 0` and `x 1 = 0`. -/
 @[simp, grind =]

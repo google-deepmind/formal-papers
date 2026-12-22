@@ -68,6 +68,8 @@ point of codimension `0`, `1`, or `2`:
   **9** (1954), 11--31.
 - P. McMullen, *Convex bodies which tile space by translation*, Mathematika **27** (1980),
   113--121.
+* Nir Lev, Máté Matolcsi, *The Fuglede conjecture for convex domains is true in all dimensions*,
+  arXiv:1904.12262 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -228,7 +230,7 @@ def devMap (P : Set E) : GluedComplex P → E :=
     ((continuous_of_discreteTopology :
       Continuous fun ℓ : DiscreteLattice P ↦ (ℓ.val : E)).comp continuous_fst)
   have h2 : Continuous (fun a : DiscreteLattice P × P ↦ (a.2 : E)) :=
-    continuous_subtype_val.comp continuous_snd
+    continuous_subtypeVal.comp continuous_snd
   exact h1.add h2
 
 /-- Lattice-translation homeomorphism on `GluedComplex P` induced by `(ℓ, x) ↦ (ℓ₀ + ℓ, x)`. -/
@@ -343,7 +345,7 @@ theorem eq_of_gluedMk_eq_of_mem_interior {P : Set E} (hP : Convex.IsParallelohed
     rintro x y ⟨F, hF, hxF, _, _⟩ hxint
     have hlt := (mem_interior_iff_forall_facetNormal_lt hP.isPolytope hP.nonempty_interior).mp
       hxint F hF
-    have heq' := (mem_facet_iff_inner_eq hP.isPolytope hP.nonempty_interior hF x.2.2).mp hxF
+    have heq' := (mem_facet_iff_inner_eq hP.isPolytope hP.nonempty_interior hF x.2.property).mp hxF
     linarith
   have hboth : ∀ {u v : DiscreteLattice P × P}, Relation.EqvGen (FacetStep P) u v →
       ((u.2 : E) ∈ interior P ∨ (v.2 : E) ∈ interior P) → u = v := by
@@ -409,7 +411,7 @@ theorem starSet_finite {P : Set E} (hP : Convex.IsParallelohedron P) (hneg : -P 
     have hx : devMap P p - (ℓ.val : E) = (x : E) := by
       rw [← hxp, devMap_gluedMk, add_sub_cancel_left]
     simp only [φ, hx, Set.mem_ofPred_eq]
-    exact Convex.isFace_minimalFace hP.isPolytope x.2
+    exact Convex.isFace_minimalFace hP.isPolytope x.property
   have hinj : Set.InjOn φ (starSet P p) := by
     rintro ℓ₁ ⟨x₁, hx₁⟩ ℓ₂ ⟨x₂, hx₂⟩ hφ
     have h1 : devMap P p - (ℓ₁.val : E) = (x₁ : E) := by
@@ -423,7 +425,7 @@ theorem starSet_finite {P : Set E} (hP : Convex.IsParallelohedron P) (hneg : -P 
     have hvadd := eqvGen_facetStep_minimalFace_eq hP hneg hgen
     rw [← hKeq] at hvadd
     have hKb : Bornology.IsBounded (Convex.minimalFace P (x₁ : E)) :=
-      hP.isPolytope.isCompact.isBounded.subset (Convex.minimalFace_subset_self x₁.2)
+      hP.isPolytope.isCompact.isBounded.subset (Convex.minimalFace_subset_self x₁.property)
     have hval := vadd_set_injective_of_nonempty_isBounded
       (Convex.minimalFace_nonempty P (x₁ : E)) hKb hvadd
     exact DiscreteLattice.ext_coe hval
@@ -462,10 +464,10 @@ theorem starSet_local_closed {P : Set E} (hP : Convex.IsParallelohedron P) (hneg
     have hx : devMap P p₀ - (ℓ.val : E) = (x : E) := by
       rw [← hxp, devMap_gluedMk, add_sub_cancel_left]
     have hle := (mem_polytope_iff_forall_facetNormal hP.isPolytope hP.nonempty_interior).mp
-      x.2 F hF
+      x.property F hF
     have hne : ⟪(x : E), facetNormal P F⟫ ≠ facetHeight P F := fun heq ↦
       hxnotF (hx.symm ▸ (mem_facet_iff_inner_eq hP.isPolytope hP.nonempty_interior
-        hF x.2).mpr heq)
+        hF x.property).mpr heq)
     simpa [gap, hx] using sub_pos.mpr (lt_of_le_of_ne hle hne)
   have hAfin : (gap '' S).Finite := hSfin.image gap
   have hρ_exists : ∃ ρ₀ : ℝ, 0 < ρ₀ ∧ ∀ p ∈ S, ρ₀ ≤ gap p := by
@@ -497,8 +499,8 @@ theorem starSet_local_closed {P : Set E} (hP : Convex.IsParallelohedron P) (hneg
         Convex.minimalFace P (devMap P p₀ - (ℓ.val : E)) ⊆ F := by
     intro ℓ hℓ z hdist F hF hzF
     refine Convex.minimalFace_subset hF.1 (by_contra fun hxnotF ↦ ?_)
-    have hlt := hstrict ℓ hℓ z.1 hdist F hF hxnotF
-    have heq := (mem_facet_iff_inner_eq hP.isPolytope hP.nonempty_interior hF z.2).mp hzF
+    have hlt := hstrict ℓ hℓ z.val hdist F hF hxnotF
+    have heq := (mem_facet_iff_inner_eq hP.isPolytope hP.nonempty_interior hF z.property).mp hzF
     linarith
   have hstep_star : ∀ {a b : DiscreteLattice P × P}, FacetStep P a b →
       dist ((a.1.val : E) + (a.2 : E)) (devMap P p₀) < ρ₀ →
@@ -571,7 +573,7 @@ theorem isOpen_starOpenBall {P : Set E} {p₀ : GluedComplex P} {ρ : ℝ}
     ((continuous_of_discreteTopology :
       Continuous fun ℓ : DiscreteLattice P ↦ (ℓ.val : E)).comp continuous_fst)
   have h2 : Continuous (fun p : DiscreteLattice P × P ↦ (p.2 : E)) :=
-    continuous_subtype_val.comp continuous_snd
+    continuous_subtypeVal.comp continuous_snd
   exact isOpen_Iio.preimage ((h1.add h2).dist continuous_const)
 
 /-- Every closed star-ball `starClosedBall P p₀ ρ` is compact in `GluedComplex P`. -/
@@ -591,7 +593,7 @@ theorem isCompact_starClosedBall {P : Set E} (hP : Convex.IsParallelohedron P) (
   have : CompactSpace P := isCompact_iff_compactSpace.mp hP.isPolytope.isCompact
   refine (starSet_finite hP hneg p₀).isCompact_biUnion fun ℓ _ ↦ ?_
   have hcl : IsClosed {x : P | dist ((ℓ.val : E) + (x : E)) (devMap P p₀) ≤ ρ} :=
-    isClosed_Iic.preimage ((continuous_const.add continuous_subtype_val).dist continuous_const)
+    isClosed_Iic.preimage ((continuous_const.add continuous_subtypeVal).dist continuous_const)
   exact hcl.isCompact.image (continuous_gluedMk_right ℓ)
 
 /-- The facet-glued complex `GluedComplex P` of a centered parallelohedron is Hausdorff. -/
@@ -639,31 +641,31 @@ theorem isLocalHomeomorphAt_of_starClosedBall_bijOn {P : Set E}
   have : CompactSpace K := isCompact_iff_compactSpace.mp (isCompact_starClosedBall hP hneg p₀ r)
   let eEquiv : K ≃ B := hbij.equiv (devMap P)
   have heCont : Continuous eEquiv :=
-    Continuous.subtype_mk ((continuous_devMap P).comp continuous_subtype_val) _
+    Continuous.subtype_mk ((continuous_devMap P).comp continuous_subtypeVal) _
   let e : K ≃ₜ B := heCont.homeoOfEquivCompactToT2
-  let g : E → GluedComplex P := fun y ↦ if hy : y ∈ B then (e.symm ⟨y, hy⟩).1 else p₀
+  let g : E → GluedComplex P := fun y ↦ if hy : y ∈ B then (e.symm ⟨y, hy⟩).val else p₀
   have hg_contB : ContinuousOn g B := by
     rw [continuousOn_iff_continuous_domRestrict]
-    have hrestr : B.domRestrict g = fun y : B ↦ (e.symm y).1 := funext fun y ↦ by
-      change (if hy : (y : E) ∈ B then (e.symm ⟨y, hy⟩).1 else p₀) = (e.symm y).1
-      rw [dite_eq_left_of_eq_true (eq_true y.2)]
-    exact hrestr ▸ continuous_subtype_val.comp e.symm.continuous
+    have hrestr : B.domRestrict g = fun y : B ↦ (e.symm y).val := funext fun y ↦ by
+      change (if hy : (y : E) ∈ B then (e.symm ⟨y, hy⟩).val else p₀) = (e.symm y).val
+      rw [dite_eq_left_of_eq_true (eq_true y.property)]
+    exact hrestr ▸ continuous_subtypeVal.comp e.symm.continuous
   refine ⟨hr, starOpenBall P p₀ r, g, hopen, hmem, (continuous_devMap P).continuousOn,
     hg_contB.mono Metric.ball_subset_closedBall, ?_, ?_⟩
   · rintro q ⟨ℓ, hℓ, x, hmk, hdist⟩
     have hqK : q ∈ K := ⟨ℓ, hℓ, x, hmk, le_of_lt hdist⟩
     have hqB' : devMap P q ∈ B := Metric.ball_subset_closedBall hdist
     refine ⟨hdist, ?_⟩
-    change (if hy : devMap P q ∈ B then (e.symm ⟨devMap P q, hy⟩).1 else p₀) = q
+    change (if hy : devMap P q ∈ B then (e.symm ⟨devMap P q, hy⟩).val else p₀) = q
     rw [dite_eq_left_of_eq_true (eq_true hqB')]
     exact congrArg Subtype.val (e.symm_apply_apply ⟨q, hqK⟩)
   · intro y hy
     have hyB : y ∈ B := Metric.ball_subset_closedBall hy
-    have hgy : g y = (e.symm ⟨y, hyB⟩).1 := by
-      change (if hy' : y ∈ B then (e.symm ⟨y, hy'⟩).1 else p₀) = (e.symm ⟨y, hyB⟩).1
+    have hgy : g y = (e.symm ⟨y, hyB⟩).val := by
+      change (if hy' : y ∈ B then (e.symm ⟨y, hy'⟩).val else p₀) = (e.symm ⟨y, hyB⟩).val
       rw [dite_eq_left_of_eq_true (eq_true hyB)]
     have hdev : devMap P (g y) = y := hgy ▸ congrArg Subtype.val (e.apply_symm_apply ⟨y, hyB⟩)
-    rcases (e.symm ⟨y, hyB⟩).2 with ⟨ℓ, hℓ, x, hmk, _⟩
+    rcases (e.symm ⟨y, hyB⟩).property with ⟨ℓ, hℓ, x, hmk, _⟩
     exact ⟨⟨ℓ, hℓ, x, hmk.trans hgy.symm, by simpa [hdev] using hy⟩, hdev⟩
 
 /-- The facet-glued complex `GluedComplex P` of a centered parallelohedron is path-connected. -/
@@ -675,11 +677,12 @@ theorem pathConnectedSpace_gluedComplex {P : Set E}
     intro ℓ x y
     let γ : unitInterval → P := fun t ↦
       ⟨(1 - (t : ℝ)) • (x : E) + (t : ℝ) • (y : E),
-        hP.isPolytope.convex x.2 y.2 (sub_nonneg.mpr t.2.2) t.2.1 (sub_add_cancel _ _)⟩
+        hP.isPolytope.convex x.property y.property (sub_nonneg.mpr t.property.2) t.property.1
+            (sub_add_cancel _ _)⟩
     exact ⟨⟨⟨fun t ↦ gluedMk ℓ (γ t), (continuous_gluedMk_right ℓ).comp <|
       Continuous.subtype_mk
-        (((continuous_const.sub continuous_subtype_val).smul continuous_const).add
-          (continuous_subtype_val.smul continuous_const)) _⟩, by simp [γ], by simp [γ]⟩⟩
+        (((continuous_const.sub continuous_subtypeVal).smul continuous_const).add
+          (continuous_subtypeVal.smul continuous_const)) _⟩, by simp [γ], by simp [γ]⟩⟩
   have hlat : ∀ (v : E) (hv : v ∈ facetLattice P) (ℓ : DiscreteLattice P),
       Joined (gluedMk ℓ zeroP) (gluedMk (ℓ + ⟨⟨v, hv⟩⟩) zeroP) := by
     intro v hv
@@ -716,9 +719,9 @@ theorem pathConnectedSpace_gluedComplex {P : Set E}
         exact (ihn ℓ).trans (hpred ▸ (ihx ℓ').symm)
   have hjoin_all : ∀ q : GluedComplex P, Joined (gluedMk 0 zeroP) q :=
     GluedComplex.ind fun ℓ x ↦ by
-      have hℓeq : (0 : DiscreteLattice P) + ⟨⟨(ℓ.val : E), ℓ.val.2⟩⟩ = ℓ :=
+      have hℓeq : (0 : DiscreteLattice P) + ⟨⟨(ℓ.val : E), ℓ.val.property⟩⟩ = ℓ :=
         DiscreteLattice.ext_coe (by simp)
-      exact (hℓeq ▸ hlat (ℓ.val : E) ℓ.val.2 0).trans (htile ℓ zeroP x)
+      exact (hℓeq ▸ hlat (ℓ.val : E) ℓ.val.property 0).trans (htile ℓ zeroP x)
   exact ⟨⟨gluedMk 0 zeroP⟩, fun p q ↦ (hjoin_all p).symm.trans (hjoin_all q)⟩
 
 end InvariantsAndStars
@@ -741,7 +744,7 @@ private lemma facet_eq_of_subset {P F₁ F₂ : Set E} (hP : Convex.IsParalleloh
   have hF₁face : Convex.IsFace F₂ F₁ := by
     rw [hF₂poly.isFace_iff_isExtreme hF₁ext.1]
     exact ⟨hsub, fun x hx y hy z hz hmem ↦
-      hF₁ext.2.2 (hF₂.1.subset hx) (hF₂.1.subset hy) hz hmem⟩
+      hF₁ext.2.left_mem_of_mem_openSegment (hF₂.1.subset hx) (hF₂.1.subset hy) hz hmem⟩
   rcases Convex.exists_isFacet_superset hF₂poly hF₁face hF₁.2.1 hne with ⟨H, hH, hF₁H⟩
   have hle : Convex.affineDim F₁ ≤ Convex.affineDim H := Convex.affineDim_mono hF₁H
   have h1 := hF₁.2.2.2
@@ -806,7 +809,7 @@ private lemma gluedMk_eq_of_opposite_cone {P : Set E}
     gluedMk m z = gluedMk m' z' := by
   have hw : ⟪w, facetNormal P F⟫ = 0 := by rw [inner_neg_right] at hle_neg; linarith
   have hzF : (z : E) ∈ F := by
-    rw [mem_facet_iff_inner_eq hP.isPolytope hP.nonempty_interior hF z.2,
+    rw [mem_facet_iff_inner_eq hP.isPolytope hP.nonempty_interior hF z.property,
       rep_eq_add_of_gluedMk_eq hmx hz, inner_add_left, hw, add_zero]
     exact (facetNormal_spec hP.isPolytope hP.nonempty_interior hF).2.2.2 _ hxF
   have hz'eq : (z' : E) = (z : E) - facetVec F := by
@@ -912,7 +915,7 @@ theorem isLocalHomeomorphAt_of_codim_zero {P : Set E}
         rfl⟩
       exact ⟨rfl, hyB⟩
     rw [hpre]
-    exact (isOpen_discrete _).prod (Metric.isOpen_ball.preimage continuous_subtype_val)
+    exact (isOpen_discrete _).prod (Metric.isOpen_ball.preimage continuous_subtypeVal)
   let g : E → GluedComplex P :=
     fun y ↦ if hy : y - (ℓ₀.val : E) ∈ P then gluedMk ℓ₀ ⟨y - (ℓ₀.val : E), hy⟩ else p₀
   have hsubP : ∀ y ∈ Metric.ball (devMap P p₀) ε, y - (ℓ₀.val : E) ∈ Metric.ball (x₀ : E) ε :=
@@ -921,15 +924,15 @@ theorem isLocalHomeomorphAt_of_codim_zero {P : Set E}
   have hg_cont : ContinuousOn g (Metric.ball (devMap P p₀) ε) := by
     rw [continuousOn_iff_continuous_domRestrict]
     let f : Metric.ball (devMap P p₀) ε → P :=
-      fun y ↦ ⟨(y : E) - (ℓ₀.val : E), interior_subset (hball (hsubP y.1 y.2))⟩
+      fun y ↦ ⟨(y : E) - (ℓ₀.val : E), interior_subset (hball (hsubP y.val y.property))⟩
     have hrestr : (Metric.ball (devMap P p₀) ε).domRestrict g = fun y ↦ gluedMk ℓ₀ (f y) := by
       funext y
       change (if hy : (y : E) - (ℓ₀.val : E) ∈ P
         then gluedMk ℓ₀ ⟨(y : E) - (ℓ₀.val : E), hy⟩ else p₀) = gluedMk ℓ₀ (f y)
-      rw [dite_eq_left_of_eq_true (eq_true (interior_subset (hball (hsubP y.1 y.2))))]
+      rw [dite_eq_left_of_eq_true (eq_true (interior_subset (hball (hsubP y.val y.property))))]
     rw [hrestr]
     exact (continuous_gluedMk_right ℓ₀).comp
-      (Continuous.subtype_mk (continuous_subtype_val.sub continuous_const) _)
+      (Continuous.subtype_mk (continuous_subtypeVal.sub continuous_const) _)
   refine ⟨ε, hε, U, g, hU_open, ⟨x₀, Metric.mem_ball_self hε, rfl⟩,
     (continuous_devMap P).continuousOn, hg_cont, ?_, ?_⟩
   · rintro q ⟨x, hxB, rfl⟩
@@ -937,7 +940,7 @@ theorem isLocalHomeomorphAt_of_codim_zero {P : Set E}
     have hsub : (ℓ₀.val : E) + (x : E) - (ℓ₀.val : E) = (x : E) := add_sub_cancel_left _ _
     change (if hy : (ℓ₀.val : E) + (x : E) - (ℓ₀.val : E) ∈ P
       then gluedMk ℓ₀ ⟨(ℓ₀.val : E) + (x : E) - (ℓ₀.val : E), hy⟩ else p₀) = gluedMk ℓ₀ x
-    rw [dite_eq_left_of_eq_true (eq_true (by rw [hsub]; exact x.2))]
+    rw [dite_eq_left_of_eq_true (eq_true (by rw [hsub]; exact x.property))]
     congr 1; exact Subtype.ext hsub
   · intro y hy
     have hyB : y - (ℓ₀.val : E) ∈ Metric.ball (x₀ : E) ε := hsubP y hy
@@ -998,8 +1001,8 @@ theorem isLocalHomeomorphAt_of_codim_one {P : Set E}
         (ℓ₀.val : E) + (z₀ : E) = devMap P p₀ + w →
         (ℓ₁.val : E) + (z₁' : E) = devMap P p₀ + w → gluedMk ℓ₀ z₀ = gluedMk ℓ₁ z₁' :=
       fun {z₀ z₁'} h0 h1 ↦ gluedMk_eq_of_opposite_cone hP hF rfl hx₀F (by simp [ℓ₁, facetVecDisc])
-        h0 h1 ((hcone₀ hw).mp (rep_eq_add_of_gluedMk_eq rfl h0 ▸ z₀.2))
-        ((hcone₁ hw).mp (rep_eq_add_of_gluedMk_eq hx₁_glued h1 ▸ z₁'.2))
+        h0 h1 ((hcone₀ hw).mp (rep_eq_add_of_gluedMk_eq rfl h0 ▸ z₀.property))
+        ((hcone₁ hw).mp (rep_eq_add_of_gluedMk_eq hx₁_glued h1 ▸ z₁'.property))
     rcases hstar_sub hm₁ with rfl | rfl <;> rcases hstar_sub hm₂ with rfl | rfl
     · exact congrArg (gluedMk _) (Subtype.ext (add_left_cancel (hs1.trans hs2.symm)))
     · exact hpair hs1 hs2
@@ -1118,36 +1121,36 @@ private lemma isLocalHomeomorphAt_of_codim_two_fourBelt {P : Set E}
         (ℓ₁.val : E) + (z₁' : E) = devMap P p₀ + w → gluedMk ℓ₀ z₀ = gluedMk ℓ₁ z₁' :=
       fun {z₀ z₁'} h0 h1 ↦ gluedMk_eq_of_opposite_cone hP hF₁ rfl hx₀F₁
         (by simp [ℓ₁, v₁, facetVecDisc]) h0 h1
-        ((hcone₀ hw).mp (rep_eq_add_of_gluedMk_eq rfl h0 ▸ z₀.2)).1
-        ((hcone₁ hw).mp (rep_eq_add_of_gluedMk_eq hx₁_glued h1 ▸ z₁'.2)).1
+        ((hcone₀ hw).mp (rep_eq_add_of_gluedMk_eq rfl h0 ▸ z₀.property)).1
+        ((hcone₁ hw).mp (rep_eq_add_of_gluedMk_eq hx₁_glued h1 ▸ z₁'.property)).1
     have h02 : ∀ {z₀ z₂' : P},
         (ℓ₀.val : E) + (z₀ : E) = devMap P p₀ + w →
         (ℓ₂.val : E) + (z₂' : E) = devMap P p₀ + w → gluedMk ℓ₀ z₀ = gluedMk ℓ₂ z₂' :=
       fun {z₀ z₂'} h0 h2 ↦ gluedMk_eq_of_opposite_cone hP hF₂ rfl hx₀F₂
         (by simp [ℓ₂, v₂, facetVecDisc]) h0 h2
-        ((hcone₀ hw).mp (rep_eq_add_of_gluedMk_eq rfl h0 ▸ z₀.2)).2
-        ((hcone₂ hw).mp (rep_eq_add_of_gluedMk_eq hx₂_glued h2 ▸ z₂'.2)).2
+        ((hcone₀ hw).mp (rep_eq_add_of_gluedMk_eq rfl h0 ▸ z₀.property)).2
+        ((hcone₂ hw).mp (rep_eq_add_of_gluedMk_eq hx₂_glued h2 ▸ z₂'.property)).2
     have h1_12 : ∀ {z₁' z₁₂' : P},
         (ℓ₁.val : E) + (z₁' : E) = devMap P p₀ + w →
         (ℓ₁₂.val : E) + (z₁₂' : E) = devMap P p₀ + w → gluedMk ℓ₁ z₁' = gluedMk ℓ₁₂ z₁₂' :=
       fun {z₁' z₁₂'} h1 h12 ↦ gluedMk_eq_of_opposite_cone hP hF₂ hx₁_glued hx₁F₂
         (by simp [ℓ₁, ℓ₁₂, v₁, v₂, facetVecDisc]) h1 h12
-        ((hcone₁ hw).mp (rep_eq_add_of_gluedMk_eq hx₁_glued h1 ▸ z₁'.2)).2
-        ((hcone₁₂ hw).mp (rep_eq_add_of_gluedMk_eq hx₁₂_glued h12 ▸ z₁₂'.2)).2
+        ((hcone₁ hw).mp (rep_eq_add_of_gluedMk_eq hx₁_glued h1 ▸ z₁'.property)).2
+        ((hcone₁₂ hw).mp (rep_eq_add_of_gluedMk_eq hx₁₂_glued h12 ▸ z₁₂'.property)).2
     have h2_12 : ∀ {z₂' z₁₂' : P},
         (ℓ₂.val : E) + (z₂' : E) = devMap P p₀ + w →
         (ℓ₁₂.val : E) + (z₁₂' : E) = devMap P p₀ + w → gluedMk ℓ₂ z₂' = gluedMk ℓ₁₂ z₁₂' :=
       fun {z₂' z₁₂'} h2 h12 ↦ gluedMk_eq_of_opposite_cone hP hF₁ hx₂_glued hx₂F₁
         (by simp [ℓ₁₂, ℓ₂, v₁, v₂, facetVecDisc]; abel) h2 h12
-        ((hcone₂ hw).mp (rep_eq_add_of_gluedMk_eq hx₂_glued h2 ▸ z₂'.2)).1
-        ((hcone₁₂ hw).mp (rep_eq_add_of_gluedMk_eq hx₁₂_glued h12 ▸ z₁₂'.2)).1
+        ((hcone₂ hw).mp (rep_eq_add_of_gluedMk_eq hx₂_glued h2 ▸ z₂'.property)).1
+        ((hcone₁₂ hw).mp (rep_eq_add_of_gluedMk_eq hx₁₂_glued h12 ▸ z₁₂'.property)).1
     have h0_12 : ∀ {z₀ z₁₂' : P},
         (ℓ₀.val : E) + (z₀ : E) = devMap P p₀ + w →
         (ℓ₁₂.val : E) + (z₁₂' : E) = devMap P p₀ + w → gluedMk ℓ₀ z₀ = gluedMk ℓ₁₂ z₁₂' := by
       intro z₀ z₁₂' h0 h12
       let zm : P := ⟨(x₁ : E) + w, (hcone₁ hw).mpr
-        ⟨((hcone₁₂ hw).mp (rep_eq_add_of_gluedMk_eq hx₁₂_glued h12 ▸ z₁₂'.2)).1,
-         ((hcone₀ hw).mp (rep_eq_add_of_gluedMk_eq rfl h0 ▸ z₀.2)).2⟩⟩
+        ⟨((hcone₁₂ hw).mp (rep_eq_add_of_gluedMk_eq hx₁₂_glued h12 ▸ z₁₂'.property)).1,
+         ((hcone₀ hw).mp (rep_eq_add_of_gluedMk_eq rfl h0 ▸ z₀.property)).2⟩⟩
       have hzm : (ℓ₁.val : E) + (zm : E) = devMap P p₀ + w := by
         rw [← hx₁_glued, devMap_gluedMk]; simp only [zm]; abel
       exact (h01 h0 hzm).trans (h1_12 hzm h12)
@@ -1156,8 +1159,8 @@ private lemma isLocalHomeomorphAt_of_codim_two_fourBelt {P : Set E}
         (ℓ₂.val : E) + (z₂' : E) = devMap P p₀ + w → gluedMk ℓ₁ z₁' = gluedMk ℓ₂ z₂' := by
       intro z₁' z₂' h1 h2
       let zm : P := ⟨(x₀ : E) + w, (hcone₀ hw).mpr
-        ⟨((hcone₂ hw).mp (rep_eq_add_of_gluedMk_eq hx₂_glued h2 ▸ z₂'.2)).1,
-         ((hcone₁ hw).mp (rep_eq_add_of_gluedMk_eq hx₁_glued h1 ▸ z₁'.2)).2⟩⟩
+        ⟨((hcone₂ hw).mp (rep_eq_add_of_gluedMk_eq hx₂_glued h2 ▸ z₂'.property)).1,
+         ((hcone₁ hw).mp (rep_eq_add_of_gluedMk_eq hx₁_glued h1 ▸ z₁'.property)).2⟩⟩
       have hzm : (ℓ₀.val : E) + (zm : E) = devMap P p₀ + w := by
         simp only [zm, p₀, devMap_gluedMk]; abel
       exact (h01 hzm h1).symm.trans (h02 hzm h2)
@@ -1279,22 +1282,22 @@ private lemma isLocalHomeomorphAt_of_codim_two_sixBelt {P : Set E}
         (ℓ₁.val : E) + (z₁' : E) = devMap P p₀ + w → gluedMk ℓ₀ z₀ = gluedMk ℓ₁ z₁' :=
       fun {z₀ z₁'} h0 h1 ↦ gluedMk_eq_of_opposite_cone hP hF₁ rfl hx₀F₁
         (by simp [ℓ₁, v₁, facetVecDisc]) h0 h1
-        ((hcone₀ hw).mp (rep_eq_add_of_gluedMk_eq rfl h0 ▸ z₀.2)).1
-        ((hcone₁ hw).mp (rep_eq_add_of_gluedMk_eq hx₁_glued h1 ▸ z₁'.2)).1
+        ((hcone₀ hw).mp (rep_eq_add_of_gluedMk_eq rfl h0 ▸ z₀.property)).1
+        ((hcone₁ hw).mp (rep_eq_add_of_gluedMk_eq hx₁_glued h1 ▸ z₁'.property)).1
     have h02 : ∀ {z₀ z₂' : P},
         (ℓ₀.val : E) + (z₀ : E) = devMap P p₀ + w →
         (ℓ₂.val : E) + (z₂' : E) = devMap P p₀ + w → gluedMk ℓ₀ z₀ = gluedMk ℓ₂ z₂' :=
       fun {z₀ z₂'} h0 h2 ↦ gluedMk_eq_of_opposite_cone hP hF₂ rfl hx₀F₂
         (by simp [ℓ₂, v₂, facetVecDisc]) h0 h2
-        ((hcone₀ hw).mp (rep_eq_add_of_gluedMk_eq rfl h0 ▸ z₀.2)).2
-        ((hcone₂ hw).mp (rep_eq_add_of_gluedMk_eq hx₂_glued h2 ▸ z₂'.2)).1
+        ((hcone₀ hw).mp (rep_eq_add_of_gluedMk_eq rfl h0 ▸ z₀.property)).2
+        ((hcone₂ hw).mp (rep_eq_add_of_gluedMk_eq hx₂_glued h2 ▸ z₂'.property)).1
     have h21 : ∀ {z₂' z₁' : P},
         (ℓ₂.val : E) + (z₂' : E) = devMap P p₀ + w →
         (ℓ₁.val : E) + (z₁' : E) = devMap P p₀ + w → gluedMk ℓ₂ z₂' = gluedMk ℓ₁ z₁' :=
       fun {z₂' z₁'} h2 h1 ↦ gluedMk_eq_of_opposite_cone hP hF₃ hx₂_glued hx₂F₃
         (by simp [ℓ₁, ℓ₂, v₁, v₂, facetVecDisc, hvec, add_assoc]) h2 h1
-        ((hcone₂ hw).mp (rep_eq_add_of_gluedMk_eq hx₂_glued h2 ▸ z₂'.2)).2
-        ((hcone₁ hw).mp (rep_eq_add_of_gluedMk_eq hx₁_glued h1 ▸ z₁'.2)).2
+        ((hcone₂ hw).mp (rep_eq_add_of_gluedMk_eq hx₂_glued h2 ▸ z₂'.property)).2
+        ((hcone₁ hw).mp (rep_eq_add_of_gluedMk_eq hx₁_glued h1 ▸ z₁'.property)).2
     rcases hstar_sub hm₁ with rfl | rfl | rfl <;> rcases hstar_sub hm₂ with rfl | rfl | rfl
     · exact congrArg (gluedMk _) (Subtype.ext (add_left_cancel (hs1_sum.trans hs2_sum.symm)))
     · exact h01 hs1_sum hs2_sum

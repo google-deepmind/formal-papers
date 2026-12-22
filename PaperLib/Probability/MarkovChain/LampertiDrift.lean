@@ -47,6 +47,12 @@ stochastic processes with diminishing $O(1/x)$ drift and its companion non-trapp
   `ProbabilityTheory.ae_tendsto_lampertiDriftProcess_const_of_nonneg`.
 * `ProbabilityTheory.exists_recurrent_and_transient_lampertiDriftProcess`,
   `ProbabilityTheory.exists_trapped_lampertiDriftProcess_of_neg_drift`.
+
+## References
+
+* Kyriakos Lotidis, Panayotis Mertikopoulos, Nicholas Bambos, Jose Blanchet, *Robust equilibria
+  in continuous games: From strategic to dynamic robustness*, arXiv:2512.08138 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

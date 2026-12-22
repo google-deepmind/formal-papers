@@ -42,7 +42,7 @@ open Finset Polynomial
 
 namespace TauCeti
 
-/-! ### Reciprocal permutation equivalence (`\label{lem:2.1}`(i)) -/
+/-! ### Reciprocal permutation equivalence ( (i)) -/
 
 section ReciprocalEquivalence
 
@@ -144,7 +144,7 @@ theorem hammingMinDist_euclideanDual_cyclicCodeOfGenPoly {F : Type*} [Field F] [
 
 end ReciprocalEquivalence
 
-/-! ### Root-power determinant vanishing and the BCH bound (`\label{lem:2.1}`(ii)–(iii)) -/
+/-! ### Root-power determinant vanishing and the BCH bound ( (ii)–(iii)) -/
 
 section RootDeterminantAndBCH
 
@@ -213,17 +213,17 @@ theorem exists_det_pow_eq_zero_of_hammingNorm_le {F K : Type*} [Field F] [Decida
   have ht_pos : 0 < t := lt_of_lt_of_le hScard_pos hScard_le
   let e := S.equivFin.symm
   let idx : Fin t → Fin n := fun j ↦
-    if hj : (j : ℕ) < S.card then (e ⟨j, hj⟩).1 else ⟨0, NeZero.pos n⟩
+    if hj : (j : ℕ) < S.card then (e ⟨j, hj⟩).val else ⟨0, NeZero.pos n⟩
   have hsupp : ∀ m : Fin n, c m ≠ 0 → m ∈ Set.range idx := by
     intro m hcm
     have hmS : m ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ m, hcm⟩
     let k : Fin S.card := S.equivFin ⟨m, hmS⟩
-    refine ⟨⟨k.1, k.2.trans_le hScard_le⟩, ?_⟩
+    refine ⟨⟨k.val, k.isLt.trans_le hScard_le⟩, ?_⟩
     have hk : e k = ⟨m, hmS⟩ := S.equivFin.symm_apply_apply ⟨m, hmS⟩
     dsimp only [idx]
     split_ifs with hlt
     · exact congrArg Subtype.val hk
-    · exact absurd k.2 hlt
+    · exact absurd k.isLt hlt
   exact ⟨idx, det_pow_eq_zero_of_mem_cyclicCodeOfGenPoly hroots idx hc hc0 hsupp, hsupp⟩
 
 /-- **BCH Codeword Weight Bound**: if `β ∈ K` is a primitive `n`-th root of unity (`n ≠ 0`) and
@@ -251,7 +251,7 @@ theorem le_hammingNorm_of_consecutive_roots_of_mem_cyclicCodeOfGenPoly {F K : Ty
     simp [e]
   have hs_le : s ≤ δ - 1 := by omega
   let α : Fin s → K := fun ℓ ↦ β ^ (t + (ℓ : ℤ))
-  have hα_roots : ∀ ℓ : Fin s, aeval (α ℓ) g = 0 := fun ℓ ↦ hroots ℓ.1 (ℓ.2.trans_le hs_le)
+  have hα_roots : ∀ ℓ : Fin s, aeval (α ℓ) g = 0 := fun ℓ ↦ hroots ℓ.val (ℓ.isLt.trans_le hs_le)
   have hdet0 := det_pow_eq_zero_of_mem_cyclicCodeOfGenPoly hα_roots e hc hc0 hsupp
   have hβ0 : β ≠ 0 := hβ.ne_zero (NeZero.ne n)
   let u : Fin s → K := fun j ↦ β ^ (e j : ℕ)
@@ -268,9 +268,9 @@ theorem le_hammingNorm_of_consecutive_roots_of_mem_cyclicCodeOfGenPoly {F K : Ty
   have hu_inj : Function.Injective u := by
     intro j₁ j₂ huj
     have h₁ : (e j₁ : ℕ) ∈ (Finset.range n : Set ℕ) :=
-      Finset.mem_coe.mpr (Finset.mem_range.mpr (e j₁).2)
+      Finset.mem_coe.mpr (Finset.mem_range.mpr (e j₁).isLt)
     have h₂ : (e j₂ : ℕ) ∈ (Finset.range n : Set ℕ) :=
-      Finset.mem_coe.mpr (Finset.mem_range.mpr (e j₂).2)
+      Finset.mem_coe.mpr (Finset.mem_range.mpr (e j₂).isLt)
     have heq := hβ.injOn_pow h₁ h₂ huj
     exact e.injective (Fin.ext heq)
   have hvand_ne : (Matrix.vandermonde u).det ≠ 0 := by
@@ -301,7 +301,7 @@ theorem bch_le_hammingMinDist_cyclicCodeOfGenPoly {F K : Type*} [Field F] [Decid
 
 end RootDeterminantAndBCH
 
-/-! ### Transitive linear codes and dual-distance locality (`\label{lem:3.1}`) -/
+/-! ### Transitive linear codes and dual-distance locality -/
 
 section TransitiveLocality
 
@@ -390,7 +390,7 @@ theorem IsCyclicCode.isTransitiveCode {R : Type*} [Semiring R] {n : ℕ}
         (((cyclicShiftPerm (m + 1)) ^ t) x : ℕ) = ((x : ℕ) + t) % (m + 1) := by
       intro t
       induction t with
-      | zero => intro x; simp [Nat.mod_eq_of_lt x.2]
+      | zero => intro x; simp [Nat.mod_eq_of_lt x.isLt]
       | succ t ih =>
         intro x
         rw [pow_succ', Equiv.Perm.mul_apply, cyclicShiftPerm_apply_val, ih, Nat.mod_add_mod,
@@ -403,9 +403,9 @@ theorem IsCyclicCode.isTransitiveCode {R : Type*} [Semiring R] {n : ℕ}
       dsimp [k]
       rw [Nat.add_mod_mod]
       have hsum : (i : ℕ) + (m + 1 + (j : ℕ) - (i : ℕ)) = (j : ℕ) + (m + 1) := by
-        have := i.2
+        have := i.isLt
         omega
-      rw [hsum, Nat.add_mod_right, Nat.mod_eq_of_lt j.2]
+      rw [hsum, Nat.add_mod_right, Nat.mod_eq_of_lt j.isLt]
 
 /-- If `C : LinearCode F ι` is a proper (`C ≠ ⊤`) transitive linear code over a field `F` whose
 Euclidean dual has minimum Hamming distance at most `r + 1`, then `C` has locality `r`. -/

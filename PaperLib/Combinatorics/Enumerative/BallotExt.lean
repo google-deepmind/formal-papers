@@ -6,7 +6,10 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Real
 
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecificLimits.Normed
-import TauCeti.Combinatorics.Enumerative.Catalan
+import TauCeti.Combinatorics.Enumerative.Catalan.Basic
+import TauCeti.Combinatorics.Enumerative.Catalan.Determinant
+import TauCeti.Combinatorics.Enumerative.Catalan.Hankel
+import TauCeti.Combinatorics.Enumerative.Catalan.Triangulation
 
 /-!
 # Catalan--Ballot Triangle, Power Moments, and Ratio Asymptotics
@@ -62,6 +65,11 @@ $C(n, k) = T(n - 1, n - k)$ to the Catalan triangle `PaperLib.Nat.catalanTriangl
   `Nat.tendsto_sum_four_mul_ballotTriangle_div_catalan_succ`,
   `Nat.tendsto_sum_four_mul_ballotTriangle_div_catalan`: residue-class arithmetic-geometric series
   and asymptotic residue-class sums of the Catalan triangle.
+
+## References
+
+* Darren Glass, Joshua Wagner, *Arithmetical Structures on Paths With a Doubled Edge*,
+  arXiv:1903.01398 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -5,7 +5,8 @@ public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Distributions.Gaussian.Real
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
+public import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.MeasureTheory.Constructions.Pi
@@ -25,6 +26,7 @@ import TauCeti.MeasureTheory.Integral.Gamma
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Density
+import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
@@ -37,8 +39,9 @@ inequalities (Karlin--Rinott).
 
 ## Main declarations
 
-* `ProbabilityTheory.integrable_abs_rpow_gaussianReal_of_neg_one_lt` and
-  `ProbabilityTheory.integral_abs_rpow_gaussianReal`: integrability and exact Gamma evaluation
+* `ProbabilityTheory.integrable_abs_rpow_gaussianReal_of_neg_one_lt`,
+  `ProbabilityTheory.integral_abs_rpow_gaussianReal_eq_mul`, and
+  `ProbabilityTheory.integral_abs_rpow_gaussianReal_pos`: integrability, scaling, and positivity
   of `∫ x, |x| ^ α ∂gaussianReal 0 v` for `v ≠ 0` and `-1 < α`.
 * `ProbabilityTheory.HasGaussianLaw.integral_abs_rpow_eq_var_rpow_mul` and
   `ProbabilityTheory.HasGaussianLaw.integral_abs_rpow_eq_var_rpow_mul_of_pos`: scaling law
@@ -78,27 +81,11 @@ namespace ProbabilityTheory
 
 private lemma integrable_abs_rpow_mul_exp_neg_mul_sq {a α : ℝ} (ha : 0 < a) (hα : -1 < α) :
     Integrable (fun x : ℝ ↦ |x| ^ α * Real.exp (-(a * x ^ 2))) volume := by
-  have hbase : Integrable (fun u : ℝ ↦ |u| ^ α * Real.exp (-|u| ^ (2 : ℝ))) volume :=
-    (TauCeti.integrable_abs_rpow_mul_exp_neg_abs_rpow_iff (p := 2) (q := α)
-      (by norm_num)).mpr hα
-  have hsq : Real.sqrt a ≠ 0 := (Real.sqrt_pos.mpr ha).ne'
-  have hcomp : Integrable
-      (fun x : ℝ ↦ |Real.sqrt a * x| ^ α * Real.exp (-|Real.sqrt a * x| ^ (2 : ℝ))) volume :=
-    hbase.comp_mul_left' hsq
-  have hscale : Integrable
-      (fun x : ℝ ↦ (Real.sqrt a) ^ (-α) *
-        (|Real.sqrt a * x| ^ α * Real.exp (-|Real.sqrt a * x| ^ (2 : ℝ)))) volume :=
-    hcomp.const_mul _
-  refine hscale.congr (.of_forall fun x ↦ ?_)
+  have h := (TauCeti.integrable_abs_rpow_mul_exp_neg_mul_abs_rpow_iff
+    (p := 2) (q := α) (b := a) (by norm_num)).mpr ⟨hα, ha⟩
+  refine h.congr (.of_forall fun x ↦ ?_)
   dsimp only
-  have hspos : 0 < Real.sqrt a := Real.sqrt_pos.mpr ha
-  have h1 : |Real.sqrt a * x| ^ α = (Real.sqrt a) ^ α * |x| ^ α := by
-    rw [abs_mul, abs_of_pos hspos, Real.mul_rpow hspos.le (abs_nonneg x)]
-  have h2 : |Real.sqrt a * x| ^ (2 : ℝ) = a * x ^ 2 := by
-    rw [show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast, sq_abs, mul_pow,
-      Real.sq_sqrt ha.le]
-  rw [h1, h2, ← mul_assoc, ← mul_assoc, ← Real.rpow_add hspos, neg_add_cancel, Real.rpow_zero,
-    one_mul]
+  rw [show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast, sq_abs, neg_mul]
 
 /-- For a nondegenerate centered real Gaussian measure `gaussianReal 0 v` (`v ≠ 0`) and any
 exponent `-1 < α`, the fractional absolute moment integrand `x ↦ |x| ^ α` is integrable. -/
@@ -115,65 +102,17 @@ theorem integrable_abs_rpow_gaussianReal_of_neg_one_lt {v : ℝ≥0} (hv : v ≠
   rw [hexp]
   ring
 
-/-- Exact Gamma evaluation of the `α`-th absolute moment of a nondegenerate centered real
-Gaussian distribution `gaussianReal 0 v` (`v ≠ 0`, `-1 < α`). -/
-theorem integral_abs_rpow_gaussianReal {v : ℝ≥0} (hv : v ≠ 0) {α : ℝ} (hα : -1 < α) :
-    ∫ x : ℝ, |x| ^ α ∂gaussianReal 0 v =
-      (2 * (v : ℝ)) ^ (α / 2) / √π * Real.Gamma ((α + 1) / 2) := by
-  have hvpos : (0 : ℝ) < v := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hv)
-  have h2v : 0 < 2 * (v : ℝ) := by positivity
-  set c : ℝ := √(2 * (v : ℝ)) with hc_def
-  have hcpos : 0 < c := Real.sqrt_pos.mpr h2v
-  rw [integral_gaussianReal_eq_integral_smul hv]
-  have hrew : ∫ x : ℝ, gaussianPDFReal 0 v x • |x| ^ α =
-      (√(2 * π * v))⁻¹ * ∫ x : ℝ, |x| ^ α * Real.exp (-(x ^ 2 / (2 * (v : ℝ)))) := by
-    rw [← integral_const_mul]
-    congr 1
-    ext x
-    simp only [gaussianPDFReal_def, sub_zero, smul_eq_mul]
-    rw [neg_div]
-    ring
-  rw [hrew]
-  have hsub : ∫ u : ℝ, |c * u| ^ α * Real.exp (-((c * u) ^ 2 / (2 * (v : ℝ)))) =
-      |c⁻¹| * ∫ x : ℝ, |x| ^ α * Real.exp (-(x ^ 2 / (2 * (v : ℝ)))) := by
-    simpa [smul_eq_mul] using Measure.integral_comp_mul_left
-      (fun x : ℝ ↦ |x| ^ α * Real.exp (-(x ^ 2 / (2 * (v : ℝ))))) c
-  have hsub' : ∫ x : ℝ, |x| ^ α * Real.exp (-(x ^ 2 / (2 * (v : ℝ)))) =
-      c * ∫ u : ℝ, |c * u| ^ α * Real.exp (-((c * u) ^ 2 / (2 * (v : ℝ)))) := by
-    rw [hsub, abs_of_pos (inv_pos.mpr hcpos), ← mul_assoc, mul_inv_cancel₀ hcpos.ne', one_mul]
-  rw [hsub']
-  have hinner : ∫ u : ℝ, |c * u| ^ α * Real.exp (-((c * u) ^ 2 / (2 * (v : ℝ)))) =
-      c ^ α * ∫ u : ℝ, |u| ^ α * Real.exp (-|u| ^ (2 : ℝ)) := by
-    rw [← integral_const_mul]
-    congr 1
-    ext u
-    have habs : |c * u| ^ α = c ^ α * |u| ^ α := by
-      rw [abs_mul, abs_of_pos hcpos, Real.mul_rpow hcpos.le (abs_nonneg u)]
-    have hexp : (c * u) ^ 2 / (2 * (v : ℝ)) = |u| ^ (2 : ℝ) := by
-      rw [mul_pow, hc_def, Real.sq_sqrt h2v.le, mul_div_cancel_left₀ _ h2v.ne',
-        show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast, sq_abs]
-    rw [habs, hexp, mul_assoc]
-  rw [hinner, TauCeti.integral_abs_rpow_mul_exp_neg_abs_rpow (p := 2) (q := α) (by norm_num) hα]
-  have hsqrt : √(2 * π * (v : ℝ)) = √π * c := by
-    rw [hc_def, show 2 * π * (v : ℝ) = π * (2 * (v : ℝ)) by ring, Real.sqrt_mul Real.pi_pos.le]
-  have hcpow : c ^ α = (2 * (v : ℝ)) ^ (α / 2) := by
-    rw [hc_def, Real.sqrt_eq_rpow, ← Real.rpow_mul h2v.le]
-    congr 1
-    ring
-  rw [hsqrt, hcpow, mul_inv]
-  have hpi : √π ≠ 0 := (Real.sqrt_pos.mpr Real.pi_pos).ne'
-  field_simp [hcpos.ne', hpi]
-
 /-- Scaling identity for fractional absolute moments of centered real Gaussian distributions:
-`𝔼[|X| ^ α] = v ^ (α / 2) * 𝔼[|Z| ^ α]` for `X ~ N(0, v)` (`v ≠ 0`, `-1 < α`) and
-`Z ~ N(0, 1)`. -/
-theorem integral_abs_rpow_gaussianReal_eq_mul {v : ℝ≥0} (hv : v ≠ 0) {α : ℝ} (hα : -1 < α) :
+`𝔼[|X| ^ α] = v ^ (α / 2) * 𝔼[|Z| ^ α]` for `X ~ N(0, v)` (`-1 < α`) and `Z ~ N(0, 1)`,
+including at zero variance. -/
+theorem integral_abs_rpow_gaussianReal_eq_mul {v : ℝ≥0} {α : ℝ} (hα : -1 < α) :
     ∫ x : ℝ, |x| ^ α ∂gaussianReal 0 v =
       (v : ℝ) ^ (α / 2) * ∫ x : ℝ, |x| ^ α ∂gaussianReal 0 1 := by
   have hvpos : (0 : ℝ) ≤ v := v.coe_nonneg
-  rw [integral_abs_rpow_gaussianReal hv hα, integral_abs_rpow_gaussianReal one_ne_zero hα]
-  simp only [NNReal.coe_one, mul_one]
-  rw [Real.mul_rpow (by norm_num : (0 : ℝ) ≤ 2) hvpos]
+  have h1 := TauCeti.Probability.integral_abs_sub_rpow_gaussianReal 0 v hα
+  have h2 := TauCeti.Probability.integral_abs_sub_rpow_gaussianReal 0 1 hα
+  simp only [sub_zero, NNReal.coe_one, mul_one] at h1 h2
+  rw [h1, h2, Real.mul_rpow (by norm_num : (0 : ℝ) ≤ 2) hvpos]
   ring
 
 /-- Positivity of the `α`-th absolute moment of a nondegenerate centered real Gaussian
@@ -181,7 +120,9 @@ distribution (`v ≠ 0`, `-1 < α`). -/
 theorem integral_abs_rpow_gaussianReal_pos {v : ℝ≥0} (hv : v ≠ 0) {α : ℝ} (hα : -1 < α) :
     0 < ∫ x : ℝ, |x| ^ α ∂gaussianReal 0 v := by
   have hvpos : (0 : ℝ) < v := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hv)
-  rw [integral_abs_rpow_gaussianReal hv hα]
+  have h := TauCeti.Probability.integral_abs_sub_rpow_gaussianReal 0 v hα
+  simp only [sub_zero] at h
+  rw [h]
   have hG : 0 < Real.Gamma ((α + 1) / 2) := Real.Gamma_pos_of_pos (by linarith)
   have hpow : 0 < (2 * (v : ℝ)) ^ (α / 2) := Real.rpow_pos_of_pos (by positivity) _
   have hpi : 0 < √π := Real.sqrt_pos.mpr Real.pi_pos
@@ -198,11 +139,7 @@ theorem HasGaussianLaw.integral_abs_rpow_eq_var_rpow_mul {Ω : Type*} [Measurabl
   have hm : Measurable (fun x : ℝ ↦ |x| ^ α) := by fun_prop
   have hint : ∫ ω, |X ω| ^ α ∂P = ∫ x : ℝ, |x| ^ α ∂(P.map X) :=
     (integral_map hX.aemeasurable hm.aestronglyMeasurable).symm
-  have hvne : Var[X; P].toNNReal ≠ 0 := by
-    intro h0
-    have hle : Var[X; P] ≤ 0 := Real.toNNReal_eq_zero.mp h0
-    linarith
-  rw [hint, hmap, integral_abs_rpow_gaussianReal_eq_mul hvne hα, Real.coe_toNNReal _ hvar.le]
+  rw [hint, hmap, integral_abs_rpow_gaussianReal_eq_mul hα, Real.coe_toNNReal _ hvar.le]
 
 /-- Scaling identity for positive-exponent absolute moments of any centered real Gaussian
 random variable (`0 < α`), including the degenerate zero-variance case. -/
@@ -449,32 +386,18 @@ private lemma corrMatrix_inv_quad {ρ : ℝ} (hρ : |ρ| < 1) (x : EuclideanSpac
 private lemma integral_abs_rpow_mul_exp_neg_half_sq {β : ℝ} (hβ : -1 < β) :
     ∫ u : ℝ, |u| ^ β * Real.exp (-(u ^ 2 / 2)) =
       (2 : ℝ) ^ ((β + 1) / 2) * Real.Gamma ((β + 1) / 2) := by
-  have h1 := integral_abs_rpow_gaussianReal (v := 1) one_ne_zero hβ
-  rw [integral_gaussianReal_eq_integral_smul one_ne_zero] at h1
-  have hrew : ∫ u : ℝ, gaussianPDFReal 0 1 u • |u| ^ β =
-      (√(2 * π))⁻¹ * ∫ u : ℝ, |u| ^ β * Real.exp (-(u ^ 2 / 2)) := by
-    rw [← integral_const_mul]
-    congr 1
+  have h := TauCeti.integral_abs_rpow_mul_exp_neg_mul_abs_rpow
+    (p := 2) (q := β) (b := (2 : ℝ)⁻¹) (by norm_num) hβ (by norm_num)
+  have heq : (fun u : ℝ ↦ |u| ^ β * Real.exp (-(u ^ 2 / 2))) =
+      fun u : ℝ ↦ |u| ^ β * Real.exp (-(2 : ℝ)⁻¹ * |u| ^ (2 : ℝ)) := by
     ext u
-    simp only [gaussianPDFReal_def, NNReal.coe_one, mul_one, sub_zero, smul_eq_mul, neg_div]
+    rw [show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast, sq_abs]
+    congr 2
     ring
-  rw [hrew] at h1
-  have h2pi : √(2 * π) ≠ 0 := (Real.sqrt_pos.mpr (by positivity)).ne'
-  have hpi : √π ≠ 0 := (Real.sqrt_pos.mpr Real.pi_pos).ne'
-  have hsqrt : √(2 * π) = √2 * √π := Real.sqrt_mul (by norm_num) π
-  have h2pow : √2 * (2 : ℝ) ^ (β / 2) = (2 : ℝ) ^ ((β + 1) / 2) := by
-    rw [Real.sqrt_eq_rpow, ← Real.rpow_add (by norm_num : (0 : ℝ) < 2)]
-    congr 1
-    ring
-  have hmul := congr_arg (√(2 * π) * ·) h1
-  simp only [NNReal.coe_one, mul_one] at hmul
-  rw [← mul_assoc, mul_inv_cancel₀ h2pi, one_mul, hsqrt] at hmul
-  rw [hmul]
-  calc
-    √2 * √π * ((2 : ℝ) ^ (β / 2) / √π * Real.Gamma ((β + 1) / 2))
-        = (√2 * (2 : ℝ) ^ (β / 2)) * (√π / √π) * Real.Gamma ((β + 1) / 2) := by ring
-    _ = (2 : ℝ) ^ ((β + 1) / 2) * Real.Gamma ((β + 1) / 2) := by
-      rw [h2pow, div_self hpi, mul_one]
+  rw [heq, h, div_self two_ne_zero, one_mul, Real.inv_rpow zero_le_two,
+    ← Real.rpow_neg zero_le_two]
+  congr 2
+  ring
 
 private lemma ascPochhammer_half_mul_factorial (k : ℕ) :
     (ascPochhammer ℝ k).eval (1 / 2) * (4 : ℝ) ^ k * (k ! : ℝ) = ((2 * k)! : ℝ) := by
@@ -661,7 +584,9 @@ private lemma integral_prod_abs_rpow_exp_mul {ρ α₁ α₂ : ℝ} (hρ : |ρ| 
       intro u
       simp only [abs_neg, neg_sq, Odd.neg_pow ⟨k, rfl⟩]
       ring
-    rw [integral_eq_zero_of_odd hodd_fun, mul_zero, zero_mul]
+    have h0 : ∫ u : ℝ, |u| ^ α₁ * u ^ (2 * k + 1) * Real.exp (-(u ^ 2 / 2)) = 0 :=
+      integral_eq_zero_of_odd (.of_forall hodd_fun)
+    rw [h0, mul_zero, zero_mul]
   rw [tsum_eq_tsum_even_of_odd_eq_zero hodd]
   have heven_term : ∀ k : ℕ,
       (ρ ^ (2 * k) / ((2 * k)! : ℝ)) *
@@ -804,13 +729,14 @@ theorem integral_abs_rpow_mul_bivariateGaussian_eq_hypergeometric {ρ α₁ α�
   have hca : (1 / 2 : ℝ) - (-α₁ / 2) = (1 + α₁) / 2 := by ring
   have hcb : (1 / 2 : ℝ) - (-α₂ / 2) = (1 + α₂) / 2 := by ring
   rw [hc1, hca, hcb] at heuler
-  rw [integral_abs_rpow_gaussianReal one_ne_zero hα₁,
-    integral_abs_rpow_gaussianReal one_ne_zero hα₂]
-  simp only [NNReal.coe_one, mul_one]
+  have hg1 := TauCeti.Probability.integral_abs_sub_rpow_gaussianReal 0 1 hα₁
+  have hg2 := TauCeti.Probability.integral_abs_sub_rpow_gaussianReal 0 1 hα₂
+  simp only [sub_zero, NNReal.coe_one, mul_one] at hg1 hg2
+  rw [hg1, hg2]
   have h2fac : (2 * π)⁻¹ * ((2 : ℝ) ^ ((α₁ + 1) / 2) * Real.Gamma ((α₁ + 1) / 2) *
         ((2 : ℝ) ^ ((α₂ + 1) / 2) * Real.Gamma ((α₂ + 1) / 2))) =
-      ((2 : ℝ) ^ (α₁ / 2) / √π * Real.Gamma ((α₁ + 1) / 2)) *
-        ((2 : ℝ) ^ (α₂ / 2) / √π * Real.Gamma ((α₂ + 1) / 2)) := by
+      ((2 : ℝ) ^ (α₁ / 2) * Real.Gamma ((α₁ + 1) / 2) / √π) *
+        ((2 : ℝ) ^ (α₂ / 2) * Real.Gamma ((α₂ + 1) / 2) / √π) := by
     have h2split1 : (2 : ℝ) ^ ((α₁ + 1) / 2) = (2 : ℝ) ^ (α₁ / 2) * √2 := by
       rw [Real.sqrt_eq_rpow, ← Real.rpow_add (by norm_num : (0 : ℝ) < 2)]
       congr 1; ring
@@ -828,8 +754,8 @@ theorem integral_abs_rpow_mul_bivariateGaussian_eq_hypergeometric {ρ α₁ α�
               ((2 : ℝ) ^ (α₁ / 2) * Real.Gamma ((α₁ + 1) / 2) *
                 ((2 : ℝ) ^ (α₂ / 2) * Real.Gamma ((α₂ + 1) / 2))) := by
               rw [hsqpi]; ring
-      _ = ((2 : ℝ) ^ (α₁ / 2) / √π * Real.Gamma ((α₁ + 1) / 2)) *
-            ((2 : ℝ) ^ (α₂ / 2) / √π * Real.Gamma ((α₂ + 1) / 2)) := by
+      _ = ((2 : ℝ) ^ (α₁ / 2) * Real.Gamma ((α₁ + 1) / 2) / √π) *
+            ((2 : ℝ) ^ (α₂ / 2) * Real.Gamma ((α₂ + 1) / 2) / √π) := by
             rw [hsq2]; field_simp [hpi]
   calc
     (2 * π)⁻¹ * (1 - ρ ^ 2) ^ ((1 + α₁ + α₂) / 2) *
@@ -840,8 +766,8 @@ theorem integral_abs_rpow_mul_bivariateGaussian_eq_hypergeometric {ρ α₁ α�
             ((2 : ℝ) ^ ((α₂ + 1) / 2) * Real.Gamma ((α₂ + 1) / 2)))) *
           ((1 - ρ ^ 2) ^ ((1 + α₁ + α₂) / 2) *
             ordinaryHypergeometric ((1 + α₁) / 2) ((1 + α₂) / 2) (1 / 2) (ρ ^ 2)) := by ring
-    _ = ((2 : ℝ) ^ (α₁ / 2) / √π * Real.Gamma ((α₁ + 1) / 2)) *
-          ((2 : ℝ) ^ (α₂ / 2) / √π * Real.Gamma ((α₂ + 1) / 2)) *
+    _ = ((2 : ℝ) ^ (α₁ / 2) * Real.Gamma ((α₁ + 1) / 2) / √π) *
+          ((2 : ℝ) ^ (α₂ / 2) * Real.Gamma ((α₂ + 1) / 2) / √π) *
           ordinaryHypergeometric (-α₁ / 2) (-α₂ / 2) (1 / 2) (ρ ^ 2) := by
           rw [h2fac, ← heuler]
 
@@ -981,11 +907,11 @@ private lemma integral_abs_rpow_add_gaussianReal_one {α₁ α₂ : ℝ} (hα₁
       bivariateGaussianMomentBound α₁ α₂ *
         (∫ u : ℝ, |u| ^ α₁ ∂gaussianReal 0 1) *
         (∫ v : ℝ, |v| ^ α₂ ∂gaussianReal 0 1) := by
-  rw [integral_abs_rpow_gaussianReal one_ne_zero hsum,
-    integral_abs_rpow_gaussianReal one_ne_zero hα₁,
-    integral_abs_rpow_gaussianReal one_ne_zero hα₂,
-    bivariateGaussianMomentBound_apply, Real.Gamma_one_half_eq]
-  simp only [NNReal.coe_one, mul_one]
+  have hg12 := TauCeti.Probability.integral_abs_sub_rpow_gaussianReal 0 1 hsum
+  have hg1 := TauCeti.Probability.integral_abs_sub_rpow_gaussianReal 0 1 hα₁
+  have hg2 := TauCeti.Probability.integral_abs_sub_rpow_gaussianReal 0 1 hα₂
+  simp only [sub_zero, NNReal.coe_one, mul_one] at hg12 hg1 hg2
+  rw [hg12, hg1, hg2, bivariateGaussianMomentBound_apply, Real.Gamma_one_half_eq]
   have h2sum : (2 : ℝ) ^ ((α₁ + α₂) / 2) = (2 : ℝ) ^ (α₁ / 2) * (2 : ℝ) ^ (α₂ / 2) := by
     rw [← Real.rpow_add (by norm_num : (0 : ℝ) < 2)]
     congr 1; ring
@@ -1026,18 +952,14 @@ private lemma bivariateGaussian_product_bounds_of_diag_pos {S : Matrix (Fin 2) (
     linarith
   have hm0 : ∫ x : EuclideanSpace ℝ (Fin 2), |x 0| ^ α₁ ∂multivariateGaussian 0 S =
       σ₀ ^ α₁ * ∫ u : ℝ, |u| ^ α₁ ∂gaussianReal 0 1 := by
-    rw [integral_abs_rpow_eval_multivariateGaussian hS 0 α₁]
-    have hne : (S 0 0).toNNReal ≠ 0 := by
-      intro h; exact absurd (Real.toNNReal_eq_zero.mp h) (not_le.mpr h0_pos)
-    rw [integral_abs_rpow_gaussianReal_eq_mul hne (by linarith),
+    rw [integral_abs_rpow_eval_multivariateGaussian hS 0 α₁,
+      integral_abs_rpow_gaussianReal_eq_mul (by linarith),
       Real.coe_toNNReal _ h0_pos.le, hσ₀_def, Real.sqrt_eq_rpow, ← Real.rpow_mul h0_pos.le]
     congr 2; ring
   have hm1 : ∫ x : EuclideanSpace ℝ (Fin 2), |x 1| ^ α₂ ∂multivariateGaussian 0 S =
       σ₁ ^ α₂ * ∫ v : ℝ, |v| ^ α₂ ∂gaussianReal 0 1 := by
-    rw [integral_abs_rpow_eval_multivariateGaussian hS 1 α₂]
-    have hne : (S 1 1).toNNReal ≠ 0 := by
-      intro h; exact absurd (Real.toNNReal_eq_zero.mp h) (not_le.mpr h1_pos)
-    rw [integral_abs_rpow_gaussianReal_eq_mul hne (by linarith),
+    rw [integral_abs_rpow_eval_multivariateGaussian hS 1 α₂,
+      integral_abs_rpow_gaussianReal_eq_mul (by linarith),
       Real.coe_toNNReal _ h1_pos.le, hσ₁_def, Real.sqrt_eq_rpow, ← Real.rpow_mul h1_pos.le]
     congr 2; ring
   have hZ1 : 0 ≤ ∫ u : ℝ, |u| ^ α₁ ∂gaussianReal 0 1 :=
@@ -1209,19 +1131,11 @@ theorem HasGaussianLaw.map_eq_multivariateGaussian
     {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] [DecidableEq ι]
     {P : Measure Ω} {X : Ω → EuclideanSpace ℝ ι} (hX : HasGaussianLaw X P) :
     P.map X = multivariateGaussian (∫ ω, X ω ∂P) (TauCeti.covMatrix (P.map X)) := by
-  have hG : IsGaussian (P.map X) := hX.isGaussian_map
-  have hmem : MemLp id 2 (P.map X) := IsGaussian.memLp_two_id
-  have hS : (TauCeti.covMatrix (P.map X)).PosSemidef :=
-    TauCeti.posSemidef_covMatrix (P.map X) hmem
-  refine IsGaussian.ext ?_ ?_
-  · rw [integral_id_multivariateGaussian']
-    exact integral_map hX.aemeasurable measurable_id.aestronglyMeasurable
-  · ext x y
-    rw [TauCeti.covarianceBilin_eq_covMatrix (P.map X) hmem,
-      covarianceBilin_multivariateGaussian hS]
-    simp only [PiLp.inner_apply, Matrix.toEuclideanLin, Matrix.toLpLin_apply, RCLike.inner_apply,
-      conj_trivial, dotProduct]
-    refine Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
+  have _ : IsGaussian (P.map X) := hX.isGaussian_map
+  have hmean : ∫ x : EuclideanSpace ℝ ι, x ∂(P.map X) = ∫ ω, X ω ∂P :=
+    integral_map hX.aemeasurable measurable_id.aestronglyMeasurable
+  rw [← hmean]
+  exact TauCeti.Probability.eq_multivariateGaussian_covMatrix (P.map X)
 
 /-- **Bivariate Gaussian product lower inequality for random vectors**: for any centered
 Gaussian random vector `X : Ω → EuclideanSpace ℝ (Fin 2)` and exponents `0 ≤ α₁`, `0 ≤ α₂`,

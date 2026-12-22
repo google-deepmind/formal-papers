@@ -1,16 +1,16 @@
 module
 
-public import Mathlib.Topology.MetricSpace.Basic
+public import PaperLib.Topology.MetricSpace.Urysohn.Basic
 
 import Mathlib.Data.Finset.Fold
-import Mathlib.Data.Rat.Encodable
 import Mathlib.Logic.Equiv.List
 
 /-!
 # Katětov's Rational Construction of the Urysohn Space
 
-This module constructs Katětov's countable rational Urysohn space `Metric.UrysohnSpaceQ` via
-countable iteration of finitely supported rational Katětov extensions starting from `PEmpty`:
+This module develops Katětov's functorial space of finitely supported rational Katětov functions
+and its iterated direct-limit tower `Metric.USeq`, and unifies Katětov's countable rational
+Urysohn space `Metric.UrysohnSpaceQ` with the canonical carrier `Metric.RationalUrysohn`:
 
 1. **Rational metric spaces (`Metric.RatMetricSpace`)**:
    a universe-polymorphic structure recording a `ℚ`-valued metric (`dist_self`, `dist_comm`,
@@ -26,11 +26,11 @@ countable iteration of finitely supported rational Katětov extensions starting 
    the exact distance identity `dist f (emb M a) = f.1 a`, countability, and nonemptiness.
 3. **Countable rational Urysohn space (`Metric.UrysohnSpaceQ`)**:
    iterated extension tower `Metric.USeq : ℕ → Type` from `USeq 0 = PEmpty` with isometric
-   transition maps `Metric.USeqEmb` and direct-limit quotient `Metric.UrysohnSpaceQ`, equipped with
-   `Metric.ratMetricSpaceUrysohnSpaceQ`, `MetricSpace`, `Countable`, and `Nonempty` instances,
-   and satisfying `Metric.exists_rat_katetov_extension_urysohnSpaceQ`,
-   `Metric.exists_rat_katetov_extension_urysohnSpaceQ_rat`, finite rational isometric universality,
-   two-point rational realization, infiniteness, and triangle-violation obstructions.
+   transition maps `Metric.USeqEmb` and direct-limit setoid `Metric.USeqSetoid`, identified
+   isometrically with the canonical rational Urysohn space `Metric.RationalUrysohn` via
+   `Metric.exists_isometryEquiv_rationalUrysohn` so `Metric.UrysohnSpaceQ := Metric.RationalUrysohn`
+   inherits `Metric.ratMetricSpaceUrysohnSpaceQ`, rational Katětov extension, finite rational
+   isometric universality, and sharpness witnesses directly from `Metric.RationalUrysohn`.
 
 ## Main declarations
 
@@ -47,14 +47,19 @@ countable iteration of finitely supported rational Katětov extensions starting 
   `Metric.FinRatKatetov.dist_emb_emb`, `Metric.FinRatKatetov.countable`,
   `Metric.FinRatKatetov.nonempty`.
 - `Metric.USeq`, `Metric.USeqRatMetric`, `Metric.USeqEmb`, `Metric.USeqSetoid`,
-  `Metric.UrysohnSpaceQ`, `Metric.ratMetricSpaceUrysohnSpaceQ`,
+  `Metric.UrysohnSpaceQ`, `Metric.uSeqToUrysohn`, `Metric.ratMetricSpaceUrysohnSpaceQ`,
   `Metric.instMetricSpaceUrysohnSpaceQ`, `Metric.instCountableUrysohnSpaceQ`,
   `Metric.instNonemptyUrysohnSpaceQ`.
 - `Metric.exists_rat_katetov_extension_urysohnSpaceQ_rat`,
   `Metric.exists_rat_katetov_extension_urysohnSpaceQ`,
   `Metric.exists_rat_isometry_on_finset_urysohnSpaceQ`,
-  `Metric.exists_two_points_dist_urysohnSpaceQ`, `Metric.infinite_urysohnSpaceQ`,
+  `Metric.exists_two_points_dist_urysohnSpaceQ`, `Metric.instInfiniteUrysohnSpaceQ`,
   `Metric.not_exists_rat_katetov_extension_of_triangle_gt`.
+
+## References
+
+* Jerzy Dydak, Michael Levin, Jeremy Siegert, *Mardesic factorization theorem for asymptotic
+  dimension*, arXiv:2203.03274 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -248,20 +253,20 @@ variable {M : RatMetricSpace A}
 
 /-- Extensionality for `Metric.FinRatKatetov`: equality of underlying functions. -/
 @[ext]
-theorem ext {f₁ f₂ : FinRatKatetov M} (h : ∀ x : A, f₁.1 x = f₂.1 x) : f₁ = f₂ :=
+theorem ext {f₁ f₂ : FinRatKatetov M} (h : ∀ x : A, f₁.val x = f₂.val x) : f₁ = f₂ :=
   Subtype.ext (funext h)
 
 /-- Every element of `FinRatKatetov M` admits a finite support `S : Finset A`. -/
 theorem exists_supp (f : FinRatKatetov M) :
-    ∃ S : Finset A, ∀ x : A, ∃ s ∈ S, f.1 x = f.1 s + M.dist x s :=
-  f.2.2
+    ∃ S : Finset A, ∀ x : A, ∃ s ∈ S, f.val x = f.val s + M.dist x s :=
+  f.property.2
 
 private noncomputable def supp (f : FinRatKatetov M) : Finset A :=
-  Classical.choose f.2.2
+  Classical.choose f.property.2
 
 private theorem supp_spec (f : FinRatKatetov M) (x : A) :
-    ∃ s ∈ supp f, f.1 x = f.1 s + M.dist x s :=
-  Classical.choose_spec f.2.2 x
+    ∃ s ∈ supp f, f.val x = f.val s + M.dist x s :=
+  Classical.choose_spec f.property.2 x
 
 private noncomputable def extendFun (M : RatMetricSpace A) (S : Finset A) (g : A → ℚ) :
     A → ℚ := by
@@ -337,7 +342,7 @@ theorem extend_eq_inf' (M : RatMetricSpace A) (S : Finset A) (g : A → ℚ)
     (hg : (∀ x ∈ S, ∀ y ∈ S, |g x - g y| ≤ M.dist x y) ∧
       (∀ x ∈ S, ∀ y ∈ S, M.dist x y ≤ g x + g y))
     (hne : S.Nonempty) (x : A) :
-    (extend M S g hS hg).1 x = S.inf' hne (fun s ↦ g s + M.dist x s) :=
+    (extend M S g hS hg).val x = S.inf' hne (fun s ↦ g s + M.dist x s) :=
   extendFun_of_nonempty M hne g x
 
 /-- `FinRatKatetov.extend` agrees with `g` on the prescribed finite subset `S`. -/
@@ -347,33 +352,33 @@ theorem extend_apply (M : RatMetricSpace A) (S : Finset A) (g : A → ℚ)
     (hg : (∀ x ∈ S, ∀ y ∈ S, |g x - g y| ≤ M.dist x y) ∧
       (∀ x ∈ S, ∀ y ∈ S, M.dist x y ≤ g x + g y))
     {s : A} (hs : s ∈ S) :
-    (extend M S g hS hg).1 s = g s :=
+    (extend M S g hS hg).val s = g s :=
   extendFun_agree M ⟨s, hs⟩ g hg.1 hs
 
 private theorem abs_sub_le_fold_of_supp (f₁ f₂ : FinRatKatetov M) (S : Finset A)
-    (hS₁ : ∀ x : A, ∃ s ∈ S, f₁.1 x = f₁.1 s + M.dist x s)
-    (hS₂ : ∀ x : A, ∃ s ∈ S, f₂.1 x = f₂.1 s + M.dist x s) (x : A) :
-    |f₁.1 x - f₂.1 x| ≤ S.fold max 0 (fun s ↦ |f₁.1 s - f₂.1 s|) := by
-  set D := S.fold max 0 (fun s ↦ |f₁.1 s - f₂.1 s|)
+    (hS₁ : ∀ x : A, ∃ s ∈ S, f₁.val x = f₁.val s + M.dist x s)
+    (hS₂ : ∀ x : A, ∃ s ∈ S, f₂.val x = f₂.val s + M.dist x s) (x : A) :
+    |f₁.val x - f₂.val x| ≤ S.fold max 0 (fun s ↦ |f₁.val s - f₂.val s|) := by
+  set D := S.fold max 0 (fun s ↦ |f₁.val s - f₂.val s|)
   refine abs_sub_le_iff.mpr ⟨?_, ?_⟩
   · obtain ⟨s, hs, h2⟩ := hS₂ x
-    have h1 : f₁.1 x ≤ f₁.1 s + M.dist x s := f₁.2.1.le_add_dist x s
-    have hsD : |f₁.1 s - f₂.1 s| ≤ D :=
-      (Finset.le_fold_max (|f₁.1 s - f₂.1 s|)).mpr (Or.inr ⟨s, hs, le_rfl⟩)
+    have h1 : f₁.val x ≤ f₁.val s + M.dist x s := f₁.property.1.le_add_dist x s
+    have hsD : |f₁.val s - f₂.val s| ≤ D :=
+      (Finset.le_fold_max (|f₁.val s - f₂.val s|)).mpr (Or.inr ⟨s, hs, le_rfl⟩)
     linarith [(abs_le.mp hsD).2]
   · obtain ⟨s, hs, h1⟩ := hS₁ x
-    have h2 : f₂.1 x ≤ f₂.1 s + M.dist x s := f₂.2.1.le_add_dist x s
-    have hsD : |f₁.1 s - f₂.1 s| ≤ D :=
-      (Finset.le_fold_max (|f₁.1 s - f₂.1 s|)).mpr (Or.inr ⟨s, hs, le_rfl⟩)
+    have h2 : f₂.val x ≤ f₂.val s + M.dist x s := f₂.property.1.le_add_dist x s
+    have hsD : |f₁.val s - f₂.val s| ≤ D :=
+      (Finset.le_fold_max (|f₁.val s - f₂.val s|)).mpr (Or.inr ⟨s, hs, le_rfl⟩)
     linarith [(abs_le.mp hsD).1]
 
 private theorem fold_eq_fold_of_supp (f₁ f₂ : FinRatKatetov M) (S₁ S₂ : Finset A)
-    (h1a : ∀ x : A, ∃ s ∈ S₁, f₁.1 x = f₁.1 s + M.dist x s)
-    (h1b : ∀ x : A, ∃ s ∈ S₁, f₂.1 x = f₂.1 s + M.dist x s)
-    (h2a : ∀ x : A, ∃ s ∈ S₂, f₁.1 x = f₁.1 s + M.dist x s)
-    (h2b : ∀ x : A, ∃ s ∈ S₂, f₂.1 x = f₂.1 s + M.dist x s) :
-    S₁.fold max 0 (fun s ↦ |f₁.1 s - f₂.1 s|) =
-      S₂.fold max 0 (fun s ↦ |f₁.1 s - f₂.1 s|) := by
+    (h1a : ∀ x : A, ∃ s ∈ S₁, f₁.val x = f₁.val s + M.dist x s)
+    (h1b : ∀ x : A, ∃ s ∈ S₁, f₂.val x = f₂.val s + M.dist x s)
+    (h2a : ∀ x : A, ∃ s ∈ S₂, f₁.val x = f₁.val s + M.dist x s)
+    (h2b : ∀ x : A, ∃ s ∈ S₂, f₂.val x = f₂.val s + M.dist x s) :
+    S₁.fold max 0 (fun s ↦ |f₁.val s - f₂.val s|) =
+      S₂.fold max 0 (fun s ↦ |f₁.val s - f₂.val s|) := by
   refine le_antisymm ?_ ?_
   · refine (Finset.fold_max_le _).mpr ⟨(Finset.le_fold_max (0 : ℚ)).mpr (Or.inl le_rfl),
       fun s _ ↦ abs_sub_le_fold_of_supp f₁ f₂ S₂ h2a h2b s⟩
@@ -381,21 +386,21 @@ private theorem fold_eq_fold_of_supp (f₁ f₂ : FinRatKatetov M) (S₁ S₂ : 
       fun s _ ↦ abs_sub_le_fold_of_supp f₁ f₂ S₁ h1a h1b s⟩
 
 private noncomputable def pairDist (f₁ f₂ : FinRatKatetov M) : ℚ := by
-  classical exact (supp f₁ ∪ supp f₂).fold max 0 (fun s ↦ |f₁.1 s - f₂.1 s|)
+  classical exact (supp f₁ ∪ supp f₂).fold max 0 (fun s ↦ |f₁.val s - f₂.val s|)
 
 private theorem pairDist_eq_fold (f₁ f₂ : FinRatKatetov M) (S : Finset A)
-    (hS₁ : ∀ x : A, ∃ s ∈ S, f₁.1 x = f₁.1 s + M.dist x s)
-    (hS₂ : ∀ x : A, ∃ s ∈ S, f₂.1 x = f₂.1 s + M.dist x s) :
-    pairDist f₁ f₂ = S.fold max 0 (fun s ↦ |f₁.1 s - f₂.1 s|) := by
+    (hS₁ : ∀ x : A, ∃ s ∈ S, f₁.val x = f₁.val s + M.dist x s)
+    (hS₂ : ∀ x : A, ∃ s ∈ S, f₂.val x = f₂.val s + M.dist x s) :
+    pairDist f₁ f₂ = S.fold max 0 (fun s ↦ |f₁.val s - f₂.val s|) := by
   classical
   refine fold_eq_fold_of_supp f₁ f₂ (supp f₁ ∪ supp f₂) S ?_ ?_ hS₁ hS₂
   · exact fun x ↦ let ⟨s, hs, hx⟩ := supp_spec f₁ x; ⟨s, Finset.mem_union_left _ hs, hx⟩
   · exact fun x ↦ let ⟨s, hs, hx⟩ := supp_spec f₂ x; ⟨s, Finset.mem_union_right _ hs, hx⟩
 
 private theorem abs_sub_le_pairDist (f₁ f₂ : FinRatKatetov M) (x : A) :
-    |f₁.1 x - f₂.1 x| ≤ pairDist f₁ f₂ := by
+    |f₁.val x - f₂.val x| ≤ pairDist f₁ f₂ := by
   classical
-  change |f₁.1 x - f₂.1 x| ≤ (supp f₁ ∪ supp f₂).fold max 0 (fun s ↦ |f₁.1 s - f₂.1 s|)
+  change |f₁.val x - f₂.val x| ≤ (supp f₁ ∪ supp f₂).fold max 0 (fun s ↦ |f₁.val s - f₂.val s|)
   refine abs_sub_le_fold_of_supp f₁ f₂ (supp f₁ ∪ supp f₂) ?_ ?_ x
   · exact fun y ↦ let ⟨s, hs, hy⟩ := supp_spec f₁ y; ⟨s, Finset.mem_union_left _ hs, hy⟩
   · exact fun y ↦ let ⟨s, hs, hy⟩ := supp_spec f₂ y; ⟨s, Finset.mem_union_right _ hs, hy⟩
@@ -417,7 +422,7 @@ noncomputable def ratMetricSpace (M : RatMetricSpace A) : RatMetricSpace (FinRat
     rw [pairDist_eq_fold f₂ f₁ (supp f₁ ∪ supp f₂)
       (fun x ↦ let ⟨s, hs, hx⟩ := supp_spec f₂ x; ⟨s, Finset.mem_union_right _ hs, hx⟩)
       (fun x ↦ let ⟨s, hs, hx⟩ := supp_spec f₁ x; ⟨s, Finset.mem_union_left _ hs, hx⟩)]
-    exact Finset.fold_congr fun s _ ↦ abs_sub_comm (f₁.1 s) (f₂.1 s)
+    exact Finset.fold_congr fun s _ ↦ abs_sub_comm (f₁.val s) (f₂.val s)
   dist_triangle f₁ f₂ f₃ := by
     classical
     set S := supp f₁ ∪ supp f₂ ∪ supp f₃
@@ -427,32 +432,33 @@ noncomputable def ratMetricSpace (M : RatMetricSpace A) : RatMetricSpace (FinRat
       (fun x ↦ let ⟨s, hs, hx⟩ := supp_spec f₃ x; ⟨s, Finset.mem_union_right _ hs, hx⟩)]
     refine (Finset.fold_max_le _).mpr
       ⟨add_nonneg (pairDist_nonneg f₁ f₂) (pairDist_nonneg f₂ f₃), fun s _ ↦ ?_⟩
-    calc |f₁.1 s - f₃.1 s|
-      _ ≤ |f₁.1 s - f₂.1 s| + |f₂.1 s - f₃.1 s| := abs_sub_le (f₁.1 s) (f₂.1 s) (f₃.1 s)
+    calc |f₁.val s - f₃.val s|
+      _ ≤ |f₁.val s - f₂.val s| + |f₂.val s - f₃.val s| :=
+          abs_sub_le (f₁.val s) (f₂.val s) (f₃.val s)
       _ ≤ pairDist f₁ f₂ + pairDist f₂ f₃ :=
           add_le_add (abs_sub_le_pairDist f₁ f₂ s) (abs_sub_le_pairDist f₂ f₃ s)
   eq_of_dist_eq_zero {f₁ f₂} h := by
     apply ext
     intro x
-    have hle : |f₁.1 x - f₂.1 x| ≤ 0 := h ▸ abs_sub_le_pairDist f₁ f₂ x
+    have hle : |f₁.val x - f₂.val x| ≤ 0 := h ▸ abs_sub_le_pairDist f₁ f₂ x
     exact sub_eq_zero.mp (abs_nonpos_iff.mp hle)
 
 /-- For any finite subset `S` supporting both `f₁` and `f₂`, the distance in
 `FinRatKatetov.ratMetricSpace M` equals `S.fold max 0 (fun s ↦ |f₁.1 s - f₂.1 s|)`. -/
 theorem dist_eq_fold (f₁ f₂ : FinRatKatetov M) {S : Finset A}
-    (hS₁ : ∀ x : A, ∃ s ∈ S, f₁.1 x = f₁.1 s + M.dist x s)
-    (hS₂ : ∀ x : A, ∃ s ∈ S, f₂.1 x = f₂.1 s + M.dist x s) :
-    (ratMetricSpace M).dist f₁ f₂ = S.fold max 0 (fun s ↦ |f₁.1 s - f₂.1 s|) :=
+    (hS₁ : ∀ x : A, ∃ s ∈ S, f₁.val x = f₁.val s + M.dist x s)
+    (hS₂ : ∀ x : A, ∃ s ∈ S, f₂.val x = f₂.val s + M.dist x s) :
+    (ratMetricSpace M).dist f₁ f₂ = S.fold max 0 (fun s ↦ |f₁.val s - f₂.val s|) :=
   pairDist_eq_fold f₁ f₂ S hS₁ hS₂
 
 /-- Pointwise bound `|f₁ x - f₂ x| ≤ dist f₁ f₂` in `FinRatKatetov.ratMetricSpace M`. -/
 theorem abs_sub_le_dist (f₁ f₂ : FinRatKatetov M) (x : A) :
-    |f₁.1 x - f₂.1 x| ≤ (ratMetricSpace M).dist f₁ f₂ :=
+    |f₁.val x - f₂.val x| ≤ (ratMetricSpace M).dist f₁ f₂ :=
   abs_sub_le_pairDist f₁ f₂ x
 
 /-- Distance upper bound characterization in `FinRatKatetov.ratMetricSpace M`. -/
 theorem dist_le_iff (f₁ f₂ : FinRatKatetov M) (c : ℚ) :
-    (ratMetricSpace M).dist f₁ f₂ ≤ c ↔ 0 ≤ c ∧ ∀ x : A, |f₁.1 x - f₂.1 x| ≤ c := by
+    (ratMetricSpace M).dist f₁ f₂ ≤ c ↔ 0 ≤ c ∧ ∀ x : A, |f₁.val x - f₂.val x| ≤ c := by
   constructor
   · intro h
     exact ⟨le_trans ((ratMetricSpace M).dist_nonneg f₁ f₂) h,
@@ -473,25 +479,25 @@ def emb (M : RatMetricSpace A) (a : A) : FinRatKatetov M where
 
 /-- Pointwise evaluation of `FinRatKatetov.emb`. -/
 @[simp, grind =]
-theorem emb_apply (M : RatMetricSpace A) (a x : A) : (emb M a).1 x = M.dist x a :=
+theorem emb_apply (M : RatMetricSpace A) (a x : A) : (emb M a).val x = M.dist x a :=
   rfl
 
 /-- Exact distance from any `f : FinRatKatetov M` to an embedded point `emb M a` equals `f.1 a`. -/
 @[simp]
 theorem dist_emb_right (f : FinRatKatetov M) (a : A) :
-    (ratMetricSpace M).dist f (emb M a) = f.1 a := by
+    (ratMetricSpace M).dist f (emb M a) = f.val a := by
   refine le_antisymm ?_ ?_
-  · refine (dist_le_iff f (emb M a) (f.1 a)).mpr ⟨f.2.nonneg a, fun x ↦ ?_⟩
+  · refine (dist_le_iff f (emb M a) (f.val a)).mpr ⟨f.property.nonneg a, fun x ↦ ?_⟩
     rw [emb_apply]
     exact abs_sub_le_iff.mpr
-      ⟨by linarith [f.2.1.le_add_dist x a], by linarith [f.2.1.dist_le_add x a]⟩
+      ⟨by linarith [f.property.1.le_add_dist x a], by linarith [f.property.1.dist_le_add x a]⟩
   · have h := abs_sub_le_dist f (emb M a) a
-    rw [emb_apply, M.dist_self, sub_zero, abs_of_nonneg (f.2.nonneg a)] at h
+    rw [emb_apply, M.dist_self, sub_zero, abs_of_nonneg (f.property.nonneg a)] at h
     exact h
 
 /-- Exact distance from `emb M a` to any `f : FinRatKatetov M` equals `f.1 a`. -/
 theorem dist_emb_left (a : A) (f : FinRatKatetov M) :
-    (ratMetricSpace M).dist (emb M a) f = f.1 a := by
+    (ratMetricSpace M).dist (emb M a) f = f.val a := by
   rw [(ratMetricSpace M).dist_comm, dist_emb_right]
 
 /-- `FinRatKatetov.emb` preserves rational distances. -/
@@ -506,15 +512,15 @@ theorem emb_injective (M : RatMetricSpace A) : Function.Injective (emb M) := by
   rw [← dist_emb_emb M a b, h, (ratMetricSpace M).dist_self]
 
 private noncomputable def encodeSupportList (f : FinRatKatetov M) : List (A × ℚ) :=
-  (supp f).toList.map (fun s ↦ (s, f.1 s))
+  (supp f).toList.map (fun s ↦ (s, f.val s))
 
 private theorem encodeSupportList_injective :
     Function.Injective (encodeSupportList (M := M)) := by
   intro f₁ f₂ h
   apply (ratMetricSpace M).eq_of_dist_eq_zero
-  have hsub : ∀ s ∈ supp f₁, s ∈ supp f₂ ∧ f₂.1 s = f₁.1 s := by
+  have hsub : ∀ s ∈ supp f₁, s ∈ supp f₂ ∧ f₂.val s = f₁.val s := by
     intro s hs
-    have hmem : (s, f₁.1 s) ∈ encodeSupportList f₁ :=
+    have hmem : (s, f₁.val s) ∈ encodeSupportList f₁ :=
       List.mem_map.mpr ⟨s, Finset.mem_toList.mpr hs, rfl⟩
     rw [h] at hmem
     obtain ⟨t, ht, hEq⟩ := List.mem_map.mp hmem
@@ -522,13 +528,13 @@ private theorem encodeSupportList_injective :
     exact ⟨Finset.mem_toList.mp ht, hval⟩
   have hsub2 : ∀ s ∈ supp f₂, s ∈ supp f₁ := by
     intro s hs
-    have hmem : (s, f₂.1 s) ∈ encodeSupportList f₂ :=
+    have hmem : (s, f₂.val s) ∈ encodeSupportList f₂ :=
       List.mem_map.mpr ⟨s, Finset.mem_toList.mpr hs, rfl⟩
     rw [← h] at hmem
     obtain ⟨t, ht, hEq⟩ := List.mem_map.mp hmem
     obtain ⟨rfl, _⟩ := Prod.mk.inj hEq
     exact Finset.mem_toList.mp ht
-  have hS₂ : ∀ x : A, ∃ s ∈ supp f₁, f₂.1 x = f₂.1 s + M.dist x s := by
+  have hS₂ : ∀ x : A, ∃ s ∈ supp f₁, f₂.val x = f₂.val s + M.dist x s := by
     intro x
     obtain ⟨s, hs, hx⟩ := supp_spec f₂ x
     exact ⟨s, hsub2 s hs, hx⟩
@@ -538,8 +544,11 @@ private theorem encodeSupportList_injective :
   rw [(hsub s hs).2, sub_self, abs_zero]
 
 /-- If `A` is countable, then `FinRatKatetov M` is countable. -/
-theorem countable (M : RatMetricSpace A) [Countable A] : Countable (FinRatKatetov M) :=
-  (encodeSupportList_injective (M := M)).countable
+theorem countable (M : RatMetricSpace A) [Countable A] : Countable (FinRatKatetov M) := by
+  have : Countable ℚ :=
+    Function.Injective.countable (f := fun q : ℚ ↦ (q.num, q.den)) fun _ _ h ↦
+      Rat.ext (Prod.mk.inj h).1 (Prod.mk.inj h).2
+  exact (encodeSupportList_injective (M := M)).countable
 
 /-- `FinRatKatetov M` is always nonempty. -/
 theorem nonempty (M : RatMetricSpace A) : Nonempty (FinRatKatetov M) := by
@@ -644,6 +653,7 @@ theorem dist_USeqEmb {m n : ℕ} (h : m ≤ n) (x y : USeq m) :
       rw [USeqEmb_self, USeqEmb_self]
 
 /-- Direct-limit equivalence relation on `Σ n : ℕ, USeq n`. -/
+@[expose]
 def USeqRel (a b : Σ n : ℕ, USeq n) : Prop :=
   ∃ (k : ℕ) (ha : a.1 ≤ k) (hb : b.1 ≤ k), USeqEmb a.1 k ha a.2 = USeqEmb b.1 k hb b.2
 
@@ -653,38 +663,60 @@ theorem uSeqRel_def (a b : Σ n : ℕ, USeq n) :
       ∃ (k : ℕ) (ha : a.1 ≤ k) (hb : b.1 ≤ k), USeqEmb a.1 k ha a.2 = USeqEmb b.1 k hb b.2 :=
   Iff.rfl
 
-private theorem uSeqRel_refl (a : Σ n : ℕ, USeq n) : USeqRel a a :=
-  ⟨a.1, le_rfl, le_rfl, rfl⟩
-
-private theorem uSeqRel_symm {a b : Σ n : ℕ, USeq n} (h : USeqRel a b) : USeqRel b a :=
-  let ⟨k, ha, hb, heq⟩ := h
-  ⟨k, hb, ha, heq.symm⟩
-
-private theorem uSeqRel_trans {a b c : Σ n : ℕ, USeq n}
-    (hab : USeqRel a b) (hbc : USeqRel b c) : USeqRel a c := by
-  obtain ⟨k₁, ha₁, hb₁, h1⟩ := hab
-  obtain ⟨k₂, hb₂, hc₂, h2⟩ := hbc
-  refine ⟨max k₁ k₂, ha₁.trans (le_max_left _ _), hc₂.trans (le_max_right _ _), ?_⟩
-  rw [← USeqEmb_trans ha₁ (le_max_left k₁ k₂), h1, USeqEmb_trans hb₁ (le_max_left k₁ k₂),
-    ← USeqEmb_trans hb₂ (le_max_right k₁ k₂), h2, USeqEmb_trans hc₂ (le_max_right k₁ k₂)]
-
-/-- Setoid on `Σ n : ℕ, USeq n` whose quotient is Katětov's rational Urysohn space. -/
+/-- Setoid on `Σ n : ℕ, USeq n` whose quotient is Katětov's direct-limit model of the rational
+Urysohn space. -/
+@[expose]
 def USeqSetoid : Setoid (Σ n : ℕ, USeq n) where
   r := USeqRel
-  iseqv := ⟨uSeqRel_refl, uSeqRel_symm, uSeqRel_trans⟩
+  iseqv :=
+    ⟨fun a ↦ ⟨a.1, le_rfl, le_rfl, rfl⟩,
+     fun ⟨k, ha, hb, heq⟩ ↦ ⟨k, hb, ha, heq.symm⟩,
+     fun ⟨k₁, ha₁, hb₁, h1⟩ ⟨k₂, hb₂, hc₂, h2⟩ ↦
+       ⟨max k₁ k₂, ha₁.trans (le_max_left _ _), hc₂.trans (le_max_right _ _), by
+         rw [← USeqEmb_trans ha₁ (le_max_left k₁ k₂), h1,
+           USeqEmb_trans hb₁ (le_max_left k₁ k₂), ← USeqEmb_trans hb₂ (le_max_right k₁ k₂), h2,
+           USeqEmb_trans hc₂ (le_max_right k₁ k₂)]⟩⟩
 
-/-- Katětov's countable rational Urysohn metric space, constructed as the direct limit of iterated
-finitely supported rational Katětov extensions starting from `PEmpty`. -/
-def UrysohnSpaceQ : Type :=
+/-- Katětov's countable rational Urysohn metric space, unified with the canonical carrier
+`Metric.RationalUrysohn` (isometrically isomorphic to the direct limit `Quotient USeqSetoid`). -/
+abbrev UrysohnSpaceQ : Type :=
+  RationalUrysohn
+
+/-- Rational metric space structure on `UrysohnSpaceQ`, induced by `RationalUrysohn.ratDist`. -/
+@[expose]
+noncomputable def ratMetricSpaceUrysohnSpaceQ : RatMetricSpace UrysohnSpaceQ where
+  dist := RationalUrysohn.ratDist
+  dist_self := RationalUrysohn.ratDist_self
+  dist_comm := RationalUrysohn.ratDist_comm
+  dist_triangle := RationalUrysohn.ratDist_triangle
+  eq_of_dist_eq_zero := RationalUrysohn.eq_of_ratDist_eq_zero
+
+/-- Canonical `MetricSpace` structure on `UrysohnSpaceQ`, inherited from `RationalUrysohn`. -/
+noncomputable abbrev instMetricSpaceUrysohnSpaceQ : MetricSpace UrysohnSpaceQ :=
+  RationalUrysohn.instMetricSpace
+
+/-- Real distance on `UrysohnSpaceQ` equals the cast of `ratMetricSpaceUrysohnSpaceQ.dist`. -/
+@[simp]
+theorem dist_urysohnSpaceQ_eq (x y : UrysohnSpaceQ) :
+    dist x y = (ratMetricSpaceUrysohnSpaceQ.dist x y : ℝ) :=
+  RationalUrysohn.dist_eq_ratDist x y
+
+/-- `UrysohnSpaceQ` is countable. -/
+theorem instCountableUrysohnSpaceQ : Countable UrysohnSpaceQ :=
+  RationalUrysohn.instCountable
+
+/-- `UrysohnSpaceQ` is nonempty. -/
+theorem instNonemptyUrysohnSpaceQ : Nonempty UrysohnSpaceQ :=
+  RationalUrysohn.instNonempty
+
+private def KatetovLimit : Type :=
   Quotient USeqSetoid
 
-/-- Canonical inclusion of stage `n` into `UrysohnSpaceQ`. -/
-noncomputable def uSeqToUrysohn (n : ℕ) (x : USeq n) : UrysohnSpaceQ :=
+private noncomputable def uSeqToLimit (n : ℕ) (x : USeq n) : KatetovLimit :=
   Quotient.mk USeqSetoid ⟨n, x⟩
 
-/-- `uSeqToUrysohn` is compatible with transition embeddings `USeqEmb`. -/
-theorem uSeqToUrysohn_emb {m n : ℕ} (h : m ≤ n) (x : USeq m) :
-    uSeqToUrysohn n (USeqEmb m n h x) = uSeqToUrysohn m x :=
+private theorem uSeqToLimit_emb {m n : ℕ} (h : m ≤ n) (x : USeq m) :
+    uSeqToLimit n (USeqEmb m n h x) = uSeqToLimit m x :=
   Quotient.sound ⟨n, le_rfl, h, by rw [USeqEmb_self]⟩
 
 private noncomputable def uSeqSumDist (a b : Σ n : ℕ, USeq n) : ℚ :=
@@ -706,8 +738,7 @@ private theorem uSeqSumDist_congr {a a' b b' : Σ n : ℕ, USeq n}
     ← USeqEmb_trans ha1 (le_max_left k₁ k₂), hEq1, USeqEmb_trans,
     ← USeqEmb_trans hb2 (le_max_right k₁ k₂), hEq2, USeqEmb_trans]
 
-/-- Rational metric space structure on `UrysohnSpaceQ`. -/
-noncomputable def ratMetricSpaceUrysohnSpaceQ : RatMetricSpace UrysohnSpaceQ where
+private noncomputable def katetovLimitRatMetric : RatMetricSpace KatetovLimit where
   dist := Quotient.lift₂ uSeqSumDist fun _ _ _ _ ha hb ↦ uSeqSumDist_congr ha hb
   dist_self := Quotient.ind fun a ↦ by
     change uSeqSumDist a a = 0
@@ -733,28 +764,14 @@ noncomputable def ratMetricSpaceUrysohnSpaceQ : RatMetricSpace UrysohnSpaceQ whe
     exact Quotient.sound ⟨max a.1 b.1, le_max_left _ _, le_max_right _ _,
       (USeqRatMetric (max a.1 b.1)).eq_of_dist_eq_zero h⟩
 
-/-- Rational distance between images of `uSeqToUrysohn n` agrees with `(USeqRatMetric n).dist`. -/
-@[simp]
-theorem ratDist_uSeqToUrysohn (n : ℕ) (x y : USeq n) :
-    ratMetricSpaceUrysohnSpaceQ.dist (uSeqToUrysohn n x) (uSeqToUrysohn n y) =
+private theorem ratDist_uSeqToLimit (n : ℕ) (x y : USeq n) :
+    katetovLimitRatMetric.dist (uSeqToLimit n x) (uSeqToLimit n y) =
       (USeqRatMetric n).dist x y := by
   change uSeqSumDist ⟨n, x⟩ ⟨n, y⟩ = (USeqRatMetric n).dist x y
   rw [uSeqSumDist_eq_at ⟨n, x⟩ ⟨n, y⟩ le_rfl le_rfl, USeqEmb_self, USeqEmb_self]
 
-/-- Canonical `MetricSpace` instance on `UrysohnSpaceQ`. -/
-noncomputable instance instMetricSpaceUrysohnSpaceQ : MetricSpace UrysohnSpaceQ :=
-  ratMetricSpaceUrysohnSpaceQ.toMetricSpace
-
-/-- Real distance on `UrysohnSpaceQ` equals the cast of `ratMetricSpaceUrysohnSpaceQ.dist`. -/
-@[simp]
-theorem dist_urysohnSpaceQ_eq (x y : UrysohnSpaceQ) :
-    dist x y = (ratMetricSpaceUrysohnSpaceQ.dist x y : ℝ) :=
-  rfl
-
-/-- Real distance between images of `uSeqToUrysohn n` equals `((USeqRatMetric n).dist x y : ℝ)`. -/
-theorem dist_uSeqToUrysohn (n : ℕ) (x y : USeq n) :
-    dist (uSeqToUrysohn n x) (uSeqToUrysohn n y) = ((USeqRatMetric n).dist x y : ℝ) := by
-  rw [dist_urysohnSpaceQ_eq, ratDist_uSeqToUrysohn]
+private noncomputable local instance instMetricSpaceKatetovLimit : MetricSpace KatetovLimit :=
+  katetovLimitRatMetric.toMetricSpace
 
 private theorem countable_uSeq (n : ℕ) : Countable (USeq n) := by
   induction n with
@@ -765,18 +782,18 @@ private theorem countable_uSeq (n : ℕ) : Countable (USeq n) := by
     change Countable (FinRatKatetov (USeqRatMetric n))
     exact FinRatKatetov.countable (USeqRatMetric n)
 
-/-- `UrysohnSpaceQ` is countable. -/
-instance instCountableUrysohnSpaceQ : Countable UrysohnSpaceQ := by
+private local instance instCountableKatetovLimit : Countable KatetovLimit := by
   have : Countable (Σ n : ℕ, USeq n) := @instCountableSigma ℕ USeq _ countable_uSeq
   exact Quotient.countable
 
-/-- `UrysohnSpaceQ` is nonempty. -/
-instance instNonemptyUrysohnSpaceQ : Nonempty UrysohnSpaceQ :=
-  ⟨uSeqToUrysohn 1 (show USeq 1 from (FinRatKatetov.nonempty (USeqRatMetric 0)).some)⟩
+private local instance instNonemptyKatetovLimit : Nonempty KatetovLimit :=
+  ⟨uSeqToLimit 1 (show USeq 1 from (FinRatKatetov.nonempty (USeqRatMetric 0)).some)⟩
 
-/-- Every finite subset of `UrysohnSpaceQ` lies in the range of a single finite stage `USeq n`. -/
-theorem exists_stage_finset_urysohnSpaceQ (S : Finset UrysohnSpaceQ) :
-    ∃ n : ℕ, (S : Set UrysohnSpaceQ) ⊆ Set.range (uSeqToUrysohn n) := by
+private theorem katetovLimit_isRationalMetric : IsRationalMetric KatetovLimit :=
+  fun x y ↦ ⟨katetovLimitRatMetric.dist x y, rfl⟩
+
+private theorem exists_stage_finset_katetovLimit (S : Finset KatetovLimit) :
+    ∃ n : ℕ, (S : Set KatetovLimit) ⊆ Set.range (uSeqToLimit n) := by
   classical
   induction S using Finset.induction_on with
   | empty => exact ⟨0, by simp⟩
@@ -787,10 +804,124 @@ theorem exists_stage_finset_urysohnSpaceQ (S : Finset UrysohnSpaceQ) :
     refine ⟨N, ?_⟩
     rw [Finset.coe_insert, Set.insert_subset_iff]
     refine ⟨⟨USeqEmb m N (le_max_left _ _) x,
-      (uSeqToUrysohn_emb (le_max_left _ _) x).trans ha⟩, ?_⟩
+      (uSeqToLimit_emb (le_max_left _ _) x).trans ha⟩, ?_⟩
     intro y hy
     obtain ⟨z, rfl⟩ := hS hy
-    exact ⟨USeqEmb n N (le_max_right _ _) z, uSeqToUrysohn_emb (le_max_right _ _) z⟩
+    exact ⟨USeqEmb n N (le_max_right _ _) z, uSeqToLimit_emb (le_max_right _ _) z⟩
+
+private theorem katetovLimit_hasFiniteRatMetricExtension :
+    HasFiniteRatMetricExtension KatetovLimit := by
+  refine hasFiniteRatMetricExtension_of_onePoint fun A f hf ↦ ?_
+  classical
+  by_cases hA : A.Nonempty
+  · obtain ⟨n, hA_range⟩ := exists_stage_finset_katetovLimit A
+    have hex_pre : ∀ s ∈ A, ∃ x : USeq n, uSeqToLimit n x = s := fun s hs ↦ hA_range hs
+    choose pre hpre using hex_pre
+    let S₀ : Finset (USeq n) := A.attach.image fun s ↦ pre s.val s.property
+    have hS₀_ne : S₀.Nonempty := by
+      rcases hA with ⟨s, hs⟩
+      exact ⟨pre s hs, Finset.mem_image.mpr ⟨⟨s, hs⟩, Finset.mem_attach _ _, rfl⟩⟩
+    let g₀ : USeq n → ℚ := fun x ↦
+      if hx : uSeqToLimit n x ∈ A then f ⟨uSeqToLimit n x, hx⟩ else 0
+    have hg₀_at : ∀ (s : KatetovLimit) (hs : s ∈ A), g₀ (pre s hs) = f ⟨s, hs⟩ := by
+      intro s hs
+      dsimp only [g₀]
+      split_ifs with h
+      · congr 1
+        exact Subtype.ext (hpre s hs)
+      · exact (h (by rwa [hpre s hs])).elim
+    have hg₀ : (∀ x ∈ S₀, ∀ y ∈ S₀, |g₀ x - g₀ y| ≤ (USeqRatMetric n).dist x y) ∧
+        (∀ x ∈ S₀, ∀ y ∈ S₀, (USeqRatMetric n).dist x y ≤ g₀ x + g₀ y) := by
+      refine ⟨fun x hx y hy ↦ ?_, fun x hx y hy ↦ ?_⟩
+      · obtain ⟨⟨sx, hsx⟩, _, rfl⟩ := Finset.mem_image.mp hx
+        obtain ⟨⟨sy, hsy⟩, _, rfl⟩ := Finset.mem_image.mp hy
+        rw [hg₀_at sx hsx, hg₀_at sy hsy]
+        have hxy : |(f ⟨sx, hsx⟩ : ℝ) - (f ⟨sy, hsy⟩ : ℝ)| ≤ dist sx sy :=
+          (hf.2 ⟨sx, hsx⟩ ⟨sy, hsy⟩).1
+        have hdist : dist sx sy = ((USeqRatMetric n).dist (pre sx hsx) (pre sy hsy) : ℝ) :=
+          calc dist sx sy
+            _ = dist (uSeqToLimit n (pre sx hsx)) (uSeqToLimit n (pre sy hsy)) := by
+                rw [hpre sx hsx, hpre sy hsy]
+            _ = ((USeqRatMetric n).dist (pre sx hsx) (pre sy hsy) : ℝ) :=
+                congrArg ((↑) : ℚ → ℝ) (ratDist_uSeqToLimit n _ _)
+        rw [hdist] at hxy
+        exact_mod_cast hxy
+      · obtain ⟨⟨sx, hsx⟩, _, rfl⟩ := Finset.mem_image.mp hx
+        obtain ⟨⟨sy, hsy⟩, _, rfl⟩ := Finset.mem_image.mp hy
+        rw [hg₀_at sx hsx, hg₀_at sy hsy]
+        have hxy : dist sx sy ≤ (f ⟨sx, hsx⟩ : ℝ) + (f ⟨sy, hsy⟩ : ℝ) :=
+          (hf.2 ⟨sx, hsx⟩ ⟨sy, hsy⟩).2
+        have hdist : dist sx sy = ((USeqRatMetric n).dist (pre sx hsx) (pre sy hsy) : ℝ) :=
+          calc dist sx sy
+            _ = dist (uSeqToLimit n (pre sx hsx)) (uSeqToLimit n (pre sy hsy)) := by
+                rw [hpre sx hsx, hpre sy hsy]
+            _ = ((USeqRatMetric n).dist (pre sx hsx) (pre sy hsy) : ℝ) :=
+                congrArg ((↑) : ℚ → ℝ) (ratDist_uSeqToLimit n _ _)
+        rw [hdist] at hxy
+        exact_mod_cast hxy
+    let fn : FinRatKatetov (USeqRatMetric n) :=
+      FinRatKatetov.extend (USeqRatMetric n) S₀ g₀ (Or.inl hS₀_ne) hg₀
+    refine ⟨uSeqToLimit (n + 1) fn, fun a ↦ ?_⟩
+    have ha₀ : pre a.val a.property ∈ S₀ :=
+      Finset.mem_image.mpr ⟨a, Finset.mem_attach _ _, rfl⟩
+    change (katetovLimitRatMetric.dist (uSeqToLimit (n + 1) fn) a.val : ℝ) = (f a : ℝ)
+    congr 1
+    rw [← hpre a.val a.property, ← uSeqToLimit_emb (Nat.le_succ n)
+        (pre a.val a.property), USeqEmb_succ]
+    refine (ratDist_uSeqToLimit (n + 1) fn
+      (FinRatKatetov.emb (USeqRatMetric n) (pre a.val a.property))).trans ?_
+    rw [USeqRatMetric_succ, FinRatKatetov.dist_emb_right]
+    exact (FinRatKatetov.extend_apply (USeqRatMetric n) S₀ g₀ (Or.inl hS₀_ne) hg₀ ha₀).trans
+      (hg₀_at a.val a.property)
+  · rw [Finset.not_nonempty_iff_eq_empty] at hA
+    subst hA
+    exact ⟨Classical.arbitrary KatetovLimit, fun a ↦ (Finset.notMem_empty _ a.property).elim⟩
+
+private noncomputable def katetovLimitEquiv : KatetovLimit ≃ᵢ RationalUrysohn :=
+  (exists_isometryEquiv_rationalUrysohn KatetovLimit katetovLimit_isRationalMetric
+    katetovLimit_hasFiniteRatMetricExtension).some
+
+/-- Canonical isometric inclusion of Katětov's `n`-th stage `USeq n` into `UrysohnSpaceQ`
+(`= RationalUrysohn`), transported along the back-and-forth isometry from `Quotient USeqSetoid`. -/
+noncomputable def uSeqToUrysohn (n : ℕ) (x : USeq n) : UrysohnSpaceQ :=
+  katetovLimitEquiv (uSeqToLimit n x)
+
+/-- `uSeqToUrysohn` is compatible with transition embeddings `USeqEmb`. -/
+theorem uSeqToUrysohn_emb {m n : ℕ} (h : m ≤ n) (x : USeq m) :
+    uSeqToUrysohn n (USeqEmb m n h x) = uSeqToUrysohn m x :=
+  congrArg katetovLimitEquiv (uSeqToLimit_emb h x)
+
+/-- Rational distance between images of `uSeqToUrysohn n` agrees with `(USeqRatMetric n).dist`. -/
+@[simp]
+theorem ratDist_uSeqToUrysohn (n : ℕ) (x y : USeq n) :
+    ratMetricSpaceUrysohnSpaceQ.dist (uSeqToUrysohn n x) (uSeqToUrysohn n y) =
+      (USeqRatMetric n).dist x y := by
+  have hreal : (ratMetricSpaceUrysohnSpaceQ.dist (uSeqToUrysohn n x) (uSeqToUrysohn n y) : ℝ) =
+      ((USeqRatMetric n).dist x y : ℝ) := by
+    calc (ratMetricSpaceUrysohnSpaceQ.dist (uSeqToUrysohn n x) (uSeqToUrysohn n y) : ℝ)
+      _ = dist (katetovLimitEquiv (uSeqToLimit n x)) (katetovLimitEquiv (uSeqToLimit n y)) := rfl
+      _ = dist (uSeqToLimit n x) (uSeqToLimit n y) := katetovLimitEquiv.dist_eq _ _
+      _ = ((USeqRatMetric n).dist x y : ℝ) :=
+          congrArg ((↑) : ℚ → ℝ) (ratDist_uSeqToLimit n x y)
+  exact_mod_cast hreal
+
+/-- Real distance between images of `uSeqToUrysohn n` equals `((USeqRatMetric n).dist x y : ℝ)`. -/
+theorem dist_uSeqToUrysohn (n : ℕ) (x y : USeq n) :
+    dist (uSeqToUrysohn n x) (uSeqToUrysohn n y) = ((USeqRatMetric n).dist x y : ℝ) := by
+  rw [dist_urysohnSpaceQ_eq, ratDist_uSeqToUrysohn]
+
+/-- Every finite subset of `UrysohnSpaceQ` lies in the range of a single finite stage `USeq n`. -/
+theorem exists_stage_finset_urysohnSpaceQ (S : Finset UrysohnSpaceQ) :
+    ∃ n : ℕ, (S : Set UrysohnSpaceQ) ⊆ Set.range (uSeqToUrysohn n) := by
+  classical
+  obtain ⟨n, hn⟩ := exists_stage_finset_katetovLimit (S.image katetovLimitEquiv.symm)
+  refine ⟨n, fun y hy ↦ ?_⟩
+  have hy' : katetovLimitEquiv.symm y ∈ (S.image katetovLimitEquiv.symm : Set KatetovLimit) :=
+    Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hy)
+  obtain ⟨x, hx⟩ := hn hy'
+  refine ⟨x, ?_⟩
+  change katetovLimitEquiv (uSeqToLimit n x) = y
+  rw [hx, katetovLimitEquiv.apply_symm_apply]
 
 /-- Rational one-point Katětov extension property for `UrysohnSpaceQ`: every rational Katětov
 function on a finite subset `S ⊆ UrysohnSpaceQ` is realized by a point `u : UrysohnSpaceQ`. -/
@@ -799,44 +930,8 @@ theorem exists_rat_katetov_extension_urysohnSpaceQ_rat
     (hg : ∀ x ∈ S, ∀ y ∈ S,
       |g x - g y| ≤ ratMetricSpaceUrysohnSpaceQ.dist x y ∧
         ratMetricSpaceUrysohnSpaceQ.dist x y ≤ g x + g y) :
-    ∃ u : UrysohnSpaceQ, ∀ s ∈ S, ratMetricSpaceUrysohnSpaceQ.dist u s = g s := by
-  classical
-  by_cases hS : S.Nonempty
-  · obtain ⟨n, hS_range⟩ := exists_stage_finset_urysohnSpaceQ S
-    have hex_pre : ∀ s ∈ S, ∃ x : USeq n, uSeqToUrysohn n x = s :=
-      fun s hs ↦ hS_range hs
-    choose pre hpre using hex_pre
-    let S₀ : Finset (USeq n) := S.attach.image fun s ↦ pre s.1 s.2
-    have hS₀_ne : S₀.Nonempty := by
-      rcases hS with ⟨s, hs⟩
-      exact ⟨pre s hs, Finset.mem_image.mpr ⟨⟨s, hs⟩, Finset.mem_attach _ _, rfl⟩⟩
-    let g₀ : USeq n → ℚ := fun x ↦ g (uSeqToUrysohn n x)
-    have hg₀ : (∀ x ∈ S₀, ∀ y ∈ S₀, |g₀ x - g₀ y| ≤ (USeqRatMetric n).dist x y) ∧
-        (∀ x ∈ S₀, ∀ y ∈ S₀, (USeqRatMetric n).dist x y ≤ g₀ x + g₀ y) := by
-      refine ⟨fun x hx y hy ↦ ?_, fun x hx y hy ↦ ?_⟩
-      · obtain ⟨⟨sx, hsx⟩, _, rfl⟩ := Finset.mem_image.mp hx
-        obtain ⟨⟨sy, hsy⟩, _, rfl⟩ := Finset.mem_image.mp hy
-        have hxy := (hg sx hsx sy hsy).1
-        rw [← hpre sx hsx, ← hpre sy hsy, ratDist_uSeqToUrysohn] at hxy
-        exact hxy
-      · obtain ⟨⟨sx, hsx⟩, _, rfl⟩ := Finset.mem_image.mp hx
-        obtain ⟨⟨sy, hsy⟩, _, rfl⟩ := Finset.mem_image.mp hy
-        have hxy := (hg sx hsx sy hsy).2
-        rw [← hpre sx hsx, ← hpre sy hsy, ratDist_uSeqToUrysohn] at hxy
-        exact hxy
-    let f : FinRatKatetov (USeqRatMetric n) :=
-      FinRatKatetov.extend (USeqRatMetric n) S₀ g₀ (Or.inl hS₀_ne) hg₀
-    refine ⟨uSeqToUrysohn (n + 1) f, fun s hs ↦ ?_⟩
-    have hs₀ : pre s hs ∈ S₀ :=
-      Finset.mem_image.mpr ⟨⟨s, hs⟩, Finset.mem_attach _ _, rfl⟩
-    rw [← hpre s hs, ← uSeqToUrysohn_emb (Nat.le_succ n) (pre s hs), USeqEmb_succ]
-    refine (ratDist_uSeqToUrysohn (n + 1) f
-      (FinRatKatetov.emb (USeqRatMetric n) (pre s hs))).trans ?_
-    rw [USeqRatMetric_succ, FinRatKatetov.dist_emb_right, ← USeqEmb_succ, uSeqToUrysohn_emb]
-    exact FinRatKatetov.extend_apply (USeqRatMetric n) S₀ g₀ (Or.inl hS₀_ne) hg₀ hs₀
-  · rw [Finset.not_nonempty_iff_eq_empty] at hS
-    subst hS
-    exact ⟨Classical.arbitrary UrysohnSpaceQ, fun _ hs ↦ (Finset.notMem_empty _ hs).elim⟩
+    ∃ u : UrysohnSpaceQ, ∀ s ∈ S, ratMetricSpaceUrysohnSpaceQ.dist u s = g s :=
+  RationalUrysohn.exists_katetov_rat_ext S g hg
 
 /-- Exact one-point rational Katětov extension property for `UrysohnSpaceQ`: every rational
 function on a finite subset `S ⊆ UrysohnSpaceQ` satisfying the Katětov inequalities is realized as
@@ -868,49 +963,16 @@ theorem exists_rat_isometry_on_finset_urysohnSpaceQ {A : Type u} (M : RatMetricS
     ∃ φ : A → UrysohnSpaceQ,
       ∀ x ∈ S, ∀ y ∈ S, ratMetricSpaceUrysohnSpaceQ.dist (φ x) (φ y) = M.dist x y := by
   classical
-  induction S using Finset.induction_on with
-  | empty =>
-    exact ⟨fun _ ↦ Classical.arbitrary UrysohnSpaceQ, fun _ h ↦ (Finset.notMem_empty _ h).elim⟩
-  | insert a S ha ih =>
-    obtain ⟨φ, hφ⟩ := ih
-    let g : UrysohnSpaceQ → ℚ := fun u ↦
-      if h : ∃ x ∈ S, φ x = u then M.dist a h.choose else 0
-    have hg_at : ∀ x ∈ S, g (φ x) = M.dist a x := by
-      intro x hx
-      have hex : ∃ y ∈ S, φ y = φ x := ⟨x, hx, rfl⟩
-      have hspec := hex.choose_spec
-      have hge : g (φ x) = M.dist a hex.choose := by
-        dsimp only [g]
-        split_ifs
-        rfl
-      rw [hge]
-      have hdist0 : M.dist hex.choose x = 0 := by
-        rw [← hφ hex.choose hspec.1 x hx, hspec.2, ratMetricSpaceUrysohnSpaceQ.dist_self]
-      rw [M.eq_of_dist_eq_zero hdist0]
-    have hg : ∀ u ∈ S.image φ, ∀ v ∈ S.image φ,
-        |g u - g v| ≤ ratMetricSpaceUrysohnSpaceQ.dist u v ∧
-          ratMetricSpaceUrysohnSpaceQ.dist u v ≤ g u + g v := by
-      intro u hu v hv
-      obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hu
-      obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hv
-      rw [hg_at x hx, hg_at y hy, hφ x hx y hy]
-      refine ⟨?_, M.dist_triangle_left x y a⟩
-      simpa [M.dist_comm a, abs_sub_comm] using M.abs_dist_sub_le x y a
-    obtain ⟨u, hu⟩ := exists_rat_katetov_extension_urysohnSpaceQ_rat (S.image φ) g hg
-    refine ⟨Function.update φ a u, fun x hx y hy ↦ ?_⟩
-    rcases Finset.mem_insert.mp hx with hxa | hxS <;> rcases Finset.mem_insert.mp hy with hya | hyS
-    · rw [hxa, hya, ratMetricSpaceUrysohnSpaceQ.dist_self, M.dist_self]
-    · have hyn : y ≠ a := fun h ↦ ha (h ▸ hyS)
-      rw [hxa, Function.update_self, Function.update_of_ne hyn,
-        hu (φ y) (Finset.mem_image_of_mem _ hyS), hg_at y hyS]
-    · have hxn : x ≠ a := fun h ↦ ha (h ▸ hxS)
-      rw [hya, Function.update_self, Function.update_of_ne hxn,
-        ratMetricSpaceUrysohnSpaceQ.dist_comm, hu (φ x) (Finset.mem_image_of_mem _ hxS),
-        hg_at x hxS, M.dist_comm]
-    · have hxn : x ≠ a := fun h ↦ ha (h ▸ hxS)
-      have hyn : y ≠ a := fun h ↦ ha (h ▸ hyS)
-      rw [Function.update_of_ne hxn, Function.update_of_ne hyn]
-      exact hφ x hxS y hyS
+  let _ : MetricSpace A := M.toMetricSpace
+  obtain ⟨g, hg, _⟩ := RationalUrysohn.hasFiniteRatMetricExtension.exists_isometry_extend S
+    (fun x y ↦ ⟨M.dist x.val y.val, rfl⟩) (∅ : Set S)
+    (fun x ↦ x.property.elim)
+    (by rw [isometry_iff_dist_eq]; intro x; exact x.property.elim)
+  refine ⟨fun a ↦ if ha : a ∈ S then g ⟨a, ha⟩ else ⟨0⟩, fun x hx y hy ↦ ?_⟩
+  simp only [hx, hy, ↓reduceDIte]
+  have hd : dist (g ⟨x, hx⟩) (g ⟨y, hy⟩) = dist (⟨x, hx⟩ : S) ⟨y, hy⟩ := hg.dist_eq _ _
+  change (ratMetricSpaceUrysohnSpaceQ.dist (g ⟨x, hx⟩) (g ⟨y, hy⟩) : ℝ) = (M.dist x y : ℝ) at hd
+  exact_mod_cast hd
 
 /-- Every nonnegative rational number is realized as the rational distance between two points of
 `UrysohnSpaceQ`. -/
@@ -938,34 +1000,12 @@ theorem exists_two_points_dist_urysohnSpaceQ {q : ℚ} (hq : 0 ≤ q) :
 /-- Given any finite subset `S` of `UrysohnSpaceQ`, there exists a point of `UrysohnSpaceQ` not
 belonging to `S`. -/
 theorem exists_notMem_finset_urysohnSpaceQ (S : Finset UrysohnSpaceQ) :
-    ∃ u : UrysohnSpaceQ, u ∉ S := by
-  let M_diam := S.fold max 0 (fun x ↦ S.fold max 0 (fun y ↦ ratMetricSpaceUrysohnSpaceQ.dist x y))
-  let d : ℚ := 1 + M_diam
-  have hd_ge_one : 1 ≤ d := by
-    have h0 : (0 : ℚ) ≤ M_diam := (Finset.le_fold_max (0 : ℚ)).mpr (Or.inl le_rfl)
-    linarith
-  have hd_bound : ∀ x ∈ S, ∀ y ∈ S, ratMetricSpaceUrysohnSpaceQ.dist x y ≤ d := by
-    intro x hx y hy
-    have h1 : ratMetricSpaceUrysohnSpaceQ.dist x y ≤
-        S.fold max 0 (fun y ↦ ratMetricSpaceUrysohnSpaceQ.dist x y) :=
-      (Finset.le_fold_max (ratMetricSpaceUrysohnSpaceQ.dist x y)).mpr (Or.inr ⟨y, hy, le_rfl⟩)
-    have h2 : S.fold max 0 (fun y ↦ ratMetricSpaceUrysohnSpaceQ.dist x y) ≤ M_diam :=
-      (Finset.le_fold_max
-        (S.fold max 0 (fun y ↦ ratMetricSpaceUrysohnSpaceQ.dist x y))).mpr (Or.inr ⟨x, hx, le_rfl⟩)
-    linarith
-  obtain ⟨u, hu⟩ := exists_rat_katetov_extension_urysohnSpaceQ_rat S (fun _ ↦ d)
-    fun x hx y hy ↦ ⟨by rw [sub_self, abs_zero]; exact ratMetricSpaceUrysohnSpaceQ.dist_nonneg x y,
-      by linarith [hd_bound x hx y hy]⟩
-  refine ⟨u, fun huS ↦ ?_⟩
-  have h0 := hu u huS
-  rw [ratMetricSpaceUrysohnSpaceQ.dist_self] at h0
-  linarith
+    ∃ u : UrysohnSpaceQ, u ∉ S :=
+  Infinite.exists_notMem_finset S
 
 /-- `UrysohnSpaceQ` is infinite. -/
-instance instInfiniteUrysohnSpaceQ : Infinite UrysohnSpaceQ :=
-  Infinite.of_not_fintype fun _ ↦
-    let ⟨u, hu⟩ := exists_notMem_finset_urysohnSpaceQ Finset.univ
-    hu (Finset.mem_univ u)
+theorem instInfiniteUrysohnSpaceQ : Infinite UrysohnSpaceQ :=
+  RationalUrysohn.instInfinite
 
 /-- Negative sharpness witness: if `dist x y > (a + b : ℝ)`, no point `u : UrysohnSpaceQ` can
 simultaneously satisfy `dist u x = (a : ℝ)` and `dist u y = (b : ℝ)`. -/
@@ -988,10 +1028,8 @@ theorem exists_triangle_obstruction_urysohnSpaceQ :
   refine ⟨x, y, by simpa using hxy, ?_⟩
   simpa using hobs
 
-/-- Concrete positive and negative `IsFinRatKatetov` witnesses on `(ℚ, |· - ·|)`: `x ↦ |x|` is a
-finitely supported rational Katětov function (supported on `{0}`), whereas `x ↦ 2 * |x|` fails
-non-expansiveness and `x ↦ 0` fails the triangle lower bound. -/
-theorem rat_katetov_witnesses_on_rat :
+-- Concrete positive and negative `IsFinRatKatetov` witnesses on `(ℚ, |· - ·|)`.
+example :
     IsFinRatKatetov ratMetricSpaceRat (fun x : ℚ ↦ |x|) ∧
       ¬ IsRatKatetov ratMetricSpaceRat (fun x : ℚ ↦ 2 * |x|) ∧
       ¬ IsRatKatetov ratMetricSpaceRat (fun _ : ℚ ↦ 0) := by

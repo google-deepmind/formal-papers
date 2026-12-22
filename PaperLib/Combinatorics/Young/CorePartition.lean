@@ -802,19 +802,19 @@ theorem isMultiCore_ofBetaSet_iff_isStepOrderIdeal {A : Set ℕ} {B : Finset ℕ
 simultaneous $A$-core Young diagrams and finite step order ideals of $P_A$. -/
 def multiCoreEquivStepOrderIdeal (A : Set ℕ) :
     {μ : YoungDiagram // μ.IsMultiCore A} ≃ {B : Finset ℕ // IsStepOrderIdeal A B} where
-  toFun μ := ⟨μ.1.betaSet, isMultiCore_iff_isStepOrderIdeal.mp μ.2⟩
-  invFun B := ⟨ofBetaSet B.1, (isMultiCore_ofBetaSet_iff_isStepOrderIdeal
-    (fun _ hx ↦ pos_of_mem_stepComplementSet (B.2.1 hx))).mpr B.2⟩
-  left_inv μ := Subtype.ext (ofBetaSet_betaSet μ.1)
+  toFun μ := ⟨μ.val.betaSet, isMultiCore_iff_isStepOrderIdeal.mp μ.property⟩
+  invFun B := ⟨ofBetaSet B.val, (isMultiCore_ofBetaSet_iff_isStepOrderIdeal
+    (fun _ hx ↦ pos_of_mem_stepComplementSet (B.property.1 hx))).mpr B.property⟩
+  left_inv μ := Subtype.ext (ofBetaSet_betaSet μ.val)
   right_inv B := Subtype.ext (betaSet_ofBetaSet
-    (fun _ hx ↦ pos_of_mem_stepComplementSet (B.2.1 hx)))
+    (fun _ hx ↦ pos_of_mem_stepComplementSet (B.property.1 hx)))
 
 /-- Forward evaluation of `YoungDiagram.multiCoreEquivStepOrderIdeal`: the underlying finite set of
 the image of `μ` is `μ.1.betaSet`. -/
 @[simp, grind =]
 theorem multiCoreEquivStepOrderIdeal_apply (A : Set ℕ)
     (μ : {μ : YoungDiagram // μ.IsMultiCore A}) :
-    (multiCoreEquivStepOrderIdeal A μ : Finset ℕ) = μ.1.betaSet :=
+    (multiCoreEquivStepOrderIdeal A μ : Finset ℕ) = μ.val.betaSet :=
   rfl
 
 /-- Inverse evaluation of `YoungDiagram.multiCoreEquivStepOrderIdeal`: the underlying Young diagram
@@ -822,7 +822,7 @@ of the inverse image of `B` is `YoungDiagram.ofBetaSet B.1`. -/
 @[simp, grind =]
 theorem multiCoreEquivStepOrderIdeal_symm_apply (A : Set ℕ)
     (B : {B : Finset ℕ // IsStepOrderIdeal A B}) :
-    ((multiCoreEquivStepOrderIdeal A).symm B : YoungDiagram) = ofBetaSet B.1 :=
+    ((multiCoreEquivStepOrderIdeal A).symm B : YoungDiagram) = ofBetaSet B.val :=
   rfl
 
 end YoungDiagram

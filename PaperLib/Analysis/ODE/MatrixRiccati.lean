@@ -7,10 +7,13 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.Topology.Instances.Matrix
+public import PaperLib.Analysis.ODE.Wronskian
+public import TauCeti.Analysis.Matrix.Normed
 
 import PaperLib.Analysis.ODE.HamiltonianRiccati
 import PaperLib.Analysis.ODE.OperatorRiccati
@@ -21,40 +24,54 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Topology.Algebra.Monoid
-import TauCeti.Analysis.Matrix.Normed
+import TauCeti.Analysis.ODE.Gronwall
 
 /-!
 # Rectangular Matrix Riccati Equations and Radon's Lemma
 
-Theory of rectangular real matrix Riccati differential equations
-`W'(t) = M₂₁(t) + M₂₂(t) W(t) - W(t) M₁₁(t) - W(t) M₁₂(t) W(t)` for `W : ℝ → Matrix m n ℝ` and
-Radon's (1927) linearization correspondence with `Q'(t) = M₁₁(t) Q(t) + M₁₂(t) P(t)`,
-`P'(t) = M₂₁(t) Q(t) + M₂₂(t) P(t)`:
+Theory of rectangular matrix Riccati differential equations
+`W'(t) = M₂₁(t) + M₂₂(t) W(t) - W(t) M₁₁(t) - W(t) M₁₂(t) W(t)` (over `ℝ`, and over any
+`[RCLike 𝕜]` via `ODE.IsMatrixRiccatiSolOnOver`) and Radon's (1927) linearization correspondence
+with `Q'(t) = M₁₁(t) Q(t) + M₁₂(t) P(t)`, `P'(t) = M₂₁(t) Q(t) + M₂₂(t) P(t)`:
 
-1. **Matrix Riccati and Radon linear predicates**: `ODE.IsMatrixRiccatiSolOn`,
-   `ODE.IsMatrixRiccatiSol`, `ODE.IsRadonLinearSolOn`, `ODE.IsRadonLinearSol`, `_def`/`_iff`/
-   `.mono`/`.congr`/`.continuousOn`/`.continuous` APIs, block matrix equivalence with
+0. **Entrywise and block matrix calculus**: `ODE.hasDerivWithinAt_matrix_iff`,
+   `ODE.hasDerivAt_matrix_iff`, `ODE.hasDerivWithinAt_matrix_mul`, `ODE.hasDerivAt_matrix_mul`,
+   `ODE.hasDerivWithinAt_fromRows_iff`, `ODE.hasDerivAt_fromRows_iff`,
+   `ODE.hasDerivWithinAt_fromBlocks_iff`, `ODE.continuousOn_matrix_iff`,
+   `ODE.continuousOn_matrix_mul`, `ODE.continuousOn_fromBlocks`.
+1. **Matrix Riccati and Radon linear predicates**: `ODE.riccatiRHS`,
+   `ODE.IsMatrixRiccatiSolOnOver`, `ODE.IsMatrixRiccatiSolOn`, `ODE.IsMatrixRiccatiSol`,
+   `ODE.IsRadonLinearSolOn`, `ODE.IsRadonLinearSol`, `_def`/`_iff`/`.mono`/`.congr`/
+   `.continuousOn`/`.continuous` APIs, block matrix equivalence with
    `Y'(t) = Matrix.fromBlocks (M₁₁ t) (M₁₂ t) (M₂₁ t) (M₂₂ t) * Y t` via `Matrix.fromRows`,
    and compact-interval linear uniqueness.
 2. **Radon's Lemma**: forward lift `W(t) = P(t) Q(t)⁻¹` on any `S ⊆ ℝ` with `det (Q t) ≠ 0`,
-   converse lifting on `[a, b]` with continuous `(M₁₁, M₁₂)` via linear ODE existence and the
-   Liouville–Abel–Jacobi determinant dichotomy, compact-interval equivalence, and uniqueness.
+   compatibility along linear trajectories (`ODE.mul_eq_of_isRadonLinearSolOn`), converse lifting
+   on `[a, b]` and on arbitrary order-connected intervals `J ⊆ ℝ` with arbitrary invertible
+   `Q₀` (`ODE.exists_isRadonLinearSolOn_of_isMatrixRiccatiSolOn_init`), propagator construction
+   `ODE.radonFundamental`, equivalence, and uniqueness.
 3. **Vector specialization (`n = Fin 1`)**: `ODE.IsVectorRiccatiSolOn`, `ODE.IsVectorRiccatiSol`,
    two-component specialization, and forward/converse Radon theorems for `w(t) = q(t)⁻¹ • p(t)`.
 4. **Positive and sharpness witnesses**: `1 × 1` tangent solution lifted from `(cos, sin)` on
    `[0, π / 4]`, `2 × 1` vector witness `(cos t, ![sin t, cos t - 1])`, and blowup at `t = π / 2`.
 
+All results are proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`,
+`Quot.sound`).
+
 ## Main declarations
 
-* `ODE.IsMatrixRiccatiSolOn`, `ODE.IsMatrixRiccatiSol`, `ODE.IsRadonLinearSolOn`,
-  `ODE.IsRadonLinearSol`, `ODE.isRadonLinearSolOn_iff_fromRows`,
+* `ODE.riccatiRHS`, `ODE.IsMatrixRiccatiSolOnOver`, `ODE.IsMatrixRiccatiSolOn`,
+  `ODE.IsMatrixRiccatiSol`, `ODE.IsRadonLinearSolOn`, `ODE.IsRadonLinearSol`,
+  `ODE.isRadonLinearSolOn_iff_fromRows`,
   `ODE.hasDerivWithinAt_fromBlocks_mul_iff_isRadonLinearSolOn`,
   `ODE.eqOn_Icc_of_isRadonLinearSolOn`.
 * `ODE.hasDerivWithinAt_mul_inv_of_radon`, `ODE.isMatrixRiccatiSolOn_mul_inv_of_isRadonLinearSolOn`,
-  `ODE.isMatrixRiccatiSol_mul_inv_of_isRadonLinearSol`,
+  `ODE.isMatrixRiccatiSol_mul_inv_of_isRadonLinearSol`, `ODE.mul_eq_of_isRadonLinearSolOn`,
   `ODE.exists_isRadonLinearSolOn_Icc_of_isMatrixRiccatiSolOn`,
+  `ODE.exists_isRadonLinearSolOn_of_isMatrixRiccatiSolOn_init`,
   `ODE.isMatrixRiccatiSolOn_Icc_iff_exists_isRadonLinearSolOn`,
-  `ODE.eqOn_Icc_of_isMatrixRiccatiSolOn`.
+  `ODE.isMatrixRiccatiSolOn_iff_exists_isRadonLinearSolOn`, `ODE.radonFundamental`,
+  `ODE.isMatrixRiccatiSolOn_radonFundamental`, `ODE.eqOn_Icc_of_isMatrixRiccatiSolOn`.
 * `ODE.IsVectorRiccatiSolOn`, `ODE.IsVectorRiccatiSol`,
   `ODE.isVectorRiccatiSolOn_iff_matrixRiccatiSolOn`, `ODE.isVectorRiccatiSolOn_fin_two_iff`,
   `ODE.isVectorRiccatiSolOn_smul_inv_of_linear`, `ODE.exists_linear_of_isVectorRiccatiSolOn`.
@@ -63,9 +80,15 @@ Radon's (1927) linearization correspondence with `Q'(t) = M₁₁(t) Q(t) + M₁
   `ODE.radonVecTwoM12`--`ODE.radonVecTwoW`, `ODE.radonVecTwo_isVectorRiccatiSolOn`,
   `ODE.radonCosMatrix_pi_div_two_det`, `ODE.tendsto_radonSin_mul_radonCos_inv_pi_div_two`,
   `ODE.not_exists_isMatrixRiccatiSolOn_tan_Icc_pi_div_two`.
+
+## References
+
+* Olga S. Rozanova, *Criterion of singularity formation for radial solutions of the pressureless
+  Euler-Poisson equations in exceptional dimension*, arXiv:2408.13794 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set Topology
 open scoped Matrix Matrix.Norms.Operator
@@ -100,7 +123,9 @@ private noncomputable def evalMatrixCLM {m n : Type*} [Fintype m] [Fintype n] (i
       change |A i j| ≤ 1 * ‖A‖; rw [one_mul, ← Real.norm_eq_abs]
       exact Matrix.norm_apply_le_linfty_opNorm A i j)
 
-private lemma hasDerivWithinAt_matrix_iff {m n : Type*} [Finite m] [Finite n]
+/-- Equivalence between `HasDerivWithinAt` on a real matrix path and entrywise
+`HasDerivWithinAt` across all `(i, j)`. -/
+theorem hasDerivWithinAt_matrix_iff {m n : Type*} [Finite m] [Finite n]
     {X : ℝ → Matrix m n ℝ} {X' : Matrix m n ℝ} {S : Set ℝ} {t : ℝ} :
     HasDerivWithinAt X X' S t ↔ ∀ i j, HasDerivWithinAt (fun s ↦ X s i j) (X' i j) S t := by
   have : Fintype m := Fintype.ofFinite m; have : Fintype n := Fintype.ofFinite n
@@ -114,7 +139,8 @@ private lemma hasDerivWithinAt_matrix_iff {m n : Type*} [Finite m] [Finite n]
     simpa only [Matrix.smul_single, smul_eq_mul, mul_one] using (Matrix.matrix_eq_sum_single M).symm
   simpa only [hsum] using hd
 
-private lemma hasDerivAt_matrix_iff {m n : Type*} [Finite m] [Finite n]
+/-- Equivalence between `HasDerivAt` on a real matrix path and entrywise `HasDerivAt`. -/
+theorem hasDerivAt_matrix_iff {m n : Type*} [Finite m] [Finite n]
     {X : ℝ → Matrix m n ℝ} {X' : Matrix m n ℝ} {t : ℝ} :
     HasDerivAt X X' t ↔ ∀ i j, HasDerivAt (fun s ↦ X s i j) (X' i j) t :=
   ⟨fun h i j ↦ hasDerivWithinAt_univ_tvs.1
@@ -122,7 +148,8 @@ private lemma hasDerivAt_matrix_iff {m n : Type*} [Finite m] [Finite n]
    fun h ↦ hasDerivWithinAt_univ_tvs.1
     (hasDerivWithinAt_matrix_iff.2 fun i j ↦ hasDerivWithinAt_univ_tvs.2 (h i j))⟩
 
-private lemma hasDerivWithinAt_matrix_mul {l m n : Type*} [Finite l] [Fintype m] [Finite n]
+/-- Product rule for `HasDerivWithinAt` of matrix multiplication. -/
+theorem hasDerivWithinAt_matrix_mul {l m n : Type*} [Finite l] [Fintype m] [Finite n]
     {A : ℝ → Matrix l m ℝ} {B : ℝ → Matrix m n ℝ} {A' : Matrix l m ℝ} {B' : Matrix m n ℝ}
     {S : Set ℝ} {t : ℝ} (hA : HasDerivWithinAt A A' S t) (hB : HasDerivWithinAt B B' S t) :
     HasDerivWithinAt (fun s ↦ A s * B s) (A' * B t + A t * B') S t := by
@@ -133,7 +160,18 @@ private lemma hasDerivWithinAt_matrix_mul {l m n : Type*} [Finite l] [Fintype m]
       (hasDerivWithinAt_matrix_iff.1 hA i k).mul (hasDerivWithinAt_matrix_iff.1 hB k j)
   simpa only [Matrix.mul_apply, Matrix.add_apply, Finset.sum_add_distrib] using hsum
 
-private lemma hasDerivWithinAt_fromRows_iff {m₁ m₂ n : Type*} [Finite m₁] [Finite m₂] [Finite n]
+/-- Product rule for `HasDerivAt` of matrix multiplication. -/
+theorem hasDerivAt_matrix_mul {l m n : Type*} [Finite l] [Fintype m] [Finite n]
+    {A : ℝ → Matrix l m ℝ} {B : ℝ → Matrix m n ℝ} {A' : Matrix l m ℝ} {B' : Matrix m n ℝ}
+    {t : ℝ} (hA : HasDerivAt A A' t) (hB : HasDerivAt B B' t) :
+    HasDerivAt (fun s ↦ A s * B s) (A' * B t + A t * B') t :=
+  hasDerivWithinAt_univ_tvs.1
+    (hasDerivWithinAt_matrix_mul (hasDerivWithinAt_univ_tvs.2 hA)
+      (hasDerivWithinAt_univ_tvs.2 hB))
+
+/-- Characterization of `HasDerivWithinAt` for a vertically stacked block matrix
+`Matrix.fromRows (A₁ s) (A₂ s)`. -/
+theorem hasDerivWithinAt_fromRows_iff {m₁ m₂ n : Type*} [Finite m₁] [Finite m₂] [Finite n]
     {A₁ : ℝ → Matrix m₁ n ℝ} {A₂ : ℝ → Matrix m₂ n ℝ} {A₁' : Matrix m₁ n ℝ}
     {A₂' : Matrix m₂ n ℝ} {S : Set ℝ} {t : ℝ} :
     HasDerivWithinAt (fun s ↦ Matrix.fromRows (A₁ s) (A₂ s)) (Matrix.fromRows A₁' A₂') S t ↔
@@ -141,7 +179,9 @@ private lemma hasDerivWithinAt_fromRows_iff {m₁ m₂ n : Type*} [Finite m₁] 
   simp only [hasDerivWithinAt_matrix_iff, Sum.forall, Matrix.fromRows_apply_inl,
     Matrix.fromRows_apply_inr]
 
-private lemma hasDerivAt_fromRows_iff {m₁ m₂ n : Type*} [Finite m₁] [Finite m₂] [Finite n]
+/-- Characterization of `HasDerivAt` for a vertically stacked block matrix
+`Matrix.fromRows (A₁ s) (A₂ s)`. -/
+theorem hasDerivAt_fromRows_iff {m₁ m₂ n : Type*} [Finite m₁] [Finite m₂] [Finite n]
     {A₁ : ℝ → Matrix m₁ n ℝ} {A₂ : ℝ → Matrix m₂ n ℝ} {A₁' : Matrix m₁ n ℝ}
     {A₂' : Matrix m₂ n ℝ} {t : ℝ} :
     HasDerivAt (fun s ↦ Matrix.fromRows (A₁ s) (A₂ s)) (Matrix.fromRows A₁' A₂') t ↔
@@ -149,7 +189,26 @@ private lemma hasDerivAt_fromRows_iff {m₁ m₂ n : Type*} [Finite m₁] [Finit
   simp only [hasDerivAt_matrix_iff, Sum.forall, Matrix.fromRows_apply_inl,
     Matrix.fromRows_apply_inr]
 
-private lemma continuousOn_matrix_iff {m n : Type*} [Finite m] [Finite n]
+/-- Characterization of `HasDerivWithinAt` for a `2 × 2` block matrix
+`Matrix.fromBlocks (A s) (B s) (C s) (D s)`. -/
+theorem hasDerivWithinAt_fromBlocks_iff {n m l k : Type*}
+    [Finite n] [Finite m] [Finite l] [Finite k]
+    {A : ℝ → Matrix n l ℝ} {B : ℝ → Matrix n k ℝ}
+    {C : ℝ → Matrix m l ℝ} {D : ℝ → Matrix m k ℝ}
+    {A' : Matrix n l ℝ} {B' : Matrix n k ℝ} {C' : Matrix m l ℝ} {D' : Matrix m k ℝ}
+    {S : Set ℝ} {t : ℝ} :
+    HasDerivWithinAt (fun s ↦ Matrix.fromBlocks (A s) (B s) (C s) (D s))
+        (Matrix.fromBlocks A' B' C' D') S t ↔
+      HasDerivWithinAt A A' S t ∧ HasDerivWithinAt B B' S t ∧
+        HasDerivWithinAt C C' S t ∧ HasDerivWithinAt D D' S t := by
+  simp only [hasDerivWithinAt_matrix_iff, Sum.forall, Matrix.fromBlocks_apply₁₁,
+    Matrix.fromBlocks_apply₁₂, Matrix.fromBlocks_apply₂₁, Matrix.fromBlocks_apply₂₂]
+  exact ⟨fun ⟨h1, h2⟩ ↦ ⟨fun i j ↦ (h1 i).1 j, fun i j ↦ (h1 i).2 j,
+      fun i j ↦ (h2 i).1 j, fun i j ↦ (h2 i).2 j⟩,
+    fun ⟨hA, hB, hC, hD⟩ ↦ ⟨fun i ↦ ⟨hA i, hB i⟩, fun i ↦ ⟨hC i, hD i⟩⟩⟩
+
+/-- Equivalence between `ContinuousOn` for a real matrix path and entrywise `ContinuousOn`. -/
+theorem continuousOn_matrix_iff {m n : Type*} [Finite m] [Finite n]
     {A : ℝ → Matrix m n ℝ} {S : Set ℝ} :
     ContinuousOn A S ↔ ∀ i j, ContinuousOn (fun t ↦ A t i j) S := by
   have : Fintype m := Fintype.ofFinite m; have : Fintype n := Fintype.ofFinite n
@@ -162,13 +221,15 @@ private lemma continuousOn_matrix_iff {m n : Type*} [Finite m] [Finite n]
       continuousOn_finsetSum Finset.univ fun j _ ↦ (h i j).smul continuousOn_const
   simpa only [hsum] using hc
 
-private lemma continuousOn_matrix_mul {l m n : Type*} [Finite l] [Fintype m] [Finite n]
+/-- Continuity on `S` of a matrix product `t ↦ A t * B t`. -/
+theorem continuousOn_matrix_mul {l m n : Type*} [Finite l] [Fintype m] [Finite n]
     {A : ℝ → Matrix l m ℝ} {B : ℝ → Matrix m n ℝ} {S : Set ℝ}
     (hA : ContinuousOn A S) (hB : ContinuousOn B S) : ContinuousOn (fun t ↦ A t * B t) S :=
   continuousOn_matrix_iff.2 fun i j ↦ continuousOn_finsetSum Finset.univ fun k _ ↦
     (continuousOn_matrix_iff.1 hA i k).mul (continuousOn_matrix_iff.1 hB k j)
 
-private lemma continuousOn_fromBlocks {m₁ m₂ n₁ n₂ : Type*}
+/-- Continuity on `S` of a `2 × 2` block matrix path from continuity of its four blocks. -/
+theorem continuousOn_fromBlocks {m₁ m₂ n₁ n₂ : Type*}
     [Finite m₁] [Finite m₂] [Finite n₁] [Finite n₂]
     {A : ℝ → Matrix m₁ n₁ ℝ} {B : ℝ → Matrix m₁ n₂ ℝ}
     {C : ℝ → Matrix m₂ n₁ ℝ} {D : ℝ → Matrix m₂ n₂ ℝ} {S : Set ℝ}
@@ -192,16 +253,77 @@ end MatrixHelpers
 
 section MatrixRiccatiDefs
 
+section RCLikeDefs
+
+variable {𝕜 m n : Type*} [Fintype m] [Fintype n]
+
+/-- Right-hand side of the non-symmetric rectangular `m × n` matrix Riccati ODE
+`W'(t) = M₂₁(t) + M₂₂(t) * W(t) - W(t) * M₁₁(t) - W(t) * M₁₂(t) * W(t)`. -/
+@[expose] def riccatiRHS [Ring 𝕜] (M₁₁ : ℝ → Matrix n n 𝕜) (M₁₂ : ℝ → Matrix n m 𝕜)
+    (M₂₁ : ℝ → Matrix m n 𝕜) (M₂₂ : ℝ → Matrix m m 𝕜) (t : ℝ) (W : Matrix m n 𝕜) :
+    Matrix m n 𝕜 :=
+  M₂₁ t + M₂₂ t * W - W * M₁₁ t - W * M₁₂ t * W
+
+/-- Definitional unfolding of `ODE.riccatiRHS`. -/
+theorem riccatiRHS_def [Ring 𝕜] (M₁₁ : ℝ → Matrix n n 𝕜) (M₁₂ : ℝ → Matrix n m 𝕜)
+    (M₂₁ : ℝ → Matrix m n 𝕜) (M₂₂ : ℝ → Matrix m m 𝕜) :
+    riccatiRHS M₁₁ M₁₂ M₂₁ M₂₂ =
+      fun t W ↦ M₂₁ t + M₂₂ t * W - W * M₁₁ t - W * M₁₂ t * W := rfl
+
+@[simp, grind =]
+theorem riccatiRHS_apply [Ring 𝕜] (M₁₁ : ℝ → Matrix n n 𝕜) (M₁₂ : ℝ → Matrix n m 𝕜)
+    (M₂₁ : ℝ → Matrix m n 𝕜) (M₂₂ : ℝ → Matrix m m 𝕜) (t : ℝ) (W : Matrix m n 𝕜) :
+    riccatiRHS M₁₁ M₁₂ M₂₁ M₂₂ t W =
+      M₂₁ t + M₂₂ t * W - W * M₁₁ t - W * M₁₂ t * W := rfl
+
+/-- Classical `HasDerivWithinAt` rectangular matrix Riccati solution predicate on `S : Set ℝ`
+over any scalar field `𝕜` (`[RCLike 𝕜]`). -/
+@[expose] def IsMatrixRiccatiSolOnOver [RCLike 𝕜] (M₁₁ : ℝ → Matrix n n 𝕜)
+    (M₁₂ : ℝ → Matrix n m 𝕜) (M₂₁ : ℝ → Matrix m n 𝕜) (M₂₂ : ℝ → Matrix m m 𝕜)
+    (W : ℝ → Matrix m n 𝕜) (S : Set ℝ) : Prop :=
+  ∀ t ∈ S, HasDerivWithinAt W (M₂₁ t + M₂₂ t * W t - W t * M₁₁ t - W t * M₁₂ t * W t) S t
+
+/-- Definitional unfolding of `ODE.IsMatrixRiccatiSolOnOver`. -/
+theorem isMatrixRiccatiSolOnOver_def [RCLike 𝕜] (M₁₁ : ℝ → Matrix n n 𝕜)
+    (M₁₂ : ℝ → Matrix n m 𝕜) (M₂₁ : ℝ → Matrix m n 𝕜) (M₂₂ : ℝ → Matrix m m 𝕜)
+    (W : ℝ → Matrix m n 𝕜) (S : Set ℝ) :
+    IsMatrixRiccatiSolOnOver M₁₁ M₁₂ M₂₁ M₂₂ W S = (∀ t ∈ S, HasDerivWithinAt W
+      (M₂₁ t + M₂₂ t * W t - W t * M₁₁ t - W t * M₁₂ t * W t) S t) := rfl
+
+@[grind =]
+theorem isMatrixRiccatiSolOnOver_iff [RCLike 𝕜] {M₁₁ : ℝ → Matrix n n 𝕜}
+    {M₁₂ : ℝ → Matrix n m 𝕜} {M₂₁ : ℝ → Matrix m n 𝕜} {M₂₂ : ℝ → Matrix m m 𝕜}
+    {W : ℝ → Matrix m n 𝕜} {S : Set ℝ} :
+    IsMatrixRiccatiSolOnOver M₁₁ M₁₂ M₂₁ M₂₂ W S ↔
+      ∀ t ∈ S, HasDerivWithinAt W (M₂₁ t + M₂₂ t * W t - W t * M₁₁ t - W t * M₁₂ t * W t) S t :=
+  Iff.rfl
+
+/-- Subset monotonicity for `ODE.IsMatrixRiccatiSolOnOver`. -/
+theorem IsMatrixRiccatiSolOnOver.mono [RCLike 𝕜] {M₁₁ : ℝ → Matrix n n 𝕜}
+    {M₁₂ : ℝ → Matrix n m 𝕜} {M₂₁ : ℝ → Matrix m n 𝕜} {M₂₂ : ℝ → Matrix m m 𝕜}
+    {W : ℝ → Matrix m n 𝕜} {S T : Set ℝ}
+    (hW : IsMatrixRiccatiSolOnOver M₁₁ M₁₂ M₂₁ M₂₂ W T) (hST : S ⊆ T) :
+    IsMatrixRiccatiSolOnOver M₁₁ M₁₂ M₂₁ M₂₂ W S := fun t ht ↦ (hW t (hST ht)).mono hST
+
+/-- Continuity on `S` of any `ODE.IsMatrixRiccatiSolOnOver` solution. -/
+theorem IsMatrixRiccatiSolOnOver.continuousOn [RCLike 𝕜] {M₁₁ : ℝ → Matrix n n 𝕜}
+    {M₁₂ : ℝ → Matrix n m 𝕜} {M₂₁ : ℝ → Matrix m n 𝕜} {M₂₂ : ℝ → Matrix m m 𝕜}
+    {W : ℝ → Matrix m n 𝕜} {S : Set ℝ}
+    (hW : IsMatrixRiccatiSolOnOver M₁₁ M₁₂ M₂₁ M₂₂ W S) :
+    ContinuousOn W S := fun t ht ↦ (hW t ht).continuousWithinAt
+
+end RCLikeDefs
+
 variable {m n : Type*} [Fintype m] [Fintype n]
 
 /-- A matrix-valued function `W : ℝ → Matrix m n ℝ` solves the rectangular matrix Riccati ODE
 `W'(t) = M₂₁ t + M₂₂ t * W t - W t * M₁₁ t - W t * M₁₂ t * W t` on `S : Set ℝ`. -/
-def IsMatrixRiccatiSolOn (M₁₁ : ℝ → Matrix n n ℝ) (M₁₂ : ℝ → Matrix n m ℝ)
+@[expose] def IsMatrixRiccatiSolOn (M₁₁ : ℝ → Matrix n n ℝ) (M₁₂ : ℝ → Matrix n m ℝ)
     (M₂₁ : ℝ → Matrix m n ℝ) (M₂₂ : ℝ → Matrix m m ℝ) (W : ℝ → Matrix m n ℝ) (S : Set ℝ) : Prop :=
-  ∀ t ∈ S, HasDerivWithinAt W (M₂₁ t + M₂₂ t * W t - W t * M₁₁ t - W t * M₁₂ t * W t) S t
+  IsMatrixRiccatiSolOnOver M₁₁ M₁₂ M₂₁ M₂₂ W S
 
 /-- Global rectangular matrix Riccati ODE solution on `ℝ`. -/
-def IsMatrixRiccatiSol (M₁₁ : ℝ → Matrix n n ℝ) (M₁₂ : ℝ → Matrix n m ℝ)
+@[expose] def IsMatrixRiccatiSol (M₁₁ : ℝ → Matrix n n ℝ) (M₁₂ : ℝ → Matrix n m ℝ)
     (M₂₁ : ℝ → Matrix m n ℝ) (M₂₂ : ℝ → Matrix m m ℝ) (W : ℝ → Matrix m n ℝ) : Prop :=
   ∀ t : ℝ, HasDerivAt W (M₂₁ t + M₂₂ t * W t - W t * M₁₁ t - W t * M₁₂ t * W t) t
 
@@ -270,14 +392,14 @@ variable {m n : Type*} [Fintype m] [Fintype n]
 
 /-- A pair `(Q, P)` solves the associated homogeneous Radon linear system on `S : Set ℝ` if
 `Q'(t) = M₁₁ t * Q t + M₁₂ t * P t` and `P'(t) = M₂₁ t * Q t + M₂₂ t * P t` within `S`. -/
-def IsRadonLinearSolOn (M₁₁ : ℝ → Matrix n n ℝ) (M₁₂ : ℝ → Matrix n m ℝ)
+@[expose] def IsRadonLinearSolOn (M₁₁ : ℝ → Matrix n n ℝ) (M₁₂ : ℝ → Matrix n m ℝ)
     (M₂₁ : ℝ → Matrix m n ℝ) (M₂₂ : ℝ → Matrix m m ℝ)
     (Q : ℝ → Matrix n n ℝ) (P : ℝ → Matrix m n ℝ) (S : Set ℝ) : Prop :=
   (∀ t ∈ S, HasDerivWithinAt Q (M₁₁ t * Q t + M₁₂ t * P t) S t) ∧
     (∀ t ∈ S, HasDerivWithinAt P (M₂₁ t * Q t + M₂₂ t * P t) S t)
 
 /-- Global homogeneous Radon linear system on `ℝ`. -/
-def IsRadonLinearSol (M₁₁ : ℝ → Matrix n n ℝ) (M₁₂ : ℝ → Matrix n m ℝ)
+@[expose] def IsRadonLinearSol (M₁₁ : ℝ → Matrix n n ℝ) (M₁₂ : ℝ → Matrix n m ℝ)
     (M₂₁ : ℝ → Matrix m n ℝ) (M₂₂ : ℝ → Matrix m m ℝ)
     (Q : ℝ → Matrix n n ℝ) (P : ℝ → Matrix m n ℝ) : Prop :=
   (∀ t : ℝ, HasDerivAt Q (M₁₁ t * Q t + M₁₂ t * P t) t) ∧
@@ -601,6 +723,311 @@ theorem isMatrixRiccatiSolOn_Icc_iff_exists_isRadonLinearSolOn {a b t₀ : ℝ}
 
 end RadonLemma
 
+section OrdConnectedRadon
+
+private lemma continuousOn_norm_matrix {m n : Type*} [Fintype m] [Fintype n]
+    {A : ℝ → Matrix m n ℝ} {S : Set ℝ} (hA : ContinuousOn A S) :
+    ContinuousOn (fun s ↦ ‖A s‖) S :=
+  hA.norm
+
+private lemma hasDerivWithinAt_linearPropagator_matrix {k : Type*} [Fintype k] [DecidableEq k]
+    {B : ℝ → Matrix k k ℝ} (hB : Continuous B) (t t₀ : ℝ) (S : Set ℝ) :
+    HasDerivWithinAt (fun s ↦ TauCeti.linearPropagator B s t₀)
+      (B t * TauCeti.linearPropagator B t t₀) S t := by
+  exact hasDerivWithinAt_matrix_ofLinfty
+    (@TauCeti.hasDerivAt_linearPropagator_left (Matrix k k ℝ) Matrix.linftyOpNormedRing
+      Matrix.linftyOpNormedAlgebra _ B
+      (by convert hB; exact Matrix.linftyOpTopologicalSpace_eq k k ℝ) t t₀).hasDerivWithinAt
+
+private lemma linearPropagator_self_matrix {k : Type*} [Fintype k] [DecidableEq k]
+    {B : ℝ → Matrix k k ℝ} (hB : Continuous B) (t₀ : ℝ) :
+    TauCeti.linearPropagator B t₀ t₀ = 1 :=
+  @TauCeti.linearPropagator_self (Matrix k k ℝ) Matrix.linftyOpNormedRing
+    Matrix.linftyOpNormedAlgebra _ B
+    (by convert hB; exact Matrix.linftyOpTopologicalSpace_eq k k ℝ) t₀
+
+/-- **Compatibility along any Radon linear trajectory**: on an order-connected interval `J ⊆ ℝ`
+containing `t₀`, if `W` solves `ODE.IsMatrixRiccatiSolOn` on `J`, `(Q, P)` solves
+`ODE.IsRadonLinearSolOn` on `J`, `M₁₂` and `M₂₂` are continuous on `J`, and `P t₀ = W t₀ * Q t₀`,
+then `P t = W t * Q t` for all `t ∈ J`. -/
+theorem mul_eq_of_isRadonLinearSolOn {m n : Type*} [Fintype m] [Fintype n]
+    {J : Set ℝ} (hJ : J.OrdConnected)
+    {M₁₁ : ℝ → Matrix n n ℝ} {M₁₂ : ℝ → Matrix n m ℝ}
+    {M₂₁ : ℝ → Matrix m n ℝ} {M₂₂ : ℝ → Matrix m m ℝ}
+    {W : ℝ → Matrix m n ℝ} {Q : ℝ → Matrix n n ℝ} {P : ℝ → Matrix m n ℝ} {t₀ : ℝ}
+    (ht₀ : t₀ ∈ J) (hM₁₂ : ContinuousOn M₁₂ J) (hM₂₂ : ContinuousOn M₂₂ J)
+    (hW : IsMatrixRiccatiSolOn M₁₁ M₁₂ M₂₁ M₂₂ W J)
+    (hQP : IsRadonLinearSolOn M₁₁ M₁₂ M₂₁ M₂₂ Q P J)
+    (hinit : P t₀ = W t₀ * Q t₀) :
+    ∀ t ∈ J, P t = W t * Q t := by
+  intro t ht
+  set a : ℝ := min t₀ t
+  set b : ℝ := max t₀ t
+  have ha : a ∈ J := by rcases le_total t₀ t with h | h <;> simp [a, h, ht₀, ht]
+  have hb : b ∈ J := by rcases le_total t₀ t with h | h <;> simp [b, h, ht₀, ht]
+  have hsub : Icc a b ⊆ J := hJ.out ha hb
+  let Z : ℝ → Matrix m n ℝ := fun s ↦ P s - W s * Q s
+  let B : ℝ → Matrix m m ℝ := fun s ↦ M₂₂ s - W s * M₁₂ s
+  obtain ⟨hQ_all, hP_all⟩ := isRadonLinearSolOn_iff.mp hQP
+  have hZ_deriv : ∀ s ∈ Icc a b,
+      @HasDerivWithinAt ℝ _ (Matrix m n ℝ) Matrix.linftyOpNormedAddCommGroup.toAddCommGroup
+        Matrix.linftyOpNormedSpace.toModule _ _ Z (B s * Z s) (Icc a b) s := by
+    intro s hs
+    have hsJ : s ∈ J := hsub hs
+    have hsubd := ((hP_all s hsJ).mono hsub).sub
+      (hasDerivWithinAt_matrix_mul ((hW s hsJ).mono hsub) ((hQ_all s hsJ).mono hsub))
+    refine hasDerivWithinAt_matrix_toLinfty (hsubd.congr_deriv ?_)
+    simp only [B, Z, sub_eq_add_neg, Matrix.add_mul, Matrix.mul_add, Matrix.neg_mul,
+      Matrix.mul_neg, Matrix.mul_assoc]
+    abel
+  have hB_cont : ContinuousOn B (Icc a b) :=
+    (hM₂₂.mono hsub).sub (continuousOn_matrix_mul (hW.continuousOn.mono hsub) (hM₁₂.mono hsub))
+  obtain ⟨K, hK⟩ := isCompact_Icc.bddAbove_image (continuousOn_norm_matrix hB_cont)
+  have hbound : ∀ s ∈ Icc a b, ‖B s * Z s‖ ≤ K * ‖Z s‖ := fun s hs ↦
+    (Matrix.linfty_opNorm_mul (B s) (Z s)).trans
+      (mul_le_mul_of_nonneg_right (hK (mem_image_of_mem _ hs)) (norm_nonneg _))
+  have hZ0 : Z t₀ = 0 := sub_eq_zero.mpr hinit
+  have ht_Icc : t ∈ Icc a b := ⟨min_le_right _ _, le_max_right _ _⟩
+  have ht₀_Icc : t₀ ∈ Icc a b := ⟨min_le_left _ _, le_max_left _ _⟩
+  exact sub_eq_zero.mp (TauCeti.eq_zero_of_norm_deriv_le_mul_norm_self_of_mem_Icc
+    hZ_deriv hbound ht₀_Icc hZ0 t ht_Icc)
+
+private noncomputable def propIcc {k : Type*} [Fintype k] [DecidableEq k]
+    (A : ℝ → Matrix k k ℝ) (a b : ℝ) (hab : a ≤ b) (t₀ : ℝ) (Q₀ : Matrix k k ℝ) (t : ℝ) :
+    Matrix k k ℝ :=
+  TauCeti.linearPropagator (fun s ↦ A (Set.projIcc a b hab s)) t t₀ * Q₀
+
+private theorem continuous_projIcc_comp {E : Type*} [TopologicalSpace E] {A : ℝ → E}
+    {J : Set ℝ} {a b : ℝ} (hab : a ≤ b) (hsub : Icc a b ⊆ J) (hA : ContinuousOn A J) :
+    Continuous (fun s ↦ A ((Set.projIcc a b hab s : ℝ))) :=
+  (hA.mono hsub).comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
+    fun _ ↦ Subtype.coe_prop _
+
+private theorem hasDerivWithinAt_propIcc {k : Type*} [Fintype k] [DecidableEq k]
+    {A : ℝ → Matrix k k ℝ} {J : Set ℝ} {a b : ℝ} (hab : a ≤ b) (hsub : Icc a b ⊆ J)
+    (hA : ContinuousOn A J) (t₀ : ℝ) (Q₀ : Matrix k k ℝ) {t : ℝ} (ht : t ∈ Icc a b) :
+    HasDerivWithinAt (propIcc A a b hab t₀ Q₀) (A t * propIcc A a b hab t₀ Q₀ t)
+      (Icc a b) t := by
+  have hprop := hasDerivWithinAt_linearPropagator_matrix
+    (continuous_projIcc_comp hab hsub hA) t t₀ (Icc a b)
+  have hd := hasDerivWithinAt_matrix_mul hprop (hasDerivWithinAt_const t (Icc a b) Q₀)
+  rw [Set.projIcc_of_mem hab ht, Matrix.mul_zero, add_zero, Matrix.mul_assoc] at hd
+  exact hd
+
+private theorem propIcc_congr {k : Type*} [Fintype k] [DecidableEq k]
+    {A : ℝ → Matrix k k ℝ} {J : Set ℝ} {a₁ b₁ a₂ b₂ t₀ t : ℝ}
+    (h₁ : a₁ ≤ b₁) (h₂ : a₂ ≤ b₂) (hsub₁ : Icc a₁ b₁ ⊆ J) (hsub₂ : Icc a₂ b₂ ⊆ J)
+    (hsub₁₂ : Icc a₁ b₁ ⊆ Icc a₂ b₂) (hA : ContinuousOn A J) (Q₀ : Matrix k k ℝ)
+    (ht₀ : t₀ ∈ Icc a₁ b₁) (ht : t ∈ Icc a₁ b₁) :
+    propIcc A a₁ b₁ h₁ t₀ Q₀ t = propIcc A a₂ b₂ h₂ t₀ Q₀ t := by
+  let Z : ℝ → Matrix k k ℝ := fun s ↦ propIcc A a₁ b₁ h₁ t₀ Q₀ s - propIcc A a₂ b₂ h₂ t₀ Q₀ s
+  have hZ_deriv : ∀ s ∈ Icc a₁ b₁,
+      @HasDerivWithinAt ℝ _ (Matrix k k ℝ) Matrix.linftyOpNormedAddCommGroup.toAddCommGroup
+        Matrix.linftyOpNormedSpace.toModule _ _ Z (A s * Z s) (Icc a₁ b₁) s := fun s hs ↦ by
+    have hd₁ := hasDerivWithinAt_propIcc h₁ hsub₁ hA t₀ Q₀ hs
+    have hd₂ := (hasDerivWithinAt_propIcc h₂ hsub₂ hA t₀ Q₀ (hsub₁₂ hs)).mono hsub₁₂
+    exact hasDerivWithinAt_matrix_toLinfty ((hd₁.sub hd₂).congr_deriv (by simp [Z, mul_sub]))
+  obtain ⟨K, hK⟩ := isCompact_Icc.bddAbove_image (continuousOn_norm_matrix (hA.mono hsub₁))
+  have hbound : ∀ s ∈ Icc a₁ b₁, ‖A s * Z s‖ ≤ K * ‖Z s‖ := fun s hs ↦
+    (Matrix.linfty_opNorm_mul (A s) (Z s)).trans
+      (mul_le_mul_of_nonneg_right (hK (mem_image_of_mem _ hs)) (norm_nonneg _))
+  have hZ0 : Z t₀ = 0 := by
+    simp [Z, propIcc, linearPropagator_self_matrix (continuous_projIcc_comp h₁ hsub₁ hA) t₀,
+      linearPropagator_self_matrix (continuous_projIcc_comp h₂ hsub₂ hA) t₀]
+  exact sub_eq_zero.mp (TauCeti.eq_zero_of_norm_deriv_le_mul_norm_self_of_mem_Icc
+    hZ_deriv hbound ht₀ hZ0 t ht)
+
+private theorem ordConnected_exists_Icc_mem_nhdsWithin {J : Set ℝ}
+    {t₀ t : ℝ} (ht₀ : t₀ ∈ J) (ht : t ∈ J) :
+    ∃ a b, a ∈ J ∧ b ∈ J ∧ a ≤ min t₀ t ∧ max t₀ t ≤ b ∧ Icc a b ∈ 𝓝[J] t := by
+  by_cases hlt : ∃ x ∈ J, x < t
+  · obtain ⟨x, hxJ, hxt⟩ := hlt
+    by_cases hgt : ∃ y ∈ J, t < y
+    · obtain ⟨y, hyJ, hty⟩ := hgt
+      refine ⟨min t₀ x, max t₀ y, ?_, ?_, min_le_min le_rfl hxt.le, max_le_max le_rfl hty.le, ?_⟩
+      · rcases le_total t₀ x with h | h <;> simp [h, ht₀, hxJ]
+      · rcases le_total t₀ y with h | h <;> simp [h, ht₀, hyJ]
+      · refine mem_nhdsWithin.mpr ⟨Ioo (min t₀ x) (max t₀ y), isOpen_Ioo,
+          ⟨lt_of_le_of_lt (min_le_right _ _) hxt, lt_of_lt_of_le hty (le_max_right _ _)⟩,
+          fun _ hz ↦ Ioo_subset_Icc_self hz.1⟩
+    · have hmax : ∀ z ∈ J, z ≤ t := fun z hz ↦ not_lt.mp fun htz ↦ hgt ⟨z, hz, htz⟩
+      refine ⟨min t₀ x, t, ?_, ht, min_le_min le_rfl hxt.le, max_le (hmax t₀ ht₀) le_rfl, ?_⟩
+      · rcases le_total t₀ x with h | h <;> simp [h, ht₀, hxJ]
+      · refine mem_nhdsWithin.mpr ⟨Ioi (min t₀ x), isOpen_Ioi,
+          lt_of_le_of_lt (min_le_right _ _) hxt, fun z hz ↦ ⟨le_of_lt hz.1, hmax z hz.2⟩⟩
+  · have hmin : ∀ z ∈ J, t ≤ z := fun z hz ↦ not_lt.mp fun hzt ↦ hlt ⟨z, hz, hzt⟩
+    by_cases hgt : ∃ y ∈ J, t < y
+    · obtain ⟨y, hyJ, hty⟩ := hgt
+      refine ⟨t, max t₀ y, ht, ?_, le_min (hmin t₀ ht₀) le_rfl, max_le_max le_rfl hty.le, ?_⟩
+      · rcases le_total t₀ y with h | h <;> simp [h, ht₀, hyJ]
+      · refine mem_nhdsWithin.mpr ⟨Iio (max t₀ y), isOpen_Iio,
+          lt_of_lt_of_le hty (le_max_right _ _), fun z hz ↦ ⟨hmin z hz.2, le_of_lt hz.1⟩⟩
+    · have hsing : ∀ z ∈ J, z = t := fun z hz ↦
+        le_antisymm (not_lt.mp fun htz ↦ hgt ⟨z, hz, htz⟩) (hmin z hz)
+      refine ⟨t, t, ht, ht, le_min (le_of_eq (hsing t₀ ht₀).symm) le_rfl,
+        max_le (le_of_eq (hsing t₀ ht₀)) le_rfl, ?_⟩
+      exact mem_nhdsWithin.mpr ⟨univ, isOpen_univ, mem_univ _, fun z hz ↦ by
+        simp [hsing z hz.2]⟩
+
+/-- **Converse Radon Lemma on any order-connected interval `J ⊆ ℝ` with arbitrary invertible
+`Q₀`**: if `M₁₁, M₁₂` are continuous on `J`, `t₀ ∈ J`, `W` solves `ODE.IsMatrixRiccatiSolOn` on
+`J`, and `IsUnit Q₀`, then there exist `(Q, P)` solving `ODE.IsRadonLinearSolOn` on `J` with
+`Q t₀ = Q₀`, `P t₀ = W t₀ * Q₀`, `IsUnit (Q t)` for all `t ∈ J`, and `W t = P t * (Q t)⁻¹` on
+`J`. -/
+theorem exists_isRadonLinearSolOn_of_isMatrixRiccatiSolOn_init
+    {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
+    {J : Set ℝ} (hJ : J.OrdConnected)
+    {M₁₁ : ℝ → Matrix n n ℝ} {M₁₂ : ℝ → Matrix n m ℝ}
+    {M₂₁ : ℝ → Matrix m n ℝ} {M₂₂ : ℝ → Matrix m m ℝ}
+    {W : ℝ → Matrix m n ℝ} {t₀ : ℝ} (ht₀ : t₀ ∈ J)
+    (hM₁₁ : ContinuousOn M₁₁ J) (hM₁₂ : ContinuousOn M₁₂ J)
+    (hW : IsMatrixRiccatiSolOn M₁₁ M₁₂ M₂₁ M₂₂ W J)
+    (Q₀ : Matrix n n ℝ) (hQ₀ : IsUnit Q₀) :
+    ∃ Q : ℝ → Matrix n n ℝ, ∃ P : ℝ → Matrix m n ℝ,
+      IsRadonLinearSolOn M₁₁ M₁₂ M₂₁ M₂₂ Q P J ∧
+      Q t₀ = Q₀ ∧ P t₀ = W t₀ * Q₀ ∧
+      (∀ t ∈ J, IsUnit (Q t)) ∧ (∀ t ∈ J, W t = P t * (Q t)⁻¹) := by
+  let A : ℝ → Matrix n n ℝ := fun s ↦ M₁₁ s + M₁₂ s * W s
+  have hA : ContinuousOn A J := hM₁₁.add (continuousOn_matrix_mul hM₁₂ hW.continuousOn)
+  let Q : ℝ → Matrix n n ℝ := fun t ↦ propIcc A (min t₀ t) (max t₀ t) min_le_max t₀ Q₀ t
+  let P : ℝ → Matrix m n ℝ := fun t ↦ W t * Q t
+  have hQ_eq_on : ∀ {a b : ℝ}, a ∈ J → b ∈ J → (hab : a ≤ b) → t₀ ∈ Icc a b →
+      Set.EqOn Q (propIcc A a b hab t₀ Q₀) (Icc a b) := by
+    intro a b ha hb hab ht₀ab s hs
+    have hsJ : s ∈ J := hJ.out ha hb hs
+    have hminJ : min t₀ s ∈ J := by rcases le_total t₀ s with h | h <;> simp [h, ht₀, hsJ]
+    have hmaxJ : max t₀ s ∈ J := by rcases le_total t₀ s with h | h <;> simp [h, ht₀, hsJ]
+    have ha_le : a ≤ min t₀ s := le_min ht₀ab.1 hs.1
+    have hb_le : max t₀ s ≤ b := max_le ht₀ab.2 hs.2
+    exact propIcc_congr min_le_max hab (hJ.out hminJ hmaxJ)
+      (hJ.out ha hb) (fun _ hx ↦ ⟨ha_le.trans hx.1, hx.2.trans hb_le⟩) hA Q₀
+      ⟨min_le_left _ _, le_max_left _ _⟩ ⟨min_le_right _ _, le_max_right _ _⟩
+  have hQ_deriv : ∀ t ∈ J, HasDerivWithinAt Q (A t * Q t) J t := by
+    intro t ht
+    obtain ⟨a, b, ha, hb, hmin, hmax, hnhds⟩ := ordConnected_exists_Icc_mem_nhdsWithin ht₀ ht
+    have hab : a ≤ b := hmin.trans (min_le_max.trans hmax)
+    have ht₀ab : t₀ ∈ Icc a b := ⟨hmin.trans (min_le_left _ _), (le_max_left _ _).trans hmax⟩
+    have htab : t ∈ Icc a b := ⟨hmin.trans (min_le_right _ _), (le_max_right _ _).trans hmax⟩
+    have heq := hQ_eq_on ha hb hab ht₀ab
+    have hd := (hasDerivWithinAt_propIcc hab (hJ.out ha hb) hA t₀ Q₀ htab).congr heq (heq htab)
+    rw [← heq htab] at hd
+    exact hd.mono_of_mem_nhdsWithin hnhds
+  have hQ_t₀ : Q t₀ = Q₀ := by
+    dsimp [Q, propIcc]
+    have hsub0 : Icc (min t₀ t₀) (max t₀ t₀) ⊆ J := by simpa using hJ.out ht₀ ht₀
+    rw [linearPropagator_self_matrix (continuous_projIcc_comp min_le_max hsub0 hA) t₀,
+      Matrix.one_mul]
+  have hQP : IsRadonLinearSolOn M₁₁ M₁₂ M₂₁ M₂₂ Q P J := by
+    rw [isRadonLinearSolOn_iff]
+    refine ⟨fun t ht ↦ (hQ_deriv t ht).congr_deriv
+        (by simp [A, P, Matrix.add_mul, Matrix.mul_assoc]),
+      fun t ht ↦ (hasDerivWithinAt_matrix_mul (hW t ht) (hQ_deriv t ht)).congr_deriv ?_⟩
+    simp only [P, A, sub_eq_add_neg, Matrix.add_mul, Matrix.mul_add, Matrix.neg_mul,
+      Matrix.mul_assoc]
+    abel
+  have hQu : ∀ t ∈ J, IsUnit (Q t) := by
+    intro t ht
+    rw [Matrix.isUnit_iff_of_hasDerivWithinAt_mul_left hJ hA hQ_deriv ht₀ ht]
+    simpa [hQ_t₀] using hQ₀
+  refine ⟨Q, P, hQP, hQ_t₀, by simp [P, hQ_t₀], hQu, fun t ht ↦ ?_⟩
+  have hQd : IsUnit (Q t).det := (Matrix.isUnit_iff_isUnit_det _).1 (hQu t ht)
+  simp only [P, Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hQd, Matrix.mul_one]
+
+/-- **Radon's Lemma (order-connected equivalence, unit form)**: for continuous `M₁₁, M₁₂` on an
+order-connected interval `J` and `t₀ ∈ J`, `W` solves `ODE.IsMatrixRiccatiSolOn` on `J` iff
+there exists `(Q, P)` solving `ODE.IsRadonLinearSolOn` on `J` with `Q t₀ = 1`, `P t₀ = W t₀`,
+`IsUnit (Q t)` on `J`, and `W t = P t * (Q t)⁻¹` on `J`. -/
+theorem isMatrixRiccatiSolOn_iff_exists_isRadonLinearSolOn
+    {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
+    {J : Set ℝ} (hJ : J.OrdConnected)
+    {M₁₁ : ℝ → Matrix n n ℝ} {M₁₂ : ℝ → Matrix n m ℝ}
+    {M₂₁ : ℝ → Matrix m n ℝ} {M₂₂ : ℝ → Matrix m m ℝ}
+    {W : ℝ → Matrix m n ℝ} {t₀ : ℝ} (ht₀ : t₀ ∈ J)
+    (hM₁₁ : ContinuousOn M₁₁ J) (hM₁₂ : ContinuousOn M₁₂ J) :
+    IsMatrixRiccatiSolOn M₁₁ M₁₂ M₂₁ M₂₂ W J ↔
+      ∃ Q : ℝ → Matrix n n ℝ, ∃ P : ℝ → Matrix m n ℝ,
+        IsRadonLinearSolOn M₁₁ M₁₂ M₂₁ M₂₂ Q P J ∧
+        Q t₀ = 1 ∧ P t₀ = W t₀ ∧
+        (∀ t ∈ J, IsUnit (Q t)) ∧ (∀ t ∈ J, W t = P t * (Q t)⁻¹) := by
+  refine ⟨fun hW ↦ ?_, fun ⟨Q, P, hQP, _, _, hQu, hEq⟩ ↦ ?_⟩
+  · obtain ⟨Q, P, hQP, hQ₀, hP₀, hQu, hEq⟩ :=
+      exists_isRadonLinearSolOn_of_isMatrixRiccatiSolOn_init hJ ht₀ hM₁₁ hM₁₂ hW 1 isUnit_one
+    exact ⟨Q, P, hQP, hQ₀, by simpa using hP₀, hQu, hEq⟩
+  · have hdet : ∀ t ∈ J, (Q t).det ≠ 0 := fun t ht ↦
+      isUnit_iff_ne_zero.1 ((Matrix.isUnit_iff_isUnit_det _).1 (hQu t ht))
+    exact (isMatrixRiccatiSolOn_mul_inv_of_isRadonLinearSolOn hQP hdet).congr
+      (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
+      fun s hs ↦ (hEq s hs).symm
+
+/-- Fundamental `(n + m) × n` block trajectory generated by the two-parameter Dyson propagator of
+`M = Matrix.fromBlocks M₁₁ M₁₂ M₂₁ M₂₂` from initial state `Matrix.fromRows 1 W₀` at time `t₀`. -/
+@[expose] noncomputable def radonFundamental {m n : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n]
+    (M₁₁ : ℝ → Matrix n n ℝ) (M₁₂ : ℝ → Matrix n m ℝ)
+    (M₂₁ : ℝ → Matrix m n ℝ) (M₂₂ : ℝ → Matrix m m ℝ)
+    (W₀ : Matrix m n ℝ) (t₀ t : ℝ) : Matrix (n ⊕ m) n ℝ :=
+  TauCeti.linearPropagator (fun s ↦ Matrix.fromBlocks (M₁₁ s) (M₁₂ s) (M₂₁ s) (M₂₂ s)) t t₀ *
+    Matrix.fromRows (1 : Matrix n n ℝ) W₀
+
+/-- Definitional unfolding of `ODE.radonFundamental`. -/
+theorem radonFundamental_def {m n : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n]
+    (M₁₁ : ℝ → Matrix n n ℝ) (M₁₂ : ℝ → Matrix n m ℝ)
+    (M₂₁ : ℝ → Matrix m n ℝ) (M₂₂ : ℝ → Matrix m m ℝ)
+    (W₀ : Matrix m n ℝ) (t₀ t : ℝ) :
+    radonFundamental M₁₁ M₁₂ M₂₁ M₂₂ W₀ t₀ t =
+      TauCeti.linearPropagator (fun s ↦ Matrix.fromBlocks (M₁₁ s) (M₁₂ s) (M₂₁ s) (M₂₂ s)) t t₀ *
+        Matrix.fromRows (1 : Matrix n n ℝ) W₀ := rfl
+
+/-- **Dyson propagator construction for the rectangular Riccati Cauchy problem**:
+for continuous `M₁₁, M₁₂, M₂₁, M₂₂` on `ℝ`, the upper and lower block rows `Q` and `P` of
+`ODE.radonFundamental` solve `ODE.IsRadonLinearSolOn` globally on `ℝ` with `Q t₀ = 1` and
+`P t₀ = W₀`, and `P t * (Q t)⁻¹` solves `ODE.IsMatrixRiccatiSolOn` on any set `J ⊆ ℝ` where `Q`
+stays invertible. -/
+theorem isMatrixRiccatiSolOn_radonFundamental {m n : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n]
+    {M₁₁ : ℝ → Matrix n n ℝ} {M₁₂ : ℝ → Matrix n m ℝ}
+    {M₂₁ : ℝ → Matrix m n ℝ} {M₂₂ : ℝ → Matrix m m ℝ}
+    (hM₁₁ : Continuous M₁₁) (hM₁₂ : Continuous M₁₂)
+    (hM₂₁ : Continuous M₂₁) (hM₂₂ : Continuous M₂₂)
+    (W₀ : Matrix m n ℝ) (t₀ : ℝ) :
+    let Y := radonFundamental M₁₁ M₁₂ M₂₁ M₂₂ W₀ t₀
+    let Q := fun t ↦ (Y t).toRows₁
+    let P := fun t ↦ (Y t).toRows₂
+    IsRadonLinearSolOn M₁₁ M₁₂ M₂₁ M₂₂ Q P univ ∧
+      Q t₀ = 1 ∧ P t₀ = W₀ ∧
+      ∀ {J : Set ℝ}, (∀ t ∈ J, IsUnit (Q t)) →
+        IsMatrixRiccatiSolOn M₁₁ M₁₂ M₂₁ M₂₂ (fun t ↦ P t * (Q t)⁻¹) J := by
+  intro Y Q P
+  let M : ℝ → Matrix (n ⊕ m) (n ⊕ m) ℝ :=
+    fun s ↦ Matrix.fromBlocks (M₁₁ s) (M₁₂ s) (M₂₁ s) (M₂₂ s)
+  have hM_cont : Continuous M := continuousOn_univ.mp <|
+    continuousOn_fromBlocks hM₁₁.continuousOn hM₁₂.continuousOn
+      hM₂₁.continuousOn hM₂₂.continuousOn
+  have hY₀ : Y t₀ = Matrix.fromRows (1 : Matrix n n ℝ) W₀ := by
+    change TauCeti.linearPropagator M t₀ t₀ * Matrix.fromRows (1 : Matrix n n ℝ) W₀ = _
+    rw [linearPropagator_self_matrix hM_cont t₀, Matrix.one_mul]
+  have hBL : IsRadonLinearSolOn M₁₁ M₁₂ M₂₁ M₂₂ Q P univ := by
+    rw [isRadonLinearSolOn_iff_fromRows]
+    intro t _
+    have hfun : (fun τ ↦ Matrix.fromRows (Q τ) (P τ)) = Y :=
+      funext fun τ ↦ Matrix.fromRows_toRows (Y τ)
+    rw [hfun, Matrix.fromRows_toRows]
+    have hd := hasDerivWithinAt_linearPropagator_matrix hM_cont t t₀ univ
+    refine (hasDerivWithinAt_matrix_mul hd
+      (hasDerivWithinAt_const t univ (Matrix.fromRows (1 : Matrix n n ℝ) W₀))).congr_deriv ?_
+    change M t * TauCeti.linearPropagator M t t₀ * Matrix.fromRows (1 : Matrix n n ℝ) W₀ +
+      TauCeti.linearPropagator M t t₀ * 0 = M t * Y t
+    rw [Matrix.mul_zero, add_zero, Matrix.mul_assoc]
+    rfl
+  refine ⟨hBL, ?_, ?_, fun hQu ↦ isMatrixRiccatiSolOn_mul_inv_of_isRadonLinearSolOn
+    (hBL.mono (subset_univ _)) fun t ht ↦
+      isUnit_iff_ne_zero.1 ((Matrix.isUnit_iff_isUnit_det _).1 (hQu t ht))⟩
+  · change (Y t₀).toRows₁ = 1; rw [hY₀]; simp
+  · change (Y t₀).toRows₂ = W₀; rw [hY₀]; simp
+
+end OrdConnectedRadon
+
 section MatrixRiccatiUniqueness
 
 /-- **Uniqueness for matrix Riccati solutions on `[a, b]`**: if `M₁₁, M₁₂, M₂₁, M₂₂` are
@@ -633,12 +1060,12 @@ variable {m : Type*} [Fintype m]
 
 /-- A vector-valued curve `w : ℝ → m → ℝ` solves the vector Riccati ODE
 `w'(t) = m₂₁ t + m₂₂ t *ᵥ w t - m₁₁ t • w t - (m₁₂ t ⬝ᵥ w t) • w t` on `S : Set ℝ`. -/
-def IsVectorRiccatiSolOn (m₁₁ : ℝ → ℝ) (m₁₂ m₂₁ : ℝ → m → ℝ)
+@[expose] def IsVectorRiccatiSolOn (m₁₁ : ℝ → ℝ) (m₁₂ m₂₁ : ℝ → m → ℝ)
     (m₂₂ : ℝ → Matrix m m ℝ) (w : ℝ → m → ℝ) (S : Set ℝ) : Prop :=
   ∀ t ∈ S, HasDerivWithinAt w (m₂₁ t + m₂₂ t *ᵥ w t - m₁₁ t • w t - (m₁₂ t ⬝ᵥ w t) • w t) S t
 
 /-- Global vector Riccati ODE solution on `ℝ`. -/
-def IsVectorRiccatiSol (m₁₁ : ℝ → ℝ) (m₁₂ m₂₁ : ℝ → m → ℝ)
+@[expose] def IsVectorRiccatiSol (m₁₁ : ℝ → ℝ) (m₁₂ m₂₁ : ℝ → m → ℝ)
     (m₂₂ : ℝ → Matrix m m ℝ) (w : ℝ → m → ℝ) : Prop :=
   ∀ t : ℝ, HasDerivAt w (m₂₁ t + m₂₂ t *ᵥ w t - m₁₁ t • w t - (m₁₂ t ⬝ᵥ w t) • w t) t
 
@@ -824,7 +1251,7 @@ end VectorRiccati
 section Witnesses
 
 /-- Explicit `1 × 1` tangent, cosine, and sine matrix curves. -/
-noncomputable def tanRiccatiMatrix (t : ℝ) : Matrix (Fin 1) (Fin 1) ℝ :=
+@[expose] noncomputable def tanRiccatiMatrix (t : ℝ) : Matrix (Fin 1) (Fin 1) ℝ :=
   Matrix.of fun _ _ ↦ Real.tan t
 
 theorem tanRiccatiMatrix_def (t : ℝ) :
@@ -834,7 +1261,7 @@ theorem tanRiccatiMatrix_def (t : ℝ) :
     tanRiccatiMatrix t i j = Real.tan t := rfl
 
 /-- Explicit `1 × 1` cosine matrix curve `t ↦ Matrix.of fun _ _ ↦ Real.cos t`. -/
-noncomputable def radonCosMatrix (t : ℝ) : Matrix (Fin 1) (Fin 1) ℝ :=
+@[expose] noncomputable def radonCosMatrix (t : ℝ) : Matrix (Fin 1) (Fin 1) ℝ :=
   Matrix.of fun _ _ ↦ Real.cos t
 
 theorem radonCosMatrix_def (t : ℝ) :
@@ -844,7 +1271,7 @@ theorem radonCosMatrix_def (t : ℝ) :
     radonCosMatrix t i j = Real.cos t := rfl
 
 /-- Explicit `1 × 1` sine matrix curve `t ↦ Matrix.of fun _ _ ↦ Real.sin t`. -/
-noncomputable def radonSinMatrix (t : ℝ) : Matrix (Fin 1) (Fin 1) ℝ :=
+@[expose] noncomputable def radonSinMatrix (t : ℝ) : Matrix (Fin 1) (Fin 1) ℝ :=
   Matrix.of fun _ _ ↦ Real.sin t
 
 theorem radonSinMatrix_def (t : ℝ) :
@@ -892,7 +1319,7 @@ theorem tanRiccatiMatrix_isMatrixRiccatiSolOn :
   ext i j; fin_cases i; fin_cases j; simp
 
 /-- Upper-right row vector `[-1, 0]` for the `2 × 1` vector Radon witness. -/
-def radonVecTwoM12 : Fin 2 → ℝ := fun j ↦ if j = 0 then -1 else 0
+@[expose] def radonVecTwoM12 : Fin 2 → ℝ := fun j ↦ if j = 0 then -1 else 0
 
 theorem radonVecTwoM12_def : radonVecTwoM12 = fun j : Fin 2 ↦ if j = 0 then -1 else 0 := rfl
 
@@ -900,7 +1327,7 @@ theorem radonVecTwoM12_def : radonVecTwoM12 = fun j : Fin 2 ↦ if j = 0 then -1
     radonVecTwoM12 j = if j = 0 then -1 else 0 := rfl
 
 /-- Lower-left column vector `[1, 0]` for the `2 × 1` vector Radon witness. -/
-def radonVecTwoM21 : Fin 2 → ℝ := fun i ↦ if i = 0 then 1 else 0
+@[expose] def radonVecTwoM21 : Fin 2 → ℝ := fun i ↦ if i = 0 then 1 else 0
 
 theorem radonVecTwoM21_def : radonVecTwoM21 = fun i : Fin 2 ↦ if i = 0 then 1 else 0 := rfl
 
@@ -908,7 +1335,7 @@ theorem radonVecTwoM21_def : radonVecTwoM21 = fun i : Fin 2 ↦ if i = 0 then 1 
     radonVecTwoM21 i = if i = 0 then 1 else 0 := rfl
 
 /-- Lower-right `2 × 2` coupling matrix `[[0, 0], [-1, 0]]` for the `2 × 1` vector witness. -/
-def radonVecTwoM22 : Matrix (Fin 2) (Fin 2) ℝ :=
+@[expose] def radonVecTwoM22 : Matrix (Fin 2) (Fin 2) ℝ :=
   Matrix.of fun i j ↦ if i = 1 ∧ j = 0 then -1 else 0
 
 theorem radonVecTwoM22_def :
@@ -918,7 +1345,7 @@ theorem radonVecTwoM22_def :
     radonVecTwoM22 i j = if i = 1 ∧ j = 0 then -1 else 0 := rfl
 
 /-- Two-component numerator curve `p(t) = ![sin t, cos t - 1]`. -/
-noncomputable def radonVecTwoP (t : ℝ) : Fin 2 → ℝ := ![Real.sin t, Real.cos t - 1]
+@[expose] noncomputable def radonVecTwoP (t : ℝ) : Fin 2 → ℝ := ![Real.sin t, Real.cos t - 1]
 
 theorem radonVecTwoP_def (t : ℝ) : radonVecTwoP t = ![Real.sin t, Real.cos t - 1] := rfl
 
@@ -927,7 +1354,7 @@ theorem radonVecTwoP_def (t : ℝ) : radonVecTwoP t = ![Real.sin t, Real.cos t -
 @[simp, grind =] theorem radonVecTwoP_one (t : ℝ) : radonVecTwoP t 1 = Real.cos t - 1 := rfl
 
 /-- Vector Riccati witness `w(t) = (cos t)⁻¹ • ![sin t, cos t - 1]`. -/
-noncomputable def radonVecTwoW (t : ℝ) : Fin 2 → ℝ := (Real.cos t)⁻¹ • radonVecTwoP t
+@[expose] noncomputable def radonVecTwoW (t : ℝ) : Fin 2 → ℝ := (Real.cos t)⁻¹ • radonVecTwoP t
 
 theorem radonVecTwoW_def (t : ℝ) : radonVecTwoW t = (Real.cos t)⁻¹ • radonVecTwoP t := rfl
 

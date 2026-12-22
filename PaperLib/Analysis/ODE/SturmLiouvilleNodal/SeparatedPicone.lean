@@ -51,6 +51,11 @@ with `w, q ∈ L¹([a, b])` and separated boundary conditions `(γ, δ) ∈ (0, 
   `ODE.slSeparatedEigenvalue_one_zero_sub_le_essSup`,
   `ODE.slSeparatedEigenvalue_one_zero_sub_ge_of_ae_le`,
   `ODE.slSeparatedEigenvalue_one_zero_sub_le_of_ae_le`.
+
+## References
+
+* Yuri Ashrafyan, Dominik L. Michels, *On Ambarzumyan-type Inverse Problems of Vibrating String
+  Equations*, arXiv:2008.13035 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -54,6 +54,9 @@ proved under standard Lean axioms.
 * G. Lebourg, *Valeur moyenne pour gradient généralisé*, C. R. Acad. Sci. Paris Sér. A-B 281
   (1975), 795–797.
 * R. T. Rockafellar and R. J.-B. Wets, *Variational Analysis*, Springer, 1998.
+* Jun Fan, Ailing Yan, Xianchao Xiu, Wanquan Liu, *Robust sparse phase retrieval: statistical
+  guarantee, optimality theory and convergent algorithm*, arXiv:2505.23273 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

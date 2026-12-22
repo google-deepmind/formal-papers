@@ -60,6 +60,11 @@ chord-tangency sharpness properties under standard Lean axioms:
   `ConservationLaw.strictMonoOn_brooksCoreyFlow`: general real-exponent Brooks–Corey relative
   permeabilities and fractional flow, continuity, strict monotonicity, and range bounds on
   $[0, 1]$.
+
+## References
+
+* A. C. Alvarez, J. Bruining, D. Marchesin, *Nonlinear wave interactions in geochemical
+  modeling*, arXiv:2207.05625 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -56,6 +56,12 @@ permutation-matrix non-vacuity and sharpness witnesses over $\mathbb{Q}$ in rank
 * `YangRMatrix.exists_nontrivial_ybe_witness`, `YangRMatrix.exists_sharpness_witnesses`:
   concrete $3 \times 3$ rational permutation-matrix witnesses verifying nontriviality, YBE,
   unitarity, and converse sharpness.
+
+## References
+
+* Parameshwar R. Pasnoori, *Beyond Integrability Preserving Renormalization-Group Protocol in
+  Non-Hermitian Hamiltonians with Time-Dependent Interaction Strengths*, arXiv:2608.19519 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

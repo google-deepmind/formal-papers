@@ -42,6 +42,11 @@ $C$-numerical-range identification, and Tsing's convexity theorem.
   `Matrix.qNumericalRange_eq_cNumericalRange_of_ne`,
   `Matrix.exists_rank_one_qNumericalRange_eq_cNumericalRange`.
 - `Matrix.convex_qNumericalRange`, `Matrix.convex_scaledQNumericalRange`.
+
+## References
+
+* Mohamed Amine Aouichaoui, Ryan O'Loughlin, *Sharp spectral constants for scaled $q$-numerical
+  ranges*, arXiv:2608.09866 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -137,7 +142,8 @@ private lemma exists_unit_orth {n : Type*} [Fintype n] (hn : 2 ≤ Fintype.card 
   refine ⟨(‖(v : EuclideanSpace ℂ n)‖ : ℂ)⁻¹ • (v : EuclideanSpace ℂ n),
     norm_inv_smul_unit fun h ↦ hv_ne (Subtype.ext h), ?_⟩
   rw [inner_smul_right,
-    Submodule.inner_right_of_mem_orthogonal (Submodule.subset_span (Set.mem_singleton x)) v.2,
+    Submodule.inner_right_of_mem_orthogonal (Submodule.subset_span
+        (Set.mem_singleton x)) v.property,
     mul_zero]
 
 private lemma inner_toEuclideanLin_eq_dotProduct {m n : Type*} [Fintype m] [Fintype n]
@@ -457,42 +463,33 @@ theorem qRankOneMatrix_def (i₀ i₁ : n) (q : ℂ) :
     qRankOneMatrix i₀ i₁ q =
       Matrix.single i₀ i₀ q + Matrix.single i₁ i₀ (Real.sqrt (1 - ‖q‖ ^ 2) : ℂ) := by rfl
 
-end RankOneDef
-
-variable {n : Type*} [Fintype n] [DecidableEq n]
-
 /-- When `i₀ ≠ i₁` and `‖q‖ ≤ 1`, `qRankOneMatrix i₀ i₁ q` has matrix rank `1`. -/
 theorem rank_qRankOneMatrix_eq_one {i₀ i₁ : n} (hne : i₀ ≠ i₁) {q : ℂ} (_hq : ‖q‖ ≤ 1) :
     (qRankOneMatrix i₀ i₁ q).rank = 1 := by
-  let C := qRankOneMatrix i₀ i₁ q; let col0 := WithLp.toLp 2 (C.col i₀)
-  have hcol_span : LinearMap.range C.toEuclideanLin ≤ Submodule.span ℂ ({col0} : Set _) := by
-    rintro _ ⟨x, rfl⟩; refine Submodule.mem_span_singleton.mpr ⟨x i₀, ?_⟩; ext i
-    simp only [toLpLin_apply, mulVec, dotProduct, PiLp.smul_apply, smul_eq_mul, col0, col_apply]
-    rw [Finset.sum_eq_single i₀ (fun j _ hj ↦ by simp [C, qRankOneMatrix_def, hj.symm])
-      (fun h ↦ absurd (Finset.mem_univ i₀) h)]
-    exact mul_comm _ _
-  have hle : C.rank ≤ 1 := by
-    rw [rank_eq_finrank_range_toEuclideanLin]
-    exact (Submodule.finrank_mono hcol_span).trans
-      ((finrank_span_le_card ({col0} : Set _)).trans (by simp))
-  have hcol0_ne : col0 ≠ 0 := by
+  let C := qRankOneMatrix i₀ i₁ q
+  have hcol0_ne : C.col i₀ ≠ 0 := by
     intro h0
-    have h0_val : C i₀ i₀ = 0 := congrArg (fun v : EuclideanSpace ℂ n ↦ v i₀) h0
-    have h1_val : C i₁ i₀ = 0 := congrArg (fun v : EuclideanSpace ℂ n ↦ v i₁) h0
+    have h0_val : C i₀ i₀ = 0 := congrFun h0 i₀
+    have h1_val : C i₁ i₀ = 0 := congrFun h0 i₁
     have hq0 : q = 0 := by
       simpa [C, qRankOneMatrix_def, Matrix.single_apply, hne, hne.symm] using h0_val
     have hs0 : Real.sqrt (1 - ‖q‖ ^ 2) = 0 := Complex.ofReal_injective
       (by simpa [C, qRankOneMatrix_def, Matrix.single_apply, hne, hne.symm] using h1_val)
     rw [hq0, norm_zero, zero_pow two_ne_zero, sub_zero, Real.sqrt_one] at hs0; norm_num at hs0
-  have hpos : 0 < C.rank := by
-    rw [rank_eq_finrank_range_toEuclideanLin]
-    refine Module.finrank_pos_iff_exists_ne_zero.mpr
-      ⟨⟨col0, ⟨EuclideanSpace.single i₀ 1, ?_⟩⟩, ?_⟩
-    · ext i; simp only [toLpLin_apply, mulVec, dotProduct, EuclideanSpace.single, PiLp.ofLp_single,
-        Pi.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ,
-        ↓reduceIte, col0, col_apply]
-    · exact fun h ↦ hcol0_ne (congrArg Subtype.val h)
-  exact Nat.le_antisymm hle hpos
+  have hspan : Submodule.span ℂ (Set.range C.col) = Submodule.span ℂ {C.col i₀} := by
+    refine le_antisymm (Submodule.span_le.mpr ?_)
+      (Submodule.span_mono (Set.singleton_subset_iff.mpr ⟨i₀, rfl⟩))
+    rintro _ ⟨j, rfl⟩
+    by_cases hj : j = i₀
+    · subst hj; exact Submodule.subset_span rfl
+    · have hzero : C.col j = 0 := by
+        ext i; simp [C, qRankOneMatrix_def, Matrix.col_apply, Ne.symm hj]
+      rw [hzero]; exact Submodule.zero_mem _
+  rw [← Matrix.finrank_span_range_col, hspan, finrank_span_singleton hcol0_ne]
+
+end RankOneDef
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
 
 private lemma exists_unitary_col_eq {s : Set n} {v : n → EuclideanSpace ℂ n}
     (horth : Orthonormal ℂ (s.domRestrict v)) :

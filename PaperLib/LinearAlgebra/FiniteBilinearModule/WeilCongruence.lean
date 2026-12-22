@@ -4,6 +4,8 @@ public import PaperLib.LinearAlgebra.FiniteBilinearModule.WeilBruhat
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 
 import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
+import TauCeti.LinearAlgebra.FiniteBilinearModule.Dyadic.TwoElementary
+import TauCeti.LinearAlgebra.FiniteBilinearModule.OddCyclic.Decomposition
 
 /-!
 # Congruence Subgroup Descent for Odd-Order and Index-II Weil Representations
@@ -25,11 +27,14 @@ satisfying the index-`II` condition `∀ γ : A, 2 • A.quadratic γ = 0`.
 * `TauCeti.FiniteQuadraticModule.weilRepSL2Z_eq_id_of_mem_gamma_of_odd`: for any nondegenerate
   finite quadratic module `A` of odd order killed by `N`, `M ∈ CongruenceSubgroup.Gamma N`
   acts trivially under `weilRepSL2Z`.
-* `TauCeti.FiniteQuadraticModule.two_nsmul_eq_zero_of_two_nsmul_quadratic_eq_zero`,
-  `TauCeti.FiniteQuadraticModule.two_nsmul_gaussSign_eq_zero_of_two_nsmul_quadratic_eq_zero`,
-  `TauCeti.FiniteQuadraticModule.four_nsmul_gaussSign_eq_zero_of_two_nsmul_quadratic_eq_zero`,
+* `TauCeti.FiniteQuadraticModule.four_nsmul_gaussSign_eq_zero_of_two_nsmul_quadratic_eq_zero`,
   `TauCeti.FiniteQuadraticModule.weilRepSL2Z_eq_id_of_mem_gamma_two_of_two_nsmul_quadratic_eq_zero`:
-  Gauss-sign doubling and `Gamma 2`-invariance for nondegenerate modules of index `II`.
+  Gauss-sign condition and `Gamma 2`-invariance for nondegenerate modules of index `II`.
+
+## References
+
+* Shaul Zemel, *Integral Bases and Invariant Vectors for Weil Representations*, arXiv:2106.03247
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,10 +66,10 @@ private def slT {R : Type*} [CommRing R] (x : R) : SL(2, R) :=
     slT x i j = Matrix.of ![![1, x], ![0, 1]] i j := rfl
 
 private def slD {p k : ℕ} (a : (ZMod (p ^ k))ˣ) : SL(2, ZMod (p ^ k)) :=
-  ⟨Matrix.of ![![a⁻¹.1, 0], ![0, a.1]], by simp [Matrix.det_fin_two]⟩
+  ⟨Matrix.of ![![a⁻¹.val, 0], ![0, a.val]], by simp [Matrix.det_fin_two]⟩
 
 @[simp] private lemma slD_apply {p k : ℕ} (a : (ZMod (p ^ k))ˣ) (i j : Fin 2) :
-    slD a i j = Matrix.of ![![a⁻¹.1, 0], ![0, a.1]] i j := rfl
+    slD a i j = Matrix.of ![![a⁻¹.val, 0], ![0, a.val]] i j := rfl
 
 private def slS (R : Type*) [CommRing R] : SL(2, R) :=
   ⟨Matrix.of ![![0, -1], ![1, 0]], by simp [Matrix.det_fin_two]⟩
@@ -120,13 +125,13 @@ private lemma mul_slT_11 {R : Type*} [CommRing R] (M : SL(2, R)) (x : R) :
     (M * slT x) 1 1 = M 1 0 * x + M 1 1 := by rw [sl_mul_apply]; simp
 
 private lemma slD_mul_00 {p k : ℕ} (a : (ZMod (p ^ k))ˣ) (M : SL(2, ZMod (p ^ k))) :
-    (slD a * M) 0 0 = a⁻¹.1 * M 0 0 := by rw [sl_mul_apply]; simp
+    (slD a * M) 0 0 = a⁻¹.val * M 0 0 := by rw [sl_mul_apply]; simp
 
 private lemma slD_mul_10 {p k : ℕ} (a : (ZMod (p ^ k))ˣ) (M : SL(2, ZMod (p ^ k))) :
-    (slD a * M) 1 0 = a.1 * M 1 0 := by rw [sl_mul_apply]; simp
+    (slD a * M) 1 0 = a.val * M 1 0 := by rw [sl_mul_apply]; simp
 
 private lemma slD_mul_11 {p k : ℕ} (a : (ZMod (p ^ k))ˣ) (M : SL(2, ZMod (p ^ k))) :
-    (slD a * M) 1 1 = a.1 * M 1 1 := by rw [sl_mul_apply]; simp
+    (slD a * M) 1 1 = a.val * M 1 1 := by rw [sl_mul_apply]; simp
 
 private lemma p_dvd_val_of_not_isUnit {p k : ℕ} (hp : p.Prime) (_hk : 0 < k)
     (z : ZMod (p ^ k)) (hz : ¬ IsUnit z) : p ∣ z.val := by
@@ -188,9 +193,9 @@ private noncomputable def modChart1 {A : FiniteQuadraticModule.{u}} (hA : A.IsNo
     {p k : ℕ} (hp : p.Prime) (hp_odd : Odd p) (hk : 0 < k) (hkill : ∀ x : A, (p ^ k) • x = 0)
     (M : SL(2, ZMod (p ^ k))) (hc : IsUnit (M 1 0)) : (A → ℂ) ≃ₗ[ℂ] (A → ℂ) :=
   let c := hc.unit
-  A.weilCongruenceU (M 0 0 * (c⁻¹ : (ZMod (p ^ k))ˣ).1) *
+  A.weilCongruenceU (M 0 0 * (c⁻¹ : (ZMod (p ^ k))ˣ).val) *
     weilCongruenceD hA hp hp_odd hk hkill c * weilCongruenceW hA *
-    A.weilCongruenceU ((c⁻¹ : (ZMod (p ^ k))ˣ).1 * M 1 1)
+    A.weilCongruenceU ((c⁻¹ : (ZMod (p ^ k))ˣ).val * M 1 1)
 
 private noncomputable def modFun {A : FiniteQuadraticModule.{u}} (hA : A.IsNondegenerate)
     {p k : ℕ} (hp : p.Prime) (hp_odd : Odd p) (hk : 0 < k) (hkill : ∀ x : A, (p ^ k) • x = 0)
@@ -212,18 +217,18 @@ private lemma modChart1_neg {A : FiniteQuadraticModule.{u}} (hA : A.IsNondegener
     ext
     change (hnc.unit : ZMod (p ^ k)) = -((hc.unit : (ZMod (p ^ k))ˣ) : ZMod (p ^ k))
     rw [IsUnit.unit_spec, IsUnit.unit_spec]; rfl
-  have h00 : (-M) 0 0 * (hnc.unit⁻¹ : (ZMod (p ^ k))ˣ).1 =
-      M 0 0 * (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).1 := by
+  have h00 : (-M) 0 0 * (hnc.unit⁻¹ : (ZMod (p ^ k))ˣ).val =
+      M 0 0 * (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).val := by
     rw [hu, sl_neg_apply]; simp
-  have h11 : (hnc.unit⁻¹ : (ZMod (p ^ k))ˣ).1 * (-M) 1 1 =
-      (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).1 * M 1 1 := by
+  have h11 : (hnc.unit⁻¹ : (ZMod (p ^ k))ˣ).val * (-M) 1 1 =
+      (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).val * M 1 1 := by
     rw [hu, sl_neg_apply]; simp
-  change A.weilCongruenceU ((-M) 0 0 * (hnc.unit⁻¹ : (ZMod (p ^ k))ˣ).1) *
+  change A.weilCongruenceU ((-M) 0 0 * (hnc.unit⁻¹ : (ZMod (p ^ k))ˣ).val) *
       weilCongruenceD hA hp hp_odd hk hkill hnc.unit * weilCongruenceW hA *
-      A.weilCongruenceU ((hnc.unit⁻¹ : (ZMod (p ^ k))ˣ).1 * (-M) 1 1) =
-    A.weilCongruenceU (M 0 0 * (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).1) *
+      A.weilCongruenceU ((hnc.unit⁻¹ : (ZMod (p ^ k))ˣ).val * (-M) 1 1) =
+    A.weilCongruenceU (M 0 0 * (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).val) *
       weilCongruenceD hA hp hp_odd hk hkill hc.unit * weilCongruenceW hA *
-      A.weilCongruenceU ((hc.unit⁻¹ : (ZMod (p ^ k))ˣ).1 * M 1 1) *
+      A.weilCongruenceU ((hc.unit⁻¹ : (ZMod (p ^ k))ˣ).val * M 1 1) *
       weilCongruenceD hA hp hp_odd hk hkill (-1)
   rw [h00, h11, hu, show -hc.unit = hc.unit * (-1) by ext; simp,
     weilCongruenceD_mul hA hp hp_odd hk hkill]
@@ -231,29 +236,29 @@ private lemma modChart1_neg {A : FiniteQuadraticModule.{u}} (hA : A.IsNondegener
       weilCongruenceW hA * weilCongruenceD hA hp hp_odd hk hkill (-1) := by
     simpa using weilCongruenceD_mul_weilCongruenceW hA hp hp_odd hk hkill (-1)
   have hcomm2 : weilCongruenceD hA hp hp_odd hk hkill (-1) *
-      A.weilCongruenceU ((hc.unit⁻¹ : (ZMod (p ^ k))ˣ).1 * M 1 1) =
-      A.weilCongruenceU ((hc.unit⁻¹ : (ZMod (p ^ k))ˣ).1 * M 1 1) *
+      A.weilCongruenceU ((hc.unit⁻¹ : (ZMod (p ^ k))ˣ).val * M 1 1) =
+      A.weilCongruenceU ((hc.unit⁻¹ : (ZMod (p ^ k))ˣ).val * M 1 1) *
         weilCongruenceD hA hp hp_odd hk hkill (-1) := by
     have h := weilCongruenceD_mul_weilCongruenceU hA hp hp_odd hk hkill (-1)
-      ((hc.unit⁻¹ : (ZMod (p ^ k))ˣ).1 * M 1 1)
+      ((hc.unit⁻¹ : (ZMod (p ^ k))ˣ).val * M 1 1)
     simpa using h
-  calc A.weilCongruenceU (M 0 0 * (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).1) *
+  calc A.weilCongruenceU (M 0 0 * (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).val) *
         (weilCongruenceD hA hp hp_odd hk hkill hc.unit *
           weilCongruenceD hA hp hp_odd hk hkill (-1)) *
-        weilCongruenceW hA * A.weilCongruenceU ((hc.unit⁻¹ : (ZMod (p ^ k))ˣ).1 * M 1 1)
-      = A.weilCongruenceU (M 0 0 * (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).1) *
+        weilCongruenceW hA * A.weilCongruenceU ((hc.unit⁻¹ : (ZMod (p ^ k))ˣ).val * M 1 1)
+      = A.weilCongruenceU (M 0 0 * (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).val) *
           weilCongruenceD hA hp hp_odd hk hkill hc.unit *
           (weilCongruenceD hA hp hp_odd hk hkill (-1) * weilCongruenceW hA) *
-          A.weilCongruenceU ((hc.unit⁻¹ : (ZMod (p ^ k))ˣ).1 * M 1 1) := by
+          A.weilCongruenceU ((hc.unit⁻¹ : (ZMod (p ^ k))ˣ).val * M 1 1) := by
           simp only [mul_assoc]
-    _ = A.weilCongruenceU (M 0 0 * (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).1) *
+    _ = A.weilCongruenceU (M 0 0 * (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).val) *
           weilCongruenceD hA hp hp_odd hk hkill hc.unit * weilCongruenceW hA *
           (weilCongruenceD hA hp hp_odd hk hkill (-1) *
-            A.weilCongruenceU ((hc.unit⁻¹ : (ZMod (p ^ k))ˣ).1 * M 1 1)) := by
+            A.weilCongruenceU ((hc.unit⁻¹ : (ZMod (p ^ k))ˣ).val * M 1 1)) := by
           rw [hcomm1]; simp only [mul_assoc]
-    _ = A.weilCongruenceU (M 0 0 * (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).1) *
+    _ = A.weilCongruenceU (M 0 0 * (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).val) *
           weilCongruenceD hA hp hp_odd hk hkill hc.unit * weilCongruenceW hA *
-          A.weilCongruenceU ((hc.unit⁻¹ : (ZMod (p ^ k))ˣ).1 * M 1 1) *
+          A.weilCongruenceU ((hc.unit⁻¹ : (ZMod (p ^ k))ˣ).val * M 1 1) *
           weilCongruenceD hA hp hp_odd hk hkill (-1) := by
           rw [hcomm2]; simp only [mul_assoc]
 
@@ -272,62 +277,63 @@ private lemma modChart1_mul_S {A : FiniteQuadraticModule.{u}} (hA : A.IsNondegen
   have hc_val : (c : ZMod (p ^ k)) = M 1 0 := rfl
   have hd_val : (d : ZMod (p ^ k)) = M 1 1 := by rw [IsUnit.unit_spec, hc']
   let x : (ZMod (p ^ k))ˣ := c⁻¹ * d
-  have hx_val : (x : ZMod (p ^ k)) = (c⁻¹ : (ZMod (p ^ k))ˣ).1 * M 1 1 := by simp [x, hd_val]
+  have hx_val : (x : ZMod (p ^ k)) = (c⁻¹ : (ZMod (p ^ k))ˣ).val * M 1 1 := by simp [x, hd_val]
   have hdet := sl_det_eq_one M
   have hLHS : modChart1 hA hp hp_odd hk hkill M hc * weilCongruenceW hA =
-      A.weilCongruenceU (M 0 0 * c⁻¹.1) * weilCongruenceD hA hp hp_odd hk hkill c *
-        (weilCongruenceW hA * A.weilCongruenceU x.1 * weilCongruenceW hA) := by
-    change (A.weilCongruenceU (M 0 0 * c⁻¹.1) * weilCongruenceD hA hp hp_odd hk hkill c *
-        weilCongruenceW hA * A.weilCongruenceU (c⁻¹.1 * M 1 1)) * weilCongruenceW hA = _
+      A.weilCongruenceU (M 0 0 * c⁻¹.val) * weilCongruenceD hA hp hp_odd hk hkill c *
+        (weilCongruenceW hA * A.weilCongruenceU x.val * weilCongruenceW hA) := by
+    change (A.weilCongruenceU (M 0 0 * c⁻¹.val) * weilCongruenceD hA hp hp_odd hk hkill c *
+        weilCongruenceW hA * A.weilCongruenceU (c⁻¹.val * M 1 1)) * weilCongruenceW hA = _
     rw [← hx_val]; simp only [mul_assoc]
   rw [hLHS, weilCongruenceW_mul_weilCongruenceU_mul_weilCongruenceW hA hp hp_odd hk hkill x]
-  have hc_inv : c⁻¹.1 * c.1 = 1 := by
+  have hc_inv : c⁻¹.val * c.val = 1 := by
     rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
-  have hd_inv : d⁻¹.1 * d.1 = 1 := by
+  have hd_inv : d⁻¹.val * d.val = 1 := by
     rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
-  have h1 : -x⁻¹.1 = -(c.1 * d⁻¹.1) := by
+  have h1 : -x⁻¹.val = -(c.val * d⁻¹.val) := by
     simp only [x, mul_inv_rev, inv_inv, Units.val_mul]; rw [mul_comm]
-  have h2 : weilCongruenceD hA hp hp_odd hk hkill c * A.weilCongruenceU (-x⁻¹.1) =
-      A.weilCongruenceU (-((c⁻¹ : (ZMod (p ^ k))ˣ).1 * d⁻¹.1)) *
+  have h2 : weilCongruenceD hA hp hp_odd hk hkill c * A.weilCongruenceU (-x⁻¹.val) =
+      A.weilCongruenceU (-((c⁻¹ : (ZMod (p ^ k))ˣ).val * d⁻¹.val)) *
         weilCongruenceD hA hp hp_odd hk hkill c := by
     rw [weilCongruenceD_mul_weilCongruenceU hA hp hp_odd hk hkill, h1]
     congr 2
-    calc c⁻¹.1 ^ 2 * -(c.1 * d⁻¹.1)
-        = -(c⁻¹.1 * (c⁻¹.1 * c.1) * d⁻¹.1) := by ring
-      _ = -(c⁻¹.1 * d⁻¹.1) := by rw [hc_inv, mul_one]
-  have h3 : A.weilCongruenceU (M 0 0 * c⁻¹.1) *
-      A.weilCongruenceU (-((c⁻¹ : (ZMod (p ^ k))ˣ).1 * d⁻¹.1)) =
-      A.weilCongruenceU ((M * Sm) 0 0 * d⁻¹.1) := by
+    calc c⁻¹.val ^ 2 * -(c.val * d⁻¹.val)
+        = -(c⁻¹.val * (c⁻¹.val * c.val) * d⁻¹.val) := by ring
+      _ = -(c⁻¹.val * d⁻¹.val) := by rw [hc_inv, mul_one]
+  have h3 : A.weilCongruenceU (M 0 0 * c⁻¹.val) *
+      A.weilCongruenceU (-((c⁻¹ : (ZMod (p ^ k))ˣ).val * d⁻¹.val)) =
+      A.weilCongruenceU ((M * Sm) 0 0 * d⁻¹.val) := by
     rw [← weilCongruenceU_add hp_odd.pow hkill, ha']; congr 1; apply eq_of_sub_eq_zero
-    calc M 0 0 * c⁻¹.1 + -(c⁻¹.1 * d⁻¹.1) - M 0 1 * d⁻¹.1
-        = M 0 0 * c⁻¹.1 * (d⁻¹.1 * d.1) - c⁻¹.1 * d⁻¹.1 - M 0 1 * d⁻¹.1 * (c⁻¹.1 * c.1) := by
+    calc M 0 0 * c⁻¹.val + -(c⁻¹.val * d⁻¹.val) - M 0 1 * d⁻¹.val
+        = M 0 0 * c⁻¹.val * (d⁻¹.val * d.val) - c⁻¹.val * d⁻¹.val -
+            M 0 1 * d⁻¹.val * (c⁻¹.val * c.val) := by
           rw [hd_inv, hc_inv, mul_one, mul_one]; ring
-      _ = c⁻¹.1 * d⁻¹.1 * (M 0 0 * d.1 - M 0 1 * c.1 - 1) := by ring
-      _ = c⁻¹.1 * d⁻¹.1 * (M 0 0 * M 1 1 - M 0 1 * M 1 0 - 1) := by rw [hc_val, hd_val]
+      _ = c⁻¹.val * d⁻¹.val * (M 0 0 * d.val - M 0 1 * c.val - 1) := by ring
+      _ = c⁻¹.val * d⁻¹.val * (M 0 0 * M 1 1 - M 0 1 * M 1 0 - 1) := by rw [hc_val, hd_val]
       _ = 0 := by rw [hdet, sub_self, mul_zero]
   have h4 : weilCongruenceD hA hp hp_odd hk hkill c * weilCongruenceD hA hp hp_odd hk hkill x =
       weilCongruenceD hA hp hp_odd hk hkill d := by
     rw [← weilCongruenceD_mul hA hp hp_odd hk hkill]; congr 1; simp [x]
-  have h5 : (d⁻¹ : (ZMod (p ^ k))ˣ).1 * (M * Sm) 1 1 = -x⁻¹.1 := by
+  have h5 : (d⁻¹ : (ZMod (p ^ k))ˣ).val * (M * Sm) 1 1 = -x⁻¹.val := by
     rw [hd', h1, hc_val]; ring
   dsimp [modChart1]
-  calc A.weilCongruenceU (M 0 0 * c⁻¹.1) * weilCongruenceD hA hp hp_odd hk hkill c *
-        (A.weilCongruenceU (-x⁻¹.1) * weilCongruenceD hA hp hp_odd hk hkill x *
-          weilCongruenceW hA * A.weilCongruenceU (-x⁻¹.1))
-      = (A.weilCongruenceU (M 0 0 * c⁻¹.1) *
-          (weilCongruenceD hA hp hp_odd hk hkill c * A.weilCongruenceU (-x⁻¹.1))) *
+  calc A.weilCongruenceU (M 0 0 * c⁻¹.val) * weilCongruenceD hA hp hp_odd hk hkill c *
+        (A.weilCongruenceU (-x⁻¹.val) * weilCongruenceD hA hp hp_odd hk hkill x *
+          weilCongruenceW hA * A.weilCongruenceU (-x⁻¹.val))
+      = (A.weilCongruenceU (M 0 0 * c⁻¹.val) *
+          (weilCongruenceD hA hp hp_odd hk hkill c * A.weilCongruenceU (-x⁻¹.val))) *
           weilCongruenceD hA hp hp_odd hk hkill x * weilCongruenceW hA *
-          A.weilCongruenceU (-x⁻¹.1) := by
+          A.weilCongruenceU (-x⁻¹.val) := by
         simp only [mul_assoc]
-    _ = (A.weilCongruenceU (M 0 0 * c⁻¹.1) *
-          A.weilCongruenceU (-((c⁻¹ : (ZMod (p ^ k))ˣ).1 * d⁻¹.1))) *
+    _ = (A.weilCongruenceU (M 0 0 * c⁻¹.val) *
+          A.weilCongruenceU (-((c⁻¹ : (ZMod (p ^ k))ˣ).val * d⁻¹.val))) *
           (weilCongruenceD hA hp hp_odd hk hkill c *
             weilCongruenceD hA hp hp_odd hk hkill x) *
-          weilCongruenceW hA * A.weilCongruenceU (-x⁻¹.1) := by
+          weilCongruenceW hA * A.weilCongruenceU (-x⁻¹.val) := by
         rw [h2]; simp only [mul_assoc]
-    _ = A.weilCongruenceU ((M * Sm) 0 0 * d⁻¹.1) *
+    _ = A.weilCongruenceU ((M * Sm) 0 0 * d⁻¹.val) *
           weilCongruenceD hA hp hp_odd hk hkill d *
-          weilCongruenceW hA * A.weilCongruenceU (d⁻¹.1 * (M * Sm) 1 1) := by
+          weilCongruenceW hA * A.weilCongruenceU (d⁻¹.val * (M * Sm) 1 1) := by
         rw [h3, h4, h5]
 
 private lemma modChart1_congr {A : FiniteQuadraticModule.{u}} (hA : A.IsNondegenerate) {p k : ℕ}
@@ -388,13 +394,13 @@ private lemma modFun_T_mul {A : FiniteQuadraticModule.{u}} (hA : A.IsNondegenera
     have hu : hc'.unit = hc.unit := by ext; exact h10 N
     have h11' : (Tx * N) 1 1 = N 1 1 := h11 N
     have h00' : (Tx * N) 0 0 = N 0 0 + x * N 1 0 := h00 N
-    change A.weilCongruenceU ((Tx * N) 0 0 * (hc'.unit⁻¹ : (ZMod (p ^ k))ˣ).1) *
+    change A.weilCongruenceU ((Tx * N) 0 0 * (hc'.unit⁻¹ : (ZMod (p ^ k))ˣ).val) *
         weilCongruenceD hA hp hp_odd hk hkill hc'.unit * weilCongruenceW hA *
-        A.weilCongruenceU ((hc'.unit⁻¹ : (ZMod (p ^ k))ˣ).1 * (Tx * N) 1 1) =
-      A.weilCongruenceU x * (A.weilCongruenceU (N 0 0 * (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).1) *
+        A.weilCongruenceU ((hc'.unit⁻¹ : (ZMod (p ^ k))ˣ).val * (Tx * N) 1 1) =
+      A.weilCongruenceU x * (A.weilCongruenceU (N 0 0 * (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).val) *
         weilCongruenceD hA hp hp_odd hk hkill hc.unit * weilCongruenceW hA *
-        A.weilCongruenceU ((hc.unit⁻¹ : (ZMod (p ^ k))ˣ).1 * N 1 1))
-    have hmul_unit : N 1 0 * (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).1 = 1 := by
+        A.weilCongruenceU ((hc.unit⁻¹ : (ZMod (p ^ k))ˣ).val * N 1 1))
+    have hmul_unit : N 1 0 * (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).val = 1 := by
       conv_lhs => arg 1; rw [← hc.unit_spec]
       rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
     rw [hu, h11', h00', add_mul, mul_assoc x (N 1 0), hmul_unit,
@@ -417,33 +423,34 @@ private lemma modFun_D_mul {A : FiniteQuadraticModule.{u}} (hA : A.IsNondegenera
     modFun hA hp hp_odd hk hkill (slD a * M) =
       weilCongruenceD hA hp hp_odd hk hkill a * modFun hA hp hp_odd hk hkill M := by
   let Da : SL(2, ZMod (p ^ k)) := slD a
-  have h10 : ∀ N : SL(2, ZMod (p ^ k)), (Da * N) 1 0 = a.1 * N 1 0 := slD_mul_10 a
-  have h11 : ∀ N : SL(2, ZMod (p ^ k)), (Da * N) 1 1 = a.1 * N 1 1 := slD_mul_11 a
-  have h00 : ∀ N : SL(2, ZMod (p ^ k)), (Da * N) 0 0 = a⁻¹.1 * N 0 0 := slD_mul_00 a
+  have h10 : ∀ N : SL(2, ZMod (p ^ k)), (Da * N) 1 0 = a.val * N 1 0 := slD_mul_10 a
+  have h11 : ∀ N : SL(2, ZMod (p ^ k)), (Da * N) 1 1 = a.val * N 1 1 := slD_mul_11 a
+  have h00 : ∀ N : SL(2, ZMod (p ^ k)), (Da * N) 0 0 = a⁻¹.val * N 0 0 := slD_mul_00 a
   have hChart (N : SL(2, ZMod (p ^ k))) (hc : IsUnit (N 1 0)) (hc' : IsUnit ((Da * N) 1 0)) :
       modChart1 hA hp hp_odd hk hkill (Da * N) hc' =
         weilCongruenceD hA hp hp_odd hk hkill a * modChart1 hA hp hp_odd hk hkill N hc := by
     have hu : hc'.unit = a * hc.unit := by ext; simpa using h10 N
-    have h11' : (Da * N) 1 1 = a.1 * N 1 1 := h11 N
-    have h00' : (Da * N) 0 0 = a⁻¹.1 * N 0 0 := h00 N
-    change A.weilCongruenceU ((Da * N) 0 0 * (hc'.unit⁻¹ : (ZMod (p ^ k))ˣ).1) *
+    have h11' : (Da * N) 1 1 = a.val * N 1 1 := h11 N
+    have h00' : (Da * N) 0 0 = a⁻¹.val * N 0 0 := h00 N
+    change A.weilCongruenceU ((Da * N) 0 0 * (hc'.unit⁻¹ : (ZMod (p ^ k))ˣ).val) *
         weilCongruenceD hA hp hp_odd hk hkill hc'.unit * weilCongruenceW hA *
-        A.weilCongruenceU ((hc'.unit⁻¹ : (ZMod (p ^ k))ˣ).1 * (Da * N) 1 1) =
+        A.weilCongruenceU ((hc'.unit⁻¹ : (ZMod (p ^ k))ˣ).val * (Da * N) 1 1) =
       weilCongruenceD hA hp hp_odd hk hkill a *
-        (A.weilCongruenceU (N 0 0 * (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).1) *
+        (A.weilCongruenceU (N 0 0 * (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).val) *
           weilCongruenceD hA hp hp_odd hk hkill hc.unit * weilCongruenceW hA *
-          A.weilCongruenceU ((hc.unit⁻¹ : (ZMod (p ^ k))ˣ).1 * N 1 1))
+          A.weilCongruenceU ((hc.unit⁻¹ : (ZMod (p ^ k))ˣ).val * N 1 1))
     rw [hu, h11', h00', weilCongruenceD_mul hA hp hp_odd hk hkill]
-    have h00'' : a⁻¹.1 * N 0 0 * ((a * hc.unit)⁻¹ : (ZMod (p ^ k))ˣ).1 =
-        (a⁻¹ : (ZMod (p ^ k))ˣ).1 ^ 2 * (N 0 0 * (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).1) := by
+    have h00'' : a⁻¹.val * N 0 0 * ((a * hc.unit)⁻¹ : (ZMod (p ^ k))ˣ).val =
+        (a⁻¹ : (ZMod (p ^ k))ˣ).val ^ 2 * (N 0 0 * (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).val) := by
       simp only [mul_inv_rev, Units.val_mul, sq]; ring
-    have h11'' : ((a * hc.unit)⁻¹ : (ZMod (p ^ k))ˣ).1 * (a.1 * N 1 1) =
-        (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).1 * N 1 1 := by
+    have h11'' : ((a * hc.unit)⁻¹ : (ZMod (p ^ k))ˣ).val * (a.val * N 1 1) =
+        (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).val * N 1 1 := by
       simp only [mul_inv_rev, Units.val_mul]
-      rw [mul_assoc, ← mul_assoc a⁻¹.1 a.1, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mul]
+      rw [mul_assoc, ← mul_assoc a⁻¹.val a.val, ← Units.val_mul, inv_mul_cancel,
+        Units.val_one, one_mul]
     rw [h00'', h11'']
     have hcomm := weilCongruenceD_mul_weilCongruenceU hA hp hp_odd hk hkill a
-      (N 0 0 * (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).1)
+      (N 0 0 * (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).val)
     rw [← mul_assoc (A.weilCongruenceU _), ← hcomm, mul_assoc]
     simp only [mul_assoc]
   by_cases hc : IsUnit (M 1 0)
@@ -473,14 +480,14 @@ private lemma modFun_mul_T_one {A : FiniteQuadraticModule.{u}} (hA : A.IsNondege
   · have hc' : IsUnit ((M * T1) 1 0) := by rwa [h10]
     rw [modFun, dite_eq_left hc', modFun, dite_eq_left hc]
     have hu : hc'.unit = hc.unit := by ext; exact h10
-    change A.weilCongruenceU ((M * T1) 0 0 * (hc'.unit⁻¹ : (ZMod (p ^ k))ˣ).1) *
+    change A.weilCongruenceU ((M * T1) 0 0 * (hc'.unit⁻¹ : (ZMod (p ^ k))ˣ).val) *
         weilCongruenceD hA hp hp_odd hk hkill hc'.unit * weilCongruenceW hA *
-        A.weilCongruenceU ((hc'.unit⁻¹ : (ZMod (p ^ k))ˣ).1 * (M * T1) 1 1) =
-      A.weilCongruenceU (M 0 0 * (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).1) *
+        A.weilCongruenceU ((hc'.unit⁻¹ : (ZMod (p ^ k))ˣ).val * (M * T1) 1 1) =
+      A.weilCongruenceU (M 0 0 * (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).val) *
         weilCongruenceD hA hp hp_odd hk hkill hc.unit * weilCongruenceW hA *
-        A.weilCongruenceU ((hc.unit⁻¹ : (ZMod (p ^ k))ˣ).1 * M 1 1) *
+        A.weilCongruenceU ((hc.unit⁻¹ : (ZMod (p ^ k))ˣ).val * M 1 1) *
         A.weilCongruenceU (1 : ZMod (p ^ k))
-    have hmul_unit : (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).1 * M 1 0 = 1 := by
+    have hmul_unit : (hc.unit⁻¹ : (ZMod (p ^ k))ˣ).val * M 1 0 = 1 := by
       conv_lhs => arg 2; rw [← hc.unit_spec]
       rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
     rw [hu, h00, h11, mul_add, hmul_unit, add_comm 1, weilCongruenceU_add hp_odd.pow hkill]
@@ -525,11 +532,11 @@ private lemma modFun_mul_T_one {A : FiniteQuadraticModule.{u}} (hA : A.IsNondege
       rw [hw_inv]
       have hcomm := weilCongruenceD_mul_weilCongruenceU hA hp hp_odd hk hkill (-1) (-1)
       rw [inv_neg, inv_one, Units.val_neg, Units.val_one, neg_sq, one_pow, one_mul] at hcomm
-      have h1_u : (1 : ZMod (p ^ k)) = (1 : (ZMod (p ^ k))ˣ).1 := rfl
+      have h1_u : (1 : ZMod (p ^ k)) = (1 : (ZMod (p ^ k))ˣ).val := rfl
       calc weilCongruenceD hA hp hp_odd hk hkill (-1) * weilCongruenceW hA *
             A.weilCongruenceU (1 : ZMod (p ^ k)) * weilCongruenceW hA
           = weilCongruenceD hA hp hp_odd hk hkill (-1) *
-              (weilCongruenceW hA * A.weilCongruenceU (1 : (ZMod (p ^ k))ˣ).1 *
+              (weilCongruenceW hA * A.weilCongruenceU (1 : (ZMod (p ^ k))ˣ).val *
                 weilCongruenceW hA) := by
             simp only [mul_assoc, h1_u]
         _ = weilCongruenceD hA hp hp_odd hk hkill (-1) *
@@ -549,12 +556,12 @@ private lemma modFun_mul_T_one {A : FiniteQuadraticModule.{u}} (hA : A.IsNondege
     rw [mul_assoc _ (weilCongruenceW hA)⁻¹ _, mul_assoc _ ((weilCongruenceW hA)⁻¹ * _) _, hSinvTS]
     let d := hMS_10.unit
     let d' := hMTS_10.unit
-    have hd_val : d.1 = M 1 1 := by rw [IsUnit.unit_spec, mul_slS_10]
-    have hd'_val : d'.1 = M 1 0 + M 1 1 := by rw [IsUnit.unit_spec, mul_slS_10, h11]
+    have hd_val : d.val = M 1 1 := by rw [IsUnit.unit_spec, mul_slS_10]
+    have hd'_val : d'.val = M 1 0 + M 1 1 := by rw [IsUnit.unit_spec, mul_slS_10, h11]
     let y : (ZMod (p ^ k))ˣ := -(d⁻¹ * d')
-    have hy_val : y.1 = -((d⁻¹ : (ZMod (p ^ k))ˣ).1 * M 1 0 + 1) := by
+    have hy_val : y.val = -((d⁻¹ : (ZMod (p ^ k))ˣ).val * M 1 0 + 1) := by
       simp only [y, Units.val_neg, Units.val_mul, hd'_val, mul_add]
-      rw [show (d⁻¹ : (ZMod (p ^ k))ˣ).1 * M 1 1 = 1 from by
+      rw [show (d⁻¹ : (ZMod (p ^ k))ˣ).val * M 1 1 = 1 from by
         rw [← hd_val, ← Units.val_mul, inv_mul_cancel, Units.val_one]]
     have hMS_00 : (M * Sm) 0 0 = M 0 1 := mul_slS_00 M
     have hMS_11 : (M * Sm) 1 1 = -M 1 0 := mul_slS_11 M
@@ -563,110 +570,110 @@ private lemma modFun_mul_T_one {A : FiniteQuadraticModule.{u}} (hA : A.IsNondege
     have hMTS_11 : (M * T1 * Sm) 1 1 = -M 1 0 := by
       rw [mul_slS_11, h10]
     have hdet := sl_det_eq_one M
-    have hwyw : weilCongruenceW hA * A.weilCongruenceU y.1 * (weilCongruenceW hA)⁻¹ =
-        A.weilCongruenceU (-y⁻¹.1) * weilCongruenceD hA hp hp_odd hk hkill (-y) *
-          weilCongruenceW hA * A.weilCongruenceU (-y⁻¹.1) := by
+    have hwyw : weilCongruenceW hA * A.weilCongruenceU y.val * (weilCongruenceW hA)⁻¹ =
+        A.weilCongruenceU (-y⁻¹.val) * weilCongruenceD hA hp hp_odd hk hkill (-y) *
+          weilCongruenceW hA * A.weilCongruenceU (-y⁻¹.val) := by
       rw [hw_inv]
       have hcomm1 : weilCongruenceD hA hp hp_odd hk hkill (-1) * weilCongruenceW hA =
           weilCongruenceW hA * weilCongruenceD hA hp hp_odd hk hkill (-1) := by
         simpa using weilCongruenceD_mul_weilCongruenceW hA hp hp_odd hk hkill (-1)
-      have hcomm2' : A.weilCongruenceU (-y⁻¹.1) * weilCongruenceD hA hp hp_odd hk hkill (-1) =
-          weilCongruenceD hA hp hp_odd hk hkill (-1) * A.weilCongruenceU (-y⁻¹.1) := by
-        simpa using (weilCongruenceD_mul_weilCongruenceU hA hp hp_odd hk hkill (-1) (-y⁻¹.1)).symm
+      have hcomm2' : A.weilCongruenceU (-y⁻¹.val) * weilCongruenceD hA hp hp_odd hk hkill (-1) =
+          weilCongruenceD hA hp hp_odd hk hkill (-1) * A.weilCongruenceU (-y⁻¹.val) := by
+        simpa using (weilCongruenceD_mul_weilCongruenceU hA hp hp_odd hk hkill (-1) (-y⁻¹.val)).symm
       have hDneg : weilCongruenceD hA hp hp_odd hk hkill y *
           weilCongruenceD hA hp hp_odd hk hkill (-1) =
           weilCongruenceD hA hp hp_odd hk hkill (-y) := by
         rw [← weilCongruenceD_mul hA hp hp_odd hk hkill]; simp
-      calc weilCongruenceW hA * A.weilCongruenceU y.1 *
+      calc weilCongruenceW hA * A.weilCongruenceU y.val *
             (weilCongruenceD hA hp hp_odd hk hkill (-1) * weilCongruenceW hA)
-          = (weilCongruenceW hA * A.weilCongruenceU y.1 * weilCongruenceW hA) *
+          = (weilCongruenceW hA * A.weilCongruenceU y.val * weilCongruenceW hA) *
               weilCongruenceD hA hp hp_odd hk hkill (-1) := by
             rw [hcomm1]; simp only [mul_assoc]
-        _ = (A.weilCongruenceU (-y⁻¹.1) * weilCongruenceD hA hp hp_odd hk hkill y *
-              weilCongruenceW hA * A.weilCongruenceU (-y⁻¹.1)) *
+        _ = (A.weilCongruenceU (-y⁻¹.val) * weilCongruenceD hA hp hp_odd hk hkill y *
+              weilCongruenceW hA * A.weilCongruenceU (-y⁻¹.val)) *
               weilCongruenceD hA hp hp_odd hk hkill (-1) := by
             rw [weilCongruenceW_mul_weilCongruenceU_mul_weilCongruenceW hA hp hp_odd hk hkill y]
-        _ = A.weilCongruenceU (-y⁻¹.1) * weilCongruenceD hA hp hp_odd hk hkill y *
+        _ = A.weilCongruenceU (-y⁻¹.val) * weilCongruenceD hA hp hp_odd hk hkill y *
               (weilCongruenceW hA * weilCongruenceD hA hp hp_odd hk hkill (-1)) *
-              A.weilCongruenceU (-y⁻¹.1) := by
+              A.weilCongruenceU (-y⁻¹.val) := by
             simp only [mul_assoc] at hcomm2' ⊢
             rw [hcomm2', ← mul_assoc (weilCongruenceW hA)
               (weilCongruenceD hA hp hp_odd hk hkill (-1)) _]
-        _ = A.weilCongruenceU (-y⁻¹.1) * (weilCongruenceD hA hp hp_odd hk hkill y *
+        _ = A.weilCongruenceU (-y⁻¹.val) * (weilCongruenceD hA hp hp_odd hk hkill y *
               weilCongruenceD hA hp hp_odd hk hkill (-1)) *
-              weilCongruenceW hA * A.weilCongruenceU (-y⁻¹.1) := by
+              weilCongruenceW hA * A.weilCongruenceU (-y⁻¹.val) := by
             rw [← hcomm1]; simp only [mul_assoc]
-        _ = A.weilCongruenceU (-y⁻¹.1) * weilCongruenceD hA hp hp_odd hk hkill (-y) *
-              weilCongruenceW hA * A.weilCongruenceU (-y⁻¹.1) := by
+        _ = A.weilCongruenceU (-y⁻¹.val) * weilCongruenceD hA hp hp_odd hk hkill (-y) *
+              weilCongruenceW hA * A.weilCongruenceU (-y⁻¹.val) := by
             rw [hDneg]
-    change A.weilCongruenceU ((M * T1 * Sm) 0 0 * d'⁻¹.1) *
+    change A.weilCongruenceU ((M * T1 * Sm) 0 0 * d'⁻¹.val) *
         weilCongruenceD hA hp hp_odd hk hkill d' * weilCongruenceW hA *
-        A.weilCongruenceU (d'⁻¹.1 * (M * T1 * Sm) 1 1) =
-      A.weilCongruenceU ((M * Sm) 0 0 * d⁻¹.1) *
+        A.weilCongruenceU (d'⁻¹.val * (M * T1 * Sm) 1 1) =
+      A.weilCongruenceU ((M * Sm) 0 0 * d⁻¹.val) *
         weilCongruenceD hA hp hp_odd hk hkill d * weilCongruenceW hA *
-        A.weilCongruenceU (d⁻¹.1 * (M * Sm) 1 1) *
+        A.weilCongruenceU (d⁻¹.val * (M * Sm) 1 1) *
         (A.weilCongruenceU (-1 : ZMod (p ^ k)) * (weilCongruenceW hA)⁻¹ *
           A.weilCongruenceU (-1 : ZMod (p ^ k)))
     rw [hMS_00, hMS_11, hMTS_00, hMTS_11]
-    have hmerge1 : A.weilCongruenceU (d⁻¹.1 * -M 1 0) *
-        A.weilCongruenceU (-1 : ZMod (p ^ k)) = A.weilCongruenceU y.1 := by
+    have hmerge1 : A.weilCongruenceU (d⁻¹.val * -M 1 0) *
+        A.weilCongruenceU (-1 : ZMod (p ^ k)) = A.weilCongruenceU y.val := by
       rw [← weilCongruenceU_add hp_odd.pow hkill, hy_val]; ring_nf
     symm
-    calc A.weilCongruenceU (M 0 1 * d⁻¹.1) * weilCongruenceD hA hp hp_odd hk hkill d *
-          weilCongruenceW hA * A.weilCongruenceU (d⁻¹.1 * -M 1 0) *
+    calc A.weilCongruenceU (M 0 1 * d⁻¹.val) * weilCongruenceD hA hp hp_odd hk hkill d *
+          weilCongruenceW hA * A.weilCongruenceU (d⁻¹.val * -M 1 0) *
           (A.weilCongruenceU (-1 : ZMod (p ^ k)) * (weilCongruenceW hA)⁻¹ *
             A.weilCongruenceU (-1 : ZMod (p ^ k)))
-        = A.weilCongruenceU (M 0 1 * d⁻¹.1) * weilCongruenceD hA hp hp_odd hk hkill d *
-            (weilCongruenceW hA * (A.weilCongruenceU (d⁻¹.1 * -M 1 0) *
+        = A.weilCongruenceU (M 0 1 * d⁻¹.val) * weilCongruenceD hA hp hp_odd hk hkill d *
+            (weilCongruenceW hA * (A.weilCongruenceU (d⁻¹.val * -M 1 0) *
               A.weilCongruenceU (-1 : ZMod (p ^ k))) * (weilCongruenceW hA)⁻¹) *
             A.weilCongruenceU (-1 : ZMod (p ^ k)) := by
           simp only [mul_assoc]
-      _ = A.weilCongruenceU (M 0 1 * d⁻¹.1) * weilCongruenceD hA hp hp_odd hk hkill d *
-            (A.weilCongruenceU (-y⁻¹.1) * weilCongruenceD hA hp hp_odd hk hkill (-y) *
-              weilCongruenceW hA * A.weilCongruenceU (-y⁻¹.1)) *
+      _ = A.weilCongruenceU (M 0 1 * d⁻¹.val) * weilCongruenceD hA hp hp_odd hk hkill d *
+            (A.weilCongruenceU (-y⁻¹.val) * weilCongruenceD hA hp hp_odd hk hkill (-y) *
+              weilCongruenceW hA * A.weilCongruenceU (-y⁻¹.val)) *
             A.weilCongruenceU (-1 : ZMod (p ^ k)) := by
           rw [hmerge1, hwyw]
-      _ = A.weilCongruenceU (M 0 1 * d⁻¹.1) *
-            (weilCongruenceD hA hp hp_odd hk hkill d * A.weilCongruenceU (-y⁻¹.1)) *
+      _ = A.weilCongruenceU (M 0 1 * d⁻¹.val) *
+            (weilCongruenceD hA hp hp_odd hk hkill d * A.weilCongruenceU (-y⁻¹.val)) *
             weilCongruenceD hA hp hp_odd hk hkill (-y) * weilCongruenceW hA *
-            (A.weilCongruenceU (-y⁻¹.1) * A.weilCongruenceU (-1 : ZMod (p ^ k))) := by
+            (A.weilCongruenceU (-y⁻¹.val) * A.weilCongruenceU (-1 : ZMod (p ^ k))) := by
           simp only [mul_assoc]
-      _ = A.weilCongruenceU (M 0 1 * d⁻¹.1 + d⁻¹.1 ^ 2 * -y⁻¹.1) *
+      _ = A.weilCongruenceU (M 0 1 * d⁻¹.val + d⁻¹.val ^ 2 * -y⁻¹.val) *
             weilCongruenceD hA hp hp_odd hk hkill (d * (-y)) * weilCongruenceW hA *
-            A.weilCongruenceU (-y⁻¹.1 + -1) := by
+            A.weilCongruenceU (-y⁻¹.val + -1) := by
           rw [weilCongruenceD_mul_weilCongruenceU hA hp hp_odd hk hkill,
             ← mul_assoc (A.weilCongruenceU _),
             ← weilCongruenceU_add hp_odd.pow hkill, ← weilCongruenceU_add hp_odd.pow hkill,
             mul_assoc (A.weilCongruenceU _), ← weilCongruenceD_mul hA hp hp_odd hk hkill]
-      _ = A.weilCongruenceU ((M 0 0 + M 0 1) * d'⁻¹.1) *
+      _ = A.weilCongruenceU ((M 0 0 + M 0 1) * d'⁻¹.val) *
             weilCongruenceD hA hp hp_odd hk hkill d' *
-            weilCongruenceW hA * A.weilCongruenceU (d'⁻¹.1 * -M 1 0) := by
-          have hd_inv : d⁻¹.1 * d.1 = 1 := by
+            weilCongruenceW hA * A.weilCongruenceU (d'⁻¹.val * -M 1 0) := by
+          have hd_inv : d⁻¹.val * d.val = 1 := by
             rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
-          have hd'_inv : d'⁻¹.1 * d'.1 = 1 := by
+          have hd'_inv : d'⁻¹.val * d'.val = 1 := by
             rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
-          have hyinv : y⁻¹.1 = -(d.1 * d'⁻¹.1) := by
+          have hyinv : y⁻¹.val = -(d.val * d'⁻¹.val) := by
             simp only [y, inv_neg, mul_inv_rev, inv_inv, Units.val_neg, Units.val_mul]
             rw [mul_comm]
-          have harg1 : M 0 1 * d⁻¹.1 + d⁻¹.1 ^ 2 * -y⁻¹.1 = (M 0 0 + M 0 1) * d'⁻¹.1 := by
+          have harg1 : M 0 1 * d⁻¹.val + d⁻¹.val ^ 2 * -y⁻¹.val = (M 0 0 + M 0 1) * d'⁻¹.val := by
             rw [hyinv]; apply eq_of_sub_eq_zero
-            have hsq_term : d⁻¹.1 ^ 2 * -(-(d.1 * d'⁻¹.1)) = d⁻¹.1 * d'⁻¹.1 := by
-              rw [neg_neg, sq, mul_assoc, ← mul_assoc d⁻¹.1 d.1, hd_inv, one_mul]
+            have hsq_term : d⁻¹.val ^ 2 * -(-(d.val * d'⁻¹.val)) = d⁻¹.val * d'⁻¹.val := by
+              rw [neg_neg, sq, mul_assoc, ← mul_assoc d⁻¹.val d.val, hd_inv, one_mul]
             rw [hsq_term]
-            calc M 0 1 * d⁻¹.1 + d⁻¹.1 * d'⁻¹.1 - (M 0 0 + M 0 1) * d'⁻¹.1
-                = M 0 1 * d⁻¹.1 * (d'⁻¹.1 * d'.1) + d⁻¹.1 * d'⁻¹.1 -
-                    (M 0 0 + M 0 1) * (d⁻¹.1 * d.1) * d'⁻¹.1 := by
+            calc M 0 1 * d⁻¹.val + d⁻¹.val * d'⁻¹.val - (M 0 0 + M 0 1) * d'⁻¹.val
+                = M 0 1 * d⁻¹.val * (d'⁻¹.val * d'.val) + d⁻¹.val * d'⁻¹.val -
+                    (M 0 0 + M 0 1) * (d⁻¹.val * d.val) * d'⁻¹.val := by
                   rw [hd'_inv, hd_inv, mul_one, mul_one]
-              _ = d⁻¹.1 * d'⁻¹.1 * (M 0 1 * d'.1 + 1 - (M 0 0 + M 0 1) * d.1) := by ring
-              _ = d⁻¹.1 * d'⁻¹.1 * (1 - (M 0 0 * M 1 1 - M 0 1 * M 1 0)) := by
+              _ = d⁻¹.val * d'⁻¹.val * (M 0 1 * d'.val + 1 - (M 0 0 + M 0 1) * d.val) := by ring
+              _ = d⁻¹.val * d'⁻¹.val * (1 - (M 0 0 * M 1 1 - M 0 1 * M 1 0)) := by
                   rw [hd_val, hd'_val]; ring
               _ = 0 := by rw [hdet, sub_self, mul_zero]
           have harg2 : d * (-y) = d' := by simp [y]
-          have harg3 : -y⁻¹.1 + -1 = d'⁻¹.1 * -M 1 0 := by
+          have harg3 : -y⁻¹.val + -1 = d'⁻¹.val * -M 1 0 := by
             rw [hyinv]; apply eq_of_sub_eq_zero
-            calc -(-(d.1 * d'⁻¹.1)) + -1 - d'⁻¹.1 * -M 1 0
-                = d.1 * d'⁻¹.1 - d'⁻¹.1 * d'.1 - d'⁻¹.1 * -M 1 0 := by rw [hd'_inv]; ring
-              _ = d'⁻¹.1 * (d.1 - d'.1 + M 1 0) := by ring
+            calc -(-(d.val * d'⁻¹.val)) + -1 - d'⁻¹.val * -M 1 0
+                = d.val * d'⁻¹.val - d'⁻¹.val * d'.val - d'⁻¹.val * -M 1 0 := by rw [hd'_inv]; ring
+              _ = d'⁻¹.val * (d.val - d'.val + M 1 0) := by ring
               _ = 0 := by rw [hd_val, hd'_val]; ring
           rw [harg1, harg2, harg3]
 
@@ -685,7 +692,7 @@ private lemma modFun_S_mul {A : FiniteQuadraticModule.{u}} (hA : A.IsNondegenera
     let x : (ZMod (p ^ k))ˣ := a * c⁻¹
     have hc_val : (c : ZMod (p ^ k)) = N 1 0 := rfl
     have ha_val : (a : ZMod (p ^ k)) = N 0 0 := rfl
-    have hx : x.1 = N 0 0 * c⁻¹.1 := by simp [x, ha_val]
+    have hx : x.val = N 0 0 * c⁻¹.val := by simp [x, ha_val]
     have hdet := sl_det_eq_one N
     have hSM00 : (Sm * N) 0 0 = -N 1 0 := slS_mul_00 N
     have hSM10 : (Sm * N) 1 0 = N 0 0 := slS_mul_10 N
@@ -693,55 +700,55 @@ private lemma modFun_S_mul {A : FiniteQuadraticModule.{u}} (hA : A.IsNondegenera
     have hu : (by rw [slS_mul_10]; exact ha : IsUnit ((Sm * N) 1 0)).unit = a := by
       ext; exact hSM10
     change A.weilCongruenceU ((Sm * N) 0 0 * ((by rw [slS_mul_10]; exact ha :
-        IsUnit ((Sm * N) 1 0)).unit⁻¹ : (ZMod (p ^ k))ˣ).1) *
+        IsUnit ((Sm * N) 1 0)).unit⁻¹ : (ZMod (p ^ k))ˣ).val) *
         weilCongruenceD hA hp hp_odd hk hkill (by rw [slS_mul_10]; exact ha :
           IsUnit ((Sm * N) 1 0)).unit * weilCongruenceW hA *
         A.weilCongruenceU (((by rw [slS_mul_10]; exact ha :
-          IsUnit ((Sm * N) 1 0)).unit⁻¹ : (ZMod (p ^ k))ˣ).1 * (Sm * N) 1 1) =
-      weilCongruenceW hA * (A.weilCongruenceU (N 0 0 * c⁻¹.1) *
+          IsUnit ((Sm * N) 1 0)).unit⁻¹ : (ZMod (p ^ k))ˣ).val * (Sm * N) 1 1) =
+      weilCongruenceW hA * (A.weilCongruenceU (N 0 0 * c⁻¹.val) *
         weilCongruenceD hA hp hp_odd hk hkill c * weilCongruenceW hA *
-        A.weilCongruenceU (c⁻¹.1 * N 1 1))
+        A.weilCongruenceU (c⁻¹.val * N 1 1))
     rw [hu, hSM00, hSM11, ← hx]
     have hdc : weilCongruenceD hA hp hp_odd hk hkill c * weilCongruenceW hA =
         weilCongruenceW hA * weilCongruenceD hA hp hp_odd hk hkill c⁻¹ :=
       weilCongruenceD_mul_weilCongruenceW hA hp hp_odd hk hkill c
     have hLHS :
-        weilCongruenceW hA * (A.weilCongruenceU x.1 *
+        weilCongruenceW hA * (A.weilCongruenceU x.val *
           weilCongruenceD hA hp hp_odd hk hkill c * weilCongruenceW hA *
-          A.weilCongruenceU (c⁻¹.1 * N 1 1)) =
-        (weilCongruenceW hA * A.weilCongruenceU x.1 * weilCongruenceW hA) *
-          weilCongruenceD hA hp hp_odd hk hkill c⁻¹ * A.weilCongruenceU (c⁻¹.1 * N 1 1) := by
-      calc weilCongruenceW hA * (A.weilCongruenceU x.1 *
+          A.weilCongruenceU (c⁻¹.val * N 1 1)) =
+        (weilCongruenceW hA * A.weilCongruenceU x.val * weilCongruenceW hA) *
+          weilCongruenceD hA hp hp_odd hk hkill c⁻¹ * A.weilCongruenceU (c⁻¹.val * N 1 1) := by
+      calc weilCongruenceW hA * (A.weilCongruenceU x.val *
             weilCongruenceD hA hp hp_odd hk hkill c * weilCongruenceW hA *
-            A.weilCongruenceU (c⁻¹.1 * N 1 1))
-          = weilCongruenceW hA * A.weilCongruenceU x.1 *
+            A.weilCongruenceU (c⁻¹.val * N 1 1))
+          = weilCongruenceW hA * A.weilCongruenceU x.val *
               (weilCongruenceD hA hp hp_odd hk hkill c * weilCongruenceW hA) *
-              A.weilCongruenceU (c⁻¹.1 * N 1 1) := by simp only [mul_assoc]
-        _ = (weilCongruenceW hA * A.weilCongruenceU x.1 * weilCongruenceW hA) *
-              weilCongruenceD hA hp hp_odd hk hkill c⁻¹ * A.weilCongruenceU (c⁻¹.1 * N 1 1) := by
+              A.weilCongruenceU (c⁻¹.val * N 1 1) := by simp only [mul_assoc]
+        _ = (weilCongruenceW hA * A.weilCongruenceU x.val * weilCongruenceW hA) *
+              weilCongruenceD hA hp hp_odd hk hkill c⁻¹ * A.weilCongruenceU (c⁻¹.val * N 1 1) := by
             rw [hdc]; simp only [mul_assoc]
     rw [hLHS, weilCongruenceW_mul_weilCongruenceU_mul_weilCongruenceW hA hp hp_odd hk hkill x]
-    have hc_inv : c.1 * c⁻¹.1 = 1 := by
+    have hc_inv : c.val * c⁻¹.val = 1 := by
       rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
-    have hc_inv' : c⁻¹.1 * c.1 = 1 := by
+    have hc_inv' : c⁻¹.val * c.val = 1 := by
       rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
-    have ha_inv' : a⁻¹.1 * a.1 = 1 := by
+    have ha_inv' : a⁻¹.val * a.val = 1 := by
       rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
-    have h1 : -x⁻¹.1 = -N 1 0 * a⁻¹.1 := by
+    have h1 : -x⁻¹.val = -N 1 0 * a⁻¹.val := by
       simp only [x, mul_inv_rev, inv_inv, Units.val_mul, hc_val, neg_mul]
     have hdx : weilCongruenceD hA hp hp_odd hk hkill x * weilCongruenceW hA *
-        A.weilCongruenceU (-x⁻¹.1) * weilCongruenceD hA hp hp_odd hk hkill c⁻¹ =
+        A.weilCongruenceU (-x⁻¹.val) * weilCongruenceD hA hp hp_odd hk hkill c⁻¹ =
         weilCongruenceD hA hp hp_odd hk hkill a * weilCongruenceW hA *
-          A.weilCongruenceU (-((c⁻¹ : (ZMod (p ^ k))ˣ).1 * a⁻¹.1)) := by
-      have hDc : A.weilCongruenceU (-x⁻¹.1) * weilCongruenceD hA hp hp_odd hk hkill c⁻¹ =
+          A.weilCongruenceU (-((c⁻¹ : (ZMod (p ^ k))ˣ).val * a⁻¹.val)) := by
+      have hDc : A.weilCongruenceU (-x⁻¹.val) * weilCongruenceD hA hp hp_odd hk hkill c⁻¹ =
           weilCongruenceD hA hp hp_odd hk hkill c⁻¹ *
-            A.weilCongruenceU (-((c⁻¹ : (ZMod (p ^ k))ˣ).1 * a⁻¹.1)) := by
+            A.weilCongruenceU (-((c⁻¹ : (ZMod (p ^ k))ˣ).val * a⁻¹.val)) := by
         have h' := weilCongruenceD_mul_weilCongruenceU hA hp hp_odd hk hkill c⁻¹
-          (-((c⁻¹ : (ZMod (p ^ k))ˣ).1 * a⁻¹.1))
-        have harg : ((c⁻¹)⁻¹ : (ZMod (p ^ k))ˣ).1 ^ 2 *
-            -((c⁻¹ : (ZMod (p ^ k))ˣ).1 * a⁻¹.1) = -x⁻¹.1 := by
-          rw [inv_inv, sq, mul_neg, mul_assoc c.1 c.1, ← mul_assoc c.1 c⁻¹.1, hc_inv, one_mul,
-            h1, hc_val, neg_mul]
+          (-((c⁻¹ : (ZMod (p ^ k))ˣ).val * a⁻¹.val))
+        have harg : ((c⁻¹)⁻¹ : (ZMod (p ^ k))ˣ).val ^ 2 *
+            -((c⁻¹ : (ZMod (p ^ k))ˣ).val * a⁻¹.val) = -x⁻¹.val := by
+          rw [inv_inv, sq, mul_neg, mul_assoc c.val c.val, ← mul_assoc c.val c⁻¹.val, hc_inv,
+            one_mul, h1, hc_val, neg_mul]
         rw [harg] at h'
         exact h'.symm
       have hwc : weilCongruenceW hA * weilCongruenceD hA hp hp_odd hk hkill c⁻¹ =
@@ -752,44 +759,44 @@ private lemma modFun_S_mul {A : FiniteQuadraticModule.{u}} (hA : A.IsNondegenera
           weilCongruenceD hA hp hp_odd hk hkill a := by
         rw [← weilCongruenceD_mul hA hp hp_odd hk hkill]; congr 1; simp [x]
       calc weilCongruenceD hA hp hp_odd hk hkill x * weilCongruenceW hA *
-            A.weilCongruenceU (-x⁻¹.1) * weilCongruenceD hA hp hp_odd hk hkill c⁻¹
+            A.weilCongruenceU (-x⁻¹.val) * weilCongruenceD hA hp hp_odd hk hkill c⁻¹
           = weilCongruenceD hA hp hp_odd hk hkill x * weilCongruenceW hA *
-              (A.weilCongruenceU (-x⁻¹.1) * weilCongruenceD hA hp hp_odd hk hkill c⁻¹) := by
+              (A.weilCongruenceU (-x⁻¹.val) * weilCongruenceD hA hp hp_odd hk hkill c⁻¹) := by
             simp only [mul_assoc]
         _ = weilCongruenceD hA hp hp_odd hk hkill x *
               (weilCongruenceW hA * weilCongruenceD hA hp hp_odd hk hkill c⁻¹) *
-              A.weilCongruenceU (-((c⁻¹ : (ZMod (p ^ k))ˣ).1 * a⁻¹.1)) := by
+              A.weilCongruenceU (-((c⁻¹ : (ZMod (p ^ k))ˣ).val * a⁻¹.val)) := by
             rw [hDc]; simp only [mul_assoc]
         _ = (weilCongruenceD hA hp hp_odd hk hkill x *
               weilCongruenceD hA hp hp_odd hk hkill c) * weilCongruenceW hA *
-              A.weilCongruenceU (-((c⁻¹ : (ZMod (p ^ k))ˣ).1 * a⁻¹.1)) := by
+              A.weilCongruenceU (-((c⁻¹ : (ZMod (p ^ k))ˣ).val * a⁻¹.val)) := by
             rw [hwc]; simp only [mul_assoc]
         _ = weilCongruenceD hA hp hp_odd hk hkill a * weilCongruenceW hA *
-              A.weilCongruenceU (-((c⁻¹ : (ZMod (p ^ k))ˣ).1 * a⁻¹.1)) := by rw [hDac]
-    have htail : -((c⁻¹ : (ZMod (p ^ k))ˣ).1 * a⁻¹.1) + c⁻¹.1 * N 1 1 = a⁻¹.1 * N 0 1 := by
+              A.weilCongruenceU (-((c⁻¹ : (ZMod (p ^ k))ˣ).val * a⁻¹.val)) := by rw [hDac]
+    have htail : -((c⁻¹ : (ZMod (p ^ k))ˣ).val * a⁻¹.val) + c⁻¹.val * N 1 1 = a⁻¹.val * N 0 1 := by
       apply eq_of_sub_eq_zero
-      calc -(c⁻¹.1 * a⁻¹.1) + c⁻¹.1 * N 1 1 - a⁻¹.1 * N 0 1
-          = -(c⁻¹.1 * a⁻¹.1) + c⁻¹.1 * (a⁻¹.1 * a.1) * N 1 1 -
-              (c⁻¹.1 * c.1) * a⁻¹.1 * N 0 1 := by rw [ha_inv', hc_inv', mul_one, one_mul]
-        _ = c⁻¹.1 * a⁻¹.1 * (a.1 * N 1 1 - N 0 1 * c.1 - 1) := by ring
-        _ = c⁻¹.1 * a⁻¹.1 * (N 0 0 * N 1 1 - N 0 1 * N 1 0 - 1) := by rw [ha_val, hc_val]
+      calc -(c⁻¹.val * a⁻¹.val) + c⁻¹.val * N 1 1 - a⁻¹.val * N 0 1
+          = -(c⁻¹.val * a⁻¹.val) + c⁻¹.val * (a⁻¹.val * a.val) * N 1 1 -
+              (c⁻¹.val * c.val) * a⁻¹.val * N 0 1 := by rw [ha_inv', hc_inv', mul_one, one_mul]
+        _ = c⁻¹.val * a⁻¹.val * (a.val * N 1 1 - N 0 1 * c.val - 1) := by ring
+        _ = c⁻¹.val * a⁻¹.val * (N 0 0 * N 1 1 - N 0 1 * N 1 0 - 1) := by rw [ha_val, hc_val]
         _ = 0 := by rw [hdet, sub_self, mul_zero]
     rw [← h1]
     symm
-    calc A.weilCongruenceU (-x⁻¹.1) * (weilCongruenceD hA hp hp_odd hk hkill x *
-          weilCongruenceW hA * A.weilCongruenceU (-x⁻¹.1)) *
-          weilCongruenceD hA hp hp_odd hk hkill c⁻¹ * A.weilCongruenceU (c⁻¹.1 * N 1 1)
-        = A.weilCongruenceU (-x⁻¹.1) *
+    calc A.weilCongruenceU (-x⁻¹.val) * (weilCongruenceD hA hp hp_odd hk hkill x *
+          weilCongruenceW hA * A.weilCongruenceU (-x⁻¹.val)) *
+          weilCongruenceD hA hp hp_odd hk hkill c⁻¹ * A.weilCongruenceU (c⁻¹.val * N 1 1)
+        = A.weilCongruenceU (-x⁻¹.val) *
             (weilCongruenceD hA hp hp_odd hk hkill x * weilCongruenceW hA *
-              A.weilCongruenceU (-x⁻¹.1) * weilCongruenceD hA hp hp_odd hk hkill c⁻¹) *
-            A.weilCongruenceU (c⁻¹.1 * N 1 1) := by simp only [mul_assoc]
-      _ = A.weilCongruenceU (-x⁻¹.1) * weilCongruenceD hA hp hp_odd hk hkill a *
+              A.weilCongruenceU (-x⁻¹.val) * weilCongruenceD hA hp hp_odd hk hkill c⁻¹) *
+            A.weilCongruenceU (c⁻¹.val * N 1 1) := by simp only [mul_assoc]
+      _ = A.weilCongruenceU (-x⁻¹.val) * weilCongruenceD hA hp hp_odd hk hkill a *
             weilCongruenceW hA *
-            (A.weilCongruenceU (-((c⁻¹ : (ZMod (p ^ k))ˣ).1 * a⁻¹.1)) *
-              A.weilCongruenceU (c⁻¹.1 * N 1 1)) := by
+            (A.weilCongruenceU (-((c⁻¹ : (ZMod (p ^ k))ˣ).val * a⁻¹.val)) *
+              A.weilCongruenceU (c⁻¹.val * N 1 1)) := by
           rw [hdx]; simp only [mul_assoc]
-      _ = A.weilCongruenceU (-x⁻¹.1) * weilCongruenceD hA hp hp_odd hk hkill a *
-            weilCongruenceW hA * A.weilCongruenceU (a⁻¹.1 * N 0 1) := by
+      _ = A.weilCongruenceU (-x⁻¹.val) * weilCongruenceD hA hp hp_odd hk hkill a *
+            weilCongruenceW hA * A.weilCongruenceU (a⁻¹.val * N 0 1) := by
           rw [← weilCongruenceU_add hp_odd.pow hkill, htail]
   have hunit_case (N : SL(2, ZMod (p ^ k))) (hc : IsUnit (N 1 0)) :
       modFun hA hp hp_odd hk hkill (Sm * N) =
@@ -891,9 +898,9 @@ private lemma modFun_one {A : FiniteQuadraticModule.{u}} (hA : A.IsNondegenerate
       modChart1 hA hp hp_odd hk hkill (slS (ZMod (p ^ k))) hS10 :=
     modChart1_congr hA hp hp_odd hk hkill (one_mul _) _ hS10
   rw [hcongr]
-  change A.weilCongruenceU ((slS (ZMod (p ^ k))) 0 0 * (hS10.unit⁻¹ : (ZMod (p ^ k))ˣ).1) *
+  change A.weilCongruenceU ((slS (ZMod (p ^ k))) 0 0 * (hS10.unit⁻¹ : (ZMod (p ^ k))ˣ).val) *
       weilCongruenceD hA hp hp_odd hk hkill hS10.unit * weilCongruenceW hA *
-      A.weilCongruenceU ((hS10.unit⁻¹ : (ZMod (p ^ k))ˣ).1 * (slS (ZMod (p ^ k))) 1 1) *
+      A.weilCongruenceU ((hS10.unit⁻¹ : (ZMod (p ^ k))ˣ).val * (slS (ZMod (p ^ k))) 1 1) *
       (weilCongruenceW hA)⁻¹ = 1
   have hs00 : (slS (ZMod (p ^ k))) 0 0 = 0 := by simp
   have hs11 : (slS (ZMod (p ^ k))) 1 1 = 0 := by simp
@@ -914,55 +921,56 @@ private lemma modFun_mul {A : FiniteQuadraticModule.{u}} (hA : A.IsNondegenerate
   let Sm : SL(2, ZMod (p ^ k)) := slS (ZMod (p ^ k))
   have hSmS : Sm * Sm = -1 := slS_mul_slS _
   have hchart_decomp (N : SL(2, ZMod (p ^ k))) (hc : IsUnit (N 1 0)) :
-      N = slT (N 0 0 * hc.unit⁻¹.1) * slD hc.unit * Sm * slT (hc.unit⁻¹.1 * N 1 1) := by
+      N = slT (N 0 0 * hc.unit⁻¹.val) * slD hc.unit * Sm * slT (hc.unit⁻¹.val * N 1 1) := by
     have hdet := sl_det_eq_one N
-    have hc_eq : hc.unit.1 = N 1 0 := rfl
-    have hc_inv : hc.unit.1 * hc.unit⁻¹.1 = 1 := by
+    have hc_eq : hc.unit.val = N 1 0 := rfl
+    have hc_inv : hc.unit.val * hc.unit⁻¹.val = 1 := by
       rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
-    have hc_inv' : hc.unit⁻¹.1 * hc.unit.1 = 1 := by
+    have hc_inv' : hc.unit⁻¹.val * hc.unit.val = 1 := by
       rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
-    let M1 : SL(2, ZMod (p ^ k)) := slT (N 0 0 * hc.unit⁻¹.1) * slD hc.unit
+    let M1 : SL(2, ZMod (p ^ k)) := slT (N 0 0 * hc.unit⁻¹.val) * slD hc.unit
     let M2 : SL(2, ZMod (p ^ k)) := M1 * Sm
-    have hM1_00 : M1 0 0 = hc.unit⁻¹.1 := by
+    have hM1_00 : M1 0 0 = hc.unit⁻¹.val := by
       rw [sl_mul_apply]; simp
     have hM1_01 : M1 0 1 = N 0 0 := by
       rw [sl_mul_apply]; simp only [Fin.isValue, slT_apply, slD_apply, Matrix.of_apply,
         Matrix.cons_val_zero, Matrix.cons_val_one, mul_zero, zero_add, mul_assoc, hc_inv', mul_one]
     have hM1_10 : M1 1 0 = 0 := by
       rw [sl_mul_apply]; simp
-    have hM1_11 : M1 1 1 = hc.unit.1 := by
+    have hM1_11 : M1 1 1 = hc.unit.val := by
       rw [sl_mul_apply]; simp
     have hM2_00 : M2 0 0 = N 0 0 := by
       rw [sl_mul_apply, hM1_01]; simp [Sm]
-    have hM2_01 : M2 0 1 = -hc.unit⁻¹.1 := by
+    have hM2_01 : M2 0 1 = -hc.unit⁻¹.val := by
       rw [sl_mul_apply, hM1_00]; simp [Sm]
-    have hM2_10 : M2 1 0 = hc.unit.1 := by
+    have hM2_10 : M2 1 0 = hc.unit.val := by
       rw [sl_mul_apply, hM1_11]; simp [Sm]
     have hM2_11 : M2 1 1 = 0 := by
       rw [sl_mul_apply, hM1_10]; simp [Sm]
-    change N = M2 * slT (hc.unit⁻¹.1 * N 1 1)
+    change N = M2 * slT (hc.unit⁻¹.val * N 1 1)
     apply Subtype.ext
     ext i j
     fin_cases i <;> fin_cases j
-    · change N 0 0 = (M2 * slT (hc.unit⁻¹.1 * N 1 1)) 0 0
+    · change N 0 0 = (M2 * slT (hc.unit⁻¹.val * N 1 1)) 0 0
       rw [sl_mul_apply, hM2_00, hM2_01]
       simp only [Fin.isValue, slT_apply, Matrix.of_apply, Matrix.cons_val_zero,
         Matrix.cons_val_one, mul_one, mul_zero, add_zero]
-    · change N 0 1 = (M2 * slT (hc.unit⁻¹.1 * N 1 1)) 0 1
+    · change N 0 1 = (M2 * slT (hc.unit⁻¹.val * N 1 1)) 0 1
       rw [sl_mul_apply, hM2_00, hM2_01]
       simp only [Fin.isValue, slT_apply, Matrix.of_apply, Matrix.cons_val_zero,
         Matrix.cons_val_one, mul_one]
       apply eq_of_sub_eq_zero
-      calc N 0 1 - (N 0 0 * (hc.unit⁻¹.1 * N 1 1) + -hc.unit⁻¹.1)
-          = N 0 1 * (hc.unit⁻¹.1 * hc.unit.1) - N 0 0 * (hc.unit⁻¹.1 * N 1 1) + hc.unit⁻¹.1 := by
+      calc N 0 1 - (N 0 0 * (hc.unit⁻¹.val * N 1 1) + -hc.unit⁻¹.val)
+          = N 0 1 * (hc.unit⁻¹.val * hc.unit.val) -
+              N 0 0 * (hc.unit⁻¹.val * N 1 1) + hc.unit⁻¹.val := by
             rw [hc_inv', mul_one]; ring
-        _ = hc.unit⁻¹.1 * (1 - (N 0 0 * N 1 1 - N 0 1 * N 1 0)) := by rw [hc_eq]; ring
+        _ = hc.unit⁻¹.val * (1 - (N 0 0 * N 1 1 - N 0 1 * N 1 0)) := by rw [hc_eq]; ring
         _ = 0 := by rw [hdet, sub_self, mul_zero]
-    · change N 1 0 = (M2 * slT (hc.unit⁻¹.1 * N 1 1)) 1 0
+    · change N 1 0 = (M2 * slT (hc.unit⁻¹.val * N 1 1)) 1 0
       rw [sl_mul_apply, hM2_10, hM2_11]
       simp only [Fin.isValue, slT_apply, Matrix.of_apply, Matrix.cons_val_zero,
         Matrix.cons_val_one, mul_one, mul_zero, add_zero, hc_eq]
-    · change N 1 1 = (M2 * slT (hc.unit⁻¹.1 * N 1 1)) 1 1
+    · change N 1 1 = (M2 * slT (hc.unit⁻¹.val * N 1 1)) 1 1
       rw [sl_mul_apply, hM2_10, hM2_11]
       simp only [Fin.isValue, slT_apply, Matrix.of_apply, Matrix.cons_val_zero,
         Matrix.cons_val_one, zero_mul, add_zero]
@@ -1076,9 +1084,9 @@ theorem modPrimePowWeilRep_map {A : FiniteQuadraticModule.{u}} (hA : A.IsNondege
           modChart1 hA hp hp_odd hk hkill (slS (ZMod (p ^ k))) hS10 := by
         rw [modFun, dite_eq_left hS10]
       rw [← slS_eq_map, weilRepSL2Z_S, hmodS]
-      change (A.weilCongruenceU ((slS (ZMod (p ^ k))) 0 0 * (hS10.unit⁻¹ : (ZMod (p ^ k))ˣ).1) *
+      change (A.weilCongruenceU ((slS (ZMod (p ^ k))) 0 0 * (hS10.unit⁻¹ : (ZMod (p ^ k))ˣ).val) *
           weilCongruenceD hA hp hp_odd hk hkill hS10.unit * weilCongruenceW hA *
-          A.weilCongruenceU ((hS10.unit⁻¹ : (ZMod (p ^ k))ˣ).1 *
+          A.weilCongruenceU ((hS10.unit⁻¹ : (ZMod (p ^ k))ˣ).val *
             (slS (ZMod (p ^ k))) 1 1)).toLinearMap =
         expCircle (-ZMod.toRatAddCircle 8 A.gaussSign) • A.weilS
       have hs00 : (slS (ZMod (p ^ k))) 0 0 = 0 := by simp
@@ -1125,9 +1133,9 @@ theorem modPrimePowWeilRep_map {A : FiniteQuadraticModule.{u}} (hA : A.IsNondege
       have htsu : hTS10.unit = 1 := by
         ext; change (hTS10.unit : ZMod (p ^ k)) = 1; rw [IsUnit.unit_spec]; exact hTS_10
       change (A.weilCongruenceU ((slT (1 : ZMod (p ^ k)) * slS (ZMod (p ^ k))) 0 0 *
-            (hTS10.unit⁻¹ : (ZMod (p ^ k))ˣ).1) *
+            (hTS10.unit⁻¹ : (ZMod (p ^ k))ˣ).val) *
           weilCongruenceD hA hp hp_odd hk hkill hTS10.unit * weilCongruenceW hA *
-          A.weilCongruenceU ((hTS10.unit⁻¹ : (ZMod (p ^ k))ˣ).1 *
+          A.weilCongruenceU ((hTS10.unit⁻¹ : (ZMod (p ^ k))ˣ).val *
             (slT (1 : ZMod (p ^ k)) * slS (ZMod (p ^ k))) 1 1) *
           (weilCongruenceW hA)⁻¹).toLinearMap = A.weilT
       rw [htsu, hTS_00, hTS_11, inv_one, Units.val_one, mul_one, mul_zero, weilCongruenceU_zero,
@@ -1151,7 +1159,7 @@ theorem weilRepSL2Z_eq_id_of_mem_gamma_of_odd {A : FiniteQuadraticModule.{u}}
     (hA : A.IsNondegenerate) (hodd : Odd (Nat.card A)) (N : ℕ)
     (hkill : ∀ x : A, N • x = 0) {M : SL(2, ℤ)} (hM : M ∈ CongruenceSubgroup.Gamma N) :
     weilRepSL2Z hA (four_nsmul_gaussSign_eq_zero_of_odd hA hodd) M = LinearMap.id := by
-  obtain ⟨α, m, hm, θ, hmθ, ⟨eP⟩⟩ := exists_isometry_pi_oddCyclic_of_odd hA hodd
+  obtain ⟨α, m, hm, θ, hmθ, ⟨eP⟩⟩ := exists_isometry_pi_oddCyclic A hA hodd
   let P := pi fun i : Fin α ↦ oddCyclic (m i) (hm i) (θ i)
   have hPnd : P.IsNondegenerate := eP.isNondegenerate_iff.mpr hA
   have hPodd : Odd (Nat.card P) := by rwa [Nat.card_congr eP.toLinearEquiv.toEquiv]
@@ -1260,61 +1268,9 @@ theorem weilRepSL2Z_eq_id_of_mem_gamma_of_odd {A : FiniteQuadraticModule.{u}}
         ((isometryLinearEquiv eSplit).symm f) = (isometryLinearEquiv eSplit).symm f := by
       simpa using hprod'
     have hcomp' := DFunLike.congr_fun hcomp ((isometryLinearEquiv eSplit).symm f)
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply, hprod'', LinearEquiv.apply_symm_apply] at hcomp'
     exact congrFun hcomp' y
-
-/-- Every element of a nondegenerate finite quadratic module satisfying `2 • q(γ) = 0` for all `γ`
-is `2`-torsion. -/
-theorem two_nsmul_eq_zero_of_two_nsmul_quadratic_eq_zero {A : FiniteQuadraticModule.{u}}
-    (hA : A.IsNondegenerate) (hII : ∀ γ : A, 2 • A.quadratic γ = 0) (x : A) :
-    2 • x = 0 := by
-  apply hA.injective
-  ext y
-  rw [A.toFiniteBilinearModule.pairing_zero_left, A.toFiniteBilinearModule.pairing_nsmul_left,
-    ← A.polar_eq_pairing]
-  change (2 : ℕ) • (A.quadratic (x + y) - A.quadratic x - A.quadratic y) = 0
-  rw [smul_sub, smul_sub, hII (x + y), hII x, hII y, sub_zero, sub_self]
-
-/-- Any nondegenerate finite quadratic module satisfying `2 • q(γ) = 0` for all `γ` (index `II`)
-has `2 • A.gaussSign = 0` in `ZMod 8` (so `A.gaussSign ∈ {0, 4}`). -/
-theorem two_nsmul_gaussSign_eq_zero_of_two_nsmul_quadratic_eq_zero {A : FiniteQuadraticModule.{u}}
-    (hA : A.IsNondegenerate) (hII : ∀ γ : A, 2 • A.quadratic γ = 0) :
-    2 • A.gaussSign = 0 := by
-  cases nonempty_fintype A
-  have hconj : starRingEnd ℂ A.gaussSum = A.gaussSum := by
-    rw [gaussSum_eq_sum, map_sum]
-    refine Finset.sum_congr rfl fun γ _ ↦ ?_
-    rw [← TauCeti.expCircle_neg]
-    congr 1
-    rw [neg_eq_iff_add_eq_zero, ← two_nsmul]
-    exact hII γ
-  let ζ : ℂ := expCircle (ZMod.toRatAddCircle 8 A.gaussSign)
-  have hnorm : ‖ζ‖ = 1 := TauCeti.norm_expCircle _
-  have hmulζ : ζ * starRingEnd ℂ ζ = 1 := by
-    rw [Complex.mul_conj', hnorm]; norm_num
-  have hconjζ : starRingEnd ℂ ζ = ζ⁻¹ := eq_inv_of_mul_eq_one_right hmulζ
-  have hsqrt_ne : (√(Nat.card A) : ℂ) ≠ 0 :=
-    ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (Nat.cast_pos.2 Nat.card_pos))
-  have hgs : A.gaussSum = (√(Nat.card A) : ℂ) * ζ := hA.gaussSum_eq
-  have hmul : (√(Nat.card A) : ℂ) * ζ⁻¹ = (√(Nat.card A) : ℂ) * ζ := by
-    calc (√(Nat.card A) : ℂ) * ζ⁻¹
-        = starRingEnd ℂ ((√(Nat.card A) : ℂ) * ζ) := by
-          rw [map_mul, Complex.conj_ofReal, hconjζ]
-      _ = starRingEnd ℂ A.gaussSum := by rw [← hgs]
-      _ = A.gaussSum := hconj
-      _ = (√(Nat.card A) : ℂ) * ζ := hgs
-  have hinv : ζ⁻¹ = ζ := mul_left_cancel₀ hsqrt_ne hmul
-  have hζ0 : ζ ≠ 0 := fun h ↦ by rw [h, norm_zero] at hnorm; norm_num at hnorm
-  have hsq : ζ ^ 2 = 1 := calc
-    ζ ^ 2 = ζ * ζ := sq ζ
-    _ = ζ⁻¹ * ζ := by rw [hinv]
-    _ = 1 := inv_mul_cancel₀ hζ0
-  have hcirc : expCircle (ZMod.toRatAddCircle 8 (2 • A.gaussSign)) = 1 := by
-    rw [map_nsmul, AddChar.map_nsmul_eq_pow]
-    exact hsq
-  rw [TauCeti.expCircle_eq_one_iff, ZMod.toRatAddCircle_eq_zero] at hcirc
-  exact hcirc
 
 /-- Any nondegenerate finite quadratic module of index `II` (`2 • q = 0`) satisfies
 `4 • A.gaussSign = 0`, allowing `weilRep` to descend to `SL(2, ℤ)`. -/
@@ -1322,8 +1278,9 @@ theorem four_nsmul_gaussSign_eq_zero_of_two_nsmul_quadratic_eq_zero
     {A : FiniteQuadraticModule.{u}} (hA : A.IsNondegenerate)
     (hII : ∀ γ : A, 2 • A.quadratic γ = 0) :
     4 • A.gaussSign = 0 := by
-  rw [show (4 : ℕ) = 2 * 2 from rfl, mul_nsmul,
-    two_nsmul_gaussSign_eq_zero_of_two_nsmul_quadratic_eq_zero hA hII, smul_zero]
+  obtain ⟨k, hk⟩ := exists_gaussSign_eq_four_mul_of_quadratic_add_self_eq_zero hA
+    fun x ↦ (two_nsmul _).symm.trans (hII x)
+  rw [hk, nsmul_eq_mul, ← mul_assoc, show ((4 : ℕ) : ZMod 8) * 4 = 0 by decide, zero_mul]
 
 /-- For any nondegenerate finite quadratic module `A` of index `II` (`∀ γ, 2 • A.quadratic γ = 0`),
 the congruence subgroup `CongruenceSubgroup.Gamma 2` acts trivially under `weilRepSL2Z`. -/
@@ -1333,6 +1290,8 @@ theorem weilRepSL2Z_eq_id_of_mem_gamma_two_of_two_nsmul_quadratic_eq_zero
     (hM : M ∈ CongruenceSubgroup.Gamma 2) :
     weilRepSL2Z hA (four_nsmul_gaussSign_eq_zero_of_two_nsmul_quadratic_eq_zero hA hII) M =
       LinearMap.id := by
+  have hadd : ∀ x : A, A.quadratic x + A.quadratic x = 0 :=
+    fun x ↦ (two_nsmul _).symm.trans (hII x)
   let heven := four_nsmul_gaussSign_eq_zero_of_two_nsmul_quadratic_eq_zero hA hII
   let ρ := weilRepSL2Z hA heven
   have hT2 : ρ (T ^ 2) = LinearMap.id := by
@@ -1342,14 +1301,16 @@ theorem weilRepSL2Z_eq_id_of_mem_gamma_two_of_two_nsmul_quadratic_eq_zero
       ← AddChar.map_add_eq_mul, ← two_nsmul, hII γ, AddChar.map_zero_eq_one, one_mul,
       LinearMap.id_apply]
   have hneg : ρ (-1 : SL(2, ℤ)) = LinearMap.id := by
+    obtain ⟨k, hk⟩ := exists_gaussSign_eq_four_mul_of_quadratic_add_self_eq_zero hA hadd
+    have h2sgn : 2 • A.gaussSign = 0 := by
+      rw [hk, nsmul_eq_mul, ← mul_assoc, show ((2 : ℕ) : ZMod 8) * 4 = 0 by decide, zero_mul]
     rw [show ρ (-1 : SL(2, ℤ)) = _ from weilRepSL2Z_neg_one hA heven]
-    rw [← map_nsmul, two_nsmul_gaussSign_eq_zero_of_two_nsmul_quadratic_eq_zero hA hII, map_zero,
-      neg_zero, AddChar.map_zero_eq_one, one_smul]
+    rw [← map_nsmul, h2sgn, map_zero, neg_zero, AddChar.map_zero_eq_one, one_smul]
     ext f γ
     rw [A.chargeConj_apply, LinearMap.id_apply]
     have hnegγ : -γ = γ :=
       neg_eq_iff_add_eq_zero.mpr <|
-        (two_nsmul γ).symm.trans (two_nsmul_eq_zero_of_two_nsmul_quadratic_eq_zero hA hII γ)
+        (two_nsmul γ).symm.trans (two_nsmul_eq_zero_of_quadratic_add_self_eq_zero hA hadd γ)
     rw [hnegγ]
   have hL2 : ρ lowerShearTwo = LinearMap.id := by
     have hprod : lowerShearTwo * (S * T ^ 2 * S⁻¹) = 1 := by

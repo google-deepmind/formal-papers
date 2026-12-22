@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Uniform.Sphere.Coordinate
 import TauCeti.Probability.Distributions.Uniform.Sphere.Moments
 
@@ -35,6 +36,11 @@ dimension `d` to dimension `d + 2`.
   `ProbabilityTheory.HasLaw.integral_mul_inner_of_hasDerivAt`,
   `ProbabilityTheory.HasLaw.integral_mul_inner_of_contDiffOn`: dimension-shifting integration by
   parts from dimension `d` to dimension `d + 2`.
+
+## References
+
+* Jacek Jakimiuk, Colin Tang, Tomasz Tkocz, *Khinchin inequalities for uniforms on spheres with
+  a deficit*, arXiv:2506.22040 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -190,7 +196,7 @@ theorem integrable_inner_uniformSphereMeasure_iff_Ioo {d : ℕ} (hd : 2 ≤ d)
     exact hg.mono_ac (withDensity_absolutelyContinuous _ _)
   change Integrable (g ∘ fun u : sphere (0 : E) 1 ↦ ⟪e, (u : E)⟫_ℝ) _ ↔ _
   rw [← integrable_map_measure hg_map (by fun_prop), hmap,
-    TauCeti.Probability.integrable_withDensity_ofReal_iff hρ_meas.aemeasurable hρ_nn]
+    TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hρ_meas.aemeasurable hρ_nn]
   simp only [ρ, smul_eq_mul, IntegrableOn]
   have heq : (fun x : ℝ ↦ c * (1 - x ^ 2) ^ (((d : ℝ) - 3) / 2) * g x) =
       fun x : ℝ ↦ c * (g x * (1 - x ^ 2) ^ (((d : ℝ) - 3) / 2)) := by
@@ -219,7 +225,7 @@ theorem integral_inner_uniformSphereMeasure_eq_Ioo {d : ℕ} (hd : 2 ≤ d)
     rw [hmap]
     exact hg.mono_ac (withDensity_absolutelyContinuous _ _)
   rw [← integral_map (by fun_prop) hg_map, hmap,
-    TauCeti.Probability.integral_withDensity_ofReal hρ_meas.aemeasurable hρ_nn]
+    TauCeti.MeasureTheory.integral_withDensity_ofReal hρ_meas.aemeasurable hρ_nn]
   simp only [ρ, smul_eq_mul]
   have heq : (fun x : ℝ ↦ c * (1 - x ^ 2) ^ (((d : ℝ) - 3) / 2) * g x) =
       fun x : ℝ ↦ c * (g x * (1 - x ^ 2) ^ (((d : ℝ) - 3) / 2)) := by

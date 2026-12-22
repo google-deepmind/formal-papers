@@ -66,6 +66,11 @@ counterexamples.
   `TauCeti.Fuchsian.instIsCancelSMulCyclicHyperbolicGroup`,
   `TauCeti.Fuchsian.nonempty_primitiveGeodesic_cyclicHyperbolicGroup`,
   `TauCeti.Fuchsian.not_isCocompactTorsionFree_cyclicHyperbolicGroup`.
+
+## References
+
+* Shin-ya Koyama, Nobushige Kurokawa, *Functional equations for Selberg zeta functions with Tate
+  motives*, arXiv:2011.08429 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -245,7 +250,7 @@ theorem IsCocompactTorsionFree.exists_pos_systole (Γ : Subgroup PSL(2, ℝ))
 to `SL(2, ℝ)` has trace of absolute value strictly greater than `2`. -/
 theorem IsCocompactTorsionFree.two_lt_abs_trace_of_ne_one {Γ : Subgroup PSL(2, ℝ)}
     [IsCocompactTorsionFree Γ] {γ : Γ} (hγ : γ ≠ 1) {A : SL(2, ℝ)}
-    (hA : (A : PSL(2, ℝ)) = γ.1) : 2 < |(A : Matrix (Fin 2) (Fin 2) ℝ).trace| := by
+    (hA : (A : PSL(2, ℝ)) = γ.val) : 2 < |(A : Matrix (Fin 2) (Fin 2) ℝ).trace| := by
   obtain ⟨δ, hδ, hsyst⟩ := IsCocompactTorsionFree.exists_pos_systole Γ
   rcases lt_trichotomy |(A : Matrix (Fin 2) (Fin 2) ℝ).trace| 2 with hlt | heq | hgt
   · exfalso
@@ -468,15 +473,15 @@ def PrimitiveGeodesic.mkOfElement {Γ : Subgroup PSL(2, ℝ)} {γ : Γ}
 class. -/
 theorem PrimitiveGeodesic.exists_rep {Γ : Subgroup PSL(2, ℝ)} (P : PrimitiveGeodesic Γ) :
     ∃ (γ : Γ) (hγ : IsPrimitiveElement Γ γ), P = PrimitiveGeodesic.mkOfElement hγ := by
-  obtain ⟨γ, hγc⟩ := ConjClasses.exists_rep P.1
-  have hmem : γ ∈ P.1.carrier := ConjClasses.mem_carrier_iff_mk_eq.2 hγc
-  have hγ : IsPrimitiveElement Γ γ := P.2 γ hmem
+  obtain ⟨γ, hγc⟩ := ConjClasses.exists_rep P.val
+  have hmem : γ ∈ P.val.carrier := ConjClasses.mem_carrier_iff_mk_eq.2 hγc
+  have hγ : IsPrimitiveElement Γ γ := P.property γ hmem
   exact ⟨γ, hγ, Subtype.ext hγc.symm⟩
 
 /-- The **hyperbolic length** of a primitive closed geodesic `P`, defined as the common
 translation length of its representing elements in `Γ`. -/
 def PrimitiveGeodesic.length {Γ : Subgroup PSL(2, ℝ)} (P : PrimitiveGeodesic Γ) : ℝ :=
-  Quotient.liftOn P.1 (fun γ : Γ ↦ translationLength (γ : PSL(2, ℝ))) fun γ₁ γ₂ h ↦ by
+  Quotient.liftOn P.val (fun γ : Γ ↦ translationLength (γ : PSL(2, ℝ))) fun γ₁ γ₂ h ↦ by
     obtain ⟨u, hu⟩ := h
     have hu' : (u : Γ) * γ₁ * (u : Γ)⁻¹ = γ₂ := by
       rw [mul_inv_eq_iff_eq_mul]
@@ -1135,7 +1140,7 @@ theorem cyclicHyperbolicGroup_def :
 
 private theorem cyclicHyperbolicGroup_eq_dilation (g : cyclicHyperbolicGroup) :
     ∃ k : ℤ, (g : PSL(2, ℝ)) = ((dilation (k : ℝ) : SL(2, ℝ)) : PSL(2, ℝ)) := by
-  have hg : (g : PSL(2, ℝ)) ∈ Subgroup.zpowers ((dilation 1 : SL(2, ℝ)) : PSL(2, ℝ)) := g.2
+  have hg : (g : PSL(2, ℝ)) ∈ Subgroup.zpowers ((dilation 1 : SL(2, ℝ)) : PSL(2, ℝ)) := g.property
   rw [Subgroup.mem_zpowers_iff] at hg
   obtain ⟨k, hk⟩ := hg
   refine ⟨k, ?_⟩
@@ -1165,7 +1170,7 @@ instance instDiscreteTopologyCyclicHyperbolicGroup : DiscreteTopology cyclicHype
   rw [hEq]
   have hcont : Continuous fun g : cyclicHyperbolicGroup ↦
       dist (g • UpperHalfPlane.I) UpperHalfPlane.I :=
-    ((continuous_subtype_val.smul continuous_const).dist continuous_const)
+    ((continuous_subtypeVal.smul continuous_const).dist continuous_const)
   exact isOpen_lt hcont continuous_const
 
 /-- `cyclicHyperbolicGroup` acts freely on `ℍ`. -/

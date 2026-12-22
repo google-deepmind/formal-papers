@@ -51,6 +51,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
 * C. Villani, *Optimal Transport: Old and New*, Grundlehren der mathematischen Wissenschaften
   **338**, Springer-Verlag, Berlin, 2009, Ch. 6, doi:10.1007/978-3-540-71050-9,
   ISBN 978-3-540-71049-3.
+* Francesco Micheli, Anastasios Tsiamis, John Lygeros, *Data-Driven Distributionally Robust
+  System Level Synthesis*, arXiv:2405.18142 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

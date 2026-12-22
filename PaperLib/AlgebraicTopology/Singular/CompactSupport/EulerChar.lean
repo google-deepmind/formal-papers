@@ -76,6 +76,8 @@ on compact spaces of finite CW type
 * W. Fulton, *Introduction to Toric Varieties*, Princeton University Press, 1993,
   DOI `10.1515/9781400882526`.
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, ISBN `0-521-79540-0`.
+* Trevor Hyde, *Euler characteristic of the space of real multivariate irreducible polynomials*,
+  arXiv:2011.05572 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -322,12 +324,12 @@ private theorem extend_inl_comp_map_inl (X Y : Type) [TopologicalSpace X] [Topol
   refine compactSupportCohomology_hom_ext fun K ↦ ?_
   rw [compactSupportCohomologyι_comp_extend_assoc,
     compactSupportCohomologyι_compactSupportCohomologyMap, Category.comp_id]
-  have hcomap : Compacts.comap (sumInlHom X Y) (isProperMap_sumInlHom X Y)
+  have hcomap : Compacts.properPreimage (isProperMap_sumInlHom X Y)
       (K.map (sumInlHom X Y) (sumInlHom X Y).hom.continuous) = K := by
     ext x
     simp [sumInlHom]
   have hp : TopPair.ofSubsetMap (sumInlHom X Y)
-      (mapsTo_compl_compacts_comap (sumInlHom X Y) (isProperMap_sumInlHom X Y)
+      (mapsTo_compl_compacts_properPreimage (sumInlHom X Y) (isProperMap_sumInlHom X Y)
         (K.map (sumInlHom X Y) (sumInlHom X Y).hom.continuous)) =
       TopPair.ofSubsetMap (𝟙 (_root_.TopCat.of X)) (mapsTo_id_compl_compacts hcomap.ge) ≫
       TopPair.ofSubsetMap (sumInlHom X Y)
@@ -346,12 +348,12 @@ private theorem extend_inr_comp_map_inr (X Y : Type) [TopologicalSpace X] [Topol
   refine compactSupportCohomology_hom_ext fun K ↦ ?_
   rw [compactSupportCohomologyι_comp_extend_assoc,
     compactSupportCohomologyι_compactSupportCohomologyMap, Category.comp_id]
-  have hcomap : Compacts.comap (sumInrHom X Y) (isProperMap_sumInrHom X Y)
+  have hcomap : Compacts.properPreimage (isProperMap_sumInrHom X Y)
       (K.map (sumInrHom X Y) (sumInrHom X Y).hom.continuous) = K := by
     ext y
     simp [sumInrHom]
   have hp : TopPair.ofSubsetMap (sumInrHom X Y)
-      (mapsTo_compl_compacts_comap (sumInrHom X Y) (isProperMap_sumInrHom X Y)
+      (mapsTo_compl_compacts_properPreimage (sumInrHom X Y) (isProperMap_sumInrHom X Y)
         (K.map (sumInrHom X Y) (sumInrHom X Y).hom.continuous)) =
       TopPair.ofSubsetMap (𝟙 (_root_.TopCat.of Y)) (mapsTo_id_compl_compacts hcomap.ge) ≫
       TopPair.ofSubsetMap (sumInrHom X Y)
@@ -370,13 +372,13 @@ private theorem extend_inl_comp_map_inr (X Y : Type) [TopologicalSpace X] [Topol
   refine compactSupportCohomology_hom_ext fun K ↦ ?_
   rw [compactSupportCohomologyι_comp_extend_assoc,
     compactSupportCohomologyι_compactSupportCohomologyMap, Limits.comp_zero]
-  have huniv : ((Compacts.comap (sumInrHom X Y) (isProperMap_sumInrHom X Y)
+  have huniv : ((Compacts.properPreimage (isProperMap_sumInrHom X Y)
       (K.map (sumInlHom X Y) (sumInlHom X Y).hom.continuous) : Compacts (_root_.TopCat.of Y)) :
       Set Y)ᶜ = Set.univ := by
     ext y
     simp [sumInlHom, sumInrHom]
   have hz : Limits.IsZero ((TopPair.ofSubset (X := _root_.TopCat.of Y)
-      ((Compacts.comap (sumInrHom X Y) (isProperMap_sumInrHom X Y)
+      ((Compacts.properPreimage (isProperMap_sumInrHom X Y)
         (K.map (sumInlHom X Y) (sumInlHom X Y).hom.continuous) :
           Compacts (_root_.TopCat.of Y)) : Set Y)ᶜ).singularCohomology
       (ModuleCat.of ℚ ℚ) ℚ (ModuleCat.of ℚ ℚ) n) := by
@@ -392,13 +394,13 @@ private theorem extend_inr_comp_map_inl (X Y : Type) [TopologicalSpace X] [Topol
   refine compactSupportCohomology_hom_ext fun K ↦ ?_
   rw [compactSupportCohomologyι_comp_extend_assoc,
     compactSupportCohomologyι_compactSupportCohomologyMap, Limits.comp_zero]
-  have huniv : ((Compacts.comap (sumInlHom X Y) (isProperMap_sumInlHom X Y)
+  have huniv : ((Compacts.properPreimage (isProperMap_sumInlHom X Y)
       (K.map (sumInrHom X Y) (sumInrHom X Y).hom.continuous) : Compacts (_root_.TopCat.of X)) :
       Set X)ᶜ = Set.univ := by
     ext x
     simp [sumInlHom, sumInrHom]
   have hz : Limits.IsZero ((TopPair.ofSubset (X := _root_.TopCat.of X)
-      ((Compacts.comap (sumInlHom X Y) (isProperMap_sumInlHom X Y)
+      ((Compacts.properPreimage (isProperMap_sumInlHom X Y)
         (K.map (sumInrHom X Y) (sumInrHom X Y).hom.continuous) :
           Compacts (_root_.TopCat.of X)) : Set X)ᶜ).singularCohomology
       (ModuleCat.of ℚ ℚ) ℚ (ModuleCat.of ℚ ℚ) n) := by
@@ -423,14 +425,14 @@ private def sumPairMor (X Y : Type) [TopologicalSpace X] [TopologicalSpace Y]
     (_root_.TopCat.ofHom ⟨fun | ⟨true, x⟩ => Sum.inl x | ⟨false, y⟩ => Sum.inr y,
       continuous_sigma fun | true => continuous_inl | false => continuous_inr⟩)
     (_root_.TopCat.ofHom ⟨fun
-      | ⟨true, x⟩ => ⟨Sum.inl x.1, by
+      | ⟨true, x⟩ => ⟨Sum.inl x.val, by
           rintro (⟨x', hx', h⟩ | ⟨y', _, h⟩)
-          · exact x.2 (Sum.inl.inj h ▸ hx')
+          · exact x.property (Sum.inl.inj h ▸ hx')
           · cases h⟩
-      | ⟨false, y⟩ => ⟨Sum.inr y.1, by
+      | ⟨false, y⟩ => ⟨Sum.inr y.val, by
           rintro (⟨x', _, h⟩ | ⟨y', hy', h⟩)
           · cases h
-          · exact y.2 (Sum.inr.inj h ▸ hy')⟩,
+          · exact y.property (Sum.inr.inj h ▸ hy')⟩,
       continuous_sigma fun | true => by fun_prop | false => by fun_prop⟩)
     (_root_.TopCat.ext fun ⟨b, x⟩ ↦ by cases b <;> rfl)
 
@@ -508,41 +510,41 @@ private theorem sum_map_eq_zero_imp_eq_zero (X Y : Type) [TopologicalSpace X] [T
       (L₂.map (sumInrHom X Y) (sumInrHom X Y).hom.continuous)
   have hKL : K ≤ L := by
     rintro (x | y) hxy
-    · exact Or.inl ⟨x, hKL₁ (Compacts.mem_comap.mpr hxy), rfl⟩
-    · exact Or.inr ⟨y, hKL₂ (Compacts.mem_comap.mpr hxy), rfl⟩
-  have hLcomap₁ : L.comap (sumInlHom X Y) (isProperMap_sumInlHom X Y) = L₁ := by
+    · exact Or.inl ⟨x, hKL₁ (Compacts.mem_properPreimage.mpr hxy), rfl⟩
+    · exact Or.inr ⟨y, hKL₂ (Compacts.mem_properPreimage.mpr hxy), rfl⟩
+  have hLcomap₁ : L.properPreimage (isProperMap_sumInlHom X Y) = L₁ := by
     ext x
     simp [L, sumInlHom, sumInrHom]
-  have hLcomap₂ : L.comap (sumInrHom X Y) (isProperMap_sumInrHom X Y) = L₂ := by
+  have hLcomap₂ : L.properPreimage (isProperMap_sumInrHom X Y) = L₂ := by
     ext y
     simp [L, sumInlHom, sumInrHom]
   have hproj₁ : TopPair.singularCohomologyMap (TopPair.ofSubsetMap (sumInlHom X Y)
-      (mapsTo_compl_compacts_comap (sumInlHom X Y) (isProperMap_sumInlHom X Y) L)) n
+      (mapsTo_compl_compacts_properPreimage (sumInlHom X Y) (isProperMap_sumInlHom X Y) L)) n
       (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (𝟙 (_root_.TopCat.of (X ⊕ Y)))
         (mapsTo_id_compl_compacts hKL)) n y) = 0 := by
     have hpair : TopPair.ofSubsetMap (sumInlHom X Y)
-        (mapsTo_compl_compacts_comap (sumInlHom X Y) (isProperMap_sumInlHom X Y) L) ≫
+        (mapsTo_compl_compacts_properPreimage (sumInlHom X Y) (isProperMap_sumInlHom X Y) L) ≫
         TopPair.ofSubsetMap (𝟙 (_root_.TopCat.of (X ⊕ Y))) (mapsTo_id_compl_compacts hKL) =
         TopPair.ofSubsetMap (𝟙 (_root_.TopCat.of X)) (mapsTo_id_compl_compacts hLcomap₁.ge) ≫
         TopPair.ofSubsetMap (𝟙 (_root_.TopCat.of X)) (mapsTo_id_compl_compacts hKL₁) ≫
         TopPair.ofSubsetMap (sumInlHom X Y)
-          (mapsTo_compl_compacts_comap (sumInlHom X Y) (isProperMap_sumInlHom X Y) K) :=
+          (mapsTo_compl_compacts_properPreimage (sumInlHom X Y) (isProperMap_sumInlHom X Y) K) :=
       TopPair.hom_ext_of_fst _
         (by simp only [TopPair.Hom.fst_comp, TopPair.ofSubsetMap_fst]; ext; rfl)
     rw [← TopPair.singularCohomologyMap_comp_apply, hpair,
       TopPair.singularCohomologyMap_comp_apply, TopPair.singularCohomologyMap_comp_apply,
       hL₁, map_zero]
   have hproj₂ : TopPair.singularCohomologyMap (TopPair.ofSubsetMap (sumInrHom X Y)
-      (mapsTo_compl_compacts_comap (sumInrHom X Y) (isProperMap_sumInrHom X Y) L)) n
+      (mapsTo_compl_compacts_properPreimage (sumInrHom X Y) (isProperMap_sumInrHom X Y) L)) n
       (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (𝟙 (_root_.TopCat.of (X ⊕ Y)))
         (mapsTo_id_compl_compacts hKL)) n y) = 0 := by
     have hpair : TopPair.ofSubsetMap (sumInrHom X Y)
-        (mapsTo_compl_compacts_comap (sumInrHom X Y) (isProperMap_sumInrHom X Y) L) ≫
+        (mapsTo_compl_compacts_properPreimage (sumInrHom X Y) (isProperMap_sumInrHom X Y) L) ≫
         TopPair.ofSubsetMap (𝟙 (_root_.TopCat.of (X ⊕ Y))) (mapsTo_id_compl_compacts hKL) =
         TopPair.ofSubsetMap (𝟙 (_root_.TopCat.of Y)) (mapsTo_id_compl_compacts hLcomap₂.ge) ≫
         TopPair.ofSubsetMap (𝟙 (_root_.TopCat.of Y)) (mapsTo_id_compl_compacts hKL₂) ≫
         TopPair.ofSubsetMap (sumInrHom X Y)
-          (mapsTo_compl_compacts_comap (sumInrHom X Y) (isProperMap_sumInrHom X Y) K) :=
+          (mapsTo_compl_compacts_properPreimage (sumInrHom X Y) (isProperMap_sumInrHom X Y) K) :=
       TopPair.hom_ext_of_fst _
         (by simp only [TopPair.Hom.fst_comp, TopPair.ofSubsetMap_fst]; ext; rfl)
     rw [← TopPair.singularCohomologyMap_comp_apply, hpair,
@@ -556,7 +558,7 @@ private theorem sum_map_eq_zero_imp_eq_zero (X Y : Type) [TopologicalSpace X] [T
     · have hcomm : TopPair.sigmaι (sumPairFamily X Y L₁ L₂) false ≫ sumPairMor X Y L₁ L₂ =
           TopPair.ofSubsetMap (𝟙 (_root_.TopCat.of Y)) (mapsTo_id_compl_compacts hLcomap₂.le) ≫
           TopPair.ofSubsetMap (sumInrHom X Y)
-            (mapsTo_compl_compacts_comap (sumInrHom X Y) (isProperMap_sumInrHom X Y) L) :=
+            (mapsTo_compl_compacts_properPreimage (sumInrHom X Y) (isProperMap_sumInrHom X Y) L) :=
         TopPair.hom_ext_of_fst _
           (by simp only [TopPair.Hom.fst_comp, TopPair.ofSubsetMap_fst]; ext; rfl)
       rw [← TopPair.singularCohomologyMap_comp_apply, hcomm,
@@ -564,7 +566,7 @@ private theorem sum_map_eq_zero_imp_eq_zero (X Y : Type) [TopologicalSpace X] [T
     · have hcomm : TopPair.sigmaι (sumPairFamily X Y L₁ L₂) true ≫ sumPairMor X Y L₁ L₂ =
           TopPair.ofSubsetMap (𝟙 (_root_.TopCat.of X)) (mapsTo_id_compl_compacts hLcomap₁.le) ≫
           TopPair.ofSubsetMap (sumInlHom X Y)
-            (mapsTo_compl_compacts_comap (sumInlHom X Y) (isProperMap_sumInlHom X Y) L) :=
+            (mapsTo_compl_compacts_properPreimage (sumInlHom X Y) (isProperMap_sumInlHom X Y) L) :=
         TopPair.hom_ext_of_fst _
           (by simp only [TopPair.Hom.fst_comp, TopPair.ofSubsetMap_fst]; ext; rfl)
       rw [← TopPair.singularCohomologyMap_comp_apply, hcomm,

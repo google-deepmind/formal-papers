@@ -34,6 +34,11 @@ be omitted.
 - `exists_no_fixedPoint_boydWong_incomplete`,
   `exists_no_fixedPoint_complete_ultrametric_without_usc`: sharpness counterexamples demonstrating
   that completeness and right upper semicontinuity are each indispensable.
+
+## References
+
+* Aleena Thomas, Abhijith Ajayakumar, Raju K. George, *Controllability of a Class of Nonlinear
+  Networked Systems*, arXiv:2412.12135 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -376,13 +381,15 @@ theorem tendsto_iterate_fixedPoint_of_rightLt {α : Type*} [MetricSpace α] [Com
   have hcauchy0 : CauchySeq (fun n : ℕ ↦ T^[n] xbase) :=
     cauchySeq_iterate_of_rightLt hT hlt hbound xbase
   obtain ⟨xStar, hxStar_tend⟩ := cauchySeq_tendsto_of_complete hcauchy0
-  have hxStar_fp : IsFixedPt T xStar :=
-    isFixedPt_of_tendsto_iterate hxStar_tend hlip.continuous.continuousAt
+  have hfp_of_tend : ∀ {x₀ x : α}, Tendsto (fun n : ℕ ↦ T^[n] x₀) atTop (𝓝 x) → IsFixedPt T x :=
+    fun {x₀ x} htx ↦ tendsto_nhds_unique (hlip.continuous.continuousAt.tendsto.comp htx)
+      (by simpa only [Function.comp_def, ← Function.iterate_succ_apply'] using
+        htx.comp (tendsto_add_atTop_nat 1))
+  have hxStar_fp : IsFixedPt T xStar := hfp_of_tend hxStar_tend
   refine ⟨xStar, hxStar_fp, fun y hy ↦ hunique y xStar hy hxStar_fp, fun x₀ ↦ ?_⟩
   obtain ⟨yStar, hyStar_tend⟩ :=
     cauchySeq_tendsto_of_complete (cauchySeq_iterate_of_rightLt hT hlt hbound x₀)
-  have hyStar_fp : IsFixedPt T yStar :=
-    isFixedPt_of_tendsto_iterate hyStar_tend hlip.continuous.continuousAt
+  have hyStar_fp : IsFixedPt T yStar := hfp_of_tend hyStar_tend
   rwa [hunique yStar xStar hyStar_fp hxStar_fp] at hyStar_tend
 
 /-- Generalized Boyd--Wong uniqueness-and-existence fixed-point statement under the right-limit
@@ -440,11 +447,12 @@ theorem existsUnique_fixedPointOn {α : Type*} [MetricSpace α] [CompleteSpace �
   · intro y hy hy_fp
     exact Subtype.ext_iff.mp (hunique ⟨y, hy⟩ (Subtype.ext hy_fp))
   · intro x₀ hx₀
-    have hcoe := (continuous_subtype_val.tendsto ⟨xStar, hxStar_mem⟩).comp (htend ⟨x₀, hx₀⟩)
+    have hcoe := (continuous_subtypeVal.tendsto ⟨xStar, hxStar_mem⟩).comp (htend ⟨x₀, hx₀⟩)
     have hfun : (Subtype.val ∘ fun n ↦ R^[n] ⟨x₀, hx₀⟩) = fun n ↦ T^[n] x₀ := by
       ext n
       dsimp only [comp_apply, R]
-      exact (congrArg (fun f : s → s ↦ (f ⟨x₀, hx₀⟩).1) (MapsTo.iterate_restrict hmaps n)).trans rfl
+      exact (congrArg (fun f : s →
+        s ↦ (f ⟨x₀, hx₀⟩).val) (MapsTo.iterate_restrict hmaps n)).trans rfl
     rwa [hfun] at hcoe
 
 end IsBoydWongGauge
@@ -592,7 +600,7 @@ theorem not_lipschitzWith_sublinearBoydWongMap {k : ℝ≥0} (hk : k < 1) :
     constructor <;> intro h <;> nlinarith
   have hk_mul : (k : ℝ) * (1 + r) < 1 := by
     have hk1 : (k : ℝ) < 1 := NNReal.coe_lt_one.mpr hk
-    have hk0 : 0 ≤ (k : ℝ) := k.2
+    have hk0 : 0 ≤ (k : ℝ) := k.val_nonneg
     have hr_bound : r ≤ (1 - (k : ℝ)) / 2 := by
       dsimp [r]
       exact div_le_div_of_nonneg_left hkpos.le (by positivity) (by linarith)
@@ -621,11 +629,12 @@ theorem exists_no_fixedPoint_boydWong_incomplete :
     ∃ (X : Type) (_ : MetricSpace X) (_ : Nonempty X) (T : X → X) (φ : ℝ → ℝ),
       IsBoydWongGauge φ ∧ (∀ x y : X, dist (T x) (T y) ≤ φ (dist x y)) ∧
         ∀ x : X, ¬ IsFixedPt T x := by
-  let T : Ioc (0 : ℝ) 1 → Ioc (0 : ℝ) 1 := fun x ↦ ⟨x.1 / 2, half_pos x.2.1, by linarith [x.2.2]⟩
+  let T : Ioc (0 : ℝ) 1 → Ioc (0 : ℝ) 1 :=
+    fun x ↦ ⟨x.val / 2, half_pos x.property.1, by linarith [x.property.2]⟩
   refine ⟨Ioc (0 : ℝ) 1, inferInstance, ⟨⟨1, zero_lt_one, le_rfl⟩⟩, T, fun t ↦ (1 / 2 : ℝ) * t,
     isBoydWongGauge_const_mul (by norm_num), ?_, ?_⟩
   · intro x y
-    change dist (x.1 / 2) (y.1 / 2) ≤ (1 / 2 : ℝ) * dist x.1 y.1
+    change dist (x.val / 2) (y.val / 2) ≤ (1 / 2 : ℝ) * dist x.val y.val
     rw [Real.dist_eq, Real.dist_eq, ← sub_div, abs_div, abs_two]
     ring_nf
     exact le_rfl

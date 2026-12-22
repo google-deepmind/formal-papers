@@ -85,6 +85,9 @@ characterization, proved under standard Lean axioms:
   doi:10.1017/cbo9781139171502.
 * F. N. Fritsch and R. E. Carlson, *Monotone piecewise cubic interpolation*, SIAM J. Numer. Anal.
   17 (1980), no. 2, 238--246, doi:10.1137/0717021.
+* Antonio Baeza, Dionisio F. Yáñez, *A note on some bounds between cubic spline interpolants
+  depending on the boundary conditions: Application to a monotonicity property*,
+  arXiv:2402.01324 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -171,19 +171,20 @@ private lemma linkCycle_delVertex {L : PreAbstractSimplicialComplex ι} (hL : L.
       let S : Set ι := {z ∈ L'.vertices | L'.oneSkeleton.Reachable c z}
       have _ : Finite S := hfinL'.subset fun _ h ↦ h.1; let _ := Fintype.ofFinite S
       let G : SimpleGraph S :=
-        { Adj := fun x y ↦ L'.oneSkeleton.Adj x.1 y.1
+        { Adj := fun x y ↦ L'.oneSkeleton.Adj x.val y.val
           symm := ⟨fun _ _ h ↦ h.symm⟩
-          loopless := ⟨fun x h ↦ L'.oneSkeleton.loopless.irrefl x.1 h⟩ }
-      have hdegG : ∀ z : S, G.degree z = if z.1 = c then 1 else 2 := fun z ↦ by
+          loopless := ⟨fun x h ↦ L'.oneSkeleton.loopless.irrefl x.val h⟩ }
+      have hdegG : ∀ z : S, G.degree z = if z.val = c then 1 else 2 := fun z ↦ by
         rw [← SimpleGraph.card_neighborFinset_eq_degree, ← Set.ncard_coe_finset]
-        have himg : {y : ι | L'.oneSkeleton.Adj z.1 y} =
+        have himg : {y : ι | L'.oneSkeleton.Adj z.val y} =
             Subtype.val '' (G.neighborFinset z : Set S) := by
           ext y; simp only [Set.mem_ofPred_eq, Set.mem_image, Finset.mem_coe,
             SimpleGraph.mem_neighborFinset]
           exact ⟨fun h ↦ ⟨⟨y, PreAbstractSimplicialComplex.mem_vertices_of_oneSkeleton_adj h,
-              z.2.2.trans h.reachable⟩, h, rfl⟩, fun ⟨w, hw, hwy⟩ ↦ hwy ▸ hw⟩
-        rw [← Set.ncard_image_of_injective _ Subtype.val_injective, ← himg, hdegL' z.1 z.2.1]
-        have hzd : z.1 ≠ d := fun h ↦ hnr (h ▸ z.2.2)
+              z.property.2.trans h.reachable⟩, h, rfl⟩, fun ⟨w, hw, hwy⟩ ↦ hwy ▸ hw⟩
+        rw [← Set.ncard_image_of_injective _ Subtype.val_injective, ← himg, hdegL' z.val
+            z.property.1]
+        have hzd : z.val ≠ d := fun h ↦ hnr (h ▸ z.property.2)
         simp [hzd]
       let cS : S := ⟨c, hcV', .refl c⟩
       have hsplit := Finset.add_sum_erase (Finset.univ : Finset S) (fun z ↦ G.degree z)
@@ -421,7 +422,7 @@ private lemma restrictNe_isLinkPath {P : PreAbstractSimplicialComplex ι} {b c d
     (hP : P.IsLinkPath) (hbP : b ∉ P.vertices) (hcb : c ≠ b) (hdb : d ≠ b)
     (hend : {x ∈ P.vertices | ({y | P.oneSkeleton.Adj x y}).ncard = 1} = {c, d}) :
     (restrictNe P b).IsLinkPath ∧
-      (restrictNe P b).vertices = {x : {y : ι // y ≠ b} | x.1 ∈ P.vertices} ∧
+      (restrictNe P b).vertices = {x : {y : ι // y ≠ b} | x.val ∈ P.vertices} ∧
       {x ∈ (restrictNe P b).vertices |
           ({y | (restrictNe P b).oneSkeleton.Adj x y}).ncard = 1} =
         {⟨c, hcb⟩, ⟨d, hdb⟩} := by
@@ -429,7 +430,7 @@ private lemma restrictNe_isLinkPath {P : PreAbstractSimplicialComplex ι} {b c d
   let Q := restrictNe P b
   obtain ⟨hfinP, hpureP, -, hreachP, hdegP, hP2⟩ :=
     PreAbstractSimplicialComplex.isLinkPath_iff.mp hP
-  have hQ_adj : ∀ x y : {z : ι // z ≠ b}, Q.oneSkeleton.Adj x y ↔ P.oneSkeleton.Adj x.1 y.1 :=
+  have hQ_adj : ∀ x y : {z : ι // z ≠ b}, Q.oneSkeleton.Adj x y ↔ P.oneSkeleton.Adj x.val y.val :=
     fun x y ↦ by
       rw [PreAbstractSimplicialComplex.oneSkeleton_adj,
         PreAbstractSimplicialComplex.oneSkeleton_adj]
@@ -440,7 +441,7 @@ private lemma restrictNe_isLinkPath {P : PreAbstractSimplicialComplex ι} {b c d
     have hfb : ∀ x ∈ f, x ≠ b := fun x hxf hxb ↦
       hbP (hxb ▸ PreAbstractSimplicialComplex.mem_vertices_of_mem hf hxf)
     let f' : Finset {y : ι // y ≠ b} := f.attach.map
-      ⟨fun x ↦ ⟨x.1, hfb x.1 x.2⟩,
+      ⟨fun x ↦ ⟨x.val, hfb x.val x.property⟩,
         fun ⟨_, _⟩ ⟨_, _⟩ h ↦ Subtype.ext (by simpa using congrArg Subtype.val h)⟩
     have hf'map : f'.map (Function.Embedding.subtype _) = f := by
       ext x; simp only [f', Finset.mem_map, Finset.mem_attach, Function.Embedding.subtype_apply,
@@ -451,13 +452,13 @@ private lemma restrictNe_isLinkPath {P : PreAbstractSimplicialComplex ι} {b c d
     refine ⟨f', show f'.map (Function.Embedding.subtype _) ∈ P from hf'map ▸ hf, fun x hx ↦ ?_,
       by rw [← Finset.card_map (Function.Embedding.subtype _), hf'map, hfc]⟩
     simp only [f', Finset.mem_map, Finset.mem_attach, true_and, Subtype.exists]
-    exact ⟨x.1, hsub (Finset.mem_map.mpr ⟨x, hx, rfl⟩), Subtype.ext rfl⟩
-  have hQ_V_mem : ∀ x : {y : ι // y ≠ b}, x ∈ Q.vertices ↔ x.1 ∈ P.vertices := fun x ↦ by
+    exact ⟨x.val, hsub (Finset.mem_map.mpr ⟨x, hx, rfl⟩), Subtype.ext rfl⟩
+  have hQ_V_mem : ∀ x : {y : ι // y ≠ b}, x ∈ Q.vertices ↔ x.val ∈ P.vertices := fun x ↦ by
     simp only [PreAbstractSimplicialComplex.mem_vertices]
-    change ({x} : Finset _).map (Function.Embedding.subtype _) ∈ P ↔ {x.1} ∈ P; simp
+    change ({x} : Finset _).map (Function.Embedding.subtype _) ∈ P ↔ {x.val} ∈ P; simp
   have hdegQ : ∀ x : {y : ι // y ≠ b},
-      ({y | Q.oneSkeleton.Adj x y}).ncard = ({z | P.oneSkeleton.Adj x.1 z}).ncard := fun x ↦ by
-    have himg : Subtype.val '' {y | Q.oneSkeleton.Adj x y} = {z | P.oneSkeleton.Adj x.1 z} := by
+      ({y | Q.oneSkeleton.Adj x y}).ncard = ({z | P.oneSkeleton.Adj x.val z}).ncard := fun x ↦ by
+    have himg : Subtype.val '' {y | Q.oneSkeleton.Adj x y} = {z | P.oneSkeleton.Adj x.val z} := by
       ext z; simp only [Set.mem_image, Set.mem_ofPred_eq, hQ_adj]
       exact ⟨fun ⟨y, h, hyz⟩ ↦ hyz ▸ h, fun h ↦ ⟨⟨z, fun hzb ↦
         hbP (hzb ▸ PreAbstractSimplicialComplex.mem_vertices_of_oneSkeleton_adj h)⟩, h, rfl⟩⟩
@@ -479,14 +480,14 @@ private lemma restrictNe_isLinkPath {P : PreAbstractSimplicialComplex ι} {b c d
     hQ_pure, PreAbstractSimplicialComplex.vertices_nonempty_iff.mp
       ⟨⟨c, hcb⟩, (hQ_V_mem ⟨c, hcb⟩).mpr ((hend_mem c).mpr (Or.inl rfl)).1⟩,
     fun x hx y hy ↦ by
-      have hr := hreachP x.1 ((hQ_V_mem x).mp hx) y.1 ((hQ_V_mem y).mp hy)
+      have hr := hreachP x.val ((hQ_V_mem x).mp hx) y.val ((hQ_V_mem y).mp hy)
       rw [SimpleGraph.reachable_iff_reflTransGen] at hr
       exact hr.rec (motive := fun z _ ↦ ∀ hzb : z ≠ b, Q.oneSkeleton.Reachable x ⟨z, hzb⟩)
         (fun _ ↦ .refl x) (fun {s t} _ hs ih htb ↦ by
           have hsb : s ≠ b := fun h ↦
             hbP (h ▸ PreAbstractSimplicialComplex.mem_vertices_of_oneSkeleton_adj hs.symm)
-          exact (ih hsb).trans ((hQ_adj ⟨s, hsb⟩ ⟨t, htb⟩).mpr hs).reachable) y.2,
-    fun x hx ↦ hdegQ x ▸ hdegP x.1 ((hQ_V_mem x).mp hx),
+          exact (ih hsb).trans ((hQ_adj ⟨s, hsb⟩ ⟨t, htb⟩).mpr hs).reachable) y.property,
+    fun x hx ↦ hdegQ x ▸ hdegP x.val ((hQ_V_mem x).mp hx),
     by rw [hendQ, Set.ncard_pair hcd']⟩, Set.ext hQ_V_mem, hendQ⟩
 
 end Helpers
@@ -542,7 +543,8 @@ theorem IsClosedSurfaceTriangulation.exists_cornerSplit_equiv_of_edgeShrink
   let E₁ : Set (Finset {y : ι // y ≠ b}) := {e ∈ L₁.faces | e.card = 2}
   have hL_pair : ∀ (v₀ v₁ : ι) {x y : {s : ι // s ≠ b}},
       (({x, y} : Finset _) ∈ restrictNe (delVertex (K.vertexLink v₀) v₁) b ↔
-        x.1 ≠ v₀ ∧ y.1 ≠ v₀ ∧ x.1 ≠ v₁ ∧ y.1 ≠ v₁ ∧ ({v₀, x.1, y.1} : Finset ι) ∈ K) := by
+        x.val ≠ v₀ ∧ y.val ≠ v₀ ∧ x.val ≠ v₁ ∧ y.val ≠ v₁ ∧
+            ({v₀, x.val, y.val} : Finset ι) ∈ K) := by
     intro v₀ v₁ x y
     change ({x, y} : Finset _).map (Function.Embedding.subtype _) ∈ K.vertexLink v₀ ∧
       v₁ ∉ ({x, y} : Finset _).map (Function.Embedding.subtype _) ↔ _
@@ -552,13 +554,15 @@ theorem IsClosedSurfaceTriangulation.exists_cornerSplit_equiv_of_edgeShrink
     exact ⟨fun ⟨⟨⟨h1, h2⟩, hm⟩, h3, h4⟩ ↦ ⟨Ne.symm h1, Ne.symm h2, Ne.symm h3, Ne.symm h4, hm⟩,
       fun ⟨h1, h2, h3, h4, hm⟩ ↦ ⟨⟨⟨Ne.symm h1, Ne.symm h2⟩, hm⟩, Ne.symm h3, Ne.symm h4⟩⟩
   have hL₁_pair : ∀ {x y : {s : ι // s ≠ b}},
-      ({x, y} : Finset _) ∈ L₁ ↔ x.1 ≠ a ∧ y.1 ≠ a ∧ ({b, x.1, y.1} : Finset ι) ∈ K := fun {x y} ↦
-    by simpa [L₁, x.2, y.2] using hL_pair b a (x := x) (y := y)
+      ({x, y} : Finset _) ∈ L₁ ↔ x.val ≠ a ∧ y.val ≠ a ∧ ({b, x.val, y.val} : Finset ι) ∈ K :=
+          fun {x y} ↦
+    by simpa [L₁, x.property, y.property] using hL_pair b a (x := x) (y := y)
   have hL₂_pair : ∀ {x y : {s : ι // s ≠ b}},
-      ({x, y} : Finset _) ∈ L₂ ↔ x.1 ≠ a ∧ y.1 ≠ a ∧ ({a, x.1, y.1} : Finset ι) ∈ K := fun {x y} ↦
-    by simpa [L₂, x.2, y.2] using hL_pair a b (x := x) (y := y)
-  have hmk_lk : ∀ {x y : {s : ι // s ≠ b}}, x ≠ y → x.1 ≠ a → y.1 ≠ a →
-      (({a, x.1, y.1} : Finset ι) ∈ K ∨ ({b, x.1, y.1} : Finset ι) ∈ K) →
+      ({x, y} : Finset _) ∈ L₂ ↔ x.val ≠ a ∧ y.val ≠ a ∧ ({a, x.val, y.val} : Finset ι) ∈ K :=
+          fun {x y} ↦
+    by simpa [L₂, x.property, y.property] using hL_pair a b (x := x) (y := y)
+  have hmk_lk : ∀ {x y : {s : ι // s ≠ b}}, x ≠ y → x.val ≠ a → y.val ≠ a →
+      (({a, x.val, y.val} : Finset ι) ∈ K ∨ ({b, x.val, y.val} : Finset ι) ∈ K) →
       ({x, y} : Finset _) ∈ K'.vertexLink q₀ := fun {x y} hxy hxa hya htri ↦ by
     have hxq : x ≠ q₀ := fun h ↦ hxa (congrArg Subtype.val h)
     have hyq : y ≠ q₀ := fun h ↦ hya (congrArg Subtype.val h)
@@ -570,8 +574,8 @@ theorem IsClosedSurfaceTriangulation.exists_cornerSplit_equiv_of_edgeShrink
     · rintro ⟨he, hc2⟩; obtain ⟨x, y, hxy, rfl⟩ := Finset.card_eq_two.mp hc2
       obtain ⟨_, hxq, hyq, hm⟩ := oneSkeleton_vertexLink_adj_iff.mp
         (PreAbstractSimplicialComplex.oneSkeleton_adj.mpr ⟨hxy, he⟩)
-      have hxa : x.1 ≠ a := fun h ↦ hxq (Subtype.ext h.symm)
-      have hya : y.1 ≠ a := fun h ↦ hyq (Subtype.ext h.symm)
+      have hxa : x.val ≠ a := fun h ↦ hxq (Subtype.ext h.symm)
+      have hya : y.val ≠ a := fun h ↦ hyq (Subtype.ext h.symm)
       exact ((edgeShrink_triple_left_iff hxq.symm hyq.symm).mp hm).elim
         (fun hma ↦ Or.inr ⟨hL₂_pair.mpr ⟨hxa, hya, hma⟩, Finset.card_pair hxy⟩)
         (fun hmb ↦ Or.inl ⟨hL₁_pair.mpr ⟨hxa, hya, hmb⟩, Finset.card_pair hxy⟩)
@@ -590,7 +594,7 @@ theorem IsClosedSurfaceTriangulation.exists_cornerSplit_equiv_of_edgeShrink
       simp only [Set.mem_inter_iff, Set.mem_insert_iff, Set.mem_singleton_iff, Subtype.ext_iff,
         u, w, L₁, L₂, hL₁_V, hL₂_V, Set.mem_ofPred_eq, hVb, hVa, Set.mem_sdiff,
         mem_vertices_vertexLink_iff]
-      refine ⟨fun ⟨⟨hbx, hxa⟩, ⟨hax, hxb⟩⟩ ↦ huniq x.1 hxa hxb (hfac x.1 hax hbx), ?_⟩
+      refine ⟨fun ⟨⟨hbx, hxa⟩, ⟨hax, hxb⟩⟩ ↦ huniq x.val hxa hxb (hfac x.val hax hbx), ?_⟩
       rintro (hxc | hxd)
       · rw [hxc]
         exact ⟨⟨adj_of_triple hcb.symm (triple_rot231 a b c ▸ hmc), hca⟩,
@@ -601,21 +605,21 @@ theorem IsClosedSurfaceTriangulation.exists_cornerSplit_equiv_of_edgeShrink
     · refine Set.disjoint_left.mpr fun e h1 h2 ↦ ?_
       obtain ⟨x, y, hxy, rfl⟩ := Finset.card_eq_two.mp h1.2
       obtain ⟨hxa, hya, hmb⟩ := hL₁_pair.mp h1.1
-      exact isNonCollidingShrink_iff_finset.mp hnc x.1 y.1 (fun h ↦ hxy (Subtype.ext h))
-        hxa hya x.2 y.2 (hL₂_pair.mp h2.1).2.2 hmb
+      exact isNonCollidingShrink_iff_finset.mp hnc x.val y.val (fun h ↦ hxy (Subtype.ext h))
+        hxa hya x.property y.property (hL₂_pair.mp h2.1).2.2 hmb
   let eV : ι ≃ Option {y : ι // y ≠ b} := (Equiv.optionSubtypeNe b).symm
   have heV_b : eV b = none := by simp [eV]
   have heV_ne : ∀ {x : ι} (hx : x ≠ b), eV x = some ⟨x, hx⟩ := fun {x} hx ↦
     (Equiv.symm_apply_eq (Equiv.optionSubtypeNe b)).mpr rfl
   have hsub_opt : ∀ {t : ι} {S : Finset {s : ι // s ≠ b}},
-      eV t ∈ Option.some '' (S : Set _) → ∃ p ∈ S, t = p.1 := by
+      eV t ∈ Option.some '' (S : Set _) → ∃ p ∈ S, t = p.val := by
     rintro t S ⟨p, hp, hpe⟩
     by_cases htb : t = b
     · rw [htb, heV_b] at hpe; simp at hpe
     · rw [heV_ne htb] at hpe
       exact ⟨p, hp, (congrArg Subtype.val (Option.some_injective _ hpe)).symm⟩
   have hsub_ins : ∀ {σ : Finset ι} {v₀ : ι} {z₀ : Option {s : ι // s ≠ b}}
-      {x y : {s : ι // s ≠ b}}, eV v₀ = z₀ → σ.Nonempty → ({v₀, x.1, y.1} : Finset ι) ∈ K →
+      {x y : {s : ι // s ≠ b}}, eV v₀ = z₀ → σ.Nonempty → ({v₀, x.val, y.val} : Finset ι) ∈ K →
       ((σ.map eV.toEmbedding : Finset _) : Set _) ⊆
         insert z₀ (Option.some '' (({x, y} : Finset _) : Set _)) → σ ∈ K := by
     intro σ v₀ z₀ x y hv0 hσne hK3 hsub
@@ -627,10 +631,10 @@ theorem IsClosedSurfaceTriangulation.exists_cornerSplit_equiv_of_edgeShrink
     · obtain ⟨p, hp, rfl⟩ := hsub_opt h1
       rcases (by simpa using hp : p = x ∨ p = y) with rfl | rfl <;> simp
   have hsub_ab : ∀ {σ : Finset ι} {z : {s : ι // s ≠ b}}, σ.Nonempty →
-      ({a, b, z.1} : Finset ι) ∈ K →
+      ({a, b, z.val} : Finset ι) ∈ K →
       ((σ.map eV.toEmbedding : Finset _) : Set _) ⊆ ({none, some q₀, some z} : Set _) →
       σ ∈ K := fun {σ z} hσne hmz hsub ↦
-    hsub_ins (x := q₀) (y := z) heV_b hσne (triple_swap12 a b z.1 ▸ hmz) fun s hs ↦
+    hsub_ins (x := q₀) (y := z) heV_b hσne (triple_swap12 a b z.val ▸ hmz) fun s hs ↦
       (hsub hs).elim Or.inl fun h ↦ h.elim (fun h1 ↦ Or.inr ⟨q₀, by simp, h1.symm⟩)
         (fun h2 ↦ Or.inr ⟨z, by simp, h2.symm⟩)
   refine ⟨u, w, E₁, hLinkArc, ⟨{
@@ -665,21 +669,21 @@ theorem IsClosedSurfaceTriangulation.exists_cornerSplit_equiv_of_edgeShrink
       · intro hσK; refine ⟨(K.isRelLowerSet_faces hσK).1, ?_⟩
         obtain ⟨T, hTK, hσT, hTc⟩ := hK.isSurfaceTriangulation.isPure_two.exists_coface hσK
         obtain ⟨x, y, z, hxy, hxz, hyz, rfl⟩ := Finset.card_eq_three.mp hTc
-        have hmap_ab : ∀ {t : {s : ι // s ≠ b}}, (∀ r ∈ σ, r ∈ ({a, b, t.1} : Finset ι)) →
+        have hmap_ab : ∀ {t : {s : ι // s ≠ b}}, (∀ r ∈ σ, r ∈ ({a, b, t.val} : Finset ι)) →
             ((σ.map eV.toEmbedding : Finset _) : Set _) ⊆ ({none, some q₀, some t} : Set _) := by
           intro t hsub s hs; obtain ⟨p, hpσ, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hs)
-          rcases (by simpa using hsub p hpσ : p = a ∨ p = b ∨ p = t.1) with rfl | rfl | rfl <;>
-            simp [heV_b, heV_ne hab, heV_ne t.2, q₀]
+          rcases (by simpa using hsub p hpσ : p = a ∨ p = b ∨ p = t.val) with rfl | rfl | rfl <;>
+            simp [heV_b, heV_ne hab, heV_ne t.property, q₀]
         have hmap_v : ∀ {v₀ : ι} {p' q' : {s : ι // s ≠ b}} {z₀ : Option {s : ι // s ≠ b}},
-            eV v₀ = z₀ → (∀ r ∈ σ, r ∈ ({v₀, p'.1, q'.1} : Finset ι)) →
+            eV v₀ = z₀ → (∀ r ∈ σ, r ∈ ({v₀, p'.val, q'.val} : Finset ι)) →
             ((σ.map eV.toEmbedding : Finset _) : Set _) ⊆
               insert z₀ (Option.some '' (({p', q'} : Finset _) : Set _)) := by
           intro v₀ p' q' z₀ hv0 hsub s hs
           obtain ⟨r, hrσ, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hs)
-          rcases (by simpa using hsub r hrσ : r = v₀ ∨ r = p'.1 ∨ r = q'.1) with rfl | rfl | rfl
+          rcases (by simpa using hsub r hrσ : r = v₀ ∨ r = p'.val ∨ r = q'.val) with rfl | rfl | rfl
           · exact Or.inl hv0
-          · exact Or.inr ⟨p', by simp, (heV_ne p'.2).symm⟩
-          · exact Or.inr ⟨q', by simp, (heV_ne q'.2).symm⟩
+          · exact Or.inr ⟨p', by simp, (heV_ne p'.property).symm⟩
+          · exact Or.inr ⟨q', by simp, (heV_ne q'.property).symm⟩
         have herase2 : ∀ {v₀ v₁ : ι}, v₀ ∈ ({x, y, z} : Finset ι) → v₁ ∉ ({x, y, z} : Finset ι) →
             ∃ p q : ι, p ≠ q ∧ p ≠ v₀ ∧ q ≠ v₀ ∧ p ≠ v₁ ∧ q ≠ v₁ ∧
               ({x, y, z} : Finset ι) = {v₀, p, q} := fun {v₀ v₁} hv0 hv1 ↦ by
@@ -944,8 +948,8 @@ private lemma isCombinatorialCable_lift_of_edgeShrink [DecidableEq ι]
     (huniq : ∀ z : ι, z ≠ a → z ≠ b → ({a, b, z} : Finset ι) ∈ K → z = c ∨ z = d)
     {x y : {s : ι // s ≠ b}} (hxy : (K.edgeShrink a b hab).IsCombinatorialCable x y)
     (hxq : x ≠ ⟨a, hab⟩) (hyq : y ≠ ⟨a, hab⟩)
-    (hnotcd : ¬ ((x.1 = c ∧ y.1 = d) ∨ (x.1 = d ∧ y.1 = c))) :
-    K.IsCombinatorialCable x.1 y.1 := by
+    (hnotcd : ¬ ((x.val = c ∧ y.val = d) ∨ (x.val = d ∧ y.val = c))) :
+    K.IsCombinatorialCable x.val y.val := by
   let K' := K.edgeShrink a b hab; let q₀ : {y : ι // y ≠ b} := ⟨a, hab⟩
   have hadj_xy := (edgeShrink_adj_ne_iff hxq hyq).mp (isCombinatorialCable_iff.mp hxy).1
   refine isCombinatorialCable_iff.mpr ⟨hadj_xy, fun hrod ↦ ?_⟩
@@ -955,15 +959,16 @@ private lemma isCombinatorialCable_lift_of_edgeShrink [DecidableEq ι]
   have hxy_nnf : ¬ K'.InNonfacialTriangle x y := fun h ↦
     (isCombinatorialCable_iff.mp hxy).2 ((hK.edgeShrink_of_isCombinatorialCable hab hc
       |>.isCombinatorialRod_iff_inNonfacialTriangle hcard5').mpr h)
-  have hxa : x.1 ≠ a := fun h ↦ hxq (Subtype.ext h)
-  have hya : y.1 ≠ a := fun h ↦ hyq (Subtype.ext h)
+  have hxa : x.val ≠ a := fun h ↦ hxq (Subtype.ext h)
+  have hya : y.val ≠ a := fun h ↦ hyq (Subtype.ext h)
   have hnotcd_of : ∀ {x1 y1 : ι}, x1 ≠ y1 → (x1 = c ∨ x1 = d) → (y1 = c ∨ y1 = d) →
       (x1 = c ∧ y1 = d) ∨ (x1 = d ∧ y1 = c) := by
     rintro _ _ hne (rfl | rfl) (rfl | rfl) <;> first | exact (hne rfl).elim | simp
-  have hcontra_ab : ({a, b, x.1} : Finset ι) ∈ K → ({a, b, y.1} : Finset ι) ∈ K → False :=
-    fun hxab hyab ↦ hnotcd (hnotcd_of hxy1 (huniq x.1 hxa x.2 hxab) (huniq y.1 hya y.2 hyab))
-  have hq0_fac : (K.oneSkeleton.Adj a x.1 ∨ K.oneSkeleton.Adj b x.1) →
-      (K.oneSkeleton.Adj a y.1 ∨ K.oneSkeleton.Adj b y.1) → ({x, y, q₀} : Finset _) ∈ K' := by
+  have hcontra_ab : ({a, b, x.val} : Finset ι) ∈ K → ({a, b, y.val} : Finset ι) ∈ K → False :=
+    fun hxab hyab ↦ hnotcd (hnotcd_of hxy1 (huniq x.val hxa x.property hxab)
+        (huniq y.val hya y.property hyab))
+  have hq0_fac : (K.oneSkeleton.Adj a x.val ∨ K.oneSkeleton.Adj b x.val) →
+      (K.oneSkeleton.Adj a y.val ∨ K.oneSkeleton.Adj b y.val) → ({x, y, q₀} : Finset _) ∈ K' := by
     intro hax' hay'; by_contra hnm'
     exact hxy_nnf (inNonfacialTriangle_iff.mpr ⟨q₀, isNonfacialTriangle_iff_not_mem.mpr
       ⟨(isCombinatorialCable_iff.mp hxy).1.ne, hyq, hxq, (isCombinatorialCable_iff.mp hxy).1,
@@ -973,16 +978,16 @@ private lemma isCombinatorialCable_lift_of_edgeShrink [DecidableEq ι]
   · subst z
     rcases (edgeShrink_triple_left_iff hxq hyq).mp
         (triple_rot312 x y q₀ ▸ hq0_fac (Or.inl hxzA.symm) (Or.inl hyzA.symm)) with ha' | hb'
-    · exact hnm (triple_rot231 a x.1 y.1 ▸ ha')
-    · exact hcontra_ab (hfac x.1 hxzA.symm (adj_of_triple x.2.symm hb'))
-        (hfac y.1 hyzA.symm (adj_of_triple y.2.symm (triple_swap23 b x.1 y.1 ▸ hb')))
+    · exact hnm (triple_rot231 a x.val y.val ▸ ha')
+    · exact hcontra_ab (hfac x.val hxzA.symm (adj_of_triple x.property.symm hb'))
+        (hfac y.val hyzA.symm (adj_of_triple y.property.symm (triple_swap23 b x.val y.val ▸ hb')))
   · by_cases hzb : z = b
     · subst z
       rcases (edgeShrink_triple_left_iff hxq hyq).mp
           (triple_rot312 x y q₀ ▸ hq0_fac (Or.inr hxzA.symm) (Or.inr hyzA.symm)) with ha' | hb'
-      · exact hcontra_ab (hfac x.1 (adj_of_triple hxa.symm ha') hxzA.symm)
-          (hfac y.1 (adj_of_triple hya.symm (triple_swap23 a x.1 y.1 ▸ ha')) hyzA.symm)
-      · exact hnm (triple_rot231 b x.1 y.1 ▸ hb')
+      · exact hcontra_ab (hfac x.val (adj_of_triple hxa.symm ha') hxzA.symm)
+          (hfac y.val (adj_of_triple hya.symm (triple_swap23 a x.val y.val ▸ ha')) hyzA.symm)
+      · exact hnm (triple_rot231 b x.val y.val ▸ hb')
     · let z' : {s : ι // s ≠ b} := ⟨z, hzb⟩
       have hzq : z' ≠ q₀ := fun h ↦ hza (congrArg Subtype.val h)
       exact hxy_nnf (inNonfacialTriangle_iff.mpr ⟨z', isNonfacialTriangle_iff_not_mem.mpr
@@ -1070,28 +1075,28 @@ theorem IsClosedSurfaceTriangulation.hasDisjointCables_of_edgeShrink
   have hdeg3_case : ∀ {p o : ι} (hpo : p ≠ o)
       (hpo_eq : (p = b ∧ o = a) ∨ (p = a ∧ o = b)), ({p, c, d} : Finset ι) ∈ K →
       ∀ {z : {s : ι // s ≠ b}}, K'.IsCombinatorialCable q₀ z →
-        z.1 ≠ c → z.1 ≠ d → K.HasDisjointCables := by
+        z.val ≠ c → z.val ≠ d → K.HasDisjointCables := by
     intro p o hpo hpo_eq hpcd z hq0z hzc hzd
     have hzq : z ≠ q₀ := (isCombinatorialCable_iff.mp hq0z).1.ne.symm
-    have hza : z.1 ≠ a := fun h ↦ hzq (Subtype.ext h)
+    have hza : z.val ≠ a := fun h ↦ hzq (Subtype.ext h)
     have hpc : p ≠ c := hpo_eq.elim (fun h ↦ h.1 ▸ hcb.symm) (fun h ↦ h.1 ▸ hca.symm)
     have hpd : p ≠ d := hpo_eq.elim (fun h ↦ h.1 ▸ hdb.symm) (fun h ↦ h.1 ▸ hda.symm)
     have hoc : o ≠ c := hpo_eq.elim (fun h ↦ h.2 ▸ hca.symm) (fun h ↦ h.2 ▸ hcb.symm)
     have hod : o ≠ d := hpo_eq.elim (fun h ↦ h.2 ▸ hda.symm) (fun h ↦ h.2 ▸ hdb.symm)
-    have hzp : z.1 ≠ p := hpo_eq.elim (fun h ↦ h.1 ▸ z.2) (fun h ↦ h.1 ▸ hza)
-    have hzo : z.1 ≠ o := hpo_eq.elim (fun h ↦ h.2 ▸ hza) (fun h ↦ h.2 ▸ z.2)
+    have hzp : z.val ≠ p := hpo_eq.elim (fun h ↦ h.1 ▸ z.property) (fun h ↦ h.1 ▸ hza)
+    have hzo : z.val ≠ o := hpo_eq.elim (fun h ↦ h.2 ▸ hza) (fun h ↦ h.2 ▸ z.property)
     obtain ⟨hLp_verts, hdeg_p⟩ := link_vertices_eq_triple_of_adj hK hpo hpc hpd hoc hod hcd
       (hpo_eq.elim (fun h ↦ h.1 ▸ h.2 ▸ (triple_swap12 a b c ▸ hmc)) (fun h ↦ h.1 ▸ h.2 ▸ hmc))
       (hpo_eq.elim (fun h ↦ h.1 ▸ h.2 ▸ (triple_swap12 a b d ▸ hmd)) (fun h ↦ h.1 ▸ h.2 ▸ hmd))
       hpcd
-    have hnpz : ¬ K.oneSkeleton.Adj p z.1 := fun hpz ↦ by
-      rcases (show z.1 ∈ ({o, c, d} : Set ι) from hLp_verts ▸ mem_vertices_vertexLink_iff.mpr hpz)
+    have hnpz : ¬ K.oneSkeleton.Adj p z.val := fun hpz ↦ by
+      rcases (show z.val ∈ ({o, c, d} : Set ι) from hLp_verts ▸ mem_vertices_vertexLink_iff.mpr hpz)
         with h | h | h <;> first | exact hzo h | exact hzc h | exact hzd h
-    have hoz : K.oneSkeleton.Adj o z.1 :=
+    have hoz : K.oneSkeleton.Adj o z.val :=
       ((edgeShrink_adj_left_iff hzq).mp (isCombinatorialCable_iff.mp hq0z).1).elim
         (fun haz ↦ hpo_eq.elim (fun h ↦ h.2 ▸ haz) (fun h ↦ (hnpz (h.1 ▸ haz)).elim))
         (fun hbz ↦ hpo_eq.elim (fun h ↦ (hnpz (h.1 ▸ hbz)).elim) (fun h ↦ h.2 ▸ hbz))
-    have hc_oz : K.IsCombinatorialCable o z.1 := by
+    have hc_oz : K.IsCombinatorialCable o z.val := by
       refine isCombinatorialCable_iff.mpr ⟨hoz, fun hrod ↦ ?_⟩
       obtain ⟨t, hnf⟩ := inNonfacialTriangle_iff.mp
         ((hK.isCombinatorialRod_iff_inNonfacialTriangle hcard5).mp hrod)
@@ -1114,25 +1119,25 @@ theorem IsClosedSurfaceTriangulation.hasDisjointCables_of_edgeShrink
       rcases (edgeShrink_triple_left_iff hzq htq).mp hfac' with ha' | hb' <;>
         rcases hpo_eq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
         first | exact hnm ‹_› | exact hnpz (adj_of_triple hzp.symm ‹_›)
-    exact hasDisjointCables_iff.mpr ⟨p, c, o, z.1,
+    exact hasDisjointCables_iff.mpr ⟨p, c, o, z.val,
       hK.isCombinatorialCable_of_degree_three hcard5 hdeg_p (adj_of_triple hpc hpcd),
       hc_oz, hpo, hzp.symm, hoc.symm, hzc.symm⟩
   have hmain : ∀ {x y r s : {t : ι // t ≠ b}},
       K'.IsCombinatorialCable x y → K'.IsCombinatorialCable r s →
       x ≠ q₀ → y ≠ q₀ → x ≠ r → x ≠ s → y ≠ r → y ≠ s → K.HasDisjointCables := by
     intro x y r s hxy hrs hxq hyq hxr hxs hyr hys
-    by_cases hcd_xy : (x.1 = c ∧ y.1 = d) ∨ (x.1 = d ∧ y.1 = c)
-    · have hne_cd : ∀ {t : {s : ι // s ≠ b}}, x ≠ t → y ≠ t → t.1 ≠ c ∧ t.1 ≠ d :=
+    by_cases hcd_xy : (x.val = c ∧ y.val = d) ∨ (x.val = d ∧ y.val = c)
+    · have hne_cd : ∀ {t : {s : ι // s ≠ b}}, x ≠ t → y ≠ t → t.val ≠ c ∧ t.val ≠ d :=
         fun hxt hyt ↦ ⟨fun h ↦ hcd_xy.elim (fun h1 ↦ hxt (Subtype.ext (h1.1.trans h.symm)))
             (fun h1 ↦ hyt (Subtype.ext (h1.2.trans h.symm))),
           fun h ↦ hcd_xy.elim (fun h1 ↦ hyt (Subtype.ext (h1.2.trans h.symm)))
             (fun h1 ↦ hxt (Subtype.ext (h1.1.trans h.symm)))⟩
       obtain ⟨hrc, hrd⟩ := hne_cd hxr hyr; obtain ⟨hsc, hsd⟩ := hne_cd hxs hys
       have hfac_cd : ({a, c, d} : Finset ι) ∈ K ∨ ({b, c, d} : Finset ι) ∈ K := by
-        have hax : K.oneSkeleton.Adj a x.1 := hcd_xy.elim
+        have hax : K.oneSkeleton.Adj a x.val := hcd_xy.elim
           (fun h ↦ h.1 ▸ adj_of_triple hca.symm (triple_swap23 a b c ▸ hmc))
           (fun h ↦ h.1 ▸ adj_of_triple hda.symm (triple_swap23 a b d ▸ hmd))
-        have hay : K.oneSkeleton.Adj a y.1 := hcd_xy.elim
+        have hay : K.oneSkeleton.Adj a y.val := hcd_xy.elim
           (fun h ↦ h.2 ▸ adj_of_triple hda.symm (triple_swap23 a b d ▸ hmd))
           (fun h ↦ h.2 ▸ adj_of_triple hca.symm (triple_swap23 a b c ▸ hmc))
         have hfac' : ({x, y, q₀} : Finset _) ∈ K' := by
@@ -1144,12 +1149,13 @@ theorem IsClosedSurfaceTriangulation.hasDisjointCables_of_edgeShrink
                   (isCombinatorialCable_iff.mp hxy).1,
                   ((edgeShrink_adj_left_iff hyq).mpr (Or.inl hay)).symm,
                   ((edgeShrink_adj_left_iff hxq).mpr (Or.inl hax)).symm, hnm'⟩⟩))
-        have hswap : ∀ {v₀ : ι}, ({v₀, x.1, y.1} : Finset ι) ∈ K → ({v₀, c, d} : Finset ι) ∈ K :=
+        have hswap : ∀ {v₀ : ι}, ({v₀, x.val, y.val} : Finset ι) ∈ K →
+            ({v₀, c, d} : Finset ι) ∈ K :=
           fun hv ↦ hcd_xy.elim (fun ⟨hx, hy⟩ ↦ hx ▸ hy ▸ hv)
             (fun ⟨hx, hy⟩ ↦ triple_swap23 _ d c ▸ (hx ▸ hy ▸ hv))
         exact ((edgeShrink_triple_left_iff hxq hyq).mp (triple_rot312 x y q₀ ▸ hfac')).imp
           hswap hswap
-      have hdeg3 : ∀ {z : {t : ι // t ≠ b}}, K'.IsCombinatorialCable q₀ z → z.1 ≠ c → z.1 ≠ d →
+      have hdeg3 : ∀ {z : {t : ι // t ≠ b}}, K'.IsCombinatorialCable q₀ z → z.val ≠ c → z.val ≠ d →
           K.HasDisjointCables := fun hq0z hzc hzd ↦ hfac_cd.elim
         (fun hacd ↦ hdeg3_case hab (Or.inr ⟨rfl, rfl⟩) hacd hq0z hzc hzd)
         (fun hbcd ↦ hdeg3_case hab.symm (Or.inl ⟨rfl, rfl⟩) hbcd hq0z hzc hzd)
@@ -1157,15 +1163,16 @@ theorem IsClosedSurfaceTriangulation.hasDisjointCables_of_edgeShrink
       · subst r; exact hdeg3 hrs hsc hsd
       · by_cases hsq : s = q₀
         · subst s; exact hdeg3 (isCombinatorialCable_comm.mp hrs) hrc hrd
-        · exact hasDisjointCables_iff.mpr ⟨a, b, r.1, s.1, hc,
+        · exact hasDisjointCables_iff.mpr ⟨a, b, r.val, s.val, hc,
             isCombinatorialCable_lift_of_edgeShrink hK hab hc hcard5 hcard5' hfac huniq hrs hrq hsq
               (fun h ↦ h.elim (fun h1 ↦ hrc h1.1) (fun h1 ↦ hrd h1.1)),
             fun h ↦ hrq (Subtype.ext h.symm), fun h ↦ hsq (Subtype.ext h.symm),
-            r.2.symm, s.2.symm⟩
-    · exact hasDisjointCables_iff.mpr ⟨a, b, x.1, y.1, hc,
+            r.property.symm, s.property.symm⟩
+    · exact hasDisjointCables_iff.mpr ⟨a, b, x.val, y.val, hc,
         isCombinatorialCable_lift_of_edgeShrink hK hab hc hcard5 hcard5' hfac huniq
           hxy hxq hyq hcd_xy,
-        fun h ↦ hxq (Subtype.ext h.symm), fun h ↦ hyq (Subtype.ext h.symm), x.2.symm, y.2.symm⟩
+        fun h ↦ hxq (Subtype.ext h.symm), fun h ↦ hyq
+            (Subtype.ext h.symm), x.property.symm, y.property.symm⟩
   obtain ⟨x₁, y₁, x₂, y₂, hc₁, hc₂, h12, h13, h22, h23⟩ := hasDisjointCables_iff.mp hdisj
   by_cases hx1 : x₁ = q₀
   · exact hmain hc₂ hc₁ (hx1 ▸ h12.symm) (hx1 ▸ h13.symm) h12.symm h22.symm h13.symm h23.symm

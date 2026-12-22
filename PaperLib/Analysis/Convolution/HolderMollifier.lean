@@ -42,6 +42,12 @@ blowup rates and quadratic Hessian compensation on finite-dimensional real inner
   `MeasureTheory.iteratedFDeriv_two_radialMollification_add_norm_sq_nonneg`: quantitative
   $O(\delta^\alpha)$, $O(\delta^{\alpha - 1})$, $O(\delta^{\alpha - 2})$ bounds and Hessian
   compensation.
+
+## References
+
+* Francesco Calabrò, Gianluca Fabiani, Constantinos Siettos, *Extreme learning machine
+  collocation for the numerical solution of elliptic PDEs with sharp gradients*,
+  arXiv:2012.05871 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

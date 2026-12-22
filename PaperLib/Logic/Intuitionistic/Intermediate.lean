@@ -36,6 +36,20 @@ witnesses `ipcLogic < ndLogic < kpLogic ≤ mlLogic < cpcLogic < ⊤`.
 - `MedvedevFrame`, `IntFormula.bigOr`, `ndAxiom`, `kpAxiom`, `ndLogic`, `kpLogic`, `mlLogic`,
   `ndLogic_le_kpLogic`, `kpLogic_le_mlLogic`, `mlLogic_le_cpcLogic`, `ipcLogic_lt_ndLogic`,
   `ndLogic_lt_kpLogic`, `mlLogic_lt_cpcLogic`.
+
+## References
+
+* Chagrov, A. & Zakharyaschev, M. (1997), Modal Logic, Oxford University Press — standard
+  reference for intermediate logics, Heyting varieties, Birkhoff-Lindenbaum duality, KP, and
+  Medvedev's logic (missing from module docstring and JSONL annotations)
+* Birkhoff, G. (1935), On the structure of abstract algebras, Proc. Cambridge Philos. Soc.
+  31(4):433-454 — HSP variety characterization underlying HeytingVariety and HeytingHSLe.
+* Kreisel, G. & Putnam, H. (1957), Eine Unableitbarkeitsbeweismethode für den intuitionistischen
+  Aussagenkalkül, Arch. Math. Logik Grundlagenforsch. 3:74-78 — Kreisel-Putnam logic kpLogic.
+* Medvedev, Yu. T. (1962), Finite problems, Soviet Math. Dokl. 3:227-230 — finite Medvedev
+  frames and Medvedev's logic mlLogic.
+* David Ellerman, *Negation and Implication in Partition Logic*, arXiv:2007.05192 (2020) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -118,8 +132,8 @@ end HeytingValid
 /-- Algebraic validity is invariant under order isomorphisms between Heyting algebras. -/
 theorem OrderIso.heytingValid_iff {A B P : Type*} [HeytingAlgebra A] [HeytingAlgebra B]
     (e : A ≃o B) (φ : IntFormula P) : HeytingValid A φ ↔ HeytingValid B φ :=
-  ⟨HeytingValid.of_surjective (f := (e : HeytingHom A B)) e.surjective,
-    HeytingValid.of_surjective (f := (e.symm : HeytingHom B A)) e.symm.surjective⟩
+  ⟨HeytingValid.of_surjective (f := e.toHeytingHom) e.surjective,
+    HeytingValid.of_surjective (f := e.symm.toHeytingHom) e.symm.surjective⟩
 
 /-- Validity in an indexed product of Heyting algebras holds iff it holds in every factor. -/
 theorem heytingValid_pi_iff {P ι : Type*} {F : ι → Type*} [∀ i, HeytingAlgebra (F i)]
@@ -770,11 +784,11 @@ theorem HeytingVariety.mem_iff_models_toLogic (V : HeytingVariety) (H : HeytAlg.
   classical
   refine ⟨fun hH φ hφ ↦ hφ H hH, fun hH ↦ ?_⟩
   let ι : Type := {χ : IntFormula H // ∃ K ∈ V, ∃ w : H → K, χ.eval w ≠ ⊤}
-  let K : ι → HeytAlg.{0} := fun i ↦ Classical.choose i.2
-  have hKV : ∀ i : ι, K i ∈ V := fun i ↦ (Classical.choose_spec i.2).1
-  let w : (i : ι) → H → K i := fun i ↦ Classical.choose (Classical.choose_spec i.2).2
-  have hw : ∀ i : ι, i.1.eval (w i) ≠ ⊤ := fun i ↦
-    Classical.choose_spec (Classical.choose_spec i.2).2
+  let K : ι → HeytAlg.{0} := fun i ↦ Classical.choose i.property
+  have hKV : ∀ i : ι, K i ∈ V := fun i ↦ (Classical.choose_spec i.property).1
+  let w : (i : ι) → H → K i := fun i ↦ Classical.choose (Classical.choose_spec i.property).2
+  have hw : ∀ i : ι, i.val.eval (w i) ≠ ⊤ := fun i ↦
+    Classical.choose_spec (Classical.choose_spec i.property).2
   let P : HeytAlg.{0} := HeytAlg.of (∀ i : ι, K i)
   let g := (IntLindenbaum.freeHomEquiv P).symm (fun a i ↦ w i a)
   let hid := (IntLindenbaum.freeHomEquiv H).symm id
@@ -789,8 +803,7 @@ theorem HeytingVariety.mem_iff_models_toLogic (V : HeytingVariety) (H : HeytAlg.
         fun L hLV ↦ (IntFormula.heytingValid_iff_map_idxOf χ).mp (hvalidV L hLV)
       exact ((IntFormula.heytingValid_iff_map_idxOf χ).mpr (hH _ hnat)) id
   let π : HeytingHom g.range H :=
-    (g.ker.heytingLift hid hker).comp
-      (g.rangeKerEquiv.symm : HeytingHom g.range g.ker.HeytingQuotient)
+    (g.ker.heytingLift hid hker).comp g.rangeKerEquiv.symm.toHeytingHom
   have hsurj : Function.Surjective π := fun a ↦ by
     refine ⟨g.rangeRestrict (IntLindenbaum.mk ∅ (.var a)), ?_⟩
     change g.ker.heytingLift hid hker (g.rangeKerEquiv.symm
@@ -897,7 +910,7 @@ theorem of_injective {f : HeytingHom A B} (hf : Function.Injective f) : HeytingH
       map_rel_iff' := fun {x y} ↦ by
         change f x ≤ f y ↔ x ≤ y
         rw [← himp_eq_top_iff, ← map_himp, ← map_top f, hf.eq_iff, himp_eq_top_iff] }
-  exact ⟨f.range, (e.symm : HeytingHom f.range A), e.symm.surjective⟩
+  exact ⟨f.range, e.symm.toHeytingHom, e.symm.surjective⟩
 
 /-- Every `HeytingSubalgebra B` lies below `B` in `HeytingHSLe`. -/
 theorem of_subalgebra (S : HeytingSubalgebra B) : HeytingHSLe S B :=
@@ -905,15 +918,17 @@ theorem of_subalgebra (S : HeytingSubalgebra B) : HeytingHSLe S B :=
 
 /-- Order-isomorphic Heyting algebras satisfy `HeytingHSLe`. -/
 theorem of_orderIso (e : A ≃o B) : HeytingHSLe A B :=
-  of_surjective (f := (e.symm : HeytingHom B A)) e.symm.surjective
+  of_surjective (f := e.symm.toHeytingHom) e.symm.surjective
 
 /-- Closure under `S` on the left (`SH ⊆ HS`) via preimage subalgebra `T.comap g`. -/
 theorem of_subalgebra_surjective {g : HeytingHom B C} (hg : Function.Surjective g)
     (T : HeytingSubalgebra C) : HeytingHSLe T B :=
   ⟨T.comap g,
-    { toFun := fun x ↦ ⟨g x.1, x.2⟩, map_sup' := fun x y ↦ Subtype.ext (map_sup g x.1 y.1),
-      map_inf' := fun x y ↦ Subtype.ext (map_inf g x.1 y.1), map_bot' := Subtype.ext (map_bot g),
-      map_himp' := fun x y ↦ Subtype.ext (map_himp g x.1 y.1) },
+    { toFun := fun x ↦ ⟨g x.val, x.property⟩, map_sup' :=
+        fun x y ↦ Subtype.ext (map_sup g x.val y.val),
+      map_inf' := fun x y ↦ Subtype.ext (map_inf g x.val y.val), map_bot' :=
+          Subtype.ext (map_bot g),
+      map_himp' := fun x y ↦ Subtype.ext (map_himp g x.val y.val) },
     fun ⟨c, hc⟩ ↦ let ⟨b, hb⟩ := hg c; ⟨⟨b, by simpa [hb] using hc⟩, Subtype.ext hb⟩⟩
 
 /-- Transitivity of `HeytingHSLe` (closure under both `H` and `S`). -/
@@ -929,13 +944,16 @@ theorem trans (h₁ : HeytingHSLe A B) (h₂ : HeytingHSLe B C) : HeytingHSLe A 
         fun a b ⟨ha₂, ha₁⟩ ⟨hb₂, hb₁⟩ ↦ ⟨S₂.himp_mem ha₂ hb₂, by
           change f₂ ((⟨a, ha₂⟩ : S₂) ⇨ ⟨b, hb₂⟩) ∈ S₁; rw [map_himp]; exact S₁.himp_mem ha₁ hb₁⟩⟩
   let h : HeytingHom S S₁ :=
-    { toFun := fun x ↦ ⟨f₂ ⟨x.1, x.2.1⟩, x.2.2⟩
-      map_sup' := fun x y ↦ Subtype.ext (map_sup f₂ (⟨x.1, x.2.1⟩ : S₂) ⟨y.1, y.2.1⟩)
-      map_inf' := fun x y ↦ Subtype.ext (map_inf f₂ (⟨x.1, x.2.1⟩ : S₂) ⟨y.1, y.2.1⟩)
+    { toFun := fun x ↦ ⟨f₂ ⟨x.val, x.property.1⟩, x.property.2⟩
+      map_sup' := fun x y ↦ Subtype.ext (map_sup f₂
+          (⟨x.val, x.property.1⟩ : S₂) ⟨y.val, y.property.1⟩)
+      map_inf' := fun x y ↦ Subtype.ext (map_inf f₂
+          (⟨x.val, x.property.1⟩ : S₂) ⟨y.val, y.property.1⟩)
       map_bot' := Subtype.ext (map_bot f₂)
-      map_himp' := fun x y ↦ Subtype.ext (map_himp f₂ (⟨x.1, x.2.1⟩ : S₂) ⟨y.1, y.2.1⟩) }
+      map_himp' := fun x y ↦ Subtype.ext (map_himp f₂
+          (⟨x.val, x.property.1⟩ : S₂) ⟨y.val, y.property.1⟩) }
   exact ⟨S, f₁.comp h, hf₁.comp fun ⟨b, hb⟩ ↦
-    let ⟨x, hx⟩ := hf₂ b; ⟨⟨x.1, x.2, hx.symm ▸ hb⟩, Subtype.ext hx⟩⟩
+    let ⟨x, hx⟩ := hf₂ b; ⟨⟨x.val, x.property, hx.symm ▸ hb⟩, Subtype.ext hx⟩⟩
 
 /-- `HeytingHSLe` preserves algebraic validity downward. -/
 theorem heytingValid (h : HeytingHSLe A B) {P : Type*} {φ : IntFormula P}
@@ -990,8 +1008,8 @@ instance instFintype (n : ℕ) : Fintype (MedvedevFrame n) :=
 
 /-- Reverse-inclusion partial order on `MedvedevFrame n`: `s ≤ t ↔ t.1 ⊆ s.1`. -/
 instance instPartialOrder (n : ℕ) : PartialOrder (MedvedevFrame n) where
-  le s t := t.1 ⊆ s.1; lt s t := t.1 ⊂ s.1
-  le_refl s := Finset.Subset.refl s.1
+  le s t := t.val ⊆ s.val; lt s t := t.val ⊂ s.val
+  le_refl s := Finset.Subset.refl s.val
   le_trans _ _ _ h₁ h₂ := Finset.Subset.trans h₂ h₁
   le_antisymm _ _ h₁ h₂ := Subtype.ext (Finset.Subset.antisymm h₂ h₁)
   lt_iff_le_not_ge _ _ := Finset.ssubset_iff_subset_ne.trans
@@ -999,44 +1017,44 @@ instance instPartialOrder (n : ℕ) : PartialOrder (MedvedevFrame n) where
       fun ⟨h, hnr⟩ ↦ ⟨h, fun he ↦ hnr (he ▸ Finset.Subset.refl _)⟩⟩
 section Ops
 variable {n : ℕ}
-@[ext] lemma ext {s t : MedvedevFrame n} (h : s.1 = t.1) : s = t := Subtype.ext h
+@[ext] lemma ext {s t : MedvedevFrame n} (h : s.val = t.val) : s = t := Subtype.ext h
 
-@[simp, grind =] lemma le_iff {s t : MedvedevFrame n} : s ≤ t ↔ t.1 ⊆ s.1 := Iff.rfl
+@[simp, grind =] lemma le_iff {s t : MedvedevFrame n} : s ≤ t ↔ t.val ⊆ s.val := Iff.rfl
 
-@[simp, grind =] lemma lt_iff {s t : MedvedevFrame n} : s < t ↔ t.1 ⊂ s.1 := Iff.rfl
+@[simp, grind =] lemma lt_iff {s t : MedvedevFrame n} : s < t ↔ t.val ⊂ s.val := Iff.rfl
 
 /-- Union of two worlds in `MedvedevFrame n`, forming their greatest lower bound (`s ⊓ t`). -/
 def union (s t : MedvedevFrame n) : MedvedevFrame n :=
-  ⟨s.1 ∪ t.1, s.2.mono Finset.subset_union_left⟩
+  ⟨s.val ∪ t.val, s.property.mono Finset.subset_union_left⟩
 
-@[simp] lemma union_val (s t : MedvedevFrame n) : (union s t).1 = s.1 ∪ t.1 := rfl
+@[simp] lemma union_val (s t : MedvedevFrame n) : (union s t).val = s.val ∪ t.val := rfl
 
 /-- Singleton world `{i}` in `MedvedevFrame n`. -/
 def singleton (i : Fin n) : MedvedevFrame n := ⟨{i}, Finset.singleton_nonempty i⟩
 
-@[simp] lemma singleton_val (i : Fin n) : (singleton i).1 = {i} := rfl
+@[simp] lemma singleton_val (i : Fin n) : (singleton i).val = {i} := rfl
 
 @[grind =] lemma le_singleton_iff (s : MedvedevFrame n) (i : Fin n) :
-    s ≤ singleton i ↔ i ∈ s.1 := Finset.singleton_subset_iff
+    s ≤ singleton i ↔ i ∈ s.val := Finset.singleton_subset_iff
 
 lemma isMax_singleton (i : Fin n) : IsMax (singleton i) := fun t ht ↦ by
-  obtain ⟨j, hj⟩ := t.2; obtain rfl := Finset.mem_singleton.mp (ht hj)
+  obtain ⟨j, hj⟩ := t.property; obtain rfl := Finset.mem_singleton.mp (ht hj)
   exact Finset.singleton_subset_iff.mpr hj
 
 /-- The maximal worlds of `MedvedevFrame n` are precisely the singletons `{i}`. -/
 theorem isMax_iff_exists_singleton {s : MedvedevFrame n} :
     IsMax s ↔ ∃ i : Fin n, s = singleton i := by
   refine ⟨fun hmax ↦ ?_, by rintro ⟨i, rfl⟩; exact isMax_singleton i⟩
-  obtain ⟨i, hi⟩ := s.2
+  obtain ⟨i, hi⟩ := s.property
   exact ⟨i, le_antisymm ((le_singleton_iff s i).mpr hi) (hmax ((le_singleton_iff s i).mpr hi))⟩
 
 /-- Root (least) world `Finset.univ` of `MedvedevFrame n` for `0 < n`. -/
 def univ (hn : 0 < n) : MedvedevFrame n :=
   ⟨Finset.univ, Finset.univ_nonempty_iff.mpr (Fin.pos_iff_nonempty.mp hn)⟩
 
-@[simp] lemma univ_val (hn : 0 < n) : (univ hn).1 = Finset.univ := rfl
+@[simp] lemma univ_val (hn : 0 < n) : (univ hn).val = Finset.univ := rfl
 
-lemma univ_le (hn : 0 < n) (s : MedvedevFrame n) : univ hn ≤ s := Finset.subset_univ s.1
+lemma univ_le (hn : 0 < n) (s : MedvedevFrame n) : univ hn ≤ s := Finset.subset_univ s.val
 end Ops
 /-- Meet-semilattice instance on `MedvedevFrame n`, with `s ⊓ t = union s t`. -/
 instance instSemilatticeInf (n : ℕ) : SemilatticeInf (MedvedevFrame n) where
@@ -1059,7 +1077,7 @@ theorem kripkeValidOn_kp {P : Type*} (n : ℕ) (φ ψ χ : IntFormula P) :
   rcases hnot with ⟨h₁, h₂⟩; simp only [IntFormula.forces_imp] at h₁ h₂; push Not at h₁ h₂
   obtain ⟨s₁, hus₁, hs₁neg, hs₁nψ⟩ := h₁; obtain ⟨s₂, hus₂, hs₂neg, hs₂nχ⟩ := h₂
   have htneg : IntFormula.Forces V (union s₁ s₂) φ.neg := fun z htz hzφ ↦ by
-    obtain ⟨i, hiz⟩ := z.2
+    obtain ⟨i, hiz⟩ := z.property
     have hqφ := hzφ.mono ((le_singleton_iff z i).mpr hiz)
     rcases Finset.mem_union.mp (htz hiz) with hi | hi
     exacts [@hs₁neg (singleton i) ((le_singleton_iff s₁ i).mpr hi) hqφ,

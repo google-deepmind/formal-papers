@@ -75,9 +75,9 @@ private def quotientMapOfMulEquiv {G₁ G₂ : Type*} [Group G₁] [Group G₂] 
     apply QuotientGroup.eq.mpr
     rw [hH, map_mul, map_inv, e.apply_symm_apply, e.apply_symm_apply]
     exact QuotientGroup.leftRel_apply.mp hrel
-  left_inv c := Quotient.inductionOn' c fun g ↦ by
+  left_inv c := Quotient.inductionOn c fun g ↦ by
     change (e.symm (e g) : G₁ ⧸ H₁) = (g : G₁ ⧸ H₁); rw [e.symm_apply_apply]
-  right_inv c := Quotient.inductionOn' c fun g ↦ by
+  right_inv c := Quotient.inductionOn c fun g ↦ by
     change (e (e.symm g) : G₂ ⧸ H₂) = (g : G₂ ⧸ H₂); rw [e.apply_symm_apply]
 
 private def conedOffCayleyGraphIsoOfMulEquiv {G₁ G₂ : Type*} [Group G₁] [Group G₂]
@@ -138,14 +138,14 @@ def conedOffCayleyGraphMulEquivIso {G₁ G₂ : Type*} [Group G₁] [Group G₂]
     | inl _ => simp
     | inr p =>
       rcases p with ⟨k, c⟩
-      refine Quotient.inductionOn' c fun g ↦ congrArg Sum.inr ?_
+      refine Quotient.inductionOn c fun g ↦ congrArg Sum.inr ?_
       change (⟨k, (e.symm (e g) : G₁ ⧸ H k)⟩ : Σ i : κ, G₁ ⧸ H i) = _; rw [e.symm_apply_apply]
   right_inv u := by
     cases u with
     | inl _ => simp
     | inr p =>
       rcases p with ⟨k, c⟩
-      refine Quotient.inductionOn' c fun g ↦ congrArg Sum.inr ?_
+      refine Quotient.inductionOn c fun g ↦ congrArg Sum.inr ?_
       change (⟨k, (e (e.symm g) : G₂ ⧸ _)⟩ : Σ i : κ, G₂ ⧸ Subgroup.map (e : G₁ →* G₂) (H i)) = _
       rw [e.apply_symm_apply]
   map_rel_iff' {u v} := by
@@ -164,11 +164,11 @@ def conedOffCayleyGraphMulEquivIso {G₁ G₂ : Type*} [Group G₁] [Group G₂]
           rw [← map_inv, ← map_mul, e.injective.mem_set_image]
       | inr p =>
         rcases p with ⟨k, c⟩
-        exact Quotient.inductionOn' c fun g₂ ↦ hquot k g₁ g₂
+        exact Quotient.inductionOn c fun g₂ ↦ hquot k g₁ g₂
     | inr p => cases v with
       | inl g₂ =>
         rcases p with ⟨k, c⟩
-        exact Quotient.inductionOn' c fun g₁ ↦ hquot k g₂ g₁
+        exact Quotient.inductionOn c fun g₁ ↦ hquot k g₂ g₁
       | inr q => rcases p with ⟨_, _⟩; rcases q with ⟨_, _⟩; exact Iff.rfl
 
 @[simp, grind =] theorem conedOffCayleyGraphMulEquivIso_apply_inl {G₁ G₂ : Type*}
@@ -591,10 +591,10 @@ private lemma push_admitsMackaySistoHierarchy.{u}
     AdmitsMackaySistoHierarchy.{u} hS₂ hSH₂ := by
   have hH_mem : ∀ (k : κ) (x : G₁), x ∈ H₁ k ↔ e x ∈ H₂ k := fun k x ↦ by
     refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-    · rw [← heH_coe k ⟨x, hx⟩]; exact (eH k ⟨x, hx⟩).2
+    · rw [← heH_coe k ⟨x, hx⟩]; exact (eH k ⟨x, hx⟩).property
     · have hcoe : e ((eH k).symm ⟨e x, hx⟩ : G₁) = e x := by
         simpa [MulEquiv.apply_symm_apply] using (heH_coe k ((eH k).symm ⟨e x, hx⟩)).symm
-      rw [← e.injective hcoe]; exact ((eH k).symm ⟨e x, hx⟩).2
+      rw [← e.injective hcoe]; exact ((eH k).symm ⟨e x, hx⟩).property
   have he_dist : ∀ x y : G₂,
       signedWordDist S₁ (e.symm x) (e.symm y) = signedWordDist S₂ x y := fun x y ↦ by
     have h := mulEquiv_signedWordDist_image e hS₁ hS_img hS₂ (e.symm x) (e.symm y)

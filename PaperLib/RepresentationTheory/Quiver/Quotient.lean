@@ -28,6 +28,12 @@ first, second, and third isomorphism theorems in `TauCeti.QuiverRep k Q` over a 
   `TauCeti.QuiverRep.quotientKerIsoIm`, `TauCeti.QuiverSubrep.quotientOrderIso`,
   `TauCeti.QuiverSubrep.inclusionOfLE`, `TauCeti.QuiverSubrep.secondIso`,
   `TauCeti.QuiverSubrep.thirdIso`: mono/epi characterizations and the isomorphism theorems.
+
+## References
+
+* Alessio Cipriani, Martina Lanini, *Wall And Chamber Structure For A Special Biserial Algebra
+  Coming From Perverse Sheaves on $\mathbb{P}^n$*, arXiv:2308.00991 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -131,9 +137,9 @@ instance epi_mkQ (N : QuiverSubrep M) : Epi N.mkQ :=
 @[reassoc (attr := simp)] theorem ι_comp_mkQ (N : QuiverSubrep M) : N.ι ≫ N.mkQ = 0 := by
   refine NatTrans.ext (funext fun a ↦ ?_); change Q at a
   refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
-  have hι : (N.ι.app ((Paths.of Q).obj a)).hom x = x.1 := N.ι_app_apply a x
+  have hι : (N.ι.app ((Paths.of Q).obj a)).hom x = x.val := N.ι_app_apply a x
   exact (congrArg (N.toSubmodule a).mkQ hι).trans
-    ((Submodule.Quotient.mk_eq_zero (N.toSubmodule a)).mpr x.2)
+    ((Submodule.Quotient.mk_eq_zero (N.toSubmodule a)).mpr x.property)
 
 /-- For every subrepresentation `N` of `M`, `0 ⟶ N ⟶ M ⟶ M / N ⟶ 0` is short exact. -/
 theorem shortExact_quotient (N : QuiverSubrep M) :
@@ -143,8 +149,8 @@ theorem shortExact_quotient (N : QuiverSubrep M) :
       (by simp [← NatTrans.comp_app, N.ι_comp_mkQ])).Exact := by
     rw [ShortComplex.moduleCat_exact_iff_range_eq_ker]; change Q at a
     refine Submodule.ext fun y ↦ ⟨fun ⟨z, hz⟩ ↦ ?_, fun hy ↦ ?_⟩
-    · have hι : (N.ι.app a).hom z = z.1 := N.ι_app_apply a z
-      exact (SetLike.ext_iff.mp (N.toSubmodule a).ker_mkQ.symm y).mp (hz ▸ hι.symm ▸ z.2)
+    · have hι : (N.ι.app a).hom z = z.val := N.ι_app_apply a z
+      exact (SetLike.ext_iff.mp (N.toSubmodule a).ker_mkQ.symm y).mp (hz ▸ hι.symm ▸ z.property)
     · have hy' := (SetLike.ext_iff.mp (N.toSubmodule a).ker_mkQ y).mp hy
       have hι : (N.ι.app a).hom ⟨y, hy'⟩ = y := N.ι_app_apply a ⟨y, hy'⟩
       exact ⟨⟨y, hy'⟩, hι⟩
@@ -234,9 +240,9 @@ theorem le_kerSubrep_iff_comp_eq_zero (N : QuiverSubrep M) (f : M ⟶ M') :
   refine ⟨fun h ↦ NatTrans.ext (funext fun a ↦ ?_), fun h a x hx ↦ ?_⟩
   · change Q at a; refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
     let x' : N.toSubmodule a := x
-    have hι : (N.ι.app a).hom x' = x'.1 := N.ι_app_apply a x'
-    have hker : x'.1 ∈ LinearMap.ker (f.app a).hom := by
-      rw [← toSubmodule_kerSubrep]; exact h a x'.2
+    have hι : (N.ι.app a).hom x' = x'.val := N.ι_app_apply a x'
+    have hker : x'.val ∈ LinearMap.ker (f.app a).hom := by
+      rw [← toSubmodule_kerSubrep]; exact h a x'.property
     exact (congrArg (f.app a).hom hι).trans hker
   · rw [toSubmodule_kerSubrep, LinearMap.mem_ker]
     have hι : (N.ι.app a).hom ⟨x, hx⟩ = x := N.ι_app_apply a ⟨x, hx⟩
@@ -278,10 +284,10 @@ noncomputable def quotientKerIsoIm (f : M ⟶ M') :
     have hq := LinearMap.congr_fun (congrArg ModuleCat.Hom.hom ((kerSubrep f).mkQ.naturality p)) x
     have hf := LinearMap.congr_fun (congrArg ModuleCat.Hom.hom (f.naturality p)) x
     simp only [ModuleCat.hom_comp, LinearMap.coe_comp, Function.comp_apply] at hq hf
-    have him : (((imSubrep f).toQuiverRep.map p).hom ⟨(f.app a).hom x, ⟨x, trivial, rfl⟩⟩).1 =
+    have him : (((imSubrep f).toQuiverRep.map p).hom ⟨(f.app a).hom x, ⟨x, trivial, rfl⟩⟩).val =
         (M'.map p).hom ((f.app a).hom x) :=
       (imSubrep f).coe_toQuiverRep_map_apply p ⟨(f.app a).hom x, ⟨x, trivial, rfl⟩⟩
-    exact (congrArg (fun z ↦ ((quotientKerEquivImVertex f b) z).1) hq.symm).trans
+    exact (congrArg (fun z ↦ ((quotientKerEquivImVertex f b) z).val) hq.symm).trans
       (hf.trans him.symm)
 
 /-- Canonical factorization `π_{ker f} ≫ (quotientKerIsoIm f).hom ≫ ι_{im f} = f`. -/
@@ -407,19 +413,19 @@ variable {M : QuiverRep.{u, v, w, t} k Q}
 `{K : QuiverSubrep M // N ≤ K} ≃o QuiverSubrep (M / N)`. -/
 def quotientOrderIso (N : QuiverSubrep M) :
     {K : QuiverSubrep M // N ≤ K} ≃o QuiverSubrep N.quotientRep where
-  toFun K := map N.mkQ K.1
+  toFun K := map N.mkQ K.val
   invFun L := ⟨comap N.mkQ L, (kerSubrep_mkQ N).symm.le.trans ((comap N.mkQ).monotone bot_le)⟩
-  left_inv K := Subtype.ext (comap_mkQ_map_mkQ_of_le K.2)
+  left_inv K := Subtype.ext (comap_mkQ_map_mkQ_of_le K.property)
   right_inv L := map_mkQ_comap_mkQ N L
   map_rel_iff' {K₁ K₂} := ⟨fun h ↦ by
-      have hc : comap N.mkQ (map N.mkQ K₁.1) ≤ comap N.mkQ (map N.mkQ K₂.1) :=
+      have hc : comap N.mkQ (map N.mkQ K₁.val) ≤ comap N.mkQ (map N.mkQ K₂.val) :=
         (comap N.mkQ).monotone h
-      rwa [comap_mkQ_map_mkQ_of_le K₁.2, comap_mkQ_map_mkQ_of_le K₂.2] at hc,
+      rwa [comap_mkQ_map_mkQ_of_le K₁.property, comap_mkQ_map_mkQ_of_le K₂.property] at hc,
     fun h ↦ (map N.mkQ).monotone h⟩
 
 /-- Forward evaluation of `N.quotientOrderIso` pushes subrepresentations forward along `N.mkQ`. -/
 @[simp] theorem quotientOrderIso_apply (N : QuiverSubrep M) (K : {K : QuiverSubrep M // N ≤ K}) :
-    N.quotientOrderIso K = map N.mkQ K.1 := (rfl)
+    N.quotientOrderIso K = map N.mkQ K.val := (rfl)
 
 /-- Underlying subrepresentation of `N.quotientOrderIso.symm L` is `comap N.mkQ L`. -/
 @[simp] theorem coe_quotientOrderIso_symm_apply (N : QuiverSubrep M)
@@ -432,24 +438,25 @@ def inclusionOfLE {N₁ N₂ : QuiverSubrep M} (h : N₁ ≤ N₂) : N₁.toQuiv
   app a := ModuleCat.ofHom (Submodule.inclusion (h a))
   naturality {a b} p := by
     change Q at a b; refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ Subtype.ext ?_)
-    have h₁ : ((N₁.toQuiverRep.map p).hom x).1 = (M.map p).hom x.1 :=
+    have h₁ : ((N₁.toQuiverRep.map p).hom x).val = (M.map p).hom x.val :=
       N₁.coe_toQuiverRep_map_apply p x
-    have h₂ : ((N₂.toQuiverRep.map p).hom ⟨x.1, h a x.2⟩).1 = (M.map p).hom x.1 :=
-      N₂.coe_toQuiverRep_map_apply p ⟨x.1, h a x.2⟩
+    have h₂ : ((N₂.toQuiverRep.map p).hom ⟨x.val, h a x.property⟩).val = (M.map p).hom x.val :=
+      N₂.coe_toQuiverRep_map_apply p ⟨x.val, h a x.property⟩
     exact h₁.trans h₂.symm
 
 /-- Vertexwise action of `inclusionOfLE h` on an element `x` of `N₁.toSubmodule a`. -/
 @[simp] theorem inclusionOfLE_app_apply {N₁ N₂ : QuiverSubrep M} (h : N₁ ≤ N₂) (a : Q)
     (x : N₁.toSubmodule a) :
-    ((inclusionOfLE h).app ((Paths.of Q).obj a)).hom x = ⟨x.1, h a x.2⟩ := (rfl)
+    ((inclusionOfLE h).app ((Paths.of Q).obj a)).hom x = ⟨x.val, h a x.property⟩ := (rfl)
 
 /-- Compatibility of `inclusionOfLE h` with the canonical inclusions into `M`. -/
 @[reassoc (attr := simp)] theorem inclusionOfLE_comp_ι {N₁ N₂ : QuiverSubrep M} (h : N₁ ≤ N₂) :
     inclusionOfLE h ≫ N₂.ι = N₁.ι := by
   refine NatTrans.ext (funext fun a ↦ ?_); change Q at a
   refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
-  have h₂ : (N₂.ι.app a).hom ⟨x.1, h a x.2⟩ = x.1 := N₂.ι_app_apply a ⟨x.1, h a x.2⟩
-  have h₁ : (N₁.ι.app a).hom x = x.1 := N₁.ι_app_apply a x
+  have h₂ : (N₂.ι.app a).hom ⟨x.val, h a x.property⟩ = x.val :=
+      N₂.ι_app_apply a ⟨x.val, h a x.property⟩
+  have h₁ : (N₁.ι.app a).hom x = x.val := N₁.ι_app_apply a x
   exact h₂.trans h₁.symm
 
 /-- The canonical inclusion `inclusionOfLE h` is a monomorphism. -/
@@ -466,7 +473,7 @@ private theorem kerSubrep_inclusionOfLE_comp_mkQ (N₁ N₂ : QuiverSubrep M) :
       LinearMap.congr_fun (congrArg ModuleCat.Hom.hom
         (congr_app (inclusionOfLE_comp_ι (le_sup_left : N₁ ≤ N₁ ⊔ N₂)) a)) x
     have hmem1 : (N₁.ι.app a).hom x ∈ N₁.toSubmodule a := by
-      have hι : (N₁.ι.app a).hom x = x.1 := N₁.ι_app_apply a x; exact hι ▸ x.2
+      have hι : (N₁.ι.app a).hom x = x.val := N₁.ι_app_apply a x; exact hι ▸ x.property
     have hgk : x ∈ (QuiverRep.kerSubrep (j ≫ K₂.mkQ)).toSubmodule a ↔
         (j.app a).hom x ∈ K₂.toSubmodule a :=
       (SetLike.ext_iff.mp (QuiverRep.toSubmodule_kerSubrep (j ≫ K₂.mkQ) a) x).trans
@@ -496,14 +503,14 @@ noncomputable def secondIso (N₁ N₂ : QuiverSubrep M) :
       exact (Submodule.Quotient.eq (K₁.toSubmodule a)).mpr hmem
     · refine Submodule.Quotient.induction_on (K₂.toSubmodule a) q fun z ↦ ?_
       let z' : (N₁ ⊔ N₂).toSubmodule a := z
-      obtain ⟨y₁, hy₁, y₂, hy₂, hy⟩ := Submodule.mem_sup.mp z'.2
+      obtain ⟨y₁, hy₁, y₂, hy₂, hy⟩ := Submodule.mem_sup.mp z'.property
       let x₁ : N₁.toSubmodule a := ⟨y₁, hy₁⟩
       refine ⟨Submodule.Quotient.mk x₁, (Submodule.Quotient.eq (K₂.toSubmodule a)).mpr ?_⟩
       let jx₁ : (N₁ ⊔ N₂).toSubmodule a := (j.app ((Paths.of Q).obj a)).hom x₁
       change ((N₁ ⊔ N₂).ι.app a).hom (jx₁ - z') ∈ N₂.toSubmodule a
-      have hjx : jx₁.1 = y₁ := rfl
-      have hjsub : ((N₁ ⊔ N₂).ι.app a).hom (jx₁ - z') = y₁ - z'.1 := by
-        have hι : ((N₁ ⊔ N₂).ι.app a).hom (jx₁ - z') = (jx₁ - z').1 :=
+      have hjx : jx₁.val = y₁ := rfl
+      have hjsub : ((N₁ ⊔ N₂).ι.app a).hom (jx₁ - z') = y₁ - z'.val := by
+        have hι : ((N₁ ⊔ N₂).ι.app a).hom (jx₁ - z') = (jx₁ - z').val :=
           (N₁ ⊔ N₂).ι_app_apply a (jx₁ - z')
         rw [hι, Submodule.coe_sub, hjx]
       rw [hjsub, ← hy, sub_add_cancel_left]; exact neg_mem hy₂
@@ -527,7 +534,7 @@ noncomputable def secondIso (N₁ N₂ : QuiverSubrep M) :
 theorem secondIso_hom_app_mk (N₁ N₂ : QuiverSubrep M) (a : Q)
     (x : N₁.toSubmodule a) :
     ((secondIso N₁ N₂).hom.app ((Paths.of Q).obj a)).hom (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨x.1, Submodule.mem_sup_left x.2⟩ :=
+      Submodule.Quotient.mk ⟨x.val, Submodule.mem_sup_left x.property⟩ :=
   LinearMap.congr_fun
     (congrArg ModuleCat.Hom.hom (congr_app (mkQ_secondIso_hom N₁ N₂) ((Paths.of Q).obj a))) x
 
@@ -625,7 +632,7 @@ theorem exists_kronecker_rat_quotient_witnesses :
   have him : QuiverRep.imSubrep N.ι = N := QuiverSubrep.ext fun a ↦ Submodule.ext fun x ↦ by
     rw [QuiverRep.toSubmodule_imSubrep, LinearMap.mem_range]
     refine ⟨fun ⟨y, hy⟩ ↦ ?_, fun hx ↦ ⟨⟨x, hx⟩, N.ι_app_apply a ⟨x, hx⟩⟩⟩
-    have hι : (N.ι.app a).hom y = y.1 := N.ι_app_apply a y; exact hy ▸ hι ▸ y.2
+    have hι : (N.ι.app a).hom y = y.val := N.ι_app_apply a y; exact hy ▸ hι ▸ y.property
   refine ⟨⟨⟨.src, .tgt, Quiver.Kronecker.src_ne_tgt⟩⟩, M, N.quotientRep, N.toQuiverRep,
     N.mkQ, N.ι, hntM, hntQ, hbot, htop, ?_, inferInstance, inferInstance, ?_, ?_, ?_⟩
   · rw [QuiverRep.mono_iff_kerSubrep_eq_bot]; exact hbot.ne'

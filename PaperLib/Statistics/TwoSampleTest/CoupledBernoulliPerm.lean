@@ -43,6 +43,11 @@ random permutation $\sigma \in \mathfrak{S}_N$:
   `ProbabilityTheory.integral_fst_coupledPermMeasure`,
   `ProbabilityTheory.coupledPermMeasure_map_snd`,
   `ProbabilityTheory.integral_snd_coupledPermMeasure`.
+
+## References
+
+* Zexi Cai, Wenbo Fei, Doudou Zhou, *MATES: Multi-view Aggregated Two-Sample Test*,
+  arXiv:2412.16684 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,19 +126,19 @@ private lemma exists_perm_image_eq {s t : Finset (Fin N)} (hst : #s = #t) :
   refine ⟨σ, Finset.ext fun y ↦ ⟨?_, ?_⟩⟩
   · rw [Finset.mem_image]
     rintro ⟨x, hx, rfl⟩
-    have hσx : σ x = (e₁ ⟨x, hx⟩).1 := by
+    have hσx : σ x = (e₁ ⟨x, hx⟩).val := by
       dsimp only [σ, Equiv.trans_apply]
       rw [hsymm_inl hx]
       rfl
     rw [hσx]
-    exact (e₁ ⟨x, hx⟩).2
+    exact (e₁ ⟨x, hx⟩).property
   · intro hy
     let x := e₁.symm ⟨y, hy⟩
     rw [Finset.mem_image]
-    refine ⟨x.1, x.2, ?_⟩
+    refine ⟨x.val, x.property, ?_⟩
     dsimp only [σ, Equiv.trans_apply]
-    rw [hsymm_inl x.2]
-    change (e₁ x).1 = y
+    rw [hsymm_inl x.property]
+    change (e₁ x).val = y
     simp [x]
 
 /-- For every $m \le N$ and every $\mathbf{b} \in \{\mathrm{false}, \mathrm{true}\}^N$, the

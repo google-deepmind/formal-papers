@@ -49,6 +49,12 @@ $$\sum_{\substack{\sigma \in S_n \\ \sigma^{-1}(a) < \sigma^{-1}(b)}} w_p(\sigma
   $\sum_{\sigma^{-1}(a) < \sigma^{-1}(b)} w_p(\sigma) = p(a) / (p(a) + p(b))$ for $a \ne b$.
 - `Combinatorics.plackettLuceWeight_uniform_three_one`: concrete evaluation $w_p(1) = 1 / 6$ on
   the uniform distribution $p \equiv 1 / 3$ on $\mathrm{Fin}\,3$.
+
+## References
+
+* Bijan Mazaheri, Siddharth Jain, Matthew Cook, Jehoshua Bruck, *Omitted Labels Induce
+  Nontransitive Paradoxes in Causality*, arXiv:2311.06840 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

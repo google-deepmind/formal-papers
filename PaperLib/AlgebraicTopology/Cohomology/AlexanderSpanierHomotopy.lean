@@ -422,7 +422,7 @@ private lemma locallyZero_rawASPrism_of_dist {W : Type v} {Z : Type u} [Topologi
 
 private lemma reducedASCohomologyMap_apply_eq_of_dist {W : Type v} {Z : Type u}
     [TopologicalSpace W] [PseudoMetricSpace Z] {f g : C(W, Z)} (k : ℕ)
-    (c : asCocycleSubgroup Z k) {φ : (Fin (k + 1) → Z) → ℤ} (hcφ : asCochainMk φ = c.1)
+    (c : asCocycleSubgroup Z k) {φ : (Fin (k + 1) → Z) → ℤ} (hcφ : asCochainMk φ = c.val)
     {δ : ℝ} (hδ : 0 < δ)
     (hdφ : ∀ x : Fin (k + 2) → Z, (∀ i j, dist (x i) (x j) < δ) → rawASCoboundary k φ x = 0)
     (hfg : ∀ w : W, dist (f w) (g w) < δ / 4) :
@@ -442,7 +442,7 @@ private lemma reducedASCohomologyMap_apply_eq_of_dist {W : Type v} {Z : Type u}
     have hsub : asCohomologyMap f 0 (QuotientAddGroup.mk' (asCoboundarySubgroup Z 0) c) =
         asCohomologyMap g 0 (QuotientAddGroup.mk' (asCoboundarySubgroup Z 0) c) := by
       simp only [asCohomologyMap_mk]; congr 1; apply Subtype.ext
-      change asCochainMap f 0 c.1 = asCochainMap g 0 c.1
+      change asCochainMap f 0 c.val = asCochainMap g 0 c.val
       rw [← hcφ, asCochainMap_asCochainMk, asCochainMap_asCochainMk]
       exact (sub_eq_zero.mp hdiff).symm
     rw [reducedASCohomologyMap_toReduced, reducedASCohomologyMap_toReduced, hsub]
@@ -454,7 +454,7 @@ private lemma reducedASCohomologyMap_apply_eq_of_dist {W : Type v} {Z : Type u}
     refine (QuotientAddGroup.eq_zero_iff _).mpr ((mem_asCoboundarySubgroup_succ_iff k).mpr ?_)
     refine ⟨asCochainMk (rawASPrism k f g φ), ?_⟩
     change asCoboundary W k (asCochainMk (rawASPrism k f g φ)) =
-      asCochainMap g (k + 1) c.1 - asCochainMap f (k + 1) c.1
+      asCochainMap g (k + 1) c.val - asCochainMap f (k + 1) c.val
     rw [← hcφ, asCoboundary_asCochainMk, asCochainMap_asCochainMk, asCochainMap_asCochainMk,
       ← map_sub, ← sub_eq_zero, ← map_sub, asCochainMk_eq_zero_iff]
     convert hP_loc.neg using 1
@@ -517,10 +517,10 @@ theorem reducedASCohomologyMap_eq_of_homotopy {W : Type v} {Z : Type u} [Topolog
   ext x
   obtain ⟨y, rfl⟩ := toReducedASCohomology_surjective Z k x
   obtain ⟨c, rfl⟩ := QuotientAddGroup.mk'_surjective _ y
-  obtain ⟨φ, hcφ⟩ := QuotientAddGroup.mk'_surjective (asLocallyZeroSubgroup Z k) c.1
-  change asCochainMk φ = c.1 at hcφ
+  obtain ⟨φ, hcφ⟩ := QuotientAddGroup.mk'_surjective (asLocallyZeroSubgroup Z k) c.val
+  change asCochainMk φ = c.val at hcφ
   have hcocyc : IsLocallyZeroASCochain (k + 1) (rawASCoboundary k φ) := by
-    have hc2 : asCoboundary Z k c.1 = 0 := c.2
+    have hc2 : asCoboundary Z k c.val = 0 := c.property
     rw [← asCochainMk_eq_zero_iff, ← asCoboundary_asCochainMk, hcφ, hc2]
   obtain ⟨δ, hδ, hdφ⟩ := isLocallyZeroASCochain_iff_exists_pos_dist_lt.mp hcocyc
   obtain ⟨N, hN, hHstep⟩ := exists_nat_homotopy_step_dist_lt H.toContinuousMap (div_pos hδ four_pos)
@@ -579,8 +579,8 @@ theorem subsingleton_reducedASCohomology_punit (k : ℕ) :
   refine subsingleton_of_forall_eq 0 fun y ↦ ?_
   obtain ⟨u, rfl⟩ := toReducedASCohomology_surjective PUnit.{u + 1} k y
   obtain ⟨c, rfl⟩ := QuotientAddGroup.mk'_surjective _ u
-  obtain ⟨φ, hcφ⟩ := QuotientAddGroup.mk'_surjective (asLocallyZeroSubgroup PUnit.{u + 1} k) c.1
-  change asCochainMk φ = c.1 at hcφ
+  obtain ⟨φ, hcφ⟩ := QuotientAddGroup.mk'_surjective (asLocallyZeroSubgroup PUnit.{u + 1} k) c.val
+  change asCochainMk φ = c.val at hcφ
   have hconst : ∀ {m : ℕ} (ψ : (Fin m → PUnit.{u + 1}) → ℤ) (x : Fin m → PUnit.{u + 1}),
       ψ x = ψ (fun _ ↦ PUnit.unit) := fun ψ x ↦ by congr 1
   cases k with
@@ -589,7 +589,7 @@ theorem subsingleton_reducedASCohomology_punit (k : ℕ) :
     refine ⟨φ (fun _ ↦ PUnit.unit), ?_⟩
     rw [asCohomologyZeroAug_apply]
     congr 1; apply Subtype.ext
-    change asCochainMk (constRawASCochain PUnit.{u + 1} (φ fun _ ↦ PUnit.unit)) = c.1
+    change asCochainMk (constRawASCochain PUnit.{u + 1} (φ fun _ ↦ PUnit.unit)) = c.val
     rw [← hcφ]
     exact congrArg asCochainMk (by ext x; rw [constRawASCochain_apply, hconst φ x])
   | succ k =>
@@ -597,7 +597,7 @@ theorem subsingleton_reducedASCohomology_punit (k : ℕ) :
     refine (QuotientAddGroup.eq_zero_iff _).mpr ((mem_asCoboundarySubgroup_succ_iff k).mpr ?_)
     have hc0 : rawASCoboundary (k + 1) φ (fun _ ↦ PUnit.unit) = 0 := by
       have h0 : asCoboundary PUnit.{u + 1} (k + 1) (asCochainMk φ) = 0 := by
-        rw [hcφ]; exact c.2
+        rw [hcφ]; exact c.property
       rw [asCoboundary_asCochainMk, asCochainMk_eq_zero_iff,
         isLocallyZeroASCochain_iff_forall] at h0
       obtain ⟨V, _, hp, hVz⟩ := h0 PUnit.unit
@@ -665,13 +665,13 @@ theorem relASCohomologyMap_eq_zero_of_subset_isOpen {Z : Type u} [TopologicalSpa
         Set.range F ⊆ U → relASCohomologyMap F hF (k + 1) c = 0 := by
   classical
   obtain ⟨u, rfl⟩ := QuotientAddGroup.mk'_surjective (relASCoboundarySubgroup Z A (k + 1)) c
-  obtain ⟨φ, hcφ⟩ := QuotientAddGroup.mk'_surjective (asLocallyZeroSubgroup Z (k + 1)) u.1.1
-  change asCochainMk φ = u.1.1 at hcφ
+  obtain ⟨φ, hcφ⟩ := QuotientAddGroup.mk'_surjective (asLocallyZeroSubgroup Z (k + 1)) u.val.val
+  change asCochainMk φ = u.val.val at hcφ
   have hlocA : IsLocallyZeroASCochain (k + 1)
       (fun x : Fin (k + 2) → A ↦ φ (Subtype.val ∘ x)) :=
-    mem_relASCochainSubgroup_iff.mp (hcφ ▸ u.1.2)
+    mem_relASCochainSubgroup_iff.mp (hcφ ▸ u.val.property)
   have hcocyc : IsLocallyZeroASCochain (k + 2) (rawASCoboundary (k + 1) φ) := by
-    have hu2 : asCoboundary Z (k + 1) u.1.1 = 0 := congrArg Subtype.val u.2
+    have hu2 : asCoboundary Z (k + 1) u.val.val = 0 := congrArg Subtype.val u.property
     rw [← asCochainMk_eq_zero_iff, ← asCoboundary_asCochainMk, hcφ, hu2]
   rw [isLocallyZeroASCochain_iff_forall] at hlocA hcocyc
   have hpt : ∀ a : A, ∃ (H G : Set Z), IsOpen H ∧ IsOpen G ∧ (a : Z) ∈ H ∧
@@ -768,9 +768,9 @@ theorem relASCohomologyMap_eq_zero_of_subset_isOpen {Z : Type u} [TopologicalSpa
   have hP_rel : asCochainMk (rawASPrism k F g φ) ∈ relASCochainSubgroup Z' A' k := by
     rw [mem_relASCochainSubgroup_iff, isLocallyZeroASCochain_iff_forall]
     intro a'
-    obtain ⟨j₀, hj₀T, ha'j₀⟩ := h_nbhd a'.1
+    obtain ⟨j₀, hj₀T, ha'j₀⟩ := h_nbhd a'.val
     refine ⟨Subtype.val ⁻¹' (F ⁻¹' H j₀),
-      ((hHo j₀).preimage F.continuous).preimage continuous_subtype_val, ha'j₀,
+      ((hHo j₀).preimage F.continuous).preimage continuous_subtypeVal, ha'j₀,
       fun x hx ↦ Finset.sum_eq_zero fun p _ ↦ ?_⟩
     let fA := restrictSubsetMap F hF
     let xA : Fin (k + 2) → A := fun j ↦
@@ -781,8 +781,8 @@ theorem relASCohomologyMap_eq_zero_of_subset_isOpen {Z : Type u} [TopologicalSpa
       simp only [prismTuple, Function.comp_apply, xA]
       split_ifs with h
       · rfl
-      · exact hπ_A (hF ⟨(x ⟨(j : ℕ) - 1, by omega⟩).1,
-          (x ⟨(j : ℕ) - 1, by omega⟩).2, rfl⟩)
+      · exact hπ_A (hF ⟨(x ⟨(j : ℕ) - 1, by omega⟩).val,
+          (x ⟨(j : ℕ) - 1, by omega⟩).property, rfl⟩)
     have h0 : φ (prismTuple (F : Z' → Z) g p (Subtype.val ∘ x)) = 0 := by
       rw [htuple]
       refine hGφ j₀ xA fun u ↦ hHG j₀ (subset_closure ?_)
@@ -794,7 +794,7 @@ theorem relASCohomologyMap_eq_zero_of_subset_isOpen {Z : Type u} [TopologicalSpa
   refine (QuotientAddGroup.eq_zero_iff _).mpr ((mem_relASCoboundarySubgroup_succ_iff k).mpr ?_)
   refine ⟨⟨-asCochainMk (rawASPrism k F g φ), neg_mem hP_rel⟩, ?_⟩
   ext1
-  change asCoboundary Z' k (-asCochainMk (rawASPrism k F g φ)) = asCochainMap F (k + 1) u.1.1
+  change asCoboundary Z' k (-asCochainMk (rawASPrism k F g φ)) = asCochainMap F (k + 1) u.val.val
   rw [map_neg, ← hcφ, asCoboundary_asCochainMk, asCochainMap_asCochainMk, ← sub_eq_zero]
   have hsub : -asCochainMk (rawASCoboundary k (rawASPrism k F g φ)) -
       asCochainMk (fun x : Fin (k + 2) → Z' ↦ φ (F ∘ x)) =
@@ -866,14 +866,14 @@ def reducedASCohomologyBoolZeroEquiv : ReducedASCohomology Bool 0 ≃+ ℤ :=
     left_inv := fun x ↦ by
       obtain ⟨y, rfl⟩ := toReducedASCohomology_surjective Bool 0 x
       obtain ⟨c, rfl⟩ := QuotientAddGroup.mk'_surjective (asCoboundarySubgroup Bool 0) y
-      obtain ⟨φ, hcφ⟩ := QuotientAddGroup.mk'_surjective (asLocallyZeroSubgroup Bool 0) c.1
-      change asCochainMk φ = c.1 at hcφ
+      obtain ⟨φ, hcφ⟩ := QuotientAddGroup.mk'_surjective (asLocallyZeroSubgroup Bool 0) c.val
+      change asCochainMk φ = c.val at hcφ
       dsimp only
       symm; rw [← sub_eq_zero, ← map_sub, ← map_sub, toReducedASCohomology_zero_eq_zero_iff]
       refine ⟨φ (fun _ ↦ false), ?_⟩
       rw [asCohomologyZeroAug_apply]
       congr 1; apply Subtype.ext
-      change asCochainMk (constRawASCochain Bool (φ (fun _ ↦ false))) = c.1 - asCochainMk _
+      change asCochainMk (constRawASCochain Bool (φ (fun _ ↦ false))) = c.val - asCochainMk _
       rw [← hcφ, ← map_sub, ← sub_eq_zero, ← map_sub, asCochainMk_eq_zero_iff,
         isLocallyZeroASCochain_iff_forall]
       intro b
@@ -883,7 +883,7 @@ def reducedASCohomologyBoolZeroEquiv : ReducedASCohomology Bool 0 ≃+ ℤ :=
           (QuotientAddGroup.mk' (asCoboundarySubgroup Bool 0) c)) =
           φ (fun _ ↦ true) - φ (fun _ ↦ false) := by
         change boolEvalCocycle c = _
-        have hcc : c = ⟨asCochainMk φ, by rw [hcφ]; exact c.2⟩ := Subtype.ext hcφ.symm
+        have hcc : c = ⟨asCochainMk φ, by rw [hcφ]; exact c.property⟩ := Subtype.ext hcφ.symm
         rw [hcc]
         rfl
       rw [ht0, hval]
@@ -905,13 +905,13 @@ theorem subsingleton_reducedASCohomology_succ_of_discreteTopology {D : Type u} [
     [DiscreteTopology D] (k : ℕ) : Subsingleton (ReducedASCohomology D (k + 1)) := by
   refine subsingleton_of_forall_eq 0 fun y ↦ ?_
   obtain ⟨c, rfl⟩ := QuotientAddGroup.mk'_surjective (asCoboundarySubgroup D (k + 1)) y
-  obtain ⟨φ, hcφ⟩ := QuotientAddGroup.mk'_surjective (asLocallyZeroSubgroup D (k + 1)) c.1
-  change asCochainMk φ = c.1 at hcφ
+  obtain ⟨φ, hcφ⟩ := QuotientAddGroup.mk'_surjective (asLocallyZeroSubgroup D (k + 1)) c.val
+  change asCochainMk φ = c.val at hcφ
   change QuotientAddGroup.mk' (asCoboundarySubgroup D (k + 1)) c = 0
   refine (QuotientAddGroup.eq_zero_iff _).mpr ((mem_asCoboundarySubgroup_succ_iff k).mpr ?_)
   have hc0 : ∀ d : D, rawASCoboundary (k + 1) φ (fun _ ↦ d) = 0 := fun d ↦ by
     have h0 : asCoboundary D (k + 1) (asCochainMk φ) = 0 := by
-      rw [hcφ]; exact c.2
+      rw [hcφ]; exact c.property
     rw [asCoboundary_asCochainMk, asCochainMk_eq_zero_iff,
       isLocallyZeroASCochain_iff_forall] at h0
     obtain ⟨V, _, hdV, hVz⟩ := h0 d

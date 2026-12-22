@@ -52,6 +52,11 @@ in low degrees `q = 1, 2` over arbitrary commutative rings and fields.
   `LieAlgebra.SymplecticHeisenbergLie.finrank_secondCohomology_one`: central vanishing of
   `2`-cocycles for `m ≥ 2`, explicit bases, and dimensions of `firstCohomology` and
   `secondCohomology` in all characteristics (including `dim H²(H₁, F) = 2`).
+
+## References
+
+* Tyler J. Evans, Alice Fialowski, Yong Yang, *On the cohomology of restricted Heisenberg Lie
+  algebras*, arXiv:2402.14249 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,10 +74,10 @@ section LefschetzDecomposition
 variable (K : Type u) [CommRing K] (m : ℕ)
 
 private def pairEquiv : Fin m × Bool ≃ Fin (2 * m) where
-  toFun p := ⟨2 * p.1.1 + if p.2 then 1 else 0, by cases p.2 <;> simp; omega⟩
-  invFun x := (⟨x.1 / 2, by omega⟩, x.1 % 2 = 1)
+  toFun p := ⟨2 * p.1.val + if p.2 then 1 else 0, by cases p.2 <;> simp; omega⟩
+  invFun x := (⟨x.val / 2, by omega⟩, x.val % 2 = 1)
   left_inv p := by rcases p with ⟨i, b⟩; cases b <;> ext <;> simp; omega
-  right_inv x := by ext; by_cases h : x.1 % 2 = 1 <;> simp [h] <;> omega
+  right_inv x := by ext; by_cases h : x.val % 2 = 1 <;> simp [h] <;> omega
 
 private def pairSet (i : Fin m) : Finset (Fin (2 * m)) :=
   {pairEquiv m (i, false), pairEquiv m (i, true)}
@@ -82,26 +87,26 @@ private lemma card_pairSet (i : Fin m) : (pairSet m i).card = 2 :=
 
 private lemma sympForm_basisFun_of_lt {a c : Fin (2 * m)} (hac : a < c) :
     sympForm (Pi.basisFun K (Fin (2 * m)) a) (Pi.basisFun K (Fin (2 * m)) c) =
-      if a.1 % 2 = 0 ∧ c.1 = a.1 + 1 then 1 else 0 := by
+      if a.val % 2 = 0 ∧ c.val = a.val + 1 then 1 else 0 := by
   rw [sympForm_def]
-  have hlt : a.1 < c.1 := hac
-  have ha := a.2; have hc := c.2
+  have hlt : a.val < c.val := hac
+  have ha := a.isLt; have hc := c.isLt
   have hterm : ∀ i : Fin m,
-      Pi.basisFun K (Fin (2 * m)) a ⟨2 * i.1, by omega⟩ *
-          Pi.basisFun K (Fin (2 * m)) c ⟨2 * i.1 + 1, by omega⟩ -
-        Pi.basisFun K (Fin (2 * m)) a ⟨2 * i.1 + 1, by omega⟩ *
-          Pi.basisFun K (Fin (2 * m)) c ⟨2 * i.1, by omega⟩ =
-      if a.1 = 2 * i.1 ∧ c.1 = 2 * i.1 + 1 then 1 else 0 := by
-    intro i; have := i.2
+      Pi.basisFun K (Fin (2 * m)) a ⟨2 * i.val, by omega⟩ *
+          Pi.basisFun K (Fin (2 * m)) c ⟨2 * i.val + 1, by omega⟩ -
+        Pi.basisFun K (Fin (2 * m)) a ⟨2 * i.val + 1, by omega⟩ *
+          Pi.basisFun K (Fin (2 * m)) c ⟨2 * i.val, by omega⟩ =
+      if a.val = 2 * i.val ∧ c.val = 2 * i.val + 1 then 1 else 0 := by
+    intro i; have := i.isLt
     simp only [Pi.basisFun_apply, Pi.single_apply, Fin.ext_iff]
     split_ifs <;> first | (exfalso; omega) | ring
   simp_rw [hterm]
   split_ifs with h
-  · rw [Finset.sum_eq_single (⟨a.1 / 2, by omega⟩ : Fin m)]
+  · rw [Finset.sum_eq_single (⟨a.val / 2, by omega⟩ : Fin m)]
     · exact ite_eq_left_iff.mpr fun hn ↦ absurd ⟨by dsimp only; omega, by dsimp only; omega⟩ hn
     · intro i _ hne
       refine ite_eq_right_iff.mpr fun hi ↦ absurd ?_ hne
-      ext; change i.1 = a.1 / 2; omega
+      ext; change i.val = a.val / 2; omega
     · intro hmem; exact absurd (Finset.mem_univ _) hmem
   · refine Finset.sum_eq_zero fun i _ ↦
       ite_eq_right_iff.mpr fun hi ↦ absurd ⟨by omega, by omega⟩ h
@@ -269,7 +274,7 @@ private lemma evalSubset_wedgeSymp :
     · rw [evalSubset_eq_of_card K m _ hS]
       let f := S.orderEmbOfFin hS
       have h01 : f 0 < f 1 := f.strictMono (by decide : (0 : Fin 2) < 1)
-      have h01' : (f 0).1 < (f 1).1 := h01
+      have h01' : (f 0).val < (f 1).val := h01
       have hS_eq : S = {f 0, f 1} := (Finset.eq_of_subset_of_card_le (fun x hx ↦ by
         rcases Finset.mem_insert.mp hx with rfl | hx
         · exact Finset.orderEmbOfFin_mem S hS 0
@@ -283,7 +288,7 @@ private lemma evalSubset_wedgeSymp :
         congr 1; congr 1; exact Subsingleton.elim _ _
       rw [hval, sympForm_basisFun_of_lt K m h01]
       split_ifs with hp
-      · let i₀ : Fin m := ⟨(f 0).1 / 2, by omega⟩
+      · let i₀ : Fin m := ⟨(f 0).val / 2, by omega⟩
         have hpair : pairSet m i₀ = S := by
           rw [hS_eq]; ext x
           simp only [pairSet, pairEquiv, Equiv.coe_fn_mk, Bool.false_eq_true, ↓reduceIte,
@@ -357,14 +362,14 @@ private lemma evalSubset_wedgeSymp :
         change β (Matrix.vecCons (Pi.basisFun K (Fin (2 * m)) a) _) = _
         congr 1; funext j; rw [hord]; cases j using Fin.cases <;> rfl
       rw [hterm2]
-      by_cases hpair : ∃ h : a.1 + 1 < 2 * m, a.1 % 2 = 0 ∧ (⟨a.1 + 1, h⟩ : Fin (2 * m)) ∈ S'
+      by_cases hpair : ∃ h : a.val + 1 < 2 * m, a.val % 2 = 0 ∧ (⟨a.val + 1, h⟩ : Fin (2 * m)) ∈ S'
       · obtain ⟨ha1, hmod, ha'S'⟩ := hpair
-        let a' : Fin (2 * m) := ⟨a.1 + 1, ha1⟩
-        let i₀ : Fin m := ⟨a.1 / 2, by omega⟩
+        let a' : Fin (2 * m) := ⟨a.val + 1, ha1⟩
+        let i₀ : Fin m := ⟨a.val / 2, by omega⟩
         have ha'_lt : ∀ x ∈ S'.erase a', a' < x := fun x hx ↦ by
-          have h1 : a.1 < x.1 := ha_lt x (Finset.mem_of_mem_erase hx)
-          have h2 : x.1 ≠ a.1 + 1 := fun h ↦ (Finset.mem_erase.mp hx).1 (Fin.ext h)
-          change a.1 + 1 < x.1; omega
+          have h1 : a.val < x.val := ha_lt x (Finset.mem_of_mem_erase hx)
+          have h2 : x.val ≠ a.val + 1 := fun h ↦ (Finset.mem_erase.mp hx).1 (Fin.ext h)
+          change a.val + 1 < x.val; omega
         have hS'' : (S'.erase a').card = k + 1 := by rw [Finset.card_erase_of_mem ha'S', hS']; rfl
         have hvec' : (fun j ↦ Pi.basisFun K (Fin (2 * m)) (S'.orderEmbOfFin hS' j)) =
             Matrix.vecCons (Pi.basisFun K (Fin (2 * m)) a')
@@ -386,7 +391,7 @@ private lemma evalSubset_wedgeSymp :
                   ![Pi.basisFun K (Fin (2 * m)) a, Pi.basisFun K (Fin (2 * m)) a'] := by
                 funext i; fin_cases i <;> rfl
               rw [hv, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_zero,
-                sympForm_basisFun_of_lt K m (by change a.1 < a.1 + 1; omega)]
+                sympForm_basisFun_of_lt K m (by change a.val < a.val + 1; omega)]
               exact ite_eq_left_iff.mpr fun hn ↦ absurd ⟨hmod, rfl⟩ hn
             have hsdiff : S'.erase a' = S \ pairSet m i₀ := by
               ext x
@@ -394,7 +399,7 @@ private lemma evalSubset_wedgeSymp :
                 add_zero, i₀, Finset.mem_erase, Finset.mem_sdiff, Finset.mem_insert,
                 Finset.mem_singleton, ne_eq, Fin.ext_iff, a']
               by_cases hxS : x ∈ S <;> simp [hxS]
-              have := a.2; have := x.2; omega
+              have := a.isLt; have := x.isLt; omega
             rw [hcur_a', one_mul, ← evalSubset_eq_of_card K m β hS'', hsdiff]
           · intro j
             have hx_gt : a' < (S'.erase a').orderEmbOfFin hS'' j :=
@@ -406,9 +411,9 @@ private lemma evalSubset_wedgeSymp :
                   Pi.basisFun K (Fin (2 * m)) ((S'.erase a').orderEmbOfFin hS'' j)] := by
               funext i; fin_cases i <;> rfl
             rw [hv, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_zero,
-              sympForm_basisFun_of_lt K m (lt_trans (by change a.1 < a.1 + 1; omega) hx_gt)]
+              sympForm_basisFun_of_lt K m (lt_trans (by change a.val < a.val + 1; omega) hx_gt)]
             refine ite_eq_right_iff.mpr fun hcond ↦ ?_
-            have : a.1 + 1 < ((S'.erase a').orderEmbOfFin hS'' j).1 := hx_gt
+            have : a.val + 1 < ((S'.erase a').orderEmbOfFin hS'' j).val := hx_gt
             omega
         have hfilt : Finset.univ.filter (fun i : Fin m ↦ pairSet m i ⊆ S) =
             insert i₀ (Finset.univ.filter (fun i : Fin m ↦ pairSet m i ⊆ S')) := by
@@ -422,7 +427,7 @@ private lemma evalSubset_wedgeSymp :
               rintro rfl
               simp only [pairSet, pairEquiv, Equiv.coe_fn_mk, Bool.false_eq_true, ↓reduceIte,
                 add_zero, Finset.mem_insert, Finset.mem_singleton, Fin.ext_iff] at hx
-              apply hi; ext; change i.1 = a.1 / 2; omega
+              apply hi; ext; change i.val = a.val / 2; omega
           · rintro (rfl | hsub')
             · intro x hx
               simp only [pairSet, Finset.mem_insert, Finset.mem_singleton] at hx
@@ -462,8 +467,8 @@ private lemma evalSubset_wedgeSymp :
           rw [hv, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_zero,
             sympForm_basisFun_of_lt K m (ha_lt _ hxS')]
           refine ite_eq_right_iff.mpr fun ⟨heven, hnext⟩ ↦ ?_
-          have ha1 : a.1 + 1 < 2 * m := by
-            have := (S'.orderEmbOfFin hS' (finCongr (Nat.add_comm 1 (k + 1)) j)).2; omega
+          have ha1 : a.val + 1 < 2 * m := by
+            have := (S'.orderEmbOfFin hS' (finCongr (Nat.add_comm 1 (k + 1)) j)).isLt; omega
           exfalso
           apply hpair ⟨ha1, heven, ?_⟩
           convert hxS' using 1
@@ -477,10 +482,10 @@ private lemma evalSubset_wedgeSymp :
           rintro rfl
           simp only [pairSet, pairEquiv, Equiv.coe_fn_mk, Bool.false_eq_true, ↓reduceIte,
             add_zero, Finset.mem_insert, Finset.mem_singleton, Fin.ext_iff] at hx
-          have := i.2
+          have := i.isLt
           rcases hx with hev | hodd
-          · have ha1 : a.1 + 1 < 2 * m := by omega
-            have hm : (⟨a.1 + 1, ha1⟩ : Fin (2 * m)) ∈ pairSet m i := by
+          · have ha1 : a.val + 1 < 2 * m := by omega
+            have hm : (⟨a.val + 1, ha1⟩ : Fin (2 * m)) ∈ pairSet m i := by
               simp only [pairSet, pairEquiv, Equiv.coe_fn_mk, Bool.false_eq_true, ↓reduceIte,
                 add_zero, Finset.mem_insert, Finset.mem_singleton, Fin.ext_iff]; right; omega
             exact hpair ⟨ha1, by omega, Finset.mem_erase.mpr
@@ -489,7 +494,8 @@ private lemma evalSubset_wedgeSymp :
             have hne : pairEquiv m (i, false) ≠ a := by
               intro h; have := congrArg Fin.val h; simp only [pairEquiv, Equiv.coe_fn_mk,
                 Bool.false_eq_true, ↓reduceIte, add_zero] at this; omega
-            have hlt : a.1 < (pairEquiv m (i, false)).1 := ha_lt _ (Finset.mem_erase.mpr ⟨hne, hm⟩)
+            have hlt : a.val < (pairEquiv m (i, false)).val :=
+                ha_lt _ (Finset.mem_erase.mpr ⟨hne, hm⟩)
             simp only [pairEquiv, Equiv.coe_fn_mk, Bool.false_eq_true, ↓reduceIte, add_zero] at hlt
             omega
         rw [hterm1, zero_add, hfilt]
@@ -786,7 +792,7 @@ theorem ker_wedgeSymp_zero_eq_bot (hm : 1 ≤ m) :
     have hm0 := hsub (Finset.mem_insert_self _ _)
     simp only [pairSet, pairEquiv, Equiv.coe_fn_mk, Bool.false_eq_true, ↓reduceIte, add_zero,
       Finset.mem_insert, Finset.mem_singleton, Fin.ext_iff] at hm0
-    ext; change i.1 = 0; omega
+    ext; change i.val = 0; omega
   rw [hfilt, Finset.sum_singleton, Finset.sdiff_self,
     evalSubset_eq_of_card K m β Finset.card_empty] at hval
   have h0 : evalSubset K m (0 : AltForm K (2 * m) 2) (pairSet m ⟨0, hm⟩) = 0 := by
@@ -806,8 +812,8 @@ theorem ker_wedgeSymp_one_eq_bot (hm : 2 ≤ m) :
   intro S
   by_cases hS : S.card = 1
   · obtain ⟨a, rfl⟩ := Finset.card_eq_one.mp hS
-    let i : Fin m := if a.1 / 2 = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
-    have hi_ne : a.1 / 2 ≠ i.1 := by dsimp [i]; split_ifs <;> simp <;> omega
+    let i : Fin m := if a.val / 2 = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
+    have hi_ne : a.val / 2 ≠ i.val := by dsimp [i]; split_ifs <;> simp <;> omega
     have ha_not : a ∉ pairSet m i := by
       simp only [pairSet, pairEquiv, Equiv.coe_fn_mk, Bool.false_eq_true, ↓reduceIte, add_zero,
         Finset.mem_insert, Finset.mem_singleton, Fin.ext_iff]; omega
@@ -839,7 +845,7 @@ noncomputable def ceCohomologyOneEquivAltForm (hm : 1 ≤ m) :
 theorem ceCohomologyOneEquivAltForm_mk (hm : 1 ≤ m)
     (φ : LinearMap.ker (ceDiff K (SymplecticHeisenbergLie K m) 1)) :
     ceCohomologyOneEquivAltForm K m hm (ceCohomologyMk K m 1 φ) =
-      φ.1.compLinearMap (vecIncl K m) := by
+      φ.val.compLinearMap (vecIncl K m) := by
   rw [ceCohomologyOneEquivAltForm, LinearEquiv.trans_apply]
   exact ceCohomologyOneEquiv_mk_fst K m φ
 
@@ -855,7 +861,7 @@ noncomputable def ceCohomologyTwoEquivQuot (hm : 2 ≤ m) :
 theorem ceCohomologyTwoEquivQuot_mk (hm : 2 ≤ m)
     (φ : LinearMap.ker (ceDiff K (SymplecticHeisenbergLie K m) 2)) :
     ceCohomologyTwoEquivQuot K m hm (ceCohomologyMk K m 2 φ) =
-      Submodule.Quotient.mk (φ.1.compLinearMap (vecIncl K m)) := by
+      Submodule.Quotient.mk (φ.val.compLinearMap (vecIncl K m)) := by
   rw [ceCohomologyTwoEquivQuot, LinearEquiv.trans_apply]
   exact ceCohomologySuccSuccEquiv_mk_fst K m 0 φ
 
@@ -1093,9 +1099,9 @@ theorem lieTwoCocycle_apply_centralGen_eq_zero (hm : 2 ≤ m)
     (c : LieModule.Cohomology.twoCocycle K (SymplecticHeisenbergLie K m)
       (TrivialLieModule K (SymplecticHeisenbergLie K m) K))
     (x : SymplecticHeisenbergLie K m) :
-    c.1 x (centralGen K m) = 0 := by
+    c.val x (centralGen K m) = 0 := by
   let ω := (ceTwoCocycleEquiv K m).symm c
-  have h0 := twoCocycle_apply_centralGen_eq_zero K m hm (LinearMap.mem_ker.mp ω.2) x
+  have h0 := twoCocycle_apply_centralGen_eq_zero K m hm (LinearMap.mem_ker.mp ω.property) x
   apply (TrivialLieModule.equiv K (SymplecticHeisenbergLie K m) K).injective
   rw [map_zero, ← ceTwoCocycleEquiv_symm_apply K m c x (centralGen K m)]
   exact h0
@@ -1143,7 +1149,7 @@ theorem firstCohomologyBasis_repr_mk (hm : 1 ≤ m)
         (TauCeti.LieModule.Cohomology.firstCohomologyMk K (SymplecticHeisenbergLie K m)
           (TrivialLieModule K (SymplecticHeisenbergLie K m) K) f) i =
       TrivialLieModule.equiv K (SymplecticHeisenbergLie K m) K
-        (f.1 (vecIncl K m (Pi.basisFun K (Fin (2 * m)) i))) := by
+        (f.val (vecIncl K m (Pi.basisFun K (Fin (2 * m)) i))) := by
   let φ : LinearMap.ker (ceDiff K (SymplecticHeisenbergLie K m) 1) :=
     (ceOneCocycleEquiv K m).symm f
   have hmk : TauCeti.LieModule.Cohomology.firstCohomologyMk K (SymplecticHeisenbergLie K m)
@@ -1177,23 +1183,23 @@ def lastSympPair (hm : 1 ≤ m) : Set.powersetCard (Fin (2 * m)) 2 :=
     Finset.card_pair (by intro h; have := congrArg Fin.val h; dsimp at this; omega)⟩
 
 @[simp] theorem lastSympPair_val (hm : 1 ≤ m) :
-    (lastSympPair m hm).1 = {⟨2 * m - 2, by omega⟩, ⟨2 * m - 1, by omega⟩} := (rfl)
+    (lastSympPair m hm).val = {⟨2 * m - 2, by omega⟩, ⟨2 * m - 1, by omega⟩} := (rfl)
 
 private lemma sympAlt_alternatingTuple_lastSympPair (hm : 1 ≤ m) :
     sympAlt K m ((Pi.basisFun K (Fin (2 * m))).alternatingTuple (lastSympPair m hm)) = 1 := by
   let a : Fin (2 * m) := ⟨2 * m - 2, by omega⟩
   let c : Fin (2 * m) := ⟨2 * m - 1, by omega⟩
-  have ha : a.1 = 2 * m - 2 := rfl
-  have hc : c.1 = 2 * m - 1 := rfl
+  have ha : a.val = 2 * m - 2 := rfl
+  have hc : c.val = 2 * m - 1 := rfl
   have hac : a < c := by change 2 * m - 2 < 2 * m - 1; omega
   have hemb : ⇑(Set.powersetCard.ofFinEmbEquiv.symm (lastSympPair m hm)) = ![a, c] := by
-    have hS : (lastSympPair m hm).1.card = 2 := (lastSympPair m hm).2
+    have hS : (lastSympPair m hm).val.card = 2 := (lastSympPair m hm).property
     have h1 := Finset.orderEmbOfFin_unique hS
       (f := Set.powersetCard.ofFinEmbEquiv.symm (lastSympPair m hm))
       (fun j ↦ (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem
         (lastSympPair m hm) _).mp ⟨j, rfl⟩)
       (Set.powersetCard.ofFinEmbEquiv.symm (lastSympPair m hm)).strictMono
-    have h2 : ⇑((lastSympPair m hm).1.orderEmbOfFin hS) = ![a, c] := by
+    have h2 : ⇑((lastSympPair m hm).val.orderEmbOfFin hS) = ![a, c] := by
       symm
       refine Finset.orderEmbOfFin_unique hS (fun j ↦ ?_) (fun i j hij ↦ ?_)
       · fin_cases j <;> simp [lastSympPair, a, c]
@@ -1221,8 +1227,8 @@ private noncomputable def quotWedgeSympZeroMap (hm : 1 ≤ m) :
     AltForm K (2 * m) 2 →ₗ[K]
       ({ s : Set.powersetCard (Fin (2 * m)) 2 // s ≠ lastSympPair m hm } → K) where
   toFun α s :=
-    α ((Pi.basisFun K (Fin (2 * m))).alternatingTuple s.1) -
-      sympAlt K m ((Pi.basisFun K (Fin (2 * m))).alternatingTuple s.1) *
+    α ((Pi.basisFun K (Fin (2 * m))).alternatingTuple s.val) -
+      sympAlt K m ((Pi.basisFun K (Fin (2 * m))).alternatingTuple s.val) *
         α ((Pi.basisFun K (Fin (2 * m))).alternatingTuple (lastSympPair m hm))
   map_add' _ _ := funext fun _ ↦ by simp [mul_add]; ring
   map_smul' _ _ := funext fun _ ↦ by simp [smul_eq_mul]; ring
@@ -1258,10 +1264,10 @@ private noncomputable def quotWedgeSympZeroEquiv (hm : 1 ≤ m) :
     ((LinearMap.range (wedgeSymp K m 0)).mkQ.comp Ψ)
     (by
       refine LinearMap.ext fun f ↦ funext fun s ↦ ?_
-      change Ψ f (b.alternatingTuple s.1) -
-        sympAlt K m (b.alternatingTuple s.1) * Ψ f (b.alternatingTuple s₀) = f s
+      change Ψ f (b.alternatingTuple s.val) -
+        sympAlt K m (b.alternatingTuple s.val) * Ψ f (b.alternatingTuple s₀) = f s
       rw [hΨ_eval, hΨ_eval]
-      simp [s₀, s.2])
+      simp [s₀, s.property])
     (by
       refine LinearMap.ext fun q ↦ ?_
       obtain ⟨α, rfl⟩ := Submodule.mkQ_surjective _ q
@@ -1286,8 +1292,8 @@ private noncomputable def quotWedgeSympZeroEquiv (hm : 1 ≤ m) :
 private lemma quotWedgeSympZeroEquiv_mk (hm : 1 ≤ m) (α : AltForm K (2 * m) 2)
     (s : { s : Set.powersetCard (Fin (2 * m)) 2 // s ≠ lastSympPair m hm }) :
     quotWedgeSympZeroEquiv K m hm (Submodule.Quotient.mk α) s =
-      α ((Pi.basisFun K (Fin (2 * m))).alternatingTuple s.1) -
-        sympAlt K m ((Pi.basisFun K (Fin (2 * m))).alternatingTuple s.1) *
+      α ((Pi.basisFun K (Fin (2 * m))).alternatingTuple s.val) -
+        sympAlt K m ((Pi.basisFun K (Fin (2 * m))).alternatingTuple s.val) *
           α ((Pi.basisFun K (Fin (2 * m))).alternatingTuple (lastSympPair m hm)) := by rfl
 
 /-- Explicit `K`-basis of `LieModule.Cohomology.secondCohomology` for
@@ -1313,11 +1319,11 @@ theorem secondCohomologyBasis_repr_mk (hm : 2 ≤ m)
         (LieModule.Cohomology.secondCohomologyMk K (SymplecticHeisenbergLie K m)
           (TrivialLieModule K (SymplecticHeisenbergLie K m) K) c) s =
       TrivialLieModule.equiv K (SymplecticHeisenbergLie K m) K
-        (c.1 (vecIncl K m ((Pi.basisFun K (Fin (2 * m))).alternatingTuple s.1 0))
-          (vecIncl K m ((Pi.basisFun K (Fin (2 * m))).alternatingTuple s.1 1))) -
-      sympAlt K m ((Pi.basisFun K (Fin (2 * m))).alternatingTuple s.1) *
+        (c.val (vecIncl K m ((Pi.basisFun K (Fin (2 * m))).alternatingTuple s.val 0))
+          (vecIncl K m ((Pi.basisFun K (Fin (2 * m))).alternatingTuple s.val 1))) -
+      sympAlt K m ((Pi.basisFun K (Fin (2 * m))).alternatingTuple s.val) *
         TrivialLieModule.equiv K (SymplecticHeisenbergLie K m) K
-          (c.1 (vecIncl K m
+          (c.val (vecIncl K m
               ((Pi.basisFun K (Fin (2 * m))).alternatingTuple (lastSympPair m (by omega)) 0))
             (vecIncl K m
               ((Pi.basisFun K (Fin (2 * m))).alternatingTuple (lastSympPair m (by omega)) 1))) := by
@@ -1332,9 +1338,9 @@ theorem secondCohomologyBasis_repr_mk (hm : 2 ≤ m)
     LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply, ceCohomologyTwoEquivQuot_mk,
     quotWedgeSympZeroEquiv_mk]
   have heval : ∀ t : Set.powersetCard (Fin (2 * m)) 2,
-      (ω.1.compLinearMap (vecIncl K m)) ((Pi.basisFun K (Fin (2 * m))).alternatingTuple t) =
+      (ω.val.compLinearMap (vecIncl K m)) ((Pi.basisFun K (Fin (2 * m))).alternatingTuple t) =
         TrivialLieModule.equiv K (SymplecticHeisenbergLie K m) K
-          (c.1 (vecIncl K m ((Pi.basisFun K (Fin (2 * m))).alternatingTuple t 0))
+          (c.val (vecIncl K m ((Pi.basisFun K (Fin (2 * m))).alternatingTuple t 0))
             (vecIncl K m ((Pi.basisFun K (Fin (2 * m))).alternatingTuple t 1))) := fun t ↦ by
     rw [AlternatingMap.compLinearMap_apply]
     have hv : (fun i ↦ vecIncl K m ((Pi.basisFun K (Fin (2 * m))).alternatingTuple t i)) =
@@ -1343,7 +1349,7 @@ theorem secondCohomologyBasis_repr_mk (hm : 2 ≤ m)
       funext j; fin_cases j <;> rfl
     rw [hv]
     exact ceTwoCocycleEquiv_symm_apply K m c _ _
-  rw [heval s.1, heval (lastSympPair m (by omega))]
+  rw [heval s.val, heval (lastSympPair m (by omega))]
 
 /-- Over any field `F` and `2 ≤ m`,
 `dim H²(SymplecticHeisenbergLie F m, F) = 2m² - m - 1`. -/

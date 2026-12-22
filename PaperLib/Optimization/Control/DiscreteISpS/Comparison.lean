@@ -44,6 +44,11 @@ Jiang–Wang (2001) and Limón–Alamo–Salas–Camacho (2006), built directly 
   `Dynamics.norm_sub_le_disturbancePrefixSup`, `Dynamics.disturbancePrefixSup_le_iff`,
   `Dynamics.disturbancePrefixSup_monotone`, `Dynamics.disturbancePrefixSup_succ`,
   `Dynamics.disturbancePrefixSup_const`.
+
+## References
+
+* Zawadi Mdoe, Dinesh Krishnamoorthy, Johannes Jäschke, *Stability Properties of the Adaptive
+  Horizon Multi-Stage MPC*, arXiv:2305.19448 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

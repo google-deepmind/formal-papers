@@ -266,7 +266,7 @@ theorem isTraceZeroAtkinLehner_iff_ofMatrix {N e : ℕ} (hsq : Squarefree N) (he
       have hdvdN : e ∣ (M 0 0).natAbs ^ 2 := Int.natCast_dvd_natCast.mp (by
         simpa [sq_abs] using he_dvd_sq)
       have hle := (Nat.factorization_le_iff_dvd he_pos.ne' (pow_ne_zero 2 hm0)).mpr hdvdN p
-      rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul] at hle
+      rw [Nat.factorization_pow, smul_apply, smul_eq_mul] at hle
       have := (Nat.squarefree_iff_factorization_le_one he_pos.ne').mp (hsq.squarefree_of_dvd he) p
       omega
     exact ⟨⟨he_dvd_00, hN, h11 ▸ he_dvd_00.neg_right, hdet⟩, htr⟩
@@ -277,32 +277,32 @@ def traceZeroAtkinLehnerEquivForm {N e : ℕ} (hsq : Squarefree N) (he : e ∣ N
     {M : Matrix (Fin 2) (Fin 2) ℤ // IsTraceZeroAtkinLehner N e M} ≃
       {f : TauCeti.BinaryQuadraticForm ℤ // f.discrim = -(4 * (e : ℤ)) ∧ (N : ℤ) ∣ f.a} where
   toFun M :=
-    let h := (isTraceZeroAtkinLehner_iff_ofMatrix hsq he he_pos M.1).mp M.2
-    ⟨TauCeti.BinaryQuadraticForm.ofMatrix M.1, h.2.1, h.2.2⟩
+    let h := (isTraceZeroAtkinLehner_iff_ofMatrix hsq he he_pos M.val).mp M.property
+    ⟨TauCeti.BinaryQuadraticForm.ofMatrix M.val, h.2.1, h.2.2⟩
   invFun f :=
     let M0 := (TauCeti.BinaryQuadraticForm.ofMatrixEquiv 0 (e : ℤ)).symm
-      ⟨f.1, by simpa using f.2.1⟩
-    ⟨M0.1, (isTraceZeroAtkinLehner_iff_ofMatrix hsq he he_pos M0.1).mpr ⟨M0.2.1,
-      by rw [TauCeti.BinaryQuadraticForm.discrim_ofMatrix, M0.2.1, M0.2.2]; ring,
+      ⟨f.val, by simpa using f.property.1⟩
+    ⟨M0.val, (isTraceZeroAtkinLehner_iff_ofMatrix hsq he he_pos M0.val).mpr ⟨M0.property.1,
+      by rw [TauCeti.BinaryQuadraticForm.discrim_ofMatrix, M0.property.1, M0.property.2]; ring,
       by rw [TauCeti.BinaryQuadraticForm.ofMatrix_a]
-         simpa [M0, TauCeti.BinaryQuadraticForm.coe_ofMatrixEquiv_symm_apply] using f.2.2⟩⟩
+         simpa [M0, TauCeti.BinaryQuadraticForm.coe_ofMatrixEquiv_symm_apply] using f.property.2⟩⟩
   left_inv M := by
     apply Subtype.ext
-    have hM : M.1.trace = 0 ∧ M.1.det = (e : ℤ) := ⟨M.2.2, M.2.1.det_eq⟩
-    have hsub : (⟨TauCeti.BinaryQuadraticForm.ofMatrix M.1,
+    have hM : M.val.trace = 0 ∧ M.val.det = (e : ℤ) := ⟨M.property.2, M.property.1.det_eq⟩
+    have hsub : (⟨TauCeti.BinaryQuadraticForm.ofMatrix M.val,
         by rw [TauCeti.BinaryQuadraticForm.discrim_ofMatrix, hM.1, hM.2]⟩ :
         {f : TauCeti.BinaryQuadraticForm ℤ // f.discrim = 0 ^ 2 - 4 * (e : ℤ)}) =
-        TauCeti.BinaryQuadraticForm.ofMatrixEquiv 0 (e : ℤ) ⟨M.1, hM⟩ :=
-      Subtype.ext (TauCeti.BinaryQuadraticForm.coe_ofMatrixEquiv_apply ⟨M.1, hM⟩).symm
+        TauCeti.BinaryQuadraticForm.ofMatrixEquiv 0 (e : ℤ) ⟨M.val, hM⟩ :=
+      Subtype.ext (TauCeti.BinaryQuadraticForm.coe_ofMatrixEquiv_apply ⟨M.val, hM⟩).symm
     change ((TauCeti.BinaryQuadraticForm.ofMatrixEquiv 0 (e : ℤ)).symm _ :
-      Matrix (Fin 2) (Fin 2) ℤ) = M.1
+      Matrix (Fin 2) (Fin 2) ℤ) = M.val
     rw [hsub, Equiv.symm_apply_apply]
   right_inv f := by
     apply Subtype.ext
     let f' : {f : TauCeti.BinaryQuadraticForm ℤ // f.discrim = 0 ^ 2 - 4 * (e : ℤ)} :=
-      ⟨f.1, by simpa using f.2.1⟩
+      ⟨f.val, by simpa using f.property.1⟩
     change TauCeti.BinaryQuadraticForm.ofMatrix
-      ((TauCeti.BinaryQuadraticForm.ofMatrixEquiv 0 (e : ℤ)).symm f' : _) = f.1
+      ((TauCeti.BinaryQuadraticForm.ofMatrixEquiv 0 (e : ℤ)).symm f' : _) = f.val
     rw [← TauCeti.BinaryQuadraticForm.coe_ofMatrixEquiv_apply, Equiv.apply_symm_apply]
 
 /-- `traceZeroAtkinLehnerEquivForm` acts on underlying values by
@@ -311,7 +311,7 @@ def traceZeroAtkinLehnerEquivForm {N e : ℕ} (hsq : Squarefree N) (he : e ∣ N
     (he : e ∣ N) (he_pos : 0 < e)
     (M : {M : Matrix (Fin 2) (Fin 2) ℤ // IsTraceZeroAtkinLehner N e M}) :
     (traceZeroAtkinLehnerEquivForm hsq he he_pos M : TauCeti.BinaryQuadraticForm ℤ) =
-      TauCeti.BinaryQuadraticForm.ofMatrix M.1 := rfl
+      TauCeti.BinaryQuadraticForm.ofMatrix M.val := rfl
 
 /-- Conjugation by $\gamma \in \Gamma_0(N)$ preserves `IsTraceZeroAtkinLehner N e` ($e \mid N$). -/
 theorem isTraceZeroAtkinLehner_conj {N e : ℕ} (he : e ∣ N) {M : Matrix (Fin 2) (Fin 2) ℤ}

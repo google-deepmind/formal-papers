@@ -32,6 +32,12 @@ subspace-projection integral formula (`setLIntegral_sphere_norm_starProjection`)
   `EuclideanSpace.integral_subspaceDet_one`
 - `EuclideanSpace.setLIntegral_sphere_norm_starProjection_sq`,
   `EuclideanSpace.setLIntegral_sphere_norm_starProjection`
+
+## References
+
+* Emil Dare, Markus Kiderlen, Christoph Thäle, *A Blaschke–Petkantschin formula for linear and
+  affine subspaces with application to intersection probabilities*, arXiv:2404.14253 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,7 +66,8 @@ private def submoduleMapLinearIsometryEquiv {F : Type*} [NormedAddCommGroup F]
 
 private def comapSubtypeLinearIsometryEquiv {A K : Submodule ℝ E} (hA : A ≤ K) :
     A.comap K.subtype ≃ₗᵢ[ℝ] A :=
-  { toFun := fun x ↦ ⟨(x : K), x.2⟩, invFun := fun y ↦ ⟨⟨(y : E), hA y.2⟩, y.2⟩,
+  { toFun := fun x ↦ ⟨(x : K), x.property⟩, invFun :=
+      fun y ↦ ⟨⟨(y : E), hA y.property⟩, y.property⟩,
     map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
     left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, norm_map' := fun _ ↦ rfl }
 variable [FiniteDimensional ℝ E]
@@ -324,7 +331,7 @@ theorem subspaceDet_sup_of_le_orthogonal {L₀ L' M' : Submodule ℝ E} (hL' : L
     refine ⟨fun hy z hz ↦ hy (z : E) ⟨0, L₀.zero_mem, (z : E), hz, zero_add _⟩, ?_⟩
     rintro hy _ ⟨u, hu, w, hw, rfl⟩
     have hw_orth : ⟪w, (y : E)⟫_ℝ = 0 := hy ⟨w, hW hw⟩ hw
-    rw [inner_add_left, (Submodule.mem_orthogonal L₀ (y : E)).mp y.2 u hu, hw_orth, add_zero]
+    rw [inner_add_left, (Submodule.mem_orthogonal L₀ (y : E)).mp y.property u hu, hw_orth, add_zero]
   have hrank : ∀ {W : Submodule ℝ E}, W ≤ L₀ᗮ →
       finrank ℝ (L₀ ⊔ W)ᗮ = finrank ℝ L₀ᗮ - finrank ℝ W := fun {W} hW ↦ by
     have hsup := Submodule.finrank_sup_add_finrank_inf_eq L₀ W
@@ -345,7 +352,7 @@ theorem subspaceDet_eq_zero_iff_of_le {L M : Submodule ℝ E}
     LinearMap.normDet_eq_zero_iff_ker_ne_bot, ne_eq, ne_eq, Submodule.eq_bot_iff,
     Submodule.eq_bot_iff]
   exact not_congr ⟨fun hk x hx ↦ congrArg Subtype.val (hk ⟨x, hx.1⟩ ((hker _).mpr hx.2)),
-    fun hi x hx ↦ Subtype.ext (hi x.1 ⟨x.2, (hker x).mp hx⟩)⟩
+    fun hi x hx ↦ Subtype.ext (hi x.val ⟨x.property, (hker x).mp hx⟩)⟩
 
 /-- Low-dimension positivity criterion: `0 < subspaceDet L M ↔ Disjoint L M`. -/
 theorem subspaceDet_pos_iff_of_le {L M : Submodule ℝ E}
@@ -428,9 +435,9 @@ private lemma continuous_subspaceDet_grassmannian_of_le (n p q : ℕ) (hp : p �
   have hcomp : ((fun x : Grassmannian n p × Grassmannian n q ↦
       subspaceDet x.1.toSubmodule x.2.toSubmodule) ∘ Φ) = fun g ↦ Real.sqrt (Matrix.of fun i j ↦
       ⟪P_perp (Grassmannian.orthAct g.2 M₀)
-        ((orthToLinearIsometryEquiv g.1).toContinuousLinearMap (b₀ i).1),
+        ((orthToLinearIsometryEquiv g.1).toContinuousLinearMap (b₀ i).val),
         P_perp (Grassmannian.orthAct g.2 M₀)
-          ((orthToLinearIsometryEquiv g.1).toContinuousLinearMap (b₀ j).1)⟫_ℝ).det := by
+          ((orthToLinearIsometryEquiv g.1).toContinuousLinearMap (b₀ j).val)⟫_ℝ).det := by
     funext g; let U₁ := orthToLinearIsometryEquiv g.1
     let b₁ := b₀.map (submoduleMapLinearIsometryEquiv U₁ L₀.toSubmodule)
     have hdim : finrank ℝ (L₀.toSubmodule.map U₁.toLinearMap) +
@@ -443,7 +450,7 @@ private lemma continuous_subspaceDet_grassmannian_of_le (n p q : ℕ) (hp : p �
   rw [hcomp]; refine Continuous.sqrt (Continuous.matrix_det (continuous_matrix fun i j ↦ ?_))
   have hvec (k) : Continuous fun g : Matrix.orthogonalGroup (Fin n) ℝ ×
       Matrix.orthogonalGroup (Fin n) ℝ ↦ P_perp (Grassmannian.orthAct g.2 M₀)
-      ((orthToLinearIsometryEquiv g.1).toContinuousLinearMap (b₀ k).1) :=
+      ((orthToLinearIsometryEquiv g.1).toContinuousLinearMap (b₀ k).val) :=
     (hP_cont.comp ((Grassmannian.continuous_orthAct n q).comp
       (continuous_snd.prodMk continuous_const))).clm_apply
       (((continuous_orthToLinearIsometryEquiv n).comp continuous_fst).clm_apply continuous_const)
@@ -633,7 +640,7 @@ private lemma lintegral_det_gram_rpow_stdGaussianMatrixMeasure {d m : ℕ} (hm1 
     (Matrix.PosDef.one (n := Fin m)) hd_lt (α / 2)).mpr hq
   have hdet_meas : Measurable fun A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) ℝ) ↦
       (A : Matrix (Fin m) (Fin m) ℝ).det ^ (α / 2) :=
-    continuous_subtype_val.matrix_det.measurable.pow_const (α / 2)
+    continuous_subtypeVal.matrix_det.measurable.pow_const (α / 2)
   have hG_int : Integrable (fun G : Matrix (Fin d) (Fin m) ℝ ↦ (Gᵀ * G).det ^ (α / 2))
       (stdGaussianMatrixMeasure d m) := by
     rw [← map_wishartGram_stdGaussianMatrixMeasure hm] at hW_int
@@ -712,7 +719,7 @@ private lemma weighted_stdGaussian_map_colSpan {n m : ℕ} (hm : m ≤ n) {α c 
   have hmul_m : Measurable fun G : Matrix (Fin n) (Fin m) ℝ ↦
       (Q : Matrix (Fin n) (Fin n) ℝ) * G := (continuous_const.matrix_mul continuous_id).measurable
   have hw_orth (G : Matrix (Fin n) (Fin m) ℝ) : w ((Q : Matrix (Fin n) (Fin n) ℝ) * G) = w G := by
-    have hQTQ := (Matrix.mem_orthogonalGroup_iff' (Fin n) ℝ).1 Q.2
+    have hQTQ := (Matrix.mem_orthogonalGroup_iff' (Fin n) ℝ).1 Q.property
     simp only [w, Matrix.transpose_mul, ← Matrix.mul_assoc,
       show Gᵀ * (Q : Matrix (Fin n) (Fin n) ℝ)ᵀ * (Q : Matrix (Fin n) (Fin n) ℝ) = Gᵀ by
         rw [Matrix.mul_assoc, hQTQ, Matrix.mul_one]]
@@ -767,7 +774,7 @@ private lemma det_submatrix_gram_eq_mul_subspaceDet_sq {n k m : ℕ} (hk : k ≤
     simp only [RCLike.ofReal_real_eq_id, id_eq] at h; refine Eq.trans ?_ h; congr 1; ext i j
     have hproj (j : Fin m) (r : Fin n) :
         (E_k.starProjection (T (b_m j))).ofLp r = if (r : ℕ) < k then G r j else 0 := by
-      rw [show E_k.starProjection = (stdCoordProj n k hk).1 from (coe_stdCoordProj n k hk).symm,
+      rw [show E_k.starProjection = (stdCoordProj n k hk).val from (coe_stdCoordProj n k hk).symm,
         stdCoordProj_apply_ofLp, hT_apply]
     simp only [Matrix.of_apply, Matrix.gram, id_eq, LinearMap.comp_apply,
       ContinuousLinearMap.coe_coe, EuclideanSpace.inner_eq_star_dotProduct, star_trivial,
@@ -776,10 +783,10 @@ private lemma det_submatrix_gram_eq_mul_subspaceDet_sq {n k m : ℕ} (hk : k ≤
     refine (Finset.sum_subset (s₁ := Finset.univ.map emb) (Finset.subset_univ _)
       fun r _ hr ↦ ?_).symm.trans ?_
     · simp [show ¬ (r : ℕ) < k from fun hlt ↦
-        hr (Finset.mem_map.mpr ⟨⟨r.1, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)]
-    · rw [Finset.sum_map]; exact Finset.sum_congr rfl fun r _ ↦ by simp [emb, r.2, mul_comm]
+        hr (Finset.mem_map.mpr ⟨⟨r.val, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)]
+    · rw [Finset.sum_map]; exact Finset.sum_congr rfl fun r _ ↦ by simp [emb, r.isLt, mul_comm]
   have hcol : (colSpanGrassmannian n m (hmk.trans hk) G).toSubmodule = W := by
-    change LinearMap.range (rangeProjOrStd n m (hmk.trans hk) G).1.toLinearMap = W
+    change LinearMap.range (rangeProjOrStd n m (hmk.trans hk) G).val.toLinearMap = W
     rw [coe_rangeProjOrStd_of_finrank_eq (hmk.trans hk) hrank]
     exact Submodule.range_starProjection W
   have hdimW : finrank ℝ W + finrank ℝ E_kᗮ ≤ finrank ℝ (EuclideanSpace ℝ (Fin n)) := by
@@ -834,7 +841,7 @@ theorem lintegral_subspaceDet_rpow {n r k : ℕ} (hr1 : 1 ≤ r) (hr : r ≤ n) 
     ∏ i : Fin m, Real.Gamma (((n : ℝ) - i + α) / 2) / Real.Gamma (((n : ℝ) - i) / 2)
   have hc_pos : 0 < c := mul_pos (Real.rpow_pos_of_pos zero_lt_two _)
     (Finset.prod_pos fun i _ ↦ by
-      have hi : (i : ℝ) < (n : ℝ) := Nat.cast_lt.mpr (i.2.trans_le hm)
+      have hi : (i : ℝ) < (n : ℝ) := Nat.cast_lt.mpr (i.isLt.trans_le hm)
       exact div_pos (Real.Gamma_pos_of_pos (by linarith)) (Real.Gamma_pos_of_pos (by linarith)))
   have hcol_sub_meas : Measurable fun a : Matrix (Fin n) (Fin m) ℝ ↦
       ENNReal.ofReal
@@ -971,7 +978,7 @@ theorem setLIntegral_sphere_norm_starProjection_sq {d p : ℕ} (hd : 2 ≤ d) (h
         ENNReal.ofReal_ne_top, one_smul]
   rw [← (show finrank ℝ (EuclideanSpace ℝ (Fin d)) - 1 = d - 1 by rw [finrank_euclideanSpace_fin]),
     TauCeti.euclideanHausdorffMeasure_restrict_sphere,
-    lintegral_map (f := fun u ↦ g ‖B.starProjection u‖) (by fun_prop) measurable_subtype_coe,
+    lintegral_map (f := fun u ↦ g ‖B.starProjection u‖) (by fun_prop) measurable_subtypeVal,
     htoSphere, lintegral_smul_measure, smul_eq_mul]
   let E_p := (Grassmannian.stdCoord d p hpd.le).toSubmodule
   obtain ⟨Q, hQ⟩ := Grassmannian.exists_orthAct_eq (Grassmannian.stdCoord d p hpd.le) ⟨B, hB⟩
@@ -988,16 +995,16 @@ theorem setLIntegral_sphere_norm_starProjection_sq {d p : ℕ} (hd : 2 ≤ d) (h
     rw [hstar, U.norm_map]
   let φU : S → S := Subtype.map U fun x hx ↦ by
     rw [mem_sphere_zero_iff_norm] at hx ⊢; rw [U.norm_map, hx]
-  have hgB : Measurable fun u : S ↦ g ‖B.starProjection u.1‖ :=
+  have hgB : Measurable fun u : S ↦ g ‖B.starProjection u.val‖ :=
     hg.comp (continuous_norm.comp
-      (B.starProjection.continuous.comp continuous_subtype_val)).measurable
+      (B.starProjection.continuous.comp continuous_subtypeVal)).measurable
   have hφU_meas : Measurable φU :=
-    ((U.continuous.comp continuous_subtype_val).subtype_mk _).measurable
-  have h2 : (∫⁻ u : S, g ‖B.starProjection u.1‖
+    ((U.continuous.comp continuous_subtypeVal).subtype_mk _).measurable
+  have h2 : (∫⁻ u : S, g ‖B.starProjection u.val‖
       ∂uniformSphereMeasure (EuclideanSpace ℝ (Fin d))) =
-      ∫⁻ u : S, g ‖E_p.starProjection u.1‖ ∂uniformSphereMeasure (EuclideanSpace ℝ (Fin d)) := by
+      ∫⁻ u : S, g ‖E_p.starProjection u.val‖ ∂uniformSphereMeasure (EuclideanSpace ℝ (Fin d)) := by
     conv_lhs => rw [← U.map_uniformSphereMeasure]
-    change ∫⁻ u : S, g ‖B.starProjection u.1‖
+    change ∫⁻ u : S, g ‖B.starProjection u.val‖
       ∂(uniformSphereMeasure (EuclideanSpace ℝ (Fin d))).map φU = _
     rw [lintegral_map hgB hφU_meas]
     exact lintegral_congr fun u ↦ by simp [φU, hnorm_U]
@@ -1006,18 +1013,18 @@ theorem setLIntegral_sphere_norm_starProjection_sq {d p : ℕ} (hd : 2 ≤ d) (h
     have heq : s = Finset.univ.map ⟨Fin.castLE hpd.le, Fin.castLE_injective hpd.le⟩ := by
       ext i; simp only [s, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
         Function.Embedding.coeFn_mk]
-      exact ⟨fun hi ↦ ⟨⟨i.1, hi⟩, Fin.ext rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.2⟩
+      exact ⟨fun hi ↦ ⟨⟨i.val, hi⟩, Fin.ext rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
     rw [heq, Finset.card_map, Finset.card_fin]
   have hsc_card : sᶜ.card = d - p := by rw [Finset.card_compl, Fintype.card_fin, hs_card]
-  have hEp_norm (u : S) : ‖E_p.starProjection u.1‖ = Real.sqrt (∑ i ∈ s, (u.1.ofLp i) ^ 2) := by
+  have hEp_norm (u : S) : ‖E_p.starProjection u.val‖ = Real.sqrt (∑ i ∈ s, (u.val.ofLp i) ^ 2) := by
     rw [← Real.sqrt_sq (norm_nonneg _), EuclideanSpace.norm_sq_eq]; congr 1
     rw [Finset.sum_filter]; refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [show E_p.starProjection = (stdCoordProj d p hpd.le).1 from
+    rw [show E_p.starProjection = (stdCoordProj d p hpd.le).val from
       (coe_stdCoordProj d p hpd.le).symm, stdCoordProj_apply_ofLp]
     split_ifs <;> simp [Real.norm_eq_abs, sq_abs]
-  have hsum_meas : Measurable fun u : S ↦ ∑ i ∈ s, (u.1.ofLp i) ^ 2 := Finset.measurable_sum s
+  have hsum_meas : Measurable fun u : S ↦ ∑ i ∈ s, (u.val.ofLp i) ^ 2 := Finset.measurable_sum s
     fun i _ ↦ ((EuclideanSpace.proj i).continuous.comp
-      continuous_subtype_val).measurable.pow_const 2
+      continuous_subtypeVal).measurable.pow_const 2
   have hbeta := map_sum_sq_uniformSphereMeasure (ι := Fin d)
     (Finset.card_pos.mp (hs_card.symm ▸ hp1) : s.Nonempty)
     (Finset.card_pos.mp (hsc_card.symm ▸ Nat.sub_pos_of_lt hpd) : sᶜ.Nonempty)

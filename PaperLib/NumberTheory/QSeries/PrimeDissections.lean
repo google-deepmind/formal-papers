@@ -59,6 +59,12 @@ extraction for $f_1^3$ over arbitrary commutative rings:
 ## Formalization Notes
 
 None.
+
+## References
+
+* Manjil P. Saikia, Abhishek Sarma, James A. Sellers, *Arithmetic properties modulo powers of
+  $2$ for overpartition $k$-tuples with odd parts*, arXiv:2312.12011 (2023) (source licensed
+  under CC0 1.0).
 -/
 
 @[expose] public section

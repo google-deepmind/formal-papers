@@ -79,7 +79,8 @@ private lemma inner_sphere_mem_Icc {m : ℕ}
       Icc (-1 : ℝ) 1 := by
   have hcs := abs_real_inner_le_norm (y₁ : EuclideanSpace ℝ (Fin (m + 1)))
     (y₂ : EuclideanSpace ℝ (Fin (m + 1)))
-  rw [mem_sphere_zero_iff_norm.mp y₁.2, mem_sphere_zero_iff_norm.mp y₂.2, mul_one] at hcs
+  rw [mem_sphere_zero_iff_norm.mp y₁.property, mem_sphere_zero_iff_norm.mp y₂.property, mul_one]
+      at hcs
   exact abs_le.mp hcs
 
 /-- Any two points `y₁, y₂` on the round unit sphere `S^m` (`1 ≤ m`) are joined by a unit-speed
@@ -95,8 +96,8 @@ theorem exists_sphereGreatCircle_connecting {m : ℕ} (hm : 1 ≤ m)
   let E := EuclideanSpace ℝ (Fin (m + 1))
   let c : ℝ := inner ℝ (y₁ : E) (y₂ : E)
   have hc : c ∈ Icc (-1 : ℝ) 1 := inner_sphere_mem_Icc y₁ y₂
-  have hy₁ : ‖(y₁ : E)‖ = 1 := mem_sphere_zero_iff_norm.mp y₁.2
-  have hy₂ : ‖(y₂ : E)‖ = 1 := mem_sphere_zero_iff_norm.mp y₂.2
+  have hy₁ : ‖(y₁ : E)‖ = 1 := mem_sphere_zero_iff_norm.mp y₁.property
+  have hy₂ : ‖(y₂ : E)‖ = 1 := mem_sphere_zero_iff_norm.mp y₂.property
   let w : E := (y₂ : E) - c • (y₁ : E)
   have hwy₁ : inner ℝ (y₁ : E) w = 0 := by
     simp only [w, inner_sub_right, inner_smul_right, real_inner_self_eq_norm_sq, hy₁, one_pow,
@@ -128,7 +129,7 @@ theorem exists_sphereGreatCircle_connecting {m : ℕ} (hm : 1 ≤ m)
           inv_mul_cancel₀ hv_norm]⟩
     have hu : inner ℝ (y₁ : E) (u : E) = 0 := by
       have hv_orth : inner ℝ (y₁ : E) (v : E) = 0 :=
-        Submodule.mem_orthogonal_singleton_iff_inner_right.mp v.2
+        Submodule.mem_orthogonal_singleton_iff_inner_right.mp v.property
       simp only [u, inner_smul_right, hv_orth, mul_zero]
     refine ⟨u, hu, ?_⟩
     apply Subtype.ext
@@ -212,7 +213,7 @@ theorem arccos_le_riemannianEDist_sphere {m : ℕ}
         (y₂ : EuclideanSpace ℝ (Fin (m + 1))))) ≤
       riemannianEDist (𝓡 m) y₁ y₂ := by
   let E := EuclideanSpace ℝ (Fin (m + 1))
-  have hy₁ : ‖(y₁ : E)‖ = 1 := mem_sphere_zero_iff_norm.mp y₁.2
+  have hy₁ : ‖(y₁ : E)‖ = 1 := mem_sphere_zero_iff_norm.mp y₁.property
   have hle_r : ∀ r : ℝ, 0 < r → r < 1 →
       ENNReal.ofReal (Real.arccos (r * inner ℝ (y₁ : E) (y₂ : E)) - Real.arccos r) ≤
         riemannianEDist (𝓡 m) y₁ y₂ := fun r hr0 hr1 ↦ by
@@ -262,17 +263,8 @@ theorem arccos_le_riemannianEDist_sphere {m : ℕ}
       have hι : MDifferentiableAt (𝓡 m) 𝓘(ℝ, E) ((↑) : Metric.sphere (0 : E) 1 → E) z :=
         (contMDiff_coe_sphere (E := E) (n := m) (m := 1)).mdifferentiableAt one_ne_zero
       have hlin_v : mvfderiv (𝓡 m) (fun w : Metric.sphere (0 : E) 1 ↦ L (w : E)) z v =
-          r * inner ℝ (y₁ : E) (mvfderiv (𝓡 m) ((↑) : Metric.sphere (0 : E) 1 → E) z v) := by
-        rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply]
-        have hcL := congrArg (fun M ↦ M v)
-          (mfderiv_comp (I := 𝓡 m) (I' := 𝓘(ℝ, E)) (I'' := 𝓘(ℝ)) z
-            (L.contDiff.contMDiff.mdifferentiableAt one_ne_zero) hι)
-        change mfderiv (𝓡 m) 𝓘(ℝ) (L ∘ ((↑) : Metric.sphere (0 : E) 1 → E)) z v = _
-        rw [hcL]
-        change mfderiv 𝓘(ℝ, E) 𝓘(ℝ) L (z : E)
-            (mfderiv (𝓡 m) 𝓘(ℝ, E) ((↑) : Metric.sphere (0 : E) 1 → E) z v) = _
-        rw [mfderiv_eq_fderiv, L.fderiv]
-        rfl
+          r * inner ℝ (y₁ : E) (mvfderiv (𝓡 m) ((↑) : Metric.sphere (0 : E) 1 → E) z v) :=
+        L.mvfderiv_comp_apply hι v
       have hg_v : mvfderiv (𝓡 m) g z v =
           -(1 / Real.sqrt (1 - (r * c) ^ 2)) *
             (r * inner ℝ (y₁ : E) (mvfderiv (𝓡 m) ((↑) : Metric.sphere (0 : E) 1 → E) z v)) := by
@@ -291,7 +283,7 @@ theorem arccos_le_riemannianEDist_sphere {m : ℕ}
           rw [← real_inner_self_eq_norm_sq]
           simp only [inner_sub_left, inner_sub_right, inner_smul_left, inner_smul_right,
             RCLike.conj_to_real, real_inner_self_eq_norm_sq, hy₁,
-            mem_sphere_zero_iff_norm.mp z.2, one_pow, mul_one, hcomm]
+            mem_sphere_zero_iff_norm.mp z.property, one_pow, mul_one, hcomm]
           change 1 - c * c - c * (c - c) = 1 - c ^ 2
           ring
         rw [← Real.sqrt_sq (norm_nonneg _), hsq]
@@ -862,7 +854,7 @@ theorem sqrt_le_iSup_riemannianEDist_warpedIntervalSphere_toReal (hm : 1 ≤ m) 
     ⟨EuclideanSpace.single (0 : Fin (m + 1)) (1 : ℝ), by rw [mem_sphere_zero_iff_norm]; simp⟩
   let y₁ : Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1 :=
     ⟨-(y₀ : EuclideanSpace ℝ (Fin (m + 1))), by
-      rw [mem_sphere_zero_iff_norm, norm_neg]; exact mem_sphere_zero_iff_norm.mp y₀.2⟩
+      rw [mem_sphere_zero_iff_norm, norm_neg]; exact mem_sphere_zero_iff_norm.mp y₀.property⟩
   let p : WithMetric (warpedIntervalSphereMetric a b m f hf_smooth hf_pos) :=
     WithMetric.toWithMetric _ (WithMetric.toWithMetric (flatIccMetric a b) ⊥, y₀)
   let q : WithMetric (warpedIntervalSphereMetric a b m f hf_smooth hf_pos) :=
@@ -873,7 +865,8 @@ theorem sqrt_le_iSup_riemannianEDist_warpedIntervalSphere_toReal (hm : 1 ≤ m) 
       (q.ofWithMetric.2 : EuclideanSpace ℝ (Fin (m + 1))) = -1 := by
     change inner ℝ (y₀ : EuclideanSpace ℝ (Fin (m + 1)))
       (-(y₀ : EuclideanSpace ℝ (Fin (m + 1)))) = -1
-    rw [inner_neg_right, real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp y₀.2, one_pow]
+    rw [inner_neg_right, real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp y₀.property,
+        one_pow]
   have hpyth := pythagorean_le_riemannianEDist_warpedIntervalSphere hc0 hc p q
   rw [hp_coord, hq_coord, hinner, Real.arccos_neg_one, show (a - b) ^ 2 = (b - a) ^ 2 by ring]
     at hpyth
@@ -1233,11 +1226,17 @@ theorem inner_leviCivitaConnection_warpedVerticalField_outwardNormal
   simp only [inner_zero_left, zero_add]
   have hf_ne : f (flatIccCoord a b p.ofWithMetric.1) ≠ 0 := by
     rw [flatIccCoord_def]; exact (hf_pos _ p.ofWithMetric.1.ofWithMetric.property).ne'
+  have hmul : (deriv f (flatIccCoord a b p.ofWithMetric.1) /
+      f (flatIccCoord a b p.ofWithMetric.1)) * f (flatIccCoord a b p.ofWithMetric.1) ^ 2 =
+      deriv f (flatIccCoord a b p.ofWithMetric.1) * f (flatIccCoord a b p.ofWithMetric.1) := by
+    rw [sq, ← mul_assoc, div_mul_cancel₀ _ hf_ne]
   by_cases hlt : flatIccCoord a b p.ofWithMetric.1 < b
   · simp only [hlt, ↓reduceIte]
-    field_simp [hf_ne]
+    rw [← mul_assoc, hmul]
+    ring
   · simp only [hlt, ↓reduceIte]
-    field_simp [hf_ne]
+    conv_rhs => rw [neg_mul, ← mul_assoc, hmul]
+    ring
 
 /-- At the left boundary `{a} × S^m`, the outward normal pairing of `∇_{(0, w)} (0, V)` is
 `(f'(a) / f(a)) ⟪(0, w), (0, V)⟫` (so the second fundamental form eigenvalue is `-f'(a) / f(a)`). -/

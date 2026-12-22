@@ -11,6 +11,7 @@ public import PaperLib.Geometry.Complex.ProjectiveSpan
 
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.SpecificLimits.Normed
+import TauCeti.Topology.Algebra.MvPolynomial.Nonvanishing
 
 /-!
 # Hyperplane Restriction for Holomorphic Projective Maps
@@ -27,7 +28,7 @@ axioms) on top of the projective-span foundations in `PaperLib.Geometry.Complex.
    homogeneous leading terms producing linearly independent degree-$K$ homogeneous polynomials
    $X_0^{K - d_r} P_r$ (`Projectivization.exists_taylorFiltration_of_differentiableOn`).
 2. **Holomorphic Green hyperplane restriction**: proved under standard Lean axioms, extension of
-   Green's hyperplane restriction bound (`Nat.macaulayLowerDual n N + 1 ≤
+   Green's hyperplane restriction bound (`PaperLib.Nat.macaulayLowerDual n N + 1 ≤
    spanFinrank (f '' ((hyperplane p.rep : Set _) ∩ U))`) to a dense open locus of hyperplanes
    meeting a connected nonempty open set $U \subseteq \mathbb{P}^n(\mathbb{C})$ ($1 \le n$) for
    every holomorphic map $f : U \to \mathbb{P}^M(\mathbb{C})$
@@ -51,6 +52,12 @@ axioms) on top of the projective-span foundations in `PaperLib.Geometry.Complex.
 * `Projectivization.spanFinrank_map_id_hyperplane`,
   `Projectivization.exists_not_hyperplane_restriction_of_disconnected`,
   `Projectivization.exists_non_general_hyperplane_lt_macaulayLowerDual`.
+
+## References
+
+* Yun Gao, Sui-Chung Ng, *A hyperplane restriction theorem for holomorphic mappings and its
+  application for the gap conjecture*, arXiv:2110.07673 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -112,7 +119,7 @@ private lemma coeff_taylorPoly {n : ℕ} (f : (Fin n → ℂ) → ℂ) (K : ℕ)
   classical
   simp only [taylorPoly, coeff_sum, coeff_monomial]
   by_cases h : α.degree ≤ K
-  · rw [Finset.sum_eq_single α (fun β _ hβα ↦ by simp [hβα])
+  · rw [Finset.sum_eq_single α (fun β _ hβα ↦ by simp [hβα.symm])
       (fun hnot ↦ absurd (mem_finsuppDegreeLe.mpr h) hnot)]
     simp [h]
   · simp only [h, ↓reduceIte]
@@ -137,7 +144,7 @@ private lemma homogeneousComponent_taylorPoly {n : ℕ} (f : (Fin n → ℂ) →
   classical
   ext β; rw [coeff_homogeneousComponent, coeff_sum]; simp only [coeff_monomial]
   by_cases hβ : β.degree = d
-  · rw [Finset.sum_eq_single β (fun α _ hαβ ↦ by simp [hαβ])
+  · rw [Finset.sum_eq_single β (fun α _ hαβ ↦ by simp [hαβ.symm])
       (fun hnot ↦ absurd (Finset.mem_finsuppAntidiag.mpr
         ⟨by simpa [Finsupp.degree_eq_sum] using hβ, Finset.subset_univ _⟩) hnot)]
     simp [hβ, coeff_taylorPoly, hd]
@@ -154,17 +161,17 @@ private lemma coeff_X_pow_mul_rename_succ {n : ℕ} (q : MvPolynomial (Fin n) �
   | monomial s a =>
     rw [mul_comm, rename_monomial, X_pow_eq_monomial, monomial_mul_monomial, mul_one,
       coeff_monomial]
-    by_cases h1 : s.mapDomain Fin.succ + Finsupp.single (0 : Fin (n + 1)) k = β
+    by_cases h1 : β = s.mapDomain Fin.succ + Finsupp.single (0 : Fin (n + 1)) k
     · have hβ_k : β 0 = k := by
         simpa [Finsupp.mapDomain_apply, Fin.succ_ne_zero] using
-          (congrArg (fun f : Fin (n + 1) →₀ ℕ ↦ f 0) h1).symm
+          congrArg (fun f : Fin (n + 1) →₀ ℕ ↦ f 0) h1
       have hβ_s : Finsupp.equivFunOnFinite.symm (β ∘ Fin.succ) = s := by
         ext j
         have hmap : (s.mapDomain Fin.succ) j.succ = s j :=
           Finsupp.mapDomain_apply_of_injective (Fin.succ_injective n) s j
         simpa [hmap, Fin.succ_ne_zero] using
-          (congrArg (fun f : Fin (n + 1) →₀ ℕ ↦ f j.succ) h1).symm
-      simp [h1, hβ_k, hβ_s]
+          congrArg (fun f : Fin (n + 1) →₀ ℕ ↦ f j.succ) h1
+      rw [ite_eq_left h1, ite_eq_left hβ_k, hβ_s, coeff_monomial, ite_eq_left rfl]
     · simp only [h1, ↓reduceIte]
       by_cases hbk : β 0 = k
       · simp only [hbk, ↓reduceIte, coeff_monomial]; split_ifs with h2
@@ -177,8 +184,8 @@ private lemma coeff_X_pow_mul_rename_succ {n : ℕ} (q : MvPolynomial (Fin n) �
         · rfl
       · simp [hbk]
   | add p q hp hq =>
-    rw [map_add, mul_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp, hq,
-      AddMonoidAlgebra.coeff_add, Finsupp.add_apply]; split_ifs <;> simp
+    rw [map_add, mul_add, AddMonoidAlgebra.coeff_add, add_apply, hp, hq,
+      AddMonoidAlgebra.coeff_add, add_apply]; split_ifs <;> simp
 
 private lemma iSupIndep_linearIndependent_sigma {n K : ℕ}
     (W : Fin (K + 1) → Submodule ℂ (MvPolynomial (Fin n) ℂ)) (hW : iSupIndep W)
@@ -191,7 +198,7 @@ private lemma iSupIndep_linearIndependent_sigma {n K : ℕ}
     ∑ x ∈ s.filter (fun x ↦ x.1 = d₀), c x • (bW x.1 x.2 : MvPolynomial (Fin n) ℂ)
   have hd0 : f d = 0 := hW Finset.univ f
     (fun _ _ ↦ Submodule.sum_mem _ fun x hx ↦
-      Submodule.smul_mem _ _ ((Finset.mem_filter.mp hx).2 ▸ (bW x.1 x.2).2))
+      Submodule.smul_mem _ _ ((Finset.mem_filter.mp hx).2 ▸ (bW x.1 x.2).property))
     ((Finset.sum_fiberwise_of_maps_to (fun x _ ↦ Finset.mem_univ x.1) _).trans hc) d
     (Finset.mem_univ d)
   let c_d : Fin (Module.finrank ℂ (W d)) → ℂ := fun j ↦ if ⟨d, j⟩ ∈ s then c ⟨d, j⟩ else 0
@@ -215,8 +222,8 @@ private lemma taylor_filtration_splitting {n N : ℕ}
       V ⊓ ⨅ m < d, LinearMap.ker (homogeneousComponent m : MvPolynomial (Fin n) ℂ →ₗ[ℂ] _)
     ∃ W : ℕ → Submodule ℂ (MvPolynomial (Fin n) ℂ),
       (∀ d ≤ K, W d ≤ Vfilt d) ∧ (∀ d ≤ K, Disjoint (Vfilt (d + 1)) (W d)) ∧
-      (∀ d, Module.Finite ℂ (W d)) ∧ V = ⨆ d : Fin (K + 1), W d.1 ∧
-      iSupIndep (fun d : Fin (K + 1) ↦ W d.1) := by
+      (∀ d, Module.Finite ℂ (W d)) ∧ V = ⨆ d : Fin (K + 1), W d.val ∧
+      iSupIndep (fun d : Fin (K + 1) ↦ W d.val) := by
   intro V Vfilt
   have hVfilt_antitone : Antitone Vfilt := fun _ _ h12 ↦
     inf_le_inf_left V (biInf_mono fun _ hm ↦ hm.trans_le h12)
@@ -271,47 +278,47 @@ private lemma taylor_filtration_splitting {n N : ℕ}
       have : Module.Finite ℂ V := Module.Finite.span_of_finite ℂ (Set.finite_range q₀)
       exact Module.Finite.of_injective (Submodule.inclusion hle) (Submodule.inclusion_injective hle)
     · rw [show W d = ⊥ by simp [W, hd]]; infer_instance
-  have hV_eq_fin : V = ⨆ d : Fin (K + 1), W d.1 := by
+  have hV_eq_fin : V = ⨆ d : Fin (K + 1), W d.val := by
     rw [show V = ⨆ d ∈ Finset.range (K + 1), W d by
       simpa [Nat.sub_self, hV0] using hV_eq_sup (K + 1) le_rfl]
     exact le_antisymm
-      (iSup₂_le fun d hd ↦ le_iSup (fun d : Fin (K + 1) ↦ W d.1) ⟨d, Finset.mem_range.mp hd⟩)
-      (iSup_le fun d ↦ le_iSup₂ (f := fun d _ ↦ W d) d.1 (Finset.mem_range.mpr d.2))
-  have hW_indep : iSupIndep (fun d : Fin (K + 1) ↦ W d.1) := by
+      (iSup₂_le fun d hd ↦ le_iSup (fun d : Fin (K + 1) ↦ W d.val) ⟨d, Finset.mem_range.mp hd⟩)
+      (iSup_le fun d ↦ le_iSup₂ (f := fun d _ ↦ W d) d.val (Finset.mem_range.mpr d.isLt))
+  have hW_indep : iSupIndep (fun d : Fin (K + 1) ↦ W d.val) := by
     rw [iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero]
     intro s f hf_mem hf_sum
-    have hzero : ∀ m : ℕ, ∀ d ∈ s, d.1 < m → f d = 0 := fun m ↦ by
+    have hzero : ∀ m : ℕ, ∀ d ∈ s, d.val < m → f d = 0 := fun m ↦ by
       induction m with
       | zero => intro d _ hlt; exact absurd hlt (Nat.not_lt_zero _)
       | succ m ih =>
         intro d hds hdm
         rcases Nat.lt_succ_iff_lt_or_eq.mp hdm with hlt | heq
         · exact ih d hds hlt
-        · have hrest : ∑ j ∈ s.filter (fun j ↦ d.1 < j.1), f j ∈ Vfilt (d.1 + 1) :=
+        · have hrest : ∑ j ∈ s.filter (fun j ↦ d.val < j.val), f j ∈ Vfilt (d.val + 1) :=
             Submodule.sum_mem _ fun j hj ↦ hVfilt_antitone (Finset.mem_filter.mp hj).2
-              (hW_sub j.1 (Nat.lt_succ_iff.mp j.2) (hf_mem j (Finset.mem_filter.mp hj).1))
-          have hlt_zero : ∑ j ∈ s.filter (fun j ↦ j.1 < d.1), f j = 0 := Finset.sum_eq_zero
+              (hW_sub j.val (Nat.lt_succ_iff.mp j.isLt) (hf_mem j (Finset.mem_filter.mp hj).1))
+          have hlt_zero : ∑ j ∈ s.filter (fun j ↦ j.val < d.val), f j = 0 := Finset.sum_eq_zero
             fun j hj ↦ ih j (Finset.mem_filter.mp hj).1 (heq ▸ (Finset.mem_filter.mp hj).2)
-          have hpart : s = insert d (s.filter (fun j ↦ d.1 < j.1)) ∪
-              s.filter (fun j ↦ j.1 < d.1) := by
+          have hpart : s = insert d (s.filter (fun j ↦ d.val < j.val)) ∪
+              s.filter (fun j ↦ j.val < d.val) := by
             ext j; simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_filter]
             refine ⟨fun hjs ↦ ?_, fun h ↦ by
               rcases h with (rfl | ⟨hjs, _⟩) | ⟨hjs, _⟩ <;> [exact hds; exact hjs; exact hjs]⟩
-            rcases lt_trichotomy j.1 d.1 with h1 | h2 | h3
+            rcases lt_trichotomy j.val d.val with h1 | h2 | h3
             · exact Or.inr ⟨hjs, h1⟩
             · exact Or.inl (Or.inl (Fin.ext h2))
             · exact Or.inl (Or.inr ⟨hjs, h3⟩)
-          have hdisj1 : Disjoint (insert d (s.filter (fun j ↦ d.1 < j.1)))
-              (s.filter (fun j ↦ j.1 < d.1)) := Finset.disjoint_left.mpr fun j hj1 hj2 ↦ by
+          have hdisj1 : Disjoint (insert d (s.filter (fun j ↦ d.val < j.val)))
+              (s.filter (fun j ↦ j.val < d.val)) := Finset.disjoint_left.mpr fun j hj1 hj2 ↦ by
             rw [Finset.mem_insert, Finset.mem_filter] at hj1; rw [Finset.mem_filter] at hj2
             rcases hj1 with rfl | ⟨_, hdj⟩ <;> omega
           rw [hpart, Finset.sum_union hdisj1,
             Finset.sum_insert (fun h ↦ (Finset.mem_filter.mp h).2.false), hlt_zero, add_zero]
             at hf_sum
-          have hfd_mem : f d ∈ Vfilt (d.1 + 1) ⊓ W d.1 :=
+          have hfd_mem : f d ∈ Vfilt (d.val + 1) ⊓ W d.val :=
             ⟨eq_neg_of_add_eq_zero_left hf_sum ▸ Submodule.neg_mem _ hrest, hf_mem d hds⟩
-          rwa [(hW_disjoint d.1 (Nat.lt_succ_iff.mp d.2)).eq_bot, Submodule.mem_bot] at hfd_mem
-    exact fun d hds ↦ hzero (K + 1) d hds d.2
+          rwa [(hW_disjoint d.val (Nat.lt_succ_iff.mp d.isLt)).eq_bot, Submodule.mem_bot] at hfd_mem
+    exact fun d hds ↦ hzero (K + 1) d hds d.isLt
   exact ⟨W, hW_sub, hW_disjoint, hW_fin, hV_eq_fin, hW_indep⟩
 
 private lemma basis_change_isUnit_det {N : ℕ} {V : Type*} [AddCommGroup V] [Module ℂ V]
@@ -356,18 +363,19 @@ private lemma exists_taylor_filtration_polys {n N : ℕ}
     V ⊓ ⨅ m < d, LinearMap.ker (homogeneousComponent m : MvPolynomial (Fin n) ℂ →ₗ[ℂ] _)
   obtain ⟨W, hW_sub, hW_disjoint, hW_fin, hV_eq_fin, hW_indep⟩ :=
     taylor_filtration_splitting q₀ K hq₀_deg
-  let bW (d : Fin (K + 1)) : Module.Basis (Fin (Module.finrank ℂ (W d.1))) ℂ (W d.1) :=
-    Module.finBasis ℂ (W d.1)
-  let ι := Σ d : Fin (K + 1), Fin (Module.finrank ℂ (W d.1))
+  let bW (d : Fin (K + 1)) : Module.Basis (Fin (Module.finrank ℂ (W d.val))) ℂ (W d.val) :=
+    Module.finBasis ℂ (W d.val)
+  let ι := Σ d : Fin (K + 1), Fin (Module.finrank ℂ (W d.val))
   let vι : ι → MvPolynomial (Fin n) ℂ := fun x ↦ (bW x.1 x.2 : MvPolynomial (Fin n) ℂ)
   have hvι_li : LinearIndependent ℂ vι :=
-    iSupIndep_linearIndependent_sigma (fun d ↦ W d.1) hW_indep bW
+    iSupIndep_linearIndependent_sigma (fun d ↦ W d.val) hW_indep bW
   have hvι_span : Submodule.span ℂ (Set.range vι) = V := by
     change Submodule.span ℂ (Set.range vι) = Submodule.span ℂ (Set.range q₀); rw [hV_eq_fin]
     refine le_antisymm
-      (Submodule.span_le.mpr fun _ ⟨⟨d, k⟩, hx⟩ ↦ hx ▸ Submodule.mem_iSup_of_mem d (bW d k).2)
+      (Submodule.span_le.mpr fun _ ⟨⟨d, k⟩, hx⟩ ↦ hx ▸ Submodule.mem_iSup_of_mem d
+          (bW d k).property)
       (iSup_le fun d p hp ↦ ?_)
-    have hmap : p ∈ (Submodule.span ℂ (Set.range (bW d))).map (W d.1).subtype :=
+    have hmap : p ∈ (Submodule.span ℂ (Set.range (bW d))).map (W d.val).subtype :=
       Submodule.mem_map.mpr ⟨⟨p, hp⟩, (bW d).span_eq.symm ▸ Submodule.mem_top, rfl⟩
     rw [Submodule.map_span] at hmap
     refine Submodule.span_le.mpr (fun _ hx ↦ ?_) hmap
@@ -381,19 +389,19 @@ private lemma exists_taylor_filtration_polys {n N : ℕ}
     intro x _
     have hxV : (x : MvPolynomial (Fin n) ℂ) ∈ Submodule.span ℂ (Set.range (fun r ↦ vι (e r))) := by
       rw [show Set.range (fun r ↦ vι (e r)) = Set.range vι from
-        Set.range_comp vι e ▸ by rw [e.range_eq_univ, Set.image_univ], hvι_span]; exact x.2
+        Set.range_comp vι e ▸ by rw [e.range_eq_univ, Set.image_univ], hvι_span]; exact x.property
     rw [show (fun r ↦ vι (e r)) = V.subtype ∘ (fun r ↦ ⟨vι (e r), hpV_mem r⟩) from rfl,
       Set.range_comp, ← Submodule.map_span] at hxV
     obtain ⟨z, hz, hzy⟩ := Submodule.mem_map.mp hxV; rwa [← Subtype.ext hzy]
   obtain ⟨C, hC_unit, hC_apply⟩ :=
     basis_change_isUnit_det hq₀_li (hvι_li.comp e e.injective) hpV_mem hpV_span
-  let d : Fin (N + 1) → ℕ := fun r ↦ (e r).1.1
-  have hd_le (r : Fin (N + 1)) : d r ≤ K := Nat.lt_succ_iff.mp (e r).1.2
+  let d : Fin (N + 1) → ℕ := fun r ↦ (e r).1.val
+  have hd_le (r : Fin (N + 1)) : d r ≤ K := Nat.lt_succ_iff.mp (e r).1.isLt
   have hvan (r : Fin (N + 1)) (m : ℕ) (hm : m < d r) :
       homogeneousComponent m (∑ a, C r a • q₀ a) = 0 := by
     rw [hC_apply r]
     exact LinearMap.mem_ker.mp ((Submodule.mem_iInf _).mp ((Submodule.mem_iInf _).mp
-      (hW_sub (d r) (hd_le r) (bW (e r).1 (e r).2).2).2 m) hm)
+      (hW_sub (d r) (hd_le r) (bW (e r).1 (e r).2).property).2 m) hm)
   have hhom_li : LinearIndependent ℂ (fun r : Fin (N + 1) ↦
       X (0 : Fin (n + 1)) ^ (K - d r) *
         rename Fin.succ (homogeneousComponent (d r) (∑ a, C r a • q₀ a))) := by
@@ -401,18 +409,20 @@ private lemma exists_taylor_filtration_polys {n N : ℕ}
     have hdeg_split : ∀ m ≤ K, ∑ r ∈ Finset.univ.filter (fun r ↦ d r = m),
         c r • (X (0 : Fin (n + 1)) ^ (K - m) *
           rename Fin.succ (homogeneousComponent m (∑ a, C r a • q₀ a))) = 0 := fun m _ ↦ by
-      ext β; rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+      ext β; rw [AddMonoidAlgebra.coeff_zero, zero_apply]
       by_cases hβ0 : β 0 = K - m
       · have htot := congrArg (fun p : MvPolynomial (Fin (n + 1)) ℂ ↦ p.coeff β) hc
-        rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, coeff_sum] at htot
+        rw [AddMonoidAlgebra.coeff_zero, zero_apply, coeff_sum] at htot
         rw [Finset.sum_filter, coeff_sum, ← htot]
         refine Finset.sum_congr rfl fun r _ ↦ ?_
         split_ifs with hdr
         · subst hdr; rfl
-        · rw [coeff_smul, smul_eq_mul, coeff_X_pow_mul_rename_succ]
+        · rw [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul,
+            coeff_X_pow_mul_rename_succ]
           simp [show β 0 ≠ K - d r by have := hd_le r; omega]
       · refine (coeff_sum _ _ _).trans (Finset.sum_eq_zero fun r _ ↦ ?_)
-        rw [coeff_smul, smul_eq_mul, coeff_X_pow_mul_rename_succ]; simp [hβ0]
+        rw [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul,
+          coeff_X_pow_mul_rename_succ]; simp [hβ0]
     set m := d r₀; have hmK : m ≤ K := hd_le r₀
     have hfac : X (0 : Fin (n + 1)) ^ (K - m) * rename Fin.succ (homogeneousComponent m
         (∑ s ∈ Finset.univ.filter (fun s ↦ d s = m), c s • ∑ a, C s a • q₀ a)) = 0 := by
@@ -426,7 +436,7 @@ private lemma exists_taylor_filtration_polys {n N : ℕ}
     let g : MvPolynomial (Fin n) ℂ :=
       ∑ s ∈ Finset.univ.filter (fun s ↦ d s = m), c s • ∑ a, C s a • q₀ a
     have hg_W : g ∈ W m := Submodule.sum_mem _ fun s hs ↦ Submodule.smul_mem _ _ <| by
-      rw [hC_apply s]; exact (Finset.mem_filter.mp hs).2 ▸ (bW (e s).1 (e s).2).2
+      rw [hC_apply s]; exact (Finset.mem_filter.mp hs).2 ▸ (bW (e s).1 (e s).2).property
     have hg_zero : g = 0 := by
       have hbot : g ∈ Vfilt (m + 1) ⊓ W m := ⟨⟨(hW_sub m hmK hg_W).1,
         (Submodule.mem_iInf _).mpr fun j ↦ (Submodule.mem_iInf _).mpr fun hj ↦ by
@@ -451,7 +461,7 @@ degree-`d r` homogeneous Taylor polynomial of `φ r ∘ F`) are linearly indepen
 theorem exists_taylorFiltration_of_differentiableOn {n M N : ℕ} {r₀ : ℝ} (hr₀ : 0 < r₀)
     {F : (Fin n → ℂ) → (Fin (M + 1) → ℂ)} (hF : DifferentiableOn ℂ F (Metric.ball 0 r₀))
     (hN : N + 1 ≤ Module.finrank ℂ
-      (Submodule.span ℂ (Set.range fun z : Metric.ball (0 : Fin n → ℂ) r₀ ↦ F z.1))) :
+      (Submodule.span ℂ (Set.range fun z : Metric.ball (0 : Fin n → ℂ) r₀ ↦ F z.val))) :
     ∃ (K : ℕ) (φ : Fin (N + 1) → (Fin (M + 1) → ℂ) →ₗ[ℂ] ℂ)
       (d : Fin (N + 1) → ℕ) (P : Fin (N + 1) → MvPolynomial (Fin n) ℂ),
       1 ≤ K ∧ (∀ r, d r ≤ K) ∧
@@ -465,17 +475,17 @@ theorem exists_taylorFiltration_of_differentiableOn {n M N : ℕ} {r₀ : ℝ} (
   classical
   obtain ⟨zpts, hFz_li⟩ := exists_linearIndependent_comp_of_le_finrank_span hN
   let Wspan : Submodule ℂ (Fin (M + 1) → ℂ) :=
-    Submodule.span ℂ (Set.range fun a : Fin (N + 1) ↦ F (zpts a).1)
+    Submodule.span ℂ (Set.range fun a : Fin (N + 1) ↦ F (zpts a).val)
   obtain ⟨Wcomp, hWcomp⟩ := Submodule.exists_isCompl Wspan
   let bWspan : Module.Basis (Fin (N + 1)) ℂ Wspan := Module.Basis.span hFz_li
   let projW : (Fin (M + 1) → ℂ) →ₗ[ℂ] Wspan := Wspan.projectionOnto Wcomp hWcomp
   let ψ : Fin (N + 1) → (Fin (M + 1) → ℂ) →ₗ[ℂ] ℂ := fun a ↦ bWspan.coord a ∘ₗ projW
-  have hψ_delta (a b : Fin (N + 1)) : ψ a (F (zpts b).1) = if a = b then 1 else 0 := by
-    have hmem : F (zpts b).1 ∈ Wspan := Submodule.subset_span ⟨b, rfl⟩
-    have hbas : (⟨F (zpts b).1, hmem⟩ : Wspan) = bWspan b :=
+  have hψ_delta (a b : Fin (N + 1)) : ψ a (F (zpts b).val) = if a = b then 1 else 0 := by
+    have hmem : F (zpts b).val ∈ Wspan := Submodule.subset_span ⟨b, rfl⟩
+    have hbas : (⟨F (zpts b).val, hmem⟩ : Wspan) = bWspan b :=
       Subtype.ext (Module.Basis.coe_span_apply hFz_li b).symm
     simp only [ψ, projW, LinearMap.comp_apply, Submodule.projectionOnto_apply_left hWcomp ⟨_, hmem⟩,
-      hbas, Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply, eq_comm]
+      hbas, Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
   let g₀ : Fin (N + 1) → (Fin n → ℂ) → ℂ := fun a z ↦ ψ a (F z)
   have hg₀_diff (a : Fin (N + 1)) : DifferentiableOn ℂ (g₀ a) (Metric.ball 0 r₀) :=
     (⟨ψ a, LinearMap.continuous_of_finiteDimensional (ψ a)⟩ :
@@ -499,7 +509,7 @@ theorem exists_taylorFiltration_of_differentiableOn {n M N : ℕ} {r₀ : ℝ} (
     have hball_eq := (DifferentiableOn.analyticOnNhd_of_finiteDimensional hh_diff isOpen_ball)
       |>.eqOn_of_preconnected_of_eventuallyEq analyticOnNhd_const
         (convex_ball (0 : Fin n → ℂ) r₀).isPreconnected (mem_ball_self hr₀) hvan
-    ext b; simpa [hfun, g₀, hψ_delta] using hball_eq (zpts b).2
+    ext b; simpa [hfun, g₀, hψ_delta] using hball_eq (zpts b).property
   let kerAt (K : ℕ) : Submodule ℂ (Fin (N + 1) → ℂ) :=
     { carrier := {c | ∑ a, c a • taylorPoly (g₀ a) K = 0}
       zero_mem' := by simp
@@ -514,10 +524,10 @@ theorem exists_taylorFiltration_of_differentiableOn {n M N : ℕ} {r₀ : ℝ} (
     change ∑ a, c a • taylorPoly (g₀ a) K₂ = 0 at hc
     rw [← taylorPoly_sum Finset.univ c isOpen_ball (mem_ball_self hr₀) hg₀_diff K₁]
     rw [← taylorPoly_sum Finset.univ c isOpen_ball (mem_ball_self hr₀) hg₀_diff K₂] at hc
-    ext α; rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, coeff_taylorPoly]
+    ext α; rw [AddMonoidAlgebra.coeff_zero, zero_apply, coeff_taylorPoly]
     split_ifs with hα
     · have h0 := congrArg (fun p : MvPolynomial (Fin n) ℂ ↦ p.coeff α) hc
-      rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, coeff_taylorPoly] at h0
+      rw [AddMonoidAlgebra.coeff_zero, zero_apply, coeff_taylorPoly] at h0
       simpa [hα.trans hK] using h0
     · rfl
   have hker_inf_bot : (⨅ K : ℕ, kerAt K) = ⊥ := eq_bot_iff.mpr fun c hc ↦ by
@@ -528,7 +538,7 @@ theorem exists_taylorFiltration_of_differentiableOn {n M N : ℕ} {r₀ : ℝ} (
     rw [← taylorPoly_sum Finset.univ c isOpen_ball (mem_ball_self hr₀) hg₀_diff K] at hK
     have h0 := congrArg (fun p : MvPolynomial (Fin n) ℂ ↦
       p.coeff (Finsupp.equivFunOnFinite.symm α)) hK
-    rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, coeff_taylorPoly] at h0
+    rw [AddMonoidAlgebra.coeff_zero, zero_apply, coeff_taylorPoly] at h0
     simpa [show (Finsupp.equivFunOnFinite.symm α).degree ≤ K by simp [K, Finsupp.degree_eq_sum]]
       using h0
   have hker_ex : ∃ K : ℕ, 1 ≤ K ∧ kerAt K = ⊥ := by
@@ -569,7 +579,7 @@ theorem exists_taylorFiltration_of_differentiableOn {n M N : ℕ} {r₀ : ℝ} (
       ((htp_eq r).symm ▸ hvan r α'.degree hα'_deg)
     rw [coeff_homogeneousComponent, coeff_taylorPoly] at h0
     simp only [↓reduceIte, hα'_deg.le.trans (hd_le r),
-      AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at h0
+      AddMonoidAlgebra.coeff_zero, zero_apply] at h0
     simpa [α'] using h0
 
 end TaylorFiltration
@@ -830,15 +840,15 @@ private lemma isHomogeneous_X_zero_pow_mul_rename_succ {n K d : ℕ} (hd : d ≤
 (`1 ≤ n`), if `F : (Fin n → ℂ) → (Fin (M + 1) → ℂ)` is holomorphic and its image spans a complex
 subspace of dimension at least `N + 1`, then near any nonzero `b' : Fin n → ℂ` (meaning in any open
 neighborhood `V_a` of `Fin.cons 0 b'` in `ℂ^{n+1}`) there exists `a ∈ V_a` with `Fin.tail a ≠ 0`
-and `k = Nat.macaulayLowerDual n N + 1` points `z t ∈ ball 0 r₀` on the affine hyperplane
+and `k = PaperLib.Nat.macaulayLowerDual n N + 1` points `z t ∈ ball 0 r₀` on the affine hyperplane
 `a 0 + ∑ j, a (Fin.succ j) * z t j = 0` whose images `F (z t)` are `ℂ`-linearly independent. -/
 theorem local_ball_hyperplane_restriction {n M N : ℕ} (hn : 1 ≤ n) {r₀ : ℝ} (hr₀ : 0 < r₀)
     {F : (Fin n → ℂ) → (Fin (M + 1) → ℂ)} (hF : DifferentiableOn ℂ F (Metric.ball 0 r₀))
     (hN : N + 1 ≤ Module.finrank ℂ
-      (Submodule.span ℂ (Set.range fun z : Metric.ball (0 : Fin n → ℂ) r₀ ↦ F z.1)))
+      (Submodule.span ℂ (Set.range fun z : Metric.ball (0 : Fin n → ℂ) r₀ ↦ F z.val)))
     {b' : Fin n → ℂ} (hb' : b' ≠ 0) {V_a : Set (Fin (n + 1) → ℂ)} (hVa_open : IsOpen V_a)
     (hVa_mem : Fin.cons (0 : ℂ) b' ∈ V_a) :
-    ∃ (a : Fin (n + 1) → ℂ) (z : Fin (Nat.macaulayLowerDual n N + 1) → Fin n → ℂ),
+    ∃ (a : Fin (n + 1) → ℂ) (z : Fin (PaperLib.Nat.macaulayLowerDual n N + 1) → Fin n → ℂ),
       a ∈ V_a ∧ Fin.tail a ≠ 0 ∧ (∀ t, z t ∈ Metric.ball 0 r₀) ∧
       (∀ t, a 0 + ∑ j : Fin n, a (Fin.succ j) * z t j = 0) ∧
       LinearIndependent ℂ (fun t ↦ F (z t)) := by
@@ -853,7 +863,7 @@ theorem local_ball_hyperplane_restriction {n M N : ℕ} (hn : 1 ≤ n) {r₀ : �
   have hQ₀_li : LinearIndependent ℂ Q₀ :=
     hhom_li.of_comp (homogeneousSubmodule (Fin (n + 1)) ℂ K).subtype
   obtain ⟨Qpoly, hQpoly_ne, hQpoly_gen⟩ :=
-    MvPolynomial.exists_eval_ne_zero_hyperplaneRestrict_finrank_ge
+    PaperLib.MvPolynomial.exists_eval_ne_zero_hyperplaneRestrict_finrank_ge
       hn hK1 (by rw [finrank_span_eq_card hQ₀_li, Fintype.card_fin])
   obtain ⟨j₀, hj₀⟩ := Function.ne_iff.mp hb'
   obtain ⟨δ₀, hδ₀_pos, hδ₀_sub⟩ := Metric.isOpen_iff.mp hVa_open (Fin.cons 0 b') hVa_mem
@@ -868,8 +878,8 @@ theorem local_ball_hyperplane_restriction {n M N : ℕ} (hn : 1 ≤ n) {r₀ : �
       simpa [dist_eq_norm, h0] using dist_le_pi_dist a (Fin.cons (0 : ℂ) b') (Fin.succ j₀)
     linarith [mem_ball.mp ha_ball, min_le_right δ₀ ‖b' j₀‖]
   let Rpoly : Fin (N + 1) → homogeneousSubmodule (Fin n) ℂ K := fun r ↦
-    MvPolynomial.hyperplaneSubstHomogeneous a (Fin.succ j₀) K (Q₀ r)
-  have hk_le_span : Nat.macaulayLowerDual n N + 1 ≤ Module.finrank ℂ
+    PaperLib.MvPolynomial.hyperplaneSubstHomogeneous a (Fin.succ j₀) K (Q₀ r)
+  have hk_le_span : PaperLib.Nat.macaulayLowerDual n N + 1 ≤ Module.finrank ℂ
       (Submodule.span ℂ (Set.range fun r ↦ (Rpoly r : MvPolynomial (Fin n) ℂ))) := by
     have hfin_eq : Module.finrank ℂ (Submodule.span ℂ (Set.range Rpoly)) = Module.finrank ℂ
         (Submodule.span ℂ (Set.range fun r ↦ (Rpoly r : MvPolynomial (Fin n) ℂ))) := by
@@ -877,17 +887,17 @@ theorem local_ball_hyperplane_restriction {n M N : ℕ} (hn : 1 ≤ n) {r₀ : �
         Subtype.coe_injective (Submodule.span ℂ (Set.range Rpoly))).finrank_eq,
         Submodule.map_span, ← Set.range_comp]; rfl
     rw [← hfin_eq, show Submodule.span ℂ (Set.range Rpoly) =
-        W.map (MvPolynomial.hyperplaneSubstHomogeneous a (Fin.succ j₀) K) by
+        W.map (PaperLib.MvPolynomial.hyperplaneSubstHomogeneous a (Fin.succ j₀) K) by
         rw [Submodule.map_span, ← Set.range_comp]; rfl,
-      ← MvPolynomial.finrank_hyperplaneRestrictImage_eq_finrank_map a haj₀ W]
+      ← PaperLib.MvPolynomial.finrank_hyperplaneRestrictImage_eq_finrank_map a haj₀ W]
     exact hQpoly_gen a (fun h ↦ haj₀ (congrFun h _)) ha_Q
   obtain ⟨idx, hidx_li⟩ := exists_linearIndependent_comp_of_le_finrank_span hk_le_span
   obtain ⟨n', rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
   have hdehomog := dehomog_homogeneous_linearIndependent (j₀ := (0 : Fin (n' + 1)))
     (q := fun s ↦ (Rpoly (idx s) : MvPolynomial (Fin (n' + 1)) ℂ))
-    (fun s ↦ (mem_homogeneousSubmodule K _).mp (Rpoly (idx s)).2) hidx_li
+    (fun s ↦ (mem_homogeneousSubmodule K _).mp (Rpoly (idx s)).property) hidx_li
   obtain ⟨y_t, hy_det⟩ := exists_points_det_ne_zero_of_linearIndependent hdehomog
-  let k := Nat.macaulayLowerDual (n' + 1) N + 1
+  let k := PaperLib.Nat.macaulayLowerDual (n' + 1) N + 1
   let w : Fin k → Fin (n' + 1) → ℂ := fun t ↦ j₀.insertNth
     (-(a (Fin.succ j₀))⁻¹ * (a 0 + ∑ m : Fin n', a (Fin.succ (j₀.succAbove m)) * y_t t m)) (y_t t)
   have hw_orth (t : Fin k) : a 0 + ∑ j : Fin (n' + 1), a (Fin.succ j) * w t j = 0 := by
@@ -912,15 +922,15 @@ theorem local_ball_hyperplane_restriction {n M N : ℕ} (hn : 1 ≤ n) {r₀ : �
         Fin.cons (α := fun _ ↦ ℂ) (1 : ℂ) (y_t t) m = xLift ((Fin.succ j₀).succAbove m) :=
       Fin.cases (by simp [h0, xLift]) (fun m' ↦ by simp [hsucc, xLift, w]) m
     have hhom : ((eval (Fin.insertNth (α := fun _ ↦ ℂ) (0 : Fin (n' + 1)) (1 : ℂ) (y_t t))).comp
-        (MvPolynomial.hyperplaneSubst a (Fin.succ j₀)).toRingHom) = eval xLift :=
+        (PaperLib.MvPolynomial.hyperplaneSubst a (Fin.succ j₀)).toRingHom) = eval xLift :=
       MvPolynomial.ringHom_ext (fun _ ↦ by simp) fun i ↦
         Fin.succAboveCases (Fin.succ j₀) (by simp [hxLift_orth, hsub_val])
           (fun m ↦ by simp [hsub_val]) i
     have heval_subst : eval (Fin.insertNth (α := fun _ ↦ ℂ) (0 : Fin (n' + 1)) (1 : ℂ) (y_t t))
-        (MvPolynomial.hyperplaneSubst a (Fin.succ j₀) (Q₀ (idx s)).1) = eval xLift (Q₀ (idx s)).1 :=
-      RingHom.congr_fun hhom (Q₀ (idx s)).1
-    change eval (Fin.insertNth (α := fun _ ↦ ℂ) (0 : Fin (n' + 1)) (1 : ℂ) (y_t t))
-        (MvPolynomial.hyperplaneSubst a (Fin.succ j₀) (Q₀ (idx s)).1) = _
+        (PaperLib.MvPolynomial.hyperplaneSubst a (Fin.succ j₀) (Q₀ (idx s)).val) =
+        eval xLift (Q₀ (idx s)).val :=
+      RingHom.congr_fun hhom (Q₀ (idx s)).val
+    simp only [Rpoly, PaperLib.MvPolynomial.coe_hyperplaneSubstHomogeneous]
     rw [heval_subst]
     simp only [Q₀, map_mul, map_pow, eval_X, xLift, Fin.cons_zero, one_pow, one_mul, eval_rename]
     rw [show xLift ∘ Fin.succ = w t from funext fun j ↦ by simp [xLift]]
@@ -1058,8 +1068,8 @@ private lemma isOpen_affineChart_symm_image_ball {n : ℕ} (c : Fin n → ℂ) (
 `U ⊆ ℙ ℂ (Fin (n + 1) → ℂ)`, and a holomorphic map
 `f : ℙ ℂ (Fin (n + 1) → ℂ) → ℙ ℂ (Fin (M + 1) → ℂ)` on `U` with `N + 1 ≤ spanFinrank (f '' U)`,
 the set of hyperplanes `p` meeting `U` with
-`Nat.macaulayLowerDual n N + 1 ≤ spanFinrank (f '' ((hyperplane p.rep : Set _) ∩ U))` is open and
-intersects every open set `W` meeting `{p | ((hyperplane p.rep : Set _) ∩ U).Nonempty}`. -/
+`PaperLib.Nat.macaulayLowerDual n N + 1 ≤ spanFinrank (f '' ((hyperplane p.rep : Set _) ∩ U))` is
+open and intersects every open set `W` meeting `{p | ((hyperplane p.rep : Set _) ∩ U).Nonempty}`. -/
 theorem hyperplane_restriction_holomorphic {n M N : ℕ} (hn : 1 ≤ n)
     {U : Set (ℙ ℂ (Fin (n + 1) → ℂ))} (hU : IsOpen U) (hUc : IsPreconnected U)
     {f : ℙ ℂ (Fin (n + 1) → ℂ) → ℙ ℂ (Fin (M + 1) → ℂ)}
@@ -1067,12 +1077,13 @@ theorem hyperplane_restriction_holomorphic {n M N : ℕ} (hn : 1 ≤ n)
     (hN : N + 1 ≤ spanFinrank (f '' U)) :
     IsOpen {p : ℙ ℂ (Fin (n + 1) → ℂ) |
       ((hyperplane p.rep : Set _) ∩ U).Nonempty ∧
-      Nat.macaulayLowerDual n N + 1 ≤ spanFinrank (f '' ((hyperplane p.rep : Set _) ∩ U))} ∧
+      PaperLib.Nat.macaulayLowerDual n N + 1 ≤
+        spanFinrank (f '' ((hyperplane p.rep : Set _) ∩ U))} ∧
     ∀ W : Set (ℙ ℂ (Fin (n + 1) → ℂ)), IsOpen W →
       (W ∩ {p | ((hyperplane p.rep : Set _) ∩ U).Nonempty}).Nonempty →
       (W ∩ {p : ℙ ℂ (Fin (n + 1) → ℂ) |
         ((hyperplane p.rep : Set _) ∩ U).Nonempty ∧
-        Nat.macaulayLowerDual n N + 1 ≤
+        PaperLib.Nat.macaulayLowerDual n N + 1 ≤
           spanFinrank (f '' ((hyperplane p.rep : Set _) ∩ U))}).Nonempty := by
   refine ⟨isOpen_hyperplane_spanFinrank_ge hU hf.continuousOn _, fun W hW hWU ↦ ?_⟩
   obtain ⟨p₀, hp₀W, x₀, hx₀H, hx₀U⟩ := hWU
@@ -1118,9 +1129,9 @@ theorem hyperplane_restriction_holomorphic {n M N : ℕ} (hn : 1 ≤ n)
     dsimp only [F]; rw [← affineChart_symm_apply]
     dsimp only [g]; exact (affineChart j₀).left_inv (by simpa using (hr₀_sub hz).2)
   have hF_span : N + 1 ≤ Module.finrank ℂ
-      (Submodule.span ℂ (Set.range fun z : Metric.ball (0 : Fin n → ℂ) r₀ ↦ F z.1)) := by
+      (Submodule.span ℂ (Set.range fun z : Metric.ball (0 : Fin n → ℂ) r₀ ↦ F z.val)) := by
     have hsub_eq : (Subspace.span (f '' B)).submodule =
-        Submodule.span ℂ (Set.range fun z : Metric.ball (0 : Fin n → ℂ) r₀ ↦ F z.1) := by
+        Submodule.span ℂ (Set.range fun z : Metric.ball (0 : Fin n → ℂ) r₀ ↦ F z.val) := by
       rw [show f '' B = g '' Metric.ball (0 : Fin n → ℂ) r₀ by ext y; simp [B, B', g],
         Subspace.submodule_span, Submodule.span_eq_iSup_of_singleton_spans,
         iSup_image, iSup_range, iSup_subtype]
@@ -1154,7 +1165,7 @@ theorem hyperplane_restriction_holomorphic {n M N : ℕ} (hn : 1 ≤ n)
   let b : Fin (n + 1) → ℂ := (dualLinearEquiv T).symm a
   let p : ℙ ℂ (Fin (n + 1) → ℂ) := mk ℂ b hb_ne
   have hp_rep : hyperplane p.rep = hyperplane b := hyperplane_mk_rep b hb_ne
-  have hpt_mem (t : Fin (Nat.macaulayLowerDual n N + 1)) :
+  have hpt_mem (t : Fin (PaperLib.Nat.macaulayLowerDual n N + 1)) :
       φ ((affineChart 0).symm (z t)) ∈ (hyperplane p.rep : Set _) ∩ U := by
     refine ⟨?_, (hr₀_sub (hz_ball t)).1⟩
     rw [hp_rep, SetLike.mem_coe, coe_mapDiffeomorph, affineChart_symm_apply, map_mk,
@@ -1163,7 +1174,7 @@ theorem hyperplane_restriction_holomorphic {n M N : ℕ} (hn : 1 ≤ n)
     rw [sum_mul_linearEquiv_eq T b (Fin.insertNth (α := fun _ ↦ ℂ) 0 1 (z t)),
       LinearEquiv.apply_symm_apply, Fin.sum_univ_succ]
     simpa [Fin.insertNth_zero] using hz_orth t
-  have hrank : Nat.macaulayLowerDual n N + 1 ≤
+  have hrank : PaperLib.Nat.macaulayLowerDual n N + 1 ≤
       spanFinrank (f '' ((hyperplane p.rep : Set _) ∩ U)) := by
     have hle_sub : Submodule.span ℂ (Set.range fun t ↦ F (z t)) ≤
         (Subspace.span (f '' ((hyperplane p.rep : Set _) ∩ U))).submodule :=
@@ -1173,22 +1184,24 @@ theorem hyperplane_restriction_holomorphic {n M N : ℕ} (hn : 1 ≤ n)
           Subspace.subset_span _ ⟨_, hpt_mem t, rfl⟩
         rw [← hF_mk (z t) (hz_ball t)] at hmem_sp
         exact (Subspace.mem_submodule_iff _ (Fin.insertNth_one_ne_zero j₀ _)).mpr hmem_sp
-    rw [spanFinrank_def, ← Fintype.card_fin (Nat.macaulayLowerDual n N + 1),
+    rw [spanFinrank_def, ← Fintype.card_fin (PaperLib.Nat.macaulayLowerDual n N + 1),
       ← finrank_span_eq_card hz_li]
     exact Submodule.finrank_mono hle_sub
   exact ⟨p, hpW, ⟨_, hpt_mem 0⟩, hrank⟩
 
 /-- **Dense open hyperplane restriction locus**: inside
 `{p | ((hyperplane p.rep : Set _) ∩ U).Nonempty}`, the subset of hyperplanes satisfying
-`Nat.macaulayLowerDual n N + 1 ≤ spanFinrank (f '' ((hyperplane p.rep : Set _) ∩ U))` is dense for
-any holomorphic map on a connected open set `U` (`1 ≤ n`) with `N + 1 ≤ spanFinrank (f '' U)`. -/
+`PaperLib.Nat.macaulayLowerDual n N + 1 ≤ spanFinrank (f '' ((hyperplane p.rep : Set _) ∩ U))` is
+dense for any holomorphic map on a connected open set `U` (`1 ≤ n`) with
+`N + 1 ≤ spanFinrank (f '' U)`. -/
 theorem dense_hyperplane_restriction_holomorphic {n M N : ℕ} (hn : 1 ≤ n)
     {U : Set (ℙ ℂ (Fin (n + 1) → ℂ))} (hU : IsOpen U) (hUc : IsPreconnected U)
     {f : ℙ ℂ (Fin (n + 1) → ℂ) → ℙ ℂ (Fin (M + 1) → ℂ)}
     (hf : MDifferentiableOn 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin M → ℂ) f U)
     (hN : N + 1 ≤ spanFinrank (f '' U)) :
     Dense {p : {p : ℙ ℂ (Fin (n + 1) → ℂ) | ((hyperplane p.rep : Set _) ∩ U).Nonempty} |
-      Nat.macaulayLowerDual n N + 1 ≤ spanFinrank (f '' ((hyperplane p.1.rep : Set _) ∩ U))} := by
+      PaperLib.Nat.macaulayLowerDual n N + 1 ≤
+        spanFinrank (f '' ((hyperplane p.val.rep : Set _) ∩ U))} := by
   refine dense_iff_inter_open.mpr fun V hV hVne ↦ ?_
   rw [isOpen_induced_iff] at hV; obtain ⟨W, hW_open, rfl⟩ := hV; obtain ⟨⟨p₀, hp₀U⟩, hp₀W⟩ := hVne
   obtain ⟨p, hpW, hpU, hrank⟩ :=
@@ -1197,7 +1210,7 @@ theorem dense_hyperplane_restriction_holomorphic {n M N : ℕ} (hn : 1 ≤ n)
 
 /-- **Existence of a holomorphic hyperplane restriction in any meeting open set**: for any open set
 `W ⊆ ℙ ℂ (Fin (n + 1) → ℂ)` meeting `{p | ((hyperplane p.rep : Set _) ∩ U).Nonempty}`, there
-exists `p ∈ W` meeting `U` such that `Nat.macaulayLowerDual n N + 1 ≤
+exists `p ∈ W` meeting `U` such that `PaperLib.Nat.macaulayLowerDual n N + 1 ≤
 spanFinrank (f '' ((hyperplane p.rep : Set _) ∩ U))`. -/
 theorem exists_hyperplane_restriction_holomorphic {n M N : ℕ} (hn : 1 ≤ n)
     {U : Set (ℙ ℂ (Fin (n + 1) → ℂ))} (hU : IsOpen U) (hUc : IsPreconnected U)
@@ -1207,13 +1220,14 @@ theorem exists_hyperplane_restriction_holomorphic {n M N : ℕ} (hn : 1 ≤ n)
     {W : Set (ℙ ℂ (Fin (n + 1) → ℂ))} (hW : IsOpen W)
     (hWU : (W ∩ {p | ((hyperplane p.rep : Set _) ∩ U).Nonempty}).Nonempty) :
     ∃ p ∈ W, ((hyperplane p.rep : Set _) ∩ U).Nonempty ∧
-      Nat.macaulayLowerDual n N + 1 ≤ spanFinrank (f '' ((hyperplane p.rep : Set _) ∩ U)) :=
+      PaperLib.Nat.macaulayLowerDual n N + 1 ≤
+        spanFinrank (f '' ((hyperplane p.rep : Set _) ∩ U)) :=
   (hyperplane_restriction_holomorphic hn hU hUc hf hN).2 W hW hWU
 
 /-- **Homogeneous-coordinates holomorphic hyperplane restriction**: for any open set
 `W_a ⊆ (Fin (n + 1) → ℂ)` containing a nonzero `a₀` whose hyperplane meets `U`, there exists
 `a ∈ W_a` with `a ≠ 0` such that `((hyperplane a : Set _) ∩ U).Nonempty` and
-`Nat.macaulayLowerDual n N + 1 ≤ spanFinrank (f '' ((hyperplane a : Set _) ∩ U))`. -/
+`PaperLib.Nat.macaulayLowerDual n N + 1 ≤ spanFinrank (f '' ((hyperplane a : Set _) ∩ U))`. -/
 theorem exists_hyperplane_restriction_holomorphic_homogeneous {n M N : ℕ} (hn : 1 ≤ n)
     {U : Set (ℙ ℂ (Fin (n + 1) → ℂ))} (hU : IsOpen U) (hUc : IsPreconnected U)
     {f : ℙ ℂ (Fin (n + 1) → ℂ) → ℙ ℂ (Fin (M + 1) → ℂ)}
@@ -1222,14 +1236,15 @@ theorem exists_hyperplane_restriction_holomorphic_homogeneous {n M N : ℕ} (hn 
     {W_a : Set (Fin (n + 1) → ℂ)} (hWa : IsOpen W_a)
     (hWaU : (W_a ∩ {a | a ≠ 0 ∧ ((hyperplane a : Set _) ∩ U).Nonempty}).Nonempty) :
     ∃ a ∈ W_a, a ≠ 0 ∧ ((hyperplane a : Set _) ∩ U).Nonempty ∧
-      Nat.macaulayLowerDual n N + 1 ≤ spanFinrank (f '' ((hyperplane a : Set _) ∩ U)) := by
+      PaperLib.Nat.macaulayLowerDual n N + 1 ≤
+        spanFinrank (f '' ((hyperplane a : Set _) ∩ U)) := by
   let W : Set (ℙ ℂ (Fin (n + 1) → ℂ)) :=
     mk' ℂ '' (Subtype.val ⁻¹' W_a : Set {v : Fin (n + 1) → ℂ // v ≠ 0})
   obtain ⟨a₀, ha₀W, ha₀_ne, ha₀U⟩ := hWaU
   have hp₀_rep : hyperplane (mk ℂ a₀ ha₀_ne).rep = hyperplane a₀ := hyperplane_mk_rep a₀ ha₀_ne
   obtain ⟨p, ⟨⟨a, ha⟩, haW, hap⟩, hpU, hrank⟩ :=
     exists_hyperplane_restriction_holomorphic hn hU hUc hf hN
-      (isOpenQuotientMap_mk'.isOpenMap _ (hWa.preimage continuous_subtype_val))
+      (isOpenQuotientMap_mk'.isOpenMap _ (hWa.preimage continuous_subtypeVal))
       ⟨mk ℂ a₀ ha₀_ne, ⟨⟨a₀, ha₀_ne⟩, ha₀W, by simp [mk'_eq_mk]⟩,
         show ((hyperplane (mk ℂ a₀ ha₀_ne).rep : Set _) ∩ U).Nonempty by rwa [hp₀_rep]⟩
   have hprep : hyperplane p.rep = hyperplane a := by
@@ -1244,12 +1259,12 @@ section BaseCaseAndWitnesses
 
 /-- **Base case (under standard Lean axioms) (`f = id`)**: for any field `K`, `n : ℕ`, and nonzero
 `a : Fin (n + 1) → K`, the hyperplane section of the identity map has `spanFinrank = n`; for
-`1 ≤ n`, this satisfies `Nat.macaulayLowerDual n n + 1 ≤
+`1 ≤ n`, this satisfies `PaperLib.Nat.macaulayLowerDual n n + 1 ≤
 spanFinrank (id '' ((hyperplane a : Set _) ∩ Set.univ))`. -/
 theorem spanFinrank_map_id_hyperplane {K : Type*} [Field K] {n : ℕ}
     {a : Fin (n + 1) → K} (ha : a ≠ 0) :
     spanFinrank ((id : ℙ K (Fin (n + 1) → K) → _) '' ((hyperplane a : Set _) ∩ Set.univ)) = n ∧
-      (1 ≤ n → Nat.macaulayLowerDual n n + 1 ≤
+      (1 ≤ n → PaperLib.Nat.macaulayLowerDual n n + 1 ≤
         spanFinrank ((id : ℙ K (Fin (n + 1) → K) → _) '' ((hyperplane a : Set _) ∩ Set.univ))) := by
   have hspan : spanFinrank ((id : ℙ K (Fin (n + 1) → K) → _) ''
       ((hyperplane a : Set _) ∩ Set.univ)) = n := by
@@ -1259,15 +1274,17 @@ theorem spanFinrank_map_id_hyperplane {K : Type*} [Field K] {n : ℕ}
   refine ⟨hspan, fun hn ↦ ?_⟩
   have hval : Nat.macaulayBinomVal n (fun i : Fin n ↦ i.val + 1) = n := by
     simp [Nat.macaulayBinomVal_def]
-  rw [hspan, Nat.macaulayLowerDual_def, (congrArg (Nat.macaulayCascade n) hval).symm.trans
-    (Nat.eq_macaulayCascade_of_strictMono (fun _ _ h ↦ Nat.add_lt_add_right h 1))]
+  have hdual := PaperLib.Nat.macaulayLowerDual_macaulayBinomVal
+    (a := fun i : Fin n ↦ i.val + 1) (fun _ _ h ↦ Nat.add_lt_add_right h 1)
+  rw [hval] at hdual
+  rw [hspan, hdual]
   obtain ⟨n', rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
   rw [Fin.sum_univ_succ]; simp
 
 /-- **Sharpness counterexample (connectedness hypothesis `IsPreconnected U`)**: on
 `ℙ ℂ (Fin 3 → ℂ)` (`n = 2`), dropping connectedness allows `spanFinrank (f '' ((hyperplane p.rep :
-Set _) ∩ U)) = 1 < 2 = Nat.macaulayLowerDual 2 1 + 1` on a whole nonempty open locus `W` of
-hyperplanes meeting `U`. -/
+Set _) ∩ U)) = 1 < 2 = PaperLib.Nat.macaulayLowerDual 2 1 + 1` on a whole nonempty open locus `W`
+of hyperplanes meeting `U`. -/
 theorem exists_not_hyperplane_restriction_of_disconnected :
     ∃ (U : Set (ℙ ℂ (Fin 3 → ℂ))) (f : ℙ ℂ (Fin 3 → ℂ) → ℙ ℂ (Fin 3 → ℂ))
       (W : Set (ℙ ℂ (Fin 3 → ℂ))),
@@ -1275,7 +1292,8 @@ theorem exists_not_hyperplane_restriction_of_disconnected :
       1 + 1 ≤ spanFinrank (f '' U) ∧ IsOpen W ∧
       (W ∩ {p | ((hyperplane p.rep : Set _) ∩ U).Nonempty}).Nonempty ∧
       ∀ p ∈ W, ((hyperplane p.rep : Set _) ∩ U).Nonempty ∧
-        spanFinrank (f '' ((hyperplane p.rep : Set _) ∩ U)) < Nat.macaulayLowerDual 2 1 + 1 := by
+        spanFinrank (f '' ((hyperplane p.rep : Set _) ∩ U)) <
+          PaperLib.Nat.macaulayLowerDual 2 1 + 1 := by
   classical
   let B₁ : Set (ℙ ℂ (Fin 3 → ℂ)) := (affineChart 0).symm '' Metric.ball (0 : Fin 2 → ℂ) (1 / 4)
   let B₂ : Set (ℙ ℂ (Fin 3 → ℂ)) := (affineChart 0).symm '' Metric.ball (![(2 : ℂ), 0]) (1 / 4)
@@ -1327,14 +1345,14 @@ theorem exists_not_hyperplane_restriction_of_disconnected :
     rw [spanFinrank_def, show (1 + 1 : ℕ) = Module.finrank ℂ (Submodule.span ℂ (Set.range v)) by
       rw [finrank_span_eq_card hli, Fintype.card_fin]]
     exact Submodule.finrank_mono hle
-  have hdual21 : Nat.macaulayLowerDual 2 1 = 1 := by
-    have hcas : Nat.macaulayCascade 2 1 = ![0, 2] := by
-      rw [show (1 : ℕ) = Nat.macaulayBinomVal 2 ![0, 2] by
-        rw [Nat.macaulayBinomVal_def, Fin.sum_univ_two]; decide]
-      exact Nat.eq_macaulayCascade_of_strictMono (by decide)
-    rw [Nat.macaulayLowerDual_def, hcas, Fin.sum_univ_two]; decide
+  have hdual21 : PaperLib.Nat.macaulayLowerDual 2 1 = 1 := by
+    rw [show (1 : ℕ) = Nat.macaulayBinomVal 2 ![0, 2] by
+      rw [Nat.macaulayBinomVal_def, Fin.sum_univ_two]; decide,
+      PaperLib.Nat.macaulayLowerDual_macaulayBinomVal (by decide), Fin.sum_univ_two]
+    decide
   have hW_prop : ∀ p ∈ W, ((hyperplane p.rep : Set _) ∩ U).Nonempty ∧
-      spanFinrank (f '' ((hyperplane p.rep : Set _) ∩ U)) < Nat.macaulayLowerDual 2 1 + 1 := by
+      spanFinrank (f '' ((hyperplane p.rep : Set _) ∩ U)) <
+        PaperLib.Nat.macaulayLowerDual 2 1 + 1 := by
     intro p ⟨hp1, hp_ball⟩
     have hnorm : ‖affineChart 1 p‖ < 1 / 8 := mem_ball_zero_iff.mp hp_ball
     have hp_rep1 : p.rep 1 ≠ 0 := (mem_affineOpen_iff 1 p).mp hp1
@@ -1392,14 +1410,15 @@ theorem exists_not_hyperplane_restriction_of_disconnected :
 quadratic Veronese-type map `f([x₀ : x₁ : x₂]) = [x₀² : x₀ x₁ : x₁² : x₂²]` from `ℙ²(ℂ)` to `ℙ³(ℂ)`
 on `U = Set.univ` (`3 + 1 ≤ spanFinrank (f '' U)`), the non-general hyperplane `p = [1 : 0 : 0]`
 (`X₀ = 0`) satisfies `((hyperplane p.rep : Set _) ∩ U).Nonempty` yet
-`spanFinrank (f '' ((hyperplane p.rep : Set _) ∩ U)) ≤ 2 < 3 = Nat.macaulayLowerDual 2 3 + 1`. -/
+`spanFinrank (f '' ((hyperplane p.rep : Set _) ∩ U)) ≤ 2 < 3 =
+PaperLib.Nat.macaulayLowerDual 2 3 + 1`. -/
 theorem exists_non_general_hyperplane_lt_macaulayLowerDual :
     ∃ (f : ℙ ℂ (Fin 3 → ℂ) → ℙ ℂ (Fin 4 → ℂ)) (p : ℙ ℂ (Fin 3 → ℂ)),
       MDifferentiableOn 𝓘(ℂ, Fin 2 → ℂ) 𝓘(ℂ, Fin 3 → ℂ) f Set.univ ∧
       3 + 1 ≤ spanFinrank (f '' Set.univ) ∧
       ((hyperplane p.rep : Set (ℙ ℂ (Fin 3 → ℂ))) ∩ Set.univ).Nonempty ∧
       spanFinrank (f '' ((hyperplane p.rep : Set (ℙ ℂ (Fin 3 → ℂ))) ∩ Set.univ)) <
-        Nat.macaulayLowerDual 2 3 + 1 := by
+        PaperLib.Nat.macaulayLowerDual 2 3 + 1 := by
   let F : (Fin 3 → ℂ) → (Fin 4 → ℂ) := fun v ↦ ![v 0 ^ 2, v 0 * v 1, v 1 ^ 2, v 2 ^ 2]
   have hF0 (v : Fin 3 → ℂ) (hv : v ≠ 0) : F v ≠ 0 := fun h0 ↦ hv <| by
     ext i; fin_cases i <;> [exact sq_eq_zero_iff.mp (by simpa [F] using congrFun h0 0);
@@ -1444,13 +1463,10 @@ theorem exists_non_general_hyperplane_lt_macaulayLowerDual :
   have hne : ((hyperplane p.rep : Set (ℙ ℂ (Fin 3 → ℂ))) ∩ Set.univ).Nonempty :=
     ⟨mk ℂ ![0, 1, 0] (fun h ↦ by simpa using congrFun h 1), by
       rw [hp_rep, SetLike.mem_coe, mem_hyperplane_iff, Fin.sum_univ_three]; simp, Set.mem_univ _⟩
-  have hdual23 : Nat.macaulayLowerDual 2 3 = 2 := by
-    rw [Nat.macaulayLowerDual_def, show Nat.macaulayCascade 2 3 = ![0, 3] by
-      rw [show (3 : ℕ) = Nat.macaulayBinomVal 2 ![0, 3] by
-        rw [Nat.macaulayBinomVal_def, Fin.sum_univ_two]; decide]
-      exact Nat.eq_macaulayCascade_of_strictMono (by decide), Fin.sum_univ_two]; decide
+  have hdual23 : PaperLib.Nat.macaulayLowerDual 2 3 = 2 :=
+    (PaperLib.Nat.macaulayLowerDual_choose (n := 2) (m := 3) le_rfl (by omega)).trans rfl
   have hlt : spanFinrank (f '' ((hyperplane p.rep : Set (ℙ ℂ (Fin 3 → ℂ))) ∩ Set.univ)) <
-      Nat.macaulayLowerDual 2 3 + 1 := by
+      PaperLib.Nat.macaulayLowerDual 2 3 + 1 := by
     let T : (Fin 2 → ℂ) →ₗ[ℂ] (Fin 4 → ℂ) :=
       { toFun := fun c ↦ ![0, 0, c 0, c 1]
         map_add' := fun a b ↦ by ext i; fin_cases i <;> simp

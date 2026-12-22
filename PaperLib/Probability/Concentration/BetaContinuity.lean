@@ -80,7 +80,7 @@ private lemma zero_mem_interior_convexHull_of_span_symm {d : ℕ}
   let p : Option bSet → EuclideanSpace ℝ (Fin d) := fun o ↦
     match o with
     | none => 0
-    | some i => if 0 ≤ Φ x i then (i : EuclideanSpace ℝ (Fin d)) else -i.1
+    | some i => if 0 ≤ Φ x i then (i : EuclideanSpace ℝ (Fin d)) else -i.val
   have hw_nn : ∀ o ∈ (Finset.univ : Finset (Option bSet)), 0 ≤ w o := by
     intro o _
     cases o with
@@ -97,8 +97,8 @@ private lemma zero_mem_interior_convexHull_of_span_symm {d : ℕ}
     | some i =>
       dsimp only [p]
       split_ifs
-      · exact subset_convexHull ℝ T (hbSet_sub i.2)
-      · exact subset_convexHull ℝ T (hT_symm _ (hbSet_sub i.2))
+      · exact subset_convexHull ℝ T (hbSet_sub i.property)
+      · exact subset_convexHull ℝ T (hT_symm _ (hbSet_sub i.property))
   have hx_eq : ∑ o : Option bSet, w o • p o = x := by
     rw [Fintype.sum_option]
     have h0 : w none • p none = 0 := by simp [p]
@@ -197,7 +197,7 @@ private lemma exists_coords_bound_of_isCGAP (r : ℕ) {m : ℕ} (hm : 0 < m) {K 
     have hT_span : Submodule.span ℝ T = ⊤ := by
       rw [Submodule.eq_top_iff']
       intro y
-      have hyW : (e.symm y : EuclideanSpace ℝ (Fin r)) ∈ W := (e.symm y).2
+      have hyW : (e.symm y : EuclideanSpace ℝ (Fin r)) ∈ W := (e.symm y).property
       obtain ⟨c, hc_supp, hc_sum⟩ := Submodule.mem_span_set.mp hyW
       have hy_eq : e.symm y = ∑ x ∈ c.support, c x •
           (if hx : x ∈ toVec '' S_n then (⟨x, Submodule.subset_span hx⟩ : W) else 0) := by
@@ -248,9 +248,10 @@ private lemma exists_coords_bound_of_isCGAP (r : ℕ) {m : ℕ} (hm : 0 < m) {K 
     have hΛW_disc : DiscreteTopology Λ_W := by
       have hL_disc : DiscreteTopology L_Z :=
         Matrix.discreteTopology_euclideanColLattice (by simp)
-      let f : Λ_W → L_Z := fun x ↦ ⟨(e.symm x.1 : EuclideanSpace ℝ (Fin r)), (hmem_ΛW x.1).mp x.2⟩
+      let f : Λ_W → L_Z :=
+        fun x ↦ ⟨(e.symm x.val : EuclideanSpace ℝ (Fin r)), (hmem_ΛW x.val).mp x.property⟩
       have hf_cont : Continuous f :=
-        ((continuous_subtype_val.comp e.symm.continuous).comp continuous_subtype_val).subtype_mk _
+        ((continuous_subtypeVal.comp e.symm.continuous).comp continuous_subtypeVal).subtype_mk _
       have hf_inj : Function.Injective f := fun x₁ x₂ h ↦ Subtype.ext (e.symm.injective
         (Subtype.ext (congrArg (fun w : L_Z ↦ (w : EuclideanSpace ℝ (Fin r))) h)))
       exact DiscreteTopology.of_continuous_injective hf_cont hf_inj
@@ -315,11 +316,11 @@ private lemma exists_coords_bound_of_isCGAP (r : ℕ) {m : ℕ} (hm : 0 < m) {K 
         let N : ℕ := Nat.floor (P.dims j)
         have hN_pos : 1 ≤ N := Nat.floor_pos.mpr h1
         let f : Finset.Icc (-(N : ℤ)) (N : ℤ) → EuclideanSpace ℝ (Fin dimW) :=
-          fun k ↦ (k.1 : ℤ) • P.gen j
+          fun k ↦ (k.val : ℤ) • P.gen j
         have hf_inj : Function.Injective f := by
           intro k₁ k₂ hk
           apply Subtype.ext
-          have hk' : ((k₁.1 - k₂.1 : ℤ) : ℝ) • P.gen j = 0 := by
+          have hk' : ((k₁.val - k₂.val : ℤ) : ℝ) • P.gen j = 0 := by
             simpa [f, sub_smul, Int.cast_smul_eq_zsmul ℝ] using sub_eq_zero.mpr hk
           rcases smul_eq_zero.mp hk' with h0 | h0
           · exact sub_eq_zero.mp (Int.cast_eq_zero.mp h0)
@@ -327,11 +328,11 @@ private lemma exists_coords_bound_of_isCGAP (r : ℕ) {m : ℕ} (hm : 0 < m) {K 
         have hf_img : Set.range f ⊆ P.image := by
           rintro _ ⟨k, rfl⟩
           rw [SymmGAP.mem_image_iff]
-          refine ⟨Pi.single j k.1, fun i ↦ ?_, ?_⟩
+          refine ⟨Pi.single j k.val, fun i ↦ ?_, ?_⟩
           · by_cases hij : i = j
             · subst hij; simp only [Pi.single_eq_same]
-              have hk_abs : |(k.1 : ℝ)| ≤ (N : ℝ) := by
-                exact_mod_cast abs_le.mpr (Finset.mem_Icc.mp k.2)
+              have hk_abs : |(k.val : ℝ)| ≤ (N : ℝ) := by
+                exact_mod_cast abs_le.mpr (Finset.mem_Icc.mp k.property)
               exact abs_le.mp (hk_abs.trans (Nat.floor_le (P.dims_pos i).le))
             · simp [Pi.single_eq_of_ne hij, (P.dims_pos i).le]
           · simp [f]
@@ -411,12 +412,12 @@ private lemma exists_coords_bound_of_isCGAP (r : ℕ) {m : ℕ} (hm : 0 < m) {K 
           push_cast; linarith
         exact_mod_cast hlt_real.le
       · simpa [liftR, SymmGAP.gen_dilate, Int.cast_smul_eq_zsmul ℝ] using hc_eval
-    let coordOf : S_n → (Fin d → ℤ) := fun ν ↦ Classical.choose (hS_cov ν.1 ν.2)
+    let coordOf : S_n → (Fin d → ℤ) := fun ν ↦ Classical.choose (hS_cov ν.val ν.property)
     have hcoord_spec : ∀ ν : S_n,
         (∀ j, |coordOf ν j| ≤
           (Nat.floor ((2 * (r : ℝ)) ^ ((3 * (r : ℝ)) / 2) * (m : ℝ)) + 1 : ℤ)) ∧
-        liftR (fun j ↦ (coordOf ν j : ℝ)) = toW ν.1 :=
-      fun ν ↦ Classical.choose_spec (hS_cov ν.1 ν.2)
+        liftR (fun j ↦ (coordOf ν j : ℝ)) = toW ν.val :=
+      fun ν ↦ Classical.choose_spec (hS_cov ν.val ν.property)
     let _ : Fintype S_n := hS_n_fin.fintype
     let S_tilde : Finset (Fin d → ℤ) := Finset.univ.image coordOf
     let h : Fin d → ℝ := fun j ↦ ∑ k : Fin r, (b j k : ℝ) * g k
@@ -682,7 +683,7 @@ private lemma rat_linearIndependent_cast_real {d d' : ℕ} (v : Fin d' → (Fin 
   intro s x hx i hi
   by_contra hxi
   let S_rest : Set (Fin d → ℚ) :=
-    (fun k : {k : Fin d' // k ∈ s ∧ k ≠ i} ↦ fun j : Fin d ↦ (v k.1 j : ℚ)) '' Set.univ
+    (fun k : {k : Fin d' // k ∈ s ∧ k ≠ i} ↦ fun j : Fin d ↦ (v k.val j : ℚ)) '' Set.univ
   have hv_mem_spanR : (fun j : Fin d ↦ (v i j : ℝ)) ∈
       Submodule.span ℝ ((fun q : Fin d → ℚ ↦ fun j ↦ (q j : ℝ)) '' S_rest) := by
     have hsum : x i • (fun j : Fin d ↦ (v i j : ℝ)) =
@@ -712,34 +713,34 @@ private lemma rat_linearIndependent_cast_real {d d' : ℕ} (v : Fin d' → (Fin 
   let N : ℤ := c.support.prod fun q ↦ ((c q).den : ℤ)
   have hN_pos : 0 < N := Finset.prod_pos fun q _ ↦ Int.natCast_pos.mpr (c q).pos
   let cZ : S_rest → ℤ := fun q ↦
-    (∏ q' ∈ c.support.erase q.1, ((c q').den : ℤ)) * (c q.1).num
-  have hcZ_eq : ∀ q : S_rest, q.1 ∈ c.support → (cZ q : ℚ) = (N : ℚ) * c q.1 := fun q hq ↦ by
-    have hN_split : N = (∏ q' ∈ c.support.erase q.1, ((c q').den : ℤ)) * ((c q.1).den : ℤ) := by
+    (∏ q' ∈ c.support.erase q.val, ((c q').den : ℤ)) * (c q.val).num
+  have hcZ_eq : ∀ q : S_rest, q.val ∈ c.support → (cZ q : ℚ) = (N : ℚ) * c q.val := fun q hq ↦ by
+    have hN_split : N = (∏ q' ∈ c.support.erase q.val, ((c q').den : ℤ)) * ((c q.val).den : ℤ) := by
       simpa [N] using (Finset.prod_erase_mul c.support (fun q' ↦ ((c q').den : ℤ)) hq).symm
     dsimp only [cZ]
     rw [hN_split]
     push_cast
-    rw [mul_assoc, mul_comm ((c q.1).den : ℚ) (c q.1), Rat.mul_den_eq_num]
+    rw [mul_assoc, mul_comm ((c q.val).den : ℚ) (c q.val), Rat.mul_den_eq_num]
   have hmem_idx : ∀ q ∈ c.support, ∃ k ∈ s, k ≠ i ∧ (fun j : Fin d ↦ (v k j : ℚ)) = q := by
     intro q hq
     obtain ⟨k, _, hkq⟩ := hc_supp hq
-    exact ⟨k.1, k.2.1, k.2.2, hkq⟩
+    exact ⟨k.val, k.property.1, k.property.2, hkq⟩
   let idxOf : (q : Fin d → ℚ) → q ∈ c.support → Fin d' := fun q hq ↦
     Classical.choose (hmem_idx q hq)
   let coeff : Fin d' → ℤ := fun j ↦
     if j = i then N
-    else -∑ q ∈ c.support.attach, if idxOf q.1 q.2 = j then cZ ⟨q.1, hc_supp q.2⟩ else 0
+    else -∑ q ∈ c.support.attach, if idxOf q.val q.prop = j then cZ ⟨q.val, hc_supp q.prop⟩ else 0
   have hcoeff_sum : ∑ j : Fin d', coeff j • v j = 0 := by
     have hQ : ∑ j : Fin d', (coeff j : ℚ) • (fun r ↦ (v j r : ℚ)) = 0 := by
       ext r
-      have hsum_c : (∑ q ∈ c.support.attach, (cZ ⟨q.1, hc_supp q.2⟩ : ℚ) * q.1 r) =
+      have hsum_c : (∑ q ∈ c.support.attach, (cZ ⟨q.val, hc_supp q.property⟩ : ℚ) * q.val r) =
           (N : ℚ) * (v i r : ℚ) := by
         have hcr := congrFun hc_sum r
         rw [Finsupp.sum] at hcr
-        calc ∑ q ∈ c.support.attach, (cZ ⟨q.1, hc_supp q.2⟩ : ℚ) * q.1 r
-            = ∑ q ∈ c.support.attach, (N : ℚ) * (c q.1 * q.1 r) := by
+        calc ∑ q ∈ c.support.attach, (cZ ⟨q.val, hc_supp q.property⟩ : ℚ) * q.val r
+            = ∑ q ∈ c.support.attach, (N : ℚ) * (c q.val * q.val r) := by
                 refine Finset.sum_congr rfl fun q _ ↦ by
-                  rw [hcZ_eq ⟨q.1, hc_supp q.2⟩ q.2, mul_assoc]
+                  rw [hcZ_eq ⟨q.val, hc_supp q.property⟩ q.property, mul_assoc]
           _ = (N : ℚ) * ∑ q ∈ c.support, c q * q r := by
                 rw [← Finset.mul_sum, Finset.sum_attach c.support (fun q ↦ c q * q r)]
           _ = (N : ℚ) * (v i r : ℚ) := by
@@ -752,10 +753,10 @@ private lemma rat_linearIndependent_cast_real {d d' : ℕ} (v : Fin d' → (Fin 
           (fun j ↦ (v (idxOf q hq) j : ℚ)) = q := fun q hq ↦
         (Classical.choose_spec (hmem_idx q hq)).2.2
       have hrest : ∑ j ∈ Finset.univ.erase i, (coeff j : ℚ) * (v j r : ℚ) =
-          -∑ q ∈ c.support.attach, (cZ ⟨q.1, hc_supp q.2⟩ : ℚ) * q.1 r := by
+          -∑ q ∈ c.support.attach, (cZ ⟨q.val, hc_supp q.property⟩ : ℚ) * q.val r := by
         have hcoeff_ne : ∀ j ∈ Finset.univ.erase i, (coeff j : ℚ) * (v j r : ℚ) =
             -∑ q ∈ c.support.attach,
-              if idxOf q.1 q.2 = j then (cZ ⟨q.1, hc_supp q.2⟩ : ℚ) * q.1 r else 0 := by
+              if idxOf q.val q.prop = j then (cZ ⟨q.val, hc_supp q.prop⟩ : ℚ) * q.val r else 0 := by
           intro j hj
           have hji : j ≠ i := (Finset.mem_erase.mp hj).1
           dsimp only [coeff]
@@ -764,13 +765,13 @@ private lemma rat_linearIndependent_cast_real {d d' : ℕ} (v : Fin d' → (Fin 
           rw [neg_mul, Finset.sum_mul, neg_inj]
           refine Finset.sum_congr rfl fun q _ ↦ ?_
           split_ifs with hqj
-          · rw [← hqj, congrFun (hidx_eq q.1 q.2) r]
+          · rw [← hqj, congrFun (hidx_eq q.val q.property) r]
           · simp
         rw [Finset.sum_congr rfl hcoeff_ne, Finset.sum_neg_distrib, Finset.sum_comm]
         congr 1
         refine Finset.sum_congr rfl fun q _hq ↦ ?_
         rw [Finset.sum_ite_eq]
-        simp [Finset.mem_erase, hidx_ne q.1 q.2]
+        simp [Finset.mem_erase, hidx_ne q.val q.property]
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
       rw [← hsplit_i, hrest, hsum_c]
       have hci : coeff i = N := by simp [coeff]
@@ -816,8 +817,8 @@ private lemma exists_isCGAP_subseq_compl_subset_liminf
     obtain ⟨n, hn_fib, hn_nlt⟩ := hinf.nonempty
     exact ⟨n, Nat.not_lt.mp (by simpa using hn_nlt), hn_fib⟩
   obtain ⟨φ₁, hφ₁_strict, hφ₁_eq⟩ := extraction_of_frequently hd₀_freq
-  let d : ℕ := d₀.1
-  have hd_le_r : d ≤ r := d₀.2
+  let d : ℕ := d₀.val
+  have hd_le_r : d ≤ r := d₀.property
   have hcoord₁ : ∀ k : ℕ, HasCoordsBound r m d (K (φ₁ k)) := fun k ↦ by
     have hk := Classical.choose_spec (hcoord (φ₁ k))
     have hdeq : Classical.choose (hcoord (φ₁ k)) = d := congrArg Subtype.val (hφ₁_eq k)
@@ -825,20 +826,20 @@ private lemma exists_isCGAP_subseq_compl_subset_liminf
   let Box : Type := Fin d → Set.Icc (-B) B
   have hBox_spec : ∀ k : ℕ, ∃ (S_box : Finset Box) (h : Fin d → ℝ),
       S_box.card ≤ m ∧
-      (0 : Fin d → ℤ) ∈ S_box.image (fun c j ↦ (c j).1) ∧
-      (∀ c ∈ S_box.image (fun c' : Box ↦ fun j ↦ (c' j).1),
-        -c ∈ S_box.image (fun c' : Box ↦ fun j ↦ (c' j).1)) ∧
+      (0 : Fin d → ℤ) ∈ S_box.image (fun c j ↦ (c j).val) ∧
+      (∀ c ∈ S_box.image (fun c' : Box ↦ fun j ↦ (c' j).val),
+        -c ∈ S_box.image (fun c' : Box ↦ fun j ↦ (c' j).val)) ∧
       (∀ c : Fin d → ℤ, (fun j ↦ (c j : ℝ)) ∈
         convexHull ℝ ((fun c' : Fin d → ℤ ↦ fun j ↦ (c' j : ℝ)) ''
-          ((S_box.image (fun c' : Box ↦ fun j ↦ (c' j).1) : Finset _) : Set _)) →
-        c ∈ S_box.image (fun c' : Box ↦ fun j ↦ (c' j).1)) ∧
-      K (φ₁ k) = {x : ℝ | ∃ c ∈ S_box.image (fun c' : Box ↦ fun j ↦ (c' j).1),
+          ((S_box.image (fun c' : Box ↦ fun j ↦ (c' j).val) : Finset _) : Set _)) →
+        c ∈ S_box.image (fun c' : Box ↦ fun j ↦ (c' j).val)) ∧
+      K (φ₁ k) = {x : ℝ | ∃ c ∈ S_box.image (fun c' : Box ↦ fun j ↦ (c' j).val),
         x = ∑ j : Fin d, (c j : ℝ) * h j} := by
     intro k
     obtain ⟨_, S_tilde, h, hcard, h0, hsymm, hB, hconv, hKeq⟩ := hcoord₁ k
-    let toBox : (c : S_tilde) → Box := fun c j ↦ ⟨c.1 j, abs_le.mp (hB c.1 c.2 j)⟩
+    let toBox : (c : S_tilde) → Box := fun c j ↦ ⟨c.val j, abs_le.mp (hB c.val c.property j)⟩
     let S_box : Finset Box := Finset.univ.image toBox
-    have himg : S_box.image (fun c' : Box ↦ fun j ↦ (c' j).1) = S_tilde := by
+    have himg : S_box.image (fun c' : Box ↦ fun j ↦ (c' j).val) = S_tilde := by
       ext c
       simp only [S_box, Finset.mem_image, Finset.mem_univ, true_and, Subtype.exists]
       constructor
@@ -862,7 +863,7 @@ private lemma exists_isCGAP_subseq_compl_subset_liminf
     obtain ⟨k, hk_fib, hk_nlt⟩ := hinf.nonempty
     exact ⟨k, Nat.not_lt.mp (by simpa using hk_nlt), hk_fib⟩
   obtain ⟨φ₂, hφ₂_strict, hφ₂_eq⟩ := extraction_of_frequently hS_box_freq
-  let S₀ : Finset (Fin d → ℤ) := S_box.image (fun c' : Box ↦ fun j ↦ (c' j).1)
+  let S₀ : Finset (Fin d → ℤ) := S_box.image (fun c' : Box ↦ fun j ↦ (c' j).val)
   let hSeq : ℕ → (Fin d → ℝ) := fun k ↦ Classical.choose (Classical.choose_spec (hBox_spec (φ₂ k)))
   have hS₀_spec : ∀ k : ℕ,
       S₀.card ≤ m ∧ (0 : Fin d → ℤ) ∈ S₀ ∧ (∀ c ∈ S₀, -c ∈ S₀) ∧
@@ -875,23 +876,23 @@ private lemma exists_isCGAP_subseq_compl_subset_liminf
     have h1 : S₀.card ≤ m := Finset.card_image_le.trans (hSeq_eq ▸ hspec.1)
     have h2 : (0 : Fin d → ℤ) ∈ S₀ :=
       (congrArg (fun T : Finset Box ↦
-        (0 : Fin d → ℤ) ∈ T.image (fun c' : Box ↦ fun j ↦ (c' j).1)) hSeq_eq).mp hspec.2.1
+        (0 : Fin d → ℤ) ∈ T.image (fun c' : Box ↦ fun j ↦ (c' j).val)) hSeq_eq).mp hspec.2.1
     have h3 : ∀ c ∈ S₀, -c ∈ S₀ :=
       (congrArg (fun T : Finset Box ↦
-        ∀ c ∈ T.image (fun c' : Box ↦ fun j ↦ (c' j).1),
-          -c ∈ T.image (fun c' : Box ↦ fun j ↦ (c' j).1)) hSeq_eq).mp hspec.2.2.1
+        ∀ c ∈ T.image (fun c' : Box ↦ fun j ↦ (c' j).val),
+          -c ∈ T.image (fun c' : Box ↦ fun j ↦ (c' j).val)) hSeq_eq).mp hspec.2.2.1
     have h4 : ∀ c : Fin d → ℤ, (fun j ↦ (c j : ℝ)) ∈
         convexHull ℝ ((fun c' : Fin d → ℤ ↦ fun j ↦ (c' j : ℝ)) '' (S₀ : Set _)) → c ∈ S₀ :=
       (congrArg (fun T : Finset Box ↦ ∀ c : Fin d → ℤ, (fun j ↦ (c j : ℝ)) ∈
         convexHull ℝ ((fun c' : Fin d → ℤ ↦ fun j ↦ (c' j : ℝ)) ''
-          ((T.image (fun c' : Box ↦ fun j ↦ (c' j).1) : Finset _) : Set _)) →
-        c ∈ T.image (fun c' : Box ↦ fun j ↦ (c' j).1)) hSeq_eq).mp hspec.2.2.2.1
+          ((T.image (fun c' : Box ↦ fun j ↦ (c' j).val) : Finset _) : Set _)) →
+        c ∈ T.image (fun c' : Box ↦ fun j ↦ (c' j).val)) hSeq_eq).mp hspec.2.2.2.1
     have h5 : K (φ₁ (φ₂ k)) = {x : ℝ | ∃ c ∈ S₀, x = ∑ j : Fin d, (c j : ℝ) * hSeq k j} := by
       have h5' : K (φ₁ (φ₂ k)) = {x : ℝ | ∃ c ∈ (Classical.choose (hBox_spec (φ₂ k))).image
-          (fun c' : Box ↦ fun j ↦ (c' j).1), x = ∑ j : Fin d, (c j : ℝ) * hSeq k j} :=
+          (fun c' : Box ↦ fun j ↦ (c' j).val), x = ∑ j : Fin d, (c j : ℝ) * hSeq k j} :=
         hspec.2.2.2.2
       exact (congrArg (fun T : Finset Box ↦ K (φ₁ (φ₂ k)) = {x : ℝ | ∃ c ∈
-        T.image (fun c' : Box ↦ fun j ↦ (c' j).1), x = ∑ j : Fin d, (c j : ℝ) * hSeq k j})
+        T.image (fun c' : Box ↦ fun j ↦ (c' j).val), x = ∑ j : Fin d, (c j : ℝ) * hSeq k j})
         hSeq_eq).mp h5'
     exact ⟨h1, h2, h3, h4, h5⟩
   obtain ⟨φ₃, hφ₃_strict, hφ₃_dich⟩ :=
@@ -1039,7 +1040,7 @@ private lemma exists_isCGAP_subseq_compl_subset_liminf
   have hd'_le_r : d' ≤ r := hd'_le_d.trans hd_le_r
   let bFin : Module.Basis (Fin d') ℤ L' := b'.reindex (Fintype.equivFin ι)
   let gstar : EuclideanSpace ℝ (Fin r) := WithLp.toLp 2 fun j : Fin r ↦
-    if hj : (j : ℕ) < d' then xstar (bFin ⟨j, hj⟩).1 else 0
+    if hj : (j : ℕ) < d' then xstar (bFin ⟨j, hj⟩).val else 0
   let embedR : (Fin d' → ℝ) →ₗ[ℝ] EuclideanSpace ℝ (Fin r) :=
     { toFun := fun y ↦ WithLp.toLp 2 fun j : Fin r ↦ if hj : (j : ℕ) < d' then y ⟨j, hj⟩ else 0
       map_add' := fun y₁ y₂ ↦ by ext j; dsimp; split_ifs <;> simp
@@ -1047,10 +1048,11 @@ private lemma exists_isCGAP_subseq_compl_subset_liminf
   have hembedR_inj : Function.Injective embedR := by
     intro y₁ y₂ hy
     ext i
-    have hj := congrArg (fun v : EuclideanSpace ℝ (Fin r) ↦ v ⟨i.1, lt_of_lt_of_le i.2 hd'_le_r⟩) hy
-    simpa [embedR, i.2] using hj
+    have hj :=
+      congrArg (fun v : EuclideanSpace ℝ (Fin r) ↦ v ⟨i.val, lt_of_lt_of_le i.isLt hd'_le_r⟩) hy
+    simpa [embedR, i.isLt] using hj
   let pts : Set (Fin d' → ℝ) :=
-    (fun c : S_bdd ↦ fun i : Fin d' ↦ (bFin.repr ⟨c.1, hS_bdd_sub_L' c.1 c.2⟩ i : ℝ)) ''
+    (fun c : S_bdd ↦ fun i : Fin d' ↦ (bFin.repr ⟨c.val, hS_bdd_sub_L' c.val c.property⟩ i : ℝ)) ''
       Set.univ
   have hpts_fin : pts.Finite := (Set.finite_univ.image _)
   let Vstar : Set (EuclideanSpace ℝ (Fin r)) := convexHull ℝ (embedR '' pts)
@@ -1062,12 +1064,12 @@ private lemma exists_isCGAP_subseq_compl_subset_liminf
     let negL : EuclideanSpace ℝ (Fin r) →ₗ[ℝ] EuclideanSpace ℝ (Fin r) := -LinearMap.id
     have hneg_img : negL.toAffineMap '' (embedR '' pts) ⊆ embedR '' pts := by
       rintro _ ⟨_, ⟨_, ⟨c, _, rfl⟩, rfl⟩, rfl⟩
-      refine ⟨_, ⟨⟨-c.1, h_bdd_symm c.1 c.2⟩, Set.mem_univ _, rfl⟩, ?_⟩
+      refine ⟨_, ⟨⟨-c.val, h_bdd_symm c.val c.property⟩, Set.mem_univ _, rfl⟩, ?_⟩
       ext j
       dsimp [negL, embedR]
       split_ifs with hj
-      · have heq : (⟨-c.1, hS_bdd_sub_L' (-c.1) (h_bdd_symm c.1 c.2)⟩ : L') =
-            -⟨c.1, hS_bdd_sub_L' c.1 c.2⟩ := rfl
+      · have heq : (⟨-c.val, hS_bdd_sub_L' (-c.val) (h_bdd_symm c.val c.property)⟩ : L') =
+            -⟨c.val, hS_bdd_sub_L' c.val c.property⟩ := rfl
         rw [heq, map_neg]
         simp
       · simp
@@ -1084,7 +1086,7 @@ private lemma exists_isCGAP_subseq_compl_subset_liminf
     simp
   have hVstar_lat : {ν : Fin r → ℤ | WithLp.toLp 2 (fun j ↦ (ν j : ℝ)) ∈ Vstar} =
       (fun c : S_bdd ↦ fun j : Fin r ↦
-        if hj : (j : ℕ) < d' then bFin.repr ⟨c.1, hS_bdd_sub_L' c.1 c.2⟩ ⟨j, hj⟩ else 0) ''
+        if hj : (j : ℕ) < d' then bFin.repr ⟨c.val, hS_bdd_sub_L' c.val c.prop⟩ ⟨j, hj⟩ else 0) ''
         Set.univ := by
     ext ν
     simp only [Set.mem_ofPred_eq, Set.mem_image, Set.mem_univ, true_and]
@@ -1102,7 +1104,7 @@ private lemma exists_isCGAP_subseq_compl_subset_liminf
         simp only [embedR, LinearMap.coe_mk, AddHom.coe_mk, WithLp.ofLp_toLp,
           hj, ↓reduceDIte] at hjj
         exact Int.cast_eq_zero.mp hjj.symm
-      let μ : Fin d' → ℤ := fun i ↦ ν ⟨i.1, lt_of_lt_of_le i.2 hd'_le_r⟩
+      let μ : Fin d' → ℤ := fun i ↦ ν ⟨i.val, lt_of_lt_of_le i.isLt hd'_le_r⟩
       have hν_eq_embed : WithLp.toLp 2 (fun j ↦ (ν j : ℝ)) =
           embedR (fun i ↦ (μ i : ℝ)) := by
         ext j; dsimp [embedR, μ]
@@ -1116,23 +1118,23 @@ private lemma exists_isCGAP_subseq_compl_subset_liminf
         obtain ⟨y, hy, hy_eq⟩ := hν
         rwa [← hembedR_inj hy_eq]
       let Ψ : (Fin d' → ℝ) →ₗ[ℝ] (Fin d → ℝ) :=
-        { toFun := fun y ↦ ∑ i : Fin d', y i • (fun j : Fin d ↦ ((bFin i).1 j : ℝ))
+        { toFun := fun y ↦ ∑ i : Fin d', y i • (fun j : Fin d ↦ ((bFin i).val j : ℝ))
           map_add' := fun y₁ y₂ ↦ by simp [add_smul, Finset.sum_add_distrib]
           map_smul' := fun r y ↦ by simp [Finset.smul_sum, smul_smul] }
       have _hΨ_inj : Function.Injective Ψ := by
         rw [injective_iff_map_eq_zero]
         intro y hy
-        have hli := rat_linearIndependent_cast_real (fun i ↦ (bFin i).1)
+        have hli := rat_linearIndependent_cast_real (fun i ↦ (bFin i).val)
           (bFin.linearIndependent.map' L'.subtype (Submodule.ker_subtype L'))
         have h0 := (Fintype.linearIndependent_iff.mp hli) y hy
         ext i; exact h0 i
       let c : L' := ∑ i : Fin d', μ i • bFin i
-      have hc_Ψ : Ψ (fun i ↦ (μ i : ℝ)) = fun j : Fin d ↦ (c.1 j : ℝ) := by
+      have hc_Ψ : Ψ (fun i ↦ (μ i : ℝ)) = fun j : Fin d ↦ (c.val j : ℝ) := by
         ext j
         simp only [Ψ, LinearMap.coe_mk, AddHom.coe_mk, Finset.sum_apply, Pi.smul_apply,
           smul_eq_mul, c, Submodule.coe_sum, Submodule.coe_smul_of_tower, Int.cast_sum,
           Int.cast_mul]
-      have hc_hull : (fun j : Fin d ↦ (c.1 j : ℝ)) ∈
+      have hc_hull : (fun j : Fin d ↦ (c.val j : ℝ)) ∈
           convexHull ℝ ((fun c' : Fin d → ℤ ↦ fun j ↦ (c' j : ℝ)) '' (S_bdd : Set _)) := by
         have hmem_img : Ψ.toAffineMap (fun i ↦ (μ i : ℝ)) ∈ Ψ.toAffineMap '' convexHull ℝ pts :=
           ⟨_, hμ_hull, rfl⟩
@@ -1140,9 +1142,10 @@ private lemma exists_isCGAP_subseq_compl_subset_liminf
         have hpts_img : Ψ.toAffineMap '' pts ⊆
             (fun c' : Fin d → ℤ ↦ fun j ↦ (c' j : ℝ)) '' (S_bdd : Set _) := by
           rintro _ ⟨_, ⟨c', _, rfl⟩, rfl⟩
-          refine ⟨c'.1, c'.2, ?_⟩
+          refine ⟨c'.val, c'.property, ?_⟩
           ext j
-          have hrep := congrArg Subtype.val (bFin.sum_repr ⟨c'.1, hS_bdd_sub_L' c'.1 c'.2⟩)
+          have hrep :=
+            congrArg Subtype.val (bFin.sum_repr ⟨c'.val, hS_bdd_sub_L' c'.val c'.property⟩)
           have hrep_j := congrFun hrep j
           simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, Finset.sum_apply,
             Pi.smul_apply, smul_eq_mul] at hrep_j
@@ -1151,13 +1154,13 @@ private lemma exists_isCGAP_subseq_compl_subset_liminf
           exact_mod_cast hrep_j.symm
         have hmem_target := convexHull_mono hpts_img hmem_img
         simpa [← hc_Ψ] using hmem_target
-      have hc_mem_S_bdd : c.1 ∈ S_bdd := hconv_bdd c.1 hc_hull
-      have hμ_eq : μ = bFin.repr ⟨c.1, hS_bdd_sub_L' c.1 hc_mem_S_bdd⟩ := by
+      have hc_mem_S_bdd : c.val ∈ S_bdd := hconv_bdd c.val hc_hull
+      have hμ_eq : μ = bFin.repr ⟨c.val, hS_bdd_sub_L' c.val hc_mem_S_bdd⟩ := by
         ext i
         have hrep := bFin.repr_sum_self μ
         change μ i = (bFin.repr c) i
         rw [hrep]
-      refine ⟨⟨c.1, hc_mem_S_bdd⟩, ?_⟩
+      refine ⟨⟨c.val, hc_mem_S_bdd⟩, ?_⟩
       ext j
       split_ifs with hj
       · rw [← hμ_eq]
@@ -1179,21 +1182,21 @@ private lemma exists_isCGAP_subseq_compl_subset_liminf
         ((if hj : (j : ℕ) < d' then bFin.repr ⟨c, hS_bdd_sub_L' c hc⟩ ⟨j, hj⟩ else 0 : ℤ) : ℝ) *
           gstar j := by
     intro c hc
-    have hc_repr : c = ∑ i : Fin d', (bFin.repr ⟨c, hS_bdd_sub_L' c hc⟩ i) • (bFin i).1 := by
+    have hc_repr : c = ∑ i : Fin d', (bFin.repr ⟨c, hS_bdd_sub_L' c hc⟩ i) • (bFin i).val := by
       have hsr := (congrArg Subtype.val (bFin.sum_repr ⟨c, hS_bdd_sub_L' c hc⟩)).symm
       simpa only [Submodule.coe_sum, Submodule.coe_smul_of_tower] using hsr
     have hxstar_lin : xstar c =
-        ∑ i : Fin d', (bFin.repr ⟨c, hS_bdd_sub_L' c hc⟩ i : ℝ) * xstar (bFin i).1 := by
+        ∑ i : Fin d', (bFin.repr ⟨c, hS_bdd_sub_L' c hc⟩ i : ℝ) * xstar (bFin i).val := by
       have hlim1 := hL'_lim c (hS_bdd_sub_L' c hc)
       have hlim2 : Tendsto (fun k ↦ ∑ i : Fin d',
           (bFin.repr ⟨c, hS_bdd_sub_L' c hc⟩ i : ℝ) *
-            ∑ j : Fin d, ((bFin i).1 j : ℝ) * h_final k j) atTop
+            ∑ j : Fin d, ((bFin i).val j : ℝ) * h_final k j) atTop
           (𝓝 (∑ i : Fin d', (bFin.repr ⟨c, hS_bdd_sub_L' c hc⟩ i : ℝ) *
-            xstar (bFin i).1)) :=
-        tendsto_finset_sum_real _ fun i _ ↦ (hL'_lim (bFin i).1 (bFin i).2).const_mul _
+            xstar (bFin i).val)) :=
+        tendsto_finset_sum_real _ fun i _ ↦ (hL'_lim (bFin i).val (bFin i).property).const_mul _
       have hfun_eq : ∀ k : ℕ, ∑ j : Fin d, (c j : ℝ) * h_final k j =
           ∑ i : Fin d', (bFin.repr ⟨c, hS_bdd_sub_L' c hc⟩ i : ℝ) *
-            ∑ j : Fin d, ((bFin i).1 j : ℝ) * h_final k j := fun k ↦ by
+            ∑ j : Fin d, ((bFin i).val j : ℝ) * h_final k j := fun k ↦ by
         conv_lhs => rw [hc_repr]
         simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Int.cast_sum, Int.cast_mul,
           Finset.sum_mul, mul_assoc]
@@ -1207,16 +1210,16 @@ private lemma exists_isCGAP_subseq_compl_subset_liminf
         ((if hj : (j : ℕ) < d' then bFin.repr ⟨c, hS_bdd_sub_L' c hc⟩ ⟨j, hj⟩ else 0 : ℤ) : ℝ) *
           gstar j =
         if hj : (j : ℕ) < d' then
-          (bFin.repr ⟨c, hS_bdd_sub_L' c hc⟩ ⟨j, hj⟩ : ℝ) * xstar (bFin ⟨j, hj⟩).1 else 0 := by
+          (bFin.repr ⟨c, hS_bdd_sub_L' c hc⟩ ⟨j, hj⟩ : ℝ) * xstar (bFin ⟨j, hj⟩).val else 0 := by
       intro j; dsimp [gstar]; split_ifs <;> simp
     simp_rw [hterm]
     have hsum_r : ∑ j : Fin r,
         (if hj : (j : ℕ) < d' then
-          (bFin.repr ⟨c, hS_bdd_sub_L' c hc⟩ ⟨j, hj⟩ : ℝ) * xstar (bFin ⟨j, hj⟩).1 else 0) =
-        ∑ i : Fin d', (bFin.repr ⟨c, hS_bdd_sub_L' c hc⟩ i : ℝ) * xstar (bFin i).1 := by
+          (bFin.repr ⟨c, hS_bdd_sub_L' c hc⟩ ⟨j, hj⟩ : ℝ) * xstar (bFin ⟨j, hj⟩).val else 0) =
+        ∑ i : Fin d', (bFin.repr ⟨c, hS_bdd_sub_L' c hc⟩ i : ℝ) * xstar (bFin i).val := by
       rw [Fin.sum_univ_eq_sum_range (fun n ↦
         if hn : n < d' then (bFin.repr ⟨c, hS_bdd_sub_L' c hc⟩ ⟨n, hn⟩ : ℝ) *
-          xstar (bFin ⟨n, hn⟩).1 else 0) r,
+          xstar (bFin ⟨n, hn⟩).val else 0) r,
         ← Finset.sum_subset (Finset.range_mono hd'_le_r) (fun n _ hn ↦ by
           have : ¬ n < d' := by simpa using hn
           simp [this]),
@@ -1231,9 +1234,9 @@ private lemma exists_isCGAP_subseq_compl_subset_liminf
       have hν_lat : ν ∈ {ν' : Fin r → ℤ | WithLp.toLp 2 (fun j ↦ (ν' j : ℝ)) ∈ Vstar} := hν
       rw [hVstar_lat] at hν_lat
       obtain ⟨c, _, rfl⟩ := hν_lat
-      refine ⟨c.1, c.2, ?_⟩
+      refine ⟨c.val, c.property, ?_⟩
       dsimp only
-      exact hxstar_eq_sum c.1 c.2
+      exact hxstar_eq_sum c.val c.property
     · rintro ⟨c, hc, rfl⟩
       have hν_lat : (fun j : Fin r ↦
           if hj : (j : ℕ) < d' then bFin.repr ⟨c, hS_bdd_sub_L' c hc⟩ ⟨j, hj⟩ else 0) ∈

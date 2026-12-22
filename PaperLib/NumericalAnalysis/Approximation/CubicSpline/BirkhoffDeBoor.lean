@@ -5,23 +5,30 @@ public import PaperLib.NumericalAnalysis.Approximation.HolladayMinimumCurvature
 public import PaperLib.NumericalAnalysis.Approximation.NaturalCubicSpline
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 
-import PaperLib.NumericalAnalysis.Approximation.CubicSpline.ErrorBound
+import PaperLib.NumericalAnalysis.Approximation.CubicSpline.Clamped
+import PaperLib.NumericalAnalysis.Approximation.CubicSpline.Hermite
+import PaperLib.NumericalAnalysis.Approximation.CubicSpline.HermiteBasis
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.ContDiff.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Calculus.LocalExtr.Rolle
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.ContDiff.ClosedInterval
-import TauCeti.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 
 /-!
 # Birkhoff--de Boor (1964) Cubic Spline Derivative and Uniform Error Bounds
 Mesh ratio `meshRatio`, factor `3 * M * (1 + M) ^ 2`, uniform-mesh Rolle recursion, clamped eq.
 (27) & eq. (29) `O(h^4)` bounds, `IsNaturalCubicSpline` bridge & `O(h^4)` bound, and witnesses.
+
+## References
+
+* J. S. C. Prentice, *Enhancing the accuracy of the Taylor polynomial by determining the
+  remainder term*, arXiv:2302.09216 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -137,8 +144,9 @@ theorem birkhoffDeBoor_uniform_recursion {n : ℕ} (hn : 2 ≤ n) {a h B₃ : �
   let x (k : ℕ) := a + (k : ℝ) * h; let I := Icc a (a + n * h); let D2 := iteratedDeriv 2 e
   obtain ⟨j, hj⟩ := exists_panel_mem_Icc (by omega : 1 ≤ n) (fun k : Fin (n + 1) ↦ x k)
     (by simpa [x] using ht)
-  let i : ℕ := if j.1 + 1 < n then j.1 else n - 2
-  have ⟨hi_b, hj_ge, hj_le⟩ : i + 2 ≤ n ∧ i ≤ j.1 ∧ j.1 ≤ i + 1 := by dsimp [i]; split_ifs <;> omega
+  let i : ℕ := if j.val + 1 < n then j.val else n - 2
+  have ⟨hi_b, hj_ge, hj_le⟩ : i + 2 ≤ n ∧ i ≤ j.val ∧ j.val ≤ i + 1 := by
+      dsimp [i]; split_ifs <;> omega
   have hx_mono : Monotone x := fun _ _ h ↦ by dsimp [x]; gcongr
   have hx_lt (k) : x k < x (k + 1) := by dsimp [x]; push_cast; linarith
   have hlen (k) : x (k + 1) - x k = h := by dsimp [x]; push_cast; ring
@@ -184,19 +192,22 @@ theorem birkhoffDeBoor_uniform_recursion {n : ℕ} (hn : 2 ≤ n) {a h B₃ : �
     have h2 : |D2 z - D2 η| ≤ 2 * B₃ * h :=
       (abs_sub_le _ (D2 (x (i + 1))) _).trans ((add_le_add (hmid z hz) hmid_η).trans_eq (by ring))
     rw [hd2_η, sub_zero] at h2; exact h2.trans (by nlinarith)
-  have hj_blk := Icc_subset_Icc (hx_mono hj_ge) (hx_mono (by omega : j.1 + 1 ≤ i + 2))
-  have ht_j : t ∈ Icc (x j.1) (x (j.1 + 1)) := by simpa [Fin.val_castSucc, Fin.val_succ] using hj
-  obtain ⟨ξ, hξ, hd_ξ⟩ := hrolle1 j.1 j.2
-  have hd1_bd (z) (hz : z ∈ Icc (x j.1) (x (j.1 + 1))) : |deriv e z| ≤ 2 * (3 * B₃ * h) * h :=
-    (abs_le_of_hasDerivAt_vanish (L := h) (he1_c.mono (hsub_c j.1 j.2)) (fun w hw ↦ he2_hd w
-      (hsub_c j.1 j.2 (Ioo_subset_Icc_self hw))) (fun w hw ↦ hd2_bd w (hj_blk
+  have hj_blk := Icc_subset_Icc (hx_mono hj_ge) (hx_mono (by omega : j.val + 1 ≤ i + 2))
+  have ht_j : t ∈ Icc (x j.val) (x (j.val + 1)) := by
+      simpa [Fin.val_castSucc, Fin.val_succ] using hj
+  obtain ⟨ξ, hξ, hd_ξ⟩ := hrolle1 j.val j.isLt
+  have hd1_bd (z) (hz : z ∈ Icc (x j.val) (x (j.val + 1))) : |deriv e z| ≤ 2 * (3 * B₃ * h) * h :=
+    (abs_le_of_hasDerivAt_vanish (L := h) (he1_c.mono (hsub_c j.val j.isLt)) (fun w hw ↦ he2_hd w
+      (hsub_c j.val j.isLt (Ioo_subset_Icc_self hw))) (fun w hw ↦ hd2_bd w (hj_blk
       (Ioo_subset_Icc_self hw))) hz (Ioo_subset_Icc_self hξ) hd_ξ (abs_sub_le_iff.mpr
-      ⟨by linarith [hz.2, hξ.1, hlen j.1], by linarith [hξ.2, hz.1, hlen j.1]⟩)
+      ⟨by linarith [hz.2, hξ.1, hlen j.val], by linarith [hξ.2, hz.1, hlen j.val]⟩)
       (by positivity)).trans (by nlinarith [mul_nonneg hB₃ hh.le])
   have ht_d0 : |e t| ≤ 6 * B₃ * h ^ 3 := (abs_le_of_hasDerivAt_vanish (L := h) (he0_c.mono
-    (hsub_c j.1 j.2)) (fun w hw ↦ he1_hd w (hsub_c j.1 j.2 (Ioo_subset_Icc_self hw))) (fun w hw ↦
-    hd1_bd w (Ioo_subset_Icc_self hw)) ht_j (left_mem_Icc.mpr (hx_lt j.1).le) (hxk j.1 j.2.le)
-    (by rw [abs_of_nonneg (sub_nonneg.mpr ht_j.1)]; linarith [ht_j.2, hlen j.1])
+    (hsub_c j.val j.isLt)) (fun w hw ↦ he1_hd w (hsub_c j.val j.isLt (Ioo_subset_Icc_self hw)))
+        (fun w hw ↦
+    hd1_bd w (Ioo_subset_Icc_self hw)) ht_j (left_mem_Icc.mpr (hx_lt j.val).le)
+        (hxk j.val j.isLt.le)
+    (by rw [abs_of_nonneg (sub_nonneg.mpr ht_j.1)]; linarith [ht_j.2, hlen j.val])
     (by positivity)).trans_eq (by ring)
   exact ⟨hd2_bd t (hj_blk ht_j), hd1_bd t ht_j, ht_d0⟩
 end UniformRecursion
@@ -215,6 +226,117 @@ private lemma uniform_knot_step {N : ℕ} {a h : ℝ} {x : Fin (N + 1) → ℝ}
     (hx : ∀ k : Fin (N + 1), x k = a + (k : ℝ) * h) (j : Fin N) :
     x j.succ - x j.castSucc = h := by
   rw [hx j.succ, hx j.castSucc]; simp [Fin.val_succ, Fin.val_castSucc]; ring
+
+private lemma derivWithin_Icc_eq_deriv {f : ℝ → ℝ} {U : Set ℝ} {a b z : ℝ} (hab : a < b)
+    (hU : IsOpen U) (hsub : Icc a b ⊆ U) (hf : ContDiffOn ℝ 4 f U) (hz : z ∈ Icc a b) :
+    derivWithin f (Icc a b) z = deriv f z :=
+  ((hf.contDiffAt (hU.mem_nhds (hsub hz))).differentiableAt
+    (by norm_num)).hasDerivAt.hasDerivWithinAt.derivWithin (uniqueDiffOn_Icc hab z hz)
+
+private lemma iteratedDerivWithin_Icc_eq_iteratedDeriv {f : ℝ → ℝ} {U : Set ℝ} {a b z : ℝ}
+    (hab : a < b) (hU : IsOpen U) (hsub : Icc a b ⊆ U) (hf : ContDiffOn ℝ 4 f U)
+    {k : ℕ} (hk : k ≤ 4) (hz : z ∈ Icc a b) :
+    iteratedDerivWithin k f (Icc a b) z = iteratedDeriv k f z :=
+  iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Icc hab)
+    ((hf.contDiffAt (hU.mem_nhds (hsub hz))).of_le (mod_cast hk)) hz
+
+private lemma abs_hermite_right_residual_le' {f : ℝ → ℝ} {U : Set ℝ} {a b M₄ : ℝ}
+    (hab : a < b) (hU : IsOpen U) (hsub : Icc a b ⊆ U) (hf : ContDiffOn ℝ 4 f U)
+    (hM₄ : ∀ z ∈ Icc a b, |iteratedDeriv 4 f z| ≤ M₄) :
+    |3 * (f b - f a) / (b - a) - 2 * deriv f a - deriv f b -
+        (b - a) / 2 * iteratedDeriv 2 f a| ≤ M₄ / 24 * (b - a) ^ 3 := by
+  have hM₄' : ∀ z ∈ Icc a b, |iteratedDerivWithin 4 f (Icc a b) z| ≤ M₄ := fun z hz ↦ by
+    rw [iteratedDerivWithin_Icc_eq_iteratedDeriv hab hU hsub hf le_rfl hz]; exact hM₄ z hz
+  have h := _root_.CubicSpline.abs_panel_peano_right_le le_rfl hab le_rfl (hf.mono hsub) hM₄'
+  dsimp only at h
+  rw [derivWithin_Icc_eq_deriv hab hU hsub hf (left_mem_Icc.mpr hab.le),
+    derivWithin_Icc_eq_deriv hab hU hsub hf (right_mem_Icc.mpr hab.le),
+    iteratedDerivWithin_Icc_eq_iteratedDeriv hab hU hsub hf (by omega)
+      (left_mem_Icc.mpr hab.le)] at h
+  simpa [mul_div_assoc', sub_right_comm] using h
+
+private lemma abs_hermite_left_residual_le' {f : ℝ → ℝ} {U : Set ℝ} {a b M₄ : ℝ}
+    (hab : a < b) (hU : IsOpen U) (hsub : Icc a b ⊆ U) (hf : ContDiffOn ℝ 4 f U)
+    (hM₄ : ∀ z ∈ Icc a b, |iteratedDeriv 4 f z| ≤ M₄) :
+    |3 * (f b - f a) / (b - a) - deriv f a - 2 * deriv f b +
+        (b - a) / 2 * iteratedDeriv 2 f b| ≤ M₄ / 24 * (b - a) ^ 3 := by
+  have hM₄' : ∀ z ∈ Icc a b, |iteratedDerivWithin 4 f (Icc a b) z| ≤ M₄ := fun z hz ↦ by
+    rw [iteratedDerivWithin_Icc_eq_iteratedDeriv hab hU hsub hf le_rfl hz]; exact hM₄ z hz
+  have h := _root_.CubicSpline.abs_panel_peano_left_le le_rfl hab le_rfl (hf.mono hsub) hM₄'
+  dsimp only at h
+  rw [derivWithin_Icc_eq_deriv hab hU hsub hf (left_mem_Icc.mpr hab.le),
+    derivWithin_Icc_eq_deriv hab hU hsub hf (right_mem_Icc.mpr hab.le),
+    iteratedDerivWithin_Icc_eq_iteratedDeriv hab hU hsub hf (by omega)
+      (right_mem_Icc.mpr hab.le)] at h
+  simpa [mul_div_assoc'] using h
+
+private lemma extendSlopes_splineSlopes_eq_splineDerivs {m : ℕ} {x : Fin (m + 2) → ℝ}
+    (hx : StrictMono x) (y : Fin (m + 2) → ℝ) (df₀ dfN : ℝ) (k : Fin (m + 2)) :
+    extendSlopes df₀ dfN (splineSlopes x y df₀ dfN) k =
+      _root_.CubicSpline.splineDerivs x y df₀ dfN k := by
+  let I := Icc (x 0) (x (Fin.last (m + 1)))
+  have hx0N : x 0 < x (Fin.last (m + 1)) := hx (Fin.lt_def.mpr (by simp))
+  have huniq : UniqueDiffOn ℝ I := uniqueDiffOn_Icc hx0N
+  have hkI : x k ∈ I := ⟨hx.monotone (Fin.zero_le k), hx.monotone (Fin.le_last k)⟩
+  have hcd := _root_.CubicSpline.contDiff_two_clampedSpline hx y df₀ dfN
+  have hs : IsClampedCubicSplineOn x y df₀ dfN (_root_.CubicSpline.clampedSpline x y df₀ dfN) := by
+    refine ⟨hcd.contDiffOn, ?_, _root_.CubicSpline.clampedSpline_apply_knot hx y df₀ dfN, ?_, ?_⟩
+    · intro r
+      refine ⟨PaperLib.CubicSpline.panelHermitePoly x y
+          (_root_.CubicSpline.splineDerivs x y df₀ dfN) r, ?_, fun t ht ↦ ?_⟩
+      · rw [PaperLib.CubicSpline.panelHermitePoly_def]
+        exact PaperLib.CubicSpline.natDegree_hermitePoly_le ..
+      · exact _root_.CubicSpline.clampedSpline_eq_eval_panelHermitePoly hx y df₀ dfN r ht
+    · have h0 := (hcd.differentiable (by norm_num) (x 0)).hasDerivAt
+      rw [_root_.CubicSpline.deriv_clampedSpline_zero hx y df₀ dfN] at h0
+      exact h0.hasDerivWithinAt
+    · have hN := (hcd.differentiable (by norm_num) (x (Fin.last (m + 1)))).hasDerivAt
+      rw [_root_.CubicSpline.deriv_clampedSpline_last hx y df₀ dfN] at hN
+      exact hN.hasDerivWithinAt
+  have heq := eqOn_of_isClampedCubicSplineOn (by omega : 1 ≤ m + 1) hx hs
+  have h1 : HasDerivWithinAt (_root_.CubicSpline.clampedSpline x y df₀ dfN)
+      (_root_.CubicSpline.splineDerivs x y df₀ dfN k) I (x k) := by
+    have hd := (hcd.differentiable (by norm_num) (x k)).hasDerivAt
+    rw [_root_.CubicSpline.deriv_clampedSpline_apply_knot hx y df₀ dfN k] at hd
+    exact hd.hasDerivWithinAt
+  have h2 : HasDerivWithinAt (clampedCubicSpline x y df₀ dfN)
+      (extendSlopes df₀ dfN (splineSlopes x y df₀ dfN) k) I (x k) := by
+    rw [clampedCubicSpline_def]
+    exact (hasDerivAt_piecewiseCubicHermite_node (by omega : 1 ≤ m + 1) hx y _
+      k).hasDerivWithinAt
+  exact (h2.derivWithin (huniq (x k) hkI)).symm.trans
+    ((derivWithin_congr heq (heq hkI)).symm.trans (h1.derivWithin (huniq (x k) hkI)))
+
+private lemma abs_deriv_sub_splineSlopes_le' {N : ℕ} (hN : 1 ≤ N) {x : Fin (N + 1) → ℝ}
+    (hx : StrictMono x) {f : ℝ → ℝ} {U : Set ℝ} {M₄ h : ℝ}
+    (hU : IsOpen U) (hsub : Icc (x 0) (x (Fin.last N)) ⊆ U) (hf : ContDiffOn ℝ 4 f U)
+    (hM₄ : ∀ z ∈ Icc (x 0) (x (Fin.last N)), |iteratedDeriv 4 f z| ≤ M₄)
+    (hh : ∀ i : Fin N, x i.succ - x i.castSucc ≤ h) (k : Fin (N + 1)) :
+    |deriv f (x k) - extendSlopes (deriv f (x 0)) (deriv f (x (Fin.last N)))
+        (splineSlopes x (f ∘ x) (deriv f (x 0)) (deriv f (x (Fin.last N)))) k| ≤
+      M₄ / 24 * h ^ 3 := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : N ≠ 0)
+  have hx0N : x 0 < x (Fin.last (m + 1)) := hx (Fin.lt_def.mpr (by simp))
+  have hM₄_nn : 0 ≤ M₄ := (abs_nonneg _).trans (hM₄ (x 0) (left_mem_Icc.mpr hx0N.le))
+  have hL : ∀ z ∈ Icc (x 0) (x (Fin.last (m + 1))),
+      |iteratedDerivWithin 4 f (Icc (x 0) (x (Fin.last (m + 1)))) z| ≤ M₄ := fun z hz ↦ by
+    rw [iteratedDerivWithin_Icc_eq_iteratedDeriv hx0N hU hsub hf le_rfl hz]; exact hM₄ z hz
+  have hbd := _root_.CubicSpline.abs_splineDerivs_sub_derivWithin_le hx (hf.mono hsub) hL k
+  have hkI : ∀ j : Fin (m + 2), x j ∈ Icc (x 0) (x (Fin.last (m + 1))) := fun j ↦
+    ⟨hx.monotone (Fin.zero_le j), hx.monotone (Fin.le_last j)⟩
+  dsimp only at hbd
+  rw [derivWithin_Icc_eq_deriv hx0N hU hsub hf (hkI 0),
+    derivWithin_Icc_eq_deriv hx0N hU hsub hf (hkI (Fin.last (m + 1))),
+    derivWithin_Icc_eq_deriv hx0N hU hsub hf (hkI k),
+    ← extendSlopes_splineSlopes_eq_splineDerivs hx (fun j ↦ f (x j)) (deriv f (x 0))
+      (deriv f (x (Fin.last (m + 1)))) k,
+    abs_sub_comm] at hbd
+  have hmax : _root_.CubicSpline.maxSplineStep x ≤ h :=
+    _root_.CubicSpline.maxSplineStep_le_iff.mpr fun j ↦ by
+      rw [_root_.CubicSpline.splineStep_def]; exact hh j
+  exact hbd.trans (mul_le_mul_of_nonneg_left
+    (pow_le_pow_left₀ (_root_.CubicSpline.maxSplineStep_nonneg hx) hmax 3)
+    (div_nonneg hM₄_nn (by norm_num)))
 
 /-- Single-panel third-derivative bound `|f'''(t) - H'''(t)| ≤ M₄ * (b - a)` on `(a, b)`. -/
 theorem abs_iteratedDeriv_three_sub_hermiteCubicPanel_le {f : ℝ → ℝ} {U : Set ℝ} {a b M₄ : ℝ}
@@ -249,8 +371,17 @@ theorem abs_iteratedDeriv_three_sub_hermiteCubicPanel_le {f : ℝ → ℝ} {U : 
     ⟨hc.1.le.trans hd₂.1.le, hd₂.2.le⟩ (hd₁.2.trans hd₂.1) hgd₁ hgd₂
   have hξ_mem : ξ ∈ Icc a b := ⟨(hd₁.1.trans hξ.1).le, (hξ.2.trans hd₂.2).le⟩
   have hH4 (z : ℝ) : iteratedDeriv 4 H z = 0 := by
-    rw [show H = fun u ↦ P.eval u from funext fun u ↦ hermiteCubicPanel_def ..,
-      Polynomial.iteratedDeriv, Polynomial.iterate_derivative_eq_zero
+    rw [show H = fun u ↦ P.eval u from funext fun u ↦ hermiteCubicPanel_def ..]
+    have hpoly : ∀ (n : ℕ) (Q : ℝ[X]) (w : ℝ),
+        iteratedDeriv n (fun u ↦ Q.eval u) w = (Polynomial.derivative^[n] Q).eval w := by
+      intro n
+      induction n with
+      | zero => simp
+      | succ n ih =>
+        intro Q w
+        rw [iteratedDeriv_succ', Function.iterate_succ_apply, ← ih Q.derivative]
+        exact congrArg (fun g ↦ iteratedDeriv n g w) (funext fun u ↦ (Q.hasDerivAt u).deriv)
+    rw [hpoly, Polynomial.iterate_derivative_eq_zero
       ((natDegree_hermiteCubicPanelPoly_le ..).trans_lt (by norm_num : 3 < 4))]; simp
   change |iteratedDeriv 3 f t - iteratedDeriv 3 H t| ≤ _
   rw [show iteratedDeriv 3 f t - iteratedDeriv 3 H t = iteratedDeriv 3 g t from
@@ -338,8 +469,8 @@ theorem abs_iteratedDeriv_three_sub_clampedCubicSpline_sharp_le {N : ℕ} (hN : 
     fun _ hz ↦ hs_eq (Ioo_subset_Icc_self hz)).iteratedDeriv_eq 3]
   have hbase := abs_iteratedDeriv_three_sub_hermitePanel_of_slopes_le (hx i.castSucc_lt_succ)
     hU ((panel_sub_Icc hx i).trans hsub) hf (fun z hz ↦ hM₄ z (panel_sub_Icc hx i hz))
-    (abs_deriv_sub_splineSlopes_le hN hx hU hsub hf hM₄ hh_le i.castSucc)
-    (abs_deriv_sub_splineSlopes_le hN hx hU hsub hf hM₄ hh_le i.succ) ht
+    (abs_deriv_sub_splineSlopes_le' hN hx hU hsub hf hM₄ hh_le i.castSucc)
+    (abs_deriv_sub_splineSlopes_le' hN hx hU hsub hf hM₄ hh_le i.succ) ht
   have hmax_pos : 0 < hMax := (hh_pos i).trans_le (hh_le i)
   have hterm1 : M₄ * hVec i ≤ M₄ * hMax := mul_le_mul_of_nonneg_left (hh_le i) hM₄_nn
   have hratio_sq : (hMax / hVec i) ^ 2 ≤ M ^ 2 := pow_le_pow_left₀ (div_pos hmax_pos
@@ -464,7 +595,7 @@ theorem abs_sub_clampedCubicSpline_birkhoffDeBoor_uniform {N : ℕ} (hN : 2 ≤ 
     {t : ℝ} (ht : t ∈ Icc a (a + N * h)) : |f t - s t| ≤ 72 * M₄ * h ^ 4 :=
   let ⟨hx0, hxN⟩ := uniform_knot_ends hx
   abs_sub_clamped_uniform_of_slope_bound hN hh hx hU hsub hf hM₄ hs
-    (abs_deriv_sub_splineSlopes_le (by omega : 1 ≤ N) (strictMono_of_uniform_knots hh hx) hU
+    (abs_deriv_sub_splineSlopes_le' (by omega : 1 ≤ N) (strictMono_of_uniform_knots hh hx) hU
       (by simpa [hx0, hxN] using hsub) hf (by simpa [hx0, hxN] using hM₄)
       fun i ↦ (uniform_knot_step hx i).le) ht
 end ClampedThirdDeriv
@@ -634,7 +765,7 @@ private lemma abs_derivWithin_sub_naturalCubicSpline_le {N : ℕ} (hN : 1 ≤ N)
       hx0 ▸ hs.2.2.2.1, iteratedDeriv_two_hermiteCubicPanel_left hx01.ne] at hd2
     have hm_rel : 3 * (f (x k1) - f (x 0)) / (x k1 - x 0) - 2 * m 0 - m k1 = 0 := by
       have hne := (sub_pos.mpr hx01).ne'; field_simp [hne] at hd2 ⊢; linarith
-    have hres := abs_hermite_right_residual_le hx01 hU ((hI_sub ⟨0, hN⟩).trans hsub) hf
+    have hres := abs_hermite_right_residual_le' hx01 hU ((hI_sub ⟨0, hN⟩).trans hsub) hf
       (fun z hz ↦ hM₄ z (hI_sub ⟨0, hN⟩ hz)); rw [hx0, hf2a, mul_zero, sub_zero, ← hx0] at hres
     rw [show 2 * e 0 + e k1 = -(3 * (f (x k1) - f (x 0)) / (x k1 - x 0) - 2 * deriv f (x 0) -
       deriv f (x k1)) from by dsimp [e]; linear_combination hm_rel, abs_neg]
@@ -651,7 +782,7 @@ private lemma abs_derivWithin_sub_naturalCubicSpline_le {N : ℕ} (hN : 1 ≤ N)
     have hm_rel : 3 * (f (x (Fin.last N)) - f (x kP)) / (x (Fin.last N) - x kP) - m kP -
         2 * m (Fin.last N) = 0 := by
       have hne := (sub_pos.mpr hxN1).ne'; field_simp [hne] at hd2 ⊢; linarith
-    have hres := abs_hermite_left_residual_le hxN1 hU ((hiN_c ▸ hiN_s ▸ hI_sub iN).trans hsub) hf
+    have hres := abs_hermite_left_residual_le' hxN1 hU ((hiN_c ▸ hiN_s ▸ hI_sub iN).trans hsub) hf
       (fun z hz ↦ hM₄ z ((hiN_c ▸ hiN_s ▸ hI_sub iN) hz)); rw [hxN, hf2b, mul_zero, add_zero,
         ← hxN] at hres
     rw [show e kP + 2 * e (Fin.last N) = -(3 * (f (x (Fin.last N)) - f (x kP)) /
@@ -660,24 +791,24 @@ private lemma abs_derivWithin_sub_naturalCubicSpline_le {N : ℕ} (hN : 1 ≤ N)
     exact hres.trans (by simpa [hiN_c, hiN_s] using hpow iN)
   obtain ⟨k₀, _, hk₀⟩ := Finset.exists_max_image Finset.univ (fun k ↦ |e k|) ⟨0, Finset.mem_univ 0⟩
   refine fun k ↦ (hk₀ k (Finset.mem_univ k)).trans ?_
-  by_cases hk0 : k₀.1 = 0
+  by_cases hk0 : k₀.val = 0
   · obtain rfl : k₀ = 0 := Fin.ext hk0; have := hk₀ k1 (Finset.mem_univ _)
     have h2 := abs_sub (2 * e 0 + e k1) (e k1)
     simp only [add_sub_cancel_right, abs_mul] at h2; norm_num at h2; linarith
-  by_cases hkN : k₀.1 = N
+  by_cases hkN : k₀.val = N
   · obtain rfl : k₀ = Fin.last N := Fin.ext hkN; have := hk₀ kP (Finset.mem_univ _)
     have h2 := abs_sub (e kP + 2 * e (Fin.last N)) (e kP)
     simp only [add_sub_cancel_left, abs_mul] at h2; norm_num at h2; linarith
-  let j : Fin (N - 1) := ⟨k₀.1 - 1, by omega⟩; let kL : Fin (N + 1) := ⟨j.1, by omega⟩
-  let kM : Fin (N + 1) := ⟨j.1 + 1, by omega⟩; let kR : Fin (N + 1) := ⟨j.1 + 2, by omega⟩
+  let j : Fin (N - 1) := ⟨k₀.val - 1, by omega⟩; let kL : Fin (N + 1) := ⟨j.val, by omega⟩
+  let kM : Fin (N + 1) := ⟨j.val + 1, by omega⟩; let kR : Fin (N + 1) := ⟨j.val + 2, by omega⟩
   have hek : e k₀ = e kM := congrArg e (Fin.ext (by dsimp [kM, j]; omega))
   let xL := x kL; let xM := x kM; let xR := x kR
   have hxLM : xL < xM := hx (Fin.lt_def.mpr (by simp [kL, kM]))
   have hxMR : xM < xR := hx (Fin.lt_def.mpr (by simp [kM, kR]))
-  have hL := (abs_hermite_left_residual_le hxLM hU ((hI_sub ⟨j.1, by omega⟩).trans hsub) hf
-    fun z hz ↦ hM₄ z (hI_sub ⟨j.1, by omega⟩ hz)).trans (hpow ⟨j.1, by omega⟩)
-  have hR := (abs_hermite_right_residual_le hxMR hU ((hI_sub ⟨j.1 + 1, by omega⟩).trans hsub) hf
-    fun z hz ↦ hM₄ z (hI_sub ⟨j.1 + 1, by omega⟩ hz)).trans (hpow ⟨j.1 + 1, by omega⟩)
+  have hL := (abs_hermite_left_residual_le' hxLM hU ((hI_sub ⟨j.val, by omega⟩).trans hsub) hf
+    fun z hz ↦ hM₄ z (hI_sub ⟨j.val, by omega⟩ hz)).trans (hpow ⟨j.val, by omega⟩)
+  have hR := (abs_hermite_right_residual_le' hxMR hU ((hI_sub ⟨j.val + 1, by omega⟩).trans hsub) hf
+    fun z hz ↦ hM₄ z (hI_sub ⟨j.val + 1, by omega⟩ hz)).trans (hpow ⟨j.val + 1, by omega⟩)
   have hop := congrFun (splineSlopeOperator_splineSlopes hx (f ∘ x) m₀ mN) j
   rw [splineSlopeOperator_apply,
     splineSlopeRHS_apply] at hop; simp only [Function.comp_apply] at hop
@@ -747,11 +878,14 @@ theorem clampedCubicSpline_birkhoffDeBoor_twoPanel_witness :
     dsimp [f]; rw [iteratedDeriv_pow]; norm_num
   have hs := isClampedCubicSplineOn_clampedCubicSpline (by omega : 1 ≤ 2) hx_s (f ∘ x)
     (deriv f (x 0)) (deriv f (x (Fin.last 2)))
-  refine ⟨hx_s, meshRatio_uniform_eq_one one_ne_zero (fun j ↦ by simp [x]), fun i t ht ↦
-    (abs_iteratedDeriv_three_sub_clampedCubicSpline_uniform_le le_rfl one_pos hx_unif isOpen_univ
-      (subset_univ _) hf4 hM₄ hs i ht).1, fun t ht ↦
-    abs_sub_clampedCubicSpline_birkhoffDeBoor_uniform le_rfl one_pos hx_unif isOpen_univ
-      (subset_univ _) hf4 hM₄ hs (by simpa using ht)⟩
+  refine ⟨hx_s, meshRatio_uniform_eq_one one_ne_zero (fun j ↦ by simp [x]), fun i t ht ↦ ?_,
+    fun t ht ↦ ?_⟩
+  · rw [clampedCubicSplineFn_def]
+    exact (abs_iteratedDeriv_three_sub_clampedCubicSpline_uniform_le le_rfl one_pos hx_unif
+      isOpen_univ (subset_univ _) hf4 hM₄ hs i ht).1
+  · rw [clampedCubicSplineFn_def]
+    exact abs_sub_clampedCubicSpline_birkhoffDeBoor_uniform le_rfl one_pos hx_unif isOpen_univ
+      (subset_univ _) hf4 hM₄ hs (by simpa using ht)
 
 /-- Two-panel (`N = 2`, `h = 1`) non-vacuity witness for natural cubic spline bounds. -/
 theorem naturalCubicSpline_birkhoffDeBoor_twoPanel_witness :
@@ -763,17 +897,26 @@ theorem naturalCubicSpline_birkhoffDeBoor_twoPanel_witness :
   intro f; let p : ℝ[X] := Polynomial.C (1 / 10 : ℝ) * (Polynomial.X ^ 4 -
     Polynomial.C 4 * Polynomial.X ^ 3 + Polynomial.C 8 * Polynomial.X)
   have hfn : f = fun u ↦ p.eval u := (by ext u; simp [f, p]; ring)
+  have hpoly : ∀ (n : ℕ) (Q : ℝ[X]) (w : ℝ),
+      iteratedDeriv n (fun u ↦ Q.eval u) w = (Polynomial.derivative^[n] Q).eval w := by
+    intro n
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      intro Q w
+      rw [iteratedDeriv_succ', Function.iterate_succ_apply, ← ih Q.derivative]
+      exact congrArg (fun g ↦ iteratedDeriv n g w) (funext fun u ↦ (Q.hasDerivAt u).deriv)
   have h_i (k : Fin 3) : DirichletCurvature.threeKnotSpline
       (DirichletCurvature.threeKnotPartition k) = f (DirichletCurvature.threeKnotPartition k) :=
     (by fin_cases k <;> norm_num [f])
   have hf2a : iteratedDeriv 2 f 0 = 0 :=
-    (by rw [hfn, Polynomial.iteratedDeriv]; simp [p, Function.iterate_succ_apply'])
+    (by rw [hfn, hpoly]; simp [p, Function.iterate_succ_apply'])
   have hf2b : iteratedDeriv 2 f 2 = 0 :=
-    (by rw [hfn, Polynomial.iteratedDeriv]; simp [p, Function.iterate_succ_apply']; norm_num)
+    (by rw [hfn, hpoly]; simp [p, Function.iterate_succ_apply']; norm_num)
   have hf4 : ContDiffOn ℝ 4 f univ := (by dsimp [f]; fun_prop : ContDiff ℝ 4 f).contDiffOn
   refine ⟨h_i, hf2a, hf2b, fun t ht ↦ abs_sub_naturalCubicSpline_birkhoffDeBoor_uniform le_rfl
     one_pos (fun k ↦ by fin_cases k <;> norm_num) isOpen_univ (subset_univ _) hf4 (fun z _ ↦ by
-      rw [hfn, Polynomial.iteratedDeriv]; simp [p, Function.iterate_succ_apply']; norm_num)
+      rw [hfn, hpoly]; simp [p, Function.iterate_succ_apply']; norm_num)
     hf2a (by simpa using hf2b) (by rw [show (0 : ℝ) + (2 : ℕ) * 1 = 2 by norm_num]; exact
       DirichletCurvature.isNaturalCubicSpline_threeKnotSpline) h_i (by simpa using ht)⟩
 end Witnesses

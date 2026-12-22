@@ -52,6 +52,12 @@ witnesses:
   `Matrix.not_isTotallyUnimodular_oddTriangleIncidence`,
   `Matrix.not_hasBipartiteSigning_oddTriangleIncidence`,
   `Matrix.exists_nontrivial_bipartiteSigning_separation`.
+
+## References
+
+* Peng Wang, Huikang Liu, Zirui Zhou, Anthony Man-Cho So, *Optimal Non-Convex Exact Recovery in
+  Stochastic Block Model via Projected Power Method*, arXiv:2106.05644 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

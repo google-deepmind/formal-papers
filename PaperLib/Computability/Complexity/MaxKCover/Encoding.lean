@@ -44,6 +44,11 @@ computability combinators over multi-stack Turing machines.
   `PaperLib.Computability.Complexity.MaxKCover.encodeFinsetPortfolio_injective`,
   `PaperLib.Computability.Complexity.MaxKCover.portfolioUnion`,
   `PaperLib.Computability.Complexity.MaxKCover.computableInPolyTime_portfolioUnion`.
+
+## References
+
+* Marina Drygala, Silvio Lattanzi, Andreas Maggiori, Miltiadis Stouras, Ola Svensson, et al.,
+  *Data-Driven Solution Portfolios*, arXiv:2412.00717 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -146,7 +151,7 @@ private lemma dyadicCode_lt_of_max_sdiff {J₁ J₂ : Finset ℕ} {r : ℕ} (hr�
 theorem dyadicCode_injective : Function.Injective dyadicCode := by
   intro J₁ J₂ heq; by_contra hne
   have hne_symm : ((J₁ \ J₂) ∪ (J₂ \ J₁)).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]; intro hemp; apply hne; ext i
+    rw [← Finset.ne_empty_iff_nonempty]; intro hemp; apply hne; ext i
     simp only [Finset.ext_iff, Finset.mem_union, Finset.mem_sdiff, Finset.notMem_empty,
       iff_false, not_or, not_and, not_not] at hemp
     exact ⟨(hemp i).1, (hemp i).2⟩

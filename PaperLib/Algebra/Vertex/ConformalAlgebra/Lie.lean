@@ -29,6 +29,11 @@ over an arbitrary commutative ring `R`.
 - `ConformalAlgebra.IsConformalLeibniz`, `ConformalAlgebra.IsNoncommPoissonConformal`,
   `ConformalAlgebra.IsPoissonConformal`, `ConformalAlgebra.isConformalLeibniz_iff_dual`:
   Poisson conformal algebras and Kolesnikov's dual conformal Leibniz characterization.
+
+## References
+
+* Lamei Yuan, Hao Fang, *On transposed Poisson conformal algebras*, arXiv:2603.14735 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,7 +67,7 @@ private lemma eval2Spec_mapSpec_swapFin2 (P Q : (MvPolynomial σ R)[X])
       rw [ConformalSpace.ofVal_def, ConformalSpace.specSMul_monomial_single, add_zero, one_smul]
     rw [hs, ConformalSpace.mapSpec_specSMul, ConformalSpace.mapSpec_ofVal, eval2Spec_specSMul,
       eval2Spec_specSMul, ConformalSpace.ofVal_def, eval2Spec_single, eval2Spec_single]
-    simp only [Finsupp.coe_zero, Pi.zero_apply, pow_zero, one_mul, map_one, one_apply_eq_self]
+    simp only [FunLike.coe_zero, Pi.zero_apply, pow_zero, one_mul, map_one, one_apply_eq_self]
     have hcomp : (MvPolynomial.aeval ![P, Q]).comp (swapFin2 R) = MvPolynomial.aeval ![Q, P] := by
       ext i
       fin_cases i <;> simp [swapFin2]

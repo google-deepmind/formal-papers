@@ -89,6 +89,12 @@ differential equations:
   `PaperLib.Analysis.orthantE_psiR`, `PaperLib.Analysis.orthantE_one_psiR`,
   `PaperLib.Analysis.orthantF_mul_orthantE_sq_ne`: exponential right-vector eigenfunction and
   intended-domain non-coincidence witness.
+
+## References
+
+* A. A. Gerasimov, D. R. Lebedev, S. V. Oblezin, *On a matrix element representation of special
+  functions associated with toric varieties*, arXiv:2112.15013 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

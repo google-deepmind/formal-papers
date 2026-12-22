@@ -50,6 +50,12 @@ explicit rational enclosures at the classical $\alpha = 1 / 20$ ($5\%$) signific
   `ProbabilityTheory.studentTCritical_one_twentieth_nat_sub_one_mem_Ioo`: tight rational enclosures
   $z^*_{1/20} \in (1959/1000, 1961/1000)$ and, for all $\nu \ge 999$,
   $t^*_{1/20, \nu} \in (1959/1000, 1964/1000)$.
+
+## References
+
+* Danielle Tsao, Ronan Perry, Carlos Cinelli, *On the minimum strength of (unobserved)
+  covariates to overturn an insignificant result*, arXiv:2408.13901 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -653,13 +659,13 @@ private lemma pow_eight_mul_exp_neg_half_sq_le (x : ℝ) :
   have h1 : x ^ 2 / 8 ≤ Real.exp (x ^ 2 / 8 - 1) := by
     linarith [Real.add_one_le_exp (x ^ 2 / 8 - 1)]
   have h4 := pow_le_pow_left₀ (by positivity) h1 4
-  rw [← Real.exp_nat_mul, show (4 : ℕ) * (x ^ 2 / 8 - 1) = x ^ 2 / 2 - 4 by push_cast; ring] at h4
+  rw [← exp_natCast_mul, show (4 : ℕ) * (x ^ 2 / 8 - 1) = x ^ 2 / 2 - 4 by push_cast; ring] at h4
   have hmul := mul_le_mul_of_nonneg_right h4 (by positivity : 0 ≤ 4096 * Real.exp (-(x ^ 2 / 2)))
   rw [show (x ^ 2 / 8) ^ 4 * (4096 * Real.exp (-(x ^ 2 / 2))) =
       x ^ 8 * Real.exp (-(x ^ 2 / 2)) by ring,
     mul_left_comm, ← Real.exp_add, show x ^ 2 / 2 - 4 + -(x ^ 2 / 2) = -4 by ring] at hmul
   refine hmul.trans ?_
-  rw [Real.exp_neg, show (4 : ℝ) = (4 : ℕ) * (1 : ℝ) by norm_num, Real.exp_nat_mul,
+  rw [Real.exp_neg, show (4 : ℝ) = (4 : ℕ) * (1 : ℝ) by norm_num, exp_natCast_mul,
     ← div_eq_mul_inv, div_le_iff₀ (by positivity)]
   have he4 : (271 / 100 : ℝ) ^ 4 < Real.exp 1 ^ 4 :=
     pow_lt_pow_left₀ (by linarith [Real.exp_one_gt_d9]) (by norm_num) (by norm_num)

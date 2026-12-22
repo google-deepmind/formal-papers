@@ -12,7 +12,10 @@ public import TauCeti.Analysis.Convex.Polyhedron.Basic
 import PaperLib.Optimization.MonotoneOperator.QuasiNonexpansive
 import PaperLib.Optimization.VariationalAnalysis.PolyhedralOptimality
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Fixed-Point Proximity Algorithm (FPPA) for Linearly Composed Upper-Orthant Indicators
@@ -96,6 +99,8 @@ $\min_{u \in E} \bigl\{\frac{1}{2} \|u - p\|_2^2 + \delta_{\{y \ge q\}}(Q u)\big
   `doi:10.1007/978-3-642-02431-3`.
 - S. P. Boyd and L. Vandenberghe, *Convex Optimization*, Cambridge University Press (2004),
   `doi:10.1017/cbo9780511804441`.
+* Yizun Lin, Yangyu Zhang, Zhao-Rong Lai, Cheng Li, *Autonomous Sparse Mean-CVaR Portfolio
+  Optimization*, arXiv:2405.08047 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

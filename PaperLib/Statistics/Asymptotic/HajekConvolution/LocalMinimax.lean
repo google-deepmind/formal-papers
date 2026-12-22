@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Density
@@ -41,6 +42,12 @@ an asymmetric loss sharpness counterexample
 * `ProbabilityTheory.exists_localAsymptoticMinimax_witness`,
   `ProbabilityTheory.not_isBowlShaped_unsymmetric_witness`: `[Nontrivial]` Gaussian-shift
   attainment witness and asymmetric loss sharpness counterexample.
+
+## References
+
+* Frederic J. N. Jorgensen, Steven G. Johnson, *Fundamental Bounds and Efficient Estimation for
+  Dead-Time-Constrained Event Detection, with Application to Single-Photon Lidar*,
+  arXiv:2605.23210 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -398,7 +405,7 @@ private lemma lam_g_cap_exists {I₀ : Type*} [Fintype I₀] [DecidableEq I₀]
             _ ≤ _ := by linarith
         have hE_diff : |lamE I₀_mat h z - lamE I₀_mat (h_pt j) z| ≤
             Real.exp (c * M_z) * ((M_z + C_I * c) * ‖h - h_pt j‖) :=
-          (abs_exp_sub_exp_le (hpow_max h hh_cube') (hpow_max (h_pt j) (hh_cube j))).trans
+          (Real.abs_exp_sub_exp_le (hpow_max h hh_cube') (hpow_max (h_pt j) (hh_cube j))).trans
             (mul_le_mul_of_nonneg_left hlin_diff (Real.exp_pos _).le)
         calc Φ (u - h) * lamE I₀_mat h z - Φ (u - h_pt j) * lamE I₀_mat (h_pt j) z
           _ = (Φ (u - h) - Φ (u - h_pt j)) * lamE I₀_mat h z +
@@ -1042,11 +1049,8 @@ theorem localAsymptoticMinimax_sq_trace
           ∂(P n (θ₀ + (r n)⁻¹ • h))) '' Metric.closedBall 0 c)) atTop) '' Set.Ici (0 : ℝ)) := by
   have htr : ENNReal.ofReal (Matrix.trace I₀_mat⁻¹) =
       ∫⁻ z : EuclideanSpace ℝ I₀, ENNReal.ofReal (‖z‖ ^ 2) ∂(multivariateGaussian 0 I₀_mat⁻¹) := by
-    rw [← integral_sq_norm_multivariateGaussian hI₀.inv.posSemidef]
-    exact ofReal_integral_eq_lintegral_ofReal
-      ((memLp_two_iff_integrable_sq_norm aestronglyMeasurable_id).mp
-        (IsGaussian.memLp_id _ 2 (by simp)))
-      (ae_of_all _ fun _ ↦ sq_nonneg _)
+    simpa using (TauCeti.Probability.lintegral_ofReal_norm_sub_sq_multivariateGaussian
+      hI₀.inv.posSemidef 0).symm
   rw [htr]
   exact localAsymptoticMinimax_bowlShaped hLAN hI₀ hT_meas isBowlShaped_sq_norm
 
@@ -1072,10 +1076,13 @@ theorem localAsymptoticMinimax_sq_trace_liminf
       (multivariateGaussian 0 I₀_mat⁻¹) :=
     (memLp_two_iff_integrable_sq_norm aestronglyMeasurable_id).mp
       (IsGaussian.memLp_id _ 2 (by simp))
+  have htr_real : ∫ z : EuclideanSpace ℝ I₀, ‖z‖ ^ 2 ∂(multivariateGaussian 0 I₀_mat⁻¹) =
+      Matrix.trace I₀_mat⁻¹ := by
+    simpa using TauCeti.Probability.integral_norm_sub_sq_multivariateGaussian hI₀.inv.posSemidef 0
   have hlim_b : Tendsto (fun k : ℕ ↦
       ∫ z, min (k : ℝ) (‖z‖ ^ 2) ∂(multivariateGaussian 0 I₀_mat⁻¹))
       atTop (𝓝 (Matrix.trace I₀_mat⁻¹)) := by
-    rw [← integral_sq_norm_multivariateGaussian hI₀.inv.posSemidef]
+    rw [← htr_real]
     refine tendsto_integral_of_dominated_convergence (fun z ↦ ‖z‖ ^ 2)
       (fun k ↦ (measurable_const.min (isBowlShaped_sq_norm.measurable)).aestronglyMeasurable)
       hint_sq (fun k ↦ ae_of_all _ fun z ↦ by
@@ -1304,10 +1311,9 @@ theorem exists_localAsymptoticMinimax_witness :
         rw [hlin, map_zero, add_zero, hcov] at h1
         exact h1
       refine ⟨fun n ↦ (continuous_const_smul (r n)).measurable.aemeasurable, aemeasurable_id, ?_⟩
-      have hpm (n : ℕ) : (⟨(P n 0).map (Δ n), inferInstance⟩ :
-            ProbabilityMeasure (EuclideanSpace ℝ (Fin 1))) =
-          ⟨(multivariateGaussian 0 I₀_mat).map id, inferInstance⟩ :=
-        ProbabilityMeasure.toMeasure_injective ((hlaw n).trans Measure.map_id.symm)
+      have hpm (n : ℕ) : ((P n 0).map (Δ n)).toProbabilityMeasure =
+          ((multivariateGaussian 0 I₀_mat).map id).toProbabilityMeasure :=
+        (Measure.toProbabilityMeasure_inj _ _).mpr ((hlaw n).trans Measure.map_id.symm)
       simp_rw [hpm]; exact tendsto_const_nhds
     refine HasLAN.of_tendstoInDistribution hI₀.posSemidef (Eventually.of_forall hr_pos)
       (Real.tendsto_sqrt_atTop.comp
@@ -1415,7 +1421,8 @@ theorem exists_localAsymptoticMinimax_witness :
       (integral_map ((continuous_const_smul (r n)).comp
         (continuous_id.sub continuous_const)).measurable.aemeasurable
         (continuous_norm.pow 2).aestronglyMeasurable).symm
-    rw [hmap_int, hlaw, integral_sq_norm_multivariateGaussian hI₀.inv.posSemidef]
+    rw [hmap_int, hlaw]
+    simpa using TauCeti.Probability.integral_norm_sub_sq_multivariateGaussian hI₀.inv.posSemidef 0
   simp_rw [hval]
   exact le_antisymm
     (csSup_le ⟨_, ⟨0, Metric.mem_closedBall_self hc, rfl⟩⟩ (by rintro _ ⟨_, _, rfl⟩; rfl))

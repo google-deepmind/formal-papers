@@ -15,7 +15,8 @@ import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.Fourier.Monomial
-import TauCeti.Analysis.Fourier.PoissonSummation
+import TauCeti.Analysis.Fourier.Poisson.Lattice
+import Mathlib.Analysis.Fourier.PoissonSummation
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 
 /-!
@@ -61,6 +62,11 @@ scaled-grid (`h > 0`) Poisson summation formulas.
   supported `C^N` (`n < N`) specializations on unit and `h`-scaled grids (`h > 0`).
 * `EuclideanSpace.summable_norm_fourier_inv_smul_schwartz`,
   `EuclideanSpace.tsum_smul_eq_tsum_fourier_inv_smul_schwartz`: scaled Schwartz specializations.
+
+## References
+
+* Senbao Jiang, Xiaofan Li, *A Modified Trapezoidal Rule for a Class of Weakly Singular
+  Integrals in n Dimensions*, arXiv:2208.09753 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -191,45 +197,45 @@ theorem summable_one_add_norm_rpow_neg (n : ℕ) {ν : ℝ} (hν : 0 < ν) :
 /-- Away from the origin, `‖intPoint k‖ ^ (-(n + ν))` is summable over `{k : Fin n → ℤ // k ≠ 0}`
 for every `ν > 0`. -/
 theorem summable_norm_rpow_neg_compl_zero (n : ℕ) {ν : ℝ} (hν : 0 < ν) :
-    Summable fun k : {k : Fin n → ℤ // k ≠ 0} ↦ ‖intPoint k.1‖ ^ (-((n : ℝ) + ν)) := by
+    Summable fun k : {k : Fin n → ℤ // k ≠ 0} ↦ ‖intPoint k.val‖ ^ (-((n : ℝ) + ν)) := by
   have hbase := summable_one_add_norm_rpow_neg n hν
   have hsub : Summable fun k : {k : Fin n → ℤ // k ≠ 0} ↦
-      (2 : ℝ) ^ ((n : ℝ) + ν) * (1 + ‖intPoint k.1‖) ^ (-((n : ℝ) + ν)) :=
+      (2 : ℝ) ^ ((n : ℝ) + ν) * (1 + ‖intPoint k.val‖) ^ (-((n : ℝ) + ν)) :=
     (hbase.comp_injective Subtype.val_injective).mul_left _
   refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun k ↦ ?_) hsub
-  have h1 : (1 : ℝ) ≤ ‖intPoint k.1‖ := by
-    have hne : ∃ i : Fin n, k.1 i ≠ 0 := by
+  have h1 : (1 : ℝ) ≤ ‖intPoint k.val‖ := by
+    have hne : ∃ i : Fin n, k.val i ≠ 0 := by
       by_contra hall
       push Not at hall
-      exact k.2 (funext hall)
+      exact k.property (funext hall)
     obtain ⟨i, hi⟩ := hne
-    have habs : (1 : ℝ) ≤ |(k.1 i : ℝ)| := by
-      have h1z : (1 : ℤ) ≤ |k.1 i| := Int.one_le_abs hi
+    have habs : (1 : ℝ) ≤ |(k.val i : ℝ)| := by
+      have h1z : (1 : ℤ) ≤ |k.val i| := Int.one_le_abs hi
       exact_mod_cast h1z
-    exact habs.trans (abs_le_norm_intPoint k.1 i)
-  have hpos : 0 < ‖intPoint k.1‖ := lt_of_lt_of_le zero_lt_one h1
-  have hle : 1 + ‖intPoint k.1‖ ≤ 2 * ‖intPoint k.1‖ := by linarith
-  have hle2 : (2 * ‖intPoint k.1‖) ^ (-((n : ℝ) + ν)) ≤
-      (1 + ‖intPoint k.1‖) ^ (-((n : ℝ) + ν)) :=
+    exact habs.trans (abs_le_norm_intPoint k.val i)
+  have hpos : 0 < ‖intPoint k.val‖ := lt_of_lt_of_le zero_lt_one h1
+  have hle : 1 + ‖intPoint k.val‖ ≤ 2 * ‖intPoint k.val‖ := by linarith
+  have hle2 : (2 * ‖intPoint k.val‖) ^ (-((n : ℝ) + ν)) ≤
+      (1 + ‖intPoint k.val‖) ^ (-((n : ℝ) + ν)) :=
     Real.rpow_le_rpow_of_nonpos (by positivity) hle (by linarith [Nat.cast_nonneg (α := ℝ) n])
   rw [Real.mul_rpow zero_le_two hpos.le] at hle2
-  calc ‖intPoint k.1‖ ^ (-((n : ℝ) + ν))
+  calc ‖intPoint k.val‖ ^ (-((n : ℝ) + ν))
       = (2 : ℝ) ^ ((n : ℝ) + ν) * ((2 : ℝ) ^ (-((n : ℝ) + ν)) *
-          ‖intPoint k.1‖ ^ (-((n : ℝ) + ν))) := by
+          ‖intPoint k.val‖ ^ (-((n : ℝ) + ν))) := by
         rw [← mul_assoc, ← Real.rpow_add zero_lt_two, add_neg_cancel, Real.rpow_zero, one_mul]
-    _ ≤ (2 : ℝ) ^ ((n : ℝ) + ν) * (1 + ‖intPoint k.1‖) ^ (-((n : ℝ) + ν)) := by
+    _ ≤ (2 : ℝ) ^ ((n : ℝ) + ν) * (1 + ‖intPoint k.val‖) ^ (-((n : ℝ) + ν)) := by
         gcongr
 
 /-- Away from the origin, the negative `N`-th power of the supremum coordinate norm
 `sup_i |k i|` is summable over `{k : Fin n → ℤ // k ≠ 0}` whenever `n < N`. -/
 theorem summable_sup_abs_pow_inv_compl_zero {n N : ℕ} (hN : n < N) :
     Summable fun k : {k : Fin n → ℤ // k ≠ 0} ↦
-      (((Finset.univ.sup fun i : Fin n ↦ (k.1 i).natAbs : ℕ) : ℝ) ^ N)⁻¹ := by
+      (((Finset.univ.sup fun i : Fin n ↦ (k.val i).natAbs : ℕ) : ℝ) ^ N)⁻¹ := by
   have hν : (0 : ℝ) < (N : ℝ) - (n : ℝ) := by
     have : (n : ℝ) < (N : ℝ) := by exact_mod_cast hN
     linarith
   have hbase : Summable fun k : {k : Fin n → ℤ // k ≠ 0} ↦
-      ‖intPoint k.1‖ ^ (-((N : ℝ))) := by
+      ‖intPoint k.val‖ ^ (-((N : ℝ))) := by
     simpa [add_sub_cancel] using summable_norm_rpow_neg_compl_zero n hν
   by_cases hn0 : n = 0
   · subst hn0
@@ -237,39 +243,39 @@ theorem summable_sup_abs_pow_inv_compl_zero {n N : ℕ} (hN : n < N) :
   have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
   refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun k ↦ ?_)
     (hbase.mul_left ((Real.sqrt n) ^ N))
-  set M : ℕ := Finset.univ.sup fun i : Fin n ↦ (k.1 i).natAbs
+  set M : ℕ := Finset.univ.sup fun i : Fin n ↦ (k.val i).natAbs
   have hM_pos : 0 < M := by
-    have hne : ∃ i : Fin n, k.1 i ≠ 0 := by
+    have hne : ∃ i : Fin n, k.val i ≠ 0 := by
       by_contra hall
       push Not at hall
-      exact k.2 (funext hall)
+      exact k.property (funext hall)
     obtain ⟨i, hi⟩ := hne
-    have h1 : 0 < (k.1 i).natAbs := Int.natAbs_pos.2 hi
+    have h1 : 0 < (k.val i).natAbs := Int.natAbs_pos.2 hi
     exact lt_of_lt_of_le h1
-      (Finset.le_sup (f := fun j : Fin n ↦ (k.1 j).natAbs) (Finset.mem_univ i))
+      (Finset.le_sup (f := fun j : Fin n ↦ (k.val j).natAbs) (Finset.mem_univ i))
   have hM_posR : (0 : ℝ) < (M : ℝ) := by exact_mod_cast hM_pos
-  have hnorm_le : ‖intPoint k.1‖ ≤ Real.sqrt n * (M : ℝ) := by
+  have hnorm_le : ‖intPoint k.val‖ ≤ Real.sqrt n * (M : ℝ) := by
     rw [EuclideanSpace.norm_eq]
-    have hsum : ∑ i : Fin n, ‖intPoint k.1 i‖ ^ 2 ≤ (n : ℝ) * (M : ℝ) ^ 2 := by
-      calc ∑ i : Fin n, ‖intPoint k.1 i‖ ^ 2
+    have hsum : ∑ i : Fin n, ‖intPoint k.val i‖ ^ 2 ≤ (n : ℝ) * (M : ℝ) ^ 2 := by
+      calc ∑ i : Fin n, ‖intPoint k.val i‖ ^ 2
           ≤ ∑ _i : Fin n, (M : ℝ) ^ 2 := by
             refine Finset.sum_le_sum fun i _ ↦ ?_
-            have hi : (k.1 i).natAbs ≤ M :=
-              Finset.le_sup (f := fun j : Fin n ↦ (k.1 j).natAbs) (Finset.mem_univ i)
-            have hiR : |(k.1 i : ℝ)| ≤ (M : ℝ) := by
+            have hi : (k.val i).natAbs ≤ M :=
+              Finset.le_sup (f := fun j : Fin n ↦ (k.val j).natAbs) (Finset.mem_univ i)
+            have hiR : |(k.val i : ℝ)| ≤ (M : ℝ) := by
               rw [← Int.cast_abs, ← Int.natCast_natAbs]
               exact_mod_cast hi
             simpa [intPoint_apply, Real.norm_eq_abs] using
               pow_le_pow_left₀ (abs_nonneg _) hiR 2
         _ = (n : ℝ) * (M : ℝ) ^ 2 := by simp
-    calc √(∑ i : Fin n, ‖intPoint k.1 i‖ ^ 2)
+    calc √(∑ i : Fin n, ‖intPoint k.val i‖ ^ 2)
         ≤ √((n : ℝ) * (M : ℝ) ^ 2) := Real.sqrt_le_sqrt hsum
       _ = Real.sqrt n * (M : ℝ) := by
         rw [Real.sqrt_mul hn_pos.le, Real.sqrt_sq hM_posR.le]
-  have hnorm_pos : 0 < ‖intPoint k.1‖ := by
+  have hnorm_pos : 0 < ‖intPoint k.val‖ := by
     rw [norm_pos_iff, ne_eq, intPoint_eq_zero_iff]
-    exact k.2
-  have hpow_le : ‖intPoint k.1‖ ^ N ≤ (Real.sqrt n) ^ N * (M : ℝ) ^ N := by
+    exact k.property
+  have hpow_le : ‖intPoint k.val‖ ^ N ≤ (Real.sqrt n) ^ N * (M : ℝ) ^ N := by
     rw [← mul_pow]
     exact pow_le_pow_left₀ hnorm_pos.le hnorm_le N
   rw [Real.rpow_neg hnorm_pos.le, Real.rpow_natCast]
@@ -277,7 +283,7 @@ theorem summable_sup_abs_pow_inv_compl_zero {n N : ℕ} (hN : n < N) :
       = (Real.sqrt n) ^ N * ((Real.sqrt n) ^ N * (M : ℝ) ^ N)⁻¹ := by
         have hs : (Real.sqrt n) ^ N ≠ 0 := by positivity
         field_simp [hs]
-    _ ≤ (Real.sqrt n) ^ N * (‖intPoint k.1‖ ^ N)⁻¹ := by
+    _ ≤ (Real.sqrt n) ^ N * (‖intPoint k.val‖ ^ N)⁻¹ := by
         gcongr
 
 end EuclideanSpace
@@ -388,26 +394,17 @@ private theorem toTorus_eq_toTorus_iff {x y : E} :
 
 private theorem toTorus_add (x : E) (ℓ : span ℤ (range o.toBasis)) :
     o.toTorus (x + ℓ) = o.toTorus x :=
-  o.toTorus_eq_toTorus_iff.2 (by rw [add_sub_cancel_left]; exact ℓ.2)
+  o.toTorus_eq_toTorus_iff.2 (by rw [add_sub_cancel_left]; exact ℓ.property)
 
 private theorem isQuotientMap_toTorus : Topology.IsQuotientMap o.toTorus :=
   TauCeti.UnitAddTorus.isOpenQuotientMap_coe.isQuotientMap.comp
     ((EuclideanSpace.equiv ι ℝ).toHomeomorph.isQuotientMap.comp o.repr.toHomeomorph.isQuotientMap)
 
-private noncomputable def latticeEquiv : (ι → ℤ) ≃ₗ[ℤ] span ℤ (range o.toBasis) :=
-  (o.toBasis.restrictScalars ℤ).equivFun.symm
-
-private theorem repr_latticeEquiv (n : ι → ℤ) (i : ι) :
-    o.repr (o.latticeEquiv n : E) i = n i := by
-  rw [← o.coe_toBasis_repr_apply, ← o.toBasis.restrictScalars_repr_apply ℤ, latticeEquiv,
-    ← Basis.equivFun_apply, LinearEquiv.apply_symm_apply]
-  simp
-
 private theorem mFourier_toTorus (n : ι → ℤ) (x : E) :
     mFourier n (o.toTorus x) = 𝐞 ⟪x, (o.latticeEquiv n : E)⟫ := by
   have h : ⟪x, (o.latticeEquiv n : E)⟫ = ∑ i, o.repr x i * n i := by
     rw [← o.sum_inner_mul_inner]
-    simp only [real_inner_comm _ x, ← o.repr_apply_apply, repr_latticeEquiv]
+    simp only [real_inner_comm _ x, ← o.repr_apply_apply, OrthonormalBasis.repr_latticeEquiv]
   rw [h, toTorus_def, TauCeti.UnitAddTorus.mFourier_coe_apply, Real.fourierChar_apply]
   congr 1
   push_cast
@@ -503,8 +500,8 @@ theorem tsum_eq_tsum_fourier_of_decay {f : E → ℂ} (hf : Continuous f) {C ν 
     have hsum_int : Summable fun ℓ : span ℤ (range o.toBasis) ↦
         ∫ x in D, ‖mFourier (-n) (o.toTorus x) * f (x + ℓ)‖ := by
       have hmem (ℓ : span ℤ (range o.toBasis)) : (ℓ : E) ∈ span ℤ (range o) := by
-        simpa only [o.coe_toBasis] using ℓ.2
-      let u' : span ℤ (range o.toBasis) → ℝ := fun ℓ ↦ u ⟨ℓ.1, hmem ℓ⟩
+        simpa only [o.coe_toBasis] using ℓ.property
+      let u' : span ℤ (range o.toBasis) → ℝ := fun ℓ ↦ u ⟨ℓ.val, hmem ℓ⟩
       have hu' : Summable u' := by
         simpa [u', o.coe_toBasis] using hu
       refine Summable.of_nonneg_of_le (fun ℓ ↦ integral_nonneg fun _ ↦ norm_nonneg _)
@@ -513,7 +510,7 @@ theorem tsum_eq_tsum_fourier_of_decay {f : E → ℂ} (hf : Continuous f) {C ν 
         (f := fun x ↦ ‖mFourier (-n) (o.toTorus x) * f (x + ℓ)‖) (C := u' ℓ) hD.measure_lt_top
         fun x hx ↦ by
           have hxr : ‖x‖ ≤ R := mem_closedBall_zero_iff.1 (hRD hx)
-          have hle' : ‖f (x + (ℓ : E))‖ ≤ u' ℓ := hle ⟨ℓ.1, hmem ℓ⟩ x hxr
+          have hle' : ‖f (x + (ℓ : E))‖ ≤ u' ℓ := hle ⟨ℓ.val, hmem ℓ⟩ x hxr
           simpa [mFourier_neg_toTorus] using hle'
       rwa [Real.norm_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _)] at hbound
     have hstep2 :
@@ -641,9 +638,9 @@ private theorem exists_norm_fourier_le_div_pow_of_contDiff_hasCompactSupport {n 
   have hsuppS : tsupport f ⊆ S :=
     hR₀.trans (Metric.closedBall_subset_closedBall (le_max_left _ _))
   have hbound_p : ∀ p : Fin (N + 1), ∃ M : ℝ, 0 ≤ M ∧
-      ∀ x ∈ S, ‖iteratedFDeriv ℝ p.1 f x‖ ≤ M := fun p ↦ by
-    have hcont : Continuous (iteratedFDeriv ℝ p.1 f) :=
-      hf.continuous_iteratedFDeriv (by exact_mod_cast Nat.le_of_lt_succ p.2)
+      ∀ x ∈ S, ‖iteratedFDeriv ℝ p.val f x‖ ≤ M := fun p ↦ by
+    have hcont : Continuous (iteratedFDeriv ℝ p.val f) :=
+      hf.continuous_iteratedFDeriv (by exact_mod_cast Nat.le_of_lt_succ p.isLt)
     obtain ⟨M, hM⟩ := hS_comp.exists_bound_of_continuousOn hcont.continuousOn
     refine ⟨max M 0, le_max_right _ _, fun x hx ↦ (hM x hx).trans (le_max_left _ _)⟩
   choose M hM0 hM using hbound_p

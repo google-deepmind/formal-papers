@@ -46,6 +46,11 @@ specialization), together with its core functional-analytic ingredients:
 - `Dynamics.existsUnique_fixedPoint_half_mul_Ioo`
 - `Dynamics.kellogg_eigenvalue_sharpness_rational_Ioo`
 - `Dynamics.kellogg_boundary_sharpness_affine_Ioo`
+
+## References
+
+* Claudia Fassino, Pierpaolo Uberti, *Some general results on risk budgeting portfolios*,
+  arXiv:2603.15511 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -232,7 +237,7 @@ theorem leraySchauderIndex_fderiv_eq_on_convex {E : Type*} [NormedAddCommGroup E
           zero_lt_one).mp hAc).totallyBounded.subset subset_closure
       obtain ⟨U, hU_fin, hU_cov⟩ := Metric.totallyBounded_iff.mp hAtb (ε / 2) (half_pos hε)
       exact ⟨hU_fin.toFinset, fun y hy ↦ by simpa using hU_cov hy⟩
-    choose F_A hF_A using fun A : sFin ↦ h_tb A.1 A.2
+    choose F_A hF_A using fun A : sFin ↦ h_tb A.val A.property
     let F_tot : Finset E := sFin.attach.biUnion F_A
     refine ⟨(F_tot : Set E), F_tot.finite_toSet, ?_⟩
     rintro _ ⟨⟨t, v⟩, ⟨ht, hv⟩, rfl⟩
@@ -527,14 +532,15 @@ theorem existsUnique_fixedPoint_kellogg {E : Type*} [NormedAddCommGroup E]
     · exact ⟨1, zero_lt_one, fun h ↦ absurd h ha⟩
   classical
   choose r₀ hr₀_pos hr₀_spec using h_rad_pt
-  obtain ⟨t, ht_cov⟩ := hF_adm.2.2.2.elim_finite_subcover (fun a : Fix ↦ Metric.ball a.1 (r₀ a.1))
+  obtain ⟨t, ht_cov⟩ :=
+      hF_adm.2.2.2.elim_finite_subcover (fun a : Fix ↦ Metric.ball a.val (r₀ a.val))
     (fun _ ↦ isOpen_ball) fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (hr₀_pos x)⟩
   have hFix_sub_t : Fix ⊆ (t.image Subtype.val : Set E) := by
     intro x hx
     obtain ⟨a, ha_t, hxa⟩ := mem_iUnion₂.mp (ht_cov hx)
-    have h_eq : x = a.1 := by
+    have h_eq : x = a.val := by
       by_contra hne
-      exact (hr₀_spec a.1 a.2).2.1 x ⟨ball_subset_closedBall hxa, hne⟩ hx.2
+      exact (hr₀_spec a.val a.property).2.1 x ⟨ball_subset_closedBall hxa, hne⟩ hx.2
     exact h_eq ▸ Finset.mem_coe.mpr (Finset.mem_image_of_mem Subtype.val ha_t)
   have hFix_fin : Fix.Finite := (t.image Subtype.val).finite_toSet.subset hFix_sub_t
   let s : Finset E := hFix_fin.toFinset

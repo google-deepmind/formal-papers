@@ -21,10 +21,13 @@ divergences:
 1. **Privacy loss log-MGF (`privacyLogMGF`), adaptive composition, and RDP-to-DP conversion**:
    definition $\lambda D_{\lambda + 1}(\mu \Vert \nu)$, data processing, Markov-kernel composition,
    product additivity, Hellinger-integral reconstruction, general adaptive `compProd` composition
-   (`renyiDiv_compProd_le_add_ennreal`, `privacyLogMGF_compProd_le`), $T$-step transcript
-   composition (`privacyLogMGF_iterTranscriptMeasure_le`, `privacyLogMGF_iterCompProd_le`), and
-   conversion to $(\varepsilon, \delta)$-indistinguishability
-   (`isApproxIndistinguishable_of_privacyLogMGF_le`).
+   (`hellingerIntegral_compProd_le_mul`, `renyiDiv_compProd_le_add_ennreal`,
+   `privacyLogMGF_compProd_le`), $T$-step transcript composition
+   (`privacyLogMGF_iterTranscriptMeasure_le`, `privacyLogMGF_iterCompProd_le`), and eventwise and
+   symmetric conversion to $(\varepsilon, \delta)$-indistinguishability
+   (`measureReal_le_exp_mul_add_of_hellingerIntegral_le_exp`,
+   `measureReal_le_exp_mul_add_of_privacyLogMGF_le`, `measureReal_le_exp_add_div_of_renyiDiv_le`,
+   `isApproxIndistinguishable_of_privacyLogMGF_le`).
 2. **Isotropic Euclidean Gaussian measures and closed-form Rényi divergence**:
    coordinatewise product-measure bridge, second moment, translation and reflection equivariance,
    mutual absolute continuity, exact closed-form Hellinger integrals and Rényi divergences for
@@ -41,12 +44,16 @@ divergences:
   `InformationTheory.exp_privacyLogMGF_eq_hellingerIntegral`,
   `InformationTheory.privacyLogMGF_eq_log_hellingerIntegral`,
   `InformationTheory.privacyLogMGF_le_ofReal_iff_hellingerIntegral_le`.
-- `InformationTheory.renyiDiv_compProd_le_add_ennreal`,
+- `InformationTheory.hellingerIntegral_compProd_le_mul`,
+  `InformationTheory.renyiDiv_compProd_le_add_ennreal`,
   `InformationTheory.privacyLogMGF_compProd_le`,
   `InformationTheory.privacyLogMGF_comp_le`, `InformationTheory.TranscriptSpace`,
   `InformationTheory.iterTranscriptMeasure`,
   `InformationTheory.privacyLogMGF_iterTranscriptMeasure_le`,
   `InformationTheory.privacyLogMGF_iterCompProd_le`,
+  `InformationTheory.measureReal_le_exp_mul_add_of_hellingerIntegral_le_exp`,
+  `InformationTheory.measureReal_le_exp_mul_add_of_privacyLogMGF_le`,
+  `InformationTheory.measureReal_le_exp_add_div_of_renyiDiv_le`,
   `InformationTheory.isApproxIndistinguishable_of_privacyLogMGF_le`.
 - `InformationTheory.multivariateGaussian_smul_one_eq_map_pi`,
   `InformationTheory.multivariateGaussian_smul_one_map_ofLp`,
@@ -60,6 +67,12 @@ divergences:
   `InformationTheory.hellingerIntegral_multivariateGaussian_smul_one`,
   `InformationTheory.privacyLogMGF_multivariateGaussian_smul_one`,
   `InformationTheory.isDifferentiallyPrivate_multivariateGaussianMechanism`.
+
+## References
+
+* Qiang Li, Michal Yemini, Hoi-To Wai, *Clipped SGD Algorithms for Performative Prediction:
+  Tight Bounds for Clipping Bias and Remedies*, arXiv:2404.10995 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -79,7 +92,7 @@ variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
 
 /-- The **privacy loss log-moment generating function** $\lambda \, D_{\lambda + 1}(\mu \Vert \nu)$
 of order $\lambda \in \mathbb{R}$ between measures $\mu$ and $\nu$ in $[0, \infty]$. -/
-noncomputable def privacyLogMGF (lam : ℝ) (μ ν : Measure X) : ℝ≥0∞ :=
+@[expose] noncomputable def privacyLogMGF (lam : ℝ) (μ ν : Measure X) : ℝ≥0∞ :=
   ENNReal.ofReal lam * renyiDiv (ENNReal.ofReal (lam + 1)) μ ν
 
 /-- Unfolding formula for `InformationTheory.privacyLogMGF`. -/
@@ -155,38 +168,40 @@ end BasicAPI
 
 section AdaptiveComposition
 
-private lemma ac_of_renyiDiv_ne_top {X : Type*} [MeasurableSpace X] {μ ν : Measure X}
-    {α : ℝ≥0∞} (hα₁ : 1 < α) (hαtop : α ≠ ∞) (hfin : renyiDiv α μ ν ≠ ∞) : μ ≪ ν := by
-  by_contra hnot
-  have hr₁ : 1 < α.toReal := by
-    simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hαtop).2 hα₁
-  rw [renyiDiv_of_ne (zero_lt_one.trans hα₁).ne' hα₁.ne' hαtop,
-    hellingerIntegral_of_one_lt_of_not_ac hr₁ hnot, ENNReal.log_top,
-    EReal.coe_mul_top_of_pos (inv_pos.2 (sub_pos.2 hr₁)), EReal.toENNReal_top] at hfin
-  exact hfin rfl
-
-/-- **General adaptive sequential composition of Rényi divergence**: for probability measures
-$\mu_1, \nu_1$ on $X$, Markov kernels $\kappa_1, \kappa_2 : X \rightsquigarrow Y$, and finite
-order $\alpha \in (1, \infty)$, if $D_\alpha(\kappa_1(x) \Vert \kappa_2(x)) \le C$ for all
-$x \in X$, then $D_\alpha(\mu_1 \otimes \kappa_1 \Vert \nu_1 \otimes \kappa_2) \le
-D_\alpha(\mu_1 \Vert \nu_1) + C$. -/
-theorem renyiDiv_compProd_le_add_ennreal {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+/-- **Supercritical Hellinger integral adaptive composition**: for probability measures $\mu_1,
+\nu_1$ on $X$, Markov kernels $\kappa_1, \kappa_2 : X \rightsquigarrow Y$, and $r > 1$, if
+$H_r(\kappa_1(x) \Vert \kappa_2(x)) \le C$ for all $x \in X$, then
+$H_r(\mu_1 \otimes \kappa_1 \Vert \nu_1 \otimes \kappa_2) \le C \, H_r(\mu_1 \Vert \nu_1)$. -/
+theorem hellingerIntegral_compProd_le_mul {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
     {μ₁ ν₁ : Measure X} [IsProbabilityMeasure μ₁] [IsProbabilityMeasure ν₁]
     {κ₁ κ₂ : Kernel X Y} [IsMarkovKernel κ₁] [IsMarkovKernel κ₂]
-    {α C : ℝ≥0∞} (hα₁ : 1 < α) (hαtop : α ≠ ∞)
-    (hκ : ∀ x, renyiDiv α (κ₁ x) (κ₂ x) ≤ C) :
-    renyiDiv α (μ₁ ⊗ₘ κ₁) (ν₁ ⊗ₘ κ₂) ≤ renyiDiv α μ₁ ν₁ + C := by
-  by_cases hC : C = ∞; · rw [hC, add_top]; exact le_top
-  by_cases hμ₁ : renyiDiv α μ₁ ν₁ = ∞; · rw [hμ₁, top_add]; exact le_top
-  have hα₀ : α ≠ 0 := (zero_lt_one.trans hα₁).ne'
-  have hr₁ : 1 < α.toReal := by
-    simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hαtop).2 hα₁
-  set r : ℝ := α.toReal
+    {r : ℝ} (hr₁ : 1 < r) {C : ℝ≥0∞}
+    (hκ : ∀ x, hellingerIntegral r (κ₁ x) (κ₂ x) ≤ C) :
+    hellingerIntegral r (μ₁ ⊗ₘ κ₁) (ν₁ ⊗ₘ κ₂) ≤ C * hellingerIntegral r μ₁ ν₁ := by
+  have hHμ_pos : 0 < hellingerIntegral r μ₁ ν₁ :=
+    zero_lt_one.trans_le (one_le_hellingerIntegral hr₁)
+  by_cases hC : C = ∞
+  · rw [hC, ENNReal.top_mul hHμ_pos.ne']; exact le_top
+  by_cases hHμ_top : hellingerIntegral r μ₁ ν₁ = ∞
+  · have hne : (Set.univ : Set X).Nonempty := by
+      by_contra h
+      rw [Set.not_nonempty_iff_eq_empty] at h
+      have h1 : μ₁ Set.univ = 1 := measure_univ
+      rw [h, measure_empty] at h1
+      exact zero_ne_one h1
+    obtain ⟨x₀, _⟩ := hne
+    have hC_pos : 0 < C :=
+      (zero_lt_one.trans_le (one_le_hellingerIntegral (μ := κ₁ x₀) (ν := κ₂ x₀) hr₁)).trans_le
+        (hκ x₀)
+    rw [hHμ_top, ENNReal.mul_top hC_pos.ne']; exact le_top
   have hr₀ : 0 < r := zero_lt_one.trans hr₁
   have hr1_pos : 0 < r - 1 := sub_pos.2 hr₁
-  have hμν : μ₁ ≪ ν₁ := ac_of_renyiDiv_ne_top hα₁ hαtop hμ₁
-  have hκη : ∀ x, κ₁ x ≪ κ₂ x := fun x ↦
-    ac_of_renyiDiv_ne_top hα₁ hαtop (ne_top_of_le_ne_top hC (hκ x))
+  have hμν : μ₁ ≪ ν₁ := by
+    by_contra hnot
+    exact hHμ_top (hellingerIntegral_of_one_lt_of_not_ac hr₁ hnot)
+  have hκη : ∀ x, κ₁ x ≪ κ₂ x := fun x ↦ by
+    by_contra hnot
+    exact hC (top_unique ((hellingerIntegral_of_one_lt_of_not_ac hr₁ hnot) ▸ hκ x))
   set P := μ₁ ⊗ₘ κ₁; set Q := ν₁ ⊗ₘ κ₂
   have _ : IsProbabilityMeasure P := inferInstance
   have _ : IsProbabilityMeasure Q := inferInstance
@@ -199,14 +214,7 @@ theorem renyiDiv_compProd_le_add_ennreal {X Y : Type*} [MeasurableSpace X] [Meas
   let fn : ℕ → X × Y → ℝ≥0∞ := fun n p ↦ min (f p) (n : ℝ≥0∞)
   have hfn_meas : ∀ n : ℕ, Measurable (fn n) :=
     fun n ↦ (Measure.measurable_rnDeriv P Q).min measurable_const
-  set HC : ℝ≥0∞ := EReal.exp (((r - 1 : ℝ) : EReal) * (C : EReal))
-  have hHκ : ∀ x, hellingerIntegral r (κ₁ x) (κ₂ x) ≤ HC := fun x ↦ by
-    rw [← exp_mul_renyiDiv (μ := κ₁ x) (ν := κ₂ x) hα₀ hα₁.ne' hαtop]
-    exact EReal.exp_monotone (mul_le_mul_of_nonneg_left
-      (EReal.coe_ennreal_le_coe_ennreal_iff.2 (hκ x)) (EReal.coe_nonneg.2 hr1_pos.le))
-  have hHμ_eq : EReal.exp (((r - 1 : ℝ) : EReal) * (renyiDiv α μ₁ ν₁ : EReal)) =
-      hellingerIntegral r μ₁ ν₁ := exp_mul_renyiDiv hα₀ hα₁.ne' hαtop
-  have hIn_bound : ∀ n : ℕ, ∫⁻ p, fn n p ^ r ∂Q ≤ hellingerIntegral r μ₁ ν₁ * HC := fun n ↦ by
+  have hIn_bound : ∀ n : ℕ, ∫⁻ p, fn n p ^ r ∂Q ≤ C * hellingerIntegral r μ₁ ν₁ := fun n ↦ by
     set In : ℝ≥0∞ := ∫⁻ p, fn n p ^ r ∂Q
     have hIn_top : In ≠ ∞ := ne_top_of_le_ne_top
       (ENNReal.rpow_lt_top_of_nonneg hr₀.le (ENNReal.natCast_ne_top n)).ne
@@ -227,7 +235,7 @@ theorem renyiDiv_compProd_le_add_ennreal {X Y : Type*} [MeasurableSpace X] [Meas
     have h2 : ∫⁻ p, gn p ∂P = ∫⁻ x, ∫⁻ y, gn (x, y) ∂(κ₁ x) ∂μ₁ :=
       Measure.lintegral_compProd hgn_meas
     have hfiber : ∀ x : X, ∫⁻ y, gn (x, y) ∂(κ₁ x) ≤
-        HC ^ r⁻¹ * (∫⁻ y, fn n (x, y) ^ r ∂(κ₂ x)) ^ (1 - r⁻¹) := fun x ↦ by
+        C ^ r⁻¹ * (∫⁻ y, fn n (x, y) ^ r ∂(κ₂ x)) ^ (1 - r⁻¹) := fun x ↦ by
       have _ : SFinite (κ₁ x) := inferInstance; have _ : SigmaFinite (κ₂ x) := inferInstance
       have _ := Measure.haveLebesgueDecomposition_of_sigmaFinite (κ₁ x) (κ₂ x)
       have hmeas_gnx : Measurable fun y ↦ gn (x, y) := hgn_meas.comp measurable_prodMk_left
@@ -246,11 +254,11 @@ theorem renyiDiv_compProd_le_add_ennreal {X Y : Type*} [MeasurableSpace X] [Meas
       refine hH.trans ?_
       gcongr
       rw [← hellingerIntegral_of_one_lt_of_ac hr₁ (hκη x)]
-      exact hHκ x
+      exact hκ x
     let ψ : X → ℝ≥0∞ := fun x ↦ ∫⁻ y, fn n (x, y) ^ r ∂(κ₂ x)
     have hψ_meas : Measurable ψ := ((hfn_meas n).pow_const r).lintegral_kernel_prod_right
-    have h3 : ∫⁻ x, HC ^ r⁻¹ * ψ x ^ (1 - r⁻¹) ∂μ₁ ≤
-        HC ^ r⁻¹ * (hellingerIntegral r μ₁ ν₁ ^ r⁻¹ * In ^ (1 - r⁻¹)) := by
+    have h3 : ∫⁻ x, C ^ r⁻¹ * ψ x ^ (1 - r⁻¹) ∂μ₁ ≤
+        C ^ r⁻¹ * (hellingerIntegral r μ₁ ν₁ ^ r⁻¹ * In ^ (1 - r⁻¹)) := by
       rw [lintegral_const_mul _ (hψ_meas.pow_const (1 - r⁻¹)),
         ← lintegral_rnDeriv_mul hμν (hψ_meas.pow_const (1 - r⁻¹)).aemeasurable]
       gcongr
@@ -265,17 +273,17 @@ theorem renyiDiv_compProd_le_add_ennreal {X Y : Type*} [MeasurableSpace X] [Meas
       refine hH.trans_eq ?_
       rw [← hellingerIntegral_of_one_lt_of_ac hr₁ hμν,
         show ∫⁻ x, ψ x ∂ν₁ = In from (Measure.lintegral_compProd ((hfn_meas n).pow_const r)).symm]
-    have h4 : In ≤ (hellingerIntegral r μ₁ ν₁ * HC) ^ r⁻¹ * In ^ (1 - r⁻¹) := by
+    have h4 : In ≤ (C * hellingerIntegral r μ₁ ν₁) ^ r⁻¹ * In ^ (1 - r⁻¹) := by
       calc
-        In ≤ ∫⁻ x, HC ^ r⁻¹ * ψ x ^ (1 - r⁻¹) ∂μ₁ :=
+        In ≤ ∫⁻ x, C ^ r⁻¹ * ψ x ^ (1 - r⁻¹) ∂μ₁ :=
           h1.trans (h2.symm ▸ lintegral_mono hfiber)
-        _ ≤ HC ^ r⁻¹ * (hellingerIntegral r μ₁ ν₁ ^ r⁻¹ * In ^ (1 - r⁻¹)) := h3
-        _ = (hellingerIntegral r μ₁ ν₁ * HC) ^ r⁻¹ * In ^ (1 - r⁻¹) := by
+        _ ≤ C ^ r⁻¹ * (hellingerIntegral r μ₁ ν₁ ^ r⁻¹ * In ^ (1 - r⁻¹)) := h3
+        _ = (C * hellingerIntegral r μ₁ ν₁) ^ r⁻¹ * In ^ (1 - r⁻¹) := by
           rw [ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hr₀.le)]; ring
     rcases eq_or_ne In 0 with hIn0 | hIn0
     · rw [hIn0]; exact zero_le
     · have h4' : In ^ r⁻¹ * In ^ (1 - r⁻¹) ≤
-          (hellingerIntegral r μ₁ ν₁ * HC) ^ r⁻¹ * In ^ (1 - r⁻¹) := by
+          (C * hellingerIntegral r μ₁ ν₁) ^ r⁻¹ * In ^ (1 - r⁻¹) := by
         rwa [← ENNReal.rpow_add _ _ hIn0 hIn_top, add_sub_cancel, ENNReal.rpow_one]
       have h5 := (ENNReal.mul_le_mul_iff_left
         (ENNReal.rpow_pos (pos_iff_ne_zero.2 hIn0) hIn_top).ne'
@@ -300,16 +308,44 @@ theorem renyiDiv_compProd_le_add_ennreal {X Y : Type*} [MeasurableSpace X] [Meas
         rw [← ENNReal.ofReal_toReal hp_top]
         exact (ENNReal.ofReal_le_ofReal hn).trans_eq (ENNReal.ofReal_natCast n)
       exact le_iSup_of_le n (by simp [fn, hfn_eq])
-  have hH_PQ : hellingerIntegral r P Q ≤ hellingerIntegral r μ₁ ν₁ * HC := by
-    rw [hellingerIntegral_of_one_lt_of_ac hr₁ hPQ, ← hsup,
-      lintegral_iSup (fun n ↦ (hfn_meas n).pow_const r) hmono]
-    exact iSup_le hIn_bound
-  have hH_exp : hellingerIntegral r P Q ≤
+  rw [hellingerIntegral_of_one_lt_of_ac hr₁ hPQ, ← hsup,
+    lintegral_iSup (fun n ↦ (hfn_meas n).pow_const r) hmono]
+  exact iSup_le hIn_bound
+
+/-- **General adaptive sequential composition of Rényi divergence**: for probability measures
+$\mu_1, \nu_1$ on $X$, Markov kernels $\kappa_1, \kappa_2 : X \rightsquigarrow Y$, and finite
+order $\alpha \in (1, \infty)$, if $D_\alpha(\kappa_1(x) \Vert \kappa_2(x)) \le C$ for all
+$x \in X$, then $D_\alpha(\mu_1 \otimes \kappa_1 \Vert \nu_1 \otimes \kappa_2) \le
+D_\alpha(\mu_1 \Vert \nu_1) + C$. -/
+theorem renyiDiv_compProd_le_add_ennreal {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+    {μ₁ ν₁ : Measure X} [IsProbabilityMeasure μ₁] [IsProbabilityMeasure ν₁]
+    {κ₁ κ₂ : Kernel X Y} [IsMarkovKernel κ₁] [IsMarkovKernel κ₂]
+    {α C : ℝ≥0∞} (hα₁ : 1 < α) (hαtop : α ≠ ∞)
+    (hκ : ∀ x, renyiDiv α (κ₁ x) (κ₂ x) ≤ C) :
+    renyiDiv α (μ₁ ⊗ₘ κ₁) (ν₁ ⊗ₘ κ₂) ≤ renyiDiv α μ₁ ν₁ + C := by
+  by_cases hC : C = ∞; · rw [hC, add_top]; exact le_top
+  by_cases hμ₁ : renyiDiv α μ₁ ν₁ = ∞; · rw [hμ₁, top_add]; exact le_top
+  have hα₀ : α ≠ 0 := (zero_lt_one.trans hα₁).ne'
+  have hr₁ : 1 < α.toReal := by
+    simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hαtop).2 hα₁
+  set r : ℝ := α.toReal
+  have hr1_pos : 0 < r - 1 := sub_pos.2 hr₁
+  set HC : ℝ≥0∞ := EReal.exp (((r - 1 : ℝ) : EReal) * (C : EReal))
+  have hHκ : ∀ x, hellingerIntegral r (κ₁ x) (κ₂ x) ≤ HC := fun x ↦ by
+    rw [← exp_mul_renyiDiv (μ := κ₁ x) (ν := κ₂ x) hα₀ hα₁.ne' hαtop]
+    exact EReal.exp_monotone (mul_le_mul_of_nonneg_left
+      (EReal.coe_ennreal_le_coe_ennreal_iff.2 (hκ x)) (EReal.coe_nonneg.2 hr1_pos.le))
+  have hHμ_eq : EReal.exp (((r - 1 : ℝ) : EReal) * (renyiDiv α μ₁ ν₁ : EReal)) =
+      hellingerIntegral r μ₁ ν₁ := exp_mul_renyiDiv hα₀ hα₁.ne' hαtop
+  have hH_PQ : hellingerIntegral r (μ₁ ⊗ₘ κ₁) (ν₁ ⊗ₘ κ₂) ≤ hellingerIntegral r μ₁ ν₁ * HC :=
+    (hellingerIntegral_compProd_le_mul hr₁ hHκ).trans_eq (mul_comm _ _)
+  have hH_exp : hellingerIntegral r (μ₁ ⊗ₘ κ₁) (ν₁ ⊗ₘ κ₂) ≤
       EReal.exp (((r - 1 : ℝ) : EReal) * ((renyiDiv α μ₁ ν₁ + C : ℝ≥0∞) : EReal)) := by
     refine hH_PQ.trans_eq ?_
     rw [← hHμ_eq, ← EReal.exp_add, EReal.coe_ennreal_add,
       EReal.left_distrib_of_nonneg (EReal.coe_ennreal_nonneg _) (EReal.coe_ennreal_nonneg _)]
-  have hlog_le : (((r - 1)⁻¹ : ℝ) : EReal) * ENNReal.log (hellingerIntegral r P Q) ≤
+  have hlog_le : (((r - 1)⁻¹ : ℝ) : EReal) *
+      ENNReal.log (hellingerIntegral r (μ₁ ⊗ₘ κ₁) (ν₁ ⊗ₘ κ₂)) ≤
       ((renyiDiv α μ₁ ν₁ + C : ℝ≥0∞) : EReal) := by
     have hlog := ENNReal.log_monotone hH_exp
     rw [EReal.log_exp] at hlog
@@ -473,43 +509,41 @@ end AdaptiveComposition
 
 section MomentsAccountantConversion
 
-private lemma measure_le_exp_mul_add_of_privacyLogMGF_le {X : Type*} [MeasurableSpace X]
+/-- **Eventwise privacy-loss tail bound from the Hellinger integral**: for probability measures
+$\mu, \nu$, $\lambda > 0$, and $B, \varepsilon \in \mathbb{R}$, if
+$H_{\lambda + 1}(\mu \Vert \nu) \le e^B$, then every set $E$ satisfies
+$\mu(E) \le e^\varepsilon \nu(E) + e^{B - \lambda \varepsilon}$. -/
+theorem measureReal_le_exp_mul_add_of_hellingerIntegral_le_exp {X : Type*} [MeasurableSpace X]
     {μ ν : Measure X} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    {lam B ε δ : ℝ} (hlam : 0 < lam) (hB : 0 ≤ B)
-    (hμν : privacyLogMGF lam μ ν ≤ ENNReal.ofReal B)
-    (hδ : Real.exp (B - lam * ε) ≤ δ) {E : Set X} (hE : MeasurableSet E) :
-    μ.real E ≤ Real.exp ε * ν.real E + δ := by
+    {lam B ε : ℝ} (hlam : 0 < lam)
+    (hH : hellingerIntegral (lam + 1) μ ν ≤ ENNReal.ofReal (Real.exp B)) (E : Set X) :
+    μ.real E ≤ Real.exp ε * ν.real E + Real.exp (B - lam * ε) := by
   have _ : SFinite μ := inferInstance; have _ : SigmaFinite ν := inferInstance
   have _ : μ.HaveLebesgueDecomposition ν := Measure.haveLebesgueDecomposition_of_sigmaFinite μ ν
-  have hH_le : hellingerIntegral (lam + 1) μ ν ≤ ENNReal.ofReal (Real.exp B) :=
-    (privacyLogMGF_le_ofReal_iff_hellingerIntegral_le hlam hB).1 hμν
   have h1 : 1 < lam + 1 := lt_add_of_pos_left 1 hlam
   have hμ_ac : μ ≪ ν := by
     by_contra hnot
     have htop := hellingerIntegral_of_one_lt_of_not_ac h1 hnot
-    rw [htop, top_le_iff] at hH_le
-    exact ENNReal.ofReal_ne_top hH_le
+    rw [htop, top_le_iff] at hH
+    exact ENNReal.ofReal_ne_top hH
   let T : ℝ≥0∞ := ENNReal.ofReal (Real.exp ε)
   let S : Set X := {x | μ.rnDeriv ν x ≤ T}
-  have hS : MeasurableSet S := measurableSet_le (Measure.measurable_rnDeriv μ ν) measurable_const
-  have hES : μ (E ∩ S) ≤ T * ν E := calc
-    μ (E ∩ S) = ∫⁻ x in E ∩ S, μ.rnDeriv ν x ∂ν :=
-      (Measure.setLIntegral_rnDeriv' hμ_ac (hE.inter hS)).symm
-    _ ≤ ∫⁻ _ in E ∩ S, T ∂ν :=
-      setLIntegral_mono_ae' (hE.inter hS) (ae_of_all _ fun _ hx ↦ hx.2)
-    _ = T * ν (E ∩ S) := by simp
+  have hES : ∫⁻ x in E ∩ S, μ.rnDeriv ν x ∂ν ≤ T * ν E := calc
+    ∫⁻ x in E ∩ S, μ.rnDeriv ν x ∂ν ≤ ∫⁻ _ in E ∩ S, T ∂ν :=
+      setLIntegral_mono_ae measurable_const.aemeasurable (ae_of_all _ fun _ hx ↦ hx.2)
+    _ = T * ν (E ∩ S) := by rw [setLIntegral_const, mul_comm]
     _ ≤ T * ν E := mul_le_mul_right (measure_mono (inter_subset_left (s := E) (t := S))) T
-  have hESc : μ (E ∩ Sᶜ) ≤ ENNReal.ofReal δ := by
-    have hTlam : ENNReal.ofReal (Real.exp (lam * ε)) * μ (E ∩ Sᶜ) ≤
+  have hESc : ∫⁻ x in E ∩ Sᶜ, μ.rnDeriv ν x ∂ν ≤ ENNReal.ofReal (Real.exp (B - lam * ε)) := by
+    have hTlam : ENNReal.ofReal (Real.exp (lam * ε)) * ∫⁻ x in E ∩ Sᶜ, μ.rnDeriv ν x ∂ν ≤
         hellingerIntegral (lam + 1) μ ν := by
       have hlam_exp : ENNReal.ofReal (Real.exp (lam * ε)) = T ^ lam := by
         rw [show lam * ε = ε * lam by ring, Real.exp_mul,
           ENNReal.ofReal_rpow_of_pos (Real.exp_pos ε)]
-      rw [← Measure.setLIntegral_rnDeriv' hμ_ac (hE.inter hS.compl),
-        ← lintegral_const_mul _ (Measure.measurable_rnDeriv μ ν),
+      rw [← lintegral_const_mul _ (Measure.measurable_rnDeriv μ ν),
         hellingerIntegral_of_one_lt_of_ac h1 hμ_ac]
-      refine (setLIntegral_mono_ae' (hE.inter hS.compl) (ae_of_all _ fun x hx ↦ ?_)).trans
-        (setLIntegral_le_lintegral _ _)
+      refine (setLIntegral_mono_ae
+        ((Measure.measurable_rnDeriv μ ν).pow_const (lam + 1)).aemeasurable
+        (ae_of_all _ fun x hx ↦ ?_)).trans (setLIntegral_le_lintegral _ _)
       have hpow : T ^ lam ≤ μ.rnDeriv ν x ^ lam :=
         ENNReal.rpow_le_rpow (lt_of_not_ge hx.2).le hlam.le
       rw [hlam_exp]
@@ -521,22 +555,56 @@ private lemma measure_le_exp_mul_add_of_privacyLogMGF_le {X : Type*} [Measurable
         T ^ lam * μ.rnDeriv ν x ≤ μ.rnDeriv ν x ^ lam * μ.rnDeriv ν x := mul_le_mul_left hpow _
         _ = μ.rnDeriv ν x ^ (lam + 1) := by
           nth_rw 2 [← ENNReal.rpow_one (μ.rnDeriv ν x)]; rw [← ENNReal.rpow_add _ _ hx0 hxtop]
-    have hmul := mul_le_mul_right (hTlam.trans hH_le) (ENNReal.ofReal (Real.exp (-(lam * ε))))
-    rw [← mul_assoc, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add, neg_add_cancel,
+    have hmul := mul_le_mul_right (hTlam.trans hH) (ENNReal.ofReal (Real.exp (-(lam * ε))))
+    rwa [← mul_assoc, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add, neg_add_cancel,
       Real.exp_zero, ENNReal.ofReal_one, one_mul, ← ENNReal.ofReal_mul (Real.exp_pos _).le,
       ← Real.exp_add, show -(lam * ε) + B = B - lam * ε by ring] at hmul
-    exact hmul.trans (ENNReal.ofReal_le_ofReal hδ)
-  have hE_le : μ E ≤ T * ν E + ENNReal.ofReal δ := calc
-    μ E = μ (E ∩ S ∪ E ∩ Sᶜ) := by rw [inter_union_compl]
-    _ ≤ μ (E ∩ S) + μ (E ∩ Sᶜ) := measure_union_le _ _
-    _ ≤ T * ν E + ENNReal.ofReal δ := add_le_add hES hESc
-  have hfin : T * ν E + ENNReal.ofReal δ ≠ ⊤ := ENNReal.add_ne_top.2
+  have hE_le : μ E ≤ T * ν E + ENNReal.ofReal (Real.exp (B - lam * ε)) := by
+    rw [← Measure.setLIntegral_rnDeriv hμ_ac E]
+    have hunion : E ⊆ (E ∩ S) ∪ (E ∩ Sᶜ) := by rw [inter_union_compl]
+    exact ((lintegral_mono_set hunion).trans (lintegral_union_le _ _ _)).trans
+      (add_le_add hES hESc)
+  have hfin : T * ν E + ENNReal.ofReal (Real.exp (B - lam * ε)) ≠ ⊤ := ENNReal.add_ne_top.2
     ⟨ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top ν E), ENNReal.ofReal_ne_top⟩
   have hreal := ENNReal.toReal_mono hfin hE_le
   rwa [ENNReal.toReal_add (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top ν E))
       ENNReal.ofReal_ne_top, ENNReal.toReal_mul, ENNReal.toReal_ofReal (Real.exp_pos ε).le,
-    ENNReal.toReal_ofReal ((Real.exp_pos _).le.trans hδ), ← measureReal_def,
-    ← measureReal_def] at hreal
+    ENNReal.toReal_ofReal (Real.exp_pos _).le, ← measureReal_def, ← measureReal_def] at hreal
+
+/-- **Eventwise moments-accountant tail bound**: for probability measures $\mu, \nu$,
+$\lambda > 0$, $B \ge 0$, and $\varepsilon, \delta \in \mathbb{R}$, if
+`privacyLogMGF lam μ ν ≤ ENNReal.ofReal B` and $\exp(B - \lambda \varepsilon) \le \delta$, then
+every set $E$ satisfies $\mu(E) \le e^\varepsilon \nu(E) + \delta$. -/
+theorem measureReal_le_exp_mul_add_of_privacyLogMGF_le {X : Type*} [MeasurableSpace X]
+    {μ ν : Measure X} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    {lam B ε δ : ℝ} (hlam : 0 < lam) (hB : 0 ≤ B)
+    (hμν : privacyLogMGF lam μ ν ≤ ENNReal.ofReal B)
+    (hδ : Real.exp (B - lam * ε) ≤ δ) (E : Set X) :
+    μ.real E ≤ Real.exp ε * ν.real E + δ :=
+  (measureReal_le_exp_mul_add_of_hellingerIntegral_le_exp hlam
+    ((privacyLogMGF_le_ofReal_iff_hellingerIntegral_le hlam hB).1 hμν) E).trans
+    (add_le_add le_rfl hδ)
+
+/-- **Eventwise RDP-to-$(\varepsilon, \delta)$ conversion (Mironov 2017, Proposition 3)**: for
+probability measures $\mu, \nu$, $\alpha > 1$, $\varepsilon \ge 0$, and $\delta > 0$, if
+$D_\alpha(\mu \Vert \nu) \le \varepsilon$, then every set $E$ satisfies
+$\mu(E) \le \exp\bigl(\varepsilon + \frac{\log(1/\delta)}{\alpha - 1}\bigr) \nu(E) + \delta$. -/
+theorem measureReal_le_exp_add_div_of_renyiDiv_le {X : Type*} [MeasurableSpace X]
+    {μ ν : Measure X} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    {α ε δ : ℝ} (hα : 1 < α) (hε : 0 ≤ ε) (hδ : 0 < δ)
+    (hDiv : renyiDiv (ENNReal.ofReal α) μ ν ≤ ENNReal.ofReal ε) (E : Set X) :
+    μ.real E ≤ Real.exp (ε + Real.log (1 / δ) / (α - 1)) * ν.real E + δ := by
+  have hlam : 0 < α - 1 := sub_pos.2 hα
+  have hB : 0 ≤ (α - 1) * ε := mul_nonneg hlam.le hε
+  have hMGF : privacyLogMGF (α - 1) μ ν ≤ ENNReal.ofReal ((α - 1) * ε) := by
+    rw [privacyLogMGF_def, sub_add_cancel, ENNReal.ofReal_mul hlam.le]
+    exact mul_le_mul_right hDiv _
+  have hδ_eq : Real.exp ((α - 1) * ε - (α - 1) * (ε + Real.log (1 / δ) / (α - 1))) = δ := by
+    have harg : (α - 1) * ε - (α - 1) * (ε + Real.log (1 / δ) / (α - 1)) = Real.log δ := by
+      field_simp [hlam.ne']
+      rw [Real.log_div one_ne_zero hδ.ne', Real.log_one]; ring
+    rw [harg, Real.exp_log hδ]
+  exact measureReal_le_exp_mul_add_of_privacyLogMGF_le hlam hB hMGF hδ_eq.le E
 
 /-- **Moments accountant / RDP-to-$(\varepsilon, \delta)$-DP conversion**: for probability measures
 $\mu, \nu$, $\lambda > 0$, $B \ge 0$, and $\varepsilon, \delta \in \mathbb{R}$, if both directional
@@ -551,10 +619,10 @@ theorem isApproxIndistinguishable_of_privacyLogMGF_le {X : Type*} [MeasurableSpa
     (hδ : Real.exp (B - lam * ε) ≤ δ) :
     IsApproxIndistinguishable ε δ μ ν := by
   rw [isApproxIndistinguishable_iff_forall]
-  intro E hE
+  intro E _
   rw [approxIndistinguishableReal_iff]
-  exact ⟨measure_le_exp_mul_add_of_privacyLogMGF_le hlam hB hμν hδ hE,
-    measure_le_exp_mul_add_of_privacyLogMGF_le hlam hB hνμ hδ hE⟩
+  exact ⟨measureReal_le_exp_mul_add_of_privacyLogMGF_le hlam hB hμν hδ E,
+    measureReal_le_exp_mul_add_of_privacyLogMGF_le hlam hB hνμ hδ E⟩
 
 end MomentsAccountantConversion
 

@@ -472,7 +472,7 @@ theorem abs_apply_lt_one_of_posDef_isStandardized {S : Matrix ι ι ℝ} (hS : S
   exact abs_lt.mpr ⟨by nlinarith [hsq], by nlinarith [hsq]⟩
 
 private lemma sum_finset_eq_sum_subtype {K : Finset ι} (f : ι → ℝ) :
-    ∑ i ∈ K, f i = ∑ i : K, f i.1 := by
+    ∑ i ∈ K, f i = ∑ i : K, f i.val := by
   simpa using (Finset.sum_attach K f).symm
 
 end SubmatrixHelpers
@@ -550,7 +550,7 @@ equals the restriction of `S⁻¹ *ᵥ aBar` to `I`. -/
 theorem mulVec_inv_activeSet_eq {S : Matrix ι ι ℝ} (hS : S.PosDef) (a : ι → ℝ)
     (i : activeSet S a) :
     ((S.submatrix (↑· : activeSet S a → ι) (↑· : activeSet S a → ι))⁻¹ *ᵥ
-      (a ∘ Subtype.val)) i = (S⁻¹ *ᵥ orthantQPMinimizer S a) i.1 := by
+      (a ∘ Subtype.val)) i = (S⁻¹ *ᵥ orthantQPMinimizer S a) i.val := by
   let _ := hS.isUnit.invertible
   have hSv : S *ᵥ (S⁻¹ *ᵥ orthantQPMinimizer S a) = orthantQPMinimizer S a := by simp
   have hblock : S.submatrix (↑· : activeSet S a → ι) (↑· : activeSet S a → ι) *ᵥ
@@ -558,12 +558,12 @@ theorem mulVec_inv_activeSet_eq {S : Matrix ι ι ℝ} (hS : S.PosDef) (a : ι �
     ext k
     calc (S.submatrix (↑· : activeSet S a → ι) (↑· : activeSet S a → ι) *ᵥ
             ((S⁻¹ *ᵥ orthantQPMinimizer S a) ∘ Subtype.val)) k
-        = ∑ j ∈ activeSet S a, S k.1 j * (S⁻¹ *ᵥ orthantQPMinimizer S a) j :=
-          (sum_finset_eq_sum_subtype (fun j ↦ S k.1 j * (S⁻¹ *ᵥ orthantQPMinimizer S a) j)).symm
-      _ = ∑ j : ι, S k.1 j * (S⁻¹ *ᵥ orthantQPMinimizer S a) j :=
-          sum_activeSet_eq_sum_univ hS a (fun j ↦ S k.1 j)
-      _ = orthantQPMinimizer S a k.1 := congrFun hSv k.1
-      _ = a k.1 := orthantQPMinimizer_eq_of_mem_activeSet hS k.2
+        = ∑ j ∈ activeSet S a, S k.val j * (S⁻¹ *ᵥ orthantQPMinimizer S a) j :=
+          (sum_finset_eq_sum_subtype (fun j ↦ S k.val j * (S⁻¹ *ᵥ orthantQPMinimizer S a) j)).symm
+      _ = ∑ j : ι, S k.val j * (S⁻¹ *ᵥ orthantQPMinimizer S a) j :=
+          sum_activeSet_eq_sum_univ hS a (fun j ↦ S k.val j)
+      _ = orthantQPMinimizer S a k.val := congrFun hSv k.val
+      _ = a k.val := orthantQPMinimizer_eq_of_mem_activeSet hS k.property
   let _ := (posDef_submatrix_coe hS (activeSet S a)).isUnit.invertible
   have hinv := congrArg
     ((S.submatrix (↑· : activeSet S a → ι) (↑· : activeSet S a → ι))⁻¹ *ᵥ ·) hblock
@@ -575,12 +575,12 @@ theorem mulVec_inv_activeSet_pos {S : Matrix ι ι ℝ} (hS : S.PosDef) (a : ι 
     0 < ((S.submatrix (↑· : activeSet S a → ι) (↑· : activeSet S a → ι))⁻¹ *ᵥ
       (a ∘ Subtype.val)) i := by
   rw [mulVec_inv_activeSet_eq hS a i]
-  exact mem_activeSet_iff.mp i.2
+  exact mem_activeSet_iff.mp i.property
 
 /-- Inactive-coordinate formula `aBar_J = S_JI *ᵥ (S_II⁻¹ *ᵥ a_I)` on `J = (activeSet S a)ᶜ`. -/
 theorem orthantQPMinimizer_compl_eq_submatrix {S : Matrix ι ι ℝ} (hS : S.PosDef) (a : ι → ℝ)
     (j : ↥(activeSet S a)ᶜ) :
-    orthantQPMinimizer S a j.1 =
+    orthantQPMinimizer S a j.val =
       (S.submatrix (↑· : ↥(activeSet S a)ᶜ → ι) (↑· : activeSet S a → ι) *ᵥ
         ((S.submatrix (↑· : activeSet S a → ι) (↑· : activeSet S a → ι))⁻¹ *ᵥ
           (a ∘ Subtype.val))) j := by
@@ -593,17 +593,17 @@ theorem orthantQPMinimizer_compl_eq_submatrix {S : Matrix ι ι ℝ} (hS : S.Pos
   symm
   calc (S.submatrix (↑· : ↥(activeSet S a)ᶜ → ι) (↑· : activeSet S a → ι) *ᵥ
           ((S⁻¹ *ᵥ orthantQPMinimizer S a) ∘ Subtype.val)) j
-      = ∑ i ∈ activeSet S a, S j.1 i * (S⁻¹ *ᵥ orthantQPMinimizer S a) i :=
-        (sum_finset_eq_sum_subtype (fun i ↦ S j.1 i * (S⁻¹ *ᵥ orthantQPMinimizer S a) i)).symm
-    _ = ∑ i : ι, S j.1 i * (S⁻¹ *ᵥ orthantQPMinimizer S a) i :=
-        sum_activeSet_eq_sum_univ hS a (fun i ↦ S j.1 i)
-    _ = orthantQPMinimizer S a j.1 := congrFun hSv j.1
+      = ∑ i ∈ activeSet S a, S j.val i * (S⁻¹ *ᵥ orthantQPMinimizer S a) i :=
+        (sum_finset_eq_sum_subtype (fun i ↦ S j.val i * (S⁻¹ *ᵥ orthantQPMinimizer S a) i)).symm
+    _ = ∑ i : ι, S j.val i * (S⁻¹ *ᵥ orthantQPMinimizer S a) i :=
+        sum_activeSet_eq_sum_univ hS a (fun i ↦ S j.val i)
+    _ = orthantQPMinimizer S a j.val := congrFun hSv j.val
 
 /-- Dual inactive-coordinate formula `aBar_J = -((S⁻¹)_JJ⁻¹ *ᵥ ((S⁻¹)_JI *ᵥ a_I))` on
 `J = (activeSet S a)ᶜ`. -/
 theorem orthantQPMinimizer_compl_eq_neg_inv {S : Matrix ι ι ℝ} (hS : S.PosDef) (a : ι → ℝ)
     (j : ↥(activeSet S a)ᶜ) :
-    orthantQPMinimizer S a j.1 =
+    orthantQPMinimizer S a j.val =
       -((S⁻¹.submatrix (↑· : ↥(activeSet S a)ᶜ → ι) (↑· : ↥(activeSet S a)ᶜ → ι))⁻¹ *ᵥ
         (S⁻¹.submatrix (↑· : ↥(activeSet S a)ᶜ → ι) (↑· : activeSet S a → ι) *ᵥ
           (a ∘ Subtype.val))) j := by
@@ -615,14 +615,14 @@ theorem orthantQPMinimizer_compl_eq_neg_inv {S : Matrix ι ι ℝ} (hS : S.PosDe
     ext k
     simp only [Pi.add_apply, Pi.zero_apply, mulVec, dotProduct, submatrix_apply,
       Function.comp_apply]
-    rw [← sum_finset_eq_sum_subtype (fun m ↦ S⁻¹ k.1 m * orthantQPMinimizer S a m),
-      ← sum_finset_eq_sum_subtype (fun m ↦ S⁻¹ k.1 m * a m)]
-    have hI : ∑ m ∈ activeSet S a, S⁻¹ k.1 m * a m =
-        ∑ m ∈ activeSet S a, S⁻¹ k.1 m * orthantQPMinimizer S a m :=
+    rw [← sum_finset_eq_sum_subtype (fun m ↦ S⁻¹ k.val m * orthantQPMinimizer S a m),
+      ← sum_finset_eq_sum_subtype (fun m ↦ S⁻¹ k.val m * a m)]
+    have hI : ∑ m ∈ activeSet S a, S⁻¹ k.val m * a m =
+        ∑ m ∈ activeSet S a, S⁻¹ k.val m * orthantQPMinimizer S a m :=
       Finset.sum_congr rfl fun m hm ↦ by rw [orthantQPMinimizer_eq_of_mem_activeSet hS hm]
     rw [hI, add_comm,
-      Finset.sum_add_sum_compl (activeSet S a) (fun m ↦ S⁻¹ k.1 m * orthantQPMinimizer S a m)]
-    exact inv_mulVec_orthantQPMinimizer_eq_zero_of_notMem hS (Finset.mem_compl.mp k.2)
+      Finset.sum_add_sum_compl (activeSet S a) (fun m ↦ S⁻¹ k.val m * orthantQPMinimizer S a m)]
+    exact inv_mulVec_orthantQPMinimizer_eq_zero_of_notMem hS (Finset.mem_compl.mp k.property)
   let _ := (posDef_submatrix_coe hS.inv (activeSet S a)ᶜ).isUnit.invertible
   have hinv := congrArg
     ((S⁻¹.submatrix (↑· : ↥(activeSet S a)ᶜ → ι) (↑· : ↥(activeSet S a)ᶜ → ι))⁻¹ *ᵥ ·)
@@ -632,12 +632,12 @@ theorem orthantQPMinimizer_compl_eq_neg_inv {S : Matrix ι ι ℝ} (hS : S.PosDe
 /-- Feasibility bound on the inactive block: `a j ≤ (S_JI *ᵥ (S_II⁻¹ *ᵥ a_I)) j`. -/
 theorem le_orthantQPMinimizer_compl {S : Matrix ι ι ℝ} (hS : S.PosDef) (a : ι → ℝ)
     (j : ↥(activeSet S a)ᶜ) :
-    a j.1 ≤
+    a j.val ≤
       (S.submatrix (↑· : ↥(activeSet S a)ᶜ → ι) (↑· : activeSet S a → ι) *ᵥ
         ((S.submatrix (↑· : activeSet S a → ι) (↑· : activeSet S a → ι))⁻¹ *ᵥ
           (a ∘ Subtype.val))) j := by
   rw [← orthantQPMinimizer_compl_eq_submatrix hS a j]
-  exact le_orthantQPMinimizer hS a j.1
+  exact le_orthantQPMinimizer hS a j.val
 
 /-- Universal active-set linear reduction: for every `x : ι → ℝ`,
 `x ⬝ᵥ (S⁻¹ *ᵥ aBar) = (x ∘ Subtype.val) ⬝ᵥ (S_II⁻¹ *ᵥ (a ∘ Subtype.val))`. -/
@@ -661,7 +661,7 @@ theorem quadForm_inv_orthantQPMinimizer_eq {S : Matrix ι ι ℝ} (hS : S.PosDef
   rw [quadForm_apply, dotProduct_inv_mulVec_orthantQPMinimizer hS a (orthantQPMinimizer S a)]
   have heq : orthantQPMinimizer S a ∘ (↑· : activeSet S a → ι) =
       a ∘ (↑· : activeSet S a → ι) :=
-    funext fun i ↦ orthantQPMinimizer_eq_of_mem_activeSet hS i.2
+    funext fun i ↦ orthantQPMinimizer_eq_of_mem_activeSet hS i.property
   rw [heq]
 
 /-- Quadratic Taylor expansion around `u • aBar` with block-rescaled perturbation `z`, isolating
@@ -681,7 +681,7 @@ theorem quadForm_inv_smul_orthantQPMinimizer_add {S : Matrix ι ι ℝ} (hS : S.
   rw [quadForm_add hsymm, quadForm_smul, mulVec_smul, dotProduct_smul, smul_eq_mul,
     dotProduct_inv_mulVec_orthantQPMinimizer hS a z]
   have hzI : z ∘ (↑· : I → ι) = (wI⁻¹) • (y ∘ (↑· : I → ι)) := by
-    ext i; simp [z, i.2, div_eq_inv_mul]
+    ext i; simp [z, i.property, div_eq_inv_mul]
   rw [hzI, smul_dotProduct, smul_eq_mul]
   ring
 
@@ -692,10 +692,10 @@ theorem eq_orthantQPMinimizer_and_activeSet_of_block {S : Matrix ι ι ℝ} (hS 
     {a x : ι → ℝ} (K : Finset ι)
     (hxK : ∀ i ∈ K, x i = a i)
     (hpos : ∀ i : K, 0 < ((S.submatrix (↑· : K → ι) (↑· : K → ι))⁻¹ *ᵥ (a ∘ Subtype.val)) i)
-    (hxJ : ∀ j : ↥Kᶜ, x j.1 =
+    (hxJ : ∀ j : ↥Kᶜ, x j.val =
       (S.submatrix (↑· : ↥Kᶜ → ι) (↑· : K → ι) *ᵥ
         ((S.submatrix (↑· : K → ι) (↑· : K → ι))⁻¹ *ᵥ (a ∘ Subtype.val))) j)
-    (hleJ : ∀ j : ↥Kᶜ, a j.1 ≤ x j.1) :
+    (hleJ : ∀ j : ↥Kᶜ, a j.val ≤ x j.val) :
     x = orthantQPMinimizer S a ∧ K = activeSet S a := by
   set vK : K → ℝ := (S.submatrix (↑· : K → ι) (↑· : K → ι))⁻¹ *ᵥ (a ∘ Subtype.val)
   let w : ι → ℝ := fun i ↦ if hi : i ∈ K then vK ⟨i, hi⟩ else 0
@@ -705,7 +705,8 @@ theorem eq_orthantQPMinimizer_and_activeSet_of_block {S : Matrix ι ι ℝ} (hS 
     have hsum : ∑ m : ι, S r m * w m = ∑ m ∈ K, S r m * w m :=
       (Finset.sum_subset (Finset.subset_univ K) fun m _ hm ↦ by simp [w, hm]).symm
     rw [hsum, sum_finset_eq_sum_subtype,
-      Finset.sum_congr rfl fun m _ ↦ show S r m.1 * w m.1 = S r m.1 * vK m by simp [w, m.2]]
+      Finset.sum_congr rfl fun m _ ↦ show S r m.val * w m.val =
+          S r m.val * vK m by simp [w, m.property]]
     by_cases hr : r ∈ K
     · rw [hxK r hr]
       let _ := (posDef_submatrix_coe hS K).isUnit.invertible
@@ -760,8 +761,8 @@ private def finsetSumEquiv (K : Finset ι) : ↥K ⊕ ↥Kᶜ ≃ ι where
   invFun i := if hi : i ∈ K then Sum.inl ⟨i, hi⟩ else Sum.inr ⟨i, Finset.mem_compl.mpr hi⟩
   left_inv x := by
     cases x with
-    | inl i => simp [i.2]
-    | inr j => simp [Finset.mem_compl.mp j.2]
+    | inl i => simp [i.property]
+    | inr j => simp [Finset.mem_compl.mp j.property]
   right_inv i := by by_cases hi : i ∈ K <;> simp [hi]
 
 private lemma submatrix_finsetSumEquiv (M : Matrix ι ι ℝ) (K : Finset ι) :
@@ -827,11 +828,11 @@ theorem transpose_submatrix_mul_self_eq_inv_submatrix_iff {S C : Matrix ι ι �
       (C.submatrix (↑· : ↥Kᶜ → ι) (↑· : ↥Kᶜ → ι))ᵀ * C.submatrix (↑· : ↥Kᶜ → ι) (↑· : ↥Kᶜ → ι) =
       S⁻¹.submatrix (↑· : ↥Kᶜ → ι) (↑· : ↥Kᶜ → ι) := by
     ext j₁ j₂
-    have h1 := congrFun (congrFun hC j₁.1) j₂.1
+    have h1 := congrFun (congrFun hC j₁.val) j₂.val
     simp only [Matrix.add_apply, Matrix.mul_apply, transpose_apply, submatrix_apply] at h1 ⊢
-    rw [← sum_finset_eq_sum_subtype (fun i ↦ C i j₁.1 * C i j₂.1),
-      ← sum_finset_eq_sum_subtype (fun i ↦ C i j₁.1 * C i j₂.1),
-      Finset.sum_add_sum_compl K (fun i ↦ C i j₁.1 * C i j₂.1)]
+    rw [← sum_finset_eq_sum_subtype (fun i ↦ C i j₁.val * C i j₂.val),
+      ← sum_finset_eq_sum_subtype (fun i ↦ C i j₁.val * C i j₂.val),
+      Finset.sum_add_sum_compl K (fun i ↦ C i j₁.val * C i j₂.val)]
     exact h1
   refine ⟨fun hJJ ↦ ?_, fun h0 ↦ by rwa [h0, transpose_zero, Matrix.zero_mul, zero_add] at hblock⟩
   have hzero : (C.submatrix (↑· : K → ι) (↑· : ↥Kᶜ → ι))ᵀ *
@@ -840,7 +841,7 @@ theorem transpose_submatrix_mul_self_eq_inv_submatrix_iff {S C : Matrix ι ι �
   have hdiag := congrFun (congrFun hzero j) j
   simp only [Matrix.mul_apply, transpose_apply, submatrix_apply, Matrix.zero_apply] at hdiag ⊢
   have hterm := (Finset.sum_eq_zero_iff_of_nonneg
-    fun k (_ : k ∈ (Finset.univ : Finset K)) ↦ mul_self_nonneg (C k.1 j.1)).mp hdiag i
+    fun k (_ : k ∈ (Finset.univ : Finset K)) ↦ mul_self_nonneg (C k.val j.val)).mp hdiag i
     (Finset.mem_univ i)
   exact mul_self_eq_zero.mp hterm
 
@@ -911,10 +912,10 @@ theorem two_le_card_activeSet_of_isStandardized {S : Matrix ι ι ℝ} (hS : S.P
   have hsub_eq_one : S.submatrix (↑· : activeSet S (fun _ ↦ c) → ι)
       (↑· : activeSet S (fun _ ↦ c) → ι) = 1 := by
     ext x y
-    have hx : x.1 = k := by simpa [hk] using x.2
-    have hy : y.1 = k := by simpa [hk] using y.2
+    have hx : x.val = k := by simpa [hk] using x.property
+    have hy : y.val = k := by simpa [hk] using y.property
     have hxy : x = y := Subtype.ext (hx.trans hy.symm)
-    subst hxy; simp [hstd x.1]
+    subst hxy; simp [hstd x.val]
   rw [hsub_eq_one, inv_one, one_mulVec] at hle
   simp only [mulVec, dotProduct, submatrix_apply, Function.comp_apply] at hle
   rw [← sum_finset_eq_sum_subtype (fun i ↦ S j i * c), hk, Finset.sum_singleton] at hle

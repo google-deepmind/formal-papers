@@ -38,7 +38,8 @@ and Gegenbauer derivative shifts.
 * `Polynomial.legendre_cos_asymptotic_witness_pi_div_two`,
   `Polynomial.shiftedLegendreOrthonormal_asymptotic_witness`,
   `Polynomial.derivative_legendre_bound_witness`: concrete non-vacuity witnesses.
--/
+* References: JungHo Lee, Edward H. Kennedy, *Minimax Rates for Learning Smooth Populations of
+  Parameters*, arXiv:2610.04135 (2026) (CC BY 4.0). -/
 
 public section
 noncomputable section

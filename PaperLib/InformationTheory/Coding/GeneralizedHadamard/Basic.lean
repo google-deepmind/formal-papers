@@ -68,6 +68,9 @@ all proved unconditionally under standard Lean axioms.
   doi:10.1016/S0924-6509(08)X7030-8.
 * [S. T. Dougherty, *Algebraic Coding Theory Over Finite Commutative Rings*][dougherty_2017],
   Springer, 2017, doi:10.1007/978-3-319-59806-2.
+* Dipak K. Bhunia, Cristina Fernández-Córdoba, Mercè Villanueva, *Construction and Linearity of
+  Z_pZ_{p^2}-Linear Generalized Hadamard Codes*, arXiv:2203.15657 (2022) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 

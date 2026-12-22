@@ -38,6 +38,11 @@ profinite space) has image of cardinality at least the continuum $\mathfrak{c} =
   `TopologicalSpace.not_totallySeparatedSpace_indiscreteBool_witness`,
   `TopologicalSpace.not_isNowhereLocallyConstant_const_nat_fun_bool`: positive Cantor-space witness
   and three sharpness counterexamples.
+
+## References
+
+* Pavel Shumyatsky, *On profinite groups admitting a word with only few values*,
+  arXiv:2401.15707 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

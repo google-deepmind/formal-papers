@@ -41,6 +41,8 @@ identities and sharp relative-variance and variance bounds:
 * E. L. Lehmann and G. Casella (1998), *Theory of Point Estimation*, 2nd ed., Springer, Chapter 2.
 * L. Mendo (2025), *Estimating odds and log odds with guaranteed accuracy*, Statistical Papers
   66(1), 1–17.
+* Luis Mendo, *Efficient estimation of relative risk, odds ratio and their logarithms for rare
+  events*, arXiv:2604.04278 (2026) (source licensed under CC BY 4.0).
 
 ## Main declarations
 

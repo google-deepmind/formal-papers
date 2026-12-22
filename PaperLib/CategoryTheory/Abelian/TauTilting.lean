@@ -677,41 +677,41 @@ $\tau$-tilting subcategories and $\tau$-cotorsion torsion triples. -/
     { t : ObjectProperty C × ObjectProperty C × ObjectProperty C //
       IsTauCotorsionTorsionTriple.{w} t.1 t.2.1 t.2.2 } where
   toFun M :=
-    ⟨(M.1.fac.extLeftOrthogonal.{w} 1, M.1.fac, M.1.rightOrthogonal),
-      M.2.2.2.isTauCotorsionTorsionTriple_fac⟩
+    ⟨(M.val.fac.extLeftOrthogonal.{w} 1, M.val.fac, M.val.rightOrthogonal),
+      M.property.2.2.isTauCotorsionTorsionTriple_fac⟩
   invFun t :=
-    ⟨t.1.1 ⊓ t.1.2.1,
-      t.2.isClosedUnderIsomorphisms_inf,
-      t.2.isStableUnderRetracts_inf,
-      t.2.isSupportTauTilting_inf⟩
+    ⟨t.val.1 ⊓ t.val.2.1,
+      t.property.isClosedUnderIsomorphisms_inf,
+      t.property.isStableUnderRetracts_inf,
+      t.property.isSupportTauTilting_inf⟩
   left_inv M := by
     apply Subtype.ext
-    have _ := M.2.2.1
-    exact M.2.2.2.extLeftOrthogonal_one_fac_inf_fac_eq
+    have _ := M.property.2.1
+    exact M.property.2.2.extLeftOrthogonal_one_fac_inf_fac_eq
   right_inv t := by
     apply Subtype.ext
     ext1
     · dsimp
-      rw [t.2.fac_inf_eq, ← t.2.eq_extLeftOrthogonal_one]
+      rw [t.property.fac_inf_eq, ← t.property.eq_extLeftOrthogonal_one]
     · ext1
-      · exact t.2.fac_inf_eq
-      · exact t.2.rightOrthogonal_inf_eq
+      · exact t.property.fac_inf_eq
+      · exact t.property.rightOrthogonal_inf_eq
 
 /-- Forward evaluation formula for `tauCotorsionTorsionTripleEquivSupportTauTilting`. -/
 @[simp, grind =]
 lemma tauCotorsionTorsionTripleEquivSupportTauTilting_apply [EnoughProjectives C]
     (M : { M : ObjectProperty C //
       M.IsClosedUnderIsomorphisms ∧ M.IsStableUnderRetracts ∧ IsSupportTauTilting.{w} M }) :
-    (tauCotorsionTorsionTripleEquivSupportTauTilting.{w} M).1 =
-      (M.1.fac.extLeftOrthogonal.{w} 1, M.1.fac, M.1.rightOrthogonal) := rfl
+    (tauCotorsionTorsionTripleEquivSupportTauTilting.{w} M).val =
+      (M.val.fac.extLeftOrthogonal.{w} 1, M.val.fac, M.val.rightOrthogonal) := rfl
 
 /-- Inverse evaluation formula for `tauCotorsionTorsionTripleEquivSupportTauTilting`. -/
 @[simp, grind =]
 lemma tauCotorsionTorsionTripleEquivSupportTauTilting_symm_apply [EnoughProjectives C]
     (t : { t : ObjectProperty C × ObjectProperty C × ObjectProperty C //
       IsTauCotorsionTorsionTriple.{w} t.1 t.2.1 t.2.2 }) :
-    ((tauCotorsionTorsionTripleEquivSupportTauTilting.{w}).symm t).1 =
-      t.1.1 ⊓ t.1.2.1 := rfl
+    ((tauCotorsionTorsionTripleEquivSupportTauTilting.{w}).symm t).val =
+      t.val.1 ⊓ t.val.2.1 := rfl
 
 end ASTTheorem
 
@@ -792,7 +792,7 @@ theorem isTauCotorsionTorsionTriple_top_top_isZero_rat :
 theorem tauCotorsionTorsionTripleEquivSupportTauTilting_top_rat :
     (tauCotorsionTorsionTripleEquivSupportTauTilting.{0}
       ⟨(⊤ : ObjectProperty (ModuleCat.{0} ℚ)), inferInstance, inferInstance,
-        isSupportTauTilting_top_rat⟩).1 =
+        isSupportTauTilting_top_rat⟩).val =
       ((⊤ : ObjectProperty (ModuleCat.{0} ℚ)), ⊤, IsZero (C := ModuleCat.{0} ℚ)) := by
   simp only [tauCotorsionTorsionTripleEquivSupportTauTilting_apply]
   rw [ObjectProperty.fac_eq_self_of_isClosedUnderQuotients,
@@ -905,7 +905,7 @@ theorem isTauCotorsionTorsionTriple_zeroSndProdRat :
 `zeroSndProdRat` corresponds to `(⊤, zeroSndProdRat, zeroFstProdRat)`. -/
 theorem tauCotorsionTorsionTripleEquivSupportTauTilting_zeroSndProdRat :
     (tauCotorsionTorsionTripleEquivSupportTauTilting.{0}
-      ⟨zeroSndProdRat, inferInstance, inferInstance, isSupportTauTilting_zeroSndProdRat⟩).1 =
+      ⟨zeroSndProdRat, inferInstance, inferInstance, isSupportTauTilting_zeroSndProdRat⟩).val =
       (⊤, zeroSndProdRat, zeroFstProdRat) := by
   simp only [tauCotorsionTorsionTripleEquivSupportTauTilting_apply]
   rw [ObjectProperty.fac_eq_self_of_isClosedUnderQuotients,

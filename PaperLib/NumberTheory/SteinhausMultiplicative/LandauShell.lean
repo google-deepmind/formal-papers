@@ -48,6 +48,12 @@ constant:
   `SteinhausMultiplicative.card_omegaShell_two_six`,
   `SteinhausMultiplicative.squarefreeCardDistinctFactorsCount_two_six`,
   `SteinhausMultiplicative.squarefreeCardDistinctFactorsCount_lt_card_omegaShell_two_six`
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -138,7 +144,7 @@ theorem card_omegaShell_sub_squarefreeCardDistinctFactorsCount_le (m : ℕ) (x :
   exact (Finset.card_le_card hcover).trans <|
     Finset.card_biUnion_le.trans (Finset.sum_le_sum fun _ _ ↦ Finset.card_image_le)
 
-/-! ### 2. Landau Counting Asymptotic for `omegaShell m x` (under standard Lean axioms)-/
+/-! ### 2. Landau Counting Asymptotic for `omegaShell m x` (under standard Lean axioms) -/
 
 private lemma exp_one_lt_log_of_sixteen_le {x : ℝ} (hx : 16 ≤ x) : Real.exp 1 < Real.log x := by
   have hlog16 : Real.log 16 = 4 * Real.log 2 := by

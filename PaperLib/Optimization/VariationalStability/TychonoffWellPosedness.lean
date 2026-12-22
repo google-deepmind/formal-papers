@@ -76,6 +76,11 @@ $T_{3\frac{1}{2}}$ spaces:
   `VariationalAnalysis.t35Space_iff_variational_principle`,
   `VariationalAnalysis.t35Space_and_firstCountable_of_strong_variational`,
   `VariationalAnalysis.t35Space_and_firstCountable_iff_strong_variational`.
+
+## References
+
+* Detelina Kamburova, Rumen Marinov, Nadia Zlateva, *Saddle points in completely regular
+  topological spaces*, arXiv:2306.14001 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -111,7 +116,7 @@ theorem completelyRegularSpace_iff_not_mem_closure_image :
   constructor
   · intro hcr A x hx
     obtain ⟨g, hg_cont, hgx, hgA⟩ := hcr x (closure A) isClosed_closure hx
-    refine ⟨fun y ↦ (g y : ℝ), continuous_subtype_val.comp hg_cont, ?_⟩
+    refine ⟨fun y ↦ (g y : ℝ), continuous_subtypeVal.comp hg_cont, ?_⟩
     have himg : (fun y ↦ (g y : ℝ)) '' A ⊆ {(1 : ℝ)} := by
       rintro _ ⟨y, hy, rfl⟩
       exact mem_singleton_iff.mpr (congrArg Subtype.val (hgA (subset_closure hy)))
@@ -622,7 +627,7 @@ private lemma exists_dyadicBoundedSeries {X : Type*} [TopologicalSpace X] {a : �
   have hterm_summable : ∀ x : X, Summable (fun n ↦ w n * (g n x : ℝ)) := fun x ↦
     Summable.of_nonneg_of_le (fun n ↦ hterm_nonneg n x) (fun n ↦ hterm_le n x) hw_summable
   have hφ_cont : Continuous φ :=
-    continuous_tsum (fun n ↦ continuous_const.mul (continuous_subtype_val.comp (hg_cont n)))
+    continuous_tsum (fun n ↦ continuous_const.mul (continuous_subtypeVal.comp (hg_cont n)))
       hw_summable fun n x ↦ by
         rw [Real.norm_of_nonneg (hterm_nonneg n x)]
         exact hterm_le n x

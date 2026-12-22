@@ -11,6 +11,7 @@ public import PaperLib.Analysis.Complex.DiskSpace.Dirichlet
 
 import PaperLib.Analysis.CoronaCauchyBeltrami.PolarGreen
 import PaperLib.Analysis.CoronaCauchyBeltrami.WolffGreen
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.Complex.Conformal.Area
 
@@ -48,6 +49,12 @@ Establishes two core analytic results on `Complex.DiskHardySpace p` ($1 \le p < 
   `Complex.DiskDirichletSpace.norm_toHardySpace_le`:
   continuous inclusions $\mathrm{BMOA}(\mathbb{D}) \hookrightarrow H^p(\mathbb{D})$ and
   $D^2(\mathbb{D}) \hookrightarrow H^p(\mathbb{D})$ for all $1 \le p < \infty$.
+
+## References
+
+* Maria Kourou, Eleftherios K. Theodosiadis, Konstantinos Zarvalis, *Eigenvalues for
+  Infinitesimal Generators of Semigroups of Composition Operators*, arXiv:2508.00666 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,7 +80,7 @@ private lemma circleAverage_eq_integral_circleChar {E : Type*} [NormedAddCommGro
   rw [PolydiscHardyCore.unitCircleMeasure_def,
     ← AddCircle.integral_haarAddCircle_comp_toCircle (T := 1)]
   exact integral_congr_ae (Eventually.of_forall fun θ ↦ by
-    dsimp only; rw [PolydiscHardyCore.circleChar_def, fourier_apply, one_zsmul, add_zero])
+    dsimp only; rw [PolydiscHardyCore.circleChar_def, AddCircle.fourier_apply, one_zsmul, add_zero])
 
 /-! ### 1. Polar Green Bridge and Littlewood–Paley / Hardy–Stein Formula -/
 
@@ -830,7 +837,7 @@ section DirichletBMOAEmbeddings
 private lemma hardyTwoNorm_le_norm_bergman_deriv {h : ℂ → ℂ}
     (hh : DifferentiableOn ℂ h (ball (0 : ℂ) 1)) (hh0 : h 0 = 0)
     (hm : MemLp (deriv h) (ENNReal.ofReal 2) diskAreaMeasure) :
-    BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq h r.1) ∧
+    BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq h r.val) ∧
       hardyTwoNorm h ≤
         ‖DiskBergmanSpace.mkOfDifferentiableOn 2 (deriv h) (hh.deriv isOpen_ball) hm‖ := by
   let g : DiskBergmanSpace 2 :=
@@ -950,7 +957,7 @@ private lemma hardyTwoNorm_le_norm_bergman_deriv {h : ℂ → ℂ}
 private lemma mobius_pullback_hardyTwoNorm_le (f : DiskDirichletSpace 2)
     {a : ℂ} (ha : a ∈ ball (0 : ℂ) 1) :
     BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦
-      radialL2MeanSq (fun z ↦ f (mobiusInvolution a z) - f a) r.1) ∧
+      radialL2MeanSq (fun z ↦ f (mobiusInvolution a z) - f a) r.val) ∧
       hardyTwoNorm (fun z ↦ f (mobiusInvolution a z) - f a) ≤ ‖f.derivBergman‖ := by
   have ha1 : ‖a‖ < 1 := mem_ball_zero_iff.mp ha
   let φ : ℂ → ℂ := mobiusInvolution a

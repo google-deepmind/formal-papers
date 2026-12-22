@@ -35,6 +35,11 @@ minimal parallel line covers, horizontal shear invariance, and critical slope se
   `EuclideanGeometry.ncard_directions_eq_card_slopeFinset`,
   `EuclideanGeometry.two_le_card_slopeFinset`: algebraic slope coordinates when `Prod.fst` is
   injective on `Q`.
+
+## References
+
+* Mateusz Kula, *Intersections of vertical lines with non-vertical lines*, arXiv:2207.06230
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -171,21 +176,21 @@ theorem mem_lineOfNormal {u : ℝ × ℝ} {hu : u ≠ 0} {c : ℝ} {p : ℝ × �
 /-- Every affine line in `ℝ × ℝ` admits a normal equation `u.1 * p.1 + u.2 * p.2 = c`. -/
 theorem exists_normal_of_line (l : AffinePlaneLine ℝ) :
     ∃ (u : ℝ × ℝ) (hu : u ≠ 0) (c : ℝ), l = lineOfNormal u hu c := by
-  have hs_ne_bot : l.1 ≠ ⊥ := fun hbot ↦ by
-    have hd := l.2; rw [hbot, AffineSubspace.direction_bot, finrank_bot] at hd
+  have hs_ne_bot : l.val ≠ ⊥ := fun hbot ↦ by
+    have hd := l.property; rw [hbot, AffineSubspace.direction_bot, finrank_bot] at hd
     exact zero_ne_one hd
-  obtain ⟨p₀, hp₀⟩ := (AffineSubspace.nonempty_iff_ne_bot l.1).mpr hs_ne_bot
-  obtain ⟨⟨v, hv_mem⟩, hv0, hv_span⟩ := finrank_eq_one_iff'.mp l.2
+  obtain ⟨p₀, hp₀⟩ := (AffineSubspace.nonempty_iff_ne_bot l.val).mpr hs_ne_bot
+  obtain ⟨⟨v, hv_mem⟩, hv0, hv_span⟩ := finrank_eq_one_iff'.mp l.property
   let u : ℝ × ℝ := (v.2, -v.1)
   have hu : u ≠ 0 := fun h0 ↦ hv0 (Subtype.ext (Prod.ext
     (neg_eq_zero.mp (congrArg Prod.snd h0)) (congrArg Prod.fst h0)))
   refine ⟨u, hu, u.1 * p₀.1 + u.2 * p₀.2, Subtype.ext ?_⟩
   refine AffineSubspace.ext_of_direction_eq ?_ ⟨p₀, hp₀, rfl⟩
-  change l.1.direction = (lineSubspaceOfNormal u (u.1 * p₀.1 + u.2 * p₀.2)).direction
+  change l.val.direction = (lineSubspaceOfNormal u (u.1 * p₀.1 + u.2 * p₀.2)).direction
   rw [direction_lineSubspaceOfNormal u hu, show (-u.2, u.1) = v from Prod.ext (neg_neg v.1) rfl]
   ext x; rw [Submodule.mem_span_singleton]
   exact ⟨fun hx ↦ let ⟨r, hr⟩ := hv_span ⟨x, hx⟩; ⟨r, congrArg Subtype.val hr⟩,
-    fun ⟨r, hr⟩ ↦ hr ▸ l.1.direction.smul_mem r hv_mem⟩
+    fun ⟨r, hr⟩ ↦ hr ▸ l.val.direction.smul_mem r hv_mem⟩
 
 /-- Two normal-form lines are parallel if and only if their normal vectors are nonzero scalar
 multiples of each other. -/
@@ -398,13 +403,13 @@ theorem shear_preserves_not_collinear {Q : Finset (ℝ × ℝ)} (t : ℝ) :
       rw [shearEquiv_apply]; dsimp; linear_combination hmem p hp
 
 private noncomputable def mapLineShear (t : ℝ) (l : AffinePlaneLine ℝ) : AffinePlaneLine ℝ :=
-  ⟨l.1.map (shearEquiv t).toAffineEquiv, by
+  ⟨l.val.map (shearEquiv t).toAffineEquiv, by
     rw [AffineSubspace.map_direction]
-    exact (LinearEquiv.finrank_map_eq (shearEquiv t) l.1.direction).trans l.2⟩
+    exact (LinearEquiv.finrank_map_eq (shearEquiv t) l.val.direction).trans l.property⟩
 
 private lemma mem_mapLineShear_iff (t : ℝ) (l : AffinePlaneLine ℝ) (p : ℝ × ℝ) :
     p ∈ mapLineShear t l ↔ (shearEquiv t).symm p ∈ l := by
-  change p ∈ l.1.map (shearEquiv t).toAffineEquiv ↔ (shearEquiv t).symm p ∈ l.1
+  change p ∈ l.val.map (shearEquiv t).toAffineEquiv ↔ (shearEquiv t).symm p ∈ l.val
   rw [AffineSubspace.mem_map]
   exact ⟨fun ⟨q, hq, hqp⟩ ↦ by subst hqp; simpa using hq,
     fun hq ↦ ⟨(shearEquiv t).symm p, hq, (shearEquiv t).apply_symm_apply p⟩⟩

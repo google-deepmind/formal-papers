@@ -44,6 +44,11 @@ continuous and pure-point spectral subspaces:
   Wiener local escape and RAGE dynamical tightness equivalence.
 - `ContinuousLinearMap.exists_nontrivial_rage_tight`,
   `ContinuousLinearMap.exists_nontrivial_not_rage_tight`: `[Nontrivial]` RAGE witnesses.
+
+## References
+
+* Michael Landrigan, Matthew Powell, *Fine dimensional properties of spectral measures*,
+  arXiv:2107.10883 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -280,7 +285,7 @@ theorem continuous_integral_schrodingerSymbol_apply (P : ProjValMeasure ℝ H) (
       rw [hsub, P.norm_sq_integral_apply]
       exact MeasureTheory.integral_congr_ae (Eventually.of_forall fun x ↦ by
         dsimp only
-        rw [BoundedBorelFunction.sub_apply, BoundedBorelFunction.schrodingerSymbol_apply,
+        rw [sub_apply, BoundedBorelFunction.schrodingerSymbol_apply,
           BoundedBorelFunction.schrodingerSymbol_apply])
     simp_rw [heq]
     have hzero : (0 : ℝ) = ∫ _ : ℝ, (0 : ℝ) ∂(P.diag ψ) := by simp
@@ -370,7 +375,8 @@ theorem tendsto_cesaro_inner_sq_of_mem_continuousSubspace (P : ProjValMeasure �
             ‖⟪v₂, P.integral (BoundedBorelFunction.schrodingerSymbol t) v₂⟫_ℂ‖ ^ 2 +
             ‖⟪v₃, P.integral (BoundedBorelFunction.schrodingerSymbol t) v₃⟫_ℂ‖ ^ 2) := by
     let U := P.integral (BoundedBorelFunction.schrodingerSymbol t)
-    have hpol := ContinuousLinearMap.inner_polarization U ϕ_c ψ
+    have hpol := LinearMap.inner_polarization (U : H →ₗ[ℂ] H) ϕ_c ψ
+    simp only [ContinuousLinearMap.coe_coe] at hpol
     have htri : ‖⟪ϕ_c, U ψ⟫_ℂ‖ ≤ (1 / 4 : ℝ) *
         (‖⟪v₀, U v₀⟫_ℂ‖ + ‖⟪v₁, U v₁⟫_ℂ‖ + ‖⟪v₂, U v₂⟫_ℂ‖ + ‖⟪v₃, U v₃⟫_ℂ‖) := by
       rw [← hpol, norm_mul, (by norm_num : ‖(1 / 4 : ℂ)‖ = (1 / 4 : ℝ))]
@@ -431,14 +437,14 @@ section HilbertBasisTail
 
 private lemma tendsto_tsum_tail_fixed {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     (b : HilbertBasis ℤ ℂ H) (w : H) :
-    Tendsto (fun R : ℝ ↦ ∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.1, w⟫_ℂ‖ ^ 2) atTop (𝓝 0) := by
-  have heq (R : ℝ) : (∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.1, w⟫_ℂ‖ ^ 2) =
+    Tendsto (fun R : ℝ ↦ ∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.val, w⟫_ℂ‖ ^ 2) atTop (𝓝 0) := by
+  have heq (R : ℝ) : (∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.val, w⟫_ℂ‖ ^ 2) =
       ∑' n : ℤ, {n : ℤ | R < |(n : ℝ)|}.indicator (fun k ↦ ‖⟪b k, w⟫_ℂ‖ ^ 2) n :=
     tsum_subtype {n : ℤ | R < |(n : ℝ)|} fun k ↦ ‖⟪b k, w⟫_ℂ‖ ^ 2
   simp_rw [heq]
   have hzero : (0 : ℝ) = ∑' _ : ℤ, (0 : ℝ) := by simp
   rw [hzero]
-  refine tendsto_tsum_of_dominated_convergence (b.summable_norm_sq_inner w)
+  refine tendsto_tsum_of_dominated_convergence (b.summable_norm_inner_sq w)
     (fun n ↦ tendsto_const_nhds.congr' ?_) (Eventually.of_forall fun R n ↦ ?_)
   · filter_upwards [eventually_ge_atTop |(n : ℝ)|] with R hR
     have hn : n ∉ {k : ℤ | R < |(k : ℝ)|} := not_lt.2 hR
@@ -448,27 +454,29 @@ private lemma tendsto_tsum_tail_fixed {H : Type*} [NormedAddCommGroup H] [InnerP
 
 private lemma tsum_tail_le_norm_sq {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     (b : HilbertBasis ℤ ℂ H) (R : ℝ) (w : H) :
-    (∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.1, w⟫_ℂ‖ ^ 2) ≤ ‖w‖ ^ 2 := by
-  rw [← b.tsum_norm_sq_inner w]
+    (∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.val, w⟫_ℂ‖ ^ 2) ≤ ‖w‖ ^ 2 := by
+  rw [← b.tsum_norm_inner_sq w]
   exact Summable.tsum_subtype_le (fun i : ℤ ↦ ‖⟪b i, w⟫_ℂ‖ ^ 2) {n : ℤ | R < |(n : ℝ)|}
-    (fun _ ↦ sq_nonneg _) (b.summable_norm_sq_inner w)
+    (fun _ ↦ sq_nonneg _) (b.summable_norm_inner_sq w)
 
 private lemma tsum_tail_add_le {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     (b : HilbertBasis ℤ ℂ H) (R : ℝ) (u v : H) :
-    (∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.1, u + v⟫_ℂ‖ ^ 2) ≤
-      2 * (∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.1, u⟫_ℂ‖ ^ 2) +
-        2 * (∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.1, v⟫_ℂ‖ ^ 2) := by
-  have hu : Summable fun n : {n : ℤ // R < |(n : ℝ)|} ↦ ‖⟪b n.1, u⟫_ℂ‖ ^ 2 :=
-    (b.summable_norm_sq_inner u).subtype _
-  have hv : Summable fun n : {n : ℤ // R < |(n : ℝ)|} ↦ ‖⟪b n.1, v⟫_ℂ‖ ^ 2 :=
-    (b.summable_norm_sq_inner v).subtype _
-  have huv : Summable fun n : {n : ℤ // R < |(n : ℝ)|} ↦ ‖⟪b n.1, u + v⟫_ℂ‖ ^ 2 :=
-    (b.summable_norm_sq_inner (u + v)).subtype _
+    (∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.val, u + v⟫_ℂ‖ ^ 2) ≤
+      2 * (∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.val, u⟫_ℂ‖ ^ 2) +
+        2 * (∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.val, v⟫_ℂ‖ ^ 2) := by
+  have hu : Summable fun n : {n : ℤ // R < |(n : ℝ)|} ↦ ‖⟪b n.val, u⟫_ℂ‖ ^ 2 :=
+    (b.summable_norm_inner_sq u).subtype _
+  have hv : Summable fun n : {n : ℤ // R < |(n : ℝ)|} ↦ ‖⟪b n.val, v⟫_ℂ‖ ^ 2 :=
+    (b.summable_norm_inner_sq v).subtype _
+  have huv : Summable fun n : {n : ℤ // R < |(n : ℝ)|} ↦ ‖⟪b n.val, u + v⟫_ℂ‖ ^ 2 :=
+    (b.summable_norm_inner_sq (u + v)).subtype _
   rw [← tsum_mul_left, ← tsum_mul_left, ← (hu.mul_left 2).tsum_add (hv.mul_left 2)]
   refine Summable.tsum_le_tsum (fun n ↦ ?_) huv ((hu.mul_left 2).add (hv.mul_left 2))
   rw [inner_add_right]
-  have htri : ‖⟪b n.1, u⟫_ℂ + ⟪b n.1, v⟫_ℂ‖ ≤ ‖⟪b n.1, u⟫_ℂ‖ + ‖⟪b n.1, v⟫_ℂ‖ := norm_add_le _ _
-  nlinarith [norm_nonneg (⟪b n.1, u⟫_ℂ + ⟪b n.1, v⟫_ℂ), sq_nonneg (‖⟪b n.1, u⟫_ℂ‖ - ‖⟪b n.1, v⟫_ℂ‖)]
+  have htri : ‖⟪b n.val, u⟫_ℂ + ⟪b n.val, v⟫_ℂ‖ ≤ ‖⟪b n.val, u⟫_ℂ‖ + ‖⟪b n.val, v⟫_ℂ‖ :=
+      norm_add_le _ _
+  nlinarith [norm_nonneg (⟪b n.val, u⟫_ℂ +
+      ⟪b n.val, v⟫_ℂ), sq_nonneg (‖⟪b n.val, u⟫_ℂ‖ - ‖⟪b n.val, v⟫_ℂ‖)]
 
 end HilbertBasisTail
 
@@ -573,12 +581,12 @@ theorem tendsto_cesaro_inner_schrodingerGroup_sq (T : H →L[ℂ] H) (hT : IsSel
 theorem summable_norm_inner_schrodingerGroup_sq (T : H →L[ℂ] H) (hT : IsSelfAdjoint T)
     (b : HilbertBasis ℤ ℂ H) (t : ℝ) (ψ : H) :
     Summable fun n : ℤ ↦ ‖⟪b n, T.schrodingerGroup hT t ψ⟫_ℂ‖ ^ 2 :=
-  b.summable_norm_sq_inner (T.schrodingerGroup hT t ψ)
+  b.summable_norm_inner_sq (T.schrodingerGroup hT t ψ)
 
 /-- Summability of the spatial tail series on `{n : ℤ // R < |(n : ℝ)|}` (guarding `tsum`). -/
 theorem summable_tail_schrodingerGroup (T : H →L[ℂ] H) (hT : IsSelfAdjoint T)
     (b : HilbertBasis ℤ ℂ H) (R t : ℝ) (ψ : H) :
-    Summable fun n : {n : ℤ // R < |(n : ℝ)|} ↦ ‖⟪b n.1, T.schrodingerGroup hT t ψ⟫_ℂ‖ ^ 2 :=
+    Summable fun n : {n : ℤ // R < |(n : ℝ)|} ↦ ‖⟪b n.val, T.schrodingerGroup hT t ψ⟫_ℂ‖ ^ 2 :=
   (T.summable_norm_inner_schrodingerGroup_sq hT b t ψ).subtype _
 
 /-- Uniform boundedness above in `t ∈ ℝ` of the spatial tail mass (guarding `sSup`). -/
@@ -586,30 +594,30 @@ theorem bddAbove_image_tail_schrodingerGroup (T : H →L[ℂ] H) (hT : IsSelfAdj
     (b : HilbertBasis ℤ ℂ H) (R : ℝ) (ψ : H) :
     BddAbove ((fun t : ℝ ↦
       ∑' n : {n : ℤ // R < |(n : ℝ)|},
-        ‖⟪b n.1, T.schrodingerGroup hT t ψ⟫_ℂ‖ ^ 2) '' Set.univ) := by
+        ‖⟪b n.val, T.schrodingerGroup hT t ψ⟫_ℂ‖ ^ 2) '' Set.univ) := by
   refine ⟨‖ψ‖ ^ 2, ?_⟩; rintro _ ⟨t, -, rfl⟩
   exact (tsum_tail_le_norm_sq b R _).trans_eq (by rw [T.norm_schrodingerGroup_apply hT t ψ])
 
 private lemma mem_image_univ_tail (T : H →L[ℂ] H) (hT : IsSelfAdjoint T) (b : HilbertBasis ℤ ℂ H)
     (R t : ℝ) (ψ : H) :
-    (∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.1, T.schrodingerGroup hT t ψ⟫_ℂ‖ ^ 2) ≤
+    (∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.val, T.schrodingerGroup hT t ψ⟫_ℂ‖ ^ 2) ≤
       sSup ((fun s : ℝ ↦ ∑' n : {n : ℤ // R < |(n : ℝ)|},
-        ‖⟪b n.1, T.schrodingerGroup hT s ψ⟫_ℂ‖ ^ 2) '' Set.univ) :=
+        ‖⟪b n.val, T.schrodingerGroup hT s ψ⟫_ℂ‖ ^ 2) '' Set.univ) :=
   le_csSup (T.bddAbove_image_tail_schrodingerGroup hT b R ψ) ⟨t, mem_univ t, rfl⟩
 
 private def rageTightSubspace (T : H →L[ℂ] H) (hT : IsSelfAdjoint T)
     (b : HilbertBasis ℤ ℂ H) : Submodule ℂ H where
   carrier := {ψ : H | Tendsto
     (fun R : ℝ ↦ sSup ((fun t : ℝ ↦
-      ∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.1, T.schrodingerGroup hT t ψ⟫_ℂ‖ ^ 2) '' Set.univ))
+      ∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.val, T.schrodingerGroup hT t ψ⟫_ℂ‖ ^ 2) '' Set.univ))
     atTop (𝓝 0)}
   zero_mem' := by simp
   add_mem' {u v} hu hv := by
     have hlim : Tendsto (fun R : ℝ ↦
         2 * sSup ((fun s : ℝ ↦ ∑' n : {n : ℤ // R < |(n : ℝ)|},
-          ‖⟪b n.1, T.schrodingerGroup hT s u⟫_ℂ‖ ^ 2) '' Set.univ) +
+          ‖⟪b n.val, T.schrodingerGroup hT s u⟫_ℂ‖ ^ 2) '' Set.univ) +
         2 * sSup ((fun s : ℝ ↦ ∑' n : {n : ℤ // R < |(n : ℝ)|},
-          ‖⟪b n.1, T.schrodingerGroup hT s v⟫_ℂ‖ ^ 2) '' Set.univ)) atTop (𝓝 0) := by
+          ‖⟪b n.val, T.schrodingerGroup hT s v⟫_ℂ‖ ^ 2) '' Set.univ)) atTop (𝓝 0) := by
       have h := (hu.const_mul 2).add (hv.const_mul 2)
       rwa [mul_zero, add_zero] at h
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
@@ -617,7 +625,7 @@ private def rageTightSubspace (T : H →L[ℂ] H) (hT : IsSelfAdjoint T)
         (mem_image_univ_tail T hT b R 0 (u + v)))
       (Eventually.of_forall fun R ↦ csSup_le (univ_nonempty.image _) ?_)
     rintro _ ⟨t, -, rfl⟩
-    change (∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.1, T.schrodingerGroup hT t (u + v)⟫_ℂ‖ ^ 2) ≤ _
+    change (∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.val, T.schrodingerGroup hT t (u + v)⟫_ℂ‖ ^ 2) ≤ _
     rw [map_add]
     exact (tsum_tail_add_le b R _ _).trans
       (add_le_add (mul_le_mul_of_nonneg_left (mem_image_univ_tail T hT b R t u) zero_le_two)
@@ -625,7 +633,7 @@ private def rageTightSubspace (T : H →L[ℂ] H) (hT : IsSelfAdjoint T)
   smul_mem' c {u} hu := by
     have hlim : Tendsto (fun R : ℝ ↦
         ‖c‖ ^ 2 * sSup ((fun s : ℝ ↦ ∑' n : {n : ℤ // R < |(n : ℝ)|},
-          ‖⟪b n.1, T.schrodingerGroup hT s u⟫_ℂ‖ ^ 2) '' Set.univ)) atTop (𝓝 0) := by
+          ‖⟪b n.val, T.schrodingerGroup hT s u⟫_ℂ‖ ^ 2) '' Set.univ)) atTop (𝓝 0) := by
       have h := hu.const_mul (‖c‖ ^ 2)
       rwa [mul_zero] at h
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
@@ -633,7 +641,7 @@ private def rageTightSubspace (T : H →L[ℂ] H) (hT : IsSelfAdjoint T)
         (mem_image_univ_tail T hT b R 0 (c • u)))
       (Eventually.of_forall fun R ↦ csSup_le (univ_nonempty.image _) ?_)
     rintro _ ⟨t, -, rfl⟩
-    change (∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.1, T.schrodingerGroup hT t (c • u)⟫_ℂ‖ ^ 2) ≤ _
+    change (∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.val, T.schrodingerGroup hT t (c • u)⟫_ℂ‖ ^ 2) ≤ _
     simp_rw [map_smul, inner_smul_right, norm_mul, mul_pow, tsum_mul_left]
     exact mul_le_mul_of_nonneg_left (mem_image_univ_tail T hT b R t u) (sq_nonneg ‖c‖)
 
@@ -649,22 +657,23 @@ private lemma isClosed_rageTightSubspace (T : H →L[ℂ] H) (hT : IsSelfAdjoint
   filter_upwards [(Metric.tendsto_nhds.1 hv_mem) (ε / 4) (by positivity)] with R hR
   rw [Real.dist_eq, sub_zero] at hR ⊢
   have hnonneg (x : H) : 0 ≤ sSup ((fun t : ℝ ↦
-      ∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.1, T.schrodingerGroup hT t x⟫_ℂ‖ ^ 2) '' Set.univ) :=
+      ∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.val, T.schrodingerGroup hT t x⟫_ℂ‖ ^ 2) '' Set.univ) :=
     (tsum_nonneg fun _ ↦ sq_nonneg _).trans (mem_image_univ_tail T hT b R 0 x)
   rw [abs_of_nonneg (hnonneg v)] at hR; rw [abs_of_nonneg (hnonneg w)]
   have hle : sSup ((fun t : ℝ ↦
-      ∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.1, T.schrodingerGroup hT t w⟫_ℂ‖ ^ 2) '' Set.univ) ≤
+      ∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.val, T.schrodingerGroup hT t w⟫_ℂ‖ ^ 2) '' Set.univ) ≤
       2 * sSup ((fun t : ℝ ↦
-        ∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.1, T.schrodingerGroup hT t v⟫_ℂ‖ ^ 2) '' Set.univ) +
+        ∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.val, T.schrodingerGroup hT t v⟫_ℂ‖ ^ 2) ''
+            Set.univ) +
       2 * ‖w - v‖ ^ 2 := by
     refine csSup_le (univ_nonempty.image _) ?_; rintro _ ⟨t, -, rfl⟩
-    change (∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.1, T.schrodingerGroup hT t w⟫_ℂ‖ ^ 2) ≤ _
+    change (∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.val, T.schrodingerGroup hT t w⟫_ℂ‖ ^ 2) ≤ _
     have hw_eq : T.schrodingerGroup hT t w =
         T.schrodingerGroup hT t v + T.schrodingerGroup hT t (w - v) := by
       rw [← map_add, add_sub_cancel]
     rw [hw_eq]
     have hbwv : (∑' n : {n : ℤ // R < |(n : ℝ)|},
-        ‖⟪b n.1, T.schrodingerGroup hT t (w - v)⟫_ℂ‖ ^ 2) ≤ ‖w - v‖ ^ 2 :=
+        ‖⟪b n.val, T.schrodingerGroup hT t (w - v)⟫_ℂ‖ ^ 2) ≤ ‖w - v‖ ^ 2 :=
       (tsum_tail_le_norm_sq b R _).trans_eq (by rw [T.norm_schrodingerGroup_apply hT t (w - v)])
     exact (tsum_tail_add_le b R _ _).trans
       (add_le_add (mul_le_mul_of_nonneg_left (mem_image_univ_tail T hT b R t v) zero_le_two)
@@ -680,17 +689,17 @@ private lemma purePointSubspace_le_rageTightSubspace (T : H →L[ℂ] H) (hT : I
   change Tendsto _ atTop (𝓝 0)
   have hconst (R : ℝ) :
       sSup ((fun t : ℝ ↦ ∑' n : {n : ℤ // R < |(n : ℝ)|},
-        ‖⟪b n.1, T.schrodingerGroup hT t w⟫_ℂ‖ ^ 2) '' Set.univ) =
-      ∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.1, w⟫_ℂ‖ ^ 2 := by
+        ‖⟪b n.val, T.schrodingerGroup hT t w⟫_ℂ‖ ^ 2) '' Set.univ) =
+      ∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.val, w⟫_ℂ‖ ^ 2 := by
     have ht (t : ℝ) :
-        (∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.1, T.schrodingerGroup hT t w⟫_ℂ‖ ^ 2) =
-          ∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.1, w⟫_ℂ‖ ^ 2 :=
+        (∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.val, T.schrodingerGroup hT t w⟫_ℂ‖ ^ 2) =
+          ∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.val, w⟫_ℂ‖ ^ 2 :=
       tsum_congr fun n ↦ by
         rw [T.schrodingerGroup_apply_of_mem_ker hT hw t, inner_smul_right, norm_mul,
           TauCeti.BoundedBorelFunction.norm_exp_neg_I_mul_ofReal, one_mul]
     have himg : ((fun t : ℝ ↦ ∑' n : {n : ℤ // R < |(n : ℝ)|},
-        ‖⟪b n.1, T.schrodingerGroup hT t w⟫_ℂ‖ ^ 2) '' Set.univ) =
-        {∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.1, w⟫_ℂ‖ ^ 2} := by
+        ‖⟪b n.val, T.schrodingerGroup hT t w⟫_ℂ‖ ^ 2) '' Set.univ) =
+        {∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.val, w⟫_ℂ‖ ^ 2} := by
       ext y; simp [ht]
     rw [himg, csSup_singleton]
   simp_rw [hconst]; exact tendsto_tsum_tail_fixed b w
@@ -701,7 +710,7 @@ if `ψ ∈ (T.realSpectralPVM hT).purePointSubspace`. -/
 theorem tendsto_sSup_tsum_tail_schrodingerGroup_iff_mem_purePointSubspace (T : H →L[ℂ] H)
     (hT : IsSelfAdjoint T) (b : HilbertBasis ℤ ℂ H) (ψ : H) :
     Tendsto (fun R : ℝ ↦ sSup ((fun t : ℝ ↦
-      ∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.1, T.schrodingerGroup hT t ψ⟫_ℂ‖ ^ 2) '' Set.univ))
+      ∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.val, T.schrodingerGroup hT t ψ⟫_ℂ‖ ^ 2) '' Set.univ))
       atTop (𝓝 0) ↔ ψ ∈ (T.realSpectralPVM hT).purePointSubspace := by
   refine ⟨fun htight ↦ ?_, fun hpp ↦ purePointSubspace_le_rageTightSubspace T hT b hpp⟩
   let P := T.realSpectralPVM hT
@@ -716,20 +725,20 @@ theorem tendsto_sSup_tsum_tail_schrodingerGroup_iff_mem_purePointSubspace (T : H
       (purePointSubspace_le_rageTightSubspace T hT b (P.ppProjection_apply_mem ψ))
   have hnorm_le_sSup : ∀ R : ℝ, 0 ≤ R →
       ‖ψ_c‖ ^ 2 ≤ sSup ((fun t : ℝ ↦
-        ∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.1, T.schrodingerGroup hT t ψ_c⟫_ℂ‖ ^ 2) ''
+        ∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.val, T.schrodingerGroup hT t ψ_c⟫_ℂ‖ ^ 2) ''
         Set.univ) := by
     intro R hR
     let N : ℤ := ⌈R⌉₊; let F : Finset ℤ := Finset.Icc (-N) N
     let C_R := sSup ((fun s : ℝ ↦ ∑' n : {n : ℤ // R < |(n : ℝ)|},
-      ‖⟪b n.1, T.schrodingerGroup hT s ψ_c⟫_ℂ‖ ^ 2) '' Set.univ)
+      ‖⟪b n.val, T.schrodingerGroup hT s ψ_c⟫_ℂ‖ ^ 2) '' Set.univ)
     have hparseval (t : ℝ) :
         ‖ψ_c‖ ^ 2 ≤ (∑ n ∈ F, ‖⟪b n, T.schrodingerGroup hT t ψ_c⟫_ℂ‖ ^ 2) + C_R := by
       let f : ℤ → ℝ := fun n ↦ ‖⟪b n, T.schrodingerGroup hT t ψ_c⟫_ℂ‖ ^ 2
       let s_tail : Set ℤ := {n : ℤ | R < |(n : ℝ)|}
       have hf_sum : Summable f := T.summable_norm_inner_schrodingerGroup_sq hT b t ψ_c
-      have hsplit : (∑' n : ↥s_tail, f n.1) + (∑' n : ↥s_tailᶜ, f n.1) = ∑' n : ℤ, f n :=
+      have hsplit : (∑' n : ↥s_tail, f n.val) + (∑' n : ↥s_tailᶜ, f n.val) = ∑' n : ℤ, f n :=
         Summable.tsum_add_tsum_compl (f := f) (s := s_tail) (hf_sum.subtype _) (hf_sum.subtype _)
-      have hcompl_le : (∑' n : ↥s_tailᶜ, f n.1) ≤ ∑ n ∈ F, f n := by
+      have hcompl_le : (∑' n : ↥s_tailᶜ, f n.val) ≤ ∑ n ∈ F, f n := by
         rw [tsum_subtype]
         calc
           (∑' n : ℤ, s_tailᶜ.indicator f n) ≤ ∑' n : ℤ, (F : Set ℤ).indicator f n := by
@@ -742,12 +751,12 @@ theorem tendsto_sSup_tsum_tail_schrodingerGroup_iff_mem_purePointSubspace (T : H
           _ = ∑ n ∈ F, f n := by
             rw [tsum_eq_sum fun k hk ↦ indicator_of_notMem hk f]
             exact Finset.sum_congr rfl fun k hk ↦ indicator_of_mem (Finset.mem_coe.2 hk) f
-      have htail_le : (∑' n : ↥s_tail, f n.1) ≤ C_R := mem_image_univ_tail T hT b R t ψ_c
+      have htail_le : (∑' n : ↥s_tail, f n.val) ≤ C_R := mem_image_univ_tail T hT b R t ψ_c
       calc
         ‖ψ_c‖ ^ 2 = ‖T.schrodingerGroup hT t ψ_c‖ ^ 2 :=
           (T.norm_schrodingerGroup_apply hT t ψ_c).symm ▸ rfl
-        _ = ∑' n : ℤ, f n := (b.tsum_norm_sq_inner _).symm
-        _ = (∑' n : ↥s_tail, f n.1) + ∑' n : ↥s_tailᶜ, f n.1 := hsplit.symm
+        _ = ∑' n : ℤ, f n := (b.tsum_norm_inner_sq _).symm
+        _ = (∑' n : ↥s_tail, f n.val) + ∑' n : ↥s_tailᶜ, f n.val := hsplit.symm
         _ ≤ C_R + ∑ n ∈ F, f n := add_le_add htail_le hcompl_le
         _ = (∑ n ∈ F, f n) + C_R := add_comm _ _
     have hcesaro_F : Tendsto
@@ -797,7 +806,7 @@ theorem tendsto_sSup_tsum_tail_schrodingerGroup_of_purePointSubspace_eq_top (T :
     (hT : IsSelfAdjoint T) (hpp : (T.realSpectralPVM hT).purePointSubspace = ⊤)
     (b : HilbertBasis ℤ ℂ H) (ψ : H) :
     Tendsto (fun R : ℝ ↦ sSup ((fun t : ℝ ↦
-      ∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.1, T.schrodingerGroup hT t ψ⟫_ℂ‖ ^ 2) '' Set.univ))
+      ∑' n : {n : ℤ // R < |(n : ℝ)|}, ‖⟪b n.val, T.schrodingerGroup hT t ψ⟫_ℂ‖ ^ 2) '' Set.univ))
       atTop (𝓝 0) :=
   (T.tendsto_sSup_tsum_tail_schrodingerGroup_iff_mem_purePointSubspace hT b ψ).2
     (hpp.symm ▸ Submodule.mem_top)
@@ -815,7 +824,7 @@ theorem exists_nontrivial_rage_tight :
     Nontrivial ℓ²(ℤ, ℂ) ∧ ∃ (T : ℓ²(ℤ, ℂ) →L[ℂ] ℓ²(ℤ, ℂ)) (hT : IsSelfAdjoint T)
       (b : HilbertBasis ℤ ℂ ℓ²(ℤ, ℂ)) (ψ : ℓ²(ℤ, ℂ)), ψ ≠ 0 ∧
         Tendsto (fun R : ℝ ↦ sSup ((fun t : ℝ ↦ ∑' n : {n : ℤ // R < |(n : ℝ)|},
-          ‖⟪b n.1, T.schrodingerGroup hT t ψ⟫_ℂ‖ ^ 2) '' Set.univ)) atTop (𝓝 0) := by
+          ‖⟪b n.val, T.schrodingerGroup hT t ψ⟫_ℂ‖ ^ 2) '' Set.univ)) atTop (𝓝 0) := by
   let b : HilbertBasis ℤ ℂ ℓ²(ℤ, ℂ) := default
   have hb0 : b 0 ≠ 0 := b.orthonormal.ne_zero 0
   have h0_sa : IsSelfAdjoint (0 : ℓ²(ℤ, ℂ) →L[ℂ] ℓ²(ℤ, ℂ)) := IsSelfAdjoint.zero _
@@ -831,7 +840,7 @@ private def shiftL2 (d : ℤ) : ℓ²(ℤ, ℂ) →L[ℂ] ℓ²(ℤ, ℂ) :=
           change Memℓp (fun n ↦ f (n + d)) 2
           rw [memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)]
           exact (Equiv.addRight d).summable_iff.2
-            (f.2.summable (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal))⟩
+            ((lp.memℓp f).summable (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal))⟩
       map_add' := fun _ _ ↦ by ext; rfl
       map_smul' := fun _ _ ↦ by ext; rfl }
     1 fun f ↦ by
@@ -856,7 +865,7 @@ private lemma discrete_laplacian_ker_bot (lam : ℝ) (f : ℓ²(ℤ, ℂ))
     by_contra hall; push Not at hall; exact hf_ne (lp.ext (funext hall))
   obtain ⟨m, hm⟩ := hex
   have hf_sum : Summable fun n : ℤ ↦ ‖f n‖ ^ 2 := by
-    have hs := f.2.summable (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)
+    have hs := (lp.memℓp f).summable (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)
     exact hs.congr fun n ↦ by simp
   have hnorm_step (m₀ : ℤ) : ‖f (m₀ + 1)‖ ^ 2 = ‖f m₀‖ ^ 2 := by
     let v₀ : ℤ → ℂ := fun n ↦ conj (f (2 * m₀ + 1 - n))
@@ -892,7 +901,6 @@ private lemma discrete_laplacian_ker_bot (lam : ℝ) (f : ℓ²(ℤ, ℂ))
     have hf_sub : Summable fun k : ℕ ↦ ‖f (m₀ + (k : ℤ))‖ ^ 2 := hf_add m₀
     have hf1_sub : Summable fun k : ℕ ↦ ‖f (m₀ + (k : ℤ) + 1)‖ ^ 2 :=
       (hf_add (m₀ + 1)).congr fun k ↦ by
-        dsimp only [Function.comp_apply]
         have h : m₀ + 1 + (k : ℤ) = m₀ + (k : ℤ) + 1 := by omega
         rw [h]
     have hv1_sum : Summable fun k : ℕ ↦ ‖v₀ (m₀ + (k : ℤ) + 1)‖ ^ 2 :=
@@ -942,7 +950,7 @@ theorem exists_nontrivial_not_rage_tight :
     Nontrivial ℓ²(ℤ, ℂ) ∧ ∃ (T : ℓ²(ℤ, ℂ) →L[ℂ] ℓ²(ℤ, ℂ)) (hT : IsSelfAdjoint T)
       (b : HilbertBasis ℤ ℂ ℓ²(ℤ, ℂ)) (ψ : ℓ²(ℤ, ℂ)), ψ ≠ 0 ∧
         ¬ Tendsto (fun R : ℝ ↦ sSup ((fun t : ℝ ↦ ∑' n : {n : ℤ // R < |(n : ℝ)|},
-          ‖⟪b n.1, T.schrodingerGroup hT t ψ⟫_ℂ‖ ^ 2) '' Set.univ)) atTop (𝓝 0) := by
+          ‖⟪b n.val, T.schrodingerGroup hT t ψ⟫_ℂ‖ ^ 2) '' Set.univ)) atTop (𝓝 0) := by
   let b : HilbertBasis ℤ ℂ ℓ²(ℤ, ℂ) := default
   have hb0 : b 0 ≠ 0 := b.orthonormal.ne_zero 0
   let T : ℓ²(ℤ, ℂ) →L[ℂ] ℓ²(ℤ, ℂ) := shiftL2 1 + shiftL2 (-1)
@@ -959,7 +967,7 @@ theorem exists_nontrivial_not_rage_tight :
     have hf_eq : T f = (lam : ℂ) • f := sub_eq_zero.1 (LinearMap.mem_ker.1 hf)
     refine discrete_laplacian_ker_bot lam f fun n ↦ ?_
     have hn := congrArg (fun g : ℓ²(ℤ, ℂ) ↦ g n) hf_eq
-    simpa only [T, add_apply, lp.coeFn_add, lp.coeFn_smul, Pi.add_apply, Pi.smul_apply,
+    simpa only [T, add_apply, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
       shiftL2_apply, ← sub_eq_add_neg, smul_eq_mul] using hn
   refine ⟨⟨⟨b 0, 0, hb0⟩⟩, T, hT_sa, b, b 0, hb0, ?_⟩
   rw [T.tendsto_sSup_tsum_tail_schrodingerGroup_iff_mem_purePointSubspace hT_sa b (b 0),

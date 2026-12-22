@@ -28,6 +28,12 @@ contraction identities for matrix conjugation `U * ρ * Uᴴ`.
   `Matrix.integral_unitaryGroup_trace_conj_mul_sq`,
   `Matrix.integral_unitaryGroup_normSq_trace_conj_mul`: first- and second-moment Haar trace
   contraction formulas for matrix conjugation `U * ρ * Uᴴ`.
+
+## References
+
+* Denis Janković, Jean-Gabriel Hartmann, Mario Ruben, Paul-Antoine Hervieux, *Noisy Qudit vs
+  Multiple Qubits : Conditions on Gate Efficiency for Enhancing Fidelity*, arXiv:2302.04543
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -546,7 +552,7 @@ private lemma trace_swapMatrix_haarTensorTwirl_two (O : Matrix (Fin 2 → d) (Fi
         piKronecker (fun _ : Fin 2 ↦ (U : Matrix d d ℂ)) = 1 := by
       rw [piKronecker_conjTranspose, piKronecker_mul]
       have hU1 : (fun _ : Fin 2 ↦ (U : Matrix d d ℂ)ᴴ * (U : Matrix d d ℂ)) = fun _ ↦ 1 := by
-        funext _; rw [← star_eq_conjTranspose, Unitary.star_mul_self_of_mem U.2]
+        funext _; rw [← star_eq_conjTranspose, Unitary.star_mul_self_of_mem U.property]
       rw [hU1, piKronecker_one]
     calc
       (swapMatrix d * (piKronecker (fun _ : Fin 2 ↦ (U : Matrix d d ℂ)) * O *
@@ -588,7 +594,7 @@ private lemma trace_haarTensorTwirl_two (O : Matrix (Fin 2 → d) (Fin 2 → d) 
         piKronecker (fun _ : Fin 2 ↦ (U : Matrix d d ℂ)) = 1 := by
       rw [piKronecker_conjTranspose, piKronecker_mul]
       have hU1 : (fun _ : Fin 2 ↦ (U : Matrix d d ℂ)ᴴ * (U : Matrix d d ℂ)) = fun _ ↦ 1 := by
-        funext _; rw [← star_eq_conjTranspose, Unitary.star_mul_self_of_mem U.2]
+        funext _; rw [← star_eq_conjTranspose, Unitary.star_mul_self_of_mem U.property]
       rw [hU1, piKronecker_one]
     rw [trace_mul_comm, ← Matrix.mul_assoc, hU, Matrix.one_mul]
   rw [hcomm', hfun, integral_const, probReal_univ, one_smul]
@@ -633,7 +639,7 @@ private theorem haarTensorTwirl_two_eq (hd : 2 ≤ Fintype.card d)
         piKronecker (fun _ : Fin 2 ↦ (V : Matrix d d ℂ)) = 1 := by
       rw [piKronecker_conjTranspose, piKronecker_mul]
       have hU1 : (fun _ : Fin 2 ↦ (V : Matrix d d ℂ)ᴴ * (V : Matrix d d ℂ)) = fun _ ↦ 1 := by
-        funext _; rw [← star_eq_conjTranspose, Unitary.star_mul_self_of_mem V.2]
+        funext _; rw [← star_eq_conjTranspose, Unitary.star_mul_self_of_mem V.property]
       rw [hU1, piKronecker_one]
     let VK := piKronecker (fun _ : Fin 2 ↦ (V : Matrix d d ℂ))
     calc
@@ -923,8 +929,8 @@ theorem integral_unitaryGroup_normSq_trace_conj_mul [Nonempty d]
     TauCeti.integrable_continuousMap (Matrix.unitaryGroup d ℂ) ⟨_, by
       refine Continuous.pow ?_ 2
       exact Continuous.norm <|
-        ((continuous_subtype_val.mul continuous_const).mul
-          continuous_subtype_val.matrix_conjTranspose).mul continuous_const |>.matrix_trace⟩
+        ((continuous_subtypeVal.mul continuous_const).mul
+          continuous_subtypeVal.matrix_conjTranspose).mul continuous_const |>.matrix_trace⟩
   have hre : (∫ U : Matrix.unitaryGroup d ℂ,
       ‖((U : Matrix d d ℂ) * ρ * (U : Matrix d d ℂ)ᴴ * M).trace‖ ^ 2
       ∂TauCeti.haarProb (Matrix.unitaryGroup d ℂ)) =
@@ -961,7 +967,7 @@ theorem integral_unitaryGroup_normSq_trace_conj_mul [Nonempty d]
         fun _ ↦ M.trace * Mᴴ.trace := by
       funext U
       have hUU : (U : Matrix d d ℂ) * (U : Matrix d d ℂ)ᴴ = 1 := by
-        rw [← star_eq_conjTranspose, Unitary.mul_star_self_of_mem U.2]
+        rw [← star_eq_conjTranspose, Unitary.mul_star_self_of_mem U.property]
       simp_rw [hρ1, Matrix.mul_one, hUU, Matrix.one_mul]
     rw [hfun, integral_const, probReal_univ, one_smul]
     have htrM : Mᴴ.trace = star M.trace := trace_conjTranspose M

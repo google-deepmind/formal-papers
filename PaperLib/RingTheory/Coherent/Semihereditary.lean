@@ -59,6 +59,11 @@ left coherence (`Ring.IsSemihereditary.isCoherentRing`).
   `Ring.isCoherentRing_mvPolynomial_fin_two_rat_and_not_isSemihereditary`,
   `Ring.isSemihereditary_nat_arrow_rat_and_not_noetherian`: concrete non-vacuity and strict
   separation witnesses.
+
+## References
+
+* Mohammed Mouçouf, *S-rings of Krull type*, arXiv:2006.15831 (2020) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -153,7 +158,7 @@ private theorem projective_of_fg_submodule_fin
       ext ⟨x, hx⟩
       have hqx : q x = 0 := LinearMap.mem_ker.mp hx
       simp [π_ker, hqx]
-    have hπ_surj : Function.Surjective π_ker := fun y ↦ ⟨y.1, DFunLike.congr_fun hπ_split y⟩
+    have hπ_surj : Function.Surjective π_ker := fun y ↦ ⟨y.val, DFunLike.congr_fun hπ_split y⟩
     have : Module.Finite R K := Module.Finite.iff_fg.mpr hK
     have : Module.Finite R (LinearMap.ker q) := Module.Finite.of_surjective π_ker hπ_surj
     let tail : (Fin (n + 1) → R) →ₗ[R] (Fin n → R) :=
@@ -165,8 +170,8 @@ private theorem projective_of_fg_submodule_fin
       intro x y hxy
       ext i
       refine Fin.cases ?_ (fun k ↦ congrFun hxy k) i
-      have hx0 : x.1.1 0 = 0 := congrArg Subtype.val (LinearMap.mem_ker.mp x.2)
-      have hy0 : y.1.1 0 = 0 := congrArg Subtype.val (LinearMap.mem_ker.mp y.2)
+      have hx0 : x.val.val 0 = 0 := congrArg Subtype.val (LinearMap.mem_ker.mp x.property)
+      have hy0 : y.val.val 0 = 0 := congrArg Subtype.val (LinearMap.mem_ker.mp y.property)
       rw [hx0, hy0]
     have : Module.Projective R (LinearMap.range j) := ih (LinearMap.range j) (Submodule.fg_range j)
     have : Module.Projective R (LinearMap.ker q) :=
@@ -178,8 +183,8 @@ private theorem projective_of_fg_submodule_fin
       simp only [LinearMap.coprod_apply, Submodule.coe_subtype] at huv
       have hqv : v = v' := by
         have := congrArg q huv
-        have hu0 : q u.1 = 0 := LinearMap.mem_ker.mp u.2
-        have hu'0 : q u'.1 = 0 := LinearMap.mem_ker.mp u'.2
+        have hu0 : q u.val = 0 := LinearMap.mem_ker.mp u.property
+        have hu'0 : q u'.val = 0 := LinearMap.mem_ker.mp u'.property
         have hv : q (σ v) = v := DFunLike.congr_fun hσ v
         have hv' : q (σ v') = v' := DFunLike.congr_fun hσ v'
         simpa [map_add, hu0, hu'0, hv, hv'] using this
@@ -212,7 +217,7 @@ private theorem projective_of_fg_submodule_of_forall_fg_ideal
         (LinearEquiv.funCongrLeft R R (Fintype.equivFin S).symm))
   let φ : K →ₗ[R] (Fin (Fintype.card S) → R) :=
     eS.toLinearMap ∘ₗ (s.comp K.subtype).codRestrict (Finsupp.supported R R (S : Set P))
-      fun x ↦ hmap_le (Submodule.mem_map_of_mem x.2)
+      fun x ↦ hmap_le (Submodule.mem_map_of_mem x.property)
   have hφ_inj : Function.Injective φ := fun x y hxy ↦
     Subtype.ext (hs.injective (congrArg Subtype.val (eS.injective hxy)))
   have : Module.Projective R (LinearMap.range φ) :=
@@ -243,7 +248,8 @@ private theorem projective_of_submodule_finsupp
   classical
   obtain ⟨_, _⟩ := exists_wellFoundedLT ι
   let Kle : ι → Submodule R (ι →₀ R) := fun i ↦ K ⊓ Finsupp.supported R R (Set.Iic i)
-  let ev : ∀ i, Kle i →ₗ[R] R := fun i ↦ (Finsupp.lapply i).comp (Kle i).subtype
+  let ev : ∀ i, Kle i →ₗ[R] R := fun i ↦
+    (FunLike.evalLinearMap R (ι →₀ R) i).comp (Kle i).subtype
   let I : ι → Ideal R := fun i ↦ LinearMap.range (ev i)
   have hI_proj : ∀ i, Module.Projective R (I i) := fun i ↦ hI (I i)
   choose σ hσ using fun i ↦
@@ -251,7 +257,7 @@ private theorem projective_of_submodule_finsupp
       (LinearMap.surjective_rangeRestrict (ev i))
   let θ : ∀ i, I i →ₗ[R] K := fun i ↦ Submodule.inclusion inf_le_left ∘ₗ σ i
   have hθ_supp : ∀ (i : ι) (r : I i), ((θ i r : K) : ι →₀ R) ∈ Finsupp.supported R R (Set.Iic i) :=
-    fun i r ↦ (σ i r).2.2
+    fun i r ↦ (σ i r).property.2
   have hθ_eval : ∀ (i : ι) (r : I i), ((θ i r : K) : ι →₀ R) i = (r : R) := fun i r ↦
     congrArg Subtype.val (DFunLike.congr_fun (hσ i) r)
   have hθ_gt : ∀ {i j : ι} (hij : i < j) (r : I i), ((θ i r : K) : ι →₀ R) j = 0 :=
@@ -278,7 +284,7 @@ private theorem projective_of_submodule_finsupp
       have hfm0 : f m ≠ 0 := DFinsupp.mem_support_iff.mp hm_mem
       have hsum : ∑ i ∈ f.support, θ i (f i) = 0 := by
         rwa [DFinsupp.lsum_apply_apply, DFinsupp.sumAddHom_apply, DFinsupp.sum] at hf
-      let lap : (ι →₀ R) →ₗ[R] R := Finsupp.lapply m
+      let lap : (ι →₀ R) →ₗ[R] R := FunLike.evalLinearMap R (ι →₀ R) m
       have heval_zero : lap ((∑ i ∈ f.support, θ i (f i) : K) : ι →₀ R) = 0 := by
         rw [hsum]; rfl
       rw [Submodule.coe_sum, map_sum, ← Finset.add_sum_erase _ _ hm_mem] at heval_zero
@@ -308,14 +314,14 @@ private theorem projective_of_submodule_finsupp
       intro x hx
       have hx_supp : (x : ι →₀ R) ∈ Finsupp.supported R R (Set.Iic i) :=
         (Finsupp.mem_supported R (x : ι →₀ R)).mpr hx
-      have hx_le : (x : ι →₀ R) ∈ Kle i := ⟨x.2, hx_supp⟩
+      have hx_le : (x : ι →₀ R) ∈ Kle i := ⟨x.property, hx_supp⟩
       let r : I i := ⟨(x : ι →₀ R) i, ⟨⟨(x : ι →₀ R), hx_le⟩, rfl⟩⟩
       let d : K := θ i r
       have hd_range : d ∈ LinearMap.range Φ := ⟨DFinsupp.single i r, by simp [Φ, d]⟩
       rw [← sub_add_cancel x d]
       refine add_mem (lower (x - d) ?_ ?_) hd_range
       · exact (Finsupp.mem_supported R _).mp (sub_mem hx_supp (hθ_supp i r))
-      · simp only [Submodule.coe_sub, Finsupp.coe_sub, Pi.sub_apply, d]
+      · simp only [Submodule.coe_sub, FunLike.coe_sub, Pi.sub_apply, d]
         rw [hθ_eval i r, sub_self]
     intro x
     obtain rfl | hx0 := eq_or_ne x 0
@@ -389,13 +395,13 @@ private theorem projective_comap_ringEquiv (e : R ≃+* S) {J : Ideal S}
   have : RingHomInvPair e.symm.toRingHom e.toRingHom :=
     ⟨RingHom.ext e.apply_symm_apply, RingHom.ext e.symm_apply_apply⟩
   let eqv : Ideal.comap e.toRingHom J ≃ₛₗ[e.toRingHom] J :=
-    { toFun := fun x ↦ ⟨e x.1, x.2⟩
+    { toFun := fun x ↦ ⟨e x.val, x.property⟩
       invFun := fun y ↦
-        ⟨e.symm y.1, by change e (e.symm y.1) ∈ J; rw [e.apply_symm_apply]; exact y.2⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1)
-      map_add' := fun x y ↦ Subtype.ext (e.map_add x.1 y.1)
-      map_smul' := fun r x ↦ Subtype.ext (e.map_mul r x.1) }
+        ⟨e.symm y.val, by change e (e.symm y.val) ∈ J; rw [e.apply_symm_apply]; exact y.property⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val)
+      map_add' := fun x y ↦ Subtype.ext (e.map_add x.val y.val)
+      map_smul' := fun r x ↦ Subtype.ext (e.map_mul r x.val) }
   exact Module.Projective.of_equiv eqv
 
 private theorem fg_comap_ringEquiv (e : R ≃+* S) {J : Ideal S} (hJ : J.FG) :
@@ -448,12 +454,12 @@ private theorem ideal_prod_projective_left {I : Ideal R} {J : Ideal S}
       map_add' := f.map_add
       map_smul' := fun rs x ↦ f.map_smul rs.1 x }
   let π₁ : Ideal.prod I J →ₗ[R × S] I :=
-    { toFun := fun p ↦ ⟨p.1.1, p.2.1⟩
+    { toFun := fun p ↦ ⟨p.val.1, p.property.1⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   obtain ⟨g, hg⟩ := Module.projective_lifting_property fRS π₁ hf
   let ι₁ : I →+ Ideal.prod I J :=
-    { toFun := fun x ↦ ⟨(x.1, 0), ⟨x.2, zero_mem J⟩⟩
+    { toFun := fun x ↦ ⟨(x.val, 0), ⟨x.property, zero_mem J⟩⟩
       map_zero' := rfl
       map_add' := fun x y ↦ by ext <;> simp }
   let gR : I →ₗ[R] (I →₀ R) :=
@@ -505,22 +511,23 @@ private theorem ideal_prod_projective_of_projective {I : Ideal R} {J : Ideal S}
           ZeroHom.coe_mk] <;>
         by_cases hk : (Sum.inr b : I ⊕ J) = k <;> simp [hk]
   let ι : Ideal.prod I J →ₗ[R × S] ((I ⊕ J) →₀ R × S) :=
-    { toFun := fun p ↦ liftI (σI ⟨p.1.1, p.2.1⟩) + liftJ (σJ ⟨p.1.2, p.2.2⟩)
+    { toFun := fun p ↦ liftI (σI ⟨p.val.1, p.property.1⟩) + liftJ (σJ ⟨p.val.2, p.property.2⟩)
       map_add' := fun p q ↦ by
-        change liftI (σI (⟨p.1.1, p.2.1⟩ + ⟨q.1.1, q.2.1⟩)) +
-            liftJ (σJ (⟨p.1.2, p.2.2⟩ + ⟨q.1.2, q.2.2⟩)) = _
+        change liftI (σI (⟨p.val.1, p.property.1⟩ + ⟨q.val.1, q.property.1⟩)) +
+            liftJ (σJ (⟨p.val.2, p.property.2⟩ + ⟨q.val.2, q.property.2⟩)) = _
         simp only [map_add]
         abel
       map_smul' := fun rs p ↦ by
-        change liftI (σI (rs.1 • ⟨p.1.1, p.2.1⟩)) + liftJ (σJ (rs.2 • ⟨p.1.2, p.2.2⟩)) = _
+        change liftI (σI (rs.1 • ⟨p.val.1, p.property.1⟩)) +
+          liftJ (σJ (rs.2 • ⟨p.val.2, p.property.2⟩)) = _
         rw [RingHom.id_apply, σI.map_smul, σJ.map_smul, hliftI_smul, hliftJ_smul, smul_add] }
   let π : ((I ⊕ J) →₀ R × S) →ₗ[R × S] Ideal.prod I J :=
     Finsupp.linearCombination (R × S) (Sum.elim
-      (fun a : I ↦ ⟨(a.1, 0), a.2, zero_mem J⟩)
-      (fun b : J ↦ ⟨(0, b.1), zero_mem I, b.2⟩))
+      (fun a : I ↦ ⟨(a.val, 0), a.property, zero_mem J⟩)
+      (fun b : J ↦ ⟨(0, b.val), zero_mem I, b.property⟩))
   have hπI : ∀ v : I →₀ R, π (liftI v) =
-      ⟨((Finsupp.linearCombination R id v : I).1, 0),
-        (Finsupp.linearCombination R id v : I).2, zero_mem J⟩ := by
+      ⟨((Finsupp.linearCombination R id v : I).val, 0),
+        (Finsupp.linearCombination R id v : I).property, zero_mem J⟩ := by
     intro v
     induction v using Finsupp.induction_linear with
     | zero => ext <;> simp
@@ -530,8 +537,8 @@ private theorem ideal_prod_projective_of_projective {I : Ideal R} {J : Ideal S}
     | single a r =>
       ext <;> simp [liftI, π, inlRS, Finsupp.mapDomain_single]
   have hπJ : ∀ v : J →₀ S, π (liftJ v) =
-      ⟨(0, (Finsupp.linearCombination S id v : J).1),
-        zero_mem I, (Finsupp.linearCombination S id v : J).2⟩ := by
+      ⟨(0, (Finsupp.linearCombination S id v : J).val),
+        zero_mem I, (Finsupp.linearCombination S id v : J).property⟩ := by
     intro v
     induction v using Finsupp.induction_linear with
     | zero => ext <;> simp
@@ -542,12 +549,14 @@ private theorem ideal_prod_projective_of_projective {I : Ideal R} {J : Ideal S}
       ext <;> simp [liftJ, π, inrRS, Finsupp.mapDomain_single]
   refine Module.Projective.of_split ι π ?_
   ext p
-  · change (π (liftI (σI ⟨p.1.1, p.2.1⟩) + liftJ (σJ ⟨p.1.2, p.2.2⟩))).1.1 = p.1.1
+  · change (π (liftI (σI ⟨p.val.1, p.property.1⟩) + liftJ (σJ ⟨p.val.2, p.property.2⟩))).val.1 =
+    p.val.1
     rw [map_add, hπI, hπJ]
-    simpa using congrArg Subtype.val (hσI ⟨p.1.1, p.2.1⟩)
-  · change (π (liftI (σI ⟨p.1.1, p.2.1⟩) + liftJ (σJ ⟨p.1.2, p.2.2⟩))).1.2 = p.1.2
+    simpa using congrArg Subtype.val (hσI ⟨p.val.1, p.property.1⟩)
+  · change (π (liftI (σI ⟨p.val.1, p.property.1⟩) + liftJ (σJ ⟨p.val.2, p.property.2⟩))).val.2 =
+    p.val.2
     rw [map_add, hπI, hπJ]
-    simpa using congrArg Subtype.val (hσJ ⟨p.1.2, p.2.2⟩)
+    simpa using congrArg Subtype.val (hσJ ⟨p.val.2, p.property.2⟩)
 
 private theorem fg_ideal_prod_iff {I : Ideal R} {J : Ideal S} :
     (Ideal.prod I J).FG ↔ I.FG ∧ J.FG := by

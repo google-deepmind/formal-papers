@@ -35,6 +35,11 @@ kernels, path reversal symmetry, and canonical complex $1$-forms (`MultipleZeta.
 - `MultipleZeta.iteratedIntegral_zero_one_pair_const`,
   `MultipleZeta.iteratedIntegral_zero_oneHalf_oneSubForm`: concrete evaluations of iterated path
   integrals
+
+## References
+
+* Ce Xu, Jianqiang Zhao, *Explicit Relations of Some Variants of Convoluted Multiple Zeta
+  Values*, arXiv:2103.01377 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -634,7 +639,7 @@ private lemma intervalIntegrable_neg_log_pow_mul_pow_Icc (s n : ℕ) {v : ℝ}
   refine (integrableOn_Ioi_pow_mul_exp_neg_mul_real s (b := (n + 1 : ℝ)) (by positivity)).congr_fun
     (fun x _ ↦ ?_) measurableSet_Ioi
   simp only [smul_eq_mul, abs_neg, abs_of_pos (Real.exp_pos (-x)), Real.log_exp, neg_neg]
-  rw [← Real.exp_nat_mul, mul_comm (Real.exp (-x)), mul_assoc, ← Real.exp_add]; congr 2; ring
+  rw [← Real.exp_natCast_mul, mul_comm (Real.exp (-x)), mul_assoc, ← Real.exp_add]; congr 2; ring
 
 private lemma tendsto_neg_log_pow_mul_pow_succ_nhdsGT_zero (s n : ℕ) :
     Tendsto (fun u : ℝ ↦ (-Real.log u) ^ s * u ^ (n + 1)) (𝓝[>] 0) (𝓝 0) := by

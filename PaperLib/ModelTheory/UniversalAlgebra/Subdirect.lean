@@ -46,6 +46,12 @@ Birkhoff's Subdirect Representation Theorem for algebraic languages, and concret
   `FirstOrder.Language.not_zmod4_isSimpleStructure`, `FirstOrder.Language.zmod6RingEquivProd`,
   `FirstOrder.Language.not_zmod6_isSubdirectlyIrreducible`: concrete ring witnesses over
   `FirstOrder.Language.ring`.
+
+## References
+
+* Surdive Atamewoue Tsafack, Arnaud Fobasso Tchinda, Yuming Feng, Selestin Ndjeya, *A non
+  commutative generalization BL-rings*, arXiv:2104.08907 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -435,10 +441,10 @@ theorem isSubdirectlyIrreducible_iff_forall_isSubdirect_bijective [L.IsAlgebraic
   intro S hS
   classical
   let J : Type w := {p : M × M // p.1 ≠ p.2}
-  have hex : ∀ p : J, ∃ c : L.Congruence M, c ∈ S ∧ ¬ c p.1.1 p.1.2 := fun p ↦ by
+  have hex : ∀ p : J, ∃ c : L.Congruence M, c ∈ S ∧ ¬ c p.val.1 p.val.2 := fun p ↦ by
     by_contra hno; push Not at hno
-    have hmem : (sInf S) p.1.1 p.1.2 := Congruence.sInf_rel.mpr hno
-    rw [hS, Congruence.bot_rel] at hmem; exact p.2 hmem
+    have hmem : (sInf S) p.val.1 p.val.2 := Congruence.sInf_rel.mpr hno
+    rw [hS, Congruence.bot_rel] at hmem; exact p.property hmem
   choose θ hθS hθsep using hex
   have hiInf : (⨅ p : J, θ p) = ⊥ := by
     ext x y; simp only [Congruence.iInf_rel, Congruence.bot_rel]
@@ -494,7 +500,7 @@ theorem Congruence.isSubdirectlyIrreducible_quotient_iff {M : Type w} [L.Structu
   refine ⟨fun hq S hS ↦ ?_, fun hc T hT ↦ ?_⟩
   · let T : Set (L.Congruence c.Quotient) :=
       Set.range fun d : {d : L.Congruence M // d ∈ S} ↦
-        c.correspondence ⟨d.1, hS ▸ sInf_le d.2⟩
+        c.correspondence ⟨d.val, hS ▸ sInf_le d.property⟩
     have hT : sInf T = ⊥ := by
       refine le_antisymm (fun q₁ q₂ hq₁₂ ↦ ?_) bot_le
       induction q₁ using Congruence.induction_on with | h x =>
@@ -512,7 +518,7 @@ theorem Congruence.isSubdirectlyIrreducible_quotient_iff {M : Type w} [L.Structu
   · let S : Set (L.Congruence M) := (fun η ↦ (c.correspondence.symm η : L.Congruence M)) '' T
     have hS : sInf S = c := by
       refine le_antisymm (fun x y hxy ↦ ?_) (le_sInf fun _ ⟨η, _, hEq⟩ ↦ hEq ▸
-        (c.correspondence.symm η).2)
+        (c.correspondence.symm η).property)
       have hq : (sInf T) (c.quotMk x) (c.quotMk y) := Congruence.sInf_rel.mpr fun η hη ↦
         Congruence.sInf_rel.mp hxy (η.comap c.quotMk) ⟨η, hη, rfl⟩
       rwa [hT, Congruence.bot_rel, Congruence.quotMk_eq_iff] at hq
@@ -577,7 +583,7 @@ theorem isMonolith_correspondence_sup_principal_of_maximal_not_rel {c : L.Congru
   · have hEq := c.correspondence.injective (hbot.trans (c.correspondence_bot).symm)
     exact (lt_sup_principal_of_not_rel hc.prop).ne' (congrArg Subtype.val hEq)
   · let d := c.correspondence.symm η
-    have hcd : c < d.1 := lt_of_le_of_ne d.2 fun hEq ↦ hη <| by
+    have hcd : c < d.val := lt_of_le_of_ne d.property fun hEq ↦ hη <| by
       have hd : d = ⟨c, le_rfl⟩ := Subtype.ext hEq.symm
       simpa only [d, OrderIso.apply_symm_apply, correspondence_bot] using
         congrArg c.correspondence hd
@@ -649,15 +655,15 @@ theorem BirkhoffIdx_def (L : Language.{u, v}) (M : Type w) [L.Structure M] :
 
 /-- The indexed infimum over `i : BirkhoffIdx L M` of the underlying congruences `i.1` is `⊥`. -/
 theorem iInf_birkhoffIdx_eq_bot {M : Type w} [L.Structure M] :
-    (⨅ i : BirkhoffIdx L M, i.1) = (⊥ : L.Congruence M) := by
+    (⨅ i : BirkhoffIdx L M, i.val) = (⊥ : L.Congruence M) := by
   ext x y
   rw [Congruence.iInf_rel, ← Congruence.sInf_isCompletelyMeetIrred_eq_bot, Congruence.sInf_rel]
-  exact ⟨fun h c hc ↦ h ⟨c, hc⟩, fun h i ↦ h i.1 i.2⟩
+  exact ⟨fun h c hc ↦ h ⟨c, hc⟩, fun h i ↦ h i.val i.property⟩
 
 /-- Canonical Birkhoff subdirect `L`-embedding `M ↪[L] ∀ i : BirkhoffIdx L M, i.1.Quotient` sending
 `m` at coordinate `i` to its equivalence class `i.1.quotMk m`. -/
 def birkhoffSubdirectEmbedding (L : Language.{u, v}) [L.IsAlgebraic] (M : Type w) [L.Structure M] :
-    M ↪[L] ∀ i : BirkhoffIdx L M, i.1.Quotient :=
+    M ↪[L] ∀ i : BirkhoffIdx L M, i.val.Quotient :=
   Congruence.subdirectEmbeddingOfiInfEqBot (iInf_birkhoffIdx_eq_bot (L := L) (M := M))
 
 /-- Definitional equality for `birkhoffSubdirectEmbedding`. -/
@@ -669,12 +675,12 @@ theorem birkhoffSubdirectEmbedding_def (L : Language.{u, v}) [L.IsAlgebraic] (M 
 /-- Coordinate `i` of `birkhoffSubdirectEmbedding L M m` is `i.1.quotMk m`. -/
 @[simp, grind =] theorem birkhoffSubdirectEmbedding_apply [L.IsAlgebraic] {M : Type w}
     [L.Structure M] (m : M) (i : BirkhoffIdx L M) :
-    birkhoffSubdirectEmbedding L M m i = i.1.quotMk m := rfl
+    birkhoffSubdirectEmbedding L M m i = i.val.quotMk m := rfl
 
 /-- The underlying `L`-homomorphism of `birkhoffSubdirectEmbedding L M` is
 `Hom.pi fun i ↦ i.1.quotMk`. -/
 @[simp] theorem birkhoffSubdirectEmbedding_toHom [L.IsAlgebraic] (M : Type w) [L.Structure M] :
-    (birkhoffSubdirectEmbedding L M).toHom = Hom.pi fun i : BirkhoffIdx L M ↦ i.1.quotMk :=
+    (birkhoffSubdirectEmbedding L M).toHom = Hom.pi fun i : BirkhoffIdx L M ↦ i.val.quotMk :=
   Congruence.subdirectEmbeddingOfiInfEqBot_toHom _
 
 /-- Birkhoff's canonical embedding `birkhoffSubdirectEmbedding L M` is a subdirect embedding. -/
@@ -685,15 +691,15 @@ theorem birkhoffSubdirectEmbedding_isSubdirect [L.IsAlgebraic] (M : Type w) [L.S
 /-- Every factor `i.1.Quotient` (`i : BirkhoffIdx L M`) in Birkhoff's subdirect representation is
 subdirectly irreducible. -/
 theorem isSubdirectlyIrreducible_birkhoffQuotient {M : Type w} [L.Structure M]
-    (i : BirkhoffIdx L M) : IsSubdirectlyIrreducible L i.1.Quotient :=
-  Congruence.isSubdirectlyIrreducible_quotient_iff.mpr i.2
+    (i : BirkhoffIdx L M) : IsSubdirectlyIrreducible L i.val.Quotient :=
+  Congruence.isSubdirectlyIrreducible_quotient_iff.mpr i.property
 
 /-- Every Birkhoff quotient factor `i.1.Quotient` preserves all term identities `t₁ ≈ t₂` holding
 in `M`. -/
 theorem birkhoffQuotient_realize_term_eq_of_forall {M : Type w} [L.Structure M] {α : Type*}
     {t₁ t₂ : L.Term α} (ht : ∀ v : α → M, t₁.realize v = t₂.realize v)
-    (i : BirkhoffIdx L M) (u : α → i.1.Quotient) : t₁.realize u = t₂.realize u :=
-  Congruence.quotient_realize_term_eq_of_forall ht i.1 u
+    (i : BirkhoffIdx L M) (u : α → i.val.Quotient) : t₁.realize u = t₂.realize u :=
+  Congruence.quotient_realize_term_eq_of_forall ht i.val u
 
 /-- **Birkhoff's Subdirect Representation Theorem**: in an algebraic language `L`, every
 `L`-structure `M` embeds subdirectly via `m ↦ (c i).quotMk m` into an indexed product of
@@ -717,7 +723,7 @@ theorem isSubdirectlyIrreducible_iff_forall_isSubdirect_equiv [L.IsAlgebraic] (M
       ∀ (ι : Type w) (N : ι → Type w) [∀ i, L.Structure (N i)] (e : M ↪[L] ∀ i, N i),
         e.IsSubdirect → ∃ i : ι, Nonempty (M ≃[L] N i) := by
   refine ⟨fun hM _ _ _ _ he ↦ hM.exists_equiv_of_isSubdirect he, fun h ↦ ?_⟩
-  obtain ⟨i, ⟨φ⟩⟩ := h (BirkhoffIdx L M) (fun i ↦ i.1.Quotient) (birkhoffSubdirectEmbedding L M)
+  obtain ⟨i, ⟨φ⟩⟩ := h (BirkhoffIdx L M) (fun i ↦ i.val.Quotient) (birkhoffSubdirectEmbedding L M)
     (birkhoffSubdirectEmbedding_isSubdirect M)
   exact φ.isSubdirectlyIrreducible_iff.mpr (isSubdirectlyIrreducible_birkhoffQuotient i)
 

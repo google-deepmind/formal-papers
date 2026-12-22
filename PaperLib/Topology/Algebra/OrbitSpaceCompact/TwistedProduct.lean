@@ -50,6 +50,11 @@ between homogeneous spaces.
   `PaperLib.MulAction.nonempty_equivariantHomeomorph_orbitQuotientProd_units_int_prod_real`,
   `PaperLib.MulAction.nonempty_equivariantHomeomorph_twistedProduct_nontrivial_subgroup`:
   domain-authentic positive and negative witnesses.
+
+## References
+
+* Pavel S. Gevorgyan, *Equivariant Movability of Topological Groups*, arXiv:2308.01679 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -313,7 +318,7 @@ private def twistedProductQuotientFun (G : Type v) [Group G] (H : Subgroup G) (A
           g₁⁻¹ * g₂ = g₁⁻¹ * (g₁ * (h : G)) := by rw [hg]
           _ = (h : G) := inv_mul_cancel_left g₁ (h : G)
       rw [hmem]
-      exact h.2)
+      exact h.property)
 
 /-- Natural $G$-equivariant continuous projection `TwistedProduct G H A → G ⧸ H` sending
 `[g, a] ↦ g H`. -/
@@ -423,15 +428,15 @@ private theorem twistedFiberToAmbient_respects {G : Type v} [Group G] {X : Type 
     [TopologicalSpace G] [TopologicalSpace X] [MulAction G X] {H : Subgroup G}
     (h : EquivariantMap G X (G ⧸ H)) ⦃g₁ g₂ : G⦄ ⦃a₁ a₂ : equivMapFiberSubMulAction h⦄
     (hrel : twistedRel G H (equivMapFiberSubMulAction h) (g₁, a₁) (g₂, a₂)) :
-    g₁ • a₁.1 = g₂ • a₂.1 := by
+    g₁ • a₁.val = g₂ • a₂.val := by
   rcases hrel with ⟨k, hg, ha⟩
-  have ha' : a₁.1 = (k : G) • a₂.1 := congrArg Subtype.val ha
+  have ha' : a₁.val = (k : G) • a₂.val := congrArg Subtype.val ha
   rw [ha', smul_smul, hg]
 
 private def twistedFiberToAmbient {G : Type v} [Group G] {X : Type u} [TopologicalSpace G]
     [TopologicalSpace X] [MulAction G X] {H : Subgroup G} (h : EquivariantMap G X (G ⧸ H))
     (q : TwistedProduct G H (equivMapFiberSubMulAction h)) : X :=
-  TwistedProduct.lift (fun g (a : equivMapFiberSubMulAction h) ↦ g • a.1)
+  TwistedProduct.lift (fun g (a : equivMapFiberSubMulAction h) ↦ g • a.val)
     (twistedFiberToAmbient_respects h) q
 
 private theorem continuous_twistedFiberToAmbient {G : Type v} [Group G] {X : Type u}
@@ -439,7 +444,7 @@ private theorem continuous_twistedFiberToAmbient {G : Type v} [Group G] {X : Typ
     {H : Subgroup G} (h : EquivariantMap G X (G ⧸ H)) :
     Continuous (twistedFiberToAmbient h) :=
   TwistedProduct.continuous_lift (twistedFiberToAmbient_respects h)
-    (continuous_fst.smul (continuous_subtype_val.comp continuous_snd))
+    (continuous_fst.smul (continuous_subtypeVal.comp continuous_snd))
 
 private theorem bijective_twistedFiberToAmbient {G : Type v} [Group G] {X : Type u}
     [TopologicalSpace G] [TopologicalSpace X] [MulAction G X] {H : Subgroup G}
@@ -449,14 +454,14 @@ private theorem bijective_twistedFiberToAmbient {G : Type v} [Group G] {X : Type
   · intro q₁ q₂ hq
     induction q₁ using TwistedProduct.ind with | h g₁ a₁ =>
     induction q₂ using TwistedProduct.ind with | h g₂ a₂ =>
-    change g₁ • a₁.1 = g₂ • a₂.1 at hq
+    change g₁ • a₁.val = g₂ • a₂.val at hq
     have hcoset : (g₁ : G ⧸ H) = (g₂ : G ⧸ H) := by
-      have h1 : h (g₁ • a₁.1) = (g₁ : G ⧸ H) := by
-        rw [h.map_smul, (mem_equivMapFiberSubMulAction_iff h).mp a₁.2]
+      have h1 : h (g₁ • a₁.val) = (g₁ : G ⧸ H) := by
+        rw [h.map_smul, (mem_equivMapFiberSubMulAction_iff h).mp a₁.property]
         change ((g₁ * 1 : G) : G ⧸ H) = (g₁ : G ⧸ H)
         rw [mul_one]
-      have h2 : h (g₂ • a₂.1) = (g₂ : G ⧸ H) := by
-        rw [h.map_smul, (mem_equivMapFiberSubMulAction_iff h).mp a₂.2]
+      have h2 : h (g₂ • a₂.val) = (g₂ : G ⧸ H) := by
+        rw [h.map_smul, (mem_equivMapFiberSubMulAction_iff h).mp a₂.property]
         change ((g₂ * 1 : G) : G ⧸ H) = (g₂ : G ⧸ H)
         rw [mul_one]
       rw [← h1, ← h2, hq]
@@ -464,7 +469,7 @@ private theorem bijective_twistedFiberToAmbient {G : Type v} [Group G] {X : Type
     refine TwistedProduct.sound ⟨⟨g₁⁻¹ * g₂, hmem⟩, ?_, ?_⟩
     · exact mul_inv_cancel_left g₁ g₂
     · ext
-      change a₁.1 = (g₁⁻¹ * g₂) • a₂.1
+      change a₁.val = (g₁⁻¹ * g₂) • a₂.val
       rw [mul_smul, ← hq, inv_smul_smul]
   · intro x
     obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (h x)
@@ -499,7 +504,7 @@ private theorem isClosedMap_twistedFiberToAmbient {G : Type v} [Group G] {X : Ty
     · rintro ⟨q, hqF, rfl⟩
       induction q using TwistedProduct.ind with | h g a =>
       refine ⟨(g, twistedFiberToAmbient h (TwistedProduct.mk G H A g a)), ?_, rfl⟩
-      change (g, g⁻¹ • (g • a.1)) ∈ C
+      change (g, g⁻¹ • (g • a.val)) ∈ C
       rw [inv_smul_smul]
       exact ⟨(g, a), hqF, rfl⟩
     · rintro ⟨⟨g, y⟩, hyC, rfl⟩
@@ -507,7 +512,7 @@ private theorem isClosedMap_twistedFiberToAmbient {G : Type v} [Group G] {X : Ty
       simp only [Prod.map_apply, id_eq, φ, Prod.mk.injEq] at hpair
       rcases hpair with ⟨rfl, haeq⟩
       refine ⟨TwistedProduct.mk G H A g' a, haU, ?_⟩
-      change g' • a.1 = y
+      change g' • a.val = y
       rw [haeq, smul_inv_smul]
   rw [himg]
   exact isClosedMap_snd_of_compactSpace _ (hC.preimage hφ)
@@ -542,8 +547,8 @@ noncomputable def equivariantHomeomorphTwistedProduct
       change twistedFiberToAmbient h (g₀ • TwistedProduct.mk G H _ g a) =
         g₀ • twistedFiberToAmbient h (TwistedProduct.mk G H _ g a)
       rw [TwistedProduct.smul_mk]
-      change (g₀ * g) • a.1 = g₀ • (g • a.1)
-      exact mul_smul g₀ g a.1) q }
+      change (g₀ * g) • a.val = g₀ • (g • a.val)
+      exact mul_smul g₀ g a.val) q }
 
 /-- Evaluating `PaperLib.MulAction.equivariantHomeomorphTwistedProduct` on `[g, a]` returns
 `g • a.1`. -/
@@ -556,7 +561,7 @@ theorem equivariantHomeomorphTwistedProduct_apply_mk
     (g : G) (a : equivMapFiberSubMulAction h) :
     equivariantHomeomorphTwistedProduct hH h
         (TwistedProduct.mk G H (equivMapFiberSubMulAction h) g a) =
-      g • a.1 := by
+      g • a.val := by
   rfl
 
 end BredonTwistedProductTheorem

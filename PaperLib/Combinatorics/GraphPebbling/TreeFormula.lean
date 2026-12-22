@@ -29,6 +29,11 @@ This module proves Chung's exact formula for the rooted pebbling number of a fin
    `T.rootPebblingNumber r = ∑ i, (2 ^ (P.path i).length - 1) + 1` via Hurlbert's tree strategies,
    illustrated by a sharpness witness on the 5-vertex broom tree
    (`SimpleGraph.broomTree_rootPebblingNumber_witness`).
+
+## References
+
+* Lingwen Li, *Applying Hurlbert's Linear Optimization Technique to Establish Bounds on Pebbling
+  Numbers*, arXiv:2509.11024 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -672,7 +677,7 @@ theorem IsGreedyRootedPathPartition.dist_le_length_of_notMem_prefix {T : SimpleG
         rw [hpk_eq]; exact hsub (hkv_eq ▸ h_kv)
     have htop_i_ne_r : P.top i ≠ r := fun hr ↦ by rw [hr, dist_self] at hlt'; omega
     have htop_i_ne_k : P.top i ≠ P.top k := fun heq ↦ by rw [heq] at hlt'; omega
-    have hstrict : ∀ (n : ℕ) (m : Fin P.numPaths), m.1 = n → P.top m ≠ r →
+    have hstrict : ∀ (n : ℕ) (m : Fin P.numPaths), m.val = n → P.top m ≠ r →
         ∃ j : Fin P.numPaths, j < m ∧ P.top m ∈ (P.path j).support ∧ P.top m ≠ P.top j := by
       intro n; induction n using Nat.strongRecOn with
       | ind n ih =>
@@ -680,10 +685,10 @@ theorem IsGreedyRootedPathPartition.dist_le_length_of_notMem_prefix {T : SimpleG
         rcases hP.1 m with hr | ⟨j, hjm, hjmem⟩
         · exact absurd hr hmr
         · by_cases hne : P.top m = P.top j
-          · obtain ⟨j', hj'j, hj'mem, hj'ne⟩ := ih j.1 (hm ▸ hjm) j rfl (hne ▸ hmr)
+          · obtain ⟨j', hj'j, hj'mem, hj'ne⟩ := ih j.val (hm ▸ hjm) j rfl (hne ▸ hmr)
             exact ⟨j', hj'j.trans hjm, hne ▸ hj'mem, hne ▸ hj'ne⟩
           · exact ⟨j, hjm, hjmem, hne⟩
-    obtain ⟨j, hji, hj_mem, hj_ne⟩ := hstrict i.1 i rfl htop_i_ne_r
+    obtain ⟨j, hji, hj_mem, hj_ne⟩ := hstrict i.val i rfl htop_i_ne_r
     obtain ⟨_, _, huniq⟩ := P.existsUnique_path_of_ne_root hT htop_i_ne_r
     have hjk : j = k := (huniq j ⟨hj_mem, hj_ne⟩).trans (huniq k ⟨htop_i_mem_k, htop_i_ne_k⟩).symm
     omega
@@ -942,20 +947,20 @@ theorem exists_greedyRootedPathPartition [Finite V] {T : SimpleGraph V} (hT : T.
     exact ⟨⟨0, top_raw, bot_raw, path_raw, hpath, hlen, hdist, hdisj, hiUnion⟩,
       fun i ↦ Fin.elim0 i, fun {i} _ _ ↦ Fin.elim0 i⟩
   · have hm_pos : 0 < m := Nat.pos_of_ne_zero hm
-    let key : Fin m → ℕ := fun i ↦ m * (Fintype.card V - T.dist r (bot_raw i)) + i.1
+    let key : Fin m → ℕ := fun i ↦ m * (Fintype.card V - T.dist r (bot_raw i)) + i.val
     have hkey_inj : Function.Injective key := fun i j hij ↦ by
-      have hi_mod : key i % m = i.1 := by
+      have hi_mod : key i % m = i.val := by
         dsimp only [key]; rw [Nat.mul_add_mod_self_left, Nat.mod_eq_of_lt i.isLt]
-      have hj_mod : key j % m = j.1 := by
+      have hj_mod : key j % m = j.val := by
         dsimp only [key]; rw [Nat.mul_add_mod_self_left, Nat.mod_eq_of_lt j.isLt]
       exact Fin.ext (by rw [← hi_mod, ← hj_mod, hij])
     let img : Finset ℕ := Finset.univ.image key
     have himg_card : img.card = m := by
       rw [Finset.card_image_of_injective _ hkey_inj, Finset.card_fin]
     let e : Fin m ≃o img := img.orderIsoOfFin himg_card
-    let σFun : Fin m → Fin m := fun i ↦ Classical.choose (Finset.mem_image.mp (e i).2)
-    have hσ_key : ∀ i, key (σFun i) = (e i).1 := fun i ↦
-      (Classical.choose_spec (Finset.mem_image.mp (e i).2)).2
+    let σFun : Fin m → Fin m := fun i ↦ Classical.choose (Finset.mem_image.mp (e i).property)
+    have hσ_key : ∀ i, key (σFun i) = (e i).val := fun i ↦
+      (Classical.choose_spec (Finset.mem_image.mp (e i).property)).2
     have hσ_inj : Function.Injective σFun := fun i j hij ↦
       e.injective (Subtype.ext (by rw [← hσ_key i, ← hσ_key j, hij]))
     let σ : Fin m ≃ Fin m := Equiv.ofBijective σFun
@@ -974,7 +979,7 @@ theorem exists_greedyRootedPathPartition [Finite V] {T : SimpleGraph V} (hT : T.
           dsimp only [key]
           have h1 : Fintype.card V - T.dist r (bot_raw j) ≤
               Fintype.card V - T.dist r (bot_raw (σ i)) := by omega
-          have h2 := Nat.mul_le_mul_left m h1; have h3 : j.1 < (σ i).1 := hji; omega
+          have h2 := Nat.mul_le_mul_left m h1; have h3 : j.val < (σ i).val := hji; omega
         let j' : Fin m := σ.symm j
         have hσj' : σ j' = j := σ.apply_symm_apply j
         have hlt_e : e j' < e i := by
@@ -1077,7 +1082,7 @@ theorem rootPebblingNumber_tree_eq [Fintype V] {T : SimpleGraph V} (hT : T.IsTre
       {v : V | v = r ∨ ∃ i ≤ k, v ∈ (P.path i).support}
     let S : Fin P.numPaths → T.Subgraph := fun k ↦ (⊤ : T.Subgraph).induce (SkVerts k)
     have hrk : ∀ k : Fin P.numPaths, r ∈ (S k).verts := fun k ↦ Or.inl rfl
-    have hup_Sk : ∀ (n : ℕ) (i : Fin P.numPaths), i.1 = n → ∀ v ∈ (P.path i).support,
+    have hup_Sk : ∀ (n : ℕ) (i : Fin P.numPaths), i.val = n → ∀ v ∈ (P.path i).support,
         ∀ x ∈ (hT.uniquePath r v).support, x ∈ SkVerts i := by
       intro n; induction n using Nat.strongRecOn with
       | ind n ih =>
@@ -1086,7 +1091,7 @@ theorem rootPebblingNumber_tree_eq [Fintype V] {T : SimpleGraph V} (hT : T.IsTre
           rcases hP.1 i with hr | ⟨j, hji, hjmem⟩
           · rw [hr, hT.uniquePath_self, Walk.support_nil, List.mem_singleton] at hy
             exact Or.inl hy
-          · rcases ih j.1 (hi ▸ hji) j rfl (P.top i) hjmem y hy with rfl | ⟨l, hlj, hlmem⟩
+          · rcases ih j.val (hi ▸ hji) j rfl (P.top i) hjmem y hy with rfl | ⟨l, hlj, hlmem⟩
             · exact Or.inl rfl
             · exact Or.inr ⟨l, hlj.trans hji.le, hlmem⟩
         have hv_bot : v ∈ (hT.uniquePath r (P.bot i)).support := by
@@ -1100,10 +1105,10 @@ theorem rootPebblingNumber_tree_eq [Fintype V] {T : SimpleGraph V} (hT : T.IsTre
         · exact htop_sub x hx_top
         · exact Or.inr ⟨i, le_rfl, hx_path⟩
     have hmem_path_s : ∀ (k : Fin P.numPaths) (u : (S k).verts),
-        ∀ x ∈ (hT.uniquePath r u.1).support, x ∈ (S k).verts := fun k u x hx ↦ by
-      rcases u.2 with hur | ⟨i, hik, hui⟩
+        ∀ x ∈ (hT.uniquePath r u.val).support, x ∈ (S k).verts := fun k u x hx ↦ by
+      rcases u.property with hur | ⟨i, hik, hui⟩
       · rw [hur, hT.uniquePath_self, Walk.support_nil, List.mem_singleton] at hx; exact hx ▸ hrk k
-      · rcases hup_Sk i.1 i rfl u.1 hui x hx with rfl | ⟨j, hji, hj⟩
+      · rcases hup_Sk i.val i rfl u.val hui x hx with rfl | ⟨j, hji, hj⟩
         · exact Or.inl rfl
         · exact Or.inr ⟨j, hji.trans hik, hj⟩
     let inc : ∀ k : Fin P.numPaths, (S k).coe →g T := fun k ↦
@@ -1111,50 +1116,53 @@ theorem rootPebblingNumber_tree_eq [Fintype V] {T : SimpleGraph V} (hT : T.IsTre
         map_rel' := fun h ↦ Subgraph.top_adj.mp ((Subgraph.induce_adj _ _ _ _).mp h).2.2 }
     have hSk_tree : ∀ k : Fin P.numPaths, (S k).coe.IsTree := fun k ↦ by
       have hreach : ∀ u : (S k).verts, (S k).coe.Reachable ⟨r, hrk k⟩ u := fun u ↦
-        let ⟨q, _⟩ := liftWalk_induce_len (hT.uniquePath r u.1) (hrk k) u.2 (hmem_path_s k u)
+        let ⟨q, _⟩ := liftWalk_induce_len (hT.uniquePath r u.val) (hrk k) u.property
+          (hmem_path_s k u)
         ⟨q⟩
       have _ : Nonempty (S k).verts := ⟨⟨r, hrk k⟩⟩
       exact ⟨⟨fun u v ↦ (hreach u).symm.trans (hreach v)⟩,
         hT.isAcyclic.comap (inc k) Subtype.val_injective⟩
     have hSk_dist : ∀ (k : Fin P.numPaths) (u : (S k).verts),
-        (S k).coe.dist ⟨r, hrk k⟩ u = T.dist r u.1 := fun k u ↦ by
-      have hlow : T.dist r u.1 ≤ (S k).coe.dist ⟨r, hrk k⟩ u := by
+        (S k).coe.dist ⟨r, hrk k⟩ u = T.dist r u.val := fun k u ↦ by
+      have hlow : T.dist r u.val ≤ (S k).coe.dist ⟨r, hrk k⟩ u := by
         obtain ⟨q, hq⟩ := (hSk_tree k).connected.exists_walk_length_eq_dist ⟨r, hrk k⟩ u
         rw [← hq, ← Walk.length_map (inc k)]; exact dist_le (q.map (inc k))
-      obtain ⟨q, hq⟩ := liftWalk_induce_len (hT.uniquePath r u.1) (hrk k) u.2 (hmem_path_s k u)
-      exact le_antisymm ((dist_le q).trans_eq (hq.trans (hT.uniquePath_length_eq_dist r u.1))) hlow
+      obtain ⟨q, hq⟩ := liftWalk_induce_len (hT.uniquePath r u.val) (hrk k) u.property
+        (hmem_path_s k u)
+      exact le_antisymm
+        ((dist_le q).trans_eq (hq.trans (hT.uniquePath_length_eq_dist r u.val))) hlow
     have hSk_le_L₀ : ∀ (k : Fin P.numPaths) (u : (S k).verts),
         (S k).coe.dist ⟨r, hrk k⟩ u ≤ L₀ := fun k u ↦ by
       rw [hSk_dist k u]
-      rcases u.2 with hur | ⟨i, _, hui⟩
+      rcases u.property with hur | ⟨i, _, hui⟩
       · rw [hur, dist_self]; exact Nat.zero_le _
       · exact (P.mem_support_dist_eq hT hui).2.trans (hP.2 (Fin.zero_le i))
     let β : Fin P.numPaths → ℕ := fun k ↦
       2 ^ T.dist r (P.bot k) -
-        if hk : k.1 + 1 < P.numPaths then 2 ^ T.dist r (P.bot ⟨k.1 + 1, hk⟩) else 0
+        if hk : k.val + 1 < P.numPaths then 2 ^ T.dist r (P.bot ⟨k.val + 1, hk⟩) else 0
     let w : Fin P.numPaths → V → ℕ := fun k v ↦
       β k * treeDepthStrategyWeight (S k) (hrk k) L₀ v
     have hw_strat : ∀ k : Fin P.numPaths, T.IsNatTreeStrategy (S k) r (w k) := fun k ↦
       (isNatTreeStrategy_treeDepthStrategyWeight (hrk k) (hSk_tree k) (hSk_le_L₀ k)).smul (β k)
     have htelesc : ∀ (d a : ℕ) (ha : a ≤ P.numPaths), P.numPaths - a = d →
-        ∑ k : Fin P.numPaths, (if a ≤ k.1 then β k else 0) =
+        ∑ k : Fin P.numPaths, (if a ≤ k.val then β k else 0) =
           if h : a < P.numPaths then 2 ^ T.dist r (P.bot ⟨a, h⟩) else 0 := by
       intro d; induction d with
       | zero =>
         intro a ha _; obtain rfl : a = P.numPaths := by omega
-        simp [show ∀ k : Fin P.numPaths, ¬ P.numPaths ≤ k.1 from fun k ↦ not_le.mpr k.isLt]
+        simp [show ∀ k : Fin P.numPaths, ¬ P.numPaths ≤ k.val from fun k ↦ not_le.mpr k.isLt]
       | succ d ih =>
         intro a ha _; have ha_lt : a < P.numPaths := by omega
         rw [dite_eq_left ha_lt]
         let a' : Fin P.numPaths := ⟨a, ha_lt⟩
-        have hsplit : ∀ k : Fin P.numPaths, (if a ≤ k.1 then β k else 0) =
-            (if k = a' then β a' else 0) + (if a + 1 ≤ k.1 then β k else 0) := fun k ↦ by
+        have hsplit : ∀ k : Fin P.numPaths, (if a ≤ k.val then β k else 0) =
+            (if k = a' then β a' else 0) + (if a + 1 ≤ k.val then β k else 0) := fun k ↦ by
           by_cases hka : k = a'
           · subst hka; simp [a']
-          · have hne : k.1 ≠ a := fun h ↦ hka (Fin.ext h)
-            by_cases hle : a + 1 ≤ k.1
-            · simp [hka, hle, show a ≤ k.1 by omega]
-            · simp [hka, hle, show ¬ a ≤ k.1 by omega]
+          · have hne : k.val ≠ a := fun h ↦ hka (Fin.ext h)
+            by_cases hle : a + 1 ≤ k.val
+            · simp [hka, hle, show a ≤ k.val by omega]
+            · simp [hka, hle, show ¬ a ≤ k.val by omega]
         simp_rw [hsplit, Finset.sum_add_distrib]
         rw [Finset.sum_ite_eq' Finset.univ a' (fun _ ↦ β a'),
           ite_eq_left_iff.mpr (fun h ↦ absurd (Finset.mem_univ a') h),
@@ -1167,8 +1175,8 @@ theorem rootPebblingNumber_tree_eq [Fintype V] {T : SimpleGraph V} (hT : T.IsTre
         · simp
     have hsum_β : ∀ j : Fin P.numPaths,
         ∑ k : Fin P.numPaths, (if j ≤ k then β k else 0) = 2 ^ T.dist r (P.bot j) := fun j ↦ by
-      have h := htelesc (P.numPaths - j.1) j.1 j.isLt.le rfl
-      have hj_eq : (⟨j.1, j.isLt⟩ : Fin P.numPaths) = j := Fin.ext rfl
+      have h := htelesc (P.numPaths - j.val) j.val j.isLt.le rfl
+      have hj_eq : (⟨j.val, j.isLt⟩ : Fin P.numPaths) = j := Fin.ext rfl
       simp only [dite_eq_left j.isLt, hj_eq] at h; exact h
     have hmem_Sk_iff : ∀ {v : V} (hv : v ≠ r) {j : Fin P.numPaths},
         v ∈ (P.path j).support → v ≠ P.top j →
@@ -1176,7 +1184,7 @@ theorem rootPebblingNumber_tree_eq [Fintype V] {T : SimpleGraph V} (hT : T.IsTre
       constructor
       · rintro (rfl | ⟨i, hik, hi_mem⟩)
         · exact absurd rfl hv
-        · have h_le_i : ∀ (n : ℕ) (m : Fin P.numPaths), m.1 = n →
+        · have h_le_i : ∀ (n : ℕ) (m : Fin P.numPaths), m.val = n →
               v ∈ (P.path m).support → j ≤ m := by
             intro n; induction n using Nat.strongRecOn with
             | ind n ih =>
@@ -1184,10 +1192,10 @@ theorem rootPebblingNumber_tree_eq [Fintype V] {T : SimpleGraph V} (hT : T.IsTre
               by_cases htm : v = P.top m
               · rcases hP.1 m with hmr | ⟨l, hlm, hlmem⟩
                 · exact absurd (htm.trans hmr) hv
-                · exact (ih l.1 (hm ▸ hlm) l rfl (htm ▸ hlmem)).trans hlm.le
+                · exact (ih l.val (hm ▸ hlm) l rfl (htm ▸ hlmem)).trans hlm.le
               · obtain ⟨_, _, huniq⟩ := P.existsUnique_path_of_ne_root hT hv
                 exact ((huniq j ⟨hj_mem, hj_top⟩).trans (huniq m ⟨hvm, htm⟩).symm).le
-          exact (h_le_i i.1 i rfl hi_mem).trans hik
+          exact (h_le_i i.val i rfl hi_mem).trans hik
       · exact fun hjk ↦ Or.inr ⟨j, hjk, hj_mem⟩
     have hsum_w_eq : ∀ {v : V} (hv : v ≠ r) {j : Fin P.numPaths},
         v ∈ (P.path j).support → v ≠ P.top j →

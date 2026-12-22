@@ -59,6 +59,11 @@ unitarily-invariant norm estimates for real matrix powers:
 - `Matrix.PosDef.rpow_posDef_sub_rpow`, `Matrix.PosDef.rpow_neg_posDef_sub_rpow_neg`,
   `Matrix.PosDef.rpow_strictMono`, `Matrix.PosDef.rpow_strictAnti`,
   `Matrix.PosSemidef.rpow_le_rpow_of_commute`.
+
+## References
+
+* Samik Pakhira, Snehasish Bose, Sk Monowar Hossein, *Solutions of a class of nonlinear matrix
+  equations*, arXiv:1907.08408 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -515,7 +520,7 @@ private lemma rpow_eq_const_mul_integral_cfcₙ {θ : ℝ} (hθ : θ ∈ Ioo 0 1
         ∫ t in Ioi (0 : ℝ), cfcₙ (Real.rpowIntegrand₀₁ θ t) M := by
   let maxr := sSup (quasispectrum ℝ M)
   have hmaxr : 0 ≤ maxr :=
-    le_csSup_of_le (b := 0) (quasispectrum.isCompact _).bddAbove (by simp) le_rfl
+    le_csSup_of_le (b := 0) (quasispectrum.isCompact ℝ M).bddAbove (by simp) le_rfl
   let bound : ℝ → ℝ := fun t ↦ ‖Real.rpowIntegrand₀₁ θ t maxr‖
   have hf : ContinuousOn (Function.uncurry (Real.rpowIntegrand₀₁ θ))
       (Ioi (0 : ℝ) ×ˢ quasispectrum ℝ M) :=
@@ -536,7 +541,7 @@ private lemma rpow_eq_const_mul_integral_cfcₙ {θ : ℝ} (hθ : θ ∈ Ioo 0 1
     rw [Real.norm_of_nonneg (Real.rpowIntegrand₀₁_nonneg hθ.1 ht.le hz0),
       Real.norm_of_nonneg (Real.rpowIntegrand₀₁_nonneg hθ.1 ht.le hmaxr)]
     exact Real.rpowIntegrand₀₁_monotoneOn hθ ht.le hz0 hmaxr
-      (le_csSup (quasispectrum.isCompact _).bddAbove hz)
+      (le_csSup (quasispectrum.isCompact ℝ M).bddAbove hz)
   have hbound_int : HasFiniteIntegral bound (volume.restrict (Ioi 0)) := by
     dsimp only [bound]
     rw [hasFiniteIntegral_norm_iff]
@@ -1128,7 +1133,7 @@ theorem PosDef.rpow_posDef_sub_rpow {α : ℝ} (hα0 : 0 < α) (hα1 : α ≤ 1)
     have hloew : (B + δ • (1 : Matrix n n 𝕜)) ^ α ≤ A ^ α :=
       hBδ_pos.posSemidef.rpow_le_rpow_of_mem_Icc_zero_one ⟨hα0.le, hα1⟩ hδ_le
     set U : Matrix n n 𝕜 := (hB.isHermitian.eigenvectorUnitary : Matrix n n 𝕜)
-    have hU : U ∈ unitaryGroup n 𝕜 := hB.isHermitian.eigenvectorUnitary.2
+    have hU : U ∈ unitaryGroup n 𝕜 := hB.isHermitian.eigenvectorUnitary.property
     have hUU : U * Uᴴ = 1 := by
       simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp hU
     have hUh_inj : Function.Injective (Uᴴ *ᵥ ·) := fun x y hxy ↦ by
@@ -1210,7 +1215,7 @@ theorem PosDef.rpow_neg_posDef_sub_rpow_neg {α : ℝ} (hα0 : -1 ≤ α) (hα1 
       hB.add ((Matrix.PosDef.one (n := n) (R := 𝕜)).smul hδ)
     have hinv_le : A⁻¹ ≤ (B + δ • (1 : Matrix n n 𝕜))⁻¹ := hBδ_pos.inv_le_inv hδ_le
     set U : Matrix n n 𝕜 := (hB.isHermitian.eigenvectorUnitary : Matrix n n 𝕜)
-    have hU : U ∈ unitaryGroup n 𝕜 := hB.isHermitian.eigenvectorUnitary.2
+    have hU : U ∈ unitaryGroup n 𝕜 := hB.isHermitian.eigenvectorUnitary.property
     have hUU : U * Uᴴ = 1 := by
       simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp hU
     have hUU' : Uᴴ * U = 1 := by
@@ -1376,7 +1381,7 @@ private lemma rpow_pow_nat_eq_rpow_mul {M : Matrix n n 𝕜} (hM : M.PosSemidef)
     {θ : ℝ} (_hθ : 0 < θ) (k : ℕ) :
     (M ^ θ) ^ k = M ^ (θ * (k : ℝ)) := by
   set U : Matrix n n 𝕜 := (hM.isHermitian.eigenvectorUnitary : Matrix n n 𝕜)
-  have hU : U ∈ unitaryGroup n 𝕜 := hM.isHermitian.eigenvectorUnitary.2
+  have hU : U ∈ unitaryGroup n 𝕜 := hM.isHermitian.eigenvectorUnitary.property
   have hUU' : Uᴴ * U = 1 := by
     simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp hU
   have hspec : M = U * diagonal (fun i ↦ (hM.isHermitian.eigenvalues i : 𝕜)) * Uᴴ := by

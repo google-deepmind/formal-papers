@@ -57,6 +57,7 @@ transitive permutation group `Γ_i ≤ Sym(A_i)` on each color class.
   2023, pp. 14:1–14:53, DOI `10.1145/3572916`.
 * A. Dahan, *Group Order Logic*, Proc. 40th Annual ACM/IEEE Symposium on Logic in Computer
   Science (LICS), 2025, DOI `10.1109/LICS65433.2025.00025`.
+* Anatole Dahan, *Group Order Logic*, arXiv:2505.15359 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -539,7 +540,7 @@ theorem card_colorGroup {i : ℕ} (hi : i < colorCount S) :
     { (inferInstance : Group (hS.colorGroup hi)) with
       mul_comm := fun ⟨σ, hσ⟩ ⟨τ, hτ⟩ => Subtype.ext (hS.colorGroup_comm hi hσ hτ) }
   let : MulAction (hS.colorGroup hi) (colorClass S i) :=
-    { smul := fun g x => g.1 x
+    { smul := fun g x => g.val x
       one_smul := fun _ => rfl
       mul_smul := fun _ _ _ => rfl }
   have : FaithfulSMul (hS.colorGroup hi) (colorClass S i) :=
@@ -565,9 +566,9 @@ theorem colorPerm_bijective {i : ℕ} (hi : i < colorCount S) :
     have hperm := (hS.phi_perm i hi j hj).choose_spec
     have heq := hperm.symm.trans hslice
     ext ⟨x, hx⟩
-    have hmem : (x, (σ ⟨x, hx⟩).1) ∈
+    have hmem : (x, (σ ⟨x, hx⟩).val) ∈
         {p : S.A × S.A | ∃ (ha : p.1 ∈ colorClass S i) (hb : p.2 ∈ colorClass S i),
-          σ ⟨p.1, ha⟩ = ⟨p.2, hb⟩} := ⟨hx, (σ ⟨x, hx⟩).2, rfl⟩
+          σ ⟨p.1, ha⟩ = ⟨p.2, hb⟩} := ⟨hx, (σ ⟨x, hx⟩).property, rfl⟩
     rw [← heq] at hmem
     obtain ⟨_, _, h⟩ := hmem
     exact congrArg Subtype.val h
@@ -588,7 +589,7 @@ theorem sum_card_colorClass :
   have h := Fintype.card_sigma (α := fun k : Fin (colorCount S) => colorClass S k.val)
   rw [Finset.sum_range]
   have heq : (Σ k : Fin (colorCount S), colorClass S k.val) ≃ S.A :=
-    { toFun := fun p => p.2.1
+    { toFun := fun p => p.2.val
       invFun := fun a => ⟨⟨rawColorIdx S a, hS.rawColorIdx_lt a⟩, ⟨a, rfl⟩⟩
       left_inv := fun ⟨⟨k, hk⟩, ⟨a, ha⟩⟩ => by
         dsimp only
@@ -622,7 +623,7 @@ noncomputable def localIndexMap {i : ℕ} (hi : i < colorCount S) (a : colorClas
     { (inferInstance : Group (hS.colorGroup hi)) with
       mul_comm := fun ⟨σ, hσ⟩ ⟨τ, hτ⟩ => Subtype.ext (hS.colorGroup_comm hi hσ hτ) }
   let _ : MulAction (hS.colorGroup hi) (colorClass S i) :=
-    { smul := fun g x => g.1 x
+    { smul := fun g x => g.val x
       one_smul := fun _ => rfl
       mul_smul := fun _ _ _ => rfl }
   have _ : FaithfulSMul (hS.colorGroup hi) (colorClass S i) :=

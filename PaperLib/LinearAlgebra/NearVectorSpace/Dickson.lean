@@ -48,6 +48,11 @@ All results are proved under standard Lean axioms.
   `DicksonNearField.F9NearField`, `DicksonNearField.f9NearFieldLeftNearField`,
   `DicksonNearField.f9NearField_card`, `DicksonNearField.f9NearField_not_right_distrib`,
   `DicksonNearField.f9NearField_isDistributiveElem_iff`
+
+## References
+
+* Leandro Boonzaaier, Sophie Marques, Daniella Moore, *Distributive decomposition of near-vector
+  spaces*, arXiv:2407.17134 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

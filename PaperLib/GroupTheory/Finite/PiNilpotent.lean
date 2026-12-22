@@ -53,6 +53,12 @@ This module develops:
 - `Group.isPiNilpotent_two_perm_fin_three`, `Group.satisfiesPiSylow_perm_fin_three`,
   `Group.not_isPiNilpotent_three_perm_fin_three`,
   `Group.not_satisfiesPiSylow_three_five_alternatingGroup_fin_five`.
+
+## References
+
+* A. Ballester-Bolinches, P. Pérez-Altarriba, V. Pérez-Calabuig, *On finite trifactorised groups
+  and Sylow and Hall theorems for skew braces*, arXiv:2606.24977 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -288,7 +294,7 @@ theorem IsPiNilpotent.subgroup (hG : IsPiNilpotent π G) (K : Subgroup G) :
   rw [isPiNilpotent_iff] at hG ⊢
   let O := Subgroup.piCore πᶜ G
   let OK := Subgroup.piCore πᶜ K
-  let ι : ↥(O.subgroupOf K) →* O := ⟨⟨fun x ↦ ⟨x.1.1, x.2⟩, rfl⟩, fun _ _ ↦ rfl⟩
+  let ι : ↥(O.subgroupOf K) →* O := ⟨⟨fun x ↦ ⟨x.val.val, x.property⟩, rfl⟩, fun _ _ ↦ rfl⟩
   have hle : O.subgroupOf K ≤ OK := Subgroup.le_piCore_of_isPiGroup
     ((Subgroup.isPiGroup_piCore πᶜ G).of_injective ι fun _ _ h ↦
       Subtype.ext (Subtype.ext (congrArg (fun z : O ↦ (z : G)) h)))
@@ -394,8 +400,8 @@ private lemma natCard_quotient_add_lt {A : Type*} [AddGroup A] [Finite A]
 
 private def addAutMapSubgroup {A : Type*} [AddGroup A] (φ : AddAut A) (N : AddSubgroup A)
     (hN : ∀ x ∈ N, φ x ∈ N) (hNinv : ∀ x ∈ N, φ.symm x ∈ N) : AddAut N where
-  toFun x := ⟨φ x, hN x x.2⟩
-  invFun x := ⟨φ.symm x, hNinv x x.2⟩
+  toFun x := ⟨φ x, hN x x.property⟩
+  invFun x := ⟨φ.symm x, hNinv x x.property⟩
   left_inv x := Subtype.ext (φ.symm_apply_apply x)
   right_inv x := Subtype.ext (φ.apply_symm_apply x)
   map_add' x y := Subtype.ext (map_add φ (x : A) (y : A))
@@ -787,7 +793,7 @@ theorem AddAut.eq_zero_of_coprime_of_iterated_sub_eq_zero {P : Type*} [AddGroup 
       have hZ_comm : ∀ a b : Z, a + b = b + a := fun a b ↦ by
         ext
         rw [AddSubgroup.coe_add, AddSubgroup.coe_add]
-        exact AddSubgroup.mem_center_iff.mp b.2 a
+        exact AddSubgroup.mem_center_iff.mp b.property a
       have hψZ_zero : ψZ = 0 :=
         addAut_eq_zero_of_coprime_of_iterated_sub_eq_zero_of_comm hZ_comm
           ψZ hψZ_pow hψZ_cop hψZ_iter

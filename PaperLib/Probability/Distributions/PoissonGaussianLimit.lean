@@ -6,19 +6,18 @@ public import Mathlib.Probability.Distributions.Poisson.Basic
 public import Mathlib.Probability.HasLaw
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 
-import PaperLib.Probability.CentralLimitTheorem.MomentConvergence
 import PaperLib.Probability.Distributions.PoissonFactorialLimit
-import PaperLib.Probability.FunctionalLimit.ContinuousMapping
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Data.Nat.Choose.Multinomial
-import Mathlib.Data.Nat.Factorial.DoubleFactorial
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.LevyConvergence
-import Mathlib.MeasureTheory.Measure.TightNormed
+import TauCeti.Data.Nat.Factorial.DoubleFactorial
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Discrete
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Poisson.Basic
 import TauCeti.Probability.Distributions.Poisson.FactorialMoments
 import TauCeti.Probability.Moments.Determinacy
+import TauCeti.Probability.Moments.WeakConvergence
 
 /-!
 # Method of Moments, Poisson Central-Moment Polynomials, and Multivariate Poisson--Gaussian Limits
@@ -26,11 +25,9 @@ import TauCeti.Probability.Moments.Determinacy
 This module develops general Layer 3 probability infrastructure connecting moment convergence,
 Poisson central moments, and multivariate Poisson and Gaussian weak limits:
 
-1. **Univariate and multivariate method of moments for exponentially-determined and Gaussian
-   limits**: convergence of all integer moments to those of a probability measure with a finite
-   exponential moment implies convergence in distribution on `ℝ` via Prokhorov tightness,
-   Billingsley moment convergence along subsequences, and analytic moment determinacy; combined
-   with Cramér--Wold / Lévy characteristic-function convergence on `EuclideanSpace ℝ (Fin ℓ)`,
+1. **Multivariate method of moments for the standard Gaussian product law**: combining
+   `MeasureTheory.tendstoInDistribution_of_tendsto_integral_pow` with Lévy characteristic-function
+   convergence (`TendstoInDistribution.of_tendsto_charFun`) on `EuclideanSpace ℝ (Fin ℓ)`,
    joint-moment convergence to the product standard Gaussian law implies `TendstoInDistribution`
    on `Fin ℓ → ℝ`.
 2. **Poisson central-moment polynomials and Stirling-type expansion**: every shifted power
@@ -56,9 +53,7 @@ Poisson central moments, and multivariate Poisson and Gaussian weak limits:
 
 ## Main declarations
 
-- `ProbabilityTheory.tendstoInDistribution_of_forall_tendsto_integral_pow`,
-  `ProbabilityTheory.integral_pow_gaussianReal_zero_one_even`,
-  `ProbabilityTheory.integral_pow_gaussianReal_zero_one_odd`,
+- `ProbabilityTheory.integral_pow_gaussianReal_zero_one_even`,
   `ProbabilityTheory.tendstoInDistribution_pi_gaussianReal_of_tendsto_joint_moments`.
 - `ProbabilityTheory.exists_poly_sub_pow_eq_sum_descPochhammer`,
   `ProbabilityTheory.poissonCentralMoment`,
@@ -77,6 +72,11 @@ Poisson central moments, and multivariate Poisson and Gaussian weak limits:
 - `ProbabilityTheory.tendstoInDistribution_pi_gaussianReal_of_pi_poissonMeasure`,
   `ProbabilityTheory.exists_tendstoInDistribution_pi_gaussianReal_of_pi_poissonMeasure_witness`,
   `ProbabilityTheory.tendstoInDistribution_pi_poissonMeasure_const_witness`.
+
+## References
+
+* Simon Coste, Gaultier Lambert, Yizhe Zhu, *The characteristic polynomial of sums of random
+  permutations and regular digraphs*, arXiv:2204.00524 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,202 +86,7 @@ open scoped BigOperators ENNReal NNReal Nat ProbabilityTheory RealInnerProductSp
 
 namespace ProbabilityTheory
 
-/-! ### Univariate and multivariate method of moments -/
-
-private lemma integrable_exp_abs_of_forall_even_integral_eq
-    {ρ ν : Measure ℝ} {a : ℝ} (ha : 0 < a)
-    (hν_exp : Integrable (fun x : ℝ ↦ Real.exp (a * |x|)) ν)
-    (hρ_int : ∀ m : ℕ, Integrable (fun x : ℝ ↦ x ^ m) ρ)
-    (hν_int : ∀ m : ℕ, Integrable (fun x : ℝ ↦ x ^ m) ν)
-    (heq : ∀ m : ℕ, ∫ x, x ^ m ∂ρ = ∫ x, x ^ m ∂ν) :
-    Integrable (fun x : ℝ ↦ Real.exp (a * |x|)) ρ := by
-  let term (n : ℕ) (x : ℝ) : ℝ := ((a * x) ^ n + (-(a * x)) ^ n) / (n ! : ℝ)
-  have hterm_nonneg (n : ℕ) (x : ℝ) : 0 ≤ term n x := by
-    dsimp only [term]
-    rcases Nat.even_or_odd n with ⟨k, rfl⟩ | ⟨k, rfl⟩
-    · rw [show k + k = 2 * k by omega, Even.neg_pow ⟨k, by omega⟩, pow_mul]
-      have hsq : 0 ≤ ((a * x) ^ 2) ^ k := pow_nonneg (sq_nonneg _) k
-      have hfac : (0 : ℝ) < ((2 * k)! : ℝ) := by positivity
-      exact div_nonneg (by linarith) hfac.le
-    · rw [Odd.neg_pow ⟨k, rfl⟩, add_neg_cancel, zero_div]
-  have hhasSum (x : ℝ) : HasSum (fun n ↦ term n x) (Real.exp (a * x) + Real.exp (-(a * x))) := by
-    have h1 := NormedSpace.expSeries_div_hasSum_exp (a * x)
-    have h2 := NormedSpace.expSeries_div_hasSum_exp (-(a * x))
-    rw [← Real.exp_eq_exp_ℝ] at h1 h2
-    simpa only [term, add_div] using h1.add h2
-  have hterm_meas (n : ℕ) : Measurable (fun x : ℝ ↦ ENNReal.ofReal (term n x)) := by
-    dsimp only [term]; fun_prop
-  have hterm_lintegral (n : ℕ) :
-      ∫⁻ x, ENNReal.ofReal (term n x) ∂ρ = ∫⁻ x, ENNReal.ofReal (term n x) ∂ν := by
-    rcases Nat.even_or_odd n with ⟨k, rfl⟩ | ⟨k, rfl⟩
-    · have hfn (x : ℝ) : term (k + k) x = (2 * a ^ (2 * k) / ((2 * k)! : ℝ)) * x ^ (2 * k) := by
-        dsimp only [term]
-        rw [show k + k = 2 * k by omega, Even.neg_pow ⟨k, by omega⟩, mul_pow]; ring
-      simp_rw [hfn]
-      have hρ' : Integrable (fun x : ℝ ↦ (2 * a ^ (2 * k) / ((2 * k)! : ℝ)) * x ^ (2 * k)) ρ :=
-        (hρ_int (2 * k)).const_mul _
-      have hν' : Integrable (fun x : ℝ ↦ (2 * a ^ (2 * k) / ((2 * k)! : ℝ)) * x ^ (2 * k)) ν :=
-        (hν_int (2 * k)).const_mul _
-      have hnn : ∀ x : ℝ, 0 ≤ (2 * a ^ (2 * k) / ((2 * k)! : ℝ)) * x ^ (2 * k) := fun x ↦
-        mul_nonneg (by positivity) (by rw [pow_mul]; exact pow_nonneg (sq_nonneg x) k)
-      rw [← ofReal_integral_eq_lintegral_ofReal hρ' (ae_of_all _ hnn),
-        ← ofReal_integral_eq_lintegral_ofReal hν' (ae_of_all _ hnn),
-        integral_const_mul, integral_const_mul, heq (2 * k)]
-    · have hfn (x : ℝ) : term (2 * k + 1) x = 0 := by
-        dsimp only [term]; rw [Odd.neg_pow ⟨k, rfl⟩, add_neg_cancel, zero_div]
-      simp_rw [hfn, ENNReal.ofReal_zero, lintegral_zero]
-  have hsum_eq (μ : Measure ℝ) :
-      ∫⁻ x, ENNReal.ofReal (Real.exp (a * x) + Real.exp (-(a * x))) ∂μ =
-        ∑' n, ∫⁻ x, ENNReal.ofReal (term n x) ∂μ := by
-    rw [← lintegral_tsum fun n ↦ (hterm_meas n).aemeasurable]
-    refine lintegral_congr fun x ↦ ?_
-    rw [← ENNReal.ofReal_tsum_of_nonneg (fun n ↦ hterm_nonneg n x) (hhasSum x).summable,
-      (hhasSum x).tsum_eq]
-  have hle_exp (x : ℝ) : Real.exp (a * |x|) ≤ Real.exp (a * x) + Real.exp (-(a * x)) := by
-    rcases le_total 0 x with hx | hx
-    · rw [abs_of_nonneg hx]; linarith [Real.exp_pos (-(a * x))]
-    · rw [abs_of_nonpos hx, mul_neg]; linarith [Real.exp_pos (a * x)]
-  have hle_two (x : ℝ) : Real.exp (a * x) + Real.exp (-(a * x)) ≤ 2 * Real.exp (a * |x|) := by
-    have h1 : Real.exp (a * x) ≤ Real.exp (a * |x|) :=
-      Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (le_abs_self x) ha.le)
-    have h2 : Real.exp (-(a * x)) ≤ Real.exp (a * |x|) := by
-      rw [← mul_neg]
-      exact Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (neg_le_abs x) ha.le)
-    linarith
-  have hlt : ∫⁻ x, ENNReal.ofReal (Real.exp (a * |x|)) ∂ρ < ∞ := by
-    calc ∫⁻ x, ENNReal.ofReal (Real.exp (a * |x|)) ∂ρ
-      _ ≤ ∫⁻ x, ENNReal.ofReal (Real.exp (a * x) + Real.exp (-(a * x))) ∂ρ :=
-          lintegral_mono fun x ↦ ENNReal.ofReal_le_ofReal (hle_exp x)
-      _ = ∑' n, ∫⁻ x, ENNReal.ofReal (term n x) ∂ρ := hsum_eq ρ
-      _ = ∑' n, ∫⁻ x, ENNReal.ofReal (term n x) ∂ν := tsum_congr hterm_lintegral
-      _ = ∫⁻ x, ENNReal.ofReal (Real.exp (a * x) + Real.exp (-(a * x))) ∂ν := (hsum_eq ν).symm
-      _ ≤ ∫⁻ x, ENNReal.ofReal (2 * Real.exp (a * |x|)) ∂ν :=
-          lintegral_mono fun x ↦ ENNReal.ofReal_le_ofReal (hle_two x)
-      _ < ∞ := by
-          rw [← ofReal_integral_eq_lintegral_ofReal (hν_exp.const_mul 2)
-            (ae_of_all _ fun x ↦ by positivity)]
-          exact ENNReal.ofReal_lt_top
-  refine ⟨by fun_prop, ?_⟩
-  rw [HasFiniteIntegral]
-  simpa only [Real.eNorm_eq_ofReal (Real.exp_nonneg _)] using hlt
-
-private lemma integrable_pow_of_exists_integrable_exp {ν : Measure ℝ}
-    {a : ℝ} (ha : 0 < a) (hν : Integrable (fun x : ℝ ↦ Real.exp (a * |x|)) ν) (m : ℕ) :
-    Integrable (fun x : ℝ ↦ x ^ m) ν := by
-  have hle (x : ℝ) : ‖x ^ m‖ ≤ ((m ! : ℝ) / a ^ m) * Real.exp (a * |x|) := by
-    rw [Real.norm_eq_abs, abs_pow]
-    have hpow : (a * |x|) ^ m / (m ! : ℝ) ≤ Real.exp (a * |x|) :=
-      Real.pow_div_factorial_le_exp (a * |x|) (by positivity) m
-    rw [mul_pow, div_le_iff₀ (by positivity : (0 : ℝ) < (m ! : ℝ))] at hpow
-    have hpos : (0 : ℝ) < a ^ m := pow_pos ha m
-    calc |x| ^ m = (a ^ m * |x| ^ m) / a ^ m := by field_simp [hpos.ne']
-      _ ≤ (Real.exp (a * |x|) * (m ! : ℝ)) / a ^ m := div_le_div_of_nonneg_right hpow hpos.le
-      _ = ((m ! : ℝ) / a ^ m) * Real.exp (a * |x|) := by ring
-  exact (hν.const_mul ((m ! : ℝ) / a ^ m)).mono' (by fun_prop) (ae_of_all _ hle)
-
-private lemma isTightMeasureSet_range_of_eventually_integral_sq_le
-    {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)]
-    {μ : (n : ℕ) → Measure (Ω n)} [∀ n, IsProbabilityMeasure (μ n)]
-    {X : (n : ℕ) → Ω n → ℝ} (hX : ∀ n, AEMeasurable (X n) (μ n))
-    {C : ℝ}
-    (hsq : ∀ᶠ n in atTop, Integrable (fun ω ↦ X n ω ^ 2) (μ n) ∧ ∫ ω, X n ω ^ 2 ∂μ n ≤ C) :
-    IsTightMeasureSet (Set.range fun n ↦ (μ n).map (X n)) := by
-  have _ : ∀ n, IsProbabilityMeasure ((μ n).map (X n)) :=
-    fun n ↦ (Measure.isProbabilityMeasure_map_iff (hX n)).mpr inferInstance
-  refine isTightMeasureSet_range_of_tendsto_limsup_measure_norm_gt ?_
-  have hbound : ∀ᶠ r : ℝ in atTop,
-      limsup (fun n ↦ ((μ n).map (X n)) {x | r < ‖x‖}) atTop ≤ ENNReal.ofReal (C / r ^ 2) := by
-    filter_upwards [eventually_gt_atTop (0 : ℝ)] with r hr
-    refine limsup_le_of_le (by isBoundedDefault) ?_
-    filter_upwards [hsq] with n ⟨hn_int, hn_le⟩
-    have hset : MeasurableSet {x : ℝ | r < ‖x‖} :=
-      (isOpen_lt continuous_const continuous_norm).measurableSet
-    rw [Measure.map_apply_of_aemeasurable (hX n) hset]
-    have hsub : X n ⁻¹' {x : ℝ | r < ‖x‖} ⊆ {ω | r ^ 2 ≤ X n ω ^ 2} := fun ω hω ↦ by
-      simp only [Set.mem_preimage, Set.mem_ofPred_eq, Real.norm_eq_abs] at hω ⊢
-      nlinarith [sq_abs (X n ω), abs_nonneg (X n ω)]
-    have hmarkov := mul_meas_ge_le_integral_of_nonneg (ae_of_all _ fun ω ↦ sq_nonneg (X n ω))
-      hn_int (r ^ 2)
-    have hle_real : ((μ n).real {ω | r ^ 2 ≤ X n ω ^ 2}) ≤ C / r ^ 2 := by
-      rw [le_div_iff₀ (sq_pos_of_pos hr), mul_comm]
-      exact hmarkov.trans hn_le
-    calc μ n (X n ⁻¹' {x : ℝ | r < ‖x‖})
-      _ ≤ μ n {ω | r ^ 2 ≤ X n ω ^ 2} := measure_mono hsub
-      _ = ENNReal.ofReal ((μ n).real {ω | r ^ 2 ≤ X n ω ^ 2}) :=
-          (ENNReal.ofReal_toReal (measure_ne_top _ _)).symm
-      _ ≤ ENNReal.ofReal (C / r ^ 2) := ENNReal.ofReal_le_ofReal hle_real
-  have htend : Tendsto (fun r : ℝ ↦ ENNReal.ofReal (C / r ^ 2)) atTop (𝓝 0) := by
-    rw [← ENNReal.ofReal_zero]
-    refine (ENNReal.continuous_ofReal.tendsto 0).comp ?_
-    exact tendsto_const_nhds.div_atTop
-      ((tendsto_pow_atTop (by norm_num : 2 ≠ 0)).comp tendsto_id)
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds htend
-    (Eventually.of_forall fun _ ↦ bot_le) hbound
-
-/-- **Univariate method of moments for exponentially-determined limits**: if `(X n)` are real
-random variables on varying probability spaces `(Ω n, μ n)` whose integer moments of every order
-are eventually finite and converge to those of a probability measure `ν` admitting a finite
-exponential moment `∫ exp (a * |x|) ∂ν < ∞` (`a > 0`), then `X n` converges in distribution to
-`ν`. -/
-theorem tendstoInDistribution_of_forall_tendsto_integral_pow
-    {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)]
-    {μ : (n : ℕ) → Measure (Ω n)} [∀ n, IsProbabilityMeasure (μ n)]
-    {X : (n : ℕ) → Ω n → ℝ} (hX : ∀ n, AEMeasurable (X n) (μ n))
-    {ν : Measure ℝ} [IsProbabilityMeasure ν]
-    (hν_exp : ∃ a : ℝ, 0 < a ∧ Integrable (fun x : ℝ ↦ Real.exp (a * |x|)) ν)
-    (hint : ∀ m : ℕ, ∀ᶠ n in atTop, Integrable (fun ω ↦ X n ω ^ m) (μ n))
-    (hmom : ∀ m : ℕ, Tendsto (fun n ↦ ∫ ω, X n ω ^ m ∂μ n) atTop (𝓝 (∫ x, x ^ m ∂ν))) :
-    TendstoInDistribution X atTop id μ ν := by
-  obtain ⟨a, ha, hνa⟩ := hν_exp
-  have hν_int : ∀ m : ℕ, Integrable (fun x : ℝ ↦ x ^ m) ν :=
-    integrable_pow_of_exists_integrable_exp ha hνa
-  have hsq : ∃ C : ℝ, ∀ᶠ n in atTop,
-      Integrable (fun ω ↦ X n ω ^ 2) (μ n) ∧ ∫ ω, X n ω ^ 2 ∂μ n ≤ C := by
-    refine ⟨∫ x, x ^ 2 ∂ν + 1, ?_⟩
-    filter_upwards [hint 2, (hmom 2).eventually (Iio_mem_nhds (lt_add_one _))] with n h1 h2
-    exact ⟨h1, h2.le⟩
-  obtain ⟨C, hsq⟩ := hsq
-  have hTight := isTightMeasureSet_range_of_eventually_integral_sq_le hX hsq
-  refine tendstoInDistribution_of_isTightMeasureSet_of_subseq hX aemeasurable_id hTight
-    fun ψ ρ hψ_mono hψ_lim ↦ ?_
-  rw [Measure.map_id]
-  have hdist_sub :
-      TendstoInDistribution (fun k ↦ X (ψ k)) atTop (id : ℝ → ℝ) (fun k ↦ μ (ψ k))
-        (ρ : Measure ℝ) :=
-    { forall_aemeasurable := fun k ↦ hX (ψ k)
-      aemeasurable_limit := aemeasurable_id
-      tendsto := by
-        have hmap : ((ρ : Measure ℝ).map id).toProbabilityMeasure = ρ :=
-          ProbabilityMeasure.toMeasure_injective Measure.map_id
-        change Tendsto (fun k ↦ ((μ (ψ k)).map (X (ψ k))).toProbabilityMeasure) atTop
-          (𝓝 ((ρ : Measure ℝ).map id).toProbabilityMeasure)
-        rw [hmap]
-        exact hψ_lim }
-  have hρ_mom : ∀ m : ℕ,
-      Integrable (fun x : ℝ ↦ x ^ m) (ρ : Measure ℝ) ∧
-        ∫ x, x ^ m ∂(ρ : Measure ℝ) = ∫ x, x ^ m ∂ν := fun m ↦ by
-    let q : ℕ := 2 * (m + 1)
-    have hmq : (m : ℝ) < (q : ℝ) := by exact_mod_cast (by omega : m < q)
-    have hLq : ∃ M : ℝ, ∀ᶠ k in atTop,
-        Integrable (fun ω ↦ |X (ψ k) ω| ^ (q : ℝ)) (μ (ψ k)) ∧
-          ∫ ω, |X (ψ k) ω| ^ (q : ℝ) ∂μ (ψ k) ≤ M := by
-      refine ⟨∫ x, x ^ q ∂ν + 1, ?_⟩
-      have hev_n : ∀ᶠ n in atTop,
-          Integrable (fun ω ↦ X n ω ^ q) (μ n) ∧ ∫ ω, X n ω ^ q ∂μ n < ∫ x, x ^ q ∂ν + 1 :=
-        (hint q).and ((hmom q).eventually (Iio_mem_nhds (lt_add_one _)))
-      filter_upwards [hψ_mono.tendsto_atTop.eventually hev_n] with k ⟨hk_int, hk_lt⟩
-      have habs (ω : Ω (ψ k)) : |X (ψ k) ω| ^ (q : ℝ) = X (ψ k) ω ^ q := by
-        rw [Real.rpow_natCast, show q = 2 * (m + 1) from rfl, pow_mul, sq_abs, ← pow_mul]
-      simp_rw [habs]
-      exact ⟨hk_int, hk_lt.le⟩
-    obtain ⟨hρ_int, hlim_sub⟩ :=
-      tendsto_integral_pow_of_tendstoInDistribution hmq hdist_sub hLq
-    exact ⟨hρ_int, tendsto_nhds_unique hlim_sub ((hmom m).comp hψ_mono.tendsto_atTop)⟩
-  have hρ_exp : Integrable (fun x : ℝ ↦ Real.exp (a * |x|)) (ρ : Measure ℝ) :=
-    integrable_exp_abs_of_forall_even_integral_eq ha hνa
-      (fun m ↦ (hρ_mom m).1) hν_int (fun m ↦ (hρ_mom m).2)
-  exact TauCeti.Measure.ext_of_forall_integral_pow_eq_of_exists_integrable_exp
-    ⟨a, ha, hρ_exp⟩ ⟨a, ha, hνa⟩ (fun m ↦ (hρ_mom m).2)
+/-! ### Multivariate method of moments for the standard Gaussian product law -/
 
 /-- Even moments of the standard normal distribution `N(0, 1)`:
 `∫ x, x ^ (2 * k) ∂(gaussianReal 0 1) = (2 * k)! / (2 ^ k * k!)`. -/
@@ -291,24 +96,9 @@ theorem integral_pow_gaussianReal_zero_one_even (k : ℕ) :
   have htau := TauCeti.Probability.integral_sub_pow_two_mul_gaussianReal 0 1 k
   simp only [sub_zero, NNReal.coe_one, one_pow, one_mul] at htau
   rw [htau]
-  have hfac : (2 * k)! = 2 ^ k * k ! * (2 * k - 1)‼ := by
-    cases k with
-    | zero => simp
-    | succ m =>
-      have h1 := Nat.factorial_eq_mul_doubleFactorial (2 * m + 1)
-      have h2 := Nat.doubleFactorial_two_mul (m + 1)
-      rw [show 2 * (m + 1) = (2 * m + 1) + 1 by omega] at h2 ⊢
-      rw [show (2 * m + 1) + 1 - 1 = 2 * m + 1 by omega, h1, h2]
   have hden : (2 : ℝ) ^ k * (k ! : ℝ) ≠ 0 := by positivity
   rw [eq_div_iff hden]
-  exact_mod_cast (mul_comm _ _).trans hfac.symm
-
-/-- Odd moments of the standard normal distribution `N(0, 1)` vanish:
-`∫ x, x ^ (2 * k + 1) ∂(gaussianReal 0 1) = 0`. -/
-theorem integral_pow_gaussianReal_zero_one_odd (k : ℕ) :
-    ∫ x, x ^ (2 * k + 1) ∂(gaussianReal 0 1) = 0 := by
-  simpa only [centralMoment, Pi.sub_apply, Pi.pow_apply, id_eq, integral_id_gaussianReal,
-    sub_zero] using TauCeti.Probability.centralMoment_id_two_mul_add_one_gaussianReal 0 1 k
+  exact_mod_cast (mul_comm _ _).trans (Nat.factorial_two_mul_eq_mul_doubleFactorial k).symm
 
 private lemma integrable_exp_mul_abs_gaussianReal (c : ℝ) :
     Integrable (fun x : ℝ ↦ Real.exp (c * |x|)) (gaussianReal 0 1) := by
@@ -343,11 +133,8 @@ theorem tendstoInDistribution_pi_gaussianReal_of_tendsto_joint_moments
     let lin : (Fin ℓ → ℝ) → ℝ := fun x ↦ ∑ i : Fin ℓ, t i * x i
     have hlin_cont : Continuous lin := by dsimp only [lin]; fun_prop
     have hlin_meas : Measurable lin := hlin_cont.measurable
-    let ν : Measure ℝ := γ.map lin
-    have _ : IsProbabilityMeasure ν :=
-      (Measure.isProbabilityMeasure_map_iff hlin_meas.aemeasurable).mpr inferInstance
-    have hν_exp : ∃ a : ℝ, 0 < a ∧ Integrable (fun y : ℝ ↦ Real.exp (a * |y|)) ν := by
-      refine ⟨1, zero_lt_one, ?_⟩
+    have hdet : (γ.map lin).IsMomentDeterminate := by
+      refine Measure.IsMomentDeterminate.of_integrable_exp_mul_abs zero_lt_one ?_
       rw [integrable_map_measure (by fun_prop) hlin_meas.aemeasurable]
       have hprod_int : Integrable (fun x : Fin ℓ → ℝ ↦ ∏ i : Fin ℓ, Real.exp (|t i| * |x i|)) γ :=
         Integrable.fintype_prod fun i ↦ integrable_exp_mul_abs_gaussianReal |t i|
@@ -374,24 +161,23 @@ theorem tendstoInDistribution_pi_gaussianReal_of_tendsto_joint_moments
       simp_rw [hexpand (X n _)]
       exact integrable_finsetSum _ fun k hk ↦ (hn k hk).const_mul _
     have hmom_lin (m : ℕ) :
-        Tendsto (fun n ↦ ∫ ω, lin (X n ω) ^ m ∂μ n) atTop (𝓝 (∫ y, y ^ m ∂ν)) := by
-      have hν_eq : ∫ y, y ^ m ∂ν = ∑ k ∈ Finset.piAntidiag Finset.univ m,
+        Tendsto (fun n ↦ ∫ ω, lin (X n ω) ^ m ∂μ n) atTop (𝓝 (∫ x, lin x ^ m ∂γ)) := by
+      have hγ_eq : ∫ x, lin x ^ m ∂γ = ∑ k ∈ Finset.piAntidiag Finset.univ m,
           ((Nat.multinomial Finset.univ k : ℝ) * ∏ i : Fin ℓ, t i ^ k i) *
             ∏ i : Fin ℓ, ∫ x, x ^ k i ∂(gaussianReal 0 1) := by
-        rw [integral_map hlin_meas.aemeasurable (by fun_prop)]
         simp_rw [hexpand]
         have hterm_int (k : Fin ℓ → ℕ) :
             Integrable (fun x : Fin ℓ → ℝ ↦
               ((Nat.multinomial Finset.univ k : ℝ) * ∏ i : Fin ℓ, t i ^ k i) *
                 ∏ i : Fin ℓ, x i ^ k i) γ :=
           (Integrable.fintype_prod fun i ↦
-            integrable_pow_of_exists_integrable_exp zero_lt_one
-              (integrable_exp_mul_abs_gaussianReal 1) (k i)).const_mul _
+            (TauCeti.Probability.isMomentDeterminate_gaussianReal 0 1).integrable_pow
+              (k i)).const_mul _
         rw [integral_finsetSum _ fun k _ ↦ hterm_int k]
         refine Finset.sum_congr rfl fun k _ ↦ ?_
         rw [integral_const_mul,
           integral_fintype_prod_eq_prod (f := fun i (x : ℝ) ↦ x ^ k i)]
-      rw [hν_eq]
+      rw [hγ_eq]
       have hlim := tendsto_finsetSum (Finset.piAntidiag (Finset.univ : Finset (Fin ℓ)) m)
         fun k _ ↦ (hmom k).const_mul ((Nat.multinomial Finset.univ k : ℝ) * ∏ i : Fin ℓ, t i ^ k i)
       have hall := (Filter.eventually_all_finset
@@ -401,19 +187,9 @@ theorem tendstoInDistribution_pi_gaussianReal_of_tendsto_joint_moments
       simp_rw [hexpand (X n _)]
       rw [integral_finsetSum _ fun k hk ↦ (hn k hk).const_mul _]
       exact (Finset.sum_congr rfl fun _ _ ↦ integral_const_mul _ _).symm
-    have hdist := tendstoInDistribution_of_forall_tendsto_integral_pow
-      (fun n ↦ hlin_meas.comp_aemeasurable (hX n)) hν_exp hint_lin hmom_lin
-    exact {
-      forall_aemeasurable := hdist.forall_aemeasurable
-      aemeasurable_limit := hlin_meas.aemeasurable
-      tendsto := by
-        have hlim : (ν.map id).toProbabilityMeasure = (γ.map lin).toProbabilityMeasure :=
-          ProbabilityMeasure.toMeasure_injective (by simp [ν])
-        have ht := hdist.tendsto
-        change Tendsto (fun n ↦ ((μ n).map (lin ∘ X n)).toProbabilityMeasure) atTop
-          (𝓝 (ν.map id).toProbabilityMeasure) at ht
-        rw [hlim] at ht
-        exact ht }
+    exact tendstoInDistribution_of_tendsto_integral_pow
+      (fun n ↦ hlin_meas.comp_aemeasurable (hX n)) hlin_meas.aemeasurable hdet
+      (fun m ↦ hint_lin (2 * m)) hmom_lin
   have he_dist : TendstoInDistribution (fun n ω ↦ e (X n ω)) atTop e μ γ := by
     refine TendstoInDistribution.of_tendsto_charFun
       (fun n ↦ e.continuous.measurable.comp_aemeasurable (hX n))
@@ -422,7 +198,7 @@ theorem tendstoInDistribution_pi_gaussianReal_of_tendsto_joint_moments
     have hinner (x : Fin ℓ → ℝ) : ⟪e x, v⟫ = ∑ i : Fin ℓ, t i * x i := by
       rw [EuclideanSpace.inner_eq_star_dotProduct]
       simp only [star_trivial, dotProduct, t, e]
-      exact Finset.sum_congr rfl fun i _ ↦ rfl
+      exact Finset.sum_congr rfl fun _ _ ↦ rfl
     rw [charFun_map_eq_charFun_map_inner_one e.continuous.measurable.aemeasurable]
     have hlim_t := (hproj t).tendsto_charFun 1
     have hlim_eq : charFun (γ.map fun x ↦ ∑ i : Fin ℓ, t i * x i) 1 =
@@ -534,7 +310,7 @@ private lemma integrable_sub_pow_poissonMeasure (lam : ℝ≥0) (k : ℕ) :
     Integrable (fun x : ℕ ↦ ((x : ℝ) - (lam : ℝ)) ^ k) (poissonMeasure lam) := by
   have hpow (m : ℕ) : Integrable (fun x : ℕ ↦ (x : ℝ) ^ m) (poissonMeasure lam) := by
     simpa only [Real.rpow_natCast] using
-      TauCeti.Probability.integrable_natCast_rpow_poissonMeasure lam (Nat.cast_nonneg m)
+      TauCeti.Probability.integrable_natCast_rpow_poissonMeasure lam (m : ℝ)
   have hexp (x : ℕ) : ((x : ℝ) - (lam : ℝ)) ^ k =
       ∑ j ∈ Finset.range (k + 1),
         ((k.choose j : ℝ) * (-(lam : ℝ)) ^ (k - j)) * (x : ℝ) ^ j := by
@@ -639,7 +415,7 @@ private lemma poissonCentralMomentPoly_degree_and_coeff (m : ℕ) :
       have hdeg_term (j : Fin m) :
           (Polynomial.C (m.choose j : ℝ) * poissonCentralMomentPoly j).natDegree ≤ (m - 1) / 2 := by
         refine (Polynomial.natDegree_mul_le).trans ?_
-        have hdj := (ih j.1 (Nat.lt_succ_of_lt j.2)).1
+        have hdj := (ih j.val (Nat.lt_succ_of_lt j.isLt)).1
         have hdiv : (j : ℕ) / 2 ≤ (m - 1) / 2 := Nat.div_le_div_right (by omega)
         simp only [Polynomial.natDegree_C, zero_add]
         exact hdj.trans hdiv
@@ -688,7 +464,7 @@ private lemma poissonCentralMomentPoly_degree_and_coeff (m : ℕ) :
             have hne' : (j : ℕ) ≠ 2 * k := fun h ↦ hne (Fin.ext h)
             omega
           have hdj : (poissonCentralMomentPoly j).natDegree < k :=
-            lt_of_le_of_lt (ih j.1 (Nat.lt_succ_of_lt j.2)).1 (by omega)
+            lt_of_le_of_lt (ih j.val (Nat.lt_succ_of_lt j.isLt)).1 (by omega)
           rw [Polynomial.coeff_eq_zero_of_natDegree_lt hdj, mul_zero]
         · intro h; exact absurd (Finset.mem_univ jlast) h
 
@@ -788,7 +564,9 @@ theorem tendsto_poissonCentralMoment_div_rpow (k : ℕ) :
       rw [hp_eq lam, hexp, Real.rpow_natCast, add_div,
         mul_div_cancel_right₀ _ (pow_ne_zero _ hpos.ne')]
   · obtain ⟨p, hp_deg, hp_eq⟩ := poissonCentralMoment_odd_poly m
-    rw [integral_pow_gaussianReal_zero_one_odd m]
+    rw [show (∫ x, x ^ (2 * m + 1) ∂(gaussianReal 0 1)) = 0 by
+      simpa only [sub_zero] using
+        TauCeti.Probability.integral_sub_pow_two_mul_add_one_gaussianReal 0 1 m]
     have hlt : (p.natDegree : ℝ) < ((2 * m + 1 : ℕ) : ℝ) / 2 := by
       have h1 : (p.natDegree : ℝ) ≤ (m : ℝ) := Nat.cast_le.mpr hp_deg
       push_cast; linarith
@@ -1044,108 +822,23 @@ private lemma tendstoInDistribution_countable_discrete_of_forall_tendsto_singlet
     {ν : Measure α} [IsProbabilityMeasure ν]
     (hpmf : ∀ q : α, Tendsto (fun n ↦ (μ n).real {ω | Q n ω = q}) l (𝓝 (ν.real {q}))) :
     TendstoInDistribution Q l id μ ν := by
-  rw [tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ hQ aemeasurable_id]
-  intro f
-  rw [Metric.tendsto_nhds]
-  intro δ hδ
-  let M : ℝ := ‖f‖ + 1
-  have hM : 0 < M := by positivity
-  have hf_le (x : α) : |f x| ≤ M := by
-    have h1 := BoundedContinuousFunction.norm_coe_le_norm f x
-    rw [Real.norm_eq_abs] at h1
-    linarith
-  have hhas : HasSum (fun q : α ↦ ν.real {q}) 1 := by
-    have h1 : ∑' q : α, ν {q} = 1 := by
-      rw [← measure_iUnion (fun x y hxy ↦ Set.disjoint_singleton.mpr hxy)
-        (fun _ ↦ measurableSet_singleton _), Set.iUnion_of_singleton, measure_univ]
-    have hne : ∀ q : α, ν {q} ≠ ∞ := fun q ↦ measure_ne_top ν _
-    have hsum := ENNReal.summable_toReal (by rw [h1]; exact ENNReal.one_ne_top)
-    have htsum : ∑' q : α, ν.real {q} = 1 := by
-      change ∑' q : α, (ν {q}).toReal = 1
-      rw [← ENNReal.tsum_toReal_eq hne, h1, ENNReal.toReal_one]
-    exact htsum ▸ hsum.hasSum
-  obtain ⟨S, hS⟩ := ((Metric.tendsto_nhds.mp hhas) (δ / (4 * M)) (by positivity)).exists
-  have hν_compl : ν.real (S : Set α)ᶜ < δ / (4 * M) := by
-    have hadd := measureReal_add_measureReal_compl (μ := ν) (Finset.measurableSet S)
-    rw [probReal_univ, ← sum_measureReal_singleton] at hadd
-    rw [Real.dist_eq, abs_lt] at hS
-    linarith
-  have hsum_tend : Tendsto (fun n ↦ ∑ q ∈ S, (μ n).real {ω | Q n ω = q} * f q) l
-      (𝓝 (∑ q ∈ S, ν.real {q} * f q)) :=
-    tendsto_finsetSum S fun q _ ↦ (hpmf q).mul_const (f q)
-  have hmass_tend : Tendsto (fun n ↦ ∑ q ∈ S, (μ n).real {ω | Q n ω = q}) l
-      (𝓝 (∑ q ∈ S, ν.real {q})) :=
-    tendsto_finsetSum S fun q _ ↦ hpmf q
-  have hmass_gt : 1 - δ / (4 * M) < ∑ q ∈ S, ν.real {q} := by
-    rw [Real.dist_eq, abs_lt] at hS; linarith
-  filter_upwards [
-    (Metric.tendsto_nhds.mp hsum_tend) (δ / 2) (by positivity),
-    hmass_tend.eventually (Ioi_mem_nhds hmass_gt)] with n hn_sum hn_mass
-  have hmap_real (s : Set α) (hs : MeasurableSet s) :
-      ((μ n).map (Q n)).real s = (μ n).real (Q n ⁻¹' s) :=
-    MeasureTheory.map_measureReal_apply_of_aemeasurable (hQ n) hs
-  have hint_decomp (ρ : Measure α) [IsProbabilityMeasure ρ] :
-      ∫ x, f x ∂ρ = (∑ q ∈ S, ρ.real {q} * f q) + ∫ x in (S : Set α)ᶜ, f x ∂ρ := by
-    rw [← integral_add_compl (Finset.measurableSet S) (f.integrable ρ)]
-    congr 1
-    rw [setIntegral_finset S (f.integrable ρ).integrableOn]
-    exact Finset.sum_congr rfl fun _ _ ↦ smul_eq_mul _ _
-  have htail_le (ρ : Measure α) [IsProbabilityMeasure ρ] :
-      |∫ x in (S : Set α)ᶜ, f x ∂ρ| ≤ M * ρ.real (S : Set α)ᶜ := by
-    calc |∫ x in (S : Set α)ᶜ, f x ∂ρ|
-      _ = ‖∫ x in (S : Set α)ᶜ, f x ∂ρ‖ := (Real.norm_eq_abs _).symm
-      _ ≤ ∫ x in (S : Set α)ᶜ, ‖f x‖ ∂ρ := norm_integral_le_integral_norm _
-      _ ≤ ∫ _ in (S : Set α)ᶜ, M ∂ρ :=
-          integral_mono ((f.integrable ρ).integrableOn.norm) integrableOn_const fun x ↦ by
-            rw [Real.norm_eq_abs]; exact hf_le x
-      _ = M * ρ.real (S : Set α)ᶜ := by rw [setIntegral_const, smul_eq_mul, mul_comm]
-  have hμ_int : ∫ ω, f (Q n ω) ∂μ n = ∫ x, f x ∂(μ n).map (Q n) :=
-    (integral_map (hQ n) f.continuous.aestronglyMeasurable).symm
-  have _ : IsProbabilityMeasure ((μ n).map (Q n)) :=
-    (Measure.isProbabilityMeasure_map_iff (hQ n)).mpr inferInstance
-  have hμ_compl : ((μ n).map (Q n)).real (S : Set α)ᶜ < δ / (4 * M) := by
-    have hadd := measureReal_add_measureReal_compl (μ := (μ n).map (Q n)) (Finset.measurableSet S)
-    rw [probReal_univ, ← sum_measureReal_singleton] at hadd
-    have hS_eq : ∑ q ∈ S, ((μ n).map (Q n)).real {q} =
-        ∑ q ∈ S, (μ n).real {ω | Q n ω = q} :=
-      Finset.sum_congr rfl fun q _ ↦ by
-        simpa only [Set.preimage_singleton] using hmap_real {q} (measurableSet_singleton q)
-    linarith
-  have hS_sum_eq : ∑ q ∈ S, ((μ n).map (Q n)).real {q} * f q =
-      ∑ q ∈ S, (μ n).real {ω | Q n ω = q} * f q :=
-    Finset.sum_congr rfl fun q _ ↦ by
-      rw [hmap_real {q} (measurableSet_singleton q), Set.preimage_singleton]
-  rw [hμ_int, hint_decomp ((μ n).map (Q n)), hS_sum_eq,
-    show (∫ x, f (id x) ∂ν) = (∑ q ∈ S, ν.real {q} * f q) + ∫ x in (S : Set α)ᶜ, f x ∂ν by
-      simpa only [id_eq] using hint_decomp ν]
-  rw [Real.dist_eq] at hn_sum ⊢
-  have h1 : |∫ x in (S : Set α)ᶜ, f x ∂(μ n).map (Q n)| < δ / 4 := by
-    calc |∫ x in (S : Set α)ᶜ, f x ∂(μ n).map (Q n)|
-      _ ≤ M * ((μ n).map (Q n)).real (S : Set α)ᶜ := htail_le ((μ n).map (Q n))
-      _ < M * (δ / (4 * M)) := mul_lt_mul_of_pos_left hμ_compl hM
-      _ = δ / 4 := by field_simp [hM.ne']
-  have h2 : |∫ x in (S : Set α)ᶜ, f x ∂ν| < δ / 4 := by
-    calc |∫ x in (S : Set α)ᶜ, f x ∂ν|
-      _ ≤ M * ν.real (S : Set α)ᶜ := htail_le ν
-      _ < M * (δ / (4 * M)) := mul_lt_mul_of_pos_left hν_compl hM
-      _ = δ / 4 := by field_simp [hM.ne']
-  have hsub_le : |(∫ x in (S : Set α)ᶜ, f x ∂(μ n).map (Q n)) - ∫ x in (S : Set α)ᶜ, f x ∂ν| ≤
-      |∫ x in (S : Set α)ᶜ, f x ∂(μ n).map (Q n)| + |∫ x in (S : Set α)ᶜ, f x ∂ν| := by
-    rw [sub_eq_add_neg]
-    exact (abs_add_le _ _).trans (by rw [abs_neg])
-  have htri : |((∑ q ∈ S, (μ n).real {ω | Q n ω = q} * f q) +
-        ∫ x in (S : Set α)ᶜ, f x ∂(μ n).map (Q n)) -
-      ((∑ q ∈ S, ν.real {q} * f q) + ∫ x in (S : Set α)ᶜ, f x ∂ν)| ≤
-      |(∑ q ∈ S, (μ n).real {ω | Q n ω = q} * f q) - (∑ q ∈ S, ν.real {q} * f q)| +
-      |∫ x in (S : Set α)ᶜ, f x ∂(μ n).map (Q n)| + |∫ x in (S : Set α)ᶜ, f x ∂ν| := by
-    calc _ = |((∑ q ∈ S, (μ n).real {ω | Q n ω = q} * f q) - (∑ q ∈ S, ν.real {q} * f q)) +
-            ((∫ x in (S : Set α)ᶜ, f x ∂(μ n).map (Q n)) - ∫ x in (S : Set α)ᶜ, f x ∂ν)| := by
-          congr 1; ring
-      _ ≤ |(∑ q ∈ S, (μ n).real {ω | Q n ω = q} * f q) - (∑ q ∈ S, ν.real {q} * f q)| +
-            |(∫ x in (S : Set α)ᶜ, f x ∂(μ n).map (Q n)) - ∫ x in (S : Set α)ᶜ, f x ∂ν| :=
-          abs_add_le _ _
-      _ ≤ _ := by linarith
-  linarith
+  refine ⟨hQ, aemeasurable_id, ?_⟩
+  rw [ProbabilityMeasure.tendsto_iff_forall_tendsto_singleton]
+  intro q
+  have _ : ∀ n, IsProbabilityMeasure ((μ n).map (Q n)) :=
+    fun n ↦ (Measure.isProbabilityMeasure_map_iff (hQ n)).mpr inferInstance
+  have hlim : ((((ν.map id).toProbabilityMeasure {q} : ℝ≥0) : ℝ)) = ν.real {q} := by
+    rw [ProbabilityMeasure.coeFn_def]
+    simp [Measure.real]
+    rfl
+  have hval (n : ι) :
+      ((((μ n).map (Q n)).toProbabilityMeasure {q} : ℝ≥0) : ℝ) =
+        (μ n).real {ω | Q n ω = q} := by
+    rw [ProbabilityMeasure.coeFn_def]
+    simp [Measure.real, Measure.map_apply_of_aemeasurable (hQ n) (measurableSet_singleton q)]
+    rfl
+  rw [← NNReal.tendsto_coe, hlim]
+  simpa only [hval] using hpmf q
 
 /-- **Multivariate independent-Poisson convergence in distribution on `Fin ℓ → ℝ`**: if integer
 random vectors `Q n : Ω n → (Fin ℓ → ℕ)` on varying probability spaces have joint falling-factorial
@@ -1293,7 +986,7 @@ Poisson counts with rates `(n + 1, 2 (n + 1))` standardize in distribution to tw
 standard Gaussians. -/
 theorem exists_tendstoInDistribution_pi_gaussianReal_of_pi_poissonMeasure_witness :
     Nontrivial (Fin 2 → ℝ) ∧
-      let lam : Fin 2 → ℕ → ℝ≥0 := fun i n ↦ (((i.1 + 1) * (n + 1) : ℕ) : ℝ≥0)
+      let lam : Fin 2 → ℕ → ℝ≥0 := fun i n ↦ (((i.val + 1) * (n + 1) : ℕ) : ℝ≥0)
       TendstoInDistribution
         (fun n (x : Fin 2 → ℕ) i ↦ ((x i : ℝ) - (lam i n : ℝ)) / Real.sqrt (lam i n : ℝ))
         atTop id (fun n ↦ Measure.pi fun i : Fin 2 ↦ poissonMeasure (lam i n))
@@ -1302,7 +995,7 @@ theorem exists_tendstoInDistribution_pi_gaussianReal_of_pi_poissonMeasure_witnes
   refine tendstoInDistribution_pi_gaussianReal_of_pi_poissonMeasure _ fun i ↦ ?_
   have h1 : Tendsto (fun n : ℕ ↦ (n : ℝ) + 1) atTop atTop :=
     tendsto_atTop_add_const_right atTop 1 tendsto_natCast_atTop_atTop
-  have hpos : (0 : ℝ) < ((i.1 + 1 : ℕ) : ℝ) := by positivity
+  have hpos : (0 : ℝ) < ((i.val + 1 : ℕ) : ℝ) := by positivity
   refine (h1.const_mul_atTop hpos).congr fun n ↦ ?_
   push_cast
   ring

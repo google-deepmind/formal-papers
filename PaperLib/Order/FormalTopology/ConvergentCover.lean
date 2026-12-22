@@ -497,8 +497,8 @@ namespace CCov
 /-- Setoid on convergent relations from `𝒮₁` to `𝒮₂` modulo `CoverRelEquiv`. -/
 def relSetoid (𝒮₁ 𝒮₂ : ConvergentCover.{u}) :
     Setoid {s : 𝒮₁ → 𝒮₂ → Prop // IsConvergentRel 𝒮₁ 𝒮₂ s} where
-  r x y := CoverRelEquiv 𝒮₁.toBasicCover 𝒮₂.toBasicCover x.1 y.1
-  iseqv := ⟨fun x ↦ coverRelEquiv_refl _ _ x.1, coverRelEquiv_symm, coverRelEquiv_trans⟩
+  r x y := CoverRelEquiv 𝒮₁.toBasicCover 𝒮₂.toBasicCover x.val y.val
+  iseqv := ⟨fun x ↦ coverRelEquiv_refl _ _ x.val, coverRelEquiv_symm, coverRelEquiv_trans⟩
 
 /-- Morphisms in `CCov`: equivalence classes of convergent relations modulo `CoverRelEquiv`. -/
 def Hom (𝒮₁ 𝒮₂ : ConvergentCover.{u}) : Type u := Quotient (relSetoid 𝒮₁ 𝒮₂)
@@ -510,10 +510,11 @@ instance instCategory : Category.{u} CCov.{u} where
   comp {𝒮₁ 𝒮₂ 𝒮₃} f g := Quotient.lift₂
     (fun (x : {s : 𝒮₁ → 𝒮₂ → Prop // IsConvergentRel 𝒮₁ 𝒮₂ s})
          (y : {t : 𝒮₂ → 𝒮₃ → Prop // IsConvergentRel 𝒮₂ 𝒮₃ t}) ↦
-      (Quotient.mk (relSetoid 𝒮₁ 𝒮₃) ⟨relComp y.1 x.1, isConvergentRel_relComp x.2 y.2⟩ :
-        Hom 𝒮₁ 𝒮₃))
+      (Quotient.mk (relSetoid 𝒮₁ 𝒮₃)
+        ⟨relComp y.val x.val, isConvergentRel_relComp x.property y.property⟩ : Hom 𝒮₁ 𝒮₃))
     (fun x₁ _ _ _ (hx : CoverRelEquiv _ _ _ _) (hy : CoverRelEquiv _ _ _ _) ↦
-      Quotient.sound (s := relSetoid 𝒮₁ 𝒮₃) (coverRelEquiv_comp_congr x₁.2.respectsCovers hx hy))
+      Quotient.sound (s := relSetoid 𝒮₁ 𝒮₃)
+        (coverRelEquiv_comp_congr x₁.property.respectsCovers hx hy))
     f g
   id_comp {𝒮₁ 𝒮₂} f := Quotient.inductionOn f fun ⟨s, _⟩ ↦ Quotient.sound (s := relSetoid _ _) <|
     show CoverRelEquiv 𝒮₁.toBasicCover 𝒮₂.toBasicCover (relComp s (relId 𝒮₁)) s by
@@ -552,8 +553,8 @@ theorem id_eq_mkHom (𝒮 : ConvergentCover.{u}) :
 def forgetToBCov : CCov.{u} ⥤ BCov.{u} where
   obj 𝒮 := 𝒮.toBasicCover
   map {𝒮₁ 𝒮₂} f := Quotient.lift (fun x : {s : 𝒮₁ → 𝒮₂ → Prop // IsConvergentRel 𝒮₁ 𝒮₂ s} ↦
-      BCov.mkHom x.1 x.2.respectsCovers) (fun x y (hxy : CoverRelEquiv _ _ _ _) ↦
-      (BCov.hom_eq_iff x.2.respectsCovers y.2.respectsCovers).mpr hxy) f
+      BCov.mkHom x.val x.property.respectsCovers) (fun x y (hxy : CoverRelEquiv _ _ _ _) ↦
+      (BCov.hom_eq_iff x.property.respectsCovers y.property.respectsCovers).mpr hxy) f
   map_id _ := rfl
   map_comp {𝒮₁ 𝒮₂ 𝒮₃} f g := by
     induction f using homInductionOn with | _ s hs =>

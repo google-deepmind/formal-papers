@@ -43,6 +43,11 @@ spaces under random asymptotic nullity, proved strictly under standard Lean axio
 - `Dynamics.Random.IsRandomAsymptoticallyNullAt`, `Dynamics.Random.IsRandomAsymptoticallyNull`,
   `Dynamics.Random.isStrictGlobalRandomAttractor_randomOmegaLimit_lp`,
   `Dynamics.Random.exists_isGlobalRandomAttractor_lp_of_asymptoticallyNull`.
+
+## References
+
+* Anhui Gu, Yangrong Li, Jia Li, *A random attractor for stochastic porous media equations on
+  infinite lattices*, arXiv:1409.5938 (2014) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -340,21 +345,21 @@ private lemma measurable_hausdorffESemidist_image_const {Ω H : Type*} [Measurab
   have : Nonempty S := hS.to_subtype
   rcases TopologicalSpace.exists_dense_seq S with ⟨u, hu⟩
   have h_eq : (fun ω ↦ Metric.hausdorffESemidist (F ω '' S) (B ω)) =
-      fun ω ↦ ⨆ m : ℕ, Metric.infEDist (F ω (u m).1) (B ω) := by
+      fun ω ↦ ⨆ m : ℕ, Metric.infEDist (F ω (u m).val) (B ω) := by
     ext ω
-    have hsub : S ⊆ closure (Set.range fun m : ℕ ↦ (u m).1) := fun x hx ↦ by
+    have hsub : S ⊆ closure (Set.range fun m : ℕ ↦ (u m).val) := fun x hx ↦ by
       have hx' : (⟨x, hx⟩ : S) ∈ closure (Set.range u) := hu.closure_eq ▸ Set.mem_univ _
       rw [Metric.mem_closure_iff] at hx' ⊢; intro ε hε
-      rcases hx' ε hε with ⟨_, ⟨m, rfl⟩, hxz⟩; exact ⟨(u m).1, ⟨m, rfl⟩, hxz⟩
+      rcases hx' ε hε with ⟨_, ⟨m, rfl⟩, hxz⟩; exact ⟨(u m).val, ⟨m, rfl⟩, hxz⟩
     refine le_antisymm ?_ (iSup_le fun m ↦
-      Metric.infEDist_le_hausdorffESemidist ⟨(u m).1, (u m).2, rfl⟩)
+      Metric.infEDist_le_hausdorffESemidist ⟨(u m).val, (u m).property, rfl⟩)
     have himg := (image_mono hsub).trans (image_closure_subset_closure_image (hF_cont ω))
     refine (Metric.hausdorffESemidist_mono_left himg).trans ?_
     rw [Metric.hausdorffESemidist_closure_left]
     refine Metric.hausdorffESemidist_le_iff.mpr ?_
     rintro _ ⟨_, ⟨m, rfl⟩, rfl⟩
-    exact le_iSup (fun k : ℕ ↦ Metric.infEDist (F ω (u k).1) (B ω)) m
-  rw [h_eq]; exact Measurable.iSup fun m ↦ measurable_infEDist_eval (hF_meas (u m).1) hB
+    exact le_iSup (fun k : ℕ ↦ Metric.infEDist (F ω (u k).val) (B ω)) m
+  rw [h_eq]; exact Measurable.iSup fun m ↦ measurable_infEDist_eval (hF_meas (u m).val) hB
 
 private lemma nonemptyFallback_isRandomSet {Ω H : Type*} [MeasurableSpace Ω]
     [NormedAddCommGroup H] {B : Ω → Set H} (hB : IsRandomSet B) :
@@ -382,11 +387,11 @@ private lemma ae_subset_of_isGlobalRandomAttractor {Ω H : Type*} [MeasurableSpa
   have hC₁_closed : ∀ ω, IsClosed (C₁ ω) := fun ω ↦ by
     dsimp only [C₁]; split_ifs <;> [exact isClosed_singleton; exact isClosed_closure]
   have hC₁_ne : ∀ ω, (C₁ ω).Nonempty := fun ω ↦ by
-    dsimp only [C₁]; split_ifs with h <;> [exact ⟨0, rfl⟩; exact Set.nonempty_iff_ne_empty.mpr h]
+    dsimp only [C₁]; split_ifs with h <;> [exact ⟨0, rfl⟩; exact Set.ne_empty_iff_nonempty.mp h]
   have hC₁_ae : C₁ =ᵐ[μ] A₁ := by
     filter_upwards [hA₁.isAECompactRandomSet.ae_isClosed, hA₁.ae_nonempty] with ω hcl hne
     dsimp only [C₁]
-    rw [hcl.closure_eq, ite_eq_right_iff.mpr fun h ↦ (Set.nonempty_iff_ne_empty.mp hne h).elim]
+    rw [hcl.closure_eq, ite_eq_right_iff.mpr fun h ↦ (Set.ne_empty_iff_nonempty.mpr hne h).elim]
   have hr_meas : Measurable fun ω ↦ setNormRadius (C₁ ω) :=
     hC₁_rand.measurable_setNormRadius hC₁_closed hC₁_ne
   have hr_lt : ∀ᵐ ω ∂μ, setNormRadius (C₁ ω) < ⊤ := by
@@ -807,7 +812,7 @@ private lemma exists_measurable_infEDist_randomOmegaLimit {Ω H : Type*} [Measur
   have hK'_closed : ∀ ω, IsClosed (K' ω) := fun ω ↦ by
     dsimp only [K']; split_ifs <;> [exact isClosed_singleton; exact hK_closed ω]
   have hK'_ne : ∀ ω, (K' ω).Nonempty := fun ω ↦ by
-    dsimp only [K']; split_ifs with h <;> [exact ⟨0, rfl⟩; exact Set.nonempty_iff_ne_empty.mpr h]
+    dsimp only [K']; split_ifs with h <;> [exact ⟨0, rfl⟩; exact Set.ne_empty_iff_nonempty.mp h]
   rcases (nonemptyFallback_isRandomSet hK).exists_seq_measurable_selector hK'_closed hK'_ne with
     ⟨sel, hsel_meas, _, hsel_dense⟩
   let h : ℝ × Ω → ℝ≥0∞ := fun p ↦
@@ -827,7 +832,7 @@ private lemma exists_measurable_infEDist_randomOmegaLimit {Ω H : Type*} [Measur
       h (s, ω) = Metric.infEDist x (φ s.toNNReal (θ (-s) ω) '' K (θ (-s) ω)) := fun {s} hs_ne ↦ by
     have hK_eq : K (θ (-s) ω) = closure (Set.range fun m ↦ sel m (θ (-s) ω)) := by
       have hd := hsel_dense (θ (-s) ω)
-      rwa [ite_eq_right_iff.mpr fun h ↦ (Set.nonempty_iff_ne_empty.mp hs_ne h).elim] at hd
+      rwa [ite_eq_right_iff.mpr fun h ↦ (Set.ne_empty_iff_nonempty.mpr hs_ne h).elim] at hd
     rw [hK_eq]
     refine le_antisymm (Metric.le_infEDist.mpr ?_)
       (le_iInf fun m ↦ Metric.infEDist_le_edist_of_mem
@@ -1052,18 +1057,18 @@ section RandomAsymptoticNullity
 
 private lemma norm_sub_sum_single_lp_two_le {v : lp (fun _ : ℤ ↦ ℝ) 2} {I₀ : ℕ} {ε : ℝ}
     (hε : 0 ≤ ε) (htail : (∑' i : ℤ, if (I₀ : ℤ) < |i| then (v i) ^ 2 else 0) ≤ ε ^ 2) :
-    ‖v - ∑ i : Finset.Icc (-(I₀ : ℤ)) (I₀ : ℤ), lp.single 2 i.1 (v i.1)‖ ≤ ε := by
+    ‖v - ∑ i : Finset.Icc (-(I₀ : ℤ)) (I₀ : ℤ), lp.single 2 i.val (v i.val)‖ ≤ ε := by
   let S : Finset ℤ := Finset.Icc (-(I₀ : ℤ)) (I₀ : ℤ)
-  let s_fin : lp (fun _ : ℤ ↦ ℝ) 2 := ∑ i : S, lp.single 2 i.1 (v i.1)
+  let s_fin : lp (fun _ : ℤ ↦ ℝ) 2 := ∑ i : S, lp.single 2 i.val (v i.val)
   let w : lp (fun _ : ℤ ↦ ℝ) 2 := v - s_fin
   refine lp.norm_le_of_tsum_le (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal) hε ?_
   have hw_coord : ∀ j : ℤ, ‖w j‖ ^ (2 : ℝ≥0∞).toReal =
       if (I₀ : ℤ) < |j| then (v j) ^ 2 else 0 := fun j ↦ by
-    have h_sub : w j = v j - ∑ i : S, (lp.single 2 i.1 (v i.1) : lp (fun _ : ℤ ↦ ℝ) 2) j := by
-      have h2 : s_fin j = ∑ i : S, (lp.single 2 i.1 (v i.1) : lp (fun _ : ℤ ↦ ℝ) 2) j := by
-        simpa [s_fin] using congr_fun (lp.coeFn_sum (E := fun _ : ℤ ↦ ℝ) (p := 2)
-          (fun i : S ↦ lp.single 2 i.1 (v i.1)) Finset.univ) j
-      exact (congr_fun (lp.coeFn_sub v s_fin) j).trans (congr_arg (v j - ·) h2)
+    have h_sub : w j = v j - ∑ i : S, (lp.single 2 i.val (v i.val) : lp (fun _ : ℤ ↦ ℝ) 2) j := by
+      have h2 : s_fin j = ∑ i : S, (lp.single 2 i.val (v i.val) : lp (fun _ : ℤ ↦ ℝ) 2) j := by
+        simpa [s_fin] using congr_fun (FunLike.coe_sum Finset.univ
+          fun i : S ↦ (lp.single 2 i.val (v i.val) : lp (fun _ : ℤ ↦ ℝ) 2)) j
+      exact (congr_fun (FunLike.coe_sub v s_fin) j).trans (congr_arg (v j - ·) h2)
     have h_rpow : ‖w j‖ ^ (2 : ℝ≥0∞).toReal = (w j) ^ 2 := by
       rw [show (2 : ℝ≥0∞).toReal = (2 : ℕ) by norm_num, Real.rpow_natCast]; exact sq_abs (w j)
     rw [h_rpow, h_sub]
@@ -1071,12 +1076,12 @@ private lemma norm_sub_sum_single_lp_two_le {v : lp (fun _ : ℤ ↦ ℝ) 2} {I�
     · have hjS : j ∉ S := by
         simp only [S, Finset.mem_Icc, not_and_or, not_le]
         rcases lt_abs.mp hj with h1 | h2 <;> [exact Or.inr h1; exact Or.inl (by linarith)]
-      have hsum0 : (∑ i : S, (lp.single 2 i.1 (v i.1) : lp (fun _ : ℤ ↦ ℝ) 2) j) = 0 :=
+      have hsum0 : (∑ i : S, (lp.single 2 i.val (v i.val) : lp (fun _ : ℤ ↦ ℝ) 2) j) = 0 :=
         Finset.sum_eq_zero fun i _ ↦ by
-          rw [lp.single_apply, Pi.single_eq_of_ne (by rintro rfl; exact hjS i.2)]
+          rw [lp.single_apply, Pi.single_eq_of_ne (by rintro rfl; exact hjS i.property)]
       simp only [hj, ↓reduceIte, hsum0, sub_zero]
     · have hjS : j ∈ S := Finset.mem_Icc.mpr (abs_le.mp (not_lt.mp hj))
-      have hsum_v : (∑ i : S, (lp.single 2 i.1 (v i.1) : lp (fun _ : ℤ ↦ ℝ) 2) j) = v j := by
+      have hsum_v : (∑ i : S, (lp.single 2 i.val (v i.val) : lp (fun _ : ℤ ↦ ℝ) 2) j) = v j := by
         rw [Finset.sum_eq_single (⟨j, hjS⟩ : S)]
         · rw [lp.single_apply, Pi.single_eq_same]
         · intro i _ hne; rw [lp.single_apply, Pi.single_eq_of_ne fun h ↦ hne (Subtype.ext h.symm)]
@@ -1098,9 +1103,9 @@ private lemma exists_subseq_lp_of_tail_tight {x : ℕ → lp (fun _ : ℤ ↦ �
     rcases htail (ε / 2) (half_pos hε) with ⟨N₀, I₀, hI₀⟩
     let M : ℕ := max N_R N₀
     let S : Finset ℤ := Finset.Icc (-(I₀ : ℤ)) (I₀ : ℤ)
-    let Φ : (S → ℝ) → lp (fun _ : ℤ ↦ ℝ) 2 := fun c ↦ ∑ i : S, lp.single 2 i.1 (c i)
+    let Φ : (S → ℝ) → lp (fun _ : ℤ ↦ ℝ) 2 := fun c ↦ ∑ i : S, lp.single 2 i.val (c i)
     have hΦ_cont : Continuous Φ := continuous_finsetSum _ fun i _ ↦
-      (lp.singleContinuousLinearMap ℝ (fun _ : ℤ ↦ ℝ) 2 i.1).continuous.comp (continuous_apply i)
+      (lp.singleContinuousLinearMap ℝ (fun _ : ℤ ↦ ℝ) 2 i.val).continuous.comp (continuous_apply i)
     let Q : Set (S → ℝ) := Set.pi Set.univ fun _ : S ↦ Metric.closedBall (0 : ℝ) R
     have hQ_cpt : IsCompact (Φ '' Q) :=
       (isCompact_univ_pi fun _ ↦ isCompact_closedBall 0 R).image hΦ_cont
@@ -1112,10 +1117,10 @@ private lemma exists_subseq_lp_of_tail_tight {x : ℕ → lp (fun _ : ℤ ↦ �
     · exact Set.mem_iUnion₂.mpr ⟨x n, Or.inl ⟨n, hn, rfl⟩, Metric.mem_ball_self hε⟩
     · have hnM : M ≤ n := not_lt.mp hn
       have hnR : ‖x n‖ ≤ R := hN_R n ((le_max_left N_R N₀).trans hnM)
-      let c : S → ℝ := fun i ↦ x n i.1
+      let c : S → ℝ := fun i ↦ x n i.val
       have hcQ : c ∈ Q := fun i _ ↦ by
         rw [Metric.mem_closedBall, dist_zero_right]
-        exact (lp.norm_apply_le_norm (by norm_num) (x n) i.1).trans hnR
+        exact (lp.norm_apply_le_norm (by norm_num) (x n) i.val).trans hnR
       rcases Set.mem_iUnion₂.mp (ht₁_cov ⟨c, hcQ, rfl⟩) with ⟨y, hyt₁, hy_dist⟩
       refine Set.mem_iUnion₂.mpr ⟨y, Or.inr hyt₁, ?_⟩
       rw [Metric.mem_ball] at hy_dist ⊢
@@ -1158,9 +1163,9 @@ theorem isRandomAsymptoticallyNullAt_iff_subtype {Ω : Type*} {θ : ℝ → Ω �
     {K : Ω → Set (lp (fun _ : ℤ ↦ ℝ) 2)} {ω : Ω} :
     IsRandomAsymptoticallyNullAt θ φ K ω ↔ ∀ ε : ℝ, 0 < ε → ∃ (T : ℝ) (I₀ : ℕ), 0 < T ∧
       ∀ t : ℝ, T ≤ t → ∀ u ∈ K (θ (-t) ω),
-        (∑' i : {i : ℤ // (I₀ : ℤ) < |i|}, (φ t.toNNReal (θ (-t) ω) u i.1) ^ 2) ≤ ε ^ 2 := by
+        (∑' i : {i : ℤ // (I₀ : ℤ) < |i|}, (φ t.toNNReal (θ (-t) ω) u i.val) ^ 2) ≤ ε ^ 2 := by
   rw [isRandomAsymptoticallyNullAt_iff]
-  have h_eq : ∀ (I₀ : ℕ) (g : ℤ → ℝ), (∑' i : {i : ℤ // (I₀ : ℤ) < |i|}, (g i.1) ^ 2) =
+  have h_eq : ∀ (I₀ : ℕ) (g : ℤ → ℝ), (∑' i : {i : ℤ // (I₀ : ℤ) < |i|}, (g i.val) ^ 2) =
       ∑' i : ℤ, if (I₀ : ℤ) < |i| then (g i) ^ 2 else 0 := fun I₀ g ↦
     (tsum_subtype {i : ℤ | (I₀ : ℤ) < |i|} (fun i : ℤ ↦ (g i) ^ 2)).trans
       (tsum_congr fun i ↦ by simp [Set.indicator_apply])

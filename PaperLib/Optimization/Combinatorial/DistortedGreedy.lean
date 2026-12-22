@@ -69,6 +69,12 @@ cost `c` under a cardinality budget `m : ℕ` (Harshaw, Feldman, Ward, and Karba
   `Optimization.shiftedMonotonize_distorted_greedy_bound`,
   `Optimization.exists_nonmonotone_posPartMonotonize_distortedGreedy_optimal`: approximation
   guarantees and `Fin 2` non-monotone benchmark.
+
+## References
+
+* Zheyuan Lai, Michael C. H. Choi, *Information-theoretic coordinate subset and partition
+  selection of multivariate Markov chains via submodular optimization*, arXiv:2503.23340 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -423,7 +429,7 @@ noncomputable def distortedBestGain (g : Finset E → ℝ) (w₀ : E → ℝ) (U
   if hne : (U \ S).Nonempty then
     let e := (Classical.choose
       (Finset.exists_max_image (U \ S).attach
-        (fun x ↦ distortedRawGain g w₀ m i S x.1) hne.attach)).1
+        (fun x ↦ distortedRawGain g w₀ m i S x.val) hne.attach)).val
     max 0 (distortedRawGain g w₀ m i S e)
   else 0
 
@@ -434,7 +440,7 @@ theorem distortedBestGain_def (g : Finset E → ℝ) (w₀ : E → ℝ) (U : Fin
       if hne : (U \ S).Nonempty then
         let e := (Classical.choose
           (Finset.exists_max_image (U \ S).attach
-            (fun x ↦ distortedRawGain g w₀ m i S x.1) hne.attach)).1
+            (fun x ↦ distortedRawGain g w₀ m i S x.val) hne.attach)).val
         max 0 (distortedRawGain g w₀ m i S e)
       else 0 := rfl
 
@@ -445,7 +451,7 @@ noncomputable def distortedGreedyStep (g : Finset E → ℝ) (w₀ : E → ℝ) 
   if hne : (U \ S).Nonempty then
     let e := (Classical.choose
       (Finset.exists_max_image (U \ S).attach
-        (fun x ↦ distortedRawGain g w₀ m i S x.1) hne.attach)).1
+        (fun x ↦ distortedRawGain g w₀ m i S x.val) hne.attach)).val
     if 0 < distortedRawGain g w₀ m i S e then insert e S else S
   else S
 
@@ -456,7 +462,7 @@ theorem distortedGreedyStep_def (g : Finset E → ℝ) (w₀ : E → ℝ) (U : F
       if hne : (U \ S).Nonempty then
         let e := (Classical.choose
           (Finset.exists_max_image (U \ S).attach
-            (fun x ↦ distortedRawGain g w₀ m i S x.1) hne.attach)).1
+            (fun x ↦ distortedRawGain g w₀ m i S x.val) hne.attach)).val
         if 0 < distortedRawGain g w₀ m i S e then insert e S else S
       else S := rfl
 
@@ -466,7 +472,7 @@ noncomputable def distortedGreedyUnivStep (g : Finset E → ℝ) (w₀ : E → �
   if hU : U.Nonempty then
     let e := (Classical.choose
       (Finset.exists_max_image U.attach
-        (fun x ↦ distortedRawGain g w₀ m i S x.1) hU.attach)).1
+        (fun x ↦ distortedRawGain g w₀ m i S x.val) hU.attach)).val
     if 0 < distortedRawGain g w₀ m i S e then insert e S else S
   else S
 
@@ -477,7 +483,7 @@ theorem distortedGreedyUnivStep_def (g : Finset E → ℝ) (w₀ : E → ℝ) (U
       if hU : U.Nonempty then
         let e := (Classical.choose
           (Finset.exists_max_image U.attach
-            (fun x ↦ distortedRawGain g w₀ m i S x.1) hU.attach)).1
+            (fun x ↦ distortedRawGain g w₀ m i S x.val) hU.attach)).val
         if 0 < distortedRawGain g w₀ m i S e then insert e S else S
       else S := rfl
 
@@ -547,9 +553,9 @@ theorem exists_mem_sdiff_distortedGreedyStep (g : Finset E → ℝ) (w₀ : E �
       distortedGreedyStep g w₀ U m i S =
         if 0 < distortedRawGain g w₀ m i S e then insert e S else S := by
   let hmax := Finset.exists_max_image (U \ S).attach
-    (fun x ↦ distortedRawGain g w₀ m i S x.1) hne.attach
+    (fun x ↦ distortedRawGain g w₀ m i S x.val) hne.attach
   let eSub := Classical.choose hmax
-  refine ⟨eSub.1, eSub.2,
+  refine ⟨eSub.val, eSub.property,
     fun x hx ↦ (Classical.choose_spec hmax).2 ⟨x, hx⟩ (Finset.mem_attach _ _), ?_, ?_⟩
   · simp [distortedBestGain, hne, eSub]
   · simp [distortedGreedyStep, hne, eSub]
@@ -640,8 +646,8 @@ theorem distortedGreedyUnivSeq_subset (g : Finset E → ℝ) (w₀ : E → ℝ) 
       split_ifs
       · exact Finset.insert_subset (Classical.choose
           (Finset.exists_max_image U.attach
-            (fun x ↦ distortedRawGain g w₀ m i (distortedGreedyUnivSeq g w₀ U m i) x.1)
-            hU.attach)).2 ih
+            (fun x ↦ distortedRawGain g w₀ m i (distortedGreedyUnivSeq g w₀ U m i) x.val)
+            hU.attach)).property ih
       · exact ih
     · simp [hU, ih]
 
@@ -674,21 +680,21 @@ theorem distortedGreedyStep_congr_of_subset {g₁ g₂ : Finset E → ℝ} {w₁
     (hw : ∀ e ∈ U, w₁ e = w₂ e) (m i : ℕ) (hSU : S ⊆ U) :
     distortedGreedyStep g₁ w₁ U m i S = distortedGreedyStep g₂ w₂ U m i S := by
   have hfun : ∀ x : {a // a ∈ U \ S},
-      distortedRawGain g₁ w₁ m i S x.1 = distortedRawGain g₂ w₂ m i S x.1 := fun ⟨a, ha⟩ ↦ by
+      distortedRawGain g₁ w₁ m i S x.val = distortedRawGain g₂ w₂ m i S x.val := fun ⟨a, ha⟩ ↦ by
     have haU : a ∈ U := Finset.sdiff_subset ha
     simp only [distortedRawGain_def, marginalReturn_def,
       hg (Finset.insert_subset haU hSU), hg hSU, hw a haU]
   by_cases hne : (U \ S).Nonempty
   · simp only [distortedGreedyStep_def, hne, ↓reduceDIte]
     have hchoose : (Classical.choose (Finset.exists_max_image (U \ S).attach
-          (fun x ↦ distortedRawGain g₁ w₁ m i S x.1) hne.attach)) =
+          (fun x ↦ distortedRawGain g₁ w₁ m i S x.val) hne.attach)) =
         (Classical.choose (Finset.exists_max_image (U \ S).attach
-          (fun x ↦ distortedRawGain g₂ w₂ m i S x.1) hne.attach)) := by
+          (fun x ↦ distortedRawGain g₂ w₂ m i S x.val) hne.attach)) := by
       congr 1; funext x; simp only [hfun]
     let x₂ := Classical.choose (Finset.exists_max_image (U \ S).attach
-      (fun x ↦ distortedRawGain g₂ w₂ m i S x.1) hne.attach)
+      (fun x ↦ distortedRawGain g₂ w₂ m i S x.val) hne.attach)
     rw [hchoose]
-    change (if 0 < distortedRawGain g₁ w₁ m i S x₂.1 then _ else _) = _
+    change (if 0 < distortedRawGain g₁ w₁ m i S x₂.val then _ else _) = _
     rw [hfun x₂]
   · simp [distortedGreedyStep_def, hne]
 
@@ -771,28 +777,28 @@ theorem isDistortedGreedyStep_distortedGreedyUnivStep (g : Finset E → ℝ) {w�
     IsDistortedGreedyStep g w₀ U m i S (distortedGreedyUnivStep g w₀ U m i S) := by
   by_cases hU : U.Nonempty
   · let hmax := Finset.exists_max_image U.attach
-      (fun x ↦ distortedRawGain g w₀ m i S x.1) hU.attach
+      (fun x ↦ distortedRawGain g w₀ m i S x.val) hU.attach
     let eSub := Classical.choose hmax
-    have heU : eSub.1 ∈ U := eSub.2
-    have heMax : ∀ x ∈ U, distortedRawGain g w₀ m i S x ≤ distortedRawGain g w₀ m i S eSub.1 :=
+    have heU : eSub.val ∈ U := eSub.property
+    have heMax : ∀ x ∈ U, distortedRawGain g w₀ m i S x ≤ distortedRawGain g w₀ m i S eSub.val :=
       fun x hx ↦ (Classical.choose_spec hmax).2 ⟨x, hx⟩ (Finset.mem_attach _ _)
     have hsup_eq : U.sup' hU (distortedRawGain g w₀ m i S) =
-        distortedRawGain g w₀ m i S eSub.1 :=
+        distortedRawGain g w₀ m i S eSub.val :=
       le_antisymm (Finset.sup'_le hU _ heMax)
         (Finset.le_sup' (f := distortedRawGain g w₀ m i S) heU)
     have hbest_eq : distortedBestGain g w₀ U m i S =
-        max 0 (distortedRawGain g w₀ m i S eSub.1) := by
+        max 0 (distortedRawGain g w₀ m i S eSub.val) := by
       rw [← sup'_univ_distortedRawGain_max_zero_eq g hU hw m i, hsup_eq]
     have hstep : distortedGreedyUnivStep g w₀ U m i S =
-        if 0 < distortedRawGain g w₀ m i S eSub.1 then insert eSub.1 S else S := by
+        if 0 < distortedRawGain g w₀ m i S eSub.val then insert eSub.val S else S := by
       simp [distortedGreedyUnivStep, hU, eSub]
     rw [hstep]
-    by_cases hpos : 0 < distortedRawGain g w₀ m i S eSub.1
-    · have heNotS : eSub.1 ∉ S := fun heS ↦ by
+    by_cases hpos : 0 < distortedRawGain g w₀ m i S eSub.val
+    · have heNotS : eSub.val ∉ S := fun heS ↦ by
         simp only [distortedRawGain_def, marginalReturn_of_mem g heS, mul_zero, zero_sub] at hpos
-        linarith [hw eSub.1 (Finset.mem_inter.mpr ⟨heU, heS⟩)]
+        linarith [hw eSub.val (Finset.mem_inter.mpr ⟨heU, heS⟩)]
       simp only [hpos, ↓reduceIte]
-      exact Or.inr ⟨eSub.1, Finset.mem_sdiff.mpr ⟨heU, heNotS⟩, hpos,
+      exact Or.inr ⟨eSub.val, Finset.mem_sdiff.mpr ⟨heU, heNotS⟩, hpos,
         hbest_eq.trans (max_eq_right hpos.le), rfl⟩
     · simp only [hpos, ↓reduceIte]
       exact Or.inl ⟨rfl, hbest_eq.trans (max_eq_left (not_lt.mp hpos))⟩

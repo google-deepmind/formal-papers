@@ -252,7 +252,7 @@ private lemma stokes_arc_phaseDeriv_re_le (j : ℤ) {sgn : ℝ} (hsgn : sgn = 1 
         (1 / 4 : ℂ)) ^ (2 : ℕ) =
         ((R ^ (1 / 2 : ℝ) : ℝ) : ℂ) *
           Complex.exp (((sgn * t / 2 : ℝ) : ℂ) * Complex.I) * s := by
-      rw [Complex.cpow_def_of_ne_zero hprod_ne, ← Complex.exp_nat_mul, hlog_prod]
+      rw [Complex.cpow_def_of_ne_zero hprod_ne, ← exp_natCast_mul, hlog_prod]
       have h1 : (2 : ℕ) * (((Real.log R : ℂ) + (((sgn * t : ℝ) : ℂ) * Complex.I) +
             Complex.log (1 + δ)) * (1 / 4 : ℂ)) =
           ((Real.log R : ℂ) * (1 / 2 : ℂ)) + (((sgn * t / 2 : ℝ) : ℂ) * Complex.I) +
@@ -265,7 +265,7 @@ private lemma stokes_arc_phaseDeriv_re_le (j : ℤ) {sgn : ℝ} (hsgn : sgn = 1 
     rw [hpow2]; ring
   have hs_sq : s ^ 2 = 1 + δ := by
     dsimp [s]
-    rw [Complex.cpow_def_of_ne_zero h1δ_ne, ← Complex.exp_nat_mul]
+    rw [Complex.cpow_def_of_ne_zero h1δ_ne, ← exp_natCast_mul]
     have : (2 : ℕ) * (Complex.log (1 + δ) * (1 / 2 : ℂ)) = Complex.log (1 + δ) := by
       push_cast; ring
     rw [this, Complex.exp_log h1δ_ne]

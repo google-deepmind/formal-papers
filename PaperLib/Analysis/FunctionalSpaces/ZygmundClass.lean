@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import PaperLib.Analysis.FunctionalSpaces.NormedZygmund
 
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -12,8 +13,9 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 This module develops the theory of the Zygmund class $\Lambda_*(\mathbb{R})$, the little Zygmund
 class $\lambda_*(\mathbb{R})$, and the strongly little Zygmund class $\lambda_*^S(\mathbb{R})$
-for real-valued functions on $\mathbb{R}$, together with chord-deviation estimates, dyadic slope
-and first-difference bounds, and smooth compactly supported multipliers.
+for real-valued functions on $\mathbb{R}$, specializing the normed-space Zygmund carriers from
+`PaperLib.Analysis.FunctionalSpaces.NormedZygmund`, together with chord-deviation estimates,
+dyadic slope and first-difference bounds, and smooth compactly supported multipliers.
 
 ## Main declarations
 
@@ -39,6 +41,8 @@ and first-difference bounds, and smooth compactly supported multipliers.
   `Real.not_isLittleZygmund_abs`, `Real.not_isZygmund_sq`: nontrivial positive and negative
   witnesses separating $\lambda_*(\mathbb{R}) \subsetneq \Lambda_*(\mathbb{R}) \subsetneq
   C(\mathbb{R})$.
+* `TauCeti.secondDiff_real_eq`, `TauCeti.eZygmundSeminorm_real_eq`,
+  `TauCeti.isHomZygmund_real_iff`: compatibility bridges between `TauCeti` and `Real`.
 -/
 
 public section
@@ -52,7 +56,7 @@ open scoped ENNReal Topology
 
 /-- The symmetric second difference $\Delta_h^2 f(x) = f(x + h) + f(x - h) - 2 f(x)$. -/
 def secondDiff (f : ℝ → ℝ) (x h : ℝ) : ℝ :=
-  f (x + h) + f (x - h) - 2 * f x
+  TauCeti.secondDiff f x h
 
 /-- Definitional unfolding of `Real.secondDiff` as a function. -/
 theorem secondDiff_def (f : ℝ → ℝ) :
@@ -63,32 +67,33 @@ theorem secondDiff_apply (f : ℝ → ℝ) (x h : ℝ) :
     secondDiff f x h = f (x + h) + f (x - h) - 2 * f x := by rfl
 
 @[simp, grind =]
-theorem secondDiff_zero (f : ℝ → ℝ) (x : ℝ) : secondDiff f x 0 = 0 := by
-  simp only [secondDiff_apply, add_zero, sub_zero]; ring
+theorem secondDiff_zero (f : ℝ → ℝ) (x : ℝ) : secondDiff f x 0 = 0 :=
+  TauCeti.secondDiff_zero f x
 
 @[simp, grind =]
-theorem secondDiff_neg (f : ℝ → ℝ) (x h : ℝ) : secondDiff f x (-h) = secondDiff f x h := by
-  simp only [secondDiff_apply, sub_neg_eq_add, ← sub_eq_add_neg]; ring
+theorem secondDiff_neg (f : ℝ → ℝ) (x h : ℝ) : secondDiff f x (-h) = secondDiff f x h :=
+  TauCeti.secondDiff_neg f x h
 
 @[simp]
-theorem secondDiff_const (c x h : ℝ) : secondDiff (fun _ ↦ c) x h = 0 := by
-  simp only [secondDiff_apply]; ring
+theorem secondDiff_const (c x h : ℝ) : secondDiff (fun _ ↦ c) x h = 0 :=
+  TauCeti.secondDiff_const c x h
 
 theorem secondDiff_add (f g : ℝ → ℝ) (x h : ℝ) :
-    secondDiff (fun t ↦ f t + g t) x h = secondDiff f x h + secondDiff g x h := by
-  simp only [secondDiff_apply]; ring
+    secondDiff (fun t ↦ f t + g t) x h = secondDiff f x h + secondDiff g x h :=
+  TauCeti.secondDiff_add f g x h
 
 theorem secondDiff_sub (f g : ℝ → ℝ) (x h : ℝ) :
-    secondDiff (fun t ↦ f t - g t) x h = secondDiff f x h - secondDiff g x h := by
-  simp only [secondDiff_apply]; ring
+    secondDiff (fun t ↦ f t - g t) x h = secondDiff f x h - secondDiff g x h :=
+  TauCeti.secondDiff_sub f g x h
 
 theorem secondDiff_smul (c : ℝ) (f : ℝ → ℝ) (x h : ℝ) :
-    secondDiff (fun t ↦ c * f t) x h = c * secondDiff f x h := by
-  simp only [secondDiff_apply]; ring
+    secondDiff (fun t ↦ c * f t) x h = c * secondDiff f x h :=
+  TauCeti.secondDiff_smul c f x h
 
 @[simp]
 theorem secondDiff_affine (a b x h : ℝ) : secondDiff (fun t ↦ a * t + b) x h = 0 := by
-  simp only [secondDiff_apply]; ring
+  simpa [secondDiff] using TauCeti.secondDiff_affineMap
+    ⟨fun t : ℝ ↦ a * t + b, a • LinearMap.id, fun p v ↦ by simp; ring⟩ x h
 
 theorem secondDiff_comp_affine (f : ℝ → ℝ) (a b x h : ℝ) :
     secondDiff (fun t ↦ f (a * t + b)) x h = secondDiff f (a * x + b) (a * h) := by
@@ -187,18 +192,26 @@ theorem zygmundModulus_smul (c : ℝ) (f : ℝ → ℝ) (r : ℝ) :
 $\|f\|_{\Lambda_*} = \sup_{x \in \mathbb{R},\, h > 0} |\Delta_h^2 f(x)| / h$ in
 $\mathbb{R}_{\ge 0}^\infty$. -/
 noncomputable def zygmundSeminorm (f : ℝ → ℝ) : ℝ≥0∞ :=
-  ⨆ (x : ℝ) (h : ℝ) (_ : 0 < h), ENNReal.ofReal (|secondDiff f x h| / h)
+  TauCeti.eZygmundSeminorm f
 
 /-- Definitional unfolding of `Real.zygmundSeminorm`. -/
 theorem zygmundSeminorm_def (f : ℝ → ℝ) :
     zygmundSeminorm f =
-      ⨆ (x : ℝ) (h : ℝ) (_ : 0 < h), ENNReal.ofReal (|secondDiff f x h| / h) := by rfl
-
-private lemma ofReal_le_zygmundSeminorm {f : ℝ → ℝ} {x h : ℝ} (hh : 0 < h) :
-    ENNReal.ofReal (|secondDiff f x h| / h) ≤ zygmundSeminorm f := by
-  rw [zygmundSeminorm_def]
-  exact le_iSup_of_le x <| le_iSup_of_le h <|
-    le_iSup (fun _ : 0 < h ↦ ENNReal.ofReal (|secondDiff f x h| / h)) hh
+      ⨆ (x : ℝ) (h : ℝ) (_ : 0 < h), ENNReal.ofReal (|secondDiff f x h| / h) := by
+  refine le_antisymm ?_ ?_
+  · refine TauCeti.eZygmundSeminorm_le_iff.mpr fun x h hh ↦ ?_
+    rcases lt_or_gt_of_ne hh with hlt | hgt
+    · rw [← TauCeti.secondDiff_neg, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_neg hlt]
+      exact le_iSup_of_le x <| le_iSup_of_le (-h) <|
+        le_iSup (fun _ : 0 < -h ↦ ENNReal.ofReal (|secondDiff f x (-h)| / (-h)))
+          (neg_pos.mpr hlt)
+    · rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos hgt]
+      exact le_iSup_of_le x <| le_iSup_of_le h <|
+        le_iSup (fun _ : 0 < h ↦ ENNReal.ofReal (|secondDiff f x h| / h)) hgt
+  · refine iSup₂_le fun x h ↦ iSup_le fun hh ↦ ?_
+    have h1 := TauCeti.eZygmundSeminorm_le_iff.mp (le_refl (TauCeti.eZygmundSeminorm f))
+      x h hh.ne'
+    simpa only [secondDiff, zygmundSeminorm, Real.norm_eq_abs, abs_of_pos hh] using h1
 
 theorem zygmundSeminorm_le_iff {f : ℝ → ℝ} {c : ℝ≥0∞} :
     zygmundSeminorm f ≤ c ↔ ∀ x h : ℝ, 0 < h → ENNReal.ofReal (|secondDiff f x h| / h) ≤ c := by
@@ -207,47 +220,50 @@ theorem zygmundSeminorm_le_iff {f : ℝ → ℝ} {c : ℝ≥0∞} :
 /-- Characterization of `zygmundSeminorm f ≤ ENNReal.ofReal M` for `0 ≤ M`. -/
 theorem zygmundSeminorm_le_ofReal_iff {f : ℝ → ℝ} {M : ℝ} (hM : 0 ≤ M) :
     zygmundSeminorm f ≤ ENNReal.ofReal M ↔ ∀ x h : ℝ, 0 < h → |secondDiff f x h| ≤ M * h := by
-  rw [zygmundSeminorm_le_iff]
-  exact ⟨fun H x h hh ↦ (div_le_iff₀ hh).mp ((ENNReal.ofReal_le_ofReal_iff hM).mp (H x h hh)),
-    fun H x h hh ↦ ENNReal.ofReal_le_ofReal ((div_le_iff₀ hh).mpr (H x h hh))⟩
+  rw [zygmundSeminorm, TauCeti.eZygmundSeminorm_le_ofReal_iff hM]
+  refine ⟨fun H x h hh ↦ ?_, fun H x h ↦ ?_⟩
+  · simpa only [secondDiff, Real.norm_eq_abs, abs_of_pos hh] using H x h
+  · rcases lt_trichotomy h 0 with hlt | rfl | hgt
+    · rw [← TauCeti.secondDiff_neg, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_neg hlt]
+      exact H x (-h) (neg_pos.mpr hlt)
+    · simp
+    · rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos hgt]
+      exact H x h hgt
 
 /-- The local Zygmund modulus at every scale is bounded by the global Zygmund seminorm. -/
 theorem zygmundModulus_le_zygmundSeminorm (f : ℝ → ℝ) (r : ℝ) :
-    zygmundModulus f r ≤ zygmundSeminorm f :=
-  zygmundModulus_le_iff.mpr fun _ _ hh _ ↦ ofReal_le_zygmundSeminorm hh
+    zygmundModulus f r ≤ zygmundSeminorm f := by
+  refine zygmundModulus_le_iff.mpr fun x h hh _ ↦ ?_
+  have h1 := TauCeti.eZygmundSeminorm_le_iff.mp (le_refl (TauCeti.eZygmundSeminorm f))
+    x h hh.ne'
+  simpa only [secondDiff, zygmundSeminorm, Real.norm_eq_abs, abs_of_pos hh] using h1
 
 @[simp]
 theorem zygmundSeminorm_const (c : ℝ) : zygmundSeminorm (fun _ ↦ c) = 0 :=
-  nonpos_iff_eq_zero.mp <| zygmundSeminorm_le_iff.mpr fun _ _ _ ↦ by simp
+  TauCeti.eZygmundSeminorm_const c
 
 @[simp]
-theorem zygmundSeminorm_affine (a b : ℝ) : zygmundSeminorm (fun x ↦ a * x + b) = 0 :=
-  nonpos_iff_eq_zero.mp <| zygmundSeminorm_le_iff.mpr fun _ _ _ ↦ by simp
+theorem zygmundSeminorm_affine (a b : ℝ) : zygmundSeminorm (fun x ↦ a * x + b) = 0 := by
+  simpa [zygmundSeminorm] using TauCeti.eZygmundSeminorm_affineMap (E := ℝ) (F := ℝ)
+    ⟨fun x : ℝ ↦ a * x + b, a • LinearMap.id, fun p v ↦ by simp; ring⟩
 
 theorem zygmundSeminorm_add_le (f g : ℝ → ℝ) :
     zygmundSeminorm (fun x ↦ f x + g x) ≤ zygmundSeminorm f + zygmundSeminorm g :=
-  zygmundSeminorm_le_iff.mpr fun x _ hh ↦ (ofReal_secondDiff_add_le f g x hh).trans
-    (add_le_add (ofReal_le_zygmundSeminorm hh) (ofReal_le_zygmundSeminorm hh))
+  TauCeti.eZygmundSeminorm_add_le f g
 
 theorem zygmundSeminorm_smul (c : ℝ) (f : ℝ → ℝ) :
-    zygmundSeminorm (fun x ↦ c * f x) = ENNReal.ofReal |c| * zygmundSeminorm f := by
-  by_cases hc : c = 0
-  · subst hc; simp
-  · have hca : ENNReal.ofReal |c| ≠ 0 := (ENNReal.ofReal_pos.mpr (abs_pos.mpr hc)).ne'
-    apply le_antisymm
-    · refine zygmundSeminorm_le_iff.mpr fun x h hh ↦ ?_
-      rw [secondDiff_smul, abs_mul, mul_div_assoc, ENNReal.ofReal_mul (abs_nonneg c)]
-      exact mul_le_mul_right (ofReal_le_zygmundSeminorm hh) _
-    · rw [mul_comm, ← ENNReal.le_div_iff_mul_le (Or.inl hca) (Or.inl ENNReal.ofReal_ne_top)]
-      refine zygmundSeminorm_le_iff.mpr fun x h hh ↦ ?_
-      rw [ENNReal.le_div_iff_mul_le (Or.inl hca) (Or.inl ENNReal.ofReal_ne_top), mul_comm,
-        ← ENNReal.ofReal_mul (abs_nonneg c), ← mul_div_assoc, ← abs_mul, ← secondDiff_smul]
-      exact ofReal_le_zygmundSeminorm hh
+    zygmundSeminorm (fun x ↦ c * f x) = ENNReal.ofReal |c| * zygmundSeminorm f :=
+  TauCeti.eZygmundSeminorm_smul c f
 
 /-- Affine scaling law for the Zygmund seminorm: precomposing with `x ↦ a * x + b` (`a ≠ 0`)
 multiplies the seminorm by `|a|`. -/
 theorem zygmundSeminorm_comp_affine (f : ℝ → ℝ) {a : ℝ} (ha : a ≠ 0) (b : ℝ) :
     zygmundSeminorm (fun x ↦ f (a * x + b)) = ENNReal.ofReal |a| * zygmundSeminorm f := by
+  have hpt : ∀ (g : ℝ → ℝ) {y t : ℝ}, 0 < t →
+      ENNReal.ofReal (|secondDiff g y t| / t) ≤ zygmundSeminorm g := fun g {y t} ht ↦ by
+    rw [zygmundSeminorm_def]
+    exact le_iSup_of_le y <| le_iSup_of_le t <|
+      le_iSup (fun _ : 0 < t ↦ ENNReal.ofReal (|secondDiff g y t| / t)) ht
   have ha_pos : 0 < |a| := abs_pos.mpr ha
   have hsd : ∀ y t : ℝ, |secondDiff f y (a * t)| = |secondDiff f y (|a| * t)| := fun y t ↦ by
     rcases lt_or_gt_of_ne ha with hlt | hgt
@@ -260,7 +276,7 @@ theorem zygmundSeminorm_comp_affine (f : ℝ → ℝ) {a : ℝ} (ha : a ≠ 0) (
         |a| * (|secondDiff f (a * x + b) (|a| * h)| / (|a| * h)) := by
       rw [secondDiff_comp_affine, hsd]; field_simp [ha_pos.ne', hh.ne']
     rw [h1, ENNReal.ofReal_mul ha_pos.le]
-    exact mul_le_mul_right (ofReal_le_zygmundSeminorm (mul_pos ha_pos hh)) _
+    exact mul_le_mul_right (hpt f (mul_pos ha_pos hh)) _
   · rw [mul_comm, ← ENNReal.le_div_iff_mul_le (Or.inl hca) (Or.inl ENNReal.ofReal_ne_top)]
     refine zygmundSeminorm_le_iff.mpr fun y t ht ↦ ?_
     rw [ENNReal.le_div_iff_mul_le (Or.inl hca) (Or.inl ENNReal.ofReal_ne_top), mul_comm,
@@ -271,51 +287,67 @@ theorem zygmundSeminorm_comp_affine (f : ℝ → ℝ) {a : ℝ} (ha : a ≠ 0) (
         hsd, mul_div_cancel₀ t ha_pos.ne']
       field_simp [ha_pos.ne', ht.ne']
     rw [heq]
-    exact ofReal_le_zygmundSeminorm (div_pos ht ha_pos)
+    exact hpt (fun s ↦ f (a * s + b)) (div_pos ht ha_pos)
 
 /-! ### Zygmund, little Zygmund, and strongly little Zygmund predicates -/
 
 /-- A continuous function `f : ℝ → ℝ` belongs to the Zygmund class with constant `M ≥ 0` if
 `|\Delta_h^2 f(x)| ≤ M * h` for all `x ∈ ℝ` and `h > 0`. -/
 def IsZygmundWith (M : ℝ) (f : ℝ → ℝ) : Prop :=
-  Continuous f ∧ 0 ≤ M ∧ ∀ x h : ℝ, 0 < h → |secondDiff f x h| ≤ M * h
+  0 ≤ M ∧ TauCeti.IsZygmundWith (Real.toNNReal M) f
 
 /-- Definitional characterization of `Real.IsZygmundWith`. -/
 theorem isZygmundWith_iff {M : ℝ} {f : ℝ → ℝ} :
     IsZygmundWith M f ↔ Continuous f ∧ 0 ≤ M ∧ ∀ x h : ℝ, 0 < h → |secondDiff f x h| ≤ M * h := by
-  rfl
+  rw [IsZygmundWith, TauCeti.isZygmundWith_iff]
+  constructor
+  · rintro ⟨hM, hc, hd⟩
+    refine ⟨hc, hM, fun x h hh ↦ ?_⟩
+    simpa only [secondDiff, Real.coe_toNNReal M hM, Real.norm_eq_abs, abs_of_pos hh] using hd x h
+  · rintro ⟨hc, hM, hd⟩
+    refine ⟨hM, hc, fun x h ↦ ?_⟩
+    rw [Real.coe_toNNReal M hM]
+    rcases lt_trichotomy h 0 with hlt | rfl | hgt
+    · rw [← TauCeti.secondDiff_neg, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_neg hlt]
+      exact hd x (-h) (neg_pos.mpr hlt)
+    · simp
+    · rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos hgt]
+      exact hd x h hgt
 
 /-- Signed second-difference bound for `Real.IsZygmundWith`, valid for every `h : ℝ`. -/
 theorem IsZygmundWith.abs_secondDiff_le {M : ℝ} {f : ℝ → ℝ} (hf : IsZygmundWith M f) (x h : ℝ) :
     |secondDiff f x h| ≤ M * |h| := by
-  rcases lt_trichotomy h 0 with hlt | rfl | hgt
-  · rw [← secondDiff_neg, abs_of_neg hlt]
-    exact hf.2.2 x (-h) (neg_pos.mpr hlt)
-  · simp
-  · rw [abs_of_pos hgt]
-    exact hf.2.2 x h hgt
+  simpa only [secondDiff, Real.coe_toNNReal M hf.1, Real.norm_eq_abs] using
+    hf.2.norm_secondDiff_le x h
 
 /-- `Real.IsZygmundWith M f` implies `zygmundSeminorm f ≤ ENNReal.ofReal M`. -/
 theorem IsZygmundWith.zygmundSeminorm_le {M : ℝ} {f : ℝ → ℝ} (hf : IsZygmundWith M f) :
-    zygmundSeminorm f ≤ ENNReal.ofReal M :=
-  (zygmundSeminorm_le_ofReal_iff hf.2.1).mpr hf.2.2
+    zygmundSeminorm f ≤ ENNReal.ofReal M := by
+  simpa only [zygmundSeminorm, ← ENNReal.ofReal_coe_nnreal, Real.coe_toNNReal M hf.1] using
+    hf.2.eZygmundSeminorm_le
 
 /-- A function `f : ℝ → ℝ` belongs to the Zygmund class $\Lambda_*(\mathbb{R})$ if it is
 continuous and has finite Zygmund seminorm. -/
 def IsZygmund (f : ℝ → ℝ) : Prop :=
-  Continuous f ∧ zygmundSeminorm f < ∞
+  TauCeti.IsHomZygmund f
 
 /-- Definitional characterization of `Real.IsZygmund`. -/
-theorem isZygmund_iff {f : ℝ → ℝ} : IsZygmund f ↔ Continuous f ∧ zygmundSeminorm f < ∞ := by rfl
+theorem isZygmund_iff {f : ℝ → ℝ} : IsZygmund f ↔ Continuous f ∧ zygmundSeminorm f < ∞ :=
+  TauCeti.isHomZygmund_iff
 
 theorem IsZygmundWith.isZygmund {M : ℝ} {f : ℝ → ℝ} (hf : IsZygmundWith M f) : IsZygmund f :=
-  ⟨hf.1, lt_of_le_of_lt hf.zygmundSeminorm_le ENNReal.ofReal_lt_top⟩
+  hf.2.isHomZygmund
 
 /-- Every Zygmund function satisfies `IsZygmundWith (zygmundSeminorm f).toReal f`. -/
 theorem IsZygmund.isZygmundWith_toReal {f : ℝ → ℝ} (hf : IsZygmund f) :
     IsZygmundWith (zygmundSeminorm f).toReal f := by
-  refine ⟨hf.1, ENNReal.toReal_nonneg, ?_⟩
-  rw [← zygmundSeminorm_le_ofReal_iff ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hf.2.ne]
+  refine ⟨ENNReal.toReal_nonneg, ?_⟩
+  have hnn : Real.toNNReal (zygmundSeminorm f).toReal = TauCeti.nnZygmundSeminorm f := by
+    ext
+    rw [Real.coe_toNNReal _ ENNReal.toReal_nonneg, zygmundSeminorm,
+      ← hf.coe_nnZygmundSeminorm_eq_eZygmundSeminorm, ENNReal.coe_toReal]
+  rw [hnn]
+  exact hf.isZygmundWith_nnZygmundSeminorm
 
 /-- `IsZygmund f` holds if and only if `IsZygmundWith M f` holds for some `M : ℝ`. -/
 theorem isZygmund_iff_exists_isZygmundWith {f : ℝ → ℝ} :
@@ -421,103 +453,6 @@ theorem isStronglyLittleZygmund_iff {f : ℝ → ℝ} :
 
 /-! ### Chord-deviation bound and equivalence of little Zygmund classes -/
 
-private lemma abs_dyadic_le_of_secondDiff_le_unit {f : ℝ → ℝ} {M : ℝ} (hM : 0 ≤ M)
-    (hf0 : f 0 = 0) (hf1 : f 1 = 0)
-    (hdiff : ∀ x h : ℝ, 0 < h → h ≤ 1 / 2 → x - h ∈ Icc (0 : ℝ) 1 → x + h ∈ Icc (0 : ℝ) 1 →
-      |secondDiff f x h| ≤ M * h) :
-    ∀ k j : ℕ, j ≤ 2 ^ k →
-      |f ((j : ℝ) / (2 : ℝ) ^ k)| ≤ (1 - (2 : ℝ)⁻¹ ^ k) * (M / 2) := by
-  intro k
-  induction k with
-  | zero =>
-    intro j hj
-    have hj_cases : j = 0 ∨ j = 1 := by omega
-    rcases hj_cases with rfl | rfl <;> simp [hf0, hf1]
-  | succ k ih =>
-    intro j hj
-    have hpow : (0 : ℝ) < (2 : ℝ) ^ k := by positivity
-    rcases Nat.even_or_odd j with ⟨i, rfl⟩ | ⟨i, rfl⟩
-    · have hi : i ≤ 2 ^ k := by rw [pow_succ'] at hj; omega
-      have harg : ((i + i : ℕ) : ℝ) / (2 : ℝ) ^ (k + 1) = (i : ℝ) / (2 : ℝ) ^ k := by
-        push_cast; rw [pow_succ']; field_simp [hpow.ne']; ring
-      rw [harg]
-      refine (ih i hi).trans ?_
-      have hmono : (2 : ℝ)⁻¹ ^ (k + 1) ≤ (2 : ℝ)⁻¹ ^ k := by
-        rw [pow_succ]; nlinarith [pow_nonneg (show (0 : ℝ) ≤ (2 : ℝ)⁻¹ by norm_num) k]
-      nlinarith
-    · have hi1 : i + 1 ≤ 2 ^ k := by rw [pow_succ'] at hj; omega
-      have hi0 : i ≤ 2 ^ k := le_of_lt (Nat.lt_of_succ_le hi1)
-      let x : ℝ := ((2 * i + 1 : ℕ) : ℝ) / (2 : ℝ) ^ (k + 1)
-      let h : ℝ := (2 : ℝ)⁻¹ ^ (k + 1)
-      have hh_le : h ≤ 1 / 2 := by
-        dsimp [h]
-        have h1 : (2 : ℝ)⁻¹ ^ k ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
-        rw [pow_succ']; linarith
-      have hxm : x - h = (i : ℝ) / (2 : ℝ) ^ k := by
-        dsimp [x, h]; rw [inv_pow, pow_succ']; push_cast; field_simp [hpow.ne']; ring
-      have hxp : x + h = ((i + 1 : ℕ) : ℝ) / (2 : ℝ) ^ k := by
-        dsimp [x, h]; rw [inv_pow, pow_succ']; push_cast; field_simp [hpow.ne']; ring
-      have hxm_mem : x - h ∈ Icc (0 : ℝ) 1 := by
-        rw [hxm]; exact ⟨by positivity, (div_le_one hpow).mpr (by exact_mod_cast hi0)⟩
-      have hxp_mem : x + h ∈ Icc (0 : ℝ) 1 := by
-        rw [hxp]; exact ⟨by positivity, (div_le_one hpow).mpr (by exact_mod_cast hi1)⟩
-      have hsd := hdiff x h (by positivity) hh_le hxm_mem hxp_mem
-      have h2f : 2 * f x = f (x + h) + f (x - h) - secondDiff f x h := by
-        rw [secondDiff_apply]; ring
-      have h2abs : 2 * |f x| = |2 * f x| := by
-        rw [abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
-      have habs : 2 * |f x| ≤ |f (x + h)| + |f (x - h)| + |secondDiff f x h| := by
-        linarith [h2abs, h2f ▸ abs_sub (f (x + h) + f (x - h)) (secondDiff f x h),
-          abs_add_le (f (x + h)) (f (x - h))]
-      have hgeom : (2 : ℝ)⁻¹ ^ k = 2 * h := by dsimp [h]; rw [pow_succ]; ring
-      have hih_m : |f (x - h)| ≤ (1 - 2 * h) * (M / 2) := by
-        rw [hxm, ← hgeom]; exact ih i hi0
-      have hih_p : |f (x + h)| ≤ (1 - 2 * h) * (M / 2) := by
-        rw [hxp, ← hgeom]; exact ih (i + 1) hi1
-      have hrhs : (1 - 2 * h) * (M / 2) + (1 - 2 * h) * (M / 2) + M * h =
-          2 * ((1 - h) * (M / 2)) := by ring
-      change |f x| ≤ (1 - h) * (M / 2)
-      linarith
-
-private lemma abs_le_of_secondDiff_le_unit {f : ℝ → ℝ} {M : ℝ} (hM : 0 ≤ M)
-    (hcont : ContinuousOn f (Icc 0 1)) (hf0 : f 0 = 0) (hf1 : f 1 = 0)
-    (hdiff : ∀ x h : ℝ, 0 < h → h ≤ 1 / 2 → x - h ∈ Icc (0 : ℝ) 1 → x + h ∈ Icc (0 : ℝ) 1 →
-      |secondDiff f x h| ≤ M * h)
-    {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : |f t| ≤ M / 2 := by
-  let u : ℕ → ℝ := fun k ↦ ((⌊t * (2 : ℝ) ^ k⌋₊ : ℕ) : ℝ) / (2 : ℝ) ^ k
-  have hu_mem : ∀ k : ℕ, u k ∈ Icc (0 : ℝ) 1 := fun k ↦ by
-    have hpow : (0 : ℝ) < (2 : ℝ) ^ k := by positivity
-    have hle := Nat.floor_le (mul_nonneg ht.1 hpow.le)
-    exact ⟨by positivity, (div_le_one hpow).mpr (by nlinarith [ht.2])⟩
-  have hu_bound : ∀ k : ℕ, |f (u k)| ≤ M / 2 := fun k ↦ by
-    have hpow : (0 : ℝ) < (2 : ℝ) ^ k := by positivity
-    have hj : ⌊t * (2 : ℝ) ^ k⌋₊ ≤ 2 ^ k := Nat.cast_le.mp <|
-      (Nat.floor_le (mul_nonneg ht.1 hpow.le)).trans (by push_cast; nlinarith [ht.2])
-    have hdy := abs_dyadic_le_of_secondDiff_le_unit hM hf0 hf1 hdiff k _ hj
-    nlinarith [pow_nonneg (by norm_num : (0 : ℝ) ≤ (2 : ℝ)⁻¹) k]
-  have hu_tendsto : Tendsto u atTop (𝓝 t) := by
-    refine tendsto_iff_norm_sub_tendsto_zero.mpr <|
-      squeeze_zero (fun _ ↦ norm_nonneg _) (fun k ↦ ?_)
-        (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num : (2 : ℝ)⁻¹ < 1))
-    have hpow : (0 : ℝ) < (2 : ℝ) ^ k := by positivity
-    have hfl1 := Nat.floor_le (mul_nonneg ht.1 hpow.le)
-    have hfl2 := Nat.lt_floor_add_one (t * (2 : ℝ) ^ k)
-    rw [Real.norm_eq_abs, abs_le, inv_pow]
-    dsimp [u]
-    constructor
-    · have h1 := div_le_div_of_nonneg_right (show -1 ≤ ((⌊t * (2 : ℝ) ^ k⌋₊ : ℕ) : ℝ) -
-        t * (2 : ℝ) ^ k by linarith) hpow.le
-      rwa [sub_div, mul_div_cancel_right₀ t hpow.ne', neg_div, one_div] at h1
-    · have h1 := div_le_div_of_nonneg_right (show ((⌊t * (2 : ℝ) ^ k⌋₊ : ℕ) : ℝ) -
-        t * (2 : ℝ) ^ k ≤ 0 by linarith) hpow.le
-      rw [sub_div, mul_div_cancel_right₀ t hpow.ne', zero_div] at h1
-      exact h1.trans (by positivity)
-  have hwithin : Tendsto u atTop (𝓝[Icc (0 : ℝ) 1] t) :=
-    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within u hu_tendsto
-      (Eventually.of_forall hu_mem)
-  exact le_of_tendsto (((hcont.continuousWithinAt ht).tendsto.comp hwithin).abs)
-    (Eventually.of_forall hu_bound)
-
 /-- Chord-deviation estimate: if `g` is continuous on `[p, q]` (`p < q`) and its second
 differences inside `[p, q]` at scales `h ≤ (q - p) / 2` are bounded by `M * h`, then `g`
 deviates from its chord `L` on `[p, q]` by at most `(q - p) / 2 * M`. -/
@@ -526,32 +461,8 @@ theorem abs_sub_affine_le_of_secondDiff_le {g : ℝ → ℝ} {p q M : ℝ} (hpq 
     (hdiff : ∀ x h : ℝ, 0 < h → h ≤ (q - p) / 2 → x - h ∈ Icc p q → x + h ∈ Icc p q →
       |secondDiff g x h| ≤ M * h)
     {t : ℝ} (ht : t ∈ Icc p q) :
-    |g t - (g p + (g q - g p) / (q - p) * (t - p))| ≤ (q - p) / 2 * M := by
-  have hlen : 0 < q - p := sub_pos.mpr hpq
-  let L : ℝ → ℝ := fun u ↦ g p + (g q - g p) / (q - p) * (u - p)
-  let f : ℝ → ℝ := fun s ↦ g (p + s * (q - p)) - L (p + s * (q - p))
-  have hf_cont : ContinuousOn f (Icc 0 1) :=
-    (hcont.comp (f := fun s : ℝ ↦ p + s * (q - p)) (by fun_prop)
-      fun _ hs ↦ ⟨by nlinarith [hs.1], by nlinarith [hs.2]⟩).sub (by dsimp [L]; fun_prop)
-  have hf0 : f 0 = 0 := by simp [f, L]
-  have hf1 : f 1 = 0 := by
-    dsimp [f, L]; rw [show p + 1 * (q - p) = q by ring, div_mul_cancel₀ _ hlen.ne']; ring
-  have hf_diff : ∀ x h : ℝ, 0 < h → h ≤ 1 / 2 → x - h ∈ Icc (0 : ℝ) 1 → x + h ∈ Icc (0 : ℝ) 1 →
-      |secondDiff f x h| ≤ (M * (q - p)) * h := by
-    intro x h hh0 hh1 hxm hxp
-    have hsd : secondDiff f x h = secondDiff g (p + x * (q - p)) (h * (q - p)) := by
-      dsimp [f, L]; simp only [secondDiff_apply]
-      rw [show p + (x + h) * (q - p) = p + x * (q - p) + h * (q - p) by ring,
-        show p + (x - h) * (q - p) = p + x * (q - p) - h * (q - p) by ring]; ring
-    rw [hsd]
-    linarith [hdiff (p + x * (q - p)) (h * (q - p)) (mul_pos hh0 hlen) (by nlinarith)
-      ⟨by nlinarith [hxm.1], by nlinarith [hxm.2]⟩ ⟨by nlinarith [hxp.1], by nlinarith [hxp.2]⟩]
-  have hs_mem : (t - p) / (q - p) ∈ Icc (0 : ℝ) 1 :=
-    ⟨div_nonneg (sub_nonneg.mpr ht.1) hlen.le, (div_le_one hlen).mpr (sub_le_sub_right ht.2 p)⟩
-  have hres := abs_le_of_secondDiff_le_unit (mul_nonneg hM hlen.le) hf_cont hf0 hf1 hf_diff hs_mem
-  dsimp [f, L] at hres
-  rw [show p + (t - p) / (q - p) * (q - p) = t by rw [div_mul_cancel₀ _ hlen.ne']; ring] at hres
-  linarith
+    |g t - (g p + (g q - g p) / (q - p) * (t - p))| ≤ (q - p) / 2 * M :=
+  TauCeti.abs_sub_affine_le_of_secondDiff_le hpq hM hcont hdiff ht
 
 /-- Chord-deviation estimate in terms of the local Zygmund modulus `Real.zygmundModulus`. -/
 theorem abs_sub_affine_le_zygmundModulus {g : ℝ → ℝ} {p q : ℝ} (hpq : p < q)
@@ -650,9 +561,9 @@ private lemma exists_dyadic_bounds {r : ℝ} (hr : 1 ≤ r) :
   have hn_gt : Real.log r / Real.log 2 < (n : ℝ) + 1 := Nat.lt_floor_add_one _
   refine ⟨n, hn_le, ?_, ?_⟩
   · have h1 := Real.exp_le_exp.mpr ((le_div_iff₀ hlog2).mp hn_le)
-    rwa [Real.exp_nat_mul, Real.exp_log (by norm_num : (0 : ℝ) < 2), Real.exp_log hr0] at h1
+    rwa [exp_natCast_mul, Real.exp_log (by norm_num : (0 : ℝ) < 2), Real.exp_log hr0] at h1
   · have h1 := Real.exp_lt_exp.mpr ((div_lt_iff₀ hlog2).mp hn_gt)
-    rwa [Real.exp_log hr0, ← Nat.cast_succ, Real.exp_nat_mul,
+    rwa [Real.exp_log hr0, ← Nat.cast_succ, exp_natCast_mul,
       Real.exp_log (by norm_num : (0 : ℝ) < 2)] at h1
 
 /-- Dyadic slope comparison: for a Zygmund function with constant `M`, doubling the step `n`
@@ -661,26 +572,15 @@ theorem abs_slope_dyadic_sub_le {M : ℝ} {f : ℝ → ℝ} (hf : IsZygmundWith 
     (x : ℝ) {h : ℝ} (hh : h ≠ 0) (n : ℕ) :
     |(f (x + (2 : ℝ) ^ n * h) - f x) / ((2 : ℝ) ^ n * h) - (f (x + h) - f x) / h| ≤
       (n : ℝ) * M / 2 := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    let s : ℝ := (2 : ℝ) ^ n * h
-    have hs : s ≠ 0 := mul_ne_zero (by positivity) hh
-    have hstep :
-        (f (x + (2 : ℝ) ^ (n + 1) * h) - f x) / ((2 : ℝ) ^ (n + 1) * h) -
-          (f (x + s) - f x) / s = secondDiff f (x + s) s / (2 * s) := by
-      have h2s : (2 : ℝ) ^ (n + 1) * h = 2 * s := by dsimp [s]; rw [pow_succ', mul_assoc]
-      rw [h2s, secondDiff_apply, show x + s + s = x + 2 * s by ring, show x + s - s = x by ring]
-      field_simp [hs]; ring
-    have hstep_bd : |secondDiff f (x + s) s / (2 * s)| ≤ M / 2 := by
-      rw [abs_div, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2),
-        div_le_iff₀ (mul_pos (by norm_num) (abs_pos.mpr hs))]
-      linarith [hf.abs_secondDiff_le (x + s) s]
-    have htri := abs_add_le
-      ((f (x + (2 : ℝ) ^ (n + 1) * h) - f x) / ((2 : ℝ) ^ (n + 1) * h) - (f (x + s) - f x) / s)
-      ((f (x + s) - f x) / s - (f (x + h) - f x) / h)
-    rw [sub_add_sub_cancel, hstep] at htri
-    push_cast; linarith
+  have hh0 : 0 < |h| := abs_pos.mpr hh
+  have hnorm := TauCeti.norm_dyadic_slope_sub_le (E := ℝ) (F := ℝ)
+    (fun y s ↦ by simpa only [secondDiff, Real.norm_eq_abs] using hf.abs_secondDiff_le y s)
+    x h n
+  have heq : (f (x + (2 : ℝ) ^ n * h) - f x) / ((2 : ℝ) ^ n * h) - (f (x + h) - f x) / h =
+      (((2 : ℝ) ^ n)⁻¹ • (f (x + (2 : ℝ) ^ n • h) - f x) - (f (x + h) - f x)) / h := by
+    simp only [smul_eq_mul]; field_simp [hh, pow_ne_zero n (two_ne_zero' ℝ)]
+  rw [heq, abs_div, div_le_iff₀ hh0]
+  simpa only [Real.norm_eq_abs] using hnorm
 
 /-- First-difference modulus of continuity for bounded Zygmund functions: for `0 < |h| ≤ 1 / 2`,
 `|f (x + h) - f x| ≤ 4 * |h| * (1 + Real.log (1 / |h|)) * (B + M)`. -/
@@ -688,6 +588,7 @@ theorem abs_sub_le_of_isZygmundWith_of_bounded {M B : ℝ} {f : ℝ → ℝ}
     (hf : IsZygmundWith M f) (hB : 0 ≤ B) (hbd : ∀ x, |f x| ≤ B)
     (x : ℝ) {h : ℝ} (hh0 : 0 < |h|) (hh1 : |h| ≤ 1 / 2) :
     |f (x + h) - f x| ≤ 4 * |h| * (1 + Real.log (1 / |h|)) * (B + M) := by
+  have hM : 0 ≤ M := hf.1
   have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
   have hinv_ge : 2 ≤ 1 / |h| := (le_div_iff₀ hh0).mpr (by linarith)
   have hlog_nonneg : 0 ≤ Real.log (1 / |h|) := Real.log_nonneg (by linarith)
@@ -707,9 +608,9 @@ theorem abs_sub_le_of_isZygmundWith_of_bounded {M B : ℝ} {f : ℝ → ℝ}
   have hm_bd : (m : ℝ) * M / 2 ≤ Real.log (1 / |h|) * M := by
     have hdiv_le : Real.log (1 / |h|) / Real.log 2 ≤ 2 * Real.log (1 / |h|) :=
       (div_le_iff₀ hlog2).mpr (by nlinarith [Real.log_two_gt_d9])
-    linarith [mul_le_mul_of_nonneg_right (show (m : ℝ) / 2 ≤ Real.log (1 / |h|) by linarith) hf.2.1]
+    linarith [mul_le_mul_of_nonneg_right (show (m : ℝ) / 2 ≤ Real.log (1 / |h|) by linarith) hM]
   have hdiv : |f (x + h) - f x| / |h| ≤ 4 * (1 + Real.log (1 / |h|)) * (B + M) := by
-    rw [← abs_div]; nlinarith [hf.2.1]
+    rw [← abs_div]; nlinarith [hM]
   linarith [(div_le_iff₀ hh0).mp hdiv]
 
 /-- General logarithmic slope comparison for Zygmund functions: for `0 < t ≤ s`, the difference
@@ -719,7 +620,7 @@ theorem abs_slope_sub_le_of_isZygmundWith {M : ℝ} {f : ℝ → ℝ} (hf : IsZy
     |(f (x + s) - f x) / s - (f (x + t) - f x) / t| ≤
       M * (2 + Real.log (s / t) / Real.log 2) := by
   have hs : 0 < s := lt_of_lt_of_le ht hts
-  have hM : 0 ≤ M := hf.2.1
+  obtain ⟨hf_cont, hM, hf_diff⟩ := isZygmundWith_iff.mp hf
   obtain ⟨n, hn_le, hpow_le, hpow_gt⟩ := exists_dyadic_bounds ((one_le_div ht).mpr hts)
   let u : ℝ := (2 : ℝ) ^ n * t
   have hu_pos : 0 < u := mul_pos (by positivity) ht
@@ -730,8 +631,9 @@ theorem abs_slope_sub_le_of_isZygmundWith {M : ℝ} {f : ℝ → ℝ} (hf : IsZy
   have hdy : |(f (x + u) - f x) / u - (f (x + t) - f x) / t| ≤ (n : ℝ) * M / 2 :=
     abs_slope_dyadic_sub_le hf x ht.ne' n
   have hchord : |(f (x + s) - f x) / s - (f (x + u) - f x) / u| ≤ M := by
-    have hbd := abs_sub_affine_le_of_secondDiff_le (lt_add_of_pos_right x hs) hM hf.1.continuousOn
-      (fun y r hr0 _ _ _ ↦ hf.2.2 y r hr0) (t := x + u) ⟨by linarith, by linarith⟩
+    have hbd := abs_sub_affine_le_of_secondDiff_le (lt_add_of_pos_right x hs) hM
+      hf_cont.continuousOn (fun y r hr0 _ _ _ ↦ hf_diff y r hr0)
+      (t := x + u) ⟨by linarith, by linarith⟩
     have halg : f (x + u) - (f x + (f (x + s) - f x) / (x + s - x) * (x + u - x)) =
         u * ((f (x + u) - f x) / u - (f (x + s) - f x) / s) := by
       rw [show x + s - x = s by ring, show x + u - x = u by ring]
@@ -749,13 +651,12 @@ theorem abs_slope_sub_le_of_isZygmundWith {M : ℝ} {f : ℝ → ℝ} (hf : IsZy
 /-- The Zygmund class $\Lambda_*(\mathbb{R})$ is closed under pointwise addition. -/
 theorem IsZygmund.add {f g : ℝ → ℝ} (hf : IsZygmund f) (hg : IsZygmund g) :
     IsZygmund (fun x ↦ f x + g x) :=
-  ⟨hf.1.add hg.1, lt_of_le_of_lt (zygmundSeminorm_add_le f g) (ENNReal.add_lt_top.mpr ⟨hf.2, hg.2⟩)⟩
+  TauCeti.IsHomZygmund.add hf hg
 
 /-- The Zygmund class $\Lambda_*(\mathbb{R})$ is closed under scalar multiplication. -/
 theorem IsZygmund.smul {f : ℝ → ℝ} (c : ℝ) (hf : IsZygmund f) :
     IsZygmund (fun x ↦ c * f x) :=
-  ⟨continuous_const.mul hf.1, by
-    rw [zygmundSeminorm_smul]; exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.2⟩
+  TauCeti.IsHomZygmund.smul c hf
 
 /-- The Zygmund class $\Lambda_*(\mathbb{R})$ is closed under affine precomposition. -/
 theorem IsZygmund.comp_affine {f : ℝ → ℝ} (hf : IsZygmund f) (a b : ℝ) :
@@ -763,7 +664,8 @@ theorem IsZygmund.comp_affine {f : ℝ → ℝ} (hf : IsZygmund f) (a b : ℝ) :
   refine ⟨hf.1.comp ((continuous_const.mul continuous_id).add continuous_const), ?_⟩
   by_cases ha : a = 0
   · subst ha; simp
-  · rw [zygmundSeminorm_comp_affine f ha b]
+  · change zygmundSeminorm (fun x ↦ f (a * x + b)) < ∞
+    rw [zygmundSeminorm_comp_affine f ha b]
     exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.2
 
 /-- The little Zygmund class $\lambda_*(\mathbb{R})$ is closed under pointwise addition. -/
@@ -842,7 +744,8 @@ theorem isLittleZygmund_of_contDiff_two_bounded {φ : ℝ → ℝ} {K B : ℝ} (
   have hK0 : 0 ≤ K := (abs_nonneg _).trans (hK 0)
   have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
   have hzyg : IsZygmund φ := by
-    refine IsZygmundWith.isZygmund (M := K + 4 * B) ⟨hφ.continuous, by positivity, fun x h hh ↦ ?_⟩
+    refine IsZygmundWith.isZygmund (M := K + 4 * B)
+      (isZygmundWith_iff.mpr ⟨hφ.continuous, by positivity, fun x h hh ↦ ?_⟩)
     by_cases h1 : h ≤ 1
     · nlinarith [abs_secondDiff_le_of_contDiff_two hφ hK x h, show h ^ 2 ≤ h by nlinarith]
     · push Not at h1
@@ -876,9 +779,9 @@ theorem exists_zygmundSeminorm_mul_le_of_contDiff {φ : ℝ → ℝ} (hφ : Cont
       (fun _ _ ↦ (hφ.differentiable (by norm_num)).differentiableAt)
       (fun y _ ↦ by simpa [Real.norm_eq_abs] using hC₁ y) convex_univ (mem_univ a) (mem_univ b)
   refine ⟨8 * C₀ + 8 * C₁ + C₂, by positivity, fun u B M hB hu huB ↦ ?_⟩
-  have hM : 0 ≤ M := hu.2.1
+  obtain ⟨hu_cont, hM, hu_diff⟩ := isZygmundWith_iff.mp hu
   have hwith : IsZygmundWith ((8 * C₀ + 8 * C₁ + C₂) * (B + M)) (fun x ↦ φ x * u x) := by
-    refine ⟨hφ.continuous.mul hu.1, by positivity, fun x h hh ↦ ?_⟩
+    refine isZygmundWith_iff.mpr ⟨hφ.continuous.mul hu_cont, by positivity, fun x h hh ↦ ?_⟩
     by_cases h1 : h ≤ 1 / 2
     · have hlog_bd : h * (1 + Real.log (1 / h)) ≤ 1 := by
         have hmul := mul_le_mul_of_nonneg_left
@@ -894,7 +797,7 @@ theorem exists_zygmundSeminorm_mul_le_of_contDiff {φ : ℝ → ℝ} (hφ : Cont
           (by rw [abs_neg, abs_of_pos hh]; exact hh) (by rw [abs_neg, abs_of_pos hh]; exact h1)
         rw [abs_neg, abs_of_pos hh, ← sub_eq_add_neg] at hbd; nlinarith
       have ht1 : |φ x * secondDiff u x h| ≤ C₀ * M * h := by
-        rw [abs_mul, mul_assoc]; exact mul_le_mul (hC₀ x) (hu.2.2 x h hh) (abs_nonneg _) hC₀_nn
+        rw [abs_mul, mul_assoc]; exact mul_le_mul (hC₀ x) (hu_diff x h hh) (abs_nonneg _) hC₀_nn
       have ht2 : |(φ (x + h) - φ x) * (u (x + h) - u x)| ≤ 4 * C₁ * (B + M) * h := by
         rw [abs_mul]
         have hφp : |φ (x + h) - φ x| ≤ C₁ * h := by simpa [abs_of_pos hh] using hφ_lip x (x + h)
@@ -934,9 +837,10 @@ theorem isLittleZygmund_id : IsLittleZygmund (id : ℝ → ℝ) := by
   have hsd : ∀ x h : ℝ, secondDiff (id : ℝ → ℝ) x h = 0 := fun x h ↦ by
     simp only [secondDiff_apply, id_eq]; ring
   rw [isLittleZygmund_iff]
-  exact ⟨IsZygmundWith.isZygmund (M := 0) ⟨continuous_id, le_rfl, fun x h _ ↦ by
-    rw [hsd, abs_zero, zero_mul]⟩, fun ε hε ↦ ⟨1, one_pos, fun x h hh0 _ ↦ by
-      rw [hsd, abs_zero]; positivity⟩⟩
+  exact ⟨IsZygmundWith.isZygmund (M := 0)
+    (isZygmundWith_iff.mpr ⟨continuous_id, le_rfl, fun x h _ ↦ by
+      rw [hsd, abs_zero, zero_mul]⟩),
+    fun ε hε ↦ ⟨1, one_pos, fun x h hh0 _ ↦ by rw [hsd, abs_zero]; positivity⟩⟩
 
 /-- The sine function belongs to the little Zygmund class $\lambda_*(\mathbb{R})$. -/
 theorem isLittleZygmund_sin : IsLittleZygmund Real.sin := by
@@ -948,7 +852,8 @@ theorem isLittleZygmund_sin : IsLittleZygmund Real.sin := by
 
 /-- The absolute value function belongs to the Zygmund class $\Lambda_*(\mathbb{R})$. -/
 theorem isZygmund_abs : IsZygmund (abs : ℝ → ℝ) := by
-  refine IsZygmundWith.isZygmund (M := 2) ⟨continuous_abs, by norm_num, fun x h hh ↦ ?_⟩
+  refine IsZygmundWith.isZygmund (M := 2)
+    (isZygmundWith_iff.mpr ⟨continuous_abs, by norm_num, fun x h hh ↦ ?_⟩)
   rw [secondDiff_apply, abs_le]
   have hlo : 2 * |x| ≤ |x + h| + |x - h| := by
     have h2 : 2 * |x| = |(x + h) + (x - h)| := by
@@ -976,10 +881,25 @@ $\Lambda_*(\mathbb{R})$. -/
 theorem not_isZygmund_sq : ¬ IsZygmund (fun x : ℝ ↦ x ^ 2) := by
   rw [isZygmund_iff_exists_isZygmundWith]
   rintro ⟨M, hM⟩
-  have hM0 : 0 ≤ M := hM.2.1
-  have hbd := hM.2.2 0 (M + 1) (by linarith)
+  obtain ⟨_, hM0, hM_diff⟩ := isZygmundWith_iff.mp hM
+  have hbd := hM_diff 0 (M + 1) (by linarith)
   rw [show secondDiff (fun x : ℝ ↦ x ^ 2) 0 (M + 1) = 2 * (M + 1) ^ 2 by
     simp only [secondDiff_apply]; ring, abs_of_nonneg (by positivity)] at hbd
   nlinarith
 
 end Real
+
+namespace TauCeti
+
+/-- Compatibility of `TauCeti.secondDiff` with `Real.secondDiff` on `ℝ → ℝ`. -/
+@[simp] theorem secondDiff_real_eq (f : ℝ → ℝ) (x h : ℝ) :
+    secondDiff f x h = Real.secondDiff f x h := by rfl
+
+/-- Compatibility of `TauCeti.eZygmundSeminorm` with `Real.zygmundSeminorm` for `f : ℝ → ℝ`. -/
+theorem eZygmundSeminorm_real_eq (f : ℝ → ℝ) : eZygmundSeminorm f = Real.zygmundSeminorm f := by
+  rfl
+
+/-- Compatibility of `TauCeti.IsHomZygmund` with `Real.IsZygmund` for `f : ℝ → ℝ`. -/
+theorem isHomZygmund_real_iff (f : ℝ → ℝ) : IsHomZygmund f ↔ Real.IsZygmund f := by rfl
+
+end TauCeti

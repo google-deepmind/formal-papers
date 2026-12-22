@@ -46,6 +46,11 @@ $\mathbb{R}_{\ge 0}^\infty$.
 - `QuantumQuery.boolEval_oneQuery_error_eq_zero`,
   `QuantumQuery.boolEval_zeroQuery_error_ge_half`: nontrivial 1-query upper bound and 0-query
   lower bound witnesses on `Bool → Bool`.
+
+## References
+
+* Bernd Käßemodel, Tino Ullrich, *Quantum integration in Besov spaces with mixed smoothness*,
+  arXiv:2610.17204 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

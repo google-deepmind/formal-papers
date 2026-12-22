@@ -48,6 +48,11 @@ witnesses on `Bool × Bool × Bool` and `Bool`.
 - Witnesses: `ProbabilityTheory.exists_nontrivial_conditional_chernoff_witness`,
   `ProbabilityTheory.exists_cond_violation_exceeds_unshifted_chernoff`,
   `ProbabilityTheory.exists_dependent_violates_conditional_chernoff`.
+
+## References
+
+* Xilin Zhang, Wang Chi Cheung, *Online Resource Allocation for Reusable Resources*,
+  arXiv:2212.02855 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -318,11 +323,11 @@ theorem iCondIndepFun.condExp_finset_prod_ae_eq_prod_of_ae_abs_le {Ω ι : Type*
     (hX : ∀ i ∈ s, Measurable (X i)) {C : ι → ℝ} (h_bdd : ∀ i ∈ s, ∀ᵐ ω ∂P, |X i ω| ≤ C i) :
     P[fun ω ↦ ∏ i ∈ s, X i ω | m'] =ᵐ[P] fun ω ↦ ∏ i ∈ s, P[X i | m'] ω := by
   classical
-  let Y : s → Ω → ℝ := fun i ω ↦ X i.1 ω
+  let Y : s → Ω → ℝ := fun i ω ↦ X i.val ω
   have hY_indep : iCondIndepFun m' hm' Y P := Kernel.iIndepFun.precomp Subtype.coe_injective h_indep
-  have hY_meas : ∀ i : s, Measurable (Y i) := fun i ↦ hX i.1 i.2
-  have hY_bdd : ∀ i : s, ∀ᵐ ω ∂P, |Y i ω| ≤ max (C i.1) 0 := fun i ↦
-    (h_bdd i.1 i.2).mono fun _ hω ↦ hω.trans (le_max_left _ _)
+  have hY_meas : ∀ i : s, Measurable (Y i) := fun i ↦ hX i.val i.property
+  have hY_bdd : ∀ i : s, ∀ᵐ ω ∂P, |Y i ω| ≤ max (C i.val) 0 := fun i ↦
+    (h_bdd i.val i.property).mono fun _ hω ↦ hω.trans (le_max_left _ _)
   have hsub : ∀ t : Finset s,
       P[fun ω ↦ ∏ i ∈ t, Y i ω | m'] =ᵐ[P] fun ω ↦ ∏ i ∈ t, P[Y i | m'] ω := by
     intro t
@@ -336,7 +341,7 @@ theorem iCondIndepFun.condExp_finset_prod_ae_eq_prod_of_ae_abs_le {Ω ι : Type*
         ext ω; exact Finset.prod_apply ω t Y
       have hprod_meas : Measurable (∏ j ∈ t, Y j) := by
         rw [hprod_fun]; exact Finset.measurable_fun_prod t fun j _ ↦ hY_meas j
-      have hprod_bdd : ∀ᵐ ω ∂P, |(∏ j ∈ t, Y j) ω| ≤ ∏ j ∈ t, max (C j.1) 0 := by
+      have hprod_bdd : ∀ᵐ ω ∂P, |(∏ j ∈ t, Y j) ω| ≤ ∏ j ∈ t, max (C j.val) 0 := by
         filter_upwards [(Filter.eventually_all_finset t).2 fun j _ ↦ hY_bdd j] with ω hω
         rw [Finset.prod_apply, Finset.abs_prod]
         exact Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) hω
@@ -366,19 +371,19 @@ theorem iCondIndepFun.condExp_finset_prod_ae_eq_prod_of_ae_mem_Icc {Ω ι : Type
     {a b : ℝ} (h_mem : ∀ i ∈ s, ∀ᵐ ω ∂P, f i (X i ω) ∈ Set.Icc a b) :
     P[fun ω ↦ ∏ i ∈ s, f i (X i ω) | m'] =ᵐ[P]
       fun ω ↦ ∏ i ∈ s, P[fun ω' ↦ f i (X i ω') | m'] ω := by
-  have h_comp : iCondIndepFun m' hm' (fun (i : s) (ω : Ω) ↦ f i.1 (X i.1 ω)) P :=
+  have h_comp : iCondIndepFun m' hm' (fun (i : s) (ω : Ω) ↦ f i.val (X i.val ω)) P :=
     (Kernel.iIndepFun.precomp Subtype.coe_injective h_indep).comp
-      (fun i : s ↦ f i.1) (fun i ↦ hf i.1 i.2)
+      (fun i : s ↦ f i.val) (fun i ↦ hf i.val i.property)
   have h_fac := h_comp.condExp_finset_prod_ae_eq_prod_of_ae_abs_le Finset.univ
-    (fun i _ ↦ (hf i.1 i.2).comp (hX i.1 i.2)) (C := fun _ ↦ max |a| |b|)
-    fun i _ ↦ (h_mem i.1 i.2).mono fun ω hω ↦ abs_le.2
+    (fun i _ ↦ (hf i.val i.property).comp (hX i.val i.property)) (C := fun _ ↦ max |a| |b|)
+    fun i _ ↦ (h_mem i.val i.property).mono fun ω hω ↦ abs_le.2
       ⟨by linarith [neg_abs_le a, abs_nonneg b, hω.1, le_max_left |a| |b|],
         by linarith [le_abs_self b, abs_nonneg a, hω.2, le_max_right |a| |b|]⟩
   have h1 : (fun ω ↦ ∏ i ∈ s, f i (X i ω)) =
-      fun ω ↦ ∏ i : s, f i.1 (X i.1 ω) := by
+      fun ω ↦ ∏ i : s, f i.val (X i.val ω) := by
     ext ω; exact (Finset.prod_coe_sort s (fun i ↦ f i (X i ω))).symm
   have h2 : (fun ω ↦ ∏ i ∈ s, P[fun ω' ↦ f i (X i ω') | m'] ω) =
-      fun ω ↦ ∏ i : s, P[fun ω' ↦ f i.1 (X i.1 ω') | m'] ω := by
+      fun ω ↦ ∏ i : s, P[fun ω' ↦ f i.val (X i.val ω') | m'] ω := by
     ext ω; exact (Finset.prod_coe_sort s (fun i ↦ P[fun ω' ↦ f i (X i ω') | m'] ω)).symm
   rwa [h1, h2]
 
@@ -1426,7 +1431,7 @@ theorem exists_cond_violation_exceeds_unshifted_chernoff :
       ext b; cases b <;> simp [X] <;> norm_num, fairBoolProb_real_apply]
     have hben : bennettRate 2 = 3 * Real.log 3 - 2 := by rw [bennettRate_def]; norm_num
     rw [hben, show -(2 / 2 : ℝ) * (3 * Real.log 3 - 2) = 2 - 3 * Real.log 3 by ring,
-      Real.exp_sub, show Real.exp 2 = Real.exp 1 ^ 2 by rw [← Real.exp_nat_mul]; norm_num,
+      Real.exp_sub, show Real.exp 2 = Real.exp 1 ^ 2 by rw [← exp_natCast_mul]; norm_num,
       show Real.exp (3 * Real.log 3) = 27 by
         rw [mul_comm, Real.exp_mul, Real.exp_log (by norm_num)]; norm_num]
     have hlt : Real.exp 1 ^ 2 / 27 < 1 / 2 := by

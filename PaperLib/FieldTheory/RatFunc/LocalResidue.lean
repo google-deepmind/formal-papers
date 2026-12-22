@@ -639,8 +639,8 @@ theorem sum_resFinite_add_resInfty_eq_zero (r : RatFunc ℂ) (S : Finset ℂ)
     simp only [map_pow, div_eq_mul_inv, gi, Finset.prod_inv_distrib, inv_pow]
   rw [← hr_lhs] at hr_eq
   have hterm : ∀ a ∈ S₀, ∀ j : Fin (n a),
-      algebraMap ℂ[X] (RatFunc ℂ) (rem a j) * gi a ^ (j.1 + 1) =
-        ((rem a j).coeff 0) • (((X - C a) ^ (j.1 + 1))⁻¹) := by
+      algebraMap ℂ[X] (RatFunc ℂ) (rem a j) * gi a ^ (j.val + 1) =
+        ((rem a j).coeff 0) • (((X - C a) ^ (j.val + 1))⁻¹) := by
     intro a ha j
     have hlt := hdeg a ha j
     rw [Polynomial.degree_X_sub_C a] at hlt
@@ -654,37 +654,37 @@ theorem sum_resFinite_add_resInfty_eq_zero (r : RatFunc ℂ) (S : Finset ℂ)
     conv_lhs => rw [hrem]
     rw [algebraMap_C, smul_eq_C_mul]
     congr 1
-    change (algebraMap ℂ[X] (RatFunc ℂ) (Polynomial.X - Polynomial.C a))⁻¹ ^ (j.1 + 1) = _
+    change (algebraMap ℂ[X] (RatFunc ℂ) (Polynomial.X - Polynomial.C a))⁻¹ ^ (j.val + 1) = _
     rw [map_sub, algebraMap_X, algebraMap_C, inv_pow]
   have hres_fin (σ : ℂ) : resFinite σ r =
-      ∑ a ∈ S₀, ∑ j : Fin (n a), if a = σ ∧ j.1 = 0 then (rem a j).coeff 0 else 0 := by
+      ∑ a ∈ S₀, ∑ j : Fin (n a), if a = σ ∧ j.val = 0 then (rem a j).coeff 0 else 0 := by
     rw [hr_eq, resFinite_add, resFinite_algebraMap, zero_add, resFinite_sum]
     refine Finset.sum_congr rfl fun a ha ↦ ?_
     rw [resFinite_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [hterm a ha j, resFinite_smul, resFinite_inv_X_sub_C_pow]
-    by_cases hcond : a = σ ∧ j.1 = 0 <;> simp [hcond]
+    by_cases hcond : a = σ ∧ j.val = 0 <;> simp [hcond]
   have hres_inf : resInfty r =
-      ∑ a ∈ S₀, ∑ j : Fin (n a), if j.1 = 0 then -((rem a j).coeff 0) else 0 := by
+      ∑ a ∈ S₀, ∑ j : Fin (n a), if j.val = 0 then -((rem a j).coeff 0) else 0 := by
     rw [hr_eq, resInfty_add, resInfty_algebraMap, zero_add, resInfty_sum]
     refine Finset.sum_congr rfl fun a ha ↦ ?_
     rw [resInfty_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [hterm a ha j, resInfty_smul, resInfty_inv_X_sub_C_pow]
-    by_cases hj : j.1 = 0 <;> simp [hj]
+    by_cases hj : j.val = 0 <;> simp [hj]
   simp_rw [hres_fin]
   rw [Finset.sum_comm]
   have hinner : ∀ a ∈ S₀,
-      (∑ σ ∈ S, ∑ j : Fin (n a), if a = σ ∧ j.1 = 0 then (rem a j).coeff 0 else 0) =
-        ∑ j : Fin (n a), if j.1 = 0 then (rem a j).coeff 0 else 0 := fun a ha ↦ by
+      (∑ σ ∈ S, ∑ j : Fin (n a), if a = σ ∧ j.val = 0 then (rem a j).coeff 0 else 0) =
+        ∑ j : Fin (n a), if j.val = 0 then (rem a j).coeff 0 else 0 := fun a ha ↦ by
     rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun j _ ↦ by
-      by_cases hj : j.1 = 0 <;> simp [hj, hS₀_sub ha]
+      by_cases hj : j.val = 0 <;> simp [hj, hS₀_sub ha]
   rw [Finset.sum_congr rfl hinner, hres_inf, ← Finset.sum_add_distrib]
   refine Finset.sum_eq_zero fun a _ ↦ ?_
   rw [← Finset.sum_add_distrib]
   exact Finset.sum_eq_zero fun j _ ↦ by
-    by_cases hj : j.1 = 0 <;> simp [hj]
+    by_cases hj : j.val = 0 <;> simp [hj]
 
 end Residues
 

@@ -209,28 +209,29 @@ private lemma local_box_qe_and_puiseux {n k' M : ℕ}
               Φ (fun j ↦ SignType.sign (F j (fun i ↦ g i s, fun l ↦ y l s))) := by
     intro σ
     let Active := {j : Fin M // (σ j).isSome}
-    let domPair (α : Active) : Fin (N α.1) × Bool := Option.get (σ α.1) α.2
-    have hdom_eq : ∀ α : Active, σ α.1 = some (domPair α) := fun α ↦ (Option.some_get α.2).symm
+    let domPair (α : Active) : Fin (N α.val) × Bool := Option.get (σ α.val) α.property
+    have hdom_eq : ∀ α : Active, σ α.val = some (domPair α) :=
+        fun α ↦ (Option.some_get α.property).symm
     let RatioIdx := {p : Σ j : Fin M, Fin (N j) //
       ∃ ν₀ pos, σ p.1 = some (ν₀, pos) ∧ p.2 ≠ ν₀}
     let L : ℕ := Fintype.card RatioIdx
     let eL : Fin L ≃ RatioIdx := (Fintype.equivFin RatioIdx).symm
     let wOf : Fin L → (Fin n → ℝ) → ℝ := fun l x ↦
-      let p := (eL l).1
+      let p := (eL l).val
       let ν₀ := (domPair ⟨p.1, by
-        rcases (eL l).2 with ⟨ν₀, pos, hσ, _⟩; rw [hσ]; rfl⟩).1
+        rcases (eL l).property with ⟨ν₀, pos, hσ, _⟩; rw [hσ]; rfl⟩).1
       restrictedDiv (aTerm p.1 p.2 x) (aTerm p.1 ν₀ x)
     have hwOf_tf : ∀ l, IsTermFun restrictedAnalyticDivFamily (wOf l) := fun l ↦
       isTermFun_restrictedDiv (haTerm_tf _ _) (haTerm_tf _ _)
     have hwOf_cube : ∀ x, (fun l ↦ wOf l x) ∈ unitCube L := fun x ↦
       mem_unitCube_iff.mpr fun l ↦ abs_le.mp (abs_restrictedDiv_le_one _ _)
-    let coeffW (w : Fin L → ℝ) (α : Active) (ν : Fin (N α.1)) : ℝ :=
+    let coeffW (w : Fin L → ℝ) (α : Active) (ν : Fin (N α.val)) : ℝ :=
       if h : ν = (domPair α).1 then 1
-      else w (eL.symm ⟨⟨α.1, ν⟩, ⟨(domPair α).1, (domPair α).2, hdom_eq α, h⟩⟩)
+      else w (eL.symm ⟨⟨α.val, ν⟩, ⟨(domPair α).1, (domPair α).2, hdom_eq α, h⟩⟩)
     let Ftilde : Active → (Fin (n + L) → ℝ) × (Fin (k' + 1) → ℝ) → ℝ := fun α p ↦
-      ∑ ν : Fin (N α.1),
+      ∑ ν : Fin (N α.val),
         coeffW (fun l ↦ p.1 (Fin.natAdd n l)) α ν *
-          u α.1 ν (fun i ↦ p.1 (Fin.castAdd L i), p.2)
+          u α.val ν (fun i ↦ p.1 (Fin.castAdd L i), p.2)
     let Φ_σ : (Active → SignType) → Prop := fun sv ↦
       Φ fun j ↦
         if h : (σ j).isSome then
@@ -304,9 +305,9 @@ private lemma local_box_qe_and_puiseux {n k' M : ℕ}
         AnalyticAt ℝ (Ftilde α) (Fin.append x₀ w₀, y₀) := by
       intro w₀ α
       have heq : Ftilde α =
-          ∑ ν : Fin (N α.1), fun p : (Fin (n + L) → ℝ) × (Fin (k' + 1) → ℝ) ↦
+          ∑ ν : Fin (N α.val), fun p : (Fin (n + L) → ℝ) × (Fin (k' + 1) → ℝ) ↦
             coeffW (fun l ↦ p.1 (Fin.natAdd n l)) α ν *
-              u α.1 ν (fun i ↦ p.1 (Fin.castAdd L i), p.2) := by
+              u α.val ν (fun i ↦ p.1 (Fin.castAdd L i), p.2) := by
         ext p
         simp only [Ftilde, Finset.sum_apply]
       rw [heq]
@@ -323,12 +324,12 @@ private lemma local_box_qe_and_puiseux {n k' M : ℕ}
           (analyticAt_pi_iff.2 fun i ↦
             (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (n + L) ↦ ℝ)
               (Fin.castAdd L i)).analyticAt _).comp analyticAt_fst
-        exact (hu_an α.1 ν).comp_of_eq (hx_an.prod analyticAt_snd) (by simp)
+        exact (hu_an α.val ν).comp_of_eq (hx_an.prod analyticAt_snd) (by simp)
     have hFtilde_nz : ∀ (w₀ : Fin L → ℝ) (α : Active),
         ¬ (fun y ↦ Ftilde α (Fin.append x₀ w₀, y)) =ᶠ[𝓝 y₀] 0 := by
       intro w₀ α
       have hslice : (fun y ↦ Ftilde α (Fin.append x₀ w₀, y)) =
-          fun y ↦ ∑ ν : Fin (N α.1), coeffW w₀ α ν * u α.1 ν (x₀, y) := by
+          fun y ↦ ∑ ν : Fin (N α.val), coeffW w₀ α ν * u α.val ν (x₀, y) := by
         ext y
         dsimp only [Ftilde]
         refine Finset.sum_congr rfl fun ν _ ↦ ?_
@@ -338,7 +339,7 @@ private lemma local_box_qe_and_puiseux {n k' M : ℕ}
           funext fun i ↦ Fin.append_left _ _ i
         rw [h1, h2]
       rw [hslice]
-      refine hlin α.1 (coeffW w₀ α) ⟨(domPair α).1, ?_⟩
+      refine hlin α.val (coeffW w₀ α) ⟨(domPair α).1, ?_⟩
       simp [coeffW]
     choose δ_xw ry_w hδ_xw_pos hry_w_pos hstep_w using fun w₀ : Fin L → ℝ ↦
       weierstrass_step_qe_and_puiseux ih Φ_σ (hFtilde_an w₀) (hFtilde_nz w₀)
@@ -469,7 +470,7 @@ private lemma local_box_qe_and_puiseux {n k' M : ℕ}
         have hy0 : (fun l ↦ y l s) ∈ Metric.closedBall y₀ r₀ :=
           Metric.closedBall_subset_closedBall (le_trans hr_y'_le (min_le_left _ _)) hy_mem.2
         exact ⟨hy_mem, (hΦ_σ_iff _ _ hx0 hy0 hs.1.2).mpr hΦ⟩
-    choose Kw hKw_pos hKw_puis using fun w : W ↦ (hSub_ok w.1 w.2).2
+    choose Kw hKw_pos hKw_puis using fun w : W ↦ (hSub_ok w.val w.property).2
     let K_W : ℕ := ∏ w : W, Kw w
     have hK_W_pos : 0 < K_W := Finset.prod_pos fun w _ ↦ hKw_pos w
     constructor
@@ -478,12 +479,12 @@ private lemma local_box_qe_and_puiseux {n k' M : ℕ}
     · refine ⟨K_W, hK_W_pos, fun p hp g hg hev ↦ ?_⟩
       rw [hPiece_eq] at hev
       have hev_sub : ∀ᶠ s : ℝ in 𝓝[>] 0,
-          (fun i ↦ g i s) ∈ ⋃ w₀ : W, SubPiece w₀.1 :=
+          (fun i ↦ g i s) ∈ ⋃ w₀ : W, SubPiece w₀.val :=
         hev.mono fun s hs ↦ by
           obtain ⟨w₀, hw₀, hmem⟩ := Set.mem_iUnion₂.mp hs
           exact Set.mem_iUnion.mpr ⟨⟨w₀, hw₀⟩, hmem⟩
       obtain ⟨w, hmem_ev⟩ := eventually_mem_exists_of_iUnion_isQF (ι := W)
-        (fun w' ↦ (hSub_ok w'.1 w'.2).1) (fun i ↦ (hg i).toIsPuiseuxAtZero) hev_sub
+        (fun w' ↦ (hSub_ok w'.val w'.property).1) (fun i ↦ (hg i).toIsPuiseuxAtZero) hev_sub
       obtain ⟨y, hy_puis, hy_ev⟩ := hKw_puis w p hp g hg hmem_ev
       have hdvd : p * Kw w ∣ p * K_W :=
         mul_dvd_mul_left p (Finset.dvd_prod_of_mem Kw (Finset.mem_univ w))
@@ -597,18 +598,18 @@ theorem cubeAnalyticProj_qe_and_puiseux (k : ℕ) :
     let K_box : Set ((Fin n → ℝ) × (Fin (k' + 1) → ℝ)) := unitCube n ×ˢ unitCube (k' + 1)
     have hK_comp : IsCompact K_box := (isCompact_unitCube' n).prod (isCompact_unitCube' (k' + 1))
     choose rx ry hrx_pos hry_pos hloc_qf hloc_puis using fun p : {p // p ∈ K_box} ↦
-      local_box_qe_and_puiseux ih F Φ hF_an p.2.1 p.2.2
+      local_box_qe_and_puiseux ih F Φ hF_an p.property.1 p.property.2
     let openBox (p : {p // p ∈ K_box}) : Set ((Fin n → ℝ) × (Fin (k' + 1) → ℝ)) :=
-      Metric.ball p.1.1 (rx p) ×ˢ Metric.ball p.1.2 (ry p)
+      Metric.ball p.val.1 (rx p) ×ˢ Metric.ball p.val.2 (ry p)
     have hcov : K_box ⊆ ⋃ p : {p // p ∈ K_box}, openBox p := fun q hq ↦
       Set.mem_iUnion.mpr ⟨⟨q, hq⟩,
         Metric.mem_ball_self (hrx_pos ⟨q, hq⟩), Metric.mem_ball_self (hry_pos ⟨q, hq⟩)⟩
     obtain ⟨I, hI_cov⟩ := hK_comp.elim_finite_subcover openBox
       (fun p ↦ Metric.isOpen_ball.prod Metric.isOpen_ball) hcov
     let LocSet (p : {p // p ∈ K_box}) : Set (Fin n → ℝ) :=
-      {x : Fin n → ℝ | x ∈ unitCube n ∩ Metric.closedBall p.1.1 (rx p) ∧
+      {x : Fin n → ℝ | x ∈ unitCube n ∩ Metric.closedBall p.val.1 (rx p) ∧
         ∃ y : Fin (k' + 1) → ℝ,
-          y ∈ unitCube (k' + 1) ∩ Metric.closedBall p.1.2 (ry p) ∧
+          y ∈ unitCube (k' + 1) ∩ Metric.closedBall p.val.2 (ry p) ∧
           Φ (fun j ↦ SignType.sign (F j (x, y)))}
     have hProj_eq : CubeAnalyticProj F Φ = ⋃ p ∈ I, LocSet p := by
       ext x
@@ -621,7 +622,7 @@ theorem cubeAnalyticProj_qe_and_puiseux (k : ℕ) :
           y, ⟨hy, Metric.ball_subset_closedBall hp_ball.2⟩, hΦ⟩
       · rintro ⟨p, _, ⟨hx, _⟩, y, ⟨hy, _⟩, hΦ⟩
         exact ⟨hx, y, hy, hΦ⟩
-    choose Kp hKp_pos hKp_puis using fun q : I ↦ hloc_puis q.1
+    choose Kp hKp_pos hKp_puis using fun q : I ↦ hloc_puis q.val
     let K_all : ℕ := ∏ q : I, Kp q
     have hK_all_pos : 0 < K_all := Finset.prod_pos fun q _ ↦ hKp_pos q
     constructor
@@ -630,12 +631,12 @@ theorem cubeAnalyticProj_qe_and_puiseux (k : ℕ) :
     · refine ⟨K_all, hK_all_pos, fun p hp g hg hev ↦ ?_⟩
       rw [hProj_eq] at hev
       have hev_sub : ∀ᶠ t : ℝ in 𝓝[>] 0,
-          (fun i ↦ g i t) ∈ ⋃ q : I, LocSet q.1 :=
+          (fun i ↦ g i t) ∈ ⋃ q : I, LocSet q.val :=
         hev.mono fun t ht ↦ by
           obtain ⟨q, hqI, hmem⟩ := Set.mem_iUnion₂.mp ht
           exact Set.mem_iUnion.mpr ⟨⟨q, hqI⟩, hmem⟩
       obtain ⟨q, hq_ev⟩ := eventually_mem_exists_of_iUnion_isQF (ι := I)
-        (fun q' ↦ hloc_qf q'.1) (fun i ↦ (hg i).toIsPuiseuxAtZero) hev_sub
+        (fun q' ↦ hloc_qf q'.val) (fun i ↦ (hg i).toIsPuiseuxAtZero) hev_sub
       obtain ⟨y, hy_puis, hy_ev⟩ := hKp_puis q p hp g hg hq_ev
       have hdvd : p * Kp q ∣ p * K_all :=
         mul_dvd_mul_left p (Finset.dvd_prod_of_mem Kp (Finset.mem_univ q))

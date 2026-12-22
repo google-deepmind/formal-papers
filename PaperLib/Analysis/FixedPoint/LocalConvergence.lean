@@ -177,7 +177,7 @@ private lemma rpow_mul_pow_inv_nat {B c : ℝ} (hB : 0 ≤ B) (hc : 0 ≤ c) {k 
 
 private lemma tendsto_zero_of_delayed_contraction {x : ℕ → ℝ} (hx_nonneg : ∀ k, 0 ≤ x k)
     {m : ℕ} {ρ : ℝ} (hρ_pos : 0 < ρ) (hρ_lt : ρ < 1)
-    (hrec : ∀ k : ℕ, ∃ j : Fin (min k m + 1), x (k + 1) ≤ ρ * x (k - j.1)) :
+    (hrec : ∀ k : ℕ, ∃ j : Fin (min k m + 1), x (k + 1) ≤ ρ * x (k - j.val)) :
     Tendsto x atTop (𝓝 0) := by
   let s : ℝ := ρ ^ ((1 : ℝ) / ((m : ℝ) + 1))
   have hs_pos : 0 < s := Real.rpow_pos_of_pos hρ_pos _
@@ -193,14 +193,14 @@ private lemma tendsto_zero_of_delayed_contraction {x : ℕ → ℝ} (hx_nonneg :
       rcases n with _ | k
       · simp
       · obtain ⟨j, hj⟩ := hrec k
-        have hih := ih (k - j.1) (Nat.lt_succ_of_le (Nat.sub_le k j.1))
-        have hj_le_k : j.1 ≤ k := (Nat.lt_succ_iff.mp j.2).trans (min_le_left k m)
-        have hj_le_m : j.1 ≤ m := (Nat.lt_succ_iff.mp j.2).trans (min_le_right k m)
-        have hpow_le : s ^ ((m + 1) + (k - j.1)) ≤ s ^ (k + 1) :=
+        have hih := ih (k - j.val) (Nat.lt_succ_of_le (Nat.sub_le k j.val))
+        have hj_le_k : j.val ≤ k := (Nat.lt_succ_iff.mp j.isLt).trans (min_le_left k m)
+        have hj_le_m : j.val ≤ m := (Nat.lt_succ_iff.mp j.isLt).trans (min_le_right k m)
+        have hpow_le : s ^ ((m + 1) + (k - j.val)) ≤ s ^ (k + 1) :=
           pow_le_pow_of_le_one hs_pos.le hs_lt.le (by omega)
         exact hj.trans ((mul_le_mul_of_nonneg_left hih hρ_pos.le).trans
-          ((by rw [pow_add s (m + 1) (k - j.1), hs_pow, mul_assoc] :
-            ρ * (s ^ (k - j.1) * x 0) = s ^ ((m + 1) + (k - j.1)) * x 0).trans_le
+          ((by rw [pow_add s (m + 1) (k - j.val), hs_pow, mul_assoc] :
+            ρ * (s ^ (k - j.val) * x 0) = s ^ ((m + 1) + (k - j.val)) * x 0).trans_le
               (mul_le_mul_of_nonneg_right hpow_le (hx_nonneg 0))))
   exact squeeze_zero hx_nonneg hbound
     (by simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hs_pos.le hs_lt).mul_const (x 0))
@@ -208,7 +208,7 @@ private lemma tendsto_zero_of_delayed_contraction {x : ℕ → ℝ} (hx_nonneg :
 private lemma exists_geom_bound_of_delayed_quadratic {x : ℕ → ℝ} (hx_nonneg : ∀ k, 0 ≤ x k)
     (hx_le_zero : ∀ k, x k ≤ x 0) (hx_tendsto : Tendsto x atTop (𝓝 0))
     {m : ℕ} {c C₂ : ℝ} (hc0 : 0 ≤ c)
-    (hrec : ∀ k : ℕ, ∃ j : Fin (min k m + 1), x (k + 1) ≤ c * x k + C₂ * x (k - j.1) ^ 2)
+    (hrec : ∀ k : ℕ, ∃ j : Fin (min k m + 1), x (k + 1) ≤ c * x k + C₂ * x (k - j.val) ^ 2)
     {cHat : ℝ} (hcHat_gt : c < cHat) (hcHat_lt : cHat < 1) :
     ∃ C > 0, ∀ k : ℕ, x k ≤ C * cHat ^ k * x 0 := by
   have hcHat_pos : 0 < cHat := lt_of_le_of_lt hc0 hcHat_gt
@@ -232,14 +232,14 @@ private lemma exists_geom_bound_of_delayed_quadratic {x : ℕ → ℝ} (hx_nonne
     · push Not at hn
       obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
       obtain ⟨j, hj⟩ := hrec k
-      have hj_le_k : j.1 ≤ k := (Nat.lt_succ_iff.mp j.2).trans (min_le_left k m)
-      have hj_le_m : j.1 ≤ m := (Nat.lt_succ_iff.mp j.2).trans (min_le_right k m)
-      have hC2_lt : C₂ * x (k - j.1) ≤ η := (hK (k - j.1) (by omega)).le
-      have hxi_bound : x (k - j.1) ≤ C * cHat ^ (k - m) * x 0 :=
-        (ih (k - j.1) (Nat.lt_succ_of_le (Nat.sub_le k j.1))).trans (mul_le_mul_of_nonneg_right
+      have hj_le_k : j.val ≤ k := (Nat.lt_succ_iff.mp j.isLt).trans (min_le_left k m)
+      have hj_le_m : j.val ≤ m := (Nat.lt_succ_iff.mp j.isLt).trans (min_le_right k m)
+      have hC2_lt : C₂ * x (k - j.val) ≤ η := (hK (k - j.val) (by omega)).le
+      have hxi_bound : x (k - j.val) ≤ C * cHat ^ (k - m) * x 0 :=
+        (ih (k - j.val) (Nat.lt_succ_of_le (Nat.sub_le k j.val))).trans (mul_le_mul_of_nonneg_right
           (mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hcHat_pos.le hcHat_lt.le (by omega))
             hC_pos.le) (hx_nonneg 0))
-      have hquad : C₂ * x (k - j.1) ^ 2 ≤ η * (C * cHat ^ (k - m) * x 0) := by
+      have hquad : C₂ * x (k - j.val) ^ 2 ≤ η * (C * cHat ^ (k - m) * x 0) := by
         rw [sq, ← mul_assoc]; exact mul_le_mul hC2_lt hxi_bound (hx_nonneg _) hη_pos.le
       have hcomb : c * cHat ^ k + η * cHat ^ (k - m) = cHat ^ (k + 1) := by
         dsimp only [η]
@@ -344,12 +344,12 @@ private lemma depthM_c11_one_step_from_window {G : H → H} {uStar : H} {r c a M
     (hu_next : u (k + 1) = andersonStep G (andersonWindow u m k) (α k) 1)
     (hwin_ball : ∀ j, andersonWindow u m k j ∈ Metric.closedBall uStar r)
     (hwin_x0 : ∀ j : Fin (min k m + 1),
-      ‖andersonResidual G (u (k - j.1))‖ ≤ ‖andersonResidual G (u 0)‖)
+      ‖andersonResidual G (u (k - j.val))‖ ≤ ‖andersonResidual G (u 0)‖)
     (hxk_le_x0 : ‖andersonResidual G (u k)‖ ≤ ‖andersonResidual G (u 0)‖) :
     u (k + 1) ∈ Metric.closedBall uStar r ∧
     ‖andersonResidual G (u (k + 1))‖ ≤ ‖andersonResidual G (u 0)‖ ∧ ∃ j : Fin (min k m + 1),
       ‖andersonResidual G (u (k + 1))‖ ≤ c * ‖andersonResidual G (u k)‖ +
-        a * (Mα ^ 2 + Mα) / (2 * (1 - c) ^ 2) * ‖andersonResidual G (u (k - j.1))‖ ^ 2 := by
+        a * (Mα ^ 2 + Mα) / (2 * (1 - c) ^ 2) * ‖andersonResidual G (u (k - j.val))‖ ^ 2 := by
   rcases hC with ⟨hFix, hr, hc0, hc1, ha, hLipG, hDiffG, hLipDG⟩
   have huStar_mem : uStar ∈ Metric.closedBall uStar r := Metric.mem_closedBall_self hr.le
   have h1mc : 0 < 1 - c := sub_pos.mpr hc1
@@ -358,8 +358,8 @@ private lemma depthM_c11_one_step_from_window {G : H → H} {uStar : H} {r c a M
   let C₂ : ℝ := a * (Mα ^ 2 + Mα) / (2 * (1 - c) ^ 2)
   have hC₂_nonneg : 0 ≤ C₂ := by dsimp only [C₂]; positivity
   obtain ⟨jMax, _, hjMax⟩ := Finset.exists_max_image Finset.univ
-    (fun j : Fin (min k m + 1) ↦ x (k - j.1)) ⟨0, Finset.mem_univ 0⟩
-  let Mk : ℝ := x (k - jMax.1)
+    (fun j : Fin (min k m + 1) ↦ x (k - j.val)) ⟨0, Finset.mem_univ 0⟩
+  let Mk : ℝ := x (k - jMax.val)
   have hMk_nonneg : 0 ≤ Mk := hx_nonneg _
   have hMk_le_x0 : Mk ≤ x 0 := hwin_x0 jMax
   have hwin_dist : ∀ j : Fin (min k m + 1),
@@ -458,7 +458,7 @@ private lemma depthM_c11_rLinear_core
     linarith [show ((1 + c) / 2 - c) * (2 * (1 - c) ^ 2) = (1 - c) ^ 3 by ring]
   have hInv : ∀ n : ℕ, u n ∈ Metric.closedBall uStar r ∧ x n ≤ x 0 ∧
       (1 ≤ n → ∃ j : Fin (min (n - 1) m + 1),
-        x n ≤ c * x (n - 1) + C₂ * x ((n - 1) - j.1) ^ 2) := fun n ↦ by
+        x n ≤ c * x (n - 1) + C₂ * x ((n - 1) - j.val) ^ 2) := fun n ↦ by
     induction n using Nat.strong_induction_on with
     | ind n ih =>
       rcases n with _ | k
@@ -481,27 +481,27 @@ private lemma depthM_c11_rLinear_core
           obtain ⟨hα_aff, hα_l1, hα_comb, hu_next⟩ := hStep k (Nat.succ_le_succ (Nat.zero_le k'))
           obtain ⟨huNext_ball, hx_next_le_x0, jMax, hx_step⟩ :=
             depthM_c11_one_step_from_window hC hMα_pos m u α hMα_x0_le_r hC₂_x0_le k hα_aff hα_l1
-              hα_comb hu_next (fun j ↦ (ih (k - j.1) (Nat.lt_succ_of_le (Nat.sub_le k j.1))).1)
-              (fun j ↦ (ih (k - j.1) (Nat.lt_succ_of_le (Nat.sub_le k j.1))).2.1)
+              hα_comb hu_next (fun j ↦ (ih (k - j.val) (Nat.lt_succ_of_le (Nat.sub_le k j.val))).1)
+              (fun j ↦ (ih (k - j.val) (Nat.lt_succ_of_le (Nat.sub_le k j.val))).2.1)
               (ih k (Nat.lt_succ_self k)).2.1
           exact ⟨huNext_ball, hx_next_le_x0,
             fun _ ↦ ⟨jMax, by simpa only [Nat.add_sub_cancel] using hx_step⟩⟩
   have hBall : ∀ k : ℕ, u k ∈ Metric.closedBall uStar r := fun k ↦ (hInv k).1
   have hMono : ∀ k : ℕ, x k ≤ x 0 := fun k ↦ (hInv k).2.1
-  have hRecQuad : ∀ k : ℕ, ∃ j : Fin (min k m + 1), x (k + 1) ≤ c * x k + C₂ * x (k - j.1) ^ 2 :=
+  have hRecQuad : ∀ k : ℕ, ∃ j : Fin (min k m + 1), x (k + 1) ≤ c * x k + C₂ * x (k - j.val) ^ 2 :=
     fun k ↦ by
       obtain ⟨j, hj⟩ := (hInv (k + 1)).2.2 (Nat.succ_le_succ (Nat.zero_le k))
       exact ⟨j, by simpa only [Nat.add_sub_cancel] using hj⟩
-  have hRecDelay : ∀ k : ℕ, ∃ j : Fin (min k m + 1), x (k + 1) ≤ ρ * x (k - j.1) := fun k ↦ by
+  have hRecDelay : ∀ k : ℕ, ∃ j : Fin (min k m + 1), x (k + 1) ≤ ρ * x (k - j.val) := fun k ↦ by
     obtain ⟨jMax, _, hjMax⟩ := Finset.exists_max_image Finset.univ
-      (fun j : Fin (min k m + 1) ↦ x (k - j.1)) ⟨0, Finset.mem_univ 0⟩
+      (fun j : Fin (min k m + 1) ↦ x (k - j.val)) ⟨0, Finset.mem_univ 0⟩
     obtain ⟨j, hj⟩ := hRecQuad k
     refine ⟨jMax, ?_⟩
-    have hxk_le : x k ≤ x (k - jMax.1) := by simpa using hjMax 0 (Finset.mem_univ 0)
-    have hxj_le : x (k - j.1) ≤ x (k - jMax.1) := hjMax j (Finset.mem_univ j)
-    have hC2_j : C₂ * x (k - j.1) ≤ ρ - c :=
+    have hxk_le : x k ≤ x (k - jMax.val) := by simpa using hjMax 0 (Finset.mem_univ 0)
+    have hxj_le : x (k - j.val) ≤ x (k - jMax.val) := hjMax j (Finset.mem_univ j)
+    have hC2_j : C₂ * x (k - j.val) ≤ ρ - c :=
       (mul_le_mul_of_nonneg_left (hMono _) hC₂_nonneg).trans hC₂_x0_le
-    have hquad_le : C₂ * x (k - j.1) ^ 2 ≤ (ρ - c) * x (k - jMax.1) := by
+    have hquad_le : C₂ * x (k - j.val) ^ 2 ≤ (ρ - c) * x (k - jMax.val) := by
       rw [sq, ← mul_assoc]
       exact mul_le_mul hC2_j hxj_le (hx_nonneg _) (by dsimp only [ρ]; linarith)
     exact hj.trans ((add_le_add (mul_le_mul_of_nonneg_left hxk_le hc0) hquad_le).trans_eq (by ring))

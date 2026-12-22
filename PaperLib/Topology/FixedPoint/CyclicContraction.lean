@@ -26,6 +26,11 @@ two-set cyclic contraction examples and non-examples on $\mathbb{R}$.
 - `cyclicWitnessSets`, `cyclicWitnessMap`, `isCyclicPhiContraction_cyclicWitness`,
   `not_continuousOn_cyclicWitnessMap_cyclicUnion`: discontinuous two-set cyclic $(c)$-comparison
   contraction example on $\mathbb{R}$.
+
+## References
+
+* Vasile Berinde, Mădălina Păcurar, *Recent developments in the fixed point theory of enriched
+  contractive mappings. A survey*, arXiv:2404.04928 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

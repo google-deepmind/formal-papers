@@ -1,6 +1,7 @@
 module
 
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Convex.Uniform.Modulus
 
@@ -36,6 +37,11 @@ functions and proves Zălinescu's quantitative uniform convexity theorem for the
   `NormedSpace.not_uniformConvexSpace_piFinTwo`: concrete positive witnesses on `ℝ` and
   `EuclideanSpace ℝ (Fin 2)` together with the `Fin 2 → ℝ` ($\ell^\infty_2$) sharpness
   counterexample.
+
+## References
+
+* R. I. Bot, C. Zalinescu, *On a variant of Schu's lemma*, arXiv:2406.16378 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

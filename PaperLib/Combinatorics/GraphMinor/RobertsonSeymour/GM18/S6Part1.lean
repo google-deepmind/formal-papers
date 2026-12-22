@@ -76,7 +76,7 @@ theorem theorem_6_4_proof
       inter_le := fun t₁ ht₁ t₂ ht₂ t₃ ht₃ hon ↦ by
         refine htd.inter_le fun w hw_path ↦ ?_
         let iso : Thomas.toSimpleGraph T ≃g S :=
-          { toFun := fun u ↦ u.1
+          { toFun := fun u ↦ u.val
             invFun := fun x ↦ ⟨x, hT_verts ▸ Finset.mem_univ x⟩
             left_inv := fun _ ↦ Subtype.ext rfl
             right_inv := fun _ ↦ rfl
@@ -84,7 +84,7 @@ theorem theorem_6_4_proof
               intro u v
               rw [← hT_S]
               simp only [Thomas.toSimpleGraph, arborescenceUnderlying, Equiv.coe_fn_mk,
-                T.mem_edges_iff, u.2, v.2, true_and] }
+                T.mem_edges_iff, u.property, v.property, true_and] }
         let u₁ : T.verts := ⟨t₁, ht₁⟩
         let u₂ : T.verts := ⟨t₂, ht₂⟩
         let u₃ : T.verts := ⟨t₃, ht₃⟩
@@ -174,7 +174,7 @@ theorem theorem_6_4_proof
     intro f₁ hf₁ f₂ hf₂ hreach hord hmin ⟨H₁, H₂, hsepH, hle₁, hle₂, hord_lt⟩
     rw [hcross_verts] at hsepH
     let iso : Thomas.toSimpleGraph T ≃g S :=
-      { toFun := fun u ↦ u.1
+      { toFun := fun u ↦ u.val
         invFun := fun x ↦ ⟨x, hT_verts ▸ Finset.mem_univ x⟩
         left_inv := fun _ ↦ Subtype.ext rfl
         right_inv := fun _ ↦ rfl
@@ -182,7 +182,7 @@ theorem theorem_6_4_proof
           intro u v
           rw [← hT_S]
           simp only [Thomas.toSimpleGraph, arborescenceUnderlying, Equiv.coe_fn_mk,
-            T.mem_edges_iff, u.2, v.2, true_and] }
+            T.mem_edges_iff, u.property, v.property, true_and] }
     let u₁ : T.verts := ⟨f₁, T.edges_subset_verts hf₁⟩
     let u₂ : T.verts := ⟨T.parent f₂, T.parent_mem f₂ (T.edges_subset_verts hf₂)⟩
     let p_T := Thomas.treePath (Thomas.toSimpleGraph_isTree T) u₁ u₂
@@ -191,7 +191,7 @@ theorem theorem_6_4_proof
     have hp_path : p.IsPath := hp_T_path.map iso.injective
     -- Every vertex `w` on `p_T` satisfies `T.Reaches w.1 f₁` and `T.Reaches (T.parent f₂) w.1`.
     have hp_T_support : ∀ w : T.verts, w ∈ p_T.support ↔
-        T.Reaches w.1 f₁ ∧ T.Reaches (T.parent f₂) w.1 := by
+        T.Reaches w.val f₁ ∧ T.Reaches (T.parent f₂) w.val := by
       intro w
       rw [← Thomas.onTreePath_iff_mem_treePath (Thomas.toSimpleGraph_isTree T),
         Thomas.onTreePath_toSimpleGraph_iff T u₁ u₂ w]
@@ -200,24 +200,24 @@ theorem theorem_6_4_proof
         have hf₂_par : T.Reaches (T.parent f₂) f₂ := ⟨T.edges_subset_verts hf₂, 1, rfl⟩
         have hpar_f₁ : T.Reaches (T.parent f₂) f₁ := T.reaches_trans hf₂_par hreach
         rcases hon.1 with hwf₁ | hwf₂
-        · exact ⟨hwf₁, hon.2 (T.parent f₂) hpar_f₁ (T.reaches_refl u₂.2)⟩
-        · have h_eq : w.1 = T.parent f₂ :=
-            T.reaches_antisymm hwf₂ (hon.2 (T.parent f₂) hpar_f₁ (T.reaches_refl u₂.2))
+        · exact ⟨hwf₁, hon.2 (T.parent f₂) hpar_f₁ (T.reaches_refl u₂.property)⟩
+        · have h_eq : w.val = T.parent f₂ :=
+            T.reaches_antisymm hwf₂ (hon.2 (T.parent f₂) hpar_f₁ (T.reaches_refl u₂.property))
           rw [h_eq]
-          exact ⟨hpar_f₁, T.reaches_refl u₂.2⟩
+          exact ⟨hpar_f₁, T.reaches_refl u₂.property⟩
       · rintro ⟨hwf₁, hpar_w⟩
         refine ⟨Or.inl hwf₁, fun x hx₁ hx₂ ↦ ?_⟩
         exact T.reaches_trans hx₂ hpar_w
     have hK_tree := Thomas.toSimpleGraph_isTree T
     have hf₁_in_p : s(f₁, T.parent f₁) ∈ p.edges := by
-      let u₁_par : T.verts := ⟨T.parent f₁, T.parent_mem f₁ u₁.2⟩
+      let u₁_par : T.verts := ⟨T.parent f₁, T.parent_mem f₁ u₁.property⟩
       have hadj₁ : (Thomas.toSimpleGraph T).Adj u₁_par u₁ :=
         Or.inr ⟨T.ne_root_of_mem_edges hf₁, rfl⟩
       have hpar₁_mem : u₁_par ∈ p_T.support := by
         rw [hp_T_support]
-        refine ⟨⟨u₁.2, 1, rfl⟩, ?_⟩
+        refine ⟨⟨u₁.property, 1, rfl⟩, ?_⟩
         obtain ⟨_, n, hn⟩ := hreach
-        exact ⟨T.parent_mem f₁ u₁.2, n, by rw [← Function.iterate_succ_apply,
+        exact ⟨T.parent_mem f₁ u₁.property, n, by rw [← Function.iterate_succ_apply,
             Function.iterate_succ_apply', hn]⟩
       have hpar₁_on : Thomas.OnTreePath (Thomas.toSimpleGraph T) u₂ u₁ u₁_par :=
         Thomas.onTreePath_symm ((Thomas.onTreePath_iff_mem_treePath hK_tree).2 hpar₁_mem)
@@ -267,7 +267,7 @@ theorem theorem_6_4_proof
     have hsub₁₂ : (GM04.cross σ_plus (T.subtreeAt f₁) f₁).toHypergraph ≤
         (GM04.cross σ_plus (T.subtreeAt f₂) f₂).toHypergraph :=
       htd_plus.cross_le_cross (T.subtreeAt_mono hreach) (T.subtreeAt_subset_verts f₂)
-        (T.self_mem_subtreeAt u₁.2) (T.self_mem_subtreeAt (T.edges_subset_verts hf₂))
+        (T.self_mem_subtreeAt u₁.property) (T.self_mem_subtreeAt (T.edges_subset_verts hf₂))
     have hroot₂₁ : (GM04.cross σ_plus (T.rootSide f₂) T.root).toHypergraph ≤
         (GM04.cross σ_plus (T.rootSide f₁) T.root).toHypergraph := by
       have hsub_root : T.rootSide f₂ ⊆ T.rootSide f₁ := by
@@ -304,36 +304,36 @@ theorem theorem_6_4_proof
       have hs_in : s ∈ p_T.support := Walk.fst_mem_support_of_mem_edges p_T he_T_mem
       have hs'_in : s' ∈ p_T.support := Walk.snd_mem_support_of_mem_edges p_T he_T_mem
       rw [hp_T_support] at hs_in hs'_in
-      have hg_reaches : T.Reaches g.1 f₁ ∧ T.Reaches (T.parent f₂) (T.parent g.1) := by
+      have hg_reaches : T.Reaches g.val f₁ ∧ T.Reaches (T.parent f₂) (T.parent g.val) := by
         rcases h_orient with ⟨hs_eq, hs'_par⟩ | ⟨hs'_eq, hs_par⟩
-        · have hs'_val : s'.1 = T.parent g.1 := congrArg Subtype.val hs'_par
+        · have hs'_val : s'.val = T.parent g.val := congrArg Subtype.val hs'_par
           rw [hs_eq] at hs_in
           rw [hs'_val] at hs'_in
           exact ⟨hs_in.1, hs'_in.2⟩
-        · have hs_val : s.1 = T.parent g.1 := congrArg Subtype.val hs_par
+        · have hs_val : s.val = T.parent g.val := congrArg Subtype.val hs_par
           rw [hs'_eq] at hs'_in
           rw [hs_val] at hs_in
           exact ⟨hs'_in.1, hs_in.2⟩
-      have hf₂_g : T.Reaches f₂ g.1 := by
+      have hf₂_g : T.Reaches f₂ g.val := by
         rcases T.reaches_total_of_reaches hreach hg_reaches.1 with h1 | h2
         · exact h1
-        · by_cases hgf₂ : g.1 = f₂
-          · subst hgf₂; exact T.reaches_refl g.2
+        · by_cases hgf₂ : g.val = f₂
+          · subst hgf₂; exact T.reaches_refl g.property
           · exfalso
             have h3 := T.reaches_parent_of_reaches_of_ne h2 hgf₂
             exact T.not_reaches_parent hg_edges (T.reaches_trans h3 hg_reaches.2)
-      have hg_pathEdges : g.1 ∈ T.pathEdges f₂ f₁ ∩ (T.edges : Set ι) :=
+      have hg_pathEdges : g.val ∈ T.pathEdges f₂ f₁ ∩ (T.edges : Set ι) :=
         ⟨⟨hf₂_g, hg_reaches.1⟩, hg_edges⟩
-      have h_e_eq : (Sym2.map iso.toHom s(s, s')) = s(g.1, T.parent g.1) := by
+      have h_e_eq : (Sym2.map iso.toHom s(s, s')) = s(g.val, T.parent g.val) := by
         rcases h_orient with ⟨hs_eq, hs'_par⟩ | ⟨hs'_eq, hs_par⟩
-        · change s(s.1, s'.1) = s(g.1, T.parent g.1)
+        · change s(s.val, s'.val) = s(g.val, T.parent g.val)
           rw [congrArg Subtype.val hs_eq, congrArg Subtype.val hs'_par]
           rfl
-        · change s(s.1, s'.1) = s(g.1, T.parent g.1)
+        · change s(s.val, s'.val) = s(g.val, T.parent g.val)
           rw [congrArg Subtype.val hs'_eq, congrArg Subtype.val hs_par, Sym2.eq_swap]
           rfl
       rw [h_e_eq] at hmakes_e
-      have hord_g_eq : separationOrder C D = GM04.edgeOrder T σ_plus g.1 := by
+      have hord_g_eq : separationOrder C D = GM04.edgeOrder T σ_plus g.val := by
         obtain ⟨u, v, _, he_uv, rfl, rfl⟩ := hmakes_e
         rcases Sym2.eq_iff.1 he_uv with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
         · rw [← hsubtree_eq_side hg_edges, ← hrootSide_eq_side hg_edges]
@@ -348,7 +348,7 @@ theorem theorem_6_4_proof
         rw [separationOrder_comm]
         rfl
       rw [hord_g_eq, hord_f₁_eq] at hord_e_lt
-      exact not_lt.2 (hmin g.1 hg_pathEdges) hord_e_lt
+      exact not_lt.2 (hmin g.val hg_pathEdges) hord_e_lt
   -- Apply GM04 (4.1) to `(T, σ⁺)`.
   let R : Set (RootedHypergraph α β) := {H | H.toHypergraph ≤ P.G.toHypergraph}
   let sim : RootedHypergraph α β → RootedHypergraph α β → Prop :=

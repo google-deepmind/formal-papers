@@ -371,14 +371,15 @@ theorem exists_bogovskiiAnnExt {q : ℝ} (hR₁ : 0 < R₁) (hR₁₂ : R₁ < R
   -- Extract the canonical `Lp` extension `(T₀ h, DT₀ h)` on `S_lq`.
   have hT_ex : ∀ h : S_lq, ∃ (u : Lp Vec3C p μA) (Du : Lp Mat3C p μA),
       ∀ f : ℕ → Euclid3 → ℂ, (∀ n, ContDiff ℝ ∞ (f n)) →
-        Tendsto (fun n ↦ eLpNorm (A.indicator h.1 - f n) p volume) atTop (𝓝 0) →
+        Tendsto (fun n ↦ eLpNorm (A.indicator h.val - f n) p volume) atTop (𝓝 0) →
         Tendsto (fun n ↦ eLpNorm ((u : Euclid3 → Vec3C) - d.bogovskiiAnnCl (f n)) p μA)
           atTop (𝓝 0) ∧
         Tendsto (fun n ↦ eLpNorm ((Du : Euclid3 → Mat3C) -
           classicalGradVec3C (d.bogovskiiAnnCl (f n))) p μA) atTop (𝓝 0) := by
     intro h
     obtain ⟨g, hg_test, _, hg_tend⟩ :=
-      exists_seq_smooth_zeroMean_tendsto hA_open hA_fin hbump_supp hbump_int hq h.2.1 h.2.2
+      exists_seq_smooth_zeroMean_tendsto hA_open hA_fin hbump_supp hbump_int hq h.property.1
+          h.property.2
     have hg_cd : ∀ n, ContDiff ℝ ∞ (g n) := fun n ↦
       contDiff_of_isSmoothCompactComplexTestOn (hg_test n)
     obtain ⟨u, Du, hu, hDu⟩ := hexists_lim hg_cd hg_tend
@@ -391,9 +392,11 @@ theorem exists_bogovskiiAnnExt {q : ℝ} (hR₁ : 0 < R₁) (hR₁₂ : R₁ < R
       T₀ (c₁ • h₁ + c₂ • h₂) = c₁ • T₀ h₁ + c₂ • T₀ h₂ := by
     intro c₁ c₂ h₁ h₂
     obtain ⟨g₁, hg1t, _, hg1⟩ :=
-      exists_seq_smooth_zeroMean_tendsto hA_open hA_fin hbump_supp hbump_int hq h₁.2.1 h₁.2.2
+      exists_seq_smooth_zeroMean_tendsto hA_open hA_fin hbump_supp hbump_int hq h₁.property.1
+          h₁.property.2
     obtain ⟨g₂, hg2t, _, hg2⟩ :=
-      exists_seq_smooth_zeroMean_tendsto hA_open hA_fin hbump_supp hbump_int hq h₂.2.1 h₂.2.2
+      exists_seq_smooth_zeroMean_tendsto hA_open hA_fin hbump_supp hbump_int hq h₂.property.1
+          h₂.property.2
     have hcd1 : ∀ n, ContDiff ℝ ∞ (g₁ n) := fun n ↦
       contDiff_of_isSmoothCompactComplexTestOn (hg1t n)
     have hcd2 : ∀ n, ContDiff ℝ ∞ (g₂ n) := fun n ↦
@@ -402,16 +405,16 @@ theorem exists_bogovskiiAnnExt {q : ℝ} (hR₁ : 0 < R₁) (hR₁₂ : R₁ < R
     have hg_cd : ∀ n, ContDiff ℝ ∞ (g n) := fun n ↦
       ((hcd1 n).const_smul c₁).add ((hcd2 n).const_smul c₂)
     have hg_tend : Tendsto (fun n ↦
-        eLpNorm (A.indicator (c₁ • h₁ + c₂ • h₂).1 - g n) p volume) atTop (𝓝 0) := by
+        eLpNorm (A.indicator (c₁ • h₁ + c₂ • h₂).val - g n) p volume) atTop (𝓝 0) := by
       have ht_rhs : Tendsto (fun n ↦
-          ‖c₁‖ₑ * eLpNorm (A.indicator h₁.1 - g₁ n) p volume +
-          ‖c₂‖ₑ * eLpNorm (A.indicator h₂.1 - g₂ n) p volume) atTop (𝓝 0) := by
+          ‖c₁‖ₑ * eLpNorm (A.indicator h₁.val - g₁ n) p volume +
+          ‖c₂‖ₑ * eLpNorm (A.indicator h₂.val - g₂ n) p volume) atTop (𝓝 0) := by
         simpa using (ENNReal.Tendsto.const_mul hg1 (Or.inr eNorm_ne_top)).add
           (ENNReal.Tendsto.const_mul hg2 (Or.inr eNorm_ne_top))
       refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ht_rhs
         (fun _ ↦ bot_le) fun n ↦ ?_
-      have heq : A.indicator (c₁ • h₁ + c₂ • h₂).1 - g n =
-          c₁ • (A.indicator h₁.1 - g₁ n) + c₂ • (A.indicator h₂.1 - g₂ n) := by
+      have heq : A.indicator (c₁ • h₁ + c₂ • h₂).val - g n =
+          c₁ • (A.indicator h₁.val - g₁ n) + c₂ • (A.indicator h₂.val - g₂ n) := by
         ext x
         by_cases hx : x ∈ A <;> (simp [g, hx, smul_eq_mul]; ring)
       rw [heq]
@@ -445,24 +448,24 @@ theorem exists_bogovskiiAnnExt {q : ℝ} (hR₁ : 0 < R₁) (hR₁₂ : R₁ < R
       exact (eLpNorm_add_le hp1).trans (by rw [eLpNorm_const_smul, eLpNorm_const_smul])
     have hmain := hT_approx (c₁ • h₁ + c₂ • h₂) g hg_cd hg_tend
     exact (hlim_unique hg_cd hg_cd hg_tend hg_tend hmain.1 hmain.2 hcomb hmain.2).1
-  have hT₀_sm : ∀ h : S_lq, h.1 ∈ S_sm →
-      (T₀ h : Euclid3 → Vec3C) =ᵐ[μA] d.bogovskiiAnnCl h.1 := by
+  have hT₀_sm : ∀ h : S_lq, h.val ∈ S_sm →
+      (T₀ h : Euclid3 → Vec3C) =ᵐ[μA] d.bogovskiiAnnCl h.val := by
     intro h hh_sm
     have hcd := contDiff_of_isSmoothCompactComplexTestOn hh_sm.1
     have hsupp := tsupport_subset_of_isSmoothCompactComplexTestOn hh_sm.1
-    have hind : A.indicator h.1 = h.1 := by
+    have hind : A.indicator h.val = h.val := by
       ext x
       by_cases hx : x ∈ A
       · rw [indicator_of_mem hx]
       · rw [indicator_of_notMem hx]
         exact (image_eq_zero_of_notMem_tsupport fun hm ↦ hx (hsupp hm)).symm
-    have ht0 : Tendsto (fun _ : ℕ ↦ eLpNorm (A.indicator h.1 - h.1) p volume)
+    have ht0 : Tendsto (fun _ : ℕ ↦ eLpNorm (A.indicator h.val - h.val) p volume)
         atTop (𝓝 0) := by
       simp [hind]
-    have hconv := (hT_approx h (fun _ ↦ h.1) (fun _ ↦ hcd) ht0).1
-    have h0 : eLpNorm ((T₀ h : Euclid3 → Vec3C) - d.bogovskiiAnnCl h.1) p μA = 0 :=
+    have hconv := (hT_approx h (fun _ ↦ h.val) (fun _ ↦ hcd) ht0).1
+    have h0 : eLpNorm ((T₀ h : Euclid3 → Vec3C) - d.bogovskiiAnnCl h.val) p μA = 0 :=
       tendsto_nhds_unique tendsto_const_nhds hconv
-    have hsub0 : (T₀ h : Euclid3 → Vec3C) - d.bogovskiiAnnCl h.1 =ᵐ[μA] 0 :=
+    have hsub0 : (T₀ h : Euclid3 → Vec3C) - d.bogovskiiAnnCl h.val =ᵐ[μA] 0 :=
       (eLpNorm_eq_zero_iff hp0).mp h0
     filter_upwards [hsub0] with x hx
     exact sub_eq_zero.mp hx
@@ -472,30 +475,30 @@ theorem exists_bogovskiiAnnExt {q : ℝ} (hR₁ : 0 < R₁) (hR₁₂ : R₁ < R
   let eSplit : S_lq ≃ₗ[ℂ] M_sm × M_comp :=
     (Submodule.prodEquivOfIsCompl M_sm M_comp hcompl).symm
   let L_sm : M_sm →ₗ[ℂ] (Euclid3 → Vec3C) :=
-    { toFun := fun v ↦ d.bogovskiiAnnCl v.1.1
+    { toFun := fun v ↦ d.bogovskiiAnnCl v.val.val
       map_add' := fun v₁ v₂ ↦ by
-        have h1 := (contDiff_of_isSmoothCompactComplexTestOn v₁.2.1).continuous
-        have h2 := (contDiff_of_isSmoothCompactComplexTestOn v₂.2.1).continuous
+        have h1 := (contDiff_of_isSmoothCompactComplexTestOn v₁.property.1).continuous
+        have h2 := (contDiff_of_isSmoothCompactComplexTestOn v₂.property.1).continuous
         simpa using d.bogovskiiAnnCl_linear 1 1 h1 h2
       map_smul' := fun c v ↦ by
-        have hv := (contDiff_of_isSmoothCompactComplexTestOn v.2.1).continuous
+        have hv := (contDiff_of_isSmoothCompactComplexTestOn v.property.1).continuous
         simpa using d.bogovskiiAnnCl_linear c 0 hv
           (continuous_zero : Continuous (0 : Euclid3 → ℂ)) }
   let b := Module.Basis.ofVectorSpace ℂ M_comp
   let L_comp : M_comp →ₗ[ℂ] (Euclid3 → Vec3C) :=
-    b.constr ℂ fun i ↦ A.indicator (T₀ (b i).1 : Euclid3 → Vec3C)
+    b.constr ℂ fun i ↦ A.indicator (T₀ (b i).val : Euclid3 → Vec3C)
   let L_tot : S_lq →ₗ[ℂ] (Euclid3 → Vec3C) :=
     { toFun := fun v ↦ L_sm (eSplit v).1 + L_comp (eSplit v).2
       map_add' := fun v₁ v₂ ↦ by simp [map_add]; abel
       map_smul' := fun c v ↦ by simp [map_smul] }
   have hL_comp_props : ∀ w : M_comp,
-      (∀ x ∉ A, L_comp w x = 0) ∧ L_comp w =ᵐ[μA] (T₀ w.1 : Euclid3 → Vec3C) := by
+      (∀ x ∉ A, L_comp w x = 0) ∧ L_comp w =ᵐ[μA] (T₀ w.val : Euclid3 → Vec3C) := by
     intro w
     have hlin_comb : w = (b.repr w).sum fun i c ↦ c • b i := by
       rw [← Finsupp.linearCombination_apply, b.linearCombination_repr]
     have hL_eq : L_comp w = (b.repr w).sum fun i c ↦
-        c • A.indicator (T₀ (b i).1 : Euclid3 → Vec3C) := by
-      change (b.constr ℂ fun i ↦ A.indicator (T₀ (b i).1 : Euclid3 → Vec3C)) w = _
+        c • A.indicator (T₀ (b i).val : Euclid3 → Vec3C) := by
+      change (b.constr ℂ fun i ↦ A.indicator (T₀ (b i).val : Euclid3 → Vec3C)) w = _
       rw [Module.Basis.constr_apply]
     constructor
     · intro x hx
@@ -503,8 +506,8 @@ theorem exists_bogovskiiAnnExt {q : ℝ} (hR₁ : 0 < R₁) (hR₁₂ : R₁ < R
       simp only [Finset.sum_apply, Pi.smul_apply, indicator_of_notMem hx, smul_zero,
         Finset.sum_const_zero]
     · have hsum_ind : ∀ s : Finset (Module.Basis.ofVectorSpaceIndex ℂ M_comp),
-          (∑ i ∈ s, b.repr w i • A.indicator (T₀ (b i).1 : Euclid3 → Vec3C)) =ᵐ[μA]
-            (T₀ (∑ i ∈ s, b.repr w i • (b i).1) : Euclid3 → Vec3C) := by
+          (∑ i ∈ s, b.repr w i • A.indicator (T₀ (b i).val : Euclid3 → Vec3C)) =ᵐ[μA]
+            (T₀ (∑ i ∈ s, b.repr w i • (b i).val) : Euclid3 → Vec3C) := by
         intro s
         classical
         induction s using Finset.induction_on with
@@ -516,15 +519,15 @@ theorem exists_bogovskiiAnnExt {q : ℝ} (hR₁ : 0 < R₁) (hR₁₂ : R₁ < R
           exact Lp.coeFn_zero Vec3C p μA |>.symm
         | @insert a s ha ih =>
           simp only [Finset.sum_insert ha]
-          have hT_step : T₀ (b.repr w a • (b a).1 + ∑ i ∈ s, b.repr w i • (b i).1) =
-              b.repr w a • T₀ (b a).1 + T₀ (∑ i ∈ s, b.repr w i • (b i).1) := by
-            simpa using hT₀_linear (b.repr w a) 1 (b a).1 (∑ i ∈ s, b.repr w i • (b i).1)
+          have hT_step : T₀ (b.repr w a • (b a).val + ∑ i ∈ s, b.repr w i • (b i).val) =
+              b.repr w a • T₀ (b a).val + T₀ (∑ i ∈ s, b.repr w i • (b i).val) := by
+            simpa using hT₀_linear (b.repr w a) 1 (b a).val (∑ i ∈ s, b.repr w i • (b i).val)
           rw [hT_step]
           filter_upwards [ae_restrict_mem hA_meas, ih,
-            Lp.coeFn_add (b.repr w a • T₀ (b a).1) (T₀ (∑ i ∈ s, b.repr w i • (b i).1)),
-            Lp.coeFn_smul (b.repr w a) (T₀ (b a).1)] with x hx hih hadd hsm
+            Lp.coeFn_add (b.repr w a • T₀ (b a).val) (T₀ (∑ i ∈ s, b.repr w i • (b i).val)),
+            Lp.coeFn_smul (b.repr w a) (T₀ (b a).val)] with x hx hih hadd hsm
           simp only [Pi.add_apply, Pi.smul_apply, indicator_of_mem hx, hadd, hsm, hih]
-      have hw_coe : w.1 = ∑ i ∈ (b.repr w).support, b.repr w i • (b i).1 := by
+      have hw_coe : w.val = ∑ i ∈ (b.repr w).support, b.repr w i • (b i).val := by
         have := congrArg Subtype.val hlin_comb
         simpa [Finsupp.sum] using this
       rw [hL_eq, Finsupp.sum, hw_coe]
@@ -534,30 +537,30 @@ theorem exists_bogovskiiAnnExt {q : ℝ} (hR₁ : 0 < R₁) (hR₁₂ : R₁ < R
     simp only [Pi.add_apply]
     have h1 : L_sm (eSplit v).1 x = 0 := by
       have htest := d.isSmoothCompactVec3TestOn_bogovskiiAnnCl
-        (eSplit v).1.2.1.1 (eSplit v).1.2.1.2
+        (eSplit v).1.property.1.1 (eSplit v).1.property.1.2
       ext j
       exact Complex.ext
         (image_eq_zero_of_notMem_tsupport
-          (f := fun y ↦ (d.bogovskiiAnnCl (eSplit v).1.1.1 y j).re)
+          (f := fun y ↦ (d.bogovskiiAnnCl (eSplit v).1.val.val y j).re)
           fun hm ↦ hx ((htest j).1.2.2 hm))
         (image_eq_zero_of_notMem_tsupport
-          (f := fun y ↦ (d.bogovskiiAnnCl (eSplit v).1.1.1 y j).im)
+          (f := fun y ↦ (d.bogovskiiAnnCl (eSplit v).1.val.val y j).im)
           fun hm ↦ hx ((htest j).2.2.2 hm))
     have h2 : L_comp (eSplit v).2 x = 0 := (hL_comp_props (eSplit v).2).1 x hx
     simp [h1, h2]
   have hL_tot_ae : ∀ v : S_lq, L_tot v =ᵐ[μA] (T₀ v : Euclid3 → Vec3C) := fun v ↦ by
-    have hv_eq : (eSplit v).1.1 + (eSplit v).2.1 = v := by
+    have hv_eq : (eSplit v).1.val + (eSplit v).2.val = v := by
       have := (Submodule.prodEquivOfIsCompl M_sm M_comp hcompl).apply_symm_apply v
       simpa [eSplit, Submodule.coe_prodEquivOfIsCompl'] using this
-    have hT_add : T₀ v = T₀ (eSplit v).1.1 + T₀ (eSplit v).2.1 := by
+    have hT_add : T₀ v = T₀ (eSplit v).1.val + T₀ (eSplit v).2.val := by
       conv_lhs => rw [← hv_eq]
-      simpa using hT₀_linear 1 1 (eSplit v).1.1 (eSplit v).2.1
-    have h1 : L_sm (eSplit v).1 =ᵐ[μA] (T₀ (eSplit v).1.1 : Euclid3 → Vec3C) :=
-      (hT₀_sm (eSplit v).1.1 (eSplit v).1.2).symm
-    have h2 : L_comp (eSplit v).2 =ᵐ[μA] (T₀ (eSplit v).2.1 : Euclid3 → Vec3C) :=
+      simpa using hT₀_linear 1 1 (eSplit v).1.val (eSplit v).2.val
+    have h1 : L_sm (eSplit v).1 =ᵐ[μA] (T₀ (eSplit v).1.val : Euclid3 → Vec3C) :=
+      (hT₀_sm (eSplit v).1.val (eSplit v).1.property).symm
+    have h2 : L_comp (eSplit v).2 =ᵐ[μA] (T₀ (eSplit v).2.val : Euclid3 → Vec3C) :=
       (hL_comp_props (eSplit v).2).2
     rw [hT_add]
-    filter_upwards [h1, h2, Lp.coeFn_add (T₀ (eSplit v).1.1) (T₀ (eSplit v).2.1)]
+    filter_upwards [h1, h2, Lp.coeFn_add (T₀ (eSplit v).1.val) (T₀ (eSplit v).2.val)]
       with x hx1 hx2 hadd
     dsimp only [L_tot, LinearMap.coe_mk, AddHom.coe_mk]
     simp only [Pi.add_apply, hx1, hx2, hadd]

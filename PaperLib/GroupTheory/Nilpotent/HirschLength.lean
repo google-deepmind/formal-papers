@@ -123,14 +123,15 @@ private noncomputable def botTopFactorZeroMulEquiv : (botTop G).Factor ⟨0, by 
     (QuotientGroup.quotientBot.trans Subgroup.topEquiv)
 
 private lemma botTop_isPolycyclic_of_isCyclic [IsCyclic G] : (botTop G).IsPolycyclic :=
-  isPolycyclic_iff.mpr fun i ↦ (Fin.ext (by have := i.2; simp at this; omega) : i = ⟨0, by simp⟩) ▸
-    (botTopFactorZeroMulEquiv G).isCyclic.mpr inferInstance
+  isPolycyclic_iff.mpr fun i ↦
+    (Fin.ext (by have := i.isLt; simp at this; omega) : i = ⟨0, by simp⟩) ▸
+      (botTopFactorZeroMulEquiv G).isCyclic.mpr inferInstance
 
 variable (G) in
 /-- For a finite group `G`, the `1`-step series `⊥ ⊴ ⊤` has infinite-factor count `0`. -/
 @[simp] theorem hirschLength_botTop_of_finite [Finite G] : (botTop G).hirschLength = 0 := by
   rw [hirschLength]; classical rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]; intro i _
-  exact (Fin.ext (by have := i.2; simp at this; omega) : i = ⟨0, by simp⟩) ▸
+  exact (Fin.ext (by have := i.isLt; simp at this; omega) : i = ⟨0, by simp⟩) ▸
     not_infinite_iff_finite.mpr (Finite.of_equiv G (botTopFactorZeroMulEquiv G).symm.toEquiv)
 
 variable (G) in
@@ -139,7 +140,7 @@ variable (G) in
   rw [hirschLength]; classical
   have hsing : (Finset.univ.filter fun i : Fin (botTop G).length ↦
       Infinite ((botTop G).Factor i)) = {⟨0, by simp⟩} := by
-    ext i; rw [show i = ⟨0, by simp⟩ from Fin.ext (by have := i.2; simp at this; omega)]
+    ext i; rw [show i = ⟨0, by simp⟩ from Fin.ext (by have := i.isLt; simp at this; omega)]
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
     exact iff_of_true ((botTopFactorZeroMulEquiv G).toEquiv.infinite_iff.mpr inferInstance) trivial
   rw [hsing, Finset.card_singleton]
@@ -234,7 +235,7 @@ theorem existsUnique_infinite_quotient_chain [Infinite Q] {m : ℕ} {K : Fin (m 
     have : Subsingleton Q := ((MulEquiv.subgroupCongr (htmax_bot.symm.trans (hlast ▸ hm))).trans
       Subgroup.topEquiv).symm.toEquiv.subsingleton
     exact @not_finite Q ‹Infinite Q› Finite.of_subsingleton
-  let j₀ : Fin m := ⟨tmax.val, Nat.lt_of_le_of_ne (Nat.le_of_lt_succ tmax.2)
+  let j₀ : Fin m := ⟨tmax.val, Nat.lt_of_le_of_ne (Nat.le_of_lt_succ tmax.isLt)
     (fun hv ↦ htmax_ne_last (Fin.ext hv))⟩
   have hj₀_succ_ne : K j₀.succ ≠ ⊥ := fun hs ↦
     absurd (U.le_max' j₀.succ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hs⟩))
@@ -299,9 +300,11 @@ private lemma nonempty_mulEquiv_quotient_map_of_isNormalStep {S₀ H₁ H₂ K :
   let π := QuotientGroup.mk' (S₀.subgroupOf K)
   let M₁ := (H₁.subgroupOf K).map π; let M₂ := (H₂.subgroupOf K).map π
   let φ : ↥H₂ →* ↥M₂ ⧸ M₁.subgroupOf M₂ := (QuotientGroup.mk' (M₁.subgroupOf M₂)).comp
-    { toFun := fun x ↦ ⟨π ⟨x.1, hH₂K x.2⟩, ⟨⟨x.1, hH₂K x.2⟩, x.2, rfl⟩⟩
+    { toFun := fun x ↦
+        ⟨π ⟨x.val, hH₂K x.property⟩, ⟨⟨x.val, hH₂K x.property⟩, x.property, rfl⟩⟩
       map_one' := Subtype.ext (map_one π)
-      map_mul' := fun x y ↦ Subtype.ext (map_mul π ⟨x.1, hH₂K x.2⟩ ⟨y.1, hH₂K y.2⟩) }
+      map_mul' := fun x y ↦
+        Subtype.ext (map_mul π ⟨x.val, hH₂K x.property⟩ ⟨y.val, hH₂K y.property⟩) }
   have hφ_surj : Function.Surjective φ := fun q ↦ by
     obtain ⟨⟨_, ⟨⟨x, _⟩, hxH₂, rfl⟩⟩, rfl⟩ := QuotientGroup.mk_surjective q; exact ⟨⟨x, hxH₂⟩, rfl⟩
   have hker : φ.ker = H₁.subgroupOf H₂ := by
@@ -338,7 +341,7 @@ private lemma card_filter_eq_sum_strictMono {r n : ℕ} (f : Fin (r + 1) → Fin
     let jmax := U.max' ⟨0, h0U⟩
     have hjmax_le : (f jmax).val ≤ k.val := (Finset.mem_filter.mp (U.max'_mem ⟨0, h0U⟩)).2
     have hjmax_ne : jmax ≠ Fin.last r := fun hlast ↦ by rw [hlast] at hjmax_le; omega
-    let i : Fin r := ⟨jmax.val, Nat.lt_of_le_of_ne (Nat.le_of_lt_succ jmax.2)
+    let i : Fin r := ⟨jmax.val, Nat.lt_of_le_of_ne (Nat.le_of_lt_succ jmax.isLt)
       (fun hv ↦ hjmax_ne (Fin.ext hv))⟩
     refine ⟨i, hjmax_le, by_contra fun hnot ↦ absurd
       (U.le_max' i.succ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.not_lt.mp hnot⟩))
@@ -376,7 +379,7 @@ theorem IsPolycyclic.hirschLength_eq_of_isRefinement {s s' : SubnormalSeries G}
     have : IsMulCommutative (s.Factor i) := IsCyclic.isMulCommutative
     let π := QuotientGroup.mk' ((s i.castSucc).subgroupOf (s i.succ))
     let idx : Fin (m + 1) → Fin (s'.length + 1) := fun t ↦
-      ⟨(f i.castSucc).val + t.val, by have := (f i.succ).2; omega⟩
+      ⟨(f i.castSucc).val + t.val, by have := (f i.succ).isLt; omega⟩
     have hidx0 : idx 0 = f i.castSucc := Fin.ext (Nat.add_zero _)
     have hidxLast : idx (Fin.last m) = f i.succ := Fin.ext (Nat.add_sub_of_le hlt_f.le)
     let K : Fin (m + 1) → Subgroup (s.Factor i) := fun t ↦
@@ -391,7 +394,7 @@ theorem IsPolycyclic.hirschLength_eq_of_isRefinement {s s' : SubnormalSeries G}
     have hKmono : Monotone K := fun a b hab ↦ Subgroup.map_mono (Subgroup.subgroupOf_mono _
       (s'.monotone (show idx a ≤ idx b from Nat.add_le_add_left hab _)))
     let stepIdx : Fin m → Fin s'.length := fun t ↦
-      ⟨(f i.castSucc).val + t.val, by have := (f i.succ).2; omega⟩
+      ⟨(f i.castSucc).val + t.val, by have := (f i.succ).isLt; omega⟩
     have hiff_inf : ∀ t : Fin m, Infinite (s'.Factor (stepIdx t)) ↔
         Infinite (↥(K t.succ) ⧸ (K t.castSucc).subgroupOf (K t.succ)) := fun t ↦ by
       have hc : (stepIdx t).castSucc = idx t.castSucc := rfl
@@ -533,8 +536,8 @@ private lemma exists_injective_quotient_comap {G H : Type*} [Group G] [Group H]
         Function.Injective ι ∧ (Function.Surjective f → Function.Surjective ι) := by
   have := hB.normal_subgroupOf
   let ψ : ↥(B₂.comap f) →* ↥B₂ :=
-    { toFun := fun x ↦ ⟨f x.1, x.2⟩, map_one' := Subtype.ext (map_one f)
-      map_mul' := fun x y ↦ Subtype.ext (map_mul f x.1 y.1) }
+    { toFun := fun x ↦ ⟨f x.val, x.property⟩, map_one' := Subtype.ext (map_one f)
+      map_mul' := fun x y ↦ Subtype.ext (map_mul f x.val y.val) }
   have hcomap : (B₁.subgroupOf B₂).comap ψ = (B₁.comap f).subgroupOf (B₂.comap f) := rfl
   have hnorm : ((B₁.comap f).subgroupOf (B₂.comap f)).Normal :=
     hcomap ▸ Subgroup.Normal.comap inferInstance ψ
@@ -560,29 +563,32 @@ theorem hirschLength_eq_add_quotient {G : Type*} [Group G] [IsPolycyclic G]
   let r := sN.length; let q := sQ.length; let π := QuotientGroup.mk' N
   have hπ : Function.Surjective π := QuotientGroup.mk'_surjective N
   let term : Fin (r + q + 1) → Subgroup G := fun k ↦
-    if hk : k.1 < r then (sN ⟨k.1, Nat.lt_succ_of_lt hk⟩).map N.subtype
-    else (sQ ⟨k.1 - r, by omega⟩).comap π
+    if hk : k.val < r then (sN ⟨k.val, Nat.lt_succ_of_lt hk⟩).map N.subtype
+    else (sQ ⟨k.val - r, by omega⟩).comap π
   have hterm_r : term ⟨r, by omega⟩ = N := by
     simp only [term, lt_irrefl, ↓reduceDIte, Nat.sub_self]
     change (sQ 0).comap π = N; rw [sQ.apply_zero, MonoidHom.comap_bot, QuotientGroup.ker_mk']
-  have hterm_left : ∀ j : Fin (r + 1), term ⟨j.1, by omega⟩ = (sN j).map N.subtype := fun j ↦ by
-    rcases lt_or_eq_of_le (Nat.le_of_lt_succ j.2) with hj | hj
-    · simp [term, hj]
-    · rw [show (⟨j.1, by omega⟩ : Fin (r + q + 1)) = ⟨r, by omega⟩ from Fin.ext hj, hterm_r,
-        show j = Fin.last r from Fin.ext hj, sN.apply_last, Subgroup.map_top, N.range_subtype]
-  have hterm_right : ∀ j : Fin (q + 1), term ⟨r + j.1, by omega⟩ = (sQ j).comap π := fun j ↦ by
-    have hnotlt : ¬ r + j.1 < r := by omega
-    simp [term, hnotlt]
+  have hterm_left : ∀ j : Fin (r + 1), term ⟨j.val, by omega⟩ = (sN j).map N.subtype :=
+    fun j ↦ by
+      rcases lt_or_eq_of_le (Nat.le_of_lt_succ j.isLt) with hj | hj
+      · simp [term, hj]
+      · rw [show (⟨j.val, by omega⟩ : Fin (r + q + 1)) = ⟨r, by omega⟩ from Fin.ext hj,
+          hterm_r, show j = Fin.last r from Fin.ext hj, sN.apply_last, Subgroup.map_top,
+          N.range_subtype]
+  have hterm_right : ∀ j : Fin (q + 1), term ⟨r + j.val, by omega⟩ = (sQ j).comap π :=
+    fun j ↦ by
+      have hnotlt : ¬ r + j.val < r := by omega
+      simp [term, hnotlt]
   have hstep : ∀ k : Fin (r + q), Subgroup.IsNormalStep (term k.castSucc) (term k.succ) :=
     fun k ↦ by
-      by_cases hk : k.1 < r
-      · let i : Fin r := ⟨k.1, hk⟩
+      by_cases hk : k.val < r
+      · let i : Fin r := ⟨k.val, hk⟩
         rw [show term k.castSucc = _ from hterm_left i.castSucc,
           show term k.succ = _ from hterm_left i.succ]
         exact (MulEquiv.nonempty_mulEquiv_quotient_map_injective N.subtype_injective (sN.step i)).1
-      · let j : Fin q := ⟨k.1 - r, by omega⟩
-        rw [show k.castSucc = ⟨r + j.castSucc.1, by omega⟩ from Fin.ext (by simp [j]; omega),
-          show k.succ = ⟨r + j.succ.1, by omega⟩ from Fin.ext (by simp [j]; omega),
+      · let j : Fin q := ⟨k.val - r, by omega⟩
+        rw [show k.castSucc = ⟨r + j.castSucc.val, by omega⟩ from Fin.ext (by simp [j]; omega),
+          show k.succ = ⟨r + j.succ.val, by omega⟩ from Fin.ext (by simp [j]; omega),
           hterm_right j.castSucc, hterm_right j.succ]
         exact (exists_injective_quotient_comap π (sQ.step j)).1
   let sG : Subgroup.SubnormalSeries G :=
@@ -590,7 +596,7 @@ theorem hirschLength_eq_add_quotient {G : Type*} [Group G] [IsPolycyclic G]
       head_eq_bot := by change term 0 = ⊥; simpa [sN.apply_zero] using hterm_left 0
       last_eq_top := by
         change term (Fin.last (r + q)) = ⊤
-        rw [show Fin.last (r + q) = ⟨r + (Fin.last q).1, by omega⟩ from Fin.ext rfl,
+        rw [show Fin.last (r + q) = ⟨r + (Fin.last q).val, by omega⟩ from Fin.ext rfl,
           hterm_right (Fin.last q), sQ.apply_last, Subgroup.comap_top] }
   have hfac_left : ∀ i : Fin r, Nonempty (sN.Factor i ≃* sG.Factor (Fin.castAdd q i)) := fun i ↦ by
     obtain ⟨hstep_i, ⟨e_i⟩⟩ :=
@@ -604,7 +610,7 @@ theorem hirschLength_eq_add_quotient {G : Type*} [Group G] [IsPolycyclic G]
     have := (sG.step (Fin.natAdd r j)).normal_subgroupOf
     have hcs : sG (Fin.natAdd r j).castSucc = (sQ j.castSucc).comap π := hterm_right j.castSucc
     have hsu : sG (Fin.natAdd r j).succ = (sQ j.succ).comap π :=
-      (congrArg sG (Fin.ext (Nat.add_assoc r j.1 1).symm)).trans (hterm_right j.succ)
+      (congrArg sG (Fin.ext (Nat.add_assoc r j.val 1).symm)).trans (hterm_right j.succ)
     exact ⟨(QuotientGroup.equivQuotientSubgroupOfOfEq hcs hsu).trans
       (MulEquiv.ofBijective ι_j ⟨hι_inj, hι_surj hπ⟩)⟩
   have hsG : sG.IsPolycyclic := Subgroup.SubnormalSeries.isPolycyclic_iff.mpr fun k ↦
@@ -628,7 +634,7 @@ theorem hirschLength_prod {G H : Type*} [Group G] [Group H] [IsPolycyclic G] [Is
     hirschLength (G × H) = hirschLength G + hirschLength H := by
   let N : Subgroup (G × H) := (MonoidHom.snd G H).ker
   let eN : G ≃* ↥N :=
-    { toFun := fun g ↦ ⟨(g, 1), rfl⟩, invFun := fun x ↦ x.1.1, left_inv := fun _ ↦ rfl
+    { toFun := fun g ↦ ⟨(g, 1), rfl⟩, invFun := fun x ↦ x.val.1, left_inv := fun _ ↦ rfl
       right_inv := fun ⟨⟨_, h⟩, hh⟩ ↦ Subtype.ext (Prod.ext rfl (show 1 = h from hh.symm))
       map_mul' := fun _ _ ↦ Subtype.ext (Prod.ext rfl (mul_one 1).symm) }
   rw [hirschLength_eq_add_quotient N, ← eN.hirschLength_eq,
@@ -790,14 +796,15 @@ end DihedralGroup
 
 namespace TauCeti.HeisenbergGroup
 private def zAxisMulEquiv (R : Type*) [Ring R] : ↥(zAxis (R := R)) ≃* Multiplicative R where
-  toFun a := Multiplicative.ofAdd a.1.z
+  toFun a := Multiplicative.ofAdd a.val.z
   invFun m := ⟨⟨0, 0, Multiplicative.toAdd m⟩, mem_zAxis_iff.mpr ⟨rfl, rfl⟩⟩
-  left_inv a := by obtain ⟨hx, hy⟩ := mem_zAxis_iff.mp a.2; ext; exacts [hx.symm, hy.symm, rfl]
+  left_inv a := by
+    obtain ⟨hx, hy⟩ := mem_zAxis_iff.mp a.property; ext; exacts [hx.symm, hy.symm, rfl]
   right_inv _ := rfl
   map_mul' a b := by
-    obtain ⟨hax, _⟩ := mem_zAxis_iff.mp a.2
-    change Multiplicative.ofAdd (a.1.z + b.1.z + a.1.x * b.1.y) =
-      Multiplicative.ofAdd (a.1.z + b.1.z)
+    obtain ⟨hax, _⟩ := mem_zAxis_iff.mp a.property
+    change Multiplicative.ofAdd (a.val.z + b.val.z + a.val.x * b.val.y) =
+      Multiplicative.ofAdd (a.val.z + b.val.z)
     rw [hax, zero_mul, add_zero]
 
 private noncomputable def quotientZAxisMulEquiv (R : Type*) [Ring R] :

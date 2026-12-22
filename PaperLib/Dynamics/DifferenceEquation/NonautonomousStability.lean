@@ -57,6 +57,11 @@ $x_{k+1} = f_k(x_k)$ on arbitrary types and seminormed / normed additive commuta
   `Dynamics.tendsto_norm_nonautonomousOrbit_of_quadraticLyapunov`.
 - `Dynamics.exists_isDiscreteNonautonomousUGESUniform_euclideanFinTwo`,
   `Dynamics.exists_not_tendsto_quadraticLyapunov_gamma_zero_euclideanFinTwo`.
+
+## References
+
+* Yingnan Cui, Anuradha M. Annaswamy, *Discrete-Time High Order Tuner With A Time-Varying
+  Learning Rate*, arXiv:2303.10250 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -226,7 +231,7 @@ theorem memℓp_of_exp_decay {E : Type*} [NormedAddCommGroup E]
     intro k
     calc ‖x k‖ ≤ C * Real.exp (-c₂⁻¹ * k) := hbound k
       _ = C * Real.exp ((k : ℕ) * (-c₂⁻¹)) := by ring_nf
-      _ = C * (Real.exp (-c₂⁻¹)) ^ k := by rw [Real.exp_nat_mul]
+      _ = C * (Real.exp (-c₂⁻¹)) ^ k := by rw [Real.exp_natCast_mul]
   have hmem₁ : Memℓp x 1 := by
     refine memℓp_gen ?_
     simp only [ENNReal.toReal_one, Real.rpow_one]

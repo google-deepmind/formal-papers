@@ -198,10 +198,10 @@ theorem exists_artinSchreier_basis (hF : IsFunctionField Fq F)
       refine Finset.sum_congr rfl fun P _ ↦ by push_cast; rfl
     exact Int.ofNat.inj h1
   let ψ : riemannRochSpace D₀ →+ riemannRochSpace D' :=
-    { toFun := fun x ↦ ⟨artinSchreierHom F p x.1,
-        (mem_riemannRochSpace_artinSchreier_iff p S r x.1).mpr x.2⟩
+    { toFun := fun x ↦ ⟨artinSchreierHom F p x.val,
+        (mem_riemannRochSpace_artinSchreier_iff p S r x.val).mpr x.property⟩
       map_zero' := Subtype.ext (map_zero _)
-      map_add' := fun a b ↦ Subtype.ext (map_add _ a.1 b.1) }
+      map_add' := fun a b ↦ Subtype.ext (map_add _ a.val b.val) }
   have _ : FiniteDimensional Fq (riemannRochSpace D₀) :=
     TauCeti.finiteDimensional_riemannRochSpace hF D₀
   have _ : FiniteDimensional Fq (riemannRochSpace D') :=
@@ -238,7 +238,7 @@ theorem exists_artinSchreier_basis (hF : IsFunctionField Fq F)
               change (ZMod.cast c : F) ^ p - (ZMod.cast c : F) = 0
               rw [hcast_pow c, sub_self]⟩
         invFun := fun x ↦ by
-          have hpow : x.1.1 ^ p = x.1.1 := sub_eq_zero.mp (congrArg Subtype.val x.2)
+          have hpow : x.val.val ^ p = x.val.val := sub_eq_zero.mp (congrArg Subtype.val x.property)
           rw [← Subfield.mem_bot_iff_pow_eq_self F p,
             ← ZMod.fieldRange_castHom_eq_bot p] at hpow
           exact hpow.choose
@@ -249,7 +249,7 @@ theorem exists_artinSchreier_basis (hF : IsFunctionField Fq F)
           exact (ZMod.castHom (m := p) dvd_rfl F).injective hpow.choose_spec
         right_inv := fun x ↦ by
           apply Subtype.ext; apply Subtype.ext
-          have hpow : x.1.1 ^ p = x.1.1 := sub_eq_zero.mp (congrArg Subtype.val x.2)
+          have hpow : x.val.val ^ p = x.val.val := sub_eq_zero.mp (congrArg Subtype.val x.property)
           rw [← Subfield.mem_bot_iff_pow_eq_self F p,
             ← ZMod.fieldRange_castHom_eq_bot p] at hpow
           exact hpow.choose_spec }
@@ -285,13 +285,13 @@ theorem exists_artinSchreier_basis (hF : IsFunctionField Fq F)
   obtain ⟨n, b, hb_card, hb_ind⟩ :=
     @exists_zmod_basis_of_module p _ Q _ (AddCommGroup.zmodModule hp_smul) (Quotient.finite _)
   choose lift hlift using fun i : Fin n ↦ QuotientAddGroup.mk'_surjective ψ.range (b i)
-  refine ⟨n, fun i ↦ (lift i).1, ?_, fun i ↦ (lift i).2, fun c hc ↦ ?_⟩
+  refine ⟨n, fun i ↦ (lift i).val, ?_, fun i ↦ (lift i).property, fun c hc ↦ ?_⟩
   · rw [← hb_card, hcard_Q]
   · obtain ⟨y, hy⟩ := hc
     have hsum_mem : ∑ i : Fin n, (c i).val • lift i ∈ ψ.range := by
       have hcast (i : Fin n) : (((c i).val • lift i : riemannRochSpace D') : F) =
-          (ZMod.cast (c i) : F) * (lift i).1 := by
-        change ((c i).val • (lift i).1 : F) = _
+          (ZMod.cast (c i) : F) * (lift i).val := by
+        change ((c i).val • (lift i).val : F) = _
         rw [nsmul_eq_mul, ZMod.cast_eq_val]
       have hy_val : artinSchreierHom F p y =
           ((∑ i : Fin n, (c i).val • lift i : riemannRochSpace D') : F) := by
@@ -299,7 +299,7 @@ theorem exists_artinSchreier_basis (hF : IsFunctionField Fq F)
         exact Finset.sum_congr rfl fun i _ ↦ (hcast i).symm
       have hy_D₀ : y ∈ riemannRochSpace D₀ :=
         (mem_riemannRochSpace_artinSchreier_iff p S r y).mp
-          (hy_val ▸ (∑ i, (c i).val • lift i).2)
+          (hy_val ▸ (∑ i, (c i).val • lift i).property)
       exact ⟨⟨y, hy_D₀⟩, Subtype.ext hy_val⟩
     have hq0 : ∑ i : Fin n, (c i).val • b i = 0 := by
       have hmap : QuotientAddGroup.mk' ψ.range (∑ i : Fin n, (c i).val • lift i) = 0 :=
@@ -492,21 +492,21 @@ private theorem finrank_biSup_artinSchreier (p : ℕ) [Fact p.Prime] [CharP F p]
     have hgen : M'⟮yM⟯ = ⊤ := by
       rw [eq_top_iff]
       intro x _
-      have hx_mem : x.1 ∈ (M'⟮yM⟯.restrictScalars F).map M.val := by
+      have hx_mem : x.val ∈ (M'⟮yM⟯.restrictScalars F).map M.val := by
         have hsup_le : M ≤ (M'⟮yM⟯.restrictScalars F).map M.val := by
           conv_lhs => rw [hM_eq]
           refine sup_le (fun z hz ↦ ?_) ?_
           · exact ⟨algebraMap M' M ⟨z, hz⟩, IntermediateField.algebraMap_mem M'⟮yM⟯ ⟨z, hz⟩, rfl⟩
           · rw [IntermediateField.adjoin_simple_le_iff]
             exact ⟨yM, IntermediateField.mem_adjoin_simple_self M' yM, rfl⟩
-        exact hsup_le x.2
+        exact hsup_le x.property
       obtain ⟨z, hz, hzx⟩ := hx_mem
       have : z = x := Subtype.ext hzx
       exact this ▸ hz
     have hu_nontriv : ∀ w : M', w ^ p - w ≠ uM' := fun w hw ↦ by
-      have hw_val : w.1 ^ p - w.1 = algebraMap F (SeparableClosure F) (u (Fin.last n)) :=
+      have hw_val : w.val ^ p - w.val = algebraMap F (SeparableClosure F) (u (Fin.last n)) :=
         congrArg Subtype.val hw
-      obtain ⟨c, f, hf⟩ := hdesc' w.1 w.2 (u (Fin.last n)) hw_val
+      obtain ⟨c, f, hf⟩ := hdesc' w.val w.property (u (Fin.last n)) hw_val
       let cext : Fin (n + 1) → ZMod p := Fin.snoc c (-1)
       have hsum : ∑ i : Fin (n + 1), (ZMod.cast (cext i) : F) * u i = -(f ^ p - f) := by
         rw [Fin.sum_univ_castSucc]
@@ -547,10 +547,11 @@ private theorem finrank_biSup_artinSchreier (p : ℕ) [Fact p.Prime] [CharP F p]
       rw [halg]; exact ha)
     obtain ⟨d, w'0, hw'0⟩ :=
       artinSchreier_descent_step (F' := F) (M' := M') (M := M) p hyM hgen hu_nontriv hwM
-    have hw'0_pow : w'0.1 ^ p - w'0.1 =
+    have hw'0_pow : w'0.val ^ p - w'0.val =
         algebraMap F (SeparableClosure F) (a - (ZMod.cast d : F) * u (Fin.last n)) :=
       congrArg Subtype.val hw'0
-    obtain ⟨c', f, hf⟩ := hdesc' w'0.1 w'0.2 (a - (ZMod.cast d : F) * u (Fin.last n)) hw'0_pow
+    obtain ⟨c', f, hf⟩ :=
+        hdesc' w'0.val w'0.property (a - (ZMod.cast d : F) * u (Fin.last n)) hw'0_pow
     refine ⟨Fin.snoc c' d, f, ?_⟩
     rw [Fin.sum_univ_castSucc]
     simp only [Fin.snoc_castSucc, Fin.snoc_last]
@@ -862,11 +863,11 @@ private theorem artinSchreier_unramified_and_conductor (hF : IsFunctionField Fq 
   have hgenE : F⟮αE⟯ = ⊤ := by
     rw [eq_top_iff]
     intro x _
-    have hx : x.1 ∈ F⟮αE⟯.map E.val := by
+    have hx : x.val ∈ F⟮αE⟯.map E.val := by
       have hle : E ≤ F⟮αE⟯.map E.val := by
         rw [IntermediateField.adjoin_simple_le_iff]
         exact ⟨αE, IntermediateField.mem_adjoin_simple_self F αE, rfl⟩
-      exact hle x.2
+      exact hle x.property
     obtain ⟨z, hz, hzx⟩ := hx
     exact (Subtype.ext hzx : z = x) ▸ hz
   have _ : IsSplittingField F E (X ^ p - X - C u) := ArtinSchreier.isSplittingField hαE hgenE
@@ -971,11 +972,11 @@ private theorem artinSchreier_field_props (p : ℕ) [CharP F p]
   have hgenE : F⟮αE⟯ = ⊤ := by
     rw [eq_top_iff]
     intro x _
-    have hx : x.1 ∈ F⟮αE⟯.map E.val := by
+    have hx : x.val ∈ F⟮αE⟯.map E.val := by
       have hle : E ≤ F⟮αE⟯.map E.val := by
         rw [IntermediateField.adjoin_simple_le_iff]
         exact ⟨αE, IntermediateField.mem_adjoin_simple_self F αE, rfl⟩
-      exact hle x.2
+      exact hle x.property
     obtain ⟨z, hz, hzx⟩ := hx
     exact (Subtype.ext hzx : z = x) ▸ hz
   have _ : IsSplittingField F E (X ^ p - X - C u) := ArtinSchreier.isSplittingField hαE hgenE

@@ -50,6 +50,12 @@ aperiodicity, and cumulative box-sum extraction via division by $\prod_{j=1}^d (
 ## Formalization notes
 
 None.
+
+## References
+
+* Emma Caizergues, François Durand, Marc Noy, Élie de Panafieu, Vlady Ravelomanana, *Probability
+  of a Condorcet Winner for Large Electorates: An Analytic Combinatorics Approach*,
+  arXiv:2505.06028 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,7 +127,7 @@ private theorem exists_dual_vectors_of_linearIndependent {K : Type*} [Field K] {
   let W := Submodule.span K (Set.range v)
   obtain ⟨ret, hret⟩ := W.subtype.exists_leftInverse_of_injective W.ker_subtype
   let f : ι → ((Fin d → K) →ₗ[K] K) :=
-    fun i ↦ ((Finsupp.lapply (R := K) (M := K) i).comp hv.repr).comp ret
+    fun i ↦ ((FunLike.evalLinearMap K (ι →₀ K) i).comp hv.repr).comp ret
   refine ⟨fun i j ↦ f i (Pi.single j 1), fun i i' ↦ ?_⟩
   have hdecomp : v i' = ∑ j : Fin d, v i' j • (Pi.single j (1 : K) : Fin d → K) := by
     ext j
@@ -134,12 +140,12 @@ private theorem exists_dual_vectors_of_linearIndependent {K : Type*} [Field K] {
   rw [← hmap]
   have hmem : v i' ∈ W := Submodule.subset_span ⟨i', rfl⟩
   have hret_v : ret (v i') = ⟨v i', hmem⟩ := LinearMap.congr_fun hret ⟨v i', hmem⟩
-  change (Finsupp.lapply (R := K) (M := K) i) (hv.repr (ret (v i'))) = if i' = i then 1 else 0
+  change FunLike.evalLinearMap K (ι →₀ K) i (hv.repr (ret (v i'))) = if i' = i then 1 else 0
   rw [hret_v]
   have hrepr : hv.repr ⟨v i', hmem⟩ = Finsupp.single i' 1 := by
     simpa using hv.repr_eq_single i' ⟨v i', hmem⟩ rfl
   rw [hrepr]
-  simp [Finsupp.single_apply]
+  simp [Finsupp.single_apply, eq_comm]
 
 /-- Linear independence of rational vectors in $\mathbb{Q}^d$ transfers to $\mathbb{R}$-linear
 independence of their real casts in $\mathbb{R}^d$. -/
@@ -223,7 +229,7 @@ theorem finrank_span_real_eq_finrank_span_rat {d : ℕ} (E : Set (Fin d → ℤ)
     change (fun j : Fin d ↦ ((u j : ℚ) : ℝ)) ∈ W_ℝ
     simp only [Rat.cast_intCast]
     exact Submodule.subset_span ⟨u, hu, rfl⟩
-  have hv_mem : ∀ i : Fin k, v_ℝ i ∈ W_ℝ := fun i ↦ hW_ℚ_le_S (b i).2
+  have hv_mem : ∀ i : Fin k, v_ℝ i ∈ W_ℝ := fun i ↦ hW_ℚ_le_S (b i).property
   have hW_ℝ_eq : W_ℝ = Submodule.span ℝ (Set.range v_ℝ) := by
     apply le_antisymm
     · refine Submodule.span_le.mpr ?_
@@ -320,7 +326,7 @@ theorem finrank_intOrthogonal_field (K : Type*) [Field K] {d : ℕ} (E : Set (Fi
         rintro _ ⟨u, hu, rfl⟩
         exact hx u hu
       ext i
-      exact hW_le_Sx (b i).2
+      exact hW_le_Sx (b i).property
   have hrange : LinearMap.range T = ⊤ := by
     obtain ⟨a, ha⟩ := exists_dual_vectors_of_linearIndependent hv_li
     rw [eq_top_iff]
@@ -374,7 +380,7 @@ theorem exists_int_orthogonal_family_of_finrank_span_eq {d k : ℕ} (E : Set (Fi
   have hu_li : LinearIndependent ℚ u :=
     b.linearIndependent.map' (intOrthogonal ℚ E).subtype (intOrthogonal ℚ E).ker_subtype
   have hu_orth : ∀ i : Fin (d - k), ∀ v ∈ E, ∑ j : Fin d, (v j : ℚ) * u i j = 0 :=
-    fun i ↦ mem_intOrthogonal_iff.mp (b i).2
+    fun i ↦ mem_intOrthogonal_iff.mp (b i).property
   choose q hq_pos p hp using fun i : Fin (d - k) ↦ Rat.exists_int_vec_mul_den (u i)
   refine ⟨p, ?_, ?_⟩
   · have hp_li_rat : LinearIndependent ℚ (fun i (j : Fin d) ↦ (p i j : ℚ)) := by
@@ -476,7 +482,7 @@ theorem exists_int_div_of_orthogonal_last_one {d : ℕ} {E : Set (Fin d → ℤ)
     (hE : Module.finrank ℝ
       (Submodule.span ℝ ((fun (v : Fin d → ℤ) (j : Fin d) ↦ (v j : ℝ)) '' E)) = d)
     {t : Fin d → ℝ} (k : E → ℤ)
-    (ht : ∀ v : E, ∑ j : Fin d, (v.1 j : ℝ) * t j = (k v : ℝ)) :
+    (ht : ∀ v : E, ∑ j : Fin d, (v.val j : ℝ) * t j = (k v : ℝ)) :
     ∃ q : ℕ, 1 ≤ q ∧ ∃ p : Fin d → ℤ, ∀ j : Fin d, t j = (p j : ℝ) / (q : ℝ) :=
   exists_int_div_of_finrank_span_eq hE fun v hv ↦ ⟨k ⟨v, hv⟩, ht ⟨v, hv⟩⟩
 

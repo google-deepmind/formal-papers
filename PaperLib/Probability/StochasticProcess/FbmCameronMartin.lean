@@ -55,6 +55,11 @@ density (`FbmSobolevSpace.dense_indicatorSpan`):
   `ProbabilityTheory.FbmIntrinsicCM`, `ProbabilityTheory.fbmCMIso`,
   `ProbabilityTheory.mem_fbmIntrinsicCM_iff_exists_closedSpan`,
   `ProbabilityTheory.FbmIntrinsicCM.inner_eq_L2_inner`.
+
+## References
+
+* Horatio Boedihardjo, Xi Geng, *On the lack of Gaussian tail for rough line integrals along
+  fractional Brownian paths*, arXiv:2206.12161 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -162,7 +167,8 @@ private lemma inner_toLp_eval (hX : IsFractionalBrownianMotion H X P) (s t : ℝ
 
 private def indicatorSpan (hH0 : 0 < H) (hH1 : H < 1 / 2) :
     Submodule ℝ (FbmSobolevSpace H hH0 hH1) :=
-  Submodule.span ℝ (Set.range fun t : UnitIcc ↦ FbmSobolevSpace.indicator hH0 hH1 t.1 t.2.2)
+  Submodule.span ℝ
+    (Set.range fun t : UnitIcc ↦ FbmSobolevSpace.indicator hH0 hH1 t.val t.property.2)
 
 private lemma denseRange_indicatorSpan_subtypeL (hH0 : 0 < H) (hH1 : H < 1 / 2) :
     DenseRange (indicatorSpan hH0 hH1).subtypeL := by
@@ -178,26 +184,27 @@ private lemma denseRange_indicatorSpan_subtypeL (hH0 : 0 < H) (hH1 : H < 1 / 2) 
 
 private lemma norm_linearCombination_toLp_eq (hH0 : 0 < H) (hH1 : H < 1 / 2)
     (hX : IsFractionalBrownianMotion H X P) (c : UnitIcc →₀ ℝ) :
-    ‖Finsupp.linearCombination ℝ (fun t : UnitIcc ↦ (hX.memLp_two t.1).toLp (X t.1)) c‖ =
+    ‖Finsupp.linearCombination ℝ (fun t : UnitIcc ↦ (hX.memLp_two t.val).toLp (X t.val)) c‖ =
       ‖Finsupp.linearCombination ℝ
-        (fun t : UnitIcc ↦ FbmSobolevSpace.indicator hH0 hH1 t.1 t.2.2) c‖ := by
+        (fun t : UnitIcc ↦ FbmSobolevSpace.indicator hH0 hH1 t.val t.property.2) c‖ := by
   have hsq :
-      ‖Finsupp.linearCombination ℝ (fun t : UnitIcc ↦ (hX.memLp_two t.1).toLp (X t.1)) c‖ ^ 2 =
+      ‖Finsupp.linearCombination ℝ (fun t : UnitIcc ↦ (hX.memLp_two t.val).toLp (X t.val)) c‖ ^ 2 =
         ‖Finsupp.linearCombination ℝ
-          (fun t : UnitIcc ↦ FbmSobolevSpace.indicator hH0 hH1 t.1 t.2.2) c‖ ^ 2 := by
+          (fun t : UnitIcc ↦ FbmSobolevSpace.indicator hH0 hH1 t.val t.property.2) c‖ ^ 2 := by
     simp only [← real_inner_self_eq_norm_sq, Finsupp.linearCombination_apply, Finsupp.sum,
       sum_inner, inner_sum, real_inner_smul_left, real_inner_smul_right]
     refine Finset.sum_congr rfl fun s _ ↦ Finset.sum_congr rfl fun t _ ↦ ?_
     rw [inner_toLp_eval hX, FbmSobolevSpace.inner_indicator_indicator]
   nlinarith [norm_nonneg
-    (Finsupp.linearCombination ℝ (fun t : UnitIcc ↦ (hX.memLp_two t.1).toLp (X t.1)) c),
+    (Finsupp.linearCombination ℝ (fun t : UnitIcc ↦ (hX.memLp_two t.val).toLp (X t.val)) c),
     norm_nonneg (Finsupp.linearCombination ℝ
-      (fun t : UnitIcc ↦ FbmSobolevSpace.indicator hH0 hH1 t.1 t.2.2) c)]
+      (fun t : UnitIcc ↦ FbmSobolevSpace.indicator hH0 hH1 t.val t.property.2) c)]
 
 private def fbmPaleyWienerOnSpan (hH0 : 0 < H) (hH1 : H < 1 / 2)
     (hX : IsFractionalBrownianMotion H X P) : indicatorSpan hH0 hH1 →ₗᵢ[ℝ] Lp ℝ 2 P :=
-  let φ : UnitIcc → FbmSobolevSpace H hH0 hH1 := fun t ↦ FbmSobolevSpace.indicator hH0 hH1 t.1 t.2.2
-  let ψ : UnitIcc → Lp ℝ 2 P := fun t ↦ (hX.memLp_two t.1).toLp (X t.1)
+  let φ : UnitIcc → FbmSobolevSpace H hH0 hH1 :=
+    fun t ↦ FbmSobolevSpace.indicator hH0 hH1 t.val t.property.2
+  let ψ : UnitIcc → Lp ℝ 2 P := fun t ↦ (hX.memLp_two t.val).toLp (X t.val)
   let huniq : ∀ c₁ c₂ : UnitIcc →₀ ℝ,
       Finsupp.linearCombination ℝ φ c₁ = Finsupp.linearCombination ℝ φ c₂ →
       Finsupp.linearCombination ℝ ψ c₁ = Finsupp.linearCombination ℝ ψ c₂ := fun c₁ c₂ h ↦ by
@@ -205,9 +212,9 @@ private def fbmPaleyWienerOnSpan (hH0 : 0 < H) (hH1 : H < 1 / 2)
       rw [norm_linearCombination_toLp_eq hH0 hH1 hX, map_sub, h, sub_self, norm_zero]
     exact sub_eq_zero.mp (by rwa [← map_sub, ← norm_eq_zero])
   let chooseC (x : indicatorSpan hH0 hH1) : UnitIcc →₀ ℝ :=
-    (Finsupp.mem_span_range_iff_exists_finsupp.mp x.2).choose
-  have hchooseC (x : indicatorSpan hH0 hH1) : Finsupp.linearCombination ℝ φ (chooseC x) = x.1 :=
-    (Finsupp.mem_span_range_iff_exists_finsupp.mp x.2).choose_spec
+    (Finsupp.mem_span_range_iff_exists_finsupp.mp x.property).choose
+  have hchooseC (x : indicatorSpan hH0 hH1) : Finsupp.linearCombination ℝ φ (chooseC x) = x.val :=
+    (Finsupp.mem_span_range_iff_exists_finsupp.mp x.property).choose_spec
   { toFun := fun x ↦ Finsupp.linearCombination ℝ ψ (chooseC x)
     map_add' := fun x y ↦ by
       rw [← map_add]
@@ -222,10 +229,11 @@ private def fbmPaleyWienerOnSpan (hH0 : 0 < H) (hH1 : H < 1 / 2)
 private lemma fbmPaleyWienerOnSpan_indicator (hH0 : 0 < H) (hH1 : H < 1 / 2)
     (hX : IsFractionalBrownianMotion H X P) (t : UnitIcc) :
     fbmPaleyWienerOnSpan hH0 hH1 hX
-      ⟨FbmSobolevSpace.indicator hH0 hH1 t.1 t.2.2, Submodule.subset_span ⟨t, rfl⟩⟩ =
-      (hX.memLp_two t.1).toLp (X t.1) := by
-  let φ : UnitIcc → FbmSobolevSpace H hH0 hH1 := fun s ↦ FbmSobolevSpace.indicator hH0 hH1 s.1 s.2.2
-  let ψ : UnitIcc → Lp ℝ 2 P := fun s ↦ (hX.memLp_two s.1).toLp (X s.1)
+      ⟨FbmSobolevSpace.indicator hH0 hH1 t.val t.property.2, Submodule.subset_span ⟨t, rfl⟩⟩ =
+      (hX.memLp_two t.val).toLp (X t.val) := by
+  let φ : UnitIcc → FbmSobolevSpace H hH0 hH1 :=
+    fun s ↦ FbmSobolevSpace.indicator hH0 hH1 s.val s.property.2
+  let ψ : UnitIcc → Lp ℝ 2 P := fun s ↦ (hX.memLp_two s.val).toLp (X s.val)
   have hspec := (Finsupp.mem_span_range_iff_exists_finsupp.mp
     (Submodule.subset_span (R := ℝ) ⟨t, rfl⟩ : φ t ∈ indicatorSpan hH0 hH1)).choose_spec
   let c := (Finsupp.mem_span_range_iff_exists_finsupp.mp
@@ -355,11 +363,12 @@ theorem integral_fbmPaleyWiener (hH0 : 0 < H) (hH1 : H < 1 / 2)
     exact continuous_const.inner (fbmPaleyWiener hH0 hH1 hX).continuous
   refine (denseRange_indicatorSpan_subtypeL hH0 hH1).induction_on u
     (isClosed_eq hcont continuous_const) fun x ↦ ?_
-  change ∫ ω, (fbmPaleyWiener hH0 hH1 hX x.1) ω ∂P = 0
+  change ∫ ω, (fbmPaleyWiener hH0 hH1 hX x.val) ω ∂P = 0
   refine Submodule.span_induction (p := fun v _ ↦ ∫ ω, (fbmPaleyWiener hH0 hH1 hX v) ω ∂P = 0)
-    ?_ ?_ ?_ ?_ x.2
+    ?_ ?_ ?_ ?_ x.property
   · rintro _ ⟨t, rfl⟩
-    rw [integral_congr_ae (fbmPaleyWiener_indicator_ae hH0 hH1 hX t.1 t.2.2), hX.integral_eval t.1]
+    rw [integral_congr_ae (fbmPaleyWiener_indicator_ae hH0 hH1 hX t.val t.property.2),
+      hX.integral_eval t.val]
   · rw [map_zero, integral_congr_ae (Lp.coeFn_zero ℝ 2 P)]; simp
   · intro v w _ _ hv hw
     rw [map_add, integral_congr_ae (Lp.coeFn_add _ _)]
@@ -401,10 +410,11 @@ private lemma exists_indicatorSpan_seq_tendsto (hH0 : 0 < H) (hH1 : H < 1 / 2)
     (u : FbmSobolevSpace H hH0 hH1) :
     ∃ (c : ℕ → UnitIcc →₀ ℝ),
       Tendsto (fun n ↦ Finsupp.linearCombination ℝ
-        (fun t : UnitIcc ↦ FbmSobolevSpace.indicator hH0 hH1 t.1 t.2.2) (c n)) atTop (𝓝 u) := by
+        (fun t : UnitIcc ↦ FbmSobolevSpace.indicator hH0 hH1 t.val t.property.2) (c n))
+        atTop (𝓝 u) := by
   have hex (n : ℕ) : ∃ c : UnitIcc →₀ ℝ,
       ‖u - Finsupp.linearCombination ℝ
-        (fun t : UnitIcc ↦ FbmSobolevSpace.indicator hH0 hH1 t.1 t.2.2) c‖ <
+        (fun t : UnitIcc ↦ FbmSobolevSpace.indicator hH0 hH1 t.val t.property.2) c‖ <
         1 / ((n : ℝ) + 1) := by
     obtain ⟨v, hv_mem, huv⟩ :=
       FbmSobolevSpace.exists_mem_indicatorSpan_norm_sub_lt hH0 hH1 u (ε := 1 / ((n : ℝ) + 1))
@@ -423,26 +433,27 @@ private lemma exists_indicatorSpan_seq_tendsto (hH0 : 0 < H) (hH1 : H < 1 / 2)
 
 /-- **Joint Gaussianity of Paley–Wiener integrals and finite coordinate sums**: for every
 `u : FbmSobolevSpace H hH0 hH1`, finite index set `I ⊆ [0, 1]`, weights `w : I → ℝ`, and scalars
-`a, b : ℝ`, the linear combination `a * fbmPaleyWiener hH0 hH1 hX u + b * ∑ i : I, w i * X i.1.1`
-has centered Gaussian law with variance equal to its second moment. -/
+`a, b : ℝ`, the linear combination
+`a * fbmPaleyWiener hH0 hH1 hX u + b * ∑ i : I, w i * X i.val.val` has centered Gaussian law with
+variance equal to its second moment. -/
 theorem hasLaw_add_fbmPaleyWiener_sum (hH0 : 0 < H) (hH1 : H < 1 / 2)
     (hX : IsFractionalBrownianMotion H X P) (u : FbmSobolevSpace H hH0 hH1)
     (I : Finset (Set.Icc (0 : ℝ≥0) 1)) (w : I → ℝ) (a b : ℝ) :
-    HasLaw (fun ω ↦ a * (fbmPaleyWiener hH0 hH1 hX u) ω + b * ∑ i : I, w i * X i.1.1 ω)
+    HasLaw (fun ω ↦ a * (fbmPaleyWiener hH0 hH1 hX u) ω + b * ∑ i : I, w i * X i.val.val ω)
       (gaussianReal 0
         (∫ ω, (a * (fbmPaleyWiener hH0 hH1 hX u) ω +
-          b * ∑ i : I, w i * X i.1.1 ω) ^ 2 ∂P).toNNReal) P := by
+          b * ∑ i : I, w i * X i.val.val ω) ^ 2 ∂P).toNNReal) P := by
   have : IsProbabilityMeasure P := hX.isProbabilityMeasure
   let Z : Ω → ℝ := fbmPaleyWiener hH0 hH1 hX u
-  let S : Ω → ℝ := fun ω ↦ ∑ i : I, w i * X i.1.1 ω
+  let S : Ω → ℝ := fun ω ↦ ∑ i : I, w i * X i.val.val ω
   obtain ⟨c, hc_tend⟩ := exists_indicatorSpan_seq_tendsto hH0 hH1 u
-  let S_lp : Lp ℝ 2 P := ∑ i : I, w i • (hX.memLp_two i.1.1).toLp (X i.1.1)
+  let S_lp : Lp ℝ 2 P := ∑ i : I, w i • (hX.memLp_two i.val.val).toLp (X i.val.val)
   have hS_ae : (S_lp : Ω → ℝ) =ᵐ[P] S := by
     have hterm (i : I) :
-        ((w i • (hX.memLp_two i.1.1).toLp (X i.1.1) : Lp ℝ 2 P) : Ω → ℝ) =ᵐ[P]
-          fun ω ↦ w i * X i.1.1 ω := by
-      filter_upwards [Lp.coeFn_smul (w i) ((hX.memLp_two i.1.1).toLp (X i.1.1)),
-        (hX.memLp_two i.1.1).coeFn_toLp] with ω h1 h2
+        ((w i • (hX.memLp_two i.val.val).toLp (X i.val.val) : Lp ℝ 2 P) : Ω → ℝ) =ᵐ[P]
+          fun ω ↦ w i * X i.val.val ω := by
+      filter_upwards [Lp.coeFn_smul (w i) ((hX.memLp_two i.val.val).toLp (X i.val.val)),
+        (hX.memLp_two i.val.val).coeFn_toLp] with ω h1 h2
       rw [h1, Pi.smul_apply, smul_eq_mul, h2]
     filter_upwards [coeFn_finset_sum_lp (Finset.univ : Finset I) _,
       ae_all_iff.mpr hterm] with ω h1 h2
@@ -454,53 +465,56 @@ theorem hasLaw_add_fbmPaleyWiener_sum (hH0 : 0 < H) (hH1 : H < 1 / 2)
       with ω h1 h2 h3 h4
     rw [h1, Pi.add_apply, h2, Pi.smul_apply, smul_eq_mul, h3, Pi.smul_apply, smul_eq_mul, h4]
   let Z_seq : ℕ → Ω → ℝ := fun n ω ↦
-    a * (∑ t ∈ (c n).support, c n t * X t.1 ω) + b * S ω
+    a * (∑ t ∈ (c n).support, c n t * X t.val ω) + b * S ω
   have hZ_gauss (n : ℕ) : HasGaussianLaw (Z_seq n) P := by
     classical
     let K : Finset ℝ≥0 := (c n).support.image Subtype.val ∪ I.image Subtype.val
     let L : (K → ℝ) →L[ℝ] ℝ :=
-      (a • ∑ t ∈ (c n).support.attach, c n t.1 • ContinuousLinearMap.proj (R := ℝ)
-        (⟨t.1.1, Finset.mem_union_left _ (Finset.mem_image_of_mem _ t.2)⟩ : K)) +
+      (a • ∑ t ∈ (c n).support.attach, c n t.val • ContinuousLinearMap.proj (R := ℝ)
+        (⟨t.val.val, Finset.mem_union_left _ (Finset.mem_image_of_mem _ t.property)⟩ : K)) +
       (b • ∑ i : I, w i • ContinuousLinearMap.proj (R := ℝ)
-        (⟨i.1.1, Finset.mem_union_right _ (Finset.mem_image_of_mem _ i.2)⟩ : K))
+        (⟨i.val.val, Finset.mem_union_right _ (Finset.mem_image_of_mem _ i.property)⟩ : K))
     have heq : Z_seq n = L ∘ (fun ω ↦ K.restrict (X · ω)) := by
       ext ω
       simp only [Z_seq, S, Function.comp_apply, L, add_apply, smul_apply, sum_apply,
         ContinuousLinearMap.proj_apply, Finset.restrict_def, smul_eq_mul]
       congr 2
-      exact (Finset.sum_attach (c n).support (fun t ↦ c n t * X t.1 ω)).symm
+      exact (Finset.sum_attach (c n).support (fun t ↦ c n t * X t.val ω)).symm
     rw [heq]
     exact (hX.isGaussianProcess.hasGaussianLaw K).map L
   have hZ_mean (n : ℕ) : ∫ ω, Z_seq n ω ∂P = 0 := by
-    have h1 : Integrable (fun ω ↦ ∑ t ∈ (c n).support, c n t * X t.1 ω) P :=
-      integrable_finsetSum _ fun t _ ↦ (hX.integrable_eval t.1).const_mul _
+    have h1 : Integrable (fun ω ↦ ∑ t ∈ (c n).support, c n t * X t.val ω) P :=
+      integrable_finsetSum _ fun t _ ↦ (hX.integrable_eval t.val).const_mul _
     have h2 : Integrable S P :=
-      integrable_finsetSum Finset.univ fun i _ ↦ (hX.integrable_eval i.1.1).const_mul _
-    have hm1 : ∫ ω, (∑ t ∈ (c n).support, c n t * X t.1 ω) ∂P = 0 := by
-      rw [integral_finsetSum _ fun t _ ↦ (hX.integrable_eval t.1).const_mul _]
+      integrable_finsetSum Finset.univ fun i _ ↦ (hX.integrable_eval i.val.val).const_mul _
+    have hm1 : ∫ ω, (∑ t ∈ (c n).support, c n t * X t.val ω) ∂P = 0 := by
+      rw [integral_finsetSum _ fun t _ ↦ (hX.integrable_eval t.val).const_mul _]
       exact Finset.sum_eq_zero fun t _ ↦ by rw [integral_const_mul, hX.integral_eval, mul_zero]
     have hm2 : ∫ ω, S ω ∂P = 0 := by
-      rw [integral_finsetSum Finset.univ fun i _ ↦ (hX.integrable_eval i.1.1).const_mul _]
+      rw [integral_finsetSum Finset.univ fun i _ ↦ (hX.integrable_eval i.val.val).const_mul _]
       exact Finset.sum_eq_zero fun i _ ↦ by rw [integral_const_mul, hX.integral_eval, mul_zero]
     dsimp only [Z_seq]
     rw [integral_add (h1.const_mul a) (h2.const_mul b), integral_const_mul, integral_const_mul,
       hm1, hm2]; ring
   have hZ_toLp (n : ℕ) : ((hZ_gauss n).memLp_two).toLp (Z_seq n) =
       a • fbmPaleyWiener hH0 hH1 hX (Finsupp.linearCombination ℝ
-        (fun t : UnitIcc ↦ FbmSobolevSpace.indicator hH0 hH1 t.1 t.2.2) (c n)) + b • S_lp := by
+        (fun t : UnitIcc ↦ FbmSobolevSpace.indicator hH0 hH1 t.val t.property.2) (c n)) +
+      b • S_lp := by
     apply Lp.ext
     have hpw : (fbmPaleyWiener hH0 hH1 hX (Finsupp.linearCombination ℝ
-        (fun t : UnitIcc ↦ FbmSobolevSpace.indicator hH0 hH1 t.1 t.2.2) (c n)) : Ω → ℝ) =ᵐ[P]
-        fun ω ↦ ∑ t ∈ (c n).support, c n t * X t.1 ω := by
+        (fun t : UnitIcc ↦ FbmSobolevSpace.indicator hH0 hH1 t.val t.property.2) (c n)) :
+        Ω → ℝ) =ᵐ[P]
+        fun ω ↦ ∑ t ∈ (c n).support, c n t * X t.val ω := by
       rw [Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
       have hterm (t : UnitIcc) :
           ((fbmPaleyWiener hH0 hH1 hX
-            (c n t • FbmSobolevSpace.indicator hH0 hH1 t.1 t.2.2) : Lp ℝ 2 P) : Ω → ℝ) =ᵐ[P]
-            fun ω ↦ c n t * X t.1 ω := by
+            (c n t • FbmSobolevSpace.indicator hH0 hH1 t.val t.property.2) :
+              Lp ℝ 2 P) : Ω → ℝ) =ᵐ[P]
+            fun ω ↦ c n t * X t.val ω := by
         rw [map_smul]
         filter_upwards [Lp.coeFn_smul (c n t)
-            (fbmPaleyWiener hH0 hH1 hX (FbmSobolevSpace.indicator hH0 hH1 t.1 t.2.2)),
-          fbmPaleyWiener_indicator_ae hH0 hH1 hX t.1 t.2.2] with ω h1 h2
+            (fbmPaleyWiener hH0 hH1 hX (FbmSobolevSpace.indicator hH0 hH1 t.val t.property.2)),
+          fbmPaleyWiener_indicator_ae hH0 hH1 hX t.val t.property.2] with ω h1 h2
         rw [h1, Pi.smul_apply, smul_eq_mul, h2]
       filter_upwards [coeFn_finset_sum_lp (c n).support _,
         (Finset.eventually_all (c n).support).mpr fun t _ ↦ hterm t] with ω h1 h2
@@ -528,13 +542,13 @@ theorem hasLaw_fbmPaleyWiener (hH0 : 0 < H) (hH1 : H < 1 / 2)
     HasLaw (fbmPaleyWiener hH0 hH1 hX u) (gaussianReal 0 ⟨‖u‖ ^ 2, sq_nonneg _⟩) P := by
   have h := hasLaw_add_fbmPaleyWiener_sum hH0 hH1 hX u ∅ (fun _ ↦ 0) 1 0
   have hv : ∫ ω, (1 * (fbmPaleyWiener hH0 hH1 hX u) ω + 0 * ∑ i : (∅ : Finset UnitIcc),
-      (0 : ℝ) * X i.1.1 ω) ^ 2 ∂P = ‖u‖ ^ 2 := by
+      (0 : ℝ) * X i.val.val ω) ^ 2 ∂P = ‖u‖ ^ 2 := by
     simp only [one_mul, zero_mul, add_zero]
     rw [show (fun ω ↦ ((fbmPaleyWiener hH0 hH1 hX u) ω) ^ 2) =
         fun ω ↦ (fbmPaleyWiener hH0 hH1 hX u) ω * (fbmPaleyWiener hH0 hH1 hX u) ω by
       ext ω; ring, integral_fbmPaleyWiener_mul, real_inner_self_eq_norm_sq]
   have hnn : (‖u‖ ^ 2).toNNReal = ⟨‖u‖ ^ 2, sq_nonneg _⟩ :=
-    Subtype.ext (Real.coe_toNNReal _ (sq_nonneg _))
+    NNReal.eq (Real.coe_toNNReal _ (sq_nonneg _))
   rw [hv, hnn] at h
   simpa using h
 
@@ -544,9 +558,9 @@ theorem range_fbmPaleyWiener_eq_closedSpan (hH0 : 0 < H) (hH1 : H < 1 / 2)
     (hX : IsFractionalBrownianMotion H X P) :
     LinearMap.range (fbmPaleyWiener hH0 hH1 hX).toLinearMap =
       (Submodule.span ℝ (Set.range fun t : Set.Icc (0 : ℝ≥0) 1 ↦
-        (hX.memLp_two t.1).toLp (X t.1))).topologicalClosure := by
+        (hX.memLp_two t.val).toLp (X t.val))).topologicalClosure := by
   let S : Submodule ℝ (Lp ℝ 2 P) :=
-    Submodule.span ℝ (Set.range fun t : UnitIcc ↦ (hX.memLp_two t.1).toLp (X t.1))
+    Submodule.span ℝ (Set.range fun t : UnitIcc ↦ (hX.memLp_two t.val).toLp (X t.val))
   refine le_antisymm ?_ ?_
   · rintro y ⟨u, rfl⟩
     rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe, Metric.mem_closure_iff]
@@ -567,8 +581,8 @@ theorem range_fbmPaleyWiener_eq_closedSpan (hH0 : 0 < H) (hH1 : H < 1 / 2)
       exact huv
   · refine Submodule.topologicalClosure_minimal S (Submodule.span_le.mpr ?_) ?_
     · rintro _ ⟨t, rfl⟩
-      exact ⟨FbmSobolevSpace.indicator hH0 hH1 t.1 t.2.2,
-        fbmPaleyWiener_indicator hH0 hH1 hX t.1 t.2.2⟩
+      exact ⟨FbmSobolevSpace.indicator hH0 hH1 t.val t.property.2,
+        fbmPaleyWiener_indicator hH0 hH1 hX t.val t.property.2⟩
     · have hrange : (LinearMap.range (fbmPaleyWiener hH0 hH1 hX).toLinearMap : Set (Lp ℝ 2 P)) =
           Set.range (fbmPaleyWiener hH0 hH1 hX) := rfl
       rw [hrange]
@@ -583,37 +597,37 @@ section IntrinsicCM
 variable {H : ℝ} {hH0 : 0 < H} {hH1 : H < 1 / 2}
 
 private lemma fbmCMPath_holder_raw (u : FbmSobolevSpace H hH0 hH1) (s t : UnitIcc) :
-    |⟪u, FbmSobolevSpace.indicator hH0 hH1 t.1 t.2.2⟫_ℝ -
-        ⟪u, FbmSobolevSpace.indicator hH0 hH1 s.1 s.2.2⟫_ℝ| ≤
-      ‖u‖ * |(t.1 : ℝ) - (s.1 : ℝ)| ^ H := by
+    |⟪u, FbmSobolevSpace.indicator hH0 hH1 t.val t.property.2⟫_ℝ -
+        ⟪u, FbmSobolevSpace.indicator hH0 hH1 s.val s.property.2⟫_ℝ| ≤
+      ‖u‖ * |(t.val : ℝ) - (s.val : ℝ)| ^ H := by
   rw [← inner_sub_right]
   refine (abs_real_inner_le_norm u _).trans_eq ?_
   congr 1
-  have hsq := FbmSobolevSpace.norm_sq_indicator_sub hH0 hH1 s.1 t.1 s.2.2 t.2.2
-  have hpow : |(t.1 : ℝ) - (s.1 : ℝ)| ^ (2 * H) = (|(t.1 : ℝ) - (s.1 : ℝ)| ^ H) ^ 2 := by
+  have hsq := FbmSobolevSpace.norm_sq_indicator_sub hH0 hH1 s.val t.val s.property.2 t.property.2
+  have hpow : |(t.val : ℝ) - (s.val : ℝ)| ^ (2 * H) = (|(t.val : ℝ) - (s.val : ℝ)| ^ H) ^ 2 := by
     rw [← Real.rpow_natCast, ← Real.rpow_mul (abs_nonneg _), Nat.cast_ofNat, mul_comm H 2]
   rw [hpow] at hsq
-  nlinarith [norm_nonneg (FbmSobolevSpace.indicator hH0 hH1 t.1 t.2.2 -
-      FbmSobolevSpace.indicator hH0 hH1 s.1 s.2.2),
-    Real.rpow_nonneg (abs_nonneg ((t.1 : ℝ) - (s.1 : ℝ))) H]
+  nlinarith [norm_nonneg (FbmSobolevSpace.indicator hH0 hH1 t.val t.property.2 -
+      FbmSobolevSpace.indicator hH0 hH1 s.val s.property.2),
+    Real.rpow_nonneg (abs_nonneg ((t.val : ℝ) - (s.val : ℝ))) H]
 
 /-- The **Cameron–Martin path** associated with `u : FbmSobolevSpace H hH0 hH1`: the continuous
 `H`-Hölder path `t ↦ ⟪u, 1_{[0, t]}⟫_ℝ` on `Set.Icc (0 : ℝ≥0) 1`. -/
 def fbmCMPath (u : FbmSobolevSpace H hH0 hH1) : C(Set.Icc (0 : ℝ≥0) 1, ℝ) where
-  toFun t := ⟪u, FbmSobolevSpace.indicator hH0 hH1 t.1 t.2.2⟫_ℝ
+  toFun t := ⟪u, FbmSobolevSpace.indicator hH0 hH1 t.val t.property.2⟫_ℝ
   continuous_toFun := by
     rw [Metric.continuous_iff]
     intro s ε hε
     refine ⟨(ε / (‖u‖ + 1)) ^ (1 / H), by positivity, fun t ht ↦ ?_⟩
     rw [Real.dist_eq]
-    have hdist : |(t.1 : ℝ) - (s.1 : ℝ)| < (ε / (‖u‖ + 1)) ^ (1 / H) := by
+    have hdist : |(t.val : ℝ) - (s.val : ℝ)| < (ε / (‖u‖ + 1)) ^ (1 / H) := by
       simpa [Subtype.dist_eq, NNReal.dist_eq, Real.dist_eq] using ht
-    have hrpow : |(t.1 : ℝ) - (s.1 : ℝ)| ^ H < ε / (‖u‖ + 1) := by
+    have hrpow : |(t.val : ℝ) - (s.val : ℝ)| ^ H < ε / (‖u‖ + 1) := by
       have h1 := Real.rpow_lt_rpow (abs_nonneg _) hdist hH0
       rwa [← Real.rpow_mul (by positivity), one_div_mul_cancel hH0.ne', Real.rpow_one] at h1
-    calc |⟪u, FbmSobolevSpace.indicator hH0 hH1 t.1 t.2.2⟫_ℝ -
-            ⟪u, FbmSobolevSpace.indicator hH0 hH1 s.1 s.2.2⟫_ℝ|
-        ≤ ‖u‖ * |(t.1 : ℝ) - (s.1 : ℝ)| ^ H := fbmCMPath_holder_raw u s t
+    calc |⟪u, FbmSobolevSpace.indicator hH0 hH1 t.val t.property.2⟫_ℝ -
+            ⟪u, FbmSobolevSpace.indicator hH0 hH1 s.val s.property.2⟫_ℝ|
+        ≤ ‖u‖ * |(t.val : ℝ) - (s.val : ℝ)| ^ H := fbmCMPath_holder_raw u s t
       _ ≤ ‖u‖ * (ε / (‖u‖ + 1)) := mul_le_mul_of_nonneg_left hrpow.le (norm_nonneg u)
       _ < (‖u‖ + 1) * (ε / (‖u‖ + 1)) := mul_lt_mul_of_pos_right (by linarith) (by positivity)
       _ = ε := mul_div_cancel₀ _ (by positivity)
@@ -621,7 +635,7 @@ def fbmCMPath (u : FbmSobolevSpace H hH0 hH1) : C(Set.Icc (0 : ℝ≥0) 1, ℝ) 
 /-- Pointwise evaluation formula for `fbmCMPath`. -/
 @[simp]
 theorem fbmCMPath_apply (u : FbmSobolevSpace H hH0 hH1) (t : Set.Icc (0 : ℝ≥0) 1) :
-    fbmCMPath u t = ⟪u, FbmSobolevSpace.indicator hH0 hH1 t.1 t.2.2⟫_ℝ := by rfl
+    fbmCMPath u t = ⟪u, FbmSobolevSpace.indicator hH0 hH1 t.val t.property.2⟫_ℝ := by rfl
 
 /-- Every Cameron–Martin path vanishes at `t = 0`. -/
 theorem fbmCMPath_zero (u : FbmSobolevSpace H hH0 hH1) :
@@ -660,20 +674,21 @@ theorem fbmCMPath_smul (c : ℝ) (u : FbmSobolevSpace H hH0 hH1) :
 /-- **Hölder regularity of Cameron–Martin paths**: every `fbmCMPath u` is `H`-Hölder on `[0, 1]`
 with Hölder constant `‖u‖`. -/
 theorem fbmCMPath_holder (u : FbmSobolevSpace H hH0 hH1) (s t : Set.Icc (0 : ℝ≥0) 1) :
-    |fbmCMPath u t - fbmCMPath u s| ≤ ‖u‖ * |(t.1 : ℝ) - (s.1 : ℝ)| ^ H :=
+    |fbmCMPath u t - fbmCMPath u s| ≤ ‖u‖ * |(t.val : ℝ) - (s.val : ℝ)| ^ H :=
   fbmCMPath_holder_raw u s t
 
 /-- `fbmCMPath` is injective (by density of the indicator span in `FbmSobolevSpace`). -/
 theorem fbmCMPath_injective :
     Function.Injective (fbmCMPath (H := H) (hH0 := hH0) (hH1 := hH1)) := by
   intro u v huv
-  have horth_ind (t : UnitIcc) : ⟪u - v, FbmSobolevSpace.indicator hH0 hH1 t.1 t.2.2⟫_ℝ = 0 := by
+  have horth_ind (t : UnitIcc) :
+      ⟪u - v, FbmSobolevSpace.indicator hH0 hH1 t.val t.property.2⟫_ℝ = 0 := by
     rw [inner_sub_left, ← fbmCMPath_apply u t, ← fbmCMPath_apply v t, huv, sub_self]
   have horth_all (w : FbmSobolevSpace H hH0 hH1) : ⟪u - v, w⟫_ℝ = 0 := by
     refine (denseRange_indicatorSpan_subtypeL hH0 hH1).induction_on w
       (isClosed_eq (continuous_const.inner continuous_id) continuous_const) fun x ↦ ?_
-    change ⟪u - v, x.1⟫_ℝ = 0
-    refine Submodule.span_induction (p := fun z _ ↦ ⟪u - v, z⟫_ℝ = 0) ?_ ?_ ?_ ?_ x.2
+    change ⟪u - v, x.val⟫_ℝ = 0
+    refine Submodule.span_induction (p := fun z _ ↦ ⟪u - v, z⟫_ℝ = 0) ?_ ?_ ?_ ?_ x.property
     · rintro _ ⟨t, rfl⟩; exact horth_ind t
     · exact inner_zero_right _
     · intro z₁ z₂ _ _ h₁ h₂; rw [inner_add_right, h₁, h₂, add_zero]
@@ -682,11 +697,11 @@ theorem fbmCMPath_injective :
   exact sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hnorm0))
 
 /-- Covariance integral representation of `fbmCMPath u`:
-`fbmCMPath u t = ∫ ω, (fbmPaleyWiener hH0 hH1 hX u) ω * X t.1 ω ∂P`. -/
+`fbmCMPath u t = ∫ ω, (fbmPaleyWiener hH0 hH1 hX u) ω * X t.val ω ∂P`. -/
 theorem fbmCMPath_eq_integral {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
     {X : ℝ≥0 → Ω → ℝ} (hX : IsFractionalBrownianMotion H X P)
     (u : FbmSobolevSpace H hH0 hH1) (t : Set.Icc (0 : ℝ≥0) 1) :
-    fbmCMPath u t = ∫ ω, (fbmPaleyWiener hH0 hH1 hX u) ω * X t.1 ω ∂P := by
+    fbmCMPath u t = ∫ ω, (fbmPaleyWiener hH0 hH1 hX u) ω * X t.val ω ∂P := by
   rw [fbmCMPath_apply, integral_fbmPaleyWiener_mul_eval]
 
 /-- The **intrinsic Cameron–Martin Hilbert space** of fractional Brownian motion on `[0, 1]`
@@ -882,15 +897,15 @@ end FbmIntrinsicCM
 
 /-- **Gaussian-span characterization of `FbmIntrinsicCM`**: a continuous path `h` on `[0, 1]`
 belongs to `FbmIntrinsicCM H hH0 hH1` if and only if there exists `Z` in the closed `L²(P)` linear
-span of `{X t : t ∈ [0, 1]}` satisfying `h t = ∫ ω, Z ω * X t.1 ω ∂P` for every `t ∈ [0, 1]`. -/
+span of `{X t : t ∈ [0, 1]}` satisfying `h t = ∫ ω, Z ω * X t.val ω ∂P` for every `t ∈ [0, 1]`. -/
 theorem mem_fbmIntrinsicCM_iff_exists_closedSpan {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} {X : ℝ≥0 → Ω → ℝ} (hH0 : 0 < H) (hH1 : H < 1 / 2)
     (hX : IsFractionalBrownianMotion H X P) (h : C(Set.Icc (0 : ℝ≥0) 1, ℝ)) :
     (∃ g : FbmIntrinsicCM H hH0 hH1, g.toFun = h) ↔
       ∃ Z ∈ (Submodule.span ℝ
           (Set.range fun t : Set.Icc (0 : ℝ≥0) 1 ↦
-            (hX.memLp_two t.1).toLp (X t.1))).topologicalClosure,
-        ∀ t : Set.Icc (0 : ℝ≥0) 1, h t = ∫ ω, Z ω * X t.1 ω ∂P := by
+            (hX.memLp_two t.val).toLp (X t.val))).topologicalClosure,
+        ∀ t : Set.Icc (0 : ℝ≥0) 1, h t = ∫ ω, Z ω * X t.val ω ∂P := by
   constructor
   · rintro ⟨g, rfl⟩
     refine ⟨fbmPaleyWiener hH0 hH1 hX g.preimage, ?_, fun t ↦ ?_⟩
@@ -912,12 +927,12 @@ theorem FbmIntrinsicCM.inner_eq_L2_inner {Ω : Type*} {mΩ : MeasurableSpace Ω}
     (h₁ h₂ : FbmIntrinsicCM H hH0 hH1) {Z₁ Z₂ : Lp ℝ 2 P}
     (hZ₁_mem : Z₁ ∈ (Submodule.span ℝ
       (Set.range fun t : Set.Icc (0 : ℝ≥0) 1 ↦
-        (hX.memLp_two t.1).toLp (X t.1))).topologicalClosure)
+        (hX.memLp_two t.val).toLp (X t.val))).topologicalClosure)
     (hZ₂_mem : Z₂ ∈ (Submodule.span ℝ
       (Set.range fun t : Set.Icc (0 : ℝ≥0) 1 ↦
-        (hX.memLp_two t.1).toLp (X t.1))).topologicalClosure)
-    (hZ₁ : ∀ t : Set.Icc (0 : ℝ≥0) 1, h₁ t = ∫ ω, Z₁ ω * X t.1 ω ∂P)
-    (hZ₂ : ∀ t : Set.Icc (0 : ℝ≥0) 1, h₂ t = ∫ ω, Z₂ ω * X t.1 ω ∂P) :
+        (hX.memLp_two t.val).toLp (X t.val))).topologicalClosure)
+    (hZ₁ : ∀ t : Set.Icc (0 : ℝ≥0) 1, h₁ t = ∫ ω, Z₁ ω * X t.val ω ∂P)
+    (hZ₂ : ∀ t : Set.Icc (0 : ℝ≥0) 1, h₂ t = ∫ ω, Z₂ ω * X t.val ω ∂P) :
     ⟪h₁, h₂⟫_ℝ = ⟪Z₁, Z₂⟫_ℝ := by
   rw [← range_fbmPaleyWiener_eq_closedSpan hH0 hH1 hX] at hZ₁_mem hZ₂_mem
   obtain ⟨u₁, rfl⟩ := hZ₁_mem

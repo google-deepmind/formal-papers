@@ -47,6 +47,12 @@ a real normed or Banach space $Z$, together with growth-bound transfer, strong-o
   `SemigroupTheory.lpTwo_diag_trotter_kato_witness`,
   `SemigroupTheory.lpTwoSpuriousTailEmbed_not_tendsto_proj_comp`: concrete $\ell^2$
   approximation witness and spurious-tail sharpness counterexample.
+
+## References
+
+* Birgit Hillebrecht, Benjamin Unger, *Prediction error certification for PINNs: Theory,
+  computation, and application to Stokes flow*, arXiv:2508.07994 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -571,7 +577,7 @@ private theorem hasDerivWithinAt_clm_apply_realOperator_of_tendsto
 
 private theorem exists_resolvent_resolvent_eq_of_mem_domainPow_two
     (S : StronglyContinuousSemigroup Z) {μ₀ : ℝ}
-    (hres : μ₀ ∈ LinearPMap.resolventSet S.generator) {x : Z}
+    (hres : μ₀ ∈ LinearPMap.continuousResolventSet S.generator) {x : Z}
     (hx : x ∈ S.generator.domainPow 2) :
     ∃ z : Z, LinearPMap.resolvent S.generator μ₀
       (LinearPMap.resolvent S.generator μ₀ z) = x := by
@@ -614,8 +620,8 @@ private theorem hasDerivWithinAt_kato_space_interpolate
         (P (LinearPMap.resolvent S.generator μ₀ (S.realOperator s z) -
           E (LinearPMap.resolvent T.generator μ₀ (P (S.realOperator s z))))))
       (Ici s) s := by
-  have hresS := S.mem_resolventSet_generator hbS hμ₀
-  have hresT := T.mem_resolventSet_generator hbT hμ₀
+  have hresS := S.mem_continuousResolventSet_generator hbS hμ₀
+  have hresT := T.mem_continuousResolventSet_generator hbT hμ₀
   let R : Z →L[ℝ] Z := LinearPMap.resolvent S.generator μ₀
   let R' : Y →L[ℝ] Y := LinearPMap.resolvent T.generator μ₀
   let y : Z := R z
@@ -687,7 +693,7 @@ private theorem tendstoUniformlyOn_realOperator_resolvent_sq_of_tendsto_resolven
   have hunif_y := tendstoUniformlyOn_apply_of_isCompact' hL_bound
     ((isCompact_Icc (a := (0 : ℝ)) (b := r)).image (S.continuous_realOperator_apply y))
     fun w _ ↦ hres w
-  have hresS := S.mem_resolventSet_generator hbS hμ₀
+  have hresS := S.mem_continuousResolventSet_generator hbS hμ₀
   rw [Metric.tendstoUniformlyOn_iff]
   intro ε hε
   let η₁ : ℝ := ε / (3 * (μe * BT * μp + 1))
@@ -785,7 +791,7 @@ theorem tendstoUniformlyOn_realOperator_of_tendsto_resolvent
       (fun t : ℝ ↦ S.realOperator t x) atTop (Icc 0 r) := by
   rcases lt_or_ge r 0 with hr | hr
   · rw [Icc_eq_empty (not_le.mpr hr)]; exact tendstoUniformlyOn_empty
-  have hresS := S.mem_resolventSet_generator hbS hμ₀
+  have hresS := S.mem_continuousResolventSet_generator hbS hμ₀
   have hμe : 0 ≤ μe := (norm_nonneg (Eₙ 0)).trans (hE 0)
   let B : ℝ := M * Real.exp (max ω 0 * r)
   let C : ℝ := max 1 (μe * μp) * B
@@ -935,7 +941,7 @@ theorem dense_of_dense_smul_sub_generator
     (hbS : S.HasGrowthBound ω M) (hlam₀ : ω < lam₀) {D : Set Z}
     (hrange : Dense ((fun z : S.generator.domain ↦ lam₀ • (z : Z) - S.generator z) ''
       {z | (z : Z) ∈ D})) : Dense D := by
-  have hres := S.mem_resolventSet_generator hbS hlam₀
+  have hres := S.mem_continuousResolventSet_generator hbS hlam₀
   let R : Z →L[ℝ] Z := LinearPMap.resolvent S.generator lam₀
   have hD_dom : ∀ z : S.generator.domain, (z : Z) ∈ closure D := fun z ↦ by
     have hR_mem : R (lam₀ • (z : Z) - S.generator z) ∈
@@ -978,7 +984,7 @@ theorem tendsto_resolvent_of_core_consistency
     Eventually.of_forall fun n ↦ norm_proj_resolvent_comp_le (Eₙ n) (Rₙ n) (Pₙ n)
       (hE n) ((Sₙ n).norm_generator_resolvent_le (hbSₙ n) hlam₀) (hP n) hμe
       (div_nonneg (zero_le_one.trans hbS.one_le) (sub_pos.mpr hlam₀).le)
-  have hresS := S.mem_resolventSet_generator hbS hlam₀
+  have hresS := S.mem_continuousResolventSet_generator hbS hlam₀
   refine ContinuousLinearMap.tendsto_apply_of_dense hrange hL_bound ?_ y
   rintro w ⟨z, hzD, rfl⟩
   obtain ⟨zₙ, hz₁, hz₂⟩ := hcons (z : Z) hzD
@@ -997,7 +1003,8 @@ theorem tendsto_resolvent_of_core_consistency
       (by simpa only [mul_zero] using ((tendsto_iff_norm_sub_tendsto_zero.mp hEy_tendsto).congr
         fun n ↦ norm_sub_rev _ _).const_mul (μe * (M / (lam₀ - ω)) * μp))
     have hRn_y : Rₙ n (yₙ n) = (zₙ n : Zₙ n) :=
-      LinearPMap.resolvent_smul_sub_apply ((Sₙ n).mem_resolventSet_generator (hbSₙ n) hlam₀) (zₙ n)
+      LinearPMap.resolvent_smul_sub_apply
+        ((Sₙ n).mem_continuousResolventSet_generator (hbSₙ n) hlam₀) (zₙ n)
     have hstep : Lₙ n (lam₀ • (z : Z) - S.generator z) - Eₙ n (zₙ n : Zₙ n) =
         Lₙ n ((lam₀ • (z : Z) - S.generator z) - Eₙ n (yₙ n)) := by
       calc Eₙ n (Rₙ n (Pₙ n (lam₀ • (z : Z) - S.generator z))) - Eₙ n (zₙ n : Zₙ n)
@@ -1107,10 +1114,10 @@ def lpTwoZeroEmbed (n : ℕ) : EuclideanSpace ℝ (Fin n) →L[ℝ] lp (fun _ : 
   LinearMap.mkContinuous
     { toFun := fun w ↦ ⟨zeroExtendFun n w, memℓp_zeroExtendFun n w⟩
       map_add' := fun u v ↦ by
-        ext k; rw [lp.coeFn_add, Pi.add_apply]
+        ext k; rw [FunLike.coe_add, Pi.add_apply]
         by_cases hk : k < n <;> simp [zeroExtendFun, hk]
       map_smul' := fun c w ↦ by
-        ext k; rw [RingHom.id_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+        ext k; rw [RingHom.id_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
         by_cases hk : k < n <;> simp [zeroExtendFun, hk] }
     1
     fun w ↦ by
@@ -1318,7 +1325,7 @@ theorem lpTwo_diag_trotter_kato_witness :
     let f : ℕ → ℝ := fun k ↦ ((k : ℝ) + 1)⁻¹ * sN k
     have hf_supp : ∀ k ≥ N, f k = 0 := fun k hk ↦ by
       have hsN : sN k = 0 := by
-        simp only [sN, lp.coeFn_sum, Finset.sum_apply]
+        simp only [sN, FunLike.coe_sum, Finset.sum_apply]
         exact Finset.sum_eq_zero fun j hj ↦ by
           simp [lp.single_apply, ((Finset.mem_range.mp hj).trans_le hk).ne]
       simp [f, hsN]
@@ -1329,7 +1336,7 @@ theorem lpTwo_diag_trotter_kato_witness :
     let z : lp (fun _ : ℕ ↦ ℝ) 2 := ⟨f, hf_mem⟩
     refine ⟨⟨z, lpTwoDiagSemigroup.generator_domain.symm ▸ hD_sub ⟨N, hf_supp⟩⟩, ⟨N, hf_supp⟩, ?_⟩
     ext k
-    simp only [zero_smul, zero_sub, lp.coeFn_neg, Pi.neg_apply, lpTwoDiagSemigroup]
+    simp only [zero_smul, zero_sub, FunLike.coe_neg, Pi.neg_apply, lpTwoDiagSemigroup]
     rw [StronglyContinuousSemigroup.ofLpMultiplication_generator_apply_apply]
     change -(-((k : ℝ) + 1) * f k) = sN k
     have hkne : (k : ℝ) + 1 ≠ 0 := by positivity
@@ -1416,8 +1423,8 @@ theorem lpTwoSpuriousTailEmbed_not_tendsto_proj_comp :
     simp only [lpTwoSpuriousTailEmbed, LinearMap.mkContinuous_apply, LinearMap.coe_mk,
       AddHom.coe_mk, lpTwoTruncProj_apply]
     split_ifs with hn
-    · rw [lp.coeFn_add, Pi.add_apply, lpTwoZeroEmbed_apply, dite_eq_left i.isLt,
-        lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply]
+    · rw [FunLike.coe_add, Pi.add_apply, lpTwoZeroEmbed_apply, dite_eq_left i.isLt,
+        FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply]
       simp [i.isLt.ne]
     · exact False.elim (hn (Nat.zero_lt_of_lt i.isLt))
   have happrox : IsApproxSequence lpTwoTruncProj lpTwoSpuriousTailEmbed 1 2 :=

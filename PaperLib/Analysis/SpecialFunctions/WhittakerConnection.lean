@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.SpecialFunctions.Whittaker
 
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.KummerAsymptotics
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Complex.LocallyUniformLimit
@@ -11,8 +12,8 @@ import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Growth
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Parameters
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Integral.RpowLaplace
 
 /-!
@@ -36,6 +37,11 @@ following Olver et al., *NIST Digital Library of Mathematical Functions*, §13.2
 By Mathlib's convention for `Gamma`, $1 / \Gamma(s) = 0$ at non-positive integers
 $s \in \mathbb{Z}_{\le 0}$, so the first term vanishes whenever $a - b + 1 \in \mathbb{Z}_{\le 0}$
 (respectively $1 / 2 - \mu - \kappa \in \mathbb{Z}_{\le 0}$).
+
+## References
+
+* Gaetano Agazzotti, Jean-Philippe Aguilar, *Fast and explicit European option pricing under
+  tempered stable processes*, arXiv:2510.01211 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,10 +110,6 @@ private lemma ofReal_ne_intCast_of_Ioo {x : ℝ} (hx1 : 1 < x) (hx2 : x < 2) (k 
   have : (1 : ℤ) < k := by exact_mod_cast hre ▸ hx1
   have : k < (2 : ℤ) := by exact_mod_cast hre ▸ hx2
   omega
-
-private lemma mul_cpow_sub_one {z : ℂ} (hz : z ≠ 0) (c : ℂ) : z * z ^ (c - 1) = z ^ c := by
-  calc z * z ^ (c - 1) = z ^ (1 : ℂ) * z ^ (c - 1) := by rw [cpow_one]
-    _ = z ^ c := by rw [← cpow_add _ _ hz]; congr 1; ring
 
 private lemma not_mem_neg_natCast_of_not_intCast {w : ℂ} (hw : ∀ k : ℤ, w ≠ k) (n : ℕ) :
     w + n ≠ 0 := fun h ↦ hw (-n) (by push_cast; linear_combination h)
@@ -375,106 +377,6 @@ private lemma kummerU_ofReal_eq_kummerM_add_base {a b x : ℝ}
         (Gamma_ne_zero_of_re_pos (by simp; linarith))) (Gamma_ne_zero_of_re_pos ha_re)))
   change u (x : ℂ) = _; rw [hu_comb x hx, hc₁_eq, hc₂_eq]; dsimp only [f₁, f₂, M₂]; ring
 
-private lemma norm_le_of_dist_lt_one {f : ℂ → ℂ} {w₀ w : ℂ} (h : dist (f w) (f w₀) < 1) :
-    ‖f w‖ ≤ ‖f w₀‖ + 1 := by
-  rw [dist_eq_norm] at h
-  have := norm_add_le (f w - f w₀) (f w₀); rw [sub_add_cancel] at this; linarith
-
-private lemma differentiableOn_regularizedHGFun_comp {α β : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
-    (hα : DifferentiableOn ℂ α U) (hβ : DifferentiableOn ℂ β U) (z : ℂ) :
-    DifferentiableOn ℂ (fun w ↦ regularizedHGFun {α w} {β w} z) U := by
-  intro w₀ hw₀
-  obtain ⟨r, hr, hball_sub⟩ := Metric.isOpen_iff.mp hU w₀ hw₀
-  obtain ⟨δ₁, hδ₁, hδ₁_bd⟩ := Metric.continuousAt_iff.mp
-    ((hα w₀ hw₀).continuousWithinAt.continuousAt (hU.mem_nhds hw₀)) 1 zero_lt_one
-  obtain ⟨δ₂, hδ₂, hδ₂_bd⟩ := Metric.continuousAt_iff.mp
-    ((hβ w₀ hw₀).continuousWithinAt.continuousAt (hU.mem_nhds hw₀)) 1 zero_lt_one
-  let ρ : ℝ := min r (min δ₁ δ₂)
-  have hρ : 0 < ρ := lt_min hr (lt_min hδ₁ hδ₂)
-  let A : ℝ := ‖α w₀‖ + 1; let B : ℝ := ‖β w₀‖ + 1; let K : ℕ := Nat.ceil (B + 1)
-  have hV_α : ∀ w ∈ Metric.ball w₀ ρ, ‖α w‖ ≤ A := fun w hw ↦ norm_le_of_dist_lt_one
-    (hδ₁_bd ((Metric.mem_ball.mp hw).trans_le ((min_le_right _ _).trans (min_le_left _ _))))
-  have hV_β : ∀ w ∈ Metric.ball w₀ ρ, ‖β w‖ ≤ B := fun w hw ↦ norm_le_of_dist_lt_one
-    (hδ₂_bd ((Metric.mem_ball.mp hw).trans_le ((min_le_right _ _).trans (min_le_right _ _))))
-  let MΓ : ℝ := Real.exp (2 * (B + K) * Real.log (1 + (B + K)) + 10 * (B + K))
-  have hinv_le : ∀ s : ℂ, ‖s‖ ≤ B + K → ‖(Gamma s)⁻¹‖ ≤ MΓ := fun s hs ↦ by
-    have hmul : 2 * ‖s‖ * Real.log (1 + ‖s‖) ≤ 2 * (B + K) * Real.log (1 + (B + K)) :=
-      mul_le_mul (by linarith) (Real.log_le_log (x := 1 + ‖s‖) (y := 1 + (B + K))
-        (by linarith [norm_nonneg s]) (by linarith))
-        (Real.log_nonneg (by linarith [norm_nonneg s])) (by positivity)
-    exact (norm_inv_Gamma_le s).trans (Real.exp_le_exp.mpr (by linarith))
-  have hinv_bd : ∀ w ∈ Metric.ball w₀ ρ, ∀ n : ℕ,
-      ‖(Gamma (β w + n))⁻¹‖ ≤ MΓ / ((n - K)! : ℝ) := fun w hw n ↦ by
-    rcases lt_or_ge n K with hnk | hnk
-    · rw [show n - K = 0 by omega, Nat.factorial_zero, Nat.cast_one, div_one]
-      exact hinv_le _ ((norm_add_le _ _).trans (by
-        have hn : (n : ℝ) ≤ K := by exact_mod_cast hnk.le
-        simpa [Complex.norm_natCast] using add_le_add (hV_β w hw) hn))
-    · have hVK : 1 ≤ (β w + K).re := by
-        have := Nat.le_ceil (B + 1); have := (abs_le.mp (abs_re_le_norm (β w))).1
-        have := hV_β w hw; simp only [add_re, natCast_re]; linarith
-      rw [show β w + n = β w + K + ↑(n - K) by
-        rw [add_assoc, ← Nat.cast_add, Nat.add_sub_cancel' hnk]]
-      exact (norm_inv_Gamma_add_natCast_le hVK (n - K)).trans (div_le_div_of_nonneg_right
-        (hinv_le _ ((norm_add_le _ _).trans
-          (by simpa [Complex.norm_natCast] using add_le_add_right (hV_β w hw) (K : ℝ))))
-        (Nat.cast_nonneg _))
-  have hpoch_A : ∀ w ∈ Metric.ball w₀ ρ, ∀ n : ℕ,
-      ‖(ascPochhammer ℂ n).eval (α w)‖ ≤ (A + 1) ^ n * (n ! : ℝ) := fun w hw n ↦ by
-    induction n with
-    | zero => simp
-    | succ k ih =>
-      rw [ascPochhammer_succ_eval, norm_mul, pow_succ, Nat.factorial_succ, Nat.cast_mul]
-      have h1 : ‖α w + k‖ ≤ A + k := (norm_add_le _ _).trans
-        (by simpa [Complex.norm_natCast] using add_le_add_right (hV_α w hw) (k : ℝ))
-      have hk_bd : ‖α w + k‖ ≤ (A + 1) * ((k : ℝ) + 1) := by
-        have : 0 ≤ A * (k : ℝ) := by positivity
-        nlinarith [norm_nonneg (α w), Nat.cast_nonneg (α := ℝ) k]
-      calc ‖(ascPochhammer ℂ k).eval (α w)‖ * ‖α w + k‖
-          ≤ ((A + 1) ^ k * (k ! : ℝ)) * ((A + 1) * ((k : ℝ) + 1)) :=
-            mul_le_mul ih hk_bd (norm_nonneg _) (by positivity)
-        _ = (A + 1) ^ k * (A + 1) * (↑(k + 1) * (k ! : ℝ)) := by push_cast; ring
-  let u : ℕ → ℝ := fun n ↦ MΓ * ((A + 1) * ‖z‖) ^ n / ((n - K)! : ℝ)
-  have hu_sum : Summable u := by
-    rw [← summable_nat_add_iff K, show (fun m : ℕ ↦ u (m + K)) =
-        fun m : ℕ ↦ MΓ * ((A + 1) * ‖z‖) ^ K * (((A + 1) * ‖z‖) ^ m / (m ! : ℝ)) from by
-      ext m; dsimp [u]; rw [Nat.add_sub_cancel, pow_add]; ring]
-    exact (Real.summable_pow_div_factorial ((A + 1) * ‖z‖)).mul_left _
-  have hterm_diff : ∀ n : ℕ, DifferentiableOn ℂ
-      (fun w ↦ regularizedHGFunCoeff {α w} {β w} n * z ^ n) (Metric.ball w₀ ρ) := fun n w hw ↦ by
-    have hwU := hball_sub (Metric.ball_subset_ball (min_le_left _ _) hw)
-    have ha' := (hα w hwU).differentiableAt (hU.mem_nhds hwU)
-    have hb' := (hβ w hwU).differentiableAt (hU.mem_nhds hwU)
-    rw [show (fun v ↦ regularizedHGFunCoeff {α v} {β v} n * z ^ n) =
-        fun v ↦ (ascPochhammer ℂ n).eval (α v) * (n ! : ℂ)⁻¹ * (Gamma (β v + n))⁻¹ * z ^ n
-        from by
-      ext v; rw [Complex.regularizedHGFunCoeff.eq_def]
-      simp only [Multiset.map_singleton, Multiset.prod_singleton, div_eq_mul_inv, mul_inv]; ring]
-    exact ((((((ascPochhammer ℂ n).differentiable.differentiableAt).comp w ha').mul_const _).mul
-      (differentiable_one_div_Gamma.differentiableAt.comp w (hb'.add_const _))).mul_const
-        _).differentiableWithinAt
-  have hterm_bd : ∀ n : ℕ, ∀ w ∈ Metric.ball w₀ ρ,
-      ‖regularizedHGFunCoeff {α w} {β w} n * z ^ n‖ ≤ u n := fun n w hw ↦ by
-    rw [Complex.regularizedHGFunCoeff.eq_def]
-    simp only [Multiset.map_singleton, Multiset.prod_singleton, norm_mul, norm_pow,
-      div_eq_mul_inv, mul_inv, show ‖((n ! : ℂ)⁻¹)‖ = (n ! : ℝ)⁻¹ by
-        rw [norm_inv, Complex.norm_natCast]]
-    have h1 := mul_le_mul (hpoch_A w hw n)
-      (mul_le_mul_of_nonneg_left (hinv_bd w hw n) (by positivity : 0 ≤ (n ! : ℝ)⁻¹))
-      (by positivity) (by positivity)
-    rw [mul_assoc, ← mul_assoc (n ! : ℝ),
-      mul_inv_cancel₀ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)), one_mul] at h1
-    calc ‖(ascPochhammer ℂ n).eval (α w)‖ * ((n ! : ℝ)⁻¹ * ‖(Gamma (β w + ↑n))⁻¹‖) * ‖z‖ ^ n
-        ≤ ((A + 1) ^ n * (MΓ / ((n - K)! : ℝ))) * ‖z‖ ^ n :=
-          mul_le_mul_of_nonneg_right h1 (pow_nonneg (norm_nonneg _) _)
-      _ = u n := by dsimp [u]; rw [mul_pow]; ring
-  have htsum_diff := differentiableOn_tsum_of_summable_norm hu_sum hterm_diff Metric.isOpen_ball
-    hterm_bd
-  rw [show (fun w ↦ ∑' n : ℕ, regularizedHGFunCoeff {α w} {β w} n * z ^ n) =
-      fun w ↦ regularizedHGFun {α w} {β w} z from funext fun w ↦
-    (hasSum_regularizedHGFun (a := {α w}) (b := {β w}) (by simp) z).tsum_eq] at htsum_diff
-  exact (htsum_diff.differentiableAt (Metric.ball_mem_nhds w₀ hρ)).differentiableWithinAt
-
 private lemma differentiableOn_kummerM_comp {α β : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
     (hα : DifferentiableOn ℂ α U) (hβ : DifferentiableOn ℂ β U)
     (hβ_ne : ∀ w ∈ U, ∀ n : ℕ, β w + n ≠ 0) (z : ℂ) :
@@ -482,7 +384,7 @@ private lemma differentiableOn_kummerM_comp {α β : ℂ → ℂ} {U : Set ℂ} 
   have hΓ : DifferentiableOn ℂ (fun w ↦ Gamma (β w)) U := fun w hw ↦
     ((differentiableAt_Gamma _ fun m h ↦ hβ_ne w hw m (by linear_combination h)).comp w
       ((hβ w hw).differentiableAt (hU.mem_nhds hw))).differentiableWithinAt
-  exact (hΓ.mul (differentiableOn_regularizedHGFun_comp hU hα hβ z)).congr
+  exact (hΓ.mul (hα.regularizedHGFun_singleton hβ (differentiableOn_const z))).congr
     fun w hw ↦ kummerM_eq_Gamma_mul_regularizedHGFun (α w) (hβ_ne w hw) z
 
 private lemma integrableOn_rpow_exp_mul_one_add {x M p : ℝ} (hx : 0 < x) (hp : 0 < p) :

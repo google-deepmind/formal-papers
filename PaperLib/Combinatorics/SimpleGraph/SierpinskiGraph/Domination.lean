@@ -36,6 +36,11 @@ $S_p^n = S_{K_p}^n$ (`((⊤ : SimpleGraph (Fin p)).sierpinskiGraph n)`):
 
 All results in this module rely only on standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
+
+## References
+
+* Tanja Dravec, Daniel P. Johnston, Sandi Klavžar, *Domination game and total domination game
+  played on Sierpiński graphs*, arXiv:2608.21225 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -391,13 +396,13 @@ private lemma totalDominationNumber_sierpinskiGraph_top_ge {p n : ℕ} (hp : 2 �
   have hpd := pairwiseDisjoint_of_card_biUnion_eq_sum hbi_eq
   let H := G.induce (D : Set (Fin n → Fin p))
   have hdeg1 : ∀ x : (D : Set (Fin n → Fin p)), H.degree x = 1 := fun x ↦ by
-    obtain ⟨u, huD, hadj_xu⟩ := (isTotalDominatingSet_iff G _).mp hD x.1
+    obtain ⟨u, huD, hadj_xu⟩ := (isTotalDominatingSet_iff G _).mp hD x.val
     have hadj_H : H.Adj x ⟨u, huD⟩ := hadj_xu
     have huniq : H.neighborFinset x = {⟨u, huD⟩} := by
       ext y; rw [mem_neighborFinset, Finset.mem_singleton]
       refine ⟨fun hxy ↦ Subtype.ext ?_, fun hyu ↦ hyu ▸ hadj_H⟩
-      by_contra hy_ne; have hdis : Disjoint (Nf y.1) (Nf u) := hpd y.2 huD hy_ne
-      rw [Finset.disjoint_left] at hdis; have hxy' : G.Adj x.1 y.1 := hxy
+      by_contra hy_ne; have hdis : Disjoint (Nf y.val) (Nf u) := hpd y.property huD hy_ne
+      rw [Finset.disjoint_left] at hdis; have hxy' : G.Adj x.val y.val := hxy
       exact hdis (by simpa [Nf] using hxy'.symm) (by simpa [Nf] using hadj_xu.symm)
     rw [← card_neighborFinset_eq_degree, huniq, Finset.card_singleton]
   have hshake := H.sum_degrees_eq_twice_card_edges
@@ -417,18 +422,18 @@ private lemma exists_bridge_pair_of_adj {p n : ℕ} (hn : 1 ≤ n)
   let u : Fin n → Fin p := sierpinskiJoin hn s (sierpinskiExtreme p 1 j)
   let w : Fin n → Fin p := sierpinskiJoin hn s' (sierpinskiExtreme p 1 i)
   have huw : ((⊤ : SimpleGraph (Fin p)).sierpinskiGraph n).Adj u w := by
-    rw [sierpinskiGraph_top_adj]; let h' : Fin n := ⟨h.1, by omega⟩
+    rw [sierpinskiGraph_top_adj]; let h' : Fin n := ⟨h.val, by omega⟩
     have huh : u h' = i := sierpinskiJoin_apply_lt hn s _ h.isLt
     have hwh : w h' = j := sierpinskiJoin_apply_lt hn s' _ h.isLt
     refine ⟨h', fun t ht ↦ ?_, by rwa [huh, hwh], fun t ht ↦ ?_⟩
-    · have htn : t.1 < n - 1 := by simp only [Fin.lt_def, h'] at ht; omega
+    · have htn : t.val < n - 1 := by simp only [Fin.lt_def, h'] at ht; omega
       dsimp only [u, w]
       rw [sierpinskiJoin_apply_lt hn s _ htn, sierpinskiJoin_apply_lt hn s' _ htn]
-      exact hlt ⟨t.1, htn⟩ (by simp only [Fin.lt_def, h'] at ht ⊢; exact ht)
+      exact hlt ⟨t.val, htn⟩ (by simp only [Fin.lt_def, h'] at ht ⊢; exact ht)
     · rw [huh, hwh]; dsimp only [u, w]
-      by_cases htn : t.1 < n - 1
+      by_cases htn : t.val < n - 1
       · rw [sierpinskiJoin_apply_lt hn s _ htn, sierpinskiJoin_apply_lt hn s' _ htn]
-        exact hgt ⟨t.1, htn⟩ (by simp only [Fin.lt_def, h'] at ht ⊢; exact ht)
+        exact hgt ⟨t.val, htn⟩ (by simp only [Fin.lt_def, h'] at ht ⊢; exact ht)
       · rw [sierpinskiJoin_apply_ge hn s _ (Nat.le_of_not_lt htn),
           sierpinskiJoin_apply_ge hn s' _ (Nat.le_of_not_lt htn)]; simp
   refine ⟨u, w, huw, fun z hz ↦ ?_⟩; rw [mem_setNeighborSet]

@@ -76,6 +76,11 @@ non-positive orthant systems, and non-vacuity and $C^1$-sharpness witnesses:
   `VariationalAnalysis.mem_innerLimitingNormalCone_affine_nonposOrthant_iff'`.
 - `VariationalAnalysis.exists_nontrivial_subregularity_normalCone_chain`,
   `VariationalAnalysis.not_innerLimitingNormalCone_preimage_subset_of_not_contDiffAt`.
+
+## References
+
+* Rongrong Lin, Yingjia Yao, Yulan Liu, *Kernel Support Vector Machine Classifiers with the
+  $\ell_0$-Norm Hinge Loss*, arXiv:2306.13991 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -384,7 +389,7 @@ private lemma exists_norm_le_one_adjoint_eq_of_mem_innerFrechetSubdiff_norm_comp
     rw [map_sub, hv, sub_self, norm_zero, inner_sub_right] at h1 h2
     linarith
   let W : Submodule ℝ H₂ := LinearMap.range L.toLinearMap
-  have hmem_range : ∀ y : W, ∃ v : H₁, L v = y := fun y ↦ y.2
+  have hmem_range : ∀ y : W, ∃ v : H₁, L v = y := fun y ↦ y.property
   let φ₀ : W →ₗ[ℝ] ℝ :=
     { toFun := fun y ↦ ⟪d, Classical.choose (hmem_range y)⟫_ℝ
       map_add' := fun y₁ y₂ ↦ by

@@ -65,15 +65,15 @@ open Finset
 
 private lemma card_edgeFinset_induce_erase {V : Type*} [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (S : Finset V) (x : S) :
-    (G.induce (S.erase x.1 : Set V)).edgeFinset.card =
+    (G.induce (S.erase x.val : Set V)).edgeFinset.card =
       (G.induce (S : Set V)).edgeFinset.card - (G.induce (S : Set V)).degree x := by
   let H : SimpleGraph S := G.induce (S : Set V)
-  let e : G.induce (S.erase x.1 : Set V) ≃g H.induce ({x}ᶜ : Set S) :=
+  let e : G.induce (S.erase x.val : Set V) ≃g H.induce ({x}ᶜ : Set S) :=
     { toFun := fun v ↦
-        ⟨⟨v.1, mem_of_mem_erase v.2⟩,
-          fun h ↦ (mem_erase.mp v.2).1 (congrArg Subtype.val h)⟩
+        ⟨⟨v.val, mem_of_mem_erase v.property⟩,
+          fun h ↦ (mem_erase.mp v.property).1 (congrArg Subtype.val h)⟩
       invFun := fun v ↦
-        ⟨v.1.1, mem_erase.mpr ⟨fun h ↦ v.2 (Subtype.ext h), v.1.2⟩⟩
+        ⟨v.val.val, mem_erase.mpr ⟨fun h ↦ v.property (Subtype.ext h), v.val.property⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := Iff.rfl }
@@ -162,10 +162,10 @@ theorem exists_induce_minDegree_ge_and_card_ge_of_card_edgeFinset_ge
     have : Nonempty (S : Set V) := hS_ne.to_subtype
     obtain ⟨x, hx⟩ := exists_minimal_degree_vertex (G.induce (S : Set V))
     rw [hx]
-    let T := S.erase x.1
+    let T := S.erase x.val
     have hT_le : Φ T ≤ Φ S := hSmax T (Finset.mem_univ T)
     have hT_card : (T.card : ℝ) = (S.card : ℝ) - 1 := by
-      rw [Finset.card_erase_of_mem x.2, Nat.cast_sub hS_pos, Nat.cast_one]
+      rw [Finset.card_erase_of_mem x.property, Nat.cast_sub hS_pos, Nat.cast_one]
     have hdeg_le : (G.induce (S : Set V)).degree x ≤ (G.induce (S : Set V)).edgeFinset.card := by
       rw [← card_incidenceFinset_eq_degree]
       exact Finset.card_le_card ((G.induce (S : Set V)).incidenceFinset_subset x)

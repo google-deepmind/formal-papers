@@ -53,6 +53,12 @@ mean–covariance ambiguity balls on finite-dimensional Euclidean space `Euclide
   `ChanceConstrained.forall_gelbrichMeanCovAmbiguitySet_inv_quad_le_iff_exists_schur_lmi`.
 - `ChanceConstrained.bures_frobenius_strict_and_tight_fin_two`,
   `ChanceConstrained.gelbrich_quadratic_duality_fin_two_witness`.
+
+## References
+
+* Marta Fochesato, Han Wang, Antonis Papachristodoulou, Paul Goulart, *Synthesis of safety
+  certificates for discrete-time uncertain systems via convex optimization*, arXiv:2505.08559
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

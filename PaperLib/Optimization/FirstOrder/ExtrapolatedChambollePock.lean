@@ -6,7 +6,7 @@ import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Topology.MetricSpace.Sequences
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Extrapolated Chambolle–Pock Splitting, Ergodic $O(1/N)$ Rate, and Convergence
@@ -50,6 +50,11 @@ Hilbert spaces $X$ and $Y$:
 - `PrimalDualSplitting.exists_isSaddlePoint_tendsto_chambollePockSeq`.
 - `PrimalDualSplitting.exists_chambollePockStep_lyapunovEnergy_lt_fin2`,
   `PrimalDualSplitting.chambollePockSeq_theta_zero_not_tendsto_real`.
+
+## References
+
+* Xiyan Hu, Titus Parker, Connor Phillips, Yifa Yu, *Accelerating a Linear Programming Algorithm
+  on AMD GPUs*, arXiv:2508.16806 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

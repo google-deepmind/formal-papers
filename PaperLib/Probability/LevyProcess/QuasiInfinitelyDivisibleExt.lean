@@ -9,9 +9,9 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.MeasureTheory.Constructions.EuclideanSpace
+import TauCeti.Analysis.Normed.Lp.MeasurableSpace
+import TauCeti.Probability.Distributions.Gamma.CharFun
 
 /-!
 # Quasi-Infinitely Divisible Probability Measures
@@ -159,22 +159,23 @@ private def realToEucOneAddEquiv : ℝ ≃+ EuclideanSpace ℝ (Fin 1) where
 private lemma charFun_map_single_zero (μ : Measure ℝ) (t : ℝ) :
     charFun (μ.map (EuclideanSpace.single (0 : Fin 1))) (EuclideanSpace.single (0 : Fin 1) t) =
       charFun μ t := by
-  rw [charFun_apply, integral_map (EuclideanSpace.measurable_single (0 : Fin 1)).aemeasurable
-    (by fun_prop), charFun_apply_real]
+  have hmeas : Measurable (EuclideanSpace.single (0 : Fin 1) : ℝ → EuclideanSpace ℝ (Fin 1)) :=
+    PiLp.measurable_single 0
+  rw [charFun_apply, integral_map hmeas.aemeasurable (by fun_prop), charFun_apply_real]
   exact integral_congr_ae (ae_of_all _ fun _ ↦ by simp [EuclideanSpace.inner_single_left, mul_comm])
 
 /-- Equivalence of infinite divisibility between $\mathbb{R}$ and `EuclideanSpace ℝ (Fin 1)`. -/
 theorem isInfinitelyDivisible_real_iff_euclideanSpace (μ : Measure ℝ) :
     IsInfinitelyDivisible μ ↔ IsInfinitelyDivisible (μ.map (EuclideanSpace.single (0 : Fin 1))) :=
   (isInfinitelyDivisible_map_addEquiv_iff μ realToEucOneAddEquiv
-    (EuclideanSpace.measurable_single (0 : Fin 1)) (PiLp.continuous_apply 2 _ 0).measurable).symm
+    (PiLp.measurable_single (p := 2) (0 : Fin 1)) (PiLp.continuous_apply 2 _ 0).measurable).symm
 
 /-- Equivalence of quasi-infinite divisibility between $\mathbb{R}$ and 1D Euclidean space. -/
 theorem isQuasiInfinitelyDivisible_real_iff_euclideanSpace (μ : Measure ℝ) :
     IsConvQuasiInfinitelyDivisible μ ↔
       IsConvQuasiInfinitelyDivisible (μ.map (EuclideanSpace.single (0 : Fin 1))) :=
   (isQuasiInfinitelyDivisible_map_addEquiv_iff μ realToEucOneAddEquiv
-    (EuclideanSpace.measurable_single (0 : Fin 1)) (PiLp.continuous_apply 2 _ 0).measurable).symm
+    (PiLp.measurable_single (p := 2) (0 : Fin 1)) (PiLp.continuous_apply 2 _ 0).measurable).symm
 
 /-- Characteristic functions of quasi-infinitely divisible laws on $\mathbb{R}^d$ never vanish. -/
 theorem IsConvQuasiInfinitelyDivisible.charFun_ne_zero {d : ℕ}
@@ -234,36 +235,6 @@ theorem isInfinitelyDivisible_gammaMeasure {a r : ℝ} (ha : 0 < a) (hr : 0 < r)
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
   rw [hpow m, mul_div_cancel₀ a (Nat.cast_ne_zero.mpr hn.ne')]
 
-/-- Characteristic function of the exponential distribution `gammaMeasure 1 r` ($r > 0$). -/
-theorem charFun_gammaMeasure_one {r : ℝ} (hr : 0 < r) (t : ℝ) :
-    charFun (gammaMeasure 1 r) t = (r : ℂ) / ((r : ℂ) - Complex.I * (t : ℂ)) := by
-  let := isProbabilityMeasure_gammaMeasure zero_lt_one hr
-  set w : ℂ := (r : ℂ) - Complex.I * (t : ℂ)
-  have hw_ne : w ≠ 0 := fun h ↦ by have := congrArg Complex.re h; simp [w] at this; linarith
-  rw [charFun_apply_real, TauCeti.Probability.integral_gammaMeasure_eq_integral_Ioi zero_lt_one hr,
-    setIntegral_congr_fun measurableSet_Ioi
-      (g := fun x : ℝ ↦ (r : ℂ) * Complex.exp (-(w * (x : ℂ)))) fun x _ ↦ by
-        dsimp only; rw [Real.rpow_one, Real.Gamma_one, div_one, sub_self, Real.rpow_zero, mul_one,
-          Complex.real_smul, Complex.ofReal_mul, Complex.ofReal_exp, mul_assoc, ← Complex.exp_add]
-        congr 2; simp [w]; ring]
-  let F : ℝ → ℂ := fun x ↦ -((r : ℂ) / w) * Complex.exp (-(w * (x : ℂ)))
-  have hderiv : ∀ x ∈ Ici (0 : ℝ), HasDerivAt F ((r : ℂ) * Complex.exp (-(w * (x : ℂ)))) x :=
-    fun x _ ↦ (((((Complex.ofRealCLM.hasDerivAt (x := x)).const_mul w).neg).cexp).const_mul
-      (-((r : ℂ) / w))).congr_deriv (by simp; field_simp [hw_ne])
-  have hreal : IntegrableOn (fun x : ℝ ↦ r * Real.exp (-(r * x))) (Ioi 0) :=
-    ((TauCeti.Probability.integrable_gammaMeasure_iff_integrableOn_Ioi zero_lt_one hr
-      (fun _ : ℝ ↦ (1 : ℝ))).mp (integrable_const (1 : ℝ))).congr_fun
-        (fun _ _ ↦ by simp [Real.Gamma_one]) measurableSet_Ioi
-  have hint : IntegrableOn (fun x : ℝ ↦ (r : ℂ) * Complex.exp (-(w * (x : ℂ)))) (Ioi 0) :=
-    hreal.mono' (Continuous.aestronglyMeasurable (by fun_prop)) <| by
-      filter_upwards [ae_restrict_mem measurableSet_Ioi] with x _
-      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hr.le, Complex.norm_exp]; simp [w]
-  have htend : Tendsto F atTop (𝓝 0) := by
-    rw [tendsto_zero_iff_norm_tendsto_zero]
-    simpa [F, w, norm_mul, Complex.norm_exp] using
-      (Real.tendsto_exp_atBot.comp (Filter.tendsto_neg_atTop_atBot.comp
-        (Filter.Tendsto.const_mul_atTop hr tendsto_id))).const_mul ‖(r : ℂ) / w‖
-  simpa [F] using integral_Ioi_of_hasDerivAt_of_tendsto' hderiv hint htend
 /-! ### Continuous Bernoulli distribution and quasi-infinite divisibility -/
 
 /-- Probability density function of the continuous Bernoulli distribution on $[0, 1]$. -/
@@ -490,7 +461,7 @@ private lemma charFun_geomRealMeasure {r : ℝ} (hr : r ∈ Set.Ioo (0 : ℝ) 1)
   have hterm : ∀ k : ℕ, (((1 - r) * r ^ k : ℝ) : ℂ) *
       Complex.exp (Complex.I * (t : ℂ) * ((k : ℝ) : ℂ)) = (1 - (r : ℂ)) * z ^ k := fun k ↦ by
     rw [Complex.ofReal_mul, Complex.ofReal_sub, Complex.ofReal_one, Complex.ofReal_pow, mul_assoc]
-    congr 1; rw [mul_pow, ← Complex.exp_nat_mul]; congr 2; push_cast; ring
+    congr 1; rw [mul_pow, ← Complex.exp_natCast_mul]; congr 2; push_cast; ring
   simp_rw [hterm, tsum_mul_left, (hasSum_geometric_of_norm_lt_one hz).tsum_eq, div_eq_mul_inv]
 
 private lemma isInfinitelyDivisible_geomRealMeasure {r : ℝ} (hr : r ∈ Set.Ioo (0 : ℝ) 1) :
@@ -522,7 +493,7 @@ private lemma isInfinitelyDivisible_geomRealMeasure {r : ℝ} (hr : r ∈ Set.Io
           (c : ℂ)⁻¹ * (z ^ (n + 1) / ((n : ℂ) + 1)) := fun n ↦ by
         have hpow : (r : ℂ) ^ (n + 1) *
             Complex.exp (Complex.I * (t : ℂ) * (((n + 1 : ℕ) : ℝ) : ℂ)) = z ^ (n + 1) := by
-          rw [mul_pow, ← Complex.exp_nat_mul]; congr 2; push_cast; ring
+          rw [mul_pow, ← Complex.exp_natCast_mul]; congr 2; push_cast; ring
         rw [show (((r ^ (n + 1) / ((n : ℝ) + 1)) / c : ℝ) : ℂ) =
           (c : ℂ)⁻¹ * ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 1)) by push_cast; ring,
           mul_assoc, div_mul_eq_mul_div, hpow]
@@ -556,8 +527,10 @@ private lemma isQuasiInfinitelyDivisible_continuousBernoulliMeasure_of_lt_half {
   refine ⟨inferInstance, gammaMeasure 1 μ_rate, geomRealMeasure r,
     isInfinitelyDivisible_gammaMeasure zero_lt_one hμ_rate,
     isInfinitelyDivisible_geomRealMeasure hr, Measure.ext_of_charFun <| funext fun t ↦ ?_⟩
+  have hμ_ne : (μ_rate : ℂ) ≠ 0 := by exact_mod_cast hμ_rate.ne'
   rw [charFun_conv, charFun_continuousBernoulliMeasure_of_ne_half hq01 hq.2.ne t,
-    charFun_geomRealMeasure hr t, charFun_gammaMeasure_one hμ_rate t]
+    charFun_geomRealMeasure hr t, TauCeti.Probability.charFun_gammaMeasure zero_lt_one hμ_rate t,
+    Complex.ofReal_one, Complex.cpow_neg_one, one_sub_div hμ_ne, inv_div]
   have hz := norm_mul_cexp_lt_one hr t
   have hz_ne : 1 - (r : ℂ) * Complex.exp (Complex.I * (t : ℂ)) ≠ 0 :=
     fun h0 ↦ by have h1 := (sub_eq_zero.mp h0).symm; simp [h1] at hz

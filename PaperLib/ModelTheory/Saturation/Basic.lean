@@ -58,6 +58,12 @@ or the ranges of elementary embeddings:
   `FirstOrder.Language.ElementaryEmbedding.exists_aut_fixing_range_and_moving_of_notMem_range`,
   `FirstOrder.Language.ElementarySubstructure.exists_aut_fixing_and_moving_of_notMem`:
   non-definability of external elements and point-moving automorphisms.
+
+## References
+
+* Frank Wolter, Michael Zakharyaschev, *Interpolant Existence is Undecidable for Two-Variable
+  First-Order Logic with Two Equivalence Relations*, arXiv:2404.02683 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -297,7 +303,7 @@ theorem isLambdaSaturated_tfae {lam : Cardinal.{w}} :
 
 private lemma realize_restrictFreeVar_formula {α β : Type*} [DecidableEq α]
     (φ : L.Formula α) (f : ↥(BoundedFormula.freeVarFinset φ) → β)
-    {w : β → M} {v : α → M} (h : ∀ x, w (f x) = v x.1) :
+    {w : β → M} {v : α → M} (h : ∀ x, w (f x) = v x.val) :
     Formula.Realize (BoundedFormula.restrictFreeVar φ f) w ↔ φ.Realize v := by
   simpa [Formula.Realize] using
     BoundedFormula.realize_restrictFreeVar (φ := φ) (f := f) (v := w) (xs := default) v h
@@ -332,21 +338,21 @@ def BFState (I : Type w) (n : ℕ) : Type w :=
 $n$-th enumerated element to the left tuple (forth) and then to the right tuple (back). -/
 noncomputable def bfStep (hsat : L.IsLambdaSaturated M ℵ₀) (enum : ℕ → M) {I : Type w} [Finite I]
     (n : ℕ) (s : BFState (L := L) (M := M) I n) : BFState (L := L) (M := M) I (n + 1) :=
-  have hcard1 : #(BackAndForthIdx I n) < ℵ₀ := Cardinal.lt_aleph0_of_finite _
-  have hcard2 : #(BackAndForthIdx I n ⊕ PUnit.{w + 1}) < ℵ₀ := Cardinal.lt_aleph0_of_finite _
+  have hcard1 : #(BackAndForthIdx I n) < ℵ₀ := mk_lt_aleph0 _
+  have hcard2 : #(BackAndForthIdx I n ⊕ PUnit.{w + 1}) < ℵ₀ := mk_lt_aleph0 _
   let hex1 := hsat.exists_elementarilyEquivalentOnTuples_extend (κ := PUnit.{w + 1}) hcard1
-    s.1.2 s.1.1 s.2.symm (enum n)
+    s.val.2 s.val.1 s.property.symm (enum n)
   let y := Classical.choose hex1
   let hy : L.ElementarilyEquivalentOnTuples
-      (Sum.elim s.1.1 (fun _ : PUnit.{w + 1} ↦ enum n))
-      (Sum.elim s.1.2 (fun _ : PUnit.{w + 1} ↦ y)) :=
+      (Sum.elim s.val.1 (fun _ : PUnit.{w + 1} ↦ enum n))
+      (Sum.elim s.val.2 (fun _ : PUnit.{w + 1} ↦ y)) :=
     (Classical.choose_spec hex1).symm
   let hex2 := hsat.exists_elementarilyEquivalentOnTuples_extend (κ := PUnit.{w + 1}) hcard2
-    (Sum.elim s.1.1 (fun _ : PUnit.{w + 1} ↦ enum n))
-    (Sum.elim s.1.2 (fun _ : PUnit.{w + 1} ↦ y)) hy (enum n)
+    (Sum.elim s.val.1 (fun _ : PUnit.{w + 1} ↦ enum n))
+    (Sum.elim s.val.2 (fun _ : PUnit.{w + 1} ↦ y)) hy (enum n)
   let x := Classical.choose hex2
-  ⟨(Sum.elim (Sum.elim s.1.1 (fun _ : PUnit.{w + 1} ↦ enum n)) (fun _ : PUnit.{w + 1} ↦ x),
-    Sum.elim (Sum.elim s.1.2 (fun _ : PUnit.{w + 1} ↦ y)) (fun _ : PUnit.{w + 1} ↦ enum n)),
+  ⟨(Sum.elim (Sum.elim s.val.1 (fun _ : PUnit.{w + 1} ↦ enum n)) (fun _ : PUnit.{w + 1} ↦ x),
+    Sum.elim (Sum.elim s.val.2 (fun _ : PUnit.{w + 1} ↦ y)) (fun _ : PUnit.{w + 1} ↦ enum n)),
     Classical.choose_spec hex2⟩
 
 /-- `FirstOrder.Language.IsLambdaSaturated.bfStep` extends the left tuple on existing stage-$n$
@@ -354,7 +360,7 @@ indices. -/
 @[simp, grind =]
 theorem bfStep_fst_inl_inl (hsat : L.IsLambdaSaturated M ℵ₀) (enum : ℕ → M) {I : Type w}
     [Finite I] (n : ℕ) (s : BFState (L := L) (M := M) I n) (i : BackAndForthIdx I n) :
-    (bfStep hsat enum n s).1.1 (Sum.inl (Sum.inl i)) = s.1.1 i :=
+    (bfStep hsat enum n s).val.1 (Sum.inl (Sum.inl i)) = s.val.1 i :=
   rfl
 
 /-- `FirstOrder.Language.IsLambdaSaturated.bfStep` maps the forth-adjoined index in the left tuple
@@ -362,7 +368,7 @@ to the $n$-th enumerated element. -/
 @[simp, grind =]
 theorem bfStep_fst_inl_inr (hsat : L.IsLambdaSaturated M ℵ₀) (enum : ℕ → M) {I : Type w}
     [Finite I] (n : ℕ) (s : BFState (L := L) (M := M) I n) (u : PUnit.{w + 1}) :
-    (bfStep hsat enum n s).1.1 (Sum.inl (Sum.inr u)) = enum n :=
+    (bfStep hsat enum n s).val.1 (Sum.inl (Sum.inr u)) = enum n :=
   rfl
 
 /-- `FirstOrder.Language.IsLambdaSaturated.bfStep` extends the right tuple on existing stage-$n$
@@ -370,7 +376,7 @@ indices. -/
 @[simp, grind =]
 theorem bfStep_snd_inl_inl (hsat : L.IsLambdaSaturated M ℵ₀) (enum : ℕ → M) {I : Type w}
     [Finite I] (n : ℕ) (s : BFState (L := L) (M := M) I n) (i : BackAndForthIdx I n) :
-    (bfStep hsat enum n s).1.2 (Sum.inl (Sum.inl i)) = s.1.2 i :=
+    (bfStep hsat enum n s).val.2 (Sum.inl (Sum.inl i)) = s.val.2 i :=
   rfl
 
 /-- `FirstOrder.Language.IsLambdaSaturated.bfStep` maps the back-adjoined index in the right tuple
@@ -378,7 +384,7 @@ to the $n$-th enumerated element. -/
 @[simp, grind =]
 theorem bfStep_snd_inr (hsat : L.IsLambdaSaturated M ℵ₀) (enum : ℕ → M) {I : Type w}
     [Finite I] (n : ℕ) (s : BFState (L := L) (M := M) I n) (u : PUnit.{w + 1}) :
-    (bfStep hsat enum n s).1.2 (Sum.inr u) = enum n :=
+    (bfStep hsat enum n s).val.2 (Sum.inr u) = enum n :=
   rfl
 
 /-- Canonical stage inclusion between back-and-forth index types
@@ -413,7 +419,7 @@ tuple $a$. -/
 @[simp, grind =]
 theorem bfSeq_zero_fst (hsat : L.IsLambdaSaturated M ℵ₀) (enum : ℕ → M) {I : Type w} [Finite I]
     (a b : I → M) (hab : L.ElementarilyEquivalentOnTuples a b) (i : I) :
-    (bfSeq hsat enum a b hab 0).1.1 i = a i :=
+    (bfSeq hsat enum a b hab 0).val.1 i = a i :=
   rfl
 
 /-- At stage $0$, the right tuple of `FirstOrder.Language.IsLambdaSaturated.bfSeq` is the initial
@@ -421,7 +427,7 @@ tuple $b$. -/
 @[simp, grind =]
 theorem bfSeq_zero_snd (hsat : L.IsLambdaSaturated M ℵ₀) (enum : ℕ → M) {I : Type w} [Finite I]
     (a b : I → M) (hab : L.ElementarilyEquivalentOnTuples a b) (i : I) :
-    (bfSeq hsat enum a b hab 0).1.2 i = b i :=
+    (bfSeq hsat enum a b hab 0).val.2 i = b i :=
   rfl
 
 /-- At stage $n + 1$, `FirstOrder.Language.IsLambdaSaturated.bfSeq` applies
@@ -438,7 +444,7 @@ inclusion from stage $m \le n$ recovers the stage-$m$ left tuple. -/
 theorem bfSeq_fst_comp_bfInclLe (hsat : L.IsLambdaSaturated M ℵ₀) (enum : ℕ → M)
     {I : Type w} [Finite I] (a b : I → M) (hab : L.ElementarilyEquivalentOnTuples a b)
     (m : ℕ) : ∀ (n : ℕ) (h : m ≤ n),
-      (bfSeq hsat enum a b hab n).1.1 ∘ bfInclLe I m n h = (bfSeq hsat enum a b hab m).1.1
+      (bfSeq hsat enum a b hab n).val.1 ∘ bfInclLe I m n h = (bfSeq hsat enum a b hab m).val.1
   | 0, h => by
     obtain rfl : m = 0 := Nat.eq_zero_of_le_zero h
     rfl
@@ -456,7 +462,7 @@ inclusion from stage $m \le n$ recovers the stage-$m$ right tuple. -/
 theorem bfSeq_snd_comp_bfInclLe (hsat : L.IsLambdaSaturated M ℵ₀) (enum : ℕ → M)
     {I : Type w} [Finite I] (a b : I → M) (hab : L.ElementarilyEquivalentOnTuples a b)
     (m : ℕ) : ∀ (n : ℕ) (h : m ≤ n),
-      (bfSeq hsat enum a b hab n).1.2 ∘ bfInclLe I m n h = (bfSeq hsat enum a b hab m).1.2
+      (bfSeq hsat enum a b hab n).val.2 ∘ bfInclLe I m n h = (bfSeq hsat enum a b hab m).val.2
   | 0, h => by
     obtain rfl : m = 0 := Nat.eq_zero_of_le_zero h
     rfl
@@ -475,15 +481,15 @@ theorem isStronglyElementarilyHomogeneous_aleph0 [Countable M]
     L.IsStronglyElementarilyHomogeneous M ℵ₀ := by
   rw [isStronglyElementarilyHomogeneous_iff]
   intro I hI a b hab
-  have _ : Finite I := Cardinal.lt_aleph0_iff_finite.mp hI
+  have _ : Finite I := mk_lt_aleph0_iff.mp hI
   rcases isEmpty_or_nonempty M with hemp | hne
   · refine ⟨Equiv.refl L M, ?_⟩
     ext i
     exact IsEmpty.elim hemp (a i)
   · obtain ⟨enum, henum⟩ := exists_surjective_nat M
     let J := Σ n : ℕ, BackAndForthIdx I n
-    let A : J → M := fun x ↦ (bfSeq hsat enum a b hab x.1).1.1 x.2
-    let B : J → M := fun x ↦ (bfSeq hsat enum a b hab x.1).1.2 x.2
+    let A : J → M := fun x ↦ (bfSeq hsat enum a b hab x.1).val.1 x.2
+    let B : J → M := fun x ↦ (bfSeq hsat enum a b hab x.1).val.2 x.2
     have hA_surj : Function.Surjective A := by
       intro m
       obtain ⟨n, rfl⟩ := henum m
@@ -499,18 +505,19 @@ theorem isStronglyElementarilyHomogeneous_aleph0 [Countable M]
       let s : Finset J := BoundedFormula.freeVarFinset φ
       let N : ℕ := s.sup Sigma.fst
       let f : ↥s → BackAndForthIdx I N :=
-        fun x ↦ bfInclLe I x.1.1 N (Finset.le_sup (f := Sigma.fst) x.2) x.1.2
+        fun x ↦ bfInclLe I x.val.1 N (Finset.le_sup (f := Sigma.fst) x.property) x.val.2
       let φ₀ : L.Formula (BackAndForthIdx I N) := BoundedFormula.restrictFreeVar φ f
-      have hA_eq : φ₀.Realize (bfSeq hsat enum a b hab N).1.1 ↔ φ.Realize A :=
+      have hA_eq : φ₀.Realize (bfSeq hsat enum a b hab N).val.1 ↔ φ.Realize A :=
         realize_restrictFreeVar_formula φ f fun x ↦ congr_fun
-          (bfSeq_fst_comp_bfInclLe hsat enum a b hab x.1.1 N
-            (Finset.le_sup (f := Sigma.fst) x.2)) x.1.2
-      have hB_eq : φ₀.Realize (bfSeq hsat enum a b hab N).1.2 ↔ φ.Realize B :=
+          (bfSeq_fst_comp_bfInclLe hsat enum a b hab x.val.1 N
+            (Finset.le_sup (f := Sigma.fst) x.property)) x.val.2
+      have hB_eq : φ₀.Realize (bfSeq hsat enum a b hab N).val.2 ↔ φ.Realize B :=
         realize_restrictFreeVar_formula φ f fun x ↦ congr_fun
-          (bfSeq_snd_comp_bfInclLe hsat enum a b hab x.1.1 N
-            (Finset.le_sup (f := Sigma.fst) x.2)) x.1.2
+          (bfSeq_snd_comp_bfInclLe hsat enum a b hab x.val.1 N
+            (Finset.le_sup (f := Sigma.fst) x.property)) x.val.2
       exact hA_eq.symm.trans
-        (((elementarilyEquivalentOnTuples_iff.mp (bfSeq hsat enum a b hab N).2) φ₀).trans hB_eq)
+        (((elementarilyEquivalentOnTuples_iff.mp
+            (bfSeq hsat enum a b hab N).property) φ₀).trans hB_eq)
     refine ⟨hAB.qfEquivalentOnTuples.autOfSurjective hA_surj hB_surj, ?_⟩
     ext i
     exact hAB.qfEquivalentOnTuples.autOfSurjective_apply hA_surj hB_surj ⟨0, i⟩
@@ -551,7 +558,7 @@ theorem IsLambdaSaturated.exists_aut_eqOn_of_elementaryEmbedding [Countable M]
     ∃ σ : M ≃[L] M, Set.EqOn σ f F := by
   have _ : Finite ↥F := hF.to_subtype
   exact hsat.isStronglyElementarilyHomogeneous_aleph0.exists_aut_eqOn_of_elementaryEmbedding
-    f (Cardinal.lt_aleph0_of_finite ↥F)
+    f (mk_lt_aleph0 ↥F)
 
 /-- In a countable $\aleph_0$-saturated structure $M$ equipped with a topological space structure,
 every elementary self-embedding $f : M \hookrightarrow_e M$ lies in the closure of the automorphism
@@ -642,10 +649,10 @@ theorem ElementaryEmbedding.not_isDefinableElementOver_range_of_notMem_range
     ¬ L.IsDefinableElementOver (Set.range e) u := by
   rw [isDefinableElementOver_iff]
   rintro ⟨φ, hφu, huniq⟩
-  let sec : ↥(Set.range e) → M := fun z ↦ Classical.choose z.2
+  let sec : ↥(Set.range e) → M := fun z ↦ Classical.choose z.property
   have hsec : e ∘ sec = Subtype.val := by
     ext z
-    exact Classical.choose_spec z.2
+    exact Classical.choose_spec z.property
   have hexN : Formula.Realize (toBoundedFormula1 φ).ex (e ∘ sec) := by
     rw [hsec, realize_ex_toBoundedFormula1]
     exact ⟨u, hφu⟩
@@ -658,7 +665,7 @@ theorem ElementaryEmbedding.not_isDefinableElementOver_range_of_notMem_range
   have hcomp : e ∘ Sum.elim sec (fun _ : Unit ↦ v₀) =
       Sum.elim (Subtype.val : ↥(Set.range e) → N) (fun _ : Unit ↦ e v₀) := by
     ext (z | _)
-    · exact Classical.choose_spec z.2
+    · exact Classical.choose_spec z.property
     · rfl
   rw [hcomp] at hv₀N
   exact hu ⟨v₀, huniq (e v₀) hv₀N⟩

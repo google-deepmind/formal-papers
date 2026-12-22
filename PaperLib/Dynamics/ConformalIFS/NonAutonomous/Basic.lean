@@ -44,6 +44,12 @@ witnesses.
   `limitSet`, `limitSet_eq_iUnion_iInter`.
 - `IsNonAutonomousCIFS.exists_diam_image_X_bounds`, `exists_bounded_overlap`.
 - `Dynamics.isNonAutonomousCIFS_cantor`, `Dynamics.not_isNonAutonomousCIFS_id`.
+
+## References
+
+* Yuto Nakajima, Hiroki Takahasi, *Hausdorff dimension of sets with restricted, slowly growing
+  partial quotients in semi-regular continued fractions*, arXiv:2209.08318 (2022) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -73,31 +79,31 @@ variable {I : ℕ → Type u}
 level `m` with length `len`. -/
 structure SegWord (I : ℕ → Type u) (m len : ℕ) : Type u where
   /-- Symbol at position `k : Fin len`, lying in alphabet `I (m + k)`. -/
-  toFun : (k : Fin len) → I (m + k.1)
+  toFun : (k : Fin len) → I (m + k.val)
 
 namespace SegWord
 
 /-- Dependent function coercion for `SegWord I m len` (inducing `w k`). -/
 instance instDFunLike {m len : ℕ} :
-    DFunLike (SegWord I m len) (Fin len) (fun k ↦ I (m + k.1)) where
+    DFunLike (SegWord I m len) (Fin len) (fun k ↦ I (m + k.val)) where
   coe := toFun
   coe_injective | ⟨_⟩, ⟨_⟩, rfl => rfl
 
 @[ext] lemma ext {m len : ℕ} {u v : SegWord I m len} (h : ∀ k : Fin len, u k = v k) : u = v :=
   DFunLike.ext u v h
-@[simp, grind =] lemma coe_mk {m len : ℕ} (f : (k : Fin len) → I (m + k.1)) :
-    (⇑(mk f) : (k : Fin len) → I (m + k.1)) = f := by rfl
-@[simp, grind =] lemma mk_apply {m len : ℕ} (f : (k : Fin len) → I (m + k.1)) (k : Fin len) :
+@[simp, grind =] lemma coe_mk {m len : ℕ} (f : (k : Fin len) → I (m + k.val)) :
+    (⇑(mk f) : (k : Fin len) → I (m + k.val)) = f := by rfl
+@[simp, grind =] lemma mk_apply {m len : ℕ} (f : (k : Fin len) → I (m + k.val)) (k : Fin len) :
     (mk f) k = f k := by rfl
 @[simp, grind =] lemma toFun_eq_coe {m len : ℕ} (w : SegWord I m len) : w.toFun = ⇑w := by rfl
 
 /-- Equivalence between `SegWord I m len` and `(k : Fin len) → I (m + k.1)`. -/
 def equivFun (I : ℕ → Type u) (m len : ℕ) :
-    SegWord I m len ≃ ((k : Fin len) → I (m + k.1)) where
+    SegWord I m len ≃ ((k : Fin len) → I (m + k.val)) where
   toFun w := ⇑w; invFun f := ⟨f⟩; left_inv _ := rfl; right_inv _ := rfl
 @[simp, grind =] lemma equivFun_apply (m len : ℕ) (w : SegWord I m len) (k : Fin len) :
     equivFun I m len w k = w k := by rfl
-@[simp, grind =] lemma equivFun_symm_apply (m len : ℕ) (f : (k : Fin len) → I (m + k.1)) :
+@[simp, grind =] lemma equivFun_symm_apply (m len : ℕ) (f : (k : Fin len) → I (m + k.val)) :
     (equivFun I m len).symm f = ⟨f⟩ := by rfl
 
 /-- Finiteness of `SegWord I m len` when each alphabet `I n` is finite. -/
@@ -131,9 +137,9 @@ lemma init_def {m len : ℕ} (w : SegWord I m (len + 1)) :
 
 /-- Appending a single letter `a : I (m + len)` at the right end of `w : SegWord I m len`. -/
 def snoc {m len : ℕ} (w : SegWord I m len) (a : I (m + len)) : SegWord I m (len + 1) :=
-  ⟨Fin.lastCases (motive := fun k : Fin (len + 1) ↦ I (m + k.1)) a w⟩
+  ⟨Fin.lastCases (motive := fun k : Fin (len + 1) ↦ I (m + k.val)) a w⟩
 lemma snoc_def {m len : ℕ} (w : SegWord I m len) (a : I (m + len)) :
-    w.snoc a = ⟨Fin.lastCases (motive := fun k : Fin (len + 1) ↦ I (m + k.1)) a w⟩ := by rfl
+    w.snoc a = ⟨Fin.lastCases (motive := fun k : Fin (len + 1) ↦ I (m + k.val)) a w⟩ := by rfl
 @[simp, grind =] lemma snoc_last {m len : ℕ} (w : SegWord I m len) (a : I (m + len)) :
     (w.snoc a) (Fin.last len) = a := by rw [snoc_def, mk_apply, Fin.lastCases_last]
 @[simp, grind =] lemma snoc_castSucc {m len : ℕ} (w : SegWord I m len) (a : I (m + len))
@@ -146,26 +152,26 @@ lemma snoc_def {m len : ℕ} (w : SegWord I m len) (a : I (m + len)) :
 
 /-- Dropping the first letter of `w : SegWord I m (len + 1)`, yielding a word at `m + 1`. -/
 def tail {m len : ℕ} (w : SegWord I m (len + 1)) : SegWord I (m + 1) len :=
-  ⟨fun k ↦ cast (congrArg I (Nat.add_right_comm m k.1 1)) (w k.succ)⟩
+  ⟨fun k ↦ cast (congrArg I (Nat.add_right_comm m k.val 1)) (w k.succ)⟩
 lemma tail_def {m len : ℕ} (w : SegWord I m (len + 1)) :
-    w.tail = ⟨fun k ↦ cast (congrArg I (Nat.add_right_comm m k.1 1)) (w k.succ)⟩ := by rfl
+    w.tail = ⟨fun k ↦ cast (congrArg I (Nat.add_right_comm m k.val 1)) (w k.succ)⟩ := by rfl
 @[simp, grind =] lemma tail_apply {m len : ℕ} (w : SegWord I m (len + 1)) (k : Fin len) :
-    w.tail k = cast (congrArg I (Nat.add_right_comm m k.1 1)) (w k.succ) := by rfl
+    w.tail k = cast (congrArg I (Nat.add_right_comm m k.val 1)) (w k.succ) := by rfl
 
 /-- Prepending a letter `a : I m` to `w : SegWord I (m + 1) len`. -/
 def cons {m len : ℕ} (a : I m) (w : SegWord I (m + 1) len) : SegWord I m (len + 1) :=
-  ⟨Fin.cases (motive := fun k : Fin (len + 1) ↦ I (m + k.1))
-    (cast (congrArg I (by simp : m = m + (0 : Fin (len + 1)).1)) a)
-    (fun k ↦ cast (congrArg I (Nat.add_right_comm m 1 k.1)) (w k))⟩
+  ⟨Fin.cases (motive := fun k : Fin (len + 1) ↦ I (m + k.val))
+    (cast (congrArg I (by simp : m = m + (0 : Fin (len + 1)).val)) a)
+    (fun k ↦ cast (congrArg I (Nat.add_right_comm m 1 k.val)) (w k))⟩
 lemma cons_def {m len : ℕ} (a : I m) (w : SegWord I (m + 1) len) :
-    cons a w = ⟨Fin.cases (motive := fun k : Fin (len + 1) ↦ I (m + k.1))
-      (cast (congrArg I (by simp : m = m + (0 : Fin (len + 1)).1)) a)
-      (fun k ↦ cast (congrArg I (Nat.add_right_comm m 1 k.1)) (w k))⟩ := by rfl
+    cons a w = ⟨Fin.cases (motive := fun k : Fin (len + 1) ↦ I (m + k.val))
+      (cast (congrArg I (by simp : m = m + (0 : Fin (len + 1)).val)) a)
+      (fun k ↦ cast (congrArg I (Nat.add_right_comm m 1 k.val)) (w k))⟩ := by rfl
 @[simp, grind =] lemma cons_zero {m len : ℕ} (a : I m) (w : SegWord I (m + 1) len) :
     (cons a w) 0 = a := by rw [cons_def, mk_apply, Fin.cases_zero]; rfl
 @[simp, grind =] lemma cons_succ {m len : ℕ} (a : I m) (w : SegWord I (m + 1) len)
     (k : Fin len) :
-    (cons a w) k.succ = cast (congrArg I (Nat.add_right_comm m 1 k.1)) (w k) := by
+    (cons a w) k.succ = cast (congrArg I (Nat.add_right_comm m 1 k.val)) (w k) := by
   rw [cons_def, mk_apply, Fin.cases_succ]
 @[simp, grind =] lemma tail_cons {m len : ℕ} (a : I m) (w : SegWord I (m + 1) len) :
     (cons a w).tail = w := by ext k; simp only [tail_apply, cons_succ]; rw [cast_cast]; rfl
@@ -187,25 +193,25 @@ def castStart {m₁ m₂ len : ℕ} (hm : m₁ = m₂) (w : SegWord I m₁ len) 
   hm ▸ w
 @[simp] lemma castStart_rfl {m len : ℕ} (w : SegWord I m len) : w.castStart rfl = w := by rfl
 @[simp] lemma castStart_apply {m₁ m₂ len : ℕ} (hm : m₁ = m₂) (w : SegWord I m₁ len)
-    (k : Fin len) : w.castStart hm k = cast (congrArg (fun m ↦ I (m + k.1)) hm) (w k) := by
+    (k : Fin len) : w.castStart hm k = cast (congrArg (fun m ↦ I (m + k.val)) hm) (w k) := by
   subst hm; rfl
 
 end SegWord
 
 private lemma segWord_heq_idx {m len : ℕ} (w : SegWord I m len) {k₁ k₂ : Fin len}
-    (hk : k₁.1 = k₂.1) : w k₁ ≍ w k₂ := congr_arg_heq w (Fin.ext hk)
+    (hk : k₁.val = k₂.val) : w k₁ ≍ w k₂ := congr_arg_heq w (Fin.ext hk)
 
 /-- Concatenation of contiguous segment words `u : SegWord I m len₁` and
 `v : SegWord I (m + len₁) len₂` into `SegWord I m (len₁ + len₂)`. -/
 def segWordAppend {m len₁ len₂ : ℕ} (u : SegWord I m len₁)
     (v : SegWord I (m + len₁) len₂) : SegWord I m (len₁ + len₂) :=
-  ⟨Fin.addCases (motive := fun k : Fin (len₁ + len₂) ↦ I (m + k.1)) u
-    (fun j ↦ cast (congrArg I (Nat.add_assoc m len₁ j.1)) (v j))⟩
+  ⟨Fin.addCases (motive := fun k : Fin (len₁ + len₂) ↦ I (m + k.val)) u
+    (fun j ↦ cast (congrArg I (Nat.add_assoc m len₁ j.val)) (v j))⟩
 lemma segWordAppend_def {m len₁ len₂ : ℕ} (u : SegWord I m len₁)
     (v : SegWord I (m + len₁) len₂) :
     segWordAppend u v =
-      ⟨Fin.addCases (motive := fun k : Fin (len₁ + len₂) ↦ I (m + k.1)) u
-        (fun j ↦ cast (congrArg I (Nat.add_assoc m len₁ j.1)) (v j))⟩ := by rfl
+      ⟨Fin.addCases (motive := fun k : Fin (len₁ + len₂) ↦ I (m + k.val)) u
+        (fun j ↦ cast (congrArg I (Nat.add_assoc m len₁ j.val)) (v j))⟩ := by rfl
 @[simp, grind =] lemma segWordAppend_castAdd {m len₁ len₂ : ℕ} (u : SegWord I m len₁)
     (v : SegWord I (m + len₁) len₂) (i : Fin len₁) :
     segWordAppend u v (Fin.castAdd len₂ i) = u i := by
@@ -213,28 +219,28 @@ lemma segWordAppend_def {m len₁ len₂ : ℕ} (u : SegWord I m len₁)
 @[simp, grind =] lemma segWordAppend_natAdd {m len₁ len₂ : ℕ} (u : SegWord I m len₁)
     (v : SegWord I (m + len₁) len₂) (j : Fin len₂) :
     segWordAppend u v (Fin.natAdd len₁ j) =
-      cast (congrArg I (Nat.add_assoc m len₁ j.1)) (v j) := by
+      cast (congrArg I (Nat.add_assoc m len₁ j.val)) (v j) := by
   rw [segWordAppend_def, SegWord.mk_apply, Fin.addCases_right]
 @[simp, grind =] lemma segWordAppend_zero_right {m len₁ : ℕ} (u : SegWord I m len₁)
     (v : SegWord I (m + len₁) 0) : segWordAppend u v = u := by
   ext k; refine Fin.addCases (motive := fun j : Fin (len₁ + 0) ↦ segWordAppend u v j = u j)
     (fun i ↦ segWordAppend_castAdd u v i) (fun j ↦ Fin.elim0 j) k
 private lemma segWordAppend_heq_left {m len₁ len₂ : ℕ} (u : SegWord I m len₁)
-    (v : SegWord I (m + len₁) len₂) {k : Fin (len₁ + len₂)} (hk : k.1 < len₁) :
-    segWordAppend u v k ≍ u ⟨k.1, hk⟩ :=
-  (segWord_heq_idx _ rfl).trans (heq_of_eq (segWordAppend_castAdd u v ⟨k.1, hk⟩))
+    (v : SegWord I (m + len₁) len₂) {k : Fin (len₁ + len₂)} (hk : k.val < len₁) :
+    segWordAppend u v k ≍ u ⟨k.val, hk⟩ :=
+  (segWord_heq_idx _ rfl).trans (heq_of_eq (segWordAppend_castAdd u v ⟨k.val, hk⟩))
 
 private lemma segWordAppend_heq_right {m len₁ len₂ : ℕ} (u : SegWord I m len₁)
-    (v : SegWord I (m + len₁) len₂) {k : Fin (len₁ + len₂)} (hk : len₁ ≤ k.1) :
-    segWordAppend u v k ≍ v ⟨k.1 - len₁, Nat.sub_lt_left_of_lt_add hk k.2⟩ :=
+    (v : SegWord I (m + len₁) len₂) {k : Fin (len₁ + len₂)} (hk : len₁ ≤ k.val) :
+    segWordAppend u v k ≍ v ⟨k.val - len₁, Nat.sub_lt_left_of_lt_add hk k.isLt⟩ :=
   (segWord_heq_idx _ (by simp [Nat.add_sub_cancel' hk])).trans
-    ((heq_of_eq (segWordAppend_natAdd u v ⟨k.1 - len₁, _⟩)).trans (cast_heq _ _))
+    ((heq_of_eq (segWordAppend_natAdd u v ⟨k.val - len₁, _⟩)).trans (cast_heq _ _))
 
 @[simp, grind =] lemma init_segWordAppend_succ {m len₁ len₂ : ℕ} (u : SegWord I m len₁)
     (v : SegWord I (m + len₁) (len₂ + 1)) :
     (segWordAppend u v).init = segWordAppend u v.init := by
   ext k; apply eq_of_heq; rw [SegWord.init_apply]
-  rcases lt_or_ge k.1 len₁ with hk | hk
+  rcases lt_or_ge k.val len₁ with hk | hk
   · exact (segWordAppend_heq_left u v hk).trans (segWordAppend_heq_left u v.init hk).symm
   · exact (segWordAppend_heq_right u v hk).trans
       ((segWord_heq_idx v rfl).trans (segWordAppend_heq_right u v.init hk).symm)
@@ -249,33 +255,33 @@ lemma segWordAppend_assoc {m len₁ len₂ len₃ : ℕ} (u : SegWord I m len₁
   let k' : Fin (len₁ + len₂ + len₃) := Fin.cast (Nat.add_assoc len₁ len₂ len₃).symm k
   change segWordAppend (segWordAppend u v) (w.castStart _) k' ≍
     segWordAppend u (segWordAppend v w) k
-  rcases lt_or_ge k.1 len₁ with h1 | h1
+  rcases lt_or_ge k.val len₁ with h1 | h1
   · exact ((segWordAppend_heq_left (segWordAppend u v) _ (Nat.lt_add_right len₂ h1)).trans
       (segWordAppend_heq_left u v h1)).trans (segWordAppend_heq_left u _ h1).symm
-  · rcases lt_or_ge k.1 (len₁ + len₂) with h2 | h2
+  · rcases lt_or_ge k.val (len₁ + len₂) with h2 | h2
     · exact ((segWordAppend_heq_left (segWordAppend u v) _ h2).trans
         (segWordAppend_heq_right u v h1)).trans ((segWordAppend_heq_right u _ h1).trans
-          (segWordAppend_heq_left v w (by omega : k.1 - len₁ < len₂))).symm
+          (segWordAppend_heq_left v w (by omega : k.val - len₁ < len₂))).symm
     · refine (segWordAppend_heq_right _ _ h2).trans ((heq_of_eq
         (SegWord.castStart_apply _ _ _)).trans ((cast_heq _ _).trans
         ((segWord_heq_idx w (by simp [k']; omega)).trans ((segWordAppend_heq_right u _ h1).trans
-          (segWordAppend_heq_right v w (by omega : len₂ ≤ k.1 - len₁))).symm)))
+          (segWordAppend_heq_right v w (by omega : len₂ ≤ k.val - len₁))).symm)))
 
 /-- Splitting `w : SegWord I m (len₁ + len₂)` into prefix and suffix segment words. -/
 def segWordSplit {m len₁ len₂ : ℕ} (w : SegWord I m (len₁ + len₂)) :
     SegWord I m len₁ × SegWord I (m + len₁) len₂ :=
   (⟨fun i ↦ w (Fin.castAdd len₂ i)⟩,
-    ⟨fun j ↦ cast (congrArg I (Nat.add_assoc m len₁ j.1).symm) (w (Fin.natAdd len₁ j))⟩)
+    ⟨fun j ↦ cast (congrArg I (Nat.add_assoc m len₁ j.val).symm) (w (Fin.natAdd len₁ j))⟩)
 lemma segWordSplit_def {m len₁ len₂ : ℕ} (w : SegWord I m (len₁ + len₂)) :
     segWordSplit w = (⟨fun i ↦ w (Fin.castAdd len₂ i)⟩,
-      ⟨fun j ↦ cast (congrArg I (Nat.add_assoc m len₁ j.1).symm)
+      ⟨fun j ↦ cast (congrArg I (Nat.add_assoc m len₁ j.val).symm)
         (w (Fin.natAdd len₁ j))⟩) := by rfl
 @[simp, grind =] lemma segWordSplit_fst_apply {m len₁ len₂ : ℕ}
     (w : SegWord I m (len₁ + len₂)) (i : Fin len₁) :
     (segWordSplit w).1 i = w (Fin.castAdd len₂ i) := by rfl
 @[simp, grind =] lemma segWordSplit_snd_apply {m len₁ len₂ : ℕ}
     (w : SegWord I m (len₁ + len₂)) (j : Fin len₂) : (segWordSplit w).2 j =
-      cast (congrArg I (Nat.add_assoc m len₁ j.1).symm) (w (Fin.natAdd len₁ j)) := by rfl
+      cast (congrArg I (Nat.add_assoc m len₁ j.val).symm) (w (Fin.natAdd len₁ j)) := by rfl
 
 /-- Canonical equivalence `SegWord I m (len₁ + len₂) ≃ SegWord I m len₁ × SegWord I (m + len₁)
 len₂`. -/
@@ -283,7 +289,7 @@ def segWordAddEquiv (I : ℕ → Type u) (m len₁ len₂ : ℕ) :
     SegWord I m (len₁ + len₂) ≃ SegWord I m len₁ × SegWord I (m + len₁) len₂ where
   toFun := segWordSplit; invFun p := segWordAppend p.1 p.2
   left_inv w := by
-    ext k; apply eq_of_heq; rcases lt_or_ge k.1 len₁ with hk | hk
+    ext k; apply eq_of_heq; rcases lt_or_ge k.val len₁ with hk | hk
     · exact (segWordAppend_heq_left _ _ hk).trans (segWord_heq_idx w rfl)
     · exact (segWordAppend_heq_right _ _ hk).trans ((heq_of_eq (segWordSplit_snd_apply w _)).trans
         ((cast_heq _ _).trans (segWord_heq_idx w (by simp [Nat.add_sub_cancel' hk]))))
@@ -326,11 +332,11 @@ def segWordOneEquiv (I : ℕ → Type u) (m : ℕ) : SegWord I m 1 ≃ I m where
     (segWordOneEquiv I m).symm a = (SegWord.nil m).snoc a := by rfl
 
 /-- Finite segment restriction of `ω : ∀ n, I n` from level `m` of length `len`. -/
-def segRestrict (ω : ∀ n, I n) (m len : ℕ) : SegWord I m len := ⟨fun k ↦ ω (m + k.1)⟩
+def segRestrict (ω : ∀ n, I n) (m len : ℕ) : SegWord I m len := ⟨fun k ↦ ω (m + k.val)⟩
 lemma segRestrict_def (ω : ∀ n, I n) (m len : ℕ) :
-    segRestrict ω m len = ⟨fun k ↦ ω (m + k.1)⟩ := by rfl
+    segRestrict ω m len = ⟨fun k ↦ ω (m + k.val)⟩ := by rfl
 @[simp, grind =] lemma segRestrict_apply (ω : ∀ n, I n) (m len : ℕ) (k : Fin len) :
-    segRestrict ω m len k = ω (m + k.1) := by rfl
+    segRestrict ω m len k = ω (m + k.val) := by rfl
 @[simp, grind =] lemma segRestrict_zero (ω : ∀ n, I n) (m : ℕ) :
     segRestrict ω m 0 = SegWord.nil m := SegWord.eq_nil _
 @[simp, grind =] lemma init_segRestrict (ω : ∀ n, I n) (m len : ℕ) :
@@ -345,7 +351,7 @@ lemma segRestrict_def (ω : ∀ n, I n) (m len : ℕ) :
 @[simp, grind =] lemma segWordAppend_segRestrict (ω : ∀ n, I n) (m len₁ len₂ : ℕ) :
     segWordAppend (segRestrict ω m len₁) (segRestrict ω (m + len₁) len₂) =
       segRestrict ω m (len₁ + len₂) := by
-  ext k; apply eq_of_heq; rcases lt_or_ge k.1 len₁ with hk | hk
+  ext k; apply eq_of_heq; rcases lt_or_ge k.val len₁ with hk | hk
   · exact (segWordAppend_heq_left _ _ hk).trans (by simp [segRestrict_apply])
   · exact (segWordAppend_heq_right _ _ hk).trans (congr_arg_heq ω (by simp; omega))
 
@@ -380,7 +386,7 @@ lemma SegWord.notPrefixComparable_tail {m len₁ len₂ : ℕ} {u : SegWord I m 
       a 0 = b 0 → ¬ a.IsPrefix b → ¬ a.tail.IsPrefix b.tail := fun ha0 hna ⟨hle, h⟩ ↦ hna
     ⟨Nat.succ_le_succ hle, fun k ↦ Fin.cases ha0 (fun j ↦ by
       have hj := h j; simp only [SegWord.tail_apply] at hj
-      exact cast_congrArg_inj (Nat.add_right_comm m j.1 1) hj) k⟩
+      exact cast_congrArg_inj (Nat.add_right_comm m j.val 1) hj) k⟩
   exact ⟨step h0 huv.1, step h0.symm huv.2⟩
 
 end SegWords
@@ -761,7 +767,7 @@ private lemma bddAbove_norm_fderiv_segWordMap_sub (h : IsNonAutonomousCIFS φ X 
     BddAbove (range fun x : S ↦ ‖fderiv ℝ (segWordMap φ w) x‖) := by
   obtain ⟨C, _, hbdp⟩ := h.bdp; obtain ⟨x₀, hx₀⟩ := h.nonempty_V
   refine ⟨C * ‖fderiv ℝ (segWordMap φ w) x₀‖, ?_⟩
-  rintro _ ⟨x, rfl⟩; exact hbdp m len w x₀ hx₀ x.1 (hSV x.2)
+  rintro _ ⟨x, rfl⟩; exact hbdp m len w x₀ hx₀ x.val (hSV x.property)
 
 lemma IsNonAutonomousCIFS.bddAbove_norm_fderiv_segWordMap_V (h : IsNonAutonomousCIFS φ X V)
     {m len : ℕ} (w : SegWord I m len) :
@@ -792,7 +798,7 @@ theorem IsNonAutonomousCIFS.ncifsDerivSupNorm_pos [Nontrivial E] (h : IsNonAuton
 theorem IsNonAutonomousCIFS.ncifsDerivSupNorm_X_le_V (h : IsNonAutonomousCIFS φ X V) {m len : ℕ}
     (w : SegWord I m len) : ncifsDerivSupNorm φ X w ≤ ncifsDerivSupNorm φ V w :=
   have _ : Nonempty X := h.nonempty_X.to_subtype
-  ciSup_le fun x ↦ h.le_ncifsDerivSupNorm w (h.X_subset_V x.2)
+  ciSup_le fun x ↦ h.le_ncifsDerivSupNorm w (h.X_subset_V x.property)
 
 theorem IsNonAutonomousCIFS.ncifsDerivSupNorm_V_le_mul_X (h : IsNonAutonomousCIFS φ X V) {C : ℝ}
     (hC : 0 ≤ C) (hbdp : ∀ (m len : ℕ) (w : SegWord I m len), ∀ x ∈ V, ∀ y ∈ V,
@@ -800,7 +806,7 @@ theorem IsNonAutonomousCIFS.ncifsDerivSupNorm_V_le_mul_X (h : IsNonAutonomousCIF
     {m len : ℕ} (w : SegWord I m len) :
     ncifsDerivSupNorm φ V w ≤ C * ncifsDerivSupNorm φ X w := by
   have _ : Nonempty V := h.nonempty_V.to_subtype; obtain ⟨x₀, hx₀⟩ := h.nonempty_X
-  exact ciSup_le fun y ↦ (hbdp m len w x₀ (h.X_subset_V hx₀) y.1 y.2).trans
+  exact ciSup_le fun y ↦ (hbdp m len w x₀ (h.X_subset_V hx₀) y.val y.property).trans
     (mul_le_mul_of_nonneg_left (h.le_ncifsDerivSupNorm_X w hx₀) hC)
 
 theorem IsNonAutonomousCIFS.ncifsDerivSupNorm_V_le_pow (h : IsNonAutonomousCIFS φ X V) :
@@ -817,16 +823,17 @@ theorem IsNonAutonomousCIFS.ncifsDerivSupNorm_bdp_lower (h : IsNonAutonomousCIFS
     {m len : ℕ} (w : SegWord I m len) {x : E} (hx : x ∈ V) :
     C⁻¹ * ncifsDerivSupNorm φ V w ≤ ‖fderiv ℝ (segWordMap φ w) x‖ := by
   have _ : Nonempty V := h.nonempty_V.to_subtype
-  rw [inv_mul_le_iff₀ hC, ncifsDerivSupNorm_def]; exact ciSup_le fun y ↦ hbdp m len w x hx y.1 y.2
+  rw [inv_mul_le_iff₀ hC, ncifsDerivSupNorm_def]; exact ciSup_le fun y ↦ hbdp m len w x hx y.val
+      y.property
 
 theorem IsNonAutonomousCIFS.ncifsDerivSupNorm_append_le (h : IsNonAutonomousCIFS φ X V)
     {m len₁ len₂ : ℕ} (u : SegWord I m len₁) (v : SegWord I (m + len₁) len₂) :
     ncifsDerivSupNorm φ V (segWordAppend u v) ≤
       ncifsDerivSupNorm φ V u * ncifsDerivSupNorm φ V v := by
   have _ : Nonempty V := h.nonempty_V.to_subtype
-  refine ciSup_le fun x ↦ ?_; rw [h.norm_fderiv_segWordMap_append u v x.2]
-  exact mul_le_mul (h.le_ncifsDerivSupNorm u (h.segWordMap_mapsTo_V v x.2))
-    (h.le_ncifsDerivSupNorm v x.2) (norm_nonneg _) (ncifsDerivSupNorm_nonneg φ V u)
+  refine ciSup_le fun x ↦ ?_; rw [h.norm_fderiv_segWordMap_append u v x.property]
+  exact mul_le_mul (h.le_ncifsDerivSupNorm u (h.segWordMap_mapsTo_V v x.property))
+    (h.le_ncifsDerivSupNorm v x.property) (norm_nonneg _) (ncifsDerivSupNorm_nonneg φ V u)
 
 theorem IsNonAutonomousCIFS.le_ncifsDerivSupNorm_append (h : IsNonAutonomousCIFS φ X V) {C : ℝ}
     (hC : 0 < C) (hbdp : ∀ (m len : ℕ) (w : SegWord I m len), ∀ x ∈ V, ∀ y ∈ V,
@@ -840,10 +847,10 @@ theorem IsNonAutonomousCIFS.le_ncifsDerivSupNorm_append (h : IsNonAutonomousCIFS
   · have hCu : 0 < C⁻¹ * ncifsDerivSupNorm φ V u := mul_pos (inv_pos.mpr hC) hu_pos
     rw [← le_inv_mul_iff₀ hCu, ncifsDerivSupNorm_def]
     refine ciSup_le fun x ↦ (le_inv_mul_iff₀ hCu).mpr ((mul_le_mul_of_nonneg_right
-      (h.ncifsDerivSupNorm_bdp_lower hC hbdp u (h.segWordMap_mapsTo_V v x.2))
+      (h.ncifsDerivSupNorm_bdp_lower hC hbdp u (h.segWordMap_mapsTo_V v x.property))
       (norm_nonneg _)).trans
-      ((h.norm_fderiv_segWordMap_append u v x.2).symm ▸
-        h.le_ncifsDerivSupNorm (segWordAppend u v) x.2))
+      ((h.norm_fderiv_segWordMap_append u v x.property).symm ▸
+        h.le_ncifsDerivSupNorm (segWordAppend u v) x.property))
 
 /-! ### Section 4: Compact Distortion Bounds -/
 
@@ -908,7 +915,7 @@ private lemma exists_upper_dist_bound_on_compact (h : IsNonAutonomousCIFS φ X V
     simp only [edist_dist, ENNReal.toReal_ofReal dist_nonneg, ENNReal.coe_toReal,
       Real.coe_toNNReal _ (half_pos hr₁).le] at htr; linarith
   choose C_p _ hC_le using fun p : Cfin × Cfin ↦ exists_dist_segWordMap_le_on_V h
-    (hK₀_sub (hCf_sub p.1.2)) (hK₀_sub (hCf_sub p.2.2))
+    (hK₀_sub (hCf_sub p.1.property)) (hK₀_sub (hCf_sub p.2.property))
   obtain ⟨c₀, hc₀, _⟩ := hCf_cov x₀ hx₀
   let C_max : ℝ := Finset.univ.sup' ⟨(⟨c₀, hc₀⟩, ⟨c₀, hc₀⟩), Finset.mem_univ _⟩ C_p
   let D₁ : ℝ := max 1 ((2 * r₁ + C_max) / r₁)
@@ -949,9 +956,10 @@ private lemma hasFDerivAt_invFunOn_segWordMap [Nontrivial E] (h : IsNonAutonomou
     ⟨c, hc, li, hli_eq⟩
   let lie := LinearIsometryEquiv.ofSurjective li
     (LinearMap.injective_iff_surjective.mp li.injective)
-  let e : E ≃L[ℝ] E := ContinuousLinearEquiv.equivOfInverse (c • lie.toContinuousLinearMap)
-    (c⁻¹ • lie.symm.toContinuousLinearMap) (fun v ↦ by simp [smul_smul, mul_inv_cancel₀ hc])
-    (fun v ↦ by simp [smul_smul, inv_mul_cancel₀ hc])
+  let e : E ≃L[ℝ] E := ContinuousLinearEquiv.ofContinuousLinearMap (c • lie.toContinuousLinearMap)
+    (c⁻¹ • lie.symm.toContinuousLinearMap)
+    (by ext v; simp [smul_smul, inv_mul_cancel₀ hc])
+    (by ext v; simp [smul_smul, mul_inv_cancel₀ hc])
   refine ⟨(e.symm : E →L[ℝ] E),
     (((show (e : E →L[ℝ] E) = fderiv ℝ (segWordMap φ w) z by
       ext v; simp [hli_eq, e, lie]).symm ▸ hstrict).to_local_left_inverse
@@ -1018,14 +1026,14 @@ private lemma ball_subset_image_segWordMap_ball (h : IsNonAutonomousCIFS φ X V)
   let M_lip : ℝ :=
     (K_bdp⁻¹ * ncifsDerivSupNorm φ V w)⁻¹ * dist (segWordMap φ w y) (segWordMap φ w x)
   choose d hd hd_norm using fun s : Icc (0 : ℝ) t₁ ↦ show ∃ d : E,
-      HasDerivAt (g ∘ seg) d s.1 ∧ ‖d‖ ≤ M_lip from by
-    obtain ⟨z', hz'_CB, hz'_eq⟩ := hseg_CB s.1 s.2
+      HasDerivAt (g ∘ seg) d s.val ∧ ‖d‖ ≤ M_lip from by
+    obtain ⟨z', hz'_CB, hz'_eq⟩ := hseg_CB s.val s.property
     obtain ⟨L, hL, hL_norm⟩ := hasFDerivAt_invFunOn_segWordMap h w (hcball hz'_CB)
     refine ⟨L (segWordMap φ w y - segWordMap φ w x), ?_, (L.le_opNorm _).trans (by
       rw [← dist_eq_norm]; exact mul_le_mul_of_nonneg_right (hL_norm.trans
         (inv_anti₀ hpos_c (h.ncifsDerivSupNorm_bdp_lower hK_pos hbdp w (hcball hz'_CB))))
         dist_nonneg)⟩
-    convert ((hz'_eq ▸ hL).comp s.1 AffineMap.hasDerivAt_lineMap.hasFDerivAt).hasDerivAt using 1
+    convert ((hz'_eq ▸ hL).comp s.val AffineMap.hasDerivAt_lineMap.hasFDerivAt).hasDerivAt using 1
     simp
   have hsub_le := norm_image_sub_le_of_norm_deriv_le_segment' (f := g ∘ seg)
     (f' := fun s ↦ if hs : s ∈ Icc (0 : ℝ) t₁ then d ⟨s, hs⟩ else 0)
@@ -1181,7 +1189,7 @@ theorem IsNonAutonomousCIFS.continuous_codingMap (h : IsNonAutonomousCIFS φ X V
         isOpen_biInter_finset fun k _ ↦ (isOpen_discrete _).preimage (continuous_apply k)
     refine mem_of_superset (hopen.mem_nhds fun _ _ ↦ rfl) fun ω' hω' ↦ ?_
     have hres : segRestrict ω' 0 N = segRestrict ω 0 N := by
-      ext k; rw [segRestrict_apply, segRestrict_apply, Nat.zero_add]; exact hω' k.1 k.2
+      ext k; rw [segRestrict_apply, segRestrict_apply, Nat.zero_add]; exact hω' k.val k.isLt
     exact (dist_le_diam_of_mem (h.isCompact_segWordMap_image_X _).isBounded
       (hres ▸ h.codingMap_mem_segWordMap_image ω' N)
       (h.codingMap_mem_segWordMap_image ω N)).trans_lt
@@ -1299,56 +1307,56 @@ theorem IsNonAutonomousCIFS.exists_bounded_overlap [Nontrivial E]
   refine ⟨max 1 M, le_max_left _ _, fun z {r} hr s hpair hs ↦ ?_⟩
   rcases s.eq_empty_or_nonempty with rfl | _; · simp
   choose U hU_open hU_int hU_ball hU_vol using fun w : s ↦ show ∃ U_w : Set E,
-      IsOpen U_w ∧ U_w ⊆ segWordMap φ w.1.2 '' interior X ∧ U_w ⊆ ball z (2 * r) ∧
+      IsOpen U_w ∧ U_w ⊆ segWordMap φ w.val.2 '' interior X ∧ U_w ⊆ ball z (2 * r) ∧
         c_vol * r ^ d ≤ (volume U_w).toReal from by
-    obtain ⟨⟨_, hp_ball, x_w, hx_w, rfl⟩, hdiam_ge⟩ := hs w.1 w.2
-    have hsn : 0 < ncifsDerivSupNorm φ V w.1.2 := h.ncifsDerivSupNorm_pos w.1.2
-    let ρ_w : ℝ := min (1 / 2) (r / (2 * D₀ * ncifsDerivSupNorm φ V w.1.2))
+    obtain ⟨⟨_, hp_ball, x_w, hx_w, rfl⟩, hdiam_ge⟩ := hs w.val w.property
+    have hsn : 0 < ncifsDerivSupNorm φ V w.val.2 := h.ncifsDerivSupNorm_pos w.val.2
+    let ρ_w : ℝ := min (1 / 2) (r / (2 * D₀ * ncifsDerivSupNorm φ V w.val.2))
     let A_w : Set E := ball x_w ρ_w ∩ interior X
     have hAw_X : A_w ⊆ X := inter_subset_right.trans interior_subset
-    let U_w : Set E := segWordMap φ w.1.2 '' A_w
+    let U_w : Set E := segWordMap φ w.val.2 '' A_w
     have hUw_ball : U_w ⊆ ball z (2 * r) := fun _ ⟨y, ⟨hy_b, hy_i⟩, hy_e⟩ ↦ hy_e ▸ mem_ball.mpr
-      (by linarith [dist_triangle (segWordMap φ w.1.2 y) (segWordMap φ w.1.2 x_w) z,
-        mem_ball.mp hp_ball, (((hdist 0 w.1.1 w.1.2 y (interior_subset hy_i) x_w hx_w).2).trans
+      (by linarith [dist_triangle (segWordMap φ w.val.2 y) (segWordMap φ w.val.2 x_w) z,
+        mem_ball.mp hp_ball, (((hdist 0 w.val.1 w.val.2 y (interior_subset hy_i) x_w hx_w).2).trans
           (mul_le_mul_of_nonneg_left ((mem_ball.mp hy_b).le.trans (min_le_right _ _))
             (by positivity))).trans_eq (by field_simp [hD₀_pos.ne', hsn.ne'] :
-          D₀ * ncifsDerivSupNorm φ V w.1.2 * (r / (2 * D₀ * ncifsDerivSupNorm φ V w.1.2)) =
+          D₀ * ncifsDerivSupNorm φ V w.val.2 * (r / (2 * D₀ * ncifsDerivSupNorm φ V w.val.2)) =
             r / 2)])
-    have hprod_ge : c_scale * r ≤ ncifsDerivSupNorm φ V w.1.2 * ρ_w := by
-      rcases le_total (r / (2 * D₀ * ncifsDerivSupNorm φ V w.1.2)) (1 / 2) with hle | hge
-      · exact (show ncifsDerivSupNorm φ V w.1.2 * ρ_w = (1 / (2 * D₀)) * r by
+    have hprod_ge : c_scale * r ≤ ncifsDerivSupNorm φ V w.val.2 * ρ_w := by
+      rcases le_total (r / (2 * D₀ * ncifsDerivSupNorm φ V w.val.2)) (1 / 2) with hle | hge
+      · exact (show ncifsDerivSupNorm φ V w.val.2 * ρ_w = (1 / (2 * D₀)) * r by
           dsimp [ρ_w]; rw [min_eq_right hle]; field_simp [hD₀_pos.ne', hsn.ne']) ▸
           mul_le_mul_of_nonneg_right (min_le_left _ _) hr.le
-      · have hsn_ge : r / (2 * D₁) ≤ ncifsDerivSupNorm φ V w.1.2 := by
-          rw [div_le_iff₀ (by positivity)]; linarith [(hdiamX 0 w.1.1 w.1.2).2]
+      · have hsn_ge : r / (2 * D₁) ≤ ncifsDerivSupNorm φ V w.val.2 := by
+          rw [div_le_iff₀ (by positivity)]; linarith [(hdiamX 0 w.val.1 w.val.2).2]
         have hcs : c_scale * r ≤ (r / (2 * D₁)) / 2 :=
           (mul_le_mul_of_nonneg_right (min_le_right _ _) hr.le).trans_eq (by ring)
-        have : ncifsDerivSupNorm φ V w.1.2 * ρ_w = ncifsDerivSupNorm φ V w.1.2 / 2 := by
+        have : ncifsDerivSupNorm φ V w.val.2 * ρ_w = ncifsDerivSupNorm φ V w.val.2 / 2 := by
           dsimp [ρ_w]; rw [min_eq_left hge]; ring
         linarith [div_le_div_of_nonneg_right hsn_ge zero_le_two]
-    have hgw_lip : LipschitzOnWith (Real.toNNReal (D₀ / ncifsDerivSupNorm φ V w.1.2))
-        (Function.invFunOn (segWordMap φ w.1.2) V) U_w :=
+    have hgw_lip : LipschitzOnWith (Real.toNNReal (D₀ / ncifsDerivSupNorm φ V w.val.2))
+        (Function.invFunOn (segWordMap φ w.val.2) V) U_w :=
       LipschitzOnWith.of_dist_le_mul fun _ ⟨y₁, hy₁, hu_eq⟩ _ ⟨y₂, hy₂, hv_eq⟩ ↦ by
         subst hu_eq hv_eq
-        rw [(h.segWordMap_injOn_V w.1.2).leftInvOn_invFunOn (h.X_subset_V (hAw_X hy₁)),
-          (h.segWordMap_injOn_V w.1.2).leftInvOn_invFunOn (h.X_subset_V (hAw_X hy₂)),
+        rw [(h.segWordMap_injOn_V w.val.2).leftInvOn_invFunOn (h.X_subset_V (hAw_X hy₁)),
+          (h.segWordMap_injOn_V w.val.2).leftInvOn_invFunOn (h.X_subset_V (hAw_X hy₂)),
           Real.coe_toNNReal _ (by positivity), div_mul_eq_mul_div, le_div_iff₀ hsn,
-          show dist y₁ y₂ * ncifsDerivSupNorm φ V w.1.2 =
-            D₀ * (D₀⁻¹ * ncifsDerivSupNorm φ V w.1.2 * dist y₁ y₂) by field_simp [hD₀_pos.ne']]
+          show dist y₁ y₂ * ncifsDerivSupNorm φ V w.val.2 =
+            D₀ * (D₀⁻¹ * ncifsDerivSupNorm φ V w.val.2 * dist y₁ y₂) by field_simp [hD₀_pos.ne']]
         exact mul_le_mul_of_nonneg_left
-          (hdist 0 w.1.1 w.1.2 y₁ (hAw_X hy₁) y₂ (hAw_X hy₂)).1 hD₀_pos.le
+          (hdist 0 w.val.1 w.val.2 y₁ (hAw_X hy₁) y₂ (hAw_X hy₂)).1 hD₀_pos.le
     have htr_rel := toReal_volume_le_of_invFunOn_lipschitz h (hAw_X.trans h.X_subset_V)
       (by positivity) (ne_top_of_le_ne_top measure_ball_lt_top.ne
         (measure_mono inter_subset_left))
       (ne_top_of_le_ne_top measure_ball_lt_top.ne (measure_mono hUw_ball)) hgw_lip
-    refine ⟨U_w, h.segWordMap_isOpen_image_of_subset_V w.1.2 (isOpen_ball.inter isOpen_interior)
+    refine ⟨U_w, h.segWordMap_isOpen_image_of_subset_V w.val.2 (isOpen_ball.inter isOpen_interior)
       (hAw_X.trans h.X_subset_V), image_mono inter_subset_right, hUw_ball, ?_⟩
     calc c_vol * r ^ d = c₀ * ((c_scale * r) / D₀) ^ d := by dsimp [c_vol]; ring
-      _ ≤ (c₀ * ρ_w ^ d) / (D₀ / ncifsDerivSupNorm φ V w.1.2) ^ d := by
+      _ ≤ (c₀ * ρ_w ^ d) / (D₀ / ncifsDerivSupNorm φ V w.val.2) ^ d := by
           have := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity)
             (div_le_div_of_nonneg_right hprod_ge hD₀_pos.le) d) hc₀_pos.le
           convert this using 1; rw [div_pow, div_pow, mul_pow]; field_simp [hD₀_pos.ne', hsn.ne']
-      _ ≤ (volume A_w).toReal / (D₀ / ncifsDerivSupNorm φ V w.1.2) ^ d :=
+      _ ≤ (volume A_w).toReal / (D₀ / ncifsDerivSupNorm φ V w.val.2) ^ d :=
           div_le_div_of_nonneg_right (hcone x_w hx_w ρ_w ⟨lt_min (by norm_num) (by positivity),
             (min_le_left _ _).trans_lt (by norm_num)⟩) (by positivity)
       _ ≤ (volume U_w).toReal := (div_le_iff₀' (by positivity)).mpr htr_rel
@@ -1429,7 +1437,7 @@ theorem isNonAutonomousCIFS_cantor :
     ⟨1, le_rfl, fun m len w x _ y _ ↦ by
       rw [(hWf m len w y).fderiv, (hWf m len w x).fderiv, one_mul]⟩
     ⟨1 / 2, by norm_num, 0, fun m len _ w ↦ ciSup_le fun x ↦ by
-      rw [(hWf m len w x.1).fderiv, norm_smul, ContinuousLinearMap.norm_id, mul_one,
+      rw [(hWf m len w x.val).fderiv, norm_smul, ContinuousLinearMap.norm_id, mul_one,
         Real.norm_eq_abs, abs_of_nonneg (by positivity)]
       exact pow_le_pow_left₀ (by norm_num) (by norm_num) len⟩
 

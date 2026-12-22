@@ -75,6 +75,11 @@ reconstruction:
 * `MeasureTheory.angularInvFourier_half_indicator_eq_sinc`,
   `MeasureTheory.angularFourierL2_sinc_ae_eq`,
   `MeasureTheory.exists_entire_exp_bound_not_isBandLimited`
+
+## References
+
+* Lloyd N. Trefethen, *Unbounded growth of band-limited functions*, arXiv:2501.00901 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -647,7 +652,7 @@ private lemma mollified_entire_properties {σ C δ : ℝ} (hδ : 0 < δ) {f : �
             pow_le_pow_left₀ (norm_nonneg _) hsinc1 2
         _ = (Cs * m⁻¹) ^ 2 * ((1 + ‖z‖)⁻¹ ^ 2) * (Real.exp (δ * |z.im|) ^ 2) := by ring
         _ = (Cs * m⁻¹) ^ 2 * ((1 + ‖z‖) ^ 2)⁻¹ * Real.exp (2 * δ * |z.im|) := by
-            rw [← inv_pow, ← Real.exp_nat_mul]
+            rw [← inv_pow, ← exp_natCast_mul]
             congr 2
             push_cast
             ring
@@ -1175,28 +1180,28 @@ private lemma nyquist_circle_basis_inner {σ x : ℝ} (hσ : 0 < σ) :
     let eFun : ℝ → ℂ := fun k ↦ Complex.exp (-Complex.I * (k : ℂ) * (x : ℂ))
     let E₀ : AddCircle T → ℂ := AddCircle.liftIoc T (-σ) eFun
     ∀ (hE₀_mem : MemLp E₀ 2 (AddCircle.haarAddCircle (T := T))) (n : ℤ),
-      ⟪hE₀_mem.toLp E₀, fourierLp (T := T) 2 (-n)⟫_ℂ =
+      ⟪hE₀_mem.toLp E₀, AddCircle.fourierLp (T := T) 2 (-n)⟫_ℂ =
         (Real.sinc (σ * x - (n : ℝ) * Real.pi) : ℂ) := by
   intro T hT_fact eFun E₀ hE₀_mem n
   have hσ_add : -σ + T = σ := by dsimp only [T]; ring
   rw [L2.inner_def]
-  have h_int : ∫ t : AddCircle T, ⟪(hE₀_mem.toLp E₀) t, (fourierLp (T := T) 2 (-n)) t⟫_ℂ
+  have h_int : ∫ t : AddCircle T, ⟪(hE₀_mem.toLp E₀) t, (AddCircle.fourierLp (T := T) 2 (-n)) t⟫_ℂ
         ∂AddCircle.haarAddCircle =
-      ∫ t : AddCircle T, star (E₀ t) * fourier (-n) t ∂AddCircle.haarAddCircle := by
+      ∫ t : AddCircle T, star (E₀ t) * AddCircle.fourier (-n) t ∂AddCircle.haarAddCircle := by
     refine integral_congr_ae ?_
-    filter_upwards [hE₀_mem.coeFn_toLp, coeFn_fourierLp (T := T) 2 (-n)] with t hE hf
+    filter_upwards [hE₀_mem.coeFn_toLp, AddCircle.coeFn_fourierLp (T := T) 2 (-n)] with t hE hf
     rw [hE, hf, RCLike.inner_apply, mul_comm, ← Complex.star_def]
   rw [h_int, AddCircle.integral_haarAddCircle, Complex.real_smul, Complex.ofReal_inv]
-  have h_lift : ∫ t : AddCircle T, star (E₀ t) * fourier (-n) t =
+  have h_lift : ∫ t : AddCircle T, star (E₀ t) * AddCircle.fourier (-n) t =
       ∫ k in (-σ)..σ,
         Complex.exp (Complex.I * (k : ℂ) * (((x - (n : ℝ) * Real.pi / σ : ℝ) : ℂ))) := by
-    have h_eq_lift : (fun t : AddCircle T ↦ star (E₀ t) * fourier (-n) t) =
+    have h_eq_lift : (fun t : AddCircle T ↦ star (E₀ t) * AddCircle.fourier (-n) t) =
         AddCircle.liftIoc T (-σ)
-          (fun k : ℝ ↦ star (eFun k) * fourier (-n) (k : AddCircle T)) := by
+          (fun k : ℝ ↦ star (eFun k) * AddCircle.fourier (-n) (k : AddCircle T)) := by
       ext t
       dsimp only [E₀, AddCircle.liftIoc, Function.comp_apply, Set.domRestrict_apply]
       congr 1
-      exact congrArg (fourier (-n)) (AddCircle.coe_equivIoc (y := t)).symm
+      exact congrArg (AddCircle.fourier (-n)) (AddCircle.coe_equivIoc (y := t)).symm
     rw [h_eq_lift, AddCircle.integral_liftIoc_eq_intervalIntegral, hσ_add]
     refine intervalIntegral.integral_congr fun k _ ↦ ?_
     have hstar : star (eFun k) = Complex.exp (Complex.I * (k : ℂ) * (x : ℂ)) := by
@@ -1204,7 +1209,7 @@ private lemma nyquist_circle_basis_inner {σ x : ℝ} (hσ : 0 < σ) :
       rw [Complex.star_def, ← Complex.exp_conj]
       congr 1
       simp [Complex.conj_ofReal]
-    rw [hstar, fourier_coe_apply, ← Complex.exp_add]
+    rw [hstar, AddCircle.fourier_coe_apply, ← Complex.exp_add]
     congr 1
     dsimp only [T]
     have hσc : (σ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hσ.ne'
@@ -1279,8 +1284,8 @@ theorem hasSum_nyquist_sampling_of_isBandLimited {σ : ℝ} (hσ : 0 < σ) {f : 
   have hE₀_mem : MemLp E₀ 2 (AddCircle.haarAddCircle (T := T)) :=
     heFun_mem.memLp_liftIoc.haarAddCircle
   let Ex : Lp ℂ 2 (AddCircle.haarAddCircle (T := T)) := hE₀_mem.toLp E₀
-  have h_sum_L2 : HasSum (fun n : ℤ ↦ fourierCoeff G n • fourierLp 2 n) G :=
-    hasSum_fourier_series_L2 G
+  have h_sum_L2 : HasSum (fun n : ℤ ↦ AddCircle.fourierCoeff G n • AddCircle.fourierLp 2 n) G :=
+    AddCircle.hasSum_fourier_series_L2 G
   have h_sum_inner := (innerSL ℂ Ex).hasSum h_sum_L2
   have h_LHS : ⟪Ex, G⟫_ℂ = ((T : ℂ)⁻¹) * f x := by
     rw [L2.inner_def]
@@ -1305,19 +1310,20 @@ theorem hasSum_nyquist_sampling_of_isBandLimited {σ : ℝ} (hσ : 0 < σ) {f : 
         simp [Complex.conj_ofReal]
       rw [hstar, mul_comm]
     rw [h_lift, ← hF_Icc_eq x]
-  have h_coeff : ∀ n : ℤ, fourierCoeff G (-n) = ((T : ℂ)⁻¹) * f ((n : ℝ) * Real.pi / σ) :=
+  have h_coeff : ∀ n : ℤ, AddCircle.fourierCoeff G (-n) = ((T : ℂ)⁻¹) * f ((n : ℝ) * Real.pi / σ) :=
     fun n ↦ by
-      rw [fourierCoeff_congr_ae hG₀_mem.coeFn_toLp, fourierCoeff_liftIoc_eq,
-        fourierCoeffOn_eq_integral, hσ_add]
+      rw [AddCircle.fourierCoeff_congr_ae hG₀_mem.coeFn_toLp, AddCircle.fourierCoeff_liftIoc_eq,
+        AddCircle.fourierCoeffOn_eq_integral, hσ_add]
       have h1div : ((1 / (σ - -σ) : ℝ) •
-            ∫ k in (-σ)..σ, fourier (-(-n)) (k : AddCircle (σ - -σ)) • (F : ℝ → ℂ) k) =
+            ∫ k in (-σ)..σ,
+              AddCircle.fourier (-(-n)) (k : AddCircle (σ - -σ)) • (F : ℝ → ℂ) k) =
           ((T : ℂ)⁻¹) * ∫ k in (-σ)..σ, (F : ℝ → ℂ) k *
             Complex.exp (Complex.I * (k : ℂ) * (((n : ℝ) * Real.pi / σ : ℝ) : ℂ)) := by
         rw [Complex.real_smul, show σ - -σ = T by dsimp only [T]; ring, one_div,
           Complex.ofReal_inv]
         congr 1
         refine intervalIntegral.integral_congr fun k _ ↦ ?_
-        rw [neg_neg, smul_eq_mul, fourier_coe_apply, mul_comm _ ((F : ℝ → ℂ) k)]
+        rw [neg_neg, smul_eq_mul, AddCircle.fourier_coe_apply, mul_comm _ ((F : ℝ → ℂ) k)]
         congr 2
         dsimp only [T]
         have hσc : (σ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hσ.ne'
@@ -1325,19 +1331,20 @@ theorem hasSum_nyquist_sampling_of_isBandLimited {σ : ℝ} (hσ : 0 < σ) {f : 
         field_simp [hσc]
       rw [h1div, ← hF_Icc_eq ((n : ℝ) * Real.pi / σ)]
   have h_basis_inner : ∀ n : ℤ,
-      ⟪Ex, fourierLp (T := T) 2 (-n)⟫_ℂ = (Real.sinc (σ * x - (n : ℝ) * Real.pi) : ℂ) :=
+      ⟪Ex, AddCircle.fourierLp (T := T) 2 (-n)⟫_ℂ = (Real.sinc (σ * x - (n : ℝ) * Real.pi) : ℂ) :=
     fun n ↦ nyquist_circle_basis_inner hσ hE₀_mem n
   have h_neg := (Equiv.neg ℤ).hasSum_iff.mpr h_sum_inner
   simp only [innerSL_apply_apply] at h_neg
   rw [h_LHS] at h_neg
-  have h_terms : (fun n : ℤ ↦ ⟪Ex, fourierCoeff G (-n) • fourierLp 2 (-n)⟫_ℂ) =
+  have h_terms : (fun n : ℤ ↦ ⟪Ex, AddCircle.fourierCoeff G (-n) • AddCircle.fourierLp 2 (-n)⟫_ℂ) =
       fun n : ℤ ↦ ((T : ℂ)⁻¹) *
         (f ((n : ℝ) * Real.pi / σ) * (Real.sinc (σ * x - (n : ℝ) * Real.pi) : ℂ)) := by
     ext n
     rw [inner_smul_right, h_coeff n, h_basis_inner n]
     ring
-  rw [show (fun y : ℤ ↦ ⟪Ex, fourierCoeff G y • fourierLp 2 y⟫_ℂ) ∘ ⇑(Equiv.neg ℤ) =
-      fun n : ℤ ↦ ⟪Ex, fourierCoeff G (-n) • fourierLp 2 (-n)⟫_ℂ from rfl,
+  rw [show (fun y : ℤ ↦ ⟪Ex, AddCircle.fourierCoeff G y • AddCircle.fourierLp 2 y⟫_ℂ) ∘
+      ⇑(Equiv.neg ℤ) =
+      fun n : ℤ ↦ ⟪Ex, AddCircle.fourierCoeff G (-n) • AddCircle.fourierLp 2 (-n)⟫_ℂ from rfl,
     h_terms] at h_neg
   have h_mul := h_neg.mul_left (T : ℂ)
   have hT_ne : (T : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hT_pos.ne'

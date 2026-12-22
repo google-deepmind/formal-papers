@@ -720,11 +720,11 @@ noncomputable def toContinuousGleasonLI (X : Type*) [TopologicalSpace X] [BaireS
   map_smul' c := BaireModMeager.ind fun f ↦ by
     ext p
     by_cases hc : c = 0
-    · subst hc; simp only [zero_smul, RingHom.id_apply, ContinuousMap.zero_apply]
+    · subst hc; simp only [zero_smul, RingHom.id_apply, zero_apply]
       change evalGleasonAux 0 p = 0
       exact evalGleasonAux_eq_of_forall_pos (f := 0) (L := 0) fun ε hε ↦
         ⟨⊤, p.top_mem, Eventually.of_forall fun _ _ ↦ by simpa using hε.le⟩
-    · simp only [RingHom.id_apply, ContinuousMap.smul_apply, smul_eq_mul]
+    · simp only [RingHom.id_apply, smul_apply, smul_eq_mul]
       refine evalGleasonAux_eq_of_forall_pos (f := c • f)
         (L := c * evalGleasonAux f p) fun ε hε ↦ ?_
       obtain ⟨U, hUp, hU⟩ := exists_mem_osc_le f p (div_pos hε (abs_pos.mpr hc))
@@ -848,7 +848,7 @@ lemma toContinuousGleasonLI_inf (u v : BaireModMeager X) :
     split_ifs <;> linarith
   rw [heq, map_neg, toContinuousGleasonLI_sup, map_neg, map_neg]
   ext p
-  simp only [ContinuousMap.inf_apply, ContinuousMap.neg_apply, ContinuousMap.sup_apply]
+  simp only [ContinuousMap.inf_apply, neg_apply, ContinuousMap.sup_apply]
   change -max (-(toContinuousGleasonLI X u p)) (-(toContinuousGleasonLI X v p)) =
     min (toContinuousGleasonLI X u p) (toContinuousGleasonLI X v p)
   simp only [min_def, max_def]; split_ifs <;> linarith

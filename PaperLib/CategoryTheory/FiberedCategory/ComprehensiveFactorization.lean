@@ -108,6 +108,8 @@ results are proved unconditionally under standard Lean axioms (`propext`, `Class
 * [E. Riehl, *Category theory in context*][riehl2017] (2017), Dover Publications, ISBN 048680903X.
 * R. Street and R. F. C. Walters, *The comprehensive factorization of a functor* (1973), Bulletin
   of the American Mathematical Society.
+* Fabrizio Genovese, Fosco Loregian, Caterina Puca, *Fibrational linguistics: First concepts*,
+  arXiv:2201.01136 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

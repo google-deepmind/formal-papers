@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.Data.Nat.Multiplicity
-public import TauCeti.Data.Nat.BitIndices
+public import TauCeti.Data.Nat.Bit.Indices
 
 import Batteries.Data.Nat.Bitwise
 import PaperLib.Data.Nat.RadixCarry
@@ -12,7 +12,7 @@ import TauCeti.Data.Nat.Digits
 # Binary Set Codes, Hamming Weight, and Glaisher's Odd-Binomial Theorem
 
 Every natural number `n : ℕ` corresponds via `Finset.equivBitIndices : ℕ ≃ Finset ℕ` to its finite
-set of `1`-bit indices, with inverse `s ↦ ∑ i ∈ s, 2 ^ i`. Extending `TauCeti.Data.Nat.BitIndices`
+set of `1`-bit indices, with inverse `s ↦ ∑ i ∈ s, 2 ^ i`. Extending `TauCeti.Data.Nat.Bit.Indices`
 (which decodes bitwise inclusive-or, conjunction, and difference to finite-set union, intersection,
 and set difference), this module completes the binary set-code dictionary with symmetric difference,
 establishes the unconditional carry-splitting identities relating integer addition to bitwise

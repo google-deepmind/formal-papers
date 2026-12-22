@@ -37,9 +37,9 @@ function ${}_1F_1(1; \sigma - X + 1; -X)$:
   `EulerTree.map_eulerTreeRingCoeff`, `EulerTree.sum_choose_mul_eulerTreeRingCoeff`,
   `EulerTree.sum_choose_mul_eulerTreeRingCoeff_mul_pow`.
 * `Real.eulerTreeCoeff`, `Real.eulerTreeTerm`, `Real.eulerTreeCoeff_eq_div_add_mul`,
-  `Real.one_add_abs_div_pow_le_exp`, `Real.norm_eulerTreeTerm_le`,
-  `Real.summable_norm_eulerTreeTerm`, `Real.summable_eulerTreeTerm`, `Real.tsum_eulerTreeTerm_add`,
-  `Real.tsum_eulerTreeTerm_one`, `Real.hasSum_eulerTreeTerm`, `Real.tsum_eulerTreeTerm`.
+  `Real.norm_eulerTreeTerm_le`, `Real.summable_norm_eulerTreeTerm`, `Real.summable_eulerTreeTerm`,
+  `Real.tsum_eulerTreeTerm_add`, `Real.tsum_eulerTreeTerm_one`, `Real.hasSum_eulerTreeTerm`,
+  `Real.tsum_eulerTreeTerm`.
 * `Real.hasSum_pow_div_factorial_mul_pow`, `Real.summable_pow_add_div_factorial_mul_pow`,
   `Real.hasSum_pow_add_div_factorial_mul_pow`, `Real.tsum_pow_add_div_factorial_mul_pow`.
 * `Real.abs_mul_exp_neg_lt_exp_neg_one`, `Real.abs_mul_exp_neg_le_exp_neg_one`,
@@ -55,6 +55,11 @@ function ${}_1F_1(1; \sigma - X + 1; -X)$:
   `Complex.hasSum_borelTanner_div_sub_eq_kummerM`, `Complex.tsum_borelTanner_div_sub_eq_kummerM`,
   `Real.hasSum_borelTanner_div_sub_eq_kummerM`, `Real.tsum_borelTanner_div_sub_eq_kummerM`,
   `Real.summable_borelTanner_div_sub`.
+
+## References
+
+* Fabrice Guillemin, *On the number of departures from the $M/M/\infty$ queue in a finite time
+  interval*, arXiv:2208.05166 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -307,19 +312,9 @@ theorem eulerTreeTerm_succ (α : ℝ) (n : ℕ) (x : ℝ) :
 theorem eulerTreeTerm_nonneg {α x : ℝ} (hα : 0 ≤ α) (hx : 0 ≤ x) (n : ℕ) :
     0 ≤ eulerTreeTerm α n x := mul_nonneg (eulerTreeCoeff_nonneg hα n) (pow_nonneg hx n)
 
-/-- Exponential domination `(1 + |α| / n) ^ n ≤ exp |α|` for every `n ≥ 1`. -/
-theorem one_add_abs_div_pow_le_exp (α : ℝ) {n : ℕ} (hn : 1 ≤ n) :
-    (1 + |α| / (n : ℝ)) ^ n ≤ exp |α| := by
-  have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr hn
-  calc (1 + |α| / (n : ℝ)) ^ n
-      ≤ exp (|α| / (n : ℝ)) ^ n :=
-        pow_le_pow_left₀ (by positivity) (by linarith [add_one_le_exp (|α| / (n : ℝ))]) n
-    _ = exp ((n : ℝ) * (|α| / (n : ℝ))) := (exp_nat_mul _ n).symm
-    _ = exp |α| := by rw [mul_div_cancel₀ _ hn_pos.ne']
-
 private lemma pow_div_factorial_le_exp_one_pow (n : ℕ) :
     (n : ℝ) ^ n / (n ! : ℝ) ≤ exp 1 ^ n := by
-  rw [← exp_nat_mul, mul_one]; exact pow_div_factorial_le_exp (n : ℝ) (Nat.cast_nonneg n) n
+  rw [← exp_natCast_mul, mul_one]; exact pow_div_factorial_le_exp (n : ℝ) (Nat.cast_nonneg n) n
 
 private lemma mul_exp_one_lt_one_of_lt {r : ℝ} (hr : r < exp (-1)) : r * exp 1 < 1 :=
   (mul_lt_mul_of_pos_right hr (exp_pos 1)).trans_eq (by rw [← exp_add, neg_add_cancel, exp_zero])
@@ -339,7 +334,8 @@ private lemma abs_add_pow_le_pow_mul_exp (α : ℝ) {N : ℕ} (hN1 : 1 ≤ N) {m
           (pow_le_pow_right₀ (le_add_of_nonneg_right (by positivity)) hm)
           (by positivity) (by positivity)
     _ ≤ (N : ℝ) ^ N * exp |α| :=
-        mul_le_mul_of_nonneg_left (one_add_abs_div_pow_le_exp α hN1) (by positivity)
+        mul_le_mul_of_nonneg_left
+          (one_add_div_pow_le_exp (by linarith [abs_nonneg α, hN_pos])) (by positivity)
 
 /-- Uniform geometric-exponential bound on `Real.eulerTreeTerm`:
 `‖eulerTreeTerm α n x‖ ≤ max 1 (|α| * exp |α|) * (|x| * exp 1) ^ n`. -/
@@ -495,7 +491,7 @@ theorem hasSum_eulerTreeTerm (α : ℝ) {x : ℝ} (hx : |x| < exp (-1)) :
     | succ k ih => rw [Nat.cast_succ, add_mul, one_mul, hB_add, ih, pow_succ]
   have hB_nat : ∀ k : ℕ, B (k : ℝ) = exp (-(k : ℝ) * lambertW (-x)) := fun k ↦ by
     have h1 := hB_nat_mul k 1
-    rw [mul_one, hB_one, ← exp_nat_mul] at h1
+    rw [mul_one, hB_one, ← exp_natCast_mul] at h1
     exact h1.trans (by congr 1; ring)
   have hB_int : ∀ z : ℤ, B (z : ℝ) = exp (-(z : ℝ) * lambertW (-x)) := fun z ↦ by
     rcases z with k | k
@@ -514,7 +510,7 @@ theorem hasSum_eulerTreeTerm (α : ℝ) {x : ℝ} (hx : |x| < exp (-1)) :
       have h : (q.den : ℚ) * q = q.num := by rw [mul_comm, Rat.mul_den_eq_num]
       exact_mod_cast h
     have hpow : B (q : ℝ) ^ q.den = exp (-(q : ℝ) * lambertW (-x)) ^ q.den := by
-      rw [← hB_nat_mul q.den (q : ℝ), ← exp_nat_mul, hqd, hB_int q.num]
+      rw [← hB_nat_mul q.den (q : ℝ), ← exp_natCast_mul, hqd, hB_int q.num]
       congr 1; rw [← hqd]; ring
     exact (pow_left_inj₀ (hB_nonneg _) (exp_pos _).le q.pos.ne').mp hpow
   have heq_all : B = fun β : ℝ ↦ exp (-β * lambertW (-x)) :=
@@ -696,7 +692,7 @@ theorem hasSum_borelTanner_partition_of_unity (α : ℝ) {u : ℝ} (hu : u ∈ S
     field_simp [h1u]; rw [← exp_add, add_neg_cancel, exp_zero]
   rw [hrhs] at hmul
   refine hmul.congr_fun fun n ↦ ?_
-  rw [mul_pow, ← exp_nat_mul, show exp (-(α + (n : ℝ)) * u) =
+  rw [mul_pow, ← exp_natCast_mul, show exp (-(α + (n : ℝ)) * u) =
     exp ((n : ℝ) * -u) * exp (-α * u) by rw [← exp_add]; congr 1; ring]; ring
 
 private lemma sum_eulerTreeTerm_exp_neg_one_le {α : ℝ} (hα : 0 ≤ α) (s : Finset ℕ) :
@@ -748,7 +744,7 @@ theorem hasSum_eulerTreeCoeff_mul_exp_neg {α : ℝ} (hα : 0 ≤ α) :
   have h := (hasSum_eulerTreeTerm_exp_neg_one hα).mul_right (exp (-α))
   rw [← exp_add, add_neg_cancel, exp_zero] at h
   refine h.congr_fun fun n ↦ ?_
-  rw [eulerTreeTerm_def, mul_assoc, ← exp_nat_mul, ← exp_add]; congr 2; ring
+  rw [eulerTreeTerm_def, mul_assoc, ← exp_natCast_mul, ← exp_add]; congr 2; ring
 
 /-- Quotient-form Borel–Tanner normalization for $\alpha > 0$:
 `HasSum (fun n ↦ (α / (α + n)) * ((α + n) ^ n / n!) * exp (-(α + n))) 1`. -/

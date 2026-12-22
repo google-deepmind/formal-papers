@@ -68,6 +68,11 @@ Lebesgue area of Euclidean triangles, and the Jordan enclosed region and Lebesgu
 * `Polygon.measureReal_enclosedRegion_unitSquarePolygon`,
   `Polygon.isPositivelyOriented_map_planeToComplexL2_dartPolygon`,
   `Polygon.measureReal_enclosedRegion_dartPolygon`.
+
+## References
+
+* Ivan Frolov, *On triangulations with fixed areas*, arXiv:2311.05775 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

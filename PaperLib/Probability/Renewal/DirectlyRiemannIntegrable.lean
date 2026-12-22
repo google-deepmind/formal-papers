@@ -67,6 +67,11 @@ This module develops one-dimensional Riemann integrability on finite intervals
   `MeasureTheory.dirichletUnitInterval`, `MeasureTheory.integrable_dirichletUnitInterval`,
   `MeasureTheory.summableUnitIntervalSup_dirichletUnitInterval`,
   `MeasureTheory.not_isDirectlyRiemannIntegrable_dirichletUnitInterval`.
+
+## References
+
+* Ferenc Cole Thierrin, Fady Alajaji, Tamás Linder, *On the R\'{e}nyi Cross-Entropy*,
+  arXiv:2206.14329 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -211,7 +216,7 @@ private lemma integrable_riemann_comp_lipschitz {ι F : Type*} [Fintype ι]
   set δ : ℝ := ε / (2 * ((K : ℝ) + 1))
   obtain ⟨r₀, hr₀_cond, hr₀⟩ := integrable_iff_cauchy_basis.mp hf δ (div_pos hε (by positivity))
   set ρ : ℝ := (r₀ 0 0 : ℝ)
-  have hρ : 0 < ρ := (r₀ 0 0).2
+  have hρ : 0 < ρ := (r₀ 0 0).property
   have hr₀_eq (x : ι → ℝ) : (r₀ 0 x : ℝ) = ρ := congr_arg Subtype.val (hr₀_cond 0 rfl x)
   have h_retag (π : TaggedPrepartition I) (hπp : π.IsPartition) (p : Prepartition I)
       (hp : p.IsPartition) (hπ_sub : π.IsSubordinate (fun _ ↦ ⟨ρ / 2, half_pos hρ⟩))
@@ -326,7 +331,7 @@ private lemma exists_darboux_partition_osc {f : ℝ → ℝ} {a b : ℝ} (hab : 
   obtain ⟨Y, hY⟩ := hf hab
   let I := TauCeti.BoxIntegral.intervalBox a b hab
   obtain ⟨r, hr_cond, hr⟩ := hasIntegral_iff.mp hY (ε / 4) (by linarith)
-  set δ : ℝ := (r 0 0 : ℝ); have hδ : 0 < δ := (r 0 0).2
+  set δ : ℝ := (r 0 0 : ℝ); have hδ : 0 < δ := (r 0 0).property
   have hr₀_eq (x : Fin 1 → ℝ) : (r 0 x : ℝ) = δ := congr_arg Subtype.val (hr_cond 0 rfl x)
   obtain ⟨π₀, hπ₀_base, hπ₀p⟩ :=
     IntegrationParams.Riemann.exists_memBaseSet_isPartition I (le_refl I.distortion)
@@ -898,7 +903,7 @@ theorem summableUnitIntervalSup_of_exp_decay {f : ℝ → ℝ} {t₀ C d : ℝ} 
       (Real.exp_lt_one_iff.mpr (by linarith))
     have hEq : (fun n : ℕ ↦ B * Real.exp (-d * ((k₀ + (n : ℤ) : ℤ) : ℝ))) =
         fun n : ℕ ↦ (B * Real.exp (-d * (k₀ : ℝ))) * (Real.exp (-d)) ^ n := by
-      ext n; rw [← Real.exp_nat_mul, mul_assoc, ← Real.exp_add]; push_cast; ring_nf
+      ext n; rw [← Real.exp_natCast_mul, mul_assoc, ← Real.exp_add]; push_cast; ring_nf
     rw [hEq]; exact hgeom.mul_left _
   have hcomp : Summable (fun m : ℤ ↦ if m < 0 then 0 else B * Real.exp (-d * ((k₀ + m : ℤ) : ℝ))) :=
     summable_int_iff_summable_nat_and_neg.mpr

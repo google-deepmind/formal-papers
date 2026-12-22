@@ -39,6 +39,11 @@ constructive $\frac{1}{2}$-stable Volterra and killed-drift Caputo–Bernstein w
 - `ProbabilityTheory.exists_hasBernsteinSubordinatorLaw_half_stable_volterra`,
   `ProbabilityTheory.bernsteinCaputoDeriv_expectation_killed_exp_witness`: concrete
   $\frac{1}{2}$-stable Volterra witness and killed unit-drift Caputo–Bernstein witness.
+
+## References
+
+* Fabrizio Cinque, Enzo Orsingher, *Interacting point processes*, arXiv:2510.12531 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

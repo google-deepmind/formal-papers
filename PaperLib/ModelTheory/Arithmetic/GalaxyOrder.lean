@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Algebra.Order.Monoid.Canonical.Defs
 public import Mathlib.Algebra.Order.SuccPred
 public import Mathlib.Algebra.Polynomial.Basic
 public import Mathlib.Basic.Countable.Defs
@@ -39,7 +40,7 @@ hypothesis governing density and the absence of a minimum nonstandard galaxy in 
 - `FirstOrder.Arithmetic.ominusNat`, `FirstOrder.Arithmetic.galaxyShift`,
   `FirstOrder.Arithmetic.galaxyOrderIsoInt`: unique truncated subtraction of standard naturals on
   `NonstandardElem M`, the integer-shift map, and the `ℤ`-block order isomorphism
-  `ℤ ≃o {x : M // ArchimedeanEquiv x a.1}`.
+  `ℤ ≃o {x : M // ArchimedeanEquiv x a.val}`.
 - `FirstOrder.Arithmetic.finite_Iic_iff_mem_range_natCast`,
   `FirstOrder.Arithmetic.finite_Icc_iff_archimedeanEquiv`: purely order-theoretic characterizations
   of standard elements via finite principal ideals and archimedean equivalence via finite closed
@@ -174,17 +175,17 @@ section NonstandardGalaxyDefs
 /-- The restriction of `ArchimedeanEquiv` to `NonstandardElem M` as a `Setoid`. -/
 def nonstandardSetoid (M : Type*) [Semiring M] [Preorder M] [AddRightMono M] :
     Setoid (NonstandardElem M) where
-  r a b := ArchimedeanEquiv a.1 b.1
-  iseqv := ⟨fun a ↦ ArchimedeanEquiv.refl a.1, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
+  r a b := ArchimedeanEquiv a.val b.val
+  iseqv := ⟨fun a ↦ ArchimedeanEquiv.refl a.val, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
 
 /-- Definitional equation unfolding the relation of `nonstandardSetoid M`. -/
 theorem nonstandardSetoid_def (M : Type*) [Semiring M] [Preorder M] [AddRightMono M] :
-    (nonstandardSetoid M).r = fun a b ↦ ArchimedeanEquiv a.1 b.1 := rfl
+    (nonstandardSetoid M).r = fun a b ↦ ArchimedeanEquiv a.val b.val := rfl
 
 /-- The relation of `nonstandardSetoid M` is `ArchimedeanEquiv` on underlying elements. -/
 @[simp, grind =] theorem nonstandardSetoid_rel {M : Type*} [Semiring M] [Preorder M]
     [AddRightMono M] {a b : NonstandardElem M} :
-    (nonstandardSetoid M).r a b ↔ ArchimedeanEquiv a.1 b.1 := Iff.rfl
+    (nonstandardSetoid M).r a b ↔ ArchimedeanEquiv a.val b.val := Iff.rfl
 
 /-- The quotient of nonstandard elements `NonstandardElem M` modulo `ArchimedeanEquiv`. -/
 def NonstandardGalaxy (M : Type*) [Semiring M] [Preorder M] [AddRightMono M] : Type _ :=
@@ -203,7 +204,7 @@ theorem galaxyMk_def {M : Type*} [Semiring M] [Preorder M] [AddRightMono M]
 /-- Two nonstandard elements have the same galaxy iff they are archimedean equivalent. -/
 @[simp, grind =] theorem galaxyMk_eq_galaxyMk_iff {M : Type*} [Semiring M] [Preorder M]
     [AddRightMono M] {a b : NonstandardElem M} :
-    galaxyMk a = galaxyMk b ↔ ArchimedeanEquiv a.1 b.1 := Quotient.eq
+    galaxyMk a = galaxyMk b ↔ ArchimedeanEquiv a.val b.val := Quotient.eq
 
 /-- Surjectivity of the quotient map `galaxyMk`. -/
 theorem galaxyMk_surjective {M : Type*} [Semiring M] [Preorder M] [AddRightMono M] :
@@ -247,8 +248,8 @@ theorem archimedeanEquiv_zero_left_iff {x : M} :
   rw [archimedeanEquiv_comm, archimedeanEquiv_zero_right_iff]
 
 /-- Every nonstandard element strictly dominates every standard natural numeral `(n : M)`. -/
-theorem natCast_lt_nonstandard (a : NonstandardElem M) (n : ℕ) : (n : M) < a.1 :=
-  natCast_lt_of_notMem_range a.2 n
+theorem natCast_lt_nonstandard (a : NonstandardElem M) (n : ℕ) : (n : M) < a.val :=
+  natCast_lt_of_notMem_range a.property n
 
 /-- `IsNonstandardElem` is invariant under `ArchimedeanEquiv`. -/
 theorem isNonstandardElem_iff_of_archimedeanEquiv {a b : M} (h : ArchimedeanEquiv a b) :
@@ -260,9 +261,9 @@ theorem isNonstandardElem_iff_of_archimedeanEquiv {a b : M} (h : ArchimedeanEqui
   exact ⟨aux h, aux h.symm⟩
 
 /-- For every `a : NonstandardElem M` and `m : ℕ`, there exists a unique `d : M` with
-`d + (m : M) = a.1`. -/
+`d + (m : M) = a.val`. -/
 theorem existsUnique_add_natCast_eq (a : NonstandardElem M) (m : ℕ) :
-    ∃! d : M, d + (m : M) = a.1 := by
+    ∃! d : M, d + (m : M) = a.val := by
   obtain ⟨d, hd⟩ := exists_add_of_le (natCast_lt_nonstandard a m).le
   refine ⟨d, (add_comm d (m : M)).trans hd.symm, fun d' hd' ↦ add_right_cancel (b := (m : M)) ?_⟩
   rw [hd', add_comm, hd]
@@ -272,25 +273,25 @@ noncomputable def ominusNat (a : NonstandardElem M) (m : ℕ) : NonstandardElem 
   ⟨(existsUnique_add_natCast_eq a m).choose, fun ⟨k, hk⟩ ↦ by
     have h := (existsUnique_add_natCast_eq a m).choose_spec.1
     rw [← hk, ← Nat.cast_add] at h
-    exact a.2 ⟨k + m, h⟩⟩
+    exact a.property ⟨k + m, h⟩⟩
 
 /-- Definitional equation for the underlying element of `ominusNat a m`. -/
 theorem ominusNat_def (a : NonstandardElem M) (m : ℕ) :
     (ominusNat a m : M) = (existsUnique_add_natCast_eq a m).choose := rfl
 
-/-- Defining right-addition cancellation `(ominusNat a m : M) + (m : M) = a.1`. -/
+/-- Defining right-addition cancellation `(ominusNat a m : M) + (m : M) = a.val`. -/
 @[simp, grind =] theorem ominusNat_add_natCast (a : NonstandardElem M) (m : ℕ) :
-    (ominusNat a m : M) + (m : M) = a.1 :=
+    (ominusNat a m : M) + (m : M) = a.val :=
   (existsUnique_add_natCast_eq a m).choose_spec.1
 
-/-- Defining left-addition cancellation `(m : M) + (ominusNat a m : M) = a.1`. -/
+/-- Defining left-addition cancellation `(m : M) + (ominusNat a m : M) = a.val`. -/
 @[simp, grind =] theorem natCast_add_ominusNat (a : NonstandardElem M) (m : ℕ) :
-    (m : M) + (ominusNat a m : M) = a.1 := by
+    (m : M) + (ominusNat a m : M) = a.val := by
   rw [add_comm, ominusNat_add_natCast]
 
 /-- Uniqueness characterization of `(ominusNat a m : M)`. -/
 theorem eq_ominusNat_iff {a : NonstandardElem M} {m : ℕ} {d : M} :
-    d = (ominusNat a m : M) ↔ d + (m : M) = a.1 :=
+    d = (ominusNat a m : M) ↔ d + (m : M) = a.val :=
   ⟨fun h ↦ h ▸ ominusNat_add_natCast a m, (existsUnique_add_natCast_eq a m).choose_spec.2 d⟩
 
 /-- Subtracting `0` via `ominusNat` fixes `a`. -/
@@ -299,32 +300,32 @@ theorem eq_ominusNat_iff {a : NonstandardElem M} {m : ℕ} {d : M} :
 
 /-- `ominusNat a m` lies in the same archimedean galaxy as `a`. -/
 theorem archimedeanEquiv_ominusNat (a : NonstandardElem M) (m : ℕ) :
-    ArchimedeanEquiv (ominusNat a m : M) a.1 := by
+    ArchimedeanEquiv (ominusNat a m : M) a.val := by
   refine ⟨m, ?_, (ominusNat_add_natCast a m).symm.le⟩
   calc (ominusNat a m : M) ≤ (ominusNat a m : M) + (m : M) := le_self_add
-    _ = a.1 := ominusNat_add_natCast a m
-    _ ≤ a.1 + (m : M) := le_self_add
+    _ = a.val := ominusNat_add_natCast a m
+    _ ≤ a.val + (m : M) := le_self_add
 
 /-- Integer shift `k ↦ a + k` (`k ≥ 0`) and `k ↦ a ⊖ (-k)` (`k < 0`) into the galaxy of `a`,
 defined by matching on `Int.ofNat` and `Int.negSucc` without clamping ambiguity. -/
-noncomputable def galaxyShift (a : NonstandardElem M) : ℤ → {x : M // ArchimedeanEquiv x a.1}
-  | Int.ofNat n => ⟨a.1 + (n : M), (archimedeanEquiv_add_natCast a.1 n).symm⟩
+noncomputable def galaxyShift (a : NonstandardElem M) : ℤ → {x : M // ArchimedeanEquiv x a.val}
+  | Int.ofNat n => ⟨a.val + (n : M), (archimedeanEquiv_add_natCast a.val n).symm⟩
   | Int.negSucc n => ⟨(ominusNat a (n + 1) : M), archimedeanEquiv_ominusNat a (n + 1)⟩
 
 /-- Definitional equation unfolding `galaxyShift a k` by cases on `k : ℤ`. -/
 theorem galaxyShift_def (a : NonstandardElem M) (k : ℤ) :
     galaxyShift a k = match k with
-      | Int.ofNat n => ⟨a.1 + (n : M), (archimedeanEquiv_add_natCast a.1 n).symm⟩
+      | Int.ofNat n => ⟨a.val + (n : M), (archimedeanEquiv_add_natCast a.val n).symm⟩
       | Int.negSucc n => ⟨(ominusNat a (n + 1) : M), archimedeanEquiv_ominusNat a (n + 1)⟩ := by
   cases k <;> rfl
 
-/-- Shifting by `0` in `galaxyShift a` yields `a.1`. -/
+/-- Shifting by `0` in `galaxyShift a` yields `a.val`. -/
 @[simp, grind =] theorem coe_galaxyShift_zero (a : NonstandardElem M) :
-    (galaxyShift a 0 : M) = a.1 := by change a.1 + ((0 : ℕ) : M) = a.1; simp
+    (galaxyShift a 0 : M) = a.val := by change a.val + ((0 : ℕ) : M) = a.val; simp
 
-/-- Shifting by a nonnegative integer `(n : ℤ)` in `galaxyShift a` yields `a.1 + (n : M)`. -/
+/-- Shifting by a nonnegative integer `(n : ℤ)` in `galaxyShift a` yields `a.val + (n : M)`. -/
 @[simp, grind =] theorem coe_galaxyShift_natCast (a : NonstandardElem M) (n : ℕ) :
-    (galaxyShift a (n : ℤ) : M) = a.1 + (n : M) := rfl
+    (galaxyShift a (n : ℤ) : M) = a.val + (n : M) := rfl
 
 /-- Shifting by `-(n : ℤ)` in `galaxyShift a` yields `(ominusNat a n : M)`. -/
 @[simp, grind =] theorem coe_galaxyShift_neg_natCast (a : NonstandardElem M) (n : ℕ) :
@@ -338,37 +339,37 @@ theorem galaxyShift_le_iff (a : NonstandardElem M) {k₁ k₂ : ℤ} :
   cases k₁ with
   | ofNat m =>
     cases k₂ with
-    | ofNat n => change a.1 + (m : M) ≤ a.1 + (n : M) ↔ (m : ℤ) ≤ (n : ℤ); simp
+    | ofNat n => change a.val + (m : M) ≤ a.val + (n : M) ↔ (m : ℤ) ≤ (n : ℤ); simp
     | negSucc n =>
-      change a.1 + (m : M) ≤ (ominusNat a (n + 1) : M) ↔ (m : ℤ) ≤ Int.negSucc n
+      change a.val + (m : M) ≤ (ominusNat a (n + 1) : M) ↔ (m : ℤ) ≤ Int.negSucc n
       refine ⟨fun h ↦ ?_, fun h ↦ by omega⟩
-      have h' : a.1 + (m : M) + ((n + 1 : ℕ) : M) ≤ a.1 + (0 : M) := by
-        calc a.1 + (m : M) + ((n + 1 : ℕ) : M)
+      have h' : a.val + (m : M) + ((n + 1 : ℕ) : M) ≤ a.val + (0 : M) := by
+        calc a.val + (m : M) + ((n + 1 : ℕ) : M)
             ≤ (ominusNat a (n + 1) : M) + ((n + 1 : ℕ) : M) := add_le_add_left h _
-          _ = a.1 + 0 := by rw [ominusNat_add_natCast, add_zero]
+          _ = a.val + 0 := by rw [ominusNat_add_natCast, add_zero]
       rw [add_assoc, add_le_add_iff_left, ← Nat.cast_add, ← Nat.cast_zero, Nat.cast_le] at h'
       omega
   | negSucc m =>
     cases k₂ with
     | ofNat n =>
-      change (ominusNat a (m + 1) : M) ≤ a.1 + (n : M) ↔ Int.negSucc m ≤ (n : ℤ)
+      change (ominusNat a (m + 1) : M) ≤ a.val + (n : M) ↔ Int.negSucc m ≤ (n : ℤ)
       refine ⟨fun _ ↦ by omega, fun _ ↦ ?_⟩
       calc (ominusNat a (m + 1) : M)
           ≤ (ominusNat a (m + 1) : M) + ((m + 1 : ℕ) : M) := le_self_add
-        _ = a.1 := ominusNat_add_natCast a (m + 1)
-        _ ≤ a.1 + (n : M) := le_self_add
+        _ = a.val := ominusNat_add_natCast a (m + 1)
+        _ ≤ a.val + (n : M) := le_self_add
     | negSucc n =>
       have hm := ominusNat_add_natCast a (m + 1); have hn := ominusNat_add_natCast a (n + 1)
       change (ominusNat a (m + 1) : M) ≤ (ominusNat a (n + 1) : M) ↔
         Int.negSucc m ≤ Int.negSucc n
       refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-      · have h' : a.1 + ((n + 1 : ℕ) : M) ≤ a.1 + ((m + 1 : ℕ) : M) := by
-          calc a.1 + ((n + 1 : ℕ) : M)
+      · have h' : a.val + ((n + 1 : ℕ) : M) ≤ a.val + ((m + 1 : ℕ) : M) := by
+          calc a.val + ((n + 1 : ℕ) : M)
               = (ominusNat a (m + 1) : M) + ((m + 1 : ℕ) : M) + ((n + 1 : ℕ) : M) := by rw [hm]
             _ ≤ (ominusNat a (n + 1) : M) + ((m + 1 : ℕ) : M) + ((n + 1 : ℕ) : M) :=
                 add_le_add_left (add_le_add_left h _) _
             _ = (ominusNat a (n + 1) : M) + ((n + 1 : ℕ) : M) + ((m + 1 : ℕ) : M) := by ac_rfl
-            _ = a.1 + ((m + 1 : ℕ) : M) := by rw [hn]
+            _ = a.val + ((m + 1 : ℕ) : M) := by rw [hn]
         rw [add_le_add_iff_left, Nat.cast_le] at h'; omega
       · have hmn : n + 1 ≤ m + 1 := by omega
         refine le_of_add_le_add_right (a := ((m + 1 : ℕ) : M)) ?_
@@ -379,7 +380,7 @@ theorem galaxyShift_le_iff (a : NonstandardElem M) {k₁ k₂ : ℤ} :
 theorem galaxyShift_surjective (a : NonstandardElem M) :
     Function.Surjective (galaxyShift a) := by
   rintro ⟨x, n, hxa, hax⟩
-  rcases le_total a.1 x with hle | hle
+  rcases le_total a.val x with hle | hle
   · obtain ⟨c, rfl⟩ := exists_add_of_le hle
     obtain ⟨k, rfl⟩ := mem_range_natCast_of_le_natCast (le_of_add_le_add_left hxa)
     exact ⟨(k : ℤ), Subtype.ext rfl⟩
@@ -389,10 +390,10 @@ theorem galaxyShift_surjective (a : NonstandardElem M) :
     rw [coe_galaxyShift_neg_natCast]
     exact add_right_cancel (b := (k : M)) ((ominusNat_add_natCast a k).trans hc)
 
-/-- Canonical `ℤ`-block order isomorphism `ℤ ≃o {x : M // ArchimedeanEquiv x a.1}` centered at a
+/-- Canonical `ℤ`-block order isomorphism `ℤ ≃o {x : M // ArchimedeanEquiv x a.val}` centered at a
 nonstandard element `a : NonstandardElem M`. -/
 noncomputable def galaxyOrderIsoInt (a : NonstandardElem M) :
-    ℤ ≃o {x : M // ArchimedeanEquiv x a.1} where
+    ℤ ≃o {x : M // ArchimedeanEquiv x a.val} where
   toEquiv := Equiv.ofBijective (galaxyShift a)
     ⟨fun _ _ h ↦ le_antisymm ((galaxyShift_le_iff a).mp h.le) ((galaxyShift_le_iff a).mp h.ge),
      galaxyShift_surjective a⟩
@@ -402,13 +403,13 @@ noncomputable def galaxyOrderIsoInt (a : NonstandardElem M) :
 theorem galaxyOrderIsoInt_apply (a : NonstandardElem M) (k : ℤ) :
     galaxyOrderIsoInt a k = galaxyShift a k := rfl
 
-/-- `galaxyOrderIsoInt a` maps `0 : ℤ` to `a.1`. -/
+/-- `galaxyOrderIsoInt a` maps `0 : ℤ` to `a.val`. -/
 @[simp, grind =] theorem coe_galaxyOrderIsoInt_zero (a : NonstandardElem M) :
-    (galaxyOrderIsoInt a 0 : M) = a.1 := coe_galaxyShift_zero a
+    (galaxyOrderIsoInt a 0 : M) = a.val := coe_galaxyShift_zero a
 
-/-- `galaxyOrderIsoInt a` maps `(n : ℤ)` to `a.1 + (n : M)`. -/
+/-- `galaxyOrderIsoInt a` maps `(n : ℤ)` to `a.val + (n : M)`. -/
 @[simp, grind =] theorem coe_galaxyOrderIsoInt_natCast (a : NonstandardElem M) (n : ℕ) :
-    (galaxyOrderIsoInt a (n : ℤ) : M) = a.1 + (n : M) := rfl
+    (galaxyOrderIsoInt a (n : ℤ) : M) = a.val + (n : M) := rfl
 
 /-- `galaxyOrderIsoInt a` maps `-(n : ℤ)` to `(ominusNat a n : M)`. -/
 @[simp, grind =] theorem coe_galaxyOrderIsoInt_neg_natCast (a : NonstandardElem M) (n : ℕ) :
@@ -417,7 +418,7 @@ theorem galaxyOrderIsoInt_apply (a : NonstandardElem M) (k : ℤ) :
 
 /-- The inverse of `galaxyOrderIsoInt a` sends `a` itself to `0 : ℤ`. -/
 @[simp, grind =] theorem galaxyOrderIsoInt_symm_self (a : NonstandardElem M) :
-    (galaxyOrderIsoInt a).symm ⟨a.1, ArchimedeanEquiv.refl a.1⟩ = 0 := by
+    (galaxyOrderIsoInt a).symm ⟨a.val, ArchimedeanEquiv.refl a.val⟩ = 0 := by
   apply (galaxyOrderIsoInt a).injective; ext; simp
 
 /-- Purely order-theoretic characterization of standard elements: `(Set.Iic x).Finite` holds if and
@@ -471,63 +472,65 @@ variable {M : Type*} [CommSemiring M] [LinearOrder M] [CanonicallyOrderedAdd M]
 /-- Canonical linear order on `NonstandardGalaxy M` induced by the ambient order on `M` modulo
 `ArchimedeanEquiv`. -/
 noncomputable instance instLinearOrderNonstandardGalaxy : LinearOrder (NonstandardGalaxy M) where
-  le := Quotient.lift₂ (fun a b : NonstandardElem M ↦ a.1 ≤ b.1 ∨ ArchimedeanEquiv a.1 b.1)
+  le := Quotient.lift₂ (fun a b : NonstandardElem M ↦ a.val ≤ b.val ∨ ArchimedeanEquiv a.val b.val)
     (by
       have aux : ∀ {u₁ u₂ v₁ v₂ : NonstandardElem M},
-          ArchimedeanEquiv u₁.1 u₂.1 → ArchimedeanEquiv v₁.1 v₂.1 →
-            u₁.1 ≤ v₁.1 ∨ ArchimedeanEquiv u₁.1 v₁.1 →
-              u₂.1 ≤ v₂.1 ∨ ArchimedeanEquiv u₂.1 v₂.1 := by
+          ArchimedeanEquiv u₁.val u₂.val → ArchimedeanEquiv v₁.val v₂.val →
+            u₁.val ≤ v₁.val ∨ ArchimedeanEquiv u₁.val v₁.val →
+              u₂.val ≤ v₂.val ∨ ArchimedeanEquiv u₂.val v₂.val := by
         intro u₁ u₂ v₁ v₂ hu hv h
         rcases h with hle | heq
-        · rcases le_total u₂.1 v₂.1 with hle' | hge'
+        · rcases le_total u₂.val v₂.val with hle' | hge'
           · exact Or.inl hle'
           · obtain ⟨m, hm₁, _⟩ := hu.symm; obtain ⟨n, hn₁, _⟩ := hv
             refine Or.inr ⟨m + n, ?_, hge'.trans le_self_add⟩
-            calc u₂.1 ≤ u₁.1 + (m : M) := hm₁
-              _ ≤ v₁.1 + (m : M) := add_le_add_left hle _
-              _ ≤ (v₂.1 + (n : M)) + (m : M) := add_le_add_left hn₁ _
-              _ = v₂.1 + ((m + n : ℕ) : M) := by rw [Nat.cast_add, add_assoc, add_comm (n : M)]
+            calc u₂.val ≤ u₁.val + (m : M) := hm₁
+              _ ≤ v₁.val + (m : M) := add_le_add_left hle _
+              _ ≤ (v₂.val + (n : M)) + (m : M) := add_le_add_left hn₁ _
+              _ = v₂.val + ((m + n : ℕ) : M) := by rw [Nat.cast_add, add_assoc, add_comm (n : M)]
         · exact Or.inr (hu.symm.trans (heq.trans hv))
       exact fun _ _ _ _ ha hb ↦ propext ⟨aux ha hb, aux ha.symm hb.symm⟩)
-  le_refl g := Quotient.inductionOn g fun a ↦ (Or.inl le_rfl : a.1 ≤ a.1 ∨ ArchimedeanEquiv a.1 a.1)
+  le_refl g := Quotient.inductionOn g fun a ↦
+    (Or.inl le_rfl : a.val ≤ a.val ∨ ArchimedeanEquiv a.val a.val)
   le_trans g₁ g₂ g₃ := Quotient.inductionOn₃ g₁ g₂ g₃ fun a b c
-      (h₁ : a.1 ≤ b.1 ∨ ArchimedeanEquiv a.1 b.1)
-      (h₂ : b.1 ≤ c.1 ∨ ArchimedeanEquiv b.1 c.1) ↦ by
-    change a.1 ≤ c.1 ∨ ArchimedeanEquiv a.1 c.1
+      (h₁ : a.val ≤ b.val ∨ ArchimedeanEquiv a.val b.val)
+      (h₂ : b.val ≤ c.val ∨ ArchimedeanEquiv b.val c.val) ↦ by
+    change a.val ≤ c.val ∨ ArchimedeanEquiv a.val c.val
     rcases h₁ with hab | hab <;> rcases h₂ with hbc | hbc
     · exact Or.inl (hab.trans hbc)
-    · exact (le_total a.1 c.1).imp id fun hca ↦ (ArchimedeanEquiv.convex hca hab hbc.symm).symm
-    · exact (le_total a.1 c.1).imp id fun hca ↦ hab.trans (ArchimedeanEquiv.convex hbc hca hab.symm)
+    · exact (le_total a.val c.val).imp id fun hca ↦ (ArchimedeanEquiv.convex hca hab hbc.symm).symm
+    · exact (le_total a.val c.val).imp id fun hca ↦
+        hab.trans (ArchimedeanEquiv.convex hbc hca hab.symm)
     · exact Or.inr (hab.trans hbc)
   le_antisymm g₁ g₂ := Quotient.inductionOn₂ g₁ g₂ fun a b
-      (h₁ : a.1 ≤ b.1 ∨ ArchimedeanEquiv a.1 b.1)
-      (h₂ : b.1 ≤ a.1 ∨ ArchimedeanEquiv b.1 a.1) ↦ Quotient.sound <| by
-    change ArchimedeanEquiv a.1 b.1
+      (h₁ : a.val ≤ b.val ∨ ArchimedeanEquiv a.val b.val)
+      (h₂ : b.val ≤ a.val ∨ ArchimedeanEquiv b.val a.val) ↦ Quotient.sound <| by
+    change ArchimedeanEquiv a.val b.val
     rcases h₁ with hab | hab
     · rcases h₂ with hba | hba
       · rw [le_antisymm hab hba]; exact ArchimedeanEquiv.refl _
       · exact hba.symm
     · exact hab
   le_total g₁ g₂ := Quotient.inductionOn₂ g₁ g₂ fun a b ↦
-    (le_total a.1 b.1).imp
-      (fun h ↦ (Or.inl h : a.1 ≤ b.1 ∨ ArchimedeanEquiv a.1 b.1))
-      (fun h ↦ (Or.inl h : b.1 ≤ a.1 ∨ ArchimedeanEquiv b.1 a.1))
+    (le_total a.val b.val).imp
+      (fun h ↦ (Or.inl h : a.val ≤ b.val ∨ ArchimedeanEquiv a.val b.val))
+      (fun h ↦ (Or.inl h : b.val ≤ a.val ∨ ArchimedeanEquiv b.val a.val))
   toDecidableLE := Classical.decRel _
 
 /-- Characterization of `≤` on `NonstandardGalaxy M` on quotient representatives. -/
 @[simp, grind =] theorem galaxyMk_le_galaxyMk_iff {a b : NonstandardElem M} :
-    galaxyMk a ≤ galaxyMk b ↔ a.1 ≤ b.1 ∨ ArchimedeanEquiv a.1 b.1 := Iff.rfl
+    galaxyMk a ≤ galaxyMk b ↔ a.val ≤ b.val ∨ ArchimedeanEquiv a.val b.val := Iff.rfl
 
 /-- Characterization of `<` on `NonstandardGalaxy M`: `galaxyMk a < galaxyMk b` iff
-`a.1 + (n : M) < b.1` for all `n : ℕ`. -/
+`a.val + (n : M) < b.val` for all `n : ℕ`. -/
 @[simp, grind =] theorem galaxyMk_lt_galaxyMk_iff {a b : NonstandardElem M} :
-    galaxyMk a < galaxyMk b ↔ ∀ n : ℕ, a.1 + (n : M) < b.1 := by
+    galaxyMk a < galaxyMk b ↔ ∀ n : ℕ, a.val + (n : M) < b.val := by
   rw [lt_iff_le_not_ge, galaxyMk_le_galaxyMk_iff, galaxyMk_le_galaxyMk_iff]
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨hab | hab, hnot⟩ n
     · exact lt_of_not_ge fun hbn ↦ hnot (Or.inr ⟨n, hbn, hab.trans le_self_add⟩)
     · exact absurd (Or.inr hab.symm) hnot
-  · have hab : a.1 < b.1 := by simpa using h 0
+  · have hab : a.val < b.val := by simpa using h 0
     exact ⟨Or.inl hab.le, fun | Or.inl hba => not_lt_of_ge hba hab
                               | Or.inr ⟨n, hbn, _⟩ => not_lt_of_ge hbn (h n)⟩
 
@@ -537,27 +540,27 @@ section NoMaxGalaxy
 variable {M : Type*} [CommSemiring M] [LinearOrder M] [IsStrictOrderedRing M]
   [CanonicallyOrderedAdd M] [SuccAddOrder M]
 
-/-- Doubling preserves nonstandardness: if `a : NonstandardElem M`, then `2 * a.1` is
+/-- Doubling preserves nonstandardness: if `a : NonstandardElem M`, then `2 * a.val` is
 nonstandard. -/
 theorem isNonstandardElem_two_mul (a : NonstandardElem M) :
-    IsNonstandardElem (2 * a.1) := by
+    IsNonstandardElem (2 * a.val) := by
   intro ⟨n, hn⟩
-  have hlt : a.1 < 2 * a.1 := by
+  have hlt : a.val < 2 * a.val := by
     rw [two_mul]
-    exact lt_add_of_pos_right a.1 (zero_lt_one.trans (by simpa using natCast_lt_nonstandard a 1))
-  exact a.2 (mem_range_natCast_of_le_natCast (hlt.le.trans hn.symm.le))
+    exact lt_add_of_pos_right a.val (zero_lt_one.trans (by simpa using natCast_lt_nonstandard a 1))
+  exact a.property (mem_range_natCast_of_le_natCast (hlt.le.trans hn.symm.le))
 
-/-- For every nonstandard element `a`, the galaxy of `2 * a.1` strictly exceeds that of `a`. -/
+/-- For every nonstandard element `a`, the galaxy of `2 * a.val` strictly exceeds that of `a`. -/
 theorem galaxyMk_lt_two_mul (a : NonstandardElem M) :
-    galaxyMk a < galaxyMk ⟨2 * a.1, isNonstandardElem_two_mul a⟩ := by
+    galaxyMk a < galaxyMk ⟨2 * a.val, isNonstandardElem_two_mul a⟩ := by
   rw [galaxyMk_lt_galaxyMk_iff]; intro n
-  change a.1 + (n : M) < 2 * a.1; rw [two_mul]
-  exact add_lt_add_right (natCast_lt_nonstandard a n) a.1
+  change a.val + (n : M) < 2 * a.val; rw [two_mul]
+  exact add_lt_add_right (natCast_lt_nonstandard a n) a.val
 
 /-- `NonstandardGalaxy M` has no maximum element, witnessed by `a ↦ 2 * a`. -/
 instance instNoMaxOrderNonstandardGalaxy : NoMaxOrder (NonstandardGalaxy M) where
   exists_gt g := Quotient.inductionOn g fun a ↦
-    ⟨galaxyMk ⟨2 * a.1, isNonstandardElem_two_mul a⟩, galaxyMk_lt_two_mul a⟩
+    ⟨galaxyMk ⟨2 * a.val, isNonstandardElem_two_mul a⟩, galaxyMk_lt_two_mul a⟩
 
 end NoMaxGalaxy
 
@@ -585,14 +588,14 @@ variable {M : Type*} [CommSemiring M] [LinearOrder M] [IsStrictOrderedRing M]
 /-- Under `HasParityDivision M`, `NonstandardGalaxy M` has no minimum element (`a ↦ ⌊a / 2⌋`). -/
 instance instNoMinOrderNonstandardGalaxy : NoMinOrder (NonstandardGalaxy M) where
   exists_lt g := Quotient.inductionOn g fun a ↦ by
-    obtain ⟨q, hq⟩ := HasParityDivision.exists_even_or_odd a.1
+    obtain ⟨q, hq⟩ := HasParityDivision.exists_even_or_odd a.val
     have hq_ns : IsNonstandardElem q := by
       rintro ⟨k, rfl⟩
-      have ha_le : a.1 ≤ ((2 * k + 1 : ℕ) : M) := by
+      have ha_le : a.val ≤ ((2 * k + 1 : ℕ) : M) := by
         rcases hq with h | h
         · rw [h]; push_cast; exact le_self_add
         · rw [h]; push_cast; exact le_rfl
-      exact a.2 (mem_range_natCast_of_le_natCast ha_le)
+      exact a.property (mem_range_natCast_of_le_natCast ha_le)
     refine ⟨galaxyMk ⟨q, hq_ns⟩, galaxyMk_lt_galaxyMk_iff.mpr fun n ↦ ?_⟩
     have hlt : q + (n : M) < 2 * q := by
       rw [two_mul]; exact add_lt_add_right (natCast_lt_nonstandard ⟨q, hq_ns⟩ n) q
@@ -605,53 +608,53 @@ division `a + b = 2 * m + r`. -/
 instance instDenselyOrderedNonstandardGalaxy : DenselyOrdered (NonstandardGalaxy M) where
   dense g₁ g₂ := Quotient.inductionOn₂ g₁ g₂ fun a b hab ↦ by
     have hab' := galaxyMk_lt_galaxyMk_iff.mp hab
-    obtain ⟨m, hm⟩ := HasParityDivision.exists_even_or_odd (a.1 + b.1)
-    have h2m1 : 2 * a.1 < 2 * m + 1 := by
-      have hab0 : a.1 < b.1 := by simpa using hab' 0
-      calc 2 * a.1 = a.1 + a.1 := two_mul a.1
-        _ < a.1 + b.1 := add_lt_add_right hab0 a.1
+    obtain ⟨m, hm⟩ := HasParityDivision.exists_even_or_odd (a.val + b.val)
+    have h2m1 : 2 * a.val < 2 * m + 1 := by
+      have hab0 : a.val < b.val := by simpa using hab' 0
+      calc 2 * a.val = a.val + a.val := two_mul a.val
+        _ < a.val + b.val := add_lt_add_right hab0 a.val
         _ ≤ 2 * m + 1 := by
           rcases hm with h | h
           · rw [h]; exact le_self_add
           · rw [h]
-    have ham : a.1 ≤ m := by
+    have ham : a.val ≤ m := by
       by_contra hgt
-      have hma1 : m + 1 ≤ a.1 := Order.add_one_le_iff.mpr (lt_of_not_ge hgt)
-      have hle : 2 * m + 2 ≤ 2 * a.1 := by
+      have hma1 : m + 1 ≤ a.val := Order.add_one_le_iff.mpr (lt_of_not_ge hgt)
+      have hle : 2 * m + 2 ≤ 2 * a.val := by
         simpa [mul_add] using mul_le_mul_of_nonneg_left hma1 (zero_le : 0 ≤ (2 : M))
       have hlt2 : 2 * m + 1 < 2 * m + 2 := by
         rw [show (2 : M) = 1 + 1 from one_add_one_eq_two.symm, ← add_assoc]
         exact lt_add_of_pos_right _ zero_lt_one
       exact not_lt_of_ge hle (h2m1.trans hlt2)
     have hm_ns : IsNonstandardElem m := fun ⟨k, hk⟩ ↦
-      a.2 (mem_range_natCast_of_le_natCast (ham.trans hk.symm.le))
+      a.property (mem_range_natCast_of_le_natCast (ham.trans hk.symm.le))
     refine ⟨galaxyMk ⟨m, hm_ns⟩, galaxyMk_lt_galaxyMk_iff.mpr fun n ↦ ?_,
       galaxyMk_lt_galaxyMk_iff.mpr fun n ↦ ?_⟩
     · by_contra hge
-      have h2m : 2 * m ≤ 2 * a.1 + 2 * (n : M) := by
+      have h2m : 2 * m ≤ 2 * a.val + 2 * (n : M) := by
         simpa [mul_add] using mul_le_mul_of_nonneg_left (le_of_not_gt hge) (zero_le : 0 ≤ (2 : M))
-      have hab_le : a.1 + b.1 ≤ a.1 + (a.1 + ((2 * n + 1 : ℕ) : M)) := by
+      have hab_le : a.val + b.val ≤ a.val + (a.val + ((2 * n + 1 : ℕ) : M)) := by
         rcases hm with h | h
         · rw [h]
-          calc 2 * m ≤ 2 * a.1 + 2 * (n : M) := h2m
-            _ ≤ 2 * a.1 + 2 * (n : M) + 1 := le_self_add
-            _ = a.1 + (a.1 + ((2 * n + 1 : ℕ) : M)) := by push_cast; ring
+          calc 2 * m ≤ 2 * a.val + 2 * (n : M) := h2m
+            _ ≤ 2 * a.val + 2 * (n : M) + 1 := le_self_add
+            _ = a.val + (a.val + ((2 * n + 1 : ℕ) : M)) := by push_cast; ring
         · rw [h]
-          calc 2 * m + 1 ≤ 2 * a.1 + 2 * (n : M) + 1 := add_le_add_left h2m 1
-            _ = a.1 + (a.1 + ((2 * n + 1 : ℕ) : M)) := by push_cast; ring
+          calc 2 * m + 1 ≤ 2 * a.val + 2 * (n : M) + 1 := add_le_add_left h2m 1
+            _ = a.val + (a.val + ((2 * n + 1 : ℕ) : M)) := by push_cast; ring
       exact not_lt_of_ge (le_of_add_le_add_left hab_le) (hab' (2 * n + 1))
     · by_contra hge
-      have h2bm : 2 * b.1 ≤ 2 * m + 2 * (n : M) := by
+      have h2bm : 2 * b.val ≤ 2 * m + 2 * (n : M) := by
         simpa [mul_add] using mul_le_mul_of_nonneg_left (le_of_not_gt hge) (zero_le : 0 ≤ (2 : M))
-      have h2mab : 2 * m ≤ a.1 + b.1 := by
+      have h2mab : 2 * m ≤ a.val + b.val := by
         rcases hm with h | h
         · rw [h]
         · rw [h]; exact le_self_add
-      have h2b : b.1 + b.1 ≤ b.1 + (a.1 + ((2 * n : ℕ) : M)) := by
-        calc b.1 + b.1 = 2 * b.1 := (two_mul b.1).symm
+      have h2b : b.val + b.val ≤ b.val + (a.val + ((2 * n : ℕ) : M)) := by
+        calc b.val + b.val = 2 * b.val := (two_mul b.val).symm
           _ ≤ 2 * m + 2 * (n : M) := h2bm
-          _ ≤ (a.1 + b.1) + 2 * (n : M) := add_le_add_left h2mab _
-          _ = b.1 + (a.1 + ((2 * n : ℕ) : M)) := by push_cast; ring
+          _ ≤ (a.val + b.val) + 2 * (n : M) := add_le_add_left h2mab _
+          _ = b.val + (a.val + ((2 * n : ℕ) : M)) := by push_cast; ring
       exact not_lt_of_ge (le_of_add_le_add_left h2b) (hab' (2 * n))
 
 end ParityGalaxy
@@ -686,19 +689,19 @@ theorem orderIso_nat_sumLex_prodLex_int_of_galaxyOrderIso {Q : Type*} [LinearOrd
     intro u₁ u₂ hlt
     rcases u₁ with n₁ | qk₁ <;> rcases u₂ with n₂ | qk₂
     · exact Nat.cast_lt.mpr (Sum.Lex.inl_lt_inl_iff.mp hlt)
-    · have ha := (galaxyOrderIsoInt (sec (ofLex qk₂).1) (ofLex qk₂).2).2
+    · have ha := (galaxyOrderIsoInt (sec (ofLex qk₂).1) (ofLex qk₂).2).property
       exact natCast_lt_nonstandard
-        ⟨_, (isNonstandardElem_iff_of_archimedeanEquiv ha).mpr (sec (ofLex qk₂).1).2⟩ n₁
+        ⟨_, (isNonstandardElem_iff_of_archimedeanEquiv ha).mpr (sec (ofLex qk₂).1).property⟩ n₁
     · exact absurd hlt Sum.Lex.not_inr_lt_inl
     · rcases qk₁ with ⟨q₁, k₁⟩; rcases qk₂ with ⟨q₂, k₂⟩
       change (galaxyOrderIsoInt (sec q₁) k₁ : M) < (galaxyOrderIsoInt (sec q₂) k₂ : M)
       rcases Prod.Lex.toLex_lt_toLex.mp (Sum.Lex.inr_lt_inr_iff.mp hlt) with hq | ⟨rfl, hk⟩
-      · have hx₁ := (galaxyOrderIsoInt (sec q₁) k₁).2
-        have hx₂ := (galaxyOrderIsoInt (sec q₂) k₂).2
+      · have hx₁ := (galaxyOrderIsoInt (sec q₁) k₁).property
+        have hx₂ := (galaxyOrderIsoInt (sec q₂) k₂).property
         have hns₁ : IsNonstandardElem (galaxyOrderIsoInt (sec q₁) k₁ : M) :=
-          (isNonstandardElem_iff_of_archimedeanEquiv hx₁).mpr (sec q₁).2
+          (isNonstandardElem_iff_of_archimedeanEquiv hx₁).mpr (sec q₁).property
         have hns₂ : IsNonstandardElem (galaxyOrderIsoInt (sec q₂) k₂ : M) :=
-          (isNonstandardElem_iff_of_archimedeanEquiv hx₂).mpr (sec q₂).2
+          (isNonstandardElem_iff_of_archimedeanEquiv hx₂).mpr (sec q₂).property
         have hmk₁ : galaxyMk ⟨_, hns₁⟩ = galaxyMk (sec q₁) := galaxyMk_eq_galaxyMk_iff.mpr hx₁
         have hmk₂ : galaxyMk ⟨_, hns₂⟩ = galaxyMk (sec q₂) := galaxyMk_eq_galaxyMk_iff.mpr hx₂
         have hlt_gal : galaxyMk ⟨_, hns₁⟩ < galaxyMk ⟨_, hns₂⟩ := by
@@ -712,7 +715,7 @@ theorem orderIso_nat_sumLex_prodLex_int_of_galaxyOrderIso {Q : Type*} [LinearOrd
     · obtain ⟨n, rfl⟩ := hx; exact ⟨toLex (Sum.inl n), rfl⟩
     · let a : NonstandardElem M := ⟨x, hx⟩
       let q : Q := e (galaxyMk a)
-      have heq : ArchimedeanEquiv x (sec q).1 := by
+      have heq : ArchimedeanEquiv x (sec q).val := by
         have hmk : galaxyMk a = galaxyMk (sec q) := by
           rw [hsec q, OrderIso.symm_apply_apply]
         exact galaxyMk_eq_galaxyMk_iff.mp hmk
@@ -866,13 +869,13 @@ theorem nonempty_nonstandardGalaxy_orderIso_rat_of_henkin
     exact ⟨fun | Or.inl hle => hle | Or.inr heq => heq.le, Or.inl⟩
   have hφ_surj : Function.Surjective φ := by
     intro g; obtain ⟨a, rfl⟩ := galaxyMk_surjective g
-    have hnot_fin : ¬ (Set.Iic (e a.1)).Finite := by
-      rw [finite_Iic_map_orderIso e, finite_Iic_iff_mem_range_natCast]; exact a.2
-    rcases he : ofLex (e a.1) with n | qk
-    · exfalso; have he' : e a.1 = toLex (Sum.inl n) := by rw [← he, toLex_ofLex]
+    have hnot_fin : ¬ (Set.Iic (e a.val)).Finite := by
+      rw [finite_Iic_map_orderIso e, finite_Iic_iff_mem_range_natCast]; exact a.property
+    rcases he : ofLex (e a.val) with n | qk
+    · exfalso; have he' : e a.val = toLex (Sum.inl n) := by rw [← he, toLex_ofLex]
       exact hnot_fin ((finite_Iic_henkinModel_iff _).mpr ⟨n, he'⟩)
     · rcases hqk : ofLex qk with ⟨q, k⟩
-      have he' : e a.1 = toLex (Sum.inr (toLex (q, k))) := by
+      have he' : e a.val = toLex (Sum.inr (toLex (q, k))) := by
         rw [← hqk, toLex_ofLex, ← he, toLex_ofLex]
       refine ⟨q, ?_⟩; dsimp [φ]
       rw [galaxyMk_eq_galaxyMk_iff, ← finite_Icc_iff_archimedeanEquiv,

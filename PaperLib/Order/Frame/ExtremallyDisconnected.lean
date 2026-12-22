@@ -56,6 +56,11 @@ disconnected (De Morgan) frames (`Order.IsExtremallyDisconnectedFrame`).
   `Sublocale.not_isFitted_closedSublocale_one_fin_three`,
   `TopologicalSpace.Opens.hasNoIsolatedPoints_real`, `Order.not_hasNoIsolatedPoints_bool`: concrete
   `[Nontrivial]` witnesses on `Fin 3`, `TopologicalSpace.Opens ℝ`, and `Bool`.
+
+## References
+
+* Igor Arrieta, *The DeMorganization of a locale*, arXiv:2406.12486 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -158,7 +163,7 @@ theorem toNucleus_himp_eq {S : Sublocale L} (a : L) {s : L} (hs : s ∈ S) :
 theorem restrict_coe_himp_eq (S : Sublocale L) (a : L) (s : S) :
     (S.restrict a : L) ⇨ (s : L) = a ⇨ (s : L) := by
   rw [← toNucleus_apply]
-  exact S.toNucleus_himp_eq a s.2
+  exact S.toNucleus_himp_eq a s.property
 
 end LatticeAndHeyting
 
@@ -397,7 +402,7 @@ theorem isDense_restrict_iff {S : Sublocale L} : S.restrict.IsDense ↔ S.IsDens
   refine ⟨fun h ↦ ?_, fun h a ha ↦ ?_⟩
   · apply h
     rw [← coe_bot_carrier]
-    exact S.restrict_of_mem (⊥ : S).2
+    exact S.restrict_of_mem (⊥ : S).property
   · have hval : (S.restrict a : L) = ⊥ := by
       rw [ha, coe_bot_carrier, h]
     exact le_bot_iff.mp ((S.toNucleus.le_apply (x := a)).trans_eq (by rw [toNucleus_apply, hval]))
@@ -406,7 +411,8 @@ theorem isDense_restrict_iff {S : Sublocale L} : S.restrict.IsDense ↔ S.IsDens
 open. -/
 theorem IsDense.isNearlyOpen_restrict {S : Sublocale L} (hS : S.IsDense) :
     S.restrict.IsNearlyOpen :=
-  (isDense_restrict_iff.mpr hS).isNearlyOpen_of_surjective fun s ↦ ⟨s.1, S.restrict_of_mem s.2⟩
+  (isDense_restrict_iff.mpr hS).isNearlyOpen_of_surjective fun s ↦ ⟨s.val, S.restrict_of_mem
+      s.property⟩
 
 /-- An element `q : S` of a sublocale `S` is meet-prime in `S` if and only if `(q : L)` is
 meet-prime in `L`. -/
@@ -421,7 +427,7 @@ theorem infPrime_coe_iff {S : Sublocale L} {q : S} :
       exact hmax.eq_top
     · have hres : S.restrict a ⊓ S.restrict b ≤ q := by
         rw [← map_inf]
-        exact (OrderHomClass.mono S.restrict hab).trans_eq (S.restrict_of_mem q.2)
+        exact (OrderHomClass.mono S.restrict hab).trans_eq (S.restrict_of_mem q.property)
       rcases hq.inf_le.mp hres with ha | hb
       · exact Or.inl ((S.toNucleus.le_apply (x := a)).trans ha)
       · exact Or.inr ((S.toNucleus.le_apply (x := b)).trans hb)
@@ -438,7 +444,7 @@ theorem primeElement_comp_restrict (S : Sublocale L) (ξ : Locale.PT S) :
       (Subtype.coe_le_coe.mpr (Locale.PT.le_primeElement_iff.mpr hnot))
   · rw [Locale.PT.le_primeElement_iff]
     change ¬ ξ (S.restrict (ξ.primeElement : L))
-    rw [S.restrict_of_mem ξ.primeElement.2]
+    rw [S.restrict_of_mem ξ.primeElement.property]
     exact ξ.not_apply_primeElement
 
 /-- Order isomorphism between localic points `Locale.PT S` of a sublocale `S : Sublocale L` and the
@@ -447,11 +453,11 @@ def ptOrderIsoPrimeMem (S : Sublocale L) :
     Locale.PT S ≃o {p : L // InfPrime p ∧ p ∈ S}ᵒᵈ where
   toFun ξ :=
     OrderDual.toDual ⟨(ξ.primeElement : L), infPrime_coe_iff.mpr ξ.primeElement_infPrime,
-      ξ.primeElement.2⟩
+      ξ.primeElement.property⟩
   invFun p :=
     Locale.PT.ofInfPrime
-      ((@infPrime_coe_iff L _ S ⟨(OrderDual.ofDual p).1, (OrderDual.ofDual p).2.2⟩).mp
-        (OrderDual.ofDual p).2.1)
+      ((@infPrime_coe_iff L _ S ⟨(OrderDual.ofDual p).val, (OrderDual.ofDual p).property.2⟩).mp
+        (OrderDual.ofDual p).property.1)
   left_inv ξ := ξ.ofInfPrime_primeElement
   right_inv p := by
     apply OrderDual.ofDual.injective
@@ -459,10 +465,10 @@ def ptOrderIsoPrimeMem (S : Sublocale L) :
     simp
   map_rel_iff' {ξ₁ ξ₂} := by
     change OrderDual.toDual (⟨(ξ₁.primeElement : L),
-        infPrime_coe_iff.mpr ξ₁.primeElement_infPrime, ξ₁.primeElement.2⟩ :
+        infPrime_coe_iff.mpr ξ₁.primeElement_infPrime, ξ₁.primeElement.property⟩ :
         {p : L // InfPrime p ∧ p ∈ S}) ≤
       OrderDual.toDual ⟨(ξ₂.primeElement : L),
-        infPrime_coe_iff.mpr ξ₂.primeElement_infPrime, ξ₂.primeElement.2⟩ ↔ ξ₁ ≤ ξ₂
+        infPrime_coe_iff.mpr ξ₂.primeElement_infPrime, ξ₂.primeElement.property⟩ ↔ ξ₁ ≤ ξ₂
     rw [OrderDual.toDual_le_toDual]
     exact (Subtype.coe_le_coe (x := ξ₂.primeElement) (y := ξ₁.primeElement)).trans
       Locale.PT.le_iff_primeElement_ge.symm
@@ -471,16 +477,16 @@ def ptOrderIsoPrimeMem (S : Sublocale L) :
 lemma ptOrderIsoPrimeMem_def (S : Sublocale L) :
     ⇑(ptOrderIsoPrimeMem S) = fun ξ : Locale.PT S ↦
       OrderDual.toDual ⟨(ξ.primeElement : L), infPrime_coe_iff.mpr ξ.primeElement_infPrime,
-        ξ.primeElement.2⟩ := rfl
+        ξ.primeElement.property⟩ := rfl
 
 @[simp]
 lemma ptOrderIsoPrimeMem_apply (S : Sublocale L) (ξ : Locale.PT S) :
-    (OrderDual.ofDual (S.ptOrderIsoPrimeMem ξ)).1 = (ξ.primeElement : L) := rfl
+    (OrderDual.ofDual (S.ptOrderIsoPrimeMem ξ)).val = (ξ.primeElement : L) := rfl
 
 @[simp]
 lemma ptOrderIsoPrimeMem_symm_apply_apply (S : Sublocale L)
     (p : {p : L // InfPrime p ∧ p ∈ S}ᵒᵈ) (s : S) :
-    S.ptOrderIsoPrimeMem.symm p s ↔ ¬ (s : L) ≤ (OrderDual.ofDual p).1 := Iff.rfl
+    S.ptOrderIsoPrimeMem.symm p s ↔ ¬ (s : L) ≤ (OrderDual.ofDual p).val := Iff.rfl
 
 /-- A sublocale `S : Sublocale L` has no localic points (`IsEmpty (Locale.PT S)`) if and only if
 `S` contains no meet-prime element of `L`. -/
@@ -670,7 +676,7 @@ theorem hasNoIsolatedPoints_iff_perfectSpace {X : Type*} [TopologicalSpace X] [T
     rw [hbot, Sublocale.mem_openSublocale_iff, bot_himp] at hp_mem
     exact hprime.ne_top hp_mem.symm
   have hW_nonempty : (W : Set X).Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]
+    rw [← Set.ne_empty_iff_nonempty]
     intro hemp
     exact hW_ne_bot (Opens.ext hemp)
   obtain ⟨x, hxW⟩ := hW_nonempty
@@ -706,9 +712,9 @@ theorem hasNoIsolatedPoints_iff_perfectSpace {X : Type*} [TopologicalSpace X] [T
   have hs₁₂ : (s₁ : Opens X) < (s₂ : Opens X) :=
     Subtype.coe_lt_coe.mpr (e.symm.strictMono hV_lt_W)
   have hmem₀ : (s₀ : Opens X) ∈ ({⊤, p} : Set (Opens X)) := by
-    rw [← hcod, SetLike.mem_coe, hW_eq]; exact s₀.2
+    rw [← hcod, SetLike.mem_coe, hW_eq]; exact s₀.property
   have hmem₁ : (s₁ : Opens X) ∈ ({⊤, p} : Set (Opens X)) := by
-    rw [← hcod, SetLike.mem_coe, hW_eq]; exact s₁.2
+    rw [← hcod, SetLike.mem_coe, hW_eq]; exact s₁.property
   have hs₀_eq : (s₀ : Opens X) = p :=
     (Set.mem_insert_iff.mp hmem₀).resolve_left (hs₀₁.trans_le le_top).ne
   have hs₁_eq : (s₁ : Opens X) = p :=

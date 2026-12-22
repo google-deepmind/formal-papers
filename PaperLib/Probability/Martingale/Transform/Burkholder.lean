@@ -3,6 +3,7 @@ module
 public import PaperLib.Probability.Martingale.Transform.Basic
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Probability.Martingale.Convergence
+public import TauCeti.Analysis.SpecialFunctions.Pow.Burkholder.Majorization
 
 import PaperLib.Probability.Martingale.ConvexComposition
 import PaperLib.Probability.Martingale.Transform.Isometry
@@ -15,7 +16,6 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import Mathlib.Probability.Distributions.Bernoulli
-import TauCeti.Analysis.SpecialFunctions.Pow.Burkholder
 
 /-!
 # Burkholder's Sharp $L^p$ Martingale Transform Inequality
@@ -30,7 +30,7 @@ explicit Bellman majorant, regularized directional concavity, and conditional or
   `MeasureTheory.burkholderStar_eq_right`, `MeasureTheory.burkholderStar_two`,
   `MeasureTheory.two_le_burkholderStar`, `MeasureTheory.one_le_burkholderStar_sub_one`,
   `MeasureTheory.burkholderStar_sub_one_pos`, `MeasureTheory.burkholderStar_div_sub_one`.
-* `MeasureTheory.burkholderV`, `MeasureTheory.burkholderU`, `MeasureTheory.burkholder_rpow_sub_le`,
+* `MeasureTheory.burkholderV`, `MeasureTheory.burkholder_rpow_sub_le`,
   `MeasureTheory.burkholderV_le_burkholderU`, `MeasureTheory.burkholderSubgrad`,
   `MeasureTheory.burkholder_unscaled_le_add_inner_subgrad`,
   `MeasureTheory.norm_burkholderSubgrad_le`, `MeasureTheory.StronglyMeasurable.burkholderSubgrad`.
@@ -44,6 +44,12 @@ explicit Bellman majorant, regularized directional concavity, and conditional or
 * `MeasureTheory.exists_nontrivial_burkholder_martingaleTransform`,
   `MeasureTheory.exists_martingaleTransform_eLpNorm_four_gt`,
   `MeasureTheory.exists_anticipating_violates_burkholder_l2`.
+
+## References
+
+* Yong Jiao, Sijie Luo, Dmitriy Zanin, Dejian Zhou, *The Strong Naor--Schechtman Convolution
+  Inequality on the Product of Cyclic Groups*, arXiv:2609.15768 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -65,22 +71,20 @@ theorem burkholderStar_def (p : ℝ) : burkholderStar p = max p (p / (p - 1)) :=
 
 /-- For $p \ge 2$, the maximal conjugate exponent equals $p$. -/
 theorem burkholderStar_eq_left {p : ℝ} (hp : 2 ≤ p) : burkholderStar p = p :=
-  max_eq_left (div_le_self (by linarith) (by linarith))
+  Real.max_conjExponent_of_two_le hp
 
 /-- For $1 < p \le 2$, the maximal conjugate exponent equals $p / (p - 1)$. -/
 theorem burkholderStar_eq_right {p : ℝ} (hp1 : 1 < p) (hp2 : p ≤ 2) :
     burkholderStar p = p / (p - 1) :=
-  max_eq_right ((le_div_iff₀ (by linarith)).mpr (by nlinarith))
+  Real.max_conjExponent_of_le_two hp1 hp2
 
 /-- At $p = 2$, Burkholder's maximal conjugate exponent equals $2$. -/
 @[simp, grind =]
 theorem burkholderStar_two : burkholderStar 2 = 2 := by rw [burkholderStar_def]; norm_num
 
 /-- For every $p > 1$, Burkholder's maximal conjugate exponent satisfies $2 \le p^*$. -/
-theorem two_le_burkholderStar {p : ℝ} (hp : 1 < p) : 2 ≤ burkholderStar p := by
-  rcases le_total 2 p with hp2 | hp2
-  · exact hp2.trans (le_max_left _ _)
-  · rw [burkholderStar_eq_right hp hp2, le_div_iff₀ (by linarith)]; linarith
+theorem two_le_burkholderStar {p : ℝ} (hp : 1 < p) : 2 ≤ burkholderStar p :=
+  Real.two_le_max_div_sub_one hp
 
 /-- For every $p > 1$, Burkholder's sharp transform constant satisfies $1 \le p^* - 1$. -/
 theorem one_le_burkholderStar_sub_one {p : ℝ} (hp : 1 < p) : 1 ≤ burkholderStar p - 1 := by
@@ -119,171 +123,20 @@ theorem burkholderV_def (p : ℝ) (x y : E) :
 theorem burkholderV_zero_zero {p : ℝ} (hp : p ≠ 0) : burkholderV p (0 : E) 0 = 0 := by
   simp [burkholderV_def, Real.zero_rpow hp]
 
-/-- Burkholder's majorant $U_p(x, y) = p(1 - 1 / p^*)^{p - 1}(\|y\| - (p^* - 1)\|x\|)
-(\|x\| + \|y\|)^{p - 1}$. -/
-noncomputable def burkholderU (p : ℝ) (x y : E) : ℝ :=
-  p * (1 - 1 / burkholderStar p) ^ (p - 1) *
-    ((‖y‖ - (burkholderStar p - 1) * ‖x‖) * (‖x‖ + ‖y‖) ^ (p - 1))
-
-/-- Definitional formula for `burkholderU`. -/
-theorem burkholderU_def (p : ℝ) (x y : E) :
-    burkholderU p x y = p * (1 - 1 / burkholderStar p) ^ (p - 1) *
-      ((‖y‖ - (burkholderStar p - 1) * ‖x‖) * (‖x‖ + ‖y‖) ^ (p - 1)) := (rfl)
-
-/-- At $(0, 0)$, `burkholderU` vanishes for every exponent $p$. -/
-@[simp, grind =]
-theorem burkholderU_zero_zero (p : ℝ) : burkholderU p (0 : E) 0 = 0 := by simp [burkholderU_def]
-
-private lemma mul_one_div_rpow_sub_one {p : ℝ} (hp0 : 0 < p) :
-    p * (1 / p) ^ (p - 1) = p ^ (2 - p) := by
-  rw [one_div, Real.inv_rpow hp0.le, ← Real.rpow_neg hp0.le, show -(p - 1) = 1 - p by ring,
-    show (2 - p : ℝ) = 1 + (1 - p) by ring, Real.rpow_add hp0, Real.rpow_one]
-
-private lemma rpow_two_sub_le_inv_rpow {p : ℝ} (hp1 : 1 < p) (hp2 : p ≤ 2) :
-    p ^ (2 - p) / (p - 1) ≤ (1 / (p - 1)) ^ p := by
-  have hp0 : 0 < p := by linarith
-  have hpm1 : 0 < p - 1 := by linarith
-  have hrhs : 1 / (p - 1) ^ p * (p - 1) = (p - 1) ^ (1 - p) := by
-    have hpow : (p - 1) ^ p = (p - 1) ^ (p - 1) * (p - 1) := by
-      rw [← Real.rpow_add_one hpm1.ne']; ring_nf
-    have hne : (p - 1) ^ (p - 1) ≠ 0 := (Real.rpow_pos_of_pos hpm1 _).ne'
-    rw [hpow, show (1 - p : ℝ) = -(p - 1) by ring, Real.rpow_neg hpm1.le]; field_simp
-  rw [div_le_iff₀ hpm1, Real.div_rpow zero_le_one hpm1.le, Real.one_rpow, hrhs,
-    Real.rpow_def_of_pos hp0, Real.rpow_def_of_pos hpm1, Real.exp_le_exp]
-  nlinarith [Real.log_le_sub_one_of_pos hp0, Real.log_le_sub_one_of_pos hpm1]
-
-private lemma burkholder_sign_lt_two {p u : ℝ} (hp1 : 1 < p) (hp2 : p ≤ 2)
-    (hu0 : 0 ≤ u) (hu1 : u ≤ 1) :
-    (u ≤ (p - 1) / p →
-        (1 / (p - 1)) ^ p * u ^ (p - 1) + (1 - u) ^ (p - 1) ≤ p ^ (2 - p) / (p - 1)) ∧
-      ((p - 1) / p ≤ u →
-        p ^ (2 - p) / (p - 1) ≤ (1 / (p - 1)) ^ p * u ^ (p - 1) + (1 - u) ^ (p - 1)) := by
-  have hp0 : 0 < p := by linarith
-  have hpm1 : 0 < p - 1 := by linarith
-  set a : ℝ := 1 / (p - 1); set u₀ : ℝ := (p - 1) / p
-  have ha_pos : 0 < a := div_pos zero_lt_one hpm1
-  have hu₀_pos : 0 < u₀ := div_pos hpm1 hp0
-  have hu₀_lt : u₀ < 1 := (div_lt_one hp0).mpr (by linarith)
-  set k : ℝ → ℝ := fun s ↦ a ^ p * s ^ (p - 1) + (1 - s) ^ (p - 1)
-  set c : ℝ := p ^ (2 - p) / (p - 1)
-  have hk_conc : ConcaveOn ℝ (Icc 0 1) k := by
-    have h₁ := (Real.concaveOn_rpow (p := p - 1) (by linarith) (by linarith)).subset
-      Icc_subset_Ici_self (convex_Icc 0 1)
-    have h₂ : ConcaveOn ℝ (Icc 0 1) (fun s : ℝ ↦ (1 - s) ^ (p - 1)) := by
-      refine (((Real.concaveOn_rpow (p := p - 1) (by linarith) (by linarith)).comp_affineMap
-        (AffineMap.lineMap (1 : ℝ) 0)).subset (fun s hs ↦ ?_) (convex_Icc 0 1)).congr fun s _ ↦ ?_
-      · simp only [mem_preimage, mem_Ici, AffineMap.lineMap_apply_ring']; linarith [hs.2]
-      · simp only [Function.comp_apply, AffineMap.lineMap_apply_ring']; ring_nf
-    exact (h₁.smul (Real.rpow_nonneg ha_pos.le _)).add h₂
-  have hk_u₀ : k u₀ = c := by
-    have hap : a ^ p * u₀ ^ (p - 1) = a * (a * u₀) ^ (p - 1) := by
-      rw [Real.mul_rpow ha_pos.le hu₀_pos.le, Real.rpow_sub_one ha_pos.ne']; field_simp
-    dsimp only [k, c]
-    rw [hap, show a * u₀ = 1 / p by dsimp only [a, u₀]; field_simp,
-      show 1 - u₀ = 1 / p by dsimp only [u₀]; field_simp; ring]
-    dsimp only [a]
-    rw [show 1 / (p - 1) * (1 / p) ^ (p - 1) + (1 / p) ^ (p - 1) =
-      (p * (1 / p) ^ (p - 1)) / (p - 1) by field_simp; ring, mul_one_div_rpow_sub_one hp0]
-  have hk_one : c ≤ k 1 := by
-    dsimp only [k, c, a]; rw [sub_self, Real.zero_rpow hpm1.ne', add_zero, Real.one_rpow, mul_one]
-    exact rpow_two_sub_le_inv_rpow hp1 hp2
-  have hconv_neg : ConvexOn ℝ (Icc 0 1) (-k) := hk_conc.neg
-  refine ⟨fun hu_le ↦ ?_, fun hu_ge ↦ ?_⟩
-  · rcases hu_le.eq_or_lt with rfl | hu_lt
-    · exact hk_u₀.le
-    have hsl := hconv_neg.slope_mono_adjacent (x := u) (y := u₀) (z := 1)
-      ⟨hu0, hu1⟩ ⟨zero_le_one, le_rfl⟩ hu_lt hu₀_lt
-    simp only [Pi.neg_apply, hk_u₀] at hsl
-    have hdiv : (-c - -k u) / (u₀ - u) ≤ 0 :=
-      hsl.trans (div_nonpos_of_nonpos_of_nonneg (by linarith) (sub_nonneg.mpr hu₀_lt.le))
-    rw [div_le_iff₀ (sub_pos.mpr hu_lt), zero_mul] at hdiv; linarith
-  · have hseg := hconv_neg.le_on_segment (x := u₀) (y := 1) ⟨hu₀_pos.le, hu₀_lt.le⟩
-      ⟨zero_le_one, le_rfl⟩ (by rw [segment_eq_Icc hu₀_lt.le]; exact ⟨hu_ge, hu1⟩)
-    simp only [Pi.neg_apply, hk_u₀, max_eq_left (show -k 1 ≤ -c by linarith)] at hseg; linarith
-
-private lemma burkholder_unit_lt_two {p u : ℝ} (hp1 : 1 < p) (hp2 : p ≤ 2)
-    (hu0 : 0 ≤ u) (hu1 : u ≤ 1) :
-    p * (1 / p) ^ (p - 1) * (p / (p - 1) * u - 1) ≤ (1 / (p - 1)) ^ p * u ^ p - (1 - u) ^ p := by
-  have hp0 : 0 < p := by linarith
-  have hpm1 : 0 < p - 1 := by linarith
-  set a : ℝ := 1 / (p - 1); set pstar : ℝ := p / (p - 1)
-  set c_p : ℝ := p * (1 / p) ^ (p - 1); set u₀ : ℝ := (p - 1) / p
-  have hc_k : c_p * pstar = p * (p ^ (2 - p) / (p - 1)) := by
-    dsimp only [c_p, pstar]; rw [mul_one_div_rpow_sub_one hp0]; ring
-  set g : ℝ → ℝ := fun s ↦ a ^ p * s ^ p - (1 - s) ^ p - c_p * (pstar * s - 1)
-  have hg' : ∀ s, HasDerivAt g
-      (p * (a ^ p * s ^ (p - 1) + (1 - s) ^ (p - 1) - p ^ (2 - p) / (p - 1))) s := fun s ↦ by
-    have ha := Real.hasDerivAt_rpow_const (x := s) (p := p) (Or.inr hp1.le)
-    have hb : HasDerivAt (fun s ↦ (1 - s) ^ p) (-1 * p * (1 - s) ^ (p - 1)) s := by
-      simpa using ((hasDerivAt_id' s).const_sub 1).rpow_const (p := p) (Or.inr hp1.le)
-    refine (((ha.const_mul (a ^ p)).sub hb).sub
-      ((((hasDerivAt_id' s).const_mul pstar).sub_const 1).const_mul c_p)).congr_deriv ?_
-    rw [mul_one, hc_k]; ring
-  have hgc : Continuous g := by dsimp only [g]; fun_prop (disch := linarith)
-  have hgu₀ : g u₀ = 0 := by
-    dsimp only [g]
-    rw [show pstar * u₀ - 1 = 0 by dsimp only [pstar, u₀]; field_simp; ring, mul_zero, sub_zero,
-      show 1 - u₀ = 1 / p by dsimp only [u₀]; field_simp; ring,
-      ← Real.mul_rpow (by positivity) (by positivity),
-      show a * u₀ = 1 / p by dsimp only [a, u₀]; field_simp, sub_self]
-  have hu₀_0 : 0 ≤ u₀ := div_nonneg hpm1.le hp0.le
-  have hu₀_1 : u₀ ≤ 1 := (div_le_one hp0).mpr (by linarith)
-  suffices 0 ≤ g u by dsimp only [g] at this; linarith
-  rw [← hgu₀]
-  rcases le_total u u₀ with hu_le | hu_ge
-  · refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc 0 u₀) hgc.continuousOn
-      (fun x _ ↦ (hg' x).hasDerivWithinAt) (fun x hx ↦ ?_) ⟨hu0, hu_le⟩ ⟨hu₀_0, le_rfl⟩ hu_le
-    rw [interior_Icc] at hx
-    exact mul_nonpos_of_nonneg_of_nonpos hp0.le
-      (sub_nonpos.mpr ((burkholder_sign_lt_two hp1 hp2 hx.1.le (hx.2.le.trans hu₀_1)).1 hx.2.le))
-  · refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc u₀ 1) hgc.continuousOn
-      (fun x _ ↦ (hg' x).hasDerivWithinAt) (fun x hx ↦ ?_) ⟨le_rfl, hu₀_1⟩ ⟨hu_ge, hu1⟩ hu_ge
-    rw [interior_Icc] at hx
-    exact mul_nonneg hp0.le
-      (sub_nonneg.mpr ((burkholder_sign_lt_two hp1 hp2 (hu₀_0.trans hx.1.le) hx.2.le).2 hx.1.le))
-
 /-- **Scalar pointwise majorization for Burkholder's function**: for $p > 1$ and $r, s \ge 0$,
 $s^p - (p^* - 1)^p r^p \le p(1 - 1 / p^*)^{p - 1}(s - (p^* - 1) r)(r + s)^{p - 1}$. -/
 theorem burkholder_rpow_sub_le {p r s : ℝ} (hp : 1 < p) (hr : 0 ≤ r) (hs : 0 ≤ s) :
     s ^ p - (burkholderStar p - 1) ^ p * r ^ p ≤
       p * (1 - 1 / burkholderStar p) ^ (p - 1) *
         ((s - (burkholderStar p - 1) * r) * (r + s) ^ (p - 1)) := by
-  have hp0 : 0 < p := by linarith
-  rcases le_total 2 p with hp2 | hp2
-  · rw [burkholderStar_eq_left hp2]
-    have htau := TauCeti.mul_burkholderPhi_le hp2 hr hs
-    rw [TauCeti.burkholderPhi_def] at htau
-    have hconst : p * (1 - 1 / p) ^ (p - 1) = (p - 1) ^ (p - 1) / p ^ (p - 2) := by
-      have h2 : p ^ (p - 1) = p ^ (p - 2) * p := by rw [← Real.rpow_add_one hp0.ne']; ring_nf
-      rw [show 1 - 1 / p = (p - 1) / p by field_simp, Real.div_rpow (by linarith) hp0.le, h2]
-      have : 0 < p ^ (p - 2) := Real.rpow_pos_of_pos hp0 _
-      field_simp
-    rw [hconst]; linarith
-  · rw [burkholderStar_eq_right hp hp2]
-    rcases (add_nonneg hr hs).eq_or_lt with h0 | hσ
-    · obtain ⟨rfl, rfl⟩ : r = 0 ∧ s = 0 := ⟨by linarith, by linarith⟩
-      simp [Real.zero_rpow hp0.ne']
-    have hpm1 : p - 1 ≠ 0 := by linarith
-    rw [show p / (p - 1) - 1 = 1 / (p - 1) by field_simp; ring,
-      show 1 - 1 / (p / (p - 1)) = 1 / p by field_simp; ring]
-    set σ := r + s with hσ_def
-    have hu0 : 0 ≤ r / σ := div_nonneg hr hσ.le
-    have hu1 : r / σ ≤ 1 := (div_le_one hσ).mpr (by linarith)
-    have hrp : r ^ p = σ ^ p * (r / σ) ^ p := by
-      rw [← Real.mul_rpow hσ.le hu0, mul_div_cancel₀ _ hσ.ne']
-    have hsp : s ^ p = σ ^ p * (1 - r / σ) ^ p := by
-      rw [← Real.mul_rpow hσ.le (by linarith), show σ * (1 - r / σ) = s by field_simp; linarith]
-    have hlin : (s - 1 / (p - 1) * r) * σ ^ (p - 1) =
-        -(σ ^ p * (p / (p - 1) * (r / σ) - 1)) := by
-      rw [Real.rpow_sub_one hσ.ne', show s = σ - r by linarith [hσ_def]]; field_simp; ring
-    have key := mul_le_mul_of_nonneg_left (burkholder_unit_lt_two hp hp2 hu0 hu1)
-      (Real.rpow_nonneg hσ.le p)
-    rw [hrp, hsp, hlin]; linarith
+  simpa only [TauCeti.burkholderU_def, burkholderStar_def, Real.conjExponent, mul_assoc] using
+    TauCeti.rpow_sub_mul_rpow_le_burkholderU hp hr hs
 
-/-- **Pointwise majorization $V_p(x, y) \le U_p(x, y)$** on any seminormed group $E$ ($p > 1$). -/
+/-- **Pointwise majorization $V_p(x, y) \le U_p(\|x\|, \|y\|)$** on any seminormed group $E$
+($p > 1$). -/
 theorem burkholderV_le_burkholderU {p : ℝ} (hp : 1 < p) (x y : E) :
-    burkholderV p x y ≤ burkholderU p x y :=
-  burkholder_rpow_sub_le hp (norm_nonneg x) (norm_nonneg y)
+    burkholderV p x y ≤ TauCeti.burkholderU p ‖x‖ ‖y‖ :=
+  TauCeti.rpow_sub_mul_rpow_le_burkholderU hp (norm_nonneg x) (norm_nonneg y)
 
 end PointwiseMajorization
 
@@ -821,7 +674,8 @@ theorem Martingale.eLpNorm_martingaleTransform_le
   have ha_pos : 0 < burkholderStar p - 1 := burkholderStar_sub_one_pos hp
   rcases eq_top_or_lt_top (eLpNorm (X n) (ENNReal.ofReal p) μ) with htop | hlt
   · rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.mpr ha_pos).ne']; exact le_top
-  · have hXn : MemLp (X n) (ENNReal.ofReal p) μ := hlt
+  · have hXn : MemLp (X n) (ENNReal.ofReal p) μ :=
+      (memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hp0)).mpr hlt
     have hYn := hX.memLp_martingaleTransform hH hbdd hp.le hXn
     have hp_ne0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.mpr hp0).ne'
     have h_eq : ∀ {W : Ω → E}, MemLp W (ENNReal.ofReal p) μ →

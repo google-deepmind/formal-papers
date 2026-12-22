@@ -5,7 +5,14 @@ public import PaperLib.Analysis.MellinTransform.Inversion
 
 import PaperLib.Analysis.SpecialFunctions.VerticalStirling
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Archimedean
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Integrability
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.MellinShift
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.RealFactor
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 
 /-!
 # Steen's Mellin–Barnes Function $V(w \mid a_1, \dots, a_n)$
@@ -34,6 +41,9 @@ axioms.
 * S. W. P. Steen, *Divisors of numbers*, Proc. London Math. Soc. (2) **31** (1930), 47–80.
 * F. W. J. Olver et al. (Eds.), *NIST Handbook of Mathematical Functions*, 2010, §16.17.
 * S. Kanemitsu and H. Tsukada, *Contributions to the Theory of Zeta-Functions*, 2015, p. 63.
+* Diksha Rani Bansal, Bibekananda Maji, *An extension of Ramanujan-Guinand identity for the
+  Dedekind zeta function and a new formula for $ζ_\mathbb{F}(2)$ and $ζ_\mathbb{F}(2m+1)$*,
+  arXiv:2608.07094 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -157,7 +167,7 @@ private lemma pow_mul_exp_neg_le (N : ℕ) {η x : ℝ} (hη : 0 < η) (hx : 0 �
   have hpow : (r * x) ^ (N + 1) ≤ Real.exp (η * x) := calc
     (r * x) ^ (N + 1) ≤ (Real.exp (r * x)) ^ (N + 1) := pow_le_pow_left₀ (mul_nonneg hr.le hx)
         ((le_add_of_nonneg_right zero_le_one).trans (Real.add_one_le_exp _)) _
-    _ = Real.exp ((N + 1 : ℕ) * (r * x)) := (Real.exp_nat_mul _ _).symm
+    _ = Real.exp ((N + 1 : ℕ) * (r * x)) := (Real.exp_natCast_mul _ _).symm
     _ = Real.exp (η * x) := by congr 1; dsimp only [r]; push_cast; field_simp
   have hxp : x ^ (N + 1) = r⁻¹ ^ (N + 1) * (r * x) ^ (N + 1) := by
     rw [← mul_pow, ← mul_assoc, inv_mul_cancel₀ hr.ne', one_mul]

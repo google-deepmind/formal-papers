@@ -48,6 +48,8 @@ bound, and the suboptimal first-order $\Sigma\Delta$ quantization error bound.
   DOI: `10.1007/978-0-8176-8224-8`.
 - S. F. D. Waldron, *An Introduction to Finite Tight Frames*, Birkhäuser, 2018.
   DOI: `10.1007/978-0-8176-4815-2`.
+* Wojciech Czaja, Sanghoon Na, *Frame Quantization of Neural Networks*, arXiv:2404.08131 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -782,19 +784,19 @@ theorem wangTSP_unitCube {d N : ℕ} (hd : 3 ≤ d) (hN : 1 ≤ N)
             have hnt_lt : nt < N := hbucket_lt t
             let e : Fin nt ≃ (bucket t) := (bucket t).equivFin.symm
             let w : Fin nt → EuclideanSpace ℝ (Fin d) := fun u ↦
-              WithLp.toLp 2 (fun i ↦ 2 * (z (e u).1 i - if (γ t) i then (1 / 2 : ℝ) else 0))
+              WithLp.toLp 2 (fun i ↦ 2 * (z (e u).val i - if (γ t) i then (1 / 2 : ℝ) else 0))
             have hw_mem : ∀ (u : Fin nt) (i : Fin d), w u i ∈ Set.Icc (0 : ℝ) 1 := fun u i ↦ by
-              have hu_mem : (e u).1 ∈ bucket t := (e u).2
-              have hcell : cell (z (e u).1) = γ t := (Finset.mem_filter.mp hu_mem).2
+              have hu_mem : (e u).val ∈ bucket t := (e u).property
+              have hcell : cell (z (e u).val) = γ t := (Finset.mem_filter.mp hu_mem).2
               have hci := congrFun hcell i
-              have hzi := hz_mem (e u).1 i
-              change 2 * (z (e u).1 i - if (γ t) i then (1 / 2 : ℝ) else 0) ∈ Set.Icc (0 : ℝ) 1
+              have hzi := hz_mem (e u).val i
+              change 2 * (z (e u).val i - if (γ t) i then (1 / 2 : ℝ) else 0) ∈ Set.Icc (0 : ℝ) 1
               by_cases hbi : (γ t) i = true
-              · have hdec : 1 / 2 ≤ z (e u).1 i := decide_eq_true_eq.mp (hci.trans hbi)
+              · have hdec : 1 / 2 ≤ z (e u).val i := decide_eq_true_eq.mp (hci.trans hbi)
                 simp only [hbi, ↓reduceIte]
                 exact ⟨by linarith, by linarith [hzi.2]⟩
               · have hbf : (γ t) i = false := Bool.eq_false_iff.mpr hbi
-                have hdec : z (e u).1 i < 1 / 2 :=
+                have hdec : z (e u).val i < 1 / 2 :=
                   not_le.mp (decide_eq_false_iff_not.mp (hci.trans hbf))
                 simp only [hbf, Bool.false_eq_true, ↓reduceIte, sub_zero]
                 exact ⟨by linarith [hzi.1], by linarith⟩
@@ -803,7 +805,7 @@ theorem wangTSP_unitCube {d N : ℕ} (hd : 3 ≤ d) (hN : 1 ≤ N)
             have hqt : frameVariation w qt ≤
                 2 * Real.sqrt ((d : ℝ) + 3) * ((nt : ℝ) ^ (1 - 1 / (d : ℝ)) - 1) :=
               Classical.choose_spec hih
-            let Lt : List (Fin N) := List.ofFn fun u : Fin nt ↦ (e (qt u)).1
+            let Lt : List (Fin N) := List.ofFn fun u : Fin nt ↦ (e (qt u)).val
             have hLt_ne : Lt ≠ [] := by
               rw [← List.length_pos_iff_ne_nil, List.length_ofFn]
               exact hnt_pos
@@ -813,26 +815,26 @@ theorem wangTSP_unitCube {d N : ℕ} (hd : 3 ≤ d) (hN : 1 ≤ N)
             have hLt_len : Lt.length = nt := List.length_ofFn
             have hLt_mem : ∀ j ∈ Lt, j ∈ bucket t := fun j hj ↦ by
               obtain ⟨u, rfl⟩ := List.mem_ofFn.mp hj
-              exact (e (qt u)).2
+              exact (e (qt u)).property
             have hLt_var : listVariation (Lt.map z) ≤
                 Real.sqrt ((d : ℝ) + 3) * ((nt : ℝ) ^ (1 - 1 / (d : ℝ)) - 1) := by
               have hw_dist : ∀ u₁ u₂ : Fin nt,
-                  ‖w u₁ - w u₂‖ = 2 * ‖z (e u₁).1 - z (e u₂).1‖ := fun u₁ u₂ ↦ by
-                have hvec : w u₁ - w u₂ = (2 : ℝ) • (z (e u₁).1 - z (e u₂).1) := by
+                  ‖w u₁ - w u₂‖ = 2 * ‖z (e u₁).val - z (e u₂).val‖ := fun u₁ u₂ ↦ by
+                have hvec : w u₁ - w u₂ = (2 : ℝ) • (z (e u₁).val - z (e u₂).val) := by
                   ext i
-                  change 2 * (z (e u₁).1 i - if (γ t) i then (1 / 2 : ℝ) else 0) -
-                      2 * (z (e u₂).1 i - if (γ t) i then (1 / 2 : ℝ) else 0) =
-                    2 * (z (e u₁).1 i - z (e u₂).1 i)
+                  change 2 * (z (e u₁).val i - if (γ t) i then (1 / 2 : ℝ) else 0) -
+                      2 * (z (e u₂).val i - if (γ t) i then (1 / 2 : ℝ) else 0) =
+                    2 * (z (e u₁).val i - z (e u₂).val i)
                   ring
                 rw [hvec, norm_smul, Real.norm_eq_abs, abs_of_pos (by norm_num)]
               have hvar_eq : frameVariation w qt = 2 * listVariation (Lt.map z) := by
                 rw [frameVariation_def, listVariation_eq_sum, Finset.mul_sum]
                 have hlen_eq : nt - 1 = (Lt.map z).length - 1 := by simp [hLt_len]
                 refine Fintype.sum_equiv (Fin.castOrderIso hlen_eq).toEquiv _ _ fun k ↦ ?_
-                have hk0 : Lt[k.val]'(by rw [hLt_len]; omega) = (e (qt ⟨k.val, by omega⟩)).1 := by
+                have hk0 : Lt[k.val]'(by rw [hLt_len]; omega) = (e (qt ⟨k.val, by omega⟩)).val := by
                   simp [Lt]
                 have hk1 : Lt[k.val + 1]'(by rw [hLt_len]; omega) =
-                    (e (qt ⟨k.val + 1, by omega⟩)).1 := by
+                    (e (qt ⟨k.val + 1, by omega⟩)).val := by
                   simp [Lt]
                 simp only [RelIso.coe_fn_toEquiv, Fin.castOrderIso_apply, Fin.val_cast,
                   List.getElem_map, hk0, hk1, hw_dist]
@@ -867,42 +869,42 @@ theorem wangTSP_unitCube {d N : ℕ} (hd : 3 ≤ d) (hN : 1 ≤ N)
           congr 1
           ext t
           simp [hTs_map_val]
-        let Ls : List (List (Fin N)) := Ts.map fun s ↦ (subcubeTour s.1 s.2).1
+        let Ls : List (List (Fin N)) := Ts.map fun s ↦ (subcubeTour s.val s.property).val
         let Lall : List (Fin N) := Ls.flatten
         have hLs_ne : ∀ L ∈ Ls, L ≠ [] := fun L hL ↦ by
           obtain ⟨s, _, rfl⟩ := List.mem_map.mp hL
-          exact (subcubeTour s.1 s.2).2.1
+          exact (subcubeTour s.val s.property).property.1
         have hLs_nodup_each : ∀ L ∈ Ls, L.Nodup := fun L hL ↦ by
           obtain ⟨s, _, rfl⟩ := List.mem_map.mp hL
-          exact (subcubeTour s.1 s.2).2.2.1
+          exact (subcubeTour s.val s.property).property.2.1
         have hLs_pairwise : Ls.Pairwise List.Disjoint := by
           rw [List.pairwise_map]
           refine hTs_nodup.imp ?_
           intro s₁ s₂ hne j hj₁ hj₂
-          have hm1 := (subcubeTour s₁.1 s₁.2).2.2.2.2.1 j hj₁
-          have hm2 := (subcubeTour s₂.1 s₂.2).2.2.2.2.1 j hj₂
-          have hc1 : cell (z j) = γ s₁.1 := (Finset.mem_filter.mp hm1).2
-          have hc2 : cell (z j) = γ s₂.1 := (Finset.mem_filter.mp hm2).2
+          have hm1 := (subcubeTour s₁.val s₁.property).property.2.2.2.1 j hj₁
+          have hm2 := (subcubeTour s₂.val s₂.property).property.2.2.2.1 j hj₂
+          have hc1 : cell (z j) = γ s₁.val := (Finset.mem_filter.mp hm1).2
+          have hc2 : cell (z j) = γ s₂.val := (Finset.mem_filter.mp hm2).2
           exact hne (Subtype.ext (γ.injective (hc1.symm.trans hc2)))
         have hLall_nodup : Lall.Nodup :=
           List.nodup_flatten.mpr ⟨hLs_nodup_each, hLs_pairwise⟩
         have hsum_Ts_eq : ∀ {M : Type} [AddCommMonoid M] (f : Fin (2 ^ d) → M),
-            (Ts.map fun s ↦ f s.1).sum = ∑ t ∈ T, f t := fun f ↦ by
+            (Ts.map fun s ↦ f s.val).sum = ∑ t ∈ T, f t := fun f ↦ by
           rw [← List.sum_toFinset _ hTs_nodup]
           symm
           refine Finset.sum_bij (fun t ht ↦ ⟨t, ht⟩) (fun t ht ↦ ?_)
             (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-            (fun s _ ↦ ⟨s.1, s.2, rfl⟩) (fun _ _ ↦ rfl)
+            (fun s _ ↦ ⟨s.val, s.property, rfl⟩) (fun _ _ ↦ rfl)
           simp only [List.mem_toFinset]
           exact ((hTs_mem_iff t).mpr ht).2
         have hLall_len : Lall.length = N := by
           calc
             Lall.length = (Ls.map List.length).sum := List.length_flatten
-            _ = (Ts.map fun s ↦ (subcubeTour s.1 s.2).1.length).sum := by
+            _ = (Ts.map fun s ↦ (subcubeTour s.val s.property).val.length).sum := by
                   simp [Ls, Function.comp_def]
-            _ = (Ts.map fun s ↦ (bucket s.1).card).sum := by
+            _ = (Ts.map fun s ↦ (bucket s.val).card).sum := by
                   congr 1
-                  refine List.map_congr_left fun s _ ↦ (subcubeTour s.1 s.2).2.2.2.1
+                  refine List.map_congr_left fun s _ ↦ (subcubeTour s.val s.property).property.2.2.1
             _ = ∑ t ∈ T, (bucket t).card := hsum_Ts_eq (fun t ↦ (bucket t).card)
             _ = N := hsum_T
         let p : Equiv.Perm (Fin N) := listToPerm Lall hLall_nodup hLall_len
@@ -917,21 +919,21 @@ theorem wangTSP_unitCube {d N : ℕ} (hd : 3 ≤ d) (hN : 1 ≤ N)
               Real.sqrt ((d : ℝ) + 3) *
                 (∑ t ∈ T, ((bucket t).card : ℝ) ^ (1 - 1 / (d : ℝ)) - (T.card : ℝ)) := by
           let gvar : Fin (2 ^ d) → ℝ := fun t ↦
-            if ht : t ∈ T then listVariation ((subcubeTour t ht).1.map z) else 0
+            if ht : t ∈ T then listVariation ((subcubeTour t ht).val.map z) else 0
           have hsum_term : ((Ls.map (List.map z)).map listVariation).sum = ∑ t ∈ T, gvar t := by
             have h1 : ((Ls.map (List.map z)).map listVariation).sum =
-                (Ts.map fun s ↦ gvar s.1).sum := by
+                (Ts.map fun s ↦ gvar s.val).sum := by
               simp only [Ls, List.map_map, Function.comp_def, gvar]
               congr 1
               refine List.map_congr_left fun s _ ↦ ?_
-              simp [s.2]
+              simp [s.property]
             exact h1.trans (hsum_Ts_eq gvar)
           have hbound_fin : ∑ t ∈ T, gvar t ≤
               ∑ t ∈ T, Real.sqrt ((d : ℝ) + 3) *
                 (((bucket t).card : ℝ) ^ (1 - 1 / (d : ℝ)) - 1) := by
             refine Finset.sum_le_sum fun t ht ↦ ?_
             simp only [gvar, ht, ↓reduceDIte]
-            exact (subcubeTour t ht).2.2.2.2.2
+            exact (subcubeTour t ht).property.2.2.2.2
           have hrhs_eq : ∑ t ∈ T, Real.sqrt ((d : ℝ) + 3) *
                 (((bucket t).card : ℝ) ^ (1 - 1 / (d : ℝ)) - 1) =
               Real.sqrt ((d : ℝ) + 3) *
@@ -968,7 +970,7 @@ theorem wangTSP_unitCube {d N : ℕ} (hd : 3 ≤ d) (hN : 1 ≤ N)
               have hi_Ts : i + 1 < Ts.length := by simpa [Ls] using hi
               let s₁ := Ts[i]'(Nat.lt_of_succ_lt hi_Ts)
               let s₂ := Ts[i + 1]'hi_Ts
-              have hs1_val : s₁.1 = ⟨i, Nat.lt_of_succ_lt hi2d⟩ := by
+              have hs1_val : s₁.val = ⟨i, Nat.lt_of_succ_lt hi2d⟩ := by
                 have hopt := congrArg (fun l : List (Fin (2 ^ d)) ↦ l[i]?) hTs_val_full
                 have hi_map : i < (Ts.map Subtype.val).length := by
                   simp [Nat.lt_of_succ_lt hi_Ts]
@@ -976,22 +978,22 @@ theorem wangTSP_unitCube {d N : ℕ} (hd : 3 ≤ d) (hN : 1 ≤ N)
                   simp [Nat.lt_of_succ_lt hi2d]
                 rw [List.getElem?_eq_getElem hi_map, List.getElem?_eq_getElem hi_fr] at hopt
                 simpa [s₁] using hopt
-              have hs2_val : s₂.1 = ⟨i + 1, hi2d⟩ := by
+              have hs2_val : s₂.val = ⟨i + 1, hi2d⟩ := by
                 have hopt := congrArg (fun l : List (Fin (2 ^ d)) ↦ l[i + 1]?) hTs_val_full
                 have hi_map : i + 1 < (Ts.map Subtype.val).length := by simp [hi_Ts]
                 have hi_fr : i + 1 < (List.finRange (2 ^ d)).length := by simp [hi2d]
                 rw [List.getElem?_eq_getElem hi_map, List.getElem?_eq_getElem hi_fr] at hopt
                 simpa [s₂] using hopt
-              let L₁ := (subcubeTour s₁.1 s₁.2).1
-              let L₂ := (subcubeTour s₂.1 s₂.2).1
-              have hL1_ne : L₁ ≠ [] := (subcubeTour s₁.1 s₁.2).2.1
-              have hL2_ne : L₂ ≠ [] := (subcubeTour s₂.1 s₂.2).2.1
+              let L₁ := (subcubeTour s₁.val s₁.property).val
+              let L₂ := (subcubeTour s₂.val s₂.property).val
+              have hL1_ne : L₁ ≠ [] := (subcubeTour s₁.val s₁.property).property.1
+              have hL2_ne : L₂ ≠ [] := (subcubeTour s₂.val s₂.property).property.1
               let a₁ : Fin N := L₁.getLast hL1_ne
               let a₂ : Fin N := L₂.head hL2_ne
-              have ha1_mem : a₁ ∈ bucket s₁.1 :=
-                (subcubeTour s₁.1 s₁.2).2.2.2.2.1 a₁ (List.getLast_mem hL1_ne)
-              have ha2_mem : a₂ ∈ bucket s₂.1 :=
-                (subcubeTour s₂.1 s₂.2).2.2.2.2.1 a₂ (List.head_mem hL2_ne)
+              have ha1_mem : a₁ ∈ bucket s₁.val :=
+                (subcubeTour s₁.val s₁.property).property.2.2.2.1 a₁ (List.getLast_mem hL1_ne)
+              have ha2_mem : a₂ ∈ bucket s₂.val :=
+                (subcubeTour s₂.val s₂.property).property.2.2.2.1 a₂ (List.head_mem hL2_ne)
               have hc1 : cell (z a₁) = γ ⟨i, Nat.lt_of_succ_lt hi2d⟩ := by
                 rw [← hs1_val]; exact (Finset.mem_filter.mp ha1_mem).2
               have hc2 : cell (z a₂) = γ ⟨i + 1, hi2d⟩ := by
@@ -1045,10 +1047,10 @@ theorem wangTSP_unitCube {d N : ℕ} (hd : 3 ≤ d) (hN : 1 ≤ N)
               have hi_Ts : i + 1 < Ts.length := by simpa [Ls] using hi
               let s₁ := Ts[i]'(Nat.lt_of_succ_lt hi_Ts)
               let s₂ := Ts[i + 1]'hi_Ts
-              let L₁ := (subcubeTour s₁.1 s₁.2).1
-              let L₂ := (subcubeTour s₂.1 s₂.2).1
-              have hL1_ne : L₁ ≠ [] := (subcubeTour s₁.1 s₁.2).2.1
-              have hL2_ne : L₂ ≠ [] := (subcubeTour s₂.1 s₂.2).2.1
+              let L₁ := (subcubeTour s₁.val s₁.property).val
+              let L₂ := (subcubeTour s₂.val s₂.property).val
+              have hL1_ne : L₁ ≠ [] := (subcubeTour s₁.val s₁.property).property.1
+              have hL2_ne : L₂ ≠ [] := (subcubeTour s₂.val s₂.property).property.1
               have hlast_eq : ((Ls.map (List.map z))[i]'(Nat.lt_of_succ_lt hi)).getLast
                     (hLs_map_ne _ (List.getElem_mem _)) = z (L₁.getLast hL1_ne) := by
                 simp only [List.getElem_map, Ls, s₁, L₁, List.getLast_map]

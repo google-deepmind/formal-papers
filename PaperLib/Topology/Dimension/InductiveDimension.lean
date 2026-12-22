@@ -19,6 +19,11 @@ and products with nonempty discrete spaces.
   `Pi.instZeroDimensionalSpace`, `smallInductiveDimension_le_largeInductiveDimension`,
   `sigmaFrontierHomeomorph`, `smallInductiveDimension_sigma`, `largeInductiveDimension_sigma`,
   `coveringDim_sigma`, `prodDiscreteHomeomorphSigma`, `coveringDim_prod_discrete`.
+
+## References
+
+* Mauricio Chacón-Tirado, César Piceno, *Connectivity degrees of complements of closed sets in
+  continua*, arXiv:2403.15595 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -351,8 +356,8 @@ private lemma isClosedEmbedding_restrict_mapsTo {f : Y → X} (hf : IsClosedEmbe
   refine ⟨⟨hf.isInducing.restrict hst, hst.restrict_inj.mpr hf.injective.injOn⟩, ?_⟩
   have hr : range (hst.restrict f s t) = (Subtype.val : t → X) ⁻¹' (f '' s) := by
     ext ⟨x, hx⟩; simp only [mem_range, Subtype.ext_iff, mem_preimage, mem_image]
-    exact ⟨fun ⟨y, hy⟩ ↦ ⟨y.1, y.2, hy⟩, fun ⟨y, hys, hyx⟩ ↦ ⟨⟨y, hys⟩, hyx⟩⟩
-  exact hr ▸ (hf.isClosed_iff_image_isClosed.mp hs).preimage continuous_subtype_val
+    exact ⟨fun ⟨y, hy⟩ ↦ ⟨y.val, y.property, hy⟩, fun ⟨y, hys, hyx⟩ ↦ ⟨⟨y, hys⟩, hyx⟩⟩
+  exact hr ▸ (hf.isClosed_iff_image_isClosed.mp hs).preimage continuous_subtypeVal
 
 /-- Closed embeddings pull back `HasLargeInductiveDimensionLT`. -/
 theorem Topology.IsClosedEmbedding.hasLargeInductiveDimensionLT {f : Y → X}
@@ -517,8 +522,8 @@ variable {ι : Type*} {Y : ι → Type*} [∀ i, TopologicalSpace (Y i)]
 decomposing the frontier of $W \subseteq \bigsqcup_i Y_i$ into its fiberwise frontiers. -/
 def sigmaFrontierHomeomorph (W : Set (Σ i, Y i)) :
     frontier W ≃ₜ Σ i : ι, frontier (Sigma.mk i ⁻¹' W) where
-  toFun p := ⟨p.1.1, ⟨p.1.2, mem_frontier_sigma_iff.mp p.2⟩⟩
-  invFun q := ⟨⟨q.1, q.2.1⟩, mem_frontier_sigma_iff.mpr q.2.2⟩
+  toFun p := ⟨p.val.1, ⟨p.val.2, mem_frontier_sigma_iff.mp p.property⟩⟩
+  invFun q := ⟨⟨q.1, q.2.val⟩, mem_frontier_sigma_iff.mpr q.2.property⟩
   left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
   right_inv := fun ⟨_, ⟨_, _⟩⟩ ↦ rfl
   continuous_toFun := by
@@ -527,7 +532,7 @@ def sigmaFrontierHomeomorph (W : Set (Σ i, Y i)) :
     refine isOpen_induced_iff.mpr ⟨{p | p.2 ∈ U p.1}, isOpen_sigma_iff.mpr hU_open, ?_⟩
     ext ⟨⟨i, y⟩, hp⟩; simpa using Set.ext_iff.mp (hU_pre i) ⟨y, mem_frontier_sigma_iff.mp hp⟩
   continuous_invFun := continuous_sigma fun _ ↦
-    (continuous_sigmaMk.comp continuous_subtype_val).subtype_mk _
+    (continuous_sigmaMk.comp continuous_subtypeVal).subtype_mk _
 
 /-- Forward evaluation of `sigmaFrontierHomeomorph`. -/
 @[simp, grind =] theorem sigmaFrontierHomeomorph_apply (W : Set (Σ i, Y i)) (i : ι) (y : Y i)
@@ -537,7 +542,8 @@ def sigmaFrontierHomeomorph (W : Set (Σ i, Y i)) :
 /-- Inverse evaluation of `sigmaFrontierHomeomorph`. -/
 @[simp, grind =] theorem sigmaFrontierHomeomorph_symm_apply (W : Set (Σ i, Y i)) (i : ι)
     (y : frontier (Sigma.mk i ⁻¹' W)) :
-    (sigmaFrontierHomeomorph W).symm ⟨i, y⟩ = ⟨⟨i, y.1⟩, mem_frontier_sigma_iff.mpr y.2⟩ := rfl
+    (sigmaFrontierHomeomorph W).symm ⟨i, y⟩ =
+        ⟨⟨i, y.val⟩, mem_frontier_sigma_iff.mpr y.property⟩ := rfl
 
 /-- Disjoint open unions satisfy `HasSmallInductiveDimensionLT` iff every summand does. -/
 theorem hasSmallInductiveDimensionLT_sigma_iff {n : ℕ} :

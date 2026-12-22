@@ -39,6 +39,11 @@ multiplicativity of `partialDualGenusPoly`.
   `Combinatorics.ChordDiagram.partialDualGenusPoly_zero`,
   `Combinatorics.ChordDiagram.eval_one_partialDualGenusPoly`:
   unoriented chord diagrams of order `k` and the induced partial-dual genus polynomial.
+
+## References
+
+* Sergei Chmutov, *Partial-dual genus polynomial as a weight system*, arXiv:2307.15211 (2023)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -206,12 +211,12 @@ private def sumFinTwoEquiv (m n : ℕ) : Fin (2 * m) ⊕ Fin (2 * n) ≃ Fin (2 
 
 @[simp]
 private theorem sumFinTwoEquiv_inl {m n : ℕ} (i : Fin (2 * m)) :
-    (sumFinTwoEquiv m n (Sum.inl i) : ℕ) = i.1 := by
+    (sumFinTwoEquiv m n (Sum.inl i) : ℕ) = i.val := by
   simp [sumFinTwoEquiv]
 
 @[simp]
 private theorem sumFinTwoEquiv_inr {m n : ℕ} (j : Fin (2 * n)) :
-    (sumFinTwoEquiv m n (Sum.inr j) : ℕ) = 2 * m + j.1 := by
+    (sumFinTwoEquiv m n (Sum.inr j) : ℕ) = 2 * m + j.val := by
   simp [sumFinTwoEquiv]
 
 /-- The **linear connected sum** `p.connectedSum q` of perfect matchings
@@ -245,29 +250,29 @@ private theorem connectedSum_val_inr {m n : ℕ} (p : PerfectMatching (Fin (2 * 
 /-- Evaluation of `p.connectedSum q` on the left block `i.1 < 2 * m`. -/
 @[simp]
 theorem connectedSum_val_lt {m n : ℕ} (p : PerfectMatching (Fin (2 * m)))
-    (q : PerfectMatching (Fin (2 * n))) (i : Fin (2 * (m + n))) (hi : i.1 < 2 * m) :
-    ((p.connectedSum q).val i).1 = (p.val ⟨i.1, hi⟩).1 := by
-  have hi' : sumFinTwoEquiv m n (Sum.inl ⟨i.1, hi⟩) = i := Fin.ext (sumFinTwoEquiv_inl _)
-  have h := connectedSum_val_inl p q ⟨i.1, hi⟩
+    (q : PerfectMatching (Fin (2 * n))) (i : Fin (2 * (m + n))) (hi : i.val < 2 * m) :
+    ((p.connectedSum q).val i).val = (p.val ⟨i.val, hi⟩).val := by
+  have hi' : sumFinTwoEquiv m n (Sum.inl ⟨i.val, hi⟩) = i := Fin.ext (sumFinTwoEquiv_inl _)
+  have h := connectedSum_val_inl p q ⟨i.val, hi⟩
   rw [hi'] at h
   rw [h, sumFinTwoEquiv_inl]
 
 /-- Evaluation of `p.connectedSum q` on the right block `2 * m ≤ i.1`. -/
 @[simp]
 theorem connectedSum_val_ge {m n : ℕ} (p : PerfectMatching (Fin (2 * m)))
-    (q : PerfectMatching (Fin (2 * n))) (i : Fin (2 * (m + n))) (hi : 2 * m ≤ i.1) :
-    ((p.connectedSum q).val i).1 = 2 * m + (q.val ⟨i.1 - 2 * m, by omega⟩).1 := by
-  have hi' : sumFinTwoEquiv m n (Sum.inr ⟨i.1 - 2 * m, by omega⟩) = i := by
+    (q : PerfectMatching (Fin (2 * n))) (i : Fin (2 * (m + n))) (hi : 2 * m ≤ i.val) :
+    ((p.connectedSum q).val i).val = 2 * m + (q.val ⟨i.val - 2 * m, by omega⟩).val := by
+  have hi' : sumFinTwoEquiv m n (Sum.inr ⟨i.val - 2 * m, by omega⟩) = i := by
     apply Fin.ext
     rw [sumFinTwoEquiv_inr]
     dsimp only
     omega
-  have h := connectedSum_val_inr p q ⟨i.1 - 2 * m, by omega⟩
+  have h := connectedSum_val_inr p q ⟨i.val - 2 * m, by omega⟩
   rw [hi'] at h
   rw [h, sumFinTwoEquiv_inr]
 
 private theorem val_finRotate' {m : ℕ} (i : Fin m) :
-    (finRotate m i).1 = (i.1 + 1) % m := by
+    (finRotate m i).val = (i.val + 1) % m := by
   rw [finRotate_apply, Fin.val_add]
   simp
 
@@ -290,7 +295,7 @@ def toRibbonGraphConnectedSumIso {m n : ℕ} (hm : 0 < m) (hn : 0 < n)
         Perm.sumCongr (finRotate (2 * m)) (finRotate (2 * n))) ((sumFinTwoEquiv m n).symm d)
     rw [← hx, (sumFinTwoEquiv m n).symm_apply_apply]
     rcases x with i | j
-    · by_cases hi : i.1 + 1 < 2 * m
+    · by_cases hi : i.val + 1 < 2 * m
       · have hid₁ : finRotate (2 * m) i ≠ d₁ := by
           intro h
           have hv := congrArg Fin.val h
@@ -316,12 +321,12 @@ def toRibbonGraphConnectedSumIso {m n : ℕ} (hm : 0 < m) (hn : 0 < n)
           omega
         have hfr₁ : finRotate (2 * m) i = d₁ := by
           apply Fin.ext
-          rw [val_finRotate', show i.1 + 1 = 2 * m by omega, Nat.mod_self]
+          rw [val_finRotate', show i.val + 1 = 2 * m by omega, Nat.mod_self]
         change (sumFinTwoEquiv m n).symm
             (finRotate (2 * (m + n)) (sumFinTwoEquiv m n (Sum.inl i))) =
           Equiv.swap (Sum.inl d₁) (Sum.inr d₂) (Sum.inl (finRotate (2 * m) i))
         rw [hrot, (sumFinTwoEquiv m n).symm_apply_apply, hfr₁, Equiv.swap_apply_left]
-    · by_cases hj : j.1 + 1 < 2 * n
+    · by_cases hj : j.val + 1 < 2 * n
       · have hjd₂ : finRotate (2 * n) j ≠ d₂ := by
           intro h
           have hv := congrArg Fin.val h
@@ -343,10 +348,10 @@ def toRibbonGraphConnectedSumIso {m n : ℕ} (hm : 0 < m) (hn : 0 < n)
             sumFinTwoEquiv m n (Sum.inl d₁) := by
           apply Fin.ext
           rw [val_finRotate', sumFinTwoEquiv_inr,
-            show 2 * m + j.1 + 1 = 2 * (m + n) by omega, Nat.mod_self, sumFinTwoEquiv_inl]
+            show 2 * m + j.val + 1 = 2 * (m + n) by omega, Nat.mod_self, sumFinTwoEquiv_inl]
         have hfr₂ : finRotate (2 * n) j = d₂ := by
           apply Fin.ext
-          rw [val_finRotate', show j.1 + 1 = 2 * n by omega, Nat.mod_self]
+          rw [val_finRotate', show j.val + 1 = 2 * n by omega, Nat.mod_self]
         change (sumFinTwoEquiv m n).symm
             (finRotate (2 * (m + n)) (sumFinTwoEquiv m n (Sum.inr j))) =
           Equiv.swap (Sum.inl d₁) (Sum.inr d₂) (Sum.inr (finRotate (2 * n) j))

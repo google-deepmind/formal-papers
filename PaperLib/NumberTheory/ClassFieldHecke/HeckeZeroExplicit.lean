@@ -7,7 +7,8 @@ import PaperLib.NumberTheory.ClassFieldHecke.DedekindZeta
 import PaperLib.NumberTheory.ClassFieldHecke.RayClassDensity
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Cancellation.Nonvanishing
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Prime.PrimeIdealTheorem
-import TauCeti.NumberTheory.LSeries.RiemannZeta
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
+import Mathlib.NumberTheory.LSeries.RiemannZeta
 import TauCeti.NumberTheory.NumberField.DedekindZeta
 
 /-!
@@ -223,7 +224,7 @@ theorem rayClassHeckeL_def {K : Type} [Field K] [NumberField K] {𝔪 : GlobalNu
     rayClassHeckeL (1 : GlobalNumberFields.RayClassCharacter 𝔪) = dedekindZetaC K := by
   rw [rayClassHeckeL_def, PrimitiveRayClassCharacter.of_one,
     PrimitiveRayClassCharacter.character_one, heckeLFunctionC_def, dedekindZetaC_def,
-    GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
+    GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one,
     TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one]
   congr 1; funext s; exact (TauCeti.dedekindZeta_eq_LSeries_normCoeff_one K s).symm
 
@@ -503,7 +504,7 @@ private lemma heckeLFunctionC_one_modulus_one.{u} (K : Type u) [Field K] [Number
         (1 : GlobalNumberFields.RayClassCharacter (GlobalNumberFields.Modulus.one K)) =
       dedekindZetaC K := by
   rw [heckeLFunctionC_def, dedekindZetaC_def,
-    GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
+    GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one,
     TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one]
   congr 1; funext s; exact (TauCeti.dedekindZeta_eq_LSeries_normCoeff_one K s).symm
 
@@ -562,7 +563,7 @@ private lemma heckeTate_analytic_and_LSeries_aux.{u}
   · obtain ⟨d, hl, hL, _, _⟩ := hprim K (1 : PrimitiveRayClassCharacter K)
     rw [← hl.trans (heckeLFunctionC_one_modulus_one K), hL s hs,
       PrimitiveRayClassCharacter.character_one,
-      GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
+      GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one,
       TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one,
       TauCeti.dedekindZeta_eq_LSeries_normCoeff_one]
   · have hprim_ne : (PrimitiveRayClassCharacter.of χ).character ≠ 1 := fun h1 ↦
@@ -606,7 +607,7 @@ private lemma heckeTate_takagiArtin_factorization_aux
       (E : IntermediateField K L) {s : ℂ},
       s ≠ 1 → dedekindZetaC E s =
         ∏ᶠ χ : {χ : Gal(L/K) →* ℂˣ // E.fixingSubgroup ≤ χ.ker},
-          heckeLFunctionC (ClassFieldTheory.primitiveArtinCharacter K L χ.1).character s) := by
+          heckeLFunctionC (ClassFieldTheory.primitiveArtinCharacter K L χ.val).character s) := by
   have h5 (K L : Type) [Field K] [NumberField K] [Field L] [NumberField L]
       [Algebra K L] [IsAbelianGalois K L] {s : ℂ} (hs : s ≠ 1) :
       dedekindZetaC L s =
@@ -1039,7 +1040,7 @@ private lemma stark_abelian_conductor_sq_aux
       [Algebra K L] [IsAbelianGalois K L] (E : IntermediateField K L) {s : ℂ},
       s ≠ 1 → dedekindZetaC E s =
         ∏ᶠ χ : {χ : Gal(L/K) →* ℂˣ // E.fixingSubgroup ≤ χ.ker},
-          heckeLFunctionC (ClassFieldTheory.primitiveArtinCharacter K L χ.1).character s)
+          heckeLFunctionC (ClassFieldTheory.primitiveArtinCharacter K L χ.val).character s)
     (hStark0 : ∃ c_Stark : ℝ, 0 < c_Stark ∧
       ∀ (L : Type) [Field L] [NumberField L] (β₁ : ℝ),
         0 < β₁ → β₁ < 1 → dedekindZetaC L (β₁ : ℂ) = 0 →
@@ -1160,7 +1161,7 @@ private lemma heilbronnStark_unique_abelian_aux
       [Algebra K L] [IsAbelianGalois K L] (E : IntermediateField K L) {s : ℂ},
       s ≠ 1 → dedekindZetaC E s =
         ∏ᶠ χ : {χ : Gal(L/K) →* ℂˣ // E.fixingSubgroup ≤ χ.ker},
-          heckeLFunctionC (ClassFieldTheory.primitiveArtinCharacter K L χ.1).character s)
+          heckeLFunctionC (ClassFieldTheory.primitiveArtinCharacter K L χ.val).character s)
     (hHS0 : ∀ {F L : Type} [Field F] [NumberField F] [Field L] [NumberField L]
       [Algebra F L] [IsGalois F L] {β₁ : ℝ},
       0 < β₁ → β₁ < 1 →
@@ -1266,7 +1267,7 @@ theorem heckeContinuation_and_zeroExplicit_corollaries.{u, v} :
       (E : IntermediateField K L) {s : ℂ},
       s ≠ 1 → dedekindZetaC E s =
         ∏ᶠ χ : {χ : Gal(L/K) →* ℂˣ // E.fixingSubgroup ≤ χ.ker},
-          heckeLFunctionC (ClassFieldTheory.primitiveArtinCharacter K L χ.1).character s) ∧
+          heckeLFunctionC (ClassFieldTheory.primitiveArtinCharacter K L χ.val).character s) ∧
     (∀ {K : Type u} [Field K] [NumberField K] (ψ : GlobalNumberFields.HeckeCharacter K),
       ψ.shift = 0 →
       (∀ t : ℝ, ψ ≠ GlobalNumberFields.HeckeCharacter.normPow K (Complex.I * t)) →

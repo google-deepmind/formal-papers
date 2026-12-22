@@ -38,6 +38,12 @@ Develops under standard Lean axioms:
   `MVAlgebra.IsMVChain.exists_wide_amalgamation`, `MVAlgebra.IsMVChain.exists_amalgamation`,
   `MVAlgebra.IsMVChain.exists_fin_amalgamation`.
 - `MVAlgebra.isEmpty_mvHom_icc_two_three_int`, `MVAlgebra.exists_amalgamation_icc_two_three_int`.
+
+## References
+
+* Diego Castaño, José Patricio Díaz Varela, Gabriel Savoy, *Strong standard completeness
+  theorems for S5-modal Lukasiewicz logics*, arXiv:2408.04757 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -582,7 +588,7 @@ theorem IsMVChain.exists_strongOrderUnit_iccMVEquiv {A : Type u} [MVAlgebra A]
     (hchain : IsMVChain A) :
     ∃ (G : Type u) (_ : AddCommGroup G) (_ : LinearOrder G) (_ : IsOrderedAddMonoid G)
       (u : {g : G // 0 ≤ g}),
-      0 < u.1 ∧ Order.IsStrongOrderUnit u.1 ∧ Nonempty (MVEquiv A (Set.Icc (0 : G) u.1)) := by
+      0 < u.val ∧ Order.IsStrongOrderUnit u.val ∧ Nonempty (MVEquiv A (Set.Icc (0 : G) u.val)) := by
   let _ : PseudoMVAlgebra A := toPseudoMVAlgebra A
   have hpc : IsPseudoMVChain A := (isPseudoMVChain_toPseudoMVAlgebra_iff A).mpr hchain
   let G := UniversalGroup A
@@ -594,8 +600,8 @@ theorem IsMVChain.exists_strongOrderUnit_iccMVEquiv {A : Type u} [MVAlgebra A]
   have hu_strong : Order.IsStrongOrderUnit (universalUnit A) := isStrongOrderUnit_universalUnit A
   let uSub : {g : G // 0 ≤ g} := ⟨universalUnit A, hu_pos.le⟩
   let ev := universalUnitIntervalEquiv A
-  let eEquiv : A ≃ Set.Icc (0 : G) uSub.1 := ev.toEquiv.trans UnitIntervalPseudoMV.iccEquiv
-  let mvEq : @MVEquiv A (Set.Icc (0 : G) uSub.1) _ (instMVAlgebraIcc uSub.1) :=
+  let eEquiv : A ≃ Set.Icc (0 : G) uSub.val := ev.toEquiv.trans UnitIntervalPseudoMV.iccEquiv
+  let mvEq : @MVEquiv A (Set.Icc (0 : G) uSub.val) _ (instMVAlgebraIcc uSub.val) :=
     { toEquiv := eEquiv
       map_mvZero' := by
         change UnitIntervalPseudoMV.iccEquiv (ev 0) = MVAlgebra.mvZero
@@ -621,10 +627,10 @@ private structure ChainGroupRep (A : Type u) [MVAlgebra A] where
   instLO : LinearOrder G
   instOAM : @IsOrderedAddMonoid G instACG.toAddCommMonoid instLO.toPreorder
   u : {g : G // @LE.le G instLO.toLE 0 g}
-  hu_pos : @LT.lt G instLO.toLT 0 u.1
-  hu_bound : ∀ g : G, ∃ n : ℕ, @LE.le G instLO.toLE g (n • u.1)
-  iso : @MVEquiv A (@Set.Icc G instLO.toPreorder 0 u.1) _
-    (@instMVAlgebraIcc G instACG instLO.toLattice instOAM u.1 ⟨u.2⟩)
+  hu_pos : @LT.lt G instLO.toLT 0 u.val
+  hu_bound : ∀ g : G, ∃ n : ℕ, @LE.le G instLO.toLE g (n • u.val)
+  iso : @MVEquiv A (@Set.Icc G instLO.toPreorder 0 u.val) _
+    (@instMVAlgebraIcc G instACG instLO.toLattice instOAM u.val ⟨u.property⟩)
 
 private lemma exists_chainGroupRep {A : Type u} [MVAlgebra A] (hA : IsMVChain A) :
     Nonempty (ChainGroupRep A) := by
@@ -639,28 +645,28 @@ private lemma exists_chainGroupRep {A : Type u} [MVAlgebra A] (hA : IsMVChain A)
 private lemma unitalLift_le_iff_of_injective
     {G H : Type*} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G]
     [AddCommGroup H] [LinearOrder H] [IsOrderedAddMonoid H]
-    (u : {g : G // 0 ≤ g}) (hu_pos : 0 < u.1) (hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.1)
+    (u : {g : G // 0 ≤ g}) (hu_pos : 0 < u.val) (hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.val)
     (v : {h : H // 0 ≤ h})
-    (f : MVHom (Set.Icc (0 : G) u.1) (Set.Icc (0 : H) v.1)) (hf : Function.Injective f)
+    (f : MVHom (Set.Icc (0 : G) u.val) (Set.Icc (0 : H) v.val)) (hf : Function.Injective f)
     (x y : G) :
     mundiciLiftHom u hu v f x ≤ mundiciLiftHom u hu v f y ↔ x ≤ y := by
   let φ := mundiciLiftHom u hu v f
   have hγ : mundiciGammaHom u v φ = f := mundiciGammaHom_mundiciLiftHom u hu v f
   have hpos : ∀ g : G, 0 < g → 0 < φ g := by
     intro g hg
-    have hinf_pos : 0 < g ⊓ u.1 := lt_inf_iff.mpr ⟨hg, hu_pos⟩
-    let z : Set.Icc (0 : G) u.1 := ⟨g ⊓ u.1, hinf_pos.le, inf_le_right⟩
+    have hinf_pos : 0 < g ⊓ u.val := lt_inf_iff.mpr ⟨hg, hu_pos⟩
+    let z : Set.Icc (0 : G) u.val := ⟨g ⊓ u.val, hinf_pos.le, inf_le_right⟩
     have hz_ne : z ≠ MVAlgebra.mvZero := fun hEq ↦
       hinf_pos.ne (congrArg Subtype.val hEq).symm
     have hfz_ne : f z ≠ MVAlgebra.mvZero := fun hEq ↦
       hz_ne (hf (hEq.trans f.map_mvZero.symm))
-    have hval_ne : ((f z : Set.Icc (0 : H) v.1) : H) ≠ 0 := fun hEq ↦
+    have hval_ne : ((f z : Set.Icc (0 : H) v.val) : H) ≠ 0 := fun hEq ↦
       hfz_ne (Subtype.ext hEq)
-    have hφz : ((f z : Set.Icc (0 : H) v.1) : H) = φ (g ⊓ u.1) := by
+    have hφz : ((f z : Set.Icc (0 : H) v.val) : H) = φ (g ⊓ u.val) := by
       rw [← hγ, coe_mundiciGammaHom_apply]
-    have hφinf_pos : 0 < φ (g ⊓ u.1) :=
-      lt_of_le_of_ne (hφz ▸ (f z).2.1) (Ne.symm (hφz ▸ hval_ne))
-    exact hφinf_pos.trans_le ((map_inf φ g u.1).trans_le inf_le_left)
+    have hφinf_pos : 0 < φ (g ⊓ u.val) :=
+      lt_of_le_of_ne (hφz ▸ (f z).property.1) (Ne.symm (hφz ▸ hval_ne))
+    exact hφinf_pos.trans_le ((map_inf φ g u.val).trans_le inf_le_left)
   have hsm : StrictMono φ := fun a b hab ↦ by
     have hsub : 0 < φ (b - a) := hpos (b - a) (sub_pos.mpr hab)
     rwa [map_sub, sub_pos] at hsub
@@ -689,11 +695,11 @@ theorem IsMVChain.exists_wide_amalgamation {C₀ : Type u} [MVAlgebra C₀] (hC�
   let _ : ∀ i, AddCommGroup (R i).G := fun i ↦ (R i).instACG
   let _ : ∀ i, LinearOrder (R i).G := fun i ↦ (R i).instLO
   let _ : ∀ i, IsOrderedAddMonoid (R i).G := fun i ↦ (R i).instOAM
-  let eIcc : ∀ i, MVHom (Set.Icc (0 : R₀.G) R₀.u.1) (Set.Icc (0 : (R i).G) (R i).u.1) :=
+  let eIcc : ∀ i, MVHom (Set.Icc (0 : R₀.G) R₀.u.val) (Set.Icc (0 : (R i).G) (R i).u.val) :=
     fun i ↦ (R i).iso.toMVHom.comp ((e i).comp R₀.iso.symm.toMVHom)
   have heIcc_inj : ∀ i, Function.Injective (eIcc i) := fun i ↦
     (EquivLike.injective (R i).iso).comp ((he i).comp (EquivLike.injective R₀.iso.symm))
-  let φL : ∀ i, UnitalLGroupHom R₀.G (R i).G R₀.u.1 (R i).u.1 :=
+  let φL : ∀ i, UnitalLGroupHom R₀.G (R i).G R₀.u.val (R i).u.val :=
     fun i ↦ mundiciLiftHom R₀.u R₀.hu_bound (R i).u (eIcc i)
   have hφ_le : ∀ i x y, φL i x ≤ φL i y ↔ x ≤ y := fun i ↦
     unitalLift_le_iff_of_injective R₀.u R₀.hu_pos R₀.hu_bound (R i).u (eIcc i) (heIcc_inj i)
@@ -704,36 +710,36 @@ theorem IsMVChain.exists_wide_amalgamation {C₀ : Type u} [MVAlgebra C₀] (hC�
   let _ : LinearOrder W := instLO_W
   let _ : IsOrderedAddMonoid W := instOAM_W
   let i₀ : ι := Classical.arbitrary ι
-  let uW : W := ψ i₀ (R i₀).u.1
-  have huW_eq : ∀ i, ψ i (R i).u.1 = uW := fun i ↦ by
-    have h₁ : (R i).u.1 = (φL i).toAddMonoidHom R₀.u.1 := (φL i).map_unit'.symm
-    have h₂ : (R i₀).u.1 = (φL i₀).toAddMonoidHom R₀.u.1 := (φL i₀).map_unit'.symm
+  let uW : W := ψ i₀ (R i₀).u.val
+  have huW_eq : ∀ i, ψ i (R i).u.val = uW := fun i ↦ by
+    have h₁ : (R i).u.val = (φL i).toAddMonoidHom R₀.u.val := (φL i).map_unit'.symm
+    have h₂ : (R i₀).u.val = (φL i₀).toAddMonoidHom R₀.u.val := (φL i₀).map_unit'.symm
     dsimp [uW]
     rw [h₁, h₂]
-    exact hψ_amalg i i₀ R₀.u.1
+    exact hψ_amalg i i₀ R₀.u.val
   have huW_pos : 0 < uW := by
-    have h0 : ψ i₀ 0 < ψ i₀ (R i₀).u.1 :=
-      lt_of_le_of_ne ((hψ_le i₀ 0 (R i₀).u.1).mpr (R i₀).u.2) fun hEq ↦
+    have h0 : ψ i₀ 0 < ψ i₀ (R i₀).u.val :=
+      lt_of_le_of_ne ((hψ_le i₀ 0 (R i₀).u.val).mpr (R i₀).u.property) fun hEq ↦
         (R i₀).hu_pos.ne
-          (le_antisymm (R i₀).u.2 ((hψ_le i₀ (R i₀).u.1 0).mp (le_of_eq hEq.symm)))
+          (le_antisymm (R i₀).u.property ((hψ_le i₀ (R i₀).u.val 0).mp (le_of_eq hEq.symm)))
     simpa [map_zero] using h0
   let _ : Fact (0 ≤ uW) := ⟨huW_pos.le⟩
   let uWSub : {w : W // 0 ≤ w} := ⟨uW, huW_pos.le⟩
   let V : Type (max u v w) := Set.Icc (0 : W) uW
   have hV_chain : IsMVChain V := isMVChain_icc_of_pos huW_pos
-  let ψL : ∀ i, UnitalLGroupHom (R i).G W (R i).u.1 uWSub.1 := fun i ↦
+  let ψL : ∀ i, UnitalLGroupHom (R i).G W (R i).u.val uWSub.val := fun i ↦
     { toAddMonoidHom := ψ i
       map_sup' := Monotone.map_sup fun _ _ h ↦ (hψ_le i _ _).mpr h
       map_inf' := Monotone.map_inf fun _ _ h ↦ (hψ_le i _ _).mpr h
       map_unit' := huW_eq i }
-  let βIcc : ∀ i, MVHom (Set.Icc (0 : (R i).G) (R i).u.1) V :=
+  let βIcc : ∀ i, MVHom (Set.Icc (0 : (R i).G) (R i).u.val) V :=
     fun i ↦ mundiciGammaHom (R i).u uWSub (ψL i)
   let β : ∀ i, MVHom (B i) V := fun i ↦ (βIcc i).comp (R i).iso.toMVHom
   have hβ_inj : ∀ i, Function.Injective (β i) := by
     intro i x y hxy
     have hψ_inj : Function.Injective (ψ i) := fun a b hab ↦
       le_antisymm ((hψ_le i a b).mp (le_of_eq hab)) ((hψ_le i b a).mp (le_of_eq hab.symm))
-    have hval : ψ i ((R i).iso x).1 = ψ i ((R i).iso y).1 :=
+    have hval : ψ i ((R i).iso x).val = ψ i ((R i).iso y).val :=
       congrArg Subtype.val hxy
     exact EquivLike.injective (R i).iso (Subtype.ext (hψ_inj hval))
   refine ⟨V, inferInstance, hV_chain, β, hβ_inj, fun i j ↦ ?_⟩
@@ -841,8 +847,8 @@ theorem isEmpty_mvHom_icc_two_three_int :
   have hmid : mvNeg mid = mid := Subtype.ext (by decide)
   have hf := congrArg Subtype.val (f.map_mvNeg mid)
   rw [hmid, coe_mvNeg_icc] at hf
-  have hlo : 0 ≤ ((f mid : Set.Icc (0 : ℤ) 3) : ℤ) := (f mid).2.1
-  have hhi : ((f mid : Set.Icc (0 : ℤ) 3) : ℤ) ≤ 3 := (f mid).2.2
+  have hlo : 0 ≤ ((f mid : Set.Icc (0 : ℤ) 3) : ℤ) := (f mid).property.1
+  have hhi : ((f mid : Set.Icc (0 : ℤ) 3) : ℤ) ≤ 3 := (f mid).property.2
   omega
 
 /-- The 2-element Boolean MV-chain `Set.Icc (0 : ℤ) 1` embeds into the incomparable finite
@@ -862,7 +868,7 @@ theorem exists_amalgamation_icc_two_three_int :
   let u₁ : {g : ℤ // 0 ≤ g} := ⟨1, by decide⟩
   let u₂ : {g : ℤ // 0 ≤ g} := ⟨2, by decide⟩
   let u₃ : {g : ℤ // 0 ≤ g} := ⟨3, by decide⟩
-  let φ₁ : UnitalLGroupHom ℤ ℤ u₁.1 u₂.1 :=
+  let φ₁ : UnitalLGroupHom ℤ ℤ u₁.val u₂.val :=
     { toAddMonoidHom :=
         { toFun := fun z ↦ 2 * z
           map_zero' := by simp
@@ -870,7 +876,7 @@ theorem exists_amalgamation_icc_two_three_int :
       map_sup' := Monotone.map_sup fun a b hab ↦ by omega
       map_inf' := Monotone.map_inf fun a b hab ↦ by omega
       map_unit' := by decide }
-  let φ₂ : UnitalLGroupHom ℤ ℤ u₁.1 u₃.1 :=
+  let φ₂ : UnitalLGroupHom ℤ ℤ u₁.val u₃.val :=
     { toAddMonoidHom :=
         { toFun := fun z ↦ 3 * z
           map_zero' := by simp

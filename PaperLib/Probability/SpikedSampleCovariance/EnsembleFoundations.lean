@@ -92,6 +92,11 @@ Marchenko–Pastur asymptotic regime:
   `ProbabilityTheory.rademacherNestedArray`,
   `ProbabilityTheory.isStandardizedFourthMomentIIDArray_rademacherNestedArray`: Borel–Cantelli
   schedule summability, uniform fourth-moment integrability, and nested infinite i.i.d. arrays.
+
+## References
+
+* Dong Chen, Jian Liu, Jie Wu, Guo-Wei Wei, *Persistent hyperdigraph homology and persistent
+  hyperdigraph Laplacians*, arXiv:2304.00345 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -160,7 +165,7 @@ eigenvalue for every `j : ℕ`. -/
 theorem IsHermitian.nthEigenvalue_eq_of_charpoly_eq {A B : Matrix q q ℝ}
     (hA : A.IsHermitian) (hB : B.IsHermitian) (hchar : A.charpoly = B.charpoly) (j : ℕ) :
     hA.nthEigenvalue j = hB.nthEigenvalue j := by
-  simp only [nthEigenvalue_def, hA.eigenvalues₀_eq_of_charpoly_eq hB hchar]
+  simp only [nthEigenvalue_def, (hA.eigenvalues₀_eq_eigenvalues₀_iff hB).mpr hchar]
 
 /-- For a positive-semidefinite real matrix `A`, the `j`-th eigenvalue of `A ^ 2` equals the square
 of the `j`-th eigenvalue of `A`. -/
@@ -175,7 +180,7 @@ theorem PosSemidef.nthEigenvalue_sq {A : Matrix q q ℝ} (hA : A.PosSemidef) (j 
       have hspec := congrArg (· ^ 2) hA.isHermitian.spectral_theorem
       rw [← map_pow, Unitary.conjStarAlgAut_apply, diagonal_pow] at hspec
       conv_lhs => rw [hspec, charpoly_mul_comm, ← Matrix.mul_assoc]
-      rw [Unitary.star_mul_self_of_mem hA.isHermitian.eigenvectorUnitary.2, Matrix.one_mul,
+      rw [Unitary.star_mul_self_of_mem hA.isHermitian.eigenvectorUnitary.property, Matrix.one_mul,
         charpoly_diagonal]
       let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card q))
       rw [← Equiv.prod_comp e]
@@ -238,8 +243,8 @@ theorem aestronglyMeasurable_nthEigenvalue {Ω : Type*} [MeasurableSpace Ω] {P 
       aemeasurable_pi_iff.mpr fun i ↦ aemeasurable_pi_iff.mpr fun j ↦ (hMeas i j).aemeasurable
     have hsub : AEMeasurable (Set.codRestrict M {A : Matrix q q ℝ | A.IsHermitian} hM) P :=
       hMaem.subtype_mk
-    have hcont :
-        Continuous (fun A : {A : Matrix q q ℝ // A.IsHermitian} ↦ A.2.eigenvalues₀ ⟨k, hk⟩) := by
+    have hcont : Continuous fun A : {A : Matrix q q ℝ // A.IsHermitian} ↦
+        A.property.eigenvalues₀ ⟨k, hk⟩ := by
       simpa only [Function.comp_def] using
         (continuous_apply (⟨k, hk⟩ : Fin (Fintype.card q))).comp
           (continuous_eigenvalues₀ (n := q) (𝕜 := ℝ))

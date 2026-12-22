@@ -972,12 +972,12 @@ private lemma neumann_halfSpace_ibp_restrict (hd : 0 < d)
       refine hpnot ?_
       rw [hU_half_pre]
       refine ⟨?_, hpW⟩
+      change e.symm p ∈ (H : Set _)
       have hv : verticalCoord (e.symm p) = p.fst := by
         rw [show e.symm p = euclideanSplitJoin p.snd p.fst from euclideanSplitEquiv_symm_apply hd p]
         exact verticalCoord_euclideanSplitJoin hd p.snd p.fst
-      have hp0 : 0 < p.fst := (mem_normalHalfSpace 0 p).mp hpH
-      simpa [H, e, modelDomain_true, coe_euclideanUpperHalfSpaceOpens,
-        mem_euclideanUpperHalfSpace, hv] using hp0
+      simpa only [H, modelDomain_true, coe_euclideanUpperHalfSpaceOpens,
+        mem_euclideanUpperHalfSpace, hv] using (mem_normalHalfSpace 0 p).mp hpH
     have hnot_ts : e.symm p ∉ tsupport (φ : EuclideanSpace ℝ (Fin d) → ℝ) :=
       fun ht ↦ hp_notW (φ.tsupport_subset ht)
     have hφ0 : (φ : EuclideanSpace ℝ (Fin d) → ℝ) (e.symm p) = 0 :=
@@ -988,8 +988,10 @@ private lemma neumann_halfSpace_ibp_restrict (hd : 0 < d)
         fderiv ℝ (φ : EuclideanSpace ℝ (Fin d) → ℝ) (e.symm p)
           (EuclideanSpace.single ⟨d - 1, Nat.sub_lt hd zero_lt_one⟩ (1 : ℝ)) :=
       fderiv_surfaceFactor_mul_test_dir hd hcd φ p
-    rw [hfdχ, hdφ0]
-    simp [χ, e, hφ0]
+    dsimp only [χ]
+    rw [hfdχ, hdφ0, show (euclideanSplitEquiv hd).toAffineIsometryEquiv.symm p = e.symm p from rfl,
+      hφ0]
+    simp
   have hsplit : (U_half : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (d - 1))))) =
       (U_half : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (d - 1))))) ∩
         (normalHalfSpace (E := EuclideanSpace ℝ (Fin (d - 1))) 0 : Set _) :=

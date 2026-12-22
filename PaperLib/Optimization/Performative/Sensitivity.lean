@@ -1,7 +1,8 @@
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 
 import TauCeti.Analysis.Convex.Strong
@@ -47,6 +48,11 @@ minimizer sensitivity under strong convexity.
 - `Performative.exists_isEpsilonSensitive_and_not`,
   `Performative.exists_isFirstOrderOptimalOn_and_not_isMinOn`: nontrivial positive and negative
   separation witnesses.
+
+## References
+
+* Joshua Cutler, Dmitriy Drusvyatskiy, Zaid Harchaoui, *Stochastic Optimization under
+  Distributional Drift*, arXiv:2108.07356 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -619,10 +625,18 @@ theorem exists_isFirstOrderOptimalOn_and_not_isMinOn :
       ¬ IsMinOn f Set.univ x := by
   refine ⟨fun t : ℝ ↦ -(t ^ 2), fun t : ℝ ↦ -2 * t, 0, ?_, ?_, ?_⟩
   · have hmul : HasFDerivAt (fun t : ℝ ↦ -(t ^ 2)) (0 : ℝ →L[ℝ] ℝ) (0 : ℝ) := by
-      convert ((hasFDerivAt_id (0 : ℝ)).mul (hasFDerivAt_id (0 : ℝ))).neg using 1
-      · funext t
-        simp [sq]
-      · simp
+      rw [hasFDerivAt_iff_tendsto]
+      have hfun : (fun x' : ℝ ↦ ‖x' - 0‖⁻¹ *
+          ‖(-(x' ^ 2) : ℝ) - -(0 ^ 2) - (0 : ℝ →L[ℝ] ℝ) (x' - 0)‖) = abs := by
+        ext x'
+        by_cases hx : x' = 0
+        · simp [hx]
+        · rw [show (0 : ℝ →L[ℝ] ℝ) (x' - 0) = 0 from rfl]
+          simp only [sub_zero, Real.norm_eq_abs, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
+            zero_pow, neg_zero, norm_neg, norm_pow, sq_abs]
+          rw [← sq_abs x', sq, ← mul_assoc, inv_mul_cancel₀ (abs_ne_zero.mpr hx), one_mul]
+      rw [hfun]
+      exact continuous_abs.tendsto' 0 0 abs_zero
     have hinner : innerSL ℝ (-2 * (0 : ℝ)) = (0 : ℝ →L[ℝ] ℝ) := by simp
     rwa [hinner]
   · simp [isFirstOrderOptimalOn_iff]

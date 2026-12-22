@@ -40,6 +40,12 @@ one-dimensional maps on $\mathbb{R}$:
 - `Dynamics.iterate_differentiableAt`, `Dynamics.iterate_crit_back`,
   `Dynamics.iterate_disp_bound`: differentiability, critical-point pullback, and linear
   displacement growth for iterates.
+
+## References
+
+* Jakub Bielawski, Thiparat Chotibut, Fryderyk Falniowski, Michał Misiurewicz, Georgios
+  Piliouras, *Interval maps mimicking circle rotations*, arXiv:2411.01495 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -189,7 +195,7 @@ theorem measure_preimage_eq_zero_of_countable_crit {f : ℝ → ℝ}
     volume (f ⁻¹' N) = 0 := by
   let C := {x : ℝ | deriv f x = 0}
   let I := {p : ℚ × ℚ // (p.1 : ℝ) ≤ p.2 ∧ ∀ y ∈ Set.Icc (p.1 : ℝ) p.2, deriv f y ≠ 0}
-  have hcover : f ⁻¹' N ⊆ C ∪ ⋃ p : I, f ⁻¹' N ∩ Set.Icc (p.1.1 : ℝ) p.1.2 := by
+  have hcover : f ⁻¹' N ⊆ C ∪ ⋃ p : I, f ⁻¹' N ∩ Set.Icc (p.val.1 : ℝ) p.val.2 := by
     intro x hx
     by_cases hcx : x ∈ C
     · exact Or.inl hcx
@@ -206,8 +212,8 @@ theorem measure_preimage_eq_zero_of_countable_crit {f : ℝ → ℝ}
       have hnc : ∀ y ∈ Set.Icc (p : ℝ) q, deriv f y ≠ 0 :=
         fun y hy ↦ hball (hsub_ball hy)
       exact ⟨⟨(p, q), hpq, hnc⟩, hx, hxp.le, hxq.le⟩
-  have hB_null : ∀ p : I, volume (f ⁻¹' N ∩ Set.Icc (p.1.1 : ℝ) p.1.2) = 0 :=
-    fun p ↦ measure_preimage_inter_Icc_eq_zero hf p.2.1 p.2.2 hN
+  have hB_null : ∀ p : I, volume (f ⁻¹' N ∩ Set.Icc (p.val.1 : ℝ) p.val.2) = 0 :=
+    fun p ↦ measure_preimage_inter_Icc_eq_zero hf p.property.1 p.property.2 hN
   exact measure_mono_null hcover
     (measure_union_null (hcrit.measure_zero volume) (measure_iUnion_null hB_null))
 

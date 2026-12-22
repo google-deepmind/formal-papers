@@ -5,14 +5,26 @@ public import TauCeti.Analysis.Pseudodifferential.Adjoint.Basic
 public import TauCeti.Analysis.Pseudodifferential.CalderonVaillancourt
 public import TauCeti.Analysis.Pseudodifferential.Composition.Basic
 public import TauCeti.Analysis.Pseudodifferential.L2
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Comp
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.ConicLift
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Continuity
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Deriv
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Elliptic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.ExternalProduct
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.HomogeneousAbove
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Map
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Remainder
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.SmulLeft
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Topology
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 public import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
 
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Pseudodifferential.CompactOperator
+import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 import TauCeti.Analysis.Sobolev.BesselPotential.Duality
-import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
 # Sobolev Operator Algebra, `L²`-Adjoint Duality, and Smoothing Compactness
@@ -32,7 +44,6 @@ out simultaneous global ellipticity and global compact spatial support in positi
   `TauCeti.Symbol.hasCompactSpatialSupport_ofSpatialSchwartz`
 * `TauCeti.Symbol.quantizeSobolev_inclusion_algebra`,
   `TauCeti.Symbol.inclusion_comp_quantizeSobolev`,
-  `TauCeti.Symbol.quantizeSobolev_ofSpatial_eq_smulLeftCLM`,
   `TauCeti.Symbol.quantizeSobolev_ofSpatialSchwartz_eq_smulLeftCLM`,
   `TauCeti.Symbol.quantizeSobolev_sharp_algebra`
 * `TauCeti.Symbol.quantizeUniformOrderZero_def`,
@@ -119,13 +130,8 @@ theorem quantizeSobolev_inclusion_algebra (h : m ≤ m') {a : Symbol n V W m}
     (ha : a.HasCompactSpatialSupport) (s : ℝ) :
     (Symbol.inclusion h a).quantizeSobolev (ha.inclusion h) s =
       BesselPotentialSpace.inclusion (by linarith : s - m' ≤ s - m) ∘L
-        a.quantizeSobolev ha s := by
-  refine BesselPotentialSpace.continuousLinearMap_ext ENNReal.ofNat_ne_top fun u ↦
-    BesselPotentialSpace.ext ?_
-  ext φ
-  rw [ContinuousLinearMap.comp_apply, BesselPotentialSpace.toDistr_inclusion,
-    toDistr_quantizeSobolev_toBesselPotentialSpaceCLM_apply,
-    toDistr_quantizeSobolev_toBesselPotentialSpaceCLM_apply, coefficient_inclusion]
+        a.quantizeSobolev ha s :=
+  quantizeSobolev_inclusion h ha (ha.inclusion h) s
 
 /-- **Naturality of Sobolev quantization across source Sobolev inclusions.** For `s₀ ≤ s₁` and
 any compactly spatially supported symbol `a` of order `m`, the Sobolev quantizations at orders
@@ -134,52 +140,18 @@ theorem inclusion_comp_quantizeSobolev {a : Symbol n V W m}
     (ha : a.HasCompactSpatialSupport) {s₀ s₁ : ℝ} (hs : s₀ ≤ s₁) :
     BesselPotentialSpace.inclusion (by linarith : s₀ - m ≤ s₁ - m) ∘L
         a.quantizeSobolev ha s₁ =
-      a.quantizeSobolev ha s₀ ∘L BesselPotentialSpace.inclusion hs := by
-  refine BesselPotentialSpace.continuousLinearMap_ext ENNReal.ofNat_ne_top fun u ↦
-    BesselPotentialSpace.ext ?_
-  ext φ
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    BesselPotentialSpace.toDistr_inclusion,
-    BesselPotentialSpace.inclusion_toBesselPotentialSpaceCLM,
-    toDistr_quantizeSobolev_toBesselPotentialSpaceCLM_apply,
-    toDistr_quantizeSobolev_toBesselPotentialSpaceCLM_apply]
+      a.quantizeSobolev ha s₀ ∘L BesselPotentialSpace.inclusion hs :=
+  (quantizeSobolev_comp_inclusion ha hs).symm
 
-/-- **Sobolev quantization of a compactly supported spatial multiplier.** For a scalar Schwartz
-function `χ` whose spatial symbol `M_χ(x, ξ) = χ(x) • id_V` has compact spatial support, the
-Sobolev quantization of `M_χ` at order `s` agrees with `BesselPotentialSpace.smulLeftCLM s χ`. -/
-theorem quantizeSobolev_ofSpatial_eq_smulLeftCLM (χ : 𝓢(CoordinateSpace n, ℂ))
-    {hf : ContDiff ℝ ∞ fun x : CoordinateSpace n ↦ χ x • ContinuousLinearMap.id ℂ V}
-    (hMχ :
-      (ofSpatial (fun x ↦ χ x • ContinuousLinearMap.id ℂ V) hf).HasCompactSpatialSupport)
-    (s : ℝ) :
-    BesselPotentialSpace.inclusion ((sub_zero s).symm.le : s ≤ s - 0) ∘L
-        (ofSpatial (fun x ↦ χ x • ContinuousLinearMap.id ℂ V) hf).quantizeSobolev hMχ s =
-      BesselPotentialSpace.smulLeftCLM s χ := by
-  refine BesselPotentialSpace.continuousLinearMap_ext ENNReal.ofNat_ne_top fun u ↦
-    BesselPotentialSpace.ext ?_
-  ext φ
-  rw [ContinuousLinearMap.comp_apply, BesselPotentialSpace.toDistr_inclusion,
-    toDistr_quantizeSobolev_toBesselPotentialSpaceCLM_apply,
-    BesselPotentialSpace.toDistr_smulLeftCLM, TemperedDistribution.smulLeftCLM_apply_apply,
-    SchwartzMap.toDistr_toBesselPotentialSpaceCLM, SchwartzMap.coe_apply]
-  refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  dsimp only
-  have hc : (ofSpatial (fun x ↦ χ x • ContinuousLinearMap.id ℂ V) hf).coefficient =
-      fun p ↦ (fun y ↦ χ y • ContinuousLinearMap.id ℂ V) p.1 :=
-    funext (coefficient_ofSpatial _ _)
-  rw [hc, quantizeSchwartzValue_comp_fst (fun y ↦ χ y • ContinuousLinearMap.id ℂ V) u x,
-    smul_apply, ContinuousLinearMap.id_apply,
-    SchwartzMap.smulLeftCLM_apply_apply χ.hasTemperateGrowth, smul_eq_mul, mul_comm (χ x),
-    mul_smul]
-
-/-- Specialization of `quantizeSobolev_ofSpatial_eq_smulLeftCLM` to `Symbol.ofSpatialSchwartz`. -/
+/-- Specialization of `quantizeSobolev_ofSpatial_smul` to `Symbol.ofSpatialSchwartz`. -/
 theorem quantizeSobolev_ofSpatialSchwartz_eq_smulLeftCLM {χ : 𝓢(CoordinateSpace n, ℂ)}
     (hχ : HasCompactSupport (χ : CoordinateSpace n → ℂ)) (s : ℝ) :
     BesselPotentialSpace.inclusion ((sub_zero s).symm.le : s ≤ s - 0) ∘L
         (ofSpatialSchwartz V χ).quantizeSobolev (hasCompactSpatialSupport_ofSpatialSchwartz V hχ)
           s =
-      BesselPotentialSpace.smulLeftCLM s χ :=
-  quantizeSobolev_ofSpatial_eq_smulLeftCLM χ _ s
+      BesselPotentialSpace.smulLeftCLM s χ := by
+  ext u : 1
+  simp [ofSpatialSchwartz_def, quantizeSobolev_ofSpatial_smul]
 
 /-- **Functoriality of Sobolev quantization under `#` composition.** For compactly spatially
 supported symbols `a` of order `m'` and `b` of order `m` between complex Hilbert spaces, the
@@ -190,27 +162,8 @@ theorem quantizeSobolev_sharp_algebra {a : Symbol n W U m'} {b : Symbol n V W m}
     a.quantizeSobolev ha (s - m) ∘L b.quantizeSobolev hb s =
       BesselPotentialSpace.inclusion (le_of_eq (by ring) : s - m - m' ≤ s - (m' + m)) ∘L
         (a.sharp b hb).quantizeSobolev (ha.sharp hb) s := by
-  refine BesselPotentialSpace.continuousLinearMap_ext ENNReal.ofNat_ne_top fun u ↦ ?_
-  set w : 𝓢(CoordinateSpace n, W) :=
-    (hb.hasCompactSupport_quantizeSchwartzValue u).toSchwartzMap
-      (b.contDiff_quantizeSchwartzValue u)
-  have hw_coe : ⇑w = quantizeSchwartzValue b.coefficient u :=
-    funext (HasCompactSupport.toSchwartzMap_toFun _ _)
-  have hbu : b.quantizeSobolev hb s (SchwartzMap.toBesselPotentialSpaceCLM s 2 u) =
-      SchwartzMap.toBesselPotentialSpaceCLM (s - m) 2 w := by
-    refine BesselPotentialSpace.ext ?_
-    ext φ
-    rw [toDistr_quantizeSobolev_toBesselPotentialSpaceCLM_apply,
-      SchwartzMap.toDistr_toBesselPotentialSpaceCLM, SchwartzMap.coe_apply, hw_coe]
-  refine BesselPotentialSpace.ext ?_
-  ext φ
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, hbu,
-    BesselPotentialSpace.toDistr_inclusion,
-    toDistr_quantizeSobolev_toBesselPotentialSpaceCLM_apply,
-    toDistr_quantizeSobolev_toBesselPotentialSpaceCLM_apply]
-  refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  dsimp only
-  rw [quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue hb u x]
+  ext u : 1
+  simp [quantizeSobolev_sharp ha hb (ha.sharp hb) s]
 
 /-- Characterization of `Symbol.quantizeUniformOrderZero` by conjugating the `L²`
 Calderón–Vaillancourt operator with `BesselPotentialSpace.toLpₗᵢ`. -/
@@ -270,7 +223,7 @@ private theorem coeFn_toLp_quantizeUniformOrderZero_toBesselPotentialSpaceCLM
   rw [quantizeUniformOrderZero_toBesselPotentialSpaceCLM ha
       ha.exists_eLpNorm_quantizeSchwartzValue_le,
     SchwartzMap.toLp_toBesselPotentialSpaceCLM_zero]
-  filter_upwards [(quantizeUniformCLM a ha u).coeFn_toLp 2 volume] with x hx
+  filter_upwards [(quantizeUniformCLM a ha u).coeFn_toLp (p := 2) (by norm_num) volume] with x hx
   rw [hx, coe_quantizeUniformCLM]
 
 /-- **`L²`-adjoint inner-product identity on `H^{0}`.** For an order-`0` symbol `a` with compact
@@ -304,13 +257,13 @@ theorem inner_quantizeSobolev_zero_eq (a : Symbol n V W 0) (ha : a.HasCompactSpa
       refine integral_congr_ae ?_
       filter_upwards [
         coeFn_toLp_quantizeUniformOrderZero_toBesselPotentialSpaceCLM a ha.isUniform u₀,
-        v₀.coeFn_toLp 2 volume] with x hx₁ hx₂
+        v₀.coeFn_toLp (p := 2) (by norm_num) volume] with x hx₁ hx₂
       rw [hx₁, hx₂]
     have hr : ∫ x, inner ℂ ((u₀.toLp 2 volume) x)
         ((B (SchwartzMap.toBesselPotentialSpaceCLM 0 2 v₀)).toLp x) =
         ∫ x, inner ℂ (u₀ x) (quantizeSchwartzValue (a.adjoint ha).coefficient v₀ x) := by
       refine integral_congr_ae ?_
-      filter_upwards [u₀.coeFn_toLp 2 volume,
+      filter_upwards [u₀.coeFn_toLp (p := 2) (by norm_num) volume,
         coeFn_toLp_quantizeUniformOrderZero_toBesselPotentialSpaceCLM (a.adjoint ha)
           (isUniform_adjoint a ha) v₀] with x hx₁ hx₂
       rw [hx₁, hx₂]
@@ -410,7 +363,8 @@ theorem not_isElliptic_and_hasCompactSpatialSupport {n : ℕ} {V W : Type*}
     rw [← norm_le_zero_iff]
     set rem : Symbol n V W (m - (1 : ℕ)) := a.remainder default 1
     obtain ⟨C, hC0, hC⟩ := rem.exists_bound {x₀} isCompact_singleton [] []
-    set D := C * 2 ^ (|m - (1 : ℕ)| / 2)
+    set M := max (((1 : ℝ) ^ 2) ^ ((m - (1 : ℕ)) / 2)) ((1 + (1 : ℝ) ^ 2) ^ ((m - (1 : ℕ)) / 2))
+    set D := C * M
     have key : ∀ᶠ t in atTop, ‖a.principal.coefficient (x₀, e₀)‖ ≤ D * t ^ (-1 : ℝ) := by
       filter_upwards [eventually_ge_atTop (2 : ℝ)] with t ht
       have ht0 : 0 < t := by linarith
@@ -422,12 +376,12 @@ theorem not_isElliptic_and_hasCompactSpatialSupport {n : ℕ} {V W : Type*}
             (by linarith [ht_norm] : 2 ≤ ‖t • e₀‖)]
       have h := hC x₀ rfl (t • e₀)
       rw [mixedDeriv_nil_nil, hrem, norm_neg, HomogeneousSymbol.norm_homogeneous _ x₀ e₀ ht0] at h
-      have hw := one_add_norm_sq_rpow_le_norm_rpow (by linarith [ht_norm] : 1 ≤ ‖t • e₀‖)
-        (m - (1 : ℕ))
-      simp only [List.length_nil, Nat.cast_zero, sub_zero, ht_norm] at h hw
+      have hw := one_add_norm_smul_sq_rpow_le_max_mul_rpow (c := 1) (d := 1) zero_lt_one
+        (by linarith : (1 : ℝ) ≤ t) ⟨he₀_norm.ge, he₀_norm.le⟩ (m - (1 : ℕ))
+      simp only [List.length_nil, Nat.cast_zero, sub_zero] at h
       refine le_of_mul_le_mul_left ?_ (Real.rpow_pos_of_pos ht0 m)
       calc t ^ m * ‖a.principal.coefficient (x₀, e₀)‖
-          ≤ C * (2 ^ (|m - (1 : ℕ)| / 2) * t ^ (m - (1 : ℕ))) :=
+          ≤ C * (M * t ^ (m - (1 : ℕ))) :=
             h.trans (mul_le_mul_of_nonneg_left hw hC0)
         _ = t ^ m * (D * t ^ (-1 : ℝ)) := by
             have ht_split : t ^ (m - (1 : ℕ)) = t ^ m * t ^ (-1 : ℝ) := by

@@ -43,6 +43,12 @@ $\{-1, 0, 1\}$-flows, and concrete witnesses on banana multigraphs.
   `Graph.not_exists_isNowhereZeroFlow_banana_bool_fin_one_zmod_two`,
   `Graph.not_isFlowConnected_banana_bool_fin_six_zmod_three`,
   `Graph.not_isKFlowConnected_banana_bool_fin_six_three`: positive and negative banana witnesses.
+
+## References
+
+* Lorenzo Giambagli, Lucille Calmon, Riccardo Muolo, Timoteo Carletti, Ginestra Bianconi,
+  *Diffusion-driven instability of topological signals coupled by the Dirac operator*,
+  arXiv:2207.07787 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -191,7 +197,7 @@ private theorem isTJoined_of_pairwise_disjoint_cycles (o : G.Orientation) (T : S
       rw [hg_eq, o.boundary_add, (o.isFlow_def f).mp ((o.isNowhereZeroFlow_def f).mp hf).1 v,
         zero_add, ← o.map_boundary, (o.isFlow_def _).mp (Q.isFlow_indicator o) v, map_zero]
     have hg_nz : ∀ e : E(G), g e ≠ 0 := fun e ↦ by
-      by_cases heQ : e.1 ∈ Q.walk.edges
+      by_cases heQ : e.val ∈ Q.walk.edges
       · have hrest0 : (rest.map (fun Q' ↦ Q'.indicator o e)).sum = 0 :=
           List.sum_eq_zero fun x hx ↦ by
             obtain ⟨Q', hQ'mem, rfl⟩ := List.mem_map.mp hx
@@ -219,7 +225,7 @@ variable [Finite E(G)]
 /-- The nowhere-zero `A`-flow reconfiguration graph $\mathcal{F}(G, A)$ with respect to `o`. -/
 def flowGraph (o : G.Orientation) (A : Type w) [AddCommGroup A] :
     SimpleGraph {f : E(G) → A // o.IsNowhereZeroFlow f} where
-  Adj f g := ∃ t : A, o.IsFlowStep t f.1 g.1
+  Adj f g := ∃ t : A, o.IsFlowStep t f.val g.val
   symm := ⟨fun _ _ ⟨t, h⟩ ↦ ⟨t, h.symm⟩⟩
   loopless := ⟨fun f ⟨t, _, _, ht, Q, hQ⟩ ↦ by
     have hne : Q.walk.edges ≠ [] := fun hnil ↦
@@ -233,12 +239,12 @@ def flowGraph (o : G.Orientation) (A : Type w) [AddCommGroup A] :
 
 @[simp] theorem flowGraph_adj_iff (o : G.Orientation) [AddCommGroup A]
     (f g : {f : E(G) → A // o.IsNowhereZeroFlow f}) :
-    (o.flowGraph A).Adj f g ↔ ∃ t : A, o.IsFlowStep t f.1 g.1 := Iff.rfl
+    (o.flowGraph A).Adj f g ↔ ∃ t : A, o.IsFlowStep t f.val g.val := Iff.rfl
 
 /-- Reachability in `o.flowGraph A` is equivalent to `Set.univ`-joinedness. -/
 theorem flowGraph_reachable_iff_isTJoined (o : G.Orientation) [AddCommGroup A]
     (f g : {f : E(G) → A // o.IsNowhereZeroFlow f}) :
-    (o.flowGraph A).Reachable f g ↔ o.IsTJoined Set.univ f.1 g.1 := by
+    (o.flowGraph A).Reachable f g ↔ o.IsTJoined Set.univ f.val g.val := by
   rw [SimpleGraph.reachable_eq_reflTransGen]
   refine ⟨fun h ↦ by induction h with
     | refl => exact Relation.ReflTransGen.refl
@@ -246,7 +252,8 @@ theorem flowGraph_reachable_iff_isTJoined (o : G.Orientation) [AddCommGroup A]
     fun h ↦ ?_⟩
   suffices ∀ x y : E(G) → A, o.IsTJoined Set.univ x y →
       ∀ (hx : o.IsNowhereZeroFlow x) (hy : o.IsNowhereZeroFlow y),
-        Relation.ReflTransGen (o.flowGraph A).Adj ⟨x, hx⟩ ⟨y, hy⟩ from this f.1 g.1 h f.2 g.2
+        Relation.ReflTransGen (o.flowGraph A).Adj ⟨x, hx⟩ ⟨y, hy⟩ from
+    this f.val g.val h f.property g.property
   intro x y hxy; induction hxy with
   | refl => intro _ _; exact .refl
   | tail _ hstep ih => intro hx _; obtain ⟨t, _, hst⟩ := hstep; exact .tail (ih hx hst.1) ⟨t, hst⟩
@@ -254,19 +261,21 @@ theorem flowGraph_reachable_iff_isTJoined (o : G.Orientation) [AddCommGroup A]
 /-- Changing the reference orientation induces an isomorphism of flow reconfiguration graphs. -/
 noncomputable def flowGraphIso (o₁ o₂ : G.Orientation) (A : Type w) [AddCommGroup A] :
     o₁.flowGraph A ≃g o₂.flowGraph A where
-  toFun f := ⟨o₁.transportFlow o₂ f.1, (o₁.isNowhereZeroFlow_transportFlow_iff o₂ f.1).mpr f.2⟩
-  invFun g := ⟨o₂.transportFlow o₁ g.1, (o₂.isNowhereZeroFlow_transportFlow_iff o₁ g.1).mpr g.2⟩
+  toFun f :=
+    ⟨o₁.transportFlow o₂ f.val, (o₁.isNowhereZeroFlow_transportFlow_iff o₂ f.val).mpr f.property⟩
+  invFun g :=
+    ⟨o₂.transportFlow o₁ g.val, (o₂.isNowhereZeroFlow_transportFlow_iff o₁ g.val).mpr g.property⟩
   left_inv _ := Subtype.ext (by simp)
   right_inv _ := Subtype.ext (by simp)
   map_rel_iff' := by intro _ _; simp [flowGraph_adj_iff]
 
 @[simp] theorem coe_flowGraphIso_apply (o₁ o₂ : G.Orientation) (A : Type w) [AddCommGroup A]
     (f : {f : E(G) → A // o₁.IsNowhereZeroFlow f}) :
-    (o₁.flowGraphIso o₂ A f).1 = o₁.transportFlow o₂ f.1 := by rfl
+    (o₁.flowGraphIso o₂ A f).val = o₁.transportFlow o₂ f.val := by rfl
 
 @[simp] theorem coe_flowGraphIso_symm_apply (o₁ o₂ : G.Orientation) (A : Type w) [AddCommGroup A]
     (g : {g : E(G) → A // o₂.IsNowhereZeroFlow g}) :
-    ((o₁.flowGraphIso o₂ A).symm g).1 = o₂.transportFlow o₁ g.1 := by rfl
+    ((o₁.flowGraphIso o₂ A).symm g).val = o₂.transportFlow o₁ g.val := by rfl
 
 /-- Orientation-indexed flow-connectedness: `o.flowGraph A` is preconnected. -/
 def IsFlowConnected (o : G.Orientation) (A : Type w) [AddCommGroup A] : Prop :=
@@ -297,29 +306,31 @@ theorem isIntKFlow_def (o : G.Orientation) (k : ℕ) (f : E(G) → ℤ) :
 /-- The nowhere-zero integer `k`-flow reconfiguration graph $\mathcal{F}(G, k)$. -/
 def intFlowGraph (o : G.Orientation) (k : ℕ) :
     SimpleGraph {f : E(G) → ℤ // o.IsIntKFlow k f} where
-  Adj f g := ∃ t : ℤ, o.IsFlowStep t f.1 g.1
+  Adj f g := ∃ t : ℤ, o.IsFlowStep t f.val g.val
   symm := ⟨fun _ _ ⟨t, h⟩ ↦ ⟨t, h.symm⟩⟩
-  loopless := ⟨fun f h ↦ (o.flowGraph ℤ).loopless.irrefl ⟨f.1, f.2.1⟩ h⟩
+  loopless := ⟨fun f h ↦ (o.flowGraph ℤ).loopless.irrefl ⟨f.val, f.property.1⟩ h⟩
 
 @[simp] theorem intFlowGraph_adj_iff (o : G.Orientation) (k : ℕ)
     (f g : {f : E(G) → ℤ // o.IsIntKFlow k f}) :
-    (o.intFlowGraph k).Adj f g ↔ ∃ t : ℤ, o.IsFlowStep t f.1 g.1 := Iff.rfl
+    (o.intFlowGraph k).Adj f g ↔ ∃ t : ℤ, o.IsFlowStep t f.val g.val := Iff.rfl
 
 /-- Changing the reference orientation induces an isomorphism of integer `k`-flow graphs. -/
 noncomputable def intFlowGraphIso (o₁ o₂ : G.Orientation) (k : ℕ) :
     o₁.intFlowGraph k ≃g o₂.intFlowGraph k :=
-  { toFun := fun f ↦ ⟨o₁.transportFlow o₂ f.1, (o₁.isIntKFlow_transportFlow_iff o₂ k f.1).mpr f.2⟩
-    invFun := fun g ↦ ⟨o₂.transportFlow o₁ g.1, (o₂.isIntKFlow_transportFlow_iff o₁ k g.1).mpr g.2⟩
+  { toFun := fun f ↦
+      ⟨o₁.transportFlow o₂ f.val, (o₁.isIntKFlow_transportFlow_iff o₂ k f.val).mpr f.property⟩
+    invFun := fun g ↦
+      ⟨o₂.transportFlow o₁ g.val, (o₂.isIntKFlow_transportFlow_iff o₁ k g.val).mpr g.property⟩
     left_inv := fun _ ↦ Subtype.ext (by simp), right_inv := fun _ ↦ Subtype.ext (by simp)
     map_rel_iff' := by intro _ _; simp [intFlowGraph_adj_iff] }
 
 @[simp] theorem coe_intFlowGraphIso_apply (o₁ o₂ : G.Orientation) (k : ℕ)
     (f : {f : E(G) → ℤ // o₁.IsIntKFlow k f}) :
-    (o₁.intFlowGraphIso o₂ k f).1 = o₁.transportFlow o₂ f.1 := by rfl
+    (o₁.intFlowGraphIso o₂ k f).val = o₁.transportFlow o₂ f.val := by rfl
 
 @[simp] theorem coe_intFlowGraphIso_symm_apply (o₁ o₂ : G.Orientation) (k : ℕ)
     (g : {g : E(G) → ℤ // o₂.IsIntKFlow k g}) :
-    ((o₁.intFlowGraphIso o₂ k).symm g).1 = o₂.transportFlow o₁ g.1 := by rfl
+    ((o₁.intFlowGraphIso o₂ k).symm g).val = o₂.transportFlow o₁ g.val := by rfl
 
 /-- Orientation-indexed `k`-flow-connectedness: `o.intFlowGraph k` is preconnected. -/
 def IsKFlowConnected (o : G.Orientation) (k : ℕ) : Prop := (o.intFlowGraph k).Preconnected
@@ -382,8 +393,8 @@ def mapOrientation (Φ : G.Iso H) (o : G.Orientation) : H.Orientation where
 
 /-- Push a directed cycle forward along a multigraph isomorphism `Φ : G.Iso H`. -/
 def mapDirectedCycle (Φ : G.Iso H) (Q : G.DirectedCycle) : H.DirectedCycle :=
-  { base := (Φ.vertexEquiv ⟨Q.base, Q.base_mem⟩).1
-    base_mem := (Φ.vertexEquiv ⟨Q.base, Q.base_mem⟩).2
+  { base := (Φ.vertexEquiv ⟨Q.base, Q.base_mem⟩).val
+    base_mem := (Φ.vertexEquiv ⟨Q.base, Q.base_mem⟩).property
     walk := Φ.mapWalk (x := ⟨Q.base, Q.base_mem⟩) (y := ⟨Q.base, Q.base_mem⟩) Q.walk
     isCycle := (Φ.isCycle_mapWalk (x := ⟨Q.base, Q.base_mem⟩) Q.walk).mpr Q.isCycle, rev := Q.rev }
 
@@ -397,13 +408,14 @@ private theorem walkIndicator_mapWalk_aux (Φ : G.Iso H) (o : G.Orientation) {x 
     rw [Φ.mapWalk_cons (x := ⟨x, hx⟩) (y := ⟨y, hf.right_mem⟩) (z := ⟨z, hy⟩) f hf p,
       Orientation.walkIndicator_cons, Orientation.walkIndicator_cons, ih hf.right_mem hy]
     congr 1
-    have hfm : (Φ.edgeEquiv ⟨f, hf.edge_mem⟩).1 ∈ E(H) := (Φ.edgeEquiv ⟨f, hf.edge_mem⟩).2
-    have hsub : (⟨(Φ.edgeEquiv ⟨f, hf.edge_mem⟩).1, hfm⟩ : E(H)) =
+    have hfm : (Φ.edgeEquiv ⟨f, hf.edge_mem⟩).val ∈ E(H) :=
+      (Φ.edgeEquiv ⟨f, hf.edge_mem⟩).property
+    have hsub : (⟨(Φ.edgeEquiv ⟨f, hf.edge_mem⟩).val, hfm⟩ : E(H)) =
         Φ.edgeEquiv ⟨f, hf.edge_mem⟩ := Subtype.ext rfl
-    have he_iff : Φ.edgeEquiv e = ⟨(Φ.edgeEquiv ⟨f, hf.edge_mem⟩).1, hfm⟩ ↔
+    have he_iff : Φ.edgeEquiv e = ⟨(Φ.edgeEquiv ⟨f, hf.edge_mem⟩).val, hfm⟩ ↔
         e = ⟨f, hf.edge_mem⟩ := by rw [hsub, Φ.edgeEquiv.injective.eq_iff]
-    have ht_iff : ((Φ.mapOrientation o).tail ⟨(Φ.edgeEquiv ⟨f, hf.edge_mem⟩).1, hfm⟩).1 =
-        (Φ.vertexEquiv ⟨x, hx⟩).1 ↔ (o.tail ⟨f, hf.edge_mem⟩).1 = x := by
+    have ht_iff : ((Φ.mapOrientation o).tail ⟨(Φ.edgeEquiv ⟨f, hf.edge_mem⟩).val, hfm⟩).val =
+        (Φ.vertexEquiv ⟨x, hx⟩).val ↔ (o.tail ⟨f, hf.edge_mem⟩).val = x := by
       rw [hsub, Φ.mapOrientation_tail, ← Subtype.ext_iff, Φ.vertexEquiv.injective.eq_iff,
         Subtype.ext_iff]
     simp only [he_iff, ht_iff]
@@ -465,15 +477,15 @@ theorem isFlowConnected_iff [Finite E(G)] [Finite E(H)] (Φ : G.Iso H) (A : Type
   let oG := Orientation.ofEdgeEnds G; let oH := Φ.mapOrientation oG
   rw [G.isFlowConnected_iff_of_orientation oG A, H.isFlowConnected_iff_of_orientation oH A]
   exact SimpleGraph.Iso.preconnected_iff (G := oG.flowGraph A) (H := oH.flowGraph A)
-    { toFun := fun f ↦ ⟨f.1 ∘ Φ.edgeEquiv.symm,
-        (Φ.isNowhereZeroFlow_comp_edgeEquiv_symm_iff oG f.1).mpr f.2⟩
-      invFun := fun g ↦ ⟨g.1 ∘ Φ.edgeEquiv,
-        (Φ.isNowhereZeroFlow_comp_edgeEquiv_symm_iff oG (g.1 ∘ Φ.edgeEquiv)).mp
-          (by simpa [Function.comp_assoc] using g.2)⟩
+    { toFun := fun f ↦ ⟨f.val ∘ Φ.edgeEquiv.symm,
+        (Φ.isNowhereZeroFlow_comp_edgeEquiv_symm_iff oG f.val).mpr f.property⟩
+      invFun := fun g ↦ ⟨g.val ∘ Φ.edgeEquiv,
+        (Φ.isNowhereZeroFlow_comp_edgeEquiv_symm_iff oG (g.val ∘ Φ.edgeEquiv)).mp
+          (by simpa [Function.comp_assoc] using g.property)⟩
       left_inv := fun _ ↦ Subtype.ext (funext fun _ ↦ by simp)
       right_inv := fun _ ↦ Subtype.ext (funext fun _ ↦ by simp)
       map_rel_iff' := fun {f g} ↦
-        exists_congr fun t ↦ Φ.isFlowStep_comp_edgeEquiv_symm_iff oG t f.1 g.1 }
+        exists_congr fun t ↦ Φ.isFlowStep_comp_edgeEquiv_symm_iff oG t f.val g.val }
 
 /-- Multigraph isomorphism invariance of `Graph.IsKFlowConnected`. -/
 theorem isKFlowConnected_iff [Finite E(G)] [Finite E(H)] (Φ : G.Iso H) (k : ℕ) :
@@ -486,13 +498,13 @@ theorem isKFlowConnected_iff [Finite E(G)] [Finite E(H)] (Φ : G.Iso H) (k : ℕ
     exact and_congr_right fun _ ↦
       ⟨fun hb e ↦ by simpa using hb (Φ.edgeEquiv e), fun hb e' ↦ hb (Φ.edgeEquiv.symm e')⟩
   exact SimpleGraph.Iso.preconnected_iff (G := oG.intFlowGraph k) (H := oH.intFlowGraph k)
-    { toFun := fun f ↦ ⟨f.1 ∘ Φ.edgeEquiv.symm, (hk f.1).mpr f.2⟩
-      invFun := fun g ↦ ⟨g.1 ∘ Φ.edgeEquiv,
-        (hk (g.1 ∘ Φ.edgeEquiv)).mp (by simpa [Function.comp_assoc] using g.2)⟩
+    { toFun := fun f ↦ ⟨f.val ∘ Φ.edgeEquiv.symm, (hk f.val).mpr f.property⟩
+      invFun := fun g ↦ ⟨g.val ∘ Φ.edgeEquiv,
+        (hk (g.val ∘ Φ.edgeEquiv)).mp (by simpa [Function.comp_assoc] using g.property)⟩
       left_inv := fun _ ↦ Subtype.ext (funext fun _ ↦ by simp)
       right_inv := fun _ ↦ Subtype.ext (funext fun _ ↦ by simp)
       map_rel_iff' := fun {f g} ↦
-        exists_congr fun t ↦ Φ.isFlowStep_comp_edgeEquiv_symm_iff oG t f.1 g.1 }
+        exists_congr fun t ↦ Φ.isFlowStep_comp_edgeEquiv_symm_iff oG t f.val g.val }
 
 end Iso
 
@@ -533,9 +545,10 @@ orientation. -/
 theorem IsEven.exists_eulerian_orientation [Finite V(G)] [Finite E(G)] (hG : G.IsEven) :
     ∃ o : G.Orientation, o.IsEulerian := by
   let _ := Fintype.ofFinite V(G); let _ := Fintype.ofFinite E(G); classical
-  let d : V(G) → ℕ := fun v ↦ G.degree v.1 / 2
-  have h2d (v : V(G)) : 2 * d v = G.degree v.1 := by
-    obtain ⟨k, hk⟩ := (G.isEven_iff_forall_even_degree.mp hG) v.1 v.2; simp only [d, hk]; omega
+  let d : V(G) → ℕ := fun v ↦ G.degree v.val / 2
+  have h2d (v : V(G)) : 2 * d v = G.degree v.val := by
+    obtain ⟨k, hk⟩ := (G.isEven_iff_forall_even_degree.mp hG) v.val v.property
+    simp only [d, hk]; omega
   have hsum_d : ∑ v : V(G), d v = Fintype.card E(G) := by
     have h2 : 2 * ∑ v : V(G), d v = 2 * Fintype.card E(G) := by
       rw [Finset.mul_sum, Finset.sum_congr rfl fun v _ ↦ h2d v,
@@ -544,7 +557,7 @@ theorem IsEven.exists_eulerian_orientation [Finite V(G)] [Finite E(G)] (hG : G.I
   have hint (S : Finset V(G)) : (G.internalEdges S).card ≤ ∑ v ∈ S, d v := by
     let Sα : Finset α := S.map ⟨Subtype.val, Subtype.val_injective⟩
     have hSα_sub : (Sα : Set α) ⊆ V(G) := fun x hx ↦ by
-      rcases Finset.mem_map.mp (Finset.mem_coe.mp hx) with ⟨v, _, rfl⟩; exact v.2
+      rcases Finset.mem_map.mp (Finset.mem_coe.mp hx) with ⟨v, _, rfl⟩; exact v.property
     have hS_sub : Sα.subtype (· ∈ V(G)) = S := by ext v; simp [Sα]
     have hdegS := G.sum_degree_eq_two_mul_ncard_induce_add_ncard_edgeCut hSα_sub
     have hsumS : ∑ x ∈ Sα, G.degree x = 2 * ∑ v ∈ S, d v := by
@@ -609,7 +622,7 @@ theorem exists_cycle_decomposition_of_isFlow_sign [Finite V(G)] [Finite E(G)] (o
     ∃ Qs : List G.DirectedCycle,
       Qs.Pairwise (fun Q₁ Q₂ ↦ Q₁.walk.edges.Disjoint Q₂.walk.edges) ∧
       (∀ e, h e = (Qs.map (fun Q ↦ Q.indicator o e)).sum) ∧
-      (∀ Q ∈ Qs, ∀ e : E(G), e.1 ∈ Q.walk.edges → Q.indicator o e = h e) := by
+      (∀ Q ∈ Qs, ∀ e : E(G), e.val ∈ Q.walk.edges → Q.indicator o e = h e) := by
   let _ := Fintype.ofFinite V(G); let _ := Fintype.ofFinite E(G); classical
   let o' : G.Orientation :=
     { tail := fun e ↦ if h e < 0 then o.head e else o.tail e
@@ -650,7 +663,7 @@ theorem exists_cycle_decomposition_of_isFlow_sign [Finite V(G)] [Finite E(G)] (o
     (fun _ _ _ ↦ AddSubgroup.mem_top _)
   have hD_sum : D.cycleAssignment = fR := by
     have := D.pathAssignment_add_cycleAssignment
-    rw [PathCycleDecomposition.pathAssignment_def, D.paths_eq_nil hfR_circ] at this
+    rw [PathCycleDecomposition.pathAssignment_def, D.paths_eq_nil_iff.mpr hfR_circ] at this
     simpa using this
   have hweight_one : ∀ c ∈ D.cycles, c.weight = 1 := fun c hc ↦ by
     have hcyc := D.isCycle_walk c hc
@@ -679,18 +692,19 @@ theorem exists_cycle_decomposition_of_isFlow_sign [Finite V(G)] [Finite E(G)] (o
       hweight_one _ (List.getElem_mem hi), hweight_one _ (List.getElem_mem hj), hD_sum] at hpair
     have := hfR_le_one a; omega
   let mkCycle (c : WeightedClosedWalk o'.Hom ℤ) (hc : c.walk.IsCycle) : G.DirectedCycle :=
-    { base := c.base.1, base_mem := c.base.2, walk := o'.forgetWalk c.walk
+    { base := c.base.val, base_mem := c.base.property, walk := o'.forgetWalk c.walk
       isCycle := (o'.isCycle_forgetWalk_iff c.walk).mpr hc, rev := false }
   let Qs_nl : List G.DirectedCycle :=
-    D.cycles.attach.map fun x ↦ mkCycle x.1 (D.isCycle_walk x.1 x.2)
+    D.cycles.attach.map fun x ↦ mkCycle x.val (D.isCycle_walk x.val x.property)
   let loopList : List E(G) :=
     (Finset.univ.filter fun e : E(G) ↦ o.tail e = o.head e ∧ h e ≠ 0).toList
   let Qs_loop : List G.DirectedCycle := loopList.attach.map fun x ↦
     DirectedCycle.ofIsLoopAt
-      ((o.tail_eq_head_iff_isLoopAt x.1).mp (Finset.mem_filter.mp (Finset.mem_toList.mp x.2)).2.1)
-      (decide (h x.1 < 0))
+      ((o.tail_eq_head_iff_isLoopAt x.val).mp
+        (Finset.mem_filter.mp (Finset.mem_toList.mp x.property)).2.1)
+      (decide (h x.val < 0))
   have hnl_no_loop : ∀ c (hc : c ∈ D.cycles) (e : E(G)),
-      e.1 ∈ (o'.forgetWalk c.walk).edges → o.tail e ≠ o.head e := fun c hc e he hth ↦ by
+      e.val ∈ (o'.forgetWalk c.walk).edges → o.tail e ≠ o.head e := fun c hc e he hth ↦ by
     rw [o'.edges_forgetWalk, List.mem_map] at he; obtain ⟨a, ha_mem, ha_eq⟩ := he
     have hpos : 0 < h_nl a.2.2.edge := by
       simpa [fR, o'.toAssignment_apply] using D.pos_of_mem_arrows_of_mem_cycles hc ha_mem
@@ -711,10 +725,10 @@ theorem exists_cycle_decomposition_of_isFlow_sign [Finite V(G)] [Finite E(G)] (o
     · rw [List.pairwise_map, List.pairwise_iff_getElem]; intro i j hi hj hij e he₁ he₂
       have hi' : i < D.cycles.length := by simpa using hi
       have hj' : j < D.cycles.length := by simpa using hj
-      have h1 : D.cycles.attach[i].1 = D.cycles[i] := by simp
-      have h2 : D.cycles.attach[j].1 = D.cycles[j] := by simp
-      change e ∈ (o'.forgetWalk D.cycles.attach[i].1.walk).edges at he₁
-      change e ∈ (o'.forgetWalk D.cycles.attach[j].1.walk).edges at he₂
+      have h1 : D.cycles.attach[i].val = D.cycles[i] := by simp
+      have h2 : D.cycles.attach[j].val = D.cycles[j] := by simp
+      change e ∈ (o'.forgetWalk D.cycles.attach[i].val.walk).edges at he₁
+      change e ∈ (o'.forgetWalk D.cycles.attach[j].val.walk).edges at he₂
       rw [h1, o'.edges_forgetWalk, List.mem_map] at he₁
       rw [h2, o'.edges_forgetWalk, List.mem_map] at he₂
       obtain ⟨a₁, ha₁, rfl⟩ := he₁; obtain ⟨a₂, ha₂, heq⟩ := he₂
@@ -750,7 +764,7 @@ theorem exists_cycle_decomposition_of_isFlow_sign [Finite V(G)] [Finite E(G)] (o
             loopList.map fun e' ↦ if e = e' then (if h e < 0 then (-1 : ℤ) else 1) else 0 := by
           simp only [Qs_loop, List.map_map]
           rw [List.map_congr_left (g := fun x ↦
-              if e = x.1 then (if h e < 0 then (-1 : ℤ) else 1) else 0) fun ⟨e', _⟩ _ ↦ by
+              if e = x.val then (if h e < 0 then (-1 : ℤ) else 1) else 0) fun ⟨e', _⟩ _ ↦ by
             by_cases heq : e = e'
             · subst heq; simpa using DirectedCycle.indicator_ofIsLoopAt_self
                 ((o.tail_eq_head_iff_isLoopAt e).mp hth) (decide (h e < 0)) o
@@ -767,7 +781,7 @@ theorem exists_cycle_decomposition_of_isFlow_sign [Finite V(G)] [Finite E(G)] (o
       have hmap : Qs_nl.map (fun Q ↦ Q.indicator o e) =
           D.cycles.map fun c ↦ o.relSign o' e * c.assignment (o'.arrow e) := by
         simp only [Qs_nl, List.map_map]
-        rw [List.map_congr_left (g := fun x ↦ o.relSign o' e * x.1.assignment (o'.arrow e))
+        rw [List.map_congr_left (g := fun x ↦ o.relSign o' e * x.val.assignment (o'.arrow e))
           fun ⟨c, hc⟩ _ ↦ hnl_ind c hc e]
         exact List.attach_map_val (l := D.cycles)
           (f := fun c ↦ o.relSign o' e * c.assignment (o'.arrow e))
@@ -782,7 +796,7 @@ theorem exists_cycle_decomposition_of_isFlow_sign [Finite V(G)] [Finite E(G)] (o
     · obtain ⟨⟨c, hc⟩, _, rfl⟩ := List.mem_map.mp hQnl
       have hth : o.tail e ≠ o.head e := hnl_no_loop c hc e heQ
       have ha_mem : (⟨o'.tail e, o'.head e, o'.arrow e⟩ : o'.TotalHom) ∈ c.walk.arrows := by
-        have heQ' : e.1 ∈ (o'.forgetWalk c.walk).edges := heQ
+        have heQ' : e.val ∈ (o'.forgetWalk c.walk).edges := heQ
         rw [o'.edges_forgetWalk, List.mem_map] at heQ'; obtain ⟨a, ham, hae⟩ := heQ'
         have haeq : a = ⟨o'.tail e, o'.head e, o'.arrow e⟩ :=
           o'.totalHom_edge_val_injective (by simpa using hae)
@@ -816,16 +830,16 @@ private def bananaOrient (n : ℕ) :
 private theorem banana_boundary_eq (n : ℕ) {A : Type w} [AddCommGroup A]
     (f : E(Graph.banana false true (Set.univ : Set (Fin n))) → A)
     (v : V(Graph.banana false true (Set.univ : Set (Fin n)))) :
-    (bananaOrient n).boundary f v = if v.1 = true then ∑ i : Fin n, f ⟨i, Set.mem_univ _⟩
+    (bananaOrient n).boundary f v = if v.val = true then ∑ i : Fin n, f ⟨i, Set.mem_univ _⟩
       else -(∑ i : Fin n, f ⟨i, Set.mem_univ _⟩) := by
   let _ : Fintype E(Graph.banana false true (Set.univ : Set (Fin n))) := Fintype.ofFinite _
   rw [(bananaOrient n).boundary_eq_sum]
   have hsum : (∑ e : E(Graph.banana false true (Set.univ : Set (Fin n))), f e) =
       ∑ i : Fin n, f ⟨i, Set.mem_univ _⟩ :=
-    Finset.sum_bij (fun e _ ↦ e.1) (fun _ _ ↦ Finset.mem_univ _)
+    Finset.sum_bij (fun e _ ↦ e.val) (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ h ↦ Subtype.ext h) (fun i _ ↦ ⟨⟨i, Set.mem_univ _⟩, Finset.mem_univ _, rfl⟩)
       fun _ _ ↦ rfl
-  rcases (show v.1 = false ∨ v.1 = true by cases v.1 <;> simp) with hv | hv <;>
+  rcases (show v.val = false ∨ v.val = true by cases v.val <;> simp) with hv | hv <;>
     · have hv' : v = ⟨_, by simp⟩ := Subtype.ext hv; subst hv'
       simp [bananaOrient, hsum]
 
@@ -855,8 +869,8 @@ theorem isFlowConnected_banana_bool_fin_two_zmod_two :
   · rw [G.isFlowConnected_iff_of_orientation (bananaOrient 2) (ZMod 2)]; intro f g
     have hz2 : ∀ x : ZMod 2, x ≠ 0 → x = 1 := by decide
     have hfg : f = g := Subtype.ext (funext fun e ↦
-      (hz2 _ ((((bananaOrient 2).isNowhereZeroFlow_def _).mp f.2).2 e)).trans
-        (hz2 _ ((((bananaOrient 2).isNowhereZeroFlow_def _).mp g.2).2 e)).symm)
+      (hz2 _ ((((bananaOrient 2).isNowhereZeroFlow_def _).mp f.property).2 e)).trans
+        (hz2 _ ((((bananaOrient 2).isNowhereZeroFlow_def _).mp g.property).2 e)).symm)
     exact hfg ▸ .refl f
 
 /-- Negative witness 1: the 1-edge banana multigraph on `Bool` (a bridge) has no nowhere-zero
@@ -912,12 +926,12 @@ theorem not_isFlowConnected_banana_bool_fin_six_zmod_three :
   set G := Graph.banana false true (Set.univ : Set (Fin 6)); let o := bananaOrient 6
   rw [G.isFlowConnected_iff_of_orientation o (ZMod 3)]
   let f₁ : E(G) → ZMod 3 := fun _ ↦ 1
-  let f₂ : E(G) → ZMod 3 := fun e ↦ if e.1.1 < 3 then 1 else 2
+  let f₂ : E(G) → ZMod 3 := fun e ↦ if e.val.val < 3 then 1 else 2
   have hf₁ : o.IsNowhereZeroFlow f₁ := (o.isNowhereZeroFlow_def f₁).mpr
     ⟨(banana_isFlow_iff 6 f₁).mpr (by decide), fun _ ↦ by change (1 : ZMod 3) ≠ 0; decide⟩
   have hf₂ : o.IsNowhereZeroFlow f₂ := (o.isNowhereZeroFlow_def f₂).mpr
     ⟨(banana_isFlow_iff 6 f₂).mpr (by decide), fun ⟨i, _⟩ ↦ by
-      change (if i.1 < 3 then (1 : ZMod 3) else 2) ≠ 0; fin_cases i <;> decide⟩
+      change (if i.val < 3 then (1 : ZMod 3) else 2) ≠ 0; fin_cases i <;> decide⟩
   intro hconn; obtain ⟨p⟩ := hconn ⟨f₁, hf₁⟩ ⟨f₂, hf₂⟩
   have hne : (⟨f₁, hf₁⟩ : {f : E(G) → ZMod 3 // o.IsNowhereZeroFlow f}) ≠ ⟨f₂, hf₂⟩ := fun heq ↦
     absurd (congrFun (congrArg Subtype.val heq) ⟨3, Set.mem_univ _⟩)
@@ -937,16 +951,18 @@ theorem not_isKFlowConnected_banana_bool_fin_six_three :
   let o := bananaOrient 6
   rw [G.isKFlowConnected_iff_of_orientation o 3]
   let red : ℤ →+ ZMod 3 := Int.castAddHom (ZMod 3)
-  let F₁ : E(G) → ℤ := fun e ↦ if e.1.1 < 2 then 2 else -1
-  let F₂ : E(G) → ℤ := fun e ↦ if e.1.1 < 3 then 1 else -1
+  let F₁ : E(G) → ℤ := fun e ↦ if e.val.val < 2 then 2 else -1
+  let F₂ : E(G) → ℤ := fun e ↦ if e.val.val < 3 then 1 else -1
   have hF₁ : o.IsIntKFlow 3 F₁ := (o.isIntKFlow_def 3 F₁).mpr
     ⟨(o.isNowhereZeroFlow_def F₁).mpr ⟨(banana_isFlow_iff 6 F₁).mpr (by decide), fun ⟨i, _⟩ ↦ by
-        change (if i.1 < 2 then (2 : ℤ) else -1) ≠ 0; fin_cases i <;> decide⟩,
-      fun ⟨i, _⟩ ↦ by change |(if i.1 < 2 then (2 : ℤ) else -1)| < (3 : ℕ); fin_cases i <;> decide⟩
+        change (if i.val < 2 then (2 : ℤ) else -1) ≠ 0; fin_cases i <;> decide⟩,
+      fun ⟨i, _⟩ ↦ by
+        change |(if i.val < 2 then (2 : ℤ) else -1)| < (3 : ℕ); fin_cases i <;> decide⟩
   have hF₂ : o.IsIntKFlow 3 F₂ := (o.isIntKFlow_def 3 F₂).mpr
     ⟨(o.isNowhereZeroFlow_def F₂).mpr ⟨(banana_isFlow_iff 6 F₂).mpr (by decide), fun ⟨i, _⟩ ↦ by
-        change (if i.1 < 3 then (1 : ℤ) else -1) ≠ 0; fin_cases i <;> decide⟩,
-      fun ⟨i, _⟩ ↦ by change |(if i.1 < 3 then (1 : ℤ) else -1)| < (3 : ℕ); fin_cases i <;> decide⟩
+        change (if i.val < 3 then (1 : ℤ) else -1) ≠ 0; fin_cases i <;> decide⟩,
+      fun ⟨i, _⟩ ↦ by
+        change |(if i.val < 3 then (1 : ℤ) else -1)| < (3 : ℕ); fin_cases i <;> decide⟩
   have hred_nz : ∀ (F : E(G) → ℤ), o.IsIntKFlow 3 F → o.IsNowhereZeroFlow (red ∘ F) := fun F hF ↦ by
     obtain ⟨hFnz, hFbd⟩ := (o.isIntKFlow_def 3 F).mp hF
     obtain ⟨hFflow, hFne⟩ := (o.isNowhereZeroFlow_def F).mp hFnz
@@ -955,25 +971,26 @@ theorem not_isKFlowConnected_banana_bool_fin_six_three :
     rcases (show F e = -2 ∨ F e = -1 ∨ F e = 1 ∨ F e = 2 by omega) with h | h | h | h <;>
       simp only [Function.comp_apply, red, h] <;> decide
   have hF₁_red : ∀ e : E(G), red (F₁ e) = (2 : ZMod 3) := fun ⟨i, _⟩ ↦ by
-    change Int.castAddHom (ZMod 3) (if i.1 < 2 then (2 : ℤ) else -1) = 2; fin_cases i <;> decide
+    change Int.castAddHom (ZMod 3) (if i.val < 2 then (2 : ℤ) else -1) = 2; fin_cases i <;> decide
   have hstep : ∀ u v : {f : E(G) → ℤ // o.IsIntKFlow 3 f},
-      (o.intFlowGraph 3).Adj u v → (∀ e, red (u.1 e) = 2) → ∀ e, red (v.1 e) = 2 := by
+      (o.intFlowGraph 3).Adj u v → (∀ e, red (u.val e) = 2) → ∀ e, red (v.val e) = 2 := by
     rintro u v ⟨t, _, _, _, Q, hQ⟩ hu; by_cases ht0 : red t = 0
     · intro e; have h1 := congrArg red (hQ e)
       simp only [map_add, map_zsmul, ht0, zsmul_zero, add_zero] at h1; rw [h1, hu e]
     · exfalso
-      have hu_eq : -(red ∘ u.1) = (fun _ : E(G) ↦ (1 : ZMod 3)) := funext fun e ↦ by
+      have hu_eq : -(red ∘ u.val) = (fun _ : E(G) ↦ (1 : ZMod 3)) := funext fun e ↦ by
         simp only [Pi.neg_apply, Function.comp_apply, hu e]; decide
       exact bananaSix_const_one_isolated_zmod_three _ (-red t)
-        ((o.isFlowStep_def (-red t) (fun _ ↦ (1 : ZMod 3)) (-(red ∘ v.1))).mpr
-          ⟨hu_eq ▸ (hred_nz u.1 u.2).neg, (hred_nz v.1 v.2).neg, neg_ne_zero.mpr ht0, Q, fun e ↦ by
-            have h1 := congrArg (fun x ↦ -red x) (hQ e)
-            have hue : -red (u.1 e) = (1 : ZMod 3) := by rw [hu e]; decide
-            simpa only [Pi.neg_apply, Function.comp_apply, map_add, map_zsmul, neg_add_rev,
-              ← zsmul_neg, hue, add_comm] using h1⟩)
+        ((o.isFlowStep_def (-red t) (fun _ ↦ (1 : ZMod 3)) (-(red ∘ v.val))).mpr
+          ⟨hu_eq ▸ (hred_nz u.val u.property).neg, (hred_nz v.val v.property).neg,
+            neg_ne_zero.mpr ht0, Q, fun e ↦ by
+              have h1 := congrArg (fun x ↦ -red x) (hQ e)
+              have hue : -red (u.val e) = (1 : ZMod 3) := by rw [hu e]; decide
+              simpa only [Pi.neg_apply, Function.comp_apply, map_add, map_zsmul, neg_add_rev,
+                ← zsmul_neg, hue, add_comm] using h1⟩)
   intro hconn; obtain ⟨p⟩ := hconn ⟨F₁, hF₁⟩ ⟨F₂, hF₂⟩
   have hwalk : ∀ {u v : {f : E(G) → ℤ // o.IsIntKFlow 3 f}},
-      (o.intFlowGraph 3).Walk u v → (∀ e, red (u.1 e) = 2) → ∀ e, red (v.1 e) = 2 := fun w ↦ by
+      (o.intFlowGraph 3).Walk u v → (∀ e, red (u.val e) = 2) → ∀ e, red (v.val e) = 2 := fun w ↦ by
     induction w with | nil => exact id | cons h _ ih => exact fun hu ↦ ih (hstep _ _ h hu)
   exact absurd (hwalk p hF₁_red ⟨0, Set.mem_univ _⟩) (by change (1 : ZMod 3) ≠ 2; decide)
 

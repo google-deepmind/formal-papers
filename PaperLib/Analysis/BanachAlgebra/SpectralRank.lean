@@ -60,6 +60,11 @@ This module develops Aupetit–Mouton's spectral rank theory for unital complex 
   `BanachAlgebra.spectralRank_sum_le`, `BanachAlgebra.spectralRank_add_le`,
   `BanachAlgebra.spectralRank_ne_top_of_mem_socle`,
   `BanachAlgebra.mem_socle_iff_spectralRank_ne_top`.
+
+## References
+
+* Francois Schulz, *Banach algebra mappings preserving the invertibility of linear pencils*,
+  arXiv:2402.03950 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -279,7 +284,7 @@ private lemma exists_inj_range_eq_of_encard_eq {S : Set ℂ} {n : ℕ} (hS : S.e
   ext z
   simp only [Set.mem_range]
   constructor
-  · rintro ⟨i, rfl⟩; exact hfin.mem_toFinset.mp (e i).2
+  · rintro ⟨i, rfl⟩; exact hfin.mem_toFinset.mp (e i).property
   · intro hz
     exact ⟨e.symm ⟨z, hfin.mem_toFinset.mpr hz⟩, by simp⟩
 
@@ -384,8 +389,8 @@ private lemma spectrum_sum_smul_orth_subset {n : ℕ} {p : Fin n → A} {c : Fin
   have hne : ∀ i, μ - c i ≠ 0 := fun i h ↦ hnot ⟨i, (sub_eq_zero.mp h).symm⟩
   let v : hP.Corner := hP.compress (∑ i, (μ - c i)⁻¹ • p i)
   have hcompress_eq : ∀ d : Fin n → ℂ,
-      (hP.compress (∑ i, d i • p i)).1 = ∑ i, d i • p i := fun d ↦ by
-    calc (hP.compress (∑ i, d i • p i)).1
+      (hP.compress (∑ i, d i • p i)).val = ∑ i, d i • p i := fun d ↦ by
+    calc (hP.compress (∑ i, d i • p i)).val
         = ((∑ j, p j) * (∑ i, d i • p i)) * (∑ k, p k) := IsIdempotentElem.val_compress hP _
       _ = (∑ i, (∑ j, p j) * (d i • p i)) * (∑ k, p k) :=
             congrArg (· * ∑ k, p k) (Finset.mul_sum _ _ _)
@@ -401,7 +406,7 @@ private lemma spectrum_sum_smul_orth_subset {n : ℕ} {p : Fin n → A} {c : Fin
     · rw [smul_mul_smul_comm, hidem i]
     · intro j _ hji; rw [smul_mul_smul_comm, horth i j hji.symm, smul_zero]
     · intro hi; exact absurd (Finset.mem_univ i) hi
-  have hsub_val : (algebraMap ℂ hP.Corner μ - hP.compress (∑ i, c i • p i)).1 =
+  have hsub_val : (algebraMap ℂ hP.Corner μ - hP.compress (∑ i, c i • p i)).val =
       ∑ i, (μ - c i) • p i := by
     rw [IsIdempotentElem.Corner.val_sub, IsIdempotentElem.Corner.val_algebraMap, hcompress_eq,
       Finset.smul_sum, ← Finset.sum_sub_distrib]
@@ -478,16 +483,16 @@ theorem exists_riesz_decomp_of_mem_maximalRankSet (hJ : Ring.jacobson A = ⊥) {
       rw [hp_spec i₀, Set.mem_singleton_iff]; exact (hf0 i₀).symm
     rw [spectrum.notMem_iff, map_zero, zero_sub, IsUnit.neg_iff] at h0not
     obtain ⟨b₀u, hb₀u⟩ := h0not
-    have hb₀_inv : (↑b₀u⁻¹ : (hp_idem i₀).Corner).1 * (x * a) = p i₀ := by
+    have hb₀_inv : (↑b₀u⁻¹ : (hp_idem i₀).Corner).val * (x * a) = p i₀ := by
       have h1 := congrArg Subtype.val b₀u.inv_mul
       rw [IsIdempotentElem.Corner.val_mul, hb₀u, IsIdempotentElem.val_compress,
         IsIdempotentElem.Corner.val_one] at h1
-      calc (↑b₀u⁻¹ : (hp_idem i₀).Corner).1 * (x * a)
-          = (↑b₀u⁻¹ : (hp_idem i₀).Corner).1 * p i₀ * (x * a) := by
+      calc (↑b₀u⁻¹ : (hp_idem i₀).Corner).val * (x * a)
+          = (↑b₀u⁻¹ : (hp_idem i₀).Corner).val * p i₀ * (x * a) := by
               rw [(hp_idem i₀).corner_val_mul]
-        _ = (↑b₀u⁻¹ : (hp_idem i₀).Corner).1 * ((p i₀ * p i₀) * (x * a)) := by
+        _ = (↑b₀u⁻¹ : (hp_idem i₀).Corner).val * ((p i₀ * p i₀) * (x * a)) := by
               rw [(hp_idem i₀).eq, mul_assoc]
-        _ = (↑b₀u⁻¹ : (hp_idem i₀).Corner).1 * (p i₀ * (x * a) * p i₀) := by
+        _ = (↑b₀u⁻¹ : (hp_idem i₀).Corner).val * (p i₀ * (x * a) * p i₀) := by
               congr 1
               calc p i₀ * p i₀ * (x * a) = p i₀ * (p i₀ * (x * a)) := mul_assoc _ _ _
                 _ = p i₀ * ((x * a) * p i₀) := by rw [(hp_comm i₀).eq]
@@ -518,8 +523,8 @@ theorem exists_riesz_decomp_of_mem_maximalRankSet (hJ : Ring.jacobson A = ⊥) {
         change IsUnit (algebraMap ℂ (hp_idem i₀).Corner β - w)
         convert hu using 1
         simp only [v, map_sub]; abel
-      let u : A := v.1 * (↑b₀u⁻¹ : (hp_idem i₀).Corner).1 * x + (1 - p i₀) * x
-      have hua : u * a = v.1 + (1 - p i₀) * (x * a) := by
+      let u : A := v.val * (↑b₀u⁻¹ : (hp_idem i₀).Corner).val * x + (1 - p i₀) * x
+      have hua : u * a = v.val + (1 - p i₀) * (x * a) := by
         simp only [u, add_mul, mul_assoc, hb₀_inv, (hp_idem i₀).corner_val_mul]
       have hcomm_u : Commute (p i₀) (u * a) := by
         change p i₀ * (u * a) = (u * a) * p i₀
@@ -539,7 +544,7 @@ theorem exists_riesz_decomp_of_mem_maximalRankSet (hJ : Ring.jacobson A = ⊥) {
       have hcomp2 : (hp_idem i₀).one_sub.compress (u * a) =
           (hp_idem i₀).one_sub.compress (x * a) := Subtype.ext <| by
         rw [IsIdempotentElem.val_compress, IsIdempotentElem.val_compress, hua, mul_add, add_mul]
-        have h1 : (1 - p i₀) * v.1 * (1 - p i₀) = 0 := by
+        have h1 : (1 - p i₀) * v.val * (1 - p i₀) = 0 := by
           rw [sub_mul, one_mul, (hp_idem i₀).mul_corner_val, sub_self, zero_mul]
         rw [h1, zero_add, ← mul_assoc, (hp_idem i₀).one_sub.eq]
       have hspec_ua : spectrum ℂ (u * a) = spectrum ℂ v ∪ (spectrum ℂ (x * a) \ {f i₀}) := by
@@ -596,7 +601,7 @@ theorem exists_riesz_decomp_of_mem_maximalRankSet (hJ : Ring.jacobson A = ⊥) {
     have hgt : (0 : ℕ∞) < ⨆ z : A, (spectrum ℂ (z * (a * (1 - P))) \ {0}).encard :=
       pos_iff_ne_zero.mpr hrank_ne0
     obtain ⟨z, hz⟩ := lt_iSup_iff.mp hgt
-    obtain ⟨μ, hμ⟩ := Set.nonempty_iff_ne_empty.mpr (mt Set.encard_eq_zero.mpr (ne_of_gt hz))
+    obtain ⟨μ, hμ⟩ := Set.ne_empty_iff_nonempty.mp (mt Set.encard_eq_zero.mpr (ne_of_gt hz))
     have hμ0 : μ ≠ 0 := hμ.2
     have hμ_comp :
         μ ∈ spectrum ℂ (hP_idem.one_sub.compress ((1 - P) * z * a)) := by
@@ -635,7 +640,7 @@ theorem exists_riesz_decomp_of_mem_maximalRankSet (hJ : Ring.jacobson A = ⊥) {
         mul_sum_orth_idempotent (fun i ↦ (hp_idem i).eq) hp_orth, sub_self, smul_zero]
     have hcompP : hP_idem.compress (u * a) =
         hP_idem.compress (∑ i, (t * f i) • p i) := Subtype.ext <| by
-      calc (hP_idem.compress (u * a)).1 = (∑ i, (t * f i) • p i) * P := by
+      calc (hP_idem.compress (u * a)).val = (∑ i, (t * f i) • p i) * P := by
             rw [IsIdempotentElem.val_compress, hPb]
         _ = ∑ i, (t * f i) • p i := by
             rw [Finset.sum_mul]
@@ -647,7 +652,7 @@ theorem exists_riesz_decomp_of_mem_maximalRankSet (hJ : Ring.jacobson A = ⊥) {
               rw [mul_smul_comm, smul_mul_assoc,
                 sum_orth_idempotent_mul (fun i ↦ (hp_idem i).eq) hp_orth,
                 mul_sum_orth_idempotent (fun i ↦ (hp_idem i).eq) hp_orth]).symm
-        _ = (hP_idem.compress (∑ i, (t * f i) • p i)).1 := by
+        _ = (hP_idem.compress (∑ i, (t * f i) • p i)).val := by
             rw [IsIdempotentElem.val_compress]
             exact (congrArg (· * P) (Finset.mul_sum _ _ _)).symm
     have hcompQ : hP_idem.one_sub.compress (u * a) =
@@ -1197,7 +1202,7 @@ theorem spectralRank_sum_le_of_mul_right_isMinimalIdempotent (hJ : Ring.jacobson
         _ = c • (b_i j • w₀) := Subtype.ext (mul_smul_comm c (b_i j) (w₀ : A))
     choose w hw using hspan_j
     let W : Submodule ℂ (Ideal.span {p_i r}) :=
-      Submodule.span ℂ (Set.range fun j : cls r ↦ w j.1 j.2)
+      Submodule.span ℂ (Set.range fun j : cls r ↦ w j.val j.property)
     have hrange_le : LinearMap.range Lr ≤ W := by
       rintro _ ⟨y, rfl⟩
       change (∑ j, b_i j) • y ∈ W
@@ -1209,7 +1214,7 @@ theorem spectralRank_sum_le_of_mul_right_isMinimalIdempotent (hJ : Ring.jacobson
         exact Submodule.smul_mem _ c (Submodule.subset_span ⟨⟨j, hj⟩, rfl⟩)
       · have hnot : ¬rel j r := fun h ↦ hj (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hrel_symm h⟩)
         have hzero : b_i j • y = 0 := Subtype.ext <| by
-          obtain ⟨t, ht⟩ := Ideal.mem_span_singleton'.mp y.2
+          obtain ⟨t, ht⟩ := Ideal.mem_span_singleton'.mp y.property
           change b_i j * (y : A) = 0
           rw [← ht, ← hb_p j, mul_assoc (b_i j), ← mul_assoc (p_i j)]
           have : p_i j * t * p_i r = 0 := by by_contra hne; exact hnot ⟨t, hne⟩
@@ -1219,7 +1224,7 @@ theorem spectralRank_sum_le_of_mul_right_isMinimalIdempotent (hJ : Ring.jacobson
     have hW_fin : FiniteDimensional ℂ W :=
       FiniteDimensional.span_of_finite ℂ (Set.finite_range _)
     have hW_dim : Module.finrank ℂ W ≤ (cls r).card := by
-      let g : cls r → Ideal.span {p_i r} := fun j ↦ w j.1 j.2
+      let g : cls r → Ideal.span {p_i r} := fun j ↦ w j.val j.property
       calc Module.finrank ℂ W ≤ Fintype.card (cls r) := finrank_range_le_card g
         _ = (cls r).card := Fintype.card_coe (cls r)
     by_contra hgt
@@ -1283,14 +1288,14 @@ theorem spectralRank_sum_le (hJ : Ring.jacobson A = ⊥) {n : ℕ} {a_i : Fin n 
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     by_cases h0 : a_i i = 0 <;> simp [h0]
   let e : Fin s.card ≃ s := (Fintype.equivFinOfCardEq (Fintype.card_coe s)).symm
-  have hsum' : ∑ i, a_i i = ∑ k : Fin s.card, a_i (e k).1 := by
+  have hsum' : ∑ i, a_i i = ∑ k : Fin s.card, a_i (e k).val := by
     rw [hsum, ← Finset.sum_coe_sort s]
-    exact (Equiv.sum_comp e (fun x : s ↦ a_i x.1)).symm
+    exact (Equiv.sum_comp e (fun x : s ↦ a_i x.val)).symm
   have hex_p : ∀ k : Fin s.card,
-      ∃ p : A, IsMinimalIdempotent p ∧ a_i (e k).1 * p = a_i (e k).1 := by
+      ∃ p : A, IsMinimalIdempotent p ∧ a_i (e k).val * p = a_i (e k).val := by
     intro k
-    have hne : a_i (e k).1 ≠ 0 := (Finset.mem_filter.mp (e k).2).2
-    have hr1 : spectralRank (a_i (e k).1) = 1 :=
+    have hne : a_i (e k).val ≠ 0 := (Finset.mem_filter.mp (e k).property).2
+    have hr1 : spectralRank (a_i (e k).val) = 1 :=
       le_antisymm (h _) (Order.one_le_iff_pos.mpr
         (pos_iff_ne_zero.mpr (mt (spectralRank_eq_zero_iff hJ).mp hne)))
     exact exists_isMinimalIdempotent_mul_right_of_spectralRank_eq_one hJ hr1

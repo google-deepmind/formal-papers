@@ -385,12 +385,12 @@ private lemma isCoprime_of_no_common_root {p q : Polynomial ℂ} (hq : q ≠ 0)
     _ = ↑u⁻¹ * ↑u := by rw [← hbez, hu]
     _ = 1 := Units.inv_mul u
 
-private lemma toLin'_aeval {N : ℕ} (M : Matrix (Fin N) (Fin N) ℂ) (p : Polynomial ℂ) :
-    Matrix.toLin' (Polynomial.aeval M p) = Polynomial.aeval (Matrix.toLin' M) p := by
-  have hpow : ∀ k : ℕ, Matrix.toLin' (M ^ k) = (Matrix.toLin' M) ^ k := fun k ↦ by
+private lemma mulVecLin_aeval {N : ℕ} (M : Matrix (Fin N) (Fin N) ℂ) (p : Polynomial ℂ) :
+    (Polynomial.aeval M p).mulVecLin = Polynomial.aeval M.mulVecLin p := by
+  have hpow : ∀ k : ℕ, (M ^ k).mulVecLin = M.mulVecLin ^ k := fun k ↦ by
     induction k with
     | zero => ext v i; simp
-    | succ k ih => rw [pow_succ, pow_succ, Matrix.toLin'_mul, ih]; rfl
+    | succ k ih => rw [pow_succ, pow_succ, Matrix.mulVecLin_mul, ih]; rfl
   induction p using Polynomial.induction_on' with
   | add p q hp hq => simp [map_add, hp, hq]
   | monomial k c =>
@@ -470,11 +470,11 @@ theorem exists_conj_blockDiag_of_coprime_charpoly {N : ℕ}
       IsUnit Q ∧
       Q * M = (Matrix.fromBlocks M₁ 0 0 M₂).reindex e e * Q ∧
       M₁.charpoly = p₁ ∧ M₂.charpoly = p₂ := by
-  let f := Matrix.toLin' M
+  let f := M.mulVecLin
   let V₁ := LinearMap.ker (Polynomial.aeval f p₁)
   let V₂ := LinearMap.ker (Polynomial.aeval f p₂)
   have hf_ch : Polynomial.aeval f M.charpoly = 0 := by
-    rw [← toLin'_aeval, Matrix.aeval_self_charpoly, map_zero]
+    rw [← mulVecLin_aeval, Matrix.aeval_self_charpoly, Matrix.mulVecLin_zero]
   rcases hcop with ⟨u, v, huv⟩
   have hcompl : IsCompl V₁ V₂ := by
     rw [isCompl_iff]
@@ -520,11 +520,11 @@ theorem exists_conj_blockDiag_of_coprime_charpoly {N : ℕ}
           Module.Basis.map_repr, LinearEquiv.trans_apply, hfe₁ j, Module.Basis.prod_repr_inl, M₁']
       | inr j => simp only [Matrix.fromBlocks_apply₁₂, Matrix.zero_apply, LinearMap.toMatrix_apply,
           b, Module.Basis.map_repr, LinearEquiv.trans_apply, hfe₂ j, Module.Basis.prod_repr_inl,
-          map_zero, Finsupp.coe_zero, Pi.zero_apply]
+          map_zero, FunLike.coe_zero, Pi.zero_apply]
     | inr i => cases j with
       | inl j => simp only [Matrix.fromBlocks_apply₂₁, Matrix.zero_apply, LinearMap.toMatrix_apply,
           b, Module.Basis.map_repr, LinearEquiv.trans_apply, hfe₁ j, Module.Basis.prod_repr_inr,
-          map_zero, Finsupp.coe_zero, Pi.zero_apply]
+          map_zero, FunLike.coe_zero, Pi.zero_apply]
       | inr j => simp only [Matrix.fromBlocks_apply₂₂, LinearMap.toMatrix_apply, b,
           Module.Basis.map_repr, LinearEquiv.trans_apply, hfe₂ j, Module.Basis.prod_repr_inr, M₂']
   have hcard : Fintype.card (Fin d₁ ⊕ Fin d₂) = Fintype.card (Fin N) := by
@@ -1019,11 +1019,11 @@ private lemma eulerDerivNilsson_monomial_C (k : ℕ) (c : ℂ) :
       (Polynomial.monomial m (HahnSeries.C ((m + 1 : ℂ) * c))).coeff j
     rw [HahnSeries.coeff_eulerDerivNilsson]
     simp only [Polynomial.coeff_monomial, Finsupp.single_apply]
-    by_cases hjm : m = j
+    by_cases hjm : j = m
     · subst hjm
-      simp only [Nat.succ_ne_self, ↓reduceIte, map_zero, zero_add]
+      simp only [(Nat.succ_ne_self j).symm, ↓reduceIte, map_zero, zero_add]
       rw [← HahnSeries.C_mul_eq_smul, ← map_mul]
-    · by_cases h1 : m + 1 = j <;> simp [h1, hjm]
+    · by_cases h1 : j = m + 1 <;> simp [h1, hjm]
 
 private lemma exists_fundamental_const_nilpotent {N : ℕ} (B₀ : Matrix (Fin N) (Fin N) ℂ)
     (z : ℂ) (hnilp : (B₀ - z • 1) ^ N = 0) :

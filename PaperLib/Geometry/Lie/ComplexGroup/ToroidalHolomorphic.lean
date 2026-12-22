@@ -41,6 +41,11 @@ complex normed space `V₀` whose `ℂ`-span is all of `V₀` and which admits n
   on `ℝ` is constant on `ℂ`.
 * `LieGroup.eq_const_of_holomorphic_periodic`: the Cousin--Morimoto holomorphic constancy theorem
   for toroidal groups.
+
+## References
+
+* Oleg Aristov, *The structure of the linearizer of a connected complex Lie group*,
+  arXiv:2203.04145 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -210,23 +215,25 @@ private lemma exists_local_norm_bound_Icc {V F : Type*}
         hsub₂ (Metric.ball_subset_ball (min_le_right _ _) hv)⟩
     exact le_of_lt (hUW hp)
   choose r hr_pos hr_bound using hloc
-  have hcover : Set.Icc (0 : ℝ) 1 ⊆ ⋃ u : Set.Icc (0 : ℝ) 1, Metric.ball u.1 (r u.1 u.2) :=
+  have hcover : Set.Icc (0 : ℝ) 1 ⊆ ⋃ u : Set.Icc (0 : ℝ) 1,
+    Metric.ball u.val (r u.val u.property) :=
     fun u hu ↦ Set.mem_iUnion.mpr ⟨⟨u, hu⟩, Metric.mem_ball_self (hr_pos u hu)⟩
   rcases isCompact_Icc.elim_finite_subcover
-      (fun u : Set.Icc (0 : ℝ) 1 ↦ Metric.ball u.1 (r u.1 u.2))
+      (fun u : Set.Icc (0 : ℝ) 1 ↦ Metric.ball u.val (r u.val u.property))
       (fun _ ↦ Metric.isOpen_ball) hcover with ⟨t, ht⟩
   have ht_ne : t.Nonempty := by
     by_contra hemp; rw [Finset.not_nonempty_iff_eq_empty] at hemp
     have := ht (show (0 : ℝ) ∈ Set.Icc 0 1 from ⟨le_rfl, zero_le_one⟩)
     simp [hemp] at this
-  refine ⟨t.inf' ht_ne (fun u ↦ r u.1 u.2),
-    (Finset.lt_inf'_iff ht_ne).mpr (fun u _ ↦ hr_pos u.1 u.2),
-    t.sup' ht_ne (fun u ↦ ‖G z₀ u.1‖ + 1), fun w hw u hu ↦ ?_⟩
+  refine ⟨t.inf' ht_ne (fun u ↦ r u.val u.property),
+    (Finset.lt_inf'_iff ht_ne).mpr (fun u _ ↦ hr_pos u.val u.property),
+    t.sup' ht_ne (fun u ↦ ‖G z₀ u.val‖ + 1), fun w hw u hu ↦ ?_⟩
   rcases Set.mem_iUnion₂.mp (ht hu) with ⟨v, hv_mem, huv⟩
-  have hwv : w ∈ Metric.ball z₀ (r v.1 v.2) :=
-    Metric.ball_subset_ball (Finset.inf'_le (fun x : Set.Icc (0 : ℝ) 1 ↦ r x.1 x.2) hv_mem) hw
-  exact (hr_bound v.1 v.2 w hwv u huv).trans
-    (Finset.le_sup' (fun x : Set.Icc (0 : ℝ) 1 ↦ ‖G z₀ x.1‖ + 1) hv_mem)
+  have hwv : w ∈ Metric.ball z₀ (r v.val v.property) :=
+    Metric.ball_subset_ball (Finset.inf'_le (fun x : Set.Icc (0 : ℝ) 1 ↦
+      r x.val x.property) hv_mem) hw
+  exact (hr_bound v.val v.property w hwv u huv).trans
+    (Finset.le_sup' (fun x : Set.Icc (0 : ℝ) 1 ↦ ‖G z₀ x.val‖ + 1) hv_mem)
 
 private lemma hasFDerivAt_torusFourierCoeff {V E : Type*}
     [NormedAddCommGroup V] [NormedSpace ℂ V]
@@ -313,9 +320,9 @@ theorem differentiable_torusFourierCoeff {V E : Type*}
   fun z ↦ (hasFDerivAt_torusFourierCoeff hF hF' hderiv n z).differentiableAt
 
 private lemma fourier_neg_one_coe_eq_exp (m : ℤ) (u : ℝ) :
-    fourier (T := (1 : ℝ)) (-m) (u : AddCircle (1 : ℝ)) =
+    AddCircle.fourier (T := (1 : ℝ)) (-m) (u : AddCircle (1 : ℝ)) =
       Complex.exp (-2 * Real.pi * Complex.I * (m : ℂ) * (u : ℂ)) := by
-  rw [fourier_coe_apply]; congr 1; push_cast; ring
+  rw [AddCircle.fourier_coe_apply]; congr 1; push_cast; ring
 
 private lemma eq_zero_of_forall_integral_exp_eq_zero {h : ℝ → ℂ}
     (hh : Continuous h) (hper : Function.Periodic h 1)
@@ -336,13 +343,14 @@ private lemma eq_zero_of_forall_integral_exp_eq_zero {h : ℝ → ℂ}
       rw [h10, AddCircle.liftIco_zero_coe_apply ⟨le_rfl, zero_lt_one⟩, h01]
     · exact AddCircle.liftIco_zero_coe_apply ⟨hx.1, hlt⟩
   have hH_zero : H = 0 := by
-    apply ContinuousMap.eq_zero_of_forall_fourierCoeff_eq_zero H
+    apply (ContinuousMap.eq_zero_iff_forall_fourierCoeff_eq_zero H).mpr
     intro m
-    rw [fourierCoeff_eq_intervalIntegral (⇑H) m 0]
+    rw [AddCircle.fourierCoeff_eq_intervalIntegral (⇑H) m 0]
     simp only [div_one, one_smul, zero_add]
     have hcongr :
         ∫ x in (0 : ℝ)..1,
-          fourier (T := (1 : ℝ)) (-m) (x : AddCircle (1 : ℝ)) • H (x : AddCircle (1 : ℝ)) =
+          AddCircle.fourier (T := (1 : ℝ)) (-m) (x : AddCircle (1 : ℝ)) •
+            H (x : AddCircle (1 : ℝ)) =
         ∫ x in (0 : ℝ)..1,
           Complex.exp (-2 * Real.pi * Complex.I * (m : ℂ) * (x : ℂ)) * h x :=
       intervalIntegral.integral_congr fun x hx ↦ by
@@ -470,7 +478,7 @@ private lemma vanishing_real_functional_of_holomorphic_eigenfun {V₀ : Type*}
     (Vℝ : Submodule ℝ V₀) (ψR : Vℝ →ₗ[ℝ] ℝ) {g : V₀ → ℂ}
     (hg : Differentiable ℂ g) {z₀ : V₀} (hz₀ : g z₀ ≠ 0)
     (heig : ∀ (v : Vℝ) (t : ℝ),
-      g (z₀ + t • v.1) = Complex.exp (2 * Real.pi * Complex.I * (ψR v : ℂ) * (t : ℂ)) * g z₀)
+      g (z₀ + t • v.val) = Complex.exp (2 * Real.pi * Complex.I * (ψR v : ℂ) * (t : ℂ)) * g z₀)
     (w : V₀) (hw : w ∈ Vℝ) (hiw : Complex.I • w ∈ Vℝ) :
     ψR ⟨w, hw⟩ = 0 := by
   let h : ℂ → ℂ := fun ζ ↦ g (z₀ + ζ • w)
@@ -521,12 +529,12 @@ private lemma eq_const_of_real_span_invariant {V₀ : Type*}
     [NormedAddCommGroup V₀] [NormedSpace ℂ V₀]
     (Γ₀ : AddSubgroup V₀) (hspan : Submodule.span ℂ (Γ₀ : Set V₀) = ⊤)
     {f : V₀ → ℂ} (hf : Differentiable ℂ f)
-    (hreal_inv : ∀ (z : V₀) (v : Submodule.span ℝ (Γ₀ : Set V₀)), f (z + v.1) = f z)
+    (hreal_inv : ∀ (z : V₀) (v : Submodule.span ℝ (Γ₀ : Set V₀)), f (z + v.val) = f z)
     (z : V₀) : f z = f 0 := by
   have hcomplex_inv : ∀ (w : V₀) (v : Submodule.span ℝ (Γ₀ : Set V₀)) (ζ : ℂ),
-      f (w + ζ • v.1) = f w := fun w v ζ ↦ by
-    let h : ℂ → ℂ := fun ξ ↦ f (w + ξ • v.1)
-    have hh : Differentiable ℂ h := hf.comp ((differentiable_id.smul_const v.1).const_add w)
+      f (w + ζ • v.val) = f w := fun w v ζ ↦ by
+    let h : ℂ → ℂ := fun ξ ↦ f (w + ξ • v.val)
+    have hh : Differentiable ℂ h := hf.comp ((differentiable_id.smul_const v.val).const_add w)
     have hreal : ∀ t : ℝ, h (t : ℂ) = h 0 := fun t ↦ by
       dsimp only [h]; rw [Complex.coe_smul, zero_smul, add_zero]; exact hreal_inv w (t • v)
     simpa [h] using eq_const_of_differentiable_eq_on_real hh hreal ζ
@@ -544,17 +552,17 @@ private lemma real_span_invariant_of_basis {V₀ : Type*}
     [NormedAddCommGroup V₀] [NormedSpace ℂ V₀] [FiniteDimensional ℂ V₀]
     (Γ₀ : AddSubgroup V₀)
     {L : Submodule ℤ (Submodule.span ℝ (Γ₀ : Set V₀))}
-    (hL_mem : ∀ v : Submodule.span ℝ (Γ₀ : Set V₀), v ∈ L ↔ v.1 ∈ Γ₀)
+    (hL_mem : ∀ v : Submodule.span ℝ (Γ₀ : Set V₀), v ∈ L ↔ v.val ∈ Γ₀)
     [DiscreteTopology L] [IsZLattice ℝ L]
     {s : ℕ} (bL : Module.Basis (Fin s) ℤ L)
     (hno_char : ∀ (ψ : Γ₀ →ₗ[ℤ] ℤ) (ψR : Submodule.span ℝ (Γ₀ : Set V₀) →ₗ[ℝ] ℝ),
-      (∀ g : Γ₀, ψR ⟨g.1, Submodule.subset_span g.2⟩ = (ψ g : ℝ)) →
+      (∀ g : Γ₀, ψR ⟨g.val, Submodule.subset_span g.property⟩ = (ψ g : ℝ)) →
       (∀ w : V₀, ∀ hw : w ∈ Submodule.span ℝ (Γ₀ : Set V₀),
         Complex.I • w ∈ Submodule.span ℝ (Γ₀ : Set V₀) → ψR ⟨w, hw⟩ = 0) →
       ψ = 0)
     {f : V₀ → ℂ} (hf : Differentiable ℂ f)
-    (hper : ∀ z : V₀, ∀ g : Γ₀, f (z + g.1) = f z)
-    (z : V₀) (v : Submodule.span ℝ (Γ₀ : Set V₀)) : f (z + v.1) = f z := by
+    (hper : ∀ z : V₀, ∀ g : Γ₀, f (z + g.val) = f z)
+    (z : V₀) (v : Submodule.span ℝ (Γ₀ : Set V₀)) : f (z + v.val) = f z := by
   let Vℝ : Submodule ℝ V₀ := Submodule.span ℝ (Γ₀ : Set V₀)
   let bR : Module.Basis (Fin s) ℝ Vℝ := bL.ofZLatticeBasis ℝ L
   let ι : (Fin s → ℝ) →ₗ[ℝ] V₀ := Vℝ.subtype.comp bR.equivFun.symm.toLinearMap
@@ -567,8 +575,8 @@ private lemma real_span_invariant_of_basis {V₀ : Type*}
     · exact fun k _ hkj ↦ by simp [Pi.single_eq_of_ne hkj]
     · exact fun hj ↦ absurd (Finset.mem_univ j) hj
   have hι_cont : Continuous ι := ι.continuous_of_finiteDimensional
-  have hι_repr : ∀ u : Vℝ, ι (bR.repr u) = u.1 := fun u ↦ by
-    change ((bR.equivFun.symm (bR.repr u) : Vℝ) : V₀) = u.1
+  have hι_repr : ∀ u : Vℝ, ι (bR.repr u) = u.val := fun u ↦ by
+    change ((bR.equivFun.symm (bR.repr u) : Vℝ) : V₀) = u.val
     simp [Module.Basis.equivFun_symm_apply, bR.sum_repr]
   let F : V₀ → (Fin s → ℝ) → ℂ := fun w t ↦ f (w + ι t)
   let F' : V₀ → (Fin s → ℝ) → (V₀ →L[ℂ] ℂ) := fun w t ↦ fderiv ℂ f (w + ι t)
@@ -582,7 +590,7 @@ private lemma real_span_invariant_of_basis {V₀ : Type*}
     rwa [ContinuousLinearMap.comp_id] at hc
   have hF_per : ∀ w t j, F w (t + Pi.single j 1) = F w t := fun w t j ↦ by
     dsimp only [F]; rw [map_add, ← add_assoc, hι_single j]
-    exact hper (w + ι t) ⟨((bL j : Vℝ) : V₀), (hL_mem (bL j : Vℝ)).mp (bL j).2⟩
+    exact hper (w + ι t) ⟨((bL j : Vℝ) : V₀), (hL_mem (bL j : Vℝ)).mp (bL j).property⟩
   let fn : (Fin s → ℤ) → V₀ → ℂ := fun n w ↦ torusFourierCoeff s (F w) n
   have hfn_diff : ∀ n : Fin s → ℤ, Differentiable ℂ (fn n) :=
     fun n ↦ differentiable_torusFourierCoeff hF_cont hF'_cont hF_deriv n
@@ -597,7 +605,7 @@ private lemma real_span_invariant_of_basis {V₀ : Type*}
   have hfn_zero : ∀ (n : Fin s → ℤ), n ≠ 0 → ∀ z₀ : V₀, fn n z₀ = 0 := fun n hn z₀ ↦ by
     by_contra hval
     let toL : Γ₀ →+ L :=
-      { toFun := fun g ↦ ⟨⟨g.1, Submodule.subset_span g.2⟩, (hL_mem _).mpr g.2⟩
+      { toFun := fun g ↦ ⟨⟨g.val, Submodule.subset_span g.property⟩, (hL_mem _).mpr g.property⟩
         map_zero' := rfl
         map_add' := fun _ _ ↦ rfl }
     let ψ : Γ₀ →ₗ[ℤ] ℤ :=
@@ -608,16 +616,17 @@ private lemma real_span_invariant_of_basis {V₀ : Type*}
       simp [ψ, Finsupp.linearCombination_apply, Finsupp.sum_fintype]
     have hψR_eval : ∀ u : Vℝ, ψR u = ∑ j : Fin s, bR.repr u j * (n j : ℝ) := fun u ↦ by
       simp [ψR, Finsupp.linearCombination_apply, Finsupp.sum_fintype]
-    have hψ_compat : ∀ g : Γ₀, ψR ⟨g.1, Submodule.subset_span g.2⟩ = (ψ g : ℝ) := fun g ↦ by
+    have hψ_compat : ∀ g : Γ₀, ψR ⟨g.val, Submodule.subset_span g.property⟩ = (ψ g : ℝ) :=
+      fun g ↦ by
       rw [hψR_eval, hψ_eval]; push_cast
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       have hrepr : bR.repr (toL g : Vℝ) j = (bL.repr (toL g) j : ℝ) :=
         Module.Basis.ofZLatticeBasis_repr_apply ℝ L bL (toL g) j
       exact congrArg (fun x : ℝ ↦ x * (n j : ℝ)) hrepr
     have hfn_real : ∀ (u : Vℝ) (t : ℝ),
-        fn n (z₀ + t • u.1) =
+        fn n (z₀ + t • u.val) =
           Complex.exp (2 * Real.pi * Complex.I * (ψR u : ℂ) * (t : ℂ)) * fn n z₀ := fun u t ↦ by
-      rw [show t • u.1 = ι (t • bR.repr u) by rw [map_smul, hι_repr],
+      rw [show t • u.val = ι (t • bR.repr u) by rw [map_smul, hι_repr],
         hfn_trans n z₀ (t • bR.repr u)]
       congr 2
       rw [hψR_eval]; push_cast
@@ -627,7 +636,7 @@ private lemma real_span_invariant_of_basis {V₀ : Type*}
     have hψ_zero : ψ = 0 := hno_char ψ ψR hψ_compat
       (vanishing_real_functional_of_holomorphic_eigenfun Vℝ ψR (hfn_diff n) hval hfn_real)
     apply hn; ext j
-    let gj : Γ₀ := ⟨((bL j : Vℝ) : V₀), (hL_mem (bL j : Vℝ)).mp (bL j).2⟩
+    let gj : Γ₀ := ⟨((bL j : Vℝ) : V₀), (hL_mem (bL j : Vℝ)).mp (bL j).property⟩
     have hj : ψ gj = 0 := by rw [hψ_zero]; rfl
     have htoL_gj : toL gj = bL j := Subtype.ext (Subtype.ext rfl)
     rw [hψ_eval, htoL_gj, bL.repr_self] at hj
@@ -653,23 +662,23 @@ theorem eq_const_of_holomorphic_periodic {V₀ : Type*}
     (Γ₀ : AddSubgroup V₀) [DiscreteTopology Γ₀]
     (hspan : Submodule.span ℂ (Γ₀ : Set V₀) = ⊤)
     (hno_char : ∀ (ψ : Γ₀ →ₗ[ℤ] ℤ) (ψR : Submodule.span ℝ (Γ₀ : Set V₀) →ₗ[ℝ] ℝ),
-      (∀ g : Γ₀, ψR ⟨g.1, Submodule.subset_span g.2⟩ = (ψ g : ℝ)) →
+      (∀ g : Γ₀, ψR ⟨g.val, Submodule.subset_span g.property⟩ = (ψ g : ℝ)) →
       (∀ w : V₀, ∀ hw : w ∈ Submodule.span ℝ (Γ₀ : Set V₀),
         Complex.I • w ∈ Submodule.span ℝ (Γ₀ : Set V₀) → ψR ⟨w, hw⟩ = 0) →
       ψ = 0)
     {f : V₀ → ℂ} (hf : Differentiable ℂ f)
-    (hper : ∀ z : V₀, ∀ g : Γ₀, f (z + g.1) = f z) :
+    (hper : ∀ z : V₀, ∀ g : Γ₀, f (z + g.val) = f z) :
     ∀ z : V₀, f z = f 0 := by
   let Vℝ : Submodule ℝ V₀ := Submodule.span ℝ (Γ₀ : Set V₀)
   let L : Submodule ℤ Vℝ :=
-    { carrier := {v : Vℝ | v.1 ∈ Γ₀}
+    { carrier := {v : Vℝ | v.val ∈ Γ₀}
       add_mem' := fun {a b} ha hb ↦ Γ₀.add_mem ha hb
       zero_mem' := Γ₀.zero_mem
       smul_mem' := fun n {a} ha ↦ Γ₀.zsmul_mem ha n }
   have hL_disc : DiscreteTopology L := by
-    let φ : L → Γ₀ := fun v ↦ ⟨v.1.1, v.2⟩
+    let φ : L → Γ₀ := fun v ↦ ⟨v.val.val, v.property⟩
     have hφ_cont : Continuous φ :=
-      (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
+      (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
     have hφ_inj : Function.Injective φ := fun a b h ↦
       Subtype.ext (Subtype.ext (congrArg (fun x : Γ₀ ↦ (x : V₀)) h))
     refine discreteTopology_iff_isOpen_singleton.mpr fun x ↦ ?_
@@ -681,7 +690,7 @@ theorem eq_const_of_holomorphic_periodic {V₀ : Type*}
       (p := fun x hx ↦ (⟨x, hx⟩ : Vℝ) ∈ Submodule.span ℝ (L : Set Vℝ))
       (fun g hg ↦ Submodule.subset_span (show (⟨g, Submodule.subset_span hg⟩ : Vℝ) ∈ L from hg))
       (Submodule.zero_mem _) (fun _ _ _ _ ↦ Submodule.add_mem _)
-      (fun r _ _ ↦ Submodule.smul_mem _ r) v.2
+      (fun r _ _ ↦ Submodule.smul_mem _ r) v.property
   have hL_lat : IsZLattice ℝ L := ⟨hL_span⟩
   have : FiniteDimensional ℝ V₀ := Module.Finite.trans ℂ V₀
   have : Module.Free ℤ L := ZLattice.module_free ℝ L

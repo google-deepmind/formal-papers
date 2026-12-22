@@ -16,7 +16,14 @@ decision spaces `X` and criterion index types `ι`, with `EuclideanSpace ℝ ι`
   `SetOptimization.exists_vpWargminProj_subset_and_wargminLower_subset_of_isBounded`,
   `SetOptimization.vpWargminProj_max_one_ncard_sub_one_eq_wargminLower`,
   `SetOptimization.vpWargminProj_sSup_paretoMinimalSet_ncard_eq_wargminLower`,
-  `SetOptimization.exists_mem_closure_iUnion_vpWargminProj_setLowerLe`, and `euclid*` forms. -/
+  `SetOptimization.exists_mem_closure_iUnion_vpWargminProj_setLowerLe`, and `euclid*` forms.
+
+## References
+
+* Gabriele Eichfelder, Ernest Quintana, *Set-based Robust Optimization of Uncertain
+  Multiobjective Problems via Epigraphical Reformulations*, arXiv:2212.14018 (2022) (source
+  licensed under CC BY 4.0).
+-/
 
 public section
 
@@ -217,14 +224,14 @@ section VectorizationProperties
 private lemma exists_fin_linf_cover {ι : Type*} [Finite ι] {K : Set (ι → ℝ)} (hK_ne : K.Nonempty)
     (hK_comp : IsCompact K) {δ : ℝ} (hδ : 0 < δ) : ∃ (p : ℕ) (_ : 1 ≤ p) (z : Fin p → ι → ℝ),
       (∀ r, z r ∈ K) ∧ ∀ w ∈ K, ∃ r : Fin p, ∀ i : ι, |w i - z r i| < δ := by classical
-  let box : K → Set (ι → ℝ) := fun z ↦ ⋂ i, (fun w : ι → ℝ ↦ |w i - z.1 i|) ⁻¹' Set.Iio δ
+  let box : K → Set (ι → ℝ) := fun z ↦ ⋂ i, (fun w : ι → ℝ ↦ |w i - z.val i|) ⁻¹' Set.Iio δ
   obtain ⟨t, ht⟩ := hK_comp.elim_finite_subcover box (fun _ ↦ isOpen_iInter_of_finite fun i ↦
       isOpen_Iio.preimage (((continuous_apply i).sub continuous_const).abs))
     fun w hw ↦ Set.mem_iUnion.mpr ⟨⟨w, hw⟩, Set.mem_iInter.mpr fun _ ↦ by simpa using hδ⟩
   have ht_ne : t.Nonempty := t.eq_empty_or_nonempty.resolve_left fun hemp ↦ by
     obtain ⟨w, hw⟩ := hK_ne; simpa [hemp] using ht hw
   let e : Fin t.card ≃ t := t.equivFin.symm
-  refine ⟨t.card, ht_ne.card_pos, fun r ↦ (e r).1.1, fun r ↦ (e r).1.2, fun w hw ↦ ?_⟩
+  refine ⟨t.card, ht_ne.card_pos, fun r ↦ (e r).val.val, fun r ↦ (e r).val.property, fun w hw ↦ ?_⟩
   obtain ⟨z, ⟨hz_t, hwz⟩⟩ := Set.mem_iUnion₂.mp (ht hw)
   exact ⟨e.symm ⟨z, hz_t⟩, by simpa [box, e] using hwz⟩
 
@@ -247,10 +254,11 @@ variable {X ι : Type*} {Ω : Set X} {F : X → Set (ι → ℝ)}
 theorem vpEpsWargminProj_mono {ε : ℝ} {p₁ p₂ : ℕ} (hp₁ : 1 ≤ p₁) (hp : p₁ ≤ p₂) :
     vpEpsWargminProj Ω F ε p₁ ⊆ vpEpsWargminProj Ω F ε p₂ := by
   rintro xBar ⟨yBar, ⟨⟨hxBar, hyBar_mem⟩, hnd⟩⟩
-  let yTilde : Fin p₂ → ι → ℝ := fun r ↦ if h : r.1 < p₁ then yBar ⟨r.1, h⟩ else yBar ⟨0, hp₁⟩
+  let yTilde : Fin p₂ → ι → ℝ := fun r ↦ if h : r.val < p₁ then yBar ⟨r.val, h⟩ else yBar ⟨0, hp₁⟩
   refine ⟨yTilde, ⟨hxBar, fun r ↦ by dsimp only [yTilde]; split_ifs with h <;> exact hyBar_mem _⟩,
-    fun ⟨x, y⟩ ⟨hx, hy⟩ hdom ↦ hnd ⟨x, fun r ↦ y ⟨r.1, lt_of_lt_of_le r.2 hp⟩⟩ ⟨hx, fun _ ↦ hy _⟩
-      fun ⟨r, i⟩ ↦ by simpa [vpObj_apply, yTilde, r.2] using hdom (⟨r.1, lt_of_lt_of_le r.2 hp⟩, i)⟩
+    fun ⟨x, y⟩ ⟨hx, hy⟩ hdom ↦ hnd ⟨x, fun r ↦ y ⟨r.val, lt_of_lt_of_le r.isLt hp⟩⟩
+      ⟨hx, fun _ ↦ hy _⟩ fun ⟨r, i⟩ ↦ by
+        simpa [vpObj_apply, yTilde, r.isLt] using hdom (⟨r.val, lt_of_lt_of_le r.isLt hp⟩, i)⟩
 
 theorem vpWargminProj_mono {p₁ p₂ : ℕ} (hp₁ : 1 ≤ p₁) (hp : p₁ ≤ p₂) :
     vpWargminProj Ω F p₁ ⊆ vpWargminProj Ω F p₂ := vpEpsWargminProj_mono hp₁ hp
@@ -279,7 +287,7 @@ theorem wargminLower_eq_iInter_iUnion_vpEpsWargminProj [Finite ι] [Nonempty ι]
     have hxBar_Ω : xBar ∈ Ω := vpEpsWargminProj_subset Ω F 1 p₁ hp₁_mem
     refine ⟨hxBar_Ω, fun x hx hlt ↦ ?_⟩
     let V : ({y : ι → ℝ // y ∈ F x} × {δ : ℝ // 0 < δ}) → Set (ι → ℝ) :=
-      fun yd ↦ ⋂ i : ι, (fun z : ι → ℝ ↦ z i) ⁻¹' Set.Ioi (yd.1.1 i + yd.2.1)
+      fun yd ↦ ⋂ i : ι, (fun z : ι → ℝ ↦ z i) ⁻¹' Set.Ioi (yd.1.val i + yd.2.val)
     obtain ⟨t, ht⟩ := (hF xBar hxBar_Ω).2.elim_finite_subcover V
       (fun _ ↦ isOpen_iInter_of_finite fun i ↦ isOpen_Ioi.preimage (continuous_apply i))
       fun z hz ↦ by
@@ -292,12 +300,13 @@ theorem wargminLower_eq_iInter_iUnion_vpEpsWargminProj [Finite ι] [Nonempty ι]
     have ht_ne : t.Nonempty := t.eq_empty_or_nonempty.resolve_left fun hemp ↦ by
       obtain ⟨z, hz⟩ := (hF xBar hxBar_Ω).1; simpa [hemp] using ht hz
     obtain ⟨p, _, yBar, ⟨⟨_, hyBar⟩, hnd⟩⟩ :=
-      hxBar (t.inf' ht_ne fun yd ↦ yd.2.1) ((Finset.lt_inf'_iff ht_ne).mpr fun yd _ ↦ yd.2.2)
+      hxBar (t.inf' ht_ne fun yd ↦ yd.2.val)
+          ((Finset.lt_inf'_iff ht_ne).mpr fun yd _ ↦ yd.2.property)
     choose yd hyd_t hyd_V using fun r : Fin p ↦ (by simpa using ht (hyBar r) :
       ∃ yd ∈ t, yBar r ∈ V yd)
-    refine hnd (x, fun r ↦ (yd r).1.1) ⟨hx, fun r ↦ (yd r).1.2⟩ fun ⟨r, i⟩ ↦ ?_
-    have hV_ri : (yd r).1.1 i + (yd r).2.1 < yBar r i := Set.mem_iInter.mp (hyd_V r) i
-    dsimp [vpObj]; linarith [Finset.inf'_le (fun u ↦ u.2.1) (hyd_t r)]
+    refine hnd (x, fun r ↦ (yd r).1.val) ⟨hx, fun r ↦ (yd r).1.property⟩ fun ⟨r, i⟩ ↦ ?_
+    have hV_ri : (yd r).1.val i + (yd r).2.val < yBar r i := Set.mem_iInter.mp (hyd_V r) i
+    dsimp [vpObj]; linarith [Finset.inf'_le (fun u ↦ u.2.val) (hyd_t r)]
 
 /-- For finite `ι`, `Bornology.IsBounded` in `ι → ℝ` is equivalent to coordinatewise boundedness. -/
 theorem isBounded_iff_exists_forall_abs_le [Finite ι] {B : Set (ι → ℝ)} :
@@ -363,14 +372,16 @@ theorem vpWargminProj_max_one_ncard_sub_one_eq_wargminLower [Finite ι] [Nonempt
     paretoMinimalSet_nonempty_of_isCompact (hF xBar hxBar.mem).2 (hF xBar hxBar.mem).1
   let e : Fin hD_fin.toFinset.card ≃ hD_fin.toFinset := hD_fin.toFinset.equivFin.symm
   choose yMin hyMin hndMin using fun j : Fin hD_fin.toFinset.card ↦
-    show ∃ y ∈ paretoMinimalSet (F xBar), ∀ w ∈ F (e j).1, ¬ Multiobjective.StronglyDominates w y by
-      have hnot := hxBar.not_setLowerLt ((hD_fin.mem_toFinset.mp (e j).2).1)
+    show ∃ y ∈ paretoMinimalSet (F xBar), ∀ w ∈ F
+        (e j).val, ¬ Multiobjective.StronglyDominates w y by
+      have hnot := hxBar.not_setLowerLt ((hD_fin.mem_toFinset.mp (e j).property).1)
       rw [setLowerLt_iff] at hnot; push Not at hnot; obtain ⟨w₀, hw₀, hnd⟩ := hnot
       obtain ⟨y, hy, hyw₀⟩ := exists_mem_paretoMinimalSet_le_of_isCompact (hF xBar hxBar.mem).2 hw₀
       exact ⟨y, hy, fun w hw hdom ↦ hnd w hw fun i ↦ lt_of_lt_of_le (hdom i) (hyw₀ i)⟩
-  let yBar : Fin p → ι → ℝ := fun r ↦ if h : r.1 < hD_fin.toFinset.card then yMin ⟨r.1, h⟩ else y₀
+  let yBar : Fin p → ι → ℝ :=
+      fun r ↦ if h : r.val < hD_fin.toFinset.card then yMin ⟨r.val, h⟩ else y₀
   have hyBar_min : ∀ r, yBar r ∈ paretoMinimalSet (F xBar) := fun r ↦ by
-    dsimp only [yBar]; split_ifs with h; exacts [hyMin ⟨r.1, h⟩, hy₀]
+    dsimp only [yBar]; split_ifs with h; exacts [hyMin ⟨r.val, h⟩, hy₀]
   refine mem_vpWargminProj_iff.mpr ⟨yBar, mem_vpWargmin_iff.mpr
     ⟨⟨hxBar.mem, fun r ↦ (hyBar_min r).1⟩, fun ⟨x, y⟩ ⟨hx, hy⟩ hdom ↦ ?_⟩⟩
   by_cases hxeq : x = xBar
@@ -378,8 +389,9 @@ theorem vpWargminProj_max_one_ncard_sub_one_eq_wargminLower [Finite ι] [Nonempt
     have heq : y r₀ = yBar r₀ := (hyBar_min r₀).2 (y r₀) (hy r₀) fun i ↦ (hdom (r₀, i)).le
     have hlt₀ : y r₀ i₀ < yBar r₀ i₀ := hdom (r₀, i₀); exact lt_irrefl _ (heq ▸ hlt₀)
   · let j : Fin hD_fin.toFinset.card := e.symm ⟨x, hD_fin.mem_toFinset.mpr ⟨hx, hxeq⟩⟩
-    let r : Fin p := ⟨j.1, lt_of_lt_of_le j.2 hcard_le⟩; have her : (e j).1 = x := by simp [j]
-    have hyr : yBar r = yMin j := by simp [yBar, r, j.2]
+    let r : Fin p := ⟨j.val, lt_of_lt_of_le j.isLt hcard_le⟩; have her : (e j).val = x := by
+        simp [j]
+    have hyr : yBar r = yMin j := by simp [yBar, r, j.isLt]
     exact hndMin j (y r) (her.symm ▸ hy r) fun i ↦ hyr ▸ hdom (r, i)
 
 /-- Specialization of finite-`Ω` exactness when `2 ≤ Ω.ncard` at `p = Ω.ncard - 1`. -/
@@ -402,14 +414,15 @@ theorem vpWargminProj_eq_wargminLower_of_paretoMinimalSet_ncard_le [Finite ι]
       (hF xBar hxBar.mem).1).ncard_pos hM_fin
   have ht_le : t.card ≤ q := by rwa [← Set.ncard_eq_toFinset_card _ hM_fin]
   let e : Fin t.card ≃ t := t.equivFin.symm
-  let yBar : Fin q → ι → ℝ := fun r ↦ if h : r.1 < t.card then (e ⟨r.1, h⟩).1 else (e ⟨0, ht_pos⟩).1
+  let yBar : Fin q → ι → ℝ :=
+      fun r ↦ if h : r.val < t.card then (e ⟨r.val, h⟩).val else (e ⟨0, ht_pos⟩).val
   refine mem_vpWargminProj_iff.mpr ⟨yBar, mem_vpWargmin_iff_not_setLowerLt.mpr ⟨hxBar.mem,
     fun r ↦ by dsimp only [yBar]; split_ifs with h <;>
-      exact paretoMinimalSet_subset (F xBar) (hM_fin.mem_toFinset.mp (e _).2),
+      exact paretoMinimalSet_subset (F xBar) (hM_fin.mem_toFinset.mp (e _).property),
     fun x hx hlt ↦ hxBar.not_setLowerLt hx ((SetLowerLt.trans_le (B := paretoMinimalSet (F xBar)))
       (fun z hz ↦ ?_) (setLowerLe_paretoMinimalSet_of_isCompact (hF xBar hxBar.mem).2))⟩⟩
   let idx : Fin t.card := e.symm ⟨z, hM_fin.mem_toFinset.mpr hz⟩
-  exact hlt z ⟨⟨idx.1, lt_of_lt_of_le idx.2 ht_le⟩, by simp [yBar, idx.2, idx]⟩
+  exact hlt z ⟨⟨idx.val, lt_of_lt_of_le idx.isLt ht_le⟩, by simp [yBar, idx.isLt, idx]⟩
 
 /-- **Supremum-cardinality exactness** for `paretoMinimalSet` cardinalities over `Ω`. -/
 theorem vpWargminProj_sSup_paretoMinimalSet_ncard_eq_wargminLower [Finite ι] (hΩ_ne : Ω.Nonempty)
@@ -792,8 +805,8 @@ theorem exists_singleton_vpWargminProj_zero_ne_one_eq_wargminLower :
   have hwarg : wargminLower Ω₃ F₃ = {0} := Set.Subset.antisymm (wargminLower_subset Ω₃ F₃)
     (hvp1 ▸ vpWargminProj_subset_wargminLower Ω₃ F₃ 1)
   refine ⟨F₃, hF₃, hwarg, hvp1, vpWargminProj_zero_eq_empty Ω₃ F₃,
-    by rw [vpWargminProj_zero_eq_empty, hwarg]; exact Set.empty_ne_singleton 0, h0_pair,
-    by simp [F₃], fun h11 ↦ (mem_vpWargmin_iff.mp h11).2 (0, fun _ ↦ ![0, 0])
+    by rw [vpWargminProj_zero_eq_empty, hwarg]; exact (Set.singleton_nonempty 0).ne_empty.symm,
+    h0_pair, by simp [F₃], fun h11 ↦ (mem_vpWargmin_iff.mp h11).2 (0, fun _ ↦ ![0, 0])
       ⟨rfl, fun _ ↦ by simp [F₃]⟩ fun ⟨r, i⟩ ↦ by fin_cases r; fin_cases i <;> norm_num [vpObj]⟩
 end SeparationWitnesses
 

@@ -5,19 +5,26 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import PaperLib.Order.Lattice.Pentagon
+public import PaperLib.Order.Lattice.Semidistributive
 public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Order.Cover
 public import Mathlib.Order.Irreducible
-public import Mathlib.Order.LatticeIntervals
 public import Mathlib.Order.Minimal
 public import Mathlib.Order.ModularLattice
 public import Mathlib.SetTheory.Cardinal.Finite
 
 /-!
-# Semidistributive, Extremal, Left Modular, and Trim Lattices
+# Irreducible Covers, Prime Pairs, Semidistributivity Criteria, and Trim Lattices
 
-Foundational lattice-theoretic infrastructure for semidistributive, extremal, left modular, and
-trim lattices:
+Foundational finite lattice-theoretic infrastructure for semidistributive, extremal, left modular,
+and trim lattices. The semidistributivity typeclasses and pentagon carrier are factored onto the
+canonical `PaperLib` definitions `Lattice.IsJoinSemidistributive`,
+`Lattice.IsMeetSemidistributive`, `Lattice.IsSemidistributive`
+(`PaperLib.Order.Lattice.Semidistributive`) and `PentagonN5`
+(`PaperLib.Order.Lattice.IteratedOrdinalSum` and `PaperLib.Order.Lattice.Pentagon`), with
+transparent compatibility aliases `Order.IsJoinSemidistributive`, `Order.IsMeetSemidistributive`,
+`Order.IsSemidistributive`, and `Order.PentagonN5`:
 
 - **Irreducible covers and neighbors**: in a finite bounded lattice, join-irreducibility
   (`SupIrred`) and meet-irreducibility (`InfIrred`) are equivalent to having a unique lower
@@ -28,12 +35,12 @@ trim lattices:
   with uniqueness (`Order.IsPrimePair.unique_left`, `Order.IsPrimePair.unique_right`), primality
   (`Order.IsPrimePair.supPrime`, `Order.IsPrimePair.infPrime`), and Markowsky's existence
   equivalences (`Order.supPrime_iff_exists_isPrimePair`, `Order.infPrime_iff_exists_isPrimePair`).
-- **Semidistributive lattices**: typeclasses `Order.IsJoinSemidistributive`,
-  `Order.IsMeetSemidistributive`, and `Order.IsSemidistributive`, duality, closed-interval closure
-  (`Set.Icc`), embedding from `DistribLattice`, primality of atoms in meet-semidistributive
-  lattices (`Order.IsMeetSemidistributive.supPrime_of_covBy_bot`) and coatoms in
-  join-semidistributive lattices (`Order.IsJoinSemidistributive.infPrime_of_covBy_top`), and
-  unique minimal/maximal representation characterizations on finite lattices
+- **Semidistributive lattices**: compatibility aliases `Order.IsJoinSemidistributive`,
+  `Order.IsMeetSemidistributive`, and `Order.IsSemidistributive` for `Lattice.Is*`, duality,
+  closed-interval closure (`Set.Icc`), embedding from `DistribLattice`, primality of atoms in
+  meet-semidistributive lattices (`Order.IsMeetSemidistributive.supPrime_of_covBy_bot`) and
+  coatoms in join-semidistributive lattices (`Order.IsJoinSemidistributive.infPrime_of_covBy_top`),
+  and unique minimal/maximal representation characterizations on finite lattices
   (`Order.isJoinSemidistributive_iff_existsUnique_minimal`,
   `Order.isMeetSemidistributive_iff_existsUnique_maximal`).
 - **Left modular, extremal, and trim lattices**: `Order.IsLeftModular`,
@@ -42,7 +49,7 @@ trim lattices:
   (`Order.strictMono_length_le_card_supIrred`, `Order.strictMono_length_le_card_infIrred`),
   the finite-lattice characterization `Order.isExtremalLattice_iff_exists_saturatedChain`,
   computable `Decidable` instances on finite lattices, and separating witnesses on `Bool × Bool`
-  and the five-element pentagon lattice `Order.PentagonN5`.
+  and the five-element pentagon lattice `Order.PentagonN5` (aliasing `_root_.PentagonN5`).
 
 ## Main declarations
 
@@ -61,17 +68,20 @@ trim lattices:
   `Order.IsPrimePair.supPrime`, `Order.IsPrimePair.infPrime`, `Order.IsPrimePair.unique_left`,
   `Order.IsPrimePair.unique_right`, `Order.supPrime_iff_exists_isPrimePair`,
   `Order.infPrime_iff_exists_isPrimePair`.
-- Semidistributive: `Order.IsJoinSemidistributive`, `Order.isJoinSemidistributive_def`,
-  `Order.isJoinSemidistributive_iff`, `Order.IsMeetSemidistributive`,
+- Semidistributive: `Order.IsJoinSemidistributive`, `Order.IsJoinSemidistributive.join_inf_eq`,
+  `Order.isJoinSemidistributive_def`, `Order.isJoinSemidistributive_iff`,
+  `Order.IsMeetSemidistributive`, `Order.IsMeetSemidistributive.meet_sup_eq`,
   `Order.isMeetSemidistributive_def`, `Order.isMeetSemidistributive_iff`,
-  `Order.IsSemidistributive`, `Order.isSemidistributive_def`, `Order.isSemidistributive_iff`,
-  `Order.instIsMeetSemidistributiveOrderDual`, `Order.instIsJoinSemidistributiveOrderDual`,
-  `Order.instIsSemidistributiveOrderDual`, `Order.IsJoinSemidistributive.dual`,
-  `Order.IsMeetSemidistributive.dual`, `Order.IsSemidistributive.dual`,
-  `Order.isJoinSemidistributive_orderDual_iff`, `Order.isMeetSemidistributive_orderDual_iff`,
-  `Order.isSemidistributive_orderDual_iff`, `Order.IsJoinSemidistributive.Icc`,
-  `Order.IsMeetSemidistributive.Icc`, `Order.IsSemidistributive.Icc`,
-  `Order.DistribLattice.toIsSemidistributive`, `Order.IsMeetSemidistributive.supPrime_of_covBy_bot`,
+  `Order.IsSemidistributive`, `Order.IsSemidistributive.toIsJoinSemidistributive`,
+  `Order.IsSemidistributive.toIsMeetSemidistributive`, `Order.isSemidistributive_def`,
+  `Order.isSemidistributive_iff`, `Order.instIsMeetSemidistributiveOrderDual`,
+  `Order.instIsJoinSemidistributiveOrderDual`, `Order.instIsSemidistributiveOrderDual`,
+  `Order.IsJoinSemidistributive.dual`, `Order.IsMeetSemidistributive.dual`,
+  `Order.IsSemidistributive.dual`, `Order.isJoinSemidistributive_orderDual_iff`,
+  `Order.isMeetSemidistributive_orderDual_iff`, `Order.isSemidistributive_orderDual_iff`,
+  `Order.IsJoinSemidistributive.Icc`, `Order.IsMeetSemidistributive.Icc`,
+  `Order.IsSemidistributive.Icc`, `Order.DistribLattice.toIsSemidistributive`,
+  `Order.IsMeetSemidistributive.supPrime_of_covBy_bot`,
   `Order.IsJoinSemidistributive.infPrime_of_covBy_top`,
   `Order.isJoinSemidistributive_iff_existsUnique_minimal`,
   `Order.isMeetSemidistributive_iff_existsUnique_maximal`.
@@ -92,23 +102,24 @@ trim lattices:
   `Order.instDecidableIsSemidistributive`, `Order.instDecidableIsLeftModularLattice`,
   `Order.instDecidableIsExtremalLattice`, `Order.instDecidableIsTrimLattice`,
   `Order.isSemidistributive_bool_prod`, `Order.isTrimLattice_bool_prod`, `Order.PentagonN5`,
-  `Order.isTrimLattice_pentagonN5`, `Order.not_isModularLattice_pentagonN5`.
+  `Order.PentagonN5.bot`, `Order.PentagonN5.a`, `Order.PentagonN5.b`, `Order.PentagonN5.c`,
+  `Order.PentagonN5.top`, `Order.isTrimLattice_pentagonN5`, `Order.not_isModularLattice_pentagonN5`.
 
-## Source correspondence
+## References
 
 - R. Freese, J. Ježek, and J. B. Nation, *Free Lattices*, AMS Mathematical Surveys and Monographs
-  42 (1995) (semidistributive lattices and unique minimal/maximal representations).
-- G. Markowsky, *Primes, irreducibles and extremal lattices*, Order 9 (1992), 265–290
-  (Theorem 6 on prime pairs, extremal lattices).
+  42 (1995), `doi:10.1090/surv/042`.
+- G. Markowsky, *Primes, irreducibles and extremal lattices*, Order 9 (1992), 265–290,
+  `doi:10.1007/bf00383950`.
 - H. S. Gaskill and J. B. Nation, *Join-prime elements in semidistributive lattices*, Algebra
-  Universalis 12 (1981), 352–359 (Lemma 1 on join-primality of atoms).
+  Universalis 12 (1981), 352–359.
 - L. S.-C. Liu, *Left-modular elements and edge labelings*, Ph.D. thesis, Michigan State
   University (1999); H. Thomas, *An analogue of distributivity for ungraded lattices*, Order 23
-  (2006), 249–269; H. Thomas and N. Williams, *Rowmotion in slow motion*, Proc. Lond. Math. Soc.
-  119 (2019), 1149–1178 (left modular and trim lattices).
+  (2006), 249–269, `doi:10.1007/s11083-006-9046-9`; H. Thomas and N. Williams, *Rowmotion in
+  slow motion*, Proc. Lond. Math. Soc. 119 (2019), 1149–1178.
 -/
 
-@[expose] public section
+public section
 
 namespace Order
 
@@ -154,11 +165,13 @@ theorem infIrred_iff_existsUnique_upperCovBy {L : Type*} [Lattice L] [BoundedOrd
   rfl
 
 /-- Canonical lower neighbor $j_*$ of `j` in a finite join-semilattice with bottom. -/
-noncomputable def supIrredPred {L : Type*} [SemilatticeSup L] [OrderBot L] [Finite L] (j : L) : L :=
+@[expose] noncomputable def supIrredPred {L : Type*} [SemilatticeSup L] [OrderBot L] [Finite L]
+    (j : L) : L :=
   (Set.toFinite {y : L | y < j}).toFinset.sup id
 
 /-- Canonical upper neighbor $m^*$ of `m` in a finite meet-semilattice with top. -/
-noncomputable def infIrredSucc {L : Type*} [SemilatticeInf L] [OrderTop L] [Finite L] (m : L) : L :=
+@[expose] noncomputable def infIrredSucc {L : Type*} [SemilatticeInf L] [OrderTop L] [Finite L]
+    (m : L) : L :=
   (Set.toFinite {y : L | m < y}).toFinset.inf id
 
 /-- Definitional unfolding of `Order.supIrredPred`. -/
@@ -274,7 +287,7 @@ section PrimePairs
 
 /-- A pair `(j, m)` in a lattice `L` is a *prime pair* if `L` partitions into `[⊥, m]` and
 `[j, ⊤]`: every `x : L` satisfies `(x ≤ m ∧ ¬ j ≤ x) ∨ (¬ x ≤ m ∧ j ≤ x)`. -/
-def IsPrimePair {L : Type*} [Lattice L] (j m : L) : Prop :=
+@[expose] def IsPrimePair {L : Type*} [Lattice L] (j m : L) : Prop :=
   ∀ x : L, (x ≤ m ∧ ¬ j ≤ x) ∨ (¬ x ≤ m ∧ j ≤ x)
 
 /-- Definitional unfolding of `Order.IsPrimePair`. -/
@@ -282,7 +295,7 @@ lemma isPrimePair_def {L : Type*} [Lattice L] (j m : L) :
     IsPrimePair j m = ∀ x : L, (x ≤ m ∧ ¬ j ≤ x) ∨ (¬ x ≤ m ∧ j ≤ x) := rfl
 
 /-- Characterization of `Order.IsPrimePair`. -/
-@[simp, grind =] lemma isPrimePair_iff {L : Type*} [Lattice L] {j m : L} :
+lemma isPrimePair_iff {L : Type*} [Lattice L] {j m : L} :
     IsPrimePair j m ↔ ∀ x : L, (x ≤ m ∧ ¬ j ≤ x) ∨ (¬ x ≤ m ∧ j ≤ x) := Iff.rfl
 
 /-- In a prime pair `(j, m)`, `¬ j ≤ m`. -/
@@ -365,24 +378,44 @@ end PrimePairs
 
 section Semidistributive
 
-/-- A lattice `L` is *join-semidistributive* if `x ⊔ y = x ⊔ z → x ⊔ (y ⊓ z) = x ⊔ y`. -/
-class IsJoinSemidistributive (L : Type*) [Lattice L] : Prop where
-  /-- Join-semidistributive implication: `x ⊔ y = x ⊔ z → x ⊔ (y ⊓ z) = x ⊔ y`. -/
-  join_inf_eq : ∀ x y z : L, x ⊔ y = x ⊔ z → x ⊔ (y ⊓ z) = x ⊔ y
+/-- Transparent compatibility alias for `Lattice.IsJoinSemidistributive`. -/
+abbrev IsJoinSemidistributive (L : Type*) [Lattice L] : Prop :=
+  Lattice.IsJoinSemidistributive L
 
-/-- A lattice `L` is *meet-semidistributive* if `x ⊓ y = x ⊓ z → x ⊓ (y ⊔ z) = x ⊓ y`. -/
-class IsMeetSemidistributive (L : Type*) [Lattice L] : Prop where
-  /-- Meet-semidistributive implication: `x ⊓ y = x ⊓ z → x ⊓ (y ⊔ z) = x ⊓ y`. -/
-  meet_sup_eq : ∀ x y z : L, x ⊓ y = x ⊓ z → x ⊓ (y ⊔ z) = x ⊓ y
+/-- Transparent compatibility alias for `Lattice.IsMeetSemidistributive`. -/
+abbrev IsMeetSemidistributive (L : Type*) [Lattice L] : Prop :=
+  Lattice.IsMeetSemidistributive L
 
-/-- A lattice `L` is *semidistributive* if it is join- and meet-semidistributive. -/
-class IsSemidistributive (L : Type*) [Lattice L] : Prop extends
-    IsJoinSemidistributive L, IsMeetSemidistributive L
+/-- Transparent compatibility alias for `Lattice.IsSemidistributive`. -/
+abbrev IsSemidistributive (L : Type*) [Lattice L] : Prop :=
+  Lattice.IsSemidistributive L
+
+/-- Compatibility projection for `Order.IsJoinSemidistributive`. -/
+theorem IsJoinSemidistributive.join_inf_eq {L : Type*} [Lattice L]
+    [h : IsJoinSemidistributive L] (x y z : L) (hxyz : x ⊔ y = x ⊔ z) :
+    x ⊔ (y ⊓ z) = x ⊔ y :=
+  h.sup_inf_eq_of_sup_eq hxyz
+
+/-- Compatibility projection for `Order.IsMeetSemidistributive`. -/
+theorem IsMeetSemidistributive.meet_sup_eq {L : Type*} [Lattice L]
+    [h : IsMeetSemidistributive L] (x y z : L) (hxyz : x ⊓ y = x ⊓ z) :
+    x ⊓ (y ⊔ z) = x ⊓ y :=
+  h.inf_sup_eq_of_inf_eq hxyz
+
+/-- Compatibility projection from `Order.IsSemidistributive` to `Order.IsJoinSemidistributive`. -/
+theorem IsSemidistributive.toIsJoinSemidistributive {L : Type*} [Lattice L]
+    [h : IsSemidistributive L] : IsJoinSemidistributive L :=
+  Lattice.IsSemidistributive.toIsJoinSemidistributive (self := h)
+
+/-- Compatibility projection from `Order.IsSemidistributive` to `Order.IsMeetSemidistributive`. -/
+theorem IsSemidistributive.toIsMeetSemidistributive {L : Type*} [Lattice L]
+    [h : IsSemidistributive L] : IsMeetSemidistributive L :=
+  Lattice.IsSemidistributive.toIsMeetSemidistributive (self := h)
 
 /-- Characterization of `Order.IsJoinSemidistributive`. -/
-@[simp, grind =] theorem isJoinSemidistributive_iff {L : Type*} [Lattice L] :
+theorem isJoinSemidistributive_iff {L : Type*} [Lattice L] :
     IsJoinSemidistributive L ↔ ∀ x y z : L, x ⊔ y = x ⊔ z → x ⊔ (y ⊓ z) = x ⊔ y :=
-  ⟨fun h => h.join_inf_eq, fun h => ⟨h⟩⟩
+  Lattice.isJoinSemidistributive_iff
 
 /-- Definitional unfolding of `Order.IsJoinSemidistributive`. -/
 lemma isJoinSemidistributive_def (L : Type*) [Lattice L] :
@@ -390,9 +423,9 @@ lemma isJoinSemidistributive_def (L : Type*) [Lattice L] :
   propext isJoinSemidistributive_iff
 
 /-- Characterization of `Order.IsMeetSemidistributive`. -/
-@[simp, grind =] theorem isMeetSemidistributive_iff {L : Type*} [Lattice L] :
+theorem isMeetSemidistributive_iff {L : Type*} [Lattice L] :
     IsMeetSemidistributive L ↔ ∀ x y z : L, x ⊓ y = x ⊓ z → x ⊓ (y ⊔ z) = x ⊓ y :=
-  ⟨fun h => h.meet_sup_eq, fun h => ⟨h⟩⟩
+  Lattice.isMeetSemidistributive_iff
 
 /-- Definitional unfolding of `Order.IsMeetSemidistributive`. -/
 lemma isMeetSemidistributive_def (L : Type*) [Lattice L] :
@@ -400,9 +433,9 @@ lemma isMeetSemidistributive_def (L : Type*) [Lattice L] :
   propext isMeetSemidistributive_iff
 
 /-- Characterization of `Order.IsSemidistributive`. -/
-@[simp, grind =] theorem isSemidistributive_iff {L : Type*} [Lattice L] :
+theorem isSemidistributive_iff {L : Type*} [Lattice L] :
     IsSemidistributive L ↔ IsJoinSemidistributive L ∧ IsMeetSemidistributive L :=
-  ⟨fun h => ⟨h.toIsJoinSemidistributive, h.toIsMeetSemidistributive⟩, fun ⟨_, _⟩ => ⟨⟩⟩
+  Lattice.isSemidistributive_iff
 
 /-- Definitional unfolding of `Order.IsSemidistributive`. -/
 lemma isSemidistributive_def (L : Type*) [Lattice L] :
@@ -410,76 +443,69 @@ lemma isSemidistributive_def (L : Type*) [Lattice L] :
   propext isSemidistributive_iff
 
 /-- The order dual of a join-semidistributive lattice is meet-semidistributive. -/
-instance instIsMeetSemidistributiveOrderDual {L : Type*} [Lattice L] [IsJoinSemidistributive L] :
-    IsMeetSemidistributive Lᵒᵈ where
-  meet_sup_eq x y z h := OrderDual.ofDual.injective
-    (IsJoinSemidistributive.join_inf_eq (OrderDual.ofDual x) (OrderDual.ofDual y)
-      (OrderDual.ofDual z) (congrArg OrderDual.ofDual h))
+theorem instIsMeetSemidistributiveOrderDual {L : Type*} [Lattice L] [IsJoinSemidistributive L] :
+    IsMeetSemidistributive Lᵒᵈ :=
+  inferInstance
 
 /-- The order dual of a meet-semidistributive lattice is join-semidistributive. -/
-instance instIsJoinSemidistributiveOrderDual {L : Type*} [Lattice L] [IsMeetSemidistributive L] :
-    IsJoinSemidistributive Lᵒᵈ where
-  join_inf_eq x y z h := OrderDual.ofDual.injective
-    (IsMeetSemidistributive.meet_sup_eq (OrderDual.ofDual x) (OrderDual.ofDual y)
-      (OrderDual.ofDual z) (congrArg OrderDual.ofDual h))
+theorem instIsJoinSemidistributiveOrderDual {L : Type*} [Lattice L] [IsMeetSemidistributive L] :
+    IsJoinSemidistributive Lᵒᵈ :=
+  inferInstance
 
 /-- The order dual of a semidistributive lattice is semidistributive. -/
-instance instIsSemidistributiveOrderDual {L : Type*} [Lattice L] [IsSemidistributive L] :
-    IsSemidistributive Lᵒᵈ where
+theorem instIsSemidistributiveOrderDual {L : Type*} [Lattice L] [IsSemidistributive L] :
+    IsSemidistributive Lᵒᵈ :=
+  inferInstance
 
 /-- Dot-notation dual transfer for `Order.IsJoinSemidistributive`. -/
 theorem IsJoinSemidistributive.dual {L : Type*} [Lattice L] [IsJoinSemidistributive L] :
-    IsMeetSemidistributive Lᵒᵈ := inferInstance
+    IsMeetSemidistributive Lᵒᵈ :=
+  inferInstance
 
 /-- Dot-notation dual transfer for `Order.IsMeetSemidistributive`. -/
 theorem IsMeetSemidistributive.dual {L : Type*} [Lattice L] [IsMeetSemidistributive L] :
-    IsJoinSemidistributive Lᵒᵈ := inferInstance
+    IsJoinSemidistributive Lᵒᵈ :=
+  inferInstance
 
 /-- Dot-notation dual transfer for `Order.IsSemidistributive`. -/
 theorem IsSemidistributive.dual {L : Type*} [Lattice L] [IsSemidistributive L] :
-    IsSemidistributive Lᵒᵈ := inferInstance
+    IsSemidistributive Lᵒᵈ :=
+  inferInstance
 
 /-- Order-dual equivalence for join-semidistributivity. -/
 theorem isJoinSemidistributive_orderDual_iff {L : Type*} [Lattice L] :
     IsJoinSemidistributive Lᵒᵈ ↔ IsMeetSemidistributive L :=
-  ⟨fun h => ⟨fun x y z hxy => OrderDual.toDual.injective
-    (h.join_inf_eq (OrderDual.toDual x) (OrderDual.toDual y) (OrderDual.toDual z)
-      (congrArg OrderDual.toDual hxy))⟩, fun _ => inferInstance⟩
+  Lattice.isJoinSemidistributive_toDual_iff
 
 /-- Order-dual equivalence for meet-semidistributivity. -/
 theorem isMeetSemidistributive_orderDual_iff {L : Type*} [Lattice L] :
     IsMeetSemidistributive Lᵒᵈ ↔ IsJoinSemidistributive L :=
-  ⟨fun h => ⟨fun x y z hxy => OrderDual.toDual.injective
-    (h.meet_sup_eq (OrderDual.toDual x) (OrderDual.toDual y) (OrderDual.toDual z)
-      (congrArg OrderDual.toDual hxy))⟩, fun _ => inferInstance⟩
+  Lattice.isMeetSemidistributive_toDual_iff
 
 /-- Order-dual equivalence for semidistributivity. -/
 theorem isSemidistributive_orderDual_iff {L : Type*} [Lattice L] :
-    IsSemidistributive Lᵒᵈ ↔ IsSemidistributive L := by
-  rw [isSemidistributive_iff, isSemidistributive_iff,
-    isJoinSemidistributive_orderDual_iff, isMeetSemidistributive_orderDual_iff, and_comm]
+    IsSemidistributive Lᵒᵈ ↔ IsSemidistributive L :=
+  Lattice.isSemidistributive_toDual_iff
 
 /-- Closed intervals in a join-semidistributive lattice are join-semidistributive. -/
-instance IsJoinSemidistributive.Icc {L : Type*} [Lattice L] [IsJoinSemidistributive L]
-    (a b : L) : IsJoinSemidistributive (Set.Icc a b) where
-  join_inf_eq x y z h :=
-    Subtype.ext <| IsJoinSemidistributive.join_inf_eq x.1 y.1 z.1 (congrArg Subtype.val h)
+theorem IsJoinSemidistributive.Icc {L : Type*} [Lattice L] [IsJoinSemidistributive L]
+    (a b : L) : IsJoinSemidistributive (Set.Icc a b) :=
+  inferInstance
 
 /-- Closed intervals in a meet-semidistributive lattice are meet-semidistributive. -/
-instance IsMeetSemidistributive.Icc {L : Type*} [Lattice L] [IsMeetSemidistributive L]
-    (a b : L) : IsMeetSemidistributive (Set.Icc a b) where
-  meet_sup_eq x y z h :=
-    Subtype.ext <| IsMeetSemidistributive.meet_sup_eq x.1 y.1 z.1 (congrArg Subtype.val h)
+theorem IsMeetSemidistributive.Icc {L : Type*} [Lattice L] [IsMeetSemidistributive L]
+    (a b : L) : IsMeetSemidistributive (Set.Icc a b) :=
+  inferInstance
 
 /-- Closed intervals in a semidistributive lattice are semidistributive. -/
-instance IsSemidistributive.Icc {L : Type*} [Lattice L] [IsSemidistributive L]
-    (a b : L) : IsSemidistributive (Set.Icc a b) where
+theorem IsSemidistributive.Icc {L : Type*} [Lattice L] [IsSemidistributive L]
+    (a b : L) : IsSemidistributive (Set.Icc a b) :=
+  inferInstance
 
 /-- Every distributive lattice is semidistributive. -/
-instance (priority := 100) DistribLattice.toIsSemidistributive {L : Type*} [DistribLattice L] :
-    IsSemidistributive L where
-  join_inf_eq x y z h := by rw [sup_inf_left, h, ← sup_inf_left, inf_idem]
-  meet_sup_eq x y z h := by rw [inf_sup_left, h, ← inf_sup_left, sup_idem]
+theorem DistribLattice.toIsSemidistributive {L : Type*} [DistribLattice L] :
+    IsSemidistributive L :=
+  inferInstance
 
 /-- Every atom (`⊥ ⋖ a`) in a meet-semidistributive lattice with bottom is join-prime. -/
 theorem IsMeetSemidistributive.supPrime_of_covBy_bot {L : Type*} [Lattice L] [OrderBot L]
@@ -491,7 +517,7 @@ theorem IsMeetSemidistributive.supPrime_of_covBy_bot {L : Type*} [Lattice L] [Or
   have hac : a ⊓ c = ⊥ :=
     (ha.eq_or_eq bot_le inf_le_left).resolve_right fun h => hnot.2 (inf_eq_left.1 h)
   have hmeet : a ⊓ (b ⊔ c) = ⊥ := by
-    rw [IsMeetSemidistributive.meet_sup_eq a b c (hab.trans hac.symm), hab]
+    rw [Lattice.IsMeetSemidistributive.inf_sup_eq_of_inf_eq (hab.trans hac.symm), hab]
   rw [inf_eq_left.2 hbc] at hmeet
   exact ha.lt.ne' hmeet
 
@@ -511,7 +537,7 @@ theorem isJoinSemidistributive_iff_existsUnique_minimal {L : Type*} [Lattice L] 
       Set.Finite.exists_minimal (Set.toFinite {u : L | a ⊔ u = b}) ⟨b, sup_eq_right.2 hab⟩
     refine ⟨w, ⟨hw_mem, fun u hu huw => hw_min hu huw⟩, fun w' ⟨hw'_mem, hw'_min⟩ => ?_⟩
     have hinf : a ⊔ (w ⊓ w') = b := by
-      rw [IsJoinSemidistributive.join_inf_eq a w w' (hw_mem.trans hw'_mem.symm), hw_mem]
+      rw [Lattice.IsJoinSemidistributive.sup_inf_eq_of_sup_eq (hw_mem.trans hw'_mem.symm), hw_mem]
     exact le_antisymm ((hw'_min hinf inf_le_right).trans inf_le_left)
       ((hw_min hinf inf_le_left).trans inf_le_right)
   · refine fun h => ⟨fun x y z hxyz => ?_⟩
@@ -554,7 +580,7 @@ end Semidistributive
 section TrimLattices
 
 /-- An element `x : L` is *left modular* if `(y ⊔ x) ⊓ z = y ⊔ (x ⊓ z)` for all `y ≤ z`. -/
-def IsLeftModular {L : Type*} [Lattice L] (x : L) : Prop :=
+@[expose] def IsLeftModular {L : Type*} [Lattice L] (x : L) : Prop :=
   ∀ y z : L, y ≤ z → (y ⊔ x) ⊓ z = y ⊔ (x ⊓ z)
 
 /-- Definitional unfolding of `Order.IsLeftModular`. -/
@@ -562,7 +588,7 @@ lemma isLeftModular_def {L : Type*} [Lattice L] (x : L) :
     IsLeftModular x = ∀ y z : L, y ≤ z → (y ⊔ x) ⊓ z = y ⊔ (x ⊓ z) := rfl
 
 /-- Characterization of `Order.IsLeftModular`. -/
-@[simp, grind =] lemma isLeftModular_iff {L : Type*} [Lattice L] {x : L} :
+lemma isLeftModular_iff {L : Type*} [Lattice L] {x : L} :
     IsLeftModular x ↔ ∀ y z : L, y ≤ z → (y ⊔ x) ⊓ z = y ⊔ (x ⊓ z) := Iff.rfl
 
 /-- The bottom element `⊥` is left modular. -/
@@ -605,7 +631,7 @@ class IsLeftModularLattice (L : Type*) [Lattice L] [BoundedOrder L] : Prop where
       c 0 = ⊥ ∧ c n = ⊤ ∧ (∀ i < n, c i ⋖ c (i + 1)) ∧ ∀ i ≤ n, IsLeftModular (c i)
 
 /-- Characterization of `Order.IsLeftModularLattice`. -/
-@[simp, grind =] theorem isLeftModularLattice_iff {L : Type*} [Lattice L] [BoundedOrder L] :
+theorem isLeftModularLattice_iff {L : Type*} [Lattice L] [BoundedOrder L] :
     IsLeftModularLattice L ↔
       ∃ (n : ℕ) (c : ℕ → L),
         c 0 = ⊥ ∧ c n = ⊤ ∧ (∀ i < n, c i ⋖ c (i + 1)) ∧ ∀ i ≤ n, IsLeftModular (c i) :=
@@ -629,7 +655,7 @@ class IsExtremalLattice (L : Type*) [Lattice L] [BoundedOrder L] : Prop where
         Nat.card {j : L // SupIrred j} = n ∧ Nat.card {m : L // InfIrred m} = n
 
 /-- Characterization of `Order.IsExtremalLattice`. -/
-@[simp, grind =] theorem isExtremalLattice_iff {L : Type*} [Lattice L] [BoundedOrder L] :
+theorem isExtremalLattice_iff {L : Type*} [Lattice L] [BoundedOrder L] :
     IsExtremalLattice L ↔
       ∃ (n : ℕ) (c : ℕ → L),
         c 0 = ⊥ ∧ c n = ⊤ ∧ (∀ i < n, c i ⋖ c (i + 1)) ∧
@@ -651,7 +677,7 @@ class IsTrimLattice (L : Type*) [Lattice L] [BoundedOrder L] : Prop extends
     IsExtremalLattice L, IsLeftModularLattice L
 
 /-- Characterization of `Order.IsTrimLattice`. -/
-@[simp, grind =] theorem isTrimLattice_iff {L : Type*} [Lattice L] [BoundedOrder L] :
+theorem isTrimLattice_iff {L : Type*} [Lattice L] [BoundedOrder L] :
     IsTrimLattice L ↔ IsExtremalLattice L ∧ IsLeftModularLattice L :=
   ⟨fun h => ⟨h.toIsExtremalLattice, h.toIsLeftModularLattice⟩, fun ⟨_, _⟩ => ⟨⟩⟩
 
@@ -671,12 +697,14 @@ private lemma rev_chain_covBy {L : Type*} [Preorder L] {n : ℕ} {c : ℕ → L}
 
 private lemma card_supIrred_orderDual {L : Type*} [Lattice L] :
     Nat.card {j : Lᵒᵈ // SupIrred j} = Nat.card {m : L // InfIrred m} :=
-  Nat.card_congr ⟨fun j => ⟨OrderDual.ofDual j.1, j.2⟩, fun m => ⟨OrderDual.toDual m.1, m.2⟩,
+  Nat.card_congr ⟨fun j => ⟨OrderDual.ofDual j.val, j.property⟩, fun m => ⟨OrderDual.toDual m.val,
+      m.property⟩,
     fun _ => rfl, fun _ => rfl⟩
 
 private lemma card_infIrred_orderDual {L : Type*} [Lattice L] :
     Nat.card {m : Lᵒᵈ // InfIrred m} = Nat.card {j : L // SupIrred j} :=
-  Nat.card_congr ⟨fun m => ⟨OrderDual.ofDual m.1, m.2⟩, fun j => ⟨OrderDual.toDual j.1, j.2⟩,
+  Nat.card_congr ⟨fun m => ⟨OrderDual.ofDual m.val, m.property⟩, fun j => ⟨OrderDual.toDual j.val,
+      j.property⟩,
     fun _ => rfl, fun _ => rfl⟩
 
 /-- The order dual of a left modular lattice is left modular. -/
@@ -726,7 +754,7 @@ theorem strictMono_length_le_card_supIrred {L : Type*} [Lattice L] [BoundedOrder
     m ≤ Nat.card {j : L // SupIrred j} := by
   classical
   have hex : ∀ i : Fin m, ∃ j : {j : L // SupIrred j},
-      j.1 ≤ d i.succ ∧ ¬ j.1 ≤ d i.castSucc := by
+      j.val ≤ d i.succ ∧ ¬ j.val ≤ d i.castSucc := by
     intro i
     obtain ⟨s, hs_sup, hs_irred⟩ := exists_supIrred_decomposition (d i.succ)
     have hnot : ∃ j ∈ s, ¬ j ≤ d i.castSucc := by
@@ -737,7 +765,7 @@ theorem strictMono_length_le_card_supIrred {L : Type*} [Lattice L] [BoundedOrder
   let f : Fin m → {j : L // SupIrred j} := fun i => (hex i).choose
   have hf_inj : Function.Injective f := by
     intro i₁ i₂ hfeq
-    have hval : (f i₁).1 = (f i₂).1 := congrArg Subtype.val hfeq
+    have hval : (f i₁).val = (f i₂).val := congrArg Subtype.val hfeq
     by_contra hne
     rcases lt_or_gt_of_ne hne with hlt | hlt
     · exact (hex i₂).choose_spec.2 (hval ▸ ((hex i₁).choose_spec.1.trans (hd.monotone hlt)))
@@ -765,7 +793,7 @@ private lemma strictMono_of_covBy_chain {L : Type*} [Preorder L] {n : ℕ} {c : 
       rcases Nat.lt_succ_iff_lt_or_eq.1 ha with hab | rfl
       · exact (ih a (Nat.le_of_succ_le hb) hab).trans (hcov b hb).lt
       · exact (hcov a hb).lt
-  exact fun _ j hij => hstep j _ (Nat.lt_succ_iff.1 j.2) hij
+  exact fun _ j hij => hstep j _ (Nat.lt_succ_iff.1 j.isLt) hij
 
 /-- Any saturated chain of length `n` in a finite lattice satisfies `n ≤ |JoinIrr(L)|`. -/
 theorem saturatedChain_length_le_card_supIrred {L : Type*} [Lattice L] [BoundedOrder L] [Finite L]
@@ -809,25 +837,26 @@ instance instDecidableIsLeftModular {L : Type*} [Lattice L] [Fintype L] [Decidab
   decidable_of_iff (∀ y z : L, y ≤ z → (y ⊔ x) ⊓ z = y ⊔ (x ⊓ z)) isLeftModular_iff.symm
 
 /-- Computable `Decidable` instance for `Order.IsJoinSemidistributive` on a finite lattice. -/
-instance instDecidableIsJoinSemidistributive {L : Type*} [Lattice L] [Fintype L] [DecidableEq L] :
-    Decidable (IsJoinSemidistributive L) :=
+instance instDecidableIsJoinSemidistributive {L : Type*} [Lattice L] [Fintype L]
+    [DecidableEq L] : Decidable (IsJoinSemidistributive L) :=
   decidable_of_iff (∀ x y z : L, x ⊔ y = x ⊔ z → x ⊔ (y ⊓ z) = x ⊔ y)
     isJoinSemidistributive_iff.symm
 
 /-- Computable `Decidable` instance for `Order.IsMeetSemidistributive` on a finite lattice. -/
-instance instDecidableIsMeetSemidistributive {L : Type*} [Lattice L] [Fintype L] [DecidableEq L] :
-    Decidable (IsMeetSemidistributive L) :=
+instance instDecidableIsMeetSemidistributive {L : Type*} [Lattice L] [Fintype L]
+    [DecidableEq L] : Decidable (IsMeetSemidistributive L) :=
   decidable_of_iff (∀ x y z : L, x ⊓ y = x ⊓ z → x ⊓ (y ⊔ z) = x ⊓ y)
     isMeetSemidistributive_iff.symm
 
 /-- Computable `Decidable` instance for `Order.IsSemidistributive` on a finite lattice. -/
-instance instDecidableIsSemidistributive {L : Type*} [Lattice L] [Fintype L] [DecidableEq L] :
-    Decidable (IsSemidistributive L) :=
+instance instDecidableIsSemidistributive {L : Type*} [Lattice L] [Fintype L]
+    [DecidableEq L] : Decidable (IsSemidistributive L) :=
   decidable_of_iff (IsJoinSemidistributive L ∧ IsMeetSemidistributive L)
     isSemidistributive_iff.symm
 
 /-- Existence of a saturated chain of length `k` from `x` to `⊤`. -/
-protected def hasSatChainOfLen {L : Type*} [Preorder L] [OrderTop L] (k : ℕ) (x : L) : Prop :=
+@[expose] protected def hasSatChainOfLen {L : Type*} [Preorder L] [OrderTop L]
+    (k : ℕ) (x : L) : Prop :=
   Nat.rec (fun x : L => x = ⊤) (fun _ ih x => ∃ y : L, x ⋖ y ∧ ih y) k x
 
 /-- Definitional unfolding of `Order.hasSatChainOfLen`. -/
@@ -863,7 +892,8 @@ protected theorem hasSatChainOfLen_iff {L : Type*} [Preorder L] [OrderTop L] :
         ⟨fun i => c (i + 1), rfl, hck, fun i hi => hcov (i + 1) (Nat.succ_lt_succ hi)⟩⟩
 
 /-- Existence of a saturated chain of left modular elements from `x` to `⊤` within `k` steps. -/
-protected def hasLeftModChain {L : Type*} [Lattice L] [OrderTop L] (k : ℕ) (x : L) : Prop :=
+@[expose] protected def hasLeftModChain {L : Type*} [Lattice L] [OrderTop L]
+    (k : ℕ) (x : L) : Prop :=
   Nat.rec (fun x : L => x = ⊤)
     (fun _ ih x => x = ⊤ ∨ ∃ y : L, x ⋖ y ∧ IsLeftModular y ∧ ih y) k x
 
@@ -931,8 +961,9 @@ protected theorem isLeftModularLattice_iff_hasLeftModChain {L : Type*} [Lattice 
     exact ⟨⟨n, c, hc0, hcn, hcov, hlm⟩⟩
 
 /-- Computable `Decidable` instance for `Order.IsLeftModularLattice` on a finite lattice. -/
-instance instDecidableIsLeftModularLattice {L : Type*} [Lattice L] [BoundedOrder L] [Fintype L]
-    [DecidableEq L] [DecidableRel (· ≤ · : L → L → Prop)] : Decidable (IsLeftModularLattice L) :=
+instance instDecidableIsLeftModularLattice {L : Type*} [Lattice L] [BoundedOrder L]
+    [Fintype L] [DecidableEq L] [DecidableRel (· ≤ · : L → L → Prop)] :
+    Decidable (IsLeftModularLattice L) :=
   have : DecidableRel (· < · : L → L → Prop) :=
     fun a b => decidable_of_iff (a ≤ b ∧ ¬ b ≤ a) lt_iff_le_not_ge.symm
   have : DecidableRel (· ⋖ · : L → L → Prop) :=
@@ -949,8 +980,9 @@ instance instDecidableIsLeftModularLattice {L : Type*} [Lattice L] [BoundedOrder
     Order.isLeftModularLattice_iff_hasLeftModChain.symm
 
 /-- Computable `Decidable` instance for `Order.IsExtremalLattice` on a finite lattice. -/
-instance instDecidableIsExtremalLattice {L : Type*} [Lattice L] [BoundedOrder L] [Fintype L]
-    [DecidableEq L] [DecidableRel (· ≤ · : L → L → Prop)] : Decidable (IsExtremalLattice L) :=
+instance instDecidableIsExtremalLattice {L : Type*} [Lattice L] [BoundedOrder L]
+    [Fintype L] [DecidableEq L] [DecidableRel (· ≤ · : L → L → Prop)] :
+    Decidable (IsExtremalLattice L) :=
   have : DecidableRel (· < · : L → L → Prop) :=
     fun a b => decidable_of_iff (a ≤ b ∧ ¬ b ≤ a) lt_iff_le_not_ge.symm
   have : DecidableRel (· ⋖ · : L → L → Prop) :=
@@ -982,8 +1014,9 @@ instance instDecidableIsExtremalLattice {L : Type*} [Lattice L] [BoundedOrder L]
       exact ⟨hM.symm, c, hc0, hcn, hcov⟩)
 
 /-- Computable `Decidable` instance for `Order.IsTrimLattice` on a finite lattice. -/
-instance instDecidableIsTrimLattice {L : Type*} [Lattice L] [BoundedOrder L] [Fintype L]
-    [DecidableEq L] [DecidableRel (· ≤ · : L → L → Prop)] : Decidable (IsTrimLattice L) :=
+instance instDecidableIsTrimLattice {L : Type*} [Lattice L] [BoundedOrder L]
+    [Fintype L] [DecidableEq L] [DecidableRel (· ≤ · : L → L → Prop)] :
+    Decidable (IsTrimLattice L) :=
   decidable_of_iff (IsExtremalLattice L ∧ IsLeftModularLattice L) isTrimLattice_iff.symm
 
 /-- The Boolean product `Bool × Bool` is semidistributive. -/
@@ -992,87 +1025,25 @@ theorem isSemidistributive_bool_prod : IsSemidistributive (Bool × Bool) := infe
 /-- The Boolean product `Bool × Bool` is trim. -/
 theorem isTrimLattice_bool_prod : IsTrimLattice (Bool × Bool) := by decide
 
-/-- The five-element pentagon lattice $N_5$ with `bot < a < b < top` and `bot < c < top`. -/
-inductive PentagonN5 : Type
-  /-- Bottom element `⊥` of $N_5$. -/ | bot : PentagonN5
-  /-- Lower element `a` of the length-3 chain in $N_5$. -/ | a : PentagonN5
-  /-- Upper element `b` of the length-3 chain in $N_5$. -/ | b : PentagonN5
-  /-- Complementary element `c` in $N_5$. -/ | c : PentagonN5
-  /-- Top element `⊤` of $N_5$. -/ | top : PentagonN5
+/-- Transparent compatibility alias for `_root_.PentagonN5`. -/
+abbrev PentagonN5 : Type := _root_.PentagonN5
 
 namespace PentagonN5
 
-instance : DecidableEq PentagonN5
-  | .bot, .bot | .a, .a | .b, .b | .c, .c | .top, .top => isTrue rfl
-  | .bot, .a | .bot, .b | .bot, .c | .bot, .top | .a, .bot | .a, .b | .a, .c | .a, .top
-  | .b, .bot | .b, .a | .b, .c | .b, .top | .c, .bot | .c, .a | .c, .b | .c, .top
-  | .top, .bot | .top, .a | .top, .b | .top, .c => isFalse (fun h => nomatch h)
+/-- Bottom element `⊥` of `Order.PentagonN5`. -/
+abbrev bot : Order.PentagonN5 := _root_.PentagonN5.bot
 
-instance : Fintype PentagonN5 where
-  elems := ⟨[PentagonN5.bot, .a, .b, .c, .top], by decide⟩
-  complete x := by cases x <;> simp
+/-- Lower element `a` of the length-3 chain in `Order.PentagonN5`. -/
+abbrev a : Order.PentagonN5 := _root_.PentagonN5.a
 
-/-- Order relation on `Order.PentagonN5` as a `Bool`. -/
-def leBool : PentagonN5 → PentagonN5 → Bool
-  | .bot, _ | _, .top | .a, .a | .a, .b | .b, .b | .c, .c => true
-  | _, _ => false
+/-- Upper element `b` of the length-3 chain in `Order.PentagonN5`. -/
+abbrev b : Order.PentagonN5 := _root_.PentagonN5.b
 
-/-- Definitional unfolding of `Order.PentagonN5.leBool`. -/
-lemma leBool_def : (leBool : PentagonN5 → PentagonN5 → Bool) = fun
-  | .bot, _ | _, .top | .a, .a | .a, .b | .b, .b | .c, .c => true
-  | _, _ => false := rfl
+/-- Complementary element `c` in `Order.PentagonN5`. -/
+abbrev c : Order.PentagonN5 := _root_.PentagonN5.c
 
-/-- Binary join operation on `Order.PentagonN5`. -/
-def supOp : PentagonN5 → PentagonN5 → PentagonN5
-  | .bot, y => y | x, .bot => x | .a, .a => .a
-  | .a, .b | .b, .a | .b, .b => .b | .c, .c => .c | _, _ => .top
-
-/-- Definitional unfolding of `Order.PentagonN5.supOp`. -/
-lemma supOp_def : (supOp : PentagonN5 → PentagonN5 → PentagonN5) = fun
-  | .bot, y => y | x, .bot => x | .a, .a => .a
-  | .a, .b | .b, .a | .b, .b => .b | .c, .c => .c | _, _ => .top := rfl
-
-/-- Binary meet operation on `Order.PentagonN5`. -/
-def infOp : PentagonN5 → PentagonN5 → PentagonN5
-  | .top, y => y | x, .top => x
-  | .a, .a | .a, .b | .b, .a => .a | .b, .b => .b | .c, .c => .c | _, _ => .bot
-
-/-- Definitional unfolding of `Order.PentagonN5.infOp`. -/
-lemma infOp_def : (infOp : PentagonN5 → PentagonN5 → PentagonN5) = fun
-  | .top, y => y | x, .top => x
-  | .a, .a | .a, .b | .b, .a => .a | .b, .b => .b | .c, .c => .c | _, _ => .bot := rfl
-
-instance : Lattice PentagonN5 where
-  le x y := leBool x y = true
-  le_refl x := by revert x; decide
-  le_trans x y z := by revert x y z; decide
-  le_antisymm x y := by revert x y; decide
-  sup := supOp
-  le_sup_left x y := by revert x y; decide
-  le_sup_right x y := by revert x y; decide
-  sup_le x y z := by revert x y z; decide
-  inf := infOp
-  inf_le_left x y := by revert x y; decide
-  inf_le_right x y := by revert x y; decide
-  le_inf x y z := by revert x y z; decide
-
-instance : DecidableRel (· ≤ · : PentagonN5 → PentagonN5 → Prop) :=
-  fun x y => inferInstanceAs (Decidable (leBool x y = true))
-
-instance : BoundedOrder PentagonN5 where
-  bot := .bot
-  bot_le x := by revert x; decide
-  top := .top
-  le_top x := by revert x; decide
-
-/-- Order characterization on `Order.PentagonN5`. -/
-@[simp, grind =] lemma le_iff {x y : PentagonN5} : x ≤ y ↔ leBool x y = true := Iff.rfl
-
-/-- Join characterization on `Order.PentagonN5`. -/
-@[simp, grind =] lemma sup_eq (x y : PentagonN5) : x ⊔ y = supOp x y := rfl
-
-/-- Meet characterization on `Order.PentagonN5`. -/
-@[simp, grind =] lemma inf_eq (x y : PentagonN5) : x ⊓ y = infOp x y := rfl
+/-- Top element `⊤` of `Order.PentagonN5`. -/
+abbrev top : Order.PentagonN5 := _root_.PentagonN5.top
 
 end PentagonN5
 
@@ -1080,11 +1051,8 @@ end PentagonN5
 theorem isTrimLattice_pentagonN5 : IsTrimLattice PentagonN5 := by decide
 
 /-- The five-element pentagon lattice `Order.PentagonN5` is not modular. -/
-theorem not_isModularLattice_pentagonN5 : ¬ IsModularLattice PentagonN5 := by
-  intro h
-  have hmod := h.sup_inf_le_assoc_of_le PentagonN5.c (by decide : PentagonN5.a ≤ PentagonN5.b)
-  exact (by decide : ¬ (PentagonN5.a ⊔ PentagonN5.c) ⊓ PentagonN5.b ≤
-    PentagonN5.a ⊔ (PentagonN5.c ⊓ PentagonN5.b)) hmod
+theorem not_isModularLattice_pentagonN5 : ¬ IsModularLattice PentagonN5 :=
+  _root_.PentagonN5.not_isModularLattice
 
 end Decidable
 

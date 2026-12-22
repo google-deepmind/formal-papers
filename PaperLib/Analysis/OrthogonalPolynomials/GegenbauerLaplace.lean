@@ -40,6 +40,12 @@ off-interval domain-sharpness witness.
   `Polynomial.eval_sphericalGegenbauerPoly_three_two_two_ne_laplace`: uniform bound
   `|(sphericalGegenbauerPoly ℝ d l).eval x| ≤ 1` on `[-1, 1]` for all `2 ≤ d`, and off-interval
   sharpness at `d = 3`, `l = 2`, `x = 2`.
+
+## References
+
+* Shirong Chen, Yi C. Huang, Jian-Yang Zhang, *On a pointwise inequality for even Legendre
+  polynomials in high dimensional spheres*, arXiv:2410.20209 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

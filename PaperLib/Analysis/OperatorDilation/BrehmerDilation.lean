@@ -290,7 +290,7 @@ theorem monomialOp_comm_adjoint_of_disjoint [CompleteSpace H] {ι : Type*} {T : 
         have h0 : (Finsupp.single i m + γ) i = m := by simp [Finsupp.notMem_support_iff.mp hj]
         exact hm (h0.symm.trans hγi)
       have hγi' : γ i = 0 := by
-        rwa [Finsupp.add_apply, Finsupp.single_eq_of_ne hij, zero_add] at hγi
+        rwa [add_apply, Finsupp.single_eq_of_ne hij, zero_add] at hγi
       have hs : ((T i)† ^ n) ∘L (T j ^ m) = (T j ^ m) ∘L ((T i)† ^ n) :=
         (show Commute ((T i)†) (T j) from hT.2 j i hij.symm).pow_pow n m
       rw [monomialOp_add hT.1, monomialOp_single, ← comp_assoc, hs, comp_assoc, ih hγi',
@@ -303,11 +303,11 @@ theorem monomialOp_comm_adjoint_of_disjoint [CompleteSpace H] {ι : Type*} {T : 
   | single_add i n α hi hm ih =>
     have hβi : β i = 0 := by
       have h0 : ((Finsupp.single i n + α) ⊓ β) i = 0 := by rw [hdisj]; rfl
-      simp only [Finsupp.inf_apply, Finsupp.add_apply, Finsupp.single_eq_same,
+      simp only [Finsupp.inf_apply, add_apply, Finsupp.single_eq_same,
         Finsupp.notMem_support_iff.mp hi, add_zero] at h0; omega
     have hdisj' : α ⊓ β = 0 := by
       ext j; have h0 : ((Finsupp.single i n + α) ⊓ β) j = 0 := by rw [hdisj]; rfl
-      simp only [Finsupp.inf_apply, Finsupp.add_apply, Finsupp.coe_zero, Pi.zero_apply] at h0 ⊢
+      simp only [Finsupp.inf_apply, add_apply, FunLike.coe_zero, Pi.zero_apply] at h0 ⊢
       omega
     rw [monomialOp_add hcomm_adj, monomialOp_single, comp_assoc, ih hdisj', ← comp_assoc,
       hstep i n β hβi, comp_assoc]
@@ -354,15 +354,15 @@ theorem brehmerDefect_def {ι : Type*} (T : ι → H →L[𝕜] H) (F : Finset �
 
 @[simp]
 theorem brehmerDefect_empty {ι : Type*} (T : ι → H →L[𝕜] H) : brehmerDefect T ∅ = 1 := by
-  rw [brehmerDefect_def]; simp [adjoint_one_eq, one_comp_eq]
+  rw [brehmerDefect_def]; simp [one_comp_eq]
 
 @[simp]
 theorem brehmerDefect_singleton {ι : Type*} (T : ι → H →L[𝕜] H) (i : ι) :
     brehmerDefect T {i} = 1 - T i ∘L (T i)† := by
   classical
   have hps : ({i} : Finset ι).powerset = {∅, {i}} := by ext s; simp [Finset.subset_singleton_iff]
-  rw [brehmerDefect_def, hps, Finset.sum_pair (Finset.singleton_ne_empty i).symm]
-  simp [adjoint_one_eq, one_comp_eq, sub_eq_add_neg]
+  rw [brehmerDefect_def, hps, Finset.sum_pair (Finset.singleton_nonempty i).ne_empty.symm]
+  simp [one_comp_eq, sub_eq_add_neg]
 
 private lemma insert_injOn_powerset {ι : Type*} [DecidableEq ι] {F : Finset ι} {j : ι}
     (hj : j ∉ F) : Set.InjOn (insert j) (F.powerset : Set (Finset ι)) := fun G₁ hG₁ G₂ hG₂ h ↦ by
@@ -500,11 +500,11 @@ theorem brehmerDefect_insert_of_isDoublyCommuting {ι : Type*} [DecidableEq ι]
     rw [mul_smul_comm, smul_mul_assoc]; congr 1
     have hjG : j ∉ G := fun h ↦ hj (Finset.mem_powerset.mp hG h)
     have hdisj : Finsupp.single j 1 ⊓ (∑ i ∈ G, Finsupp.single i 1) = 0 := by
-      ext k; simp only [Finsupp.inf_apply, Finsupp.coe_zero, Pi.zero_apply]
+      ext k; simp only [Finsupp.inf_apply, FunLike.coe_zero, Pi.zero_apply]
       by_cases hkj : k = j
       · subst hkj
         have hz : (∑ i ∈ G, Finsupp.single i 1) k = 0 := by
-          change Finsupp.applyAddHom k (∑ i ∈ G, Finsupp.single i 1) = 0
+          change FunLike.evalAddMonoidHom (ι →₀ ℕ) k (∑ i ∈ G, Finsupp.single i 1) = 0
           rw [map_sum]
           exact Finset.sum_eq_zero fun i hi ↦
             Finsupp.single_eq_of_ne (ne_of_mem_of_not_mem hi hjG).symm
@@ -702,7 +702,7 @@ theorem IsMinimalIsometricDilation.monomialOp_adjoint_apply_embed {ι : Type*} {
       rw [pow_succ_apply, pow_succ_apply, ih,
         IsMinimalIsometricDilation.adjoint_apply_embed hcomm hV i]
   induction α using Finsupp.induction generalizing h with
-  | zero => simp [adjoint_one_eq]
+  | zero => simp
   | single_add i n α _ _ ih =>
     rw [monomialOp_add hV.1.2.1, monomialOp_add hcomm, adjoint_comp, adjoint_comp,
       comp_apply, comp_apply, monomialOp_single, monomialOp_single,
@@ -727,7 +727,7 @@ theorem brehmerKernel_def {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 
 @[simp]
 theorem brehmerKernel_zero_zero {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
     [CompleteSpace H] {ι : Type*} (T : ι → H →L[𝕜] H) : brehmerKernel T 0 0 = 1 := by
-  rw [brehmerKernel_def]; simp [adjoint_one_eq, one_comp_eq]
+  rw [brehmerKernel_def]; simp [one_comp_eq]
 
 /-- The Sz.-Nagy–Brehmer kernel is Hermitian: `(brehmerKernel T α β)† = brehmerKernel T β α`. -/
 theorem adjoint_brehmerKernel {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
@@ -741,9 +741,9 @@ theorem brehmerKernel_add_right {H : Type*} [NormedAddCommGroup H] [InnerProduct
     brehmerKernel T (α + γ) (β + γ) = brehmerKernel T α β := by
   have hinf : (α + γ) ⊓ (β + γ) = α ⊓ β + γ := by ext i; simp
   have h1 : (α + γ) - (α ⊓ β + γ) = α - α ⊓ β := by
-    ext i; simp only [Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.inf_apply]; omega
+    ext i; simp only [Finsupp.tsub_apply, add_apply, Finsupp.inf_apply]; omega
   have h2 : (β + γ) - (α ⊓ β + γ) = β - α ⊓ β := by
-    ext i; simp only [Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.inf_apply]; omega
+    ext i; simp only [Finsupp.tsub_apply, add_apply, Finsupp.inf_apply]; omega
   rw [brehmerKernel_def, brehmerKernel_def, hinf, h1, h2]
 
 private lemma monomialOp_adjoint_comp_self_cancel {H : Type*} [NormedAddCommGroup H]
@@ -919,14 +919,14 @@ private lemma sum_powerset_neg_one_pow_card {ι : Type*} [DecidableEq ι] (D : F
       refine Finset.sum_congr rfl fun G hG ↦ ?_
       rw [Finset.card_insert_of_notMem (fun h ↦ ha (Finset.mem_powerset.mp hG h)),
         pow_succ, mul_neg_one]
-    rw [hneg, add_neg_cancel, ite_eq_right_iff.mpr fun h ↦ absurd h (Finset.insert_ne_empty a s)]
+    rw [hneg, add_neg_cancel, ite_eq_right (Finset.insert_nonempty a s).ne_empty]
 
 private noncomputable def finsetIndicator {ι : Type*} (G : Finset ι) : ι →₀ ℕ :=
   ∑ i ∈ G, Finsupp.single i 1
 
 private lemma finsetIndicator_apply {ι : Type*} [DecidableEq ι] (G : Finset ι) (x : ι) :
     finsetIndicator G x = if x ∈ G then 1 else 0 := by
-  change Finsupp.applyAddHom x (∑ i ∈ G, Finsupp.single i 1) = _
+  change FunLike.evalAddMonoidHom (ι →₀ ℕ) x (∑ i ∈ G, Finsupp.single i 1) = _
   rw [map_sum]; split_ifs with hx
   · exact Finset.sum_eq_single x (fun _ _ hne ↦ Finsupp.single_eq_of_ne hne.symm)
       (fun h ↦ absurd hx h) |>.trans Finsupp.single_eq_same
@@ -977,16 +977,16 @@ private lemma finset_box_mobius {ι : Type*} (F : Finset ι) (N : ℕ)
       have hγm := (hmemB γ).mp hγB
       refine Finset.mem_filter.mpr ⟨(hmemB _).mpr ⟨fun x hx ↦ ?_, fun x hx ↦ ?_⟩,
         hle.trans le_self_add, fun x hxG ↦ ?_⟩
-      · rw [Finsupp.mem_support_iff, Finsupp.add_apply, finsetIndicator_apply] at hx
+      · rw [Finsupp.mem_support_iff, add_apply, finsetIndicator_apply] at hx
         by_cases hxG : x ∈ G
         · exact hGF' hxG
         · simp only [hxG, ↓reduceIte, add_zero] at hx
           exact hγm.1 (Finsupp.mem_support_iff.mpr hx)
-      · rw [Finsupp.add_apply, finsetIndicator_apply]
+      · rw [add_apply, finsetIndicator_apply]
         by_cases hxG : x ∈ G <;> simp only [hxG, ↓reduceIte, add_zero]
         · exact hlt x hxG
         · exact hγm.2 x hx
-      · rw [Finsupp.add_apply, finsetIndicator_apply]; simp only [hxG, ↓reduceIte]
+      · rw [add_apply, finsetIndicator_apply]; simp only [hxG, ↓reduceIte]
         exact Nat.lt_succ_of_le (hle x)
     · intro δ hδ; rcases Finset.mem_filter.mp hδ with ⟨hδB, hle, hlt⟩
       have hδm := (hmemB δ).mp hδB
@@ -1002,7 +1002,7 @@ private lemma finset_box_mobius {ι : Type*} (F : Finset ι) (N : ℕ)
       · rw [Finsupp.tsub_apply, finsetIndicator_apply]; simp only [hxG, ↓reduceIte]
         exact (Nat.sub_lt_of_pos_le Nat.zero_lt_one (Nat.one_le_of_lt (hlt x hxG))).trans_le
           (hδm.2 x (hGF' hxG))
-      · ext x; rw [Finsupp.add_apply, Finsupp.tsub_apply, finsetIndicator_apply]
+      · ext x; rw [add_apply, Finsupp.tsub_apply, finsetIndicator_apply]
         by_cases hxG : x ∈ G <;> simp only [hxG, ↓reduceIte, Nat.sub_zero, add_zero]
         exact Nat.sub_add_cancel (Nat.one_le_of_lt (hlt x hxG))
   rw [Finset.sum_congr rfl hshift, ← sum_filter_powerset_swap, Finset.sum_eq_single (α ⊔ β)]
@@ -1028,16 +1028,17 @@ private lemma brehmerKernel_sum_nonneg {H : Type*} [NormedAddCommGroup H]
   classical
   let F : Finset ι := f.support.biUnion Finsupp.support
   let N : ℕ := f.support.sup fun α ↦ α.support.sup α
-  let boxMap : (F → ℕ) → (ι →₀ ℕ) := fun g ↦ ∑ i ∈ F.attach, Finsupp.single i.1 (g i)
+  let boxMap : (F → ℕ) → (ι →₀ ℕ) := fun g ↦ ∑ i ∈ F.attach, Finsupp.single i.val (g i)
   let B : Finset (ι →₀ ℕ) := (Fintype.piFinset fun _ : F ↦ Finset.range (N + 1)).image boxMap
   have hboxVal : ∀ (g : F → ℕ) (x : ι), boxMap g x = if hx : x ∈ F then g ⟨x, hx⟩ else 0 := by
-    intro g x; change Finsupp.applyAddHom x (∑ i ∈ F.attach, Finsupp.single i.1 (g i)) = _
+    intro g x
+    change FunLike.evalAddMonoidHom (ι →₀ ℕ) x (∑ i ∈ F.attach, Finsupp.single i.val (g i)) = _
     rw [map_sum]; split_ifs with hx
     · rw [Finset.sum_eq_single (⟨x, hx⟩ : F)]
       · exact Finsupp.single_eq_same
       · intro b _ hne; exact Finsupp.single_eq_of_ne (fun h ↦ hne (Subtype.ext h.symm))
       · intro h; exact absurd (Finset.mem_attach _ _) h
-    · exact Finset.sum_eq_zero fun b _ ↦ Finsupp.single_eq_of_ne (fun h ↦ hx (h ▸ b.2))
+    · exact Finset.sum_eq_zero fun b _ ↦ Finsupp.single_eq_of_ne (fun h ↦ hx (h ▸ b.property))
   have hmemB : ∀ γ : ι →₀ ℕ, γ ∈ B ↔ γ.support ⊆ F ∧ ∀ i ∈ F, γ i ≤ N := fun γ ↦ by
     constructor
     · intro hγ; rcases Finset.mem_image.mp hγ with ⟨g, hg, rfl⟩
@@ -1046,8 +1047,8 @@ private lemma brehmerKernel_sum_nonneg {H : Type*} [NormedAddCommGroup H]
       · rw [hboxVal g x]; simp only [hx, ↓reduceDIte]
         exact Nat.lt_succ_iff.mp (Finset.mem_range.mp (Fintype.mem_piFinset.mp hg ⟨x, hx⟩))
     · rintro ⟨hsupp, hle⟩
-      refine Finset.mem_image.mpr ⟨fun i : F ↦ γ i.1, Fintype.mem_piFinset.mpr fun i ↦
-        Finset.mem_range.mpr (Nat.lt_succ_of_le (hle i.1 i.2)), ?_⟩
+      refine Finset.mem_image.mpr ⟨fun i : F ↦ γ i.val, Fintype.mem_piFinset.mpr fun i ↦
+        Finset.mem_range.mpr (Nat.lt_succ_of_le (hle i.val i.property)), ?_⟩
       ext x; rw [hboxVal]; split_ifs with hx
       · rfl
       · exact (Finsupp.notMem_support_iff.mp fun h ↦ hx (hsupp h)).symm
@@ -1078,7 +1079,7 @@ private lemma brehmerKernel_sum_nonneg {H : Type*} [NormedAddCommGroup H]
           ∑ α ∈ B.filter (· ≤ γ), ((monomialOp T (γ + finsetIndicator G - α))†) (f α) := by
         rw [map_sum]; refine Finset.sum_congr rfl fun α hα ↦ ?_
         have hadd : γ - α + finsetIndicator G = γ + finsetIndicator G - α := by
-          ext x; have := (Finset.mem_filter.mp hα).2 x; simp only [Finsupp.add_apply,
+          ext x; have := (Finset.mem_filter.mp hα).2 x; simp only [add_apply,
             Finsupp.tsub_apply]; omega
         rw [subsetOp_def, ← comp_apply, ← adjoint_comp, ← monomialOp_add hcomm]
         change ((monomialOp T (γ - α + finsetIndicator G))†) (f α) = _; rw [hadd]
@@ -1144,12 +1145,12 @@ theorem exists_isMinimalStarRegularDilation_of_isBrehmerPositive {ι : Type v} {
           hip_sum f₂ g s g.support Finset.subset_union_right Finset.Subset.rfl,
           ← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun α _ ↦ (Finset.sum_add_distrib.symm.trans
-          (Finset.sum_congr rfl fun β _ ↦ by rw [Finsupp.add_apply, map_add, inner_add_left])).symm
+          (Finset.sum_congr rfl fun β _ ↦ by rw [add_apply, map_add, inner_add_left])).symm
       smul_left := fun f g c ↦ by
         rw [hip_sum (c • f) g f.support g.support Finsupp.support_smul Finset.Subset.rfl]
         dsimp only [ip]; rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun α _ ↦ ?_; rw [Finset.mul_sum]
-        exact Finset.sum_congr rfl fun β _ ↦ by rw [Finsupp.smul_apply, map_smul, inner_smul_left] }
+        exact Finset.sum_congr rfl fun β _ ↦ by rw [smul_apply, map_smul, inner_smul_left] }
   let _ : SeminormedAddCommGroup F := InnerProductSpace.Core.toSeminormedAddCommGroup (c := core)
   let _ : InnerProductSpace 𝕜 F := InnerProductSpace.ofCore core
   let K : Type max u v := UniformSpace.Completion F
@@ -1175,15 +1176,12 @@ theorem exists_isMinimalStarRegularDilation_of_isBrehmerPositive {ι : Type v} {
       Finsupp.single (α + Finsupp.single i 1) h := fun _ _ _ ↦ Finsupp.mapDomain_single
   have hshift_val : ∀ i f γ, shiftLin i f (γ + Finsupp.single i 1) = f γ := fun i f γ ↦ by
     induction f using Finsupp.induction_linear with
-    | zero => rw [map_zero, Finsupp.zero_apply, Finsupp.zero_apply]
+    | zero => rw [map_zero, zero_apply, zero_apply]
     | add f₁ f₂ ih₁ ih₂ =>
-      rw [map_add (shiftLin i), Finsupp.add_apply, Finsupp.add_apply, ih₁, ih₂]
+      rw [map_add (shiftLin i), add_apply, add_apply, ih₁, ih₂]
     | single α h =>
       rw [hshift_single, Finsupp.single_apply, Finsupp.single_apply]
-      by_cases hαγ : α = γ
-      · subst hαγ; simp
-      · simp [hαγ, show α + Finsupp.single i 1 ≠ γ + Finsupp.single i 1 from
-          fun h ↦ hαγ (add_right_cancel h)]
+      simp
   have hshift_norm : ∀ i f, ‖shiftLin i f‖ = ‖f‖ := fun i f ↦
     (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (by
       rw [@InnerProductSpace.norm_sq_eq_re_inner 𝕜 F, @InnerProductSpace.norm_sq_eq_re_inner 𝕜 F]

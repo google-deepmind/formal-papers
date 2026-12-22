@@ -43,6 +43,12 @@ O(\ln^{-3} t_\nu)$, all unconditionally under standard Lean axioms.
 
 - E. C. Titchmarsh (1934), *On van der Corput's method and the zeta-function of Riemann (IV)*,
   Quart. J. Math. (Oxford) 5, 98–105, p. 102.
+
+## References
+
+* Jan Moser, *Jacob's ladders and wander from Hardy-Littlewood integral (1918) to the
+  $ζ$-Platonic cube form of equivalent of the Fermat-Wiles theorem*, arXiv:2610.37723 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 open Asymptotics Complex Filter Real Set Topology
@@ -68,18 +74,24 @@ theorem abs_deriv_theta_sub_le {t : ℝ} (ht : 0 < t) :
     have hlt := Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl (by linarith [hs_re]))
     linarith
   have hdig := Complex.norm_digamma_sub_log_add_inv_two_mul_le_of_abs_arg_le
-    (s := s) (δ := Real.pi / 2) (by positivity) (by linarith [Real.pi_pos]) harg
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hdig
+    (s := s) (δ := Real.pi / 2) (by positivity) harg
+  have hsin : (1 / 2 : ℝ) ≤ 8 * Real.sin (Real.pi / 2 / 2) ^ 3 := by
+    rw [show Real.pi / 2 / 2 = Real.pi / 4 by ring, Real.sin_pi_div_four]
+    have h1 : (1 : ℝ) ≤ Real.sqrt 2 := Real.one_le_sqrt.mpr (by norm_num)
+    nlinarith [sq_nonneg (Real.sqrt 2)]
   have hs_ge : t / 2 ≤ ‖s‖ := by
     simpa [hs_im, abs_of_pos (half_pos ht)] using Complex.abs_im_le_norm s
   have hs_sq_ge : t ^ 2 / 4 ≤ ‖s‖ ^ 2 := by
     have h1 := pow_le_pow_left₀ (by positivity : 0 ≤ t / 2) hs_ge 2
     linarith
   have hdig_re : |(Complex.digamma s - Complex.log s + (2 * s)⁻¹).re| ≤ 8 / t ^ 2 := by
+    have hs_pos : 0 < ‖s‖ := lt_of_lt_of_le (half_pos ht) hs_ge
     calc
       |(Complex.digamma s - Complex.log s + (2 * s)⁻¹).re|
           ≤ ‖Complex.digamma s - Complex.log s + (2 * s)⁻¹‖ := Complex.abs_re_le_norm _
-      _ ≤ 2 / ‖s‖ ^ 2 := hdig
+      _ ≤ 1 / (8 * Real.sin (Real.pi / 2 / 2) ^ 3 * ‖s‖ ^ 2) := hdig
+      _ ≤ 1 / ((1 / 2 : ℝ) * ‖s‖ ^ 2) := by gcongr
+      _ = 2 / ‖s‖ ^ 2 := by ring
       _ ≤ 2 / (t ^ 2 / 4) := div_le_div_of_nonneg_left (by norm_num) (by positivity) hs_sq_ge
       _ = 8 / t ^ 2 := by ring
   have hlog_re : (Complex.log s).re = Real.log ‖s‖ := Complex.log_re s

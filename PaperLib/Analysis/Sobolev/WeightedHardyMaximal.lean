@@ -37,6 +37,8 @@ inequalities on proper open subsets of $\mathbb{R}^n$.
   **79**(3) (2009), 757–779.
 * J. Lehrbäck, *Weighted Hardy inequalities beyond Lipschitz domains*, Proc. Amer. Math. Soc.
   **142**(5) (2014), 1705–1715.
+* H. Abbas, A. Azzouz, *Rectifiability of the straight visible boundary and the limits of
+  segment-based Hardy criteria*, arXiv:2609.22407 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -439,9 +441,9 @@ theorem enorm_le_of_hausdorffContent_ball_family
     ⟨5 * Λ * ρ ξ, by have := hρ_pos_all ξ; positivity⟩
   let c : ℕ → Option (EuclideanSpace ℝ (Fin n) × ℝ≥0) := fun k ↦
     if hk : ∃ i : I, e i = k then
-      some (z hk.choose.1, rad hk.choose.1)
+      some (z hk.choose.val, rad hk.choose.val)
     else none
-  have hc_at : ∀ i : I, c (e i) = some (z i.1, rad i.1) := by
+  have hc_at : ∀ i : I, c (e i) = some (z i.val, rad i.val) := by
     intro i
     have hk : ∃ j : I, e j = e i := ⟨i, rfl⟩
     have hch : hk.choose = i := he_inj hk.choose_spec
@@ -453,7 +455,7 @@ theorem enorm_le_of_hausdorffContent_ball_family
     exact Subset.rfl
   have hcont_le :
       ballHausdorffContent s E ≤
-        ENNReal.ofReal ((5 * Λ) ^ s) * ∑' i : I, ENNReal.ofReal (ρ i.1 ^ s) := by
+        ENNReal.ofReal ((5 * Λ) ^ s) * ∑' i : I, ENNReal.ofReal (ρ i.val ^ s) := by
     rw [ballHausdorffContent_def]
     refine (iInf₂_le c hc_cov).trans_eq ?_
     let f : ℕ → ℝ≥0∞ := fun k ↦ Option.elim (c k) 0 fun p ↦ (p.2 : ℝ≥0∞) ^ s
@@ -464,19 +466,19 @@ theorem enorm_le_of_hausdorffContent_ball_family
       exact hk (by simp only [f, c, hne, ↓reduceDIte, Option.elim_none])
     rw [← he_inj.tsum_eq hsupp, ← ENNReal.tsum_mul_left]
     refine tsum_congr fun i ↦ ?_
-    have hρi : 0 < ρ i.1 := (hzρ i.1 (hIE i.2)).1
+    have hρi : 0 < ρ i.val := (hzρ i.val (hIE i.property)).1
     have h5Λ : 0 < 5 * Λ := by positivity
     simp only [f, hc_at i, Option.elim_some]
-    have hcoe : (rad i.1 : ℝ≥0∞) = ENNReal.ofReal (5 * Λ * ρ i.1) :=
+    have hcoe : (rad i.val : ℝ≥0∞) = ENNReal.ofReal (5 * Λ * ρ i.val) :=
       (ENNReal.ofReal_eq_coe_nnreal (by positivity)).symm
     rw [hcoe, ENNReal.ofReal_rpow_of_pos (mul_pos h5Λ hρi),
       Real.mul_rpow h5Λ.le hρi.le,
       ENNReal.ofReal_mul (Real.rpow_nonneg h5Λ.le s)]
   have hsum_lower :
-      ENNReal.ofReal (C_E * d ^ s / (5 * Λ) ^ s) ≤ ∑' i : I, ENNReal.ofReal (ρ i.1 ^ s) := by
+      ENNReal.ofReal (C_E * d ^ s / (5 * Λ) ^ s) ≤ ∑' i : I, ENNReal.ofReal (ρ i.val ^ s) := by
     have h5Λs_pos : 0 < (5 * Λ) ^ s := Real.rpow_pos_of_pos (by positivity) s
     have hmul : ENNReal.ofReal ((5 * Λ) ^ s) * ENNReal.ofReal (C_E * d ^ s / (5 * Λ) ^ s) ≤
-        ENNReal.ofReal ((5 * Λ) ^ s) * ∑' i : I, ENNReal.ofReal (ρ i.1 ^ s) := by
+        ENNReal.ofReal ((5 * Λ) ^ s) * ∑' i : I, ENNReal.ofReal (ρ i.val ^ s) := by
       rw [← ENNReal.ofReal_mul h5Λs_pos.le, mul_div_cancel₀ _ h5Λs_pos.ne']
       exact hE.trans hcont_le
     have hinv := mul_le_mul_right hmul (ENNReal.ofReal ((5 * Λ) ^ s))⁻¹
@@ -485,97 +487,97 @@ theorem enorm_le_of_hausdorffContent_ball_family
       one_mul, one_mul] at hinv
   -- Per-ball estimate in the Vitali subfamily
   have hper_ball : ∀ i : I,
-      M₀ ^ q * ENNReal.ofReal (ρ i.1 ^ s) *
+      M₀ ^ q * ENNReal.ofReal (ρ i.val ^ s) *
           volume (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1) ≤
-        ENNReal.ofReal ((A * d ^ ε) ^ q) * ∫⁻ y in Metric.ball (z i.1) (ρ i.1), g y ^ q := by
+        ENNReal.ofReal ((A * d ^ ε) ^ q) * ∫⁻ y in Metric.ball (z i.val) (ρ i.val), g y ^ q := by
     intro i
-    obtain ⟨hρi, _, _, _, hM₀i⟩ := hzρ i.1 (hIE i.2)
+    obtain ⟨hρi, _, _, _, hM₀i⟩ := hzρ i.val (hIE i.property)
     have hAd_pos : 0 < A * d ^ ε := mul_pos hA (Real.rpow_pos_of_pos hd ε)
     have hpow :
-        M₀ ^ q ≤ ENNReal.ofReal ((A * d ^ ε) ^ q * ρ i.1 ^ ((n : ℝ) - s)) *
-          ⨍⁻ y in Metric.ball (z i.1) (ρ i.1), g y ^ q := by
+        M₀ ^ q ≤ ENNReal.ofReal ((A * d ^ ε) ^ q * ρ i.val ^ ((n : ℝ) - s)) *
+          ⨍⁻ y in Metric.ball (z i.val) (ρ i.val), g y ^ q := by
       calc
         M₀ ^ q
-          ≤ (ENNReal.ofReal (A * d ^ ε * ρ i.1 ^ (1 - θ - ε)) *
-              ⨍⁻ y in Metric.ball (z i.1) (ρ i.1), g y) ^ q :=
+          ≤ (ENNReal.ofReal (A * d ^ ε * ρ i.val ^ (1 - θ - ε)) *
+              ⨍⁻ y in Metric.ball (z i.val) (ρ i.val), g y) ^ q :=
             ENNReal.rpow_le_rpow hM₀i hq_pos.le
-        _ = ENNReal.ofReal (A * d ^ ε * ρ i.1 ^ (1 - θ - ε)) ^ q *
-              (⨍⁻ y in Metric.ball (z i.1) (ρ i.1), g y) ^ q :=
+        _ = ENNReal.ofReal (A * d ^ ε * ρ i.val ^ (1 - θ - ε)) ^ q *
+              (⨍⁻ y in Metric.ball (z i.val) (ρ i.val), g y) ^ q :=
             ENNReal.mul_rpow_of_nonneg _ _ hq_pos.le
-        _ ≤ ENNReal.ofReal ((A * d ^ ε) ^ q * ρ i.1 ^ ((n : ℝ) - s)) *
-              ⨍⁻ y in Metric.ball (z i.1) (ρ i.1), g y ^ q := by
+        _ ≤ ENNReal.ofReal ((A * d ^ ε) ^ q * ρ i.val ^ ((n : ℝ) - s)) *
+              ⨍⁻ y in Metric.ball (z i.val) (ρ i.val), g y ^ q := by
             rw [ENNReal.ofReal_rpow_of_pos (mul_pos hAd_pos (Real.rpow_pos_of_pos hρi _)),
               Real.mul_rpow hAd_pos.le (Real.rpow_nonneg hρi.le _),
               ← Real.rpow_mul hρi.le, mul_comm (1 - θ - ε) q, h_exp]
             exact mul_le_mul_right (TauCeti.rpow_laverage_le_laverage_rpow hq) _
     have hvol_mul :
-        M₀ ^ q * volume (Metric.ball (z i.1) (ρ i.1)) ≤
-          ENNReal.ofReal ((A * d ^ ε) ^ q * ρ i.1 ^ ((n : ℝ) - s)) *
-            ∫⁻ y in Metric.ball (z i.1) (ρ i.1), g y ^ q := by
-      have hB₀ := volume_ball_ne_zero (z i.1) hρi
-      have hBtop := volume_ball_ne_top (z i.1) (ρ i.1)
+        M₀ ^ q * volume (Metric.ball (z i.val) (ρ i.val)) ≤
+          ENNReal.ofReal ((A * d ^ ε) ^ q * ρ i.val ^ ((n : ℝ) - s)) *
+            ∫⁻ y in Metric.ball (z i.val) (ρ i.val), g y ^ q := by
+      have hB₀ := volume_ball_ne_zero (z i.val) hρi
+      have hBtop := volume_ball_ne_top (z i.val) (ρ i.val)
       calc
-        M₀ ^ q * volume (Metric.ball (z i.1) (ρ i.1))
-          ≤ ENNReal.ofReal ((A * d ^ ε) ^ q * ρ i.1 ^ ((n : ℝ) - s)) *
-              (⨍⁻ y in Metric.ball (z i.1) (ρ i.1), g y ^ q) *
-              volume (Metric.ball (z i.1) (ρ i.1)) :=
+        M₀ ^ q * volume (Metric.ball (z i.val) (ρ i.val))
+          ≤ ENNReal.ofReal ((A * d ^ ε) ^ q * ρ i.val ^ ((n : ℝ) - s)) *
+              (⨍⁻ y in Metric.ball (z i.val) (ρ i.val), g y ^ q) *
+              volume (Metric.ball (z i.val) (ρ i.val)) :=
             mul_le_mul_left hpow _
-        _ = ENNReal.ofReal ((A * d ^ ε) ^ q * ρ i.1 ^ ((n : ℝ) - s)) *
-              ∫⁻ y in Metric.ball (z i.1) (ρ i.1), g y ^ q := by
+        _ = ENNReal.ofReal ((A * d ^ ε) ^ q * ρ i.val ^ ((n : ℝ) - s)) *
+              ∫⁻ y in Metric.ball (z i.val) (ρ i.val), g y ^ q := by
             rw [mul_assoc, setLAverage_eq, ENNReal.div_mul_cancel hB₀ hBtop]
-    have hscale := mul_le_mul_right hvol_mul (ENNReal.ofReal (ρ i.1 ^ (s - (n : ℝ))))
+    have hscale := mul_le_mul_right hvol_mul (ENNReal.ofReal (ρ i.val ^ (s - (n : ℝ))))
     have hlhs :
-        ENNReal.ofReal (ρ i.1 ^ (s - (n : ℝ))) *
-            (M₀ ^ q * volume (Metric.ball (z i.1) (ρ i.1))) =
-          M₀ ^ q * ENNReal.ofReal (ρ i.1 ^ s) *
+        ENNReal.ofReal (ρ i.val ^ (s - (n : ℝ))) *
+            (M₀ ^ q * volume (Metric.ball (z i.val) (ρ i.val))) =
+          M₀ ^ q * ENNReal.ofReal (ρ i.val ^ s) *
             volume (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1) := by
-      rw [volume_ball_eq_ofReal_pow_mul (z i.1) hρi]
+      rw [volume_ball_eq_ofReal_pow_mul (z i.val) hρi]
       have hprod :
-          ENNReal.ofReal (ρ i.1 ^ (s - (n : ℝ))) * ENNReal.ofReal (ρ i.1 ^ n) =
-            ENNReal.ofReal (ρ i.1 ^ s) := by
+          ENNReal.ofReal (ρ i.val ^ (s - (n : ℝ))) * ENNReal.ofReal (ρ i.val ^ n) =
+            ENNReal.ofReal (ρ i.val ^ s) := by
         rw [← ENNReal.ofReal_mul (Real.rpow_nonneg hρi.le _), ← Real.rpow_natCast,
           ← Real.rpow_add hρi, sub_add_cancel]
       calc
-        ENNReal.ofReal (ρ i.1 ^ (s - (n : ℝ))) *
-            (M₀ ^ q * (ENNReal.ofReal (ρ i.1 ^ n) *
+        ENNReal.ofReal (ρ i.val ^ (s - (n : ℝ))) *
+            (M₀ ^ q * (ENNReal.ofReal (ρ i.val ^ n) *
               volume (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1)))
-          = M₀ ^ q * (ENNReal.ofReal (ρ i.1 ^ (s - (n : ℝ))) * ENNReal.ofReal (ρ i.1 ^ n)) *
+          = M₀ ^ q * (ENNReal.ofReal (ρ i.val ^ (s - (n : ℝ))) * ENNReal.ofReal (ρ i.val ^ n)) *
               volume (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1) := by ring
-        _ = M₀ ^ q * ENNReal.ofReal (ρ i.1 ^ s) *
+        _ = M₀ ^ q * ENNReal.ofReal (ρ i.val ^ s) *
               volume (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1) := by rw [hprod]
     have hrhs :
-        ENNReal.ofReal (ρ i.1 ^ (s - (n : ℝ))) *
-            (ENNReal.ofReal ((A * d ^ ε) ^ q * ρ i.1 ^ ((n : ℝ) - s)) *
-              ∫⁻ y in Metric.ball (z i.1) (ρ i.1), g y ^ q) =
-          ENNReal.ofReal ((A * d ^ ε) ^ q) * ∫⁻ y in Metric.ball (z i.1) (ρ i.1), g y ^ q := by
+        ENNReal.ofReal (ρ i.val ^ (s - (n : ℝ))) *
+            (ENNReal.ofReal ((A * d ^ ε) ^ q * ρ i.val ^ ((n : ℝ) - s)) *
+              ∫⁻ y in Metric.ball (z i.val) (ρ i.val), g y ^ q) =
+          ENNReal.ofReal ((A * d ^ ε) ^ q) * ∫⁻ y in Metric.ball (z i.val) (ρ i.val), g y ^ q := by
       rw [← mul_assoc, ← ENNReal.ofReal_mul (Real.rpow_nonneg hρi.le _)]
       congr 2
       calc
-        ρ i.1 ^ (s - (n : ℝ)) * ((A * d ^ ε) ^ q * ρ i.1 ^ ((n : ℝ) - s))
-          = (A * d ^ ε) ^ q * (ρ i.1 ^ (s - (n : ℝ)) * ρ i.1 ^ ((n : ℝ) - s)) := by ring
-        _ = (A * d ^ ε) ^ q * ρ i.1 ^ ((s - (n : ℝ)) + ((n : ℝ) - s)) := by
+        ρ i.val ^ (s - (n : ℝ)) * ((A * d ^ ε) ^ q * ρ i.val ^ ((n : ℝ) - s))
+          = (A * d ^ ε) ^ q * (ρ i.val ^ (s - (n : ℝ)) * ρ i.val ^ ((n : ℝ) - s)) := by ring
+        _ = (A * d ^ ε) ^ q * ρ i.val ^ ((s - (n : ℝ)) + ((n : ℝ) - s)) := by
             rw [← Real.rpow_add hρi]
         _ = (A * d ^ ε) ^ q := by simp
     rwa [hlhs, hrhs] at hscale
   -- Sum over the countable disjoint subfamily
   have hsum_balls :
-      M₀ ^ q * (∑' i : I, ENNReal.ofReal (ρ i.1 ^ s)) *
+      M₀ ^ q * (∑' i : I, ENNReal.ofReal (ρ i.val ^ s)) *
           volume (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1) ≤
         ENNReal.ofReal ((A * d ^ ε) ^ q) *
           ∫⁻ y in Metric.ball x (R₁ * d), g y ^ q := by
     have htsum :
-        ∑' i : I, (M₀ ^ q * ENNReal.ofReal (ρ i.1 ^ s) *
+        ∑' i : I, (M₀ ^ q * ENNReal.ofReal (ρ i.val ^ s) *
             volume (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1)) ≤
           ∑' i : I, (ENNReal.ofReal ((A * d ^ ε) ^ q) *
-            ∫⁻ y in Metric.ball (z i.1) (ρ i.1), g y ^ q) :=
+            ∫⁻ y in Metric.ball (z i.val) (ρ i.val), g y ^ q) :=
       tsum_le_tsum hper_ball
     rw [ENNReal.tsum_mul_right, ENNReal.tsum_mul_left, ENNReal.tsum_mul_left] at htsum
     refine htsum.trans (mul_le_mul_right ?_ _)
-    have hpair : Pairwise fun i j : I ↦ Disjoint (Metric.ball (z i.1) (ρ i.1))
-        (Metric.ball (z j.1) (ρ j.1)) :=
-      fun i j hij ↦ hIdisj i.2 j.2 (fun h ↦ hij (Subtype.ext h))
+    have hpair : Pairwise fun i j : I ↦ Disjoint (Metric.ball (z i.val) (ρ i.val))
+        (Metric.ball (z j.val) (ρ j.val)) :=
+      fun i j hij ↦ hIdisj i.property j.property (fun h ↦ hij (Subtype.ext h))
     rw [← lintegral_iUnion (fun _ ↦ isOpen_ball.measurableSet) hpair]
-    exact lintegral_mono_set (iUnion_subset fun i ↦ (hzρ i.1 (hIE i.2)).2.2.2.1)
+    exact lintegral_mono_set (iUnion_subset fun i ↦ (hzρ i.val (hIE i.property)).2.2.2.1)
   -- Bound the ambient ball integral by the maximal function
   have hR₁d_pos : 0 < R₁ * d := mul_pos hR₁ hd
   have hbig :
@@ -607,7 +609,7 @@ theorem enorm_le_of_hausdorffContent_ball_family
     calc
       M₀ ^ q * ENNReal.ofReal (C_E * d ^ s / (5 * Λ) ^ s) *
           volume (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1)
-        ≤ M₀ ^ q * (∑' i : I, ENNReal.ofReal (ρ i.1 ^ s)) *
+        ≤ M₀ ^ q * (∑' i : I, ENNReal.ofReal (ρ i.val ^ s)) *
             volume (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1) :=
           mul_le_mul_left (mul_le_mul_right hsum_lower _) _
       _ ≤ ENNReal.ofReal ((A * d ^ ε) ^ q) *

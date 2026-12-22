@@ -59,7 +59,7 @@ theorem integral_overlapCoord_zero_one_nonneg {μ : ProbabilityMeasure OverlapAr
     Integrable.of_bound (measurable_overlapCoord i j).aestronglyMeasurable 1
       (.of_forall fun Q ↦ by
         rw [Real.norm_eq_abs, abs_le, overlapCoord_apply]
-        exact (Q (i, j)).2)
+        exact (Q (i, j)).property)
   have hoff (i j : ℕ) (hij : i ≠ j) :
       ∫ Q, overlapCoord i j Q ∂μ0 = ∫ Q, overlapCoord 0 1 Q ∂μ0 := by
     let f : Fin 2 ↪ ℕ :=
@@ -175,7 +175,7 @@ theorem mem_ultrametricCone_iff_sqrt_on_unitPsdOverlapCone {Q : OverlapArray}
         max (Real.sqrt (2 * (1 - (b : ℝ)))) (Real.sqrt (2 * (1 - (c : ℝ)))) := by
     have hmono (x y : Set.Icc (-1 : ℝ) 1) :
         y ≤ x ↔ Real.sqrt (2 * (1 - (x : ℝ))) ≤ Real.sqrt (2 * (1 - (y : ℝ))) := by
-      rw [Real.sqrt_le_sqrt_iff (by linarith [y.2.2])]
+      rw [Real.sqrt_le_sqrt_iff (by linarith [y.property.2])]
       exact ⟨fun h ↦ by have : (y : ℝ) ≤ (x : ℝ) := h; linarith,
              fun h ↦ Subtype.mk_le_mk.mpr (by linarith)⟩
     rw [min_le_iff, le_max_iff, hmono a b, hmono a c]
@@ -186,7 +186,7 @@ theorem mem_ultrametricCone_iff_sqrt_on_unitPsdOverlapCone {Q : OverlapArray}
   by_cases h12 : ℓ₁ = ℓ₂
   · subst h12
     have h1 : Q (ℓ₁, ℓ₁) = ⟨1, by norm_num⟩ := Subtype.ext (by simpa using hQdiag ℓ₁)
-    exact h1 ▸ (min_le_left _ _).trans (Subtype.mk_le_mk.mpr (Q (ℓ₁, ℓ₃)).2.2)
+    exact h1 ▸ (min_le_left _ _).trans (Subtype.mk_le_mk.mpr (Q (ℓ₁, ℓ₃)).property.2)
   · by_cases h13 : ℓ₁ = ℓ₃
     · subst h13; rw [(mem_psdOverlapCone_iff.mp hQpsd).1 ℓ₂ ℓ₁]; exact min_le_right _ _
     · by_cases h23 : ℓ₂ = ℓ₃
@@ -442,15 +442,16 @@ theorem satisfiesGhirlandaGuerra_iff_continuous {ν : ProbabilityMeasure Overlap
     have step1 (ψ₀ : C(Fin n × Fin n → Set.Icc (-1 : ℝ) 1, ℝ)) :
         ghirlandaGuerraDefect n ν ψ₀ f = 0 := by
       let μ_idx : Fin (n + 1) → Measure (Set.Icc (-1 : ℝ) 1) :=
-        fun k ↦ μ0.map (fun Q ↦ Q (0, k.1))
+        fun k ↦ μ0.map (fun Q ↦ Q (0, k.val))
       have : ∀ k, IsFiniteMeasure (μ_idx k) := fun _ ↦ inferInstance
       obtain ⟨fn, hfnB, -, hfn_lim⟩ := exists_seq_continuous_norm_le_tendsto_integral_norm_sub
-        (μ := μ_idx) (fun _ ↦ hf.aestronglyMeasurable) hfB
+        (μ := μ_idx)
+        (fun _ ↦ Integrable.of_bound hf.aestronglyMeasurable (max Mf 0) (.of_forall hfB)) hfB
       obtain ⟨Cψ, hCψ⟩ := (isCompact_univ.image ψ₀.continuous.norm).bddAbove
       have hterm (k : Fin (n + 1)) :
-          Tendsto (fun j ↦ ∫ Q, ψ₀ (overlapPrincipal n Q) * fn j (Q (0, k.1)) ∂μ0)
-            atTop (𝓝 (∫ Q, ψ₀ (overlapPrincipal n Q) * f (Q (0, k.1)) ∂μ0)) :=
-        tendsto_integral_mul_comp_of_l1 (measurable_pi_apply (0, k.1))
+          Tendsto (fun j ↦ ∫ Q, ψ₀ (overlapPrincipal n Q) * fn j (Q (0, k.val)) ∂μ0)
+            atTop (𝓝 (∫ Q, ψ₀ (overlapPrincipal n Q) * f (Q (0, k.val)) ∂μ0)) :=
+        tendsto_integral_mul_comp_of_l1 (measurable_pi_apply (0, k.val))
           (ψ₀.continuous.measurable.comp (measurable_overlapPrincipal n))
           (fun _ ↦ (hCψ ⟨_, mem_univ _, rfl⟩).trans (le_max_left Cψ 0)) (le_max_right Cψ 0) hf hfB
           (fun j ↦ (fn j).continuous.measurable) hfnB (hfn_lim k)
@@ -471,7 +472,8 @@ theorem satisfiesGhirlandaGuerra_iff_continuous {ν : ProbabilityMeasure Overlap
       fun _ ↦ μ0.map (overlapPrincipal n)
     have : ∀ u, IsFiniteMeasure (μ_prin u) := fun _ ↦ inferInstance
     obtain ⟨ψn, hψnB, -, hψn_lim⟩ := exists_seq_continuous_norm_le_tendsto_integral_norm_sub
-      (μ := μ_prin) (fun _ ↦ hψ.aestronglyMeasurable) hψB
+      (μ := μ_prin)
+      (fun _ ↦ Integrable.of_bound hψ.aestronglyMeasurable (max Mψ 0) (.of_forall hψB)) hψB
     have htermψ (k : ℕ) :
         Tendsto (fun j ↦ ∫ Q, ψn j (overlapPrincipal n Q) * f (Q (0, k)) ∂μ0)
           atTop (𝓝 (∫ Q, ψ (overlapPrincipal n Q) * f (Q (0, k)) ∂μ0)) := by

@@ -4,8 +4,12 @@ public import PaperLib.Statistics.Resampling.Bootstrap
 public import TauCeti.Probability.Exchangeability.SamplingWithoutReplacement
 
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.Probability.Distributions.Uniform.Finite
-import TauCeti.Probability.Moments.SampleMean
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
+import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
 # Without-Replacement Subsampling, Ordered $U$-Statistics, and Bootstrap--Subsampling Coupling
@@ -43,6 +47,12 @@ distribution estimation, and nontrivial separation and variance witnesses on $\m
 - `ProbabilityTheory.subsamplingCdf`, `ProbabilityTheory.integral_subsamplingCdf_sub_sq_le`,
   `ProbabilityTheory.integral_subsamplingCdf_sub_sq_le_one_div_four_mul`: Politis--Romano
   subsampling empirical distribution estimator and its distribution-free mean-square error bounds.
+
+## References
+
+* Kilian Fatras, Thibault Séjourné, Nicolas Courty, Rémi Flamary, *Unbalanced minibatch Optimal
+  Transport; applications to Domain Adaptation*, arXiv:2103.03606 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -383,10 +393,10 @@ private lemma perm_average_eq_orderedUStatistic {m n : ℕ} (hmn : m ≤ n) {α 
         (n - m).factorial := by
     rw [← Fintype.card_coe, ← hcard_compl, ← Fintype.card_perm]
     refine Fintype.card_congr
-      { toFun := fun τ ↦ τ.1.subtypePerm fun j ↦ by
-          have hτ := (Finset.mem_filter.mp τ.2).2
+      { toFun := fun τ ↦ τ.val.subtypePerm fun j ↦ by
+          have hτ := (Finset.mem_filter.mp τ.property).2
           exact ⟨fun hj ⟨i, hi⟩ ↦ hj ⟨i, by rw [← hi, hτ i]⟩,
-            fun hj ⟨i, hi⟩ ↦ hj ⟨i, τ.1.injective (by rw [hτ i, hi])⟩⟩
+            fun hj ⟨i, hi⟩ ↦ hj ⟨i, τ.val.injective (by rw [hτ i, hi])⟩⟩
         invFun := fun γ ↦ ⟨Equiv.Perm.ofSubtype γ, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
           fun i ↦ Equiv.Perm.ofSubtype_apply_of_not_mem γ (by simp [P])⟩⟩
         left_inv := fun ⟨τ, hτ⟩ ↦ Subtype.ext (Equiv.ext fun j ↦ by

@@ -15,7 +15,8 @@ import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import TauCeti.Analysis.InnerProductSpace.GramSchmidtOrtho
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
+import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
 
 /-!
@@ -39,6 +40,11 @@ volume law for fixed shifted unimodular lattices under standard Lean axioms.
   Haar finiteness and $L^p$ ($1 \le p < d$) moments via dyadic shells, cone Haar measure, and Abel
   summation.
 - `Dynamics.tendsto_shiftedLatticeCount_ball_div_volume`: asymptotic box-counting limit.
+
+## References
+
+* Mahbub Alam, Anish Ghosh, Shucheng Yu, *Quantitative Diophantine approximation with congruence
+  conditions*, arXiv:2011.06360 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,13 +61,13 @@ $A \subseteq \mathbb{R}^d$, valued in $\mathbb{R}_{\ge 0}^\infty$. -/
 noncomputable def shiftedLatticeCount {d : ℕ} (u : Fin d → ℝ) (A : Set (Fin d → ℝ))
     (g : SL(d, ℝ)) : ℝ≥0∞ :=
   ∑' z : Fin d → ℤ,
-    A.indicator (1 : (Fin d → ℝ) → ℝ≥0∞) (g.1.mulVec fun i ↦ (z i : ℝ) + u i)
+    A.indicator (1 : (Fin d → ℝ) → ℝ≥0∞) (g.val.mulVec fun i ↦ (z i : ℝ) + u i)
 
 /-- Definitional equation for `Dynamics.shiftedLatticeCount`. -/
 theorem shiftedLatticeCount_def {d : ℕ} (u : Fin d → ℝ) (A : Set (Fin d → ℝ)) (g : SL(d, ℝ)) :
     shiftedLatticeCount u A g =
       ∑' z : Fin d → ℤ,
-        A.indicator (1 : (Fin d → ℝ) → ℝ≥0∞) (g.1.mulVec fun i ↦ (z i : ℝ) + u i) := by rfl
+        A.indicator (1 : (Fin d → ℝ) → ℝ≥0∞) (g.val.mulVec fun i ↦ (z i : ℝ) + u i) := by rfl
 
 /-- `Dynamics.shiftedLatticeCount` is monotone in the target set $A$. -/
 theorem shiftedLatticeCount_mono_set {d : ℕ} (u : Fin d → ℝ) {A B : Set (Fin d → ℝ)}
@@ -101,11 +107,11 @@ theorem measurable_shiftedLatticeCount {d : ℕ} (u : Fin d → ℝ) {A : Set (F
       Matrix.SpecialLinearGroup.isClosedEmbedding_val.continuous).mul continuous_const).measurable
 
 private lemma shiftedLatticeMap_injective {d : ℕ} (g : SL(d, ℝ)) (u : Fin d → ℝ) :
-    Injective (fun z : Fin d → ℤ ↦ g.1.mulVec fun i ↦ (z i : ℝ) + u i) := by
+    Injective (fun z : Fin d → ℤ ↦ g.val.mulVec fun i ↦ (z i : ℝ) + u i) := by
   intro z₁ z₂ h; dsimp only at h
-  have hdiff : g.1.mulVec ((fun i ↦ (z₁ i : ℝ) + u i) - (fun i ↦ (z₂ i : ℝ) + u i)) = 0 := by
+  have hdiff : g.val.mulVec ((fun i ↦ (z₁ i : ℝ) + u i) - (fun i ↦ (z₂ i : ℝ) + u i)) = 0 := by
     rw [Matrix.mulVec_sub, h, sub_self]
-  have hz := Matrix.eq_zero_of_mulVec_eq_zero (by simp [g.2]) hdiff
+  have hz := Matrix.eq_zero_of_mulVec_eq_zero (by simp [g.property]) hdiff
   ext i; have hi : ((z₁ i : ℝ) + u i) - ((z₂ i : ℝ) + u i) = 0 := congrFun hz i
   exact Int.cast_injective (by linarith : (z₁ i : ℝ) = (z₂ i : ℝ))
 
@@ -137,14 +143,14 @@ $g(\mathbb{Z}^d + u) \cap A$ coerced from $\mathbb{N}_\infty$ to $\mathbb{R}_{\g
 theorem shiftedLatticeCount_eq_encard {d : ℕ} (u : Fin d → ℝ) (A : Set (Fin d → ℝ))
     (g : SL(d, ℝ)) :
     shiftedLatticeCount u A g =
-      (((fun z : Fin d → ℤ ↦ g.1.mulVec fun i ↦ (z i : ℝ) + u i) '' Set.univ ∩ A).encard :
+      (((fun z : Fin d → ℤ ↦ g.val.mulVec fun i ↦ (z i : ℝ) + u i) '' Set.univ ∩ A).encard :
         ℝ≥0∞) := by
-  let f : (Fin d → ℤ) → (Fin d → ℝ) := fun z ↦ g.1.mulVec fun i ↦ (z i : ℝ) + u i
+  let f : (Fin d → ℤ) → (Fin d → ℝ) := fun z ↦ g.val.mulVec fun i ↦ (z i : ℝ) + u i
   let S : Set (Fin d → ℤ) := f ⁻¹' A
   have himg : f '' S = f '' Set.univ ∩ A := by
     rw [Set.image_preimage_eq_inter_range, Set.inter_comm, Set.image_univ]
   rw [shiftedLatticeCount_def, ← himg, (shiftedLatticeMap_injective g u).encard_image S]
-  simp_rw [show ∀ z, A.indicator (1 : (Fin d → ℝ) → ℝ≥0∞) (g.1.mulVec fun i ↦ (z i : ℝ) + u i) =
+  simp_rw [show ∀ z, A.indicator (1 : (Fin d → ℝ) → ℝ≥0∞) (g.val.mulVec fun i ↦ (z i : ℝ) + u i) =
       S.indicator (1 : (Fin d → ℤ) → ℝ≥0∞) z from fun z ↦ by
     by_cases hz : f z ∈ A
     · rw [Set.indicator_of_mem hz, Set.indicator_of_mem (show z ∈ S from hz)]; rfl
@@ -154,12 +160,12 @@ theorem shiftedLatticeCount_eq_encard {d : ℕ} (u : Fin d → ℝ) (A : Set (Fi
 /-- The Gram–Schmidt Siegel envelope $\prod_{k=0}^{d-1} (2 \sqrt{d} / \|w_k(g)\| + 1)$ on
 $\mathrm{SL}(d, \mathbb{R})$. -/
 noncomputable def siegelEnvelope {d : ℕ} (g : SL(d, ℝ)) : ℝ :=
-  ∏ k : Fin d, (2 * Real.sqrt d / ‖gramSchmidt ℝ (matrixCols g.1) k‖ + 1)
+  ∏ k : Fin d, (2 * Real.sqrt d / ‖gramSchmidt ℝ (matrixCols g.val) k‖ + 1)
 
 /-- Definitional equation for `Dynamics.siegelEnvelope`. -/
 theorem siegelEnvelope_def {d : ℕ} (g : SL(d, ℝ)) :
     siegelEnvelope g =
-      ∏ k : Fin d, (2 * Real.sqrt d / ‖gramSchmidt ℝ (matrixCols g.1) k‖ + 1) := by rfl
+      ∏ k : Fin d, (2 * Real.sqrt d / ‖gramSchmidt ℝ (matrixCols g.val) k‖ + 1) := by rfl
 
 /-- `Dynamics.siegelEnvelope g` is strictly positive for every $g \in \mathrm{SL}(d, \mathbb{R})$.
 -/
@@ -167,18 +173,18 @@ theorem siegelEnvelope_pos {d : ℕ} (g : SL(d, ℝ)) : 0 < siegelEnvelope g := 
   rw [siegelEnvelope_def]; exact Finset.prod_pos fun _ _ ↦ by positivity
 
 private lemma linearIndependent_matrixCols_sl {d : ℕ} (g : SL(d, ℝ)) :
-    LinearIndependent ℝ (matrixCols g.1) := by
+    LinearIndependent ℝ (matrixCols g.val) := by
   rw [Fintype.linearIndependent_iff]; intro c hc
-  have hmul : g.1.mulVec c = 0 := by
+  have hmul : g.val.mulVec c = 0 := by
     ext i; have hi := congrArg (fun v : EuclideanSpace ℝ (Fin d) ↦ v.ofLp i) hc
     simp only [WithLp.ofLp_sum, WithLp.ofLp_smul, WithLp.ofLp_zero, Finset.sum_apply,
       Pi.smul_apply, Pi.zero_apply, smul_eq_mul, matrixCols_apply_ofLp] at hi
     simpa [Matrix.mulVec, dotProduct, mul_comm] using hi
-  exact fun i ↦ congr_fun (Matrix.eq_zero_of_mulVec_eq_zero (by simp [g.2]) hmul) i
+  exact fun i ↦ congr_fun (Matrix.eq_zero_of_mulVec_eq_zero (by simp [g.property]) hmul) i
 
 private lemma continuous_gramSchmidt_matrixCols_sl (d : ℕ) (k : Fin d) :
-    Continuous (fun g : SL(d, ℝ) ↦ gramSchmidt ℝ (matrixCols g.1) k) := by
-  have hcol : ∀ j : Fin d, Continuous (fun g : SL(d, ℝ) ↦ matrixCols g.1 j) := fun j ↦ by
+    Continuous (fun g : SL(d, ℝ) ↦ gramSchmidt ℝ (matrixCols g.val) k) := by
+  have hcol : ∀ j : Fin d, Continuous (fun g : SL(d, ℝ) ↦ matrixCols g.val j) := fun j ↦ by
     simp_rw [matrixCols_def]
     exact (PiLp.continuous_toLp (p := 2) (β := fun _ : Fin d ↦ ℝ)).comp
       (continuous_pi fun i ↦ (continuous_apply_apply i j).comp
@@ -291,8 +297,8 @@ theorem shiftedLatticeCount_ball_le_prod_gso {d : ℕ} (g : SL(d, ℝ)) (u : Fin
     {R : ℝ} (hR : 0 ≤ R) :
     shiftedLatticeCount u (Metric.ball (0 : Fin d → ℝ) R) g ≤
       ENNReal.ofReal
-        (∏ k : Fin d, (2 * Real.sqrt d * R / ‖gramSchmidt ℝ (matrixCols g.1) k‖ + 1)) := by
-  let c := matrixCols g.1; let w := gramSchmidt ℝ c
+        (∏ k : Fin d, (2 * Real.sqrt d * R / ‖gramSchmidt ℝ (matrixCols g.val) k‖ + 1)) := by
+  let c := matrixCols g.val; let w := gramSchmidt ℝ c
   have hw_pos : ∀ k : Fin d, 0 < ‖w k‖ := fun k ↦
     norm_pos_iff.mpr (gramSchmidt_ne_zero k (linearIndependent_matrixCols_sl g))
   let L : Fin d → ℝ := fun k ↦ Real.sqrt d * R / ‖w k‖
@@ -304,9 +310,9 @@ theorem shiftedLatticeCount_ball_le_prod_gso {d : ℕ} (g : SL(d, ℝ)) (u : Fin
       dsimp only [center]; congr 2
       exact Finset.sum_congr rfl fun j hj ↦ by rw [h j (Finset.mem_Ioi.mp hj)])
   have hmem : ∀ z : Fin d → ℤ,
-      g.1.mulVec (fun i ↦ (z i : ℝ) + u i) ∈ Metric.ball (0 : Fin d → ℝ) R → z ∈ F := by
+      g.val.mulVec (fun i ↦ (z i : ℝ) + u i) ∈ Metric.ball (0 : Fin d → ℝ) R → z ∈ F := by
     intro z hz
-    let x : Fin d → ℝ := g.1.mulVec fun i ↦ (z i : ℝ) + u i
+    let x : Fin d → ℝ := g.val.mulVec fun i ↦ (z i : ℝ) + u i
     let v : EuclideanSpace ℝ (Fin d) := WithLp.toLp 2 x
     have hx_norm : ‖x‖ < R := by simpa [Metric.mem_ball, dist_zero_right] using hz
     have hv_norm : ‖v‖ ≤ Real.sqrt d * R := by
@@ -333,9 +339,9 @@ theorem shiftedLatticeCount_ball_le_prod_gso {d : ℕ} (g : SL(d, ℝ)) (u : Fin
           lt_asymm (Finset.mem_Iio.mp h1) (Finset.mem_Ioi.mp h2)),
         Finset.sum_eq_zero fun j hj ↦ by
           have hlt := Finset.mem_Iio.mp hj
-          dsimp only [w, c]; simp [inner_gramSchmidt_matrixCols_of_le g.1 hlt.le, hlt.ne],
+          dsimp only [w, c]; simp [inner_gramSchmidt_matrixCols_of_le g.val hlt.le, hlt.ne],
         zero_add]
-      congr 1; dsimp only [w, c]; simp [inner_gramSchmidt_matrixCols_of_le g.1 le_rfl]
+      congr 1; dsimp only [w, c]; simp [inner_gramSchmidt_matrixCols_of_le g.val le_rfl]
     have hdiff : (z k : ℝ) - center k z = ⟪w k, v⟫_ℝ / ‖w k‖ ^ 2 := by
       have hne : ‖w k‖ ^ 2 ≠ 0 := pow_ne_zero 2 (hw_pos k).ne'
       rw [eq_div_iff hne]; dsimp only [center]
@@ -347,7 +353,7 @@ theorem shiftedLatticeCount_ball_le_prod_gso {d : ℕ} (g : SL(d, ℝ)) (u : Fin
   rw [shiftedLatticeCount_def, tsum_eq_sum (s := F) fun z hz ↦
     Set.indicator_of_notMem (fun h ↦ hz (hmem z h)) _]
   refine ((Finset.sum_le_sum fun z _ ↦ Set.indicator_le_self (Metric.ball (0 : Fin d → ℝ) R)
-      (1 : (Fin d → ℝ) → ℝ≥0∞) (g.1.mulVec fun i ↦ (z i : ℝ) + u i)).trans_eq
+      (1 : (Fin d → ℝ) → ℝ≥0∞) (g.val.mulVec fun i ↦ (z i : ℝ) + u i)).trans_eq
     (by simp : ∑ _z ∈ F, (1 : ℝ≥0∞) = ENNReal.ofReal (F.card : ℝ))).trans ?_
   refine (ENNReal.ofReal_le_ofReal hcard).trans_eq ?_
   congr 1; exact Finset.prod_congr rfl fun k _ ↦ by dsimp only [L]; ring
@@ -363,8 +369,8 @@ theorem shiftedLatticeCount_ball_le_siegelEnvelope {d : ℕ} (g : SL(d, ℝ)) (u
     (ENNReal.ofReal_le_ofReal ?_)
   rw [siegelEnvelope_def, show R ^ d = ∏ _k : Fin d, R from by simp, ← Finset.prod_mul_distrib]
   refine Finset.prod_le_prod₀ (fun _ _ ↦ by positivity) fun k _ ↦ ?_
-  have : 2 * Real.sqrt d * R / ‖gramSchmidt ℝ (matrixCols g.1) k‖ =
-      R * (2 * Real.sqrt d / ‖gramSchmidt ℝ (matrixCols g.1) k‖) := by ring
+  have : 2 * Real.sqrt d * R / ‖gramSchmidt ℝ (matrixCols g.val) k‖ =
+      R * (2 * Real.sqrt d / ‖gramSchmidt ℝ (matrixCols g.val) k‖) := by ring
   linarith
 
 /-! ### 2. $L^p$ ($1 \le p < d$) Integrability on `standardSiegelSet d` -/
@@ -405,7 +411,7 @@ private lemma exists_haar_le_cone_volume {d : ℕ} (hd : 1 ≤ d)
     (μ : Measure SL(d, ℝ)) [μ.IsHaarMeasure] :
     ∃ C : ℝ≥0∞, C < ⊤ ∧ ∀ E : Set SL(d, ℝ), MeasurableSet E →
       μ E ≤ C * volume {A : Fin d → Fin d → ℝ |
-        ∃ t ∈ Set.Ioc (0 : ℝ) 1, ∃ g ∈ E, Matrix.of A = t • g.1} := by
+        ∃ t ∈ Set.Ioc (0 : ℝ) 1, ∃ g ∈ E, Matrix.of A = t • g.val} := by
   have : LocallyCompactSpace SL(d, ℝ) := locallyCompactSpace_slReal d
   have hd_pos : (0 : ℝ) < d := Nat.cast_pos.mpr (by omega)
   let posDet : Set (Fin d → Fin d → ℝ) := {A | 0 < (Matrix.of A).det}
@@ -434,7 +440,7 @@ private lemma exists_haar_le_cone_volume {d : ℕ} (hd : 1 ≤ d)
     obtain ⟨W, hW, rfl⟩ := isOpen_induced_iff.mp hU
     rw [show posDet ∩ proj ⁻¹' (Subtype.val ⁻¹' W) = posDet ∩ rawProj ⁻¹' W from by
       ext A; refine and_congr_right fun hA ↦ ?_
-      change (proj A).1 ∈ W ↔ rawProj A ∈ W; simp only [proj, show 0 < (Matrix.of A).det from hA,
+      change (proj A).val ∈ W ↔ rawProj A ∈ W; simp only [proj, show 0 < (Matrix.of A).det from hA,
         ↓reduceDIte]]
     exact hraw_contOn.isOpen_inter_preimage hopen_pos hW
   have hproj_meas : Measurable proj := measurable_of_isOpen fun U hU ↦ by
@@ -455,7 +461,7 @@ private lemma exists_haar_le_cone_volume {d : ℕ} (hd : 1 ≤ d)
     fun hE ↦ by
       rw [Measure.map_apply hproj_meas hE, Measure.restrict_apply (hproj_meas hE), Set.inter_comm]
   have hcone_eq : ∀ E : Set SL(d, ℝ), coneSet ∩ proj ⁻¹' E =
-      {A : Fin d → Fin d → ℝ | ∃ t ∈ Set.Ioc (0 : ℝ) 1, ∃ g ∈ E, Matrix.of A = t • g.1} := by
+      {A : Fin d → Fin d → ℝ | ∃ t ∈ Set.Ioc (0 : ℝ) 1, ∃ g ∈ E, Matrix.of A = t • g.val} := by
     intro E; ext A; constructor
     · rintro ⟨⟨hpos, hle⟩, hE⟩
       have ht_pos : 0 < (Matrix.of A).det ^ (d : ℝ)⁻¹ := Real.rpow_pos_of_pos hpos _
@@ -465,7 +471,7 @@ private lemma exists_haar_le_cone_volume {d : ℕ} (hd : 1 ≤ d)
         mul_inv_cancel₀ ht_pos.ne', one_smul]
     · rintro ⟨t, ⟨ht0, ht1⟩, g, hg, hA⟩
       have hdet : (Matrix.of A).det = t ^ d := by
-        rw [hA, Matrix.det_smul, Fintype.card_fin, g.2, mul_one]
+        rw [hA, Matrix.det_smul, Fintype.card_fin, g.property, mul_one]
       have hpos : 0 < (Matrix.of A).det := hdet ▸ pow_pos ht0 d
       have hproj_eq : proj A = g := by
         apply Subtype.ext; simp only [proj, hpos, ↓reduceDIte, rawProj]
@@ -478,44 +484,44 @@ private lemma exists_haar_le_cone_volume {d : ℕ} (hd : 1 ≤ d)
     ext E hE
     rw [Measure.map_apply (continuous_const_mul h).measurable hE,
       hν_apply ((continuous_const_mul h).measurable hE), hν_apply hE]
-    let L : (Fin d → Fin d → ℝ) → (Fin d → Fin d → ℝ) := fun A i j ↦ (h.1 * Matrix.of A) i j
+    let L : (Fin d → Fin d → ℝ) → (Fin d → Fin d → ℝ) := fun A i j ↦ (h.val * Matrix.of A) i j
     have hL_mp : MeasurePreserving L volume volume := by
-      have hmul_mp : MeasurePreserving (fun x : Fin d → ℝ ↦ h.1.mulVec x) volume volume :=
+      have hmul_mp : MeasurePreserving (fun x : Fin d → ℝ ↦ h.val.mulVec x) volume volume :=
         ⟨(continuous_pi fun i ↦ by
           simp only [Matrix.mulVec, dotProduct]
           exact continuous_sum_real Finset.univ fun j _ ↦
             continuous_const.mul (continuous_apply j)).measurable, map_mulVec_volume h⟩
-      rw [show L = (fun B j i ↦ B i j) ∘ (fun B j ↦ h.1.mulVec (B j)) ∘ (fun A j i ↦ A i j) from
+      rw [show L = (fun B j i ↦ B i j) ∘ (fun B j ↦ h.val.mulVec (B j)) ∘ (fun A j i ↦ A i j) from
         by funext A i j; simp [L, Matrix.mul_apply, Matrix.mulVec, dotProduct]]
       exact (volume_preserving_transpose d).comp
         ((volume_preserving_pi fun _ : Fin d ↦ hmul_mp).comp (volume_preserving_transpose d))
     have hpre : coneSet ∩ proj ⁻¹' ((h * ·) ⁻¹' E) = L ⁻¹' (coneSet ∩ proj ⁻¹' E) := by
       ext A
       have hdet_eq : (Matrix.of (L A)).det = (Matrix.of A).det := by
-        change (h.1 * Matrix.of A).det = _; rw [Matrix.det_mul, h.2, one_mul]
+        change (h.val * Matrix.of A).det = _; rw [Matrix.det_mul, h.property, one_mul]
       simp only [Set.mem_inter_iff, Set.mem_preimage, coneSet, Set.mem_ofPred, hdet_eq]
       refine and_congr_right fun ⟨hpos, _⟩ ↦ ?_
       rw [show proj (L A) = h * proj A from Subtype.ext <| by
         simp only [proj, hpos, ↓reduceDIte, rawProj, hdet_eq]
-        change _ • (h.1 * Matrix.of A) = h.1 * (_ • Matrix.of A); rw [Matrix.mul_smul]]
+        change _ • (h.val * Matrix.of A) = h.val * (_ • Matrix.of A); rw [Matrix.mul_smul]]
     rw [hpre, hL_mp.measure_preimage (hcone_meas.inter (hproj_meas hE)).nullMeasurableSet]⟩
   have hν_fin : IsFiniteMeasureOnCompacts ν := ⟨fun K hK ↦ by
     rw [hν_apply hK.measurableSet, hcone_eq]
-    let toFn : SL(d, ℝ) → (Fin d → Fin d → ℝ) := fun g i j ↦ g.1 i j
+    let toFn : SL(d, ℝ) → (Fin d → Fin d → ℝ) := fun g i j ↦ g.val i j
     have htoFn_cont : Continuous toFn := continuous_pi fun i ↦ continuous_pi fun j ↦
       (continuous_apply_apply i j).comp Matrix.SpecialLinearGroup.isClosedEmbedding_val.continuous
     obtain ⟨R, hR⟩ := (hK.image htoFn_cont).isBounded.subset_closedBall (0 : Fin d → Fin d → ℝ)
     let M : ℝ := max R 0
     have hsub : {A : Fin d → Fin d → ℝ |
-        ∃ t ∈ Set.Ioc (0 : ℝ) 1, ∃ g ∈ K, Matrix.of A = t • g.1} ⊆
+        ∃ t ∈ Set.Ioc (0 : ℝ) 1, ∃ g ∈ K, Matrix.of A = t • g.val} ⊆
         Set.univ.pi fun _ : Fin d ↦ Set.univ.pi fun _ : Fin d ↦ Set.Icc (-M) M := by
       rintro A ⟨t, ⟨ht0, ht1⟩, g, hg, hA⟩ i _ j _
       have hgR : ‖toFn g‖ ≤ R := by
         simpa [Metric.mem_closedBall, dist_zero_right] using hR ⟨g, hg, rfl⟩
-      have hij : |g.1 i j| ≤ M :=
-        ((by simpa [Real.norm_eq_abs] using norm_le_pi_norm (toFn g i) j : |g.1 i j| ≤ _).trans
+      have hij : |g.val i j| ≤ M :=
+        ((by simpa [Real.norm_eq_abs] using norm_le_pi_norm (toFn g i) j : |g.val i j| ≤ _).trans
           ((norm_le_pi_norm (toFn g) i).trans hgR)).trans (le_max_left _ _)
-      have hAij : A i j = t * g.1 i j :=
+      have hAij : A i j = t * g.val i j :=
         congrArg (fun B : Matrix (Fin d) (Fin d) ℝ ↦ B i j) hA
       rw [Set.mem_Icc, ← abs_le, hAij, abs_mul, abs_of_pos ht0]
       exact (mul_le_of_le_one_left (abs_nonneg _) ht1).trans hij
@@ -525,10 +531,10 @@ private lemma exists_haar_le_cone_volume {d : ℕ} (hd : 1 ≤ d)
     rw [hν_apply hU.measurableSet]
     let V : Set (Fin d → Fin d → ℝ) := {A | (Matrix.of A).det < 1} ∩ (posDet ∩ proj ⁻¹' U)
     have hV_ne : V.Nonempty := by
-      let A₀ : Fin d → Fin d → ℝ := fun i j ↦ (1 / 2 : ℝ) * g₀.1 i j
+      let A₀ : Fin d → Fin d → ℝ := fun i j ↦ (1 / 2 : ℝ) * g₀.val i j
       have hdet₀ : (Matrix.of A₀).det = (1 / 2 : ℝ) ^ d := by
-        rw [show Matrix.of A₀ = (1 / 2 : ℝ) • g₀.1 from by ext i j; rfl,
-          Matrix.det_smul, Fintype.card_fin, g₀.2, mul_one]
+        rw [show Matrix.of A₀ = (1 / 2 : ℝ) • g₀.val from by ext i j; rfl,
+          Matrix.det_smul, Fintype.card_fin, g₀.property, mul_one]
       have hpos₀ : 0 < (Matrix.of A₀).det := hdet₀ ▸ by positivity
       have hproj₀ : proj A₀ = g₀ := Subtype.ext <| by
         simp only [proj, hpos₀, ↓reduceDIte, rawProj]
@@ -561,13 +567,13 @@ private lemma volume_fiber_rad_le {d k : ℕ} (hk : k < d)
     if h : i.val < k then ‖w ⟨i.val, h⟩‖⁻¹ • w ⟨i.val, h⟩ else 0
   have hv_orth : Orthonormal ℝ ({i : Fin d | i.val < k}.domRestrict v) := by
     rw [orthonormal_iff_ite]; intro a b
-    have ha : a.1.val < k := a.2; have hb : b.1.val < k := b.2
+    have ha : a.val.val < k := a.property; have hb : b.val.val < k := b.property
     simp only [Set.domRestrict_apply, v, ha, hb, ↓reduceDIte, inner_smul_left, inner_smul_right,
       RCLike.conj_to_real]
     by_cases hab : a = b
     · subst hab; rw [real_inner_self_eq_norm_sq, ← mul_assoc, ← sq, inv_pow,
         inv_mul_cancel₀ (pow_ne_zero 2 (hw_pos _).ne')]; simp
-    · have hne : (⟨a.1.val, ha⟩ : Fin k) ≠ ⟨b.1.val, hb⟩ := fun h ↦
+    · have hne : (⟨a.val.val, ha⟩ : Fin k) ≠ ⟨b.val.val, hb⟩ := fun h ↦
         hab (Subtype.ext (Fin.ext (congrArg (Fin.val : Fin k → ℕ) h)))
       dsimp only [w]; simp [gramSchmidt_orthogonal ℝ x hne, hab]
   obtain ⟨b, hb⟩ := Orthonormal.exists_orthonormalBasis_extension_of_card_eq
@@ -817,8 +823,8 @@ private lemma volume_dyadicTupleSet_le {d : ℕ} (m : Fin d → ℤ) :
 
 private def dyadicShell {d : ℕ} (m : Fin d → ℤ) : Set SL(d, ℝ) :=
   {g ∈ standardSiegelSet d |
-    ∀ k : Fin d, (2 : ℝ) ^ (m k) ≤ ‖gramSchmidt ℝ (matrixCols g.1) k‖ ∧
-      ‖gramSchmidt ℝ (matrixCols g.1) k‖ < (2 : ℝ) ^ (m k + 1)}
+    ∀ k : Fin d, (2 : ℝ) ^ (m k) ≤ ‖gramSchmidt ℝ (matrixCols g.val) k‖ ∧
+      ‖gramSchmidt ℝ (matrixCols g.val) k‖ < (2 : ℝ) ^ (m k + 1)}
 
 private def validShellSet (d : ℕ) : Set (Fin d → ℤ) :=
   {m : Fin d → ℤ | -(d : ℤ) ≤ ∑ k : Fin d, m k ∧ ∑ k : Fin d, m k ≤ 0 ∧
@@ -827,16 +833,16 @@ private def validShellSet (d : ℕ) : Set (Fin d → ℤ) :=
 private lemma measurableSet_dyadicShell {d : ℕ} (m : Fin d → ℤ) :
     MeasurableSet (dyadicShell m) := by
   rw [show dyadicShell m = standardSiegelSet d ∩ ⋂ k : Fin d,
-    (fun g : SL(d, ℝ) ↦ ‖gramSchmidt ℝ (matrixCols g.1) k‖) ⁻¹'
+    (fun g : SL(d, ℝ) ↦ ‖gramSchmidt ℝ (matrixCols g.val) k‖) ⁻¹'
       Set.Ico ((2 : ℝ) ^ (m k)) ((2 : ℝ) ^ (m k + 1)) from
     by ext g; simp [dyadicShell, Set.mem_Ico]]
   exact (measurableSet_standardSiegelSet d).inter (MeasurableSet.iInter fun k ↦
     measurableSet_Ico.preimage (continuous_gramSchmidt_matrixCols_sl d k).norm.measurable)
 
 private lemma standardSiegelSet_subset_iUnion_dyadicShell (d : ℕ) :
-    standardSiegelSet d ⊆ ⋃ m : validShellSet d, dyadicShell m.1 := by
+    standardSiegelSet d ⊆ ⋃ m : validShellSet d, dyadicShell m.val := by
   intro g hg
-  let w := gramSchmidt ℝ (matrixCols g.1)
+  let w := gramSchmidt ℝ (matrixCols g.val)
   have hw_pos : ∀ k : Fin d, 0 < ‖w k‖ := fun k ↦
     norm_pos_iff.mpr (gramSchmidt_ne_zero k (linearIndependent_matrixCols_sl g))
   let m : Fin d → ℤ := fun k ↦ ⌊Real.logb 2 ‖w k‖⌋
@@ -970,36 +976,37 @@ private lemma subset_card_gap_le {d : ℕ} (S : Finset (Fin d)) (k : Fin (d - 1)
 
 private def shellEncode (d : ℕ) (m : validShellSet d) :
     Set.Icc (-(d : ℤ)) 0 × (Fin (d - 1) → ℕ) :=
-  (⟨∑ j : Fin d, m.1 j, m.2.1, m.2.2.1⟩,
-    fun k : Fin (d - 1) ↦ (m.1 ⟨k.val + 1, by omega⟩ - m.1 ⟨k.val, by omega⟩ + 1).toNat)
+  (⟨∑ j : Fin d, m.val j, m.property.1, m.property.2.1⟩,
+    fun k : Fin (d - 1) ↦ (m.val ⟨k.val + 1, by omega⟩ - m.val ⟨k.val, by omega⟩ + 1).toNat)
 
 private lemma shellEncode_diff_nonneg {d : ℕ} (m : validShellSet d) (k : Fin (d - 1)) :
-    0 ≤ m.1 ⟨k.val + 1, by omega⟩ - m.1 ⟨k.val, by omega⟩ + 1 := by
+    0 ≤ m.val ⟨k.val + 1, by omega⟩ - m.val ⟨k.val, by omega⟩ + 1 := by
   have hk : k.val < d - 1 := k.isLt; have hk1 : k.val + 1 < d := by omega
-  have hle : m.1 ⟨k.val, by omega⟩ ≤ m.1 ⟨k.val + 1, hk1⟩ + 1 := m.2.2.2 ⟨k.val, by omega⟩ hk1
+  have hle : m.val ⟨k.val, by omega⟩ ≤ m.val ⟨k.val + 1, hk1⟩ + 1 :=
+      m.property.2.2 ⟨k.val, by omega⟩ hk1
   omega
 
 private lemma shellEncode_injective {d : ℕ} (hd : 1 ≤ d) : Injective (shellEncode d) := by
   intro m₁ m₂ h
-  have hsum : ∑ j : Fin d, m₁.1 j = ∑ j : Fin d, m₂.1 j := congrArg (fun p ↦ p.1.1) h
-  have hdiff : ∀ k : Fin (d - 1), m₁.1 ⟨k.val + 1, by omega⟩ - m₁.1 ⟨k.val, by omega⟩ =
-      m₂.1 ⟨k.val + 1, by omega⟩ - m₂.1 ⟨k.val, by omega⟩ := fun k ↦ by
+  have hsum : ∑ j : Fin d, m₁.val j = ∑ j : Fin d, m₂.val j := congrArg (fun p ↦ p.1.val) h
+  have hdiff : ∀ k : Fin (d - 1), m₁.val ⟨k.val + 1, by omega⟩ - m₁.val ⟨k.val, by omega⟩ =
+      m₂.val ⟨k.val + 1, by omega⟩ - m₂.val ⟨k.val, by omega⟩ := fun k ↦ by
     have hk := congrArg (Nat.cast (R := ℤ)) (congrFun (congrArg Prod.snd h) k)
     dsimp only [shellEncode] at hk
     rw [Int.toNat_of_nonneg (shellEncode_diff_nonneg m₁ k),
       Int.toNat_of_nonneg (shellEncode_diff_nonneg m₂ k)] at hk; omega
   have hconst : ∀ i : ℕ, (hi : i < d) →
-      m₁.1 ⟨i, hi⟩ - m₂.1 ⟨i, hi⟩ = m₁.1 ⟨0, hd⟩ - m₂.1 ⟨0, hd⟩ := by
+      m₁.val ⟨i, hi⟩ - m₂.val ⟨i, hi⟩ = m₁.val ⟨0, hd⟩ - m₂.val ⟨0, hd⟩ := by
     intro i hi; induction i with
     | zero => rfl
     | succ i ih =>
       have hk := hdiff ⟨i, by omega⟩; dsimp only at hk; have hi' := ih (by omega); omega
-  have hd_mul : (d : ℤ) * (m₁.1 ⟨0, hd⟩ - m₂.1 ⟨0, hd⟩) = 0 := by
-    calc (d : ℤ) * (m₁.1 ⟨0, hd⟩ - m₂.1 ⟨0, hd⟩) = ∑ j : Fin d, (m₁.1 j - m₂.1 j) := by
+  have hd_mul : (d : ℤ) * (m₁.val ⟨0, hd⟩ - m₂.val ⟨0, hd⟩) = 0 := by
+    calc (d : ℤ) * (m₁.val ⟨0, hd⟩ - m₂.val ⟨0, hd⟩) = ∑ j : Fin d, (m₁.val j - m₂.val j) := by
           rw [Finset.sum_congr rfl fun j _ ↦ hconst j.val j.isLt, Finset.sum_const,
             Finset.card_fin, nsmul_eq_mul]
       _ = 0 := by rw [Finset.sum_sub_distrib, sub_eq_zero.mpr hsum]
-  have h0 : m₁.1 ⟨0, hd⟩ = m₂.1 ⟨0, hd⟩ :=
+  have h0 : m₁.val ⟨0, hd⟩ = m₂.val ⟨0, hd⟩ :=
     sub_eq_zero.mp ((mul_eq_zero.mp hd_mul).resolve_left (Int.natCast_ne_zero.mpr (by omega)))
   exact Subtype.ext (funext fun j ↦ sub_eq_zero.mp (by rw [hconst j.val j.isLt, h0, sub_self]))
 
@@ -1023,7 +1030,7 @@ private lemma tsum_geom_pi_lt_top (n : ℕ) {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r <
 private lemma lintegral_prod_inv_norm_pow_lt_top {d p : ℕ} (hpd : p < d)
     (S : Finset (Fin d)) (μ : Measure SL(d, ℝ)) [μ.IsHaarMeasure] :
     ∫⁻ g in standardSiegelSet d,
-      ENNReal.ofReal (∏ k ∈ S, ‖gramSchmidt ℝ (matrixCols g.1) k‖⁻¹ ^ p) ∂μ < ⊤ := by
+      ENNReal.ofReal (∏ k ∈ S, ‖gramSchmidt ℝ (matrixCols g.val) k‖⁻¹ ^ p) ∂μ < ⊤ := by
   have hd : 1 ≤ d := by omega
   have hd_pos : (0 : ℝ) < d := Nat.cast_pos.mpr (by omega)
   obtain ⟨C_haar, hC_haar_top, hhaar⟩ := exists_haar_le_cone_volume hd μ
@@ -1034,18 +1041,18 @@ private lemma lintegral_prod_inv_norm_pow_lt_top {d p : ℕ} (hpd : p < d)
       (volume_preserving_transpose d)
   let cBox : ℤ := (d : ℤ) * d + ∑ j : Fin d, (2 * (d : ℤ) - 1 - 2 * (j.val : ℤ))
   have hshell_vol : ∀ m : validShellSet d,
-      μ (dyadicShell m.1) ≤ C_haar * ENNReal.ofReal
-        ((2 : ℝ) ^ (cBox + ∑ j : Fin d, ((d : ℤ) - 1 - 2 * (j.val : ℤ)) * m.1 j)) := fun m ↦ by
+      μ (dyadicShell m.val) ≤ C_haar * ENNReal.ofReal
+        ((2 : ℝ) ^ (cBox + ∑ j : Fin d, ((d : ℤ) - 1 - 2 * (j.val : ℤ)) * m.val j)) := fun m ↦ by
     have hann_sub : {A : Fin d → Fin d → ℝ |
-        ∃ t ∈ Set.Ioc (0 : ℝ) 1, ∃ g ∈ dyadicShell m.1, Matrix.of A = t • g.1} ⊆
-        colsEquiv ⁻¹' dyadicTupleSet m.1 d := by
+        ∃ t ∈ Set.Ioc (0 : ℝ) 1, ∃ g ∈ dyadicShell m.val, Matrix.of A = t • g.val} ⊆
+        colsEquiv ⁻¹' dyadicTupleSet m.val d := by
       rintro A ⟨t, ht, g, ⟨hgS, hgm⟩, hA⟩
-      have hcols_eq : colsEquiv A = fun j ↦ t • matrixCols g.1 j := by
+      have hcols_eq : colsEquiv A = fun j ↦ t • matrixCols g.val j := by
         funext j; ext i
         simpa [colsEquiv, matrixCols_apply_ofLp] using
           congrArg (fun M : Matrix (Fin d) (Fin d) ℝ ↦ M i j) hA
       have hgs_eq : ∀ k : Fin d, gramSchmidt ℝ (colsEquiv A) k =
-          t • gramSchmidt ℝ (matrixCols g.1) k := fun k ↦ by
+          t • gramSchmidt ℝ (matrixCols g.val) k := fun k ↦ by
         rw [hcols_eq]; induction k using WellFoundedLT.induction with | ind k ih =>
         rw [gramSchmidt_def, gramSchmidt_def, smul_sub, Finset.smul_sum]; congr 1
         refine Finset.sum_congr rfl fun j hj ↦ ?_
@@ -1064,24 +1071,24 @@ private lemma lintegral_prod_inv_norm_pow_lt_top {d p : ℕ} (hpd : p < d)
         mul_div_mul_left _ _ (pow_ne_zero 2 ht.1.ne')]
       exact lt_of_le_of_lt ((mem_standardSiegelSet_iff.mp hgS).1 i j hij) (by norm_num)
     have hexp_le : (d : ℤ) * d +
-          ∑ j : Fin d, ((2 * (d : ℤ) - 1 - 2 * (j.val : ℤ)) * (m.1 j + 1)) ≤
-        cBox + ∑ j : Fin d, ((d : ℤ) - 1 - 2 * (j.val : ℤ)) * m.1 j := by
-      have h1 : ∑ j : Fin d, ((2 * (d : ℤ) - 1 - 2 * (j.val : ℤ)) * (m.1 j + 1)) =
-          (∑ j : Fin d, (2 * (d : ℤ) - 1 - 2 * (j.val : ℤ))) + (d : ℤ) * (∑ j : Fin d, m.1 j) +
-            ∑ j : Fin d, ((d : ℤ) - 1 - 2 * (j.val : ℤ)) * m.1 j := by
+          ∑ j : Fin d, ((2 * (d : ℤ) - 1 - 2 * (j.val : ℤ)) * (m.val j + 1)) ≤
+        cBox + ∑ j : Fin d, ((d : ℤ) - 1 - 2 * (j.val : ℤ)) * m.val j := by
+      have h1 : ∑ j : Fin d, ((2 * (d : ℤ) - 1 - 2 * (j.val : ℤ)) * (m.val j + 1)) =
+          (∑ j : Fin d, (2 * (d : ℤ) - 1 - 2 * (j.val : ℤ))) + (d : ℤ) * (∑ j : Fin d, m.val j) +
+            ∑ j : Fin d, ((d : ℤ) - 1 - 2 * (j.val : ℤ)) * m.val j := by
         rw [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun _ _ ↦ by ring
-      have hnp := mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg (α := ℤ) d) m.2.2.1
+      have hnp := mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg (α := ℤ) d) m.property.2.1
       dsimp only [cBox]; linarith
-    calc μ (dyadicShell m.1)
-        ≤ C_haar * volume (colsEquiv ⁻¹' dyadicTupleSet m.1 d) :=
-          (hhaar _ (measurableSet_dyadicShell m.1)).trans
+    calc μ (dyadicShell m.val)
+        ≤ C_haar * volume (colsEquiv ⁻¹' dyadicTupleSet m.val d) :=
+          (hhaar _ (measurableSet_dyadicShell m.val)).trans
             (mul_le_mul_right (measure_mono hann_sub) _)
-      _ = C_haar * volume (dyadicTupleSet m.1 d) := by
-          rw [hcols_mp.measure_preimage (measurableSet_dyadicTupleSet m.1 d).nullMeasurableSet]
+      _ = C_haar * volume (dyadicTupleSet m.val d) := by
+          rw [hcols_mp.measure_preimage (measurableSet_dyadicTupleSet m.val d).nullMeasurableSet]
       _ ≤ C_haar * ENNReal.ofReal
-            ((2 : ℝ) ^ (cBox + ∑ j : Fin d, ((d : ℤ) - 1 - 2 * (j.val : ℤ)) * m.1 j)) :=
-          mul_le_mul_right ((volume_dyadicTupleSet_le m.1).trans
+            ((2 : ℝ) ^ (cBox + ∑ j : Fin d, ((d : ℤ) - 1 - 2 * (j.val : ℤ)) * m.val j)) :=
+          mul_le_mul_right ((volume_dyadicTupleSet_le m.val).trans
             (ENNReal.ofReal_le_ofReal ((zpow_le_zpow_iff_right₀ one_lt_two).mpr hexp_le))) _
   let cGap : ℝ := 1 - (p : ℝ) / (d : ℝ)
   have hcGap_pos : 0 < cGap := by
@@ -1123,10 +1130,10 @@ private lemma lintegral_prod_inv_norm_pow_lt_top {d p : ℕ} (hpd : p < d)
     nlinarith
   let cExp : ℝ := (cBox : ℝ) + (p : ℝ) * (d : ℝ) - ∑ k : Fin (d - 1), cCoeff k
   have hexp_bound : ∀ m : validShellSet d,
-      ((cBox + ∑ j : Fin d, ((d : ℤ) - 1 - 2 * (j.val : ℤ)) * m.1 j +
-          (-(p : ℤ) * ∑ j ∈ S, m.1 j) : ℤ) : ℝ) ≤
+      ((cBox + ∑ j : Fin d, ((d : ℤ) - 1 - 2 * (j.val : ℤ)) * m.val j +
+          (-(p : ℤ) * ∑ j ∈ S, m.val j) : ℤ) : ℝ) ≤
         cExp - cGap * ∑ k : Fin (d - 1), (((shellEncode d m).2 k : ℕ) : ℝ) := fun m ↦ by
-    let f : Fin d → ℝ := fun j ↦ (m.1 j : ℝ)
+    let f : Fin d → ℝ := fun j ↦ (m.val j : ℝ)
     let δ : Fin (d - 1) → ℝ := fun k ↦ f ⟨k.val + 1, by omega⟩ - f ⟨k.val, by omega⟩
     have hw_lhs : ∑ j : Fin d, wTot j * f j =
         (∑ j : Fin d, ((d : ℝ) - 1 - 2 * (j.val : ℝ)) * f j) - (p : ℝ) * (∑ j ∈ S, f j) +
@@ -1144,7 +1151,8 @@ private lemma lintegral_prod_inv_norm_pow_lt_top {d p : ℕ} (hpd : p < d)
     have hsum_term : -((p : ℝ) * (S.card : ℝ) / (d : ℝ)) * (∑ j : Fin d, f j) ≤
         (p : ℝ) * (d : ℝ) := by
       have hge : -(d : ℝ) ≤ ∑ j : Fin d, f j := by
-        have h1 : (-(d : ℤ) : ℝ) ≤ ((∑ j : Fin d, m.1 j : ℤ) : ℝ) := by exact_mod_cast m.2.1
+        have h1 : (-(d : ℤ) : ℝ) ≤ ((∑ j : Fin d, m.val j : ℤ) : ℝ) := by
+            exact_mod_cast m.property.1
         simpa [f] using h1
       have hcard : (S.card : ℝ) ≤ (d : ℝ) := by
         exact_mod_cast (Finset.card_le_univ S).trans_eq (Fintype.card_fin d)
@@ -1164,8 +1172,8 @@ private lemma lintegral_prod_inv_norm_pow_lt_top {d p : ℕ} (hpd : p < d)
         (Nat.cast_nonneg (α := ℝ) ((shellEncode d m).2 k))
       linarith [show cCoeff k * δ k = cCoeff k * (((shellEncode d m).2 k : ℕ) : ℝ) - cCoeff k by
         rw [hδ]; ring]
-    rw [show ((cBox + ∑ j : Fin d, ((d : ℤ) - 1 - 2 * (j.val : ℤ)) * m.1 j +
-          (-(p : ℤ) * ∑ j ∈ S, m.1 j) : ℤ) : ℝ) = (cBox : ℝ) +
+    rw [show ((cBox + ∑ j : Fin d, ((d : ℤ) - 1 - 2 * (j.val : ℤ)) * m.val j +
+          (-(p : ℤ) * ∑ j ∈ S, m.val j) : ℤ) : ℝ) = (cBox : ℝ) +
           (∑ j : Fin d, ((d : ℝ) - 1 - 2 * (j.val : ℝ)) * f j) - (p : ℝ) * (∑ j ∈ S, f j) from by
         dsimp only [f]; push_cast; ring]
     dsimp only [cExp]; linarith
@@ -1173,22 +1181,22 @@ private lemma lintegral_prod_inv_norm_pow_lt_top {d p : ℕ} (hpd : p < d)
   have hr0 : 0 ≤ r := Real.rpow_nonneg zero_le_two _
   have hr1 : r < 1 := Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.mpr hcGap_pos)
   have hterm : ∀ m : validShellSet d,
-      ∫⁻ g in dyadicShell m.1,
-        ENNReal.ofReal (∏ k ∈ S, ‖gramSchmidt ℝ (matrixCols g.1) k‖⁻¹ ^ p) ∂μ ≤
+      ∫⁻ g in dyadicShell m.val,
+        ENNReal.ofReal (∏ k ∈ S, ‖gramSchmidt ℝ (matrixCols g.val) k‖⁻¹ ^ p) ∂μ ≤
         (C_haar * ENNReal.ofReal ((2 : ℝ) ^ cExp)) *
           ENNReal.ofReal (∏ k : Fin (d - 1), r ^ ((shellEncode d m).2 k)) := fun m ↦ by
-    have hpt : ∀ g ∈ dyadicShell m.1,
-        ENNReal.ofReal (∏ k ∈ S, ‖gramSchmidt ℝ (matrixCols g.1) k‖⁻¹ ^ p) ≤
-          ENNReal.ofReal ((2 : ℝ) ^ (-(p : ℤ) * ∑ k ∈ S, m.1 k)) := fun g hg ↦ by
+    have hpt : ∀ g ∈ dyadicShell m.val,
+        ENNReal.ofReal (∏ k ∈ S, ‖gramSchmidt ℝ (matrixCols g.val) k‖⁻¹ ^ p) ≤
+          ENNReal.ofReal ((2 : ℝ) ^ (-(p : ℤ) * ∑ k ∈ S, m.val k)) := fun g hg ↦ by
       refine ENNReal.ofReal_le_ofReal ?_
       rw [Finset.mul_sum, two_zpow_sum]
       refine Finset.prod_le_prod₀ (fun _ _ ↦ by positivity) fun k _ ↦ ?_
-      have hinv : ‖gramSchmidt ℝ (matrixCols g.1) k‖⁻¹ ≤ (2 : ℝ) ^ (-m.1 k) := by
+      have hinv : ‖gramSchmidt ℝ (matrixCols g.val) k‖⁻¹ ≤ (2 : ℝ) ^ (-m.val k) := by
         rw [zpow_neg]; exact inv_anti₀ (zpow_pos two_pos _) (hg.2 k).1
       exact (pow_le_pow_left₀ (by positivity) hinv p).trans_eq (by
         rw [← zpow_natCast, ← zpow_mul]; congr 1; ring)
-    have hpow_le : (2 : ℝ) ^ (-(p : ℤ) * ∑ k ∈ S, m.1 k) *
-          (2 : ℝ) ^ (cBox + ∑ j : Fin d, ((d : ℤ) - 1 - 2 * (j.val : ℤ)) * m.1 j) ≤
+    have hpow_le : (2 : ℝ) ^ (-(p : ℤ) * ∑ k ∈ S, m.val k) *
+          (2 : ℝ) ^ (cBox + ∑ j : Fin d, ((d : ℤ) - 1 - 2 * (j.val : ℤ)) * m.val j) ≤
         (2 : ℝ) ^ cExp * (∏ k : Fin (d - 1), r ^ ((shellEncode d m).2 k)) := by
       rw [show ∏ k : Fin (d - 1), r ^ ((shellEncode d m).2 k) =
             (2 : ℝ) ^ (-cGap * ∑ k : Fin (d - 1), (((shellEncode d m).2 k : ℕ) : ℝ)) from by
@@ -1197,19 +1205,19 @@ private lemma lintegral_prod_inv_norm_pow_lt_top {d p : ℕ} (hpd : p < d)
             dsimp only [r]; rw [← Real.rpow_natCast, ← Real.rpow_mul zero_le_two],
         ← zpow_add₀ two_ne_zero, ← Real.rpow_intCast, ← Real.rpow_add two_pos]
       refine Real.rpow_le_rpow_of_exponent_le one_le_two ?_
-      rw [show (-(p : ℤ) * ∑ k ∈ S, m.1 k) +
-            (cBox + ∑ j : Fin d, ((d : ℤ) - 1 - 2 * (j.val : ℤ)) * m.1 j) =
-          cBox + ∑ j : Fin d, ((d : ℤ) - 1 - 2 * (j.val : ℤ)) * m.1 j +
-            (-(p : ℤ) * ∑ j ∈ S, m.1 j) from by ring]
+      rw [show (-(p : ℤ) * ∑ k ∈ S, m.val k) +
+            (cBox + ∑ j : Fin d, ((d : ℤ) - 1 - 2 * (j.val : ℤ)) * m.val j) =
+          cBox + ∑ j : Fin d, ((d : ℤ) - 1 - 2 * (j.val : ℤ)) * m.val j +
+            (-(p : ℤ) * ∑ j ∈ S, m.val j) from by ring]
       linarith [hexp_bound m]
-    calc ∫⁻ g in dyadicShell m.1,
-          ENNReal.ofReal (∏ k ∈ S, ‖gramSchmidt ℝ (matrixCols g.1) k‖⁻¹ ^ p) ∂μ
-        ≤ ENNReal.ofReal ((2 : ℝ) ^ (-(p : ℤ) * ∑ k ∈ S, m.1 k)) * μ (dyadicShell m.1) := by
+    calc ∫⁻ g in dyadicShell m.val,
+          ENNReal.ofReal (∏ k ∈ S, ‖gramSchmidt ℝ (matrixCols g.val) k‖⁻¹ ^ p) ∂μ
+        ≤ ENNReal.ofReal ((2 : ℝ) ^ (-(p : ℤ) * ∑ k ∈ S, m.val k)) * μ (dyadicShell m.val) := by
           rw [← setLIntegral_const]
           exact setLIntegral_mono_ae measurable_const.aemeasurable
             (Filter.Eventually.of_forall hpt)
-      _ ≤ C_haar * ENNReal.ofReal ((2 : ℝ) ^ (-(p : ℤ) * ∑ k ∈ S, m.1 k) *
-            (2 : ℝ) ^ (cBox + ∑ j : Fin d, ((d : ℤ) - 1 - 2 * (j.val : ℤ)) * m.1 j)) := by
+      _ ≤ C_haar * ENNReal.ofReal ((2 : ℝ) ^ (-(p : ℤ) * ∑ k ∈ S, m.val k) *
+            (2 : ℝ) ^ (cBox + ∑ j : Fin d, ((d : ℤ) - 1 - 2 * (j.val : ℤ)) * m.val j)) := by
           rw [ENNReal.ofReal_mul (zpow_nonneg zero_le_two _), mul_left_comm]
           exact mul_le_mul_right (hshell_vol m) _
       _ ≤ (C_haar * ENNReal.ofReal ((2 : ℝ) ^ cExp)) *
@@ -1228,9 +1236,9 @@ private lemma lintegral_prod_inv_norm_pow_lt_top {d p : ℕ} (hpd : p < d)
     rw [tsum_fintype, Finset.sum_const, nsmul_eq_mul]
     exact ENNReal.mul_lt_top (ENNReal.natCast_lt_top _) (tsum_geom_pi_lt_top (d - 1) hr0 hr1)
   calc ∫⁻ g in standardSiegelSet d,
-        ENNReal.ofReal (∏ k ∈ S, ‖gramSchmidt ℝ (matrixCols g.1) k‖⁻¹ ^ p) ∂μ
-      ≤ ∑' m : validShellSet d, ∫⁻ g in dyadicShell m.1,
-          ENNReal.ofReal (∏ k ∈ S, ‖gramSchmidt ℝ (matrixCols g.1) k‖⁻¹ ^ p) ∂μ :=
+        ENNReal.ofReal (∏ k ∈ S, ‖gramSchmidt ℝ (matrixCols g.val) k‖⁻¹ ^ p) ∂μ
+      ≤ ∑' m : validShellSet d, ∫⁻ g in dyadicShell m.val,
+          ENNReal.ofReal (∏ k ∈ S, ‖gramSchmidt ℝ (matrixCols g.val) k‖⁻¹ ^ p) ∂μ :=
         (lintegral_mono_set (standardSiegelSet_subset_iUnion_dyadicShell d)).trans
           (lintegral_iUnion_le _ _)
     _ ≤ (C_haar * ENNReal.ofReal ((2 : ℝ) ^ cExp)) * ∑' m : validShellSet d,
@@ -1259,10 +1267,10 @@ theorem lintegral_siegelEnvelope_pow_lt_top {d p : ℕ} (hp : 1 ≤ p) (hpd : p 
     ∫⁻ g in standardSiegelSet d, ENNReal.ofReal ((siegelEnvelope g) ^ p) ∂μ < ⊤ := by
   let C : ℝ := 2 * Real.sqrt d
   let a : Finset (Fin d) → SL(d, ℝ) → ℝ := fun S g ↦
-    C ^ S.card * ∏ k ∈ S, ‖gramSchmidt ℝ (matrixCols g.1) k‖⁻¹
+    C ^ S.card * ∏ k ∈ S, ‖gramSchmidt ℝ (matrixCols g.val) k‖⁻¹
   have hexpand : ∀ g : SL(d, ℝ), siegelEnvelope g = ∑ S : Finset (Fin d), a S g := fun g ↦ by
     rw [siegelEnvelope_def]; simp_rw [div_eq_mul_inv]
-    rw [Finset.prod_add (fun k : Fin d ↦ C * ‖gramSchmidt ℝ (matrixCols g.1) k‖⁻¹)
+    rw [Finset.prod_add (fun k : Fin d ↦ C * ‖gramSchmidt ℝ (matrixCols g.val) k‖⁻¹)
       (fun _ : Fin d ↦ (1 : ℝ)) Finset.univ,
       show (Finset.univ : Finset (Fin d)).powerset = Finset.univ from by ext S; simp]
     exact Finset.sum_congr rfl fun S _ ↦ by
@@ -1270,7 +1278,7 @@ theorem lintegral_siegelEnvelope_pow_lt_top {d p : ℕ} (hp : 1 ≤ p) (hpd : p 
   let N : ℝ := (Fintype.card (Finset (Fin d)) : ℝ)
   let fS : Finset (Fin d) → SL(d, ℝ) → ℝ≥0∞ := fun S g ↦
     ENNReal.ofReal ((C ^ S.card) ^ p) *
-      ENNReal.ofReal (∏ k ∈ S, ‖gramSchmidt ℝ (matrixCols g.1) k‖⁻¹ ^ p)
+      ENNReal.ofReal (∏ k ∈ S, ‖gramSchmidt ℝ (matrixCols g.val) k‖⁻¹ ^ p)
   have hpow_le : ∀ g : SL(d, ℝ),
       ENNReal.ofReal ((siegelEnvelope g) ^ p) ≤
         ENNReal.ofReal (N ^ (p - 1)) * ∑ S : Finset (Fin d), fS S g := fun g ↦ by
@@ -1278,14 +1286,14 @@ theorem lintegral_siegelEnvelope_pow_lt_top {d p : ℕ} (hp : 1 ≤ p) (hpd : p 
       (f := fun S ↦ a S g) (fun S _ ↦ by dsimp only [a]; positivity) (p - 1)
     rw [Nat.sub_add_cancel hp] at hcheb
     have hrhs : (siegelEnvelope g) ^ p ≤ N ^ (p - 1) * ∑ S : Finset (Fin d),
-        (C ^ S.card) ^ p * ∏ k ∈ S, ‖gramSchmidt ℝ (matrixCols g.1) k‖⁻¹ ^ p := by
+        (C ^ S.card) ^ p * ∏ k ∈ S, ‖gramSchmidt ℝ (matrixCols g.val) k‖⁻¹ ^ p := by
       rw [hexpand g]; refine hcheb.trans_eq ?_; congr 1
       exact Finset.sum_congr rfl fun S _ ↦ by dsimp only [a]; rw [mul_pow, Finset.prod_pow]
     refine (ENNReal.ofReal_le_ofReal hrhs).trans_eq ?_
     rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_sum_of_nonneg fun S _ ↦ by positivity]
     congr 1; exact Finset.sum_congr rfl fun S _ ↦ ENNReal.ofReal_mul (by positivity)
   have hmeas_prod : ∀ S : Finset (Fin d), Measurable fun g : SL(d, ℝ) ↦
-      ENNReal.ofReal (∏ k ∈ S, ‖gramSchmidt ℝ (matrixCols g.1) k‖⁻¹ ^ p) := fun S ↦
+      ENNReal.ofReal (∏ k ∈ S, ‖gramSchmidt ℝ (matrixCols g.val) k‖⁻¹ ^ p) := fun S ↦
     Measurable.ennreal_ofReal (Finset.measurable_prod _ fun k _ ↦
       ((continuous_gramSchmidt_matrixCols_sl d k).norm.measurable.inv).pow_const p)
   have hmeas_fS : ∀ S : Finset (Fin d), Measurable (fS S) :=
@@ -1293,7 +1301,7 @@ theorem lintegral_siegelEnvelope_pow_lt_top {d p : ℕ} (hp : 1 ≤ p) (hpd : p 
   have hsum_int : ∀ s : Finset (Finset (Fin d)),
       ∫⁻ g in standardSiegelSet d, ∑ S ∈ s, fS S g ∂μ =
         ∑ S ∈ s, ENNReal.ofReal ((C ^ S.card) ^ p) * ∫⁻ g in standardSiegelSet d,
-          ENNReal.ofReal (∏ k ∈ S, ‖gramSchmidt ℝ (matrixCols g.1) k‖⁻¹ ^ p) ∂μ := by
+          ENNReal.ofReal (∏ k ∈ S, ‖gramSchmidt ℝ (matrixCols g.val) k‖⁻¹ ^ p) ∂μ := by
     intro s; induction s using Finset.induction_on with
     | empty => simp
     | @insert S s hS ih =>
@@ -1305,7 +1313,7 @@ theorem lintegral_siegelEnvelope_pow_lt_top {d p : ℕ} (hp : 1 ≤ p) (hpd : p 
     _ = ENNReal.ofReal (N ^ (p - 1)) *
           ∑ S : Finset (Fin d), ENNReal.ofReal ((C ^ S.card) ^ p) *
             ∫⁻ g in standardSiegelSet d,
-              ENNReal.ofReal (∏ k ∈ S, ‖gramSchmidt ℝ (matrixCols g.1) k‖⁻¹ ^ p) ∂μ := by
+              ENNReal.ofReal (∏ k ∈ S, ‖gramSchmidt ℝ (matrixCols g.val) k‖⁻¹ ^ p) ∂μ := by
         rw [lintegral_const_mul _ (Finset.measurable_sum _ fun S _ ↦ hmeas_fS S), hsum_int]
     _ < ⊤ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top
         (ENNReal.sum_lt_top.mpr fun S _ ↦
@@ -1334,38 +1342,38 @@ theorem tendsto_shiftedLatticeCount_ball_div_volume {d : ℕ} (hd : 1 ≤ d)
       atTop (𝓝 1) := by
   let Q : Set (Fin d → ℝ) := Set.univ.pi fun _ : Fin d ↦ Set.Ico (0 : ℝ) 1
   have hQ_meas : MeasurableSet Q := MeasurableSet.univ_pi fun _ ↦ measurableSet_Ico
-  let invMap : (Fin d → ℝ) → (Fin d → ℝ) := fun x ↦ g⁻¹.1.mulVec x
+  let invMap : (Fin d → ℝ) → (Fin d → ℝ) := fun x ↦ g⁻¹.val.mulVec x
   have hinv_cont : Continuous invMap := continuous_pi fun i ↦ by
     simp only [invMap, Matrix.mulVec, dotProduct]
     exact continuous_sum_real Finset.univ fun j _ ↦ continuous_const.mul (continuous_apply j)
-  have hcancel1 : ∀ x : Fin d → ℝ, g.1.mulVec (g⁻¹.1.mulVec x) = x := fun x ↦ by
-    rw [Matrix.mulVec_mulVec]; change (g * g⁻¹).1.mulVec x = x; simp
-  have hcancel2 : ∀ x : Fin d → ℝ, g⁻¹.1.mulVec (g.1.mulVec x) = x := fun x ↦ by
-    rw [Matrix.mulVec_mulVec]; change (g⁻¹ * g).1.mulVec x = x; simp
+  have hcancel1 : ∀ x : Fin d → ℝ, g.val.mulVec (g⁻¹.val.mulVec x) = x := fun x ↦ by
+    rw [Matrix.mulVec_mulVec]; change (g * g⁻¹).val.mulVec x = x; simp
+  have hcancel2 : ∀ x : Fin d → ℝ, g⁻¹.val.mulVec (g.val.mulVec x) = x := fun x ↦ by
+    rw [Matrix.mulVec_mulVec]; change (g⁻¹ * g).val.mulVec x = x; simp
   let D : Set (Fin d → ℝ) := invMap ⁻¹' Q
   have hD_meas : MeasurableSet D := hQ_meas.preimage hinv_cont.measurable
   have hD_vol : volume D = 1 := by
     have hmap := congrArg (fun ν : Measure (Fin d → ℝ) ↦ ν Q) (map_mulVec_volume g⁻¹)
     rw [Measure.map_apply hinv_cont.measurable hQ_meas] at hmap
     exact hmap.trans (by rw [Real.volume_pi_Ico]; simp)
-  let M : ℝ := 1 + ∑ i : Fin d, ∑ j : Fin d, |g.1 i j|
+  let M : ℝ := 1 + ∑ i : Fin d, ∑ j : Fin d, |g.val i j|
   have hM_pos : 0 < M := lt_of_lt_of_le zero_lt_one (le_add_of_nonneg_right
     (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _))
   have hD_bd : ∀ w ∈ D, ‖w‖ < M := fun w hw ↦ by
     rw [pi_norm_lt_iff hM_pos]; intro i
     rw [(hcancel1 w).symm, Real.norm_eq_abs, Matrix.mulVec, dotProduct]
-    have h1 : |∑ j : Fin d, g.1 i j * invMap w j| ≤ ∑ j : Fin d, |g.1 i j| :=
+    have h1 : |∑ j : Fin d, g.val i j * invMap w j| ≤ ∑ j : Fin d, |g.val i j| :=
       (by simpa only [abs_mul] using
-          Finset.abs_sum_le_sum_abs (fun j : Fin d ↦ g.1 i j * invMap w j) Finset.univ :
-          _ ≤ ∑ j : Fin d, |g.1 i j| * |invMap w j|).trans
+          Finset.abs_sum_le_sum_abs (fun j : Fin d ↦ g.val i j * invMap w j) Finset.univ :
+          _ ≤ ∑ j : Fin d, |g.val i j| * |invMap w j|).trans
         (Finset.sum_le_sum fun j _ ↦ by
           have hj := hw j (Set.mem_univ j)
           exact mul_le_of_le_one_right (abs_nonneg _)
             (by rw [abs_of_nonneg hj.1]; exact hj.2.le))
-    have h2 := Finset.single_le_sum (f := fun i' : Fin d ↦ ∑ j : Fin d, |g.1 i' j|)
+    have h2 := Finset.single_le_sum (f := fun i' : Fin d ↦ ∑ j : Fin d, |g.val i' j|)
       (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _) (Finset.mem_univ i)
     linarith
-  let p : (Fin d → ℤ) → (Fin d → ℝ) := fun z ↦ g.1.mulVec fun i ↦ (z i : ℝ) + u i
+  let p : (Fin d → ℤ) → (Fin d → ℝ) := fun z ↦ g.val.mulVec fun i ↦ (z i : ℝ) + u i
   let cell : (Fin d → ℤ) → Set (Fin d → ℝ) := fun z ↦ (fun x ↦ x - p z) ⁻¹' D
   have hcell_iff : ∀ (z : Fin d → ℤ) (x : Fin d → ℝ),
       x ∈ cell z ↔ z = fun i ↦ ⌊invMap x i - u i⌋ := fun z x ↦ by
@@ -1376,12 +1384,12 @@ theorem tendsto_shiftedLatticeCount_ball_div_volume {d : ℕ} (hd : 1 ≤ d)
     exact forall_congr' fun _ ↦ ⟨fun ⟨h1, h2⟩ ↦ ⟨by linarith, by linarith⟩,
       fun ⟨h1, h2⟩ ↦ ⟨by linarith, by linarith⟩⟩
   have hcount_eq_vol : ∀ R : ℝ, shiftedLatticeCount u (Metric.ball (0 : Fin d → ℝ) R) g =
-      volume (⋃ z : {z : Fin d → ℤ // p z ∈ Metric.ball (0 : Fin d → ℝ) R}, cell z.1) := by
+      volume (⋃ z : {z : Fin d → ℤ // p z ∈ Metric.ball (0 : Fin d → ℝ) R}, cell z.val) := by
     intro R
     have hdisj : Pairwise (Disjoint on fun z :
-        {z : Fin d → ℤ // p z ∈ Metric.ball (0 : Fin d → ℝ) R} ↦ cell z.1) := fun z₁ z₂ hne ↦
+        {z : Fin d → ℤ // p z ∈ Metric.ball (0 : Fin d → ℝ) R} ↦ cell z.val) := fun z₁ z₂ hne ↦
       Set.disjoint_left.mpr fun x hx₁ hx₂ ↦
-        hne (Subtype.ext (((hcell_iff z₁.1 x).mp hx₁).trans ((hcell_iff z₂.1 x).mp hx₂).symm))
+        hne (Subtype.ext (((hcell_iff z₁.val x).mp hx₁).trans ((hcell_iff z₂.val x).mp hx₂).symm))
     rw [measure_iUnion hdisj (fun _ ↦ hD_meas.preimage (measurable_id.sub measurable_const))]
     simp_rw [show ∀ z, volume (cell z) = 1 from fun z ↦ by
       rw [show cell z = (fun x ↦ (-p z) + x) ⁻¹' D from by
@@ -1389,7 +1397,7 @@ theorem tendsto_shiftedLatticeCount_ball_div_volume {d : ℕ} (hd : 1 ≤ d)
     rw [shiftedLatticeCount_def]
     let S : Set (Fin d → ℤ) := {z | p z ∈ Metric.ball (0 : Fin d → ℝ) R}
     simp_rw [show ∀ z : Fin d → ℤ, (Metric.ball (0 : Fin d → ℝ) R).indicator
-        (1 : (Fin d → ℝ) → ℝ≥0∞) (g.1.mulVec fun i ↦ (z i : ℝ) + u i) =
+        (1 : (Fin d → ℝ) → ℝ≥0∞) (g.val.mulVec fun i ↦ (z i : ℝ) + u i) =
         S.indicator (fun _ ↦ (1 : ℝ≥0∞)) z from fun z ↦ by
       by_cases hz : p z ∈ Metric.ball (0 : Fin d → ℝ) R
       · rw [Set.indicator_of_mem hz, Set.indicator_of_mem (show z ∈ S from hz)]; rfl
@@ -1407,10 +1415,10 @@ theorem tendsto_shiftedLatticeCount_ball_div_volume {d : ℕ} (hd : 1 ≤ d)
         ENNReal.ofReal ((2 * (R + M)) ^ d) := by
       rw [hcount_eq_vol R, ← volume_ball_pi_real (add_pos hR hM_pos)]
       refine measure_mono (Set.iUnion_subset fun z x hx ↦ ?_)
-      have hpx : ‖p z.1‖ < R := by simpa [Metric.mem_ball, dist_zero_right] using z.2
+      have hpx : ‖p z.val‖ < R := by simpa [Metric.mem_ball, dist_zero_right] using z.property
       simpa [Metric.mem_ball, dist_zero_right] using
-        ((add_sub_cancel (p z.1) x ▸ norm_add_le (p z.1) (x - p z.1)).trans_lt
-          (add_lt_add hpx (hD_bd (x - p z.1) hx)))
+        ((add_sub_cancel (p z.val) x ▸ norm_add_le (p z.val) (x - p z.val)).trans_lt
+          (add_lt_add hpx (hD_bd (x - p z.val) hx)))
     have hlower : ENNReal.ofReal ((2 * (R - M)) ^ d) ≤
         shiftedLatticeCount u (Metric.ball (0 : Fin d → ℝ) R) g := by
       rw [hcount_eq_vol R, ← volume_ball_pi_real (sub_pos.mpr hRM)]

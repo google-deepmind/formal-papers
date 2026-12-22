@@ -54,6 +54,11 @@ Jacobson's special universal envelope developed in
 - `LinearMap.exists_nontrivial_bresar_cyclic_matrix_rat`,
   `LinearMap.exists_skew_not_cyclic_matrix_rat`, `CommNilpotentThreeRat`,
   `CommNilpotentThreeRat.exists_skew_not_cyclic`
+
+## References
+
+* Oksana Bezushchak, *Jordan homomorphisms of triangular algebras over noncommutative algebras*,
+  arXiv:2509.17090 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -438,13 +443,14 @@ def homEquiv :
            RingHom.id_apply] },
      fun x y ↦ apply_mul_add_mul_comm φ x y⟩
   invFun f :=
-    { toFun x := toAntiComm (f.1 (ofAntiComm x))
+    { toFun x := toAntiComm (f.val (ofAntiComm x))
       map_zero' := by rw [ofAntiComm_zero, map_zero, toAntiComm_zero]
       map_add' x y := by rw [ofAntiComm_add, map_add, toAntiComm_add]
       map_smul' r x := by
         rw [ofAntiComm_smul, LinearMap.map_smul, MonoidHom.id_apply, toAntiComm_smul]
       map_mul' x y := ext <| by
-        simpa only [ofAntiComm_mul, ofAntiComm_toAntiComm] using f.2 (ofAntiComm x) (ofAntiComm y) }
+        simpa only [ofAntiComm_mul, ofAntiComm_toAntiComm] using f.property (ofAntiComm x)
+            (ofAntiComm y) }
   left_inv _ := NonUnitalAlgHom.ext fun _ ↦ ext rfl
   right_inv _ := Subtype.ext <| LinearMap.ext fun _ ↦ rfl
 
@@ -455,7 +461,7 @@ theorem homEquiv_apply_coe (φ : AntiCommutator A →ₙₐ[F] AntiCommutator B)
 @[simp, grind =]
 theorem ofAntiComm_homEquiv_symm_apply
     (f : {f : A →ₗ[F] B // ∀ x y : A, f (x * y + y * x) = f x * f y + f y * f x}) (x : A) :
-    ofAntiComm (homEquiv.symm f (toAntiComm x)) = f.1 x := rfl
+    ofAntiComm (homEquiv.symm f (toAntiComm x)) = f.val x := rfl
 
 /-- Under `2`-torsion-freeness of `B`, a non-unital Jordan homomorphism preserves squares:
 `φ (x * x) = φ x * φ x`. -/
@@ -502,7 +508,7 @@ theorem map_mul_mul_left_right_of_two_torsion_free (φ : AntiCommutator A →ₙ
     ofAntiComm (φ (toAntiComm (x * y * x))) =
       ofAntiComm (φ (toAntiComm x)) * ofAntiComm (φ (toAntiComm y)) *
         ofAntiComm (φ (toAntiComm x)) := by
-  let f : A →+ B := (homEquiv φ).1.toAddMonoidHom
+  let f : A →+ B := (homEquiv φ).val.toAddMonoidHom
   have hf_eq : ∀ u : A, f u = ofAntiComm (φ (toAntiComm u)) := fun _ ↦ rfl
   have hf_anti : ∀ u v : A, f (u * v + v * u) = f u * f v + f v * f u := fun u v ↦ by
     simp only [hf_eq]; exact apply_mul_add_mul_comm φ u v

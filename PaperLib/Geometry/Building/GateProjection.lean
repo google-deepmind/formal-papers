@@ -93,15 +93,15 @@ theorem isGatedSet_def (δ : C → C → W) (R : Set C) :
 /-- A map `α : A₀ → C` on `A₀ : Set W` is a **Weyl isometry** when
 `δ (α u) (α v) = u.1⁻¹ * v.1` for all `u, v : A₀`. -/
 def IsWeylIsometryOn (_cs : CoxeterSystem M W) (δ : C → C → W) {A₀ : Set W}
-    (α : A₀ → C) : Prop := ∀ u v : A₀, δ (α u) (α v) = u.1⁻¹ * v.1
+    (α : A₀ → C) : Prop := ∀ u v : A₀, δ (α u) (α v) = u.val⁻¹ * v.val
 
 /-- Definitional unfolding of `cs.IsWeylIsometryOn δ α`. -/
 theorem isWeylIsometryOn_def (δ : C → C → W) {A₀ : Set W} (α : A₀ → C) :
-    cs.IsWeylIsometryOn δ α = ∀ u v : A₀, δ (α u) (α v) = u.1⁻¹ * v.1 := (rfl)
+    cs.IsWeylIsometryOn δ α = ∀ u v : A₀, δ (α u) (α v) = u.val⁻¹ * v.val := (rfl)
 
 /-- Characterization of a Weyl isometry on a subset `A₀ : Set W`. -/
 @[simp, grind =] theorem isWeylIsometryOn_iff {δ : C → C → W} {A₀ : Set W} {α : A₀ → C} :
-    cs.IsWeylIsometryOn δ α ↔ ∀ u v : A₀, δ (α u) (α v) = u.1⁻¹ * v.1 := Iff.rfl
+    cs.IsWeylIsometryOn δ α ↔ ∀ u v : A₀, δ (α u) (α v) = u.val⁻¹ * v.val := Iff.rfl
 
 /-- A map `α : W → C` is a **global Weyl isometry** when `δ (α u) (α v) = u⁻¹ * v` for all
 `u, v : W`. -/
@@ -477,7 +477,7 @@ theorem IsWeylIsometryOn.injective {cs : CoxeterSystem M W} {δ : C → C → W}
 /-- Every Weyl isometry `α : A₀ → C` intertwines `cs.chamberDist δ` with `ℓ(u⁻¹ * v)`. -/
 theorem IsWeylIsometryOn.chamberDist_eq {cs : CoxeterSystem M W} {δ : C → C → W}
     {A₀ : Set W} {α : A₀ → C} (hα : cs.IsWeylIsometryOn δ α) (u v : A₀) :
-    cs.chamberDist δ (α u) (α v) = cs.length (u.1⁻¹ * v.1) := by
+    cs.chamberDist δ (α u) (α v) = cs.length (u.val⁻¹ * v.val) := by
   rw [cs.chamberDist_def, hα u v]
 
 /-- Every global Weyl isometry `α : W → C` into `(C, δ)` is injective. -/

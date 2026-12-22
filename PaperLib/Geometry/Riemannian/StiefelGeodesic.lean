@@ -29,6 +29,12 @@ $p < |\iota|$.
 * `Stiefel.exists_orthogonal_completion`, `Stiefel.exists_orth_decomp_compl`,
   `Stiefel.exists_orth_decomp_fin`, `Stiefel.exists_minimizing_betaGeodesic_of_card_gt`,
   `Stiefel.exists_minimizing_betaGeodesic_fin_of_two_mul_le`.
+
+## References
+
+* Simon Mataigne, P.-A. Absil, Nina Miolane, *Bounds on geodesic distances on the Stiefel
+  manifold for a family of Riemannian metrics*, arXiv:2408.07072 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -588,12 +594,12 @@ theorem exists_orthogonal_completion {ι : Type*} [Fintype ι] [DecidableEq ι] 
     p ≤ Fintype.card ι ∧
       ∃ Q : Matrix ι (Fin (Fintype.card ι - p)) ℝ,
         Qᵀ * Q = 1 ∧ Qᵀ * U = 0 ∧ U * Uᵀ + Q * Qᵀ = 1 := by
-  let uFrame := ofMatrix U hU; have hu_orth := TauCeti.mem_stiefel_iff.mp uFrame.2
+  let uFrame := ofMatrix U hU; have hu_orth := TauCeti.mem_stiefel_iff.mp uFrame.property
   have hcard : p ≤ Fintype.card ι := by
     simpa [Fintype.card_fin, finrank_euclideanSpace] using
       hu_orth.linearIndependent.fintype_card_le_finrank
   refine ⟨hcard, ?_⟩
-  let S : Submodule ℝ (EuclideanSpace ℝ ι) := Submodule.span ℝ (Set.range uFrame.1)
+  let S : Submodule ℝ (EuclideanSpace ℝ ι) := Submodule.span ℝ (Set.range uFrame.val)
   have hfinS : Module.finrank ℝ S = p := by
     rw [finrank_span_eq_card hu_orth.linearIndependent, Fintype.card_fin]
   have hfinW : Module.finrank ℝ Sᗮ = Fintype.card ι - p := by
@@ -605,9 +611,9 @@ theorem exists_orthogonal_completion {ι : Type*} [Fintype ι] [DecidableEq ι] 
   have hQtQ : Qᵀ * Q = 1 :=
     transpose_of_orthonormal_mul_self (Sᗮ.subtypeₗᵢ.orthonormal_comp_iff.mpr bW.orthonormal)
   have hQtU : Qᵀ * U = 0 := by
-    ext k j; have horth : ⟪((bW k : Sᗮ) : EuclideanSpace ℝ ι), uFrame.1 j⟫_ℝ = 0 := by
+    ext k j; have horth : ⟪((bW k : Sᗮ) : EuclideanSpace ℝ ι), uFrame.val j⟫_ℝ = 0 := by
       rw [real_inner_comm]
-      exact (S.mem_orthogonal _).mp (bW k).2 _ (Submodule.subset_span ⟨j, rfl⟩)
+      exact (S.mem_orthogonal _).mp (bW k).property _ (Submodule.subset_span ⟨j, rfl⟩)
     rw [PiLp.inner_apply] at horth; simp only [RCLike.inner_apply, conj_trivial] at horth
     simpa only [Q, uFrame, coe_ofMatrix_apply, Matrix.mul_apply, Matrix.transpose_apply,
       Matrix.of_apply, Matrix.zero_apply, mul_comm (U _ j)] using horth
@@ -647,7 +653,7 @@ theorem exists_orth_decomp_fin {ι : Type*} [Fintype ι] [DecidableEq ι] {p : �
   let e : Fin p ≃ Fin (Fintype.card (Fin p)) := (finCongr (Fintype.card_fin p)).symm
   let W : Matrix (Fin (Fintype.card ι - p)) (Fin p) ℝ := U₁.submatrix id e
   let D : Matrix (Fin (Fintype.card (Fin p))) (Fin p) ℝ :=
-    Matrix.diagonal (fun k : Fin (Fintype.card (Fin p)) ↦ B₀.toEuclideanLin.singularValues k.1) *
+    Matrix.diagonal (fun k : Fin (Fintype.card (Fin p)) ↦ B₀.toEuclideanLin.singularValues k.val) *
       V₁ᵀ
   have hW : Wᵀ * W = 1 := by
     ext i j
@@ -663,7 +669,7 @@ theorem exists_orth_decomp_fin {ι : Type*} [Fintype ι] [DecidableEq ι] {p : �
         ext i j; simp only [W, D, Matrix.mul_apply, Matrix.submatrix_apply, id_eq]
         exact e.sum_comp (fun k ↦ U₁ i k *
           (Matrix.diagonal (fun m : Fin (Fintype.card (Fin p)) ↦
-            B₀.toEuclideanLin.singularValues m.1) * V₁ᵀ) k j)
+            B₀.toEuclideanLin.singularValues m.val) * V₁ᵀ) k j)
       rw [hsub]; dsimp only [D]; rw [← Matrix.mul_assoc, ← hB₀]
     rw [Matrix.mul_assoc, hWD, hQ₀B₀]
 

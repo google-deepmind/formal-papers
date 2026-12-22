@@ -59,6 +59,12 @@ This module formalizes W. Mader's directed fragment theory (*J. Combin. Theory S
   `Digraph.IsMinimallyStrong.nonempty_inter_outDegree_two_of_heavy`,
   `Digraph.isMinimallyStrong_completeBipartiteGraph_two_two`,
   `Digraph.not_isMinimallyStrong_toDigraph_top_fin_four`
+
+## References
+
+* Junran Yu, Gregory Gutin, Hong-Jian Lai, Xiaoyan Zhang, *Sharp bounds and extremal structure
+  of minimally strongly $k$-connected digraphs*, arXiv:2610.14979 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -279,11 +285,11 @@ theorem le_ncard_extBoundary_of_isVertexStrong [Finite V] {D : Digraph V} {k : �
   cases nonempty_fintype V; by_contra! hlt
   have hsc := (isVertexStrong_iff_card_and_induce_compl.mp h).2 _ hlt
   obtain ⟨x, hxF⟩ := hF; obtain ⟨y, hy⟩ := hFc
-  let T : Set ↑(D.extBoundary F)ᶜ := {z | z.1 ∈ F}
+  let T : Set ↑(D.extBoundary F)ᶜ := {z | z.val ∈ F}
   have hTnu : T ≠ Set.univ := fun heq ↦
     hy (.inl (Set.eq_univ_iff_forall.mp heq ⟨y, fun hy' ↦ hy (.inr hy')⟩))
   obtain ⟨a, haT, b, hbT, hab⟩ := hsc.exists_adj_mem_notMem ⟨⟨x, fun hx ↦ hx.2 hxF⟩, hxF⟩ hTnu
-  exact b.2 ⟨⟨a.1, haT, induce_adj.mp hab⟩, hbT⟩
+  exact b.property ⟨⟨a.val, haT, induce_adj.mp hab⟩, hbT⟩
 
 /-- **Exterior in-boundary lower bound**: dual of `le_ncard_extBoundary_of_isVertexStrong`. -/
 theorem le_ncard_inBoundary_of_isVertexStrong [Finite V] {D : Digraph V} {k : ℕ}
@@ -368,7 +374,7 @@ exterior in-boundary `D.extBoundary F`. -/
 theorem IsPosFragment.inBoundary_compl_eq [Finite V] {D : Digraph V} {F : Set V}
     (hF : D.IsPosFragment F) : D.reverse.extBoundary (F ∪ D.extBoundary F)ᶜ = D.extBoundary F := by
   rcases isPosFragment_iff.mp hF with ⟨hne, hcompl_ne, hκ⟩
-  have : Nonempty V := hne.to_subtype.elim fun x ↦ ⟨x.1⟩
+  have : Nonempty V := hne.to_subtype.elim fun x ↦ ⟨x.val⟩
   let Fbar : Set V := (F ∪ D.extBoundary F)ᶜ
   have hsub : D.reverse.extBoundary Fbar ⊆ D.extBoundary F := by
     rintro x ⟨⟨y, hyFbar, hyx⟩, hxNotFbar⟩
@@ -505,12 +511,12 @@ private lemma lift_reflTransGen_insert {D : Digraph V} {S : Set V} {u v z : V}
     (hz : ∀ p q : V, p ∈ (insert z S)ᶜ → q ∈ (insert z S)ᶜ → D.Adj p q → ¬ (p = u ∧ q = v))
     {x y : ↑(insert z S)ᶜ} (hxy : ReflTransGen (D.induce (insert z S)ᶜ).Adj x y) :
     ReflTransGen ((D.deleteArc u v).induce Sᶜ).Adj
-      ⟨x.1, fun hx ↦ x.2 (.inr hx)⟩ ⟨y.1, fun hy ↦ y.2 (.inr hy)⟩ := by
+      ⟨x.val, fun hx ↦ x.property (.inr hx)⟩ ⟨y.val, fun hy ↦ y.property (.inr hy)⟩ := by
   induction hxy with
   | refl => exact .refl
   | @tail p q _ hpq ih =>
-    have hadj : D.Adj p.1 q.1 := induce_adj.mp hpq
-    exact ih.tail (induce_adj.mpr ⟨hadj, hz p.1 q.1 p.2 q.2 hadj⟩)
+    have hadj : D.Adj p.val q.val := induce_adj.mp hpq
+    exact ih.tail (induce_adj.mpr ⟨hadj, hz p.val q.val p.property q.property hadj⟩)
 
 /-- **Single-arc deletion connectivity theorem**: deleting any arc `(u, v)` from a `k`-vertex-strong
 finite digraph (`1 ≤ k`) yields a `(k - 1)`-vertex-strong digraph. -/
@@ -524,7 +530,7 @@ theorem isVertexStrong_pred_deleteArc [Finite V] {D : Digraph V} {k : ℕ} (hk :
   · rw [isVertexStrong_iff_card_and_induce_compl]
     refine ⟨by omega, fun S hS ↦ reflTransGen_induce_deleteArc_of_avoid (fun a b hab ↦ ?_)
       ((isVertexStrong_iff_card_and_induce_compl.mp h).2 S (by omega))⟩
-    by_cases huv_eq : a.1 = u ∧ b.1 = v
+    by_cases huv_eq : a.val = u ∧ b.val = v
     · rcases huv_eq with ⟨hau, hbv⟩
       by_cases hne : u = v
       · exact (Subtype.ext (hau.trans (hne.trans hbv.symm))) ▸ .refl
@@ -540,7 +546,7 @@ theorem isVertexStrong_pred_deleteArc [Finite V] {D : Digraph V} {k : ℕ} (hk :
           (by have := Set.ncard_insert_le v S; omega)
         have hsc₂ := (isVertexStrong_iff_card_and_induce_compl.mp h).2 (insert u S)
           (by have := Set.ncard_insert_le u S; omega)
-        have huS : u ∈ Sᶜ := hau ▸ a.2; have hvS : v ∈ Sᶜ := hbv ▸ b.2
+        have huS : u ∈ Sᶜ := hau ▸ a.property; have hvS : v ∈ Sᶜ := hbv ▸ b.property
         rw [show a = ⟨u, huS⟩ from Subtype.ext hau, show b = ⟨v, hvS⟩ from Subtype.ext hbv]
         exact (lift_reflTransGen_insert (fun _ q _ hq _ h' ↦ hq (.inl h'.2))
           (hsc₁.reflTransGen ⟨u, fun h' ↦ h'.elim hne huS⟩ ⟨w, fun h' ↦ h'.elim hwv hwS⟩)).trans
@@ -582,7 +588,8 @@ lemma isArcSepTriple_def [Finite V] (D : Digraph V) (k : ℕ) (u v : V) (Fpos S 
       Disjoint Fpos S ∧ Disjoint Fpos Fneg ∧ Disjoint S Fneg ∧
         Fpos ∪ S ∪ Fneg = Set.univ ∧ u ∈ Fpos ∧ v ∈ Fneg ∧
         S.ncard + 1 = k ∧ D.arcSetBetween Fpos Fneg = {(u, v)} :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7, h.8⟩,
+  ⟨fun h ↦ ⟨h.disjoint_pos_sep, h.disjoint_pos_neg, h.disjoint_sep_neg, h.union_eq_univ,
+      h.mem_pos, h.mem_neg, h.ncard_sep, h.arcSetBetween_eq⟩,
     fun ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ ↦ ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩⟩
 
 /-- Logical characterization of `Digraph.IsArcSepTriple`. -/
@@ -715,12 +722,12 @@ theorem exists_isArcSepTriple_of_isCriticalArc [Finite V] {D : Digraph V} {k : �
       ¬ ReflTransGen (D'.induce Sᶜ).Adj ⟨u, hu⟩ ⟨v, hv⟩ := by
     by_contra! hall; apply hnot
     refine reflTransGen_induce_deleteArc_of_avoid (fun a b hab ↦ ?_) hscD
-    by_cases heq : a.1 = u ∧ b.1 = v
+    by_cases heq : a.val = u ∧ b.val = v
     · rcases heq with ⟨hau, hbv⟩
-      have ha_eq : a = ⟨u, hau ▸ a.2⟩ := Subtype.ext hau
-      have hb_eq : b = ⟨v, hbv ▸ b.2⟩ := Subtype.ext hbv
+      have ha_eq : a = ⟨u, hau ▸ a.property⟩ := Subtype.ext hau
+      have hb_eq : b = ⟨v, hbv ▸ b.property⟩ := Subtype.ext hbv
       rw [ha_eq, hb_eq]
-      exact hall (hau ▸ a.2) (hbv ▸ b.2)
+      exact hall (hau ▸ a.property) (hbv ▸ b.property)
     · exact .single (induce_adj.mpr ⟨induce_adj.mp hab, heq⟩)
   obtain ⟨hu, hv, hnot_reach⟩ := huv_compl
   let Fpos : Set V := {w | ∃ hw : w ∈ Sᶜ, ReflTransGen (D'.induce Sᶜ).Adj ⟨u, hu⟩ ⟨w, hw⟩}
@@ -943,7 +950,7 @@ lemma heavySubdigraph_def (D : Digraph V) (k : ℕ) :
 /-- The `k`-heavy bipartite graph on `{u // k < D.outDegree u} ⊕ {v // k < D.inDegree v}`. -/
 def heavyBipartiteGraph (D : Digraph V) (k : ℕ) :
     SimpleGraph ({u : V // k < D.outDegree u} ⊕ {v : V // k < D.inDegree v}) where
-  Adj | .inl u, .inr v => D.Adj u.1 v.1 | .inr v, .inl u => D.Adj u.1 v.1 | _, _ => False
+  Adj | .inl u, .inr v => D.Adj u.val v.val | .inr v, .inl u => D.Adj u.val v.val | _, _ => False
   symm := ⟨by rintro (u | u) (v | v) h <;> exact h⟩
   loopless := ⟨by rintro (u | u) h <;> exact h⟩
 
@@ -951,17 +958,19 @@ def heavyBipartiteGraph (D : Digraph V) (k : ℕ) :
 lemma heavyBipartiteGraph_def (D : Digraph V) (k : ℕ)
     (x y : {u : V // k < D.outDegree u} ⊕ {v : V // k < D.inDegree v}) :
     (D.heavyBipartiteGraph k).Adj x y ↔ match x, y with
-      | .inl u, .inr v => D.Adj u.1 v.1 | .inr v, .inl u => D.Adj u.1 v.1 | _, _ => False := .rfl
+      | .inl u, .inr v => D.Adj u.val v.val
+      | .inr v, .inl u => D.Adj u.val v.val
+      | _, _ => False := .rfl
 
 /-- Left-to-right adjacency in `D.heavyBipartiteGraph k`. -/
 @[simp, grind =] theorem heavyBipartiteGraph_adj_inl_inr (D : Digraph V) (k : ℕ)
     (u : {u : V // k < D.outDegree u}) (v : {v : V // k < D.inDegree v}) :
-    (D.heavyBipartiteGraph k).Adj (.inl u) (.inr v) ↔ D.Adj u.1 v.1 := .rfl
+    (D.heavyBipartiteGraph k).Adj (.inl u) (.inr v) ↔ D.Adj u.val v.val := .rfl
 
 /-- Right-to-left adjacency in `D.heavyBipartiteGraph k`. -/
 @[simp, grind =] theorem heavyBipartiteGraph_adj_inr_inl (D : Digraph V) (k : ℕ)
     (v : {v : V // k < D.inDegree v}) (u : {u : V // k < D.outDegree u}) :
-    (D.heavyBipartiteGraph k).Adj (.inr v) (.inl u) ↔ D.Adj u.1 v.1 := .rfl
+    (D.heavyBipartiteGraph k).Adj (.inr v) (.inl u) ↔ D.Adj u.val v.val := .rfl
 
 /-- No edge of `D.heavyBipartiteGraph k` joins two left vertices. -/
 @[simp] theorem not_heavyBipartiteGraph_adj_inl_inl (D : Digraph V) (k : ℕ)
@@ -979,8 +988,8 @@ def heavyBipartiteGraphEmbedding (D : Digraph V) (k : ℕ) :
   map_rel_iff' := by
     rintro (u | v) (u' | v')
     · simp
-    · simp [u.2, v'.2]
-    · simp [u'.2, v.2]
+    · simp [u.property, v'.property]
+    · simp [u'.property, v.property]
     · simp
 
 /-- Evaluation of `heavyBipartiteGraphEmbedding`. -/
@@ -993,7 +1002,7 @@ theorem ncard_edgeSet_heavyBipartiteGraph (D : Digraph V) (k : ℕ) :
     (D.heavyBipartiteGraph k).edgeSet.ncard = (D.heavyArcSet k).ncard := by
   let f : ↑(D.heavyArcSet k) →
       Sym2 ({u : V // k < D.outDegree u} ⊕ {v : V // k < D.inDegree v}) :=
-    fun p ↦ s(.inl ⟨p.1.1, p.2.2.1⟩, .inr ⟨p.1.2, p.2.2.2⟩)
+    fun p ↦ s(.inl ⟨p.val.1, p.property.2.1⟩, .inr ⟨p.val.2, p.property.2.2⟩)
   have hinj : Injective f := by
     rintro ⟨⟨u₁, v₁⟩, _⟩ ⟨⟨u₂, v₂⟩, _⟩ heq
     rcases Sym2.eq_iff.mp heq with ⟨hl, hr⟩ | ⟨hl, _⟩
@@ -1007,14 +1016,14 @@ theorem ncard_edgeSet_heavyBipartiteGraph (D : Digraph V) (k : ℕ) :
         iff_false, not_exists]
       rintro _ hp; rcases Sym2.eq_iff.mp hp with ⟨_, hr⟩ | ⟨_, hr⟩ <;> exact Sum.inr_ne_inl hr
     · simp only [Set.mem_range, SimpleGraph.mem_edgeSet, heavyBipartiteGraph_adj_inl_inr]
-      refine ⟨?_, fun huv ↦ ⟨⟨(u.1, v'.1), huv, u.2, v'.2⟩, rfl⟩⟩
+      refine ⟨?_, fun huv ↦ ⟨⟨(u.val, v'.val), huv, u.property, v'.property⟩, rfl⟩⟩
       rintro ⟨⟨⟨a, b⟩, hab, _, _⟩, hp⟩
       rcases Sym2.eq_iff.mp hp with ⟨hl, hr⟩ | ⟨hl, _⟩
       · exact congrArg Subtype.val (Sum.inl.inj hl) ▸
           congrArg Subtype.val (Sum.inr.inj hr) ▸ hab
       · exact (Sum.inl_ne_inr hl).elim
     · simp only [Set.mem_range, SimpleGraph.mem_edgeSet, heavyBipartiteGraph_adj_inr_inl]
-      refine ⟨?_, fun huv ↦ ⟨⟨(u'.1, v.1), huv, u'.2, v.2⟩, Sym2.eq_swap⟩⟩
+      refine ⟨?_, fun huv ↦ ⟨⟨(u'.val, v.val), huv, u'.property, v.property⟩, Sym2.eq_swap⟩⟩
       rintro ⟨⟨⟨a, b⟩, hab, _, _⟩, hp⟩
       rcases Sym2.eq_iff.mp hp with ⟨hl, _⟩ | ⟨hl, hr⟩
       · exact (Sum.inl_ne_inr hl).elim
@@ -1127,12 +1136,13 @@ private lemma compl_union_nonempty_of_ncard_lt [Finite V] {A B : Set V}
 
 private lemma ncard_extBoundary_le_setArcCountBetween_compl [Finite V] (D : Digraph V) (X : Set V) :
     (D.extBoundary X).ncard ≤ D.setArcCountBetween X Xᶜ := by
-  have hex : ∀ y : ↑(D.extBoundary X), ∃ x ∈ X, D.Adj x y.1 := fun y ↦ y.2.1
+  have hex : ∀ y : ↑(D.extBoundary X), ∃ x ∈ X, D.Adj x y.val := fun y ↦ y.property.1
   choose f hfX hfAdj using hex
-  let g : ↑(D.extBoundary X) → V × V := fun y ↦ (f y, y.1)
+  let g : ↑(D.extBoundary X) → V × V := fun y ↦ (f y, y.val)
   have hinj : Injective g := fun _ _ h ↦ Subtype.ext (congrArg Prod.snd h)
   rw [setArcCountBetween_def, ← Nat.card_coe_set_eq, ← Set.ncard_range_of_injective hinj]
-  exact Set.ncard_le_ncard (by rintro _ ⟨y, rfl⟩; exact ⟨hfX y, y.2.2, hfAdj y⟩) (Set.toFinite _)
+  exact Set.ncard_le_ncard (by rintro _ ⟨y, rfl⟩; exact ⟨hfX y, y.property.2, hfAdj y⟩)
+      (Set.toFinite _)
 
 private theorem not_isArcSepTriple_two_of_forall_three_le_inDegree [Fintype V] {D : Digraph V}
     (hloop : D.IsLoopless) (hmin : D.IsMinimallyStrong 2) :
@@ -1430,11 +1440,11 @@ theorem not_isMinimallyStrong_toDigraph_top_fin_four :
   have hw0 : w ≠ 0 := by rcases hw23 with rfl | rfl <;> decide
   have hw1 : w ≠ 1 := by rcases hw23 with rfl | rfl <;> decide
   have hto : ∀ x : ↑Sᶜ, ReflTransGen ((D.deleteArc 0 1).induce Sᶜ).Adj x ⟨w, hwS⟩ := fun x ↦ by
-    by_cases hxw : x.1 = w
+    by_cases hxw : x.val = w
     · exact (Subtype.ext hxw : x = ⟨w, hwS⟩) ▸ .refl
     · exact .single (induce_adj.mpr ⟨by simp [D, hxw], fun h ↦ hw1 h.2⟩)
   have hfrom : ∀ y : ↑Sᶜ, ReflTransGen ((D.deleteArc 0 1).induce Sᶜ).Adj ⟨w, hwS⟩ y := fun y ↦ by
-    by_cases hwy : w = y.1
+    by_cases hwy : w = y.val
     · exact (Subtype.ext hwy : ⟨w, hwS⟩ = y) ▸ .refl
     · exact .single (induce_adj.mpr ⟨by simp [D, hwy], fun h ↦ hw0 h.1⟩)
   exact fun x y ↦ (hto x).trans (hfrom y)

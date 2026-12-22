@@ -46,6 +46,11 @@ non-vacuity and sharpness witnesses.
 * `Real.integral_deriv_besselJRadial_sq_neg_one_half`,
   `Real.integral_deriv_besselJRadial_sq_zero_five_div_two_gt`: concrete positive witness at
   `ν = -1 / 2` and sharpness counterexample at `ν = 0`, `s = 5 / 2 > j_{0, 1}`.
+
+## References
+
+* N. Filonov, *On the P\'olya conjecture for the Neumann problem in planar convex domains*,
+  arXiv:2309.01432 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

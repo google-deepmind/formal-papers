@@ -2,7 +2,9 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.Analysis.InnerProductSpace.Projection.Trace
-public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius
+public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.ProjectionBounds
+public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Trace
 
 /-!
 # Operator Projection Grassmannians, Hilbert–Schmidt Norms, and Tilt-Trace Identities
@@ -63,6 +65,11 @@ Grassmannian `MeasureTheory.projectionGrassmannian E k` and the squared Hilbert�
   `MeasureTheory.not_mem_projectionGrassmannian_id_fin_two`,
   `MeasureTheory.exists_mem_and_notMem_projectionGrassmannian_fin_two`: planar witnesses on
   `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* W. T. Gowers, K. Wyczesany, *High-dimensional tennis balls*, arXiv:1912.10679 (2019) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -417,10 +424,11 @@ projection Grassmannian `projectionGrassmannian E k`, sending `W ↦ W.starProje
 `P ↦ LinearMap.range P.toLinearMap`. -/
 noncomputable def submoduleEquivProjectionGrassmannian :
     {W : Submodule ℝ E // Module.finrank ℝ W = k} ≃ projectionGrassmannian E k where
-  toFun W := ⟨W.1.starProjection, starProjection_mem_projectionGrassmannian_iff.mpr W.2⟩
-  invFun P := ⟨LinearMap.range P.1.toLinearMap, finrank_range_of_mem_projectionGrassmannian P.2⟩
-  left_inv W := Subtype.ext (Submodule.range_starProjection W.1)
-  right_inv P := Subtype.ext (starProjection_range_eq_self_of_mem_projectionGrassmannian P.2)
+  toFun W := ⟨W.val.starProjection, starProjection_mem_projectionGrassmannian_iff.mpr W.property⟩
+  invFun P := ⟨LinearMap.range P.val.toLinearMap,
+    finrank_range_of_mem_projectionGrassmannian P.property⟩
+  left_inv W := Subtype.ext (Submodule.range_starProjection W.val)
+  right_inv P := Subtype.ext (starProjection_range_eq_self_of_mem_projectionGrassmannian P.property)
 
 /-- The underlying operator of `submoduleEquivProjectionGrassmannian E k W` is
 `W.1.starProjection`. -/
@@ -428,14 +436,14 @@ noncomputable def submoduleEquivProjectionGrassmannian :
 theorem coe_submoduleEquivProjectionGrassmannian_apply
     (W : {W : Submodule ℝ E // Module.finrank ℝ W = k}) :
     ((submoduleEquivProjectionGrassmannian E k W : projectionGrassmannian E k) : E →L[ℝ] E) =
-      W.1.starProjection := rfl
+      W.val.starProjection := rfl
 
 /-- The underlying subspace of `(submoduleEquivProjectionGrassmannian E k).symm P` is the range of
 `P`. -/
 @[simp, grind =]
 theorem coe_submoduleEquivProjectionGrassmannian_symm_apply (P : projectionGrassmannian E k) :
     ((submoduleEquivProjectionGrassmannian E k).symm P : Submodule ℝ E) =
-      LinearMap.range P.1.toLinearMap := rfl
+      LinearMap.range P.val.toLinearMap := rfl
 
 /-- Every operator in `projectionGrassmannian E k` has operator norm at most `1`. -/
 theorem norm_le_one_of_mem_projectionGrassmannian (hP : P ∈ projectionGrassmannian E k) :

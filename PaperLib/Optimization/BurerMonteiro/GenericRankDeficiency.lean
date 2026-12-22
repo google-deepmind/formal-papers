@@ -15,8 +15,7 @@ Symmetric matrix rank-block Schur factorization, Federer quantitative Sard dimen
 the Barvinok–Pataki threshold $p(p + 1) / 2 > m$, and Lebesgue/Haar/Wigner generic column rank
 deficiency of first-order critical points on regular Burer–Monteiro manifolds:
 
-- `Optimization.rank_add_rank_le_of_mul_eq_zero` and
-  `Optimization.exists_symm_rank_block_factorization`.
+- `Optimization.exists_symm_rank_block_factorization`.
 - `Optimization.badCostFinSvecSet`, `Optimization.badCostSvecSet`,
   `Optimization.volume_badCostFinSvecSet_eq_zero`, and `Optimization.volume_badCostSvecSet_eq_zero`.
 - `Optimization.ae_firstOrderCritical_colRankDeficient_svec`,
@@ -25,8 +24,7 @@ deficiency of first-order critical points on regular Burer–Monteiro manifolds:
 
 ## Main declarations
 
-- `Optimization.symmMatrixOfSvec`, `Optimization.rank_add_rank_le_of_mul_eq_zero`,
-  `Optimization.exists_symm_rank_block_factorization`.
+- `Optimization.symmMatrixOfSvec`, `Optimization.exists_symm_rank_block_factorization`.
 - `Optimization.badCostFinSvecSet`, `Optimization.badCostSvecSet`,
   `Optimization.volume_badCostFinSvecSet_eq_zero`, `Optimization.volume_badCostSvecSet_eq_zero`.
 - `Optimization.ae_firstOrderCritical_colRankDeficient_svec`,
@@ -76,21 +74,6 @@ theorem symmMatrixOfSvec_svec_submatrix {ι : Type*} [Fintype ι]
   ext i j
   simp [reindex_apply, submatrix_apply]
 
-/-- Rank-nullity bound $\mathrm{rank}(S) + \mathrm{rank}(Y) \le |\iota|$ whenever $S Y = 0$. -/
-theorem rank_add_rank_le_of_mul_eq_zero {ι τ : Type*} [Fintype ι] [Fintype τ]
-    {S : Matrix ι ι ℝ} {Y : Matrix ι τ ℝ} (hSY : S * Y = 0) :
-    S.rank + Y.rank ≤ Fintype.card ι := by
-  classical
-  have hle_sub : LinearMap.range Y.mulVecLin ≤ LinearMap.ker S.mulVecLin := by
-    rintro _ ⟨z, rfl⟩
-    rw [LinearMap.mem_ker, mulVecLin_apply, mulVecLin_apply, mulVec_mulVec, hSY, zero_mulVec]
-  have hle_fin : Y.rank ≤ Module.finrank ℝ (LinearMap.ker S.mulVecLin) :=
-    Submodule.finrank_mono hle_sub
-  have hadd := S.mulVecLin.finrank_range_add_finrank_ker
-  rw [Module.finrank_pi] at hadd
-  have hS_rk : S.rank = Module.finrank ℝ (LinearMap.range S.mulVecLin) := rfl
-  omega
-
 /-- **Symmetric rank-$r$ block pivot factorization**: every symmetric matrix
 $S \in \mathrm{Matrix}\;(\mathrm{Fin}\;n)\;(\mathrm{Fin}\;n)\;\mathbb{R}$ of rank $r$ admits
 $r \le n$, a coordinate equivalence $e : \mathrm{Fin}\;r \oplus \mathrm{Fin}\;(n - r) \simeq
@@ -124,7 +107,8 @@ theorem exists_symm_rank_block_factorization {n r : ℕ} {S : Matrix (Fin n) (Fi
   cases nonempty_fintype κ_r
   have hcard_r : Fintype.card κ_r = r := by
     have hf := finrank_span_eq_card hli
-    have hrk : Module.finrank ℝ (LinearMap.range S.mulVecLin) = r := hr
+    have hrk : Module.finrank ℝ (LinearMap.range S.mulVecLin) = r :=
+      S.finrank_range_mulVecLin.trans hr
     rw [hspan, ← hrange_eq, hrk] at hf
     exact hf.symm
   let e_r : Fin r ≃ κ_r := (Fintype.equivFinOfCardEq hcard_r).symm
@@ -137,12 +121,12 @@ theorem exists_symm_rank_block_factorization {n r : ℕ} {S : Matrix (Fin n) (Fi
     rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_coe, hcard_img₁]
   let e_c : Fin (n - r) ≃ {j : Fin n // j ∉ img₁} :=
     (Fintype.equivFinOfCardEq hcard_compl).symm
-  let eFun : Fin r ⊕ Fin (n - r) → Fin n := Sum.elim f₁ (fun s ↦ (e_c s).1)
+  let eFun : Fin r ⊕ Fin (n - r) → Fin n := Sum.elim f₁ (fun s ↦ (e_c s).val)
   have heFun_inj : Function.Injective eFun := by
     rintro (q₁ | s₁) (q₂ | s₂) h
     · exact congr_arg Sum.inl (hf₁_inj h)
-    · exfalso; exact (e_c s₂).2 (Finset.mem_image.mpr ⟨q₁, Finset.mem_univ q₁, h⟩)
-    · exfalso; exact (e_c s₁).2 (Finset.mem_image.mpr ⟨q₂, Finset.mem_univ q₂, h.symm⟩)
+    · exfalso; exact (e_c s₂).property (Finset.mem_image.mpr ⟨q₁, Finset.mem_univ q₁, h⟩)
+    · exfalso; exact (e_c s₁).property (Finset.mem_image.mpr ⟨q₂, Finset.mem_univ q₂, h.symm⟩)
     · exact congr_arg Sum.inr (e_c.injective (Subtype.ext h))
   have heFun_bij : Function.Bijective eFun := by
     rw [Fintype.bijective_iff_injective_and_card]
@@ -300,13 +284,13 @@ private lemma contDiff_badParamMap {n r : ℕ} {κ : Type*} [Fintype κ]
         ((Matrix.of x.2.1)ᵀ * svecInv x.1 * Matrix.of x.2.1)) +
       sdpAdjoint A' x.2.2
   refine contDiff_pi.mpr fun idx ↦ ?_
-  by_cases h : idx.1.1 = idx.1.2
-  · have hfn : (fun x : Dom ↦ badParamMap A' e x idx) = fun x ↦ M_fn x idx.1.1 idx.1.2 :=
+  by_cases h : idx.val.1 = idx.val.2
+  · have hfn : (fun x : Dom ↦ badParamMap A' e x idx) = fun x ↦ M_fn x idx.val.1 idx.val.2 :=
       funext fun x ↦ by change (M_fn x).svec idx = _; simp only [svec_apply, h, ↓reduceIte]
-    rw [hfn]; exact h_mat idx.1.1 idx.1.2
-  · have hfn : (fun x : Dom ↦ badParamMap A' e x idx) = fun x ↦ √2 * M_fn x idx.1.1 idx.1.2 :=
+    rw [hfn]; exact h_mat idx.val.1 idx.val.2
+  · have hfn : (fun x : Dom ↦ badParamMap A' e x idx) = fun x ↦ √2 * M_fn x idx.val.1 idx.val.2 :=
       funext fun x ↦ by change (M_fn x).svec idx = _; simp only [svec_apply, h, ↓reduceIte]
-    rw [hfn]; exact contDiff_const.mul (h_mat idx.1.1 idx.1.2)
+    rw [hfn]; exact contDiff_const.mul (h_mat idx.val.1 idx.val.2)
 
 private lemma param_dim_lt_upperTri {n p r m : ℕ} (hp_le : p ≤ n) (hr_le : r ≤ n - p)
     (hm_lt : m < p * (p + 1) / 2) :
@@ -343,19 +327,19 @@ private lemma param_dim_lt_upperTri {n p r m : ℕ} (hp_le : p ≤ n) (hr_le : r
 private lemma volume_iUnion_badParamMap_eq_zero {n p : ℕ} {κ : Type*} [Fintype κ]
     (A' : κ → Matrix (Fin n) (Fin n) ℝ) (hp_le : p ≤ n)
     (hm : Fintype.card κ < p * (p + 1) / 2) :
-    volume (⋃ r : Fin (n - p + 1), ⋃ e : Fin r.1 ⊕ Fin (n - r.1) ≃ Fin n,
+    volume (⋃ r : Fin (n - p + 1), ⋃ e : Fin r.val ⊕ Fin (n - r.val) ≃ Fin n,
       Set.range (badParamMap A' e)) = 0 := by
   refine measure_iUnion_null fun r ↦ measure_iUnion_null fun e ↦ ?_
   rw [← hausdorffMeasure_pi_real]
   refine MeasureTheory.hausdorffMeasure_range_eq_zero_of_finrank_lt (contDiff_badParamMap A' e) ?_
   have hfin : Module.finrank ℝ
-      ((UpperTriIdx r.1 → ℝ) × (Fin r.1 → Fin (n - r.1) → ℝ) × (κ → ℝ)) =
-      r.1 * (r.1 + 1) / 2 + r.1 * (n - r.1) + Fintype.card κ := by
+      ((UpperTriIdx r.val → ℝ) × (Fin r.val → Fin (n - r.val) → ℝ) × (κ → ℝ)) =
+      r.val * (r.val + 1) / 2 + r.val * (n - r.val) + Fintype.card κ := by
     rw [Module.finrank_prod, Module.finrank_prod, Module.finrank_pi, card_upperTriIdx,
       Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
       smul_eq_mul, Module.finrank_pi, Module.finrank_pi, Fintype.card_fin, add_assoc]
   rw [hfin, card_upperTriIdx]
-  exact Nat.cast_lt.mpr (param_dim_lt_upperTri hp_le (Nat.lt_succ_iff.mp r.2) hm)
+  exact Nat.cast_lt.mpr (param_dim_lt_upperTri hp_le (Nat.lt_succ_iff.mp r.isLt) hm)
 
 /-- **Lebesgue nullity of `badCostFinSvecSet`**: whenever $|\kappa| < |\tau|(|\tau| + 1) / 2$ and
 every $A_k$ is symmetric, `badCostFinSvecSet A b τ` has Lebesgue `volume` equal to `0`. -/
@@ -371,7 +355,7 @@ theorem volume_badCostFinSvecSet_eq_zero {n : ℕ} {κ τ : Type*} [Fintype κ] 
     have hS_symm : S.IsSymm := isSymm_bmDualSlack hA (isSymm_svecInv v) Y
     have hSY0 : S * Y = 0 := (isFirstOrderCritical_iff_bmDualSlack_mul_eq_zero.mp hfoc).2
     have hrk_sum : S.rank + p ≤ n := by
-      have h := rank_add_rank_le_of_mul_eq_zero hSY0
+      have h := Matrix.rank_add_rank_le_card_of_mul_eq_zero hSY0
       rwa [hY_rk, Fintype.card_fin] at h
     have hr_lt : S.rank < n - p + 1 := by omega
     obtain ⟨_, e, a, W, hS_fac⟩ := exists_symm_rank_block_factorization hS_symm rfl
@@ -409,7 +393,7 @@ theorem volume_badCostSvecSet_eq_zero {ι κ τ : Type*} [Fintype ι] [Fintype �
     have hS_symm : S.IsSymm := isSymm_bmDualSlack hA (isSymm_symmMatrixOfSvec eι v) Y
     have hSY0 : S * Y = 0 := (isFirstOrderCritical_iff_bmDualSlack_mul_eq_zero.mp hfoc).2
     have hrk_sum : S.rank + p ≤ n := by
-      have h := rank_add_rank_le_of_mul_eq_zero hSY0
+      have h := Matrix.rank_add_rank_le_card_of_mul_eq_zero hSY0
       rwa [hY_rk] at h
     let S' : Matrix (Fin n) (Fin n) ℝ := S.submatrix eι eι
     have hS'_symm : S'.IsSymm := hS_symm.submatrix eι
@@ -578,8 +562,7 @@ theorem exists_bad_and_good_cost_fin2 :
     have hrk : Y₀.rank = Fintype.card (Fin 2) := by
       have htop : LinearMap.range Y₀.mulVecLin = ⊤ :=
         LinearMap.range_eq_top.mpr fun x ↦ ⟨x, by simp [Y₀]⟩
-      change Module.finrank ℝ (LinearMap.range Y₀.mulVecLin) = Fintype.card (Fin 2)
-      rw [htop, finrank_top, Module.finrank_pi]
+      rw [← Y₀.finrank_range_mulVecLin, htop, finrank_top, Module.finrank_pi]
     exact ⟨Y₀, hfoc, hrk⟩
   have hgood : Cgood.svec ∉ badCostFinSvecSet A b (Fin 2) := by
     have hCg_symm : Cgood.IsSymm := by
@@ -588,7 +571,7 @@ theorem exists_bad_and_good_cost_fin2 :
     rintro ⟨Y, hfoc, hY_rk⟩
     have hSY0 : bmDualSlack A Cgood Y * Y = 0 :=
       (isFirstOrderCritical_iff_bmDualSlack_mul_eq_zero.mp hfoc).2
-    have hrk_le := rank_add_rank_le_of_mul_eq_zero hSY0
+    have hrk_le := Matrix.rank_add_rank_le_card_of_mul_eq_zero hSY0
     rw [hY_rk, Fintype.card_fin] at hrk_le
     have hS_rk0 : (bmDualSlack A Cgood Y).rank = 0 := by omega
     have hS0 : bmDualSlack A Cgood Y = 0 := by
@@ -600,9 +583,10 @@ theorem exists_bad_and_good_cost_fin2 :
         fin_cases j <;> simpa [mulVec, dotProduct, Fin.sum_univ_two] using hij
       have hmem : (bmDualSlack A Cgood Y).mulVecLin (Pi.single j 1) ∈
           LinearMap.range (bmDualSlack A Cgood Y).mulVecLin := ⟨Pi.single j 1, rfl⟩
-      have h1 : 1 ≤ (bmDualSlack A Cgood Y).rank :=
-        (finrank_span_singleton (K := ℝ) hv_ne).symm.le.trans
-          (Submodule.finrank_mono (Submodule.span_le.mpr ∘ Set.singleton_subset_iff.mpr <|  hmem))
+      have h1 : 1 ≤ (bmDualSlack A Cgood Y).rank := by
+        rw [← Matrix.finrank_range_mulVecLin]
+        exact (finrank_span_singleton (K := ℝ) hv_ne).symm.le.trans
+          (Submodule.finrank_mono (Submodule.span_le.mpr ∘ Set.singleton_subset_iff.mpr <| hmem))
       omega
     rw [bmDualSlack_def, sdpAdjoint_def, Fin.sum_univ_one] at hS0
     have h00 := congr_fun (congr_fun hS0 0) 0

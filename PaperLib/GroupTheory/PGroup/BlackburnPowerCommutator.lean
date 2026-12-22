@@ -44,6 +44,11 @@ at odd primes $p > 2$ strictly under standard Lean axioms (`propext`, `Classical
   `IsMaximalClassPGroup.isMaximalClassPGroup_of_isCoatom_ne_firstTwoStepCentralizer`.
 * `IsMaximalClassPGroup.agemo_lowerCentralSeries_one_eq_lowerCentralSeries_prime`,
   `IsMaximalClassPGroup.prime_sq_dvd_exponent_firstTwoStepCentralizer`.
+
+## References
+
+* Noureddine Snanou, *On p-groups of maximal class*, arXiv:2006.15737 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -96,7 +101,7 @@ private lemma subgroup_lowerCentralSeries_le_mul_add {G : Type*} [Group G] {H : 
   | j + 1 => by
     rw [Subgroup.lowerCentralSeries_succ]
     refine (Subgroup.commutator_mono (subgroup_lowerCentralSeries_le_mul_add hH j) hH).trans ?_
-    refine (Subgroup.commutator_lowerCentralSeries_le ((j + 1) * k + j) k).trans ?_
+    refine (Subgroup.commutator_lowerCentralSeries_le ⊤ ((j + 1) * k + j) k).trans ?_
     have hidx : ((j + 1) * k + j) + k + 1 = ((j + 1) + 1) * k + (j + 1) := by ring
     rw [hidx]
 
@@ -338,9 +343,9 @@ private def modSuccCommutatorHom {H : Type*} [Group H] (y : H) (r : ℕ) (_hr : 
     have hcomm_ab : ⁅(a : H), ⁅y, (b : H)⁆⁆ ∈ K := by
       have hyb : ⁅y, (b : H)⁆ ∈ (⊤ : Subgroup H).lowerCentralSeries (r + 1) := by
         rw [Subgroup.lowerCentralSeries_succ, Subgroup.commutator_comm]
-        exact Subgroup.commutator_mem_commutator (Subgroup.mem_top y) b.2
-      have hmem := Subgroup.commutator_lowerCentralSeries_le r (r + 1)
-        (Subgroup.commutator_mem_commutator a.2 hyb)
+        exact Subgroup.commutator_mem_commutator (Subgroup.mem_top y) b.property
+      have hmem := Subgroup.commutator_lowerCentralSeries_le ⊤ r (r + 1)
+        (Subgroup.commutator_mem_commutator a.property hyb)
       exact ((⊤ : Subgroup H).lowerCentralSeries_antitone (by omega : r + 2 ≤ r + (r + 1) + 1))
         hmem
     have hq_comm : π (a : H) * π ⁅y, (b : H)⁆ = π ⁅y, (b : H)⁆ * π (a : H) := by
@@ -488,7 +493,7 @@ private lemma commutator_pow_mod_two {G : Type*} [Group G] (s₁ s : G) (i : ℕ
           have hbs : ⁅b, s⁆ ∈ (⊤ : Subgroup G).lowerCentralSeries 1 := by
             rw [Subgroup.top_lowerCentralSeries_one]
             exact Subgroup.commutator_mem_commutator (Subgroup.mem_top b) (Subgroup.mem_top s)
-          exact Subgroup.commutator_lowerCentralSeries_le 0 1
+          exact Subgroup.commutator_lowerCentralSeries_le ⊤ 0 1
             (Subgroup.commutator_mem_commutator (Subgroup.mem_top a) hbs)
         have hq_comm : π a * π ⁅b, s⁆ = π ⁅b, s⁆ * π a := by
           rw [← commutatorElement_eq_one_iff_mul_comm, ← map_commutatorElement]
@@ -816,7 +821,8 @@ private lemma commutator_firstTwoStepCentralizer_self_le {p : ℕ} [Fact p.Prime
     refine Subgroup.mem_center_iff.mpr fun w ↦ ?_
     obtain ⟨x, rfl⟩ := QuotientGroup.mk'_surjective N w
     have hq1 : QuotientGroup.mk' N ⁅x, y⁆ = 1 := (QuotientGroup.eq_one_iff _).mpr <|
-      Group.le_firstTwoStepCentralizer_iff.mp le_rfl (Subgroup.commutator_mem_commutator x.2 hy)
+      Group.le_firstTwoStepCentralizer_iff.mp le_rfl
+          (Subgroup.commutator_mem_commutator x.property hy)
     rwa [map_commutatorElement, commutatorElement_eq_one_iff_mul_comm] at hq1
   have hZ_idx_dvd : (Subgroup.center (↥G₁ ⧸ N)).index ∣ p := by
     have hK3_le : K₃ ≤ G₂ := (⊤ : Subgroup Q).lowerCentralSeries_antitone (by decide)
@@ -1272,13 +1278,11 @@ theorem twoStepCentralizer_eq_firstTwoStepCentralizer_of_prime_add_one_lt
 theorem not_isExceptionalMaximalClassPGroup_of_prime_add_one_lt
     {p : ℕ} [Fact p.Prime] (hp : 2 < p) {G : Type u} [Group G]
     (hG : IsMaximalClassPGroup p G) {m : ℕ} (hcard : Nat.card G = p ^ m) (hm : p + 1 < m) :
-    ¬ IsExceptionalMaximalClassPGroup p G := by
-  rintro ⟨n, -, hcard', -, k₁, k₂, hk11, hk1n, hk21, hk2n, hne⟩
+    ¬ PaperLib.IsExceptionalMaximalClassPGroup p G := by
+  rintro ⟨-, n, -, hcard', -, k₁, k₂, hk11, hk1n, hk21, hk2n, hne⟩
   have hn : n = m := Nat.pow_right_injective (Fact.out : p.Prime).two_le (hcard'.symm.trans hcard)
   subst hn
-  rw [Group.lcsTwoStepCentralizer_eq_twoStepCentralizer,
-    Group.lcsTwoStepCentralizer_eq_twoStepCentralizer,
-    hG.twoStepCentralizer_eq_firstTwoStepCentralizer_of_prime_add_one_lt hp hcard hm hk11 hk1n,
+  rw [hG.twoStepCentralizer_eq_firstTwoStepCentralizer_of_prime_add_one_lt hp hcard hm hk11 hk1n,
     hG.twoStepCentralizer_eq_firstTwoStepCentralizer_of_prime_add_one_lt hp hcard hm hk21 hk2n]
     at hne
   exact hne rfl

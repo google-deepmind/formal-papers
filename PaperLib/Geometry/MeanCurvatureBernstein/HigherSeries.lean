@@ -114,10 +114,11 @@ private lemma seriesCoeff_add_two (n : ℕ) :
         2 * seriesPolyCoeff seriesCoeff (n + 1) - seriesPolyCoeff seriesCoeff n) /
         (4 * (n + 2 : ℝ) + 8) := by
   rw [seriesCoeff]
+  dsimp only
   rw [seriesPolyCoeff_congr (a₂ := seriesCoeff) (k := n + 1)
-      (fun j hj ↦ by simp [show j < n + 2 by omega]),
+      (fun j hj ↦ by split_ifs <;> [rfl; omega]),
     seriesPolyCoeff_congr (a₂ := seriesCoeff) (k := n)
-      (fun j hj ↦ by simp [show j < n + 2 by omega])]
+      (fun j hj ↦ by split_ifs <;> [rfl; omega])]
 
 private lemma sum_inv_sq_le_two (k : ℕ) :
     ∑ i ∈ Finset.range (k + 1), (1 : ℝ) / ((i + 1 : ℝ) ^ 2) ≤ 2 := by

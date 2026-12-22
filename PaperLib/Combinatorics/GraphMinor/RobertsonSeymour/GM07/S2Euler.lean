@@ -152,8 +152,8 @@ private theorem cohRel_iff_mem_range_δ (hS : IsSurface S) (N : Net S) (hpos : 0
   have : T2Space S := hS.2.1
   constructor
   · rintro ⟨k, N_rel, hN_rel, hrel⟩
-    have hk_cuff : ∀ C ∈ cuffs S, ∀ x : N.seamV, x.1 ∈ C → ∀ y : N.seamV, y.1 ∈ C →
-        k x.1 = k y.1 := by
+    have hk_cuff : ∀ C ∈ cuffs S, ∀ x : N.seamV, x.val ∈ C → ∀ y : N.seamV, y.val ∈ C →
+        k x.val = k y.val := by
       intro C hC x hxC y hyC
       have hC_sub : C ⊆ bd S := by
         obtain ⟨z, hz, rfl⟩ := hC
@@ -170,7 +170,7 @@ private theorem cohRel_iff_mem_range_δ (hS : IsSurface S) (N : Net S) (hpos : 0
       rw [hbd p hp_bd q hq_bdS hq_bd, hbd' p hp_bd q hq_bdS hq_bd', sub_zero,
         CharTwo.sub_eq_add] at hr
       exact CharTwo.add_eq_zero.mp hr.symm
-    let w : N.wBd := ⟨fun v => k v.1, hk_cuff⟩
+    let w : N.wBd := ⟨fun v => k v.val, hk_cuff⟩
     refine ⟨w, ?_⟩
     ext i
     have hc := const_of_locally (isPreconnected_range (N.f i).continuous)
@@ -278,17 +278,17 @@ private theorem mem_closure_of_isLineWithEnds {X : Type*} [TopologicalSpace X] [
     {B : Set X} {s t : X} (hline : IsLineWithEnds (B ∪ {s, t}) s t) :
     IsClosed (B ∪ {s, t}) ∧ s ∈ closure B ∧ t ∈ closure B := by
   obtain ⟨f, hf0, hf1⟩ := hline
-  let γ : unitInterval → X := fun u => (f u).1
-  have hγ : Continuous γ := continuous_subtype_val.comp f.continuous
+  let γ : unitInterval → X := fun u => (f u).val
+  have hγ : Continuous γ := continuous_subtypeVal.comp f.continuous
   have hγ_inj : Function.Injective γ := fun u v h => f.injective (Subtype.ext h)
   have hrange : range γ = B ∪ {s, t} := by
     ext x
     simp only [mem_range, γ]
-    exact ⟨fun ⟨u, hu⟩ => hu ▸ (f u).2, fun hx => ⟨f.symm ⟨x, hx⟩, by simp⟩⟩
+    exact ⟨fun ⟨u, hu⟩ => hu ▸ (f u).property, fun hx => ⟨f.symm ⟨x, hx⟩, by simp⟩⟩
   have hcl : IsClosed (B ∪ {s, t}) := hrange ▸ (isCompact_range hγ).isClosed
   have hIoo_B : ∀ u ∈ Ioo (0 : unitInterval) 1, γ u ∈ B := by
     intro u hu
-    rcases (f u).2 with hB | hst
+    rcases (f u).property with hB | hst
     · exact hB
     · rcases hst with hs | ht
       · exact False.elim (hu.1.ne (hγ_inj (hs.trans hf0.symm)).symm)
@@ -562,7 +562,7 @@ private theorem exists_step_func_on_bd_D (N : Net S) (i : Fin N.r) :
         refine CharTwo.add_eq_zero.mp ?_
         rw [hring, hf_i_01, hg_i_01, CharTwo.add_self_eq_zero]
       rcases lt_trichotomy u t_mid with hlt | rfl | hgt
-      · rw [hf_i_Ico u ⟨ u.2.1, hlt ⟩, hg_i_Ico u ⟨ u.2.1, hlt ⟩]
+      · rw [hf_i_Ico u ⟨ u.property.1, hlt ⟩, hg_i_Ico u ⟨ u.property.1, hlt ⟩]
       · have hfm : g_i (N.f j t_mid) = g_i (N.f j 1) := by
           rw [hg_i_not_m (hf_not_m (Or.inr h1_ne_mid))]
           simp [g_i, m₁]
@@ -570,7 +570,7 @@ private theorem exists_step_func_on_bd_D (N : Net S) (i : Fin N.r) :
           rw [hg_i_not_m (hg_not_m (Or.inr h1_ne_mid))]
           simp [g_i, m₂, hm12.symm]
         rw [hfm, hgm, hsum1]
-      · rw [hf_i_Ioc u ⟨ hgt, u.2.2 ⟩, hg_i_Ioc u ⟨ hgt, u.2.2 ⟩, hsum1]
+      · rw [hf_i_Ioc u ⟨ hgt, u.property.2 ⟩, hg_i_Ioc u ⟨ hgt, u.property.2 ⟩, hsum1]
     · rw [hf_ne_const hij u, hg_ne_const hij u]
   · intro p hp
     have hp_B : p ∈ B₁ ∪ B₂ := hunion ▸ hp

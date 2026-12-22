@@ -570,14 +570,14 @@ theorem exists_universalUse :
   have hrun (k : ℕ) : universalUseRun (Nat.pair e x, k, (List.range k).map O) = R k := by
     simp only [universalUseRun, Nat.unpair_pair, hR]
   have hid : eval (O : ℕ →. ℕ) (pair left right) (Nat.pair e x) = Part.some (Nat.pair e x) := by
-    simp [Seq.seq]
+    simp
   have hsearch :
       eval (O : ℕ →. ℕ) (comp (rfind' t) (pair (pair left right) zero)) (Nat.pair e x) =
         Nat.rfind fun k ↦ Part.some (R k).isSome := by
     have hp : (fun k ↦ Part.some !decide (R k = none) : ℕ →. Bool) =
         fun k ↦ Part.some (R k).isSome :=
       funext fun k ↦ by cases R k <;> rfl
-    simp [hid, ht, hrun, hp, Seq.seq, Part.map_id', -List.getElem?_map]
+    simp [ht, hrun, hp, Part.map_id', -List.getElem?_map]
   have huse (k : ℕ) : eval (O : ℕ →. ℕ) r (Nat.pair (Nat.pair e x) k) =
       Part.some (((R k).map Halt.use).getD 0) := by
     rw [hr, hrun]

@@ -305,7 +305,7 @@ noncomputable def pfaffianUnion (D : OMinimalStructure) : OMinimalStructure :=
       exact Set.mem_iUnion.mpr ⟨0, OMinimalStructure.IsDefinable.empty D n⟩
     · intro n A hA
       obtain ⟨k, hk⟩ := Set.mem_iUnion.mp hA
-      exact Set.mem_iUnion.mpr ⟨k, (pfaffianChain D k).2.2.1 n A hk⟩
+      exact Set.mem_iUnion.mpr ⟨k, (pfaffianChain D k).property.2.1 n A hk⟩
     · intro n A B hA hB
       obtain ⟨k₁, hk₁⟩ := Set.mem_iUnion.mp hA
       obtain ⟨k₂, hk₂⟩ := Set.mem_iUnion.mp hB
@@ -316,20 +316,20 @@ noncomputable def pfaffianUnion (D : OMinimalStructure) : OMinimalStructure :=
       exact Set.mem_iUnion.mpr ⟨max k₁ k₂, h1.union h2⟩
     · intro n A hA
       obtain ⟨k, hk⟩ := Set.mem_iUnion.mp hA
-      exact Set.mem_iUnion.mpr ⟨k, (pfaffianChain D k).2.2.2.2.1 n A hk⟩
+      exact Set.mem_iUnion.mpr ⟨k, (pfaffianChain D k).property.2.2.2.1 n A hk⟩
     · intro n A hA
       obtain ⟨k, hk⟩ := Set.mem_iUnion.mp hA
-      exact Set.mem_iUnion.mpr ⟨k, (pfaffianChain D k).2.2.2.2.2.1 n A hk⟩
+      exact Set.mem_iUnion.mpr ⟨k, (pfaffianChain D k).property.2.2.2.2.1 n A hk⟩
     · intro n A hA
       obtain ⟨k, hk⟩ := Set.mem_iUnion.mp hA
-      exact Set.mem_iUnion.mpr ⟨k, (pfaffianChain D k).2.2.2.2.2.2.1 n A hk⟩
+      exact Set.mem_iUnion.mpr ⟨k, (pfaffianChain D k).property.2.2.2.2.2.1 n A hk⟩
     · intro n i j
       exact Set.mem_iUnion.mpr ⟨0, OMinimalStructure.IsDefinable.lt_coord D i j⟩
     · intro n P
       exact Set.mem_iUnion.mpr ⟨0, OMinimalStructure.IsDefinable.poly_zero D P⟩
     · intro A hA
       obtain ⟨k, hk⟩ := Set.mem_iUnion.mp hA
-      exact (pfaffianChain D k).2.2.2.2.2.2.2.2.2 A hk⟩
+      exact (pfaffianChain D k).property.2.2.2.2.2.2.2.2 A hk⟩
 
 /-- `pfaffianUnion D` expands `D`. -/
 theorem le_pfaffianUnion (D : OMinimalStructure) : D ≤ pfaffianUnion D := by
@@ -377,23 +377,24 @@ noncomputable def pfaffianClosureMin (D : OMinimalStructure) : OMinimalStructure
     · intro n
       exact Set.mem_iInter₂.mpr fun Q _ ↦ OMinimalStructure.IsDefinable.empty Q n
     · intro n A hA
-      exact Set.mem_iInter₂.mpr fun Q hQ ↦ Q.2.2.1 n A (Set.mem_iInter₂.mp hA Q hQ)
+      exact Set.mem_iInter₂.mpr fun Q hQ ↦ Q.property.2.1 n A (Set.mem_iInter₂.mp hA Q hQ)
     · intro n A B hA hB
       exact Set.mem_iInter₂.mpr fun Q hQ ↦
-        Q.2.2.2.1 n A B (Set.mem_iInter₂.mp hA Q hQ) (Set.mem_iInter₂.mp hB Q hQ)
+        Q.property.2.2.1 n A B (Set.mem_iInter₂.mp hA Q hQ) (Set.mem_iInter₂.mp hB Q hQ)
     · intro n A hA
-      exact Set.mem_iInter₂.mpr fun Q hQ ↦ Q.2.2.2.2.1 n A (Set.mem_iInter₂.mp hA Q hQ)
+      exact Set.mem_iInter₂.mpr fun Q hQ ↦ Q.property.2.2.2.1 n A (Set.mem_iInter₂.mp hA Q hQ)
     · intro n A hA
-      exact Set.mem_iInter₂.mpr fun Q hQ ↦ Q.2.2.2.2.2.1 n A (Set.mem_iInter₂.mp hA Q hQ)
+      exact Set.mem_iInter₂.mpr fun Q hQ ↦ Q.property.2.2.2.2.1 n A (Set.mem_iInter₂.mp hA Q hQ)
     · intro n A hA
-      exact Set.mem_iInter₂.mpr fun Q hQ ↦ Q.2.2.2.2.2.2.1 n A (Set.mem_iInter₂.mp hA Q hQ)
+      exact Set.mem_iInter₂.mpr fun Q hQ ↦ Q.property.2.2.2.2.2.1 n A (Set.mem_iInter₂.mp hA Q hQ)
     · intro n i j
       exact Set.mem_iInter₂.mpr fun Q _ ↦ OMinimalStructure.IsDefinable.lt_coord Q i j
     · intro n P
       exact Set.mem_iInter₂.mpr fun Q _ ↦ OMinimalStructure.IsDefinable.poly_zero Q P
     · intro A hA
       have hU : pfaffianUnion D ∈ 𝒰 := ⟨le_pfaffianUnion D, isPfaffianClosed_pfaffianUnion D⟩
-      exact (pfaffianUnion D).2.2.2.2.2.2.2.2.2 A (Set.mem_iInter₂.mp hA (pfaffianUnion D) hU)⟩
+      exact (pfaffianUnion D).property.2.2.2.2.2.2.2.2 A (Set.mem_iInter₂.mp hA
+          (pfaffianUnion D) hU)⟩
 
 /-- Pure-proof under standard Lean axioms of **Speissegger's Pfaffian Closure Theorem**: every
 geometric o-minimal

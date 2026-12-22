@@ -63,6 +63,12 @@ All results are proved under standard Lean axioms.
   theorem.
 - `Finset.inclusionMatrix_rank_fin_four_rat`, `Finset.inclusionMatrix_rank_fin_three_zmod_two`,
   `Finset.inclusionMatrix_rank_fin_three_zmod_two_lt`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Omran Ahmadi, Hassan Norouzi, *A Polynomial Improvement of Naslund--Sawin Bound for
+  Sunflower-Free Families Using Triangular Tensors*, arXiv:2606.30593 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -80,17 +86,17 @@ section InclusionMatrix
 subsets of `α`, with `(S, A)` entry `1` if `S ⊆ A` and `0` otherwise. -/
 def inclusionMatrix (α R : Type*) [DecidableEq α] [Zero R] [One R] (r l : ℕ) :
     Matrix (Johnson.Slice α r) (Johnson.Slice α l) R :=
-  Matrix.of fun S A ↦ if S.1 ⊆ A.1 then 1 else 0
+  Matrix.of fun S A ↦ if S.val ⊆ A.val then 1 else 0
 
 /-- Definitional unfolding of `Finset.inclusionMatrix`. -/
 theorem inclusionMatrix_def (α R : Type*) [DecidableEq α] [Zero R] [One R] (r l : ℕ) :
-    inclusionMatrix α R r l = Matrix.of fun S A ↦ if S.1 ⊆ A.1 then (1 : R) else 0 := by rfl
+    inclusionMatrix α R r l = Matrix.of fun S A ↦ if S.val ⊆ A.val then (1 : R) else 0 := by rfl
 
 /-- Entrywise evaluation of `Finset.inclusionMatrix`. -/
 @[simp]
 theorem inclusionMatrix_apply {α R : Type*} [DecidableEq α] [Zero R] [One R] {r l : ℕ}
     (S : Johnson.Slice α r) (A : Johnson.Slice α l) :
-    inclusionMatrix α R r l S A = if S.1 ⊆ A.1 then 1 else 0 := by rfl
+    inclusionMatrix α R r l S A = if S.val ⊆ A.val then 1 else 0 := by rfl
 
 /-- Mapping a ring homomorphism entrywise across `Finset.inclusionMatrix` yields the inclusion
 matrix over the target ring. -/
@@ -109,9 +115,9 @@ theorem inclusionMatrix_eq_zero_of_lt {α R : Type*} [DecidableEq α] [Zero R] [
     inclusionMatrix α R r l = 0 := by
   ext S A
   simp only [inclusionMatrix_apply, Matrix.zero_apply]
-  have hnot : ¬ S.1 ⊆ A.1 := fun hSA ↦ by
+  have hnot : ¬ S.val ⊆ A.val := fun hSA ↦ by
     have hcard := card_le_card hSA
-    rw [S.2, A.2] at hcard
+    rw [S.property, A.property] at hcard
     omega
   rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hnot)]
 
@@ -124,8 +130,8 @@ theorem inclusionMatrix_self (α R : Type*) [DecidableEq α] [Zero R] [One R] (r
   by_cases hSA : S = A
   · subst hSA
     simp
-  · have hnot : ¬ S.1 ⊆ A.1 := fun hsub ↦
-      hSA (Subtype.ext (eq_of_subset_of_card_le hsub (by rw [S.2, A.2])))
+  · have hnot : ¬ S.val ⊆ A.val := fun hsub ↦
+      hSA (Subtype.ext (eq_of_subset_of_card_le hsub (by rw [S.property, A.property])))
     simp [hSA, hnot]
 
 /-- Composition law for inclusion matrices: for `s ≤ r`,
@@ -138,15 +144,15 @@ theorem inclusionMatrix_mul_inclusionMatrix {α R : Type*} [Fintype α] [Decidab
   ext S A
   simp only [Matrix.mul_apply, inclusionMatrix_apply, Matrix.smul_apply, smul_eq_mul]
   have hterm : ∀ B : Johnson.Slice α r,
-      (if S.1 ⊆ B.1 then (1 : R) else 0) * (if B.1 ⊆ A.1 then (1 : R) else 0) =
-        if S.1 ⊆ B.1 ∧ B.1 ⊆ A.1 then 1 else 0 := fun B ↦ by
-    by_cases hSB : S.1 ⊆ B.1 <;> by_cases hBA : B.1 ⊆ A.1 <;> simp [hSB, hBA]
+      (if S.val ⊆ B.val then (1 : R) else 0) * (if B.val ⊆ A.val then (1 : R) else 0) =
+        if S.val ⊆ B.val ∧ B.val ⊆ A.val then 1 else 0 := fun B ↦ by
+    by_cases hSB : S.val ⊆ B.val <;> by_cases hBA : B.val ⊆ A.val <;> simp [hSB, hBA]
   simp_rw [hterm]
-  by_cases hSA : S.1 ⊆ A.1
+  by_cases hSA : S.val ⊆ A.val
   · rw [ite_eq_left_iff.mpr (fun h ↦ absurd hSA h), mul_one, ← sum_filter, sum_const,
       nsmul_eq_mul, mul_one]
     have hcard := Johnson.card_slice_filter_subset hSA r
-    rw [S.2, A.2, ite_eq_left_iff.mpr (fun h ↦ absurd hsr h)] at hcard
+    rw [S.property, A.property, ite_eq_left_iff.mpr (fun h ↦ absurd hsr h)] at hcard
     rw [hcard]
   · rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hSA), mul_zero]
     exact sum_eq_zero fun B _ ↦
@@ -163,22 +169,22 @@ defined when `k ≤ Fintype.card α`. -/
 def sliceComplEquiv (α : Type*) [Fintype α] [DecidableEq α] {k : ℕ}
     (hk : k ≤ Fintype.card α) :
     Johnson.Slice α k ≃ Johnson.Slice α (Fintype.card α - k) where
-  toFun A := ⟨A.1ᶜ, by rw [card_compl, A.2]⟩
-  invFun B := ⟨B.1ᶜ, by rw [card_compl, B.2]; omega⟩
-  left_inv A := Subtype.ext (compl_compl A.1)
-  right_inv B := Subtype.ext (compl_compl B.1)
+  toFun A := ⟨A.valᶜ, by rw [card_compl, A.property]⟩
+  invFun B := ⟨B.valᶜ, by rw [card_compl, B.property]; omega⟩
+  left_inv A := Subtype.ext (compl_compl A.val)
+  right_inv B := Subtype.ext (compl_compl B.val)
 
 /-- The underlying `Finset` of `sliceComplEquiv α hk A` is `A.1ᶜ`. -/
 @[simp]
 theorem coe_sliceComplEquiv {α : Type*} [Fintype α] [DecidableEq α] {k : ℕ}
     (hk : k ≤ Fintype.card α) (A : Johnson.Slice α k) :
-    (sliceComplEquiv α hk A).1 = A.1ᶜ := by rfl
+    (sliceComplEquiv α hk A).val = A.valᶜ := by rfl
 
 /-- The underlying `Finset` of `(sliceComplEquiv α hk).symm B` is `B.1ᶜ`. -/
 @[simp]
 theorem coe_sliceComplEquiv_symm {α : Type*} [Fintype α] [DecidableEq α] {k : ℕ}
     (hk : k ≤ Fintype.card α) (B : Johnson.Slice α (Fintype.card α - k)) :
-    ((sliceComplEquiv α hk).symm B).1 = B.1ᶜ := by rfl
+    ((sliceComplEquiv α hk).symm B).val = B.valᶜ := by rfl
 
 /-- Complementing both row and column indices identifies `inclusionMatrix α R r l` with the
 transpose of `inclusionMatrix α R (n - l) (n - r)`. -/
@@ -210,17 +216,17 @@ section KneserInvertibility
 `Disjoint A B` and `0` otherwise. -/
 def kneserMatrix (α R : Type*) [DecidableEq α] [Zero R] [One R] (r : ℕ) :
     Matrix (Johnson.Slice α r) (Johnson.Slice α r) R :=
-  Matrix.of fun A B ↦ if Disjoint A.1 B.1 then 1 else 0
+  Matrix.of fun A B ↦ if Disjoint A.val B.val then 1 else 0
 
 /-- Definitional unfolding of `Finset.kneserMatrix`. -/
 theorem kneserMatrix_def (α R : Type*) [DecidableEq α] [Zero R] [One R] (r : ℕ) :
-    kneserMatrix α R r = Matrix.of fun A B ↦ if Disjoint A.1 B.1 then (1 : R) else 0 := by rfl
+    kneserMatrix α R r = Matrix.of fun A B ↦ if Disjoint A.val B.val then (1 : R) else 0 := by rfl
 
 /-- Entrywise evaluation of `Finset.kneserMatrix`. -/
 @[simp]
 theorem kneserMatrix_apply {α R : Type*} [DecidableEq α] [Zero R] [One R] {r : ℕ}
     (A B : Johnson.Slice α r) :
-    kneserMatrix α R r A B = if Disjoint A.1 B.1 then 1 else 0 := by rfl
+    kneserMatrix α R r A B = if Disjoint A.val B.val then 1 else 0 := by rfl
 
 /-- Mapping a ring homomorphism entrywise across `Finset.kneserMatrix` yields the Kneser matrix
 over the target ring. -/
@@ -295,16 +301,16 @@ private lemma kneserMatrix_det_ne_zero_real {α : Type*} [Fintype α] [Decidable
     ext A
     rw [Johnson.kneserOp_apply, WithLp.ofLp_zero, Pi.zero_apply]
     have hsum : ∑ B : Johnson.Slice α r,
-          (if A ≠ B ∧ Disjoint A.1 B.1 then w B else 0) =
+          (if A ≠ B ∧ Disjoint A.val B.val then w B else 0) =
         ((kneserMatrix α ℝ r) *ᵥ v) A := by
       rw [Matrix.mulVec, dotProduct]
       refine sum_congr rfl fun B _ ↦ ?_
       rw [kneserMatrix_apply]
-      by_cases hd : Disjoint A.1 B.1
+      by_cases hd : Disjoint A.val B.val
       · have hne : A ≠ B := by
           rintro rfl
-          have hemp : A.1 = ∅ := disjoint_self.mp hd
-          have hcard := A.2
+          have hemp : A.val = ∅ := disjoint_self.mp hd
+          have hcard := A.property
           rw [hemp, card_empty] at hcard
           omega
         simp [hne, hd, w]
@@ -372,13 +378,13 @@ private lemma linearIndependent_inclusionMatrix_submatrix {α β F : Type*}
     (hli : LinearIndependent F (inclusionMatrix β F r l).row) :
     LinearIndependent F (inclusionMatrix α F r l).row := by
   let er : Johnson.Slice α r ≃ Johnson.Slice β r :=
-    { toFun := fun S ↦ ⟨S.1.map e.toEmbedding, by simp [S.2]⟩
-      invFun := fun S ↦ ⟨S.1.map e.symm.toEmbedding, by simp [S.2]⟩
+    { toFun := fun S ↦ ⟨S.val.map e.toEmbedding, by simp [S.property]⟩
+      invFun := fun S ↦ ⟨S.val.map e.symm.toEmbedding, by simp [S.property]⟩
       left_inv := fun S ↦ Subtype.ext (by ext x; simp)
       right_inv := fun S ↦ Subtype.ext (by ext x; simp) }
   let el : Johnson.Slice α l ≃ Johnson.Slice β l :=
-    { toFun := fun A ↦ ⟨A.1.map e.toEmbedding, by simp [A.2]⟩
-      invFun := fun A ↦ ⟨A.1.map e.symm.toEmbedding, by simp [A.2]⟩
+    { toFun := fun A ↦ ⟨A.val.map e.toEmbedding, by simp [A.property]⟩
+      invFun := fun A ↦ ⟨A.val.map e.symm.toEmbedding, by simp [A.property]⟩
       left_inv := fun A ↦ Subtype.ext (by ext x; simp)
       right_inv := fun A ↦ Subtype.ext (by ext x; simp) }
   have hsub : inclusionMatrix α F r l = (inclusionMatrix β F r l).submatrix er el := by
@@ -400,13 +406,13 @@ private lemma linearIndependent_inclusionMatrix_zero {α F : Type*} [Fintype α]
     LinearIndependent F (inclusionMatrix α F 0 l).row := by
   rw [Fintype.linearIndependent_iff]
   intro c hc S
-  have hS : S = ⟨∅, card_empty⟩ := Subtype.ext (card_eq_zero.mp S.2)
+  have hS : S = ⟨∅, card_empty⟩ := Subtype.ext (card_eq_zero.mp S.property)
   obtain ⟨A, -, hA⟩ := exists_subset_card_eq (s := (univ : Finset α)) (by simpa using hl)
   let A₀ : Johnson.Slice α l := ⟨A, hA⟩
   have hsum := congr_fun hc A₀
   rw [Finset.sum_apply, Fintype.sum_eq_single (⟨∅, card_empty⟩ : Johnson.Slice α 0)
     (fun T hT ↦ by
-      have hTeq : T = ⟨∅, card_empty⟩ := Subtype.ext (card_eq_zero.mp T.2)
+      have hTeq : T = ⟨∅, card_empty⟩ := Subtype.ext (card_eq_zero.mp T.property)
       exact absurd hTeq hT)] at hsum
   simp only [Pi.smul_apply, Pi.zero_apply, smul_eq_mul, Matrix.row_apply, inclusionMatrix_apply,
     empty_subset, ↓reduceIte, mul_one] at hsum
@@ -472,11 +478,11 @@ private lemma linearIndependent_inclusionMatrix_fin {F : Type*} [Field F] [CharZ
         rw [Fintype.linearIndependent_iff]
         intro c hc
         let emb₀ : ∀ {k : ℕ}, Johnson.Slice (Fin m) k → Johnson.Slice (Fin (m + 1)) k :=
-          fun S ↦ ⟨S.1.map Fin.castSuccEmb, by rw [card_map, S.2]⟩
+          fun S ↦ ⟨S.val.map Fin.castSuccEmb, by rw [card_map, S.property]⟩
         let emb₁ : ∀ {k : ℕ}, 1 ≤ k →
             Johnson.Slice (Fin m) (k - 1) → Johnson.Slice (Fin (m + 1)) k :=
-          fun hk S ↦ ⟨insert (Fin.last m) (S.1.map Fin.castSuccEmb), by
-            rw [card_insert_of_notMem (last_not_mem_map_castSuccEmb S.1), card_map, S.2]
+          fun hk S ↦ ⟨insert (Fin.last m) (S.val.map Fin.castSuccEmb), by
+            rw [card_insert_of_notMem (last_not_mem_map_castSuccEmb S.val), card_map, S.property]
             omega⟩
         have hc0 : ∀ S' : Johnson.Slice (Fin m) r, c (emb₀ S') = 0 := by
           have ih0 := ih r l hrl hrln'
@@ -490,35 +496,35 @@ private lemma linearIndependent_inclusionMatrix_fin {F : Type*} [Field F] [CharZ
               ∑ S' : Johnson.Slice (Fin m) r,
                 (c (emb₀ S') • (inclusionMatrix (Fin m) F r l).row S') A' := by
             rw [← sum_filter_add_sum_filter_not univ (fun S : Johnson.Slice (Fin (m + 1)) r ↦
-              Fin.last m ∈ S.1)]
+              Fin.last m ∈ S.val)]
             have hzero : ∑ S ∈ univ.filter (fun S : Johnson.Slice (Fin (m + 1)) r ↦
-                Fin.last m ∈ S.1),
+                Fin.last m ∈ S.val),
                 (c S • (inclusionMatrix (Fin (m + 1)) F r l).row S) (emb₀ A') = 0 := by
               refine sum_eq_zero fun S hS ↦ ?_
-              have hmem : Fin.last m ∈ S.1 := (mem_filter.mp hS).2
-              have hnot : ¬ S.1 ⊆ (emb₀ A').1 := fun hsub ↦
-                last_not_mem_map_castSuccEmb A'.1 (hsub hmem)
+              have hmem : Fin.last m ∈ S.val := (mem_filter.mp hS).2
+              have hnot : ¬ S.val ⊆ (emb₀ A').val := fun hsub ↦
+                last_not_mem_map_castSuccEmb A'.val (hsub hmem)
               simp [Matrix.row_apply, inclusionMatrix_apply, hnot]
             rw [hzero, zero_add]
             refine (Finset.sum_bij (fun S' _ ↦ emb₀ S') ?_ ?_ ?_ ?_).symm
             · intro S' _
-              exact mem_filter.mpr ⟨mem_univ _, last_not_mem_map_castSuccEmb S'.1⟩
+              exact mem_filter.mpr ⟨mem_univ _, last_not_mem_map_castSuccEmb S'.val⟩
             · intro S₁ _ S₂ _ h
               exact Subtype.ext (Finset.map_injective Fin.castSuccEmb (congrArg Subtype.val h))
             · intro S hS
-              have hnotmem : Fin.last m ∉ S.1 := (mem_filter.mp hS).2
+              have hnotmem : Fin.last m ∉ S.val := (mem_filter.mp hS).2
               obtain ⟨T, hTcard, hTeq⟩ := finset_not_mem_last_eq_map hnotmem
-              exact ⟨⟨T, hTcard.trans S.2⟩, mem_univ _, Subtype.ext hTeq.symm⟩
+              exact ⟨⟨T, hTcard.trans S.property⟩, mem_univ _, Subtype.ext hTeq.symm⟩
             · intro S' _
               simp [emb₀, Matrix.row_apply, inclusionMatrix_apply, map_subset_map]
           rwa [← hfilter]
         have hnotmem_zero : ∀ S : Johnson.Slice (Fin (m + 1)) r,
-            Fin.last m ∉ S.1 → c S = 0 := by
+            Fin.last m ∉ S.val → c S = 0 := by
           intro S hnotmem
           obtain ⟨T, hTcard, hTeq⟩ := finset_not_mem_last_eq_map hnotmem
-          have hSeq : S = emb₀ ⟨T, hTcard.trans S.2⟩ := Subtype.ext hTeq
+          have hSeq : S = emb₀ ⟨T, hTcard.trans S.property⟩ := Subtype.ext hTeq
           rw [hSeq]
-          exact hc0 ⟨T, hTcard.trans S.2⟩
+          exact hc0 ⟨T, hTcard.trans S.property⟩
         have hc1 : ∀ S' : Johnson.Slice (Fin m) (r - 1), c (emb₁ hr1 S') = 0 := by
           have ih1 := ih (r - 1) (l - 1) (by omega) (by omega)
           rw [Fintype.linearIndependent_iff] at ih1
@@ -532,9 +538,9 @@ private lemma linearIndependent_inclusionMatrix_fin {F : Type*} [Field F] [CharZ
                 (c (emb₁ hr1 S') •
                   (inclusionMatrix (Fin m) F (r - 1) (l - 1)).row S') A' := by
             rw [← sum_filter_add_sum_filter_not univ (fun S : Johnson.Slice (Fin (m + 1)) r ↦
-              Fin.last m ∈ S.1)]
+              Fin.last m ∈ S.val)]
             have hzero : ∑ S ∈ univ.filter (fun S : Johnson.Slice (Fin (m + 1)) r ↦
-                Fin.last m ∉ S.1),
+                Fin.last m ∉ S.val),
                 (c S • (inclusionMatrix (Fin (m + 1)) F r l).row S) (emb₁ hl1 A') = 0 :=
               sum_eq_zero fun S hS ↦ by
                 rw [Pi.smul_apply, smul_eq_mul, hnotmem_zero S (mem_filter.mp hS).2, zero_mul]
@@ -543,26 +549,26 @@ private lemma linearIndependent_inclusionMatrix_fin {F : Type*} [Field F] [CharZ
             · intro S' _
               exact mem_filter.mpr ⟨mem_univ _, mem_insert_self _ _⟩
             · intro S₁ _ S₂ _ h
-              have hval := congrArg (fun X ↦ (X.1).erase (Fin.last m)) h
+              have hval := congrArg (fun X ↦ (X.val).erase (Fin.last m)) h
               simp only [emb₁, erase_insert (last_not_mem_map_castSuccEmb _)] at hval
               exact Subtype.ext (Finset.map_injective Fin.castSuccEmb hval)
             · intro S hS
-              have hmem : Fin.last m ∈ S.1 := (mem_filter.mp hS).2
-              have hnotmem : Fin.last m ∉ S.1.erase (Fin.last m) := notMem_erase _ _
+              have hmem : Fin.last m ∈ S.val := (mem_filter.mp hS).2
+              have hnotmem : Fin.last m ∉ S.val.erase (Fin.last m) := notMem_erase _ _
               obtain ⟨T, hTcard, hTeq⟩ := finset_not_mem_last_eq_map hnotmem
               have hT : #T = r - 1 := by
-                rw [hTcard, card_erase_of_mem hmem, S.2]
+                rw [hTcard, card_erase_of_mem hmem, S.property]
               refine ⟨⟨T, hT⟩, mem_univ _, Subtype.ext ?_⟩
               simp only [emb₁, ← hTeq, insert_erase hmem]
             · intro S' _
-              have hsub_iff : (emb₁ hr1 S').1 ⊆ (emb₁ hl1 A').1 ↔ S'.1 ⊆ A'.1 := by
+              have hsub_iff : (emb₁ hr1 S').val ⊆ (emb₁ hl1 A').val ↔ S'.val ⊆ A'.val := by
                 simp only [emb₁, insert_subset_iff, mem_insert_self, true_and]
                 constructor
                 · intro h
-                  have h' : S'.1.map Fin.castSuccEmb ⊆ A'.1.map Fin.castSuccEmb := by
+                  have h' : S'.val.map Fin.castSuccEmb ⊆ A'.val.map Fin.castSuccEmb := by
                     intro x hx
                     rcases mem_insert.mp (h hx) with rfl | hxA
-                    · exact absurd hx (last_not_mem_map_castSuccEmb S'.1)
+                    · exact absurd hx (last_not_mem_map_castSuccEmb S'.val)
                     · exact hxA
                   exact map_subset_map.mp h'
                 · intro h x hx
@@ -571,11 +577,11 @@ private lemma linearIndependent_inclusionMatrix_fin {F : Type*} [Field F] [CharZ
                 hsub_iff]
           rwa [← hfilter]
         intro S
-        by_cases hmem : Fin.last m ∈ S.1
-        · have hnotmem : Fin.last m ∉ S.1.erase (Fin.last m) := notMem_erase _ _
+        by_cases hmem : Fin.last m ∈ S.val
+        · have hnotmem : Fin.last m ∉ S.val.erase (Fin.last m) := notMem_erase _ _
           obtain ⟨T, hTcard, hTeq⟩ := finset_not_mem_last_eq_map hnotmem
           have hT : #T = r - 1 := by
-            rw [hTcard, card_erase_of_mem hmem, S.2]
+            rw [hTcard, card_erase_of_mem hmem, S.property]
           have hSeq : S = emb₁ hr1 ⟨T, hT⟩ :=
             Subtype.ext (by simp [emb₁, ← hTeq, insert_erase hmem])
           rw [hSeq]
@@ -639,7 +645,7 @@ theorem finrank_span_inclusionMatrix_rows {α F : Type*} [Fintype α] [Decidable
     [Field F] [CharZero F] {r l : ℕ} (hrl : r ≤ l) (hln : l ≤ Fintype.card α) :
     Module.finrank F (Submodule.span F (Set.range (inclusionMatrix α F r l).row)) =
       min ((Fintype.card α).choose r) ((Fintype.card α).choose l) := by
-  rw [← Matrix.rank_eq_finrank_span_row (inclusionMatrix α F r l), inclusionMatrix_rank hrl hln]
+  rw [Matrix.finrank_span_range_row (inclusionMatrix α F r l), inclusionMatrix_rank hrl hln]
 
 end Gottlieb
 
@@ -667,18 +673,18 @@ theorem inclusionMatrix_rank_fin_three_zmod_two :
   have hsum : M.row S₀ + M.row S₁ + M.row S₂ = 0 := by
     ext A
     have hbij : ∑ S : Johnson.Slice (Fin 3) 1, M.row S A =
-        ∑ x : Fin 3, if x ∈ A.1 then (1 : ZMod 2) else 0 := by
+        ∑ x : Fin 3, if x ∈ A.val then (1 : ZMod 2) else 0 := by
       refine (Finset.sum_bij (fun x _ ↦ ⟨{x}, card_singleton x⟩) ?_ ?_ ?_ ?_).symm
       · intro x _; exact mem_univ _
       · intro x₁ _ x₂ _ h; exact singleton_injective (congrArg Subtype.val h)
       · intro S _
-        rcases card_eq_one.mp S.2 with ⟨x, hx⟩
+        rcases card_eq_one.mp S.property with ⟨x, hx⟩
         exact ⟨x, mem_univ x, Subtype.ext hx.symm⟩
       · intro x _
         simp [M, Matrix.row_apply, inclusionMatrix_apply]
     have hsum_all : ∑ S : Johnson.Slice (Fin 3) 1, M.row S A = 0 := by
       rw [hbij, Finset.sum_ite_mem, Finset.univ_inter, Finset.sum_const, nsmul_eq_mul, mul_one,
-        A.2]
+        A.property]
       exact ZMod.natCast_self 2
     have hsplit : ∑ S : Johnson.Slice (Fin 3) 1, M.row S A =
         M.row S₀ A + M.row S₁ A + M.row S₂ A := by
@@ -692,7 +698,7 @@ theorem inclusionMatrix_rank_fin_three_zmod_two :
     apply le_antisymm
     · rw [Submodule.span_le]
       rintro _ ⟨S, rfl⟩
-      rcases card_eq_one.mp S.2 with ⟨x, hx⟩
+      rcases card_eq_one.mp S.property with ⟨x, hx⟩
       have hv0 : v 0 = M.row S₀ := rfl
       have hv1 : v 1 = M.row S₁ := rfl
       fin_cases x
@@ -730,7 +736,7 @@ theorem inclusionMatrix_rank_fin_three_zmod_two :
       exact hc0
     · rw [hv01, hv11, mul_zero, mul_one, zero_add] at hc1
       exact hc1
-  rw [Matrix.rank_eq_finrank_span_row, hspan, finrank_span_eq_card hli, Fintype.card_fin]
+  rw [← Matrix.finrank_span_range_row, hspan, finrank_span_eq_card hli, Fintype.card_fin]
 
 /-- Sharpness witness for `[CharZero F]`: over `ZMod 2`, Gottlieb's full-rank equality fails on
 `Fin 3` with `r = 1` and `l = 2` (`2 < min 3 3 = 3`). -/

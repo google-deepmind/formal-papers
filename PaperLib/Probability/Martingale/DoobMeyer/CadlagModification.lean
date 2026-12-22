@@ -190,7 +190,7 @@ private lemma measurable_uncurry_Icc_of_isRightContinuous {B : I → Ω → ℝ}
     have hs : StronglyMeasurable (Function.uncurry (fun k : ℕ ↦ B (idx k))) :=
       stronglyMeasurable_uncurry_of_countable fun k ↦ hB_meas (idx k)
     have hmap : Measurable (fun p : I × Ω ↦ (⌈(p.1 : ℝ) * (n + 1 : ℕ)⌉₊, p.2)) :=
-      ((measurable_subtype_coe.comp measurable_fst).mul_const _).nat_ceil.prodMk measurable_snd
+      ((measurable_subtypeVal.comp measurable_fst).mul_const _).nat_ceil.prodMk measurable_snd
     simpa only [Function.uncurry_def, Function.comp_def, sample, idx] using hs.comp_measurable hmap
   have hlim : ∀ p : I × Ω, Tendsto (fun n ↦ B (sample n p.1) p.2) atTop (𝓝 (B p.1 p.2)) := by
     intro ⟨t, ω⟩
@@ -199,12 +199,12 @@ private lemma measurable_uncurry_Icc_of_isRightContinuous {B : I → Ω → ℝ}
     · have hceil : Tendsto (fun n : ℕ ↦ (⌈(t : ℝ) * (n + 1 : ℕ)⌉₊ : ℝ) / (n + 1 : ℕ))
           atTop (𝓝 (t : ℝ)) := by
         simpa only [Function.comp_def, Nat.cast_add, Nat.cast_one] using
-          (tendsto_nat_ceil_mul_div_atTop t.2.1).comp
+          (tendsto_nat_ceil_mul_div_atTop t.property.1).comp
             ((tendsto_natCast_atTop_atTop (R := ℝ)).comp (tendsto_add_atTop_nat 1))
       have hmin := (tendsto_const_nhds (x := (1 : ℝ))).min hceil
-      rwa [min_eq_right t.2.2] at hmin
+      rwa [min_eq_right t.property.2] at hmin
     · change (t : ℝ) ≤ min 1 ((⌈(t : ℝ) * (n + 1 : ℕ)⌉₊ : ℝ) / (n + 1 : ℕ))
-      exact le_min t.2.2 ((le_div_iff₀ (by positivity)).mpr (Nat.le_ceil _))
+      exact le_min t.property.2 ((le_div_iff₀ (by positivity)).mpr (Nat.le_ceil _))
   exact (stronglyMeasurable_of_tendsto atTop hm (tendsto_pi_nhds.mpr hlim)).measurable
 
 /-- Under the usual conditions on `Set.Icc (0 : ℝ) 1`, a pathwise right-continuous process
@@ -259,7 +259,7 @@ private theorem exists_nontrivial_not_satisfiesUsualConditions :
   have hnull : (Measure.dirac true : Measure Bool) ({false} : Set Bool) = 0 := by
     rw [Measure.dirac_apply' true (show MeasurableSet ({false} : Set Bool) from trivial)]; simp
   rcases MeasurableSpace.measurableSet_bot_iff.mp (h.measurableSet_of_null hnull) with h1 | h2
-  · exact Set.singleton_ne_empty false h1
+  · exact (Set.singleton_nonempty false).ne_empty h1
   · exact Bool.noConfusion (Set.mem_singleton_iff.mp (h2.symm ▸ Set.mem_univ true))
 
 end UsualConditions
@@ -281,7 +281,7 @@ private lemma countable_ratIcc : ratIcc.Countable :=
 
 private lemma exists_ratIcc_btwn {s t : I} (hst : s < t) : ∃ q ∈ ratIcc, s < q ∧ q < t := by
   obtain ⟨r, hsr, hrt⟩ := exists_rat_btwn (Subtype.coe_lt_coe.mpr hst)
-  exact ⟨⟨r, s.2.1.trans hsr.le, hrt.le.trans t.2.2⟩, ⟨r, rfl⟩,
+  exact ⟨⟨r, s.property.1.trans hsr.le, hrt.le.trans t.property.2⟩, ⟨r, rfl⟩,
     Subtype.coe_lt_coe.mp hsr, Subtype.coe_lt_coe.mp hrt⟩
 
 private lemma nhdsWithin_ratIcc_Ioi_neBot {t : I} (ht : t < 1) :
@@ -335,7 +335,7 @@ private lemma le_upcrossings_of_hasUpcrossings {Ω : Type*} (X : I → Ω → �
   have hge (j : Fin (m + 1)) : g j ω = X (e j) ω := by
     dsimp only [g]
     rw [show (⟨min (j : ℕ) m, by omega⟩ : Fin (m + 1)) = j from
-      Fin.ext (min_eq_left (Nat.lt_succ_iff.mp j.2))]
+      Fin.ext (min_eq_left (Nat.lt_succ_iff.mp j.isLt))]
   let N := m + 1
   have huc : ∀ j, j ≤ k → 0 < j → upperCrossingTime a b g N j ω ≤ (q (j - 1) : ℕ) := by
     intro j
@@ -354,16 +354,17 @@ private lemma le_upcrossings_of_hasUpcrossings {Ω : Type*} (X : I → Ω → �
         e.lt_iff_lt.mp (by rw [hp r hr, hq r hr]; exact huv r hr)
       have hlct : lowerCrossingTime a b g N r ω ≤ (p r : ℕ) := by
         rw [lowerCrossingTime]
-        exact hittingBtwn_le_of_mem hprev (p r).2.le (by rw [hge, hp r hr]; exact (hval r hr).1)
+        exact Function.hittingBtwn_le_of_mem' hprev (p r).isLt.le
+          (by rw [hge, hp r hr]; exact (hval r hr).1)
       rw [upperCrossingTime_succ_eq]
       simp only [Nat.add_sub_cancel]
-      exact hittingBtwn_le_of_mem (hlct.trans hpq.le) (q r).2.le
+      exact Function.hittingBtwn_le_of_mem' (hlct.trans hpq.le) (q r).isLt.le
         (by rw [hge, hq r hr]; exact (hval r hr).2)
   cases k with
   | zero => simp
   | succ k' =>
     have hlt : upperCrossingTime a b g N (k' + 1) ω < N :=
-      (huc (k' + 1) le_rfl (Nat.succ_pos k')).trans_lt (q k').2
+      (huc (k' + 1) le_rfl (Nat.succ_pos k')).trans_lt (q k').isLt
     exact (Nat.cast_le.mpr (le_csSup (upperCrossingTime_lt_bddAbove hab) hlt)).trans
       (le_iSup (fun n ↦ (upcrossingsBefore a b g n ω : ℝ≥0∞)) N)
 
@@ -608,7 +609,7 @@ private lemma martingale_of_ae_eq_condExp {Ω : Type*} {mΩ : MeasurableSpace Ω
     [IsFiniteMeasure P] {ℱ : Filtration I mΩ} (hℱ : SatisfiesUsualConditions ℱ P)
     {ξ : Ω → ℝ} {M : I → Ω → ℝ} (hM_ae : ∀ t, M t =ᵐ[P] P[ξ | ℱ t]) : Martingale M ℱ P :=
   ⟨fun t ↦ hℱ.stronglyMeasurable_of_ae_eq stronglyMeasurable_condExp (hM_ae t),
-    fun s t hst ↦ (condExp_congr_ae (hM_ae t)).trans
+    fun {s t} hst ↦ (condExp_congr_ae (hM_ae t)).trans
       ((condExp_condExp_of_le (ℱ.mono hst) (ℱ.le t)).trans (hM_ae s).symm)⟩
 
 /-- **Doob's càdlàg modification theorem on `[0, 1]`**: under the usual conditions, every closed
@@ -623,8 +624,8 @@ theorem exists_cadlag_martingale_condExp {Ω : Type*} {mΩ : MeasurableSpace Ω}
   have : ℱ.IsRightContinuous := hℱ.isRightContinuous
   let X : I → Ω → ℝ := fun t ↦ P[ξ | ℱ t]
   have hup_all : ∀ᵐ ω ∂P, ∀ p : {p : ℚ × ℚ // p.1 < p.2},
-      ∃ k : ℕ, ¬ HasUpcrossings (fun t ↦ X t ω) ratIcc p.1.1 p.1.2 k :=
-    ae_all_iff.mpr fun p ↦ ae_finite_upcrossings_on_ratIcc hξ p.1.1 p.1.2 p.2
+      ∃ k : ℕ, ¬ HasUpcrossings (fun t ↦ X t ω) ratIcc p.val.1 p.val.2 k :=
+    ae_all_iff.mpr fun p ↦ ae_finite_upcrossings_on_ratIcc hξ p.val.1 p.val.2 p.property
   have hgood : ∀ᵐ ω ∂P, (∃ K : ℝ, ∀ t ∈ ratIcc, |X t ω| ≤ K) ∧
       (∀ a b : ℚ, a < b → ∃ k : ℕ, ¬ HasUpcrossings (fun t ↦ X t ω) ratIcc a b k) := by
     filter_upwards [ae_bdd_on_ratIcc (ℱ := ℱ) (P := P) (ξ := ξ), hup_all] with ω hbdd hup
@@ -644,7 +645,7 @@ theorem exists_cadlag_martingale_condExp {Ω : Type*} {mΩ : MeasurableSpace Ω}
         have htδ : (t : ℝ) < δ :=
           lt_min (unitInterval.coe_lt_one.mpr ht) (lt_add_of_pos_right _ (by positivity))
         obtain ⟨r, htr, hrδ⟩ := exists_rat_btwn htδ
-        exact ⟨⟨r, t.2.1.trans htr.le, hrδ.le.trans (min_le_left _ _)⟩, ⟨r, rfl⟩,
+        exact ⟨⟨r, t.property.1.trans htr.le, hrδ.le.trans (min_le_left _ _)⟩, ⟨r, rfl⟩,
           Subtype.coe_lt_coe.mp htr, hrδ.trans_le (min_le_right _ _)⟩
       choose q hq_rat htq hq_ub using hpick
       let seq : ℕ → I := fun n ↦ (Finset.range (n + 1)).inf' Finset.nonempty_range_add_one q
@@ -724,7 +725,7 @@ private noncomputable def dyadicCeilIcc (n : ℕ) (u : I) : I :=
   ⟨(⌈(u : ℝ) * (2 : ℝ) ^ n⌉₊ : ℝ) / (2 : ℝ) ^ n,
     ⟨by positivity, (div_le_one (by positivity)).mpr <| by
       have hceil : ⌈(u : ℝ) * (2 : ℝ) ^ n⌉₊ ≤ 2 ^ n :=
-        Nat.ceil_le.mpr (by push_cast; nlinarith [u.2.2, pow_pos (two_pos : (0 : ℝ) < 2) n])
+        Nat.ceil_le.mpr (by push_cast; nlinarith [u.property.2, pow_pos (two_pos : (0 : ℝ) < 2) n])
       exact_mod_cast hceil⟩⟩
 
 private lemma le_dyadicCeilIcc (n : ℕ) (u : I) : u ≤ dyadicCeilIcc n u := by
@@ -742,7 +743,7 @@ private lemma tendsto_dyadicCeilIcc (u : I) :
     (fun n ↦ le_dyadicCeilIcc n u) (fun n ↦ ?_)
   change (⌈(u : ℝ) * (2 : ℝ) ^ n⌉₊ : ℝ) / (2 : ℝ) ^ n ≤ (u : ℝ) + ((2 : ℝ) ^ n)⁻¹
   rw [div_le_iff₀ (by positivity), add_mul, inv_mul_cancel₀ (by positivity)]
-  exact (Nat.ceil_lt_add_one (mul_nonneg u.2.1 (by positivity))).le
+  exact (Nat.ceil_lt_add_one (mul_nonneg u.property.1 (by positivity))).le
 
 private lemma isStoppingTime_dyadicCeilIcc {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {ℱ : Filtration I mΩ} {τ : Ω → I}
@@ -751,18 +752,18 @@ private lemma isStoppingTime_dyadicCeilIcc {Ω : Type*} {mΩ : MeasurableSpace �
   intro t
   let t' : I := ⟨(⌊(t : ℝ) * (2 : ℝ) ^ n⌋₊ : ℝ) / (2 : ℝ) ^ n,
     ⟨by positivity, (div_le_one (by positivity)).mpr <| by
-      have hfl := Nat.floor_le (mul_nonneg t.2.1 (pow_nonneg (zero_le_two (α := ℝ)) n))
-      nlinarith [t.2.2, pow_pos (two_pos : (0 : ℝ) < 2) n]⟩⟩
+      have hfl := Nat.floor_le (mul_nonneg t.property.1 (pow_nonneg (zero_le_two (α := ℝ)) n))
+      nlinarith [t.property.2, pow_pos (two_pos : (0 : ℝ) < 2) n]⟩⟩
   have ht' : t' ≤ t := by
     change (⌊(t : ℝ) * (2 : ℝ) ^ n⌋₊ : ℝ) / (2 : ℝ) ^ n ≤ (t : ℝ)
-    exact (div_le_iff₀ (by positivity)).mpr (Nat.floor_le (mul_nonneg t.2.1 (by positivity)))
+    exact (div_le_iff₀ (by positivity)).mpr (Nat.floor_le (mul_nonneg t.property.1 (by positivity)))
   have hset : {ω | (dyadicCeilIcc n (τ ω) : WithTop I) ≤ (t : WithTop I)} =
       {ω | (τ ω : WithTop I) ≤ (t' : WithTop I)} := by
     ext ω; simp only [mem_ofPred_eq, WithTop.coe_le_coe]
     change (⌈(τ ω : ℝ) * (2 : ℝ) ^ n⌉₊ : ℝ) / (2 : ℝ) ^ n ≤ (t : ℝ) ↔
       (τ ω : ℝ) ≤ (⌊(t : ℝ) * (2 : ℝ) ^ n⌋₊ : ℝ) / (2 : ℝ) ^ n
     rw [div_le_iff₀ (by positivity), le_div_iff₀ (by positivity),
-      ← Nat.le_floor_iff (mul_nonneg t.2.1 (by positivity)), Nat.ceil_le]
+      ← Nat.le_floor_iff (mul_nonneg t.property.1 (by positivity)), Nat.ceil_le]
   rw [hset]
   exact ℱ.mono ht' _ (hτ t')
 
@@ -774,7 +775,7 @@ private lemma countable_range_dyadicCeilIcc {Ω : Type*} (τ : Ω → I) (n : �
   refine (Set.countable_range grid).mono ?_
   rintro _ ⟨ω, rfl⟩
   exact ⟨⌈(τ ω : ℝ) * (2 : ℝ) ^ n⌉₊,
-    congrArg WithTop.some (Subtype.ext (min_eq_right (dyadicCeilIcc n (τ ω)).2.2))⟩
+    congrArg WithTop.some (Subtype.ext (min_eq_right (dyadicCeilIcc n (τ ω)).property.2))⟩
 
 private lemma stoppedProcess_dyadicCeilIcc_apply {Ω : Type*} (N : I → Ω → ℝ) (τ : Ω → I)
     (n : ℕ) (t : I) (ω : Ω) :
@@ -918,7 +919,7 @@ theorem stoppedProcess_cadlag_bounded {Ω : Type*} {mΩ : MeasurableSpace Ω} {P
     Integrable.of_bound ((hM_adapt t).mono (ℱ.le t)).aestronglyMeasurable C
       (.of_forall fun ω ↦ by simpa [M, Real.norm_eq_abs] using hN_bdd (min t (τ ω)) ω)
   have hM_mart : Martingale M ℱ P := by
-    refine ⟨hM_adapt, fun s t hst ↦
+    refine ⟨hM_adapt, fun {s t} hst ↦
       (ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le s) (hM_int t)
         (fun _ _ _ ↦ (hM_int s).integrableOn) (fun A hA _ ↦ ?_)
         (hM_adapt s).aestronglyMeasurable).symm⟩

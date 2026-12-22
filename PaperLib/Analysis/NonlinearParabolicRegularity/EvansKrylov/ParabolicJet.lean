@@ -8,6 +8,7 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Calculus.Gradient
 
 /-!
 # Parabolic 2-Jet Compactness, Concavity, and Differentiated PDEs
@@ -285,10 +286,10 @@ theorem exists_jet_thickening_constants
       obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.mp hΩ q (hK_sub hq)
       refine ⟨δ / 3, by linarith, fun p hp ↦ hball ?_⟩
       rw [mem_ball]; rw [mem_closedBall] at hp; linarith
-    choose r hr_pos hr_sub using fun q : K_p ↦ hrad q.1 q.2
-    have hcov : K_p ⊆ ⋃ q : K_p, ball q.1 (r q) := fun q hq ↦
+    choose r hr_pos hr_sub using fun q : K_p ↦ hrad q.val q.property
+    have hcov : K_p ⊆ ⋃ q : K_p, ball q.val (r q) := fun q hq ↦
       mem_iUnion.mpr ⟨⟨q, hq⟩, mem_ball_self (hr_pos ⟨q, hq⟩)⟩
-    obtain ⟨S, hS_cov⟩ := hK_p.elim_finite_subcover (fun q : K_p ↦ ball q.1 (r q))
+    obtain ⟨S, hS_cov⟩ := hK_p.elim_finite_subcover (fun q : K_p ↦ ball q.val (r q))
       (fun _ ↦ isOpen_ball) hcov
     have hS_ne : S.Nonempty := by
       rcases hne with ⟨q₀, hq₀⟩
@@ -296,9 +297,9 @@ theorem exists_jet_thickening_constants
       exact ⟨s, hs⟩
     let ρ_jet : ℝ := S.inf' hS_ne (fun q ↦ r q)
     have hρ_pos : 0 < ρ_jet := (Finset.lt_inf'_iff hS_ne).mpr fun q _ ↦ hr_pos q
-    let K_thick : Set (Jet5 n) := ⋃ q ∈ S, closedBall q.1 (2 * r q)
+    let K_thick : Set (Jet5 n) := ⋃ q ∈ S, closedBall q.val (2 * r q)
     have hKt_cpt : IsCompact K_thick :=
-      S.isCompact_biUnion fun q _ ↦ isCompact_closedBall q.1 (2 * r q)
+      S.isCompact_biUnion fun q _ ↦ isCompact_closedBall q.val (2 * r q)
     have hKt_sub : K_thick ⊆ Ω_jet := by
       intro p hp
       obtain ⟨q, _, hqp⟩ := mem_iUnion₂.mp hp
@@ -334,17 +335,17 @@ theorem exists_jet_thickening_constants
       Finset.sum_nonneg fun i _ ↦ Finset.sum_nonneg fun j _ ↦ hLij_nn i j
     refine ⟨ρ_jet, L_F, L_DF, hρ_pos, hLF_nn, hLDF_nn, fun q hq ↦ ?_⟩
     obtain ⟨q₀, hq₀S, hqq₀⟩ := mem_iUnion₂.mp (hS_cov hq)
-    have hq_in_B : q ∈ closedBall q₀.1 (2 * r q₀) := by
+    have hq_in_B : q ∈ closedBall q₀.val (2 * r q₀) := by
       rw [mem_closedBall]; rw [mem_ball] at hqq₀; linarith [hr_pos q₀]
     have hq_Kt : q ∈ K_thick := subset_biUnion_of_mem hq₀S hq_in_B
     refine ⟨fun q' hdist ↦ ?_,
       (hMt_bd q hq_Kt).trans ((le_max_right _ _).trans (le_max_left _ _)),
       (hMz_bd q hq_Kt).trans ((le_max_left _ _).trans (le_max_right _ _)), ?_⟩
-    · have hq'_in_B : q' ∈ closedBall q₀.1 (2 * r q₀) := by
+    · have hq'_in_B : q' ∈ closedBall q₀.val (2 * r q₀) := by
         rw [mem_closedBall]
         have hρ_le : ρ_jet ≤ r q₀ := Finset.inf'_le (fun s ↦ r s) hq₀S
         rw [mem_ball] at hqq₀
-        linarith [dist_triangle q' q q₀.1]
+        linarith [dist_triangle q' q q₀.val]
       have hq'_Kt : q' ∈ K_thick := subset_biUnion_of_mem hq₀S hq'_in_B
       have hq'_Ω : q' ∈ Ω_jet := hKt_sub hq'_Kt
       have hq_Ω : q ∈ Ω_jet := hK_sub hq

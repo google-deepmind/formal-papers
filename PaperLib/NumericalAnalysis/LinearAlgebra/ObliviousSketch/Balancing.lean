@@ -52,6 +52,11 @@ This module develops the deterministic spectral balancing operator in the sketch
   `Matrix.IsNormSubspaceEmbedding.balancing_spectral_and_perturbation`,
   `Matrix.IsObliviousSubspaceEmbedding.prob_balancing_spectral_and_perturbation`,
   `Matrix.exists_balancing_spectral_and_perturbation_fin_three_two`.
+
+## References
+
+* John M. Mango, Ronald Katende, *Preserving Extreme Singular Values with One Oblivious Sketch*,
+  arXiv:2511.12802 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -202,7 +207,7 @@ theorem CompactSVD.IsOrderedThinSVD.isCompactSVD_prefixCols_rank {s n : ℕ}
     rw [← Finset.sum_subset
       (s₁ := Finset.univ.filter fun j : Fin (min s n) ↦ (j : ℕ) < B.rank)
       (Finset.subset_univ _)]
-    · refine Finset.sum_bij (fun j hj ↦ (⟨j.1, (Finset.mem_filter.mp hj).2⟩ : Fin B.rank))
+    · refine Finset.sum_bij (fun j hj ↦ (⟨j.val, (Finset.mem_filter.mp hj).2⟩ : Fin B.rank))
         (fun _ _ ↦ Finset.mem_univ _)
         (fun j₁ _ j₂ _ h ↦ Fin.ext (congrArg (Fin.val : Fin B.rank → ℕ) h))
         (fun a _ ↦ ⟨Fin.castLE hr a,
@@ -309,7 +314,7 @@ private lemma singularValues_toEuclideanLin_id_fin (r : ℕ) (i : ℕ) :
         simpa [finrank_euclideanSpace_fin] using hi
       have hmem : I.rightSingularBasis ⟨i, hle⟩ ∈
           I.rightSingularBasis.spanIndices {k | i ≤ (k : ℕ)} :=
-        OrthonormalBasis.mem_spanIndices_of_mem _ (show i ≤ (⟨i, hle⟩ : Fin _).1 from le_rfl)
+        OrthonormalBasis.mem_spanIndices_of_mem _ (show i ≤ (⟨i, hle⟩ : Fin _).val from le_rfl)
       have hge := I.norm_apply_le_singularValues_mul_norm hmem
       rw [OrthonormalBasis.norm_eq_one, mul_one, LinearMap.id_apply,
         OrthonormalBasis.norm_eq_one] at hge
@@ -388,7 +393,7 @@ theorem CompactSVD.IsCompactSVD.singularValues_balancingLeftMatrix_mul {s n r : 
     rw [hVadj, LinearMap.id_comp]
     simp [U_iso, toEuclideanLin, toLpLin_mul_same]
   have hg : 0 ≤ geomMean D.s := geomMean_nonneg fun k ↦ (hpos k).le
-  rw [hlin, LinearMap.singularValues_smul, Finsupp.smul_apply, smul_eq_mul,
+  rw [hlin, LinearMap.singularValues_smul, smul_apply, smul_eq_mul,
     Real.norm_of_nonneg hg, LinearMap.singularValues_linearIsometry_comp,
     LinearMap.singularValues_comp_adjoint_linearIsometry, singularValues_toEuclideanLin_id_fin]
   split_ifs <;> simp

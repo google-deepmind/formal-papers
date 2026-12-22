@@ -12,6 +12,7 @@ import PaperLib.Analysis.PDE.HalfSpaceLift
 import PaperLib.Analysis.EllipticPDE.WholeSpaceResolvent
 import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Half-space `C^{2,α}` Dirichlet resolvent `(Δ - 1)⁻¹`
@@ -84,14 +85,6 @@ private theorem norm_fderiv_bilinear_le {E F₁ F₂ F₃ : Type*}
         · exact ContinuousLinearMap.opNorm_comp_le _ _
     _ = ‖B‖ * (‖a x‖ * ‖fderiv ℝ b x‖ + ‖fderiv ℝ a x‖ * ‖b x‖) := by ring
 
-private theorem opNorm_smulRightL_le {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] :
-    ‖ContinuousLinearMap.smulRightL ℝ E F‖ ≤ 1 := by
-  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun c ↦ ?_
-  rw [one_mul]
-  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg c) fun f ↦ ?_
-  rw [ContinuousLinearMap.smulRightL_apply_apply, ContinuousLinearMap.norm_smulRight_apply]
-
 /-- Second derivative product rule `fderiv (fderiv (p * v))` in terms of `lsmul` and
 `smulRightL`. -/
 private theorem fderiv2_mul_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -99,9 +92,9 @@ private theorem fderiv2_mul_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace �
     (hp : ContDiffOn ℝ 2 p U) (hv : ContDiffOn ℝ 2 v U) {x : E} (hx : x ∈ U) :
     fderiv ℝ (fderiv ℝ (fun y ↦ p y * v y)) x =
       ContinuousLinearMap.lsmul ℝ ℝ (p x) (fderiv ℝ (fderiv ℝ v) x) +
-      ContinuousLinearMap.smulRightL ℝ E (E →L[ℝ] ℝ) (fderiv ℝ p x) (fderiv ℝ v x) +
+      StrongDual.smulRightL ℝ E (E →L[ℝ] ℝ) (fderiv ℝ p x) (fderiv ℝ v x) +
       ContinuousLinearMap.lsmul ℝ ℝ (v x) (fderiv ℝ (fderiv ℝ p) x) +
-      ContinuousLinearMap.smulRightL ℝ E (E →L[ℝ] ℝ) (fderiv ℝ v x) (fderiv ℝ p x) := by
+      StrongDual.smulRightL ℝ E (E →L[ℝ] ℝ) (fderiv ℝ v x) (fderiv ℝ p x) := by
   let B := ContinuousLinearMap.lsmul ℝ ℝ (E := E →L[ℝ] ℝ)
   have hev : fderiv ℝ (fun y ↦ p y * v y) =ᶠ[𝓝 x]
       fun y ↦ B (p y) (fderiv ℝ v y) + B (v y) (fderiv ℝ p y) :=
@@ -119,7 +112,7 @@ private theorem fderiv2_mul_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace �
     (hU.mem_nhds hx)).differentiableAt one_ne_zero
   have hterm1 : HasFDerivAt (fun y ↦ B (p y) (fderiv ℝ v y))
       (ContinuousLinearMap.lsmul ℝ ℝ (p x) (fderiv ℝ (fderiv ℝ v) x) +
-        ContinuousLinearMap.smulRightL ℝ E (E →L[ℝ] ℝ) (fderiv ℝ p x)
+        StrongDual.smulRightL ℝ E (E →L[ℝ] ℝ) (fderiv ℝ p x)
           (fderiv ℝ v x)) x := by
     have h1 : HasFDerivAt (fun y ↦ B (p y)) (B.comp (fderiv ℝ p x)) x :=
       B.hasFDerivAt.comp x hp0.hasFDerivAt
@@ -129,7 +122,7 @@ private theorem fderiv2_mul_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace �
     simp [B]
   have hterm2 : HasFDerivAt (fun y ↦ B (v y) (fderiv ℝ p y))
       (ContinuousLinearMap.lsmul ℝ ℝ (v x) (fderiv ℝ (fderiv ℝ p) x) +
-        ContinuousLinearMap.smulRightL ℝ E (E →L[ℝ] ℝ) (fderiv ℝ v x)
+        StrongDual.smulRightL ℝ E (E →L[ℝ] ℝ) (fderiv ℝ v x)
           (fderiv ℝ p x)) x := by
     have h1 : HasFDerivAt (fun y ↦ B (v y)) (B.comp (fderiv ℝ v x)) x :=
       B.hasFDerivAt.comp x hv0.hasFDerivAt
@@ -157,9 +150,9 @@ private theorem norm_fderiv3_mul_le {E : Type*} [NormedAddCommGroup E] [NormedSp
         3 * ‖fderiv ℝ (fderiv ℝ p) x‖ * ‖fderiv ℝ v x‖ +
         |v x| * ‖fderiv ℝ (fderiv ℝ (fderiv ℝ p)) x‖ := by
   let B₁ := ContinuousLinearMap.lsmul ℝ ℝ (E := E →L[ℝ] E →L[ℝ] ℝ)
-  let B₂ := ContinuousLinearMap.smulRightL ℝ E (E →L[ℝ] ℝ)
+  let B₂ := StrongDual.smulRightL ℝ E (E →L[ℝ] ℝ)
   have hB₁ : ‖B₁‖ ≤ 1 := ContinuousLinearMap.opNorm_lsmul_le
-  have hB₂ : ‖B₂‖ ≤ 1 := opNorm_smulRightL_le
+  have hB₂ : ‖B₂‖ ≤ 1 := ContinuousLinearMap.norm_smulRightL_le
   have hev : fderiv ℝ (fderiv ℝ (fun y ↦ p y * v y)) =ᶠ[𝓝 x]
       fun y ↦ B₁ (p y) (fderiv ℝ (fderiv ℝ v) y) +
         B₂ (fderiv ℝ p y) (fderiv ℝ v y) +
@@ -388,11 +381,11 @@ private lemma boundaryLift_laplacian_sub_le {α : ℝ≥0} (hα : 0 < α) (hα1 
   have hexpand : ∑ i : Fin (m + 1),
       (ContinuousLinearMap.lsmul ℝ ℝ (normalProfile m x)
           (fderiv ℝ (fderiv ℝ (mollifyBoundary g)) x) +
-        ContinuousLinearMap.smulRightL ℝ _ _
+        StrongDual.smulRightL ℝ _ _
           (fderiv ℝ (normalProfile m) x) (fderiv ℝ (mollifyBoundary g) x) +
         ContinuousLinearMap.lsmul ℝ ℝ (mollifyBoundary g x)
           (fderiv ℝ (fderiv ℝ (normalProfile m)) x) +
-        ContinuousLinearMap.smulRightL ℝ _ _
+        StrongDual.smulRightL ℝ _ _
           (fderiv ℝ (mollifyBoundary g) x) (fderiv ℝ (normalProfile m) x))
         (EuclideanSpace.single i (1 : ℝ)) (EuclideanSpace.single i (1 : ℝ)) =
       ((x 0) ^ 2 / 2) * ∑ i : Fin (m + 1),
@@ -579,7 +572,7 @@ private lemma boundaryLift_norm_fderiv2_le {α : ℝ≥0} (hα1 : α < 1)
             rw [← Real.rpow_add hx0]; ring_nf
         _ ≤ (C₂ * ‖g‖ / 2) * 2 := by gcongr
         _ = C₂ * ‖g‖ := by ring
-    have ht2 : ‖ContinuousLinearMap.smulRightL ℝ _ _
+    have ht2 : ‖StrongDual.smulRightL ℝ _ _
         (fderiv ℝ (normalProfile m) x) (fderiv ℝ (mollifyBoundary g) x)‖ ≤
         2 * A₁ * C₁ * ‖g‖ := by
       rw [ContinuousLinearMap.smulRightL_apply_apply,
@@ -606,7 +599,7 @@ private lemma boundaryLift_norm_fderiv2_le {α : ℝ≥0} (hα1 : α < 1)
         _ ≤ ‖g‖ * A₂ :=
             mul_le_mul (hv_b0 x hx) (hp_b2 x hx0.le) (norm_nonneg _) (norm_nonneg g)
         _ = A₂ * ‖g‖ := mul_comm _ _
-    have ht4 : ‖ContinuousLinearMap.smulRightL ℝ _ _
+    have ht4 : ‖StrongDual.smulRightL ℝ _ _
         (fderiv ℝ (mollifyBoundary g) x) (fderiv ℝ (normalProfile m) x)‖ ≤
         2 * A₁ * C₁ * ‖g‖ := by
       rw [ContinuousLinearMap.smulRightL_apply_apply,
@@ -616,23 +609,23 @@ private lemma boundaryLift_norm_fderiv2_le {α : ℝ≥0} (hα1 : α < 1)
     have htri := norm_add_le
       (ContinuousLinearMap.lsmul ℝ ℝ (normalProfile m x)
           (fderiv ℝ (fderiv ℝ (mollifyBoundary g)) x) +
-        ContinuousLinearMap.smulRightL ℝ _ _
+        StrongDual.smulRightL ℝ _ _
           (fderiv ℝ (normalProfile m) x) (fderiv ℝ (mollifyBoundary g) x) +
         ContinuousLinearMap.lsmul ℝ ℝ (mollifyBoundary g x)
           (fderiv ℝ (fderiv ℝ (normalProfile m)) x))
-      (ContinuousLinearMap.smulRightL ℝ _ _
+      (StrongDual.smulRightL ℝ _ _
         (fderiv ℝ (mollifyBoundary g) x) (fderiv ℝ (normalProfile m) x))
     have htri2 := norm_add_le
       (ContinuousLinearMap.lsmul ℝ ℝ (normalProfile m x)
           (fderiv ℝ (fderiv ℝ (mollifyBoundary g)) x) +
-        ContinuousLinearMap.smulRightL ℝ _ _
+        StrongDual.smulRightL ℝ _ _
           (fderiv ℝ (normalProfile m) x) (fderiv ℝ (mollifyBoundary g) x))
       (ContinuousLinearMap.lsmul ℝ ℝ (mollifyBoundary g x)
         (fderiv ℝ (fderiv ℝ (normalProfile m)) x))
     have htri3 := norm_add_le
       (ContinuousLinearMap.lsmul ℝ ℝ (normalProfile m x)
         (fderiv ℝ (fderiv ℝ (mollifyBoundary g)) x))
-      (ContinuousLinearMap.smulRightL ℝ _ _
+      (StrongDual.smulRightL ℝ _ _
         (fderiv ℝ (normalProfile m) x) (fderiv ℝ (mollifyBoundary g) x))
     linarith
   · push Not at hx2
@@ -984,7 +977,7 @@ private def halfSpaceValHolderL (hα : 0 < α) (hα1 : α < 1) :
         holderSpaceOfHolderOnWith hα (u : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) (M := ‖u‖)
           (K := (2 * ‖u‖).toNNReal)
           (fun x hx ↦ by rw [Real.norm_eq_abs]; exact u.abs_le_norm (subset_closure hx))
-          (HolderOnWith.of_dist_le fun x hx y hy ↦ by
+          (holderOnWith_iff_dist_le.mpr fun x hx y hy ↦ by
             rw [Real.dist_eq, dist_eq_norm, Real.coe_toNNReal _ (by positivity)]
             by_cases h1 : ‖x - y‖ ≤ 1
             · have hlip : |u x - u y| ≤ ‖u‖ * ‖x - y‖ := by
@@ -1034,7 +1027,7 @@ private def halfSpaceValHolderL (hα : 0 < α) (hα1 : α < 1) :
 
 private theorem halfSpaceValHolderL_apply (hα : 0 < α) (hα1 : α < 1)
     (u : DirichletC2AlphaSpace α (isOpen_sdHalf m)) (x : HalfSpace m) :
-    halfSpaceValHolderL hα hα1 u x = u x.1 :=
+    halfSpaceValHolderL hα hα1 u x = u x.val :=
   holderSpaceOfHolderOnWith_apply hα _ _ _ x
 
 /-- The operator `Δ - 1` as a bounded linear map from `DirichletC2AlphaSpace` to `HolderSpace`
@@ -1047,7 +1040,7 @@ private def halfSpaceLapSubIdL (hα : 0 < α) (hα1 : α < 1) :
 private theorem halfSpaceLapSubIdL_apply (hα : 0 < α) (hα1 : α < 1)
     (u : DirichletC2AlphaSpace α (isOpen_sdHalf m)) (x : HalfSpace m) :
     halfSpaceLapSubIdL hα hα1 u x =
-      Δ (u : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) x.1 - u x.1 := by
+      Δ (u : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) x.val - u x.val := by
   simp only [halfSpaceLapSubIdL, sub_apply, FunLike.coe_sum,
     Finset.sum_apply, HolderSpace.sub_apply, HolderSpace.sum_apply,
     DirichletC2AlphaSpace.secondPartialHolderL_apply, halfSpaceValHolderL_apply]
@@ -1087,7 +1080,7 @@ private theorem holderWith_oddExtendFun {A : ℝ} (hA : 0 ≤ A)
     (r : HolderSpace α (HalfSpace m) ℝ)
     (hvan : ∀ x (hx : x ∈ HalfSpace m), |r ⟨x, hx⟩| ≤ A * (x 0) ^ (α : ℝ)) :
     HolderWith ((‖r‖ + 2 * A).toNNReal) α (oddExtendFun r) := by
-  refine holderOnWith_univ.mp (HolderOnWith.of_dist_le fun x _ y _ ↦ ?_)
+  refine holderOnWith_univ.mp (holderOnWith_iff_dist_le.mpr fun x _ y _ ↦ ?_)
   rw [Real.dist_eq, dist_eq_norm, Real.coe_toNNReal _ (by positivity)]
   have hsub_pos : ∀ (u v : EuclideanSpace ℝ (Fin (m + 1))) (hu : 0 < u 0) (hv : 0 < v 0),
       |r ⟨u, mem_sdHalf.mpr hu⟩ - r ⟨v, mem_sdHalf.mpr hv⟩| ≤

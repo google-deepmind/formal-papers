@@ -36,6 +36,12 @@ compressed to the Hardy subspace of index $\mp 1$.
   `lp.index_toeplitzCompress_hardyProj_bilateralShiftProd`,
   `lp.isFredholm_toeplitzCompress_hardyProj_star_bilateralShiftProd`,
   `lp.index_toeplitzCompress_hardyProj_star_bilateralShiftProd`
+
+## References
+
+* Marwa Ennaceur, *Study of Rota-Baxter Operators in Matrix $C^*$-Algebras Motivated by Toeplitz
+  Structures, and Applications to Sliding Mode Control*, arXiv:2605.08126 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -426,13 +432,13 @@ private def sndRangeProj : l2NatProd →L[ℂ] l2NatProd := (0 : l2Nat →L[ℂ]
 private def retractRangeEquiv (P : l2NatProd →L[ℂ] l2NatProd) (πL : l2NatProd →L[ℂ] l2Nat)
     (ιL : l2Nat →L[ℂ] l2NatProd) (hP : P = ιL.comp πL) (hret : ∀ x, πL (ιL x) = x) :
     LinearMap.range (P : l2NatProd →ₗ[ℂ] l2NatProd) ≃L[ℂ] l2Nat :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (πL.comp (LinearMap.range (P : l2NatProd →ₗ[ℂ] l2NatProd)).subtypeL)
     (ιL.codRestrict _ fun x ↦ ⟨ιL x, (DFunLike.congr_fun hP _).trans (congrArg ιL (hret x))⟩)
-    (fun z ↦ Subtype.ext <| by
+    (ContinuousLinearMap.ext hret)
+    (ContinuousLinearMap.ext fun z ↦ Subtype.ext <| by
       rcases z with ⟨v, w, hw⟩; have hw' : ιL (πL w) = v := (DFunLike.congr_fun hP w).symm.trans hw
       change ιL (πL v) = v; rw [← hw', hret])
-    hret
 
 private def fstProjEquiv (P : l2NatProd →L[ℂ] l2NatProd) (hP : P = hardyProj) :
     LinearMap.range (P : l2NatProd →ₗ[ℂ] l2NatProd) ≃L[ℂ] l2Nat :=
@@ -449,7 +455,7 @@ private def sndProjEquiv (N : l2NatProd →L[ℂ] l2NatProd) (hN : N = sndRangeP
     (hN.trans <| by ext : 1; refine (WithLp.ext_iff 2).mpr (Prod.ext ?_ ?_) <;> simp) fun _ ↦ rfl
 
 @[local simp] private lemma fstProjEquiv_apply {P : l2NatProd →L[ℂ] l2NatProd} (hP : P = hardyProj)
-    (z : LinearMap.range (P : l2NatProd →ₗ[ℂ] l2NatProd)) : fstProjEquiv P hP z = z.1.fst := (rfl)
+    (z : LinearMap.range (P : l2NatProd →ₗ[ℂ] l2NatProd)) : fstProjEquiv P hP z = z.val.fst := (rfl)
 
 @[local simp] private lemma coe_fstProjEquiv_symm_apply {P : l2NatProd →L[ℂ] l2NatProd}
     (hP : P = hardyProj) (x : l2Nat) :
@@ -458,7 +464,7 @@ private def sndProjEquiv (N : l2NatProd →L[ℂ] l2NatProd) (hN : N = sndRangeP
 
 @[local simp] private lemma sndProjEquiv_apply {N : l2NatProd →L[ℂ] l2NatProd}
     (hN : N = sndRangeProj) (z : LinearMap.range (N : l2NatProd →ₗ[ℂ] l2NatProd)) :
-    sndProjEquiv N hN z = z.1.snd := (rfl)
+    sndProjEquiv N hN z = z.val.snd := (rfl)
 
 private lemma evenIndexPairing_mkShiftEvenModule_one (A : l2Nat →L[ℂ] l2Nat) (hK : IsCompactOperator
     ⇑(((A†) * A - 1 : l2Nat →L[ℂ] l2Nat).withLpProdMap 2 (A * (A†) - 1))) : (mkShiftEvenModule A

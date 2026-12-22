@@ -35,6 +35,11 @@ certified prime witnesses alongside the threshold sharpness counterexample at $n
   `Nat.checkPocklingtonSingleBase`.
 - `Nat.not_prime_15_pocklington_sharp`, `Nat.checkPocklingtonSingleBase_15_false`: sharpness of the
   bound $n < (F + 1)^2$ witnessed at the composite $n = 15 = 3 \cdot 5$ with $F = 2$ and $a = -1$.
+
+## References
+
+* Bowman Hall, *U-Bit Collapse in Arnault Composites: Probing the Boundary of Strong Lucas
+  Pseudoprimes*, arXiv:2601.19817 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -63,7 +68,7 @@ private lemma factorization_le_of_dvd_of_not_dvd_div {m M q : ℕ} (hq : q.Prime
     calc
       M.factorization p = (M / q * q).factorization p := by rw [hdiv_mul]
       _ = (M / q).factorization p + q.factorization p := by
-        rw [Nat.factorization_mul hdiv_ne hq.ne_zero, Finsupp.add_apply]
+        rw [Nat.factorization_mul hdiv_ne hq.ne_zero, add_apply]
   by_cases hpq : p = q
   · subst hpq
     rw [hq.factorization_self] at hfac_eq

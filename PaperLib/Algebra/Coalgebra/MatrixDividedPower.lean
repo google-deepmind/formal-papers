@@ -229,11 +229,11 @@ theorem basis_repr_apply {n R : Type*} [CommSemiring R] [Fintype n]
     rw [Fintype.sum_prod_type]; simpa only [basis_apply] using sum_smul_stdBasis A
   conv_lhs => rw [← hA]
   rw [map_sum]
-  change (Finsupp.lapply (R := R) p)
+  change (FunLike.evalLinearMap R (n × n →₀ R) p)
     (∑ q : n × n, (basis n R).repr (A.toMatrix q.1 q.2 • basis n R q)) = _
   rw [map_sum]
-  simp only [Finsupp.lapply_apply, map_smul, Module.Basis.repr_self, smul_eq_mul,
-    Finsupp.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ,
+  simp only [FunLike.evalLinearMap_apply, map_smul, Module.Basis.repr_self, smul_eq_mul,
+    Finsupp.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ,
     ↓reduceIte]
 
 /-- `Coalgebra.MatrixCoalgebra n R` is a free `R`-module for any finite index type `n`. -/
@@ -326,7 +326,7 @@ instance instCoalgebra : Coalgebra R (MatrixCoalgebra n R) where
   coassoc := linearMap_ext fun i j ↦ by
     simp only [LinearMap.comp_apply, comul_stdBasis, map_sum, LinearMap.rTensor_tmul,
       LinearMap.lTensor_tmul, comul_stdBasis, TensorProduct.sum_tmul, TensorProduct.tmul_sum,
-      LinearEquiv.coe_coe]
+      LinearEquiv.coe_toLinearMap]
     simp only [_root_.TensorProduct.assoc_tmul]; exact Finset.sum_comm
   rTensor_counit_comp_comul := linearMap_ext fun i j ↦ by
     simp only [LinearMap.comp_apply, comul_stdBasis, map_sum, LinearMap.rTensor_tmul,
@@ -349,24 +349,26 @@ theorem isCocomm_iff :
     have hcomm := Coalgebra.comm_comul R (stdBasis R i j)
     rw [comul_stdBasis, map_sum] at hcomm
     let b2 := (basis n R).tensorProduct (basis n R)
-    have hcoord := congrArg (fun z ↦ (Finsupp.lapply (R := R) ((i, i), (i, j))) (b2.repr z)) hcomm
-    simp only [map_sum, Finsupp.lapply_apply, TensorProduct.comm_tmul] at hcoord
+    have hcoord := congrArg
+      (fun z ↦ FunLike.evalLinearMap R ((n × n) × (n × n) →₀ R) ((i, i), (i, j)) (b2.repr z))
+      hcomm
+    simp only [map_sum, FunLike.evalLinearMap_apply, TensorProduct.comm_tmul] at hcoord
     have hb (p q : n) : stdBasis R p q = basis n R (p, q) := (basis_apply (p, q)).symm
     simp_rw [hb] at hcoord
     simp only [b2, Module.Basis.tensorProduct_repr_tmul_apply, Module.Basis.repr_self,
       Finsupp.single_apply, smul_eq_mul, Prod.mk.injEq, mul_ite, mul_one, mul_zero] at hcoord
     have hlhs : (∑ k : n,
-        if k = i ∧ j = i then if True ∧ k = j then (1 : R) else 0 else 0) = 0 :=
-      Finset.sum_eq_zero fun k _ ↦ by simp [hij.symm]
+        if i = k ∧ i = j then if True ∧ j = k then (1 : R) else 0 else 0) = 0 :=
+      Finset.sum_eq_zero fun k _ ↦ by simp [hij]
     have hrhs : (∑ k : n,
-        if True ∧ k = i then if k = i ∧ True then (1 : R) else 0 else 0) = 1 := by
+        if True ∧ i = k then if i = k ∧ True then (1 : R) else 0 else 0) = 1 := by
       rw [Finset.sum_eq_single i] <;>
-        [simp; (intro k _ hki; simp [hki]); (intro hi; exact absurd (Finset.mem_univ i) hi)]
+        [simp; (intro k _ hki; simp [hki.symm]); (intro hi; exact absurd (Finset.mem_univ i) hi)]
     rw [hlhs, hrhs] at hcoord
     exact zero_ne_one hcoord
   · rintro (hn | hR)
     · refine ⟨linearMap_ext fun i j ↦ ?_⟩
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, comul_stdBasis, map_sum,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, comul_stdBasis, map_sum,
         TensorProduct.comm_tmul]
       exact Finset.sum_congr rfl fun k _ ↦ by rw [Subsingleton.elim i k, Subsingleton.elim k j]
     · have : Subsingleton (MatrixCoalgebra n R ⊗[R] MatrixCoalgebra n R) := Module.subsingleton R _
@@ -579,11 +581,11 @@ theorem dpBasis_def (R : Type*) [CommSemiring R] (n : ℕ) :
 
 /-- `n`-th coordinate `R`-linear functional on `Coalgebra.DividedPower R`. -/
 noncomputable def coeff (R : Type*) [CommSemiring R] (n : ℕ) : DividedPower R →ₗ[R] R :=
-  Finsupp.lapply n ∘ₗ (ofFinsupp R).symm.toLinearMap
+  FunLike.evalLinearMap R (ℕ →₀ R) n ∘ₗ (ofFinsupp R).symm.toLinearMap
 
 /-- Definitional unfolding of `Coalgebra.DividedPower.coeff`. -/
 theorem coeff_def (R : Type*) [CommSemiring R] (n : ℕ) :
-    coeff R n = Finsupp.lapply n ∘ₗ (ofFinsupp R).symm.toLinearMap := (rfl)
+    coeff R n = FunLike.evalLinearMap R (ℕ →₀ R) n ∘ₗ (ofFinsupp R).symm.toLinearMap := (rfl)
 
 /-- Evaluating `coeff R n f` extracts `f.toFinsupp n`. -/
 @[simp, grind =] theorem coeff_apply {R : Type*} [CommSemiring R] (n : ℕ) (f : DividedPower R) :
@@ -592,7 +594,8 @@ theorem coeff_def (R : Type*) [CommSemiring R] (n : ℕ) :
 /-- Evaluating `coeff R m` on `dpBasis R n` yields Kronecker `δ_{n, m}`. -/
 @[grind =] theorem coeff_dpBasis {R : Type*} [CommSemiring R] (m n : ℕ) :
     coeff R m (dpBasis R n) = if n = m then 1 else 0 := by
-  simp [coeff_def, dpBasis_def, Finsupp.single_apply]
+  simp only [coeff_apply, toFinsupp_dpBasis, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- Canonical `ℕ`-indexed divided-power basis $\{x^{(n)}\}_{n \in \mathbb{N}}$ of
 `Coalgebra.DividedPower R`. -/
@@ -659,7 +662,7 @@ noncomputable instance instCoalgebra : Coalgebra R (DividedPower R) where
   coassoc := (basis R).ext fun n ↦ by
     simp only [LinearMap.comp_apply, basis_apply, comul_dpBasis, map_sum, LinearMap.rTensor_tmul,
       LinearMap.lTensor_tmul, comul_dpBasis, TensorProduct.sum_tmul, TensorProduct.tmul_sum,
-      LinearEquiv.coe_coe]
+      LinearEquiv.coe_toLinearMap]
     simp only [_root_.TensorProduct.assoc_tmul]
     rw [Finset.sum_sigma', Finset.sum_sigma']
     refine Finset.sum_bij (fun x _ ↦ ⟨x.2, x.1 - x.2⟩) ?_ ?_ ?_ ?_
@@ -693,7 +696,7 @@ noncomputable instance instCoalgebra : Coalgebra R (DividedPower R) where
 /-- The divided power coalgebra $\Gamma_R(x)$ is cocommutative over any commutative semiring `R`. -/
 instance instIsCocomm : Coalgebra.IsCocomm R (DividedPower R) where
   comm_comp_comul := (basis R).ext fun n ↦ by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, basis_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, basis_apply,
       comul_dpBasis_eq_sum_antidiagonal, map_sum, TensorProduct.comm_tmul]
     exact Finset.Nat.sum_antidiagonal_swap (f := fun p ↦ dpBasis R p.1 ⊗ₜ[R] dpBasis R p.2)
 
@@ -864,11 +867,9 @@ noncomputable def convDualAlgEquiv (R : Type*) [CommSemiring R] :
       PowerSeries.coeff_mul]
     simp
   map_add' φ ψ := by ext n; simp
-  commutes' r := by
+  map_smul' r φ := by
     ext n
-    rw [PowerSeries.coeff_mk, LinearMap.convAlgebraMap_apply, counit_dpBasis,
-      Algebra.algebraMap_self_apply, smul_eq_mul, mul_ite, mul_one, mul_zero,
-      PowerSeries.algebraMap_eq, PowerSeries.coeff_C]
+    simp
 
 /-- Definitional formula for `Coalgebra.DividedPower.convDualAlgEquiv`. -/
 theorem convDualAlgEquiv_def {R : Type*} [CommSemiring R]
@@ -1141,13 +1142,13 @@ noncomputable instance instCoalgebra : Coalgebra R (TrigCoalgebra R) where
       simp only [LinearMap.comp_apply, comul_cosGen, map_sub, LinearMap.rTensor_tmul,
         LinearMap.lTensor_tmul, comul_cosGen, comul_sinGen, TensorProduct.sub_tmul,
         TensorProduct.add_tmul, TensorProduct.tmul_sub, TensorProduct.tmul_add,
-        LinearEquiv.coe_coe, map_add]
+        LinearEquiv.coe_toLinearMap, map_add]
       simp only [_root_.TensorProduct.assoc_tmul]; abel)
     (by
       simp only [LinearMap.comp_apply, comul_sinGen, map_add, LinearMap.rTensor_tmul,
         LinearMap.lTensor_tmul, comul_cosGen, comul_sinGen, TensorProduct.sub_tmul,
         TensorProduct.add_tmul, TensorProduct.tmul_sub, TensorProduct.tmul_add,
-        LinearEquiv.coe_coe, map_sub]
+        LinearEquiv.coe_toLinearMap, map_sub]
       simp only [_root_.TensorProduct.assoc_tmul]; abel)
   rTensor_counit_comp_comul := by
     refine linearMap_ext ?_ ?_ <;> simp [LinearMap.comp_apply, comul_cosGen, comul_sinGen]
@@ -1158,7 +1159,7 @@ noncomputable instance instCoalgebra : Coalgebra R (TrigCoalgebra R) where
 instance instIsCocomm : Coalgebra.IsCocomm R (TrigCoalgebra R) where
   comm_comp_comul := by
     refine linearMap_ext (by simp [LinearMap.comp_apply, comul_cosGen]) ?_
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, comul_sinGen, map_add,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, comul_sinGen, map_add,
       TensorProduct.comm_tmul]
     exact add_comm _ _
 
@@ -1198,8 +1199,8 @@ theorem not_isGroupLikeElem_trigCoalgebra_real (x : TrigCoalgebra ℝ) :
   let b2 := (basis ℝ).tensorProduct (basis ℝ)
   have h00 := congrArg (fun z ↦ b2.repr z (0, 0)) hcomul
   have h11 := congrArg (fun z ↦ b2.repr z (1, 1)) hcomul
-  simp only [b2, map_add, map_sub, map_smul, Finsupp.add_apply, Finsupp.sub_apply,
-    Finsupp.smul_apply, smul_eq_mul, ← basis_zero, ← basis_one,
+  simp only [b2, map_add, map_sub, map_smul, add_apply, sub_apply,
+    smul_apply, smul_eq_mul, ← basis_zero, ← basis_one,
     Module.Basis.tensorProduct_repr_tmul_apply, Module.Basis.repr_self,
     Finsupp.single_apply] at h00 h11
   norm_num at h00 h11; nlinarith

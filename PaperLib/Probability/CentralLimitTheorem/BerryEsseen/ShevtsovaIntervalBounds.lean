@@ -364,7 +364,7 @@ private lemma phiPow_applyDiff_sound {μ : Measure ℝ}
         calc ‖charFun μ s‖ ^ n
             ≤ Real.exp (-(d / (β3 + 1) ^ 2) / 2) ^ n := pow_le_pow_left₀ (norm_nonneg _) h1 n
           _ = Real.exp (-((n : ℝ) * (d / (β3 + 1) ^ 2) / 2)) := by
-            rw [← Real.exp_nat_mul]; congr 1; ring
+            rw [← Real.exp_natCast_mul]; congr 1; ring
       exact hpow_le.trans (exp_neg_le_expNegHi hexpo0)
     | some b1Hi =>
       refine le_min hres ?_
@@ -385,7 +385,7 @@ private lemma phiPow_applyDiff_sound {μ : Measure ℝ}
           calc ‖charFun μ s‖ ^ n
               ≤ Real.exp (-((x * (1 + x / 2)) / 2)) ^ n := pow_le_pow_left₀ (norm_nonneg _) h1 n
             _ = Real.exp (-((n : ℝ) * x * (1 + x / 2) / 2)) := by
-              rw [← Real.exp_nat_mul]; congr 1; ring
+              rw [← Real.exp_natCast_mul]; congr 1; ring
         have hb1_sq : (β3 + 1) ^ 2 ≤ sc (mulHi b1Hi b1Hi) :=
           (pow_le_pow_left₀ hβ1_pos.le (hb1 b1Hi hopt) 2).trans
             (by simpa [sq] using le_mulHi b1Hi b1Hi)
@@ -768,7 +768,7 @@ lemma evalI2_tail_sound {μ : Measure ℝ} [IsProbabilityMeasure μ]
           Real.exp (-((n : ℝ) * c / 2)) := by
         calc ‖charFun μ (T * u / Real.sqrt (n : ℝ))‖ ^ n
             ≤ Real.exp (-(c / 2)) ^ n := pow_le_pow_left₀ (norm_nonneg _) h1 n
-          _ = Real.exp (-((n : ℝ) * c / 2)) := by rw [← Real.exp_nat_mul]; congr 1; ring
+          _ = Real.exp (-((n : ℝ) * c / 2)) := by rw [← Real.exp_natCast_mul]; congr 1; ring
       have hc_ge : C * (1 - u) ^ 2 ≤ (n : ℝ) * c / 2 := by
         have hid : (n : ℝ) * c / 2 = (1 - Real.cos (2 * Real.pi * u)) / τ ^ 2 := by
           dsimp only [c]; rw [← hτ_def, div_pow, Real.sq_sqrt hn_pos.le]

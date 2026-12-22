@@ -39,6 +39,11 @@ the origin).
 - **Witnesses**: `IsC2MinkowskiNorm.finslerLaplacian_sq_dualNorm`,
   `IsC2MinkowskiNorm.finslerLaplacian_pow_four_dualNorm`, `finslerLaplacian_sq_dualNorm_ell4Norm2`,
   `laplacian_norm_sq_eq`.
+
+## References
+
+* Nicola Garofalo, Paolo Salani, *Positive solutions of a critical equation in sub-Finsler
+  geometry*, arXiv:2401.09319 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

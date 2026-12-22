@@ -46,6 +46,11 @@ foundational closure, separation, and measure-zero properties under standard Lea
   `Computability.not_isLowForMartinLofRandom_of_isMartinLofRandom`,
   `Computability.ae_not_isKTrivial`, `Computability.ae_not_isLowForMartinLofRandom`: disjointness
   from Martin-Löf randomness and almost-everywhere failure under `fairCoinMeasure`.
+
+## References
+
+* Antonio Montalban, Theodore A. Slaman, *K-trivials are NCR*, arXiv:0812.1600 (2008) (source
+  licensed under CC-PDDC).
 -/
 
 public section

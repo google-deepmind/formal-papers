@@ -47,6 +47,8 @@ spherical packing lower bound on `S^{n - 1} ⊆ ℝ^n`:
 * N. M. Blachman, *On the capacity of a band-limited channel perturbed by statistically dependent
   interference*, IRE Trans. Inform. Theory 8 (1962), 48–55.
 * C. A. Rogers, *Covering a sphere with spheres*, Mathematika 10 (1963), 157–164.
+* Yihan Zhang, Shashank Vatedka, *Multiple Packing: Lower and Upper Bounds*, arXiv:2211.04406
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -393,7 +395,7 @@ private lemma exists_random_net_ball_cover {n : ℕ} (hn : 3 ≤ n)
     have hpow_le : (1 - p) ^ M ≤ Real.exp (-(M : ℝ) * p) := by
       calc (1 - p) ^ M ≤ (Real.exp (-p)) ^ M :=
             pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (-p)]) M
-        _ = Real.exp (-(M : ℝ) * p) := by rw [← Real.exp_nat_mul]; ring_nf
+        _ = Real.exp (-(M : ℝ) * p) := by rw [← Real.exp_natCast_mul]; ring_nf
     have hMp : Real.log (N.card : ℝ) < (M : ℝ) * p := (div_lt_iff₀ hp_pos).mp <| by
       simpa [M] using Nat.lt_floor_add_one (Real.log (N.card : ℝ) / p)
     have hexp_lt : Real.exp (-(M : ℝ) * p) < ((N.card : ℝ))⁻¹ := by

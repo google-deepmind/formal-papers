@@ -2,6 +2,7 @@ module
 
 public import TauCeti.Probability.Distributions.AsymmetricLaplace.Basic
 
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Cdf.Density
 import TauCeti.Probability.Distributions.Exponential.Basic
@@ -33,6 +34,11 @@ moment-generating function on `(-η₂, η₁)`, and relative jump-multiplier me
 * `ProbabilityTheory.mgf_id_kouDoubleExpMeasure`
 * `ProbabilityTheory.kouJumpMeanExcess`
 * `ProbabilityTheory.integral_exp_sub_one_kouDoubleExpMeasure`
+
+## References
+
+* Peter A. Forsyth, Yuying Li, *Risk Measures for DC Pension Plan Decumulation*,
+  arXiv:2502.16364 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -224,7 +230,7 @@ theorem integral_kouDoubleExpMeasure_eq (u η₁ η₂ : ℝ)
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (g : ℝ → E) :
     ∫ y, g y ∂kouDoubleExpMeasure u η₁ η₂ = ∫ y, kouDoubleExpPDFReal u η₁ η₂ y • g y := by
   rw [kouDoubleExpMeasure_eq_withDensity, kouDoubleExpPDF_def]
-  exact TauCeti.Probability.integral_withDensity_ofReal
+  exact TauCeti.MeasureTheory.integral_withDensity_ofReal
     (measurable_kouDoubleExpPDFReal u η₁ η₂).aemeasurable
     (Filter.Eventually.of_forall (kouDoubleExpPDFReal_nonneg u η₁ η₂)) g
 

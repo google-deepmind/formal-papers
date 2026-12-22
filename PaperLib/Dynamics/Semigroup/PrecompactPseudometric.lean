@@ -58,6 +58,11 @@ relative compact global attractors on eventual invariant cores:
 - `Dynamics.Semigroup.isPrecompactPseudometricOn_coord_zero_lInfty`,
   `Dynamics.Semigroup.not_isPrecompactPseudometricOn_dist_lInfty`: infinite-dimensional
   $\ell^\infty(\mathbb{N}, \mathbb{R})$ witnesses and counterexamples.
+
+## References
+
+* Radoslaw Czaja, Stefanie Sonner, *A panoramic view of exponential attractors*,
+  arXiv:2506.10388 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -386,20 +391,20 @@ theorem satisfiesPsiCriterion_restrictSemigroup_of_precompactPseudometric {S : �
     at hk
   have hkT : 0 ≤ (k : ℝ) * T := mul_nonneg (Nat.cast_nonneg k) hT.le
   let Ψ_C : C → C → ℝ := fun z₁ z₂ ↦
-    ∑ j ∈ Finset.range k, η ^ (k - 1 - j) * d_T (S ((j : ℝ) * T) z₁.1) (S ((j : ℝ) * T) z₂.1)
+    ∑ j ∈ Finset.range k, η ^ (k - 1 - j) * d_T (S ((j : ℝ) * T) z₁.val) (S ((j : ℝ) * T) z₂.val)
   have hΨ_prec : IsPrecompactPseudometricOn Ψ_C univ :=
     isPrecompactPseudometricOn_sum_range k fun j _ ↦
-      (hd_T.comp_mapsTo (f := fun z : C ↦ S ((j : ℝ) * T) z.1)
+      (hd_T.comp_mapsTo (f := fun z : C ↦ S ((j : ℝ) * T) z.val)
         (fun z _ ↦ hCX (IsForwardInvariant.mem_of_mem hC_inv
-          (mul_nonneg (Nat.cast_nonneg j) hT.le) z.2))).const_mul
+          (mul_nonneg (Nat.cast_nonneg j) hT.le) z.property))).const_mul
         (pow_nonneg hη.1 _)
   refine ⟨(k : ℝ) * T, hkT, Ψ_C, (hΨ_prec.mono (subset_univ D)).hasZeroIteratedLiminfOn,
     fun y₁ hy₁ y₂ hy₂ ↦ ?_⟩
   rw [Subtype.dist_eq, coe_restrictSemigroup_of_nonneg S C hC_inv hkT,
     coe_restrictSemigroup_of_nonneg S C hC_inv hkT]
   have h_iter := dist_iterate_le_pow_add_sum_of_isSemiflowOn (hS.mono hCX) hC_inv hCX hT.le hη.1
-    h_est y₁.2 y₂.2 k
-  have h_contr : η ^ k * dist y₁.1 y₂.1 ≤ ε :=
+    h_est y₁.property y₂.property k
+  have h_contr : η ^ k * dist y₁.val y₂.val ≤ ε :=
     (mul_le_mul_of_nonneg_left ((hM hy₁ hy₂).trans (le_max_left M 0)) (pow_nonneg hη.1 k)).trans
       hk.le
   linarith

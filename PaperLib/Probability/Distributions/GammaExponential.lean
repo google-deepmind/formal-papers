@@ -54,6 +54,12 @@ closed-form expectations of truncated linear payoffs $\max(1 - t / d, 0)$.
   `ProbabilityTheory.integral_max_one_sub_div_generalizedParetoMeasure_lt_one`,
   `ProbabilityTheory.integral_gammaMeasure_integral_clampedExpKernel_max_one_sub_div`.
 - `ProbabilityTheory.gammaExpPosteriorKernel_ne_prior_witness`.
+
+## References
+
+* Anni Sapountzi, Sandjai Bhulai, Ilja Cornelisz, Chris van Klaveren, *Personalized Stopping
+  Rules in Bayesian Adaptive Mastery Assessment*, arXiv:2103.03766 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

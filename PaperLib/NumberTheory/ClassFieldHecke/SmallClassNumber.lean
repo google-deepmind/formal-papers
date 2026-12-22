@@ -4,6 +4,7 @@ public import PaperLib.Meta.Megatheorem
 public import PaperLib.NumberTheory.QuadraticOrder.ConductorLattice.Discriminant
 public import TauCeti.NumberTheory.BinaryQuadraticForm.Ideal.ClassNumber
 
+import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 import Mathlib.Tactic.NormNum.Prime
 import TauCeti.NumberTheory.NumberField.Quadratic.Model
 
@@ -125,6 +126,8 @@ All declarations below reside in `namespace PaperLib.NumberTheory.ClassFieldHeck
 - K. Ireland and M. Rosen, *A Classical Introduction to Modern Number Theory*, 2nd ed., Graduate
   Texts in Mathematics **84**, Springer-Verlag, New York, 1990,
   `doi:10.1007/978-1-4757-2103-4`.
+* Jingbo Liu, *$g$-invariant on unary Hermitian lattices over imaginary quadratic fields with
+  class number $2$ or $3$*, arXiv:2111.10825 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -772,8 +775,9 @@ private lemma classNumber_eq_card_primitiveReducedForms_and_isFundamentalDiscr.{
     have := Int.abs_eq_natAbs (NumberField.discr K)
     have habs : |NumberField.discr K| = -NumberField.discr K := abs_of_neg hneg
     omega
+  have : Algebra.IsQuadraticExtension ℚ K := ⟨hK⟩
   exact ⟨BinaryQuadraticForm.classNumber_eq_card_primitiveReducedForms_of_discr_eq hK hdiscr,
-    hdiscr ▸ Multiquadratic.isFundamentalDiscr_discr hK⟩
+    hdiscr ▸ NumberField.QuadraticField.isFundamentalDiscr_discr K⟩
 
 /-- An arbitrary imaginary quadratic number field `K` has class number `2` if and only if
 `(NumberField.discr K).natAbs` lies in

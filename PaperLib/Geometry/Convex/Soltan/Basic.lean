@@ -112,7 +112,7 @@ private lemma exists_simplex_of_subsingleton {E : Type*} [NormedAddCommGroup E]
   have hK_eq := hsing K (interior_subset hc).1
   have hM_eq := hsing M (interior_subset hc).2
   have : Subsingleton (Fin (Module.finrank ℝ E + 1)) :=
-    ⟨fun i j ↦ Fin.ext (by have := i.2; have := j.2; omega)⟩
+    ⟨fun i j ↦ Fin.ext (by have := i.isLt; have := j.isLt; omega)⟩
   let s : Affine.Simplex ℝ E (Module.finrank ℝ E) :=
     ⟨fun _ ↦ 0, affineIndependent_of_subsingleton ℝ _⟩
   have hs : s.closedSimplex = {0} := by
@@ -317,7 +317,7 @@ theorem ncard_smoothNormals_ge_finrank_add_one {E : Type*} [NormedAddCommGroup E
   have hle : hfin.toFinset.card ≤ Module.finrank ℝ E := by
     rw [← Set.ncard_eq_toFinset_card _ hfin]; omega
   let Φ : E →ₗ[ℝ] (hfin.toFinset → ℝ) :=
-    { toFun := fun x u ↦ ⟪x, u.1⟫
+    { toFun := fun x u ↦ ⟪x, u.val⟫
       map_add' := fun x y ↦ funext fun _ ↦ inner_add_left _ _ _
       map_smul' := fun c x ↦ funext fun _ ↦ real_inner_smul_left _ _ _ }
   have hex_ray : ∃ v : E, v ≠ 0 ∧ ∀ u ∈ SmoothNormals K, ⟪v, u⟫ ≤ 0 := by
@@ -424,10 +424,10 @@ theorem exists_simplex_and_homothetic_of_forall_inter_homothetic {E : Type*} [No
     rw [← Set.ncard_eq_toFinset_card _ hU₀_fin, hU₀_card]
   let e : Fin (Module.finrank ℝ E + 1) ≃ U₀ :=
     (Fintype.equivFinOfCardEq ((Fintype.card_coe U₀).trans hU₀_toFinset_card)).symm
-  let u : Fin (Module.finrank ℝ E + 1) → E := fun j ↦ (e j).1
+  let u : Fin (Module.finrank ℝ E + 1) → E := fun j ↦ (e j).val
   have hu_inj : Function.Injective u := Subtype.coe_injective.comp e.injective
   have hu_mem (j : Fin (Module.finrank ℝ E + 1)) : IsPyramidDirection S (u j) :=
-    hU₀_fin.mem_toFinset.mp (e j).2
+    hU₀_fin.mem_toFinset.mp (e j).property
   have hu_range : Set.range u = {v | IsPyramidDirection S v} := by
     ext x
     simp only [Set.mem_range, Set.mem_ofPred_eq, u]

@@ -7,9 +7,11 @@ module
 
 public import PaperLib.Analysis.Fourier.Pseudomeasure.Defs
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.Liouville
 import TauCeti.Algebra.Module.ZLattice.Summable
 import TauCeti.Analysis.Analytic.InfiniteSum
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
@@ -51,6 +53,12 @@ complex and real Euclidean balls of full radius $R$ and sharpness at $\|\mathrm{
   `Fourier.not_exists_continuousOn_ext_sharpStripDist`:
   boundary-pole sharpness witness on `d ≥ 1` with blow-up at $z_* = -i R e_0 \in \partial
   \mathcal{S}_R$.
+
+## References
+
+* David M. Ambrose, Milton C. Lopes Filho, Helena J. Nussenzveig Lopes, *Improved regularity and
+  analyticity of Cannone-Karch solutions of the three-dimensional Navier-Stokes equations on the
+  torus*, arXiv:2402.01038 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -341,7 +349,8 @@ theorem HasExpFourierDecay.summable_pow_mul_exp_mul_norm {R : ℝ} {u : Periodic
   set M₁ : ℝ := (N.factorial : ℝ) * δ⁻¹ ^ N
   set M₂ : ℝ := Real.exp δ * (((d + 1).factorial : ℝ) * δ⁻¹ ^ (d + 1))
   refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun k ↦ ?_)
-    ((TauCeti.summable_pi_int_inv_one_add_norm_pow (d := Fin d)).mul_left (C * M₁ * M₂))
+    ((TauCeti.summable_pi_int_one_add_norm_pow_inv
+      (d := Fin d) (Nat.lt_succ_self _)).mul_left (C * M₁ * M₂))
   have hb1 : ‖intVec k‖ ^ N * Real.exp (-δ * ‖intVec k‖) ≤ M₁ :=
     pow_mul_exp_neg_mul_le hδ (norm_nonneg _) N
   have hb2 : (1 + ‖k‖) ^ (Fintype.card (Fin d) + 1) * Real.exp (-δ * ‖intVec k‖) ≤ M₂ := by
@@ -826,13 +835,13 @@ private theorem twoPiQuot_twoPiRealLift {d : ℕ} (x : TwoPiTorus d) :
 
 private theorem twoPiRealLift_mem_Icc {d : ℕ} (x : TwoPiTorus d) (j : Fin d) :
     (twoPiRealLift x).ofLp j ∈ Set.Icc 0 (2 * π) := by
-  have h := (AddCircle.equivIco (2 * π) 0 (x j)).2
+  have h := (AddCircle.equivIco (2 * π) 0 (x j)).property
   exact ⟨h.1, h.2.le.trans_eq (zero_add _)⟩
 
 private theorem twoPiChar_apply_add {d : ℕ} (n : Fin d → ℤ) (x y : TwoPiTorus d) :
     twoPiChar n (x + y) = twoPiChar n x * twoPiChar n y := by
-  simp_rw [twoPiChar_apply, Pi.add_apply, fourier_apply, zsmul_add, AddCircle.toCircle_add,
-    Circle.coe_mul, Finset.prod_mul_distrib]
+  simp_rw [twoPiChar_apply, Pi.add_apply, AddCircle.fourier_apply, zsmul_add,
+    AddCircle.toCircle_add, Circle.coe_mul, Finset.prod_mul_distrib]
 
 private theorem isOpenQuotientMap_twoPiQuot (d : ℕ) :
     IsOpenQuotientMap (twoPiQuot (d := d)) := by
@@ -1065,7 +1074,8 @@ private theorem fourier_integral_contour_shift [CompleteSpace E] {R : ℝ} {F : 
         Complex.ofReal_ne_zero.2 ht)).frequently
       (Frequently.of_forall fun t ↦ sub_eq_zero.2 (hH_real t))
   have hHi : I_int 0 = H I := (sub_eq_zero.1 <|
-    (hH_anal.sub analyticOnNhd_const).eqOn_zero_of_preconnected_of_frequently_eq_zero
+    AnalyticOnNhd.eqOn_zero_of_preconnected_of_frequently_eq_zero
+      (hH_anal.sub analyticOnNhd_const)
       hU_conv.isPreconnected (by simpa [U] using hR) hfreq (by simpa [U] using hy)).symm
   have hexpI : cexp (-I * (⟪intVec k, y⟫_ℝ : ℂ) * I) = (Real.exp ⟪intVec k, y⟫_ℝ : ℂ) := by
     rw [show -I * (⟪intVec k, y⟫_ℝ : ℂ) * I = -(I * I) * (⟪intVec k, y⟫_ℝ : ℂ) by ring, I_mul_I,
@@ -1109,7 +1119,7 @@ theorem norm_fourierCoeffDist_comp_twoPiLift_le [CompleteSpace E] {R r M : ℝ} 
   exact hM (twoPiRealLift q) y (twoPiRealLift_mem_Icc q) hy_norm
 
 /-- Compactness of the substrip period slice gives a finite supremum $M_r \ge 0$ bounding every
-Fourier coefficient by $M_r e^{-r|k|}$ (`\label{thm:pm-strip-analyticity-converse}`). -/
+Fourier coefficient by $M_r e^{-r|k|}$. -/
 theorem exists_sSup_norm_fourierCoeffDist_comp_twoPiLift_le [CompleteSpace E] {R r : ℝ}
     {F : CVec d → E} (hr0 : 0 ≤ r) (hrR : r < R)
     (hF : DifferentiableOn ℂ F (periodicStrip d R))
@@ -1301,7 +1311,7 @@ theorem holomorphicExt_sharpStripDist_eq (d : ℕ) [NeZero d] {R : ℝ} (hR : 0 
       smul_zero]
   · simp only [Function.comp_apply, ι, fourierCoeffDist_sharpStripDist_single, smul_eq_mul]
     rw [Finset.sum_eq_single (0 : Fin d) (fun _ _ hj ↦ by simp [Pi.single_eq_of_ne hj]) (by simp)]
-    simp only [Pi.single_eq_same, Int.cast_natCast, ← Complex.exp_nat_mul, ← Complex.exp_add,
+    simp only [Pi.single_eq_same, Int.cast_natCast, ← Complex.exp_natCast_mul, ← Complex.exp_add,
       Complex.ofReal_exp]
     congr 1; push_cast; ring
 

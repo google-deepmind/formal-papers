@@ -68,6 +68,11 @@ All results are proved under standard Lean axioms. We establish:
   `SignedPerm.card_filter_descentCount_eq_eulerianNumberB`,
   `SignedPerm.card_filter_descentCount_eq_coloredEulerianNumber`:
   Type-B Coxeter descent statistic on `SignedPerm n` and its Eulerian enumeration.
+
+## References
+
+* Jianxi Mao, *Eulerian triangle is totally positive of order 3*, arXiv:2608.29224 (2026)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -80,33 +85,33 @@ private theorem eq_of_strictMono_of_range_eq {α : Type*} [LinearOrder α] {n : 
     {u v : Fin n → α} (hu : StrictMono u) (hv : StrictMono v)
     (hrange : ∀ x, (∃ i, u i = x) ↔ (∃ j, v j = x)) : u = v := by
   funext i
-  suffices ∀ (m : ℕ) (hm : m < n), u ⟨m, hm⟩ = v ⟨m, hm⟩ from this i.1 i.isLt
+  suffices ∀ (m : ℕ) (hm : m < n), u ⟨m, hm⟩ = v ⟨m, hm⟩ from this i.val i.isLt
   intro m
   induction m using Nat.strong_induction_on with
   | ind m ih =>
     intro hm
     have hle₁ : v ⟨m, hm⟩ ≤ u ⟨m, hm⟩ := by
       rcases (hrange (u ⟨m, hm⟩)).mp ⟨⟨m, hm⟩, rfl⟩ with ⟨k, hk⟩
-      by_cases hkm : k.1 < m
+      by_cases hkm : k.val < m
       · exfalso
         have hlt : u k < u ⟨m, hm⟩ := hu hkm
-        rw [← hk, ← ih k.1 hkm k.isLt] at hlt
+        rw [← hk, ← ih k.val hkm k.isLt] at hlt
         exact lt_irrefl _ hlt
-      · exact hk ▸ hv.monotone (by change m ≤ k.1; omega)
+      · exact hk ▸ hv.monotone (by change m ≤ k.val; omega)
     have hle₂ : u ⟨m, hm⟩ ≤ v ⟨m, hm⟩ := by
       rcases (hrange (v ⟨m, hm⟩)).mpr ⟨⟨m, hm⟩, rfl⟩ with ⟨k, hk⟩
-      by_cases hkm : k.1 < m
+      by_cases hkm : k.val < m
       · exfalso
         have hlt : v k < v ⟨m, hm⟩ := hv hkm
-        rw [← hk, ih k.1 hkm k.isLt] at hlt
+        rw [← hk, ih k.val hkm k.isLt] at hlt
         exact lt_irrefl _ hlt
-      · exact hk ▸ hu.monotone (by change m ≤ k.1; omega)
+      · exact hk ▸ hu.monotone (by change m ≤ k.val; omega)
     exact le_antisymm hle₂ hle₁
 
 private theorem strictMono_of_step {α : Type*} [Preorder α] {n : ℕ} {f : Fin n → α}
-    (h : ∀ (i : Fin n) (hi : i.1 + 1 < n), f i < f ⟨i.1 + 1, hi⟩) : StrictMono f := by
+    (h : ∀ (i : Fin n) (hi : i.val + 1 < n), f i < f ⟨i.val + 1, hi⟩) : StrictMono f := by
   intro i j hij
-  have hchain : ∀ (d : ℕ) (hd : i.1 + d < n), 0 < d → f i < f ⟨i.1 + d, hd⟩ := by
+  have hchain : ∀ (d : ℕ) (hd : i.val + d < n), 0 < d → f i < f ⟨i.val + d, hd⟩ := by
     intro d
     induction d with
     | zero => intro _ h0; omega
@@ -114,10 +119,10 @@ private theorem strictMono_of_step {α : Type*} [Preorder α] {n : ℕ} {f : Fin
       intro hd _
       cases d with
       | zero => exact h i hd
-      | succ d => exact (ih (by omega) (Nat.succ_pos d)).trans (h ⟨i.1 + d + 1, by omega⟩ hd)
-  have hlt : i.1 < j.1 := hij
-  have hres := hchain (j.1 - i.1) (by omega) (by omega)
-  have heq : (⟨i.1 + (j.1 - i.1), by omega⟩ : Fin n) = j := Fin.ext (by dsimp only; omega)
+      | succ d => exact (ih (by omega) (Nat.succ_pos d)).trans (h ⟨i.val + d + 1, by omega⟩ hd)
+  have hlt : i.val < j.val := hij
+  have hres := hchain (j.val - i.val) (by omega) (by omega)
+  have heq : (⟨i.val + (j.val - i.val), by omega⟩ : Fin n) = j := Fin.ext (by dsimp only; omega)
   rwa [heq] at hres
 
 private theorem tuple_sort_eq_of_strictMono {α : Type*} [LinearOrder α] {n : ℕ}
@@ -132,13 +137,13 @@ private theorem tuple_sort_eq_of_strictMono {α : Type*} [LinearOrder α] {n : �
   ext i; exact congrArg Fin.val (hkey (congrFun hfun i))
 
 private theorem strictMono_fin_add_le {n N : ℕ} {e : Fin n → Fin N} (he : StrictMono e) :
-    ∀ (d : ℕ) (i j : Fin n), i.1 + d = j.1 → (e i).1 + d ≤ (e j).1 := by
+    ∀ (d : ℕ) (i j : Fin n), i.val + d = j.val → (e i).val + d ≤ (e j).val := by
   intro d; induction d with
   | zero => intro i j hij; have : i = j := Fin.ext (by omega); subst this; omega
   | succ d ih =>
     intro i j hij
-    have h1 := ih i ⟨i.1 + d, by omega⟩ rfl
-    have h2 : (e ⟨i.1 + d, by omega⟩).1 < (e j).1 := he (by change i.1 + d < j.1; omega)
+    have h1 := ih i ⟨i.val + d, by omega⟩ rfl
+    have h2 : (e ⟨i.val + d, by omega⟩).val < (e j).val := he (by change i.val + d < j.val; omega)
     omega
 
 private theorem card_monotone_fin (n m : ℕ) :
@@ -146,60 +151,63 @@ private theorem card_monotone_fin (n m : ℕ) :
   have h1 : Nat.card { g : Fin n → Fin (m + 1) // Monotone g } =
       Nat.card { e : Fin n → Fin (m + n) // StrictMono e } := by
     refine Nat.card_congr
-      { toFun := fun g ↦ ⟨fun i ↦ ⟨(g.1 i).1 + i.1, by omega⟩, fun i j hij ↦ by
-          have hle : (g.1 i).1 ≤ (g.1 j).1 := g.2 hij.le
-          have : i.1 < j.1 := hij
-          change (g.1 i).1 + i.1 < (g.1 j).1 + j.1; omega⟩
-        invFun := fun e ↦ ⟨fun i ↦ ⟨(e.1 i).1 - i.1, by
+      { toFun := fun g ↦ ⟨fun i ↦ ⟨(g.val i).val + i.val, by omega⟩, fun i j hij ↦ by
+          have hle : (g.val i).val ≤ (g.val j).val := g.property hij.le
+          have : i.val < j.val := hij
+          change (g.val i).val + i.val < (g.val j).val + j.val; omega⟩
+        invFun := fun e ↦ ⟨fun i ↦ ⟨(e.val i).val - i.val, by
             have hi := i.isLt
-            have hlast := strictMono_fin_add_le e.2 (n - 1 - i.1) i ⟨n - 1, by omega⟩
+            have hlast := strictMono_fin_add_le e.property (n - 1 - i.val) i ⟨n - 1, by omega⟩
               (by dsimp only; omega)
-            have hlt := (e.1 ⟨n - 1, by omega⟩).isLt
+            have hlt := (e.val ⟨n - 1, by omega⟩).isLt
             omega⟩, fun i j hij ↦ by
-            have hi := i.isLt; have hj := j.isLt; have hij' : i.1 ≤ j.1 := hij
-            have hstep := strictMono_fin_add_le e.2 (j.1 - i.1) i j (by omega)
-            have hge := strictMono_fin_add_le e.2 i.1 ⟨0, by omega⟩ i (by dsimp only; omega)
-            change (e.1 i).1 - i.1 ≤ (e.1 j).1 - j.1; omega⟩
+            have hi := i.isLt; have hj := j.isLt; have hij' : i.val ≤ j.val := hij
+            have hstep := strictMono_fin_add_le e.property (j.val - i.val) i j (by omega)
+            have hge := strictMono_fin_add_le e.property i.val ⟨0, by omega⟩ i
+                (by dsimp only; omega)
+            change (e.val i).val - i.val ≤ (e.val j).val - j.val; omega⟩
         left_inv := fun g ↦ by ext i; dsimp only; omega
         right_inv := fun e ↦ by
           ext i; dsimp only; have hi := i.isLt
-          have hge := strictMono_fin_add_le e.2 i.1 ⟨0, by omega⟩ i (by dsimp only; omega)
+          have hge := strictMono_fin_add_le e.property i.val ⟨0, by omega⟩ i (by dsimp only; omega)
           omega }
   rw [h1]
   have h2 : Nat.card { e : Fin n → Fin (m + n) // StrictMono e } =
       ((Finset.univ : Finset (Fin (m + n))).powersetCard n).card := by
     rw [← Fintype.card_coe, ← Nat.card_eq_fintype_card]
     refine Nat.card_congr
-      { toFun := fun e ↦ ⟨Finset.univ.image e.1, Finset.mem_powersetCard.mpr
-          ⟨Finset.subset_univ _, by rw [Finset.card_image_of_injective _ e.2.injective]; simp⟩⟩
-        invFun := fun s ↦ ⟨s.1.orderEmbOfFin (Finset.mem_powersetCard.mp s.2).2,
-          (s.1.orderEmbOfFin _).strictMono⟩
+      { toFun := fun e ↦ ⟨Finset.univ.image e.val, Finset.mem_powersetCard.mpr
+          ⟨Finset.subset_univ _, by
+            rw [Finset.card_image_of_injective _ e.property.injective]; simp⟩⟩
+        invFun := fun s ↦ ⟨s.val.orderEmbOfFin (Finset.mem_powersetCard.mp s.property).2,
+          (s.val.orderEmbOfFin _).strictMono⟩
         left_inv := fun e ↦ by
           ext : 1
-          have hcard : (Finset.univ.image e.1).card = n := by
-            rw [Finset.card_image_of_injective _ e.2.injective]; simp
+          have hcard : (Finset.univ.image e.val).card = n := by
+            rw [Finset.card_image_of_injective _ e.property.injective]; simp
           refine eq_of_strictMono_of_range_eq
-            ((Finset.univ.image e.1).orderEmbOfFin hcard).strictMono e.2 fun x ↦ ?_
+            ((Finset.univ.image e.val).orderEmbOfFin hcard).strictMono e.property fun x ↦ ?_
           constructor
           · rintro ⟨i, rfl⟩
             rcases Finset.mem_image.mp (Finset.orderEmbOfFin_mem _ hcard i) with ⟨j, _, hj⟩
             exact ⟨j, hj⟩
           · rintro ⟨j, rfl⟩
-            have hmem : e.1 j ∈ Set.range ((Finset.univ.image e.1).orderEmbOfFin hcard) := by
+            have hmem : e.val j ∈ Set.range ((Finset.univ.image e.val).orderEmbOfFin hcard) := by
               rw [Finset.range_orderEmbOfFin]
               exact Finset.mem_image_of_mem _ (Finset.mem_univ j)
             exact hmem
         right_inv := fun s ↦ by
           ext x
           simp only [Finset.mem_image, Finset.mem_univ, true_and]
-          change x ∈ Set.range (s.1.orderEmbOfFin (Finset.mem_powersetCard.mp s.2).2) ↔ x ∈ s.1
+          change x ∈ Set.range (s.val.orderEmbOfFin (Finset.mem_powersetCard.mp s.property).2) ↔
+              x ∈ s.val
           rw [Finset.range_orderEmbOfFin]; rfl }
   rw [h2, Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]
 
 private def IsRightJump {n : ℕ} (D : Fin n → Prop) (k : ℕ) (q : Fin n → ℕ) : Prop :=
   Monotone q ∧ (∀ i : Fin n, q i ≤ k) ∧
-    (∀ (i : Fin n) (h : i.1 + 1 < n), D i → q i < q ⟨i.1 + 1, h⟩) ∧
-    (∀ i : Fin n, i.1 + 1 = n → D i → q i < k)
+    (∀ (i : Fin n) (h : i.val + 1 < n), D i → q i < q ⟨i.val + 1, h⟩) ∧
+    (∀ i : Fin n, i.val + 1 = n → D i → q i < k)
 
 private def prefixCount {n : ℕ} (D : Fin n → Prop) [DecidablePred D] (i : Fin n) : ℕ :=
   (Finset.univ.filter fun j : Fin n ↦ j < i ∧ D j).card
@@ -207,23 +215,23 @@ private def prefixCount {n : ℕ} (D : Fin n → Prop) [DecidablePred D] (i : Fi
 private theorem prefixCount_zero {n : ℕ} (D : Fin n → Prop) [DecidablePred D] (h : 0 < n) :
     prefixCount D ⟨0, h⟩ = 0 := by
   rw [prefixCount, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-  intro j _ ⟨hlt, _⟩; have : j.1 < 0 := hlt; omega
+  intro j _ ⟨hlt, _⟩; have : j.val < 0 := hlt; omega
 
 private theorem prefixCount_succ {n : ℕ} (D : Fin n → Prop) [DecidablePred D]
-    (i : Fin n) (h : i.1 + 1 < n) :
-    prefixCount D ⟨i.1 + 1, h⟩ = prefixCount D i + if D i then 1 else 0 := by
+    (i : Fin n) (h : i.val + 1 < n) :
+    prefixCount D ⟨i.val + 1, h⟩ = prefixCount D i + if D i then 1 else 0 := by
   rw [prefixCount, prefixCount]
   by_cases hD : D i
   · rw [ite_eq_left_iff.mpr (fun hn ↦ absurd hD hn)]
     have heq :
-        (Finset.univ.filter fun j : Fin n ↦ j < ⟨i.1 + 1, h⟩ ∧ D j) =
+        (Finset.univ.filter fun j : Fin n ↦ j < ⟨i.val + 1, h⟩ ∧ D j) =
           insert i (Finset.univ.filter fun j : Fin n ↦ j < i ∧ D j) := by
       ext j
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.lt_def,
         Fin.ext_iff]
       constructor
       · rintro ⟨hj, hDj⟩
-        by_cases hji : j.1 = i.1
+        by_cases hji : j.val = i.val
         · exact Or.inl hji
         · exact Or.inr ⟨by omega, hDj⟩
       · rintro (hji | ⟨hj, hDj⟩)
@@ -239,7 +247,7 @@ private theorem prefixCount_succ {n : ℕ} (D : Fin n → Prop) [DecidablePred D
 private theorem prefixCount_le_of_rightJump {n k : ℕ} {D : Fin n → Prop} [DecidablePred D]
     {q : Fin n → ℕ} (hq : IsRightJump D k q) : ∀ i : Fin n, prefixCount D i ≤ q i := by
   intro i
-  suffices ∀ (m : ℕ) (hm : m < n), prefixCount D ⟨m, hm⟩ ≤ q ⟨m, hm⟩ from this i.1 i.isLt
+  suffices ∀ (m : ℕ) (hm : m < n), prefixCount D ⟨m, hm⟩ ≤ q ⟨m, hm⟩ from this i.val i.isLt
   intro m; induction m with
   | zero => intro hm; rw [prefixCount_zero D hm]; exact Nat.zero_le _
   | succ m ih =>
@@ -255,15 +263,15 @@ private theorem sub_prefixCount_mono {n k : ℕ} {D : Fin n → Prop} [Decidable
     Monotone (fun i : Fin n ↦ q i - prefixCount D i) := by
   intro i j hij
   have hstep :
-      ∀ (r : ℕ) (hr : i.1 + r < n),
-        q i - prefixCount D i ≤ q ⟨i.1 + r, hr⟩ - prefixCount D ⟨i.1 + r, hr⟩ := by
+      ∀ (r : ℕ) (hr : i.val + r < n),
+        q i - prefixCount D i ≤ q ⟨i.val + r, hr⟩ - prefixCount D ⟨i.val + r, hr⟩ := by
     intro r; induction r with
     | zero => intro _; exact le_rfl
     | succ r ih =>
-      intro hr; have hr' : i.1 + r < n := by omega
-      let a : Fin n := ⟨i.1 + r, hr'⟩
-      let b : Fin n := ⟨i.1 + (r + 1), hr⟩
-      have hb : (⟨a.1 + 1, by dsimp [a]; omega⟩ : Fin n) = b := Fin.ext (by dsimp [a, b]; omega)
+      intro hr; have hr' : i.val + r < n := by omega
+      let a : Fin n := ⟨i.val + r, hr'⟩
+      let b : Fin n := ⟨i.val + (r + 1), hr⟩
+      have hb : (⟨a.val + 1, by dsimp [a]; omega⟩ : Fin n) = b := Fin.ext (by dsimp [a, b]; omega)
       have h1 : q i - prefixCount D i ≤ q a - prefixCount D a := ih hr'
       have hpc := prefixCount_succ D a (by dsimp [a]; omega)
       rw [hb] at hpc
@@ -272,10 +280,10 @@ private theorem sub_prefixCount_mono {n k : ℕ} {D : Fin n → Prop} [Decidable
       change q i - prefixCount D i ≤ q b - prefixCount D b
       split_ifs at hpc with hD
       · have hlt := hq.2.2.1 a (by dsimp [a]; omega) hD; rw [hb] at hlt; omega
-      · have hmon : q a ≤ q b := hq.1 (by change i.1 + r ≤ i.1 + (r + 1); omega); omega
-  have hij' : i.1 ≤ j.1 := hij
-  have hres := hstep (j.1 - i.1) (by omega)
-  have heq : (⟨i.1 + (j.1 - i.1), by omega⟩ : Fin n) = j := Fin.ext (by dsimp only; omega)
+      · have hmon : q a ≤ q b := hq.1 (by change i.val + r ≤ i.val + (r + 1); omega); omega
+  have hij' : i.val ≤ j.val := hij
+  have hres := hstep (j.val - i.val) (by omega)
+  have heq : (⟨i.val + (j.val - i.val), by omega⟩ : Fin n) = j := Fin.ext (by dsimp only; omega)
   rwa [heq] at hres
 
 private theorem prefixCount_last_add {n : ℕ} (D : Fin n → Prop) [DecidablePred D] (hn : 0 < n) :
@@ -293,7 +301,7 @@ private theorem prefixCount_last_add {n : ℕ} (D : Fin n → Prop) [DecidablePr
         Fin.ext_iff, last]
       constructor
       · intro hDj
-        by_cases hjl : j.1 = n - 1
+        by_cases hjl : j.val = n - 1
         · exact Or.inl hjl
         · exact Or.inr ⟨by omega, hDj⟩
       · rintro (hjl | ⟨_, hDj⟩)
@@ -309,36 +317,36 @@ private theorem prefixCount_last_add {n : ℕ} (D : Fin n → Prop) [DecidablePr
     exact hD ((Fin.ext (by dsimp [last]; omega) : j = last) ▸ hDj)
 
 private theorem card_rightJump {n k : ℕ} (D : Fin n → Prop) [DecidablePred D] :
-    Nat.card { q : Fin n → Fin (k + 1) // IsRightJump D k (fun i ↦ (q i).1) } =
+    Nat.card { q : Fin n → Fin (k + 1) // IsRightJump D k (fun i ↦ (q i).val) } =
       (k + n - (Finset.univ.filter D).card).choose n := by
   set d := (Finset.univ.filter D).card with hd_def
   by_cases hkd : d ≤ k
   · have hsub : k + n - d = (k - d) + n := by omega
     rw [hsub, ← card_monotone_fin n (k - d)]
     refine Nat.card_congr
-      { toFun := fun q ↦ ⟨fun i ↦ ⟨(q.1 i).1 - prefixCount D i, by
+      { toFun := fun q ↦ ⟨fun i ↦ ⟨(q.val i).val - prefixCount D i, by
             have hi := i.isLt
-            have hlast := sub_prefixCount_mono q.2
-              (by change i.1 ≤ n - 1; omega : i ≤ ⟨n - 1, by omega⟩)
+            have hlast := sub_prefixCount_mono q.property
+              (by change i.val ≤ n - 1; omega : i ≤ ⟨n - 1, by omega⟩)
             have hpc_last := prefixCount_last_add D (by omega : 0 < n)
             rw [← hd_def] at hpc_last
             by_cases hD : D ⟨n - 1, by omega⟩
             · rw [ite_eq_left_iff.mpr (fun h ↦ absurd hD h)] at hpc_last
-              have hlt := q.2.2.2.2 ⟨n - 1, by omega⟩ (by dsimp only; omega) hD
+              have hlt := q.property.2.2.2 ⟨n - 1, by omega⟩ (by dsimp only; omega) hD
               dsimp only at hlast hlt; omega
             · rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hD), add_zero] at hpc_last
-              have hle := q.2.2.1 ⟨n - 1, by omega⟩
-              dsimp only at hlast hle; omega⟩, fun i j hij ↦ sub_prefixCount_mono q.2 hij⟩
-        invFun := fun g ↦ ⟨fun i ↦ ⟨(g.1 i).1 + prefixCount D i, by
+              have hle := q.property.2.1 ⟨n - 1, by omega⟩
+              dsimp only at hlast hle; omega⟩, fun i j hij ↦ sub_prefixCount_mono q.property hij⟩
+        invFun := fun g ↦ ⟨fun i ↦ ⟨(g.val i).val + prefixCount D i, by
             have hpc_le : prefixCount D i ≤ d := by
               rw [hd_def, prefixCount]
               exact Finset.card_le_card fun j hj ↦
                 Finset.mem_filter.mpr ⟨Finset.mem_univ j, (Finset.mem_filter.mp hj).2.2⟩
-            have hgi : (g.1 i).1 ≤ k - d := Nat.lt_succ_iff.mp (g.1 i).isLt
+            have hgi : (g.val i).val ≤ k - d := Nat.lt_succ_iff.mp (g.val i).isLt
             omega⟩, by
             refine ⟨fun i j hij ↦ ?_, fun i ↦ ?_, fun i h hD ↦ ?_, fun i h hD ↦ ?_⟩
             · dsimp only
-              have hg : (g.1 i).1 ≤ (g.1 j).1 := g.2 hij
+              have hg : (g.val i).val ≤ (g.val j).val := g.property hij
               have hpc : prefixCount D i ≤ prefixCount D j :=
                 Finset.card_le_card fun l hl ↦
                   Finset.mem_filter.mpr ⟨Finset.mem_univ l,
@@ -350,89 +358,41 @@ private theorem card_rightJump {n k : ℕ} (D : Fin n → Prop) [DecidablePred D
                 rw [hd_def, prefixCount]
                 exact Finset.card_le_card fun j hj ↦
                   Finset.mem_filter.mpr ⟨Finset.mem_univ j, (Finset.mem_filter.mp hj).2.2⟩
-              have hgi : (g.1 i).1 ≤ k - d := Nat.lt_succ_iff.mp (g.1 i).isLt
+              have hgi : (g.val i).val ≤ k - d := Nat.lt_succ_iff.mp (g.val i).isLt
               omega
             · dsimp only
-              have hg : (g.1 i).1 ≤ (g.1 ⟨i.1 + 1, h⟩).1 := g.2 (by change i.1 ≤ i.1 + 1; omega)
+              have hg : (g.val i).val ≤ (g.val ⟨i.val + 1, h⟩).val :=
+                  g.property (by change i.val ≤ i.val + 1; omega)
               rw [prefixCount_succ D i h, ite_eq_left_iff.mpr (fun hn ↦ absurd hD hn)]; omega
             · dsimp only
               have hi_eq : i = ⟨n - 1, by omega⟩ := Fin.ext (by dsimp only; omega)
               have hpc := prefixCount_last_add D (by omega : 0 < n)
               rw [← hd_def, ← hi_eq, ite_eq_left_iff.mpr (fun hn ↦ absurd hD hn)] at hpc
-              have hgi : (g.1 i).1 ≤ k - d := Nat.lt_succ_iff.mp (g.1 i).isLt
+              have hgi : (g.val i).val ≤ k - d := Nat.lt_succ_iff.mp (g.val i).isLt
               omega⟩
         left_inv := fun q ↦ by
-          ext i; dsimp only; have hge := prefixCount_le_of_rightJump q.2 i; omega
+          ext i; dsimp only; have hge := prefixCount_le_of_rightJump q.property i; omega
         right_inv := fun g ↦ by ext i; dsimp only; omega }
   · have hlt : k + n - d < n := by
       have hd_le : d ≤ n := (Finset.card_filter_le _ _).trans (by simp)
       omega
     rw [Nat.choose_eq_zero_of_lt hlt]
-    have hemp : IsEmpty { q : Fin n → Fin (k + 1) // IsRightJump D k (fun i ↦ (q i).1) } := by
+    have hemp : IsEmpty { q : Fin n → Fin (k + 1) // IsRightJump D k (fun i ↦ (q i).val) } := by
       refine ⟨fun q ↦ ?_⟩
       have hn : 0 < n := by
         by_contra h0
         have hd_le : d ≤ n := (Finset.card_filter_le _ _).trans (by simp)
         omega
       have hpc := prefixCount_last_add D hn; rw [← hd_def] at hpc
-      have hge := prefixCount_le_of_rightJump q.2 ⟨n - 1, by omega⟩
+      have hge := prefixCount_le_of_rightJump q.property ⟨n - 1, by omega⟩
       by_cases hD : D ⟨n - 1, by omega⟩
       · rw [ite_eq_left_iff.mpr (fun h ↦ absurd hD h)] at hpc
-        have hq := q.2.2.2.2 ⟨n - 1, by omega⟩ (by dsimp only; omega) hD
+        have hq := q.property.2.2.2 ⟨n - 1, by omega⟩ (by dsimp only; omega) hD
         dsimp only at hge hq; omega
       · rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hD), add_zero] at hpc
-        have hq := q.2.2.1 ⟨n - 1, by omega⟩
+        have hq := q.property.2.1 ⟨n - 1, by omega⟩
         dsimp only at hge hq; omega
     exact Nat.card_eq_zero.mpr (Or.inl hemp)
-
-private def IsLeftJump {n : ℕ} (D : Fin n → Prop) (k : ℕ) (q : Fin n → ℕ) : Prop :=
-  Monotone q ∧ (∀ i : Fin n, q i ≤ k) ∧
-    (∀ i : Fin n, i.1 = 0 → D i → 0 < q i) ∧
-    (∀ (i : Fin n) (h : 0 < i.1), D i → q ⟨i.1 - 1, by omega⟩ < q i)
-
-private theorem card_leftJump {n k : ℕ} (D : Fin n → Prop) [DecidablePred D] :
-    Nat.card { q : Fin n → Fin (k + 1) // IsLeftJump D k (fun i ↦ (q i).1) } =
-      (k + n - (Finset.univ.filter D).card).choose n := by
-  let D' : Fin n → Prop := fun i ↦ D i.rev
-  have : DecidablePred D' := fun i ↦ inferInstanceAs (Decidable (D i.rev))
-  have hcardD : (Finset.univ.filter D').card = (Finset.univ.filter D).card := by
-    refine Finset.card_bij (fun i _ ↦ i.rev)
-      (fun i hi ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hi).2⟩)
-      (fun _ _ _ _ h ↦ Fin.rev_injective h)
-      (fun j hj ↦ ⟨j.rev, Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, by simpa [D'] using (Finset.mem_filter.mp hj).2⟩, Fin.rev_rev j⟩)
-  rw [← hcardD, ← card_rightJump D']
-  refine Nat.card_congr
-    { toFun := fun q ↦ ⟨fun i ↦ ⟨k - (q.1 i.rev).1, by omega⟩, by
-        refine ⟨fun i j hij ↦ ?_, fun i ↦ by dsimp only; omega, fun i h hD ↦ ?_, fun i h hD ↦ ?_⟩
-        · have hq := q.2.1 (Fin.rev_le_rev.mpr hij); have hle := q.2.2.1 i.rev
-          dsimp only at hq hle ⊢; omega
-        · have hpos : 0 < i.rev.1 := by simp [Fin.val_rev]; omega
-          have hlt := q.2.2.2.2 i.rev hpos hD
-          have hrev_eq : (⟨i.1 + 1, h⟩ : Fin n).rev = ⟨i.rev.1 - 1, by omega⟩ :=
-            Fin.ext (by simp [Fin.val_rev]; omega)
-          have hle := q.2.2.1 i.rev
-          dsimp only at hlt hle ⊢; rw [hrev_eq]; omega
-        · have hzero : i.rev.1 = 0 := by simp [Fin.val_rev]; omega
-          have hpos := q.2.2.1 i.rev; have hgt := q.2.2.2.1 i.rev hzero hD
-          dsimp only at hpos hgt ⊢; omega⟩
-      invFun := fun q ↦ ⟨fun i ↦ ⟨k - (q.1 i.rev).1, by omega⟩, by
-        refine ⟨fun i j hij ↦ ?_, fun i ↦ by dsimp only; omega, fun i h hD ↦ ?_, fun i h hD ↦ ?_⟩
-        · have hq := q.2.1 (Fin.rev_le_rev.mpr hij); have hle := q.2.2.1 i.rev
-          dsimp only at hq hle ⊢; omega
-        · have hlast : i.rev.1 + 1 = n := by simp [Fin.val_rev]; omega
-          have hlt := q.2.2.2.2 i.rev hlast (by simpa [D'] using hD)
-          dsimp only at hlt ⊢; omega
-        · have hlt_n : i.rev.1 + 1 < n := by simp [Fin.val_rev]; omega
-          have hlt := q.2.2.1 i.rev; have hgt := q.2.2.2.1 i.rev hlt_n (by simpa [D'] using hD)
-          have hrev_eq : (⟨i.1 - 1, by omega⟩ : Fin n).rev = ⟨i.rev.1 + 1, hlt_n⟩ :=
-            Fin.ext (by simp [Fin.val_rev]; omega)
-          have hle := q.2.2.1 ⟨i.rev.1 + 1, hlt_n⟩
-          dsimp only at hlt hgt hle ⊢; rw [hrev_eq]; omega⟩
-      left_inv := fun q ↦ by
-        ext i; dsimp only; rw [Fin.rev_rev]; have h := q.2.2.1 i; dsimp only at h; omega
-      right_inv := fun q ↦ by
-        ext i; dsimp only; rw [Fin.rev_rev]; have h := q.2.2.1 i; dsimp only at h; omega }
 
 private theorem one_sub_X_pow_mul_mk_choose {R : Type*} [CommRing R] (n : ℕ) :
     (1 - PowerSeries.X : PowerSeries R) ^ (n + 1) *
@@ -677,32 +637,31 @@ theorem letter_snd {r n : ℕ} (w : ColoredPerm r n) (i : Fin n) :
 `i + 1 < n` and `w.letter (i + 1) < w.letter i` in Steingrímsson's order, or `i + 1 = n` and
 `w.color i` is nonzero. -/
 def IsDescentAt {r n : ℕ} (w : ColoredPerm r n) (i : Fin n) : Prop :=
-  (∃ h : i.1 + 1 < n, steingrimssonLt (w.letter ⟨i.1 + 1, h⟩) (w.letter i)) ∨
-    (i.1 + 1 = n ∧ 0 < (w.color i).1)
+  (∃ h : i.val + 1 < n, steingrimssonLt (w.letter ⟨i.val + 1, h⟩) (w.letter i)) ∨
+    (i.val + 1 = n ∧ 0 < (w.color i).val)
 
 /-- Definitional unfolding of `Combinatorics.ColoredPerm.IsDescentAt`. -/
 theorem isDescentAt_def {r n : ℕ} (w : ColoredPerm r n) (i : Fin n) :
     w.IsDescentAt i ↔
-      (∃ h : i.1 + 1 < n, steingrimssonLt (w.letter ⟨i.1 + 1, h⟩) (w.letter i)) ∨
-        (i.1 + 1 = n ∧ 0 < (w.color i).1) := by rfl
+      (∃ h : i.val + 1 < n, steingrimssonLt (w.letter ⟨i.val + 1, h⟩) (w.letter i)) ∨
+        (i.val + 1 = n ∧ 0 < (w.color i).val) := by rfl
 
 /-- Characterization of `Combinatorics.ColoredPerm.IsDescentAt`. -/
-@[simp]
 theorem isDescentAt_iff {r n : ℕ} (w : ColoredPerm r n) (i : Fin n) :
     w.IsDescentAt i ↔
-      (∃ h : i.1 + 1 < n, steingrimssonLt (w.letter ⟨i.1 + 1, h⟩) (w.letter i)) ∨
-        (i.1 + 1 = n ∧ 0 < (w.color i).1) := by rfl
+      (∃ h : i.val + 1 < n, steingrimssonLt (w.letter ⟨i.val + 1, h⟩) (w.letter i)) ∨
+        (i.val + 1 = n ∧ 0 < (w.color i).val) := by rfl
 
 /-- Decidability instance for `Combinatorics.ColoredPerm.IsDescentAt`. -/
 instance instDecidablePredIsDescentAt {r n : ℕ} (w : ColoredPerm r n) :
     DecidablePred w.IsDescentAt := fun i ↦
-  if hlt : i.1 + 1 < n then
-    if hdesc : steingrimssonLt (w.letter ⟨i.1 + 1, hlt⟩) (w.letter i) then
+  if hlt : i.val + 1 < n then
+    if hdesc : steingrimssonLt (w.letter ⟨i.val + 1, hlt⟩) (w.letter i) then
       isTrue ((w.isDescentAt_iff i).mpr (Or.inl ⟨hlt, hdesc⟩))
     else
       isFalse (fun h ↦ ((w.isDescentAt_iff i).mp h).elim
         (fun ⟨_, hd⟩ ↦ hdesc hd) (fun ⟨heq, _⟩ ↦ by omega))
-  else if hcol : i.1 + 1 = n ∧ 0 < (w.color i).1 then
+  else if hcol : i.val + 1 = n ∧ 0 < (w.color i).val then
     isTrue ((w.isDescentAt_iff i).mpr (Or.inr hcol))
   else
     isFalse (fun h ↦ ((w.isDescentAt_iff i).mp h).elim
@@ -796,11 +755,11 @@ theorem sum_coloredEulerianNumber_mul_choose {r : ℕ} (hr : 1 ≤ r) (n k : ℕ
   have hbij :
       Nat.card (Fin n → Fin (r * k + 1)) =
         Nat.card (Σ w : ColoredPerm r n,
-          { q : Fin n → Fin (k + 1) // IsRightJump w.IsDescentAt k (fun i ↦ (q i).1) }) := by
+          { q : Fin n → Fin (k + 1) // IsRightJump w.IsDescentAt k (fun i ↦ (q i).val) }) := by
     refine Nat.card_congr
       { toFun := fun f ↦
-          let q0 : Fin n → ℕ := fun a ↦ (f a).1 / r
-          let c0 : Fin n → Fin r := fun a ↦ ⟨(f a).1 % r, Nat.mod_lt _ hr⟩
+          let q0 : Fin n → ℕ := fun a ↦ (f a).val / r
+          let c0 : Fin n → Fin r := fun a ↦ ⟨(f a).val % r, Nat.mod_lt _ hr⟩
           let π : Equiv.Perm (Fin n) := Tuple.sort (coloredKey q0 c0)
           let w : ColoredPerm r n := ⟨π, fun i ↦ c0 (π i)⟩
           have hstrict : StrictMono (coloredKey q0 c0 ∘ π) :=
@@ -817,103 +776,106 @@ theorem sum_coloredEulerianNumber_mul_choose {r : ℕ} (hr : 1 ≤ r) (n k : ℕ
             · rcases (w.isDescentAt_iff i).mp hD with ⟨_, hste⟩ | ⟨heq, _⟩
               · dsimp only
                 rcases coloredKey_lt_iff.mp
-                    (hstrict (by change i.1 < i.1 + 1; omega : i < ⟨i.1 + 1, h⟩)) with
+                    (hstrict (by change i.val < i.val + 1; omega : i < ⟨i.val + 1, h⟩)) with
                   hq | ⟨_, hste'⟩
                 · exact hq
                 · exact absurd (steingrimssonLt_trans hste hste') (steingrimssonLt_irrefl _)
               · omega
             · rcases (w.isDescentAt_iff i).mp hD with ⟨hlt, _⟩ | ⟨_, hcol⟩
               · omega
-              · have hdiv : r * q0 (π i) + (f (π i)).1 % r = (f (π i)).1 :=
-                  Nat.div_add_mod (f (π i)).1 r
-                have hle : (f (π i)).1 ≤ r * k := Nat.lt_succ_iff.mp (f (π i)).isLt
-                have hmod : 0 < (f (π i)).1 % r := hcol
+              · have hdiv : r * q0 (π i) + (f (π i)).val % r = (f (π i)).val :=
+                  Nat.div_add_mod (f (π i)).val r
+                have hle : (f (π i)).val ≤ r * k := Nat.lt_succ_iff.mp (f (π i)).isLt
+                have hmod : 0 < (f (π i)).val % r := hcol
                 have : r * q0 (π i) < r * k := by omega
                 exact Nat.lt_of_mul_lt_mul_left this⟩⟩
         invFun := fun p ↦
           let w := p.1
           let q := p.2
-          fun a ↦ ⟨r * (q.1 (w.perm.symm a)).1 + (w.color (w.perm.symm a)).1, by
+          fun a ↦ ⟨r * (q.val (w.perm.symm a)).val + (w.color (w.perm.symm a)).val, by
             let i := w.perm.symm a
-            have hle : (q.1 i).1 ≤ k := q.2.2.1 i
-            by_cases hlt : (q.1 i).1 < k
-            · have hc : (w.color i).1 < r := (w.color i).isLt
-              have hmul : r * (q.1 i).1 + r ≤ r * k := by have : (q.1 i).1 + 1 ≤ k := hlt; nlinarith
+            have hle : (q.val i).val ≤ k := q.property.2.1 i
+            by_cases hlt : (q.val i).val < k
+            · have hc : (w.color i).val < r := (w.color i).isLt
+              have hmul : r * (q.val i).val + r ≤ r * k := by
+                  have : (q.val i).val + 1 ≤ k := hlt; nlinarith
               dsimp only [i] at hmul hc; omega
-            · have hqeq : (q.1 i).1 = k := by omega
-              have hcol0 : (w.color i).1 = 0 := by
+            · have hqeq : (q.val i).val = k := by omega
+              have hcol0 : (w.color i).val = 0 := by
                 by_contra hne
-                have hpos : 0 < (w.color i).1 := Nat.pos_of_ne_zero hne
+                have hpos : 0 < (w.color i).val := Nat.pos_of_ne_zero hne
                 have hstep :
-                    ∀ (d : ℕ) (hd : i.1 + d < n),
-                      0 < (w.color ⟨i.1 + d, hd⟩).1 ∧ (q.1 ⟨i.1 + d, hd⟩).1 = k := by
+                    ∀ (d : ℕ) (hd : i.val + d < n),
+                      0 < (w.color ⟨i.val + d, hd⟩).val ∧ (q.val ⟨i.val + d, hd⟩).val = k := by
                   intro d; induction d with
                   | zero => intro _; exact ⟨hpos, hqeq⟩
                   | succ d ih =>
                     intro hd; rcases ih (by omega) with ⟨hcol_prev, hq_prev⟩
-                    have hfin_eq : (⟨i.1 + d + 1, by omega⟩ : Fin n) = ⟨i.1 + (d + 1), hd⟩ :=
+                    have hfin_eq : (⟨i.val + d + 1, by omega⟩ : Fin n) = ⟨i.val + (d + 1), hd⟩ :=
                       Fin.ext (by dsimp only; omega)
-                    have hq_cur : (q.1 ⟨i.1 + (d + 1), hd⟩).1 = k := by
-                      have h1 := q.2.1 (by change i.1 + d ≤ i.1 + (d + 1); omega :
-                        (⟨i.1 + d, by omega⟩ : Fin n) ≤ ⟨i.1 + (d + 1), hd⟩)
-                      have h2 := q.2.2.1 ⟨i.1 + (d + 1), hd⟩; dsimp only at h1 h2; omega
+                    have hq_cur : (q.val ⟨i.val + (d + 1), hd⟩).val = k := by
+                      have h1 := q.property.1 (by change i.val + d ≤ i.val + (d + 1); omega :
+                        (⟨i.val + d, by omega⟩ : Fin n) ≤ ⟨i.val + (d + 1), hd⟩)
+                      have h2 := q.property.2.1 ⟨i.val + (d + 1), hd⟩; dsimp only at h1 h2; omega
                     refine ⟨?_, hq_cur⟩; by_contra hcol_zero
                     have hste :
-                        steingrimssonLt (w.letter ⟨i.1 + d + 1, by omega⟩)
-                          (w.letter ⟨i.1 + d, by omega⟩) := by
+                        steingrimssonLt (w.letter ⟨i.val + d + 1, by omega⟩)
+                          (w.letter ⟨i.val + d, by omega⟩) := by
                       rw [hfin_eq, steingrimssonLt_iff]; left
-                      change (w.color ⟨i.1 + (d + 1), hd⟩).1 < (w.color ⟨i.1 + d, by omega⟩).1
+                      change (w.color ⟨i.val + (d + 1), hd⟩).val < (w.color ⟨i.val +
+                          d, by omega⟩).val
                       omega
-                    have hstrict_q := q.2.2.2.1 ⟨i.1 + d, by omega⟩ (by omega)
+                    have hstrict_q := q.property.2.2.1 ⟨i.val + d, by omega⟩ (by omega)
                       ((w.isDescentAt_iff _).mpr (Or.inl ⟨by omega, hste⟩))
                     dsimp only at hstrict_q; rw [hfin_eq] at hstrict_q; omega
-                have hlast := hstep (n - 1 - i.1) (by omega)
-                have hlt_k := q.2.2.2.2 ⟨i.1 + (n - 1 - i.1), by omega⟩
+                have hlast := hstep (n - 1 - i.val) (by omega)
+                have hlt_k := q.property.2.2.2 ⟨i.val + (n - 1 - i.val), by omega⟩
                   (by dsimp only; omega)
                   ((w.isDescentAt_iff _).mpr (Or.inr ⟨by dsimp only; omega, hlast.1⟩))
                 dsimp only at hlt_k; omega
               dsimp only [i] at hqeq hcol0; rw [hqeq, hcol0, add_zero]; omega⟩
         left_inv := fun f ↦ by
           funext a; apply Fin.ext; dsimp only
-          have hsymm : (Tuple.sort (coloredKey (fun x ↦ (f x).1 / r)
-              (fun x ↦ ⟨(f x).1 % r, Nat.mod_lt _ hr⟩)))
-              ((Tuple.sort (coloredKey (fun x ↦ (f x).1 / r)
-                (fun x ↦ ⟨(f x).1 % r, Nat.mod_lt _ hr⟩))).symm a) = a :=
+          have hsymm : (Tuple.sort (coloredKey (fun x ↦ (f x).val / r)
+              (fun x ↦ ⟨(f x).val % r, Nat.mod_lt _ hr⟩)))
+              ((Tuple.sort (coloredKey (fun x ↦ (f x).val / r)
+                (fun x ↦ ⟨(f x).val % r, Nat.mod_lt _ hr⟩))).symm a) = a :=
             Equiv.apply_symm_apply _ a
-          rw [hsymm]; exact Nat.div_add_mod (f a).1 r
+          rw [hsymm]; exact Nat.div_add_mod (f a).val r
         right_inv := fun ⟨w, q⟩ ↦ by
           have hdiv_mod : ∀ a : Fin n,
-              (r * (q.1 (w.perm.symm a)).1 + (w.color (w.perm.symm a)).1) / r =
-                (q.1 (w.perm.symm a)).1 ∧
-              (r * (q.1 (w.perm.symm a)).1 + (w.color (w.perm.symm a)).1) % r =
-                (w.color (w.perm.symm a)).1 := fun a ↦ by
-            have hlt : (w.color (w.perm.symm a)).1 < r := (w.color _).isLt
+              (r * (q.val (w.perm.symm a)).val + (w.color (w.perm.symm a)).val) / r =
+                (q.val (w.perm.symm a)).val ∧
+              (r * (q.val (w.perm.symm a)).val + (w.color (w.perm.symm a)).val) % r =
+                (w.color (w.perm.symm a)).val := fun a ↦ by
+            have hlt : (w.color (w.perm.symm a)).val < r := (w.color _).isLt
             exact ⟨by rw [Nat.mul_add_div hr, Nat.div_eq_of_lt hlt, add_zero],
               by rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hlt]⟩
           let q0 : Fin n → ℕ := fun a ↦
-            (r * (q.1 (w.perm.symm a)).1 + (w.color (w.perm.symm a)).1) / r
+            (r * (q.val (w.perm.symm a)).val + (w.color (w.perm.symm a)).val) / r
           let c0 : Fin n → Fin r := fun a ↦
-            ⟨(r * (q.1 (w.perm.symm a)).1 + (w.color (w.perm.symm a)).1) % r, Nat.mod_lt _ hr⟩
-          have hq0_eq : ∀ i : Fin n, q0 (w.perm i) = (q.1 i).1 := fun i ↦ by
+            ⟨(r * (q.val (w.perm.symm a)).val + (w.color (w.perm.symm a)).val) % r, Nat.mod_lt _ hr⟩
+          have hq0_eq : ∀ i : Fin n, q0 (w.perm i) = (q.val i).val := fun i ↦ by
             dsimp [q0]; rw [(hdiv_mod (w.perm i)).1, Equiv.symm_apply_apply]
           have hc0_eq : ∀ i : Fin n, c0 (w.perm i) = w.color i := fun i ↦
             Fin.ext (by dsimp [c0]; rw [(hdiv_mod (w.perm i)).2, Equiv.symm_apply_apply])
           have hstrict_w : StrictMono (coloredKey q0 c0 ∘ w.perm) :=
             strictMono_of_step fun u hu ↦ by
-            let v : Fin n := ⟨u.1 + 1, hu⟩
+            let v : Fin n := ⟨u.val + 1, hu⟩
             change toLex (q0 (w.perm u), toLex (c0 (w.perm u), w.perm u)) <
               toLex (q0 (w.perm v), toLex (c0 (w.perm v), w.perm v))
             rw [hq0_eq u, hq0_eq v, hc0_eq u, hc0_eq v, coloredKey_lt_iff]
-            have hle : (q.1 u).1 ≤ (q.1 v).1 := q.2.1 (by change u.1 ≤ u.1 + 1; omega)
+            have hle : (q.val u).val ≤ (q.val v).val :=
+                q.property.1 (by change u.val ≤ u.val + 1; omega)
             rcases eq_or_lt_of_le hle with heq | hlt
             · right; refine ⟨heq, ?_⟩
               rcases steingrimssonLt_trichotomy (w.letter u) (w.letter v) with hlt' | heq' | hgt'
               · exact hlt'
               · exfalso
-                have : u.1 = v.1 := congrArg Fin.val (w.perm.injective (congrArg Prod.fst heq'))
+                have : u.val = v.val := congrArg Fin.val (w.perm.injective (congrArg Prod.fst heq'))
                 dsimp [v] at this; omega
               · exfalso
-                have hltq := q.2.2.2.1 u hu ((w.isDescentAt_iff u).mpr (Or.inl ⟨hu, hgt'⟩))
+                have hltq := q.property.2.2.1 u hu ((w.isDescentAt_iff u).mpr (Or.inl ⟨hu, hgt'⟩))
                 dsimp only [v] at heq hltq; omega
             · exact Or.inl hlt
           have hperm_eq : Tuple.sort (coloredKey q0 c0) = w.perm :=
@@ -928,7 +890,7 @@ theorem sum_coloredEulerianNumber_mul_choose {r : ℕ} (hr : 1 ≤ r) (n k : ℕ
             change IsRightJump w'.IsDescentAt _ _ ↔ _
             rw [show w' = w from hw_eq])).mpr ?_
           ext i
-          change q0 (Tuple.sort (coloredKey q0 c0) i) = (q.1 i).1
+          change q0 (Tuple.sort (coloredKey q0 c0) i) = (q.val i).val
           rw [hperm_eq, hq0_eq] }
   rw [Nat.card_eq_fintype_card, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin,
     Nat.card_sigma] at hbij
@@ -1104,40 +1066,37 @@ namespace SignedPerm
 section TypeBDescents
 
 /-- Position `i : Fin n` is a *Type-B descent* of `w : SignedPerm n` if `i = 0` and coordinate `0`
-is negative, or `i > 0` and `w.signedVal i < w.signedVal (i - 1)`. -/
-def IsDescentAt {n : ℕ} (w : SignedPerm n) (i : Fin n) : Prop :=
-  (i.1 = 0 ∧ w.IsNegative i) ∨
-    ∃ h : 0 < i.1, w.signedVal i < w.signedVal ⟨i.1 - 1, by omega⟩
+is negative, or `i > 0` and `w.signedVal i < w.signedVal (i - 1)`, factored onto
+`SignedPerm.IsTypeBDescent`. -/
+@[expose] def IsDescentAt {n : ℕ} (w : SignedPerm n) (i : Fin n) : Prop := w.IsTypeBDescent i
 
 /-- Definitional unfolding of `SignedPerm.IsDescentAt`. -/
 theorem isDescentAt_def {n : ℕ} (w : SignedPerm n) (i : Fin n) :
     w.IsDescentAt i ↔
-      (i.1 = 0 ∧ w.IsNegative i) ∨
-        ∃ h : 0 < i.1, w.signedVal i < w.signedVal ⟨i.1 - 1, by omega⟩ := by rfl
+      (i.val = 0 ∧ w.IsNegative i) ∨
+        ∃ h : 0 < i.val, w.signedVal i < w.signedVal ⟨i.val - 1, by omega⟩ := by
+  cases n with
+  | zero => exact Fin.elim0 i
+  | succ m =>
+    refine Fin.cases ?_ ?_ i
+    · rw [IsDescentAt, isTypeBDescent_zero_iff]; simp
+    · intro j
+      rw [IsDescentAt, isTypeBDescent_succ_iff]
+      simp only [Fin.val_succ, Nat.succ_ne_zero, false_and, Nat.succ_pos, exists_true_left,
+        false_or, Nat.add_sub_cancel]
+      rfl
 
 /-- Characterization of `SignedPerm.IsDescentAt`. -/
-@[simp]
 theorem isDescentAt_iff {n : ℕ} (w : SignedPerm n) (i : Fin n) :
     w.IsDescentAt i ↔
-      (i.1 = 0 ∧ w.IsNegative i) ∨
-        ∃ h : 0 < i.1, w.signedVal i < w.signedVal ⟨i.1 - 1, by omega⟩ := by rfl
+      (i.val = 0 ∧ w.IsNegative i) ∨
+        ∃ h : 0 < i.val, w.signedVal i < w.signedVal ⟨i.val - 1, by omega⟩ :=
+  w.isDescentAt_def i
 
 /-- Decidability instance for `SignedPerm.IsDescentAt`. -/
 instance instDecidablePredIsDescentAt {n : ℕ} (w : SignedPerm n) :
     DecidablePred w.IsDescentAt := fun i ↦
-  if h0 : i.1 = 0 then
-    if hneg : w.IsNegative i then
-      isTrue ((w.isDescentAt_iff i).mpr (Or.inl ⟨h0, hneg⟩))
-    else
-      isFalse (fun h ↦ ((w.isDescentAt_iff i).mp h).elim
-        (fun ⟨_, hn⟩ ↦ hneg hn) (fun ⟨hp, _⟩ ↦ by omega))
-  else
-    have hpos : 0 < i.1 := Nat.pos_of_ne_zero h0
-    if hlt : w.signedVal i < w.signedVal ⟨i.1 - 1, by omega⟩ then
-      isTrue ((w.isDescentAt_iff i).mpr (Or.inr ⟨hpos, hlt⟩))
-    else
-      isFalse (fun h ↦ ((w.isDescentAt_iff i).mp h).elim
-        (fun ⟨hz, _⟩ ↦ h0 hz) (fun ⟨_, hd⟩ ↦ hlt hd))
+  inferInstanceAs (Decidable (w.IsTypeBDescent i))
 
 /-- `SignedPerm.IsDescentAt` coincides with Coxeter right descents in
 `SignedPerm.coxeterSystemRev n`. -/
@@ -1154,246 +1113,37 @@ theorem isDescentAt_iff_isRightDescent {n : ℕ} (w : SignedPerm n) (i : Fin n) 
         exists_true_left]
       rfl
 
-/-- The set of Type-B descent positions of `w : SignedPerm n`. -/
-def descentSet {n : ℕ} (w : SignedPerm n) : Finset (Fin n) := Finset.univ.filter w.IsDescentAt
+/-- The set of Type-B descent positions of `w : SignedPerm n`, factored onto
+`SignedPerm.typeBDescentSet`. -/
+@[expose] def descentSet {n : ℕ} (w : SignedPerm n) : Finset (Fin n) := w.typeBDescentSet
 
 /-- Definitional unfolding of `SignedPerm.descentSet`. -/
 theorem descentSet_def {n : ℕ} (w : SignedPerm n) :
-    w.descentSet = Finset.univ.filter w.IsDescentAt := by rfl
+    w.descentSet = Finset.univ.filter w.IsDescentAt :=
+  w.typeBDescentSet_def
 
 /-- Membership characterization of `SignedPerm.descentSet`. -/
 @[simp, grind =]
 theorem mem_descentSet {n : ℕ} (w : SignedPerm n) (i : Fin n) :
     i ∈ w.descentSet ↔ w.IsDescentAt i := by rw [descentSet_def, Finset.mem_filter]; simp
 
-/-- The number of Type-B descents of `w : SignedPerm n`. -/
-def descentCount {n : ℕ} (w : SignedPerm n) : ℕ := w.descentSet.card
+/-- The number of Type-B descents of `w : SignedPerm n`, factored onto `SignedPerm.typeBDes`. -/
+@[expose] def descentCount {n : ℕ} (w : SignedPerm n) : ℕ := w.typeBDes
 
 /-- Definitional unfolding of `SignedPerm.descentCount`. -/
-theorem descentCount_def {n : ℕ} (w : SignedPerm n) : w.descentCount = w.descentSet.card := by rfl
+theorem descentCount_def {n : ℕ} (w : SignedPerm n) : w.descentCount = w.descentSet.card :=
+  w.typeBDes_def
 
 /-- Every `w : SignedPerm n` has at most `n` Type-B descents. -/
-theorem descentCount_le {n : ℕ} (w : SignedPerm n) : w.descentCount ≤ n := by
-  rw [descentCount_def, descentSet_def]; exact (Finset.card_filter_le _ _).trans (by simp)
-
-private def signedLetterVal {n : ℕ} (s0 : Fin n → Bool) (a : Fin n) : ℤ :=
-  (if s0 a then (-1 : ℤ) else 1) * ((a.1 : ℤ) + 1)
-
-private def signedKey {n : ℕ} (q0 : Fin n → ℕ) (s0 : Fin n → Bool) (a : Fin n) : ℕ ×ₗ ℤ :=
-  toLex (q0 a, signedLetterVal s0 a)
-
-private theorem signedKey_injective {n : ℕ} (q0 : Fin n → ℕ) (s0 : Fin n → Bool) :
-    Function.Injective (signedKey q0 s0) := by
-  intro a b h
-  have habs := congrArg (fun x : ℕ ×ₗ ℤ ↦ (ofLex x).2.natAbs) h
-  dsimp [signedKey, signedLetterVal] at habs
-  have ha : ((if s0 a then (-1 : ℤ) else 1) * ((a.1 : ℤ) + 1)).natAbs = a.1 + 1 := by
-    cases s0 a <;> simp <;> omega
-  have hb : ((if s0 b then (-1 : ℤ) else 1) * ((b.1 : ℤ) + 1)).natAbs = b.1 + 1 := by
-    cases s0 b <;> simp <;> omega
-  rw [ha, hb] at habs; exact Fin.ext (Nat.succ.inj habs)
-
-private theorem sum_signedPerm_descentCount_mul_choose (n k : ℕ) :
-    ∑ j ∈ Finset.range (n + 1),
-        (Finset.univ.filter fun w : SignedPerm n ↦ w.descentCount = j).card *
-          (k + n - j).choose n =
-      (2 * k + 1) ^ n := by
-  have hbij :
-      Nat.card (Fin n → Fin (2 * k + 1)) =
-        Nat.card (Σ w : SignedPerm n,
-          { q : Fin n → Fin (k + 1) // IsLeftJump w.IsDescentAt k (fun i ↦ (q i).1) }) := by
-    refine Nat.card_congr
-      { toFun := fun f ↦
-          let y : Fin n → ℤ := fun a ↦ (f a).1 - (k : ℤ)
-          let q0 : Fin n → ℕ := fun a ↦ (y a).natAbs
-          let s0 : Fin n → Bool := fun a ↦ decide (y a < 0)
-          let π : Equiv.Perm (Fin n) := Tuple.sort (signedKey q0 s0)
-          let w : SignedPerm n := ⟨π, fun i ↦ s0 (π i)⟩
-          have hstrict : StrictMono (signedKey q0 s0 ∘ π) :=
-            (Tuple.monotone_sort (signedKey q0 s0)).strictMono_of_injective
-              ((signedKey_injective q0 s0).comp π.injective)
-          have hq0_le : ∀ a : Fin n, q0 a ≤ k := fun a ↦ by
-            have := (f a).isLt; dsimp [q0, y]; omega
-          have hval : ∀ i : Fin n, w.signedVal i = signedLetterVal s0 (π i) := fun i ↦ by
-            rw [signedVal_def, signedLetterVal]
-          ⟨w, ⟨fun i ↦ ⟨q0 (π i), Nat.lt_succ_of_le (hq0_le (π i))⟩, by
-            refine ⟨fun i j hij ↦ ?_, fun i ↦ hq0_le (π i), fun i h0 hD ↦ ?_, fun i hpos hD ↦ ?_⟩
-            · rcases eq_or_lt_of_le hij with rfl | hlt
-              · exact le_rfl
-              · have hkey := Prod.Lex.lt_iff.mp (hstrict hlt)
-                dsimp only [Function.comp_apply, signedKey, ofLex_toLex] at hkey ⊢
-                rcases hkey with hq | ⟨hq, _⟩ <;> omega
-            · rcases (w.isDescentAt_iff i).mp hD with ⟨_, hneg⟩ | ⟨hp, _⟩
-              · have hneg' : y (π i) < 0 := of_decide_eq_true hneg
-                dsimp only [q0]; omega
-              · omega
-            · rcases (w.isDescentAt_iff i).mp hD with ⟨hz, _⟩ | ⟨_, hlt⟩
-              · omega
-              · have hkey := Prod.Lex.lt_iff.mp
-                  (hstrict (by change i.1 - 1 < i.1; omega : ⟨i.1 - 1, by omega⟩ < i))
-                dsimp only [Function.comp_apply, signedKey, ofLex_toLex] at hkey ⊢
-                rcases hkey with hq | ⟨_, hval_lt⟩
-                · exact hq
-                · rw [← hval, ← hval] at hval_lt; omega⟩⟩
-        invFun := fun p ↦
-          let w := p.1; let q := p.2
-          fun a ↦ ⟨((if w.sign (w.perm.symm a) then -((q.1 (w.perm.symm a)).1 : ℤ)
-              else ((q.1 (w.perm.symm a)).1 : ℤ)) + (k : ℤ)).toNat, by
-            have hle := q.2.2.1 (w.perm.symm a); dsimp only at hle; split_ifs <;> omega⟩
-        left_inv := fun f ↦ by
-          funext a; apply Fin.ext; dsimp only
-          have hsymm :
-              (Tuple.sort (signedKey (fun x ↦ ((f x).1 - (k : ℤ)).natAbs)
-                (fun x ↦ decide ((f x).1 - (k : ℤ) < 0))))
-                ((Tuple.sort (signedKey (fun x ↦ ((f x).1 - (k : ℤ)).natAbs)
-                  (fun x ↦ decide ((f x).1 - (k : ℤ) < 0)))).symm a) = a :=
-            Equiv.apply_symm_apply _ a
-          simp only [hsymm]
-          have hlt : (f a).1 ≤ 2 * k := Nat.lt_succ_iff.mp (f a).isLt
-          split_ifs with hneg
-          · have : ((f a).1 : ℤ) - (k : ℤ) < 0 := of_decide_eq_true hneg; omega
-          · have : ¬ ((f a).1 : ℤ) - (k : ℤ) < 0 := fun h ↦ hneg (decide_eq_true h); omega
-        right_inv := fun ⟨w, q⟩ ↦ by
-          have hsign_pos : ∀ i : Fin n, w.sign i = true → 0 < (q.1 i).1 := fun i hsi ↦ by
-            by_contra h0; have hqi0 : (q.1 i).1 = 0 := by omega
-            have hprefix :
-                ∀ (m : ℕ) (hm : m ≤ i.1),
-                  (q.1 ⟨m, by omega⟩).1 = 0 ∧ 0 < w.signedVal ⟨m, by omega⟩ := by
-              intro m; induction m with
-              | zero =>
-                intro hm
-                have hle := q.2.1 (by change 0 ≤ i.1; omega : (⟨0, by omega⟩ : Fin n) ≤ i)
-                dsimp only at hle
-                refine ⟨by omega, ?_⟩
-                by_contra hle0
-                have hneg : w.IsNegative ⟨0, by omega⟩ :=
-                  (isNegative_iff_signedVal_lt_zero w _).mpr
-                    (lt_of_le_of_ne (not_lt.mp hle0) (w.signedVal_ne_zero _))
-                have hpos := q.2.2.2.1 ⟨0, by omega⟩ rfl
-                  ((w.isDescentAt_iff _).mpr (Or.inl ⟨rfl, hneg⟩))
-                dsimp only at hpos; omega
-              | succ m ih =>
-                intro hm; rcases ih (by omega) with ⟨hqm, hvalm⟩
-                have hle := q.2.1 (by change m + 1 ≤ i.1; omega : (⟨m + 1, by omega⟩ : Fin n) ≤ i)
-                dsimp only at hle
-                refine ⟨by omega, ?_⟩
-                by_contra hle0
-                have hlt : w.signedVal ⟨m + 1, by omega⟩ < w.signedVal ⟨m, by omega⟩ := by omega
-                have hltq := q.2.2.2.2 ⟨m + 1, by omega⟩ (Nat.succ_pos m)
-                  ((w.isDescentAt_iff _).mpr (Or.inr ⟨Nat.succ_pos m, hlt⟩))
-                have hpred : (⟨(⟨m + 1, by omega⟩ : Fin n).1 - 1, by omega⟩ : Fin n) =
-                    ⟨m, by omega⟩ := Fin.ext (by dsimp only; omega)
-                dsimp only at hltq; rw [hpred] at hltq; omega
-            have hi_res := hprefix i.1 le_rfl
-            have hi_eq : (⟨i.1, i.isLt⟩ : Fin n) = i := rfl
-            have hneg : w.signedVal i < 0 := (isNegative_iff_signedVal_lt_zero w i).mp hsi
-            rw [hi_eq] at hi_res; omega
-          let f : Fin n → Fin (2 * k + 1) := fun a ↦
-            ⟨((if w.sign (w.perm.symm a) then -((q.1 (w.perm.symm a)).1 : ℤ)
-              else ((q.1 (w.perm.symm a)).1 : ℤ)) + (k : ℤ)).toNat, by
-              have hle := q.2.2.1 (w.perm.symm a); dsimp only at hle; split_ifs <;> omega⟩
-          let q0 : Fin n → ℕ := fun a ↦ ((f a).1 - (k : ℤ)).natAbs
-          let s0 : Fin n → Bool := fun a ↦ decide (((f a).1 : ℤ) - (k : ℤ) < 0)
-          have hq0_eq : ∀ i : Fin n, q0 (w.perm i) = (q.1 i).1 := fun i ↦ by
-            dsimp [q0, f]; simp only [Equiv.symm_apply_apply]
-            have hle := q.2.2.1 i; dsimp only at hle
-            cases hsi : w.sign i <;> simp <;> omega
-          have hs0_eq : ∀ i : Fin n, s0 (w.perm i) = w.sign i := fun i ↦ by
-            dsimp [s0, f]; simp only [Equiv.symm_apply_apply]
-            have hle := q.2.2.1 i; dsimp only at hle
-            cases hsi : w.sign i
-            · simp only [Bool.false_eq_true, ↓reduceIte, decide_eq_false_iff_not, not_lt]; omega
-            · have hpos := hsign_pos i hsi
-              simp only [↓reduceIte, decide_eq_true_eq]; omega
-          have hstrict_w : StrictMono (signedKey q0 s0 ∘ w.perm) := strictMono_of_step fun u hu ↦ by
-            let v : Fin n := ⟨u.1 + 1, hu⟩
-            change toLex (q0 (w.perm u), signedLetterVal s0 (w.perm u)) <
-              toLex (q0 (w.perm v), signedLetterVal s0 (w.perm v))
-            have hvu : signedLetterVal s0 (w.perm u) = w.signedVal u := by
-              rw [signedLetterVal, hs0_eq, signedVal_def]
-            have hvv : signedLetterVal s0 (w.perm v) = w.signedVal v := by
-              rw [signedLetterVal, hs0_eq, signedVal_def]
-            rw [hq0_eq u, hq0_eq v, hvu, hvv, Prod.Lex.lt_iff]
-            have hle : (q.1 u).1 ≤ (q.1 v).1 := q.2.1 (by change u.1 ≤ u.1 + 1; omega)
-            rcases eq_or_lt_of_le hle with heq | hlt
-            · right; refine ⟨heq, ?_⟩
-              rcases lt_trichotomy (w.signedVal u) (w.signedVal v) with hlt' | heq' | hgt'
-              · exact hlt'
-              · exfalso
-                have habs := congrArg Int.natAbs heq'; simp only [natAbs_signedVal] at habs
-                have : u.1 = v.1 :=
-                  congrArg Fin.val (w.perm.injective (Fin.ext (Nat.succ.inj habs)))
-                dsimp [v] at this; omega
-              · exfalso
-                have hltq := q.2.2.2.2 v (Nat.succ_pos _)
-                  ((w.isDescentAt_iff v).mpr (Or.inr ⟨Nat.succ_pos _, hgt'⟩))
-                have huv_eq : (⟨v.1 - 1, by omega⟩ : Fin n) = u := Fin.ext (by dsimp [v])
-                dsimp only at hltq; rw [huv_eq] at hltq; omega
-            · exact Or.inl hlt
-          have hperm_eq : Tuple.sort (signedKey q0 s0) = w.perm :=
-            tuple_sort_eq_of_strictMono (signedKey_injective q0 s0) hstrict_w
-          have hw_eq : (⟨Tuple.sort (signedKey q0 s0),
-              fun i ↦ s0 (Tuple.sort (signedKey q0 s0) i)⟩ : SignedPerm n) = w :=
-            SignedPerm.ext hperm_eq (funext fun i ↦ by dsimp only; rw [hperm_eq, hs0_eq])
-          refine Sigma.ext hw_eq ?_
-          refine (Subtype.heq_iff_coe_eq (fun _ ↦ by
-            change IsLeftJump (⟨Tuple.sort (signedKey q0 s0),
-              fun i ↦ s0 (Tuple.sort (signedKey q0 s0) i)⟩ : SignedPerm n).IsDescentAt _ _ ↔ _
-            rw [hw_eq])).mpr ?_
-          ext i
-          change q0 (Tuple.sort (signedKey q0 s0) i) = (q.1 i).1
-          rw [hperm_eq, hq0_eq] }
-  rw [Nat.card_eq_fintype_card, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin,
-    Nat.card_sigma] at hbij
-  rw [hbij]; simp_rw [card_leftJump]
-  have hmaps :
-      ∀ w ∈ (Finset.univ : Finset (SignedPerm n)),
-        w.descentCount ∈ Finset.range (n + 1) := fun w _ ↦
-    Finset.mem_range.mpr (Nat.lt_succ_of_le w.descentCount_le)
-  rw [← Finset.sum_fiberwise_of_maps_to hmaps]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hcongr :
-      ∑ w ∈ Finset.univ.filter (fun w : SignedPerm n ↦ w.descentCount = j),
-          (k + n - (Finset.univ.filter w.IsDescentAt).card).choose n =
-        ∑ _w ∈ Finset.univ.filter (fun w : SignedPerm n ↦ w.descentCount = j),
-          (k + n - j).choose n :=
-    Finset.sum_congr rfl fun w hw ↦ by
-      rw [← SignedPerm.descentSet_def, ← SignedPerm.descentCount_def, (Finset.mem_filter.mp hw).2]
-  rw [hcongr, Finset.sum_const, smul_eq_mul]
+theorem descentCount_le {n : ℕ} (w : SignedPerm n) : w.descentCount ≤ n :=
+  w.typeBDes_le
 
 /-- **Type-B Eulerian enumeration of signed permutations**: the number of signed permutations in
 `SignedPerm n` having exactly `k` Type-B Coxeter descents equals `Nat.eulerianNumberB n k`. -/
 theorem card_filter_descentCount_eq_eulerianNumberB (n k : ℕ) :
     (Finset.univ.filter fun w : SignedPerm n ↦ w.descentCount = k).card =
       Nat.eulerianNumberB n k := by
-  let a : ℕ → ℕ := fun j ↦ (Finset.univ.filter fun w : SignedPerm n ↦ w.descentCount = j).card
-  have ha : ∀ j, n < j → a j = 0 := fun j hj ↦ by
-    rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-    intro w _ hcnt; have := w.descentCount_le; omega
-  have h1 := one_sub_X_pow_mul_sum_of_worpitzky (R := ℤ) (n := n) a
-    (fun m ↦ (2 * m + 1) ^ n) ha (fun m ↦ sum_signedPerm_descentCount_mul_choose n m)
-  have h2 := PowerSeries.one_sub_X_pow_mul_sum_two_mul_add_one_pow (R := ℤ) n
-  have heq :
-      ((∑ j ∈ Finset.range (n + 1), Polynomial.C (a j : ℤ) * Polynomial.X ^ j : Polynomial ℤ) :
-        PowerSeries ℤ) = (Polynomial.eulerianPolyB ℤ n : PowerSeries ℤ) := by
-    have hmk :
-        PowerSeries.mk (fun m : ℕ ↦ (((2 * m + 1) ^ n : ℕ) : ℤ)) =
-          PowerSeries.mk (fun m : ℕ ↦ ((2 * m + 1 : ℕ) : ℤ) ^ n) := by ext m; simp
-    rw [hmk] at h1; exact h1.symm.trans h2
-  have hk := congrArg (PowerSeries.coeff k) heq
-  simp only [Polynomial.coeff_coe, Polynomial.coeff_eulerianPolyB] at hk
-  have hlhs :
-      (∑ j ∈ Finset.range (n + 1), Polynomial.C (a j : ℤ) * Polynomial.X ^ j).coeff k =
-        (a k : ℤ) := by
-    change Polynomial.lcoeff ℤ k
-      (∑ j ∈ Finset.range (n + 1), Polynomial.C (a j : ℤ) * Polynomial.X ^ j) = _
-    rw [map_sum]
-    simp only [Polynomial.lcoeff_apply, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow,
-      mul_ite, mul_one, mul_zero]
-    rw [Finset.sum_ite_eq]; split_ifs with hk'
-    · rfl
-    · rw [Finset.mem_range, not_lt] at hk'; rw [ha k (by omega), Nat.cast_zero]
-  rw [hlhs] at hk; exact Int.ofNat.inj hk
+  rw [Nat.eulerianNumberB, SignedPerm.eulerianB_def]; rfl
 
 /-- The number of signed permutations in `SignedPerm n` with `k` Type-B descents equals
 `Combinatorics.coloredEulerianNumber 2 n k`. -/
@@ -1457,7 +1207,12 @@ theorem card_signedPerm_two_descentCount :
     (Finset.univ.filter fun w : SignedPerm 2 ↦ w.descentCount = 0).card = 1 ∧
       (Finset.univ.filter fun w : SignedPerm 2 ↦ w.descentCount = 1).card = 6 ∧
       (Finset.univ.filter fun w : SignedPerm 2 ↦ w.descentCount = 2).card = 1 := by
-  simp only [SignedPerm.card_filter_descentCount_eq_eulerianNumberB]; decide
+  rw [SignedPerm.card_filter_descentCount_eq_eulerianNumberB,
+    SignedPerm.card_filter_descentCount_eq_eulerianNumberB,
+    SignedPerm.card_filter_descentCount_eq_eulerianNumberB,
+    Nat.eulerianNumberB, Nat.eulerianNumberB, Nat.eulerianNumberB]
+  exact ⟨SignedPerm.eulerianB_zero_right 2, SignedPerm.eulerianB_two_one,
+    SignedPerm.eulerianB_self 2⟩
 
 end Witnesses
 

@@ -38,6 +38,11 @@ lower bounds, and concrete attainment and hypothesis-sharpness witnesses.
 - `Matrix.walshHadamardFour`, `Matrix.walshHadamardBasisFour`, `Matrix.idWalshHadamardFour`,
   `Matrix.spark_idWalshHadamardFour`, `Matrix.mercedesBenzDict`, `Matrix.spark_mercedesBenzDict`,
   `Matrix.spark_toNat_lt_two_div_mutualCoherence_mercedesBenzDict`.
+
+## References
+
+* Tao Zhang, Gennian Ge, *New results on sparse representations in unions of orthonormal bases*,
+  arXiv:2401.15571 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -242,8 +247,8 @@ theorem isDictionary_iff_norm_eq_one_and_surjective_mulVecLin (D : Matrix m n �
 /-- Every unit-column dictionary has full row rank `Fintype.card m`. -/
 theorem IsDictionary.rank_eq_card {D : Matrix m n ℝ} (hD : D.IsDictionary) :
     D.rank = Fintype.card m := by
-  rw [Matrix.rank, LinearMap.range_eq_top.mpr hD.surjective_mulVecLin, finrank_top,
-    Module.finrank_pi]
+  rw [← Matrix.finrank_range_mulVecLin, LinearMap.range_eq_top.mpr hD.surjective_mulVecLin,
+    finrank_top, Module.finrank_pi]
 
 /-- Column reindexing along a bijection preserves `Matrix.IsDictionary`. -/
 theorem isDictionary_submatrix_col_equiv {n₁ n₂ : Type*} [Fintype n₁] [Fintype n₂]

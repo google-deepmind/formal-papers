@@ -25,6 +25,11 @@ and establishes:
 
 - E. T. Whittaker and G. N. Watson, *A Course of Modern Analysis*, 4th ed., Cambridge University
   Press, 1927, §§22.3–22.4 (normalization of theta quotients and real-axis agreement).
+
+## References
+
+* Luc Haine, *On a generalization of Jacobi's elegantissima*, arXiv:2305.06717 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -10,7 +10,7 @@ import Mathlib.GroupTheory.Perm.Support
 # Functional Graph Component Trichotomy for Injective Self-Maps
 
 This module formalizes the functional graph equivalence relation and connected components of a
-self-map $\tau : I \to I$, the trichotomy of functional graph components for injective self-maps
+self-map $\tau: I \to I$, the trichotomy of functional graph components for injective self-maps
 into finite cycles, one-sided $\mathbb{N}$-chains, and two-sided $\mathbb{Z}$-chains, componentwise
 and orbit-size characterizations of aperiodicity bridged to `Function.periodicPts`, and existence
 of periodic points on finite nonempty sets together with non-degenerate transposition and shift
@@ -36,9 +36,9 @@ witnesses.
 
 ## Source correspondence
 
-- Section `\label{sec:injective-functional-graph}`: `Dynamics.FuncGraphRel`,
+- Section: `Dynamics.FuncGraphRel`,
   `Dynamics.funcGraphComp`, `Dynamics.HasPeriodicPoint`, `Dynamics.funcGraphComp_trichotomy`
-- Definition `\label{def:functional-graph-components}`: `Dynamics.FuncGraphRel`,
+- Definition: `Dynamics.FuncGraphRel`,
   `Dynamics.funcGraphRel_def`, `Dynamics.funcGraphRel_iff`, `Dynamics.funcGraphSetoid`,
   `Dynamics.funcGraphSetoid_def`, `Dynamics.funcGraphComp`, `Dynamics.funcGraphComp_def`,
   `Dynamics.mem_funcGraphComp_iff`, `Dynamics.HasPeriodicPoint`, `Dynamics.hasPeriodicPoint_def`,
@@ -47,7 +47,7 @@ witnesses.
   `Dynamics.IsNatChainComponent`, `Dynamics.isNatChainComponent_def`,
   `Dynamics.isNatChainComponent_iff`, `Dynamics.IsIntChainComponent`,
   `Dynamics.isIntChainComponent_def`, `Dynamics.isIntChainComponent_iff`
-- Theorem `\label{thm:functional-graph-trichotomy}`: `Dynamics.funcGraphRel_refl`,
+- Theorem: `Dynamics.funcGraphRel_refl`,
   `Dynamics.funcGraphRel_symm`, `Dynamics.funcGraphRel_trans`, `Dynamics.equivalence_funcGraphRel`,
   `Dynamics.iterate_mem_funcGraphComp`, `Dynamics.self_mem_funcGraphComp`,
   `Dynamics.tau_mem_funcGraphComp`, `Dynamics.mem_funcGraphComp_of_tau_mem`,
@@ -66,7 +66,7 @@ witnesses.
   `Dynamics.not_hasPeriodicPoint_iff_forall_orbit_infinite_of_injective`,
   `Dynamics.not_hasPeriodicPoint_iff_forall_zpow_orbit_infinite`,
   `Dynamics.hasPeriodicPoint_of_finite`
-- Lemma `\label{lem:functional-graph-model-witnesses}`: `Dynamics.coe_swap_fin_three_ne_id`,
+- Lemma: `Dynamics.coe_swap_fin_three_ne_id`,
   `Dynamics.funcGraphRel_swap_zero_one_fin_three`,
   `Dynamics.mem_funcGraphComp_swap_zero_one_fin_three`,
   `Dynamics.not_funcGraphRel_swap_zero_two_fin_three`,
@@ -355,26 +355,26 @@ lemma isNatChainComponent_funcGraphComp_of_not_mem_range {τ : I → I} (hτ : F
 $\mathrm{im}(\tau)$, the restriction of $\tau$ defines a permutation of the component. -/
 @[expose] noncomputable def funcGraphCompPerm {τ : I → I} (hτ : Function.Injective τ) {x : I}
     (h_sub : funcGraphComp τ x ⊆ Set.range τ) : Equiv.Perm (funcGraphComp τ x) :=
-  Equiv.ofBijective (fun y : funcGraphComp τ x ↦ ⟨τ y.1, tau_mem_funcGraphComp τ y.2⟩)
+  Equiv.ofBijective (fun y : funcGraphComp τ x ↦ ⟨τ y.val, tau_mem_funcGraphComp τ y.property⟩)
     ⟨fun _ _ hab ↦ Subtype.ext (hτ (congr_arg Subtype.val hab)), fun y ↦
-      let ⟨z, hz⟩ := h_sub y.2
-      ⟨⟨z, mem_funcGraphComp_of_tau_mem τ (hz.symm ▸ y.2)⟩, Subtype.ext hz⟩⟩
+      let ⟨z, hz⟩ := h_sub y.property
+      ⟨⟨z, mem_funcGraphComp_of_tau_mem τ (hz.symm ▸ y.property)⟩, Subtype.ext hz⟩⟩
 
 /-- Definitional unfolding of `Dynamics.funcGraphCompPerm`. -/
 lemma funcGraphCompPerm_def {τ : I → I} (hτ : Function.Injective τ) {x : I}
     (h_sub : funcGraphComp τ x ⊆ Set.range τ) :
     funcGraphCompPerm hτ h_sub =
-      Equiv.ofBijective (fun y : funcGraphComp τ x ↦ ⟨τ y.1, tau_mem_funcGraphComp τ y.2⟩)
+      Equiv.ofBijective (fun y : funcGraphComp τ x ↦ ⟨τ y.val, tau_mem_funcGraphComp τ y.property⟩)
         ⟨fun _ _ hab ↦ Subtype.ext (hτ (congr_arg Subtype.val hab)), fun y ↦
-          let ⟨z, hz⟩ := h_sub y.2
-          ⟨⟨z, mem_funcGraphComp_of_tau_mem τ (hz.symm ▸ y.2)⟩, Subtype.ext hz⟩⟩ :=
+          let ⟨z, hz⟩ := h_sub y.property
+          ⟨⟨z, mem_funcGraphComp_of_tau_mem τ (hz.symm ▸ y.property)⟩, Subtype.ext hz⟩⟩ :=
   rfl
 
 /-- Evaluating `Dynamics.funcGraphCompPerm` at $y$ applies $\tau$ to the underlying element. -/
 @[simp, grind =]
 lemma funcGraphCompPerm_apply {τ : I → I} (hτ : Function.Injective τ) {x : I}
     (h_sub : funcGraphComp τ x ⊆ Set.range τ) (y : funcGraphComp τ x) :
-    funcGraphCompPerm hτ h_sub y = ⟨τ y.val, tau_mem_funcGraphComp τ y.2⟩ :=
+    funcGraphCompPerm hτ h_sub y = ⟨τ y.val, tau_mem_funcGraphComp τ y.property⟩ :=
   rfl
 
 /-- Evaluating the inverse of `Dynamics.funcGraphCompPerm` at the $\tau$-image of $y$ recovers
@@ -382,7 +382,7 @@ $y$. -/
 @[simp]
 lemma funcGraphCompPerm_symm_apply {τ : I → I} (hτ : Function.Injective τ) {x : I}
     (h_sub : funcGraphComp τ x ⊆ Set.range τ) (y : funcGraphComp τ x) :
-    (funcGraphCompPerm hτ h_sub).symm ⟨τ y.val, tau_mem_funcGraphComp τ y.2⟩ = y := by
+    (funcGraphCompPerm hτ h_sub).symm ⟨τ y.val, tau_mem_funcGraphComp τ y.property⟩ = y := by
   simpa only [funcGraphCompPerm_apply] using (funcGraphCompPerm hτ h_sub).symm_apply_apply y
 
 /-- Coercion of `Dynamics.funcGraphCompPerm` agrees with $\tau$ on component elements. -/
@@ -427,12 +427,12 @@ lemma isIntChainComponent_funcGraphComp_of_subset_range {τ : I → I} (hτ : Fu
           dsimp [f]
           rw [← Equiv.Perm.mul_apply, ← zpow_add, ← hv]
           exact heq.symm
-        exact h_noper (f u).val (f u).2
+        exact h_noper (f u).val (f u).property
           ⟨k, hk_pos, by rw [← funcGraphCompPerm_zpow_natCast_val hτ h_sub k (f u), hfk]⟩
       rcases le_total a b with hle | hle
       · exact hstep hle hab
       · exact (hstep hle hab.symm).symm
-    · rcases y.2 with ⟨m, n, hmn⟩
+    · rcases y.property with ⟨m, n, hmn⟩
       refine ⟨(m : ℤ) - (n : ℤ), (g ^ (n : ℤ)).injective ?_⟩
       dsimp [f]
       rw [← Equiv.Perm.mul_apply, ← zpow_add, add_sub_cancel]

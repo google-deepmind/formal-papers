@@ -77,6 +77,11 @@ and its rescaled and `Fin.snoc`-split variants:
 - I. M. Gelfand, M. I. Graev, and V. S. Retakh, *Hypergeometric functions over an arbitrary
   field*, Russian Math. Surveys 59 (2004), 831–905; G. E. Andrews, R. Askey, and R. Roy,
   *Special functions*, Cambridge University Press (1999), Theorem 1.8.6 (complex-field analogue).
+
+## References
+
+* Yury A. Neretin, *On the Dotsenko-Fateev complex twin of the Selberg integral and its
+  extensions*, arXiv:2212.09112 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1039,8 +1044,8 @@ theorem integrable_dirichletCIntegrand_iff {n : ℕ} (hn : 0 < n)
 /-! ### Exact evaluation, real positivity, rescaled integral, and `Fin.snoc` forms -/
 
 /-- Exact Gamma-quotient evaluation of the complex-field Dirichlet integral
-(`\label{thm:sf-cfb-dirichlet-eval}`): for `∀ j, 0 < (α j).floor` and `(∑ j, α j).floor < 1`,
-`dirichletC α = (π : ℂ) ^ n * (∏ j, gammaC (α j)) / gammaC (∑ j, α j)`. -/
+: for `∀ j, 0 < (α j).floor` and `(∑ j, α j).floor < 1`,
+`dirichletC α = (π: ℂ) ^ n * (∏ j, gammaC (α j)) / gammaC (∑ j, α j)`. -/
 theorem dirichletC_eq {n : ℕ} {α : Fin (n + 1) → FieldExponent}
     (hpos : ∀ j : Fin (n + 1), 0 < (α j).floor)
     (hsum : (∑ j : Fin (n + 1), α j).floor < 1) :

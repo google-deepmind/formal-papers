@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Probability.RandomMatrixUniversality.EdgeResolvent
 public import PaperLib.Probability.RandomMatrixUniversality.JointLocalLaw
 public import Mathlib.Analysis.Calculus.BumpFunction.Basic
 public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
@@ -8,10 +9,8 @@ import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Support
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
-import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 # Smooth Edge Observables and Two-Sided Poisson Counting Sandwich
@@ -245,11 +244,12 @@ theorem exists_bound_iteratedDeriv_chiCutoff (m : ℕ) :
 
 /-- Product smooth edge observable `∏_{r < k} chiCutoff r (v r)`. -/
 def edgeObs (k : ℕ) (v : Fin k → ℝ) : ℝ :=
-  ∏ r : Fin k, chiCutoff r.val (v r)
+  cutoffProduct chiBase k v
 
 /-- Definitional expansion of `edgeObs`. -/
 theorem edgeObs_def (k : ℕ) (v : Fin k → ℝ) :
-    edgeObs k v = ∏ r : Fin k, chiCutoff r.val (v r) := by rfl
+    edgeObs k v = ∏ r : Fin k, chiCutoff r.val (v r) := by
+  simp [edgeObs, cutoffProduct_def, chiCutoff_def]
 
 /-- For `k = 0`, `edgeObs 0` is identically `1`. -/
 @[simp] theorem edgeObs_zero (v : Fin 0 → ℝ) : edgeObs 0 v = 1 := by
@@ -257,49 +257,20 @@ theorem edgeObs_def (k : ℕ) (v : Fin k → ℝ) :
 
 /-- `0 ≤ edgeObs k v` for all `k` and `v`. -/
 theorem edgeObs_nonneg (k : ℕ) (v : Fin k → ℝ) : 0 ≤ edgeObs k v :=
-  Finset.prod_nonneg fun r _ ↦ chiCutoff_nonneg r.val (v r)
+  cutoffProduct_nonneg chiBase_nonneg k v
 
 /-- `edgeObs k v ≤ 1` for all `k` and `v`. -/
-theorem edgeObs_le_one (k : ℕ) (v : Fin k → ℝ) : edgeObs k v ≤ 1 := by
-  rw [edgeObs_def]
-  have haux : ∀ s : Finset (Fin k), ∏ r ∈ s, chiCutoff r.val (v r) ≤ 1 := fun s ↦ by
-    induction s using Finset.induction_on with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.prod_insert ha]
-      have hnn : 0 ≤ ∏ r ∈ s, chiCutoff r.val (v r) :=
-        Finset.prod_nonneg fun r _ ↦ chiCutoff_nonneg r.val (v r)
-      calc chiCutoff a.val (v a) * ∏ r ∈ s, chiCutoff r.val (v r)
-          ≤ 1 * 1 := mul_le_mul (chiCutoff_le_one a.val (v a)) ih hnn zero_le_one
-        _ = 1 := one_mul 1
-  exact haux Finset.univ
+theorem edgeObs_le_one (k : ℕ) (v : Fin k → ℝ) : edgeObs k v ≤ 1 :=
+  cutoffProduct_le_one chiBase_nonneg chiBase_le_one k v
 
 /-- `edgeObs k` is coordinatewise antitone. -/
 theorem edgeObs_antitone (k : ℕ) {v w : Fin k → ℝ} (hvw : ∀ r, v r ≤ w r) :
-    edgeObs k w ≤ edgeObs k v := by
-  rw [edgeObs_def, edgeObs_def]
-  have haux : ∀ s : Finset (Fin k),
-      ∏ r ∈ s, chiCutoff r.val (w r) ≤ ∏ r ∈ s, chiCutoff r.val (v r) := fun s ↦ by
-    induction s using Finset.induction_on with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.prod_insert ha, Finset.prod_insert ha]
-      exact mul_le_mul (chiCutoff_antitone a.val (hvw a)) ih
-        (Finset.prod_nonneg fun r _ ↦ chiCutoff_nonneg r.val (w r))
-        (chiCutoff_nonneg a.val (v a))
-  exact haux Finset.univ
+    edgeObs k w ≤ edgeObs k v :=
+  cutoffProduct_antitone chiBase_nonneg chiBase_antitone k hvw
 
 /-- `edgeObs k` is continuous. -/
-theorem continuous_edgeObs (k : ℕ) : Continuous (edgeObs k) := by
-  unfold edgeObs
-  have haux : ∀ s : Finset (Fin k),
-      Continuous (fun v : Fin k → ℝ ↦ ∏ r ∈ s, chiCutoff r.val (v r)) := fun s ↦ by
-    induction s using Finset.induction_on with
-    | empty => simpa using continuous_const
-    | insert a s ha ih =>
-      simp_rw [Finset.prod_insert ha]
-      exact ((contDiff_chiCutoff a.val).continuous.comp (continuous_apply a)).mul ih
-  exact haux Finset.univ
+theorem continuous_edgeObs (k : ℕ) : Continuous (edgeObs k) :=
+  continuous_cutoffProduct contDiff_chiBase.continuous k
 
 end SmoothCutoffs
 
@@ -354,64 +325,26 @@ theorem je_im_resTrans_semi_le_sqrt {z : ℂ} (hz : 0 < z.im) :
 /-- Poisson-smoothed eigenvalue counting function on `[a, b]` at resolution `η`:
 `edgeCountSmooth A a b η = π⁻¹ ∫_a^b Im Tr (A - (y + i η) • 1)⁻¹ dy`. -/
 def edgeCountSmooth {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) (a b η : ℝ) : ℝ :=
-  Real.pi⁻¹ * ∫ y in a..b, ((A - ((y : ℂ) + (η : ℂ) * I) • 1)⁻¹.trace).im
+  smoothedCount A a b η
 
 /-- Definitional expansion of `edgeCountSmooth`. -/
 theorem edgeCountSmooth_def {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) (a b η : ℝ) :
     edgeCountSmooth A a b η =
-      Real.pi⁻¹ * ∫ y in a..b, ((A - ((y : ℂ) + (η : ℂ) * I) • 1)⁻¹.trace).im := by rfl
+      Real.pi⁻¹ * ∫ y in a..b, ((A - ((y : ℂ) + (η : ℂ) * I) • 1)⁻¹.trace).im :=
+  smoothedCount_def A a b η
 
 /-- On a degenerate interval `[a, a]`, `edgeCountSmooth` vanishes. -/
 @[simp] theorem edgeCountSmooth_self {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) (a η : ℝ) :
-    edgeCountSmooth A a a η = 0 := by
-  simp [edgeCountSmooth_def]
-
-private lemma im_inv_sub_real_add_mul_I (t y η : ℝ) :
-    (((t : ℂ) - ((y : ℂ) + (η : ℂ) * I))⁻¹).im = η / ((t - y) ^ 2 + η ^ 2) := by
-  rw [Complex.inv_im]
-  have hre : ((t : ℂ) - ((y : ℂ) + (η : ℂ) * I)).re = t - y := by simp
-  have him : ((t : ℂ) - ((y : ℂ) + (η : ℂ) * I)).im = -η := by simp
-  rw [Complex.normSq_apply, hre, him]
-  ring
+    edgeCountSmooth A a a η = 0 :=
+  smoothedCount_self A a η
 
 /-- Spectral expansion of `Im Tr (A - (y + i η) • 1)⁻¹` as a sum of Poisson kernels over
 `hA.eigenvalues₀`. -/
 theorem im_trace_inv_sub_eq_sum {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ} (hA : A.IsHermitian)
     {y η : ℝ} (hη : η ≠ 0) :
     ((A - ((y : ℂ) + (η : ℂ) * I) • 1)⁻¹.trace).im =
-      ∑ j : Fin (Fintype.card (Fin N)), η / ((hA.eigenvalues₀ j - y) ^ 2 + η ^ 2) := by
-  have hz_im : (((y : ℂ) + (η : ℂ) * I)).im ≠ 0 := by
-    rw [Complex.add_im, Complex.ofReal_im, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
-      Complex.I_re, Complex.I_im]
-    simpa using hη
-  have hz : ((y : ℂ) + (η : ℂ) * I) ∉ spectrum ℂ A :=
-    hA.notMem_spectrum_of_im_ne_zero hz_im
-  rw [hA.trace_inv_sub_smul_one hz, Complex.im_sum]
-  refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans
-    (Fintype.sum_equiv (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card (Fin N)))).symm
-      _ _ fun _ ↦ rfl)
-  change (((hA.eigenvalues j : ℂ) - ((y : ℂ) + (η : ℂ) * I))⁻¹).im = _
-  exact im_inv_sub_real_add_mul_I (hA.eigenvalues j) y η
-
-private lemma intervalIntegral_finset_sum_real {ι : Type*} (s : Finset ι)
-    (f : ι → ℝ → ℝ) {a b : ℝ} (hf : ∀ j ∈ s, IntervalIntegrable (f j) volume a b) :
-    ∫ y in a..b, ∑ j ∈ s, f j y = ∑ j ∈ s, ∫ y in a..b, f j y := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih =>
-    simp_rw [Finset.sum_insert hi]
-    rw [intervalIntegral.integral_add (hf i (Finset.mem_insert_self i s))]
-    · rw [ih fun j hj ↦ hf j (Finset.mem_insert_of_mem hj)]
-    · have hsum_int : ∀ t : Finset ι, (∀ j ∈ t, IntervalIntegrable (f j) volume a b) →
-          IntervalIntegrable (fun y ↦ ∑ j ∈ t, f j y) volume a b := fun t ht ↦ by
-        induction t using Finset.induction_on with
-        | empty => simp
-        | insert u t hu iht =>
-          simp_rw [Finset.sum_insert hu]
-          exact (ht u (Finset.mem_insert_self u t)).add
-            (iht fun j hj ↦ ht j (Finset.mem_insert_of_mem hj))
-      exact hsum_int s fun j hj ↦ hf j (Finset.mem_insert_of_mem hj)
+      ∑ j : Fin (Fintype.card (Fin N)), η / ((hA.eigenvalues₀ j - y) ^ 2 + η ^ 2) :=
+  im_trace_inv_sub_eq_sum_eigenvalues₀ hA hη
 
 /-- Exact arctangent formula for `edgeCountSmooth A a b η` for any Hermitian matrix `A` and
 `η > 0`. -/
@@ -420,79 +353,20 @@ theorem edgeCountSmooth_eq_sum_arctan {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ}
     edgeCountSmooth A a b η =
       ∑ j : Fin (Fintype.card (Fin N)),
         Real.pi⁻¹ * (Real.arctan ((b - hA.eigenvalues₀ j) / η) -
-          Real.arctan ((a - hA.eigenvalues₀ j) / η)) := by
-  rw [edgeCountSmooth_def]
-  have hrew : (fun y : ℝ ↦ ((A - ((y : ℂ) + (η : ℂ) * I) • 1)⁻¹.trace).im) =
-      fun y : ℝ ↦ ∑ j : Fin (Fintype.card (Fin N)),
-        η / ((hA.eigenvalues₀ j - y) ^ 2 + η ^ 2) :=
-    funext fun y ↦ im_trace_inv_sub_eq_sum hA hη.ne'
-  rw [hrew, intervalIntegral_finset_sum_real]
-  · simp_rw [Real.integral_div_sub_sq_add_sq]
-    rw [Finset.mul_sum]
-  · intro j _
-    have hcont : Continuous (fun y : ℝ ↦ η / ((hA.eigenvalues₀ j - y) ^ 2 + η ^ 2)) :=
-      continuous_const.div (((continuous_const.sub continuous_id).pow 2).add continuous_const)
-        fun y ↦ by positivity
-    exact hcont.intervalIntegrable a b
+          Real.arctan ((a - hA.eigenvalues₀ j) / η)) :=
+  smoothedCount_eq_sum_arctan_eigenvalues₀ hA a b hη.ne'
 
 /-- `edgeCountSmooth (symmMatrixOfUpper N ·) a b η` is continuous for `η > 0`. -/
 theorem continuous_edgeCountSmooth_symmMatrixOfUpper (N : ℕ) (a b : ℝ) {η : ℝ} (hη : 0 < η) :
-    Continuous (fun x : UpperTri N → ℝ ↦ edgeCountSmooth (symmMatrixOfUpper N x) a b η) := by
-  have heq : (fun x : UpperTri N → ℝ ↦ edgeCountSmooth (symmMatrixOfUpper N x) a b η) =
-      fun x ↦ ∑ j : Fin (Fintype.card (Fin N)),
-        Real.pi⁻¹ * (Real.arctan ((b - (isHermitian_symmMatrixOfUpper N x).eigenvalues₀ j) / η) -
-          Real.arctan ((a - (isHermitian_symmMatrixOfUpper N x).eigenvalues₀ j) / η)) :=
-    funext fun x ↦ edgeCountSmooth_eq_sum_arctan (isHermitian_symmMatrixOfUpper N x) hη
-  rw [heq]
-  have heig : Continuous (fun x : UpperTri N → ℝ ↦
-      (isHermitian_symmMatrixOfUpper N x).eigenvalues₀) := by
-    have hsub : Continuous (fun x : UpperTri N → ℝ ↦
-        (⟨symmMatrixOfUpper N x, isHermitian_symmMatrixOfUpper N x⟩ :
-          {A : Matrix (Fin N) (Fin N) ℂ // A.IsHermitian})) :=
-      Continuous.subtype_mk (continuous_symmMatrixOfUpper N) _
-    exact (Matrix.continuous_eigenvalues₀ (n := Fin N) (𝕜 := ℂ)).comp hsub
-  have haux : ∀ s : Finset (Fin (Fintype.card (Fin N))),
-      Continuous (fun x : UpperTri N → ℝ ↦ ∑ j ∈ s,
-        Real.pi⁻¹ * (Real.arctan ((b - (isHermitian_symmMatrixOfUpper N x).eigenvalues₀ j) / η) -
-          Real.arctan ((a - (isHermitian_symmMatrixOfUpper N x).eigenvalues₀ j) / η))) := by
-    intro s
-    induction s using Finset.induction_on with
-    | empty => simpa using continuous_const
-    | insert j s hj ih =>
-      simp_rw [Finset.sum_insert hj]
-      have hterm : Continuous (fun x : UpperTri N → ℝ ↦
-          Real.pi⁻¹ * (Real.arctan ((b - (isHermitian_symmMatrixOfUpper N x).eigenvalues₀ j) / η) -
-            Real.arctan ((a - (isHermitian_symmMatrixOfUpper N x).eigenvalues₀ j) / η))) := by
-        have hcj : Continuous (fun x : UpperTri N → ℝ ↦
-            (isHermitian_symmMatrixOfUpper N x).eigenvalues₀ j) := (continuous_apply j).comp heig
-        exact continuous_const.mul
-          ((Real.continuous_arctan.comp ((continuous_const.sub hcj).div_const η)).sub
-            (Real.continuous_arctan.comp ((continuous_const.sub hcj).div_const η)))
-      exact hterm.add ih
-  exact haux Finset.univ
+    Continuous (fun x : UpperTri N → ℝ ↦ edgeCountSmooth (symmMatrixOfUpper N x) a b η) :=
+  (continuous_smoothedCount_hermitian a b hη).comp
+    (Continuous.subtype_mk (continuous_symmMatrixOfUpper N) (isHermitian_symmMatrixOfUpper N))
 
 /-- `edgeCountSmooth` is antitone in its lower endpoint `a` when `η > 0`. -/
 theorem edgeCountSmooth_antitone_left {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ} (hA : A.IsHermitian)
     {a₁ a₂ b η : ℝ} (ha : a₁ ≤ a₂) (hη : 0 < η) :
-    edgeCountSmooth A a₂ b η ≤ edgeCountSmooth A a₁ b η := by
-  rw [edgeCountSmooth_eq_sum_arctan hA hη, edgeCountSmooth_eq_sum_arctan hA hη]
-  refine Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left ?_ (inv_nonneg.mpr Real.pi_pos.le)
-  have hmono : Real.arctan ((a₁ - hA.eigenvalues₀ j) / η) ≤
-      Real.arctan ((a₂ - hA.eigenvalues₀ j) / η) :=
-    Real.arctan_mono (div_le_div_of_nonneg_right (sub_le_sub_right ha _) hη.le)
-  linarith
-
-private lemma arctan_le_self_of_nonneg {x : ℝ} (hx : 0 ≤ x) : Real.arctan x ≤ x := by
-  rcases hx.eq_or_lt with rfl | hpos
-  · simp
-  · obtain ⟨c, hc, hslope⟩ := exists_hasDerivAt_eq_slope Real.arctan
-      (fun t ↦ (1 + t ^ 2)⁻¹) hpos Real.continuous_arctan.continuousOn
-      (fun t _ ↦ Real.hasDerivAt_arctan' t)
-    rw [Real.arctan_zero, sub_zero, sub_zero] at hslope
-    have hinv : (1 + c ^ 2)⁻¹ ≤ 1 := by
-      rw [inv_le_one_iff₀]; right; nlinarith [sq_nonneg c]
-    have hdiv : Real.arctan x / x ≤ 1 := hslope ▸ hinv
-    exact (div_le_one hpos).mp hdiv
+    edgeCountSmooth A a₂ b η ≤ edgeCountSmooth A a₁ b η :=
+  smoothedCount_antitone_left hA ha hη
 
 private lemma theta_bounds {a b t η : ℝ} (hab : a ≤ b) (hη : 0 < η) :
     0 ≤ Real.pi⁻¹ * (Real.arctan ((b - t) / η) - Real.arctan ((a - t) / η)) ∧
@@ -513,94 +387,33 @@ private lemma theta_ge_interior {a b t η ℓ : ℝ} (hη : 0 < η) (hℓ : 0 < 
     1 - η / ℓ ≤ Real.pi⁻¹ * (Real.arctan ((b - t) / η) - Real.arctan ((a - t) / η)) := by
   have hu1_pos : 0 < (b - t) / η := div_pos (by linarith) hη
   have hu1_inv_le : ((b - t) / η)⁻¹ ≤ η / ℓ := by
-    rw [inv_div]
-    exact div_le_div_of_nonneg_left hη.le hℓ (by linarith)
+    rw [inv_div]; exact div_le_div_of_nonneg_left hη.le hℓ (by linarith)
   have hb_lb : Real.pi / 2 - η / ℓ ≤ Real.arctan ((b - t) / η) := by
     have hinv := Real.arctan_inv_of_pos (inv_pos.mpr hu1_pos)
     rw [inv_inv] at hinv
     rw [hinv]
-    have hle := (arctan_le_self_of_nonneg (inv_nonneg.mpr hu1_pos.le)).trans hu1_inv_le
-    linarith
+    linarith [(Real.arctan_le_self (inv_nonneg.mpr hu1_pos.le)).trans hu1_inv_le]
   have hu2_pos : 0 < (t - a) / η := div_pos (by linarith) hη
   have hu2_inv_le : ((t - a) / η)⁻¹ ≤ η / ℓ := by
-    rw [inv_div]
-    exact div_le_div_of_nonneg_left hη.le hℓ (by linarith)
+    rw [inv_div]; exact div_le_div_of_nonneg_left hη.le hℓ (by linarith)
   have ha_ub : Real.arctan ((a - t) / η) ≤ -(Real.pi / 2) + η / ℓ := by
     have hneg : (a - t) / η = -((t - a) / η) := by ring
     rw [hneg, Real.arctan_neg]
     have hinv := Real.arctan_inv_of_pos (inv_pos.mpr hu2_pos)
     rw [inv_inv] at hinv
     rw [hinv]
-    have hle := (arctan_le_self_of_nonneg (inv_nonneg.mpr hu2_pos.le)).trans hu2_inv_le
-    linarith
+    linarith [(Real.arctan_le_self (inv_nonneg.mpr hu2_pos.le)).trans hu2_inv_le]
   have hdiff : Real.pi - 2 * (η / ℓ) ≤
       Real.arctan ((b - t) / η) - Real.arctan ((a - t) / η) := by linarith
   have hpi : 0 < Real.pi := Real.pi_pos
   have h2pi : 2 * Real.pi⁻¹ ≤ 1 := by
-    rw [mul_comm, ← div_eq_inv_mul]
-    exact (div_le_one hpi).mpr Real.two_le_pi
+    rw [mul_comm, ← div_eq_inv_mul]; exact (div_le_one hpi).mpr Real.two_le_pi
   calc 1 - η / ℓ
       ≤ 1 - (2 * Real.pi⁻¹) * (η / ℓ) := by
-        have hstep : (2 * Real.pi⁻¹) * (η / ℓ) ≤ 1 * (η / ℓ) :=
-          mul_le_mul_of_nonneg_right h2pi (by positivity)
-        linarith
+        linarith [mul_le_mul_of_nonneg_right h2pi (by positivity : 0 ≤ η / ℓ)]
     _ = Real.pi⁻¹ * (Real.pi - 2 * (η / ℓ)) := by field_simp [hpi.ne']
     _ ≤ Real.pi⁻¹ * (Real.arctan ((b - t) / η) - Real.arctan ((a - t) / η)) :=
         mul_le_mul_of_nonneg_left hdiff (inv_nonneg.mpr hpi.le)
-
-private lemma theta_le_exterior {a b t η ℓ : ℝ} (hab : a ≤ b) (hη : 0 < η) (hℓ : 0 < ℓ)
-    (ht : t ≤ a - ℓ) :
-    Real.pi⁻¹ * (Real.arctan ((b - t) / η) - Real.arctan ((a - t) / η)) ≤
-      (2 / Real.pi) * (b - a) * (η / ℓ) * (ℓ / ((t - a) ^ 2 + ℓ ^ 2)) := by
-  set u : ℝ := (a - t) / η
-  set v : ℝ := (b - t) / η
-  have hu_pos : 0 < u := div_pos (by linarith) hη
-  have huv : u ≤ v := div_le_div_of_nonneg_right (sub_le_sub_right hab t) hη.le
-  have hdiff_le : Real.arctan v - Real.arctan u ≤ (v - u) * (1 + u ^ 2)⁻¹ := by
-    rcases huv.eq_or_lt with hEq | hlt
-    · rw [hEq]; simp
-    · obtain ⟨c, hc, hslope⟩ := exists_hasDerivAt_eq_slope Real.arctan
-        (fun s ↦ (1 + s ^ 2)⁻¹) hlt Real.continuous_arctan.continuousOn
-        (fun s _ ↦ Real.hasDerivAt_arctan' s)
-      have hc_ge : u ^ 2 ≤ c ^ 2 := by
-        have hcu : u ≤ c := hc.1.le
-        nlinarith
-      have hder : (1 + c ^ 2)⁻¹ ≤ (1 + u ^ 2)⁻¹ :=
-        inv_anti₀ (by positivity) (by linarith)
-      have hdiv : (Real.arctan v - Real.arctan u) / (v - u) ≤ (1 + u ^ 2)⁻¹ :=
-        hslope ▸ hder
-      exact ((div_le_iff₀ (sub_pos.mpr hlt)).mp hdiv).trans_eq (mul_comm _ _)
-  have h1u : (v - u) * (1 + u ^ 2)⁻¹ = (b - a) * η / ((t - a) ^ 2 + η ^ 2) := by
-    dsimp only [u, v]
-    have hden1 : (t - a) ^ 2 + η ^ 2 ≠ 0 := by positivity
-    have hden2 : 1 + ((a - t) / η) ^ 2 ≠ 0 := by positivity
-    field_simp [hη.ne', hden1, hden2]
-    ring
-  have hden_cmp : (t - a) ^ 2 + ℓ ^ 2 ≤ 2 * ((t - a) ^ 2 + η ^ 2) := by
-    have hℓ_sq : ℓ ^ 2 ≤ (t - a) ^ 2 := by
-      have : ℓ ≤ a - t := by linarith
-      have : ℓ ^ 2 ≤ (a - t) ^ 2 := pow_le_pow_left₀ hℓ.le this 2
-      linarith [show (t - a) ^ 2 = (a - t) ^ 2 by ring]
-    nlinarith [sq_nonneg η]
-  have hfrac : ((t - a) ^ 2 + η ^ 2)⁻¹ ≤ 2 * ((t - a) ^ 2 + ℓ ^ 2)⁻¹ := by
-    have hinv := inv_anti₀ (by positivity : 0 < (t - a) ^ 2 + ℓ ^ 2) hden_cmp
-    have hrew : (2 * ((t - a) ^ 2 + η ^ 2))⁻¹ = 2⁻¹ * ((t - a) ^ 2 + η ^ 2)⁻¹ :=
-      mul_inv _ _
-    rw [hrew] at hinv
-    linarith
-  have hmain : Real.arctan v - Real.arctan u ≤
-      2 * (b - a) * η / ((t - a) ^ 2 + ℓ ^ 2) := by
-    calc Real.arctan v - Real.arctan u
-        ≤ (b - a) * η / ((t - a) ^ 2 + η ^ 2) := h1u ▸ hdiff_le
-      _ = (b - a) * η * ((t - a) ^ 2 + η ^ 2)⁻¹ := div_eq_mul_inv _ _
-      _ ≤ (b - a) * η * (2 * ((t - a) ^ 2 + ℓ ^ 2)⁻¹) :=
-          mul_le_mul_of_nonneg_left hfrac (by positivity)
-      _ = 2 * (b - a) * η / ((t - a) ^ 2 + ℓ ^ 2) := by ring
-  calc Real.pi⁻¹ * (Real.arctan v - Real.arctan u)
-      ≤ Real.pi⁻¹ * (2 * (b - a) * η / ((t - a) ^ 2 + ℓ ^ 2)) :=
-        mul_le_mul_of_nonneg_left hmain (inv_nonneg.mpr Real.pi_pos.le)
-    _ = (2 / Real.pi) * (b - a) * (η / ℓ) * (ℓ / ((t - a) ^ 2 + ℓ ^ 2)) := by
-        field_simp [Real.pi_pos.ne', hℓ.ne']
 
 /-- Deterministic upper bound on `edgeCountSmooth A a b η` in terms of the sharp eigenvalue count
 above `a - ℓ` plus a Poisson tail controlled by `Im Tr (A - (a + i ℓ) • 1)⁻¹`. -/
@@ -610,41 +423,8 @@ theorem edgeCountSmooth_le_card_add_im_trace {N : ℕ} {A : Matrix (Fin N) (Fin 
       ((Finset.univ.filter (fun j : Fin (Fintype.card (Fin N)) ↦
         a - ℓ < hA.eigenvalues₀ j)).card : ℝ) +
       (2 / Real.pi) * (b - a) * (η / ℓ) *
-        ((A - ((a : ℂ) + (ℓ : ℂ) * I) • 1)⁻¹.trace).im := by
-  rw [edgeCountSmooth_eq_sum_arctan hA hη, im_trace_inv_sub_eq_sum hA hℓ.ne']
-  set S : Finset (Fin (Fintype.card (Fin N))) :=
-    Finset.univ.filter (fun j ↦ a - ℓ < hA.eigenvalues₀ j)
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun j ↦ a - ℓ < hA.eigenvalues₀ j)]
-  have h1 : ∑ j ∈ S, Real.pi⁻¹ * (Real.arctan ((b - hA.eigenvalues₀ j) / η) -
-      Real.arctan ((a - hA.eigenvalues₀ j) / η)) ≤ (S.card : ℝ) := by
-    calc ∑ j ∈ S, Real.pi⁻¹ * (Real.arctan ((b - hA.eigenvalues₀ j) / η) -
-            Real.arctan ((a - hA.eigenvalues₀ j) / η))
-        ≤ ∑ _j ∈ S, (1 : ℝ) := Finset.sum_le_sum fun j _ ↦ (theta_bounds hab hη).2
-      _ = (S.card : ℝ) := by simp
-  have h2 : ∑ j ∈ Finset.univ.filter (fun j ↦ ¬ a - ℓ < hA.eigenvalues₀ j),
-        Real.pi⁻¹ * (Real.arctan ((b - hA.eigenvalues₀ j) / η) -
-          Real.arctan ((a - hA.eigenvalues₀ j) / η)) ≤
-      (2 / Real.pi) * (b - a) * (η / ℓ) *
-        ∑ j : Fin (Fintype.card (Fin N)), ℓ / ((hA.eigenvalues₀ j - a) ^ 2 + ℓ ^ 2) := by
-    calc ∑ j ∈ Finset.univ.filter (fun j ↦ ¬ a - ℓ < hA.eigenvalues₀ j),
-            Real.pi⁻¹ * (Real.arctan ((b - hA.eigenvalues₀ j) / η) -
-              Real.arctan ((a - hA.eigenvalues₀ j) / η))
-        ≤ ∑ j ∈ Finset.univ.filter (fun j ↦ ¬ a - ℓ < hA.eigenvalues₀ j),
-            (2 / Real.pi) * (b - a) * (η / ℓ) *
-              (ℓ / ((hA.eigenvalues₀ j - a) ^ 2 + ℓ ^ 2)) := by
-          refine Finset.sum_le_sum fun j hj ↦ ?_
-          exact theta_le_exterior hab hη hℓ (not_lt.mp (Finset.mem_filter.mp hj).2)
-      _ ≤ ∑ j : Fin (Fintype.card (Fin N)),
-            (2 / Real.pi) * (b - a) * (η / ℓ) *
-              (ℓ / ((hA.eigenvalues₀ j - a) ^ 2 + ℓ ^ 2)) := by
-          refine Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun j _ _ ↦ ?_
-          have hpi : 0 < Real.pi := Real.pi_pos
-          have hba : 0 ≤ b - a := sub_nonneg.mpr hab
-          positivity
-      _ = (2 / Real.pi) * (b - a) * (η / ℓ) *
-            ∑ j : Fin (Fintype.card (Fin N)), ℓ / ((hA.eigenvalues₀ j - a) ^ 2 + ℓ ^ 2) := by
-          rw [Finset.mul_sum]
-  exact add_le_add h1 h2
+        ((A - ((a : ℂ) + (ℓ : ℂ) * I) • 1)⁻¹.trace).im :=
+  smoothedCount_le_card_add_im_trace hA hab hη hℓ
 
 /-- Deterministic lower sandwich: if all eigenvalues satisfy `λ_j ≤ b - ℓ` and `k (η / ℓ) ≤ 1/3`,
 then `edgeObs k (X(E_r - ℓ, b, η))` is bounded above by the indicator of `∀ r, λ_r ≤ E_r`. -/
@@ -677,7 +457,7 @@ theorem edgeObs_le_indicator_eigenvalues₀ {N k : ℕ} (hkN : k ≤ N)
       have hcard_lt : r₀.val + 1 ≤ Fintype.card (Fin N) := by
         simpa using Nat.succ_le_of_lt (lt_of_lt_of_le r₀.isLt hkN)
       have hbij : T = (Finset.range (r₀.val + 1)).attach.image
-          (fun m ↦ (⟨m.1, lt_of_lt_of_le (Finset.mem_range.mp m.2) hcard_lt⟩ :
+          (fun m ↦ (⟨m.val, lt_of_lt_of_le (Finset.mem_range.mp m.property) hcard_lt⟩ :
             Fin (Fintype.card (Fin N)))) := by
         ext j
         simp only [T, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
@@ -764,7 +544,7 @@ theorem indicator_eigenvalues₀_le_edgeObs {N k : ℕ} (hkN : k ≤ N)
           have hbij : Finset.univ.filter
               (fun j : Fin (Fintype.card (Fin N)) ↦ j.val < r.val) =
             (Finset.range r.val).attach.image
-              (fun m ↦ (⟨m.1, lt_of_lt_of_le (Finset.mem_range.mp m.2) hrN⟩ :
+              (fun m ↦ (⟨m.val, lt_of_lt_of_le (Finset.mem_range.mp m.property) hrN⟩ :
                 Fin (Fintype.card (Fin N)))) := by
             ext j
             simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,

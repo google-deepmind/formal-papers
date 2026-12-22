@@ -21,6 +21,11 @@ differential equations $\mathrm{d}Y = L(Y)\,\mathrm{d}\mathbf{X}$ ($\alpha > 1/3
   `RoughPath.tendsto_linearRDESolution_path_of_tendsto`,
   `RoughPath.exists_norm_linearRDESolution_path_sub_le_geom`: filter convergence and geometric rate
   inheritance.
+
+## References
+
+* Francesco Cellarosi, Zachary Selk, *Rough Paths above Weierstrass Functions*, arXiv:2304.11646
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -47,7 +52,7 @@ private lemma rpow_three_le_diam_mul_two {a b : ℝ} (hab : a ≤ b) (hα : (1 /
   rw [show 3 * (α : ℝ) = (α : ℝ) + ((2 * α : ℝ≥0) : ℝ) by
       rw [NNReal.coe_mul, NNReal.coe_ofNat]; ring, Real.rpow_add' dist_nonneg hne]
   exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow dist_nonneg ((Subtype.dist_eq s t).trans_le
-    ((Metric.dist_le_diam_of_mem (Metric.isBounded_Icc a b) s.2 t.2).trans_eq
+    ((Metric.dist_le_diam_of_mem (Metric.isBounded_Icc a b) s.property t.property).trans_eq
       (Real.diam_Icc hab))) α.coe_nonneg) (Real.rpow_nonneg dist_nonneg _)
 
 private lemma norm_contraction_le {Φ : V →L[ℝ] V →L[ℝ] E} {w : W}
@@ -159,21 +164,22 @@ private lemma norm_sewingMap_sub_le_of_unordered_coboundary [CompleteSpace E] {u
   have h3bound : ‖sewingMap Ξ ((p : ℝ), (q : ℝ)) - Ξ ((p : ℝ), (q : ℝ))‖ ≤
       (1 / (1 - (2 : ℝ) ^ (1 - 3 * (α : ℝ))) + 1) * (A₁ + A₂) * dist p q ^ (3 * (α : ℝ)) := by
     rcases le_total (p : ℝ) (q : ℝ) with hpq | hqp
-    · have hle := norm_sewingMap_sub_le (by linarith) (by positivity) hord p.2 q.2 hpq
+    · have hle := norm_sewingMap_sub_le (by linarith) (by positivity) hord p.property q.property hpq
       rw [← dist_Icc_of_le hpq] at hle
       exact hle.trans (mul_le_mul_of_nonneg_right (by
         rw [show (A₁ + A₂) / (1 - (2 : ℝ) ^ (1 - 3 * (α : ℝ))) =
           (1 / (1 - (2 : ℝ) ^ (1 - 3 * (α : ℝ)))) * (A₁ + A₂) by ring]; nlinarith)
         (Real.rpow_nonneg dist_nonneg _))
     · have hswap := sewingMap_swap (isControlOn_timeControl (Set.Icc u v))
-        continuous_timeControl.continuousOn (by linarith) (by positivity) hord_tc q.2 p.2
-      have hle := norm_sewingMap_sub_le (by linarith) (by positivity) hord q.2 p.2 hqp
+        continuous_timeControl.continuousOn (by linarith)
+            (by positivity) hord_tc q.property p.property
+      have hle := norm_sewingMap_sub_le (by linarith) (by positivity) hord q.property p.property hqp
       rw [← dist_Icc_of_le hqp, dist_comm] at hle
       have hdef : ‖Ξ ((p : ℝ), (q : ℝ)) + Ξ ((q : ℝ), (p : ℝ))‖ ≤
           (A₁ + A₂) * dist p q ^ (3 * (α : ℝ)) := by
         rw [show Ξ ((p : ℝ), (q : ℝ)) + Ξ ((q : ℝ), (p : ℝ)) =
           -germCoboundary Ξ ((p : ℝ), (q : ℝ), (p : ℝ)) by
-            rw [germCoboundary_apply, hdiag p p.2]; abel, norm_neg]
+            rw [germCoboundary_apply, hdiag p p.property]; abel, norm_neg]
         have hc := hcob p q p; rw [dist_comm q p] at hc
         have hb1 := hrpow3 (x := dist p q) (y := dist p q) (z := dist p q)
           dist_nonneg dist_nonneg dist_nonneg le_rfl le_rfl
@@ -234,8 +240,8 @@ private lemma exists_short_step_single_bound [CompleteSpace E] (hα : (1 / 3 : �
     (L : E →L[ℝ] (V →L[ℝ] E)) {R : ℝ} (hR : 0 ≤ R) :
     ∃ M₁ ≥ 0, ∃ Cstep ≥ 1,
       ∀ {u v : ℝ} (huv : u ≤ v), v - u ≤ 1 → M₁ * (v - u) ^ (α : ℝ) ≤ 1 / 2 →
-        ∀ (X : HolderRoughPath B α (Set.Icc u v)), ‖X.1.1‖ ≤ R → ‖X.1.2‖ ≤ R →
-        ∀ {d₀ : E} {D : ControlledPath α u v huv X.1.1 E}, IsLinearRDESolution huv X Λ L d₀ D →
+        ∀ (X : HolderRoughPath B α (Set.Icc u v)), ‖X.val.1‖ ≤ R → ‖X.val.2‖ ≤ R →
+        ∀ {d₀ : E} {D : ControlledPath α u v huv X.val.1 E}, IsLinearRDESolution huv X Λ L d₀ D →
           ‖D‖ ≤ Cstep * ‖d₀‖ ∧ ∀ t : Set.Icc u v, ‖D.path t‖ ≤ (1 + R) * Cstep * ‖d₀‖ := by
   obtain ⟨nΛ, hnΛ0, hnΛ_def⟩ : ∃ c ≥ 0, c = ‖Λ‖ := ⟨_, norm_nonneg Λ, rfl⟩
   obtain ⟨nL, hnL0, hnL_def⟩ : ∃ c ≥ 0, c = ‖L‖ := ⟨_, norm_nonneg L, rfl⟩
@@ -262,7 +268,7 @@ private lemma exists_short_step_single_bound [CompleteSpace E] (hα : (1 / 3 : �
     rw [roughIntegralBoundConst_def, hBb_def, ← hCsew_def, hnΛ_def]
     have h1 := mul_le_mul (show 1 + (v - u) ^ (α : ℝ) ≤ 2 by linarith) hX1
       (norm_nonneg _) (by linarith)
-    have h2 : Csew * (‖X.1.1‖ + ‖Λ‖ * ‖X.1.2‖) * (v - u) ^ (α : ℝ) ≤ Csew * (R + ‖Λ‖ * R) :=
+    have h2 : Csew * (‖X.val.1‖ + ‖Λ‖ * ‖X.val.2‖) * (v - u) ^ (α : ℝ) ≤ Csew * (R + ‖Λ‖ * R) :=
       ((mul_le_mul_of_nonneg_left hrpow1 (by rw [← hnΛ_def]; positivity)).trans_eq
         (mul_one _)).trans (mul_le_mul_of_nonneg_left (by gcongr) hCsew)
     have h3 := mul_le_mul (show 1 + (v - u) ^ (α : ℝ) ≤ 2 by linarith) hX2
@@ -270,7 +276,7 @@ private lemma exists_short_step_single_bound [CompleteSpace E] (hα : (1 / 3 : �
     nlinarith [norm_nonneg Λ]
   obtain ⟨Daff, hDaff_def⟩ : ∃ z, z = roughTaylorControlledPath huv X L d₀ := ⟨_, rfl⟩
   obtain ⟨W, hW_def⟩ : ∃ z, z = D - Daff := ⟨_, rfl⟩
-  have hW_eq : W = (ControlledPath.const huv X.1.1 d₀ - Daff) +
+  have hW_eq : W = (ControlledPath.const huv X.val.1 d₀ - Daff) +
       roughIntegralControlled huv X Λ hΛ hα (Daff.mapCLM L) +
       roughIntegralControlled huv X Λ hΛ hα (W.mapCLM L) := by
     have hfp := (isLinearRDESolution_iff_fixedPt X Λ hΛ hα L d₀ D).mp hD
@@ -281,10 +287,11 @@ private lemma exists_short_step_single_bound [CompleteSpace E] (hα : (1 / 3 : �
       rw [hDW, ControlledPath.mapCLM_add]
       exact (roughIntegralLinearMap huv X Λ hΛ hα).map_add (W.mapCLM L) (Daff.mapCLM L)
     rw [hlin] at hfp; (conv_lhs => rw [hW_def, ← hfp]); abel
-  have hconst_norm : ‖ControlledPath.const huv X.1.1 d₀‖ = nd₀ := by
+  have hconst_norm : ‖ControlledPath.const huv X.val.1 d₀‖ = nd₀ := by
     let _ : NormedAddCommGroup (V →L[ℝ] E) := ContinuousLinearMap.toNormedAddCommGroup
     rw [ControlledPath.norm_def, ControlledPath.const_path, ControlledPath.const_deriv,
-      ControlledPath.remainder_const, show (ControlledPath.const huv X.1.1 d₀).derivIncrement = 0 by
+      ControlledPath.remainder_const, show
+          (ControlledPath.const huv X.val.1 d₀).derivIncrement = 0 by
         ext; simp [ControlledPath.derivIncrement_apply], hnd₀_def]; simp
   have hDaff_norm : ‖Daff‖ ≤ (1 + nL) * nd₀ := by
     rw [hDaff_def, hnL_def, hnd₀_def]; exact norm_roughTaylorControlledPath_le huv X L d₀
@@ -311,8 +318,8 @@ private lemma exists_short_step_single_bound [CompleteSpace E] (hα : (1 / 3 : �
     rw [← hM₁_def] at h2
     nlinarith [mul_le_mul_of_nonneg_right hshort (norm_nonneg W), norm_nonneg W]
   have hW_tri : ‖W‖ ≤ (1 + (1 + nL) + Bball * nL * (1 + nL)) * nd₀ + (1 / 2) * ‖W‖ := by
-    have h1 : ‖ControlledPath.const huv X.1.1 d₀ - Daff‖ ≤ (1 + (1 + nL)) * nd₀ := by
-      linarith [norm_sub_le (ControlledPath.const huv X.1.1 d₀) Daff]
+    have h1 : ‖ControlledPath.const huv X.val.1 d₀ - Daff‖ ≤ (1 + (1 + nL)) * nd₀ := by
+      linarith [norm_sub_le (ControlledPath.const huv X.val.1 d₀) Daff]
     have htri := (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans
       (add_le_add h1 hterm2)) hterm3)
     rw [← hW_eq] at htri; linarith
@@ -327,7 +334,7 @@ private lemma exists_short_step_single_bound [CompleteSpace E] (hα : (1 / 3 : �
     (mul_le_mul_of_nonneg_left hrpow1 (norm_nonneg D.derivIncrement)).trans_eq (mul_one _)
   have hrem := (mul_le_mul_of_nonneg_left hrpow1 (norm_nonneg D.remainder)).trans_eq (mul_one _)
   have hmid : ((‖D.deriv (controlledBasepoint huv)‖ + ‖D.derivIncrement‖ * (v - u) ^ (α : ℝ)) *
-      ‖X.1.1‖ + ‖D.remainder‖ * (v - u) ^ (α : ℝ)) * (v - u) ^ (α : ℝ) ≤
+      ‖X.val.1‖ + ‖D.remainder‖ * (v - u) ^ (α : ℝ)) * (v - u) ^ (α : ℝ) ≤
       (‖D.deriv (controlledBasepoint huv)‖ + ‖D.derivIncrement‖) * R + ‖D.remainder‖ := by
     have h1 := mul_le_mul
       (add_le_add (le_rfl : ‖D.deriv (controlledBasepoint huv)‖ ≤ _) hinc)
@@ -361,17 +368,17 @@ private lemma exists_short_step_bounds [CompleteSpace E] (hα : (1 / 3 : ℝ) < 
     (L : E →L[ℝ] (V →L[ℝ] E)) {R : ℝ} (hR : 0 ≤ R) :
     ∃ M ≥ 0, ∃ Cstep ≥ 1, ∃ Astep ≥ 1, ∃ Bstep ≥ 0,
       (∀ {u v : ℝ} (huv : u ≤ v), v - u ≤ 1 → M * (v - u) ^ (α : ℝ) ≤ 1 / 2 →
-        ∀ (X : HolderRoughPath B α (Set.Icc u v)), ‖X.1.1‖ ≤ R → ‖X.1.2‖ ≤ R →
-        ∀ {d₀ : E} {D : ControlledPath α u v huv X.1.1 E}, IsLinearRDESolution huv X Λ L d₀ D →
+        ∀ (X : HolderRoughPath B α (Set.Icc u v)), ‖X.val.1‖ ≤ R → ‖X.val.2‖ ≤ R →
+        ∀ {d₀ : E} {D : ControlledPath α u v huv X.val.1 E}, IsLinearRDESolution huv X Λ L d₀ D →
           ‖D‖ ≤ Cstep * ‖d₀‖ ∧ ∀ t : Set.Icc u v, ‖D.path t‖ ≤ (1 + R) * Cstep * ‖d₀‖) ∧
       (∀ {u v : ℝ} (huv : u ≤ v), v - u ≤ 1 → M * (v - u) ^ (α : ℝ) ≤ 1 / 2 →
         ∀ (X X' : HolderRoughPath B α (Set.Icc u v)),
-          ‖X.1.1‖ ≤ R → ‖X.1.2‖ ≤ R → ‖X'.1.1‖ ≤ R → ‖X'.1.2‖ ≤ R →
-        ∀ {yu yu' : E} {Y : ControlledPath α u v huv X.1.1 E}
-          {Y' : ControlledPath α u v huv X'.1.1 E},
+          ‖X.val.1‖ ≤ R → ‖X.val.2‖ ≤ R → ‖X'.val.1‖ ≤ R → ‖X'.val.2‖ ≤ R →
+        ∀ {yu yu' : E} {Y : ControlledPath α u v huv X.val.1 E}
+          {Y' : ControlledPath α u v huv X'.val.1 E},
           IsLinearRDESolution huv X Λ L yu Y → IsLinearRDESolution huv X' Λ L yu' Y' →
           ∀ q : Set.Icc u v, ‖Y.path q - Y'.path q‖ ≤ Astep * ‖yu - yu'‖ +
-            Bstep * ‖yu'‖ * (‖X.1.1 - X'.1.1‖ + ‖X.1.2 - X'.1.2‖)) := by
+            Bstep * ‖yu'‖ * (‖X.val.1 - X'.val.1‖ + ‖X.val.2 - X'.val.2‖)) := by
   obtain ⟨M₁, hM₁0, Cstep, hCs1, hsingle⟩ := exists_short_step_single_bound (B := B) hα Λ hΛ L hR
   have hCs0 : 0 ≤ Cstep := zero_le_one.trans hCs1
   obtain ⟨nΛ, hnΛ0, hnΛ_def⟩ : ∃ c ≥ 0, c = ‖Λ‖ := ⟨_, norm_nonneg Λ, rfl⟩
@@ -431,8 +438,8 @@ private lemma exists_short_step_bounds [CompleteSpace E] (hα : (1 / 3 : ℝ) < 
     ⟨‖D₁‖, by let _ : NormedAddCommGroup (V →L[ℝ] E) := ContinuousLinearMap.toNormedAddCommGroup
               exact norm_nonneg D₁, rfl⟩
   obtain ⟨nD₂, hnD₂, hnD₂_def⟩ : ∃ c ≥ 0, c = ‖D₂‖ := ⟨‖D₂‖, norm_nonneg D₂, rfl⟩
-  obtain ⟨ε₁, hε1_nn, hε₁_def⟩ : ∃ c ≥ 0, c = ‖X.1.1 - X'.1.1‖ := ⟨_, norm_nonneg _, rfl⟩
-  obtain ⟨ε₂, hε2_nn, hε₂_def⟩ : ∃ c ≥ 0, c = ‖X.1.2 - X'.1.2‖ := ⟨_, norm_nonneg _, rfl⟩
+  obtain ⟨ε₁, hε1_nn, hε₁_def⟩ : ∃ c ≥ 0, c = ‖X.val.1 - X'.val.1‖ := ⟨_, norm_nonneg _, rfl⟩
+  obtain ⟨ε₂, hε2_nn, hε₂_def⟩ : ∃ c ≥ 0, c = ‖X.val.2 - X'.val.2‖ := ⟨_, norm_nonneg _, rfl⟩
   have hD₁_le : ∀ s r : Set.Icc u v, ‖D₁ (s, r)‖ ≤ nD₁ * dist s r ^ (α : ℝ) :=
     fun s r ↦ hnD₁_def ▸ D₁.norm_apply_le s r
   have hD₂_le : ∀ s r : Set.Icc u v, ‖D₂ (s, r)‖ ≤ nD₂ * dist s r ^ ((2 * α : ℝ≥0) : ℝ) :=
@@ -440,16 +447,17 @@ private lemma exists_short_step_bounds [CompleteSpace E] (hα : (1 / 3 : ℝ) < 
   have hΔ_t0 : Δ t₀ = yu - yu' := by
     rw [hΔ_def]; dsimp only; rw [hY.path_basepoint, hY'.path_basepoint]
   have hΔ_inc : ∀ p q : Set.Icc u v, Δ q - Δ p =
-      L (Δ p) (X.1.1 (p, q)) + L (Y'.path p) ((X.1.1 - X'.1.1) (p, q)) + D₂ (p, q) := fun p q ↦ by
-    have hrY : Y.remainder (p, q) = Y.path q - Y.path p - L (Y.path p) (X.1.1 (p, q)) := by
+      L (Δ p) (X.val.1 (p, q)) + L (Y'.path p) ((X.val.1 - X'.val.1) (p, q)) + D₂ (p, q) :=
+          fun p q ↦ by
+    have hrY : Y.remainder (p, q) = Y.path q - Y.path p - L (Y.path p) (X.val.1 (p, q)) := by
       rw [ControlledPath.remainder_apply, hY.deriv_apply p]
-    have hrY' : Y'.remainder (p, q) = Y'.path q - Y'.path p - L (Y'.path p) (X'.1.1 (p, q)) := by
+    have hrY' : Y'.remainder (p, q) = Y'.path q - Y'.path p - L (Y'.path p) (X'.val.1 (p, q)) := by
       rw [ControlledPath.remainder_apply, hY'.deriv_apply p]
     rw [hΔ_def, hD₂_def, TwoParamHolderSpace.sub_apply, TwoParamHolderSpace.sub_apply]
     dsimp only; rw [hrY, hrY', map_sub (L (Y'.path p)), map_sub L, sub_apply]; abel
   have hd_le_h : ∀ p q : Set.Icc u v, dist p q ≤ h := fun p q ↦
     (Subtype.dist_eq p q).trans_le ((Metric.dist_le_diam_of_mem (Metric.isBounded_Icc u v)
-      p.2 q.2).trans_eq (Real.diam_Icc huv))
+      p.property q.property).trans_eq (Real.diam_Icc huv))
   have hrpow2_le : ∀ p q : Set.Icc u v,
       dist p q ^ ((2 * α : ℝ≥0) : ℝ) ≤ h ^ (α : ℝ) * dist p q ^ (α : ℝ) := fun p q ↦ by
     rw [NNReal.coe_mul, NNReal.coe_ofNat, mul_comm (2 : ℝ), Real.rpow_mul dist_nonneg,
@@ -465,13 +473,13 @@ private lemma exists_short_step_bounds [CompleteSpace E] (hα : (1 / 3 : ℝ) < 
         (mul_one _))
     have hnt0 : ‖Δ t₀‖ = ndyu := (congrArg norm hΔ_t0).trans hndyu_def.symm
     have hnyt0 : ‖Y'.path t₀‖ = nyu' := (congrArg norm hY'.path_basepoint).trans hnyu'_def.symm
-    have hb1 : ‖L (Δ t₀) (X.1.1 (t₀, q))‖ ≤ nL * R * ndyu :=
-      (norm_clm2_bound L hnL hnt0.le ((X.1.1.norm_apply_le t₀ q).trans
+    have hb1 : ‖L (Δ t₀) (X.val.1 (t₀, q))‖ ≤ nL * R * ndyu :=
+      (norm_clm2_bound L hnL hnt0.le ((X.val.1.norm_apply_le t₀ q).trans
         ((mul_le_mul hX1 hd1 (Real.rpow_nonneg dist_nonneg _) hR).trans_eq (mul_one R)))).trans_eq
         (by ring)
-    have hb2 : ‖L (Y'.path t₀) ((X.1.1 - X'.1.1) (t₀, q))‖ ≤ nL * nyu' * ε₁ :=
+    have hb2 : ‖L (Y'.path t₀) ((X.val.1 - X'.val.1) (t₀, q))‖ ≤ nL * nyu' * ε₁ :=
       (norm_clm2_bound L hnL hnyt0.le
-        (((X.1.1 - X'.1.1).norm_apply_le t₀ q).trans ((mul_le_mul hε₁_def.symm.le hd1
+        (((X.val.1 - X'.val.1).norm_apply_le t₀ q).trans ((mul_le_mul hε₁_def.symm.le hd1
           (Real.rpow_nonneg dist_nonneg _) hε1_nn).trans_eq (mul_one ε₁)))).trans_eq (by ring)
     have hb3 : ‖D₂ (t₀, q)‖ ≤ h ^ (α : ℝ) * nD₂ :=
       (hD₂_le t₀ q).trans ((mul_le_mul_of_nonneg_left hd2 hnD₂).trans_eq (mul_comm _ _))
@@ -498,12 +506,12 @@ private lemma exists_short_step_bounds [CompleteSpace E] (hα : (1 / 3 : ℝ) < 
         dsimp only; rw [map_sub, map_sub, map_sub]; abel
       have hΔp_le : ‖Δ p‖ ≤ (1 + nL * R) * ndyu + nL * nyu' * ε₁ + nD₂ :=
         (hΔ_sup p).trans (by linarith [mul_le_mul_of_nonneg_right hrpow1 hnD₂])
-      have hb1 := (norm_clm2_bound L hnL hΔp_le (((X.1.1.norm_apply_le p q).trans
+      have hb1 := (norm_clm2_bound L hnL hΔp_le (((X.val.1.norm_apply_le p q).trans
         (mul_le_mul_of_nonneg_right hX1 (Real.rpow_nonneg dist_nonneg _))).trans_eq
         (by rw [← hdpq_def]))).trans_eq
         (show _ = nL * R * ((1 + nL * R) * ndyu + nL * nyu' * ε₁ + nD₂) * dpq by ring)
       have hb2 := (norm_clm2_bound L hnL (hY'_cp p)
-        (((X.1.1 - X'.1.1).norm_apply_le p q).trans
+        (((X.val.1 - X'.val.1).norm_apply_le p q).trans
           ((mul_le_mul_of_nonneg_right hε₁_def.symm.le
             (Real.rpow_nonneg dist_nonneg _)).trans_eq (by rw [← hdpq_def])))).trans_eq
         (show _ = nL * Cpath * nyu' * ε₁ * dpq by ring)
@@ -539,47 +547,47 @@ private lemma exists_short_step_bounds [CompleteSpace E] (hα : (1 / 3 : ℝ) < 
       ⟨_, by positivity, rfl⟩
     rw [← hP_def, ← hQ_def]
     have hc1 : germCoboundary Ξ ((s : ℝ), (r : ℝ), (t : ℝ)) =
-        -L (Y.remainder (s, r)) (X.1.1 (r, t)) -
-          Λ (L.comp (Y.derivIncrement (s, r))) (X.1.2 (r, t)) := by
+        -L (Y.remainder (s, r)) (X.val.1 (r, t)) -
+          Λ (L.comp (Y.derivIncrement (s, r))) (X.val.2 (r, t)) := by
       rw [hΞ_def, hWY_def]
       exact (germCoboundary_roughGerm_coe X Λ hΛ (Y.mapCLM L) s r t).trans (congrArg₂ (· - ·)
-        (congrArg (fun f : V →L[ℝ] E ↦ -f (X.1.1 (r, t))) (Y.remainder_mapCLM_apply L (s, r)))
-        (congrArg (fun ψ ↦ Λ ψ (X.1.2 (r, t)))
+        (congrArg (fun f : V →L[ℝ] E ↦ -f (X.val.1 (r, t))) (Y.remainder_mapCLM_apply L (s, r)))
+        (congrArg (fun ψ ↦ Λ ψ (X.val.2 (r, t)))
           (by ext v; simp [ControlledPath.derivIncrement_apply])))
     have hc2 : germCoboundary Ξ' ((s : ℝ), (r : ℝ), (t : ℝ)) =
-        -L (Y'.remainder (s, r)) (X'.1.1 (r, t)) -
-          Λ (L.comp (Y'.derivIncrement (s, r))) (X'.1.2 (r, t)) := by
+        -L (Y'.remainder (s, r)) (X'.val.1 (r, t)) -
+          Λ (L.comp (Y'.derivIncrement (s, r))) (X'.val.2 (r, t)) := by
       rw [hΞ'_def, hWY'_def]
       exact (germCoboundary_roughGerm_coe X' Λ hΛ (Y'.mapCLM L) s r t).trans (congrArg₂ (· - ·)
-        (congrArg (fun f : V →L[ℝ] E ↦ -f (X'.1.1 (r, t))) (Y'.remainder_mapCLM_apply L (s, r)))
-        (congrArg (fun ψ ↦ Λ ψ (X'.1.2 (r, t)))
+        (congrArg (fun f : V →L[ℝ] E ↦ -f (X'.val.1 (r, t))) (Y'.remainder_mapCLM_apply L (s, r)))
+        (congrArg (fun ψ ↦ Λ ψ (X'.val.2 (r, t)))
           (by ext v; simp [ControlledPath.derivIncrement_apply])))
     have hsplit_c : germCoboundary (Ξ - Ξ') ((s : ℝ), (r : ℝ), (t : ℝ)) =
-        -(L (D₂ (s, r)) (X.1.1 (r, t)) + L (Y'.remainder (s, r)) ((X.1.1 - X'.1.1) (r, t))) -
-        (Λ (L.comp (D₁ (s, r))) (X.1.2 (r, t)) +
-          Λ (L.comp (Y'.derivIncrement (s, r))) ((X.1.2 - X'.1.2) (r, t))) := by
+        -(L (D₂ (s, r)) (X.val.1 (r, t)) + L (Y'.remainder (s, r)) ((X.val.1 - X'.val.1) (r, t))) -
+        (Λ (L.comp (D₁ (s, r))) (X.val.2 (r, t)) +
+          Λ (L.comp (Y'.derivIncrement (s, r))) ((X.val.2 - X'.val.2) (r, t))) := by
       rw [hD₂_def, hD₁_def, TwoParamHolderSpace.sub_apply, TwoParamHolderSpace.sub_apply,
         TwoParamHolderSpace.sub_apply, TwoParamHolderSpace.sub_apply]
       exact (congrFun (germCoboundary_sub Ξ Ξ') ((s : ℝ), (r : ℝ), (t : ℝ))).trans
         ((congrArg₂ (· - ·) hc1 hc2).trans (coboundary_bilinear_diff Λ L
-          (Y.remainder (s, r)) (Y'.remainder (s, r)) (X.1.1 (r, t)) (X'.1.1 (r, t))
-          (Y.derivIncrement (s, r)) (Y'.derivIncrement (s, r)) (X.1.2 (r, t)) (X'.1.2 (r, t))))
-    have ht1 := ((norm_clm2_bound L hnL (hD₂_le s r) ((X.1.1.norm_apply_le r t).trans
+          (Y.remainder (s, r)) (Y'.remainder (s, r)) (X.val.1 (r, t)) (X'.val.1 (r, t))
+          (Y.derivIncrement (s, r)) (Y'.derivIncrement (s, r)) (X.val.2 (r, t)) (X'.val.2 (r, t))))
+    have ht1 := ((norm_clm2_bound L hnL (hD₂_le s r) ((X.val.1.norm_apply_le r t).trans
       (mul_le_mul_of_nonneg_right hX1 (Real.rpow_nonneg dist_nonneg _)))).trans_eq
       (show _ = (nL * R * nD₂) * P by rw [hP_def]; ring))
     have ht2 := ((norm_clm2_bound L hnL ((Y'.remainder.norm_apply_le s r).trans
       (mul_le_mul_of_nonneg_right hY'_rem (Real.rpow_nonneg dist_nonneg _)))
-      (((X.1.1 - X'.1.1).norm_apply_le r t).trans (mul_le_mul_of_nonneg_right hε₁_def.symm.le
+      (((X.val.1 - X'.val.1).norm_apply_le r t).trans (mul_le_mul_of_nonneg_right hε₁_def.symm.le
         (Real.rpow_nonneg dist_nonneg _)))).trans_eq
       (show _ = (nL * Cstep * nyu' * ε₁) * P by rw [hP_def]; ring))
     have ht3 := ((norm_contraction_comp_bound Λ L hnΛ hnL (hD₁_le s r)
-      ((X.1.2.norm_apply_le r t).trans (mul_le_mul_of_nonneg_right hX2
+      ((X.val.2.norm_apply_le r t).trans (mul_le_mul_of_nonneg_right hX2
         (Real.rpow_nonneg dist_nonneg _)))).trans_eq
       (show _ = (nΛ * nL * R * nD₁) * Q by rw [hQ_def]; ring))
     have ht4 := ((norm_contraction_comp_bound Λ L hnΛ hnL
       ((Y'.derivIncrement.norm_apply_le s r).trans
         (mul_le_mul_of_nonneg_right hY'_inc (Real.rpow_nonneg dist_nonneg _)))
-      (((X.1.2 - X'.1.2).norm_apply_le r t).trans (mul_le_mul_of_nonneg_right hε₂_def.symm.le
+      (((X.val.2 - X'.val.2).norm_apply_le r t).trans (mul_le_mul_of_nonneg_right hε₂_def.symm.le
         (Real.rpow_nonneg dist_nonneg _)))).trans_eq
       (show _ = (nΛ * nL * Cstep * nyu' * ε₂) * Q by rw [hQ_def]; ring))
     rw [hsplit_c, sub_eq_add_neg]
@@ -609,30 +617,31 @@ private lemma exists_short_step_bounds [CompleteSpace E] (hα : (1 / 3 : ℝ) < 
           exact norm_germCoboundary_roughGerm_le X Λ hΛ WY hs hr ht hsr hrt)
         (fun _ _ _ hs hr ht hsr hrt ↦ by
           rw [timeControl_of_le (hsr.trans hrt)]
-          exact norm_germCoboundary_roughGerm_le X' Λ hΛ WY' hs hr ht hsr hrt) p.2 q.2).symm
+          exact norm_germCoboundary_roughGerm_le X' Λ hΛ WY' hs hr ht hsr hrt) p.property
+              q.property).symm
     have hD2_pq : D₂ (p, q) =
         (sewingMap (Ξ - Ξ') ((p : ℝ), (q : ℝ)) - (Ξ - Ξ') ((p : ℝ), (q : ℝ))) +
-        (Λ (L.comp (L (Δ p))) (X.1.2 (p, q)) +
-          Λ (L.comp (L (Y'.path p))) ((X.1.2 - X'.1.2) (p, q))) := by
+        (Λ (L.comp (L (Δ p))) (X.val.2 (p, q)) +
+          Λ (L.comp (L (Y'.path p))) ((X.val.2 - X'.val.2) (p, q))) := by
       have hYr : Y.remainder (p, q) =
-          sewingMap Ξ ((p : ℝ), (q : ℝ)) - L (Y.path p) (X.1.1 (p, q)) := by
+          sewingMap Ξ ((p : ℝ), (q : ℝ)) - L (Y.path p) (X.val.1 (p, q)) := by
         rw [ControlledPath.remainder_apply, hY.path_sub_eq_roughIntegral hΛ hα p q,
           hY.deriv_apply p, roughIntegral_apply, ← hWY_def, ← hΞ_def]
       have hY'r : Y'.remainder (p, q) =
-          sewingMap Ξ' ((p : ℝ), (q : ℝ)) - L (Y'.path p) (X'.1.1 (p, q)) := by
+          sewingMap Ξ' ((p : ℝ), (q : ℝ)) - L (Y'.path p) (X'.val.1 (p, q)) := by
         rw [ControlledPath.remainder_apply, hY'.path_sub_eq_roughIntegral hΛ hα p q,
           hY'.deriv_apply p, roughIntegral_apply, ← hWY'_def, ← hΞ'_def]
       have hΞp : Ξ ((p : ℝ), (q : ℝ)) =
-          L (Y.path p) (X.1.1 (p, q)) + Λ (L.comp (L (Y.path p))) (X.1.2 (p, q)) := by
+          L (Y.path p) (X.val.1 (p, q)) + Λ (L.comp (L (Y.path p))) (X.val.2 (p, q)) := by
         rw [hΞ_def, hWY_def]
         exact (roughGerm_coe huv X Λ (Y.mapCLM L) p q).trans (by
-          change L (Y.path p) (X.1.1 (p, q)) + Λ (L.comp (Y.deriv p)) (X.1.2 (p, q)) = _
+          change L (Y.path p) (X.val.1 (p, q)) + Λ (L.comp (Y.deriv p)) (X.val.2 (p, q)) = _
           rw [hY.deriv_apply p])
       have hΞ'p : Ξ' ((p : ℝ), (q : ℝ)) =
-          L (Y'.path p) (X'.1.1 (p, q)) + Λ (L.comp (L (Y'.path p))) (X'.1.2 (p, q)) := by
+          L (Y'.path p) (X'.val.1 (p, q)) + Λ (L.comp (L (Y'.path p))) (X'.val.2 (p, q)) := by
         rw [hΞ'_def, hWY'_def]
         exact (roughGerm_coe huv X' Λ (Y'.mapCLM L) p q).trans (by
-          change L (Y'.path p) (X'.1.1 (p, q)) + Λ (L.comp (Y'.deriv p)) (X'.1.2 (p, q)) = _
+          change L (Y'.path p) (X'.val.1 (p, q)) + Λ (L.comp (Y'.deriv p)) (X'.val.2 (p, q)) = _
           rw [hY'.deriv_apply p])
       rw [hD₂_def, TwoParamHolderSpace.sub_apply, TwoParamHolderSpace.sub_apply, hΔ_def]
       dsimp only
@@ -682,12 +691,12 @@ private lemma exists_short_step_bounds [CompleteSpace E] (hα : (1 / 3 : ℝ) < 
         have : nL * nyu' * (ε₁ + ε₂) = nL * nyu' * ε₁ + nL * nyu' * ε₂ := by ring
         linarith [show 0 ≤ nL * nyu' * ε₂ by positivity])
     have hb_ll1 := (norm_contraction_comp2_bound Λ L hnΛ hnL hΔp'
-      (((X.1.2.norm_apply_le p q).trans (mul_le_mul_of_nonneg_right hX2
+      (((X.val.2.norm_apply_le p q).trans (mul_le_mul_of_nonneg_right hX2
         (Real.rpow_nonneg dist_nonneg _))).trans_eq (by rw [← hdpq2_def]))).trans_eq
       (show _ = nΛ * nL ^ 2 * R * ((1 + nL * R) * ndyu + nL * nyu' * (ε₁ + ε₂) +
         ha * nD₂) * dpq2 by ring)
     have hb_ll2 := (norm_contraction_comp2_bound Λ L hnΛ hnL (hY'_cp p)
-      ((((X.1.2 - X'.1.2).norm_apply_le p q).trans (mul_le_mul_of_nonneg_right
+      ((((X.val.2 - X'.val.2).norm_apply_le p q).trans (mul_le_mul_of_nonneg_right
         (hε₂_def.symm.le.trans (le_add_of_nonneg_left hε1_nn))
         (Real.rpow_nonneg dist_nonneg _))).trans_eq (by rw [← hdpq2_def]))).trans_eq
       (show _ = nΛ * nL ^ 2 * Cpath * nyu' * (ε₁ + ε₂) * dpq2 by ring)
@@ -715,17 +724,17 @@ theorem exists_lipschitz_isLinearRDESolution_on_ball [CompleteSpace E] {a b : �
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] E) (u v : V), Λ Φ (B u v) = Φ u v)
     (hα : (1 / 3 : ℝ) < (α : ℝ)) (L : E →L[ℝ] (V →L[ℝ] E)) {R : ℝ} (hR : 0 ≤ R) :
     ∃ C₀ ≥ 0, ∃ C ≥ 0,
-      (∀ (X : HolderRoughPath B α (Set.Icc a b)), ‖X.1.1‖ ≤ R → ‖X.1.2‖ ≤ R →
-        ∀ {y₀ y₀' : E} {Y Y' : ControlledPath α a b hab X.1.1 E},
+      (∀ (X : HolderRoughPath B α (Set.Icc a b)), ‖X.val.1‖ ≤ R → ‖X.val.2‖ ≤ R →
+        ∀ {y₀ y₀' : E} {Y Y' : ControlledPath α a b hab X.val.1 E},
           IsLinearRDESolution hab X Λ L y₀ Y → IsLinearRDESolution hab X Λ L y₀' Y' →
             ‖Y - Y'‖ ≤ C₀ * ‖y₀ - y₀'‖) ∧
       (∀ (X X' : HolderRoughPath B α (Set.Icc a b)),
-        ‖X.1.1‖ ≤ R → ‖X.1.2‖ ≤ R → ‖X'.1.1‖ ≤ R → ‖X'.1.2‖ ≤ R →
-        ∀ {y₀ y₀' : E} {Y : ControlledPath α a b hab X.1.1 E}
-          {Y' : ControlledPath α a b hab X'.1.1 E},
+        ‖X.val.1‖ ≤ R → ‖X.val.2‖ ≤ R → ‖X'.val.1‖ ≤ R → ‖X'.val.2‖ ≤ R →
+        ∀ {y₀ y₀' : E} {Y : ControlledPath α a b hab X.val.1 E}
+          {Y' : ControlledPath α a b hab X'.val.1 E},
           IsLinearRDESolution hab X Λ L y₀ Y → IsLinearRDESolution hab X' Λ L y₀' Y' →
             ∀ t : Set.Icc a b, ‖Y.path t - Y'.path t‖ ≤ C * (1 + ‖y₀'‖) *
-              (‖y₀ - y₀'‖ + ‖X.1.1 - X'.1.1‖ + ‖X.1.2 - X'.1.2‖)) := by
+              (‖y₀ - y₀'‖ + ‖X.val.1 - X'.val.1‖ + ‖X.val.2 - X'.val.2‖)) := by
   let _ : NormedAddCommGroup (V →L[ℝ] E) := ContinuousLinearMap.toNormedAddCommGroup
   obtain ⟨M, hM0, Cstep, hCstep_one, Astep, hAstep_one, Bstep, hBstep_nn, hsingle, htwo_short⟩ :=
     exists_short_step_bounds (B := B) hα Λ hΛ L hR
@@ -742,8 +751,8 @@ theorem exists_lipschitz_isLinearRDESolution_on_ball [CompleteSpace E] {a b : �
       ((m + 2 : ℕ) : ℝ) * (1 + ((m + 3 : ℕ) : ℝ) * R) * Bpiece := ⟨_, by positivity, rfl⟩
   obtain ⟨G, hG_one, hG_def⟩ : ∃ c ≥ 1, c = Astep + Bstep * Cpath ^ (m + 1) :=
     ⟨_, by nlinarith [pow_nonneg hCp0 (m + 1)], rfl⟩
-  have hsingle_grid : ∀ (X : HolderRoughPath B α (Set.Icc a b)), ‖X.1.1‖ ≤ R → ‖X.1.2‖ ≤ R →
-      ∀ {d₀ : E} {D : ControlledPath α a b hab X.1.1 E}, IsLinearRDESolution hab X Λ L d₀ D →
+  have hsingle_grid : ∀ (X : HolderRoughPath B α (Set.Icc a b)), ‖X.val.1‖ ≤ R → ‖X.val.2‖ ≤ R →
+      ∀ {d₀ : E} {D : ControlledPath α a b hab X.val.1 E}, IsLinearRDESolution hab X Λ L d₀ D →
         (∀ k (hk : k ≤ m), ‖D.path ⟨u k, le_uniformGrid hab m k,
           uniformGrid_le hab (by omega)⟩‖ ≤ Cpath ^ k * ‖d₀‖) ∧ ‖D‖ ≤ C₀ * ‖d₀‖ := by
     intro X hX1 hX2 d₀ D hD
@@ -759,7 +768,8 @@ theorem exists_lipschitz_isLinearRDESolution_on_ball [CompleteSpace E] {a b : �
         have hlen := uniformGrid_succ_sub a b m k
         have hsb := (hsingle (uniformGrid_mono hab m k) (hlen.trans_le hh1)
           (by rw [hlen]; exact hstep) (X.restrict (le_uniformGrid hab m k) hub)
-          ((X.1.1.norm_restrictIcc_le _ _).trans hX1) ((X.1.2.norm_restrictIcc_le _ _).trans hX2)
+          ((X.val.1.norm_restrictIcc_le _ _).trans hX1)
+              ((X.val.2.norm_restrictIcc_le _ _).trans hX2)
           (hD.restrict (le_uniformGrid hab m k) (uniformGrid_mono hab m k) hub hΛ hα)).2
           ⟨u (k + 1), uniformGrid_mono hab m k, le_rfl⟩
         exact ((hCp_def ▸ hsb).trans (mul_le_mul_of_nonneg_left (ih (by omega)) hCp0)).trans_eq
@@ -773,7 +783,8 @@ theorem exists_lipschitz_isLinearRDESolution_on_ball [CompleteSpace E] {a b : �
       intro p q ap hpq qb hlen hM hp_bd
       have hle : ‖D.restrict ap hpq qb‖ ≤ Bpiece * ‖d₀‖ :=
         (((hsingle hpq hlen hM (X.restrict ap qb)
-          ((X.1.1.norm_restrictIcc_le _ _).trans hX1) ((X.1.2.norm_restrictIcc_le _ _).trans hX2)
+          ((X.val.1.norm_restrictIcc_le _ _).trans hX1)
+              ((X.val.2.norm_restrictIcc_le _ _).trans hX2)
           (hD.restrict ap hpq qb hΛ hα)).1).trans
           (mul_le_mul_of_nonneg_left hp_bd hCs0)).trans_eq (by rw [hBp_def]; ring)
       have := (D.restrict ap hpq qb).norm_def
@@ -796,29 +807,29 @@ theorem exists_lipschitz_isLinearRDESolution_on_ball [CompleteSpace E] {a b : �
       let Dq := D.restrict le_rfl (ac.trans hcq) qb
       let Dl := Dq.restrict le_rfl ac hcq; let Dr := Dq.restrict ac hcq le_rfl
       have hglue :=
-        (ControlledPath.glue_restrict_self ac hcq (X.restrict le_rfl qb).2.fst_add Dq).symm
+        (ControlledPath.glue_restrict_self ac hcq (X.restrict le_rfl qb).property.fst_add Dq).symm
       have hleq : Dl = D.restrict le_rfl ac (hcq.trans qb) :=
         ControlledPath.restrict_restrict D _ _ _ _ _ _
       have hreq : Dr = D.restrict ac hcq qb := ControlledPath.restrict_restrict D _ _ _ _ _ _
       have hg_inc := (congrArg (fun Z ↦ ‖Z.derivIncrement‖) hglue).le.trans
         ((ControlledPath.norm_derivIncrement_glue_le (hab := ac.trans hcq) ac hcq
-          (X.restrict le_rfl qb).2.fst_add Dl Dr rfl rfl).trans_eq
+          (X.restrict le_rfl qb).property.fst_add Dl Dr rfl rfl).trans_eq
           (congrArg₂ (· + ·) (congrArg (fun Z ↦ ‖Z.derivIncrement‖) hleq)
             (congrArg (fun Z ↦ ‖Z.derivIncrement‖) hreq)))
       have hg_rem := (congrArg (fun Z ↦ ‖Z.remainder‖) hglue).le.trans
         ((ControlledPath.norm_remainder_glue_le (hab := ac.trans hcq) ac hcq
-          (X.restrict le_rfl qb).2.fst_add Dl Dr rfl rfl).trans_eq
+          (X.restrict le_rfl qb).property.fst_add Dl Dr rfl rfl).trans_eq
           (congrArg₂ (· + ·) (congrArg₂ (· + ·) (congrArg (fun Z ↦ ‖Z.remainder‖) hleq)
-            (congrArg (fun Z ↦ ‖Z.remainder‖) hreq)) (congrArg (· * ‖(X.restrict le_rfl qb).1.1‖)
+            (congrArg (fun Z ↦ ‖Z.remainder‖) hreq)) (congrArg (· * ‖(X.restrict le_rfl qb).val.1‖)
               (congrArg₂ (· + ·) (congrArg (fun Z ↦ ‖Z.derivIncrement‖) hleq)
                 (congrArg (fun Z ↦ ‖Z.derivIncrement‖) hreq)))))
       dsimp only [Dq] at hg_inc hg_rem
       refine ⟨(hg_inc.trans (add_le_add hi_l hi_r)).trans_eq (by push_cast; ring), ?_⟩
       have hkm : ((k + 1 : ℕ) : ℝ) + 1 ≤ ((m + 3 : ℕ) : ℝ) := by exact_mod_cast (by omega)
       have hcross : (‖(D.restrict le_rfl ac (hcq.trans qb)).derivIncrement‖ +
-          ‖(D.restrict ac hcq qb).derivIncrement‖) * ‖(X.restrict le_rfl qb).1.1‖ ≤
+          ‖(D.restrict ac hcq qb).derivIncrement‖) * ‖(X.restrict le_rfl qb).val.1‖ ≤
           ((m + 3 : ℕ) : ℝ) * R * Bpiece * ‖d₀‖ :=
-        ((mul_le_mul (add_le_add hi_l hi_r) ((X.1.1.norm_restrictIcc_le _ _).trans hX1)
+        ((mul_le_mul (add_le_add hi_l hi_r) ((X.val.1.norm_restrictIcc_le _ _).trans hX1)
           (norm_nonneg _) (by positivity)).trans_eq (by ring)).trans
           (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
             (mul_le_mul_of_nonneg_right hkm hR) hBpiece_nn) (norm_nonneg d₀))
@@ -870,7 +881,7 @@ theorem exists_lipschitz_isLinearRDESolution_on_ball [CompleteSpace E] {a b : �
   intro X X' hX1 hX2 hX'1 hX'2 y₀ y₀' Y Y' hY hY'
   have hY'_grid := (hsingle_grid X' hX'1 hX'2 hY').1
   obtain ⟨S, hS_nn, hS_def⟩ :
-      ∃ c ≥ 0, c = (1 + ‖y₀'‖) * (‖y₀ - y₀'‖ + ‖X.1.1 - X'.1.1‖ + ‖X.1.2 - X'.1.2‖) :=
+      ∃ c ≥ 0, c = (1 + ‖y₀'‖) * (‖y₀ - y₀'‖ + ‖X.val.1 - X'.val.1‖ + ‖X.val.2 - X'.val.2‖) :=
     ⟨_, by positivity, rfl⟩
   have htwo_piece : ∀ {p q : ℝ} (ap : a ≤ p) (hpq : p ≤ q) (qb : q ≤ b), q - p = h →
       ‖Y'.path ⟨p, ap, hpq.trans qb⟩‖ ≤ Cpath ^ (m + 1) * ‖y₀'‖ →
@@ -879,22 +890,23 @@ theorem exists_lipschitz_isLinearRDESolution_on_ball [CompleteSpace E] {a b : �
     intro p q ap hpq qb hlen hp_Y' k hp_Δ t hpt htq
     have htb := htwo_short hpq (hlen.trans_le hh1) (by rw [hlen]; exact hstep)
       (X.restrict ap qb) (X'.restrict ap qb)
-      ((X.1.1.norm_restrictIcc_le _ _).trans hX1) ((X.1.2.norm_restrictIcc_le _ _).trans hX2)
-      ((X'.1.1.norm_restrictIcc_le _ _).trans hX'1) ((X'.1.2.norm_restrictIcc_le _ _).trans hX'2)
-      (hY.restrict ap hpq qb hΛ hα) (hY'.restrict ap hpq qb hΛ hα) ⟨t.1, hpt, htq⟩
-    have hε1 : ‖(X.restrict ap qb).1.1 - (X'.restrict ap qb).1.1‖ ≤ ‖X.1.1 - X'.1.1‖ := by
+      ((X.val.1.norm_restrictIcc_le _ _).trans hX1) ((X.val.2.norm_restrictIcc_le _ _).trans hX2)
+      ((X'.val.1.norm_restrictIcc_le _ _).trans hX'1)
+          ((X'.val.2.norm_restrictIcc_le _ _).trans hX'2)
+      (hY.restrict ap hpq qb hΛ hα) (hY'.restrict ap hpq qb hΛ hα) ⟨t.val, hpt, htq⟩
+    have hε1 : ‖(X.restrict ap qb).val.1 - (X'.restrict ap qb).val.1‖ ≤ ‖X.val.1 - X'.val.1‖ := by
       rw [HolderRoughPath.fst_restrict, HolderRoughPath.fst_restrict,
-        ← TwoParamHolderSpace.restrictIcc_sub]; exact (X.1.1 - X'.1.1).norm_restrictIcc_le ap qb
-    have hε2 : ‖(X.restrict ap qb).1.2 - (X'.restrict ap qb).1.2‖ ≤ ‖X.1.2 - X'.1.2‖ := by
+        ← TwoParamHolderSpace.restrictIcc_sub]; exact (X.val.1 - X'.val.1).norm_restrictIcc_le ap qb
+    have hε2 : ‖(X.restrict ap qb).val.2 - (X'.restrict ap qb).val.2‖ ≤ ‖X.val.2 - X'.val.2‖ := by
       rw [HolderRoughPath.snd_restrict, HolderRoughPath.snd_restrict,
-        ← TwoParamHolderSpace.restrictIcc_sub]; exact (X.1.2 - X'.1.2).norm_restrictIcc_le ap qb
-    have hyS : ‖y₀'‖ * (‖(X.restrict ap qb).1.1 - (X'.restrict ap qb).1.1‖ +
-        ‖(X.restrict ap qb).1.2 - (X'.restrict ap qb).1.2‖) ≤ S := by
+        ← TwoParamHolderSpace.restrictIcc_sub]; exact (X.val.2 - X'.val.2).norm_restrictIcc_le ap qb
+    have hyS : ‖y₀'‖ * (‖(X.restrict ap qb).val.1 - (X'.restrict ap qb).val.1‖ +
+        ‖(X.restrict ap qb).val.2 - (X'.restrict ap qb).val.2‖) ≤ S := by
       rw [hS_def]; exact mul_le_mul (le_add_of_nonneg_left zero_le_one)
         (by linarith [norm_nonneg (y₀ - y₀')]) (by positivity) (by positivity)
     have hsrc : Bstep * ‖Y'.path ⟨p, ap, hpq.trans qb⟩‖ *
-        (‖(X.restrict ap qb).1.1 - (X'.restrict ap qb).1.1‖ +
-          ‖(X.restrict ap qb).1.2 - (X'.restrict ap qb).1.2‖) ≤
+        (‖(X.restrict ap qb).val.1 - (X'.restrict ap qb).val.1‖ +
+          ‖(X.restrict ap qb).val.2 - (X'.restrict ap qb).val.2‖) ≤
         Bstep * Cpath ^ (m + 1) * (G ^ k * S) :=
       ((mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hp_Y' hBstep_nn)
         (by positivity)).trans_eq (by ring)).trans (mul_le_mul_of_nonneg_left
@@ -909,10 +921,10 @@ theorem exists_lipschitz_isLinearRDESolution_on_ball [CompleteSpace E] {a b : �
     | zero =>
       intro _ t ht
       rw [show t = controlledBasepoint hab from
-        Subtype.ext (le_antisymm (ht.trans (by simp [u, uniformGrid])) t.2.1),
+        Subtype.ext (le_antisymm (ht.trans (by simp [u, uniformGrid])) t.property.1),
         hY.path_basepoint, hY'.path_basepoint, pow_zero, one_mul, hS_def]
-      exact (show ‖y₀ - y₀'‖ ≤ 1 * (‖y₀ - y₀'‖ + ‖X.1.1 - X'.1.1‖ + ‖X.1.2 - X'.1.2‖) by
-        linarith [norm_nonneg (X.1.1 - X'.1.1), norm_nonneg (X.1.2 - X'.1.2)]).trans
+      exact (show ‖y₀ - y₀'‖ ≤ 1 * (‖y₀ - y₀'‖ + ‖X.val.1 - X'.val.1‖ + ‖X.val.2 - X'.val.2‖) by
+        linarith [norm_nonneg (X.val.1 - X'.val.1), norm_nonneg (X.val.2 - X'.val.2)]).trans
         (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right (norm_nonneg y₀')) (by positivity))
     | succ k ih =>
       intro hk t ht; rcases le_total (t : ℝ) (u k) with hle | hge
@@ -932,17 +944,17 @@ theorem exists_lipschitz_isLinearRDESolution_on_ball [CompleteSpace E] {a b : �
     exact htwo_piece (le_uniformGrid hab m m) hum_le_b le_rfl (sub_uniformGrid_last a b m)
       ((hY'_grid m le_rfl).trans (mul_le_mul_of_nonneg_right
         (pow_le_pow_right₀ hCpath_one (Nat.le_succ m)) (norm_nonneg y₀')))
-      (hind_two m le_rfl ⟨u m, le_uniformGrid hab m m, hum_le_b⟩ le_rfl) t hge t.2.2
+      (hind_two m le_rfl ⟨u m, le_uniformGrid hab m m, hum_le_b⟩ le_rfl) t hge t.property.2
 
 /-- Global uniqueness of controlled solutions to $\mathrm{d}Y = L(Y)\,\mathrm{d}\mathbf{X}$. -/
 theorem IsLinearRDESolution.unique [CompleteSpace E] {a b : ℝ} {hab : a ≤ b}
     {X : HolderRoughPath B α (Set.Icc a b)} {Λ : (V →L[ℝ] V →L[ℝ] E) →L[ℝ] (W →L[ℝ] E)}
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] E) (u v : V), Λ Φ (B u v) = Φ u v) (hα : (1 / 3 : ℝ) < (α : ℝ))
-    {L : E →L[ℝ] (V →L[ℝ] E)} {y₀ : E} {Y₁ Y₂ : ControlledPath α a b hab X.1.1 E}
+    {L : E →L[ℝ] (V →L[ℝ] E)} {y₀ : E} {Y₁ Y₂ : ControlledPath α a b hab X.val.1 E}
     (h₁ : IsLinearRDESolution hab X Λ L y₀ Y₁) (h₂ : IsLinearRDESolution hab X Λ L y₀ Y₂) :
     Y₁ = Y₂ := by
   obtain ⟨_, _, _, _, hfixed, _⟩ := exists_lipschitz_isLinearRDESolution_on_ball hab Λ hΛ hα L
-    ((norm_nonneg X.1.1).trans (le_max_left ‖X.1.1‖ ‖X.1.2‖))
+    ((norm_nonneg X.val.1).trans (le_max_left ‖X.val.1‖ ‖X.val.2‖))
   have hb := hfixed X (le_max_left _ _) (le_max_right _ _) h₁ h₂
   rw [sub_self, norm_zero, mul_zero] at hb; exact sub_eq_zero.mp (norm_le_zero_iff.mp hb)
 
@@ -956,12 +968,12 @@ include hΛ hα
 /-- Global existence and uniqueness of a controlled solution to $\mathrm{d}Y = L(Y)\,
 \mathrm{d}\mathbf{X}$ ($1/3 < \alpha$). -/
 theorem existsUnique_isLinearRDESolution :
-    ∃! Y : ControlledPath α a b hab X.1.1 E, IsLinearRDESolution hab X Λ L y₀ Y :=
+    ∃! Y : ControlledPath α a b hab X.val.1 E, IsLinearRDESolution hab X Λ L y₀ Y :=
   let ⟨Y, hY⟩ := exists_isLinearRDESolution hab X Λ hΛ hα L y₀
   ⟨Y, hY, fun _ hY' ↦ hY'.unique hΛ hα hY⟩
 
 /-- Canonical global controlled solution of $\mathrm{d}Y = L(Y)\,\mathrm{d}\mathbf{X}$. -/
-noncomputable def linearRDESolution : ControlledPath α a b hab X.1.1 E :=
+noncomputable def linearRDESolution : ControlledPath α a b hab X.val.1 E :=
   (existsUnique_isLinearRDESolution hab X Λ hΛ hα L y₀).choose
 
 /-- `RoughPath.linearRDESolution` solves `RoughPath.IsLinearRDESolution`. -/
@@ -984,7 +996,7 @@ end SolutionMap
 theorem eq_linearRDESolution_of_isLinearRDESolution [CompleteSpace E] {a b : ℝ} {hab : a ≤ b}
     {X : HolderRoughPath B α (Set.Icc a b)} {Λ : (V →L[ℝ] V →L[ℝ] E) →L[ℝ] (W →L[ℝ] E)}
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] E) (u v : V), Λ Φ (B u v) = Φ u v) (hα : (1 / 3 : ℝ) < (α : ℝ))
-    {L : E →L[ℝ] (V →L[ℝ] E)} {y₀ : E} {Y : ControlledPath α a b hab X.1.1 E}
+    {L : E →L[ℝ] (V →L[ℝ] E)} {y₀ : E} {Y : ControlledPath α a b hab X.val.1 E}
     (hY : IsLinearRDESolution hab X Λ L y₀ Y) : Y = linearRDESolution hab X Λ hΛ hα L y₀ :=
   hY.unique hΛ hα (linearRDESolution_spec hab X Λ hΛ hα L y₀)
 
@@ -995,42 +1007,45 @@ theorem tendstoUniformly_linearRDESolution_path_of_tendsto [CompleteSpace E]
     {Xseq : ι → HolderRoughPath B α (Set.Icc a b)} (Λ : (V →L[ℝ] V →L[ℝ] E) →L[ℝ] (W →L[ℝ] E))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] E) (u v : V), Λ Φ (B u v) = Φ u v) (hα : (1 / 3 : ℝ) < (α : ℝ))
     (L : E →L[ℝ] (V →L[ℝ] E)) {y₀ : E} {yseq : ι → E}
-    (hX : Filter.Tendsto (fun i ↦ (Xseq i).1) l (𝓝 X.1)) (hy : Filter.Tendsto yseq l (𝓝 y₀)) :
+    (hX : Filter.Tendsto (fun i ↦ (Xseq i).val) l (𝓝 X.val)) (hy : Filter.Tendsto yseq l (𝓝 y₀)) :
     TendstoUniformly (fun i t ↦ (linearRDESolution hab (Xseq i) Λ hΛ hα L (yseq i)).path t)
       (fun t ↦ (linearRDESolution hab X Λ hΛ hα L y₀).path t) l := by
-  let R : ℝ := max ‖X.1.1‖ ‖X.1.2‖ + 1
-  have hR_nn : 0 ≤ R := by have := norm_nonneg X.1.1; dsimp [R]; positivity
+  let R : ℝ := max ‖X.val.1‖ ‖X.val.2‖ + 1
+  have hR_nn : 0 ≤ R := by have := norm_nonneg X.val.1; dsimp [R]; positivity
   obtain ⟨_, _, C, hC, _, htwo⟩ := exists_lipschitz_isLinearRDESolution_on_ball hab Λ hΛ hα L hR_nn
   have hX1 := continuous_fst.continuousAt.tendsto.comp hX
   have hX2 := continuous_snd.continuousAt.tendsto.comp hX
-  have hev1 : ∀ᶠ i in l, ‖(Xseq i).1.1 - X.1.1‖ < 1 :=
+  have hev1 : ∀ᶠ i in l, ‖(Xseq i).val.1 - X.val.1‖ < 1 :=
     (Metric.tendsto_nhds.mp hX1 1 zero_lt_one).mono fun _ hi ↦ by rwa [dist_eq_norm] at hi
-  have hev2 : ∀ᶠ i in l, ‖(Xseq i).1.2 - X.1.2‖ < 1 :=
+  have hev2 : ∀ᶠ i in l, ‖(Xseq i).val.2 - X.val.2‖ < 1 :=
     (Metric.tendsto_nhds.mp hX2 1 zero_lt_one).mono fun _ hi ↦ by rwa [dist_eq_norm] at hi
   have hsum0 : Filter.Tendsto (fun i ↦ (C + 1) * (1 + ‖y₀‖) *
-      (‖yseq i - y₀‖ + ‖(Xseq i).1.1 - X.1.1‖ + ‖(Xseq i).1.2 - X.1.2‖)) l (𝓝 0) := by
+      (‖yseq i - y₀‖ + ‖(Xseq i).val.1 - X.val.1‖ + ‖(Xseq i).val.2 - X.val.2‖)) l (𝓝 0) := by
     have hd1 : Filter.Tendsto (fun i ↦ ‖yseq i - y₀‖) l (𝓝 0) := by
       simpa [sub_self] using (hy.sub (tendsto_const_nhds (x := y₀))).norm
-    have hd2 : Filter.Tendsto (fun i ↦ ‖(Xseq i).1.1 - X.1.1‖) l (𝓝 0) := by
-      simpa [sub_self] using (hX1.sub (tendsto_const_nhds (x := X.1.1))).norm
-    have hd3 : Filter.Tendsto (fun i ↦ ‖(Xseq i).1.2 - X.1.2‖) l (𝓝 0) := by
-      simpa [sub_self] using (hX2.sub (tendsto_const_nhds (x := X.1.2))).norm
+    have hd2 : Filter.Tendsto (fun i ↦ ‖(Xseq i).val.1 - X.val.1‖) l (𝓝 0) := by
+      simpa [sub_self] using (hX1.sub (tendsto_const_nhds (x := X.val.1))).norm
+    have hd3 : Filter.Tendsto (fun i ↦ ‖(Xseq i).val.2 - X.val.2‖) l (𝓝 0) := by
+      simpa [sub_self] using (hX2.sub (tendsto_const_nhds (x := X.val.2))).norm
     simpa using tendsto_const_nhds.mul ((hd1.add hd2).add hd3)
   rw [Metric.tendstoUniformly_iff]; intro ε hε
   filter_upwards [hev1, hev2, hsum0.eventually (gt_mem_nhds hε)] with i hi1 hi2 hiε t
   have hlip := htwo (Xseq i) X
-    (by have := norm_sub_norm_le (Xseq i).1.1 X.1.1; have := le_max_left ‖X.1.1‖ ‖X.1.2‖
-        change ‖(Xseq i).1.1‖ ≤ max ‖X.1.1‖ ‖X.1.2‖ + 1; linarith)
-    (by have := norm_sub_norm_le (Xseq i).1.2 X.1.2; have := le_max_right ‖X.1.1‖ ‖X.1.2‖
-        change ‖(Xseq i).1.2‖ ≤ max ‖X.1.1‖ ‖X.1.2‖ + 1; linarith)
-    ((le_max_left _ _).trans (show max ‖X.1.1‖ ‖X.1.2‖ ≤ max ‖X.1.1‖ ‖X.1.2‖ + 1 by linarith))
-    ((le_max_right _ _).trans (show max ‖X.1.1‖ ‖X.1.2‖ ≤ max ‖X.1.1‖ ‖X.1.2‖ + 1 by linarith))
+    (by have := norm_sub_norm_le (Xseq i).val.1 X.val.1; have := le_max_left ‖X.val.1‖ ‖X.val.2‖
+        change ‖(Xseq i).val.1‖ ≤ max ‖X.val.1‖ ‖X.val.2‖ + 1; linarith)
+    (by have := norm_sub_norm_le (Xseq i).val.2 X.val.2; have := le_max_right ‖X.val.1‖ ‖X.val.2‖
+        change ‖(Xseq i).val.2‖ ≤ max ‖X.val.1‖ ‖X.val.2‖ + 1; linarith)
+    ((le_max_left _ _).trans (show max ‖X.val.1‖ ‖X.val.2‖ ≤
+        max ‖X.val.1‖ ‖X.val.2‖ + 1 by linarith))
+    ((le_max_right _ _).trans (show max ‖X.val.1‖ ‖X.val.2‖ ≤
+        max ‖X.val.1‖ ‖X.val.2‖ + 1 by linarith))
     (linearRDESolution_spec hab (Xseq i) Λ hΛ hα L (yseq i))
     (linearRDESolution_spec hab X Λ hΛ hα L y₀) t
   rw [dist_comm, dist_eq_norm]
-  exact (hlip.trans (show C * (1 + ‖y₀‖) * (‖yseq i - y₀‖ + ‖(Xseq i).1.1 - X.1.1‖ +
-    ‖(Xseq i).1.2 - X.1.2‖) ≤ (C + 1) * (1 + ‖y₀‖) * (‖yseq i - y₀‖ + ‖(Xseq i).1.1 - X.1.1‖ +
-    ‖(Xseq i).1.2 - X.1.2‖) by gcongr; linarith)).trans_lt hiε
+  exact (hlip.trans (show C * (1 + ‖y₀‖) * (‖yseq i - y₀‖ + ‖(Xseq i).val.1 - X.val.1‖ +
+    ‖(Xseq i).val.2 - X.val.2‖) ≤
+        (C + 1) * (1 + ‖y₀‖) * (‖yseq i - y₀‖ + ‖(Xseq i).val.1 - X.val.1‖ +
+    ‖(Xseq i).val.2 - X.val.2‖) by gcongr; linarith)).trans_lt hiε
 
 /-- Pointwise trajectory convergence of `RoughPath.linearRDESolution` under rough-path and
 initial-condition convergence along an arbitrary filter. -/
@@ -1039,7 +1054,7 @@ theorem tendsto_linearRDESolution_path_of_tendsto [CompleteSpace E]
     {Xseq : ι → HolderRoughPath B α (Set.Icc a b)} (Λ : (V →L[ℝ] V →L[ℝ] E) →L[ℝ] (W →L[ℝ] E))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] E) (u v : V), Λ Φ (B u v) = Φ u v) (hα : (1 / 3 : ℝ) < (α : ℝ))
     (L : E →L[ℝ] (V →L[ℝ] E)) {y₀ : E} {yseq : ι → E}
-    (hX : Filter.Tendsto (fun i ↦ (Xseq i).1) l (𝓝 X.1)) (hy : Filter.Tendsto yseq l (𝓝 y₀))
+    (hX : Filter.Tendsto (fun i ↦ (Xseq i).val) l (𝓝 X.val)) (hy : Filter.Tendsto yseq l (𝓝 y₀))
     (t : Set.Icc a b) :
     Filter.Tendsto (fun i ↦ (linearRDESolution hab (Xseq i) Λ hΛ hα L (yseq i)).path t) l
       (𝓝 ((linearRDESolution hab X Λ hΛ hα L y₀).path t)) :=
@@ -1051,33 +1066,37 @@ theorem exists_norm_linearRDESolution_path_sub_le_geom [CompleteSpace E] {a b : 
     (Λ : (V →L[ℝ] V →L[ℝ] E) →L[ℝ] (W →L[ℝ] E))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] E) (u v : V), Λ Φ (B u v) = Φ u v) (hα : (1 / 3 : ℝ) < (α : ℝ))
     (L : E →L[ℝ] (V →L[ℝ] E)) (y₀ : E) {K ρ : ℝ} (hK : 0 ≤ K) (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
-    (hrate : ∀ n : ℕ, ‖X.1 - (Xseq n).1‖ ≤ K * ρ ^ n) :
+    (hrate : ∀ n : ℕ, ‖X.val - (Xseq n).val‖ ≤ K * ρ ^ n) :
     ∃ C' ≥ 0, ∀ (n : ℕ) (t : Set.Icc a b),
       ‖(linearRDESolution hab X Λ hΛ hα L y₀).path t -
           (linearRDESolution hab (Xseq n) Λ hΛ hα L y₀).path t‖ ≤ C' * ρ ^ n := by
-  let R : ℝ := max ‖X.1.1‖ ‖X.1.2‖ + K
-  have hR_nn : 0 ≤ R := by have := norm_nonneg X.1.1; dsimp [R]; positivity
+  let R : ℝ := max ‖X.val.1‖ ‖X.val.2‖ + K
+  have hR_nn : 0 ≤ R := by have := norm_nonneg X.val.1; dsimp [R]; positivity
   obtain ⟨_, _, C, hC, _, htwo⟩ := exists_lipschitz_isLinearRDESolution_on_ball hab Λ hΛ hα L hR_nn
   refine ⟨2 * C * (1 + ‖y₀‖) * K, by positivity, fun n t ↦ ?_⟩
   have hpow1 : ρ ^ n ≤ 1 := pow_le_one₀ hρ0 hρ1
-  have hd1 : ‖(Xseq n).1.1 - X.1.1‖ ≤ K * ρ ^ n := by
-    rw [norm_sub_rev]; exact (norm_fst_le (X.1 - (Xseq n).1)).trans (hrate n)
-  have hd2 : ‖(Xseq n).1.2 - X.1.2‖ ≤ K * ρ ^ n := by
-    rw [norm_sub_rev]; exact (norm_snd_le (X.1 - (Xseq n).1)).trans (hrate n)
+  have hd1 : ‖(Xseq n).val.1 - X.val.1‖ ≤ K * ρ ^ n := by
+    rw [norm_sub_rev]; exact (norm_fst_le (X.val - (Xseq n).val)).trans (hrate n)
+  have hd2 : ‖(Xseq n).val.2 - X.val.2‖ ≤ K * ρ ^ n := by
+    rw [norm_sub_rev]; exact (norm_snd_le (X.val - (Xseq n).val)).trans (hrate n)
   have hlip := htwo (Xseq n) X
-    (by have := norm_sub_norm_le (Xseq n).1.1 X.1.1; have := mul_le_mul_of_nonneg_left hpow1 hK
-        have := le_max_left ‖X.1.1‖ ‖X.1.2‖; change ‖(Xseq n).1.1‖ ≤ max ‖X.1.1‖ ‖X.1.2‖ + K
+    (by have := norm_sub_norm_le (Xseq n).val.1 X.val.1; have := mul_le_mul_of_nonneg_left hpow1 hK
+        have := le_max_left ‖X.val.1‖ ‖X.val.2‖; change ‖(Xseq n).val.1‖ ≤
+            max ‖X.val.1‖ ‖X.val.2‖ + K
         linarith)
-    (by have := norm_sub_norm_le (Xseq n).1.2 X.1.2; have := mul_le_mul_of_nonneg_left hpow1 hK
-        have := le_max_right ‖X.1.1‖ ‖X.1.2‖; change ‖(Xseq n).1.2‖ ≤ max ‖X.1.1‖ ‖X.1.2‖ + K
+    (by have := norm_sub_norm_le (Xseq n).val.2 X.val.2; have := mul_le_mul_of_nonneg_left hpow1 hK
+        have := le_max_right ‖X.val.1‖ ‖X.val.2‖; change ‖(Xseq n).val.2‖ ≤
+            max ‖X.val.1‖ ‖X.val.2‖ + K
         linarith)
-    ((le_max_left _ _).trans (show max ‖X.1.1‖ ‖X.1.2‖ ≤ max ‖X.1.1‖ ‖X.1.2‖ + K by linarith))
-    ((le_max_right _ _).trans (show max ‖X.1.1‖ ‖X.1.2‖ ≤ max ‖X.1.1‖ ‖X.1.2‖ + K by linarith))
+    ((le_max_left _ _).trans (show max ‖X.val.1‖ ‖X.val.2‖ ≤
+        max ‖X.val.1‖ ‖X.val.2‖ + K by linarith))
+    ((le_max_right _ _).trans (show max ‖X.val.1‖ ‖X.val.2‖ ≤
+        max ‖X.val.1‖ ‖X.val.2‖ + K by linarith))
     (linearRDESolution_spec hab (Xseq n) Λ hΛ hα L y₀)
     (linearRDESolution_spec hab X Λ hΛ hα L y₀) t
   rw [norm_sub_rev]
-  exact (hlip.trans (mul_le_mul_of_nonneg_left (show ‖y₀ - y₀‖ + ‖(Xseq n).1.1 - X.1.1‖ +
-    ‖(Xseq n).1.2 - X.1.2‖ ≤ 0 + K * ρ ^ n + K * ρ ^ n by rw [sub_self, norm_zero]; linarith)
+  exact (hlip.trans (mul_le_mul_of_nonneg_left (show ‖y₀ - y₀‖ + ‖(Xseq n).val.1 - X.val.1‖ +
+    ‖(Xseq n).val.2 - X.val.2‖ ≤ 0 + K * ρ ^ n + K * ρ ^ n by rw [sub_self, norm_zero]; linarith)
     (by positivity))).trans_eq (by ring)
 end StabilityAndUniqueness
 end RoughPath

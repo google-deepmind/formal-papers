@@ -1,11 +1,9 @@
 module
-
 public import Mathlib.CategoryTheory.Products.Associator
 public import Mathlib.CategoryTheory.Profunctor.Comp
 
 /-!
 # Promonoidal Categories, Symmetric Promonoidal Categories, and Multiplicative Kernels
-
 Day's theory of promonoidal categories, symmetric promonoidal categories, and multiplicative
 kernels (Day 1970, Day 1973):
 
@@ -19,7 +17,9 @@ kernels (Day 1970, Day 1973):
 * **Multiplicative kernels**: `CategoryTheory.MultiplicativeKernel` (profunctor `K` with
   `tensorIso : K ∘ P ≅ Q ∘ (K × K)` and `unitIso : K ∘ I ≅ J` satisfying associativity and
   left/right unitality coherence), `.ofComponents`, `.ofSameUniv`, `.ofIso`, `.id`, `.idSmall`.
--/
+## References
+* James Hefford, Aleks Kissinger, *On the Pre- and Promonoidal Structure of
+  Spacetime*, arXiv:2206.09678 (2022) (CC BY 4.0). -/
 
 @[expose] public section
 universe w w₁ w₂ v v₁ v₂ u u₁ u₂

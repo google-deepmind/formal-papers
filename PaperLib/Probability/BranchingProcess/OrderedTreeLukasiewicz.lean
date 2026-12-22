@@ -55,6 +55,11 @@ This module develops the combinatorial coding of finite rooted ordered Ulam–Ha
   `ProbabilityTheory.IsRootedOrderedTree.lukasiewiczSteps_reducedOrderedTree`,
   `ProbabilityTheory.exists_concrete_orderedTree_stats`: reduced ordered trees and non-vacuity
   witnesses.
+
+## References
+
+* Vanessa Dan, *On the degree distribution of large tentacular Bienaymé-Galton-Watson trees*,
+  arXiv:2607.14792 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -328,7 +333,7 @@ private lemma orderedTreeLexList_treeBranch (k : ℕ) (F : Fin k → Finset (Lis
 starting at $W_V(0) = 0$ with step $W_V(i + 1) - W_V(i) = k_{u_i}(V) - 1$ along the lexicographic
 traversal $u_0 <_{\mathrm{lex}} \dots <_{\mathrm{lex}} u_{|V|-1}$. -/
 @[expose] def orderedTreeLukasiewiczWalk (V : Finset (List ℕ)) (k : Fin (V.card + 1)) : ℤ :=
-  ∑ j : Fin k.1, ((treeOffspringCount V ((orderedTreeLexList V)[j.1]'(by
+  ∑ j : Fin k.val, ((treeOffspringCount V ((orderedTreeLexList V)[j.val]'(by
     rw [length_orderedTreeLexList]; omega)) : ℤ) - 1)
 
 /-- At step $0$, `ProbabilityTheory.orderedTreeLukasiewiczWalk` equals $0$. -/
@@ -341,7 +346,7 @@ theorem orderedTreeLukasiewiczWalk_zero (V : Finset (List ℕ)) :
 theorem orderedTreeLukasiewiczWalk_succ (V : Finset (List ℕ)) (i : Fin V.card) :
     orderedTreeLukasiewiczWalk V i.succ =
       orderedTreeLukasiewiczWalk V i.castSucc +
-        (treeOffspringCount V ((orderedTreeLexList V)[i.1]'(by
+        (treeOffspringCount V ((orderedTreeLexList V)[i.val]'(by
           rw [length_orderedTreeLexList]; exact i.isLt)) : ℤ) - 1 := by
   simp only [orderedTreeLukasiewiczWalk, Fin.val_succ, Fin.val_castSucc]
   rw [Fin.sum_univ_castSucc]; simp only [Fin.val_castSucc, Fin.val_last]; ring
@@ -349,7 +354,7 @@ theorem orderedTreeLukasiewiczWalk_succ (V : Finset (List ℕ)) (i : Fin V.card)
 /-- Step increment of `ProbabilityTheory.orderedTreeLukasiewiczWalk` at index $i < |V|$. -/
 theorem orderedTreeLukasiewiczWalk_sub (V : Finset (List ℕ)) (i : Fin V.card) :
     orderedTreeLukasiewiczWalk V i.succ - orderedTreeLukasiewiczWalk V i.castSucc =
-      (treeOffspringCount V ((orderedTreeLexList V)[i.1]'(by
+      (treeOffspringCount V ((orderedTreeLexList V)[i.val]'(by
         rw [length_orderedTreeLexList]; exact i.isLt)) : ℤ) - 1 := by
   rw [orderedTreeLukasiewiczWalk_succ]; ring
 
@@ -401,7 +406,7 @@ theorem isLukasiewiczWalkPath_iff {n : ℕ} (f : Fin (n + 1) → ℤ) :
         (∀ i : Fin n, 0 ≤ f i.castSucc) ∧ (∀ i : Fin n, -1 ≤ f i.succ - f i.castSucc) :=
   Iff.rfl
 
-private def stepsToWalk (s : List ℤ) (k : Fin (s.length + 1)) : ℤ := (s.take k.1).sum
+private def stepsToWalk (s : List ℤ) (k : Fin (s.length + 1)) : ℤ := (s.take k.val).sum
 
 private lemma stepsToWalk_zero (s : List ℤ) : stepsToWalk s 0 = 0 := by simp [stepsToWalk]
 
@@ -409,7 +414,7 @@ private lemma stepsToWalk_last (s : List ℤ) : stepsToWalk s (Fin.last s.length
   simp [stepsToWalk]
 
 private lemma stepsToWalk_sub (s : List ℤ) (i : Fin s.length) :
-    stepsToWalk s i.succ - stepsToWalk s i.castSucc = s[i.1] := by
+    stepsToWalk s i.succ - stepsToWalk s i.castSucc = s[i.val] := by
   simp only [stepsToWalk, Fin.val_succ, Fin.val_castSucc, List.take_add_one,
     List.getElem?_eq_getElem i.isLt, Option.toList_some, List.sum_append, List.sum_singleton]; ring
 
@@ -570,7 +575,7 @@ private lemma intCast_walkRootDegree {n : ℕ} (f : Fin (n + 1) → ℤ)
 private def walkHitFinset {n : ℕ} (f : Fin (n + 1) → ℤ) (hf : IsLukasiewiczWalkPath f)
     (r : Fin (walkRootDegree f hf + 1)) : Finset (Fin (n + 1)) :=
   univ.filter fun m : Fin (n + 1) ↦
-    1 ≤ m.1 ∧ f m ≤ ((walkRootDegree f hf - r.1 : ℕ) : ℤ) - 1
+    1 ≤ m.val ∧ f m ≤ ((walkRootDegree f hf - r.val : ℕ) : ℤ) - 1
 
 private lemma walkHitFinset_nonempty {n : ℕ} (f : Fin (n + 1) → ℤ)
     (hf : IsLukasiewiczWalkPath f) (r : Fin (walkRootDegree f hf + 1)) :
@@ -584,23 +589,23 @@ private def walkHitTime {n : ℕ} (f : Fin (n + 1) → ℤ) (hf : IsLukasiewiczW
   (walkHitFinset f hf r).min' (walkHitFinset_nonempty f hf r)
 
 private lemma one_le_walkHitTime {n : ℕ} (f : Fin (n + 1) → ℤ) (hf : IsLukasiewiczWalkPath f)
-    (r : Fin (walkRootDegree f hf + 1)) : 1 ≤ (walkHitTime f hf r).1 :=
+    (r : Fin (walkRootDegree f hf + 1)) : 1 ≤ (walkHitTime f hf r).val :=
   (mem_filter.mp (min'_mem _ (walkHitFinset_nonempty f hf r))).2.1
 
 private lemma f_walkHitTime_le {n : ℕ} (f : Fin (n + 1) → ℤ) (hf : IsLukasiewiczWalkPath f)
     (r : Fin (walkRootDegree f hf + 1)) :
-    f (walkHitTime f hf r) ≤ ((walkRootDegree f hf - r.1 : ℕ) : ℤ) - 1 :=
+    f (walkHitTime f hf r) ≤ ((walkRootDegree f hf - r.val : ℕ) : ℤ) - 1 :=
   (mem_filter.mp (min'_mem _ (walkHitFinset_nonempty f hf r))).2.2
 
 private lemma walkHitTime_le_of_mem {n : ℕ} (f : Fin (n + 1) → ℤ) (hf : IsLukasiewiczWalkPath f)
-    (r : Fin (walkRootDegree f hf + 1)) {m : Fin (n + 1)} (hm1 : 1 ≤ m.1)
-    (hm2 : f m ≤ ((walkRootDegree f hf - r.1 : ℕ) : ℤ) - 1) :
+    (r : Fin (walkRootDegree f hf + 1)) {m : Fin (n + 1)} (hm1 : 1 ≤ m.val)
+    (hm2 : f m ≤ ((walkRootDegree f hf - r.val : ℕ) : ℤ) - 1) :
     walkHitTime f hf r ≤ m :=
   min'_le _ m (mem_filter.mpr ⟨mem_univ _, hm1, hm2⟩)
 
 private lemma f_walkHitTime_eq {n : ℕ} (f : Fin (n + 1) → ℤ) (hf : IsLukasiewiczWalkPath f)
     (r : Fin (walkRootDegree f hf + 1)) :
-    f (walkHitTime f hf r) = ((walkRootDegree f hf - r.1 : ℕ) : ℤ) - 1 := by
+    f (walkHitTime f hf r) = ((walkRootDegree f hf - r.val : ℕ) : ℤ) - 1 := by
   apply le_antisymm (f_walkHitTime_le f hf r)
   have h1 := one_le_walkHitTime f hf r; have hr := r.isLt
   rcases eq_or_lt_of_le h1 with h_eq1 | h_gt1
@@ -608,19 +613,19 @@ private lemma f_walkHitTime_eq {n : ℕ} (f : Fin (n + 1) → ℤ) (hf : IsLukas
       Fin.ext h_eq1.symm
     rw [hidx]; have hk := intCast_walkRootDegree f hf; omega
   · set t := walkHitTime f hf r
-    have ht1 : 1 < t.1 := h_gt1; have ht_lt : t.1 < n + 1 := t.isLt
-    let prev : Fin (n + 1) := ⟨t.1 - 1, by omega⟩
-    have hm_lt : prev.1 < t.1 := by dsimp [prev]; omega
-    have hnot : ¬ f prev ≤ ((walkRootDegree f hf - r.1 : ℕ) : ℤ) - 1 := fun hle ↦
+    have ht1 : 1 < t.val := h_gt1; have ht_lt : t.val < n + 1 := t.isLt
+    let prev : Fin (n + 1) := ⟨t.val - 1, by omega⟩
+    have hm_lt : prev.val < t.val := by dsimp [prev]; omega
+    have hnot : ¬ f prev ≤ ((walkRootDegree f hf - r.val : ℕ) : ℤ) - 1 := fun hle ↦
       Nat.not_le.mpr hm_lt (walkHitTime_le_of_mem f hf r (m := prev) (by dsimp [prev]; omega) hle)
     have hlt_f := Int.not_le.mp hnot
-    have hstep := hf.2.2.2 ⟨t.1 - 1, by omega⟩
-    have hsucc : (⟨t.1 - 1, by omega⟩ : Fin n).succ = t := Fin.ext (by dsimp; omega)
-    have hcast : (⟨t.1 - 1, by omega⟩ : Fin n).castSucc = prev := Fin.ext rfl
+    have hstep := hf.2.2.2 ⟨t.val - 1, by omega⟩
+    have hsucc : (⟨t.val - 1, by omega⟩ : Fin n).succ = t := Fin.ext (by dsimp; omega)
+    have hcast : (⟨t.val - 1, by omega⟩ : Fin n).castSucc = prev := Fin.ext rfl
     rw [hsucc, hcast] at hstep; linarith
 
 private lemma walkHitTime_zero {n : ℕ} (f : Fin (n + 1) → ℤ) (hf : IsLukasiewiczWalkPath f) :
-    (walkHitTime f hf 0).1 = 1 := by
+    (walkHitTime f hf 0).val = 1 := by
   apply le_antisymm _ (one_le_walkHitTime f hf 0)
   let x1 : Fin (n + 1) := ⟨1, Nat.succ_lt_succ (one_le_of_isLukasiewiczWalkPath hf)⟩
   refine min'_le _ x1 (mem_filter.mpr ⟨mem_univ x1, le_rfl, ?_⟩)
@@ -628,18 +633,18 @@ private lemma walkHitTime_zero {n : ℕ} (f : Fin (n + 1) → ℤ) (hf : IsLukas
   simp only [Fin.val_zero, Nat.sub_zero]; dsimp [x1]; linarith
 
 private lemma walkHitTime_last {n : ℕ} (f : Fin (n + 1) → ℤ) (hf : IsLukasiewiczWalkPath f) :
-    (walkHitTime f hf (Fin.last (walkRootDegree f hf))).1 = n := by
+    (walkHitTime f hf (Fin.last (walkRootDegree f hf))).val = n := by
   apply le_antisymm (Nat.lt_succ_iff.mp (walkHitTime f hf _).isLt)
   by_contra hlt
-  have hlt' : (walkHitTime f hf (Fin.last (walkRootDegree f hf))).1 < n := not_le.mp hlt
-  have hnonneg := hf.2.2.1 ⟨(walkHitTime f hf _).1, hlt'⟩
+  have hlt' : (walkHitTime f hf (Fin.last (walkRootDegree f hf))).val < n := not_le.mp hlt
+  have hnonneg := hf.2.2.1 ⟨(walkHitTime f hf _).val, hlt'⟩
   have heq := f_walkHitTime_eq f hf (Fin.last (walkRootDegree f hf))
   simp only [Fin.val_last, Nat.sub_self, Nat.cast_zero, zero_sub] at heq
   dsimp [Fin.castSucc] at hnonneg; omega
 
 private lemma walkHitTime_lt_succ {n : ℕ} (f : Fin (n + 1) → ℤ) (hf : IsLukasiewiczWalkPath f)
     (i : Fin (walkRootDegree f hf)) :
-    (walkHitTime f hf i.castSucc).1 < (walkHitTime f hf i.succ).1 := by
+    (walkHitTime f hf i.castSucc).val < (walkHitTime f hf i.succ).val := by
   have hle : walkHitTime f hf i.castSucc ≤ walkHitTime f hf i.succ := by
     refine walkHitTime_le_of_mem f hf i.castSucc (one_le_walkHitTime f hf i.succ) ?_
     rw [f_walkHitTime_eq f hf i.succ]; simp only [Fin.val_succ, Fin.val_castSucc]
@@ -652,18 +657,18 @@ private lemma walkHitTime_lt_succ {n : ℕ} (f : Fin (n + 1) → ℤ) (hf : IsLu
 
 private def subWalkLen {n : ℕ} (f : Fin (n + 1) → ℤ) (hf : IsLukasiewiczWalkPath f)
     (i : Fin (walkRootDegree f hf)) : ℕ :=
-  (walkHitTime f hf i.succ).1 - (walkHitTime f hf i.castSucc).1
+  (walkHitTime f hf i.succ).val - (walkHitTime f hf i.castSucc).val
 
 private lemma subWalkLen_lt {n : ℕ} (f : Fin (n + 1) → ℤ) (hf : IsLukasiewiczWalkPath f)
     (i : Fin (walkRootDegree f hf)) : subWalkLen f hf i < n := by
-  have h0 : 1 ≤ (walkHitTime f hf i.castSucc).1 := one_le_walkHitTime f hf i.castSucc
-  have h1 : (walkHitTime f hf i.succ).1 ≤ n :=
+  have h0 : 1 ≤ (walkHitTime f hf i.castSucc).val := one_le_walkHitTime f hf i.castSucc
+  have h1 : (walkHitTime f hf i.succ).val ≤ n :=
     Nat.lt_succ_iff.mp (walkHitTime f hf i.succ).isLt
   dsimp [subWalkLen]; omega
 
 private def subWalk {n : ℕ} (f : Fin (n + 1) → ℤ) (hf : IsLukasiewiczWalkPath f)
     (i : Fin (walkRootDegree f hf)) (m : Fin (subWalkLen f hf i + 1)) : ℤ :=
-  f ⟨(walkHitTime f hf i.castSucc).1 + m.1, by
+  f ⟨(walkHitTime f hf i.castSucc).val + m.val, by
     have := (walkHitTime f hf i.succ).isLt; have := walkHitTime_lt_succ f hf i
     have := m.isLt; dsimp [subWalkLen] at *; omega⟩ - f (walkHitTime f hf i.castSucc)
 
@@ -672,34 +677,35 @@ private lemma isLukasiewiczWalkPath_subWalk {n : ℕ} (f : Fin (n + 1) → ℤ)
     IsLukasiewiczWalkPath (subWalk f hf i) := by
   have h0 := one_le_walkHitTime f hf i.castSucc; have hlt := walkHitTime_lt_succ f hf i
   have hsucc_lt := (walkHitTime f hf i.succ).isLt; have hi := i.isLt
-  have hi_succ : i.succ.1 = i.1 + 1 := rfl; have hi_cast : i.castSucc.1 = i.1 := rfl
+  have hi_succ : i.succ.val = i.val + 1 := rfl; have hi_cast : i.castSucc.val = i.val := rfl
   refine ⟨by simp [subWalk], ?_, ?_, ?_⟩
   · dsimp [subWalk, subWalkLen]
-    have hidx : (⟨(walkHitTime f hf i.castSucc).1 +
-        ((walkHitTime f hf i.succ).1 - (walkHitTime f hf i.castSucc).1), by omega⟩ :
+    have hidx : (⟨(walkHitTime f hf i.castSucc).val +
+        ((walkHitTime f hf i.succ).val - (walkHitTime f hf i.castSucc).val), by omega⟩ :
         Fin (n + 1)) = walkHitTime f hf i.succ := Fin.ext (by dsimp; omega)
     have h1 := f_walkHitTime_eq f hf i.castSucc; have h2 := f_walkHitTime_eq f hf i.succ
     rw [hidx, h1, h2]; omega
   · intro m; have hm := m.isLt; dsimp [subWalkLen] at hm
-    let idx : Fin (n + 1) := ⟨(walkHitTime f hf i.castSucc).1 + m.1, by omega⟩
+    let idx : Fin (n + 1) := ⟨(walkHitTime f hf i.castSucc).val + m.val, by omega⟩
     change 0 ≤ f idx - f (walkHitTime f hf i.castSucc)
-    have hnot : ¬ f idx ≤ ((walkRootDegree f hf - i.succ.1 : ℕ) : ℤ) - 1 := fun hle ↦
-      Nat.not_le.mpr (show idx.1 < (walkHitTime f hf i.succ).1 by dsimp [idx]; omega)
+    have hnot : ¬ f idx ≤ ((walkRootDegree f hf - i.succ.val : ℕ) : ℤ) - 1 := fun hle ↦
+      Nat.not_le.mpr (show idx.val < (walkHitTime f hf i.succ).val by dsimp [idx]; omega)
         (walkHitTime_le_of_mem f hf i.succ (m := idx) (by dsimp [idx]; omega) hle)
     have hlt_f := Int.not_le.mp hnot
     have h1 := f_walkHitTime_eq f hf i.castSucc; rw [h1]
-    have hsub_le : ((walkRootDegree f hf - i.succ.1 : ℕ) : ℤ) + 1 ≤
-        ((walkRootDegree f hf - i.castSucc.1 : ℕ) : ℤ) := by
-      have : (walkRootDegree f hf - i.succ.1) + 1 ≤ walkRootDegree f hf - i.castSucc.1 := by omega
+    have hsub_le : ((walkRootDegree f hf - i.succ.val : ℕ) : ℤ) + 1 ≤
+        ((walkRootDegree f hf - i.castSucc.val : ℕ) : ℤ) := by
+      have : (walkRootDegree f hf - i.succ.val) + 1 ≤ walkRootDegree f hf - i.castSucc.val := by
+          omega
       exact_mod_cast this
     omega
-  · intro m; have hm := m.isLt; have hm_succ : m.succ.1 = m.1 + 1 := rfl
-    have hm_cast : m.castSucc.1 = m.1 := rfl; dsimp [subWalk, subWalkLen] at hm ⊢
-    have hstep := hf.2.2.2 ⟨(walkHitTime f hf i.castSucc).1 + m.1, by omega⟩
-    have h1 : (⟨(walkHitTime f hf i.castSucc).1 + m.1, by omega⟩ : Fin n).succ =
-        ⟨(walkHitTime f hf i.castSucc).1 + m.succ.1, by omega⟩ := Fin.ext (by dsimp; omega)
-    have h2 : (⟨(walkHitTime f hf i.castSucc).1 + m.1, by omega⟩ : Fin n).castSucc =
-        ⟨(walkHitTime f hf i.castSucc).1 + m.castSucc.1, by omega⟩ := Fin.ext rfl
+  · intro m; have hm := m.isLt; have hm_succ : m.succ.val = m.val + 1 := rfl
+    have hm_cast : m.castSucc.val = m.val := rfl; dsimp [subWalk, subWalkLen] at hm ⊢
+    have hstep := hf.2.2.2 ⟨(walkHitTime f hf i.castSucc).val + m.val, by omega⟩
+    have h1 : (⟨(walkHitTime f hf i.castSucc).val + m.val, by omega⟩ : Fin n).succ =
+        ⟨(walkHitTime f hf i.castSucc).val + m.succ.val, by omega⟩ := Fin.ext (by dsimp; omega)
+    have h2 : (⟨(walkHitTime f hf i.castSucc).val + m.val, by omega⟩ : Fin n).castSucc =
+        ⟨(walkHitTime f hf i.castSucc).val + m.castSucc.val, by omega⟩ := Fin.ext rfl
     rw [h1, h2] at hstep; rw [sub_sub_sub_cancel_right]; exact hstep
 
 private def walkToTree : ∀ (n : ℕ) (f : Fin (n + 1) → ℤ),
@@ -732,8 +738,8 @@ private lemma isRootedOrderedTree_walkToTree :
 
 private lemma sum_subWalkLen_prefix {n : ℕ} (f : Fin (n + 1) → ℤ) (hf : IsLukasiewiczWalkPath f)
     (r : ℕ) (hr : r ≤ walkRootDegree f hf) :
-    (∑ i : Fin r, subWalkLen f hf ⟨i.1, Nat.lt_of_lt_of_le i.isLt hr⟩) =
-      (walkHitTime f hf ⟨r, Nat.lt_succ_of_le hr⟩).1 - 1 := by
+    (∑ i : Fin r, subWalkLen f hf ⟨i.val, Nat.lt_of_lt_of_le i.isLt hr⟩) =
+      (walkHitTime f hf ⟨r, Nat.lt_succ_of_le hr⟩).val - 1 := by
   induction r with
   | zero => simp [walkHitTime_zero]
   | succ r ih =>
@@ -770,9 +776,9 @@ private lemma walkToSteps_cons_flatMap_subWalk {n : ℕ} (f : Fin (n + 1) → �
   set k := walkRootDegree f hf
   let prefixFlat : ∀ (r : ℕ), r ≤ k → List ℤ := fun r hr ↦
     (List.finRange r).flatMap fun j : Fin r ↦
-      walkToSteps (subWalk f hf ⟨j.1, Nat.lt_of_lt_of_le j.isLt hr⟩)
+      walkToSteps (subWalk f hf ⟨j.val, Nat.lt_of_lt_of_le j.isLt hr⟩)
   have hpref_len : ∀ (r : ℕ) (hr : r ≤ k),
-      (prefixFlat r hr).length = (walkHitTime f hf ⟨r, Nat.lt_succ_of_le hr⟩).1 - 1 := by
+      (prefixFlat r hr).length = (walkHitTime f hf ⟨r, Nat.lt_succ_of_le hr⟩).val - 1 := by
     intro r hr; dsimp [prefixFlat]; rw [List.length_flatMap]; simp only [walkToSteps_length]
     exact sum_subWalkLen_prefix f hf r hr
   have hpref_walk : ∀ (r : ℕ) (hr : r ≤ k) (t : ℕ) (ht : t ≤ (prefixFlat r hr).length),
@@ -819,7 +825,7 @@ private lemma walkToSteps_cons_flatMap_subWalk {n : ℕ} (f : Fin (n + 1) → �
             omega⟩ : Fin (n + 1)) =
             walkHitTime f hf ⟨r, Nat.lt_succ_of_le (Nat.le_of_succ_le hr)⟩ :=
           Fin.ext (by dsimp; omega)
-        have hidx2 : (⟨(walkHitTime f hf ⟨r, Nat.lt_succ_of_le (Nat.le_of_succ_le hr)⟩).1 +
+        have hidx2 : (⟨(walkHitTime f hf ⟨r, Nat.lt_succ_of_le (Nat.le_of_succ_le hr)⟩).val +
             (t - (prefixFlat r (Nat.le_of_succ_le hr)).length), by
             have := (walkHitTime f hf ⟨r + 1, Nat.lt_succ_of_le hr⟩).isLt
             have := walkHitTime_lt_succ f hf ⟨r, hr⟩; dsimp [subWalkLen] at hm_lt; omega⟩ :
@@ -940,43 +946,44 @@ def orderedTreeLukasiewiczEquiv (n : ℕ) :
     {V : Finset (List ℕ) // IsRootedOrderedTree V ∧ V.card = n} ≃
       {f : Fin (n + 1) → ℤ // IsLukasiewiczWalkPath f} where
   toFun V :=
-    ⟨(orderedTreeLukasiewiczWalk V.1).comp (Fin.cast (by rw [V.2.2])), by
-      have h := isLukasiewiczWalkPath_orderedTreeLukasiewiczWalk V.2.1
+    ⟨(orderedTreeLukasiewiczWalk V.val).comp (Fin.cast (by rw [V.property.2])), by
+      have h := isLukasiewiczWalkPath_orderedTreeLukasiewiczWalk V.property.1
       rcases V with ⟨V, hV, rfl⟩; exact h⟩
   invFun f :=
-    ⟨walkToTree n f.1 f.2, isRootedOrderedTree_walkToTree n f.1 f.2, card_walkToTree n f.1 f.2⟩
+    ⟨walkToTree n f.val f.property, isRootedOrderedTree_walkToTree n f.val f.property,
+        card_walkToTree n f.val f.property⟩
   left_inv V := by
     apply Subtype.ext; rcases V with ⟨V, hV, rfl⟩; exact walkToTree_orderedTreeLukasiewiczWalk hV
   right_inv f := by
     apply Subtype.ext; ext k
-    have hsteps := orderedTreeLukasiewiczSteps_walkToTree n f.1 f.2
-    have hcard := card_walkToTree n f.1 f.2
+    have hsteps := orderedTreeLukasiewiczSteps_walkToTree n f.val f.property
+    have hcard := card_walkToTree n f.val f.property
     dsimp [Function.comp]; rw [orderedTreeLukasiewiczWalk_eq_stepsToWalk]
-    have h1 : ∀ (h1 : (walkToTree n f.1 f.2).card + 1 = n + 1)
-        (h2 : (walkToTree n f.1 f.2).card + 1 =
-          (orderedTreeLukasiewiczSteps (walkToTree n f.1 f.2)).length + 1)
-        (h3 : n + 1 = (walkToSteps f.1).length + 1),
-        stepsToWalk (orderedTreeLukasiewiczSteps (walkToTree n f.1 f.2))
+    have h1 : ∀ (h1 : (walkToTree n f.val f.property).card + 1 = n + 1)
+        (h2 : (walkToTree n f.val f.property).card + 1 =
+          (orderedTreeLukasiewiczSteps (walkToTree n f.val f.property)).length + 1)
+        (h3 : n + 1 = (walkToSteps f.val).length + 1),
+        stepsToWalk (orderedTreeLukasiewiczSteps (walkToTree n f.val f.property))
           ((k.cast h1.symm).cast h2) =
-          stepsToWalk (walkToSteps f.1) (k.cast h3) := by
+          stepsToWalk (walkToSteps f.val) (k.cast h3) := by
       intro h1 h2 h3; revert h2; rw [hsteps]; intro h2; rfl
-    rw [h1 (congrArg (· + 1) hcard) _ (congrArg (· + 1) (walkToSteps_length f.1).symm),
-      stepsToWalk_walkToSteps f.1 f.2.1]
+    rw [h1 (congrArg (· + 1) hcard) _ (congrArg (· + 1) (walkToSteps_length f.val).symm),
+      stepsToWalk_walkToSteps f.val f.property.1]
 
 private lemma treeDegreeCount_eq_card_step_sub_one (n m : ℕ)
     (V : {V : Finset (List ℕ) // IsRootedOrderedTree V ∧ V.card = n}) :
-    treeDegreeCount m V.1 =
-      #{i : Fin n | (orderedTreeLukasiewiczEquiv n V).1 i.succ -
-        (orderedTreeLukasiewiczEquiv n V).1 i.castSucc = (m : ℤ) - 1} := by
+    treeDegreeCount m V.val =
+      #{i : Fin n | (orderedTreeLukasiewiczEquiv n V).val i.succ -
+        (orderedTreeLukasiewiczEquiv n V).val i.castSucc = (m : ℤ) - 1} := by
   rcases V with ⟨V, hV, rfl⟩; dsimp only; rw [treeDegreeCount_apply]; symm
   refine Finset.card_bij
-    (fun (i : Fin V.card) _ ↦ (orderedTreeLexList V)[i.1]'(by
+    (fun (i : Fin V.card) _ ↦ (orderedTreeLexList V)[i.val]'(by
       rw [length_orderedTreeLexList]; exact i.isLt))
     (fun i hi ↦ ?_)
     (fun i₁ _ i₂ _ heq ↦ by
-      have hfin : (⟨i₁.1, by rw [length_orderedTreeLexList]; exact i₁.isLt⟩ :
+      have hfin : (⟨i₁.val, by rw [length_orderedTreeLexList]; exact i₁.isLt⟩ :
           Fin (orderedTreeLexList V).length) =
-          ⟨i₂.1, by rw [length_orderedTreeLexList]; exact i₂.isLt⟩ :=
+          ⟨i₂.val, by rw [length_orderedTreeLexList]; exact i₂.isLt⟩ :=
         List.nodup_iff_injective_getElem.mp (nodup_orderedTreeLexList V) heq
       exact Fin.ext (congrArg (Fin.val : Fin (orderedTreeLexList V).length → ℕ) hfin))
     (fun u hu ↦ ?_)
@@ -1000,31 +1007,31 @@ private lemma treeDegreeCount_eq_card_step_sub_one (n m : ℕ)
 number of $-1$ increments of the Łukasiewicz walk. -/
 theorem treeDegreeCount_zero_eq_card_neg_one (n : ℕ)
     (V : {V : Finset (List ℕ) // IsRootedOrderedTree V ∧ V.card = n}) :
-    treeDegreeCount 0 V.1 =
-      #{i : Fin n | (orderedTreeLukasiewiczEquiv n V).1 i.succ -
-        (orderedTreeLukasiewiczEquiv n V).1 i.castSucc = -1} := by
+    treeDegreeCount 0 V.val =
+      #{i : Fin n | (orderedTreeLukasiewiczEquiv n V).val i.succ -
+        (orderedTreeLukasiewiczEquiv n V).val i.castSucc = -1} := by
   simpa using treeDegreeCount_eq_card_step_sub_one n 0 V
 
 /-- Under `ProbabilityTheory.orderedTreeLukasiewiczEquiv`, the degree-$(d + 1)$ count $N_{d+1}(V)$
 equals the number of $+d$ increments of the Łukasiewicz walk. -/
 theorem treeDegreeCount_succ_eq_card_step (n d : ℕ)
     (V : {V : Finset (List ℕ) // IsRootedOrderedTree V ∧ V.card = n}) :
-    treeDegreeCount (d + 1) V.1 =
-      #{i : Fin n | (orderedTreeLukasiewiczEquiv n V).1 i.succ -
-        (orderedTreeLukasiewiczEquiv n V).1 i.castSucc = (d : ℤ)} := by
+    treeDegreeCount (d + 1) V.val =
+      #{i : Fin n | (orderedTreeLukasiewiczEquiv n V).val i.succ -
+        (orderedTreeLukasiewiczEquiv n V).val i.castSucc = (d : ℤ)} := by
   simpa using treeDegreeCount_eq_card_step_sub_one n (d + 1) V
 
 /-- Under `ProbabilityTheory.orderedTreeLukasiewiczEquiv`, $\Delta^+(V) \le d$ holds if and only
 if every step increment of the Łukasiewicz walk is at most $d - 1$. -/
 theorem treeMaxOutdegree_le_iff_steps (n d : ℕ)
     (V : {V : Finset (List ℕ) // IsRootedOrderedTree V ∧ V.card = n}) :
-    treeMaxOutdegree V.1 ≤ d ↔
-      ∀ i : Fin n, (orderedTreeLukasiewiczEquiv n V).1 i.succ -
-        (orderedTreeLukasiewiczEquiv n V).1 i.castSucc ≤ (d : ℤ) - 1 := by
+    treeMaxOutdegree V.val ≤ d ↔
+      ∀ i : Fin n, (orderedTreeLukasiewiczEquiv n V).val i.succ -
+        (orderedTreeLukasiewiczEquiv n V).val i.castSucc ≤ (d : ℤ) - 1 := by
   rcases V with ⟨V, hV, rfl⟩; dsimp only; rw [hV.treeMaxOutdegree_le_iff d]
   refine ⟨fun h i ↦ ?_, fun h u hu ↦ ?_⟩
   · have hsub := orderedTreeLukasiewiczWalk_sub V i
-    have hmem : (orderedTreeLexList V)[i.1]'(by
+    have hmem : (orderedTreeLexList V)[i.val]'(by
         rw [length_orderedTreeLexList]; exact i.isLt) ∈ orderedTreeLexList V :=
       List.getElem_mem _
     have hdeg := h _ (mem_orderedTreeLexList.mp hmem)
@@ -1050,96 +1057,99 @@ its first $n - 1$ increments gives a bijection onto `LukasiewiczPath (n - 1)`. -
 def lukasiewiczWalkPathEquivLukasiewiczPath {n : ℕ} (hn : 1 ≤ n) :
     {f : Fin (n + 1) → ℤ // IsLukasiewiczWalkPath f} ≃ LukasiewiczPath (n - 1) where
   toFun f :=
-    { steps i := f.1 ⟨i.1 + 1, by omega⟩ - f.1 ⟨i.1, by omega⟩
-      step_ge i := f.2.2.2.2 ⟨i.1, by omega⟩
+    { steps i := f.val ⟨i.val + 1, by omega⟩ - f.val ⟨i.val, by omega⟩
+      step_ge i := f.property.2.2.2 ⟨i.val, by omega⟩
       prefix_nonneg k hk := by
         have hsum : (∑ i : Fin (n - 1),
-            if (i : ℕ) < k then (f.1 ⟨i.1 + 1, by omega⟩ - f.1 ⟨i.1, by omega⟩) else 0) =
-            f.1 ⟨k, by omega⟩ := by
+            if (i : ℕ) < k then (f.val ⟨i.val + 1, by omega⟩ - f.val ⟨i.val, by omega⟩) else 0) =
+            f.val ⟨k, by omega⟩ := by
           induction k with
-          | zero => simp [f.2.1]
+          | zero => simp [f.property.1]
           | succ r ih =>
             have hr : r ≤ n - 1 := by omega
             have h1 : (∑ i : Fin (n - 1),
-                if (i : ℕ) < r + 1 then (f.1 ⟨i.1 + 1, by omega⟩ - f.1 ⟨i.1, by omega⟩) else 0) -
+                if (i : ℕ) < r + 1 then (f.val ⟨i.val +
+                    1, by omega⟩ - f.val ⟨i.val, by omega⟩) else 0) -
                 (∑ i : Fin (n - 1),
-                  if (i : ℕ) < r then (f.1 ⟨i.1 + 1, by omega⟩ - f.1 ⟨i.1, by omega⟩) else 0) =
-                f.1 ⟨r + 1, by omega⟩ - f.1 ⟨r, by omega⟩ := by
+                  if (i : ℕ) < r then (f.val ⟨i.val +
+                      1, by omega⟩ - f.val ⟨i.val, by omega⟩) else 0) =
+                f.val ⟨r + 1, by omega⟩ - f.val ⟨r, by omega⟩ := by
               rw [← sum_sub_distrib, show (∑ i : Fin (n - 1),
                   ((if (i : ℕ) < r + 1 then
-                      f.1 ⟨i.1 + 1, by omega⟩ - f.1 ⟨i.1, by omega⟩ else 0) -
+                      f.val ⟨i.val + 1, by omega⟩ - f.val ⟨i.val, by omega⟩ else 0) -
                     (if (i : ℕ) < r then
-                      f.1 ⟨i.1 + 1, by omega⟩ - f.1 ⟨i.1, by omega⟩ else 0))) =
+                      f.val ⟨i.val + 1, by omega⟩ - f.val ⟨i.val, by omega⟩ else 0))) =
                   ∑ i : Fin (n - 1), if i = ⟨r, by omega⟩ then
-                    (f.1 ⟨i.1 + 1, by omega⟩ - f.1 ⟨i.1, by omega⟩) else 0 from
+                    (f.val ⟨i.val + 1, by omega⟩ - f.val ⟨i.val, by omega⟩) else 0 from
                 sum_congr rfl fun i _ ↦ by
                   by_cases hi : i = ⟨r, by omega⟩
                   · rw [hi]; simp
-                  · have hne : i.1 ≠ r := fun h ↦ hi (Fin.ext h)
-                    by_cases hlt1 : i.1 < r
-                    · simp [hi, hlt1, show i.1 < r + 1 by omega]
-                    · simp [hi, hlt1, show ¬ i.1 < r + 1 by omega]]
+                  · have hne : i.val ≠ r := fun h ↦ hi (Fin.ext h)
+                    by_cases hlt1 : i.val < r
+                    · simp [hi, hlt1, show i.val < r + 1 by omega]
+                    · simp [hi, hlt1, show ¬ i.val < r + 1 by omega]]
               simp
             have := ih hr; linarith
-        rw [hsum]; exact f.2.2.2.1 ⟨k, by omega⟩
+        rw [hsum]; exact f.property.2.2.1 ⟨k, by omega⟩
       final_zero := by
         suffices hsum : ∀ (t : ℕ) (ht : t ≤ n - 1),
-            (∑ i : Fin t, (f.1 ⟨i.1 + 1, by omega⟩ - f.1 ⟨i.1, by omega⟩)) = f.1 ⟨t, by omega⟩ by
-          rw [hsum (n - 1) le_rfl]; exact lukasiewiczWalkPath_penultimate_eq_zero hn f.2
+            (∑ i : Fin t, (f.val ⟨i.val + 1, by omega⟩ - f.val ⟨i.val, by omega⟩)) =
+                f.val ⟨t, by omega⟩ by
+          rw [hsum (n - 1) le_rfl]; exact lukasiewiczWalkPath_penultimate_eq_zero hn f.property
         intro t; induction t with
-        | zero => intro _; simp [f.2.1]
+        | zero => intro _; simp [f.property.1]
         | succ r ih =>
           intro hr; rw [Fin.sum_univ_castSucc]; simp only [Fin.val_castSucc, Fin.val_last]
           rw [ih (Nat.le_of_succ_le hr)]; ring }
   invFun p :=
     ⟨fun k : Fin (n + 1) ↦
-      ∑ j : Fin k.1, if hj : j.1 < n - 1 then p.steps ⟨j.1, hj⟩ else -1,
+      ∑ j : Fin k.val, if hj : j.val < n - 1 then p.steps ⟨j.val, hj⟩ else -1,
      by
       refine ⟨sum_eq_zero fun j _ ↦ Fin.elim0 j, ?_, ?_, ?_⟩
       · simp only [Fin.val_last]
         obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
         simp only [Nat.add_sub_cancel]; rw [Fin.sum_univ_castSucc]
         simp only [Fin.val_last, lt_self_iff_false, ↓reduceDIte, Fin.val_castSucc]
-        have hsum : (∑ x : Fin m, if h : x.1 < m then p.steps ⟨x.1, h⟩ else -1) =
+        have hsum : (∑ x : Fin m, if h : x.val < m then p.steps ⟨x.val, h⟩ else -1) =
             ∑ i : Fin m, p.steps i := sum_congr rfl fun x _ ↦ dite_eq_left x.isLt
         have hfin : ∑ i : Fin m, p.steps i = 0 := by simpa using p.final_zero
         rw [hsum, hfin]; ring
-      · intro i; dsimp [Fin.castSucc]; have hi : i.1 ≤ n - 1 := by omega
-        have hrhs : (∑ r : Fin (n - 1), if (r : ℕ) < i.1 then p.steps r else 0) =
+      · intro i; dsimp [Fin.castSucc]; have hi : i.val ≤ n - 1 := by omega
+        have hrhs : (∑ r : Fin (n - 1), if (r : ℕ) < i.val then p.steps r else 0) =
             ∑ r ∈ range (n - 1),
-              if r < i.1 then (if hr : r < n - 1 then p.steps ⟨r, hr⟩ else 0) else 0 := by
+              if r < i.val then (if hr : r < n - 1 then p.steps ⟨r, hr⟩ else 0) else 0 := by
           rw [← Fin.sum_univ_eq_sum_range]
           exact sum_congr rfl fun r _ ↦ by rw [dite_eq_left r.isLt]
-        have hsum : (∑ j : Fin i.1, if hj : j.1 < n - 1 then p.steps ⟨j.1, hj⟩ else -1) =
-            ∑ r : Fin (n - 1), if (r : ℕ) < i.1 then p.steps r else 0 := by
+        have hsum : (∑ j : Fin i.val, if hj : j.val < n - 1 then p.steps ⟨j.val, hj⟩ else -1) =
+            ∑ r : Fin (n - 1), if (r : ℕ) < i.val then p.steps r else 0 := by
           rw [Fin.sum_univ_eq_sum_range
-              (fun j ↦ if hj : j < n - 1 then p.steps ⟨j, hj⟩ else -1) i.1,
+              (fun j ↦ if hj : j < n - 1 then p.steps ⟨j, hj⟩ else -1) i.val,
             hrhs, ← sum_filter]
-          have hfilt : (range (n - 1)).filter (· < i.1) = range i.1 := by
+          have hfilt : (range (n - 1)).filter (· < i.val) = range i.val := by
             ext x; simp only [mem_filter, mem_range]; omega
           rw [hfilt]; refine sum_congr rfl fun j hj ↦ ?_
           rw [mem_range] at hj; simp [show j < n - 1 by omega]
-        rw [hsum]; exact p.prefixSum_nonneg i.1
+        rw [hsum]; exact p.prefixSum_nonneg i.val
       · intro i; simp only [Fin.val_succ, Fin.val_castSucc]; rw [Fin.sum_univ_castSucc]
         simp only [Fin.val_last, Fin.val_castSucc]
         split_ifs with hi
-        · have := p.step_ge ⟨i.1, hi⟩; linarith
+        · have := p.step_ge ⟨i.val, hi⟩; linarith
         · linarith⟩
   left_inv f := by
     apply Subtype.ext; ext k; rcases k with ⟨m, hm⟩; dsimp only
     induction m with
     | zero =>
-      have h0 : (f.1 ⟨0, hm⟩ : ℤ) = f.1 0 := rfl
-      rw [h0, f.2.1]; exact sum_eq_zero fun j _ ↦ Fin.elim0 j
+      have h0 : (f.val ⟨0, hm⟩ : ℤ) = f.val 0 := rfl
+      rw [h0, f.property.1]; exact sum_eq_zero fun j _ ↦ Fin.elim0 j
     | succ r ih =>
       rw [Fin.sum_univ_castSucc]; simp only [Fin.val_castSucc, Fin.val_last]
       rw [ih (by omega)]
       split_ifs with hr
       · ring
       · obtain rfl : r = n - 1 := by omega
-        have hpen := lukasiewiczWalkPath_penultimate_eq_zero hn f.2
+        have hpen := lukasiewiczWalkPath_penultimate_eq_zero hn f.property
         have hidx : (⟨n - 1 + 1, hm⟩ : Fin (n + 1)) = Fin.last n := Fin.ext (by dsimp; omega)
-        rw [hidx, f.2.2.1, hpen]; ring
+        rw [hidx, f.property.2.1, hpen]; ring
   right_inv p := by
     ext i; simp only; rw [Fin.sum_univ_castSucc]
     simp only [Fin.val_last, i.isLt, ↓reduceDIte, Fin.val_castSucc]; ring
@@ -1153,18 +1163,18 @@ section KempermanCycleLemma
 /-- Cyclic rotation of a tuple $x : \mathrm{Fin}\;n \to \mathbb{Z}$ by offset $r : \mathrm{Fin}\;n$:
 $(\sigma_r x)_i = x_{(r + i) \bmod n}$. -/
 @[expose] def cyclicShiftTuple {n : ℕ} (r : Fin n) (x : Fin n → ℤ) (i : Fin n) : ℤ :=
-  x ⟨(r.1 + i.1) % n, Nat.mod_lt _ (lt_of_le_of_lt (Nat.zero_le _) r.isLt)⟩
+  x ⟨(r.val + i.val) % n, Nat.mod_lt _ (lt_of_le_of_lt (Nat.zero_le _) r.isLt)⟩
 
 /-- Pointwise evaluation of `ProbabilityTheory.cyclicShiftTuple`. -/
 @[simp, grind =]
 theorem cyclicShiftTuple_apply {n : ℕ} (r : Fin n) (x : Fin n → ℤ) (i : Fin n) :
     cyclicShiftTuple r x i =
-      x ⟨(r.1 + i.1) % n, Nat.mod_lt _ (lt_of_le_of_lt (Nat.zero_le _) r.isLt)⟩ := rfl
+      x ⟨(r.val + i.val) % n, Nat.mod_lt _ (lt_of_le_of_lt (Nat.zero_le _) r.isLt)⟩ := rfl
 
 /-- Partial-sum walk $S^{(r)}(k) = \sum_{j=0}^{k-1} (\sigma_r x)_j$ of the cyclic rotation
 $\sigma_r x$. -/
 @[expose] def cyclicShiftWalk {n : ℕ} (r : Fin n) (x : Fin n → ℤ) (k : Fin (n + 1)) : ℤ :=
-  ∑ j : Fin k.1, cyclicShiftTuple r x ⟨j.1, lt_of_lt_of_le j.isLt (Nat.lt_succ_iff.mp k.isLt)⟩
+  ∑ j : Fin k.val, cyclicShiftTuple r x ⟨j.val, lt_of_lt_of_le j.isLt (Nat.lt_succ_iff.mp k.isLt)⟩
 
 /-- At step $0$, `ProbabilityTheory.cyclicShiftWalk` equals $0$. -/
 @[simp, grind =]
@@ -1178,42 +1188,43 @@ theorem cyclicShiftWalk_sub {n : ℕ} (r : Fin n) (x : Fin n → ℤ) (i : Fin n
   rw [Fin.sum_univ_castSucc]; simp only [Fin.val_castSucc, Fin.val_last]; ring
 
 private def periodicPrefixSum {n : ℕ} (hn : 1 ≤ n) (x : Fin n → ℤ) (m : ℕ) : ℤ :=
-  ∑ j : Fin m, x ⟨j.1 % n, Nat.mod_lt _ hn⟩
+  ∑ j : Fin m, x ⟨j.val % n, Nat.mod_lt _ hn⟩
 
 private lemma periodicPrefixSum_add {n : ℕ} (hn : 1 ≤ n) (x : Fin n → ℤ) (a b : ℕ) :
     periodicPrefixSum hn x (a + b) =
-      periodicPrefixSum hn x a + ∑ j : Fin b, x ⟨(a + j.1) % n, Nat.mod_lt _ hn⟩ := by
+      periodicPrefixSum hn x a + ∑ j : Fin b, x ⟨(a + j.val) % n, Nat.mod_lt _ hn⟩ := by
   simp only [periodicPrefixSum, Fin.sum_univ_add, Fin.val_castAdd, Fin.val_natAdd]
 
 private lemma periodicPrefixSum_add_self {n : ℕ} (hn : 1 ≤ n) (x : Fin n → ℤ)
     (hsum : ∑ i : Fin n, x i = -1) (a : ℕ) :
     periodicPrefixSum hn x (a + n) = periodicPrefixSum hn x a - 1 := by
   rw [periodicPrefixSum_add]
-  have hbij : (∑ j : Fin n, x ⟨(a + j.1) % n, Nat.mod_lt _ hn⟩) = ∑ i : Fin n, x i := by
-    refine Finset.sum_bij (fun j _ ↦ ⟨(a + j.1) % n, Nat.mod_lt _ hn⟩)
+  have hbij : (∑ j : Fin n, x ⟨(a + j.val) % n, Nat.mod_lt _ hn⟩) = ∑ i : Fin n, x i := by
+    refine Finset.sum_bij (fun j _ ↦ ⟨(a + j.val) % n, Nat.mod_lt _ hn⟩)
       (fun _ _ ↦ mem_univ _) ?_ ?_ (fun _ _ ↦ rfl)
     · intro j₁ _ j₂ _ heq
-      have hmod : (a + j₁.1) % n = (a + j₂.1) % n := congrArg Fin.val heq
-      have hdvd : (n : ℤ) ∣ (j₁.1 : ℤ) - (j₂.1 : ℤ) := by
-        have h1 : (n : ℤ) ∣ ((a : ℤ) + j₁.1) - ((a : ℤ) + j₂.1) :=
+      have hmod : (a + j₁.val) % n = (a + j₂.val) % n := congrArg Fin.val heq
+      have hdvd : (n : ℤ) ∣ (j₁.val : ℤ) - (j₂.val : ℤ) := by
+        have h1 : (n : ℤ) ∣ ((a : ℤ) + j₁.val) - ((a : ℤ) + j₂.val) :=
           Int.modEq_iff_dvd.mp (by exact_mod_cast hmod.symm)
         convert h1 using 1; ring
       obtain ⟨q, hq⟩ := hdvd; have hj1 := j₁.isLt; have hj2 := j₂.isLt
       have hq0 : q = 0 := by nlinarith
       subst hq0; exact Fin.ext (by omega)
     · intro i _
-      let j : Fin n := ⟨(n - a % n + i.1) % n, Nat.mod_lt _ hn⟩
+      let j : Fin n := ⟨(n - a % n + i.val) % n, Nat.mod_lt _ hn⟩
       refine ⟨j, mem_univ _, Fin.ext ?_⟩; dsimp [j]
       have ha_mod : a % n < n := Nat.mod_lt a hn; have hdiv := Nat.mod_add_div a n
-      have heq_nat : a + (n - a % n + i.1) = n * (a / n + 1) + i.1 := by
+      have heq_nat : a + (n - a % n + i.val) = n * (a / n + 1) + i.val := by
         rw [Nat.mul_add_one]; omega
       rw [Nat.add_mod_mod, heq_nat, Nat.mul_add_mod, Nat.mod_eq_of_lt i.isLt]
   rw [hbij, hsum]; ring
 
 private lemma cyclicShiftWalk_eq_periodicPrefixSum_sub {n : ℕ} (hn : 1 ≤ n) (r : Fin n)
     (x : Fin n → ℤ) (k : Fin (n + 1)) :
-    cyclicShiftWalk r x k = periodicPrefixSum hn x (r.1 + k.1) - periodicPrefixSum hn x r.1 := by
-  rw [periodicPrefixSum_add hn x r.1 k.1, add_sub_cancel_left]; rfl
+    cyclicShiftWalk r x k =
+        periodicPrefixSum hn x (r.val + k.val) - periodicPrefixSum hn x r.val := by
+  rw [periodicPrefixSum_add hn x r.val k.val, add_sub_cancel_left]; rfl
 
 /-- **Kemperman's Cycle Lemma**: every integer tuple $(x_0, \dots, x_{n-1})$ of length $n \ge 1$
 with $x_i \ge -1$ and $\sum_{i=0}^{n-1} x_i = -1$ admits a unique cyclic rotation whose partial
@@ -1222,7 +1233,7 @@ theorem existsUnique_cyclicShift_isLukasiewiczWalkPath {n : ℕ} (hn : 1 ≤ n) 
     (hx : ∀ i : Fin n, -1 ≤ x i) (hsum : ∑ i : Fin n, x i = -1) :
     ∃! r : Fin n, IsLukasiewiczWalkPath (cyclicShiftWalk r x) := by
   have hne_univ : (univ : Finset (Fin n)).Nonempty := Finset.univ_nonempty_iff.mpr ⟨⟨0, hn⟩⟩
-  let S : Fin n → ℤ := fun a ↦ periodicPrefixSum hn x a.1
+  let S : Fin n → ℤ := fun a ↦ periodicPrefixSum hn x a.val
   let M : ℤ := univ.inf' hne_univ S
   have hM_le : ∀ a : Fin n, M ≤ S a := fun a ↦ inf'_le S (mem_univ a)
   let minSet : Finset (Fin n) := univ.filter fun a : Fin n ↦ S a = M
@@ -1234,37 +1245,39 @@ theorem existsUnique_cyclicShift_isLukasiewiczWalkPath {n : ℕ} (hn : 1 ≤ n) 
   have hr₀_min : ∀ a : Fin n, S a = M → r₀ ≤ a := fun a ha ↦
     min'_le minSet a (mem_filter.mpr ⟨mem_univ a, ha⟩)
   have hpath_iff : ∀ r : Fin n, IsLukasiewiczWalkPath (cyclicShiftWalk r x) ↔
-      ∀ m : Fin n, periodicPrefixSum hn x r.1 ≤ periodicPrefixSum hn x (r.1 + m.1) := by
+      ∀ m : Fin n, periodicPrefixSum hn x r.val ≤ periodicPrefixSum hn x (r.val + m.val) := by
     intro r; refine ⟨fun h m ↦ ?_, fun h ↦ ?_⟩
     · have h0 := h.2.2.1 m; rw [cyclicShiftWalk_eq_periodicPrefixSum_sub hn r x m.castSucc] at h0
       dsimp [Fin.castSucc] at h0; linarith
     · refine ⟨cyclicShiftWalk_zero r x, ?_, ?_, ?_⟩
       · rw [cyclicShiftWalk_eq_periodicPrefixSum_sub hn r x (Fin.last n)]
-        simp only [Fin.val_last, periodicPrefixSum_add_self hn x hsum r.1]; ring
+        simp only [Fin.val_last, periodicPrefixSum_add_self hn x hsum r.val]; ring
       · intro m; rw [cyclicShiftWalk_eq_periodicPrefixSum_sub hn r x m.castSucc]
         have hm := h m; dsimp [Fin.castSucc]; linarith
       · intro i; rw [cyclicShiftWalk_sub]; exact hx _
   refine ⟨r₀, (hpath_iff r₀).mpr fun m ↦ ?_, fun r hr ↦ ?_⟩
   · have hr₀_lt := r₀.isLt; have hm_lt := m.isLt
-    by_cases hlt : r₀.1 + m.1 < n
-    · have hle := hM_le ⟨r₀.1 + m.1, hlt⟩; dsimp [S] at hr₀_val hle; linarith
-    · let q : Fin n := ⟨r₀.1 + m.1 - n, by omega⟩
-      have hq_lt : q < r₀ := Fin.mk_lt_mk.mpr (by change r₀.1 + m.1 - n < r₀.1; omega)
+    by_cases hlt : r₀.val + m.val < n
+    · have hle := hM_le ⟨r₀.val + m.val, hlt⟩; dsimp [S] at hr₀_val hle; linarith
+    · let q : Fin n := ⟨r₀.val + m.val - n, by omega⟩
+      have hq_lt : q < r₀ := Fin.mk_lt_mk.mpr (by change r₀.val + m.val - n < r₀.val; omega)
       have hq_gt : M < S q := (eq_or_lt_of_le (hM_le q)).resolve_left
         fun heq ↦ not_lt_of_ge (hr₀_min q heq.symm) hq_lt
-      have hper := periodicPrefixSum_add_self hn x hsum q.1
-      have hidx : q.1 + n = r₀.1 + m.1 := by change r₀.1 + m.1 - n + n = r₀.1 + m.1; omega
+      have hper := periodicPrefixSum_add_self hn x hsum q.val
+      have hidx : q.val + n = r₀.val + m.val := by
+          change r₀.val + m.val - n + n = r₀.val + m.val; omega
       rw [hidx] at hper; dsimp [S] at hr₀_val hq_gt; omega
   · have hr_cond := (hpath_iff r).mp hr
     have hr_lt := r.isLt; have hr₀_lt := r₀.isLt; by_contra hne
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-    · let m : Fin n := ⟨r₀.1 - r.1, by omega⟩; have hm := hr_cond m
-      have hidx : r.1 + m.1 = r₀.1 := by change r.1 + (r₀.1 - r.1) = r₀.1; omega
+    · let m : Fin n := ⟨r₀.val - r.val, by omega⟩; have hm := hr_cond m
+      have hidx : r.val + m.val = r₀.val := by change r.val + (r₀.val - r.val) = r₀.val; omega
       rw [hidx] at hm; have hle := hM_le r; dsimp [S] at hr₀_val hle
-      exact not_lt_of_ge (hr₀_min r (by dsimp [S]; omega)) (show r.1 < r₀.1 from hlt)
-    · let m : Fin n := ⟨n - (r.1 - r₀.1), by omega⟩; have hm := hr_cond m
-      have hidx : r.1 + m.1 = r₀.1 + n := by change r.1 + (n - (r.1 - r₀.1)) = r₀.1 + n; omega
-      rw [hidx, periodicPrefixSum_add_self hn x hsum r₀.1] at hm
+      exact not_lt_of_ge (hr₀_min r (by dsimp [S]; omega)) (show r.val < r₀.val from hlt)
+    · let m : Fin n := ⟨n - (r.val - r₀.val), by omega⟩; have hm := hr_cond m
+      have hidx : r.val + m.val = r₀.val + n := by
+          change r.val + (n - (r.val - r₀.val)) = r₀.val + n; omega
+      rw [hidx, periodicPrefixSum_add_self hn x hsum r₀.val] at hm
       have hle := hM_le r; dsimp [S] at hr₀_val hle; omega
 
 end KempermanCycleLemma

@@ -33,6 +33,12 @@ relative to a Bregman divergence):
   $\Gamma = 1 / L$.
 - `Optimization.exists_bregmanMirrorDescent_nontrivial_witness`: concrete quadratic-potential
   witness verifying all hypotheses and the $O(1 / T)$ convergence rate.
+
+## References
+
+* Yun Kuen Cheung, Stefanos Leonardos, Georgios Piliouras, Shyam Sridhar, *From Griefing to
+  Stability in Blockchain Mining Economies*, arXiv:2106.12332 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

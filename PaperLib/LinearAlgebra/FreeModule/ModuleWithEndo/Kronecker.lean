@@ -511,18 +511,18 @@ product over its nontrivial support. -/
 @[expose]
 noncomputable def directSumLinearEquivFinitePi {ι : Type u} [DecidableEq ι]
     (X : ι → ModuleWithEndo.{u} R) (hfin : Set.Finite {i : ι | Nontrivial (X i).M}) :
-    (directSumObj X).M ≃ₗ[R] (piObj (fun s : hfin.toFinset ↦ X s.1)).M where
-  toFun m s := m s.1
+    (directSumObj X).M ≃ₗ[R] (piObj (fun s : hfin.toFinset ↦ X s.val)).M where
+  toFun m s := m s.val
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun v := ∑ s : hfin.toFinset, DirectSum.lof R ι (fun j ↦ (X j).M) s.1 (v s)
+  invFun v := ∑ s : hfin.toFinset, DirectSum.lof R ι (fun j ↦ (X j).M) s.val (v s)
   left_inv m := DirectSum.ext_component R fun i ↦ by
     rw [← DirectSum.apply_eq_component, ← DirectSum.apply_eq_component, DFinsupp.finsetSum_apply]
     by_cases hi : i ∈ hfin.toFinset
     · rw [Finset.sum_eq_single ⟨i, hi⟩]
       · simp
       · intro s _ hs
-        rw [DirectSum.lof_eq_of, DirectSum.of_eq_of_ne s.1 i _ fun h ↦ hs (Subtype.ext h.symm)]
+        rw [DirectSum.lof_eq_of, DirectSum.of_eq_of_ne s.val i _ fun h ↦ hs (Subtype.ext h.symm)]
       · exact fun h ↦ False.elim (h (Finset.mem_univ _))
     · have : Subsingleton (X i).M :=
         not_nontrivial_iff_subsingleton.mp (by simpa [Set.Finite.mem_toFinset] using hi)
@@ -532,17 +532,17 @@ noncomputable def directSumLinearEquivFinitePi {ι : Type u} [DecidableEq ι]
     rw [DFinsupp.finsetSum_apply, Finset.sum_eq_single s]
     · simp
     · intro t _ hts
-      rw [DirectSum.lof_eq_of, DirectSum.of_eq_of_ne t.1 s.1 _ fun h ↦ hts (Subtype.ext h.symm)]
+      rw [DirectSum.lof_eq_of, DirectSum.of_eq_of_ne t.val s.val _ fun h ↦ hts (Subtype.ext h.symm)]
     · exact fun h ↦ False.elim (h (Finset.mem_univ _))
 
 /-- Equational unfolding of `directSumLinearEquivFinitePi`. -/
 lemma directSumLinearEquivFinitePi_def {ι : Type u} [DecidableEq ι]
     (X : ι → ModuleWithEndo.{u} R) (hfin : Set.Finite {i : ι | Nontrivial (X i).M}) :
     directSumLinearEquivFinitePi X hfin =
-      { toFun := fun m s ↦ m s.1
+      { toFun := fun m s ↦ m s.val
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl
-        invFun := fun v ↦ ∑ s : hfin.toFinset, DirectSum.lof R ι (fun j ↦ (X j).M) s.1 (v s)
+        invFun := fun v ↦ ∑ s : hfin.toFinset, DirectSum.lof R ι (fun j ↦ (X j).M) s.val (v s)
         left_inv := (directSumLinearEquivFinitePi X hfin).left_inv
         right_inv := (directSumLinearEquivFinitePi X hfin).right_inv } :=
   rfl
@@ -552,16 +552,16 @@ lemma directSumLinearEquivFinitePi_def {ι : Type u} [DecidableEq ι]
 lemma directSumLinearEquivFinitePi_apply {ι : Type u} [DecidableEq ι]
     (X : ι → ModuleWithEndo.{u} R) (hfin : Set.Finite {i : ι | Nontrivial (X i).M})
     (m : (directSumObj X).M) (s : hfin.toFinset) :
-    directSumLinearEquivFinitePi X hfin m s = m s.1 :=
+    directSumLinearEquivFinitePi X hfin m s = m s.val :=
   rfl
 
 /-- Inverse finite-sum evaluation of `directSumLinearEquivFinitePi`. -/
 @[simp, grind =]
 lemma directSumLinearEquivFinitePi_symm_apply {ι : Type u} [DecidableEq ι]
     (X : ι → ModuleWithEndo.{u} R) (hfin : Set.Finite {i : ι | Nontrivial (X i).M})
-    (v : (piObj (fun s : hfin.toFinset ↦ X s.1)).M) :
+    (v : (piObj (fun s : hfin.toFinset ↦ X s.val)).M) :
     (directSumLinearEquivFinitePi X hfin).symm v =
-      ∑ s : hfin.toFinset, DirectSum.lof R ι (fun j ↦ (X j).M) s.1 (v s) :=
+      ∑ s : hfin.toFinset, DirectSum.lof R ι (fun j ↦ (X j).M) s.val (v s) :=
   rfl
 
 /-- A direct sum of finitely generated $R$-modules with finitely many nontrivial summands is
@@ -920,23 +920,23 @@ variable (R) in
 $i \mapsto v(i + 1)$ for $i + 1 < n$ and $0$ at the last coordinate. -/
 @[expose]
 def nilpotentShift (n : ℕ) : (Fin n → R) →ₗ[R] (Fin n → R) where
-  toFun v i := if h : i.1 + 1 < n then v ⟨i.1 + 1, h⟩ else 0
-  map_add' _ _ := funext fun i ↦ by by_cases h : i.1 + 1 < n <;> simp [h]
-  map_smul' _ _ := funext fun i ↦ by by_cases h : i.1 + 1 < n <;> simp [h]
+  toFun v i := if h : i.val + 1 < n then v ⟨i.val + 1, h⟩ else 0
+  map_add' _ _ := funext fun i ↦ by by_cases h : i.val + 1 < n <;> simp [h]
+  map_smul' _ _ := funext fun i ↦ by by_cases h : i.val + 1 < n <;> simp [h]
 
 variable (R) in
 /-- Equational unfolding of `nilpotentShift R n`. -/
 lemma nilpotentShift_def (n : ℕ) :
     nilpotentShift R n =
-      { toFun := fun v i ↦ if h : i.1 + 1 < n then v ⟨i.1 + 1, h⟩ else 0
-        map_add' := fun _ _ ↦ funext fun i ↦ by by_cases h : i.1 + 1 < n <;> simp [h]
-        map_smul' := fun _ _ ↦ funext fun i ↦ by by_cases h : i.1 + 1 < n <;> simp [h] } :=
+      { toFun := fun v i ↦ if h : i.val + 1 < n then v ⟨i.val + 1, h⟩ else 0
+        map_add' := fun _ _ ↦ funext fun i ↦ by by_cases h : i.val + 1 < n <;> simp [h]
+        map_smul' := fun _ _ ↦ funext fun i ↦ by by_cases h : i.val + 1 < n <;> simp [h] } :=
   rfl
 
 /-- Coordinatewise evaluation of `nilpotentShift R n`. -/
 @[simp, grind =]
 lemma nilpotentShift_apply (n : ℕ) (v : Fin n → R) (i : Fin n) :
-    nilpotentShift R n v i = if h : i.1 + 1 < n then v ⟨i.1 + 1, h⟩ else 0 :=
+    nilpotentShift R n v i = if h : i.val + 1 < n then v ⟨i.val + 1, h⟩ else 0 :=
   rfl
 
 variable (R) in

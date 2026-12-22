@@ -37,6 +37,11 @@ bicategories.
   `CategoryTheory.TwoCellSigma.mapPseudofunctor_idZero`,
   `CategoryTheory.TwoCellSigma.mapPseudofunctor_idOne`: functorial action of strict
   pseudofunctors on total $2$-cells and preservation of degenerate cells.
+
+## References
+
+* Edward Morehouse, *$2$-Categories from a Gray Perspective*, arXiv:2203.08783 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -10,6 +10,7 @@ import Mathlib.Analysis.Complex.MeanValue
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 
@@ -69,6 +70,11 @@ $f(x) = c \prod_{k=0}^{2g} (x - r_k)$ over $\mathbb{C}$:
   `Hyperelliptic.bergmanKernelX_pos_genusOne_witness`,
   `Hyperelliptic.bergmanKernelX_pos_genusOne_three`,
   `Hyperelliptic.bergmanKernelZ_pos_genusOne_two`.
+
+## References
+
+* Robert Xin Dong, *Boundary asymptotics of the relative Bergman kernel metric for curves*,
+  arXiv:2005.11826 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -208,14 +214,14 @@ lemma involution_mem_affineCurve_iff {f : Polynomial ℂ} {p : ℂ × ℂ} :
 /-- Restriction of the hyperelliptic involution `(x, y) ↦ (x, -y)` to an equivalence of
 `AffineCurve f`. -/
 def affineCurveInvolutionEquiv (f : Polynomial ℂ) : AffineCurve f ≃ AffineCurve f where
-  toFun p := ⟨involution p.1, involution_mem_affineCurve_iff.2 p.2⟩
-  invFun p := ⟨involution p.1, involution_mem_affineCurve_iff.2 p.2⟩
-  left_inv p := Subtype.ext (involution_involution p.1)
-  right_inv p := Subtype.ext (involution_involution p.1)
+  toFun p := ⟨involution p.val, involution_mem_affineCurve_iff.2 p.property⟩
+  invFun p := ⟨involution p.val, involution_mem_affineCurve_iff.2 p.property⟩
+  left_inv p := Subtype.ext (involution_involution p.val)
+  right_inv p := Subtype.ext (involution_involution p.val)
 
 @[simp]
 lemma affineCurveInvolutionEquiv_apply (f : Polynomial ℂ) (p : AffineCurve f) :
-    (affineCurveInvolutionEquiv f p : ℂ × ℂ) = involution p.1 := rfl
+    (affineCurveInvolutionEquiv f p : ℂ × ℂ) = involution p.val := rfl
 
 @[simp]
 lemma affineCurveInvolutionEquiv_symm (f : Polynomial ℂ) :

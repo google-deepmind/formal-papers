@@ -67,6 +67,11 @@ distinguishing-advantage bounds, a measure-space bridge `rvPMF` / `minEntropyBit
 - `PaperLib.InformationTheory.bitVecEquivFunBool`,
   `PaperLib.InformationTheory.galoisFieldTwoEquivFunBool`,
   `PaperLib.InformationTheory.card_galoisField_two`.
+
+## References
+
+* Hayder Tirmazi, *Random Number Generation from Pulsars*, arXiv:2502.18430 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -571,7 +576,7 @@ section BitVecAndGaloisField
 
 /-- Canonical equivalence between `BitVec n` and Boolean functions `Fin n → Bool`. -/
 def bitVecEquivFunBool (n : ℕ) : BitVec n ≃ (Fin n → Bool) where
-  toFun x i := x[i.1]
+  toFun x i := x[i.val]
   invFun f := (BitVec.ofBoolListLE (List.ofFn f)).cast List.length_ofFn
   left_inv x := by
     apply BitVec.eq_of_getElem_eq
@@ -588,7 +593,7 @@ def bitVecEquivFunBool (n : ℕ) : BitVec n ≃ (Fin n → Bool) where
 /-- Pointwise evaluation of `bitVecEquivFunBool`. -/
 @[simp, grind =]
 lemma bitVecEquivFunBool_apply (n : ℕ) (x : BitVec n) (i : Fin n) :
-    bitVecEquivFunBool n x i = x[i.1] := by rfl
+    bitVecEquivFunBool n x i = x[i.val] := by rfl
 
 private def zmodTwoEquivBoolDefs : ZMod 2 ≃ Bool where
   toFun z := decide (z = 1)

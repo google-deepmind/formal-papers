@@ -62,6 +62,12 @@ spaces, together with explicit non-degenerate witnesses on `Fin 2`.
 - `ProbabilityTheory.exists_fderiv_policyOccupancyFlow_fin_two_pos`,
   `ProbabilityTheory.exists_performance_difference_fin_two_pos`: concrete non-degenerate witnesses
   on `Fin 2`.
+
+## References
+
+* Donghao Ying, Yunkai Zhang, Yuhao Ding, Alec Koppel, Javad Lavaei, *Scalable Primal-Dual
+  Actor-Critic Method for Safe Multi-Agent RL with General Utilities*, arXiv:2305.17568 (2023)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -343,7 +349,7 @@ private lemma stepStateActionPMF_bind_next (P : S → A → PMF S) (ρ : PMF S) 
 `stepStateActionPMF P ρ π k.1`. -/
 theorem map_eval_trajectoryPMF (P : S → A → PMF S) (ρ : PMF S) (π : S → PMF A) (H : ℕ)
     (k : Fin H) :
-    (trajectoryPMF P ρ π H).map (fun τ ↦ τ k) = stepStateActionPMF P ρ π k.1 := by
+    (trajectoryPMF P ρ π H).map (fun τ ↦ τ k) = stepStateActionPMF P ρ π k.val := by
   induction H generalizing ρ with
   | zero => exact Fin.elim0 k
   | succ H ih =>
@@ -439,7 +445,7 @@ theorem sum_trajectoryPMF_discounted_smul (P : S → A → PMF S) (ρ : PMF S) (
   rw [hlhs]
   have hstep : ∀ k : Fin H,
       (∑ τ : Fin H → S × A, (trajectoryPMF P ρ π H τ).toReal • ((γ ^ (k : ℕ)) • φ (τ k))) =
-        (γ ^ (k : ℕ)) • ∑ sa : S × A, (stepStateActionPMF P ρ π k.1 sa).toReal • φ sa :=
+        (γ ^ (k : ℕ)) • ∑ sa : S × A, (stepStateActionPMF P ρ π k.val sa).toReal • φ sa :=
     fun k ↦ by
       simp_rw [smul_comm _ (γ ^ (k : ℕ)), ← Finset.smul_sum]
       rw [← sum_toReal_map_smul (trajectoryPMF P ρ π H) (fun τ ↦ τ k) φ, map_eval_trajectoryPMF]
@@ -648,7 +654,8 @@ private lemma sum_trajectoryPMF_reward_smul_score_at (P : S → A → PMF S) (r 
       ∑ τ : Fin (k + 1) → S × A, (trajectoryPMF P ρ π (k + 1) τ).toReal •
         (r (τ (Fin.last k)).1 (τ (Fin.last k)).2 • score (τ j).1 (τ j).2) =
       ∑ sa : S × A,
-        ((stepStateActionPMF P ρ π j.1 sa).toReal * stepActionReward P r π (k - j.1) sa.1 sa.2) •
+        ((stepStateActionPMF P ρ π j.val sa).toReal * stepActionReward P r π (k -
+          j.val) sa.1 sa.2) •
           score sa.1 sa.2
   | 0, ρ, j => by
     rcases Fin.eq_zero j with rfl
@@ -1282,7 +1289,7 @@ private lemma sin_pi_div_four_sq : Real.sin (Real.pi / 4) ^ 2 = 1 / 2 := by
 
 private lemma randPolicyValue_trig_pi_div_four :
     randPolicyValue (fun (_ a : Fin 2) ↦ PMF.pure a)
-      (fun (s a : Fin 2) ↦ (s.1 : ℝ) + (a.1 : ℝ))
+      (fun (s a : Fin 2) ↦ (s.val : ℝ) + (a.val : ℝ))
       (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (1 / 2 : ℝ) < 1)
       (trigPolicyFinTwo (Real.pi / 4)) =
     fun s : Fin 2 ↦ if s = 0 then 3 / 2 else 5 / 2 := by
@@ -1319,7 +1326,7 @@ theorem exists_fderiv_policyOccupancyFlow_fin_two_pos :
           policyOccupancyFlow P (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (1 / 2 : ℝ) < 1)
             μ (π θ) sa * r sa.1 sa.2) (Real.pi / 4) 1 = 3 := by
   let P : Fin 2 → Fin 2 → PMF (Fin 2) := fun _ a ↦ PMF.pure a
-  let r : Fin 2 → Fin 2 → ℝ := fun s a ↦ (s.1 : ℝ) + (a.1 : ℝ)
+  let r : Fin 2 → Fin 2 → ℝ := fun s a ↦ (s.val : ℝ) + (a.val : ℝ)
   let μ : Fin 2 → ℝ := fun _ ↦ 1 / 2
   let dπ : Fin 2 → Fin 2 → ℝ →L[ℝ] ℝ :=
     fun _ a ↦ ContinuousLinearMap.toSpanSingleton ℝ (if a = 0 then (-1 : ℝ) else 1)
@@ -1379,7 +1386,7 @@ theorem exists_performance_difference_fin_two_pos :
         randPolicyValue P r (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (1 / 2 : ℝ) < 1)
           π₂ s) = 3 / 2 := by
   let P : Fin 2 → Fin 2 → PMF (Fin 2) := fun _ a ↦ PMF.pure a
-  let r : Fin 2 → Fin 2 → ℝ := fun s a ↦ (s.1 : ℝ) + (a.1 : ℝ)
+  let r : Fin 2 → Fin 2 → ℝ := fun s a ↦ (s.val : ℝ) + (a.val : ℝ)
   let μ : Fin 2 → ℝ := fun _ ↦ 1 / 2
   let π₁ : Fin 2 → PMF (Fin 2) := trigPolicyFinTwo (Real.pi / 4)
   let π₂ : Fin 2 → PMF (Fin 2) := fun _ ↦ PMF.pure 0

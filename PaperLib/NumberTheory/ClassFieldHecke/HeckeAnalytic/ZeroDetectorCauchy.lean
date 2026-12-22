@@ -228,7 +228,7 @@ private lemma cauchy_phi0_sphere_bound {K : Type} [Field K] [NumberField K]
         by_contra hle; push Not at hle; exact hnotpole ⟨hχ1, hle⟩
       have hp1 := hspec.2.2.2.2.2.2.1 hψ1
       have hsupp : d.polarOrder.support = {0, 1} := by
-        ext z; simp only [Finsupp.mem_support_iff, hp1, Finsupp.add_apply,
+        ext z; simp only [Finsupp.mem_support_iff, hp1, add_apply,
           Finset.mem_insert, Finset.mem_singleton]
         by_cases hz0 : z = 0
         · subst hz0; simp
@@ -507,7 +507,7 @@ theorem cauchy_iteratedDeriv_near_zeros_bound :
           rw [Set.mem_compl_iff, Finset.mem_coe, not_not] at hmem
           exact hρ (by simp [hmem]))]
       exact tsum_congr fun ρ ↦ by
-        have hnot : (ρ : ℂ) ∉ hZ.toFinset := ρ.2
+        have hnot : (ρ : ℂ) ∉ hZ.toFinset := ρ.property
         dsimp only [farTerm]; rw [ite_eq_right hnot]
     have hsub_pol : (∑ p ∈ d.polarOrder.support, (d.polarOrder p : ℂ) / (w - p)) -
         (∑ p ∈ d.polarOrder.support, (d.polarOrder p : ℂ) / (s₀ - p)) =

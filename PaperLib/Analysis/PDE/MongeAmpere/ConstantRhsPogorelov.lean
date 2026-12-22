@@ -63,22 +63,22 @@ private lemma const_det_W_derivs {v : E → ℝ} {x₀ : E}
     (b : OrthonormalBasis (Fin n) ℝ E) (i₀ : Fin n) {lam : Fin n → ℝ}
     (hlam_pos : ∀ i, 0 < lam i) (hdiag : TauCeti.hessMat b v x₀ = Matrix.diagonal lam) :
     let V : E → ℝ := fun x ↦ -v x
-    let h11 : E → ℝ := fun x ↦ TauCeti.dirDeriv (b i₀) (TauCeti.dirDeriv (b i₀) v) x
+    let h11 : E → ℝ := fun x ↦ TauCeti.dirFDeriv (b i₀) (TauCeti.dirFDeriv (b i₀) v) x
     let Wfun : E → ℝ := fun x ↦
-      Real.log (V x) + (1 / 2 : ℝ) * (∑ k : Fin n, (TauCeti.dirDeriv (b k) v x) ^ 2) +
+      Real.log (V x) + (1 / 2 : ℝ) * (∑ k : Fin n, (TauCeti.dirFDeriv (b k) v x) ^ 2) +
         Real.log (h11 x)
     ContDiffAt ℝ ∞ Wfun x₀ ∧
     (∀ i : Fin n,
-      TauCeti.dirDeriv (b i) Wfun x₀ =
-        -TauCeti.dirDeriv (b i) v x₀ / V x₀ + TauCeti.dirDeriv (b i) v x₀ * lam i +
-          TauCeti.dirDeriv (b i) h11 x₀ / lam i₀) ∧
+      TauCeti.dirFDeriv (b i) Wfun x₀ =
+        -TauCeti.dirFDeriv (b i) v x₀ / V x₀ + TauCeti.dirFDeriv (b i) v x₀ * lam i +
+          TauCeti.dirFDeriv (b i) h11 x₀ / lam i₀) ∧
     (∀ i : Fin n,
-      TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b i) Wfun) x₀ =
-        -lam i / V x₀ - (TauCeti.dirDeriv (b i) v x₀) ^ 2 / (V x₀) ^ 2 + (lam i) ^ 2 +
-          (∑ k : Fin n, TauCeti.dirDeriv (b k) v x₀ *
-            TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b k) v)) x₀) +
-          TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b i) h11) x₀ / lam i₀ -
-          (TauCeti.dirDeriv (b i) h11 x₀) ^ 2 / (lam i₀) ^ 2) := by
+      TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b i) Wfun) x₀ =
+        -lam i / V x₀ - (TauCeti.dirFDeriv (b i) v x₀) ^ 2 / (V x₀) ^ 2 + (lam i) ^ 2 +
+          (∑ k : Fin n, TauCeti.dirFDeriv (b k) v x₀ *
+            TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b k) v)) x₀) +
+          TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b i) h11) x₀ / lam i₀ -
+          (TauCeti.dirFDeriv (b i) h11 x₀) ^ 2 / (lam i₀) ^ 2) := by
   intro V h11 Wfun
   have hh11_val : h11 x₀ = lam i₀ := by
     have := congrFun (congrFun hdiag i₀) i₀
@@ -92,76 +92,76 @@ private lemma const_det_W_derivs {v : E → ℝ} {x₀ : E}
       (contDiffAt_const.mul (ContDiffAt.sum fun k _ ↦
         (TauCeti.contDiffAt_dirDeriv_infty hv_cd).pow 2))).add (hcd_h11.log hh11_pos.ne')
   have hv2_diag : ∀ i j : Fin n,
-      TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b j) v) x₀ = if i = j then lam i else 0 :=
+      TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b j) v) x₀ = if i = j then lam i else 0 :=
     fun i j ↦ by
       have := congrFun (congrFun hdiag i) j
       simpa [TauCeti.hessMat_apply, Matrix.diagonal_apply] using this
-  have hdV : ∀ i : Fin n, TauCeti.dirDeriv (b i) V x₀ = -TauCeti.dirDeriv (b i) v x₀ :=
+  have hdV : ∀ i : Fin n, TauCeti.dirFDeriv (b i) V x₀ = -TauCeti.dirFDeriv (b i) v x₀ :=
     fun i ↦ by simp [V]
-  have hd2V : ∀ i : Fin n, TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b i) V) x₀ = -lam i :=
+  have hd2V : ∀ i : Fin n, TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b i) V) x₀ = -lam i :=
     fun i ↦ by
-      have hev : TauCeti.dirDeriv (b i) V =ᶠ[𝓝 x₀] fun y ↦ -TauCeti.dirDeriv (b i) v y :=
+      have hev : TauCeti.dirFDeriv (b i) V =ᶠ[𝓝 x₀] fun y ↦ -TauCeti.dirFDeriv (b i) v y :=
         Filter.Eventually.of_forall fun y ↦ by simp [V]
       rw [TauCeti.dirDeriv_congr_of_eventuallyEq hev, TauCeti.dirDeriv_neg, hv2_diag i i]
       simp
   have hd1_pt : ∀ (i : Fin n) (y : E), ContDiffAt ℝ 3 v y → 0 < V y → 0 < h11 y →
-      TauCeti.dirDeriv (b i) Wfun y =
-        TauCeti.dirDeriv (b i) V y * (V y)⁻¹ +
+      TauCeti.dirFDeriv (b i) Wfun y =
+        TauCeti.dirFDeriv (b i) V y * (V y)⁻¹ +
           (∑ k : Fin n,
-            TauCeti.dirDeriv (b k) v y * TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b k) v) y) +
-          TauCeti.dirDeriv (b i) h11 y * (h11 y)⁻¹ := by
+            TauCeti.dirFDeriv (b k) v y * TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b k) v) y) +
+          TauCeti.dirFDeriv (b i) h11 y * (h11 y)⁻¹ := by
     intro i y hvy hVy hhy
     have hcd_Vy : ContDiffAt ℝ 1 V y := (hvy.of_le (by norm_num)).neg
     have hcd_hy : ContDiffAt ℝ 1 h11 y :=
       TauCeti.contDiffAt_dirDeriv (r := 1)
         (TauCeti.contDiffAt_dirDeriv (r := 2) (hvy.of_le (by norm_num)))
-    have hcd_vk : ∀ k : Fin n, DifferentiableAt ℝ (TauCeti.dirDeriv (b k) v) y := fun k ↦
+    have hcd_vk : ∀ k : Fin n, DifferentiableAt ℝ (TauCeti.dirFDeriv (b k) v) y := fun k ↦
       (TauCeti.contDiffAt_dirDeriv (r := 1) (hvy.of_le (by norm_num))).differentiableAt one_ne_zero
     have hcd_Vlog : ContDiffAt ℝ 1 (fun z ↦ Real.log (V z)) y := hcd_Vy.log hVy.ne'
     have hcd_sum : ContDiffAt ℝ 1
-        (fun z ↦ (1 / 2 : ℝ) * ∑ k : Fin n, (TauCeti.dirDeriv (b k) v z) ^ 2) y :=
+        (fun z ↦ (1 / 2 : ℝ) * ∑ k : Fin n, (TauCeti.dirFDeriv (b k) v z) ^ 2) y :=
       contDiffAt_const.mul (ContDiffAt.sum
-        (f := fun k z ↦ (TauCeti.dirDeriv (b k) v z) ^ 2) fun k _ ↦
+        (f := fun k z ↦ (TauCeti.dirFDeriv (b k) v z) ^ 2) fun k _ ↦
         (TauCeti.contDiffAt_dirDeriv (r := 1) (hvy.of_le (by norm_num))).pow 2)
     have h1 := TauCeti.dirDeriv_add (v := b i)
       ((hcd_Vlog.add hcd_sum).differentiableAt one_ne_zero)
       ((hcd_hy.log hhy.ne').differentiableAt one_ne_zero)
     have h2 := TauCeti.dirDeriv_add (v := b i)
       (hcd_Vlog.differentiableAt one_ne_zero) (hcd_sum.differentiableAt one_ne_zero)
-    have h3 : TauCeti.dirDeriv (b i) (fun z ↦ Real.log (V z)) y =
-        TauCeti.dirDeriv (b i) V y * (V y)⁻¹ := by
+    have h3 : TauCeti.dirFDeriv (b i) (fun z ↦ Real.log (V z)) y =
+        TauCeti.dirFDeriv (b i) V y * (V y)⁻¹ := by
       rw [TauCeti.dirDeriv_log (hcd_Vy.differentiableAt one_ne_zero) hVy.ne', div_eq_mul_inv]
-    have h4 : TauCeti.dirDeriv (b i)
-        (fun z ↦ (1 / 2 : ℝ) * ∑ k : Fin n, (TauCeti.dirDeriv (b k) v z) ^ 2) y =
+    have h4 : TauCeti.dirFDeriv (b i)
+        (fun z ↦ (1 / 2 : ℝ) * ∑ k : Fin n, (TauCeti.dirFDeriv (b k) v z) ^ 2) y =
         ∑ k : Fin n,
-          TauCeti.dirDeriv (b k) v y * TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b k) v) y := by
+          TauCeti.dirFDeriv (b k) v y * TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b k) v) y := by
       rw [TauCeti.dirDeriv_const_mul (1 / 2 : ℝ) (DifferentiableAt.fun_sum (u := Finset.univ)
-          (A := fun k z ↦ (TauCeti.dirDeriv (b k) v z) ^ 2) fun k _ ↦ (hcd_vk k).pow 2),
-        TauCeti.dirDeriv_sum Finset.univ (F := fun k z ↦ (TauCeti.dirDeriv (b k) v z) ^ 2)
+          (A := fun k z ↦ (TauCeti.dirFDeriv (b k) v z) ^ 2) fun k _ ↦ (hcd_vk k).pow 2),
+        TauCeti.dirDeriv_sum Finset.univ (F := fun k z ↦ (TauCeti.dirFDeriv (b k) v z) ^ 2)
           fun k _ ↦ (hcd_vk k).pow 2]
       simp_rw [TauCeti.dirDeriv_sq (hcd_vk _), Finset.mul_sum]
       exact Finset.sum_congr rfl fun k _ ↦ by ring
-    have h5 : TauCeti.dirDeriv (b i) (fun z ↦ Real.log (h11 z)) y =
-        TauCeti.dirDeriv (b i) h11 y * (h11 y)⁻¹ := by
+    have h5 : TauCeti.dirFDeriv (b i) (fun z ↦ Real.log (h11 z)) y =
+        TauCeti.dirFDeriv (b i) h11 y * (h11 y)⁻¹ := by
       rw [TauCeti.dirDeriv_log (hcd_hy.differentiableAt one_ne_zero) hhy.ne', div_eq_mul_inv]
     dsimp only [Wfun]
     rw [h1, h2, h3, h4, h5]
   refine ⟨hcd_W, fun i ↦ ?_, fun i ↦ ?_⟩
   · rw [hd1_pt i x₀ (hv_cd.of_le (by norm_num)) hV_pos hh11_pos, hdV i, hh11_val]
     have hsumk : ∑ k : Fin n,
-        TauCeti.dirDeriv (b k) v x₀ * TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b k) v) x₀ =
-        TauCeti.dirDeriv (b i) v x₀ * lam i := by
+        TauCeti.dirFDeriv (b k) v x₀ * TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b k) v) x₀ =
+        TauCeti.dirFDeriv (b i) v x₀ * lam i := by
       have ht : ∀ k : Fin n,
-          TauCeti.dirDeriv (b k) v x₀ * TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b k) v) x₀ =
-          if i = k then TauCeti.dirDeriv (b i) v x₀ * lam i else 0 := fun k ↦ by
+          TauCeti.dirFDeriv (b k) v x₀ * TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b k) v) x₀ =
+          if i = k then TauCeti.dirFDeriv (b i) v x₀ * lam i else 0 := fun k ↦ by
         rw [hv2_diag i k]; split_ifs with hik <;> [subst hik; skip] <;> ring
       simp_rw [ht]; simp
     rw [hsumk]; ring
-  · have hev_W : TauCeti.dirDeriv (b i) Wfun =ᶠ[𝓝 x₀] fun y ↦
-        TauCeti.dirDeriv (b i) V y * (V y)⁻¹ +
+  · have hev_W : TauCeti.dirFDeriv (b i) Wfun =ᶠ[𝓝 x₀] fun y ↦
+        TauCeti.dirFDeriv (b i) V y * (V y)⁻¹ +
           (∑ k : Fin n,
-            TauCeti.dirDeriv (b k) v y * TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b k) v) y) +
-          TauCeti.dirDeriv (b i) h11 y * (h11 y)⁻¹ := by
+            TauCeti.dirFDeriv (b k) v y * TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b k) v) y) +
+          TauCeti.dirFDeriv (b i) h11 y * (h11 y)⁻¹ := by
       filter_upwards [TauCeti.contDiffAt_eventually_nat 3 hv_cd,
         hcd_V.continuousAt.eventually (Ioi_mem_nhds hV_pos),
         hcd_h11.continuousAt.eventually (Ioi_mem_nhds hh11_pos)] with y hvy hVy hhy
@@ -169,48 +169,48 @@ private lemma const_det_W_derivs {v : E → ℝ} {x₀ : E}
     rw [TauCeti.dirDeriv_congr_of_eventuallyEq hev_W]
     have hcd_Vinv : ContDiffAt ℝ ∞ (fun y ↦ (V y)⁻¹) x₀ := hcd_V.inv hV_pos.ne'
     have hcd_hinv : ContDiffAt ℝ ∞ (fun y ↦ (h11 y)⁻¹) x₀ := hcd_h11.inv hh11_pos.ne'
-    have hcd1 : ContDiffAt ℝ ∞ (fun y ↦ TauCeti.dirDeriv (b i) V y * (V y)⁻¹) x₀ :=
+    have hcd1 : ContDiffAt ℝ ∞ (fun y ↦ TauCeti.dirFDeriv (b i) V y * (V y)⁻¹) x₀ :=
       (TauCeti.contDiffAt_dirDeriv_infty hcd_V).mul hcd_Vinv
     have hcd2 : ContDiffAt ℝ ∞ (fun y ↦
         ∑ k : Fin n,
-          TauCeti.dirDeriv (b k) v y * TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b k) v) y) x₀ :=
+          TauCeti.dirFDeriv (b k) v y * TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b k) v) y) x₀ :=
       ContDiffAt.sum fun k _ ↦
         (TauCeti.contDiffAt_dirDeriv_infty hv_cd).mul
           (TauCeti.contDiffAt_dirDeriv_infty (TauCeti.contDiffAt_dirDeriv_infty hv_cd))
-    have hcd3 : ContDiffAt ℝ ∞ (fun y ↦ TauCeti.dirDeriv (b i) h11 y * (h11 y)⁻¹) x₀ :=
+    have hcd3 : ContDiffAt ℝ ∞ (fun y ↦ TauCeti.dirFDeriv (b i) h11 y * (h11 y)⁻¹) x₀ :=
       (TauCeti.contDiffAt_dirDeriv_infty hcd_h11).mul hcd_hinv
     rw [TauCeti.dirDeriv_add ((hcd1.add hcd2).differentiableAt (by simp))
         (hcd3.differentiableAt (by simp)),
       TauCeti.dirDeriv_add (hcd1.differentiableAt (by simp)) (hcd2.differentiableAt (by simp))]
-    have ht1 : TauCeti.dirDeriv (b i) (fun y ↦ TauCeti.dirDeriv (b i) V y * (V y)⁻¹) x₀ =
-        -lam i / V x₀ - (TauCeti.dirDeriv (b i) v x₀) ^ 2 / (V x₀) ^ 2 := by
+    have ht1 : TauCeti.dirFDeriv (b i) (fun y ↦ TauCeti.dirFDeriv (b i) V y * (V y)⁻¹) x₀ =
+        -lam i / V x₀ - (TauCeti.dirFDeriv (b i) v x₀) ^ 2 / (V x₀) ^ 2 := by
       rw [TauCeti.dirDeriv_mul
           ((TauCeti.contDiffAt_dirDeriv_infty hcd_V).differentiableAt (by simp))
           (hcd_Vinv.differentiableAt (by simp)),
         TauCeti.dirDeriv_inv (hcd_V.differentiableAt (by simp)) hV_pos.ne', hd2V i, hdV i]
       ring
-    have ht2 : TauCeti.dirDeriv (b i) (fun y ↦
+    have ht2 : TauCeti.dirFDeriv (b i) (fun y ↦
         ∑ k : Fin n,
-          TauCeti.dirDeriv (b k) v y * TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b k) v) y) x₀ =
-        (lam i) ^ 2 + ∑ k : Fin n, TauCeti.dirDeriv (b k) v x₀ *
-          TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b k) v)) x₀ := by
+          TauCeti.dirFDeriv (b k) v y * TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b k) v) y) x₀ =
+        (lam i) ^ 2 + ∑ k : Fin n, TauCeti.dirFDeriv (b k) v x₀ *
+          TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b k) v)) x₀ := by
       have hd_prod : ∀ k : Fin n, DifferentiableAt ℝ
-          (fun y ↦
-            TauCeti.dirDeriv (b k) v y * TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b k) v) y) x₀ :=
+          (fun y ↦ TauCeti.dirFDeriv (b k) v y *
+            TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b k) v) y) x₀ :=
         fun k ↦
           ((TauCeti.contDiffAt_dirDeriv_infty hv_cd).differentiableAt (by simp)).fun_mul
             ((TauCeti.contDiffAt_dirDeriv_infty
               (TauCeti.contDiffAt_dirDeriv_infty hv_cd)).differentiableAt (by simp))
       rw [TauCeti.dirDeriv_sum Finset.univ
         (F := fun k y ↦
-          TauCeti.dirDeriv (b k) v y * TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b k) v) y)
+          TauCeti.dirFDeriv (b k) v y * TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b k) v) y)
         fun k _ ↦ hd_prod k]
       have hterm : ∀ k : Fin n,
-          TauCeti.dirDeriv (b i) (fun y ↦
-            TauCeti.dirDeriv (b k) v y * TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b k) v) y) x₀ =
+          TauCeti.dirFDeriv (b i) (fun y ↦ TauCeti.dirFDeriv (b k) v y *
+            TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b k) v) y) x₀ =
           (if i = k then (lam i) ^ 2 else 0) +
-            TauCeti.dirDeriv (b k) v x₀ *
-              TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b k) v)) x₀ :=
+            TauCeti.dirFDeriv (b k) v x₀ *
+              TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b k) v)) x₀ :=
         fun k ↦ by
           rw [TauCeti.dirDeriv_mul
             ((TauCeti.contDiffAt_dirDeriv_infty hv_cd).differentiableAt (by simp))
@@ -218,9 +218,9 @@ private lemma const_det_W_derivs {v : E → ℝ} {x₀ : E}
               (TauCeti.contDiffAt_dirDeriv_infty hv_cd)).differentiableAt (by simp)), hv2_diag i k]
           split_ifs <;> ring
       simp_rw [hterm, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-    have ht3 : TauCeti.dirDeriv (b i) (fun y ↦ TauCeti.dirDeriv (b i) h11 y * (h11 y)⁻¹) x₀ =
-        TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b i) h11) x₀ / lam i₀ -
-          (TauCeti.dirDeriv (b i) h11 x₀) ^ 2 / (lam i₀) ^ 2 := by
+    have ht3 : TauCeti.dirFDeriv (b i) (fun y ↦ TauCeti.dirFDeriv (b i) h11 y * (h11 y)⁻¹) x₀ =
+        TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b i) h11) x₀ / lam i₀ -
+          (TauCeti.dirFDeriv (b i) h11 x₀) ^ 2 / (lam i₀) ^ 2 := by
       rw [TauCeti.dirDeriv_mul
           ((TauCeti.contDiffAt_dirDeriv_infty hcd_h11).differentiableAt (by simp))
           (hcd_hinv.differentiableAt (by simp)),
@@ -231,71 +231,72 @@ private lemma const_det_W_derivs {v : E → ℝ} {x₀ : E}
 private lemma const_det_third_order_cancel {v : E → ℝ} {x₀ : E}
     (hv_cd : ContDiffAt ℝ ∞ v x₀) (b : OrthonormalBasis (Fin n) ℝ E) (i₀ : Fin n)
     {lam : Fin n → ℝ} (hlam_pos : ∀ i, 0 < lam i) :
-    let h11 : E → ℝ := fun x ↦ TauCeti.dirDeriv (b i₀) (TauCeti.dirDeriv (b i₀) v) x
-    ∑ i ∈ Finset.univ.erase i₀, (lam i)⁻¹ * (TauCeti.dirDeriv (b i) h11 x₀ / lam i₀) ^ 2 ≤
+    let h11 : E → ℝ := fun x ↦ TauCeti.dirFDeriv (b i₀) (TauCeti.dirFDeriv (b i₀) v) x
+    ∑ i ∈ Finset.univ.erase i₀, (lam i)⁻¹ * (TauCeti.dirFDeriv (b i) h11 x₀ / lam i₀) ^ 2 ≤
       (lam i₀)⁻¹ * ∑ i : Fin n, ∑ j : Fin n, (lam i)⁻¹ * (lam j)⁻¹ *
-        (TauCeti.dirDeriv (b i₀) (TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b j) v)) x₀) ^ 2 -
-      ∑ i : Fin n, (lam i)⁻¹ * (TauCeti.dirDeriv (b i) h11 x₀ / lam i₀) ^ 2 := by
+        (TauCeti.dirFDeriv (b i₀) (TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b j) v)) x₀) ^ 2 -
+      ∑ i : Fin n, (lam i)⁻¹ * (TauCeti.dirFDeriv (b i) h11 x₀ / lam i₀) ^ 2 := by
   intro h11
   have hsym3 : ∀ i : Fin n,
-      TauCeti.dirDeriv (b i₀) (TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b i₀) v)) x₀ =
-        TauCeti.dirDeriv (b i) h11 x₀ ∧
-      TauCeti.dirDeriv (b i₀) (TauCeti.dirDeriv (b i₀) (TauCeti.dirDeriv (b i) v)) x₀ =
-        TauCeti.dirDeriv (b i) h11 x₀ := fun i ↦ by
-    have h1 : TauCeti.dirDeriv (b i₀) (TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b i₀) v)) x₀ =
-        TauCeti.dirDeriv (b i) h11 x₀ :=
-      TauCeti.dirDeriv_comm (v := b i₀) (w := b i) (f := TauCeti.dirDeriv (b i₀) v)
+      TauCeti.dirFDeriv (b i₀) (TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b i₀) v)) x₀ =
+        TauCeti.dirFDeriv (b i) h11 x₀ ∧
+      TauCeti.dirFDeriv (b i₀) (TauCeti.dirFDeriv (b i₀) (TauCeti.dirFDeriv (b i) v)) x₀ =
+        TauCeti.dirFDeriv (b i) h11 x₀ := fun i ↦ by
+    have h1 : TauCeti.dirFDeriv (b i₀) (TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b i₀) v)) x₀ =
+        TauCeti.dirFDeriv (b i) h11 x₀ :=
+      TauCeti.dirDeriv_comm (v := b i₀) (w := b i) (f := TauCeti.dirFDeriv (b i₀) v)
         ((TauCeti.contDiffAt_dirDeriv_infty hv_cd).of_le (by norm_num))
-    have hev : (fun y ↦ TauCeti.dirDeriv (b i₀) (TauCeti.dirDeriv (b i) v) y) =ᶠ[𝓝 x₀]
-        (fun y ↦ TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b i₀) v) y) :=
+    have hev : (fun y ↦ TauCeti.dirFDeriv (b i₀) (TauCeti.dirFDeriv (b i) v) y) =ᶠ[𝓝 x₀]
+        (fun y ↦ TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b i₀) v) y) :=
       (TauCeti.contDiffAt_eventually_nat 2 hv_cd).mono fun y hy ↦ TauCeti.dirDeriv_comm hy
     exact ⟨h1, (TauCeti.dirDeriv_congr_of_eventuallyEq hev).trans h1⟩
   have hrow_i0 :
       ∑ j : Fin n, (lam i₀)⁻¹ * (lam j)⁻¹ *
-        (TauCeti.dirDeriv (b i₀) (TauCeti.dirDeriv (b i₀) (TauCeti.dirDeriv (b j) v)) x₀) ^ 2 =
-      (lam i₀)⁻¹ * (lam i₀)⁻¹ * (TauCeti.dirDeriv (b i₀) h11 x₀) ^ 2 +
+        (TauCeti.dirFDeriv (b i₀) (TauCeti.dirFDeriv (b i₀) (TauCeti.dirFDeriv (b j) v)) x₀) ^ 2 =
+      (lam i₀)⁻¹ * (lam i₀)⁻¹ * (TauCeti.dirFDeriv (b i₀) h11 x₀) ^ 2 +
         ∑ j ∈ Finset.univ.erase i₀,
-          (lam i₀)⁻¹ * (lam j)⁻¹ * (TauCeti.dirDeriv (b j) h11 x₀) ^ 2 := by
+          (lam i₀)⁻¹ * (lam j)⁻¹ * (TauCeti.dirFDeriv (b j) h11 x₀) ^ 2 := by
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i₀)]
     exact congrArg₂ (· + ·) (by rw [(hsym3 i₀).2])
       (Finset.sum_congr rfl fun j _ ↦ by rw [(hsym3 j).2])
   have hcol_i0 :
       ∑ i ∈ Finset.univ.erase i₀, (lam i)⁻¹ * (lam i₀)⁻¹ *
-        (TauCeti.dirDeriv (b i₀) (TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b i₀) v)) x₀) ^ 2 ≤
+        (TauCeti.dirFDeriv (b i₀) (TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b i₀) v)) x₀) ^ 2 ≤
       ∑ i ∈ Finset.univ.erase i₀, ∑ j : Fin n, (lam i)⁻¹ * (lam j)⁻¹ *
-        (TauCeti.dirDeriv (b i₀) (TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b j) v)) x₀) ^ 2 :=
+        (TauCeti.dirFDeriv (b i₀) (TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b j) v)) x₀) ^ 2 :=
     Finset.sum_le_sum fun i _ ↦
       Finset.single_le_sum
         (f := fun j ↦ (lam i)⁻¹ * (lam j)⁻¹ *
-          (TauCeti.dirDeriv (b i₀) (TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b j) v)) x₀) ^ 2)
+          (TauCeti.dirFDeriv (b i₀) (TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b j) v)) x₀) ^ 2)
         (fun j _ ↦ by have := hlam_pos i; have := hlam_pos j; positivity) (Finset.mem_univ i₀)
   have hdbl :
-      (lam i₀)⁻¹ * (lam i₀)⁻¹ * (TauCeti.dirDeriv (b i₀) h11 x₀) ^ 2 +
+      (lam i₀)⁻¹ * (lam i₀)⁻¹ * (TauCeti.dirFDeriv (b i₀) h11 x₀) ^ 2 +
         2 * ∑ i ∈ Finset.univ.erase i₀,
-          (lam i₀)⁻¹ * (lam i)⁻¹ * (TauCeti.dirDeriv (b i) h11 x₀) ^ 2 ≤
+          (lam i₀)⁻¹ * (lam i)⁻¹ * (TauCeti.dirFDeriv (b i) h11 x₀) ^ 2 ≤
       ∑ i : Fin n, ∑ j : Fin n, (lam i)⁻¹ * (lam j)⁻¹ *
-        (TauCeti.dirDeriv (b i₀) (TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b j) v)) x₀) ^ 2 := by
+        (TauCeti.dirFDeriv (b i₀)
+          (TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b j) v)) x₀) ^ 2 := by
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i₀), hrow_i0]
     have hcol_eq :
         ∑ i ∈ Finset.univ.erase i₀, (lam i)⁻¹ * (lam i₀)⁻¹ *
-          (TauCeti.dirDeriv (b i₀) (TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b i₀) v)) x₀) ^ 2 =
+          (TauCeti.dirFDeriv (b i₀) (TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b i₀) v)) x₀) ^ 2 =
         ∑ i ∈ Finset.univ.erase i₀,
-          (lam i₀)⁻¹ * (lam i)⁻¹ * (TauCeti.dirDeriv (b i) h11 x₀) ^ 2 :=
+          (lam i₀)⁻¹ * (lam i)⁻¹ * (TauCeti.dirFDeriv (b i) h11 x₀) ^ 2 :=
       Finset.sum_congr rfl fun i _ ↦ by rw [(hsym3 i).1]; ring
     linarith
   have hsub_split :
-      ∑ i : Fin n, (lam i)⁻¹ * (TauCeti.dirDeriv (b i) h11 x₀ / lam i₀) ^ 2 =
-      (lam i₀)⁻¹ * ((lam i₀)⁻¹ * (lam i₀)⁻¹ * (TauCeti.dirDeriv (b i₀) h11 x₀) ^ 2) +
-        ∑ i ∈ Finset.univ.erase i₀, (lam i)⁻¹ * (TauCeti.dirDeriv (b i) h11 x₀ / lam i₀) ^ 2 := by
+      ∑ i : Fin n, (lam i)⁻¹ * (TauCeti.dirFDeriv (b i) h11 x₀ / lam i₀) ^ 2 =
+      (lam i₀)⁻¹ * ((lam i₀)⁻¹ * (lam i₀)⁻¹ * (TauCeti.dirFDeriv (b i₀) h11 x₀) ^ 2) +
+        ∑ i ∈ Finset.univ.erase i₀, (lam i)⁻¹ * (TauCeti.dirFDeriv (b i) h11 x₀ / lam i₀) ^ 2 := by
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i₀)]; congr 1; ring
   have hmul := mul_le_mul_of_nonneg_left hdbl (inv_pos.mpr (hlam_pos i₀)).le
   have hmul_eq :
-      (lam i₀)⁻¹ * ((lam i₀)⁻¹ * (lam i₀)⁻¹ * (TauCeti.dirDeriv (b i₀) h11 x₀) ^ 2 +
+      (lam i₀)⁻¹ * ((lam i₀)⁻¹ * (lam i₀)⁻¹ * (TauCeti.dirFDeriv (b i₀) h11 x₀) ^ 2 +
         2 * ∑ i ∈ Finset.univ.erase i₀,
-          (lam i₀)⁻¹ * (lam i)⁻¹ * (TauCeti.dirDeriv (b i) h11 x₀) ^ 2) =
-      (lam i₀)⁻¹ * ((lam i₀)⁻¹ * (lam i₀)⁻¹ * (TauCeti.dirDeriv (b i₀) h11 x₀) ^ 2) +
+          (lam i₀)⁻¹ * (lam i)⁻¹ * (TauCeti.dirFDeriv (b i) h11 x₀) ^ 2) =
+      (lam i₀)⁻¹ * ((lam i₀)⁻¹ * (lam i₀)⁻¹ * (TauCeti.dirFDeriv (b i₀) h11 x₀) ^ 2) +
         2 * ∑ i ∈ Finset.univ.erase i₀,
-          (lam i)⁻¹ * (TauCeti.dirDeriv (b i) h11 x₀ / lam i₀) ^ 2 := by
+          (lam i)⁻¹ * (TauCeti.dirFDeriv (b i) h11 x₀ / lam i₀) ^ 2 := by
     rw [mul_add]; congr 1
     rw [← mul_assoc, mul_comm (lam i₀)⁻¹ 2, mul_assoc]; congr 1
     rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ ↦ by ring
@@ -313,9 +314,9 @@ private lemma const_det_max_point_bound (hn : 1 ≤ n)
         ⟪fderiv ℝ (∇ v) x (b i₀), b i₀⟫_ℝ) x₀) :
     (-v x₀) * lam i₀ ≤ (n : ℝ) + 3 * M₁ ^ 2 := by
   let V : E → ℝ := fun x ↦ -v x
-  let h11 : E → ℝ := fun x ↦ TauCeti.dirDeriv (b i₀) (TauCeti.dirDeriv (b i₀) v) x
+  let h11 : E → ℝ := fun x ↦ TauCeti.dirFDeriv (b i₀) (TauCeti.dirFDeriv (b i₀) v) x
   let Wfun : E → ℝ := fun x ↦
-    Real.log (V x) + (1 / 2 : ℝ) * (∑ k : Fin n, (TauCeti.dirDeriv (b k) v x) ^ 2) +
+    Real.log (V x) + (1 / 2 : ℝ) * (∑ k : Fin n, (TauCeti.dirFDeriv (b k) v x) ^ 2) +
       Real.log (h11 x)
   have hv_cd : ContDiffAt ℝ ∞ v x₀ := hv.contDiffAt (hW.mem_nhds (hU_sub hx₀))
   have hV_pos : 0 < V x₀ := by simp only [V]; linarith [hv_lt x₀ hx₀]
@@ -329,9 +330,9 @@ private lemma const_det_max_point_bound (hn : 1 ≤ n)
       (TauCeti.contDiffAt_dirDeriv_infty
         (TauCeti.contDiffAt_dirDeriv_infty hv_cd)).continuousAt.eventually
         (Ioi_mem_nhds hh11_pos)] with x hmx hvx hVx hhx
-    have hnorm : ∑ k : Fin n, (TauCeti.dirDeriv (b k) v x) ^ 2 = ‖∇ v x‖ ^ 2 :=
+    have hnorm : ∑ k : Fin n, (TauCeti.dirFDeriv (b k) v x) ^ 2 = ‖∇ v x‖ ^ 2 :=
       (TauCeti.norm_sq_gradient_eq_sum_dirDeriv_sq b v x).symm
-    have hnorm₀ : ∑ k : Fin n, (TauCeti.dirDeriv (b k) v x₀) ^ 2 = ‖∇ v x₀‖ ^ 2 :=
+    have hnorm₀ : ∑ k : Fin n, (TauCeti.dirFDeriv (b k) v x₀) ^ 2 = ‖∇ v x₀‖ ^ 2 :=
       (TauCeti.norm_sq_gradient_eq_sum_dirDeriv_sq b v x₀).symm
     have hexp_eq : ∀ y, 0 < V y → 0 < h11 y →
         Real.exp (Real.log (V y) + (1 / 2 : ℝ) * ‖∇ v y‖ ^ 2 + Real.log (h11 y)) =
@@ -344,8 +345,8 @@ private lemma const_det_max_point_bound (hn : 1 ≤ n)
       TauCeti.dirDeriv_dirDeriv_eq_inner_hessian (hv_cd.of_le (by norm_num))]
     exact hmx
   have hd1W_zero : ∀ i : Fin n,
-      TauCeti.dirDeriv (b i) h11 x₀ / lam i₀ =
-        TauCeti.dirDeriv (b i) v x₀ / V x₀ - TauCeti.dirDeriv (b i) v x₀ * lam i := fun i ↦ by
+      TauCeti.dirFDeriv (b i) h11 x₀ / lam i₀ =
+        TauCeti.dirFDeriv (b i) v x₀ / V x₀ - TauCeti.dirFDeriv (b i) v x₀ * lam i := fun i ↦ by
     have h0 := TauCeti.dirDeriv_eq_zero_of_isLocalMax hW_max
       (hcd_W.differentiableAt (by simp)) (b i)
     have h1 := hd1W i; dsimp only [Wfun, V, h11] at h0 h1 ⊢; rw [neg_div] at h1; linarith
@@ -356,7 +357,7 @@ private lemma const_det_max_point_bound (hn : 1 ≤ n)
     exact Finset.prod_pos fun i _ ↦ hlam_pos i
   have hma1 : ∀ k : Fin n,
       ∑ i : Fin n, (lam i)⁻¹ *
-        TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b k) v)) x₀ = 0 :=
+        TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b k) v)) x₀ = 0 :=
     fun k ↦ by
       have h1 := TauCeti.mongeAmpere_first_deriv b (hv_cd.of_le (by norm_num)) hdet_pos
         hpde_log (b k)
@@ -364,33 +365,34 @@ private lemma const_det_max_point_bound (hn : 1 ≤ n)
         rw [hdiag]; exact Matrix.inv_eq_right_inv (by
           ext i j; simp only [Matrix.mul_diagonal, Matrix.diagonal_apply, Matrix.one_apply]
           split_ifs with hij <;> [subst hij; simp]; exact mul_inv_cancel₀ (hlam_pos i).ne')
-      rw [hinv, TauCeti.dirDeriv_const] at h1
+      rw [hinv, TauCeti.dirFDeriv_const] at h1
       rw [h1]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       simp only [Matrix.diagonal_apply, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
         ite_true]
       congr 1
-      have hcomm1 : (fun y ↦ TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b k) v) y) =ᶠ[𝓝 x₀]
-          (fun y ↦ TauCeti.dirDeriv (b k) (TauCeti.dirDeriv (b i) v) y) :=
+      have hcomm1 : (fun y ↦ TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b k) v) y) =ᶠ[𝓝 x₀]
+          (fun y ↦ TauCeti.dirFDeriv (b k) (TauCeti.dirFDeriv (b i) v) y) :=
         (TauCeti.contDiffAt_eventually_nat 2 hv_cd).mono fun y hy ↦ TauCeti.dirDeriv_comm hy
       rw [TauCeti.dirDeriv_congr_of_eventuallyEq hcomm1,
         TauCeti.dirDeriv_comm ((TauCeti.contDiffAt_dirDeriv_infty hv_cd).of_le (by norm_num))]
   have hma2 :
-      ∑ i : Fin n, (lam i)⁻¹ * TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b i) h11) x₀ =
+      ∑ i : Fin n, (lam i)⁻¹ * TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b i) h11) x₀ =
         ∑ i : Fin n, ∑ j : Fin n, (lam i)⁻¹ * (lam j)⁻¹ *
-          (TauCeti.dirDeriv (b i₀) (TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b j) v)) x₀) ^ 2 := by
+          (TauCeti.dirFDeriv (b i₀)
+            (TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b j) v)) x₀) ^ 2 := by
     have h2 := TauCeti.mongeAmpere_second_deriv_diag b (hv_cd.of_le (by norm_num)) hlam_pos hdiag
       hpde_log (b i₀) (b i₀)
     have hcomm_lhs : ∀ i : Fin n,
-        TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b i) h11) x₀ =
-        TauCeti.dirDeriv (b i₀) (TauCeti.dirDeriv (b i₀)
-          (TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b i) v))) x₀ := fun i ↦ by
-      have hstep1 : TauCeti.dirDeriv (b i) h11 =ᶠ[𝓝 x₀]
-          fun y ↦ TauCeti.dirDeriv (b i₀) (TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b i₀) v)) y :=
+        TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b i) h11) x₀ =
+        TauCeti.dirFDeriv (b i₀) (TauCeti.dirFDeriv (b i₀)
+          (TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b i) v))) x₀ := fun i ↦ by
+      have hstep1 : TauCeti.dirFDeriv (b i) h11 =ᶠ[𝓝 x₀] fun y ↦
+          TauCeti.dirFDeriv (b i₀) (TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b i₀) v)) y :=
         (TauCeti.contDiffAt_eventually_nat 3 hv_cd).mono fun y hy ↦
           TauCeti.dirDeriv_comm (TauCeti.contDiffAt_dirDeriv (r := 2) (hy.of_le (by norm_num)))
-      have hstep2 : (fun y ↦ TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b i₀) v) y) =ᶠ[𝓝 x₀]
-          (fun y ↦ TauCeti.dirDeriv (b i₀) (TauCeti.dirDeriv (b i) v) y) :=
+      have hstep2 : (fun y ↦ TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b i₀) v) y) =ᶠ[𝓝 x₀]
+          (fun y ↦ TauCeti.dirFDeriv (b i₀) (TauCeti.dirFDeriv (b i) v) y) :=
         (TauCeti.contDiffAt_eventually_nat 2 hv_cd).mono fun y hy ↦ TauCeti.dirDeriv_comm hy
       have hstep3 := hstep1.trans (hstep2.eventually_nhds.mono fun y hy ↦
         TauCeti.dirDeriv_congr_of_eventuallyEq hy)
@@ -400,47 +402,49 @@ private lemma const_det_max_point_bound (hn : 1 ≤ n)
       exact TauCeti.dirDeriv_congr_of_eventuallyEq
         ((TauCeti.contDiffAt_eventually_nat 3 hv_cd).mono fun y hy ↦
           TauCeti.dirDeriv_comm (TauCeti.contDiffAt_dirDeriv (r := 2) (hy.of_le (by norm_num))))
-    have hconst2 : TauCeti.dirDeriv (b i₀) (TauCeti.dirDeriv (b i₀) (fun _ : E ↦ Real.log c)) x₀ =
+    have hconst2 : TauCeti.dirFDeriv (b i₀) (TauCeti.dirFDeriv (b i₀) (fun _ : E ↦ Real.log c)) x₀ =
         0 := by
-      have hev : TauCeti.dirDeriv (b i₀) (fun _ : E ↦ Real.log c) =ᶠ[𝓝 x₀] fun _ ↦ (0 : ℝ) :=
-        Filter.Eventually.of_forall fun y ↦ TauCeti.dirDeriv_const (b i₀) (Real.log c) y
-      rw [TauCeti.dirDeriv_congr_of_eventuallyEq hev, TauCeti.dirDeriv_const]
+      have hev : TauCeti.dirFDeriv (b i₀) (fun _ : E ↦ Real.log c) =ᶠ[𝓝 x₀] fun _ ↦ (0 : ℝ) :=
+        Filter.Eventually.of_forall fun y ↦ TauCeti.dirFDeriv_const (b i₀) (Real.log c) y
+      rw [TauCeti.dirDeriv_congr_of_eventuallyEq hev, TauCeti.dirFDeriv_const]
     simp_rw [hcomm_lhs]; rw [h2, hconst2, zero_add]
     exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
   have hsumW_nonpos :
-      ∑ i : Fin n, (lam i)⁻¹ * TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b i) Wfun) x₀ ≤ 0 :=
+      ∑ i : Fin n, (lam i)⁻¹ * TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b i) Wfun) x₀ ≤ 0 :=
     Finset.sum_nonpos fun i _ ↦
       mul_nonpos_of_nonneg_of_nonpos (inv_pos.mpr (hlam_pos i)).le
         (TauCeti.dirDeriv_dirDeriv_nonpos_of_isLocalMax hW_max
           (hcd_W.of_le (by norm_num)) (b i))
   have hsum_expand :
-      ∑ i : Fin n, (lam i)⁻¹ * TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b i) Wfun) x₀ =
+      ∑ i : Fin n, (lam i)⁻¹ * TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b i) Wfun) x₀ =
         -(n : ℝ) / V x₀ -
-          (1 / (V x₀) ^ 2) * (∑ i : Fin n, (lam i)⁻¹ * (TauCeti.dirDeriv (b i) v x₀) ^ 2) +
+          (1 / (V x₀) ^ 2) * (∑ i : Fin n, (lam i)⁻¹ * (TauCeti.dirFDeriv (b i) v x₀) ^ 2) +
           (∑ i : Fin n, lam i) +
           ((lam i₀)⁻¹ * ∑ i : Fin n, ∑ j : Fin n, (lam i)⁻¹ * (lam j)⁻¹ *
-            (TauCeti.dirDeriv (b i₀) (TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b j) v)) x₀) ^ 2 -
-          ∑ i : Fin n, (lam i)⁻¹ * (TauCeti.dirDeriv (b i) h11 x₀ / lam i₀) ^ 2) := by
+            (TauCeti.dirFDeriv (b i₀)
+              (TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b j) v)) x₀) ^ 2 -
+          ∑ i : Fin n, (lam i)⁻¹ * (TauCeti.dirFDeriv (b i) h11 x₀ / lam i₀) ^ 2) := by
     have hsplit_i : ∀ i : Fin n,
-        (lam i)⁻¹ * TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b i) Wfun) x₀ =
+        (lam i)⁻¹ * TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b i) Wfun) x₀ =
           (-1 / V x₀) +
-          (-(1 / (V x₀) ^ 2) * ((lam i)⁻¹ * (TauCeti.dirDeriv (b i) v x₀) ^ 2)) + lam i +
-          (∑ k : Fin n, TauCeti.dirDeriv (b k) v x₀ *
+          (-(1 / (V x₀) ^ 2) * ((lam i)⁻¹ * (TauCeti.dirFDeriv (b i) v x₀) ^ 2)) + lam i +
+          (∑ k : Fin n, TauCeti.dirFDeriv (b k) v x₀ *
             ((lam i)⁻¹ *
-              TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b k) v)) x₀)) +
-          (lam i₀)⁻¹ * ((lam i)⁻¹ * TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b i) h11) x₀) +
-          (-((lam i)⁻¹ * (TauCeti.dirDeriv (b i) h11 x₀ / lam i₀) ^ 2)) := fun i ↦ by
+              TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b k) v)) x₀)) +
+          (lam i₀)⁻¹ * ((lam i)⁻¹ * TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b i) h11) x₀) +
+          (-((lam i)⁻¹ * (TauCeti.dirFDeriv (b i) h11 x₀ / lam i₀) ^ 2)) := fun i ↦ by
       rw [hd2W i]
       have hli : lam i ≠ 0 := (hlam_pos i).ne'
-      have hsumk : (lam i)⁻¹ * (∑ k : Fin n, TauCeti.dirDeriv (b k) v x₀ *
-            TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b k) v)) x₀) =
-          ∑ k : Fin n, TauCeti.dirDeriv (b k) v x₀ *
+      have hsumk : (lam i)⁻¹ * (∑ k : Fin n, TauCeti.dirFDeriv (b k) v x₀ *
+            TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b k) v)) x₀) =
+          ∑ k : Fin n, TauCeti.dirFDeriv (b k) v x₀ *
             ((lam i)⁻¹ *
-              TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b k) v)) x₀) := by
+              TauCeti.dirFDeriv (b i)
+                (TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b k) v)) x₀) := by
         rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun k _ ↦ by ring
       have hrest : (lam i)⁻¹ * (-lam i / V x₀ -
-            (TauCeti.dirDeriv (b i) v x₀) ^ 2 / (V x₀) ^ 2 + (lam i) ^ 2) =
-          -1 / V x₀ + -(1 / (V x₀) ^ 2) * ((lam i)⁻¹ * (TauCeti.dirDeriv (b i) v x₀) ^ 2) +
+            (TauCeti.dirFDeriv (b i) v x₀) ^ 2 / (V x₀) ^ 2 + (lam i) ^ 2) =
+          -1 / V x₀ + -(1 / (V x₀) ^ 2) * ((lam i)⁻¹ * (TauCeti.dirFDeriv (b i) v x₀) ^ 2) +
             lam i := by field_simp [hli, hV_pos.ne']; ring
       rw [mul_sub, mul_add, mul_add, hrest, hsumk]
       dsimp only [h11]
@@ -449,45 +453,46 @@ private lemma const_det_max_point_bound (hn : 1 ≤ n)
     simp_rw [Finset.sum_add_distrib, Finset.sum_neg_distrib, ← Finset.mul_sum]
     have hc1 : ∑ _i : Fin n, -1 / V x₀ = -(n : ℝ) / V x₀ := by
       simp [Finset.sum_const, nsmul_eq_mul]; ring
-    have hc2 : ∑ i : Fin n, ∑ k : Fin n, TauCeti.dirDeriv (b k) v x₀ *
+    have hc2 : ∑ i : Fin n, ∑ k : Fin n, TauCeti.dirFDeriv (b k) v x₀ *
           ((lam i)⁻¹ *
-            TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b i) (TauCeti.dirDeriv (b k) v)) x₀) = 0 := by
+            TauCeti.dirFDeriv (b i)
+              (TauCeti.dirFDeriv (b i) (TauCeti.dirFDeriv (b k) v)) x₀) = 0 := by
       rw [Finset.sum_comm]
       exact Finset.sum_eq_zero fun k _ ↦ by rw [← Finset.mul_sum, hma1 k, mul_zero]
     rw [hc1, hc2, hma2]; ring
   have hcancel := const_det_third_order_cancel hv_cd b i₀ hlam_pos
-  have hv1_sum_le : ∑ k : Fin n, (TauCeti.dirDeriv (b k) v x₀) ^ 2 ≤ M₁ ^ 2 := by
+  have hv1_sum_le : ∑ k : Fin n, (TauCeti.dirFDeriv (b k) v x₀) ^ 2 ≤ M₁ ^ 2 := by
     rw [← TauCeti.norm_sq_gradient_eq_sum_dirDeriv_sq b v x₀]
     have := hbd₁ x₀ hx₀; nlinarith [norm_nonneg (∇ v x₀)]
-  have hv1_i0_le : (TauCeti.dirDeriv (b i₀) v x₀) ^ 2 ≤ M₁ ^ 2 :=
-    (Finset.single_le_sum (f := fun k ↦ (TauCeti.dirDeriv (b k) v x₀) ^ 2)
+  have hv1_i0_le : (TauCeti.dirFDeriv (b i₀) v x₀) ^ 2 ≤ M₁ ^ 2 :=
+    (Finset.single_le_sum (f := fun k ↦ (TauCeti.dirFDeriv (b k) v x₀) ^ 2)
       (fun k _ ↦ sq_nonneg _) (Finset.mem_univ i₀)).trans hv1_sum_le
   have hoff_diag :
       -(2 * M₁ ^ 2 / V x₀) ≤
         ∑ i ∈ Finset.univ.erase i₀,
-          ((lam i)⁻¹ * (TauCeti.dirDeriv (b i) h11 x₀ / lam i₀) ^ 2 -
-            (1 / (V x₀) ^ 2) * ((lam i)⁻¹ * (TauCeti.dirDeriv (b i) v x₀) ^ 2)) := by
+          ((lam i)⁻¹ * (TauCeti.dirFDeriv (b i) h11 x₀ / lam i₀) ^ 2 -
+            (1 / (V x₀) ^ 2) * ((lam i)⁻¹ * (TauCeti.dirFDeriv (b i) v x₀) ^ 2)) := by
     have hpt : ∀ i ∈ Finset.univ.erase i₀,
-        -(2 * (TauCeti.dirDeriv (b i) v x₀) ^ 2 / V x₀) ≤
-          (lam i)⁻¹ * (TauCeti.dirDeriv (b i) h11 x₀ / lam i₀) ^ 2 -
-            (1 / (V x₀) ^ 2) * ((lam i)⁻¹ * (TauCeti.dirDeriv (b i) v x₀) ^ 2) := fun i _ ↦ by
+        -(2 * (TauCeti.dirFDeriv (b i) v x₀) ^ 2 / V x₀) ≤
+          (lam i)⁻¹ * (TauCeti.dirFDeriv (b i) h11 x₀ / lam i₀) ^ 2 -
+            (1 / (V x₀) ^ 2) * ((lam i)⁻¹ * (TauCeti.dirFDeriv (b i) v x₀) ^ 2) := fun i _ ↦ by
       rw [hd1W_zero i]
       have hli : 0 < lam i := hlam_pos i
       have hsimp :
-          (lam i)⁻¹ * (TauCeti.dirDeriv (b i) v x₀ / V x₀ -
-              TauCeti.dirDeriv (b i) v x₀ * lam i) ^ 2 -
-            (1 / (V x₀) ^ 2) * ((lam i)⁻¹ * (TauCeti.dirDeriv (b i) v x₀) ^ 2) =
-          -(2 * (TauCeti.dirDeriv (b i) v x₀) ^ 2 / V x₀) +
-            (TauCeti.dirDeriv (b i) v x₀) ^ 2 * lam i := by
+          (lam i)⁻¹ * (TauCeti.dirFDeriv (b i) v x₀ / V x₀ -
+              TauCeti.dirFDeriv (b i) v x₀ * lam i) ^ 2 -
+            (1 / (V x₀) ^ 2) * ((lam i)⁻¹ * (TauCeti.dirFDeriv (b i) v x₀) ^ 2) =
+          -(2 * (TauCeti.dirFDeriv (b i) v x₀) ^ 2 / V x₀) +
+            (TauCeti.dirFDeriv (b i) v x₀) ^ 2 * lam i := by
         field_simp [hli.ne', hV_pos.ne']; ring
       rw [hsimp]
-      have : 0 ≤ (TauCeti.dirDeriv (b i) v x₀) ^ 2 * lam i := by positivity
+      have : 0 ≤ (TauCeti.dirFDeriv (b i) v x₀) ^ 2 * lam i := by positivity
       linarith
     have h1 := Finset.sum_le_sum hpt
-    have h2 : ∑ i ∈ Finset.univ.erase i₀, -(2 * (TauCeti.dirDeriv (b i) v x₀) ^ 2 / V x₀) =
-        -(2 / V x₀) * ∑ i ∈ Finset.univ.erase i₀, (TauCeti.dirDeriv (b i) v x₀) ^ 2 := by
+    have h2 : ∑ i ∈ Finset.univ.erase i₀, -(2 * (TauCeti.dirFDeriv (b i) v x₀) ^ 2 / V x₀) =
+        -(2 / V x₀) * ∑ i ∈ Finset.univ.erase i₀, (TauCeti.dirFDeriv (b i) v x₀) ^ 2 := by
       rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ ↦ by ring
-    have h3 : ∑ i ∈ Finset.univ.erase i₀, (TauCeti.dirDeriv (b i) v x₀) ^ 2 ≤ M₁ ^ 2 :=
+    have h3 : ∑ i ∈ Finset.univ.erase i₀, (TauCeti.dirFDeriv (b i) v x₀) ^ 2 ≤ M₁ ^ 2 :=
       (Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset _ _)
         fun k _ _ ↦ sq_nonneg _).trans hv1_sum_le
     have hm := mul_le_mul_of_nonneg_left h3 (div_nonneg zero_le_two hV_pos.le)
@@ -495,26 +500,26 @@ private lemma const_det_max_point_bound (hn : 1 ≤ n)
   have hlam_sum_ge : lam i₀ ≤ ∑ i : Fin n, lam i :=
     Finset.single_le_sum (fun i _ ↦ (hlam_pos i).le) (Finset.mem_univ i₀)
   have hsplit_v := (Finset.add_sum_erase Finset.univ
-    (fun i ↦ (lam i)⁻¹ * (TauCeti.dirDeriv (b i) v x₀) ^ 2) (Finset.mem_univ i₀)).symm
+    (fun i ↦ (lam i)⁻¹ * (TauCeti.dirFDeriv (b i) v x₀) ^ 2) (Finset.mem_univ i₀)).symm
   have hoff_eq :
       ∑ i ∈ Finset.univ.erase i₀,
-        ((lam i)⁻¹ * (TauCeti.dirDeriv (b i) h11 x₀ / lam i₀) ^ 2 -
-          (1 / (V x₀) ^ 2) * ((lam i)⁻¹ * (TauCeti.dirDeriv (b i) v x₀) ^ 2)) =
-      (∑ i ∈ Finset.univ.erase i₀, (lam i)⁻¹ * (TauCeti.dirDeriv (b i) h11 x₀ / lam i₀) ^ 2) -
+        ((lam i)⁻¹ * (TauCeti.dirFDeriv (b i) h11 x₀ / lam i₀) ^ 2 -
+          (1 / (V x₀) ^ 2) * ((lam i)⁻¹ * (TauCeti.dirFDeriv (b i) v x₀) ^ 2)) =
+      (∑ i ∈ Finset.univ.erase i₀, (lam i)⁻¹ * (TauCeti.dirFDeriv (b i) h11 x₀ / lam i₀) ^ 2) -
         (1 / (V x₀) ^ 2) *
-          (∑ i ∈ Finset.univ.erase i₀, (lam i)⁻¹ * (TauCeti.dirDeriv (b i) v x₀) ^ 2) := by
+          (∑ i ∈ Finset.univ.erase i₀, (lam i)⁻¹ * (TauCeti.dirFDeriv (b i) v x₀) ^ 2) := by
     simp_rw [Finset.sum_sub_distrib, ← Finset.mul_sum]
   have hcore :
       -(n : ℝ) / V x₀ - M₁ ^ 2 / (lam i₀ * (V x₀) ^ 2) + lam i₀ - 2 * M₁ ^ 2 / V x₀ ≤ 0 := by
-    have hterm : (1 / (V x₀) ^ 2) * ((lam i₀)⁻¹ * (TauCeti.dirDeriv (b i₀) v x₀) ^ 2) ≤
+    have hterm : (1 / (V x₀) ^ 2) * ((lam i₀)⁻¹ * (TauCeti.dirFDeriv (b i₀) v x₀) ^ 2) ≤
         M₁ ^ 2 / (lam i₀ * (V x₀) ^ 2) := by
       have hli0 := hlam_pos i₀
       have h1 := mul_le_mul_of_nonneg_left hv1_i0_le
         (mul_nonneg (div_nonneg zero_le_one (sq_nonneg (V x₀))) (inv_pos.mpr hli0).le)
       have heq : 1 / (V x₀) ^ 2 * (lam i₀)⁻¹ * M₁ ^ 2 = M₁ ^ 2 / (lam i₀ * (V x₀) ^ 2) := by
         field_simp [hli0.ne', hV_pos.ne']
-      linarith [show 1 / (V x₀) ^ 2 * ((lam i₀)⁻¹ * (TauCeti.dirDeriv (b i₀) v x₀) ^ 2) =
-        1 / (V x₀) ^ 2 * (lam i₀)⁻¹ * (TauCeti.dirDeriv (b i₀) v x₀) ^ 2 by ring]
+      linarith [show 1 / (V x₀) ^ 2 * ((lam i₀)⁻¹ * (TauCeti.dirFDeriv (b i₀) v x₀) ^ 2) =
+        1 / (V x₀) ^ 2 * (lam i₀)⁻¹ * (TauCeti.dirFDeriv (b i₀) v x₀) ^ 2 by ring]
     rw [hsum_expand, hsplit_v, mul_add] at hsumW_nonpos
     rw [hoff_eq] at hoff_diag
     linarith

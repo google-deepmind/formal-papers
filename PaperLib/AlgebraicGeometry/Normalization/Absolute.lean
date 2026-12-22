@@ -232,16 +232,16 @@ noncomputable def Scheme.normalizationSectionAlgEquiv (X : Scheme.{u}) [IsIntegr
   have := TauCeti.AlgebraicGeometry.Scheme.isIso_presheaf_map_fromSpecStalk_preimage_le_top hη
   have key : γX.app U = X.germToFunctionField U ≫ ι := Scheme.fromSpecStalk_app hη
   let eK : X.functionField ≃ₐ[Γ(X, U)] Γ(Spec X.functionField, γX ⁻¹ᵁ U) :=
-    AlgEquiv.ofBijective ⟨ι.hom, fun a ↦ (ConcreteCategory.congr_hom key a).symm⟩
+    AlgEquiv.ofBijective
+      { ι.hom with commutes' := fun a ↦ (ConcreteCategory.congr_hom key a).symm }
       (ConcreteCategory.bijective_of_isIso ι)
   let eN : Γ(X.normalization, X.fromNormalization ⁻¹ᵁ U) ≃ₐ[Γ(X, U)]
       integralClosure Γ(X, U) Γ(Spec X.functionField, γX ⁻¹ᵁ U) :=
-    { (γX.normalizationObjIso hU).commRingCatIsoToRingEquiv with
-      commutes' r := by
-        change (γX.normalizationObjIso hU).hom (γX.fromNormalization.app U r) =
-          algebraMap Γ(X, U) (integralClosure Γ(X, U) Γ(Spec X.functionField, γX ⁻¹ᵁ U)) r
-        rw [γX.fromNormalization_app hU, CommRingCat.comp_apply, Iso.inv_hom_id_apply]
-        rfl }
+    AlgEquiv.ofCommutes (γX.normalizationObjIso hU).commRingCatIsoToRingEquiv fun r ↦ by
+      change (γX.normalizationObjIso hU).hom (γX.fromNormalization.app U r) =
+        algebraMap Γ(X, U) (integralClosure Γ(X, U) Γ(Spec X.functionField, γX ⁻¹ᵁ U)) r
+      rw [γX.fromNormalization_app hU, CommRingCat.comp_apply, Iso.inv_hom_id_apply]
+      rfl
   eN.trans eK.mapIntegralClosure.symm
 
 /-- Explicit characterization of `(X.normalizationSectionAlgEquiv hU).symm` via
@@ -252,12 +252,12 @@ theorem Scheme.normalizationSectionAlgEquiv_symm_apply_coe (X : Scheme.{u}) [IsI
     (x : integralClosure Γ(X, U) X.functionField) :
     let γX := X.fromSpecStalk (genericPoint X)
     let : Algebra Γ(X, U) Γ(Spec X.functionField, γX ⁻¹ᵁ U) := (γX.app U).hom.toAlgebra
-    ((γX.normalizationObjIso hU).hom ((X.normalizationSectionAlgEquiv hU).symm x)).1 =
+    ((γX.normalizationObjIso hU).hom ((X.normalizationSectionAlgEquiv hU).symm x)).val =
       (Spec X.functionField).presheaf.map (homOfLE (le_top : γX ⁻¹ᵁ U ≤ ⊤)).op
-        ((Scheme.ΓSpecIso X.functionField).inv x.1) := by
+        ((Scheme.ΓSpecIso X.functionField).inv x.val) := by
   dsimp [Scheme.normalizationSectionAlgEquiv]
   change (((X.fromSpecStalk (genericPoint X)).normalizationObjIso hU).hom
-    (((X.fromSpecStalk (genericPoint X)).normalizationObjIso hU).inv _)).1 = _
+    (((X.fromSpecStalk (genericPoint X)).normalizationObjIso hU).inv _)).val = _
   rw [Iso.inv_hom_id_apply]
   rfl
 
@@ -404,17 +404,18 @@ theorem Scheme.isIso_morphismRestrict_fromNormalization_iff_subset_normalLocus
   rw [← MorphismProperty.isomorphisms.iff]
   refine IsZariskiLocalAtTarget.of_forall_exists_morphismRestrict
     (P := MorphismProperty.isomorphisms Scheme) fun x ↦ ?_
-  obtain ⟨U, hU, hxU, hUW⟩ := exists_isAffineOpen_mem_and_subset x.2
+  obtain ⟨U, hU, hxU, hUW⟩ := exists_isAffineOpen_mem_and_subset x.property
   have hUW' : U ≤ W := hUW
   let U' : (W : Scheme.{u}).Opens := W.ι ⁻¹ᵁ U
   have h_img : W.ι ''ᵁ U' = U := by
     rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι,
       inf_eq_right.mpr hUW']
-  have : Nonempty U := ⟨⟨x.1, hxU⟩⟩
+  have : Nonempty U := ⟨⟨x.val, hxU⟩⟩
   have : IsDomain Γ(X, U) :=
     (affine_isIntegral_iff Γ(X, U)).mp (isIntegral_of_isOpenImmersion hU.fromSpec)
   have : IsIntegrallyClosed Γ(X, U) :=
-    hU.isIntegrallyClosed fun y hy ↦ (X.mem_normalLocus_iff.mp (hW_sub (hUW hy))).2
+    hU.isIntegrallyClosed_iff_forall_stalk.mpr fun y hy ↦
+      (X.mem_normalLocus_iff.mp (hW_sub (hUW hy))).2
   have hisoU : IsIso (X.fromNormalization ∣_ U) :=
     TauCeti.AlgebraicGeometry.isIso_morphismRestrict_fromNormalization_of_isIntegrallyClosed hU
   let eArrow := morphismRestrictRestrict X.fromNormalization W U' ≪≫
@@ -623,28 +624,28 @@ private lemma spec_to_normalization_eq {W X : Scheme.{u}} [IsIntegral W] [IsInte
       integralClosure Γ(X, U) Γ(Spec X.functionField, γX ⁻¹ᵁ U) :=
     (γX.normalizationObjIso hU').commRingCatIsoToRingEquiv
   have h_alg (r : Γ(X, U)) :
-      (eObj (X.fromNormalization.app U r)).1 =
+      (eObj (X.fromNormalization.app U r)).val =
         algebraMap Γ(X, U) Γ(Spec X.functionField, γX ⁻¹ᵁ U) r := by
-    change ((γX.normalizationObjIso hU').hom ((γX.fromNormalization).app U r)).1 = _
+    change ((γX.normalizationObjIso hU').hom ((γX.fromNormalization).app U r)).val = _
     rw [γX.fromNormalization_app hU', CommRingCat.comp_apply, Iso.inv_hom_id_apply]; rfl
   ext b
-  obtain ⟨⟨a, s⟩, hbs⟩ := IsLocalization.surj (Γ(X, U))⁰ (eObj b).1
-  have hb_eq : b * X.fromNormalization.app U s.1 = X.fromNormalization.app U a := by
+  obtain ⟨⟨a, s⟩, hbs⟩ := IsLocalization.surj (Γ(X, U))⁰ (eObj b).val
+  have hb_eq : b * X.fromNormalization.app U s.val = X.fromNormalization.app U a := by
     apply eObj.injective; apply Subtype.ext
     rw [map_mul, Subalgebra.coe_mul, h_alg, h_alg]; exact hbs
   have hmul :
-      φ₁ b * (X.fromNormalization.app U ≫ φ₁) s.1 =
-        φ₂ b * (X.fromNormalization.app U ≫ φ₁) s.1 := by
+      φ₁ b * (X.fromNormalization.app U ≫ φ₁) s.val =
+        φ₂ b * (X.fromNormalization.app U ≫ φ₁) s.val := by
     calc
-      φ₁ b * (X.fromNormalization.app U ≫ φ₁) s.1
-          = φ₁ (b * X.fromNormalization.app U s.1) := by rw [CommRingCat.comp_apply, map_mul]
+      φ₁ b * (X.fromNormalization.app U ≫ φ₁) s.val
+          = φ₁ (b * X.fromNormalization.app U s.val) := by rw [CommRingCat.comp_apply, map_mul]
       _ = (X.fromNormalization.app U ≫ φ₁) a := by rw [hb_eq, CommRingCat.comp_apply]
       _ = (X.fromNormalization.app U ≫ φ₂) a := by rw [hcomp]
-      _ = φ₂ (b * X.fromNormalization.app U s.1) := by rw [hb_eq, CommRingCat.comp_apply]
-      _ = φ₂ b * (X.fromNormalization.app U ≫ φ₁) s.1 := by
+      _ = φ₂ (b * X.fromNormalization.app U s.val) := by rw [hb_eq, CommRingCat.comp_apply]
+      _ = φ₂ b * (X.fromNormalization.app U ≫ φ₁) s.val := by
             rw [hcomp, CommRingCat.comp_apply, map_mul]
-  have hs_ne : (X.fromNormalization.app U ≫ φ₁) s.1 ≠ 0 := fun h0 ↦
-    mem_nonZeroDivisors_iff_ne_zero.mp s.2 (hinj_base (h0.trans (map_zero _).symm))
+  have hs_ne : (X.fromNormalization.app U ≫ φ₁) s.val ≠ 0 := fun h0 ↦
+    mem_nonZeroDivisors_iff_ne_zero.mp s.property (hinj_base (h0.trans (map_zero _).symm))
   have : IsDomain Γ(Spec L, ⊤) :=
     (Scheme.ΓSpecIso L).commRingCatIsoToRingEquiv.toMulEquiv.isDomain L
   exact mul_right_cancel₀ hs_ne hmul
@@ -766,19 +767,19 @@ morphisms `Z ⟶ X.normalization` and dominant morphisms `Z ⟶ X` for any norma
 noncomputable def Scheme.dominantToNormalizationEquiv (Z X : Scheme.{u}) [IsIntegral Z]
     [TauCeti.AlgebraicGeometry.IsNormalScheme Z] [IsIntegral X] :
     {h : Z ⟶ X.normalization // IsDominant h} ≃ {f : Z ⟶ X // IsDominant f} where
-  toFun h := have := h.2; ⟨h.1 ≫ X.fromNormalization, inferInstance⟩
-  invFun f := have := f.2; ⟨f.1.liftNormalization, inferInstance⟩
-  left_inv h := by ext1; have := h.2; exact (Scheme.Hom.eq_liftNormalization rfl).symm
-  right_inv f := by ext1; have := f.2; exact f.1.liftNormalization_fromNormalization
+  toFun h := have := h.property; ⟨h.val ≫ X.fromNormalization, inferInstance⟩
+  invFun f := have := f.property; ⟨f.val.liftNormalization, inferInstance⟩
+  left_inv h := by ext1; have := h.property; exact (Scheme.Hom.eq_liftNormalization rfl).symm
+  right_inv f := by ext1; have := f.property; exact f.val.liftNormalization_fromNormalization
 
 /-- Explicit forward and inverse characterizations of `Scheme.dominantToNormalizationEquiv`. -/
 theorem Scheme.dominantToNormalizationEquiv_def (Z X : Scheme.{u}) [IsIntegral Z]
     [TauCeti.AlgebraicGeometry.IsNormalScheme Z] [IsIntegral X]
     (h : {h : Z ⟶ X.normalization // IsDominant h})
     (f : {f : Z ⟶ X // IsDominant f}) :
-    (Scheme.dominantToNormalizationEquiv Z X h).1 = h.1 ≫ X.fromNormalization ∧
-      ((Scheme.dominantToNormalizationEquiv Z X).symm f).1 =
-        (have := f.2; f.1.liftNormalization) := ⟨rfl, rfl⟩
+    (Scheme.dominantToNormalizationEquiv Z X h).val = h.val ≫ X.fromNormalization ∧
+      ((Scheme.dominantToNormalizationEquiv Z X).symm f).val =
+        (have := f.property; f.val.liftNormalization) := ⟨rfl, rfl⟩
 
 /-- The underlying morphism of `Scheme.dominantToNormalizationEquiv Z X h` is
 `h.1 ≫ X.fromNormalization`. -/
@@ -786,7 +787,7 @@ theorem Scheme.dominantToNormalizationEquiv_def (Z X : Scheme.{u}) [IsIntegral Z
 theorem Scheme.dominantToNormalizationEquiv_apply_coe {Z X : Scheme.{u}} [IsIntegral Z]
     [TauCeti.AlgebraicGeometry.IsNormalScheme Z] [IsIntegral X]
     (h : {h : Z ⟶ X.normalization // IsDominant h}) :
-    (Scheme.dominantToNormalizationEquiv Z X h).1 = h.1 ≫ X.fromNormalization := rfl
+    (Scheme.dominantToNormalizationEquiv Z X h).val = h.val ≫ X.fromNormalization := rfl
 
 /-- The underlying morphism of `(Scheme.dominantToNormalizationEquiv Z X).symm f` is
 `f.1.liftNormalization`. -/
@@ -794,8 +795,8 @@ theorem Scheme.dominantToNormalizationEquiv_apply_coe {Z X : Scheme.{u}} [IsInte
 theorem Scheme.dominantToNormalizationEquiv_symm_apply_coe {Z X : Scheme.{u}} [IsIntegral Z]
     [TauCeti.AlgebraicGeometry.IsNormalScheme Z] [IsIntegral X]
     (f : {f : Z ⟶ X // IsDominant f}) :
-    ((Scheme.dominantToNormalizationEquiv Z X).symm f).1 =
-      (have := f.2; f.1.liftNormalization) := rfl
+    ((Scheme.dominantToNormalizationEquiv Z X).symm f).val =
+      (have := f.property; f.val.liftNormalization) := rfl
 
 /-- **Functoriality of absolute normalization**: every dominant morphism `f : X ⟶ Y` of integral
 schemes induces a canonical dominant morphism `f.normalizationDomMap : X.normalization ⟶
@@ -918,13 +919,13 @@ theorem not_isIntegrallyClosed_cuspidalSubalgebraRat :
       simp [ht_sq]⟩
   obtain ⟨a, ha⟩ := hIC.isIntegral_iff.mp ht_int
   have ha_mul : a * x2 = x3 := IsFractionRing.injective A K (by rw [map_mul, ha, ht_mul])
-  have ha_val : a.1 = Polynomial.X := by
+  have ha_val : a.val = Polynomial.X := by
     refine mul_right_cancel₀ (pow_ne_zero 2 Polynomial.X_ne_zero) ?_
     calc
-      a.1 * Polynomial.X ^ 2 = (a * x2).1 := rfl
-      _ = x3.1 := congrArg Subtype.val ha_mul
+      a.val * Polynomial.X ^ 2 = (a * x2).val := rfl
+      _ = x3.val := congrArg Subtype.val ha_mul
       _ = Polynomial.X * Polynomial.X ^ 2 := by dsimp [x3]; ring
-  exact X_notMem_cuspidalSubalgebraRat (ha_val ▸ a.2)
+  exact X_notMem_cuspidalSubalgebraRat (ha_val ▸ a.property)
 
 /-- The cuspidal curve `Spec (.of cuspidalSubalgebraRat)` has a nontrivial underlying topological
 space (containing both the generic point and the singular origin). -/

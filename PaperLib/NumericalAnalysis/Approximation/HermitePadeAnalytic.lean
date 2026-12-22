@@ -51,6 +51,11 @@ Analytic properties of formal Hermite–Jacobi approximants `(P, Q)` over `ℂ`:
 * `PowerSeries.IsHermiteJacobiApprox.exists_reduced_of_no_poles`,
   `PowerSeries.exists_real_reduced_hermiteJacobi_of_complex_fin_one`: GCD denominator reduction
   and univariate (`k = 1`) real descent.
+
+## References
+
+* A. P. Starovoitov, I. V. Kruglikov, *Existence and explicit form of nonlinear
+  Hermite-Chebyshev approximations*, arXiv:2502.03880 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -145,7 +150,7 @@ theorem isRestricted_inv_poly_of_ne_zero {Q : ℂ[X]} {R : ℝ} (hR : 0 < R)
       ENNReal.le_of_forall_nnreal_lt fun s hs ↦ by
         have hs_lt : (s : ℝ) < R₁ := (ENNReal.ofReal_lt_ofReal_iff hR₁_pos).mp (by simpa using hs)
         simpa using le_radius_of_isRestricted ((hT_disc.mul hQ_disc).isRestricted
-          (r := (s : ℝ)) (by simpa [abs_of_nonneg s.2] using hs_lt))
+          (r := (s : ℝ)) (by simpa [abs_of_nonneg s.val_nonneg] using hs_lt))
     have hrad_TQ : ENNReal.ofReal R₁ ≤
         (FormalMultilinearSeries.ofScalars ℂ fun k ↦ coeff k (T * (Q : ℂ⟦X⟧))).radius := by
       rwa [← radius_eq_radius_ofScalars ℂ (T * (Q : ℂ⟦X⟧))]

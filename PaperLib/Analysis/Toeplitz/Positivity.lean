@@ -28,6 +28,12 @@ symbols that are not almost everywhere zero.
 * `Matrix.posDef_multilevelToeplitz_of_nonneg` and
   `Matrix.posDef_multilevelToeplitz_of_nonneg_of_not_ae_zero`: Hermitian positive definiteness of
   `T_n(f)` for nonnegative $L^1$ symbols with positive integral / non-a.e.-zero real part.
+
+## References
+
+* Paola Ferrari, Isabella Furci, Stefano Serra-Capizzano, *Multilevel symmetrized Toeplitz
+  structures and spectral distribution results for the related matrix-sequences*,
+  arXiv:2011.10835 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -240,7 +246,7 @@ private lemma measure_zero_trigPolyFin_symmPiBox :
       dsimp only [eCons, Equiv.coe_fn_mk, c']
       rw [Fin.sum_univ_succ]
       simp only [Fin.cons_zero, Fin.cons_succ]
-      rw [mul_assoc, ← Complex.exp_nat_mul, ← Complex.exp_add]
+      rw [mul_assoc, ← exp_natCast_mul, ← Complex.exp_add]
       congr 2; ring
     let e0 : (Fin (k + 1) → ℝ) ≃ᵐ ℝ × (Fin k → ℝ) :=
       MeasurableEquiv.piFinSuccAbove (fun _ ↦ ℝ) 0

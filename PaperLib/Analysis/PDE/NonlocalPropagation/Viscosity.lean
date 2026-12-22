@@ -47,6 +47,12 @@ $\tilde{f}(s) = f(\max(0, \min(1, s)))$.
   `NonlocalPropagation.IsNonlocalViscositySupersolOn.add_exp_mul`: lattice, clipping,
   translation, time-shift, time-restriction, reaction-monotonicity, and exponential-perturbation
   stability.
+
+## References
+
+* Emeric Bouin, Jérôme Coville, Xi Zhang, *Acceleration or finite speed propagation in
+  integro-differential equations with logarithmic Allee effect*, arXiv:2412.06505 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

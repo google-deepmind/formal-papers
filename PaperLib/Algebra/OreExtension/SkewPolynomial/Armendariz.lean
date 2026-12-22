@@ -92,6 +92,11 @@ the skew polynomial ring `R[X; σ]` with left-coefficient normal form and commut
   `PaperLib.RingHom.not_isSkewArmendariz_prodComm_int`,
   `PaperLib.RingHom.not_isRigid_prodComm_int`, `PaperLib.RingHom.isRigid_prodMap_id_int`,
   `PaperLib.OreExtension.exists_nonconstant_idempotent_of_central_not_fixed_prodComm_int`.
+
+## References
+
+* Vivek Bhabani Lama, Suhas B N, Susobhan Mazumdar, Raisa DSouza, *Extensions of I-Reversible
+  Rings*, arXiv:2207.07344 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -192,6 +197,8 @@ theorem coeff_ringEquivPolynomial
   | add m a p _ _ ih =>
     rw [map_add, Polynomial.coeff_add, coeff_add, ih, ringEquivPolynomial_monomial,
       Polynomial.coeff_monomial_apply, coeff_monomial]
+    congr 1
+    exact if_congr eq_comm rfl rfl
 
 /-- The inverse of `ringEquivPolynomial` preserves every coefficient. -/
 @[simp, grind =]

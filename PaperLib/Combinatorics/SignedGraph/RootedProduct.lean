@@ -33,6 +33,11 @@ rational and pointwise characteristic polynomial formulas (1974), under standard
   `SimpleGraph.SignedGraph.charpoly_rootedProduct`, `SimpleGraph.charpoly_rootedProduct`,
   `SimpleGraph.SignedGraph.algebraMap_charpoly_uniformRootedProduct`,
   `SimpleGraph.SignedGraph.eval_charpoly_uniformRootedProduct`.
+
+## References
+
+* Farzaneh Ramezani, *Some non-sign-symmetric signed graphs with symmetric spectrum*,
+  arXiv:1909.06821 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -247,7 +252,7 @@ private theorem rootedProductAdjSign_symm (S : SignedGraph V) (P : ∀ v, Signed
 noncomputable def rootedProduct (S : SignedGraph V) (P : ∀ v, SignedGraph (W v)) (r : ∀ v, W v) :
     SignedGraph (Σ v, W v) where
   ground := S.ground.rootedProduct (fun v ↦ (P v).ground) r
-  sign e := Sym2.lift ⟨rootedProductAdjSign S P r, rootedProductAdjSign_symm S P r⟩ e.1
+  sign e := Sym2.lift ⟨rootedProductAdjSign S P r, rootedProductAdjSign_symm S P r⟩ e.val
 
 @[simp, grind =] theorem ground_rootedProduct (S : SignedGraph V) (P : ∀ v, SignedGraph (W v))
     (r : ∀ v, W v) :
@@ -393,7 +398,7 @@ theorem edgeSign_uniformRootedProduct_of_fst_ne (S : SignedGraph V) (P : SignedG
 /-- Canonical signed isomorphism between `S` and the root-copy induced signed subgraph. -/
 noncomputable def uniformRootedProductRootSignedIso (S : SignedGraph V) (P : SignedGraph W)
     (r : W) : SignedIso S ((S.uniformRootedProduct P r).induce {p : V × W | p.2 = r}) where
-  toIso := { toFun := fun v ↦ ⟨(v, r), rfl⟩, invFun := fun p ↦ p.1.1, left_inv := fun _ ↦ rfl,
+  toIso := { toFun := fun v ↦ ⟨(v, r), rfl⟩, invFun := fun p ↦ p.val.1, left_inv := fun _ ↦ rfl,
              right_inv := fun ⟨⟨_, _⟩, hw⟩ ↦ by cases hw; rfl,
              map_rel_iff' := fun {u v} ↦ by
                change (S.uniformRootedProduct P r).ground.Adj (u, r) (v, r) ↔ S.ground.Adj u v
@@ -489,18 +494,18 @@ private def singleFiberEquiv {α : Type*} [DecidableEq α] (r₀ : α) : Unit �
 
 private def rootedSplitEquiv {V : Type*} {W : V → Type*} [∀ v, DecidableEq (W v)] (r : ∀ v, W v) :
     (V ⊕ (Σ v, NonRoot (r v))) ≃ (Σ v, W v) where
-  toFun := Sum.elim (fun v ↦ ⟨v, r v⟩) fun ⟨v, w⟩ ↦ ⟨v, w.1⟩
+  toFun := Sum.elim (fun v ↦ ⟨v, r v⟩) fun ⟨v, w⟩ ↦ ⟨v, w.val⟩
   invFun p := if h : p.2 = r p.1 then Sum.inl p.1 else Sum.inr ⟨p.1, ⟨p.2, h⟩⟩
   left_inv x := by rcases x with v | ⟨v, ⟨w, hw⟩⟩; (· simp); simp [hw]
   right_inv := by rintro ⟨v, w⟩; by_cases h : w = r v <;> simp [h]
 
 private noncomputable def fiberRow {α : Type*} (Q : SignedGraph α) (r₀ : α) :
     Matrix Unit (NonRoot r₀) (RatFunc ℝ) :=
-  Matrix.of fun _ w ↦ algebraMap (Polynomial ℝ) (RatFunc ℝ) (-Polynomial.C (Q.adjMatrix ℝ r₀ w.1))
+  Matrix.of fun _ w ↦ algebraMap (Polynomial ℝ) (RatFunc ℝ) (-Polynomial.C (Q.adjMatrix ℝ r₀ w.val))
 
 private noncomputable def fiberCol {α : Type*} (Q : SignedGraph α) (r₀ : α) :
     Matrix (NonRoot r₀) Unit (RatFunc ℝ) :=
-  Matrix.of fun w _ ↦ algebraMap (Polynomial ℝ) (RatFunc ℝ) (-Polynomial.C (Q.adjMatrix ℝ w.1 r₀))
+  Matrix.of fun w _ ↦ algebraMap (Polynomial ℝ) (RatFunc ℝ) (-Polynomial.C (Q.adjMatrix ℝ w.val r₀))
 
 private noncomputable def fiberBlock {α : Type*} [Fintype α] [DecidableEq α] (Q : SignedGraph α)
     (r₀ : α) : Matrix (NonRoot r₀) (NonRoot r₀) (RatFunc ℝ) :=
@@ -530,7 +535,7 @@ private theorem adjMatrix_eq_of_iff {U₁ U₂ : Type*} {S₁ : SignedGraph U₁
   · rw [S₁.adjMatrix_apply_of_not_adj ℝ h, S₂.adjMatrix_apply_of_not_adj ℝ (h ∘ hadj.mpr)]
 
 private theorem adjMatrix_deleteVertex_apply {α : Type*} (Q : SignedGraph α) (r₀ : α)
-    (w₁ w₂ : NonRoot r₀) : (Q.deleteVertex r₀).adjMatrix ℝ w₁ w₂ = Q.adjMatrix ℝ w₁.1 w₂.1 :=
+    (w₁ w₂ : NonRoot r₀) : (Q.deleteVertex r₀).adjMatrix ℝ w₁ w₂ = Q.adjMatrix ℝ w₁.val w₂.val :=
   adjMatrix_eq_of_iff Iff.rfl fun h ↦ Q.edgeSign_deleteVertex r₀ h
 
 private theorem adjMatrix_rootedProduct_same {V : Type*} {W : V → Type*} (S : SignedGraph V)
@@ -561,14 +566,14 @@ private theorem single_fiber_schur_eq {α : Type*} [Fintype α] [DecidableEq α]
       rcases i with ⟨⟩ | w₁ <;> rcases j with ⟨⟩ | w₂
       · simp [d, singleFiberEquiv, A₁]
       · simp [d, singleFiberEquiv, fiberRow, Matrix.charmatrix_apply,
-          Matrix.diagonal_apply_ne _ w₂.2.symm, ι]
+          Matrix.diagonal_apply_ne _ w₂.property.symm, ι]
       · simp [d, singleFiberEquiv, fiberCol, Matrix.charmatrix_apply,
-          Matrix.diagonal_apply_ne _ w₁.2, ι]
+          Matrix.diagonal_apply_ne _ w₁.property, ι]
       · simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.submatrix_apply, d,
           singleFiberEquiv, Matrix.fromBlocks_apply₂₂, fiberBlock, Matrix.charmatrix_apply,
           adjMatrix_deleteVertex_apply]
         congr 2; by_cases h : w₁ = w₂; (· subst h; simp)
-        simp [h, show w₁.1 ≠ w₂.1 from fun heq ↦ h (Subtype.ext heq)]
+        simp [h, show w₁.val ≠ w₂.val from fun heq ↦ h (Subtype.ext heq)]
   have hschur := Matrix.det_fromBlocks₂₂ A₁ (fiberRow Q r₀) (fiberCol Q r₀) (fiberBlock Q r₀)
   have hdet : (ι.mapMatrix ((Q.adjMatrix ℝ).charmatrix.submatrix d d)).det = ι Q.charpoly := by
     rw [← RingHom.map_det, Matrix.det_submatrix_equiv_self, Q.charpoly_eq_charpoly]; rfl
@@ -613,35 +618,35 @@ theorem charpoly_rootedProduct_eq_det {V : Type*} {W : V → Type*} [Fintype V] 
         rw [Matrix.charmatrix_apply, adjMatrix_rootedProduct_root]
         by_cases hu : u₁ = u₂; (· subst hu; simp [M₁₁])
         rw [Matrix.diagonal_apply_ne _ fun h ↦ hu (Sigma.mk.inj h).1]; simp [M₁₁, hu]
-      · change ι ((SR.adjMatrix ℝ).charmatrix ⟨u₁, r u₁⟩ ⟨v₂, w₂.1⟩) = _
+      · change ι ((SR.adjMatrix ℝ).charmatrix ⟨u₁, r u₁⟩ ⟨v₂, w₂.val⟩) = _
         by_cases hu : u₁ = v₂
         · subst hu; simp [SR, M₁₂, fiberRow, Matrix.charmatrix_apply, Matrix.diagonal_apply_ne _
-            (fun h ↦ w₂.2.symm (eq_of_heq (Sigma.mk.inj h).2) : (⟨u₁, r u₁⟩ : Σ v, W v) ≠ _),
+            (fun h ↦ w₂.property.symm (eq_of_heq (Sigma.mk.inj h).2) : (⟨u₁, r u₁⟩ : Σ v, W v) ≠ _),
             adjMatrix_rootedProduct_same, ι]
         · rw [hcz (fun h ↦ hu (Sigma.mk.inj h).1) (by
             rw [ground_rootedProduct, SimpleGraph.rootedProduct_adj_mk_of_ne hu]
-            exact fun ⟨_, _, hw₂⟩ ↦ w₂.2 hw₂)]; simp [M₁₂, hu]
-      · change ι ((SR.adjMatrix ℝ).charmatrix ⟨v₁, w₁.1⟩ ⟨u₂, r u₂⟩) = _
+            exact fun ⟨_, _, hw₂⟩ ↦ w₂.property hw₂)]; simp [M₁₂, hu]
+      · change ι ((SR.adjMatrix ℝ).charmatrix ⟨v₁, w₁.val⟩ ⟨u₂, r u₂⟩) = _
         by_cases hv : v₁ = u₂
         · subst hv; simp [SR, M₂₁, fiberCol, Matrix.charmatrix_apply, Matrix.diagonal_apply_ne _
-            (fun h ↦ w₁.2 (eq_of_heq (Sigma.mk.inj h).2) : (⟨v₁, w₁.1⟩ : Σ v, W v) ≠ _),
+            (fun h ↦ w₁.property (eq_of_heq (Sigma.mk.inj h).2) : (⟨v₁, w₁.val⟩ : Σ v, W v) ≠ _),
             adjMatrix_rootedProduct_same, ι]
         · rw [hcz (fun h ↦ hv (Sigma.mk.inj h).1) (by
             rw [ground_rootedProduct, SimpleGraph.rootedProduct_adj_mk_of_ne hv]
-            exact fun ⟨_, hw₁, _⟩ ↦ w₁.2 hw₁)]; simp [M₂₁, hv]
-      · change ι ((SR.adjMatrix ℝ).charmatrix ⟨v₁, w₁.1⟩ ⟨v₂, w₂.1⟩) =
+            exact fun ⟨_, hw₁, _⟩ ↦ w₁.property hw₁)]; simp [M₂₁, hv]
+      · change ι ((SR.adjMatrix ℝ).charmatrix ⟨v₁, w₁.val⟩ ⟨v₂, w₂.val⟩) =
           Matrix.blockDiagonal' F ⟨v₁, w₁⟩ ⟨v₂, w₂⟩
         by_cases hv : v₁ = v₂
         · subst hv; rw [Matrix.blockDiagonal'_apply_eq F v₁ w₁ w₂]
           simp only [SR, F, fiberBlock, RingHom.mapMatrix_apply, Matrix.map_apply,
             Matrix.charmatrix_apply, adjMatrix_rootedProduct_same, adjMatrix_deleteVertex_apply]
           congr 2; by_cases hw : w₁ = w₂; (· subst hw; simp)
-          simp [hw, show (⟨v₁, w₁.1⟩ : Σ v, W v) ≠ ⟨v₁, w₂.1⟩ from
+          simp [hw, show (⟨v₁, w₁.val⟩ : Σ v, W v) ≠ ⟨v₁, w₂.val⟩ from
             fun h ↦ hw (Subtype.ext (eq_of_heq (Sigma.mk.inj h).2))]
         · rw [Matrix.blockDiagonal'_apply_ne F w₁ w₂ hv]
           exact hcz (fun h ↦ hv (Sigma.mk.inj h).1) (by
             rw [ground_rootedProduct, SimpleGraph.rootedProduct_adj_mk_of_ne hv]
-            exact fun ⟨_, hw₁, _⟩ ↦ w₁.2 hw₁)
+            exact fun ⟨_, hw₁, _⟩ ↦ w₁.property hw₁)
   have hstep1 : ∀ (u : V) (p : Σ v', NonRoot (r v')), (M₁₂ * ⅟B) u p =
       if h : u = p.1 then (fiberRow (P u) (r u) * Finv u) () (h ▸ p.2) else 0 := by
     rintro u ⟨v', w'⟩; dsimp only; rw [Matrix.mul_apply, Fintype.sum_sigma]

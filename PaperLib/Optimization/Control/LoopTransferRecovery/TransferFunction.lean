@@ -55,6 +55,12 @@ existence in Lean with standard axioms:
   `Matrix.tendsto_observerCompensatorTF_mul_mimoTransferFun_atTop`,
   `Matrix.filterCARE_div_sq`, `Matrix.tendsto_filterGain_mul_noise_mul_transpose_atTop`,
   `Matrix.existsUnique_posDef_ltrFilterCARE`.
+
+## References
+
+* Pratik Vernekar, *Nonlinear Feedback Linearization and LQG/LTR Control: A Comparative Study
+  for a Single-Machine Infinite-Bus System*, arXiv:2502.10889 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

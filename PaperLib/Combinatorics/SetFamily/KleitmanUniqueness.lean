@@ -57,6 +57,12 @@ binary Hamming balls `TauCeti.hammingBall` in the Boolean hypercube:
   `Finset.exists_kleitman_non_ball_k_one_fin_three`,
   `Finset.exists_kleitman_t_zero_counterexample_fin_four`: concrete `[Nontrivial]` attainment
   and sharpness witnesses.
+
+## References
+
+* Noga Alon, Ehud Friedgut, Gil Kalai, Guy Kindler, *The Success Probability in Levine’s Hat
+  Problem, and Independent Sets in Graphs*, arXiv:2208.06858 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

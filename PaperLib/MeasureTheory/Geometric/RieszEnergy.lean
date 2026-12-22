@@ -65,6 +65,11 @@ measure spaces, culminating in the capacitary characterization of Hausdorff dime
   (Theorem 8.9, p. 112).
 * P. Mattila, *Fourier Analysis and Hausdorff Dimension*, Cambridge Univ. Press (2015),
   §2.5 (Theorems 2.8–2.9, pp. 23–25).
+
+## References
+
+* Benjamin B. Bruce, Malabika Pramanik, *Two-point patterns determined by curves*,
+  arXiv:2304.02882 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

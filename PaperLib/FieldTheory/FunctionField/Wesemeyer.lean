@@ -45,6 +45,9 @@ and hypothesis-sharpness theorems, all proved unconditionally under standard Lea
 
 * S. Wesemeyer, *On the automorphism group of various Goppa codes*, IEEE Trans. Inform. Theory 44
   (1998), no. 2, 630–643.
+* Xubin Hu, Liming Ma, *The automorphism groups of a maximal function field with the second
+  largest genus and its algebraic geometry codes*, arXiv:2511.21292 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -68,10 +71,10 @@ family `(x ^ j * y ^ ℓ)` indexed by `{p : ℕ × ℕ // p.2 < A ∧ p.1 * A + 
 def HasWeightedMonomialBasis (P₀ : Place k F) (A B : ℕ) (x y : F) : Prop :=
   ∀ m : ℕ,
     LinearIndependent k
-      (fun p : {p : ℕ × ℕ // p.2 < A ∧ p.1 * A + p.2 * B ≤ m} ↦ x ^ p.1.1 * y ^ p.1.2) ∧
+      (fun p : {p : ℕ × ℕ // p.2 < A ∧ p.1 * A + p.2 * B ≤ m} ↦ x ^ p.val.1 * y ^ p.val.2) ∧
     Submodule.span k
       (Set.range fun p : {p : ℕ × ℕ // p.2 < A ∧ p.1 * A + p.2 * B ≤ m} ↦
-        x ^ p.1.1 * y ^ p.1.2) =
+        x ^ p.val.1 * y ^ p.val.2) =
       riemannRochSpace ((m : ℤ) • WeilDivisor.ofPoint P₀)
 
 /-- Definitional formula for `TauCeti.Place.HasWeightedMonomialBasis`. -/
@@ -79,10 +82,10 @@ theorem hasWeightedMonomialBasis_def (P₀ : Place k F) (A B : ℕ) (x y : F) :
     P₀.HasWeightedMonomialBasis A B x y =
       ∀ m : ℕ,
         LinearIndependent k
-          (fun p : {p : ℕ × ℕ // p.2 < A ∧ p.1 * A + p.2 * B ≤ m} ↦ x ^ p.1.1 * y ^ p.1.2) ∧
+          (fun p : {p : ℕ × ℕ // p.2 < A ∧ p.1 * A + p.2 * B ≤ m} ↦ x ^ p.val.1 * y ^ p.val.2) ∧
         Submodule.span k
           (Set.range fun p : {p : ℕ × ℕ // p.2 < A ∧ p.1 * A + p.2 * B ≤ m} ↦
-            x ^ p.1.1 * y ^ p.1.2) =
+            x ^ p.val.1 * y ^ p.val.2) =
           riemannRochSpace ((m : ℤ) • WeilDivisor.ofPoint P₀) := by rfl
 
 /-- Characterization of `P₀.HasWeightedMonomialBasis A B x y`. -/
@@ -91,17 +94,17 @@ theorem hasWeightedMonomialBasis_iff {P₀ : Place k F} {A B : ℕ} {x y : F} :
     P₀.HasWeightedMonomialBasis A B x y ↔
       ∀ m : ℕ,
         LinearIndependent k
-          (fun p : {p : ℕ × ℕ // p.2 < A ∧ p.1 * A + p.2 * B ≤ m} ↦ x ^ p.1.1 * y ^ p.1.2) ∧
+          (fun p : {p : ℕ × ℕ // p.2 < A ∧ p.1 * A + p.2 * B ≤ m} ↦ x ^ p.val.1 * y ^ p.val.2) ∧
         Submodule.span k
           (Set.range fun p : {p : ℕ × ℕ // p.2 < A ∧ p.1 * A + p.2 * B ≤ m} ↦
-            x ^ p.1.1 * y ^ p.1.2) =
+            x ^ p.val.1 * y ^ p.val.2) =
           riemannRochSpace ((m : ℤ) • WeilDivisor.ofPoint P₀) := Iff.rfl
 
 /-- Linear independence of the `m`-th weighted monomial family from `HasWeightedMonomialBasis`. -/
 theorem HasWeightedMonomialBasis.linearIndependent {P₀ : Place k F} {A B : ℕ} {x y : F}
     (h : P₀.HasWeightedMonomialBasis A B x y) (m : ℕ) :
     LinearIndependent k
-      (fun p : {p : ℕ × ℕ // p.2 < A ∧ p.1 * A + p.2 * B ≤ m} ↦ x ^ p.1.1 * y ^ p.1.2) :=
+      (fun p : {p : ℕ × ℕ // p.2 < A ∧ p.1 * A + p.2 * B ≤ m} ↦ x ^ p.val.1 * y ^ p.val.2) :=
   (h m).1
 
 /-- Span identity for `riemannRochSpace ((m : ℤ) • WeilDivisor.ofPoint P₀)` from
@@ -110,7 +113,7 @@ theorem HasWeightedMonomialBasis.span_eq {P₀ : Place k F} {A B : ℕ} {x y : F
     (h : P₀.HasWeightedMonomialBasis A B x y) (m : ℕ) :
     Submodule.span k
       (Set.range fun p : {p : ℕ × ℕ // p.2 < A ∧ p.1 * A + p.2 * B ≤ m} ↦
-        x ^ p.1.1 * y ^ p.1.2) =
+        x ^ p.val.1 * y ^ p.val.2) =
       riemannRochSpace ((m : ℤ) • WeilDivisor.ofPoint P₀) :=
   (h m).2
 
@@ -128,7 +131,7 @@ theorem HasWeightedMonomialBasis.coe_basis_apply {P₀ : Place k F} {A B : ℕ} 
     (h : P₀.HasWeightedMonomialBasis A B x y) (m : ℕ)
     (p : {p : ℕ × ℕ // p.2 < A ∧ p.1 * A + p.2 * B ≤ m}) :
     ((h.basis m p : ↥(riemannRochSpace ((m : ℤ) • WeilDivisor.ofPoint P₀))) : F) =
-      x ^ p.1.1 * y ^ p.1.2 := by
+      x ^ p.val.1 * y ^ p.val.2 := by
   simp [HasWeightedMonomialBasis.basis]
 
 /-- Over an algebraic function field with exact constant field `k`, a weighted monomial basis at a
@@ -141,9 +144,9 @@ theorem HasWeightedMonomialBasis.coprime (hF : IsFunctionField k F) (hex : IsInt
   have hfin (m : ℕ) : Finite (I m) := by
     refine Finite.of_injective
       (fun p : I m ↦
-        (⟨p.1.1, Nat.lt_succ_of_le
-            ((Nat.le_div_iff_mul_le hA).mpr (le_trans (Nat.le_add_right _ _) p.2.2))⟩,
-          ⟨p.1.2, p.2.1⟩) :
+        (⟨p.val.1, Nat.lt_succ_of_le
+            ((Nat.le_div_iff_mul_le hA).mpr (le_trans (Nat.le_add_right _ _) p.property.2))⟩,
+          ⟨p.val.2, p.property.1⟩) :
         I m → Fin (m / A + 1) × Fin A)
       fun p q hpq ↦ Subtype.ext <| Prod.ext
         (congrArg Fin.val (congrArg Prod.fst hpq))
@@ -166,14 +169,14 @@ theorem HasWeightedMonomialBasis.coprime (hF : IsFunctionField k F) (hex : IsInt
       Divisor.degree_zsmul, Divisor.degree_ofPoint, hP₀, Nat.cast_one, mul_one]
     push_cast; ring
   have hlt : Fintype.card (I m₀) < Fintype.card (I (m₀ + 1)) := by omega
-  have hex_eq : ∃ p : I (m₀ + 1), p.1.1 * A + p.1.2 * B = m₀ + 1 := by
+  have hex_eq : ∃ p : I (m₀ + 1), p.val.1 * A + p.val.2 * B = m₀ + 1 := by
     by_contra! hne
     have hinj : Function.Injective (fun p : I (m₀ + 1) ↦
-        (⟨p.1, p.2.1, Nat.lt_succ_iff.mp (lt_of_le_of_ne p.2.2 (hne p))⟩ : I m₀)) :=
-      fun p q hpq ↦ Subtype.ext (congrArg (fun z : I m₀ ↦ z.1) hpq)
+        (⟨p.val, p.property.1, Nat.lt_succ_iff.mp (lt_of_le_of_ne p.property.2 (hne p))⟩ : I m₀)) :=
+      fun p q hpq ↦ Subtype.ext (congrArg (fun z : I m₀ ↦ z.val) hpq)
     exact absurd (Fintype.card_le_of_injective _ hinj) (not_le.mpr hlt)
   obtain ⟨p, hp⟩ := hex_eq
-  have hdvd_lhs : d ∣ p.1.1 * A + p.1.2 * B :=
+  have hdvd_lhs : d ∣ p.val.1 * A + p.val.2 * B :=
     dvd_add (dvd_mul_of_dvd_right (Nat.gcd_dvd_left A B) _)
       (dvd_mul_of_dvd_right (Nat.gcd_dvd_right A B) _)
   rw [hp] at hdvd_lhs
@@ -343,8 +346,8 @@ private noncomputable def wesemeyerInducedAut {k F ι : Type*} [Field k] [Field 
       riemannRochSpace ((m : ℤ) • WeilDivisor.ofPoint P₀) :=
   let evEquiv := wesemeyerEvEquiv hF hP₀ hPinj hP hG hm_lt
   let gC : goppaEvalCode hP hG ≃ₗ[k] goppaEvalCode hP hG :=
-    (g.1 : (ι → k) ≃ₗ[k] (ι → k)).ofSubmodules (goppaEvalCode hP hG) (goppaEvalCode hP hG)
-      (TauCeti.mem_permutationAut.mp g.2).2
+    (g.val : (ι → k) ≃ₗ[k] (ι → k)).ofSubmodules (goppaEvalCode hP hG) (goppaEvalCode hP hG)
+      (TauCeti.mem_permutationAut.mp g.property).2
   (evEquiv.trans gC).trans evEquiv.symm
 
 private lemma wesemeyerInducedAut_eval {k F ι : Type*} [Field k] [Field F] [Algebra k F]
@@ -408,8 +411,8 @@ private lemma wesemeyerInducedAut_mul_eq {k F ι : Type*} [Field k] [Field F] [A
     rw [WeilDivisor.coeff_add, hG i, add_zero]
   let diff : F := (φ f₁ : F) * (φ f₂ : F) - (φ g₁ : F) * (φ g₂ : F)
   have hdiff_mem : diff ∈ riemannRochSpace G2 :=
-    sub_mem (mul_mem_riemannRochSpace_add (φ f₁).2 (φ f₂).2)
-      (mul_mem_riemannRochSpace_add (φ g₁).2 (φ g₂).2)
+    sub_mem (mul_mem_riemannRochSpace_add (φ f₁).property (φ f₂).property)
+      (mul_mem_riemannRochSpace_add (φ g₁).property (φ g₂).property)
   set e : Equiv.Perm ι :=
     (LinearCode.permutationAutEquivPerm (goppaEvalCode hP hG) g : Equiv.Perm ι)
   have hzero : goppaEvalLinearMap hP hG2 ⟨diff, hdiff_mem⟩ = 0 := by
@@ -417,23 +420,24 @@ private lemma wesemeyerInducedAut_mul_eq {k F ι : Type*} [Field k] [Field F] [A
     let i := e.symm j
     have hev (u : riemannRochSpace G) :
         (P j).evalAtRational (hP j)
-            ⟨(φ u : F), mem_integers_of_mem_riemannRochSpace (hG j) (φ u).2⟩ =
+            ⟨(φ u : F), mem_integers_of_mem_riemannRochSpace (hG j) (φ u).property⟩ =
           (P i).evalAtRational (hP i)
-            ⟨(u : F), mem_integers_of_mem_riemannRochSpace (hG i) u.2⟩ := by
+            ⟨(u : F), mem_integers_of_mem_riemannRochSpace (hG i) u.property⟩ := by
       have h := wesemeyerInducedAut_eval hF hP₀ hPinj hP hG (by omega) g u i
       simpa only [i, e, Equiv.apply_symm_apply, goppaEvalLinearMap_apply] using h
     rw [Pi.zero_apply, goppaEvalLinearMap_apply]
     have hsub : (⟨diff, mem_integers_of_mem_riemannRochSpace (hG2 j) hdiff_mem⟩ :
         (P j).integers) =
-        ⟨(φ f₁ : F), mem_integers_of_mem_riemannRochSpace (hG j) (φ f₁).2⟩ *
-          ⟨(φ f₂ : F), mem_integers_of_mem_riemannRochSpace (hG j) (φ f₂).2⟩ -
-        ⟨(φ g₁ : F), mem_integers_of_mem_riemannRochSpace (hG j) (φ g₁).2⟩ *
-          ⟨(φ g₂ : F), mem_integers_of_mem_riemannRochSpace (hG j) (φ g₂).2⟩ := rfl
+        ⟨(φ f₁ : F), mem_integers_of_mem_riemannRochSpace (hG j) (φ f₁).property⟩ *
+          ⟨(φ f₂ : F), mem_integers_of_mem_riemannRochSpace (hG j) (φ f₂).property⟩ -
+        ⟨(φ g₁ : F), mem_integers_of_mem_riemannRochSpace (hG j) (φ g₁).property⟩ *
+          ⟨(φ g₂ : F), mem_integers_of_mem_riemannRochSpace (hG j) (φ g₂).property⟩ := rfl
     rw [hsub, map_sub, map_mul, map_mul, hev f₁, hev f₂, hev g₁, hev g₂]
-    have hsub' : (⟨(f₁ : F), mem_integers_of_mem_riemannRochSpace (hG i) f₁.2⟩ : (P i).integers) *
-          ⟨(f₂ : F), mem_integers_of_mem_riemannRochSpace (hG i) f₂.2⟩ -
-        ⟨(g₁ : F), mem_integers_of_mem_riemannRochSpace (hG i) g₁.2⟩ *
-          ⟨(g₂ : F), mem_integers_of_mem_riemannRochSpace (hG i) g₂.2⟩ = 0 :=
+    have hsub' : (⟨(f₁ : F), mem_integers_of_mem_riemannRochSpace (hG i) f₁.property⟩ :
+        (P i).integers) *
+          ⟨(f₂ : F), mem_integers_of_mem_riemannRochSpace (hG i) f₂.property⟩ -
+        ⟨(g₁ : F), mem_integers_of_mem_riemannRochSpace (hG i) g₁.property⟩ *
+          ⟨(g₂ : F), mem_integers_of_mem_riemannRochSpace (hG i) g₂.property⟩ = 0 :=
       Subtype.ext (by change (f₁ : F) * (f₂ : F) - (g₁ : F) * (g₂ : F) = 0; rw [heq, sub_self])
     rw [← map_mul, ← map_mul, ← map_sub, hsub', map_zero]
   have hker := (goppaEvalLinearMap_eq_zero_iff hPinj hP hG2 ⟨diff, hdiff_mem⟩).mp hzero
@@ -539,7 +543,7 @@ private lemma wesemeyer_ord_lt_zero {k F ι : Type*} [Field k] [Field F] [Algebr
       rw [hsub, map_zero]
     exact z.ne_zero (congrArg Subtype.val hz0)
   have hQ_nonneg : ∀ Q : Place k F, Q ≠ P₀ → 0 ≤ Q.ord z' := fun Q hQ ↦ by
-    have hmem := (mem_riemannRochSpace_zsmul_ofPoint_iff hz'0).mp (φ ⟨(z : F), hz_mem⟩).2
+    have hmem := (mem_riemannRochSpace_zsmul_ofPoint_iff hz'0).mp (φ ⟨(z : F), hz_mem⟩).property
     exact hmem.2 Q hQ
   have hP₀_neg : P₀.ord z' < 0 := by
     by_contra! hnonneg
@@ -563,7 +567,7 @@ private lemma wesemeyer_ord_lt_zero {k F ι : Type*} [Field k] [Field F] [Algebr
     rw [hz_eq, Place.ord_algebraMap] at hord
     omega
   have hle_m : (-P₀.ord z').toNat ≤ m := by
-    have hmem := ((mem_riemannRochSpace_zsmul_ofPoint_iff hz'0).mp (φ ⟨(z : F), hz_mem⟩).2).1
+    have hmem := ((mem_riemannRochSpace_zsmul_ofPoint_iff hz'0).mp (φ ⟨(z : F), hz_mem⟩).property).1
     omega
   exact ⟨hz'0, hP₀_neg, hle_m, hQ_nonneg⟩
 
@@ -579,19 +583,19 @@ private lemma wesemeyer_le_dx {k F : Type*} [Field k] [Field F] [Algebra k F]
     (mem_riemannRochSpace_zsmul_ofPoint_iff hx'0).mpr ⟨by omega, hx'_other⟩
   rw [← hbasis.span_eq dx] at hdx_mem
   have hsub : Submodule.span k (Set.range fun
-      p : {p : ℕ × ℕ // p.2 < A ∧ p.1 * A + p.2 * B ≤ dx} ↦ (x : F) ^ p.1.1 * (y : F) ^ p.1.2) ≤
+      p : {p : ℕ × ℕ // p.2 < A ∧ p.1 * A + p.2 * B ≤ dx} ↦ (x : F) ^ p.val.1 * (y : F) ^ p.val.2) ≤
       LinearMap.range (Algebra.linearMap k F) := by
     refine Submodule.span_le.mpr ?_
     rintro _ ⟨p, rfl⟩
-    have hp1 : p.1.1 = 0 := by
+    have hp1 : p.val.1 = 0 := by
       by_contra hne
-      have h1 : A ≤ p.1.1 * A := Nat.le_mul_of_pos_left A (Nat.pos_of_ne_zero hne)
-      have h2 := p.2.2
+      have h1 : A ≤ p.val.1 * A := Nat.le_mul_of_pos_left A (Nat.pos_of_ne_zero hne)
+      have h2 := p.property.2
       omega
-    have hp2 : p.1.2 = 0 := by
+    have hp2 : p.val.2 = 0 := by
       by_contra hne
-      have h1 : B ≤ p.1.2 * B := Nat.le_mul_of_pos_left B (Nat.pos_of_ne_zero hne)
-      have h2 := p.2.2
+      have h1 : B ≤ p.val.2 * B := Nat.le_mul_of_pos_left B (Nat.pos_of_ne_zero hne)
+      have h2 := p.property.2
       omega
     dsimp only
     rw [hp1, hp2, pow_zero, pow_zero, mul_one]
@@ -634,7 +638,7 @@ private lemma wesemeyer_dx_bounds {k F ι : Type*} [Field k] [Field F] [Algebra 
   simp only [pow_zero, mul_one] at hpow_mem hpow_eq
   have hx'pow_mem : x' ^ α ∈ riemannRochSpace ((m : ℤ) • WeilDivisor.ofPoint P₀) := by
     rw [← hpow_eq]
-    exact (φ ⟨(x : F) ^ α, hpow_mem⟩).2
+    exact (φ ⟨(x : F) ^ α, hpow_mem⟩).property
   have hord_pow : P₀.ord (x' ^ α) = -((α * dx : ℕ) : ℤ) := by
     rw [P₀.ord_pow]
     have hlt_x' : P₀.ord x' < 0 := hx'_ord
@@ -732,7 +736,7 @@ private lemma wesemeyer_dy_bound {k F ι : Type*} [Field k] [Field F] [Algebra k
     hj₀_le hx_mem hy_mem hmon_mem
   have hx'y'_mem : x' ^ j₀ * y' ^ β ∈ riemannRochSpace ((m : ℤ) • WeilDivisor.ofPoint P₀) := by
     rw [← hmon_eq]
-    exact (φ ⟨(x : F) ^ j₀ * (y : F) ^ β, hmon_mem⟩).2
+    exact (φ ⟨(x : F) ^ j₀ * (y : F) ^ β, hmon_mem⟩).property
   have hx'y'_ne : x' ^ j₀ * y' ^ β ≠ 0 :=
     mul_ne_zero (pow_ne_zero j₀ hx'0) (pow_ne_zero β hy'0)
   have hord_mon : P₀.ord (x' ^ j₀ * y' ^ β) = -((j₀ * dx + β * dy : ℕ) : ℤ) := by
@@ -838,9 +842,9 @@ private lemma wesemeyer_exists_algEquiv {k F ι : Type*} [Field k] [Field F] [Al
   have hfin_I : Finite I_AB := by
     refine Finite.of_injective
       (fun p : I_AB ↦
-        (⟨p.1.1, Nat.lt_succ_of_le (Nat.le_of_mul_le_mul_right
-            (by rw [mul_comm B A]; exact le_trans (Nat.le_add_right _ _) p.2.2) hA)⟩,
-          ⟨p.1.2, p.2.1⟩) : I_AB → Fin (B + 1) × Fin A)
+        (⟨p.val.1, Nat.lt_succ_of_le (Nat.le_of_mul_le_mul_right
+            (by rw [mul_comm B A]; exact le_trans (Nat.le_add_right _ _) p.property.2) hA)⟩,
+          ⟨p.val.2, p.property.1⟩) : I_AB → Fin (B + 1) × Fin A)
       fun p q hpq ↦ Subtype.ext <| Prod.ext
         (congrArg Fin.val (congrArg Prod.fst hpq))
         (congrArg Fin.val (congrArg Prod.snd hpq))
@@ -851,7 +855,7 @@ private lemma wesemeyer_exists_algEquiv {k F ι : Type*} [Field k] [Field F] [Al
   let b := hbasis.basis (A * B)
   let c : I_AB → k := fun p ↦ b.repr ⟨(y : F) ^ A, hyA⟩ p
   have hyA_eq : (y : F) ^ A =
-    ∑ p : I_AB, algebraMap k F (c p) * (x : F) ^ p.1.1 * (y : F) ^ p.1.2 := by
+    ∑ p : I_AB, algebraMap k F (c p) * (x : F) ^ p.val.1 * (y : F) ^ p.val.2 := by
     have hsum := congrArg Subtype.val (b.sum_repr ⟨(y : F) ^ A, hyA⟩)
     rw [Submodule.coe_sum] at hsum
     dsimp only at hsum
@@ -861,22 +865,22 @@ private lemma wesemeyer_exists_algEquiv {k F ι : Type*} [Field k] [Field F] [Al
     dsimp only [b]
     rw [hbasis.coe_basis_apply]
   let Q_poly : Polynomial (Polynomial k) :=
-    ∑ p : I_AB, Polynomial.C (Polynomial.C (c p) * Polynomial.X ^ p.1.1) * Polynomial.X ^ p.1.2
+    ∑ p : I_AB, Polynomial.C (Polynomial.C (c p) * Polynomial.X ^ p.val.1) * Polynomial.X ^ p.val.2
   let P_poly : Polynomial (Polynomial k) := Polynomial.X ^ A - Q_poly
   have hQ_deg : Q_poly.degree < (A : WithBot ℕ) := by
     dsimp only [Q_poly]
     refine lt_of_le_of_lt (Polynomial.degree_sum_le Finset.univ _) ?_
     rw [Finset.sup_lt_iff]
     · intro p _
-      exact lt_of_le_of_lt (Polynomial.degree_C_mul_X_pow_le _ _) (Nat.cast_lt.mpr p.2.1)
+      exact lt_of_le_of_lt (Polynomial.degree_C_mul_X_pow_le _ _) (Nat.cast_lt.mpr p.property.1)
     · exact WithBot.bot_lt_coe A
   have hPmon : P_poly.Monic := Polynomial.monic_X_pow_sub hQ_deg
   have hQ_natDeg : Q_poly.natDegree < A := by
     refine lt_of_le_of_lt (Polynomial.natDegree_sum_le_of_forall_le Finset.univ (n := A - 1)
-      (fun p : I_AB ↦ Polynomial.C (Polynomial.C (c p) * Polynomial.X ^ p.1.1) *
-        Polynomial.X ^ p.1.2)
+      (fun p : I_AB ↦ Polynomial.C (Polynomial.C (c p) * Polynomial.X ^ p.val.1) *
+        Polynomial.X ^ p.val.2)
       fun p _ ↦ ?_) (by omega)
-    exact le_trans (Polynomial.natDegree_C_mul_X_pow_le _ _) (Nat.le_pred_of_lt p.2.1)
+    exact le_trans (Polynomial.natDegree_C_mul_X_pow_le _ _) (Nat.le_pred_of_lt p.property.1)
   have hPdeg : P_poly.natDegree = A := by
     have hlt : Q_poly.natDegree < (Polynomial.X ^ A : Polynomial (Polynomial k)).natDegree := by
       rw [Polynomial.natDegree_X_pow]; exact hQ_natDeg
@@ -885,8 +889,8 @@ private lemma wesemeyer_exists_algEquiv {k F ι : Type*} [Field k] [Field F] [Al
   have hPxy : Polynomial.aeval (y : F) (P_poly.map (Polynomial.aeval (x : F)).toRingHom) = 0 := by
     rw [aeval_bivariate_sub_sum, hyA_eq, sub_self]
   let z : F := Polynomial.aeval y' (P_poly.map (Polynomial.aeval x').toRingHom)
-  have hz_eq : z = y' ^ A - ∑ p : I_AB, algebraMap k F (c p) * x' ^ p.1.1 * y' ^ p.1.2 :=
-    aeval_bivariate_sub_sum A c (fun p ↦ p.1.1) (fun p ↦ p.1.2) x' y'
+  have hz_eq : z = y' ^ A - ∑ p : I_AB, algebraMap k F (c p) * x' ^ p.val.1 * y' ^ p.val.2 :=
+    aeval_bivariate_sub_sum A c (fun p ↦ p.val.1) (fun p ↦ p.val.2) x' y'
   let N : ℕ := Fintype.card ι - 1
   have hcard_pos : 1 ≤ Fintype.card ι := Nat.one_le_of_lt hAdy
   have hN_add : N + 1 = Fintype.card ι := Nat.sub_add_cancel hcard_pos
@@ -908,29 +912,29 @@ private lemma wesemeyer_exists_algEquiv {k F ι : Type*} [Field k] [Field F] [Al
         have h := pow_mem_riemannRochSpace_zsmul hy'dy A
         rwa [smul_smul, show (A : ℤ) * (dy : ℤ) = ((A * dy : ℕ) : ℤ) by push_cast; rfl] at h
       exact riemannRochSpace_mono (zsmul_ofPoint_mono_natCast P₀ (by omega : A * dy ≤ N)) hy'A
-    · have hprod : x' ^ p.1.1 * y' ^ p.1.2 ∈
-          riemannRochSpace (((p.1.1 * dx + p.1.2 * dy : ℕ) : ℤ) • WeilDivisor.ofPoint P₀) := by
+    · have hprod : x' ^ p.val.1 * y' ^ p.val.2 ∈
+          riemannRochSpace (((p.val.1 * dx + p.val.2 * dy : ℕ) : ℤ) • WeilDivisor.ofPoint P₀) := by
         have h := mul_mem_riemannRochSpace_add
-          (pow_mem_riemannRochSpace_zsmul hx'dx p.1.1)
-          (pow_mem_riemannRochSpace_zsmul hy'dy p.1.2)
+          (pow_mem_riemannRochSpace_zsmul hx'dx p.val.1)
+          (pow_mem_riemannRochSpace_zsmul hy'dy p.val.2)
         rwa [smul_smul, smul_smul, ← add_smul,
-          show (p.1.1 : ℤ) * (dx : ℤ) + (p.1.2 : ℤ) * (dy : ℤ) =
-            ((p.1.1 * dx + p.1.2 * dy : ℕ) : ℤ) by push_cast; rfl] at h
-      have hterm : algebraMap k F (c p) * x' ^ p.1.1 * y' ^ p.1.2 ∈
-          riemannRochSpace (((p.1.1 * dx + p.1.2 * dy : ℕ) : ℤ) • WeilDivisor.ofPoint P₀) := by
+          show (p.val.1 : ℤ) * (dx : ℤ) + (p.val.2 : ℤ) * (dy : ℤ) =
+            ((p.val.1 * dx + p.val.2 * dy : ℕ) : ℤ) by push_cast; rfl] at h
+      have hterm : algebraMap k F (c p) * x' ^ p.val.1 * y' ^ p.val.2 ∈
+          riemannRochSpace (((p.val.1 * dx + p.val.2 * dy : ℕ) : ℤ) • WeilDivisor.ofPoint P₀) := by
         rw [mul_assoc, ← Algebra.smul_def]
         exact Submodule.smul_mem _ (c p) hprod
-      have hle_N : p.1.1 * dx + p.1.2 * dy ≤ N := by
-        have hmul_le : (A * B) * (p.1.1 * dx + p.1.2 * dy) ≤ (A * B) * N := by
-          calc (A * B) * (p.1.1 * dx + p.1.2 * dy)
-              = (p.1.1 * A) * (B * dx) + (p.1.2 * B) * (A * dy) := by ring
-            _ ≤ (p.1.1 * A) * N + (p.1.2 * B) * N := by
+      have hle_N : p.val.1 * dx + p.val.2 * dy ≤ N := by
+        have hmul_le : (A * B) * (p.val.1 * dx + p.val.2 * dy) ≤ (A * B) * N := by
+          calc (A * B) * (p.val.1 * dx + p.val.2 * dy)
+              = (p.val.1 * A) * (B * dx) + (p.val.2 * B) * (A * dy) := by ring
+            _ ≤ (p.val.1 * A) * N + (p.val.2 * B) * N := by
                 have hBdx_le : B * dx ≤ N := by omega
                 have hAdy_le : A * dy ≤ N := by omega
                 exact Nat.add_le_add (Nat.mul_le_mul_left _ hBdx_le)
                   (Nat.mul_le_mul_left _ hAdy_le)
-            _ = (p.1.1 * A + p.1.2 * B) * N := by ring
-            _ ≤ (A * B) * N := Nat.mul_le_mul_right N p.2.2
+            _ = (p.val.1 * A + p.val.2 * B) * N := by ring
+            _ ≤ (A * B) * N := Nat.mul_le_mul_right N p.property.2
         exact Nat.le_of_mul_le_mul_left hmul_le (Nat.mul_pos hA hB)
       exact riemannRochSpace_mono (zsmul_ofPoint_mono_natCast P₀ hle_N) hterm
   let GN : Divisor k F := (N : ℤ) • WeilDivisor.ofPoint P₀
@@ -943,9 +947,9 @@ private lemma wesemeyer_exists_algEquiv {k F ι : Type*} [Field k] [Field F] [Al
     let i := e.symm r
     rw [Pi.zero_apply, goppaEvalLinearMap_apply]
     have hx'_Q : x' ∈ (P r).integers := mem_integers_of_mem_riemannRochSpace (hG r)
-      (φ ⟨(x : F), hx_mem⟩).2
+      (φ ⟨(x : F), hx_mem⟩).property
     have hy'_Q : y' ∈ (P r).integers := mem_integers_of_mem_riemannRochSpace (hG r)
-      (φ ⟨(y : F), hy_mem⟩).2
+      (φ ⟨(y : F), hy_mem⟩).property
     have hx_P : (x : F) ∈ (P i).integers := mem_integers_of_mem_riemannRochSpace (hG i) hx_mem
     have hy_P : (y : F) ∈ (P i).integers := mem_integers_of_mem_riemannRochSpace (hG i) hy_mem
     have hev_x : (P r).evalAtRational (hP r) ⟨x', hx'_Q⟩ =
@@ -957,46 +961,46 @@ private lemma wesemeyer_exists_algEquiv {k F ι : Type*} [Field k] [Field F] [Al
       have h := wesemeyerInducedAut_eval hF hP₀ hPinj hP hG hm_lt g ⟨(y : F), hy_mem⟩ i
       simpa only [i, e, Equiv.apply_symm_apply, goppaEvalLinearMap_apply] using h
     let zQ : (P r).integers := ⟨y', hy'_Q⟩ ^ A -
-      ∑ p : I_AB, algebraMap k (P r).integers (c p) * ⟨x', hx'_Q⟩ ^ p.1.1 * ⟨y', hy'_Q⟩ ^ p.1.2
+      ∑ p : I_AB, algebraMap k (P r).integers (c p) * ⟨x', hx'_Q⟩ ^ p.val.1 * ⟨y', hy'_Q⟩ ^ p.val.2
     have hzQ_eq : (⟨z, mem_integers_of_mem_riemannRochSpace (hGN r) hz_mem⟩ : (P r).integers) =
         zQ := Subtype.ext <| by
       change z = (zQ : F)
       dsimp only [zQ]
       rw [AddSubgroupClass.coe_sub, coe_sum_integers (P r), coe_pow_integers]
       have hsum_eq : (∑ p : I_AB,
-          ((algebraMap k (P r).integers (c p) * ⟨x', hx'_Q⟩ ^ p.1.1 * ⟨y', hy'_Q⟩ ^ p.1.2 :
+          ((algebraMap k (P r).integers (c p) * ⟨x', hx'_Q⟩ ^ p.val.1 * ⟨y', hy'_Q⟩ ^ p.val.2 :
             (P r).integers) : F)) =
-          ∑ p : I_AB, algebraMap k F (c p) * x' ^ p.1.1 * y' ^ p.1.2 := by
+          ∑ p : I_AB, algebraMap k F (c p) * x' ^ p.val.1 * y' ^ p.val.2 := by
         refine Finset.sum_congr rfl fun p _ ↦ ?_
         change ((algebraMap k (P r).integers (c p) : (P r).integers) : F) *
-            ((⟨x', hx'_Q⟩ ^ p.1.1 : (P r).integers) : F) *
-            ((⟨y', hy'_Q⟩ ^ p.1.2 : (P r).integers) : F) = _
+            ((⟨x', hx'_Q⟩ ^ p.val.1 : (P r).integers) : F) *
+            ((⟨y', hy'_Q⟩ ^ p.val.2 : (P r).integers) : F) = _
         rw [Place.coe_algebraMap_constants, coe_pow_integers, coe_pow_integers]
       rw [hsum_eq]
       exact hz_eq
     let zP : (P i).integers := ⟨(y : F), hy_P⟩ ^ A -
-      ∑ p : I_AB, algebraMap k (P i).integers (c p) * ⟨(x : F), hx_P⟩ ^ p.1.1 * ⟨(y : F),
-        hy_P⟩ ^ p.1.2
+      ∑ p : I_AB, algebraMap k (P i).integers (c p) * ⟨(x : F), hx_P⟩ ^ p.val.1 * ⟨(y : F),
+        hy_P⟩ ^ p.val.2
     have hzP_eq : zP = 0 := Subtype.ext <| by
       change (zP : F) = 0
       dsimp only [zP]
       rw [AddSubgroupClass.coe_sub, coe_sum_integers (P i), coe_pow_integers]
       have hsum_eq : (∑ p : I_AB,
-          ((algebraMap k (P i).integers (c p) * ⟨(x : F), hx_P⟩ ^ p.1.1 *
-            ⟨(y : F), hy_P⟩ ^ p.1.2 : (P i).integers) : F)) =
-          ∑ p : I_AB, algebraMap k F (c p) * (x : F) ^ p.1.1 * (y : F) ^ p.1.2 := by
+          ((algebraMap k (P i).integers (c p) * ⟨(x : F), hx_P⟩ ^ p.val.1 *
+            ⟨(y : F), hy_P⟩ ^ p.val.2 : (P i).integers) : F)) =
+          ∑ p : I_AB, algebraMap k F (c p) * (x : F) ^ p.val.1 * (y : F) ^ p.val.2 := by
         refine Finset.sum_congr rfl fun p _ ↦ ?_
         change ((algebraMap k (P i).integers (c p) : (P i).integers) : F) *
-            ((⟨(x : F), hx_P⟩ ^ p.1.1 : (P i).integers) : F) *
-            ((⟨(y : F), hy_P⟩ ^ p.1.2 : (P i).integers) : F) = _
+            ((⟨(x : F), hx_P⟩ ^ p.val.1 : (P i).integers) : F) *
+            ((⟨(y : F), hy_P⟩ ^ p.val.2 : (P i).integers) : F) = _
         rw [Place.coe_algebraMap_constants, coe_pow_integers, coe_pow_integers]
       rw [hsum_eq, ← hyA_eq, sub_self]
     rw [hzQ_eq]
     simp only [zQ, map_sub, map_pow, map_sum, map_mul, Place.evalAtRational_algebraMap,
       hev_x, hev_y]
     calc ((P i).evalAtRational (hP i) ⟨(y : F), hy_P⟩) ^ A -
-          ∑ p : I_AB, c p * ((P i).evalAtRational (hP i) ⟨(x : F), hx_P⟩) ^ p.1.1 *
-            ((P i).evalAtRational (hP i) ⟨(y : F), hy_P⟩) ^ p.1.2
+          ∑ p : I_AB, c p * ((P i).evalAtRational (hP i) ⟨(x : F), hx_P⟩) ^ p.val.1 *
+            ((P i).evalAtRational (hP i) ⟨(y : F), hy_P⟩) ^ p.val.2
         = (P i).evalAtRational (hP i) zP := by
           simp only [zP, map_sub, map_pow, map_sum, map_mul, Place.evalAtRational_algebraMap]
       _ = (P i).evalAtRational (hP i) 0 := by rw [hzP_eq]
@@ -1010,7 +1014,7 @@ private lemma wesemeyer_exists_algEquiv {k F ι : Type*} [Field k] [Field F] [Al
   have hz0 : z = 0 := hz_ker
   exact PaperLib.FunctionField.exists_algEquiv_of_bivariate_poly_eq_zero hF hP₀ hA
     (hbasis.coprime hF hex hP₀ hA) hx hy hPmon hPdeg hPxy
-    (φ ⟨(x : F), hx_mem⟩).2 hx'_ord hdx_lt hz0
+    (φ ⟨(x : F), hx_mem⟩).property hx'_ord hdx_lt hz0
 
 /-- **Wesemeyer's Automorphism Theorem for One-Point Goppa Codes**
 (S. Wesemeyer, *On the automorphism group of various Goppa codes*, IEEE Trans. Inform. Theory 44
@@ -1089,7 +1093,7 @@ theorem goppaCodeAutHom_bijective_of_wesemeyer
     have hx_ev : Q₁.evalAtRational hQ₁ ⟨(x : F), hxQ₁⟩ =
         Q₂.evalAtRational hQ₂ ⟨(x : F), hxQ₂⟩ := by
       have hφx_int : (φ ⟨(x : F), hx_mem⟩ : F) ∈ (P (e i)).integers :=
-        mem_integers_of_mem_riemannRochSpace (hG (e i)) (φ ⟨(x : F), hx_mem⟩).2
+        mem_integers_of_mem_riemannRochSpace (hG (e i)) (φ ⟨(x : F), hx_mem⟩).property
       have hσx_int : σ (x : F) ∈ (σ • Q₂).integers := by rw [hσQ₂, hσ_x]; exact hφx_int
       have hσx_int' : σ (x : F) ∈ (P (e i)).integers := by rw [hσ_x]; exact hφx_int
       have h1 := Place.evalAtRational_smul σ hQ₂ (by rw [hσQ₂]; exact hP (e i)) hxQ₂ hσx_int
@@ -1108,7 +1112,7 @@ theorem goppaCodeAutHom_bijective_of_wesemeyer
     have hy_ev : Q₁.evalAtRational hQ₁ ⟨(y : F), hyQ₁⟩ =
         Q₂.evalAtRational hQ₂ ⟨(y : F), hyQ₂⟩ := by
       have hφy_int : (φ ⟨(y : F), hy_mem⟩ : F) ∈ (P (e i)).integers :=
-        mem_integers_of_mem_riemannRochSpace (hG (e i)) (φ ⟨(y : F), hy_mem⟩).2
+        mem_integers_of_mem_riemannRochSpace (hG (e i)) (φ ⟨(y : F), hy_mem⟩).property
       have hσy_int : σ (y : F) ∈ (σ • Q₂).integers := by rw [hσQ₂, hσ_y]; exact hφy_int
       have hσy_int' : σ (y : F) ∈ (P (e i)).integers := by rw [hσ_y]; exact hφy_int
       have h1 := Place.evalAtRational_smul σ hQ₂ (by rw [hσQ₂]; exact hP (e i)) hyQ₂ hσy_int
@@ -1132,46 +1136,48 @@ theorem goppaCodeAutHom_bijective_of_wesemeyer
       refine PaperLib.FunctionField.eq_of_forall_evalAtRational_riemannRochSpace_eq hF hex hP₀
         hQ₁ hQ₂ hQ₁ne hQ₂ne ?_
       let L₁ : riemannRochSpace G' →ₗ[k] k :=
-        { toFun := fun f ↦ Q₁.evalAtRational hQ₁ ⟨f.1, mem_integers_of_mem_riemannRochSpace
-            hG'₁ f.2⟩
+        { toFun := fun f ↦ Q₁.evalAtRational hQ₁ ⟨f.val, mem_integers_of_mem_riemannRochSpace
+            hG'₁ f.property⟩
           map_add' := fun a b ↦ by
-            have hadd : (⟨(a + b).1, mem_integers_of_mem_riemannRochSpace hG'₁ (a + b).2⟩ :
-                Q₁.integers) = ⟨a.1, mem_integers_of_mem_riemannRochSpace hG'₁ a.2⟩ +
-                  ⟨b.1, mem_integers_of_mem_riemannRochSpace hG'₁ b.2⟩ := rfl
+            have hadd : (⟨(a + b).val, mem_integers_of_mem_riemannRochSpace hG'₁ (a + b).property⟩ :
+                Q₁.integers) = ⟨a.val, mem_integers_of_mem_riemannRochSpace hG'₁ a.property⟩ +
+                  ⟨b.val, mem_integers_of_mem_riemannRochSpace hG'₁ b.property⟩ := rfl
             rw [hadd, map_add]
           map_smul' := fun c a ↦ by
-            have hsmul : (⟨(c • a).1, mem_integers_of_mem_riemannRochSpace hG'₁ (c • a).2⟩ :
-                Q₁.integers) = c • ⟨a.1, mem_integers_of_mem_riemannRochSpace hG'₁ a.2⟩ :=
+            have hsmul : (⟨(c • a).val, mem_integers_of_mem_riemannRochSpace hG'₁
+                (c • a).property⟩ :
+                Q₁.integers) = c • ⟨a.val, mem_integers_of_mem_riemannRochSpace hG'₁ a.property⟩ :=
               Subtype.ext (by simp [Algebra.smul_def])
             rw [RingHom.id_apply, hsmul, AlgHom.map_smul_of_tower] }
       let L₂ : riemannRochSpace G' →ₗ[k] k :=
-        { toFun := fun f ↦ Q₂.evalAtRational hQ₂ ⟨f.1, mem_integers_of_mem_riemannRochSpace
-            hG'₂ f.2⟩
+        { toFun := fun f ↦ Q₂.evalAtRational hQ₂ ⟨f.val, mem_integers_of_mem_riemannRochSpace
+            hG'₂ f.property⟩
           map_add' := fun a b ↦ by
-            have hadd : (⟨(a + b).1, mem_integers_of_mem_riemannRochSpace hG'₂ (a + b).2⟩ :
-                Q₂.integers) = ⟨a.1, mem_integers_of_mem_riemannRochSpace hG'₂ a.2⟩ +
-                  ⟨b.1, mem_integers_of_mem_riemannRochSpace hG'₂ b.2⟩ := rfl
+            have hadd : (⟨(a + b).val, mem_integers_of_mem_riemannRochSpace hG'₂ (a + b).property⟩ :
+                Q₂.integers) = ⟨a.val, mem_integers_of_mem_riemannRochSpace hG'₂ a.property⟩ +
+                  ⟨b.val, mem_integers_of_mem_riemannRochSpace hG'₂ b.property⟩ := rfl
             rw [hadd, map_add]
           map_smul' := fun c a ↦ by
-            have hsmul : (⟨(c • a).1, mem_integers_of_mem_riemannRochSpace hG'₂ (c • a).2⟩ :
-                Q₂.integers) = c • ⟨a.1, mem_integers_of_mem_riemannRochSpace hG'₂ a.2⟩ :=
+            have hsmul : (⟨(c • a).val, mem_integers_of_mem_riemannRochSpace hG'₂
+                (c • a).property⟩ :
+                Q₂.integers) = c • ⟨a.val, mem_integers_of_mem_riemannRochSpace hG'₂ a.property⟩ :=
               Subtype.ext (by simp [Algebra.smul_def])
             rw [RingHom.id_apply, hsmul, AlgHom.map_smul_of_tower] }
       have hL : L₁ = L₂ := by
         apply (hbasis.basis m').ext
         intro p
         have hbp : ((hbasis.basis m' p : riemannRochSpace G') : F) =
-            (x : F) ^ p.1.1 * (y : F) ^ p.1.2 := hbasis.coe_basis_apply m' p
+            (x : F) ^ p.val.1 * (y : F) ^ p.val.2 := hbasis.coe_basis_apply m' p
         have hsub₁ : (⟨(hbasis.basis m' p : F), mem_integers_of_mem_riemannRochSpace hG'₁
-            (hbasis.basis m' p).2⟩ : Q₁.integers) =
-            ⟨(x : F), hxQ₁⟩ ^ p.1.1 * ⟨(y : F), hyQ₁⟩ ^ p.1.2 := Subtype.ext hbp
+            (hbasis.basis m' p).property⟩ : Q₁.integers) =
+            ⟨(x : F), hxQ₁⟩ ^ p.val.1 * ⟨(y : F), hyQ₁⟩ ^ p.val.2 := Subtype.ext hbp
         have hsub₂ : (⟨(hbasis.basis m' p : F), mem_integers_of_mem_riemannRochSpace hG'₂
-            (hbasis.basis m' p).2⟩ : Q₂.integers) =
-            ⟨(x : F), hxQ₂⟩ ^ p.1.1 * ⟨(y : F), hyQ₂⟩ ^ p.1.2 := Subtype.ext hbp
+            (hbasis.basis m' p).property⟩ : Q₂.integers) =
+            ⟨(x : F), hxQ₂⟩ ^ p.val.1 * ⟨(y : F), hyQ₂⟩ ^ p.val.2 := Subtype.ext hbp
         change Q₁.evalAtRational hQ₁ ⟨(hbasis.basis m' p : F),
-            mem_integers_of_mem_riemannRochSpace hG'₁ (hbasis.basis m' p).2⟩ =
+            mem_integers_of_mem_riemannRochSpace hG'₁ (hbasis.basis m' p).property⟩ =
           Q₂.evalAtRational hQ₂ ⟨(hbasis.basis m' p : F),
-            mem_integers_of_mem_riemannRochSpace hG'₂ (hbasis.basis m' p).2⟩
+            mem_integers_of_mem_riemannRochSpace hG'₂ (hbasis.basis m' p).property⟩
         rw [hsub₁, hsub₂, map_mul, map_pow, map_pow, map_mul, map_pow, map_pow, hx_ev, hy_ev]
       intro f
       exact LinearMap.congr_fun hL f
@@ -1272,7 +1278,7 @@ theorem goppaCodeAutHom_bijective_ratFuncReedSolomon {k ι : Type*} [Field k] [F
   set e : Equiv.Perm ι :=
     (LinearCode.permutationAutEquivPerm (goppaEvalCode hP hG) g : Equiv.Perm ι)
   have he_mem : e ∈ LinearCode.codePermSubgroup (goppaEvalCode hP hG) :=
-    (LinearCode.permutationAutEquivPerm (goppaEvalCode hP hG) g).2
+    (LinearCode.permutationAutEquivPerm (goppaEvalCode hP hG) g).property
   have hcode : goppaEvalCode (fun i ↦ hP (e.symm i)) (fun i ↦ hG (e.symm i)) =
       goppaEvalCode hP hG := by
     rw [goppaEvalCode_comp_symm hP hG e, (LinearCode.mem_codePermSubgroup_iff _ e).mp he_mem]
@@ -1337,12 +1343,12 @@ theorem not_bijective_goppaCodeAutHom_zero {k F ι : Type*} [Field k] [Field F] 
   have hconst : ∀ v ∈ goppaEvalCode hP hG, ∃ c : k, v = fun _ ↦ c := by
     intro v hv
     obtain ⟨f, rfl⟩ := mem_goppaEvalCode_iff.mp hv
-    have hf0 : f.1 ∈ riemannRochSpace (0 : Divisor k F) := by simpa using f.2
+    have hf0 : f.val ∈ riemannRochSpace (0 : Divisor k F) := by simpa using f.property
     rw [riemannRochSpace_zero_of_isIntegrallyClosedIn hF hex, LinearMap.mem_range] at hf0
     obtain ⟨c, hc⟩ := hf0
     refine ⟨c, funext fun i ↦ ?_⟩
     rw [goppaEvalLinearMap_apply]
-    have hsub : (⟨f.1, mem_integers_of_mem_riemannRochSpace (hG i) f.2⟩ : (P i).integers) =
+    have hsub : (⟨f.val, mem_integers_of_mem_riemannRochSpace (hG i) f.property⟩ : (P i).integers) =
         algebraMap k (P i).integers c := Subtype.ext <| by
       rw [Place.coe_algebraMap_constants]; exact hc.symm
     rw [hsub, Place.evalAtRational_algebraMap]
@@ -1367,7 +1373,7 @@ theorem not_bijective_goppaCodeAutHom_zero {k F ι : Type*} [Field k] [Field F] 
     rw [Finset.card_univ] at hle
     exact (by omega : 2 * genus k F + 3 ≤ Fintype.card ι - 2).trans
       (le_trans (by omega) (Finset.card_le_card hsub))
-  have hσ1 : σ.1 = 1 :=
+  have hσ1 : σ.val = 1 :=
     TauCeti.eq_one_of_two_mul_genus_add_three_le_card hF hex (S := T.image P)
       (fun Q hQ ↦ by
         obtain ⟨j, hjT, rfl⟩ := Finset.mem_image.mp hQ

@@ -35,6 +35,12 @@ at `x = 0`, `ρ = 0`, and `ρ = -1` in terms of Euler's Gamma function.
   `Real.kratzelIntegrable_neg_one_left`, `Real.kratzel_neg_one_left`,
   `Real.kratzel_neg_one_neg_one_zero`, `Real.not_kratzelIntegrable_zero_zero_one`: exact Gamma
   evaluations at `x = 0`, `ρ = 0`, and `ρ = -1`, plus concrete positive and negative witnesses.
+
+## References
+
+* Pavlina K. Jordanova, Mladen Savov, Assen Tchorbadjieff, Milan Stehlík, *Mixed Poisson process
+  with Stacy mixing variable -- Working version*, arXiv:2303.10226 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -488,7 +494,7 @@ private lemma complex_integral_cpow_mul_exp_neg_div {a : ℝ} {ν : ℂ} (ha : 0
     dsimp only [f, g]
     have ha_cancel : (a : ℂ) ^ (ν + 1) * (a : ℂ) ^ (-ν - 1) = 1 := by
       rw [← Complex.cpow_add _ _ ha0, show ν + 1 + (-ν - 1) = 0 by ring, Complex.cpow_zero]
-    rw [Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg ha.le ht.le, mul_comm t a]
+    rw [Complex.ofReal_mul, Complex.ofReal_mul_cpow ha.le, mul_comm t a]
     linear_combination -↑(Real.exp (-(a * t))) * (t : ℂ) ^ (-ν - 1) * ha_cancel
   have hf_int : IntegrableOn f (Ioi 0) := by
     have hscaled : IntegrableOn (fun t ↦ (a : ℂ) ^ (ν + 1) * g (a * t)) (Ioi 0) :=

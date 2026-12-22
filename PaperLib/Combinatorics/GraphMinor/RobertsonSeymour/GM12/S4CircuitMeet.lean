@@ -38,7 +38,7 @@ private theorem preconnected_oArc {F : Set S} (hF : IsOArc F) : IsPreconnected F
     exact ⟨fun hx => ⟨f.symm ⟨x, hx⟩, by simp⟩,
       fun ⟨z, hz⟩ => hz ▸ (f z).property⟩
   rw [heq]
-  exact isPreconnected_range (continuous_subtype_val.comp f.continuous)
+  exact isPreconnected_range (continuous_subtypeVal.comp f.continuous)
 
 omit [T2Space S] in
 /-- A point of a subdrawing that is an ambient vertex is a vertex of the

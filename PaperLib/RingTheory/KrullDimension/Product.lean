@@ -5,6 +5,7 @@ public import Mathlib.Data.Rat.Init
 public import Mathlib.Order.Sum.Order
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
+public import TauCeti.Order.KrullDimension
 
 import PaperLib.RingTheory.Localization.TotalFractions
 import Mathlib.Algebra.Field.Rat
@@ -67,9 +68,9 @@ product counterexample:
 * `Order.height_toLex_inl`, `Order.coheight_toLex_inr`, `Order.krullDim_sumLex_of_isEmpty_left`,
   `Order.krullDim_sumLex_of_isEmpty_right`, `Order.krullDim_sumLex_of_nonempty`: height, coheight,
   and Krull dimension of lexicographic sums `α ⊕ₗ β`.
-* `Order.krullDim_iUnion_of_isUpperSet`, `Order.krullDim_union_of_isUpperSet`,
-  `Order.krullDim_iUnion_of_isLowerSet`, `Order.krullDim_union_of_isLowerSet`: Krull dimension of
-  arbitrary and binary unions of upper sets or lower sets.
+* `Order.krullDim_iUnion_of_isUpperSet`, `Order.krullDim_iUnion_of_isLowerSet`,
+  `Order.krullDim_union_of_isLowerSet`: Krull dimension of arbitrary unions of upper sets and
+  arbitrary or binary unions of lower sets.
 * `PrimeSpectrum.intBotSingleton`, `PrimeSpectrum.intSpanTwoPoint`,
   `PrimeSpectrum.intSpanTwoSingleton`, `PrimeSpectrum.isLowerSet_intBotSingleton`,
   `PrimeSpectrum.isUpperSet_intSpanTwoSingleton`, `PrimeSpectrum.krullDim_intBotSingleton`,
@@ -332,13 +333,13 @@ private lemma ltSeries_sumLex_length_le [Nonempty α] [Nonempty β] (z : LTSerie
         · exact (not_le_of_gt hi (S.le_max' i (by simp [S, h]))).elim
         · rfl
       let r1 : Fin (z.length + 1) :=
-        ⟨r.1 + 1, Nat.succ_lt_succ (lt_of_lt_of_le hr_lt_iR (Nat.lt_succ_iff.mp iR.2))⟩
+        ⟨r.val + 1, Nat.succ_lt_succ (lt_of_lt_of_le hr_lt_iR (Nat.lt_succ_iff.mp iR.isLt))⟩
       let p := ltSeriesOfAllLeft (z.take r) fun i ↦
-        h_le_r _ (Fin.le_iff_val_le_val.mpr (Nat.lt_succ_iff.mp i.2))
+        h_le_r _ (Fin.le_iff_val_le_val.mpr (Nat.lt_succ_iff.mp i.isLt))
       let q := ltSeriesOfAllRight (z.drop r1) fun i ↦
         h_gt_r _ (by simp [Fin.lt_def, r1]; omega)
       have hlen : z.length = p.length + q.length + 1 := by
-        have hr_lt : r.1 < z.length := lt_of_lt_of_le hr_lt_iR (Nat.lt_succ_iff.mp iR.2)
+        have hr_lt : r.val < z.length := lt_of_lt_of_le hr_lt_iR (Nat.lt_succ_iff.mp iR.isLt)
         simp only [p, q, ltSeriesOfAllLeft, ltSeriesOfAllRight, RelSeries.take_length,
           RelSeries.drop_length, r1]
         omega
@@ -382,21 +383,12 @@ theorem krullDim_iUnion_of_isUpperSet {ι : Sort*} {s : ι → Set α}
     krullDim (⋃ i, s i) = ⨆ i, krullDim (s i) := by
   refine le_antisymm (iSup_le fun p ↦ ?_) (iSup_le fun i ↦
     krullDim_le_of_strictMono (Set.inclusion (Set.subset_iUnion s i)) fun _ _ h ↦ h)
-  obtain ⟨i, hi⟩ := Set.mem_iUnion.mp p.head.2
+  obtain ⟨i, hi⟩ := Set.mem_iUnion.mp p.head.property
   let q : LTSeries (s i) :=
     { length := p.length
-      toFun := fun k ↦ ⟨(p k).1, hs i (p.head_le k) hi⟩
+      toFun := fun k ↦ ⟨(p k).val, hs i (p.head_le k) hi⟩
       step := fun k ↦ p.step k }
   exact le_iSup_of_le i (LTSeries.length_le_krullDim q)
-
-/-- The Krull dimension of the union of two upper sets in a preordered set equals the maximum of
-their Krull dimensions. -/
-theorem krullDim_union_of_isUpperSet {s t : Set α} (hs : IsUpperSet s) (ht : IsUpperSet t) :
-    krullDim (s ∪ t : Set α) = max (krullDim s) (krullDim t) := by
-  have hunion : s ∪ t = ⋃ b : Bool, cond b s t := by
-    ext x; simp [Bool.exists_bool, Or.comm]
-  rw [hunion, krullDim_iUnion_of_isUpperSet (Bool.forall_bool.mpr ⟨ht, hs⟩), iSup_bool_eq]
-  rfl
 
 /-- The Krull dimension of an arbitrary union of lower sets in a preordered set equals the supremum
 of their Krull dimensions. -/
@@ -405,10 +397,10 @@ theorem krullDim_iUnion_of_isLowerSet {ι : Sort*} {s : ι → Set α}
     krullDim (⋃ i, s i) = ⨆ i, krullDim (s i) := by
   refine le_antisymm (iSup_le fun p ↦ ?_) (iSup_le fun i ↦
     krullDim_le_of_strictMono (Set.inclusion (Set.subset_iUnion s i)) fun _ _ h ↦ h)
-  obtain ⟨i, hi⟩ := Set.mem_iUnion.mp p.last.2
+  obtain ⟨i, hi⟩ := Set.mem_iUnion.mp p.last.property
   let q : LTSeries (s i) :=
     { length := p.length
-      toFun := fun k ↦ ⟨(p k).1, hs i (p.monotone (Fin.le_last k)) hi⟩
+      toFun := fun k ↦ ⟨(p k).val, hs i (p.monotone (Fin.le_last k)) hi⟩
       step := fun k ↦ p.step k }
   exact le_iSup_of_le i (LTSeries.length_le_krullDim q)
 
@@ -662,12 +654,12 @@ theorem ringKrullDim_quotient_fintype_prod {ι : Type*} [Fintype ι] (I : ι →
 theorem ringKrullDim_quotient_eq_iSup_minimalPrimes (I : Ideal R) :
     ringKrullDim (R ⧸ I) = ⨆ p ∈ I.minimalPrimes, ringKrullDim (R ⧸ p) := by
   have hunion : PrimeSpectrum.zeroLocus (I : Set R) =
-      ⋃ p : I.minimalPrimes, PrimeSpectrum.zeroLocus (p.1 : Set R) := by
+      ⋃ p : I.minimalPrimes, PrimeSpectrum.zeroLocus (p.val : Set R) := by
     rw [PrimeSpectrum.zeroLocus_eq_biUnion_minimalPrimes, Set.biUnion_eq_iUnion]
   rw [ringKrullDim_quotient, hunion,
     Order.krullDim_iUnion_of_isUpperSet (fun p ↦ PrimeSpectrum.isUpperSet_zeroLocus _),
     ← iSup_subtype'']
-  exact iSup_congr fun p ↦ (ringKrullDim_quotient p.1).symm
+  exact iSup_congr fun p ↦ (ringKrullDim_quotient p.val).symm
 
 variable (R) in
 /-- Over an arbitrary commutative ring `R` (without Noetherian hypotheses), `ringKrullDim R` equals
@@ -799,7 +791,7 @@ theorem ringKrullDim_pi {ι : Type*} [Finite ι] (R : ι → Type*) [∀ i, Comm
     rw [ringKrullDim_eq_of_ringEquiv (RingEquiv.piCongrLeft' R e.symm), ih]
     exact e.iSup_comp (g := fun i ↦ ringKrullDim (R i))
   | h_empty =>
-    rw [ringKrullDim_eq_bot_of_subsingleton, ciSup_of_empty]
+    rw [ringKrullDim_eq_bot_of_subsingleton, iSup_of_empty]
   | h_option ih =>
     rw [ringKrullDim_eq_of_ringEquiv (RingEquiv.piOptionEquivProd (R := R)),
       ringKrullDim_prod, ih, iSup_option]

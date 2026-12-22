@@ -42,6 +42,11 @@ theorems for prime-power orders `q`.
   `Configuration.singerThirteenDiffSet`,
   `Configuration.not_isDifferenceSet_zero_one_two_three_zmod_thirteen`: Singer's planar difference
   set theorem, prime-power cyclic projective planes, `q = 0, 1`, and `ZMod 13` witnesses.
+
+## References
+
+* Boris Alexeev, Dustin G. Mixon, *Forbidden Sidon subsets of perfect difference sets, featuring
+  a human-assisted proof*, arXiv:2510.19804 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -376,9 +381,9 @@ noncomputable def cyclicPolarityAbsolutePointEquiv {n : ℕ} [NeZero n] (hn : Od
     AddEquiv.nsmulAddEquiv (t := 2) (by rw [ZMod.card]; exact Nat.coprime_two_left.mpr hn)
   have he₂ : ∀ x : ZMod n, e₂ x = 2 * x := fun x ↦ by
     change 2 • x = 2 * x; exact two_nsmul x ▸ (two_mul x).symm
-  exact ⟨fun p ↦ ⟨2 * p.1, isAbsolutePoint_cyclicPolarity_iff.mp p.2⟩,
-    fun d ↦ ⟨e₂.symm d.1, isAbsolutePoint_cyclicPolarity_iff.mpr <| by
-      rw [← he₂, e₂.apply_symm_apply]; exact d.2⟩,
+  exact ⟨fun p ↦ ⟨2 * p.val, isAbsolutePoint_cyclicPolarity_iff.mp p.property⟩,
+    fun d ↦ ⟨e₂.symm d.val, isAbsolutePoint_cyclicPolarity_iff.mpr <| by
+      rw [← he₂, e₂.apply_symm_apply]; exact d.property⟩,
     fun p ↦ Subtype.ext <| by dsimp; rw [← he₂, e₂.symm_apply_apply],
     fun d ↦ Subtype.ext <| by dsimp; rw [← he₂, e₂.apply_symm_apply]⟩
 
@@ -386,7 +391,7 @@ noncomputable def cyclicPolarityAbsolutePointEquiv {n : ℕ} [NeZero n] (hn : Od
 point coordinate by `2`. -/
 @[simp, grind =] lemma coe_cyclicPolarityAbsolutePointEquiv {n : ℕ} [NeZero n] (hn : Odd n)
     (D : Finset (ZMod n)) (p : {x : ZMod n // IsAbsolutePoint (cyclicPolarity n D) x}) :
-    (cyclicPolarityAbsolutePointEquiv hn D p : ZMod n) = 2 * p.1 := rfl
+    (cyclicPolarityAbsolutePointEquiv hn D p : ZMod n) = 2 * p.val := rfl
 
 /-- For odd nonzero `n`, `Configuration.cyclicPolarity n D` has `#D` absolute points. -/
 theorem card_absolutePoints_cyclicPolarity {n : ℕ} [NeZero n] (hn : Odd n) (D : Finset (ZMod n)) :
@@ -573,13 +578,13 @@ private lemma mem_range_algebraMap_of_stabilize_hyperplane {F E : Type*} [Field 
   have hmulS : ∀ {u v : E}, u ∈ S → v ∈ S → u * v ∈ S := fun {u v} hu hv h hh ↦ by
     rw [mul_assoc]; exact hu (v * h) (hv h hh)
   have hinvS : ∀ {u : E}, u ∈ S → u ≠ 0 → u⁻¹ ∈ S := fun {u} hu hu0 ↦ by
-    let lu : S →ₗ[F] S := ⟨⟨fun s ↦ ⟨u * s.1, hmulS hu s.2⟩,
-      fun s₁ s₂ ↦ Subtype.ext (mul_add u s₁.1 s₂.1)⟩,
-      fun c s ↦ Subtype.ext (mul_smul_comm c u s.1)⟩
+    let lu : S →ₗ[F] S := ⟨⟨fun s ↦ ⟨u * s.val, hmulS hu s.property⟩,
+      fun s₁ s₂ ↦ Subtype.ext (mul_add u s₁.val s₂.val)⟩,
+      fun c s ↦ Subtype.ext (mul_smul_comm c u s.val)⟩
     obtain ⟨v, hv⟩ := LinearMap.surjective_of_injective
       (fun s₁ s₂ hs ↦ Subtype.ext (mul_left_cancel₀ hu0 (congrArg Subtype.val hs)) :
         Function.Injective lu) ⟨1, h1S⟩
-    exact (inv_eq_of_mul_eq_one_right (congrArg Subtype.val hv)) ▸ v.2
+    exact (inv_eq_of_mul_eq_one_right (congrArg Subtype.val hv)) ▸ v.property
   have hSne_top : S ≠ ⊤ := fun htop ↦ by
     have hH_ne_bot : H ≠ ⊥ := fun hbot ↦ by rw [hbot, finrank_bot] at hdimH; omega
     obtain ⟨h₀, hh₀H, hh₀0⟩ := H.exists_mem_ne_zero_of_ne_bot hH_ne_bot
@@ -717,8 +722,8 @@ private lemma card_units_mem_submodule {F E : Type*} [Field F] [Fintype F] [Fiel
   classical
   have hcardU : Fintype.card U = Fintype.card F ^ Module.finrank F U := Module.card_eq_pow_finrank
   let eu : {u : Eˣ // (u : E) ∈ U} ≃ {x : U // x ≠ 0} :=
-    { toFun := fun u ↦ ⟨⟨(u.1 : E), u.2⟩, fun h ↦ u.1.ne_zero (congrArg Subtype.val h)⟩
-      invFun := fun x ↦ ⟨Units.mk0 x.1.1 (fun h ↦ x.2 (Subtype.ext h)), x.1.2⟩
+    { toFun := fun u ↦ ⟨⟨(u.val : E), u.property⟩, fun h ↦ u.val.ne_zero (congrArg Subtype.val h)⟩
+      invFun := fun x ↦ ⟨Units.mk0 x.val.val (fun h ↦ x.property (Subtype.ext h)), x.val.property⟩
       left_inv := fun u ↦ Subtype.ext (Units.ext rfl), right_inv := fun _ ↦ rfl }
   rw [← Fintype.card_subtype, Fintype.card_congr eu, Fintype.card_subtype_compl,
     Fintype.card_subtype_eq (0 : U), hcardU]

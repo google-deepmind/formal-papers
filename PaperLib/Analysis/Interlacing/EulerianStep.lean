@@ -54,6 +54,11 @@ All results in this module are proved under standard Lean axioms.
   `Polynomial.natDegree_hirzebruchDerivStep_self_lt`,
   `Polynomial.not_isPosLeadRealRooted_hirzebruchDerivStep_zero`: Frobenius's real-rootedness
   theorem for Eulerian polynomials and boundary sharpness counterexamples at $a \le \deg q$.
+
+## References
+
+* Sherry H. F. Yan, Xue Zhu, *Quasi-Stirling Polynomials on Multisets*, arXiv:2106.04347 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

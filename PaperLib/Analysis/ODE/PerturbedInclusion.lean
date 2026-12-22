@@ -334,7 +334,7 @@ theorem exists_subseq_tendstoUniformlyOn_Icc_of_lipschitzOnWith
   have hQ_ne : Nonempty {q : ℚ // (0 : ℚ) ≤ q} := ⟨⟨0, le_rfl⟩⟩
   obtain ⟨e, he_surj⟩ := exists_surjective_nat {q : ℚ // (0 : ℚ) ≤ q}
   let q : ℕ → ℝ := fun m ↦ ((e m : ℚ) : ℝ)
-  have hq_nn : ∀ m : ℕ, 0 ≤ q m := fun m ↦ Rat.cast_nonneg.mpr (e m).2
+  have hq_nn : ∀ m : ℕ, 0 ≤ q m := fun m ↦ Rat.cast_nonneg.mpr (e m).property
   have hstep_sub : ∀ (ψ : ℕ → ℕ) (m : ℕ),
       ∃ σ : ℕ → ℕ, StrictMono σ ∧ ∃ y ∈ K, Tendsto (fun k ↦ γ (ψ (σ k)) (q m)) atTop (𝓝 y) := by
     intro ψ m

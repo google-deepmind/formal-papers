@@ -45,6 +45,11 @@ of `ModularForm.E hk` for every even weight $k \ge 4$:
   `ModularForm.exists_strictMono_eisenstein_arc_zeros`,
   `ModularForm.ncard_eisenstein_zeros_stdFdArc_sdiff`: complete Rankin–Swinnerton-Dyer theorem
   for all even $k \ge 4$.
+
+## References
+
+* Bernhard Heim, Markus Neuhauser, *Asymptotic expansion of Fourier coefficients of reciprocals
+  of Eisenstein series*, arXiv:2101.07309 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -327,9 +332,9 @@ private lemma eisenstein_valence_summary {k : ℕ} (hk : 4 ≤ k) (hk2 : Even k)
       (∀ j, θ j ∈ Set.Ioo (Real.pi / 3) (Real.pi / 2)) ∧
       (∀ j,
         2 * Real.pi * ((2 * eisensteinArcZeroCount k + (eisensteinResidualWeight k + 1) / 4 +
-            j.1 : ℕ) : ℝ) / (k : ℝ) < θ j ∧
+            j.val : ℕ) : ℝ) / (k : ℝ) < θ j ∧
           θ j < 2 * Real.pi * ((2 * eisensteinArcZeroCount k +
-            (eisensteinResidualWeight k + 1) / 4 + j.1 + 1 : ℕ) : ℝ) / (k : ℝ)) ∧
+            (eisensteinResidualWeight k + 1) / 4 + j.val + 1 : ℕ) : ℝ) / (k : ℝ)) ∧
       (∀ z, z ∈ ModularGroup.stdFdArc \ {UpperHalfPlane.I, UpperHalfPlane.rhoFD} ∧
           E (by omega : 3 ≤ k) z = 0 ↔
         ∃ j, (z : ℂ) = Complex.exp (Complex.I * (θ j : ℂ))) ∧
@@ -415,46 +420,46 @@ private lemma eisenstein_valence_summary {k : ℕ} (hk : 4 ≤ k) (hk2 : Even k)
   · have hN1 : 1 ≤ N := Nat.pos_of_ne_zero hN0
     have hk12 : 12 ≤ k := by omega
     let j₀ : ℕ := 2 * N + (s + 1) / 4
-    have hbounds : ∀ j : Fin N, 6 * (j₀ + j.1) ≥ k ∧ 4 * (j₀ + j.1 + 1) ≤ k := by
+    have hbounds : ∀ j : Fin N, 6 * (j₀ + j.val) ≥ k ∧ 4 * (j₀ + j.val + 1) ≤ k := by
       intro j
       have hj := j.isLt
       simp only [Finset.mem_insert, Finset.mem_singleton] at hs_mem
       rcases hs_mem with hs | hs | hs | hs | hs | hs <;> dsimp [j₀] <;> omega
-    have hstep : ∀ j : Fin N, ∃ θ ∈ Set.Ioo (2 * Real.pi * ((j₀ + j.1 : ℕ) : ℝ) / (k : ℝ))
-        (2 * Real.pi * ((j₀ + j.1 + 1 : ℕ) : ℝ) / (k : ℝ)),
+    have hstep : ∀ j : Fin N, ∃ θ ∈ Set.Ioo (2 * Real.pi * ((j₀ + j.val : ℕ) : ℝ) / (k : ℝ))
+        (2 * Real.pi * ((j₀ + j.val + 1 : ℕ) : ℝ) / (k : ℝ)),
         eisensteinArcReal (by omega : 3 ≤ k) θ = 0 := by
       intro j
       have hkpos : (0 : ℝ) < (k : ℝ) := by exact_mod_cast (by omega : 0 < k)
-      have hl : Real.pi / 3 ≤ 2 * Real.pi * ((j₀ + j.1 : ℕ) : ℝ) / (k : ℝ) := by
+      have hl : Real.pi / 3 ≤ 2 * Real.pi * ((j₀ + j.val : ℕ) : ℝ) / (k : ℝ) := by
         rw [div_le_div_iff₀ (by norm_num) hkpos]
-        have h6 : (k : ℝ) ≤ 6 * ((j₀ + j.1 : ℕ) : ℝ) := by exact_mod_cast (hbounds j).1
+        have h6 : (k : ℝ) ≤ 6 * ((j₀ + j.val : ℕ) : ℝ) := by exact_mod_cast (hbounds j).1
         nlinarith [Real.pi_pos]
-      have hr : 2 * Real.pi * ((j₀ + j.1 + 1 : ℕ) : ℝ) / (k : ℝ) ≤ Real.pi / 2 := by
+      have hr : 2 * Real.pi * ((j₀ + j.val + 1 : ℕ) : ℝ) / (k : ℝ) ≤ Real.pi / 2 := by
         rw [div_le_div_iff₀ hkpos (by norm_num)]
-        have h4 : 4 * ((j₀ + j.1 + 1 : ℕ) : ℝ) ≤ (k : ℝ) := by exact_mod_cast (hbounds j).2
+        have h4 : 4 * ((j₀ + j.val + 1 : ℕ) : ℝ) ≤ (k : ℝ) := by exact_mod_cast (hbounds j).2
         nlinarith [Real.pi_pos]
       exact exists_arc_zero_in_Ioo hk12 hk2 hl hr
     choose θ hθ_mem hθ_zero using hstep
     have hθ_Ioo : ∀ j : Fin N, θ j ∈ Set.Ioo (Real.pi / 3) (Real.pi / 2) := by
       intro j
       have hkpos : (0 : ℝ) < (k : ℝ) := by exact_mod_cast (by omega : 0 < k)
-      have hl : Real.pi / 3 ≤ 2 * Real.pi * ((j₀ + j.1 : ℕ) : ℝ) / (k : ℝ) := by
+      have hl : Real.pi / 3 ≤ 2 * Real.pi * ((j₀ + j.val : ℕ) : ℝ) / (k : ℝ) := by
         rw [div_le_div_iff₀ (by norm_num) hkpos]
-        have h6 : (k : ℝ) ≤ 6 * ((j₀ + j.1 : ℕ) : ℝ) := by exact_mod_cast (hbounds j).1
+        have h6 : (k : ℝ) ≤ 6 * ((j₀ + j.val : ℕ) : ℝ) := by exact_mod_cast (hbounds j).1
         nlinarith [Real.pi_pos]
-      have hr : 2 * Real.pi * ((j₀ + j.1 + 1 : ℕ) : ℝ) / (k : ℝ) ≤ Real.pi / 2 := by
+      have hr : 2 * Real.pi * ((j₀ + j.val + 1 : ℕ) : ℝ) / (k : ℝ) ≤ Real.pi / 2 := by
         rw [div_le_div_iff₀ hkpos (by norm_num)]
-        have h4 : 4 * ((j₀ + j.1 + 1 : ℕ) : ℝ) ≤ (k : ℝ) := by exact_mod_cast (hbounds j).2
+        have h4 : 4 * ((j₀ + j.val + 1 : ℕ) : ℝ) ≤ (k : ℝ) := by exact_mod_cast (hbounds j).2
         nlinarith [Real.pi_pos]
       exact ⟨lt_of_le_of_lt hl (hθ_mem j).1, lt_of_lt_of_le (hθ_mem j).2 hr⟩
     have hθ_strict : StrictMono θ := by
       intro j₁ j₂ hj
       have hkpos : (0 : ℝ) < (k : ℝ) := by exact_mod_cast (by omega : 0 < k)
-      have hle : ((j₀ + j₁.1 + 1 : ℕ) : ℝ) ≤ ((j₀ + j₂.1 : ℕ) : ℝ) := by
-        exact_mod_cast (by omega : j₀ + j₁.1 + 1 ≤ j₀ + j₂.1)
+      have hle : ((j₀ + j₁.val + 1 : ℕ) : ℝ) ≤ ((j₀ + j₂.val : ℕ) : ℝ) := by
+        exact_mod_cast (by omega : j₀ + j₁.val + 1 ≤ j₀ + j₂.val)
       have hmid :
-          2 * Real.pi * ((j₀ + j₁.1 + 1 : ℕ) : ℝ) / (k : ℝ) ≤
-            2 * Real.pi * ((j₀ + j₂.1 : ℕ) : ℝ) / (k : ℝ) := by
+          2 * Real.pi * ((j₀ + j₁.val + 1 : ℕ) : ℝ) / (k : ℝ) ≤
+            2 * Real.pi * ((j₀ + j₂.val : ℕ) : ℝ) / (k : ℝ) := by
         gcongr
       exact (hθ_mem j₁).2.trans_le hmid |>.trans (hθ_mem j₂).1
     let z : Fin N → ℍ := fun j ↦
@@ -666,9 +671,9 @@ theorem exists_strictMono_eisenstein_arc_zeros {k : ℕ} (hk : 4 ≤ k) (hk2 : E
       (∀ j, θ j ∈ Set.Ioo (Real.pi / 3) (Real.pi / 2)) ∧
       (∀ j,
         2 * Real.pi * ((2 * eisensteinArcZeroCount k + (eisensteinResidualWeight k + 1) / 4 +
-            j.1 : ℕ) : ℝ) / (k : ℝ) < θ j ∧
+            j.val : ℕ) : ℝ) / (k : ℝ) < θ j ∧
           θ j < 2 * Real.pi * ((2 * eisensteinArcZeroCount k +
-            (eisensteinResidualWeight k + 1) / 4 + j.1 + 1 : ℕ) : ℝ) / (k : ℝ)) ∧
+            (eisensteinResidualWeight k + 1) / 4 + j.val + 1 : ℕ) : ℝ) / (k : ℝ)) ∧
       (∀ z, z ∈ ModularGroup.stdFdArc \ {UpperHalfPlane.I, UpperHalfPlane.rhoFD} ∧
           E (by omega : 3 ≤ k) z = 0 ↔
         ∃ j, (z : ℂ) = Complex.exp (Complex.I * (θ j : ℂ))) := by

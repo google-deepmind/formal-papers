@@ -7,6 +7,7 @@ public import Mathlib.SetTheory.Cardinal.ENat
 public import Mathlib.Topology.Perfect
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Moebius
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import Mathlib.Topology.UniformSpace.Ascoli
@@ -15,6 +16,7 @@ import TauCeti.Analysis.Complex.RiemannSurface.OpenMapping
 import TauCeti.Analysis.Convex.SimplyConnected
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.Instances.OnePoint.Automorphism
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Topology.Compactification.OnePoint.MultipleTransitivity
 import TauCeti.Topology.ConnectedComponents
 
@@ -53,6 +55,11 @@ class $\mathbb{K}$ on the Riemann sphere `OnePoint ℂ` (building on
 * `Dynamics.transSphere`, `Dynamics.sphereFatouSet_id`, `Dynamics.sphereJuliaSet_transSphere_one`,
   `Dynamics.not_perfect_sphereJuliaSet_transSphere_one`,
   `Dynamics.no_repelling_periodicPt_transSphere_one`
+
+## References
+
+* Anna Jové, *Periodic boundary points for simply connected Fatou components of transcendental
+  maps*, arXiv:2404.11094 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -207,7 +214,7 @@ private lemma dense_image_of_isClassK_local {E : Set (OnePoint ℂ)} {f : OnePoi
   have : CompactSpace E := isCompact_iff_compactSpace.mp hf.isClosed.isCompact
   have : Countable E := hf.countable.to_subtype
   let S : Set E := Subtype.val ⁻¹' V
-  have hS_open : IsOpen S := hV.preimage continuous_subtype_val
+  have hS_open : IsOpen S := hV.preimage continuous_subtypeVal
   have hS_ne : S.Nonempty := ⟨⟨z₀, hz₀⟩, hz₀V⟩
   have hiso : ∃ x ∈ S, IsOpen ({x} : Set E) := by
     by_contra hno_iso
@@ -228,7 +235,7 @@ private lemma dense_image_of_isClassK_local {E : Set (OnePoint ℂ)} {f : OnePoi
   obtain ⟨c, hcS, hc_iso⟩ := hiso
   rw [isOpen_induced_iff] at hc_iso
   obtain ⟨V₁, hV₁_open, hV₁_eq⟩ := hc_iso
-  have hV₁_iso : V₁ ∩ E = {c.1} := by
+  have hV₁_iso : V₁ ∩ E = {c.val} := by
     ext x; constructor
     · rintro ⟨hxV₁, hxE⟩
       have hmem : (⟨x, hxE⟩ : E) ∈ Subtype.val ⁻¹' V₁ := hxV₁
@@ -237,9 +244,9 @@ private lemma dense_image_of_isClassK_local {E : Set (OnePoint ℂ)} {f : OnePoi
     · rintro rfl
       have hmem : c ∈ ({c} : Set E) := rfl
       rw [← hV₁_eq] at hmem
-      exact ⟨hmem, c.2⟩
-  have hcV : c.1 ∈ V := hcS
-  exact hf.dense_image_of_isolated c.2 hV₁_open hV₁_iso hV hcV
+      exact ⟨hmem, c.property⟩
+  have hcV : c.val ∈ V := hcS
+  exact hf.dense_image_of_isolated c.property hV₁_open hV₁_iso hV hcV
 
 end PrivateHelpers
 
@@ -569,13 +576,13 @@ theorem IsInvariantFatouComponent.isAccessibleFrom_of_tendsto {E : Set (OnePoint
   have hK_cpt : IsCompact K := isCompact_range p.continuous
   have hN := isNormalIterateOn_sphereFatouSet E f
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK_cpt
-  have heqK : Equicontinuous (fun n (x : K) ↦ riemannSphereEquiv (f^[n] x.1)) :=
+  have heqK : Equicontinuous (fun n (x : K) ↦ riemannSphereEquiv (f^[n] x.val)) :=
     (equicontinuous_restrict_iff (fun n ↦ riemannSphereEquiv ∘ f^[n])).mpr
       (hN.equicontinuousOn.mono (hKU.trans hU.1.subset_sphereFatouSet))
-  have hpt : Tendsto (fun n (x : K) ↦ riemannSphereEquiv (f^[n] x.1)) atTop
+  have hpt : Tendsto (fun n (x : K) ↦ riemannSphereEquiv (f^[n] x.val)) atTop
       (𝓝 fun _ : K ↦ riemannSphereEquiv z₀) :=
     tendsto_pi_nhds.mpr fun x ↦
-      riemannSphereEquiv.continuous.continuousAt.tendsto.comp (hlim x.1 (hKU x.2))
+      riemannSphereEquiv.continuous.continuousAt.tendsto.comp (hlim x.val (hKU x.property))
   have hunif : TendstoUniformlyOn (fun n x ↦ riemannSphereEquiv (f^[n] x))
       (fun _ ↦ riemannSphereEquiv z₀) atTop K :=
     tendstoUniformlyOn_iff_tendstoUniformly_comp_coe.mpr
@@ -734,7 +741,7 @@ theorem sphereConnectivity_eq_one_iff_isConnected_compl {U : Set (OnePoint ℂ)}
       exact_mod_cast this
     obtain ⟨x, hx⟩ := (Nat.card_eq_one_iff_exists.mp hnat)
     obtain ⟨a, rfl⟩ := ConnectedComponents.surjective_coe x
-    have hne : Uᶜ.Nonempty := ⟨a.1, a.2⟩
+    have hne : Uᶜ.Nonempty := ⟨a.val, a.property⟩
     have : Nonempty (Uᶜ : Set (OnePoint ℂ)) := hne.to_subtype
     have : PreconnectedSpace (Uᶜ : Set (OnePoint ℂ)) := by
       refine ⟨fun u v hu hv hcov ⟨y, hy⟩ ⟨z, hz⟩ ↦ ?_⟩
@@ -937,8 +944,8 @@ theorem IsClassK.sphereFatouSet_iterate_eq_of_empty {f : OnePoint ℂ → OnePoi
            riemannSphereEquiv (f^[r] (riemannSphereEquiv.symm q))) ∈ U := fun r _ ↦
       ⟨_, (hfr_ucont r) hU, fun _ _ hpq ↦ hpq⟩
     choose V hV_mem hV_spec using hfin
-    let V₀ : Set (M × M) := ⋂ r : Finset.range k, V r.1 r.2
-    have hV₀_mem : V₀ ∈ uniformity M := Filter.iInter_mem.mpr fun r ↦ hV_mem r.1 r.2
+    let V₀ : Set (M × M) := ⋂ r : Finset.range k, V r.val r.property
+    have hV₀_mem : V₀ ∈ uniformity M := Filter.iInter_mem.mpr fun r ↦ hV_mem r.val r.property
     filter_upwards [hNW.equicontinuousOn x₀ hx₀ V₀ hV₀_mem] with y hy n
     have hdiv : n = n % k + k * (n / k) := by rw [add_comm, Nat.div_add_mod]
     have hrem : n % k ∈ Finset.range k := Finset.mem_range.mpr (Nat.mod_lt n (by omega))
@@ -1011,8 +1018,16 @@ theorem repelling_fixedPt_one_sqSphere :
   have hderiv : HasDerivAt (fun z : ℂ ↦ z ^ 2) 2
       (chartAt ℂ ((1 : ℂ) : OnePoint ℂ) ((1 : ℂ) : OnePoint ℂ)) := by
     simpa using (hasDerivAt_pow 2 (1 : ℂ))
-  have h2 := OnePoint.mfderiv_apply_eq_of_hasDerivAt hmd hφ hderiv (1 : ℂ)
-  rw [Function.iterate_one, h2]; norm_num
+  have hmf : @Eq ℂ (mfderiv 𝓘(ℂ) 𝓘(ℂ) sqSphere ((1 : ℂ) : OnePoint ℂ) (1 : ℂ)) (2 : ℂ) := by
+    rw [hmd.mfderiv_eq_fderiv_extChartAt_conj rfl]
+    change fderiv ℂ (chartAt ℂ (sqSphere ((1 : ℂ) : OnePoint ℂ)) ∘ sqSphere ∘
+        (chartAt ℂ ((1 : ℂ) : OnePoint ℂ)).symm)
+        (chartAt ℂ ((1 : ℂ) : OnePoint ℂ) ((1 : ℂ) : OnePoint ℂ)) (1 : ℂ) = (2 : ℂ)
+    rw [(hderiv.hasFDerivAt.congr_of_eventuallyEq hφ).fderiv]
+    simp
+  rw [Function.iterate_one, show @norm ℂ _ (mfderiv 𝓘(ℂ) 𝓘(ℂ) sqSphere
+    ((1 : ℂ) : OnePoint ℂ) (1 : ℂ)) = ‖(2 : ℂ)‖ from congrArg (@norm ℂ _) hmf]
+  norm_num
 
 /-- Sharpness witness 1 (`id`): `id` belongs to class $\mathbb{K}$ with $E = \emptyset$. -/
 theorem isClassK_id : IsClassK ∅ (id : OnePoint ℂ → OnePoint ℂ) :=
@@ -1264,7 +1279,7 @@ theorem not_perfect_sphereJuliaSet_transSphere_one :
     ¬ Perfect (sphereJuliaSet ∅ (transSphere 1)) := by
   rw [sphereJuliaSet_transSphere_one]
   intro hP
-  obtain ⟨y, ⟨_, hy⟩, hne⟩ := preperfect_iff_nhds.mp hP.acc (∞ : OnePoint ℂ)
+  obtain ⟨y, ⟨_, hy⟩, hne⟩ := preperfect_iff_nhds.mp hP.preperfect (∞ : OnePoint ℂ)
     (mem_singleton (∞ : OnePoint ℂ)) Set.univ univ_mem
   exact hne hy
 
@@ -1325,8 +1340,17 @@ theorem no_repelling_periodicPt_transSphere_one {p : ℕ} (hp : 0 < p) {z : OneP
     have hval : (1 * ((1 : ℂ) + (p : ℂ) * 0) - 0 * (p : ℂ)) / ((1 : ℂ) + (p : ℂ) * 0) ^ 2 = 1 := by
       simp
     rwa [hval] at hdiv
-  have h1 := OnePoint.mfderiv_apply_eq_of_hasDerivAt hmd hφ hderiv (1 : ℂ)
-  rw [h1]; simp
+  have hmf : @Eq ℂ (mfderiv 𝓘(ℂ) 𝓘(ℂ) ((transSphere 1)^[p]) (∞ : OnePoint ℂ) (1 : ℂ))
+      (1 : ℂ) := by
+    rw [hmd.mfderiv_eq_fderiv_extChartAt_conj rfl]
+    change fderiv ℂ (chartAt ℂ (((transSphere 1)^[p]) (∞ : OnePoint ℂ)) ∘ (transSphere 1)^[p] ∘
+        (chartAt ℂ (∞ : OnePoint ℂ)).symm)
+        (chartAt ℂ (∞ : OnePoint ℂ) (∞ : OnePoint ℂ)) (1 : ℂ) = (1 : ℂ)
+    rw [(hderiv.hasFDerivAt.congr_of_eventuallyEq hφ).fderiv]
+    simp
+  rw [show @norm ℂ _ (mfderiv 𝓘(ℂ) 𝓘(ℂ) ((transSphere 1)^[p]) (∞ : OnePoint ℂ) (1 : ℂ)) =
+    ‖(1 : ℂ)‖ from congrArg (@norm ℂ _) hmf]
+  norm_num
 
 end BaseCaseAndSharpnessWitnesses
 

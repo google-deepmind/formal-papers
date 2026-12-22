@@ -67,6 +67,11 @@ without redefining any canonical barycentric or Cauchy carriers:
   `PaperLib.NumericalAnalysis.conjTranspose_mul_barycentricLoewnerMatrix_mulVec_eq_iff`,
   `PaperLib.NumericalAnalysis.barycentricLoewnerMatrix_mulVec_polyWeights_zero`,
   `PaperLib.NumericalAnalysis.barycentric_loewner_rational_recovery`
+
+## References
+
+* Toby Driscoll, Yuji Nakatsukasa, Lloyd N. Trefethen, *AAA Rational Approximation on a
+  Continuum*, arXiv:2305.03677 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

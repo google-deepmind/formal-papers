@@ -38,6 +38,11 @@ Cauchy–Binet minor expansions, and the Hilbert–Schmidt–AM–GM determinant
   minor expansions and the Hilbert–Schmidt–AM–GM determinant inequality.
 * Concrete witnesses under standard Lean axioms on $(1 - X)^{-1}$ and the pathological series
   $1 + \sum_{j \ge 2} X^j$ separating Frobenius and Baker Padé approximation.
+
+## References
+
+* Evgeny Kozik, *Combinatorial summation of Feynman diagrams: Equation of state of the 2D SU(N)
+  Hubbard model*, arXiv:2309.13774 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -238,39 +243,39 @@ variable {R : Type*}
 /-- The `(m + 1) × (n + 1)` lower-triangular Toeplitz matrix `C_m^{(n)}` with `(i, j)`-entry
 `seqCoeff a (i - j)`. -/
 def padeCMatrix [Zero R] (a : ℕ → R) (m n : ℕ) : Matrix (Fin (m + 1)) (Fin (n + 1)) R :=
-  Matrix.of fun (i : Fin (m + 1)) (j : Fin (n + 1)) ↦ seqCoeff a ((i.1 : ℤ) - (j.1 : ℤ))
+  Matrix.of fun (i : Fin (m + 1)) (j : Fin (n + 1)) ↦ seqCoeff a ((i.val : ℤ) - (j.val : ℤ))
 
 theorem padeCMatrix_def [Zero R] (a : ℕ → R) (m n : ℕ) : padeCMatrix a m n =
     Matrix.of fun (i : Fin (m + 1)) (j : Fin (n + 1)) ↦
-      seqCoeff a ((i.1 : ℤ) - (j.1 : ℤ)) := rfl
+      seqCoeff a ((i.val : ℤ) - (j.val : ℤ)) := rfl
 
 @[simp, grind =] theorem padeCMatrix_apply [Zero R] (a : ℕ → R) (m n : ℕ) (i : Fin (m + 1))
-    (j : Fin (n + 1)) : padeCMatrix a m n i j = seqCoeff a ((i.1 : ℤ) - (j.1 : ℤ)) := rfl
+    (j : Fin (n + 1)) : padeCMatrix a m n i j = seqCoeff a ((i.val : ℤ) - (j.val : ℤ)) := rfl
 
 /-- The `n × (n + 1)` rectangular Toeplitz matrix `T_m^{(n)}` with `(i, j)`-entry
 `seqCoeff a (m + 1 + i - j)`. -/
 def padeTMatrix [Zero R] (a : ℕ → R) (m n : ℕ) : Matrix (Fin n) (Fin (n + 1)) R :=
   Matrix.of fun (i : Fin n) (j : Fin (n + 1)) ↦
-    seqCoeff a ((m + 1 : ℤ) + (i.1 : ℤ) - (j.1 : ℤ))
+    seqCoeff a ((m + 1 : ℤ) + (i.val : ℤ) - (j.val : ℤ))
 
 theorem padeTMatrix_def [Zero R] (a : ℕ → R) (m n : ℕ) : padeTMatrix a m n =
     Matrix.of fun (i : Fin n) (j : Fin (n + 1)) ↦
-      seqCoeff a ((m + 1 : ℤ) + (i.1 : ℤ) - (j.1 : ℤ)) := rfl
+      seqCoeff a ((m + 1 : ℤ) + (i.val : ℤ) - (j.val : ℤ)) := rfl
 
 @[simp, grind =] theorem padeTMatrix_apply [Zero R] (a : ℕ → R) (m n : ℕ) (i : Fin n)
     (j : Fin (n + 1)) :
-    padeTMatrix a m n i j = seqCoeff a ((m + 1 : ℤ) + (i.1 : ℤ) - (j.1 : ℤ)) := rfl
+    padeTMatrix a m n i j = seqCoeff a ((m + 1 : ℤ) + (i.val : ℤ) - (j.val : ℤ)) := rfl
 
 /-- The `n × n` square Toeplitz matrix `A_m^{(n)}` with `(i, j)`-entry `seqCoeff a (m + i - j)`. -/
 def padeAMatrix [Zero R] (a : ℕ → R) (m n : ℕ) : Matrix (Fin n) (Fin n) R :=
-  Matrix.of fun (i : Fin n) (j : Fin n) ↦ seqCoeff a ((m : ℤ) + (i.1 : ℤ) - (j.1 : ℤ))
+  Matrix.of fun (i : Fin n) (j : Fin n) ↦ seqCoeff a ((m : ℤ) + (i.val : ℤ) - (j.val : ℤ))
 
 theorem padeAMatrix_def [Zero R] (a : ℕ → R) (m n : ℕ) : padeAMatrix a m n =
     Matrix.of fun (i : Fin n) (j : Fin n) ↦
-      seqCoeff a ((m : ℤ) + (i.1 : ℤ) - (j.1 : ℤ)) := rfl
+      seqCoeff a ((m : ℤ) + (i.val : ℤ) - (j.val : ℤ)) := rfl
 
 @[simp, grind =] theorem padeAMatrix_apply [Zero R] (a : ℕ → R) (m n : ℕ) (i j : Fin n) :
-    padeAMatrix a m n i j = seqCoeff a ((m : ℤ) + (i.1 : ℤ) - (j.1 : ℤ)) := rfl
+    padeAMatrix a m n i j = seqCoeff a ((m : ℤ) + (i.val : ℤ) - (j.val : ℤ)) := rfl
 
 /-- Omitting column `0` of `T_m^{(n)}` yields `A_m^{(n)}`. -/
 @[simp] theorem padeTMatrix_submatrix_succ [Zero R] (a : ℕ → R) (m n : ℕ) :
@@ -307,7 +312,7 @@ variable {R : Type*} [CommRing R]
 private lemma coeff_mul_mk_eq_sum (a : ℕ → R) {n : ℕ} {Q : R[X]}
     (hQ : Q.natDegree ≤ n) (k : ℕ) :
     ((Q : R⟦X⟧) * PowerSeries.mk a).coeff k =
-      ∑ j : Fin (n + 1), seqCoeff a ((k : ℤ) - (j.1 : ℤ)) * Q.coeff j := by
+      ∑ j : Fin (n + 1), seqCoeff a ((k : ℤ) - (j.val : ℤ)) * Q.coeff j := by
   rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
   simp_rw [Polynomial.coeff_coe, PowerSeries.coeff_mk]
   have h1 : ∑ j ∈ Finset.range (k + 1), Q.coeff j * a (k - j) =
@@ -330,7 +335,7 @@ private lemma coeff_mul_mk_eq_sum (a : ℕ → R) {n : ℕ} {Q : R[X]}
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   by_cases hjk : (j : ℕ) ≤ k
   · rw [ite_eq_left hjk, seqCoeff_of_nonneg a (by omega),
-      show ((k : ℤ) - (j.1 : ℤ)).toNat = k - j by omega]
+      show ((k : ℤ) - (j.val : ℤ)).toNat = k - j by omega]
   · rw [ite_eq_right hjk, seqCoeff_of_neg a (by omega), zero_mul]
 
 /-- Exact equivalence between the Frobenius Padé coefficient-vanishing system for `(P, Q)`
@@ -396,7 +401,7 @@ private lemma coeff_sum_monomial_fin {N : ℕ} (v : Fin N → K) (k : ℕ) :
   by_cases hk : k < N
   · rw [dite_eq_left hk, Finset.sum_eq_single ⟨k, hk⟩]
     · simp
-    · intro j _ hj; exact ite_eq_right (fun h ↦ hj (Fin.ext h))
+    · intro j _ hj; exact ite_eq_right (fun h ↦ hj (Fin.ext h.symm))
     · intro hmem; exact absurd (Finset.mem_univ _) hmem
   · rw [dite_eq_right hk]
     exact Finset.sum_eq_zero fun j _ ↦ ite_eq_right (by omega)
@@ -513,9 +518,9 @@ theorem coeff_zero_padeNumPoly {a : ℕ → K} {m n : ℕ} (hA : (padeAMatrix a 
     dotProduct, Finset.sum_eq_single (0 : Fin (n + 1))]
   · rw [padeCMatrix_apply, padeDenVec_zero hA, mul_one]; simp [seqCoeff]
   · intro j _ hj
-    have hj0 : (0 : ℤ) - (j.1 : ℤ) < 0 := by
+    have hj0 : (0 : ℤ) - (j.val : ℤ) < 0 := by
       have : 0 < (j : ℕ) := Nat.pos_of_ne_zero (fun h ↦ hj (Fin.ext h)); omega
-    change seqCoeff a (((0 : Fin (m + 1)).1 : ℤ) - (j.1 : ℤ)) * padeDenVec a m n j = 0
+    change seqCoeff a (((0 : Fin (m + 1)).val : ℤ) - (j.val : ℤ)) * padeDenVec a m n j = 0
     simp only [Fin.val_zero, Nat.cast_zero, seqCoeff_of_neg a hj0, zero_mul]
   · exact fun hmem ↦ absurd (Finset.mem_univ _) hmem
 

@@ -38,6 +38,12 @@ minimality.
   `ProbabilityTheory.networkEnergy_le_of_harmonic`,
   `ProbabilityTheory.effectiveConductance_eq_networkEnergy_of_harmonic`: Pythagorean harmonic
   decomposition and Dirichlet's variational principle for harmonic voltages.
+
+## References
+
+* Kijung Jeon, Thuy-Duong Vuong, Molei Tao, *VGB for Masked Diffusion Model: Efficient Test-time
+  Scaling for Reward Satisfaction and Sample Editing*, arXiv:2606.28301 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

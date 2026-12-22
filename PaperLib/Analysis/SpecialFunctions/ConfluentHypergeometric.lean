@@ -65,6 +65,8 @@ theorems for the zeros of $P_n$ and $P_n - 1$.
 * H. Buchholz, *The Confluent Hypergeometric Function*, Springer-Verlag, 1969.
 * G. E. Andrews, R. Askey, and R. Roy, *Special Functions*, Cambridge University Press, 1999.
 * N. M. Temme, *Special Functions*, John Wiley & Sons, 1996.
+* R B Paris, *The numerical evaluation of the Riesz function*, arXiv:2107.02800 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -1078,21 +1080,22 @@ theorem eventually_exists_expPartialSum_eq_one_near (k : ℤ) {ε : ℝ} (hε : 
       _ ≤ (1 / 2 : ℝ) * r + r / 2 := by linarith
       _ = r := by ring
   have : Nonempty (Metric.closedBall z₀ r) := ⟨⟨z₀, Metric.mem_closedBall_self hr_nonneg⟩⟩
-  let g : Metric.closedBall z₀ r → Metric.closedBall z₀ r := fun w ↦ ⟨T w.1, h_maps w.1 w.2⟩
+  let g : Metric.closedBall z₀ r → Metric.closedBall z₀ r :=
+    fun w ↦ ⟨T w.val, h_maps w.val w.property⟩
   have hg : ContractingWith (1 / 2) g := by
     refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun x y ↦ ?_⟩
     rw [Subtype.dist_eq, Subtype.dist_eq, dist_eq_norm, dist_eq_norm]
     push_cast
-    exact hT_lip x.1 x.2 y.1 y.2
+    exact hT_lip x.val x.property y.val y.property
   let w := ContractingWith.fixedPoint g hg
   have hw : g w = w := ContractingWith.fixedPoint_isFixedPt hg
-  have hT_fix : T w.1 = w.1 := congrArg Subtype.val hw
-  have hQ_zero : expPartialSum n w.1 = 1 := by
+  have hT_fix : T w.val = w.val := congrArg Subtype.val hw
+  have hQ_zero : expPartialSum n w.val = 1 := by
     dsimp [T] at hT_fix
     exact sub_eq_zero.mp (sub_eq_self.mp hT_fix)
-  refine ⟨w.1, ?_, hQ_zero⟩
+  refine ⟨w.val, ?_, hQ_zero⟩
   rw [← dist_eq_norm]
-  exact (Metric.mem_closedBall.mp w.2).trans_lt hr_lt_ε
+  exact (Metric.mem_closedBall.mp w.property).trans_lt hr_lt_ε
 
 /-- **Szegő–Rudin theorem, part III (localization of bounded roots of `P_n(z) = 1`).** For every
 radius `R : ℝ` and tolerance `ε > 0`, eventually every root of `expPartialSum n z = 1` with

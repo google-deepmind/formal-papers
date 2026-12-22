@@ -49,6 +49,11 @@ $\mathbb{Z}/3\mathbb{Z}$. All declarations in this module hold under standard Le
 ## Formalization notes
 
 None.
+
+## References
+
+* Rachel Greenfeld, Terence Tao, *Some variants of the periodic tiling conjecture*,
+  arXiv:2505.06757 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

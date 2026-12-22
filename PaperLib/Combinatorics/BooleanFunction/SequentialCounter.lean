@@ -59,6 +59,11 @@ axioms:
   `BooleanFunction.isSatisfiable_append_sinzExactOneClauses_iff`: prefix-counter extension,
   parsimonious completeness, exact equisatisfiability, and modular equivalence with the naive
   encoding.
+
+## References
+
+* Curtis Bright, Amadou Keita, Brett Stevens, *Orthogonal Latin Squares of Order Ten with Two
+  Relations: A SAT Investigation*, arXiv:2509.09633 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

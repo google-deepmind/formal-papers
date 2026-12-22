@@ -838,13 +838,13 @@ theorem integral_genHermite_mul {μ : ℝ} (hμ : -1 / 2 < μ) (j n : ℕ) :
         rw [show 2 * (μ - 2⁻¹) + 1 = 2 * μ by ring]; ring]
     split_ifs <;> first | omega | rfl | (subst_vars; exact (genHermiteNormSq_two_mul μ _).symm)
   · rw [← two_mul, ite_eq_right (by omega)]
-    exact MeasureTheory.integral_eq_zero_of_odd fun x ↦ by
-      rw [(isEven_genHermite_two_mul ℝ μ a).eval_neg x,
-        (isOdd_genHermite_two_mul_add_one ℝ μ b).eval_neg x, genHermiteWeight_neg]; ring
+    refine MeasureTheory.integral_eq_zero_of_odd (Filter.Eventually.of_forall fun x ↦ ?_)
+    rw [(isEven_genHermite_two_mul ℝ μ a).eval_neg x,
+      (isOdd_genHermite_two_mul_add_one ℝ μ b).eval_neg x, genHermiteWeight_neg]; ring
   · rw [← two_mul, ite_eq_right (by omega)]
-    exact MeasureTheory.integral_eq_zero_of_odd fun x ↦ by
-      rw [(isOdd_genHermite_two_mul_add_one ℝ μ a).eval_neg x,
-        (isEven_genHermite_two_mul ℝ μ b).eval_neg x, genHermiteWeight_neg]; ring
+    refine MeasureTheory.integral_eq_zero_of_odd (Filter.Eventually.of_forall fun x ↦ ?_)
+    rw [(isOdd_genHermite_two_mul_add_one ℝ μ a).eval_neg x,
+      (isEven_genHermite_two_mul ℝ μ b).eval_neg x, genHermiteWeight_neg]; ring
   · have hL := fun m ↦ genHermite_two_mul_add_one_eq_genLaguerre ℝ (μ := μ) (m := m)
       (fun k _ ↦ real_half_add_nat_ne_zero hμ k)
     rw [integral_genHermite_same_parity_aux hμ (α := μ + 2⁻¹) (a := a) (b := b) (m := a + 1)

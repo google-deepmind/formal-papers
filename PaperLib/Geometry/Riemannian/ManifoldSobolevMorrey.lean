@@ -67,6 +67,11 @@ manifolds `(M, g)` modeled on an arbitrary finite-dimensional real normed space 
   `RiemannianManifold.exists_chartPullback_grad_le`,
   `RiemannianManifold.lipschitz_of_local_riemannianEDist_bound`: general-model `W^{1,p}`
   algebra, chart-pullback estimates, and local-to-global Lipschitz lifting.
+
+## References
+
+* Brian Allen, Edward Bryden, *Exploring a modification of dp convergence*, arXiv:2311.13450
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -560,7 +565,7 @@ private lemma exists_ae_eq_const_of_hasWeakMGradientLp_zero_inner {p : ℝ} (hp 
     obtain ⟨c, hc⟩ := TauCeti.W1p.exists_value_ae_eq_const_of_gradient_eq_zero
       (convex_ball (φ x₀) (r / 2)).isPreconnected hUgrad0
     refine ⟨c, _, hV_open.mem_nhds hx₀V, ?_⟩
-    have hqmp := QuasiMeasurePreserving.of_map_le_smul hmeas hmap
+    have hqmp := QuasiMeasurePreserving.of_map_le_smul hmeas.aemeasurable hmap
     filter_upwards [hqmp.ae (hUv.symm.trans hc), ae_restrict_mem hV_open.measurableSet]
       with x hx hmem
     rwa [hfwd x hmem, φ.left_inv hmem.1] at hx
@@ -1118,8 +1123,8 @@ theorem exists_chartPullback_grad_le
       ∃ T : w1pSub (I := I) (M := M) p →L[ℝ]
           TauCeti.W1p μ ⟨ball (extChartAt I c c) (r / 2), isOpen_ball⟩ (ENNReal.ofReal p),
         ∀ (u : M → ℝ) (g : (x : M) → TangentSpace I x) (w : w1pSub (I := I) (M := M) p),
-          w1pValL (I := I) (M := M) w.1 =ᵐ[TauCeti.riemannianVolume I M] u →
-          w1pGradL (I := I) (M := M) w.1 =ᵐ[TauCeti.riemannianVolume I M]
+          w1pValL (I := I) (M := M) w.val =ᵐ[TauCeti.riemannianVolume I M] u →
+          w1pGradL (I := I) (M := M) w.val =ᵐ[TauCeti.riemannianVolume I M]
             (fun x ↦ w1pFrame (I := I) (M := M) x (g x)) →
           TauCeti.W1p.value (T w) =ᵐ[μ.restrict (ball (extChartAt I c c) (r / 2))]
             (fun y ↦ u ((extChartAt I c).symm y)) ∧
@@ -1148,9 +1153,9 @@ theorem exists_chartPullback_grad_le
     half_pos (TauCeti.chartVolumeDensity_pos c (FiberBundle.mem_baseSet_trivializationAt' c))
   obtain ⟨f, hf_eq, hf_meas, hmap_le⟩ := exists_map_restrict_chartInv_le (I := I) c Ω hΩ_t hm_pos
     fun y hy ↦ (hball y (ball_subset_ball (by linarith) hy)).2.1.le
-  have hqmp := QuasiMeasurePreserving.of_map_le_smul hf_meas hmap_le
+  have hqmp := QuasiMeasurePreserving.of_map_le_smul hf_meas.aemeasurable hmap_le
   let P : Lp ℝ pE dV →L[ℝ] Lp ℝ pE (μ.restrict (Ω : Set E)) :=
-    Lp.compOfMapLeSmul ℝ hf_meas ENNReal.ofReal_ne_top hmap_le
+    Lp.compOfMapLeSmul ℝ hf_meas.aemeasurable ENNReal.ofReal_ne_top hmap_le
   let b := stdOrthonormalBasis ℝ E
   have hci : ∀ i, ∃ Ci ≥ (0 : ℝ), ∀ y ∈ closure (Ω : Set E),
       ‖mfderiv 𝓘(ℝ, E) I φ.symm y (b i)‖ ≤ Ci := fun i ↦ by
@@ -1197,8 +1202,9 @@ theorem exists_chartPullback_grad_le
     have h2 : (C_grad • N : Lp ℝ pE dV) =ᵐ[dV] fun x ↦ C_grad * ‖g x‖ := by
       filter_upwards [Lp.coeFn_smul C_grad N, hg_mem.coeFn_toLp] with x h1 h2
       rw [h1, Pi.smul_apply, smul_eq_mul]; exact congrArg (C_grad * ·) h2
-    filter_upwards [Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) hf_meas ENNReal.ofReal_ne_top hmap_le
-      (C_grad • N), hqmp.ae_eq_comp h2, ae_restrict_mem Ω.isOpen.measurableSet] with y ha hb hy
+    filter_upwards [Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) hf_meas.aemeasurable ENNReal.ofReal_ne_top
+        hmap_le (C_grad • N), hqmp.ae_eq_comp h2, ae_restrict_mem Ω.isOpen.measurableSet]
+        with y ha hb hy
     rw [ha, hb, Function.comp_apply, hf_eq y hy]
   have hnorm_le : ‖TauCeti.W1p.gradient (T w)‖ ≤ ‖P (C_grad • N)‖ :=
     Lp.norm_le_norm_of_ae_le <| by
@@ -1248,8 +1254,8 @@ theorem lipschitz_of_local_riemannianEDist_bound
   choose U hU_open hcU hU_bd using hloc
   let γExt : ℝ → M := fun s ↦ γ (Set.projIcc (0 : ℝ) 1 zero_le_one s)
   have hγExt_cont : Continuous γExt :=
-    hγ.continuousOn.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
-      fun s ↦ (Set.projIcc (0 : ℝ) 1 zero_le_one s).2
+    hγ.continuousOn.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
+      fun s ↦ (Set.projIcc (0 : ℝ) 1 zero_le_one s).property
   obtain ⟨η, hη, hleb⟩ := lebesgue_number_lemma_of_metric isCompact_Icc
     (fun c : M ↦ (hU_open c).preimage hγExt_cont)
     (fun t _ ↦ mem_iUnion.mpr ⟨γExt t, hcU (γExt t)⟩)

@@ -11,9 +11,11 @@ public import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.SegmentIncrement
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Sobolev
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.Wkp.MeyersSerrin
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.OpenPos
@@ -43,8 +45,6 @@ factor-two mean-comparison inequality converts `m₀` to `⨍_Ω u`. Meyers–Se
 * `MeasureTheory.IsPoincareDomain`, `MeasureTheory.isPoincareDomain_def`,
   `MeasureTheory.isPoincareDomain_iff`: predicate for an open set `Ω` supporting a `W^{1,p}(Ω)`
   Poincaré–Wirtinger inequality.
-* `MeasureTheory.eLpNorm_sub_setAverage_le_two_mul_eLpNorm_sub_const`: deviation from the set
-  average is at most twice the deviation from any constant in `Lᵖ` (`1 ≤ p < ∞`).
 * `MeasureTheory.starConvexPoincareConst`: explicit geometric constant
   `2 (R / r₀)ⁿ (R - r₀ + 2ⁿ⁺¹ r₀)` depending only on dimension and inner/outer radii `(r₀, R)`.
 * `MeasureTheory.eLpNorm_sub_setAverage_le_of_starConvex_of_ball`,
@@ -65,6 +65,11 @@ factor-two mean-comparison inequality converts `m₀` to `⨍_Ω u`. Meyers–Se
 * `MeasureTheory.not_isPoincareDomain_top`, `MeasureTheory.disconnectedIntervals`,
   `MeasureTheory.not_isPoincareDomain_disconnectedIntervals`: negative witnesses showing failure on
   unbounded spaces and disconnected bounded open domains.
+
+## References
+
+* Shusen Ding, Dylan Helliwell, Gavin Pandya, Arya Yae, *Further Study on Domains and
+  Quasihyperbolic Distances*, arXiv:2207.08039 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -125,19 +130,6 @@ theorem isPoincareDomain_of_measure_eq_zero {E : Type*} [MeasurableSpace E]
   simp [Measure.restrict_eq_zero.2 hΩ]
 
 end DomainDef
-
-section MeanComparison
-
-/-- The `Lᵖ(s)` deviation of `u` from its average over a finite-measure set `s` is at most
-twice its `Lᵖ(s)` deviation from any constant `c`, for `1 ≤ p < ∞`. -/
-theorem eLpNorm_sub_setAverage_le_two_mul_eLpNorm_sub_const {X F : Type*} [MeasurableSpace X]
-    {μ : Measure X} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-    {u : X → F} {s : Set X} (hs : μ s < ∞) {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ∞) (c : F) :
-    eLpNorm (fun x ↦ u x - ⨍ y in s, u y ∂μ) p (μ.restrict s) ≤
-      2 * eLpNorm (fun x ↦ u x - c) p (μ.restrict s) :=
-  eLpNorm_sub_setAverage_le hs.ne hp hp' c
-
-end MeanComparison
 
 /-! ### Section 2: Geometric Constant and Star-Shaped `C¹` Poincaré–Wirtinger Inequality -/
 
@@ -471,7 +463,7 @@ theorem eLpNorm_sub_setAverage_le_of_starConvex_of_ball
       _ = _ := by
           rw [← add_mul, ← ENNReal.ofReal_add (by positivity) (by positivity), ← mul_add]
   have hmean :=
-    eLpNorm_sub_setAverage_le_two_mul_eLpNorm_sub_const (μ := μ) (u := u) hΩ_fin hp hp' m₀
+    TauCeti.eLpNorm_sub_setAverage_le (μ := μ) (f := u) hΩ_fin.ne hp m₀
   calc eLpNorm (fun x ↦ u x - ⨍ y in Ω, u y ∂μ) p (μ.restrict Ω)
       ≤ 2 * eLpNorm (fun x ↦ u x - m₀) p (μ.restrict Ω) := hmean
     _ ≤ 2 * (ENNReal.ofReal ((R / r₀) ^ n * ((R - r₀) + 2 ^ (n + 1) * r₀)) *
@@ -884,7 +876,7 @@ theorem not_isPoincareDomain_disconnectedIntervals (p : ℝ≥0∞) [Fact (1 ≤
     rw [hxg, hgrad_zero x hx, hx0]
     rfl
   have hineq := hC u
-  rw [hu_grad0, eNorm_zero, mul_zero, le_zero_iff] at hineq
+  rw [hu_grad0, eNorm_zero, mul_zero, nonpos_iff_eq_zero] at hineq
   set m : ℝ := ⨍ y in (Ω : Set ℝ), W1p.value u y ∂volume
   have hae_const : (W1p.value u : ℝ → ℝ) =ᵐ[volume.restrict (Ω : Set ℝ)] fun _ ↦ m := by
     filter_upwards [(eLpNorm_eq_zero_iff hp0).1 hineq] with x hx

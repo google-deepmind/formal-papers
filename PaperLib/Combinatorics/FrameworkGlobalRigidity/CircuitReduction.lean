@@ -81,7 +81,7 @@ private lemma exists_isOnePendant_extDeg_of_not_threeConn {G : SimpleGraph V} [D
         v, Finset.mem_compl.mpr hvB, rfl⟩
   -- `(G + pq)[B]` is a planar circuit via cleavage of `G.oneReduce v x y`
   have hGB : ((G.addEdge p q).induce (B : Set V)).IsPlanarCircuit := by
-    let liftV : Finset V → Finset {u : V // u ≠ v} := fun T ↦ Finset.univ.filter fun r ↦ r.1 ∈ T
+    let liftV : Finset V → Finset {u : V // u ≠ v} := fun T ↦ Finset.univ.filter fun r ↦ r.val ∈ T
     have hcard_lift : ∀ T : Finset V, v ∉ T → (liftV T).card = T.card := by
       intro T hvT
       let f : {u : V // u ≠ v} ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
@@ -97,12 +97,12 @@ private lemma exists_isOnePendant_extDeg_of_not_threeConn {G : SimpleGraph V} [D
       refine ⟨?_, ?_, fun h ↦ hpq (congrArg Subtype.val h), ?_, ?_, ?_⟩
       · ext r; simp only [liftV, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and,
           iff_true]
-        exact Finset.mem_union.mp (hAB_union.symm ▸ Finset.mem_compl.mpr (by simp [r.2]))
+        exact Finset.mem_union.mp (hAB_union.symm ▸ Finset.mem_compl.mpr (by simp [r.property]))
       · ext r; simp only [liftV, Finset.mem_inter, Finset.mem_filter, Finset.mem_univ, true_and,
           Finset.mem_insert, Finset.mem_singleton]
         constructor
         · rintro ⟨h1, h2⟩
-          have hpq' : r.1 ∈ ({p, q} : Finset V) := hAB_inter ▸ Finset.mem_inter.mpr ⟨h1, h2⟩
+          have hpq' : r.val ∈ ({p, q} : Finset V) := hAB_inter ▸ Finset.mem_inter.mpr ⟨h1, h2⟩
           rcases Finset.mem_insert.mp hpq' with h' | h'
           · exact Or.inl (Subtype.ext h')
           · exact Or.inr (Subtype.ext (Finset.mem_singleton.mp h'))
@@ -113,31 +113,32 @@ private lemma exists_isOnePendant_extDeg_of_not_threeConn {G : SimpleGraph V} [D
       · rw [hcard_lift B hvB]; omega
       · intro r hrA hrB t htB htA hadj
         simp only [liftV, Finset.mem_filter, Finset.mem_univ, true_and] at hrA hrB htB htA
-        have hadd : (G.addEdge x y).Adj r.1 t.1 := by
+        have hadd : (G.addEdge x y).Adj r.val t.val := by
           rcases (G.oneReduce_adj v x y r t).mp hadj with h1 | ⟨hne, h2⟩
-          · exact (G.addEdge_adj x y r.1 t.1).mpr (Or.inl h1)
-          · exact (G.addEdge_adj x y r.1 t.1).mpr (Or.inr ⟨hne, h2⟩)
-        exact hno_cross r.1 hrA hrB t.1 htB htA hadd
+          · exact (G.addEdge_adj x y r.val t.val).mpr (Or.inl h1)
+          · exact (G.addEdge_adj x y r.val t.val).mpr (Or.inr ⟨hne, h2⟩)
+        exact hno_cross r.val hrA hrB t.val htB htA hadd
     have hGB1 := (hG₁.cleave_twoSep hsep1).2.2.2.2.2.2
     have hiso : (((G.oneReduce v x y).addEdge ⟨p, hpv⟩ ⟨q, hqv⟩).induce (liftV B : Set _)) ≃g
         (G.addEdge p q).induce (B : Set V) :=
-      { toFun := fun r ↦ ⟨r.1.1, Finset.mem_coe.mpr (by
-          have hr := Finset.mem_coe.mp r.2
+      { toFun := fun r ↦ ⟨r.val.val, Finset.mem_coe.mpr (by
+          have hr := Finset.mem_coe.mp r.property
           simp only [liftV, Finset.mem_filter, Finset.mem_univ, true_and] at hr; exact hr)⟩
-        invFun := fun r ↦ ⟨⟨r.1, fun h ↦ hvB (h ▸ Finset.mem_coe.mp r.2)⟩, Finset.mem_coe.mpr (by
+        invFun := fun r ↦ ⟨⟨r.val, fun h ↦ hvB
+            (h ▸ Finset.mem_coe.mp r.property)⟩, Finset.mem_coe.mpr (by
           simp only [liftV, Finset.mem_filter, Finset.mem_univ, true_and]
-          exact Finset.mem_coe.mp r.2)⟩
+          exact Finset.mem_coe.mp r.property)⟩
         left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
         right_inv := fun _ ↦ Subtype.ext rfl
         map_rel_iff' := by
           intro r t
-          change (G.addEdge p q).Adj r.1.1 t.1.1 ↔
-            ((G.oneReduce v x y).addEdge ⟨p, hpv⟩ ⟨q, hqv⟩).Adj r.1 t.1
-          have hrB : r.1.1 ∈ B := by
-            have := Finset.mem_coe.mp r.2
+          change (G.addEdge p q).Adj r.val.val t.val.val ↔
+            ((G.oneReduce v x y).addEdge ⟨p, hpv⟩ ⟨q, hqv⟩).Adj r.val t.val
+          have hrB : r.val.val ∈ B := by
+            have := Finset.mem_coe.mp r.property
             simp only [liftV, Finset.mem_filter, Finset.mem_univ, true_and] at this; exact this
-          have htB : t.1.1 ∈ B := by
-            have := Finset.mem_coe.mp t.2
+          have htB : t.val.val ∈ B := by
+            have := Finset.mem_coe.mp t.property
             simp only [liftV, Finset.mem_filter, Finset.mem_univ, true_and] at this; exact this
           simp only [addEdge_adj, oneReduce_adj, Sym2.eq_iff]
           constructor
@@ -278,15 +279,15 @@ private lemma exists_minimal_threeConn_extDeg {G : SimpleGraph V} [DecidableRel 
   let emb : ↥(B : Set V) ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
   let C : Finset V := C'.map emb
   let D : Finset V := D'.map emb
-  let a : V := a'.1
-  let b : V := b'.1
+  let a : V := a'.val
+  let b : V := b'.val
   have hab : a ≠ b := fun h ↦ hsep.2.2.1 (Subtype.ext h)
   have hCcard : C.card = C'.card := Finset.card_map emb
   have hDcard : D.card = D'.card := Finset.card_map emb
   have hCD_union : C ∪ D = B := by
     ext u; simp only [C, D, emb, Finset.mem_union, Finset.mem_map, Function.Embedding.coeFn_mk]
     constructor
-    · rintro (⟨r, _, rfl⟩ | ⟨r, _, rfl⟩) <;> exact Finset.mem_coe.mp r.2
+    · rintro (⟨r, _, rfl⟩ | ⟨r, _, rfl⟩) <;> exact Finset.mem_coe.mp r.property
     · intro huB
       rcases Finset.mem_union.mp (hsep.1.symm ▸ Finset.mem_univ (⟨u, huB⟩ : ↥(B : Set V))) with
         hC | hD
@@ -393,19 +394,19 @@ private lemma exists_minimal_threeConn_extDeg {G : SimpleGraph V} [DecidableRel 
         rfl
     · rintro rfl; exact ⟨hzv, z, hz_in_Dsdiff, v, Finset.mem_compl.mpr hvD, rfl⟩
   have hD_iso : ((G.addEdge p q).induce (B : Set V)).induce (D' : Set _) ≃g G.induce (D : Set V) :=
-    { toFun := fun x ↦ ⟨x.1.1, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩)⟩
+    { toFun := fun x ↦ ⟨x.val.val, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩)⟩
       invFun := fun y ↦
-        have hy : ∃ x ∈ D', x.1 = y.1 := Finset.mem_map.mp (Finset.mem_coe.mp y.2)
-        have hyB : y.1 ∈ (B : Set V) := by obtain ⟨x, _, hx⟩ := hy; exact hx ▸ x.2
-        ⟨⟨y.1, hyB⟩, Finset.mem_coe.mpr (by
+        have hy : ∃ x ∈ D', x.val = y.val := Finset.mem_map.mp (Finset.mem_coe.mp y.property)
+        have hyB : y.val ∈ (B : Set V) := by obtain ⟨x, _, hx⟩ := hy; exact hx ▸ x.property
+        ⟨⟨y.val, hyB⟩, Finset.mem_coe.mpr (by
           obtain ⟨x, hx, hxeq⟩ := hy
-          have heq : (⟨y.1, hyB⟩ : ↥(B : Set V)) = x := Subtype.ext hxeq.symm
+          have heq : (⟨y.val, hyB⟩ : ↥(B : Set V)) = x := Subtype.ext hxeq.symm
           exact heq ▸ hx)⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun _ ↦ Subtype.ext rfl
       map_rel_iff' := by
         intro x y
-        change G.Adj x.1.1 y.1.1 ↔ (G.addEdge p q).Adj x.1.1 y.1.1
+        change G.Adj x.val.val y.val.val ↔ (G.addEdge p q).Adj x.val.val y.val.val
         rw [addEdge_adj, Sym2.eq_iff]
         constructor
         · exact Or.inl
@@ -413,10 +414,10 @@ private lemma exists_minimal_threeConn_extDeg {G : SimpleGraph V} [DecidableRel 
           · exact h1
           · exfalso
             rcases h2 with ⟨hxp, hyq⟩ | ⟨hxq, hyp⟩
-            · exact hpq_notD' ⟨(Subtype.ext hxp : x.1 = p') ▸ Finset.mem_coe.mp x.2,
-                (Subtype.ext hyq : y.1 = q') ▸ Finset.mem_coe.mp y.2⟩
-            · exact hpq_notD' ⟨(Subtype.ext hyp : y.1 = p') ▸ Finset.mem_coe.mp y.2,
-                (Subtype.ext hxq : x.1 = q') ▸ Finset.mem_coe.mp x.2⟩ }
+            · exact hpq_notD' ⟨(Subtype.ext hxp : x.val = p') ▸ Finset.mem_coe.mp x.property,
+                (Subtype.ext hyq : y.val = q') ▸ Finset.mem_coe.mp y.property⟩
+            · exact hpq_notD' ⟨(Subtype.ext hyp : y.val = p') ▸ Finset.mem_coe.mp y.property,
+                (Subtype.ext hxq : x.val = q') ▸ Finset.mem_coe.mp x.property⟩ }
   have hDcrit : G.IsCritical D := by
     have hDne : D ≠ Finset.univ := fun h ↦ hvD (h.symm ▸ Finset.mem_univ v)
     have hedge : Nat.card (G.induce (D : Set V)).edgeSet = 2 * D.card - 3 := by
@@ -425,20 +426,20 @@ private lemma exists_minimal_threeConn_extDeg {G : SimpleGraph V} [DecidableRel 
   have hGD_iso :
       (((G.addEdge p q).induce (B : Set V)).addEdge a' b').induce (D' : Set _) ≃g
         (G.addEdge a b).induce (D : Set V) :=
-    { toFun := fun x ↦ ⟨x.1.1, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩)⟩
+    { toFun := fun x ↦ ⟨x.val.val, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩)⟩
       invFun := fun y ↦
-        have hy : ∃ x ∈ D', x.1 = y.1 := Finset.mem_map.mp (Finset.mem_coe.mp y.2)
-        have hyB : y.1 ∈ (B : Set V) := by obtain ⟨x, _, hx⟩ := hy; exact hx ▸ x.2
-        ⟨⟨y.1, hyB⟩, Finset.mem_coe.mpr (by
+        have hy : ∃ x ∈ D', x.val = y.val := Finset.mem_map.mp (Finset.mem_coe.mp y.property)
+        have hyB : y.val ∈ (B : Set V) := by obtain ⟨x, _, hx⟩ := hy; exact hx ▸ x.property
+        ⟨⟨y.val, hyB⟩, Finset.mem_coe.mpr (by
           obtain ⟨x, hx, hxeq⟩ := hy
-          have heq : (⟨y.1, hyB⟩ : ↥(B : Set V)) = x := Subtype.ext hxeq.symm
+          have heq : (⟨y.val, hyB⟩ : ↥(B : Set V)) = x := Subtype.ext hxeq.symm
           exact heq ▸ hx)⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun _ ↦ Subtype.ext rfl
       map_rel_iff' := by
         intro x y
-        change (G.addEdge a b).Adj x.1.1 y.1.1 ↔
-          (((G.addEdge p q).induce (B : Set V)).addEdge a' b').Adj x.1 y.1
+        change (G.addEdge a b).Adj x.val.val y.val.val ↔
+          (((G.addEdge p q).induce (B : Set V)).addEdge a' b').Adj x.val y.val
         simp only [addEdge_adj, SimpleGraph.induce_adj, Sym2.eq_iff]
         constructor
         · rintro (h1 | ⟨hne, h2⟩)
@@ -451,10 +452,10 @@ private lemma exists_minimal_threeConn_extDeg {G : SimpleGraph V} [DecidableRel 
           · exact Or.inl h1
           · exfalso
             rcases h2 with ⟨hxp, hyq⟩ | ⟨hxq, hyp⟩
-            · exact hpq_notD' ⟨(Subtype.ext hxp : x.1 = p') ▸ Finset.mem_coe.mp x.2,
-                (Subtype.ext hyq : y.1 = q') ▸ Finset.mem_coe.mp y.2⟩
-            · exact hpq_notD' ⟨(Subtype.ext hyp : y.1 = p') ▸ Finset.mem_coe.mp y.2,
-                (Subtype.ext hxq : x.1 = q') ▸ Finset.mem_coe.mp x.2⟩
+            · exact hpq_notD' ⟨(Subtype.ext hxp : x.val = p') ▸ Finset.mem_coe.mp x.property,
+                (Subtype.ext hyq : y.val = q') ▸ Finset.mem_coe.mp y.property⟩
+            · exact hpq_notD' ⟨(Subtype.ext hyp : y.val = p') ▸ Finset.mem_coe.mp y.property,
+                (Subtype.ext hxq : x.val = q') ▸ Finset.mem_coe.mp x.property⟩
           · refine Or.inr ⟨fun h ↦ hne (Subtype.ext h), ?_⟩
             rcases h2 with ⟨h1, h2'⟩ | ⟨h1, h2'⟩
             · exact Or.inl ⟨congrArg Subtype.val h1, congrArg Subtype.val h2'⟩
@@ -466,31 +467,31 @@ private lemma exists_minimal_threeConn_extDeg {G : SimpleGraph V} [DecidableRel 
   have hBc_sub_Dc : Bᶜ ⊆ Dᶜ := Finset.compl_subset_compl.mpr hDsubB
   have hext_ab : ∀ c' : ↥(B : Set V),
       2 ≤ (((G.addEdge p q).induce (B : Set V)).neighborFinset c' ∩ (C' \ D')).card →
-      2 ≤ (G.neighborFinset c'.1 ∩ Dᶜ).card := by
+      2 ≤ (G.neighborFinset c'.val ∩ Dᶜ).card := by
     intro c' hc2
-    by_cases hcp : c'.1 = p
+    by_cases hcp : c'.val = p
     · rw [hcp]
       exact hp2.trans (Finset.card_le_card (Finset.inter_subset_inter_left hBc_sub_Dc))
-    · by_cases hcq : c'.1 = q
+    · by_cases hcq : c'.val = q
       · rw [hcq]
         exact hq2.trans (Finset.card_le_card (Finset.inter_subset_inter_left hBc_sub_Dc))
       · let N' := ((G.addEdge p q).induce (B : Set V)).neighborFinset c' ∩ (C' \ D')
-        have hsub : N'.map emb ⊆ G.neighborFinset c'.1 ∩ Dᶜ := by
+        have hsub : N'.map emb ⊆ G.neighborFinset c'.val ∩ Dᶜ := by
           intro t ht
           obtain ⟨r', hr', rfl⟩ := Finset.mem_map.mp ht
           obtain ⟨hadj, hrCD⟩ := Finset.mem_inter.mp hr'
-          have hadj' : (G.addEdge p q).Adj c'.1 r'.1 :=
+          have hadj' : (G.addEdge p q).Adj c'.val r'.val :=
             (((G.addEdge p q).induce (B : Set V)).mem_neighborFinset c' r').mp hadj
-          have hGadj : G.Adj c'.1 r'.1 := by
-            rcases (G.addEdge_adj p q c'.1 r'.1).mp hadj' with h1 | ⟨_, h2⟩
+          have hGadj : G.Adj c'.val r'.val := by
+            rcases (G.addEdge_adj p q c'.val r'.val).mp hadj' with h1 | ⟨_, h2⟩
             · exact h1
             · exfalso; rcases Sym2.eq_iff.mp h2 with ⟨h1, _⟩ | ⟨h1, _⟩
               · exact hcp h1
               · exact hcq h1
-          have hrD : r'.1 ∉ D := fun hrD' ↦ by
+          have hrD : r'.val ∉ D := fun hrD' ↦ by
             obtain ⟨t', ht', heq⟩ := Finset.mem_map.mp hrD'
             exact (Finset.mem_sdiff.mp hrCD).2 ((Subtype.ext heq : t' = r') ▸ ht')
-          exact Finset.mem_inter.mpr ⟨(G.mem_neighborFinset c'.1 r'.1).mpr hGadj,
+          exact Finset.mem_inter.mpr ⟨(G.mem_neighborFinset c'.val r'.val).mpr hGadj,
             Finset.mem_compl.mpr hrD⟩
         have hle := Finset.card_le_card hsub
         rw [Finset.card_map] at hle
@@ -517,7 +518,7 @@ private lemma four_le_degree_shrinkGraph_of_extDeg {G : SimpleGraph V} [Decidabl
   let q' : ↥(S : Set V) := ⟨q, mem_shrinkSet.mpr (Or.inr (Or.inr (Or.inl rfl)))⟩
   let z' : ↥(S : Set V) := ⟨z, mem_shrinkSet.mpr (Or.inr (Or.inr (Or.inr rfl)))⟩
   let N := G.neighborFinset p ∩ Bᶜ
-  let liftN : Finset ↥(S : Set V) := Finset.univ.filter fun r ↦ r.1 ∈ N
+  let liftN : Finset ↥(S : Set V) := Finset.univ.filter fun r ↦ r.val ∈ N
   have hlift_card : liftN.card = N.card := by
     let f : ↥(S : Set V) ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
     have hmap : liftN.map f = N := by
@@ -545,7 +546,7 @@ private lemma four_le_degree_shrinkGraph_of_extDeg {G : SimpleGraph V} [Decidabl
         (fun h' ↦ hpz (congrArg Subtype.val h'))
     · obtain ⟨hpr, hrc⟩ := Finset.mem_inter.mp (Finset.mem_filter.mp hrN).2
       exact ((shrinkGraph_adj_of_mem_compl hpB hqB hzB hrc).mpr
-        ((G.mem_neighborFinset p r.1).mp hpr).symm).symm
+        ((G.mem_neighborFinset p r.val).mp hpr).symm).symm
   have hle := Finset.card_le_card hsub
   rw [SimpleGraph.card_neighborFinset_eq_degree, Finset.card_insert_of_notMem,
     Finset.card_insert_of_notMem hz'_not, hlift_card] at hle
@@ -566,7 +567,7 @@ private lemma four_le_degree_shrinkGraph_q {G : SimpleGraph V} [DecidableRel G.A
   let q' : ↥(S : Set V) := ⟨q, mem_shrinkSet.mpr (Or.inr (Or.inr (Or.inl rfl)))⟩
   let z' : ↥(S : Set V) := ⟨z, mem_shrinkSet.mpr (Or.inr (Or.inr (Or.inr rfl)))⟩
   let N := G.neighborFinset q ∩ Bᶜ
-  let liftN : Finset ↥(S : Set V) := Finset.univ.filter fun r ↦ r.1 ∈ N
+  let liftN : Finset ↥(S : Set V) := Finset.univ.filter fun r ↦ r.val ∈ N
   have hlift_card : liftN.card = N.card := by
     let f : ↥(S : Set V) ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
     have hmap : liftN.map f = N := by
@@ -594,7 +595,7 @@ private lemma four_le_degree_shrinkGraph_q {G : SimpleGraph V} [DecidableRel G.A
         (fun h' ↦ hqz (congrArg Subtype.val h'))
     · obtain ⟨hqr, hrc⟩ := Finset.mem_inter.mp (Finset.mem_filter.mp hrN).2
       exact ((shrinkGraph_adj_of_mem_compl hpB hqB hzB hrc).mpr
-        ((G.mem_neighborFinset q r.1).mp hqr).symm).symm
+        ((G.mem_neighborFinset q r.val).mp hqr).symm).symm
   have hle := Finset.card_le_card hsub
   rw [SimpleGraph.card_neighborFinset_eq_degree, Finset.card_insert_of_notMem,
     Finset.card_insert_of_notMem hz'_not, hlift_card] at hle
@@ -656,16 +657,16 @@ private lemma exists_isThreeAdm_avoid_edge_vertex_aux.{u} :
             change (G.addEdge p q).Adj p q
             exact (G.addEdge_adj p q p q).mpr (Or.inr ⟨hpq, rfl⟩)
           obtain ⟨w₁', hw₁'adm, hw₁'n⟩ := ih B.card (by omega) hB5 hBcard hGB hGB3 hpq_B ⟨z, hzB⟩
-          have hw₁p : w₁'.1 ≠ p := fun heq ↦ hw₁'n (by
+          have hw₁p : w₁'.val ≠ p := fun heq ↦ hw₁'n (by
             simp only [Finset.mem_insert, Finset.mem_singleton]; exact Or.inl (Subtype.ext heq))
-          have hw₁q : w₁'.1 ≠ q := fun heq ↦ hw₁'n (by
+          have hw₁q : w₁'.val ≠ q := fun heq ↦ hw₁'n (by
             simp only [Finset.mem_insert, Finset.mem_singleton]
             exact Or.inr (Or.inl (Subtype.ext heq)))
-          have hw₁z : w₁'.1 ≠ z := fun heq ↦ hw₁'n (by
+          have hw₁z : w₁'.val ≠ z := fun heq ↦ hw₁'n (by
             simp only [Finset.mem_insert, Finset.mem_singleton]
             exact Or.inr (Or.inr (Subtype.ext heq)))
-          exact ⟨w₁'.1, Finset.mem_coe.mp w₁'.2, hw₁p, hw₁q, hw₁z,
-            h.isThreeAdm_of_induce hG h3 hB5 (Finset.mem_coe.mp w₁'.2)
+          exact ⟨w₁'.val, Finset.mem_coe.mp w₁'.property, hw₁p, hw₁q, hw₁z,
+            h.isThreeAdm_of_induce hG h3 hB5 (Finset.mem_coe.mp w₁'.property)
               hw₁p hw₁q hw₁z hw₁'adm⟩
       -- Step 2: if `w₁ ∉ {a, b, c}`, return `w₁`
       by_cases hw₁_out : w₁ ∉ ({a, b, c} : Finset V)
@@ -684,8 +685,8 @@ private lemma exists_isThreeAdm_avoid_edge_vertex_aux.{u} :
         have hzS : z ∈ S := mem_shrinkSet.mpr (Or.inr (Or.inr (Or.inr rfl)))
         have hdeg_p : 4 ≤ Gt.degree ⟨p, hpS⟩ := four_le_degree_shrinkGraph_of_extDeg h hp2
         have hdeg_q : 4 ≤ Gt.degree ⟨q, hqS⟩ := four_le_degree_shrinkGraph_q h hq2
-        have hlift_w2 : ∀ w₂' : ↥(S : Set V), Gt.IsThreeAdm w₂' → w₂'.1 ≠ z →
-            w₂'.1 ∈ Bᶜ ∧ G.IsThreeAdm w₂'.1 := by
+        have hlift_w2 : ∀ w₂' : ↥(S : Set V), Gt.IsThreeAdm w₂' → w₂'.val ≠ z →
+            w₂'.val ∈ Bᶜ ∧ G.IsThreeAdm w₂'.val := by
           rintro ⟨w₂, hw₂⟩ hadm₂ hne_z
           have hdeg3 : Gt.degree ⟨w₂, hw₂⟩ = 3 := by
             obtain ⟨x', y', hxy'⟩ := hadm₂
@@ -718,14 +719,14 @@ private lemma exists_isThreeAdm_avoid_edge_vertex_aux.{u} :
           let c' : ↥(S : Set V) := if hc : c ∈ S then ⟨c, hc⟩ else ⟨z, hzS⟩
           obtain ⟨w₂', hadm₂, hw₂'n⟩ :=
             ih (Fintype.card ↥(S : Set V)) hGt_lt hGt_5 rfl hGt_circ hGt_3 hzp_adj c'
-          have hne_z : w₂'.1 ≠ z := fun heq ↦ hw₂'n (by
+          have hne_z : w₂'.val ≠ z := fun heq ↦ hw₂'n (by
             simp only [Finset.mem_insert, Finset.mem_singleton]; exact Or.inl (Subtype.ext heq))
           obtain ⟨hw₂c, hw₂_3⟩ := hlift_w2 w₂' hadm₂ hne_z
-          have hw₂B : w₂'.1 ∉ B := Finset.mem_compl.mp hw₂c
-          refine ⟨w₂'.1, hw₂_3, ?_⟩
+          have hw₂B : w₂'.val ∉ B := Finset.mem_compl.mp hw₂c
+          refine ⟨w₂'.val, hw₂_3, ?_⟩
           simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
           refine ⟨fun heq ↦ hw₂B (heq ▸ hw₁B), fun heq ↦ hw₂B (heq ▸ hbB), fun heq ↦ ?_⟩
-          have hcS : c ∈ S := heq ▸ Finset.mem_coe.mp w₂'.2
+          have hcS : c ∈ S := heq ▸ Finset.mem_coe.mp w₂'.property
           exact hw₂'n (by
             simp only [c', hcS, ↓reduceDIte, Finset.mem_insert, Finset.mem_singleton]
             exact Or.inr (Or.inr (Subtype.ext heq)))
@@ -734,14 +735,14 @@ private lemma exists_isThreeAdm_avoid_edge_vertex_aux.{u} :
           let c' : ↥(S : Set V) := if hc : c ∈ S then ⟨c, hc⟩ else ⟨z, hzS⟩
           obtain ⟨w₂', hadm₂, hw₂'n⟩ :=
             ih (Fintype.card ↥(S : Set V)) hGt_lt hGt_5 rfl hGt_circ hGt_3 hzp_adj c'
-          have hne_z : w₂'.1 ≠ z := fun heq ↦ hw₂'n (by
+          have hne_z : w₂'.val ≠ z := fun heq ↦ hw₂'n (by
             simp only [Finset.mem_insert, Finset.mem_singleton]; exact Or.inl (Subtype.ext heq))
           obtain ⟨hw₂c, hw₂_3⟩ := hlift_w2 w₂' hadm₂ hne_z
-          have hw₂B : w₂'.1 ∉ B := Finset.mem_compl.mp hw₂c
-          refine ⟨w₂'.1, hw₂_3, ?_⟩
+          have hw₂B : w₂'.val ∉ B := Finset.mem_compl.mp hw₂c
+          refine ⟨w₂'.val, hw₂_3, ?_⟩
           simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
           refine ⟨fun heq ↦ hw₂B (heq ▸ haB), fun heq ↦ hw₂B (heq ▸ hw₁B), fun heq ↦ ?_⟩
-          have hcS : c ∈ S := heq ▸ Finset.mem_coe.mp w₂'.2
+          have hcS : c ∈ S := heq ▸ Finset.mem_coe.mp w₂'.property
           exact hw₂'n (by
             simp only [c', hcS, ↓reduceDIte, Finset.mem_insert, Finset.mem_singleton]
             exact Or.inr (Or.inr (Subtype.ext heq)))
@@ -753,11 +754,11 @@ private lemma exists_isThreeAdm_avoid_edge_vertex_aux.{u} :
               (shrinkGraph_adj_of_mem_compl hpB hqB hzB (Finset.mem_compl.mpr habc.1)).mpr hab
             obtain ⟨w₂', hadm₂, hw₂'n⟩ :=
               ih (Fintype.card ↥(S : Set V)) hGt_lt hGt_5 rfl hGt_circ hGt_3 hab_Gt ⟨z, hzS⟩
-            have hne_z : w₂'.1 ≠ z := fun heq ↦ hw₂'n (by
+            have hne_z : w₂'.val ≠ z := fun heq ↦ hw₂'n (by
               simp only [Finset.mem_insert, Finset.mem_singleton]
               exact Or.inr (Or.inr (Subtype.ext heq)))
             obtain ⟨hw₂c, hw₂_3⟩ := hlift_w2 w₂' hadm₂ hne_z
-            refine ⟨w₂'.1, hw₂_3, ?_⟩
+            refine ⟨w₂'.val, hw₂_3, ?_⟩
             simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
             refine ⟨fun heq ↦ hw₂'n (by
                 simp only [Finset.mem_insert, Finset.mem_singleton]
@@ -770,16 +771,16 @@ private lemma exists_isThreeAdm_avoid_edge_vertex_aux.{u} :
             · let b' : ↥(S : Set V) := if hb : b ∈ S then ⟨b, hb⟩ else ⟨z, hzS⟩
               obtain ⟨w₂', hadm₂, hw₂'n⟩ :=
                 ih (Fintype.card ↥(S : Set V)) hGt_lt hGt_5 rfl hGt_circ hGt_3 hzp_adj b'
-              have hne_z : w₂'.1 ≠ z := fun heq ↦ hw₂'n (by
+              have hne_z : w₂'.val ≠ z := fun heq ↦ hw₂'n (by
                 simp only [Finset.mem_insert, Finset.mem_singleton]
                 exact Or.inl (Subtype.ext heq))
               obtain ⟨hw₂c, hw₂_3⟩ := hlift_w2 w₂' hadm₂ hne_z
-              have hw₂B : w₂'.1 ∉ B := Finset.mem_compl.mp hw₂c
-              refine ⟨w₂'.1, hw₂_3, ?_⟩
+              have hw₂B : w₂'.val ∉ B := Finset.mem_compl.mp hw₂c
+              refine ⟨w₂'.val, hw₂_3, ?_⟩
               simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
               refine ⟨fun heq ↦ hw₂B (heq ▸ haB), fun heq ↦ ?_,
                 fun heq ↦ hw₂B (heq ▸ hw₁B)⟩
-              have hbS : b ∈ S := heq ▸ Finset.mem_coe.mp w₂'.2
+              have hbS : b ∈ S := heq ▸ Finset.mem_coe.mp w₂'.property
               exact hw₂'n (by
                 simp only [b', hbS, ↓reduceDIte, Finset.mem_insert, Finset.mem_singleton]
                 exact Or.inr (Or.inr (Subtype.ext heq)))
@@ -788,12 +789,12 @@ private lemma exists_isThreeAdm_avoid_edge_vertex_aux.{u} :
               have haS : a ∈ S := mem_shrinkSet.mpr (Or.inl haB)
               obtain ⟨w₂', hadm₂, hw₂'n⟩ :=
                 ih (Fintype.card ↥(S : Set V)) hGt_lt hGt_5 rfl hGt_circ hGt_3 hzp_adj ⟨a, haS⟩
-              have hne_z : w₂'.1 ≠ z := fun heq ↦ hw₂'n (by
+              have hne_z : w₂'.val ≠ z := fun heq ↦ hw₂'n (by
                 simp only [Finset.mem_insert, Finset.mem_singleton]
                 exact Or.inl (Subtype.ext heq))
               obtain ⟨hw₂c, hw₂_3⟩ := hlift_w2 w₂' hadm₂ hne_z
-              have hw₂B : w₂'.1 ∉ B := Finset.mem_compl.mp hw₂c
-              refine ⟨w₂'.1, hw₂_3, ?_⟩
+              have hw₂B : w₂'.val ∉ B := Finset.mem_compl.mp hw₂c
+              refine ⟨w₂'.val, hw₂_3, ?_⟩
               simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
               exact ⟨fun heq ↦ hw₂'n (by
                   simp only [Finset.mem_insert, Finset.mem_singleton]

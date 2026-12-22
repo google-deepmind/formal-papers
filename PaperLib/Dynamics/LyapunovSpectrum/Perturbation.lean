@@ -52,6 +52,12 @@ systems $x(n + 1) = A(n)\,x(n)$ on $\mathbb{R}^s$ (`EuclideanSpace ℝ (Fin s)`)
   `Dynamics.isNormalFSS_lyapTransformSeq`, `Dynamics.lyapSpectrum_lyapTransformSeq`,
   `Dynamics.constDiagSeq`, `Dynamics.isLyapunovSeq_constDiagSeq`,
   `Dynamics.lyapSpectrum_constDiagSeq_of_monotone`.
+
+## References
+
+* Adam Czornik, Evgenii Makarov, Michal Niezabitowski, Svetlana Popova, Vasilii Zaitsev,
+  *Lyapunov spectra behavior for linear discrete-time systems under small perturbations*,
+  arXiv:2106.14691 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -116,17 +122,17 @@ section SpectralPerturbations
 /-- The open $\ell^\infty$ spectral neighborhood of `μ : Fin s → ℝ` of radius `δ` in the space of
 monotone `s`-tuples. -/
 def specNbhd {s : ℕ} (μ : Fin s → ℝ) (δ : ℝ) : Set { ν : Fin s → ℝ // Monotone ν } :=
-  { ν | ∀ i : Fin s, |ν.1 i - μ i| < δ }
+  { ν | ∀ i : Fin s, |ν.val i - μ i| < δ }
 
 /-- Definitional unfolding of `Dynamics.specNbhd`. -/
 lemma specNbhd_def {s : ℕ} (μ : Fin s → ℝ) (δ : ℝ) :
-    specNbhd μ δ = { ν | ∀ i : Fin s, |ν.1 i - μ i| < δ } := rfl
+    specNbhd μ δ = { ν | ∀ i : Fin s, |ν.val i - μ i| < δ } := rfl
 
 /-- Membership characterization for `Dynamics.specNbhd`. -/
 @[simp]
 theorem mem_specNbhd_iff {s : ℕ} (μ : Fin s → ℝ) (δ : ℝ)
     (ν : { ν : Fin s → ℝ // Monotone ν }) :
-    ν ∈ specNbhd μ δ ↔ ∀ i : Fin s, |ν.1 i - μ i| < δ := Iff.rfl
+    ν ∈ specNbhd μ δ ↔ ∀ i : Fin s, |ν.val i - μ i| < δ := Iff.rfl
 
 /-- Predicate stating that `Q` is an admissible additive perturbation of `A`, i.e., `A + Q` is a
 Lyapunov sequence. -/
@@ -417,18 +423,18 @@ section StabilityAndOpenness
 /-- Spectral stability of $x(n + 1) = A(n)\,x(n)$: small additive perturbations keep the perturbed
 Lyapunov spectrum inside arbitrarily small $\ell^\infty$ neighborhoods of `lyapSpectrum A`. -/
 def IsLyapSpectrumStable {s : ℕ} (A : ℕ+ → Matrix (Fin s) (Fin s) ℝ) : Prop :=
-  ∀ ε > 0, ∃ δ > 0, addSpectralBall A δ ⊆ specNbhd (lyapSpectrum A).1 ε
+  ∀ ε > 0, ∃ δ > 0, addSpectralBall A δ ⊆ specNbhd (lyapSpectrum A).val ε
 
 /-- Definitional unfolding of `Dynamics.IsLyapSpectrumStable`. -/
 lemma isLyapSpectrumStable_def {s : ℕ} (A : ℕ+ → Matrix (Fin s) (Fin s) ℝ) :
     IsLyapSpectrumStable A ↔
-      ∀ ε > 0, ∃ δ > 0, addSpectralBall A δ ⊆ specNbhd (lyapSpectrum A).1 ε := Iff.rfl
+      ∀ ε > 0, ∃ δ > 0, addSpectralBall A δ ⊆ specNbhd (lyapSpectrum A).val ε := Iff.rfl
 
 /-- Equivalence between additive and multiplicative spectral stability for a Lyapunov sequence. -/
 theorem isLyapSpectrumStable_iff_mult {s : ℕ} [NeZero s]
     {A : ℕ+ → Matrix (Fin s) (Fin s) ℝ} (hA : IsLyapunovSeq A) :
     IsLyapSpectrumStable A ↔
-      ∀ ε > 0, ∃ δ > 0, multSpectralBall A δ ⊆ specNbhd (lyapSpectrum A).1 ε := by
+      ∀ ε > 0, ∃ δ > 0, multSpectralBall A δ ⊆ specNbhd (lyapSpectrum A).val ε := by
   have hb_pos : 0 < lyapBound A := zero_lt_one.trans_le (one_le_lyapBound hA)
   refine ⟨fun h ε hε ↦ ?_, fun h ε hε ↦ ?_⟩
   · obtain ⟨δ₀, hδ₀, hsub⟩ := h ε hε
@@ -445,22 +451,22 @@ theorem isLyapSpectrumStable_iff_mult {s : ℕ} [NeZero s]
 /-- Spectral openness of $x(n + 1) = A(n)\,x(n)$: the multiplicative perturbation map
 $R \mapsto \lambda(A R)$ is open at $R \equiv I_s$. -/
 def IsLyapSpectrumOpen {s : ℕ} (A : ℕ+ → Matrix (Fin s) (Fin s) ℝ) : Prop :=
-  ∀ ε > 0, ∃ γ > 0, specNbhd (lyapSpectrum A).1 γ ⊆ multSpectralBall A ε
+  ∀ ε > 0, ∃ γ > 0, specNbhd (lyapSpectrum A).val γ ⊆ multSpectralBall A ε
 
 /-- Definitional unfolding of `Dynamics.IsLyapSpectrumOpen`. -/
 lemma isLyapSpectrumOpen_def {s : ℕ} (A : ℕ+ → Matrix (Fin s) (Fin s) ℝ) :
     IsLyapSpectrumOpen A ↔
-      ∀ ε > 0, ∃ γ > 0, specNbhd (lyapSpectrum A).1 γ ⊆ multSpectralBall A ε := Iff.rfl
+      ∀ ε > 0, ∃ γ > 0, specNbhd (lyapSpectrum A).val γ ⊆ multSpectralBall A ε := Iff.rfl
 
 /-- Local assignability of the Lyapunov spectrum under small multiplicative matrix controls. -/
 def IsLyapSpectrumLocallyAssignable {s : ℕ} (A : ℕ+ → Matrix (Fin s) (Fin s) ℝ) : Prop :=
-  ∀ ε > 0, ∃ γ > 0, ∀ μ ∈ specNbhd (lyapSpectrum A).1 γ,
+  ∀ ε > 0, ∃ γ > 0, ∀ μ ∈ specNbhd (lyapSpectrum A).val γ,
     ∃ R ∈ multPertBall ε, lyapSpectrum (fun n ↦ A n * R n) = μ
 
 /-- Definitional unfolding of `Dynamics.IsLyapSpectrumLocallyAssignable`. -/
 lemma isLyapSpectrumLocallyAssignable_def {s : ℕ} (A : ℕ+ → Matrix (Fin s) (Fin s) ℝ) :
     IsLyapSpectrumLocallyAssignable A ↔
-      ∀ ε > 0, ∃ γ > 0, ∀ μ ∈ specNbhd (lyapSpectrum A).1 γ,
+      ∀ ε > 0, ∃ γ > 0, ∀ μ ∈ specNbhd (lyapSpectrum A).val γ,
         ∃ R ∈ multPertBall ε, lyapSpectrum (fun n ↦ A n * R n) = μ := Iff.rfl
 
 /-- Equivalence between spectral openness and local assignability under multiplicative controls. -/
@@ -474,7 +480,7 @@ theorem isLyapSpectrumOpen_iff_locallyAssignable {s : ℕ}
 theorem isLyapSpectrumOpen_iff_add {s : ℕ} [NeZero s]
     {A : ℕ+ → Matrix (Fin s) (Fin s) ℝ} (hA : IsLyapunovSeq A) :
     IsLyapSpectrumOpen A ↔
-      ∀ ε > 0, ∃ γ > 0, specNbhd (lyapSpectrum A).1 γ ⊆ addSpectralBall A ε := by
+      ∀ ε > 0, ∃ γ > 0, specNbhd (lyapSpectrum A).val γ ⊆ addSpectralBall A ε := by
   have hb_pos : 0 < lyapBound A := zero_lt_one.trans_le (one_le_lyapBound hA)
   refine ⟨fun h ε hε ↦ ?_, fun h ε hε ↦ ?_⟩
   · obtain ⟨γ, hγ, hsub⟩ := h (ε / lyapBound A) (div_pos hε hb_pos)
@@ -885,7 +891,7 @@ private lemma isNormalFSS_diagSol {s : ℕ} [NeZero s] {d : Fin s → ℝ} (hd :
 so that `i ↦ Real.log |d i|` is monotone, the Lyapunov spectrum equals `i ↦ Real.log |d i|`. -/
 theorem lyapSpectrum_constDiagSeq_of_monotone {s : ℕ} {d : Fin s → ℝ}
     (hd : ∀ i : Fin s, d i ≠ 0) (hmono : Monotone fun i ↦ Real.log |d i|) :
-    (lyapSpectrum (constDiagSeq d)).1 = fun i ↦ Real.log |d i| := by
+    (lyapSpectrum (constDiagSeq d)).val = fun i ↦ Real.log |d i| := by
   by_cases hs : s = 0
   · subst hs
     exact Subsingleton.elim _ _

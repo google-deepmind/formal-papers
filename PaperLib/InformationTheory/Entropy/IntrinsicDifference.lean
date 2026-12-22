@@ -86,6 +86,12 @@ Albantakis et al., *PLOS Comput. Biol.* 19(10) (2023), e1011465):
   `InformationTheory.intrinsicDiff_dirac_bool_witness`,
   `InformationTheory.binarySubstrate_copy_two_witness`,
   `InformationTheory.binarySubstrate_stochastic_bool_witness`.
+
+## References
+
+* A. Mayeux, *Existence of an infinite family of substrates satisfying all the postulates of
+  integrated information theory, exclusion included, with arbitrarily large integrated
+  information*, arXiv:2610.02219 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -494,10 +500,10 @@ lemma jointProb_le_one (sub : BinarySubstrate V) (Y : Finset V) (s y : V → Boo
 /-- Normalization of the product transition distribution over all sub-states `y : Y → Bool`. -/
 theorem sum_jointProb_eq_one [DecidableEq V] (sub : BinarySubstrate V) (Y : Finset V)
     (s : V → Bool) :
-    ∑ y : Y → Bool, ∏ j : Y, sub.unitProb j.1 s (y j) = 1 := by
+    ∑ y : Y → Bool, ∏ j : Y, sub.unitProb j.val s (y j) = 1 := by
   rw [← Fintype.prod_sum]
   refine Finset.prod_eq_one fun j _ ↦ ?_
-  exact sub.sum_unitProb j.1 s
+  exact sub.sum_unitProb j.val s
 
 /-- Normalization of `jointProb Finset.univ` over all full states `y : V → Bool`. -/
 theorem sum_jointProb_univ_eq_one [Fintype V] [DecidableEq V] (sub : BinarySubstrate V)
@@ -610,14 +616,14 @@ lemma extendSubState_of_notMem [DecidableEq V] (S : Finset V) (xS : S → Bool) 
 
 /-- Extending the restriction of `x` to `S` by `u` agrees with `patchState S x u`. -/
 lemma extendSubState_restrict [DecidableEq V] (S : Finset V) (x u : V → Bool) :
-    extendSubState S (fun j : S ↦ x j.1) u = patchState S x u := by
+    extendSubState S (fun j : S ↦ x j.val) u = patchState S x u := by
   ext i
   by_cases hi : i ∈ S <;> simp [hi]
 
 /-- Evaluation of `jointProb Y s` on an extended sub-state `extendSubState Y y u`. -/
 lemma jointProb_extendSubState [DecidableEq V] (sub : BinarySubstrate V) (Y : Finset V)
     (s : V → Bool) (y : Y → Bool) (u : V → Bool) :
-    sub.jointProb Y s (extendSubState Y y u) = ∏ j : Y, sub.unitProb j.1 s (y j) := by
+    sub.jointProb Y s (extendSubState Y y u) = ∏ j : Y, sub.unitProb j.val s (y j) := by
   rw [jointProb_def, ← Finset.prod_coe_sort Y]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
   simp
@@ -633,45 +639,45 @@ theorem sum_jointProb_extendSubState_eq_one [DecidableEq V] (sub : BinarySubstra
 `S` to the background state `u : V → Bool`. -/
 def condSubstrate [DecidableEq V] (sub : BinarySubstrate V) (S : Finset V) (u : V → Bool) :
     BinarySubstrate S where
-  tpm j xS := sub.tpm j.1 (extendSubState S xS u)
-  tpm_nonneg j xS := sub.tpm_nonneg j.1 (extendSubState S xS u)
-  tpm_le_one j xS := sub.tpm_le_one j.1 (extendSubState S xS u)
+  tpm j xS := sub.tpm j.val (extendSubState S xS u)
+  tpm_nonneg j xS := sub.tpm_nonneg j.val (extendSubState S xS u)
+  tpm_le_one j xS := sub.tpm_le_one j.val (extendSubState S xS u)
 
 /-- Definitional unfolding of `BinarySubstrate.condSubstrate`. -/
 lemma condSubstrate_def [DecidableEq V] (sub : BinarySubstrate V) (S : Finset V) (u : V → Bool) :
     sub.condSubstrate S u =
-      ⟨fun j xS ↦ sub.tpm j.1 (extendSubState S xS u),
-       fun j xS ↦ sub.tpm_nonneg j.1 (extendSubState S xS u),
-       fun j xS ↦ sub.tpm_le_one j.1 (extendSubState S xS u)⟩ := rfl
+      ⟨fun j xS ↦ sub.tpm j.val (extendSubState S xS u),
+       fun j xS ↦ sub.tpm_nonneg j.val (extendSubState S xS u),
+       fun j xS ↦ sub.tpm_le_one j.val (extendSubState S xS u)⟩ := rfl
 
 /-- Evaluation of `tpm` on a conditioned subsystem substrate. -/
 @[simp, grind =]
 lemma tpm_condSubstrate [DecidableEq V] (sub : BinarySubstrate V) (S : Finset V) (u : V → Bool)
     (j : S) (xS : S → Bool) :
-    (sub.condSubstrate S u).tpm j xS = sub.tpm j.1 (extendSubState S xS u) := rfl
+    (sub.condSubstrate S u).tpm j xS = sub.tpm j.val (extendSubState S xS u) := rfl
 
 /-- Evaluation of `unitProb` on a conditioned subsystem substrate. -/
 @[simp, grind =]
 lemma unitProb_condSubstrate [DecidableEq V] (sub : BinarySubstrate V) (S : Finset V)
     (u : V → Bool) (j : S) (xS : S → Bool) (b : Bool) :
-    (sub.condSubstrate S u).unitProb j xS b = sub.unitProb j.1 (extendSubState S xS u) b := rfl
+    (sub.condSubstrate S u).unitProb j xS b = sub.unitProb j.val (extendSubState S xS u) b := rfl
 
 /-- Restriction of a deterministic state-transition map `F : (V → Bool) → (V → Bool)` to a
 subsystem `S : Finset V` with external background state `u : V → Bool`. -/
 def restrictDet [DecidableEq V] (F : (V → Bool) → (V → Bool)) (S : Finset V) (u : V → Bool)
     (xS : S → Bool) : S → Bool :=
-  fun j ↦ F (extendSubState S xS u) j.1
+  fun j ↦ F (extendSubState S xS u) j.val
 
 /-- Definitional unfolding of `BinarySubstrate.restrictDet`. -/
 lemma restrictDet_def [DecidableEq V] (F : (V → Bool) → (V → Bool)) (S : Finset V) (u : V → Bool)
     (xS : S → Bool) :
-    restrictDet F S u xS = fun j ↦ F (extendSubState S xS u) j.1 := rfl
+    restrictDet F S u xS = fun j ↦ F (extendSubState S xS u) j.val := rfl
 
 /-- Coordinatewise evaluation of `BinarySubstrate.restrictDet`. -/
 @[simp, grind =]
 lemma restrictDet_apply [DecidableEq V] (F : (V → Bool) → (V → Bool)) (S : Finset V)
     (u : V → Bool) (xS : S → Bool) (j : S) :
-    restrictDet F S u xS j = F (extendSubState S xS u) j.1 := rfl
+    restrictDet F S u xS j = F (extendSubState S xS u) j.val := rfl
 
 /-- Conditioning a deterministic substrate commutes with restricting its transition map. -/
 theorem condSubstrate_ofDeterministic [DecidableEq V] (F : (V → Bool) → (V → Bool))
@@ -753,9 +759,9 @@ theorem card_affine_fiber_zmod_two {ι κ : Type*} [Fintype ι] [DecidableEq ι]
     · intro x₁ _ x₂ _ h
       exact sub_left_inj.1 (congrArg Subtype.val h)
     · intro v _
-      refine ⟨v.1 + x₀, Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_⟩,
-        Subtype.ext (add_sub_cancel_right v.1 x₀)⟩
-      rw [map_add, LinearMap.mem_ker.1 v.2, zero_add, hx₀]
+      refine ⟨v.val + x₀, Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_⟩,
+        Subtype.ext (add_sub_cancel_right v.val x₀)⟩
+      rw [map_add, LinearMap.mem_ker.1 v.property, zero_add, hx₀]
   rw [hbij, Finset.card_univ, Module.card_eq_pow_finrank (K := ZMod 2) (V := LinearMap.ker T),
     ZMod.card]
 
@@ -852,7 +858,7 @@ theorem binarySubstrate_stochastic_bool_witness :
     sub.unitProb true s true = 3 / 4 ∧
       sub.unitProb true s false = 1 / 4 ∧
       ∑ y : ({true} : Finset Bool) → Bool, ∏ j : ({true} : Finset Bool),
-        sub.unitProb j.1 s (y j) = 1 := by
+        sub.unitProb j.val s (y j) = 1 := by
   refine ⟨by simp [BinarySubstrate.unitProb], by norm_num [BinarySubstrate.unitProb], ?_⟩
   exact BinarySubstrate.sum_jointProb_eq_one _ {true} _
 

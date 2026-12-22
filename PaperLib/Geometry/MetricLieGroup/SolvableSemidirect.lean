@@ -8,6 +8,7 @@ module
 public import PaperLib.Geometry.PseudoRiemannian.CurveBitension
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Analysis.Convex.Contractible
+public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.Exponential.OneParameter
 
 /-!
@@ -17,22 +18,22 @@ Given a real normed space `E` and `A : E →L[ℝ] E`, the semidirect product `E
 (`TauCeti.SemidirectProdR A`) is the simply connected real-analytic Lie group on `E × ℝ` with
 multiplication `(v, t) * (w, s) = (v + exp(t A) w, t + s)`.
 
-Working directly on `E × ℝ` generalizes `TauCeti.SemidirectR2R` (`ℝ² ⋊_A ℝ`) to arbitrary real
-Banach spaces `E` (including `EuclideanSpace ℝ (Fin d)` for any dimension `d`). The module provides
-the real-analytic Lie group structure, explicit differential of left translation, left-invariant
-vector fields, exact Lie bracket `⁅(u₁, τ₁), (u₂, τ₂)⁆ = (τ₁ • A u₂ - τ₂ • A u₁, 0)`,
-left-invariant nondegenerate (pseudo-Riemannian) metrics, block-diagonal and signed-diagonal
-bilinear form builders, the algebraic Milnor–Koszul determination of Levi-Civita covariant
-derivatives on finite-dimensional fibers, and nontrivial witnesses in dimensions `2 + 1` and
-`4 + 1`.
+Working directly on `E × ℝ` provides the canonical carrier for solvable semidirect-product Lie
+groups over arbitrary real Banach spaces `E` (including `EuclideanSpace ℝ (Fin d)` for any
+dimension `d`, onto which `TauCeti.SemidirectR2R` is factored). The module provides the
+real-analytic Lie group structure, explicit differential of left translation, left-invariant vector
+fields, exact Lie bracket `⁅(u₁, τ₁), (u₂, τ₂)⁆ = (τ₁ • A u₂ - τ₂ • A u₁, 0)`, explicit
+conjugation and adjoint representation, left-invariant nondegenerate (pseudo-Riemannian) metrics,
+block-diagonal and signed-diagonal bilinear form builders, and the algebraic Milnor–Koszul
+determination of Levi-Civita covariant derivatives on finite-dimensional fibers.
 
 ## Main declarations
 
 * `TauCeti.SemidirectProdR`: carrier `E × ℝ`, `toProd`, `mk`, `horiz`, `vert`, `ext`, topological
-  and manifold instances, and `toProdDiffeomorph`.
+  and manifold instances, `toProdDiffeomorph`, `contMDiff_toProd`, and `contMDiff_toProd_symm`.
 * `TauCeti.SemidirectProdR.expOp`: real-analytic one-parameter operator group `t ↦ exp (t • A)`
-  with homomorphism laws, `hasDerivAt_expOp`, `hasDerivAt_expOp_apply`, `contDiff_expOp`, and
-  `contDiff_expOp_apply`.
+  with homomorphism laws, `hasDerivAt_expOp`, `hasDerivAt_expOp_apply`, `contDiff_expOp`,
+  `contDiff_expOp_apply`, `expOp_apply_of_eigen`, and `expOp_intertwine`.
 * `TauCeti.SemidirectProdR.instGroup`, `TauCeti.SemidirectProdR.instLieGroup`,
   `TauCeti.SemidirectProdR.mulLeftLinearPart`, `TauCeti.SemidirectProdR.mfderiv_mul_left_apply`.
 * `TauCeti.SemidirectProdR.ofProd`, `TauCeti.SemidirectProdR.horizLie`,
@@ -42,12 +43,16 @@ derivatives on finite-dimensional fibers, and nontrivial witnesses in dimensions
   `TauCeti.SemidirectProdR.bracket_reebLie_horizLie`,
   `TauCeti.SemidirectProdR.bracket_horizLie_reebLie`,
   `TauCeti.SemidirectProdR.bracket_reebLie_reebLie`, `TauCeti.SemidirectProdR.bracket_zero_eq_zero`.
+* `TauCeti.SemidirectProdR.conj_eq`,
+  `TauCeti.SemidirectProdR.tangentSpaceCastModel_adjointContinuousLinearMap`,
+  `TauCeti.SemidirectProdR.tangentAd_apply`, `TauCeti.SemidirectProdR.ofProd_symm_tangentAd`,
+  `TauCeti.SemidirectProdR.tangentAd_horiz_reebLie`,
+  `TauCeti.SemidirectProdR.tangentAd_horiz_horizLie`,
+  `TauCeti.SemidirectProdR.tangentAd_eigen_horizLie`.
 * `TauCeti.SemidirectProdR.blockBilin`, `TauCeti.SemidirectProdR.diagSignBilin`,
   `TauCeti.SemidirectProdR.pullbackForm`, `TauCeti.SemidirectProdR.leftInvariantMetric`,
   `TauCeti.SemidirectProdR.two_apply_mulInvariantVectorField`,
   `TauCeti.SemidirectProdR.apply_mulInvariantVectorField_eq`.
-* `TauCeti.SemidirectProdR.exists_witness_fin2_signature_2_1`,
-  `TauCeti.SemidirectProdR.exists_witness_fin4_signature_3_2`.
 -/
 
 public section
@@ -175,6 +180,17 @@ def toProdDiffeomorph (A : E →L[ℝ] E) :
     rw [mfderiv_id]; rfl
   exact h
 
+/-- The global coordinate chart `toProd A : SemidirectProdR A → E × ℝ` is real-analytic. -/
+theorem contMDiff_toProd (A : E →L[ℝ] E) :
+    ContMDiff 𝓘(ℝ, E × ℝ) 𝓘(ℝ, E × ℝ) ω (toProd A) :=
+  contMDiff_id
+
+/-- The inverse global coordinate chart `(toProd A).symm : E × ℝ → SemidirectProdR A` is
+real-analytic. -/
+theorem contMDiff_toProd_symm (A : E →L[ℝ] E) :
+    ContMDiff 𝓘(ℝ, E × ℝ) 𝓘(ℝ, E × ℝ) ω (toProd A).symm :=
+  contMDiff_id
+
 end Carrier
 
 /-! ### 2. One-parameter exponential operator `expOp` -/
@@ -234,6 +250,42 @@ theorem hasDerivAt_expOp_zero : HasDerivAt (expOp A) A 0 := by simpa using hasDe
 theorem hasDerivAt_expOp_apply (u : E) (t : ℝ) :
     HasDerivAt (fun s : ℝ ↦ expOp A s u) (expOp A t (A u)) t :=
   (ContinuousLinearMap.apply ℝ E u).hasFDerivAt.comp_hasDerivAt t (hasDerivAt_expOp A t)
+
+/-- If `u` is an eigenvector of `A` with eigenvalue `c`, then `expOp A t u = exp (t * c) • u`
+for every `t : ℝ`. -/
+theorem expOp_apply_of_eigen {A : E →L[ℝ] E} {u : E} {c : ℝ}
+    (hu : A u = c • u) (t : ℝ) : expOp A t u = Real.exp (t * c) • u := by
+  let f : ℝ → E := fun s ↦ Real.exp (-(s * c)) • expOp A s u
+  have hf_deriv : ∀ s : ℝ, HasDerivAt f 0 s := fun s ↦ by
+    have hlin : HasDerivAt (fun r : ℝ ↦ -(r * c)) (-c) s := by
+      have h := ((hasDerivAt_id s).mul_const c).neg; rw [one_mul] at h; exact h
+    have h2 : HasDerivAt (fun r : ℝ ↦ expOp A r u) (c • expOp A s u) s := by
+      have h := hasDerivAt_expOp_apply A u s; rwa [hu, map_smul] at h
+    convert hlin.exp.smul h2 using 1
+    simp [smul_smul, mul_comm]
+  have hconst : f t = f 0 :=
+    is_const_of_deriv_eq_zero (fun s ↦ (hf_deriv s).differentiableAt)
+      (fun s ↦ (hf_deriv s).deriv) t 0
+  have h0 : f 0 = u := by simp [f]
+  rw [h0] at hconst
+  calc
+    expOp A t u = Real.exp (t * c) • f t := by simp [f, smul_smul, ← Real.exp_add]
+    _ = Real.exp (t * c) • u := by rw [hconst]
+
+/-- If a continuous linear equivalence `Q` on `E` intertwines `A` with `ε • A`, then `Q`
+intertwines `expOp A t` with `expOp A (ε * t)` for all `t : ℝ`. -/
+theorem expOp_intertwine (Q : E ≃L[ℝ] E) (ε : ℝ) (hQ : ∀ u, Q (A u) = ε • A (Q u))
+    (t : ℝ) (u : E) : Q (expOp A t u) = expOp A (ε * t) (Q u) := by
+  let qU : (E →L[ℝ] E)ˣ :=
+    { val := Q.toContinuousLinearMap, inv := Q.symm.toContinuousLinearMap
+      val_inv := by ext v; simp, inv_val := by ext v; simp }
+  have hconj : (qU : E →L[ℝ] E) * (t • A) * ↑qU⁻¹ = (ε * t) • A := by
+    ext v
+    change Q (t • A (Q.symm v)) = ((ε * t) • A) v
+    rw [map_smul, hQ, ContinuousLinearEquiv.apply_symm_apply, smul_smul, mul_comm t ε]; rfl
+  have hexp := NormedSpace.exp_units_conj qU (t • A)
+  rw [hconj] at hexp
+  simpa [expOp, qU, mul_apply_eq_comp] using (congrArg (fun L : E →L[ℝ] E ↦ L (Q u)) hexp).symm
 end Exponential
 
 /-! ### 3. Group and real-analytic Lie group structure -/
@@ -578,7 +630,115 @@ theorem bracket_zero_eq_zero (v w : GroupLieAlgebra 𝓘(ℝ, E × ℝ) (Semidir
   rw [ofProd_symm_bracket, map_zero]; simp
 end LieAlgebra
 
-/-! ### 5. Left-invariant nondegenerate metrics, bilinear builders, and Koszul formula -/
+/-! ### 5. Explicit conjugation and adjoint representation -/
+
+section AdjointAction
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {A : E →L[ℝ] E}
+
+/-- Explicit conjugation formula in `SemidirectProdR A`:
+`(v, t) * (w, s) * (v, t)⁻¹ = (v + exp(t A) w - exp(s A) v, s)`. -/
+theorem conj_eq (p q : SemidirectProdR A) :
+    p * q * p⁻¹ = mk (p.horiz + expOp A p.vert q.horiz - expOp A q.vert p.horiz) q.vert := by
+  ext
+  · simp only [horiz_mul, vert_mul, horiz_inv, horiz_mk, map_neg]
+    have hmul : expOp A (p.vert + q.vert) (expOp A (-p.vert) p.horiz) = expOp A q.vert p.horiz := by
+      change (expOp A (p.vert + q.vert) * expOp A (-p.vert)) p.horiz = _
+      rw [← expOp_add]; congr 2; ring
+    rw [hmul, sub_eq_add_neg]
+  · simp
+
+private theorem hasMFDerivAt_conj (p : SemidirectProdR A) :
+    HasMFDerivAt 𝓘(ℝ, E × ℝ) 𝓘(ℝ, E × ℝ)
+      (TauCeti.Lie.conjDiffeomorph (I := 𝓘(ℝ, E × ℝ)) (n := 1) p) 1
+      (((expOp A p.vert).comp (ContinuousLinearMap.fst ℝ E ℝ) -
+          (ContinuousLinearMap.toSpanSingleton ℝ (A p.horiz)).comp
+            (ContinuousLinearMap.snd ℝ E ℝ)).prod
+        (ContinuousLinearMap.snd ℝ E ℝ)) := by
+  have hfun : (TauCeti.Lie.conjDiffeomorph (I := 𝓘(ℝ, E × ℝ)) (n := 1) p :
+      SemidirectProdR A → SemidirectProdR A) =
+      (toProd A).symm ∘
+        (fun q : E × ℝ ↦ (p.horiz + expOp A p.vert q.1 - expOp A q.2 p.horiz, q.2)) ∘
+        toProd A := by
+    funext q; rw [TauCeti.Lie.conjDiffeomorph_apply, conj_eq]; rfl
+  rw [hfun]
+  have h1 : HasFDerivAt (fun q : E × ℝ ↦ p.horiz + expOp A p.vert q.1)
+      ((expOp A p.vert).comp (ContinuousLinearMap.fst ℝ E ℝ)) 0 :=
+    ((expOp A p.vert).comp (ContinuousLinearMap.fst ℝ E ℝ)).hasFDerivAt.const_add p.horiz
+  have h2_deriv : HasDerivAt (fun s : ℝ ↦ expOp A s p.horiz) (A p.horiz) 0 := by
+    simpa using hasDerivAt_expOp_apply A p.horiz 0
+  have h2 : HasFDerivAt (fun q : E × ℝ ↦ expOp A q.2 p.horiz)
+      ((ContinuousLinearMap.toSpanSingleton ℝ (A p.horiz)).comp
+        (ContinuousLinearMap.snd ℝ E ℝ)) 0 := by
+    have h2' := h2_deriv.hasFDerivAt
+    rw [← show ContinuousLinearMap.snd ℝ E ℝ (0 : E × ℝ) = 0 from rfl] at h2'
+    exact h2'.comp (0 : E × ℝ) (ContinuousLinearMap.snd ℝ E ℝ).hasFDerivAt
+  exact ((h1.sub h2).prodMk (ContinuousLinearMap.snd ℝ E ℝ).hasFDerivAt).hasMFDerivAt
+
+/-- Explicit formula for `Ad_p` on `T₁(SemidirectProdR A)` in model coordinates `E × ℝ`:
+`Ad_{(v, t)} (u, τ) = (exp(t A) u - τ • A v, τ)`. -/
+theorem tangentSpaceCastModel_adjointContinuousLinearMap (p : SemidirectProdR A)
+    (v : GroupLieAlgebra 𝓘(ℝ, E × ℝ) (SemidirectProdR A)) :
+    tangentSpaceCastModel 𝓘(ℝ, E × ℝ) (1 : SemidirectProdR A)
+        (TauCeti.Lie.adjointContinuousLinearMap (I := 𝓘(ℝ, E × ℝ)) p v) =
+      (expOp A p.vert (tangentSpaceCastModel 𝓘(ℝ, E × ℝ) (1 : SemidirectProdR A) v).1 -
+          (tangentSpaceCastModel 𝓘(ℝ, E × ℝ) (1 : SemidirectProdR A) v).2 • A p.horiz,
+        (tangentSpaceCastModel 𝓘(ℝ, E × ℝ) (1 : SemidirectProdR A) v).2) := by
+  rw [TauCeti.Lie.adjointContinuousLinearMap_apply, (hasMFDerivAt_conj p).mfderiv]
+  change (((expOp A p.vert).comp (ContinuousLinearMap.fst ℝ E ℝ) -
+      (ContinuousLinearMap.toSpanSingleton ℝ (A p.horiz)).comp
+        (ContinuousLinearMap.snd ℝ E ℝ)).prod
+    (ContinuousLinearMap.snd ℝ E ℝ))
+    (tangentSpaceCastModel 𝓘(ℝ, E × ℝ) (1 : SemidirectProdR A) v) = _
+  simp
+
+/-- Explicit formula for `tangentAd p` on `SemidirectProdR A` in model coordinates `E × ℝ`. -/
+theorem tangentAd_apply (p : SemidirectProdR A)
+    (v : GroupLieAlgebra 𝓘(ℝ, E × ℝ) (SemidirectProdR A)) :
+    tangentSpaceCastModel 𝓘(ℝ, E × ℝ) (1 : SemidirectProdR A)
+        (TauCeti.Lie.tangentAd (I := 𝓘(ℝ, E × ℝ)) p v) =
+      (expOp A p.vert (tangentSpaceCastModel 𝓘(ℝ, E × ℝ) (1 : SemidirectProdR A) v).1 -
+          (tangentSpaceCastModel 𝓘(ℝ, E × ℝ) (1 : SemidirectProdR A) v).2 • A p.horiz,
+        (tangentSpaceCastModel 𝓘(ℝ, E × ℝ) (1 : SemidirectProdR A) v).2) := by
+  rw [TauCeti.Lie.tangentAd_apply]
+  exact tangentSpaceCastModel_adjointContinuousLinearMap p v
+
+/-- Coordinates of `tangentAd p v` under `(ofProd A).symm`. -/
+theorem ofProd_symm_tangentAd (p : SemidirectProdR A)
+    (v : GroupLieAlgebra 𝓘(ℝ, E × ℝ) (SemidirectProdR A)) :
+    (ofProd A).symm (TauCeti.Lie.tangentAd (I := 𝓘(ℝ, E × ℝ)) p v) =
+      (expOp A p.vert ((ofProd A).symm v).1 - ((ofProd A).symm v).2 • A p.horiz,
+        ((ofProd A).symm v).2) :=
+  tangentAd_apply p v
+
+/-- For a horizontal element `g = (v, 0)`, `Ad_g Z = Z - (A v, 0)`. -/
+theorem tangentAd_horiz_reebLie (A : E →L[ℝ] E) (v : E) :
+    TauCeti.Lie.tangentAd (I := 𝓘(ℝ, E × ℝ)) (mk (A := A) v 0) (reebLie A) =
+      reebLie A - horizLie A (A v) := by
+  apply (ofProd A).symm.injective
+  rw [ofProd_symm_tangentAd, map_sub]
+  simp
+
+/-- Horizontal elements act trivially by `Ad` on the horizontal subalgebra `E × {0}`. -/
+theorem tangentAd_horiz_horizLie (A : E →L[ℝ] E) (v u : E) :
+    TauCeti.Lie.tangentAd (I := 𝓘(ℝ, E × ℝ)) (mk (A := A) v 0) (horizLie A u) = horizLie A u := by
+  apply (ofProd A).symm.injective
+  rw [ofProd_symm_tangentAd]
+  simp
+
+/-- Eigenvector invariance under the full adjoint action: if `A u = c • u`, then every element
+`g ∈ SemidirectProdR A` scales `(u, 0)` by `exp (g.vert * c)`. -/
+theorem tangentAd_eigen_horizLie {A : E →L[ℝ] E} {u : E} {c : ℝ}
+    (hu : A u = c • u) (g : SemidirectProdR A) :
+    TauCeti.Lie.tangentAd (I := 𝓘(ℝ, E × ℝ)) g (horizLie A u) =
+      Real.exp (g.vert * c) • horizLie A u := by
+  apply (ofProd A).symm.injective
+  rw [ofProd_symm_tangentAd, map_smul]
+  simp [expOp_apply_of_eigen hu]
+
+end AdjointAction
+
+/-! ### 6. Left-invariant nondegenerate metrics, bilinear builders, and Koszul formula -/
 
 section BilinearBuilders
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -798,15 +958,11 @@ theorem apply_mulInvariantVectorField_eq
   simpa only [bracket_ofProd_eq, leftInvariantMetric_one_ofProd] using hc d₀
 end Koszul
 
-/-! ### 6. Nontrivial witnesses in dimensions `2 + 1` and `4 + 1` -/
+/-! ### 7. Nontrivial witnesses in dimensions `2 + 1` and `4 + 1` -/
 
 section Witnesses
 
-/-- Nontrivial witness at `d = 2`: the homothetic solvable group `ℝ² ⋊_{id} ℝ` (simply connected
-real-analytic Lie group) is non-abelian (`⁅reebLie, horizLie e₀⁆ = horizLie e₀ ≠ 0`) and admits a
-left-invariant nondegenerate metric of Lorentzian signature `(2, 1)` (`diag(1, -1)` on `ℝ²` and
-`+1` on `ℝ`) exhibiting spacelike, timelike, and nonzero null directions. -/
-theorem exists_witness_fin2_signature_2_1 :
+private theorem exists_witness_fin2_signature_2_1 :
     let E := EuclideanSpace ℝ (Fin 2)
     let A : E →L[ℝ] E := ContinuousLinearMap.id ℝ E
     let e0 : E := EuclideanSpace.single (0 : Fin 2) (1 : ℝ)
@@ -845,12 +1001,7 @@ private def skewContactOp4 : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace
 private theorem skewContactOp4_apply (u : EuclideanSpace ℝ (Fin 4)) :
     skewContactOp4 u = WithLp.toLp 2 ![-u 1, u 0, -u 3, u 2] := (rfl)
 
-/-- Nontrivial witness at `d = 4`: there exists a skew-symmetric complex-structure operator `A` on
-`EuclideanSpace ℝ (Fin 4)` (`A² = -I`, `⟨A u, v⟩ = -⟨u, A v⟩`) whose simply connected real-analytic
-solvable group `ℝ⁴ ⋊_A ℝ` is non-abelian (`⁅reebLie, horizLie e₀⁆ = horizLie e₁ ≠ 0`) and carries a
-left-invariant nondegenerate metric of signature `(3, 2)` (`diag(1, 1, -1, -1)` on `ℝ⁴` and `+1` on
-`ℝ`). -/
-theorem exists_witness_fin4_signature_3_2 :
+private theorem exists_witness_fin4_signature_3_2 :
     let E := EuclideanSpace ℝ (Fin 4)
     let e0 : E := EuclideanSpace.single (0 : Fin 4) (1 : ℝ)
     let e1 : E := EuclideanSpace.single (1 : Fin 4) (1 : ℝ)

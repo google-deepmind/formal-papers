@@ -29,6 +29,11 @@ Lean axioms:
    `PaperLib.QuantumChannel.IsHermitianPreserving.traceNorm_tensorId_le_diamondNorm`,
    `PaperLib.QuantumChannel.diamondNorm_id_fin_two`, and
    `PaperLib.QuantumChannel.diamondNorm_transposeMap_fin_two`.
+
+## References
+
+* Xuanqiang Zhao, Lei Zhang, Benchi Zhao, Xin Wang, *Power of quantum measurement in simulating
+  unphysical operations*, arXiv:2309.09963 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -67,6 +67,8 @@ part `PaperLib.Analysis.WalshFourier.unitCZBadSum` under standard Lean axioms.
   series*, J. Approx. Theory **151** (2007), 1–19, doi:10.1016/j.jat.2007.05.004.
 * J. M. Wilson, *Weighted inequalities for the dyadic square function without dyadic $A_\infty$*,
   Duke Math. J. **55** (1987), no. 1, 19–49, doi:10.1215/s0012-7094-87-05502-5.
+* Ushangi Goginava, *de la Vallée Poussin Means of Walsh-Fourier Expansions*, arXiv:2605.05135
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -468,18 +470,18 @@ private lemma unitCZCubes_eq_calderonZygmundCubes (f : ℝ → ℝ) (t₀ : ℝ)
   unitCZCubes_def f t₀
 
 private lemma subsingleton_support_unitCZBad (f : ℝ → ℝ) (t₀ x : ℝ) :
-    (Function.support fun q : unitCZCubes f t₀ ↦ unitCZBad f q.1 x).Subsingleton := by
+    (Function.support fun q : unitCZCubes f t₀ ↦ unitCZBad f q.val x).Subsingleton := by
   have hsub := TauCeti.subsingleton_support_calderonZygmundBad (czUnitLift f) (ENNReal.ofReal t₀)
     (fun _ : Fin 1 ↦ x)
   intro q₁ hq₁ q₂ hq₂
   have he : unitCZCubes f t₀ =
       TauCeti.calderonZygmundCubes (fun y : Fin 1 → ℝ ↦ ‖czUnitLift f y‖ₑ) (ENNReal.ofReal t₀) :=
     unitCZCubes_eq_calderonZygmundCubes f t₀
-  have hm₁ : (⟨q₁.1, he ▸ q₁.2⟩ : TauCeti.calderonZygmundCubes _ _) ∈ Function.support
+  have hm₁ : (⟨q₁.val, he ▸ q₁.property⟩ : TauCeti.calderonZygmundCubes _ _) ∈ Function.support
       (fun q : TauCeti.calderonZygmundCubes (fun y : Fin 1 → ℝ ↦ ‖czUnitLift f y‖ₑ)
         (ENNReal.ofReal t₀) ↦ TauCeti.calderonZygmundBad (czUnitLift f) q (fun _ ↦ x)) :=
     Function.mem_support.2 (by simpa only [unitCZBad_def] using Function.mem_support.1 hq₁)
-  have hm₂ : (⟨q₂.1, he ▸ q₂.2⟩ : TauCeti.calderonZygmundCubes _ _) ∈ Function.support
+  have hm₂ : (⟨q₂.val, he ▸ q₂.property⟩ : TauCeti.calderonZygmundCubes _ _) ∈ Function.support
       (fun q : TauCeti.calderonZygmundCubes (fun y : Fin 1 → ℝ ↦ ‖czUnitLift f y‖ₑ)
         (ENNReal.ofReal t₀) ↦ TauCeti.calderonZygmundBad (czUnitLift f) q (fun _ ↦ x)) :=
     Function.mem_support.2 (by simpa only [unitCZBad_def] using Function.mem_support.1 hq₂)
@@ -496,10 +498,10 @@ def unitCZBadCubesLt (f : ℝ → ℝ) (t₀ : ℝ) (m : ℕ) : Finset (ℤ × (
 
 /-- Total Calderón–Zygmund bad-part series `∑' q ∈ unitCZCubes f t₀, unitCZBad f q x`. -/
 def unitCZBadSum (f : ℝ → ℝ) (t₀ : ℝ) (x : ℝ) : ℝ :=
-  ∑' q : unitCZCubes f t₀, unitCZBad f q.1 x
+  ∑' q : unitCZCubes f t₀, unitCZBad f q.val x
 
 theorem unitCZBadSum_def (f : ℝ → ℝ) (t₀ : ℝ) (x : ℝ) :
-    unitCZBadSum f t₀ x = ∑' q : unitCZCubes f t₀, unitCZBad f q.1 x := (rfl)
+    unitCZBadSum f t₀ x = ∑' q : unitCZCubes f t₀, unitCZBad f q.val x := (rfl)
 
 /-- Level-`< m` truncated Calderón–Zygmund bad-part sum on `[0, 1)`. -/
 def unitCZBadTrunc (f : ℝ → ℝ) (t₀ : ℝ) (m : ℕ) (x : ℝ) : ℝ :=
@@ -639,10 +641,10 @@ theorem unitCZBadSum_eq_indicator_sub_unitCZGood (f : ℝ → ℝ) (t₀ : ℝ) 
       TauCeti.calderonZygmundCubes (fun y : Fin 1 → ℝ ↦ ‖czUnitLift f y‖ₑ) (ENNReal.ofReal t₀) :=
     unitCZCubes_eq_calderonZygmundCubes f t₀
   have heq : (∑' q : TauCeti.calderonZygmundCubes (fun y : Fin 1 → ℝ ↦ ‖czUnitLift f y‖ₑ)
-        (ENNReal.ofReal t₀), TauCeti.calderonZygmundBad (czUnitLift f) q.1 (fun _ ↦ x)) =
+        (ENNReal.ofReal t₀), TauCeti.calderonZygmundBad (czUnitLift f) q.val (fun _ ↦ x)) =
       unitCZBadSum f t₀ x := by
     have hswap : ∀ (S₁ S₂ : Set (ℤ × (Fin 1 → ℤ))) (_ : S₁ = S₂) (g : ℤ × (Fin 1 → ℤ) → ℝ),
-        (∑' q : S₁, g q.1) = ∑' q : S₂, g q.1 := by
+        (∑' q : S₁, g q.val) = ∑' q : S₂, g q.val := by
       rintro S _ rfl _; rfl
     rw [unitCZBadSum_def]
     simp only [unitCZBad_def]
@@ -670,14 +672,14 @@ theorem integrable_unitCZBadSum {f : ℝ → ℝ}
 
 /-- Pointwise extended-norm identity `‖unitCZBadSum f t₀ x‖ₑ = ∑' q, ‖unitCZBad f q x‖ₑ`. -/
 theorem enorm_unitCZBadSum_eq_tsum (f : ℝ → ℝ) (t₀ : ℝ) (x : ℝ) :
-    ‖unitCZBadSum f t₀ x‖ₑ = ∑' q : unitCZCubes f t₀, ‖unitCZBad f q.1 x‖ₑ := by
+    ‖unitCZBadSum f t₀ x‖ₑ = ∑' q : unitCZCubes f t₀, ‖unitCZBad f q.val x‖ₑ := by
   have hsub := subsingleton_support_unitCZBad f t₀ x
-  by_cases hex : ∃ q₀ : unitCZCubes f t₀, unitCZBad f q₀.1 x ≠ 0
+  by_cases hex : ∃ q₀ : unitCZCubes f t₀, unitCZBad f q₀.val x ≠ 0
   · obtain ⟨q₀, hq₀⟩ := hex
-    have hzero : ∀ q : unitCZCubes f t₀, q ≠ q₀ → unitCZBad f q.1 x = 0 := fun q hne ↦ by
+    have hzero : ∀ q : unitCZCubes f t₀, q ≠ q₀ → unitCZBad f q.val x = 0 := fun q hne ↦ by
       by_contra hnz
       exact hne (hsub hnz hq₀)
-    rw [show unitCZBadSum f t₀ x = unitCZBad f q₀.1 x from tsum_eq_single q₀ hzero,
+    rw [show unitCZBadSum f t₀ x = unitCZBad f q₀.val x from tsum_eq_single q₀ hzero,
       tsum_eq_single q₀ fun q hne ↦ by simp [hzero q hne]]
   · push Not at hex
     simp [unitCZBadSum_def, hex]
@@ -686,15 +688,15 @@ theorem enorm_unitCZBadSum_eq_tsum (f : ℝ → ℝ) (t₀ : ℝ) (x : ℝ) :
 theorem abs_unitCZBadTrunc_le_abs_unitCZBadSum (f : ℝ → ℝ) (t₀ : ℝ) (m : ℕ) (x : ℝ) :
     |unitCZBadTrunc f t₀ m x| ≤ |unitCZBadSum f t₀ x| := by
   have hsub := subsingleton_support_unitCZBad f t₀ x
-  by_cases hex : ∃ q₀ : unitCZCubes f t₀, unitCZBad f q₀.1 x ≠ 0
+  by_cases hex : ∃ q₀ : unitCZCubes f t₀, unitCZBad f q₀.val x ≠ 0
   · obtain ⟨q₀, hq₀⟩ := hex
-    have hzero : ∀ q ∈ unitCZCubes f t₀, q ≠ q₀.1 → unitCZBad f q x = 0 := fun q hq hne ↦ by
+    have hzero : ∀ q ∈ unitCZCubes f t₀, q ≠ q₀.val → unitCZBad f q x = 0 := fun q hq hne ↦ by
       by_contra hnz
       exact hne (congrArg Subtype.val (hsub (x := ⟨q, hq⟩) hnz hq₀))
-    rw [show unitCZBadSum f t₀ x = unitCZBad f q₀.1 x from
-      tsum_eq_single q₀ fun q hne ↦ hzero q.1 q.2 (fun h ↦ hne (Subtype.ext h))]
-    by_cases hmem : q₀.1 ∈ unitCZBadCubesLt f t₀ m
-    · rw [show unitCZBadTrunc f t₀ m x = unitCZBad f q₀.1 x from Finset.sum_eq_single q₀.1
+    rw [show unitCZBadSum f t₀ x = unitCZBad f q₀.val x from
+      tsum_eq_single q₀ fun q hne ↦ hzero q.val q.property (fun h ↦ hne (Subtype.ext h))]
+    by_cases hmem : q₀.val ∈ unitCZBadCubesLt f t₀ m
+    · rw [show unitCZBadTrunc f t₀ m x = unitCZBad f q₀.val x from Finset.sum_eq_single q₀.val
         (fun q hq hne ↦ hzero q (mem_unitCZBadCubesLt_sub hq).1 hne) (fun h ↦ absurd hmem h)]
     · rw [show unitCZBadTrunc f t₀ m x = 0 from Finset.sum_eq_zero fun q hq ↦
         hzero q (mem_unitCZBadCubesLt_sub hq).1 (fun h ↦ hmem (h ▸ hq)), abs_zero]
@@ -780,46 +782,49 @@ theorem setLIntegral_Ico_enorm_unitCZBad_eq {f : ℝ → ℝ}
 theorem tsum_lintegral_enorm_unitCZBad_le {f : ℝ → ℝ}
     (hf : IntegrableOn f (Set.Ico (0 : ℝ) 1) volume)
     {t₀ : ℝ} (ht₀ : ∫ x in Set.Ico (0 : ℝ) 1, |f x| < t₀) :
-    ∑' q : unitCZCubes f t₀, ∫⁻ y in unitCZInterval q.1, ‖unitCZBad f q.1 y‖ₑ ≤
+    ∑' q : unitCZCubes f t₀, ∫⁻ y in unitCZInterval q.val, ‖unitCZBad f q.val y‖ₑ ≤
       2 * ∫⁻ y in Set.Ico (0 : ℝ) 1, ‖f y‖ₑ := by
   have : Countable (unitCZCubes f t₀) := (Set.to_countable _).to_subtype
-  have hdisj : Pairwise (Function.onFun Disjoint fun q : unitCZCubes f t₀ ↦ unitCZInterval q.1) :=
-    fun q₁ q₂ hne ↦ pairwiseDisjoint_unitCZInterval hf ht₀ q₁.2 q₂.2 (fun h ↦ hne (Subtype.ext h))
-  calc ∑' q : unitCZCubes f t₀, ∫⁻ y in unitCZInterval q.1, ‖unitCZBad f q.1 y‖ₑ
-      ≤ ∑' q : unitCZCubes f t₀, (2 * ∫⁻ y in unitCZInterval q.1, ‖f y‖ₑ) :=
-        tsum_le_tsum fun q ↦ lintegral_enorm_unitCZBad_le hf ht₀ q.2
-    _ = 2 * ∑' q : unitCZCubes f t₀, ∫⁻ y in unitCZInterval q.1, ‖f y‖ₑ := ENNReal.tsum_mul_left
-    _ = 2 * ∫⁻ y in ⋃ q : unitCZCubes f t₀, unitCZInterval q.1, ‖f y‖ₑ := by
-        rw [← lintegral_iUnion (fun q : unitCZCubes f t₀ ↦ measurableSet_unitCZInterval q.1) hdisj]
+  have hdisj : Pairwise (Function.onFun Disjoint fun q : unitCZCubes f t₀ ↦ unitCZInterval q.val) :=
+    fun q₁ q₂ hne ↦ pairwiseDisjoint_unitCZInterval hf ht₀ q₁.property q₂.property (fun h ↦ hne
+        (Subtype.ext h))
+  calc ∑' q : unitCZCubes f t₀, ∫⁻ y in unitCZInterval q.val, ‖unitCZBad f q.val y‖ₑ
+      ≤ ∑' q : unitCZCubes f t₀, (2 * ∫⁻ y in unitCZInterval q.val, ‖f y‖ₑ) :=
+        tsum_le_tsum fun q ↦ lintegral_enorm_unitCZBad_le hf ht₀ q.property
+    _ = 2 * ∑' q : unitCZCubes f t₀, ∫⁻ y in unitCZInterval q.val, ‖f y‖ₑ := ENNReal.tsum_mul_left
+    _ = 2 * ∫⁻ y in ⋃ q : unitCZCubes f t₀, unitCZInterval q.val, ‖f y‖ₑ := by
+        rw [← lintegral_iUnion
+            (fun q : unitCZCubes f t₀ ↦ measurableSet_unitCZInterval q.val) hdisj]
     _ ≤ 2 * ∫⁻ y in Set.Ico (0 : ℝ) 1, ‖f y‖ₑ := by
         refine mul_le_mul_of_nonneg_left (lintegral_mono_set fun y hy ↦ ?_) zero_le
         obtain ⟨q, hyq⟩ := Set.mem_iUnion.1 hy
-        exact (unitCZCube_props hf ht₀ q.2).2.2.2.2.2.2.2 hyq
+        exact (unitCZCube_props hf ht₀ q.property).2.2.2.2.2.2.2 hyq
 
 /-- Termwise commutation of Walsh–Fourier coefficients with `unitCZBadSum f t₀`. -/
 theorem walshCoeff_unitCZBadSum_eq {f : ℝ → ℝ}
     (hf : IntegrableOn f (Set.Ico (0 : ℝ) 1) volume)
     {t₀ : ℝ} (ht₀ : ∫ x in Set.Ico (0 : ℝ) 1, |f x| < t₀) (r : ℕ) :
-    walshCoeff (unitCZBadSum f t₀) r = ∑' q : unitCZCubes f t₀, walshCoeff (unitCZBad f q.1) r := by
+    walshCoeff (unitCZBadSum f t₀) r =
+        ∑' q : unitCZCubes f t₀, walshCoeff (unitCZBad f q.val) r := by
   have : Countable (unitCZCubes f t₀) := (Set.to_countable _).to_subtype
   have heq_mul : (fun x ↦ unitCZBadSum f t₀ x * walshFun r x) =
-      fun x ↦ ∑' q : unitCZCubes f t₀, unitCZBad f q.1 x * walshFun r x :=
+      fun x ↦ ∑' q : unitCZCubes f t₀, unitCZBad f q.val x * walshFun r x :=
     funext fun x ↦ by dsimp only [unitCZBadSum]; exact tsum_mul_right.symm
   rw [walshCoeff_def, heq_mul]
   have haes : ∀ q : unitCZCubes f t₀,
-      AEStronglyMeasurable (fun x ↦ unitCZBad f q.1 x * walshFun r x)
+      AEStronglyMeasurable (fun x ↦ unitCZBad f q.val x * walshFun r x)
         (volume.restrict (Set.Ico 0 1)) := fun q ↦
-    (integrable_unitCZBad hf q.1).aestronglyMeasurable.restrict.mul
+    (integrable_unitCZBad hf q.val).aestronglyMeasurable.restrict.mul
       (measurable_walshFun r).aestronglyMeasurable
   have hlint_ne : (∑' q : unitCZCubes f t₀,
-      ∫⁻ x in Set.Ico (0 : ℝ) 1, ‖unitCZBad f q.1 x * walshFun r x‖ₑ) ≠ ⊤ := by
+      ∫⁻ x in Set.Ico (0 : ℝ) 1, ‖unitCZBad f q.val x * walshFun r x‖ₑ) ≠ ⊤ := by
     have hterm : ∀ q : unitCZCubes f t₀,
-        (∫⁻ x in Set.Ico (0 : ℝ) 1, ‖unitCZBad f q.1 x * walshFun r x‖ₑ) =
-          ∫⁻ x in unitCZInterval q.1, ‖unitCZBad f q.1 x‖ₑ := fun q ↦ by
-      rw [show (fun x ↦ ‖unitCZBad f q.1 x * walshFun r x‖ₑ) = fun x ↦ ‖unitCZBad f q.1 x‖ₑ from
+        (∫⁻ x in Set.Ico (0 : ℝ) 1, ‖unitCZBad f q.val x * walshFun r x‖ₑ) =
+          ∫⁻ x in unitCZInterval q.val, ‖unitCZBad f q.val x‖ₑ := fun q ↦ by
+      rw [show (fun x ↦ ‖unitCZBad f q.val x * walshFun r x‖ₑ) = fun x ↦ ‖unitCZBad f q.val x‖ₑ from
         funext fun x ↦ by
           rw [Real.eNorm_eq_ofReal_abs, Real.eNorm_eq_ofReal_abs, abs_mul, abs_walshFun, mul_one]]
-      exact setLIntegral_Ico_enorm_unitCZBad_eq hf ht₀ q.2
+      exact setLIntegral_Ico_enorm_unitCZBad_eq hf ht₀ q.property
     simp_rw [hterm]
     exact ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofNat_ne_top hf.2.ne)
       (tsum_lintegral_enorm_unitCZBad_le hf ht₀)
@@ -860,19 +865,19 @@ theorem walshFunPartialSum_unitCZBadSum_eq_trunc {f : ℝ → ℝ}
   have hr_lt : r < 2 ^ m := (Finset.mem_range.1 hr).trans_le hk
   congr 1
   rw [walshCoeff_unitCZBadSum_eq hf ht₀ r]
-  have hzero : ∀ q : unitCZCubes f t₀, q.1 ∉ unitCZBadCubesLt f t₀ m →
-      walshCoeff (unitCZBad f q.1) r = 0 := fun q hnq ↦ by
-    have hge : m ≤ unitCZLevel q.1 := by
+  have hzero : ∀ q : unitCZCubes f t₀, q.val ∉ unitCZBadCubesLt f t₀ m →
+      walshCoeff (unitCZBad f q.val) r = 0 := fun q hnq ↦ by
+    have hge : m ≤ unitCZLevel q.val := by
       by_contra! hlt
-      exact hnq ((mem_unitCZBadCubesLt_iff hf ht₀).2 ⟨q.2, hlt⟩)
-    exact walshCoeff_unitCZBad_eq_zero_of_lt hf ht₀ q.2 hge hr_lt
+      exact hnq ((mem_unitCZBadCubesLt_iff hf ht₀).2 ⟨q.property, hlt⟩)
+    exact walshCoeff_unitCZBad_eq_zero_of_lt hf ht₀ q.property hge hr_lt
   let toCube : {x // x ∈ unitCZBadCubesLt f t₀ m} → unitCZCubes f t₀ :=
-    fun q ↦ ⟨q.1, (mem_unitCZBadCubesLt_sub q.2).1⟩
+    fun q ↦ ⟨q.val, (mem_unitCZBadCubesLt_sub q.property).1⟩
   have hinj : Function.Injective toCube :=
     fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : unitCZCubes f t₀ → _) h)
   let F : Finset (unitCZCubes f t₀) := (unitCZBadCubesLt f t₀ m).attach.map ⟨toCube, hinj⟩
-  have htail : ∀ q ∉ F, walshCoeff (unitCZBad f q.1) r = 0 := fun q hnq ↦
-    hzero q fun hm ↦ hnq (Finset.mem_map.2 ⟨⟨q.1, hm⟩, Finset.mem_attach _ _, Subtype.ext rfl⟩)
+  have htail : ∀ q ∉ F, walshCoeff (unitCZBad f q.val) r = 0 := fun q hnq ↦
+    hzero q fun hm ↦ hnq (Finset.mem_map.2 ⟨⟨q.val, hm⟩, Finset.mem_attach _ _, Subtype.ext rfl⟩)
   rw [tsum_eq_sum htail, Finset.sum_map]
   simp only [Function.Embedding.coeFn_mk, toCube]
   rw [Finset.sum_attach (unitCZBadCubesLt f t₀ m) (fun q ↦ walshCoeff (unitCZBad f q) r),

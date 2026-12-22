@@ -38,6 +38,11 @@ weighted Hölder interpolation, dilation identities, and Young's convolution ine
   `∑ j, M_{η_j} ∘ hpFinSliceCLM j`.
 * `MeasureTheory.exists_eLpNorm_hpSmallCapSynthCLM_Lq_le`: localized `(q, q)` simple-function
   bound with scale factor `R ^ (m - (2 m + 1) / q)`.
+
+## References
+
+* Changkeun Oh, *On decoupling and restriction estimates*, arXiv:2503.14276 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,7 +109,7 @@ private theorem memLp_fin_slice_two {d k : ℕ}
     (u : Lp ℂ 2 ((Measure.count : Measure (Fin k)).prod
       (volume : Measure (EuclideanSpace ℝ (Fin d))))) (j : Fin k) :
     MemLp (fun x ↦ u (j, x)) 2 volume :=
-  memLp_iff.mpr ((by
+  (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr ((by
     rw [← ENNReal.rpow_le_rpow_iff (by positivity : (0 : ℝ) < 2),
       eLpNorm_finCount_prod_two_sq u]
     exact Finset.single_le_sum (f := fun i : Fin k ↦ eLpNorm (fun y ↦ u (i, y)) 2 volume ^ (2 : ℝ))
@@ -243,9 +248,9 @@ private theorem fourier_schwartz_mul_integrable {d : ℕ}
   have hP_int : Integrable P (volume.prod volume) := by
     have hc : Continuous fun p : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d) ↦
         (Real.fourierChar (-⟪p.1, ζ⟫) : ℂ) * ((Real.fourierChar ⟪p.2, p.1⟫ : ℂ) * Φ p.2) :=
-      (continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+      (continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
         (continuous_fst.inner continuous_const).neg)).mul
-        ((continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+        ((continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
           (continuous_snd.inner continuous_fst))).mul ((𝓕 φ).continuous.comp continuous_snd))
     exact (hf_int.norm.mul_prod (𝓕 φ).integrable.norm).mono'
       (hc.aestronglyMeasurable.mul hf_int.aestronglyMeasurable.comp_fst)
@@ -307,7 +312,8 @@ private theorem unitLocBump_lintegral_pos_lt_top (d : ℕ) {s : ℝ} (hs1 : 1 �
       _ ≤ ∫⁻ z, ‖unitLocBump d z‖ₑ ^ s := setLIntegral_le_lintegral _ _
   · have hmem : MemLp (unitLocBump d) (ENNReal.ofReal s) volume :=
       MemLp.of_le_of_le (memLp_one_iff_integrable.mpr (unitLocBump d).integrable)
-        ((unitLocBump d).memLp ∞ volume) one_ne_zero (ENNReal.one_le_ofReal.mpr hs1) le_top
+        ((unitLocBump d).memLp ∞ ENNReal.top_ne_zero volume) one_ne_zero
+        (ENNReal.one_le_ofReal.mpr hs1) le_top
     have hlt := hmem.eLpNorm_lt_top
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hs0).ne'
         ENNReal.ofReal_ne_top (unitLocBump d).continuous.aestronglyMeasurable,
@@ -482,7 +488,7 @@ private theorem synth_slice_hy {m k : ℕ} {v : Fin m → ℝ} (hv : IsSignVec v
       simp [H_y, G, h_yj, Finset.mul_sum, Finset.smul_sum]]
     exact integral_finsetSum _ fun j _ ↦ by
       have hc : Continuous fun x : E ↦ (Real.fourierChar (-⟪x, ζ⟫) : ℂ) * h_yj j x :=
-        (continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+        (continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
           (continuous_id.inner continuous_const).neg)).mul
           ((locBump hR_pos y).continuous.mul (hg_props j).1)
       exact (hh_int j).norm.mono' (by simpa only [Circle.smul_def, smul_eq_mul] using
@@ -605,7 +611,7 @@ theorem exists_eLpNorm_hpSmallCapSynthCLM_Lq_le {m : ℕ} {v : Fin m → ℝ} (h
   have hs_int : ∀ j : Fin k, Integrable (sSlice j) volume := fun j ↦ by
     have h2 : MemLp (sSlice j) 2 volume := (memLp_fin_slice_two (hs.toLp s) j).ae_eq
       (Measure.ae_count_iff.mp (Measure.ae_ae_of_ae_prod hs.coeFn_toLp) j)
-    exact (SimpleFunc.integrable_toLp two_ne_zero ENNReal.ofNat_ne_top h2).congr h2.coeFn_toLp
+    exact (SimpleFunc.integrable_toLp ENNReal.ofNat_ne_top h2).congr h2.coeFn_toLp
   let g (j : Fin k) : E → ℂ :=
     ⇑(𝓕⁻ (η j) : 𝓢(E, ℂ)) ⋆[ContinuousLinearMap.lsmul ℂ ℂ, volume] ⇑(sSlice j)
   let G : E → ℂ := fun x ↦ ∑ j : Fin k, g j x

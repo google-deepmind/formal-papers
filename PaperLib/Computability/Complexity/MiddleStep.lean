@@ -63,6 +63,12 @@ partial state-transition systems (`StateTransition`), over universe-polymorphic 
   `Digraph.not_savitchReach_directedPath_last`, `Digraph.savitchReach_succ_directedPath_last`
 - `StateTransition.nonempty_evalsToInTime_some_iff_reachesWithin`,
   `StateTransition.savitchReach_step_iff_nonempty_evalsToInTime`
+
+## References
+
+* Satyam Tyagi, Ganesh Murugesan, *Measuring Ransomware Lateral Movement Susceptibility via
+  Privilege-Weighted Adjacency Matrix Exponentiation*, arXiv:2508.21005 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

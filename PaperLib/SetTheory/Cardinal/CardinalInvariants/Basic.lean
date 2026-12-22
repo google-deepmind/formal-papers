@@ -119,6 +119,8 @@ This module develops the three fundamental Baire-space cardinal invariants on $\
   North-Holland, Amsterdam, DOI `10.1016/b978-0-444-86580-9.50006-9`.
 - A. R. Blass, *Combinatorial Cardinal Characteristics of the Continuum* (2009/2010), in
   *Handbook of Set Theory*, Springer, Dordrecht, DOI `10.1007/978-1-4020-5764-9_7`.
+* Renan Maneli Mezabarba, *Primeless proofs of the Menger and Rothberger games*,
+  arXiv:2609.28780 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -291,11 +293,11 @@ theorem covMeager_eq_sInf_closed_isNowhereDense :
       rintro _ ⟨t, ht, rfl⟩
       exact ⟨isClosed_closure, (hT₀nd t ht).closure⟩
     choose T hT_cnt hT_cn hT_sub using hsplit
-    let ℱ : Set (Set (ℕ → ℕ)) := ⋃ M : 𝒞, T M.1 M.2
+    let ℱ : Set (Set (ℕ → ℕ)) := ⋃ M : 𝒞, T M.val M.property
     have hℱ_cn : ∀ F ∈ ℱ, IsClosed F ∧ IsNowhereDense F := by
       intro F hF
       rcases Set.mem_iUnion.mp hF with ⟨M, hFM⟩
-      exact hT_cn M.1 M.2 F hFM
+      exact hT_cn M.val M.property F hFM
     have hℱ_cov : ⋃₀ ℱ = Set.univ := by
       refine Set.eq_univ_iff_forall.mpr fun x ↦ ?_
       have hx : x ∈ ⋃₀ 𝒞 := hcov ▸ Set.mem_univ x
@@ -304,17 +306,18 @@ theorem covMeager_eq_sInf_closed_isNowhereDense :
       exact Set.mem_sUnion.mpr ⟨F, Set.mem_iUnion.mpr ⟨⟨M, hM_mem⟩, hFT⟩, hxF⟩
     have hℱ_card : #ℱ ≤ covMeager := by
       calc
-        #ℱ ≤ #(Σ M : 𝒞, T M.1 M.2) := by
+        #ℱ ≤ #(Σ M : 𝒞, T M.val M.property) := by
           refine _root_.Cardinal.mk_le_of_surjective
-            (f := fun p : (Σ M : 𝒞, T M.1 M.2) ↦ ⟨p.2.1, Set.mem_iUnion.mpr ⟨p.1, p.2.2⟩⟩) ?_
+            (f := fun p : (Σ M : 𝒞, T M.val M.property) ↦
+              ⟨p.2.val, Set.mem_iUnion.mpr ⟨p.1, p.2.property⟩⟩) ?_
           rintro ⟨F, hF⟩
           rcases Set.mem_iUnion.mp hF with ⟨M, hFM⟩
           exact ⟨⟨M, ⟨F, hFM⟩⟩, rfl⟩
-        _ = _root_.Cardinal.sum (fun M : 𝒞 ↦ #(T M.1 M.2)) :=
-          _root_.Cardinal.mk_sigma (fun M : 𝒞 ↦ ↥(T M.1 M.2))
+        _ = _root_.Cardinal.sum (fun M : 𝒞 ↦ #(T M.val M.property)) :=
+          _root_.Cardinal.mk_sigma (fun M : 𝒞 ↦ ↥(T M.val M.property))
         _ ≤ _root_.Cardinal.sum (fun _ : 𝒞 ↦ (ℵ₀ : _root_.Cardinal.{0})) :=
           _root_.Cardinal.sum_le_sum _ _ fun M ↦
-            _root_.Cardinal.le_aleph0_iff_set_countable.mpr (hT_cnt M.1 M.2)
+            _root_.Cardinal.le_aleph0_iff_set_countable.mpr (hT_cnt M.val M.property)
         _ = #𝒞 * ℵ₀ := by simp [_root_.Cardinal.sum_const]
         _ = covMeager := by rw [hcard, covMeager_mul_aleph0]
     have hmem : #ℱ ∈ {κ : _root_.Cardinal.{0} |
@@ -477,7 +480,8 @@ theorem dominatingNumber_eq_sInf_isCompact_cover :
   refine le_antisymm ?_ ?_
   · refine le_csInf hSne ?_
     rintro κ ⟨𝒦, rfl, hKcomp, hKcov⟩
-    choose b hb using fun K : 𝒦 ↦ Descriptive.exists_le_of_isCompact_baire (hKcomp K.1 K.2)
+    choose b hb using fun K : 𝒦 ↦
+      Descriptive.exists_le_of_isCompact_baire (hKcomp K.val K.property)
     refine (dominatingNumber_le_of_dominating (𝒟 := Set.range b) fun g ↦ ?_).trans
       _root_.Cardinal.mk_range_le
     have hg : g ∈ ⋃₀ 𝒦 := hKcov ▸ Set.mem_univ g
@@ -485,7 +489,7 @@ theorem dominatingNumber_eq_sInf_isCompact_cover :
     exact ⟨b ⟨K, hKmem⟩, ⟨⟨K, hKmem⟩, rfl⟩, Eventually.of_forall (hb ⟨K, hKmem⟩ g hgK)⟩
   · obtain ⟨𝒟, hcard, h𝒟⟩ := exists_dominating_mk_eq_dominatingNumber
     let boxFun : 𝒟 × List ℕ → (ℕ → ℕ) := fun ⟨f, u⟩ n ↦
-      if h : n < u.length then u[n] else f.1 n
+      if h : n < u.length then u[n] else f.val n
     let box : 𝒟 × List ℕ → Set (ℕ → ℕ) := fun p ↦ {g : ℕ → ℕ | g ≤ boxFun p}
     have hcomp : ∀ K ∈ Set.range box, IsCompact K := by
       rintro _ ⟨p, rfl⟩
@@ -556,7 +560,7 @@ theorem covMeager_le_dominatingNumber : covMeager ≤ dominatingNumber := by
 finitely branching pruned descriptive trees. -/
 theorem isCompact_iff_exists_finitelyBranching_body {K : Set (ℕ → ℕ)} :
     IsCompact K ↔ ∃ T : Descriptive.tree ℕ, Descriptive.Tree.IsPruned T ∧
-      (∀ u ∈ T, {a : ℕ | u ++ [a] ∈ T}.Finite) ∧ Descriptive.Tree.body T = K := by
+      (∀ u ∈ T, {a : ℕ | u ++ [a] ∈ T}.Finite) ∧ SetTheory.Descriptive.body T = K := by
   refine ⟨fun hK ↦ ?_, fun ⟨T, _, hfin, hbody⟩ ↦
     hbody ▸ Descriptive.Tree.isCompact_body_of_finitelyBranching hfin⟩
   obtain ⟨b, hb⟩ := Descriptive.exists_le_of_isCompact_baire hK
@@ -764,7 +768,7 @@ theorem not_countable_baireCompactBox_one :
   have hinj : Function.Injective ι := by
     intro ω₁ ω₂ h
     ext n
-    have hn : (ι ω₁).1 n = (ι ω₂).1 n := congrFun (congrArg Subtype.val h) n
+    have hn : (ι ω₁).val n = (ι ω₂).val n := congrFun (congrArg Subtype.val h) n
     cases h₁ : ω₁ n <;> cases h₂ : ω₂ n <;> simp_all [ι]
   have hle : 𝔠 ≤ #(Descriptive.baireCompactBox (fun _ ↦ 1) : Set (ℕ → ℕ)) := by
     simpa [_root_.Cardinal.power_def] using _root_.Cardinal.mk_le_of_injective hinj
@@ -900,7 +904,7 @@ theorem exists_cantor_compact_partition_baire :
       have hemb_inj : Function.Injective emb := by
         intro ω₁ ω₂ h
         ext n
-        have hn : (emb ω₁).1 n = (emb ω₂).1 n := congrFun (congrArg Subtype.val h) n
+        have hn : (emb ω₁).val n = (emb ω₂).val n := congrFun (congrArg Subtype.val h) n
         cases h₁ : ω₁ n <;> cases h₂ : ω₂ n <;> simp_all [emb]
       have hle : 𝔠 ≤ #(piece g) := by
         simpa [_root_.Cardinal.power_def] using _root_.Cardinal.mk_le_of_injective hemb_inj

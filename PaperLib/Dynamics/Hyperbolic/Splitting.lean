@@ -1,6 +1,6 @@
 module
 
-public import PaperLib.Dynamics.Topological.Expansivity
+public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 public import Mathlib.Topology.Algebra.Module.Equiv.Prod
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 
@@ -12,31 +12,42 @@ import TauCeti.Analysis.Normed.Group.CompatibleNorm
 
 This module develops discrete exponential dichotomies, Mather's adapted norm renormalization, and
 the two-sided discrete hyperbolic Green's operator for continuous linear automorphisms on real
-seminormed, normed, and Banach spaces: permanence under inversion and products, bounded-orbit
-characterizations of stable and unstable subspaces, metric two-sided expansivity, adapted-norm
-uniformity equivalence and strict one-step contraction, bounded bi-infinite difference inversion on
-`ℤ →ᵇ E` with operator-norm bound `C * (1 + lam) / (1 - lam)`, invertibility of `I - T`, and
-`[Nontrivial]` separation witnesses.
+seminormed, normed, and Banach spaces: permanence under inversion, products, and linear-isometry
+conjugation, bounded-orbit characterizations and uniqueness of stable/unstable splittings,
+one-step dichotomy construction, finite-window separation, metric two-sided expansivity,
+adapted-norm uniformity equivalence, strict one-step contraction, bounded bi-infinite difference
+inversion on `ℤ →ᵇ E` with operator-norm bound `C * (1 + lam) / (1 - lam)` and Mather-norm bound
+`(1 - ρ)⁻¹`, invertibility of `I - T`, and `[Nontrivial]` separation witnesses.
 
 ## Main declarations
 - `Dynamics.HasDiscreteDichotomyWith`, `Dynamics.HasDiscreteDichotomy`: discrete exponential
-  dichotomy predicates, inversion, and product permanence.
+  dichotomy predicates, inversion, product, and conjugation permanence, and one-step construction.
 - `Dynamics.HasDiscreteDichotomyWith.mem_range_proj_iff_isBounded_forwardOrbit`,
   `Dynamics.HasDiscreteDichotomyWith.mem_ker_proj_iff_isBounded_backwardOrbit`,
   `Dynamics.HasDiscreteDichotomyWith.eq_zero_of_isBounded_twoSidedOrbit`,
-  `Dynamics.HasDiscreteDichotomy.isTwoSidedExpansive`: bounded-orbit criteria and expansivity.
+  `Dynamics.HasDiscreteDichotomyWith.proj_eq`,
+  `Dynamics.HasDiscreteDichotomyWith.norm_sub_le_of_finiteWindow`,
+  `Dynamics.HasDiscreteDichotomyWith.eq_of_bounded_disp_semiconj`,
+  `Dynamics.HasDiscreteDichotomy.exists_lt_dist_zpow`: bounded-orbit criteria, uniqueness,
+  finite-window separation, and expansivity.
 - `Dynamics.matherAdaptedNorm`, `Dynamics.matherAddGroupNorm`,
   `Dynamics.uniformity_eq_matherAddGroupNorm`, `Dynamics.matherAdaptedNorm_apply_proj_le`: Mather's
-  adapted norm, uniformity equivalence, and one-step contraction.
+  adapted norm, uniformity equivalence, and strict one-step contraction.
 - `Dynamics.discreteDiffCLM`, `Dynamics.discreteGreenSeq`, `Dynamics.discreteGreenCLM`,
-  `Dynamics.discreteGreenCLE`, `Dynamics.idSubCLE`: Green's operator on `ℤ →ᵇ E` and `(I - T)⁻¹`.
+  `Dynamics.discreteGreenCLE`, `Dynamics.idSubCLE`,
+  `Dynamics.matherAdaptedNorm_discreteGreenCLM_le`: Green's operator on `ℤ →ᵇ E` and `(I - T)⁻¹`.
 - `Dynamics.hyperbolicScaleCLE`, `Dynamics.hasDiscreteDichotomyWith_hyperbolicScaleCLE`,
   `Dynamics.not_hasDiscreteDichotomy_refl`, `Dynamics.not_hasDiscreteDichotomyWith_refl`,
   `Dynamics.exists_nontrivial_not_hasDiscreteDichotomyWith`: `[Nontrivial]` positive and negative
   witnesses.
+
+## References
+
+* Bastien Dubail, Laurent Massoulié, *Accelerating Abelian Random Walks with Hyperbolic
+  Dynamics*, arXiv:2106.10079 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped BoundedContinuousFunction NNReal Topology Uniformity
 
@@ -79,6 +90,10 @@ private lemma cle_symm_pow_pow_apply (T : E ≃L[ℝ] E) (n : ℕ) (v : E) :
     (T.symm ^ n) ((T ^ n) v) = v := by
   rw [show T.symm = T⁻¹ from rfl, ← cle_mul_apply, inv_pow, inv_mul_cancel, cle_one_apply]
 
+private lemma cle_pow_symm_pow_apply (T : E ≃L[ℝ] E) (n : ℕ) (v : E) :
+    (T ^ n) ((T.symm ^ n) v) = v :=
+  cle_symm_pow_pow_apply T.symm n v
+
 private lemma cle_prodCongr_pow_apply (T : E ≃L[ℝ] E) (S : F ≃L[ℝ] F) (n : ℕ) (x : E × F) :
     ((T.prodCongr S) ^ n) x = ((T ^ n) x.1, (S ^ n) x.2) := by
   induction n generalizing x with
@@ -109,7 +124,7 @@ variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 /-- Discrete exponential dichotomy of `T : E ≃L[ℝ] E` with projection `P : E →L[ℝ] E`, constant
 `C ≥ 1`, and rate `0 < lam < 1`: `P` is idempotent and commutes with `T`, `T ^ n (P v)` decays at
 rate `C * lam ^ n`, and `T.symm ^ n (v - P v)` decays at rate `C * lam ^ n`. -/
-def HasDiscreteDichotomyWith (T : E ≃L[ℝ] E) (P : E →L[ℝ] E) (C lam : ℝ) : Prop :=
+@[expose] def HasDiscreteDichotomyWith (T : E ≃L[ℝ] E) (P : E →L[ℝ] E) (C lam : ℝ) : Prop :=
   IsIdempotentElem P ∧ Commute (T : E →L[ℝ] E) P ∧ 1 ≤ C ∧ 0 < lam ∧ lam < 1 ∧
     (∀ n : ℕ, ∀ v : E, ‖(T ^ n) (P v)‖ ≤ C * lam ^ n * ‖v‖) ∧
     (∀ n : ℕ, ∀ v : E, ‖(T.symm ^ n) (v - P v)‖ ≤ C * lam ^ n * ‖v‖)
@@ -157,7 +172,8 @@ lemma HasDiscreteDichotomyWith.norm_symm_pow_sub_proj_le {T : E ≃L[ℝ] E} {P 
     ‖(T.symm ^ n) (v - P v)‖ ≤ C * lam ^ n * ‖v‖ := h.2.2.2.2.2.2 n v
 
 /-- Existential discrete exponential dichotomy predicate for `T : E ≃L[ℝ] E`. -/
-def HasDiscreteDichotomy (T : E ≃L[ℝ] E) : Prop := ∃ P C lam, HasDiscreteDichotomyWith T P C lam
+@[expose] def HasDiscreteDichotomy (T : E ≃L[ℝ] E) : Prop :=
+  ∃ P C lam, HasDiscreteDichotomyWith T P C lam
 
 lemma hasDiscreteDichotomy_def (T : E ≃L[ℝ] E) :
     HasDiscreteDichotomy T = ∃ P C lam, HasDiscreteDichotomyWith T P C lam := rfl
@@ -171,7 +187,7 @@ lemma HasDiscreteDichotomyWith.hasDiscreteDichotomy {T : E ≃L[ℝ] E} {P : E �
 
 /-- Mather's adapted norm functional `‖v‖_{T, P, ρ}` associated with `T : E ≃L[ℝ] E`,
 `P : E →L[ℝ] E`, and scale parameter `ρ : ℝ`. -/
-noncomputable def matherAdaptedNorm (T : E ≃L[ℝ] E) (P : E →L[ℝ] E) (ρ : ℝ) (v : E) : ℝ :=
+@[expose] noncomputable def matherAdaptedNorm (T : E ≃L[ℝ] E) (P : E →L[ℝ] E) (ρ : ℝ) (v : E) : ℝ :=
   max (sSup (Set.range fun n : ℕ ↦ ρ⁻¹ ^ n * ‖(T ^ n) (P v)‖))
     (sSup (Set.range fun n : ℕ ↦ ρ⁻¹ ^ n * ‖(T.symm ^ n) (v - P v)‖))
 
@@ -190,6 +206,49 @@ lemma matherAdaptedNorm_def (T : E ≃L[ℝ] E) (P : E →L[ℝ] E) (ρ : ℝ) (
     matherAdaptedNorm T P ρ (-v) = matherAdaptedNorm T P ρ v := by
   rw [matherAdaptedNorm, matherAdaptedNorm, show -v - P (-v) = -(v - P v) by rw [map_neg]; abel]
   simp only [map_neg, norm_neg]
+
+private lemma sSup_range_nonneg_of_nonneg_zero (f : ℕ → ℝ) (h0 : 0 ≤ f 0) :
+    0 ≤ sSup (Set.range f) := by
+  by_cases hbd : BddAbove (Set.range f)
+  · exact h0.trans (le_csSup hbd ⟨0, rfl⟩)
+  · simp [Real.sSup_of_not_bddAbove hbd]
+
+/-- Nonnegativity `0 ≤ matherAdaptedNorm T P ρ v`. -/
+lemma matherAdaptedNorm_nonneg (T : E ≃L[ℝ] E) (P : E →L[ℝ] E) (ρ : ℝ) (v : E) :
+    0 ≤ matherAdaptedNorm T P ρ v :=
+  le_max_of_le_left (sSup_range_nonneg_of_nonneg_zero _ (by simp))
+
+/-- Decomposition `matherAdaptedNorm T P ρ v = max ‖P v‖_{T,P,ρ} ‖v - P v‖_{T,P,ρ}` for an
+idempotent projection `P`. -/
+theorem matherAdaptedNorm_eq_max_proj (T : E ≃L[ℝ] E) {P : E →L[ℝ] E}
+    (hP : IsIdempotentElem P) (ρ : ℝ) (v : E) :
+    matherAdaptedNorm T P ρ v =
+      max (matherAdaptedNorm T P ρ (P v)) (matherAdaptedNorm T P ρ (v - P v)) := by
+  have hs0 : sSup (Set.range fun _ : ℕ ↦ (0 : ℝ)) = 0 := by
+    have hr : (Set.range fun _ : ℕ ↦ (0 : ℝ)) = {0} :=
+      Set.ext fun x ↦ ⟨fun ⟨_, hx⟩ ↦ hx.symm, fun hx ↦ ⟨0, hx.symm⟩⟩
+    rw [hr, csSup_singleton]
+  have h1 : matherAdaptedNorm T P ρ (P v) =
+      sSup (Set.range fun n : ℕ ↦ ρ⁻¹ ^ n * ‖(T ^ n) (P v)‖) := by
+    rw [matherAdaptedNorm, idempotent_apply_self hP, sub_self]
+    simp only [map_zero, norm_zero, mul_zero, hs0]
+    exact max_eq_left (sSup_range_nonneg_of_nonneg_zero _ (by simp))
+  have h2 : matherAdaptedNorm T P ρ (v - P v) =
+      sSup (Set.range fun n : ℕ ↦ ρ⁻¹ ^ n * ‖(T.symm ^ n) (v - P v)‖) := by
+    rw [matherAdaptedNorm, idempotent_apply_sub_self hP, sub_zero]
+    simp only [map_zero, norm_zero, mul_zero, hs0]
+    exact max_eq_right (sSup_range_nonneg_of_nonneg_zero _ (by simp))
+  rw [h1, h2, matherAdaptedNorm]
+
+/-- Projection bound `matherAdaptedNorm T P ρ (P v) ≤ matherAdaptedNorm T P ρ v`. -/
+lemma matherAdaptedNorm_proj_le (T : E ≃L[ℝ] E) {P : E →L[ℝ] E} (hP : IsIdempotentElem P)
+    (ρ : ℝ) (v : E) : matherAdaptedNorm T P ρ (P v) ≤ matherAdaptedNorm T P ρ v := by
+  rw [matherAdaptedNorm_eq_max_proj T hP ρ v]; exact le_max_left _ _
+
+/-- Complementary projection bound `matherAdaptedNorm T P ρ (v - P v) ≤ ...`. -/
+lemma matherAdaptedNorm_sub_proj_le (T : E ≃L[ℝ] E) {P : E →L[ℝ] E} (hP : IsIdempotentElem P)
+    (ρ : ℝ) (v : E) : matherAdaptedNorm T P ρ (v - P v) ≤ matherAdaptedNorm T P ρ v := by
+  rw [matherAdaptedNorm_eq_max_proj T hP ρ v]; exact le_max_right _ _
 
 /-- Absolute scalar homogeneity of Mather's adapted norm functional:
 `matherAdaptedNorm T P ρ (c • v) = |c| * matherAdaptedNorm T P ρ v`. -/
@@ -283,6 +342,172 @@ theorem HasDiscreteDichotomy.prodCongr {T : E ≃L[ℝ] E} {S : F ≃L[ℝ] F}
     HasDiscreteDichotomy (T.prodCongr S) := by
   rcases hT with ⟨P, C, lam, hT'⟩; rcases hS with ⟨Q, C', lam', hS'⟩
   exact ⟨P.prodMap Q, max C C', max lam lam', hT'.prodCongr hS'⟩
+
+/-- Commutation `(T ^ n) (P v) = P ((T ^ n) v)` for `HasDiscreteDichotomyWith`. -/
+theorem HasDiscreteDichotomyWith.pow_proj_apply {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C lam : ℝ}
+    (h : HasDiscreteDichotomyWith T P C lam) (n : ℕ) (v : E) :
+    (T ^ n) (P v) = P ((T ^ n) v) :=
+  cle_pow_apply_commute h.commute n v
+
+/-- Commutation `(T.symm ^ n) (P v) = P ((T.symm ^ n) v)` for `HasDiscreteDichotomyWith`. -/
+theorem HasDiscreteDichotomyWith.symm_pow_proj_apply {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C lam : ℝ}
+    (h : HasDiscreteDichotomyWith T P C lam) (n : ℕ) (v : E) :
+    (T.symm ^ n) (P v) = P ((T.symm ^ n) v) :=
+  cle_pow_apply_commute h.commute_symm n v
+
+/-- Any continuous linear idempotent `P : E →L[ℝ] E` splits `E` as `range P ⊕ ker P`. -/
+theorem isCompl_range_ker_of_isIdempotentElem {P : E →L[ℝ] E} (hP : IsIdempotentElem P) :
+    IsCompl (LinearMap.range (P : E →ₗ[ℝ] E)) (LinearMap.ker (P : E →ₗ[ℝ] E)) := by
+  refine ⟨?_, ?_⟩
+  · rw [disjoint_iff]; ext v
+    simp only [Submodule.mem_inf, LinearMap.mem_range, LinearMap.mem_ker,
+      ContinuousLinearMap.coe_coe, Submodule.mem_bot]
+    refine ⟨?_, fun hv ↦ ?_⟩
+    · rintro ⟨⟨w, rfl⟩, hu⟩; rw [idempotent_apply_self hP w] at hu; exact hu
+    · subst hv; exact ⟨⟨0, map_zero P⟩, map_zero P⟩
+  · rw [codisjoint_iff, eq_top_iff]; intro v _; rw [← add_sub_cancel (P v) v]
+    exact Submodule.add_mem_sup ⟨v, rfl⟩
+      (by rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe]; exact idempotent_apply_sub_self hP v)
+
+/-- Complementary splitting `E = range P ⊕ ker P` for `HasDiscreteDichotomyWith`. -/
+theorem HasDiscreteDichotomyWith.isCompl_range_ker {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C lam : ℝ}
+    (h : HasDiscreteDichotomyWith T P C lam) :
+    IsCompl (LinearMap.range (P : E →ₗ[ℝ] E)) (LinearMap.ker (P : E →ₗ[ℝ] E)) :=
+  isCompl_range_ker_of_isIdempotentElem h.isIdempotentElem
+
+/-- Forward invariance of `LinearMap.range P` under `T`. -/
+theorem HasDiscreteDichotomyWith.mapsTo_range_proj {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C lam : ℝ}
+    (h : HasDiscreteDichotomyWith T P C lam) :
+    Set.MapsTo T (LinearMap.range (P : E →ₗ[ℝ] E)) (LinearMap.range (P : E →ₗ[ℝ] E)) := by
+  rintro _ ⟨v, rfl⟩
+  have hc := DFunLike.congr_fun h.commute.eq v
+  simp only [mul_apply_eq_comp, ContinuousLinearEquiv.coe_coe] at hc
+  exact ⟨T v, hc.symm⟩
+
+/-- Backward invariance of `LinearMap.range P` under `T.symm`. -/
+theorem HasDiscreteDichotomyWith.mapsTo_symm_range_proj {T : E ≃L[ℝ] E} {P : E →L[ℝ] E}
+    {C lam : ℝ} (h : HasDiscreteDichotomyWith T P C lam) :
+    Set.MapsTo T.symm (LinearMap.range (P : E →ₗ[ℝ] E)) (LinearMap.range (P : E →ₗ[ℝ] E)) := by
+  rintro _ ⟨v, rfl⟩
+  have hc := DFunLike.congr_fun h.commute_symm.eq v
+  simp only [mul_apply_eq_comp, ContinuousLinearEquiv.coe_coe] at hc
+  exact ⟨T.symm v, hc.symm⟩
+
+/-- Forward invariance of `LinearMap.ker P` under `T`. -/
+theorem HasDiscreteDichotomyWith.mapsTo_ker_proj {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C lam : ℝ}
+    (h : HasDiscreteDichotomyWith T P C lam) :
+    Set.MapsTo T (LinearMap.ker (P : E →ₗ[ℝ] E)) (LinearMap.ker (P : E →ₗ[ℝ] E)) := by
+  intro v hv
+  rw [SetLike.mem_coe, LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hv ⊢
+  have hc := DFunLike.congr_fun h.commute.eq v
+  simp only [mul_apply_eq_comp, ContinuousLinearEquiv.coe_coe] at hc
+  rw [← hc, hv, map_zero]
+
+/-- Backward invariance of `LinearMap.ker P` under `T.symm`. -/
+theorem HasDiscreteDichotomyWith.mapsTo_symm_ker_proj {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C lam : ℝ}
+    (h : HasDiscreteDichotomyWith T P C lam) :
+    Set.MapsTo T.symm (LinearMap.ker (P : E →ₗ[ℝ] E)) (LinearMap.ker (P : E →ₗ[ℝ] E)) := by
+  intro v hv
+  rw [SetLike.mem_coe, LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hv ⊢
+  have hc := DFunLike.congr_fun h.commute_symm.eq v
+  simp only [mul_apply_eq_comp, ContinuousLinearEquiv.coe_coe] at hc
+  rw [← hc, hv, map_zero]
+
+/-- Monotonicity of `Dynamics.HasDiscreteDichotomyWith` in the constant `C`. -/
+theorem HasDiscreteDichotomyWith.mono_const {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C C' lam : ℝ}
+    (h : HasDiscreteDichotomyWith T P C lam) (hCC' : C ≤ C') :
+    HasDiscreteDichotomyWith T P C' lam :=
+  ⟨h.isIdempotentElem, h.commute, h.one_le_const.trans hCC', h.rate_pos, h.rate_lt_one,
+    fun n v ↦ (h.norm_pow_proj_le n v).trans <| mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_right hCC' (pow_nonneg h.rate_pos.le n)) (norm_nonneg v),
+    fun n v ↦ (h.norm_symm_pow_sub_proj_le n v).trans <| mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_right hCC' (pow_nonneg h.rate_pos.le n)) (norm_nonneg v)⟩
+
+/-- Iterated forward exponential contraction from one-step contraction on `range P`. -/
+theorem norm_pow_proj_le_of_one_step {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {lam : ℝ}
+    (hP : IsIdempotentElem P) (hcomm : Commute (T : E →L[ℝ] E) P) (hlam0 : 0 ≤ lam)
+    (hstep : ∀ v : E, ‖T (P v)‖ ≤ lam * ‖P v‖) (n : ℕ) (v : E) :
+    ‖(T ^ n) (P v)‖ ≤ lam ^ n * ‖P v‖ := by
+  induction n with
+  | zero => rw [cle_pow_zero_apply, pow_zero, one_mul]
+  | succ n ih =>
+    have hcomm' : P ((T ^ n) (P v)) = (T ^ n) (P v) := by
+      rw [← cle_pow_apply_commute hcomm n (P v), idempotent_apply_self hP]
+    calc ‖(T ^ (n + 1)) (P v)‖ = ‖T ((T ^ n) (P v))‖ := by rw [cle_pow_succ_apply]
+      _ = ‖T (P ((T ^ n) (P v)))‖ := by rw [hcomm']
+      _ ≤ lam * ‖P ((T ^ n) (P v))‖ := hstep _
+      _ = lam * ‖(T ^ n) (P v)‖ := by rw [hcomm']
+      _ ≤ lam * (lam ^ n * ‖P v‖) := mul_le_mul_of_nonneg_left ih hlam0
+      _ = lam ^ (n + 1) * ‖P v‖ := by ring
+
+/-- Iterated backward exponential contraction from one-step backward contraction on `ker P`. -/
+theorem norm_symm_pow_sub_proj_le_of_one_step {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {lam : ℝ}
+    (hP : IsIdempotentElem P) (hcomm : Commute (T : E →L[ℝ] E) P) (hlam0 : 0 ≤ lam)
+    (hstep : ∀ v : E, ‖T.symm (v - P v)‖ ≤ lam * ‖v - P v‖) (n : ℕ) (v : E) :
+    ‖(T.symm ^ n) (v - P v)‖ ≤ lam ^ n * ‖v - P v‖ := by
+  have h := norm_pow_proj_le_of_one_step hP.one_sub ((Commute.one_right _).sub_right
+    (cle_symm_commute hcomm)) hlam0 (fun w ↦ by
+    simpa only [sub_apply, one_apply_eq_self] using hstep w) n v
+  simpa only [sub_apply, one_apply_eq_self] using h
+
+/-- Construct `Dynamics.HasDiscreteDichotomyWith` from one-step forward/backward contractions and
+projection norm bounds. -/
+theorem hasDiscreteDichotomyWith_of_one_step {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C lam : ℝ}
+    (hP : IsIdempotentElem P) (hcomm : Commute (T : E →L[ℝ] E) P) (hC : 1 ≤ C)
+    (hlam0 : 0 < lam) (hlam1 : lam < 1)
+    (hPbd : ∀ v : E, ‖P v‖ ≤ C * ‖v‖) (hQbd : ∀ v : E, ‖v - P v‖ ≤ C * ‖v‖)
+    (hfwd : ∀ v : E, ‖T (P v)‖ ≤ lam * ‖P v‖)
+    (hbwd : ∀ v : E, ‖T.symm (v - P v)‖ ≤ lam * ‖v - P v‖) :
+    HasDiscreteDichotomyWith T P C lam := by
+  refine ⟨hP, hcomm, hC, hlam0, hlam1, fun n v ↦ ?_, fun n v ↦ ?_⟩
+  · exact (norm_pow_proj_le_of_one_step hP hcomm hlam0.le hfwd n v).trans
+      ((mul_le_mul_of_nonneg_left (hPbd v) (pow_nonneg hlam0.le n)).trans_eq (by ring))
+  · exact (norm_symm_pow_sub_proj_le_of_one_step hP hcomm hlam0.le hbwd n v).trans
+      ((mul_le_mul_of_nonneg_left (hQbd v) (pow_nonneg hlam0.le n)).trans_eq (by ring))
+
+private lemma conj_cle_pow_apply {T : E ≃L[ℝ] E} (e : E ≃ₗᵢ[ℝ] F) (n : ℕ) (w : F) :
+    ((e.toContinuousLinearEquiv.symm.trans (T.trans e.toContinuousLinearEquiv) ^ n)) w =
+      e ((T ^ n) (e.symm w)) := by
+  induction n with
+  | zero => rw [cle_pow_zero_apply, cle_pow_zero_apply, e.apply_symm_apply]
+  | succ n ih =>
+    rw [cle_pow_succ_apply, cle_pow_succ_apply, ih]
+    change e (T (e.symm (e ((T ^ n) (e.symm w))))) = e (T ((T ^ n) (e.symm w)))
+    rw [e.symm_apply_apply]
+
+/-- Linear-isometry conjugation invariance of `Dynamics.HasDiscreteDichotomyWith`. -/
+theorem HasDiscreteDichotomyWith.conj {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C lam : ℝ}
+    (h : HasDiscreteDichotomyWith T P C lam) (e : E ≃ₗᵢ[ℝ] F) :
+    HasDiscreteDichotomyWith
+      (e.toContinuousLinearEquiv.symm.trans (T.trans e.toContinuousLinearEquiv))
+      ((e : E →L[ℝ] F).comp (P.comp (e.symm : F →L[ℝ] E))) C lam := by
+  have hIdem : IsIdempotentElem ((e : E →L[ℝ] F).comp (P.comp (e.symm : F →L[ℝ] E))) :=
+    ContinuousLinearMap.ext fun w ↦ by
+      change e (P (e.symm (e (P (e.symm w))))) = e (P (e.symm w))
+      rw [e.symm_apply_apply, idempotent_apply_self h.isIdempotentElem]
+  have hComm : Commute
+      ((e.toContinuousLinearEquiv.symm.trans (T.trans e.toContinuousLinearEquiv) :
+        F ≃L[ℝ] F) : F →L[ℝ] F)
+      ((e : E →L[ℝ] F).comp (P.comp (e.symm : F →L[ℝ] E))) :=
+    ContinuousLinearMap.ext fun w ↦ by
+      change e (T (e.symm (e (P (e.symm w))))) = e (P (e.symm (e (T (e.symm w)))))
+      rw [e.symm_apply_apply, e.symm_apply_apply]
+      simpa only [mul_apply_eq_comp, ContinuousLinearEquiv.coe_coe] using
+        congrArg (e : E → F) (DFunLike.congr_fun h.commute.eq (e.symm w))
+  refine ⟨hIdem, hComm, h.one_le_const, h.rate_pos, h.rate_lt_one, fun n w ↦ ?_, fun n w ↦ ?_⟩
+  · change ‖((e.toContinuousLinearEquiv.symm.trans (T.trans e.toContinuousLinearEquiv) ^ n))
+        (e (P (e.symm w)))‖ ≤ C * lam ^ n * ‖w‖
+    rw [conj_cle_pow_apply, e.symm_apply_apply, e.norm_map, ← e.symm.norm_map w]
+    exact h.norm_pow_proj_le n (e.symm w)
+  · have hsub : w - ((e : E →L[ℝ] F).comp (P.comp (e.symm : F →L[ℝ] E))) w =
+        e (e.symm w - P (e.symm w)) := by
+      change w - e (P (e.symm w)) = e (e.symm w - P (e.symm w))
+      rw [map_sub, e.apply_symm_apply]
+    have hsymm : (e.toContinuousLinearEquiv.symm.trans
+        (T.trans e.toContinuousLinearEquiv)).symm =
+        e.toContinuousLinearEquiv.symm.trans (T.symm.trans e.toContinuousLinearEquiv) := rfl
+    rw [hsub, hsymm, conj_cle_pow_apply, e.symm_apply_apply, e.norm_map, ← e.symm.norm_map w]
+    exact h.norm_symm_pow_sub_proj_le n (e.symm w)
 
 end Permanence
 section BoundedOrbitsAndMatherNorm
@@ -397,26 +622,29 @@ theorem HasDiscreteDichotomyWith.injective_id_sub {T : E ≃L[ℝ] E} {P : E →
   exact sub_eq_zero.mp (h.eq_zero_of_isBounded_twoSidedOrbit
     (Metric.isBounded_range_iff.mpr ⟨0, fun m n ↦ by rw [hz m, hz n, dist_self]⟩))
 
-/-- Every hyperbolic linear automorphism is two-sided expansive with any constant `c > 0`. -/
-theorem HasDiscreteDichotomyWith.isTwoSidedExpansiveWith {T : E ≃L[ℝ] E} {P : E →L[ℝ] E}
-    {C lam c : ℝ} (h : HasDiscreteDichotomyWith T P C lam) (hc : 0 < c) :
-    IsTwoSidedExpansiveWith c T.toHomeomorph :=
-  isTwoSidedExpansiveWith_iff.mpr ⟨hc, fun x y hdist ↦ sub_eq_zero.mp <|
-    h.eq_zero_of_isBounded_twoSidedOrbit <| Metric.isBounded_range_iff.mpr ⟨2 * c, fun m n ↦ by
-      have hm := hdist m; have hn := hdist n
+/-- Every hyperbolic linear automorphism separates distinct orbits beyond any constant `c : ℝ`. -/
+theorem HasDiscreteDichotomyWith.eq_of_forall_dist_zpow_le {T : E ≃L[ℝ] E} {P : E →L[ℝ] E}
+    {C lam : ℝ} (h : HasDiscreteDichotomyWith T P C lam) {c : ℝ} {x y : E}
+    (hdist : ∀ m : ℤ, dist ((T.toHomeomorph ^ m) x) ((T.toHomeomorph ^ m) y) ≤ c) : x = y :=
+  sub_eq_zero.mp <| h.eq_zero_of_isBounded_twoSidedOrbit <|
+    Metric.isBounded_range_iff.mpr ⟨2 * c, fun m n ↦ by
+      have hm := hdist m
+      have hn := hdist n
       rw [cle_toHomeomorph_zpow_apply, cle_toHomeomorph_zpow_apply, dist_eq_norm,
         ← map_sub] at hm hn
-      exact (dist_le_norm_add_norm _ _).trans ((add_le_add hm hn).trans_eq (two_mul c).symm)⟩⟩
+      exact (dist_le_norm_add_norm _ _).trans ((add_le_add hm hn).trans_eq (two_mul c).symm)⟩
 
 /-- Metric two-sided expansivity of `T.toHomeomorph` from `Dynamics.HasDiscreteDichotomyWith`. -/
-theorem HasDiscreteDichotomyWith.isTwoSidedExpansive
-    {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C lam : ℝ} (h : HasDiscreteDichotomyWith T P C lam) :
-    IsTwoSidedExpansive T.toHomeomorph := ⟨1, h.isTwoSidedExpansiveWith one_pos⟩
+theorem HasDiscreteDichotomyWith.exists_lt_dist_zpow {T : E ≃L[ℝ] E} {P : E →L[ℝ] E}
+    {C lam : ℝ} (h : HasDiscreteDichotomyWith T P C lam) (c : ℝ) {x y : E} (hxy : x ≠ y) :
+    ∃ m : ℤ, c < dist ((T.toHomeomorph ^ m) x) ((T.toHomeomorph ^ m) y) := by
+  by_contra! hdist; exact hxy (h.eq_of_forall_dist_zpow_le hdist)
 
 /-- Metric two-sided expansivity of `T.toHomeomorph` from `Dynamics.HasDiscreteDichotomy`. -/
-theorem HasDiscreteDichotomy.isTwoSidedExpansive
-    {T : E ≃L[ℝ] E} (h : HasDiscreteDichotomy T) : IsTwoSidedExpansive T.toHomeomorph := by
-  rcases h with ⟨P, C, lam, hT⟩; exact hT.isTwoSidedExpansive
+theorem HasDiscreteDichotomy.exists_lt_dist_zpow {T : E ≃L[ℝ] E}
+    (h : HasDiscreteDichotomy T) (c : ℝ) {x y : E} (hxy : x ≠ y) :
+    ∃ m : ℤ, c < dist ((T.toHomeomorph ^ m) x) ((T.toHomeomorph ^ m) y) := by
+  rcases h with ⟨P, C, lam, hT⟩; exact hT.exists_lt_dist_zpow c hxy
 
 private lemma mather_term_fwd_le {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C lam ρ : ℝ}
     (h : HasDiscreteDichotomyWith T P C lam) (hρ : lam ≤ ρ) (n : ℕ) (v : E) :
@@ -492,7 +720,7 @@ theorem matherAdaptedNorm_le_mul_norm {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C
   · rintro _ ⟨n, rfl⟩; exact mather_term_bwd_le h hρ n v
 
 /-- Mather's adapted norm bundled as an `AddGroupNorm E` for `lam ≤ ρ`. -/
-noncomputable def matherAddGroupNorm {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C lam ρ : ℝ}
+@[expose] noncomputable def matherAddGroupNorm {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C lam ρ : ℝ}
     (h : HasDiscreteDichotomyWith T P C lam) (hρ : lam ≤ ρ) : AddGroupNorm E where
   toFun := matherAdaptedNorm T P ρ
   map_zero' := matherAdaptedNorm_zero T P ρ
@@ -553,6 +781,171 @@ theorem matherAdaptedNorm_symm_apply_sub_proj_le {T : E ≃L[ℝ] E} {P : E →L
   rwa [show (1 - P) v = v - P v by rw [sub_apply, one_apply_eq_self], hsymm_norm, hsymm_norm]
     at hstep
 
+/-- Uniqueness of the dichotomy projection: if `P` and `Q` both witness discrete dichotomies for
+`T`, then `P = Q`. -/
+theorem HasDiscreteDichotomyWith.proj_eq {T : E ≃L[ℝ] E} {P Q : E →L[ℝ] E} {C C' lam lam' : ℝ}
+    (hP : HasDiscreteDichotomyWith T P C lam) (hQ : HasDiscreteDichotomyWith T Q C' lam') :
+    P = Q := by
+  ext v
+  obtain ⟨w, hw⟩ := (hQ.mem_range_proj_iff_isBounded_forwardOrbit (P v)).mpr
+    ((hP.mem_range_proj_iff_isBounded_forwardOrbit (P v)).mp ⟨v, rfl⟩)
+  have hker := (hQ.mem_ker_proj_iff_isBounded_backwardOrbit (v - P v)).mpr
+    ((hP.mem_ker_proj_iff_isBounded_backwardOrbit (v - P v)).mp
+      (by rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
+          exact idempotent_apply_sub_self hP.isIdempotentElem v))
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub, sub_eq_zero] at hker
+  have hQP : Q (P v) = P v := by rw [← hw]; exact idempotent_apply_self hQ.isIdempotentElem w
+  exact hQP.symm.trans hker.symm
+
+/-- Finite-window exponential separation bound: if `dist ((T ^ n) x) ((T ^ n) y) ≤ M` for all
+`|n| ≤ N`, then `‖x - y‖ ≤ 2 * C * lam ^ N * M`. -/
+theorem HasDiscreteDichotomyWith.norm_sub_le_of_finiteWindow {T : E ≃L[ℝ] E} {P : E →L[ℝ] E}
+    {C lam : ℝ} (h : HasDiscreteDichotomyWith T P C lam) (N : ℕ) {M : ℝ} {x y : E}
+    (hwin : ∀ n : ℤ, |n| ≤ (N : ℤ) → dist ((T ^ n) x) ((T ^ n) y) ≤ M) :
+    ‖x - y‖ ≤ 2 * C * lam ^ N * M := by
+  set v : E := x - y
+  have hnorm_zpow : ∀ n : ℤ, |n| ≤ (N : ℤ) → ‖(T ^ n) v‖ ≤ M := fun n hn ↦ by
+    rw [show (T ^ n) v = (T ^ n) x - (T ^ n) y from map_sub (T ^ n) x y, ← dist_eq_norm]
+    exact hwin n hn
+  have hC0 : 0 ≤ C * lam ^ N :=
+    mul_nonneg (by linarith [h.one_le_const]) (pow_nonneg h.rate_pos.le N)
+  set wNeg : E := (T.symm ^ N) v
+  have hwNeg_norm : ‖wNeg‖ ≤ M := by
+    have hneg : (T ^ (-(N : ℤ))) v = wNeg := by
+      dsimp [wNeg]; rw [← cle_symm_zpow_apply, zpow_natCast]
+    rw [← hneg]
+    exact hnorm_zpow (-(N : ℤ)) (by rw [abs_neg, abs_of_nonneg (Int.natCast_nonneg N)])
+  have hs_le : ‖P v‖ ≤ C * lam ^ N * M := by
+    rw [show P v = (T ^ N) (P wNeg) by
+      dsimp [wNeg]; rw [← h.symm_pow_proj_apply, cle_pow_symm_pow_apply]]
+    exact (h.norm_pow_proj_le N wNeg).trans (mul_le_mul_of_nonneg_left hwNeg_norm hC0)
+  set wPos : E := (T ^ N) v
+  have hwPos_norm : ‖wPos‖ ≤ M := by
+    rw [show wPos = (T ^ (N : ℤ)) v by rw [zpow_natCast]]
+    exact hnorm_zpow (N : ℤ) (by rw [abs_of_nonneg (Int.natCast_nonneg N)])
+  have hu_le : ‖v - P v‖ ≤ C * lam ^ N * M := by
+    rw [show v - P v = (T.symm ^ N) (wPos - P wPos) by
+      dsimp [wPos]; rw [← h.pow_proj_apply, ← map_sub, cle_symm_pow_pow_apply T]]
+    exact (h.norm_symm_pow_sub_proj_le N wPos).trans (mul_le_mul_of_nonneg_left hwPos_norm hC0)
+  calc ‖x - y‖ = ‖P v + (v - P v)‖ := by dsimp [v]; rw [add_sub_cancel]
+    _ ≤ ‖P v‖ + ‖v - P v‖ := norm_add_le _ _
+    _ ≤ C * lam ^ N * M + C * lam ^ N * M := add_le_add hs_le hu_le
+    _ = 2 * C * lam ^ N * M := by ring
+
+/-- Uniqueness of bounded-displacement semiconjugacies between `f : E ≃ₜ E` and `T`. -/
+theorem HasDiscreteDichotomyWith.eq_of_bounded_disp_semiconj {T : E ≃L[ℝ] E} {P : E →L[ℝ] E}
+    {C lam : ℝ} (h : HasDiscreteDichotomyWith T P C lam) (f : E ≃ₜ E) {h₁ h₂ : E → E}
+    (hb₁ : Bornology.IsBounded (Set.range fun x : E ↦ h₁ x - x))
+    (hb₂ : Bornology.IsBounded (Set.range fun x : E ↦ h₂ x - x))
+    (hh₁ : ∀ x : E, h₁ (f x) = T (h₁ x)) (hh₂ : ∀ x : E, h₂ (f x) = T (h₂ x))
+    (x : E) : h₁ x = h₂ x := by
+  have hzpow : ∀ (m : ℤ) (z : E), (T ^ m) (h₁ z - h₂ z) = h₁ ((f ^ m) z) - h₂ ((f ^ m) z) := by
+    have hs : ∀ (g : E → E), (∀ u, g (f u) = T (g u)) → ∀ y, T.symm (g y) = g (f.symm y) :=
+      fun g hg y ↦ T.injective (by rw [T.apply_symm_apply, ← hg (f.symm y), f.apply_symm_apply])
+    intro m z
+    induction m with
+    | zero => rfl
+    | succ k ih =>
+      rw [add_comm, zpow_add, zpow_one, zpow_add, zpow_one]
+      change T ((T ^ (k : ℤ)) (h₁ z - h₂ z)) = h₁ (f ((f ^ (k : ℤ)) z)) - h₂ (f ((f ^ (k : ℤ)) z))
+      rw [ih, hh₁, hh₂, ← map_sub]
+    | pred k ih =>
+      rw [sub_eq_add_neg, add_comm, zpow_add, zpow_neg_one, zpow_add, zpow_neg_one]
+      change T.symm ((T ^ (-(k : ℤ))) (h₁ z - h₂ z)) =
+        h₁ (f.symm ((f ^ (-(k : ℤ))) z)) - h₂ (f.symm ((f ^ (-(k : ℤ))) z))
+      rw [ih, map_sub, hs h₁ hh₁, hs h₂ hh₂]
+  obtain ⟨B₁, hB₁⟩ := Metric.isBounded_range_iff.mp hb₁
+  obtain ⟨B₂, hB₂⟩ := Metric.isBounded_range_iff.mp hb₂
+  have hpoint : ∀ m : ℤ,
+      ‖(T ^ m) (h₁ x - h₂ x)‖ ≤ ‖h₁ x - x‖ + ‖h₂ x - x‖ + (B₁ + B₂) := fun m ↦ by
+    rw [hzpow m x]
+    set y := (f ^ m) x
+    have h1 := hB₁ y x; have h2 := hB₂ y x; rw [dist_eq_norm] at h1 h2
+    calc ‖h₁ y - h₂ y‖ = ‖(h₁ y - y) - (h₂ y - y)‖ := by abel_nf
+      _ ≤ ‖h₁ y - y‖ + ‖h₂ y - y‖ := norm_sub_le _ _
+      _ ≤ (‖h₁ x - x‖ + B₁) + (‖h₂ x - x‖ + B₂) := by
+        linarith [norm_le_insert' (h₁ y - y) (h₁ x - x), norm_le_insert' (h₂ y - y) (h₂ x - x)]
+      _ = ‖h₁ x - x‖ + ‖h₂ x - x‖ + (B₁ + B₂) := by ring
+  set R : ℝ := ‖h₁ x - x‖ + ‖h₂ x - x‖ + (B₁ + B₂)
+  exact sub_eq_zero.mp <| h.eq_zero_of_isBounded_twoSidedOrbit <|
+    Metric.isBounded_range_iff.mpr ⟨2 * R, fun m n ↦
+      (dist_le_norm_add_norm _ _).trans
+        ((add_le_add (hpoint m) (hpoint n)).trans_eq (two_mul R).symm)⟩
+
+/-- Continuity of `matherAdaptedNorm T P ρ` for `lam ≤ ρ`. -/
+theorem continuous_matherAdaptedNorm {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C lam ρ : ℝ}
+    (h : HasDiscreteDichotomyWith T P C lam) (hρ : lam ≤ ρ) :
+    Continuous (matherAdaptedNorm T P ρ) := by
+  have h0 : 0 < C := by linarith [h.one_le_const]
+  rw [Metric.continuous_iff]; intro x ε hε
+  refine ⟨ε / C, div_pos hε h0, fun y hy ↦ ?_⟩
+  have h1 : matherAdaptedNorm T P ρ y - matherAdaptedNorm T P ρ x ≤
+      matherAdaptedNorm T P ρ (y - x) := by
+    have := matherAdaptedNorm_add_le h hρ x (y - x); rw [add_sub_cancel] at this; linarith
+  have h2 : matherAdaptedNorm T P ρ x - matherAdaptedNorm T P ρ y ≤
+      matherAdaptedNorm T P ρ (y - x) := by
+    have := matherAdaptedNorm_add_le h hρ y (x - y)
+    rw [add_sub_cancel, ← neg_sub y x, matherAdaptedNorm_neg] at this; linarith
+  rw [Real.dist_eq]; rw [dist_eq_norm] at hy
+  exact (abs_le.mpr ⟨by linarith, by linarith⟩).trans_lt <|
+    (matherAdaptedNorm_le_mul_norm h hρ (y - x)).trans_lt <|
+      (mul_lt_mul_of_pos_left hy h0).trans_eq (mul_div_cancel₀ ε h0.ne')
+
+/-- Strict one-step forward contraction on nonzero vectors in `range P` for `lam ≤ ρ < 1`. -/
+theorem matherAdaptedNorm_apply_lt_of_mem_range_proj {T : E ≃L[ℝ] E} {P : E →L[ℝ] E}
+    {C lam ρ : ℝ} (h : HasDiscreteDichotomyWith T P C lam) (hρ : lam ≤ ρ) (hρ1 : ρ < 1)
+    {v : E} (hv : v ∈ LinearMap.range (P : E →ₗ[ℝ] E)) (hne : v ≠ 0) :
+    matherAdaptedNorm T P ρ (T v) < matherAdaptedNorm T P ρ v := by
+  obtain ⟨w, rfl⟩ := hv
+  have hpos : 0 < matherAdaptedNorm T P ρ (P w) :=
+    lt_of_lt_of_le (mul_pos (by norm_num) (norm_pos_iff.mpr hne))
+      (half_norm_le_matherAdaptedNorm h hρ _)
+  exact (matherAdaptedNorm_apply_proj_le h hρ w).trans_lt (mul_lt_of_lt_one_left hpos hρ1)
+
+/-- Strict one-step backward contraction on nonzero vectors in `ker P` for `lam ≤ ρ < 1`. -/
+theorem matherAdaptedNorm_symm_apply_lt_of_mem_ker_proj {T : E ≃L[ℝ] E} {P : E →L[ℝ] E}
+    {C lam ρ : ℝ} (h : HasDiscreteDichotomyWith T P C lam) (hρ : lam ≤ ρ) (hρ1 : ρ < 1)
+    {v : E} (hv : v ∈ LinearMap.ker (P : E →ₗ[ℝ] E)) (hne : v ≠ 0) :
+    matherAdaptedNorm T P ρ (T.symm v) < matherAdaptedNorm T P ρ v := by
+  have hPv : P v = 0 := hv
+  have hpos : 0 < matherAdaptedNorm T P ρ (v - P v) := by
+    rw [hPv, sub_zero]
+    exact lt_of_lt_of_le (mul_pos (by norm_num) (norm_pos_iff.mpr hne))
+      (half_norm_le_matherAdaptedNorm h hρ _)
+  simpa only [hPv, sub_zero] using
+    (matherAdaptedNorm_symm_apply_sub_proj_le h hρ v).trans_lt (mul_lt_of_lt_one_left hpos hρ1)
+
+/-- Iterated forward contraction on `P v` in `matherAdaptedNorm` for `lam ≤ ρ`. -/
+theorem matherAdaptedNorm_pow_proj_le {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C lam ρ : ℝ}
+    (h : HasDiscreteDichotomyWith T P C lam) (hρ : lam ≤ ρ) (k : ℕ) (v : E) :
+    matherAdaptedNorm T P ρ ((T ^ k) (P v)) ≤ ρ ^ k * matherAdaptedNorm T P ρ (P v) := by
+  have hρ0 : 0 ≤ ρ := (h.rate_pos.trans_le hρ).le
+  induction k with
+  | zero => rw [cle_pow_zero_apply, pow_zero, one_mul]
+  | succ k ih =>
+    rw [cle_pow_succ_apply, h.pow_proj_apply]
+    calc matherAdaptedNorm T P ρ (T (P ((T ^ k) v)))
+        ≤ ρ * matherAdaptedNorm T P ρ (P ((T ^ k) v)) := matherAdaptedNorm_apply_proj_le h hρ _
+      _ = ρ * matherAdaptedNorm T P ρ ((T ^ k) (P v)) := by rw [h.pow_proj_apply]
+      _ ≤ ρ * (ρ ^ k * matherAdaptedNorm T P ρ (P v)) := mul_le_mul_of_nonneg_left ih hρ0
+      _ = ρ ^ (k + 1) * matherAdaptedNorm T P ρ (P v) := by ring
+
+/-- Iterated backward contraction on `v - P v` in `matherAdaptedNorm` for `lam ≤ ρ`. -/
+theorem matherAdaptedNorm_symm_pow_sub_proj_le {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C lam ρ : ℝ}
+    (h : HasDiscreteDichotomyWith T P C lam) (hρ : lam ≤ ρ) (k : ℕ) (v : E) :
+    matherAdaptedNorm T P ρ ((T.symm ^ k) (v - P v)) ≤
+      ρ ^ k * matherAdaptedNorm T P ρ (v - P v) := by
+  have hsymm_norm : ∀ x : E, matherAdaptedNorm T.symm (1 - P) ρ x = matherAdaptedNorm T P ρ x := by
+    intro x
+    rw [matherAdaptedNorm, matherAdaptedNorm,
+      show x - (1 - P) x = P x by rw [sub_apply, one_apply_eq_self, sub_sub_cancel],
+      show (1 - P) x = x - P x by rw [sub_apply, one_apply_eq_self],
+      show T.symm.symm = T from rfl]
+    exact max_comm _ _
+  have hstep := matherAdaptedNorm_pow_proj_le h.symm hρ k v
+  rwa [show (1 - P) v = v - P v by rw [sub_apply, one_apply_eq_self], hsymm_norm, hsymm_norm]
+    at hstep
+
 end BoundedOrbitsAndMatherNorm
 
 /-! ### Section 3: Two-sided discrete hyperbolic Green's operator on `ℤ →ᵇ E` -/
@@ -561,7 +954,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Bounded linear difference operator `𝓛_T : (ℤ →ᵇ E) →L[ℝ] (ℤ →ᵇ E)` sending a bounded
 bi-infinite sequence `η` to `n ↦ η n - T (η (n - 1))`. -/
-noncomputable def discreteDiffCLM (T : E ≃L[ℝ] E) : (ℤ →ᵇ E) →L[ℝ] (ℤ →ᵇ E) :=
+@[expose] noncomputable def discreteDiffCLM (T : E ≃L[ℝ] E) : (ℤ →ᵇ E) →L[ℝ] (ℤ →ᵇ E) :=
   have hbd : ∀ (η : ℤ →ᵇ E) (n : ℤ), ‖η n - T (η (n - 1))‖ ≤ (1 + ‖(T : E →L[ℝ] E)‖) * ‖η‖ :=
     fun η n ↦ (norm_sub_le _ _).trans <|
       (add_le_add (η.norm_coe_le_norm n) ((T : E →L[ℝ] E).le_opNorm _)).trans <|
@@ -579,7 +972,8 @@ noncomputable def discreteDiffCLM (T : E ≃L[ℝ] E) : (ℤ →ᵇ E) →L[ℝ]
     discreteDiffCLM T η n = η n - T (η (n - 1)) := rfl
 
 /-- Pointwise series formula for the two-sided discrete hyperbolic Green's operator at `n : ℤ`. -/
-noncomputable def discreteGreenSeq (T : E ≃L[ℝ] E) (P : E →L[ℝ] E) (ξ : ℤ →ᵇ E) (n : ℤ) : E :=
+@[expose] noncomputable def discreteGreenSeq (T : E ≃L[ℝ] E) (P : E →L[ℝ] E) (ξ : ℤ →ᵇ E)
+    (n : ℤ) : E :=
   (∑' k : ℕ, (T ^ k) (P (ξ (n - k)))) -
     ∑' k : ℕ, (T.symm ^ (k + 1)) (ξ (n + (k + 1 : ℕ)) - P (ξ (n + (k + 1 : ℕ))))
 
@@ -699,7 +1093,7 @@ private lemma discreteGreenSeq_smul {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C l
   simp [S, smul_sub]
 
 /-- Two-sided discrete hyperbolic Green's operator `𝓖_{T, P} : (ℤ →ᵇ E) →L[ℝ] (ℤ →ᵇ E)`. -/
-noncomputable def discreteGreenCLM {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C lam : ℝ}
+@[expose] noncomputable def discreteGreenCLM {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C lam : ℝ}
     (h : HasDiscreteDichotomyWith T P C lam) : (ℤ →ᵇ E) →L[ℝ] (ℤ →ᵇ E) :=
   LinearMap.mkContinuous
     { toFun := fun ξ ↦ BoundedContinuousFunction.ofNormedAddCommGroupDiscrete
@@ -729,6 +1123,86 @@ theorem norm_discreteGreenCLM_apply_le {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {
     ‖discreteGreenCLM h ξ‖ ≤ C * (1 + lam) / (1 - lam) * ‖ξ‖ :=
   ((discreteGreenCLM h).le_opNorm ξ).trans
     (mul_le_mul_of_nonneg_right (norm_discreteGreenCLM_le h) (norm_nonneg ξ))
+
+omit [CompleteSpace E] in
+private lemma matherAdaptedNorm_sum_le {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C lam ρ : ℝ}
+    (h : HasDiscreteDichotomyWith T P C lam) (hρ : lam ≤ ρ) (s : Finset ℕ) (g : ℕ → E) :
+    matherAdaptedNorm T P ρ (∑ k ∈ s, g k) ≤ ∑ k ∈ s, matherAdaptedNorm T P ρ (g k) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert a s ha ih =>
+    rw [Finset.sum_insert ha, Finset.sum_insert ha]
+    exact (matherAdaptedNorm_add_le h hρ _ _).trans (add_le_add_right ih _)
+
+omit [CompleteSpace E] in
+private lemma matherAdaptedNorm_tsum_le_geometric {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C lam ρ : ℝ}
+    (h : HasDiscreteDichotomyWith T P C lam) (hρ : lam ≤ ρ) (hρ1 : ρ < 1) {M : ℝ} (hM : 0 ≤ M)
+    {g : ℕ → E} (hg_sum : Summable g)
+    (hg_le : ∀ k : ℕ, matherAdaptedNorm T P ρ (g k) ≤ ρ ^ k * M) :
+    matherAdaptedNorm T P ρ (∑' k : ℕ, g k) ≤ (1 - ρ)⁻¹ * M := by
+  have hρ0 : 0 ≤ ρ := (h.rate_pos.trans_le hρ).le
+  have hgeom : Summable fun k : ℕ ↦ ρ ^ k * M :=
+    (summable_geometric_of_lt_one hρ0 hρ1).mul_right M
+  have htend : Filter.Tendsto (fun s : Finset ℕ ↦ matherAdaptedNorm T P ρ (∑ k ∈ s, g k))
+      Filter.atTop (𝓝 (matherAdaptedNorm T P ρ (∑' k : ℕ, g k))) :=
+    ((continuous_matherAdaptedNorm h hρ).tendsto _).comp hg_sum.hasSum
+  refine le_of_tendsto htend (Filter.Eventually.of_forall fun s ↦ ?_)
+  calc matherAdaptedNorm T P ρ (∑ k ∈ s, g k)
+      ≤ ∑ k ∈ s, matherAdaptedNorm T P ρ (g k) := matherAdaptedNorm_sum_le h hρ s g
+    _ ≤ ∑ k ∈ s, ρ ^ k * M := Finset.sum_le_sum fun k _ ↦ hg_le k
+    _ ≤ ∑' k : ℕ, ρ ^ k * M := hgeom.sum_le_tsum s (fun k _ ↦ mul_nonneg (pow_nonneg hρ0 k) hM)
+    _ = (1 - ρ)⁻¹ * M := by rw [tsum_mul_right, tsum_geometric_of_lt_one hρ0 hρ1]
+
+/-- Pointwise Mather-norm bound on `discreteGreenCLM h ξ n` for `lam ≤ ρ < 1`:
+if `matherAdaptedNorm T P ρ (ξ m) ≤ M` for all `m : ℤ`, then
+`matherAdaptedNorm T P ρ (discreteGreenCLM h ξ n) ≤ (1 - ρ)⁻¹ * M`. -/
+theorem matherAdaptedNorm_discreteGreenCLM_le {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C lam ρ : ℝ}
+    (h : HasDiscreteDichotomyWith T P C lam) (hρ : lam ≤ ρ) (hρ1 : ρ < 1)
+    (ξ : ℤ →ᵇ E) {M : ℝ} (hM : 0 ≤ M)
+    (hξ : ∀ m : ℤ, matherAdaptedNorm T P ρ (ξ m) ≤ M) (n : ℤ) :
+    matherAdaptedNorm T P ρ (discreteGreenCLM h ξ n) ≤ (1 - ρ)⁻¹ * M := by
+  have hρ0 : 0 ≤ ρ := (h.rate_pos.trans_le hρ).le
+  let fwd : ℕ → E := fun k ↦ (T ^ k) (P (ξ (n - k)))
+  let bwd : ℕ → E := fun k ↦ (T.symm ^ (k + 1)) (ξ (n + (k + 1 : ℕ)) - P (ξ (n + (k + 1 : ℕ))))
+  have hfwd_sum : Summable fwd := summable_discreteGreenFwd h ξ n
+  have hbwd_sum : Summable bwd := summable_discreteGreenBwd h ξ n
+  have hη_eq : discreteGreenCLM h ξ n = (∑' k : ℕ, fwd k) - ∑' k : ℕ, bwd k := rfl
+  have hP_fwd : P (∑' k : ℕ, fwd k) = ∑' k : ℕ, fwd k := by
+    rw [← (hfwd_sum.hasSum.map P P.continuous).tsum_eq]
+    refine congrArg tsum (funext fun k ↦ ?_)
+    dsimp [fwd]; rw [← h.pow_proj_apply, idempotent_apply_self h.isIdempotentElem]
+  have hP_bwd : P (∑' k : ℕ, bwd k) = 0 := by
+    rw [← (hbwd_sum.hasSum.map P P.continuous).tsum_eq]
+    have hzero : (fun k : ℕ ↦ P (bwd k)) = fun _ ↦ (0 : E) := by
+      ext k; dsimp [bwd]
+      rw [← h.symm_pow_proj_apply, idempotent_apply_sub_self h.isIdempotentElem, map_zero]
+    change ∑' k : ℕ, P (bwd k) = 0; rw [hzero, tsum_zero]
+  have hP_η : P (discreteGreenCLM h ξ n) = ∑' k : ℕ, fwd k := by
+    rw [hη_eq, map_sub, hP_fwd, hP_bwd, sub_zero]
+  have hQ_η : discreteGreenCLM h ξ n - P (discreteGreenCLM h ξ n) = -∑' k : ℕ, bwd k := by
+    rw [hP_η, hη_eq]; abel
+  have hfwd_bd : matherAdaptedNorm T P ρ (∑' k : ℕ, fwd k) ≤ (1 - ρ)⁻¹ * M :=
+    matherAdaptedNorm_tsum_le_geometric h hρ hρ1 hM hfwd_sum fun k ↦
+      (matherAdaptedNorm_pow_proj_le h hρ k (ξ (n - k))).trans <|
+        mul_le_mul_of_nonneg_left
+          ((matherAdaptedNorm_proj_le T h.isIdempotentElem ρ _).trans (hξ (n - k)))
+          (pow_nonneg hρ0 k)
+  have hbwd_bd : matherAdaptedNorm T P ρ (∑' k : ℕ, bwd k) ≤ (1 - ρ)⁻¹ * M := by
+    refine matherAdaptedNorm_tsum_le_geometric h hρ hρ1 hM hbwd_sum fun k ↦ ?_
+    have hpow : ρ ^ (k + 1) ≤ ρ ^ k := by
+      rw [pow_succ]; exact mul_le_of_le_one_right (pow_nonneg hρ0 k) hρ1.le
+    calc matherAdaptedNorm T P ρ (bwd k)
+        ≤ ρ ^ (k + 1) * matherAdaptedNorm T P ρ
+            (ξ (n + (k + 1 : ℕ)) - P (ξ (n + (k + 1 : ℕ)))) :=
+          matherAdaptedNorm_symm_pow_sub_proj_le h hρ (k + 1) _
+      _ ≤ ρ ^ (k + 1) * matherAdaptedNorm T P ρ (ξ (n + (k + 1 : ℕ))) :=
+          mul_le_mul_of_nonneg_left (matherAdaptedNorm_sub_proj_le T h.isIdempotentElem ρ _)
+            (pow_nonneg hρ0 (k + 1))
+      _ ≤ ρ ^ (k + 1) * M := mul_le_mul_of_nonneg_left (hξ _) (pow_nonneg hρ0 (k + 1))
+      _ ≤ ρ ^ k * M := mul_le_mul_of_nonneg_right hpow hM
+  rw [matherAdaptedNorm_eq_max_proj T h.isIdempotentElem, hQ_η, hP_η, matherAdaptedNorm_neg]
+  exact max_le hfwd_bd hbwd_bd
 
 /-- Right-inverse identity `discreteDiffCLM T (discreteGreenCLM h ξ) = ξ`. -/
 @[simp] theorem discreteDiffCLM_discreteGreenCLM {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C lam : ℝ}
@@ -770,10 +1244,11 @@ theorem norm_discreteGreenCLM_apply_le {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {
   h.injective_discreteDiffCLM (discreteDiffCLM_discreteGreenCLM h (discreteDiffCLM T η))
 
 /-- Continuous linear equivalence `(ℤ →ᵇ E) ≃L[ℝ] (ℤ →ᵇ E)` inverting `discreteDiffCLM T`. -/
-noncomputable def discreteGreenCLE {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C lam : ℝ}
+@[expose] noncomputable def discreteGreenCLE {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C lam : ℝ}
     (h : HasDiscreteDichotomyWith T P C lam) : (ℤ →ᵇ E) ≃L[ℝ] (ℤ →ᵇ E) :=
-  ContinuousLinearEquiv.equivOfInverse (discreteDiffCLM T) (discreteGreenCLM h)
-    (discreteGreenCLM_discreteDiffCLM h) (discreteDiffCLM_discreteGreenCLM h)
+  ContinuousLinearEquiv.ofContinuousLinearMap (discreteDiffCLM T) (discreteGreenCLM h)
+    (ContinuousLinearMap.ext (discreteDiffCLM_discreteGreenCLM h))
+    (ContinuousLinearMap.ext (discreteGreenCLM_discreteDiffCLM h))
 
 @[simp] lemma discreteGreenCLE_apply {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C lam : ℝ}
     (h : HasDiscreteDichotomyWith T P C lam) (η : ℤ →ᵇ E) :
@@ -802,7 +1277,7 @@ private lemma discreteGreenCLM_const_apply {T : E ≃L[ℝ] E} {P : E →L[ℝ] 
 /-- Continuous linear automorphism `I - T : E ≃L[ℝ] E` under `HasDiscreteDichotomyWith`. -/
 noncomputable def idSubCLE {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C lam : ℝ}
     (h : HasDiscreteDichotomyWith T P C lam) : E ≃L[ℝ] E :=
-  ContinuousLinearEquiv.equivOfInverse (ContinuousLinearMap.id ℝ E - (T : E →L[ℝ] E))
+  ContinuousLinearEquiv.ofContinuousLinearMap (ContinuousLinearMap.id ℝ E - (T : E →L[ℝ] E))
     (LinearMap.mkContinuous
       { toFun := fun w ↦ discreteGreenCLM h (BoundedContinuousFunction.const ℤ w) 0
         map_add' := fun w₁ w₂ ↦ by
@@ -816,16 +1291,16 @@ noncomputable def idSubCLE {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C lam : ℝ}
       (C * (1 + lam) / (1 - lam)) fun w ↦
       ((discreteGreenCLM h (BoundedContinuousFunction.const ℤ w)).norm_coe_le_norm 0).trans
         ((norm_discreteGreenCLM_apply_le h _).trans_eq (by simp)))
-    (fun w ↦ by
-      have h0 := DFunLike.congr_fun
-        (discreteGreenCLM_discreteDiffCLM h (BoundedContinuousFunction.const ℤ w)) 0
-      rwa [show discreteDiffCLM T (BoundedContinuousFunction.const ℤ w) =
-        BoundedContinuousFunction.const ℤ (w - T w) by ext n; simp] at h0)
-    (fun w ↦ by
+    (ContinuousLinearMap.ext fun w ↦ by
       have h0 := DFunLike.congr_fun
         (discreteDiffCLM_discreteGreenCLM h (BoundedContinuousFunction.const ℤ w)) 0
       rwa [discreteDiffCLM_apply, zero_sub, discreteGreenCLM_const_apply,
         ← discreteGreenCLM_const_apply h w 0, BoundedContinuousFunction.const_apply] at h0)
+    (ContinuousLinearMap.ext fun w ↦ by
+      have h0 := DFunLike.congr_fun
+        (discreteGreenCLM_discreteDiffCLM h (BoundedContinuousFunction.const ℤ w)) 0
+      rwa [show discreteDiffCLM T (BoundedContinuousFunction.const ℤ w) =
+        BoundedContinuousFunction.const ℤ (w - T w) by ext n; simp] at h0)
 
 @[simp] lemma idSubCLE_apply {T : E ≃L[ℝ] E} {P : E →L[ℝ] E} {C lam : ℝ}
     (h : HasDiscreteDichotomyWith T P C lam) (v : E) : idSubCLE h v = v - T v := by
@@ -861,8 +1336,8 @@ end DiscreteGreenBanach
 section Witnesses
 
 /-- Hyperbolic scaling automorphism `(x, y) ↦ (α • x, α⁻¹ • y)` on `F × F` for `α ≠ 0`. -/
-noncomputable def hyperbolicScaleCLE (F : Type*) [SeminormedAddCommGroup F] [NormedSpace ℝ F]
-    {α : ℝ} (hα : α ≠ 0) : (F × F) ≃L[ℝ] (F × F) :=
+@[expose] noncomputable def hyperbolicScaleCLE (F : Type*) [SeminormedAddCommGroup F]
+    [NormedSpace ℝ F] {α : ℝ} (hα : α ≠ 0) : (F × F) ≃L[ℝ] (F × F) :=
   (ContinuousLinearEquiv.smulLeft (Units.mk0 α hα)).prodCongr
     (ContinuousLinearEquiv.smulLeft (Units.mk0 α hα)⁻¹)
 

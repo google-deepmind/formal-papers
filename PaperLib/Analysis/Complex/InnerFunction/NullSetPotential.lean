@@ -93,8 +93,8 @@ theorem exists_isClosed_isOpen_of_fsigma_gdelta_null {E : Set Circle}
       let g : Circle × Circle → ℝ := fun p ↦ ‖(p.1 : ℂ) - (p.2 : ℂ)‖
       have hg : Continuous g := by
         refine continuous_norm.comp ?_
-        exact (continuous_subtype_val.comp continuous_fst).sub
-          (continuous_subtype_val.comp continuous_snd)
+        exact (continuous_subtypeVal.comp continuous_fst).sub
+          (continuous_subtypeVal.comp continuous_snd)
       obtain ⟨p₀, hp₀_mem, hp₀_min⟩ := hK.exists_isMinOn hne hg.continuousOn
       have hsub : F n ⊆ U n := by
         intro ξ hξ
@@ -295,7 +295,7 @@ private lemma volume_pullback_eq_zero {F : Set Circle} (hF_closed : IsClosed F)
     volume (Ioo (0 : ℝ) 1 ∩ (arcParam θ₀) ⁻¹' F) = 0 := by
   set S : Set ℂ := ((↑) : Circle → ℂ) '' F
   have hS_meas : MeasurableSet S :=
-    (hF_closed.isCompact.image continuous_subtype_val).isClosed.measurableSet
+    (hF_closed.isCompact.image continuous_subtypeVal).isClosed.measurableSet
   have hA0 : volume (unitCircleParam ⁻¹' S) = 0 :=
     volume_preimage_unitCircleParam_eq_zero hS_meas hF_null
   have hsub : Ioo (0 : ℝ) 1 ∩ (arcParam θ₀) ⁻¹' F ⊆
@@ -325,12 +325,12 @@ private lemma exists_atomic_poisson_of_finite {F : Set Circle}
   let e : Fin N ≃ {x // x ∈ s} := (Fintype.equivFinOfCardEq (Fintype.card_coe s)).symm
   let ζ₀ : Circle := hF_ne.some
   have hζ₀ : ζ₀ ∈ F := hF_ne.some_mem
-  let ξ : ℕ → Circle := fun j ↦ if h : j < N then (e ⟨j, h⟩).1 else ζ₀
+  let ξ : ℕ → Circle := fun j ↦ if h : j < N then (e ⟨j, h⟩).val else ζ₀
   let m : ℕ → ℝ := fun j ↦ if j < N then (1 : ℝ) / (N : ℝ) else 0
   have hξ_mem : ∀ j, ξ j ∈ F := fun j ↦ by
     dsimp [ξ]
     split_ifs with h
-    · exact hF_fin.mem_toFinset.mp (e ⟨j, h⟩).2
+    · exact hF_fin.mem_toFinset.mp (e ⟨j, h⟩).property
     · exact hζ₀
   have hm_nonneg : ∀ j, 0 ≤ m j := fun j ↦ by
     dsimp [m]; split_ifs <;> positivity
@@ -370,14 +370,14 @@ private lemma exists_atomic_poisson_of_finite {F : Set Circle}
     refine mul_nonneg (hm_nonneg j) (div_nonneg ?_ (sq_nonneg _))
     nlinarith
   let k : Fin N := e.symm ⟨ζ, hF_fin.mem_toFinset.mpr hζ⟩
-  have hξk : ξ k.1 = ζ := by
-    simp [ξ, k.2, k]
-  have hnorm : ‖(ξ k.1 : ℂ) - (r : ℂ) * (ζ : ℂ)‖ = 1 - r := by
+  have hξk : ξ k.val = ζ := by
+    simp [ξ, k.isLt, k]
+  have hnorm : ‖(ξ k.val : ℂ) - (r : ℂ) * (ζ : ℂ)‖ = 1 - r := by
     rw [hξk, show (ζ : ℂ) - (r : ℂ) * (ζ : ℂ) = ((1 - r : ℝ) : ℂ) * (ζ : ℂ) by push_cast; ring,
       norm_mul, Complex.norm_real, Real.norm_of_nonneg h1mr.le, Circle.norm_coe, mul_one]
-  have hterm : M ≤ f k.1 := by
-    have hfk : f k.1 = (1 + r) / ((N : ℝ) * (1 - r)) := by
-      simp only [f, m, k.2, ↓reduceIte, hnorm]
+  have hterm : M ≤ f k.val := by
+    have hfk : f k.val = (1 + r) / ((N : ℝ) * (1 - r)) := by
+      simp only [f, m, k.isLt, ↓reduceIte, hnorm]
       have h1r2 : 1 - r ^ 2 = (1 + r) * (1 - r) := by ring
       rw [h1r2]
       field_simp [h1mr.ne', hN_real.ne']
@@ -397,7 +397,7 @@ private lemma exists_atomic_poisson_of_finite {F : Set Circle}
         one_div_le_one_div_of_le (mul_pos hN_real h1mr) h1
       _ ≤ (1 + r) / ((N : ℝ) * (1 - r)) :=
         div_le_div_of_nonneg_right (by linarith) (mul_pos hN_real h1mr).le
-  exact hterm.trans (hf_sum.le_tsum k.1 fun j _ ↦ hf_nonneg j)
+  exact hterm.trans (hf_sum.le_tsum k.val fun j _ ↦ hf_nonneg j)
 
 /-! #### Open Components of `(0, 1) \ K` and Divergent Multipliers -/
 
@@ -515,14 +515,14 @@ private lemma exists_component_enumeration {K : Set ℝ} (hK_closed : IsClosed K
       exact ⟨connectedComponentIn V x, ⟨x, hxV, rfl⟩, mem_connectedComponentIn hxV⟩
   have h𝒞_count : 𝒞.Countable := by
     have hq : ∀ C : 𝒞, ∃ q : ℚ, (q : ℝ) ∈ (C : Set ℝ) := fun C ↦ by
-      have hp := h𝒞_prop C.1 C.2
+      have hp := h𝒞_prop C.val C.property
       obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn hp.2.2.1
       exact ⟨q, hp.1.symm ▸ ⟨hq1, hq2⟩⟩
     choose f hf using hq
     have hf_inj : Function.Injective f := by
       intro C₁ C₂ heq
       by_contra hne
-      have hdisj := h𝒞_disj C₁.2 C₂.2 (Subtype.coe_ne_coe.mpr hne)
+      have hdisj := h𝒞_disj C₁.property C₂.property (Subtype.coe_ne_coe.mpr hne)
       exact Set.disjoint_left.mp hdisj (hf C₁) (heq ▸ hf C₂)
     exact hf_inj.countable
   have h𝒞_inf : 𝒞.Infinite := by
@@ -565,20 +565,20 @@ private lemma exists_component_enumeration {K : Set ℝ} (hK_closed : IsClosed K
   let e : ℕ ≃ 𝒞 := (Denumerable.eqv 𝒞).symm
   let a : ℕ → ℝ := fun j ↦ sInf (e j : Set ℝ)
   let b : ℕ → ℝ := fun j ↦ sSup (e j : Set ℝ)
-  have heq : ∀ j, (e j : Set ℝ) = Ioo (a j) (b j) := fun j ↦ (h𝒞_prop (e j).1 (e j).2).1
+  have heq : ∀ j, (e j : Set ℝ) = Ioo (a j) (b j) := fun j ↦ (h𝒞_prop (e j).val (e j).property).1
   refine ⟨a, b, ?_, ?_, ?_, ?_, ?_⟩
   · intro j
-    have hp := h𝒞_prop (e j).1 (e j).2
+    have hp := h𝒞_prop (e j).val (e j).property
     exact ⟨hp.2.1, hp.2.2.1, hp.2.2.2.1⟩
   · intro j
-    have hp := h𝒞_prop (e j).1 (e j).2
+    have hp := h𝒞_prop (e j).val (e j).property
     rcases eq_or_lt_of_le hp.2.1 with h0 | hpos
     · exact Or.inl h0.symm
     · refine Or.inr ?_
       by_contra haK
       exact hp.2.2.2.2.1 ⟨⟨hpos, hp.2.2.1.trans_le hp.2.2.2.1⟩, haK⟩
   · intro j
-    have hp := h𝒞_prop (e j).1 (e j).2
+    have hp := h𝒞_prop (e j).val (e j).property
     rcases eq_or_lt_of_le hp.2.2.2.1 with h1 | hlt
     · exact Or.inl h1
     · refine Or.inr ?_
@@ -586,7 +586,7 @@ private lemma exists_component_enumeration {K : Set ℝ} (hK_closed : IsClosed K
       exact hp.2.2.2.2.2 ⟨⟨hp.2.1.trans_lt hp.2.2.1, hlt⟩, hbK⟩
   · intro i j hij
     rw [Function.onFun, ← heq i, ← heq j]
-    exact h𝒞_disj (e i).2 (e j).2 (Subtype.coe_ne_coe.mpr (e.injective.ne hij))
+    exact h𝒞_disj (e i).property (e j).property (Subtype.coe_ne_coe.mpr (e.injective.ne hij))
   · rw [← h𝒞_cov]
     ext x
     simp only [mem_iUnion]
@@ -597,7 +597,7 @@ private lemma exists_component_enumeration {K : Set ℝ} (hK_closed : IsClosed K
       simp only [Equiv.apply_symm_apply] at h
       exact h ▸ hxC
     · rintro ⟨j, hxj⟩
-      exact ⟨(e j).1, (e j).2, (heq j).symm ▸ hxj⟩
+      exact ⟨(e j).val, (e j).property, (heq j).symm ▸ hxj⟩
 
 private lemma exists_divergent_multiplier {L : ℕ → ℝ} (hL_nonneg : ∀ j, 0 ≤ L j)
     (hL_sum : Summable L) :

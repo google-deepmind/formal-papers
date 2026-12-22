@@ -4,7 +4,15 @@ public import PaperLib.Analysis.SpecialFunctions.IncompleteGammaPochhammer
 public import PaperLib.Analysis.SpecialFunctions.MittagLeffler
 
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Archimedean
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Integrability
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.MellinShift
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.RealFactor
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 
 /-!
 # Classical and Incomplete Fox–Wright Generalized Hypergeometric Functions
@@ -34,8 +42,9 @@ ${}_p\underline{\Psi}_q$ with optional per-factor truncation thresholds $\tau_i,
   `Complex.foxWright`, `Complex.foxWrightUpper`, `Complex.foxWrightLower`,
   `Complex.foxWrightIndex`: series coefficients, functions, and convergence index with `_def`,
   `_none`, and `_zero` APIs.
-* `Complex.exists_norm_foxWrightCoeff_le`, `Complex.exists_norm_foxWrightUpperCoeff_le`,
-  `Complex.exists_norm_foxWrightLowerCoeff_le`: Stirling-asymptotic coefficient bounds
+* `Complex.exists_abs_log_norm_Gamma_shift_sub_le`, `Complex.exists_norm_foxWrightCoeff_le`,
+  `Complex.exists_norm_foxWrightUpperCoeff_le`, `Complex.exists_norm_foxWrightLowerCoeff_le`:
+  Stirling-asymptotic Gamma shift and coefficient bounds
   $\|c_n\| \le C K^n n^{-(1 + \Delta)n + \nu_0}$ for large $n$.
 * `Complex.summable_norm_foxWrightTerm`, `Complex.summable_norm_foxWrightUpperTerm`,
   `Complex.summable_norm_foxWrightLowerTerm`, `Complex.hasSum_foxWright`,
@@ -53,9 +62,12 @@ ${}_p\underline{\Psi}_q$ with optional per-factor truncation thresholds $\tau_i,
   Prabhakar and incomplete Prabhakar/Mittag-Leffler series to ${}_1\Psi_1$,
   ${}_1\overline{\Psi}_1$, and ${}_1\underline{\Psi}_1$.
 * `Complex.foxWright_one_one_eq_exp`, `Complex.foxWrightUpper_one_one_zero`,
-  `Complex.foxWrightLower_one_one_zero`, `Complex.foxWrightIndex_half_witness`,
-  `Complex.differentiable_foxWrightUpper_half_witness`, `Complex.foxWrightUpper_half_witness_zero`:
-  concrete exponential and $\rho = 1/2$ non-vacuity witnesses.
+  `Complex.foxWrightLower_one_one_zero`: concrete exponential witnesses.
+
+## References
+
+* Dharmendra Kumar Singh, *On Generalized Free Electron Laser Equation*, arXiv:2411.00014 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -308,7 +320,9 @@ private lemma abs_log_le_two_mul_abs_sub_one {t : ℝ} (ht : 1 / 2 ≤ t) :
       nlinarith
     linarith
 
-private lemma exists_abs_log_norm_Gamma_shift_sub_le (C : ℂ) {γ : ℝ} (hγ : 0 < γ) :
+/-- Stirling asymptotic bound for $\log \|\Gamma(C + \gamma n)\|$ for $C \in \mathbb{C}$ and
+$\gamma > 0$. -/
+theorem exists_abs_log_norm_Gamma_shift_sub_le (C : ℂ) {γ : ℝ} (hγ : 0 < γ) :
     ∃ (B : ℝ) (N : ℕ), 1 ≤ N ∧ ∀ n : ℕ, N ≤ n →
       1 ≤ (C + (γ : ℂ) * (n : ℂ)).re ∧ Complex.Gamma (C + (γ : ℂ) * (n : ℂ)) ≠ 0 ∧
       |Real.log ‖Complex.Gamma (C + (γ : ℂ) * (n : ℂ))‖ -
@@ -333,15 +347,15 @@ private lemma exists_abs_log_norm_Gamma_shift_sub_le (C : ℂ) {γ : ℝ} (hγ :
   have hs_re_pos : 0 < s.re := by linarith
   have hs_ne : s ≠ 0 := fun h ↦ by simp [h] at hs_re_pos
   have hG_ne : Complex.Gamma s ≠ 0 := Complex.Gamma_ne_zero_of_re_pos hs_re_pos
-  have harg : |s.arg| ≤ π - π / 2 := by
-    linarith [Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hs_re_pos)]
-  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := π / 2)
-    (by positivity) (by linarith [Real.pi_pos]) harg hs_ne
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
-  have herr : 2 / ‖s‖ ≤ 2 :=
+  have hst : |Real.log ‖Complex.Gamma s‖ - ((s.re - 1 / 2) * Real.log ‖s‖ - s.im * s.arg - s.re +
+      Real.log (2 * π) / 2)| < 1 / (6 * ‖s‖) := by
+    rw [← TauCeti.stirlingRemainder_re (Complex.mem_slitPlane_iff.mpr (Or.inl hs_re_pos))]
+    exact (Complex.abs_re_le_norm _).trans_lt
+      (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg hs_re_pos.le hs_ne)
+  have herr : 1 / (6 * ‖s‖) ≤ 2 :=
     div_le_of_le_mul₀ (by positivity) (by positivity) (by linarith [Complex.re_le_norm s])
   have hst2 : |Real.log ‖Complex.Gamma s‖ - ((s.re - 1 / 2) * Real.log ‖s‖ - s.im * s.arg - s.re +
-      Real.log (2 * π) / 2)| ≤ 2 := hst.trans herr
+      Real.log (2 * π) / 2)| ≤ 2 := hst.le.trans herr
   have him_arg : |s.im * s.arg| ≤ |C.im| * π := by
     rw [hs_im, abs_mul]
     exact mul_le_mul_of_nonneg_left (Complex.abs_arg_le_pi s) (abs_nonneg C.im)
@@ -664,7 +678,7 @@ private lemma exists_norm_prod_div_prod_mul_factorial_le {p q : ℕ}
       ← Finset.sum_mul]
     ring
   refine hnorm_eq.symm ▸ hmul_exp.trans_eq ?_
-  rw [Real.exp_add, Real.exp_add, ← Real.exp_nat_mul, mul_comm (n : ℝ) L,
+  rw [Real.exp_add, Real.exp_add, ← Real.exp_natCast_mul, mul_comm (n : ℝ) L,
     mul_comm _ (Real.log n), ← Real.rpow_def_of_pos hn_pos, mul_assoc]
 
 private lemma exists_gammaOrUpper_upper_bound (x? : Option ℝ) (A : ℂ) {α : ℝ} (hα : 0 < α) :
@@ -792,7 +806,7 @@ private lemma summable_norm_mul_pow_of_stirling_bound {c : ℕ → ℂ} {Δ : �
       dsimp [T₁] at h1
       linarith
     have hpow_eq : Real.exp (-(n : ℝ)) = (Real.exp (-1)) ^ n := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       congr 1
       ring
     exact hterm_le.trans (hexp_eq.symm ▸ (Real.exp_le_exp.mpr hexp_le).trans_eq hpow_eq)
@@ -809,10 +823,10 @@ private lemma analyticOnNhd_tsum_of_stirling_bound {c : ℕ → ℂ} {Δ : ℝ} 
   let p : FormalMultilinearSeries ℂ ℂ ℂ := FormalMultilinearSeries.ofScalars ℂ c
   have hrad : p.radius = ⊤ := by
     refine ENNReal.eq_top_of_forall_nnreal_le fun r ↦ p.le_radius_of_summable_norm ?_
-    refine (summable_norm_mul_pow_of_stirling_bound hΔ hbound (r.1 : ℂ)).congr fun n ↦ ?_
+    refine (summable_norm_mul_pow_of_stirling_bound hΔ hbound (r.val : ℂ)).congr fun n ↦ ?_
     dsimp only [p]
     rw [FormalMultilinearSeries.ofScalars_norm, norm_mul, norm_pow, Complex.norm_real,
-      Real.norm_of_nonneg r.2]
+      Real.norm_of_nonneg r.val_nonneg]
     rfl
   have hp : HasFPowerSeriesOnBall (fun z : ℂ ↦ ∑' n : ℕ, c n * z ^ n) p 0 ⊤ := by
     have h0 := p.hasFPowerSeriesOnBall (by simp [hrad])
@@ -1086,24 +1100,21 @@ theorem foxWrightLower_one_one_zero :
 
 /-- Convergence index witness at $\rho = 1/2$:
 `foxWrightIndex ![(1, 1)] ![(1, 1 / 2)] = -1 / 2`. -/
-theorem foxWrightIndex_half_witness :
-    foxWrightIndex ![(1, 1)] ![(1, 1 / 2)] = -1 / 2 := by
+example : foxWrightIndex ![(1, 1)] ![(1, 1 / 2)] = -1 / 2 := by
   simp [foxWrightIndex_def]
   norm_num
 
 /-- Entireness witness at $\rho = 1/2$ ($\Delta = -1/2 > -1$):
 `foxWrightUpper ![(1, 1)] ![(1, 1 / 2)] ![some 1] ![none]` is entire on $\mathbb{C}$. -/
-theorem differentiable_foxWrightUpper_half_witness :
-    Differentiable ℂ (foxWrightUpper ![(1, 1)] ![(1, 1 / 2)] ![some 1] ![none]) := by
+example : Differentiable ℂ (foxWrightUpper ![(1, 1)] ![(1, 1 / 2)] ![some 1] ![none]) := by
   refine differentiable_foxWrightUpper ![(1, 1)] ![(1, 1 / 2)] ?_ ?_ ?_ ![some 1] ![none]
   · intro i; fin_cases i; norm_num
   · intro j; fin_cases j; norm_num
-  · rw [foxWrightIndex_half_witness]; norm_num
+  · simp [foxWrightIndex_def]
 
 /-- Origin value witness at $\rho = 1/2$:
 `${}_1\overline{\Psi}_1[(1, 1; 1); (1, 1/2) \mid 0] = e^{-1}`. -/
-theorem foxWrightUpper_half_witness_zero :
-    foxWrightUpper ![(1, 1)] ![(1, 1 / 2)] ![some 1] ![none] 0 = Complex.exp (-1) := by
+example : foxWrightUpper ![(1, 1)] ![(1, 1 / 2)] ![some 1] ![none] 0 = Complex.exp (-1) := by
   simp
 
 end Complex

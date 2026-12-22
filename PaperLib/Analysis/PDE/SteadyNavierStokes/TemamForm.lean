@@ -250,7 +250,7 @@ private theorem scalar_triple_ibp_test (i : Fin d) (a : W1p volume Ω 2) (ψ η 
         fderiv ℝ (ψ : _ → ℝ) x e * (η : _ → ℝ) x +
           (ψ : _ → ℝ) x * fderiv ℝ (η : _ → ℝ) x e := by
     rw [hΦ, TestFunction.lineDeriv_fun_smul_of_differentiableOn
-      (ψ.contDiff.differentiable (by simp)).differentiableOn η x e,
+      (ψ.contDiff.differentiable (by simp)).differentiableOn η le_top x e,
       (η.contDiff.differentiable (by simp) x).lineDeriv_eq_fderiv]
     simp only [smul_eq_mul]; ring
   have hI1 : ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin d))),
@@ -390,9 +390,8 @@ private theorem tripleIBPFun_sub_on_w1p0
     (integrable_and_abs_integral_mul_mul_le (s := 2)
       (h36 hu).1 (h36 hv0).2.2.1 (Lp.memLp (w1pPartialDerivL i w))).1
   have hv : ∀ᵐ x ∂restrictMeas Ω,
-      W1p.value (w₁ - w₂) x = W1p.value w₁ x - W1p.value w₂ x := by
-    rw [← W1p.valueL_apply, map_sub, W1p.valueL_apply, W1p.valueL_apply]
-    exact Lp.coeFn_sub (W1p.value w₁) (W1p.value w₂)
+      W1p.value (w₁ - w₂) x = W1p.value w₁ x - W1p.value w₂ x :=
+    W1p.value_sub_ae w₁ w₂
   have hd : ∀ᵐ x ∂restrictMeas Ω,
       w1pPartialDerivL i (w₁ - w₂) x = w1pPartialDerivL i w₁ x - w1pPartialDerivL i w₂ x := by
     rw [map_sub]; exact Lp.coeFn_sub (w1pPartialDerivL i w₁) (w1pPartialDerivL i w₂)
@@ -483,11 +482,11 @@ private theorem scalar_triple_ibp_w1p0
     (i : Fin d) (a b c : W1p0 volume Ω 2) :
     tripleIBPFun i (a : W1p volume Ω 2) (b : W1p volume Ω 2) (c : W1p volume Ω 2) = 0 := by
   have ha : (a : W1p volume Ω 2) ∈ w1p0Submodule volume Ω 2 :=
-    (ClosedSubmodule.mem_toSubmodule_iff _ _).1 a.2
+    (ClosedSubmodule.mem_toSubmodule_iff _ _).1 a.property
   have hb0 : (b : W1p volume Ω 2) ∈ w1p0Submodule volume Ω 2 :=
-    (ClosedSubmodule.mem_toSubmodule_iff _ _).1 b.2
+    (ClosedSubmodule.mem_toSubmodule_iff _ _).1 b.property
   have hc : (c : W1p volume Ω 2) ∈ w1p0Submodule volume Ω 2 :=
-    (ClosedSubmodule.mem_toSubmodule_iff _ _).1 c.2
+    (ClosedSubmodule.mem_toSubmodule_iff _ _).1 c.property
   have hany1 (ψ : 𝓓(Ω, ℝ)) :
       tripleIBPFun i (a : W1p volume Ω 2) (W1p.ofTestFunctionₗ volume Ω 2 ψ)
         (c : W1p volume Ω 2) = 0 :=
@@ -500,36 +499,36 @@ private theorem scalar_triple_ibp_w1p0
 
 end ScalarTripleIBP
 
-/-- High-priority local `NormedAddCommGroup` shortcut on `SobolevH10Vec Ω`. -/
-local instance (priority := high) instTemamNormedAddCommGroup :
+/-- Local `NormedAddCommGroup` shortcut on `SobolevH10Vec Ω`. -/
+local instance instTemamNormedAddCommGroup :
     NormedAddCommGroup (SobolevH10Vec Ω) := inferInstance
 
-/-- High-priority local `InnerProductSpace` shortcut on `SobolevH10Vec Ω`. -/
-local instance (priority := high) instTemamInnerProductSpace :
+/-- Local `InnerProductSpace` shortcut on `SobolevH10Vec Ω`. -/
+local instance instTemamInnerProductSpace :
     InnerProductSpace ℝ (SobolevH10Vec Ω) := inferInstance
 
-/-- High-priority local `NormedSpace` shortcut on `SobolevH10Vec Ω`. -/
-local instance (priority := high) instTemamNormedSpace :
+/-- Local `NormedSpace` shortcut on `SobolevH10Vec Ω`. -/
+local instance instTemamNormedSpace :
     NormedSpace ℝ (SobolevH10Vec Ω) := inferInstance
 
-/-- High-priority local `AddCommGroup` shortcut on `SobolevH10Vec Ω`. -/
-local instance (priority := high) instTemamAddCommGroup :
+/-- Local `AddCommGroup` shortcut on `SobolevH10Vec Ω`. -/
+local instance instTemamAddCommGroup :
     AddCommGroup (SobolevH10Vec Ω) := inferInstance
 
-/-- High-priority local `Module` shortcut on `SobolevH10Vec Ω`. -/
-local instance (priority := high) instTemamModule :
+/-- Local `Module` shortcut on `SobolevH10Vec Ω`. -/
+local instance instTemamModule :
     Module ℝ (SobolevH10Vec Ω) := inferInstance
 
-/-- High-priority local `NormedAddCommGroup` shortcut on submodules of `SobolevH10Vec Ω`. -/
-local instance (priority := high) instTemamSubNormedAddCommGroup
+/-- Local `NormedAddCommGroup` shortcut on submodules of `SobolevH10Vec Ω`. -/
+local instance instTemamSubNormedAddCommGroup
     (V : Submodule ℝ (SobolevH10Vec Ω)) : NormedAddCommGroup V := Submodule.normedAddCommGroup V
 
-/-- High-priority local `InnerProductSpace` shortcut on submodules of `SobolevH10Vec Ω`. -/
-local instance (priority := high) instTemamSubInnerProductSpace
+/-- Local `InnerProductSpace` shortcut on submodules of `SobolevH10Vec Ω`. -/
+local instance instTemamSubInnerProductSpace
     (V : Submodule ℝ (SobolevH10Vec Ω)) : InnerProductSpace ℝ V := Submodule.innerProductSpace V
 
-/-- High-priority local `NormedSpace` shortcut on submodules of `SobolevH10Vec Ω`. -/
-local instance (priority := high) instTemamSubNormedSpace
+/-- Local `NormedSpace` shortcut on submodules of `SobolevH10Vec Ω`. -/
+local instance instTemamSubNormedSpace
     (V : Submodule ℝ (SobolevH10Vec Ω)) : NormedSpace ℝ V := InnerProductSpace.toNormedSpace
 
 section ConvectiveTemam
@@ -931,14 +930,15 @@ theorem abs_temamTrilinearForm_le_half_dualFormNorm (v w z : SobolevH10Vec Ω) :
 
 private def galerkinTemamMid (Vh : Submodule ℝ (SobolevH10Vec Ω)) (u : Vh) :
     Vh →ₗ[ℝ] Vh →ₗ[ℝ] ℝ where
-  toFun v := (temamTrilinearForm hb hd1 hd3 u.1 v.1).comp Vh.subtype
+  toFun v := (temamTrilinearForm hb hd1 hd3 u.val v.val).comp Vh.subtype
   map_add' v₁ v₂ := LinearMap.ext fun w ↦ by
-    change temamTrilinearForm hb hd1 hd3 u.1 (v₁.1 + v₂.1) w.1 =
-      temamTrilinearForm hb hd1 hd3 u.1 v₁.1 w.1 + temamTrilinearForm hb hd1 hd3 u.1 v₂.1 w.1
+    change temamTrilinearForm hb hd1 hd3 u.val (v₁.val + v₂.val) w.val =
+      temamTrilinearForm hb hd1 hd3 u.val v₁.val w.val +
+          temamTrilinearForm hb hd1 hd3 u.val v₂.val w.val
     rw [map_add, LinearMap.add_apply]
   map_smul' c v := LinearMap.ext fun w ↦ by
-    change temamTrilinearForm hb hd1 hd3 u.1 (c • v.1) w.1 =
-      c * temamTrilinearForm hb hd1 hd3 u.1 v.1 w.1
+    change temamTrilinearForm hb hd1 hd3 u.val (c • v.val) w.val =
+      c * temamTrilinearForm hb hd1 hd3 u.val v.val w.val
     rw [map_smul, LinearMap.smul_apply, smul_eq_mul]
 
 /-- Galerkin restriction of `temamTrilinearForm` to `Vh ≤ H¹₀(Ω; ℝ^d)`. -/
@@ -946,29 +946,32 @@ def galerkinTemamForm (Vh : Submodule ℝ (SobolevH10Vec Ω)) :
     Vh →ₗ[ℝ] Vh →ₗ[ℝ] Vh →ₗ[ℝ] ℝ where
   toFun u := galerkinTemamMid hb hd1 hd3 Vh u
   map_add' u₁ u₂ := LinearMap.ext fun v ↦ LinearMap.ext fun w ↦ by
-    change temamTrilinearForm hb hd1 hd3 (u₁.1 + u₂.1) v.1 w.1 =
-      temamTrilinearForm hb hd1 hd3 u₁.1 v.1 w.1 + temamTrilinearForm hb hd1 hd3 u₂.1 v.1 w.1
+    change temamTrilinearForm hb hd1 hd3 (u₁.val + u₂.val) v.val w.val =
+      temamTrilinearForm hb hd1 hd3 u₁.val v.val w.val +
+          temamTrilinearForm hb hd1 hd3 u₂.val v.val w.val
     rw [map_add, LinearMap.add_apply, LinearMap.add_apply]
   map_smul' c u := LinearMap.ext fun v ↦ LinearMap.ext fun w ↦ by
-    change temamTrilinearForm hb hd1 hd3 (c • u.1) v.1 w.1 =
-      c * temamTrilinearForm hb hd1 hd3 u.1 v.1 w.1
+    change temamTrilinearForm hb hd1 hd3 (c • u.val) v.val w.val =
+      c * temamTrilinearForm hb hd1 hd3 u.val v.val w.val
     rw [map_smul, LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul]
 
 theorem galerkinTemamForm_def (Vh : Submodule ℝ (SobolevH10Vec Ω)) (u v w : Vh) :
-    galerkinTemamForm hb hd1 hd3 Vh u v w = temamTrilinearForm hb hd1 hd3 u.1 v.1 w.1 := by rfl
+    galerkinTemamForm hb hd1 hd3 Vh u v w = temamTrilinearForm hb hd1 hd3 u.val v.val w.val := by
+        rfl
 
 @[simp, grind =]
 theorem galerkinTemamForm_apply (Vh : Submodule ℝ (SobolevH10Vec Ω)) (u v w : Vh) :
-    galerkinTemamForm hb hd1 hd3 Vh u v w = temamTrilinearForm hb hd1 hd3 u.1 v.1 w.1 := by rfl
+    galerkinTemamForm hb hd1 hd3 Vh u v w = temamTrilinearForm hb hd1 hd3 u.val v.val w.val := by
+        rfl
 
 theorem galerkinTemamForm_skew (Vh : Submodule ℝ (SobolevH10Vec Ω)) (u v w : Vh) :
     galerkinTemamForm hb hd1 hd3 Vh u v w = -galerkinTemamForm hb hd1 hd3 Vh u w v :=
-  temamTrilinearForm_skew hb hd1 hd3 u.1 v.1 w.1
+  temamTrilinearForm_skew hb hd1 hd3 u.val v.val w.val
 
 @[grind =]
 theorem galerkinTemamForm_self_eq_zero (Vh : Submodule ℝ (SobolevH10Vec Ω)) (u v : Vh) :
     galerkinTemamForm hb hd1 hd3 Vh u v v = 0 :=
-  temamTrilinearForm_self_eq_zero hb hd1 hd3 u.1 v.1
+  temamTrilinearForm_self_eq_zero hb hd1 hd3 u.val v.val
 
 end ConvectiveTemam
 

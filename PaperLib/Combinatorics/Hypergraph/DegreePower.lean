@@ -46,6 +46,11 @@ Lean axioms.
   `TauCeti.UniformHypergraph.IsSemibipartite`, `TauCeti.UniformHypergraph.pNormTuranNumber`,
   `TauCeti.UniformHypergraph.semibipartiteTuranNumber`,
   `TauCeti.UniformHypergraph.semibipartitePNormTuranNumber`
+
+## References
+
+* Jun Gao, Xizhi Liu, Jie Ma, Oleg Pikhurko, *Phase Transition of Degenerate Turán Problems in
+  \({p}\)-Norms*, arXiv:2411.15579 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -621,7 +626,7 @@ theorem partitionCoverNum_eq_sInf_coloring {r : ℕ} {V : Type*} [Fintype V] [De
       have hne_val : (col v).val ≠ 0 := fun h0 ↦ hne (Fin.ext h0)
       omega
     let c : {v : V // v ∉ S₁} → Fin (r - 1) := fun v ↦
-      ⟨(col v.1).val - 1, by have := (col v.1).isLt; have := hnot0 v.1 v.2; omega⟩
+      ⟨(col v.val).val - 1, by have := (col v.val).isLt; have := hnot0 v.val v.property; omega⟩
     refine ⟨S₁, ⟨isPartite_iff.mpr ⟨col, fun e he ⦃u⦄ hu ⦃v⦄ hv ↦ hcol e he u hu v hv⟩, c,
       fun e he ↦ ⟨?_, fun i ↦ ?_⟩⟩, rfl⟩
     · have h1 := card_filter_color_eq_one he (hcol e he) ⟨0, hr⟩
@@ -630,11 +635,11 @@ theorem partitionCoverNum_eq_sInf_coloring {r : ℕ} {V : Type*} [Fintype V] [De
       have h1 := card_filter_color_eq_one he (hcol e he) ⟨i.val + 1, hi_lt⟩
       have hbij : #((e.subtype (· ∉ S₁)).filter fun u ↦ c u = i) =
           #(e.filter fun u ↦ col u = ⟨i.val + 1, hi_lt⟩) := by
-        refine card_bij (fun u _ ↦ u.1) ?_ ?_ (fun v hv ↦ ?_)
+        refine card_bij (fun u _ ↦ u.val) ?_ ?_ (fun v hv ↦ ?_)
         · intro u hu
           rcases mem_filter.mp hu with ⟨hue, hcu⟩
           refine mem_filter.mpr ⟨mem_subtype.mp hue, Fin.ext ?_⟩
-          have hge := hnot0 u.1 u.2
+          have hge := hnot0 u.val u.property
           have hval := congrArg Fin.val hcu
           simp only [c] at hval ⊢
           omega
@@ -719,7 +724,7 @@ theorem indepCoverNum_eq_partitionCoverNum_of_two {V : Type*} [DecidableEq V]
     fin_cases i
     simp only [Fin.zero_eta, filter_true]
     have hbij : #(e.subtype (· ∉ S)) = #(e \ S) := by
-      refine card_bij (fun u _ ↦ u.1) (fun u hu ↦ mem_sdiff.mpr ⟨mem_subtype.mp hu, u.2⟩)
+      refine card_bij (fun u _ ↦ u.val) (fun u hu ↦ mem_sdiff.mpr ⟨mem_subtype.mp hu, u.property⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h) fun v hv ↦ ?_
       rcases mem_sdiff.mp hv with ⟨hve, hvS⟩
       exact ⟨⟨v, hvS⟩, mem_subtype.mpr hve, rfl⟩
@@ -1134,7 +1139,7 @@ theorem isFree_starLikeHypergraph {r n t : ℕ} {V : Type*} [Finite V] [Decidabl
     rw [← card_image_of_injective _ hf_inj, hEq]
     exact hcard1
   have hcard_S : #S ≤ t := by
-    let g : {u : V // u ∈ S} → Fin t := fun u ↦ ⟨(f u.1).val, (mem_filter.mp u.2).2⟩
+    let g : {u : V // u ∈ S} → Fin t := fun u ↦ ⟨(f u.val).val, (mem_filter.mp u.property).2⟩
     have hg_inj : Function.Injective g := fun u₁ u₂ hEq ↦
       Subtype.ext (hf_inj (Fin.ext (Fin.mk.inj hEq)))
     calc #S = #S.attach := S.card_attach.symm

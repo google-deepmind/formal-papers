@@ -41,6 +41,12 @@ Laplace–Laguerre integral identities are re-exported from
   `Polynomial.genLaguerreReg3F2_complex_eq_regularizedHGFun`.
 * `Polynomial.genLaguerre_mul_eq_sum_range_linearization`,
   `Polynomial.genLaguerre_mul_eq_sum_linearization`, `Polynomial.genLaguerre_one_zero_sq`.
+
+## References
+
+* N. Askour, *Phase deformed magnetic Berezin transforms on $\mathbb{C}^{n}$: A formula
+  representing phase deformed magnetic Berezin transforms as functions of the magnetic Laplacian
+  on $\mathbb{C}^{n}$*, arXiv:1210.7734 (2012) (source licensed under CC-PDDC).
 -/
 
 public section

@@ -5,6 +5,7 @@ public import PaperLib.Optimization.MonotoneOperator.ResolventCalculus
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 
 import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Dynamics.FixedPoints.Topology
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import Mathlib.Topology.MetricSpace.Contracting
 
@@ -124,6 +125,12 @@ $A : X \to \mathcal{P}(X)$ following Kato (1967) and Browder (1967):
   `MonotoneOperator.exists_not_isAccretive_not_subsingleton_setResolvent`,
   `MonotoneOperator.setResolvent_ofFun_id_neg_one_zero_eq_univ`,
   `MonotoneOperator.exists_isMAccretive_not_subsingleton_setResolvent_neg`.
+
+## References
+
+* Paulo Firmino, Laurentiu Leustean, *Quantitative asymptotic regularity of the VAM iteration
+  with error terms for m-accretive operators in Banach spaces*, arXiv:2402.17947 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1133,7 +1140,7 @@ theorem not_finiteDimensional_lp_one_nat :
     intro s g hsum i hi
     have hcoord : (∑ j ∈ s, g j • lp.single (E := fun _ : ℕ ↦ ℝ) 1 j (1 : ℝ)) i = 0 := by
       rw [hsum]; rfl
-    rw [lp.coeFn_sum, Finset.sum_apply] at hcoord
+    rw [FunLike.coe_sum, Finset.sum_apply] at hcoord
     have hsimp : (∑ j ∈ s, (g j • lp.single (E := fun _ : ℕ ↦ ℝ) 1 j (1 : ℝ)) i) = g i := by
       rw [Finset.sum_eq_single i]
       · simp [lp.single_apply]

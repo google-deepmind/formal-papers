@@ -4,7 +4,12 @@ public import PaperLib.Probability.HypoellipticDiffusion.WienerSpace
 
 import PaperLib.Probability.StochasticCalculus.ItoIntegral.Elementary
 import PaperLib.Probability.StochasticIntegration.Elementary
-import TauCeti.Probability.BrownianMotion.GridExponential
+import TauCeti.Probability.BrownianMotion.GridExponential.Basic
+import TauCeti.Probability.BrownianMotion.GridExponential.Congruence
+import TauCeti.Probability.BrownianMotion.GridExponential.Girsanov
+import TauCeti.Probability.BrownianMotion.GridExponential.Limit
+import TauCeti.Probability.BrownianMotion.GridExponential.Process
+import TauCeti.Probability.BrownianMotion.GridExponential.Stability
 import TauCeti.Probability.BrownianMotion.Integral.Elementary
 import TauCeti.Probability.Distributions.Gaussian.Conditional.Exponential
 import TauCeti.Probability.Process.TimeIntegral
@@ -41,9 +46,8 @@ private def multiGridExp (τ : ℕ → ℝ≥0) (θ : κ → ℕ → MultiWiener
 
 /-- Single-step integration of `multiGridExp` over a finite subset `S ⊆ κ` of coordinates. -/
 private lemma integral_multiGridExp_step {τ : ℕ → ℝ≥0} (hτ : Monotone τ)
-    {θ : κ → ℕ → MultiWienerSpace κ → ℝ} {K : ℝ} (n : ℕ)
+    {θ : κ → ℕ → MultiWienerSpace κ → ℝ} (n : ℕ)
     (hθ : ∀ k j, Measurable[multiWienerFiltration κ (τ j)] (θ k j))
-    (hK : ∀ k j ω, |θ k j ω| ≤ K)
     {X : MultiWienerSpace κ → ℝ} (hXm : Measurable[multiWienerFiltration κ (τ n)] X)
     (hXi : Integrable X (multiWienerMeasure κ)) (S : Finset κ) :
     let E (S' : Finset κ) (ω : MultiWienerSpace κ) : ℝ :=
@@ -54,7 +58,6 @@ private lemma integral_multiGridExp_step {τ : ℕ → ℝ≥0} (hτ : Monotone 
       ∫ ω, E S ω ∂(multiWienerMeasure κ) = ∫ ω, X ω ∂(multiWienerMeasure κ) := by
   classical
   let d : ℝ := (τ (n + 1) : ℝ) - τ n
-  have hd : 0 ≤ d := sub_nonneg.mpr (NNReal.coe_le_coe.mpr (hτ (Nat.le_succ n)))
   induction S using Finset.induction with
   | empty =>
     refine ⟨by simpa using hXi, by simp⟩
@@ -75,7 +78,6 @@ private lemma integral_multiGridExp_step {τ : ℕ → ℝ≥0} (hτ : Monotone 
       X ω * Real.exp (∑ j ∈ S,
         (θ j n ω * (multiWienerCoord j (τ (n + 1)) ω - multiWienerCoord j (τ n) ω) -
           θ j n ω ^ 2 * d / 2))
-    let X₁ (ω : MultiWienerSpace κ) : ℝ := X₀ ω * Real.exp (-(θ k n ω ^ 2 * d / 2))
     have hX₀_m : Measurable[mS] X₀ := by
       refine (hXm.mono le_sup_left le_rfl).mul (Measurable.exp ?_)
       refine Finset.measurable_sum S fun j hj ↦ ?_
@@ -89,13 +91,6 @@ private lemma integral_multiGridExp_step {τ : ℕ → ℝ≥0} (hτ : Monotone 
           le_rfl
       exact (hθj.mul hΔj).sub (((hθj.pow_const 2).mul_const d).div_const 2)
     have hθk_m : Measurable[mS] (θ k n) := (hθ k n).mono le_sup_left le_rfl
-    have hX₁_m : Measurable[mS] X₁ :=
-      hX₀_m.mul ((((hθk_m.pow_const 2).mul_const d).div_const 2).neg.exp)
-    have hX₁_i : Integrable X₁ (multiWienerMeasure κ) :=
-      ih.1.mul_bdd ((((hθk_m.mono hmS_le le_rfl).pow_const 2).mul_const d).div_const 2
-        |>.neg.exp).aestronglyMeasurable (c := 1) (Filter.Eventually.of_forall fun ω ↦ by
-          simpa only [Real.norm_eq_abs, Real.abs_exp, Real.exp_le_one_iff] using
-            neg_nonpos.mpr (div_nonneg (mul_nonneg (sq_nonneg _) hd) (by positivity)))
     have hΔk_m : Measurable[MeasurableSpace.pi]
         (fun ω : MultiWienerSpace κ ↦
           multiWienerCoord k (τ (n + 1)) ω - multiWienerCoord k (τ n) ω) := by
@@ -106,33 +101,26 @@ private lemma integral_multiGridExp_step {τ : ℕ → ℝ≥0} (hτ : Monotone 
       exact h1.sub h0
     have hind := indep_comap_sub_multiWienerCoord_sup (hτ (Nat.le_succ n)) hk
     have hlaw := hasLaw_sub_multiWienerCoord k (hτ (Nat.le_succ n))
-    have heq : (fun ω ↦ X₁ ω * Real.exp
-        (θ k n ω * (multiWienerCoord k (τ (n + 1)) ω - multiWienerCoord k (τ n) ω))) =
+    have heq : (fun ω ↦ X₀ ω * Real.exp
+        (θ k n ω * (multiWienerCoord k (τ (n + 1)) ω - multiWienerCoord k (τ n) ω) -
+          (0 * θ k n ω + ((τ (n + 1) - τ n : ℝ≥0) : ℝ) * θ k n ω ^ 2 / 2))) =
         fun ω ↦ X ω * Real.exp (∑ j ∈ insert k S,
           (θ j n ω * (multiWienerCoord j (τ (n + 1)) ω - multiWienerCoord j (τ n) ω) -
             θ j n ω ^ 2 * d / 2)) := by
-      ext ω; dsimp only [X₁, X₀]
-      rw [Finset.sum_insert hk, mul_assoc, mul_assoc, ← Real.exp_add, ← Real.exp_add]
+      ext ω; dsimp only [X₀]
+      rw [Finset.sum_insert hk, mul_assoc, ← Real.exp_add, NNReal.coe_sub (hτ (Nat.le_succ n))]
+      dsimp only [d]
       congr 2; ring
     have hint_new : Integrable (fun ω ↦ X ω * Real.exp (∑ j ∈ insert k S,
         (θ j n ω * (multiWienerCoord j (τ (n + 1)) ω - multiWienerCoord j (τ n) ω) -
           θ j n ω ^ 2 * d / 2))) (multiWienerMeasure κ) := by
       rw [← heq]
-      exact integrable_mul_exp_of_indep_gaussian hmS_le hX₁_m hθk_m hΔk_m hind hlaw hX₁_i
-        (Filter.Eventually.of_forall (hK k n))
-    have hce := condExp_mul_exp_of_indep_gaussian hmS_le hX₁_m hθk_m hΔk_m hind hlaw hX₁_i
-      (Filter.Eventually.of_forall (hK k n))
+      exact integrable_mul_exp_sub_of_indep_gaussian hmS_le hX₀_m hθk_m hΔk_m hind hlaw ih.1
     have hce_eq : (multiWienerMeasure κ)[fun ω ↦ X ω * Real.exp (∑ j ∈ insert k S,
         (θ j n ω * (multiWienerCoord j (τ (n + 1)) ω - multiWienerCoord j (τ n) ω) -
           θ j n ω ^ 2 * d / 2)) | mS] =ᵐ[multiWienerMeasure κ] X₀ := by
       rw [← heq]
-      filter_upwards [hce] with ω hω
-      rw [hω, zero_mul, zero_add, NNReal.coe_sub (hτ (Nat.le_succ n))]
-      dsimp only [X₁, d]
-      rw [mul_assoc, ← Real.exp_add]
-      have hz : -(θ k n ω ^ 2 * ((τ (n + 1) : ℝ) - τ n) / 2) +
-          ((τ (n + 1) : ℝ) - τ n) * θ k n ω ^ 2 / 2 = 0 := by ring
-      rw [hz, Real.exp_zero, mul_one]
+      exact condExp_mul_exp_sub_of_indep_gaussian hmS_le hX₀_m hθk_m hΔk_m hind hlaw ih.1
     refine ⟨hint_new, ?_⟩
     calc ∫ ω, X ω * Real.exp (∑ j ∈ insert k S,
             (θ j n ω * (multiWienerCoord j (τ (n + 1)) ω - multiWienerCoord j (τ n) ω) -
@@ -144,11 +132,10 @@ private lemma integral_multiGridExp_step {τ : ℕ → ℝ≥0} (hτ : Monotone 
       _ = ∫ ω, X₀ ω ∂(multiWienerMeasure κ) := integral_congr_ae hce_eq
       _ = ∫ ω, X ω ∂(multiWienerMeasure κ) := ih.2
 
-/-- Every multi-Brownian grid exponential with bounded left-measurable heights has integral `1`. -/
+/-- Every multi-Brownian grid exponential with left-measurable heights has integral `1`. -/
 private lemma integral_multiGridExp_eq_one {τ : ℕ → ℝ≥0} (hτ : Monotone τ)
-    {θ : κ → ℕ → MultiWienerSpace κ → ℝ} {K : ℝ}
-    (hθ : ∀ k j, Measurable[multiWienerFiltration κ (τ j)] (θ k j))
-    (hK : ∀ k j ω, |θ k j ω| ≤ K) (n : ℕ) :
+    {θ : κ → ℕ → MultiWienerSpace κ → ℝ}
+    (hθ : ∀ k j, Measurable[multiWienerFiltration κ (τ j)] (θ k j)) (n : ℕ) :
     Integrable (multiGridExp τ θ n) (multiWienerMeasure κ) ∧
       ∫ ω, multiGridExp τ θ n ω ∂(multiWienerMeasure κ) = 1 := by
   classical
@@ -172,7 +159,7 @@ private lemma integral_multiGridExp_eq_one {τ : ℕ → ℝ≥0} (hτ : Monoton
     rw [h1]
     exact ⟨integrable_const 1, by simp⟩
   | succ m ih =>
-    have hstep := integral_multiGridExp_step hτ m hθ hK (hmeas m) ih.1 Finset.univ
+    have hstep := integral_multiGridExp_step hτ m hθ (hmeas m) ih.1 Finset.univ
     dsimp only at hstep
     have heq : (fun ω ↦ multiGridExp τ θ m ω * Real.exp (∑ k : κ,
         (θ k m ω * (multiWienerCoord k (τ (m + 1)) ω - multiWienerCoord k (τ m) ω) -
@@ -551,12 +538,6 @@ theorem integral_exp_multiItoIntegral_le_one (H : κ → ℝ≥0 → MultiWiener
         by_cases hj : j < N m
         · simp only [hj, ↓reduceIte]; exact (hb_meas m k j hj).measurable.const_mul θ
         · simp only [hj, ↓reduceIte]; exact measurable_const)
-      (K := |θ| * K)
-      (fun k j ω ↦ by
-        by_cases hj : j < N m
-        · simp only [hj, ↓reduceIte, abs_mul]
-          exact mul_le_mul_of_nonneg_left (hb_bdd m k j ω hj) (abs_nonneg θ)
-        · simp only [hj, ↓reduceIte, abs_zero]; positivity)
       (N m)
   let F (ω : MultiWienerSpace κ) : ℝ :=
     Real.exp (θ * multiItoIntegral H t ω - θ ^ 2 / 2 * multiQuadVar H t ω)

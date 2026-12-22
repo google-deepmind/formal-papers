@@ -36,6 +36,11 @@ orientable hyperbolic surfaces of genus `g ≥ 2`:
    (`isSimpleElt_standardCuff`) and handle duals (`isSimpleElt_handleDual`), Buser's collar
    inequality `buserCollar_lengthFn`, `thinPart`, `buserCollar_of_mem_thinPart`, and explicit
    basepoint intersection witnesses `nonempty_angle_spectrum_basepoint`.
+
+## References
+
+* Greg McShane, *Geodesic intersections and isoxial Fuchsian groups*, arXiv:1709.08958 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,17 +61,17 @@ section ConjugacyInvariants
 
 /-- Squared trace `tr(ρ(a))^2` on `TeichmullerSpace hg`. -/
 def traceSq {g : ℕ} {hg : 2 ≤ g} (X : TeichmullerSpace hg) (a : Orientable g 0) : ℝ :=
-  lift (fun r ↦ pslTraceSq (r.1 a)) (fun _ _ ⟨_, hh⟩ ↦ by rw [hh a, pslTraceSq_conj]) X
+  lift (fun r ↦ pslTraceSq (r.val a)) (fun _ _ ⟨_, hh⟩ ↦ by rw [hh a, pslTraceSq_conj]) X
 
 /-- Definitional unfolding of `traceSq`. -/
 theorem traceSq_def {g : ℕ} {hg : 2 ≤ g} (X : TeichmullerSpace hg) (a : Orientable g 0) :
-    traceSq X a = lift (fun r ↦ pslTraceSq (r.1 a))
+    traceSq X a = lift (fun r ↦ pslTraceSq (r.val a))
       (fun _ _ ⟨_, hh⟩ ↦ by rw [hh a, pslTraceSq_conj]) X := by rfl
 
 /-- Evaluation of `traceSq` on a marked Fuchsian surface representation. -/
 @[simp, grind =] theorem traceSq_mk {g : ℕ} {hg : 2 ≤ g}
     (r : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ })
-    (a : Orientable g 0) : traceSq (mk r) a = pslTraceSq (r.1 a) := by rw [traceSq_def, lift_mk]
+    (a : Orientable g 0) : traceSq (mk r) a = pslTraceSq (r.val a) := by rw [traceSq_def, lift_mk]
 
 /-- `traceSq X 1 = 4`. -/
 @[simp, grind =] theorem traceSq_one {g : ℕ} {hg : 2 ≤ g} (X : TeichmullerSpace hg) :
@@ -90,7 +95,8 @@ theorem traceSq_mul_comm {g : ℕ} {hg : 2 ≤ g} (X : TeichmullerSpace hg) (a�
 /-- For every nontrivial `a`, `4 < traceSq X a`. -/
 theorem four_lt_traceSq {g : ℕ} {hg : 2 ≤ g} (X : TeichmullerSpace hg)
     {a : Orientable g 0} (ha : a ≠ 1) : 4 < traceSq X a := ind (fun r ↦ by
-  rw [traceSq_mk, four_lt_pslTraceSq_iff_isHyperbolic]; exact r.2.isHyperbolic_of_ne_one ha) X
+  rw [traceSq_mk, four_lt_pslTraceSq_iff_isHyperbolic]; exact r.property.isHyperbolic_of_ne_one
+      ha) X
 
 /-- For every `a`, `4 ≤ traceSq X a`. -/
 theorem four_le_traceSq {g : ℕ} {hg : 2 ≤ g} (X : TeichmullerSpace hg) (a : Orientable g 0) :
@@ -115,7 +121,7 @@ theorem absTrace_def {g : ℕ} {hg : 2 ≤ g} (X : TeichmullerSpace hg) (a : Ori
 /-- Evaluation of `absTrace` on a marked Fuchsian surface representation. -/
 @[simp, grind =] theorem absTrace_mk {g : ℕ} {hg : 2 ≤ g}
     (r : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ }) (a : Orientable g 0) :
-    absTrace (mk r) a = pslAbsTrace (r.1 a) := by rw [absTrace_def, traceSq_mk, pslAbsTrace_def]
+    absTrace (mk r) a = pslAbsTrace (r.val a) := by rw [absTrace_def, traceSq_mk, pslAbsTrace_def]
 
 /-- `absTrace X 1 = 2`. -/
 @[simp, grind =] theorem absTrace_one {g : ℕ} {hg : 2 ≤ g} (X : TeichmullerSpace hg) :
@@ -192,9 +198,9 @@ theorem lengthFn_nonneg {g : ℕ} {hg : 2 ≤ g} (X : TeichmullerSpace hg) (a : 
 theorem lengthFn_mk {g : ℕ} {hg : 2 ≤ g}
     (r : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ })
     {a : Orientable g 0} (ha : a ≠ 1) :
-    lengthFn (mk r) a = translationLength (r.2.isHyperbolic_of_ne_one ha) := by
+    lengthFn (mk r) a = translationLength (r.property.isHyperbolic_of_ne_one ha) := by
   rw [lengthFn_def, absTrace_mk,
-    pslAbsTrace_eq_two_mul_cosh_half_translationLength (r.2.isHyperbolic_of_ne_one ha),
+    pslAbsTrace_eq_two_mul_cosh_half_translationLength (r.property.isHyperbolic_of_ne_one ha),
     mul_div_cancel_left₀ _ two_ne_zero,
     Real.arcosh_cosh (div_nonneg (translationLength_pos _).le two_pos.le)]; ring
 
@@ -202,12 +208,12 @@ theorem lengthFn_mk {g : ℕ} {hg : 2 ≤ g}
 `Matrix.ProjectiveSpecialLinearGroup.translationLength (r.1 a)` for every `a : Orientable g 0`. -/
 theorem lengthFn_mk_eq_pslTranslationLength {g : ℕ} {hg : 2 ≤ g}
     (r : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ }) (a : Orientable g 0) :
-    lengthFn (mk r) a = Matrix.ProjectiveSpecialLinearGroup.translationLength (r.1 a) := by
+    lengthFn (mk r) a = Matrix.ProjectiveSpecialLinearGroup.translationLength (r.val a) := by
   by_cases ha : a = 1
   · subst ha
     rw [lengthFn_one, map_one, Matrix.ProjectiveSpecialLinearGroup.translationLength_one]
   · rw [lengthFn_mk r ha,
-      pslTranslationLength_eq_translationLength (r.2.isHyperbolic_of_ne_one ha)]
+      pslTranslationLength_eq_translationLength (r.property.isHyperbolic_of_ne_one ha)]
 
 /-- `absTrace X a = 2 * Real.cosh (lengthFn X a / 2)`. -/
 theorem absTrace_eq_two_mul_cosh_half_lengthFn {g : ℕ} {hg : 2 ≤ g} (X : TeichmullerSpace hg)
@@ -238,20 +244,20 @@ theorem continuous_lengthFn {g : ℕ} (hg : 2 ≤ g) (a : Orientable g 0) :
 /-- Commutator trace `tr([ρ(a₁), ρ(a₂)])` on `TeichmullerSpace hg`. -/
 def commutatorTraceFn {g : ℕ} {hg : 2 ≤ g} (X : TeichmullerSpace hg)
     (a₁ a₂ : Orientable g 0) : ℝ :=
-  lift (fun r ↦ pslCommutatorTrace (r.1 a₁) (r.1 a₂))
+  lift (fun r ↦ pslCommutatorTrace (r.val a₁) (r.val a₂))
     (fun _ _ ⟨_, hh⟩ ↦ by rw [hh a₁, hh a₂, pslCommutatorTrace_conj]) X
 
 /-- Definitional unfolding of `commutatorTraceFn`. -/
 theorem commutatorTraceFn_def {g : ℕ} {hg : 2 ≤ g} (X : TeichmullerSpace hg)
     (a₁ a₂ : Orientable g 0) :
-    commutatorTraceFn X a₁ a₂ = lift (fun r ↦ pslCommutatorTrace (r.1 a₁) (r.1 a₂))
+    commutatorTraceFn X a₁ a₂ = lift (fun r ↦ pslCommutatorTrace (r.val a₁) (r.val a₂))
       (fun _ _ ⟨_, hh⟩ ↦ by rw [hh a₁, hh a₂, pslCommutatorTrace_conj]) X := by rfl
 
 /-- Evaluation of `commutatorTraceFn` on a marked representation. -/
 @[simp, grind =] theorem commutatorTraceFn_mk {g : ℕ} {hg : 2 ≤ g}
     (r : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ })
     (a₁ a₂ : Orientable g 0) :
-    commutatorTraceFn (mk r) a₁ a₂ = pslCommutatorTrace (r.1 a₁) (r.1 a₂) := by
+    commutatorTraceFn (mk r) a₁ a₂ = pslCommutatorTrace (r.val a₁) (r.val a₂) := by
   rw [commutatorTraceFn_def, lift_mk]
 
 /-- Symmetry of `commutatorTraceFn`. -/
@@ -279,7 +285,7 @@ theorem two_mul_commutatorTraceFn_eq {g : ℕ} {hg : 2 ≤ g} (X : TeichmullerSp
       traceSq X (a₁ * a₂) + traceSq X (a₁ * a₂⁻¹) - traceSq X a₁ * traceSq X a₂ - 4 :=
   ind (fun r ↦ by
     simp only [commutatorTraceFn_mk, traceSq_mk, map_mul, map_inv]
-    exact two_mul_pslCommutatorTrace_eq (r.1 a₁) (r.1 a₂)) X
+    exact two_mul_pslCommutatorTrace_eq (r.val a₁) (r.val a₂)) X
 
 /-- Continuity of `commutatorTraceFn · a₁ a₂` on `TeichmullerSpace hg`. -/
 theorem continuous_commutatorTraceFn {g : ℕ} (hg : 2 ≤ g) (a₁ a₂ : Orientable g 0) :
@@ -303,20 +309,20 @@ section AxisIntersectionsAngles
 `X : TeichmullerSpace hg`. -/
 def axesIntersect {g : ℕ} {hg : 2 ≤ g} (X : TeichmullerSpace hg)
     (a₁ a₂ : Orientable g 0) : Prop :=
-  lift (fun r ↦ AxesIntersect (r.1 a₁) (r.1 a₂))
+  lift (fun r ↦ AxesIntersect (r.val a₁) (r.val a₂))
     (fun _ _ ⟨_, hh⟩ ↦ propext (by rw [hh a₁, hh a₂, axesIntersect_conj])) X
 
 /-- Definitional unfolding of `axesIntersect`. -/
 theorem axesIntersect_def {g : ℕ} {hg : 2 ≤ g} (X : TeichmullerSpace hg)
     (a₁ a₂ : Orientable g 0) :
-    axesIntersect X a₁ a₂ ↔ lift (fun r ↦ AxesIntersect (r.1 a₁) (r.1 a₂))
+    axesIntersect X a₁ a₂ ↔ lift (fun r ↦ AxesIntersect (r.val a₁) (r.val a₂))
       (fun _ _ ⟨_, hh⟩ ↦ propext (by rw [hh a₁, hh a₂, axesIntersect_conj])) X := Iff.rfl
 
 /-- Evaluation of `axesIntersect` on a marked representation. -/
 @[simp, grind =] theorem axesIntersect_mk {g : ℕ} {hg : 2 ≤ g}
     (r : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ })
     (a₁ a₂ : Orientable g 0) :
-    axesIntersect (mk r) a₁ a₂ ↔ AxesIntersect (r.1 a₁) (r.1 a₂) := by
+    axesIntersect (mk r) a₁ a₂ ↔ AxesIntersect (r.val a₁) (r.val a₂) := by
   rw [axesIntersect_def, lift_mk]
 
 /-- Symmetry of `axesIntersect`. -/
@@ -388,18 +394,19 @@ intersecting axes at the canonical basepoint representation `basepointRep hg`. -
 theorem axesIntersect_mk_iff_basepoint {g : ℕ} {hg : 2 ≤ g}
     (r : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ })
     (a₁ a₂ : Orientable g 0) :
-    AxesIntersect (r.1 a₁) (r.1 a₂) ↔
+    AxesIntersect (r.val a₁) (r.val a₂) ↔
       AxesIntersect (basepointRep hg a₁) (basepointRep hg a₂) := by
   by_cases ha₁ : a₁ = 1
   · subst ha₁; simp [Fuchsian.axesIntersect_def, not_isHyperbolic_one]
   by_cases ha₂ : a₂ = 1
   · subst ha₂; simp [Fuchsian.axesIntersect_def, not_isHyperbolic_one]
-  have hρ₁ := r.2.isHyperbolic_of_ne_one ha₁; have hρ₂ := r.2.isHyperbolic_of_ne_one ha₂
+  have hρ₁ := r.property.isHyperbolic_of_ne_one ha₁; have hρ₂ :=
+      r.property.isHyperbolic_of_ne_one ha₂
   have hγ₁ := (isFuchsianSurfaceRep_basepoint hg).isHyperbolic_of_ne_one ha₁
   have hγ₂ := (isFuchsianSurfaceRep_basepoint hg).isHyperbolic_of_ne_one ha₂
-  obtain ⟨F, _, hFeq⟩ := ((isFuchsianSurfaceRep_def hg r.1).mp r.2).2.2.2.2
+  obtain ⟨F, _, hFeq⟩ := ((isFuchsianSurfaceRep_def hg r.val).mp r.property).2.2.2.2
   have hrep : ∀ {x : Orientable g 0} (hxγ : IsHyperbolic (basepointRep hg x))
-      (hxρ : IsHyperbolic (r.1 x)), F (repellingFixedPoint hxγ) = repellingFixedPoint hxρ ∧
+      (hxρ : IsHyperbolic (r.val x)), F (repellingFixedPoint hxγ) = repellingFixedPoint hxρ ∧
         F (attractingFixedPoint hxγ) = attractingFixedPoint hxρ := fun {x} hxγ hxρ ↦ by
     have hxγ' : IsHyperbolic ((hyperbolicSurfaceGroupMulEquiv hg).symm x : PSL(2, ℝ)) := by
       simpa [basepointRep_apply] using hxγ
@@ -453,19 +460,19 @@ theorem axesIntersect_iff_const {g : ℕ} {hg : 2 ≤ g} (X Y : TeichmullerSpace
 /-- Canonical oriented intersection angle in `(0, 2π)` between the hyperbolic axes of `a₁` and
 `a₂` at `X : TeichmullerSpace hg` (or `0` when the axes do not intersect). -/
 def angleFn {g : ℕ} {hg : 2 ≤ g} (X : TeichmullerSpace hg) (a₁ a₂ : Orientable g 0) : ℝ :=
-  lift (fun r ↦ geodesicAxisIntersectionAngle (r.1 a₁) (r.1 a₂))
+  lift (fun r ↦ geodesicAxisIntersectionAngle (r.val a₁) (r.val a₂))
     (fun _ _ ⟨_, hh⟩ ↦ by rw [hh a₁, hh a₂, geodesicAxisIntersectionAngle_conj]) X
 
 /-- Definitional unfolding of `angleFn`. -/
 theorem angleFn_def {g : ℕ} {hg : 2 ≤ g} (X : TeichmullerSpace hg) (a₁ a₂ : Orientable g 0) :
-    angleFn X a₁ a₂ = lift (fun r ↦ geodesicAxisIntersectionAngle (r.1 a₁) (r.1 a₂))
+    angleFn X a₁ a₂ = lift (fun r ↦ geodesicAxisIntersectionAngle (r.val a₁) (r.val a₂))
       (fun _ _ ⟨_, hh⟩ ↦ by rw [hh a₁, hh a₂, geodesicAxisIntersectionAngle_conj]) X := by rfl
 
 /-- Evaluation of `angleFn` on a marked representation. -/
 @[simp, grind =] theorem angleFn_mk {g : ℕ} {hg : 2 ≤ g}
     (r : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ })
     (a₁ a₂ : Orientable g 0) : angleFn (mk r) a₁ a₂ =
-      geodesicAxisIntersectionAngle (r.1 a₁) (r.1 a₂) := by rw [angleFn_def, lift_mk]
+      geodesicAxisIntersectionAngle (r.val a₁) (r.val a₂) := by rw [angleFn_def, lift_mk]
 
 /-- `angleFn X a₁ a₂` vanishes when `¬ axesIntersect X a₁ a₂`. -/
 theorem angleFn_eq_zero_of_not {g : ℕ} {hg : 2 ≤ g} {X : TeichmullerSpace hg}
@@ -491,20 +498,20 @@ theorem angleFn_swap {g : ℕ} {hg : 2 ≤ g} {X : TeichmullerSpace hg}
 `a₂` at `X : TeichmullerSpace hg` (or `0` when the axes do not intersect). -/
 def unorientedAngleFn {g : ℕ} {hg : 2 ≤ g} (X : TeichmullerSpace hg)
     (a₁ a₂ : Orientable g 0) : ℝ :=
-  lift (fun r ↦ geodesicAxisUnorientedAngle (r.1 a₁) (r.1 a₂))
+  lift (fun r ↦ geodesicAxisUnorientedAngle (r.val a₁) (r.val a₂))
     (fun _ _ ⟨_, hh⟩ ↦ by rw [hh a₁, hh a₂, geodesicAxisUnorientedAngle_conj]) X
 
 /-- Definitional unfolding of `unorientedAngleFn`. -/
 theorem unorientedAngleFn_def {g : ℕ} {hg : 2 ≤ g} (X : TeichmullerSpace hg)
     (a₁ a₂ : Orientable g 0) :
-    unorientedAngleFn X a₁ a₂ = lift (fun r ↦ geodesicAxisUnorientedAngle (r.1 a₁) (r.1 a₂))
+    unorientedAngleFn X a₁ a₂ = lift (fun r ↦ geodesicAxisUnorientedAngle (r.val a₁) (r.val a₂))
       (fun _ _ ⟨_, hh⟩ ↦ by rw [hh a₁, hh a₂, geodesicAxisUnorientedAngle_conj]) X := by rfl
 
 /-- Evaluation of `unorientedAngleFn` on a marked representation. -/
 @[simp, grind =] theorem unorientedAngleFn_mk {g : ℕ} {hg : 2 ≤ g}
     (r : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ })
     (a₁ a₂ : Orientable g 0) : unorientedAngleFn (mk r) a₁ a₂ =
-      geodesicAxisUnorientedAngle (r.1 a₁) (r.1 a₂) := by rw [unorientedAngleFn_def, lift_mk]
+      geodesicAxisUnorientedAngle (r.val a₁) (r.val a₂) := by rw [unorientedAngleFn_def, lift_mk]
 
 /-- `unorientedAngleFn X a₁ a₂` vanishes when `¬ axesIntersect X a₁ a₂`. -/
 theorem unorientedAngleFn_eq_zero_of_not {g : ℕ} {hg : 2 ≤ g} {X : TeichmullerSpace hg}
@@ -690,7 +697,7 @@ theorem isSimpleElt_conj {g : ℕ} (hg : 2 ≤ g) (c a : Orientable g 0) :
   have hfwd : ∀ d x : Orientable g 0, IsSimpleElt hg x → IsSimpleElt hg (d * x * d⁻¹) :=
     fun d x ⟨hx, hs⟩ ↦
       ⟨fun h ↦ hx (by simpa [mul_assoc] using congrArg (fun y ↦ d⁻¹ * y * d) h), by
-        convert isSimpleAxis_conj_of_mem ((hyperbolicSurfaceGroupMulEquiv hg).symm d).2
+        convert isSimpleAxis_conj_of_mem ((hyperbolicSurfaceGroupMulEquiv hg).symm d).property
           (isHyperbolic_hyperbolicSurfaceGroup hg (symm_ne_one hg hx)) hs using 2
         simp [map_mul, map_inv]⟩
   exact ⟨fun h ↦ by simpa [mul_assoc] using hfwd c⁻¹ (c * a * c⁻¹) h, hfwd c a⟩
@@ -702,30 +709,31 @@ theorem isSimpleElt_iff_simpleAxis_rep {g : ℕ} {hg : 2 ≤ g}
     (r : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ })
     (a : Orientable g 0) :
     IsSimpleElt hg a ↔
-      ∃ ha : a ≠ 1, UpperHalfPlane.IsSimpleAxis r.1.range (r.2.isHyperbolic_of_ne_one ha) := by
+      ∃ ha : a ≠ 1, UpperHalfPlane.IsSimpleAxis r.val.range
+          (r.property.isHyperbolic_of_ne_one ha) := by
   have hrel : ∀ (ha : a ≠ 1) (c : Orientable g 0),
       let hγa := (isFuchsianSurfaceRep_basepoint hg).isHyperbolic_of_ne_one ha
-      let hρa := r.2.isHyperbolic_of_ne_one ha
+      let hρa := r.property.isHyperbolic_of_ne_one ha
       (((basepointRep hg c) • Set.range (geodesicLine (hyperbolicAxis hγa)) =
           Set.range (geodesicLine (hyperbolicAxis hγa)) ∨
         Disjoint ((basepointRep hg c) • Set.range (geodesicLine (hyperbolicAxis hγa)))
           (Set.range (geodesicLine (hyperbolicAxis hγa)))) ↔
-       ((r.1 c) • Set.range (geodesicLine (hyperbolicAxis hρa)) =
+       ((r.val c) • Set.range (geodesicLine (hyperbolicAxis hρa)) =
           Set.range (geodesicLine (hyperbolicAxis hρa)) ∨
-        Disjoint ((r.1 c) • Set.range (geodesicLine (hyperbolicAxis hρa)))
+        Disjoint ((r.val c) • Set.range (geodesicLine (hyperbolicAxis hρa)))
           (Set.range (geodesicLine (hyperbolicAxis hρa))))) := by
     intro ha c hγa hρa
     have hcac : c * a * c⁻¹ ≠ 1 :=
       fun h ↦ ha (by simpa [mul_assoc] using congrArg (fun x ↦ c⁻¹ * x * c) h)
     have hγc := (isFuchsianSurfaceRep_basepoint hg).isHyperbolic_of_ne_one hcac
-    have hρc := r.2.isHyperbolic_of_ne_one hcac
+    have hρc := r.property.isHyperbolic_of_ne_one hcac
     have hconjγ : (basepointRep hg c) • Set.range (geodesicLine (hyperbolicAxis hγa)) =
         Set.range (geodesicLine (hyperbolicAxis hγc)) :=
       (range_geodesicLine_hyperbolicAxis_conj (basepointRep hg c) hγa).symm.trans
         (by congr 3; simp [map_mul, map_inv])
-    have hconjρ : (r.1 c) • Set.range (geodesicLine (hyperbolicAxis hρa)) =
+    have hconjρ : (r.val c) • Set.range (geodesicLine (hyperbolicAxis hρa)) =
         Set.range (geodesicLine (hyperbolicAxis hρc)) :=
-      (range_geodesicLine_hyperbolicAxis_conj (r.1 c) hρa).symm.trans
+      (range_geodesicLine_hyperbolicAxis_conj (r.val c) hρa).symm.trans
         (by congr 3; simp [map_mul, map_inv])
     have hint := (axesIntersect_mk_iff_basepoint r (c * a * c⁻¹) a).symm
     rw [Fuchsian.axesIntersect_iff hγc hγa, Fuchsian.axesIntersect_iff hρc hρa] at hint
@@ -740,11 +748,11 @@ theorem isSimpleElt_iff_simpleAxis_rep {g : ℕ} {hg : 2 ≤ g}
   refine ⟨fun ⟨ha, hs⟩ ↦ ⟨ha, ?_⟩, fun ⟨ha, hs⟩ ↦ ⟨ha, ?_⟩⟩ <;> rw [isSimpleAxis_iff] at hs ⊢
   · rintro δ ⟨c, rfl⟩
     have hsc := hs (basepointRep hg c)
-      ((basepointRep_apply hg c).symm ▸ ((hyperbolicSurfaceGroupMulEquiv hg).symm c).2)
+      ((basepointRep_apply hg c).symm ▸ ((hyperbolicSurfaceGroupMulEquiv hg).symm c).property)
     rw [hax ha] at hsc; exact (hrel ha c).mp hsc
   · intro δ hδ; let c := hyperbolicSurfaceGroupMulEquiv hg ⟨δ, hδ⟩
     rw [show δ = basepointRep hg c by simp [c, basepointRep_apply], hax ha]
-    exact (hrel ha c).mpr (hs (r.1 c) ⟨c, rfl⟩)
+    exact (hrel ha c).mpr (hs (r.val c) ⟨c, rfl⟩)
 
 /-- Every one of the `3g - 3` canonical cuff curves `standardCuff hg k` represents a simple
 element in `Orientable g 0`. -/
@@ -865,7 +873,7 @@ private lemma not_mem_diskChord_of_boundary_ne {N : ℕ} (hN : 0 < N)
       exact hxb (diskBoundaryPt_injective_on hN hb0 hbN hx0 hxN hu).symm
     · exact diskBoundaryPt_not_mem_ball N x (hu ▸ diskChord_mem_ball
         (fun h ↦ hab (diskBoundaryPt_injective_on hN ha0 haN hb0 hbN h))
-        (lt_of_le_of_ne u.2.1 (Ne.symm hu0)) (lt_of_le_of_ne u.2.2 hu1))
+        (lt_of_le_of_ne u.property.1 (Ne.symm hu0)) (lt_of_le_of_ne u.property.2 hu1))
 
 private lemma sideChordFootprint_nonVertex {g : ℕ} (k : Fin (4 * g)) (hk : k.val % 4 ≤ 1) :
     ∀ x ∈ sideChordFootprint g k, ∀ m : Fin (4 * g),
@@ -907,7 +915,7 @@ private lemma sideChord_smul_eq_classification {g : ℕ} (hg : 2 ≤ g) (k : Fin
       by_contra hpos
       have hu1 : (u : ℝ) < 1 := by change t - _ < 1; linarith [Int.lt_floor_add_one t]
       exact polygonArc_not_mem_ball (4 * g) m r (hx_arc ▸ diskChord_mem_ball
-        (sideChord_endpoints_ne k hk) (lt_of_le_of_ne u.2.1 (Ne.symm hpos)) hu1)
+        (sideChord_endpoints_ne k hk) (lt_of_le_of_ne u.property.1 (Ne.symm hpos)) hu1)
     have hx_pt : x = diskBoundaryPt (4 * g) ((k.val : ℝ) + 1 / 2) := by
       dsimp only [x]; rw [show u = ⟨0, le_rfl, zero_le_one⟩ from Subtype.ext hu0, diskChord_zero]
     have hmN : (m.val : ℝ) + 1 ≤ (4 * g : ℕ) := by exact_mod_cast (m.isLt : m.val + 1 ≤ 4 * g)
@@ -1013,14 +1021,14 @@ theorem buserCollar_lengthFn {g : ℕ} {hg : 2 ≤ g} {X : TeichmullerSpace hg}
     obtain ⟨ha₁, hsimpr⟩ := (isSimpleElt_iff_simpleAxis_rep r a₁).mp hsimple
     rw [axesIntersect_mk, Fuchsian.axesIntersect_def] at hinter
     obtain ⟨h₁, h₂, hne, z, ⟨t₁, ht₁⟩, ⟨t₂, ht₂⟩⟩ := hinter
-    have : DiscreteTopology r.1.range := ((isFuchsianSurfaceRep_def hg r.1).mp r.2).1
-    have htf : ∀ u ∈ r.1.range, ∀ n : ℕ, 0 < n → u ^ n = 1 → u = 1 := by
+    have : DiscreteTopology r.val.range := ((isFuchsianSurfaceRep_def hg r.val).mp r.property).1
+    have htf : ∀ u ∈ r.val.range, ∀ n : ℕ, 0 < n → u ^ n = 1 → u = 1 := by
       rintro u ⟨a, rfl⟩ n hn hpow; by_cases ha : a = 1
       · subst ha; simp
       · exact absurd (isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, hpow⟩)
           (TauCeti.UpperHalfPlane.not_isOfFinOrder_of_isHyperbolic
-            (r.2.isHyperbolic_of_ne_one ha))
-    have hbus := UpperHalfPlane.buserCollar_sinh_mul_sinh_ge_one r.1.range htf
+            (r.property.isHyperbolic_of_ne_one ha))
+    have hbus := UpperHalfPlane.buserCollar_sinh_mul_sinh_ge_one r.val.range htf
       ⟨a₁, rfl⟩ ⟨a₂, rfl⟩ h₁ h₂ hsimpr (ht₁.trans ht₂.symm) hne
     rwa [← lengthFn_mk_eq_pslTranslationLength r a₁,
       ← lengthFn_mk_eq_pslTranslationLength r a₂] at hbus
@@ -1090,12 +1098,12 @@ private def forwardRayPath {g : PSL(2, ℝ)} (hg : IsHyperbolic g) {c : ℝ → 
       have hden : Tendsto (fun v : unitInterval ↦ 1 - (v : ℝ))
           (𝓝[≠] (1 : unitInterval)) (𝓝[>] (0 : ℝ)) := tendsto_nhdsWithin_iff.2 ⟨by
         simpa [sub_self] using (tendsto_const_nhds (x := (1 : ℝ))).sub
-          ((continuous_subtype_val.tendsto (1 : unitInterval)).mono_left nhdsWithin_le_nhds),
+          ((continuous_subtypeVal.tendsto (1 : unitInterval)).mono_left nhdsWithin_le_nhds),
         by filter_upwards [self_mem_nhdsWithin] with v hv1
-           exact sub_pos.2 (lt_of_le_of_ne v.2.2 fun h ↦ hv1 (Subtype.ext h))⟩
+           exact sub_pos.2 (lt_of_le_of_ne v.property.2 fun h ↦ hv1 (Subtype.ext h))⟩
       have htop : Tendsto (fun v : unitInterval ↦ t₀ + (v : ℝ) / (1 - (v : ℝ)))
           (𝓝[≠] (1 : unitInterval)) atTop := tendsto_const_nhds.add_atTop
-        ((((continuous_subtype_val.tendsto (1 : unitInterval)).mono_left
+        ((((continuous_subtypeVal.tendsto (1 : unitInterval)).mono_left
           nhdsWithin_le_nhds).pos_mul_atTop zero_lt_one
             (tendsto_inv_nhdsGT_zero.comp hden)).congr fun _ ↦ (div_eq_mul_inv _ _).symm)
       rw [continuousAt_iff_punctured_nhds]; simp only [↓reduceIte]
@@ -1103,8 +1111,8 @@ private def forwardRayPath {g : PSL(2, ℝ)} (hg : IsHyperbolic g) {c : ℝ → 
         (by filter_upwards [self_mem_nhdsWithin] with v hv1; simp [mem_compl_singleton_iff.1 hv1])
     · exact ((continuous_discCoordinate UpperHalfPlane.I).continuousAt.comp
         (hc_cont.continuousAt.comp ((continuousAt_const (y := t₀)).add
-          (continuous_subtype_val.continuousAt.div
-            ((continuousAt_const (y := (1 : ℝ))).sub continuous_subtype_val.continuousAt)
+          (continuous_subtypeVal.continuousAt.div
+            ((continuousAt_const (y := (1 : ℝ))).sub continuous_subtypeVal.continuousAt)
             (sub_ne_zero.2 fun h ↦ hu1 (Subtype.ext h.symm)))))).congr
         (by filter_upwards [isOpen_ne.mem_nhds hu1] with v hv1; simp [hv1])
 
@@ -1120,8 +1128,8 @@ private lemma forwardRayPath_range_subset {g : PSL(2, ℝ)} (hg : IsHyperbolic g
   obtain ⟨v, rfl⟩ := hz; by_cases hv : v = 1
   · left; rw [hv]; exact (forwardRayPath hg hc hce t₀).target
   · right; simp only [forwardRayPath, Path.coe_mk_mk, hv, ↓reduceIte]
-    have hdiv : 0 ≤ (v : ℝ) / (1 - (v : ℝ)) := div_nonneg v.2.1
-      (sub_pos.2 (lt_of_le_of_ne v.2.2 fun h ↦ hv (Subtype.ext h))).le
+    have hdiv : 0 ≤ (v : ℝ) / (1 - (v : ℝ)) := div_nonneg v.property.1
+      (sub_pos.2 (lt_of_le_of_ne v.property.2 fun h ↦ hv (Subtype.ext h))).le
     exact ⟨c (t₀ + (v : ℝ) / (1 - (v : ℝ))), ⟨_, by change t₀ ≤ _; linarith, rfl⟩, rfl⟩
 
 private def backwardRayPath {g : PSL(2, ℝ)} (hg : IsHyperbolic g) {c : ℝ → ℍ}

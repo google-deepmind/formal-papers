@@ -7,26 +7,21 @@ import PaperLib.NumberTheory.GaloisDeformation.PotentialGoodInertia
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import Mathlib.NumberTheory.NumberField.Discriminant.Defs
-import Mathlib.RingTheory.Henselian
 import Mathlib.Tactic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.GoodReduction
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.VariableChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.DivisionField
 import TauCeti.AlgebraicGeometry.EllipticCurve.IntegralModel
+import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.AdicCompletion
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Basic
-import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.Classification
-import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.SplitMultiplicative
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateAlgorithm.Reduction.Curve
-import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.JInvariant
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Reduction
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Torsion.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Torsion.Galois
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.GoodReduction
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.Inertia
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.Unramified
-import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
-import TauCeti.NumberTheory.LocalField.Henselian
 import TauCeti.NumberTheory.LocalField.NormedField
 import TauCeti.NumberTheory.LocalField.RootsOfUnity.Unramified
 import TauCeti.NumberTheory.LocalField.Unramified.Existence
@@ -154,9 +149,9 @@ private lemma sub_id_sq_eq_zero_of_intertwine {p : ℕ} [Fact p.Prime] {V₁ V�
 
 private def liftTorsionMap {A B : Type*} [AddCommGroup A] [AddCommGroup B] {p : ℕ}
     (f : A →+ B) : AddSubgroup.torsionBy A (p : ℤ) →+ AddSubgroup.torsionBy B (p : ℤ) where
-  toFun P := ⟨f P.1, AddSubgroup.torsionBy.nsmul_iff.mpr (by
-    rw [← map_nsmul, AddSubgroup.torsionBy.nsmul_iff.mp P.2, map_zero])⟩
-  map_zero' := Subtype.ext (map_zero f); map_add' P Q := Subtype.ext (map_add f P.1 Q.1)
+  toFun P := ⟨f P.val, AddSubgroup.torsionBy.nsmul_iff.mpr (by
+    rw [← map_nsmul, AddSubgroup.torsionBy.nsmul_iff.mp P.property, map_zero])⟩
+  map_zero' := Subtype.ext (map_zero f); map_add' P Q := Subtype.ext (map_add f P.val Q.val)
 
 private lemma liftTorsionMap_injective {A B : Type*} [AddCommGroup A] [AddCommGroup B] {p : ℕ}
     {f : A →+ B} (hf : Function.Injective f) : Function.Injective (liftTorsionMap (p := p) f) :=
@@ -174,212 +169,6 @@ private lemma map_pointCast_eq {F K : Type*} [Field F] [Field K] [DecidableEq K]
       (pointCast (congrArg (fun E : WeierstrassCurve F ↦ (E.baseChange K).toAffine) h) P) =
     pointCast (congrArg (fun E : WeierstrassCurve F ↦ (E.baseChange K).toAffine) h)
       (Affine.Point.map (W' := W₁.toAffine) f P) := by subst h; rfl
-
-private lemma nodePolynomial_coeff_zero_eq {A : Type*} [CommRing A] (W : WeierstrassCurve A) :
-    W.nodePolynomial.coeff 0 = -(54 * W.b₆ - 3 * W.b₂ * W.b₄ + W.a₂ * W.c₄) := by
-  rw [nodePolynomial_def]
-  simp only [Polynomial.coeff_sub, Polynomial.coeff_add, Polynomial.coeff_C_mul,
-    Polynomial.coeff_X_pow, Polynomial.coeff_X_zero, Polynomial.coeff_C_zero, mul_zero,
-    ite_eq_right (by decide : (0 : ℕ) ≠ 2), add_zero, zero_sub]
-
-private lemma nodePolynomial_disc_identity {A : Type*} [CommRing A] (W : WeierstrassCurve A) :
-    W.a₁ ^ 2 * W.c₄ - 4 * W.nodePolynomial.coeff 0 = -W.c₆ := by
-  rw [nodePolynomial_coeff_zero_eq]; simp only [c₄, c₆, b₂, b₄, b₆]; ring
-
-private lemma quadratic_elem_eq_trace_norm {L M : Type*} [Field L] [Field M] [Algebra L M]
-    [Algebra.IsQuadraticExtension L M] {θ : M} (hθ : θ ∉ Set.range (algebraMap L M)) :
-    θ ^ 2 - algebraMap L M (Algebra.trace L M θ) * θ + algebraMap L M (Algebra.norm L θ) = 0 := by
-  have hfin := Algebra.IsQuadraticExtension.finrank_eq_two L M
-  let b := quadraticExtensionBasis L M hθ hfin
-  have hb0 := quadraticExtensionBasis_zero L M hθ hfin
-  have hb1 := quadraticExtensionBasis_one L M hθ hfin
-  have hθ2 : θ ^ 2 = algebraMap L M (b.repr (θ ^ 2) 0) + algebraMap L M (b.repr (θ ^ 2) 1) * θ := by
-    have hsum := (b.sum_repr (θ ^ 2)).symm
-    rw [Fin.sum_univ_two, hb0, hb1, Algebra.smul_def, Algebra.smul_def, mul_one] at hsum; exact hsum
-  have hA00 : Algebra.leftMulMatrix b θ 0 0 = 0 := by
-    rw [Algebra.leftMulMatrix_eq_repr_mul, hb0, mul_one, ← hb1, b.repr_self,
-      Finsupp.single_eq_of_ne (by decide)]
-  have hA10 : Algebra.leftMulMatrix b θ 1 0 = 1 := by
-    rw [Algebra.leftMulMatrix_eq_repr_mul, hb0, mul_one, ← hb1, b.repr_self, Finsupp.single_eq_same]
-  have hA01 : Algebra.leftMulMatrix b θ 0 1 = b.repr (θ ^ 2) 0 := by
-    rw [Algebra.leftMulMatrix_eq_repr_mul, hb1, ← sq]
-  have hA11 : Algebra.leftMulMatrix b θ 1 1 = b.repr (θ ^ 2) 1 := by
-    rw [Algebra.leftMulMatrix_eq_repr_mul, hb1, ← sq]
-  rw [Algebra.trace_eq_matrix_trace b, Matrix.trace_fin_two, hA00, hA11, zero_add,
-    Algebra.norm_eq_matrix_det b, Matrix.det_fin_two, hA00, hA11, hA01, hA10]
-  simp only [zero_mul, mul_one, zero_sub, map_neg]; linear_combination hθ2
-
-private lemma isUnit_integralModel_c₆_of_hasMultiplicativeReduction {R : Type*} [CommRing R]
-    [IsDomain R] [IsDiscreteValuationRing R] {L : Type*} [Field L] [Algebra R L]
-    [IsFractionRing R L] {W : WeierstrassCurve L} [W.IsIntegral R]
-    (hmult : W.HasMultiplicativeReduction R) : IsUnit (W.integralModel R).c₆ := by
-  have hred : (IsLocalRing.residue R) (W.integralModel R).c₆ ≠ 0 := by
-    have h := hmult.reduction_c₆_ne_zero R; rwa [reduction, map_c₆] at h
-  exact IsLocalRing.notMem_maximalIdeal.mp fun hm ↦ hred ((Ideal.Quotient.eq_zero_iff_mem).mpr hm)
-
-private lemma c₄_c₆_ne_zero_of_hasMultiplicativeReduction {R : Type*} [CommRing R] [IsDomain R]
-    [IsDiscreteValuationRing R] {L : Type*} [Field L] [Algebra R L] [IsFractionRing R L]
-    {W : WeierstrassCurve L} (hmult : W.HasMultiplicativeReduction R) : W.c₄ ≠ 0 ∧ W.c₆ ≠ 0 := by
-  have _ : W.IsIntegral R := by simpa [one_smul] using hmult.toIsMinimal.val_Δ_maximal.1
-  have hu₄ :=
-    ((hasMultiplicativeReduction_iff_not_isUnit_integralModel_Δ_and_isUnit_c₄ R W).mp hmult).2
-  have hu₆ := isUnit_integralModel_c₆_of_hasMultiplicativeReduction hmult
-  have hmap := baseChange_integralModel_eq R W
-  refine ⟨?_, ?_⟩
-  · have : algebraMap R L (W.integralModel R).c₄ = W.c₄ := by
-      rw [← map_c₄]; exact congrArg c₄ hmap
-    rw [← this]; exact (hu₄.map (algebraMap R L)).ne_zero
-  · have : algebraMap R L (W.integralModel R).c₆ = W.c₆ := by
-      rw [← map_c₆]; exact congrArg c₆ hmap
-    rw [← this]; exact (hu₆.map (algebraMap R L)).ne_zero
-
-private lemma isSquare_neg_c₆_div_c₄_of_hasSplitMultiplicativeReduction
-    {L : Type u} [Field L] [ValuativeRel L] [TopologicalSpace L]
-    [IsNonarchimedeanLocalField L] (W : WeierstrassCurve L)
-    (hsplit : W.HasSplitMultiplicativeReduction (↥(ValuativeRel.valuation L).integer)) :
-    IsSquare (-W.c₆ / W.c₄) := by
-  let O_L := ↥(ValuativeRel.valuation L).integer
-  have _ : HenselianLocalRing O_L := henselianLocalRing_integer L
-  have hmult := hsplit.toHasMultiplicativeReduction
-  have _ : W.IsIntegral O_L := by simpa [one_smul] using hmult.toIsMinimal.val_Δ_maximal.1
-  let W_int := W.integralModel O_L
-  have hc₄_unit : IsUnit W_int.c₄ :=
-    ((hasMultiplicativeReduction_iff_not_isUnit_integralModel_Δ_and_isUnit_c₄ O_L W).mp hmult).2
-  have hc₆_unit := isUnit_integralModel_c₆_of_hasMultiplicativeReduction hmult
-  let c₄_inv : O_L := ↑(hc₄_unit.unit⁻¹)
-  have hc₄_mul_inv : W_int.c₄ * c₄_inv = 1 := hc₄_unit.mul_val_inv
-  let n_int : O_L := W_int.nodePolynomial.coeff 0 * c₄_inv
-  let P : Polynomial O_L :=
-    Polynomial.X ^ 2 + Polynomial.C W_int.a₁ * Polynomial.X + Polynomial.C n_int
-  have hdeg_lin : (Polynomial.C W_int.a₁ * Polynomial.X + Polynomial.C n_int).degree <
-      (Polynomial.X ^ 2 : Polynomial O_L).degree := by
-    rw [Polynomial.degree_X_pow]
-    exact lt_of_le_of_lt (Polynomial.degree_add_le _ _) (max_lt
-      (lt_of_le_of_lt (Polynomial.degree_C_mul_X_le _) (by norm_num))
-      (lt_of_le_of_lt Polynomial.degree_C_le (by norm_num)))
-  have hP_monic : P.Monic := by
-    simpa [P, add_assoc] using (Polynomial.monic_X_pow (R := O_L) 2).add_of_left hdeg_lin
-  have hP_res_deg : (P.map (IsLocalRing.residue O_L)).natDegree = 2 := by
-    rw [hP_monic.natDegree_map]
-    have hdeg : P.degree = (Polynomial.X ^ 2 : Polynomial O_L).degree := by
-      simpa [P, add_assoc] using Polynomial.degree_add_eq_left_of_degree_lt hdeg_lin
-    rw [Polynomial.degree_X_pow] at hdeg; exact Polynomial.natDegree_eq_of_degree_eq_some hdeg
-  have hCP : Polynomial.C W_int.c₄ * P = W_int.nodePolynomial := by
-    rw [nodePolynomial_def]
-    have hcn : W_int.c₄ * n_int =
-        -(54 * W_int.b₆ - 3 * W_int.b₂ * W_int.b₄ + W_int.a₂ * W_int.c₄) := by
-      dsimp only [n_int]; rw [nodePolynomial_coeff_zero_eq]
-      linear_combination
-        -(54 * W_int.b₆ - 3 * W_int.b₂ * W_int.b₄ + W_int.a₂ * W_int.c₄) * hc₄_mul_inv
-    dsimp only [P]; rw [mul_add, mul_add, ← mul_assoc, ← Polynomial.C_mul, ← Polynomial.C_mul, hcn,
-      mul_comm W_int.c₄ W_int.a₁, map_neg, ← sub_eq_add_neg]
-  have hP_splits_res : (P.map (IsLocalRing.residue O_L)).Splits := by
-    have hnode_splits := (hmult.splits_nodePolynomial_reduction_iff O_L).mpr hsplit
-    have hmap_node : W_int.nodePolynomial.map (IsLocalRing.residue O_L) =
-        (W.reduction O_L).nodePolynomial := by
-      simp only [nodePolynomial_def, reduction, W_int, Polynomial.map_sub, Polynomial.map_add,
-        Polynomial.map_mul, Polynomial.map_C, Polynomial.map_pow, Polynomial.map_X,
-        Polynomial.map_ofNat, map_a₁, map_a₂, map_b₂, map_b₄, map_b₆, map_c₄, map_mul, map_sub,
-        map_add, map_ofNat]
-    rw [← hmap_node, ← hCP, Polynomial.map_mul, Polynomial.map_C] at hnode_splits
-    have hc₄_res_ne : (IsLocalRing.residue O_L) W_int.c₄ ≠ 0 :=
-      fun h0 ↦ (IsLocalRing.notMem_maximalIdeal.mpr hc₄_unit) (Ideal.Quotient.eq_zero_iff_mem.mp h0)
-    exact Polynomial.Splits.of_dvd hnode_splits (fun h0 ↦ by
-      have hdeg := congrArg Polynomial.natDegree h0
-      rw [Polynomial.natDegree_zero, Polynomial.natDegree_C_mul hc₄_res_ne, hP_res_deg] at hdeg
-      omega)
-      (dvd_mul_left _ _)
-  obtain ⟨r, hr⟩ := hP_splits_res.exists_eval_eq_zero (by
-    rw [Polynomial.degree_eq_natDegree (hP_monic.map _).ne_zero, hP_res_deg]; decide)
-  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective r
-  have hdisc_int : W_int.a₁ ^ 2 - 4 * n_int = -W_int.c₆ * c₄_inv := by
-    calc W_int.a₁ ^ 2 - 4 * n_int
-        = (W_int.a₁ ^ 2 * W_int.c₄ - 4 * W_int.nodePolynomial.coeff 0) * c₄_inv := by
-            dsimp only [n_int]; linear_combination -W_int.a₁ ^ 2 * hc₄_mul_inv
-      _ = -W_int.c₆ * c₄_inv := by rw [nodePolynomial_disc_identity]
-  have hPa_mem : P.eval a ∈ IsLocalRing.maximalIdeal O_L := by
-    rw [← Ideal.Quotient.eq_zero_iff_mem]; change (IsLocalRing.residue O_L) (P.eval a) = 0
-    rw [← Polynomial.eval_map_apply]; exact hr
-  have hP'_eval : P.derivative.eval a = 2 * a + W_int.a₁ := by
-    have hder : P.derivative = Polynomial.C (2 : O_L) * Polynomial.X + Polynomial.C W_int.a₁ := by
-      simp [P, Polynomial.derivative_add, Polynomial.C_ofNat, one_add_one_eq_two]
-    rw [hder]; simp [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
-  have hP'_unit : IsUnit (P.derivative.eval a) := by
-    have hsq_unit : IsUnit ((P.derivative.eval a) ^ 2) := by
-      rw [show (P.derivative.eval a) ^ 2 = 4 * P.eval a + (-W_int.c₆ * c₄_inv) by
-        rw [hP'_eval, ← hdisc_int]; simp [P]; ring]
-      have hu : IsUnit (-W_int.c₆ * c₄_inv) := hc₆_unit.neg.mul hc₄_unit.unit⁻¹.isUnit
-      rw [← IsLocalRing.notMem_maximalIdeal] at hu ⊢
-      exact fun hm ↦ hu ((Ideal.add_mem_iff_right _ (Ideal.mul_mem_left _ 4 hPa_mem)).mp hm)
-    rw [sq] at hsq_unit; exact isUnit_of_mul_isUnit_left hsq_unit
-  obtain ⟨α, hα_root, -⟩ := HenselianLocalRing.is_henselian P hP_monic a hPa_mem hP'_unit
-  have hα_sq : (2 * α + W_int.a₁) ^ 2 = -W_int.c₆ * c₄_inv := by
-    have h0 : α ^ 2 + W_int.a₁ * α + n_int = 0 := by simpa [P, Polynomial.IsRoot] using hα_root
-    rw [← hdisc_int]; linear_combination 4 * h0
-  refine ⟨algebraMap O_L L (2 * α + W_int.a₁), ?_⟩; rw [← sq, ← map_pow, hα_sq, map_mul, map_neg]
-  have hmap_W := baseChange_integralModel_eq O_L W
-  have hc₄_eq : algebraMap O_L L W_int.c₄ = W.c₄ := by rw [← map_c₄]; exact congrArg c₄ hmap_W
-  have hc₆_eq : algebraMap O_L L W_int.c₆ = W.c₆ := by rw [← map_c₆]; exact congrArg c₆ hmap_W
-  have hc₄_ne := (c₄_c₆_ne_zero_of_hasMultiplicativeReduction hmult).1
-  have hc₄_inv_eq : algebraMap O_L L c₄_inv = W.c₄⁻¹ := mul_left_cancel₀ hc₄_ne (by
-    rw [mul_inv_cancel₀ hc₄_ne, ← hc₄_eq, ← map_mul, hc₄_mul_inv, map_one])
-  rw [hc₆_eq, hc₄_inv_eq, div_eq_mul_inv]
-
-private lemma exists_smul_eq_of_hasSplitMultiplicativeReduction_of_j_eq
-    {L : Type u} [Field L] [CharZero L] [ValuativeRel L] [TopologicalSpace L]
-    [IsNonarchimedeanLocalField L] (W₁ W₂ : WeierstrassCurve L) [W₁.IsElliptic] [W₂.IsElliptic]
-    (h1 : W₁.HasSplitMultiplicativeReduction (↥(ValuativeRel.valuation L).integer))
-    (h2 : W₂.HasSplitMultiplicativeReduction (↥(ValuativeRel.valuation L).integer))
-    (hj : W₁.j = W₂.j) : ∃ VC : VariableChange L, VC • W₁ = W₂ := by
-  let O_L := ↥(ValuativeRel.valuation L).integer
-  have hnot_int := h2.toHasMultiplicativeReduction.not_isInteger_j O_L
-  rcases exists_smul_eq_or_exists_smul_eq_quadraticTwist_of_j_eq
-      W₂ (Ω := SeparableClosure L) (fun h ↦ hnot_int (h ▸ ⟨0, map_zero _⟩))
-      (fun h ↦ hnot_int (h ▸ ⟨1728, map_ofNat _ 1728⟩)) W₁ hj with ⟨VC, hC⟩ | ⟨M, _, VC, hC⟩
-  · exact ⟨VC, hC⟩
-  · exfalso; obtain ⟨θ, hθ_not, htw⟩ := exists_quadraticTwist_eq M W₂
-    set t : L := Algebra.trace L M θ; set n : L := Algebra.norm L θ
-    have hC' : VC • W₁ = W₂.quadraticTwistOf t n := hC.trans htw
-    obtain ⟨r₁, hr₁⟩ := isSquare_neg_c₆_div_c₄_of_hasSplitMultiplicativeReduction W₁ h1
-    obtain ⟨r₂, hr₂⟩ := isSquare_neg_c₆_div_c₄_of_hasSplitMultiplicativeReduction W₂ h2
-    have hc₄_1_ne := (c₄_c₆_ne_zero_of_hasMultiplicativeReduction h1.toHasMultiplicativeReduction).1
-    obtain ⟨hc₄_2_ne, hc₆_2_ne⟩ :=
-      c₄_c₆_ne_zero_of_hasMultiplicativeReduction h2.toHasMultiplicativeReduction
-    have hd_ne : t ^ 2 - 4 * n ≠ 0 := fun hd0 ↦ by
-      have hΔ : (W₂.quadraticTwistOf t n).Δ = 0 := by
-        rw [Δ_quadraticTwistOf, hd0, zero_pow (by norm_num), zero_mul]
-      rw [← hC', variableChange_Δ] at hΔ
-      exact ((VC.u⁻¹.isUnit.pow 12).mul (inferInstance : W₁.IsElliptic).isUnit).ne_zero hΔ
-    set u_inv : L := (↑(VC.u⁻¹) : L)
-    have hratio : (t ^ 2 - 4 * n) * (-W₂.c₆ / W₂.c₄) = u_inv ^ 2 * (-W₁.c₆ / W₁.c₄) := by
-      have hc4_eq : u_inv ^ 4 * W₁.c₄ = (t ^ 2 - 4 * n) ^ 2 * W₂.c₄ := by
-        have h := congrArg c₄ hC'; rwa [variableChange_c₄, c₄_quadraticTwistOf] at h
-      have hc6_eq : u_inv ^ 6 * W₁.c₆ = (t ^ 2 - 4 * n) ^ 3 * W₂.c₆ := by
-        have h := congrArg c₆ hC'; rwa [variableChange_c₆, c₆_quadraticTwistOf] at h
-      have h2' : (t ^ 2 - 4 * n) ^ 2 * u_inv ^ 4 *
-          ((t ^ 2 - 4 * n) * W₂.c₆ * W₁.c₄ - u_inv ^ 2 * W₁.c₆ * W₂.c₄) = 0 := by
-        linear_combination (t ^ 2 - 4 * n) ^ 3 * W₂.c₆ * hc4_eq -
-          (t ^ 2 - 4 * n) ^ 2 * W₂.c₄ * hc6_eq
-      have hdiff := (mul_eq_zero.mp h2').resolve_left
-        (mul_ne_zero (pow_ne_zero 2 hd_ne) (pow_ne_zero 4 (Units.ne_zero VC.u⁻¹)))
-      field_simp [hc₄_1_ne, hc₄_2_ne]; linear_combination -hdiff
-    have hr₂_ne : r₂ ≠ 0 := fun h0 ↦
-      (div_ne_zero (neg_ne_zero.mpr hc₆_2_ne) hc₄_2_ne) (by rw [h0, mul_zero] at hr₂; exact hr₂)
-    let w : L := u_inv * r₁ * r₂⁻¹
-    have hw_sq : t ^ 2 - 4 * n = w ^ 2 := mul_right_cancel₀ (mul_ne_zero hr₂_ne hr₂_ne) (by
-      rw [show (t ^ 2 - 4 * n) * (r₂ * r₂) = u_inv ^ 2 * (r₁ * r₁) by
-        rw [← hr₁, ← hr₂]; exact hratio]; dsimp [w]; field_simp [hr₂_ne])
-    have hfactor : (2 * θ - algebraMap L M t - algebraMap L M w) *
-        (2 * θ - algebraMap L M t + algebraMap L M w) = 0 := by
-      have hsq_M := congrArg (algebraMap L M) hw_sq
-      simp only [map_sub, map_pow, map_mul, map_ofNat] at hsq_M
-      linear_combination 4 * quadratic_elem_eq_trace_norm hθ_not + hsq_M
-    have h2M : (2 : M) ≠ 0 := by norm_num
-    rcases mul_eq_zero.mp hfactor with h | h
-    · exact hθ_not ⟨(t + w) / 2, mul_left_cancel₀ h2M (by
-        rw [map_div₀, map_add, map_ofNat, mul_div_cancel₀ _ h2M]; linear_combination -h)⟩
-    · exact hθ_not ⟨(t - w) / 2, mul_left_cancel₀ h2M (by
-        rw [map_div₀, map_sub, map_ofNat, mul_div_cancel₀ _ h2M]; linear_combination -h)⟩
 
 private lemma splits_map_of_natDegree_eq_two_finite_quadratic {k₁ k₂ : Type*}
     [Field k₁] [Finite k₁] [Field k₂] [Finite k₂] [Algebra k₁ k₂]
@@ -534,7 +323,7 @@ private lemma tate_sub_id_sq_eq_zero_local
   have hfix_μ : ∀ ζ : rootsOfUnity p M, restrictRootsOfUnity σM.toAlgHom p ζ = ζ := fun ζ ↦ by
     apply Subtype.ext; apply Units.ext; apply Subtype.ext
     have hpow : (((ζ : Mˣ) : M) : Ω) ^ p = 1 := by
-      have h1 : (ζ : Mˣ) ^ p = 1 := (mem_rootsOfUnity p _).mp ζ.2
+      have h1 : (ζ : Mˣ) ^ p = 1 := (mem_rootsOfUnity p _).mp ζ.property
       simpa [Units.val_pow_eq_pow_val] using
         (show (((((ζ : Mˣ) ^ p : Mˣ) : M) : Ω)) = 1 by rw [h1]; simp)
     exact (σ.restrictNormal_commutes M ((ζ : Mˣ) : M)).trans
@@ -550,13 +339,13 @@ private lemma tate_sub_id_sq_eq_zero_local
       modPGaloisRepEnd L E p σ (e_tor P) = e_tor (fσ P) := fun P ↦ by
     apply Subtype.ext; rw [modPGaloisRepEnd_apply, coe_modPGaloisRep_apply]
     change Affine.Point.map (W' := E.toAffine) (σ : Gal(AlgebraicClosure L/L)).toAlgHom
-        (Affine.Point.map (W' := E.toAffine) M.val P.1) =
-      Affine.Point.map (W' := E.toAffine) M.val (fσ P).1
+        (Affine.Point.map (W' := E.toAffine) M.val P.val) =
+      Affine.Point.map (W' := E.toAffine) M.val (fσ P).val
     rw [coe_torsionByMap_apply]
     change Affine.Point.map (W' := E.toAffine) (σ : Gal(AlgebraicClosure L/L)).toAlgHom
-        (Affine.Point.map (W' := E.toAffine) M.val P.1) =
+        (Affine.Point.map (W' := E.toAffine) M.val P.val) =
       Affine.Point.map (W' := E.toAffine) M.val
-        (Affine.Point.map (W' := E.toAffine) σM.toAlgHom P.1)
+        (Affine.Point.map (W' := E.toAffine) σM.toAlgHom P.val)
     rw [Affine.Point.map_map, Affine.Point.map_map]
     have hcomm : (σ : Gal(AlgebraicClosure L/L)).toAlgHom.comp M.val = M.val.comp σM.toAlgHom := by
       ext x; exact (σ.restrictNormal_commutes M x).symm
@@ -589,19 +378,11 @@ private lemma splitMultiplicative_sub_id_sq_eq_zero_local
     (τ : Field.absoluteGaloisGroup L) (hτ : τ ∈ inertiaSubgroup L) :
     let _ : Fact p.Prime := ⟨hp⟩
     (modPGaloisRepEnd L W p τ - 1) ^ 2 = 0 := by
-  let _ : Fact p.Prime := ⟨hp⟩; let O_L := ↥(ValuativeRel.valuation L).integer
+  let _ : Fact p.Prime := ⟨hp⟩
   let _ : NontriviallyNormedField L := normalizedNontriviallyNormedField L
   have _ : CompleteSpace L := normalizedNormedField_completeSpace L
   have _ : IsUltrametricDist L := normalizedNormedField_isUltrametricDist L
   let _ : Valued L NNReal := NormedField.toValued
-  have hj_gt : 1 < ‖W.j‖ := by
-    have hnotint : ¬ W.j ∈ (ValuativeRel.valuation L).integer := fun hmem ↦
-      hsplit.toHasMultiplicativeReduction.not_isInteger_j O_L ⟨⟨W.j, hmem⟩, rfl⟩
-    rw [mem_integer_iff_normalizedAbsoluteValue_le_one, not_le] at hnotint
-    rw [normalizedNormedField_norm_def]; exact_mod_cast hnotint
-  let q_L : Lˣ := tateParameterOfJ W.j hj_gt
-  have hq_L : ‖(q_L : L)‖ < 1 := norm_tateParameterOfJ_lt_one W.j hj_gt
-  let E_tate := tateCurveAt q_L hq_L; have _ : E_tate.IsElliptic := isElliptic_tateCurveAt q_L hq_L
   have hring : (Valued.integer L : Subring L) = (ValuativeRel.valuation L).integer := by
     ext x
     have h1 : x ∈ Valued.integer L ↔ ‖x‖ ≤ 1 := by
@@ -610,12 +391,11 @@ private lemma splitMultiplicative_sub_id_sq_eq_zero_local
       rw [mem_integer_iff_normalizedAbsoluteValue_le_one, normalizedNormedField_norm_def]
       exact_mod_cast Iff.rfl
     exact h1.trans h2.symm
-  have hsplit_tate : E_tate.HasSplitMultiplicativeReduction O_L := by
-    have _ : IsDiscreteValuationRing ↥(Valued.integer L) := hring.symm ▸ inferInstance
-    exact hasSplitMultiplicativeReduction_subring_congr hring
-      (hasSplitMultiplicativeReduction_tateCurveAt q_L hq_L)
-  obtain ⟨C_L, hC_L⟩ := exists_smul_eq_of_hasSplitMultiplicativeReduction_of_j_eq W E_tate
-    hsplit hsplit_tate (j_tateCurveAt_tateParameterOfJ W.j hj_gt).symm
+  have _ : IsDiscreteValuationRing ↥(Valued.integer L) := hring.symm ▸ inferInstance
+  have _ : W.HasSplitMultiplicativeReduction ↥(Valued.integer L) :=
+    hasSplitMultiplicativeReduction_subring_congr hring.symm hsplit
+  obtain ⟨⟨q_L, hq_L⟩, ⟨C_L, hC_L⟩, -⟩ := existsUnique_smul_eq_tateCurveAt W
+  let E_tate := tateCurveAt q_L hq_L
   let e_pt : (W.baseChange (AlgebraicClosure L)).toAffine.Point ≃+
       (E_tate.baseChange (AlgebraicClosure L)).toAffine.Point :=
     (W.pointEquivVariableChange (AlgebraicClosure L) C_L).symm.trans
@@ -627,7 +407,7 @@ private lemma splitMultiplicative_sub_id_sq_eq_zero_local
   apply Subtype.ext; rw [modPGaloisRepEnd_apply, modPGaloisRepEnd_apply, coe_modPGaloisRep_apply]
   change e_pt ((Multiplicative.toAdd (W.modPGaloisRep L p τ) P : W.torsionPoints L p) :
       (W.baseChange (AlgebraicClosure L)).toAffine.Point) =
-    Affine.Point.map τ.toAlgHom (e_pt P.1)
+    Affine.Point.map τ.toAlgHom (e_pt P.val)
   rw [coe_modPGaloisRep_apply]; dsimp [e_pt]
   rw [map_pointCast_eq hC_L τ.toAlgHom, map_pointEquivVariableChange_symm]
 
@@ -700,7 +480,7 @@ private lemma algebraicClosure_equiv_of_finiteExtension
       rw [← hdeg1]; exact (minpoly.monic hy_int').leadingCoeff),
     Polynomial.C_1, one_mul, map_add, Polynomial.aeval_X, Polynomial.aeval_C,
     add_eq_zero_iff_eq_neg] at hroot
-  rw [hroot]; exact f.fieldRange.neg_mem ((minpoly f.fieldRange y).coeff 0).2
+  rw [hroot]; exact f.fieldRange.neg_mem ((minpoly f.fieldRange y).coeff 0).property
 
 private lemma sub_id_sq_eq_zero_of_unramified_split
     {F : Type u} [Field F] [CharZero F] [ValuativeRel F] [TopologicalSpace F]
@@ -714,7 +494,7 @@ private lemma sub_id_sq_eq_zero_of_unramified_split
     (hsplit : (W.baseChange ↥L_field).HasSplitMultiplicativeReduction
       (↥(ValuativeRel.valuation ↥L_field).integer)) (σ : inertiaSubgroup F) :
     let _ : Fact p.Prime := ⟨hp⟩
-    (modPGaloisRepEnd F W p σ.1 - 1) ^ 2 = 0 := by
+    (modPGaloisRepEnd F W p σ.val - 1) ^ 2 = 0 := by
   let _ : Fact p.Prime := ⟨hp⟩; let L := ↥L_field
   let O_F := ↥(ValuativeRel.valuation F).integer; let O_L := ↥(ValuativeRel.valuation L).integer
   let _ : DecidableEq (AlgebraicClosure L) := Classical.decEq _
@@ -725,8 +505,8 @@ private lemma sub_id_sq_eq_zero_of_unramified_split
     (algebraMap (IsLocalRing.ResidueField O_F) (IsLocalRing.ResidueField O_L)).injective (by
       simpa [map_natCast] using h0)
   let σ_L : AlgebraicClosure F ≃ₐ[L] AlgebraicClosure F :=
-    { σ.1.toRingEquiv with commutes' := fun x ↦
-        (IntermediateField.mem_fixingSubgroup_iff _ _).mp (hI_le_fix σ.2) x.1 x.2 }
+    AlgEquiv.ofCommutes σ.val.toRingEquiv fun x ↦
+      (IntermediateField.mem_fixingSubgroup_iff _ _).mp (hI_le_fix σ.property) x.val x.property
   let τ : Field.absoluteGaloisGroup L := e_alg.symm.trans (σ_L.trans e_alg)
   have hτ_mem : τ ∈ inertiaSubgroup L := by
     rw [mem_inertiaSubgroup_iff_pow_natCard_pow_eq_self]
@@ -737,11 +517,11 @@ private lemma sub_id_sq_eq_zero_of_unramified_split
       rw [show d = Module.finrank k_F k_L from inertiaDegree_def F L]
       exact Module.natCard_eq_pow_finrank (K := k_F) (V := k_L)
     intro y f hf hy
-    have hσy : σ.1.toAlgHom (e_alg.symm y) = e_alg.symm y :=
-      mem_inertiaSubgroup_iff_pow_natCard_pow_eq_self.mp σ.2 (e_alg.symm y)
+    have hσy : σ.val.toAlgHom (e_alg.symm y) = e_alg.symm y :=
+      mem_inertiaSubgroup_iff_pow_natCard_pow_eq_self.mp σ.property (e_alg.symm y)
         (d * f) (mul_ne_zero (Nat.ne_of_gt hd_pos) hf)
         (by rw [← map_pow, pow_mul, ← hcard_kL, hy])
-    change e_alg (σ.1.toAlgHom (e_alg.symm y)) = y; rw [hσy, e_alg.apply_symm_apply]
+    change e_alg (σ.val.toAlgHom (e_alg.symm y)) = y; rw [hσy, e_alg.apply_symm_apply]
   have heq_FL : W.toAffine.baseChange (AlgebraicClosure L) =
       ((W.baseChange L).baseChange (AlgebraicClosure L)).toAffine := by
     change W.toAffine.map (algebraMap F (AlgebraicClosure L)) =
@@ -756,13 +536,13 @@ private lemma sub_id_sq_eq_zero_of_unramified_split
     _ _ (fun P ↦ ?_)
     (splitMultiplicative_sub_id_sq_eq_zero_local (W.baseChange L) hp hp_res_L hsplit τ hτ_mem)
   apply Subtype.ext; rw [modPGaloisRepEnd_apply, modPGaloisRepEnd_apply, coe_modPGaloisRep_apply]
-  change f_FL ((Multiplicative.toAdd (W.modPGaloisRep F p σ.1) P : W.torsionPoints F p) :
+  change f_FL ((Multiplicative.toAdd (W.modPGaloisRep F p σ.val) P : W.torsionPoints F p) :
       (W.baseChange (AlgebraicClosure F)).toAffine.Point) =
-    Affine.Point.map τ.toAlgHom (f_FL P.1)
+    Affine.Point.map τ.toAlgHom (f_FL P.val)
   rw [coe_modPGaloisRep_apply]; dsimp [f_FL]
   have hcomm_e : (τ.toAlgHom.restrictScalars F).comp (e_alg.toAlgHom.restrictScalars F) =
-      (e_alg.toAlgHom.restrictScalars F).comp σ.1.toAlgHom := by
-    ext x; change e_alg (σ.1.toAlgHom (e_alg.symm (e_alg x))) = e_alg (σ.1.toAlgHom x)
+      (e_alg.toAlgHom.restrictScalars F).comp σ.val.toAlgHom := by
+    ext x; change e_alg (σ.val.toAlgHom (e_alg.symm (e_alg x))) = e_alg (σ.val.toAlgHom x)
     rw [e_alg.symm_apply_apply]
   have hpc1 : ∀ Q : (W.toAffine.baseChange (AlgebraicClosure L)).Point,
       Affine.Point.map (W' := (W.baseChange L).toAffine) τ.toAlgHom (pointCast heq_FL Q) =
@@ -798,14 +578,14 @@ private lemma localization_to_adicCompletion_integer
       map_mul' := fun a b ↦ Subtype.ext (by simp only [map_mul]; rfl)
       map_zero' := Subtype.ext (by simp only [map_zero]; rfl)
       map_add' := fun a b ↦ Subtype.ext (by simp only [map_add]; rfl) }
-  have hg_unit : ∀ s : v.asIdeal.primeCompl, IsUnit (g s.1) := fun s ↦ by
-    have hs1 : (ValuativeRel.valuation F) (algebraMap K F (algebraMap (𝓞 K) K s.1)) = 1 := by
+  have hg_unit : ∀ s : v.asIdeal.primeCompl, IsUnit (g s.val) := fun s ↦ by
+    have hs1 : (ValuativeRel.valuation F) (algebraMap K F (algebraMap (𝓞 K) K s.val)) = 1 := by
       rw [hval_eq_iff, HeightOneSpectrum.valuation_of_algebraMap]
-      exact HeightOneSpectrum.intValuation_eq_one_iff.mpr s.2
-    refine isUnit_iff_exists_inv.mpr ⟨⟨(algebraMap K F (algebraMap (𝓞 K) K s.1))⁻¹, by
+      exact HeightOneSpectrum.intValuation_eq_one_iff.mpr s.property
+    refine isUnit_iff_exists_inv.mpr ⟨⟨(algebraMap K F (algebraMap (𝓞 K) K s.val))⁻¹, by
       rw [Valuation.mem_integer_iff, map_inv₀, hs1, inv_one]⟩, Subtype.ext ?_⟩
-    change algebraMap K F (algebraMap (𝓞 K) K s.1) *
-      (algebraMap K F (algebraMap (𝓞 K) K s.1))⁻¹ = 1
+    change algebraMap K F (algebraMap (𝓞 K) K s.val) *
+      (algebraMap K F (algebraMap (𝓞 K) K s.val))⁻¹ = 1
     exact mul_inv_cancel₀ (fun h0 ↦ by rw [h0, map_zero] at hs1; exact zero_ne_one hs1)
   let f : R_v →+* O_F := IsLocalization.lift hg_unit
   refine ⟨f, ⟨fun r hr ↦ ?_⟩, ?_⟩
@@ -816,9 +596,9 @@ private lemma localization_to_adicCompletion_integer
       have hgp_u : IsUnit (g p.1) := hspec ▸ (hg_unit p.2).mul hr
       have hv1 : v.intValuation p.1 = 1 := by
         have h1 : (ValuativeRel.valuation F) (algebraMap K F (algebraMap (𝓞 K) K p.1)) = 1 := by
-          have hle1 : (ValuativeRel.valuation F) (g p.1 : F) ≤ 1 := (g p.1).2
+          have hle1 : (ValuativeRel.valuation F) (g p.1 : F) ≤ 1 := (g p.1).property
           have hle2 : (ValuativeRel.valuation F) (↑(hgp_u.unit⁻¹) : F) ≤ 1 :=
-            (↑(hgp_u.unit⁻¹) : O_F).2
+            (↑(hgp_u.unit⁻¹) : O_F).property
           have hmul : (ValuativeRel.valuation F) (g p.1 : F) *
               (ValuativeRel.valuation F) (↑(hgp_u.unit⁻¹) : F) = 1 := by
             rw [← map_mul, ← Subring.coe_mul, hgp_u.mul_val_inv, Subring.coe_one, map_one]
@@ -829,7 +609,7 @@ private lemma localization_to_adicCompletion_integer
             rw [hmul, one_mul] at hprod; exact lt_irrefl _ hprod)
         rwa [hval_eq_iff, HeightOneSpectrum.valuation_of_algebraMap] at h1
       have hp1 := HeightOneSpectrum.intValuation_eq_one_iff.mp hv1
-      refine isUnit_iff_exists_inv.mpr ⟨Localization.mk p.2.1 ⟨p.1, hp1⟩, ?_⟩
+      refine isUnit_iff_exists_inv.mpr ⟨Localization.mk p.2.val ⟨p.1, hp1⟩, ?_⟩
       rw [Localization.mk_mul, mul_comm p.1]; exact Localization.mk_self (p.2 * ⟨p.1, hp1⟩)
   · apply IsLocalization.ringHom_ext v.asIdeal.primeCompl; refine RingHom.ext fun a ↦ ?_
     simp only [RingHom.comp_apply, f, IsLocalization.lift_eq]
@@ -870,19 +650,19 @@ private lemma tame_inertia_trivial_on_galoisInvariant_subgroup_nf
     ((pointCast heq_F).injective.comp (Affine.Point.map_injective (W' := E.toAffine) ι))
   have hmap_F_intertwine : ∀ (σ : inertiaSubgroup F) (P : E.torsionPoints K p),
       hmap_F (Multiplicative.toAdd (E.modPGaloisRep K p (restrictInertiaHom K v σ)) P) =
-        Multiplicative.toAdd ((E.baseChange F).modPGaloisRep F p σ.1) (hmap_F P) := fun σ P ↦ by
+        Multiplicative.toAdd ((E.baseChange F).modPGaloisRep F p σ.val) (hmap_F P) := fun σ P ↦ by
     apply Subtype.ext; rw [coe_modPGaloisRep_apply]
     change f_pt ((Multiplicative.toAdd (E.modPGaloisRep K p (restrictInertiaHom K v σ)) P :
           E.torsionPoints K p) : (E.baseChange (AlgebraicClosure K)).toAffine.Point) =
-      Affine.Point.map σ.1.toAlgHom (f_pt P.1)
+      Affine.Point.map σ.val.toAlgHom (f_pt P.val)
     rw [coe_modPGaloisRep_apply]
-    have hcomm : (σ.1.toAlgHom.restrictScalars K).comp ι =
+    have hcomm : (σ.val.toAlgHom.restrictScalars K).comp ι =
         ι.comp ((restrictInertiaHom K v σ) : Gal(AlgebraicClosure K/K)).toAlgHom := by
       ext x; exact (restrictInertiaHom_commutes K v σ x).symm
     have hpc : ∀ Q : (E.toAffine.baseChange (AlgebraicClosure F)).Point,
-        Affine.Point.map (W' := (E.baseChange F).toAffine) σ.1.toAlgHom (pointCast heq_F Q) =
+        Affine.Point.map (W' := (E.baseChange F).toAffine) σ.val.toAlgHom (pointCast heq_F Q) =
         pointCast heq_F
-          (Affine.Point.map (W' := E.toAffine) (σ.1.toAlgHom.restrictScalars K) Q) := by
+          (Affine.Point.map (W' := E.toAffine) (σ.val.toAlgHom.restrictScalars K) Q) := by
       intro Q; cases Q with | zero => cases heq_F; rfl | some h => cases heq_F; rfl
     dsimp [f_pt]; rw [hpc, Affine.Point.map_map, Affine.Point.map_map, hcomm]
   obtain ⟨VC, hC⟩ := exists_smul_eq_minimal R_v E; let W_min := E.minimal R_v
@@ -905,13 +685,13 @@ private lemma tame_inertia_trivial_on_galoisInvariant_subgroup_nf
     have htriv : ∀ (σ : inertiaSubgroup F) (P : E.torsionPoints K p),
         Multiplicative.toAdd (E.modPGaloisRep K p (restrictInertiaHom K v σ)) P = P := fun σ P ↦ by
       apply hmap_F_inj; rw [hmap_F_intertwine]; apply Subtype.ext; rw [coe_modPGaloisRep_apply]
-      have hpQ : p • eC (hmap_F P).1 = 0 := by
-        rw [← map_nsmul, AddSubgroup.torsionBy.nsmul_iff.mp (hmap_F P).2, map_zero]
+      have hpQ : p • eC (hmap_F P).val = 0 := by
+        rw [← map_nsmul, AddSubgroup.torsionBy.nsmul_iff.mp (hmap_F P).property, map_zero]
       have hfixQ := Affine.Point.map_eq_self_of_mem_inertiaSubgroup_algebraicClosure
-        hp_res σ.2 (by rw [hpQ, map_zero])
-      have hcomm_C : Affine.Point.map σ.1.toAlgHom (eC (hmap_F P).1) =
-          eC (Affine.Point.map σ.1.toAlgHom (hmap_F P).1) := by
-        dsimp [eC]; rw [map_pointCast_eq hCF σ.1.toAlgHom, map_pointEquivVariableChange_symm]
+        hp_res σ.property (by rw [hpQ, map_zero])
+      have hcomm_C : Affine.Point.map σ.val.toAlgHom (eC (hmap_F P).val) =
+          eC (Affine.Point.map σ.val.toAlgHom (hmap_F P).val) := by
+        dsimp [eC]; rw [map_pointCast_eq hCF σ.val.toAlgHom, map_pointEquivVariableChange_symm]
       rw [hcomm_C] at hfixQ; exact eC.injective hfixQ
     exact ⟨fun σ P _ ↦ htriv σ P, fun σ P ↦ by rw [htriv σ P, sub_self]; exact H.zero_mem⟩
   · have hmult_R := (E.algorithmicOggExponent_eq_one_iff (R := R_v)).mp h1
@@ -942,10 +722,10 @@ private lemma tame_inertia_trivial_on_galoisInvariant_subgroup_nf
         apply Subtype.ext
         rw [modPGaloisRepEnd_apply, modPGaloisRepEnd_apply, coe_modPGaloisRep_apply]
         change eC (hmap_F
-            (Multiplicative.toAdd (E.modPGaloisRep K p (restrictInertiaHom K v σ)) P)).1 =
-          Affine.Point.map σ.1.toAlgHom (eC (hmap_F P).1)
+            (Multiplicative.toAdd (E.modPGaloisRep K p (restrictInertiaHom K v σ)) P)).val =
+          Affine.Point.map σ.val.toAlgHom (eC (hmap_F P).val)
         rw [hmap_F_intertwine, coe_modPGaloisRep_apply]; dsimp [eC]
-        rw [map_pointCast_eq hCF σ.1.toAlgHom, map_pointEquivVariableChange_symm]
+        rw [map_pointCast_eq hCF σ.val.toAlgHom, map_pointEquivVariableChange_symm]
       have hres := unipotent_sq_eq_zero_sub_and_quot (torsionPoints_zmod_finrank E) hH_bot hH_top
         (modPGaloisRepEnd K E p (restrictInertiaHom K v σ))
         (fun x hx ↦ by rw [modPGaloisRepEnd_apply]; exact hH_inv _ x hx) hsq
@@ -1005,18 +785,14 @@ private lemma ramificationIdx_eq_one_of_inertia_fixes_adicCompletion
       (e_w : w.adicCompletion K_sub →+* AlgebraicClosure (v.adicCompletion K)),
       e_w.comp (HeightOneSpectrum.adicCompletionExtension (R := 𝓞 K) K (B := 𝓞 K_sub) K_sub v w) =
         algebraMap (v.adicCompletion K) (AlgebraicClosure (v.adicCompletion K)) →
-      σ.1.toAlgHom (e_w (algebraMap K_sub (w.adicCompletion K_sub) x)) =
+      σ.val.toAlgHom (e_w (algebraMap K_sub (w.adicCompletion K_sub) x)) =
         e_w (algebraMap K_sub (w.adicCompletion K_sub) x)) :
-    v.asIdeal.ramificationIdx' w.asIdeal = 1 := by
+    w.asIdeal.ramificationIdx (𝓞 K) = 1 := by
   let F := v.adicCompletion K; let L := w.adicCompletion K_sub
   let _ : Algebra F L := HeightOneSpectrum.adicCompletionExtensionAlgebra
     (R := 𝓞 K) K (B := 𝓞 K_sub) K_sub v w
-  have he_pos : 0 < v.asIdeal.ramificationIdx' w.asIdeal := by
-    have hne0 : Ideal.map (algebraMap (𝓞 K) (𝓞 K_sub)) v.asIdeal ≠ ⊥ := by
-      rw [ne_eq, Ideal.map_eq_bot_iff_of_injective
-        (FaithfulSMul.algebraMap_injective (𝓞 K) (𝓞 K_sub))]; exact v.ne_bot
-    exact Nat.pos_of_ne_zero (Ideal.IsDedekindDomain.ramificationIdx'_ne_zero hne0 w.isPrime
-      (Ideal.map_le_iff_le_comap.mpr (Ideal.LiesOver.over (P := w.asIdeal) (p := v.asIdeal)).le))
+  have he_pos : 0 < w.asIdeal.ramificationIdx (𝓞 K) :=
+    Ideal.ramificationIdx_pos_of_isDedekindDomain' w.asIdeal v.ne_bot
   have hVE : ValuativeExtension F L :=
     { vle_iff_vle := fun {x y} ↦ by
         rw [Valuation.vle_iff_le (Valued.v (R := L)), Valuation.vle_iff_le (Valued.v (R := F)),
@@ -1122,7 +898,7 @@ private lemma ramificationIdx_eq_one_of_inertia_fixes_adicCompletion
       rw [HeightOneSpectrum.algebraMap_adicCompletionExtensionAlgebra]; exact hmap_π
     rwa [hcomm_u, toAdd_normalizedValuation_adicCompletion_algebraMap w hπKs_ne] at hL
   have hw_eq : w.valuation K_sub πK_sub =
-      (v.valuation K πK) ^ v.asIdeal.ramificationIdx' w.asIdeal := by
+      (v.valuation K πK) ^ w.asIdeal.ramificationIdx (𝓞 K) := by
     have h1 := HeightOneSpectrum.valued_adicCompletionExtension
       (R := 𝓞 K) K (B := 𝓞 K_sub) K_sub v w (algebraMap K F πK)
     have h2 : Valued.v (algebraMap K_sub L πK_sub) = w.valuation K_sub πK_sub :=
@@ -1131,12 +907,12 @@ private lemma ramificationIdx_eq_one_of_inertia_fixes_adicCompletion
       HeightOneSpectrum.valuedAdicCompletion_eq_valuation' v πK
     rw [hmap_π, h2, h3] at h1; exact h1
   have hexp :
-      WithZero.exp (-(v.asIdeal.ramificationIdx' w.asIdeal : ℤ)) = WithZero.exp (-1 : ℤ) := by
+      WithZero.exp (-(w.asIdeal.ramificationIdx (𝓞 K) : ℤ)) = WithZero.exp (-1 : ℤ) := by
     have h1 : w.valuation K_sub πK_sub = WithZero.exp (-(1 : ℤ)) := by
       rw [← hord_w, Valuation.ord_def, neg_neg]
       exact (WithZero.exp_log (by rw [map_ne_zero]; exact hπKs_ne)).symm
     rw [hvπ, ← WithZero.exp_nsmul] at hw_eq; simpa [smul_eq_mul] using hw_eq.symm.trans h1
-  have hneg : -(v.asIdeal.ramificationIdx' w.asIdeal : ℤ) = -1 := WithZero.exp_injective hexp; omega
+  have hneg : -(w.asIdeal.ramificationIdx (𝓞 K) : ℤ) = -1 := WithZero.exp_injective hexp; omega
 
 private noncomputable def adicCompletionAlgClosureLiftRingHom {K : Type u} [Field K]
     [NumberField K] (v : HeightOneSpectrum (𝓞 K)) :
@@ -1149,7 +925,7 @@ private lemma adicCompletionAlgClosureLiftRingHom_commutes {K : Type u} [Field K
     (x : AlgebraicClosure K) :
     adicCompletionAlgClosureLiftRingHom v
         ((restrictInertiaHom K v σ).toAlgHom x) =
-      σ.1.toAlgHom (adicCompletionAlgClosureLiftRingHom v x) :=
+      σ.val.toAlgHom (adicCompletionAlgClosureLiftRingHom v x) :=
   restrictInertiaHom_commutes K v σ x
 
 private lemma global_char_trivial_of_factor_finite_of_forall_inertia_trivial
@@ -1214,7 +990,7 @@ private lemma global_char_trivial_of_factor_finite_of_forall_inertia_trivial
     have hw_over_v : w.asIdeal.LiesOver v.asIdeal := ⟨v.isMaximal.eq_of_le
       (hP_prime.comap _).ne_top
       (by rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap]; simpa using hℓ_memP)⟩
-    have hram_v : v.asIdeal.ramificationIdx' w.asIdeal = 1 := by
+    have hram_v : w.asIdeal.ramificationIdx (𝓞 ℚ) = 1 := by
       refine ramificationIdx_eq_one_of_inertia_fixes_adicCompletion v w
         (Nat.cast_ne_zero.mpr hℓ_prime.ne_zero) rfl fun σ x e_w _ ↦ ?_
       let F := v.adicCompletion ℚ; let L := w.adicCompletion K_sub
@@ -1238,18 +1014,18 @@ private lemma global_char_trivial_of_factor_finite_of_forall_inertia_trivial
           (f := j₂.toRingHom) j₂.injective (Polynomial.splits_iff_card_roots.mp hsplits)
         rw [← hroots_eq, Multiset.mem_map] at hmem_roots
         obtain ⟨y, _, hy⟩ := hmem_roots; exact ⟨y, hy⟩
-      let σF : Gal(AlgebraicClosure F/F) := σ.1
+      let σF : Gal(AlgebraicClosure F/F) := σ.val
       change σF (j₁ x) = j₁ x; rw [← hy]
       let τg : Field.absoluteGaloisGroup ℚ := restrictInertiaHom ℚ v σ
       have hres_mem : resM τg ∈ χM.ker := by rw [MonoidHom.mem_ker, hχM_res, hinert v σ]
-      have hy_fix : τg.restrictNormal M y.1 = y.1 := y.2 ⟨resM τg, hres_mem⟩
-      have hfix_y_bar : τg.toAlgHom (M.val y.1) = M.val y.1 := by
-        have hcomm := τg.restrictNormal_commutes M y.1
+      have hy_fix : τg.restrictNormal M y.val = y.val := y.property ⟨resM τg, hres_mem⟩
+      have hfix_y_bar : τg.toAlgHom (M.val y.val) = M.val y.val := by
+        have hcomm := τg.restrictNormal_commutes M y.val
         rw [hy_fix] at hcomm
         exact hcomm.symm
-      have hcomm_I := (adicCompletionAlgClosureLiftRingHom_commutes v σ (M.val y.1)).symm
+      have hcomm_I := (adicCompletionAlgClosureLiftRingHom_commutes v σ (M.val y.val)).symm
       exact hcomm_I.trans (congrArg (adicCompletionAlgClosureLiftRingHom v) hfix_y_bar)
-    have hram_Z : P.ramificationIdx ℤ = v.asIdeal.ramificationIdx' w.asIdeal := by
+    have hram_Z : P.ramificationIdx ℤ = w.asIdeal.ramificationIdx (𝓞 ℚ) := by
       have hmap_eq : Ideal.map (algebraMap ℤ (𝓞 K_sub)) (Ideal.span {(ℓ : ℤ)}) =
           Ideal.map (algebraMap (𝓞 ℚ) (𝓞 K_sub)) v.asIdeal := by
         change Ideal.map (algebraMap ℤ (𝓞 K_sub)) (Ideal.span {(ℓ : ℤ)}) =
@@ -1259,8 +1035,7 @@ private lemma global_char_trivial_of_factor_finite_of_forall_inertia_trivial
       have hne0 : Ideal.map (algebraMap ℤ (𝓞 K_sub)) (Ideal.span {(ℓ : ℤ)}) ≠ ⊥ := by
         rw [Ideal.map_span, Set.image_singleton, map_natCast, ne_eq, Ideal.span_singleton_eq_bot]
         exact Nat.cast_ne_zero.mpr hℓ_prime.ne_zero
-      rw [Ideal.ramificationIdx'_eq_ramificationIdx v.asIdeal w.asIdeal v.ne_bot,
-        Ideal.IsDedekindDomain.ramificationIdx_eq_factors_count (Ideal.span {(ℓ : ℤ)}) P hne0,
+      rw [Ideal.IsDedekindDomain.ramificationIdx_eq_factors_count (Ideal.span {(ℓ : ℤ)}) P hne0,
         Ideal.IsDedekindDomain.ramificationIdx_eq_factors_count v.asIdeal w.asIdeal
           (hmap_eq ▸ hne0), hmap_eq]
     exact hP_ram_ne (hram_Z.trans hram_v)
@@ -1332,11 +1107,11 @@ theorem global_trivial_on_sub_or_quot_of_forall_inertia_trivial
     obtain ⟨Q, rfl⟩ := (hmap_inj.bijective_of_nat_card_le (by rw [hcard_M, hcard_Ω])).2 P
     apply Subtype.ext; rw [coe_modPGaloisRep_apply, toAdd_one, AddAut.zero_apply]
     change Affine.Point.map (W' := E.toAffine) σ.toAlgHom
-        (Affine.Point.map (W' := E.toAffine) M.val Q.1) =
-      Affine.Point.map (W' := E.toAffine) M.val Q.1
+        (Affine.Point.map (W' := E.toAffine) M.val Q.val) =
+      Affine.Point.map (W' := E.toAffine) M.val Q.val
     rw [Affine.Point.map_map]
     have hcomp : σ.toAlgHom.comp M.val = M.val := by
-      ext x; exact (IntermediateField.mem_fixingSubgroup_iff _ _).mp hσ x.1 x.2
+      ext x; exact (IntermediateField.mem_fixingSubgroup_iff _ _).mp hσ x.val x.property
     rw [hcomp]
   have hS_inv : ∀ σ : Field.absoluteGaloisGroup ℚ,
       S ≤ Submodule.comap (modPGaloisRepEnd ℚ E p σ) S := fun σ x hx ↦ by

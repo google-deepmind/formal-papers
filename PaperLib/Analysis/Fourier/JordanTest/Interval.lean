@@ -45,6 +45,11 @@ and periodic / almost-everywhere periodic extensions on `ℝ`:
   `AddCircle.tendsto_symmetricFourierPartialSum_id_of_mem_Ioo`,
   `AddCircle.tendsto_symmetricFourierPartialSum_id_endpoints`: jump-midpoint and endpoint-mismatch
   sharpness witnesses.
+
+## References
+
+* Rodrigo López Pouso, *Fourier series for nonperiodic functions*, arXiv:2307.12611 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -72,7 +77,7 @@ private lemma integrable_haarAddCircle_liftIoc_of_intervalIntegrable {T : ℝ} [
     (intervalIntegrable_iff_integrableOn_Ioc_of_le (by linarith [hT.out])).mp hf
   have hmp : MeasurePreserving (Subtype.val ∘ AddCircle.equivIoc T a)
       (volume : Measure (AddCircle T)) (volume.restrict (Ioc a (a + T))) :=
-    (measurePreserving_subtype_coe measurableSet_Ioc).comp (AddCircle.measurePreserving_equivIoc T)
+    (measurePreserving_subtypeVal measurableSet_Ioc).comp (AddCircle.measurePreserving_equivIoc T)
   have hvol : Integrable (AddCircle.liftIoc T a f) (volume : Measure (AddCircle T)) := by
     simpa only [AddCircle.liftIoc, Set.domRestrict_def, Function.comp_def] using
       hmp.integrable_comp_of_integrable hf_ioc
@@ -336,7 +341,7 @@ private lemma liftIco_coe_eq_of_periodic {L : ℝ} [Fact (0 < 2 * L)]
   have hper_y : g y = g t := by
     rw [ht_eq]
     simpa [zsmul_eq_mul, mul_assoc] using hper.int_mul m t
-  rw [← hy_coe, AddCircle.liftIco_coe_apply y.2, hper_y]
+  rw [← hy_coe, AddCircle.liftIco_coe_apply y.property, hper_y]
 
 /-- **`2L`-periodic Dirichlet–Jordan pointwise test on `ℝ`**: if `g : ℝ → ℝ` is `2 * L`-periodic
 (`0 < L`), integrable on `[-L, L]`, and locally of bounded variation around `x₀`, then

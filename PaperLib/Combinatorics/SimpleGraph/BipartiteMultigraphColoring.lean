@@ -1,47 +1,48 @@
 module
 
-public import PaperLib.Combinatorics.EdgeColoring.MultigraphEquitable
+public import PaperLib.Combinatorics.EdgeColoring.MultigraphVizing
 public import PaperLib.Combinatorics.Graph.Bipartite
+public import TauCeti.Combinatorics.Graph.LineGraph
 
-import TauCeti.Combinatorics.Graph.Matching.Coloring
-import TauCeti.Combinatorics.Graph.Matching.Regular
+import TauCeti.Combinatorics.Graph.Matching.EdgeColoring
 
 /-!
-# König's Line-Coloring Theorem for Finite Bipartite Multigraphs
+# König's Line-Coloring Theorem for Arbitrary-Cardinality Bipartite Multigraphs
 
-This module proves König's line-coloring theorem (1916) for finite bipartite multigraphs
-`G : Graph α β`: every finite-edge bipartite multigraph admits a proper `k`-edge coloring
-whenever every vertex has incidence count at most `k`, and in particular its chromatic index
-`G.lineGraph.chromaticNumber` equals its maximum incidence count `G.maxIncidenceCount`.
+This module extends `TauCeti`'s finite-bipartition König line-coloring theorem
+(`TauCeti.Combinatorics.Graph.Matching.EdgeColoring`, which requires `G.IsBipartition L R` with
+finite vertex sets `L R : Finset V(G)`) to arbitrary-cardinality bipartite multigraphs
+`G : Graph α β` with `[Finite E(G)]` and **without** requiring `[Finite V(G)]`.
 
-For finite-vertex bipartitions `G.IsBipartition L R`, the coloring is constructed by embedding `G`
-into a `k`-regular bipartite multigraph (`Graph.IsBipartition.exists_isRegularCompletion`),
-decomposing that completion into `k` disjoint perfect matchings
-(`Graph.IsBipartition.exists_perfectMatching_decomposition`), converting the matching partition
-into a proper `k`-edge coloring (`Graph.nonempty_edgeColoring_iff_exists_matchings`), and
-restricting back to `G`. For arbitrary-cardinality displayed bipartitions `G.IsBipartiteWith A B`
-and `G.IsBipartite` with `[Finite E(G)]` (without requiring `[Finite V(G)]`), isolated vertices
-are removed by inducing on the finite set of non-isolated vertices before lifting the coloring
-back to `G`. The empty multigraph `⊥` (with `V(G) = ∅` and `G.maxIncidenceCount = 0`) and
-edgeless multigraphs (`k = 0`) are handled uniformly.
+For any displayed bipartition `G.IsBipartiteWith A B` or predicate `G.IsBipartite` with
+`[Finite E(G)]`, isolated vertices are removed by inducing on the finite set of non-isolated
+vertices, applying `Graph.IsBipartition.nonempty_edgeColoring_iff_forall_incidenceCount_le` from
+`TauCeti.Combinatorics.Graph.Matching.EdgeColoring`, and lifting the proper `k`-edge coloring
+back to `G`. The chromatic index `G.lineGraph.chromaticNumber` then equals
+`sSup (G.incidenceCount '' V(G))`, including the empty multigraph `⊥` and edgeless multigraphs
+(`k = 0`).
 
 ## Main declarations
 
-* `Graph.IsBipartition.nonempty_edgeColoring_of_incidenceCount_le`: König's edge-coloring theorem
-  for a finite bipartition `G.IsBipartition L R`.
 * `Graph.IsBipartiteWith.nonempty_edgeColoring_of_incidenceCount_le`: König's edge-coloring
   theorem for any finite-edge multigraph with displayed bipartition `G.IsBipartiteWith A B`.
 * `Graph.IsBipartite.nonempty_edgeColoring_of_incidenceCount_le`,
-  `Graph.IsBipartite.nonempty_edgeColoring_fin_iff`: unpacked existence and threshold
-  characterizations for `G.IsBipartite`.
-* `Graph.IsBipartite.nonempty_edgeColoring_maxIncidenceCount`: every finite-edge bipartite
-  multigraph admits a proper edge coloring with `G.maxIncidenceCount` colors.
-* `Graph.IsBipartite.chromaticNumber_lineGraph_le_maxIncidenceCount`,
-  `Graph.IsBipartite.chromaticNumber_lineGraph_eq_maxIncidenceCount`: König's chromatic-index
-  equality `G.lineGraph.chromaticNumber = G.maxIncidenceCount`.
+  `Graph.IsBipartite.nonempty_edgeColoring_fin_iff`,
+  `Graph.IsBipartite.chromaticNumber_lineGraph_le_iff_forall_incidenceCount_le`: unpacked
+  existence and threshold characterizations for `G.IsBipartite`.
+* `Graph.IsBipartite.nonempty_edgeColoring_sSup_incidenceCount`: every finite-edge bipartite
+  multigraph admits a proper edge coloring with `sSup (G.incidenceCount '' V(G))` colors.
+* `Graph.IsBipartite.chromaticNumber_lineGraph_le_sSup_incidenceCount`,
+  `Graph.IsBipartite.chromaticNumber_lineGraph_eq_sSup_incidenceCount`: König's chromatic-index
+  equality `G.lineGraph.chromaticNumber = (sSup (G.incidenceCount '' V(G)) : ℕ∞)`.
 * **Witnesses**: `Graph.bipartiteDoubleEdgePath`, `Graph.witness_banana_three_konig`,
   `Graph.witness_bipartiteDoubleEdgePath_konig`, `Graph.witness_bot_empty_konig`, and
   `Graph.witness_fatTriangle_not_konig`.
+
+## References
+
+* D. König, *Über Graphen und ihre Anwendung auf Determinantentheorie und Mengenlehre*,
+  Math. Ann. 77 (1916), 453–465.
 -/
 
 public section
@@ -56,13 +57,13 @@ section KoenigLineColoring
 variable {α : Type*} {β : Type*} {G : Graph α β}
 
 private theorem finite_nonIsolatedVertices (G : Graph α β) [Finite E(G)] :
-    {x : α | ∃ e : E(G), G.Inc e.1 x}.Finite := by
-  have hsub : {x : α | ∃ e : E(G), G.Inc e.1 x} = ⋃ e : E(G), {x : α | G.Inc e.1 x} := by
+    {x : α | ∃ e : E(G), G.Inc e.val x}.Finite := by
+  have hsub : {x : α | ∃ e : E(G), G.Inc e.val x} = ⋃ e : E(G), {x : α | G.Inc e.val x} := by
     ext x
     simp
   rw [hsub]
   refine Set.finite_iUnion fun e ↦ ?_
-  obtain ⟨u, v, huv⟩ := G.exists_isLink_of_mem_edgeSet e.2
+  obtain ⟨u, v, huv⟩ := G.exists_isLink_of_mem_edgeSet e.property
   refine ((Set.finite_singleton v).insert u).subset fun x hx ↦ ?_
   rcases hx.eq_or_eq_of_isLink huv with rfl | rfl <;> simp
 
@@ -72,11 +73,10 @@ private theorem incidenceCount_le_natCard_edgeSet [Finite E(G)] (x : α) :
   exact Nat.card_le_card_of_injective (Set.inclusion (G.incidenceSet_subset_edgeSet x))
     (Set.inclusion_injective _)
 
-private theorem incidenceCount_le_maxIncidenceCount_of_finite_edges [Finite E(G)] (x : α) :
-    G.incidenceCount x ≤ G.maxIncidenceCount := by
+private theorem incidenceCount_le_sSup_incidenceCount_of_finite_edges [Finite E(G)] (x : α) :
+    G.incidenceCount x ≤ sSup (G.incidenceCount '' V(G)) := by
   by_cases hx : x ∈ V(G)
-  · rw [G.maxIncidenceCount_def]
-    refine le_csSup ⟨Nat.card E(G), ?_⟩ ⟨x, hx, rfl⟩
+  · refine le_csSup ⟨Nat.card E(G), ?_⟩ ⟨x, hx, rfl⟩
     rintro _ ⟨y, _, rfl⟩
     exact G.incidenceCount_le_natCard_edgeSet y
   · have hemp : G.incidenceSet x = ∅ := by
@@ -86,35 +86,14 @@ private theorem incidenceCount_le_maxIncidenceCount_of_finite_edges [Finite E(G)
     rw [G.incidenceCount_def, hemp, Set.ncard_empty]
     exact Nat.zero_le _
 
-private theorem exists_incidenceCount_eq_maxIncidenceCount_of_finite_edges [Finite E(G)]
+private theorem exists_incidenceCount_eq_sSup_incidenceCount_of_finite_edges [Finite E(G)]
     (hne : V(G).Nonempty) :
-    ∃ x ∈ V(G), G.incidenceCount x = G.maxIncidenceCount := by
+    ∃ x ∈ V(G), G.incidenceCount x = sSup (G.incidenceCount '' V(G)) := by
   have himg_fin : (G.incidenceCount '' V(G)).Finite := by
     refine (Set.finite_le_nat (Nat.card E(G))).subset ?_
     rintro _ ⟨y, _, rfl⟩
     exact G.incidenceCount_le_natCard_edgeSet y
-  have hn_mem : G.maxIncidenceCount ∈ G.incidenceCount '' V(G) := by
-    rw [G.maxIncidenceCount_def]
-    exact (hne.image G.incidenceCount).csSup_mem himg_fin
-  obtain ⟨x, hx, hmax⟩ := hn_mem
-  exact ⟨x, hx, hmax⟩
-
-/-- **König's Line-Coloring Theorem (finite bipartition form)**: every finite-edge multigraph
-with a finite bipartition `(L, R)` whose vertex incidence counts are at most `k` admits a proper
-`k`-edge coloring. -/
-theorem IsBipartition.nonempty_edgeColoring_of_incidenceCount_le
-    {L R : Finset V(G)} [Finite E(G)] (hLR : G.IsBipartition L R) {k : ℕ}
-    (hk : ∀ x ∈ V(G), G.incidenceCount x ≤ k) :
-    Nonempty (G.EdgeColoring (Fin k)) := by
-  obtain ⟨G', L', R', hC⟩ := hLR.exists_isRegularCompletion hk
-  have : Finite E(G') := hC.finite_edgeSet
-  obtain ⟨M, hM, hdisj, hcover⟩ :=
-    hC.isBipartition.exists_perfectMatching_decomposition hC.isRegularOfDegree
-  have : G'.Loopless := hC.isBipartition.loopless
-  have hc : Nonempty (G'.EdgeColoring (Fin k)) :=
-    nonempty_edgeColoring_iff_exists_matchings.mpr
-      ⟨M, fun i ↦ (isPerfectMatching_def.mp (hM i)).1, hdisj, hcover⟩
-  exact hc.map hC.restrictEdgeColoring
+  exact (hne.image G.incidenceCount).csSup_mem himg_fin
 
 /-- **König's Line-Coloring Theorem (displayed bipartition form)**: every finite-edge multigraph
 with a displayed bipartition `(A, B)` whose vertex incidence counts are at most `k` admits a
@@ -123,7 +102,7 @@ theorem IsBipartiteWith.nonempty_edgeColoring_of_incidenceCount_le
     [Finite E(G)] {A B : Set α} (h : G.IsBipartiteWith A B) {k : ℕ}
     (hk : ∀ x ∈ V(G), G.incidenceCount x ≤ k) :
     Nonempty (G.EdgeColoring (Fin k)) := by
-  let S : Set α := {x : α | ∃ e : E(G), G.Inc e.1 x}
+  let S : Set α := {x : α | ∃ e : E(G), G.Inc e.val x}
   have hS : S ⊆ V(G) := fun x ⟨_, he⟩ ↦ he.vertex_mem
   let G' : Graph α β := G.induce S
   have hG'le : G' ≤ G := G.induce_le hS
@@ -142,15 +121,15 @@ theorem IsBipartiteWith.nonempty_edgeColoring_of_incidenceCount_le
       rw [G'.incidenceCount_def, G.incidenceCount_def]
       exact Set.ncard_le_ncard (fun _ he ↦ he.mono hG'le) (G.finite_incidenceSet x)
     exact hle.trans (hk x (hS hx))
-  obtain ⟨c'⟩ := hLR.nonempty_edgeColoring_of_incidenceCount_le hk'
+  obtain ⟨c'⟩ := hLR.nonempty_edgeColoring_iff_forall_incidenceCount_le.mpr hk'
   have hEsub : E(G) ⊆ E(G') := hE'.ge
-  refine ⟨EdgeColoring.mk (fun e ↦ c' ⟨e.1, hEsub e.2⟩) ?_⟩
+  refine ⟨EdgeColoring.mk (fun e ↦ c' ⟨e.val, hEsub e.property⟩) ?_⟩
   intro e f x hef hex hfx heq
   have hxS : x ∈ S := ⟨e, hex⟩
-  have hinc' : ∀ {g : E(G)}, G.Inc g.1 x → G'.Inc g.1 x := by
+  have hinc' : ∀ {g : E(G)}, G.Inc g.val x → G'.Inc g.val x := by
     intro g ⟨y, hgy⟩
     exact ⟨y, hgy, hxS, ⟨g, hgy.inc_right⟩⟩
-  have hnef : (⟨e.1, hEsub e.2⟩ : E(G')) ≠ ⟨f.1, hEsub f.2⟩ :=
+  have hnef : (⟨e.val, hEsub e.property⟩ : E(G')) ≠ ⟨f.val, hEsub f.property⟩ :=
     fun hsub ↦ hef (Subtype.ext (congrArg (fun g : E(G') ↦ (g : β)) hsub))
   exact c'.ne_of_inc hnef (hinc' hex) (hinc' hfx) heq
 
@@ -172,30 +151,41 @@ theorem IsBipartite.nonempty_edgeColoring_fin_iff [Finite E(G)]
   ⟨fun ⟨c⟩ x _ ↦ by simpa using c.incidenceCount_le_card x,
     hG.nonempty_edgeColoring_of_incidenceCount_le⟩
 
-/-- Every finite-edge bipartite multigraph admits a proper edge coloring with
-`G.maxIncidenceCount` colors. -/
-theorem IsBipartite.nonempty_edgeColoring_maxIncidenceCount [Finite E(G)]
-    (hG : G.IsBipartite) :
-    Nonempty (G.EdgeColoring (Fin G.maxIncidenceCount)) :=
-  hG.nonempty_edgeColoring_of_incidenceCount_le
-    fun x _ ↦ incidenceCount_le_maxIncidenceCount_of_finite_edges x
+/-- **König's Chromatic-Index Threshold**: for every finite-edge bipartite multigraph `G`, the
+chromatic number of `G.lineGraph` is at most `k` if and only if every vertex has incidence count
+at most `k`. -/
+theorem IsBipartite.chromaticNumber_lineGraph_le_iff_forall_incidenceCount_le [Finite E(G)]
+    (hG : G.IsBipartite) {k : ℕ} :
+    G.lineGraph.chromaticNumber ≤ (k : ℕ∞) ↔ ∀ x ∈ V(G), G.incidenceCount x ≤ k :=
+  ⟨fun h x _ ↦ Nat.cast_le.mp ((G.incidenceCount_le_chromaticNumber_lineGraph x).trans h),
+    fun hk ↦ SimpleGraph.Colorable.chromaticNumber_le
+      (hG.nonempty_edgeColoring_of_incidenceCount_le hk)⟩
 
-/-- The chromatic number of the line graph of a finite-edge bipartite multigraph is at most its
-maximum incidence count `G.maxIncidenceCount`. -/
-theorem IsBipartite.chromaticNumber_lineGraph_le_maxIncidenceCount [Finite E(G)]
+/-- Every finite-edge bipartite multigraph admits a proper edge coloring with
+`sSup (G.incidenceCount '' V(G))` colors. -/
+theorem IsBipartite.nonempty_edgeColoring_sSup_incidenceCount [Finite E(G)]
     (hG : G.IsBipartite) :
-    G.lineGraph.chromaticNumber ≤ (G.maxIncidenceCount : ℕ∞) :=
-  SimpleGraph.Colorable.chromaticNumber_le hG.nonempty_edgeColoring_maxIncidenceCount
+    Nonempty (G.EdgeColoring (Fin (sSup (G.incidenceCount '' V(G))))) :=
+  hG.nonempty_edgeColoring_of_incidenceCount_le
+    fun x _ ↦ incidenceCount_le_sSup_incidenceCount_of_finite_edges x
+
+/-- The chromatic number of the line graph of a finite-edge bipartite multigraph is at most
+`sSup (G.incidenceCount '' V(G))`. -/
+theorem IsBipartite.chromaticNumber_lineGraph_le_sSup_incidenceCount [Finite E(G)]
+    (hG : G.IsBipartite) :
+    G.lineGraph.chromaticNumber ≤ (↑(sSup (G.incidenceCount '' V(G))) : ℕ∞) :=
+  SimpleGraph.Colorable.chromaticNumber_le hG.nonempty_edgeColoring_sSup_incidenceCount
 
 /-- **König's Line-Coloring Theorem (Chromatic-Index Equality)**: for every finite-edge bipartite
-multigraph `G : Graph α β`, the chromatic number of `G.lineGraph` equals `G.maxIncidenceCount`.
-In particular, when `V(G) = ∅`, `G = ⊥` and both sides equal `0`. -/
-theorem IsBipartite.chromaticNumber_lineGraph_eq_maxIncidenceCount [Finite E(G)]
+multigraph `G : Graph α β`, the chromatic number of `G.lineGraph` equals
+`sSup (G.incidenceCount '' V(G))`. In particular, when `V(G) = ∅`, `G = ⊥` and both sides
+equal `0`. -/
+theorem IsBipartite.chromaticNumber_lineGraph_eq_sSup_incidenceCount [Finite E(G)]
     (hG : G.IsBipartite) :
-    G.lineGraph.chromaticNumber = (G.maxIncidenceCount : ℕ∞) := by
-  refine le_antisymm hG.chromaticNumber_lineGraph_le_maxIncidenceCount ?_
+    G.lineGraph.chromaticNumber = (↑(sSup (G.incidenceCount '' V(G))) : ℕ∞) := by
+  refine le_antisymm hG.chromaticNumber_lineGraph_le_sSup_incidenceCount ?_
   by_cases hne : V(G).Nonempty
-  · obtain ⟨x, _, hmax⟩ := exists_incidenceCount_eq_maxIncidenceCount_of_finite_edges hne
+  · obtain ⟨x, _, hmax⟩ := exists_incidenceCount_eq_sSup_incidenceCount_of_finite_edges hne
     rw [← hmax]
     exact G.incidenceCount_le_chromaticNumber_lineGraph x
   · rw [Set.not_nonempty_iff_eq_empty] at hne
@@ -203,10 +193,9 @@ theorem IsBipartite.chromaticNumber_lineGraph_eq_maxIncidenceCount [Finite E(G)]
       ⟨fun he ↦ absurd he.left_mem (hne ▸ Set.notMem_empty x),
         fun he ↦ absurd he.left_mem (Graph.vertexSet_bot (α := α) (β := β) ▸ Set.notMem_empty x)⟩
     have : IsEmpty E(G) := ⟨fun e ↦ by
-      have : (e : β) ∈ E(G) := e.2
+      have : (e : β) ∈ E(G) := e.property
       simp [hbot] at this⟩
-    rw [maxIncidenceCount_def, hne, Set.image_empty, csSup_empty,
-      SimpleGraph.chromaticNumber_eq_zero_of_isEmpty]
+    rw [hne, Set.image_empty, sSup_empty, SimpleGraph.chromaticNumber_eq_zero_of_isEmpty]
     simp
 
 end KoenigLineColoring
@@ -258,11 +247,11 @@ theorem bipartiteDoubleEdgePath_isLink (e x y : Fin 3) :
   Iff.rfl
 
 /-- Positive witness on a 2-vertex banana multigraph with 3 parallel edges: `G` is bipartite yet
-non-simple, and attains `G.lineGraph.chromaticNumber = 3 = G.maxIncidenceCount`, while admitting
-no proper `2`-edge coloring. -/
+non-simple, and attains `G.lineGraph.chromaticNumber = 3 = sSup (G.incidenceCount '' V(G))`,
+while admitting no proper `2`-edge coloring. -/
 theorem witness_banana_three_konig :
     let G : Graph Bool (Fin 3) := Graph.banana false true Set.univ
-    G.IsBipartite ∧ ¬ G.Simple ∧ G.maxIncidenceCount = 3 ∧
+    G.IsBipartite ∧ ¬ G.Simple ∧ sSup (G.incidenceCount '' V(G)) = 3 ∧
       G.lineGraph.chromaticNumber = 3 ∧ Nonempty (G.EdgeColoring (Fin 3)) ∧
       ¬ Nonempty (G.EdgeColoring (Fin 2)) := by
   dsimp only
@@ -280,18 +269,19 @@ theorem witness_banana_three_konig :
       ext e
       simp [G]
     rw [G.incidenceCount_def, hset, Set.ncard_univ, Nat.card_fin]
-  have hmax : G.maxIncidenceCount = 3 := by
+  have hmax : sSup (G.incidenceCount '' V(G)) = 3 := by
     refine le_antisymm ?_ ?_
-    · refine G.maxIncidenceCount_le_iff.mpr fun x _ ↦ ?_
+    · refine csSup_le (Set.Nonempty.image _ ⟨false, by simp [G]⟩) ?_
+      rintro _ ⟨x, _, rfl⟩
       cases x
       · exact hinc_f.le
       · exact hinc_t.le
-    · exact hinc_f.symm.le.trans (G.incidenceCount_le_maxIncidenceCount false)
+    · exact hinc_f.symm.le.trans (incidenceCount_le_sSup_incidenceCount_of_finite_edges false)
   have hchi : G.lineGraph.chromaticNumber = 3 := by
-    rw [hbip.chromaticNumber_lineGraph_eq_maxIncidenceCount, hmax]
+    rw [hbip.chromaticNumber_lineGraph_eq_sSup_incidenceCount, hmax]
     rfl
   have hcol : Nonempty (G.EdgeColoring (Fin 3)) := by
-    simpa [hmax] using hbip.nonempty_edgeColoring_maxIncidenceCount
+    simpa [hmax] using hbip.nonempty_edgeColoring_sSup_incidenceCount
   have hncol : ¬ Nonempty (G.EdgeColoring (Fin 2)) := by
     rintro ⟨c⟩
     have hle := c.incidenceCount_le_card false
@@ -300,13 +290,14 @@ theorem witness_banana_three_konig :
   exact ⟨hbip, hnsim, hmax, hchi, hcol, hncol⟩
 
 /-- Positive witness on `Graph.bipartiteDoubleEdgePath`: a non-regular, non-simple bipartite
-multigraph with vertex degrees `2, 3, 1` whose chromatic index equals `3 = maxIncidenceCount`. -/
+multigraph with vertex degrees `2, 3, 1` whose chromatic index equals
+`3 = sSup (incidenceCount '' V)`. -/
 theorem witness_bipartiteDoubleEdgePath_konig :
     bipartiteDoubleEdgePath.IsBipartite ∧ ¬ bipartiteDoubleEdgePath.Simple ∧
       bipartiteDoubleEdgePath.incidenceCount 0 = 2 ∧
       bipartiteDoubleEdgePath.incidenceCount 1 = 3 ∧
       bipartiteDoubleEdgePath.incidenceCount 2 = 1 ∧
-      bipartiteDoubleEdgePath.maxIncidenceCount = 3 ∧
+      sSup (bipartiteDoubleEdgePath.incidenceCount '' V(bipartiteDoubleEdgePath)) = 3 ∧
       bipartiteDoubleEdgePath.lineGraph.chromaticNumber = 3 ∧
       Nonempty (bipartiteDoubleEdgePath.EdgeColoring (Fin 3)) ∧
       ¬ Nonempty (bipartiteDoubleEdgePath.EdgeColoring (Fin 2)) := by
@@ -372,16 +363,18 @@ theorem witness_bipartiteDoubleEdgePath_konig :
       · rintro rfl
         exact ⟨1, Or.inr ⟨rfl, Sym2.eq_swap⟩⟩
     rw [hset, Set.ncard_singleton]
-  have hmax : bipartiteDoubleEdgePath.maxIncidenceCount = 3 := by
+  have hmax : sSup (bipartiteDoubleEdgePath.incidenceCount '' V(bipartiteDoubleEdgePath)) = 3 := by
     refine le_antisymm ?_ ?_
-    · refine bipartiteDoubleEdgePath.maxIncidenceCount_le_iff.mpr fun x _ ↦ ?_
+    · refine csSup_le (Set.Nonempty.image _ ⟨1, trivial⟩) ?_
+      rintro _ ⟨x, _, rfl⟩
       fin_cases x <;> simp [hinc0, hinc1, hinc2]
-    · exact hinc1.symm.le.trans (bipartiteDoubleEdgePath.incidenceCount_le_maxIncidenceCount 1)
+    · exact hinc1.symm.le.trans (incidenceCount_le_sSup_incidenceCount_of_finite_edges 1)
   have hchi : bipartiteDoubleEdgePath.lineGraph.chromaticNumber = 3 := by
-    rw [hbip.chromaticNumber_lineGraph_eq_maxIncidenceCount, hmax]
+    rw [hbip.chromaticNumber_lineGraph_eq_sSup_incidenceCount, hmax]
     rfl
   have hcol : Nonempty (bipartiteDoubleEdgePath.EdgeColoring (Fin 3)) := by
-    simpa [hmax] using hbip.nonempty_edgeColoring_maxIncidenceCount
+    have h := hbip.nonempty_edgeColoring_sSup_incidenceCount
+    rwa [hmax] at h
   have hncol : ¬ Nonempty (bipartiteDoubleEdgePath.EdgeColoring (Fin 2)) := by
     rintro ⟨c⟩
     have hle := c.incidenceCount_le_card 1
@@ -390,30 +383,35 @@ theorem witness_bipartiteDoubleEdgePath_konig :
   exact ⟨hbip, hnsim, hinc0, hinc1, hinc2, hmax, hchi, hcol, hncol⟩
 
 /-- Empty-graph boundary witness: `(⊥ : Graph Empty Empty)` is bipartite with
-`maxIncidenceCount = 0`, `lineGraph.chromaticNumber = 0`, and admits a `0`-edge coloring. -/
+`sSup (G.incidenceCount '' V(G)) = 0`, `lineGraph.chromaticNumber = 0`, and admits a `0`-edge
+coloring. -/
 theorem witness_bot_empty_konig :
     let G : Graph Empty Empty := ⊥
-    G.IsBipartite ∧ G.maxIncidenceCount = 0 ∧ G.lineGraph.chromaticNumber = 0 ∧
+    G.IsBipartite ∧ sSup (G.incidenceCount '' V(G)) = 0 ∧ G.lineGraph.chromaticNumber = 0 ∧
       Nonempty (G.EdgeColoring (Fin 0)) := by
   dsimp only
   let G : Graph Empty Empty := ⊥
   have hbip : G.IsBipartite := isBipartite_bot
-  have hmax : G.maxIncidenceCount = 0 := by
-    simp [G, maxIncidenceCount_def]
+  have hmax : sSup (G.incidenceCount '' V(G)) = 0 := by
+    simp [G]
   have hchi : G.lineGraph.chromaticNumber = 0 := by
-    rw [hbip.chromaticNumber_lineGraph_eq_maxIncidenceCount, hmax]
+    rw [hbip.chromaticNumber_lineGraph_eq_sSup_incidenceCount, hmax]
     simp
   have hcol : Nonempty (G.EdgeColoring (Fin 0)) := by
-    simpa [hmax] using hbip.nonempty_edgeColoring_maxIncidenceCount
+    rw [← hmax]
+    exact hbip.nonempty_edgeColoring_sSup_incidenceCount
   exact ⟨hbip, hmax, hchi, hcol⟩
 
 /-- Non-bipartite sharpness witness: `Graph.fatTriangle` is not bipartite and strictly violates
-König's equality, satisfying `maxIncidenceCount = 4 < 6 = chromaticNumber` and admitting no
-proper `4`-edge coloring. -/
+König's equality, satisfying `sSup (incidenceCount '' V) = 4 < 6 = chromaticNumber` and admitting
+no proper `4`-edge coloring. -/
 theorem witness_fatTriangle_not_konig :
     ¬ Graph.fatTriangle.IsBipartite ∧
-      (Graph.fatTriangle.maxIncidenceCount : ℕ∞) < Graph.fatTriangle.lineGraph.chromaticNumber ∧
-      ¬ Nonempty (Graph.fatTriangle.EdgeColoring (Fin Graph.fatTriangle.maxIncidenceCount)) := by
+      (↑(sSup (Graph.fatTriangle.incidenceCount '' V(Graph.fatTriangle))) : ℕ∞) <
+        Graph.fatTriangle.lineGraph.chromaticNumber ∧
+      ¬ Nonempty
+        (Graph.fatTriangle.EdgeColoring
+          (Fin (sSup (Graph.fatTriangle.incidenceCount '' V(Graph.fatTriangle))))) := by
   have hnbip : ¬ Graph.fatTriangle.IsBipartite := by
     intro hbip
     have h01 : Graph.fatTriangle.IsLink (2, 0) 0 1 := by simp
@@ -426,16 +424,25 @@ theorem witness_fatTriangle_not_konig :
     rw [hlen] at hev
     obtain ⟨m, hm⟩ := hev
     omega
-  obtain ⟨hmax, _, hchi, _⟩ := fatTriangle_shannon_sharp
-  have hlt : (Graph.fatTriangle.maxIncidenceCount : ℕ∞) <
+  have himg : Graph.fatTriangle.incidenceCount '' V(Graph.fatTriangle) = {4} := by
+    ext n
+    simp only [fatTriangle_vertexSet, Set.mem_image, Set.mem_univ, true_and,
+      Set.mem_singleton_iff, fatTriangle_incidenceCount]
+    exact ⟨fun ⟨_, h⟩ ↦ h.symm, fun h ↦ ⟨0, h.symm⟩⟩
+  have hmax : sSup (Graph.fatTriangle.incidenceCount '' V(Graph.fatTriangle)) = 4 := by
+    rw [himg, csSup_singleton]
+  have hchi : Graph.fatTriangle.lineGraph.chromaticNumber = 6 :=
+    chromaticNumber_lineGraph_fatTriangle
+  have hlt : (↑(sSup (Graph.fatTriangle.incidenceCount '' V(Graph.fatTriangle))) : ℕ∞) <
       Graph.fatTriangle.lineGraph.chromaticNumber := by
     rw [hmax, hchi]
     decide
   have hncol : ¬ Nonempty
-      (Graph.fatTriangle.EdgeColoring (Fin Graph.fatTriangle.maxIncidenceCount)) := by
+      (Graph.fatTriangle.EdgeColoring
+        (Fin (sSup (Graph.fatTriangle.incidenceCount '' V(Graph.fatTriangle))))) := by
     rintro ⟨c⟩
     have hle : Graph.fatTriangle.lineGraph.chromaticNumber ≤
-        (Graph.fatTriangle.maxIncidenceCount : ℕ∞) :=
+        (↑(sSup (Graph.fatTriangle.incidenceCount '' V(Graph.fatTriangle))) : ℕ∞) :=
       SimpleGraph.Colorable.chromaticNumber_le ⟨c⟩
     exact absurd (hlt.trans_le hle) (lt_irrefl _)
   exact ⟨hnbip, hlt, hncol⟩

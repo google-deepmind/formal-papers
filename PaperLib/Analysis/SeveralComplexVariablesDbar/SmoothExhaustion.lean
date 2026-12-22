@@ -2,7 +2,11 @@ module
 
 public import PaperLib.Analysis.SeveralComplexVariablesDbar.PseudoconvexDomain
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
-public import TauCeti.Analysis.Complex.LeviForm
+public import TauCeti.Analysis.Complex.LeviForm.Basic
+public import TauCeti.Analysis.Complex.LeviForm.Laplacian
+public import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+public import TauCeti.Analysis.Complex.LeviForm.MeanValue
+public import TauCeti.Analysis.Complex.LeviForm.RealTrace
 
 import PaperLib.Analysis.SeveralComplexVariables.LeviCriterion
 import Mathlib.Analysis.Calculus.BumpFunction.Convolution
@@ -12,6 +16,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.SmoothSeries
 import TauCeti.Analysis.Complex.QuadraticLeviForm
 
 /-!
@@ -283,20 +288,20 @@ private lemma exists_pos_radius_closedBall_subset {E : Type*} [NormedAddCommGrou
         exact ⟨δ / 5, by linarith, fun _ ↦ (closedBall_subset_ball (by linarith)).trans hball⟩
       · exact ⟨1, zero_lt_one, fun h ↦ absurd h hz⟩
     choose r hr_pos hr_sub using hopen_r
-    obtain ⟨t', ht'⟩ := hK.elim_finite_subcover (fun z : K ↦ ball z.1 (r z.1))
+    obtain ⟨t', ht'⟩ := hK.elim_finite_subcover (fun z : K ↦ ball z.val (r z.val))
       (fun _ ↦ isOpen_ball) (fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, mem_ball_self (hr_pos z)⟩)
     rcases t'.eq_empty_or_nonempty with rfl | ht'ne
     · obtain ⟨z₀, hz₀⟩ := hKne; exfalso; simpa using ht' hz₀
-    · let r₀ : ℝ := t'.inf' ht'ne fun c ↦ r c.1
-      have hr₀_pos : 0 < r₀ := (Finset.lt_inf'_iff ht'ne).2 fun c _ ↦ hr_pos c.1
+    · let r₀ : ℝ := t'.inf' ht'ne fun c ↦ r c.val
+      have hr₀_pos : 0 < r₀ := (Finset.lt_inf'_iff ht'ne).2 fun c _ ↦ hr_pos c.val
       refine ⟨r₀, hr₀_pos, fun z hz w hw ↦ ?_⟩
       obtain ⟨c, hct', hzc⟩ := mem_iUnion₂.mp (ht' hz)
-      have hr₀_le : r₀ ≤ r c.1 := Finset.inf'_le (fun x : K ↦ r x.1) hct'
-      have hwc : dist w c.1 ≤ 4 * r c.1 := by
-        calc dist w c.1 ≤ dist w z + dist z c.1 := dist_triangle w z c.1
-          _ ≤ 2 * r₀ + r c.1 := add_le_add (mem_closedBall.mp hw) (mem_ball.mp hzc).le
-          _ ≤ 4 * r c.1 := by linarith
-      exact hr_sub c.1 c.2 (mem_closedBall.mpr hwc)
+      have hr₀_le : r₀ ≤ r c.val := Finset.inf'_le (fun x : K ↦ r x.val) hct'
+      have hwc : dist w c.val ≤ 4 * r c.val := by
+        calc dist w c.val ≤ dist w z + dist z c.val := dist_triangle w z c.val
+          _ ≤ 2 * r₀ + r c.val := add_le_add (mem_closedBall.mp hw) (mem_ball.mp hzc).le
+          _ ≤ 4 * r c.val := by linarith
+      exact hr_sub c.val c.property (mem_closedBall.mpr hwc)
 
 private lemma exists_smooth_strictly_psh_approx_on_compact {n : ℕ}
     {D K L : Set (EuclideanSpace ℂ (Fin n))} (hK : IsCompact K)
@@ -615,10 +620,8 @@ theorem exists_smooth_strictly_psh_exhaustion_of_isPseudoconvex {n : ℕ}
     have hsub_levi : TauCeti.leviForm (fun w ↦ g k w - (k : ℝ)) z = TauCeti.leviForm (g k) z := by
       have heq : (fun w ↦ g k w - (k : ℝ)) = g k + fun _ ↦ (-(k : ℝ)) := by
         ext w; simp [sub_eq_add_neg]
-      rw [heq, TauCeti.leviForm_add ((hg_cinf k).of_le (by simp)).contDiffAt contDiffAt_const]
-      have h0 : TauCeti.leviForm (fun _ : EuclideanSpace ℂ (Fin n) ↦ (-(k : ℝ))) z = 0 := by
-        ext u w; apply Complex.ext <;> simp [TauCeti.re_leviForm_apply, TauCeti.im_leviForm_apply]
-      rw [h0, add_zero]
+      rw [heq, TauCeti.leviForm_add ((hg_cinf k).of_le (by simp)).contDiffAt contDiffAt_const,
+        TauCeti.leviForm_const, add_zero]
     rw [hsub_levi] at h1
     have h2 : deriv tauRamp (g k z - (k : ℝ)) * (ε k * ‖v‖ ^ 2) ≤
         deriv tauRamp (g k z - (k : ℝ)) * (TauCeti.leviForm (g k) z v v).re :=
@@ -918,7 +921,7 @@ theorem exists_smooth_weight_between {n : ℕ} {D : Set (EuclideanSpace ℂ (Fin
     linarith
   refine ⟨φ, fun z hz ↦ ?_, fun z hz ↦ ?_⟩
   · obtain ⟨m, hm⟩ := hloc z hz
-    refine (TauCeti.contDiffAt_tsum_of_eventually_eq_zero (Finset.range m)
+    refine (Finset.contDiffAt_tsum_of_eventually_eq_zero (Finset.range m)
       (fun j _ ↦ ((hζ_sm j).1.mul (hg_cinf j)).contDiffAt) ?_).contDiffWithinAt
     filter_upwards [hm] with y hy j hj
     have hmj : m ≤ j := not_lt.mp (Finset.mem_range.not.mp hj)

@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Analysis.Distribution.TestFunction.Approximation
+import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.LocalExtr
 import TauCeti.Analysis.Semigroups.Dissipative.Basic
@@ -24,6 +25,8 @@ import TauCeti.Analysis.Semigroups.GrowthBound
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
 import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
+import TauCeti.MeasureTheory.Function.Lp.Exponent
+import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
 /-!
 # The $C_0(\overline{\Omega})$ Dirichlet Semigroup, Instantaneous Smoothing, and Duhamel Regularity
@@ -50,6 +53,12 @@ establishes instantaneous $L^1(\Omega) \to C_0(\overline{\Omega})$ smoothing
   `TauCeti.PDE.dirichletC0ToL1_dirichletSemigroupL1ToC0`,
   `TauCeti.PDE.continuousOn_dirichletSemigroupL1ToC0`,
   `TauCeti.PDE.exists_dirichletC0_duhamel_representative`
+
+## References
+
+* Maciej Tadej, Ricardo Martinez-Garcia, Michael Hecht, *Extinction and persistence criteria in
+  non-local Klausmeier model of vegetation dynamics on flat landscapes*, arXiv:2601.06681 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,7 +93,7 @@ theorem isClosed_dirichletC0Submodule (Ω : Set E) :
     IsClosed (dirichletC0Submodule Ω : Set (closure Ω →ᵇ ℝ)) := by
   have heq : (dirichletC0Submodule Ω : Set (closure Ω →ᵇ ℝ)) =
       ⋂ x : frontier Ω, (BoundedContinuousFunction.evalCLM ℝ
-        (⟨x.1, frontier_subset_closure x.2⟩ : closure Ω)) ⁻¹' {0} := by
+        (⟨x.val, frontier_subset_closure x.property⟩ : closure Ω)) ⁻¹' {0} := by
     ext f; simp only [SetLike.mem_coe, mem_dirichletC0Submodule_iff, Set.mem_iInter,
       Set.mem_preimage, Set.mem_singleton_iff, BoundedContinuousFunction.evalCLM_apply,
       Subtype.forall]
@@ -108,11 +117,11 @@ instance instCompleteSpace : CompleteSpace (DirichletC0Space Ω) :=
   (isClosed_dirichletC0Submodule Ω).completeSpace_coe
 
 instance instFunLike : FunLike (DirichletC0Space Ω) (closure Ω) ℝ where
-  coe f := (f.1 : closure Ω → ℝ)
+  coe f := (f.val : closure Ω → ℝ)
   coe_injective _ _ h := Subtype.ext (BoundedContinuousFunction.ext (congrFun h))
 
 /-- Underlying bounded continuous function on `closure Ω`. -/
-def toBoundedContinuousFunction (f : DirichletC0Space Ω) : closure Ω →ᵇ ℝ := f.1
+def toBoundedContinuousFunction (f : DirichletC0Space Ω) : closure Ω →ᵇ ℝ := f.val
 
 @[ext] theorem ext {f g : DirichletC0Space Ω} (h : ∀ x : closure Ω, f x = g x) : f = g :=
   DFunLike.ext f g h
@@ -132,7 +141,7 @@ def toBoundedContinuousFunction (f : DirichletC0Space Ω) : closure Ω →ᵇ �
     (c • f) x = c * f x := by rfl
 
 @[simp] theorem eq_zero_of_mem_frontier (f : DirichletC0Space Ω) {x : E} (hx : x ∈ frontier Ω) :
-    f ⟨x, frontier_subset_closure hx⟩ = 0 := f.2 x hx
+    f ⟨x, frontier_subset_closure hx⟩ = 0 := f.property x hx
 
 /-- The norm on `DirichletC0Space Ω` is the supremum norm on `closure Ω →ᵇ ℝ`. -/
 theorem norm_def (f : DirichletC0Space Ω) : ‖f‖ = ‖f.toBoundedContinuousFunction‖ := by rfl
@@ -149,12 +158,12 @@ and vanishing on `frontier Ω`. -/
 def ofContinuousOn {Ω : Set E} (hK : IsCompact (closure Ω)) {u : E → ℝ}
     (hu : ContinuousOn u (closure Ω)) (hbdy : ∀ z ∈ frontier Ω, u z = 0) : DirichletC0Space Ω :=
   let hbdd := hK.exists_bound_of_continuousOn hu
-  ⟨BoundedContinuousFunction.ofNormedAddCommGroup (fun x : closure Ω ↦ u x.1) hu.domRestrict
-    hbdd.choose fun x ↦ hbdd.choose_spec x.1 x.2, fun x hx ↦ hbdy x hx⟩
+  ⟨BoundedContinuousFunction.ofNormedAddCommGroup (fun x : closure Ω ↦ u x.val) hu.domRestrict
+    hbdd.choose fun x ↦ hbdd.choose_spec x.val x.property, fun x hx ↦ hbdy x hx⟩
 
 @[simp, grind =] theorem ofContinuousOn_apply {Ω : Set E} (hK : IsCompact (closure Ω))
     {u : E → ℝ} (hu : ContinuousOn u (closure Ω)) (hbdy : ∀ z ∈ frontier Ω, u z = 0)
-    (x : closure Ω) : ofContinuousOn hK hu hbdy x = u x.1 := by rfl
+    (x : closure Ω) : ofContinuousOn hK hu hbdy x = u x.val := by rfl
 
 /-- Zero extension of `f ∈ DirichletC0Space Ω` from `closure Ω` to the ambient space `E`. -/
 def extendZero (f : DirichletC0Space Ω) : E → ℝ := TauCeti.PDE.extendZero (closure Ω) f
@@ -182,7 +191,7 @@ theorem continuous_extendZero (f : DirichletC0Space Ω) : Continuous f.extendZer
     isClosed_closure isOpen_interior.isClosed_compl
   rw [continuousOn_iff_continuous_domRestrict]
   exact f.toBoundedContinuousFunction.continuous.congr fun x ↦
-    (f.extendZero_of_mem_closure x.2).symm
+    (f.extendZero_of_mem_closure x.property).symm
 
 theorem abs_extendZero_le (f : DirichletC0Space Ω) (x : E) : |f.extendZero x| ≤ ‖f‖ := by
   by_cases hx : x ∈ closure Ω
@@ -200,18 +209,18 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 def ofTestFunctionC0 (Ω : Opens E) : 𝓓(Ω, ℝ) →ₗ[ℝ] DirichletC0Space (Ω : Set E) where
   toFun φ :=
     ⟨BoundedContinuousFunction.ofNormedAddCommGroup
-      (fun x : closure (Ω : Set E) ↦ (φ : E → ℝ) x.1)
-      (φ.contDiff.continuous.comp continuous_subtype_val)
+      (fun x : closure (Ω : Set E) ↦ (φ : E → ℝ) x.val)
+      (φ.contDiff.continuous.comp continuous_subtypeVal)
       (φ.hasCompactSupport.exists_bound_of_continuous φ.contDiff.continuous).choose
       fun x ↦ (φ.hasCompactSupport.exists_bound_of_continuous
-        φ.contDiff.continuous).choose_spec x.1,
+        φ.contDiff.continuous).choose_spec x.val,
       fun _ hx ↦ φ.zero_on_compl fun hxΩ ↦ hx.2 (Ω.isOpen.interior_eq.symm ▸ hxΩ)⟩
   map_add' _ _ := DirichletC0Space.ext fun _ ↦ rfl
   map_smul' _ _ := DirichletC0Space.ext fun _ ↦ rfl
 
 @[simp, grind =]
 theorem ofTestFunctionC0_apply (Ω : Opens E) (φ : 𝓓(Ω, ℝ)) (x : closure (Ω : Set E)) :
-    ofTestFunctionC0 Ω φ x = φ x.1 := by rfl
+    ofTestFunctionC0 Ω φ x = φ x.val := by rfl
 
 @[simp] theorem extendZero_ofTestFunctionC0 (Ω : Opens E) (φ : 𝓓(Ω, ℝ)) :
     (ofTestFunctionC0 Ω φ).extendZero = (φ : E → ℝ) := by
@@ -229,8 +238,8 @@ theorem nontrivial_dirichletC0Space {Ω : Set E} (hΩ : IsOpen Ω) (hne : Ω.Non
   obtain ⟨x₀, hx₀⟩ := hne; obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hΩ x₀ hx₀
   let b : ContDiffBump x₀ := ⟨r / 2, r, half_pos hr, half_lt_self hr⟩
   let f : DirichletC0Space Ω :=
-    ⟨BoundedContinuousFunction.ofNormedAddCommGroup (fun x : closure Ω ↦ b x.1)
-      (b.continuous.comp continuous_subtype_val) 1 fun x ↦ by
+    ⟨BoundedContinuousFunction.ofNormedAddCommGroup (fun x : closure Ω ↦ b x.val)
+      (b.continuous.comp continuous_subtypeVal) 1 fun x ↦ by
         rw [Real.norm_eq_abs, abs_of_nonneg b.nonneg]; exact b.le_one,
       fun x hx ↦ b.zero_of_le_dist (not_lt.mp fun hlt ↦
         hx.2 (hΩ.interior_eq.symm ▸ hball (Metric.mem_ball.mpr hlt)))⟩
@@ -281,9 +290,11 @@ theorem denseRange_ofTestFunctionC0 {Ω : Opens E} (hΩ : Bornology.IsBounded (�
   refine ⟨φ, ?_⟩; rw [dist_eq_norm, norm_sub_rev]
   have hle : ‖ofTestFunctionC0 Ω φ - f‖ ≤ 2 * δ₀ := by
     rw [DirichletC0Space.norm_le_iff _ (by positivity)]; intro x
-    rw [DirichletC0Space.sub_apply, ofTestFunctionC0_apply, ← f.extendZero_of_mem_closure x.2]
-    have h1 : |(φ : E → ℝ) x.1 - g_tr x.1| ≤ δ₀ := by simpa only [Real.dist_eq] using hφ_dist x.1
-    linarith [abs_sub_le ((φ : E → ℝ) x.1) (g_tr x.1) (g x.1), hg_tr_approx x.1]
+    rw [DirichletC0Space.sub_apply, ofTestFunctionC0_apply, ← f.extendZero_of_mem_closure
+        x.property]
+    have h1 : |(φ : E → ℝ) x.val - g_tr x.val| ≤ δ₀ := by
+        simpa only [Real.dist_eq] using hφ_dist x.val
+    linarith [abs_sub_le ((φ : E → ℝ) x.val) (g_tr x.val) (g x.val), hg_tr_approx x.val]
   linarith [hδ₀_def]
 
 end TestFunctionDensity
@@ -372,7 +383,7 @@ theorem dirichletC0ToLp_injective {Ω : Set E} (hΩo : IsOpen Ω) (hΩb : Bornol
     (coeFn_dirichletC0ToLp hΩb p f).symm.trans (hf ▸ Lp.coeFn_zero ℝ p (volume.restrict Ω))
   have heq_cl := (Measure.eqOn_open_of_ae_eq hae hΩo f.continuous_extendZero.continuousOn
     continuousOn_const).closure f.continuous_extendZero continuous_const
-  ext x; simpa [f.extendZero_of_mem_closure x.2] using heq_cl x.2
+  ext x; simpa [f.extendZero_of_mem_closure x.property] using heq_cl x.property
 
 theorem dirichletC0ToL2_injective {Ω : Set E} (hΩo : IsOpen Ω) (hΩb : Bornology.IsBounded Ω) :
     Function.Injective (dirichletC0ToL2 hΩb) := dirichletC0ToLp_injective hΩo hΩb 2
@@ -401,51 +412,21 @@ theorem norm_le_of_eLpNorm_top_dirichletC0ToL1_le {Ω : Set E} (hΩo : IsOpen Ω
       exact hU.measure_pos volume ⟨x, hx, not_le.mp hlt⟩
     exact hpos.ne' (measure_mono_null (fun _ hy ↦ not_le.mpr hy.2) (ae_iff.mp hae))
   rw [DirichletC0Space.norm_le_iff _ hM]; intro x
-  have hmem := closure_mono (show Ω ⊆ {z : E | |f.extendZero z| ≤ M} from hopen) x.2
+  have hmem := closure_mono (show Ω ⊆ {z : E | |f.extendZero z| ≤ M} from hopen) x.property
   rw [(isClosed_le f.continuous_extendZero.abs continuous_const).closure_eq] at hmem
-  simpa [f.extendZero_of_mem_closure x.2] using hmem
+  simpa [f.extendZero_of_mem_closure x.property] using hmem
 
 /-- Continuous embedding `L²(Ω) →L[ℝ] L¹(Ω)` on any bounded set `Ω`. -/
 def lpTwoToOne {Ω : Set E} (hΩ : Bornology.IsBounded Ω) :
     Lp ℝ 2 (volume.restrict Ω) →L[ℝ] Lp ℝ 1 (volume.restrict Ω) :=
   have : IsFiniteMeasure (volume.restrict Ω) := isFiniteMeasure_restrict.mpr hΩ.measure_lt_top.ne
-  LinearMap.mkContinuous
-    { toFun := fun f ↦ ((Lp.memLp f).mono_exponent one_le_two).toLp f
-      map_add' := fun f g ↦ Lp.ext <| by
-        filter_upwards [((Lp.memLp (f + g)).mono_exponent one_le_two).coeFn_toLp,
-          Lp.coeFn_add (((Lp.memLp f).mono_exponent one_le_two).toLp f)
-            (((Lp.memLp g).mono_exponent one_le_two).toLp g),
-          ((Lp.memLp f).mono_exponent one_le_two).coeFn_toLp,
-          ((Lp.memLp g).mono_exponent one_le_two).coeFn_toLp, Lp.coeFn_add f g] with
-          x h1 h2 h3 h4 h5
-        rw [h1, h2, Pi.add_apply, h3, h4, h5, Pi.add_apply]
-      map_smul' := fun c f ↦ Lp.ext <| by
-        filter_upwards [((Lp.memLp (c • f)).mono_exponent one_le_two).coeFn_toLp,
-          Lp.coeFn_smul c (((Lp.memLp f).mono_exponent one_le_two).toLp f),
-          ((Lp.memLp f).mono_exponent one_le_two).coeFn_toLp, Lp.coeFn_smul c f] with
-          x h1 h2 h3 h4
-        rw [h1, RingHom.id_apply, h2, Pi.smul_apply, h3, h4, Pi.smul_apply] }
-    ((volume Ω).toReal ^ ((1 : ℝ) / 2)) fun f ↦ by
-      change ‖((Lp.memLp f).mono_exponent one_le_two).toLp f‖ ≤ _
-      have h1 := eLpNorm_le_eLpNorm_mul_rpow_measure_univ (p := 1) (q := 2) one_le_two
-        (Lp.aestronglyMeasurable f)
-      rw [Lp.norm_def, eLpNorm_congr_ae ((Lp.memLp f).mono_exponent one_le_two).coeFn_toLp,
-        Lp.norm_def]
-      have hfin : eLpNorm f 2 (volume.restrict Ω) *
-          (volume.restrict Ω Set.univ) ^ ((1 : ℝ) - (2 : ℝ)⁻¹) ≠ (∞ : ℝ≥0∞) :=
-        ENNReal.mul_ne_top (Lp.eLpNorm_ne_top f) (by
-          rw [Measure.restrict_apply_univ]
-          exact ENNReal.rpow_ne_top_of_nonneg (by norm_num) hΩ.measure_lt_top.ne)
-      have hto := ENNReal.toReal_mono hfin
-        (by simpa only [one_div, ENNReal.toReal_one, ENNReal.toReal_ofNat, inv_one] using h1)
-      rw [ENNReal.toReal_mul, Measure.restrict_apply_univ, ← ENNReal.toReal_rpow, mul_comm] at hto
-      simpa only [show (1 : ℝ) - (2 : ℝ)⁻¹ = (1 : ℝ) / 2 by norm_num] using hto
+  Lp.ofExponentLEL ℝ ℝ one_le_two
 
 theorem coeFn_lpTwoToOne {Ω : Set E} (hΩ : Bornology.IsBounded Ω)
     (f : Lp ℝ 2 (volume.restrict Ω)) :
     (lpTwoToOne hΩ f : E → ℝ) =ᵐ[volume.restrict Ω] (f : E → ℝ) :=
   have : IsFiniteMeasure (volume.restrict Ω) := isFiniteMeasure_restrict.mpr hΩ.measure_lt_top.ne
-  ((Lp.memLp f).mono_exponent one_le_two).coeFn_toLp
+  Filter.EventuallyEq.of_eq (Lp.coeFn_ofExponentLEL one_le_two f)
 
 @[simp] theorem lpTwoToOne_dirichletC0ToL2 {Ω : Set E} (hΩ : Bornology.IsBounded Ω)
     (f : DirichletC0Space Ω) : lpTwoToOne hΩ (dirichletC0ToL2 hΩ f) = dirichletC0ToL1 hΩ f :=
@@ -459,13 +440,13 @@ theorem denseRange_dirichletC0ToL2 {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω
       closure (Set.range (dirichletC0ToL2 hΩ)) := by
     rintro _ ⟨w, rfl⟩
     have hclosed : IsClosed {u : W1p volume Ω 2 |
-        W1p.valueL u ∈ closure (Set.range (dirichletC0ToL2 hΩ))} :=
-      isClosed_closure.preimage (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)).continuous
-    simpa only [Set.mem_ofPred_eq, W1p.valueL_apply, W1p0.valueL_apply] using
+        W1p.value u ∈ closure (Set.range (dirichletC0ToL2 hΩ))} :=
+      isClosed_closure.preimage (W1p.value (mu := volume) (Omega := Ω) (p := 2)).continuous
+    simpa only [Set.mem_ofPred_eq, W1p0.valueL_apply] using
       w1p0Submodule_subset_of_isClosed hclosed (fun φ ↦ subset_closure ⟨ofTestFunctionC0 Ω φ,
         Lp.ext <| (coeFn_dirichletC0ToL2 hΩ _).trans <| by
-          rw [extendZero_ofTestFunctionC0, W1p.valueL_apply]
-          exact (W1p.value_ofTestFunctionₗ_ae (mu := volume) (p := 2) φ).symm⟩) w.2
+          rw [extendZero_ofTestFunctionC0]
+          exact (W1p.value_ofTestFunctionₗ_ae (mu := volume) (p := 2) φ).symm⟩) w.property
   rw [denseRange_iff_closure_range, eq_univ_iff_forall]; intro f
   exact (closure_mono hsub).trans_eq isClosed_closure.closure_eq
     (W1p0.denseRange_valueL_two (mu := volume) (Omega := Ω) f)
@@ -476,16 +457,17 @@ theorem denseRange_dirichletC0ToL1 {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω
   have : IsFiniteMeasure (volume.restrict (Ω : Set E)) :=
     isFiniteMeasure_restrict.mpr hΩ.measure_lt_top.ne
   rw [denseRange_iff_closure_range, eq_univ_iff_forall]; intro f
-  have hsub : (lpTwoSubmodule (E := ℝ) (p := 1) (μ := volume.restrict (Ω : Set E)) :
-      Set (Lp ℝ 1 (volume.restrict (Ω : Set E)))) ⊆ closure (Set.range (dirichletC0ToL1 hΩ)) := by
-    intro g hg
-    have hg2 : MemLp (g : E → ℝ) 2 (volume.restrict (Ω : Set E)) := (mem_lpTwoSubmodule g).mp hg
+  have hsub : {g : Lp ℝ 1 (volume.restrict (Ω : Set E)) |
+      MemLp (g : E → ℝ) 2 (volume.restrict (Ω : Set E))} ⊆
+      closure (Set.range (dirichletC0ToL1 hΩ)) := by
+    intro g hg2
     rw [← Lp.ext ((coeFn_lpTwoToOne hΩ (hg2.toLp g)).trans hg2.coeFn_toLp)]
     refine closure_mono ?_ (image_closure_subset_closure_image (lpTwoToOne hΩ).continuous
       ⟨_, (denseRange_dirichletC0ToL2 hΩ) (hg2.toLp g), rfl⟩)
     rintro _ ⟨_, ⟨u, rfl⟩, rfl⟩; exact ⟨u, (lpTwoToOne_dirichletC0ToL2 hΩ u).symm⟩
   exact (closure_mono hsub).trans_eq isClosed_closure.closure_eq
-    (dense_lpTwoSubmodule (E := ℝ) (p := 1) (μ := volume.restrict (Ω : Set E)) ENNReal.one_ne_top f)
+    (Lp.dense_setOf_memLp (E := ℝ) (p := 1) (μ := volume.restrict (Ω : Set E))
+      ENNReal.one_ne_top 2 f)
 
 private theorem inner_gradient_eq_neg_inner_laplacian_of_contDiffOn {Ω : Opens E}
     {u : E → ℝ} (hu_cd : ContDiffOn ℝ 2 u Ω) {uW : W1p volume Ω 2}
@@ -497,12 +479,12 @@ private theorem inner_gradient_eq_neg_inner_laplacian_of_contDiffOn {Ω : Opens 
   have hweak := hasWeakFDerivOn_gradient_of_contDiffOn (μ := volume) (Ω := Ω)
     (hu_cd.of_le one_le_two)
   have hclosed : IsClosed {w : W1p volume Ω 2 |
-      ⟪W1p.gradient uW, W1p.gradientL w⟫_ℝ = -⟪f, W1p.valueL w⟫_ℝ} :=
-    isClosed_eq (continuous_const.inner W1p.gradientL.continuous)
-      (continuous_const.inner W1p.valueL.continuous).neg
-  have hmem := w1p0Submodule_subset_of_isClosed hclosed (fun ψ ↦ ?_) v.2
-  · simpa only [Set.mem_ofPred_eq, W1p.gradientL_apply, W1p.valueL_apply] using hmem
-  · simp only [Set.mem_ofPred_eq, W1p.gradientL_apply, W1p.valueL_apply, L2.inner_def]
+      ⟪W1p.gradient uW, W1p.gradient w⟫_ℝ = -⟪f, W1p.value w⟫_ℝ} :=
+    isClosed_eq (continuous_const.inner W1p.gradient.continuous)
+      (continuous_const.inner W1p.value.continuous).neg
+  have hmem := w1p0Submodule_subset_of_isClosed hclosed (fun ψ ↦ ?_) v.property
+  · simpa only [Set.mem_ofPred_eq] using hmem
+  · simp only [Set.mem_ofPred_eq, L2.inner_def]
     have hL : ∫ x in (Ω : Set E), ⟪W1p.gradient uW x,
         W1p.gradient (W1p.ofTestFunctionₗ volume Ω 2 ψ) x⟫_ℝ =
         ∫ x, ⟪∇ (ψ : _ → ℝ) x, ∇ u x⟫_ℝ := by
@@ -692,7 +674,7 @@ private theorem exists_classical_dirichlet_resolvent_testFunction
   · rw [DirichletC0Space.norm_le_iff _ (by positivity)]; intro x
     exact abs_le_of_mul_sub_laplacian_eq hΩ.isOpen hΩ.isBounded hlam (norm_nonneg _)
       hu_cont hu_cd hu_bdy hpde
-      (fun y hy ↦ (ofTestFunctionC0 Ωo φ).abs_apply_le ⟨y, subset_closure hy⟩) x.1 x.2
+      (fun y hy ↦ (ofTestFunctionC0 Ωo φ).abs_apply_le ⟨y, subset_closure hy⟩) x.val x.property
 
 private def classicalResolventTestL (hα : 0 < α) (hα1 : α < 1) (hΩ : IsC2AlphaDomain hn Ω α)
     {lam : ℝ} (hlam : 0 < lam) : 𝓓(⟨Ω, hΩ.isOpen⟩, ℝ) →ₗ[ℝ] DirichletC0Space Ω where
@@ -773,17 +755,13 @@ theorem dirichletResolventC0_sub_dirichletResolventC0 (hα : 0 < α) (hα1 : α 
     congrArg (fun T ↦ T (dirichletC0ToL2 hΩ.isBounded f))
       (dirichletResolventL2_sub_dirichletResolventL2 ⟨Ω, hΩ.isOpen⟩ hlam hmu)
 
-/-- Laplacian of a test function as a test function on `Ω`. -/
-def laplacianTestFunction {Ω : Opens (EuclideanSpace ℝ (Fin n))} (φ : 𝓓(Ω, ℝ)) : 𝓓(Ω, ℝ) :=
-  ⟨Δ (φ : EuclideanSpace ℝ (Fin n) → ℝ), φ.contDiff.laplacian (by simp),
-    φ.hasCompactSupport.laplacian, (tsupport_laplacian_subset (φ : _ → ℝ)).trans φ.tsupport_subset⟩
-
 /-- For every test function `φ ∈ 𝓓(Ω, ℝ)` and `λ > 0`, `R_{C₀}(λ) (λ φ - Δ φ) = φ`. -/
 theorem dirichletResolventC0_smul_sub_laplacian (hα : 0 < α) (hα1 : α < 1)
     (hΩ : IsC2AlphaDomain hn Ω α) {lam : ℝ} (hlam : 0 < lam) (φ : 𝓓(⟨Ω, hΩ.isOpen⟩, ℝ)) :
     dirichletResolventC0 hα hα1 hΩ hlam
       (lam • ofTestFunctionC0 ⟨Ω, hΩ.isOpen⟩ φ -
-        ofTestFunctionC0 ⟨Ω, hΩ.isOpen⟩ (laplacianTestFunction φ)) =
+        ofTestFunctionC0 ⟨Ω, hΩ.isOpen⟩
+          (LineDeriv.laplacianCLM ℝ (EuclideanSpace ℝ (Fin n)) _ φ)) =
       ofTestFunctionC0 ⟨Ω, hΩ.isOpen⟩ φ := by
   let Ωo : Opens (EuclideanSpace ℝ (Fin n)) := ⟨Ω, hΩ.isOpen⟩
   apply dirichletC0ToL2_injective hΩ.isOpen hΩ.isBounded; rw [dirichletC0ToL2_dirichletResolventC0]
@@ -797,13 +775,16 @@ theorem dirichletResolventC0_smul_sub_laplacian (hα : 0 < α) (hα1 : α < 1)
   have hφ_grad : W1p.gradient (φW : W1p volume Ωo 2) =ᵐ[volume.restrict Ω] ∇ (φ : _ → ℝ) :=
     W1p.gradient_ofTestFunctionₗ (mu := volume) (Omega := Ωo) (p := 2) φ ▸
       gradientTestFunctionLp_apply_ae 2 φ
-  have hΔ_ae : (dirichletC0ToL2 hΩ.isBounded (ofTestFunctionC0 Ωo (laplacianTestFunction φ)) :
+  have hΔ_ae : (dirichletC0ToL2 hΩ.isBounded
+      (ofTestFunctionC0 Ωo (LineDeriv.laplacianCLM ℝ (EuclideanSpace ℝ (Fin n)) _ φ)) :
       _ → ℝ) =ᵐ[volume.restrict Ω] Δ (φ : _ → ℝ) :=
     (coeFn_dirichletC0ToL2 hΩ.isBounded _).trans
-      (ae_of_all _ fun _ ↦ by rw [extendZero_ofTestFunctionC0]; rfl)
+      (ae_of_all _ fun _ ↦ by
+        rw [extendZero_ofTestFunctionC0, TestFunction.laplacianCLM_apply])
   have hsol : φW = dirichletResolventW1p0 Ωo hlam
       (dirichletC0ToL2 hΩ.isBounded
-        (lam • ofTestFunctionC0 Ωo φ - ofTestFunctionC0 Ωo (laplacianTestFunction φ))) :=
+        (lam • ofTestFunctionC0 Ωo φ -
+          ofTestFunctionC0 Ωo (LineDeriv.laplacianCLM ℝ (EuclideanSpace ℝ (Fin n)) _ φ))) :=
     eq_dirichletResolventW1p0 Ωo hlam fun v ↦ by
       rw [dirichletForm_apply,
         inner_gradient_eq_neg_inner_laplacian_of_contDiffOn
@@ -817,18 +798,21 @@ def dirichletLaplacianC0 (hα : 0 < α) (hα1 : α < 1) (hΩ : IsC2AlphaDomain h
     DirichletC0Space Ω →ₗ.[ℝ] DirichletC0Space Ω where
   domain := LinearMap.range (dirichletResolventC0 hα hα1 hΩ one_pos).toLinearMap
   toFun :=
-    { toFun := fun u ↦ (u : DirichletC0Space Ω) - Classical.choose u.2
+    { toFun := fun u ↦ (u : DirichletC0Space Ω) - Classical.choose u.property
       map_add' := fun u v ↦ by
-        have hch : Classical.choose (u + v).2 = Classical.choose u.2 + Classical.choose v.2 :=
+        have hch : Classical.choose (u + v).property =
+            Classical.choose u.property + Classical.choose v.property :=
           dirichletResolventC0_injective hα hα1 hΩ one_pos <| by
-            rw [map_add]; exact (Classical.choose_spec (u + v).2).trans
-              (congrArg₂ (· + ·) (Classical.choose_spec u.2).symm (Classical.choose_spec v.2).symm)
+            rw [map_add]; exact (Classical.choose_spec (u + v).property).trans
+              (congrArg₂ (· +
+                  ·) (Classical.choose_spec u.property).symm
+                      (Classical.choose_spec v.property).symm)
         rw [hch, Submodule.coe_add]; abel
       map_smul' := fun c u ↦ by
-        have hch : Classical.choose (c • u).2 = c • Classical.choose u.2 :=
+        have hch : Classical.choose (c • u).property = c • Classical.choose u.property :=
           dirichletResolventC0_injective hα hα1 hΩ one_pos <| by
-            rw [map_smul]; exact (Classical.choose_spec (c • u).2).trans
-              (congrArg (c • ·) (Classical.choose_spec u.2).symm)
+            rw [map_smul]; exact (Classical.choose_spec (c • u).property).trans
+              (congrArg (c • ·) (Classical.choose_spec u.property).symm)
         rw [hch, Submodule.coe_smul, RingHom.id_apply, smul_sub] }
 
 theorem dirichletLaplacianC0_domain_def (hα : 0 < α) (hα1 : α < 1) (hΩ : IsC2AlphaDomain hn Ω α) :
@@ -855,7 +839,8 @@ theorem dense_dirichletLaplacianC0_domain (hα : 0 < α) (hα1 : α < 1)
   refine (denseRange_ofTestFunctionC0 (Ω := ⟨Ω, hΩ.isOpen⟩) hΩ.isBounded).mono ?_
   rintro _ ⟨φ, rfl⟩
   refine ⟨ofTestFunctionC0 ⟨Ω, hΩ.isOpen⟩ φ -
-      ofTestFunctionC0 ⟨Ω, hΩ.isOpen⟩ (laplacianTestFunction φ), ?_⟩
+      ofTestFunctionC0 ⟨Ω, hΩ.isOpen⟩
+        (LineDeriv.laplacianCLM ℝ (EuclideanSpace ℝ (Fin n)) _ φ), ?_⟩
   change dirichletResolventC0 hα hα1 hΩ one_pos _ = _
   simpa only [one_smul] using dirichletResolventC0_smul_sub_laplacian hα hα1 hΩ one_pos φ
 
@@ -902,7 +887,8 @@ theorem resolvent_eq_dirichletResolventC0 (hα : 0 < α) (hα1 : α < 1)
         ⟨R₁ (f + (1 - lam) • Rlam f), dirichletResolventC0_mem_domain hα hα1 hΩ _⟩ :=
       Subtype.ext hrep
     rw [heq_sub, dirichletLaplacianC0_apply_resolvent_one, ← hrep, sub_smul, one_smul]; abel
-  have hinv := LinearPMap.resolvent_smul_sub_apply (hm.mem_resolventSet hlam) ⟨Rlam f, hmem⟩
+  have hinv :=
+    LinearPMap.resolvent_smul_sub_apply (hm.mem_continuousResolventSet hlam) ⟨Rlam f, hmem⟩
   rwa [hact, sub_sub_cancel] at hinv
 
 /-- **The Dirichlet Laplacian contraction semigroup on `DirichletC0Space Ω`** for any bounded
@@ -1225,21 +1211,21 @@ theorem exists_dirichletC0_duhamel_representative (hα : 0 < α) (hα1 : α < 1)
         exact (hg_int.mono_set fun _ (hs : _ ∈ Set.Ioo 0 t₂) ↦
           ⟨hs.1, hs.2.trans_le (ht₂₁.le.trans (ht.1.trans ht.2))⟩).norm.const_mul _
       have hcont := continuousAt_of_dominated
-        (F := fun (r : Set.Icc t₁ T) s ↦ J (r.1 - s) (g s))
+        (F := fun (r : Set.Icc t₁ T) s ↦ J (r.val - s) (g s))
         (μ := volume.restrict (Set.Ioc 0 t₂)) (x₀ := ⟨t, ht⟩)
         (bound := fun s ↦ (4 * π * (t₁ - t₂)) ^ (-(n : ℝ) / 2) * ‖g s‖)
         (Eventually.of_forall fun r ↦ by
           rw [← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
-          exact hmeas le_rfl ht₂.le (ht₂₁.le.trans r.2.1) r.2.2)
+          exact hmeas le_rfl ht₂.le (ht₂₁.le.trans r.property.1) r.property.2)
         (Eventually.of_forall fun r ↦ by
           filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
           exact norm_dirichletSemigroupL1ToC0Real_le_of_le hα hα1 hΩ (sub_pos.mpr ht₂₁)
-            (by linarith [r.2.1, hs.2]) (g s))
+            (by linarith [r.property.1, hs.2]) (g s))
         hdom
         (by
           filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
-          have hf : ContinuousAt (fun r : Set.Icc t₁ T ↦ (r.1 - s, g s)) ⟨t, ht⟩ :=
-            ((continuous_subtype_val.sub continuous_const).prodMk continuous_const).continuousAt
+          have hf : ContinuousAt (fun r : Set.Icc t₁ T ↦ (r.val - s, g s)) ⟨t, ht⟩ :=
+            ((continuous_subtypeVal.sub continuous_const).prodMk continuous_const).continuousAt
           exact (hJ_at (τ := t - s) (f := g s) (by linarith [ht.1, hs.2, ht₂₁])).comp_of_eq hf rfl)
       rw [continuousWithinAt_iff_continuousAt_domRestrict _ ht]
       exact hcont.congr (Eventually.of_forall fun _ ↦ (intervalIntegral.integral_of_le ht₂.le).symm)
@@ -1256,17 +1242,18 @@ theorem exists_dirichletC0_duhamel_representative (hα : 0 < α) (hα1 : α < 1)
       have hD₂h_cont : ∀ k : ℕ, ContinuousOn (D₂h k) (Set.Icc t₁ T) := fun k ↦ by
         set h : ℝ := (t₁ - t₂) / (2 * ((k : ℝ) + 1)); intro t ht
         have hcont := continuousAt_of_dominated
-          (F := fun (r : Set.Icc t₁ T) s ↦ if s ≤ r.1 - h then J (r.1 - s) (g s) else 0)
+          (F := fun (r : Set.Icc t₁ T) s ↦ if s ≤ r.val - h then J (r.val - s) (g s) else 0)
           (μ := volume.restrict (Set.Ioc t₂ T)) (x₀ := ⟨t, ht⟩) (bound := fun _ ↦ M)
           (Eventually.of_forall fun r ↦ by
-            have hind : (fun s ↦ if s ≤ r.1 - h then J (r.1 - s) (g s) else 0) =
-                (Set.Iic (r.1 - h)).indicator (fun s ↦ J (r.1 - s) (g s)) := by
-              ext s; by_cases hs : s ≤ r.1 - h <;> simp [Set.indicator, hs]
+            have hind : (fun s ↦ if s ≤ r.val - h then J (r.val - s) (g s) else 0) =
+                (Set.Iic (r.val - h)).indicator (fun s ↦ J (r.val - s) (g s)) := by
+              ext s; by_cases hs : s ≤ r.val - h <;> simp [Set.indicator, hs]
             rw [hind, aestronglyMeasurable_indicator_iff measurableSet_Iic,
               Measure.restrict_restrict measurableSet_Iic,
-              Set.Iic_inter_Ioc_of_le (c := T) (by linarith [r.2.2, hh_pos k]),
+              Set.Iic_inter_Ioc_of_le (c := T) (by linarith [r.property.2, hh_pos k]),
               ← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
-            exact hmeas ht₂.le (by linarith [r.2.1, hh_le k]) (by linarith [hh_pos k]) r.2.2)
+            exact hmeas ht₂.le (by linarith [r.property.1, hh_le k])
+                (by linarith [hh_pos k]) r.property.2)
           (Eventually.of_forall fun r ↦ by
             filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
             split_ifs
@@ -1281,27 +1268,28 @@ theorem exists_dirichletC0_duhamel_representative (hα : 0 < α) (hα1 : α < 1)
                 bot_le)
             filter_upwards [hne] with s hne
             rcases lt_or_gt_of_ne hne with hlt | hgt
-            · have hf : ContinuousAt (fun r : Set.Icc t₁ T ↦ (r.1 - s, g s)) ⟨t, ht⟩ :=
-                ((continuous_subtype_val.sub continuous_const).prodMk continuous_const).continuousAt
+            · have hf : ContinuousAt (fun r : Set.Icc t₁ T ↦ (r.val - s, g s)) ⟨t, ht⟩ :=
+                ((continuous_subtypeVal.sub continuous_const).prodMk continuous_const).continuousAt
               exact ((hJ_at (τ := t - s) (f := g s) (by linarith [hlt, hh_pos k])).comp_of_eq hf
                 rfl).congr
                 (Filter.mem_of_superset ((isOpen_lt continuous_const
-                  (continuous_subtype_val.sub continuous_const)).mem_nhds hlt)
-                  fun r (hr : s < r.1 - h) ↦ by simp [le_of_lt hr])
+                  (continuous_subtypeVal.sub continuous_const)).mem_nhds hlt)
+                  fun r (hr : s < r.val - h) ↦ by simp [le_of_lt hr])
             · exact (continuousAt_const (y := (0 : DirichletC0Space Ω))).congr
-                (Filter.mem_of_superset ((isOpen_lt (continuous_subtype_val.sub continuous_const)
+                (Filter.mem_of_superset ((isOpen_lt (continuous_subtypeVal.sub continuous_const)
                   continuous_const).mem_nhds hgt)
-                  fun r (hr : r.1 - h < s) ↦ by simp [not_le.mpr hr]))
+                  fun r (hr : r.val - h < s) ↦ by simp [not_le.mpr hr]))
         rw [continuousWithinAt_iff_continuousAt_domRestrict _ ht]
         refine hcont.congr (Eventually.of_forall fun r ↦ ?_)
-        change (∫ a in Set.Ioc t₂ T, if a ≤ r.1 - h then J (r.1 - a) (g a) else 0) =
-          ∫ s in t₂..(r.1 - h), J (r.1 - s) (g s)
+        change (∫ a in Set.Ioc t₂ T, if a ≤ r.val - h then J (r.val - a) (g a) else 0) =
+          ∫ s in t₂..(r.val - h), J (r.val - s) (g s)
         symm
-        rw [intervalIntegral.integral_of_le (by linarith [r.2.1, hh_le k]),
-          ← Set.Iic_inter_Ioc_of_le (a := r.1 - h) (c := T) (by linarith [r.2.2, hh_pos k]),
+        rw [intervalIntegral.integral_of_le (by linarith [r.property.1, hh_le k]),
+          ← Set.Iic_inter_Ioc_of_le (a := r.val - h) (c :=
+              T) (by linarith [r.property.2, hh_pos k]),
           ← Measure.restrict_restrict measurableSet_Iic, ← integral_indicator measurableSet_Iic]
         exact integral_congr_ae (ae_of_all _ fun s ↦ by
-          by_cases hs : s ≤ r.1 - h <;> simp [Set.indicator, hs])
+          by_cases hs : s ≤ r.val - h <;> simp [Set.indicator, hs])
       have hunif : TendstoUniformlyOn D₂h (fun t ↦ ∫ s in t₂..t, J (t - s) (g s)) atTop
           (Set.Icc t₁ T) := by
         rw [Metric.tendstoUniformlyOn_iff]; intro ε hε

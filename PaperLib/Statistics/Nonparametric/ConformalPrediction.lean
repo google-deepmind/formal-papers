@@ -32,9 +32,15 @@ Statistics 51(2), 816–845, 2023.
   `probTvDist_swappedJointScoreLaw_le_two_mul_marginal`, `weighted_conformal_coverage_indep_ge`,
   `exists_weight_cap_violation_undercoverage`: nonexchangeable, exchangeable, split, and
   independent marginal coverage bounds and sharpness of $\forall i,\; w_i \le w_{\mathrm{test}}$.
+
+## References
+
+* Anutam Srinivasan, Antoine Leeman, Glen Chou, *Safety Beyond the Training Data: Robust
+  Out-of-Distribution MPC via Conformalized System Level Synthesis*, arXiv:2602.12047 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal
@@ -47,13 +53,14 @@ section NormalizedWeights
 variable {n : ℕ}
 
 /-- Normalized calibration weight $w_i / (1 + \sum_{j=0}^{n-1} w_j)$ from unnormalized weights. -/
-noncomputable def conformalNormWeight (w : Fin n → ℝ) (i : Fin n) : ℝ := w i / (1 + ∑ j, w j)
+@[expose] noncomputable def conformalNormWeight (w : Fin n → ℝ) (i : Fin n) : ℝ :=
+  w i / (1 + ∑ j, w j)
 
 theorem conformalNormWeight_def (w : Fin n → ℝ) (i : Fin n) :
     conformalNormWeight w i = w i / (1 + ∑ j, w j) := rfl
 
 /-- Normalized conformal test weight $1 / (1 + \sum_{j=0}^{n-1} w_j)$ placed at $+\infty$. -/
-noncomputable def conformalTestWeight (w : Fin n → ℝ) : ℝ := 1 / (1 + ∑ j, w j)
+@[expose] noncomputable def conformalTestWeight (w : Fin n → ℝ) : ℝ := 1 / (1 + ∑ j, w j)
 
 theorem conformalTestWeight_def (w : Fin n → ℝ) : conformalTestWeight w = 1 / (1 + ∑ j, w j) := rfl
 
@@ -119,8 +126,8 @@ variable {n : ℕ}
 
 /-- Weighted empirical conformal score measure
 $\sum_{i=0}^{n-1} w_i \delta_{s_i} + w_{\mathrm{test}} \delta_{+\infty}$ on `EReal`. -/
-noncomputable def weightedConformalMeasure (wCalib : Fin n → ℝ) (wTest : ℝ) (s : Fin n → ℝ) :
-    Measure EReal :=
+@[expose] noncomputable def weightedConformalMeasure (wCalib : Fin n → ℝ) (wTest : ℝ)
+    (s : Fin n → ℝ) : Measure EReal :=
   (∑ i : Fin n, ENNReal.ofReal (wCalib i) • Measure.dirac (s i : EReal)) +
     ENNReal.ofReal wTest • Measure.dirac ⊤
 
@@ -152,7 +159,7 @@ theorem isProbabilityMeasure_weightedConformalMeasure {wCalib : Fin n → ℝ} {
     ← ENNReal.ofReal_add (Finset.sum_nonneg fun i _ ↦ hw i) hwTest, hsum, ENNReal.ofReal_one]
 
 /-- Cumulative distribution function $t \mapsto \mu((-\infty, t])$ of `weightedConformalMeasure`. -/
-noncomputable def weightedConformalCdf (wCalib : Fin n → ℝ) (wTest : ℝ) (s : Fin n → ℝ)
+@[expose] noncomputable def weightedConformalCdf (wCalib : Fin n → ℝ) (wTest : ℝ) (s : Fin n → ℝ)
     (t : EReal) : ℝ := (weightedConformalMeasure wCalib wTest s).real (Set.Iic t)
 
 theorem weightedConformalCdf_def (wCalib : Fin n → ℝ) (wTest : ℝ) (s : Fin n → ℝ) (t : EReal) :
@@ -201,8 +208,9 @@ theorem weightedConformalCdf_mono {wCalib : Fin n → ℝ} {wTest : ℝ} {s : Fi
   exact congrArg (· + wTest) (Finset.sum_congr rfl fun i _ ↦ ENNReal.toReal_ofReal (hw i))
 
 /-- Lower quantile $\inf \{t \mid \mathrm{level} \le F(t)\}$ on `EReal`. -/
-noncomputable def weightedConformalQuantile (wCalib : Fin n → ℝ) (wTest : ℝ) (s : Fin n → ℝ)
-    (level : ℝ) : EReal := sInf {t : EReal | level ≤ weightedConformalCdf wCalib wTest s t}
+@[expose] noncomputable def weightedConformalQuantile (wCalib : Fin n → ℝ) (wTest : ℝ)
+    (s : Fin n → ℝ) (level : ℝ) : EReal :=
+  sInf {t : EReal | level ≤ weightedConformalCdf wCalib wTest s t}
 
 theorem weightedConformalQuantile_def (wCalib : Fin n → ℝ) (wTest : ℝ) (s : Fin n → ℝ) (level : ℝ) :
     weightedConformalQuantile wCalib wTest s level =
@@ -382,8 +390,9 @@ theorem measurableSet_le_weightedConformalQuantile {Ω : Type*} [MeasurableSpace
     I.measurableSet_biUnion fun i _ ↦ measurableSet_le hsTest (hsCalib i)
 
 /-- Real-valued projection `(weightedConformalQuantile wCalib wTest s level).toReal`. -/
-noncomputable def weightedConformalQuantileReal (wCalib : Fin n → ℝ) (wTest : ℝ) (s : Fin n → ℝ)
-    (level : ℝ) : ℝ := (weightedConformalQuantile wCalib wTest s level).toReal
+@[expose] noncomputable def weightedConformalQuantileReal (wCalib : Fin n → ℝ) (wTest : ℝ)
+    (s : Fin n → ℝ) (level : ℝ) : ℝ :=
+  (weightedConformalQuantile wCalib wTest s level).toReal
 
 theorem weightedConformalQuantileReal_def (wCalib : Fin n → ℝ) (wTest : ℝ) (s : Fin n → ℝ)
     (level : ℝ) : weightedConformalQuantileReal wCalib wTest s level =
@@ -462,7 +471,8 @@ variable {X Y : Type*}
 
 /-- Conformal prediction set $\{y \in Y_{\mathrm{set}} \mid (\mathrm{score}(x, y) :
 \overline{\mathbb{R}}) \le q\}$ at an extended-real threshold $q \in \overline{\mathbb{R}}$. -/
-def conformalPredictionSet (Yset : Set Y) (score : X → Y → ℝ) (q : EReal) (x : X) : Set Y :=
+@[expose] def conformalPredictionSet (Yset : Set Y) (score : X → Y → ℝ) (q : EReal)
+    (x : X) : Set Y :=
   {y ∈ Yset | (score x y : EReal) ≤ q}
 
 theorem conformalPredictionSet_def (Yset : Set Y) (score : X → Y → ℝ) (q : EReal) (x : X) :
@@ -474,7 +484,8 @@ theorem conformalPredictionSet_def (Yset : Set Y) (score : X → Y → ℝ) (q :
 
 /-- Conformal prediction set $\{y \in Y_{\mathrm{set}} \mid \mathrm{score}(x, y) \le q\}$ at a
 real threshold $q \in \mathbb{R}$. -/
-def conformalPredictionSetReal (Yset : Set Y) (score : X → Y → ℝ) (q : ℝ) (x : X) : Set Y :=
+@[expose] def conformalPredictionSetReal (Yset : Set Y) (score : X → Y → ℝ) (q : ℝ)
+    (x : X) : Set Y :=
   {y ∈ Yset | score x y ≤ q}
 
 theorem conformalPredictionSetReal_def (Yset : Set Y) (score : X → Y → ℝ) (q : ℝ) (x : X) :
@@ -527,15 +538,16 @@ section CoverageBounds
 variable {n : ℕ} {Ω : Type*} [MeasurableSpace Ω]
 
 /-- Joint law of the calibration and test nonconformity scores $(S_0, \dots, S_n)$ under $P$. -/
-noncomputable def jointScoreLaw (P : Measure Ω) (S : Fin (n + 1) → Ω → ℝ) :
+@[expose] noncomputable def jointScoreLaw (P : Measure Ω) (S : Fin (n + 1) → Ω → ℝ) :
     Measure (Fin (n + 1) → ℝ) := P.map (fun ω j ↦ S j ω)
 
 theorem jointScoreLaw_def (P : Measure Ω) (S : Fin (n + 1) → Ω → ℝ) :
     jointScoreLaw P S = P.map (fun ω j ↦ S j ω) := rfl
 
 /-- Joint law of the score vector after swapping calibration coordinate $i$ with test index $n$. -/
-noncomputable def swappedJointScoreLaw (P : Measure Ω) (S : Fin (n + 1) → Ω → ℝ) (i : Fin n) :
-    Measure (Fin (n + 1) → ℝ) := P.map (fun ω j ↦ S (Equiv.swap i.castSucc (Fin.last n) j) ω)
+@[expose] noncomputable def swappedJointScoreLaw (P : Measure Ω) (S : Fin (n + 1) → Ω → ℝ)
+    (i : Fin n) : Measure (Fin (n + 1) → ℝ) :=
+  P.map (fun ω j ↦ S (Equiv.swap i.castSucc (Fin.last n) j) ω)
 
 theorem swappedJointScoreLaw_def (P : Measure Ω) (S : Fin (n + 1) → Ω → ℝ) (i : Fin n) :
     swappedJointScoreLaw P S i =

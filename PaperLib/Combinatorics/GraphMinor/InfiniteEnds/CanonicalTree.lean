@@ -162,7 +162,8 @@ theorem hasBoundedTreewidth_iff_hasTreewidthLe [Finite V] (G : SimpleGraph V) (k
     · classical
       obtain ⟨v₀⟩ := not_isEmpty_iff.mp hemp
       let vBag : V → I := fun v ↦ (hTD.exists_mem_of_vertex v).choose
-      let eBag : {p : V × V // G.Adj p.1 p.2} → I := fun p ↦ (hTD.exists_bag_of_adj p.2).choose
+      let eBag : {p : V × V // G.Adj p.1 p.2} → I :=
+          fun p ↦ (hTD.exists_bag_of_adj p.property).choose
       let W₀ : Set I := Set.range vBag ∪ Set.range eBag
       have hW₀_fin : W₀.Finite := (Set.finite_range vBag).union (Set.finite_range eBag)
       let pOf (a b : I) : T.Walk a b := (hTD.isTree.existsUnique_path a b).choose
@@ -185,8 +186,8 @@ theorem hasBoundedTreewidth_iff_hasTreewidthLe [Finite V] (G : SimpleGraph V) (k
         obtain ⟨b, hb, hxp⟩ := Set.mem_iUnion₂.mp hx₁
         exact (reach_left hr₀ ha (Walk.end_mem_support _)).trans (reach_left ha hb hxp)
       have hTreeS : (T.induce S).IsTree := ⟨hConnS, hTD.isTree.isAcyclic.induce S⟩
-      have hTDS : G.IsTreeDecompositionOfWidthLe (T.induce S) (fun s : S ↦ X s.1) k := by
-        refine ⟨⟨hTreeS, ?_, ?_, ?_⟩, fun s ↦ hbags s.1⟩
+      have hTDS : G.IsTreeDecompositionOfWidthLe (T.induce S) (fun s : S ↦ X s.val) k := by
+        refine ⟨⟨hTreeS, ?_, ?_, ?_⟩, fun s ↦ hbags s.val⟩
         · ext v; simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
           exact ⟨⟨vBag v, hW₀_sub (.inl ⟨v, rfl⟩)⟩, (hTD.exists_mem_of_vertex v).choose_spec⟩
         · intro u w hadj
@@ -194,7 +195,7 @@ theorem hasBoundedTreewidth_iff_hasTreewidthLe [Finite V] (G : SimpleGraph V) (k
             (hTD.exists_bag_of_adj hadj).choose_spec⟩
         · intro v; rw [hTreeS.preconnected_induce_iff_forall_isPath_subset]
           intro x y hx hy p hp z hz
-          have hz' : z.1 ∈ (p.map (Embedding.induce S (G := T)).toHom).support := by
+          have hz' : z.val ∈ (p.map (Embedding.induce S (G := T)).toHom).support := by
             rw [Walk.support_map]; exact List.mem_map_of_mem hz
           exact (hTD.isTree.preconnected_induce_iff_forall_isPath_subset.mp
             (hTD.preconnected_fiber v)) hx hy (hp.map Subtype.val_injective) hz'
@@ -318,8 +319,8 @@ theorem IsTree.notMem_treeSide {T : SimpleGraph I} (hT : T.IsTree) {a c : I} (ha
     rw [Walk.edges_map] at hm; obtain ⟨e, he, hmap⟩ := List.mem_map.mp hm
     induction e using Sym2.ind with
     | _ x y => exact (deleteEdges_adj.mp (w.adj_of_mem_edges he)).2 (by simpa using hmap)
-  have h1 : w'.toPath.1 = hac.toWalk :=
-    (hT.existsUnique_path a c).unique w'.toPath.2 (Walk.IsPath.cons .nil (by simp [hac.ne]))
+  have h1 : w'.toPath.val = hac.toWalk :=
+    (hT.existsUnique_path a c).unique w'.toPath.property (Walk.IsPath.cons .nil (by simp [hac.ne]))
   exact hnot (Walk.edges_toPath_subset_edges w' (by rw [h1]; simp))
 
 /-- Deleting an edge $\{a, c\}$ of a tree $T$ partitions $I$ into `treeSide T a c` and
@@ -531,9 +532,9 @@ theorem IsTreeDecomposition.bagFiber_inter_nonempty_of_rayEquiv {G : SimpleGraph
     {T : SimpleGraph I} {X : I → Set V} (hTD : G.IsTreeDecomposition T X)
     (hfin : ∀ ⦃a c : I⦄, T.Adj a c → (X a ∩ X c).Finite)
     {r₁ r₂ : G.Ray} (heq : G.RayEquiv r₁ r₂) :
-    (bagFiber X (Set.range r₁.1) ∩ bagFiber X (Set.range r₂.1)).Nonempty := by
+    (bagFiber X (Set.range r₁.val) ∩ bagFiber X (Set.range r₂.val)).Nonempty := by
   by_contra hdisj
-  let T₁ := bagFiber X (Set.range r₁.1); let T₂ := bagFiber X (Set.range r₂.1)
+  let T₁ := bagFiber X (Set.range r₁.val); let T₂ := bagFiber X (Set.range r₂.val)
   have hinter : ∀ t ∈ T₁, t ∉ T₂ := fun t h1 h2 ↦ hdisj ⟨t, h1, h2⟩
   have hC₁ := hTD.connected_bagFiber r₁.connected_induce_range
   have hC₂ := hTD.connected_bagFiber r₂.connected_induce_range
@@ -559,16 +560,16 @@ theorem IsTreeDecomposition.bagFiber_inter_nonempty_of_rayEquiv {G : SimpleGraph
   obtain ⟨N₁, hN₁⟩ := r₁.eventually_mem_endComponent hSfin
   obtain ⟨N₂, hN₂⟩ := r₂.eventually_mem_endComponent hSfin
   let m := max N₁ N₂
-  obtain ⟨s₁, hs₁⟩ := hTD.exists_mem_of_vertex (r₁.1 m)
-  obtain ⟨s₂, hs₂⟩ := hTD.exists_mem_of_vertex (r₂.1 m)
+  obtain ⟨s₁, hs₁⟩ := hTD.exists_mem_of_vertex (r₁.val m)
+  obtain ⟨s₂, hs₂⟩ := hTD.exists_mem_of_vertex (r₂.val m)
   obtain ⟨hn1, hc1⟩ := hN₁ m (le_max_left _ _)
   obtain ⟨hn2, hc2⟩ := heq hSfin ▸ hN₂ m (le_max_right _ _)
   obtain ⟨wG⟩ := ConnectedComponent.exact (hc1.trans hc2.symm)
   let ιG : G.induce ((edgeSep T X a c).1 ∩ (edgeSep T X a c).2)ᶜ →g G :=
     { toFun := Subtype.val, map_rel' := id }
   obtain ⟨z, hz_supp, hz_sep⟩ := (hTD.isSeparation_edgeSep hac).exists_mem_inter_of_walk
-    (Set.mem_biUnion (hT₁_side s₁ ⟨r₁.1 m, hs₁, m, rfl⟩) hs₁)
-    (Set.mem_biUnion (hT₂_side s₂ ⟨r₂.1 m, hs₂, m, rfl⟩) hs₂) (wG.map ιG)
+    (Set.mem_biUnion (hT₁_side s₁ ⟨r₁.val m, hs₁, m, rfl⟩) hs₁)
+    (Set.mem_biUnion (hT₂_side s₂ ⟨r₂.val m, hs₂, m, rfl⟩) hs₂) (wG.map ιG)
   rw [Walk.support_map] at hz_supp
   obtain ⟨⟨z₀, hz₀⟩, -, rfl⟩ := List.mem_map.mp hz_supp; exact hz₀ hz_sep
 
@@ -584,16 +585,18 @@ theorem IsTreeDecompositionOfWidthLe.endSize_le {G : SimpleGraph V} {T : SimpleG
   have hFfin : Fset.Finite := Set.encard_ne_top_iff.mp (hFcard ▸ ENat.natCast_ne_top _)
   have : Finite Fset := hFfin.to_subtype
   obtain ⟨t₀, ht₀⟩ := hD.1.isTree.iInter_nonempty_of_preconnected
-    (F := fun r : Fset ↦ bagFiber X (Set.range r.1.1))
-    (fun r ↦ hD.1.preconnected_bagFiber r.1.connected_induce_range.preconnected)
+    (F := fun r : Fset ↦ bagFiber X (Set.range r.val.val))
+    (fun r ↦ hD.1.preconnected_bagFiber r.val.connected_induce_range.preconnected)
     (fun r₁ r₂ ↦ hD.1.bagFiber_inter_nonempty_of_rayEquiv (fun _ _ hadj ↦ (hD.hasAdhesionLe hadj).1)
-      (Ray.toEnd_eq_iff.mp ((hR r₁.1 (hFsub r₁.2)).trans (hR r₂.1 (hFsub r₂.2)).symm)))
-  have hv_ex : ∀ r : Fset, ∃ v : X t₀, v.1 ∈ Set.range r.1.1 := fun r ↦
+      (Ray.toEnd_eq_iff.mp ((hR r₁.val (hFsub r₁.property)).trans (hR r₂.val
+          (hFsub r₂.property)).symm)))
+  have hv_ex : ∀ r : Fset, ∃ v : X t₀, v.val ∈ Set.range r.val.val := fun r ↦
     let ⟨v, hvt₀, hvr⟩ := Set.mem_iInter.mp ht₀ r; ⟨⟨v, hvt₀⟩, hvr⟩
   choose pick hpick using hv_ex
   have hpinj : Function.Injective pick := fun r₁ r₂ heq ↦ by
     by_contra hne
-    exact Set.disjoint_left.mp (hdisj (hFsub r₁.2) (hFsub r₂.2) (Subtype.coe_ne_coe.mpr hne))
+    exact Set.disjoint_left.mp (hdisj (hFsub r₁.property) (hFsub r₂.property)
+        (Subtype.coe_ne_coe.mpr hne))
       (hpick r₁) (heq ▸ hpick r₂)
   have : Finite (X t₀) := (hD.2 t₀).1.to_subtype
   have hcard : Nat.card Fset ≤ Nat.card (X t₀) := Nat.card_le_card_of_injective pick hpinj

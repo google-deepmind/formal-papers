@@ -52,6 +52,11 @@ and negative planar witnesses in `EuclideanSpace ℝ (Fin 2)`.
   `OrientedMatroid.originHullPlane_anchoredFundCircuit_neg`, `OrientedMatroid.shiftedPlaneBasis`,
   `OrientedMatroid.shiftedPlaneGround`, `OrientedMatroid.shiftedPlane_isBase_and_mem_sdiff`,
   `OrientedMatroid.shiftedPlane_anchoredFundCircuit_neg_ne`: planar witnesses in `ℝ²`.
+
+## References
+
+* Kristóf Bérczi, Benedek Nádor, *A note on embracing exchange sequences in oriented matroids*,
+  arXiv:2511.14526 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -756,9 +761,9 @@ theorem affineSignedMatroid_anchoredFundCircuit_neg_eq_singleton_iff {v : α →
       obtain ⟨b, _, hb_eq⟩ := hf_supp hx
       rw [Prod.smul_snd, (congr_arg Prod.snd hb_eq).symm.trans (affineLift_snd K v b),
         smul_eq_mul, mul_one]
-    exact mem_convexHull_of_exists_fintype (fun z : f.support ↦ f z.1)
-      (fun z : f.support ↦ z.1.1) (fun z ↦ hf_nn z.1) (by rwa [← Finset.sum_attach] at h2'')
-      (fun z ↦ let ⟨b, hbB, hb_eq⟩ := hf_supp z.2; ⟨b, hbB, congr_arg Prod.fst hb_eq⟩)
+    exact mem_convexHull_of_exists_fintype (fun z : f.support ↦ f z.val)
+      (fun z : f.support ↦ z.val.1) (fun z ↦ hf_nn z.val) (by rwa [← Finset.sum_attach] at h2'')
+      (fun z ↦ let ⟨b, hbB, hb_eq⟩ := hf_supp z.property; ⟨b, hbB, congr_arg Prod.fst hb_eq⟩)
       (by rwa [← Finset.sum_attach] at h1)
   · intro hconv
     have himg_fin : (v '' B).Finite := hBfin.image v
@@ -903,7 +908,7 @@ private lemma plane_triple_isBase_and_mem_sdiff {p₁ p₂ p₃ : EuclideanSpace
         hdet
   have haff : AffineIndependent ℝ f := by
     rw [affineIndependent_iff_linearIndependent_vsub ℝ f 0]
-    let e : {x : Fin 3 // x ≠ 0} ≃ Fin 2 := ⟨fun x ↦ if x.1 = 1 then 0 else 1,
+    let e : {x : Fin 3 // x ≠ 0} ≃ Fin 2 := ⟨fun x ↦ if x.val = 1 then 0 else 1,
       fun i ↦ if i = 0 then ⟨1, by decide⟩ else ⟨2, by decide⟩,
       fun ⟨⟨x, hlt⟩, hx⟩ ↦ by match x, hlt with | 0, _ => exact (hx rfl).elim | 1, _ | 2, _ => rfl,
       fun ⟨i, hlt⟩ ↦ by match i, hlt with | 0, _ | 1, _ => rfl⟩

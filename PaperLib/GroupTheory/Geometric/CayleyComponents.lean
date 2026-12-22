@@ -108,6 +108,8 @@ axioms:
 * M. R. Bridson and A. Haefliger, *Metric Spaces of Non-Positive Curvature*, Grundlehren der
   mathematischen Wissenschaften 319, Springer-Verlag, Berlin (1999), Chapter I.8,
   doi:10.1007/978-3-662-12494-9.
+* Nico Lorenz, Marc Christian Zimmermann, *Diameter and Girth of Representation Graphs of
+  Quadratic Forms*, arXiv:2503.01721 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

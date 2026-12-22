@@ -52,6 +52,11 @@ open conjectures:
   `Finset.ErdosFranklPachThreeUniformConjecture`,
   `Finset.erdosFranklPachThreeUniformConjecture_def`,
   `Finset.erdosFranklPachThreeUniformConjecture_iff`, `Finset.exists_nontrivial_efp_witnesses`.
+
+## References
+
+* Tuan Tran, Zixiang Xu, *Beating the Ahlswede--Khachatrian bound for the Erdős--Frankl--Pach
+  problem*, arXiv:2606.23469 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -384,12 +389,13 @@ private lemma card_le_sub_one_of_sized_two_vcDim_le_one {n : ℕ} (hn : 4 ≤ n)
         obtain ⟨A, hA, rfl⟩ := Finset.mem_image.mp hA'
         rw [Finset.mem_erase] at hA
         have hwA : w ∉ A := fun hw_in ↦ hA.1 (hw_uniq A hA.2 hw_in)
-        have hsub : A.subtype (· ≠ w) = A.attach.image (fun x ↦ ⟨x.1, fun h ↦ hwA (h ▸ x.2)⟩) := by
+        have hsub : A.subtype (· ≠ w) =
+            A.attach.image (fun x ↦ ⟨x.val, fun h ↦ hwA (h ▸ x.property)⟩) := by
           ext ⟨y, hy⟩
           simp [Finset.mem_subtype]
         have hinj_att : Function.Injective
-            (fun x : {x // x ∈ A} ↦ (⟨x.1, fun h ↦ hwA (h ▸ x.2)⟩ : {y : α // y ≠ w})) :=
-          fun _ _ hab ↦ Subtype.ext (congrArg (fun z : {y : α // y ≠ w} ↦ z.1) hab)
+            (fun x : {x // x ∈ A} ↦ (⟨x.val, fun h ↦ hwA (h ▸ x.property)⟩ : {y : α // y ≠ w})) :=
+          fun _ _ hab ↦ Subtype.ext (congrArg (fun z : {y : α // y ≠ w} ↦ z.val) hab)
         rw [hsub, Finset.card_image_of_injective _ hinj_att, Finset.card_attach, hℱ hA.2]
       have hℱ'_vc : ℱ'.vcDim ≤ 1 := by
         rw [Finset.vcDim]
@@ -474,9 +480,9 @@ private lemma card_le_sub_one_of_sized_two_vcDim_le_one {n : ℕ} (hn : 4 ≤ n)
         rw [Finset.mem_erase] at heac_er hebc_er
         have hsh_e₁ : ℱ.Shatters e₁ := by
           intro t ht
-          have ha_t : a.1 ∈ t ∨ a.1 ∉ t := em (a.1 ∈ t)
-          have hb_t : b.1 ∈ t ∨ b.1 ∉ t := em (b.1 ∈ t)
-          have he₁_pair : e₁ = ({a.1, b.1} : Finset α) := by
+          have ha_t : a.val ∈ t ∨ a.val ∉ t := em (a.val ∈ t)
+          have hb_t : b.val ∈ t ∨ b.val ∉ t := em (b.val ∈ t)
+          have he₁_pair : e₁ = ({a.val, b.val} : Finset α) := by
             have hwa : w ∉ e₁ := fun hw_in ↦ Finset.disjoint_left.mp hdisj hw_in hw_mem
             ext x
             simp only [Finset.mem_insert, Finset.mem_singleton]
@@ -502,9 +508,9 @@ private lemma card_le_sub_one_of_sized_two_vcDim_le_one {n : ℕ} (hn : 4 ≤ n)
               (he₁_pair ▸ Finset.insert_subset_iff.mpr
                 ⟨hat, Finset.singleton_subset_iff.mpr hbt⟩) ht)⟩
           · refine ⟨eac, heac_er.2, ?_⟩
-            have ha_eac : a.1 ∈ eac := (Finset.mem_subtype).mp
+            have ha_eac : a.val ∈ eac := (Finset.mem_subtype).mp
               (heac_sub ▸ Finset.mem_insert_self a {c})
-            have hb_not_eac : b.1 ∉ eac := fun hb_eac ↦ by
+            have hb_not_eac : b.val ∉ eac := fun hb_eac ↦ by
               have hb' : b ∈ ({a, c} : Finset {x : α // x ≠ w}) :=
                 heac_sub ▸ (Finset.mem_subtype).mpr hb_eac
               rcases Finset.mem_insert.mp hb' with h | h
@@ -523,9 +529,9 @@ private lemma card_le_sub_one_of_sized_two_vcDim_le_one {n : ℕ} (hn : 4 ≤ n)
               · rw [Finset.mem_singleton.mp hx] at hxt
                 exact absurd hxt hbt
           · refine ⟨ebc, hebc_er.2, ?_⟩
-            have hb_ebc : b.1 ∈ ebc := (Finset.mem_subtype).mp
+            have hb_ebc : b.val ∈ ebc := (Finset.mem_subtype).mp
               (hebc_sub ▸ Finset.mem_insert_self b {c})
-            have ha_not_ebc : a.1 ∉ ebc := fun ha_ebc ↦ by
+            have ha_not_ebc : a.val ∉ ebc := fun ha_ebc ↦ by
               have ha' : a ∈ ({b, c} : Finset {x : α // x ≠ w}) :=
                 hebc_sub ▸ (Finset.mem_subtype).mpr ha_ebc
               rcases Finset.mem_insert.mp ha' with h | h

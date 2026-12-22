@@ -30,6 +30,11 @@ specialization to `Polynomial.Chebyshev.U` at `lam = 1`, and a counterexample fo
   `Polynomial.durand_gegenbauerPoly_one_eq_chebyshevU`,
   `Polynomial.not_durand_gegenbauerPoly_of_lt_one`: exact equality at `0` for even degrees,
   Chebyshev-II specialization at `lam = 1`, and necessity of `1 ≤ lam`.
+
+## References
+
+* Mehdi Hamzehnejad, Mohammad Mehdi Hosseini, Abbas Salemi, *An improved bound on Legendre
+  approximation*, arXiv:2207.13477 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

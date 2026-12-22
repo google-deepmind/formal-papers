@@ -44,6 +44,12 @@ witnesses across arities and nontrivial endomorphism operads.
   `CategoryTheory.Operad.pairwise_not_nonempty_iso`: initial, terminal, positive commutative, and
   Hadamard product operads, yielding `HasInitial`, `HasTerminal`, `HasBinaryProducts`, and
   `HasFiniteProducts` on `Operad.{v}`, together with strict pairwise non-isomorphism witnesses.
+
+## References
+
+* Dylan Rupel, David I. Spivak, *The operad of temporal wiring diagrams: formalizing a graphical
+  language for discrete-time processes*, arXiv:1307.6894 (2013) (source licensed under CC BY
+  3.0).
 -/
 
 @[expose] public section

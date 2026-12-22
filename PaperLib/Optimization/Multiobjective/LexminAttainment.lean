@@ -63,6 +63,8 @@ standard Lean axioms.
 * P. L. Yu, *Cone convexity, cone extreme points, and nondominated solutions in decision problems
   with multiobjectives*, J. Optim. Theory Appl. **14** (1974), 319–377,
   DOI `10.1007/bf00932614`.
+* Vladimir Gurvich, *Balanced flows for transshipment problems*, arXiv:2011.05481 (2020) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -88,29 +90,29 @@ variable {ι : Type*} [Fintype ι]
 supremum over `(k + 1)`-element subsets `A ⊆ Finset.univ` of the minimum of `ratioVec lam x` on
 `A`. -/
 noncomputable def kthLargestRatio (lam x : ι → ℝ) (k : Fin (Fintype.card ι)) : ℝ :=
-  let p : Finset (Finset ι) := Finset.univ.powersetCard (k.1 + 1)
+  let p : Finset (Finset ι) := Finset.univ.powersetCard (k.val + 1)
   have hp : p.Nonempty := Finset.powersetCard_nonempty.mpr (by simp [Nat.succ_le_of_lt k.isLt])
   p.attach.sup' (Finset.attach_nonempty_iff.mpr hp) fun s ↦
-    s.1.inf' (Finset.card_pos.mp <| by
-      rw [(Finset.mem_powersetCard.mp s.2).2]
+    s.val.inf' (Finset.card_pos.mp <| by
+      rw [(Finset.mem_powersetCard.mp s.property).2]
       exact Nat.succ_pos _) (ratioVec lam x)
 
 /-- **Superlevel characterization of `kthLargestRatio`**: `z ≤ kthLargestRatio lam x k` if and
 only if at least `k + 1` coordinates have `z ≤ ratioVec lam x i`. -/
 theorem le_kthLargestRatio_iff (lam x : ι → ℝ) (k : Fin (Fintype.card ι)) (z : ℝ) :
-    z ≤ kthLargestRatio lam x k ↔ k.1 + 1 ≤ levelSetSize lam x z := by
+    z ≤ kthLargestRatio lam x k ↔ k.val + 1 ≤ levelSetSize lam x z := by
   classical
   rw [kthLargestRatio, Finset.le_sup'_iff]
   constructor
   · rintro ⟨⟨A, hA⟩, -, hzA⟩
     rw [Finset.le_inf'_iff] at hzA
-    have hA_card : A.card = k.1 + 1 := (Finset.mem_powersetCard.mp hA).2
+    have hA_card : A.card = k.val + 1 := (Finset.mem_powersetCard.mp hA).2
     rw [← hA_card, levelSetSize_def]
     exact Finset.card_le_card fun i hi ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ i, hzA i hi⟩
   · intro hcard
     rw [levelSetSize_def] at hcard
     obtain ⟨A, hA_sub, hA_card⟩ := Finset.exists_subset_card_eq hcard
-    have hA_mem : A ∈ Finset.univ.powersetCard (k.1 + 1) :=
+    have hA_mem : A ∈ Finset.univ.powersetCard (k.val + 1) :=
       Finset.mem_powersetCard.mpr ⟨Finset.subset_univ A, hA_card⟩
     refine ⟨⟨A, hA_mem⟩, Finset.mem_attach _ _, ?_⟩
     rw [Finset.le_inf'_iff]
@@ -154,10 +156,10 @@ theorem forall_levelSetSize_eq_iff_forall_kthLargestRatio_eq (lam x y : ι → �
         (lt_of_le_of_ne (not_lt.mp hlt) (Ne.symm hne))
     have hle_card : levelSetSize lam y z ≤ Fintype.card ι := levelSetSize_le_card lam y z
     let k : Fin (Fintype.card ι) := ⟨levelSetSize lam y z - 1, by omega⟩
-    have hk_y : k.1 + 1 ≤ levelSetSize lam y z := by
+    have hk_y : k.val + 1 ≤ levelSetSize lam y z := by
       simp only [k]
       omega
-    have hk_x : ¬ (k.1 + 1 ≤ levelSetSize lam x z) := by
+    have hk_x : ¬ (k.val + 1 ≤ levelSetSize lam x z) := by
       simp only [k]
       omega
     have hzy : z ≤ kthLargestRatio lam y k := (le_kthLargestRatio_iff lam y k z).mpr hk_y
@@ -174,7 +176,7 @@ private lemma exists_first_kthLargestRatio_ne {lam x y : ι → ℝ}
       kthLargestRatio lam x ⟨k, hk⟩ ≠ kthLargestRatio lam y ⟨k, hk⟩ := by
     push Not at hne
     rcases hne with ⟨k, hk⟩
-    exact ⟨k.1, k.isLt, hk⟩
+    exact ⟨k.val, k.isLt, hk⟩
   classical
   let k₀ : ℕ := Nat.find hex
   rcases Nat.find_spec hex with ⟨hk₀_lt, hk₀_ne⟩
@@ -185,9 +187,9 @@ private lemma exists_first_kthLargestRatio_ne {lam x y : ι → ℝ}
 
 private lemma levelSetSize_le_of_kthLargestRatio_lt {lam x : ι → ℝ} {k : Fin (Fintype.card ι)}
     {w : ℝ} (hw : kthLargestRatio lam x k < w) :
-    levelSetSize lam x w ≤ k.1 := by
+    levelSetSize lam x w ≤ k.val := by
   by_contra hle
-  have h1 : k.1 + 1 ≤ levelSetSize lam x w := Nat.lt_of_not_ge hle
+  have h1 : k.val + 1 ≤ levelSetSize lam x w := Nat.lt_of_not_ge hle
   have h2 : w ≤ kthLargestRatio lam x k := (le_kthLargestRatio_iff lam x k w).mpr h1
   exact (not_le_of_gt hw) h2
 
@@ -198,8 +200,8 @@ private lemma levelSetSize_le_of_kthLargestRatio_eq_lt {lam x y : ι → ℝ}
     levelSetSize lam x w ≤ levelSetSize lam y w := by
   by_contra hlt
   have hgt : levelSetSize lam y w < levelSetSize lam x w := Nat.lt_of_not_ge hlt
-  have hle_k : levelSetSize lam x w ≤ k.1 := levelSetSize_le_of_kthLargestRatio_lt hx
-  have hy_lt_k : levelSetSize lam y w < k.1 := lt_of_lt_of_le hgt hle_k
+  have hle_k : levelSetSize lam x w ≤ k.val := levelSetSize_le_of_kthLargestRatio_lt hx
+  have hy_lt_k : levelSetSize lam y w < k.val := lt_of_lt_of_le hgt hle_k
   let j : Fin (Fintype.card ι) := ⟨levelSetSize lam y w, lt_trans hy_lt_k k.isLt⟩
   have hj_lt : j < k := hy_lt_k
   have hj_x : w ≤ kthLargestRatio lam x j := by
@@ -240,8 +242,8 @@ theorem lexminLt_iff_exists_kthLargestRatio_lt (lam x y : ι → ℝ) :
     · exfalso
       set u := kthLargestRatio lam x k
       rcases hlex with ⟨z, hz_lt, hz_eq⟩
-      have hux : k.1 + 1 ≤ levelSetSize lam x u := (le_kthLargestRatio_iff lam x k u).mp le_rfl
-      have huy : levelSetSize lam y u < k.1 + 1 := by
+      have hux : k.val + 1 ≤ levelSetSize lam x u := (le_kthLargestRatio_iff lam x k u).mp le_rfl
+      have huy : levelSetSize lam y u < k.val + 1 := by
         rw [← not_le, ← le_kthLargestRatio_iff]
         exact not_le_of_gt hgt
       have hu_lt : levelSetSize lam y u < levelSetSize lam x u := huy.trans_le hux
@@ -255,8 +257,8 @@ theorem lexminLt_iff_exists_kthLargestRatio_lt (lam x y : ι → ℝ) :
     set v := kthLargestRatio lam y k
     refine ⟨v, ?_, fun z' hz' ↦
       levelSetSize_eq_of_kthLargestRatio_lt hprev (hlt.trans hz') hz'⟩
-    have hvy : k.1 + 1 ≤ levelSetSize lam y v := (le_kthLargestRatio_iff lam y k v).mp le_rfl
-    have hvx : levelSetSize lam x v < k.1 + 1 := by
+    have hvy : k.val + 1 ≤ levelSetSize lam y v := (le_kthLargestRatio_iff lam y k v).mp le_rfl
+    have hvx : levelSetSize lam x v < k.val + 1 := by
       rw [← not_le, ← le_kthLargestRatio_iff]
       exact not_le_of_gt hlt
     exact hvx.trans_le hvy
@@ -345,7 +347,7 @@ private lemma lexminRefine_antitone {lam : ι → ℝ} {K₀ : Set (ι → ℝ)}
 private lemma mem_lexminRefine_of_eq {lam : ι → ℝ} {K₀ : Set (ι → ℝ)} {x y : ι → ℝ}
     (hx_all : x ∈ lexminRefine lam K₀ (Fintype.card ι)) (hy₀ : y ∈ K₀) {k : ℕ}
     (hk : k ≤ Fintype.card ι)
-    (heq : ∀ j : Fin (Fintype.card ι), j.1 < k →
+    (heq : ∀ j : Fin (Fintype.card ι), j.val < k →
       kthLargestRatio lam y j = kthLargestRatio lam x j) :
     y ∈ lexminRefine lam K₀ k := by
   induction k with
@@ -415,19 +417,19 @@ theorem existsUnique_isLexminMin {lam : ι → ℝ} (hlam : ∀ i, 0 < lam i)
       have hm_K₀ : midpoint ℝ xStar y ∈ K₀ := hK₀_conv.midpoint_mem hxStar_K₀ hyK₀
       obtain ⟨k, hlt, hprev⟩ :=
         (lexminLt_iff_exists_kthLargestRatio_lt lam (midpoint ℝ xStar y) xStar).mp hm_lex
-      have hm_ref : midpoint ℝ xStar y ∈ lexminRefine lam K₀ k.1 :=
+      have hm_ref : midpoint ℝ xStar y ∈ lexminRefine lam K₀ k.val :=
         mem_lexminRefine_of_eq hxStar hm_K₀ (Nat.le_of_lt k.isLt)
           (fun j hj ↦ hprev j hj)
-      have hxStar_ref : xStar ∈ lexminRefine lam K₀ (k.1 + 1) :=
+      have hxStar_ref : xStar ∈ lexminRefine lam K₀ (k.val + 1) :=
         lexminRefine_antitone (Nat.succ_le_of_lt k.isLt) hxStar
       simp only [lexminRefine, k.isLt, ↓reduceDIte, Set.mem_ofPred_eq] at hxStar_ref
       have hle := hxStar_ref.2 (midpoint ℝ xStar y) hm_ref
       linarith
     · obtain ⟨k, hk_ne, hprev⟩ := exists_first_kthLargestRatio_ne hall
-      have hy_ref : y ∈ lexminRefine lam K₀ k.1 :=
+      have hy_ref : y ∈ lexminRefine lam K₀ k.val :=
         mem_lexminRefine_of_eq hxStar hyK₀ (Nat.le_of_lt k.isLt)
           (fun j hj ↦ (hprev j hj).symm)
-      have hxStar_ref : xStar ∈ lexminRefine lam K₀ (k.1 + 1) :=
+      have hxStar_ref : xStar ∈ lexminRefine lam K₀ (k.val + 1) :=
         lexminRefine_antitone (Nat.succ_le_of_lt k.isLt) hxStar
       simp only [lexminRefine, k.isLt, ↓reduceDIte, Set.mem_ofPred_eq] at hxStar_ref
       have hle : kthLargestRatio lam xStar k ≤ kthLargestRatio lam y k := hxStar_ref.2 y hy_ref

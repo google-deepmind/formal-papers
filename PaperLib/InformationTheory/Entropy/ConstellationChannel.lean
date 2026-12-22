@@ -250,7 +250,7 @@ private lemma integrable_logb_sum_exp_mul_complexGaussianPDF {ι : Type*} {X : F
 private lemma constellationCondEntropy_subtype {ι : Type*} (X : Finset ι) (eff : ι → ℂ)
     (σ : ℝ) :
     constellationCondEntropy X eff σ =
-      constellationCondEntropy (Finset.univ : Finset ↥X) (fun m : ↥X ↦ eff m.1) σ := by
+      constellationCondEntropy (Finset.univ : Finset ↥X) (fun m : ↥X ↦ eff m.val) σ := by
   simp only [constellationCondEntropy_def, Finset.card_univ, Fintype.card_coe]
   congr 2
   refine (Finset.sum_coe_sort X fun m ↦ complexGaussianExpect σ fun n ↦
@@ -258,12 +258,12 @@ private lemma constellationCondEntropy_subtype {ι : Type*} (X : Finset ι) (eff
   refine Finset.sum_congr rfl fun m _ ↦ ?_
   congr 1; ext n; congr 1
   exact (Finset.sum_coe_sort X
-    (fun l ↦ Real.exp (-Complex.normSq (eff m.1 - eff l + n) / σ ^ 2))).symm
+    (fun l ↦ Real.exp (-Complex.normSq (eff m.val - eff l + n) / σ ^ 2))).symm
 
 private lemma constellationMutualInfo_subtype {ι : Type*} (X : Finset ι) (eff : ι → ℂ)
     (σ : ℝ) :
     constellationMutualInfo X eff σ =
-      constellationMutualInfo (Finset.univ : Finset ↥X) (fun m : ↥X ↦ eff m.1) σ := by
+      constellationMutualInfo (Finset.univ : Finset ↥X) (fun m : ↥X ↦ eff m.val) σ := by
   rw [constellationMutualInfo_def, constellationMutualInfo_def, constellationCondEntropy_subtype,
     Finset.card_univ, Fintype.card_coe]
 
@@ -420,7 +420,7 @@ theorem constellationMutualInfo_le_logb_card {ι : Type*} {X : Finset ι} (hX : 
   let : Nonempty ↥X := hX.to_subtype
   rw [constellationMutualInfo_subtype,
     constellationMutualInfo_eq_constellationAWGNMutualInfoBits _ hσ]
-  have hle := constellationAWGNMutualInfoBits_le_logb_card (fun m : ↥X ↦ eff m.1) (σ ^ 2)⁻¹
+  have hle := constellationAWGNMutualInfoBits_le_logb_card (fun m : ↥X ↦ eff m.val) (σ ^ 2)⁻¹
   rwa [Fintype.card_coe] at hle
 
 /-- Strict alphabet bound `constellationMutualInfo X eff σ < Real.logb 2 (X.card : ℝ)` when
@@ -433,7 +433,7 @@ theorem constellationMutualInfo_lt_logb_card {ι : Type*} {X : Finset ι} (hcard
   have hcard' : 1 < Fintype.card ↥X := by simpa only [Fintype.card_coe] using hcard
   rw [constellationMutualInfo_subtype,
     constellationMutualInfo_eq_constellationAWGNMutualInfoBits _ hσ]
-  have hlt := constellationAWGNMutualInfoBits_lt_logb_card hcard' (fun m : ↥X ↦ eff m.1)
+  have hlt := constellationAWGNMutualInfoBits_lt_logb_card hcard' (fun m : ↥X ↦ eff m.val)
     (inv_pos.mpr (sq_pos_of_pos hσ))
   rwa [Fintype.card_coe] at hlt
 
@@ -616,7 +616,7 @@ theorem constellationCondEntropyApprox_le_logb_card {ι : Type*} (X : Finset ι)
     (σ : ℝ) : constellationCondEntropyApprox X eff σ ≤ Real.logb 2 (X.card : ℝ) := by
   by_cases hX : X = ∅
   · subst hX; simp [constellationCondEntropyApprox_def]
-  · have hne : X.Nonempty := Finset.nonempty_iff_ne_empty.mpr hX
+  · have hne : X.Nonempty := Finset.ne_empty_iff_nonempty.mp hX
     have hcard_pos : (0 : ℝ) < X.card := Nat.cast_pos.mpr hne.card_pos
     rw [constellationCondEntropyApprox_def]
     have hsum_le : ∑ m ∈ X, Real.logb 2

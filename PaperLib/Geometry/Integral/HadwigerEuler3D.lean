@@ -46,6 +46,11 @@ invariance, closed-ball evaluation, and concrete non-vacuity and negative witnes
 - `IntegralGeometry.hadwigerEuler3D_unitBall`,
   `IntegralGeometry.hadwigerEuler3D_two_disjoint_balls`,
   `IntegralGeometry.not_isConvexRing_ball_fin_three`
+
+## References
+
+* Rhoslyn Coles, Myfanwy E. Evans, *Can solvents tie knots? Helical folds of biopolymers in
+  liquid environments*, arXiv:2412.20181 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

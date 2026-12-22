@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import PaperLib.RingTheory.GeneralizedInverse.SpectralIdempotent
 
+import Mathlib.Algebra.Ring.Action.ConjAct
 import PaperLib.Analysis.Matrix.OrderedSchur
 import PaperLib.RingTheory.GeneralizedInverse.PolynomialIndex
 import TauCeti.Data.Matrix.Block
@@ -100,6 +101,9 @@ proofs rely strictly on standard Lean axioms (`propext`, `Classical.choice`, `Qu
   CMS Books in Mathematics 15, Springer, New York, NY, 2003, doi:10.1007/b97366.
 - M. P. Drazin, *Pseudo-Inverses in Associative Rings and Semigroups*, The American Mathematical
   Monthly 65 (1958), 506–514, doi:10.1080/00029890.1958.11991949.
+* Alexander Schütz, Fabia Bayer, Remco I. Leine, *Koopman-based stability analysis of
+  differential-algebraic equations with applications to frictional multibody systems*,
+  arXiv:2607.17339 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -486,17 +490,19 @@ theorem isDrazinInverseOf_fromBlocks_zero₂₁ {R : Matrix m m S} (B : Matrix m
   have hu : (u : Matrix m m S) = R := hR.unit_spec
   let s := sylvesterUnit u B hN
   have hdiag := isDrazinInverseOf_fromBlocks_zero_offDiag u hN
-  have hmap := hdiag.map (Units.conjRingEquiv s)
-  have hblock : (Units.conjRingEquiv s) (fromBlocks (u : Matrix m m S) 0 0 N) =
-      fromBlocks R B 0 N := by
-    rw [Units.conjRingEquiv_apply, conj_sylvesterUnit u B hN, hu]
-  have hinv_block : (Units.conjRingEquiv s) (fromBlocks (↑u⁻¹ : Matrix m m S) 0 0 0) =
+  let e := MulSemiringAction.toRingEquiv (ConjAct (Matrix (m ⊕ n) (m ⊕ n) S)ˣ)
+    (Matrix (m ⊕ n) (m ⊕ n) S) (ConjAct.toConjAct s)
+  have hmap := hdiag.map e
+  have hblock : e (fromBlocks (u : Matrix m m S) 0 0 N) = fromBlocks R B 0 N := by
+    change (s : Matrix (m ⊕ n) (m ⊕ n) S) * fromBlocks (u : Matrix m m S) 0 0 N *
+        (↑s⁻¹ : Matrix (m ⊕ n) (m ⊕ n) S) = _
+    rw [conj_sylvesterUnit u B hN, hu]
+  have hinv_block : e (fromBlocks (↑u⁻¹ : Matrix m m S) 0 0 0) =
       fromBlocks (↑u⁻¹ : Matrix m m S)
         (∑ j ∈ Finset.range k, (↑u⁻¹ : Matrix m m S) ^ (j + 2) * B * N ^ j) 0 0 := by
-    rw [Units.conjRingEquiv_apply]
-    change fromBlocks (1 : Matrix m m S) (nilpotentSylvesterElim u B N k) 0 1 *
+    change fromBlocks (1 : Matrix m m S) (nilpotentSylvesterElim u B N k) 0 (1 : Matrix n n S) *
         fromBlocks (↑u⁻¹ : Matrix m m S) 0 0 0 *
-        fromBlocks (1 : Matrix m m S) (-nilpotentSylvesterElim u B N k) 0 1 = _
+        fromBlocks (1 : Matrix m m S) (-nilpotentSylvesterElim u B N k) 0 (1 : Matrix n n S) = _
     rw [fromBlocks_multiply, fromBlocks_multiply]
     simp only [Matrix.one_mul, Matrix.mul_one, Matrix.zero_mul, Matrix.mul_zero, add_zero]
     congr 1

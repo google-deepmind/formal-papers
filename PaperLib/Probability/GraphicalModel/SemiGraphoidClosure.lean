@@ -26,6 +26,11 @@ d-separation.
 - `InformationTheory.IsPolymatroidRank.isFinsetSemiGraphoid_condMutualInfo_eq_zero`,
   `InformationTheory.IsPolymatroidRank.condMutualInfo_eq_zero_of_semiGraphoidClosure`
 - `ProbabilityTheory.dSeparated_imp_semiGraphoidClosure_recursiveBasis`
+
+## References
+
+* Batya Kenig, *Approximate Implication for Probabilistic Graphical Models*, arXiv:2310.13942
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -74,11 +79,11 @@ theorem IsAcyclic.dSeparated_weak_transitivity {D : Digraph V} (hD : D.IsAcyclic
   obtain ⟨x, hx, γ₁, hγ₁, p, hp⟩ := hn1; obtain ⟨γ₂, hγ₂, y, hy, q, hq⟩ := hn2
   rw [Set.mem_singleton_iff] at hγ₁ hγ₂; subst γ₁ γ₂
   have hp_ne : ∀ k, k + 1 < p.length → p.getVert (k + 1) ≠ γ := fun k hk heq ↦ by
-    have := hp.2.getVert_injOn (by rw [Set.mem_ofPred_eq]; omega)
-      (by rw [Set.mem_ofPred_eq]) (heq.trans p.getVert_length.symm); omega
+    have := hp.2.getVert_injOn (by rw [Set.mem_Iic]; omega)
+      (Set.mem_Iic.mpr le_rfl) (heq.trans p.getVert_length.symm); omega
   have hq_ne : ∀ k, k + 1 < q.length → q.getVert (k + 1) ≠ γ := fun k hk heq ↦ by
-    have := hq.2.getVert_injOn (by rw [Set.mem_ofPred_eq]; omega)
-      (by rw [Set.mem_ofPred_eq]; exact Nat.zero_le _) (heq.trans q.getVert_zero.symm); omega
+    have := hq.2.getVert_injOn (by rw [Set.mem_Iic]; omega)
+      (by rw [Set.mem_Iic]; exact Nat.zero_le _) (heq.trans q.getVert_zero.symm); omega
   have hint : ∀ {u w} (r : D.toSimpleGraphInclusive.Walk u w), D.IsActiveWalk Z r →
       (∀ k, k + 1 < r.length → r.getVert (k + 1) ≠ γ) →
       ∀ k, k + 1 < r.length →
@@ -637,9 +642,9 @@ private lemma dSeparated_subtype_ne [DecidableEq V] {D : Digraph V} {s : V}
     (hsep : D.DSeparated (A : Set V) (B : Set V) (C : Set V)) :
     let V' := {u : V // u ≠ s}
     (D.induce {u : V | u ≠ s}).DSeparated
-      ((A.attach.image fun x ↦ ⟨x.1, fun h ↦ hsA (h ▸ x.2)⟩ : Finset V') : Set V')
-      ((B.attach.image fun x ↦ ⟨x.1, fun h ↦ hsB (h ▸ x.2)⟩ : Finset V') : Set V')
-      ((C.attach.image fun x ↦ ⟨x.1, fun h ↦ hsC (h ▸ x.2)⟩ : Finset V') : Set V') := by
+      ((A.attach.image fun x ↦ ⟨x.val, fun h ↦ hsA (h ▸ x.property)⟩ : Finset V') : Set V')
+      ((B.attach.image fun x ↦ ⟨x.val, fun h ↦ hsB (h ▸ x.property)⟩ : Finset V') : Set V')
+      ((C.attach.image fun x ↦ ⟨x.val, fun h ↦ hsC (h ▸ x.property)⟩ : Finset V') : Set V') := by
   intro V' a' ha' b' hb' p' hp'
   let hom : (D.induce {u : V | u ≠ s}).toSimpleGraphInclusive →g D.toSimpleGraphInclusive :=
     ⟨Subtype.val, fun hadj ↦ by
@@ -647,18 +652,18 @@ private lemma dSeparated_subtype_ne [DecidableEq V] {D : Digraph V} {s : V}
         Digraph.induce_adj] at hadj ⊢
       exact ⟨fun h ↦ hadj.1 (Subtype.ext h), hadj.2⟩⟩
   have hmem_coe : ∀ {W : Finset V} {hsW : s ∉ W} {u' : V'},
-      u' ∈ ((W.attach.image fun x ↦ ⟨x.1, fun h ↦ hsW (h ▸ x.2)⟩ : Finset V') : Set V') ↔
-        u'.1 ∈ (W : Set V) := fun {W hsW u'} ↦ by
+      u' ∈ ((W.attach.image fun x ↦ ⟨x.val, fun h ↦ hsW (h ▸ x.property)⟩ : Finset V') : Set V') ↔
+        u'.val ∈ (W : Set V) := fun {W hsW u'} ↦ by
     simp only [Finset.mem_coe, Finset.mem_image, Finset.mem_attach, true_and]
-    exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.2, fun hu ↦ ⟨⟨u'.1, hu⟩, Subtype.ext rfl⟩⟩
+    exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.property, fun hu ↦ ⟨⟨u'.val, hu⟩, Subtype.ext rfl⟩⟩
   have hlift_reach : ∀ {x y : V'},
-      ReflTransGen (D.induce {u : V | u ≠ s}).Adj x y → ReflTransGen D.Adj x.1 y.1 := by
+      ReflTransGen (D.induce {u : V | u ≠ s}).Adj x y → ReflTransGen D.Adj x.val y.val := by
     intro x y hxy; induction hxy with
     | refl => exact .refl
     | tail _ hadj ih => exact ih.tail (Digraph.induce_adj.mp hadj)
   have hg : ∀ {u w : V'}
       (q : (D.induce {u : V | u ≠ s}).toSimpleGraphInclusive.Walk u w) (i : ℕ),
-      (q.map hom).getVert i = (q.getVert i).1 := by
+      (q.map hom).getVert i = (q.getVert i).val := by
     intro u w q; induction q with
     | nil => intro i; rfl
     | cons _ _ ih => intro i; cases i with | zero => rfl | succ i => exact ih i
@@ -668,7 +673,7 @@ private lemma dSeparated_subtype_ne [DecidableEq V] {D : Digraph V} {s : V}
   rw [SimpleGraph.Walk.length_map] at hk; rw [hg p' k, hg p' (k + 1), hg p' (k + 2)]
   obtain ⟨hcol, hnon⟩ := hp'.1.2.2 k hk
   exact ⟨fun hc ↦ let ⟨c', hc', hr⟩ := hcol ⟨Digraph.induce_adj.mpr hc.1,
-      Digraph.induce_adj.mpr hc.2⟩; ⟨c'.1, hmem_coe.mp hc', hlift_reach hr⟩,
+      Digraph.induce_adj.mpr hc.2⟩; ⟨c'.val, hmem_coe.mp hc', hlift_reach hr⟩,
     fun hnc hC ↦ hnon (fun hc ↦ hnc ⟨Digraph.induce_adj.mp hc.1, Digraph.induce_adj.mp hc.2⟩)
       (hmem_coe.mpr hC)⟩
 
@@ -705,24 +710,24 @@ private lemma semiGraphoidClosure_recursiveBasis_of_dSeparated_aux (n : ℕ) :
       let ι : Fin (Fintype.card V') → Fin (Fintype.card V) := fun i ↦ ⟨i.val, by omega⟩
       have hι_ne : ∀ i : Fin (Fintype.card V'), σ (ι i) ≠ v_max := fun i heq ↦ by
         have := congrArg Fin.val (σ.injective heq); dsimp [ι, k_last] at this; omega
-      have hinv_lt : ∀ u : V', (σ.symm u.1).val < Fintype.card V' := fun u ↦ by
-        have hne : σ.symm u.1 ≠ k_last := fun h ↦
-          u.2 (by simpa [v_max] using (Equiv.symm_apply_eq σ).mp h)
-        have hval : (σ.symm u.1).val ≠ m := fun h ↦ hne (Fin.ext h)
-        have hlt := (σ.symm u.1).isLt; omega
+      have hinv_lt : ∀ u : V', (σ.symm u.val).val < Fintype.card V' := fun u ↦ by
+        have hne : σ.symm u.val ≠ k_last := fun h ↦
+          u.property (by simpa [v_max] using (Equiv.symm_apply_eq σ).mp h)
+        have hval : (σ.symm u.val).val ≠ m := fun h ↦ hne (Fin.ext h)
+        have hlt := (σ.symm u.val).isLt; omega
       let σ' : Fin (Fintype.card V') ≃ V' :=
-        { toFun := fun i ↦ ⟨σ (ι i), hι_ne i⟩, invFun := fun u ↦ ⟨(σ.symm u.1).val, hinv_lt u⟩,
+        { toFun := fun i ↦ ⟨σ (ι i), hι_ne i⟩, invFun := fun u ↦ ⟨(σ.symm u.val).val, hinv_lt u⟩,
           left_inv := fun i ↦ by ext; simp [ι], right_inv := fun u ↦ by ext; simp [ι] }
       have hσ' : D'.IsTopologicalOrdering σ' := by
         rw [Digraph.isTopologicalOrdering_iff]; intro i j hij hadj
         exact hσ (Fin.lt_def.mpr hij) (Digraph.induce_adj.mp hadj)
       let liftFin : ∀ {W : Finset V}, v_max ∉ W → Finset V' := fun {W} hvW ↦
-        W.attach.image fun x ↦ ⟨x.1, fun h ↦ hvW (h ▸ x.2)⟩
+        W.attach.image fun x ↦ ⟨x.val, fun h ↦ hvW (h ▸ x.property)⟩
       have hlift_map : ∀ {W : Finset V} (hvW : v_max ∉ W), (liftFin hvW).map f = W := by
         intro W hvW; ext u
         simp only [liftFin, f, Finset.mem_map, Finset.mem_image, Finset.mem_attach, true_and,
           Function.Embedding.coeFn_mk]
-        exact ⟨fun ⟨_, ⟨x, hx⟩, hxu⟩ ↦ hxu ▸ hx ▸ x.2,
+        exact ⟨fun ⟨_, ⟨x, hx⟩, hxu⟩ ↦ hxu ▸ hx ▸ x.property,
           fun huW ↦ ⟨⟨u, fun h ↦ hvW (h ▸ huW)⟩, ⟨⟨u, huW⟩, rfl⟩, rfl⟩⟩
       have hdisj_lift : ∀ {U W : Finset V} (hvU : v_max ∉ U) (hvW : v_max ∉ W),
           Disjoint U W → Disjoint (liftFin hvU) (liftFin hvW) := fun hvU hvW hUW ↦ by

@@ -56,6 +56,12 @@ Euclidean division, and elementary factorial divisibility and growth bounds.
   `⌊(a : K) / b⌋` to exact Euclidean division in `ℕ` and `ℤ`.
 - `PaperLib.Int.emod_dvd_factorial_pred`, `PaperLib.Nat.lt_factorial_pred`,
   `PaperLib.Nat.sq_le_factorial_pred`: factorial divisibility and growth bounds for `(p - 1)!`.
+
+## References
+
+* Vincent Wang, Nikhil Sampath, Eric Yule, Ethan Wang, *Using Elementary Techniques to
+  Characterize the Relationship Between Wythoff's Game and the Golden Ratio*, arXiv:2310.07735
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

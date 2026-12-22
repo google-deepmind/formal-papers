@@ -30,6 +30,12 @@ together with the epicenter criterion characterizing `H ≤ Z^*(L)` by the vanis
   `M(L ⧸ H)` and `M(L)`.
 - `LieSuperalgebra.le_epicenter_iff_range_centralExtensionMap_eq_bot`: `H ≤ epicenter ℒ` if and
   only if `LinearMap.range (centralExtensionMap P hH hHZ) = ⊥`.
+
+## References
+
+* Ibrahem Yakzan Hasan, Rudra Narayan Padhan, *Finite-dimensional nilpotent Lie superalgebras of
+  class two and skew-supersymmetric bilinear maps*, arXiv:2303.15088 (2023) (source licensed
+  under CC0 1.0).
 -/
 
 public section
@@ -117,11 +123,11 @@ private lemma bracket_derived_comap_center_mem (P : FreePresentation ℒ ℱ)
 private noncomputable def centralExtensionPre (P : FreePresentation ℒ ℱ)
     {H : Submodule R L} (hHZ : H ≤ centerSubmodule ℒ) :
     F →ₗ[R] ↥H →ₗ[R] schurMultiplier P := by
-  have hmk_indep : ∀ (x : F) (z : ↥H) (s₁ s₂ : F) (hs₁ : P.π s₁ = z.1) (hs₂ : P.π s₂ = z.1),
+  have hmk_indep : ∀ (x : F) (z : ↥H) (s₁ s₂ : F) (hs₁ : P.π s₁ = z.val) (hs₂ : P.π s₂ = z.val),
       schurMultiplier.mk P ⟨bracket ℱ x s₁, bracket_mem_ker_of_mem_comap_center P hHZ x
-        (hs₁ ▸ z.2)⟩ =
+        (hs₁ ▸ z.property)⟩ =
       schurMultiplier.mk P ⟨bracket ℱ x s₂, bracket_mem_ker_of_mem_comap_center P hHZ x
-        (hs₂ ▸ z.2)⟩ := fun x z s₁ s₂ hs₁ hs₂ ↦ by
+        (hs₂ ▸ z.property)⟩ := fun x z s₁ s₂ hs₁ hs₂ ↦ by
     refine (schurMultiplier.mk_eq_iff P _ _).mpr ?_
     change bracket ℱ x s₁ - bracket ℱ x s₂ ∈ bracketIdeal ℱ P.π.kerSubmodule
     rw [← map_sub]
@@ -130,30 +136,30 @@ private noncomputable def centralExtensionPre (P : FreePresentation ℒ ℱ)
   refine
     { toFun := fun x ↦
         { toFun := fun z ↦
-            let s := Classical.choose (P.surjective z.1)
-            have hs : P.π s = z.1 := Classical.choose_spec (P.surjective z.1)
+            let s := Classical.choose (P.surjective z.val)
+            have hs : P.π s = z.val := Classical.choose_spec (P.surjective z.val)
             schurMultiplier.mk P ⟨bracket ℱ x s,
-              bracket_mem_ker_of_mem_comap_center P hHZ x (hs ▸ z.2)⟩
+              bracket_mem_ker_of_mem_comap_center P hHZ x (hs ▸ z.property)⟩
           map_add' := fun z₁ z₂ ↦ by
-            let s₁ := Classical.choose (P.surjective z₁.1)
-            have hs₁ : P.π s₁ = z₁.1 := Classical.choose_spec (P.surjective z₁.1)
-            let s₂ := Classical.choose (P.surjective z₂.1)
-            have hs₂ : P.π s₂ = z₂.1 := Classical.choose_spec (P.surjective z₂.1)
-            have hs₁₂ : P.π (s₁ + s₂) = (z₁ + z₂).1 := by
+            let s₁ := Classical.choose (P.surjective z₁.val)
+            have hs₁ : P.π s₁ = z₁.val := Classical.choose_spec (P.surjective z₁.val)
+            let s₂ := Classical.choose (P.surjective z₂.val)
+            have hs₂ : P.π s₂ = z₂.val := Classical.choose_spec (P.surjective z₂.val)
+            have hs₁₂ : P.π (s₁ + s₂) = (z₁ + z₂).val := by
               rw [map_add, hs₁, hs₂]; rfl
             exact (hmk_indep x (z₁ + z₂) _ (s₁ + s₂)
-              (Classical.choose_spec (P.surjective (z₁ + z₂).1)) hs₁₂).trans
+              (Classical.choose_spec (P.surjective (z₁ + z₂).val)) hs₁₂).trans
               ((congrArg (schurMultiplier.mk P)
                 (Subtype.ext (map_add (bracket ℱ x) s₁ s₂))).trans
                 (schurMultiplier.mk_add P _ _))
           map_smul' := fun r z ↦ by
-            let s := Classical.choose (P.surjective z.1)
-            have hs : P.π s = z.1 := Classical.choose_spec (P.surjective z.1)
-            have hrs : P.π (r • s) = (r • z).1 := by
+            let s := Classical.choose (P.surjective z.val)
+            have hs : P.π s = z.val := Classical.choose_spec (P.surjective z.val)
+            have hrs : P.π (r • s) = (r • z).val := by
               rw [map_smul, hs]; rfl
             rw [RingHom.id_apply]
             exact (hmk_indep x (r • z) _ (r • s)
-              (Classical.choose_spec (P.surjective (r • z).1)) hrs).trans
+              (Classical.choose_spec (P.surjective (r • z).val)) hrs).trans
               ((congrArg (schurMultiplier.mk P)
                 (Subtype.ext (map_smul (bracket ℱ x) r s))).trans
                 (schurMultiplier.mk_smul P r _)) }
@@ -187,15 +193,15 @@ private lemma centralExtensionPre_eq_zero_of_mem_derived (P : FreePresentation �
   have hr : x - d ∈ P.π.kerSubmodule :=
     P.π.mem_kerSubmodule_iff.mpr (by rw [map_sub, hdx', sub_self])
   ext z
-  rcases P.surjective z.1 with ⟨s, hs⟩
-  have hz : z = ⟨P.π s, hs ▸ z.2⟩ := Subtype.ext hs.symm
+  rcases P.surjective z.val with ⟨s, hs⟩
+  have hz : z = ⟨P.π s, hs ▸ z.property⟩ := Subtype.ext hs.symm
   rw [hz, centralExtensionPre_apply, LinearMap.zero_apply, schurMultiplier.mk_eq_zero_iff]
   change bracket ℱ x s ∈ bracketIdeal ℱ P.π.kerSubmodule
   have hsplit : bracket ℱ x s = bracket ℱ d s + bracket ℱ (x - d) s := by
     rw [← LinearMap.add_apply, ← map_add, add_sub_cancel]
   rw [hsplit]
   exact add_mem
-    (bracket_derived_comap_center_mem P hH hHZ hd (hs ▸ z.2))
+    (bracket_derived_comap_center_mem P hH hHZ hd (hs ▸ z.property))
     (bracket_mem_bracketIdeal_right ℱ P.π.isGradedIdeal_kerSubmodule.isGradedSubmodule hr s)
 
 private noncomputable def abelQuotEquiv (P : FreePresentation ℒ ℱ) :
@@ -244,7 +250,7 @@ noncomputable def centralExtensionMap (P : FreePresentation ℒ ℱ)
       ((derivedSubmodule ℒ).comap P.π.toLinearMap).mkQ x :=
     (abelQuotEquiv P).symm_apply_eq.mpr rfl
   rw [centralExtensionMap, TensorProduct.lift.tmul, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, heq]
+    LinearEquiv.coe_toLinearMap, heq]
   exact centralExtensionPre_apply P hHZ x hs
 
 private lemma mem_quotient_ker_iff (P : FreePresentation ℒ ℱ)
@@ -279,9 +285,9 @@ private lemma quotientMultiplierMap_mk (P : FreePresentation ℒ ℱ)
     let _ := decompositionQuotientGrading ℒ hH.isGradedSubmodule
     let _ := quotientLieSuperalgebra ℒ hH
     quotientMultiplierMap P hH (schurMultiplier.mk P x) =
-      schurMultiplier.mk (P.quotient hH) ⟨x.1, x.2.1,
-        (mem_quotient_ker_iff P hH x.1).mpr
-          (by rw [P.π.mem_kerSubmodule_iff.mp x.2.2]; exact zero_mem H)⟩ := by
+      schurMultiplier.mk (P.quotient hH) ⟨x.val, x.property.1,
+        (mem_quotient_ker_iff P hH x.val).mpr
+          (by rw [P.π.mem_kerSubmodule_iff.mp x.property.2]; exact zero_mem H)⟩ := by
   intro _ _
   rw [schurMultiplier.mk_def, schurMultiplier.mk_def]
   rfl
@@ -300,16 +306,16 @@ def transgressionMap (P : FreePresentation ℒ ℱ)
     ((P.π.toLinearMap.comp
       (derivedSubmodule ℱ ⊓ (P.quotient hH).π.kerSubmodule).subtype).codRestrict
       (H ⊓ derivedSubmodule ℒ) fun x ↦
-        ⟨(mem_quotient_ker_iff P hH x.1).mp x.2.2,
-         P.π.map_derivedSubmodule_le ⟨x.1, x.2.1, rfl⟩⟩)
+        ⟨(mem_quotient_ker_iff P hH x.val).mp x.property.2,
+         P.π.map_derivedSubmodule_le ⟨x.val, x.property.1, rfl⟩⟩)
     (fun x hx ↦ by
       rw [LinearMap.mem_ker]
       apply Subtype.ext
-      change P.π x.1 = 0
-      have hmem : P.π x.1 ∈ bracketIdeal ℒ H :=
+      change P.π x.val = 0
+      have hmem : P.π x.val ∈ bracketIdeal ℒ H :=
         P.π.map_bracketIdeal_le (by
           rintro _ ⟨s, hs, rfl⟩
-          exact (mem_quotient_ker_iff P hH s).mp hs) ⟨x.1, hx, rfl⟩
+          exact (mem_quotient_ker_iff P hH s).mp hs) ⟨x.val, hx, rfl⟩
       rw [bracketIdeal_eq_bot_of_le_center ℒ hHZ, Submodule.mem_bot] at hmem
       exact hmem)
 
@@ -319,8 +325,8 @@ private lemma transgressionMap_mk (P : FreePresentation ℒ ℱ)
     let _ := quotientLieSuperalgebra ℒ hH
     ∀ x : ↥(derivedSubmodule ℱ ⊓ (P.quotient hH).π.kerSubmodule),
       transgressionMap P hH hHZ (schurMultiplier.mk (P.quotient hH) x) =
-        ⟨P.π x.1, (mem_quotient_ker_iff P hH x.1).mp x.2.2,
-          P.π.map_derivedSubmodule_le ⟨x.1, x.2.1, rfl⟩⟩ := by
+        ⟨P.π x.val, (mem_quotient_ker_iff P hH x.val).mp x.property.2,
+          P.π.map_derivedSubmodule_le ⟨x.val, x.property.1, rfl⟩⟩ := by
   intro _ _ x
   rw [schurMultiplier.mk_def]
   rfl
@@ -352,11 +358,11 @@ theorem range_quotientMultiplierMap_eq_ker_transgressionMap (P : FreePresentatio
   · rintro _ ⟨q, rfl⟩
     rcases schurMultiplier.mk_surjective P q with ⟨x, rfl⟩
     rw [LinearMap.mem_ker, quotientMultiplierMap_mk P hH, transgressionMap_mk P hH hHZ]
-    exact Subtype.ext (P.π.mem_kerSubmodule_iff.mp x.2.2)
+    exact Subtype.ext (P.π.mem_kerSubmodule_iff.mp x.property.2)
   · intro q hq
     rcases schurMultiplier.mk_surjective (P.quotient hH) q with ⟨x, rfl⟩
     rw [LinearMap.mem_ker, transgressionMap_mk P hH hHZ, Subtype.ext_iff] at hq
-    exact ⟨schurMultiplier.mk P ⟨x.1, x.2.1, P.π.mem_kerSubmodule_iff.mpr hq⟩,
+    exact ⟨schurMultiplier.mk P ⟨x.val, x.property.1, P.π.mem_kerSubmodule_iff.mpr hq⟩,
       quotientMultiplierMap_mk P hH _⟩
 
 /-- Exactness at `M(L)` in the central-ideal exact sequence:
@@ -375,11 +381,11 @@ theorem range_centralExtensionMap_eq_ker_quotientMultiplierMap (P : FreePresenta
       rw [map_add, map_add, hu, hv, add_zero])
     rcases Submodule.Quotient.mk_surjective _ q with ⟨l, rfl⟩
     rcases P.surjective l with ⟨x, rfl⟩
-    rcases P.surjective z.1 with ⟨s, hs⟩
-    have hz : z = ⟨P.π s, hs ▸ z.2⟩ := Subtype.ext hs.symm
+    rcases P.surjective z.val with ⟨s, hs⟩
+    have hz : z = ⟨P.π s, hs ▸ z.property⟩ := Subtype.ext hs.symm
     rw [hz, centralExtensionMap_tmul, quotientMultiplierMap_mk P hH,
       schurMultiplier.mk_eq_zero_iff]
-    exact bracket_mem_bracketIdeal ℱ x ((mem_quotient_ker_iff P hH s).mpr (hs ▸ z.2))
+    exact bracket_mem_bracketIdeal ℱ x ((mem_quotient_ker_iff P hH s).mpr (hs ▸ z.property))
   · intro q hq
     rcases schurMultiplier.mk_surjective P q with ⟨x, rfl⟩
     rw [LinearMap.mem_ker, quotientMultiplierMap_mk P hH, schurMultiplier.mk_eq_zero_iff] at hq
@@ -439,7 +445,7 @@ theorem range_centralExtensionMap_eq_ker_quotientMultiplierMap (P : FreePresenta
       have hsH : P.π s ∈ H := (mem_quotient_ker_iff P hH s).mp hs
       refine ⟨(Submodule.Quotient.mk (P.π a) : L ⧸ derivedSubmodule ℒ) ⊗ₜ[R] ⟨P.π s, hsH⟩, ?_⟩
       rw [centralExtensionMap_tmul]
-    exact hsub x.1 hq x.2
+    exact hsub x.val hq x.property
 
 private lemma centralExtensionMap_comp_iso (P₁ : FreePresentation ℒ ℱ₁) (P₂ : FreePresentation ℒ ℱ₂)
     {H : Submodule R L} (hH : IsGradedIdeal ℒ H) (hHZ : H ≤ centerSubmodule ℒ) :
@@ -449,17 +455,18 @@ private lemma centralExtensionMap_comp_iso (P₁ : FreePresentation ℒ ℱ₁) 
   intro q z
   rcases Submodule.Quotient.mk_surjective _ q with ⟨l, rfl⟩
   rcases P₁.surjective l with ⟨x, rfl⟩
-  rcases P₁.surjective z.1 with ⟨s, hs⟩
-  have hz : z = ⟨P₁.π s, hs ▸ z.2⟩ := Subtype.ext hs.symm
+  rcases P₁.surjective z.val with ⟨s, hs⟩
+  have hz : z = ⟨P₁.π s, hs ▸ z.property⟩ := Subtype.ext hs.symm
   let φ := Classical.choose (P₁.lifting ℱ₂ P₂.π P₂.surjective)
   have hφ : P₂.π.comp φ = P₁.π := Classical.choose_spec (P₁.lifting ℱ₂ P₂.π P₂.surjective)
   have hφx : P₂.π (φ x) = P₁.π x := (Hom.comp_apply P₂.π φ x).symm.trans
     (congrArg (fun g : Hom _ ℱ₁ ℒ ↦ g x) hφ)
   have hφs : P₂.π (φ s) = P₁.π s := (Hom.comp_apply P₂.π φ s).symm.trans
     (congrArg (fun g : Hom _ ℱ₁ ℒ ↦ g s) hφ)
-  rw [hz, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [hz, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     centralExtensionMap_tmul, schurMultiplierIso_mk, ← hφx,
-    show (⟨P₁.π s, hs ▸ z.2⟩ : ↥H) = ⟨P₂.π (φ s), hφs ▸ hs ▸ z.2⟩ from Subtype.ext hφs.symm,
+    show (⟨P₁.π s, hs ▸ z.property⟩ : ↥H) = ⟨P₂.π (φ s), hφs ▸ hs ▸ z.property⟩ from
+      Subtype.ext hφs.symm,
     centralExtensionMap_tmul]
   exact congrArg (schurMultiplier.mk P₂) (Subtype.ext (φ.map_bracket x s))
 
@@ -544,13 +551,13 @@ private def quotRingGrading {R R₀ M : Type*} [CommRing R] [CommRing R₀]
         LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.id_apply,
         DirectSum.coeLinearMap_lof]
       rcases eq_zero_or_eq_one i with rfl | rfl
-      · have h0 : p 0 y.1 = y := Subtype.ext (proj_of_mem_same ℳ y.2)
-        have h1 : p 1 y.1 = 0 :=
-          Subtype.ext (proj_of_mem_ne ℳ y.2 (by decide : (0 : ZMod 2) ≠ 1))
+      · have h0 : p 0 y.val = y := Subtype.ext (proj_of_mem_same ℳ y.property)
+        have h1 : p 1 y.val = 0 :=
+          Subtype.ext (proj_of_mem_ne ℳ y.property (by decide : (0 : ZMod 2) ≠ 1))
         rw [h0, h1, map_zero, add_zero]
-      · have h0 : p 0 y.1 = 0 :=
-          Subtype.ext (proj_of_mem_ne ℳ y.2 (by decide : (1 : ZMod 2) ≠ 0))
-        have h1 : p 1 y.1 = y := Subtype.ext (proj_of_mem_same ℳ y.2)
+      · have h0 : p 0 y.val = 0 :=
+          Subtype.ext (proj_of_mem_ne ℳ y.property (by decide : (1 : ZMod 2) ≠ 0))
+        have h1 : p 1 y.val = y := Subtype.ext (proj_of_mem_same ℳ y.property)
         rw [h0, h1, map_zero, zero_add])
 
 @[instance_reducible] private def quotRingLieSuperalgebra {R R₀ M : Type*} [CommRing R]
@@ -608,13 +615,13 @@ private def restrictRingGrading {R R₀ M : Type*} [CommRing R] [CommRing R₀]
         LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.id_apply,
         DirectSum.coeLinearMap_lof]
       rcases eq_zero_or_eq_one i with rfl | rfl
-      · have h0 : p 0 y.1 = y := Subtype.ext (proj_of_mem_same ℳ y.2)
-        have h1 : p 1 y.1 = 0 :=
-          Subtype.ext (proj_of_mem_ne ℳ y.2 (by decide : (0 : ZMod 2) ≠ 1))
+      · have h0 : p 0 y.val = y := Subtype.ext (proj_of_mem_same ℳ y.property)
+        have h1 : p 1 y.val = 0 :=
+          Subtype.ext (proj_of_mem_ne ℳ y.property (by decide : (0 : ZMod 2) ≠ 1))
         rw [h0, h1, map_zero, add_zero]
-      · have h0 : p 0 y.1 = 0 :=
-          Subtype.ext (proj_of_mem_ne ℳ y.2 (by decide : (1 : ZMod 2) ≠ 0))
-        have h1 : p 1 y.1 = y := Subtype.ext (proj_of_mem_same ℳ y.2)
+      · have h0 : p 0 y.val = 0 :=
+          Subtype.ext (proj_of_mem_ne ℳ y.property (by decide : (1 : ZMod 2) ≠ 0))
+        have h1 : p 1 y.val = y := Subtype.ext (proj_of_mem_same ℳ y.property)
         rw [h0, h1, map_zero, zero_add])
 
 @[instance_reducible] private def restrictRingLieSuperalgebra {R R₀ M : Type*} [CommRing R]
@@ -647,7 +654,7 @@ private def restrictRingGrading {R R₀ M : Type*} [CommRing R] [CommRing R₀]
     (hjac : ∀ {i j : ZMod 2} {x y : L} (z : L), x ∈ ℒ₀ i → y ∈ ℒ₀ j →
       br x (bracket ℒ₀ y z) = br (bracket ℒ₀ x y) z + koszulSign i j • br y (bracket ℒ₀ x z)) :
     let _ := decompositionDirectProdGrading ℒ₀ 𝒟
-    LieSuperalgebra R₀ (directProdGrading ℒ₀ 𝒟) :=
+    LieSuperalgebra R₀ (TauCeti.Graded.prod ℒ₀ 𝒟) :=
   let _ := decompositionDirectProdGrading ℒ₀ 𝒟
   { bracket := LinearMap.mk₂ R₀
       (fun p q ↦ (bracket ℒ₀ p.1 q.1, br p.1 q.1))
@@ -662,19 +669,19 @@ private def restrictRingGrading {R R₀ M : Type*} [CommRing R] [CommRing R₀]
       (fun r₀ p q ↦ Prod.ext
         (map_smul (bracket ℒ₀ p.1) r₀ q.1) (map_smul (br p.1) r₀ q.1))
     bracket_mem_grading := fun {_ _ _ _} hp hq ↦
-      mem_directProdGrading_iff.mpr
-        ⟨bracket_mem_grading (mem_directProdGrading_iff.mp hp).1
-          (mem_directProdGrading_iff.mp hq).1,
-         hmem (mem_directProdGrading_iff.mp hp).1 (mem_directProdGrading_iff.mp hq).1⟩
+      TauCeti.Graded.mem_prod.mpr
+        ⟨bracket_mem_grading (TauCeti.Graded.mem_prod.mp hp).1
+          (TauCeti.Graded.mem_prod.mp hq).1,
+         hmem (TauCeti.Graded.mem_prod.mp hp).1 (TauCeti.Graded.mem_prod.mp hq).1⟩
     bracket_skew := fun {_ _ _ _} hp hq ↦
       Prod.ext
-        (bracket_skew (mem_directProdGrading_iff.mp hp).1 (mem_directProdGrading_iff.mp hq).1)
-        (hskew (mem_directProdGrading_iff.mp hp).1 (mem_directProdGrading_iff.mp hq).1)
+        (bracket_skew (TauCeti.Graded.mem_prod.mp hp).1 (TauCeti.Graded.mem_prod.mp hq).1)
+        (hskew (TauCeti.Graded.mem_prod.mp hp).1 (TauCeti.Graded.mem_prod.mp hq).1)
     bracket_jacobi := fun {_ _ _ _} r hp hq ↦
       Prod.ext
-        (bracket_jacobi r.1 (mem_directProdGrading_iff.mp hp).1
-          (mem_directProdGrading_iff.mp hq).1)
-        (hjac r.1 (mem_directProdGrading_iff.mp hp).1 (mem_directProdGrading_iff.mp hq).1) }
+        (bracket_jacobi r.1 (TauCeti.Graded.mem_prod.mp hp).1
+          (TauCeti.Graded.mem_prod.mp hq).1)
+        (hjac r.1 (TauCeti.Graded.mem_prod.mp hp).1 (TauCeti.Graded.mem_prod.mp hq).1) }
 
 private lemma centralCocycleLieSuperalgebra_bracket_apply {R₀ L D : Type*} [CommRing R₀]
     [AddCommGroup L] [_root_.Module R₀ L] [AddCommGroup D] [_root_.Module R₀ D]
@@ -689,7 +696,7 @@ private lemma centralCocycleLieSuperalgebra_bracket_apply {R₀ L D : Type*} [Co
     (p q : L × D) :
     let _ := decompositionDirectProdGrading ℒ₀ 𝒟
     let _ := centralCocycleLieSuperalgebra ℒ₀ 𝒟 br hmem hskew hjac
-    bracket (directProdGrading ℒ₀ 𝒟) p q = (bracket ℒ₀ p.1 q.1, br p.1 q.1) := by
+    bracket (TauCeti.Graded.prod ℒ₀ 𝒟) p q = (bracket ℒ₀ p.1 q.1, br p.1 q.1) := by
   intro _ _
   change (centralCocycleLieSuperalgebra ℒ₀ 𝒟 br hmem hskew hjac).bracket p q = _
   rw [centralCocycleLieSuperalgebra]
@@ -766,7 +773,7 @@ private lemma le_epicenter_forward_of_ringHom
       (by rw [map_smul]; exact _root_.Module.mem_annihilator.mp hr (P.π a))
   let D := derivedSubmodule 𝒢
   let mD : _root_.Module R₀ D := quotRingModule toR₀ htoR₀_surj fun r hr d ↦
-    Subtype.ext (hann_der r (hker_ann r hr) d.1 d.2)
+    Subtype.ext (hann_der r (hker_ann r hr) d.val d.property)
   have hbrG_well : ∀ (a₁ a₂ b₁ b₂ : F), P.π a₁ = P.π a₂ → P.π b₁ = P.π b₂ →
       qG (bracket ℱ a₁ b₁) = qG (bracket ℱ a₂ b₂) := fun a₁ a₂ b₁ b₂ ha hb ↦ by
     have ha' : a₁ - a₂ ∈ P.π.kerSubmodule :=
@@ -836,7 +843,7 @@ private lemma le_epicenter_forward_of_ringHom
         rw [← map_smul, ← LinearMap.smul_apply, ← map_smul]
         exact hbrG_well _ _ _ _ hr.symm rfl) }
   have hbrL_apply : ∀ (a b : F),
-      (brL (P.π a) (P.π b)).1 = qG (bracket ℱ a b) := fun a b ↦
+      (brL (P.π a) (P.π b)).val = qG (bracket ℱ a b) := fun a b ↦
     hbrG_well _ a _ b (Classical.choose_spec (P.surjective (P.π a)))
       (Classical.choose_spec (P.surjective (P.π b)))
   let _ := mL
@@ -844,17 +851,18 @@ private lemma le_epicenter_forward_of_ringHom
   let _ := sℒ₀
   let _ := mD
   let 𝒟 : ZMod 2 → Submodule R₀ D := fun i ↦
-    { carrier := {d | d.1 ∈ 𝒢 i}
+    { carrier := {d | d.val ∈ 𝒢 i}
       zero_mem' := (𝒢 i).zero_mem
       add_mem' := fun ha hb ↦ (𝒢 i).add_mem ha hb
       smul_mem' := fun r₀ {d} hd ↦ (𝒢 i).smul_mem _ hd }
   let d𝒟 : DirectSum.Decomposition 𝒟 :=
     let pD (i : ZMod 2) : D →ₗ[R₀] ↥(𝒟 i) :=
-      { toFun := fun d ↦ ⟨⟨proj 𝒢 i d.1, isGradedSubmodule_derivedSubmodule 𝒢 i d.1 d.2⟩,
-          proj_mem 𝒢 i d.1⟩
-        map_add' := fun a b ↦ Subtype.ext (Subtype.ext (map_add _ a.1 b.1))
+      { toFun := fun d ↦
+          ⟨⟨proj 𝒢 i d.val, isGradedSubmodule_derivedSubmodule 𝒢 i d.val d.property⟩,
+            proj_mem 𝒢 i d.val⟩
+        map_add' := fun a b ↦ Subtype.ext (Subtype.ext (map_add _ a.val b.val))
         map_smul' := fun r₀ d ↦ Subtype.ext (Subtype.ext
-          (map_smul (proj 𝒢 i) (Classical.choose (htoR₀_surj r₀)) d.1)) }
+          (map_smul (proj 𝒢 i) (Classical.choose (htoR₀_surj r₀)) d.val)) }
     DirectSum.Decomposition.ofLinearMap 𝒟
       ((DirectSum.lof R₀ (ZMod 2) (fun i ↦ ↥(𝒟 i)) 0).comp (pD 0) +
         (DirectSum.lof R₀ (ZMod 2) (fun i ↦ ↥(𝒟 i)) 1).comp (pD 1))
@@ -862,22 +870,24 @@ private lemma le_epicenter_forward_of_ringHom
         rw [LinearMap.comp_apply, LinearMap.add_apply, map_add, LinearMap.comp_apply,
           LinearMap.comp_apply, LinearMap.id_apply, DirectSum.coeLinearMap_lof,
           DirectSum.coeLinearMap_lof]
-        exact Subtype.ext (proj_zero_add_proj_one 𝒢 d.1))
+        exact Subtype.ext (proj_zero_add_proj_one 𝒢 d.val))
       (DirectSum.linearMap_ext R₀ fun i ↦ LinearMap.ext fun y ↦ by
         rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.add_apply, LinearMap.comp_apply,
           LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.id_apply,
           DirectSum.coeLinearMap_lof]
         rcases eq_zero_or_eq_one i with rfl | rfl
-        · have h0 : pD 0 y.1 = y := Subtype.ext (Subtype.ext (proj_of_mem_same 𝒢 y.2))
-          have h1 : pD 1 y.1 = 0 :=
-            Subtype.ext (Subtype.ext (proj_of_mem_ne 𝒢 y.2 (by decide : (0 : ZMod 2) ≠ 1)))
+        · have h0 : pD 0 y.val = y := Subtype.ext (Subtype.ext (proj_of_mem_same 𝒢 y.property))
+          have h1 : pD 1 y.val = 0 :=
+            Subtype.ext (Subtype.ext
+              (proj_of_mem_ne 𝒢 y.property (by decide : (0 : ZMod 2) ≠ 1)))
           rw [h0, h1, map_zero, add_zero]
-        · have h0 : pD 0 y.1 = 0 :=
-            Subtype.ext (Subtype.ext (proj_of_mem_ne 𝒢 y.2 (by decide : (1 : ZMod 2) ≠ 0)))
-          have h1 : pD 1 y.1 = y := Subtype.ext (Subtype.ext (proj_of_mem_same 𝒢 y.2))
+        · have h0 : pD 0 y.val = 0 :=
+            Subtype.ext (Subtype.ext
+              (proj_of_mem_ne 𝒢 y.property (by decide : (1 : ZMod 2) ≠ 0)))
+          have h1 : pD 1 y.val = y := Subtype.ext (Subtype.ext (proj_of_mem_same 𝒢 y.property))
           rw [h0, h1, map_zero, zero_add])
   let _ := d𝒟
-  let ℰL : ZMod 2 → Submodule R₀ (L × D) := directProdGrading ℒ₀ 𝒟
+  let ℰL : ZMod 2 → Submodule R₀ (L × D) := TauCeti.Graded.prod ℒ₀ 𝒟
   let dℰL := decompositionDirectProdGrading ℒ₀ 𝒟
   let sℰL := centralCocycleLieSuperalgebra ℒ₀ 𝒟 brL
     (fun {i j x y} hx hy ↦ by
@@ -887,7 +897,7 @@ private lemma le_epicenter_forward_of_ringHom
         ⟨proj_mem ℱ i a, by rw [← P.π.proj_map i a, ha, proj_of_mem_same ℒ hx]⟩
       have hb' : proj ℱ j b ∈ ℱ j ∧ P.π (proj ℱ j b) = y :=
         ⟨proj_mem ℱ j b, by rw [← P.π.proj_map j b, hb, proj_of_mem_same ℒ hy]⟩
-      change (brL x y).1 ∈ 𝒢 (i + j)
+      change (brL x y).val ∈ 𝒢 (i + j)
       rw [← ha'.2, ← hb'.2, hbrL_apply, qG.map_bracket]
       change bracket (quotientGrading ℱ (bracketIdeal ℱ P.π.kerSubmodule))
         (mkQ ℱ hbr_ker (proj ℱ i a)) (mkQ ℱ hbr_ker (proj ℱ j b)) ∈
@@ -903,7 +913,7 @@ private lemma le_epicenter_forward_of_ringHom
       have hb' : proj ℱ j b ∈ ℱ j ∧ P.π (proj ℱ j b) = y :=
         ⟨proj_mem ℱ j b, by rw [← P.π.proj_map j b, hb, proj_of_mem_same ℒ hy]⟩
       apply Subtype.ext
-      change (brL x y).1 = -(koszulSign i j • (brL y x).1)
+      change (brL x y).val = -(koszulSign i j • (brL y x).val)
       rw [← ha'.2, ← hb'.2, hbrL_apply, hbrL_apply, qG.map_bracket, qG.map_bracket]
       change bracket (quotientGrading ℱ (bracketIdeal ℱ P.π.kerSubmodule))
         (mkQ ℱ hbr_ker (proj ℱ i a)) (mkQ ℱ hbr_ker (proj ℱ j b)) =
@@ -921,12 +931,12 @@ private lemma le_epicenter_forward_of_ringHom
       have hb' : proj ℱ j b ∈ ℱ j ∧ P.π (proj ℱ j b) = y :=
         ⟨proj_mem ℱ j b, by rw [← P.π.proj_map j b, hb, proj_of_mem_same ℒ hy]⟩
       apply Subtype.ext
-      change (brL x (bracket ℒ y z)).1 =
-        (brL (bracket ℒ x y) z + koszulSign i j • brL y (bracket ℒ x z)).1
+      change (brL x (bracket ℒ y z)).val =
+        (brL (bracket ℒ x y) z + koszulSign i j • brL y (bracket ℒ x z)).val
       rw [← ha'.2, ← hb'.2, ← hc, ← P.π.map_bracket, ← P.π.map_bracket, ← P.π.map_bracket]
-      change (brL (P.π (proj ℱ i a)) (P.π (bracket ℱ (proj ℱ j b) c))).1 =
-        (brL (P.π (bracket ℱ (proj ℱ i a) (proj ℱ j b))) (P.π c)).1 +
-          koszulSign i j • (brL (P.π (proj ℱ j b)) (P.π (bracket ℱ (proj ℱ i a) c))).1
+      change (brL (P.π (proj ℱ i a)) (P.π (bracket ℱ (proj ℱ j b) c))).val =
+        (brL (P.π (bracket ℱ (proj ℱ i a) (proj ℱ j b))) (P.π c)).val +
+          koszulSign i j • (brL (P.π (proj ℱ j b)) (P.π (bracket ℱ (proj ℱ i a) c))).val
       rw [hbrL_apply, hbrL_apply, hbrL_apply, qG.map_bracket, qG.map_bracket,
         qG.map_bracket, qG.map_bracket, qG.map_bracket, qG.map_bracket]
       change bracket (quotientGrading ℱ (bracketIdeal ℱ P.π.kerSubmodule))
@@ -944,10 +954,10 @@ private lemma le_epicenter_forward_of_ringHom
       rw [mkQ_apply, mkQ_apply, mkQ_apply]
       exact bracket_jacobi ((bracketIdeal ℱ P.π.kerSubmodule).mkQ c)
         (mkQ_mem_quotientGrading ℱ _ ha'.1) (mkQ_mem_quotientGrading ℱ _ hb'.1))
-  let ψ : Hom _ (freeLieSuperGrading R₀ ↥(ℒ₀ 0) ↥(ℒ₀ 1)) (directProdGrading ℒ₀ 𝒟) :=
+  let ψ : Hom _ (freeLieSuperGrading R₀ ↥(ℒ₀ 0) ↥(ℒ₀ 1)) (TauCeti.Graded.prod ℒ₀ 𝒟) :=
     FreeLieSuperalgebra.lift
-      (fun x ↦ ⟨(x.1, 0), mem_directProdGrading_iff.mpr ⟨x.2, zero_mem _⟩⟩)
-      (fun y ↦ ⟨(y.1, 0), mem_directProdGrading_iff.mpr ⟨y.2, zero_mem _⟩⟩)
+      (fun x ↦ ⟨(x.val, 0), TauCeti.Graded.mem_prod.mpr ⟨x.property, zero_mem _⟩⟩)
+      (fun y ↦ ⟨(y.val, 0), TauCeti.Graded.mem_prod.mpr ⟨y.property, zero_mem _⟩⟩)
   have hψ_fst : ∀ w : F₀, (ψ w).1 = π₀₀ w := by
     let f₁ : Hom _ (freeLieSuperGrading R₀ ↥(ℒ₀ 0) ↥(ℒ₀ 1)) ℒ₀ :=
       { toLinearMap :=
@@ -955,17 +965,17 @@ private lemma le_epicenter_forward_of_ringHom
             map_add' := fun a b ↦ congrArg Prod.fst (map_add ψ a b)
             map_smul' := fun r₀ z ↦ congrArg Prod.fst (map_smul ψ r₀ z) }
         map_mem' := LieSuperalgebra.map_mem_of_add_zero fun _ _ hz ↦ by
-          rw [add_zero]; exact (mem_directProdGrading_iff.mp (ψ.map_mem_grading hz)).1
+          rw [add_zero]; exact (TauCeti.Graded.mem_prod.mp (ψ.map_mem_grading hz)).1
         map_bracket' := fun a b ↦ by
           change (ψ (bracket ℱ₀_base a b)).1 = bracket ℒ₀ (ψ a).1 (ψ b).1
           rw [ψ.map_bracket, centralCocycleLieSuperalgebra_bracket_apply] }
     have huniq : f₁ = π₀₀ := FreeLieSuperalgebra.lift_unique _ _ f₁
       (fun x ↦ congrArg Prod.fst
         (FreeLieSuperalgebra.lift_ofEven_apply (R := R₀)
-          (ℒ := directProdGrading ℒ₀ 𝒟) _ _ x))
+          (ℒ := TauCeti.Graded.prod ℒ₀ 𝒟) _ _ x))
       (fun y ↦ congrArg Prod.fst
         (FreeLieSuperalgebra.lift_ofOdd_apply (R := R₀)
-          (ℒ := directProdGrading ℒ₀ 𝒟) _ _ y))
+          (ℒ := TauCeti.Graded.prod ℒ₀ 𝒟) _ _ y))
     exact fun w ↦ congrArg (fun g : Hom _ (freeLieSuperGrading R₀ ↥(ℒ₀ 0) ↥(ℒ₀ 1)) ℒ₀ ↦ g w) huniq
   have hψ_br_ker : ∀ w ∈ bracketIdeal (freeLieSuperGrading R₀ ↥(ℒ₀ 0) ↥(ℒ₀ 1)) π₀₀.kerSubmodule,
       ψ w = 0 := by
@@ -980,7 +990,7 @@ private lemma le_epicenter_forward_of_ringHom
     apply Prod.ext
     · change bracket ℒ (ψ a).1 (ψ r).1 = 0; rw [hr1, map_zero]
     · apply Subtype.ext
-      change (brL (ψ a).1 (ψ r).1).1 = 0
+      change (brL (ψ a).1 (ψ r).1).val = 0
       rw [hr1, map_zero]; rfl
   let _ := mF₀
   let _ := dℱ₀
@@ -1029,12 +1039,12 @@ private lemma le_epicenter_forward_of_ringHom
     rw [map_add]; exact Submodule.add_mem _ hu hv)
   rcases Submodule.Quotient.mk_surjective _ q with ⟨l, rfl⟩
   rcases P.surjective l with ⟨x, rfl⟩
-  rcases P.surjective z.1 with ⟨s, hs⟩
-  have hz : z = ⟨P.π s, hs ▸ z.2⟩ := Subtype.ext hs.symm
+  rcases P.surjective z.val with ⟨s, hs⟩
+  have hz : z = ⟨P.π s, hs ▸ z.property⟩ := Subtype.ext hs.symm
   rw [hz, centralExtensionMap_tmul, Submodule.mem_bot,
     schurMultiplier.mk_eq_zero_iff]
   have hs_epi : P.π s ∈ (centerSubmodule ℰ₀).map p₀.toLinearMap :=
-    epicenter_le_map_center hp₀ (hHepi (hs ▸ z.2))
+    epicenter_le_map_center hp₀ (hHepi (hs ▸ z.property))
   have hps₀ : p₀ (mkQ ℱ₀ hbr₀ (φ s)) = P.π s := by
     rw [mkQ_apply, Submodule.mkQ_apply, quotientLift_mkQ]
     exact (Hom.comp_apply π₀ φ s).symm.trans (congrArg (fun g : Hom _ ℱ ℒ ↦ g s) hφ)
@@ -1057,11 +1067,11 @@ private lemma le_epicenter_forward_of_ringHom
     (Hom.comp_apply π₀ φ x).symm.trans (congrArg (fun g : Hom _ ℱ ℒ ↦ g x) hφ)
   have hps : π₀₀ (φ s) = P.π s :=
     (Hom.comp_apply π₀ φ s).symm.trans (congrArg (fun g : Hom _ ℱ ℒ ↦ g s) hφ)
-  have hsnd : (ψ (φ (bracket ℱ x s))).2.1 = qG (bracket ℱ x s) := by
+  have hsnd : (ψ (φ (bracket ℱ x s))).2.val = qG (bracket ℱ x s) := by
     rw [φ.map_bracket]
-    change (ψ (bracket ℱ₀_base (φ x) (φ s))).2.1 = qG (bracket ℱ x s)
+    change (ψ (bracket ℱ₀_base (φ x) (φ s))).2.val = qG (bracket ℱ x s)
     rw [ψ.map_bracket, centralCocycleLieSuperalgebra_bracket_apply]
-    change (brL (ψ (φ x)).1 (ψ (φ s)).1).1 = qG (bracket ℱ x s)
+    change (brL (ψ (φ x)).1 (ψ (φ s)).1).val = qG (bracket ℱ x s)
     rw [hψ_fst, hψ_fst, hpx, hps, hbrL_apply]
   have hqG0 : qG (bracket ℱ x s) = 0 := by
     rw [← hsnd, hψ0]; rfl

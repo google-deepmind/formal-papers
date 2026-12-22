@@ -76,6 +76,11 @@ $\mathrm{rd}(G)$ of finite simple graphs (`SimpleGraph V`), building on
   `SimpleGraph.sSup_ncard_edgeSet_rainbowDisconnectionNumber_le_eq_of_odd`
 - `SimpleGraph.witness_minSizeRainbowDisconnectionGraph_four_two`,
   `SimpleGraph.witness_maxSizeRainbowDisconnection_fin_five_two`
+
+## References
+
+* Zhiwei Guo, Haixing Zhao, Hong-Jian Lai, Yaping Mao, *On the regular k-independence number of
+  graphs*, arXiv:1505.04867 (2015) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

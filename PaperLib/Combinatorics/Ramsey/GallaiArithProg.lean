@@ -42,6 +42,11 @@ progressions (Gallai--van der Waerden theory) on initial intervals `Fin N` and `
   color-image factorization and prefix restriction theorems.
 - `Nat.gallaiVanDerWaerden_one_left`, `Nat.gallaiVanDerWaerden_one_three_three`,
   `Nat.gallaiVanDerWaerden_two_three_three`: small exact evaluations and separation witnesses.
+
+## References
+
+* Yuan Si, *Complete Determination of the Gallai--van der Waerden Number
+  \(\mathrm{GW}(r;3,3)\)*, arXiv:2610.30711 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -90,7 +95,7 @@ theorem HasRainbowArithProg.of_zero {N k : ℕ} {c : Fin N → κ} (hk : k = 0) 
 /-- A single point `x : Fin N` witnesses `Nat.HasRainbowArithProg` whenever `k ≤ 1`. -/
 theorem HasRainbowArithProg.of_one {N k : ℕ} {c : Fin N → κ} (x : Fin N) (hk : k ≤ 1) :
     HasRainbowArithProg N k c := by
-  refine ⟨x.1, 1, Nat.zero_lt_one, fun u hu ↦ ?_, fun u₁ u₂ hu₁ hu₂ _ ↦ by omega⟩
+  refine ⟨x.val, 1, Nat.zero_lt_one, fun u hu ↦ ?_, fun u₁ u₂ hu₁ hu₂ _ ↦ by omega⟩
   obtain rfl : u = 0 := by omega
   simp
 
@@ -119,8 +124,9 @@ theorem HasRainbowArithProg.of_injective {N k : ℕ} {c : Fin N → κ} (hc : Fu
 theorem HasRainbowArithProg.le_card [Fintype κ] {N k : ℕ} {c : Fin N → κ}
     (h : HasRainbowArithProg N k c) : k ≤ Fintype.card κ := by
   rcases h with ⟨a, d, _, hlt, hinj⟩
-  have hf : Function.Injective (fun u : Fin k ↦ c ⟨a + u.1 * d, hlt u.1 u.2⟩) := fun u₁ u₂ heq ↦
-    Fin.ext (hinj u₁.1 u₂.1 u₁.2 u₂.2 heq)
+  have hf : Function.Injective (fun u : Fin k ↦ c ⟨a + u.val * d, hlt u.val u.isLt⟩) :=
+      fun u₁ u₂ heq ↦
+    Fin.ext (hinj u₁.val u₂.val u₁.isLt u₂.isLt heq)
   simpa using Fintype.card_le_of_injective _ hf
 
 /-- No coloring `c : Fin N → Fin r` admits a rainbow `k`-term progression when `r < k`. -/
@@ -703,10 +709,10 @@ theorem exists_surjective_factor_card {N : ℕ} {κ : Type*} [DecidableEq κ] (c
   let img : Finset κ := Finset.univ.image c
   let equiv : img ≃ Fin img.card := Fintype.equivFinOfCardEq (Fintype.card_coe img)
   refine ⟨fun x ↦ equiv ⟨c x, Finset.mem_image_of_mem c (Finset.mem_univ x)⟩,
-    fun y ↦ (equiv.symm y).1, ?_, fun _ _ h ↦ equiv.symm.injective (Subtype.ext h),
+    fun y ↦ (equiv.symm y).val, ?_, fun _ _ h ↦ equiv.symm.injective (Subtype.ext h),
     funext fun x ↦ by simp⟩
   intro y
-  obtain ⟨x, _, hx⟩ := Finset.mem_image.mp (equiv.symm y).2
+  obtain ⟨x, _, hx⟩ := Finset.mem_image.mp (equiv.symm y).property
   have hsub : (⟨c x, Finset.mem_image_of_mem c (Finset.mem_univ x)⟩ : img) = equiv.symm y :=
     Subtype.ext hx
   exact ⟨x, by simp [hsub]⟩

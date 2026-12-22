@@ -76,6 +76,8 @@ stable first-order linear filters `z'(t) = -a * z(t) + p(t)`:
   Springer, 1987, `doi:10.1007/978-3-662-12607-3`.
 - G. Floquet, *Sur les équations différentielles linéaires à coefficients périodiques*,
   *Ann. Sci. Éc. Norm. Supér.* 12 (1883), 47–88, `doi:10.24033/asens.220`.
+* Ram Massas, Michael Margaliot, *Gain of Entrainment in Nonlinear Cascades*, arXiv:2608.15214
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -660,13 +662,14 @@ theorem continuousOn_scalarPeriodicFilter_param (T a : ℝ) {U : Set ℝ} {p : �
     (hp : ContinuousOn p.uncurry (U ×ˢ univ)) :
     ContinuousOn (fun q : ℝ × ℝ ↦ scalarPeriodicFilter T a (p q.1) q.2) (U ×ˢ univ) := by
   rw [continuousOn_iff_continuous_domRestrict]
-  let G : ↥(U ×ˢ (univ : Set ℝ)) → ℝ → ℝ := fun q u ↦ Real.exp (-a * u) * p q.1.1 (q.1.2 - u)
+  let G : ↥(U ×ˢ (univ : Set ℝ)) → ℝ → ℝ := fun q u ↦ Real.exp (-a * u) * p q.val.1 (q.val.2 - u)
   have hG : Continuous G.uncurry := by
     have hmap : Continuous (fun r : ↥(U ×ˢ (univ : Set ℝ)) × ℝ ↦
-        (⟨(r.1.1.1, r.1.1.2 - r.2), ⟨r.1.2.1, mem_univ _⟩⟩ : ↥(U ×ˢ (univ : Set ℝ)))) := by
+        (⟨(r.1.val.1, r.1.val.2 -
+            r.2), ⟨r.1.property.1, mem_univ _⟩⟩ : ↥(U ×ˢ (univ : Set ℝ)))) := by
       refine Continuous.subtype_mk ?_ _
-      exact (continuous_fst.comp (continuous_subtype_val.comp continuous_fst)).prodMk
-        ((continuous_snd.comp (continuous_subtype_val.comp continuous_fst)).sub continuous_snd)
+      exact (continuous_fst.comp (continuous_subtypeVal.comp continuous_fst)).prodMk
+        ((continuous_snd.comp (continuous_subtypeVal.comp continuous_fst)).sub continuous_snd)
     have hp_restr : Continuous ((U ×ˢ (univ : Set ℝ)).domRestrict p.uncurry) :=
       continuousOn_iff_continuous_domRestrict.mp hp
     exact ((Real.continuous_exp.comp (continuous_const.mul continuous_snd)).mul

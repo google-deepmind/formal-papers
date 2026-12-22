@@ -369,7 +369,7 @@ public lemma isLatticeCubeTiling_exists_matrix {n : ℕ} {L : AddSubgroup (Fin n
     simpa [matrixIntHom, Matrix.mulVec, dotProduct, hA, mul_comm] using hi
   · rintro ⟨z, rfl⟩
     have hmem : (∑ j : Fin n, z j • (b j : Fin n → ℝ)) ∈ L :=
-      L.sum_mem fun j _ => L.zsmul_mem (b j).2 (z j)
+      L.sum_mem fun j _ => L.zsmul_mem (b j).property (z j)
     convert hmem using 1
     ext i
     simp [matrixIntHom, Matrix.mulVec, dotProduct, hA, zsmul_eq_mul, mul_comm]
@@ -385,9 +385,9 @@ public lemma matrix_packing_det_ge_one {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ
       simp [unitCube, Set.mem_Ico]
     rw [hEq]
     exact MeasurableSet.univ_pi (fun _ => measurableSet_Ico)
-  let S : Set (Fin n → ℝ) := (Matrix.toLin' A) ⁻¹' unitCube n
+  let S : Set (Fin n → ℝ) := A.mulVecLin ⁻¹' unitCube n
   have hSMeas : MeasurableSet S :=
-    hCubeMeas.preimage (LinearMap.continuous_of_finiteDimensional (Matrix.toLin' A)).measurable
+    hCubeMeas.preimage (LinearMap.continuous_of_finiteDimensional A.mulVecLin).measurable
   let U : (Fin n → ℤ) → Set (Fin n → ℝ) :=
     fun z => (fun x : Fin n → ℝ => x + fun i => (z i : ℝ)) ⁻¹' S ∩ unitCube n
   have hUMeas : ∀ z : Fin n → ℤ, MeasurableSet (U z) := fun z =>
@@ -442,16 +442,16 @@ public lemma matrix_packing_det_ge_one {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ
       _ ≤ MeasureTheory.volume (unitCube n) :=
           MeasureTheory.measure_mono (Set.iUnion_subset fun _ => Set.inter_subset_right)
       _ = 1 := volume_unitCube n
-  have hSurj : Function.Surjective (Matrix.toLin' A) := by
+  have hSurj : Function.Surjective A.mulVecLin := by
     intro y
     refine ⟨A⁻¹.mulVec y, ?_⟩
     change A.mulVec (A⁻¹.mulVec y) = y
     rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv A (isUnit_iff_ne_zero.mpr hdet),
       Matrix.one_mulVec]
-  have hImg : (Matrix.toLin' A) '' S = unitCube n := Set.image_preimage_eq _ hSurj
+  have hImg : A.mulVecLin '' S = unitCube n := Set.image_preimage_eq _ hSurj
   have hVol : (1 : ENNReal) = ENNReal.ofReal |A.det| * MeasureTheory.volume S := by
     rw [← volume_unitCube n, ← hImg, MeasureTheory.Measure.addHaar_image_linearMap,
-      LinearMap.det_toLin']
+      Matrix.det_mulVecLin]
   have hLe : (1 : ENNReal) ≤ ENNReal.ofReal |A.det| := by
     calc (1 : ENNReal)
         = ENNReal.ofReal |A.det| * MeasureTheory.volume S := hVol
@@ -482,12 +482,12 @@ public lemma matrix_packing_det_eq_one_tiling {n : ℕ} {A : Matrix (Fin n) (Fin
     obtain ⟨i, hi⟩ := hpack z hz
     linarith [hsmall i]
   let e : (Fin n → ℝ) ≃ₗ[ℝ] (Fin n → ℝ) :=
-    { toLinearMap := Matrix.toLin' A
-      invFun := Matrix.toLin' A⁻¹
+    { toLinearMap := A.mulVecLin
+      invFun := A⁻¹.mulVecLin
       left_inv := fun x => by
-        simp [Matrix.toLin'_apply, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hunit]
+        simp [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hunit]
       right_inv := fun x => by
-        simp [Matrix.toLin'_apply, Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ hunit] }
+        simp [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ hunit] }
   let S : Set (Fin n → ℝ) := unitCube n
   have hS_meas : MeasurableSet S := by
     have hEq : S = Set.univ.pi (fun _ : Fin n => Set.Ico (0 : ℝ) 1) := by
@@ -507,8 +507,8 @@ public lemma matrix_packing_det_eq_one_tiling {n : ℕ} {A : Matrix (Fin n) (Fin
     hS_meas.preimage e.symm.toLinearMap.continuous_of_finiteDimensional.measurable
   have hF_vol : MeasureTheory.volume F = 1 := by
     rw [hF_eq, MeasureTheory.Measure.addHaar_image_linearMap]
-    change ENNReal.ofReal |(Matrix.toLin' A).det| * MeasureTheory.volume (unitCube n) = 1
-    rw [LinearMap.det_toLin', hdet, volume_unitCube]
+    change ENNReal.ofReal |A.mulVecLin.det| * MeasureTheory.volume (unitCube n) = 1
+    rw [Matrix.det_mulVecLin, hdet, volume_unitCube]
     simp
   let f : (Fin n → ℤ) → (Fin n → ℝ) := fun z => matrixIntHom A z
   have hf_eq : ∀ z : Fin n → ℤ, f z = e (fun i => (z i : ℝ)) := fun _ => rfl

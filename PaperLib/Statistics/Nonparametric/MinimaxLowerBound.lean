@@ -44,6 +44,11 @@ internally from the probability-measure assumption.
 - `ProbabilityTheory.gaussianShift_minimax_rate_lower_bound`, `_lt`,
   `two_hypotheses_sharpness_equal_targets`, `two_hypotheses_sharpness_klDiv_top`: exact $N^{-1/2}$
   Gaussian location rate witnesses and sharpness counterexamples.
+
+## References
+
+* Shamindra Shrotriya, Matey Neykov, *Adversarial Sign-Corrupted Isotonic Regression*,
+  arXiv:2207.07075 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -316,10 +321,10 @@ variable {β X : Type*} [MeasurableSpace X]
 
 private lemma bddAbove_measureReal_event {Θ : Set β} {P : β → Measure X}
     (hP : ∀ θ ∈ Θ, IsProbabilityMeasure (P θ)) (S : β → Set X) :
-    BddAbove (range fun θ : Θ ↦ (P θ.1).real (S θ.1)) := by
+    BddAbove (range fun θ : Θ ↦ (P θ.val).real (S θ.val)) := by
   refine ⟨1, ?_⟩
   rintro _ ⟨θ, rfl⟩
-  have := hP θ.1 θ.2
+  have := hP θ.val θ.property
   exact (measureReal_mono (subset_univ _)).trans_eq probReal_univ
 
 private lemma le_iInf_iSup_of_two_points {E : Type*} {Θ : Set β} {P : β → Measure X}
@@ -328,11 +333,11 @@ private lemma le_iInf_iSup_of_two_points {E : Type*} {Θ : Set β} {P : β → M
     {Estim : Set (X → E)} (hEstim : Estim.Nonempty)
     (event : (X → E) → β → Set X) {c : ℝ}
     (hbound : ∀ θhat ∈ Estim, c ≤ max ((P θ₀).real (event θhat θ₀)) ((P θ₁).real (event θhat θ₁))) :
-    c ≤ ⨅ θhat : Estim, ⨆ θ : Θ, (P θ.1).real (event θhat.1 θ.1) := by
+    c ≤ ⨅ θhat : Estim, ⨆ θ : Θ, (P θ.val).real (event θhat.val θ.val) := by
   have : Nonempty Estim := hEstim.to_subtype
   refine le_ciInf fun θhat ↦ ?_
-  have hbdd := bddAbove_measureReal_event hP (event θhat.1)
-  exact (hbound θhat.1 θhat.2).trans
+  have hbdd := bddAbove_measureReal_event hP (event θhat.val)
+  exact (hbound θhat.val θhat.property).trans
     (max_le (le_ciSup hbdd ⟨θ₀, hθ₀⟩) (le_ciSup hbdd ⟨θ₁, hθ₁⟩))
 
 private lemma klDiv_ne_top_and_toReal_le {P₁ P₀ : Measure X} {α : ℝ} (hα : 0 ≤ α)
@@ -358,7 +363,7 @@ theorem minimax_risk_ge_of_two_hypotheses_tv {Θ : Set β} {P : β → Measure X
     {Estim : Set (X → E)} (hEstim : Estim.Nonempty)
     (hmeas : ∀ θhat ∈ Estim, MeasurableSet {x | s ≤ dist (θhat x) (T θ₀)}) :
     (1 - probTvDist (P θ₀) (P θ₁)) / 2 ≤
-      ⨅ θhat : Estim, ⨆ θ : Θ, (P θ.1).real {x | s ≤ dist (θhat.1 x) (T θ.1)} := by
+      ⨅ θhat : Estim, ⨆ θ : Θ, (P θ.val).real {x | s ≤ dist (θhat.val x) (T θ.val)} := by
   have := hP θ₀ hθ₀; have := hP θ₁ hθ₁
   exact le_iInf_iSup_of_two_points hP hθ₀ hθ₁ hEstim
     (fun θhat θ ↦ {x | s ≤ dist (θhat x) (T θ)})
@@ -374,7 +379,7 @@ theorem minimax_risk_ge_of_two_hypotheses_tv_lt {Θ : Set β} {P : β → Measur
     {Estim : Set (X → E)} (hEstim : Estim.Nonempty)
     (hmeas : ∀ θhat ∈ Estim, MeasurableSet {x | s < dist (θhat x) (T θ₀)}) :
     (1 - probTvDist (P θ₀) (P θ₁)) / 2 ≤
-      ⨅ θhat : Estim, ⨆ θ : Θ, (P θ.1).real {x | s < dist (θhat.1 x) (T θ.1)} := by
+      ⨅ θhat : Estim, ⨆ θ : Θ, (P θ.val).real {x | s < dist (θhat.val x) (T θ.val)} := by
   have := hP θ₀ hθ₀; have := hP θ₁ hθ₁
   exact le_iInf_iSup_of_two_points hP hθ₀ hθ₁ hEstim
     (fun θhat θ ↦ {x | s < dist (θhat x) (T θ)})
@@ -391,7 +396,7 @@ theorem minimax_risk_ge_of_two_hypotheses_pinsker {Θ : Set β} {P : β → Meas
     {Estim : Set (X → E)} (hEstim : Estim.Nonempty)
     (hmeas : ∀ θhat ∈ Estim, MeasurableSet {x | s ≤ dist (θhat x) (T θ₀)}) :
     (1 - Real.sqrt (α / 2)) / 2 ≤
-      ⨅ θhat : Estim, ⨆ θ : Θ, (P θ.1).real {x | s ≤ dist (θhat.1 x) (T θ.1)} := by
+      ⨅ θhat : Estim, ⨆ θ : Θ, (P θ.val).real {x | s ≤ dist (θhat.val x) (T θ.val)} := by
   have := hP θ₀ hθ₀; have := hP θ₁ hθ₁
   obtain ⟨hfin, hle⟩ := klDiv_ne_top_and_toReal_le hα hkl
   refine le_iInf_iSup_of_two_points hP hθ₀ hθ₁ hEstim
@@ -410,7 +415,7 @@ theorem minimax_risk_ge_of_two_hypotheses_pinsker_lt {Θ : Set β} {P : β → M
     {Estim : Set (X → E)} (hEstim : Estim.Nonempty)
     (hmeas : ∀ θhat ∈ Estim, MeasurableSet {x | s < dist (θhat x) (T θ₀)}) :
     (1 - Real.sqrt (α / 2)) / 2 ≤
-      ⨅ θhat : Estim, ⨆ θ : Θ, (P θ.1).real {x | s < dist (θhat.1 x) (T θ.1)} := by
+      ⨅ θhat : Estim, ⨆ θ : Θ, (P θ.val).real {x | s < dist (θhat.val x) (T θ.val)} := by
   have := hP θ₀ hθ₀; have := hP θ₁ hθ₁
   obtain ⟨hfin, hle⟩ := klDiv_ne_top_and_toReal_le hα hkl
   refine le_iInf_iSup_of_two_points hP hθ₀ hθ₁ hEstim
@@ -429,7 +434,7 @@ theorem minimax_risk_ge_of_two_hypotheses_kl {Θ : Set β} {P : β → Measure X
     {Estim : Set (X → E)} (hEstim : Estim.Nonempty)
     (hmeas : ∀ θhat ∈ Estim, MeasurableSet {x | s ≤ dist (θhat x) (T θ₀)}) :
     (1 / 4 : ℝ) * Real.exp (-α) ≤
-      ⨅ θhat : Estim, ⨆ θ : Θ, (P θ.1).real {x | s ≤ dist (θhat.1 x) (T θ.1)} := by
+      ⨅ θhat : Estim, ⨆ θ : Θ, (P θ.val).real {x | s ≤ dist (θhat.val x) (T θ.val)} := by
   have := hP θ₀ hθ₀; have := hP θ₁ hθ₁
   obtain ⟨hfin, hle⟩ := klDiv_ne_top_and_toReal_le hα hkl
   refine le_iInf_iSup_of_two_points hP hθ₀ hθ₁ hEstim
@@ -449,7 +454,7 @@ theorem minimax_risk_ge_of_two_hypotheses_kl_lt {Θ : Set β} {P : β → Measur
     {Estim : Set (X → E)} (hEstim : Estim.Nonempty)
     (hmeas : ∀ θhat ∈ Estim, MeasurableSet {x | s < dist (θhat x) (T θ₀)}) :
     (1 / 4 : ℝ) * Real.exp (-α) ≤
-      ⨅ θhat : Estim, ⨆ θ : Θ, (P θ.1).real {x | s < dist (θhat.1 x) (T θ.1)} := by
+      ⨅ θhat : Estim, ⨆ θ : Θ, (P θ.val).real {x | s < dist (θhat.val x) (T θ.val)} := by
   have := hP θ₀ hθ₀; have := hP θ₁ hθ₁
   obtain ⟨hfin, hle⟩ := klDiv_ne_top_and_toReal_le hα hkl
   refine le_iInf_iSup_of_two_points hP hθ₀ hθ₁ hEstim
@@ -473,7 +478,7 @@ theorem minimax_risk_iid_ge_of_two_hypotheses_kl {Θ : Set β} {P : β → Measu
     (hmeas : ∀ θhat ∈ Estim, MeasurableSet {x | s ≤ dist (θhat x) (T θ₀)}) :
     (1 / 4 : ℝ) * Real.exp (-α) ≤
       ⨅ θhat : Estim, ⨆ θ : Θ,
-        (Measure.pi fun _ : Fin n ↦ P θ.1).real {x | s ≤ dist (θhat.1 x) (T θ.1)} := by
+        (Measure.pi fun _ : Fin n ↦ P θ.val).real {x | s ≤ dist (θhat.val x) (T θ.val)} := by
   have hPpi : ∀ θ ∈ Θ, IsProbabilityMeasure (Measure.pi fun _ : Fin n ↦ P θ) := fun θ hθ ↦ by
     have := hP θ hθ; infer_instance
   have := hP θ₀ hθ₀; have := hP θ₁ hθ₁
@@ -494,7 +499,7 @@ theorem minimax_risk_iid_ge_of_two_hypotheses_kl_lt {Θ : Set β} {P : β → Me
     (hmeas : ∀ θhat ∈ Estim, MeasurableSet {x | s < dist (θhat x) (T θ₀)}) :
     (1 / 4 : ℝ) * Real.exp (-α) ≤
       ⨅ θhat : Estim, ⨆ θ : Θ,
-        (Measure.pi fun _ : Fin n ↦ P θ.1).real {x | s < dist (θhat.1 x) (T θ.1)} := by
+        (Measure.pi fun _ : Fin n ↦ P θ.val).real {x | s < dist (θhat.val x) (T θ.val)} := by
   have hPpi : ∀ θ ∈ Θ, IsProbabilityMeasure (Measure.pi fun _ : Fin n ↦ P θ) := fun θ hθ ↦ by
     have := hP θ hθ; infer_instance
   have := hP θ₀ hθ₀; have := hP θ₁ hθ₁
@@ -521,15 +526,15 @@ private lemma iInf_iSup_eq_zero_of_zero_estimator {β X E : Type*} [MeasurableSp
     {Θ : Set β} {P : β → Measure X} (hP : ∀ θ ∈ Θ, IsProbabilityMeasure (P θ))
     {θ₀ : β} (hθ₀ : θ₀ ∈ Θ) {Estim : Set (X → E)} (event : (X → E) → β → Set X)
     (θhat₀ : X → E) (hθhat₀ : θhat₀ ∈ Estim) (hempty : ∀ θ ∈ Θ, event θhat₀ θ = ∅) :
-    (⨅ θhat : Estim, ⨆ θ : Θ, (P θ.1).real (event θhat.1 θ.1)) = 0 := by
+    (⨅ θhat : Estim, ⨆ θ : Θ, (P θ.val).real (event θhat.val θ.val)) = 0 := by
   have : Nonempty Estim := ⟨⟨θhat₀, hθhat₀⟩⟩
   have : Nonempty Θ := ⟨⟨θ₀, hθ₀⟩⟩
-  have hge : ∀ θhat : Estim, 0 ≤ ⨆ θ : Θ, (P θ.1).real (event θhat.1 θ.1) := fun θhat ↦
-    le_ciSup_of_le (bddAbove_measureReal_event hP (event θhat.1)) ⟨θ₀, hθ₀⟩ measureReal_nonneg
+  have hge : ∀ θhat : Estim, 0 ≤ ⨆ θ : Θ, (P θ.val).real (event θhat.val θ.val) := fun θhat ↦
+    le_ciSup_of_le (bddAbove_measureReal_event hP (event θhat.val)) ⟨θ₀, hθ₀⟩ measureReal_nonneg
   refine le_antisymm ?_ (le_ciInf hge)
   refine ciInf_le_of_le ⟨0, by rintro _ ⟨θhat, rfl⟩; exact hge θhat⟩ ⟨θhat₀, hθhat₀⟩ ?_
   refine ciSup_le fun θ ↦ ?_
-  rw [hempty θ.1 θ.2, measureReal_empty]
+  rw [hempty θ.val θ.property, measureReal_empty]
 
 /-- **Gaussian shift location $N^{-1/2}$ minimax rate witness (non-strict threshold)**:
 for i.i.d. unit-variance Gaussian samples `Measure.pi fun _ : Fin N ↦ gaussianReal θ 1` (`0 < N`),
@@ -541,12 +546,12 @@ theorem gaussianShift_minimax_rate_lower_bound {N : ℕ} (hN : 0 < N) :
     let Θ : Set ℝ := univ
     (1 / 4 : ℝ) * Real.exp (-(1 / 2 : ℝ)) ≤
       (⨅ θhat : Estim, ⨆ θ : Θ,
-        (Measure.pi fun _ : Fin N ↦ gaussianReal θ.1 1).real
-          {x | (2 * Real.sqrt N)⁻¹ ≤ dist (θhat.1 x) θ.1}) ∧
+        (Measure.pi fun _ : Fin N ↦ gaussianReal θ.val 1).real
+          {x | (2 * Real.sqrt N)⁻¹ ≤ dist (θhat.val x) θ.val}) ∧
     (1 / 4 : ℝ) ≤
       (⨅ θhat : Estim, ⨆ θ : Θ,
-        (Measure.pi fun _ : Fin N ↦ gaussianReal θ.1 1).real
-          {x | (2 * Real.sqrt N)⁻¹ ≤ dist (θhat.1 x) θ.1}) := by
+        (Measure.pi fun _ : Fin N ↦ gaussianReal θ.val 1).real
+          {x | (2 * Real.sqrt N)⁻¹ ≤ dist (θhat.val x) θ.val}) := by
   intro Estim Θ
   have hsqrt_pos : 0 < Real.sqrt N := Real.sqrt_pos.mpr (Nat.cast_pos.mpr hN)
   have hsep : 2 * (2 * Real.sqrt N)⁻¹ ≤ dist (0 : ℝ) (Real.sqrt N)⁻¹ := by
@@ -581,8 +586,8 @@ theorem gaussianShift_minimax_rate_lower_bound_lt {N : ℕ} (hN : 0 < N)
     let Θ : Set ℝ := univ
     (1 / 4 : ℝ) * Real.exp (-(1 / 2 : ℝ)) ≤
       ⨅ θhat : Estim, ⨆ θ : Θ,
-        (Measure.pi fun _ : Fin N ↦ gaussianReal θ.1 1).real
-          {x | s < dist (θhat.1 x) θ.1} := by
+        (Measure.pi fun _ : Fin N ↦ gaussianReal θ.val 1).real
+          {x | s < dist (θhat.val x) θ.val} := by
   intro Estim Θ
   have hsqrt_pos : 0 < Real.sqrt N := Real.sqrt_pos.mpr (Nat.cast_pos.mpr hN)
   have hsep : 2 * s < dist (0 : ℝ) (Real.sqrt N)⁻¹ := by
@@ -605,11 +610,11 @@ theorem two_hypotheses_sharpness_equal_targets (N : ℕ) {s : ℝ} (hs : 0 < s) 
     let Estim : Set ((Fin N → ℝ) → ℝ) := {θhat | Measurable θhat}
     let Θ : Set ℝ := {0}
     (⨅ θhat : Estim, ⨆ θ : Θ,
-      (Measure.pi fun _ : Fin N ↦ gaussianReal θ.1 1).real
-        {x | s ≤ dist (θhat.1 x) θ.1}) = 0 ∧
+      (Measure.pi fun _ : Fin N ↦ gaussianReal θ.val 1).real
+        {x | s ≤ dist (θhat.val x) θ.val}) = 0 ∧
     (⨅ θhat : Estim, ⨆ θ : Θ,
-      (Measure.pi fun _ : Fin N ↦ gaussianReal θ.1 1).real
-        {x | s < dist (θhat.1 x) θ.1}) = 0 := by
+      (Measure.pi fun _ : Fin N ↦ gaussianReal θ.val 1).real
+        {x | s < dist (θhat.val x) θ.val}) = 0 := by
   intro Estim Θ
   have hPpi : ∀ θ ∈ Θ, IsProbabilityMeasure (Measure.pi fun _ : Fin N ↦ gaussianReal θ 1) :=
     fun _ _ ↦ inferInstance

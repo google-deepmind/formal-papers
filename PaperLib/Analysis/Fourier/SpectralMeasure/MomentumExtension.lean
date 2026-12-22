@@ -52,6 +52,11 @@ operators $\frac{1}{2\pi i}\frac{\partial}{\partial x_j}$ on $L^2(\Omega)$:
   `MeasureTheory.existsUnique_unitaryRep_of_isCommutingMomentumExtension`,
   `MeasureTheory.isCommutingMomentumExtension_coordMomentumGenerator`,
   `MeasureTheory.hasMomentumExtensionProperty_tfae`
+
+## References
+
+* Dorin Ervin Dutkay, Palle E. T. Jorgensen, *The momentum operator on a union of intervals and
+  the Fuglede conjecture*, arXiv:2301.11377 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,13 +81,13 @@ variable {d : ℕ}
     spectralSum μ (-Λ) ξ = spectralSum μ Λ (-ξ) := by
   rw [spectralSum_def, spectralSum_def]
   let e : Λ ≃ (-Λ : Set (EuclideanSpace ℝ (Fin d))) :=
-    { toFun := fun l ↦ ⟨-l.1, Set.neg_mem_neg.mpr l.2⟩
-      invFun := fun l ↦ ⟨-l.1, Set.mem_neg.mp l.2⟩
+    { toFun := fun l ↦ ⟨-l.val, Set.neg_mem_neg.mpr l.property⟩
+      invFun := fun l ↦ ⟨-l.val, Set.mem_neg.mp l.property⟩
       left_inv := fun l ↦ by ext; simp
       right_inv := fun l ↦ by ext; simp }
   rw [← e.tsum_eq]
   refine tsum_congr fun l ↦ ?_
-  rw [show ξ + (e l).1 = -(-ξ + l.1) by change ξ + -l.1 = -(-ξ + l.1); abel,
+  rw [show ξ + (e l).val = -(-ξ + l.val) by change ξ + -l.val = -(-ξ + l.val); abel,
     fourierMeasure_neg, norm_star]
 
 /-- Spectral pairs are invariant under negating the spectrum: `(μ, -Λ)` is a spectral pair if and
@@ -324,12 +329,12 @@ form a Hilbert basis of $L^2(\Omega)$. -/
 def HasLebesgueSpectrum (Ω Λ : Set (EuclideanSpace ℝ (Fin d))) : Prop :=
   MeasurableSet Ω ∧ 0 < volume Ω ∧ volume Ω < ⊤ ∧
     ∃ b : HilbertBasis Λ ℂ (Lp ℂ 2 (volume.restrict Ω)),
-      ∀ l : Λ, b l = ((volume.real Ω).sqrt : ℂ)⁻¹ • posExpCharLp Ω l.1
+      ∀ l : Λ, b l = ((volume.real Ω).sqrt : ℂ)⁻¹ • posExpCharLp Ω l.val
 
 theorem hasLebesgueSpectrum_def (Ω Λ : Set (EuclideanSpace ℝ (Fin d))) :
     HasLebesgueSpectrum Ω Λ ↔ MeasurableSet Ω ∧ 0 < volume Ω ∧ volume Ω < ⊤ ∧
       ∃ b : HilbertBasis Λ ℂ (Lp ℂ 2 (volume.restrict Ω)),
-        ∀ l : Λ, b l = ((volume.real Ω).sqrt : ℂ)⁻¹ • posExpCharLp Ω l.1 := Iff.rfl
+        ∀ l : Λ, b l = ((volume.real Ω).sqrt : ℂ)⁻¹ • posExpCharLp Ω l.val := Iff.rfl
 
 theorem HasLebesgueSpectrum.measurableSet {Ω Λ : Set (EuclideanSpace ℝ (Fin d))}
     (h : HasLebesgueSpectrum Ω Λ) : MeasurableSet Ω := h.1
@@ -352,17 +357,17 @@ theorem hasLebesgueSpectrum_iff_isSpectralPair {Ω Λ : Set (EuclideanSpace ℝ 
   have : IsProbabilityMeasure μ := isProbabilityMeasure_normalized_restrict hpos hfin
   rw [← isSpectralPair_neg μ Λ, isSpectralPair_iff_exists_hilbertBasis μ (-Λ)]
   let eNeg : (-Λ : Set (EuclideanSpace ℝ (Fin d))) ≃ Λ :=
-    { toFun := fun m ↦ ⟨-m.1, Set.mem_neg.mp m.2⟩
-      invFun := fun l ↦ ⟨-l.1, Set.neg_mem_neg.mpr l.2⟩
+    { toFun := fun m ↦ ⟨-m.val, Set.mem_neg.mp m.property⟩
+      invFun := fun l ↦ ⟨-l.val, Set.neg_mem_neg.mpr l.property⟩
       left_inv := fun m ↦ by ext; simp
       right_inv := fun l ↦ by ext; simp }
   let S := restrictScaleEquiv hpos hfin
   constructor
   · rintro ⟨b, hb⟩
     let v : (-Λ : Set (EuclideanSpace ℝ (Fin d))) → Lp ℂ 2 μ := fun m ↦ S (b (eNeg m))
-    have hv_eq : ∀ m : (-Λ : Set _), v m = expCharLp μ m.1 := fun m ↦ by
+    have hv_eq : ∀ m : (-Λ : Set _), v m = expCharLp μ m.val := fun m ↦ by
       dsimp only [v]; rw [hb (eNeg m)]
-      simpa [eNeg, S, μ] using restrictScaleEquiv_posExpCharLp hpos hfin (-m.1)
+      simpa [eNeg, S, μ] using restrictScaleEquiv_posExpCharLp hpos hfin (-m.val)
     have horth : Orthonormal ℂ v :=
       (S.toLinearIsometry.orthonormal_comp_iff).mpr (b.orthonormal.comp eNeg eNeg.injective)
     have hcl : (⊤ : Submodule ℂ (Lp ℂ 2 μ)) ≤
@@ -379,9 +384,9 @@ theorem hasLebesgueSpectrum_iff_isSpectralPair {Ω Λ : Set (EuclideanSpace ℝ 
       (congrFun (HilbertBasis.coe_mk horth hcl) m).trans (hv_eq m)⟩
   · rintro ⟨b, hb⟩
     let w : Λ → Lp ℂ 2 (volume.restrict Ω) := fun l ↦ S.symm (b (eNeg.symm l))
-    have hw_eq : ∀ l : Λ, w l = ((volume.real Ω).sqrt : ℂ)⁻¹ • posExpCharLp Ω l.1 := fun l ↦ by
+    have hw_eq : ∀ l : Λ, w l = ((volume.real Ω).sqrt : ℂ)⁻¹ • posExpCharLp Ω l.val := fun l ↦ by
       apply S.injective; dsimp only [w]; rw [S.apply_symm_apply, hb (eNeg.symm l)]
-      exact (restrictScaleEquiv_posExpCharLp hpos hfin l.1).symm
+      exact (restrictScaleEquiv_posExpCharLp hpos hfin l.val).symm
     have horth : Orthonormal ℂ w :=
       (S.symm.toLinearIsometry.orthonormal_comp_iff).mpr
         (b.orthonormal.comp eNeg.symm eNeg.symm.injective)
@@ -419,32 +424,33 @@ subspace of $L^2(\Omega)$. -/
 theorem hasLebesgueSpectrum_iff_orthogonal {Ω Λ : Set (EuclideanSpace ℝ (Fin d))} :
     HasLebesgueSpectrum Ω Λ ↔
       MeasurableSet Ω ∧ 0 < volume Ω ∧ volume Ω < ⊤ ∧
-        Pairwise (fun l₁ l₂ : Λ ↦ ⟪posExpCharLp Ω l₁.1, posExpCharLp Ω l₂.1⟫_ℂ = 0) ∧
-        (Submodule.span ℂ (Set.range fun l : Λ ↦ posExpCharLp Ω l.1)).topologicalClosure = ⊤ := by
+        Pairwise (fun l₁ l₂ : Λ ↦ ⟪posExpCharLp Ω l₁.val, posExpCharLp Ω l₂.val⟫_ℂ = 0) ∧
+        (Submodule.span ℂ (Set.range fun l : Λ ↦ posExpCharLp Ω l.val)).topologicalClosure = ⊤ := by
   rw [hasLebesgueSpectrum_def]
   refine and_congr_right fun _ ↦ and_congr_right fun hpos ↦ and_congr_right fun hfin ↦ ?_
   let c : ℝ := (volume.real Ω).sqrt
   have hc_pos : 0 < c := Real.sqrt_pos.mpr (ENNReal.toReal_pos hpos.ne' hfin.ne)
   have hc_ne : (c : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hc_pos.ne'
-  have hspan_eq : Submodule.span ℂ (Set.range fun l : Λ ↦ (c : ℂ)⁻¹ • posExpCharLp Ω l.1) =
-      Submodule.span ℂ (Set.range fun l : Λ ↦ posExpCharLp Ω l.1) := by
+  have hspan_eq : Submodule.span ℂ (Set.range fun l : Λ ↦ (c : ℂ)⁻¹ • posExpCharLp Ω l.val) =
+      Submodule.span ℂ (Set.range fun l : Λ ↦ posExpCharLp Ω l.val) := by
     refine le_antisymm (Submodule.span_le.mpr ?_) (Submodule.span_le.mpr ?_)
     · rintro _ ⟨l, rfl⟩; exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨l, rfl⟩)
     · rintro _ ⟨l, rfl⟩; dsimp only
-      rw [show posExpCharLp Ω l.1 = (c : ℂ) • ((c : ℂ)⁻¹ • posExpCharLp Ω l.1) by
+      rw [show posExpCharLp Ω l.val = (c : ℂ) • ((c : ℂ)⁻¹ • posExpCharLp Ω l.val) by
         rw [smul_smul, mul_inv_cancel₀ hc_ne, one_smul]]
       exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨l, rfl⟩)
   constructor
   · rintro ⟨b, hb⟩
-    have hfun : (fun l : Λ ↦ (c : ℂ)⁻¹ • posExpCharLp Ω l.1) = b := funext fun l ↦ (hb l).symm
-    have horth : Orthonormal ℂ (fun l : Λ ↦ (c : ℂ)⁻¹ • posExpCharLp Ω l.1) := hfun ▸ b.orthonormal
+    have hfun : (fun l : Λ ↦ (c : ℂ)⁻¹ • posExpCharLp Ω l.val) = b := funext fun l ↦ (hb l).symm
+    have horth : Orthonormal ℂ (fun l : Λ ↦ (c : ℂ)⁻¹ • posExpCharLp Ω l.val) :=
+        hfun ▸ b.orthonormal
     refine ⟨fun l₁ l₂ hne ↦ ?_, by rw [← hspan_eq, hfun]; exact b.dense_span⟩
     have h0 := horth.2 hne; dsimp only at h0 ⊢
     rw [inner_smul_left, inner_smul_right, map_inv₀] at h0
     exact ((mul_eq_zero.mp h0).resolve_left (inv_ne_zero (star_ne_zero.mpr hc_ne)) |>
       mul_eq_zero.mp).resolve_left (inv_ne_zero hc_ne)
   · rintro ⟨hpair, hdense⟩
-    have horth : Orthonormal ℂ (fun l : Λ ↦ (c : ℂ)⁻¹ • posExpCharLp Ω l.1) :=
+    have horth : Orthonormal ℂ (fun l : Λ ↦ (c : ℂ)⁻¹ • posExpCharLp Ω l.val) :=
       ⟨fun l ↦ by rw [norm_smul, norm_inv, Complex.norm_real, Real.norm_of_nonneg hc_pos.le,
         norm_posExpCharLp hfin, inv_mul_cancel₀ hc_pos.ne'],
        fun _ _ hne ↦ by
@@ -452,7 +458,7 @@ theorem hasLebesgueSpectrum_iff_orthogonal {Ω Λ : Set (EuclideanSpace ℝ (Fin
         rw [inner_smul_left, inner_smul_right, hp, mul_zero, mul_zero]⟩
     have hcl : (⊤ : Submodule ℂ _) ≤
         (Submodule.span ℂ
-          (Set.range fun l : Λ ↦ (c : ℂ)⁻¹ • posExpCharLp Ω l.1)).topologicalClosure := by
+          (Set.range fun l : Λ ↦ (c : ℂ)⁻¹ • posExpCharLp Ω l.val)).topologicalClosure := by
       rw [hspan_eq, hdense]
     exact ⟨HilbertBasis.mk horth hcl, fun l ↦ congrFun (HilbertBasis.coe_mk horth hcl) l⟩
 
@@ -500,20 +506,20 @@ theorem IsSpectralSet.smul {Ω : Set (EuclideanSpace ℝ (Fin d))}
   refine isSpectralSet_iff.mpr ⟨hmeas', hpos', hfin', r⁻¹ • Λ, ?_⟩
   rw [isSpectralPair_iff_spectralSum_eq_one]; intro ξ; rw [spectralSum_def]
   let eScale : Λ ≃ (r⁻¹ • Λ : Set (EuclideanSpace ℝ (Fin d))) :=
-    { toFun := fun l ↦ ⟨r⁻¹ • l.1, Set.smul_mem_smul_set l.2⟩
-      invFun := fun l ↦ ⟨r • l.1, by
-        simpa [Set.mem_smul_set_iff_inv_smul_mem₀ (inv_ne_zero hr)] using l.2⟩
+    { toFun := fun l ↦ ⟨r⁻¹ • l.val, Set.smul_mem_smul_set l.property⟩
+      invFun := fun l ↦ ⟨r • l.val, by
+        simpa [Set.mem_smul_set_iff_inv_smul_mem₀ (inv_ne_zero hr)] using l.property⟩
       left_inv := fun l ↦ Subtype.ext (by
-        change r • (r⁻¹ • l.1) = l.1; rw [smul_smul, mul_inv_cancel₀ hr, one_smul])
+        change r • (r⁻¹ • l.val) = l.val; rw [smul_smul, mul_inv_cancel₀ hr, one_smul])
       right_inv := fun l ↦ Subtype.ext (by
-        change r⁻¹ • (r • l.1) = l.1; rw [smul_smul, inv_mul_cancel₀ hr, one_smul]) }
+        change r⁻¹ • (r • l.val) = l.val; rw [smul_smul, inv_mul_cancel₀ hr, one_smul]) }
   rw [← eScale.tsum_eq]
   have hQ := (isSpectralPair_iff_spectralSum_eq_one μ Λ).mp hΛ (r • ξ)
   rw [spectralSum_def] at hQ
   refine (tsum_congr fun l ↦ ?_).trans hQ
-  change ‖fourierMeasure μ' (ξ + (eScale l).1)‖ ^ 2 = ‖fourierMeasure μ (r • ξ + l.1)‖ ^ 2
+  change ‖fourierMeasure μ' (ξ + (eScale l).val)‖ ^ 2 = ‖fourierMeasure μ (r • ξ + l.val)‖ ^ 2
   rw [← hmap, fourierMeasure_map_continuousLinearMap, hT_adj]
-  change ‖fourierMeasure μ (r • (ξ + r⁻¹ • l.1))‖ ^ 2 = ‖fourierMeasure μ (r • ξ + l.1)‖ ^ 2
+  change ‖fourierMeasure μ (r • (ξ + r⁻¹ • l.val))‖ ^ 2 = ‖fourierMeasure μ (r • ξ + l.val)‖ ^ 2
   rw [smul_add, smul_smul, mul_inv_cancel₀ hr, one_smul]
 
 end PositiveExpChar

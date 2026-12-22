@@ -1198,17 +1198,17 @@ theorem exists_posBranching_ruelle_parisi_and_crp_approx (β h : ℝ) {k : ℕ} 
         have hleaf1 (ωW : RuelleWeightState k B) :
             leafBlockWeight m B ωW (∅ : Finset (Fin 0)) d = 1 := by
           change (∑ α : ↥(∅ : Finset (Fin 0)) → RuelleLeaf k B,
-            if ∀ u v : ↥(∅ : Finset (Fin 0)), meetDepth (α u) (α v) = d u.1 v.1 then
+            if ∀ u v : ↥(∅ : Finset (Fin 0)), meetDepth (α u) (α v) = d u.val v.val then
               ∏ u : ↥(∅ : Finset (Fin 0)), leafWeight m B ωW (α u) else 0) = 1
           have hsub : ∀ α : ↥(∅ : Finset (Fin 0)) → RuelleLeaf k B,
-              (if ∀ u v : ↥(∅ : Finset (Fin 0)), meetDepth (α u) (α v) = d u.1 v.1 then
+              (if ∀ u v : ↥(∅ : Finset (Fin 0)), meetDepth (α u) (α v) = d u.val v.val then
                 ∏ u : ↥(∅ : Finset (Fin 0)), leafWeight m B ωW (α u) else 0) = 1 := fun α ↦ by
-            have hcond : ∀ u v : ↥(∅ : Finset (Fin 0)), meetDepth (α u) (α v) = d u.1 v.1 :=
-              fun u ↦ False.elim (Finset.notMem_empty u.1 u.2)
+            have hcond : ∀ u v : ↥(∅ : Finset (Fin 0)), meetDepth (α u) (α v) = d u.val v.val :=
+              fun u ↦ False.elim (Finset.notMem_empty u.val u.property)
             rw [ite_eq_left_of_eq_true _ _ (eq_true hcond), Fintype.prod_empty]
           have huniq : Unique (↥(∅ : Finset (Fin 0)) → RuelleLeaf k B) :=
-            ⟨⟨fun u ↦ False.elim (Finset.notMem_empty u.1 u.2)⟩,
-             fun α ↦ funext fun u ↦ False.elim (Finset.notMem_empty u.1 u.2)⟩
+            ⟨⟨fun u ↦ False.elim (Finset.notMem_empty u.val u.property)⟩,
+             fun α ↦ funext fun u ↦ False.elim (Finset.notMem_empty u.val u.property)⟩
           simp_rw [hsub, Finset.sum_const, Finset.card_univ, Fintype.card_unique, one_smul]
         simp_rw [show (Finset.univ : Finset (Fin 0)) = ∅ from rfl, hleaf1, pow_zero, div_one,
           integral_const, smul_eq_mul, mul_one,

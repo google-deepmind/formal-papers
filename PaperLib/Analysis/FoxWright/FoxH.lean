@@ -8,6 +8,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # Single-Channel Fox $H_{1,1}^{1,0}$ Mellin–Barnes Integrals, Analyticity, and Mellin Transform
@@ -44,6 +45,12 @@ specializations are proved in `PaperLib.Analysis.FoxWright.Residue`.
   `Real.continuousOn_foxH1110`, `Real.measurable_foxH1110`, `Real.hasMellin_foxH1110`,
   `Real.mellin_foxH1110`: vertical integrability, abscissa invariance on $c > -b_1 / B_1$,
   sectorial and real analyticity, Borel measurability, and forward Mellin transform.
+
+## References
+
+* José Luís da Silva, Mohamed Erraoui, *Identification of the residual term in multiplicative
+  self-decomposition using Fox $H$-functions*, arXiv:2507.23467 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -261,13 +268,12 @@ private lemma log_norm_Gamma_le_of_one_le_re {z : ℂ} (hz : 1 ≤ z.re) :
         Real.log (2 * Real.pi) / 2 + 2 := by
   have hz_pos : 0 < z.re := lt_of_lt_of_le zero_lt_one hz
   have hz_ne : z ≠ 0 := fun h ↦ by simp [h] at hz_pos
-  have harg_le : |z.arg| ≤ Real.pi - Real.pi / 2 := by
-    linarith [Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hz_pos)]
-  have hst := (abs_le.mp (TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := Real.pi / 2)
-    (by positivity) (by linarith [Real.pi_pos]) harg_le hz_ne)).2
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
+  have hrem := (Complex.abs_re_le_norm _).trans_lt
+    (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg hz_pos.le hz_ne)
+  rw [TauCeti.stirlingRemainder_re (Or.inl hz_pos)] at hrem
+  have hst := (abs_lt.mp hrem).2
   have hnorm1 : 1 ≤ ‖z‖ := hz.trans (Complex.re_le_norm z)
-  have herr : 2 / ‖z‖ ≤ 2 := div_le_of_le_mul₀ (by positivity) zero_le_two (by linarith)
+  have herr : 1 / (6 * ‖z‖) ≤ 2 := div_le_of_le_mul₀ (by positivity) zero_le_two (by linarith)
   have hang : -z.im * z.arg - z.re ≤ -(Real.pi / 2) * |z.im| := by
     rcases eq_or_ne z.im 0 with him0 | him0
     · simp [him0]; linarith
@@ -285,19 +291,20 @@ private lemma log_norm_Gamma_ge_of_one_le_re {z : ℂ} (hz : 1 ≤ z.re) :
   have hz_pos : 0 < z.re := lt_of_lt_of_le zero_lt_one hz
   have hz_ne : z ≠ 0 := fun h ↦ by simp [h] at hz_pos
   have hnorm1 : 1 ≤ ‖z‖ := hz.trans (Complex.re_le_norm z)
-  have harg_le : |z.arg| ≤ Real.pi - Real.pi / 2 := by
-    linarith [Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hz_pos)]
-  have hst := (abs_le.mp (TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := Real.pi / 2)
-    (by positivity) (by linarith [Real.pi_pos]) harg_le hz_ne)).1
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
-  have herr : 2 / ‖z‖ ≤ 2 := div_le_of_le_mul₀ (by positivity) zero_le_two (by linarith)
+  have harg_le : |z.arg| ≤ Real.pi / 2 :=
+    (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hz_pos)).le
+  have hrem := (Complex.abs_re_le_norm _).trans_lt
+    (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg hz_pos.le hz_ne)
+  rw [TauCeti.stirlingRemainder_re (Or.inl hz_pos)] at hrem
+  have hst := (abs_lt.mp hrem).1
+  have herr : 1 / (6 * ‖z‖) ≤ 2 := div_le_of_le_mul₀ (by positivity) zero_le_two (by linarith)
   have hlog_nn : 0 ≤ (z.re - 1 / 2) * Real.log ‖z‖ :=
     mul_nonneg (by linarith) (Real.log_nonneg hnorm1)
   have hlog2pi : 0 ≤ Real.log (2 * Real.pi) / 2 :=
     div_nonneg (Real.log_nonneg (by linarith [Real.two_le_pi])) zero_le_two
   have hang : z.im * z.arg ≤ (Real.pi / 2) * |z.im| :=
     (le_abs_self _).trans <| (abs_mul z.im z.arg).trans_le <| by
-      rw [mul_comm]; exact mul_le_mul_of_nonneg_right (by linarith) (abs_nonneg _)
+      rw [mul_comm]; exact mul_le_mul_of_nonneg_right harg_le (abs_nonneg _)
   linarith
 
 private lemma mul_log_le_mul_self_add {D η x : ℝ} (hD : 0 ≤ D) (hη : 0 < η) (hx : 1 ≤ x) :

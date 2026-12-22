@@ -20,9 +20,8 @@ corona products, and concrete separation witnesses.
 
 ## Main declarations
 
-- **Gallai's identity**: `vertexCoverNum_add_indepNum_eq_card`,
-  `toNat_vertexCoverNum_add_indepNum_eq_card`, `exists_finset_isVertexCover_card_eq`,
-  `IsVertexCover.toNat_vertexCoverNum_le`.
+- **Gallai's identity**: `toNat_vertexCoverNum_add_indepNum_eq_card`,
+  `exists_finset_isVertexCover_card_eq`, `IsVertexCover.toNat_vertexCoverNum_le`.
 - **Bisectors & empty bisector graph**: `bisector`, `emptyBisectorGraph`,
   `Iso.emptyBisectorGraphCongr`, `emptyBisectorGraph_top_of_three_le_card`,
   `emptyBisectorGraph_join_eq_bot`, `emptyBisectorGraph_completeBipartite_of_isBipartiteWith`,
@@ -31,6 +30,12 @@ corona products, and concrete separation witnesses.
   `IsTotalDistanceEqualizerSet`, `equidistantDim`, `totalEquidistantDim`,
   `IsUniversal.equidistantDim_eq_one`, `totalEquidistantDim_lt_top_iff_emptyBisectorGraph_eq_bot`,
   `edist_corona_inl_inl`, `edist_corona_inr_inr_same`.
+
+## References
+
+* Sandor E. Tuñón-Andrés, Alejandro Estrada-Moreno, Juan A. Rodríguez-Velázquez, *The
+  Equidistant Dimension of Corona Product Graphs*, arXiv:2602.23884 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -59,11 +64,13 @@ theorem IsVertexCover.toNat_vertexCoverNum_le {G : SimpleGraph V} {C : Finset V}
     (hC : G.IsVertexCover (C : Set V)) : G.vertexCoverNum.toNat ≤ C.card :=
   ENat.toNat_le_of_le_natCast (by simpa using hC.vertexCoverNum_le)
 
-/-- **Gallai's identity** in `ℕ∞`: for any finite simple graph `G`,
-`G.vertexCoverNum + G.indepNum = Fintype.card V`. -/
-theorem vertexCoverNum_add_indepNum_eq_card [Fintype V] (G : SimpleGraph V) :
-    G.vertexCoverNum + (G.indepNum : ℕ∞) = (Fintype.card V : ℕ∞) := by
+/-- **Gallai's identity** in `ℕ`: for any simple graph `G` on a finite vertex type,
+`G.vertexCoverNum.toNat + G.indepNum = Nat.card V`. -/
+theorem toNat_vertexCoverNum_add_indepNum_eq_card [Finite V] (G : SimpleGraph V) :
+    G.vertexCoverNum.toNat + G.indepNum = Nat.card V := by
   classical
+  have : Fintype V := Fintype.ofFinite V
+  rw [Nat.card_eq_fintype_card]
   have hle : G.vertexCoverNum.toNat + G.indepNum ≤ Fintype.card V := by
     obtain ⟨I, hI⟩ := G.exists_isNIndepSet_indepNum
     have hvc : G.IsVertexCover ((Iᶜ : Finset V) : Set V) := by
@@ -75,18 +82,7 @@ theorem vertexCoverNum_add_indepNum_eq_card [Fintype V] (G : SimpleGraph V) :
     have hind : G.IsIndepSet ((Cᶜ : Finset V) : Set V) := by
       rw [Finset.coe_compl]; exact isIndepSet_compl_iff_isVertexCover.mpr hC_vc
     have := hind.card_le_indepNum; have := Finset.card_compl C; have := C.card_le_univ; omega
-  rw [← ENat.natCast_toNat (vertexCoverNum_ne_top_of_finite (G := G)), ← Nat.cast_add,
-    le_antisymm hle hge]
-
-/-- **Gallai's identity** in `ℕ`: for any simple graph `G` on a finite vertex type,
-`G.vertexCoverNum.toNat + G.indepNum = Nat.card V`. -/
-theorem toNat_vertexCoverNum_add_indepNum_eq_card [Finite V] (G : SimpleGraph V) :
-    G.vertexCoverNum.toNat + G.indepNum = Nat.card V := by
-  have : Fintype V := Fintype.ofFinite V
-  rw [Nat.card_eq_fintype_card]
-  have h := congrArg ENat.toNat G.vertexCoverNum_add_indepNum_eq_card
-  rwa [← ENat.natCast_toNat (vertexCoverNum_ne_top_of_finite (G := G)), ← Nat.cast_add,
-    ENat.toNat_natCast, ENat.toNat_natCast] at h
+  exact le_antisymm hle hge
 
 end GallaiIdentity
 
@@ -634,7 +630,7 @@ theorem exists_isTotalDistanceEqualizerSet_iff_emptyBisectorGraph_eq_bot (G : Si
   · refine ⟨Set.univ, fun u v huv ↦ ?_⟩
     have hnadj : ¬ G.emptyBisectorGraph.Adj u v := by simp [hbot]
     rw [emptyBisectorGraph_adj, not_and] at hnadj
-    simpa [Set.univ_inter] using Set.nonempty_iff_ne_empty.mpr (hnadj huv)
+    simpa [Set.univ_inter] using Set.ne_empty_iff_nonempty.mp (hnadj huv)
 
 /-- On a finite vertex set, `G.totalEquidistantDim < ⊤` if and only if
 `G.emptyBisectorGraph = ⊥`. -/
@@ -875,7 +871,7 @@ theorem totalEquidistantDim_top_fin_three : (⊤ : SimpleGraph (Fin 3)).totalEqu
       have hnadj : ¬ (⊤ : SimpleGraph (Fin 3)).emptyBisectorGraph.Adj u v := by
         simp [emptyBisectorGraph_top_of_three_le_card (V := Fin 3) (by decide)]
       rw [emptyBisectorGraph_adj, not_and] at hnadj
-      simpa [Set.univ_inter] using Set.nonempty_iff_ne_empty.mpr (hnadj huv)
+      simpa [Set.univ_inter] using Set.ne_empty_iff_nonempty.mp (hnadj huv)
     exact htot.totalEquidistantDim_le.trans_eq (by simp)
   · have hmem : ∀ a b c : Fin 3, a ≠ b → a ≠ c → b ≠ c → c ∈ T := by
       intro a b c hab _ _; obtain ⟨w, hwT, hwbis⟩ := hT hab

@@ -4,6 +4,7 @@ public import PaperLib.NumericalAnalysis.Approximation.PolyharmonicSpline.Saddle
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
 # Radial Point Interpolation, Universal Kriging, and Schur-Complement Equivalence
@@ -90,6 +91,10 @@ All results are proved under standard Lean axioms.
   DOI `10.1002/9781119115151`.
 * G. E. Fasshauer, *Meshfree Approximation Methods with MATLAB*, World Scientific, 2007,
   DOI `10.1142/6437`.
+* Sourav Saha, Chanwook Park, Stefan Knapik, Jiachen Guo, Owen Huang, et al., *Deep Learning
+  Discrete Calculus (DLDC): A Family of Discrete Numerical Methods by Universal Approximation
+  for STEM Education to Frontier Research*, arXiv:2211.16610 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -203,7 +208,7 @@ private lemma euclideanPolyBasis_sum_repr_apply {d deg : ℕ} {p : EuclideanSpac
     (hp : p ∈ RadialBasis.euclideanPolySubspace d deg) (z : EuclideanSpace ℝ (Fin d)) :
     ∑ α : MvPolynomial.PrincipalLattice d deg,
       (RadialBasis.euclideanPolyBasis d deg).repr ⟨p, hp⟩ α *
-        RadialBasis.euclideanMonomial d α.1 z = p z := by
+        RadialBasis.euclideanMonomial d α.val z = p z := by
   have h := congrArg (Submodule.subtype (RadialBasis.euclideanPolySubspace d deg))
     ((RadialBasis.euclideanPolyBasis d deg).sum_repr ⟨p, hp⟩)
   simpa only [Submodule.subtype_apply, map_sum, map_smul, RadialBasis.coe_euclideanPolyBasis,
@@ -231,11 +236,11 @@ theorem injective_polyEvalMatrix_mulVec_iff {d deg : ℕ} {n : Type*}
     intro β hβ
     have hPβ : RadialBasis.polyEvalMatrix d deg x *ᵥ β = 0 := LinearMap.mem_ker.mp hβ
     let q : EuclideanSpace ℝ (Fin d) → ℝ :=
-      ∑ α : MvPolynomial.PrincipalLattice d deg, β α • RadialBasis.euclideanMonomial d α.1
+      ∑ α : MvPolynomial.PrincipalLattice d deg, β α • RadialBasis.euclideanMonomial d α.val
     have hq_mem : q ∈ RadialBasis.euclideanPolySubspace d deg :=
       (RadialBasis.euclideanPolySubspace d deg).sum_mem fun α _ ↦
         (RadialBasis.euclideanPolySubspace d deg).smul_mem (β α)
-          (RadialBasis.euclideanMonomial_mem_euclideanPolySubspace α.2)
+          (RadialBasis.euclideanMonomial_mem_euclideanPolySubspace α.property)
     have hq_van : ∀ i : n, q (x i) = 0 := fun i ↦ by
       have hi := congrFun hPβ i
       simp only [Matrix.mulVec, dotProduct, RadialBasis.polyEvalMatrix_apply, Pi.zero_apply] at hi
@@ -272,10 +277,10 @@ theorem isUnit_rpiSaddleMatrix_of_isStrictlyCPD {d deg : ℕ} {n : Type*} [Finty
     let γ := (RadialBasis.euclideanPolyBasis d deg).repr ⟨p, hp⟩
     calc
       ∑ i : n, c i * p (x i)
-          = ∑ i : n, ∑ α, c i * (γ α * RadialBasis.euclideanMonomial d α.1 (x i)) :=
+          = ∑ i : n, ∑ α, c i * (γ α * RadialBasis.euclideanMonomial d α.val (x i)) :=
         Finset.sum_congr rfl fun i _ ↦ by
           rw [← euclideanPolyBasis_sum_repr_apply hp (x i), Finset.mul_sum]
-      _ = ∑ α, γ α * ∑ i : n, c i * RadialBasis.euclideanMonomial d α.1 (x i) := by
+      _ = ∑ α, γ α * ∑ i : n, c i * RadialBasis.euclideanMonomial d α.val (x i) := by
         rw [Finset.sum_comm]
         refine Finset.sum_congr rfl fun α _ ↦ ?_
         rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ ↦ by ring
@@ -283,7 +288,7 @@ theorem isUnit_rpiSaddleMatrix_of_isStrictlyCPD {d deg : ℕ} {n : Type*} [Finty
         have hα := congrFun hPtc α
         simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply,
           RadialBasis.polyEvalMatrix_apply, Pi.zero_apply] at hα
-        have hα' : ∑ i : n, c i * RadialBasis.euclideanMonomial d α.1 (x i) = 0 := by
+        have hα' : ∑ i : n, c i * RadialBasis.euclideanMonomial d α.val (x i) = 0 := by
           simpa only [mul_comm] using hα
         rw [hα', mul_zero]
   have hpos := (isStrictlyCPD_iff.mp hΦ).2 N (x ∘ e) (hx.comp e.injective) (c ∘ e) hc' hann

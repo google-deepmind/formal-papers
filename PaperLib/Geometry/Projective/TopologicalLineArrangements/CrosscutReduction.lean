@@ -49,6 +49,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   American Mathematical Society, Providence, RI, 1972, Chapter 3, ISBN 978-0-8218-1659-2.
 - J. E. Goodman, *Proof of a conjecture of Burr, Grünbaum, and Sloane*, Discrete Mathematics 32
   (1980), 27–35, doi:10.1016/0012-365X(80)90096-5.
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,11 +180,11 @@ theorem isJordanCurve_curve : TauCeti.IsJordanCurve C.curve :=
 
 /-- The starting endpoint `C.arc i 0` of every crosscut lies on `C.curve`. -/
 theorem arc_zero_mem_curve (i : Fin n) : C.arc i 0 ∈ C.curve := by
-  rw [(C.arc i).source]; exact (C.param (Circle.exp (C.angle i))).2
+  rw [(C.arc i).source]; exact (C.param (Circle.exp (C.angle i))).property
 
 /-- The terminal endpoint `C.arc i 1` of every crosscut lies on `C.curve`. -/
 theorem arc_one_mem_curve (i : Fin n) : C.arc i 1 ∈ C.curve := by
-  rw [(C.arc i).target]; exact (C.param (-Circle.exp (C.angle i))).2
+  rw [(C.arc i).target]; exact (C.param (-Circle.exp (C.angle i))).property
 
 /-- Every open interior point of a crosscut lies outside `C.curve`. -/
 theorem arc_interior_notMem_curve (i : Fin n) {t : unitInterval}
@@ -203,7 +205,7 @@ theorem arc_mem_curve_iff (i : Fin n) (t : unitInterval) :
   by_contra hne
   push Not at hne
   exact C.arc_interior_notMem_curve i
-    ⟨lt_of_le_of_ne t.2.1 (Ne.symm hne.1), lt_of_le_of_ne t.2.2 hne.2⟩ ht
+    ⟨lt_of_le_of_ne t.property.1 (Ne.symm hne.1), lt_of_le_of_ne t.property.2 hne.2⟩ ht
 
 /-- The two endpoints of every crosscut are distinct. -/
 theorem arc_zero_ne_arc_one (i : Fin n) : C.arc i 0 ≠ C.arc i 1 := by
@@ -239,16 +241,16 @@ theorem affineVertices_subset_jordanInside : C.affineVertices ⊆ TauCeti.jordan
 theorem finite_affineVertices : C.affineVertices.Finite := by
   have hsub : C.affineVertices ⊆
       ⋃ p : {p : Fin n × Fin n // C.angle p.1 ≠ C.angle p.2},
-        (C.arc p.1.1 '' Set.Ioo (0 : unitInterval) 1 ∩
-          C.arc p.1.2 '' Set.Ioo (0 : unitInterval) 1) := by
+        (C.arc p.val.1 '' Set.Ioo (0 : unitInterval) 1 ∩
+          C.arc p.val.2 '' Set.Ioo (0 : unitInterval) 1) := by
     rintro z ⟨i, j, hij, hzi, hzj⟩
     have hang : C.angle i ≠ C.angle j := fun heq ↦
       Set.disjoint_left.mp (C.disjoint_of_angle_eq hij heq) hzi hzj
     exact Set.mem_iUnion.mpr ⟨⟨(i, j), hang⟩, hzi, hzj⟩
   refine (Set.finite_iUnion fun p ↦ ?_).subset hsub
-  obtain ⟨z₀, hz₀, huniq⟩ := C.existsUnique_of_angle_ne p.2
-  have heq : C.arc p.1.1 '' Set.Ioo (0 : unitInterval) 1 ∩
-      C.arc p.1.2 '' Set.Ioo (0 : unitInterval) 1 = {z₀} :=
+  obtain ⟨z₀, hz₀, huniq⟩ := C.existsUnique_of_angle_ne p.property
+  have heq : C.arc p.val.1 '' Set.Ioo (0 : unitInterval) 1 ∩
+      C.arc p.val.2 '' Set.Ioo (0 : unitInterval) 1 = {z₀} :=
     Set.ext fun z ↦ ⟨fun hz ↦ huniq z hz, fun hz ↦ hz.symm ▸ hz₀⟩
   rw [heq]; exact Set.finite_singleton z₀
 
@@ -261,20 +263,20 @@ abbrev VertexIndex : Type :=
 where `i.castSucc` indexes the $i$-th crosscut and `Fin.last n` indexes the bounding curve. -/
 def MemVertex (v : C.VertexIndex) (a : Fin (n + 1)) : Prop :=
   match v with
-  | .inl z => Fin.lastCases False (fun i ↦ z.1 ∈ C.arc i '' Set.Ioo (0 : unitInterval) 1) a
-  | .inr θ => Fin.lastCases True (fun i ↦ C.angle i = θ.1) a
+  | .inl z => Fin.lastCases False (fun i ↦ z.val ∈ C.arc i '' Set.Ioo (0 : unitInterval) 1) a
+  | .inr θ => Fin.lastCases True (fun i ↦ C.angle i = θ.val) a
 
 /-- Definitional unfolding of `AntipodalCrosscut.MemVertex`. -/
 lemma memVertex_def (v : C.VertexIndex) (a : Fin (n + 1)) :
     C.MemVertex v a =
       match v with
-      | .inl z => Fin.lastCases False (fun i ↦ z.1 ∈ C.arc i '' Set.Ioo (0 : unitInterval) 1) a
-      | .inr θ => Fin.lastCases True (fun i ↦ C.angle i = θ.1) a := by rfl
+      | .inl z => Fin.lastCases False (fun i ↦ z.val ∈ C.arc i '' Set.Ioo (0 : unitInterval) 1) a
+      | .inr θ => Fin.lastCases True (fun i ↦ C.angle i = θ.val) a := by rfl
 
 /-- Incidence of an affine vertex with the `i`-th crosscut. -/
 @[simp, grind =]
 lemma memVertex_inl_castSucc (z : ↥C.affineVertices) (i : Fin n) :
-    C.MemVertex (.inl z) i.castSucc ↔ z.1 ∈ C.arc i '' Set.Ioo (0 : unitInterval) 1 := by
+    C.MemVertex (.inl z) i.castSucc ↔ z.val ∈ C.arc i '' Set.Ioo (0 : unitInterval) 1 := by
   simp [MemVertex]
 
 /-- No affine vertex lies on the bounding curve (`Fin.last n`). -/
@@ -286,7 +288,7 @@ lemma not_memVertex_inl_last (z : ↥C.affineVertices) :
 /-- Incidence of a boundary angle vertex with the `i`-th crosscut. -/
 @[simp, grind =]
 lemma memVertex_inr_castSucc (θ : ↥(Set.range C.angle)) (i : Fin n) :
-    C.MemVertex (.inr θ) i.castSucc ↔ C.angle i = θ.1 := by
+    C.MemVertex (.inr θ) i.castSucc ↔ C.angle i = θ.val := by
   simp [MemVertex]
 
 /-- Every boundary angle vertex lies on the bounding curve (`Fin.last n`). -/
@@ -319,8 +321,8 @@ private lemma exists_crosscut_of_pseudoline
     (param : Circle ≃ₜ ↥curve) (eLift0 : Circle ≃ₜ ↥(rp2Mk ⁻¹' L₀))
     (heLift0_anti : ∀ z : Circle, (eLift0 (-z) : Sphere2) = -(eLift0 z : Sphere2))
     (w₀ : Circle)
-    (hparam_emb : ∀ z : Circle, sphere2StereoEmb q₀ (param z : ℂ) = (eLift0 (w₀ * z)).1)
-    {θ : ℝ} (hθ_mk : rp2Mk (eLift0 (w₀ * Circle.exp θ)).1 = p₁) :
+    (hparam_emb : ∀ z : Circle, sphere2StereoEmb q₀ (param z : ℂ) = (eLift0 (w₀ * z)).val)
+    {θ : ℝ} (hθ_mk : rp2Mk (eLift0 (w₀ * Circle.exp θ)).val = p₁) :
     ∃ (γ : Path ((param (Circle.exp θ) : ℂ)) ((param (-Circle.exp θ) : ℂ))),
       Function.Injective γ ∧
       (∀ t : I, t ∈ Set.Ioo (0 : I) 1 → γ t ∈ TauCeti.jordanInside curve) ∧
@@ -330,18 +332,18 @@ private lemma exists_crosscut_of_pseudoline
     have hmem : q₀ ∈ (rp2Mk ⁻¹' L₀)ᶜ := hH_union ▸ Or.inr hq₀_Hneg
     exact hmem
   obtain ⟨eLift1, heLift1_anti⟩ := exists_antipodal_homeomorph_circle_preimage_of_isPseudoline hL₁
-  let a₁ : Sphere2 := (eLift0 (w₀ * Circle.exp θ)).1
+  let a₁ : Sphere2 := (eLift0 (w₀ * Circle.exp θ)).val
   have ha₁_L₁ : a₁ ∈ rp2Mk ⁻¹' L₁ := by change rp2Mk a₁ ∈ L₁; rw [hθ_mk]; exact hp₁_L₁
   let v₁ : Circle := eLift1.symm ⟨a₁, ha₁_L₁⟩
-  have hv₁ : (eLift1 v₁).1 = a₁ := congrArg Subtype.val (eLift1.apply_symm_apply ⟨a₁, ha₁_L₁⟩)
-  have hneg_v₁ : (eLift1 (-v₁)).1 = -a₁ := by rw [heLift1_anti, hv₁]
+  have hv₁ : (eLift1 v₁).val = a₁ := congrArg Subtype.val (eLift1.apply_symm_apply ⟨a₁, ha₁_L₁⟩)
+  have hneg_v₁ : (eLift1 (-v₁)).val = -a₁ := by rw [heLift1_anti, hv₁]
   have h_not_L₀ : ∀ t : I, t ∈ Set.Ioo (0 : I) 1 →
-      (eLift1 (v₁ * Circle.exp (Real.pi * (t : ℝ)))).1 ∉ rp2Mk ⁻¹' L₀ := by
+      (eLift1 (v₁ * Circle.exp (Real.pi * (t : ℝ)))).val ∉ rp2Mk ⁻¹' L₀ := by
     intro t ht hmemL₀
     have ht0 : (0 : ℝ) < t := ht.1
     have ht1 : (t : ℝ) < 1 := ht.2
-    have hmk_eq : rp2Mk (eLift1 (v₁ * Circle.exp (Real.pi * (t : ℝ)))).1 = rp2Mk a₁ :=
-      (hp₁_uniq _ (eLift1 _).2 hmemL₀).trans hθ_mk.symm
+    have hmk_eq : rp2Mk (eLift1 (v₁ * Circle.exp (Real.pi * (t : ℝ)))).val = rp2Mk a₁ :=
+      (hp₁_uniq _ (eLift1 _).property hmemL₀).trans hθ_mk.symm
     have hne := circle_exp_ne_one_and_neg_one_of_mem_Ioo
       ⟨mul_pos Real.pi_pos ht0, by nlinarith [ht1, Real.pi_pos]⟩
     rcases (TauCeti.RealProjectiveSpace.mk_eq_mk_iff 2 _ _).mp hmk_eq with heq | hneg
@@ -351,26 +353,26 @@ private lemma exists_crosscut_of_pseudoline
       exact hne.2
         (mul_left_cancel ((eLift1.injective (Subtype.ext hneg)).trans (mul_neg_one v₁).symm))
   let α_pos : Set Sphere2 :=
-    (fun t : I ↦ (eLift1 (v₁ * Circle.exp (Real.pi * (t : ℝ)))).1) '' Set.Ioo (0 : I) 1
+    (fun t : I ↦ (eLift1 (v₁ * Circle.exp (Real.pi * (t : ℝ)))).val) '' Set.Ioo (0 : I) 1
   have hα_sub : α_pos ⊆ Hpos ∪ Hneg := by
     rw [hH_union]; rintro _ ⟨t, ht, rfl⟩; exact h_not_L₀ t ht
   have hIoo_conn : IsConnected (Set.Ioo (0 : I) 1) :=
     ⟨⟨⟨1 / 2, by norm_num, by norm_num⟩, by change (0 : ℝ) < 1 / 2; norm_num,
       by change (1 / 2 : ℝ) < 1; norm_num⟩, isPreconnected_Ioo⟩
   have hα_conn : IsConnected α_pos := hIoo_conn.image _
-    (continuous_subtype_val.comp <| eLift1.continuous.comp <|
+    (continuous_subtypeVal.comp <| eLift1.continuous.comp <|
       continuous_const.mul <| Circle.exp.continuous.comp
-        (continuous_const.mul continuous_subtype_val)).continuousOn
+        (continuous_const.mul continuous_subtypeVal)).continuousOn
   have hsign_ex : ∃ s : ℝ, (s = 1 ∨ s = -1) ∧
       ∀ t : I, t ∈ Set.Ioo (0 : I) 1 →
-        (eLift1 (v₁ * Circle.exp (s * Real.pi * (t : ℝ)))).1 ∈ Hpos := by
+        (eLift1 (v₁ * Circle.exp (s * Real.pi * (t : ℝ)))).val ∈ Hpos := by
     rcases hα_conn.isPreconnected.subset_or_subset hHpos_open hHneg_open hH_disj hα_sub with
         hsub | hsub
     · exact ⟨1, Or.inl rfl, fun t ht ↦ by simpa using hsub ⟨t, ht, rfl⟩⟩
     · refine ⟨-1, Or.inr rfl, fun t ht ↦ ?_⟩
       have ht0 : (0 : ℝ) < t := ht.1
       have ht1 : (t : ℝ) < 1 := ht.2
-      let t' : I := ⟨1 - (t : ℝ), by linarith [t.2.2], by linarith [t.2.1]⟩
+      let t' : I := ⟨1 - (t : ℝ), by linarith [t.property.2], by linarith [t.property.1]⟩
       have ht' : t' ∈ Set.Ioo (0 : I) 1 :=
         ⟨by change (0 : ℝ) < 1 - t; linarith, by change 1 - (t : ℝ) < 1; linarith⟩
       obtain ⟨y, hy, hy_eq⟩ := hH_neg ▸ hsub ⟨t', ht', rfl⟩
@@ -386,24 +388,25 @@ private lemma exists_crosscut_of_pseudoline
     rcases hs with rfl | rfl
     · simpa using circle_exp_pi
     · simpa using circle_exp_neg_pi
-  let rawPath : I → Sphere2 := fun t ↦ (eLift1 (v₁ * Circle.exp (s * Real.pi * (t : ℝ)))).1
+  let rawPath : I → Sphere2 := fun t ↦ (eLift1 (v₁ * Circle.exp (s * Real.pi * (t : ℝ)))).val
   have hraw_ne_q₀ : ∀ t : I, rawPath t ≠ q₀ := fun t ht_eq ↦ by
     by_cases ht0 : t = 0
-    · subst ht0; exact hq₀_notL₀ ((by simpa [rawPath, hv₁] using ht_eq : a₁ = q₀) ▸ (eLift0 _).2)
+    · subst ht0; exact hq₀_notL₀ ((by simpa [rawPath, hv₁] using ht_eq : a₁ =
+        q₀) ▸ (eLift0 _).property)
     · by_cases ht1 : t = 1
       · subst ht1
         have h1eq : -a₁ = q₀ := by simpa [rawPath, hexp_s1, hneg_v₁] using ht_eq
         have : -a₁ ∈ rp2Mk ⁻¹' L₀ := by
           change TauCeti.RealProjectiveSpace.mk 2 (-a₁) ∈ L₀
-          rw [TauCeti.RealProjectiveSpace.mk_neg]; exact (eLift0 _).2
+          rw [TauCeti.RealProjectiveSpace.mk_neg]; exact (eLift0 _).property
         exact hq₀_notL₀ (h1eq ▸ this)
       · exact Set.disjoint_left.mp hH_disj
-          (hs_Hpos t ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 ht1⟩)
+          (hs_Hpos t ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0), lt_of_le_of_ne t.property.2 ht1⟩)
           (by change rawPath t ∈ Hneg; rwa [ht_eq])
   have hraw_cont : Continuous rawPath :=
-    continuous_subtype_val.comp <| eLift1.continuous.comp <|
+    continuous_subtypeVal.comp <| eLift1.continuous.comp <|
       continuous_const.mul <| Circle.exp.continuous.comp
-        (continuous_const.mul continuous_subtype_val)
+        (continuous_const.mul continuous_subtypeVal)
   let γ : Path ((param (Circle.exp θ) : ℂ)) ((param (-Circle.exp θ) : ℂ)) :=
     { toFun := fun t ↦ sphere2StereoHomeomorph q₀ ⟨rawPath t, hraw_ne_q₀ t⟩
       continuous_toFun := (sphere2StereoHomeomorph q₀).continuous.comp (hraw_cont.subtype_mk _)
@@ -420,16 +423,16 @@ private lemma exists_crosscut_of_pseudoline
       mul_left_cancel (eLift1.injective (Subtype.ext hraw_eq))
     rcases hs with rfl | rfl
     · have h1 : Real.pi * (t₁ : ℝ) ∈ Set.Icc 0 Real.pi :=
-        ⟨mul_nonneg Real.pi_pos.le t₁.2.1, by nlinarith [t₁.2.2, Real.pi_pos]⟩
+        ⟨mul_nonneg Real.pi_pos.le t₁.property.1, by nlinarith [t₁.property.2, Real.pi_pos]⟩
       have h2 : Real.pi * (t₂ : ℝ) ∈ Set.Icc 0 Real.pi :=
-        ⟨mul_nonneg Real.pi_pos.le t₂.2.1, by nlinarith [t₂.2.2, Real.pi_pos]⟩
+        ⟨mul_nonneg Real.pi_pos.le t₂.property.1, by nlinarith [t₂.property.2, Real.pi_pos]⟩
       have := (Circle.exp_injOn_Icc (a := 0) (b := Real.pi) (by linarith [Real.pi_pos]))
         h1 h2 (by simpa using hexp_eq)
       exact Subtype.ext (mul_left_cancel₀ Real.pi_ne_zero this)
     · have h1 : -Real.pi * (t₁ : ℝ) ∈ Set.Icc (-Real.pi) 0 :=
-        ⟨by nlinarith [t₁.2.2, Real.pi_pos], by nlinarith [t₁.2.1, Real.pi_pos]⟩
+        ⟨by nlinarith [t₁.property.2, Real.pi_pos], by nlinarith [t₁.property.1, Real.pi_pos]⟩
       have h2 : -Real.pi * (t₂ : ℝ) ∈ Set.Icc (-Real.pi) 0 :=
-        ⟨by nlinarith [t₂.2.2, Real.pi_pos], by nlinarith [t₂.2.1, Real.pi_pos]⟩
+        ⟨by nlinarith [t₂.property.2, Real.pi_pos], by nlinarith [t₂.property.1, Real.pi_pos]⟩
       have := (Circle.exp_injOn_Icc (a := -Real.pi) (b := 0) (by linarith [Real.pi_pos]))
         h1 h2 (by simpa using hexp_eq)
       exact Subtype.ext (by nlinarith [Real.pi_pos])
@@ -438,18 +441,20 @@ private lemma exists_crosscut_of_pseudoline
   have hγ_char : ∀ z : ℂ, z ∈ γ '' Set.Ioo (0 : I) 1 ↔
       z ∈ TauCeti.jordanInside curve ∧ rp2Mk (sphere2StereoEmb q₀ z) ∈ L₁ := by
     intro z
-    refine ⟨fun ⟨t, ht, htz⟩ ↦ htz ▸ ⟨hγ_int t ht, hγ_emb t ▸ (eLift1 _).2⟩, fun ⟨hzI, hzL⟩ ↦ ?_⟩
+    refine ⟨fun ⟨t, ht, htz⟩ ↦ htz ▸ ⟨hγ_int t ht, hγ_emb t ▸
+        (eLift1 _).property⟩, fun ⟨hzI, hzL⟩ ↦ ?_⟩
     rw [hjordanInside_eq, Set.mem_preimage] at hzI
     let w : Circle := v₁⁻¹ * eLift1.symm ⟨sphere2StereoEmb q₀ z, hzL⟩
-    have hw_eq : (eLift1 (v₁ * w)).1 = sphere2StereoEmb q₀ z := by simp [w, mul_inv_cancel_left]
+    have hw_eq : (eLift1 (v₁ * w)).val = sphere2StereoEmb q₀ z := by simp [w, mul_inv_cancel_left]
     have hw_ne1 : w ≠ 1 := fun h1 ↦ by
       rw [h1, mul_one, hv₁] at hw_eq
-      exact (hH_union ▸ Or.inl hzI : sphere2StereoEmb q₀ z ∈ (rp2Mk ⁻¹' L₀)ᶜ) (hw_eq ▸ (eLift0 _).2)
+      exact (hH_union ▸ Or.inl hzI : sphere2StereoEmb q₀ z ∈ (rp2Mk ⁻¹' L₀)ᶜ) (hw_eq ▸
+          (eLift0 _).property)
     have hw_nen1 : w ≠ -1 := fun hn1 ↦ by
       rw [hn1, mul_neg_one, hneg_v₁] at hw_eq
       have : -a₁ ∈ rp2Mk ⁻¹' L₀ := by
         change TauCeti.RealProjectiveSpace.mk 2 (-a₁) ∈ L₀
-        rw [TauCeti.RealProjectiveSpace.mk_neg]; exact (eLift0 _).2
+        rw [TauCeti.RealProjectiveSpace.mk_neg]; exact (eLift0 _).property
       exact (hH_union ▸ Or.inl hzI : sphere2StereoEmb q₀ z ∈ (rp2Mk ⁻¹' L₀)ᶜ) (hw_eq ▸ this)
     obtain ⟨φ, hφ_mem, hφ_pos | hφ_neg⟩ := exists_angle_mem_Ioo_of_ne_one_neg_one hw_ne1 hw_nen1
     · have hdiv_pos : 0 < φ / Real.pi := div_pos hφ_mem.1 Real.pi_pos
@@ -459,7 +464,7 @@ private lemma exists_crosscut_of_pseudoline
       rcases hs with rfl | rfl
       · refine ⟨t₁, ht₁, injective_sphere2StereoEmb q₀ ?_⟩
         rw [hγ_emb]
-        change (eLift1 (v₁ * Circle.exp (1 * Real.pi * (φ / Real.pi)))).1 = sphere2StereoEmb q₀ z
+        change (eLift1 (v₁ * Circle.exp (1 * Real.pi * (φ / Real.pi)))).val = sphere2StereoEmb q₀ z
         rw [one_mul, mul_div_cancel₀ _ Real.pi_ne_zero, hφ_pos, hw_eq]
       · exfalso
         let t₂ : I := ⟨1 - φ / Real.pi, by linarith, by linarith⟩
@@ -487,7 +492,8 @@ private lemma exists_crosscut_of_pseudoline
         have ht₂ : t₂ ∈ Set.Ioo (0 : I) 1 := ⟨hdiv_pos, hdiv_lt⟩
         have hraw_eq : rawPath t₂ = -sphere2StereoEmb q₀ z := by
           dsimp only [rawPath]
-          change (eLift1 (v₁ * Circle.exp (1 * Real.pi * (φ / Real.pi)))).1 = -sphere2StereoEmb q₀ z
+          change (eLift1 (v₁ * Circle.exp (1 * Real.pi * (φ / Real.pi)))).val =
+              -sphere2StereoEmb q₀ z
           rw [one_mul, mul_div_cancel₀ _ Real.pi_ne_zero, hφ_neg, mul_neg, heLift1_anti, hw_eq]
         exact Set.disjoint_left.mp hH_disj hzI
           (hH_neg ▸ ⟨rawPath t₂, hs_Hpos t₂ ht₂, by rw [hraw_eq, neg_neg]⟩)
@@ -508,7 +514,8 @@ private lemma exists_antipodalCrosscut_realProjectiveSpace_at
       (eL : Fin ((𝒜.ncard - 1) + 1) ≃ ↥𝒜) (eV : C.VertexIndex ≃ ↥(vertices 𝒜))
       (Φ : ℂ → TauCeti.RealProjectiveSpace 2),
       eL (Fin.last (𝒜.ncard - 1)) = ⟨L₀, hL₀⟩ ∧
-      (∀ (v : C.VertexIndex) (a : Fin ((𝒜.ncard - 1) + 1)), C.MemVertex v a ↔ (eV v).1 ∈ (eL a).1) ∧
+      (∀ (v : C.VertexIndex) (a : Fin ((𝒜.ncard - 1) + 1)), C.MemVertex v a ↔
+          (eV v).val ∈ (eL a).val) ∧
       Continuous Φ ∧ IsOpenMap Φ ∧
       (∀ z : Circle, Φ (C.param z : ℂ) ∈ L₀) ∧
       (∀ p ∈ L₀, ∃ z : Circle, Φ (C.param z : ℂ) = p) ∧
@@ -516,9 +523,9 @@ private lemma exists_antipodalCrosscut_realProjectiveSpace_at
       Set.BijOn Φ (TauCeti.jordanInside C.curve) L₀ᶜ ∧
       (∀ (i : Fin (𝒜.ncard - 1)) (z : ℂ),
         z ∈ C.arc i '' Set.Ioo (0 : I) 1 ↔
-          z ∈ TauCeti.jordanInside C.curve ∧ Φ z ∈ (eL i.castSucc).1) ∧
-      (∀ z : C.affineVertices, (eV (.inl z)).1 = Φ z.1) ∧
-      (∀ θ : ↥(Set.range C.angle), (eV (.inr θ)).1 = Φ (C.param (Circle.exp θ.1) : ℂ)) := by
+          z ∈ TauCeti.jordanInside C.curve ∧ Φ z ∈ (eL i.castSucc).val) ∧
+      (∀ z : C.affineVertices, (eV (.inl z)).val = Φ z.val) ∧
+      (∀ θ : ↥(Set.range C.angle), (eV (.inr θ)).val = Φ (C.param (Circle.exp θ.val) : ℂ)) := by
   classical
   have hline : IsLineArrangement 𝒜 :=
     isLineArrangement_iff.mpr fun _ h₁ _ h₂ hne ↦ harr.existsUnique_inter h₁ h₂ hne
@@ -530,9 +537,9 @@ private lemma exists_antipodalCrosscut_realProjectiveSpace_at
   have hrest_card : Nat.card ↥(𝒜 \ {L₀}) = n := by
     rw [Nat.card_coe_set_eq, Set.ncard_sdiff_singleton_of_mem hL₀]
   let eRest : Fin n ≃ ↥(𝒜 \ {L₀}) := (Finite.equivFinOfCardEq hrest_card).symm
-  let L : Fin n → Set (TauCeti.RealProjectiveSpace 2) := fun i ↦ (eRest i).1
-  have hL_mem : ∀ i, L i ∈ 𝒜 := fun i ↦ (eRest i).2.1
-  have hL_ne : ∀ i, L i ≠ L₀ := fun i ↦ (eRest i).2.2
+  let L : Fin n → Set (TauCeti.RealProjectiveSpace 2) := fun i ↦ (eRest i).val
+  have hL_mem : ∀ i, L i ∈ 𝒜 := fun i ↦ (eRest i).property.1
+  have hL_ne : ∀ i, L i ≠ L₀ := fun i ↦ (eRest i).property.2
   have hL_inj : Function.Injective L := fun i j h ↦ eRest.injective (Subtype.ext h)
   have hL₀_pseudo : TopologicalSpace.IsPseudoline L₀ := harr.isPseudoline hL₀
   obtain ⟨eLift0, heLift0_anti⟩ :=
@@ -551,7 +558,7 @@ private lemma exists_antipodalCrosscut_realProjectiveSpace_at
   have hp_uniq : ∀ (i : Fin n) {x : TauCeti.RealProjectiveSpace 2},
       x ∈ L i → x ∈ L₀ → x = p i := fun i {x} hx₁ hx₂ ↦ (hp_ex i).choose_spec.2 x ⟨hx₁, hx₂⟩
   -- Pick a rotation `w₀ : Circle` avoiding all lifted intersection points with `L₀`.
-  let bad : Set Circle := ⋃ i : Fin n, {z : Circle | rp2Mk (eLift0 z).1 = p i}
+  let bad : Set Circle := ⋃ i : Fin n, {z : Circle | rp2Mk (eLift0 z).val = p i}
   have hbad_fin : bad.Finite := by
     refine Set.finite_iUnion fun i ↦ ?_
     obtain ⟨x_i, hx_i⟩ := TauCeti.RealProjectiveSpace.mk_surjective 2 (p i)
@@ -575,11 +582,11 @@ private lemma exists_antipodalCrosscut_realProjectiveSpace_at
       have h1 : (k₁ : ℝ) + 1 = (k₂ : ℝ) + 1 := by simpa using congrArg Inv.inv heq
       exact @Nat.cast_injective ℝ _ _ _ _ (by linarith)
   obtain ⟨w₀, hw₀_not_bad⟩ := (Set.infinite_univ.sdiff hbad_fin).nonempty
-  have hw₀_not : ∀ i : Fin n, rp2Mk (eLift0 w₀).1 ≠ p i :=
+  have hw₀_not : ∀ i : Fin n, rp2Mk (eLift0 w₀).val ≠ p i :=
     fun i hi ↦ hw₀_not_bad.2 (Set.mem_iUnion.mpr ⟨i, hi⟩)
-  have hneg_w₀_not : ∀ i : Fin n, rp2Mk (eLift0 (-w₀)).1 ≠ p i := fun i hi ↦ by
+  have hneg_w₀_not : ∀ i : Fin n, rp2Mk (eLift0 (-w₀)).val ≠ p i := fun i hi ↦ by
     rw [heLift0_anti w₀] at hi
-    change TauCeti.RealProjectiveSpace.mk 2 (-(eLift0 w₀).1) = p i at hi
+    change TauCeti.RealProjectiveSpace.mk 2 (-(eLift0 w₀).val) = p i at hi
     rw [TauCeti.RealProjectiveSpace.mk_neg] at hi
     exact hw₀_not i hi
   -- Define `curve` and `param`.
@@ -587,52 +594,53 @@ private lemma exists_antipodalCrosscut_realProjectiveSpace_at
   have hjordanInside_eq : TauCeti.jordanInside curve = sphere2StereoEmb q₀ ⁻¹' Hpos :=
     jordanInside_sphere2StereoEmb_eq_hemisphere hL₀_pseudo hHpos_open hHneg_open hHpos_conn
       hHneg_conn hH_disj hH_union hq₀_Hneg
-  have hparam_range : ∀ z : Circle, (eLift0 (w₀ * z)).1 ≠ q₀ :=
-    fun z h ↦ hq₀_notL₀ (h ▸ (eLift0 (w₀ * z)).2)
+  have hparam_range : ∀ z : Circle, (eLift0 (w₀ * z)).val ≠ q₀ :=
+    fun z h ↦ hq₀_notL₀ (h ▸ (eLift0 (w₀ * z)).property)
   let paramFun : Circle → ↥curve := fun z ↦
-    ⟨sphere2StereoHomeomorph q₀ ⟨(eLift0 (w₀ * z)).1, hparam_range z⟩, by
+    ⟨sphere2StereoHomeomorph q₀ ⟨(eLift0 (w₀ * z)).val, hparam_range z⟩, by
       change sphere2StereoEmb q₀ _ ∈ rp2Mk ⁻¹' L₀
-      rw [sphere2StereoEmb_sphere2StereoHomeomorph]; exact (eLift0 _).2⟩
+      rw [sphere2StereoEmb_sphere2StereoHomeomorph]; exact (eLift0 _).property⟩
   have hparam_cont : Continuous paramFun :=
     ((sphere2StereoHomeomorph q₀).continuous.comp <|
-      (continuous_subtype_val.comp <| eLift0.continuous.comp
+      (continuous_subtypeVal.comp <| eLift0.continuous.comp
         (continuous_const.mul continuous_id)).subtype_mk _).subtype_mk _
   have hparam_bij : Function.Bijective paramFun :=
     ⟨fun z₁ z₂ h ↦ mul_left_cancel <| eLift0.injective <| Subtype.ext <|
-        congrArg (fun x : ({q₀}ᶜ : Set Sphere2) ↦ x.1)
+        congrArg (fun x : ({q₀}ᶜ : Set Sphere2) ↦ x.val)
           ((sphere2StereoHomeomorph q₀).injective (congrArg Subtype.val h)),
      fun ⟨w, hw⟩ ↦ ⟨w₀⁻¹ * eLift0.symm ⟨sphere2StereoEmb q₀ w, hw⟩, Subtype.ext <| by
         change sphere2StereoHomeomorph q₀
-          ⟨(eLift0 (w₀ * (w₀⁻¹ * eLift0.symm ⟨sphere2StereoEmb q₀ w, hw⟩))).1, _⟩ = w
+          ⟨(eLift0 (w₀ * (w₀⁻¹ * eLift0.symm ⟨sphere2StereoEmb q₀ w, hw⟩))).val, _⟩ = w
         simp [mul_inv_cancel_left]⟩⟩
   let param : Circle ≃ₜ ↥curve :=
     Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective paramFun hparam_bij) hparam_cont
-  have hparam_emb : ∀ z : Circle, sphere2StereoEmb q₀ (param z : ℂ) = (eLift0 (w₀ * z)).1 :=
-    fun z ↦ sphere2StereoEmb_sphere2StereoHomeomorph q₀ ⟨(eLift0 (w₀ * z)).1, hparam_range z⟩
+  have hparam_emb : ∀ z : Circle, sphere2StereoEmb q₀ (param z : ℂ) = (eLift0 (w₀ * z)).val :=
+    fun z ↦ sphere2StereoEmb_sphere2StereoHomeomorph q₀ ⟨(eLift0 (w₀ * z)).val, hparam_range z⟩
   -- Extract unique angles `angle i ∈ (0, π)`.
   have hθ_ex : ∀ i : Fin n, ∃ θ ∈ Set.Ioo (0 : ℝ) Real.pi,
-      rp2Mk (eLift0 (w₀ * Circle.exp θ)).1 = p i := by
+      rp2Mk (eLift0 (w₀ * Circle.exp θ)).val = p i := by
     intro i
     obtain ⟨x_i, hx_i⟩ := TauCeti.RealProjectiveSpace.mk_surjective 2 (p i)
     let z_i : Circle :=
       w₀⁻¹ * eLift0.symm ⟨x_i, by
         change TauCeti.RealProjectiveSpace.mk 2 x_i ∈ L₀; rw [hx_i]; exact hp_mem_L₀ i⟩
-    have hz_i_mk : rp2Mk (eLift0 (w₀ * z_i)).1 = p i := by simp [z_i, mul_inv_cancel_left, hx_i]
+    have hz_i_mk : rp2Mk (eLift0 (w₀ * z_i)).val = p i := by simp [z_i, mul_inv_cancel_left, hx_i]
     have hz_ne1 : z_i ≠ 1 := fun h1 ↦ hw₀_not i (by simpa [h1] using hz_i_mk)
     have hz_nen1 : z_i ≠ -1 := fun hn1 ↦ hneg_w₀_not i (by simpa [hn1] using hz_i_mk)
     obtain ⟨θ, hθ_mem, hθ_eq | hθ_neg⟩ := exists_angle_mem_Ioo_of_ne_one_neg_one hz_ne1 hz_nen1
     · exact ⟨θ, hθ_mem, by rw [hθ_eq, hz_i_mk]⟩
     · refine ⟨θ, hθ_mem, ?_⟩
       rw [hθ_neg, mul_neg, heLift0_anti]
-      change TauCeti.RealProjectiveSpace.mk 2 (-(eLift0 (w₀ * z_i)).1) = p i
+      change TauCeti.RealProjectiveSpace.mk 2 (-(eLift0 (w₀ * z_i)).val) = p i
       rw [TauCeti.RealProjectiveSpace.mk_neg]
       exact hz_i_mk
   let angle : Fin n → ℝ := fun i ↦ (hθ_ex i).choose
   have hangle_mem : ∀ i, angle i ∈ Set.Ioo (0 : ℝ) Real.pi := fun i ↦ (hθ_ex i).choose_spec.1
-  have hangle_mk : ∀ i, rp2Mk (eLift0 (w₀ * Circle.exp (angle i))).1 = p i :=
+  have hangle_mk : ∀ i, rp2Mk (eLift0 (w₀ * Circle.exp (angle i))).val = p i :=
     fun i ↦ (hθ_ex i).choose_spec.2
   have hmk_angle_inj : ∀ {θ₁ θ₂ : ℝ}, θ₁ ∈ Set.Ioo 0 Real.pi → θ₂ ∈ Set.Ioo 0 Real.pi →
-      rp2Mk (eLift0 (w₀ * Circle.exp θ₁)).1 = rp2Mk (eLift0 (w₀ * Circle.exp θ₂)).1 → θ₁ = θ₂ := by
+      rp2Mk (eLift0 (w₀ * Circle.exp θ₁)).val = rp2Mk (eLift0 (w₀ * Circle.exp θ₂)).val →
+          θ₁ = θ₂ := by
     intro θ₁ θ₂ h₁ h₂ hmk
     rcases (TauCeti.RealProjectiveSpace.mk_eq_mk_iff 2 _ _).mp hmk with heq | hneg
     · exact (circle_exp_eq_or_neg_eq_iff_of_mem_Ioo h₁ h₂).mp
@@ -758,36 +766,37 @@ private lemma exists_antipodalCrosscut_realProjectiveSpace_at
   let eVFun : C.VertexIndex → ↥(vertices 𝒜) := fun v ↦
     match v with
     | .inl z =>
-        ⟨rp2Mk (sphere2StereoEmb q₀ z.1), by
-          obtain ⟨i, j, hij, hzi, hzj⟩ := z.2
+        ⟨rp2Mk (sphere2StereoEmb q₀ z.val), by
+          obtain ⟨i, j, hij, hzi, hzj⟩ := z.property
           exact mem_vertices_iff.mpr ⟨L i, hL_mem i, L j, hL_mem j, hL_inj.ne hij,
-            ((harc_char i z.1).mp hzi).2, ((harc_char j z.1).mp hzj).2⟩⟩
+            ((harc_char i z.val).mp hzi).2, ((harc_char j z.val).mp hzj).2⟩⟩
     | .inr θ =>
-        ⟨rp2Mk (eLift0 (w₀ * Circle.exp θ.1)).1, by
-          obtain ⟨i, hi⟩ := θ.2
+        ⟨rp2Mk (eLift0 (w₀ * Circle.exp θ.val)).val, by
+          obtain ⟨i, hi⟩ := θ.property
           exact mem_vertices_iff.mpr ⟨L i, hL_mem i, L₀, hL₀, hL_ne i,
-            by rw [← hi, hangle_mk i]; exact hp_mem_L i, (eLift0 _).2⟩⟩
+            by rw [← hi, hangle_mk i]; exact hp_mem_L i, (eLift0 _).property⟩⟩
   let eV : C.VertexIndex ≃ ↥(vertices 𝒜) := Equiv.ofBijective eVFun
     ⟨fun v₁ v₂ h ↦ by
       cases v₁ with
       | inl z₁ => cases v₂ with
         | inl z₂ =>
           exact congrArg Sum.inl <| Subtype.ext <| hbij_in.injOn
-            (C.affineVertices_subset_jordanInside z₁.2) (C.affineVertices_subset_jordanInside z₂.2)
+            (C.affineVertices_subset_jordanInside z₁.property)
+                (C.affineVertices_subset_jordanInside z₂.property)
             (congrArg Subtype.val h)
         | inr θ₂ =>
-          have hval : rp2Mk (sphere2StereoEmb q₀ z₁.1) =
-              rp2Mk (eLift0 (w₀ * Circle.exp θ₂.1)).1 := congrArg Subtype.val h
-          exact False.elim (hbij_in.mapsTo (C.affineVertices_subset_jordanInside z₁.2)
-            (hval.symm ▸ (eLift0 _).2))
+          have hval : rp2Mk (sphere2StereoEmb q₀ z₁.val) =
+              rp2Mk (eLift0 (w₀ * Circle.exp θ₂.val)).val := congrArg Subtype.val h
+          exact False.elim (hbij_in.mapsTo (C.affineVertices_subset_jordanInside z₁.property)
+            (hval.symm ▸ (eLift0 _).property))
       | inr θ₁ => cases v₂ with
         | inl z₂ =>
-          have hval : rp2Mk (eLift0 (w₀ * Circle.exp θ₁.1)).1 =
-              rp2Mk (sphere2StereoEmb q₀ z₂.1) := congrArg Subtype.val h
-          exact False.elim (hbij_in.mapsTo (C.affineVertices_subset_jordanInside z₂.2)
-            (hval ▸ (eLift0 _).2))
+          have hval : rp2Mk (eLift0 (w₀ * Circle.exp θ₁.val)).val =
+              rp2Mk (sphere2StereoEmb q₀ z₂.val) := congrArg Subtype.val h
+          exact False.elim (hbij_in.mapsTo (C.affineVertices_subset_jordanInside z₂.property)
+            (hval ▸ (eLift0 _).property))
         | inr θ₂ =>
-          obtain ⟨i₁, hi₁⟩ := θ₁.2; obtain ⟨i₂, hi₂⟩ := θ₂.2
+          obtain ⟨i₁, hi₁⟩ := θ₁.property; obtain ⟨i₂, hi₂⟩ := θ₂.property
           exact congrArg Sum.inr <| Subtype.ext <|
             hmk_angle_inj (hi₁ ▸ hangle_mem i₁) (hi₂ ▸ hangle_mem i₂) (congrArg Subtype.val h),
      fun ⟨q, hq⟩ ↦ by
@@ -800,7 +809,7 @@ private lemma exists_antipodalCrosscut_realProjectiveSpace_at
         let i : Fin n := eRest.symm ⟨M, hM, hML₀⟩
         have hLi : L i = M := congrArg Subtype.val (eRest.apply_symm_apply ⟨M, hM, hML₀⟩)
         refine ⟨.inr ⟨angle i, ⟨i, rfl⟩⟩, Subtype.ext ?_⟩
-        change rp2Mk (eLift0 (w₀ * Circle.exp (angle i))).1 = q
+        change rp2Mk (eLift0 (w₀ * Circle.exp (angle i))).val = q
         rw [hangle_mk i, hp_uniq i (hLi ▸ hqM) hqL₀]
       · have hM₁_ne : M₁ ≠ L₀ := fun h ↦ hqL₀ (h ▸ hqM₁)
         have hM₂_ne : M₂ ≠ L₀ := fun h ↦ hqL₀ (h ▸ hqM₂)
@@ -841,32 +850,33 @@ private lemma exists_antipodalCrosscut_realProjectiveSpace_at
   · cases v with
     | inl z =>
       refine Fin.lastCases ?_ (fun i ↦ ?_) a
-      · change C.MemVertex (.inl z) (Fin.last n) ↔ (eV (.inl z)).1 ∈ (eL (Fin.last n)).1
+      · change C.MemVertex (.inl z) (Fin.last n) ↔ (eV (.inl z)).val ∈ (eL (Fin.last n)).val
         rw [heL, heV]
         simp only [AntipodalCrosscut.not_memVertex_inl_last, false_iff,
           eLFun, eVFun, Fin.lastCases_last]
-        exact hbij_in.mapsTo (C.affineVertices_subset_jordanInside z.2)
+        exact hbij_in.mapsTo (C.affineVertices_subset_jordanInside z.property)
       · rw [AntipodalCrosscut.memVertex_inl_castSucc, heL, heV]
         simp only [eLFun, eVFun, Fin.lastCases_castSucc]
-        change z.1 ∈ arc i '' Set.Ioo (0 : I) 1 ↔ rp2Mk (sphere2StereoEmb q₀ z.1) ∈ L i
-        rw [harc_char i z.1]; exact and_iff_right (C.affineVertices_subset_jordanInside z.2)
+        change z.val ∈ arc i '' Set.Ioo (0 : I) 1 ↔ rp2Mk (sphere2StereoEmb q₀ z.val) ∈ L i
+        rw [harc_char i z.val]; exact and_iff_right
+            (C.affineVertices_subset_jordanInside z.property)
     | inr θ =>
       refine Fin.lastCases ?_ (fun i ↦ ?_) a
-      · change C.MemVertex (.inr θ) (Fin.last n) ↔ (eV (.inr θ)).1 ∈ (eL (Fin.last n)).1
+      · change C.MemVertex (.inr θ) (Fin.last n) ↔ (eV (.inr θ)).val ∈ (eL (Fin.last n)).val
         rw [heL, heV]
         simp only [AntipodalCrosscut.memVertex_inr_last, true_iff,
           eLFun, eVFun, Fin.lastCases_last]
-        exact (eLift0 _).2
+        exact (eLift0 _).property
       · rw [AntipodalCrosscut.memVertex_inr_castSucc, heL, heV]
         simp only [eLFun, eVFun, Fin.lastCases_castSucc]
-        change angle i = θ.1 ↔ rp2Mk (eLift0 (w₀ * Circle.exp θ.1)).1 ∈ L i
-        obtain ⟨j, hj⟩ := θ.2
+        change angle i = θ.val ↔ rp2Mk (eLift0 (w₀ * Circle.exp θ.val)).val ∈ L i
+        obtain ⟨j, hj⟩ := θ.property
         exact ⟨fun h ↦ by rw [← h, hangle_mk i]; exact hp_mem_L i, fun hmem ↦
           (hmk_angle_inj (hj ▸ hangle_mem j) (hangle_mem i)
-            ((hp_uniq i hmem (eLift0 _).2).trans (hangle_mk i).symm)).symm⟩
+            ((hp_uniq i hmem (eLift0 _).property).trans (hangle_mk i).symm)).symm⟩
   · intro z
     change rp2Mk (sphere2StereoEmb q₀ (param z : ℂ)) ∈ L₀
-    rw [hparam_emb z]; exact (eLift0 _).2
+    rw [hparam_emb z]; exact (eLift0 _).property
   · intro q hq
     obtain ⟨x, rfl⟩ := TauCeti.RealProjectiveSpace.mk_surjective 2 q
     refine ⟨w₀⁻¹ * eLift0.symm ⟨x, hq⟩, ?_⟩
@@ -887,8 +897,8 @@ private lemma exists_antipodalCrosscut_realProjectiveSpace_at
   · intro i z
     rw [heL]; simp only [eLFun, Fin.lastCases_castSucc]
     exact harc_char i z
-  · change rp2Mk (eLift0 (w₀ * Circle.exp θ.1)).1 =
-      rp2Mk (sphere2StereoEmb q₀ (param (Circle.exp θ.1) : ℂ))
+  · change rp2Mk (eLift0 (w₀ * Circle.exp θ.val)).val =
+      rp2Mk (sphere2StereoEmb q₀ (param (Circle.exp θ.val) : ℂ))
     rw [hparam_emb]
 
 /-- A topological realization of an `AntipodalCrosscut n` inside
@@ -908,7 +918,7 @@ structure AntipodalCrosscutRealization
   /-- Bijection from crosscut vertices to arrangement vertices. -/
   eV : C.VertexIndex ≃ ↥(vertices 𝒜)
   /-- Incidence preservation between `C` and `𝒜`. -/
-  hinc : ∀ (v : C.VertexIndex) (a : Fin (n + 1)), C.MemVertex v a ↔ (eV v).1 ∈ (eL a).1
+  hinc : ∀ (v : C.VertexIndex) (a : Fin (n + 1)), C.MemVertex v a ↔ (eV v).val ∈ (eL a).val
   /-- Continuous open stereographic-quotient map `ℂ → ℙ ℝ (Fin 3 → ℝ)`. -/
   Φ : ℂ → ℙ ℝ (Fin 3 → ℝ)
   /-- Continuity of `Φ`. -/
@@ -928,11 +938,11 @@ structure AntipodalCrosscutRealization
   `TauCeti.jordanInside C.curve`. -/
   Φ_arc_char : ∀ (i : Fin n) (z : ℂ),
     z ∈ C.arc i '' Set.Ioo (0 : I) 1 ↔
-      z ∈ TauCeti.jordanInside C.curve ∧ Φ z ∈ (eL i.castSucc).1
+      z ∈ TauCeti.jordanInside C.curve ∧ Φ z ∈ (eL i.castSucc).val
   /-- Affine vertices map via `Φ`. -/
-  Φ_eV_inl : ∀ z : C.affineVertices, (eV (.inl z)).1 = Φ z.1
+  Φ_eV_inl : ∀ z : C.affineVertices, (eV (.inl z)).val = Φ z.val
   /-- Boundary vertices map via `Φ ∘ C.param ∘ Circle.exp`. -/
-  Φ_eV_inr : ∀ θ : ↥(Set.range C.angle), (eV (.inr θ)).1 = Φ (C.param (Circle.exp θ.1) : ℂ)
+  Φ_eV_inr : ∀ θ : ↥(Set.range C.angle), (eV (.inr θ)).val = Φ (C.param (Circle.exp θ.val) : ℂ)
 
 /-- **Parameterized stereographic crosscut realization**: For any finite non-pencil topological
 line arrangement $\mathcal{A}$ in $\mathbb{P}_{\mathbb{R}}(\mathbb{R}^3)$ with
@@ -965,13 +975,13 @@ theorem exists_antipodalCrosscutRealization_at
     exact ⟨fun ⟨_, ⟨y, hy, rfl⟩, hyx⟩ ↦ by simpa [← hyx] using hy,
       fun hx ↦ ⟨hRP x, ⟨x, hx, rfl⟩, hRP.symm_apply_apply x⟩⟩
   let eqL : ↥𝒜' ≃ ↥𝒜 := Equiv.ofBijective
-    (fun M ↦ ⟨hRP.symm '' M.1, by obtain ⟨L, hL, hLM⟩ := M.2; rwa [← hLM, himg_cancel L]⟩)
+    (fun M ↦ ⟨hRP.symm '' M.val, by obtain ⟨L, hL, hLM⟩ := M.property; rwa [← hLM, himg_cancel L]⟩)
     ⟨fun _ _ h ↦ Subtype.ext (hRP.symm.injective.image_injective (congrArg Subtype.val h)),
      fun ⟨L, hL⟩ ↦ ⟨⟨hRP '' L, ⟨L, hL, rfl⟩⟩, Subtype.ext (himg_cancel L)⟩⟩
   let eqV : ↥(vertices 𝒜') ≃ ↥(vertices 𝒜) := Equiv.ofBijective
-    (fun p ↦ ⟨hRP.symm p.1, by
+    (fun p ↦ ⟨hRP.symm p.val, by
       obtain ⟨_, ⟨L₁, hL₁, rfl⟩, _, ⟨L₂, hL₂, rfl⟩, hne, ⟨x₁, hx₁, h1⟩, ⟨x₂, hx₂, h2⟩⟩ :=
-        mem_vertices_iff.mp p.2
+        mem_vertices_iff.mp p.property
       exact mem_vertices_iff.mpr ⟨L₁, hL₁, L₂, hL₂, fun h ↦ hne (by rw [h]),
         by simpa [← h1] using hx₁, by simpa [← h2] using hx₂⟩⟩)
     ⟨fun _ _ h ↦ Subtype.ext (hRP.symm.injective (congrArg Subtype.val h)),
@@ -1033,7 +1043,7 @@ theorem exists_antipodalCrosscut_of_isTopologicalLineArrangement
     (hcard : 2 ≤ 𝒜.ncard) (hnp : ¬ IsPencil 𝒜) :
     ∃ (n : ℕ) (C : AntipodalCrosscut n)
       (eL : Fin (n + 1) ≃ ↥𝒜) (eV : C.VertexIndex ≃ ↥(vertices 𝒜)),
-      ∀ (v : C.VertexIndex) (a : Fin (n + 1)), C.MemVertex v a ↔ (eV v).1 ∈ (eL a).1 := by
+      ∀ (v : C.VertexIndex) (a : Fin (n + 1)), C.MemVertex v a ↔ (eV v).val ∈ (eL a).val := by
   obtain ⟨L₀, hL₀⟩ := Set.nonempty_of_ncard_ne_zero (by omega : 𝒜.ncard ≠ 0)
   obtain ⟨R⟩ := exists_antipodalCrosscutRealization_at hfin harr hcard hnp L₀ hL₀
   exact ⟨𝒜.ncard - 1, R.C, R.eL, R.eV, R.hinc⟩
@@ -1042,7 +1052,7 @@ private theorem exists_antipodalCrosscut_coordinateTriangleArrangement :
     ∃ (n : ℕ) (C : AntipodalCrosscut n)
       (eL : Fin (n + 1) ≃ ↥coordinateTriangleArrangement)
       (eV : C.VertexIndex ≃ ↥(vertices coordinateTriangleArrangement)),
-      ∀ (v : C.VertexIndex) (a : Fin (n + 1)), C.MemVertex v a ↔ (eV v).1 ∈ (eL a).1 :=
+      ∀ (v : C.VertexIndex) (a : Fin (n + 1)), C.MemVertex v a ↔ (eV v).val ∈ (eL a).val :=
   exists_antipodalCrosscut_of_isTopologicalLineArrangement
     finite_coordinateTriangleArrangement
     isTopologicalLineArrangement_coordinateTriangleArrangement

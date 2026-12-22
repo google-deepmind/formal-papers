@@ -75,7 +75,7 @@ def ofLevelOneUnitary (u : unitary A) : unitary (CStarMatrix (Fin 1) (Fin 1) A) 
         CStarMatrix.one_apply]
       simp only [Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton,
         CStarMatrix.star_apply, ↓reduceIte]
-      first | exact u.2.1 | exact u.2.2⟩
+      first | exact u.property.1 | exact u.property.2⟩
 
 /-- Entry formula for the $1 \times 1$ unitary matrix `ofLevelOneUnitary u`. -/
 @[simp, grind =] lemma coe_ofLevelOneUnitary_apply (u : unitary A) (i j : Fin 1) :
@@ -96,8 +96,8 @@ def blockDiagUnitary {m n : ℕ} (u : unitary (CStarMatrix (Fin m) (Fin m) A))
       rw [Matrix.conjTranspose_finBlockDiag, Matrix.finBlockDiag_mul,
         ← CStarMatrix.ofMatrix_symm_star, ← CStarMatrix.ofMatrix_symm_star,
         ← CStarMatrix.ofMatrix_symm_mul, ← CStarMatrix.ofMatrix_symm_mul]
-      first | rw [u.2.1, v.2.1]; exact Matrix.finBlockDiag_one_one
-            | rw [u.2.2, v.2.2]; exact Matrix.finBlockDiag_one_one⟩
+      first | rw [u.property.1, v.property.1]; exact Matrix.finBlockDiag_one_one
+            | rw [u.property.2, v.property.2]; exact Matrix.finBlockDiag_one_one⟩
 
 /-- Upper-left block entry of `blockDiagUnitary u v`. -/
 @[simp, grind =] lemma blockDiagUnitary_castAdd_castAdd {m n : ℕ}
@@ -162,17 +162,17 @@ def padOne {m N : ℕ} (h : m ≤ N) (u : unitary (CStarMatrix (Fin m) (Fin m) A
 lemma coe_padOne_apply {m N : ℕ} (h : m ≤ N) (u : unitary (CStarMatrix (Fin m) (Fin m) A))
     (i j : Fin N) :
     (padOne h u : CStarMatrix (Fin N) (Fin N) A) i j =
-      if hi : i.1 < m then
-        if hj : j.1 < m then (u : CStarMatrix (Fin m) (Fin m) A) ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0
+      if hi : i.val < m then
+        if hj : j.val < m then (u : CStarMatrix (Fin m) (Fin m) A) ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0
       else if i = j then 1 else 0 := by
-  have hlt (k : Fin N) (hk : k.1 < m) :
-      (finCongr (Nat.add_sub_of_le h)).symm k = Fin.castAdd (N - m) ⟨k.1, hk⟩ := Fin.ext rfl
-  have hge (k : Fin N) (hk : ¬ k.1 < m) :
+  have hlt (k : Fin N) (hk : k.val < m) :
+      (finCongr (Nat.add_sub_of_le h)).symm k = Fin.castAdd (N - m) ⟨k.val, hk⟩ := Fin.ext rfl
+  have hge (k : Fin N) (hk : ¬ k.val < m) :
       (finCongr (Nat.add_sub_of_le h)).symm k =
-        Fin.natAdd m ⟨k.1 - m, Nat.sub_lt_sub_right (Nat.le_of_not_lt hk) k.2⟩ :=
+        Fin.natAdd m ⟨k.val - m, Nat.sub_lt_sub_right (Nat.le_of_not_lt hk) k.isLt⟩ :=
     Fin.ext (Nat.add_sub_of_le (Nat.le_of_not_lt hk)).symm
   rw [padOne, coe_reindexUnitary_apply]
-  by_cases hi : i.1 < m <;> by_cases hj : j.1 < m
+  by_cases hi : i.val < m <;> by_cases hj : j.val < m
   · rw [hlt i hi, hlt j hj, blockDiagUnitary_castAdd_castAdd]; simp [hi, hj]
   · rw [hlt i hi, hge j hj, blockDiagUnitary_castAdd_natAdd]; simp [hi, hj]
   · have hij : i ≠ j := fun hEq ↦ hi (hEq ▸ hj)
@@ -181,8 +181,8 @@ lemma coe_padOne_apply {m N : ℕ} (h : m ≤ N) (u : unitary (CStarMatrix (Fin 
     change (1 : CStarMatrix (Fin (N - m)) (Fin (N - m)) A) _ _ = _; rw [CStarMatrix.one_apply]
     by_cases hij : i = j
     · subst hij; simp
-    · have hne : (⟨i.1 - m, Nat.sub_lt_sub_right (Nat.le_of_not_lt hi) i.2⟩ : Fin (N - m)) ≠
-          ⟨j.1 - m, Nat.sub_lt_sub_right (Nat.le_of_not_lt hj) j.2⟩ := fun heq ↦ hij <|
+    · have hne : (⟨i.val - m, Nat.sub_lt_sub_right (Nat.le_of_not_lt hi) i.isLt⟩ : Fin (N - m)) ≠
+          ⟨j.val - m, Nat.sub_lt_sub_right (Nat.le_of_not_lt hj) j.isLt⟩ := fun heq ↦ hij <|
         Fin.ext <| by have := congrArg Fin.val heq; dsimp only at this; omega
       simp [hij, hne]
 
@@ -202,26 +202,26 @@ lemma coe_padOne_apply {m N : ℕ} (h : m ≤ N) (u : unitary (CStarMatrix (Fin 
 /-- Identity padding by the same size is the identity map. -/
 @[simp, grind =] lemma padOne_refl {m : ℕ} (u : unitary (CStarMatrix (Fin m) (Fin m) A)) :
     padOne (le_refl m) u = u :=
-  Subtype.ext <| CStarMatrix.ext fun i j ↦ by simp [coe_padOne_apply, i.2, j.2]
+  Subtype.ext <| CStarMatrix.ext fun i j ↦ by simp [coe_padOne_apply, i.isLt, j.isLt]
 
 /-- Composition of two identity paddings equals a single identity padding. -/
 @[simp, grind =] lemma padOne_trans {m k N : ℕ} (h₁ : m ≤ k) (h₂ : k ≤ N)
     (u : unitary (CStarMatrix (Fin m) (Fin m) A)) :
     padOne h₂ (padOne h₁ u) = padOne (h₁.trans h₂) u := by
   refine Subtype.ext (CStarMatrix.ext fun i j ↦ ?_)
-  by_cases hi : i.1 < m <;> by_cases hj : j.1 < m
+  by_cases hi : i.val < m <;> by_cases hj : j.val < m
   · simp [coe_padOne_apply, hi, hj, lt_of_lt_of_le hi h₁, lt_of_lt_of_le hj h₁]
-  · have hik : i.1 < k := lt_of_lt_of_le hi h₁
-    by_cases hjk : j.1 < k <;> simp [coe_padOne_apply, hi, hj, hik, hjk]
+  · have hik : i.val < k := lt_of_lt_of_le hi h₁
+    by_cases hjk : j.val < k <;> simp [coe_padOne_apply, hi, hj, hik, hjk]
   · have hij : i ≠ j := fun h ↦ hi (h ▸ hj)
-    have hjk : j.1 < k := lt_of_lt_of_le hj h₁
-    by_cases hik : i.1 < k
-    · have hne : (⟨i.1, hik⟩ : Fin k) ≠ ⟨j.1, hjk⟩ :=
+    have hjk : j.val < k := lt_of_lt_of_le hj h₁
+    by_cases hik : i.val < k
+    · have hne : (⟨i.val, hik⟩ : Fin k) ≠ ⟨j.val, hjk⟩ :=
         fun h ↦ hij (Fin.ext (congrArg (Fin.val : Fin k → ℕ) h))
       simp [coe_padOne_apply, hi, hik, hjk, hij, hne]
     · simp [coe_padOne_apply, hi, hik, hij]
-  · by_cases hik : i.1 < k <;> by_cases hjk : j.1 < k
-    · have hEq : (⟨i.1, hik⟩ : Fin k) = ⟨j.1, hjk⟩ ↔ i = j := by simp [Fin.ext_iff]
+  · by_cases hik : i.val < k <;> by_cases hjk : j.val < k
+    · have hEq : (⟨i.val, hik⟩ : Fin k) = ⟨j.val, hjk⟩ ↔ i = j := by simp [Fin.ext_iff]
       simp [coe_padOne_apply, hi, hik, hjk, hEq]
     · have hij : i ≠ j := fun h ↦ hjk (h ▸ hik); simp [coe_padOne_apply, hi, hik, hjk, hij]
     · have hij : i ≠ j := fun h ↦ hik (h ▸ hjk); simp [coe_padOne_apply, hi, hik, hij]
@@ -234,8 +234,8 @@ private lemma padOne_add_right_eq_blockDiag {m n : ℕ}
   refine Subtype.ext (CStarMatrix.ext fun i j ↦ ?_); rw [coe_padOne_apply]
   refine Fin.addCases (fun i₁ ↦ Fin.addCases (fun j₁ ↦ ?_) (fun j₂ ↦ ?_) j)
     (fun i₂ ↦ Fin.addCases (fun j₁ ↦ ?_) (fun j₂ ↦ ?_) j) i
-  · simp [i₁.2, j₁.2]
-  · simp [i₁.2]
+  · simp [i₁.isLt, j₁.isLt]
+  · simp [i₁.isLt]
   · have hne : Fin.natAdd m i₂ ≠ Fin.castAdd n j₁ :=
       fun h ↦ by have := congrArg Fin.val h; simp at this; omega
     simp [hne]
@@ -298,7 +298,7 @@ private lemma continuous_unitary_entry {T : Type*} [TopologicalSpace T]
     {f : T → unitary (CStarMatrix (Fin n) (Fin n) X)} (hf : Continuous f) (i j : Fin n) :
     Continuous fun t ↦ (f t : CStarMatrix (Fin n) (Fin n) X) i j :=
   (continuous_apply j).comp ((continuous_apply i).comp
-    (CStarMatrix.ofMatrixL.symm.continuous.comp (continuous_subtype_val.comp hf)))
+    (CStarMatrix.ofMatrixL.symm.continuous.comp (continuous_subtypeVal.comp hf)))
 
 private lemma continuous_to_unitary {T : Type*} [TopologicalSpace T]
     {X : Type*} [CStarAlgebra X] {n : ℕ}
@@ -311,9 +311,9 @@ private lemma continuous_to_unitary {T : Type*} [TopologicalSpace T]
 /-- Continuity of identity padding `padOne h`. -/
 theorem continuous_padOne {m N : ℕ} (h : m ≤ N) : Continuous (padOne (A := A) h) :=
   continuous_to_unitary fun i j ↦ by
-    by_cases hi : i.1 < m <;> by_cases hj : j.1 < m
+    by_cases hi : i.val < m <;> by_cases hj : j.val < m
     · simpa [coe_padOne_apply, hi, hj] using
-        continuous_unitary_entry continuous_id ⟨i.1, hi⟩ ⟨j.1, hj⟩
+        continuous_unitary_entry continuous_id ⟨i.val, hi⟩ ⟨j.val, hj⟩
     all_goals simpa [coe_padOne_apply, hi, hj] using continuous_const
 
 /-- Continuity of block-diagonal direct sum `(u, v) ↦ u ⊕ v`. -/
@@ -351,10 +351,10 @@ theorem padOne_mem_pathComponentOne {m N : ℕ} (h : m ≤ N)
   exact Joined.map hu (continuous_padOne h)
 
 private def twoByTwoIdx (m : ℕ) : Fin 2 × Fin m ≃ Fin (m + m) where
-  toFun p := if p.1 = 0 then ⟨p.2.1, by omega⟩ else ⟨m + p.2.1, by omega⟩
-  invFun k := if hk : k.1 < m then (0, ⟨k.1, hk⟩) else (1, ⟨k.1 - m, by omega⟩)
-  left_inv := fun ⟨a, i⟩ ↦ by fin_cases a <;> simp [i.2, show ¬ (m + i.1 < m) by omega]
-  right_inv k := by apply Fin.ext; by_cases hk : k.1 < m <;> [simp [hk]; (simp [hk]; omega)]
+  toFun p := if p.1 = 0 then ⟨p.2.val, by omega⟩ else ⟨m + p.2.val, by omega⟩
+  invFun k := if hk : k.val < m then (0, ⟨k.val, hk⟩) else (1, ⟨k.val - m, by omega⟩)
+  left_inv := fun ⟨a, i⟩ ↦ by fin_cases a <;> simp [i.isLt, show ¬ (m + i.val < m) by omega]
+  right_inv k := by apply Fin.ext; by_cases hk : k.val < m <;> [simp [hk]; (simp [hk]; omega)]
 
 private def twoByTwoBlockEquiv (m : ℕ) :
     CStarMatrix (Fin 2) (Fin 2) (CStarMatrix (Fin m) (Fin m) A) ≃⋆ₐ[ℂ]
@@ -369,19 +369,19 @@ private lemma twoByTwoBlockEquiv_diagTwo {m : ℕ}
   change (Unitary.diagTwo u v : CStarMatrix (Fin 2) (Fin 2) (CStarMatrix (Fin m) (Fin m) A))
       ((twoByTwoIdx m).symm i).1 ((twoByTwoIdx m).symm j).1
       ((twoByTwoIdx m).symm i).2 ((twoByTwoIdx m).symm j).2 = _
-  by_cases hi : i.1 < m <;> by_cases hj : j.1 < m
-  · rw [show i = Fin.castAdd m ⟨i.1, hi⟩ from Fin.ext rfl,
-      show j = Fin.castAdd m ⟨j.1, hj⟩ from Fin.ext rfl, blockDiagUnitary_castAdd_castAdd]
+  by_cases hi : i.val < m <;> by_cases hj : j.val < m
+  · rw [show i = Fin.castAdd m ⟨i.val, hi⟩ from Fin.ext rfl,
+      show j = Fin.castAdd m ⟨j.val, hj⟩ from Fin.ext rfl, blockDiagUnitary_castAdd_castAdd]
     simp [twoByTwoIdx, hi, hj, Unitary.diagTwo_apply_zero_zero]
-  · rw [show i = Fin.castAdd m ⟨i.1, hi⟩ from Fin.ext rfl,
-      show j = Fin.natAdd m ⟨j.1 - m, by omega⟩ from Fin.ext (by simp; omega),
+  · rw [show i = Fin.castAdd m ⟨i.val, hi⟩ from Fin.ext rfl,
+      show j = Fin.natAdd m ⟨j.val - m, by omega⟩ from Fin.ext (by simp; omega),
       blockDiagUnitary_castAdd_natAdd]
     simp [twoByTwoIdx, hi, Unitary.diagTwo_apply_zero_one]
-  · rw [show i = Fin.natAdd m ⟨i.1 - m, by omega⟩ from Fin.ext (by simp; omega),
-      show j = Fin.castAdd m ⟨j.1, hj⟩ from Fin.ext rfl, blockDiagUnitary_natAdd_castAdd]
+  · rw [show i = Fin.natAdd m ⟨i.val - m, by omega⟩ from Fin.ext (by simp; omega),
+      show j = Fin.castAdd m ⟨j.val, hj⟩ from Fin.ext rfl, blockDiagUnitary_natAdd_castAdd]
     simp [twoByTwoIdx, hj, Unitary.diagTwo_apply_one_zero]
-  · rw [show i = Fin.natAdd m ⟨i.1 - m, by omega⟩ from Fin.ext (by simp; omega),
-      show j = Fin.natAdd m ⟨j.1 - m, by omega⟩ from Fin.ext (by simp; omega),
+  · rw [show i = Fin.natAdd m ⟨i.val - m, by omega⟩ from Fin.ext (by simp; omega),
+      show j = Fin.natAdd m ⟨j.val - m, by omega⟩ from Fin.ext (by simp; omega),
       blockDiagUnitary_natAdd_natAdd]
     simp [twoByTwoIdx, Unitary.diagTwo_apply_one_one]
 
@@ -632,40 +632,40 @@ lemma k1OfUnitary_reindex {n : ℕ} (σ : Equiv.Perm (Fin n))
     rw [← blockDiagUnitary_mul, mul_one, one_mul]
   rw [hfac, k1OfUnitary_mul, ← padOne_add_right_eq_blockDiag, k1OfUnitary_padOne]
   let σ : Equiv.Perm (Fin (m + n)) :=
-    { toFun := fun k ↦ if hk : k.1 < m then ⟨n + k.1, by omega⟩ else ⟨k.1 - m, by omega⟩
-      invFun := fun k ↦ if hk : k.1 < n then ⟨m + k.1, by omega⟩ else ⟨k.1 - n, by omega⟩
+    { toFun := fun k ↦ if hk : k.val < m then ⟨n + k.val, by omega⟩ else ⟨k.val - m, by omega⟩
+      invFun := fun k ↦ if hk : k.val < n then ⟨m + k.val, by omega⟩ else ⟨k.val - n, by omega⟩
       left_inv := fun k ↦ by
-        apply Fin.ext; by_cases hk : k.1 < m
-        · simp [hk, show ¬ (n + k.1 < n) by omega]
-        · simp [hk, show k.1 - m < n by omega]; omega
+        apply Fin.ext; by_cases hk : k.val < m
+        · simp [hk, show ¬ (n + k.val < n) by omega]
+        · simp [hk, show k.val - m < n by omega]; omega
       right_inv := fun k ↦ by
-        apply Fin.ext; by_cases hk : k.1 < n
-        · simp [hk, show ¬ (m + k.1 < m) by omega]
-        · simp [hk, show k.1 - n < m by omega]; omega }
+        apply Fin.ext; by_cases hk : k.val < n
+        · simp [hk, show ¬ (m + k.val < m) by omega]
+        · simp [hk, show k.val - n < m by omega]; omega }
   have hright : reindexUnitary σ
       (blockDiagUnitary (1 : unitary (CStarMatrix (Fin m) (Fin m) A)) v) =
       padOne (Nat.le_add_left n m) v := by
     refine Subtype.ext (CStarMatrix.ext fun x y ↦ ?_)
     rw [coe_reindexUnitary_apply, coe_padOne_apply]
-    by_cases hx : x.1 < n <;> by_cases hy : y.1 < n
-    · rw [show σ.symm x = Fin.natAdd m ⟨x.1, hx⟩ from Fin.ext (by simp [σ, hx]),
-        show σ.symm y = Fin.natAdd m ⟨y.1, hy⟩ from Fin.ext (by simp [σ, hy]),
+    by_cases hx : x.val < n <;> by_cases hy : y.val < n
+    · rw [show σ.symm x = Fin.natAdd m ⟨x.val, hx⟩ from Fin.ext (by simp [σ, hx]),
+        show σ.symm y = Fin.natAdd m ⟨y.val, hy⟩ from Fin.ext (by simp [σ, hy]),
         blockDiagUnitary_natAdd_natAdd]; simp [hx, hy]
-    · rw [show σ.symm x = Fin.natAdd m ⟨x.1, hx⟩ from Fin.ext (by simp [σ, hx]),
-        show σ.symm y = Fin.castAdd n ⟨y.1 - n, by omega⟩ from Fin.ext (by simp [σ, hy]),
+    · rw [show σ.symm x = Fin.natAdd m ⟨x.val, hx⟩ from Fin.ext (by simp [σ, hx]),
+        show σ.symm y = Fin.castAdd n ⟨y.val - n, by omega⟩ from Fin.ext (by simp [σ, hy]),
         blockDiagUnitary_natAdd_castAdd]; simp [hx, hy]
     · have hne : x ≠ y := fun h ↦ hx (h ▸ hy)
-      rw [show σ.symm x = Fin.castAdd n ⟨x.1 - n, by omega⟩ from Fin.ext (by simp [σ, hx]),
-        show σ.symm y = Fin.natAdd m ⟨y.1, hy⟩ from Fin.ext (by simp [σ, hy]),
+      rw [show σ.symm x = Fin.castAdd n ⟨x.val - n, by omega⟩ from Fin.ext (by simp [σ, hx]),
+        show σ.symm y = Fin.natAdd m ⟨y.val, hy⟩ from Fin.ext (by simp [σ, hy]),
         blockDiagUnitary_castAdd_natAdd]; simp [hx, hne]
-    · rw [show σ.symm x = Fin.castAdd n ⟨x.1 - n, by omega⟩ from Fin.ext (by simp [σ, hx]),
-        show σ.symm y = Fin.castAdd n ⟨y.1 - n, by omega⟩ from Fin.ext (by simp [σ, hy]),
+    · rw [show σ.symm x = Fin.castAdd n ⟨x.val - n, by omega⟩ from Fin.ext (by simp [σ, hx]),
+        show σ.symm y = Fin.castAdd n ⟨y.val - n, by omega⟩ from Fin.ext (by simp [σ, hy]),
         blockDiagUnitary_castAdd_castAdd]; simp only [hx, ↓reduceDIte]
       change (1 : CStarMatrix (Fin m) (Fin m) A) _ _ = if x = y then 1 else 0
       rw [CStarMatrix.one_apply]
       by_cases hxy : x = y
       · subst hxy; simp
-      · have hne : (⟨x.1 - n, by omega⟩ : Fin m) ≠ ⟨y.1 - n, by omega⟩ := fun h ↦ hxy <|
+      · have hne : (⟨x.val - n, by omega⟩ : Fin m) ≠ ⟨y.val - n, by omega⟩ := fun h ↦ hxy <|
           Fin.ext <| by have := congrArg Fin.val h; dsimp only at this; omega
         simp [hxy, hne]
   rw [← k1OfUnitary_reindex σ, hright, k1OfUnitary_padOne]
@@ -805,8 +805,9 @@ end K1GroupCore
 /-! ### Homotopy of $*$-Homomorphisms and Unital Homotopy Equivalence -/
 
 private def glueInterval {α : Type*} (f₁ f₂ : unitInterval → α) (t : unitInterval) : α :=
-  if _ : (t : ℝ) ≤ 1 / 2 then f₁ ⟨2 * (t : ℝ), by constructor <;> linarith [t.2.1, t.2.2]⟩
-  else f₂ ⟨2 * (t : ℝ) - 1, by constructor <;> linarith [t.2.1, t.2.2]⟩
+  if _ : (t : ℝ) ≤
+      1 / 2 then f₁ ⟨2 * (t : ℝ), by constructor <;> linarith [t.property.1, t.property.2]⟩
+  else f₂ ⟨2 * (t : ℝ) - 1, by constructor <;> linarith [t.property.1, t.property.2]⟩
 private lemma glueInterval_zero {α : Type*} (f₁ f₂ : unitInterval → α) :
     glueInterval f₁ f₂ 0 = f₁ 0 := by
   dsimp only [glueInterval]; split_ifs with h
@@ -1221,7 +1222,7 @@ theorem unitary_mem_pathComponentOne_cstarMatrix_complex (n : ℕ)
         show α * f θ = -1 by change α * (-β) = -1; rw [mul_neg, hαβ]]
     rw [hfactor]; exact ((isUnit_iff_ne_zero.mpr (Complex.exp_ne_zero _)).map _).mul hunit
   have hw_mem : w ∈ Subgroup.pathComponentOne (unitary (CStarMatrix (Fin n) (Fin n) ℂ)) := by
-    rw [← expUnitary_argSelfAdjoint ((Unitary.norm_sub_one_lt_two_iff w.2).mpr hnot_neg_one)]
+    rw [← expUnitary_argSelfAdjoint ((Unitary.norm_sub_one_lt_two_iff w.property).mpr hnot_neg_one)]
     exact selfAdjoint.joined_one_expUnitary _
   let sPath : unitInterval → unitary (CStarMatrix (Fin n) (Fin n) ℂ) := fun t ↦
     ⟨Complex.exp (Complex.I * ((t : ℝ) * θ : ℝ)) • (1 : CStarMatrix (Fin n) (Fin n) ℂ), by
@@ -1233,7 +1234,7 @@ theorem unitary_mem_pathComponentOne_cstarMatrix_complex (n : ℕ)
     ⟨{ toFun := sPath
        continuous_toFun := continuous_to_unitary fun _ _ ↦
          ((Complex.continuous_exp.comp (continuous_const.mul
-           (Complex.continuous_ofReal.comp (continuous_subtype_val.mul continuous_const)))).smul
+           (Complex.continuous_ofReal.comp (continuous_subtypeVal.mul continuous_const)))).smul
            continuous_const)
        source' := by apply Subtype.ext; simp [sPath]
        target' := rfl }⟩
@@ -1292,17 +1293,17 @@ private def prodMatrixUnitary {n : ℕ} (u : unitary (CStarMatrix (Fin n) (Fin n
     refine ⟨CStarMatrix.ext fun i j ↦ Prod.ext ?_ ?_, CStarMatrix.ext fun i j ↦ Prod.ext ?_ ?_⟩ <;>
     · first
         | (rw [CStarMatrix.mul_apply, Prod.fst_sum];
-           first | (have h := congrFun (congrFun u.2.1 i) j; rw [CStarMatrix.mul_apply] at h;
+           first | (have h := congrFun (congrFun u.property.1 i) j; rw [CStarMatrix.mul_apply] at h;
                     refine (Finset.sum_congr rfl fun _ _ ↦ rfl).trans (h.trans ?_);
                     rw [CStarMatrix.one_apply, CStarMatrix.one_apply]; split_ifs <;> rfl)
-                 | (have h := congrFun (congrFun u.2.2 i) j; rw [CStarMatrix.mul_apply] at h;
+                 | (have h := congrFun (congrFun u.property.2 i) j; rw [CStarMatrix.mul_apply] at h;
                     refine (Finset.sum_congr rfl fun _ _ ↦ rfl).trans (h.trans ?_);
                     rw [CStarMatrix.one_apply, CStarMatrix.one_apply]; split_ifs <;> rfl))
         | (rw [CStarMatrix.mul_apply, Prod.snd_sum];
-           first | (have h := congrFun (congrFun v.2.1 i) j; rw [CStarMatrix.mul_apply] at h;
+           first | (have h := congrFun (congrFun v.property.1 i) j; rw [CStarMatrix.mul_apply] at h;
                     refine (Finset.sum_congr rfl fun _ _ ↦ rfl).trans (h.trans ?_);
                     rw [CStarMatrix.one_apply, CStarMatrix.one_apply]; split_ifs <;> rfl)
-                 | (have h := congrFun (congrFun v.2.2 i) j; rw [CStarMatrix.mul_apply] at h;
+                 | (have h := congrFun (congrFun v.property.2 i) j; rw [CStarMatrix.mul_apply] at h;
                     refine (Finset.sum_congr rfl fun _ _ ↦ rfl).trans (h.trans ?_);
                     rw [CStarMatrix.one_apply, CStarMatrix.one_apply]; split_ifs <;> rfl))⟩
 
@@ -1388,10 +1389,12 @@ theorem K1Group.subsingleton_multiMatrixCStar {m : ℕ} (c : Fin m → ℕ) :
               CStarMatrix.ext fun a b ↦ funext fun j ↦ ?_⟩ <;>
             · rw [CStarMatrix.mul_apply, Finset.sum_apply]
               first
-                | (have h := congrFun (congrFun (γ j t).2.1 a) b; rw [CStarMatrix.mul_apply] at h;
+                | (have h := congrFun (congrFun
+                    (γ j t).property.1 a) b; rw [CStarMatrix.mul_apply] at h;
                    refine (Finset.sum_congr rfl fun _ _ ↦ rfl).trans (h.trans ?_);
                    rw [CStarMatrix.one_apply, CStarMatrix.one_apply]; split_ifs <;> rfl)
-                | (have h := congrFun (congrFun (γ j t).2.2 a) b; rw [CStarMatrix.mul_apply] at h;
+                | (have h := congrFun (congrFun
+                    (γ j t).property.2 a) b; rw [CStarMatrix.mul_apply] at h;
                    refine (Finset.sum_congr rfl fun _ _ ↦ rfl).trans (h.trans ?_);
                    rw [CStarMatrix.one_apply, CStarMatrix.one_apply]; split_ifs <;> rfl)⟩
           continuous_toFun := continuous_to_unitary fun a b ↦

@@ -31,6 +31,11 @@ for Lie algebras over an arbitrary commutative ring `R`:
 * `LieAlgebra.AreIsoclinic.refl`, `LieAlgebra.AreIsoclinic.symm`,
   `LieAlgebra.AreIsoclinic.trans`, `LieAlgebra.AreIsoclinic.of_lieEquiv`,
   `LieAlgebra.AreIsoclinic.prodAbelian`.
+
+## References
+
+* Pradeep K. Rai, *Bogomolov multiplier of Lie algebras*, arXiv:2301.01963 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -230,15 +235,15 @@ noncomputable def ofLieEquiv (e : L₁ ≃ₗ⁅R⁆ L₂) : Isoclinism R L₁ L
         obtain ⟨y, rfl⟩ := (center R L₂).surjective_mkQ q
         simp [LieIdeal.mkQ_apply] }
   toDerivedEquiv :=
-    { toFun := fun x ↦ ⟨e x.1, (mem_derivedSeries_one_map_iff e x.1).mpr x.2⟩
-      invFun := fun y ↦ ⟨e.symm y.1, by
-        have hy : e (e.symm y.1) ∈ derivedSeries R L₂ 1 := by simpa using y.2
-        exact (mem_derivedSeries_one_map_iff e (e.symm y.1)).mp hy⟩
+    { toFun := fun x ↦ ⟨e x.val, (mem_derivedSeries_one_map_iff e x.val).mpr x.property⟩
+      invFun := fun y ↦ ⟨e.symm y.val, by
+        have hy : e (e.symm y.val) ∈ derivedSeries R L₂ 1 := by simpa using y.property
+        exact (mem_derivedSeries_one_map_iff e (e.symm y.val)).mp hy⟩
       map_add' := fun _ _ ↦ Subtype.ext (map_add e _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (map_smul e _ _)
       map_lie' := fun {_ _} ↦ Subtype.ext (e.map_lie _ _)
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) }
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) }
   comm_bracket u v := by
     obtain ⟨x, rfl⟩ := (center R L₁).surjective_mkQ u
     obtain ⟨y, rfl⟩ := (center R L₁).surjective_mkQ v
@@ -325,14 +330,14 @@ def prodAbelian (L A : Type*) [LieRing L] [LieAlgebra R L] [LieRing A] [LieAlgeb
         · simp
         · exact trivial_lie_zero A A p.2 (0 - a) }
   toDerivedEquiv :=
-    { toFun := fun x ↦ ⟨(x.1, 0), mem_derivedSeries_prod_of_mem x.2⟩
-      invFun := fun p ↦ ⟨p.1.1, (fst_mem_derivedSeries_of_mem_prod p.2).1⟩
+    { toFun := fun x ↦ ⟨(x.val, 0), mem_derivedSeries_prod_of_mem x.property⟩
+      invFun := fun p ↦ ⟨p.val.1, (fst_mem_derivedSeries_of_mem_prod p.property).1⟩
       map_add' := fun _ _ ↦ Subtype.ext (Prod.ext rfl (add_zero 0).symm)
       map_smul' := fun _ _ ↦ Subtype.ext (Prod.ext rfl (smul_zero _).symm)
       map_lie' := fun {_ _} ↦ Subtype.ext (Prod.ext rfl (lie_zero 0).symm)
       left_inv := fun _ ↦ Subtype.ext rfl
       right_inv := fun p ↦
-        Subtype.ext (Prod.ext rfl (fst_mem_derivedSeries_of_mem_prod p.2).2.symm) }
+        Subtype.ext (Prod.ext rfl (fst_mem_derivedSeries_of_mem_prod p.property).2.symm) }
   comm_bracket u v := by
     obtain ⟨x, rfl⟩ := (center R L).surjective_mkQ u
     obtain ⟨y, rfl⟩ := (center R L).surjective_mkQ v

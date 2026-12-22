@@ -78,7 +78,7 @@ theorem sum_norm_coord_sq_mul_norm_sq_le (b : GeneralSchauderBasis β 𝕜 H L) 
   have hsum : ∑ i : A, ε i • (b.coord i x • b i) = ∑ i ∈ A, (s i : 𝕜) • b.coord i x • b i := by
     rw [Finset.univ_eq_attach, ← Finset.sum_attach A (fun i ↦ (s i : 𝕜) • b.coord i x • b i)]
     exact Finset.sum_congr rfl fun i _ ↦ by
-      simp [s, i.2, Units.smul_def, ← Int.cast_smul_eq_zsmul 𝕜]
+      simp [s, i.property, Units.smul_def, ← Int.cast_smul_eq_zsmul 𝕜]
   have hle : ‖∑ i : A, ε i • (b.coord i x • b i)‖ ≤ 2 * C * ‖x‖ := by
     rw [hsum]
     simpa only [mul_one] using b.norm_sum_ofReal_smul_coord_smul_le hC A zero_le_one
@@ -110,7 +110,7 @@ theorem norm_sum_smul_sq_le_four_mul_sum (b : GeneralSchauderBasis β 𝕜 H L) 
     dsimp only [y]
     rw [Finset.univ_eq_attach, ← Finset.sum_attach A (fun j ↦ ((s j : 𝕜) * a j) • b j)]
     exact Finset.sum_congr rfl fun j _ ↦ by
-      simp [s, j.2, Units.smul_def, ← Int.cast_smul_eq_zsmul 𝕜, mul_smul]
+      simp [s, j.property, Units.smul_def, ← Int.cast_smul_eq_zsmul 𝕜, mul_smul]
   have hrec : ∑ i ∈ A, a i • b i = ∑ i ∈ A, (s i : 𝕜) • b.coord i y • b i :=
     Finset.sum_congr rfl fun i hi ↦ by
       rw [hy, b.coord_sum (fun j ↦ (s j : 𝕜) * a j) hi, smul_smul, ← mul_assoc]
@@ -264,11 +264,11 @@ private noncomputable def hilbertSynthesisCLM (b : UnconditionalSchauderBasis β
   LinearMap.mkContinuous
     { toFun := fun a ↦ ∑' i, a i • b i
       map_add' := fun a a' ↦ by
-        simp only [lp.coeFn_add, Pi.add_apply, add_smul]
+        simp only [FunLike.coe_add, Pi.add_apply, add_smul]
         exact (b.summable_smul_of_memℓp_two hupp (lp.memℓp a)).tsum_add
           (b.summable_smul_of_memℓp_two hupp (lp.memℓp a'))
       map_smul' := fun c a ↦ by
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mul_smul, RingHom.id_apply]
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_smul, RingHom.id_apply]
         exact (b.summable_smul_of_memℓp_two hupp (lp.memℓp a)).tsum_const_smul c }
     (max (2 * b.nnNormProjBound * M) 0) fun a ↦
       (b.norm_tsum_smul_le_of_norm_le hupp a).trans
@@ -279,11 +279,13 @@ unconditional Schauder basis `b` of a Hilbert space `H`, `x ↦ (b.coord i x)` i
 `𝕜`-linear isomorphism `H ≃L[𝕜] ℓ^2(β, 𝕜)` with inverse `a ↦ ∑' i, a i • b i`. -/
 noncomputable def hilbertCoordEquivOfBounds (b : UnconditionalSchauderBasis β 𝕜 H) {δ M : ℝ}
     (hδ : 0 < δ) (hlow : ∀ i, δ ≤ ‖b i‖) (hupp : ∀ i, ‖b i‖ ≤ M) : H ≃L[𝕜] ℓ^2(β, 𝕜) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (b.hilbertCoordCLM hδ hlow) (b.hilbertSynthesisCLM hupp)
-    (fun x ↦ (b.expansion x).tsum_eq)
-    (fun a ↦ by
-      ext j; exact b.coord_eq_of_hasSum (b.summable_smul_of_memℓp_two hupp (lp.memℓp a)).hasSum j)
+    (ContinuousLinearMap.ext fun a ↦ by
+      ext j
+      exact b.coord_eq_of_hasSum (b.summable_smul_of_memℓp_two hupp (lp.memℓp a)).hasSum j
+        (by simp))
+    (ContinuousLinearMap.ext fun x ↦ (b.expansion x).tsum_eq)
 
 /-- The `i`-th coordinate of `b.hilbertCoordEquivOfBounds hδ hlow hupp x` equals `b.coord i x`. -/
 @[simp, grind =] theorem hilbertCoordEquivOfBounds_apply (b : UnconditionalSchauderBasis β 𝕜 H)

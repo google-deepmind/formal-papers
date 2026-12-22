@@ -233,12 +233,12 @@ theorem exists_uniform_frontier_witness {D : OMinimalStructure} {p n r k : ℕ}
         fderiv ℝ (fun u ↦ f (Fin.append (OMinimalStructure.splitLeft (p := p) (n := m) z) u) i)
           (OMinimalStructure.splitRight (p := p) (n := m) z) (Pi.single t 1)
       let Crit₁ : Set (Fin (p + m) → ℝ) :=
-        {z ∈ c.Vfam | gramDet (Fin.append (fun r : Fin c.I.card ↦ b (eI r).1 z)
+        {z ∈ c.Vfam | gramDet (Fin.append (fun r : Fin c.I.card ↦ b (eI r).val z)
           (fun i : Fin n ↦ df i z)) = 0}
       let Crit₂ : Set (Fin (p + m) → ℝ) :=
-        {z ∈ c.Vfam | gramDet (Fin.snoc (fun r : Fin c.I.card ↦ b (eI r).1 z) (dρ z)) ≠ 0 ∧
+        {z ∈ c.Vfam | gramDet (Fin.snoc (fun r : Fin c.I.card ↦ b (eI r).val z) (dρ z)) ≠ 0 ∧
           gramDet (Fin.append
-            (Fin.snoc (fun r : Fin c.I.card ↦ b (eI r).1 z) (dρ z))
+            (Fin.snoc (fun r : Fin c.I.card ↦ b (eI r).val z) (dρ z))
             (fun i : Fin n ↦ df i z)) = 0}
       {x : Fin ((p + 1) + (n + r)) → ℝ |
         let w := Fin.init (OMinimalStructure.splitLeft (p := p + 1) (n := n + r) x)
@@ -284,44 +284,44 @@ theorem exists_uniform_frontier_witness {D : OMinimalStructure} {p n r k : ℕ}
         isDefinableFun_fderiv_single_right c.hVfam_open (hf_def.2 i)
           (fun w ↦ contDiffOn_pi.mp ((hf_cd w).of_le (by norm_num)) i) t
       have hCrit₁_def : D.IsDefinable {z ∈ c.Vfam |
-          gramDet (Fin.append (fun r : Fin c.I.card ↦ b (eI r).1 z)
+          gramDet (Fin.append (fun r : Fin c.I.card ↦ b (eI r).val z)
             (fun i : Fin n ↦ df i z)) = 0} := by
         have hg := isDefinableFun_gramDet c.hVfam_def
-          (v := fun idx z ↦ Fin.append (fun r : Fin c.I.card ↦ b (eI r).1 z)
+          (v := fun idx z ↦ Fin.append (fun r : Fin c.I.card ↦ b (eI r).val z)
             (fun i : Fin n ↦ df i z) idx)
           (fun idx t ↦ Fin.addCases
-            (fun r ↦ (hb_def (eI r).1 t).congr fun z _ ↦ by simp)
+            (fun r ↦ (hb_def (eI r).val t).congr fun z _ ↦ by simp)
             (fun i ↦ (hdf_def i t).congr fun z _ ↦ by simp) idx)
         exact OMinimalStructure.IsDefinable.eq_fun hg
           (OMinimalStructure.IsDefinableFun.const c.hVfam_def 0)
       have hCrit₂_def : D.IsDefinable {z ∈ c.Vfam |
-          gramDet (Fin.snoc (fun r : Fin c.I.card ↦ b (eI r).1 z) (dρ z)) ≠ 0 ∧
+          gramDet (Fin.snoc (fun r : Fin c.I.card ↦ b (eI r).val z) (dρ z)) ≠ 0 ∧
           gramDet (Fin.append
-            (Fin.snoc (fun r : Fin c.I.card ↦ b (eI r).1 z) (dρ z))
+            (Fin.snoc (fun r : Fin c.I.card ↦ b (eI r).val z) (dρ z))
             (fun i : Fin n ↦ df i z)) = 0} := by
         have hga := isDefinableFun_gramDet c.hVfam_def
           (v := fun idx z ↦ Fin.snoc (α := fun _ ↦ Fin m → ℝ)
-            (fun r : Fin c.I.card ↦ b (eI r).1 z) (dρ z) idx)
+            (fun r : Fin c.I.card ↦ b (eI r).val z) (dρ z) idx)
           (fun idx t ↦ Fin.lastCases
             ((hdρ_def t).congr fun z _ ↦ by simp)
-            (fun r ↦ (hb_def (eI r).1 t).congr fun z _ ↦ by simp) idx)
+            (fun r ↦ (hb_def (eI r).val t).congr fun z _ ↦ by simp) idx)
         have h1 : D.IsDefinable {z ∈ c.Vfam |
-            gramDet (Fin.snoc (fun r : Fin c.I.card ↦ b (eI r).1 z) (dρ z)) ≠ 0} := by
+            gramDet (Fin.snoc (fun r : Fin c.I.card ↦ b (eI r).val z) (dρ z)) ≠ 0} := by
           have heq := OMinimalStructure.IsDefinable.eq_fun hga
             (OMinimalStructure.IsDefinableFun.const c.hVfam_def 0)
           exact (c.hVfam_def.sdiff heq).of_eq (by ext z; simp)
         have hgb := isDefinableFun_gramDet c.hVfam_def
           (v := fun idx z ↦ Fin.append
-            (Fin.snoc (α := fun _ ↦ Fin m → ℝ) (fun r : Fin c.I.card ↦ b (eI r).1 z) (dρ z))
+            (Fin.snoc (α := fun _ ↦ Fin m → ℝ) (fun r : Fin c.I.card ↦ b (eI r).val z) (dρ z))
             (fun i : Fin n ↦ df i z) idx)
           (fun idx t ↦ Fin.addCases
             (fun idx' ↦ Fin.lastCases
               ((hdρ_def t).congr fun z _ ↦ by simp)
-              (fun r ↦ (hb_def (eI r).1 t).congr fun z _ ↦ by simp) idx')
+              (fun r ↦ (hb_def (eI r).val t).congr fun z _ ↦ by simp) idx')
             (fun i ↦ (hdf_def i t).congr fun z _ ↦ by simp) idx)
         have h2 : D.IsDefinable {z ∈ c.Vfam |
             gramDet (Fin.append
-              (Fin.snoc (fun r : Fin c.I.card ↦ b (eI r).1 z) (dρ z))
+              (Fin.snoc (fun r : Fin c.I.card ↦ b (eI r).val z) (dρ z))
               (fun i : Fin n ↦ df i z)) = 0} :=
           OMinimalStructure.IsDefinable.eq_fun hgb
             (OMinimalStructure.IsDefinableFun.const c.hVfam_def 0)
@@ -368,13 +368,13 @@ theorem exists_uniform_frontier_witness {D : OMinimalStructure} {p n r k : ℕ}
           exact ⟨OMinimalStructure.splitRight (p := p + 1) (n := n + r) x, hx, rfl⟩
         exact hmem
       have hPart1 : D.IsDefinable {x ∈ C_pull | zMap x ∈ {z ∈ c.Vfam |
-          gramDet (Fin.append (fun r : Fin c.I.card ↦ b (eI r).1 z)
+          gramDet (Fin.append (fun r : Fin c.I.card ↦ b (eI r).val z)
             (fun i : Fin n ↦ df i z)) = 0}} :=
         OMinimalStructure.IsDefinable.preimage_map hzMap_def hCrit₁_def
       have hPart2a : D.IsDefinable {x ∈ C_pull | zMap x ∈ {z ∈ c.Vfam |
-          gramDet (Fin.snoc (fun r : Fin c.I.card ↦ b (eI r).1 z) (dρ z)) ≠ 0 ∧
+          gramDet (Fin.snoc (fun r : Fin c.I.card ↦ b (eI r).val z) (dρ z)) ≠ 0 ∧
           gramDet (Fin.append
-            (Fin.snoc (fun r : Fin c.I.card ↦ b (eI r).1 z) (dρ z))
+            (Fin.snoc (fun r : Fin c.I.card ↦ b (eI r).val z) (dρ z))
             (fun i : Fin n ↦ df i z)) = 0}} :=
         OMinimalStructure.IsDefinable.preimage_map hzMap_def hCrit₂_def
       have hR_def : D.IsDefinableFun C_pull (fun x : Fin M → ℝ ↦
@@ -454,10 +454,10 @@ theorem exists_uniform_frontier_witness {D : OMinimalStructure} {p n r k : ℕ}
         isDefinableFun_fderiv_single hVw_def hVw_open (hfw_def.2 i)
           (contDiffOn_pi.mp (hfw_cd.of_le (by norm_num)) i) t
       let E₁ : Set (Fin m → ℝ) := {u ∈ Vw |
-        gramDet (Fin.append (fun r : Fin c.I.card ↦ bw (eI r).1 u) (fun i ↦ dfw i u)) = 0}
+        gramDet (Fin.append (fun r : Fin c.I.card ↦ bw (eI r).val u) (fun i ↦ dfw i u)) = 0}
       let E₂ : Set (Fin m → ℝ) := {u ∈ Vw |
-        gramDet (Fin.snoc (fun r : Fin c.I.card ↦ bw (eI r).1 u) (dρw u)) ≠ 0 ∧
-        gramDet (Fin.append (Fin.snoc (fun r : Fin c.I.card ↦ bw (eI r).1 u) (dρw u))
+        gramDet (Fin.snoc (fun r : Fin c.I.card ↦ bw (eI r).val u) (dρw u)) ≠ 0 ∧
+        gramDet (Fin.append (Fin.snoc (fun r : Fin c.I.card ↦ bw (eI r).val u) (dρw u))
           (fun i ↦ dfw i u)) = 0 ∧ ρw u = R}
       have hsub_u : pr '' {y | Fin.append (Fin.snoc w R) y ∈ cellS c ∧ ∀ j : Fin k, y ∈ L j} ⊆
           fw '' {u ∈ E₁ | ∀ j : Fin k, Ψw u ∈ L j} ∪
@@ -480,36 +480,36 @@ theorem exists_uniform_frontier_witness {D : OMinimalStructure} {p n r k : ℕ}
               OMinimalStructure.splitRight_append] using h2.2.2
       have hE₁_def : D.IsDefinable E₁ := by
         have hg := isDefinableFun_gramDet hVw_def
-          (v := fun idx u ↦ Fin.append (fun r : Fin c.I.card ↦ bw (eI r).1 u)
+          (v := fun idx u ↦ Fin.append (fun r : Fin c.I.card ↦ bw (eI r).val u)
             (fun i : Fin n ↦ dfw i u) idx)
           (fun idx t ↦ Fin.addCases
-            (fun r ↦ (hbw_def (eI r).1 t).congr fun u _ ↦ by simp)
+            (fun r ↦ (hbw_def (eI r).val t).congr fun u _ ↦ by simp)
             (fun i ↦ (hdfw_def i t).congr fun u _ ↦ by simp) idx)
         exact OMinimalStructure.IsDefinable.eq_fun hg
           (OMinimalStructure.IsDefinableFun.const hVw_def 0)
       have hE₂_def : D.IsDefinable E₂ := by
         have hga := isDefinableFun_gramDet hVw_def
           (v := fun idx u ↦ Fin.snoc (α := fun _ ↦ Fin m → ℝ)
-            (fun r : Fin c.I.card ↦ bw (eI r).1 u) (dρw u) idx)
+            (fun r : Fin c.I.card ↦ bw (eI r).val u) (dρw u) idx)
           (fun idx t ↦ Fin.lastCases
             ((hdρw_def t).congr fun u _ ↦ by simp)
-            (fun r ↦ (hbw_def (eI r).1 t).congr fun u _ ↦ by simp) idx)
+            (fun r ↦ (hbw_def (eI r).val t).congr fun u _ ↦ by simp) idx)
         have h1 : D.IsDefinable {u ∈ Vw |
-            gramDet (Fin.snoc (fun r : Fin c.I.card ↦ bw (eI r).1 u) (dρw u)) ≠ 0} := by
+            gramDet (Fin.snoc (fun r : Fin c.I.card ↦ bw (eI r).val u) (dρw u)) ≠ 0} := by
           have heq := OMinimalStructure.IsDefinable.eq_fun hga
             (OMinimalStructure.IsDefinableFun.const hVw_def 0)
           exact (hVw_def.sdiff heq).of_eq (by ext u; simp)
         have hgb := isDefinableFun_gramDet hVw_def
           (v := fun idx u ↦ Fin.append
-            (Fin.snoc (α := fun _ ↦ Fin m → ℝ) (fun r : Fin c.I.card ↦ bw (eI r).1 u) (dρw u))
+            (Fin.snoc (α := fun _ ↦ Fin m → ℝ) (fun r : Fin c.I.card ↦ bw (eI r).val u) (dρw u))
             (fun i : Fin n ↦ dfw i u) idx)
           (fun idx t ↦ Fin.addCases
             (fun idx' ↦ Fin.lastCases
               ((hdρw_def t).congr fun u _ ↦ by simp)
-              (fun r ↦ (hbw_def (eI r).1 t).congr fun u _ ↦ by simp) idx')
+              (fun r ↦ (hbw_def (eI r).val t).congr fun u _ ↦ by simp) idx')
             (fun i ↦ (hdfw_def i t).congr fun u _ ↦ by simp) idx)
         have h2 : D.IsDefinable {u ∈ Vw |
-            gramDet (Fin.append (Fin.snoc (fun r : Fin c.I.card ↦ bw (eI r).1 u) (dρw u))
+            gramDet (Fin.append (Fin.snoc (fun r : Fin c.I.card ↦ bw (eI r).val u) (dρw u))
               (fun i ↦ dfw i u)) = 0} :=
           OMinimalStructure.IsDefinable.eq_fun hgb
             (OMinimalStructure.IsDefinableFun.const hVw_def 0)
@@ -523,41 +523,41 @@ theorem exists_uniform_frontier_witness {D : OMinimalStructure} {p n r k : ℕ}
           hVw_open hE₁_def (fun _ hu ↦ hu.1) hΨw_def hΨw_cd hΨw_maps hfw_def hfw_cd
           contDiffOn_const hU_def hU_open ha_def ha_cd ha_nz hL (fun _ _ ↦ rfl) fun u hu ↦ ?_
         have hnotli : ¬ LinearIndependent ℝ
-            (Fin.append (fun r : Fin c.I.card ↦ bw (eI r).1 u) (fun i ↦ dfw i u)) :=
+            (Fin.append (fun r : Fin c.I.card ↦ bw (eI r).val u) (fun i ↦ dfw i u)) :=
           fun hli ↦ (linearIndependent_iff_gramDet_ne_zero _).mp hli hu.2
         rw [Fintype.linearIndependent_iff] at hnotli
         push Not at hnotli
         obtain ⟨coeff, hsum, idx₀, hidx₀⟩ := hnotli
         let α : Fin c.I.card → ℝ := fun r ↦ coeff (Fin.castAdd n r)
         let cv : Fin n → ℝ := fun i ↦ coeff (Fin.natAdd c.I.card i)
-        have hsplit : ∑ r : Fin c.I.card, α r • bw (eI r).1 u +
+        have hsplit : ∑ r : Fin c.I.card, α r • bw (eI r).val u +
             ∑ i : Fin n, cv i • dfw i u = 0 := by
           simpa [Fin.sum_univ_add, α, cv] using hsum
         have hcv_ne : cv ≠ 0 := by
           intro h0
-          have hα0 : ∑ r : Fin c.I.card, α r • bw (eI r).1 u = 0 := by
+          have hα0 : ∑ r : Fin c.I.card, α r • bw (eI r).val u = 0 := by
             simpa [h0] using hsplit
-          have hliI : LinearIndependent ℝ (fun r : Fin c.I.card ↦ bw (eI r).1 u) :=
+          have hliI : LinearIndependent ℝ (fun r : Fin c.I.card ↦ bw (eI r).val u) :=
             (c.hI_li w u hu.1).comp eI eI.injective
           have hα_z := Fintype.linearIndependent_iff.mp hliI α hα0
           refine hidx₀ ?_
           refine Fin.addCases (fun r ↦ hα_z r) (fun i ↦ congrFun h0 i) idx₀
         refine ⟨0, cv, hcv_ne, ?_⟩
         have hrew : ∑ i : Fin n, cv i • dfw i u =
-            ∑ r : Fin c.I.card, (-α r) • bw (eI r).1 u := by
+            ∑ r : Fin c.I.card, (-α r) • bw (eI r).val u := by
           have := eq_neg_of_add_eq_zero_right hsplit
           simpa [Finset.sum_neg_distrib, neg_smul] using this
         rw [zero_smul, zero_add]
         change ∑ i : Fin n, cv i • dfw i u ∈ _
         rw [hrew]
         exact Submodule.sum_mem _ fun r _ ↦
-          Submodule.smul_mem _ _ (Submodule.subset_span ⟨(eI r).1, rfl⟩)
+          Submodule.smul_mem _ _ (Submodule.subset_span ⟨(eI r).val, rfl⟩)
       have hvol₂ : volume (fw '' {u ∈ E₂ | ∀ j : Fin k, Ψw u ∈ L j}) = 0 := by
         refine volume_image_sub_const_crit_eq_zero (ρ := ρw) (c₀ := R)
           hVw_open hE₂_def (fun _ hu ↦ hu.1) hΨw_def hΨw_cd hΨw_maps hfw_def hfw_cd
           hρw_cd hU_def hU_open ha_def ha_cd ha_nz hL (fun _ hu ↦ hu.2.2.2) fun u hu ↦ ?_
         have hnotli : ¬ LinearIndependent ℝ
-            (Fin.append (Fin.snoc (fun r : Fin c.I.card ↦ bw (eI r).1 u) (dρw u))
+            (Fin.append (Fin.snoc (fun r : Fin c.I.card ↦ bw (eI r).val u) (dρw u))
               (fun i ↦ dfw i u)) :=
           fun hli ↦ (linearIndependent_iff_gramDet_ne_zero _).mp hli hu.2.2.1
         rw [Fintype.linearIndependent_iff] at hnotli
@@ -566,14 +566,14 @@ theorem exists_uniform_frontier_witness {D : OMinimalStructure} {p n r k : ℕ}
         let αβ : Fin (c.I.card + 1) → ℝ := fun r ↦ coeff (Fin.castAdd n r)
         let cv : Fin n → ℝ := fun i ↦ coeff (Fin.natAdd (c.I.card + 1) i)
         have hsplit : ∑ r : Fin (c.I.card + 1), αβ r •
-            Fin.snoc (α := fun _ ↦ Fin m → ℝ) (fun r : Fin c.I.card ↦ bw (eI r).1 u) (dρw u) r +
+            Fin.snoc (α := fun _ ↦ Fin m → ℝ) (fun r : Fin c.I.card ↦ bw (eI r).val u) (dρw u) r +
             ∑ i : Fin n, cv i • dfw i u = 0 := by
           simpa [Fin.sum_univ_add, αβ, cv] using hsum
         have hcv_ne : cv ≠ 0 := by
           intro h0
           have hαβ0 : ∑ r : Fin (c.I.card + 1), αβ r •
               Fin.snoc (α := fun _ ↦ Fin m → ℝ)
-                (fun r : Fin c.I.card ↦ bw (eI r).1 u) (dρw u) r = 0 := by
+                (fun r : Fin c.I.card ↦ bw (eI r).val u) (dρw u) r = 0 := by
             simpa [h0] using hsplit
           have hli_bρ := (linearIndependent_iff_gramDet_ne_zero _).mpr hu.2.1
           have hαβ_z := Fintype.linearIndependent_iff.mp hli_bρ αβ hαβ0
@@ -582,8 +582,8 @@ theorem exists_uniform_frontier_witness {D : OMinimalStructure} {p n r k : ℕ}
         simp only [Fin.snoc_castSucc, Fin.snoc_last] at hsplit
         refine ⟨αβ (Fin.last c.I.card), cv, hcv_ne, ?_⟩
         have hrew : αβ (Fin.last c.I.card) • dρw u + ∑ i : Fin n, cv i • dfw i u =
-            ∑ r : Fin c.I.card, (-αβ r.castSucc) • bw (eI r).1 u := by
-          have hsum' : (∑ r : Fin c.I.card, αβ r.castSucc • bw (eI r).1 u) +
+            ∑ r : Fin c.I.card, (-αβ r.castSucc) • bw (eI r).val u := by
+          have hsum' : (∑ r : Fin c.I.card, αβ r.castSucc • bw (eI r).val u) +
               (αβ (Fin.last c.I.card) • dρw u + ∑ i : Fin n, cv i • dfw i u) = 0 := by
             rw [← hsplit]; abel
           have := eq_neg_of_add_eq_zero_right hsum'
@@ -591,7 +591,7 @@ theorem exists_uniform_frontier_witness {D : OMinimalStructure} {p n r k : ℕ}
         change αβ (Fin.last c.I.card) • dρw u + ∑ i : Fin n, cv i • dfw i u ∈ _
         rw [hrew]
         exact Submodule.sum_mem _ fun r _ ↦
-          Submodule.smul_mem _ _ (Submodule.subset_span ⟨(eI r).1, rfl⟩)
+          Submodule.smul_mem _ _ (Submodule.subset_span ⟨(eI r).val, rfl⟩)
       exact measure_mono_null hsub_u (measure_union_null hvol₁ hvol₂)
     · -- Property 2: For fixed `w`, avoid the measure-zero critical values `Bad_R` of `ρ`!
       intro w
@@ -604,7 +604,7 @@ theorem exists_uniform_frontier_witness {D : OMinimalStructure} {p n r k : ℕ}
         let bw : Fin k → (Fin m → ℝ) → Fin m → ℝ := fun j u ↦ pullbackForm Ψw (a j) u
         let dρw : (Fin m → ℝ) → Fin m → ℝ := fun u t ↦ fderiv ℝ ρw u (Pi.single t 1)
         ρw '' {u ∈ {u ∈ Vw |
-          gramDet (Fin.snoc (fun r : Fin c.I.card ↦ bw (eI r).1 u) (dρw u)) = 0} |
+          gramDet (Fin.snoc (fun r : Fin c.I.card ↦ bw (eI r).val u) (dρw u)) = 0} |
             ∀ j : Fin k, Ψw u ∈ L j}
       have hBad_null : volume (⋃ c ∈ ({c | c ∈ cells} : Set (RankStratifiedCell D S₀ U a)),
           BadCell c) = 0 := by
@@ -639,23 +639,23 @@ theorem exists_uniform_frontier_witness {D : OMinimalStructure} {p n r k : ℕ}
         have hdρw_def : ∀ t, D.IsDefinableFun Vw (fun u ↦ dρw u t) := fun t ↦
           isDefinableFun_fderiv_single hVw_def hVw_open hρw_def (hρw_cd.of_le (by norm_num)) t
         have hE_def : D.IsDefinable {u ∈ Vw |
-            gramDet (Fin.snoc (fun r : Fin c.I.card ↦ bw (eI r).1 u) (dρw u)) = 0} := by
+            gramDet (Fin.snoc (fun r : Fin c.I.card ↦ bw (eI r).val u) (dρw u)) = 0} := by
           have hg := isDefinableFun_gramDet hVw_def
             (v := fun idx u ↦ Fin.snoc (α := fun _ ↦ Fin m → ℝ)
-              (fun r : Fin c.I.card ↦ bw (eI r).1 u) (dρw u) idx)
+              (fun r : Fin c.I.card ↦ bw (eI r).val u) (dρw u) idx)
             (fun idx t ↦ Fin.lastCases
               ((hdρw_def t).congr fun u _ ↦ by simp)
-              (fun r ↦ (hbw_def (eI r).1 t).congr fun u _ ↦ by simp) idx)
+              (fun r ↦ (hbw_def (eI r).val t).congr fun u _ ↦ by simp) idx)
           exact OMinimalStructure.IsDefinable.eq_fun hg
             (OMinimalStructure.IsDefinableFun.const hVw_def 0)
         refine volume_crit_rho_values_eq_zero hVw_open hE_def (fun _ hu ↦ hu.1)
           hΨw_def hΨw_cd hΨw_maps hρw_def hρw_cd hU_def hU_open ha_def ha_cd ha_nz hL
           fun u hu ↦ ?_
-        have hliI : LinearIndependent ℝ (fun r : Fin c.I.card ↦ bw (eI r).1 u) :=
+        have hliI : LinearIndependent ℝ (fun r : Fin c.I.card ↦ bw (eI r).val u) :=
           (c.hI_li w u hu.1).comp eI eI.injective
         have hmem := (mem_span_iff_gramDet_snoc_eq_zero hliI _).mpr hu.2
         refine Submodule.span_mono ?_ hmem
-        rintro _ ⟨r, rfl⟩; exact ⟨(eI r).1, rfl⟩
+        rintro _ ⟨r, rfl⟩; exact ⟨(eI r).val, rfl⟩
       -- Choose `R_seq m ∈ Ioo (m : ℝ) (m + 1 : ℝ)` outside the null set `Bad`.
       have hex_R : ∀ m : ℕ, ∃ R ∈ Ioo (m : ℝ) (m + 1 : ℝ),
           R ∉ ⋃ c ∈ ({c | c ∈ cells} : Set (RankStratifiedCell D S₀ U a)), BadCell c := by
@@ -683,17 +683,17 @@ theorem exists_uniform_frontier_witness {D : OMinimalStructure} {p n r k : ℕ}
         have hKsub_V : Ksub ⊆ {u | Fin.append w u ∈ c.Vfam} := fun _ hu ↦ hu.1
         have hΨw_cont : ContinuousOn (fun u ↦ c.Ψ (Fin.append w u)) Ksub :=
           (c.hΨ_cd w).continuousOn.mono hKsub_V
-        have hsub_cl : IsClosed {u : Ksub | ∀ j : Fin k, c.Ψ (Fin.append w u.1) ∈ L j} := by
-          have hEq : {u : Ksub | ∀ j : Fin k, c.Ψ (Fin.append w u.1) ∈ L j} =
-              ⋂ j : Fin k, {u : Ksub | c.Ψ (Fin.append w u.1) ∈ L j} := by
+        have hsub_cl : IsClosed {u : Ksub | ∀ j : Fin k, c.Ψ (Fin.append w u.val) ∈ L j} := by
+          have hEq : {u : Ksub | ∀ j : Fin k, c.Ψ (Fin.append w u.val) ∈ L j} =
+              ⋂ j : Fin k, {u : Ksub | c.Ψ (Fin.append w u.val) ∈ L j} := by
             ext u; simp
           rw [hEq]
           refine isClosed_iInter fun j ↦ ?_
-          let φj : Ksub → U j := fun u ↦ ⟨c.Ψ (Fin.append w u.1), by
-            have hUmem := hmapsS₀ _ (c.hC_sub (c.hΨ_in w u.1 u.2.1).1) j
+          let φj : Ksub → U j := fun u ↦ ⟨c.Ψ (Fin.append w u.val), by
+            have hUmem := hmapsS₀ _ (c.hC_sub (c.hΨ_in w u.val u.property.1).1) j
             simpa [OMinimalStructure.splitRight_append] using hUmem⟩
           have hφj_cont : Continuous φj :=
-            (hΨw_cont.comp_continuous continuous_subtype_val fun u ↦ u.2).subtype_mk _
+            (hΨw_cont.comp_continuous continuous_subtypeVal fun u ↦ u.property).subtype_mk _
           exact (hL j).2.2.1.preimage hφj_cont
         have hdom_comp : IsCompact {u | Fin.append w u ∈ c.Vfam ∧ c.ρ (Fin.append w u) ≤ R ∧
             ∀ j : Fin k, c.Ψ (Fin.append w u) ∈ L j} := by
@@ -710,7 +710,7 @@ theorem exists_uniform_frontier_witness {D : OMinimalStructure} {p n r k : ℕ}
               exact huF
             · rintro ⟨⟨h1, h2⟩, huF⟩
               have h3 : (⟨u, ⟨h1, h2⟩⟩ : Ksub) ∈
-                  {v : Ksub | ∀ j : Fin k, c.Ψ (Fin.append w v.1) ∈ L j} := by
+                  {v : Ksub | ∀ j : Fin k, c.Ψ (Fin.append w v.val) ∈ L j} := by
                 rw [← hF_eq]; exact huF
               exact ⟨h1, h2, h3⟩
           rw [hEq]
@@ -781,14 +781,14 @@ theorem exists_uniform_frontier_witness {D : OMinimalStructure} {p n r k : ℕ}
         have hUmem := hmapsS₀ _ (c.hC_sub (c.hΨ_in w v hv).1) j
         simpa [OMinimalStructure.splitRight_append] using hUmem
       have hI_li_w : ∀ v ∈ Vw,
-          LinearIndependent ℝ (fun r : Fin c.I.card ↦ pullbackForm Ψw (a (eI r).1) v) :=
+          LinearIndependent ℝ (fun r : Fin c.I.card ↦ pullbackForm Ψw (a (eI r).val) v) :=
         fun v hv ↦ (c.hI_li w v hv).comp eI eI.injective
       have hI_span_w : ∀ v ∈ Vw, ∀ j : Fin k, pullbackForm Ψw (a j) v ∈
-          Submodule.span ℝ (Set.range fun r : Fin c.I.card ↦ pullbackForm Ψw (a (eI r).1) v) := by
+          Submodule.span ℝ (Set.range fun r : Fin c.I.card ↦ pullbackForm Ψw (a (eI r).val) v) := by
         intro v hv j
         have hsp := c.hI_span w v hv j
-        have hrg : Set.range (fun r : c.I ↦ pullbackForm Ψw (a r.1) v) =
-            Set.range (fun r : Fin c.I.card ↦ pullbackForm Ψw (a (eI r).1) v) := by
+        have hrg : Set.range (fun r : c.I ↦ pullbackForm Ψw (a r.val) v) =
+            Set.range (fun r : Fin c.I.card ↦ pullbackForm Ψw (a (eI r).val) v) := by
           ext ξ; simp only [Set.mem_range]
           exact ⟨fun ⟨r, hr⟩ ↦ ⟨eI.symm r, by simpa using hr⟩, fun ⟨r, hr⟩ ↦ ⟨eI r, hr⟩⟩
         rwa [← hrg]
@@ -814,7 +814,7 @@ theorem exists_uniform_frontier_witness {D : OMinimalStructure} {p n r k : ℕ}
             (hc_ρ (isOpen_Iio.mem_nhds hv.2))
         let eZero : Fin (c.I.card + (0 + n)) ≃ Fin (c.I.card + n) := finCongr (by omega)
         have hli_sub : LinearIndependent ℝ (Fin.append
-            (fun r : Fin c.I.card ↦ pullbackForm Ψw (a (eI r).1) u)
+            (fun r : Fin c.I.card ↦ pullbackForm Ψw (a (eI r).val) u)
             (Fin.append
               (fun s : Fin 0 ↦ fun t ↦ fderiv ℝ (fun _ ↦ Fin.elim0 s) u (Pi.single t 1))
               (fun i : Fin n ↦ fun t ↦ fderiv ℝ (fun x ↦ fw x i) u (Pi.single t 1)))) := by
@@ -844,7 +844,7 @@ theorem exists_uniform_frontier_witness {D : OMinimalStructure} {p n r k : ℕ}
           exact ⟨v, ⟨hvV, le_of_lt hvlt, hvL⟩, rfl⟩
         exact hx_not_int (interior_mono hsubA hint)
       · -- Case B: `ρw u = R_seq m` ⇒ not in `BadCell`, and `(b_I, dρ, df)` is dependent!
-        have hgd_bρ : gramDet (Fin.snoc (fun r : Fin c.I.card ↦ pullbackForm Ψw (a (eI r).1) u)
+        have hgd_bρ : gramDet (Fin.snoc (fun r : Fin c.I.card ↦ pullbackForm Ψw (a (eI r).val) u)
             (fun t ↦ fderiv ℝ ρw u (Pi.single t 1))) ≠ 0 := by
           intro h0
           apply hR_good m
@@ -868,7 +868,7 @@ theorem exists_uniform_frontier_witness {D : OMinimalStructure} {p n r k : ℕ}
         let eAssoc : Fin (c.I.card + (1 + n)) ≃ Fin ((c.I.card + 1) + n) :=
           finCongr (by omega)
         have hli_sub : LinearIndependent ℝ (Fin.append
-            (fun r : Fin c.I.card ↦ pullbackForm Ψw (a (eI r).1) u)
+            (fun r : Fin c.I.card ↦ pullbackForm Ψw (a (eI r).val) u)
             (Fin.append
               (fun s : Fin 1 ↦ fun t ↦ fderiv ℝ (fun x ↦ g1 x s) u (Pi.single t 1))
               (fun i : Fin n ↦ fun t ↦ fderiv ℝ (fun x ↦ fw x i) u (Pi.single t 1)))) := by

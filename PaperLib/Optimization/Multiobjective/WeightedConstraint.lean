@@ -52,6 +52,12 @@ criterion index type `ι`, and objective map `J : U → ι → ℝ`:
 - `Multiobjective.exists_unique_isWeightedConstraintOpt_not_isMinOn_weightedObj`,
   `Multiobjective.forall_isWeightedConstraintOpt_sharpness_uniqueness`,
   `Multiobjective.not_mem_weightedConstraintSet_sharpness_positivity`.
+
+## References
+
+* Nahid Sultana, M M Rizvi, Indu Wadhawan, *A Multiobjective Water Allocation Model for Economic
+  Efficiency and Environmental Sustainability: Case Study*, arXiv:2601.19746 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

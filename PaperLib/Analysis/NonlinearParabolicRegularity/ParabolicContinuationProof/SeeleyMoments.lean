@@ -430,9 +430,15 @@ lemma hyperplaneScale_self (ℓ : E →L[ℝ] ℝ) {e : E} (hℓe : ℓ e = 1) (
 inverse `hyperplaneScale ℓ e s⁻¹`. -/
 @[expose] def hyperplaneScaleEquiv (ℓ : E →L[ℝ] ℝ) {e : E} (hℓe : ℓ e = 1)
     {s : ℝ} (hs : s ≠ 0) : E ≃L[ℝ] E :=
-  ContinuousLinearEquiv.equivOfInverse (hyperplaneScale ℓ e s) (hyperplaneScale ℓ e s⁻¹)
-    (fun _ ↦ by rw [hyperplaneScale_comp ℓ hℓe, inv_mul_cancel₀ hs, hyperplaneScale_one])
-    (fun _ ↦ by rw [hyperplaneScale_comp ℓ hℓe, mul_inv_cancel₀ hs, hyperplaneScale_one])
+  ContinuousLinearEquiv.ofContinuousLinearMap (hyperplaneScale ℓ e s) (hyperplaneScale ℓ e s⁻¹)
+    (by
+      ext z
+      rw [ContinuousLinearMap.comp_apply, hyperplaneScale_comp ℓ hℓe, mul_inv_cancel₀ hs,
+        hyperplaneScale_one, ContinuousLinearMap.id_apply])
+    (by
+      ext z
+      rw [ContinuousLinearMap.comp_apply, hyperplaneScale_comp ℓ hℓe, inv_mul_cancel₀ hs,
+        hyperplaneScale_one, ContinuousLinearMap.id_apply])
 
 /-- Coercion of `hyperplaneScaleEquiv` to its underlying scaling action. -/
 @[simp] lemma hyperplaneScaleEquiv_apply (ℓ : E →L[ℝ] ℝ) {e : E} (hℓe : ℓ e = 1)
@@ -876,10 +882,12 @@ theorem seeleyInf_halfSpace_extension
       (fun k z hz ↦ hterm_norm m k z hz.1 hz.2)
   have hG_cont : ∀ m, ContinuousOn (seeleyInfDerivExtend ℓ e F m) W_cl := fun m ↦ by
     rw [continuousOn_iff_continuous_domRestrict]
-    exact continuous_if_le continuous_const (ℓ.continuous.comp continuous_subtype_val)
-      ((hF_cont m).comp continuous_subtype_val.continuousOn fun z (hz : 0 ≤ ℓ z.1) ↦ ⟨z.2, hz⟩)
-      ((hGneg_cont m).comp continuous_subtype_val.continuousOn fun z (hz : ℓ z.1 ≤ 0) ↦ ⟨z.2, hz⟩)
-      fun z hz ↦ (hGneg_eq_bdry m z.1 z.2 hz.symm).symm
+    exact continuous_if_le continuous_const (ℓ.continuous.comp continuous_subtypeVal)
+      ((hF_cont m).comp continuous_subtypeVal.continuousOn
+        fun z (hz : 0 ≤ ℓ z.val) ↦ ⟨z.property, hz⟩)
+      ((hGneg_cont m).comp continuous_subtypeVal.continuousOn
+        fun z (hz : ℓ z.val ≤ 0) ↦ ⟨z.property, hz⟩)
+      fun z hz ↦ (hGneg_eq_bdry m z.val z.property hz.symm).symm
   have hG0_eval : ∀ z ∈ W_cl, seeleyInfDerivExtend ℓ e F 0 z ![] = seeleyInfExtend ℓ e f z := by
     intro z hz
     by_cases hℓz : 0 ≤ ℓ z

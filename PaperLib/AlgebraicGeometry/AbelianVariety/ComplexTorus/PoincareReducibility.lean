@@ -52,6 +52,11 @@ criterion (`exists_subtorus_areIsogenous_iff_exists_factor`), under standard Lea
   `PaperLib.AlgebraicGeometry.ComplexTorus.picardNumber_finPi_pow_of_pairwise_not_areIsogenous`,
   `PaperLib.AlgebraicGeometry.ComplexTorus.exists_subtorus_areIsogenous_iff_exists_factor`: Schur
   homomorphism vanishing, Picard number additivity, and simple subtorus characterization.
+
+## References
+
+* Robert Auffarth, Jorge Duque Franco, *On the Picard number and the extension degree of period
+  matrices of complex tori*, arXiv:2503.21642 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -126,17 +131,17 @@ theorem HermitianForm.IsPositiveDef.isCompl_orthogonalSubspace {V : Type u} [Add
   · rw [Submodule.mem_bot]
     exact (hH.eq_zero_iff v).mp (by rw [hvO v hvW, Complex.zero_re])
   · let L : W →ₗ[ℂ] ℂ :=
-      { toFun w := H w.1 v
-        map_add' w₁ w₂ := H.map_add_left w₁.1 w₂.1 v
-        map_smul' c w := H.map_smul_left c w.1 v }
+      { toFun w := H w.val v
+        map_add' w₁ w₂ := H.map_add_left w₁.val w₂.val v
+        map_smul' c w := H.map_smul_left c w.val v }
     let p : W := hHW.rieszVec L
-    have hp : v - p.1 ∈ H.orthogonalSubspace W := by
+    have hp : v - p.val ∈ H.orthogonalSubspace W := by
       rw [mem_orthogonalSubspace_iff]
       intro w hw
-      have hspec : H w p.1 = H w v := hHW.rieszVec_spec L ⟨w, hw⟩
-      have hsymm : H p.1 w = H v w := by rw [H.symm w p.1, hspec, ← H.symm w v]
+      have hspec : H w p.val = H w v := hHW.rieszVec_spec L ⟨w, hw⟩
+      have hsymm : H p.val w = H v w := by rw [H.symm w p.val, hspec, ← H.symm w v]
       rw [H.map_sub_left, hsymm, sub_self]
-    exact Submodule.mem_sup.mpr ⟨p.1, p.2, v - p.1, hp, add_sub_cancel p.1 v⟩
+    exact Submodule.mem_sup.mpr ⟨p.val, p.property, v - p.val, hp, add_sub_cancel p.val v⟩
 
 /-- Double-orthogonal involution `(W⊥)⊥ = W` for positive-definite Hermitian forms on
 finite-dimensional complex vector spaces. -/
@@ -175,7 +180,7 @@ theorem IsPolarization.isSubtorusSubspace_orthogonalSubspace {X : ComplexTorus.{
     rw [hg_apply, smul_eq_zero_iff_right (Nat.cast_ne_zero.mpr hn.ne')]
     have hψ_rep : ratAnalyticRep X Y ψ = hHY_pos.pairAdjoint H ι.analyticRep := by
       rw [ratAnalyticRep_ratHomAdjoint, ratAnalyticRep_toRatHom]
-    have hι_u : ∀ u : Y.space, ι.analyticRep u = (u : W).1 := fun u ↦
+    have hι_u : ∀ u : Y.space, ι.analyticRep u = (u : W).val := fun u ↦
       LinearMap.congr_fun (analyticRep_subtorusIncl X W hW) u
     rw [hψ_rep]
     constructor
@@ -188,8 +193,8 @@ theorem IsPolarization.isSubtorusSubspace_orthogonalSubspace {X : ComplexTorus.{
       rw [H.symm w v, hw0, star_zero]
     · intro hv
       refine hHY_pos.eq_zero_of_forall_left fun u ↦ ?_
-      rw [← hHY_pos.pairAdjoint_spec H ι.analyticRep u v, hι_u u, H.symm v (u : W).1,
-        hv (u : W).1 (u : W).2, star_zero]
+      rw [← hHY_pos.pairAdjoint_spec H ι.analyticRep u v, hι_u u, H.symm v (u : W).val,
+        hv (u : W).val (u : W).property, star_zero]
   exact hker ▸ g.isSubtorusSubspace_ker
 
 /-- If `H` is a polarization on `X` and `W` is a subtorus subspace of `X`, the addition homomorphism
@@ -216,11 +221,12 @@ theorem IsPolarization.coprod_subtorusIncl_isIsogeny {X : ComplexTorus.{u}}
   · rw [injective_iff_map_eq_zero]
     intro p hp
     let p' : W × W' := p
-    have hsum : p'.1.1 + p'.2.1 = 0 := hp
-    have heq : p'.1.1 = -p'.2.1 := eq_neg_of_add_eq_zero_left hsum
-    have hp1 : p'.1.1 = 0 :=
-      Submodule.disjoint_def.mp hcompl.disjoint p'.1.1 p'.1.2 (heq ▸ W'.neg_mem p'.2.2)
-    have hp2 : p'.2.1 = 0 := by rw [hp1, zero_add] at hsum; exact hsum
+    have hsum : p'.1.val + p'.2.val = 0 := hp
+    have heq : p'.1.val = -p'.2.val := eq_neg_of_add_eq_zero_left hsum
+    have hp1 : p'.1.val = 0 :=
+      Submodule.disjoint_def.mp hcompl.disjoint p'.1.val p'.1.property
+          (heq ▸ W'.neg_mem p'.2.property)
+    have hp2 : p'.2.val = 0 := by rw [hp1, zero_add] at hsum; exact hsum
     exact Prod.ext (Subtype.ext hp1) (Subtype.ext hp2)
   · have hx : x ∈ W ⊔ W' := by rw [hcompl.sup_eq_top]; trivial
     obtain ⟨w, hw, w', hw', rfl⟩ := Submodule.mem_sup.mp hx

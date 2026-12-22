@@ -17,6 +17,11 @@ relative Rota–Baxter cochain complex of `(A, V, T)` with coefficients in a rep
   HomMod rep` sending `b` to `v ↦ rep.mu v b`.
 * `LieAlgebra.RelRotaBaxter.Cohomology.InducedRepB`: `B` equipped with the `InducedLie T`-module
   action `u ⬝_T b = rep.rhoB (T u) b - S (rep.mu u b)`.
+
+## References
+
+* Qinxiu Sun, Qianwen Zhu, *Non-abelian extensions of relative Rota-Baxter Lie algebras and
+  Wells type exact sequences*, arXiv:2404.02752 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

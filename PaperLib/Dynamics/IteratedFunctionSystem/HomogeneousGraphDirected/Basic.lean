@@ -240,7 +240,7 @@ theorem continuous_homCodingMap [MetricSpace X] [CompleteSpace X] [Nonempty X] [
   obtain ⟨N, hN⟩ := eventually_atTop.mp (h0.eventually (gt_mem_nhds hε))
   let U : Set (ℕ → A) := ⋂ i : Fin N, (fun u : ℕ → A ↦ u i) ⁻¹' {w i}
   have hU_open : IsOpen U :=
-    isOpen_iInter_of_finite fun i ↦ (isOpen_discrete {w i}).preimage (continuous_apply i.1)
+    isOpen_iInter_of_finite fun i ↦ (isOpen_discrete {w i}).preimage (continuous_apply i.val)
   have hwU : w ∈ U := by
     simp [U]
   refine Filter.mem_of_superset (hU_open.mem_nhds hwU) fun u huU ↦ ?_
@@ -497,7 +497,7 @@ lemma ncard_classWalkSet_eq_pow [Finite α] [Finite σ] [DecidableEq σ]
     have hinj : Function.Injective join := fun x y h ↦ by
       simpa [hsplit_join] using congrArg split h
     let fiber : C → Set (((Fin (m + 1) → C) × (Fin m → α)) × α) := fun q ↦
-      classWalkSet B C m q₀ q ×ˢ {a : α | q₁.1 ∈ B.step q.1 a}
+      classWalkSet B C m q₀ q ×ˢ {a : α | q₁.val ∈ B.step q.val a}
     have himg : classWalkSet B C (m + 1) q₀ q₁ = join '' (⋃ q : C, fiber q) := by
       ext ⟨p, u⟩
       constructor
@@ -526,7 +526,7 @@ lemma ncard_classWalkSet_eq_pow [Finite α] [Finite σ] [DecidableEq σ]
         obtain ⟨q, ⟨hp0, hplast, hpe⟩, hedg⟩ := mem_iUnion.mp hmem
         change p' 0 = q₀ at hp0
         change p' (Fin.last m) = q at hplast
-        change q₁.1 ∈ B.step q.1 a at hedg
+        change q₁.val ∈ B.step q.val a at hedg
         rw [← hEq]
         refine ⟨by simpa [join] using hp0, by simp [join], fun k ↦ ?_⟩
         refine Fin.lastCases ?_ (fun j ↦ ?_) k
@@ -757,15 +757,15 @@ theorem dimH_stateLimitSet_le [MetricSpace X] [CompleteSpace X] [Nonempty X]
       ∀ k : Fin m, (p k.succ : σ) ∈ B.step (p k.castSucc : σ) (u k)}
   have hι_fin : ∀ m, Fintype (ι m) := fun m ↦ Fintype.ofFinite (ι m)
   let t : ∀ m : ℕ, ι m → Set X := fun m u ↦
-    Metric.closedBall (wordMap Φ (List.ofFn u.1) x₀) ((C_d + 1) * r ^ m)
+    Metric.closedBall (wordMap Φ (List.ofFn u.val) x₀) ((C_d + 1) * r ^ m)
   have ht_diam : ∀ m (u : ι m), Metric.ediam (t m u) ≤ r_n m := fun m u ↦ by
     refine Metric.ediam_le_of_forall_dist_le fun x hx y hy ↦ ?_
-    have hx' : dist x (wordMap Φ (List.ofFn u.1) x₀) ≤ (C_d + 1) * r ^ m :=
+    have hx' : dist x (wordMap Φ (List.ofFn u.val) x₀) ≤ (C_d + 1) * r ^ m :=
       Metric.mem_closedBall.mp hx
-    have hy' : dist (wordMap Φ (List.ofFn u.1) x₀) y ≤ (C_d + 1) * r ^ m :=
-      (dist_comm (wordMap Φ (List.ofFn u.1) x₀) y).symm ▸ Metric.mem_closedBall.mp hy
+    have hy' : dist (wordMap Φ (List.ofFn u.val) x₀) y ≤ (C_d + 1) * r ^ m :=
+      (dist_comm (wordMap Φ (List.ofFn u.val) x₀) y).symm ▸ Metric.mem_closedBall.mp hy
     have hdist : dist x y ≤ (C_d + 1) * r ^ m + (C_d + 1) * r ^ m :=
-      (dist_triangle x (wordMap Φ (List.ofFn u.1) x₀) y).trans (add_le_add hx' hy')
+      (dist_triangle x (wordMap Φ (List.ofFn u.val) x₀) y).trans (add_le_add hx' hy')
     exact hdist.trans_eq (by ring)
   have hcov : ∀ m : ℕ, stateLimitSet Φ B C q₀ ⊆ ⋃ u : ι m, t m u := by
     intro m x hx
@@ -786,13 +786,13 @@ theorem dimH_stateLimitSet_le [MetricSpace X] [CompleteSpace X] [Nonempty X]
     let W := {walk : (Fin (m + 1) → C) × (Fin m → α) | walk.1 0 = q₀C ∧
       ∀ k : Fin m, (walk.1 k.succ : σ) ∈ B.step (walk.1 k.castSucc : σ) (walk.2 k)}
     have hι_le : (hι_fin m).card ≤ W.ncard := by
-      have hinj : Function.Injective (fun u : ι m ↦ (u.2.choose, u.1)) := by
+      have hinj : Function.Injective (fun u : ι m ↦ (u.property.choose, u.val)) := by
         intro u₁ u₂ h
         exact Subtype.ext (congrArg Prod.snd h)
-      have hsub : Set.range (fun u : ι m ↦ (u.2.choose, u.1)) ⊆ W := by
+      have hsub : Set.range (fun u : ι m ↦ (u.property.choose, u.val)) ⊆ W := by
         rintro _ ⟨u, rfl⟩
-        exact u.2.choose_spec
-      calc (hι_fin m).card = (Set.range fun u : ι m ↦ (u.2.choose, u.1)).ncard := by
+        exact u.property.choose_spec
+      calc (hι_fin m).card = (Set.range fun u : ι m ↦ (u.property.choose, u.val)).ncard := by
             rw [Set.ncard_range_of_injective hinj, Nat.card_eq_fintype_card]
         _ ≤ W.ncard := Set.ncard_le_ncard hsub (Set.toFinite W)
     have hW_eq : (W.ncard : ℝ) = ∑ q : C, (M ^ m) q₀C q :=
@@ -874,10 +874,10 @@ theorem dimH_language_le [MetricSpace X] [CompleteSpace X] [Nonempty X]
           (∀ i ∈ C, ∀ j ∈ C, Matrix.Communicates B.adjacencyMatrix i j) ∧
           (∀ i ∈ C, ∀ k, k ∉ C → ¬ Matrix.Communicates B.adjacencyMatrix i k) ∧
           ∃ q₀ ∈ B.start, ∃ c ∈ C, ∃ w : List α, B.HasFiniteRun q₀ c w}),
-        let _ : Fintype C.1 := Fintype.ofFinite C.1
+        let _ : Fintype C.val := Fintype.ofFinite C.val
         ENNReal.ofReal (Real.log
           (spectralRadius ℂ
-            ((B.adjacencyMatrix.submatrix (Subtype.val : C.1 → σ) (Subtype.val : C.1 → σ)).map
+            ((B.adjacencyMatrix.submatrix (Subtype.val : C.val → σ) (Subtype.val : C.val → σ)).map
               Complex.ofReal)).toReal /
           Real.log (1 / r)) := by
   classical
@@ -892,7 +892,7 @@ theorem dimH_language_le [MetricSpace X] [CompleteSpace X] [Nonempty X]
       ∃ q₀ ∈ B.start, B.HasFiniteRun q₀ p.2.1 p.2.2 ∧ p.2.1 ∈ commClass p.1}
   have _ : Countable Pieces := Subtype.countable
   let pieceSet : Pieces → Set X := fun p ↦
-    wordMap Φ p.1.2.2 '' stateLimitSet Φ B (commClass p.1.1) p.1.2.1
+    wordMap Φ p.val.2.2 '' stateLimitSet Φ B (commClass p.val.1) p.val.2.1
   have hcov : homCodingMap Φ '' B.language ⊆ ⋃ p : Pieces, pieceSet p := by
     rintro x ⟨w, hw, rfl⟩
     obtain ⟨run, hrun0, hrun⟩ := (B.mem_language_iff_of_accept_eq_univ hacc w).mp hw
@@ -916,45 +916,48 @@ theorem dimH_language_le [MetricSpace X] [CompleteSpace X] [Nonempty X]
   refine iSup_le fun p ↦ ?_
   dsimp [pieceSet]
   rw [dimH_image_wordMap hr₀ hΦ]
-  obtain ⟨q₀, hq₀, hpath, hmem⟩ := p.2.2
+  obtain ⟨q₀, hq₀, hpath, hmem⟩ := p.property.2
   let Cval : {C : Set σ // C.Nonempty ∧
       (∀ i ∈ C, ∀ j ∈ C, Matrix.Communicates B.adjacencyMatrix i j) ∧
       (∀ i ∈ C, ∀ k, k ∉ C → ¬ Matrix.Communicates B.adjacencyMatrix i k) ∧
       ∃ q₀ ∈ B.start, ∃ c ∈ C, ∃ w : List α, B.HasFiniteRun q₀ c w} :=
-    ⟨commClass p.1.1, p.2.1.1, p.2.1.2.1, p.2.1.2.2, q₀, hq₀, p.1.2.1, hmem, p.1.2.2, hpath⟩
-  have hCval : dimH (stateLimitSet Φ B Cval.1 p.1.2.1) ≤
-      let _ : Fintype Cval.1 := Fintype.ofFinite Cval.1
+    ⟨commClass p.val.1, p.property.1.1, p.property.1.2.1, p.property.1.2.2, q₀, hq₀, p.val.2.1,
+        hmem, p.val.2.2, hpath⟩
+  have hCval : dimH (stateLimitSet Φ B Cval.val p.val.2.1) ≤
+      let _ : Fintype Cval.val := Fintype.ofFinite Cval.val
       ENNReal.ofReal (Real.log
         (spectralRadius ℂ
-          ((B.adjacencyMatrix.submatrix (Subtype.val : Cval.1 → σ) (Subtype.val : Cval.1 → σ)).map
+          ((B.adjacencyMatrix.submatrix (Subtype.val : Cval.val → σ) (Subtype.val : Cval.val →
+              σ)).map
             Complex.ofReal)).toReal /
         Real.log (1 / r)) :=
-    let _ : Fintype Cval.1 := Fintype.ofFinite Cval.1
-    dimH_stateLimitSet_le hr₀ hr₁ hΦ B Cval.1 p.1.2.1
-  have hsup : (let _ : Fintype Cval.1 := Fintype.ofFinite Cval.1
+    let _ : Fintype Cval.val := Fintype.ofFinite Cval.val
+    dimH_stateLimitSet_le hr₀ hr₁ hΦ B Cval.val p.val.2.1
+  have hsup : (let _ : Fintype Cval.val := Fintype.ofFinite Cval.val
       ENNReal.ofReal (Real.log
         (spectralRadius ℂ
-          ((B.adjacencyMatrix.submatrix (Subtype.val : Cval.1 → σ) (Subtype.val : Cval.1 → σ)).map
+          ((B.adjacencyMatrix.submatrix (Subtype.val : Cval.val → σ) (Subtype.val : Cval.val →
+              σ)).map
             Complex.ofReal)).toReal /
         Real.log (1 / r))) ≤
       ⨆ (C : {C : Set σ // C.Nonempty ∧
           (∀ i ∈ C, ∀ j ∈ C, Matrix.Communicates B.adjacencyMatrix i j) ∧
           (∀ i ∈ C, ∀ k, k ∉ C → ¬ Matrix.Communicates B.adjacencyMatrix i k) ∧
           ∃ q₀ ∈ B.start, ∃ c ∈ C, ∃ w : List α, B.HasFiniteRun q₀ c w}),
-        let _ : Fintype C.1 := Fintype.ofFinite C.1
+        let _ : Fintype C.val := Fintype.ofFinite C.val
         ENNReal.ofReal (Real.log
           (spectralRadius ℂ
-            ((B.adjacencyMatrix.submatrix (Subtype.val : C.1 → σ) (Subtype.val : C.1 → σ)).map
+            ((B.adjacencyMatrix.submatrix (Subtype.val : C.val → σ) (Subtype.val : C.val → σ)).map
               Complex.ofReal)).toReal /
           Real.log (1 / r)) :=
     le_iSup (fun C : {C : Set σ // C.Nonempty ∧
         (∀ i ∈ C, ∀ j ∈ C, Matrix.Communicates B.adjacencyMatrix i j) ∧
         (∀ i ∈ C, ∀ k, k ∉ C → ¬ Matrix.Communicates B.adjacencyMatrix i k) ∧
         ∃ q₀ ∈ B.start, ∃ c ∈ C, ∃ w : List α, B.HasFiniteRun q₀ c w} ↦
-      let _ : Fintype C.1 := Fintype.ofFinite C.1
+      let _ : Fintype C.val := Fintype.ofFinite C.val
       ENNReal.ofReal (Real.log
         (spectralRadius ℂ
-          ((B.adjacencyMatrix.submatrix (Subtype.val : C.1 → σ) (Subtype.val : C.1 → σ)).map
+          ((B.adjacencyMatrix.submatrix (Subtype.val : C.val → σ) (Subtype.val : C.val → σ)).map
             Complex.ofReal)).toReal /
         Real.log (1 / r))) Cval
   exact hCval.trans hsup

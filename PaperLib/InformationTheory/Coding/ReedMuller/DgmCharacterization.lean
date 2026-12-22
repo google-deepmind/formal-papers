@@ -31,6 +31,12 @@ is the evaluation of a Delsarte–Goethals–MacWilliams polynomial `ReedMuller.
   minimum-weight characterizations for `TauCeti.reedMullerCode`.
 * `ReedMuller.exists_isDgmMinWeightPoly_witness_zmod_three`: concrete minimum-weight polynomial
   witness over `ZMod 3` in two variables at order `ν = 3`.
+
+## References
+
+* Sudhir R. Ghorpade, Rati Ludhani, *On the Minimum Distance, Minimum Weight Codewords, and the
+  Dimension of Projective Reed-Muller Codes*, arXiv:2309.10196 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -67,7 +73,8 @@ private lemma reduced_eval_rep {F : Type*} [Field F] [Fintype F] {m ν : ℕ}
     ∃ f : MvPolynomial (Fin m) F, f ∈ reducedMvPolySubmodule F m ∧ f.totalDegree ≤ ν ∧
       (∀ x, MvPolynomial.eval x f = c x) ∧ f ≠ 0 := by
   classical
-  refine ⟨((reducedMvPolyEvalEquiv F m).symm c).1, ((reducedMvPolyEvalEquiv F m).symm c).2,
+  refine ⟨((reducedMvPolyEvalEquiv F m).symm c).val,
+    ((reducedMvPolyEvalEquiv F m).symm c).property,
     mem_reedMullerCode_iff_totalDegree_le.mp hc, fun x ↦ ?_, fun h0 ↦ hc_ne (funext fun x ↦ ?_)⟩
   · rw [← evalFuncLinearMap_apply, evalFuncLinearMap_reducedMvPolyEvalEquiv_symm]
   · rw [← evalFuncLinearMap_reducedMvPolyEvalEquiv_symm F m c, evalFuncLinearMap_apply, h0,
@@ -162,12 +169,12 @@ private lemma isDgmMinWeightPoly_X_zero_prod {F : Type*} [Field F] [Fintype F]
     (hf : f = (∏ α ∈ A₀, (MvPolynomial.X 0 - MvPolynomial.C α)) * MvPolynomial.C ω₀) :
     IsDgmMinWeightPoly F (m' + 1) 0 s f := by
   let eω : Fin s ≃ A₀ := (Fintype.equivFinOfCardEq (by simp [hA₀])).symm
-  let ω : Fin s → F := fun j ↦ (eω j).1
+  let ω : Fin s → F := fun j ↦ (eω j).val
   have hf_dgm : f = dgmPoly (Fintype.card F) ω₀ Fin.elim0 (MvPolynomial.X 0) ω := by
     conv_lhs => rw [hf, mul_comm]
     rw [dgmPoly_def, Fin.prod_univ_zero, mul_one]; congr 1
     exact (Finset.prod_coe_sort A₀ (fun α ↦ MvPolynomial.X 0 - MvPolynomial.C α)).symm.trans
-      (Equiv.prod_comp eω (fun i : A₀ ↦ MvPolynomial.X 0 - MvPolynomial.C i.1)).symm
+      (Equiv.prod_comp eω (fun i : A₀ ↦ MvPolynomial.X 0 - MvPolynomial.C i.val)).symm
   have hlin : LinearIndependent F (Fin.snoc (fun i : Fin 0 ↦ linearPart (Fin.elim0 i))
       (linearPart (MvPolynomial.X 0 : MvPolynomial (Fin (m' + 1)) F))) := by
     rw [Fintype.linearIndependent_iff]; intro a ha k; rw [Fin.eq_zero k]
@@ -288,8 +295,8 @@ private lemma exists_dgm_of_supported_in_hyperplane {F : Type*} [Field F] [Finty
   let ℓ_lift : Fin t → MvPolynomial (Fin (m' + 1)) F := fun i ↦
     @Fin.cons _ (fun _ ↦ MvPolynomial (Fin (m' + 1)) F)
       (MvPolynomial.X 0 - MvPolynomial.C c₀)
-      (fun j ↦ mapAffinePoly tailMap 0 (ℓ' j)) (eFin.symm i)
-  let ℓ_ex_lift : MvPolynomial (Fin (m' + 1)) F := mapAffinePoly tailMap 0 ℓ'_ex
+      (fun j ↦ tailMap.toAffineMap.compMvPolynomial (ℓ' j)) (eFin.symm i)
+  let ℓ_ex_lift : MvPolynomial (Fin (m' + 1)) F := tailMap.toAffineMap.compMvPolynomial ℓ'_ex
   let g₁ : MvPolynomial (Fin (m' + 1)) F := dgmPoly (Fintype.card F) ω₀ ℓ_lift ℓ_ex_lift ω
   have hdeg_X0 : (MvPolynomial.X 0 - MvPolynomial.C c₀ :
       MvPolynomial (Fin (m' + 1)) F).totalDegree ≤ 1 :=
@@ -299,7 +306,8 @@ private lemma exists_dgm_of_supported_in_hyperplane {F : Type*} [Field F] [Finty
   have hdeg_lift : ∀ i : Fin t, (ℓ_lift i).totalDegree ≤ 1 := fun i ↦ by
     dsimp only [ℓ_lift]
     exact Fin.cases hdeg_X0
-      (fun j ↦ (totalDegree_mapAffinePoly_le tailMap 0 (ℓ' j)).trans (hdeg' j)) (eFin.symm i)
+      (fun j ↦ (totalDegree_compMvPolynomial_le tailMap.toAffineMap (ℓ' j)).trans (hdeg' j))
+      (eFin.symm i)
   have hg₁_dgm : IsDgmMinWeightPoly F (m' + 1) t s g₁ := by
     refine isDgmMinWeightPoly_iff.mpr ⟨ω₀, ℓ_lift, ℓ_ex_lift, ω, hω₀, hdeg_lift, hinj, ?_, rfl⟩
     by_cases hs0 : s = 0
@@ -309,11 +317,11 @@ private lemma exists_dgm_of_supported_in_hyperplane {F : Type*} [Field F] [Finty
             (linearPart (ℓ' j)).comp tailMap) ∘ eFin.symm := by
         funext i; dsimp only [Function.comp_apply, ℓ_lift]
         exact Fin.cases hlin_X0
-          (fun j ↦ linearPart_mapAffinePoly tailMap 0 (hdeg' j)) (eFin.symm i)
+          (fun j ↦ linearPart_compMvPolynomial tailMap.toAffineMap (hdeg' j)) (eFin.symm i)
       rw [hcomp_eq]
       exact (linearIndependent_equiv eFin.symm).mpr (linearIndependent_cons_proj_zero hlin')
     · simp only [hs0, ↓reduceIte] at hlin' ⊢
-      refine ⟨(totalDegree_mapAffinePoly_le tailMap 0 ℓ'_ex).trans hlin'.1, ?_⟩
+      refine ⟨(totalDegree_compMvPolynomial_le tailMap.toAffineMap ℓ'_ex).trans hlin'.1, ?_⟩
       let eFin1 : Fin ((t - 1) + 1 + 1) ≃ Fin (t + 1) := finCongr (by omega)
       have hcomp_eq : Fin.snoc (fun i ↦ linearPart (ℓ_lift i)) (linearPart ℓ_ex_lift) =
           (Fin.cons (LinearMap.proj (R := F) (0 : Fin (m' + 1)))
@@ -323,30 +331,31 @@ private lemma exists_dgm_of_supported_in_hyperplane {F : Type*} [Field F] [Finty
         funext k; refine Fin.lastCases ?_ (fun i ↦ ?_) k
         · rw [Function.comp_apply, show eFin1.symm (Fin.last t) = Fin.succ (Fin.last (t - 1)) from
             Fin.ext (by simp [eFin1])]
-          simp [ℓ_ex_lift, linearPart_mapAffinePoly tailMap 0 hlin'.1]
-        · by_cases hi0 : i.1 = 0
+          simp [ℓ_ex_lift, linearPart_compMvPolynomial tailMap.toAffineMap hlin'.1]
+        · by_cases hi0 : i.val = 0
           · rw [Function.comp_apply,
               show eFin1.symm i.castSucc = 0 from Fin.ext (by simp [eFin1, hi0]),
               Fin.snoc_castSucc, Fin.cons_zero]
             simp [ℓ_lift, show eFin.symm i = 0 from Fin.ext (by simp [eFin, hi0]), hlin_X0]
-          · let j : Fin (t - 1) := ⟨i.1 - 1, by omega⟩
+          · let j : Fin (t - 1) := ⟨i.val - 1, by omega⟩
             rw [Function.comp_apply, show eFin1.symm i.castSucc = j.castSucc.succ from
               Fin.ext (by simp [eFin1, j]; omega), Fin.snoc_castSucc, Fin.cons_succ]
             simp [ℓ_lift, show eFin.symm i = j.succ from Fin.ext (by simp [eFin, j]; omega),
-              linearPart_mapAffinePoly tailMap 0 (hdeg' j)]
+              linearPart_compMvPolynomial tailMap.toAffineMap (hdeg' j)]
       rw [hcomp_eq]
       exact (linearIndependent_equiv eFin1.symm).mpr (linearIndependent_cons_proj_zero hlin'.2)
   have hg₁_eval : evalFuncLinearMap F (m' + 1) g₁ = c₁ := by
     ext x; rw [evalFuncLinearMap_apply]; dsimp only [g₁]; rw [eval_dgmPoly, ← Equiv.prod_comp eFin]
-    have htail_eq : tailMap x + 0 = Fin.tail x := by rw [add_zero]; rfl
+    have htail_eq : tailMap.toAffineMap x = Fin.tail x := rfl
     rw [Fin.prod_univ_succ, show MvPolynomial.eval x (ℓ_lift (eFin 0)) = x 0 - c₀ by simp [ℓ_lift],
       show (∏ j : Fin (t - 1),
           (1 - MvPolynomial.eval x (ℓ_lift (eFin j.succ)) ^ (Fintype.card F - 1))) =
           ∏ j : Fin (t - 1),
             (1 - MvPolynomial.eval (Fin.tail x) (ℓ' j) ^ (Fintype.card F - 1)) from
-        Finset.prod_congr rfl fun j _ ↦ by simp [ℓ_lift, eval_mapAffinePoly, htail_eq],
+        Finset.prod_congr rfl fun j _ ↦ by
+          simp [ℓ_lift, AffineMap.eval_compMvPolynomial, htail_eq],
       show MvPolynomial.eval x ℓ_ex_lift = MvPolynomial.eval (Fin.tail x) ℓ'_ex by
-        simp [ℓ_ex_lift, eval_mapAffinePoly, htail_eq],
+        simp [ℓ_ex_lift, AffineMap.eval_compMvPolynomial, htail_eq],
       show ω₀ * ((1 - (x 0 - c₀) ^ (Fintype.card F - 1)) *
         ∏ j : Fin (t - 1), (1 - MvPolynomial.eval (Fin.tail x) (ℓ' j) ^ (Fintype.card F - 1))) *
         (∏ j : Fin s, (MvPolynomial.eval (Fin.tail x) ℓ'_ex - ω j)) =
@@ -511,38 +520,42 @@ private lemma slicePoly_sub_totalDegree_le {F : Type*} [CommRing F] {m' D : ℕ}
   · have hle := MvPolynomial.totalDegree_coeff_finSuccEquiv_add_le h (k + 1) h0
     change (P.coeff (k + 1)).totalDegree + (k + 1) ≤ h.totalDegree at hle; omega
 
-private lemma translatePoly_eq_self_of_prefix_zero {F : Type*} [Field F] [Fintype F]
+private lemma constVAdd_smul_eq_self_of_prefix_zero {F : Type*} [Field F] [Fintype F]
     [DecidableEq F] {m' t : ℕ} (hq3 : 3 ≤ Fintype.card F) (ht_pos : 1 ≤ t) (htm' : t ≤ m')
     {g g₀ : MvPolynomial (Fin m') F} (hg_red : g ∈ reducedMvPolySubmodule F m')
     (hg_deg : g.totalDegree ≤ t * (Fintype.card F - 1))
     (hg_wt : hammingNorm (evalFuncLinearMap F m' g) = Fintype.card F ^ (m' - t))
     (hdiff_deg : (g - g₀).totalDegree ≤ t * (Fintype.card F - 1) - 1)
-    {w : Fin m' → F} (hw_zero : ∀ i : Fin t, w ⟨i.1, i.2.trans_le htm'⟩ = 0)
-    (hg₀_inv : translatePoly w g₀ = g₀) :
-    translatePoly w g = g := by
+    {w : Fin m' → F} (hw_zero : ∀ i : Fin t, w ⟨i.val, i.isLt.trans_le htm'⟩ = 0)
+    (hg₀_inv : AffineEquiv.constVAdd F (Fin m' → F) w • g₀ = g₀) :
+    AffineEquiv.constVAdd F (Fin m' → F) w • g = g := by
   rcases eq_or_lt_of_le htm' with rfl | ht_lt
   · have hw0 : w = 0 := funext hw_zero; rw [hw0]
-    exact (eq_reducedMvPolyEvalEquiv_symm_of_eval_eq (translatePoly_mem_reduced 0 hg_red)
+    exact (eq_reducedMvPolyEvalEquiv_symm_of_eval_eq (constVAdd_smul_mem_reduced 0 hg_red)
       (by ext x; simp)).trans (eq_reducedMvPolyEvalEquiv_symm_of_eval_eq hg_red rfl).symm
-  · let Δ := translatePoly w g - g
-    have hΔ_eq : Δ = translatePoly w (g - g₀) - (g - g₀) := by rw [map_sub, hg₀_inv]; ring
+  · let Δ := AffineEquiv.constVAdd F (Fin m' → F) w • g - g
+    have hΔ_eq : Δ = AffineEquiv.constVAdd F (Fin m' → F) w • (g - g₀) - (g - g₀) := by
+      rw [smul_sub, hg₀_inv]; ring
     have hΔ_deg : Δ.totalDegree ≤ t * (Fintype.card F - 1) - 2 := by
-      rw [hΔ_eq]; refine totalDegree_translatePoly_sub_le w ?_
+      rw [hΔ_eq]; refine totalDegree_constVAdd_smul_sub_le w ?_
       have : 1 * 2 ≤ t * (Fintype.card F - 1) := Nat.mul_le_mul ht_pos (by omega); omega
     have hΔ_red : Δ ∈ reducedMvPolySubmodule F m' :=
-      Submodule.sub_mem _ (translatePoly_mem_reduced w hg_red) hg_red
+      Submodule.sub_mem _ (constVAdd_smul_mem_reduced w hg_red) hg_red
     have hΔ_wt_le : hammingNorm (evalFuncLinearMap F m' Δ) ≤ 2 * Fintype.card F ^ (m' - t) := by
       have heval_sub : evalFuncLinearMap F m' Δ =
-          evalFuncLinearMap F m' (translatePoly w g) - evalFuncLinearMap F m' g := by
+          evalFuncLinearMap F m' (AffineEquiv.constVAdd F (Fin m' → F) w • g) -
+            evalFuncLinearMap F m' g := by
         ext x; simp [Δ]
-      have htr_wt : hammingNorm (evalFuncLinearMap F m' (translatePoly w g)) =
+      have htr_wt : hammingNorm
+            (evalFuncLinearMap F m' (AffineEquiv.constVAdd F (Fin m' → F) w • g)) =
           hammingNorm (evalFuncLinearMap F m' g) :=
-        Finset.card_bij (fun x _ ↦ x + w)
+        Finset.card_bij (fun x _ ↦ -w + x)
           (fun x hx ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
             simpa [evalFuncLinearMap_apply] using (Finset.mem_filter.mp hx).2⟩)
-          (fun _ _ _ _ h ↦ add_right_cancel h)
-          (fun y hy ↦ ⟨y - w, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-            simpa [evalFuncLinearMap_apply] using (Finset.mem_filter.mp hy).2⟩, sub_add_cancel y w⟩)
+          (fun _ _ _ _ h ↦ add_left_cancel h)
+          (fun y hy ↦ ⟨w + y, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
+            simpa [evalFuncLinearMap_apply] using (Finset.mem_filter.mp hy).2⟩,
+            neg_add_cancel_left w y⟩)
       rw [heval_sub]
       exact (hammingNorm_sub_le _ _).trans (by rw [htr_wt, hg_wt, two_mul])
     by_contra hΔ_ne
@@ -564,34 +577,36 @@ private lemma slicePoly_eq_stdIndicatorPoly_of_translate_inv {F : Type*} [Field 
     [DecidableEq F] {m' t : ℕ} (htm' : t ≤ m') {g : MvPolynomial (Fin m') F}
     (hg_red : g ∈ reducedMvPolySubmodule F m')
     (hg_wt : hammingNorm (evalFuncLinearMap F m' g) = Fintype.card F ^ (m' - t))
-    (hinv : ∀ w : Fin m' → F, (∀ i : Fin t, w ⟨i.1, i.2.trans_le htm'⟩ = 0) →
-      translatePoly w g = g) :
+    (hinv : ∀ w : Fin m' → F, (∀ i : Fin t, w ⟨i.val, i.isLt.trans_le htm'⟩ = 0) →
+      AffineEquiv.constVAdd F (Fin m' → F) w • g = g) :
     ∃ (c_val : F) (b : Fin t → F), c_val ≠ 0 ∧ g = stdIndicatorPoly c_val b := by
   classical
   have hq : 2 ≤ Fintype.card F := Fintype.one_lt_card
   let e : (Fin m' → F) → F := evalFuncLinearMap F m' g
-  let π : (Fin m' → F) → (Fin t → F) := fun y i ↦ y ⟨i.1, i.2.trans_le htm'⟩
-  let eHead : (Fin t → F) → F := fun u ↦ e (fun k ↦ if hk : k.1 < t then u ⟨k.1, hk⟩ else 0)
+  let π : (Fin m' → F) → (Fin t → F) := fun y i ↦ y ⟨i.val, i.isLt.trans_le htm'⟩
+  let eHead : (Fin t → F) → F := fun u ↦ e (fun k ↦ if hk : k.val < t then u ⟨k.val, hk⟩ else 0)
   have he_eq : ∀ y : Fin m' → F, e y = eHead (π y) := fun y ↦ by
-    let y₀ : Fin m' → F := fun k ↦ if hk : k.1 < t then y k else 0
-    have hw0 : ∀ i : Fin t, (y - y₀) ⟨i.1, i.2.trans_le htm'⟩ = 0 := fun i ↦ by simp [y₀, i.2]
-    have htr := congrArg (fun p ↦ MvPolynomial.eval y₀ p) (hinv (y - y₀) hw0)
-    rw [eval_translatePoly, add_sub_cancel] at htr
+    let y₀ : Fin m' → F := fun k ↦ if hk : k.val < t then y k else 0
+    have hw0 : ∀ i : Fin t, (y₀ - y) ⟨i.val, i.isLt.trans_le htm'⟩ = 0 := fun i ↦ by
+      simp [y₀, i.isLt]
+    have htr := congrArg (fun p ↦ MvPolynomial.eval y₀ p) (hinv (y₀ - y) hw0)
+    rw [MvPolynomial.eval_constVAdd_smul, sub_sub_cancel] at htr
     simpa [e, eHead, π, y₀, evalFuncLinearMap_apply] using htr
   let F_u (u : Fin t → F) : Finset (Fin m' → F) := Finset.univ.filter fun y ↦ π y = u
   have hF_u_card : ∀ u : Fin t → F, #(F_u u) = Fintype.card F ^ (m' - t) := fun u ↦ by
     let eqv : (Fin (m' - t) → F) ≃ F_u u :=
-      { toFun := fun z ↦ ⟨fun k ↦ if hk : k.1 < t then u ⟨k.1, hk⟩ else z ⟨k.1 - t, by omega⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, funext fun i ↦ by simp [π, i.2]⟩⟩
-        invFun := fun y j ↦ y.1 ⟨t + j.1, by omega⟩
+      { toFun := fun z ↦
+          ⟨fun k ↦ if hk : k.val < t then u ⟨k.val, hk⟩ else z ⟨k.val - t, by omega⟩,
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, funext fun i ↦ by simp [π, i.isLt]⟩⟩
+        invFun := fun y j ↦ y.val ⟨t + j.val, by omega⟩
         left_inv := fun z ↦ funext fun j ↦ by
           dsimp only; split_ifs with h
           · omega
           · exact congrArg z (Fin.ext (Nat.add_sub_cancel_left _ _))
         right_inv := fun y ↦ Subtype.ext (funext fun k ↦ by
-          by_cases hk : k.1 < t
-          · simp [hk, ← congrFun (Finset.mem_filter.mp y.2).2 ⟨k.1, hk⟩, π]
-          · simp [hk, show t + (k.1 - t) = k.1 by omega]) }
+          by_cases hk : k.val < t
+          · simp [hk, ← congrFun (Finset.mem_filter.mp y.property).2 ⟨k.val, hk⟩, π]
+          · simp [hk, show t + (k.val - t) = k.val by omega]) }
     rw [← Fintype.card_coe, Fintype.card_congr eqv.symm, Fintype.card_pi, Finset.prod_const,
       Finset.card_univ, Fintype.card_fin]
   let S_u : Finset (Fin t → F) := Finset.univ.filter fun u ↦ eHead u ≠ 0
@@ -621,7 +636,7 @@ private lemma slicePoly_eq_stdIndicatorPoly_of_translate_inv {F : Type*} [Field 
       rw [hu₀, Finset.mem_singleton] at hin; exact hu hin
   have he_std : evalFuncLinearMap F m' (stdIndicatorPoly (eHead u₀) (-u₀)) = e := by
     ext y; rw [evalFuncLinearMap_apply, eval_stdIndicatorPoly htm', he_eq y, heHead_eq (π y)]
-    by_cases hall : ∀ i : Fin t, y ⟨i.1, i.2.trans_le htm'⟩ + (-u₀) i = 0
+    by_cases hall : ∀ i : Fin t, y ⟨i.val, i.isLt.trans_le htm'⟩ + (-u₀) i = 0
     · have hpi : π y = u₀ := funext fun i ↦ add_neg_eq_zero.mp (hall i)
       rw [ite_eq_left_iff.mpr fun h ↦ absurd hall h, ite_eq_left_iff.mpr fun h ↦ absurd hpi h]
     · have hpi : π y ≠ u₀ := fun h ↦ hall fun i ↦ by have := congrFun h i; simp [π, this]
@@ -633,13 +648,13 @@ private lemma coeff_dTop_slicePoly_eq {F : Type*} [Field F] [Fintype F] {m' t : 
     (htm' : t ≤ m') {h : MvPolynomial (Fin (m' + 1)) F}
     (hh_deg : h.totalDegree ≤ t * (Fintype.card F - 1)) (β : F) :
     let dTop : Fin m' →₀ ℕ :=
-      Finsupp.equivFunOnFinite.symm fun k ↦ if k.1 < t then Fintype.card F - 1 else 0
+      Finsupp.equivFunOnFinite.symm fun k ↦ if k.val < t then Fintype.card F - 1 else 0
     (slicePoly h β).coeff dTop = ((MvPolynomial.finSuccEquiv F m' h).coeff 0).coeff dTop := by
   intro dTop; let P := MvPolynomial.finSuccEquiv F m' h
   have hdTop_sum : (dTop.sum fun _ r ↦ r) = t * (Fintype.card F - 1) :=
     (coeff_stdIndicatorPoly_top htm' (1 : F) (fun _ ↦ 0)).1
   rw [slicePoly_def, Polynomial.eval_eq_sum_range, Finset.sum_range_succ',
-    AddMonoidAlgebra.coeff_add, Finsupp.add_apply, pow_zero, mul_one, MvPolynomial.coeff_sum,
+    AddMonoidAlgebra.coeff_add, add_apply, pow_zero, mul_one, MvPolynomial.coeff_sum,
     Finset.sum_eq_zero (fun k _ ↦ by
       rw [← map_pow, mul_comm, MvPolynomial.coeff_C_mul]
       by_cases h0 : (MvPolynomial.finSuccEquiv F m' h).coeff (k + 1) = 0
@@ -656,8 +671,8 @@ private lemma coeff_dSub_slicePoly_eq {F : Type*} [Field F] [Fintype F] {m' t : 
     (hq3 : 3 ≤ Fintype.card F) (htm' : t ≤ m') (i₀ : Fin t) {h : MvPolynomial (Fin (m' + 1)) F}
     (hh_deg : h.totalDegree ≤ t * (Fintype.card F - 1)) (β : F) :
     let dSub : Fin m' →₀ ℕ := Finsupp.equivFunOnFinite.symm fun k ↦
-      if k.1 = i₀.1 then Fintype.card F - 2
-      else if k.1 < t then Fintype.card F - 1 else 0
+      if k.val = i₀.val then Fintype.card F - 2
+      else if k.val < t then Fintype.card F - 1 else 0
     (slicePoly h β).coeff dSub =
       ((MvPolynomial.finSuccEquiv F m' h).coeff 0).coeff dSub +
         β * ((MvPolynomial.finSuccEquiv F m' h).coeff 1).coeff dSub := by
@@ -674,8 +689,8 @@ private lemma coeff_dSub_slicePoly_eq {F : Type*} [Field F] [Fintype F] {m' t : 
     simp only [Nat.zero_add, pow_zero, mul_one, pow_one, map_pow]
     rw [add_comm _ (P.coeff 0), add_comm _ (P.coeff 1 * _), ← add_assoc, mul_comm (P.coeff 1)]
     congr 1; exact Finset.sum_congr rfl fun k _ ↦ by rw [mul_comm]
-  rw [hsum_split, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_add,
-    Finsupp.add_apply, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_sum]
+  rw [hsum_split, AddMonoidAlgebra.coeff_add, add_apply, AddMonoidAlgebra.coeff_add,
+    add_apply, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_sum]
   simp_rw [MvPolynomial.coeff_C_mul]
   rw [Finset.sum_eq_zero (fun k _ ↦ by
     by_cases h0 : P.coeff (k + 2) = 0
@@ -692,11 +707,11 @@ private lemma linearIndependent_triangular_snoc {F : Type*} [Field F] {m' t : �
     (u : Fin t → F) :
     LinearIndependent F (Fin.snoc (fun i : Fin t ↦
       (u i • LinearMap.proj (R := F) (0 : Fin (m' + 1)) +
-        LinearMap.proj (R := F) ⟨i.1 + 1, by omega⟩ : Module.Dual F (Fin (m' + 1) → F)))
+        LinearMap.proj (R := F) ⟨i.val + 1, by omega⟩ : Module.Dual F (Fin (m' + 1) → F)))
       (LinearMap.proj (R := F) (0 : Fin (m' + 1)) : Module.Dual F (Fin (m' + 1) → F))) := by
   rw [Fintype.linearIndependent_iff]; intro a ha k
   have ha_i : ∀ i : Fin t, a i.castSucc = 0 := fun i ↦ by
-    let idx : Fin (m' + 1) := ⟨i.1 + 1, by omega⟩
+    let idx : Fin (m' + 1) := ⟨i.val + 1, by omega⟩
     have hidx0 : (0 : Fin (m' + 1)) ≠ idx := by simp [idx, Fin.ext_iff]
     have happ := LinearMap.congr_fun ha (Pi.single idx (1 : F))
     rw [LinearMap.sum_apply, LinearMap.zero_apply, Fin.sum_univ_castSucc, Fin.snoc_last] at happ
@@ -708,7 +723,7 @@ private lemma linearIndependent_triangular_snoc {F : Type*} [Field F] {m' t : �
         rw [Pi.single_eq_of_ne (M := fun _ ↦ F)
           (fun h ↦ hji (Fin.ext (by simpa [idx, Fin.ext_iff] using h))) (1 : F), mul_zero])
       (fun hi ↦ absurd (Finset.mem_univ i) hi), add_zero] at happ
-    rw [show (⟨i.1 + 1, by omega⟩ : Fin (m' + 1)) = idx from rfl,
+    rw [show (⟨i.val + 1, by omega⟩ : Fin (m' + 1)) = idx from rfl,
       Pi.single_eq_same (M := fun _ ↦ F), mul_one] at happ
     exact happ
   refine Fin.lastCases ?_ (fun i ↦ ha_i i) k
@@ -829,10 +844,11 @@ private lemma exists_dgm_reconstruct_from_slices {F : Type*} [Field F] [Fintype 
       c_β ≠ 0 ∧ slicePoly h₂ β = stdIndicatorPoly c_β b'_β) :
     ∃ g₂ : MvPolynomial (Fin (m' + 1)) F,
       IsDgmMinWeightPoly F (m' + 1) t s g₂ ∧ evalFuncLinearMap F (m' + 1) g₂ = c₂ := by
-  choose c_fn b'_fn _ hslice_eq_fn using fun β : {β : F // β ∈ A₀ᶜ} ↦ hslice_all_std β.1 β.2
+  choose c_fn b'_fn _ hslice_eq_fn using
+    fun β : {β : F // β ∈ A₀ᶜ} ↦ hslice_all_std β.val β.property
   let P₂ := MvPolynomial.finSuccEquiv F m' h₂
   have hc_fn_eq : ∀ β : {β : F // β ∈ A₀ᶜ}, c_fn β = c₀ := fun β ↦ by
-    have htop_β := coeff_dTop_slicePoly_eq htm' hh₂_deg_le β.1
+    have htop_β := coeff_dTop_slicePoly_eq htm' hh₂_deg_le β.val
     have htop_β₀ := coeff_dTop_slicePoly_eq htm' hh₂_deg_le β₀; dsimp only at htop_β htop_β₀
     rw [hslice_eq_fn β, (coeff_stdIndicatorPoly_top htm' (c_fn β) (b'_fn β)).2] at htop_β
     rw [hslice_β₀, (coeff_stdIndicatorPoly_top htm' c₀ b).2] at htop_β₀
@@ -841,34 +857,34 @@ private lemma exists_dgm_reconstruct_from_slices {F : Type*} [Field F] [Fintype 
   let denom : F := c₀ * (-1 : F) ^ (t - 1)
   have hdenom_ne : denom ≠ 0 := mul_ne_zero hc₀_nz (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
   let dSub_of (i₀ : Fin t) : Fin m' →₀ ℕ := Finsupp.equivFunOnFinite.symm fun k ↦
-    if k.1 = i₀.1 then Fintype.card F - 2 else if k.1 < t then Fintype.card F - 1 else 0
+    if k.val = i₀.val then Fintype.card F - 2 else if k.val < t then Fintype.card F - 1 else 0
   let u : Fin t → F := fun i₀ ↦ denom⁻¹ * (P₂.coeff 1).coeff (dSub_of i₀)
   let v : Fin t → F := fun i₀ ↦ denom⁻¹ * (P₂.coeff 0).coeff (dSub_of i₀)
   have hb'_affine : ∀ (β : {β : F // β ∈ A₀ᶜ}) (i₀ : Fin t),
-      b'_fn β i₀ = u i₀ * β.1 + v i₀ := fun β i₀ ↦ by
-    have hsub := coeff_dSub_slicePoly_eq hq3 htm' i₀ hh₂_deg_le β.1; dsimp only at hsub
+      b'_fn β i₀ = u i₀ * β.val + v i₀ := fun β i₀ ↦ by
+    have hsub := coeff_dSub_slicePoly_eq hq3 htm' i₀ hh₂_deg_le β.val; dsimp only at hsub
     rw [hslice_eq_fn β, hc_fn_eq β, (coeff_stdIndicatorPoly_sub hq3 htm' i₀ c₀ (b'_fn β)).2] at hsub
     have hmul : denom * b'_fn β i₀ =
-        (P₂.coeff 0).coeff (dSub_of i₀) + β.1 * (P₂.coeff 1).coeff (dSub_of i₀) := by
+        (P₂.coeff 0).coeff (dSub_of i₀) + β.val * (P₂.coeff 1).coeff (dSub_of i₀) := by
       simpa [denom, mul_assoc] using hsub
     rw [← inv_mul_cancel_left₀ hdenom_ne (b'_fn β i₀), hmul]; dsimp only [u, v]; ring
   let eω : Fin s ≃ A₀ := (Fintype.equivFinOfCardEq (by simp [hA₀_eq_s])).symm
-  let ω : Fin s → F := fun j ↦ (eω j).1
+  let ω : Fin s → F := fun j ↦ (eω j).val
   let ℓ : Fin t → MvPolynomial (Fin (m' + 1)) F := fun i ↦
-    MvPolynomial.C (u i) * MvPolynomial.X 0 + MvPolynomial.X ⟨i.1 + 1, by omega⟩ +
+    MvPolynomial.C (u i) * MvPolynomial.X 0 + MvPolynomial.X ⟨i.val + 1, by omega⟩ +
       MvPolynomial.C (v i)
   let g₂ : MvPolynomial (Fin (m' + 1)) F := dgmPoly (Fintype.card F) c₀ ℓ (MvPolynomial.X 0) ω
   have hdeg_ℓ : ∀ i : Fin t, (ℓ i).totalDegree ≤ 1 := fun i ↦
     (MvPolynomial.totalDegree_add _ _).trans <| max_le ((MvPolynomial.totalDegree_add _ _).trans <|
       max_le ((MvPolynomial.totalDegree_mul _ _).trans <| by simp)
-        (totalDegree_X_le ⟨i.1 + 1, by omega⟩)) (by simp)
+        (totalDegree_X_le ⟨i.val + 1, by omega⟩)) (by simp)
   have hlin_ℓ : LinearIndependent F (Fin.snoc (fun i : Fin t ↦ linearPart (ℓ i))
       (linearPart (MvPolynomial.X 0 : MvPolynomial (Fin (m' + 1)) F))) := by
     have hfn : Fin.snoc (fun i : Fin t ↦ linearPart (ℓ i))
         (linearPart (MvPolynomial.X 0 : MvPolynomial (Fin (m' + 1)) F)) =
         @Fin.snoc _ (fun _ ↦ Module.Dual F (Fin (m' + 1) → F))
           (fun i : Fin t ↦ u i • LinearMap.proj (R := F) (0 : Fin (m' + 1)) +
-            LinearMap.proj (R := F) ⟨i.1 + 1, by omega⟩)
+            LinearMap.proj (R := F) ⟨i.val + 1, by omega⟩)
           (LinearMap.proj (R := F) (0 : Fin (m' + 1))) := by
       ext k; refine Fin.lastCases (by simp) (fun i ↦ by simp [ℓ]) k
     rw [hfn]; exact linearIndependent_triangular_snoc htm' u
@@ -881,9 +897,9 @@ private lemma exists_dgm_reconstruct_from_slices {F : Type*} [Field F] [Fintype 
     rw [hzero, mul_zero, ← Fin.cons_self_tail x]; exact ((hA₀_mem (x 0)).mp hx0 (Fin.tail x)).symm
   · have hx0_c : x 0 ∈ A₀ᶜ := Finset.mem_compl.mpr hx0
     have hev_ℓ : ∀ i : Fin t, MvPolynomial.eval x (ℓ i) =
-        (Fin.tail x) ⟨i.1, i.2.trans_le htm'⟩ + b'_fn ⟨x 0, hx0_c⟩ i := fun i ↦ by
-      have hidx : (⟨i.1 + 1, by omega⟩ : Fin (m' + 1)) =
-          (⟨i.1, i.2.trans_le htm'⟩ : Fin m').succ := rfl
+        (Fin.tail x) ⟨i.val, i.isLt.trans_le htm'⟩ + b'_fn ⟨x 0, hx0_c⟩ i := fun i ↦ by
+      have hidx : (⟨i.val + 1, by omega⟩ : Fin (m' + 1)) =
+          (⟨i.val, i.isLt.trans_le htm'⟩ : Fin m').succ := rfl
       simp only [ℓ, map_add, map_mul, MvPolynomial.eval_X, MvPolynomial.eval_C, hidx, Fin.tail,
         hb'_affine ⟨x 0, hx0_c⟩ i]; ring
     have hprod1 : c₀ * (∏ i : Fin t, (1 - MvPolynomial.eval x (ℓ i) ^ (Fintype.card F - 1))) =
@@ -891,8 +907,8 @@ private lemma exists_dgm_reconstruct_from_slices {F : Type*} [Field F] [Fintype 
       rw [eval_stdIndicatorPoly htm', prod_one_sub_pow_eq_ite]; simp_rw [hev_ℓ]; split_ifs <;> ring
     rw [hprod1, ← hc_fn_eq ⟨x 0, hx0_c⟩, ← hslice_eq_fn ⟨x 0, hx0_c⟩, eval_slicePoly,
       show (∏ j : Fin s, (MvPolynomial.eval x (MvPolynomial.X 0) - ω j)) =
-          ∏ i : A₀, (x 0 - i.1) from by
-        simpa [ω] using Equiv.prod_comp eω (fun i : A₀ ↦ x 0 - i.1),
+          ∏ i : A₀, (x 0 - i.val) from by
+        simpa [ω] using Equiv.prod_comp eω (fun i : A₀ ↦ x 0 - i.val),
       Finset.prod_coe_sort A₀ (fun α ↦ x 0 - α), Fin.cons_self_tail, mul_comm, hf₂_eval x]
 
 private lemma exists_dgm_prefix_normal_form {F : Type*} [Field F] [Fintype F] [DecidableEq F]
@@ -975,7 +991,8 @@ private lemma exists_dgm_prefix_normal_form {F : Type*} [Field F] [Fintype F] [D
     rw [hlhs, hrhs]; congr 1
     rw [← hg₀_eval, evalFuncLinearMap_apply, map_mul, MvPolynomial.eval_C,
       MvPolynomial.eval_prod, eval_stdIndicatorPoly htm']
-    have hby : ∀ i : Fin t, MvPolynomial.eval (B y) (ℓ₀ i) = y ⟨i.1, i.2.trans_le htm'⟩ + b i :=
+    have hby : ∀ i : Fin t,
+        MvPolynomial.eval (B y) (ℓ₀ i) = y ⟨i.val, i.isLt.trans_le htm'⟩ + b i :=
       fun i ↦ by rw [eval_eq_linearPart_add_coeff_zero (hdeg₀ i), hB i y]
     simp only [map_sub, map_one, map_pow, prod_one_sub_pow_eq_ite, hby]; split_ifs <;> ring
   have hslice_all_std : ∀ β ∈ A₀ᶜ, ∃ (c_β : F) (b'_β : Fin t → F),
@@ -993,15 +1010,16 @@ private lemma exists_dgm_prefix_normal_form {F : Type*} [Field F] [Fintype F] [D
       rw [hammingNorm_slicePoly_eq (c := c₂) A₀ hβ (hslice₂_fac β), hwt_c₂, hslice_all_eq β hβ]
     refine slicePoly_eq_stdIndicatorPoly_of_translate_inv htm' (slicePoly_mem_reduced hh₂_red β)
       hwt_eq fun w hw_zero ↦ ?_
-    refine translatePoly_eq_self_of_prefix_zero hq3 ht_pos htm' (slicePoly_mem_reduced hh₂_red β)
+    refine constVAdd_smul_eq_self_of_prefix_zero hq3 ht_pos htm' (slicePoly_mem_reduced hh₂_red β)
       ((totalDegree_slicePoly_le h₂ β).trans hh₂_deg_le) hwt_eq
       (slicePoly_sub_totalDegree_le hh₂_deg_le β β₀) hw_zero ?_
     rw [hslice_β₀]
-    have htr_std : evalFuncLinearMap F m' (translatePoly w (stdIndicatorPoly c₀ b)) =
+    have htr_std : evalFuncLinearMap F m'
+        (AffineEquiv.constVAdd F (Fin m' → F) w • stdIndicatorPoly c₀ b) =
         evalFuncLinearMap F m' (stdIndicatorPoly c₀ b) := by
-      ext y; simp only [evalFuncLinearMap_apply, eval_translatePoly, eval_stdIndicatorPoly htm',
-        Pi.add_apply, hw_zero, add_zero]
-    exact (eq_reducedMvPolyEvalEquiv_symm_of_eval_eq (translatePoly_mem_reduced w
+      ext y; simp only [evalFuncLinearMap_apply, MvPolynomial.eval_constVAdd_smul,
+        eval_stdIndicatorPoly htm', Pi.sub_apply, hw_zero, sub_zero]
+    exact (eq_reducedMvPolyEvalEquiv_symm_of_eval_eq (constVAdd_smul_mem_reduced w
       (stdIndicatorPoly_mem_reduced c₀ b)) htr_std).trans
       (eq_reducedMvPolyEvalEquiv_symm_of_eval_eq (stdIndicatorPoly_mem_reduced c₀ b) rfl).symm
   obtain ⟨g₂, hg₂_dgm, hg₂_eval⟩ := exists_dgm_reconstruct_from_slices hq3 htm' hs_pos A₀ hA₀_c₂

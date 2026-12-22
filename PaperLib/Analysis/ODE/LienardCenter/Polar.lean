@@ -22,6 +22,12 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 Reusable polar-angle lifting and monotone angular-velocity estimates (`ODE.polar_cherkas_omega_le`)
 together with the local Cherkas comparison box (`ODE.exists_cherkas_box`) for analytic Liénard
 systems with odd restoring force.
+
+## References
+
+* Olga S. Rozanova, *Criterion of singularity formation for radial solutions of the pressureless
+  Euler-Poisson equations in exceptional dimension*, arXiv:2408.13794 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

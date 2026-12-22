@@ -49,6 +49,11 @@ precisely to their crisp topological counterparts on `SoftPoint`.
   `SoftTopology.coinduced.isOpen_iff_exists_image`, `SoftTopology.le_coinduced_iff`,
   `SoftTopology.isHomeomorph_coinduced`, `SoftTopology.toTopologicalSpace_coinduced`: coinduced
   (pushforward) soft topology and its universal and homeomorphism properties.
+
+## References
+
+* Samer Al Ghour, Zanyar A. Ameen, *Soft Maximal Topologies*, arXiv:2208.07691 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

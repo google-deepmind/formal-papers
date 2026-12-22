@@ -37,6 +37,8 @@ transversals, proved under standard Lean axioms.
 * Euclid, *Elements*, Book VI, Propositions 2, 4, 5, and 6.
 * H. S. M. Coxeter and S. L. Greitzer, *Geometry Revisited*, New Mathematical Library, vol. 19,
   Mathematical Association of America, 1967, Chapter 1.
+* Nasser Heydari, Kazuo Muroi, *Similarity of Triangles and Intercept Theorem in Elamite
+  Mathematics*, arXiv:2310.06997 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -56,6 +56,8 @@ proved under standard Lean axioms.
   no. 4–5, 555–562.
 * M. I. Ali, F. Feng, X. Liu, W. K. Min, and M. Shabir, *On some new operations in soft set
   theory*, Comput. Math. Appl. **57** (2009), no. 9, 1547–1553.
+* Xuechong Guan, Yongming Li, *Information algebra system of soft sets*, arXiv:1201.2980 (2012)
+  (source licensed under CC BY 3.0).
 
 ## Tags
 
@@ -187,7 +189,7 @@ theorem isAbsolute_iff {S : SoftSet U E} : S.IsAbsolute ↔ S = absolute U S.dom
 /-- Restriction (projection) of a soft set `(F, A)` onto a subdomain `B ⊆ A`. -/
 def restrict (S : SoftSet U E) (B : Set E) (hBA : B ⊆ S.domain) : SoftSet U E where
   domain := B
-  approx e := S.approx ⟨e.1, hBA e.2⟩
+  approx e := S.approx ⟨e.val, hBA e.property⟩
 
 @[simp]
 theorem domain_restrict (S : SoftSet U E) (B : Set E) (hBA : B ⊆ S.domain) :
@@ -219,10 +221,10 @@ noncomputable def extInter (S T : SoftSet U E) : SoftSet U E where
   domain := S.domain ∪ T.domain
   approx e := by
     classical
-    exact if hS : e.1 ∈ S.domain then
-        if hT : e.1 ∈ T.domain then S.approx ⟨e.1, hS⟩ ∩ T.approx ⟨e.1, hT⟩
-        else S.approx ⟨e.1, hS⟩
-      else T.approx ⟨e.1, e.2.resolve_left hS⟩
+    exact if hS : e.val ∈ S.domain then
+        if hT : e.val ∈ T.domain then S.approx ⟨e.val, hS⟩ ∩ T.approx ⟨e.val, hT⟩
+        else S.approx ⟨e.val, hS⟩
+      else T.approx ⟨e.val, e.property.resolve_left hS⟩
 
 @[simp]
 theorem domain_extInter (S T : SoftSet U E) :

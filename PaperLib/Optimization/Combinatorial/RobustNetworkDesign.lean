@@ -48,6 +48,8 @@ reservation sets under demand uncertainty and the multicommodity undirected cut 
   demands*, ACM SIGACT News 38(3) (2007), 106–129.
 * W. Ben-Ameur and H. Kerivin, *Routing of uncertain traffic demands*, Optimization and
   Engineering 6(3) (2005), 283–313.
+* Yacine Al-Najjar, Walid Ben-Ameur, Jérémie Leguay, *On the Approximability of Robust Network
+  Design*, arXiv:2009.12291 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -661,7 +663,7 @@ theorem IsPathRoutable.isDynRoutable [Fintype H] [DecidableEq E] {N : Network V 
                 (if N.commDst h = v then (1 : ℝ) else 0)) := by
             refine Finset.sum_congr rfl fun p _ =>
               congrArg (w h p * ·)
-                (path_flow_conserve N _ _ _ (hvalid h _ (List.getElem_mem p.2)) v)
+                (path_flow_conserve N _ _ _ (hvalid h _ (List.getElem_mem p.isLt)) v)
         _ = (if N.commSrc h = v then d h else 0) - (if N.commDst h = v then d h else 0) := by
             rw [← Finset.sum_mul, hwsum h]
             split_ifs <;> ring

@@ -6,8 +6,9 @@ module
 
 public import PaperLib.Combinatorics.AssociationScheme.Eigenmatrix
 public import PaperLib.Combinatorics.SpectralGraph.QuantumStateTransfer
-public import PaperLib.NumberTheory.PseudoCographsPolar.PseudoCograph
+public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.LinearAlgebra.Matrix.Permutation
+public import TauCeti.Combinatorics.SimpleGraph.Transitive
 
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Data.Nat.Prime.Int
@@ -76,6 +77,11 @@ Coutinho–Godsil–Guo–Vanhove theory of PST in symmetric association schemes
   `SimpleGraph.not_hasPerfectStateTransfer_top_fin_three`,
   `SimpleGraph.spectrum_cycleGraph_four_subset_int`,
   `SimpleGraph.quantumWalk_cycleGraph_four_two_pi`, `SimpleGraph.isPeriodicGraph_cycleGraph_four`.
+
+## References
+
+* Bahman Ahmadi, M. H. Shirdareh Haghighi, Ahmad Mokhtar, *Perfect quantum state transfer on the
+  Johnson scheme*, arXiv:1710.09096 (2017) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -603,7 +609,7 @@ theorem IsVertexTransitive.exists_permMatrix_of_hasPerfectStateTransferAt
   let γ : ℂ := G.quantumWalk τ u v
   have hγ_ne : γ ≠ 0 := fun h0 ↦ by dsimp [γ] at h0; simp [h0] at hγ_norm
   have hex_partner (x : V) : ∃ y : V, y ≠ x ∧ G.quantumWalk τ x y = γ := by
-    obtain ⟨φ, hφ⟩ := hvt u x
+    obtain ⟨φ, hφ⟩ := isVertexTransitive_iff.mp hvt u x
     refine ⟨φ v, fun h ↦ huv (φ.injective (hφ.trans h.symm)), ?_⟩
     dsimp [γ]; rw [← hφ]; exact φ.quantumWalk_apply τ u v
   have hrow_eq (x y z : V) (hxy : G.quantumWalk τ x y = γ) :

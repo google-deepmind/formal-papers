@@ -32,6 +32,12 @@ analytic continuation from Rogers's ${}_6\phi_5$ summation.
   `QCalculus.tsum_bailey_psi66`, `QCalculus.tsum_bailey_psi66_sq`.
 * Non-vacuity and sharpness witnesses:
   `QCalculus.tsum_bailey_psi66_witness`, `QCalculus.not_summable_baileyPsi66Term_at_boundary`.
+
+## References
+
+* Shruthi C. Bhat, B. R. Srivatsa Kumar, *On a new modular equation of degree five and
+  Eisenstein series identities of associated levels*, arXiv:2604.22267 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -41,7 +47,7 @@ open scoped Topology
 namespace QCalculus
 
 open TauCeti (qPochhammer qPochhammerInf qPochhammer_def qPochhammer_zero qPochhammer_succ
-  qPochhammer_succ_left qPochhammerInf_eq_mul_shift qPochhammerInf_eq_qPochhammer_mul
+  qPochhammer_succ' qPochhammerInf_eq_mul_shift qPochhammerInf_eq_qPochhammer_mul
   qPochhammerInf_ne_zero qPochhammerInf_ne_zero_of_norm_lt_one differentiable_qPochhammerInf_left
   norm_qPochhammerInf_le tendsto_qPochhammer)
 
@@ -683,7 +689,7 @@ private lemma qPochhammerInf_mul_zpow_neg_eq_mul {P q : ℂ} (hq0 : q ≠ 0) (hq
   have h2 : P * q ^ (-(s : ℤ)) = (P * q) * (q ^ (s + 1))⁻¹ := by
     rw [zpow_neg, zpow_natCast, pow_succ' q s]; field_simp [hq0]
   have h3 := h2 ▸ QCalculus.qPochhammer_mul_inv_pow_eq hq0 (mul_ne_zero hP0 hq0) (s + 1)
-  rw [h1, h3, show q / (P * q) = P⁻¹ by field_simp [hq0], qPochhammer_succ_left,
+  rw [h1, h3, show q / (P * q) = P⁻¹ by field_simp [hq0], qPochhammer_succ',
     show P⁻¹ * q = q / P by ring, show s + 1 + 1 = s + 2 by rfl,
     pow_succ (-1 : ℂ) s, mul_pow, pow_succ P s]
   field_simp [hP0, pow_ne_zero ((s + 2).choose 2) hq0]; ring

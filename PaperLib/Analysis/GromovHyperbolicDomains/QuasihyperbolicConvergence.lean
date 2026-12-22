@@ -46,6 +46,11 @@ domains in finite-dimensional real normed spaces:
 - `Metric.exists_subseq_limitDomain_of_tendstoPointedGH_quasihyperbolic`,
   `Metric.exists_limitDomain_of_tendstoPointedGH_quasihyperbolic`: Arzelà--Ascoli extraction of a
   normalized limit domain $D$ pointed isometric to the pointed Gromov--Hausdorff limit.
+
+## References
+
+* Abhishek Pandey, *A complete classification of isometries of quasihyperbolic domains*,
+  arXiv:2611.24282 (2026) (source licensed under CC BY 4.0).
 -/
 
 namespace Metric
@@ -84,9 +89,9 @@ theorem tendstoUniformlyOn_of_lipschitz_of_tendsto_closure
     rw [dist_comm y k] at htri
     rw [mem_ball] at hky
     linarith
-  choose s_of hs_mem hs_dist using fun y : u' ↦ hpick y.1 y.2
+  choose s_of hs_mem hs_dist using fun y : u' ↦ hpick y.val y.property
   let T : Finset X := hu'_fin.toFinset.attach.image fun y ↦
-    s_of ⟨y.1, (hu'_fin.mem_toFinset.mp y.2)⟩
+    s_of ⟨y.val, (hu'_fin.mem_toFinset.mp y.property)⟩
   have hT_mem : ∀ s ∈ T, s ∈ S := by
     intro s hs
     rw [Finset.mem_image] at hs
@@ -372,7 +377,7 @@ private lemma stay_in_openBall_of_quasihyperbolicLength_lt {E : Type*} [NormedAd
     · rintro ⟨w, hw, rfl⟩
       rw [@Metric.mem_ball Ω instΩ.toPseudoMetricSpace,
         quasihyperbolicMetricSpace_dist, quasihyperbolicDist_comm] at hw
-      exact ⟨w.2, hw⟩
+      exact ⟨w.property, hw⟩
     · rintro ⟨hz, hlt⟩
       refine ⟨⟨z, hz⟩, ?_, rfl⟩
       rw [@Metric.mem_ball Ω instΩ.toPseudoMetricSpace,
@@ -384,7 +389,7 @@ private lemma stay_in_openBall_of_quasihyperbolicLength_lt {E : Type*} [NormedAd
     · rintro ⟨w, hw, rfl⟩
       rw [@Metric.mem_closedBall Ω instΩ.toPseudoMetricSpace,
         quasihyperbolicMetricSpace_dist, quasihyperbolicDist_comm] at hw
-      exact ⟨w.2, hw⟩
+      exact ⟨w.property, hw⟩
     · rintro ⟨hz, hle⟩
       refine ⟨⟨z, hz⟩, ?_, rfl⟩
       rw [@Metric.mem_closedBall Ω instΩ.toPseudoMetricSpace,
@@ -403,7 +408,7 @@ private lemma stay_in_openBall_of_quasihyperbolicLength_lt {E : Type*} [NormedAd
     have hball_comp :
         IsCompact (@Metric.closedBall Ω instΩ.toPseudoMetricSpace ⟨a, ha⟩ Rstar) :=
       @isCompact_closedBall Ω instΩ.toPseudoMetricSpace hproper ⟨a, ha⟩ Rstar
-    exact (hball_comp.image continuous_subtype_val).isClosed
+    exact (hball_comp.image continuous_subtypeVal).isClosed
   by_contra hnot
   push Not at hnot
   let Sbad : Set ℝ := {t ∈ Icc (0 : ℝ) 1 | σ t ∉ Ustar}
@@ -627,7 +632,7 @@ theorem tendstoPointedGH_quasihyperbolic_of_boundaryDist_div_tendstoUniformlyOn'
     {V : ℕ → Set E} (hVo : ∀ j, IsOpen (V j)) (hVc : ∀ j, IsConnected (V j))
     (hVne : ∀ j, (V j)ᶜ.Nonempty)
     {a : E} (ha : a ∈ Ω)
-    {p : ∀ j, V j} (hp : ∀ᶠ j in atTop, (p j).1 = a)
+    {p : ∀ j, V j} (hp : ∀ᶠ j in atTop, (p j).val = a)
     (hK_sub : ∀ R : ℝ, 0 < R →
       ∀ᶠ j in atTop, ∀ x ∈ Ω, quasihyperbolicDist Ω a x ≤ R → x ∈ V j)
     (hK_ratio : ∀ R : ℝ, 0 < R →
@@ -678,18 +683,18 @@ theorem tendstoPointedGH_quasihyperbolic_of_boundaryDist_div_tendstoUniformlyOn'
     have hdist := hj_ratio z ⟨hzΩ, hz_le⟩
     rw [Real.dist_eq, abs_lt] at hdist
     exact ⟨by linarith, by linarith⟩
-  let f : V j → Ω := fun x ↦ if hx : x.1 ∈ Ω then ⟨x.1, hx⟩ else ⟨a, ha⟩
+  let f : V j → Ω := fun x ↦ if hx : x.val ∈ Ω then ⟨x.val, hx⟩ else ⟨a, ha⟩
   refine ⟨f, ?_⟩
   rw [@GromovHausdorff.isPointedGHApprox_iff (V j) Ω instVj.toPseudoMetricSpace
     instΩ.toPseudoMetricSpace]
   have haVj : a ∈ V j := hj_sub a ha (by simpa using hRstar.le)
   have hball_in_K : ∀ x : V j,
       @Dist.dist (V j) instVj.toDist x (p j) ≤ R →
-      x.1 ∈ Ω ∧ quasihyperbolicDist Ω a x.1 < Rstar := by
+      x.val ∈ Ω ∧ quasihyperbolicDist Ω a x.val < Rstar := by
     intro x hx
     rw [quasihyperbolicMetricSpace_dist, hpj, quasihyperbolicDist_comm] at hx
     obtain ⟨σ, h0, h1, hσ, hmem, hlen⟩ := exists_piecewiseC1_of_quasihyperbolicDist_lt
-      (hVo j) (hVc j) (hVne j) haVj x.2 (lt_of_le_of_lt hx (by linarith : R < 3 * R + 2))
+      (hVo j) (hVc j) (hVne j) haVj x.property (lt_of_le_of_lt hx (by linarith : R < 3 * R + 2))
     have hstay := stay_in_openBall_of_quasihyperbolicLength_lt hΩo hΩc hΩne (hVo j) (hVne j)
       ha hRstar hη_lt_one (fun z hzΩ hz_le ↦ (hj_ratio_bounds z hzΩ hz_le).1)
       h0 hσ hmem (hlen.trans h3R2_lt)
@@ -697,36 +702,38 @@ theorem tendstoPointedGH_quasihyperbolic_of_boundaryDist_div_tendstoUniformlyOn'
   have hlower_on_ball : ∀ x y : V j,
       @Dist.dist (V j) instVj.toDist x (p j) ≤ R →
       @Dist.dist (V j) instVj.toDist y (p j) ≤ R →
-      (1 - η) * quasihyperbolicDist Ω x.1 y.1 ≤ quasihyperbolicDist (V j) x.1 y.1 := by
+      (1 - η) * quasihyperbolicDist Ω x.val y.val ≤ quasihyperbolicDist (V j) x.val y.val := by
     intro x y hxR hyR
     obtain ⟨hxΩ, _⟩ := hball_in_K x hxR
     obtain ⟨hyΩ, _⟩ := hball_in_K y hyR
-    have hx_le_R : quasihyperbolicDist (V j) a x.1 ≤ R := by
+    have hx_le_R : quasihyperbolicDist (V j) a x.val ≤ R := by
       simpa [quasihyperbolicMetricSpace_dist, hpj, quasihyperbolicDist_comm] using hxR
-    have hy_le_R : quasihyperbolicDist (V j) a y.1 ≤ R := by
+    have hy_le_R : quasihyperbolicDist (V j) a y.val ≤ R := by
       simpa [quasihyperbolicMetricSpace_dist, hpj, quasihyperbolicDist_comm] using hyR
     have hle_delta : ∀ δ : ℝ, 0 < δ → δ ≤ 1 / 2 →
-        (1 - η) * quasihyperbolicDist Ω x.1 y.1 ≤ quasihyperbolicDist (V j) x.1 y.1 + δ := by
+        (1 - η) * quasihyperbolicDist Ω x.val y.val ≤
+            quasihyperbolicDist (V j) x.val y.val + δ := by
       intro δ hδ hδ_half
       obtain ⟨σx, hx0, hx1, hσx, hmemx, hlenx⟩ := exists_piecewiseC1_of_quasihyperbolicDist_lt
-        (hVo j) (hVc j) (hVne j) haVj x.2 (lt_of_le_of_lt hx_le_R (by norm_num : R < R + 1 / 2))
+        (hVo j) (hVc j) (hVne j) haVj x.property (lt_of_le_of_lt hx_le_R (by norm_num : R < R +
+            1 / 2))
       obtain ⟨τ, hτ0, hτ1, hτ, hmemτ, hlenτ⟩ :=
         exists_piecewiseC1_of_quasihyperbolicDist_lt
-          (hVo j) (hVc j) (hVne j) x.2 y.2 (lt_add_of_pos_right _ hδ)
+          (hVo j) (hVc j) (hVne j) x.property y.property (lt_add_of_pos_right _ hδ)
       obtain ⟨σ, hσ0, _, hσ, hmemσ, hfromσ, hlenσ⟩ := quasihyperbolicLength_concat_le
         (hVo j) (hVne j) hx0 hx1 hσx hmemx hτ0 hτ1 hτ hmemτ
-      have hxy_V : quasihyperbolicDist (V j) x.1 y.1 ≤ 2 * R := by
-        calc quasihyperbolicDist (V j) x.1 y.1
-            ≤ quasihyperbolicDist (V j) x.1 a + quasihyperbolicDist (V j) a y.1 :=
-              quasihyperbolicDist_triangle (hVo j) (hVc j) (hVne j) x.2 haVj y.2
-          _ = quasihyperbolicDist (V j) a x.1 + quasihyperbolicDist (V j) a y.1 := by
+      have hxy_V : quasihyperbolicDist (V j) x.val y.val ≤ 2 * R := by
+        calc quasihyperbolicDist (V j) x.val y.val
+            ≤ quasihyperbolicDist (V j) x.val a + quasihyperbolicDist (V j) a y.val :=
+              quasihyperbolicDist_triangle (hVo j) (hVc j) (hVne j) x.property haVj y.property
+          _ = quasihyperbolicDist (V j) a x.val + quasihyperbolicDist (V j) a y.val := by
               rw [quasihyperbolicDist_comm]
           _ ≤ R + R := add_le_add hx_le_R hy_le_R
           _ = 2 * R := by ring
       have hlenσ_lt : quasihyperbolicLength (V j) σ 0 1 < (1 - η) * Rstar := by
         calc quasihyperbolicLength (V j) σ 0 1
             ≤ quasihyperbolicLength (V j) σx 0 1 + quasihyperbolicLength (V j) τ 0 1 := hlenσ
-          _ < (R + 1 / 2) + (quasihyperbolicDist (V j) x.1 y.1 + δ) :=
+          _ < (R + 1 / 2) + (quasihyperbolicDist (V j) x.val y.val + δ) :=
               add_lt_add hlenx hlenτ
           _ ≤ (R + 1 / 2) + (2 * R + 1 / 2) := by linarith
           _ < 3 * R + 2 := by linarith
@@ -755,33 +762,33 @@ theorem tendstoPointedGH_quasihyperbolic_of_boundaryDist_div_tendstoUniformlyOn'
                 (boundaryDist Ω (τ u))⁻¹ :=
               mul_le_mul_of_nonneg_right hr (inv_nonneg.mpr hbdΩ.le)
           _ = (boundaryDist (V j) (τ u))⁻¹ := by field_simp [hbdΩ.ne']
-      have hlt : (1 - η) * quasihyperbolicDist Ω x.1 y.1 <
-          quasihyperbolicDist (V j) x.1 y.1 + δ :=
-        calc (1 - η) * quasihyperbolicDist Ω x.1 y.1
+      have hlt : (1 - η) * quasihyperbolicDist Ω x.val y.val <
+          quasihyperbolicDist (V j) x.val y.val + δ :=
+        calc (1 - η) * quasihyperbolicDist Ω x.val y.val
             ≤ (1 - η) * quasihyperbolicLength Ω τ 0 1 :=
               mul_le_mul_of_nonneg_left
                 (quasihyperbolicDist_le_quasihyperbolicLength hτ0 hτ1 hτ
                   fun u hu ↦ (hτ_K u hu).1)
                 (sub_nonneg.mpr hη_lt_one.le)
           _ ≤ quasihyperbolicLength (V j) τ 0 1 := hmono
-          _ < quasihyperbolicDist (V j) x.1 y.1 + δ := hlenτ
+          _ < quasihyperbolicDist (V j) x.val y.val + δ := hlenτ
       exact hlt.le
     by_contra hgt
     rw [not_le] at hgt
-    set gap := (1 - η) * quasihyperbolicDist Ω x.1 y.1 - quasihyperbolicDist (V j) x.1 y.1
+    set gap := (1 - η) * quasihyperbolicDist Ω x.val y.val - quasihyperbolicDist (V j) x.val y.val
     have hgap : 0 < gap := sub_pos.mpr hgt
     have hle := hle_delta (min (1 / 2) (gap / 2)) (lt_min (by norm_num) (half_pos hgap))
       (min_le_left _ _)
     linarith [min_le_right (1 / 2) (gap / 2)]
   refine ⟨?_, ?_, ?_⟩
-  · have hfp : (f (p j)).1 = a := by
-      have hpΩ : (p j).1 ∈ Ω := hpj.symm ▸ ha
+  · have hfp : (f (p j)).val = a := by
+      have hpΩ : (p j).val ∈ Ω := hpj.symm ▸ ha
       simp only [f, dite_eq_left hpΩ, hpj]
     exact Subtype.ext hfp
   · intro x hxR y hyR
-    have hx_le_R : quasihyperbolicDist (V j) a x.1 ≤ R := by
+    have hx_le_R : quasihyperbolicDist (V j) a x.val ≤ R := by
       simpa [quasihyperbolicMetricSpace_dist, hpj, quasihyperbolicDist_comm] using hxR
-    have hy_le_R : quasihyperbolicDist (V j) a y.1 ≤ R := by
+    have hy_le_R : quasihyperbolicDist (V j) a y.val ≤ R := by
       simpa [quasihyperbolicMetricSpace_dist, hpj, quasihyperbolicDist_comm] using hyR
     have hpR : @Dist.dist (V j) instVj.toDist (p j) (p j) ≤ R := by
       rw [quasihyperbolicMetricSpace_dist, quasihyperbolicDist_self]
@@ -789,69 +796,71 @@ theorem tendstoPointedGH_quasihyperbolic_of_boundaryDist_div_tendstoUniformlyOn'
     obtain ⟨hxΩ, _⟩ := hball_in_K x hxR
     obtain ⟨hyΩ, _⟩ := hball_in_K y hyR
     have hlow := hlower_on_ball x y hxR hyR
-    have hax_low : (1 - η) * quasihyperbolicDist Ω a x.1 ≤ quasihyperbolicDist (V j) a x.1 := by
+    have hax_low : (1 - η) * quasihyperbolicDist Ω a x.val ≤ quasihyperbolicDist (V j) a x.val := by
       simpa [hpj] using hlower_on_ball (p j) x hpR hxR
-    have hay_low : (1 - η) * quasihyperbolicDist Ω a y.1 ≤ quasihyperbolicDist (V j) a y.1 := by
+    have hay_low : (1 - η) * quasihyperbolicDist Ω a y.val ≤ quasihyperbolicDist (V j) a y.val := by
       simpa [hpj] using hlower_on_ball (p j) y hpR hyR
-    have hax_2R : quasihyperbolicDist Ω a x.1 ≤ 2 * R := by nlinarith
-    have hay_2R : quasihyperbolicDist Ω a y.1 ≤ 2 * R := by nlinarith
-    have hxy_4R : quasihyperbolicDist Ω x.1 y.1 ≤ 4 * R := by
-      calc quasihyperbolicDist Ω x.1 y.1
-          ≤ quasihyperbolicDist Ω x.1 a + quasihyperbolicDist Ω a y.1 :=
+    have hax_2R : quasihyperbolicDist Ω a x.val ≤ 2 * R := by nlinarith
+    have hay_2R : quasihyperbolicDist Ω a y.val ≤ 2 * R := by nlinarith
+    have hxy_4R : quasihyperbolicDist Ω x.val y.val ≤ 4 * R := by
+      calc quasihyperbolicDist Ω x.val y.val
+          ≤ quasihyperbolicDist Ω x.val a + quasihyperbolicDist Ω a y.val :=
             quasihyperbolicDist_triangle hΩo hΩc hΩne hxΩ ha hyΩ
-        _ = quasihyperbolicDist Ω a x.1 + quasihyperbolicDist Ω a y.1 := by
+        _ = quasihyperbolicDist Ω a x.val + quasihyperbolicDist Ω a y.val := by
             rw [quasihyperbolicDist_comm]
         _ ≤ 2 * R + 2 * R := add_le_add hax_2R hay_2R
         _ = 4 * R := by ring
-    have hup : quasihyperbolicDist (V j) x.1 y.1 ≤ (1 + η) * quasihyperbolicDist Ω x.1 y.1 :=
+    have hup : quasihyperbolicDist (V j) x.val y.val ≤
+        (1 + η) * quasihyperbolicDist Ω x.val y.val :=
       quasihyperbolicDist_le_mul_of_ratio hΩo hΩc hΩne (hVo j) (hVne j) ha hη_pos.le hj_sub
         (fun z hzΩ hz_le ↦ (hj_ratio_bounds z hzΩ hz_le).2) hxΩ hyΩ
         (by dsimp [Rstar]; linarith)
-    have hfx : f x = ⟨x.1, hxΩ⟩ := dite_eq_left hxΩ
-    have hfy : f y = ⟨y.1, hyΩ⟩ := dite_eq_left hyΩ
+    have hfx : f x = ⟨x.val, hxΩ⟩ := dite_eq_left hxΩ
+    have hfy : f y = ⟨y.val, hyΩ⟩ := dite_eq_left hyΩ
     rw [hfx, hfy, quasihyperbolicMetricSpace_dist, quasihyperbolicMetricSpace_dist]
-    have hxy_V : quasihyperbolicDist (V j) x.1 y.1 ≤ 2 * R := by
-      calc quasihyperbolicDist (V j) x.1 y.1
-          ≤ quasihyperbolicDist (V j) x.1 a + quasihyperbolicDist (V j) a y.1 :=
-            quasihyperbolicDist_triangle (hVo j) (hVc j) (hVne j) x.2 haVj y.2
-        _ = quasihyperbolicDist (V j) a x.1 + quasihyperbolicDist (V j) a y.1 := by
+    have hxy_V : quasihyperbolicDist (V j) x.val y.val ≤ 2 * R := by
+      calc quasihyperbolicDist (V j) x.val y.val
+          ≤ quasihyperbolicDist (V j) x.val a + quasihyperbolicDist (V j) a y.val :=
+            quasihyperbolicDist_triangle (hVo j) (hVc j) (hVne j) x.property haVj y.property
+        _ = quasihyperbolicDist (V j) a x.val + quasihyperbolicDist (V j) a y.val := by
             rw [quasihyperbolicDist_comm]
         _ ≤ R + R := add_le_add hx_le_R hy_le_R
         _ = 2 * R := by ring
-    have hdiff_le : |quasihyperbolicDist Ω x.1 y.1 - quasihyperbolicDist (V j) x.1 y.1| ≤
-        η * quasihyperbolicDist Ω x.1 y.1 := by
+    have hdiff_le : |quasihyperbolicDist Ω x.val y.val - quasihyperbolicDist (V j) x.val y.val| ≤
+        η * quasihyperbolicDist Ω x.val y.val := by
       rw [abs_le]
       constructor <;> linarith
-    have hmul_le : η * quasihyperbolicDist Ω x.1 y.1 ≤ η / (1 - η) * (2 * R) := by
+    have hmul_le : η * quasihyperbolicDist Ω x.val y.val ≤ η / (1 - η) * (2 * R) := by
       have hΩ_le :
-          quasihyperbolicDist Ω x.1 y.1 ≤ (1 - η)⁻¹ * quasihyperbolicDist (V j) x.1 y.1 := by
-        calc quasihyperbolicDist Ω x.1 y.1
-            = (1 - η)⁻¹ * ((1 - η) * quasihyperbolicDist Ω x.1 y.1) := by
+          quasihyperbolicDist Ω x.val y.val ≤
+              (1 - η)⁻¹ * quasihyperbolicDist (V j) x.val y.val := by
+        calc quasihyperbolicDist Ω x.val y.val
+            = (1 - η)⁻¹ * ((1 - η) * quasihyperbolicDist Ω x.val y.val) := by
               rw [← mul_assoc, inv_mul_cancel₀ (by linarith : (1 - η) ≠ 0), one_mul]
-          _ ≤ (1 - η)⁻¹ * quasihyperbolicDist (V j) x.1 y.1 :=
+          _ ≤ (1 - η)⁻¹ * quasihyperbolicDist (V j) x.val y.val :=
               mul_le_mul_of_nonneg_left hlow (inv_nonneg.mpr (by linarith))
-      calc η * quasihyperbolicDist Ω x.1 y.1
-          ≤ η * ((1 - η)⁻¹ * quasihyperbolicDist (V j) x.1 y.1) :=
+      calc η * quasihyperbolicDist Ω x.val y.val
+          ≤ η * ((1 - η)⁻¹ * quasihyperbolicDist (V j) x.val y.val) :=
             mul_le_mul_of_nonneg_left hΩ_le hη_pos.le
-        _ = η / (1 - η) * quasihyperbolicDist (V j) x.1 y.1 := by rw [div_eq_mul_inv, mul_assoc]
+        _ = η / (1 - η) * quasihyperbolicDist (V j) x.val y.val := by rw [div_eq_mul_inv, mul_assoc]
         _ ≤ η / (1 - η) * (2 * R) :=
             mul_le_mul_of_nonneg_left hxy_V (div_nonneg hη_pos.le (by linarith))
     exact (hdiff_le.trans hmul_le).trans_lt h_eps1
   · intro z hz
     rw [@Metric.mem_closedBall Ω instΩ.toPseudoMetricSpace,
       quasihyperbolicMetricSpace_dist, quasihyperbolicDist_comm] at hz
-    have hz_Rstar : quasihyperbolicDist Ω a z.1 ≤ Rstar := by
+    have hz_Rstar : quasihyperbolicDist Ω a z.val ≤ Rstar := by
       dsimp [Rstar]; linarith
-    have hzVj : z.1 ∈ V j := hj_sub z.1 z.2 hz_Rstar
-    have hVz_le : quasihyperbolicDist (V j) a z.1 ≤ (1 + η) * quasihyperbolicDist Ω a z.1 :=
+    have hzVj : z.val ∈ V j := hj_sub z.val z.property hz_Rstar
+    have hVz_le : quasihyperbolicDist (V j) a z.val ≤ (1 + η) * quasihyperbolicDist Ω a z.val :=
       quasihyperbolicDist_le_mul_of_ratio hΩo hΩc hΩne (hVo j) (hVne j) ha hη_pos.le hj_sub
-        (fun w hwΩ hw_le ↦ (hj_ratio_bounds w hwΩ hw_le).2) ha z.2
+        (fun w hwΩ hw_le ↦ (hj_ratio_bounds w hwΩ hw_le).2) ha z.property
         (by rw [quasihyperbolicDist_self, zero_add]; dsimp [Rstar]; linarith)
-    refine ⟨⟨z.1, hzVj⟩, ?_, ?_⟩
+    refine ⟨⟨z.val, hzVj⟩, ?_, ?_⟩
     · rw [@Metric.mem_closedBall (V j) instVj.toPseudoMetricSpace,
         quasihyperbolicMetricSpace_dist, hpj, quasihyperbolicDist_comm]
       exact hVz_le.trans ((mul_le_mul_of_nonneg_left hz (by linarith)).trans h_eps2)
-    · have hfz : f ⟨z.1, hzVj⟩ = z := Subtype.ext (by simp [f, dite_eq_left z.2])
+    · have hfz : f ⟨z.val, hzVj⟩ = z := Subtype.ext (by simp [f, dite_eq_left z.property])
       rw [hfz, @dist_self Ω instΩ.toPseudoMetricSpace]
       exact hε
 
@@ -890,7 +899,7 @@ theorem tendstoPointedGH_quasihyperbolic_of_boundaryDist_sub_tendstoUniformlyOn
     {V : ℕ → Set E} (hVo : ∀ j, IsOpen (V j)) (hVc : ∀ j, IsConnected (V j))
     (hVne : ∀ j, (V j)ᶜ.Nonempty)
     {a : E} (ha : a ∈ Ω)
-    {p : ∀ j, V j} (hp : ∀ᶠ j in atTop, (p j).1 = a)
+    {p : ∀ j, V j} (hp : ∀ᶠ j in atTop, (p j).val = a)
     (hK_bd : ∀ R : ℝ, 0 < R →
       TendstoUniformlyOn (fun j ↦ boundaryDist (V j)) (boundaryDist Ω) atTop
         {x ∈ Ω | quasihyperbolicDist Ω a x ≤ R}) :
@@ -911,14 +920,14 @@ theorem tendstoPointedGH_quasihyperbolic_of_boundaryDist_sub_tendstoUniformlyOn
       · rintro ⟨w, hw, rfl⟩
         rw [@Metric.mem_closedBall Ω instΩ.toPseudoMetricSpace,
           quasihyperbolicMetricSpace_dist, quasihyperbolicDist_comm] at hw
-        exact ⟨w.2, hw⟩
+        exact ⟨w.property, hw⟩
       · rintro ⟨hz, hle⟩
         refine ⟨⟨z, hz⟩, ?_, rfl⟩
         rw [@Metric.mem_closedBall Ω instΩ.toPseudoMetricSpace,
           quasihyperbolicMetricSpace_dist, quasihyperbolicDist_comm]
         exact hle
     rw [← himg]
-    exact hball_comp.image continuous_subtype_val
+    exact hball_comp.image continuous_subtypeVal
   have hK_min : ∀ R : ℝ, 0 < R →
       ∃ c > 0, ∀ x ∈ Ω, quasihyperbolicDist Ω a x ≤ R → c ≤ boundaryDist Ω x := by
     intro R hR
@@ -1072,13 +1081,13 @@ private lemma exists_isometryEquiv_limitDomain {E : Type*} [NormedAddCommGroup E
       · rintro ⟨w, hw, rfl⟩
         rw [@Metric.mem_closedBall D instD.toPseudoMetricSpace,
           quasihyperbolicMetricSpace_dist, quasihyperbolicDist_comm] at hw
-        exact ⟨w.2, hw⟩
+        exact ⟨w.property, hw⟩
       · rintro ⟨hz, hle⟩
         refine ⟨⟨z, hz⟩, ?_, rfl⟩
         rw [@Metric.mem_closedBall D instD.toPseudoMetricSpace,
           quasihyperbolicMetricSpace_dist, quasihyperbolicDist_comm]
         exact hle
-    exact hbd_unif _ (himg ▸ hball_comp.image continuous_subtype_val) fun x hx ↦ hx.1
+    exact hbd_unif _ (himg ▸ hball_comp.image continuous_subtypeVal) fun x hx ↦ hx.1
   have hproperD : @ProperSpace D instD.toPseudoMetricSpace :=
     properSpace_quasihyperbolicMetricSpace hDo hDc hDne
   have hproperU : @ProperSpace Ulim instU.toPseudoMetricSpace :=

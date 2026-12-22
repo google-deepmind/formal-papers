@@ -33,6 +33,8 @@ Inside `namespace PaperLib.NumberTheory.SelbergZeta`:
   (1992), Chapter 4, ISBN `978-0-226-42583-2`.
 - P. Buser, *Geometry and Spectra of Compact Riemann Surfaces*, Birkhäuser (2010),
   DOI `10.1007/978-0-8176-4992-0`.
+* Shin-ya Koyama, Nobushige Kurokawa, *Functional equations for Selberg zeta functions with Tate
+  motives*, arXiv:2011.08429 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,7 +104,7 @@ private theorem orbitCount_sidePairing_pair {n : ℕ} [NeZero n] {P : ConvexPoly
         · dsimp only
           rw [σ.pair_pair, min_comm]
   let ofRep : σ.SideRepresentative → Quotient (Equiv.Perm.SameCycle.setoid σ.pair) :=
-    fun r ↦ Quotient.mk _ r.1
+    fun r ↦ Quotient.mk _ r.val
   have hleft : Function.LeftInverse ofRep toRep := fun q ↦ by
     refine Quotient.inductionOn q fun i ↦ Quotient.sound ?_
     change σ.pair.SameCycle (min i (σ.pair i)) i
@@ -112,7 +114,7 @@ private theorem orbitCount_sidePairing_pair {n : ℕ} [NeZero n] {P : ConvexPoly
     · exact Or.inr (by simp [min_eq_right h, σ.pair_pair])
   have hright : Function.RightInverse ofRep toRep := fun r ↦ by
     apply Subtype.ext
-    simpa [toRep, ofRep] using min_eq_left r.2
+    simpa [toRep, ofRep] using min_eq_left r.property
   rw [orbitCount_def]
   exact Nat.card_congr ⟨toRep, ofRep, hleft, hright⟩
 

@@ -59,6 +59,9 @@ standard Lean axioms.
   Crossing Edges*, Discrete & Computational Geometry (2009), doi:10.1007/s00454-009-9143-9.
 * J. Pach and E. Sterling, *Conway's Conjecture for Monotone Thrackles*, The American Mathematical
   Monthly (2011), doi:10.4169/amer.math.monthly.118.06.544.
+* Oswin Aichholzer, Johannes Obenaus, Joachim Orthaber, Rosna Paul, Patrick Schnider, et al.,
+  *Edge Partitions of Complete Geometric Graphs (Part 2)*, arXiv:2112.08456 (2021) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

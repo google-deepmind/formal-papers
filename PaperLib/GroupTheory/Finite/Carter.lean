@@ -5,6 +5,7 @@ public import PaperLib.GroupTheory.Finite.Fitting
 import PaperLib.GroupTheory.Finite.Hall.Basic
 import PaperLib.GroupTheory.Finite.Hall.PiGroup
 import PaperLib.GroupTheory.Finite.Hall.Solvable
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple
 import TauCeti.GroupTheory.Complement.Local
 
@@ -187,7 +188,7 @@ universe u
 private lemma map_isNilpotent {G G' : Type*} [Group G] [Group G'] (C : Subgroup G)
     [Group.IsNilpotent C] (f : G →* G') : Group.IsNilpotent ↥(C.map f) :=
   Group.nilpotent_of_surjective
-    ((f.comp C.subtype).codRestrict (C.map f) fun x ↦ Subgroup.mem_map_of_mem f x.2)
+    ((f.comp C.subtype).codRestrict (C.map f) fun x ↦ Subgroup.mem_map_of_mem f x.property)
     fun ⟨_, g, hg, rfl⟩ ↦ ⟨⟨g, hg⟩, rfl⟩
 
 private lemma conj_smul_eq_of_subgroupOf_eq {G : Type*} [Group G] {K₁ K₂ M : Subgroup G}
@@ -213,7 +214,7 @@ private lemma normalizer_eq_self_of_le_of_conj {G : Type*} [Group G] {C M : Subg
   have hmg_C : (m : G) * g ∈ C :=
     hC.normalizer_eq ▸ Subgroup.mem_normalizer_iff_map_conj_eq.mpr heq_C
   have hg_eq : g = (m : G)⁻¹ * ((m : G) * g) := by group
-  rw [hg_eq]; exact M.mul_mem (M.inv_mem m.2) (hle hmg_C)
+  rw [hg_eq]; exact M.mul_mem (M.inv_mem m.property) (hle hmg_C)
 
 private lemma sup_eq_top_of_normalizer_eq_self_of_isNilpotent_quotient {K : Type*} [Group K]
     {C N : Subgroup K} [N.Normal] [Group.IsNilpotent (K ⧸ N)]
@@ -318,7 +319,7 @@ private lemma isCarterSubgroup_normalizer_of_isNilpotent_quotient
     have hψ_inj : Function.Injective ψ := by
       rw [← MonoidHom.ker_eq_bot_iff, eq_bot_iff]
       exact fun x hx ↦ Subgroup.mem_bot.mpr (Subtype.ext (Subgroup.mem_bot.mp
-        (hinf_bot ▸ ⟨(QuotientGroup.eq_one_iff x.1).mp hx, x.2⟩)))
+        (hinf_bot ▸ ⟨(QuotientGroup.eq_one_iff x.val).mp hx, x.property⟩)))
     exact (Group.isNilpotent_congr (MonoidHom.ofInjective hψ_inj)).mpr
       (Subgroup.isNilpotent ψ.range)
   refine ⟨hQN_nil, le_antisymm (fun g hg ↦ ?_) Subgroup.le_normalizer⟩
@@ -439,7 +440,7 @@ private theorem carter_inductive_step :
           have hNH : N ≤ H :=
             (QuotientGroup.ker_mk' N).symm.le.trans (MonoidHom.ker_le_comap q Cbar)
           have hNH_norm : (N.subgroupOf H).Normal := Subgroup.normal_subgroupOf
-          let φH : H →* Cbar := (q.comp H.subtype).codRestrict Cbar fun x ↦ x.2
+          let φH : H →* Cbar := (q.comp H.subtype).codRestrict Cbar fun x ↦ x.property
           have hφH_surj : Function.Surjective φH := fun ⟨y, hy⟩ ↦ by
             obtain ⟨x, rfl⟩ := hq_surj y; exact ⟨⟨x, hy⟩, rfl⟩
           have hφH_ker : φH.ker = N.subgroupOf H := by
@@ -584,7 +585,7 @@ theorem Subgroup.IsCarterSubgroup.mem_sup_conj_smul {C : Subgroup G} (hC : C.IsC
   have hg_inv_x : g⁻¹ * (x : G) ∈ C := hC.normalizer_eq ▸ hg_inv_x_norm
   have hx_inv_g : (x : G)⁻¹ * g ∈ C := by simpa [mul_inv_rev] using C.inv_mem hg_inv_x
   have hg_eq : g = (x : G) * ((x : G)⁻¹ * g) := by group
-  change g ∈ L; rw [hg_eq]; exact L.mul_mem x.2 (hCL hx_inv_g)
+  change g ∈ L; rw [hg_eq]; exact L.mul_mem x.property (hCL hx_inv_g)
 
 end SolvableTheorems
 
@@ -636,7 +637,7 @@ theorem Subgroup.fittingSubgroup_quotient_frattini :
       have : Fact p.Prime := hp
       let P_G : Subgroup G := (P : Subgroup K).map K.subtype
       let ψ : K →* Subgroup.fittingSubgroup (G ⧸ Φ) :=
-        (q.comp K.subtype).codRestrict _ fun x ↦ x.2
+        (q.comp K.subtype).codRestrict _ fun x ↦ x.property
       have hψ_surj : Function.Surjective ψ := fun ⟨y, hy⟩ ↦ by
         obtain ⟨x, rfl⟩ := hq_surj y; exact ⟨⟨x, hy⟩, rfl⟩
       let S_F : Sylow p (Subgroup.fittingSubgroup (G ⧸ Φ)) := P.mapSurjective hψ_surj
@@ -646,7 +647,7 @@ theorem Subgroup.fittingSubgroup_quotient_frattini :
           (Subgroup.fittingSubgroup (G ⧸ Φ)).subtype = P_G.map q := by
         ext y; simp only [S_F, P_G, ψ, Sylow.coe_mapSurjective, Subgroup.mem_map]
         constructor
-        · rintro ⟨_, ⟨x, hxP, rfl⟩, rfl⟩; exact ⟨x.1, ⟨x, hxP, rfl⟩, rfl⟩
+        · rintro ⟨_, ⟨x, hxP, rfl⟩, rfl⟩; exact ⟨x.val, ⟨x, hxP, rfl⟩, rfl⟩
         · rintro ⟨_, ⟨x, hxP, rfl⟩, rfl⟩; exact ⟨ψ x, ⟨x, hxP, rfl⟩, rfl⟩
       have hPGq_norm : (P_G.map q).Normal :=
         hmap_SF ▸ ConjAct.normal_of_characteristic_of_normal
@@ -765,14 +766,14 @@ theorem Subgroup.not_isCarterSubgroup_top_perm_fin_three :
 
 private lemma ord_alternatingGroup_fin_five (g : alternatingGroup (Fin 5)) :
     g ^ 2 = 1 ∨ g ^ 3 = 1 ∨ g ^ 5 = 1 := by
-  let σ : Equiv.Perm (Fin 5) := g.1
+  let σ : Equiv.Perm (Fin 5) := g.val
   suffices h : σ.cycleType.lcm ∣ 2 ∨ σ.cycleType.lcm ∣ 3 ∨ σ.cycleType.lcm ∣ 5 by
     rw [Equiv.Perm.lcm_cycleType] at h
     exact h.imp (fun h2 ↦ Subtype.ext (orderOf_dvd_iff_pow_eq_one.mp h2))
       (Or.imp (fun h3 ↦ Subtype.ext (orderOf_dvd_iff_pow_eq_one.mp h3))
         (fun h5 ↦ Subtype.ext (orderOf_dvd_iff_pow_eq_one.mp h5)))
-  have hsum : σ.cycleType.sum ≤ 5 := Equiv.Perm.sum_cycleType σ ▸ σ.support.card_le_univ
-  have hsign : σ.sign = 1 := Equiv.Perm.mem_alternatingGroup.mp g.2
+  have hsum : σ.cycleType.sum ≤ 5 := Equiv.Perm.sum_cycleType σ ▸ σ.supportFinset.card_le_univ
+  have hsign : σ.sign = 1 := Equiv.Perm.mem_alternatingGroup.mp g.property
   rcases eq_or_ne σ.cycleType 0 with h0 | hne
   · exact Or.inl (by simp [h0])
   · obtain ⟨m, hm⟩ := Multiset.exists_mem_of_ne_zero hne
@@ -845,7 +846,7 @@ private lemma not_sylow_two_self_normalizing_alternatingGroup_fin_five
   let f : Fin 4 → V := ![⟨1, by simp [V]⟩, ⟨g1, by simp [V]⟩, ⟨g2, by simp [V]⟩, ⟨g3, by simp [V]⟩]
   have hf_bij : Function.Bijective f :=
     ⟨fun i j hij ↦ by
-      have hval := congrArg (fun z : V ↦ (z : A5).1) hij
+      have hval := congrArg (fun z : V ↦ (z : A5).val) hij
       fin_cases i <;> fin_cases j <;> simp only [f, g1, g2, g3] at hval ⊢ <;>
         exact absurd hval (by decide),
      by rintro ⟨_, rfl | rfl | rfl | rfl⟩; exacts [⟨0, rfl⟩, ⟨1, rfl⟩, ⟨2, rfl⟩, ⟨3, rfl⟩]⟩

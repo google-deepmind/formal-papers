@@ -38,6 +38,12 @@ modes $(\psi(t) - \psi(a))^{\xi_n(\mu, \nu) - k}$ for $1 \le k \le n$.
   `PsiHilfer.psiHilferDerivOrder_sub_rpow_div_gamma_eq_zero`,
   `PsiHilfer.exists_psiHilferDerivOrder_eq_zero_of_ne_zero`: order-$n$ and first-order
   $\psi$-Hilfer fractional derivatives, classical conjugation, and singular kernel annihilation.
+
+## References
+
+* Ashwini D. Mali, Kishor D. Kucche, *Nonlocal Boundary Value Problem for Generalized Hilfer
+  Implicit Fractional Differential Equations*, arXiv:2001.08479 (2020) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

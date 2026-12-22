@@ -20,6 +20,11 @@ most `3n - √(12n - 3)` edges, hence at most `⌊3n - √(12n - 3)⌋₊` edges
 - **Harborth's upper bound**: `EuclideanGeometry.IsPlanarPennyGraph.edgeSet_ncard_le_real`,
   `EuclideanGeometry.IsPlanarPennyGraph.edgeSet_ncard_le_nat_floor`,
   `EuclideanGeometry.IsPlanarPennyGraph.harborth_sq_bound`.
+
+## References
+
+* Cédric Lorand, *K5 and K3,3 are Toroidal Penny Graphs*, arXiv:2410.10673 (2024) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -635,7 +640,7 @@ private lemma ncard_edgeSet_induce_eq {V : Type*} [Fintype V] (G : SimpleGraph V
     refine Finset.mem_filter.mpr ⟨mem_edgeFinset.mpr he, fun x hx ↦ ?_⟩
     simp only [Sym2.mem_map] at hx
     rcases hx with ⟨y, _, rfl⟩
-    exact y.2
+    exact y.property
   · intro e₁ _ e₂ _ hEq
     exact Sym2.map.injective Subtype.val_injective hEq
   · intro e he
@@ -1109,8 +1114,8 @@ private lemma harborth_bound_nat_aux : ∀ (n : ℕ) {V : Type} [Fintype V]
                 · have : x₁ = x₂ := Subtype.ext (hx₁eq.trans hx₂eq.symm)
                   rw [← this] at hx₂
                   exact (hx₂ hx₁).elim
-                · exact (x₁.2 (hx₁eq.trans hx₂c)).elim
-                · exact (x₂.2 (hx₂eq.trans hx₁c)).elim
+                · exact (x₁.property (hx₁eq.trans hx₂c)).elim
+                · exact (x₂.property (hx₂eq.trans hx₁c)).elim
                 · exact hx₁c
               · rintro rfl; exact ⟨Or.inr rfl, Or.inr rfl⟩
             have hno : ∀ a ∈ A, a ≠ c → ∀ b ∈ B, b ≠ c → ¬ G.Adj a b := by
@@ -1129,7 +1134,7 @@ private lemma harborth_bound_nat_aux : ∀ (n : ℕ) {V : Type} [Fintype V]
               dsimp only [pG] at hcmem
               rw [Walk.support_map, List.mem_map] at hcmem
               obtain ⟨y, _, hyc⟩ := hcmem
-              exact y.2 hyc
+              exact y.property hyc
             have huA : u ∈ A := Or.inl ⟨⟨u, huc⟩, Reachable.refl _, rfl⟩
             have hcA : c ∈ A := Or.inr rfl
             have hwB : w ∈ B := Or.inl ⟨⟨w, hwc⟩, hw_not_R, rfl⟩

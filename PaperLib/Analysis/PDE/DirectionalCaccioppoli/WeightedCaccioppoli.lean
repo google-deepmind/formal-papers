@@ -93,6 +93,12 @@ Corresponds to `sec:pde-dc-weighted-caccioppoli` (`def:pde-dc-wc-directional-wei
 `lem:pde-dc-wc-hessian-ineq`, `thm:pde-dc-wc-caccioppoli`, `prop:pde-dc-wc-scaled-cutoff`,
 `thm:pde-dc-wc-integrability-decay`, `def:pde-dc-wc-affine-planar`, and
 `thm:pde-dc-wc-affine-reduction`) of the companion topic outline.
+
+## References
+
+* Michael Bildhauer, Martin Fuchs, *Variants of Bernstein's theorem for variational integrals
+  with linear and nearly linear growth*, arXiv:2402.11225 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

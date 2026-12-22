@@ -14,6 +14,11 @@ import TauCeti.RingTheory.Jacobson.Basic
 
 Finite-subset left annihilators, radical-socle duality, finiteness of simple left module classes,
 and left semiartinianity for left CEP rings.
+
+## References
+
+* Nasief Khlaif, Mohammad Saleh, *Further Notes on Tightness*, arXiv:2411.12410 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -241,7 +246,7 @@ private theorem exists_cep_matrix {R : Type u} [Ring R]
   let x0 : P := f (Submodule.Quotient.mk 1)
   let S0 : Finset P := (s x0).support
   let eS : S0 ≃ Fin S0.card := S0.equivFin
-  let p : Fin S0.card → P := fun i ↦ (eS.symm i).1
+  let p : Fin S0.card → P := fun i ↦ (eS.symm i).val
   have hlin : ∀ y : P, (Finsupp.linearCombination R id) (s y) = y := hs
   have hcsum : ∀ y : P, (∀ q ∉ S0, s y q = 0) →
       y = ∑ i : Fin S0.card, (s y (p i)) • p i := fun y hy ↦ by
@@ -251,21 +256,21 @@ private theorem exists_cep_matrix {R : Type u} [Ring R]
           simpa [Finsupp.linearCombination_apply, Finsupp.sum] using (hlin y).symm
       _ = ∑ q ∈ S0, s y q • q := Finset.sum_subset hsub (fun q _ hq ↦ by
           rw [Finsupp.notMem_support_iff.mp hq, zero_smul])
-      _ = ∑ q ∈ S0.attach, s y q.1 • q.1 := (S0.sum_attach fun q ↦ s y q • q).symm
+      _ = ∑ q ∈ S0.attach, s y q.val • q.val := (S0.sum_attach fun q ↦ s y q • q).symm
       _ = ∑ i : Fin S0.card, s y (p i) • p i :=
-          (Equiv.sum_comp eS.symm fun q : S0 ↦ (s y q.1) • q.1).symm
+          (Equiv.sum_comp eS.symm fun q : S0 ↦ (s y q.val) • q.val).symm
   have hx0_sum : x0 = ∑ i : Fin S0.card, (s x0 (p i)) • p i :=
     hcsum x0 (fun q hq ↦ Finsupp.notMem_support_iff.mp hq)
   refine ⟨P, hAG, hMod, f, s, S0.card, p, hf, hess, hlin, hx0_sum,
-    fun i ↦ Finsupp.mem_support_iff.mp (eS.symm i).2,
+    fun i ↦ Finsupp.mem_support_iff.mp (eS.symm i).property,
     fun i j ↦ ?_⟩
   let δ : P →ₗ[R] R :=
-    (Finsupp.lapply (p j)).comp s -
+    (FunLike.evalLinearMap R (P →₀ R) (p j)).comp s -
       ∑ k : Fin S0.card, (LinearMap.mulRight R (s (p k) (p j))).comp
-        ((Finsupp.lapply (p k)).comp s)
+        ((FunLike.evalLinearMap R (P →₀ R) (p k)).comp s)
   have hδ_x0 : δ x0 = 0 := by
-    have hsum_x0 := congrArg (((Finsupp.lapply (p j)).comp s)) hx0_sum
-    simp only [LinearMap.comp_apply, Finsupp.lapply_apply, map_sum, map_smul,
+    have hsum_x0 := congrArg ((FunLike.evalLinearMap R (P →₀ R) (p j)).comp s) hx0_sum
+    simp only [LinearMap.comp_apply, FunLike.evalLinearMap_apply, map_sum, map_smul,
       smul_eq_mul] at hsum_x0
     simpa [δ, sub_eq_zero] using hsum_x0
   have hker_le : LinearMap.range f ≤ LinearMap.ker δ := by
@@ -304,8 +309,9 @@ theorem exists_ideal_not_le_jacobson_and_socle_equiv_of_isMaximal {R : Type u} [
   let c : Fin n → R := fun a ↦ s x0 (p a)
   let U : Fin n → Fin n → R := fun a b ↦ s (p a) (p b)
   have hc_rel : ∀ b : Fin n, c b = ∑ a : Fin n, c a * U a b := fun b ↦ by
-    have h1 := congrArg (((Finsupp.lapply (p b)).comp s)) hx0_eq
-    simp only [LinearMap.comp_apply, Finsupp.lapply_apply, map_sum, map_smul, smul_eq_mul] at h1
+    have h1 := congrArg ((FunLike.evalLinearMap R (P →₀ R) (p b)).comp s) hx0_eq
+    simp only [LinearMap.comp_apply, FunLike.evalLinearMap_apply, map_sum, map_smul,
+      smul_eq_mul] at h1
     exact h1
   have hc_ne : c ≠ 0 := fun hc0 ↦ hx0_ne <| by
     change f (Submodule.Quotient.mk 1) = 0
@@ -317,7 +323,7 @@ theorem exists_ideal_not_le_jacobson_and_socle_equiv_of_isMaximal {R : Type u} [
     fun hall ↦ hc_ne (eq_zero_of_sum_mul_mem_jacobson c U hall hc_rel)
   push Not at hnotJ
   obtain ⟨a0, b0, hu_notJ⟩ := hnotJ
-  let lam : P →ₗ[R] R := (Finsupp.lapply (p b0)).comp s
+  let lam : P →ₗ[R] R := (FunLike.evalLinearMap R (P →₀ R) (p b0)).comp s
   have : IsSimpleModule R (LinearMap.range f) :=
     IsSimpleModule.congr (LinearEquiv.ofInjective f hf).symm
   have hlam_inj : Function.Injective lam := by
@@ -418,7 +424,7 @@ private theorem exists_cantor_branches {Ω : Type u} [Infinite Ω] :
   have hB_mk : Cardinal.mk B = (2 : Cardinal.{u}) ^ κ := by
     rw [← hX_mk]
     simp [B, Cardinal.mk_pi]
-  let g : B → X → Ω := fun b x ↦ ι ⟨x, fun y ↦ b y.1⟩
+  let g : B → X → Ω := fun b x ↦ ι ⟨x, fun y ↦ b y.val⟩
   have hg_inj : ∀ b : B, Function.Injective (g b) := fun b x₁ x₂ h ↦
     congrArg Sigma.fst (ι.injective h)
   refine ⟨κ, B, fun b ↦ Set.range (g b), hκ_inf, hB_mk ▸ hκ_mem, fun b ↦ ?_,
@@ -437,7 +443,7 @@ private theorem exists_cantor_branches {Ω : Type u} [Infinite Ω] :
       have hsig := ι.injective hx₂.symm
       have hxeq : x₁ = x₂ := congrArg Sigma.fst hsig
       subst hxeq
-      have hfun : (fun y : Set.Iic x₁ ↦ b₁ y.1) = (fun y : Set.Iic x₁ ↦ b₂ y.1) :=
+      have hfun : (fun y : Set.Iic x₁ ↦ b₁ y.val) = (fun y : Set.Iic x₁ ↦ b₂ y.val) :=
         eq_of_heq (Sigma.ext_iff.mp hsig).2
       have hlt : x₁ < x0 := lt_of_not_ge fun hge ↦
         hx0_ne (congrFun hfun ⟨x0, hge⟩)
@@ -524,7 +530,7 @@ private theorem hom_eq_zero_of_range_le_sSup_simple {R : Type u} [Ring R]
   have hGS : (↑G : Set (Ideal R)) ⊆ S := by
     intro T hT
     rcases Finset.mem_image.mp hT with ⟨L, _, rfl⟩
-    exact L.2
+    exact L.property
   have hwG : φ w0 ∈ G.sup id := by
     have hle : (⨆ i ∈ F, (i : Ideal R)) ≤ G.sup id :=
       iSup₂_le fun i hi ↦ Finset.le_sup (f := id) (Finset.mem_image_of_mem Subtype.val hi)
@@ -612,7 +618,7 @@ private theorem exists_maximal_family_of_idempotent_matrices {R : Type u} [Ring 
       · obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective q
         have hmr : r ∈ M := htop ▸ Submodule.mem_top
         exact hmr
-      · obtain ⟨r, hrL, hrM⟩ := IsConcreteLE.exists_of_lt hML
+      · obtain ⟨r, hrL, hrM⟩ := exists_mem_notMem_of_lt hML
         have hsup : Mbar ⊔ Ideal.span ({π r} : Set (R ⧸ K)) = ⊤ :=
           (Ideal.isMaximal_def.mp hMbar_max).2 _ (lt_of_le_of_ne le_sup_left fun heq ↦ by
             have hpr : π r ∈ Mbar :=
@@ -700,16 +706,16 @@ theorem exists_finite_simple_representatives_of_isLeftCEPRing {R : Type u} [Ring
   classical
   let MaxId : Type u := {N : Ideal R // N.IsMaximal}
   let s : Setoid MaxId :=
-    { r := fun N₁ N₂ ↦ Nonempty ((R ⧸ N₁.1) ≃ₗ[R] (R ⧸ N₂.1))
+    { r := fun N₁ N₂ ↦ Nonempty ((R ⧸ N₁.val) ≃ₗ[R] (R ⧸ N₂.val))
       iseqv :=
-        { refl := fun N ↦ ⟨LinearEquiv.refl R (R ⧸ N.1)⟩
+        { refl := fun N ↦ ⟨LinearEquiv.refl R (R ⧸ N.val)⟩
           symm := fun ⟨e⟩ ↦ ⟨e.symm⟩
           trans := fun ⟨e₁⟩ ⟨e₂⟩ ↦ ⟨e₁.trans e₂⟩ } }
   let Ω : Type u := Quotient s
   suffices hFin : Finite Ω by
     let eqv : Ω ≃ Fin (Nat.card Ω) := Finite.equivFin Ω
-    refine ⟨Nat.card Ω, fun i ↦ (Quotient.out (eqv.symm i)).1,
-      fun i ↦ (Quotient.out (eqv.symm i)).2, fun i j hij ↦ ?_, fun N hN ↦ ?_⟩
+    refine ⟨Nat.card Ω, fun i ↦ (Quotient.out (eqv.symm i)).val,
+      fun i ↦ (Quotient.out (eqv.symm i)).property, fun i j hij ↦ ?_, fun N hN ↦ ?_⟩
     · apply eqv.symm.injective
       exact Quotient.out_equiv_out.mp hij
     · let ω : Ω := Quotient.mk s ⟨N, hN⟩
@@ -723,12 +729,12 @@ theorem exists_finite_simple_representatives_of_isLeftCEPRing {R : Type u} [Ring
   have h0_lt_κ : (0 : Cardinal.{u}) < κ :=
     (Nat.cast_zero (R := Cardinal.{u}) ▸ Cardinal.natCast_lt_aleph0 (n := 0)).trans_le hκ_inf
   let rep : Ω → MaxId := Quotient.out
-  let W : Ω → Type u := fun α ↦ R ⧸ (rep α).1
-  have hW_simple : ∀ α : Ω, IsSimpleModule R (R ⧸ (rep α).1) := fun α ↦
+  let W : Ω → Type u := fun α ↦ R ⧸ (rep α).val
+  have hW_simple : ∀ α : Ω, IsSimpleModule R (R ⧸ (rep α).val) := fun α ↦
     isSimpleModule_iff_quot_maximal.mpr
-      ⟨(rep α).1, (rep α).2, ⟨Submodule.quotEquivOfEq _ _ rfl⟩⟩
+      ⟨(rep α).val, (rep α).property, ⟨Submodule.quotEquivOfEq _ _ rfl⟩⟩
   let S_set : Ω → Set (Ideal R) := fun α ↦
-    {T : Ideal R | Nonempty ((R ⧸ (rep α).1) ≃ₗ[R] T)}
+    {T : Ideal R | Nonempty ((R ⧸ (rep α).val) ≃ₗ[R] T)}
   let H : Ω → Ideal R := fun α ↦ sSup (S_set α)
   have hS_simple : ∀ (α : Ω) (T : Ideal R), T ∈ S_set α → IsSimpleModule R T := by
     rintro α T ⟨e⟩
@@ -737,10 +743,10 @@ theorem exists_finite_simple_representatives_of_isLeftCEPRing {R : Type u} [Ring
   have hH_le_soc : ∀ α : Ω, H α ≤ TauCeti.socle R R := fun α ↦
     sSup_le fun T hT ↦ TauCeti.le_socle (hS_simple α T hT)
   have hH_ne_bot : ∀ α : Ω, H α ≠ ⊥ := fun α ↦ by
-    have := (rep α).2
-    obtain ⟨x, _, hx0, hMx, _⟩ := exists_socle_annihilator_of_isMaximal hCEP (rep α).1
-    let φ : (R ⧸ (rep α).1) →ₗ[R] R :=
-      Submodule.liftQ (rep α).1 (LinearMap.mulRight R x)
+    have := (rep α).property
+    obtain ⟨x, _, hx0, hMx, _⟩ := exists_socle_annihilator_of_isMaximal hCEP (rep α).val
+    let φ : (R ⧸ (rep α).val) →ₗ[R] R :=
+      Submodule.liftQ (rep α).val (LinearMap.mulRight R x)
         fun m hm ↦ LinearMap.mem_ker.mpr (hMx m hm)
     have := hW_simple α
     have hφ_ne : φ ≠ 0 := fun h0 ↦
@@ -758,7 +764,7 @@ theorem exists_finite_simple_representatives_of_isLeftCEPRing {R : Type u} [Ring
       refine sSup_le fun T ⟨e⟩ ↦ ?_
       intro t ht
       change t * y ∈ H α
-      let ψ : (R ⧸ (rep α).1) →ₗ[R] R :=
+      let ψ : (R ⧸ (rep α).val) →ₗ[R] R :=
         (LinearMap.mulRight R y).comp (T.subtype.comp e.toLinearMap)
       by_cases hψ : ψ = 0
       · have hty0 : t * y = 0 := by
@@ -776,7 +782,7 @@ theorem exists_finite_simple_representatives_of_isLeftCEPRing {R : Type u} [Ring
         exact le_sSup hmem_S ⟨q, by simp [ψ, hq]⟩
     exact hle hx
   have hno_hom : ∀ {α β : Ω}, α ≠ β → ∀ (T : Ideal R), T ∈ S_set α →
-      ∀ φ : (R ⧸ (rep β).1) →ₗ[R] T, φ = 0 := by
+      ∀ φ : (R ⧸ (rep β).val) →ₗ[R] T, φ = 0 := by
     intro α β hne T ⟨e⟩ φ
     by_contra hφ
     have := hW_simple β
@@ -790,7 +796,7 @@ theorem exists_finite_simple_representatives_of_isLeftCEPRing {R : Type u} [Ring
           LinearMap.ext fun q ↦ (Submodule.mem_bot R).mp (hbot ▸ ⟨q, rfl⟩)
       have hmem : t ∈ LinearMap.range φ := htop ▸ Submodule.mem_top
       exact hmem
-    let eqv : (R ⧸ (rep β).1) ≃ₗ[R] (R ⧸ (rep α).1) :=
+    let eqv : (R ⧸ (rep β).val) ≃ₗ[R] (R ⧸ (rep α).val) :=
       (LinearEquiv.ofBijective φ ⟨hφ_inj, hφ_surj⟩).trans e.symm
     have heqv_s : s (rep β) (rep α) := ⟨eqv⟩
     exact hne (Quotient.out_equiv_out.mp heqv_s).symm
@@ -870,26 +876,27 @@ theorem exists_finite_simple_representatives_of_isLeftCEPRing {R : Type u} [Ring
         (isSimpleModule_iff_quot_maximal (R := R) (M := LinearMap.range ιRx)).mp
           ‹IsSimpleModule R (LinearMap.range ιRx)›
       let γ0 : Ω := Quotient.mk s ⟨M0, hM0_max⟩
-      have hγ0_eqv : Nonempty ((R ⧸ (rep γ0).1) ≃ₗ[R] (R ⧸ M0)) :=
+      have hγ0_eqv : Nonempty ((R ⧸ (rep γ0).val) ≃ₗ[R] (R ⧸ M0)) :=
         Quotient.mk_out (s := s) ⟨M0, hM0_max⟩
       obtain ⟨eγ0⟩ := hγ0_eqv
-      let φ0 : (R ⧸ (rep γ0).1) →ₗ[R] R :=
+      let φ0 : (R ⧸ (rep γ0).val) →ₗ[R] R :=
         (LinearMap.range ιRx).subtype.comp (eqvM0.symm.toLinearMap.comp eγ0.toLinearMap)
       have hφ0_ne : φ0 ≠ 0 := fun h0 ↦ by
         have : Nontrivial T0 := hT0.nontrivial
         obtain ⟨t0, ht0⟩ := exists_ne (0 : T0)
         have h2 := LinearMap.congr_fun h0 (eγ0.symm (eqvM0 ⟨ιRx t0, ⟨t0, rfl⟩⟩))
-        simp only [φ0, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        simp only [φ0, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           LinearEquiv.apply_symm_apply, LinearMap.zero_apply] at h2
         exact ht0 (hιRx_inj (by simpa using h2))
       have hrange_Rx : LinearMap.range φ0 ≤ Ideal.span ({x} : Set R) := by
         rintro _ ⟨q, rfl⟩
-        obtain ⟨t, ht⟩ := (eqvM0.symm (eγ0 q)).2
-        change (eqvM0.symm (eγ0 q)).1 ∈ Ideal.span ({x} : Set R)
+        obtain ⟨t, ht⟩ := (eqvM0.symm (eγ0 q)).property
+        change (eqvM0.symm (eγ0 q)).val ∈ Ideal.span ({x} : Set R)
         rw [← ht]
-        exact (T0.subtype t).2
+        exact (T0.subtype t).property
       by_cases hγ0A : γ0 ∈ A b
-      · have hSAc : ∀ T ∈ SAc, IsSimpleModule R T ∧ ∀ ψ : (R ⧸ (rep γ0).1) →ₗ[R] T, ψ = 0 := by
+      · have hSAc :
+            ∀ T ∈ SAc, IsSimpleModule R T ∧ ∀ ψ : (R ⧸ (rep γ0).val) →ₗ[R] T, ψ = 0 := by
           intro T hT
           rcases Set.mem_iUnion₂.mp hT with ⟨β, hβ, hTβ⟩
           have hne_β : β ≠ γ0 := fun heq ↦ hβ (heq ▸ hγ0A)
@@ -897,7 +904,8 @@ theorem exists_finite_simple_representatives_of_isLeftCEPRing {R : Type u} [Ring
         have := hW_simple γ0
         exact hφ0_ne (hom_eq_zero_of_range_le_sSup_simple SAc hSAc φ0
           (hrange_Rx.trans (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hxAc))))
-      · have hSA : ∀ T ∈ SA, IsSimpleModule R T ∧ ∀ ψ : (R ⧸ (rep γ0).1) →ₗ[R] T, ψ = 0 := by
+      · have hSA :
+            ∀ T ∈ SA, IsSimpleModule R T ∧ ∀ ψ : (R ⧸ (rep γ0).val) →ₗ[R] T, ψ = 0 := by
           intro T hT
           rcases Set.mem_iUnion₂.mp hT with ⟨α, hα, hTα⟩
           have hne_α : α ≠ γ0 := fun heq ↦ hγ0A (heq ▸ hα)
@@ -937,16 +945,16 @@ theorem exists_finite_simple_representatives_of_isLeftCEPRing {R : Type u} [Ring
       exact h0_lt_κ
     · -- For `β ∉ A b`, `H β` annihilates `PA`!
       have := hW_simple β
-      have hSA_β : ∀ T ∈ SA, IsSimpleModule R T ∧ ∀ ψ : (R ⧸ (rep β).1) →ₗ[R] T, ψ = 0 := by
+      have hSA_β : ∀ T ∈ SA, IsSimpleModule R T ∧ ∀ ψ : (R ⧸ (rep β).val) →ₗ[R] T, ψ = 0 := by
         intro T hT
         rcases Set.mem_iUnion₂.mp hT with ⟨α, hα, hTα⟩
         have hne_α : α ≠ β := fun heq ↦ hβ (heq ▸ hα)
         exact ⟨hS_simple α T hTα, hno_hom hne_α T hTα⟩
-      have hNA_no_hom : ∀ ψ : (R ⧸ (rep β).1) →ₗ[R] NA, ψ = 0 := fun ψ ↦ by
+      have hNA_no_hom : ∀ ψ : (R ⧸ (rep β).val) →ₗ[R] NA, ψ = 0 := fun ψ ↦ by
         have h0 := hom_eq_zero_of_range_le_sSup_simple SA hSA_β (NA.subtype.comp ψ)
-          (fun _ ⟨q, hq⟩ ↦ hq ▸ (ψ q).2)
+          (fun _ ⟨q, hq⟩ ↦ hq ▸ (ψ q).property)
         exact LinearMap.ext fun q ↦ NA.subtype_injective (LinearMap.congr_fun h0 q)
-      have hPA_no_hom : ∀ ψ : (R ⧸ (rep β).1) →ₗ[R] PA, ψ = 0 := fun ψ ↦ by
+      have hPA_no_hom : ∀ ψ : (R ⧸ (rep β).val) →ₗ[R] PA, ψ = 0 := fun ψ ↦ by
         by_contra hψ_ne
         have hψ_inj : Function.Injective ψ :=
           LinearMap.ker_eq_bot.mp ((eq_bot_or_eq_top (LinearMap.ker ψ)).resolve_right fun htop ↦
@@ -1000,20 +1008,20 @@ theorem exists_finite_simple_representatives_of_isLeftCEPRing {R : Type u} [Ring
           refine le_bot_iff.mp fun n hn ↦ ?_
           have hmk0 : KA.mkQ (NA.subtype n) = 0 := hfA (by simpa [θ] using hn)
           have hnKA : (n : R) ∈ KA := (Submodule.Quotient.mk_eq_zero KA).mp hmk0
-          exact Subtype.ext (Submodule.disjoint_def.mp hKA_max.prop.2 n n.2 hnKA)
+          exact Subtype.ext (Submodule.disjoint_def.mp hKA_max.prop.2 n n.property hnKA)
         have hrange_θ : LinearMap.range θ = imgNA := by
           ext y
           simp [θ, imgNA]
         let eqvNA : NA ≃ₗ[R] imgNA :=
           (LinearEquiv.ofInjective θ hθ_inj).trans (LinearEquiv.ofEq _ _ hrange_θ)
-        let ψ' : (R ⧸ (rep β).1) →ₗ[R] imgNA :=
+        let ψ' : (R ⧸ (rep β).val) →ₗ[R] imgNA :=
           { toFun := fun q ↦ ⟨ψ q, hle_img ⟨q, rfl⟩⟩
             map_add' := fun x y ↦ Subtype.ext (ψ.map_add x y)
             map_smul' := fun r x ↦ Subtype.ext (ψ.map_smul r x) }
         have h0 := hNA_no_hom (eqvNA.symm.toLinearMap.comp ψ')
         refine hψ_ne (LinearMap.ext fun q ↦ ?_)
         have h1 : eqvNA ((eqvNA.symm.toLinearMap.comp ψ') q) = 0 := by simp [h0]
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, eqvNA.apply_symm_apply] at h1
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, eqvNA.apply_symm_apply] at h1
         exact congrArg Subtype.val h1
       have hHβ_zero : H β ≤
           { carrier := {r : R | r • pb i = 0}
@@ -1025,7 +1033,7 @@ theorem exists_finite_simple_representatives_of_isLeftCEPRing {R : Type u} [Ring
               dsimp at *
               rw [mul_smul, hc, smul_zero] } := by
         refine sSup_le fun T ⟨e⟩ t ht ↦ ?_
-        let ψ : (R ⧸ (rep β).1) →ₗ[R] PA :=
+        let ψ : (R ⧸ (rep β).val) →ₗ[R] PA :=
           (LinearMap.toSpanSingleton R PA (pb i)).comp (T.subtype.comp e.toLinearMap)
         obtain ⟨q, hq⟩ := e.surjective ⟨t, ht⟩
         have hz := LinearMap.congr_fun (hPA_no_hom ψ) q
@@ -1060,8 +1068,8 @@ theorem exists_finite_simple_representatives_of_isLeftCEPRing {R : Type u} [Ring
         simp [hall0]
       obtain ⟨j0, hj0⟩ := hc'_ne
       have hc'_rel : c' j0 = ∑ i : Fin nb, c' i * Ub i j0 := by
-        have h1 := congrArg (((Finsupp.lapply (pb j0)).comp sA)) hc'_sum
-        simp only [LinearMap.comp_apply, Finsupp.lapply_apply, map_sum, map_smul,
+        have h1 := congrArg ((FunLike.evalLinearMap R (PA →₀ R) (pb j0)).comp sA) hc'_sum
+        simp only [LinearMap.comp_apply, FunLike.evalLinearMap_apply, map_sum, map_smul,
           smul_eq_mul] at h1
         exact h1
       by_contra hno_ij
@@ -1083,7 +1091,7 @@ theorem exists_finite_simple_representatives_of_isLeftCEPRing {R : Type u} [Ring
       refine (Cardinal.mk_le_mk_of_subset hsub_Ab).trans_lt ?_
       refine (Cardinal.mk_iUnion_le _).trans_lt ?_
       have hcard_idx : Cardinal.mk Idx < Cardinal.aleph0 :=
-        Cardinal.lt_aleph0_of_finite _
+        Cardinal.mk_lt_aleph0 _
       have hsup_lt : ∀ p : Idx,
           Cardinal.mk (supp (Ub b p.down.1 p.down.2)) < κ := fun p ↦ hall_in p.down.1 p.down.2
       by_cases hne_idx : Nonempty Idx
@@ -1160,10 +1168,11 @@ theorem rightAnnihilator_socle_le_jacobson_of_isLeftCEPRing {R : Type u} [Ring R
       TauCeti.le_socle ‹IsSimpleModule R (LinearMap.range (f i))› ⟨Submodule.Quotient.mk 1, rfl⟩
     let c : Fin (n i) → R := fun a ↦ s i w_i (p i a)
     have hc_soc : ∀ a : Fin (n i), c a ∈ TauCeti.socle R R := fun a ↦
-      TauCeti.map_socle_le ((Finsupp.lapply (p i a)).comp (s i)) ⟨w_i, hw_soc, rfl⟩
+      TauCeti.map_socle_le ((FunLike.evalLinearMap R (P i →₀ R) (p i a)).comp (s i))
+        ⟨w_i, hw_soc, rfl⟩
     have hc_rel : ∀ b : Fin (n i), c b = ∑ a : Fin (n i), c a * U i a b := fun b ↦ by
-      have h1 := congrArg (((Finsupp.lapply (p i b)).comp (s i))) (hx0_eq i)
-      simp only [LinearMap.comp_apply, Finsupp.lapply_apply, map_sum, map_smul,
+      have h1 := congrArg ((FunLike.evalLinearMap R (P i →₀ R) (p i b)).comp (s i)) (hx0_eq i)
+      simp only [LinearMap.comp_apply, FunLike.evalLinearMap_apply, map_sum, map_smul,
         smul_eq_mul] at h1
       exact h1
     have hc0 : ∀ b : Fin (n i), c b = 0 := fun b ↦ by
@@ -1181,13 +1190,13 @@ theorem rightAnnihilator_socle_le_jacobson_of_isLeftCEPRing {R : Type u} [Ring R
     intro i₁ i₂ hne a₁ b₁ a₂ b₂ r
     let Φ : P i₁ →ₗ[R] R :=
       (LinearMap.mulRight R (r * U i₂ a₂ b₂)).comp
-        ((Finsupp.lapply (p i₁ b₁)).comp (s i₁))
+        ((FunLike.evalLinearMap R (P i₁ →₀ R) (p i₁ b₁)).comp (s i₁))
     have hker_le : LinearMap.range (f i₁) ≤ LinearMap.ker Φ := by
       rintro _ ⟨q, rfl⟩
       let ψ : (R ⧸ M i₁) →ₗ[R] P i₂ :=
         (LinearMap.toSpanSingleton R (P i₂) (p i₂ a₂)).comp
           ((LinearMap.mulRight R r).comp
-            (((Finsupp.lapply (p i₁ b₁)).comp (s i₁)).comp (f i₁)))
+            (((FunLike.evalLinearMap R (P i₁ →₀ R) (p i₁ b₁)).comp (s i₁)).comp (f i₁)))
       have hψ0 : ψ = 0 := by
         by_contra hψ_ne
         have := hW_simple i₁
@@ -1233,9 +1242,10 @@ theorem rightAnnihilator_socle_le_jacobson_of_isLeftCEPRing {R : Type u} [Ring R
             ((LinearEquiv.ofEq _ _ heq_f2).trans
               (LinearEquiv.ofInjective (f i₂) (hf i₂)).symm)
         exact hne (hM_inj i₁ i₂ ⟨eqv12⟩)
-      have hz := congrArg (((Finsupp.lapply (p i₂ b₂)).comp (s i₂))) (LinearMap.congr_fun hψ0 q)
+      have hz := congrArg ((FunLike.evalLinearMap R (P i₂ →₀ R) (p i₂ b₂)).comp (s i₂))
+        (LinearMap.congr_fun hψ0 q)
       simp only [ψ, LinearMap.comp_apply, LinearMap.toSpanSingleton_apply, LinearMap.mulRight_apply,
-        Finsupp.lapply_apply, LinearMap.zero_apply, map_zero, map_smul, smul_eq_mul] at hz
+        FunLike.evalLinearMap_apply, LinearMap.zero_apply, map_zero, map_smul, smul_eq_mul] at hz
       rw [LinearMap.mem_ker]
       simpa [Φ, U, mul_assoc] using hz
     have hess_ker : TauCeti.IsEssential (LinearMap.ker Φ) := by
@@ -1302,8 +1312,8 @@ theorem isSemiartinian_of_isLeftCEPRing {R : Type u} [Ring R]
     let c : Fin n → R := fun i ↦ s x0 (p i)
     let U : Fin n → Fin n → R := fun i j ↦ s (p i) (p j)
     have hc_rel : ∀ k : Fin n, c k = ∑ i : Fin n, c i * U i k := fun k ↦ by
-      have h1 := congrArg (((Finsupp.lapply (p k)).comp s)) hx0_eq
-      simp only [LinearMap.comp_apply, Finsupp.lapply_apply, map_sum, map_smul,
+      have h1 := congrArg ((FunLike.evalLinearMap R (P →₀ R) (p k)).comp s) hx0_eq
+      simp only [LinearMap.comp_apply, FunLike.evalLinearMap_apply, map_sum, map_smul,
         smul_eq_mul] at h1
       exact h1
     have hc_ne : c ≠ 0 := fun hc0 ↦ hx0 <| by

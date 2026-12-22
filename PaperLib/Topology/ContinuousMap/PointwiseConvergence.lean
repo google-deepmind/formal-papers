@@ -835,16 +835,16 @@ from `C_p(X × Y, H)` onto the range subgroup `(curryAddHom X Y H).range` inside
 def curryRangeEquiv [Group H] [IsTopologicalGroup H] :
     PointwiseContinuousMap (X × Y) H ≃ₜ* (curryHom X Y H).range where
   toFun f := ⟨curryHom X Y H f, ⟨f, rfl⟩⟩
-  invFun g := ofContinuousMap ⟨fun p ↦ g.1 p.1 p.2, by
-    rcases g.2 with ⟨f, hf⟩
-    have hEq : (fun p : X × Y ↦ g.1 p.1 p.2) = f := by funext ⟨x, y⟩; rw [← hf]; rfl
+  invFun g := ofContinuousMap ⟨fun p ↦ g.val p.1 p.2, by
+    rcases g.property with ⟨f, hf⟩
+    have hEq : (fun p : X × Y ↦ g.val p.1 p.2) = f := by funext ⟨x, y⟩; rw [← hf]; rfl
     rw [hEq]; exact f.continuous⟩
   left_inv _ := by ext ⟨_, _⟩; rfl
   right_inv _ := Subtype.ext (by ext _ _; rfl)
   map_mul' _ _ := Subtype.ext (by ext _ _; rfl)
   continuous_toFun := (curryHom X Y H).continuous_toFun.subtype_mk _
   continuous_invFun := continuous_iff_forall_eval.mpr fun p ↦
-    ((continuous_eval_const p.2).comp (continuous_eval_const p.1)).comp continuous_subtype_val
+    ((continuous_eval_const p.2).comp (continuous_eval_const p.1)).comp continuous_subtypeVal
 
 @[to_additive (attr := grind =) curryRangeAddEquiv_apply]
 theorem curryRangeEquiv_apply [Group H] [IsTopologicalGroup H]
@@ -855,7 +855,7 @@ theorem curryRangeEquiv_apply [Group H] [IsTopologicalGroup H]
 @[to_additive (attr := grind =) curryRangeAddEquiv_symm_apply]
 theorem curryRangeEquiv_symm_apply [Group H] [IsTopologicalGroup H]
     (g : (curryHom X Y H).range) (p : X × Y) :
-    (curryRangeEquiv X Y H).symm g p = g.1 p.1 p.2 := rfl
+    (curryRangeEquiv X Y H).symm g p = g.val p.1 p.2 := rfl
 
 end Currying
 
@@ -927,15 +927,15 @@ isomorphic to the subgroup `constAddSubgroup X G` of constant functions in `C_p(
 noncomputable def constSubgroupEquiv [Nonempty X] [Group G] [IsTopologicalGroup G] :
     G ≃ₜ* constSubgroup X G where
   toFun g := ⟨constHom X G g, ⟨g, rfl⟩⟩
-  invFun f := f.1 (Classical.arbitrary X)
+  invFun f := f.val (Classical.arbitrary X)
   left_inv _ := rfl
   right_inv f := Subtype.ext <| by
-    rcases f.2 with ⟨g, hg⟩
-    change constHom X G (f.1 (Classical.arbitrary X)) = f.1
+    rcases f.property with ⟨g, hg⟩
+    change constHom X G (f.val (Classical.arbitrary X)) = f.val
     rw [← hg]; rfl
   map_mul' _ _ := Subtype.ext (by ext _; rfl)
   continuous_toFun := (constHom X G).continuous_toFun.subtype_mk _
-  continuous_invFun := (continuous_eval_const (Classical.arbitrary X)).comp continuous_subtype_val
+  continuous_invFun := (continuous_eval_const (Classical.arbitrary X)).comp continuous_subtypeVal
 
 @[to_additive (attr := simp, grind =)]
 theorem constSubgroupEquiv_apply [Nonempty X] [Group G] [IsTopologicalGroup G]
@@ -943,9 +943,9 @@ theorem constSubgroupEquiv_apply [Nonempty X] [Group G] [IsTopologicalGroup G]
 
 @[to_additive]
 theorem constSubgroupEquiv_symm_apply [Nonempty X] [Group G] [IsTopologicalGroup G]
-    (f : constSubgroup X G) (x : X) : (constSubgroupEquiv X G).symm f = f.1 x := by
-  rcases f.2 with ⟨g, hg⟩
-  change f.1 (Classical.arbitrary X) = f.1 x
+    (f : constSubgroup X G) (x : X) : (constSubgroupEquiv X G).symm f = f.val x := by
+  rcases f.property with ⟨g, hg⟩
+  change f.val (Classical.arbitrary X) = f.val x
   rw [← hg]; rfl
 
 end Constants
@@ -975,7 +975,7 @@ noncomputable def disjointClopenCoverEquiv
       {y : X} (hyi : y ∈ U i) (hyj : y ∈ U j), g i ⟨y, hyi⟩ = g j ⟨y, hyj⟩ := by
     intro g i j hij y hyi hyj; subst hij; rfl
   { toFun := fun f i ↦
-      ofContinuousMap ⟨fun x : U i ↦ f x.1, f.continuous.comp continuous_subtype_val⟩
+      ofContinuousMap ⟨fun x : U i ↦ f x.val, f.continuous.comp continuous_subtypeVal⟩
     invFun := fun g ↦ ofContinuousMap ⟨fun x ↦ g (idx x) ⟨x, hmem x⟩, by
       rw [continuous_iff_continuousAt]
       intro x₀
@@ -992,7 +992,7 @@ noncomputable def disjointClopenCoverEquiv
     right_inv := fun g ↦ by ext i ⟨x, hx⟩; exact hcongr g (huniq hx) (hmem x) hx
     map_mul' := fun _ _ ↦ by ext _ ⟨_, _⟩; rfl
     continuous_toFun := continuous_pi fun _ ↦
-      continuous_iff_forall_eval.mpr fun x ↦ continuous_eval_const x.1
+      continuous_iff_forall_eval.mpr fun x ↦ continuous_eval_const x.val
     continuous_invFun := continuous_iff_forall_eval.mpr fun x ↦
       (continuous_eval_const (⟨x, hmem x⟩ : U (idx x))).comp (continuous_apply (idx x)) }
 
@@ -1000,7 +1000,7 @@ noncomputable def disjointClopenCoverEquiv
 theorem disjointClopenCoverEquiv_apply (U : I → Set X) (hU_open : ∀ i, IsOpen (U i))
     (hU_disj : Pairwise (Disjoint on U)) (hU_cover : ⋃ i, U i = Set.univ)
     (f : PointwiseContinuousMap X G) (i : I) (x : U i) :
-    disjointClopenCoverEquiv U hU_open hU_disj hU_cover f i x = f x.1 := rfl
+    disjointClopenCoverEquiv U hU_open hU_disj hU_cover f i x = f x.val := rfl
 
 @[to_additive disjointClopenCoverAddEquiv_symm_apply]
 theorem disjointClopenCoverEquiv_symm_apply (U : I → Set X) (hU_open : ∀ i, IsOpen (U i))
@@ -1094,26 +1094,28 @@ theorem coe_homSubgroup [Monoid G] [CommGroup H] [IsTopologicalGroup H] :
 def homSubgroupCongrLeft [Monoid G₁] [Monoid G₂] [CommGroup H] [IsTopologicalGroup H]
     (e : G₁ ≃ₜ* G₂) : homSubgroup G₁ H ≃ₜ* homSubgroup G₂ H where
   toFun f :=
-    ⟨congrLeft e.toHomeomorph f.1, ⟨by simp [f.2.1], fun x y ↦ by simp [map_mul, f.2.2]⟩⟩
+    ⟨congrLeft e.toHomeomorph f.val, ⟨by simp [f.property.1], fun x y ↦ by simp [map_mul,
+      f.property.2]⟩⟩
   invFun g :=
-    ⟨(congrLeft e.toHomeomorph).symm g.1, ⟨by simp [g.2.1], fun x y ↦ by simp [map_mul, g.2.2]⟩⟩
-  left_inv f := Subtype.ext ((congrLeft e.toHomeomorph).symm_apply_apply f.1)
-  right_inv g := Subtype.ext ((congrLeft e.toHomeomorph).apply_symm_apply g.1)
-  map_mul' f₁ f₂ := Subtype.ext (map_mul (congrLeft e.toHomeomorph) f₁.1 f₂.1)
+    ⟨(congrLeft e.toHomeomorph).symm g.val, ⟨by simp [g.property.1], fun x y ↦ by simp [map_mul,
+      g.property.2]⟩⟩
+  left_inv f := Subtype.ext ((congrLeft e.toHomeomorph).symm_apply_apply f.val)
+  right_inv g := Subtype.ext ((congrLeft e.toHomeomorph).apply_symm_apply g.val)
+  map_mul' f₁ f₂ := Subtype.ext (map_mul (congrLeft e.toHomeomorph) f₁.val f₂.val)
   continuous_toFun :=
-    ((congrLeft e.toHomeomorph).continuous_toFun.comp continuous_subtype_val).subtype_mk _
+    ((congrLeft e.toHomeomorph).continuous_toFun.comp continuous_subtypeVal).subtype_mk _
   continuous_invFun :=
-    ((congrLeft e.toHomeomorph).continuous_invFun.comp continuous_subtype_val).subtype_mk _
+    ((congrLeft e.toHomeomorph).continuous_invFun.comp continuous_subtypeVal).subtype_mk _
 
 @[to_additive (attr := simp, grind =) addHomSubgroupCongrLeft_apply]
 theorem homSubgroupCongrLeft_apply [Monoid G₁] [Monoid G₂] [CommGroup H] [IsTopologicalGroup H]
     (e : G₁ ≃ₜ* G₂) (f : homSubgroup G₁ H) (y : G₂) :
-    (homSubgroupCongrLeft e f : PointwiseContinuousMap G₂ H) y = f.1 (e.symm y) := rfl
+    (homSubgroupCongrLeft e f : PointwiseContinuousMap G₂ H) y = f.val (e.symm y) := rfl
 
 @[to_additive (attr := simp, grind =) addHomSubgroupCongrLeft_symm_apply]
 theorem homSubgroupCongrLeft_symm_apply [Monoid G₁] [Monoid G₂] [CommGroup H] [IsTopologicalGroup H]
     (e : G₁ ≃ₜ* G₂) (g : homSubgroup G₂ H) (x : G₁) :
-    ((homSubgroupCongrLeft e).symm g : PointwiseContinuousMap G₁ H) x = g.1 (e x) := rfl
+    ((homSubgroupCongrLeft e).symm g : PointwiseContinuousMap G₁ H) x = g.val (e x) := rfl
 
 variable (G) in
 /-- A topological group isomorphism `e : H₁ ≃ₜ* H₂` induces a topological group isomorphism
@@ -1124,25 +1126,28 @@ variable (G) in
 def homSubgroupCongrRight [Monoid G] [CommGroup H₁] [IsTopologicalGroup H₁]
     [CommGroup H₂] [IsTopologicalGroup H₂] (e : H₁ ≃ₜ* H₂) :
     homSubgroup G H₁ ≃ₜ* homSubgroup G H₂ where
-  toFun f := ⟨congrRight G e f.1, ⟨by simp [f.2.1], fun x y ↦ by simp [f.2.2, map_mul]⟩⟩
-  invFun g := ⟨(congrRight G e).symm g.1, ⟨by simp [g.2.1], fun x y ↦ by simp [g.2.2, map_mul]⟩⟩
-  left_inv f := Subtype.ext ((congrRight G e).symm_apply_apply f.1)
-  right_inv g := Subtype.ext ((congrRight G e).apply_symm_apply g.1)
-  map_mul' f₁ f₂ := Subtype.ext (map_mul (congrRight G e) f₁.1 f₂.1)
+  toFun f := ⟨congrRight G e f.val, ⟨by simp [f.property.1], fun x y ↦ by simp [f.property.2,
+    map_mul]⟩⟩
+  invFun g :=
+    ⟨(congrRight G e).symm g.val, ⟨by simp [g.property.1], fun x y ↦ by simp [g.property.2,
+    map_mul]⟩⟩
+  left_inv f := Subtype.ext ((congrRight G e).symm_apply_apply f.val)
+  right_inv g := Subtype.ext ((congrRight G e).apply_symm_apply g.val)
+  map_mul' f₁ f₂ := Subtype.ext (map_mul (congrRight G e) f₁.val f₂.val)
   continuous_toFun :=
-    ((congrRight G e).continuous_toFun.comp continuous_subtype_val).subtype_mk _
+    ((congrRight G e).continuous_toFun.comp continuous_subtypeVal).subtype_mk _
   continuous_invFun :=
-    ((congrRight G e).continuous_invFun.comp continuous_subtype_val).subtype_mk _
+    ((congrRight G e).continuous_invFun.comp continuous_subtypeVal).subtype_mk _
 
 @[to_additive (attr := simp, grind =) addHomSubgroupCongrRight_apply]
 theorem homSubgroupCongrRight_apply [Monoid G] [CommGroup H₁] [IsTopologicalGroup H₁]
     [CommGroup H₂] [IsTopologicalGroup H₂] (e : H₁ ≃ₜ* H₂) (f : homSubgroup G H₁) (x : G) :
-    (homSubgroupCongrRight G e f : PointwiseContinuousMap G H₂) x = e (f.1 x) := rfl
+    (homSubgroupCongrRight G e f : PointwiseContinuousMap G H₂) x = e (f.val x) := rfl
 
 @[to_additive (attr := simp, grind =) addHomSubgroupCongrRight_symm_apply]
 theorem homSubgroupCongrRight_symm_apply [Monoid G] [CommGroup H₁] [IsTopologicalGroup H₁]
     [CommGroup H₂] [IsTopologicalGroup H₂] (e : H₁ ≃ₜ* H₂) (g : homSubgroup G H₂) (x : G) :
-    ((homSubgroupCongrRight G e).symm g : PointwiseContinuousMap G H₁) x = e.symm (g.1 x) := rfl
+    ((homSubgroupCongrRight G e).symm g : PointwiseContinuousMap G H₁) x = e.symm (g.val x) := rfl
 
 end HomSubspace
 

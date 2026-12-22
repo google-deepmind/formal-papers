@@ -7,12 +7,14 @@ import PaperLib.NumberTheory.ExplicitPrimeAbundancy.StirlingRightHalf
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
-import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.NumberTheory.LSeries.Dirichlet
 import Mathlib.NumberTheory.LSeries.Nonvanishing
+import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Basic
+import TauCeti.NumberTheory.LFunctions.Zeros.Completion.Basic
+import TauCeti.NumberTheory.LFunctions.Zeros.Completion.Hadamard
+import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Growth
 
 /-!
 # Explicit Upper Bound for the Zero-Counting Function `N^+(T)`
@@ -35,20 +37,6 @@ open scoped BigOperators LSeries.notation
 namespace Nat.ExplicitPrimeAbundancy
 
 /-! ### Shared analyticity and Dirichlet-series helpers -/
-
-/-- `Complex.digamma` is complex-differentiable on the open right half-plane `0 < z.re`. -/
-theorem differentiableAt_digamma_of_re_pos {z : ℂ} (hz : 0 < z.re) :
-    DifferentiableAt ℂ Complex.digamma z := by
-  have hdiff : DifferentiableOn ℂ Complex.Gamma {w : ℂ | 0 < w.re} := by
-    intro w hw
-    refine (Complex.differentiableAt_Gamma w fun n hn ↦ ?_).differentiableWithinAt
-    have hre := congrArg Complex.re hn
-    simp only [neg_re, natCast_re] at hre
-    change 0 < w.re at hw
-    linarith [Nat.cast_nonneg (α := ℝ) n]
-  have hana : AnalyticAt ℂ Complex.Gamma z :=
-    hdiff.analyticAt ((isOpen_lt continuous_const Complex.continuous_re).mem_nhds hz)
-  exact (hana.deriv.div hana (Complex.Gamma_ne_zero_of_re_pos hz)).differentiableAt
 
 /-- `logDeriv riemannZeta` is complex-differentiable on `1 < z.re`. -/
 theorem differentiableAt_logDeriv_riemannZeta_of_one_lt_re {z : ℂ} (hz : 1 < z.re) :
@@ -96,15 +84,19 @@ noncomputable def zetaZeroFinsetAbs (T : ℝ) : Finset zetaZeroSupport :=
 
 /-- Weighted count of nontrivial zeros of `riemannZeta` with `0 < ρ.im ≤ T`. -/
 noncomputable def zetaZeroCountPos (T : ℝ) : ℕ :=
-  ∑ ρ ∈ zetaZeroFinset T, zetaZeroMult ρ
+  ∑ ρ ∈ zetaZeroFinset T,
+    (MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ ρ).toNat
 
 /-- Weighted count of nontrivial zeros of `riemannZeta` with `|ρ.im| ≤ T`. -/
 noncomputable def zetaZeroCountAbs (T : ℝ) : ℕ :=
-  ∑ ρ ∈ zetaZeroFinsetAbs T, zetaZeroMult ρ
+  ∑ ρ ∈ zetaZeroFinsetAbs T,
+    (MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ ρ).toNat
 
 private lemma norm_le_abs_im_add_one_of_zetaZeroSupport (ρ : zetaZeroSupport) :
     ‖(ρ : ℂ)‖ ≤ |(ρ : ℂ).im| + 1 := by
-  have hre := re_pos_and_lt_one_of_zetaEntireCompletion_eq_zero (mem_zetaZeroSupport_iff.mp ρ.2)
+  have hre := Set.mem_Ioo.mp
+    (TauCeti.LFunctions.re_mem_Ioo_of_zetaEntireCompletion_eq_zero
+      (mem_zetaZeroSupport_iff.mp ρ.property))
   have h1 := Complex.norm_le_abs_re_add_abs_im (ρ : ℂ)
   rw [abs_of_pos hre.1] at h1
   linarith
@@ -144,13 +136,22 @@ theorem zetaZeroCountPos_mono {T₁ T₂ : ℝ} (hT : T₁ ≤ T₂) :
 /-- Complex conjugation involution on `zetaZeroSupport`. -/
 noncomputable def conjEquivZetaZeros : zetaZeroSupport ≃ zetaZeroSupport where
   toFun ρ := ⟨conj (ρ : ℂ), by
-    rw [mem_zetaZeroSupport_iff, zetaEntireCompletion_conj,
-      mem_zetaZeroSupport_iff.mp ρ.2, _root_.map_zero]⟩
+    rw [mem_zetaZeroSupport_iff, TauCeti.LFunctions.zetaEntireCompletion_conj,
+      mem_zetaZeroSupport_iff.mp ρ.property, _root_.map_zero]⟩
   invFun ρ := ⟨conj (ρ : ℂ), by
-    rw [mem_zetaZeroSupport_iff, zetaEntireCompletion_conj,
-      mem_zetaZeroSupport_iff.mp ρ.2, _root_.map_zero]⟩
+    rw [mem_zetaZeroSupport_iff, TauCeti.LFunctions.zetaEntireCompletion_conj,
+      mem_zetaZeroSupport_iff.mp ρ.property, _root_.map_zero]⟩
   left_inv ρ := Subtype.ext (conj_conj _)
   right_inv ρ := Subtype.ext (conj_conj _)
+
+private lemma toNat_divisor_zetaEntireCompletion_conj (ρ : ℂ) :
+    (MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ (conj ρ)).toNat =
+      (MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ ρ).toNat := by
+  have h := TauCeti.LFunctions.riemannZetaData_hasMeromorphicContinuation
+    |>.divisor_dual_entireCompletion_conj ρ
+  rw [TauCeti.LFunctions.riemannZetaData_dual,
+    TauCeti.LFunctions.riemannZetaData_entireCompletion] at h
+  exact congrArg Int.toNat h
 
 /-- Conjugate symmetry: the total weighted count in `|Im ρ| ≤ T` equals `2 * zetaZeroCountPos T`. -/
 theorem zetaZeroCountAbs_eq_two_mul (T : ℝ) :
@@ -172,8 +173,9 @@ theorem zetaZeroCountAbs_eq_two_mul (T : ℝ) :
     rw [Finset.mem_union, mem_zetaZeroFinsetAbs_iff, mem_zetaZeroFinset_iff, Finset.mem_map]
     constructor
     · intro hle
-      have hne : (ρ : ℂ).im ≠ 0 :=
-        im_ne_zero_of_zetaEntireCompletion_eq_zero (mem_zetaZeroSupport_iff.mp ρ.2)
+      have hne : (ρ : ℂ).im ≠ 0 := fun him ↦
+        TauCeti.LFunctions.zetaEntireCompletion_ne_zero_of_im_eq_zero him
+          (mem_zetaZeroSupport_iff.mp ρ.property)
       rcases lt_or_gt_of_ne hne with hneg | hpos
       · right
         refine ⟨conjEquivZetaZeros ρ, ?_, by simp [conjEquivZetaZeros]⟩
@@ -191,10 +193,12 @@ theorem zetaZeroCountAbs_eq_two_mul (T : ℝ) :
         change |(conj (ρ' : ℂ)).im| ≤ T
         simp only [conj_im, abs_neg, abs_of_pos h.1]
         exact h.2
-  have hneg_sum : ∑ ρ ∈ negSet, zetaZeroMult ρ = zetaZeroCountPos T := by
+  have hneg_sum : ∑ ρ ∈ negSet,
+      (MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ ρ).toNat =
+        zetaZeroCountPos T := by
     rw [Finset.sum_map]
     refine Finset.sum_congr rfl fun ρ _ ↦ ?_
-    exact zetaZeroMult_conj ρ
+    exact toNat_divisor_zetaEntireCompletion_conj (ρ : ℂ)
   rw [zetaZeroCountAbs, hunion, Finset.sum_union hdisj, hneg_sum, ← zetaZeroCountPos, two_mul]
 
 /-! ### Vertical integral estimates on `Re s = 23/20` -/
@@ -494,7 +498,7 @@ private lemma integral_digamma_half_add_one_le {U : ℝ} (hU : 0 ≤ U) :
         have hre : 0 < (γ t).re := by
           have h23 : ((23 / 20 : ℂ)).re = 23 / 20 := by norm_num
           simp [γ, h23]; norm_num
-        exact (differentiableAt_digamma_of_re_pos hre).continuousAt.comp (hγ.continuousAt)
+        exact (Complex.analyticOnNhd_digamma_re_pos _ hre).continuousAt.comp hγ.continuousAt
     exact ((Complex.continuous_re.comp hcomp).div_const 2).sub continuous_const
   have hcont_rhs : Continuous (fun t : ℝ ↦ Real.log ((c + |t|) / (2 * Real.pi)) / 2) :=
     (((continuous_const.add continuous_abs).div_const _).log
@@ -560,6 +564,29 @@ private lemma integral_digamma_half_add_one_le {U : ℝ} (hU : 0 ≤ U) :
     nlinarith
   linarith
 
+private lemma re_logDeriv_zetaEntireCompletion_eq_tsum {s : ℂ} (hs : 1 < s.re) :
+    (logDeriv TauCeti.LFunctions.zetaEntireCompletion s).re =
+      ∑' ρ : zetaZeroSupport,
+        ((MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ ρ).toNat : ℝ) *
+          ((s - (ρ : ℂ))⁻¹).re := by
+  have hξ_ne : TauCeti.LFunctions.zetaEntireCompletion s ≠ 0 :=
+    TauCeti.LFunctions.zetaEntireCompletion_ne_zero_of_one_le_re hs.le
+  have hre :=
+    TauCeti.LFunctions.riemannZetaData_hasFunctionalEquation.re_logDeriv_entireCompletion_eq_tsum
+      TauCeti.LFunctions.riemannZetaData_hasMeromorphicContinuation
+      (by
+        rw [TauCeti.LFunctions.riemannZetaData_entireCompletion]
+        exact TauCeti.LFunctions.orderLE_zetaEntireCompletion)
+      (fun z hz ↦ by
+        rw [TauCeti.LFunctions.riemannZetaData_entireCompletion]
+        exact TauCeti.LFunctions.zetaEntireCompletion_ne_zero_of_one_le_re hz)
+      (by
+        rw [TauCeti.LFunctions.riemannZetaData_entireCompletion]
+        exact hξ_ne)
+  rw [TauCeti.LFunctions.riemannZetaData_entireCompletion] at hre
+  simp_rw [one_div] at hre
+  exact hre
+
 /-- **Explicit upper bound on the zero-counting function `N^+(T)`**: for every `T ≥ 1`, letting
 `W = T + 38.15`, the weighted count of nontrivial zeros of `riemannZeta` with `0 < Im ρ ≤ T`
 satisfies
@@ -574,13 +601,17 @@ theorem zetaZeroCountPos_le {T : ℝ} (hT : 1 ≤ T) :
   let F : Finset zetaZeroSupport := zetaZeroFinsetAbs T
   -- Step 1: Lower bound on the integral of `(logDeriv ξ (σ₀ + i t)).re` over `[-U, U]`.
   have hxi_ge : ∀ t : ℝ,
-      ∑ ρ ∈ F, (zetaZeroMult ρ : ℝ) * (((σ₀ : ℂ) + (t : ℂ) * I - (ρ : ℂ))⁻¹).re ≤
+      ∑ ρ ∈ F,
+        ((MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ ρ).toNat : ℝ) *
+          (((σ₀ : ℂ) + (t : ℂ) * I - (ρ : ℂ))⁻¹).re ≤
         (logDeriv TauCeti.LFunctions.zetaEntireCompletion ((σ₀ : ℂ) + (t : ℂ) * I)).re := by
     intro t
     have hsre : 1 < ((σ₀ : ℂ) + (t : ℂ) * I).re := by simp [σ₀]; norm_num
     rw [re_logDeriv_zetaEntireCompletion_eq_tsum hsre]
     refine (summable_zetaZeroMult_mul_re_inv_sub hsre).sum_le_tsum F fun ρ _ ↦ ?_
-    have hρ := re_pos_and_lt_one_of_zetaEntireCompletion_eq_zero (mem_zetaZeroSupport_iff.mp ρ.2)
+    have hρ := Set.mem_Ioo.mp
+      (TauCeti.LFunctions.re_mem_Ioo_of_zetaEntireCompletion_eq_zero
+        (mem_zetaZeroSupport_iff.mp ρ.property))
     have hre_pos : 0 < (((σ₀ : ℂ) + (t : ℂ) * I - (ρ : ℂ))⁻¹).re := by
       rw [Complex.inv_re]
       refine _root_.div_pos (by simp [σ₀]; linarith) (Complex.normSq_pos.mpr fun h0 ↦ ?_)
@@ -594,14 +625,17 @@ theorem zetaZeroCountPos_le {T : ℝ} (hT : 1 ≤ T) :
         logDeriv TauCeti.LFunctions.zetaEntireCompletion (γ t)) :=
       continuous_iff_continuousAt.mpr fun t ↦ by
         have hsre : 1 < (γ t).re := by simp [γ, σ₀]; norm_num
-        have hne := zetaEntireCompletion_ne_zero_of_one_le_re hsre.le
+        have hne := TauCeti.LFunctions.zetaEntireCompletion_ne_zero_of_one_le_re hsre.le
         have hana := TauCeti.LFunctions.differentiable_zetaEntireCompletion.analyticAt (γ t)
         exact (hana.deriv.div hana hne).differentiableAt.continuousAt.comp (hγ.continuousAt)
     exact Complex.continuous_re.comp hcomp
   have hcont_term : ∀ ρ ∈ F, Continuous (fun t : ℝ ↦
-      (zetaZeroMult ρ : ℝ) * (((σ₀ : ℂ) + (t : ℂ) * I - (ρ : ℂ))⁻¹).re) := by
+      ((MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ ρ).toNat : ℝ) *
+        (((σ₀ : ℂ) + (t : ℂ) * I - (ρ : ℂ))⁻¹).re) := by
     intro ρ _
-    have hρ := re_pos_and_lt_one_of_zetaEntireCompletion_eq_zero (mem_zetaZeroSupport_iff.mp ρ.2)
+    have hρ := Set.mem_Ioo.mp
+      (TauCeti.LFunctions.re_mem_Ioo_of_zetaEntireCompletion_eq_zero
+        (mem_zetaZeroSupport_iff.mp ρ.property))
     have hne : ∀ t : ℝ, (σ₀ : ℂ) + (t : ℂ) * I - (ρ : ℂ) ≠ 0 := fun t h0 ↦ by
       have := congrArg Complex.re h0; simp [σ₀] at this; linarith
     exact continuous_const.mul (Complex.continuous_re.comp
@@ -610,13 +644,16 @@ theorem zetaZeroCountPos_le {T : ℝ} (hT : 1 ≤ T) :
       ∫ t in -U..U,
         (logDeriv TauCeti.LFunctions.zetaEntireCompletion ((σ₀ : ℂ) + (t : ℂ) * I)).re := by
     have hsum_int : ∫ t in -U..U, ∑ ρ ∈ F,
-          (zetaZeroMult ρ : ℝ) * (((σ₀ : ℂ) + (t : ℂ) * I - (ρ : ℂ))⁻¹).re =
-        ∑ ρ ∈ F, (zetaZeroMult ρ : ℝ) *
+        ((MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ ρ).toNat : ℝ) *
+          (((σ₀ : ℂ) + (t : ℂ) * I - (ρ : ℂ))⁻¹).re =
+      ∑ ρ ∈ F,
+        ((MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ ρ).toNat : ℝ) *
           ∫ t in -U..U, (((σ₀ : ℂ) + (t : ℂ) * I - (ρ : ℂ))⁻¹).re := by
       rw [intervalIntegral.integral_finsetSum fun ρ hρ ↦ (hcont_term ρ hρ).intervalIntegrable _ _]
       refine Finset.sum_congr rfl fun ρ _ ↦ intervalIntegral.integral_const_mul _ _
     have hint_sum : IntervalIntegrable (fun t : ℝ ↦ ∑ ρ ∈ F,
-        (zetaZeroMult ρ : ℝ) * (((σ₀ : ℂ) + (t : ℂ) * I - (ρ : ℂ))⁻¹).re) volume (-U) U := by
+        ((MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ ρ).toNat : ℝ) *
+          (((σ₀ : ℂ) + (t : ℂ) * I - (ρ : ℂ))⁻¹).re) volume (-U) U := by
       convert IntervalIntegrable.sum (μ := volume) F fun ρ hρ ↦
         (hcont_term ρ hρ).intervalIntegrable (-U) U using 1
       funext t; simp [Finset.sum_apply]
@@ -626,7 +663,9 @@ theorem zetaZeroCountPos_le {T : ℝ} (hT : 1 ≤ T) :
     refine le_trans ?_ hmono
     rw [zetaZeroCountAbs, Nat.cast_sum, Finset.sum_mul]
     refine Finset.sum_le_sum fun ρ hρ ↦ ?_
-    have hρ_re := re_pos_and_lt_one_of_zetaEntireCompletion_eq_zero (mem_zetaZeroSupport_iff.mp ρ.2)
+    have hρ_re := Set.mem_Ioo.mp
+      (TauCeti.LFunctions.re_mem_Ioo_of_zetaEntireCompletion_eq_zero
+        (mem_zetaZeroSupport_iff.mp ρ.property))
     have hρ_im : |(ρ : ℂ).im| ≤ T := mem_zetaZeroFinsetAbs_iff.mp hρ
     have ha_pos : 0 < σ₀ - (ρ : ℂ).re := by dsimp [σ₀]; linarith
     have ha_le : σ₀ - (ρ : ℂ).re ≤ σ₀ := by linarith
@@ -698,8 +737,8 @@ theorem zetaZeroCountPos_le {T : ℝ} (hT : 1 ≤ T) :
     have hγ : Continuous γ := by fun_prop
     have hcomp : Continuous (fun t : ℝ ↦ Complex.digamma (γ t)) :=
       continuous_iff_continuousAt.mpr fun t ↦
-        (differentiableAt_digamma_of_re_pos (by simp [γ, σ₀]; norm_num)).continuousAt.comp
-          (hγ.continuousAt)
+        (Complex.analyticOnNhd_digamma_re_pos _ (by simp [γ, σ₀]; norm_num)).continuousAt.comp
+          hγ.continuousAt
     exact ((Complex.continuous_re.comp hcomp).div_const 2).sub continuous_const
   have hsplit : ∫ t in -U..U,
         (logDeriv TauCeti.LFunctions.zetaEntireCompletion ((σ₀ : ℂ) + (t : ℂ) * I)).re =

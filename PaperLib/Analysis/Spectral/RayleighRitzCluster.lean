@@ -128,8 +128,9 @@ theorem exists_isRitzProjOn_of_finite (a : BilinForm ℝ X) (V_h : Submodule ℝ
   let Φ : V_h →ₗ[ℝ] Module.Dual ℝ V_h := a.restrict V_h
   have hInj : Function.Injective Φ := by
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; intro u hu
-    have hu0 : a u.1 u.1 = 0 := by simpa [Φ] using DFunLike.congr_fun (LinearMap.mem_ker.mp hu) u
-    exact Subtype.ext (ha_pos.eq_zero_of_nonpos u.2 hu0.le)
+    have hu0 : a u.val u.val = 0 := by
+        simpa [Φ] using DFunLike.congr_fun (LinearMap.mem_ker.mp hu) u
+    exact Subtype.ext (ha_pos.eq_zero_of_nonpos u.property hu0.le)
   have hDim : Module.finrank ℝ V_h = Module.finrank ℝ (Module.Dual ℝ V_h) := by
     rw [Module.finrank_eq_card_basis B, Module.finrank_eq_card_basis B.dualBasis]
   let eΦ : V_h ≃ₗ[ℝ] Module.Dual ℝ V_h :=
@@ -138,10 +139,11 @@ theorem exists_isRitzProjOn_of_finite (a : BilinForm ℝ X) (V_h : Submodule ℝ
   let R : X →ₗ[ℝ] Module.Dual ℝ V_h :=
     { toFun := fun v ↦ (a v).domRestrict V_h, map_add' := fun _ _ ↦ by ext; simp,
       map_smul' := fun _ _ ↦ by ext; simp }
-  refine ⟨V_h.subtype.comp (eΦ.symm.toLinearMap.comp R), fun v ↦ ⟨(eΦ.symm (R v)).2, fun w hw ↦ ?_⟩⟩
+  refine ⟨V_h.subtype.comp (eΦ.symm.toLinearMap.comp R), fun v ↦ ⟨(eΦ.symm
+      (R v)).property, fun w hw ↦ ?_⟩⟩
   set u : V_h := eΦ.symm (R v)
   have hu : Φ u = R v := eΦ.apply_symm_apply (R v)
-  have hval : a u.1 w = a v w := by simpa [Φ, R] using DFunLike.congr_fun hu ⟨w, hw⟩
+  have hval : a u.val w = a v w := by simpa [Φ, R] using DFunLike.congr_fun hu ⟨w, hw⟩
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.coe_subtype,
     map_sub, LinearMap.sub_apply]
   exact sub_eq_zero.mpr hval.symm
@@ -193,8 +195,8 @@ lemma injective_domRestrict_of_isRitzProjOn (P_a : X →ₗ[ℝ] X)
     (hlt : ∀ v ∈ E, v ≠ 0 → a (v - P_a v) (v - P_a v) < a v v) :
     Function.Injective (P_a.domRestrict E) := by
   rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; intro v hv; by_contra hvne
-  have hstrict := hlt v.1 v.2 (fun h ↦ hvne (Subtype.ext h))
-  rw [show P_a v.1 = 0 from LinearMap.mem_ker.mp hv, sub_zero] at hstrict
+  have hstrict := hlt v.val v.property (fun h ↦ hvne (Subtype.ext h))
+  rw [show P_a v.val = 0 from LinearMap.mem_ker.mp hv, sub_zero] at hstrict
   exact lt_irrefl _ hstrict
 
 /-- Dimension preservation under `P_a` on any subspace `E` where every nonzero vector satisfies

@@ -54,6 +54,8 @@ over any `LinearOrder α` and arbitrary real weights `w : α → ℝ`.
   Optimization*, Springer (1993), `doi:10.1007/978-3-642-78240-4`.
 - C. Martínez and S. Roura, *Randomized binary search trees*, J. ACM (1998),
   `doi:10.1145/274787.274812`.
+* Sunny Atalig, Marek Chrobak, *A Tight Threshold Bound for Search Trees with 2-way
+  Comparisons*, arXiv:2312.03896 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

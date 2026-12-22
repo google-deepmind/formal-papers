@@ -88,6 +88,12 @@ real module `E` (and any real vector space with negation for differences):
   `DiscreteFractional.caputoFracDiff_half_const_solution_witness`,
   `DiscreteFractional.gamma_caputo_at_one_ne_caputoFracDiff`:
   explicit evaluations, Volterra solution witness, and $\nu = 1$ pole-contrast witness.
+
+## References
+
+* J. Alberto Conejero, Òscar Garibo-i-Orts, Carlos Lizama, *Recovering discrete delayed
+  fractional equations from trajectories*, arXiv:2309.03830 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

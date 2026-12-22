@@ -44,6 +44,11 @@ their `@[megatheorem_corollary]` consequences:
   `ProbabilityTheory.duminilCopin_tassion_teixeira_inhomogeneous_ge`,
   `ProbabilityTheory.duminilCopin_tassion_teixeira_ge_crit`,
   `ProbabilityTheory.hilario_sa_sanchis_teixeira_integral_pos`.
+
+## References
+
+* Lucas Leproult, Maria Eulália Vares, *Critical oriented percolation enhanced along random
+  supercritical horizontal lines*, arXiv:2610.18312 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

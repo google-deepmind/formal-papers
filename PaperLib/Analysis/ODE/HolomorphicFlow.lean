@@ -44,6 +44,12 @@ differential equations:
   a real-analytic ODE `y'(x) = f(x, y(x))`, `y(x₀) = h`.
 - `ODE.not_unique_real_ode_two_sqrt_abs`: sharpness counterexample `y'(x) = 2 * √|y(x)|`,
   `y(0) = 0`, admitting both `0` and `x * |x|` as global solutions.
+
+## References
+
+* Paul Glendinning, S. John Hogan, Martin Homer, Mike R. Jeffrey, Robert Szalai, *Uncountably
+  many cases of Filippov's sewed focus*, arXiv:2306.09743 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

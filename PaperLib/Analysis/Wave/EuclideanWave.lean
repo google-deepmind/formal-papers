@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Euclidean.Volume.Sphere
 
 import PaperLib.Geometry.Sphere.LinearIsometry
 import Mathlib.Analysis.Calculus.Deriv.Prod
-import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import TauCeti.Analysis.InnerProductSpace.Laplacian.ParametricIntegral
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
@@ -89,7 +88,7 @@ theorem sphericalMean_eq_surfaceIntegral_of_finrank_three (hdim : Module.finrank
   have hres : (μHE[2] : Measure E).restrict (sphere 0 1) = (volume : Measure E).toSphere.map (↑) :=
     by simpa [hdim] using (euclideanHausdorffMeasure_restrict_sphere (E := E))
   rw [setIntegral_sphere_eq_smul_setIntegral_sphere_zero_one 2 x hr, hres,
-    (MeasurableEmbedding.subtype_coe isClosed_sphere.measurableSet).integral_map,
+    (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).integral_map,
     sphericalMean_eq_integral, volume_toSphere_univ_of_finrank_three hdim, smul_smul]
   congr 1; field_simp [hr.ne', Real.pi_ne_zero]
 
@@ -204,7 +203,7 @@ theorem kirchhoffWaveOp_add {f₁ f₂ g₁ g₂ : E → F} (hf₁ : ContDiff �
   have hi {h : E → F} (hh : Continuous h) (s : ℝ) :
       Integrable (fun θ : sphere (0 : E) 1 ↦ h (x + (s - τ₀) • (θ : E)))
         (volume : Measure E).toSphere :=
-    (hh.comp (continuous_const.add (continuous_const.smul continuous_subtype_val)))
+    (hh.comp (continuous_const.add (continuous_const.smul continuous_subtypeVal)))
       |>.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have hfun : (fun s ↦ (s - τ₀) • sphericalMean (f₁ + f₂) (s - τ₀) x) =
       (fun s ↦ (s - τ₀) • sphericalMean f₁ (s - τ₀) x) +
@@ -231,7 +230,7 @@ theorem kirchhoffWaveOp_eq_surface (hdim : Module.finrank ℝ E = 3) {f g : E �
   set r : ℝ := τ - τ₀
   have hr : 0 < r := sub_pos.mpr hτ
   have hm : Continuous fun θ : sphere (0 : E) 1 ↦ x + r • (θ : E) :=
-    continuous_const.add (continuous_const.smul continuous_subtype_val)
+    continuous_const.add (continuous_const.smul continuous_subtypeVal)
   have hi {h : sphere (0 : E) 1 → F} (hc : Continuous h) :
       Integrable h (volume : Measure E).toSphere :=
     hc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
@@ -239,7 +238,7 @@ theorem kirchhoffWaveOp_eq_surface (hdim : Module.finrank ℝ E = 3) {f g : E �
       (volume : Measure E).toSphere := hi (hf.continuous.comp hm)
   have hidf : Integrable (fun θ : sphere (0 : E) 1 ↦ r • fderiv ℝ f (x + r • (θ : E)) (θ : E))
       (volume : Measure E).toSphere := hi (continuous_const.smul
-    (((hf.continuous_fderiv one_ne_zero).comp hm).clm_apply continuous_subtype_val))
+    (((hf.continuous_fderiv one_ne_zero).comp hm).clm_apply continuous_subtypeVal))
   have hig : Integrable (fun θ : sphere (0 : E) 1 ↦ r • g (x + r • (θ : E)))
       (volume : Measure E).toSphere := hi (continuous_const.smul (hg.comp hm))
   rw [kirchhoffWaveOp_eq_expanded hf, kirchhoffWaveOpExpanded_def, kirchhoffWaveOpSurface_def,
@@ -338,41 +337,6 @@ theorem deriv_kirchhoffWaveOp_self [Nontrivial E] [CompleteSpace F] {f g : E →
       (hasDerivAt_sphericalMean (hf.of_le (by norm_num)) 0 x).differentiableAt]
   simp
 
-omit [MeasurableSpace E] [BorelSpace E] in
-private lemma laplacian_fderiv_apply_eq_fderiv_laplacian {f : E → F} (hf : ContDiff ℝ 3 f)
-    (z v : E) : Δ (fun y ↦ fderiv ℝ f y v) z = fderiv ℝ (Δ f) z v := by
-  have hD1 : ContDiff ℝ 2 (fderiv ℝ f) := hf.fderiv_right (by norm_num)
-  have hD2 : ContDiff ℝ 1 (fderiv ℝ (fderiv ℝ f)) := hD1.fderiv_right le_rfl
-  set D2 := fderiv ℝ (fderiv ℝ f); set b := stdOrthonormalBasis ℝ E
-  have hD2d := (hD2.differentiable one_ne_zero z).hasFDerivAt
-  let ev (w : E) := ContinuousLinearMap.apply ℝ F w
-  let ev1 (w : E) := ContinuousLinearMap.apply ℝ (E →L[ℝ] F) w
-  have hL : fderiv ℝ (Δ f) z v = ∑ i, fderiv ℝ D2 z v (b i) (b i) := by
-    have hfd : HasFDerivAt (Δ f) (traceL.comp (fderiv ℝ D2 z)) z := by
-      rw [show Δ f = traceL ∘ D2 from funext (laplacian_eq_traceL f)]
-      exact traceL.hasFDerivAt.comp z hD2d
-    rw [hfd.fderiv, ContinuousLinearMap.comp_apply, traceL_apply]
-  have hR : Δ (fun y ↦ fderiv ℝ f y v) z = ∑ i, fderiv ℝ D2 z (b i) (b i) v := by
-    have h1 : fderiv ℝ (fun y ↦ fderiv ℝ f y v) = fun y ↦ (ev v).comp (D2 y) := funext fun y ↦
-      ((ev v).hasFDerivAt.comp y (hD1.differentiable (by norm_num) y).hasFDerivAt).fderiv
-    have h2 : fderiv ℝ (fderiv ℝ (fun y ↦ fderiv ℝ f y v)) z =
-        (ContinuousLinearMap.compL ℝ E (E →L[ℝ] F) F (ev v)).comp (fderiv ℝ D2 z) := by
-      rw [h1]
-      exact ((ContinuousLinearMap.compL ℝ E (E →L[ℝ] F) F (ev v)).hasFDerivAt.comp z hD2d).fderiv
-    rw [laplacian_eq_traceL, h2, traceL_apply]; simp [ev]; rfl
-  rw [hL, hR]; refine Finset.sum_congr rfl fun i _ ↦ ?_
-  set w := b i
-  have hsym2 : (fun y ↦ D2 y v w) = fun y ↦ D2 y w v := funext fun y ↦
-    (hf.of_le (by norm_num) : ContDiff ℝ 2 f).contDiffAt.isSymmSndFDerivAt (by simp) v w
-  have ha : HasFDerivAt (fun y ↦ D2 y v w) (((ev w).comp (ev1 v)).comp (fderiv ℝ D2 z)) z :=
-    ((ev w).comp (ev1 v)).hasFDerivAt.comp z hD2d
-  have hb : HasFDerivAt (fun y ↦ D2 y w v) (((ev v).comp (ev1 w)).comp (fderiv ℝ D2 z)) z :=
-    ((ev v).comp (ev1 w)).hasFDerivAt.comp z hD2d
-  rw [hsym2] at ha
-  have hstep : fderiv ℝ D2 z w v w = fderiv ℝ D2 z w w v := by
-    simpa [ev, ev1] using congrArg (fun L : E →L[ℝ] F ↦ L w) (ha.unique hb)
-  rw [← hstep, hD1.contDiffAt.isSymmSndFDerivAt (x := z) (by simp) w v]
-
 /-- **Spatial Laplacian commutation with the radial derivative mean.** For `f ∈ C^3(E, F)` with
 values in a Banach space, `Δ (fun y ↦ R_f(r, y)) x = R_{Δ f}(r, x)`. -/
 theorem laplacian_radialDerivSphericalMean [CompleteSpace F] {f : E → F} (hf : ContDiff ℝ 3 f)
@@ -385,19 +349,21 @@ theorem laplacian_radialDerivSphericalMean [CompleteSpace F] {f : E → F} (hf :
       (1 : ℝ) • fderiv ℝ f (y + r • (θ : E)) (θ : E) ∂(volume : Measure E).toSphere) :=
     contDiffOn_univ.mp (contDiffOn_integral_smul_of_contDiffOn (n := 2) (g := fun _ ↦ (1 : ℝ))
       (ι := (Subtype.val : sphere (0 : E) 1 → E)) (integrable_const (1 : ℝ))
-      continuous_subtype_val isOpen_univ hF (U := univ) (fun _ _ _ ↦ mem_univ _))
+      continuous_subtypeVal isOpen_univ hF (U := univ) (fun _ _ _ ↦ mem_univ _))
   rw [show (fun y ↦ radialDerivSphericalMean f r y) = ((volume : Measure E).toSphere.real univ)⁻¹ •
       fun y ↦ ∫ θ : sphere (0 : E) 1, (1 : ℝ) • fderiv ℝ f (y + r • (θ : E)) (θ : E)
         ∂(volume : Measure E).toSphere from
       funext fun y ↦ by simp [radialDerivSphericalMean_eq_integral],
     laplacian_smul _ hc2.contDiffAt, laplacian_integral_smul_of_contDiffOn (g := fun _ ↦ (1 : ℝ))
       (ι := (Subtype.val : sphere (0 : E) 1 → E)) (integrable_const (1 : ℝ))
-      continuous_subtype_val isOpen_univ hF (fun _ ↦ mem_univ _),
+      continuous_subtypeVal isOpen_univ hF (fun _ ↦ mem_univ _),
     radialDerivSphericalMean_eq_integral]
   simp only [one_smul]; congr 1; refine integral_congr_ae (ae_of_all _ fun θ ↦ ?_)
   change Δ (fun y ↦ fderiv ℝ f (y + r • (θ : E)) (θ : E)) x = _
   rw [laplacian_comp_add_right (f := fun y ↦ fderiv ℝ f y (θ : E))]
-  exact laplacian_fderiv_apply_eq_fderiv_laplacian hf (x + r • (θ : E)) (θ : E)
+  have hclm := ((hf.fderiv_right (by norm_num)).contDiffAt
+    (x := x + r • (θ : E))).laplacian_CLM_comp_left (l := ContinuousLinearMap.apply ℝ F (θ : E))
+  simpa [Function.comp_def, hf.contDiffAt.laplacian_fderiv] using hclm
 
 /-- **Classical three-dimensional wave equation (Cauchy problem).** In three dimensions, if
 `f ∈ C^3(E, F)` and `g ∈ C^2(E, F)`, then `u(τ, x) = kirchhoffWaveOp f g τ₀ τ x` solves
@@ -774,7 +740,7 @@ theorem euclideanHausdorffMeasure_closedSphericalCap_of_finrank_three
     μHE[2] (Subtype.val '' closedSphericalCap u t) = ENNReal.ofReal (2 * Real.pi * (1 - t)) := by
   have h := toSphere_closedSphericalCap_of_finrank_three hdim hu ht
   rwa [toSphere_volume_eq_comap_euclideanHausdorffMeasure,
-    (MeasurableEmbedding.subtype_coe isClosed_sphere.measurableSet).comap_apply, hdim] at h
+    (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).comap_apply, hdim] at h
 
 /-- **Normalized sphere-ball intersection bound (`toSphere`, `ℝ≥0∞`).** In three dimensions, for
 `r > 0` and `R ≥ 0`, the unit-sphere measure of `{θ | x + r • θ ∈ closedBall x₀ R}` is at most
@@ -866,7 +832,7 @@ theorem euclideanHausdorffMeasure_sphere_inter_closedBall_le (hdim : Module.finr
     rw [inter_comm, ← Measure.restrict_apply isClosed_closedBall.measurableSet,
       euclideanHausdorffMeasure_restrict_sphere_eq_smul_map 2 x hr, smul_apply,
       Measure.map_apply (by fun_prop) isClosed_closedBall.measurableSet, hres,
-      Measure.map_apply measurable_subtype_coe
+      Measure.map_apply measurable_subtypeVal
         (isClosed_closedBall.measurableSet.preimage (by fun_prop)),
       smul_eq_mul]; rfl
   rw [hmeas]

@@ -40,12 +40,12 @@ theorem isClosed_of_isLine [T2Space S] {L : Set S} (h : IsLine L) : IsClosed L :
 theorem IsLineWithEnds.left_mem {L : Set S} {a b : S} (h : IsLineWithEnds L a b) :
     a ∈ L := by
   obtain ⟨f, h0, _⟩ := h
-  exact h0 ▸ (f 0).2
+  exact h0 ▸ (f 0).property
 
 theorem IsLineWithEnds.right_mem {L : Set S} {a b : S} (h : IsLineWithEnds L a b) :
     b ∈ L := by
   obtain ⟨f, _, h1⟩ := h
-  exact h1 ▸ (f 1).2
+  exact h1 ▸ (f 1).property
 
 theorem IsLineWithEnds.isLine {L : Set S} {a b : S} (h : IsLineWithEnds L a b) :
     IsLine L := by
@@ -106,18 +106,18 @@ theorem exists_discBall_subset_of_isOpen [CompactSpace S] {h : S → ℂ}
 /-- Uniform radius `δ > 0` for all regions `r : G.R` so that `discBall h (w_of r) δ ⊆ r.1`. -/
 theorem exists_uniform_discBall_radius (hS : IsClosedDiscSpace S) {G : Drawing S}
     (hProper : G.IsProper) {h : S → ℂ} (hh : Continuous h) (hinj : Function.Injective h)
-    (w_of : G.R → S) (hw_in : ∀ r : G.R, w_of r ∈ r.1) :
-    ∃ δ > 0, δ < 1 / 2 ∧ ∀ r : G.R, discBall h (w_of r) δ ⊆ r.1 := by
+    (w_of : G.R → S) (hw_in : ∀ r : G.R, w_of r ∈ r.val) :
+    ∃ δ > 0, δ < 1 / 2 ∧ ∀ r : G.R, discBall h (w_of r) δ ⊆ r.val := by
   classical
   have : CompactSpace S := compactSpace_of_isClosedDiscSpace hS
   have : LocallyPathConnectedSpace S := locallyPathConnectedSpace_of_isClosedDiscSpace hS
   have hR_fin : G.R.Finite := disc_finite_R hS G hProper
   have : Finite G.R := hR_fin.to_subtype
-  have hex : ∀ r : G.R, ∃ δ > 0, discBall h (w_of r) δ ⊆ r.1 :=
-    fun r => exists_discBall_subset_of_isOpen hh hinj (region_isOpen r.2) (hw_in r)
+  have hex : ∀ r : G.R, ∃ δ > 0, discBall h (w_of r) δ ⊆ r.val :=
+    fun r => exists_discBall_subset_of_isOpen hh hinj (region_isOpen r.property) (hw_in r)
   choose δ_of hδ_pos hδ_sub using hex
   have h_all : ∀ F : Finset G.R, ∃ δ > 0, δ < 1 / 2 ∧
-      ∀ r ∈ F, discBall h (w_of r) δ ⊆ r.1 := by
+      ∀ r ∈ F, discBall h (w_of r) δ ⊆ r.val := by
     intro F
     induction F using Finset.induction_on with
     | empty =>
@@ -144,7 +144,7 @@ theorem radMap_arg_mem_closedBall {h : S → ℂ}
     (hmem : ∀ x : S, h x ∈ closedBall (0 : ℂ) 1) (w y : S) (t : I) :
     (1 - (t : ℝ)) • h w + (t : ℝ) • h y ∈ closedBall (0 : ℂ) 1 :=
   convex_closedBall (0 : ℂ) 1 (hmem w) (hmem y)
-    (sub_nonneg.mpr t.2.2) t.2.1 (sub_add_cancel 1 (t : ℝ))
+    (sub_nonneg.mpr t.property.2) t.property.1 (sub_add_cancel 1 (t : ℝ))
 
 omit [TopologicalSpace S] in
 theorem h_radMap {h : S → ℂ} {g : ℂ → S}
@@ -171,7 +171,7 @@ theorem dist_h_radMap {h : S → ℂ} {g : ℂ → S}
   rw [h_radMap hmem hgr, dist_eq_norm, dist_eq_norm]
   have heq : (1 - (t : ℝ)) • h w + (t : ℝ) • h y - h w = (t : ℝ) • (h y - h w) := by
     module
-  rw [heq, norm_smul, Real.norm_of_nonneg t.2.1]
+  rw [heq, norm_smul, Real.norm_of_nonneg t.property.1]
 
 theorem radMap_notMem_bd {h : S → ℂ} {g : ℂ → S}
     (hmem : ∀ x : S, h x ∈ closedBall (0 : ℂ) 1)
@@ -183,12 +183,12 @@ theorem radMap_notMem_bd {h : S → ℂ} {g : ℂ → S}
   have hw_norm : ‖h w‖ ≤ 1 := mem_closedBall_zero_iff.mp (hmem w)
   have hy_norm : ‖h y‖ < 1 := mem_ball_zero_iff.mp ((hball_iff y).mp hy)
   have ht_pos : (0 : ℝ) < t := ht
-  have ht1 : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.2.2
+  have ht1 : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.property.2
   calc
     ‖(1 - (t : ℝ)) • h w + (t : ℝ) • h y‖
       ≤ ‖(1 - (t : ℝ)) • h w‖ + ‖(t : ℝ) • h y‖ := norm_add_le _ _
     _ = (1 - (t : ℝ)) * ‖h w‖ + (t : ℝ) * ‖h y‖ := by
-      rw [norm_smul, norm_smul, Real.norm_of_nonneg ht1, Real.norm_of_nonneg t.2.1]
+      rw [norm_smul, norm_smul, Real.norm_of_nonneg ht1, Real.norm_of_nonneg t.property.1]
     _ < (1 - (t : ℝ)) * 1 + (t : ℝ) * 1 := by
       nlinarith
     _ = 1 := by ring
@@ -236,7 +236,7 @@ theorem range_radMap_subset_discBall {h : S → ℂ} {g : ℂ → S}
   change dist (h (radMap h g w y t)) (h w) ≤ δ
   rw [dist_h_radMap hmem hgr, hy.1]
   have hδ : 0 ≤ δ := by rw [← hy.1]; exact dist_nonneg
-  nlinarith [t.2.1, t.2.2]
+  nlinarith [t.property.1, t.property.2]
 
 theorem range_radMap_inter_discSphere {h : S → ℂ} {g : ℂ → S}
     (hmem : ∀ x : S, h x ∈ closedBall (0 : ℂ) 1)
@@ -300,18 +300,18 @@ theorem zStub_zero (sgn : Bool) : zStub sgn 0 = 0 := by
   simp [zStub]
 
 theorem norm_zStub (sgn : Bool) (t : I) : ‖zStub sgn t‖ = (t : ℝ) / 2 := by
-  simp only [zStub, norm_smul, Real.norm_of_nonneg t.2.1]
+  simp only [zStub, norm_smul, Real.norm_of_nonneg t.property.1]
   cases sgn <;> simp <;> ring
 
 theorem zStub_mem_closedBall_half (sgn : Bool) (t : I) :
     zStub sgn t ∈ closedBall (0 : ℂ) (1 / 2) := by
   rw [mem_closedBall_zero_iff, norm_zStub]
-  linarith [t.2.2]
+  linarith [t.property.2]
 
 theorem zStub_mem_ball_one (sgn : Bool) (t : I) :
     zStub sgn t ∈ ball (0 : ℂ) 1 := by
   rw [mem_ball_zero_iff, norm_zStub]
-  linarith [t.2.2]
+  linarith [t.property.2]
 
 theorem zStub_mem_closedBall_one (sgn : Bool) (t : I) :
     zStub sgn t ∈ closedBall (0 : ℂ) 1 :=
@@ -359,7 +359,7 @@ theorem stub_inter_stub_opposite {φ : ℂ → S} (hφi : InjOn φ (closedBall (
     have him := congrArg Complex.im hz
     rw [zStub_im, zStub_im] at him
     simp only [Bool.false_eq_true, ↓reduceIte] at him
-    have hs0 : (s : ℝ) = 0 := by linarith [s.2.1, t.2.1]
+    have hs0 : (s : ℝ) = 0 := by linarith [s.property.1, t.property.1]
     have hs : s = 0 := Subtype.ext hs0
     rw [hs, zStub_zero]
   · rintro rfl
@@ -512,7 +512,7 @@ theorem exists_truncated_spoke_of_connected (hS : IsClosedDiscSpace S)
     obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hopen_pre τ hlt
     let t' : ℝ := max 0 ((τ : ℝ) - ε / 2)
     have ht'_mem : t' ∈ Icc (0 : ℝ) 1 :=
-      ⟨le_max_left _ _, max_le zero_le_one (by linarith [τ.2.2])⟩
+      ⟨le_max_left _ _, max_le zero_le_one (by linarith [τ.property.2])⟩
     let t_sub : I := ⟨t', ht'_mem⟩
     have ht_lt : t_sub < τ := by
       change max 0 ((τ : ℝ) - ε / 2) < (τ : ℝ)
@@ -525,7 +525,7 @@ theorem exists_truncated_spoke_of_connected (hS : IsClosedDiscSpace S)
       linarith
     exact hbefore_τ t_sub ht_lt (discOpenBall_subset_discBall h w δ (hball ht_in_ball))
   let α₁ : I → S := pieceA α 0 τ
-  have hα₁_arc : IsArcMap α₁ := isArcMap_pieceA hα_arc le_rfl hτ_pos' τ.2.2
+  have hα₁_arc : IsArcMap α₁ := isArcMap_pieceA hα_arc le_rfl hτ_pos' τ.property.2
   have hα₁_0 : α₁ 0 = stub 1 := by
     dsimp [α₁]
     rw [pieceA_zero]
@@ -533,14 +533,14 @@ theorem exists_truncated_spoke_of_connected (hS : IsClosedDiscSpace S)
   have hα₁_1 : α₁ 1 = y := by dsimp [α₁]; rw [pieceA_one, extI_coe]
   have hα₁_range : range α₁ = α '' Icc 0 τ := by
     dsimp [α₁]
-    rw [range_pieceA α le_rfl hτ_pos'.le τ.2.2]
+    rw [range_pieceA α le_rfl hτ_pos'.le τ.property.2]
     ext z
     constructor
     · rintro ⟨r, hr, rfl⟩
-      have hrI : r ∈ Icc (0 : ℝ) 1 := ⟨hr.1, hr.2.trans τ.2.2⟩
+      have hrI : r ∈ Icc (0 : ℝ) 1 := ⟨hr.1, hr.2.trans τ.property.2⟩
       exact ⟨⟨r, hrI⟩, hr, (extI_of_mem α hrI).symm⟩
     · rintro ⟨t, ht, rfl⟩
-      exact ⟨t.1, ht, extI_coe α t⟩
+      exact ⟨t.val, ht, extI_coe α t⟩
   have hα₁_Ω : range α₁ ⊆ Ω := by
     rw [hα₁_range]
     exact (image_subset_range α _).trans hα_Ω
@@ -590,8 +590,8 @@ theorem exists_truncated_spoke_of_connected (hS : IsClosedDiscSpace S)
   have hu₀_pos' : (0 : ℝ) < u₀ := hu₀_pos
   let β₀ : I → S := pieceA stub 0 u₀
   let α₂ : I → S := pieceA α₁ s₀ 1
-  have hβ₀_arc : IsArcMap β₀ := isArcMap_pieceA hstub_arc le_rfl hu₀_pos' u₀.2.2
-  have hα₂_arc : IsArcMap α₂ := isArcMap_pieceA hα₁_arc s₀.2.1 hs₀_lt' le_rfl
+  have hβ₀_arc : IsArcMap β₀ := isArcMap_pieceA hstub_arc le_rfl hu₀_pos' u₀.property.2
+  have hα₂_arc : IsArcMap α₂ := isArcMap_pieceA hα₁_arc s₀.property.1 hs₀_lt' le_rfl
   have hβ₀_0 : β₀ 0 = stub 0 := by
     dsimp [β₀]
     rw [pieceA_zero]
@@ -604,24 +604,24 @@ theorem exists_truncated_spoke_of_connected (hS : IsClosedDiscSpace S)
     exact (extI_coe α₁ 1).trans hα₁_1
   have hβ₀_range : range β₀ = stub '' Icc 0 u₀ := by
     dsimp [β₀]
-    rw [range_pieceA stub le_rfl hu₀_pos'.le u₀.2.2]
+    rw [range_pieceA stub le_rfl hu₀_pos'.le u₀.property.2]
     ext z
     constructor
     · rintro ⟨r, hr, rfl⟩
-      have hrI : r ∈ Icc (0 : ℝ) 1 := ⟨hr.1, hr.2.trans u₀.2.2⟩
+      have hrI : r ∈ Icc (0 : ℝ) 1 := ⟨hr.1, hr.2.trans u₀.property.2⟩
       exact ⟨⟨r, hrI⟩, hr, (extI_of_mem stub hrI).symm⟩
     · rintro ⟨t, ht, rfl⟩
-      exact ⟨t.1, ht, extI_coe stub t⟩
+      exact ⟨t.val, ht, extI_coe stub t⟩
   have hα₂_range : range α₂ = α₁ '' Icc s₀ 1 := by
     dsimp [α₂]
-    rw [range_pieceA α₁ s₀.2.1 hs₀_lt'.le le_rfl]
+    rw [range_pieceA α₁ s₀.property.1 hs₀_lt'.le le_rfl]
     ext z
     constructor
     · rintro ⟨r, hr, rfl⟩
-      have hrI : r ∈ Icc (0 : ℝ) 1 := ⟨s₀.2.1.trans hr.1, hr.2⟩
+      have hrI : r ∈ Icc (0 : ℝ) 1 := ⟨s₀.property.1.trans hr.1, hr.2⟩
       exact ⟨⟨r, hrI⟩, hr, (extI_of_mem α₁ hrI).symm⟩
     · rintro ⟨t, ht, rfl⟩
-      exact ⟨t.1, ht, extI_coe α₁ t⟩
+      exact ⟨t.val, ht, extI_coe α₁ t⟩
   have hβ₀_L : IsLineWithEnds (range β₀) (stub 0) (stub u₀) := by
     have hL := IsArcMap.isLineWithEnds hβ₀_arc
     rwa [hβ₀_0, hβ₀_1] at hL
@@ -682,14 +682,14 @@ theorem isPathConnected_sdiff_right_and_closure [T2Space S] {L : Set S} {u v : S
   have huv : u ≠ v := fun he => by
     have : f 0 = f 1 := Subtype.ext (by rw [h0, h1, he])
     exact zero_ne_one (f.injective this)
-  let g : I → S := fun t => (f t).1
-  have hgc : Continuous g := continuous_subtype_val.comp f.continuous
+  let g : I → S := fun t => (f t).val
+  have hgc : Continuous g := continuous_subtypeVal.comp f.continuous
   have hgi : Function.Injective g := fun s t h => f.injective (Subtype.ext h)
   have hg0 : g 0 = u := h0
   have hg1 : g 1 = v := h1
   have hrange : range g = L := by
     ext x
-    exact ⟨by rintro ⟨t, rfl⟩; exact (f t).2, fun hx => ⟨f.symm ⟨x, hx⟩, by simp [g]⟩⟩
+    exact ⟨by rintro ⟨t, rfl⟩; exact (f t).property, fun hx => ⟨f.symm ⟨x, hx⟩, by simp [g]⟩⟩
   have hsdiff : L \ {v} = g '' Ico (0 : I) 1 := by
     ext x
     simp only [mem_sdiff, mem_singleton_iff, mem_image, mem_Ico]
@@ -707,7 +707,7 @@ theorem isPathConnected_sdiff_right_and_closure [T2Space S] {L : Set S} {u v : S
     ext t
     constructor
     · intro ht
-      exact ⟨t.1, ⟨ht.1, ht.2⟩, projIcc_val zero_le_one t⟩
+      exact ⟨t.val, ⟨ht.1, ht.2⟩, projIcc_val zero_le_one t⟩
     · rintro ⟨r, hr, rfl⟩
       rw [mem_Ico, ← Subtype.coe_le_coe, ← Subtype.coe_lt_coe,
         projIcc_of_mem zero_le_one (Ico_subset_Icc_self hr)]
@@ -743,8 +743,8 @@ theorem exists_dual_drawing_of_spokes [T2Space S] {G : Drawing S}
     ∃ (G_dual : Drawing S) (edgeEquiv : G.E ≃ G_dual.E),
       G_dual.V = W ∧
       G_dual.U = W ∪ (⋃ e : G.E, (H e true ∪ H e false)) ∧
-      (∀ e : G.E, (edgeEquiv e).1 = (H e true ∪ H e false) \ W) ∧
-      (∀ e : G.E, G_dual.toGraph.IsLink (edgeEquiv e).1 (w_end e true) (w_end e false)) := by
+      (∀ e : G.E, (edgeEquiv e).val = (H e true ∪ H e false) \ W) ∧
+      (∀ e : G.E, G_dual.toGraph.IsLink (edgeEquiv e).val (w_end e true) (w_end e false)) := by
   classical
   have : Finite G.E := G.finite_edges.to_subtype
   let _ : Fintype G.E := Fintype.ofFinite G.E
@@ -890,7 +890,7 @@ theorem exists_dual_drawing_of_spokes [T2Space S] {G : Drawing S}
     exact ⟨e, rfl⟩
   let edgeEquiv : G.E ≃ G_dual.E := Equiv.ofBijective f_equiv hf_bij
   refine ⟨G_dual, edgeEquiv, rfl, rfl, fun e => rfl, fun e => ?_⟩
-  refine ⟨(edgeEquiv e).2, hw_mem e true, hw_mem e false, ?_⟩
+  refine ⟨(edgeEquiv e).property, hw_mem e true, hw_mem e false, ?_⟩
   change closure (eStar e) ∩ W = {w_end e true, w_end e false}
   rw [heStar_cl e, hK_W e]
 

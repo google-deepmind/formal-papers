@@ -3,10 +3,11 @@ module
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.Analysis.Normed.Group.LocallyBounded
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Complex.OpenMapping
 import Mathlib.Data.Nat.Nth
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 
 /-!
 # Normal Families, Fatou Sets, and Julia Sets of Holomorphic Maps
@@ -43,6 +44,12 @@ Fatou/Julia decompositions of constant maps and degree-$d$ monomials $z \mapsto 
 - `Dynamics.fatouSet_const`, `Dynamics.juliaSet_const`, `Dynamics.juliaSet_pow`,
   `Dynamics.fatouSet_pow`: explicit Fatou and Julia sets for constant maps and monomials
   $z \mapsto z^d$ ($d \ge 2$), together with nontriviality witnesses.
+
+## References
+
+* Bishnu Hari Subedi, Ajaya Singh, *Dynamics on the Wandering Components of the Fatou Set of
+  Three Transcendental Entire Functions and Their Composites*, arXiv:1803.09259 (2018) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -237,9 +244,9 @@ private lemma exists_const_or_strictMono_comp (k : ℕ → ℕ) :
   · left
     have : Finite (Set.range k) := hfin
     obtain ⟨y, hy⟩ := Finite.exists_infinite_fiber (fun n ↦ (⟨k n, ⟨n, rfl⟩⟩ : Set.range k))
-    have hinf : {n : ℕ | k n = y.1}.Infinite :=
+    have hinf : {n : ℕ | k n = y.val}.Infinite :=
       (Set.infinite_coe_iff.mp hy).mono fun _ hn ↦ congrArg Subtype.val (mem_singleton_iff.mp hn)
-    exact ⟨y.1, Nat.nth (fun n ↦ k n = y.1), Nat.nth_strictMono hinf,
+    exact ⟨y.val, Nat.nth (fun n ↦ k n = y.val), Nat.nth_strictMono hinf,
       fun j ↦ Nat.nth_mem_of_infinite hinf j⟩
   · right
     have hinf : (Set.range k).Infinite := Set.not_finite.mp hfin
@@ -276,13 +283,13 @@ private lemma exists_strictMono_mod_eq {m : ℕ} (hm : 0 < m) (k : ℕ → ℕ) 
   classical
   have : Nonempty (Fin m) := ⟨⟨0, hm⟩⟩
   obtain ⟨r, hr⟩ := Finite.exists_infinite_fiber (fun j : ℕ ↦ (⟨k j % m, Nat.mod_lt _ hm⟩ : Fin m))
-  have hinf : {j : ℕ | k j % m = r.1}.Infinite := by
+  have hinf : {j : ℕ | k j % m = r.val}.Infinite := by
     refine (Set.infinite_coe_iff.mp hr).mono fun j hj ↦ ?_
     have hj' : (⟨k j % m, Nat.mod_lt _ hm⟩ : Fin m) = r := hj
     exact congrArg Fin.val hj'
-  let ψ : ℕ → ℕ := Nat.nth (fun j ↦ k j % m = r.1)
-  refine ⟨r.1, r.2, ψ, Nat.nth_strictMono hinf, fun i ↦ ?_⟩
-  have hmod : k (ψ i) % m = r.1 := Nat.nth_mem_of_infinite hinf i
+  let ψ : ℕ → ℕ := Nat.nth (fun j ↦ k j % m = r.val)
+  refine ⟨r.val, r.isLt, ψ, Nat.nth_strictMono hinf, fun i ↦ ?_⟩
+  have hmod : k (ψ i) % m = r.val := Nat.nth_mem_of_infinite hinf i
   have hdiv := Nat.div_add_mod (k (ψ i)) m
   omega
 
@@ -343,7 +350,8 @@ theorem isNormalFamilyOn_iff_isLocallyBoundedOn {ℱ : Set (ℂ → ℂ)} {U : S
     intro K hKU hK
     by_contra hnot; push Not at hnot
     choose f_sub z_sub hz_sub hgt using fun n : ℕ ↦ hnot n
-    obtain ⟨φ, h, hφ, hh_diff, hh_conv⟩ := hnorm (fun n ↦ (f_sub n : ℂ → ℂ)) fun n ↦ (f_sub n).2
+    obtain ⟨φ, h, hφ, hh_diff, hh_conv⟩ :=
+        hnorm (fun n ↦ (f_sub n : ℂ → ℂ)) fun n ↦ (f_sub n).property
     have hK_unif : TendstoUniformlyOn (fun k ↦ (f_sub (φ k) : ℂ → ℂ)) h atTop K :=
       (tendstoLocallyUniformlyOn_iff_forall_isCompact hU).mp hh_conv K hKU hK
     obtain ⟨C, hC⟩ := (hK.image_of_continuousOn
@@ -910,7 +918,7 @@ theorem exists_isNormalFamilyOn_and_not_isNormalFamilyOn :
     ⟨Set.range fun n : ℕ ↦ fun z : ℂ ↦ z + (n : ℂ), ?_⟩⟩
   · rw [isNormalFamilyOn_iff_isLocallyBoundedOn isOpen_ball]
     · refine TauCeti.isLocallyBoundedOn_of_forall_norm_le (C := 1) fun f z hz ↦ ?_
-      obtain ⟨n, hf⟩ := f.2
+      obtain ⟨n, hf⟩ := f.property
       have hfn : (f : ℂ → ℂ) z = (fun w : ℂ ↦ w ^ 2)^[n] z := congrFun hf.symm z
       rw [hfn, pow_iterate, norm_pow]
       exact pow_le_one₀ (norm_nonneg z) (mem_ball_zero_iff.mp hz).le

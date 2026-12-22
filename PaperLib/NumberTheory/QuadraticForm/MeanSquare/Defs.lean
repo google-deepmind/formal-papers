@@ -2,6 +2,7 @@ module
 
 public import PaperLib.NumberTheory.ModularForms.LatticeJacobiTheta
 public import PaperLib.NumberTheory.QuadraticForm.BinaryRepresentation.DivisorSum
+public import TauCeti.NumberTheory.BinaryQuadraticForm.Reflection
 
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
@@ -10,7 +11,7 @@ import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 This module develops reusable arithmetic infrastructure under standard Lean axioms for half-Gram
 representation numbers of even positive-definite symmetric integer matrices, their bridge to
-`TauCeti.BinaryQuadraticForm ℤ`, and W. Müller's multiplicative binary mean-square factor and
+`TauCeti.BinaryQuadraticForm`, and W. Müller's multiplicative binary mean-square factor and
 constant:
 
 * `ModularForm.intGramQuad`, `ModularForm.IsPrimitiveEvenPosDefGram`,
@@ -18,9 +19,10 @@ constant:
   even positive-definite Gram matrices, prime-divisibility characterization, and finite norm-shell
   representation counts `r_Q(n)`.
 * `TauCeti.BinaryQuadraticForm.evenGram`: associated `2 × 2` even Gram matrix
-  `![![2a, b], ![b, 2c]]` of a binary quadratic form, with determinant `-f.discrim`, quadratic-form
-  evaluation identity, characterizations of `IsEvenPosDefGram` and `IsPrimitiveEvenPosDefGram`,
-  and equality `gramReprCount f.evenGram n = f.reprCount n` for positive-definite forms.
+  `![![2a, b], ![b, 2c]]` of a binary quadratic form over any commutative ring `R`, with determinant
+  `-f.discrim`, quadratic-form evaluation, `SL(2, R)` congruence, reflection, and base-change
+  identities, plus integer specializations (`intGramQuad_evenGram`, `isEvenPosDefGram_evenGram`,
+  `isPrimitiveEvenPosDefGram_evenGram`, `gramReprCount_evenGram`).
 * `ModularForm.mullerFactor`, `ModularForm.mullerBinaryConst`: W. Müller's multiplicative factor
   `A(q)` and binary mean-square constant `A_q = 12 (A(q) / q) ∏_{p ∣ q} (1 + 1 / p)⁻¹`, with
   multiplicativity, prime-power formulas, positivity, and evaluations `A_3 = 6`, `A_4 = 4`, and
@@ -40,7 +42,10 @@ constant:
   `ModularForm.gramReprCount_zero`, `ModularForm.gramReprCount_two_smul_mul_two`,
   `ModularForm.gramReprCount_two_smul_mul_two_add_one`.
 * `TauCeti.BinaryQuadraticForm.evenGram`, `TauCeti.BinaryQuadraticForm.det_evenGram`,
-  `TauCeti.BinaryQuadraticForm.intGramQuad_evenGram`,
+  `TauCeti.BinaryQuadraticForm.dotProduct_evenGram_mulVec`,
+  `TauCeti.BinaryQuadraticForm.vec_dotProduct_evenGram_mulVec`,
+  `TauCeti.BinaryQuadraticForm.evenGram_smul`, `TauCeti.BinaryQuadraticForm.evenGram_reflected`,
+  `TauCeti.BinaryQuadraticForm.evenGram_map`, `TauCeti.BinaryQuadraticForm.intGramQuad_evenGram`,
   `TauCeti.BinaryQuadraticForm.isEvenPosDefGram_evenGram`,
   `TauCeti.BinaryQuadraticForm.isPrimitiveEvenPosDefGram_evenGram`,
   `TauCeti.BinaryQuadraticForm.gramReprCount_evenGram`.
@@ -49,9 +54,14 @@ constant:
   `ModularForm.mullerFactor_pos`, `ModularForm.mullerBinaryConst`,
   `ModularForm.mullerBinaryConst_pos`, `ModularForm.mullerBinaryConst_three`,
   `ModularForm.mullerBinaryConst_four`, `ModularForm.mullerBinaryConst_sixteen`.
+
+## References
+
+* Zhipeng Lu, Xianchang Meng, *Asymptotic estimate on the distance energy of lattices*,
+  arXiv:2211.12682 (2022) (source licensed under CC0 1.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset Matrix
 open scoped MatrixGroups
@@ -63,6 +73,7 @@ namespace ModularForm
 /-- The half-Gram integer quadratic form `q_Q(x) = (∑ i, ∑ j, x i * Q i j * x j) / 2` associated to
 an `m × m` integer matrix `Q`. When `Q` is symmetric with even diagonal entries, the double sum is
 even, so integer division by `2` is exact. -/
+@[expose]
 def intGramQuad {m : ℕ} (Q : Matrix (Fin m) (Fin m) ℤ) (x : Fin m → ℤ) : ℤ :=
   (∑ i, ∑ j, x i * Q i j * x j) / 2
 
@@ -237,6 +248,7 @@ theorem intGramQuad_single_add_single {m : ℕ} {Q : Matrix (Fin m) (Fin m) ℤ}
 /-- An integer matrix `Q` is a primitive even positive-definite Gram matrix if it is an even
 positive-definite Gram matrix and no natural number `d ≠ 1` divides all values `intGramQuad Q x`.
 In particular, this forces `m ≥ 1` since on `Fin 0` every `d` divides `0`. -/
+@[expose]
 def IsPrimitiveEvenPosDefGram {m : ℕ} (Q : Matrix (Fin m) (Fin m) ℤ) : Prop :=
   IsEvenPosDefGram Q ∧ ∀ d : ℕ, (∀ x : Fin m → ℤ, (d : ℤ) ∣ intGramQuad Q x) → d = 1
 
@@ -439,6 +451,7 @@ theorem IsEvenPosDefGram.det_pos {m : ℕ} {Q : Matrix (Fin m) (Fin m) ℤ}
   exact_mod_cast hdetR
 
 /-- Half-Gram representation count `r_Q(n) = #{x ∈ ℤ^m | intGramQuad Q x = n}`. -/
+@[expose]
 noncomputable def gramReprCount {m : ℕ} (Q : Matrix (Fin m) (Fin m) ℤ) (n : ℕ) : ℕ :=
   {x : Fin m → ℤ | intGramQuad Q x = (n : ℤ)}.ncard
 
@@ -587,40 +600,93 @@ theorem gramReprCount_two_smul_mul_two_add_one {m : ℕ} {Q : Matrix (Fin m) (Fi
 
 end ModularForm
 
-/-! ### 2. Bridge to `TauCeti.BinaryQuadraticForm ℤ` -/
+/-! ### 2. Bridge to `TauCeti.BinaryQuadraticForm` -/
 
 namespace TauCeti.BinaryQuadraticForm
 
-/-- The `2 × 2` symmetric even-diagonal integer Gram matrix `![![2 * f.a, f.b], ![f.b, 2 * f.c]]`
-associated to an integral binary quadratic form `f`. -/
-def evenGram (f : BinaryQuadraticForm ℤ) : Matrix (Fin 2) (Fin 2) ℤ :=
+section CommRing
+
+variable {R : Type*} [CommRing R]
+
+/-- The `2 × 2` symmetric even-diagonal Gram matrix `![![2 * f.a, f.b], ![f.b, 2 * f.c]]`
+associated to a binary quadratic form `f` over any commutative ring `R`, avoiding division by
+`2`. -/
+@[expose]
+def evenGram (f : BinaryQuadraticForm R) : Matrix (Fin 2) (Fin 2) R :=
   Matrix.of ![![2 * f.a, f.b], ![f.b, 2 * f.c]]
 
 /-- Defining formula for `TauCeti.BinaryQuadraticForm.evenGram`. -/
-theorem evenGram_def (f : BinaryQuadraticForm ℤ) :
+theorem evenGram_def (f : BinaryQuadraticForm R) :
     f.evenGram = Matrix.of ![![2 * f.a, f.b], ![f.b, 2 * f.c]] := rfl
 
-@[simp, grind =] theorem evenGram_zero_zero (f : BinaryQuadraticForm ℤ) :
+@[simp, grind =] theorem evenGram_zero_zero (f : BinaryQuadraticForm R) :
     f.evenGram 0 0 = 2 * f.a := rfl
 
-@[simp, grind =] theorem evenGram_zero_one (f : BinaryQuadraticForm ℤ) :
+@[simp, grind =] theorem evenGram_zero_one (f : BinaryQuadraticForm R) :
     f.evenGram 0 1 = f.b := rfl
 
-@[simp, grind =] theorem evenGram_one_zero (f : BinaryQuadraticForm ℤ) :
+@[simp, grind =] theorem evenGram_one_zero (f : BinaryQuadraticForm R) :
     f.evenGram 1 0 = f.b := rfl
 
-@[simp, grind =] theorem evenGram_one_one (f : BinaryQuadraticForm ℤ) :
+@[simp, grind =] theorem evenGram_one_one (f : BinaryQuadraticForm R) :
     f.evenGram 1 1 = 2 * f.c := rfl
 
-/-- `f.evenGram` is symmetric. -/
-theorem isSymm_evenGram (f : BinaryQuadraticForm ℤ) : f.evenGram.IsSymm := by
+/-- `f.evenGram` is symmetric over any commutative ring `R`. -/
+theorem isSymm_evenGram (f : BinaryQuadraticForm R) : f.evenGram.IsSymm := by
   ext i j; fin_cases i <;> fin_cases j <;> rfl
 
 /-- The determinant of `f.evenGram` equals `-f.discrim = 4 * f.a * f.c - f.b ^ 2`. -/
 @[simp]
-theorem det_evenGram (f : BinaryQuadraticForm ℤ) : f.evenGram.det = -f.discrim := by
+theorem det_evenGram (f : BinaryQuadraticForm R) : f.evenGram.det = -f.discrim := by
   rw [evenGram_def, Matrix.det_fin_two_of, discrim_def, _root_.discrim]
   ring
+
+/-- Quadratic evaluation of `f.evenGram` at `![x, y]` equals `2 * f.eval x y`. -/
+theorem dotProduct_evenGram_mulVec (f : BinaryQuadraticForm R) (x y : R) :
+    ![x, y] ⬝ᵥ f.evenGram *ᵥ ![x, y] = 2 * f.eval x y := by
+  simp only [evenGram_def, eval_def, dotProduct, mulVec, Fin.sum_univ_two,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.of_apply]
+  ring
+
+/-- Quadratic evaluation of `f.evenGram` at any `v : Fin 2 → R` equals `2 * f.eval (v 0) (v 1)`.
+-/
+theorem vec_dotProduct_evenGram_mulVec (f : BinaryQuadraticForm R) (v : Fin 2 → R) :
+    v ⬝ᵥ f.evenGram *ᵥ v = 2 * f.eval (v 0) (v 1) := by
+  have hv : v = ![v 0, v 1] := by
+    ext i
+    fin_cases i <;> rfl
+  conv_lhs => rw [hv]
+  exact dotProduct_evenGram_mulVec f (v 0) (v 1)
+
+/-- Compatibility of `evenGram` with the left action of `SL(2, R)` via congruence by `γ⁻¹`. -/
+theorem evenGram_smul (γ : SL(2, R)) (f : BinaryQuadraticForm R) :
+    (γ • f).evenGram =
+      ((γ⁻¹ : SL(2, R)) : Matrix (Fin 2) (Fin 2) R)ᵀ * f.evenGram *
+        ((γ⁻¹ : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) := by
+  ext i j
+  simp only [evenGram_def, Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two,
+    Matrix.SpecialLinearGroup.coe_inv, Matrix.adjugate_fin_two]
+  fin_cases i <;> fin_cases j <;>
+    simp only [Fin.zero_eta, Fin.mk_one, Fin.isValue, Matrix.of_apply, Matrix.cons_val_zero,
+      Matrix.cons_val_one, smul_a, smul_b, smul_c] <;>
+    ring
+
+/-- Reflection of `f` acts on `evenGram` by congruence with `diag(1, -1)`. -/
+theorem evenGram_reflected (f : BinaryQuadraticForm R) :
+    f.reflected.evenGram =
+      (Matrix.diagonal ![(1 : R), -1])ᵀ * f.evenGram * Matrix.diagonal ![(1 : R), -1] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [evenGram_def, Matrix.mul_apply, Fin.sum_univ_two]
+
+/-- Base change along a ring homomorphism `φ : R →+* S` commutes with `evenGram`. -/
+theorem evenGram_map {S : Type*} [CommRing S] (φ : R →+* S) (f : BinaryQuadraticForm R) :
+    (f.map φ).evenGram = f.evenGram.map φ := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [evenGram_def, map_a, map_b, map_c, map_ofNat]
+
+end CommRing
 
 /-- `evenGram ⟨1, 0, 1⟩` equals `2 • 1`. -/
 theorem evenGram_mk_one_zero_one :
@@ -730,6 +796,7 @@ namespace ModularForm
 
 /-- Local prime-power value of W. Müller's binary mean-square factor at prime `p` and exponent
 `e ≥ 1`. -/
+@[expose]
 noncomputable def mullerLocalFactor (p e : ℕ) : ℝ :=
   if e = 0 then 1
   else if p = 2 then
@@ -747,6 +814,7 @@ theorem mullerLocalFactor_def (p e : ℕ) :
 /-- W. Müller's multiplicative arithmetic function `A(q)` (`Monatsh. Math.` 113 (1992), 121–159,
 Theorem 6.1): `A(0) = 0`, `A(1) = 1`, `A(p^e) = 2 + (1 - 1 / p)(e - 1)` for odd primes `p` and
 `e ≥ 1`, and `A(2^1) = 1`, `A(2^2) = 2`, `A(2^e) = e - 1` for `e ≥ 3`. -/
+@[expose]
 noncomputable def mullerFactor : ArithmeticFunction ℝ where
   toFun n := if n = 0 then 0 else ∏ p ∈ n.primeFactors, mullerLocalFactor p (n.factorization p)
   map_zero' := rfl
@@ -775,14 +843,14 @@ theorem isMultiplicative_mullerFactor : mullerFactor.IsMultiplicative := by
   have hfac_m (p : ℕ) (hp : p ∈ m.primeFactors) : (m * n).factorization p = m.factorization p := by
     have hp_not_n : p ∉ n.primeFactors :=
       Finset.disjoint_left.mp hcop.disjoint_primeFactors hp
-    rw [Nat.factorization_mul hm0 hn0, Finsupp.add_apply,
+    rw [Nat.factorization_mul hm0 hn0, add_apply,
       Nat.factorization_eq_zero_of_not_dvd fun hd ↦
         hp_not_n (Nat.mem_primeFactors.mpr ⟨Nat.prime_of_mem_primeFactors hp, hd, hn0⟩),
       add_zero]
   have hfac_n (p : ℕ) (hp : p ∈ n.primeFactors) : (m * n).factorization p = n.factorization p := by
     have hp_not_m : p ∉ m.primeFactors :=
       Finset.disjoint_right.mp hcop.disjoint_primeFactors hp
-    rw [Nat.factorization_mul hm0 hn0, Finsupp.add_apply,
+    rw [Nat.factorization_mul hm0 hn0, add_apply,
       Nat.factorization_eq_zero_of_not_dvd fun hd ↦
         hp_not_m (Nat.mem_primeFactors.mpr ⟨Nat.prime_of_mem_primeFactors hp, hd, hm0⟩),
       zero_add]
@@ -845,6 +913,7 @@ theorem mullerFactor_pos {q : ℕ} (hq : 1 ≤ q) : 0 < mullerFactor q := by
 
 /-- W. Müller's binary mean-square leading constant
 `A_q = 12 * (mullerFactor q / q) * ∏ p ∈ q.primeFactors, (1 + 1 / p)⁻¹`. -/
+@[expose]
 noncomputable def mullerBinaryConst (q : ℕ) : ℝ :=
   12 * (mullerFactor q / (q : ℝ)) * ∏ p ∈ q.primeFactors, (1 + 1 / (p : ℝ))⁻¹
 

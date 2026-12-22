@@ -56,6 +56,8 @@ the complex roots of a squarefree monic modulus. All results are proved under st
   York, 2002, doi:10.1007/978-1-4613-0041-0.
 * Morris Marden, *Geometry of Polynomials*, 2nd ed., Mathematical Surveys, No. 3, Amer. Math.
   Soc., Providence, RI, 1966, doi:10.1090/surv/003.
+* Juemin Lin, Jianchun Wu, *Deciding whether a mapping torus is of full rank*, arXiv:2306.07602
+  (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

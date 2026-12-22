@@ -107,6 +107,9 @@ $n_{\mathrm{box}}(2, 3) = 6$, proved under standard Lean axioms:
   DOI: 10.1007/978-1-4613-0039-7.
 - A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer, New York, 2011.
   DOI: 10.1007/978-1-4614-1939-6.
+* Jarosław Grytczuk, Andrzej P. Kisielewicz, Krzysztof Przesławski, *Neighborly boxes and
+  bipartite coverings; constructions and conjectures*, arXiv:2402.02199 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -412,15 +415,15 @@ theorem Embedding.bipartiteKCoverNumber_le {V W : Type*} {G : SimpleGraph V} {H 
   let X' : Fin d → Set V := fun i ↦ f ⁻¹' X i
   let Y' : Fin d → Set V := fun i ↦ f ⁻¹' Y i
   let I := {i : Fin d // (X' i).Nonempty ∧ (Y' i).Nonempty}
-  have hcov' : IsBipartiteKCover G k (fun i : I ↦ X' i.1) (fun i : I ↦ Y' i.1) := by
+  have hcov' : IsBipartiteKCover G k (fun i : I ↦ X' i.val) (fun i : I ↦ Y' i.val) := by
     rw [isBipartiteKCover_iff]
-    refine ⟨fun i ↦ ⟨i.2.1, i.2.2, ?_⟩, fun u v huv ↦ ?_⟩
+    refine ⟨fun i ↦ ⟨i.property.1, i.property.2, ?_⟩, fun u v huv ↦ ?_⟩
     · intro a ha b hb
-      exact f.map_rel_iff.mp (hcov.isCompleteBetween i.1 ha hb)
+      exact f.map_rel_iff.mp (hcov.isCompleteBetween i.val ha hb)
     · have huvH : H.Adj (f u) (f v) := f.map_rel_iff.mpr huv
       have hH := hcov.2 huvH
       let S' : Set I :=
-        {i : I | (u ∈ X' i.1 ∧ v ∈ Y' i.1) ∨ (v ∈ X' i.1 ∧ u ∈ Y' i.1)}
+        {i : I | (u ∈ X' i.val ∧ v ∈ Y' i.val) ∨ (v ∈ X' i.val ∧ u ∈ Y' i.val)}
       let S : Set (Fin d) :=
         {i : Fin d | (f u ∈ X i ∧ f v ∈ Y i) ∨ (f v ∈ X i ∧ f u ∈ Y i)}
       have hsub : S ⊆ Set.range (Subtype.val : I → Fin d) := by
@@ -584,11 +587,11 @@ theorem le_card_of_isBipartiteKCover_top_one {V ι : Type*} [Fintype V] [Nonempt
 stars `({i}, {j | i < j})`. -/
 private lemma exists_isBipartiteKCover_top_fin_one (n : ℕ) :
     ∃ X Y : Fin (n - 1) → Set (Fin n), IsBipartiteKCover (⊤ : SimpleGraph (Fin n)) 1 X Y := by
-  let X : Fin (n - 1) → Set (Fin n) := fun i ↦ {⟨i.1, by omega⟩}
-  let Y : Fin (n - 1) → Set (Fin n) := fun i ↦ {j : Fin n | i.1 < j.1}
+  let X : Fin (n - 1) → Set (Fin n) := fun i ↦ {⟨i.val, by omega⟩}
+  let Y : Fin (n - 1) → Set (Fin n) := fun i ↦ {j : Fin n | i.val < j.val}
   refine ⟨X, Y, ?_⟩
   rw [isBipartiteKCover_iff]
-  refine ⟨fun i ↦ ⟨⟨⟨i.1, by omega⟩, rfl⟩, ⟨⟨i.1 + 1, by omega⟩, by simp [Y]⟩, ?_⟩, ?_⟩
+  refine ⟨fun i ↦ ⟨⟨⟨i.val, by omega⟩, rfl⟩, ⟨⟨i.val + 1, by omega⟩, by simp [Y]⟩, ?_⟩, ?_⟩
   · intro u hu v hv huv
     simp only [X, Set.mem_singleton_iff] at hu
     simp only [Y, Set.mem_ofPred_eq] at hv
@@ -596,8 +599,8 @@ private lemma exists_isBipartiteKCover_top_fin_one (n : ℕ) :
     rw [← huv] at hv
     exact Nat.lt_irrefl _ hv
   · intro u v huv
-    have huv_ne : u.1 ≠ v.1 := fun h ↦ huv (Fin.ext h)
-    let m : ℕ := min u.1 v.1
+    have huv_ne : u.val ≠ v.val := fun h ↦ huv (Fin.ext h)
+    let m : ℕ := min u.val v.val
     have hm_lt : m < n - 1 := by omega
     let i₀ : Fin (n - 1) := ⟨m, hm_lt⟩
     have hS :
@@ -608,12 +611,12 @@ private lemma exists_isBipartiteKCover_top_fin_one (n : ℕ) :
       constructor
       · rintro (⟨hu, hv⟩ | ⟨hv, hu⟩)
         · apply Fin.ext
-          have hu' : u.1 = i.1 := congrArg Fin.val hu
-          change i.1 = min u.1 v.1
+          have hu' : u.val = i.val := congrArg Fin.val hu
+          change i.val = min u.val v.val
           omega
         · apply Fin.ext
-          have hv' : v.1 = i.1 := congrArg Fin.val hv
-          change i.1 = min u.1 v.1
+          have hv' : v.val = i.val := congrArg Fin.val hv
+          change i.val = min u.val v.val
           omega
       · intro hi
         subst hi
@@ -675,26 +678,26 @@ theorem le_neighborlyBoxNumber_iff_bipartiteKCoverNumber_le {k d N : ℕ} (hN : 
   · intro hle
     obtain ⟨U, hU, hcard⟩ := le_neighborlyCodeNumber_iff.mp hle
     let e : U ≃ Fin N := U.equivFinOfCardEq hcard
-    let X₀ : Fin d → Set (Fin N) := fun i ↦ {j : Fin N | (e.symm j).1 i = .zero}
-    let Y₀ : Fin d → Set (Fin N) := fun i ↦ {j : Fin N | (e.symm j).1 i = .one}
+    let X₀ : Fin d → Set (Fin N) := fun i ↦ {j : Fin N | (e.symm j).val i = .zero}
+    let Y₀ : Fin d → Set (Fin N) := fun i ↦ {j : Fin N | (e.symm j).val i = .one}
     let I := {i : Fin d // (X₀ i).Nonempty ∧ (Y₀ i).Nonempty}
     have hcov : IsBipartiteKCover (⊤ : SimpleGraph (Fin N)) k
-        (fun i : I ↦ X₀ i.1) (fun i : I ↦ Y₀ i.1) := by
+        (fun i : I ↦ X₀ i.val) (fun i : I ↦ Y₀ i.val) := by
       rw [isBipartiteKCover_iff]
-      refine ⟨fun i ↦ ⟨i.2.1, i.2.2, ?_⟩, fun a b hab ↦ ?_⟩
+      refine ⟨fun i ↦ ⟨i.property.1, i.property.2, ?_⟩, fun a b hab ↦ ?_⟩
       · intro a ha b hb heq
         simp only [X₀, Set.mem_ofPred_eq] at ha
         simp only [Y₀, Set.mem_ofPred_eq] at hb
         rw [heq, hb] at ha
         cases ha
-      · have hne_uv : (e.symm a).1 ≠ (e.symm b).1 := fun heq ↦
+      · have hne_uv : (e.symm a).val ≠ (e.symm b).val := fun heq ↦
           hab (e.symm.injective (Subtype.ext heq))
-        have hdist := (isKNeighborlyCode_iff.mp hU) (e.symm a).2 (e.symm b).2 hne_uv
-        let u := (e.symm a).1
-        let v := (e.symm b).1
+        have hdist := (isKNeighborlyCode_iff.mp hU) (e.symm a).property (e.symm b).property hne_uv
+        let u := (e.symm a).val
+        let v := (e.symm b).val
         let F : Finset (Fin d) := Finset.univ.filter fun i : Fin d ↦
           (u i = .zero ∧ v i = .one) ∨ (u i = .one ∧ v i = .zero)
-        let S : Set I := {i : I | (a ∈ X₀ i.1 ∧ b ∈ Y₀ i.1) ∨ (b ∈ X₀ i.1 ∧ a ∈ Y₀ i.1)}
+        let S : Set I := {i : I | (a ∈ X₀ i.val ∧ b ∈ Y₀ i.val) ∨ (b ∈ X₀ i.val ∧ a ∈ Y₀ i.val)}
         have hsub : (F : Set (Fin d)) ⊆ Set.range (Subtype.val : I → Fin d) := by
           intro i hi
           simp only [F, Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hi

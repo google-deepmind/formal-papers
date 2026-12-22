@@ -182,7 +182,7 @@ private lemma rat_fractionalIdeal_exists_pos_generator' (𝔞 : FractionalIdeal 
     rfl
   let d : ℚ := ((𝔞.den : 𝓞 ℚ) : ℚ)
   have hd_ne : d ≠ 0 := by
-    have hden0 : (𝔞.den : 𝓞 ℚ) ≠ 0 := nonZeroDivisors.ne_zero 𝔞.den.2
+    have hden0 : (𝔞.den : 𝓞 ℚ) ≠ 0 := nonZeroDivisors.ne_zero 𝔞.den.property
     change ((𝔞.den : 𝓞 ℚ) : ℚ) ≠ 0
     exact_mod_cast hden0
   have hspan_den : FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ d * 𝔞 =
@@ -221,8 +221,7 @@ private lemma rat_absNorm_heightOne_eq_primesEquiv
   have h1 := Rat.HeightOneSpectrum.span_natGenerator v
   rw [Ideal.absNorm_apply, Submodule.cardQuot_apply, Nat.card_congr hq.toEquiv,
     ← Submodule.cardQuot_apply, ← Ideal.absNorm_apply]
-  change Ideal.absNorm (v.asIdeal.map (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ))) = _
-  rw [← h1, Ideal.absNorm_span_singleton]
+  rw [RingEquiv.toRingHom_eq_coe, ← h1, Ideal.absNorm_span_singleton]
   rw [Algebra.norm_self]
   exact Int.natAbs_natCast _
 
@@ -298,7 +297,7 @@ private lemma rat_qExpansion_integral_pm {N : ℕ} (F : CuspForm ((Gamma1 N).map
       push_cast; field_simp [hm_neC]
     rw [hpt, ← mul_assoc]
     congr 1
-    rw [Function.Periodic.qParam, one_div, ← Complex.exp_nat_mul, ← Complex.exp_neg,
+    rw [Function.Periodic.qParam, one_div, ← Complex.exp_natCast_mul, ← Complex.exp_neg,
       Complex.ofReal_exp, ← Complex.exp_add]
     congr 1
     push_cast
@@ -365,10 +364,10 @@ private lemma rat_qExpansion_integral_pm {N : ℕ} (F : CuspForm ((Gamma1 N).map
       exact hval.symm
     rw [hper, ← mul_assoc]
     congr 1
-    rw [Function.Periodic.qParam, one_div, ← Complex.exp_nat_mul, ← Complex.exp_neg,
+    rw [Function.Periodic.qParam, one_div, ← Complex.exp_natCast_mul, ← Complex.exp_neg,
       Complex.ofReal_exp, ← Complex.exp_add]
     have h2pi : Complex.exp (-(2 * Real.pi * Complex.I * (m : ℂ))) = 1 := by
-      rw [Complex.exp_neg, mul_comm (2 * Real.pi * Complex.I : ℂ), Complex.exp_nat_mul,
+      rw [Complex.exp_neg, mul_comm (2 * Real.pi * Complex.I : ℂ), Complex.exp_natCast_mul,
         Complex.exp_two_pi_mul_I, one_pow, inv_one]
     rw [← one_mul (Complex.exp _), ← h2pi, ← Complex.exp_add]
     congr 1
@@ -402,29 +401,29 @@ theorem fourierCoeff_rat_span_nat {n : Ideal (𝓞 ℚ)} (hn : n ≠ ⊥)
     rw [rat_differentIdeal_eq_top, FractionalIdeal.coeIdeal_top, mul_one,
       rat_coeIdeal_eq_spanSingleton', hnormI, map_inv₀]
   have hI_lin : I ≃ₗ[ℤ] ℤ :=
-    { toFun := fun x ↦ (Rat.ringOfIntegersEquiv x.1) / (m : ℤ)
+    { toFun := fun x ↦ (Rat.ringOfIntegersEquiv x.val) / (m : ℤ)
       map_add' := fun x y ↦ by
-        have hx : ((m : ℤ) : ℤ) ∣ Rat.ringOfIntegersEquiv x.1 := by
-          rcases Ideal.mem_span_singleton.mp x.2 with ⟨c, hc⟩
+        have hx : ((m : ℤ) : ℤ) ∣ Rat.ringOfIntegersEquiv x.val := by
+          rcases Ideal.mem_span_singleton.mp x.property with ⟨c, hc⟩
           exact ⟨Rat.ringOfIntegersEquiv c, by simpa using congrArg Rat.ringOfIntegersEquiv hc⟩
-        have hy : ((m : ℤ) : ℤ) ∣ Rat.ringOfIntegersEquiv y.1 := by
-          rcases Ideal.mem_span_singleton.mp y.2 with ⟨c, hc⟩
+        have hy : ((m : ℤ) : ℤ) ∣ Rat.ringOfIntegersEquiv y.val := by
+          rcases Ideal.mem_span_singleton.mp y.property with ⟨c, hc⟩
           exact ⟨Rat.ringOfIntegersEquiv c, by simpa using congrArg Rat.ringOfIntegersEquiv hc⟩
         simp only [Submodule.coe_add, map_add]
         exact Int.add_ediv_of_dvd_left hx
       map_smul' := fun r x ↦ by
-        have hx : ((m : ℤ) : ℤ) ∣ Rat.ringOfIntegersEquiv x.1 := by
-          rcases Ideal.mem_span_singleton.mp x.2 with ⟨c, hc⟩
+        have hx : ((m : ℤ) : ℤ) ∣ Rat.ringOfIntegersEquiv x.val := by
+          rcases Ideal.mem_span_singleton.mp x.property with ⟨c, hc⟩
           exact ⟨Rat.ringOfIntegersEquiv c, by simpa using congrArg Rat.ringOfIntegersEquiv hc⟩
-        change Rat.ringOfIntegersEquiv (r • x.1) / (m : ℤ) =
-          r * (Rat.ringOfIntegersEquiv x.1 / (m : ℤ))
+        change Rat.ringOfIntegersEquiv (r • x.val) / (m : ℤ) =
+          r * (Rat.ringOfIntegersEquiv x.val / (m : ℤ))
         rw [zsmul_eq_mul, map_mul, map_intCast]
         exact Int.mul_ediv_assoc r hx
       invFun := fun k ↦ ⟨(k : 𝓞 ℚ) * (m : 𝓞 ℚ),
         Ideal.mem_span_singleton.mpr ⟨(k : 𝓞 ℚ), mul_comm _ _⟩⟩
       left_inv := fun x ↦ by
-        have hx : ((m : ℤ) : ℤ) ∣ Rat.ringOfIntegersEquiv x.1 := by
-          rcases Ideal.mem_span_singleton.mp x.2 with ⟨c, hc⟩
+        have hx : ((m : ℤ) : ℤ) ∣ Rat.ringOfIntegersEquiv x.val := by
+          rcases Ideal.mem_span_singleton.mp x.property with ⟨c, hc⟩
           exact ⟨Rat.ringOfIntegersEquiv c, by simpa using congrArg Rat.ringOfIntegersEquiv hc⟩
         apply Subtype.ext
         apply Rat.ringOfIntegersEquiv.injective
@@ -444,15 +443,15 @@ theorem fourierCoeff_rat_span_nat {n : Ideal (𝓞 ℚ)} (hn : n ≠ ⊥)
   let b₀ : ℤ := Rat.ringOfIntegersEquiv ((Module.Free.chooseBasis ℤ I j₀ : I) : 𝓞 ℚ)
   have hb₀_pm : b₀ = (m : ℤ) ∨ b₀ = -(m : ℤ) := by
     have h1 : (m : ℤ) ∣ b₀ := by
-      rcases Ideal.mem_span_singleton.mp (Module.Free.chooseBasis ℤ I j₀).2 with ⟨c, hc⟩
+      rcases Ideal.mem_span_singleton.mp (Module.Free.chooseBasis ℤ I j₀).property with ⟨c, hc⟩
       exact ⟨Rat.ringOfIntegersEquiv c, by simpa [b₀] using congrArg Rat.ringOfIntegersEquiv hc⟩
     have h2 : b₀ ∣ (m : ℤ) := by
       have hm_mem : ((m : 𝓞 ℚ)) ∈ I := Ideal.subset_span (Set.mem_singleton _)
       let r : ℤ := (Module.Free.chooseBasis ℤ I).repr ⟨(m : 𝓞 ℚ), hm_mem⟩ j₀
       have hrepr := (Module.Free.chooseBasis ℤ I).sum_repr ⟨(m : 𝓞 ℚ), hm_mem⟩
       rw [Fintype.sum_unique] at hrepr
-      have hval := congrArg (fun x : I ↦ Rat.ringOfIntegersEquiv x.1) hrepr
-      change Rat.ringOfIntegersEquiv (r • (Module.Free.chooseBasis ℤ I j₀ : I).1) =
+      have hval := congrArg (fun x : I ↦ Rat.ringOfIntegersEquiv x.val) hrepr
+      change Rat.ringOfIntegersEquiv (r • (Module.Free.chooseBasis ℤ I j₀ : I).val) =
         Rat.ringOfIntegersEquiv (m : 𝓞 ℚ) at hval
       rw [zsmul_eq_mul, map_mul, map_intCast, map_natCast] at hval
       exact ⟨r, by simpa [b₀, mul_comm] using hval.symm⟩
@@ -707,12 +706,12 @@ private lemma rat_algorithmicOggExponent_eq (E : WeierstrassCurve ℚ) [E.IsElli
     apply IsLocalization.ringHom_ext v.asIdeal.primeCompl
     ext a
     simp only [RingHom.comp_apply, RingHom.id_apply, f1, f2, IsLocalization.map_eq,
-      RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, RingEquiv.symm_apply_apply]
+      RingEquiv.coe_toRingHom, RingEquiv.symm_apply_apply]
   have hf21 : f1.comp f2 = RingHom.id _ := by
     apply IsLocalization.ringHom_ext w.asIdeal.primeCompl
     ext a
     simp only [RingHom.comp_apply, RingHom.id_apply, f1, f2, IsLocalization.map_eq,
-      RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, RingEquiv.apply_symm_apply]
+      RingEquiv.coe_toRingHom, RingEquiv.apply_symm_apply]
   let eLoc : Localization.AtPrime v.asIdeal ≃+* Localization.AtPrime w.asIdeal :=
     { f1 with
       invFun := f2
@@ -860,7 +859,7 @@ private lemma rat_frobeniusTrace_and_good_localization_eq_completion
   let W₁ := E.minimal R
   have hW₁_minS : WeierstrassCurve.IsMinimal S (W₁.baseChange (v.adicCompletion ℚ)) := by
     have h0 := @WeierstrassCurve.isMinimal_adicCompletionIntegers_baseChange (𝓞 ℚ) _ _ ℚ _ _ _ v
-      W₁ inferInstance inferInstance
+      W₁ inferInstance
     convert h0
     exact halg.symm
   obtain ⟨C₁, hC₁⟩ := E.exists_smul_eq_minimal R
@@ -1120,7 +1119,7 @@ private lemma rat_LFunction_prime_and_recurrence (E : WeierstrassCurve ℚ) [E.I
   have hpoly_gt : ∀ j : ℕ, 3 ≤ j → (Wv.localPolynomial S).coeff j = 0 := by
     intro j hj
     have hj0 : j ≠ 0 := by omega
-    have hj1 : (1 : ℕ) ≠ j := by omega
+    have hj1 : j ≠ 1 := by omega
     have hj2 : j ≠ 2 := by omega
     by_cases hg : (Wv.minimal S).HasGoodReduction S
     · rw [Wv.localPolynomial_eq_of_hasGoodReduction S hg]

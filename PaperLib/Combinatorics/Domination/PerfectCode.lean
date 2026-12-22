@@ -39,6 +39,12 @@ positive and negative cycle benchmarks on $C_3$, $C_4$, and $C_6$.
 - **Cycle benchmarks**: `SimpleGraph.isPerfectCode_cycleGraph_three_singleton`,
   `SimpleGraph.not_isPerfectCode_cycleGraph_four`,
   `SimpleGraph.isPerfectCode_cycleGraph_six_pair`.
+
+## References
+
+* Junyang Zhang, Sanming Zhou, *Corrigendum to "On subgroup perfect codes in Cayley graphs"
+  [European J. Combin. 91 (2021) 103228]*, arXiv:2201.08073 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -148,8 +154,8 @@ theorem IsPerfectCode.isDominatingSet {G : SimpleGraph V} {C : Set V} (h : G.IsP
 /-- A perfect code `C` partitions `V` into the sigma type of closed neighborhoods `(c : C)` and
 `G.closedNeighborSet c`. -/
 noncomputable def IsPerfectCode.sigmaClosedNeighborSetEquiv {G : SimpleGraph V} {C : Set V}
-    (h : G.IsPerfectCode C) : ((c : C) × G.closedNeighborSet c.1) ≃ V where
-  toFun p := p.2.1
+    (h : G.IsPerfectCode C) : ((c : C) × G.closedNeighborSet c.val) ≃ V where
+  toFun p := p.2.val
   invFun v :=
     ⟨⟨(h.existsUnique_closedNeighborSet v).choose,
         (h.existsUnique_closedNeighborSet v).choose_spec.1.1⟩,
@@ -165,8 +171,8 @@ noncomputable def IsPerfectCode.sigmaClosedNeighborSetEquiv {G : SimpleGraph V} 
 
 @[simp]
 lemma IsPerfectCode.sigmaClosedNeighborSetEquiv_apply {G : SimpleGraph V} {C : Set V}
-    (h : G.IsPerfectCode C) (p : (c : C) × G.closedNeighborSet c.1) :
-    h.sigmaClosedNeighborSetEquiv p = p.2.1 := rfl
+    (h : G.IsPerfectCode C) (p : (c : C) × G.closedNeighborSet c.val) :
+    h.sigmaClosedNeighborSetEquiv p = p.2.val := rfl
 
 /-- Graph isomorphisms preserve and reflect perfect codes under direct images. -/
 theorem Iso.isPerfectCode_image_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
@@ -259,7 +265,7 @@ private lemma natCard_closedNeighborSet_eq_degree_add_one (G : SimpleGraph V) (v
 perfect code `C` has cardinality at most that of any dominating set `D` of `G`. -/
 theorem IsPerfectCode.natCard_le_of_isDominatingSet {G : SimpleGraph V} {C D : Set V}
     (hC : G.IsPerfectCode C) (hD : G.IsDominatingSet D) : Nat.card C ≤ Nat.card D := by
-  have hex : ∀ c : C, ∃ d : D, d.1 ∈ G.closedNeighborSet c.1 := fun ⟨c, hc⟩ ↦ by
+  have hex : ∀ c : C, ∃ d : D, d.val ∈ G.closedNeighborSet c.val := fun ⟨c, hc⟩ ↦ by
     have hmem : c ∈ G.setClosedNeighborSet D := by
       rw [(G.isDominatingSet_iff_setClosedNeighborSet_eq_univ D).mp hD]
       trivial
@@ -269,17 +275,19 @@ theorem IsPerfectCode.natCard_le_of_isDominatingSet {G : SimpleGraph V} {C D : S
   choose f hf using hex
   refine Nat.card_le_card_of_injective f fun c₁ c₂ hEq ↦ Subtype.ext ?_
   by_contra hne
-  have hd₁ : (f c₁).1 ∈ G.closedNeighborSet c₁.1 := hf c₁
-  have hd₂ : (f c₁).1 ∈ G.closedNeighborSet c₂.1 := hEq ▸ hf c₂
-  exact Set.disjoint_left.mp (hC.pairwiseDisjoint_closedNeighborSet c₁.2 c₂.2 hne) hd₁ hd₂
+  have hd₁ : (f c₁).val ∈ G.closedNeighborSet c₁.val := hf c₁
+  have hd₂ : (f c₁).val ∈ G.closedNeighborSet c₂.val := hEq ▸ hf c₂
+  exact Set.disjoint_left.mp
+      (hC.pairwiseDisjoint_closedNeighborSet c₁.property c₂.property hne) hd₁ hd₂
 
 /-- **Regular sphere-packing identity**: if `C` is a perfect code of a finite `k`-regular graph
 `G`, then `|C| * (k + 1) = |V|`. -/
 theorem IsPerfectCode.natCard_mul_succ_eq_of_isRegularOfDegree {G : SimpleGraph V}
     [G.LocallyFinite] {C : Set V} {k : ℕ} (hC : G.IsPerfectCode C)
     (hreg : G.IsRegularOfDegree k) : Nat.card C * (k + 1) = Nat.card V := by
-  let eFib : ∀ c : C, G.closedNeighborSet c.1 ≃ Fin (k + 1) := fun c ↦
-    Finite.equivFinOfCardEq (by rw [natCard_closedNeighborSet_eq_degree_add_one G c.1, hreg c.1])
+  let eFib : ∀ c : C, G.closedNeighborSet c.val ≃ Fin (k + 1) := fun c ↦
+    Finite.equivFinOfCardEq
+        (by rw [natCard_closedNeighborSet_eq_degree_add_one G c.val, hreg c.val])
   have eProd : (C × Fin (k + 1)) ≃ V :=
     (Equiv.sigmaEquivProd C (Fin (k + 1))).symm.trans
       ((Equiv.sigmaCongrRight fun c ↦ (eFib c).symm).trans hC.sigmaClosedNeighborSetEquiv)

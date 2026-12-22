@@ -48,6 +48,11 @@ weight-one closed form `-Real.log (1 - x)`, and non-integrability at `α = 1, x 
   `Real.boseEinsteinIntegral_one_neg_one`, `Real.not_integrableOn_boseEinsteinKernel_one_one`:
   real Bose--Einstein integral, real-complex bridge, negative-axis behavior, closed form at
   weight `1`, concrete benchmarks, and endpoint non-integrability.
+
+## References
+
+* Marta Pérez-Casany, Ariel Duarte-López, Jordi Valero, *Exploring the Zipf Distribution Through
+  the Lens of Mixtures*, arXiv:2511.11530 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -456,7 +461,7 @@ private lemma integral_boseEinsteinKernel_eq_integral_tsum {α z : ℂ} (hz : �
       z ^ (n + 1) * ((t : ℂ) ^ (α - 1) * Complex.exp (-(((n + 1 : ℝ) : ℂ) * (t : ℂ)))) := by
     intro n
     dsimp only [w]
-    rw [mul_pow, ← Complex.exp_nat_mul]
+    rw [mul_pow, ← exp_natCast_mul]
     have hexp_mul : ((n : ℂ) * -(t : ℂ) + -(t : ℂ)) = -(((n + 1 : ℝ) : ℂ) * (t : ℂ)) := by
       push_cast; ring
     calc (t : ℂ) ^ (α - 1) * (z * Complex.exp (-(t : ℂ))) *

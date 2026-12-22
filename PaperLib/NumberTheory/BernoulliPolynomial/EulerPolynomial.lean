@@ -42,6 +42,12 @@ following:
   `Polynomial.euler_comp_one_sub_X`, `Polynomial.aeval_euler_add`,
   `eulerNumber_two_mul_add_one`: defining difference equation, formal derivative, reflection
   symmetry, Appell addition formula, and odd-index vanishing for Euler polynomials and numbers
+
+## References
+
+* Serkan Araci, Mehmet Acikgoz, Erdoğan Şen, *Some New Identities of Genocchi Numbers and
+  Polynomials involving Bernoulli and Euler polynomials*, arXiv:1209.0628 (2012) (source
+  licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -80,7 +86,7 @@ theorem bernoulliUmbralEval_X_pow (n : ℕ) :
 /-- Evaluating `Polynomial.bernoulliUmbralEval` on $X \in R[X]$ yields $B_1 = -1/2$ in $R$. -/
 @[simp, grind =]
 theorem bernoulliUmbralEval_X : bernoulliUmbralEval (X : R[X]) = algebraMap ℚ R (-1 / 2) := by
-  simpa using bernoulliUmbralEval_X_pow (R := R) 1
+  simpa [neg_div] using bernoulliUmbralEval_X_pow (R := R) 1
 
 /-- Evaluating `Polynomial.bernoulliUmbralEval` on a constant polynomial $C(c)$ returns $c$. -/
 @[simp, grind =]

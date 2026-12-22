@@ -4,6 +4,8 @@ public import TauCeti.Dynamics.Flow.ClosedOrbit
 public import TauCeti.Dynamics.Flow.OfLipschitz
 
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import PaperLib.Dynamics.PiecewiseLinear.Basic
 
 /-!
 # Planar Two-Zone Piecewise-Linear Liénard Focus-Focus Systems
@@ -46,6 +48,12 @@ piecewise-linear Liénard systems $\dot{x} = f(x) - y$, $\dot{y} = x - z_0$ on
   `Dynamics.tendsto_planarTwoZoneFlow_zero_nsmul_of_add_neg`,
   `Dynamics.isEmpty_closedOrbit_planarTwoZoneFlow_zero_of_add_pos`: exact half-return and full
   return maps and center-focus dichotomy at $z_0 = 0$.
+
+## References
+
+* Jordi Penalva, Mathieu Desroches, Antonio E. Teruel, Catalina Vich, *Slow passage through a
+  Hopf-like bifurcation in piecewise linear systems: application to elliptic bursting*,
+  arXiv:2111.12416 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,30 +94,31 @@ private theorem four_sub_sq_pos {s : ℝ} (hs : |s| < 2) : 0 < 4 - s ^ 2 := by
 /-! ### 1. Planar two-zone Liénard vector field, global flow, equilibrium, and focus quantities -/
 
 /-- Continuous two-zone piecewise-linear scalar function equal to `tL * x` on `(-∞, 0]` and
-`tR * x` on `[0, ∞)`. -/
+`tR * x` on `[0, ∞)`, specialized from `Dynamics.twoZoneLinear` at switching point `(0, 0)`. -/
 noncomputable def planarTwoZoneSlope (tL tR x : ℝ) : ℝ :=
-  if x ≤ 0 then tL * x else tR * x
+  twoZoneLinear tL tR 0 0 x
 
 /-- Definitional expansion of `Dynamics.planarTwoZoneSlope`. -/
 theorem planarTwoZoneSlope_def (tL tR x : ℝ) :
-    planarTwoZoneSlope tL tR x = if x ≤ 0 then tL * x else tR * x := by rfl
+    planarTwoZoneSlope tL tR x = if x ≤ 0 then tL * x else tR * x := by
+  rw [planarTwoZoneSlope, twoZoneLinear_def]; simp
 
 /-- Evaluation of `Dynamics.planarTwoZoneSlope` on `(-∞, 0]`. -/
 @[simp, grind =] theorem planarTwoZoneSlope_of_nonpos {tL tR x : ℝ} (hx : x ≤ 0) :
     planarTwoZoneSlope tL tR x = tL * x := by
-  rw [planarTwoZoneSlope_def]; split_ifs; rfl
+  simpa [planarTwoZoneSlope] using
+    twoZoneLinear_of_le (sL := tL) (sR := tR) (c := 0) (y₀ := 0) hx
 
 /-- Evaluation of `Dynamics.planarTwoZoneSlope` on `[0, ∞)`. -/
 @[simp, grind =] theorem planarTwoZoneSlope_of_nonneg {tL tR x : ℝ} (hx : 0 ≤ x) :
     planarTwoZoneSlope tL tR x = tR * x := by
-  rw [planarTwoZoneSlope_def]; split_ifs with h
-  · obtain rfl := le_antisymm h hx; simp
-  · rfl
+  simpa [planarTwoZoneSlope] using
+    twoZoneLinear_of_ge (sL := tL) (sR := tR) (c := 0) (y₀ := 0) hx
 
 /-- `Dynamics.planarTwoZoneSlope` vanishes at `0`. -/
 @[grind =] theorem planarTwoZoneSlope_zero (tL tR : ℝ) :
     planarTwoZoneSlope tL tR 0 = 0 := by
-  rw [planarTwoZoneSlope_of_nonpos le_rfl, mul_zero]
+  simp [planarTwoZoneSlope]
 
 /-- When both slopes equal `s`, `Dynamics.planarTwoZoneSlope s s x` reduces to `s * x`. -/
 @[simp, grind =] theorem planarTwoZoneSlope_self (s x : ℝ) :
@@ -118,58 +127,29 @@ theorem planarTwoZoneSlope_def (tL tR x : ℝ) :
 
 /-- Positive homogeneity of `Dynamics.planarTwoZoneSlope` for `0 ≤ c`. -/
 theorem planarTwoZoneSlope_mul_of_nonneg {c : ℝ} (hc : 0 ≤ c) (tL tR x : ℝ) :
-    planarTwoZoneSlope tL tR (c * x) = c * planarTwoZoneSlope tL tR x := by
-  rcases hc.eq_or_lt with rfl | hc_pos
-  · simp
-  · rcases le_total x 0 with hx | hx
-    · rw [planarTwoZoneSlope_of_nonpos (mul_nonpos_of_nonneg_of_nonpos hc_pos.le hx),
-        planarTwoZoneSlope_of_nonpos hx, mul_left_comm]
-    · rw [planarTwoZoneSlope_of_nonneg (mul_nonneg hc_pos.le hx),
-        planarTwoZoneSlope_of_nonneg hx, mul_left_comm]
-
-/-- Odd-reflection symmetry of `Dynamics.planarTwoZoneSlope`, swapping `tL` and `tR`. -/
-@[simp, grind =] theorem planarTwoZoneSlope_neg (tL tR x : ℝ) :
-    planarTwoZoneSlope tL tR (-x) = -planarTwoZoneSlope tR tL x := by
-  rcases le_total x 0 with hx | hx
-  · rw [planarTwoZoneSlope_of_nonneg (neg_nonneg.2 hx), planarTwoZoneSlope_of_nonpos hx]; ring
-  · rw [planarTwoZoneSlope_of_nonpos (neg_nonpos.2 hx), planarTwoZoneSlope_of_nonneg hx]; ring
+    planarTwoZoneSlope tL tR (c * x) = c * planarTwoZoneSlope tL tR x :=
+  twoZoneLinear_mul_of_nonneg hc
 
 /-- Negating both slopes negates `Dynamics.planarTwoZoneSlope`. -/
 theorem planarTwoZoneSlope_neg_slopes (tL tR x : ℝ) :
     planarTwoZoneSlope (-tL) (-tR) x = -planarTwoZoneSlope tL tR x := by
   rcases le_total x 0 with hx | hx <;> simp [hx]
 
-private theorem abs_slope_cross_le {M a b x y : ℝ} (ha : |a| ≤ M) (hb : |b| ≤ M)
-    (hx : x ≤ 0) (hy : 0 ≤ y) : |a * x - b * y| ≤ M * (y - x) := by
-  have h1 : |a * x| ≤ M * (-x) := by
-    rw [abs_mul, abs_of_nonpos hx]; exact mul_le_mul_of_nonneg_right ha (neg_nonneg.2 hx)
-  have h2 : |b * y| ≤ M * y := by
-    rw [abs_mul, abs_of_nonneg hy]; exact mul_le_mul_of_nonneg_right hb hy
-  linarith [abs_sub (a * x) (b * y)]
+/-- Odd-reflection symmetry of `Dynamics.planarTwoZoneSlope`, swapping `tL` and `tR`. -/
+@[simp, grind =] theorem planarTwoZoneSlope_neg (tL tR x : ℝ) :
+    planarTwoZoneSlope tL tR (-x) = -planarTwoZoneSlope tR tL x := by
+  rw [planarTwoZoneSlope, twoZoneLinear_origin_neg, ← planarTwoZoneSlope,
+    planarTwoZoneSlope_neg_slopes]
 
 /-- Global Lipschitz bound `max |tL| |tR|` for `Dynamics.planarTwoZoneSlope tL tR`. -/
 theorem lipschitzWith_planarTwoZoneSlope (tL tR : ℝ) :
-    LipschitzWith (Real.toNNReal (max |tL| |tR|)) (planarTwoZoneSlope tL tR) := by
-  have hM : 0 ≤ max |tL| |tR| := le_max_of_le_left (abs_nonneg tL)
-  have htL : |tL| ≤ max |tL| |tR| := le_max_left _ _
-  have htR : |tR| ≤ max |tL| |tR| := le_max_right _ _
-  refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
-  rw [Real.coe_toNNReal _ hM, Real.dist_eq, Real.dist_eq]
-  rcases le_total x 0 with hx | hx <;> rcases le_total y 0 with hy | hy
-  · rw [planarTwoZoneSlope_of_nonpos hx, planarTwoZoneSlope_of_nonpos hy, ← mul_sub, abs_mul]
-    exact mul_le_mul_of_nonneg_right htL (abs_nonneg _)
-  · rw [planarTwoZoneSlope_of_nonpos hx, planarTwoZoneSlope_of_nonneg hy,
-      abs_of_nonpos (sub_nonpos.2 (hx.trans hy)), neg_sub]
-    exact abs_slope_cross_le htL htR hx hy
-  · rw [planarTwoZoneSlope_of_nonneg hx, planarTwoZoneSlope_of_nonpos hy,
-      abs_of_nonneg (sub_nonneg.2 (hy.trans hx)), abs_sub_comm]
-    exact abs_slope_cross_le htL htR hy hx
-  · rw [planarTwoZoneSlope_of_nonneg hx, planarTwoZoneSlope_of_nonneg hy, ← mul_sub, abs_mul]
-    exact mul_le_mul_of_nonneg_right htR (abs_nonneg _)
+    LipschitzWith (Real.toNNReal (max |tL| |tR|)) (planarTwoZoneSlope tL tR) :=
+  lipschitzWith_twoZoneLinear tL tR 0 0
 
 /-- Continuity of `Dynamics.planarTwoZoneSlope`. -/
 @[fun_prop] theorem continuous_planarTwoZoneSlope (tL tR : ℝ) :
-    Continuous (planarTwoZoneSlope tL tR) := (lipschitzWith_planarTwoZoneSlope tL tR).continuous
+    Continuous (planarTwoZoneSlope tL tR) :=
+  continuous_twoZoneLinear tL tR 0 0
 
 /-- Planar two-zone continuous piecewise-linear Liénard vector field
 `(x, y) ↦ (planarTwoZoneSlope tL tR x - y, x - z₀)` on `EuclideanSpace ℝ (Fin 2)`. -/

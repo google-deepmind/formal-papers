@@ -42,6 +42,12 @@ pseudospectral abscissa is defined by `Ψ(H) = (⨆ ω : ℝ, ‖R(iω, H)‖)�
 * `OperatorSemigroup.dampedScalarContractionSemigroup`,
   `OperatorSemigroup.pseudospectralAbscissa_dampedScalar_eq`, and
   `OperatorSemigroup.pseudospectralAbscissa_id_complex_eq_zero` — concrete witnesses on `ℂ`.
+
+## References
+
+* Te Li, Le Zhang, *Enhanced dissipation and Taylor dispersion by a parallel shear flow in an
+  infinite cylinder with unbounded cross section*, arXiv:2510.13097 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -65,7 +71,7 @@ along the imaginary axis `i ℝ`: equal to `(⨆ ω : ℝ, ‖R(iω, H)‖)⁻¹
 def pseudospectralAbscissa (H : X →ₗ.[ℂ] X) : ℝ := by
   classical
   exact
-    if (∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ H.resolventSet) ∧
+    if (∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ H.continuousResolventSet) ∧
         BddAbove (Set.range fun ω : ℝ ↦ ‖H.resolvent ((ω : ℂ) * Complex.I)‖)
     then (⨆ ω : ℝ, ‖H.resolvent ((ω : ℂ) * Complex.I)‖)⁻¹
     else 0
@@ -75,7 +81,7 @@ theorem pseudospectralAbscissa_def (H : X →ₗ.[ℂ] X) :
     H.pseudospectralAbscissa = by
       classical
       exact
-        if (∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ H.resolventSet) ∧
+        if (∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ H.continuousResolventSet) ∧
             BddAbove (Set.range fun ω : ℝ ↦ ‖H.resolvent ((ω : ℂ) * Complex.I)‖)
         then (⨆ ω : ℝ, ‖H.resolvent ((ω : ℂ) * Complex.I)‖)⁻¹
         else 0 := by
@@ -85,7 +91,7 @@ theorem pseudospectralAbscissa_def (H : X →ₗ.[ℂ] X) :
 /-- Evaluation of `pseudospectralAbscissa` when `i ℝ ⊆ ρ(H)` and the imaginary-axis resolvent norm
 is bounded above. -/
 theorem pseudospectralAbscissa_eq_inv_iSup {H : X →ₗ.[ℂ] X}
-    (hmem : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ H.resolventSet)
+    (hmem : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ H.continuousResolventSet)
     (hbdd : BddAbove (Set.range fun ω : ℝ ↦ ‖H.resolvent ((ω : ℂ) * Complex.I)‖)) :
     H.pseudospectralAbscissa = (⨆ ω : ℝ, ‖H.resolvent ((ω : ℂ) * Complex.I)‖)⁻¹ := by
   classical
@@ -96,7 +102,7 @@ theorem pseudospectralAbscissa_eq_inv_iSup {H : X →ₗ.[ℂ] X}
 
 /-- If some point on `i ℝ` lies outside `ρ(H)`, then `H.pseudospectralAbscissa = 0`. -/
 theorem pseudospectralAbscissa_eq_zero_of_not_mem_resolventSet {H : X →ₗ.[ℂ] X} {ω : ℝ}
-    (hnot : ((ω : ℂ) * Complex.I) ∉ H.resolventSet) :
+    (hnot : ((ω : ℂ) * Complex.I) ∉ H.continuousResolventSet) :
     H.pseudospectralAbscissa = 0 := by
   classical
   rw [pseudospectralAbscissa_def]
@@ -137,15 +143,15 @@ theorem pseudospectralAbscissa_neg (H : X →ₗ.[ℂ] X) :
     (-H).pseudospectralAbscissa = H.pseudospectralAbscissa := by
   classical
   have hmem_iff :
-      (∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ (-H).resolventSet) ↔
-        ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ H.resolventSet := by
+      (∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ (-H).continuousResolventSet) ↔
+        ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ H.continuousResolventSet := by
     refine ⟨fun h ω ↦ ?_, fun h ω ↦ ?_⟩
     · have h1 := h (-ω)
       have heq : (((-ω : ℝ) : ℂ) * Complex.I) = -((ω : ℂ) * Complex.I) := by push_cast; ring
-      rwa [heq, LinearPMap.mem_resolventSet_neg_iff] at h1
+      rwa [heq, LinearPMap.mem_continuousResolventSet_neg_iff] at h1
     · have heq : ((ω : ℂ) * Complex.I) = -(((-ω : ℝ) : ℂ) * Complex.I) := by push_cast; ring
-      rw [heq]; exact LinearPMap.mem_resolventSet_neg_iff.mpr (h (-ω))
-  by_cases hmem : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ H.resolventSet
+      rw [heq]; exact LinearPMap.mem_continuousResolventSet_neg_iff.mpr (h (-ω))
+  by_cases hmem : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ H.continuousResolventSet
   · have hmem_neg := hmem_iff.mpr hmem
     have hnorm : ∀ ω : ℝ, ‖(-H).resolvent ((ω : ℂ) * Complex.I)‖ =
         ‖H.resolvent (((-ω : ℝ) : ℂ) * Complex.I)‖ := fun ω ↦ by
@@ -162,7 +168,7 @@ theorem pseudospectralAbscissa_neg (H : X →ₗ.[ℂ] X) :
         (g := fun ω : ℝ ↦ ‖H.resolvent ((ω : ℂ) * Complex.I)‖)
     rw [pseudospectralAbscissa_def, pseudospectralAbscissa_def, hrange, hiSup]
     simp only [hmem, hmem_neg]
-  · have hnot1 : ¬ ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ (-H).resolventSet :=
+  · have hnot1 : ¬ ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ (-H).continuousResolventSet :=
       fun h ↦ hmem (hmem_iff.mp h)
     rw [pseudospectralAbscissa_def, pseudospectralAbscissa_def]
     split_ifs <;> tauto
@@ -170,7 +176,7 @@ theorem pseudospectralAbscissa_neg (H : X →ₗ.[ℂ] X) :
 /-- If `0 < H.pseudospectralAbscissa`, then the entire imaginary axis lies in `ρ(H)`. -/
 theorem mem_resolventSet_imag_of_pseudospectralAbscissa_pos {H : X →ₗ.[ℂ] X}
     (h : 0 < H.pseudospectralAbscissa) (ω : ℝ) :
-    ((ω : ℂ) * Complex.I) ∈ H.resolventSet := by
+    ((ω : ℂ) * Complex.I) ∈ H.continuousResolventSet := by
   by_contra hnot
   exact lt_irrefl 0 (pseudospectralAbscissa_eq_zero_of_not_mem_resolventSet hnot ▸ h)
 
@@ -205,7 +211,7 @@ theorem pseudospectralAbscissa_mul_norm_le (H : X →ₗ.[ℂ] X) (ω : ℝ) (x 
 `i ℝ ⊆ ρ(H)` yields the lower bound `K⁻¹ ≤ H.pseudospectralAbscissa`. -/
 theorem inv_le_pseudospectralAbscissa_of_forall_norm_resolvent_le [Nontrivial X]
     {H : X →ₗ.[ℂ] X} {K : ℝ} (hK : 0 < K)
-    (hmem : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ H.resolventSet)
+    (hmem : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ H.continuousResolventSet)
     (hbound : ∀ ω : ℝ, ‖H.resolvent ((ω : ℂ) * Complex.I)‖ ≤ K) :
     K⁻¹ ≤ H.pseudospectralAbscissa := by
   have hbdd : BddAbove (Set.range fun ω : ℝ ↦ ‖H.resolvent ((ω : ℂ) * Complex.I)‖) :=
@@ -229,7 +235,7 @@ theorem inv_le_pseudospectralAbscissa_of_forall_norm_resolvent_le [Nontrivial X]
 `i ℝ ⊆ ρ(H)` yields `c ≤ H.pseudospectralAbscissa`. -/
 theorem le_pseudospectralAbscissa_of_forall_norm_resolvent_le [Nontrivial X]
     {H : X →ₗ.[ℂ] X} {c : ℝ} (hc : 0 < c)
-    (hmem : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ H.resolventSet)
+    (hmem : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ H.continuousResolventSet)
     (hbound : ∀ ω : ℝ, ‖H.resolvent ((ω : ℂ) * Complex.I)‖ ≤ c⁻¹) :
     c ≤ H.pseudospectralAbscissa := by
   simpa only [inv_inv] using
@@ -284,13 +290,13 @@ theorem mem_resolventSet_imag_of_forall_norm_le (S : ContractionSemigroup H)
         S.toStronglyContinuousSemigroup.complexGenerator hS x‖)
     (ω : ℝ) :
     ((ω : ℂ) * Complex.I) ∈
-      (S.toStronglyContinuousSemigroup.complexGenerator hS).resolventSet := by
+      (S.toStronglyContinuousSemigroup.complexGenerator hS).continuousResolventSet := by
   set A := S.toStronglyContinuousSemigroup.complexGenerator hS
   set σ : ℝ := c / 2
   have hσ : 0 < σ := half_pos hc
   set z₀ : ℂ := (σ : ℂ) + (ω : ℂ) * Complex.I
-  have hz₀_mem : z₀ ∈ A.resolventSet :=
-    S.toStronglyContinuousSemigroup.mem_resolventSet_complexGenerator hS S.hasGrowthBound
+  have hz₀_mem : z₀ ∈ A.continuousResolventSet :=
+    S.toStronglyContinuousSemigroup.mem_continuousResolventSet_complexGenerator hS S.hasGrowthBound
       (by simp [z₀, hσ])
   have hz₀_coer : ∀ x : A.domain, c * ‖(x : H)‖ ≤ ‖z₀ • (x : H) - A x‖ := fun x ↦ by
     set u : H := (σ : ℂ) • (x : H)
@@ -321,7 +327,7 @@ theorem mem_resolventSet_imag_of_forall_norm_le (S : ContractionSemigroup H)
     calc σ * ‖A.resolvent z₀‖
         ≤ (c / 2) * c⁻¹ := mul_le_mul_of_nonneg_left hRz₀ hσ.le
       _ < 1 := by field_simp [hc.ne']; norm_num
-  exact TauCeti.LinearPMap.mem_resolventSet_of_norm_mul_lt_one hz₀_mem hlt_one
+  exact TauCeti.LinearPMap.mem_continuousResolventSet_of_norm_mul_lt_one hz₀_mem hlt_one
 
 /-- Under the hypotheses of `mem_resolventSet_imag_of_forall_norm_le`, the imaginary-axis resolvent
 satisfies `‖R(iω, A)‖ ≤ c⁻¹` for every `ω ∈ ℝ`. -/
@@ -446,7 +452,7 @@ theorem pseudospectralAbscissa_dampedScalar_eq {α : ℝ} (hα : 0 < α) :
   · refine S.le_pseudospectralAbscissa_of_forall_norm_le hS hα fun ω x ↦ ?_
     have hrew : ((ω : ℂ) * Complex.I) • (x : ℂ) - A x =
         ((α : ℂ) + (ω : ℂ) * Complex.I) * (x : ℂ) := by
-      rw [hval x.1 x.2, smul_eq_mul]; ring
+      rw [hval x.val x.property, smul_eq_mul]; ring
     rw [hrew, norm_mul]
     exact mul_le_mul_of_nonneg_right
       (by calc α = |(α + (ω : ℂ) * Complex.I).re| := by simp [abs_of_pos hα]

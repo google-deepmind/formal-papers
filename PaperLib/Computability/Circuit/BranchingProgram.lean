@@ -1,10 +1,10 @@
 module
 
-public import CslibFrontier.Computability.Streaming.Basic
+public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Data.Fintype.Card
+public import Mathlib.Data.Fintype.Pi
 
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Data.Finset.Lattice.Fold
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.List.OfFn
 
@@ -32,8 +32,9 @@ from some prefix input.
 - `PaperLib.Computability.ROBP.ofLayeredSystem`, `PaperLib.Computability.ROBP.reindex`,
   `PaperLib.Computability.ROBP.mapOutput`, `PaperLib.Computability.ROBP.comap`: reachable pruning,
   universe-`0` state reindexing, output post-composition, and alphabet restriction.
-- `PaperLib.Computability.streamingToROBP`, `PaperLib.Computability.streamingToROBPOfSpaceLE`:
-  width-preserving reductions from `Cslib.Streaming.Algorithm` (both finite-state and `SpaceLE`).
+- `PaperLib.Computability.StreamingAlgorithm`, `PaperLib.Computability.streamingToROBP`,
+  `PaperLib.Computability.streamingToROBPOfSpaceLE`: deterministic single-pass streaming algorithms
+  and width-preserving reductions to ROBPs (both finite-state and `SpaceLE`).
 - `PaperLib.Computability.exactHammingROBP`, `PaperLib.Computability.parityROBP`: exact Hamming
   weight and Boolean parity ROBPs.
 
@@ -125,7 +126,7 @@ structure ROBP (n : ℕ) (Alph : Type u) (Z : Type v) where
   output : V (Fin.last n) → Z
   /-- Every vertex in every layer is reachable by some prefix input. -/
   reachable : ∀ (t : Fin (n + 1)) (v : V t),
-    ∃ x : Fin t.1 → Alph, robpEvalPrefixAux start step t.1 (Nat.lt_succ_iff.mp t.2) x = v
+    ∃ x : Fin t.val → Alph, robpEvalPrefixAux start step t.val (Nat.lt_succ_iff.mp t.isLt) x = v
 
 instance ROBP.instFintypeLayer {n : ℕ} {Alph : Type u} {Z : Type v}
     (P : ROBP.{u, v, w} n Alph Z) (t : Fin (n + 1)) : Fintype (P.V t) :=
@@ -140,17 +141,17 @@ section Evaluation
 variable {n : ℕ} {Alph : Type u} {Z : Type v} (P : ROBP.{u, v, w} n Alph Z)
 
 /-- Vertex in layer `V t` reached by `P` on a prefix input `x : Fin t.1 → Alph`. -/
-def evalPrefix (t : Fin (n + 1)) (x : Fin t.1 → Alph) : P.V t :=
-  robpEvalPrefixAux P.start P.step t.1 (Nat.lt_succ_iff.mp t.2) x
+def evalPrefix (t : Fin (n + 1)) (x : Fin t.val → Alph) : P.V t :=
+  robpEvalPrefixAux P.start P.step t.val (Nat.lt_succ_iff.mp t.isLt) x
 
 /-- Every vertex in every layer `t` is reachable by `P.evalPrefix t`. -/
 theorem evalPrefix_reachable (t : Fin (n + 1)) (v : P.V t) :
-    ∃ x : Fin t.1 → Alph, P.evalPrefix t x = v :=
+    ∃ x : Fin t.val → Alph, P.evalPrefix t x = v :=
   P.reachable t v
 
 /-- Evaluating `P` on the empty prefix at layer `0` yields `P.start`. -/
 @[simp, grind =]
-lemma evalPrefix_zero (x : Fin (0 : Fin (n + 1)).1 → Alph) :
+lemma evalPrefix_zero (x : Fin (0 : Fin (n + 1)).val → Alph) :
     P.evalPrefix 0 x = P.start :=
   P.eq_start _
 
@@ -165,7 +166,7 @@ lemma evalPrefix_step_right {k : ℕ} (hk : k < n) (x : Fin (k + 1) → Alph) :
 /-- Vertex in layer `m ≤ n` reached by `P` on the `m`-letter prefix of a full input
 `x : Fin n → Alph`. -/
 def evalPrefixOn {m : ℕ} (hm : m ≤ n) (x : Fin n → Alph) : P.V ⟨m, Nat.lt_succ_of_le hm⟩ :=
-  P.evalPrefix ⟨m, Nat.lt_succ_of_le hm⟩ (fun i ↦ x ⟨i.1, lt_of_lt_of_le i.2 hm⟩)
+  P.evalPrefix ⟨m, Nat.lt_succ_of_le hm⟩ (fun i ↦ x ⟨i.val, lt_of_lt_of_le i.isLt hm⟩)
 
 /-- Evaluating `P.evalPrefixOn` at prefix length `0` yields `P.start`. -/
 @[simp, grind =]
@@ -183,7 +184,7 @@ lemma evalPrefixOn_succ {m : ℕ} (hm : m + 1 ≤ n) (x : Fin n → Alph) :
 /-- Congruence of `ROBP.evalPrefixOn`: inputs agreeing on the first `m` coordinates reach the same
 vertex in layer `m`. -/
 lemma evalPrefixOn_congr {m : ℕ} (hm : m ≤ n) {x y : Fin n → Alph}
-    (hxy : ∀ i : Fin m, x ⟨i.1, lt_of_lt_of_le i.2 hm⟩ = y ⟨i.1, lt_of_lt_of_le i.2 hm⟩) :
+    (hxy : ∀ i : Fin m, x ⟨i.val, lt_of_lt_of_le i.isLt hm⟩ = y ⟨i.val, lt_of_lt_of_le i.isLt hm⟩) :
     P.evalPrefixOn hm x = P.evalPrefixOn hm y := by
   unfold evalPrefixOn
   congr 1
@@ -287,16 +288,16 @@ full input `y : Fin n → Alph` agreeing with `x` on the first `m` coordinates a
 layer-`m` vertex. -/
 lemma exists_input_extends_prefix [Nonempty Alph] {m : ℕ} (hm : m ≤ n) (x : Fin m → Alph) :
     ∃ y : Fin n → Alph,
-      (∀ i : Fin m, y ⟨i.1, lt_of_lt_of_le i.2 hm⟩ = x i) ∧
+      (∀ i : Fin m, y ⟨i.val, lt_of_lt_of_le i.isLt hm⟩ = x i) ∧
         P.evalPrefixOn hm y = P.evalPrefix ⟨m, Nat.lt_succ_of_le hm⟩ x := by
   classical
   let a : Alph := Classical.arbitrary Alph
-  let y : Fin n → Alph := fun j ↦ if hj : j.1 < m then x ⟨j.1, hj⟩ else a
-  refine ⟨y, fun i ↦ by simp [y, i.2], ?_⟩
+  let y : Fin n → Alph := fun j ↦ if hj : j.val < m then x ⟨j.val, hj⟩ else a
+  refine ⟨y, fun i ↦ by simp [y, i.isLt], ?_⟩
   unfold evalPrefixOn
   congr 1
   ext i
-  simp [y, i.2]
+  simp [y, i.isLt]
 
 /-- Over a nonempty alphabet `Alph`, any prefix input `x : Fin m → Alph` with `m ≤ n` extends to a
 full input `y : Fin n → Alph` whose `evalPrefixOn hm y` equals
@@ -309,9 +310,9 @@ theorem exists_input_evalPrefixOn_eq [Nonempty Alph] {m : ℕ} (hm : m ≤ n) (x
 /-- Over a nonempty alphabet `Alph`, every vertex in layer `t` is reached by `evalPrefixOn` on some
 full input `y : Fin n → Alph`. -/
 lemma exists_input_evalPrefixOn_eq_vertex [Nonempty Alph] (t : Fin (n + 1)) (v : P.V t) :
-    ∃ y : Fin n → Alph, P.evalPrefixOn (Nat.lt_succ_iff.mp t.2) y = v := by
+    ∃ y : Fin n → Alph, P.evalPrefixOn (Nat.lt_succ_iff.mp t.isLt) y = v := by
   obtain ⟨x, hx⟩ := P.evalPrefix_reachable t v
-  obtain ⟨y, hy⟩ := P.exists_input_evalPrefixOn_eq (Nat.lt_succ_iff.mp t.2) x
+  obtain ⟨y, hy⟩ := P.exists_input_evalPrefixOn_eq (Nat.lt_succ_iff.mp t.isLt) x
   exact ⟨y, hy.trans hx⟩
 
 end Evaluation
@@ -350,34 +351,35 @@ private lemma robpEvalPrefixAux_step_reachable {n : ℕ} {Alph : Type u}
     {U : Fin (n + 1) → Type w}
     (start : U 0) (step : ∀ i : Fin n, U i.castSucc → Alph → U i.succ)
     (i : Fin n)
-    (v : {u : U i.castSucc // ∃ x : Fin i.castSucc.1 → Alph,
-      robpEvalPrefixAux start step i.castSucc.1 (Nat.lt_succ_iff.mp i.castSucc.2) x = u})
+    (v : {u : U i.castSucc // ∃ x : Fin i.castSucc.val → Alph,
+      robpEvalPrefixAux start step i.castSucc.val (Nat.lt_succ_iff.mp i.castSucc.isLt) x = u})
     (a : Alph) :
-    ∃ y : Fin i.succ.1 → Alph,
-      robpEvalPrefixAux start step i.succ.1 (Nat.lt_succ_iff.mp i.succ.2) y = step i v.1 a := by
+    ∃ y : Fin i.succ.val → Alph,
+      robpEvalPrefixAux start step i.succ.val (Nat.lt_succ_iff.mp i.succ.isLt) y =
+        step i v.val a := by
   rcases v with ⟨u, x, hx⟩
-  have hcast : i.castSucc.1 = i.1 := Fin.val_castSucc i
-  have hsucc : i.succ.1 = i.1 + 1 := Fin.val_succ i
-  let x' : Fin i.1 → Alph := fun j ↦ x (Fin.cast hcast.symm j)
-  let y' : Fin (i.1 + 1) → Alph := Fin.snoc (α := fun _ ↦ Alph) x' a
+  have hcast : i.castSucc.val = i.val := Fin.val_castSucc i
+  have hsucc : i.succ.val = i.val + 1 := Fin.val_succ i
+  let x' : Fin i.val → Alph := fun j ↦ x (Fin.cast hcast.symm j)
+  let y' : Fin (i.val + 1) → Alph := Fin.snoc (α := fun _ ↦ Alph) x' a
   refine ⟨fun j ↦ y' (Fin.cast hsucc j), ?_⟩
   have heq :
-      robpEvalPrefixAux start step i.succ.1 (Nat.lt_succ_iff.mp i.succ.2)
+      robpEvalPrefixAux start step i.succ.val (Nat.lt_succ_iff.mp i.succ.isLt)
           (fun j ↦ y' (Fin.cast hsucc j)) =
-        robpEvalPrefixAux start step (i.1 + 1) (Nat.succ_le_of_lt i.2) y' := by
+        robpEvalPrefixAux start step (i.val + 1) (Nat.succ_le_of_lt i.isLt) y' := by
     cases hsucc
     rfl
   rw [heq, robpEvalPrefixAux_succ]
-  have hpref : (fun j : Fin i.1 ↦ y' j.castSucc) = x' := by
+  have hpref : (fun j : Fin i.val ↦ y' j.castSucc) = x' := by
     ext j
     simp [y']
-  have hlast : y' (Fin.last i.1) = a := by simp [y']
+  have hlast : y' (Fin.last i.val) = a := by simp [y']
   rw [hpref, hlast]
   have hsub :
-      robpEvalPrefixAux start step i.1 (Nat.le_of_succ_le (Nat.succ_le_of_lt i.2)) x' = u := by
+      robpEvalPrefixAux start step i.val (Nat.le_of_succ_le (Nat.succ_le_of_lt i.isLt)) x' = u := by
     have h1 :
-        robpEvalPrefixAux start step i.1 (Nat.le_of_succ_le (Nat.succ_le_of_lt i.2)) x' =
-          robpEvalPrefixAux start step i.castSucc.1 (Nat.lt_succ_iff.mp i.castSucc.2) x := by
+        robpEvalPrefixAux start step i.val (Nat.le_of_succ_le (Nat.succ_le_of_lt i.isLt)) x' =
+          robpEvalPrefixAux start step i.castSucc.val (Nat.lt_succ_iff.mp i.castSucc.isLt) x := by
       cases hcast
       rfl
     exact h1.trans hx
@@ -386,9 +388,9 @@ private lemma robpEvalPrefixAux_step_reachable {n : ℕ} {Alph : Type u}
 private lemma robpEvalPrefixAux_zero_reachable {n : ℕ} {Alph : Type u}
     {U : Fin (n + 1) → Type w}
     (start : U 0) (step : ∀ i : Fin n, U i.castSucc → Alph → U i.succ) :
-    ∃ x : Fin (0 : Fin (n + 1)).1 → Alph,
-      robpEvalPrefixAux start step (0 : Fin (n + 1)).1
-        (Nat.lt_succ_iff.mp (0 : Fin (n + 1)).2) x = start := by
+    ∃ x : Fin (0 : Fin (n + 1)).val → Alph,
+      robpEvalPrefixAux start step (0 : Fin (n + 1)).val
+        (Nat.lt_succ_iff.mp (0 : Fin (n + 1)).isLt) x = start := by
   have h0 : ∀ (k : ℕ) (hk : k ≤ n) (hk0 : k = 0) (x : Fin k → Alph),
       HEq (robpEvalPrefixAux start step k hk x) start := by
     rintro k hk rfl x
@@ -404,7 +406,7 @@ pruning each layer `t` to the subtype of vertices reachable from `start`. -/
     (output : U (Fin.last n) → Z) : ROBP.{u, v, w} n Alph Z where
   V t :=
     {u : U t //
-      ∃ x : Fin t.1 → Alph, robpEvalPrefixAux start step t.1 (Nat.lt_succ_iff.mp t.2) x = u}
+      ∃ x : Fin t.val → Alph, robpEvalPrefixAux start step t.val (Nat.lt_succ_iff.mp t.isLt) x = u}
   instFintypeV _ := by
     classical
     exact inferInstance
@@ -414,32 +416,33 @@ pruning each layer `t` to the subtype of vertices reachable from `start`. -/
     have hx' : robpEvalPrefixAux start step 0 (Nat.zero_le n) x = start :=
       robpEvalPrefixAux_zero start step (Nat.zero_le n) x
     exact Subtype.ext (hx'.symm.trans hx).symm
-  step i v a := ⟨step i v.1 a, by exact robpEvalPrefixAux_step_reachable start step i v a⟩
-  output v := output v.1
+  step i v a := ⟨step i v.val a, by exact robpEvalPrefixAux_step_reachable start step i v a⟩
+  output v := output v.val
   reachable t v := by
     rcases v with ⟨u, x, hx⟩
     refine ⟨x, Subtype.ext ?_⟩
     have heval := robpEvalPrefixAux_val_eq (n := n)
       (fun (t : Fin (n + 1)) (v : {u : U t //
-        ∃ x : Fin t.1 → Alph, robpEvalPrefixAux start step t.1 (Nat.lt_succ_iff.mp t.2) x = u}) ↦
-          v.1)
+        ∃ x : Fin t.val →
+          Alph, robpEvalPrefixAux start step t.val (Nat.lt_succ_iff.mp t.isLt) x = u}) ↦
+          v.val)
       start step ⟨start, robpEvalPrefixAux_zero_reachable start step⟩
-      (fun i v a ↦ ⟨step i v.1 a, robpEvalPrefixAux_step_reachable start step i v a⟩)
-      rfl (fun _ _ _ ↦ rfl) t.1 (Nat.lt_succ_iff.mp t.2) x
+      (fun i v a ↦ ⟨step i v.val a, robpEvalPrefixAux_step_reachable start step i v a⟩)
+      rfl (fun _ _ _ ↦ rfl) t.val (Nat.lt_succ_iff.mp t.isLt) x
     exact heval.trans hx
 
 /-- Underlying state reached in `U t` by `ROBP.ofLayeredSystem`. -/
 lemma ROBP.ofLayeredSystem_evalPrefix_val {n : ℕ} {Alph : Type u} {Z : Type v}
     (U : Fin (n + 1) → Type w) [∀ t, Fintype (U t)]
     (start : U 0) (step : ∀ i : Fin n, U i.castSucc → Alph → U i.succ)
-    (output : U (Fin.last n) → Z) (t : Fin (n + 1)) (x : Fin t.1 → Alph) :
-    ((ROBP.ofLayeredSystem U start step output).evalPrefix t x).1 =
-      robpEvalPrefixAux start step t.1 (Nat.lt_succ_iff.mp t.2) x :=
+    (output : U (Fin.last n) → Z) (t : Fin (n + 1)) (x : Fin t.val → Alph) :
+    ((ROBP.ofLayeredSystem U start step output).evalPrefix t x).val =
+      robpEvalPrefixAux start step t.val (Nat.lt_succ_iff.mp t.isLt) x :=
   robpEvalPrefixAux_val_eq (n := n)
-    (fun (t : Fin (n + 1)) (v : (ROBP.ofLayeredSystem U start step output).V t) ↦ v.1)
+    (fun (t : Fin (n + 1)) (v : (ROBP.ofLayeredSystem U start step output).V t) ↦ v.val)
     start step (ROBP.ofLayeredSystem U start step output).start
     (ROBP.ofLayeredSystem U start step output).step rfl (fun _ _ _ ↦ rfl)
-    t.1 (Nat.lt_succ_iff.mp t.2) x
+    t.val (Nat.lt_succ_iff.mp t.isLt) x
 
 /-- Output of `ROBP.ofLayeredSystem` on `x : Fin n → Alph` matches evaluating the underlying layered
 system directly via `robpEvalPrefixAux`. -/
@@ -451,7 +454,7 @@ theorem ROBP.ofLayeredSystem_run {n : ℕ} {Alph : Type u} {Z : Type v}
     (ROBP.ofLayeredSystem U start step output).run x =
       output (robpEvalPrefixAux start step n le_rfl x) := by
   rw [ROBP.run_eq, ROBP.eval_eq_evalPrefix_last]
-  change output ((ROBP.ofLayeredSystem U start step output).evalPrefix (Fin.last n) x).1 = _
+  change output ((ROBP.ofLayeredSystem U start step output).evalPrefix (Fin.last n) x).val = _
   rw [ROBP.ofLayeredSystem_evalPrefix_val]
   rfl
 
@@ -462,7 +465,7 @@ lemma ROBP.ofLayeredSystem_layerCard_le {n : ℕ} {Alph : Type u} {Z : Type v}
     (output : U (Fin.last n) → Z) (t : Fin (n + 1)) :
     Fintype.card ((ROBP.ofLayeredSystem U start step output).V t) ≤ Fintype.card (U t) :=
   Fintype.card_le_of_injective
-    (fun v : (ROBP.ofLayeredSystem U start step output).V t ↦ v.1)
+    (fun v : (ROBP.ofLayeredSystem U start step output).V t ↦ v.val)
     Subtype.coe_injective
 
 /-- The width of `ROBP.ofLayeredSystem` is bounded by the supremum of layer cardinalities of `U`. -/
@@ -523,7 +526,7 @@ noncomputable def ROBP.reindex {n : ℕ} {Alph : Type u} {Z : Type v}
   reachable t v := by
     obtain ⟨x, hx⟩ := P.reachable t ((Fintype.equivFin (P.V t)).symm v)
     refine ⟨x, ?_⟩
-    rw [robpEvalPrefixAux_reindex P t.1 (Nat.lt_succ_iff.mp t.2) x, hx]
+    rw [robpEvalPrefixAux_reindex P t.val (Nat.lt_succ_iff.mp t.isLt) x, hx]
     exact (Fintype.equivFin (P.V t)).apply_symm_apply v
 
 /-- Reindexing an ROBP preserves its output on every input `x : Fin n → Alph`. -/
@@ -663,17 +666,58 @@ private lemma robpEvalPrefixAux_foldl_eq {n : ℕ} {Alph : Type u} {S : Type w}
       List.ofFn_succ', List.concat_eq_append, List.foldl_append]
     rfl
 
-/-- Canonical length-`n` ROBP induced by a finite-state single-pass `Cslib.Streaming.Algorithm`
+/-- A deterministic single-pass streaming algorithm with state space `S`, token alphabet `Alph`,
+and output type `Z`. -/
+structure StreamingAlgorithm (S : Type w) (Alph : Type u) (Z : Type v) where
+  /-- Initial state before reading any stream tokens. -/
+  init : S
+  /-- State transition function consuming a single stream token. -/
+  update : S → Alph → S
+  /-- Output readout function applied to the final state. -/
+  output : S → Z
+
+namespace StreamingAlgorithm
+
+/-- State reached by `A` after reading a token stream `w`. -/
+@[expose] def state {S : Type w} {Alph : Type u} {Z : Type v}
+    (A : StreamingAlgorithm S Alph Z) (w : List Alph) : S :=
+  w.foldl A.update A.init
+
+/-- Output produced by `A` on token stream `w`. -/
+@[expose] def run {S : Type w} {Alph : Type u} {Z : Type v}
+    (A : StreamingAlgorithm S Alph Z) (w : List Alph) : Z :=
+  A.output (A.state w)
+
+/-- Set of states reachable by `A` on streams of length at most `n`. -/
+@[expose] def reachable {S : Type w} {Alph : Type u} {Z : Type v}
+    (A : StreamingAlgorithm S Alph Z) (n : ℕ) : Set S :=
+  {s | ∃ w : List Alph, w.length ≤ n ∧ A.state w = s}
+
+/-- `A` uses at most `b` bits of space on streams of length at most `n`: reachable states inject
+into `Fin b → Bool`. -/
+@[expose] def SpaceLE {S : Type w} {Alph : Type u} {Z : Type v}
+    (A : StreamingAlgorithm S Alph Z) (n b : ℕ) : Prop :=
+  ∃ enc : S → (Fin b → Bool), Set.InjOn enc (A.reachable n)
+
+/-- State evolution along a concatenated stream `u ++ v`. -/
+lemma state_append {S : Type w} {Alph : Type u} {Z : Type v}
+    (A : StreamingAlgorithm S Alph Z) (u v : List Alph) :
+    A.state (u ++ v) = v.foldl A.update (A.state u) :=
+  List.foldl_append
+
+end StreamingAlgorithm
+
+/-- Canonical length-`n` ROBP induced by a finite-state single-pass `StreamingAlgorithm`
 over token alphabet `Alph`, obtained by restricting each layer `t` to states reachable in `t`
 steps. -/
 @[expose] noncomputable def streamingToROBP {Alph : Type u} {Z : Type v} {S : Type w}
-    [Fintype S] (A : Cslib.Streaming.Algorithm S Alph Z) (n : ℕ) : ROBP.{u, v, w} n Alph Z :=
+    [Fintype S] (A : StreamingAlgorithm S Alph Z) (n : ℕ) : ROBP.{u, v, w} n Alph Z :=
   ROBP.ofLayeredSystem (fun _ : Fin (n + 1) ↦ S) A.init (fun _ s a ↦ A.update s a) A.output
 
 /-- Running `streamingToROBP A n` on `x : Fin n → Alph` matches `A.run (List.ofFn x)`. -/
 @[simp, grind =]
 theorem streamingToROBP_run {Alph : Type u} {Z : Type v} {S : Type w} [Fintype S]
-    (A : Cslib.Streaming.Algorithm S Alph Z) (n : ℕ) (x : Fin n → Alph) :
+    (A : StreamingAlgorithm S Alph Z) (n : ℕ) (x : Fin n → Alph) :
     (streamingToROBP A n).run x = A.run (List.ofFn x) := by
   unfold streamingToROBP
   rw [ROBP.ofLayeredSystem_run, robpEvalPrefixAux_foldl_eq]
@@ -681,64 +725,64 @@ theorem streamingToROBP_run {Alph : Type u} {Z : Type v} {S : Type w} [Fintype S
 
 /-- The layer-`t` underlying state of `streamingToROBP A n` equals `A.state (List.ofFn x)`. -/
 lemma streamingToROBP_evalPrefix_val {Alph : Type u} {Z : Type v} {S : Type w} [Fintype S]
-    (A : Cslib.Streaming.Algorithm S Alph Z) (n : ℕ) (t : Fin (n + 1)) (x : Fin t.1 → Alph) :
-    ((streamingToROBP A n).evalPrefix t x).1 = A.state (List.ofFn x) := by
+    (A : StreamingAlgorithm S Alph Z) (n : ℕ) (t : Fin (n + 1)) (x : Fin t.val → Alph) :
+    ((streamingToROBP A n).evalPrefix t x).val = A.state (List.ofFn x) := by
   unfold streamingToROBP
   rw [ROBP.ofLayeredSystem_evalPrefix_val, robpEvalPrefixAux_foldl_eq]
   rfl
 
 /-- The width of `streamingToROBP A n` is at most `Fintype.card S`. -/
 theorem streamingToROBP_width_le {Alph : Type u} {Z : Type v} {S : Type w} [Fintype S]
-    (A : Cslib.Streaming.Algorithm S Alph Z) (n : ℕ) :
+    (A : StreamingAlgorithm S Alph Z) (n : ℕ) :
     (streamingToROBP A n).width ≤ Fintype.card S := by
   unfold streamingToROBP
   refine (ROBP.ofLayeredSystem_width_le _ _ _ _).trans ?_
   exact Finset.sup_le fun _ _ ↦ le_rfl
 
-/-- Canonical length-`n` universe-`0` ROBP induced by any `Cslib.Streaming.Algorithm` satisfying
+/-- Canonical length-`n` universe-`0` ROBP induced by any `StreamingAlgorithm` satisfying
 `A.SpaceLE n b` (without requiring `[Fintype S]`), obtained by encoding reachable states into
-`Cslib.BitString b`. -/
+`Fin b → Bool`. -/
 noncomputable def streamingToROBPOfSpaceLE {Alph : Type u} {Z : Type v} {S : Type w}
-    (A : Cslib.Streaming.Algorithm S Alph Z) {n b : ℕ} (hA : A.SpaceLE n b) :
+    (A : StreamingAlgorithm S Alph Z) {n b : ℕ} (hA : A.SpaceLE n b) :
     ROBP.{u, v, 0} n Alph Z := by
   classical
-  let enc : S → Cslib.BitString b := Classical.choose hA
-  let decode (t : Fin (n + 1)) (c : Cslib.BitString b) : S :=
-    if h : ∃ x : Fin t.1 → Alph, enc (A.state (List.ofFn x)) = c then
+  let enc : S → (Fin b → Bool) := Classical.choose hA
+  let decode (t : Fin (n + 1)) (c : Fin b → Bool) : S :=
+    if h : ∃ x : Fin t.val → Alph, enc (A.state (List.ofFn x)) = c then
       A.state (List.ofFn (Classical.choose h))
     else A.init
-  let stepEnc : ∀ i : Fin n, Cslib.BitString b → Alph → Cslib.BitString b := fun i c a ↦
+  let stepEnc : ∀ i : Fin n, (Fin b → Bool) → Alph → (Fin b → Bool) := fun i c a ↦
     enc (A.update (decode i.castSucc c) a)
-  exact ROBP.ofLayeredSystem (fun _ : Fin (n + 1) ↦ Cslib.BitString b)
+  exact ROBP.ofLayeredSystem (fun _ : Fin (n + 1) ↦ Fin b → Bool)
     (enc A.init) stepEnc (fun c ↦ A.output (decode (Fin.last n) c))
 
 /-- Running `streamingToROBPOfSpaceLE A hA` on `x : Fin n → Alph` matches `A.run (List.ofFn x)`. -/
 @[simp, grind =]
 theorem streamingToROBPOfSpaceLE_run {Alph : Type u} {Z : Type v} {S : Type w}
-    (A : Cslib.Streaming.Algorithm S Alph Z) {n b : ℕ} (hA : A.SpaceLE n b) (x : Fin n → Alph) :
+    (A : StreamingAlgorithm S Alph Z) {n b : ℕ} (hA : A.SpaceLE n b) (x : Fin n → Alph) :
     (streamingToROBPOfSpaceLE A hA).run x = A.run (List.ofFn x) := by
   classical
   unfold streamingToROBPOfSpaceLE
   simp only [ROBP.ofLayeredSystem_run]
   set enc := Classical.choose hA
   have henc : Set.InjOn enc (A.reachable n) := Classical.choose_spec hA
-  have hmem_reach : ∀ (t : Fin (n + 1)) (y : Fin t.1 → Alph),
+  have hmem_reach : ∀ (t : Fin (n + 1)) (y : Fin t.val → Alph),
       A.state (List.ofFn y) ∈ A.reachable n :=
-    fun t y ↦ ⟨List.ofFn y, by rw [List.length_ofFn]; exact Nat.lt_succ_iff.mp t.2, rfl⟩
-  let decode (t : Fin (n + 1)) (c : Cslib.BitString b) : S :=
-    if h : ∃ y : Fin t.1 → Alph, enc (A.state (List.ofFn y)) = c then
+    fun t y ↦ ⟨List.ofFn y, by rw [List.length_ofFn]; exact Nat.lt_succ_iff.mp t.isLt, rfl⟩
+  let decode (t : Fin (n + 1)) (c : Fin b → Bool) : S :=
+    if h : ∃ y : Fin t.val → Alph, enc (A.state (List.ofFn y)) = c then
       A.state (List.ofFn (Classical.choose h))
     else A.init
-  have hdecode : ∀ (t : Fin (n + 1)) (y : Fin t.1 → Alph),
+  have hdecode : ∀ (t : Fin (n + 1)) (y : Fin t.val → Alph),
       decode t (enc (A.state (List.ofFn y))) = A.state (List.ofFn y) := by
     intro t y
-    have h : ∃ z : Fin t.1 → Alph, enc (A.state (List.ofFn z)) = enc (A.state (List.ofFn y)) :=
+    have h : ∃ z : Fin t.val → Alph, enc (A.state (List.ofFn z)) = enc (A.state (List.ofFn y)) :=
       ⟨y, rfl⟩
     dsimp only [decode]
     simp only [h, ↓reduceDIte]
     exact henc (hmem_reach t _) (hmem_reach t y) (Classical.choose_spec h)
   have heval : ∀ (k : ℕ) (hk : k ≤ n) (y : Fin k → Alph),
-      robpEvalPrefixAux (V := fun _ : Fin (n + 1) ↦ Cslib.BitString b)
+      robpEvalPrefixAux (V := fun _ : Fin (n + 1) ↦ Fin b → Bool)
           (enc A.init) (fun i c a ↦ enc (A.update (decode i.castSucc c) a)) k hk y =
         enc (A.state (List.ofFn y)) := by
     intro k
@@ -756,34 +800,34 @@ theorem streamingToROBPOfSpaceLE_run {Alph : Type u} {Z : Type v} {S : Type w}
             (enc (A.state (List.ofFn fun i : Fin k ↦ y i.castSucc))) =
           A.state (List.ofFn fun i : Fin k ↦ y i.castSucc) :=
         hdecode (⟨k, hk⟩ : Fin n).castSucc (fun i ↦ y i.castSucc)
-      rw [hstep, List.ofFn_succ', List.concat_eq_append, Cslib.Streaming.Algorithm.state_append]
+      rw [hstep, List.ofFn_succ', List.concat_eq_append, StreamingAlgorithm.state_append]
       rfl
   rw [heval n le_rfl x]
   exact congrArg A.output (hdecode (Fin.last n) x)
 
 /-- The width of `streamingToROBPOfSpaceLE A hA` is at most `2 ^ b`. -/
 theorem streamingToROBPOfSpaceLE_width_le {Alph : Type u} {Z : Type v} {S : Type w}
-    (A : Cslib.Streaming.Algorithm S Alph Z) {n b : ℕ} (hA : A.SpaceLE n b) :
+    (A : StreamingAlgorithm S Alph Z) {n b : ℕ} (hA : A.SpaceLE n b) :
     (streamingToROBPOfSpaceLE A hA).width ≤ 2 ^ b := by
   unfold streamingToROBPOfSpaceLE
   refine (ROBP.ofLayeredSystem_width_le _ _ _ _).trans ?_
   refine Finset.sup_le fun _ _ ↦ ?_
-  simp [Cslib.BitString]
+  simp
 
 end StreamingBridge
 
 section Witnesses
 
 private lemma exactHamming_evalAux (n : ℕ) :
-    let V : Fin (n + 1) → Type := fun t ↦ Fin (t.1 + 1)
+    let V : Fin (n + 1) → Type := fun t ↦ Fin (t.val + 1)
     let start : V 0 := ⟨0, Nat.zero_lt_succ _⟩
     let step : ∀ i : Fin n, V i.castSucc → Bool → V i.succ := fun i v b ↦
-      ⟨v.1 + (if b then 1 else 0), by
-        have hv : v.1 < i.1 + 1 := by simpa [Fin.val_castSucc] using v.2
+      ⟨v.val + (if b then 1 else 0), by
+        have hv : v.val < i.val + 1 := by simp [Fin.val_castSucc]
         rw [Fin.val_succ]
         split_ifs <;> omega⟩
     ∀ (k : ℕ) (hk : k ≤ n) (x : Fin k → Bool),
-      (robpEvalPrefixAux start step k hk x).1 =
+      (robpEvalPrefixAux start step k hk x).val =
         (Finset.univ.filter fun i : Fin k ↦ x i = true).card := by
   intro V start step k
   induction k with
@@ -793,24 +837,24 @@ private lemma exactHamming_evalAux (n : ℕ) :
   | succ k ih =>
     intro hk x
     rw [robpEvalPrefixAux_succ]
-    change (robpEvalPrefixAux start step k (Nat.le_of_succ_le hk) (fun i ↦ x i.castSucc)).1 +
+    change (robpEvalPrefixAux start step k (Nat.le_of_succ_le hk) (fun i ↦ x i.castSucc)).val +
         (if x (Fin.last k) = true then 1 else 0) = _
     rw [ih (Nat.le_of_succ_le hk) (fun i ↦ x i.castSucc)]
     simp only [Finset.card_filter]
     rw [Fin.sum_univ_castSucc]
 
 private lemma card_filter_lt_eq (m k : ℕ) (hk : k ≤ m) :
-    (Finset.univ.filter fun j : Fin m ↦ decide (j.1 < k) = true).card = k := by
-  have heq : (Finset.univ.filter fun j : Fin m ↦ decide (j.1 < k) = true) =
+    (Finset.univ.filter fun j : Fin m ↦ decide (j.val < k) = true).card = k := by
+  have heq : (Finset.univ.filter fun j : Fin m ↦ decide (j.val < k) = true) =
       (Finset.range k).attach.map
-        ⟨fun i ↦ ⟨i.1, lt_of_lt_of_le (Finset.mem_range.mp i.2) hk⟩, fun a b h ↦ by
+        ⟨fun i ↦ ⟨i.val, lt_of_lt_of_le (Finset.mem_range.mp i.property) hk⟩, fun a b h ↦ by
           ext; exact congrArg Fin.val h⟩ := by
     ext j
     simp only [Finset.mem_filter, Finset.mem_univ, decide_eq_true_eq, true_and, Finset.mem_map,
       Finset.mem_attach, Subtype.exists, Finset.mem_range]
     constructor
     · intro hj
-      exact ⟨j.1, hj, Fin.ext rfl⟩
+      exact ⟨j.val, hj, Fin.ext rfl⟩
     · rintro ⟨a, ha, rfl⟩
       exact ha
   rw [heq, Finset.card_map, Finset.card_attach, Finset.card_range]
@@ -818,27 +862,27 @@ private lemma card_filter_lt_eq (m k : ℕ) (hk : k ≤ m) :
 /-- Length-`n` ROBP over `Bool` computing the exact Hamming weight of its input, with layer `t`
 having size `t + 1`. -/
 def exactHammingROBP (n : ℕ) : ROBP.{0, 0, 0} n Bool ℕ where
-  V t := Fin (t.1 + 1)
+  V t := Fin (t.val + 1)
   instFintypeV _ := inferInstance
   start := ⟨0, Nat.zero_lt_succ _⟩
   eq_start v := by
-    have hv : v.1 < 1 := by simpa [Fin.val_zero] using v.2
+    have hv : v.val < 1 := by simpa [Fin.val_zero] using v.isLt
     exact Fin.ext (Nat.lt_one_iff.mp hv)
-  step i v b := ⟨v.1 + (if b then 1 else 0), by
-    have hv : v.1 < i.1 + 1 := by simpa [Fin.val_castSucc] using v.2
+  step i v b := ⟨v.val + (if b then 1 else 0), by
+    have hv : v.val < i.val + 1 := by simp [Fin.val_castSucc]
     rw [Fin.val_succ]
     split_ifs <;> omega⟩
-  output v := v.1
+  output v := v.val
   reachable t v := by
-    refine ⟨fun j ↦ decide (j.1 < v.1), Fin.ext ?_⟩
-    rw [exactHamming_evalAux n t.1 (Nat.lt_succ_iff.mp t.2) _]
-    exact card_filter_lt_eq t.1 v.1 (Nat.lt_succ_iff.mp v.2)
+    refine ⟨fun j ↦ decide (j.val < v.val), Fin.ext ?_⟩
+    rw [exactHamming_evalAux n t.val (Nat.lt_succ_iff.mp t.isLt) _]
+    exact card_filter_lt_eq t.val v.val (Nat.lt_succ_iff.mp v.isLt)
 
 /-- Width of `exactHammingROBP n` is at most `n + 1`. -/
 theorem exactHammingROBP_width_le (n : ℕ) : (exactHammingROBP n).width ≤ n + 1 := by
   rw [ROBP.width_le_iff]
   intro t
-  change Fintype.card (Fin (t.1 + 1)) ≤ n + 1
+  change Fintype.card (Fin (t.val + 1)) ≤ n + 1
   rw [Fintype.card_fin]
   omega
 
@@ -847,7 +891,7 @@ theorem exactHammingROBP_width_le (n : ℕ) : (exactHammingROBP n).width ≤ n +
 theorem exactHammingROBP_width (n : ℕ) : (exactHammingROBP n).width = n + 1 := by
   refine le_antisymm (exactHammingROBP_width_le n) ?_
   have hlast := (exactHammingROBP n).card_last_le_width
-  change Fintype.card (Fin ((Fin.last n).1 + 1)) ≤ (exactHammingROBP n).width at hlast
+  change Fintype.card (Fin ((Fin.last n).val + 1)) ≤ (exactHammingROBP n).width at hlast
   simpa using hlast
 
 /-- Output of `exactHammingROBP n` on `x : Fin n → Bool` is the Hamming weight of `x`. -/
@@ -947,7 +991,7 @@ theorem not_exists_width_one_robp_computes_parity {n : ℕ} (hn : 1 ≤ n) :
     ¬ ∃ P : ROBP.{0, 0, w} n Bool Bool,
       P.width ≤ 1 ∧ P.Computes fun x ↦ (List.ofFn x).foldr bne false := by
   let x : Fin n → Bool := fun _ ↦ false
-  let y : Fin n → Bool := fun i ↦ decide (i.1 = 0)
+  let y : Fin n → Bool := fun i ↦ decide (i.val = 0)
   have hfx : (List.ofFn x).foldr bne false = false :=
     foldr_bne_const_false n x fun _ ↦ rfl
   have hfy : (List.ofFn y).foldr bne false = true := by

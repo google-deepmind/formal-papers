@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.DiscreteValuationRing
 
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
@@ -73,6 +73,11 @@ discrete valuation ring `O`, and records `p`-adic integer specializations bridgi
   `PowerSeries.muInvariant_eq_zero_iff_padic`,
   `PowerSeries.lambdaInvariantTop_eq_coe_of_muInvariant_eq_zero_padic`,
   `PowerSeries.lambdaInvariantTop_padic_order_separation_witness`.
+
+## References
+
+* Anwesh Ray, *On the distribution of Alexander polynomials in certain families of closed
+  braids*, arXiv:2212.10689 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

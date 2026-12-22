@@ -6,7 +6,7 @@ import PaperLib.Analysis.SpecialFunctions.BesselZero
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.Topology.ContinuousMap.StoneWeierstrass
-import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter
 
 /-!
 # Lommel $L^2$ Integrals, 2D Jacobi–Anger Series, and Bessel-Product Independence
@@ -50,6 +50,11 @@ operators on Euclidean disks:
   `Complex.not_linearIndependent_besselJ_mul_besselJ_sub_zero`,
   `Real.not_linearIndependent_int_besselJ_mul_besselJ_sub`,
   `Complex.not_linearIndependent_int_besselJ_mul_besselJ_sub`.
+
+## References
+
+* Nuutti Hyvönen, Lisa Schätzle, *Direct reconstruction for acoustic inverse Born scattering*,
+  arXiv:2606.05977 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -286,7 +291,7 @@ theorem hasSum_exp_neg_I_mul_cos_sub (r θ φ : ℝ) :
       (-I) ^ m * exp (I * (m : ℂ) * ((θ - φ : ℝ) : ℂ)) := by
     rw [show I * (m : ℂ) * ((θ - φ - Real.pi / 2 : ℝ) : ℂ) =
       (m : ℂ) * (-(Real.pi / 2 : ℂ) * I) + I * (m : ℂ) * ((θ - φ : ℝ) : ℂ) by push_cast; ring,
-      exp_add, exp_int_mul, hnegI]
+      exp_add, exp_intCast_mul, hnegI]
   rw [← Real.ofReal_besselJ_intCast, hexp]; ring
 
 private lemma toComplex_eq_exp_arg_of_norm_one {v : EuclideanSpace ℝ (Fin 2)} (hv : ‖v‖ = 1) :
@@ -399,7 +404,7 @@ theorem hasSum_planeWave_diff_jacobiAnger (κ : ℝ) {xhat d : EuclideanSpace �
   have hexp_split : exp (I * (m : ℂ) * ((θx - φ : ℝ) : ℂ)) *
         exp (-I * (n : ℂ) * ((θd - φ : ℝ) : ℂ)) =
       exp (I * ((n - m : ℤ) : ℂ) * (φ : ℂ)) * zx ^ m * (star zd) ^ n := by
-    rw [hzx, hzd, ← exp_int_mul, ← exp_int_mul, ← exp_add, ← exp_add, ← exp_add]
+    rw [hzx, hzd, ← exp_intCast_mul, ← exp_intCast_mul, ← exp_add, ← exp_add, ← exp_add]
     congr 1; push_cast; ring
   exact (calc
     ((-I) ^ m * (Real.besselJ (m : ℝ) (κ * ‖y‖) : ℂ) *
@@ -734,25 +739,25 @@ private lemma coeff_eq_zero_of_hasSum_pow_zero {d : ℕ → ℂ} (hsum : Summabl
 private lemma exists_poly_sin_sq_near {f : ℝ → ℝ} (hf : Continuous f) {ε : ℝ} (hε : 0 < ε) :
     ∃ P : ℝ[X], ∀ β ∈ Icc (0 : ℝ) (Real.pi / 2), |P.eval (Real.sin β ^ 2) - f β| < ε := by
   let K := Icc (0 : ℝ) (Real.pi / 2)
-  let s0 : C(K, ℝ) := ⟨fun x ↦ Real.sin x.1 ^ 2, by fun_prop⟩
+  let s0 : C(K, ℝ) := ⟨fun x ↦ Real.sin x.val ^ 2, by fun_prop⟩
   let A : Subalgebra ℝ C(K, ℝ) := Algebra.adjoin ℝ {s0}
   have hsep : A.SeparatesPoints := by
     intro x y hxy
     refine ⟨s0, ⟨s0, Algebra.self_mem_adjoin_singleton ℝ s0, rfl⟩, fun heq ↦ hxy ?_⟩
     ext
-    have hsin_x : 0 ≤ Real.sin x.1 :=
-      Real.sin_nonneg_of_nonneg_of_le_pi x.2.1 (by linarith [x.2.2, Real.pi_pos])
-    have hsin_y : 0 ≤ Real.sin y.1 :=
-      Real.sin_nonneg_of_nonneg_of_le_pi y.2.1 (by linarith [y.2.2, Real.pi_pos])
-    have hs : Real.sin x.1 = Real.sin y.1 := by
-      have hsq : Real.sin x.1 ^ 2 = Real.sin y.1 ^ 2 := heq
+    have hsin_x : 0 ≤ Real.sin x.val :=
+      Real.sin_nonneg_of_nonneg_of_le_pi x.property.1 (by linarith [x.property.2, Real.pi_pos])
+    have hsin_y : 0 ≤ Real.sin y.val :=
+      Real.sin_nonneg_of_nonneg_of_le_pi y.property.1 (by linarith [y.property.2, Real.pi_pos])
+    have hs : Real.sin x.val = Real.sin y.val := by
+      have hsq : Real.sin x.val ^ 2 = Real.sin y.val ^ 2 := heq
       nlinarith
-    exact Real.injOn_sin ⟨by linarith [x.2.1, Real.pi_pos], x.2.2⟩
-      ⟨by linarith [y.2.1, Real.pi_pos], y.2.2⟩ hs
+    exact Real.injOn_sin ⟨by linarith [x.property.1, Real.pi_pos], x.property.2⟩
+      ⟨by linarith [y.property.1, Real.pi_pos], y.property.2⟩ hs
   obtain ⟨g, hg⟩ := ContinuousMap.exists_mem_subalgebra_near_continuous_of_separatesPoints A hsep
-    (fun x : K ↦ f x.1) (hf.comp continuous_subtype_val) ε hε
-  have hmem : g.1 ∈ (Polynomial.aeval (R := ℝ) s0).range := by
-    rw [← Algebra.adjoin_singleton_eq_range_aeval]; exact g.2
+    (fun x : K ↦ f x.val) (hf.comp continuous_subtypeVal) ε hε
+  have hmem : g.val ∈ (Polynomial.aeval (R := ℝ) s0).range := by
+    rw [← Algebra.adjoin_singleton_eq_range_aeval]; exact g.property
   obtain ⟨P, hP⟩ := hmem
   refine ⟨P, fun β hβ ↦ ?_⟩
   have hval : (g : K → ℝ) ⟨β, hβ⟩ = P.eval (Real.sin β ^ 2) := by
@@ -895,29 +900,29 @@ private lemma eq_zero_on_Icc_of_sin_moments_zero (p : ℕ) {Ψ : ℝ → ℂ} (h
 private lemma linearIndependent_besselJ_mul_besselJ_sub_natCast_Ioo {α a b : ℝ} (hα : α ≠ 0)
     (hab : a < b) (p : ℕ) :
     LinearIndependent ℂ (fun (m : {m : ℤ // ((p : ℤ) : ℝ) / 2 ≤ (m : ℝ)}) (r : Set.Ioo a b) ↦
-      (Real.besselJ (m.1 : ℝ) (α * r.1) *
-        Real.besselJ ((m.1 - (p : ℤ) : ℤ) : ℝ) (α * r.1) : ℂ)) := by
+      (Real.besselJ (m.val : ℝ) (α * r.val) *
+        Real.besselJ ((m.val - (p : ℤ) : ℤ) : ℝ) (α * r.val) : ℂ)) := by
   rw [linearIndependent_iff']
   intro s c hc m₀ hm₀
   let g : ℝ → ℂ := fun z ↦ ∑ m ∈ s,
-    c m * ((Real.besselJ (m.1 : ℝ) z * Real.besselJ ((m.1 - (p : ℤ) : ℤ) : ℝ) z : ℝ) : ℂ)
+    c m * ((Real.besselJ (m.val : ℝ) z * Real.besselJ ((m.val - (p : ℤ) : ℤ) : ℝ) z : ℝ) : ℂ)
   have hg_an : AnalyticOnNhd ℝ (fun r : ℝ ↦ g (α * r)) univ := by
     intro r _
     have hsum_an : ∀ u : Finset {m : ℤ // ((p : ℤ) : ℝ) / 2 ≤ (m : ℝ)},
         AnalyticAt ℝ (fun t : ℝ ↦ ∑ m ∈ u,
-          c m * ((Real.besselJ (m.1 : ℝ) (α * t) *
-            Real.besselJ ((m.1 - (p : ℤ) : ℤ) : ℝ) (α * t) : ℝ) : ℂ)) r := fun u ↦ by
+          c m * ((Real.besselJ (m.val : ℝ) (α * t) *
+            Real.besselJ ((m.val - (p : ℤ) : ℤ) : ℝ) (α * t) : ℝ) : ℂ)) r := fun u ↦ by
       induction u using Finset.cons_induction with
       | empty => simpa using analyticAt_const
       | cons m u hmu ih =>
         let L : ℝ →L[ℝ] ℂ := α • ofRealCLM
-        have h1 : AnalyticAt ℝ (fun t : ℝ ↦ besselJ (m.1 : ℂ) (L t)) r :=
-          ((analyticAt_besselJ_int m.1 (L r)).restrictScalars).comp (L.analyticAt r)
-        have h2 : AnalyticAt ℝ (fun t : ℝ ↦ besselJ ((m.1 - (p : ℤ) : ℤ) : ℂ) (L t)) r :=
-          ((analyticAt_besselJ_int (m.1 - (p : ℤ)) (L r)).restrictScalars).comp (L.analyticAt r)
+        have h1 : AnalyticAt ℝ (fun t : ℝ ↦ besselJ (m.val : ℂ) (L t)) r :=
+          ((analyticAt_besselJ_int m.val (L r)).restrictScalars).comp (L.analyticAt r)
+        have h2 : AnalyticAt ℝ (fun t : ℝ ↦ besselJ ((m.val - (p : ℤ) : ℤ) : ℂ) (L t)) r :=
+          ((analyticAt_besselJ_int (m.val - (p : ℤ)) (L r)).restrictScalars).comp (L.analyticAt r)
         have hm_an : AnalyticAt ℝ (fun t : ℝ ↦ c m *
-            ((Real.besselJ (m.1 : ℝ) (α * t) *
-              Real.besselJ ((m.1 - (p : ℤ) : ℤ) : ℝ) (α * t) : ℝ) : ℂ)) r := by
+            ((Real.besselJ (m.val : ℝ) (α * t) *
+              Real.besselJ ((m.val - (p : ℤ) : ℤ) : ℝ) (α * t) : ℝ) : ℂ)) r := by
           refine ((analyticAt_const (v := c m)).fun_mul (h1.fun_mul h2)).congr
             (Filter.Eventually.of_forall fun t ↦ ?_)
           simp only [L, smul_apply, ofRealCLM_apply, real_smul, ← ofReal_mul,
@@ -935,7 +940,7 @@ private lemma linearIndependent_besselJ_mul_besselJ_sub_natCast_Ioo {α a b : �
     have hz := hall (mem_univ (α⁻¹ * z))
     dsimp at hz
     rwa [mul_inv_cancel_left₀ hα] at hz
-  let Φ : ℝ → ℂ := fun β ↦ ∑ m ∈ s, c m * exp (-I * ((2 * m.1 - (p : ℤ) : ℤ) : ℂ) * (β : ℂ))
+  let Φ : ℝ → ℂ := fun β ↦ ∑ m ∈ s, c m * exp (-I * ((2 * m.val - (p : ℤ) : ℤ) : ℂ) * (β : ℂ))
   let Ψ : ℝ → ℂ := fun β ↦ Φ β + (-1 : ℂ) ^ p * Φ (-β)
   have hΦ_cont : Continuous Φ := by dsimp only [Φ]; fun_prop
   have hΨ_cont : Continuous Ψ := by dsimp only [Ψ]; fun_prop
@@ -944,14 +949,14 @@ private lemma linearIndependent_besselJ_mul_besselJ_sub_natCast_Ioo {α a b : �
     have hz := hg_all z
     dsimp only [g] at hz
     have hfactor : ∑ m ∈ s, c m *
-        ((Real.besselJ (m.1 : ℝ) z * Real.besselJ ((m.1 - (p : ℤ) : ℤ) : ℝ) z : ℝ) : ℂ) =
+        ((Real.besselJ (m.val : ℝ) z * Real.besselJ ((m.val - (p : ℤ) : ℤ) : ℝ) z : ℝ) : ℂ) =
         (I ^ p / (2 * (Real.pi : ℂ))) * ∑ m ∈ s, c m *
           ∫ β in (-Real.pi)..Real.pi,
             (Real.besselJ (p : ℝ) (2 * z * Real.sin β) : ℂ) *
-              exp (-I * ((2 * m.1 - (p : ℤ) : ℤ) : ℂ) * (β : ℂ)) := by
+              exp (-I * ((2 * m.val - (p : ℤ) : ℤ) : ℂ) * (β : ℂ)) := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun m _ ↦ ?_
-      rw [besselJ_mul_besselJ_sub_eq_integral p m.1 z]; ring
+      rw [besselJ_mul_besselJ_sub_eq_integral p m.val z]; ring
     rw [hfactor] at hz
     have hpref : I ^ p / (2 * (Real.pi : ℂ)) ≠ 0 :=
       div_ne_zero (pow_ne_zero p I_ne_zero)
@@ -963,7 +968,7 @@ private lemma linearIndependent_besselJ_mul_besselJ_sub_natCast_Ioo {α a b : �
     rw [intervalIntegral.integral_finsetSum fun m _ ↦
       ((by fun_prop : Continuous fun β : ℝ ↦
         (Real.besselJ (p : ℝ) (2 * z * Real.sin β) : ℂ) *
-          (c m * exp (-I * ((2 * m.1 - (p : ℤ) : ℤ) : ℂ) * (β : ℂ)))).intervalIntegrable _ _)]
+          (c m * exp (-I * ((2 * m.val - (p : ℤ) : ℤ) : ℂ) * (β : ℂ)))).intervalIntegrable _ _)]
     refine Finset.sum_congr rfl fun m _ ↦ ?_
     rw [← intervalIntegral.integral_const_mul]
     exact intervalIntegral.integral_congr fun β _ ↦ by ring
@@ -971,11 +976,11 @@ private lemma linearIndependent_besselJ_mul_besselJ_sub_natCast_Ioo {α a b : �
     dsimp only [Ψ, Φ]
     rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun m _ ↦ ?_
-    set k : ℤ := 2 * m.1 - (p : ℤ)
+    set k : ℤ := 2 * m.val - (p : ℤ)
     have hexp_pi : exp (I * (k : ℂ) * (Real.pi : ℂ)) = (-1 : ℂ) ^ p := by
-      have hk : k = 2 * (m.1 - (p : ℤ)) + (p : ℤ) := by dsimp [k]; omega
+      have hk : k = 2 * (m.val - (p : ℤ)) + (p : ℤ) := by dsimp [k]; omega
       rw [show I * (k : ℂ) * (Real.pi : ℂ) = (k : ℂ) * ((Real.pi : ℂ) * I) by ring,
-        exp_int_mul, exp_pi_mul_I, hk, zpow_add₀ (by norm_num : (-1 : ℂ) ≠ 0), zpow_mul,
+        exp_intCast_mul, exp_pi_mul_I, hk, zpow_add₀ (by norm_num : (-1 : ℂ) ≠ 0), zpow_mul,
         show (-1 : ℂ) ^ (2 : ℤ) = 1 by norm_num, one_zpow, one_mul, zpow_natCast]
     have hexp_neg_pi : exp (-I * (k : ℂ) * (Real.pi : ℂ)) = (-1 : ℂ) ^ p := by
       rw [show -I * (k : ℂ) * (Real.pi : ℂ) = -(I * (k : ℂ) * (Real.pi : ℂ)) by ring,
@@ -1153,10 +1158,10 @@ private lemma linearIndependent_besselJ_mul_besselJ_sub_natCast_Ioo {α a b : �
     · have h1 := hΨ_neg β
       rw [hΨ_Icc_pi (-β) ⟨by linarith, by linarith [hβ.1]⟩] at h1
       exact (mul_eq_zero.mp h1.symm).resolve_left (pow_ne_zero p (by norm_num))
-  set k₀ : ℤ := 2 * m₀.1 - (p : ℤ)
+  set k₀ : ℤ := 2 * m₀.val - (p : ℤ)
   have hk₀_nn : 0 ≤ k₀ := by
-    have hle : ((p : ℤ) : ℝ) ≤ 2 * (m₀.1 : ℝ) := by linarith [m₀.2]
-    have hle_z : (p : ℤ) ≤ 2 * m₀.1 := by exact_mod_cast hle
+    have hle : ((p : ℤ) : ℝ) ≤ 2 * (m₀.val : ℝ) := by linarith [m₀.property]
+    have hle_z : (p : ℤ) ≤ 2 * m₀.val := by exact_mod_cast hle
     dsimp [k₀]; omega
   have hfour_zero : ∫ β in (-Real.pi)..Real.pi, Ψ β * exp (I * (k₀ : ℂ) * (β : ℂ)) = 0 := by
     rw [intervalIntegral.integral_of_le (by linarith [Real.pi_pos])]
@@ -1166,58 +1171,58 @@ private lemma linearIndependent_besselJ_mul_besselJ_sub_natCast_Ioo {α a b : �
       c m₀ * (2 * (Real.pi : ℂ) * (1 + if k₀ = 0 then (-1 : ℂ) ^ p else 0)) := by
     have hexpand (β : ℝ) : Ψ β * exp (I * (k₀ : ℂ) * (β : ℂ)) =
         ∑ m ∈ s, c m *
-          (exp (((k₀ - (2 * m.1 - (p : ℤ)) : ℤ) : ℂ) * (β : ℂ) * I) +
-            (-1 : ℂ) ^ p * exp (((k₀ + (2 * m.1 - (p : ℤ)) : ℤ) : ℂ) * (β : ℂ) * I)) := by
+          (exp (((k₀ - (2 * m.val - (p : ℤ)) : ℤ) : ℂ) * (β : ℂ) * I) +
+            (-1 : ℂ) ^ p * exp (((k₀ + (2 * m.val - (p : ℤ)) : ℤ) : ℂ) * (β : ℂ) * I)) := by
       dsimp only [Ψ, Φ]
       rw [Finset.mul_sum, ← Finset.sum_add_distrib, Finset.sum_mul]
       refine Finset.sum_congr rfl fun m _ ↦ ?_
-      have he1 : exp (-I * ((2 * m.1 - (p : ℤ) : ℤ) : ℂ) * (β : ℂ)) *
+      have he1 : exp (-I * ((2 * m.val - (p : ℤ) : ℤ) : ℂ) * (β : ℂ)) *
           exp (I * (k₀ : ℂ) * (β : ℂ)) =
-          exp (((k₀ - (2 * m.1 - (p : ℤ)) : ℤ) : ℂ) * (β : ℂ) * I) := by
+          exp (((k₀ - (2 * m.val - (p : ℤ)) : ℤ) : ℂ) * (β : ℂ) * I) := by
         rw [← exp_add]; congr 1; push_cast; ring
-      have he2 : exp (-I * ((2 * m.1 - (p : ℤ) : ℤ) : ℂ) * ((-β : ℝ) : ℂ)) *
+      have he2 : exp (-I * ((2 * m.val - (p : ℤ) : ℤ) : ℂ) * ((-β : ℝ) : ℂ)) *
           exp (I * (k₀ : ℂ) * (β : ℂ)) =
-          exp (((k₀ + (2 * m.1 - (p : ℤ)) : ℤ) : ℂ) * (β : ℂ) * I) := by
+          exp (((k₀ + (2 * m.val - (p : ℤ)) : ℤ) : ℂ) * (β : ℂ) * I) := by
         rw [← exp_add]; congr 1; push_cast; ring
       linear_combination c m * he1 + (-1 : ℂ) ^ p * c m * he2
     simp_rw [hexpand]
     rw [intervalIntegral.integral_finsetSum fun m _ ↦
       ((by fun_prop : Continuous fun β : ℝ ↦ c m *
-        (exp (((k₀ - (2 * m.1 - (p : ℤ)) : ℤ) : ℂ) * (β : ℂ) * I) +
+        (exp (((k₀ - (2 * m.val - (p : ℤ)) : ℤ) : ℂ) * (β : ℂ) * I) +
           (-1 : ℂ) ^ p *
-            exp (((k₀ + (2 * m.1 - (p : ℤ)) : ℤ) : ℂ) * (β : ℂ) * I))).intervalIntegrable _ _)]
+            exp (((k₀ + (2 * m.val - (p : ℤ)) : ℤ) : ℂ) * (β : ℂ) * I))).intervalIntegrable _ _)]
     have hterm_m (m : {m : ℤ // ((p : ℤ) : ℝ) / 2 ≤ (m : ℝ)}) :
         (∫ β in (-Real.pi)..Real.pi, c m *
-          (exp (((k₀ - (2 * m.1 - (p : ℤ)) : ℤ) : ℂ) * (β : ℂ) * I) +
-            (-1 : ℂ) ^ p * exp (((k₀ + (2 * m.1 - (p : ℤ)) : ℤ) : ℂ) * (β : ℂ) * I))) =
+          (exp (((k₀ - (2 * m.val - (p : ℤ)) : ℤ) : ℂ) * (β : ℂ) * I) +
+            (-1 : ℂ) ^ p * exp (((k₀ + (2 * m.val - (p : ℤ)) : ℤ) : ℂ) * (β : ℂ) * I))) =
         if m = m₀ then
           c m₀ * (2 * (Real.pi : ℂ) * (1 + if k₀ = 0 then (-1 : ℂ) ^ p else 0))
         else 0 := by
-      have hkm_nn : 0 ≤ 2 * m.1 - (p : ℤ) := by
-        have hle : ((p : ℤ) : ℝ) ≤ 2 * (m.1 : ℝ) := by linarith [m.2]
-        have hle_z : (p : ℤ) ≤ 2 * m.1 := by exact_mod_cast hle
+      have hkm_nn : 0 ≤ 2 * m.val - (p : ℤ) := by
+        have hle : ((p : ℤ) : ℝ) ≤ 2 * (m.val : ℝ) := by linarith [m.property]
+        have hle_z : (p : ℤ) ≤ 2 * m.val := by exact_mod_cast hle
         omega
       rw [intervalIntegral.integral_const_mul,
         intervalIntegral.integral_add
           ((by fun_prop : Continuous fun β : ℝ ↦
-            exp (((k₀ - (2 * m.1 - (p : ℤ)) : ℤ) : ℂ) * (β : ℂ) * I)).intervalIntegrable _ _)
+            exp (((k₀ - (2 * m.val - (p : ℤ)) : ℤ) : ℂ) * (β : ℂ) * I)).intervalIntegrable _ _)
           ((by fun_prop : Continuous fun β : ℝ ↦ (-1 : ℂ) ^ p *
-            exp (((k₀ + (2 * m.1 - (p : ℤ)) : ℤ) : ℂ) * (β : ℂ) * I)).intervalIntegrable _ _),
+            exp (((k₀ + (2 * m.val - (p : ℤ)) : ℤ) : ℂ) * (β : ℂ) * I)).intervalIntegrable _ _),
         intervalIntegral.integral_const_mul,
         TauCeti.integral_cexp_intCast_mul_mul_I, TauCeti.integral_cexp_intCast_mul_mul_I]
       by_cases hmm₀ : m = m₀
       · subst hmm₀
-        have hdiff0 : k₀ - (2 * m.1 - (p : ℤ)) = 0 := by dsimp [k₀]; omega
-        have hsum_iff : k₀ + (2 * m.1 - (p : ℤ)) = 0 ↔ k₀ = 0 := by dsimp [k₀]; omega
+        have hdiff0 : k₀ - (2 * m.val - (p : ℤ)) = 0 := by dsimp [k₀]; omega
+        have hsum_iff : k₀ + (2 * m.val - (p : ℤ)) = 0 ↔ k₀ = 0 := by dsimp [k₀]; omega
         rw [ite_eq_left_iff.mpr fun h ↦ (h rfl).elim, ite_eq_left_iff.mpr fun h ↦ (h hdiff0).elim]
         by_cases hk0 : k₀ = 0
         · rw [ite_eq_left_iff.mpr fun h ↦ (h (hsum_iff.mpr hk0)).elim,
             ite_eq_left_iff.mpr fun h ↦ (h hk0).elim]; ring
         · rw [ite_eq_right_iff.mpr fun h ↦ (hk0 (hsum_iff.mp h)).elim,
             ite_eq_right_iff.mpr fun h ↦ (hk0 h).elim]; ring
-      · have hval_ne : m.1 ≠ m₀.1 := fun h ↦ hmm₀ (Subtype.ext h)
-        have hdiff_ne : k₀ - (2 * m.1 - (p : ℤ)) ≠ 0 := by dsimp [k₀]; omega
-        have hsum_ne : k₀ + (2 * m.1 - (p : ℤ)) ≠ 0 := by dsimp [k₀] at hk₀_nn ⊢; omega
+      · have hval_ne : m.val ≠ m₀.val := fun h ↦ hmm₀ (Subtype.ext h)
+        have hdiff_ne : k₀ - (2 * m.val - (p : ℤ)) ≠ 0 := by dsimp [k₀]; omega
+        have hsum_ne : k₀ + (2 * m.val - (p : ℤ)) ≠ 0 := by dsimp [k₀] at hk₀_nn ⊢; omega
         rw [ite_eq_right_iff.mpr fun h ↦ (hmm₀ h).elim,
           ite_eq_right_iff.mpr fun h ↦ (hdiff_ne h).elim,
           ite_eq_right_iff.mpr fun h ↦ (hsum_ne h).elim]; ring
@@ -1229,9 +1234,9 @@ private lemma linearIndependent_besselJ_mul_besselJ_sub_natCast_Ioo {α a b : �
   have hfac_ne : (1 : ℂ) + (if k₀ = 0 then (-1 : ℂ) ^ p else 0) ≠ 0 := by
     split_ifs with hk0
     · have hp_even : ∃ q : ℕ, p = 2 * q := by
-        have hm0_nn : 0 ≤ m₀.1 := by dsimp [k₀] at hk0; omega
-        refine ⟨m₀.1.toNat, ?_⟩
-        have hz : (p : ℤ) = 2 * (m₀.1.toNat : ℤ) := by
+        have hm0_nn : 0 ≤ m₀.val := by dsimp [k₀] at hk0; omega
+        refine ⟨m₀.val.toNat, ?_⟩
+        have hz : (p : ℤ) = 2 * (m₀.val.toNat : ℤ) := by
           rw [Int.toNat_of_nonneg hm0_nn]; dsimp [k₀] at hk0; omega
         exact_mod_cast hz
       obtain ⟨q, rfl⟩ := hp_even
@@ -1245,21 +1250,24 @@ independent over `ℂ`. -/
 theorem linearIndependent_besselJ_mul_besselJ_sub_Ioo {α a b : ℝ} (hα : α ≠ 0) (hab : a < b)
     (j : ℤ) :
     LinearIndependent ℂ (fun (m : {m : ℤ // (j : ℝ) / 2 ≤ (m : ℝ)}) (r : Set.Ioo a b) ↦
-      (Real.besselJ (m.1 : ℝ) (α * r.1) * Real.besselJ ((m.1 - j : ℤ) : ℝ) (α * r.1) : ℂ)) := by
+      (Real.besselJ (m.val : ℝ) (α * r.val) * Real.besselJ ((m.val -
+          j : ℤ) : ℝ) (α * r.val) : ℂ)) := by
   obtain ⟨p, rfl | rfl⟩ := Int.eq_nat_or_neg j
   · exact linearIndependent_besselJ_mul_besselJ_sub_natCast_Ioo hα hab p
   · let e : {m : ℤ // ((-(p : ℤ) : ℤ) : ℝ) / 2 ≤ (m : ℝ)} ≃
         {m' : ℤ // ((p : ℤ) : ℝ) / 2 ≤ (m' : ℝ)} :=
-      { toFun := fun m ↦ ⟨m.1 + (p : ℤ), by have hm := m.2; push_cast at hm ⊢; linarith⟩
-        invFun := fun m' ↦ ⟨m'.1 - (p : ℤ), by have hm' := m'.2; push_cast at hm' ⊢; linarith⟩
+      { toFun := fun m ↦
+          ⟨m.val + (p : ℤ), by have hm := m.property; push_cast at hm ⊢; linarith⟩
+        invFun := fun m' ↦
+          ⟨m'.val - (p : ℤ), by have hm' := m'.property; push_cast at hm' ⊢; linarith⟩
         left_inv := fun m ↦ Subtype.ext (by dsimp; omega)
         right_inv := fun m' ↦ Subtype.ext (by dsimp; omega) }
     convert (linearIndependent_besselJ_mul_besselJ_sub_natCast_Ioo hα hab p).comp e
       e.injective using 1
     ext m r
     dsimp [Function.comp_def, e]
-    rw [show m.1 + (p : ℤ) - (p : ℤ) = m.1 by omega,
-      show m.1 - -(p : ℤ) = m.1 + (p : ℤ) by omega, mul_comm]
+    rw [show m.val + (p : ℤ) - (p : ℤ) = m.val by omega,
+      show m.val - -(p : ℤ) = m.val + (p : ℤ) by omega, mul_comm]
 
 end Complex
 
@@ -1281,7 +1289,7 @@ independent over `ℝ`. -/
 theorem linearIndependent_besselJ_mul_besselJ_sub_Ioo {α a b : ℝ} (hα : α ≠ 0) (hab : a < b)
     (j : ℤ) :
     LinearIndependent ℝ (fun (m : {m : ℤ // (j : ℝ) / 2 ≤ (m : ℝ)}) (r : Set.Ioo a b) ↦
-      besselJ (m.1 : ℝ) (α * r.1) * besselJ ((m.1 - j : ℤ) : ℝ) (α * r.1)) :=
+      besselJ (m.val : ℝ) (α * r.val) * besselJ ((m.val - j : ℤ) : ℝ) (α * r.val)) :=
   linearIndependent_real_of_complex _ (fun _ _ ↦ (Complex.ofReal_mul _ _).symm)
     (Complex.linearIndependent_besselJ_mul_besselJ_sub_Ioo hα hab j)
 
@@ -1340,14 +1348,14 @@ theorem tendsto_besselJ_mul_besselJ_div_sq_two_two (α : ℝ) :
 `(r ↦ J_m(0 * r) J_{m - j}(0 * r))_{m ≥ j / 2}` is never linearly independent over `ℝ`. -/
 theorem not_linearIndependent_besselJ_mul_besselJ_sub_zero (a b : ℝ) (j : ℤ) :
     ¬ LinearIndependent ℝ (fun (m : {m : ℤ // (j : ℝ) / 2 ≤ (m : ℝ)}) (r : Set.Ioo a b) ↦
-      besselJ (m.1 : ℝ) (0 * r.1) * besselJ ((m.1 - j : ℤ) : ℝ) (0 * r.1)) := by
+      besselJ (m.val : ℝ) (0 * r.val) * besselJ ((m.val - j : ℤ) : ℝ) (0 * r.val)) := by
   intro hli
   let m₁ : {m : ℤ // (j : ℝ) / 2 ≤ (m : ℝ)} :=
     ⟨max j 0 + 1, by
       have hj0 : (0 : ℝ) ≤ (max j 0 : ℝ) := by exact_mod_cast le_max_right j 0
       have hjj : (j : ℝ) ≤ (max j 0 : ℝ) := by exact_mod_cast le_max_left j 0
       push_cast; linarith⟩
-  have hm₁_pos : (0 : ℝ) < (m₁.1 : ℝ) := by exact_mod_cast (show 0 < max j 0 + 1 by omega)
+  have hm₁_pos : (0 : ℝ) < (m₁.val : ℝ) := by exact_mod_cast (show 0 < max j 0 + 1 by omega)
   refine hli.ne_zero m₁ ?_
   ext r; simp [zero_mul, besselJ_zero, hm₁_pos.ne']
 
@@ -1356,7 +1364,7 @@ family `(r ↦ J_m(α r) J_{m - j}(α r))_{m : ℤ}` is linearly dependent over 
 and `j : ℤ`. -/
 theorem not_linearIndependent_int_besselJ_mul_besselJ_sub (α a b : ℝ) (j : ℤ) :
     ¬ LinearIndependent ℝ (fun (m : ℤ) (r : Set.Ioo a b) ↦
-      besselJ (m : ℝ) (α * r.1) * besselJ ((m - j : ℤ) : ℝ) (α * r.1)) := by
+      besselJ (m : ℝ) (α * r.val) * besselJ ((m - j : ℤ) : ℝ) (α * r.val)) := by
   classical
   intro hli
   let m₁ : ℤ := |j| + 1
@@ -1368,15 +1376,15 @@ theorem not_linearIndependent_int_besselJ_mul_besselJ_sub (α a b : ℝ) (j : �
   let s : Finset ℤ := {m₁, m₂}
   let c : ℤ → ℝ := fun m ↦ if m = m₂ then 1 else -((-1 : ℝ) ^ j)
   have hsum : ∑ m ∈ s, c m • (fun r : Set.Ioo a b ↦
-      besselJ (m : ℝ) (α * r.1) * besselJ ((m - j : ℤ) : ℝ) (α * r.1)) = 0 := by
+      besselJ (m : ℝ) (α * r.val) * besselJ ((m - j : ℤ) : ℝ) (α * r.val)) = 0 := by
     ext r
     simp only [s, Finset.sum_pair hne, c, ite_eq_right_iff.mpr fun h ↦ (hne h).elim, ↓reduceIte,
       Finset.sum_apply, Pi.smul_apply, smul_eq_mul, one_mul, Pi.zero_apply]
-    have hm₂_eq : besselJ (m₂ : ℝ) (α * r.1) * besselJ ((m₂ - j : ℤ) : ℝ) (α * r.1) =
-        (-1 : ℝ) ^ j * (besselJ (m₁ : ℝ) (α * r.1) * besselJ ((m₁ - j : ℤ) : ℝ) (α * r.1)) := by
+    have hm₂_eq : besselJ (m₂ : ℝ) (α * r.val) * besselJ ((m₂ - j : ℤ) : ℝ) (α * r.val) =
+        (-1 : ℝ) ^ j * (besselJ (m₁ : ℝ) (α * r.val) * besselJ ((m₁ - j : ℤ) : ℝ) (α * r.val)) := by
       have h1 : m₂ = -(m₁ - j) := by dsimp [m₂]; omega
       have h2 : m₂ - j = -m₁ := by dsimp [m₂]; omega
-      rw [h2, h1, mul_comm, besselJ_neg_mul_besselJ_neg_sub m₁ j (α * r.1)]
+      rw [h2, h1, mul_comm, besselJ_neg_mul_besselJ_neg_sub m₁ j (α * r.val)]
     rw [hm₂_eq]; ring
   have hc_zero := linearIndependent_iff'.mp hli s c hsum m₂ (by simp [s])
   simp [c] at hc_zero
@@ -1389,7 +1397,8 @@ namespace Complex
 `(r ↦ J_m(0 * r) J_{m - j}(0 * r))_{m ≥ j / 2}` is never linearly independent over `ℂ`. -/
 theorem not_linearIndependent_besselJ_mul_besselJ_sub_zero (a b : ℝ) (j : ℤ) :
     ¬ LinearIndependent ℂ (fun (m : {m : ℤ // (j : ℝ) / 2 ≤ (m : ℝ)}) (r : Set.Ioo a b) ↦
-      (Real.besselJ (m.1 : ℝ) (0 * r.1) * Real.besselJ ((m.1 - j : ℤ) : ℝ) (0 * r.1) : ℂ)) :=
+      (Real.besselJ (m.val : ℝ) (0 * r.val) * Real.besselJ ((m.val -
+          j : ℤ) : ℝ) (0 * r.val) : ℂ)) :=
   fun h ↦ Real.not_linearIndependent_besselJ_mul_besselJ_sub_zero a b j
     (linearIndependent_real_of_complex _ (fun _ _ ↦ (ofReal_mul _ _).symm) h)
 
@@ -1398,7 +1407,7 @@ integer family `(r ↦ J_m(α r) J_{m - j}(α r))_{m : ℤ}` is linearly depende
 `α, a, b : ℝ` and `j : ℤ`. -/
 theorem not_linearIndependent_int_besselJ_mul_besselJ_sub (α a b : ℝ) (j : ℤ) :
     ¬ LinearIndependent ℂ (fun (m : ℤ) (r : Set.Ioo a b) ↦
-      (Real.besselJ (m : ℝ) (α * r.1) * Real.besselJ ((m - j : ℤ) : ℝ) (α * r.1) : ℂ)) :=
+      (Real.besselJ (m : ℝ) (α * r.val) * Real.besselJ ((m - j : ℤ) : ℝ) (α * r.val) : ℂ)) :=
   fun h ↦ Real.not_linearIndependent_int_besselJ_mul_besselJ_sub α a b j
     (linearIndependent_real_of_complex _ (fun _ _ ↦ (ofReal_mul _ _).symm) h)
 

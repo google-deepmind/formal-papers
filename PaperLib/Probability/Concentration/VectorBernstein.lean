@@ -610,7 +610,7 @@ private lemma measureReal_le_exp_of_mul_le_sqrt [IsProbabilityMeasure P] {b σ t
 private lemma nonneg_of_ae_norm_le_of_mul_sq_pos [IsProbabilityMeasure P]
     [NormedAddCommGroup E] {X : ι → Ω → E} {s : Finset ι} {μ σ : ℝ}
     (h_bound : ∀ i ∈ s, ∀ᵐ ω ∂P, ‖X i ω‖ ≤ μ) (hV : 0 < (#s : ℝ) * σ ^ 2) : 0 ≤ μ := by
-  obtain ⟨i₀, hi₀⟩ : s.Nonempty := Finset.nonempty_iff_ne_empty.mpr (by rintro rfl; simp at hV)
+  obtain ⟨i₀, hi₀⟩ : s.Nonempty := Finset.ne_empty_iff_nonempty.mp (by rintro rfl; simp at hV)
   obtain ⟨ω₀, hω₀⟩ := (h_bound i₀ hi₀).exists
   exact (norm_nonneg _).trans hω₀
 

@@ -53,6 +53,11 @@ with `[Nontrivial]` positive and negative full-spark witnesses.
 - Welch–spark bound (`Matrix`): `Matrix.IsEquiangular.one_add_div_le_card_of_dependent`,
   `Matrix.IsEquiangular.one_add_div_le_sparkNat`, `Matrix.IsETF.div_coherence_eq_sqrt`,
   `Matrix.IsETF.one_add_sqrt_le_sparkNat`.
+
+## References
+
+* Emily J. King, *$k$-Homogeneous Equiangular Tight Frames*, arXiv:2505.00160 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -70,18 +75,18 @@ variable {𝕜 I J : Type*}
 /-- A finite subset `S : Finset J` of column indices of `Φ : Matrix I J 𝕜` is *linearly
 dependent* if the indexed subfamily `(frameCol Φ j)_{j ∈ S}` is not `𝕜`-linearly independent. -/
 def IsLinearlyDependentSubfamily [Ring 𝕜] (Φ : Matrix I J 𝕜) (S : Finset J) : Prop :=
-  ¬ LinearIndependent 𝕜 fun j : S ↦ frameCol Φ j.1
+  ¬ LinearIndependent 𝕜 fun j : S ↦ frameCol Φ j.val
 
 /-- Definitional equation for `Matrix.IsLinearlyDependentSubfamily`. -/
 theorem isLinearlyDependentSubfamily_def [Ring 𝕜] (Φ : Matrix I J 𝕜) (S : Finset J) :
     IsLinearlyDependentSubfamily Φ S =
-      (¬ LinearIndependent 𝕜 fun j : S ↦ frameCol Φ j.1) := rfl
+      (¬ LinearIndependent 𝕜 fun j : S ↦ frameCol Φ j.val) := rfl
 
 /-- Characterization of `Matrix.IsLinearlyDependentSubfamily`. -/
 @[simp, grind =]
 theorem isLinearlyDependentSubfamily_iff [Ring 𝕜] {Φ : Matrix I J 𝕜} {S : Finset J} :
     IsLinearlyDependentSubfamily Φ S ↔
-      ¬ LinearIndependent 𝕜 fun j : S ↦ frameCol Φ j.1 := Iff.rfl
+      ¬ LinearIndependent 𝕜 fun j : S ↦ frameCol Φ j.val := Iff.rfl
 
 /-- Coefficient-sum characterization of `Matrix.IsLinearlyDependentSubfamily`. -/
 theorem isLinearlyDependentSubfamily_iff_exists_sum_eq_zero [Ring 𝕜]
@@ -93,14 +98,14 @@ theorem isLinearlyDependentSubfamily_iff_exists_sum_eq_zero [Ring 𝕜]
   refine ⟨?_, ?_⟩
   · rintro ⟨c, hsum, j₀, hj₀⟩
     refine ⟨fun j ↦ if hj : j ∈ S then c ⟨j, hj⟩ else 0,
-      ⟨j₀.1, j₀.2, by simp [j₀.2, hj₀]⟩, ?_⟩
+      ⟨j₀.val, j₀.property, by simp [j₀.property, hj₀]⟩, ?_⟩
     rw [← S.sum_coe_sort (fun j ↦ (if hj : j ∈ S then c ⟨j, hj⟩ else 0) • frameCol Φ j)]
-    have heq : (∑ s : S, (if hj : s.1 ∈ S then c ⟨s.1, hj⟩ else 0) • frameCol Φ s.1) =
-        ∑ s : S, c s • frameCol Φ s.1 :=
-      Finset.sum_congr rfl fun s _ ↦ by simp [s.2]
+    have heq : (∑ s : S, (if hj : s.val ∈ S then c ⟨s.val, hj⟩ else 0) • frameCol Φ s.val) =
+        ∑ s : S, c s • frameCol Φ s.val :=
+      Finset.sum_congr rfl fun s _ ↦ by simp [s.property]
     rw [heq, hsum]
   · rintro ⟨c, ⟨j₀, hj₀, hcj₀⟩, hsum⟩
-    refine ⟨fun s : S ↦ c s.1, ?_, ⟨j₀, hj₀⟩, hcj₀⟩
+    refine ⟨fun s : S ↦ c s.val, ?_, ⟨j₀, hj₀⟩, hcj₀⟩
     exact (S.sum_coe_sort (fun j ↦ c j • frameCol Φ j)).trans hsum
 
 /-- Linear dependence of column subfamilies is monotone under inclusion `S ⊆ T`. -/
@@ -173,10 +178,10 @@ private def unitaryEuclideanLinearEquiv [Fintype I] [DecidableEq I] [CommRing �
 private lemma unitaryEuclideanLinearEquiv_frameCol [Fintype I] [DecidableEq I] [Fintype J]
     [DecidableEq J] [CommRing 𝕜] [StarRing 𝕜] (U : Matrix.unitaryGroup I 𝕜) (Φ : Matrix I J 𝕜)
     (η : J → 𝕜) (j : J) :
-    frameCol (U.1 * Φ * Matrix.diagonal η) j =
+    frameCol (U.val * Φ * Matrix.diagonal η) j =
       η j • unitaryEuclideanLinearEquiv U (frameCol Φ j) := by
   refine PiLp.ext fun i ↦ ?_
-  change (U.1 * Φ * Matrix.diagonal η) i j =
+  change (U.val * Φ * Matrix.diagonal η) i j =
     η j * (Matrix.UnitaryGroup.toLinearEquiv U (fun i' ↦ Φ i' j)) i
   rw [Matrix.mul_diagonal, Matrix.mul_apply, mul_comm]
   rfl
@@ -187,14 +192,14 @@ theorem isLinearlyDependentSubfamily_unitary_mul_diagonal_iff [Field 𝕜] [Star
     [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
     (U : Matrix.unitaryGroup I 𝕜) (Φ : Matrix I J 𝕜) {η : J → 𝕜} (hη : ∀ j, η j ≠ 0)
     (S : Finset J) :
-    IsLinearlyDependentSubfamily (U.1 * Φ * Matrix.diagonal η) S ↔
+    IsLinearlyDependentSubfamily (U.val * Φ * Matrix.diagonal η) S ↔
       IsLinearlyDependentSubfamily Φ S := by
   rw [isLinearlyDependentSubfamily_iff, isLinearlyDependentSubfamily_iff]
   refine not_congr ?_
-  let w : S → 𝕜ˣ := fun j ↦ Units.mk0 (η j.1) (hη j.1)
-  have hfun : (fun j : S ↦ frameCol (U.1 * Φ * Matrix.diagonal η) j.1) =
-      w • fun j : S ↦ unitaryEuclideanLinearEquiv U (frameCol Φ j.1) :=
-    funext fun j ↦ unitaryEuclideanLinearEquiv_frameCol U Φ η j.1
+  let w : S → 𝕜ˣ := fun j ↦ Units.mk0 (η j.val) (hη j.val)
+  have hfun : (fun j : S ↦ frameCol (U.val * Φ * Matrix.diagonal η) j.val) =
+      w • fun j : S ↦ unitaryEuclideanLinearEquiv U (frameCol Φ j.val) :=
+    funext fun j ↦ unitaryEuclideanLinearEquiv_frameCol U Φ η j.val
   rw [hfun, LinearIndependent.units_smul_iff]
   exact (unitaryEuclideanLinearEquiv U).toLinearMap.linearIndependent_iff
     (unitaryEuclideanLinearEquiv U).ker
@@ -221,19 +226,19 @@ theorem isLinearlyDependentSubfamily_submatrix_equiv_iff [Ring 𝕜] {I' J' : Ty
   rw [isLinearlyDependentSubfamily_iff, isLinearlyDependentSubfamily_iff]
   refine not_congr ?_
   let eS : S ≃ S.map e₂.toEmbedding :=
-    { toFun := fun j ↦ ⟨e₂ j.1, Finset.mem_map_of_mem _ j.2⟩
-      invFun := fun k ↦ ⟨e₂.symm k.1, by
-        obtain ⟨j, hj, hjk⟩ := Finset.mem_map.mp k.2
+    { toFun := fun j ↦ ⟨e₂ j.val, Finset.mem_map_of_mem _ j.property⟩
+      invFun := fun k ↦ ⟨e₂.symm k.val, by
+        obtain ⟨j, hj, hjk⟩ := Finset.mem_map.mp k.property
         simpa [← hjk] using hj⟩
-      left_inv := fun j ↦ Subtype.ext (e₂.symm_apply_apply j.1)
-      right_inv := fun k ↦ Subtype.ext (e₂.apply_symm_apply k.1) }
+      left_inv := fun j ↦ Subtype.ext (e₂.symm_apply_apply j.val)
+      right_inv := fun k ↦ Subtype.ext (e₂.apply_symm_apply k.val) }
   let f : EuclideanSpace 𝕜 I ≃ₗ[𝕜] EuclideanSpace 𝕜 I' := reindexEuclideanLinearEquiv e₁
-  have hcol : (fun j : S ↦ frameCol (Φ.submatrix e₁ e₂) j.1) =
-      f.toLinearMap ∘ fun j : S ↦ frameCol Φ (eS j).1 :=
+  have hcol : (fun j : S ↦ frameCol (Φ.submatrix e₁ e₂) j.val) =
+      f.toLinearMap ∘ fun j : S ↦ frameCol Φ (eS j).val :=
     funext fun j ↦ PiLp.ext fun i' ↦ rfl
   rw [hcol, f.toLinearMap.linearIndependent_iff f.ker]
   exact linearIndependent_equiv (R := 𝕜)
-    (f := fun k : S.map e₂.toEmbedding ↦ frameCol Φ k.1) eS
+    (f := fun k : S.map e₂.toEmbedding ↦ frameCol Φ k.val) eS
 
 /-- `Finset.image` version of `Matrix.isLinearlyDependentSubfamily_submatrix_equiv_iff` under
 `[DecidableEq J]`. -/
@@ -290,7 +295,7 @@ theorem exists_isLinearlyDependentSubfamily_card_eq_sparkNat [DivisionRing 𝕜]
 /-- Every column subfamily of cardinality strictly less than `sparkNat Φ` is linearly
 independent. -/
 theorem linearIndependent_of_card_lt_sparkNat [Ring 𝕜] {Φ : Matrix I J 𝕜} {S : Finset J}
-    (hS : S.card < sparkNat Φ) : LinearIndependent 𝕜 fun j : S ↦ frameCol Φ j.1 := by
+    (hS : S.card < sparkNat Φ) : LinearIndependent 𝕜 fun j : S ↦ frameCol Φ j.val := by
   by_contra hdep
   exact not_le_of_gt hS (sparkNat_le_card ((isLinearlyDependentSubfamily_iff).mpr hdep))
 
@@ -373,7 +378,7 @@ preserves `Matrix.sparkNat`. -/
 theorem sparkNat_unitary_mul_diagonal [Field 𝕜] [StarRing 𝕜] [Fintype I] [DecidableEq I]
     [Fintype J] [DecidableEq J] (U : Matrix.unitaryGroup I 𝕜) (Φ : Matrix I J 𝕜)
     {η : J → 𝕜} (hη : ∀ j, η j ≠ 0) :
-    sparkNat (U.1 * Φ * Matrix.diagonal η) = sparkNat Φ := by
+    sparkNat (U.val * Φ * Matrix.diagonal η) = sparkNat Φ := by
   simp only [sparkNat_def, isLinearlyDependentSubfamily_unitary_mul_diagonal_iff U Φ hη]
 
 /-- Reindexing rows and columns by equivalences preserves `Matrix.sparkNat`. -/
@@ -402,10 +407,10 @@ theorem sparkNat_eq_toNat_spark [Field 𝕜] [Fintype J] (Φ : Matrix I J 𝕜) 
     sparkNat Φ = (Matrix.spark Φ).toNat := by
   classical
   have hcol_li (S : Finset J) :
-      LinearIndependent 𝕜 (fun j : S ↦ frameCol Φ j.1) ↔
-        LinearIndependent 𝕜 (fun j : S ↦ Φ.col j.1) := by
-    have hfun : (fun j : S ↦ frameCol Φ j.1) =
-        (WithLp.linearEquiv 2 𝕜 (I → 𝕜)).symm.toLinearMap ∘ (fun j : S ↦ Φ.col j.1) :=
+      LinearIndependent 𝕜 (fun j : S ↦ frameCol Φ j.val) ↔
+        LinearIndependent 𝕜 (fun j : S ↦ Φ.col j.val) := by
+    have hfun : (fun j : S ↦ frameCol Φ j.val) =
+        (WithLp.linearEquiv 2 𝕜 (I → 𝕜)).symm.toLinearMap ∘ (fun j : S ↦ Φ.col j.val) :=
       funext fun _ ↦ rfl
     rw [hfun, (WithLp.linearEquiv 2 𝕜 (I → 𝕜)).symm.toLinearMap.linearIndependent_iff
       (WithLp.linearEquiv 2 𝕜 (I → 𝕜)).symm.ker]
@@ -515,16 +520,16 @@ theorem isFullSpark_of_forall_det_submatrix_ne_zero [Field 𝕜] [Fintype I] [De
   refine (isFullSpark_iff_forall_card_le hcard).mpr fun S hS hdep ↦ ?_
   obtain ⟨T, hST, hTcard⟩ := Finset.exists_superset_card_eq hS hcard.le
   let e : I ≃ T := Fintype.equivOfCardEq (by rw [Fintype.card_coe, hTcard])
-  let cols : I ↪ J := ⟨fun i ↦ (e i).1, fun _ _ h ↦ e.injective (Subtype.ext h)⟩
+  let cols : I ↪ J := ⟨fun i ↦ (e i).val, fun _ _ h ↦ e.injective (Subtype.ext h)⟩
   have hcols_li : LinearIndependent 𝕜 (Φ.submatrix id cols).col :=
     Matrix.linearIndependent_cols_of_det_ne_zero (hdet cols)
   have hli_cols : LinearIndependent 𝕜 (fun i : I ↦ frameCol Φ (cols i)) :=
     hcols_li.map' (WithLp.linearEquiv 2 𝕜 (I → 𝕜)).symm.toLinearMap
       (WithLp.linearEquiv 2 𝕜 (I → 𝕜)).symm.ker
-  have hT_li : LinearIndependent 𝕜 fun t : T ↦ frameCol Φ t.1 := by
-    have hfun : (fun t : T ↦ frameCol Φ (cols (e.symm t))) = fun t : T ↦ frameCol Φ t.1 :=
+  have hT_li : LinearIndependent 𝕜 fun t : T ↦ frameCol Φ t.val := by
+    have hfun : (fun t : T ↦ frameCol Φ (cols (e.symm t))) = fun t : T ↦ frameCol Φ t.val :=
       funext fun t ↦ by
-        change frameCol Φ (e (e.symm t)).1 = frameCol Φ t.1
+        change frameCol Φ (e (e.symm t)).val = frameCol Φ t.val
         rw [e.apply_symm_apply]
     rw [← hfun]
     exact hli_cols.comp e.symm e.symm.injective
@@ -557,7 +562,7 @@ theorem isFullSpark_iff_forall_det_submatrix_ne_zero [Field 𝕜] [Fintype I] [D
 theorem isFullSpark_unitary_mul_diagonal_iff [Field 𝕜] [StarRing 𝕜] [Fintype I] [DecidableEq I]
     [Fintype J] [DecidableEq J] (U : Matrix.unitaryGroup I 𝕜) (Φ : Matrix I J 𝕜)
     {η : J → 𝕜} (hη : ∀ j, η j ≠ 0) :
-    IsFullSpark (U.1 * Φ * Matrix.diagonal η) ↔ IsFullSpark Φ := by
+    IsFullSpark (U.val * Φ * Matrix.diagonal η) ↔ IsFullSpark Φ := by
   simp only [isFullSpark_iff, sparkNat_unitary_mul_diagonal U Φ hη]
 
 /-- Equivalence reindexing preserves `Matrix.IsFullSpark`. -/

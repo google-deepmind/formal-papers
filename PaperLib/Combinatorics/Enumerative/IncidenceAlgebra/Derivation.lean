@@ -53,6 +53,11 @@ to any field `F`), following Spiegel–O'Donnell (1997) and Krylov–Tuganbaev (
 - `IncidenceAlgebra.AdditiveCocycle`, `IncidenceAlgebra.addDerSubmodule`,
   `IncidenceAlgebra.AdditiveCocycle.toAddDerLinearEquiv`,
   `IncidenceAlgebra.isCompl_innerOne_addDer`, `IncidenceAlgebra.innerOneAddDerEquiv`.
+
+## References
+
+* Piotr Krylov, Askar Tuganbaev, *Incidence Coalgebras: Automorphisms and Derivations*,
+  arXiv:2312.05504 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -92,33 +97,34 @@ theorem coe_strictPartLinearMap (f : IncidenceAlgebra R X) :
 /-- Left `L₁`-module structure on `M₁ = strictNonUnitalSubalgebra R X` by left multiplication. -/
 instance instLeftModuleStrict :
     Module (diagSubalgebra R X) (strictNonUnitalSubalgebra R X) where
-  smul a m := ⟨a.1 * m.1, mul_mem_strictNonUnitalSubalgebra_left R X a.1 m.2⟩
-  one_smul m := Subtype.ext (one_mul m.1)
-  mul_smul a b m := Subtype.ext (mul_assoc a.1 b.1 m.1)
-  smul_zero a := Subtype.ext (mul_zero a.1)
-  smul_add a m₁ m₂ := Subtype.ext (mul_add a.1 m₁.1 m₂.1)
-  add_smul a₁ a₂ m := Subtype.ext (add_mul a₁.1 a₂.1 m.1)
-  zero_smul m := Subtype.ext (zero_mul m.1)
+  smul a m := ⟨a.val * m.val, mul_mem_strictNonUnitalSubalgebra_left R X a.val m.property⟩
+  one_smul m := Subtype.ext (one_mul m.val)
+  mul_smul a b m := Subtype.ext (mul_assoc a.val b.val m.val)
+  smul_zero a := Subtype.ext (mul_zero a.val)
+  smul_add a m₁ m₂ := Subtype.ext (mul_add a.val m₁.val m₂.val)
+  add_smul a₁ a₂ m := Subtype.ext (add_mul a₁.val a₂.val m.val)
+  zero_smul m := Subtype.ext (zero_mul m.val)
 
 @[simp]
 theorem coe_leftSmul_strict (a : diagSubalgebra R X) (m : strictNonUnitalSubalgebra R X) :
-    ((a • m : strictNonUnitalSubalgebra R X) : IncidenceAlgebra R X) = a.1 * m.1 := rfl
+    ((a • m : strictNonUnitalSubalgebra R X) : IncidenceAlgebra R X) = a.val * m.val := rfl
 
 /-- Right `L₁`-module structure on `M₁` (expressed via `(diagSubalgebra R X)ᵐᵒᵖ`) by right
 multiplication. -/
 instance instRightModuleStrict :
     Module (diagSubalgebra R X)ᵐᵒᵖ (strictNonUnitalSubalgebra R X) where
-  smul b m := ⟨m.1 * (unop b).1, mul_mem_strictNonUnitalSubalgebra_right R X m.2 (unop b).1⟩
-  one_smul m := Subtype.ext (mul_one m.1)
-  mul_smul b₁ b₂ m := Subtype.ext (mul_assoc m.1 (unop b₂).1 (unop b₁).1).symm
-  smul_zero b := Subtype.ext (zero_mul (unop b).1)
-  smul_add b m₁ m₂ := Subtype.ext (add_mul m₁.1 m₂.1 (unop b).1)
-  add_smul b₁ b₂ m := Subtype.ext (mul_add m.1 (unop b₁).1 (unop b₂).1)
-  zero_smul m := Subtype.ext (mul_zero m.1)
+  smul b m :=
+    ⟨m.val * (unop b).val, mul_mem_strictNonUnitalSubalgebra_right R X m.property (unop b).val⟩
+  one_smul m := Subtype.ext (mul_one m.val)
+  mul_smul b₁ b₂ m := Subtype.ext (mul_assoc m.val (unop b₂).val (unop b₁).val).symm
+  smul_zero b := Subtype.ext (zero_mul (unop b).val)
+  smul_add b m₁ m₂ := Subtype.ext (add_mul m₁.val m₂.val (unop b).val)
+  add_smul b₁ b₂ m := Subtype.ext (mul_add m.val (unop b₁).val (unop b₂).val)
+  zero_smul m := Subtype.ext (mul_zero m.val)
 
 @[simp]
 theorem coe_rightSmul_strict (b : (diagSubalgebra R X)ᵐᵒᵖ) (m : strictNonUnitalSubalgebra R X) :
-    ((b • m : strictNonUnitalSubalgebra R X) : IncidenceAlgebra R X) = m.1 * (unop b).1 := rfl
+    ((b • m : strictNonUnitalSubalgebra R X) : IncidenceAlgebra R X) = m.val * (unop b).val := rfl
 
 /-- Upper-left `(L₁ → L₁)` matrix block `α` of a derivation `d ∈ Der_R(I(X, R))`. -/
 def derAlpha (d : TauCeti.derivationLieAlgebra R (IncidenceAlgebra R X)) :
@@ -148,25 +154,25 @@ def derDelta (d : TauCeti.derivationLieAlgebra R (IncidenceAlgebra R X)) :
 theorem coe_derAlpha_apply (d : TauCeti.derivationLieAlgebra R (IncidenceAlgebra R X))
     (a : diagSubalgebra R X) :
     (derAlpha R X d a : IncidenceAlgebra R X) =
-      diagPart ((d : Module.End R (IncidenceAlgebra R X)) a.1) := rfl
+      diagPart ((d : Module.End R (IncidenceAlgebra R X)) a.val) := rfl
 
 @[simp]
 theorem coe_derBeta_apply (d : TauCeti.derivationLieAlgebra R (IncidenceAlgebra R X))
     (m : strictNonUnitalSubalgebra R X) :
     (derBeta R X d m : IncidenceAlgebra R X) =
-      strictPart ((d : Module.End R (IncidenceAlgebra R X)) m.1) := rfl
+      strictPart ((d : Module.End R (IncidenceAlgebra R X)) m.val) := rfl
 
 @[simp]
 theorem coe_derGamma_apply (d : TauCeti.derivationLieAlgebra R (IncidenceAlgebra R X))
     (m : strictNonUnitalSubalgebra R X) :
     (derGamma R X d m : IncidenceAlgebra R X) =
-      diagPart ((d : Module.End R (IncidenceAlgebra R X)) m.1) := rfl
+      diagPart ((d : Module.End R (IncidenceAlgebra R X)) m.val) := rfl
 
 @[simp]
 theorem coe_derDelta_apply (d : TauCeti.derivationLieAlgebra R (IncidenceAlgebra R X))
     (a : diagSubalgebra R X) :
     (derDelta R X d a : IncidenceAlgebra R X) =
-      strictPart ((d : Module.End R (IncidenceAlgebra R X)) a.1) := rfl
+      strictPart ((d : Module.End R (IncidenceAlgebra R X)) a.val) := rfl
 
 private lemma strictPart_eq_self_of_mem {f : IncidenceAlgebra R X}
     (hf : f ∈ strictNonUnitalSubalgebra R X) : strictPart f = f := by
@@ -275,7 +281,7 @@ theorem derGamma_eq_zero (d : TauCeti.derivationLieAlgebra R (IncidenceAlgebra R
   rw [coe_derGamma_apply, LinearMap.zero_apply, Subalgebra.coe_zero, zero_apply, diagPart_apply]
   by_cases hab : a = b
   · subst hab
-    simp [der_apply_mem_strictNonUnitalSubalgebra R X d m.1 a]
+    simp [der_apply_mem_strictNonUnitalSubalgebra R X d m.val a]
   · simp [hab]
 
 /-- For `R`-linear derivations of `I(X, R)`, the upper-left block `derAlpha d` also vanishes. -/
@@ -286,7 +292,7 @@ theorem derAlpha_eq_zero (d : TauCeti.derivationLieAlgebra R (IncidenceAlgebra R
   rw [coe_derAlpha_apply, LinearMap.zero_apply, Subalgebra.coe_zero, zero_apply, diagPart_apply]
   by_cases hxy : x = y
   · subst hxy
-    simp [der_apply_mem_strictNonUnitalSubalgebra R X d a.1 x]
+    simp [der_apply_mem_strictNonUnitalSubalgebra R X d a.val x]
   · simp [hxy]
 
 theorem der_mem_strictDerivations (d : TauCeti.derivationLieAlgebra R (IncidenceAlgebra R X)) :
@@ -300,18 +306,18 @@ theorem der_mem_strictDerivations (d : TauCeti.derivationLieAlgebra R (Incidence
 theorem der_eq_matrix_blocks (d : TauCeti.derivationLieAlgebra R (IncidenceAlgebra R X))
     (f : IncidenceAlgebra R X) :
     (d : Module.End R (IncidenceAlgebra R X)) f =
-      (derAlpha R X d (diagPartLinearMap R X f)).1 +
-        ((derDelta R X d (diagPartLinearMap R X f)).1 +
-          (derBeta R X d (strictPartLinearMap R X f)).1) := by
-  have hf : f = (diagPartLinearMap R X f).1 + (strictPartLinearMap R X f).1 :=
+      (derAlpha R X d (diagPartLinearMap R X f)).val +
+        ((derDelta R X d (diagPartLinearMap R X f)).val +
+          (derBeta R X d (strictPartLinearMap R X f)).val) := by
+  have hf : f = (diagPartLinearMap R X f).val + (strictPartLinearMap R X f).val :=
     (diagPart_add_strictPart f).symm
   conv_lhs => rw [hf, map_add]
   have hd1 := (diagPart_add_strictPart
-    ((d : Module.End R (IncidenceAlgebra R X)) (diagPartLinearMap R X f).1)).symm
+    ((d : Module.End R (IncidenceAlgebra R X)) (diagPartLinearMap R X f).val)).symm
   have hd2 := (diagPart_add_strictPart
-    ((d : Module.End R (IncidenceAlgebra R X)) (strictPartLinearMap R X f).1)).symm
+    ((d : Module.End R (IncidenceAlgebra R X)) (strictPartLinearMap R X f).val)).symm
   have hg0 : diagPart
-      ((d : Module.End R (IncidenceAlgebra R X)) (strictPartLinearMap R X f).1) = 0 := by
+      ((d : Module.End R (IncidenceAlgebra R X)) (strictPartLinearMap R X f).val) = 0 := by
     have := congrArg Subtype.val (LinearMap.congr_fun (derGamma_eq_zero R X d)
       (strictPartLinearMap R X f))
     exact this
@@ -337,7 +343,7 @@ theorem derBeta_mem_derivationLieAlgebra
     strictPart_eq_self_of_mem R X (der_apply_mem_strictNonUnitalSubalgebra R X d _),
     strictPart_eq_self_of_mem R X (der_apply_mem_strictNonUnitalSubalgebra R X d _),
     strictPart_eq_self_of_mem R X (der_apply_mem_strictNonUnitalSubalgebra R X d _)]
-  exact TauCeti.derivationLieAlgebra.leibniz d m₁.1 m₂.1
+  exact TauCeti.derivationLieAlgebra.leibniz d m₁.val m₂.val
 
 /-- `derDelta d` bundled as a `TauCeti.BimoduleDerivation` of `L₁` with values in the
 `L₁`-`L₁`-bimodule `M₁`. -/
@@ -358,7 +364,7 @@ def derDeltaBimoduleDerivation
       strictPart_eq_self_of_mem R X (der_apply_mem_strictNonUnitalSubalgebra R X d _),
       strictPart_eq_self_of_mem R X (der_apply_mem_strictNonUnitalSubalgebra R X d _),
       strictPart_eq_self_of_mem R X (der_apply_mem_strictNonUnitalSubalgebra R X d _),
-      TauCeti.derivationLieAlgebra.leibniz d a.1 b.1, add_comm]
+      TauCeti.derivationLieAlgebra.leibniz d a.val b.val, add_comm]
 
 /-- Left bimodule Leibniz law: if `derDelta d = 0`, then `β(a • m) = α(a) • m + a • β(m)` for all
 `a ∈ L₁` and `m ∈ M₁`. -/
@@ -367,26 +373,26 @@ theorem derBeta_smul_left_of_derDelta_eq_zero
     (a : diagSubalgebra R X) (m : strictNonUnitalSubalgebra R X) :
     derBeta R X d (a • m) = derAlpha R X d a • m + a • derBeta R X d m := by
   apply Subtype.ext
-  have hda : (d : Module.End R (IncidenceAlgebra R X)) a.1 =
-      (derAlpha R X d a).1 := by
-    have h := der_eq_matrix_blocks R X d a.1
-    have hsp : strictPartLinearMap R X a.1 = 0 := by
+  have hda : (d : Module.End R (IncidenceAlgebra R X)) a.val =
+      (derAlpha R X d a).val := by
+    have h := der_eq_matrix_blocks R X d a.val
+    have hsp : strictPartLinearMap R X a.val = 0 := by
       apply Subtype.ext; ext x y _
       by_cases hxy : x = y
       · subst hxy; simp
-      · simp [hxy, a.2 x y hxy]
-    have hdp : diagPartLinearMap R X a.1 = a := by
+      · simp [hxy, a.property x y hxy]
+    have hdp : diagPartLinearMap R X a.val = a := by
       apply Subtype.ext; ext x y _
       by_cases hxy : x = y
       · subst hxy; simp
-      · simp [hxy, a.2 x y hxy]
+      · simp [hxy, a.property x y hxy]
     rw [hdp, hsp, map_zero, hδ, LinearMap.zero_apply] at h
     simpa using h
   rw [coe_derBeta_apply, coe_leftSmul_strict, NonUnitalSubalgebra.coe_add,
     coe_leftSmul_strict, coe_leftSmul_strict, coe_derBeta_apply,
     strictPart_eq_self_of_mem R X (der_apply_mem_strictNonUnitalSubalgebra R X d _),
     strictPart_eq_self_of_mem R X (der_apply_mem_strictNonUnitalSubalgebra R X d _),
-    TauCeti.derivationLieAlgebra.leibniz d a.1 m.1, hda]
+    TauCeti.derivationLieAlgebra.leibniz d a.val m.val, hda]
 
 /-- Right bimodule Leibniz law: if `derDelta d = 0`, then `β(m * b) = β(m) * b + m * α(b)` for all
 `b ∈ L₁` and `m ∈ M₁`. -/
@@ -395,26 +401,26 @@ theorem derBeta_smul_right_of_derDelta_eq_zero
     (b : diagSubalgebra R X) (m : strictNonUnitalSubalgebra R X) :
     derBeta R X d (op b • m) = op b • derBeta R X d m + op (derAlpha R X d b) • m := by
   apply Subtype.ext
-  have hdb : (d : Module.End R (IncidenceAlgebra R X)) b.1 =
-      (derAlpha R X d b).1 := by
-    have h := der_eq_matrix_blocks R X d b.1
-    have hsp : strictPartLinearMap R X b.1 = 0 := by
+  have hdb : (d : Module.End R (IncidenceAlgebra R X)) b.val =
+      (derAlpha R X d b).val := by
+    have h := der_eq_matrix_blocks R X d b.val
+    have hsp : strictPartLinearMap R X b.val = 0 := by
       apply Subtype.ext; ext x y _
       by_cases hxy : x = y
       · subst hxy; simp
-      · simp [hxy, b.2 x y hxy]
-    have hdp : diagPartLinearMap R X b.1 = b := by
+      · simp [hxy, b.property x y hxy]
+    have hdp : diagPartLinearMap R X b.val = b := by
       apply Subtype.ext; ext x y _
       by_cases hxy : x = y
       · subst hxy; simp
-      · simp [hxy, b.2 x y hxy]
+      · simp [hxy, b.property x y hxy]
     rw [hdp, hsp, map_zero, hδ, LinearMap.zero_apply] at h
     simpa using h
   rw [coe_derBeta_apply, coe_rightSmul_strict, unop_op, NonUnitalSubalgebra.coe_add,
     coe_rightSmul_strict, coe_rightSmul_strict, unop_op, unop_op, coe_derBeta_apply,
     strictPart_eq_self_of_mem R X (der_apply_mem_strictNonUnitalSubalgebra R X d _),
     strictPart_eq_self_of_mem R X (der_apply_mem_strictNonUnitalSubalgebra R X d _),
-    TauCeti.derivationLieAlgebra.leibniz d m.1 b.1, hdb]
+    TauCeti.derivationLieAlgebra.leibniz d m.val b.val, hdb]
 
 end MatrixBlocks
 
@@ -815,20 +821,20 @@ theorem AdditiveCocycle.toDerivation_mem_addDerSubmodule (c : AdditiveCocycle R 
 /-- Extract the additive system `{d(e_{xy})(x, y) | x < y}` from `d ∈ addDerSubmodule R X`. -/
 noncomputable def addDerToSystem (d : addDerSubmodule R X) : AdditiveCocycle R X where
   val x y _ :=
-    ((d.1 : Module.End R (IncidenceAlgebra R X))
+    ((d.val : Module.End R (IncidenceAlgebra R X))
       (@matrixUnit R X _ _ _ _ (Classical.decRel _) x y)) x y
   add_lt x z y hxz hzy := by
     let : DecidableLE X := Classical.decRel _
     have hmul : matrixUnit R x z * matrixUnit R z y = matrixUnit R x y :=
       matrixUnit_mul_matrixUnit_of_le hxz.le hzy.le
-    have hleib := TauCeti.derivationLieAlgebra.leibniz d.1 (matrixUnit R x z) (matrixUnit R z y)
+    have hleib := TauCeti.derivationLieAlgebra.leibniz d.val (matrixUnit R x z) (matrixUnit R z y)
     rw [hmul] at hleib
     have heval := congrArg (fun u : IncidenceAlgebra R X ↦ u x y) hleib.symm
     rw [add_apply, mul_apply, mul_apply] at heval
     have hsum1 : ∑ w ∈ Icc x y,
-        ((d.1 : Module.End R (IncidenceAlgebra R X)) (matrixUnit R x z)) x w *
+        ((d.val : Module.End R (IncidenceAlgebra R X)) (matrixUnit R x z)) x w *
           matrixUnit R z y w y =
-        ((d.1 : Module.End R (IncidenceAlgebra R X)) (matrixUnit R x z)) x z := by
+        ((d.val : Module.End R (IncidenceAlgebra R X)) (matrixUnit R x z)) x z := by
       rw [Finset.sum_eq_single z]
       · simp [hzy.le]
       · intro w _ hwz
@@ -837,8 +843,8 @@ noncomputable def addDerToSystem (d : addDerSubmodule R X) : AdditiveCocycle R X
         exact (hnot (mem_Icc.mpr ⟨hxz.le, hzy.le⟩)).elim
     have hsum2 : ∑ w ∈ Icc x y,
         matrixUnit R x z x w *
-          ((d.1 : Module.End R (IncidenceAlgebra R X)) (matrixUnit R z y)) w y =
-        ((d.1 : Module.End R (IncidenceAlgebra R X)) (matrixUnit R z y)) z y := by
+          ((d.val : Module.End R (IncidenceAlgebra R X)) (matrixUnit R z y)) w y =
+        ((d.val : Module.End R (IncidenceAlgebra R X)) (matrixUnit R z y)) z y := by
       rw [Finset.sum_eq_single z]
       · simp [hxz.le]
       · intro w _ hwz
@@ -850,7 +856,7 @@ noncomputable def addDerToSystem (d : addDerSubmodule R X) : AdditiveCocycle R X
 
 private lemma addDerToSystem_val (d : addDerSubmodule R X) {x y : X} (hxy : x < y) :
     (addDerToSystem R X d).val hxy =
-      ((d.1 : Module.End R (IncidenceAlgebra R X))
+      ((d.val : Module.End R (IncidenceAlgebra R X))
         (@matrixUnit R X _ _ _ _ (Classical.decRel _) x y)) x y := rfl
 
 /-- `R`-linear isomorphism between `AdditiveCocycle R X` and `Add A`. -/
@@ -869,21 +875,21 @@ noncomputable def AdditiveCocycle.toAddDerLinearEquiv :
     ext f a b hab
     change ((addDerToSystem R X d).toDerivation :
       Module.End R (IncidenceAlgebra R X)) f a b =
-      (d.1 : Module.End R (IncidenceAlgebra R X)) f a b
+      (d.val : Module.End R (IncidenceAlgebra R X)) f a b
     rw [(addDerToSystem R X d).toDerivation_apply f hab]
-    have hd_unit := (mem_addDerSubmodule_iff_forall_diagUnit R X).mp d.2
+    have hd_unit := (mem_addDerSubmodule_iff_forall_diagUnit R X).mp d.property
     rcases eq_or_lt_of_le hab with rfl | hlt
     · simp only [AdditiveCocycle.evalLE_self, zero_mul]
-      exact (der_apply_mem_strictNonUnitalSubalgebra R X d.1 f a).symm
+      exact (der_apply_mem_strictNonUnitalSubalgebra R X d.val f a).symm
     · rw [(addDerToSystem R X d).evalLE_of_lt hlt, addDerToSystem_val]
       have hd := congrArg (fun u : IncidenceAlgebra R X ↦ u a b)
         (by calc
-          diagUnit R a * (d.1 : Module.End R (IncidenceAlgebra R X)) f * diagUnit R b
-              = (d.1 : Module.End R (IncidenceAlgebra R X)) (diagUnit R a * f) * diagUnit R b := by
-                rw [TauCeti.derivationLieAlgebra.leibniz d.1 (diagUnit R a) f, hd_unit a,
+          diagUnit R a * (d.val : Module.End R (IncidenceAlgebra R X)) f * diagUnit R b
+              = (d.val : Module.End R (IncidenceAlgebra R X)) (diagUnit R a * f) * diagUnit R b :=
+                by rw [TauCeti.derivationLieAlgebra.leibniz d.val (diagUnit R a) f, hd_unit a,
                   zero_mul, zero_add]
-          _ = (d.1 : Module.End R (IncidenceAlgebra R X)) (diagUnit R a * f * diagUnit R b) := by
-                rw [TauCeti.derivationLieAlgebra.leibniz d.1 (diagUnit R a * f) (diagUnit R b),
+          _ = (d.val : Module.End R (IncidenceAlgebra R X)) (diagUnit R a * f * diagUnit R b) := by
+                rw [TauCeti.derivationLieAlgebra.leibniz d.val (diagUnit R a * f) (diagUnit R b),
                   hd_unit b, mul_zero, add_zero])
       rw [diagUnit_mul_apply_mul_diagUnit] at hd
       simp only [and_self, ↓reduceIte] at hd
@@ -989,7 +995,7 @@ theorem fin2_derivation_witness :
     refine ⟨0, ⟨innerDer ℚ (Finset (Fin 2)) g, ⟨g, hg, rfl⟩⟩, ?_⟩
     intro heq
     have hval := congrArg (fun d : innerOneDerSubmodule ℚ (Finset (Fin 2)) ↦
-      (d.1 : Module.End ℚ (IncidenceAlgebra ℚ (Finset (Fin 2))))
+      (d.val : Module.End ℚ (IncidenceAlgebra ℚ (Finset (Fin 2))))
         (diagUnit ℚ ∅) ∅ {0}) heq
     change (0 : ℚ) =
       (innerDer ℚ (Finset (Fin 2)) g :

@@ -212,10 +212,10 @@ def partialMatrixGL {m : ℕ} (b : Fin (m + 1) → R) :
   inv_val := partialInvMatrix_mul_partialMatrix b
 
 @[simp, grind =] theorem partialMatrixGL_val {m : ℕ} (b : Fin (m + 1) → R) :
-    (partialMatrixGL b).1 = partialMatrix b := by rfl
+    (partialMatrixGL b).val = partialMatrix b := by rfl
 
 @[simp, grind =] theorem partialMatrixGL_inv_val {m : ℕ} (b : Fin (m + 1) → R) :
-    ((partialMatrixGL b)⁻¹).1 = partialInvMatrix b := by rfl
+    ((partialMatrixGL b)⁻¹).val = partialInvMatrix b := by rfl
 
 end PartialMatrixRing
 
@@ -235,10 +235,10 @@ def partialMatrixTransposeGL {m : ℕ} (b : Fin (m + 1) → R) :
     rw [← Matrix.transpose_mul, partialMatrix_mul_partialInvMatrix, Matrix.transpose_one]
 
 @[simp, grind =] theorem partialMatrixTransposeGL_val {m : ℕ} (b : Fin (m + 1) → R) :
-    (partialMatrixTransposeGL b).1 = (partialMatrix b).transpose := by rfl
+    (partialMatrixTransposeGL b).val = (partialMatrix b).transpose := by rfl
 
 @[grind =] theorem partialMatrixTransposeGL_inv_val {m : ℕ} (b : Fin (m + 1) → R) :
-    ((partialMatrixTransposeGL b)⁻¹).1 = (partialInvMatrix b).transpose := by rfl
+    ((partialMatrixTransposeGL b)⁻¹).val = (partialInvMatrix b).transpose := by rfl
 
 /-- Determinant formula `det (partialMatrix b) = (-1) ^ (m + 1)` over any commutative ring `R`. -/
 @[simp] theorem det_partialMatrix {m : ℕ} (b : Fin (m + 1) → R) :
@@ -382,7 +382,7 @@ def cumulMatrixGL {m : ℕ} (B : ℕ → Fin (m + 1) → R) :
     cumulMatrixGL B (k + 1) = cumulMatrixGL B k * partialMatrixGL (B k) := by rfl
 
 @[simp, grind =] theorem cumulMatrixGL_val {m : ℕ} (B : ℕ → Fin (m + 1) → R) (k : ℕ) :
-    (cumulMatrixGL B k).1 = cumulMatrix B k := by
+    (cumulMatrixGL B k).val = cumulMatrix B k := by
   induction k with | zero => rfl | succ k ih => simp [ih]
 
 end CumulMatrixRing
@@ -729,13 +729,13 @@ section SimplicialBridge
 nonnegative. -/
 theorem partialMatrixTransposeGL_nonneg {m : ℕ} {B : ℕ → Fin (m + 1) → ℤ}
     (hB : ∀ k i, 0 ≤ B k i) :
-    ∀ k i j, 0 ≤ (partialMatrixTransposeGL (B k)).1 i j := fun k i j ↦
+    ∀ k i j, 0 ≤ (partialMatrixTransposeGL (B k)).val i j := fun k i j ↦
   partialMatrix_nonneg (hB k) j i
 
 /-- `Order.unimodularCumul` of the transposed companion matrices `B(k)ᵀ` equals
 `(cumulMatrix B k)ᵀ`. -/
 theorem val_unimodularCumul_partialMatrixTransposeGL {m : ℕ} (B : ℕ → Fin (m + 1) → ℤ) (k : ℕ) :
-    (Order.unimodularCumul (fun j ↦ partialMatrixTransposeGL (B j)) k).1 =
+    (Order.unimodularCumul (fun j ↦ partialMatrixTransposeGL (B j)) k).val =
       (cumulMatrix B k).transpose := by
   induction k with
   | zero => simp
@@ -747,7 +747,7 @@ theorem val_unimodularCumul_partialMatrixTransposeGL {m : ℕ} (B : ℕ → Fin 
 `cumulMatrix B k`. -/
 @[simp] theorem transpose_val_unimodularCumul_partialMatrixTransposeGL {m : ℕ}
     (B : ℕ → Fin (m + 1) → ℤ) (k : ℕ) :
-    (Order.unimodularCumul (fun j ↦ partialMatrixTransposeGL (B j)) k).1.transpose =
+    (Order.unimodularCumul (fun j ↦ partialMatrixTransposeGL (B j)) k).val.transpose =
       cumulMatrix B k := by
   rw [val_unimodularCumul_partialMatrixTransposeGL, Matrix.transpose_transpose]
 
@@ -755,19 +755,19 @@ theorem val_unimodularCumul_partialMatrixTransposeGL {m : ℕ} (B : ℕ → Fin 
 `(cumulMatrixGL B k)⁻¹`. -/
 theorem transpose_inv_val_unimodularCumul_partialMatrixTransposeGL {m : ℕ}
     (B : ℕ → Fin (m + 1) → ℤ) (k : ℕ) :
-    ((Order.unimodularCumul (fun j ↦ partialMatrixTransposeGL (B j)) k)⁻¹).1.transpose =
-      ((cumulMatrixGL B k)⁻¹).1 := by
+    ((Order.unimodularCumul (fun j ↦ partialMatrixTransposeGL (B j)) k)⁻¹).val.transpose =
+      ((cumulMatrixGL B k)⁻¹).val := by
   set C := Order.unimodularCumul (fun j ↦ partialMatrixTransposeGL (B j)) k
-  have hmul : (C⁻¹).1.transpose * cumulMatrix B k = 1 := by
+  have hmul : (C⁻¹).val.transpose * cumulMatrix B k = 1 := by
     rw [← transpose_val_unimodularCumul_partialMatrixTransposeGL B k]
-    change (C⁻¹).1.transpose * C.1.transpose = 1
+    change (C⁻¹).val.transpose * C.val.transpose = 1
     rw [← Matrix.transpose_mul, Units.mul_inv, Matrix.transpose_one]
-  calc (C⁻¹).1.transpose
-      = (C⁻¹).1.transpose * ((cumulMatrixGL B k).1 * ((cumulMatrixGL B k)⁻¹).1) := by
+  calc (C⁻¹).val.transpose
+      = (C⁻¹).val.transpose * ((cumulMatrixGL B k).val * ((cumulMatrixGL B k)⁻¹).val) := by
         rw [Units.mul_inv, Matrix.mul_one]
-    _ = ((C⁻¹).1.transpose * cumulMatrix B k) * ((cumulMatrixGL B k)⁻¹).1 := by
+    _ = ((C⁻¹).val.transpose * cumulMatrix B k) * ((cumulMatrixGL B k)⁻¹).val := by
         rw [cumulMatrixGL_val, Matrix.mul_assoc]
-    _ = ((cumulMatrixGL B k)⁻¹).1 := by rw [hmul, Matrix.one_mul]
+    _ = ((cumulMatrixGL B k)⁻¹).val := by rw [hmul, Matrix.one_mul]
 
 /-- Every nonnegative integer digit sequence `B : ℕ → Fin (m + 1) → ℤ` induces a dimension group
 on `ℤ^{m+2}` via `Order.unimodularUnionCone`. -/
@@ -805,7 +805,7 @@ theorem mem_unimodularDualConeInter_jacobiPerron_inv_iff {m : ℕ} (B : ℕ → 
     {w : Fin (m + 2) → ℝ} :
     w ∈ Order.unimodularDualConeInter (fun k ↦ partialMatrixTransposeGL (B k)) ↔
       ∀ (k : ℕ) (i : Fin (m + 2)),
-        0 ≤ (((cumulMatrixGL B k)⁻¹).1.map (Int.cast : ℤ → ℝ)).mulVec w i := by
+        0 ≤ (((cumulMatrixGL B k)⁻¹).val.map (Int.cast : ℤ → ℝ)).mulVec w i := by
   rw [Order.mem_unimodularDualConeInter_iff]
   refine forall_congr' fun k ↦ forall_congr' fun i ↦ ?_
   rw [transpose_inv_val_unimodularCumul_partialMatrixTransposeGL]

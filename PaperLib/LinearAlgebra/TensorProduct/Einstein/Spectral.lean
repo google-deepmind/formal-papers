@@ -5,15 +5,18 @@ public import PaperLib.NumericalAnalysis.LinearAlgebra.RankReduction.UnitarySVD
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
+import PaperLib.LinearAlgebra.TensorProduct.EinsteinProduct.SVD
 import TauCeti.Analysis.Matrix.Sqrt
 
 /-!
 # Einstein Tensor Spectral Theory, E-SVD, Positivity, and Eigenproblem Reductions
 
 This module develops spectral decompositions, rectangular Einstein singular value decompositions
-(E-SVD), eigenpair and generalized eigenpair predicates, tensor square roots, positivity
-characterizations, reality of symmetric eigenvalues, mode-weighted congruences, and generalized-to-
-standard eigenproblem reductions inside `namespace EinsteinTensor` under standard Lean axioms.
+(E-SVD, factored through `PaperLib.Matrix.exists_einsteinSVD` in
+`PaperLib.LinearAlgebra.TensorProduct.EinsteinProduct.SVD`), eigenpair and generalized eigenpair
+predicates, tensor square roots, positivity characterizations, reality of symmetric eigenvalues,
+mode-weighted congruences, and generalized-to-standard eigenproblem reductions inside
+`namespace EinsteinTensor` under standard Lean axioms.
 
 ## Main declarations
 
@@ -34,9 +37,13 @@ standard eigenproblem reductions inside `namespace EinsteinTensor` under standar
 * `EinsteinTensor.isGenEigenpair_iff_isEigenpair_mul_inv`,
   `EinsteinTensor.isGenEigenpair_iff_isEigenpair_sqrt`: asymmetric and symmetric-definite reductions
   from generalized to standard tensor eigenvalue problems.
-* `EinsteinTensor.twoOneDim`, `EinsteinTensor.twoOneSymmWitness`,
-  `EinsteinTensor.leftPsiOnlyWitness`: concrete `2 × 1` positive witnesses and negative left-only
-  `Ψ`-invertibility sharpness witness.
+* `EinsteinTensor.twoOneDim`, `EinsteinTensor.twoOneGenA`, `EinsteinTensor.twoOneGenM`,
+  `EinsteinTensor.twoOneGenWitness_reduced`: concrete `2 × 1` generalized eigenproblem witness.
+
+## References
+
+* Alaeddine Zahir, Khalide Jbilou, Ahmed Ratnani, *Higher order multi-dimension reduction
+  methods via Einstein product*, arXiv:2403.18171 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -262,7 +269,7 @@ theorem spectral {m : ℕ} {I : Fin m → ℕ} {A : Tensor (Fin.append I I) ℝ}
   let U : Tensor (Fin.append I I) ℝ := (unfoldEquiv ℝ I I).symm Umat
   let d : MultiIdx I → ℝ := fun i ↦ hAH.eigenvalues (colMajorEquiv I i)
   have hU : IsUnitary U := by
-    rw [isUnitary_iff_mem_unitaryGroup, LinearEquiv.apply_symm_apply]; exact Umat.2
+    rw [isUnitary_iff_mem_unitaryGroup, LinearEquiv.apply_symm_apply]; exact Umat.property
   have hspec : unfoldEquiv ℝ I I A =
       (Umat : Matrix (Fin (∏ r, I r)) (Fin (∏ r, I r)) ℝ) *
         Matrix.diagonal (d ∘ (colMajorEquiv I).symm) *
@@ -327,8 +334,9 @@ theorem rectDiagTensor_def (I : Fin m → ℕ) (K : Fin n → ℕ)
 theorem rectDiagTensor_apply_multiIdxAppend (I : Fin m → ℕ) (K : Fin n → ℕ)
     (σ : Fin (min (∏ r, I r) (∏ s, K s)) → ℝ) (i : MultiIdx I) (k : MultiIdx K) :
     rectDiagTensor I K σ (multiIdxAppend I K i k) =
-      if h : (colMajorEquiv I i).1 = (colMajorEquiv K k).1 then
-        σ ⟨(colMajorEquiv I i).1, lt_min (colMajorEquiv I i).2 (h ▸ (colMajorEquiv K k).2)⟩
+      if h : (colMajorEquiv I i).val = (colMajorEquiv K k).val then
+        σ ⟨(colMajorEquiv I i).val,
+          lt_min (colMajorEquiv I i).isLt (h ▸ (colMajorEquiv K k).isLt)⟩
       else 0 := by
   rw [rectDiagTensor_def, unfoldEquiv_symm_apply_multiIdxAppend, Matrix.rectDiagMatrix_apply]
 
@@ -337,8 +345,8 @@ theorem rectDiagTensor_mul_transpose (I : Fin m → ℕ) (K : Fin n → ℕ)
     (σ : Fin (min (∏ r, I r) (∏ s, K s)) → ℝ) :
     mul (rectDiagTensor I K σ) (transpose (rectDiagTensor I K σ)) =
       diagonal (fun i : MultiIdx I ↦
-        if h : (colMajorEquiv I i).1 < min (∏ r, I r) (∏ s, K s) then
-          σ ⟨(colMajorEquiv I i).1, h⟩ ^ 2
+        if h : (colMajorEquiv I i).val < min (∏ r, I r) (∏ s, K s) then
+          σ ⟨(colMajorEquiv I i).val, h⟩ ^ 2
         else 0) := by
   apply (unfoldEquiv ℝ I I).injective
   rw [unfoldEquiv_mul, unfoldEquiv_transpose, unfoldEquiv_rectDiagTensor,
@@ -354,8 +362,8 @@ theorem transpose_mul_rectDiagTensor (I : Fin m → ℕ) (K : Fin n → ℕ)
     (σ : Fin (min (∏ r, I r) (∏ s, K s)) → ℝ) :
     mul (transpose (rectDiagTensor I K σ)) (rectDiagTensor I K σ) =
       diagonal (fun k : MultiIdx K ↦
-        if h : (colMajorEquiv K k).1 < min (∏ r, I r) (∏ s, K s) then
-          σ ⟨(colMajorEquiv K k).1, h⟩ ^ 2
+        if h : (colMajorEquiv K k).val < min (∏ r, I r) (∏ s, K s) then
+          σ ⟨(colMajorEquiv K k).val, h⟩ ^ 2
         else 0) := by
   apply (unfoldEquiv ℝ K K).injective
   rw [unfoldEquiv_mul, unfoldEquiv_transpose, unfoldEquiv_rectDiagTensor,
@@ -375,69 +383,53 @@ theorem exists_esvd {I : Fin m → ℕ} {K : Fin n → ℕ} (X : Tensor (Fin.app
       (σ : Fin (min (∏ r, I r) (∏ s, K s)) → ℝ),
       IsUnitary U ∧ IsUnitary V ∧ (∀ t, 0 ≤ σ t) ∧ Antitone σ ∧
       (∀ t : Fin (min (∏ r, I r) (∏ s, K s)),
-        σ t = (unfoldEquiv ℝ I K X).toEuclideanLin.singularValues t.1) ∧
+        σ t = (unfoldEquiv ℝ I K X).toEuclideanLin.singularValues t.val) ∧
       X = mul (mul U (rectDiagTensor I K σ)) (transpose V) ∧
       frobeniusNorm X ^ 2 = ∑ t, σ t ^ 2 := by
-  obtain ⟨Umat, Vmat, σ, hfull, hσ_sv⟩ :=
-    Matrix.exists_unitary_full_svd (unfoldEquiv ℝ I K X)
-  obtain ⟨hσ_nn, hσ_anti, hfac⟩ := (Matrix.isUnitaryFullSVD_def _ _ _ _).mp hfull
-  rw [Matrix.conjTranspose_eq_transpose_of_trivial] at hfac
-  let U : Tensor (Fin.append I I) ℝ := (unfoldEquiv ℝ I I).symm Umat
-  let V : Tensor (Fin.append K K) ℝ := (unfoldEquiv ℝ K K).symm Vmat
-  have hU : IsUnitary U := by
-    rw [isUnitary_iff_mem_unitaryGroup, LinearEquiv.apply_symm_apply]; exact Umat.2
-  have hV : IsUnitary V := by
-    rw [isUnitary_iff_mem_unitaryGroup, LinearEquiv.apply_symm_apply]; exact Vmat.2
-  have hX : X = mul (mul U (rectDiagTensor I K σ)) (transpose V) := by
-    apply (unfoldEquiv ℝ I K).injective
-    simpa [U, V, unfoldEquiv_mul, unfoldEquiv_transpose, unfoldEquiv_rectDiagTensor] using hfac
-  have hnorm : frobeniusNorm X ^ 2 = ∑ t, σ t ^ 2 := by
-    rw [frobeniusNorm_sq_eq_trace_mul_transpose, hX]
-    have hgram :
-        mul (mul (mul U (rectDiagTensor I K σ)) (transpose V))
-          (transpose (mul (mul U (rectDiagTensor I K σ)) (transpose V))) =
-          mul (mul U (mul (rectDiagTensor I K σ) (transpose (rectDiagTensor I K σ))))
-            (transpose U) := by
-      rw [transpose_mul, transpose_mul, transpose_transpose]
-      calc mul (mul (mul U (rectDiagTensor I K σ)) (transpose V))
-              (mul V (mul (transpose (rectDiagTensor I K σ)) (transpose U)))
-          = mul (mul (mul U (rectDiagTensor I K σ)) (mul (transpose V) V))
-              (mul (transpose (rectDiagTensor I K σ)) (transpose U)) := by simp only [mul_assoc]
-        _ = mul (mul U (mul (rectDiagTensor I K σ) (transpose (rectDiagTensor I K σ))))
-              (transpose U) := by rw [(isUnitary_iff.mp hV).1, mul_id]; simp only [mul_assoc]
-    rw [hgram, trace_mul_cycle, (isUnitary_iff.mp hU).1, id_mul,
-      rectDiagTensor_mul_transpose, trace_def]
-    simp only [diagonal_apply_multiIdxAppend, ↓reduceIte]
-    have hreidx :
-        (∑ i : MultiIdx I,
-          if h : (colMajorEquiv I i).1 < min (∏ r, I r) (∏ s, K s) then
-            σ ⟨(colMajorEquiv I i).1, h⟩ ^ 2
-          else 0) =
-          ∑ p : Fin (∏ r, I r),
-            if h : p.1 < min (∏ r, I r) (∏ s, K s) then σ ⟨p.1, h⟩ ^ 2 else 0 :=
-      (colMajorEquiv I).sum_comp
-        (fun p : Fin (∏ r, I r) ↦ if h : p.1 < min (∏ r, I r) (∏ s, K s) then σ ⟨p.1, h⟩ ^ 2 else 0)
-    have hterm : ∀ p : Fin (∏ r, I r),
-        (if h : p.1 < min (∏ r, I r) (∏ s, K s) then σ ⟨p.1, h⟩ ^ 2 else 0) =
-          ∑ t : Fin (min (∏ r, I r) (∏ s, K s)), if t.1 = p.1 then σ t ^ 2 else 0 := fun p ↦ by
-      by_cases hp : p.1 < min (∏ r, I r) (∏ s, K s)
-      · simp only [hp, ↓reduceDIte]
-        rw [Finset.sum_eq_single ⟨p.1, hp⟩
-          (fun t _ ht ↦ by have hne : t.1 ≠ p.1 := fun h ↦ ht (Fin.ext h); simp [hne])
-          (fun hm ↦ False.elim (hm (Finset.mem_univ _)))]
-        simp
-      · simp only [hp, ↓reduceDIte]
-        exact (Finset.sum_eq_zero fun t _ ↦ by
-          have hne : t.1 ≠ p.1 := fun h ↦ hp (h ▸ t.2); simp [hne]).symm
-    rw [hreidx]
-    simp_rw [hterm]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun t _ ↦ ?_
-    rw [Finset.sum_eq_single ⟨t.1, lt_of_lt_of_le t.2 (min_le_left _ _)⟩
-      (fun p _ hp ↦ by have hne : t.1 ≠ p.1 := fun h ↦ hp (Fin.ext h.symm); simp [hne])
-      (fun hm ↦ False.elim (hm (Finset.mem_univ _)))]
-    simp
-  exact ⟨U, V, σ, hU, hV, hσ_nn, hσ_anti, hσ_sv, hX, hnorm⟩
+  obtain ⟨D, hD⟩ :=
+    PaperLib.Matrix.exists_einsteinSVD (PaperLib.Matrix.unfoldEinsteinEquiv ℝ I K X)
+  have hD' := (PaperLib.Matrix.EinsteinSVD.isEinsteinSVD_def D
+    (PaperLib.Matrix.unfoldEinsteinEquiv ℝ I K X)).mp hD
+  rcases hD' with ⟨hU_e, hV_e, hs_nonneg, hs_anti, hX_eval⟩
+  rw [PaperLib.Matrix.isEinsteinOrthogonal_def] at hU_e hV_e
+  let U : Tensor (Fin.append I I) ℝ := (PaperLib.Matrix.unfoldEinsteinEquiv ℝ I I).symm D.U
+  let V : Tensor (Fin.append K K) ℝ := (PaperLib.Matrix.unfoldEinsteinEquiv ℝ K K).symm D.V
+  have hU_orth : IsUnitary U := by
+    rw [isUnitary_iff]
+    refine ⟨(PaperLib.Matrix.unfoldEinsteinEquiv ℝ I I).injective ?_,
+      (PaperLib.Matrix.unfoldEinsteinEquiv ℝ I I).injective ?_⟩
+    · rw [unfoldEinsteinEquiv_mul, unfoldEinsteinEquiv_transpose, LinearEquiv.apply_symm_apply,
+        unfoldEinsteinEquiv_id]
+      exact hU_e.1
+    · rw [unfoldEinsteinEquiv_mul, unfoldEinsteinEquiv_transpose, LinearEquiv.apply_symm_apply,
+        unfoldEinsteinEquiv_id]
+      exact hU_e.2
+  have hV_orth : IsUnitary V := by
+    rw [isUnitary_iff]
+    refine ⟨(PaperLib.Matrix.unfoldEinsteinEquiv ℝ K K).injective ?_,
+      (PaperLib.Matrix.unfoldEinsteinEquiv ℝ K K).injective ?_⟩
+    · rw [unfoldEinsteinEquiv_mul, unfoldEinsteinEquiv_transpose, LinearEquiv.apply_symm_apply,
+        unfoldEinsteinEquiv_id]
+      exact hV_e.1
+    · rw [unfoldEinsteinEquiv_mul, unfoldEinsteinEquiv_transpose, LinearEquiv.apply_symm_apply,
+        unfoldEinsteinEquiv_id]
+      exact hV_e.2
+  have hσ_sv : ∀ t : Fin (min (∏ r, I r) (∏ s, K s)),
+      D.s t = (unfoldEquiv ℝ I K X).toEuclideanLin.singularValues t.val := fun t ↦ by
+    simpa [unfoldEquiv_eq_einsteinMatrixEquiv] using hD.s_eq_singularValues_einsteinMatrixEquiv t
+  have hcore : PaperLib.Matrix.unfoldEinsteinEquiv ℝ I K (rectDiagTensor I K D.s) = D.core := by
+    apply (PaperLib.Matrix.einsteinMatrixEquiv ℝ I K).injective
+    rw [← unfoldEquiv_eq_einsteinMatrixEquiv, unfoldEquiv_rectDiagTensor]
+    ext p q
+    simp [PaperLib.Matrix.einsteinMatrixEquiv_apply, PaperLib.Matrix.EinsteinSVD.core_apply,
+      Matrix.rectDiagMatrix_apply]
+  have hX : X = mul (mul U (rectDiagTensor I K D.s)) (transpose V) := by
+    apply (PaperLib.Matrix.unfoldEinsteinEquiv ℝ I K).injective
+    rw [unfoldEinsteinEquiv_mul, unfoldEinsteinEquiv_mul, unfoldEinsteinEquiv_transpose, hcore]
+    simpa [U, V, PaperLib.Matrix.EinsteinSVD.eval_def] using hX_eval
+  have hnorm : frobeniusNorm X ^ 2 = ∑ t, D.s t ^ 2 := by
+    rw [frobeniusNorm_eq_einsteinFrobNorm, hD.sq_einsteinFrobNorm_eq_sum_sq]
+  exact ⟨U, V, D.s, hU_orth, hV_orth, hs_nonneg, hs_anti, hσ_sv, hX, hnorm⟩
 
 /-- Row Gram diagonalization `X *_n Xᵀ = U *_m (S *_n Sᵀ) *_m Uᵀ` induced by an E-SVD
 `X = U *_m S *_n Vᵀ`. -/
@@ -483,15 +475,15 @@ theorem colSlice_left_isEigenpair_of_eq_esvd {I : Fin m → ℕ} {K : Fin n → 
     (hU : IsUnitary U) (hV : IsUnitary V)
     (hX : X = mul (mul U (rectDiagTensor I K σ)) (transpose V)) (i : MultiIdx I) :
     IsEigenpair (mul X (transpose X))
-      (if h : (colMajorEquiv I i).1 < min (∏ r, I r) (∏ s, K s) then
-        σ ⟨(colMajorEquiv I i).1, h⟩ ^ 2
+      (if h : (colMajorEquiv I i).val < min (∏ r, I r) (∏ s, K s) then
+        σ ⟨(colMajorEquiv I i).val, h⟩ ^ 2
       else 0)
       (colSlice U i) := by
   refine ⟨colSlice_ne_zero_of_transpose_mul_eq_id (isUnitary_iff.mp hU).1 i, ?_⟩
   have hprod : mul (mul X (transpose X)) U =
       mul U (diagonal (fun j : MultiIdx I ↦
-        if h : (colMajorEquiv I j).1 < min (∏ r, I r) (∏ s, K s) then
-          σ ⟨(colMajorEquiv I j).1, h⟩ ^ 2
+        if h : (colMajorEquiv I j).val < min (∏ r, I r) (∏ s, K s) then
+          σ ⟨(colMajorEquiv I j).val, h⟩ ^ 2
         else 0)) := by
     rw [mul_transpose_of_eq_esvd hV hX, mul_assoc, (isUnitary_iff.mp hU).1, mul_id,
       rectDiagTensor_mul_transpose]
@@ -514,15 +506,15 @@ theorem colSlice_right_isEigenpair_of_eq_esvd {I : Fin m → ℕ} {K : Fin n →
     (hU : IsUnitary U) (hV : IsUnitary V)
     (hX : X = mul (mul U (rectDiagTensor I K σ)) (transpose V)) (k : MultiIdx K) :
     IsEigenpair (mul (transpose X) X)
-      (if h : (colMajorEquiv K k).1 < min (∏ r, I r) (∏ s, K s) then
-        σ ⟨(colMajorEquiv K k).1, h⟩ ^ 2
+      (if h : (colMajorEquiv K k).val < min (∏ r, I r) (∏ s, K s) then
+        σ ⟨(colMajorEquiv K k).val, h⟩ ^ 2
       else 0)
       (colSlice V k) := by
   refine ⟨colSlice_ne_zero_of_transpose_mul_eq_id (isUnitary_iff.mp hV).1 k, ?_⟩
   have hprod : mul (mul (transpose X) X) V =
       mul V (diagonal (fun j : MultiIdx K ↦
-        if h : (colMajorEquiv K j).1 < min (∏ r, I r) (∏ s, K s) then
-          σ ⟨(colMajorEquiv K j).1, h⟩ ^ 2
+        if h : (colMajorEquiv K j).val < min (∏ r, I r) (∏ s, K s) then
+          σ ⟨(colMajorEquiv K j).val, h⟩ ^ 2
         else 0)) := by
     rw [transpose_mul_of_eq_esvd hU hX, mul_assoc, (isUnitary_iff.mp hV).1, mul_id,
       transpose_mul_rectDiagTensor]
@@ -1023,25 +1015,20 @@ theorem twoOneDim_def : twoOneDim = ![2, 1] := by rfl
 private lemma prod_twoOneDim : (∏ r : Fin 2, twoOneDim r) = 2 := by
   simp [twoOneDim, Fin.prod_univ_two]
 
-/-- Unfolding matrix `[[2, 1], [1, 2]]` of `EinsteinTensor.twoOneSymmWitness`. -/
-def twoOneSymmMat :
+private def twoOneSymmMat :
     Matrix (Fin (∏ r, twoOneDim r)) (Fin (∏ r, twoOneDim r)) ℝ :=
   Matrix.of fun p q ↦ if p = q then (2 : ℝ) else 1
 
-/-- Definitional expansion of `EinsteinTensor.twoOneSymmMat`. -/
-theorem twoOneSymmMat_def :
+private theorem twoOneSymmMat_def :
     twoOneSymmMat = Matrix.of fun p q ↦ if p = q then (2 : ℝ) else 1 := by rfl
 
-/-- Concrete `2 × 1 × 2 × 1` symmetric positive definite tensor unfolding to `[[2, 1], [1, 2]]`. -/
-def twoOneSymmWitness : Tensor (Fin.append twoOneDim twoOneDim) ℝ :=
+private def twoOneSymmWitness : Tensor (Fin.append twoOneDim twoOneDim) ℝ :=
   (unfoldEquiv ℝ twoOneDim twoOneDim).symm twoOneSymmMat
 
-/-- Definitional expansion of `EinsteinTensor.twoOneSymmWitness`. -/
-theorem twoOneSymmWitness_def :
+private theorem twoOneSymmWitness_def :
     twoOneSymmWitness = (unfoldEquiv ℝ twoOneDim twoOneDim).symm twoOneSymmMat := by rfl
 
-/-- `EinsteinTensor.twoOneSymmWitness` is symmetric positive definite. -/
-theorem isPosDef_twoOneSymmWitness : IsPosDef twoOneSymmWitness := by
+private theorem isPosDef_twoOneSymmWitness : IsPosDef twoOneSymmWitness := by
   rw [isPosDef_iff_unfoldEquiv, twoOneSymmWitness_def, LinearEquiv.apply_symm_apply,
     Matrix.posDef_iff_dotProduct_mulVec]
   refine ⟨?_, fun x hx ↦ ?_⟩
@@ -1066,29 +1053,27 @@ theorem isPosDef_twoOneSymmWitness : IsPosDef twoOneSymmWitness := by
       nlinarith [sq_pos_of_ne_zero h1]
     · nlinarith [sq_pos_of_ne_zero h0, sq_nonneg (y 1), sq_nonneg (y 0 + y 1)]
 
-/-- Explicit Einstein spectral factorization of `EinsteinTensor.twoOneSymmWitness` with eigenvalues
-`3` and `1`. -/
-theorem twoOneSymmWitness_spectral_witness :
+private theorem twoOneSymmWitness_spectral_witness :
     ∃ (U : Tensor (Fin.append twoOneDim twoOneDim) ℝ) (d : MultiIdx twoOneDim → ℝ),
       IsUnitary U ∧
       twoOneSymmWitness = mul (mul U (diagonal d)) (transpose U) ∧
       (∀ i : MultiIdx twoOneDim,
-        d i = if (colMajorEquiv twoOneDim i).1 = 0 then (3 : ℝ) else 1) := by
+        d i = if (colMajorEquiv twoOneDim i).val = 0 then (3 : ℝ) else 1) := by
   let e : Fin (∏ r, twoOneDim r) ≃ Fin 2 := finCongr prod_twoOneDim
   let s : ℝ := (Real.sqrt 2)⁻¹
   have hs2 : s * s = (1 : ℝ) / 2 := by
     have h2 : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
     rw [show s * s = (Real.sqrt 2 * Real.sqrt 2)⁻¹ from (mul_inv _ _).symm, h2]; norm_num
   let Umat : Matrix (Fin (∏ r, twoOneDim r)) (Fin (∏ r, twoOneDim r)) ℝ :=
-    Matrix.of fun p q ↦ if (e p).1 = 1 ∧ (e q).1 = 1 then -s else s
+    Matrix.of fun p q ↦ if (e p).val = 1 ∧ (e q).val = 1 then -s else s
   let U : Tensor (Fin.append twoOneDim twoOneDim) ℝ := (unfoldEquiv ℝ twoOneDim twoOneDim).symm Umat
   let d : MultiIdx twoOneDim → ℝ := fun i ↦
-    if (colMajorEquiv twoOneDim i).1 = 0 then (3 : ℝ) else 1
+    if (colMajorEquiv twoOneDim i).val = 0 then (3 : ℝ) else 1
   have he01 : e.symm 0 ≠ e.symm 1 := fun h ↦ by
     have hv := congr_arg Fin.val (e.symm.injective h); simp at hv
   have he10 : e.symm 1 ≠ e.symm 0 := he01.symm
   have hd_eq : ∀ p : Fin (∏ r, twoOneDim r),
-      (d ∘ (colMajorEquiv twoOneDim).symm) p = if (e p).1 = 0 then (3 : ℝ) else 1 := fun p ↦ by
+      (d ∘ (colMajorEquiv twoOneDim).symm) p = if (e p).val = 0 then (3 : ℝ) else 1 := fun p ↦ by
     simp only [d, e, Function.comp_apply, Equiv.apply_symm_apply, finCongr_apply, Fin.val_cast]
   refine ⟨U, d, ?_, ?_, fun _ ↦ rfl⟩
   · rw [isUnitary_iff_mem_unitaryGroup, LinearEquiv.apply_symm_apply,
@@ -1111,29 +1096,23 @@ theorem twoOneSymmWitness_spectral_witness :
       simp [twoOneSymmMat_def, Umat, he01, he10] <;>
       nlinarith [hs2]
 
-/-- Unfolding matrix `diag(3, 1)` of `EinsteinTensor.twoOneDiagRectWitness`. -/
-def twoOneDiagRectMat :
+private def twoOneDiagRectMat :
     Matrix (Fin (∏ r, twoOneDim r)) (Fin (∏ r, twoOneDim r)) ℝ :=
-  Matrix.of fun p q ↦ if p = q then (if p.1 = 0 then (3 : ℝ) else 1) else 0
+  Matrix.of fun p q ↦ if p = q then (if p.val = 0 then (3 : ℝ) else 1) else 0
 
-/-- Definitional expansion of `EinsteinTensor.twoOneDiagRectMat`. -/
-theorem twoOneDiagRectMat_def :
-    twoOneDiagRectMat = Matrix.of fun p q ↦ if p = q then (if p.1 = 0 then (3 : ℝ) else 1) else 0 :=
-  by rfl
+private theorem twoOneDiagRectMat_def :
+    twoOneDiagRectMat =
+      Matrix.of fun p q ↦ if p = q then (if p.val = 0 then (3 : ℝ) else 1) else 0 := by rfl
 
-/-- Concrete `2 × 1 × 2 × 1` diagonal tensor unfolding to `diag(3, 1)`. -/
-def twoOneDiagRectWitness : Tensor (Fin.append twoOneDim twoOneDim) ℝ :=
+private def twoOneDiagRectWitness : Tensor (Fin.append twoOneDim twoOneDim) ℝ :=
   (unfoldEquiv ℝ twoOneDim twoOneDim).symm twoOneDiagRectMat
 
-/-- Definitional expansion of `EinsteinTensor.twoOneDiagRectWitness`. -/
-theorem twoOneDiagRectWitness_def :
+private theorem twoOneDiagRectWitness_def :
     twoOneDiagRectWitness = (unfoldEquiv ℝ twoOneDim twoOneDim).symm twoOneDiagRectMat := by rfl
 
-/-- Explicit E-SVD of `EinsteinTensor.twoOneDiagRectWitness` with singular values `3` and `1` and
-positive definite row Gram tensor `mul X (transpose X)`. -/
-theorem twoOneDiagRectWitness_esvd :
+private theorem twoOneDiagRectWitness_esvd :
     let σ : Fin (min (∏ r, twoOneDim r) (∏ r, twoOneDim r)) → ℝ :=
-      fun t ↦ if t.1 = 0 then 3 else 1
+      fun t ↦ if t.val = 0 then 3 else 1
     twoOneDiagRectWitness =
       mul (mul (id twoOneDim ℝ) (rectDiagTensor twoOneDim twoOneDim σ))
         (transpose (id twoOneDim ℝ)) ∧
@@ -1146,11 +1125,11 @@ theorem twoOneDiagRectWitness_esvd :
       unfoldEquiv_rectDiagTensor]
     ext p q; by_cases hpq : p = q
     · subst hpq; simp [twoOneDiagRectMat_def, σ]
-    · have hne : p.1 ≠ q.1 := fun h ↦ hpq (Fin.ext h)
+    · have hne : p.val ≠ q.val := fun h ↦ hpq (Fin.ext h)
       simp [twoOneDiagRectMat_def, hpq, hne]
   · rw [isPosDef_mul_transpose_iff, isRightPsiInvertible_iff]
     let B : Matrix (Fin (∏ r, twoOneDim r)) (Fin (∏ r, twoOneDim r)) ℝ :=
-      Matrix.of fun p q ↦ if p = q then (if p.1 = 0 then (1 : ℝ) / 3 else 1) else 0
+      Matrix.of fun p q ↦ if p = q then (if p.val = 0 then (1 : ℝ) / 3 else 1) else 0
     refine ⟨B, ?_⟩
     rw [twoOneDiagRectWitness_def, LinearEquiv.apply_symm_apply]
     ext p q
@@ -1163,31 +1142,31 @@ theorem twoOneDiagRectWitness_esvd :
 
 /-- Generalized eigenproblem diagonal witness tensor `A` unfolding to `diag(2, 12)`. -/
 def twoOneGenA : Tensor (Fin.append twoOneDim twoOneDim) ℝ :=
-  diagonal (fun i ↦ if (colMajorEquiv twoOneDim i).1 = 0 then (2 : ℝ) else 12)
+  diagonal (fun i ↦ if (colMajorEquiv twoOneDim i).val = 0 then (2 : ℝ) else 12)
 
 /-- Definitional expansion of `EinsteinTensor.twoOneGenA`. -/
 theorem twoOneGenA_def :
-    twoOneGenA = diagonal (fun i ↦ if (colMajorEquiv twoOneDim i).1 = 0 then (2 : ℝ) else 12) :=
+    twoOneGenA = diagonal (fun i ↦ if (colMajorEquiv twoOneDim i).val = 0 then (2 : ℝ) else 12) :=
   by rfl
 
 /-- Generalized eigenproblem metric witness tensor `M` unfolding to `diag(1, 4)`. -/
 def twoOneGenM : Tensor (Fin.append twoOneDim twoOneDim) ℝ :=
-  diagonal (fun i ↦ if (colMajorEquiv twoOneDim i).1 = 0 then (1 : ℝ) else 4)
+  diagonal (fun i ↦ if (colMajorEquiv twoOneDim i).val = 0 then (1 : ℝ) else 4)
 
 /-- Definitional expansion of `EinsteinTensor.twoOneGenM`. -/
 theorem twoOneGenM_def :
-    twoOneGenM = diagonal (fun i ↦ if (colMajorEquiv twoOneDim i).1 = 0 then (1 : ℝ) else 4) :=
+    twoOneGenM = diagonal (fun i ↦ if (colMajorEquiv twoOneDim i).val = 0 then (1 : ℝ) else 4) :=
   by rfl
 
 private lemma unfoldEquiv_twoOneGenA :
     unfoldEquiv ℝ twoOneDim twoOneDim twoOneGenA =
-      Matrix.diagonal fun p ↦ if p.1 = 0 then (2 : ℝ) else 12 := by
+      Matrix.diagonal fun p ↦ if p.val = 0 then (2 : ℝ) else 12 := by
   rw [twoOneGenA_def, unfoldEquiv_diagonal]
   congr 1; funext p; simp only [Function.comp_apply, Equiv.apply_symm_apply]
 
 private lemma unfoldEquiv_twoOneGenM :
     unfoldEquiv ℝ twoOneDim twoOneDim twoOneGenM =
-      Matrix.diagonal fun p ↦ if p.1 = 0 then (1 : ℝ) else 4 := by
+      Matrix.diagonal fun p ↦ if p.val = 0 then (1 : ℝ) else 4 := by
   rw [twoOneGenM_def, unfoldEquiv_diagonal]
   congr 1; funext p; simp only [Function.comp_apply, Equiv.apply_symm_apply]
 
@@ -1200,14 +1179,14 @@ theorem twoOneGenWitness_reduced :
       IsEigenpair (mul (mul (inv (sqrt twoOneGenM)) twoOneGenA) (inv (sqrt twoOneGenM)))
         lam (mulVec (sqrt twoOneGenM) X)) ∧
     IsGenEigenpair twoOneGenA twoOneGenM 2
-      ((colMajorVecEquiv ℝ twoOneDim).symm (fun p ↦ if p.1 = 0 then 1 else 0)) ∧
+      ((colMajorVecEquiv ℝ twoOneDim).symm (fun p ↦ if p.val = 0 then 1 else 0)) ∧
     IsGenEigenpair twoOneGenA twoOneGenM 3
-      ((colMajorVecEquiv ℝ twoOneDim).symm (fun p ↦ if p.1 = 0 then 0 else (1 : ℝ) / 2)) := by
+      ((colMajorVecEquiv ℝ twoOneDim).symm (fun p ↦ if p.val = 0 then 0 else (1 : ℝ) / 2)) := by
   have hM : IsPosDef twoOneGenM := by
     rw [isPosDef_iff_unfoldEquiv, unfoldEquiv_twoOneGenM, Matrix.posDef_iff_dotProduct_mulVec]
     refine ⟨Matrix.isHermitian_diagonal_iff.mpr (fun _ ↦ rfl), fun x hx ↦ ?_⟩
     let e : Fin (∏ r, twoOneDim r) ≃ Fin 2 := finCongr prod_twoOneDim
-    have hdot : star x ⬝ᵥ (Matrix.diagonal (fun p ↦ if p.1 = 0 then (1 : ℝ) else 4) *ᵥ x) =
+    have hdot : star x ⬝ᵥ (Matrix.diagonal (fun p ↦ if p.val = 0 then (1 : ℝ) else 4) *ᵥ x) =
         x (e.symm 0) ^ 2 + 4 * x (e.symm 1) ^ 2 := by
       simp only [star_trivial, dotProduct, Matrix.mulVec_diagonal]
       rw [← e.symm.sum_comp, Fin.sum_univ_two]
@@ -1233,21 +1212,18 @@ theorem twoOneGenWitness_reduced :
     ext p; obtain ⟨a, rfl⟩ := e.symm.surjective p
     fin_cases a <;> simp [e, Matrix.mulVec_diagonal]; norm_num
 
-/-- Sharpness counterexample tensor `2 × 1` unfolding to `[[1], [0]]`: left `Ψ`-invertible,
-yet `mul X (transpose X)` is not positive definite because `X` is not right `Ψ`-invertible. -/
-def leftPsiOnlyWitness : Tensor (Fin.append (singleDim 2) (singleDim 1)) ℝ :=
+private def leftPsiOnlyWitness : Tensor (Fin.append (singleDim 2) (singleDim 1)) ℝ :=
   (unfoldEquiv ℝ (singleDim 2) (singleDim 1)).symm
-    (Matrix.of fun p _ ↦ if p.1 = 0 then (1 : ℝ) else 0)
+    (Matrix.of fun p _ ↦ if p.val = 0 then (1 : ℝ) else 0)
 
-/-- Definitional expansion of `EinsteinTensor.leftPsiOnlyWitness`. -/
-theorem leftPsiOnlyWitness_def :
+private theorem leftPsiOnlyWitness_def :
     leftPsiOnlyWitness = (unfoldEquiv ℝ (singleDim 2) (singleDim 1)).symm
-      (Matrix.of fun p _ ↦ if p.1 = 0 then (1 : ℝ) else 0) := by rfl
+      (Matrix.of fun p _ ↦ if p.val = 0 then (1 : ℝ) else 0) := by rfl
 
-/-- `EinsteinTensor.leftPsiOnlyWitness` is left `Ψ`-invertible. -/
-theorem isLeftPsiInvertible_leftPsiOnlyWitness : IsLeftPsiInvertible leftPsiOnlyWitness := by
+private theorem isLeftPsiInvertible_leftPsiOnlyWitness :
+    IsLeftPsiInvertible leftPsiOnlyWitness := by
   rw [isLeftPsiInvertible_iff, leftPsiOnlyWitness_def, LinearEquiv.apply_symm_apply]
-  refine ⟨Matrix.of fun _ p ↦ if p.1 = 0 then (1 : ℝ) else 0, ?_⟩
+  refine ⟨Matrix.of fun _ p ↦ if p.val = 0 then (1 : ℝ) else 0, ?_⟩
   ext q₁ q₂
   obtain ⟨a₁, rfl⟩ := (singleDimProdEquiv 1).symm.surjective q₁
   obtain ⟨a₂, rfl⟩ := (singleDimProdEquiv 1).symm.surjective q₂
@@ -1257,8 +1233,7 @@ theorem isLeftPsiInvertible_leftPsiOnlyWitness : IsLeftPsiInvertible leftPsiOnly
   rw [← e.symm.sum_comp, Fin.sum_univ_two]
   simp [e]
 
-/-- `EinsteinTensor.leftPsiOnlyWitness` is not right `Ψ`-invertible. -/
-theorem not_isRightPsiInvertible_leftPsiOnlyWitness :
+private theorem not_isRightPsiInvertible_leftPsiOnlyWitness :
     ¬ IsRightPsiInvertible leftPsiOnlyWitness := by
   intro hR
   obtain ⟨B, hB⟩ := isRightPsiInvertible_iff.mp hR
@@ -1268,12 +1243,27 @@ theorem not_isRightPsiInvertible_leftPsiOnlyWitness :
   rw [Matrix.mul_apply, Matrix.one_apply_eq] at hp1
   simp [p₁] at hp1
 
-/-- `mul leftPsiOnlyWitness (transpose leftPsiOnlyWitness)` fails positive definiteness despite
-left `Ψ`-invertibility. -/
-theorem not_isPosDef_mul_transpose_leftPsiOnlyWitness :
+private theorem not_isPosDef_mul_transpose_leftPsiOnlyWitness :
     ¬ IsPosDef (mul leftPsiOnlyWitness (transpose leftPsiOnlyWitness)) := by
   rw [isPosDef_mul_transpose_iff]
   exact not_isRightPsiInvertible_leftPsiOnlyWitness
+
+example :
+    IsPosDef twoOneSymmWitness ∧
+      (∃ U d, IsUnitary U ∧ twoOneSymmWitness = mul (mul U (diagonal d)) (transpose U) ∧
+        ∀ i, d i = if (colMajorEquiv twoOneDim i).val = 0 then (3 : ℝ) else 1) ∧
+      (let σ : Fin (min (∏ r, twoOneDim r) (∏ r, twoOneDim r)) → ℝ :=
+        fun t ↦ if t.val = 0 then 3 else 1
+      twoOneDiagRectWitness =
+        mul (mul (id twoOneDim ℝ) (rectDiagTensor twoOneDim twoOneDim σ))
+          (transpose (id twoOneDim ℝ)) ∧
+      IsPosDef (mul twoOneDiagRectWitness (transpose twoOneDiagRectWitness))) ∧
+      IsLeftPsiInvertible leftPsiOnlyWitness ∧
+      ¬ IsRightPsiInvertible leftPsiOnlyWitness ∧
+      ¬ IsPosDef (mul leftPsiOnlyWitness (transpose leftPsiOnlyWitness)) :=
+  ⟨isPosDef_twoOneSymmWitness, twoOneSymmWitness_spectral_witness, twoOneDiagRectWitness_esvd,
+    isLeftPsiInvertible_leftPsiOnlyWitness, not_isRightPsiInvertible_leftPsiOnlyWitness,
+    not_isPosDef_mul_transpose_leftPsiOnlyWitness⟩
 
 end Witnesses
 

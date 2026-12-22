@@ -7,6 +7,7 @@ module
 
 public import PaperLib.Analysis.NonlinearPotentialPDE.HalfSpaceReflection
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
+import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.InnerProductSpace.Trace
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic

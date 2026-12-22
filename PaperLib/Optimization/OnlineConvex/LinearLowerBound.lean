@@ -48,6 +48,12 @@ product spaces `E`:
   `Optimization.olo_coord_lower_bound_Icc_of_integrable`,
   `Optimization.olo_deterministic_coord_lower_bound_Icc`.
 - `Optimization.olo_lower_bound_bool_coin_sharpness`.
+
+## References
+
+* Dingzhi Yu, Rui Pan, Yuxing Liu, Difan Zou, Tong Zhang, *StoSignSGD: Unbiased Structural
+  Stochasticity Fixes SignSGD for Training Large Language Models*, arXiv:2604.15416 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -143,12 +149,12 @@ theorem olo_expected_regret_lower_bound_pair
     (u v : E) {T : ℕ} {L : ℝ} (hL : 0 ≤ L)
     (play : (t : Fin T) → Ω → (Fin t → E) → E)
     (hplay_int : ∀ (g : Fin T → E), (∀ t, ‖g t‖ ≤ L) → ∀ t : Fin T,
-      Integrable (fun ω ↦ play t ω (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩)) P) :
+      Integrable (fun ω ↦ play t ω (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩)) P) :
     ∃ (g : Fin T → E) (xStar : E),
       (∀ t, ‖g t‖ ≤ L) ∧ (xStar = u ∨ xStar = v) ∧
         L * ‖u - v‖ * Real.sqrt (2 * (T : ℝ)) / 4 ≤
           ∫ ω, ∑ t : Fin T,
-            ⟪g t, play t ω (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩) - xStar⟫_ℝ ∂P := by
+            ⟪g t, play t ω (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩) - xStar⟫_ℝ ∂P := by
   by_cases huv : u = v
   · subst huv
     refine ⟨0, u, fun t ↦ by simpa using hL, Or.inl rfl, ?_⟩
@@ -177,7 +183,7 @@ theorem olo_expected_regret_lower_bound_pair
     rw [smul_smul, show D / 2 * D⁻¹ = (1 / 2 : ℝ) by field_simp [hD_pos.ne']]
     module
   let xPlay : (Fin T → ℤˣ) → (t : Fin T) → Ω → E :=
-    fun ε t ω ↦ play t ω (fun j ↦ gOf ε ⟨j.1, lt_trans j.2 t.2⟩)
+    fun ε t ω ↦ play t ω (fun j ↦ gOf ε ⟨j.val, lt_trans j.isLt t.isLt⟩)
   have hxPlay_int (ε : Fin T → ℤˣ) (t : Fin T) : Integrable (xPlay ε t) P :=
     hplay_int (gOf ε) (hgOf_norm ε) t
   have hterm_int (ε : Fin T → ℤˣ) (x : E) (t : Fin T) :
@@ -259,8 +265,8 @@ theorem olo_expected_regret_lower_bound_pair
         dsimp [xPlay]
         congr 1
         ext j
-        have hne : (⟨j.1, lt_trans j.2 t.2⟩ : Fin T) ≠ t :=
-          Fin.ne_of_lt j.2
+        have hne : (⟨j.val, lt_trans j.isLt t.isLt⟩ : Fin T) ≠ t :=
+          Fin.ne_of_lt j.isLt
         dsimp [gOf]
         rw [flipSignAt_apply_ne hne]
       have hg_neg : gOf (flipSignAt t ε) t = -gOf ε t := by
@@ -312,12 +318,12 @@ theorem olo_expected_regret_lower_bound
     {T : ℕ} {L : ℝ} (hL : 0 ≤ L)
     (play : (t : Fin T) → Ω → (Fin t → E) → E)
     (hplay_int : ∀ (g : Fin T → E), (∀ t, ‖g t‖ ≤ L) → ∀ t : Fin T,
-      Integrable (fun ω ↦ play t ω (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩)) P) :
+      Integrable (fun ω ↦ play t ω (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩)) P) :
     ∃ (g : Fin T → E) (xStar : E),
       (∀ t, ‖g t‖ ≤ L) ∧ xStar ∈ X ∧
         L * ‖u - v‖ * Real.sqrt (2 * (T : ℝ)) / 4 ≤
           ∫ ω, ∑ t : Fin T,
-            ⟪g t, play t ω (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩) - xStar⟫_ℝ ∂P := by
+            ⟪g t, play t ω (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩) - xStar⟫_ℝ ∂P := by
   obtain ⟨g, xStar, hg, hx, hreg⟩ :=
     olo_expected_regret_lower_bound_pair P u v hL play hplay_int
   refine ⟨g, xStar, hg, ?_, hreg⟩
@@ -333,14 +339,14 @@ theorem olo_expected_regret_lower_bound_of_isBounded
     {T : ℕ} {L : ℝ} (hL : 0 ≤ L)
     (play : (t : Fin T) → Ω → (Fin t → E) → E)
     (hplay_meas : ∀ (g : Fin T → E), (∀ t, ‖g t‖ ≤ L) → ∀ t : Fin T,
-      AEStronglyMeasurable (fun ω ↦ play t ω (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩)) P)
+      AEStronglyMeasurable (fun ω ↦ play t ω (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩)) P)
     (hplay_mem : ∀ (g : Fin T → E), (∀ t, ‖g t‖ ≤ L) → ∀ (t : Fin T) (ω : Ω),
-      play t ω (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩) ∈ X) :
+      play t ω (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩) ∈ X) :
     ∃ (g : Fin T → E) (xStar : E),
       (∀ t, ‖g t‖ ≤ L) ∧ xStar ∈ X ∧
         L * ‖u - v‖ * Real.sqrt (2 * (T : ℝ)) / 4 ≤
           ∫ ω, ∑ t : Fin T,
-            ⟪g t, play t ω (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩) - xStar⟫_ℝ ∂P := by
+            ⟪g t, play t ω (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩) - xStar⟫_ℝ ∂P := by
   obtain ⟨R, hXR⟩ := hX_bdd.subset_closedBall (0 : E)
   refine olo_expected_regret_lower_bound P hu hv hL play fun g hg t ↦ ?_
   refine ⟨hplay_meas g hg t, HasFiniteIntegral.of_bounded (C := R) ?_⟩
@@ -356,14 +362,14 @@ theorem olo_expected_regret_lower_bound_compact
     {T : ℕ} {L : ℝ} (hL : 0 ≤ L)
     (play : (t : Fin T) → Ω → (Fin t → E) → E)
     (hplay_meas : ∀ (g : Fin T → E), (∀ t, ‖g t‖ ≤ L) → ∀ t : Fin T,
-      AEStronglyMeasurable (fun ω ↦ play t ω (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩)) P)
+      AEStronglyMeasurable (fun ω ↦ play t ω (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩)) P)
     (hplay_mem : ∀ (g : Fin T → E), (∀ t, ‖g t‖ ≤ L) → ∀ (t : Fin T) (ω : Ω),
-      play t ω (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩) ∈ X) :
+      play t ω (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩) ∈ X) :
     ∃ (g : Fin T → E) (xStar : E),
       (∀ t, ‖g t‖ ≤ L) ∧ xStar ∈ X ∧
         L * Metric.diam X * Real.sqrt (2 * (T : ℝ)) / 4 ≤
           ∫ ω, ∑ t : Fin T,
-            ⟪g t, play t ω (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩) - xStar⟫_ℝ ∂P := by
+            ⟪g t, play t ω (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩) - xStar⟫_ℝ ∂P := by
   obtain ⟨u, hu, v, hv, huv⟩ := exists_mem_norm_sub_eq_diam hX_ne hX_comp
   rw [← huv]
   exact olo_expected_regret_lower_bound_of_isBounded P hX_comp.isBounded hu hv hL play
@@ -378,14 +384,14 @@ theorem olo_expected_regret_lower_bound_of_isClosed_isBounded
     {T : ℕ} {L : ℝ} (hL : 0 ≤ L)
     (play : (t : Fin T) → Ω → (Fin t → E) → E)
     (hplay_meas : ∀ (g : Fin T → E), (∀ t, ‖g t‖ ≤ L) → ∀ t : Fin T,
-      AEStronglyMeasurable (fun ω ↦ play t ω (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩)) P)
+      AEStronglyMeasurable (fun ω ↦ play t ω (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩)) P)
     (hplay_mem : ∀ (g : Fin T → E), (∀ t, ‖g t‖ ≤ L) → ∀ (t : Fin T) (ω : Ω),
-      play t ω (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩) ∈ X) :
+      play t ω (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩) ∈ X) :
     ∃ (g : Fin T → E) (xStar : E),
       (∀ t, ‖g t‖ ≤ L) ∧ xStar ∈ X ∧
         L * Metric.diam X * Real.sqrt (2 * (T : ℝ)) / 4 ≤
           ∫ ω, ∑ t : Fin T,
-            ⟪g t, play t ω (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩) - xStar⟫_ℝ ∂P :=
+            ⟪g t, play t ω (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩) - xStar⟫_ℝ ∂P :=
   olo_expected_regret_lower_bound_compact P hX_ne
     (Metric.isCompact_of_isClosed_isBounded hX_closed hX_bdd) hL play hplay_meas hplay_mem
 
@@ -401,11 +407,11 @@ theorem olo_deterministic_regret_lower_bound
     ∃ (g : Fin T → E) (xStar : E),
       (∀ t, ‖g t‖ ≤ L) ∧ xStar ∈ X ∧
         L * ‖u - v‖ * Real.sqrt (2 * (T : ℝ)) / 4 ≤
-          ∑ t : Fin T, ⟪g t, play t (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩) - xStar⟫_ℝ := by
+          ∑ t : Fin T, ⟪g t, play t (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩) - xStar⟫_ℝ := by
   let P : Measure Unit := Measure.dirac ()
   let rplay : (t : Fin T) → Unit → (Fin t → E) → E := fun t _ hist ↦ play t hist
   have hint (g : Fin T → E) (_ : ∀ t, ‖g t‖ ≤ L) (t : Fin T) :
-      Integrable (fun _ : Unit ↦ play t (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩)) P :=
+      Integrable (fun _ : Unit ↦ play t (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩)) P :=
     integrable_const _
   obtain ⟨g, xStar, hg, hx, hreg⟩ :=
     olo_expected_regret_lower_bound P hu hv hL rplay hint
@@ -421,7 +427,7 @@ theorem olo_deterministic_regret_lower_bound_compact
     ∃ (g : Fin T → E) (xStar : E),
       (∀ t, ‖g t‖ ≤ L) ∧ xStar ∈ X ∧
         L * Metric.diam X * Real.sqrt (2 * (T : ℝ)) / 4 ≤
-          ∑ t : Fin T, ⟪g t, play t (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩) - xStar⟫_ℝ := by
+          ∑ t : Fin T, ⟪g t, play t (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩) - xStar⟫_ℝ := by
   obtain ⟨u, hu, v, hv, huv⟩ := exists_mem_norm_sub_eq_diam hX_ne hX_comp
   rw [← huv]
   exact olo_deterministic_regret_lower_bound hu hv hL play
@@ -435,14 +441,14 @@ theorem olo_coord_lower_bound_Icc
     {a b : ℝ} (hab : a ≤ b) {T : ℕ} {L : ℝ} (hL : 0 ≤ L)
     (play : (t : Fin T) → Ω → (Fin t → ℝ) → ℝ)
     (hplay_meas : ∀ (g : Fin T → ℝ), (∀ t, |g t| ≤ L) → ∀ t : Fin T,
-      AEStronglyMeasurable (fun ω ↦ play t ω (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩)) P)
+      AEStronglyMeasurable (fun ω ↦ play t ω (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩)) P)
     (hplay_mem : ∀ (g : Fin T → ℝ), (∀ t, |g t| ≤ L) → ∀ (t : Fin T) (ω : Ω),
-      play t ω (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩) ∈ Set.Icc a b) :
+      play t ω (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩) ∈ Set.Icc a b) :
     ∃ (g : Fin T → ℝ) (xStar : ℝ),
       (∀ t, |g t| ≤ L) ∧ xStar ∈ Set.Icc a b ∧
         L * (b - a) * Real.sqrt (2 * (T : ℝ)) / 4 ≤
           ∫ ω, ∑ t : Fin T,
-            g t * (play t ω (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩) - xStar) ∂P := by
+            g t * (play t ω (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩) - xStar) ∂P := by
   have hb_norm : ‖b - a‖ = b - a := by
     rw [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr hab)]
   obtain ⟨g, xStar, hg, hx, hreg⟩ :=
@@ -461,12 +467,12 @@ theorem olo_coord_lower_bound_Icc_of_integrable
     {a b : ℝ} (hab : a ≤ b) {T : ℕ} {L : ℝ} (hL : 0 ≤ L)
     (play : (t : Fin T) → Ω → (Fin t → ℝ) → ℝ)
     (hplay_int : ∀ (g : Fin T → ℝ), (∀ t, |g t| ≤ L) → ∀ t : Fin T,
-      Integrable (fun ω ↦ play t ω (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩)) P) :
+      Integrable (fun ω ↦ play t ω (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩)) P) :
     ∃ (g : Fin T → ℝ) (xStar : ℝ),
       (∀ t, |g t| ≤ L) ∧ xStar ∈ Set.Icc a b ∧
         L * (b - a) * Real.sqrt (2 * (T : ℝ)) / 4 ≤
           ∫ ω, ∑ t : Fin T,
-            g t * (play t ω (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩) - xStar) ∂P := by
+            g t * (play t ω (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩) - xStar) ∂P := by
   have hb_norm : ‖b - a‖ = b - a := by
     rw [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr hab)]
   obtain ⟨g, xStar, hg, hx, hreg⟩ :=
@@ -485,7 +491,7 @@ theorem olo_deterministic_coord_lower_bound_Icc
     ∃ (g : Fin T → ℝ) (xStar : ℝ),
       (∀ t, |g t| ≤ L) ∧ xStar ∈ Set.Icc a b ∧
         L * (b - a) * Real.sqrt (2 * (T : ℝ)) / 4 ≤
-          ∑ t : Fin T, g t * (play t (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩) - xStar) := by
+          ∑ t : Fin T, g t * (play t (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩) - xStar) := by
   have hb_norm : ‖b - a‖ = b - a := by
     rw [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr hab)]
   obtain ⟨g, xStar, hg, hx, hreg⟩ :=
@@ -531,15 +537,16 @@ theorem olo_lower_bound_bool_coin_sharpness :
         (∀ t, |g t| ≤ 1) ∧ xStar ∈ Set.Icc (-1 : ℝ) 1 ∧
           1 * (1 - (-1 : ℝ)) * Real.sqrt (2 * ((1 : ℕ) : ℝ)) / 4 ≤
             ∫ b, ∑ t : Fin 1,
-              g t * (play t b (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩) - xStar) ∂P) ∧
+              g t * (play t b (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩) - xStar) ∂P) ∧
       (∀ (g : Fin 1 → ℝ) (xStar : ℝ),
         (∀ t, |g t| ≤ 1) → xStar ∈ Set.Icc (-1 : ℝ) 1 →
           (1 / 2 : ℝ) ≤
             P.real {b : Bool |
-              ∑ t : Fin 1, g t * (play t b (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩) - xStar) <
+              ∑ t : Fin 1, g t * (play t b (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩) - xStar) <
                 1 * (1 - (-1 : ℝ)) * Real.sqrt (2 * ((1 : ℕ) : ℝ)) / 4} ∧
           ∃ b : Bool,
-            ∑ t : Fin 1, g t * (play t b (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩) - xStar) ≤ 0) := by
+            ∑ t : Fin 1, g t * (play t b (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩) - xStar) ≤
+              0) := by
   intro P play
   have hP : IsProbabilityMeasure P := by
     refine ⟨?_⟩
@@ -548,10 +555,11 @@ theorem olo_lower_bound_bool_coin_sharpness :
     rw [show (1 : ENNReal) + 1 = 2 by norm_num,
       ENNReal.inv_mul_cancel two_ne_zero (by norm_num : (2 : ENNReal) ≠ ⊤)]
   have hmeas (g : Fin 1 → ℝ) (_ : ∀ t, |g t| ≤ 1) (t : Fin 1) :
-      AEStronglyMeasurable (fun b : Bool ↦ play t b (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩)) P :=
+      AEStronglyMeasurable (fun b : Bool ↦ play t b (fun j ↦ g ⟨j.val,
+        lt_trans j.isLt t.isLt⟩)) P :=
     (measurable_of_countable _).aestronglyMeasurable
   have hmem (g : Fin 1 → ℝ) (_ : ∀ t, |g t| ≤ 1) (t : Fin 1) (b : Bool) :
-      play t b (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩) ∈ Set.Icc (-1 : ℝ) 1 := by
+      play t b (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩) ∈ Set.Icc (-1 : ℝ) 1 := by
     cases b <;> simp [play]
   have hexp :=
     olo_coord_lower_bound_Icc P (by norm_num : (-1 : ℝ) ≤ 1) zero_le_one play hmeas hmem
@@ -560,24 +568,25 @@ theorem olo_lower_bound_bool_coin_sharpness :
   have hpt (b : Bool) (hle : g 0 * ((if b then (1 : ℝ) else -1) - xStar) ≤ 0) :
       (1 / 2 : ℝ) ≤
         P.real {b' : Bool |
-          ∑ t : Fin 1, g t * (play t b' (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩) - xStar) <
+          ∑ t : Fin 1, g t * (play t b' (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩) - xStar) <
             1 * (1 - (-1 : ℝ)) * Real.sqrt (2 * ((1 : ℕ) : ℝ)) / 4} ∧
         ∃ b' : Bool,
-          ∑ t : Fin 1, g t * (play t b' (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩) - xStar) ≤ 0 := by
+          ∑ t : Fin 1, g t * (play t b' (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩) - xStar) ≤
+            0 := by
     have hb_in :
         b ∈ {b' : Bool |
-          ∑ t : Fin 1, g t * (play t b' (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩) - xStar) <
+          ∑ t : Fin 1, g t * (play t b' (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩) - xStar) <
             1 * (1 - (-1 : ℝ)) * Real.sqrt (2 * ((1 : ℕ) : ℝ)) / 4} := by
       simpa [play, Fin.sum_univ_one] using hle.trans_lt hbound_pos
     have hmono : P {b} ≤ P {b' : Bool |
-        ∑ t : Fin 1, g t * (play t b' (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩) - xStar) <
+        ∑ t : Fin 1, g t * (play t b' (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩) - xStar) <
           1 * (1 - (-1 : ℝ)) * Real.sqrt (2 * ((1 : ℕ) : ℝ)) / 4} :=
       measure_mono (Set.singleton_subset_iff.mpr hb_in)
     have hP_sing : P.real {b} = 1 / 2 := by
       rw [Measure.real_def]
       cases b <;> simp [P, ENNReal.toReal_inv]
     have hP_le : (1 / 2 : ℝ) ≤ P.real {b' : Bool |
-        ∑ t : Fin 1, g t * (play t b' (fun j ↦ g ⟨j.1, lt_trans j.2 t.2⟩) - xStar) <
+        ∑ t : Fin 1, g t * (play t b' (fun j ↦ g ⟨j.val, lt_trans j.isLt t.isLt⟩) - xStar) <
           1 * (1 - (-1 : ℝ)) * Real.sqrt (2 * ((1 : ℕ) : ℝ)) / 4} := by
       rw [← hP_sing]
       exact ENNReal.toReal_mono (measure_ne_top P _) hmono

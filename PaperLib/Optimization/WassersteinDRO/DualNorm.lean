@@ -31,6 +31,12 @@ identification `(PiLp p (fun _ : d ↦ ℝ))^* ≅ PiLp q (fun _ : d ↦ ℝ)` f
   `Optimization.piLpDotFunctional_apply`, `Optimization.piLpDotFunctional_sub_eq`,
   `Optimization.eq_piLpDotFunctional`, `Optimization.norm_piLpDotFunctional_eq`,
   `Optimization.exists_vec_eq_and_norm_strongDual_eq`.
+
+## References
+
+* Liviu Aolaritei, Boubacar Bangoura, Saverio Bolognani, Nicolas Lanzetti, Florian Dörfler,
+  *Hedging against Black Swans in Day-Ahead Energy Markets*, arXiv:2510.14328 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

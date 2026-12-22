@@ -68,6 +68,8 @@ available storage on an active negative-conductance counterexample.
   DOI `10.1090/surv/025`.
 - L. Perko, *Differential Equations and Dynamical Systems*, Springer-Verlag (2001),
   DOI `10.1007/978-1-4613-0003-8`.
+* Dimitri Jeltsema, *Time-Varying Capacitors as Lossless Two-Port Devices*, arXiv:2210.14057
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

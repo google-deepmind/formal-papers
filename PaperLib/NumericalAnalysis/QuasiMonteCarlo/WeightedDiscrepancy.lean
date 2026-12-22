@@ -30,6 +30,11 @@ $L_\infty$ star discrepancies of coordinate projections, and develops the Faure-
   weighted star discrepancy on `(0, 1]^s` and Pillichshammer's interchange identity.
 - `QMC.fkA0`, `QMC.fkA1`, `QMC.fkCoeff`, `QMC.fkBound`, `QMC.fkBound_step`:
   Faure--Kritzer polynomial coefficients, monotonicity, and dimensional recursion bound.
+
+## References
+
+* Vishnupriya Anupindi, Peter Kritzer, *Reduced digital nets*, arXiv:2501.13659 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -143,8 +148,8 @@ theorem localSubDiscrepancy_eq_localDiscrepancy_projPoints {N s : ℕ} {P : Fin 
         ∏ j ∈ u, x j := by
     rw [NumberTheory.Discrepancy.volume_real_axisBox_zero (fun i ↦ hx _)]
     let e : Fin u.card ≃ u := (u.orderIsoOfFin rfl).toEquiv
-    have hprod : ∏ i : Fin u.card, x (u.orderEmbOfFin rfl i) = ∏ j : u, x j.1 := by
-      refine Fintype.prod_equiv e (fun i ↦ x (u.orderEmbOfFin rfl i)) (fun j ↦ x j.1) fun i ↦ ?_
+    have hprod : ∏ i : Fin u.card, x (u.orderEmbOfFin rfl i) = ∏ j : u, x j.val := by
+      refine Fintype.prod_equiv e (fun i ↦ x (u.orderEmbOfFin rfl i)) (fun j ↦ x j.val) fun i ↦ ?_
       rw [Equiv.coe_fn_mk]
       exact congrArg x (Finset.coe_orderIsoOfFin_apply u rfl i).symm
     rw [hprod, Finset.prod_coe_sort u x]
@@ -369,7 +374,7 @@ theorem weightedStarDiscrepancy_eq_max_linfStarDiscrepancy {N s : ℕ} (hs : 1 �
       have hxt : (fun i : Fin u.card ↦ x (u.orderEmbOfFin rfl i)) = t := by
         ext i
         have hi_mem : (u.orderEmbOfFin rfl i) ∈ u := Finset.orderEmbOfFin_mem u rfl i
-        have hcoe : u.orderEmbOfFin rfl i = (e i).1 :=
+        have hcoe : u.orderEmbOfFin rfl i = (e i).val :=
           (Finset.coe_orderIsoOfFin_apply u rfl i).symm
         dsimp only [x]
         rw [dite_eq_left hi_mem]

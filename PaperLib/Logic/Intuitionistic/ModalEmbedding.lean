@@ -89,6 +89,8 @@ Kripke frames, all proved unconditionally under standard Lean axioms:
   doi:10.1007/978-3-030-12096-2.
 - P. Blackburn, M. de Rijke, and Y. Venema, *Modal Logic*, Cambridge Tracts in Theoretical
   Computer Science **53**, Cambridge University Press, 2001, doi:10.1017/cbo9781107050884.
+* Safal Raman Aryal, *Intuitionistic logic, dual intuitionistic logic, and modality*,
+  arXiv:2411.07363 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -494,7 +496,7 @@ theorem interiorKripkeValuation_preimage_of_pseudoEpimorphism {W' : Type*} [Preo
     {F : Type*} [FunLike F W W'] [PseudoEpimorphismClass F W W'] (f : F) (U' : P → Set W')
     (p : P) :
     interiorKripkeValuation (fun q ↦ f ⁻¹' U' q) p =
-      UpperSet.comap (f : W →o W') (interiorKripkeValuation U' p) := by
+      UpperSet.comap (OrderHom.ofClass f) (interiorKripkeValuation U' p) := by
   ext w
   change (∀ u, w ≤ u → f u ∈ U' p) ↔ ∀ u', f w ≤ u' → u' ∈ U' p
   refine ⟨fun h u' hfwu' ↦ ?_, fun h u hwu ↦ h (f u) (OrderHomClass.monotone f hwu)⟩

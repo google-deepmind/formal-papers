@@ -81,7 +81,7 @@ theorem coe_mem_isotopyIdentitySubgroup_of_mem_relIsotopyIdentitySubgroup
 /-- Every `f ∈ isotopyIdentitySubgroup X` is homotopic as a continuous map from `id`. -/
 theorem homotopic_id_of_mem_isotopyIdentitySubgroup {X : Type*} [TopologicalSpace X]
     {f : X ≃ₜ X} (hf : f ∈ isotopyIdentitySubgroup X) :
-    (ContinuousMap.id X).Homotopic (f : C(X, X)) := by
+    (ContinuousMap.id X).Homotopic f.toContinuousMap := by
   obtain ⟨Φ, rfl⟩ := hf
   refine ⟨{ toContinuousMap := Φ.toContinuousMap, map_zero_left := Φ.map_zero_left,
             map_one_left := fun x ↦ ?_ }⟩
@@ -176,7 +176,7 @@ section TransportAndForget
 
 private def fixingSubgroupSetCongr {X : Type*} [TopologicalSpace X] {A₁ A₂ : Set X}
     (h : A₁ = A₂) : fixingSubgroup (X ≃ₜ X) A₁ ≃* fixingSubgroup (X ≃ₜ X) A₂ :=
-  { toFun := fun f ↦ ⟨f.1, h ▸ f.2⟩, invFun := fun f ↦ ⟨f.1, h.symm ▸ f.2⟩,
+  { toFun := fun f ↦ ⟨f.val, h ▸ f.property⟩, invFun := fun f ↦ ⟨f.val, h.symm ▸ f.property⟩,
     left_inv := fun _ ↦ Subtype.ext rfl, right_inv := fun _ ↦ Subtype.ext rfl,
     map_mul' := fun _ _ ↦ Subtype.ext rfl }
 
@@ -192,29 +192,30 @@ private lemma homeoCongr_eq_trans {X Y : Type*} [TopologicalSpace X] [Topologica
 /-- Conjugating `f ∈ Homeo(X, A)` by `e : X ≃ₜ Y` lands in `Homeo(Y, e '' A)`. -/
 theorem homeoCongr_mem_fixingSubgroup {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     (e : X ≃ₜ Y) {A : Set X} (f : fixingSubgroup (X ≃ₜ X) A) :
-    homeoCongr e f.1 ∈ fixingSubgroup (Y ≃ₜ Y) (e '' A) :=
+    homeoCongr e f.val ∈ fixingSubgroup (Y ≃ₜ Y) (e '' A) :=
   (mem_fixingSubgroup_iff (Y ≃ₜ Y)).mpr <| by
-    rintro _ ⟨a, ha, rfl⟩; change homeoCongr e f.1 (e a) = e a
+    rintro _ ⟨a, ha, rfl⟩; change homeoCongr e f.val (e a) = e a
     rw [homeoCongr_apply_apply, e.symm_apply_apply]
-    exact congrArg e ((mem_fixingSubgroup_iff (X ≃ₜ X)).mp f.2 a ha)
+    exact congrArg e ((mem_fixingSubgroup_iff (X ≃ₜ X)).mp f.property a ha)
 
 /-- Conjugating `g ∈ Homeo(Y, e '' A)` by `e.symm` lands in `Homeo(X, A)`. -/
 theorem homeoCongr_symm_mem_fixingSubgroup {X Y : Type*} [TopologicalSpace X]
     [TopologicalSpace Y] (e : X ≃ₜ Y) {A : Set X} (g : fixingSubgroup (Y ≃ₜ Y) (e '' A)) :
-    homeoCongr e.symm g.1 ∈ fixingSubgroup (X ≃ₜ X) A :=
+    homeoCongr e.symm g.val ∈ fixingSubgroup (X ≃ₜ X) A :=
   (mem_fixingSubgroup_iff (X ≃ₜ X)).mpr fun a ha ↦ by
-    change homeoCongr e.symm g.1 a = a
-    have hga : g.1 (e a) = e a := (mem_fixingSubgroup_iff (Y ≃ₜ Y)).mp g.2 (e a) ⟨a, ha, rfl⟩
+    change homeoCongr e.symm g.val a = a
+    have hga : g.val (e a) = e a :=
+        (mem_fixingSubgroup_iff (Y ≃ₜ Y)).mp g.property (e a) ⟨a, ha, rfl⟩
     rw [homeoCongr_apply_apply, symm_symm, hga, e.symm_apply_apply]
 
 private def fixingSubgroupHomeoCongr {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     (e : X ≃ₜ Y) (A : Set X) :
     fixingSubgroup (X ≃ₜ X) A ≃* fixingSubgroup (Y ≃ₜ Y) (e '' A) :=
-  { toFun := fun f ↦ ⟨homeoCongr e f.1, homeoCongr_mem_fixingSubgroup e f⟩,
-    invFun := fun g ↦ ⟨homeoCongr e.symm g.1, homeoCongr_symm_mem_fixingSubgroup e g⟩,
+  { toFun := fun f ↦ ⟨homeoCongr e f.val, homeoCongr_mem_fixingSubgroup e f⟩,
+    invFun := fun g ↦ ⟨homeoCongr e.symm g.val, homeoCongr_symm_mem_fixingSubgroup e g⟩,
     left_inv := fun _ ↦ Subtype.ext <| Homeomorph.ext fun _ ↦ by simp,
     right_inv := fun _ ↦ Subtype.ext <| Homeomorph.ext fun _ ↦ by simp,
-    map_mul' := fun f₁ f₂ ↦ Subtype.ext (map_mul (homeoCongr e) f₁.1 f₂.1) }
+    map_mul' := fun f₁ f₂ ↦ Subtype.ext (map_mul (homeoCongr e) f₁.val f₂.val) }
 
 private lemma isRelIsotopic_homeoCongr {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     (e : X ≃ₜ Y) {A : Set X} {f : X ≃ₜ X} (hf : IsRelIsotopic A 1 f) :
@@ -260,7 +261,7 @@ noncomputable def setCongr {X : Type*} [TopologicalSpace X] {A₁ A₂ : Set X} 
 /-- Evaluation of `RelMappingClassGroup.setCongr` on a mapping class `mk f`. -/
 @[simp, grind =] theorem setCongr_mk {X : Type*} [TopologicalSpace X] {A₁ A₂ : Set X}
     (h : A₁ = A₂) (f : fixingSubgroup (X ≃ₜ X) A₁) :
-    setCongr h (mk f) = mk ⟨f.1, h ▸ f.2⟩ := by rw [setCongr, mk_def, mk_def]; rfl
+    setCongr h (mk f) = mk ⟨f.val, h ▸ f.property⟩ := by rw [setCongr, mk_def, mk_def]; rfl
 
 /-- `RelMappingClassGroup.setCongr rfl` is the identity isomorphism. -/
 @[simp] theorem setCongr_refl {X : Type*} [TopologicalSpace X] (A : Set X) :
@@ -281,14 +282,14 @@ noncomputable def congr {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 /-- Evaluation of `RelMappingClassGroup.congr e A` on a relative mapping class `mk f`. -/
 @[simp, grind =] theorem congr_mk {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     (e : X ≃ₜ Y) (A : Set X) (f : fixingSubgroup (X ≃ₜ X) A) :
-    congr e A (mk f) = mk ⟨homeoCongr e f.1, homeoCongr_mem_fixingSubgroup e f⟩ := by
+    congr e A (mk f) = mk ⟨homeoCongr e f.val, homeoCongr_mem_fixingSubgroup e f⟩ := by
   rw [congr, mk_def, mk_def]; rfl
 
 /-- Inverse evaluation of `RelMappingClassGroup.congr e A` on a relative mapping class `mk g`. -/
 @[simp] theorem congr_symm_mk {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     (e : X ≃ₜ Y) (A : Set X) (g : fixingSubgroup (Y ≃ₜ Y) (e '' A)) :
     (congr e A).symm (mk g) =
-      mk ⟨homeoCongr e.symm g.1, homeoCongr_symm_mem_fixingSubgroup e g⟩ := by
+      mk ⟨homeoCongr e.symm g.val, homeoCongr_symm_mem_fixingSubgroup e g⟩ := by
   apply (congr e A).injective; rw [MulEquiv.apply_symm_apply, congr_mk]; congr 1; ext y; simp
 
 /-- Transport along `Homeomorph.refl X` equals `setCongr` along `A = (refl X) '' A`. -/
@@ -335,7 +336,7 @@ theorem forget_def {X : Type*} [TopologicalSpace X] {A B : Set X} (hAB : A ⊆ B
 /-- Evaluation of `RelMappingClassGroup.forget hAB` on a relative mapping class `mk f`. -/
 @[simp, grind =] theorem forget_mk {X : Type*} [TopologicalSpace X] {A B : Set X} (hAB : A ⊆ B)
     (f : fixingSubgroup (X ≃ₜ X) B) :
-    forget hAB (mk f) = mk ⟨f.1, fixingSubgroup_antitone (X ≃ₜ X) X hAB f.2⟩ := by
+    forget hAB (mk f) = mk ⟨f.val, fixingSubgroup_antitone (X ≃ₜ X) X hAB f.property⟩ := by
   rw [forget_def, mk_def, mk_def]; rfl
 
 /-- Forgetting along `Subset.rfl : A ⊆ A` is the identity homomorphism. -/
@@ -486,23 +487,23 @@ variable {M E : Type} [TopologicalSpace M] [T2Space M] [CompactSpace M] [Connect
 
 /-- On a compact connected oriented manifold `M`, `degree` is multiplicative on `M ≃ₜ M`. -/
 theorem degree_homeomorph_mul (f g : M ≃ₜ M) :
-    o.degree o hE ((f * g : M ≃ₜ M) : C(M, M)) =
-      o.degree o hE (f : C(M, M)) * o.degree o hE (g : C(M, M)) := by
-  have hc : (((f * g : M ≃ₜ M) : C(M, M))) = (f : C(M, M)).comp (g : C(M, M)) := rfl
+    o.degree o hE (f * g).toContinuousMap =
+      o.degree o hE f.toContinuousMap * o.degree o hE g.toContinuousMap := by
+  have hc : (f * g).toContinuousMap = f.toContinuousMap.comp g.toContinuousMap := rfl
   rw [hc]; exact o.degree_comp o o hE hE hE f.continuous.isProperMap g.continuous.isProperMap
 
 /-- Every `f : M ≃ₜ M` of a compact connected oriented manifold has degree `1` or `-1`. -/
 theorem degree_homeomorph_eq_one_or_neg_one (f : M ≃ₜ M) :
-    o.degree o hE (f : C(M, M)) = 1 ∨ o.degree o hE (f : C(M, M)) = -1 := by
+    o.degree o hE f.toContinuousMap = 1 ∨ o.degree o hE f.toContinuousMap = -1 := by
   rw [← Int.isUnit_iff]
-  refine ⟨⟨o.degree o hE (f : C(M, M)), o.degree o hE ((f⁻¹ : M ≃ₜ M) : C(M, M)), ?_, ?_⟩, rfl⟩
+  refine ⟨⟨o.degree o hE f.toContinuousMap, o.degree o hE f⁻¹.toContinuousMap, ?_, ?_⟩, rfl⟩
   · rw [← o.degree_homeomorph_mul hE f f⁻¹, mul_inv_cancel]; exact o.degree_id hE
   · rw [← o.degree_homeomorph_mul hE f⁻¹ f, inv_mul_cancel]; exact o.degree_id hE
 
 /-- The *homeomorphism orientation character* `(M ≃ₜ M) →* ℤˣ` via unit homological degree. -/
 noncomputable def homeomorphOrientationHom : (M ≃ₜ M) →* ℤˣ where
   toFun f :=
-    ⟨o.degree o hE (f : C(M, M)), o.degree o hE ((f⁻¹ : M ≃ₜ M) : C(M, M)),
+    ⟨o.degree o hE f.toContinuousMap, o.degree o hE f⁻¹.toContinuousMap,
       (o.degree_homeomorph_mul hE f f⁻¹).symm.trans (by rw [mul_inv_cancel]; exact o.degree_id hE),
       (o.degree_homeomorph_mul hE f⁻¹ f).symm.trans (by rw [inv_mul_cancel]; exact o.degree_id hE)⟩
   map_one' := Units.ext (o.degree_id hE)
@@ -510,16 +511,16 @@ noncomputable def homeomorphOrientationHom : (M ≃ₜ M) →* ℤˣ where
 
 /-- The integer sign of `homeomorphOrientationHom o hE f` equals its homological degree. -/
 @[simp, grind =] theorem coe_homeomorphOrientationHom_apply (f : M ≃ₜ M) :
-    ((homeomorphOrientationHom o hE f : ℤˣ) : ℤ) = o.degree o hE (f : C(M, M)) := by rfl
+    ((homeomorphOrientationHom o hE f : ℤˣ) : ℤ) = o.degree o hE f.toContinuousMap := by rfl
 
 /-- `homeomorphOrientationHom` is invariant under reversing the orientation `o ↦ -o`. -/
 @[simp] theorem homeomorphOrientationHom_neg :
     homeomorphOrientationHom (-o) hE = homeomorphOrientationHom o hE :=
-  MonoidHom.ext fun f ↦ Units.ext (o.degree_self_neg hE (f : C(M, M)))
+  MonoidHom.ext fun f ↦ Units.ext (o.degree_self_neg hE f.toContinuousMap)
 
 /-- Any self-homeomorphism homotopic from `ContinuousMap.id M` has orientation sign `1`. -/
 theorem homeomorphOrientationHom_eq_one_of_homotopic_id {f : M ≃ₜ M}
-    (hf : (ContinuousMap.id M).Homotopic (f : C(M, M))) :
+    (hf : (ContinuousMap.id M).Homotopic f.toContinuousMap) :
     homeomorphOrientationHom o hE f = 1 := by
   obtain ⟨H⟩ := hf; apply Units.ext
   rw [coe_homeomorphOrientationHom_apply, Units.val_one,
@@ -544,7 +545,7 @@ theorem relHomeomorphOrientationHom_def (A : Set M) :
 @[simp, grind =] theorem coe_relHomeomorphOrientationHom_apply {A : Set M}
     (f : fixingSubgroup (M ≃ₜ M) A) :
     ((relHomeomorphOrientationHom o hE A f : ℤˣ) : ℤ) =
-      o.degree o hE ((f : M ≃ₜ M) : C(M, M)) := by rfl
+      o.degree o hE (f : M ≃ₜ M).toContinuousMap := by rfl
 
 /-- `relIsotopyIdentitySubgroup M A` lies in `(relHomeomorphOrientationHom o hE A).ker`. -/
 theorem relIsotopyIdentitySubgroup_le_ker_relHomeomorphOrientationHom (A : Set M) :
@@ -627,7 +628,7 @@ theorem orientedMappingClassSubgroup_def :
 /-- `[f]` lies in `orientedMappingClassSubgroup` iff `o.degree o hE f = 1`. -/
 theorem mk_mem_orientedMappingClassSubgroup_iff {f : M ≃ₜ M} :
     Homeomorph.MappingClassGroup.mk f ∈ orientedMappingClassSubgroup o hE ↔
-      o.degree o hE (f : C(M, M)) = 1 := by
+      o.degree o hE f.toContinuousMap = 1 := by
   rw [mem_orientedMappingClassSubgroup_iff, mappingClassOrientationHom_mk, Units.ext_iff,
     coe_homeomorphOrientationHom_apply, Units.val_one]
 
@@ -653,7 +654,7 @@ theorem orientedRelMappingClassSubgroup_def (A : Set M) :
 theorem mk_mem_orientedRelMappingClassSubgroup_iff {A : Set M}
     {f : fixingSubgroup (M ≃ₜ M) A} :
     Homeomorph.RelMappingClassGroup.mk f ∈ orientedRelMappingClassSubgroup o hE A ↔
-      o.degree o hE ((f : M ≃ₜ M) : C(M, M)) = 1 := by
+      o.degree o hE (f : M ≃ₜ M).toContinuousMap = 1 := by
   rw [mem_orientedRelMappingClassSubgroup_iff, relMappingClassOrientationHom_mk, Units.ext_iff,
     coe_homeomorphOrientationHom_apply, Units.val_one]
 
@@ -698,7 +699,7 @@ theorem index_orientedRelMappingClassSubgroup_le_two (A : Set M) :
 /-- `(orientedMappingClassSubgroup o hE).index = 2` iff some `f : M ≃ₜ M` has degree `-1`. -/
 theorem index_orientedMappingClassSubgroup_eq_two_iff :
     (orientedMappingClassSubgroup o hE).index = 2 ↔
-      ∃ f : M ≃ₜ M, o.degree o hE (f : C(M, M)) = -1 := by
+      ∃ f : M ≃ₜ M, o.degree o hE f.toContinuousMap = -1 := by
   rw [orientedMappingClassSubgroup_def, index_ker_units_int_eq_two_iff]
   refine ⟨fun ⟨x, hx⟩ ↦ ?_, fun ⟨f, hf⟩ ↦ ⟨Homeomorph.MappingClassGroup.mk f, ?_⟩⟩
   · obtain ⟨f, rfl⟩ := Homeomorph.MappingClassGroup.mk_surjective M x
@@ -708,7 +709,7 @@ theorem index_orientedMappingClassSubgroup_eq_two_iff :
 /-- `(orientedRelMappingClassSubgroup o hE A).index = 2` iff `∃ f ∈ Homeo(M, A)` of degree `-1`. -/
 theorem index_orientedRelMappingClassSubgroup_eq_two_iff (A : Set M) :
     (orientedRelMappingClassSubgroup o hE A).index = 2 ↔
-      ∃ f : fixingSubgroup (M ≃ₜ M) A, o.degree o hE ((f : M ≃ₜ M) : C(M, M)) = -1 := by
+      ∃ f : fixingSubgroup (M ≃ₜ M) A, o.degree o hE (f : M ≃ₜ M).toContinuousMap = -1 := by
   rw [orientedRelMappingClassSubgroup_def, index_ker_units_int_eq_two_iff]
   refine ⟨fun ⟨x, hx⟩ ↦ ?_, fun ⟨f, hf⟩ ↦ ⟨Homeomorph.RelMappingClassGroup.mk f, ?_⟩⟩
   · obtain ⟨f, rfl⟩ := Homeomorph.RelMappingClassGroup.mk_surjective A x
@@ -725,7 +726,7 @@ section OuterFundamentalGroup
 variable {X : Type*} [TopologicalSpace X]
 
 private lemma homeomorphMulEquiv_eq_map (f : X ≃ₜ X) (y : X) (q : FundamentalGroup X y) :
-    FundamentalGroup.homeomorphMulEquiv f y q = FundamentalGroup.map ⟨f, f.continuous⟩ y q := by
+    FundamentalGroup.homeomorphMulEquiv f y q = FundamentalGroup.map f.toContinuousMap y q := by
   rw [FundamentalGroup.homeomorphMulEquiv_apply, FundamentalGroup.mapOfEq_rfl]
 
 /-- Given `f : X ≃ₜ X` and `γ : Path x₀ (f x₀)`, transporting `f_*` back to `x₀` along `γ.symm`
@@ -778,7 +779,7 @@ theorem fundamentalGroupAutOfPath_mul (f g : X ≃ₜ X) {x₀ : X}
       FundamentalGroup.homeomorphMulEquiv f (g x₀)
         (FundamentalGroup.homeomorphMulEquiv g x₀ p) := by
     rw [homeomorphMulEquiv_eq_map, homeomorphMulEquiv_eq_map, homeomorphMulEquiv_eq_map]
-    change FundamentalGroup.map ((f : C(X, X)).comp (g : C(X, X))) x₀ p = _
+    change FundamentalGroup.map (f.toContinuousMap.comp g.toContinuousMap) x₀ p = _
     rw [FundamentalGroup.map_comp, MonoidHom.comp_apply]; rfl
   let τ : Path x₀ (f (g x₀)) := γf.trans (γg.map f.continuous)
   change (FundamentalGroup.fundamentalGroupMulEquivOfPath τ).symm
@@ -793,7 +794,7 @@ theorem fundamentalGroupAutOfPath_mul (f g : X ≃ₜ X) {x₀ : X}
     ← FundamentalGroup.fundamentalGroupMulEquivOfPath_symm,
     ← FundamentalGroup.fundamentalGroupMulEquivOfPath_symm]
   have hsymm_map : (γg.map f.continuous).symm = γg.symm.map f.continuous := rfl
-  rw [hsymm_map, FundamentalGroup.map_fundamentalGroupMulEquivOfPath]
+  rw [hsymm_map, FundamentalGroup.map_fundamentalGroupMulEquivOfPath]; rfl
 
 /-- Basepoint-change conjugation formula for `fundamentalGroupAutOfPath` along `δ : Path x₀ x₁`. -/
 theorem fundamentalGroupAutOfPath_conj_of_path (f : X ≃ₜ X) {x₀ x₁ : X}
@@ -812,7 +813,7 @@ theorem fundamentalGroupAutOfPath_conj_of_path (f : X ≃ₜ X) {x₀ x₁ : X}
     ← FundamentalGroup.fundamentalGroupMulEquivOfPath_symm,
     ← FundamentalGroup.fundamentalGroupMulEquivOfPath_symm]
   have hsymm_map : (δ.map f.continuous).symm = δ.symm.map f.continuous := rfl
-  rw [hsymm_map, FundamentalGroup.map_fundamentalGroupMulEquivOfPath]
+  rw [hsymm_map, FundamentalGroup.map_fundamentalGroupMulEquivOfPath]; rfl
 
 /-- **Path-independence in `Out(π₁(X, x₀))`** of `fundamentalGroupAutOfPath f γ`. -/
 theorem outAutMk_fundamentalGroupAutOfPath_eq (f : X ≃ₜ X) {x₀ : X}
@@ -833,14 +834,15 @@ theorem outAutMk_fundamentalGroupAutOfPath_eq (f : X ≃ₜ X) {x₀ : X}
 
 /-- Along the trace path `H.evalAt x₀` of `H : (id X).Homotopy f`, `α_{f, H.evalAt x₀} = 1`. -/
 theorem fundamentalGroupAutOfPath_evalAt_eq_one {f : X ≃ₜ X}
-    (H : (ContinuousMap.id X).Homotopy (f : C(X, X))) (x₀ : X) :
+    (H : (ContinuousMap.id X).Homotopy f.toContinuousMap) (x₀ : X) :
     fundamentalGroupAutOfPath f (H.evalAt x₀) = 1 := by
   let γ : Path x₀ (f x₀) := H.evalAt x₀
   change fundamentalGroupAutOfPath f γ = 1; ext p : 1
   rw [fundamentalGroupAutOfPath_apply, MulAut.one_apply, MulEquiv.symm_apply_eq]
   have htr : FundamentalGroup.fundamentalGroupMulEquivOfPath γ
       (FundamentalGroup.map (ContinuousMap.id X) x₀ p) =
-      FundamentalGroup.map (f : C(X, X)) x₀ p := H.fundamentalGroupMulEquivOfPath_evalAt_map x₀ p
+      FundamentalGroup.map f.toContinuousMap x₀ p :=
+    H.fundamentalGroupMulEquivOfPath_evalAt_map x₀ p
   have hid : FundamentalGroup.map (ContinuousMap.id X) x₀ p = p :=
     DFunLike.congr_fun (FundamentalGroup.map_id x₀) p
   rw [hid] at htr; rw [htr, homeomorphMulEquiv_eq_map]
@@ -878,15 +880,15 @@ theorem toOutFundamentalGroupHom_eq_outAutMk {x₀ : X} (f : X ≃ₜ X) (γ : P
 
 /-- Every `f : X ≃ₜ X` with `(ContinuousMap.id X).Homotopic f` maps to `1` in `Out(π₁(X, x₀))`. -/
 theorem toOutFundamentalGroupHom_eq_one_of_homotopic_id {x₀ : X} {f : X ≃ₜ X}
-    (hf : (ContinuousMap.id X).Homotopic (f : C(X, X))) :
+    (hf : (ContinuousMap.id X).Homotopic f.toContinuousMap) :
     toOutFundamentalGroupHom x₀ f = 1 := by
   obtain ⟨H⟩ := hf; let γ : Path x₀ (f x₀) := H.evalAt x₀
   have h1 : fundamentalGroupAutOfPath f γ = 1 := fundamentalGroupAutOfPath_evalAt_eq_one H x₀
   rw [toOutFundamentalGroupHom_eq_outAutMk f γ, h1, map_one]
 
-/-- If `(f : C(X, X)).Homotopic (id X)`, then `toOutFundamentalGroupHom x₀ f = 1`. -/
+/-- If `f.toContinuousMap.Homotopic (id X)`, then `toOutFundamentalGroupHom x₀ f = 1`. -/
 theorem toOutFundamentalGroupHom_eq_one_of_homotopic_id' {x₀ : X} {f : X ≃ₜ X}
-    (hf : (f : C(X, X)).Homotopic (ContinuousMap.id X)) :
+    (hf : f.toContinuousMap.Homotopic (ContinuousMap.id X)) :
     toOutFundamentalGroupHom x₀ f = 1 :=
   toOutFundamentalGroupHom_eq_one_of_homotopic_id hf.symm
 
@@ -955,26 +957,27 @@ theorem toAbelianizationAut_def (x₀ : X) :
 @[simp, grind =] theorem toAbelianizationAut_mk_apply (x₀ : X) (f : X ≃ₜ X)
     (c : Group.Abelianization (FundamentalGroup X x₀)) :
     toAbelianizationAut x₀ (mk f) c =
-      FundamentalGroup.abelianizationMulEquivOfPathConnected (f x₀) x₀
-        (FundamentalGroup.abelianizationMap (f : C(X, X)) x₀ c) := by
-  let γ := PathConnectedSpace.somePath x₀ (f x₀)
+      FundamentalGroup.abelianizationMulEquivOfPathConnected (f.toContinuousMap x₀) x₀
+        (FundamentalGroup.abelianizationMap f.toContinuousMap x₀ c) := by
+  let γ : Path x₀ (f.toContinuousMap x₀) := PathConnectedSpace.somePath x₀ (f x₀)
   rw [toAbelianizationAut_def, MonoidHom.comp_apply, toOutFundamentalGroup_mk_eq_outAutMk f γ,
     MulAut.outAutMk_apply, MulAut.OutAut.toAbelianizationAut_mk]
   obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective _ c
   change (fundamentalGroupAutOfPath f γ).abelianizationCongr (Group.Abelianization.of g) =
-    FundamentalGroup.abelianizationMulEquivOfPathConnected (f x₀) x₀
-      (FundamentalGroup.abelianizationMap (f : C(X, X)) x₀ (Group.Abelianization.of g))
+    FundamentalGroup.abelianizationMulEquivOfPathConnected (f.toContinuousMap x₀) x₀
+      (FundamentalGroup.abelianizationMap f.toContinuousMap x₀ (Group.Abelianization.of g))
   rw [FundamentalGroup.abelianizationMulEquivOfPathConnected_eq_ofPath γ.symm,
     FundamentalGroup.abelianizationMulEquivOfPath_symm,
     FundamentalGroup.abelianizationMap_of,
     FundamentalGroup.abelianizationMulEquivOfPath_symm_of,
-    Group.abelianizationCongr_of, fundamentalGroupAutOfPath_apply, homeomorphMulEquiv_eq_map]
+    Group.abelianizationCongr_of, fundamentalGroupAutOfPath_apply, homeomorphMulEquiv_eq_map]; rfl
 
 /-- Homomorphism-level agreement of `toAbelianizationAut x₀ (mk f)`. -/
 theorem toAbelianizationAut_mk_toMonoidHom (x₀ : X) (f : X ≃ₜ X) :
     (toAbelianizationAut x₀ (mk f)).toMonoidHom =
-      (FundamentalGroup.abelianizationMulEquivOfPathConnected (f x₀) x₀).toMonoidHom.comp
-        (FundamentalGroup.abelianizationMap (f : C(X, X)) x₀) :=
+      (FundamentalGroup.abelianizationMulEquivOfPathConnected
+          (f.toContinuousMap x₀) x₀).toMonoidHom.comp
+        (FundamentalGroup.abelianizationMap f.toContinuousMap x₀) :=
   MonoidHom.ext (toAbelianizationAut_mk_apply x₀ f)
 
 /-- Basepoint-change intertwining for `toAbelianizationAut`. -/
@@ -990,7 +993,8 @@ theorem congr_abelianizationMulEquivOfPathConnected_toAbelianizationAut
     FundamentalGroup.abelianizationMulEquivOfPathConnected_trans_apply,
     FundamentalGroup.abelianizationMulEquivOfPathConnected_eq_ofPath δ.symm,
     FundamentalGroup.abelianizationMap_abelianizationMulEquivOfPath,
-    ← FundamentalGroup.abelianizationMulEquivOfPathConnected_eq_ofPath (δ.symm.map f.continuous),
+    ← FundamentalGroup.abelianizationMulEquivOfPathConnected_eq_ofPath
+      (δ.symm.map f.toContinuousMap.continuous),
     FundamentalGroup.abelianizationMulEquivOfPathConnected_trans_apply]
 end MappingClassGroup
 end PathConnectedOuterAction

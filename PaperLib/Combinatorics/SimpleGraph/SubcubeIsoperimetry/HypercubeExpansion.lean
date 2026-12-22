@@ -48,6 +48,8 @@ layers, and a central binomial lower bound.
   DOI: `10.1214/aop/1024404285`.
 - B. Bollobás, *Modern Graph Theory*, Springer, 1998. DOI: `10.1007/978-1-4612-0619-4`.
 - S. Jukna, *Extremal Combinatorics*, Springer, 2011. DOI: `10.1007/978-3-642-17364-6`.
+* Brett Leroux, Luis Rademacher, *Expansion of random $0/1$ polytopes*, arXiv:2207.03627 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

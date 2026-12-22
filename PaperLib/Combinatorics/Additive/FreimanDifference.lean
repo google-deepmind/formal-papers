@@ -50,6 +50,11 @@ occupied residue classes modulo `L / h`.
   `Finset.exists_freiman_three_mul_sub_four_tight`,
   `Finset.exists_freiman_three_mul_sub_four_not_coprime_counterexample`: joint non-vacuity, exact
   equality, and coprimality-sharpness witnesses.
+
+## References
+
+* Yangyang Cheng, Yifan Jing, Lina Li, Guanghui Wang, Wenling Zhou, *Integer colorings with
+  forbidden rainbow sums*, arXiv:2005.14384 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

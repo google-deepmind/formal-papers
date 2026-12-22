@@ -102,13 +102,13 @@ theorem isProperCrossing_image_iff (φ : EuclideanSpace ℝ (Fin 2) ≃ₜ Eucli
       {A₁ A₂ : Set (EuclideanSpace ℝ (Fin 2))} {q : EuclideanSpace ℝ (Fin 2)},
       IsProperCrossing A₁ A₂ q → IsProperCrossing (e '' A₁) (e '' A₂) (e q) := by
     intro e A₁ A₂ q ⟨⟨hq₁, hq₂⟩, U, hU, hqU, ψ, hψ0, hA₁, hA₂⟩
-    have hmem : ∀ y : e '' U, e.symm y.1 ∈ U := fun y ↦ (mem_image_homeomorph_iff e).mp y.2
+    have hmem : ∀ y : e '' U, e.symm y.val ∈ U := fun y ↦ (mem_image_homeomorph_iff e).mp y.property
     let eU : (e '' U) ≃ₜ U :=
-      { toFun := fun y ↦ ⟨e.symm y.1, hmem y⟩, invFun := fun x ↦ ⟨e x.1, x.1, x.2, rfl⟩
+      { toFun := fun y ↦ ⟨e.symm y.val, hmem y⟩, invFun := fun x ↦ ⟨e x.val, x.val, x.property, rfl⟩
         left_inv := fun _ ↦ Subtype.ext (e.apply_symm_apply _)
         right_inv := fun _ ↦ Subtype.ext (e.symm_apply_apply _)
-        continuous_toFun := (e.symm.continuous.comp continuous_subtype_val).subtype_mk hmem
-        continuous_invFun := (e.continuous.comp continuous_subtype_val).subtype_mk _ }
+        continuous_toFun := (e.symm.continuous.comp continuous_subtypeVal).subtype_mk hmem
+        continuous_invFun := (e.continuous.comp continuous_subtypeVal).subtype_mk _ }
     refine ⟨⟨⟨q, hq₁, rfl⟩, ⟨q, hq₂, rfl⟩⟩, e '' U, e.isOpen_image.mpr hU, ⟨q, hqU, rfl⟩,
       eU.trans ψ, ?_, fun y ↦ (mem_image_homeomorph_iff e).trans (hA₁ (eU y)),
       fun y ↦ (mem_image_homeomorph_iff e).trans (hA₂ (eU y))⟩
@@ -208,7 +208,7 @@ theorem circleToEuclid_injective : Function.Injective circleToEuclid :=
 
 /-- The embedding `circleToEuclid : Circle → EuclideanSpace ℝ (Fin 2)` is continuous. -/
 theorem continuous_circleToEuclid : Continuous circleToEuclid :=
-  euclidToComplex.symm.continuous.comp continuous_subtype_val
+  euclidToComplex.symm.continuous.comp continuous_subtypeVal
 
 /-- Horizontal reflection `(x, y) ↦ (-x, y)` on `EuclideanSpace ℝ (Fin 2)`. -/
 @[expose] noncomputable def reflectX : EuclideanSpace ℝ (Fin 2) ≃ₜ EuclideanSpace ℝ (Fin 2) :=
@@ -608,8 +608,8 @@ private lemma joinedIn_range_unitInterval {f : unitInterval → ℂ} (hf : Conti
       have := unitInterval.nonneg t; have := unitInterval.le_one t
       rw [Set.mem_Icc]; exact ⟨by nlinarith, by nlinarith⟩⟩
   have hg : Continuous g :=
-    (((continuous_const.sub continuous_subtype_val).mul continuous_const).add
-      (continuous_subtype_val.mul continuous_const)).subtype_mk _
+    (((continuous_const.sub continuous_subtypeVal).mul continuous_const).add
+      (continuous_subtypeVal.mul continuous_const)).subtype_mk _
   exact ⟨⟨⟨f ∘ g, hf.comp hg⟩, by simp [g], by simp [g]⟩, fun u ↦ ⟨g u, rfl⟩⟩
 
 private lemma joinedIn_walk_union {V : Type*} {G : _root_.SimpleGraph V}
@@ -687,8 +687,8 @@ private lemma curveSeparates_sphere_of_circleSeparates {u₁ v₁ u₂ v₂ : Ci
     TauCeti.CurveSeparates (Metric.sphere (0 : ℂ) 1)
       (u₁ : ℂ) (v₁ : ℂ) (u₂ : ℂ) (v₂ : ℂ) := by
   rw [TauCeti.curveSeparates_iff_circleSeparates Circle.homeomorphSphere.symm
-    u₁.2 v₁.2 u₂.2 v₂.2]
-  have hsymm : ∀ z : Circle, Circle.homeomorphSphere.symm ⟨(z : ℂ), z.2⟩ = z :=
+    u₁.property v₁.property u₂.property v₂.property]
+  have hsymm : ∀ z : Circle, Circle.homeomorphSphere.symm ⟨(z : ℂ), z.property⟩ = z :=
     fun z ↦ by ext; simp
   simpa only [hsymm] using hsep
 
@@ -748,10 +748,11 @@ theorem IsConstrainedOuterString.not_independent_connected_areCyclicallySeparate
       z ∈ (r.map (Embedding.induce S).toHom).support → z ∈ S := by
     intro S a b r z hz
     induction r with
-    | @nil a => simp only [Walk.map_nil, Walk.support_nil, List.mem_singleton] at hz; exact hz ▸ a.2
+    | @nil a => simp only [Walk.map_nil, Walk.support_nil, List.mem_singleton] at hz; exact hz ▸
+        a.property
     | @cons a _ _ _ r' ih =>
       simp only [Walk.map_cons, Walk.support_cons, List.mem_cons] at hz
-      exact hz.elim (fun h ↦ h ▸ a.2) ih
+      exact hz.elim (fun h ↦ h ▸ a.property) ih
   refine IsConstrainedOuterString.not_independent_walks_areCyclicallySeparated hG
     (p₀.map (Embedding.induce S₁).toHom) (q₀.map (Embedding.induce S₂).toHom) fun x hx y hy ↦
     hind x (hmem_ind p₀ hx) y (hmem_ind q₀ hy)
@@ -1067,7 +1068,7 @@ theorem not_isConstrainedOuterString_coHole {n : ℕ} (hn : 4 ≤ n) :
         (unitInterval.le_one t₀)⟩
   have hjp₁ : JoinedIn pref (δ z0 0) (δ z0 t₀) := by
     refine ⟨⟨⟨δ z0 ∘ mulT,
-      (hδ_cont z0).comp ((continuous_subtype_val.mul continuous_const).subtype_mk _)⟩,
+      (hδ_cont z0).comp ((continuous_subtypeVal.mul continuous_const).subtype_mk _)⟩,
       congrArg (δ z0) (Subtype.ext (zero_mul (t₀ : ℝ))),
       congrArg (δ z0) (Subtype.ext (one_mul (t₀ : ℝ)))⟩, fun u ↦ ⟨mulT u, ?_, rfl⟩⟩
     exact mul_le_of_le_one_left (unitInterval.nonneg t₀) (unitInterval.le_one u)
@@ -1146,7 +1147,7 @@ private lemma continuous_candyCane (m : ℕ) (k : Fin m) : Continuous (candyCane
       subst hu; simp only [show (1 / 2 : ℝ) ≤ 3 / 4 by norm_num, ↓reduceIte]; ext <;> ring
   exact (Continuous.if_le h1 hc2 continuous_id continuous_const fun u hu ↦ by
     subst hu; simp only [show (1 / 4 : ℝ) ≤ 1 / 2 by norm_num, ↓reduceIte]; ext <;> ring).comp
-    continuous_subtype_val
+    continuous_subtypeVal
 
 private lemma candyCane_bounds (m : ℕ) (k : Fin m) (t : unitInterval) :
     let B : ℝ := 2 * (m : ℝ) + 1 - (k.val : ℝ); let x : ℝ := (k.val : ℝ); let p := candyCane m k t
@@ -1266,11 +1267,11 @@ theorem isConstrainedOuterString_coHole_delete {n : ℕ} (hn : 4 ≤ n) (v : Fin
     refine ⟨fun i j hij ↦ Fin.ext ?_, fun u ↦ ?_⟩
     · have h := congrArg Fin.val (add_right_cancel (congrArg Subtype.val hij))
       dsimp [inc] at h; omega
-    · have hne : (u.1 - v).val ≠ 0 := fun h ↦ u.2 (sub_eq_zero.mp (Fin.ext h))
-      have hlt : (u.1 - v).val < n := (u.1 - v).isLt
-      refine ⟨⟨(u.1 - v).val - 1, by omega⟩, Subtype.ext ?_⟩
-      change inc ⟨(u.1 - v).val - 1, _⟩ + v = u.1
-      rw [show inc ⟨(u.1 - v).val - 1, by omega⟩ = u.1 - v from Fin.ext (by dsimp [inc]; omega),
+    · have hne : (u.val - v).val ≠ 0 := fun h ↦ u.property (sub_eq_zero.mp (Fin.ext h))
+      have hlt : (u.val - v).val < n := (u.val - v).isLt
+      refine ⟨⟨(u.val - v).val - 1, by omega⟩, Subtype.ext ?_⟩
+      change inc ⟨(u.val - v).val - 1, _⟩ + v = u.val
+      rw [show inc ⟨(u.val - v).val - 1, by omega⟩ = u.val - v from Fin.ext (by dsimp [inc]; omega),
         sub_add_cancel]
   let e : Fin m ≃ {u : Fin n // u ≠ v} := Equiv.ofBijective fwd hbij
   have h_adj : ∀ {i j : Fin m}, ((coHole n).induce {u | u ≠ v}).Adj (e i) (e j) ↔
@@ -1314,7 +1315,7 @@ section BoundaryCases
 theorem isConstrainedOuterString_bot_fin (n : ℕ) :
     IsConstrainedOuterString (⊥ : _root_.SimpleGraph (Fin n)) := by
   refine isConstrainedOuterString_of_upperHalfPlane (fun k t ↦ ((k.val : ℝ), (t : ℝ)))
-    (fun _ ↦ ⟨continuous_const.prodMk continuous_subtype_val,
+    (fun _ ↦ ⟨continuous_const.prodMk continuous_subtypeVal,
       fun _ _ h ↦ Subtype.ext (congrArg Prod.snd h)⟩)
     (fun _ ↦ rfl) (fun _ _ h ↦ by dsimp only; exact_mod_cast h)
     (fun _ t ht ↦ lt_of_le_of_ne (unitInterval.nonneg t) (fun h ↦ ht (Subtype.ext h.symm)))

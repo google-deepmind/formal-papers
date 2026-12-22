@@ -65,6 +65,11 @@ reside in `PaperLib.Geometry.Riemannian.GuntherWitnesses`.)
   comparison up to `injectivityRadiusAt` and `injectivityRadius`.
 * `unitSphereVolume_div_eq_volume_ball`, `mul_pow_exp_le_modelBallVolume`,
   `volume_ball_mul_pow_exp_le_riemannianVolume_ball`: explicit exponential lower bounds.
+
+## References
+
+* Krisanu Sarkar, *Learning Beyond Euclid: Curvature-Adaptive Generalization for Neural Networks
+  on Manifolds*, arXiv:2507.02999 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -673,8 +678,8 @@ theorem pi_div_sqrt_le_conjugateRadius_of_sectionalCurvature_le
   rw [conjugateRadius_def]
   refine le_iInf₂ fun p v ↦ le_iInf₂ fun t ⟨ht_pos, hconj⟩ ↦ ENNReal.ofReal_le_ofReal ?_
   by_contra! ht_lt
-  have hv : ‖v.1‖ = 1 := mem_sphere_zero_iff_norm.mp v.2
-  exact not_isConjugateOn_of_sectionalCurvature_le (p := p) (v := v.1) hv
+  have hv : ‖v.val‖ = 1 := mem_sphere_zero_iff_norm.mp v.property
+  exact not_isConjugateOn_of_sectionalCurvature_le (p := p) (v := v.val) hv
     (expDomain_eq_univ_of_completeSpace (I := I) p ▸ mem_univ _) (fun _ ↦ ht_lt)
     (fun s _ u hli ↦ hK _ u _ hli) ⟨ht_pos, le_rfl⟩ hconj
 
@@ -691,8 +696,8 @@ theorem conjugateRadius_eq_top_of_sectionalCurvature_le_zero
   rw [firstConjugateTime_def, iInf₂_eq_top]
   intro t ⟨ht_pos, hconj⟩
   exfalso
-  exact not_isConjugateOn_of_sectionalCurvature_le (p := p) (v := v.1)
-    (mem_sphere_zero_iff_norm.mp v.2)
+  exact not_isConjugateOn_of_sectionalCurvature_le (p := p) (v := v.val)
+    (mem_sphere_zero_iff_norm.mp v.property)
     (expDomain_eq_univ_of_completeSpace (I := I) p ▸ mem_univ _)
     (fun h ↦ absurd h hK_nonpos.not_gt) (fun s _ u hli ↦ hK _ u _ hli) ⟨ht_pos, le_rfl⟩ hconj
 
@@ -747,29 +752,29 @@ theorem modelCotangent_mul_le_geodesicSphereMeanCurvature_of_sectionalCurvature_
   let bOrth : OrthonormalBasis (Fin m) ℝ (Submodule.span ℝ {v₀})ᗮ :=
     (stdOrthonormalBasis ℝ (Submodule.span ℝ {v₀})ᗮ).reindex (finCongr hfin_orth)
   let E_r : Fin m → TangentSpace I (γ r) := fun i ↦
-    geodesicParallelSection hγ hr.le (bOrth i).1 r
+    geodesicParallelSection hγ hr.le (bOrth i).val r
   have hE_orth : Orthonormal ℝ E_r := by
     refine ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩
     · have hsq : ‖E_r i‖ ^ 2 = 1 := by
         rw [← real_inner_self_eq_norm_sq]
-        change ⟪geodesicParallelSection hγ hr.le (bOrth i).1 r,
-          geodesicParallelSection hγ hr.le (bOrth i).1 r⟫_ℝ = 1
-        rw [inner_geodesicParallelSection hγ hr.le (bOrth i).1 (bOrth i).1
+        change ⟪geodesicParallelSection hγ hr.le (bOrth i).val r,
+          geodesicParallelSection hγ hr.le (bOrth i).val r⟫_ℝ = 1
+        rw [inner_geodesicParallelSection hγ hr.le (bOrth i).val (bOrth i).val
           (right_mem_Icc.mpr hr.le), real_inner_self_eq_norm_sq,
           show ‖(bOrth i : TangentSpace I (γ 0))‖ = 1 from bOrth.orthonormal.1 i, one_pow]
       nlinarith [norm_nonneg (E_r i)]
-    · change ⟪geodesicParallelSection hγ hr.le (bOrth i).1 r,
-        geodesicParallelSection hγ hr.le (bOrth j).1 r⟫_ℝ = 0
-      rw [inner_geodesicParallelSection hγ hr.le (bOrth i).1 (bOrth j).1
+    · change ⟪geodesicParallelSection hγ hr.le (bOrth i).val r,
+        geodesicParallelSection hγ hr.le (bOrth j).val r⟫_ℝ = 0
+      rw [inner_geodesicParallelSection hγ hr.le (bOrth i).val (bOrth j).val
         (right_mem_Icc.mpr hr.le)]
       exact bOrth.orthonormal.2 hij
   have hE_perp : ∀ i, ⟪E_r i, curveVelocityWithin I γ (Icc 0 r) r⟫_ℝ = 0 := fun i ↦ by
     have hvr := geodesicParallelSection_curveVelocityWithin hγ hr.le (right_mem_Icc.mpr hr.le)
-    change ⟪geodesicParallelSection hγ hr.le (bOrth i).1 r,
+    change ⟪geodesicParallelSection hγ hr.le (bOrth i).val r,
       curveVelocityWithin I γ (Icc 0 r) r⟫_ℝ = 0
-    rw [← hvr, inner_geodesicParallelSection hγ hr.le (bOrth i).1 v₀ (right_mem_Icc.mpr hr.le),
+    rw [← hvr, inner_geodesicParallelSection hγ hr.le (bOrth i).val v₀ (right_mem_Icc.mpr hr.le),
       real_inner_comm]
-    exact (bOrth i).2 v₀ (Submodule.mem_span_singleton_self v₀)
+    exact (bOrth i).property v₀ (Submodule.mem_span_singleton_self v₀)
   choose Y hY_jac hY0 hYr _ using fun i : Fin m ↦
     exists_isJacobiFieldOn_of_lt_firstConjugateTime hr hdom hlt (E_r i)
   have hH := geodesicSphereMeanCurvature_eq_sum_geodesicIndexForm hv hr hdom hlt hdim
@@ -1070,7 +1075,7 @@ theorem mul_pow_exp_le_modelBallVolume {d : ℕ} (hd : 1 ≤ d) (K : ℝ) {r : �
       rw [hfn, intervalIntegral.integral_const_mul, integral_pow, Nat.sub_add_cancel hd,
         zero_pow (by omega), sub_zero,
         show ((d - 1 : ℕ) : ℝ) + 1 = (d : ℝ) by exact_mod_cast Nat.sub_add_cancel hd,
-        ← Real.exp_nat_mul, mul_comm]
+        ← Real.exp_natCast_mul, mul_comm]
       congr 2
       ring
     have hexp_le : Real.exp (-(d : ℝ) * Real.sqrt |K| * r') ≤
@@ -1115,7 +1120,7 @@ theorem mul_pow_exp_le_modelBallVolume {d : ℕ} (hd : 1 ≤ d) (K : ℝ) {r : �
           (r₀ * Real.exp (-Real.sqrt K * r₀)) ^ d :=
         pow_le_pow_left₀ (mul_nonneg hr_pos.le (Real.exp_pos _).le) hr_exp_le d
       rw [abs_of_pos hK_pos]
-      rw [mul_pow, mul_pow, ← Real.exp_nat_mul, ← Real.exp_nat_mul,
+      rw [mul_pow, mul_pow, ← Real.exp_natCast_mul, ← Real.exp_natCast_mul,
         show (d : ℝ) * (-Real.sqrt K * r) = -(d : ℝ) * Real.sqrt K * r by ring,
         show (d : ℝ) * (-Real.sqrt K * r₀) = -(d : ℝ) * Real.sqrt K * r₀ by ring] at hpow'
       exact hpow'
@@ -1166,7 +1171,7 @@ theorem ofReal_modelBallVolume_le_riemannianVolume_ball (hdim : 1 ≤ Module.fin
     modelBallVolume_def, ENNReal.ofReal_mul (unitSphereVolume_pos hdim).le,
     mul_comm, ← toSphere_univ_eq_ofReal_unitSphereVolume hdim, ← lintegral_const]
   refine lintegral_mono fun v ↦ ?_
-  have hv : ‖e v.1‖ = 1 := by rw [e.norm_map, mem_sphere_zero_iff_norm.mp v.2]
+  have hv : ‖e v.val‖ = 1 := by rw [e.norm_map, mem_sphere_zero_iff_norm.mp v.property]
   have hs_int : IntegrableOn (fun r : ℝ ↦ (modelSine K r) ^ (Module.finrank ℝ E - 1))
       (Ioc 0 (modelBallRadius K R)) volume :=
     (((continuous_modelSine K).pow (Module.finrank ℝ E - 1)).continuousOn.intervalIntegrable_of_Icc
@@ -1180,7 +1185,7 @@ theorem ofReal_modelBallVolume_le_riemannianVolume_ball (hdim : 1 ≤ Module.fin
   by_cases hrm : r ∈ Ioo 0 (modelBallRadius K R)
   · have hr_pos : 0 < r := hrm.1
     have hrR : r < R := hrm.2.trans_le hrad_le
-    have hcut : ENNReal.ofReal r < cutTime I M p (e v.1) :=
+    have hcut : ENNReal.ofReal r < cutTime I M p (e v.val) :=
       ((ENNReal.ofReal_lt_ofReal_iff (hr_pos.trans hrR)).mpr hrR).trans_le
         (hinj.trans (injectivityRadiusAt_le_cutTime p hv))
     have hk : 0 < K → r < Real.pi / Real.sqrt K := fun hKpos ↦ by

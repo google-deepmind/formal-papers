@@ -49,6 +49,12 @@ and average color count $\mathcal{A}(G)$ under the disjoint sum `SimpleGraph.sum
   `SimpleGraph.avgColorCount_sum_top_strictMono`,
   `SimpleGraph.avgColorCount_sum_lt_of_stirling_cross`,
   `SimpleGraph.avgColorCount_lt_of_eq_add_sum`.
+
+## References
+
+* Alain Hertz, Hadrien Mélot, Sébastien Bonte, Gauvain Devillez, *Lower Bounds and properties
+  for the average number of colors in the non-equivalent colorings of a graph*, arXiv:2104.14172
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -59,7 +65,7 @@ namespace SimpleGraph
 
 private theorem part_nonempty_sum {V : Type*} {G : SimpleGraph V} {P : G.Partition} {s : Set V}
     (hs : s ∈ P.parts) : s.Nonempty :=
-  Set.nonempty_iff_ne_empty.2 fun h ↦ P.isPartition.1 (h ▸ hs)
+  Set.ne_empty_iff_nonempty.1 fun h ↦ P.isPartition.1 (h ▸ hs)
 
 section SumStirlingFormula
 
@@ -103,7 +109,7 @@ private lemma mem_leftTrace_iff {G : SimpleGraph V} {H : SimpleGraph W} (R : (G 
     (s : Set V) :
     s ∈ (leftTrace R).parts ↔ ∃ b ∈ R.parts, Sum.inl ⁻¹' b = s ∧ s.Nonempty := by
   simp only [leftTrace, Set.mem_sdiff, Set.mem_image, Set.mem_singleton_iff,
-    ← Set.nonempty_iff_ne_empty]
+    Set.ne_empty_iff_nonempty]
   constructor
   · rintro ⟨⟨b, hb, rfl⟩, hs⟩
     exact ⟨b, hb, rfl, hs⟩
@@ -114,7 +120,7 @@ private lemma mem_rightTrace_iff {G : SimpleGraph V} {H : SimpleGraph W} (R : (G
     (t : Set W) :
     t ∈ (rightTrace R).parts ↔ ∃ b ∈ R.parts, Sum.inr ⁻¹' b = t ∧ t.Nonempty := by
   simp only [rightTrace, Set.mem_sdiff, Set.mem_image, Set.mem_singleton_iff,
-    ← Set.nonempty_iff_ne_empty]
+    Set.ne_empty_iff_nonempty]
   constructor
   · rintro ⟨⟨b, hb, rfl⟩, ht⟩
     exact ⟨b, hb, rfl, ht⟩
@@ -127,11 +133,11 @@ private lemma block_decompose (b : Set (V ⊕ W)) :
 
 private lemma block_of_leftTrace_mem {G : SimpleGraph V} {H : SimpleGraph W}
     (R : (G ⊕g H).Partition) (s : (leftTrace R).parts) :
-    let b := R.partOfVertex (Sum.inl (part_nonempty_sum s.2).some)
-    b ∈ R.parts ∧ Sum.inl ⁻¹' b = s.1 := by
-  let v := (part_nonempty_sum s.2).some
-  have hv : v ∈ s.1 := (part_nonempty_sum s.2).some_mem
-  obtain ⟨b', hb', hpre, _⟩ := (mem_leftTrace_iff R s.1).1 s.2
+    let b := R.partOfVertex (Sum.inl (part_nonempty_sum s.property).some)
+    b ∈ R.parts ∧ Sum.inl ⁻¹' b = s.val := by
+  let v := (part_nonempty_sum s.property).some
+  have hv : v ∈ s.val := (part_nonempty_sum s.property).some_mem
+  obtain ⟨b', hb', hpre, _⟩ := (mem_leftTrace_iff R s.val).1 s.property
   have hv_b' : Sum.inl v ∈ b' := by rw [← hpre] at hv; exact hv
   have hb_eq : R.partOfVertex (.inl v) = b' := Partition.partOfVertex_eq_of_mem hb' hv_b'
   exact ⟨R.partOfVertex_mem (.inl v), hb_eq.symm ▸ hpre⟩
@@ -142,14 +148,14 @@ private noncomputable def sumMkBlock {G : SimpleGraph V} {H : SimpleGraph W}
     P₁.parts ⊕ {t : P₂.parts // t ∉ Set.range f} → Set (V ⊕ W)
   | Sum.inl s =>
     @dite _ (s ∈ U) (Classical.propDecidable _)
-      (fun _ ↦ Sum.inl '' s.1)
-      (fun hs ↦ Sum.inl '' s.1 ∪ Sum.inr '' (f ⟨s, hs⟩).1)
-  | Sum.inr t => Sum.inr '' t.1.1
+      (fun _ ↦ Sum.inl '' s.val)
+      (fun hs ↦ Sum.inl '' s.val ∪ Sum.inr '' (f ⟨s, hs⟩).val)
+  | Sum.inr t => Sum.inr '' t.val.val
 
 private lemma preimage_inl_sumMkBlock {G : SimpleGraph V} {H : SimpleGraph W}
     {P₁ : G.Partition} {P₂ : H.Partition} (U : Finset P₁.parts)
     (f : {s : P₁.parts // s ∉ U} ↪ P₂.parts) :
-    (∀ s : P₁.parts, Sum.inl ⁻¹' (sumMkBlock U f (.inl s)) = s.1) ∧
+    (∀ s : P₁.parts, Sum.inl ⁻¹' (sumMkBlock U f (.inl s)) = s.val) ∧
       (∀ t : {t : P₂.parts // t ∉ Set.range f}, Sum.inl ⁻¹' (sumMkBlock U f (.inr t)) = ∅) := by
   constructor
   · intro s
@@ -164,9 +170,9 @@ private lemma preimage_inr_sumMkBlock {G : SimpleGraph V} {H : SimpleGraph W}
     (f : {s : P₁.parts // s ∉ U} ↪ P₂.parts) :
     (∀ (s : P₁.parts) (_ : s ∈ U), Sum.inr ⁻¹' (sumMkBlock U f (.inl s)) = ∅) ∧
       (∀ (s : P₁.parts) (hs : s ∉ U),
-        Sum.inr ⁻¹' (sumMkBlock U f (.inl s)) = (f ⟨s, hs⟩).1) ∧
+        Sum.inr ⁻¹' (sumMkBlock U f (.inl s)) = (f ⟨s, hs⟩).val) ∧
       (∀ t : {t : P₂.parts // t ∉ Set.range f},
-        Sum.inr ⁻¹' (sumMkBlock U f (.inr t)) = t.1.1) := by
+        Sum.inr ⁻¹' (sumMkBlock U f (.inr t)) = t.val.val) := by
   refine ⟨fun s hs ↦ ?_, fun s hs ↦ ?_, fun t ↦ ?_⟩
   · simp only [sumMkBlock, dite_eq_left hs]
     ext w
@@ -190,10 +196,10 @@ private lemma sumMkBlock_injective {G : SimpleGraph V} {H : SimpleGraph W}
     exact congrArg Sum.inl (Subtype.ext heq)
   · have heq := congrArg (Set.preimage Sum.inl) h
     rw [hinl s₁, hinl_r t₂] at heq
-    exact False.elim ((part_nonempty_sum s₁.2).ne_empty heq)
+    exact False.elim ((part_nonempty_sum s₁.property).ne_empty heq)
   · have heq := congrArg (Set.preimage Sum.inl) h
     rw [hinl_r t₁, hinl s₂] at heq
-    exact False.elim ((part_nonempty_sum s₂.2).ne_empty heq.symm)
+    exact False.elim ((part_nonempty_sum s₂.property).ne_empty heq.symm)
   · have heq := congrArg (Set.preimage Sum.inr) h
     rw [hinr_r t₁, hinr_r t₂] at heq
     exact congrArg Sum.inr (Subtype.ext (Subtype.ext heq))
@@ -206,13 +212,13 @@ private noncomputable def sumMkPartition {G : SimpleGraph V} {H : SimpleGraph W}
     refine ⟨?_, ?_⟩
     · rintro ⟨x, hx⟩
       rcases x with s | t
-      · obtain ⟨v, hv⟩ := part_nonempty_sum s.2
+      · obtain ⟨v, hv⟩ := part_nonempty_sum s.property
         have hmem : v ∈ Sum.inl ⁻¹' sumMkBlock U f (.inl s) := by
           rw [(preimage_inl_sumMkBlock U f).1 s]
           exact hv
         rw [hx] at hmem
         exact hmem
-      · obtain ⟨w, hw⟩ := part_nonempty_sum t.1.2
+      · obtain ⟨w, hw⟩ := part_nonempty_sum t.val.property
         have hmem : w ∈ Sum.inr ⁻¹' sumMkBlock U f (.inr t) := by
           rw [(preimage_inr_sumMkBlock U f).2.2 t]
           exact hw
@@ -228,16 +234,17 @@ private noncomputable def sumMkPartition {G : SimpleGraph V} {H : SimpleGraph W}
         refine ⟨sumMkBlock U f (.inl s), ⟨⟨.inl s, rfl⟩, hv⟩, ?_⟩
         rintro _ ⟨⟨x, rfl⟩, hxv⟩
         rcases x with s' | t'
-        · have hvs' : v ∈ s'.1 := by
+        · have hvs' : v ∈ s'.val := by
             rw [← (preimage_inl_sumMkBlock U f).1 s']
             exact hxv
-          have hs'eq : s' = s := Subtype.ext (Partition.partOfVertex_eq_of_mem s'.2 hvs').symm
+          have hs'eq : s' = s :=
+              Subtype.ext (Partition.partOfVertex_eq_of_mem s'.property hvs').symm
           rw [hs'eq]
         · have hmem : v ∈ Sum.inl ⁻¹' sumMkBlock U f (.inr t') := hxv
           rw [(preimage_inl_sumMkBlock U f).2 t'] at hmem
           exact False.elim hmem
       · let t : P₂.parts := ⟨P₂.partOfVertex w, P₂.partOfVertex_mem w⟩
-        have hmem_t : w ∈ t.1 := P₂.mem_partOfVertex w
+        have hmem_t : w ∈ t.val := P₂.mem_partOfVertex w
         by_cases hrange : t ∈ Set.range f
         · obtain ⟨⟨s, hsU⟩, hfs⟩ := hrange
           have hw : Sum.inr w ∈ sumMkBlock U f (.inl s) := by
@@ -252,20 +259,21 @@ private noncomputable def sumMkPartition {G : SimpleGraph V} {H : SimpleGraph W}
             · have hmem : w ∈ Sum.inr ⁻¹' sumMkBlock U f (.inl s') := hxw
               rw [(preimage_inr_sumMkBlock U f).1 s' hs'U] at hmem
               exact False.elim hmem
-            · have hmem : w ∈ (f ⟨s', hs'U⟩).1 := by
+            · have hmem : w ∈ (f ⟨s', hs'U⟩).val := by
                 rw [← (preimage_inr_sumMkBlock U f).2.1 s' hs'U]
                 exact hxw
               have hfeq : f ⟨s', hs'U⟩ = f ⟨s, hsU⟩ := by
                 rw [hfs]
-                exact Subtype.ext (Partition.partOfVertex_eq_of_mem (f ⟨s', hs'U⟩).2 hmem).symm
+                exact Subtype.ext (Partition.partOfVertex_eq_of_mem
+                    (f ⟨s', hs'U⟩).property hmem).symm
               have hseq : s' = s := congrArg Subtype.val (f.injective hfeq)
               rw [hseq]
-          · have hmem : w ∈ t'.1.1 := by
+          · have hmem : w ∈ t'.val.val := by
               rw [← (preimage_inr_sumMkBlock U f).2.2 t']
               exact hxw
-            have hteq : t'.1 = t :=
-              Subtype.ext (Partition.partOfVertex_eq_of_mem t'.1.2 hmem).symm
-            exact False.elim (t'.2 (hteq ▸ ⟨⟨s, hsU⟩, hfs⟩))
+            have hteq : t'.val = t :=
+              Subtype.ext (Partition.partOfVertex_eq_of_mem t'.val.property hmem).symm
+            exact False.elim (t'.property (hteq ▸ ⟨⟨s, hsU⟩, hfs⟩))
         · refine ⟨sumMkBlock U f (.inr ⟨t, hrange⟩), ⟨⟨.inr ⟨t, hrange⟩, rfl⟩, ?_⟩, ?_⟩
           · exact ⟨w, hmem_t, rfl⟩
           · rintro _ ⟨⟨x, rfl⟩, hxw⟩
@@ -274,17 +282,17 @@ private noncomputable def sumMkPartition {G : SimpleGraph V} {H : SimpleGraph W}
               · have hmem : w ∈ Sum.inr ⁻¹' sumMkBlock U f (.inl s') := hxw
                 rw [(preimage_inr_sumMkBlock U f).1 s' hs'U] at hmem
                 exact False.elim hmem
-              · have hmem : w ∈ (f ⟨s', hs'U⟩).1 := by
+              · have hmem : w ∈ (f ⟨s', hs'U⟩).val := by
                   rw [← (preimage_inr_sumMkBlock U f).2.1 s' hs'U]
                   exact hxw
                 have hfeq : f ⟨s', hs'U⟩ = t :=
-                  Subtype.ext (Partition.partOfVertex_eq_of_mem (f ⟨s', hs'U⟩).2 hmem).symm
+                  Subtype.ext (Partition.partOfVertex_eq_of_mem (f ⟨s', hs'U⟩).property hmem).symm
                 exact False.elim (hrange ⟨⟨s', hs'U⟩, hfeq⟩)
-            · have hmem : w ∈ t'.1.1 := by
+            · have hmem : w ∈ t'.val.val := by
                 rw [← (preimage_inr_sumMkBlock U f).2.2 t']
                 exact hxw
-              have hteq : t'.1 = t :=
-                Subtype.ext (Partition.partOfVertex_eq_of_mem t'.1.2 hmem).symm
+              have hteq : t'.val = t :=
+                Subtype.ext (Partition.partOfVertex_eq_of_mem t'.val.property hmem).symm
               have ht'eq : t' = ⟨t, hrange⟩ := Subtype.ext hteq
               rw [ht'eq]
   independent := by
@@ -293,9 +301,9 @@ private noncomputable def sumMkPartition {G : SimpleGraph V} {H : SimpleGraph W}
     · have hadjG : G.Adj v₁ v₂ := sum_adj_inl.1 hadj
       have hneG : v₁ ≠ v₂ := fun h ↦ hne (congrArg Sum.inl h)
       rcases x with s | t
-      · have hv₁ : v₁ ∈ s.1 := (preimage_inl_sumMkBlock U f).1 s ▸ hz₁
-        have hv₂ : v₂ ∈ s.1 := (preimage_inl_sumMkBlock U f).1 s ▸ hz₂
-        exact P₁.independent s.1 s.2 hv₁ hv₂ hneG hadjG
+      · have hv₁ : v₁ ∈ s.val := (preimage_inl_sumMkBlock U f).1 s ▸ hz₁
+        have hv₂ : v₂ ∈ s.val := (preimage_inl_sumMkBlock U f).1 s ▸ hz₂
+        exact P₁.independent s.val s.property hv₁ hv₂ hneG hadjG
       · have hv₁ : v₁ ∈ (∅ : Set V) := (preimage_inl_sumMkBlock U f).2 t ▸ hz₁
         exact False.elim hv₁
     · exact (not_adj_sum_inl_inr v₁ w₂) hadj
@@ -306,23 +314,23 @@ private noncomputable def sumMkPartition {G : SimpleGraph V} {H : SimpleGraph W}
       · by_cases hsU : s ∈ U
         · have hw₁ : w₁ ∈ (∅ : Set W) := (preimage_inr_sumMkBlock U f).1 s hsU ▸ hz₁
           exact False.elim hw₁
-        · have hw₁ : w₁ ∈ (f ⟨s, hsU⟩).1 := (preimage_inr_sumMkBlock U f).2.1 s hsU ▸ hz₁
-          have hw₂ : w₂ ∈ (f ⟨s, hsU⟩).1 := (preimage_inr_sumMkBlock U f).2.1 s hsU ▸ hz₂
-          exact P₂.independent _ (f ⟨s, hsU⟩).2 hw₁ hw₂ hneH hadjH
-      · have hw₁ : w₁ ∈ t.1.1 := (preimage_inr_sumMkBlock U f).2.2 t ▸ hz₁
-        have hw₂ : w₂ ∈ t.1.1 := (preimage_inr_sumMkBlock U f).2.2 t ▸ hz₂
-        exact P₂.independent _ t.1.2 hw₁ hw₂ hneH hadjH
+        · have hw₁ : w₁ ∈ (f ⟨s, hsU⟩).val := (preimage_inr_sumMkBlock U f).2.1 s hsU ▸ hz₁
+          have hw₂ : w₂ ∈ (f ⟨s, hsU⟩).val := (preimage_inr_sumMkBlock U f).2.1 s hsU ▸ hz₂
+          exact P₂.independent _ (f ⟨s, hsU⟩).property hw₁ hw₂ hneH hadjH
+      · have hw₁ : w₁ ∈ t.val.val := (preimage_inr_sumMkBlock U f).2.2 t ▸ hz₁
+        have hw₂ : w₂ ∈ t.val.val := (preimage_inr_sumMkBlock U f).2.2 t ▸ hz₂
+        exact P₂.independent _ t.val.property hw₁ hw₂ hneH hadjH
 
 private noncomputable def sumToU {G : SimpleGraph V} {H : SimpleGraph W} [Finite V]
     (R : (G ⊕g H).Partition) : Finset (leftTrace R).parts :=
   let _ : Fintype (leftTrace R).parts := (Set.toFinite _).fintype
-  let _ : DecidablePred (fun s : (leftTrace R).parts ↦ Sum.inl '' s.1 ∈ R.parts) :=
+  let _ : DecidablePred (fun s : (leftTrace R).parts ↦ Sum.inl '' s.val ∈ R.parts) :=
     Classical.decPred _
-  Finset.univ.filter fun s ↦ Sum.inl '' s.1 ∈ R.parts
+  Finset.univ.filter fun s ↦ Sum.inl '' s.val ∈ R.parts
 
 private lemma mem_sumToU_iff {G : SimpleGraph V} {H : SimpleGraph W} [Finite V]
     (R : (G ⊕g H).Partition) (s : (leftTrace R).parts) :
-    s ∈ sumToU R ↔ Sum.inl '' s.1 ∈ R.parts := by
+    s ∈ sumToU R ↔ Sum.inl '' s.val ∈ R.parts := by
   classical
   simp [sumToU]
 
@@ -330,12 +338,12 @@ private noncomputable def sumToEmb {G : SimpleGraph V} {H : SimpleGraph W} [Fini
     (R : (G ⊕g H).Partition) :
     {s : (leftTrace R).parts // s ∉ sumToU R} ↪ (rightTrace R).parts where
   toFun := fun ⟨s, hs⟩ ↦
-    ⟨Sum.inr ⁻¹' R.partOfVertex (Sum.inl (part_nonempty_sum s.2).some), by
-      let b := R.partOfVertex (.inl (part_nonempty_sum s.2).some)
+    ⟨Sum.inr ⁻¹' R.partOfVertex (Sum.inl (part_nonempty_sum s.property).some), by
+      let b := R.partOfVertex (.inl (part_nonempty_sum s.property).some)
       have hb := block_of_leftTrace_mem R s
       rw [mem_rightTrace_iff]
       refine ⟨b, hb.1, rfl, ?_⟩
-      rw [Set.nonempty_iff_ne_empty]
+      rw [← Set.ne_empty_iff_nonempty]
       intro h0
       apply hs
       rw [mem_sumToU_iff]
@@ -344,11 +352,11 @@ private noncomputable def sumToEmb {G : SimpleGraph V} {H : SimpleGraph W} [Fini
       rw [hdec]
       exact hb.1⟩
   inj' := fun ⟨s₁, hs₁⟩ ⟨s₂, hs₂⟩ heq ↦ by
-    let b₁ := R.partOfVertex (Sum.inl (part_nonempty_sum s₁.2).some)
-    let b₂ := R.partOfVertex (Sum.inl (part_nonempty_sum s₂.2).some)
+    let b₁ := R.partOfVertex (Sum.inl (part_nonempty_sum s₁.property).some)
+    let b₂ := R.partOfVertex (Sum.inl (part_nonempty_sum s₂.property).some)
     have hpre : Sum.inr ⁻¹' b₁ = Sum.inr ⁻¹' b₂ := Subtype.mk.inj heq
     have hne1 : (Sum.inr ⁻¹' b₁).Nonempty := by
-      rw [Set.nonempty_iff_ne_empty]
+      rw [← Set.ne_empty_iff_nonempty]
       intro h0
       apply hs₁
       rw [mem_sumToU_iff]
@@ -371,7 +379,8 @@ private noncomputable def sumToEmb {G : SimpleGraph V} {H : SimpleGraph W} [Fini
 
 private lemma sumToEmb_coe_val {G : SimpleGraph V} {H : SimpleGraph W} [Finite V]
     (R : (G ⊕g H).Partition) (s : (leftTrace R).parts) (hs : s ∉ sumToU R) :
-    (sumToEmb R ⟨s, hs⟩).1 = Sum.inr ⁻¹' R.partOfVertex (.inl (part_nonempty_sum s.2).some) :=
+    (sumToEmb R ⟨s, hs⟩).val =
+        Sum.inr ⁻¹' R.partOfVertex (.inl (part_nonempty_sum s.property).some) :=
   rfl
 
 private lemma sumPartitionEquiv_left_inv {G : SimpleGraph V} {H : SimpleGraph W} [Finite V]
@@ -382,20 +391,20 @@ private lemma sumPartitionEquiv_left_inv {G : SimpleGraph V} {H : SimpleGraph W}
     · dsimp only [sumMkBlock]
       split_ifs with hs
       · exact (mem_sumToU_iff R s).1 hs
-      · let b₀ := R.partOfVertex (.inl (part_nonempty_sum s.2).some)
+      · let b₀ := R.partOfVertex (.inl (part_nonempty_sum s.property).some)
         have hb₀ := block_of_leftTrace_mem R s
-        have hdec : Sum.inl '' s.1 ∪ Sum.inr '' (Sum.inr ⁻¹' b₀) = b₀ := by
+        have hdec : Sum.inl '' s.val ∪ Sum.inr '' (Sum.inr ⁻¹' b₀) = b₀ := by
           rw [← hb₀.2]
           exact block_decompose b₀
         rw [sumToEmb_coe_val]
-        change Sum.inl '' s.1 ∪ Sum.inr '' (Sum.inr ⁻¹' b₀) ∈ R.parts
+        change Sum.inl '' s.val ∪ Sum.inr '' (Sum.inr ⁻¹' b₀) ∈ R.parts
         rw [hdec]
         exact hb₀.1
-    · obtain ⟨b₀, hb₀, hpre, _⟩ := (mem_rightTrace_iff R t.1.1).1 t.1.2
+    · obtain ⟨b₀, hb₀, hpre, _⟩ := (mem_rightTrace_iff R t.val.val).1 t.val.property
       have hinl0 : Sum.inl ⁻¹' b₀ = ∅ := by
         by_contra hne
         change Sum.inl ⁻¹' b₀ ≠ ∅ at hne
-        rw [← Set.nonempty_iff_ne_empty] at hne
+        rw [Set.ne_empty_iff_nonempty] at hne
         have hs_mem : (Sum.inl ⁻¹' b₀ : Set V) ∈ (leftTrace R).parts :=
           (mem_leftTrace_iff R _).2 ⟨b₀, hb₀, rfl, hne⟩
         let s : (leftTrace R).parts := ⟨Sum.inl ⁻¹' b₀, hs_mem⟩
@@ -403,28 +412,28 @@ private lemma sumPartitionEquiv_left_inv {G : SimpleGraph V} {H : SimpleGraph W}
           rw [mem_sumToU_iff] at hsU
           obtain ⟨v, hv⟩ := hne
           have hinv : Sum.inl v ∈ b₀ := hv
-          have hmem1 : Sum.inl v ∈ (Sum.inl '' s.1 : Set (V ⊕ W)) := ⟨v, hv, rfl⟩
-          have hbeq : b₀ = Sum.inl '' s.1 :=
+          have hmem1 : Sum.inl v ∈ (Sum.inl '' s.val : Set (V ⊕ W)) := ⟨v, hv, rfl⟩
+          have hbeq : b₀ = Sum.inl '' s.val :=
             (Partition.partOfVertex_eq_of_mem hb₀ hinv).symm.trans
               (Partition.partOfVertex_eq_of_mem hsU hmem1)
-          obtain ⟨w, hw⟩ := part_nonempty_sum t.1.2
-          have hw' : w ∈ t.1.1 := hw
+          obtain ⟨w, hw⟩ := part_nonempty_sum t.val.property
+          have hw' : w ∈ t.val.val := hw
           have hw1 : w ∈ Sum.inr ⁻¹' b₀ := hpre.symm ▸ hw'
-          have hw2 : Sum.inr w ∈ Sum.inl '' s.1 := hbeq ▸ hw1
+          have hw2 : Sum.inr w ∈ Sum.inl '' s.val := hbeq ▸ hw1
           obtain ⟨_, _, hw3⟩ := hw2
           exact Sum.inl_ne_inr hw3
-        apply t.2
+        apply t.property
         refine ⟨⟨s, hs_not⟩, Subtype.ext ?_⟩
         rw [sumToEmb_coe_val]
-        have hb_eq : R.partOfVertex (.inl (part_nonempty_sum s.2).some) = b₀ :=
-          Partition.partOfVertex_eq_of_mem hb₀ (part_nonempty_sum s.2).some_mem
+        have hb_eq : R.partOfVertex (.inl (part_nonempty_sum s.property).some) = b₀ :=
+          Partition.partOfVertex_eq_of_mem hb₀ (part_nonempty_sum s.property).some_mem
         rw [hb_eq]
         exact hpre
-      have hdec : Sum.inr '' t.1.1 = b₀ := by
+      have hdec : Sum.inr '' t.val.val = b₀ := by
         have hb_dec := block_decompose b₀
         rw [hinl0, Set.image_empty, Set.empty_union, hpre] at hb_dec
         exact hb_dec
-      change Sum.inr '' t.1.1 ∈ R.parts
+      change Sum.inr '' t.val.val ∈ R.parts
       rw [hdec]
       exact hb₀
   · intro hb
@@ -435,22 +444,22 @@ private lemma sumPartitionEquiv_left_inv {G : SimpleGraph V} {H : SimpleGraph W}
       · have hs_not : s ∉ sumToU R := fun hsU ↦ by
           rw [mem_sumToU_iff] at hsU
           obtain ⟨v, hv⟩ := hinl
-          have hbeq : b = Sum.inl '' s.1 :=
+          have hbeq : b = Sum.inl '' s.val :=
             (Partition.partOfVertex_eq_of_mem hb hv).symm.trans
               (Partition.partOfVertex_eq_of_mem hsU ⟨v, hv, rfl⟩)
           obtain ⟨w, hw⟩ := hinr
-          have hmem : (Sum.inr w : V ⊕ W) ∈ Sum.inl '' s.1 := hbeq ▸ hw
+          have hmem : (Sum.inr w : V ⊕ W) ∈ Sum.inl '' s.val := hbeq ▸ hw
           obtain ⟨_, _, hw3⟩ := hmem
           exact Sum.inl_ne_inr hw3
         refine ⟨.inl s, ?_⟩
         dsimp only [sumMkBlock]
         rw [dite_eq_right hs_not, sumToEmb_coe_val]
-        have hb_eq : R.partOfVertex (.inl (part_nonempty_sum s.2).some) = b :=
-          Partition.partOfVertex_eq_of_mem hb (part_nonempty_sum s.2).some_mem
+        have hb_eq : R.partOfVertex (.inl (part_nonempty_sum s.property).some) = b :=
+          Partition.partOfVertex_eq_of_mem hb (part_nonempty_sum s.property).some_mem
         rw [hb_eq]
         exact block_decompose b
       · rw [Set.not_nonempty_iff_eq_empty] at hinr
-        have hdec : Sum.inl '' s.1 = b := by
+        have hdec : Sum.inl '' s.val = b := by
           have := block_decompose b
           rwa [hinr, Set.image_empty, Set.union_empty] at this
         have hsU : s ∈ sumToU R := (mem_sumToU_iff R s).2 (hdec.symm ▸ hb)
@@ -472,7 +481,7 @@ private lemma sumPartitionEquiv_left_inv {G : SimpleGraph V} {H : SimpleGraph W}
         rintro ⟨⟨s, hs⟩, heq⟩
         have hpre := congrArg Subtype.val heq
         rw [sumToEmb_coe_val] at hpre
-        let b₀ := R.partOfVertex (.inl (part_nonempty_sum s.2).some)
+        let b₀ := R.partOfVertex (.inl (part_nonempty_sum s.property).some)
         change Sum.inr ⁻¹' b₀ = Sum.inr ⁻¹' b at hpre
         obtain ⟨w, hw⟩ := hinr
         have hw' : w ∈ Sum.inr ⁻¹' b := hw
@@ -480,9 +489,9 @@ private lemma sumPartitionEquiv_left_inv {G : SimpleGraph V} {H : SimpleGraph W}
         have hb_eq : b₀ = b :=
           (Partition.partOfVertex_eq_of_mem (R.partOfVertex_mem _) hw0).symm.trans
             (Partition.partOfVertex_eq_of_mem hb hw)
-        have hv : (part_nonempty_sum s.2).some ∈ Sum.inl ⁻¹' b := by
-          have := R.mem_partOfVertex (.inl (part_nonempty_sum s.2).some)
-          change Sum.inl (part_nonempty_sum s.2).some ∈ b₀ at this
+        have hv : (part_nonempty_sum s.property).some ∈ Sum.inl ⁻¹' b := by
+          have := R.mem_partOfVertex (.inl (part_nonempty_sum s.property).some)
+          change Sum.inl (part_nonempty_sum s.property).some ∈ b₀ at this
           rwa [hb_eq] at this
         rw [hinl] at hv
         exact hv
@@ -500,7 +509,7 @@ private lemma sigma_partition_ext {G : SimpleGraph V} {H : SimpleGraph W}
       (⟨s, hs⟩ ∈ U ↔ ⟨s, hs'⟩ ∈ U'))
     (hf : ∀ s (hs : s ∈ P₁.parts) (hs' : s ∈ P₁'.parts)
       (hnu : ⟨s, hs⟩ ∉ U) (hnu' : ⟨s, hs'⟩ ∉ U'),
-      (f ⟨⟨s, hs⟩, hnu⟩).1 = (f' ⟨⟨s, hs'⟩, hnu'⟩).1) :
+      (f ⟨⟨s, hs⟩, hnu⟩).val = (f' ⟨⟨s, hs'⟩, hnu'⟩).val) :
     (⟨P₁, P₂, U, f⟩ : Σ (A : G.Partition) (B : H.Partition) (U : Finset A.parts),
       ({s : A.parts // s ∉ U} ↪ B.parts)) = ⟨P₁', P₂', U', f'⟩ := by
   subst h1 h2
@@ -530,7 +539,7 @@ private lemma sumPartitionEquiv_right_inv {G : SimpleGraph V} {H : SimpleGraph W
     rintro ⟨_, ⟨y, rfl⟩, rfl, hsne⟩
     rcases y with s' | t'
     · rw [(preimage_inl_sumMkBlock U f).1 s']
-      exact s'.2
+      exact s'.property
     · rw [(preimage_inl_sumMkBlock U f).2 t'] at hsne
       obtain ⟨_, h⟩ := hsne
       exact False.elim h
@@ -544,9 +553,9 @@ private lemma sumPartitionEquiv_right_inv {G : SimpleGraph V} {H : SimpleGraph W
           obtain ⟨_, h⟩ := htne
           exact False.elim h
         · rw [(preimage_inr_sumMkBlock U f).2.1 s' hs'U]
-          exact (f ⟨s', hs'U⟩).2
+          exact (f ⟨s', hs'U⟩).property
       · rw [(preimage_inr_sumMkBlock U f).2.2 t']
-        exact t'.1.2
+        exact t'.val.property
     · by_cases hrange : (⟨t, ht⟩ : P₂.parts) ∈ Set.range f
       · obtain ⟨⟨s', hs'U⟩, hfs'⟩ := hrange
         refine ⟨sumMkBlock U f (.inl s'), ⟨.inl s', rfl⟩, ?_, part_nonempty_sum ht⟩
@@ -565,11 +574,11 @@ private lemma sumPartitionEquiv_right_inv {G : SimpleGraph V} {H : SimpleGraph W
         simp only [Set.preimage_image_eq _ Sum.inl_injective] at heq
         exact (Subtype.ext heq.symm : (⟨s, hs'⟩ : P₁.parts) = s') ▸ hs'U
       · simp only [sumMkBlock, dite_eq_right hs'U] at hy
-        obtain ⟨w, hw⟩ := part_nonempty_sum (f ⟨s', hs'U⟩).2
+        obtain ⟨w, hw⟩ := part_nonempty_sum (f ⟨s', hs'U⟩).property
         have hmem' : (Sum.inr w : V ⊕ W) ∈ Sum.inl '' s := hy ▸ Or.inr ⟨w, hw, rfl⟩
         obtain ⟨_, _, hne⟩ := hmem'
         exact False.elim (Sum.inl_ne_inr hne)
-    · obtain ⟨w, hw⟩ := part_nonempty_sum t'.1.2
+    · obtain ⟨w, hw⟩ := part_nonempty_sum t'.val.property
       have hmem' : (Sum.inr w : V ⊕ W) ∈ Sum.inl '' s := hy ▸ ⟨w, hw, rfl⟩
       obtain ⟨_, _, hne⟩ := hmem'
       exact False.elim (Sum.inl_ne_inr hne)
@@ -643,17 +652,17 @@ theorem colorPartitionCount_sum [Finite V] [Finite W] (G : SimpleGraph V) (H : S
   let Cell (i j : ℕ) :=
     Σ (P₁ : {P : G.Partition // Nat.card P.parts = i})
       (P₂ : {Q : H.Partition // Nat.card Q.parts = k - j})
-      (U : {U : Finset P₁.1.parts // #U = j}),
-      ({s : P₁.1.parts // s ∉ U.1} ↪ P₂.1.parts)
-  let Row (i : ℕ) := Σ (j : Fin (i + 1)), Cell i j.1
-  let BigT := Σ (i : Fin (k + 1)), Row i.1
+      (U : {U : Finset P₁.val.parts // #U = j}),
+      ({s : P₁.val.parts // s ∉ U.val} ↪ P₂.val.parts)
+  let Row (i : ℕ) := Σ (j : Fin (i + 1)), Cell i j.val
+  let BigT := Σ (i : Fin (k + 1)), Row i.val
   let invMap : BigT → {R : (G ⊕g H).Partition // Nat.card R.parts = k} :=
     fun ⟨i, j, P₁, P₂, U, f⟩ ↦
-      ⟨(sumPartitionEquiv G H).symm ⟨P₁.1, P₂.1, U.1, f⟩, by
-        have hc := card_parts_sumPartitionEquiv_symm P₁.1 P₂.1 U.1 f
+      ⟨(sumPartitionEquiv G H).symm ⟨P₁.val, P₂.val, U.val, f⟩, by
+        have hc := card_parts_sumPartitionEquiv_symm P₁.val P₂.val U.val f
         have hi := i.isLt
         have hj := j.isLt
-        rw [P₂.2, U.2] at hc
+        rw [P₂.property, U.property] at hc
         omega⟩
   have hbij : Function.Bijective invMap := by
     refine ⟨?_, fun ⟨R, hR⟩ ↦ ?_⟩
@@ -692,9 +701,9 @@ theorem colorPartitionCount_sum [Finite V] [Finite W] (G : SimpleGraph V) (H : S
         rwa [← Nat.card_eq_fintype_card]
       have hP1_le_k : Fintype.card P₁.parts ≤ k := by omega
       let i : Fin (k + 1) := ⟨Fintype.card P₁.parts, by omega⟩
-      let j : Fin (i.1 + 1) := ⟨#U, by dsimp [i]; omega⟩
-      have hP1_eq : Nat.card P₁.parts = i.1 := Nat.card_eq_fintype_card
-      have hP2_eq : Nat.card P₂.parts = k - j.1 := by
+      let j : Fin (i.val + 1) := ⟨#U, by dsimp [i]; omega⟩
+      have hP1_eq : Nat.card P₁.parts = i.val := Nat.card_eq_fintype_card
+      have hP2_eq : Nat.card P₂.parts = k - j.val := by
         rw [Nat.card_eq_fintype_card]; dsimp [j]; omega
       exact ⟨⟨i, j, ⟨P₁, hP1_eq⟩, ⟨P₂, hP2_eq⟩, ⟨U, rfl⟩, f⟩, Subtype.ext he_eq⟩
   have hcard := Fintype.card_of_bijective hbij
@@ -709,44 +718,45 @@ theorem colorPartitionCount_sum [Finite V] [Finite W] (G : SimpleGraph V) (H : S
       ∀ P₁ : {P : G.Partition // Nat.card P.parts = i},
         ∑ P₂ : {Q : H.Partition // Nat.card Q.parts = k - j},
           Fintype.card
-            (Σ (U : {U : Finset P₁.1.parts // #U = j}),
-              ({s : P₁.1.parts // s ∉ U.1} ↪ P₂.1.parts)) =
+            (Σ (U : {U : Finset P₁.val.parts // #U = j}),
+              ({s : P₁.val.parts // s ∉ U.val} ↪ P₂.val.parts)) =
         (Nat.choose i j * Nat.choose (k - j) (i - j) * (i - j)!) * H.colorPartitionCount (k - j) :=
     fun P₁ ↦ by
       have hinner :
           ∀ P₂ : {Q : H.Partition // Nat.card Q.parts = k - j},
             Fintype.card
-              (Σ (U : {U : Finset P₁.1.parts // #U = j}),
-                ({s : P₁.1.parts // s ∉ U.1} ↪ P₂.1.parts)) =
+              (Σ (U : {U : Finset P₁.val.parts // #U = j}),
+                ({s : P₁.val.parts // s ∉ U.val} ↪ P₂.val.parts)) =
               Nat.choose i j * Nat.choose (k - j) (i - j) * (i - j)! := fun P₂ ↦ by
         rw [Fintype.card_sigma]
         have hU_term :
-            ∀ U : {U : Finset P₁.1.parts // #U = j},
-              Fintype.card ({s : P₁.1.parts // s ∉ U.1} ↪ P₂.1.parts) =
+            ∀ U : {U : Finset P₁.val.parts // #U = j},
+              Fintype.card ({s : P₁.val.parts // s ∉ U.val} ↪ P₂.val.parts) =
                 Nat.choose (k - j) (i - j) * (i - j)! := fun U ↦ by
-          have hsp := Fintype.card_subtype_compl (α := P₁.1.parts) (fun s ↦ s ∈ U.1)
-          have hle := Fintype.card_subtype_le (α := P₁.1.parts) (fun s ↦ s ∈ U.1)
-          have hcU : Fintype.card {s : P₁.1.parts // s ∈ U.1} = #U.1 := Fintype.card_coe U.1
-          have hcP1 : Fintype.card P₁.1.parts = i := by
+          have hsp := Fintype.card_subtype_compl (α := P₁.val.parts) (fun s ↦ s ∈ U.val)
+          have hle := Fintype.card_subtype_le (α := P₁.val.parts) (fun s ↦ s ∈ U.val)
+          have hcU : Fintype.card {s : P₁.val.parts // s ∈ U.val} = #U.val := Fintype.card_coe U.val
+          have hcP1 : Fintype.card P₁.val.parts = i := by
             rw [← Nat.card_eq_fintype_card]
-            exact P₁.2
-          have hcU' : #U.1 = j := U.2
-          have hc1 : Fintype.card {s : P₁.1.parts // s ∉ U.1} = i - j := by omega
-          have hc2 : Fintype.card P₂.1.parts = k - j := by
+            exact P₁.property
+          have hcU' : #U.val = j := U.property
+          have hc1 : Fintype.card {s : P₁.val.parts // s ∉ U.val} = i - j := by omega
+          have hc2 : Fintype.card P₂.val.parts = k - j := by
             rw [← Nat.card_eq_fintype_card]
-            exact P₂.2
+            exact P₂.property
           rw [Fintype.card_embedding_eq, hc1, hc2, Nat.descFactorial_eq_factorial_mul_choose,
             mul_comm]
         have hU_card :
-            Fintype.card {U : Finset P₁.1.parts // #U = j} = Nat.choose i j := by
-          let S := (Finset.univ : Finset P₁.1.parts).powersetCard j
-          have heq : Fintype.card {U : Finset P₁.1.parts // #U = j} = #S := by
+            Fintype.card {U : Finset P₁.val.parts // #U = j} = Nat.choose i j := by
+          let S := (Finset.univ : Finset P₁.val.parts).powersetCard j
+          have heq : Fintype.card {U : Finset P₁.val.parts // #U = j} = #S := by
             rw [← Fintype.card_coe S]
             exact Fintype.card_congr
-              ⟨fun U ↦ ⟨U.1, Finset.mem_powersetCard.2 ⟨Finset.subset_univ _, U.2⟩⟩,
-               fun U ↦ ⟨U.1, (Finset.mem_powersetCard.1 U.2).2⟩,
+              ⟨fun U ↦ ⟨U.val, Finset.mem_powersetCard.2 ⟨Finset.subset_univ _, U.property⟩⟩,
+               fun U ↦ ⟨U.val, (Finset.mem_powersetCard.1 U.property).2⟩,
                fun _ ↦ rfl, fun _ ↦ rfl⟩
-          rw [heq, Finset.card_powersetCard, Finset.card_univ, ← Nat.card_eq_fintype_card, P₁.2]
+          rw [heq, Finset.card_powersetCard, Finset.card_univ, ← Nat.card_eq_fintype_card,
+              P₁.property]
         rw [Finset.sum_congr rfl fun U _ ↦ hU_term U, Finset.sum_const, Finset.card_univ,
           smul_eq_mul, hU_card, ← mul_assoc]
       rw [Finset.sum_congr rfl fun P₂ _ ↦ hinner P₂, Finset.sum_const, Finset.card_univ,
@@ -778,15 +788,15 @@ private def Iso.sumMergeVerticesRight (G : SimpleGraph V) (H : SimpleGraph W) (u
     | ⟨Sum.inr b, h⟩ => Sum.inr ⟨b, fun hb ↦ h (congrArg Sum.inr hb)⟩
   invFun := fun
     | Sum.inl a => ⟨Sum.inl a, Sum.inl_ne_inr⟩
-    | Sum.inr b => ⟨Sum.inr b.1, fun hb ↦ b.2 (Sum.inr.inj hb)⟩
+    | Sum.inr b => ⟨Sum.inr b.val, fun hb ↦ b.property (Sum.inr.inj hb)⟩
   left_inv := by
     rintro ⟨a | b, h⟩ <;> rfl
   right_inv := by
     rintro (a | ⟨b, hb⟩) <;> rfl
   map_rel_iff' {x y} := by
     rcases x with ⟨a₁ | b₁, h₁⟩ <;> rcases y with ⟨a₂ | b₂, h₂⟩
-    · have ha1 : (⟨Sum.inl a₁, h₁⟩ : {z : V ⊕ W // z ≠ .inr v}).1 ≠ .inr u := Sum.inl_ne_inr
-      have ha2 : (⟨Sum.inl a₂, h₂⟩ : {z : V ⊕ W // z ≠ .inr v}).1 ≠ .inr u := Sum.inl_ne_inr
+    · have ha1 : (⟨Sum.inl a₁, h₁⟩ : {z : V ⊕ W // z ≠ .inr v}).val ≠ .inr u := Sum.inl_ne_inr
+      have ha2 : (⟨Sum.inl a₂, h₂⟩ : {z : V ⊕ W // z ≠ .inr v}).val ≠ .inr u := Sum.inl_ne_inr
       simp [ha1, ha2]
     · refine ⟨fun h ↦ False.elim (by simp at h), fun h ↦ False.elim ?_⟩
       rw [mergeVertices_adj] at h

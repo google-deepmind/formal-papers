@@ -62,6 +62,11 @@ infinite Boolean algebras:
   `BooleanAlgebra.splittingNumber_freeProduct_set_nat_eq_zero`,
   `BooleanAlgebra.splittingNumber_freeProduct_set_nat_freeBooleanAlgebra_nat_ne_min`: countable
   atomless evaluations and examples illustrating the sharpness of `[IsAtomless]`.
+
+## References
+
+* Mario Jardón Santos, *A note on infinite partitions of free products of Boolean algebras*,
+  arXiv:2202.13451 (2022) (source licensed under CC BY 4.0).
 -/
 
 universe u
@@ -159,7 +164,7 @@ public theorem pseudointersectionNumber_freeProduct_le_left :
     · rintro ⟨a, haF, ha0⟩
       exact hF.1 ((hinj (ha0.trans (map_bot FreeProduct.inlHom).symm)) ▸ haF)
     · classical
-      choose pre hpreF hpreEq using fun x : K ↦ hKG x.2
+      choose pre hpreF hpreEq using fun x : K ↦ hKG x.property
       let K' : Finset A := K.attach.image pre
       have hK'F : (K' : Set A) ⊆ F := by
         intro a ha
@@ -176,7 +181,7 @@ public theorem pseudointersectionNumber_freeProduct_le_left :
           have hle := Finset.inf_le (f := (FreeProduct.inlHom (A := A) (B := B)) ∘ id) hmem
           simpa only [Function.comp_def, id_eq, hpreEq ⟨x, hx⟩] using hle
         · obtain ⟨y, -, rfl⟩ := Finset.mem_image.mp hx
-          have hle := Finset.inf_le (f := id) y.2
+          have hle := Finset.inf_le (f := id) y.property
           simpa only [Function.comp_def, id_eq, hpreEq y] using hle
       rw [← hmap, ← map_bot (FreeProduct.inlHom (A := A) (B := B))] at hinf
       exact hF.2 K' hK'F hK'n (hinj hinf)
@@ -210,18 +215,18 @@ private lemma hasPseudointersection_freeProduct_of_card_lt {F : Set (FreeProduct
   rcases F.eq_empty_or_nonempty with rfl | hFne
   · exact ⟨⊤, top_ne_bot, fun _ h ↦ False.elim h⟩
   · have hF_inter :
-        (⋂ c : F, (FreeProduct.clopensOrderIso A B c.1 :
+        (⋂ c : F, (FreeProduct.clopensOrderIso A B c.val :
           Set (StoneSpectrum A × StoneSpectrum B))).Nonempty := by
       by_contra hemp
       rw [Set.not_nonempty_iff_eq_empty] at hemp
       have hdisj : Disjoint (Set.univ : Set (StoneSpectrum A × StoneSpectrum B))
-          (⋂ c : F, (FreeProduct.clopensOrderIso A B c.1 :
+          (⋂ c : F, (FreeProduct.clopensOrderIso A B c.val :
             Set (StoneSpectrum A × StoneSpectrum B))) := by
         rw [hemp]; exact disjoint_bot_right
       obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subfamily_closed
-        (fun c : F ↦ (FreeProduct.clopensOrderIso A B c.1 :
+        (fun c : F ↦ (FreeProduct.clopensOrderIso A B c.val :
           Set (StoneSpectrum A × StoneSpectrum B)))
-        (fun c ↦ (FreeProduct.clopensOrderIso A B c.1).isClosed) hdisj
+        (fun c ↦ (FreeProduct.clopensOrderIso A B c.val).isClosed) hdisj
       rcases t.eq_empty_or_nonempty with rfl | htne
       · obtain ⟨U₀⟩ := StoneSpectrum.nonempty_iff_nontrivial.mpr (inferInstance : Nontrivial A)
         obtain ⟨V₀⟩ := StoneSpectrum.nonempty_iff_nontrivial.mpr (inferInstance : Nontrivial B)
@@ -231,20 +236,20 @@ private lemma hasPseudointersection_freeProduct_of_card_lt {F : Set (FreeProduct
         have hGF : (G : Set (FreeProduct A B)) ⊆ F := by
           intro x hx
           obtain ⟨c, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hx)
-          exact c.2
+          exact c.property
         have hGn : G.Nonempty := by
           obtain ⟨c, hc⟩ := htne
-          exact ⟨c.1, Finset.mem_image.mpr ⟨c, hc, rfl⟩⟩
+          exact ⟨c.val, Finset.mem_image.mpr ⟨c, hc, rfl⟩⟩
         have hz : G.inf id ≠ ⊥ := hF.2 G hGF hGn
         obtain ⟨p, hp⟩ := nonempty_clopensOrderIso_of_ne_bot hz
         refine Set.disjoint_left.mp ht (Set.mem_univ p) (Set.mem_iInter₂.mpr fun c hc ↦ ?_)
-        have hle : G.inf id ≤ c.1 := Finset.inf_le (Finset.mem_image.mpr ⟨c, hc, rfl⟩)
+        have hle : G.inf id ≤ c.val := Finset.inf_le (Finset.mem_image.mpr ⟨c, hc, rfl⟩)
         exact (FreeProduct.clopensOrderIso A B).monotone hle hp
     obtain ⟨⟨U₀, V₀⟩, hUV⟩ := hF_inter
     have hrect_mem : ∀ c : F, ∃ a : A, ∃ b : B,
-        a ∈ U₀ ∧ b ∈ V₀ ∧ FreeProduct.rect a b ≤ c.1 := fun c ↦ by
-      obtain ⟨k, a', b', hceq⟩ := FreeProduct.exists_fin_rect_eq c.1
-      have hp : (U₀, V₀) ∈ FreeProduct.clopensOrderIso A B c.1 := Set.mem_iInter.mp hUV c
+        a ∈ U₀ ∧ b ∈ V₀ ∧ FreeProduct.rect a b ≤ c.val := fun c ↦ by
+      obtain ⟨k, a', b', hceq⟩ := FreeProduct.exists_fin_rect_eq c.val
+      have hp : (U₀, V₀) ∈ FreeProduct.clopensOrderIso A B c.val := Set.mem_iInter.mp hUV c
       rw [hceq, mem_clopensOrderIso_finsetSup_iff] at hp
       obtain ⟨i, -, hi⟩ := hp
       rw [FreeProduct.clopensOrderIso_rect, TopologicalSpace.Clopens.mem_prod,
@@ -353,8 +358,8 @@ public theorem splittingNumber_freeProduct_eq_min {A B : Type u} [BooleanAlgebra
   have hSAleph0 : ℵ₀ ≤ #S := Cardinal.aleph0_le_mk_set.mpr hSinf
   have hdecomp : ∀ s : S, ∃ (k : ℕ) (a : Fin k → A) (b : Fin k → B),
       (∀ i, a i ≠ ⊥ ∧ b i ≠ ⊥) ∧ (Pairwise fun i j ↦ Disjoint (a i) (a j)) ∧
-      s.1 = Finset.univ.sup fun i ↦ FreeProduct.rect (a i) (b i) :=
-    fun s ↦ FreeProduct.exists_fin_disjoint_left_rect_eq s.1
+      s.val = Finset.univ.sup fun i ↦ FreeProduct.rect (a i) (b i) :=
+    fun s ↦ FreeProduct.exists_fin_disjoint_left_rect_eq s.val
   choose k a b hne hdisj hs_eq using hdecomp
   let SA : Set A := Set.range fun p : (Σ s : S, Fin (k s)) ↦ a p.1 p.2
   have hSA_card : #SA < splittingNumber A :=
@@ -374,9 +379,9 @@ public theorem splittingNumber_freeProduct_eq_min {A B : Type u} [BooleanAlgebra
     · exact Or.inr (sdiff_eq_bot_iff.mp (by
         simpa [sdiff_eq] using hu_ns (a s i) ⟨⟨s, i⟩, rfl⟩ h1))
   let S' : Set S := {s : S | ∃ i : Fin (k s), u ≤ a s i}
-  have hi_exists : ∀ s : S', ∃ i : Fin (k s.1), u ≤ a s.1 i := fun s ↦ s.2
+  have hi_exists : ∀ s : S', ∃ i : Fin (k s.val), u ≤ a s.val i := fun s ↦ s.property
   choose iFn hiFn using hi_exists
-  let SB : Set B := Set.range fun s : S' ↦ b s.1 (iFn s)
+  let SB : Set B := Set.range fun s : S' ↦ b s.val (iFn s)
   have hSB_card : #SB < splittingNumber B :=
     (Cardinal.mk_range_le.trans (Cardinal.mk_set_le S')).trans_lt
       (hlt.trans_le (min_le_right _ _))
@@ -384,15 +389,15 @@ public theorem splittingNumber_freeProduct_eq_min {A B : Type u} [BooleanAlgebra
     hSB_card.not_ge (splittingNumber_le_of_isSplittingFamily hSB)
   have hbotB : ⊥ ∉ SB := by
     rintro ⟨s, hs⟩
-    exact (hne s.1 (iFn s)).2 hs
+    exact (hne s.val (iFn s)).2 hs
   rw [isSplittingFamily_iff] at hSB_not
   push Not at hSB_not
   obtain ⟨v, hv0, hv_ns⟩ := hSB_not hbotB
-  have hv_dich : ∀ s : S', v ⊓ b s.1 (iFn s) = ⊥ ∨ v ≤ b s.1 (iFn s) := fun s ↦ by
-    by_cases h1 : v ⊓ b s.1 (iFn s) = ⊥
+  have hv_dich : ∀ s : S', v ⊓ b s.val (iFn s) = ⊥ ∨ v ≤ b s.val (iFn s) := fun s ↦ by
+    by_cases h1 : v ⊓ b s.val (iFn s) = ⊥
     · exact Or.inl h1
     · exact Or.inr (sdiff_eq_bot_iff.mp (by
-        simpa [sdiff_eq] using hv_ns (b s.1 (iFn s)) ⟨s, rfl⟩ h1))
+        simpa [sdiff_eq] using hv_ns (b s.val (iFn s)) ⟨s, rfl⟩ h1))
   let c : FreeProduct A B := FreeProduct.rect u v
   have hc0 : c ≠ ⊥ := FreeProduct.rect_ne_bot_iff.mpr ⟨hu0, hv0⟩
   obtain ⟨s, hs, hcs, hcsc⟩ := hS.2 c hc0
@@ -407,7 +412,7 @@ public theorem splittingNumber_freeProduct_eq_min {A B : Type u} [BooleanAlgebra
         exact hu0 (le_bot_iff.mp hle_bot)
     rcases hv_dich ⟨s₀, hs'⟩ with hv_bot | hv_le
     · apply hcs
-      change c ⊓ s₀.1 = ⊥
+      change c ⊓ s₀.val = ⊥
       rw [hs_eq s₀, Finset.sup_inf_distrib_left]
       refine le_bot_iff.mp (Finset.sup_le fun j _ ↦ ?_)
       change FreeProduct.rect u v ⊓ FreeProduct.rect (a s₀ j) (b s₀ j) ≤ ⊥
@@ -420,13 +425,13 @@ public theorem splittingNumber_freeProduct_eq_min {A B : Type u} [BooleanAlgebra
         calc
           c ≤ FreeProduct.rect (a s₀ (iFn ⟨s₀, hs'⟩)) (b s₀ (iFn ⟨s₀, hs'⟩)) :=
             FreeProduct.rect_le_rect_iff.mpr (Or.inr (Or.inr ⟨hiFn ⟨s₀, hs'⟩, hv_le⟩))
-          _ ≤ s₀.1 := by
+          _ ≤ s₀.val := by
             rw [hs_eq s₀]
             exact Finset.le_sup (f := fun j ↦ FreeProduct.rect (a s₀ j) (b s₀ j))
               (Finset.mem_univ (iFn ⟨s₀, hs'⟩))
       exact (sdiff_eq c s).symm.trans (sdiff_eq_bot_iff.mpr hcle)
   · apply hcs
-    change c ⊓ s₀.1 = ⊥
+    change c ⊓ s₀.val = ⊥
     rw [hs_eq s₀, Finset.sup_inf_distrib_left]
     refine le_bot_iff.mp (Finset.sup_le fun j _ ↦ ?_)
     change FreeProduct.rect u v ⊓ FreeProduct.rect (a s₀ j) (b s₀ j) ≤ ⊥
@@ -547,8 +552,8 @@ public theorem min_pseudointersectionNumber_partitionNumber_le_partitionNumber_f
   have hP_aleph0 : ℵ₀ ≤ #P := Cardinal.aleph0_le_mk_set.mpr hPinf
   have hdecomp : ∀ p : P, ∃ (k : ℕ) (a : Fin k → A) (b : Fin k → B),
       (∀ i, a i ≠ ⊥ ∧ b i ≠ ⊥) ∧ (Pairwise fun i j ↦ Disjoint (a i) (a j)) ∧
-      p.1 = Finset.univ.sup fun i ↦ FreeProduct.rect (a i) (b i) :=
-    fun p ↦ FreeProduct.exists_fin_disjoint_left_rect_eq p.1
+      p.val = Finset.univ.sup fun i ↦ FreeProduct.rect (a i) (b i) :=
+    fun p ↦ FreeProduct.exists_fin_disjoint_left_rect_eq p.val
   choose k a b hne hdisj hp_eq using hdecomp
   let I := Σ p : P, Fin (k p)
   let aI : I → A := fun α ↦ a α.1 α.2
@@ -558,12 +563,12 @@ public theorem min_pseudointersectionNumber_partitionNumber_le_partitionNumber_f
     have hk_pos : ∀ p : P, 0 < k p := fun p ↦ by
       by_contra h0
       have hkz : k p = 0 := Nat.eq_zero_of_not_pos h0
-      have hp0 : p.1 = ⊥ := by
+      have hp0 : p.val = ⊥ := by
         rw [hp_eq p]
         exact le_bot_iff.mp (Finset.sup_le fun i _ ↦ by
-          have hi : i.1 < 0 := hkz ▸ i.2
+          have hi : i.val < 0 := hkz ▸ i.isLt
           exact False.elim (Nat.not_lt_zero _ hi))
-      exact hP.1.1 (hp0 ▸ p.2)
+      exact hP.1.1 (hp0 ▸ p.property)
     let emb : P → I := fun p ↦ ⟨p, ⟨0, hk_pos p⟩⟩
     have hemb : Function.Injective emb := fun p₁ p₂ h ↦ congrArg Sigma.fst h
     have _ : Infinite P := Set.infinite_coe_iff.mpr hPinf
@@ -576,11 +581,12 @@ public theorem min_pseudointersectionNumber_partitionNumber_le_partitionNumber_f
     · subst hp
       have hi : i₁ ≠ i₂ := fun heq ↦ hne_idx (congrArg (Sigma.mk p₁) heq)
       exact FreeProduct.disjoint_rect_iff.mpr (Or.inl (hdisj p₁ hi))
-    · have hp_disj : Disjoint p₁.1 p₂.1 := hP.1.2 p₁.2 p₂.2 fun heq ↦ hp (Subtype.ext heq)
-      have h1 : FreeProduct.rect (aI ⟨p₁, i₁⟩) (bI ⟨p₁, i₁⟩) ≤ p₁.1 := by
+    · have hp_disj : Disjoint p₁.val p₂.val :=
+        hP.1.2 p₁.property p₂.property fun heq ↦ hp (Subtype.ext heq)
+      have h1 : FreeProduct.rect (aI ⟨p₁, i₁⟩) (bI ⟨p₁, i₁⟩) ≤ p₁.val := by
         rw [hp_eq p₁]
         exact Finset.le_sup (f := fun i ↦ FreeProduct.rect (a p₁ i) (b p₁ i)) (Finset.mem_univ i₁)
-      have h2 : FreeProduct.rect (aI ⟨p₂, i₂⟩) (bI ⟨p₂, i₂⟩) ≤ p₂.1 := by
+      have h2 : FreeProduct.rect (aI ⟨p₂, i₂⟩) (bI ⟨p₂, i₂⟩) ≤ p₂.val := by
         rw [hp_eq p₂]
         exact Finset.le_sup (f := fun i ↦ FreeProduct.rect (a p₂ i) (b p₂ i)) (Finset.mem_univ i₂)
       exact hp_disj.mono h1 h2
@@ -785,7 +791,8 @@ public theorem not_isAtomless_freeProduct_set_nat :
   intro h
   let a₀ : FreeProduct (Set ℕ) (Set ℕ) := FreeProduct.rect ({0} : Set ℕ) ({0} : Set ℕ)
   have ha₀ : ⊥ < a₀ := bot_lt_iff_ne_bot.mpr
-    (FreeProduct.rect_ne_bot_iff.mpr ⟨Set.singleton_ne_empty 0, Set.singleton_ne_empty 0⟩)
+    (FreeProduct.rect_ne_bot_iff.mpr
+      ⟨(Set.singleton_nonempty 0).ne_empty, (Set.singleton_nonempty 0).ne_empty⟩)
   obtain ⟨c, hc0, hca⟩ := h.exists_lt_lt a₀ ha₀
   obtain ⟨u, v, hu, hv, huc⟩ := FreeProduct.exists_rect_le_of_ne_bot hc0.ne'
   have hua : FreeProduct.rect u v ≤ a₀ := huc.trans hca.le
@@ -794,11 +801,11 @@ public theorem not_isAtomless_freeProduct_set_nat :
   · exact hv hv0
   · have hu_eq : u = ({0} : Set ℕ) :=
       Set.Subset.antisymm hu_sub (Set.singleton_subset_iff.mpr <| by
-        obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hu
+        obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hu
         exact (Set.mem_singleton_iff.mp (hu_sub hx)) ▸ hx)
     have hv_eq : v = ({0} : Set ℕ) :=
       Set.Subset.antisymm hv_sub (Set.singleton_subset_iff.mpr <| by
-        obtain ⟨y, hy⟩ := Set.nonempty_iff_ne_empty.mpr hv
+        obtain ⟨y, hy⟩ := Set.ne_empty_iff_nonempty.mp hv
         exact (Set.mem_singleton_iff.mp (hv_sub hy)) ▸ hy)
     have ha_le_c : a₀ ≤ c := calc
       a₀ = FreeProduct.rect u v := by rw [hu_eq, hv_eq]

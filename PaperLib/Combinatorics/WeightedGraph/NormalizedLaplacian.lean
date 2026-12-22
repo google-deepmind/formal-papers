@@ -56,6 +56,8 @@ quotient identity. All results are proved under standard Lean axioms.
   Mathematical Society, Providence, RI, 2018.
 - M. Keller, D. Lenz, and R. K. Wojciechowski, *Graphs and Discrete Dirichlet Spaces*, Grundlehren
   der mathematischen Wissenschaften 358, Springer, Cham, 2021.
+* Mohamed Jleli, Bessem Samet, *A Capacitary Approach to Semilinear Elliptic Inequalities with
+  Potentials on Weighted Graphs*, arXiv:2606.19650 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

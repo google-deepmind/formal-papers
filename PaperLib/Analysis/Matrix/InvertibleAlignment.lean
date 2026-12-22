@@ -63,6 +63,9 @@ under standard Lean axioms:
   `doi:10.1137/17M1150189`
 - P. H. Schönemann, *A Generalized Solution of the Orthogonal Procrustes Problem*, Psychometrika
   31(1), 1–10, 1966. `doi:10.1007/BF02289451`
+* Cong Ma, Yuanxin Li, Yuejie Chi, *Beyond Procrustes: Balancing-Free Gradient Descent for
+  Asymmetric Low-Rank Matrix Sensing*, arXiv:2101.05113 (2021) (source licensed under CC BY
+  4.0).
 
 ## Tags
 

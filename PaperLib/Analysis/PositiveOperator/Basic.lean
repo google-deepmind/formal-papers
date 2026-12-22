@@ -34,6 +34,11 @@ bounded positive operators on Hilbert spaces:
 * `ContinuousLinearMap.norm_cfc_modulus_of_monotoneOn`
 * `ContinuousLinearMap.exists_norm_add_lt_add_norm_finTwo`
 * `ContinuousLinearMap.exists_norm_sub_eq_norm_add_finTwo`
+
+## References
+
+* Farzaneh Pouladi Najafabadi, Hamid Reza Moradi, *Advanced Refinements of Numerical Radius
+  Inequalities*, arXiv:2011.08443 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -179,15 +179,15 @@ theorem dualDistrib_contraction_apply [Finite ι]
         singleSlotInsertEquiv_tmul_tprod, dualDistrib_apply, TensorProduct.tmul_smul, smul_eq_mul]
       rw [Fintype.prod_eq_mul_prod_subtype_ne
         (fun i ↦ f i (Function.subtypeNeLift j m v i)) j, Function.subtypeNeLift_compl_self]
-      have hprod : (∏ i : { x // x ≠ j }, f i.1 (Function.subtypeNeLift j m v i.1)) =
-          ∏ i : ({j}ᶜ : Set ι), f i.1 (m i) := by
+      have hprod : (∏ i : { x // x ≠ j }, f i.val (Function.subtypeNeLift j m v i.val)) =
+          ∏ i : ({j}ᶜ : Set ι), f i.val (m i) := by
         refine Finset.prod_equiv
-          { toFun := fun i ↦ ⟨i.1, i.2⟩
-            invFun := fun i ↦ ⟨i.1, i.2⟩
+          { toFun := fun i ↦ ⟨i.val, i.property⟩
+            invFun := fun i ↦ ⟨i.val, i.property⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl }
           (fun _ ↦ by simp)
-          (fun i _ ↦ by rw [Function.subtypeNeLift_compl_of_ne j m v i.1 i.2]; rfl)
+          (fun i _ ↦ by rw [Function.subtypeNeLift_compl_of_ne j m v i.val i.property]; rfl)
       rw [hprod]
     | add x y hx hy =>
       simp only [map_add, TensorProduct.tmul_add, hx, hy]
@@ -359,7 +359,7 @@ theorem ker_lid_comp_map_eq_range_mapIncl {A B : Type*}
           simp only [TensorProduct.map_tmul, TensorProduct.mapIncl, LinearMap.coe_comp,
             Function.comp_apply, Submodule.coe_subtype, LinearMap.id_coe, id_eq, p,
             LinearMap.coe_mk, AddHom.coe_mk, Submodule.topEquiv_symm_apply_coe,
-            LinearEquiv.coe_coe, TensorProduct.lid_tmul, TensorProduct.sub_tmul,
+            LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul, TensorProduct.sub_tmul,
             TensorProduct.smul_tmul, sub_add_cancel]
         | add z₁ z₂ hz₁ hz₂ =>
           rw [map_add, map_add, map_add, TensorProduct.tmul_add, add_add_add_comm, ← hz₁, ← hz₂]
@@ -373,7 +373,7 @@ theorem ker_lid_comp_map_eq_range_mapIncl {A B : Type*}
     | tmul x y =>
       simp only [TensorProduct.mapIncl, LinearMap.coe_comp, Function.comp_apply,
         TensorProduct.map_tmul, Submodule.coe_subtype, LinearMap.id_coe, id_eq]
-      rw [x.2, TensorProduct.zero_tmul, map_zero]
+      rw [x.property, TensorProduct.zero_tmul, map_zero]
     | add w₁ w₂ hw₁ hw₂ =>
       rw [map_add, map_add, hw₁, hw₂, add_zero]
 
@@ -499,13 +499,13 @@ theorem mem_slotSubspace_iff {j : ι} {ℓ : ℙ K (V j)} {T : ⨂[K] i, V i} :
   · rintro ⟨_, ⟨z, rfl⟩, rfl⟩
     induction z with
     | tmul x y =>
-      have hx : x.1 ∈ K ∙ ℓ.rep := by
+      have hx : x.val ∈ K ∙ ℓ.rep := by
         rw [← ℓ.submodule_eq]
-        exact x.2
+        exact x.property
       rcases Submodule.mem_span_singleton.mp hx with ⟨c, hcx⟩
-      refine ⟨c • y.1, ?_⟩
+      refine ⟨c • y.val, ?_⟩
       simp only [TensorProduct.mapIncl, TensorProduct.map_tmul, Submodule.coe_subtype, ← hcx,
-        TensorProduct.smul_tmul, LinearEquiv.coe_coe]
+        TensorProduct.smul_tmul, LinearEquiv.coe_toLinearMap]
     | add z₁ z₂ hz₁ hz₂ =>
       rcases hz₁ with ⟨w₁, hw₁⟩
       rcases hz₂ with ⟨w₂, hw₂⟩
@@ -551,14 +551,14 @@ theorem annihilatorSubspace_eq_span (j : ι) (ℓ : ℙ K (V j)) :
     induction w with
     | tmul x y =>
       simp only [TensorProduct.mapIncl, TensorProduct.map_tmul, Submodule.coe_subtype,
-        LinearEquiv.coe_coe]
+        LinearEquiv.coe_toLinearMap]
       induction (y : ⨂[K] i : ({j}ᶜ : Set ι), Module.Dual K (V i)) using
           PiTensorProduct.induction_on with
       | smul_tprod r m =>
         rw [TensorProduct.tmul_smul, map_smul, singleSlotInsertEquiv_tmul_tprod]
         refine Submodule.smul_mem _ r (Submodule.subset_span ?_)
-        exact ⟨Function.subtypeNeLift j m x.1,
-          by rw [Function.subtypeNeLift_compl_self]; exact x.2, rfl⟩
+        exact ⟨Function.subtypeNeLift j m x.val,
+          by rw [Function.subtypeNeLift_compl_self]; exact x.property, rfl⟩
       | add y₁ y₂ hy₁ hy₂ =>
         rw [TensorProduct.tmul_add, map_add]
         exact Submodule.add_mem _ hy₁ hy₂
@@ -577,7 +577,7 @@ theorem annihilatorSubspace_eq_comap_dualAnnihilator [Finite ι] [∀ i, FiniteD
       (slotSubspace K V j ℓ).dualAnnihilator.comap PiTensorProduct.dualDistrib := by
   ext T
   rw [mem_annihilatorSubspace_iff_contraction_rep, Submodule.mem_comap]
-  simp_rw [Submodule.mem_dualAnnihilator, ← LinearMap.mem_ker, ← IsConcreteLE.le_iff]
+  simp_rw [Submodule.mem_dualAnnihilator, ← LinearMap.mem_ker, ← le_iff_mem_imp_mem]
   refine ⟨fun hT ↦ ?_, fun hT ↦ ?_⟩
   · rw [slotSubspace_eq_span, Submodule.span_le]
     rintro _ ⟨m, hmj, rfl⟩
@@ -619,17 +619,17 @@ theorem finrank_annihilatorSubspace_of_finrank_eq_two [Fintype ι]
         simp [h10]⟩
       map_add' x y := by ext; simp [TensorProduct.tmul_add]
       map_smul' c x := by ext; simp [TensorProduct.tmul_smul]
-      invFun T := contraction K V j (b 1) T.1
+      invFun T := contraction K V j (b 1) T.val
       left_inv x := by simp
       right_inv T := by
         ext
-        have hT0 : contraction K V j (b 0) T.1 = 0 :=
-          hb₀.symm ▸ mem_annihilatorSubspace_iff_contraction_rep.mp T.2
-        have hsum := sum_singleSlotInsertEquiv_dualBasis_tmul_contraction j b T.1
+        have hT0 : contraction K V j (b 0) T.val = 0 :=
+          hb₀.symm ▸ mem_annihilatorSubspace_iff_contraction_rep.mp T.property
+        have hsum := sum_singleSlotInsertEquiv_dualBasis_tmul_contraction j b T.val
         rw [Fin.sum_univ_two, hT0, TensorProduct.tmul_zero, map_zero, zero_add] at hsum
         exact hsum }
   rw [← e.finrank_eq,
-    finrank_piTensorProduct_dual_of_finrank_eq_two (fun i : ({j}ᶜ : Set ι) ↦ hV i.1),
+    finrank_piTensorProduct_dual_of_finrank_eq_two (fun i : ({j}ᶜ : Set ι) ↦ hV i.val),
     Fintype.card_compl_set, Set.card_singleton]
 
 /-- For distinct lines `ℓ₁ ≠ ℓ₂` in `ℙ K (V j)` of a `2`-dimensional space `V j`, the annihilator
@@ -670,7 +670,7 @@ theorem map_contraction_annihilatorSubspace_of_ne {i j : ι} (hji : j ≠ i)
   · rintro _ ⟨g, hgj, rfl⟩
     obtain ⟨α, hα⟩ := Module.Projective.exists_dual_eq_one K hv
     let g' : ∀ r : {r : ι // r ≠ i}, Module.Dual K (V r) :=
-      fun r ↦ g ⟨r.1, Set.mem_compl_singleton_iff.mpr r.2⟩
+      fun r ↦ g ⟨r.val, Set.mem_compl_singleton_iff.mpr r.property⟩
     refine Submodule.subset_span ⟨_, ⟨Function.subtypeNeLift i g' α, ?_, rfl⟩, ?_⟩
     · rw [Function.subtypeNeLift_of_neq (M := fun r ↦ Module.Dual K (V r)) i g' α j hji]
       exact hgj
@@ -678,7 +678,7 @@ theorem map_contraction_annihilatorSubspace_of_ne {i j : ι} (hji : j ≠ i)
       congr 1
       funext r
       exact Function.subtypeNeLift_coe (M := fun r ↦ Module.Dual K (V r)) i g' α
-        ⟨r.1, Set.mem_compl_singleton_iff.mp r.2⟩
+        ⟨r.val, Set.mem_compl_singleton_iff.mp r.property⟩
 
 end SlotSubspaces
 

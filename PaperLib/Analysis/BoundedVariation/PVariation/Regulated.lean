@@ -325,17 +325,17 @@ private lemma holderWith_of_disjoint_tents {ι : Type*} {r : ℝ≥0} (hr0 : 0 <
 private lemma dyadicTent_block_lower {p q : ℝ} (hp_pos : 0 < p) {r : ℝ≥0} (hr_eq : (r : ℝ) = 1 / q)
     {M : ℕ → ℕ} (hM1 : ∀ k, 1 ≤ M k) {f : ℝ → ℝ}
     (hfon : ∀ (k : ℕ) (j : Fin (M k)), ∀ x ∈ Ioo
-      ((2 : ℝ)⁻¹ ^ (k + 1) + (j.1 : ℝ) * ((2 : ℝ)⁻¹ ^ (k + 1) / (M k : ℝ)))
-      ((2 : ℝ)⁻¹ ^ (k + 1) + ((j.1 : ℝ) + 1) * ((2 : ℝ)⁻¹ ^ (k + 1) / (M k : ℝ))),
+      ((2 : ℝ)⁻¹ ^ (k + 1) + (j.val : ℝ) * ((2 : ℝ)⁻¹ ^ (k + 1) / (M k : ℝ)))
+      ((2 : ℝ)⁻¹ ^ (k + 1) + ((j.val : ℝ) + 1) * ((2 : ℝ)⁻¹ ^ (k + 1) / (M k : ℝ))),
       f x = tentFn r
-        ((2 : ℝ)⁻¹ ^ (k + 1) + (j.1 : ℝ) * ((2 : ℝ)⁻¹ ^ (k + 1) / (M k : ℝ)))
-        ((2 : ℝ)⁻¹ ^ (k + 1) + ((j.1 : ℝ) + 1) * ((2 : ℝ)⁻¹ ^ (k + 1) / (M k : ℝ))) x)
+        ((2 : ℝ)⁻¹ ^ (k + 1) + (j.val : ℝ) * ((2 : ℝ)⁻¹ ^ (k + 1) / (M k : ℝ)))
+        ((2 : ℝ)⁻¹ ^ (k + 1) + ((j.val : ℝ) + 1) * ((2 : ℝ)⁻¹ ^ (k + 1) / (M k : ℝ))) x)
     (hfout : ∀ x, (∀ (k : ℕ) (j : Fin (M k)), x ∉ Ioo
-      ((2 : ℝ)⁻¹ ^ (k + 1) + (j.1 : ℝ) * ((2 : ℝ)⁻¹ ^ (k + 1) / (M k : ℝ)))
-      ((2 : ℝ)⁻¹ ^ (k + 1) + ((j.1 : ℝ) + 1) * ((2 : ℝ)⁻¹ ^ (k + 1) / (M k : ℝ)))) → f x = 0)
+      ((2 : ℝ)⁻¹ ^ (k + 1) + (j.val : ℝ) * ((2 : ℝ)⁻¹ ^ (k + 1) / (M k : ℝ)))
+      ((2 : ℝ)⁻¹ ^ (k + 1) + ((j.val : ℝ) + 1) * ((2 : ℝ)⁻¹ ^ (k + 1) / (M k : ℝ)))) → f x = 0)
     (hsub_block : ∀ (k : ℕ) (j : Fin (M k)), Ioo
-      ((2 : ℝ)⁻¹ ^ (k + 1) + (j.1 : ℝ) * ((2 : ℝ)⁻¹ ^ (k + 1) / (M k : ℝ)))
-      ((2 : ℝ)⁻¹ ^ (k + 1) + ((j.1 : ℝ) + 1) * ((2 : ℝ)⁻¹ ^ (k + 1) / (M k : ℝ))) ⊆
+      ((2 : ℝ)⁻¹ ^ (k + 1) + (j.val : ℝ) * ((2 : ℝ)⁻¹ ^ (k + 1) / (M k : ℝ)))
+      ((2 : ℝ)⁻¹ ^ (k + 1) + ((j.val : ℝ) + 1) * ((2 : ℝ)⁻¹ ^ (k + 1) / (M k : ℝ))) ⊆
       Ioo ((2 : ℝ)⁻¹ ^ (k + 1)) ((2 : ℝ)⁻¹ ^ k))
     (hfp : HasFinitePVariationOn p f (Icc 0 1)) (k : ℕ) :
     ((2 : ℝ)⁻¹ ^ (k + 2)) ^ (p / q) * (M k : ℝ) ^ (1 - p / q) ≤
@@ -375,10 +375,10 @@ private lemma dyadicTent_block_lower {p q : ℝ} (hp_pos : 0 < p) {r : ℝ≥0} 
         dsimp only [u, step]; push_cast; ring
       have hw_eq : (2 : ℝ)⁻¹ ^ (k' + 1) / (M k' : ℝ) = w k' := rfl
       rw [h2j, hw_eq, Set.mem_Ioo] at hmem
-      have hj_gt : j'.1 < j := by
-        exact_mod_cast (by nlinarith [hmem.1, hw_pos k'] : (j'.1 : ℝ) < j)
-      have hj_lt : j < j'.1 + 1 := by
-        exact_mod_cast (by nlinarith [hmem.2, hw_pos k'] : (j : ℝ) < j'.1 + 1)
+      have hj_gt : j'.val < j := by
+        exact_mod_cast (by nlinarith [hmem.1, hw_pos k'] : (j'.val : ℝ) < j)
+      have hj_lt : j < j'.val + 1 := by
+        exact_mod_cast (by nlinarith [hmem.2, hw_pos k'] : (j : ℝ) < j'.val + 1)
       omega
     · have hp2 : (2 : ℝ)⁻¹ ^ k' ≤ (2 : ℝ)⁻¹ ^ (k + 1) :=
         pow_le_pow_of_le_one (by positivity) (by norm_num) (Nat.succ_le_of_lt hk')
@@ -445,16 +445,16 @@ theorem exists_continuous_hasFinitePVariationOn_and_not_hasFinitePVariationOn {p
   let w : ℕ → ℝ := fun k ↦ (2 : ℝ)⁻¹ ^ (k + 1) / (M k : ℝ)
   have hw_pos : ∀ k : ℕ, 0 < w k := fun k ↦ by
     have : 0 < (M k : ℝ) := Nat.cast_pos.mpr (hM1 k); positivity
-  let a : ι → ℝ := fun idx ↦ (2 : ℝ)⁻¹ ^ (idx.1 + 1) + (idx.2.1 : ℝ) * w idx.1
-  let b : ι → ℝ := fun idx ↦ (2 : ℝ)⁻¹ ^ (idx.1 + 1) + ((idx.2.1 : ℝ) + 1) * w idx.1
+  let a : ι → ℝ := fun idx ↦ (2 : ℝ)⁻¹ ^ (idx.1 + 1) + (idx.2.val : ℝ) * w idx.1
+  let b : ι → ℝ := fun idx ↦ (2 : ℝ)⁻¹ ^ (idx.1 + 1) + ((idx.2.val : ℝ) + 1) * w idx.1
   have hsub_block : ∀ idx : ι,
       Ioo (a idx) (b idx) ⊆ Ioo ((2 : ℝ)⁻¹ ^ (idx.1 + 1)) ((2 : ℝ)⁻¹ ^ idx.1) := by
     rintro ⟨k, j⟩ x ⟨hxa, hxb⟩
     have hMp : 0 < (M k : ℝ) := Nat.cast_pos.mpr (hM1 k)
-    have hjM : (j.1 : ℝ) + 1 ≤ (M k : ℝ) := by exact_mod_cast j.isLt
-    have hj_le : ((j.1 : ℝ) + 1) * w k ≤ (2 : ℝ)⁻¹ ^ (k + 1) :=
+    have hjM : (j.val : ℝ) + 1 ≤ (M k : ℝ) := by exact_mod_cast j.isLt
+    have hj_le : ((j.val : ℝ) + 1) * w k ≤ (2 : ℝ)⁻¹ ^ (k + 1) :=
       (mul_le_mul_of_nonneg_right hjM (hw_pos k).le).trans_eq (mul_div_cancel₀ _ hMp.ne')
-    have h0 : 0 ≤ (j.1 : ℝ) * w k := mul_nonneg (Nat.cast_nonneg _) (hw_pos k).le
+    have h0 : 0 ≤ (j.val : ℝ) * w k := mul_nonneg (Nat.cast_nonneg _) (hw_pos k).le
     have hhalf : (2 : ℝ)⁻¹ ^ (k + 1) + (2 : ℝ)⁻¹ ^ (k + 1) = (2 : ℝ)⁻¹ ^ k := by
       rw [pow_succ]; ring
     exact ⟨by dsimp only [a] at hxa; linarith, by dsimp only [b] at hxb; linarith⟩
@@ -467,11 +467,11 @@ theorem exists_continuous_hasFinitePVariationOn_and_not_hasFinitePVariationOn {p
     · have hp2 : (2 : ℝ)⁻¹ ^ k₂ ≤ (2 : ℝ)⁻¹ ^ (k₁ + 1) :=
         pow_le_pow_of_le_one (by positivity) (by norm_num) (Nat.succ_le_of_lt hk)
       linarith [hblk₁.1, hblk₂.2]
-    · have hj_ne : j₁.1 ≠ j₂.1 := fun hj ↦ hne (Sigma.ext rfl (heq_of_eq (Fin.ext hj)))
+    · have hj_ne : j₁.val ≠ j₂.val := fun hj ↦ hne (Sigma.ext rfl (heq_of_eq (Fin.ext hj)))
       rcases lt_or_gt_of_ne hj_ne with hj | hj
-      · have hle : (j₁.1 : ℝ) + 1 ≤ (j₂.1 : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hj
+      · have hle : (j₁.val : ℝ) + 1 ≤ (j₂.val : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hj
         dsimp only [a, b] at hx₁ hx₂; nlinarith [hw_pos k₁, hx₁.2, hx₂.1]
-      · have hle : (j₂.1 : ℝ) + 1 ≤ (j₁.1 : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hj
+      · have hle : (j₂.val : ℝ) + 1 ≤ (j₁.val : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hj
         dsimp only [a, b] at hx₁ hx₂; nlinarith [hw_pos k₁, hx₂.2, hx₁.1]
     · have hp2 : (2 : ℝ)⁻¹ ^ k₁ ≤ (2 : ℝ)⁻¹ ^ (k₂ + 1) :=
         pow_le_pow_of_le_one (by positivity) (by norm_num) (Nat.succ_le_of_lt hk)

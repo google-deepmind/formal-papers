@@ -29,6 +29,12 @@ comparisons (`≺≺_S`), and concrete witnesses for fractional Musielak--Sobole
    example with `s * ℓ < d ≤ s * m` (`d = 3, s = 3/4, ℓ = 2, m = 4`) satisfying
    `FracDonaldsonTrudinger`, and failure of `FracDonaldsonTrudinger` for `p = 10` in
    `d = 3, s = 1/2`.
+
+## References
+
+* Anouar Bahrouni, Hlel Missaoui, Hichem Ounaies, *On the fractional Musielak-Sobolev spaces in
+  R d : Embedding results & applications*, arXiv:2302.09073 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

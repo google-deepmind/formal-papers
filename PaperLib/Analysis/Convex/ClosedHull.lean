@@ -12,7 +12,7 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Data.EReal.BigOperators
 import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Topology.Semicontinuity.Basic
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.Intrinsic
 import TauCeti.Topology.Semicontinuity.Basic
 
@@ -84,13 +84,16 @@ in finite-dimensional real normed spaces:
   `ConvexAnalysis.intrinsicInterior_closure_eq_intrinsicInterior_convexHull`,
   `ConvexAnalysis.intrinsicInterior_closure_subset_convexHull`,
   `ConvexAnalysis.eqOn_of_eqOn_dense_convex`.
-* `ConvexAnalysis.convexHullFun_lt_self_witness`,
-  `ConvexAnalysis.clconvFun_lt_convexHullFun_witness`,
-  `ConvexAnalysis.clconvFun_openUnitSquare_eq_on_Icc`,
+* `ConvexAnalysis.clconvFun_openUnitSquare_eq_on_Icc`,
   `ConvexAnalysis.eqOn_of_eqOn_dense_convex_sharp_lsc`.
+
+## References
+
+* Dmitry Kramkov, Mihai Sîrbu, *Backward martingale transport and Fitzpatrick functions in
+  pseudo-Euclidean spaces*, arXiv:2209.04664 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -106,7 +109,7 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E]
 
 /-- The convex hull of an extended-real-valued function `f : E → EReal`, defined as the pointwise
 supremum of all extended-real minorants of `f` whose real epigraph is convex. -/
-def convexHullFun (f : E → EReal) (x : E) : EReal :=
+@[expose] def convexHullFun (f : E → EReal) (x : E) : EReal :=
   ⨆ (g : E → EReal) (_ : Convex ℝ {p : E × ℝ | g p.1 ≤ p.2}) (_ : g ≤ f), g x
 
 /-- Definitional unfolding of `ConvexAnalysis.convexHullFun`. -/
@@ -405,7 +408,7 @@ variable {E : Type*} [TopologicalSpace E]
 
 /-- The lower semicontinuous hull (epigraph closure) of an extended-real-valued function
 `f : E → EReal`, defined pointwise by `x ↦ liminf f (𝓝 x)`. -/
-def lscHull (f : E → EReal) (x : E) : EReal :=
+@[expose] def lscHull (f : E → EReal) (x : E) : EReal :=
   liminf f (𝓝 x)
 
 /-- Definitional unfolding of `ConvexAnalysis.lscHull`. -/
@@ -513,7 +516,7 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
 
 /-- The closed convex hull of an extended-real-valued function `f : E → EReal`, defined as
 `lscHull (convexHullFun f)`. -/
-def clconvFun (f : E → EReal) (x : E) : EReal :=
+@[expose] def clconvFun (f : E → EReal) (x : E) : EReal :=
   lscHull (convexHullFun f) x
 
 /-- Definitional unfolding of `ConvexAnalysis.clconvFun`. -/
@@ -666,7 +669,7 @@ theorem intrinsicInterior_closure_eq_intrinsicInterior_convexHull {F : Set E}
     ext z
     constructor
     · rintro ⟨v, rfl⟩
-      exact (e v).2
+      exact (e v).property
     · intro hz
       exact ⟨e.symm ⟨z, hz⟩, by simp [φ]⟩
   have hcl_pre : closure (φ ⁻¹' S) = φ ⁻¹' closure F := by
@@ -709,7 +712,7 @@ theorem intrinsicInterior_closure_eq_intrinsicInterior_convexHull {F : Set E}
   have hy_mem : (y : E) ∈ A := by
     change (y : E) ∈ affineSpan ℝ S
     rw [← hspan]
-    exact y.2
+    exact y.property
   let yS : A := ⟨(y : E), hy_mem⟩
   have hyS : yS ∈ interior ((↑) ⁻¹' closure F : Set A) := by
     have hmem_nhds : ((↑) ⁻¹' closure F : Set A) ∈ 𝓝 yS := by
@@ -720,8 +723,8 @@ theorem intrinsicInterior_closure_eq_intrinsicInterior_convexHull {F : Set E}
       refine ⟨t, ht, fun z hz ↦ ?_⟩
       have hz' : (z : E) ∈ affineSpan ℝ (closure F) := by
         rw [hspan]
-        exact z.2
-      exact htsub (a := ⟨z.1, hz'⟩) hz
+        exact z.property
+      exact htsub (a := ⟨z.val, hz'⟩) hz
     exact mem_interior_iff_mem_nhds.2 hmem_nhds
   have hy_in_int : e.symm yS ∈ interior (φ ⁻¹' S) := by
     rw [← hint_eq]
@@ -780,7 +783,7 @@ private lemma intrinsicInterior_closure_subset_closure_inter (F : Set E) :
     rintro _ ⟨z, ⟨hz_int, hz_F⟩, rfl⟩
     exact ⟨hz_F, ⟨z, hz_int, rfl⟩⟩
   exact closure_mono hsub
-    (image_closure_subset_closure_image continuous_subtype_val (mem_image_of_mem _ hy_cl))
+    (image_closure_subset_closure_image continuous_subtypeVal (mem_image_of_mem _ hy_cl))
 
 /-- **Dense agreement extension for closed convex functions**: in a finite-dimensional real normed
 space, if two lower semicontinuous functions `f, g : E → EReal` with convex real epigraphs never
@@ -863,7 +866,7 @@ section Witnesses
 /-- Non-vacuity and strict separation witness for `convexHullFun`: on `ℝ`, the two-point dip
 function taking `0` at `0` and `2` and `1` elsewhere has convex hull `0` at `1`, strictly below
 its value `1`. -/
-theorem convexHullFun_lt_self_witness :
+private theorem convexHullFun_lt_self_witness :
     let f : ℝ → EReal := fun x ↦ if x = 0 ∨ x = 2 then (0 : EReal) else (1 : EReal)
     convexHullFun f 1 = 0 ∧ convexHullFun f 1 < f 1 := by
   intro f
@@ -909,7 +912,7 @@ theorem convexHullFun_lt_self_witness :
 /-- Strict separation witness between `clconvFun` and `convexHullFun`: on `ℝ`, the convex indicator
 of the open half-line `(0, ∞)` equals its own convex hull, so `convexHullFun f 0 = ⊤`, whereas its
 closed convex hull satisfies `clconvFun f 0 = 0 < ⊤`. -/
-theorem clconvFun_lt_convexHullFun_witness :
+private theorem clconvFun_lt_convexHullFun_witness :
     let f : ℝ → EReal := fun x ↦ if 0 < x then (0 : EReal) else ⊤
     Convex ℝ {p : ℝ × ℝ | f p.1 ≤ p.2} ∧
       convexHullFun f 0 = ⊤ ∧ clconvFun f 0 = 0 ∧ clconvFun f 0 < convexHullFun f 0 := by

@@ -25,13 +25,18 @@ excess population risk conversion theorem.
 
 ## Source correspondence
 
-- Section `\label{sec:dec-online-regret}`, Theorem `\label{thm:dec-online-to-batch}`:
+- Section Theorem:
   `ProbabilityTheory.IsCausalSchedule`, `ProbabilityTheory.exists_nontrivial_isCausalSchedule`,
   `ProbabilityTheory.exists_nontrivial_not_isCausalSchedule`, `ProbabilityTheory.populationRisk`,
   `ProbabilityTheory.cesaroDecision`,
   `ProbabilityTheory.online_to_batch_excess_risk_le_of_measurable`,
   `ProbabilityTheory.online_to_batch_excess_risk_le`,
   `ProbabilityTheory.online_to_batch_excess_risk_le_of_measurable_cesaro`.
+
+## References
+
+* Ryan Martin, *Valid and efficient imprecise-probabilistic inference with partial priors, III.
+  Marginalization*, arXiv:2309.13454 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

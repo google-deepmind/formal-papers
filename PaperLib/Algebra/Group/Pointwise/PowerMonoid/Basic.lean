@@ -40,6 +40,11 @@ idempotence (`IsAddIdempotentElem`), pushforward homomorphisms (`ReducedPowerMon
 - `ReducedPowerMonoid.mulAutHom`, `ReducedAddPowerMonoid.addAutHom`,
   `ReducedAddPowerMonoid.mulAutHom` (and finitary counterparts): canonical injective automorphism
   augmentation homomorphisms.
+
+## References
+
+* Salvatore Tringali, Weihao Yan, *On power monoids and their automorphisms*, arXiv:2312.04439
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -229,7 +234,8 @@ lemma ncard_pair {a : M} (ha : a ≠ 1) : (pair a : Set M).ncard = 2 := by
   rw [coe_pair, Set.ncard_pair ha.symm]
 
 @[to_additive]
-private def toSetReduced (X : ReducedFinPowerMonoid M) : ReducedPowerMonoid M := ⟨X.1, X.2.2⟩
+private def toSetReduced (X : ReducedFinPowerMonoid M) : ReducedPowerMonoid M :=
+    ⟨X.val, X.property.2⟩
 
 @[to_additive]
 private lemma coe_toSetReduced (X : ReducedFinPowerMonoid M) : (toSetReduced X : Set M) = X := rfl

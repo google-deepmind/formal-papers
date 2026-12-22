@@ -75,6 +75,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`):
   (1999), no. 6, 585–595, doi:10.1002/ett.4460100604.
 - M. Abramowitz and I. A. Stegun (eds.), *Handbook of Mathematical Functions with Formulas, Graphs,
   and Mathematical Tables*, NBS Applied Mathematics Series **55**, 1964, Ch. 5.
+* Zhiguo Ding, H. Vincent Poor, *Advantages of NOMA for Multi-User BackCom Networks*,
+  arXiv:2105.14830 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 

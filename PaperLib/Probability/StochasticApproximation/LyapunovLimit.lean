@@ -43,6 +43,12 @@ Kushner–Clark–Borkar–Benaïm ODE convergence theorem.
   internally chain transitive sets, Benaïm's set-Lyapunov invariance principle under
   $\mathrm{int}(V(\Lambda)) = \emptyset$, and internal chain transitivity of $\omega$-limit sets of
   bounded asymptotic pseudotrajectories.
+
+## References
+
+* Ethan Blaser, Shangtong Zhang, *Asymptotic and Finite Sample Analysis of Nonexpansive
+  Stochastic Approximations with Markovian Noise*, arXiv:2409.19546 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -673,16 +679,16 @@ theorem IsInternallyChainTransitive.const_and_subset_of_setLyapunov
         push Not at hnot_all
         obtain ⟨t, ht_nn, ht_ne⟩ := hnot_all
         exact ⟨t, ht_nn, (lt_of_le_of_ne (hV_le x hx.1 ht_nn) ht_ne).trans_eq hx_eq⟩
-    choose tx htx_nn htx_lt using fun x : Lc ↦ hex_tx x.1 x.2
+    choose tx htx_nn htx_lt using fun x : Lc ↦ hex_tx x.val x.property
     have hU_open_cov : ∀ x : Lc,
-        ∃ W : Set M, IsOpen W ∧ x.1 ∈ W ∧ W ∩ L ⊆ {y ∈ L | V (S (tx x) y) < c} := by
+        ∃ W : Set M, IsOpen W ∧ x.val ∈ W ∧ W ∩ L ⊆ {y ∈ L | V (S (tx x) y) < c} := by
       intro x
       have hcont : ContinuousOn (fun y ↦ V (S (tx x) y)) L :=
         hV_cont.comp (hS.continuous_map (htx_nn x)).continuousOn
           fun _ hy ↦ IsForwardInvariant.mem_of_mem hinv (htx_nn x) hy
       obtain ⟨r, hr_pos, hr_sub⟩ := Metric.continuousWithinAt_iff.mp
-        (hcont.continuousWithinAt x.2.1) (c - V (S (tx x) x.1)) (sub_pos.mpr (htx_lt x))
-      refine ⟨Metric.ball x.1 r, Metric.isOpen_ball, Metric.mem_ball_self hr_pos, fun y hy ↦ ?_⟩
+        (hcont.continuousWithinAt x.property.1) (c - V (S (tx x) x.val)) (sub_pos.mpr (htx_lt x))
+      refine ⟨Metric.ball x.val r, Metric.isOpen_ball, Metric.mem_ball_self hr_pos, fun y hy ↦ ?_⟩
       refine ⟨hy.2, ?_⟩
       have hd := hr_sub hy.2 (Metric.mem_ball.mp hy.1)
       rw [Real.dist_eq] at hd

@@ -411,8 +411,8 @@ private lemma nagellSum_mod_seven {M : ℕ} (hM : 1 ≤ M) :
   exact ⟨-(M.choose (2 * (j + 1) + 1) : ℤ) * (-7) ^ j, by ring⟩
 
 private lemma mod_forty_two_cases :
-    ∀ r : Fin 42, r.1 % 2 = 1 → (r.1 + 2 ^ (r.1 - 1)) % 7 = 0 →
-      r.1 = 3 ∨ r.1 = 5 ∨ r.1 = 13 := by
+    ∀ r : Fin 42, r.val % 2 = 1 → (r.val + 2 ^ (r.val - 1)) % 7 = 0 →
+      r.val = 3 ∨ r.val = 5 ∨ r.val = 13 := by
   decide
 
 private lemma mod_forty_two_of_nagell {M : ℕ} (hM3 : 3 ≤ M) (hModd : Odd M)

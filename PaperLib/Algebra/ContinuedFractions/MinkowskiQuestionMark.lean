@@ -30,6 +30,11 @@ digits `GenContFract.cfDigit`, extended by `0` on `(-∞, 0]` and by `1` on `[1,
   `Real.minkowskiQuestionMark_continuousOn`.
 - **Witnesses**: `Real.minkowskiQuestionMark_rat_witness`,
   `Real.minkowskiQuestionMark_golden_ratio_witness`.
+
+## References
+
+* Dmitry Gayfulin, *On the derivative of the Minkowski question-mark function*, arXiv:2107.00461
+  (2021) (source licensed under CC0 1.0).
 -/
 
 public section

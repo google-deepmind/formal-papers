@@ -5,17 +5,17 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Optimization.FirstOrder.BregmanProximal
+public import PaperLib.Optimization.FirstOrder.RelativeSmoothness
 public import Mathlib.Analysis.Calculus.Gradient.Basic
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.Analysis.Convex.Topology
-import Mathlib.Analysis.LocallyConvex.Separation
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
+import TauCeti.Analysis.Convex.Subdifferential.Nonempty
 
 /-!
 # Relative Strong Convexity and Nonsmooth Bregman Proximity Operators
@@ -36,14 +36,15 @@ existence/uniqueness for nonsmooth Bregman proximity subproblems under standard 
   `Optimization.IsRelativelyStronglyConvexOn.mono`,
   `Optimization.IsRelativelyStronglyConvexOn.const_mul`: structural properties of relative strong
   convexity.
-- `Optimization.nonempty_subdifferential_of_continuousAt`,
-  `Optimization.nonempty_subdifferential_of_continuous`: Hahn–Banach existence of subgradients for
-  convex functions continuous at a point on real Hilbert spaces.
 - `Optimization.isRelativelyStronglyConvexOn_of_convexOn_sub`,
   `Optimization.convexOn_sub_of_isRelativelyStronglyConvexOn`,
+  `Optimization.isRelativelyStronglyConvexOn_of_isRelativelyWeaklyConvexOn_neg`,
+  `Optimization.isRelativelyStronglyConvexOn_iff_isRelativelyWeaklyConvexOn_neg`,
+  `Optimization.isRelativelyStronglyConvexOn_iff_bregmanDivergence_ge`,
   `Optimization.isRelativelyStronglyConvexOn_univ_iff_convexOn_sub`,
-  `Optimization.strongConvexOn_iff_convexOn_sub_half_norm_sq`: equivalence between relative
-  `ρ`-strong convexity and convexity of `f - ρ • ψ`, plus Euclidean specialization.
+  `Optimization.strongConvexOn_iff_convexOn_sub_half_norm_sq`: equivalences between relative
+  `ρ`-strong convexity, convexity of `f - ρ • ψ`, and Bregman divergence lower bounds, plus
+  Euclidean specialization.
 - `Optimization.nonsmoothBregmanProxObj`, `Optimization.nonsmoothBregmanProxObj_def`,
   `Optimization.nonsmoothBregmanProxObj_apply`, `Optimization.nonsmoothBregmanProxObj_self`:
   nonsmooth Bregman proximity objective `x ↦ f x + α * bregmanDivergence φ x a`.
@@ -59,6 +60,11 @@ existence/uniqueness for nonsmooth Bregman proximity subproblems under standard 
 - `Optimization.isRelativelyStronglyConvexOn_mul_self`,
   `Optimization.not_isRelativelyStronglyConvexOn_mul_self_of_lt`: non-vacuity and modulus-sharpness
   theorems on nontrivial real Hilbert spaces.
+
+## References
+
+* Jintao Yu, Hongjin He, *A Triple-Bregman Balanced Primal-Dual Algorithm for Saddle Point
+  Problems*, arXiv:2506.07117 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -271,116 +277,26 @@ theorem strongConvexOn_iff_convexOn_sub_half_norm_sq {s : Set H} {ρ : ℝ} {f :
     ring
   rw [hfun]
 
+/-- On a convex set `s` where `ψ` and `f` are Fréchet differentiable, the first-order Bregman
+lower bound `IsRelativelyWeaklyConvexOn s (-ρ) ψ f` implies `IsRelativelyStronglyConvexOn s ρ ψ f`.
+-/
+theorem isRelativelyStronglyConvexOn_of_isRelativelyWeaklyConvexOn_neg {s : Set H}
+    (hs : Convex ℝ s) {ρ : ℝ} {ψ f : H → ℝ} (hψ : ∀ x ∈ s, DifferentiableAt ℝ ψ x)
+    (hf : ∀ x ∈ s, DifferentiableAt ℝ f x) (h : IsRelativelyWeaklyConvexOn s (-ρ) ψ f) :
+    IsRelativelyStronglyConvexOn s ρ ψ f := by
+  have hconv := (isRelativelyWeaklyConvexOn_iff_convexOn_add hs
+    (fun x hx ↦ (hψ x hx).hasFDerivAt) (fun x hx ↦ (hf x hx).hasFDerivAt)).mp h
+  have heq : (fun x ↦ -ρ * ψ x + f x) = fun x ↦ f x - ρ * ψ x := by ext x; ring
+  rw [heq] at hconv
+  exact isRelativelyStronglyConvexOn_of_convexOn_sub hs hconv hψ
+
 end RelativeStrongConvexity
 
-/-! ### Subgradient existence on real Hilbert spaces -/
+/-! ### Characterizations on real Hilbert spaces -/
 
-section SubgradientExistence
+section HilbertCharacterizations
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
-
-/-- Every convex function `f : H → ℝ` on a real Hilbert space `H` that is continuous at `x₀`
-admits at least one global subgradient at `x₀`. -/
-theorem nonempty_subdifferential_of_continuousAt {f : H → ℝ} (hf : ConvexOn ℝ Set.univ f)
-    {x₀ : H} (hcont : ContinuousAt f x₀) :
-    (TauCeti.subdifferential (innerₗ H) (fun x ↦ (f x : EReal)) x₀).Nonempty := by
-  let epi : Set (H × ℝ) := {p : H × ℝ | f p.1 ≤ p.2}
-  have hepi_conv : Convex ℝ epi := by simpa [epi] using hf.convex_epigraph
-  have hnhds : {x : H | f x < f x₀ + 1} ∈ 𝓝 x₀ :=
-    hcont.preimage_mem_nhds (Iio_mem_nhds (lt_add_one (f x₀)))
-  rw [Metric.mem_nhds_iff] at hnhds
-  obtain ⟨r, hr_pos, hr_sub⟩ := hnhds
-  let V : Set (H × ℝ) := Metric.ball x₀ r ×ˢ Set.Ioi (f x₀ + 1)
-  have hV_open : IsOpen V := Metric.isOpen_ball.prod isOpen_Ioi
-  have hV_sub : V ⊆ epi := by
-    rintro ⟨x, t⟩ ⟨hx, ht⟩
-    change f x ≤ t
-    have hfx : f x < f x₀ + 1 := hr_sub hx
-    have hft : f x₀ + 1 < t := ht
-    linarith
-  have hV_int : V ⊆ interior epi := interior_maximal hV_sub hV_open
-  have hmem_V : (x₀, f x₀ + 2) ∈ V :=
-    ⟨Metric.mem_ball_self hr_pos, by change f x₀ + 1 < f x₀ + 2; linarith⟩
-  have hint_conv : Convex ℝ (interior epi) := hepi_conv.interior
-  have hx₀_not_int : (x₀, f x₀) ∉ interior epi := by
-    intro hmem
-    rw [mem_interior_iff_mem_nhds, Metric.mem_nhds_iff] at hmem
-    obtain ⟨δ, hδ_pos, hδ_sub⟩ := hmem
-    have hpt : (x₀, f x₀ - δ / 2) ∈ Metric.ball (x₀, f x₀) δ := by
-      rw [Metric.mem_ball, Prod.dist_eq, dist_self, Real.dist_eq]
-      have : |f x₀ - δ / 2 - f x₀| = δ / 2 := by
-        rw [show f x₀ - δ / 2 - f x₀ = -(δ / 2) by ring, abs_neg, abs_of_pos (half_pos hδ_pos)]
-      rw [this]
-      exact max_lt hδ_pos (half_lt_self hδ_pos)
-    have hepi_pt : f x₀ ≤ f x₀ - δ / 2 := hδ_sub hpt
-    linarith
-  obtain ⟨L, hL⟩ := geometric_hahn_banach_point_open hint_conv isOpen_interior hx₀_not_int
-  have hL_le_epi : ∀ p ∈ epi, L (x₀, f x₀) ≤ L p := by
-    intro p hp
-    have hseg : ∀ t : ℝ, 0 < t → t < 1 →
-        (1 - t) • p + t • (x₀, f x₀ + 2) ∈ interior epi := by
-      intro t ht0 ht1
-      exact hepi_conv.combo_self_interior_mem_interior hp (hV_int hmem_V)
-        (sub_pos.mpr ht1).le ht0 (sub_add_cancel 1 t)
-    have hlt_seg : ∀ᶠ t : ℝ in 𝓝[>] 0,
-        L (x₀, f x₀) ≤ L ((1 - t) • p + t • (x₀, f x₀ + 2)) := by
-      rw [eventually_nhdsWithin_iff]
-      filter_upwards [gt_mem_nhds (zero_lt_one : (0 : ℝ) < 1)] with t ht1 ht0
-      exact (hL _ (hseg t ht0 ht1)).le
-    have hcont_seg : Continuous (fun t : ℝ ↦ L ((1 - t) • p + t • (x₀, f x₀ + 2))) := by
-      fun_prop
-    have hlim : Tendsto (fun t : ℝ ↦ L ((1 - t) • p + t • (x₀, f x₀ + 2)))
-        (𝓝[>] 0) (𝓝 (L p)) := by
-      simpa using (hcont_seg.continuousAt (x := 0)).tendsto.mono_left
-        (nhdsWithin_le_nhds (s := Set.Ioi 0))
-    exact le_of_tendsto_of_tendsto tendsto_const_nhds hlim hlt_seg
-  let ℓ : H →L[ℝ] ℝ := L.comp (ContinuousLinearMap.inl ℝ H ℝ)
-  let c : ℝ := L (0, 1)
-  have hL_decomp : ∀ x : H, ∀ t : ℝ, L (x, t) = ℓ x + c * t := by
-    intro x t
-    have hpair : (x, t) = (x, 0) + t • ((0 : H), (1 : ℝ)) := by
-      ext <;> simp
-    rw [hpair, map_add, map_smul, smul_eq_mul, mul_comm]
-    rfl
-  have hc_nonneg : 0 ≤ c := by
-    have h1 := hL_le_epi (x₀, f x₀ + 1) (by change f x₀ ≤ f x₀ + 1; linarith)
-    rw [hL_decomp, hL_decomp] at h1
-    linarith
-  have hc_pos : 0 < c := by
-    rcases eq_or_lt_of_le hc_nonneg with hc0 | hc_pos
-    · exfalso
-      have hL_strict := hL (x₀, f x₀ + 2) (hV_int hmem_V)
-      rw [hL_decomp, hL_decomp, ← hc0] at hL_strict
-      simp only [zero_mul, add_zero] at hL_strict
-      exact lt_irrefl _ hL_strict
-    · exact hc_pos
-  let ν : H := -c⁻¹ • (InnerProductSpace.toDual ℝ H).symm ℓ
-  refine ⟨ν, ?_⟩
-  rw [TauCeti.mem_subdifferential_coe_iff]
-  intro x
-  have hx_epi := hL_le_epi (x, f x) (show f x ≤ f x from le_rfl)
-  rw [hL_decomp, hL_decomp] at hx_epi
-  have hinner : ⟪x - x₀, ν⟫_ℝ = -c⁻¹ * (ℓ x - ℓ x₀) := by
-    change ⟪x - x₀, -c⁻¹ • (InnerProductSpace.toDual ℝ H).symm ℓ⟫_ℝ = _
-    rw [inner_smul_right, real_inner_comm, InnerProductSpace.toDual_symm_apply, map_sub]
-  change f x₀ + ⟪x - x₀, ν⟫_ℝ ≤ f x
-  rw [hinner]
-  have h3 : c * f x₀ - (ℓ x - ℓ x₀) ≤ c * f x := by linarith
-  have h4 := mul_le_mul_of_nonneg_left h3 (inv_nonneg.mpr hc_pos.le)
-  have hc_ne : c ≠ 0 := hc_pos.ne'
-  calc
-    f x₀ + -c⁻¹ * (ℓ x - ℓ x₀) = c⁻¹ * (c * f x₀ - (ℓ x - ℓ x₀)) := by
-      field_simp
-      ring
-    _ ≤ c⁻¹ * (c * f x) := h4
-    _ = f x := by field_simp
-
-/-- Every continuous convex function `f : H → ℝ` on a real Hilbert space admits a subgradient at
-every point `x₀ : H`. -/
-theorem nonempty_subdifferential_of_continuous {f : H → ℝ} (hf : ConvexOn ℝ Set.univ f)
-    (hcont : Continuous f) (x₀ : H) :
-    (TauCeti.subdifferential (innerₗ H) (fun x ↦ (f x : EReal)) x₀).Nonempty :=
-  nonempty_subdifferential_of_continuousAt hf hcont.continuousAt
 
 /-- For a continuous convex function `f : H → ℝ` on a real Hilbert space `H` and a globally
 differentiable potential `ψ : H → ℝ`, `f` is `ρ`-strongly convex relative to `ψ` on `Set.univ` if
@@ -393,13 +309,49 @@ theorem isRelativelyStronglyConvexOn_univ_iff_convexOn_sub {ρ : ℝ} {ψ f : H 
   · intro hrel
     refine convexOn_sub_of_isRelativelyStronglyConvexOn convex_univ hrel ?_
     intro z _
-    obtain ⟨ν, hν⟩ := nonempty_subdifferential_of_continuous hf_conv hf_cont z
-    rw [TauCeti.mem_subdifferential_coe_iff] at hν
-    exact ⟨ν, fun w _ ↦ hν w⟩
+    obtain ⟨ℓ, hℓ⟩ :=
+      hf_conv.exists_continuousLinearMap_add_le univ_mem (hf_cont.continuousAt (x := z))
+    refine ⟨(InnerProductSpace.toDual ℝ H).symm ℓ, fun w _ ↦ ?_⟩
+    rw [real_inner_comm, InnerProductSpace.toDual_symm_apply]
+    exact hℓ w trivial
   · intro hsub
     exact isRelativelyStronglyConvexOn_of_convexOn_sub convex_univ hsub fun x _ ↦ hψ x
 
-end SubgradientExistence
+/-- On a convex subset `s` of a real Hilbert space, for convex `f` with `ψ` and `f` Fréchet
+differentiable on `s`, subgradient relative `ρ`-strong convexity `IsRelativelyStronglyConvexOn` is
+equivalent to `IsRelativelyWeaklyConvexOn s (-ρ) ψ f`. -/
+theorem isRelativelyStronglyConvexOn_iff_isRelativelyWeaklyConvexOn_neg {s : Set H}
+    (hs : Convex ℝ s) {ρ : ℝ} {ψ f : H → ℝ} (hf_conv : ConvexOn ℝ s f)
+    (hψ : ∀ x ∈ s, DifferentiableAt ℝ ψ x) (hf : ∀ x ∈ s, DifferentiableAt ℝ f x) :
+    IsRelativelyStronglyConvexOn s ρ ψ f ↔ IsRelativelyWeaklyConvexOn s (-ρ) ψ f := by
+  refine ⟨fun hrel ↦ ?_, isRelativelyStronglyConvexOn_of_isRelativelyWeaklyConvexOn_neg hs hψ hf⟩
+  have hsub : ∀ z ∈ s, ∃ ν : H, ∀ w ∈ s, f z + ⟪w - z, ν⟫_ℝ ≤ f w := by
+    intro z hz
+    refine ⟨∇ f z, fun w hw ↦ ?_⟩
+    have hnn := bregmanDivergence_ge_half_mul_norm_sq (strongConvexOn_zero.mpr hf_conv) hw hz
+      (hf z hz)
+    simp only [zero_div, zero_mul, bregmanDivergence_def, ← inner_gradient_left] at hnn
+    rw [real_inner_comm]
+    linarith
+  have hconv := convexOn_sub_of_isRelativelyStronglyConvexOn hs hrel hsub
+  rw [isRelativelyWeaklyConvexOn_iff_convexOn_add hs (fun x hx ↦ (hψ x hx).hasFDerivAt)
+    (fun x hx ↦ (hf x hx).hasFDerivAt)]
+  have heq : (fun x ↦ -ρ * ψ x + f x) = fun x ↦ f x - ρ * ψ x := by ext x; ring
+  rwa [heq]
+
+/-- Bregman divergence lower-bound characterization of `IsRelativelyStronglyConvexOn` on a real
+Hilbert space for convex differentiable `f` and differentiable `ψ` on a convex set `s`. -/
+theorem isRelativelyStronglyConvexOn_iff_bregmanDivergence_ge {s : Set H} (hs : Convex ℝ s)
+    {ρ : ℝ} {ψ f : H → ℝ} (hf_conv : ConvexOn ℝ s f)
+    (hψ : ∀ x ∈ s, DifferentiableAt ℝ ψ x) (hf : ∀ x ∈ s, DifferentiableAt ℝ f x) :
+    IsRelativelyStronglyConvexOn s ρ ψ f ↔
+      ∀ x ∈ s, ∀ y ∈ s, ρ * bregmanDivergence ψ x y ≤ bregmanDivergence f x y := by
+  rw [isRelativelyStronglyConvexOn_iff_isRelativelyWeaklyConvexOn_neg hs hf_conv hψ hf,
+    isRelativelyWeaklyConvexOn_iff]
+  refine forall₂_congr fun x _ ↦ forall₂_congr fun y _ ↦ ?_
+  rw [bregmanDivergence_def f, neg_mul, neg_neg]
+
+end HilbertCharacterizations
 
 /-! ### Nonsmooth Bregman proximity objective and three-point inequality -/
 

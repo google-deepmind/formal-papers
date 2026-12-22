@@ -40,6 +40,12 @@ standard Lean axioms.
   `Matroid.IsDilateMagicPositive`, `Matroid.mIndex`: magic positivity and the $m$-index invariant
   for lattice polytopes and matroids, together with well-definedness, dilation monotonicity, and
   upper/lower bound characterizations.
+
+## References
+
+* Jiaxuan Chen, Chance Crigler, Shengtao Ding, Dana Paquin, Julian Schennach, *On the magic
+  positivity of the Ehrhart polynomials of dilated base polytope of minimal matroid*,
+  arXiv:2610.32050 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1042,7 +1048,7 @@ private lemma unif_one_two_ehrhartCount (t : ℕ) : (Matroid.unif 1 2).ehrhartCo
       rw [Matroid.unif_rk_eq]
       by_cases hT : T = ∅
       · subst hT; simp
-      · have hne : T.Nonempty := Finset.nonempty_iff_ne_empty.mpr hT
+      · have hne : T.Nonempty := Finset.ne_empty_iff_nonempty.mp hT
         have hcard : (T : Set (Fin 2)).ncard = T.card := Set.ncard_coe_finset T
         have h1 : 1 ≤ (T : Set (Fin 2)).ncard := hcard ▸ Finset.card_pos.mpr hne
         rw [min_eq_right h1, Nat.cast_one, mul_one, ← hsum, ← Fin.sum_univ_two z]
@@ -1053,20 +1059,20 @@ private lemma unif_one_two_ehrhartCount (t : ℕ) : (Matroid.unif 1 2).ehrhartCo
         · exact hz1
   let e : Fin (t + 1) ≃ S :=
     { toFun := fun k ↦
-        ⟨fun i ↦ if i = 0 then (k.1 : ℤ) else ((t - k.1 : ℕ) : ℤ), by
+        ⟨fun i ↦ if i = 0 then (k.val : ℤ) else ((t - k.val : ℕ) : ℤ), by
           rw [hS]
           refine ⟨by simp, by simp, ?_⟩
-          have hk : k.1 ≤ t := Nat.lt_succ_iff.mp k.isLt
+          have hk : k.val ≤ t := Nat.lt_succ_iff.mp k.isLt
           simp [hk]⟩
       invFun := fun z ↦
-        ⟨(z.1 0).toNat, by
-          have hz := z.2
+        ⟨(z.val 0).toNat, by
+          have hz := z.property
           simp only [hS, Set.mem_ofPred_eq] at hz
-          have hle : z.1 0 ≤ (t : ℤ) := by linarith [hz.2.1, hz.2.2]
+          have hle : z.val 0 ≤ (t : ℤ) := by linarith [hz.2.1, hz.2.2]
           omega⟩
       left_inv := fun k ↦ Fin.ext (by simp)
       right_inv := fun z ↦ Subtype.ext <| funext fun i ↦ by
-        have hz := z.2
+        have hz := z.property
         simp only [hS, Set.mem_ofPred_eq] at hz
         fin_cases i
         · simp [Int.toNat_of_nonneg hz.1]
@@ -1092,7 +1098,7 @@ private lemma unif_one_three_ehrhartCount (t : ℕ) :
       rw [Matroid.unif_rk_eq]
       by_cases hT : T = ∅
       · subst hT; simp
-      · have hne : T.Nonempty := Finset.nonempty_iff_ne_empty.mpr hT
+      · have hne : T.Nonempty := Finset.ne_empty_iff_nonempty.mp hT
         have h1 : 1 ≤ (T : Set (Fin 3)).ncard :=
           (Set.ncard_coe_finset T) ▸ Finset.card_pos.mpr hne
         rw [min_eq_right h1, Nat.cast_one, mul_one, ← hsum, ← Fin.sum_univ_three z]
@@ -1105,22 +1111,22 @@ private lemma unif_one_three_ehrhartCount (t : ℕ) :
     (Finset.range (t + 1)).sigma fun a ↦ Finset.range (t + 1 - a)
   let e : F ≃ S :=
     { toFun := fun p ↦
-        ⟨![(p.1.1 : ℤ), (p.1.2 : ℤ), ((t - p.1.1 - p.1.2 : ℕ) : ℤ)], by
-          have hp := Finset.mem_sigma.mp p.2
-          have hp1 : p.1.1 ≤ t := Nat.lt_succ_iff.mp (Finset.mem_range.mp hp.1)
-          have hp2 : p.1.2 < t + 1 - p.1.1 := Finset.mem_range.mp hp.2
+        ⟨![(p.val.1 : ℤ), (p.val.2 : ℤ), ((t - p.val.1 - p.val.2 : ℕ) : ℤ)], by
+          have hp := Finset.mem_sigma.mp p.property
+          have hp1 : p.val.1 ≤ t := Nat.lt_succ_iff.mp (Finset.mem_range.mp hp.1)
+          have hp2 : p.val.2 < t + 1 - p.val.1 := Finset.mem_range.mp hp.2
           rw [hS]
           refine ⟨by simp, by simp, by simp, by simp; omega⟩⟩
       invFun := fun z ↦
-        ⟨⟨(z.1 0).toNat, (z.1 1).toNat⟩, by
-          have hz := z.2
+        ⟨⟨(z.val 0).toNat, (z.val 1).toNat⟩, by
+          have hz := z.property
           simp only [hS, Set.mem_ofPred_eq] at hz
           rw [Finset.mem_sigma, Finset.mem_range, Finset.mem_range]
           dsimp only
           omega⟩
       left_inv := fun ⟨⟨a, b⟩, _⟩ ↦ Subtype.ext (by simp)
       right_inv := fun z ↦ Subtype.ext <| funext fun i ↦ by
-        have hz := z.2
+        have hz := z.property
         simp only [hS, Set.mem_ofPred_eq] at hz
         fin_cases i
         · simp [Int.toNat_of_nonneg hz.1]
@@ -1212,21 +1218,21 @@ theorem magicPositivity_witnesses :
               · simp [mul_div_cancel₀ _ hqpos.ne']
         let e : Fin (q + 1) × Fin (q + 1) ≃ latticeSet S q :=
           { toFun := fun p ↦
-              ⟨![(p.1.1 : ℤ), (p.2.1 : ℤ)], by
+              ⟨![(p.1.val : ℤ), (p.2.val : ℤ)], by
                 rw [hset]
                 exact ⟨⟨by simp, by simp; omega⟩, ⟨by simp, by simp; omega⟩⟩⟩
             invFun := fun z ↦
-              ⟨⟨(z.1 0).toNat, by
-                  have hz := z.2
+              ⟨⟨(z.val 0).toNat, by
+                  have hz := z.property
                   simp only [hset, Set.mem_ofPred_eq] at hz
                   omega⟩,
-               ⟨(z.1 1).toNat, by
-                  have hz := z.2
+               ⟨(z.val 1).toNat, by
+                  have hz := z.property
                   simp only [hset, Set.mem_ofPred_eq] at hz
                   omega⟩⟩
             left_inv := fun ⟨_, _⟩ ↦ by ext <;> simp
             right_inv := fun z ↦ Subtype.ext <| funext fun i ↦ by
-              have hz := z.2
+              have hz := z.property
               simp only [hset, Set.mem_ofPred_eq] at hz
               fin_cases i <;> simp [hz.1.1, hz.2.1] }
         rw [ehrCount_def, ← Nat.card_coe_set_eq, Nat.card_congr e.symm,

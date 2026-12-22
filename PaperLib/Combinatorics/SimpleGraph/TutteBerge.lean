@@ -18,12 +18,13 @@ connected components and orders all odd components nonincreasingly by cardinalit
 ## Main declarations
 
 - `SimpleGraph.oddComponentsCard`, `SimpleGraph.oddComponentsCard_def`,
+  `SimpleGraph.oddComponentsCard_eq_ncard_oddComponents_induce_compl`,
   `SimpleGraph.oddComponentsCard_congr`, `SimpleGraph.oddComponentsCard_empty`,
   `SimpleGraph.odd_card_sub_iff_odd_oddComponentsCard`, `SimpleGraph.isTutteViolator_coe_iff`,
   `SimpleGraph.oddComponentsCard_eq_card_filter_odd_of_components`,
-  `SimpleGraph.exists_antitone_components_deleteVerts`: odd-component count $o(G - B)$, parity,
-  Tutte-violator bridge, explicit component-partition characterization, and antitone component
-  enumeration.
+  `SimpleGraph.exists_antitone_components_deleteVerts`: odd-component count $o(G - B)$, induced
+  complement equivalence, parity, Tutte-violator bridge, explicit component-partition
+  characterization, and antitone component enumeration.
 - `SimpleGraph.maxMatchingSize_le_card_add_sum_div_two_of_separated_partition`,
   `SimpleGraph.maxMatchingSize_le_card_add_sum_sub_one_div_two_of_separated_partition`,
   `SimpleGraph.two_mul_maxMatchingSize_add_oddComponentsCard_le`,
@@ -40,15 +41,22 @@ connected components and orders all odd components nonincreasingly by cardinalit
   `SimpleGraph.IsTutteBergeOddDecomposition.card_add_sum_card`,
   `SimpleGraph.IsTutteBergeOddDecomposition.card_pos`,
   `SimpleGraph.IsTutteBergeOddDecomposition.oddComponentsCard_eq`,
+  `SimpleGraph.IsTutteBergeOddDecomposition.two_mul_maxMatchingSize_add_oddComponentsCard`,
+  `SimpleGraph.IsTutteBergeOddDecomposition.odd_ncard_supp_induce_compl`,
   `SimpleGraph.exists_isTutteBergeOddDecomposition`: maximal Tutte–Berge odd-component
   decompositions without even components.
 - `SimpleGraph.isTutteBergeOddDecomposition_top_fin3`,
   `SimpleGraph.not_isTutteBergeOddDecomposition_top_fin3_singleton`,
   `SimpleGraph.isTutteBergeOddDecomposition_starGraph_fin4`: concrete `[Nontrivial]` positive and
   negative witnesses on `Fin 3` and `Fin 4`.
+
+## References
+
+* Noga Alon, Peter Frankl, *Tur\'an graphs with bounded matching number*, arXiv:2210.15076
+  (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace SimpleGraph
 
@@ -62,6 +70,7 @@ variable {V W : Type*}
 
 /-- The number $o(G - B)$ of connected components of odd vertex cardinality obtained after
 deleting `B : Finset V` from a finite simple graph `G`. -/
+@[expose]
 noncomputable def oddComponentsCard (G : SimpleGraph V) (B : Finset V) : ℕ :=
   ((⊤ : G.Subgraph).deleteVerts (B : Set V)).coe.oddComponents.ncard
 
@@ -74,15 +83,15 @@ theorem oddComponentsCard_def (G : SimpleGraph V) (B : Finset V) :
 /-- Canonical graph isomorphism between `((⊤ : G.Subgraph).deleteVerts u).coe` and `G.induce uᶜ`. -/
 private def deleteVertsTopInduceComplIso (G : SimpleGraph V) (u : Set V) :
     ((⊤ : G.Subgraph).deleteVerts u).coe ≃g G.induce uᶜ where
-  toFun x := ⟨x.1, x.2.2⟩
-  invFun x := ⟨x.1, ⟨Set.mem_univ _, x.2⟩⟩
+  toFun x := ⟨x.val, x.property.2⟩
+  invFun x := ⟨x.val, ⟨Set.mem_univ _, x.property⟩⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext rfl
   map_rel_iff' := by
     intro x y
-    change G.Adj x.1 y.1 ↔ ((⊤ : G.Subgraph).deleteVerts u).Adj x.1 y.1
+    change G.Adj x.val y.val ↔ ((⊤ : G.Subgraph).deleteVerts u).Adj x.val y.val
     rw [Subgraph.deleteVerts_adj]
-    exact ⟨fun h ↦ ⟨x.2.1, x.2.2, y.2.1, y.2.2, h⟩, fun h ↦ h.2.2.2.2⟩
+    exact ⟨fun h ↦ ⟨x.property.1, x.property.2, y.property.1, y.property.2, h⟩, fun h ↦ h.2.2.2.2⟩
 
 private lemma oddComponents_ncard_congr {G : SimpleGraph V}
     {H : SimpleGraph W} (φ : G ≃g H) :
@@ -109,21 +118,27 @@ private lemma oddComponents_ncard_congr {G : SimpleGraph V}
   rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
   exact Nat.card_congr e
 
+/-- `G.oddComponentsCard B` equals `(G.induce (B : Set V)ᶜ).oddComponents.ncard`, identifying the
+subgraph vertex-deletion carrier with the induced complement carrier `G.induce (B : Set V)ᶜ`. -/
+theorem oddComponentsCard_eq_ncard_oddComponents_induce_compl (G : SimpleGraph V) (B : Finset V) :
+    G.oddComponentsCard B = (G.induce (B : Set V)ᶜ).oddComponents.ncard :=
+  oddComponents_ncard_congr (deleteVertsTopInduceComplIso G (B : Set V))
+
 /-- Graph isomorphisms preserve `oddComponentsCard` along mapped vertex subsets. -/
 theorem oddComponentsCard_congr {G : SimpleGraph V} {H : SimpleGraph W}
     (φ : G ≃g H) (B : Finset V) :
     G.oddComponentsCard B = H.oddComponentsCard (B.map φ.toEquiv.toEmbedding) := by
   rw [oddComponentsCard_def, oddComponentsCard_def]
   let ψ : G.induce (B : Set V)ᶜ ≃g H.induce ((B.map φ.toEquiv.toEmbedding : Finset W) : Set W)ᶜ :=
-    { toFun := fun x ↦ ⟨φ x.1, fun h ↦ by
+    { toFun := fun x ↦ ⟨φ x.val, fun h ↦ by
         rw [Finset.mem_coe, Finset.mem_map] at h
         obtain ⟨v, hv, hvEq⟩ := h
-        exact x.2 (φ.injective hvEq ▸ hv)⟩
-      invFun := fun y ↦ ⟨φ.symm y.1, fun hB ↦ y.2 (by
+        exact x.property (φ.injective hvEq ▸ hv)⟩
+      invFun := fun y ↦ ⟨φ.symm y.val, fun hB ↦ y.property (by
         rw [Finset.mem_coe, Finset.mem_map]
-        exact ⟨φ.symm y.1, hB, φ.apply_symm_apply y.1⟩)⟩
-      left_inv := fun x ↦ Subtype.ext (φ.left_inv x.1)
-      right_inv := fun y ↦ Subtype.ext (φ.right_inv y.1)
+        exact ⟨φ.symm y.val, hB, φ.apply_symm_apply y.val⟩)⟩
+      left_inv := fun x ↦ Subtype.ext (φ.left_inv x.val)
+      right_inv := fun y ↦ Subtype.ext (φ.right_inv y.val)
       map_rel_iff' := φ.map_rel_iff }
   exact oddComponents_ncard_congr
     (((deleteVertsTopInduceComplIso G (B : Set V)).trans ψ).trans
@@ -141,9 +156,10 @@ theorem oddComponentsCard_empty (G : SimpleGraph V) :
       right_inv := fun _ ↦ rfl
       map_rel_iff' := by
         intro x y
-        change G.Adj x.1 y.1 ↔ ((⊤ : G.Subgraph).deleteVerts (∅ : Set V)).Adj x.1 y.1
+        change G.Adj x.val y.val ↔ ((⊤ : G.Subgraph).deleteVerts (∅ : Set V)).Adj x.val y.val
         rw [Subgraph.deleteVerts_adj]
-        exact ⟨fun h ↦ ⟨x.2.1, x.2.2, y.2.1, y.2.2, h⟩, fun h ↦ h.2.2.2.2⟩ }
+        exact ⟨fun h ↦ ⟨x.property.1, x.property.2, y.property.1, y.property.2, h⟩, fun h ↦
+            h.2.2.2.2⟩ }
   exact oddComponents_ncard_congr φ
 
 /-- A finset `B` is a Tutte violator of `G` if and only if `B.card < G.oddComponentsCard B`. -/
@@ -182,22 +198,22 @@ theorem oddComponentsCard_eq_card_filter_odd_of_components {G : SimpleGraph V}
   have hv_notB : ∀ (i : Fin m) {u : V}, u ∈ A i → u ∉ (B : Set V) := fun i u hu huB ↦
     Finset.disjoint_left.mp (hdisjB i) huB hu
   let mkV (i : Fin m) (x : (A i : Set V)) : ((⊤ : G.Subgraph).deleteVerts (B : Set V)).verts :=
-    ⟨x.1, ⟨Set.mem_univ _, hv_notB i x.2⟩⟩
+    ⟨x.val, ⟨Set.mem_univ _, hv_notB i x.property⟩⟩
   have hrep : ∀ i : Fin m, ∃ x : (A i : Set V), True := fun i ↦ by
     obtain ⟨x⟩ := (hconn i).nonempty
     exact ⟨x, trivial⟩
   let toComp (i : Fin m) : K.ConnectedComponent :=
     K.connectedComponentMk (mkV i (hrep i).choose)
   have hwalk_stay : ∀ {i : Fin m} {a b : ((⊤ : G.Subgraph).deleteVerts (B : Set V)).verts},
-      K.Walk a b → a.1 ∈ A i → b.1 ∈ A i := by
+      K.Walk a b → a.val ∈ A i → b.val ∈ A i := by
     intro i a b p
     induction p with
     | nil => exact id
     | @cons a c b hac p ih =>
       intro ha
-      have hacG : G.Adj a.1 c.1 := (Subgraph.deleteVerts_adj.mp hac).2.2.2.2
-      rcases hcov c.1 with hcB | ⟨j, hcj⟩
-      · exact (c.2.2 hcB).elim
+      have hacG : G.Adj a.val c.val := (Subgraph.deleteVerts_adj.mp hac).2.2.2.2
+      rcases hcov c.val with hcB | ⟨j, hcj⟩
+      · exact (c.property.2 hcB).elim
       · by_cases hij : i = j
         · exact ih (hij ▸ hcj)
         · exact (hno hij ha hcj hacG).elim
@@ -208,10 +224,11 @@ theorem oddComponentsCard_eq_card_filter_odd_of_components {G : SimpleGraph V}
     | nil => exact Reachable.refl _
     | @cons x z y hxz p ih =>
       have hKadj : K.Adj (mkV i x) (mkV i z) :=
-        Subgraph.deleteVerts_adj.mpr ⟨trivial, hv_notB i x.2, trivial, hv_notB i z.2, hxz⟩
+        Subgraph.deleteVerts_adj.mpr ⟨trivial, hv_notB i x.property, trivial, hv_notB i
+            z.property, hxz⟩
       exact hKadj.reachable.trans ih
   have hsupp : ∀ i : Fin m, ∀ z : ((⊤ : G.Subgraph).deleteVerts (B : Set V)).verts,
-      z ∈ (toComp i).supp ↔ z.1 ∈ A i := by
+      z ∈ (toComp i).supp ↔ z.val ∈ A i := by
     intro i z
     rw [ConnectedComponent.mem_supp_iff]
     dsimp only [toComp]
@@ -219,21 +236,22 @@ theorem oddComponentsCard_eq_card_filter_odd_of_components {G : SimpleGraph V}
     constructor
     · intro h
       obtain ⟨p⟩ := h.symm
-      exact hwalk_stay p (hrep i).choose.2
+      exact hwalk_stay p (hrep i).choose.property
     · intro hz
-      obtain ⟨p⟩ := (hconn i).preconnected ⟨z.1, hz⟩ (hrep i).choose
+      obtain ⟨p⟩ := (hconn i).preconnected ⟨z.val, hz⟩ (hrep i).choose
       exact hwalk_lift p
   have htoComp_inj : Function.Injective toComp := by
     intro i j hij
     obtain ⟨x⟩ := (hconn i).nonempty
-    have hx_j : (mkV i x).1 ∈ A j := (hsupp j (mkV i x)).mp (hij ▸ (hsupp i (mkV i x)).mpr x.2)
+    have hx_j : (mkV i x).val ∈ A j :=
+        (hsupp j (mkV i x)).mp (hij ▸ (hsupp i (mkV i x)).mpr x.property)
     by_contra hne
-    exact Finset.disjoint_left.mp (hpair hne) x.2 hx_j
+    exact Finset.disjoint_left.mp (hpair hne) x.property hx_j
   have htoComp_surj : Function.Surjective toComp := by
     intro C
     obtain ⟨z, hzC⟩ := C.nonempty_supp
-    rcases hcov z.1 with hzB | ⟨i, hzi⟩
-    · exact (z.2.2 hzB).elim
+    rcases hcov z.val with hzB | ⟨i, hzi⟩
+    · exact (z.property.2 hzB).elim
     · refine ⟨i, ConnectedComponent.supp_injective ?_⟩
       ext w
       have hw1 : w ∈ (toComp i).supp ↔ K.Reachable w z := by
@@ -288,16 +306,16 @@ theorem exists_antitone_components_deleteVerts [Finite V] (G : SimpleGraph V) (B
         K.connectedComponentMk ⟨v, ⟨Set.mem_univ _, hv⟩⟩ = C := by
     intro C v
     simp only [compFinset, Set.mem_toFinset, Set.mem_image, ConnectedComponent.mem_supp_iff]
-    exact ⟨fun ⟨z, hz, hzv⟩ ↦ ⟨hzv ▸ z.2.2, by subst hzv; exact hz⟩,
+    exact ⟨fun ⟨z, hz, hzv⟩ ↦ ⟨hzv ▸ z.property.2, by subst hzv; exact hz⟩,
       fun ⟨hv, hC⟩ ↦ ⟨⟨v, ⟨Set.mem_univ _, hv⟩⟩, hC, rfl⟩⟩
   have hcf_inj : Function.Injective compFinset := by
     intro C₁ C₂ hEq
     refine ConnectedComponent.supp_injective ?_
     ext z
-    have hiff := Finset.ext_iff.mp hEq z.1
+    have hiff := Finset.ext_iff.mp hEq z.val
     rw [hmem_cf, hmem_cf] at hiff
     rw [ConnectedComponent.mem_supp_iff, ConnectedComponent.mem_supp_iff]
-    exact ⟨fun h1 ↦ (hiff.mp ⟨z.2.2, h1⟩).2, fun h2 ↦ (hiff.mpr ⟨z.2.2, h2⟩).2⟩
+    exact ⟨fun h1 ↦ (hiff.mp ⟨z.property.2, h1⟩).2, fun h2 ↦ (hiff.mpr ⟨z.property.2, h2⟩).2⟩
   let m := Fintype.card K.ConnectedComponent
   let e0 : Fin m ≃ K.ConnectedComponent := (Fintype.equivFin K.ConnectedComponent).symm
   let A0 : Fin m → Finset V := fun i ↦ compFinset (e0 i)
@@ -323,31 +341,32 @@ theorem exists_antitone_components_deleteVerts [Finite V] (G : SimpleGraph V) (B
       exact ⟨i, (hmem_cf (e0 (σ i)) v).mpr ⟨hvB, hi.symm⟩⟩
   · intro i
     obtain ⟨z, hz⟩ := (e0 (σ i)).nonempty_supp
-    have hzA : z.1 ∈ A i := (hmem_cf (e0 (σ i)) z.1).mpr
-      ⟨z.2.2, (ConnectedComponent.mem_supp_iff _ _).mp hz⟩
-    have : Nonempty (A i : Set V) := ⟨⟨z.1, hzA⟩⟩
+    have hzA : z.val ∈ A i := (hmem_cf (e0 (σ i)) z.val).mpr
+      ⟨z.property.2, (ConnectedComponent.mem_supp_iff _ _).mp hz⟩
+    have : Nonempty (A i : Set V) := ⟨⟨z.val, hzA⟩⟩
     refine Connected.mk fun x y ↦ ?_
-    obtain ⟨hxNotB, hxC⟩ := (hmem_cf (e0 (σ i)) x.1).mp x.2
-    obtain ⟨hyNotB, hyC⟩ := (hmem_cf (e0 (σ i)) y.1).mp y.2
-    have hKreach : K.Reachable ⟨x.1, ⟨Set.mem_univ _, hxNotB⟩⟩ ⟨y.1, ⟨Set.mem_univ _, hyNotB⟩⟩ :=
+    obtain ⟨hxNotB, hxC⟩ := (hmem_cf (e0 (σ i)) x.val).mp x.property
+    obtain ⟨hyNotB, hyC⟩ := (hmem_cf (e0 (σ i)) y.val).mp y.property
+    have hKreach :
+        K.Reachable ⟨x.val, ⟨Set.mem_univ _, hxNotB⟩⟩ ⟨y.val, ⟨Set.mem_univ _, hyNotB⟩⟩ :=
       ConnectedComponent.eq.mp (hxC.trans hyC.symm)
     obtain ⟨p⟩ := hKreach
     have hwalk : ∀ {a b : ((⊤ : G.Subgraph).deleteVerts (B : Set V)).verts},
-        K.Walk a b → (ha : a.1 ∈ A i) → (hb : b.1 ∈ A i) →
-        (G.induce (A i : Set V)).Reachable ⟨a.1, ha⟩ ⟨b.1, hb⟩ := by
+        K.Walk a b → (ha : a.val ∈ A i) → (hb : b.val ∈ A i) →
+        (G.induce (A i : Set V)).Reachable ⟨a.val, ha⟩ ⟨b.val, hb⟩ := by
       intro a b q
       induction q with
       | nil => intro ha _; exact Reachable.refl _
       | @cons a c b hac q ih =>
         intro ha hb
-        obtain ⟨haNotB, haC⟩ := (hmem_cf (e0 (σ i)) a.1).mp ha
+        obtain ⟨haNotB, haC⟩ := (hmem_cf (e0 (σ i)) a.val).mp ha
         have hcC : K.connectedComponentMk c = e0 (σ i) :=
           (ConnectedComponent.sound hac.reachable).symm.trans haC
-        have hcA : c.1 ∈ A i := (hmem_cf (e0 (σ i)) c.1).mpr ⟨c.2.2, hcC⟩
-        have hacG : (G.induce (A i : Set V)).Adj ⟨a.1, ha⟩ ⟨c.1, hcA⟩ :=
+        have hcA : c.val ∈ A i := (hmem_cf (e0 (σ i)) c.val).mpr ⟨c.property.2, hcC⟩
+        have hacG : (G.induce (A i : Set V)).Adj ⟨a.val, ha⟩ ⟨c.val, hcA⟩ :=
           (Subgraph.deleteVerts_adj.mp hac).2.2.2.2
         exact hacG.reachable.trans (ih hcA hb)
-    exact hwalk p x.2 y.2
+    exact hwalk p x.property y.property
   · intro i j hij u hu v hv huv
     obtain ⟨huNotB, huC⟩ := (hmem_cf (e0 (σ i)) u).mp hu
     obtain ⟨hvNotB, hvC⟩ := (hmem_cf (e0 (σ j)) v).mp hv
@@ -571,11 +590,11 @@ theorem oddComponentsCard_gallaiEdmondsA_eq [Fintype V] (G : SimpleGraph V) :
   have hkD_eq : kD = Comps.card := Fintype.card_coe Comps
   let eD : Fin kD ≃ {K // K ∈ Comps} := (Fintype.equivFin {K // K ∈ Comps}).symm
   let Aall : Fin (kD + mC) → Finset V :=
-    Fin.append (fun i : Fin kD ↦ (eD i).1) AC
+    Fin.append (fun i : Fin kD ↦ (eD i).val) AC
   have hAall_disjB : ∀ idx : Fin (kD + mC), Disjoint B (Aall idx) := by
     refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_)
     · simp only [Aall, Fin.append_left]
-      exact Finset.disjoint_of_subset_right (hCbasic _ (eD i).2).2.1 hdisjDB.symm
+      exact Finset.disjoint_of_subset_right (hCbasic _ (eD i).property).2.1 hdisjDB.symm
     · simp only [Aall, Fin.append_right]
       exact Finset.disjoint_of_subset_left Finset.subset_union_right (hAC_disj j)
   have hAall_pair : Pairwise (Function.onFun Disjoint Aall) := by
@@ -585,19 +604,19 @@ theorem oddComponentsCard_gallaiEdmondsA_eq [Fintype V] (G : SimpleGraph V) :
       (fun i₁ ↦ Fin.addCases
         (fun i₂ hne' ↦ by
           simp only [Aall, Fin.append_left]
-          refine hCdisj (eD i₁).2 (eD i₂).2 fun hEq ↦ hne' ?_
+          refine hCdisj (eD i₁).property (eD i₂).property fun hEq ↦ hne' ?_
           exact congrArg (Fin.castAdd mC) (eD.injective (Subtype.ext hEq)))
         (fun j₂ _ ↦ by
           simp only [Aall, Fin.append_left, Fin.append_right]
           exact Finset.disjoint_left.mpr fun v hv₁ hv₂ ↦
             (Finset.mem_sdiff.mp (hAC_subC j₂ hv₂)).2
-              (Finset.mem_union_left _ ((hCbasic _ (eD i₁).2).2.1 hv₁))))
+              (Finset.mem_union_left _ ((hCbasic _ (eD i₁).property).2.1 hv₁))))
       (fun j₁ ↦ Fin.addCases
         (fun i₂ _ ↦ by
           simp only [Aall, Fin.append_left, Fin.append_right]
           exact Finset.disjoint_left.mpr fun v hv₁ hv₂ ↦
             (Finset.mem_sdiff.mp (hAC_subC j₁ hv₁)).2
-              (Finset.mem_union_left _ ((hCbasic _ (eD i₂).2).2.1 hv₂)))
+              (Finset.mem_union_left _ ((hCbasic _ (eD i₂).property).2.1 hv₂)))
         (fun j₂ hne' ↦ by
           simp only [Aall, Fin.append_right]
           exact hAC_pair fun hEq ↦ hne' (congrArg (Fin.natAdd kD) hEq)))
@@ -613,7 +632,7 @@ theorem oddComponentsCard_gallaiEdmondsA_eq [Fintype V] (G : SimpleGraph V) :
         obtain ⟨K, hK, hvK⟩ := Finset.mem_biUnion.mp hvU
         let i := eD.symm ⟨K, hK⟩
         refine ⟨Fin.castAdd mC i, ?_⟩
-        rw [show Aall (Fin.castAdd mC i) = (eD i).1 from Fin.append_left _ _ i]
+        rw [show Aall (Fin.castAdd mC i) = (eD i).val from Fin.append_left _ _ i]
         simpa [i] using hvK
       · have hvNotDB : v ∉ D ∪ B := fun h ↦ by
           rcases Finset.mem_union.mp h with h1 | h2
@@ -623,8 +642,8 @@ theorem oddComponentsCard_gallaiEdmondsA_eq [Fintype V] (G : SimpleGraph V) :
         exact ⟨Fin.natAdd kD j, by simp [Aall, hvj]⟩
   have hAall_conn : ∀ idx : Fin (kD + mC), (G.induce (Aall idx : Set V)).Connected := by
     refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_)
-    · rw [show Aall (Fin.castAdd mC i) = (eD i).1 from Fin.append_left _ _ i]
-      exact (hCbasic _ (eD i).2).2.2
+    · rw [show Aall (Fin.castAdd mC i) = (eD i).val from Fin.append_left _ _ i]
+      exact (hCbasic _ (eD i).property).2.2
     · rw [show Aall (Fin.natAdd kD j) = AC j from Fin.append_right _ _ j]
       exact hAC_conn j
   have hAall_no : ∀ ⦃idx₁ idx₂ : Fin (kD + mC)⦄, idx₁ ≠ idx₂ →
@@ -633,18 +652,18 @@ theorem oddComponentsCard_gallaiEdmondsA_eq [Fintype V] (G : SimpleGraph V) :
       (fun i₁ ↦ Fin.addCases
         (fun i₂ hne u hu v hv huv ↦ by
           simp only [Aall, Fin.append_left] at hu hv
-          have hv_i₁ : v ∈ (eD i₁).1 :=
-            hCclosed _ (eD i₁).2 u hu v ((hCbasic _ (eD i₂).2).2.1 hv) huv
-          have hKeq : (eD i₁).1 = (eD i₂).1 := by_contra fun hKne ↦
-            Finset.disjoint_left.mp (hCdisj (eD i₁).2 (eD i₂).2 hKne) hv_i₁ hv
+          have hv_i₁ : v ∈ (eD i₁).val :=
+            hCclosed _ (eD i₁).property u hu v ((hCbasic _ (eD i₂).property).2.1 hv) huv
+          have hKeq : (eD i₁).val = (eD i₂).val := by_contra fun hKne ↦
+            Finset.disjoint_left.mp (hCdisj (eD i₁).property (eD i₂).property hKne) hv_i₁ hv
           exact hne (congrArg (Fin.castAdd mC) (eD.injective (Subtype.ext hKeq))))
         (fun j₂ _ u hu v hv huv ↦ by
           simp only [Aall, Fin.append_left, Fin.append_right] at hu hv
-          exact hno_DC u ((hCbasic _ (eD i₁).2).2.1 hu) v (hAC_subC j₂ hv) huv))
+          exact hno_DC u ((hCbasic _ (eD i₁).property).2.1 hu) v (hAC_subC j₂ hv) huv))
       (fun j₁ ↦ Fin.addCases
         (fun i₂ _ u hu v hv huv ↦ by
           simp only [Aall, Fin.append_left, Fin.append_right] at hu hv
-          exact hno_DC v ((hCbasic _ (eD i₂).2).2.1 hv) u (hAC_subC j₁ hu) huv.symm)
+          exact hno_DC v ((hCbasic _ (eD i₂).property).2.1 hv) u (hAC_subC j₁ hu) huv.symm)
         (fun j₂ hne u hu v hv huv ↦ by
           simp only [Aall, Fin.append_right] at hu hv
           exact hAC_no (fun hEq ↦ hne (congrArg (Fin.natAdd kD) hEq)) hu hv huv))
@@ -656,7 +675,7 @@ theorem oddComponentsCard_gallaiEdmondsA_eq [Fintype V] (G : SimpleGraph V) :
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
       Function.Embedding.coeFn_mk]
     refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) idx
-    · simp only [Aall, Fin.append_left, hCodd _ (eD i).2, true_iff]
+    · simp only [Aall, Fin.append_left, hCodd _ (eD i).property, true_iff]
       exact ⟨i, rfl⟩
     · simp only [Aall, Fin.append_right]
       have hnodd : ¬ Odd (AC j).card := Nat.not_odd_iff_even.mpr (hAC_even j)
@@ -752,7 +771,8 @@ theorem isTutteBergeOddDecomposition_def [Fintype V] (G : SimpleGraph V) (B : Fi
       (∀ i, Odd (A i).card) ∧
       Antitone (fun i ↦ (A i).card) ∧
       B.card + ∑ i, ((A i).card - 1) / 2 = G.maxMatchingSize :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7, h.8⟩,
+  ⟨fun h ↦ ⟨h.disjoint_B, h.pairwise_disjoint, h.cover, h.connected, h.no_cross_adj, h.odd_card,
+      h.antitone_card, h.maxMatchingSize_eq⟩,
     fun ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ ↦ ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩⟩
 
 @[simp, grind =]
@@ -793,6 +813,73 @@ theorem IsTutteBergeOddDecomposition.oddComponentsCard_eq [Fintype V] {G : Simpl
   have hfilt : (Finset.univ.filter fun i : Fin m ↦ Odd (A i).card) = Finset.univ := by
     ext i; simp [h.odd_card i]
   rw [hfilt, Finset.card_univ, Fintype.card_fin]
+
+/-- Every Tutte–Berge odd decomposition attains equality in the Tutte–Berge formula. -/
+theorem IsTutteBergeOddDecomposition.two_mul_maxMatchingSize_add_oddComponentsCard
+    [Fintype V] {G : SimpleGraph V} {B : Finset V} {m : ℕ} {A : Fin m → Finset V}
+    (h : G.IsTutteBergeOddDecomposition B A) :
+    2 * G.maxMatchingSize + G.oddComponentsCard B = Fintype.card V + B.card := by
+  have hpart := h.card_add_sum_card
+  have hm := h.oddComponentsCard_eq
+  have hmatch := h.maxMatchingSize_eq
+  have h2sum : 2 * ∑ i, ((A i).card - 1) / 2 + m = ∑ i, (A i).card := by
+    have hm1 : (m : ℕ) = ∑ _i : Fin m, 1 := by simp
+    rw [Finset.mul_sum]
+    conv_lhs => rhs; rw [hm1]
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    obtain ⟨q, hq⟩ := h.odd_card i
+    omega
+  omega
+
+/-- Every connected component of `G.induce (B : Set V)ᶜ` arising from a Tutte–Berge odd
+decomposition has odd cardinality. -/
+theorem IsTutteBergeOddDecomposition.odd_ncard_supp_induce_compl
+    [Fintype V] {G : SimpleGraph V} {B : Finset V} {m : ℕ} {A : Fin m → Finset V}
+    (h : G.IsTutteBergeOddDecomposition B A)
+    (C : (G.induce (B : Set V)ᶜ).ConnectedComponent) :
+    Odd C.supp.ncard := by
+  let H := G.induce (B : Set V)ᶜ
+  obtain ⟨z, hzC⟩ := C.nonempty_supp
+  obtain ⟨i, hzi⟩ := (h.cover z.val).resolve_left z.property
+  have hv_notB : ∀ {v : V}, v ∈ A i → v ∉ (B : Set V) := fun hv hvB ↦
+    Finset.disjoint_left.mp (h.disjoint_B i) hvB hv
+  have hwalk_stay : ∀ {a b : ((B : Set V)ᶜ : Set V)},
+      H.Walk a b → a.val ∈ A i → b.val ∈ A i := by
+    intro a b p ha
+    induction p with
+    | nil => exact ha
+    | @cons u v _ huv _ ih =>
+      apply ih
+      obtain ⟨j, hvj⟩ := (h.cover v.val).resolve_left v.property
+      by_cases hij : i = j
+      · exact hij ▸ hvj
+      · exact (h.no_cross_adj hij ha hvj huv).elim
+  have hwalk_lift : ∀ {x y : (A i : Set V)},
+      (G.induce (A i : Set V)).Walk x y →
+        H.Reachable ⟨x.val, hv_notB x.property⟩ ⟨y.val, hv_notB y.property⟩ := by
+    intro x y p
+    induction p with
+    | nil => exact .rfl
+    | @cons u v _ huv _ ih =>
+      have hadj : H.Adj ⟨u.val, hv_notB u.property⟩ ⟨v.val, hv_notB v.property⟩ := huv
+      exact hadj.reachable.trans ih
+  have himg : Subtype.val '' C.supp = (A i : Set V) := by
+    ext v
+    simp only [Set.mem_image, Finset.mem_coe]
+    constructor
+    · rintro ⟨w, hwC, rfl⟩
+      obtain ⟨p⟩ := C.reachable_of_mem_supp hzC hwC
+      exact hwalk_stay p hzi
+    · intro hv
+      refine ⟨⟨v, hv_notB hv⟩, ?_, rfl⟩
+      obtain ⟨p⟩ := (h.connected i).preconnected ⟨z.val, hzi⟩ ⟨v, hv⟩
+      have hreach : H.Reachable z ⟨v, hv_notB hv⟩ := hwalk_lift p
+      exact (ConnectedComponent.mem_supp_iff C _).mpr
+        ((ConnectedComponent.sound hreach.symm).trans hzC)
+  have hcard : C.supp.ncard = (A i).card := by
+    rw [← Set.ncard_image_of_injective _ Subtype.val_injective, himg, Set.ncard_coe_finset]
+  exact hcard.symm ▸ h.odd_card i
 
 /-- **Existence of a Maximal Tutte–Berge Odd Decomposition**: every finite simple graph `G` admits
 a barrier `B : Finset V` and an antitone-ordered tuple `A : Fin m → Finset V` of odd connected
@@ -846,17 +933,17 @@ theorem exists_isTutteBergeOddDecomposition [Fintype V] (G : SimpleGraph V) :
     have hAE_V_sub : ∀ j : Fin mE, AE_V j ⊆ E' := by
       intro j u hu
       obtain ⟨x, _, rfl⟩ := Finset.mem_map.mp hu
-      exact x.2
+      exact x.property
     let RemIdx := {i : Fin m // i ≠ i₀}
     let kR := Fintype.card RemIdx
     let eR : Fin kR ≃ RemIdx := (Fintype.equivFin RemIdx).symm
     let A' : Fin (kR + mE) → Finset V :=
-      Fin.append (fun r : Fin kR ↦ A (eR r).1) AE_V
+      Fin.append (fun r : Fin kR ↦ A (eR r).val) AE_V
     have hA'_disjB' : ∀ idx : Fin (kR + mE), Disjoint B' (A' idx) := by
       refine Fin.addCases (fun r ↦ ?_) (fun j ↦ ?_)
       · simp only [A', Fin.append_left, B']
-        refine Finset.disjoint_insert_left.mpr ⟨fun hvA ↦ ?_, hdisjB (eR r).1⟩
-        exact (eR r).2 (by_contra fun hne ↦ Finset.disjoint_left.mp (hpair hne) hvA hv₀)
+        refine Finset.disjoint_insert_left.mpr ⟨fun hvA ↦ ?_, hdisjB (eR r).val⟩
+        exact (eR r).property (by_contra fun hne ↦ Finset.disjoint_left.mp (hpair hne) hvA hv₀)
       · simp only [A', Fin.append_right, B']
         refine Finset.disjoint_insert_left.mpr ⟨fun hvAE ↦ ?_, ?_⟩
         · exact (Finset.mem_erase.mp (hAE_V_sub j hvAE)).1 rfl
@@ -874,12 +961,12 @@ theorem exists_isTutteBergeOddDecomposition [Fintype V] (G : SimpleGraph V) :
           (fun j₂ _ ↦ by
             simp only [A', Fin.append_left, Fin.append_right]
             exact Finset.disjoint_of_subset_right
-              ((hAE_V_sub j₂).trans (Finset.erase_subset v (A i₀))) (hpair (eR r₁).2)))
+              ((hAE_V_sub j₂).trans (Finset.erase_subset v (A i₀))) (hpair (eR r₁).property)))
         (fun j₁ ↦ Fin.addCases
           (fun r₂ _ ↦ by
             simp only [A', Fin.append_left, Fin.append_right]
             exact (Finset.disjoint_of_subset_right
-              ((hAE_V_sub j₁).trans (Finset.erase_subset v (A i₀))) (hpair (eR r₂).2)).symm)
+              ((hAE_V_sub j₁).trans (Finset.erase_subset v (A i₀))) (hpair (eR r₂).property)).symm)
           (fun j₂ hne' ↦ by
             simp only [A', Fin.append_right, AE_V]
             exact (Finset.disjoint_map _).mpr
@@ -903,22 +990,22 @@ theorem exists_isTutteBergeOddDecomposition [Fintype V] (G : SimpleGraph V) :
           exact ⟨⟨u, huE'⟩, huj, rfl⟩
         · let r := eR.symm ⟨i, hii₀⟩
           refine ⟨Fin.castAdd mE r, ?_⟩
-          rw [show A' (Fin.castAdd mE r) = A (eR r).1 from Fin.append_left _ _ r]
+          rw [show A' (Fin.castAdd mE r) = A (eR r).val from Fin.append_left _ _ r]
           simpa [r] using hui
     have hA'_conn : ∀ idx : Fin (kR + mE), (G.induce (A' idx : Set V)).Connected := by
       refine Fin.addCases (fun r ↦ ?_) (fun j ↦ ?_)
-      · rw [show A' (Fin.castAdd mE r) = A (eR r).1 from Fin.append_left _ _ r]
-        exact hconn (eR r).1
+      · rw [show A' (Fin.castAdd mE r) = A (eR r).val from Fin.append_left _ _ r]
+        exact hconn (eR r).val
       · rw [show A' (Fin.natAdd kR j) = AE_V j from Fin.append_right _ _ j]
         let isoJ : (G.induce (E' : Set V)).induce (AE j : Set (E' : Set V)) ≃g
             G.induce (AE_V j : Set V) :=
-          { toFun := fun x ↦ ⟨x.1.1, Finset.mem_coe.mpr
-              (Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩)⟩
+          { toFun := fun x ↦ ⟨x.val.val, Finset.mem_coe.mpr
+              (Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩)⟩
             invFun := fun y ↦
-              have hy : y.1 ∈ AE_V j := y.2
-              ⟨⟨y.1, hAE_V_sub j hy⟩, by
+              have hy : y.val ∈ AE_V j := y.property
+              ⟨⟨y.val, hAE_V_sub j hy⟩, by
                 obtain ⟨z, hz, hzy⟩ := Finset.mem_map.mp hy
-                have hzx : z = ⟨y.1, hAE_V_sub j hy⟩ := Subtype.ext hzy
+                have hzx : z = ⟨y.val, hAE_V_sub j hy⟩ := Subtype.ext hzy
                 exact hzx ▸ hz⟩
             left_inv := fun _ ↦ Subtype.ext rfl
             right_inv := fun _ ↦ Subtype.ext rfl
@@ -934,11 +1021,11 @@ theorem exists_isTutteBergeOddDecomposition [Fintype V] (G : SimpleGraph V) :
               (eR.injective (Subtype.ext hEq)))) hu hw huw)
           (fun j₂ _ u hu w hw huw ↦ by
             simp only [A', Fin.append_left, Fin.append_right] at hu hw
-            exact hno (eR r₁).2 hu (Finset.erase_subset v (A i₀) (hAE_V_sub j₂ hw)) huw))
+            exact hno (eR r₁).property hu (Finset.erase_subset v (A i₀) (hAE_V_sub j₂ hw)) huw))
         (fun j₁ ↦ Fin.addCases
           (fun r₂ _ u hu w hw huw ↦ by
             simp only [A', Fin.append_left, Fin.append_right] at hu hw
-            exact hno (eR r₂).2.symm (Finset.erase_subset v (A i₀) (hAE_V_sub j₁ hu)) hw huw)
+            exact hno (eR r₂).property.symm (Finset.erase_subset v (A i₀) (hAE_V_sub j₁ hu)) hw huw)
           (fun j₂ hne u hu w hw huw ↦ by
             simp only [A', Fin.append_right, AE_V, Finset.mem_map,
               Function.Embedding.coe_subtype] at hu hw
@@ -946,12 +1033,12 @@ theorem exists_isTutteBergeOddDecomposition [Fintype V] (G : SimpleGraph V) :
             obtain ⟨xw, hxw, rfl⟩ := hw
             exact hAE_no (fun hEq ↦ hne (congrArg (Fin.natAdd kR) hEq)) hxu hxw huw))
     have hodd_B : G.oddComponentsCard B =
-        (Finset.univ.filter fun r : Fin kR ↦ Odd (A (eR r).1).card).card := by
+        (Finset.univ.filter fun r : Fin kR ↦ Odd (A (eR r).val).card).card := by
       rw [oddComponentsCard_eq_card_filter_odd_of_components hdisjB hpair hcov hconn hno]
       let embR : Fin kR ↪ Fin m :=
-        ⟨fun r ↦ (eR r).1, fun r₁ r₂ hEq ↦ eR.injective (Subtype.ext hEq)⟩
+        ⟨fun r ↦ (eR r).val, fun r₁ r₂ hEq ↦ eR.injective (Subtype.ext hEq)⟩
       have hf_eq : (Finset.univ.filter fun i : Fin m ↦ Odd (A i).card) =
-          (Finset.univ.filter fun r : Fin kR ↦ Odd (A (eR r).1).card).map embR := by
+          (Finset.univ.filter fun r : Fin kR ↦ Odd (A (eR r).val).card).map embR := by
         ext i
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
         constructor
@@ -963,11 +1050,11 @@ theorem exists_isTutteBergeOddDecomposition [Fintype V] (G : SimpleGraph V) :
           exact hr
       rw [hf_eq, Finset.card_map]
     have hodd_B' : G.oddComponentsCard B' =
-        (Finset.univ.filter fun r : Fin kR ↦ Odd (A (eR r).1).card).card +
+        (Finset.univ.filter fun r : Fin kR ↦ Odd (A (eR r).val).card).card +
           (Finset.univ.filter fun j : Fin mE ↦ Odd (AE j).card).card := by
       rw [oddComponentsCard_eq_card_filter_odd_of_components
         hA'_disjB' hA'_pair hA'_cov hA'_conn hA'_no]
-      let leftSet := (Finset.univ.filter fun r : Fin kR ↦ Odd (A (eR r).1).card).map
+      let leftSet := (Finset.univ.filter fun r : Fin kR ↦ Odd (A (eR r).val).card).map
         ⟨Fin.castAdd mE, Fin.castAdd_injective kR mE⟩
       let rightSet := (Finset.univ.filter fun j : Fin mE ↦ Odd (AE j).card).map
         ⟨Fin.natAdd kR, Fin.natAdd_injective mE kR⟩
@@ -1055,7 +1142,7 @@ theorem isTutteBergeOddDecomposition_top_fin3 :
     refine Connected.mk fun x y ↦ ?_
     by_cases hxy : x = y
     · subst hxy; exact Reachable.refl _
-    · exact Adj.reachable (show x.1 ≠ y.1 from fun h ↦ hxy (Subtype.ext h))
+    · exact Adj.reachable (show x.val ≠ y.val from fun h ↦ hxy (Subtype.ext h))
   have hno : ∀ ⦃i j : Fin 1⦄, i ≠ j → ∀ ⦃u : Fin 3⦄, u ∈ (Finset.univ : Finset (Fin 3)) →
       ∀ ⦃v : Fin 3⦄, v ∈ (Finset.univ : Finset (Fin 3)) → ¬ G.Adj u v :=
     fun i j hij ↦ (hij (Subsingleton.elim i j)).elim
@@ -1102,8 +1189,8 @@ theorem isTutteBergeOddDecomposition_starGraph_fin4 :
     intro i
     have : Nonempty (A i : Set (Fin 4)) := ⟨⟨i.succ, Finset.mem_singleton_self _⟩⟩
     refine Connected.mk fun x y ↦ ?_
-    have hx : x.1 = i.succ := Finset.mem_singleton.mp x.2
-    have hy : y.1 = i.succ := Finset.mem_singleton.mp y.2
+    have hx : x.val = i.succ := Finset.mem_singleton.mp x.property
+    have hy : y.val = i.succ := Finset.mem_singleton.mp y.property
     have hxy : x = y := Subtype.ext (hx.trans hy.symm)
     subst hxy
     exact Reachable.refl _

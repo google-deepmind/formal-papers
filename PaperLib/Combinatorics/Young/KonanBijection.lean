@@ -12,7 +12,7 @@ $\mathrm{mex}_r(\gamma) - r$ and those avoiding $r$ in the top row of their Frob
 
 ## Main declarations
 
-- `YoungDiagram.dropRows`, `YoungDiagram.konanStepK1`, `YoungDiagram.konanStepK2`,
+- `YoungDiagram.prependRows`, `YoungDiagram.konanStepK1`, `YoungDiagram.konanStepK2`,
   `YoungDiagram.konanFwdStep`, `YoungDiagram.konanStepU1`, `YoungDiagram.konanStepU2`,
   `YoungDiagram.konanBwdStep`:
   row-tail truncation, Konan's elementary forward moves (K1 and K2), and their explicit two-sided
@@ -35,6 +35,11 @@ $\mathrm{mex}_r(\gamma) - r$ and those avoiding $r$ in the top row of their Frob
   `YoungDiagram.konanMap_two_six_five_four_three`,
   `YoungDiagram.konanMap_two_witnesses`:
   fixed-point criteria and concrete orbit and positive/negative witnesses at `r = 2`.
+
+## References
+
+* Xiangyu Ding, Lisa Hui Sun, *A combinatorial proof for the positivity of the normalized Jacobi
+  triple product tails*, arXiv:2606.27507 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -68,7 +73,7 @@ private theorem rowLen_zero_joinParts_one (p : ℕ) (β : YoungDiagram) :
     rw [rowMult_joinParts, rowMult_shiftedStaircase]; split_ifs <;> omega)
   have hβ_le : β.rowLen 0 ≤ γ.rowLen 0 := by
     rcases Nat.eq_zero_or_pos (β.colLen 0) with h0 | hpos
-    · rw [rowLen_eq_zero_of_colLen_le h0.le]; exact Nat.zero_le _
+    · rw [rowLen_eq_zero_iff.mpr h0.le]; exact Nat.zero_le _
     · exact rowLen_zero_of_pos_rowMult (by
         rw [rowMult_joinParts]; have := pos_rowMult_rowLen_zero hpos; omega)
   refine le_antisymm ?_ (max_le hp_le hβ_le); by_contra! hlt
@@ -91,37 +96,6 @@ private theorem joinParts_one_sdiffParts (p : ℕ) {α : YoungDiagram} (hm : 0 <
     rw [rowMult_shiftedStaircase]; split_ifs with hk <;> [rw [show k = p + 1 by omega]; skip]
     · exact hm
     · exact Nat.zero_le _
-
-/-- Antitonicity of the shifted row-length sequence `i ↦ μ.rowLen (d + i)`. -/
-theorem dropRows_anti (d : ℕ) (μ : YoungDiagram) :
-    Antitone (fun i : Fin (μ.colLen 0 - d) ↦ μ.rowLen (d + i)) :=
-  fun _ _ h ↦ μ.rowLen_anti _ _ (Nat.add_le_add_left h d)
-
-/-- The subdiagram obtained from `μ` by discarding its first `d` rows. -/
-def dropRows (d : ℕ) (μ : YoungDiagram) : YoungDiagram :=
-  ofRowLensFin (fun i : Fin (μ.colLen 0 - d) ↦ μ.rowLen (d + i)) (dropRows_anti d μ)
-
-/-- Definitional unfolding of `YoungDiagram.dropRows`. -/
-theorem dropRows_def (d : ℕ) (μ : YoungDiagram) : dropRows d μ =
-    ofRowLensFin (fun i : Fin (μ.colLen 0 - d) ↦ μ.rowLen (d + i)) (dropRows_anti d μ) := rfl
-
-@[simp]
-theorem rowLen_dropRows (d : ℕ) (μ : YoungDiagram) (i : ℕ) :
-    (dropRows d μ).rowLen i = μ.rowLen (d + i) := by
-  by_cases hi : i < μ.colLen 0 - d
-  · exact rowLen_ofRowLensFin_val _ (dropRows_anti d μ) hi
-  · exact (rowLen_ofRowLensFin_eq_zero_of_le _ (dropRows_anti d μ) (Nat.not_lt.mp hi)).trans
-      (rowLen_eq_zero_of_colLen_le (by omega)).symm
-
-@[simp]
-theorem colLen_zero_dropRows (d : ℕ) (μ : YoungDiagram) :
-    (dropRows d μ).colLen 0 = μ.colLen 0 - d := by
-  refine le_antisymm (colLen_zero_ofRowLensFin_le _ _) ?_
-  by_cases hd : d < μ.colLen 0
-  · have hpos : 0 < (dropRows d μ).rowLen (μ.colLen 0 - d - 1) := by
-      rw [rowLen_dropRows]; exact mem_iff_lt_rowLen.mp (mem_iff_lt_colLen.mpr (by omega))
-    have := mem_iff_lt_colLen.mp (mem_iff_lt_rowLen.mpr hpos); omega
-  · omega
 
 /-- Antitonicity of prepending `m` decreasing rows `g` above a Young diagram `β`. -/
 theorem prependRows_anti {m : ℕ} (g : ℕ → ℕ) (hg : ∀ i j, i ≤ j → j < m → g j ≤ g i)
@@ -153,7 +127,7 @@ private theorem rowLen_prependRows_ge {i : ℕ} (hi : m ≤ i) :
   by_cases hi' : i < m + β.colLen 0
   · rw [prependRows, rowLen_ofRowLensFin_val _ _ hi']; simp [Nat.not_lt.mpr hi]
   · rw [prependRows, rowLen_ofRowLensFin_eq_zero_of_le _ _ (Nat.not_lt.mp hi'),
-      rowLen_eq_zero_of_colLen_le (by omega)]
+      rowLen_eq_zero_iff.mpr (by omega)]
 
 private theorem colLen_zero_prependRows (hpos : ∀ i < m, 0 < g i) :
     (prependRows m g hg β hle).colLen 0 = m + β.colLen 0 := by
@@ -177,7 +151,7 @@ private theorem card_prependRows :
   · rw [card_eq_sum_range_rowLen β le_rfl]
     exact Finset.sum_congr rfl fun i _ ↦ by simp [Nat.not_lt.mpr (Nat.le_add_right m i)]
 
-private theorem dropRows_prependRows : dropRows m (prependRows m g hg β hle) = β :=
+private theorem dropRows_prependRows : (prependRows m g hg β hle).dropRows m = β :=
   rowLen_injective (funext fun i ↦ by
     rw [rowLen_dropRows, rowLen_prependRows_ge (Nat.le_add_right m i), Nat.add_sub_cancel_left])
 
@@ -198,16 +172,16 @@ private theorem rowMult_prependRows_of_ne (hpos : ∀ i < m, 0 < g i) {k : ℕ}
 end PrependRows
 
 private theorem card_split_dropRows {d : ℕ} {μ : YoungDiagram} (hd : d ≤ μ.colLen 0) :
-    μ.card = (∑ i ∈ Finset.range d, μ.rowLen i) + (dropRows d μ).card := by
+    μ.card = (∑ i ∈ Finset.range d, μ.rowLen i) + (μ.dropRows d).card := by
   rw [card_eq_sum_range_rowLen μ le_rfl, show μ.colLen 0 = d + (μ.colLen 0 - d) by omega,
     Finset.sum_range_add]
-  congr 1; rw [card_eq_sum_range_rowLen (dropRows d μ) (by rw [colLen_zero_dropRows])]
-  exact Finset.sum_congr rfl fun i _ ↦ (rowLen_dropRows d μ i).symm
+  congr 1; rw [card_eq_sum_range_rowLen (μ.dropRows d) (by rw [colLen_dropRows])]
+  exact Finset.sum_congr rfl fun i _ ↦ (rowLen_dropRows μ d i).symm
 
 private theorem rowMult_dropRows_eq {μ : YoungDiagram} {d k : ℕ} (hk : ∀ i < d, k < μ.rowLen i) :
-    (dropRows d μ).rowMult k = μ.rowMult k := by
+    (μ.dropRows d).rowMult k = μ.rowMult k := by
   by_cases hd : d ≤ μ.colLen 0
-  · rw [rowMult_def, rowMult_def, colLen_zero_dropRows]
+  · rw [rowMult_def, rowMult_def, colLen_dropRows]
     refine Finset.card_bij (fun i _ ↦ d + i) (fun i hi ↦ ?_) (fun _ _ _ _ _ ↦ by omega)
       (fun j hj ↦ ?_)
     · simp only [Finset.mem_filter, Finset.mem_range] at hi ⊢
@@ -216,7 +190,7 @@ private theorem rowMult_dropRows_eq {μ : YoungDiagram} {d k : ℕ} (hk : ∀ i 
       have hjd : d ≤ j := by by_contra! hlt; have := hk j hlt; omega
       exact ⟨j - d, ⟨by omega, by rw [rowLen_dropRows, Nat.add_sub_cancel' hjd]; exact hj.2⟩,
         by omega⟩
-  · rw [rowMult_def, colLen_zero_dropRows, show μ.colLen 0 - d = 0 by omega, rowMult_def]
+  · rw [rowMult_def, colLen_dropRows, show μ.colLen 0 - d = 0 by omega, rowMult_def]
     simp only [Finset.range_zero, Finset.filter_empty, Finset.card_empty]
     symm; rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
     intro i hi; simp only [Finset.mem_filter, Finset.mem_range] at hi; have := hk i (by omega)
@@ -279,7 +253,7 @@ private theorem incPre_props {m : ℕ} {μ β : YoungDiagram}
     let ν := incPre m μ β hle
     (∀ i < m, ν.rowLen i = μ.rowLen i + 1) ∧ (∀ i, m ≤ i → ν.rowLen i = β.rowLen (i - m)) ∧
       ν.colLen 0 = m + β.colLen 0 ∧
-      ν.card + (dropRows m μ).card = μ.card + m + β.card ∧ dropRows m ν = β := by
+      ν.card + (μ.dropRows m).card = μ.card + m + β.card ∧ ν.dropRows m = β := by
   refine ⟨fun _ hi ↦ rowLen_prependRows_lt hi, fun _ hi ↦ rowLen_prependRows_ge hi,
     colLen_zero_prependRows fun _ _ ↦ Nat.succ_pos _, ?_, dropRows_prependRows⟩
   rw [incPre, card_prependRows, Finset.sum_add_distrib, Finset.sum_const, Finset.card_range,
@@ -292,7 +266,7 @@ private theorem decPre_props {m x : ℕ} {μ β : YoungDiagram}
     (∀ i < m, ν.rowLen i = μ.rowLen i - 1) ∧ ν.rowLen m = x ∧
       (∀ i, m + 1 ≤ i → ν.rowLen i = β.rowLen (i - (m + 1))) ∧
       ν.colLen 0 = m + 1 + β.colLen 0 ∧
-      ν.card + m + (dropRows m μ).card = μ.card + x + β.card ∧ dropRows (m + 1) ν = β := by
+      ν.card + m + (μ.dropRows m).card = μ.card + x + β.card ∧ ν.dropRows (m + 1) = β := by
   refine ⟨fun i hi ↦ by rw [decPre, rowLen_prependRows_lt (by omega)]; simp [hi],
     by rw [decPre, rowLen_prependRows_lt (Nat.lt_succ_self m)]; simp,
     fun _ hi ↦ rowLen_prependRows_ge hi,
@@ -340,7 +314,7 @@ private theorem rowLen_crit_le (μ : YoungDiagram) (s : ℕ) :
 /-- Antitonicity bound for `YoungDiagram.konanStepK1`. -/
 theorem konanStepK1_hle {s : ℕ} {μ : YoungDiagram} (hs : s ∈ μ.frobeniusTop)
     (hinv : μ.rowLen 0 ≠ s + 1) (i : ℕ) (hi : i < μ.frobeniusCritIdx s - 1) :
-    (joinParts (shiftedStaircase s 1) (dropRows (μ.frobeniusCritIdx s) μ)).rowLen 0 ≤
+    (joinParts (shiftedStaircase s 1) (μ.dropRows (μ.frobeniusCritIdx s))).rowLen 0 ≤
       μ.rowLen i + 1 := by
   have hd2 := two_le_crit_of_mem hs hinv
   have hrow_d1 := (mem_frobeniusTop_iff_frobeniusCritIdx.mp hs).2
@@ -354,7 +328,7 @@ when `s ∈ μ.frobeniusTop` and `μ.rowLen 0 ≠ s + 1` (identity otherwise). -
 def konanStepK1 (s : ℕ) (μ : YoungDiagram) : YoungDiagram :=
   if h : s ∈ μ.frobeniusTop ∧ μ.rowLen 0 ≠ s + 1 then
     incPre (μ.frobeniusCritIdx s - 1) μ
-      (joinParts (shiftedStaircase s 1) (dropRows (μ.frobeniusCritIdx s) μ))
+      (joinParts (shiftedStaircase s 1) (μ.dropRows (μ.frobeniusCritIdx s)))
       (konanStepK1_hle h.1 h.2)
   else μ
 
@@ -362,7 +336,7 @@ def konanStepK1 (s : ℕ) (μ : YoungDiagram) : YoungDiagram :=
 theorem konanStepK1_def (s : ℕ) (μ : YoungDiagram) : konanStepK1 s μ =
     if h : s ∈ μ.frobeniusTop ∧ μ.rowLen 0 ≠ s + 1 then
       incPre (μ.frobeniusCritIdx s - 1) μ
-        (joinParts (shiftedStaircase s 1) (dropRows (μ.frobeniusCritIdx s) μ))
+        (joinParts (shiftedStaircase s 1) (μ.dropRows (μ.frobeniusCritIdx s)))
         (konanStepK1_hle h.1 h.2)
     else μ := rfl
 
@@ -370,14 +344,14 @@ theorem konanStepK1_def (s : ℕ) (μ : YoungDiagram) : konanStepK1 s μ =
 theorem rowLen_konanStepK1 {s : ℕ} {μ : YoungDiagram} (hs : s ∈ μ.frobeniusTop)
     (hinv : μ.rowLen 0 ≠ s + 1) (i : ℕ) : (konanStepK1 s μ).rowLen i =
       if i < μ.frobeniusCritIdx s - 1 then μ.rowLen i + 1
-      else (joinParts (shiftedStaircase s 1) (dropRows (μ.frobeniusCritIdx s) μ)).rowLen
+      else (joinParts (shiftedStaircase s 1) (μ.dropRows (μ.frobeniusCritIdx s))).rowLen
         (i - (μ.frobeniusCritIdx s - 1)) := by
   rw [konanStepK1, dite_eq_left ⟨hs, hinv⟩, incPre]
   split_ifs with hi <;> [exact rowLen_prependRows_lt hi; exact rowLen_prependRows_ge (by omega)]
 
 /-- Antitonicity bound for `YoungDiagram.konanStepK2`. -/
 theorem konanStepK2_hβ {s : ℕ} {μ : YoungDiagram} (hs2 : 2 ≤ s) :
-    (joinParts (shiftedStaircase (s - 2) 1) (dropRows (μ.frobeniusCritIdx s) μ)).rowLen 0 ≤
+    (joinParts (shiftedStaircase (s - 2) 1) (μ.dropRows (μ.frobeniusCritIdx s))).rowLen 0 ≤
       μ.frobeniusCritIdx s + s := by
   rw [rowLen_zero_joinParts_one, rowLen_dropRows, add_zero]
   exact max_le (by omega) (rowLen_crit_le μ s)
@@ -392,7 +366,7 @@ theorem konanStepK2_hge {s : ℕ} {μ : YoungDiagram} (hnot : s ∉ μ.frobenius
 def konanStepK2 (s : ℕ) (μ : YoungDiagram) : YoungDiagram :=
   if h : s ∉ μ.frobeniusTop ∧ 2 ≤ s then
     decPre (μ.frobeniusCritIdx s) (μ.frobeniusCritIdx s + s) μ
-      (joinParts (shiftedStaircase (s - 2) 1) (dropRows (μ.frobeniusCritIdx s) μ))
+      (joinParts (shiftedStaircase (s - 2) 1) (μ.dropRows (μ.frobeniusCritIdx s)))
       (konanStepK2_hge h.1) (konanStepK2_hβ h.2)
   else μ
 
@@ -400,7 +374,7 @@ def konanStepK2 (s : ℕ) (μ : YoungDiagram) : YoungDiagram :=
 theorem konanStepK2_def (s : ℕ) (μ : YoungDiagram) : konanStepK2 s μ =
     if h : s ∉ μ.frobeniusTop ∧ 2 ≤ s then
       decPre (μ.frobeniusCritIdx s) (μ.frobeniusCritIdx s + s) μ
-        (joinParts (shiftedStaircase (s - 2) 1) (dropRows (μ.frobeniusCritIdx s) μ))
+        (joinParts (shiftedStaircase (s - 2) 1) (μ.dropRows (μ.frobeniusCritIdx s)))
         (konanStepK2_hge h.1) (konanStepK2_hβ h.2)
     else μ := rfl
 
@@ -409,7 +383,7 @@ theorem rowLen_konanStepK2 {s : ℕ} {μ : YoungDiagram} (hnot : s ∉ μ.froben
     (hs2 : 2 ≤ s) (i : ℕ) : (konanStepK2 s μ).rowLen i =
       if i < μ.frobeniusCritIdx s then μ.rowLen i - 1
       else if i = μ.frobeniusCritIdx s then μ.frobeniusCritIdx s + s
-      else (joinParts (shiftedStaircase (s - 2) 1) (dropRows (μ.frobeniusCritIdx s) μ)).rowLen
+      else (joinParts (shiftedStaircase (s - 2) 1) (μ.dropRows (μ.frobeniusCritIdx s))).rowLen
         (i - (μ.frobeniusCritIdx s + 1)) := by
   rw [konanStepK2, dite_eq_left ⟨hnot, hs2⟩, decPre]
   rcases lt_trichotomy i (μ.frobeniusCritIdx s) with hi | rfl | hi
@@ -431,9 +405,9 @@ theorem konanFwdStep_def (r : ℕ) (state : ℕ × YoungDiagram) : konanFwdStep 
 
 /-- Antitonicity bound for `YoungDiagram.konanStepU1`. -/
 theorem konanStepU1_hβ (s : ℕ) (μ : YoungDiagram) :
-    (sdiffParts (dropRows (μ.frobeniusCritIdx (s + 1)) μ) (shiftedStaircase s 1)).rowLen 0 ≤
+    (sdiffParts (μ.dropRows (μ.frobeniusCritIdx (s + 1))) (shiftedStaircase s 1)).rowLen 0 ≤
       μ.frobeniusCritIdx (s + 1) + s + 1 := by
-  have h1 := rowLen_zero_sdiffParts_le (dropRows (μ.frobeniusCritIdx (s + 1)) μ)
+  have h1 := rowLen_zero_sdiffParts_le (μ.dropRows (μ.frobeniusCritIdx (s + 1)))
     (shiftedStaircase s 1)
   rw [rowLen_dropRows, add_zero] at h1; have := rowLen_crit_le μ (s + 1); omega
 
@@ -449,7 +423,7 @@ theorem konanStepU1_hge {s : ℕ} {μ : YoungDiagram} (hnot : s + 1 ∉ μ.frobe
 def konanStepU1 (s : ℕ) (μ : YoungDiagram) : YoungDiagram :=
   if h : 0 < μ.rowMult (s + 1) ∧ s + 1 ∉ μ.frobeniusTop ∧ μ.rowLen 0 ≠ s + 1 then
     decPre (μ.frobeniusCritIdx (s + 1)) (μ.frobeniusCritIdx (s + 1) + s + 1) μ
-      (sdiffParts (dropRows (μ.frobeniusCritIdx (s + 1)) μ) (shiftedStaircase s 1))
+      (sdiffParts (μ.dropRows (μ.frobeniusCritIdx (s + 1))) (shiftedStaircase s 1))
       (konanStepU1_hge h.2.1) (konanStepU1_hβ s μ)
   else μ
 
@@ -457,7 +431,7 @@ def konanStepU1 (s : ℕ) (μ : YoungDiagram) : YoungDiagram :=
 theorem konanStepU1_def (s : ℕ) (μ : YoungDiagram) : konanStepU1 s μ =
     if h : 0 < μ.rowMult (s + 1) ∧ s + 1 ∉ μ.frobeniusTop ∧ μ.rowLen 0 ≠ s + 1 then
       decPre (μ.frobeniusCritIdx (s + 1)) (μ.frobeniusCritIdx (s + 1) + s + 1) μ
-        (sdiffParts (dropRows (μ.frobeniusCritIdx (s + 1)) μ) (shiftedStaircase s 1))
+        (sdiffParts (μ.dropRows (μ.frobeniusCritIdx (s + 1))) (shiftedStaircase s 1))
         (konanStepU1_hge h.2.1) (konanStepU1_hβ s μ)
     else μ := rfl
 
@@ -467,7 +441,7 @@ theorem rowLen_konanStepU1 {s : ℕ} {μ : YoungDiagram} (hm : 0 < μ.rowMult (s
     (konanStepU1 s μ).rowLen i =
       if i < μ.frobeniusCritIdx (s + 1) then μ.rowLen i - 1
       else if i = μ.frobeniusCritIdx (s + 1) then μ.frobeniusCritIdx (s + 1) + s + 1
-      else (sdiffParts (dropRows (μ.frobeniusCritIdx (s + 1)) μ) (shiftedStaircase s 1)).rowLen
+      else (sdiffParts (μ.dropRows (μ.frobeniusCritIdx (s + 1))) (shiftedStaircase s 1)).rowLen
         (i - (μ.frobeniusCritIdx (s + 1) + 1)) := by
   rw [konanStepU1, dite_eq_left ⟨hm, hnot, hinv⟩, decPre]
   rcases lt_trichotomy i (μ.frobeniusCritIdx (s + 1)) with hi | rfl | hi
@@ -478,13 +452,13 @@ theorem rowLen_konanStepU1 {s : ℕ} {μ : YoungDiagram} (hm : 0 < μ.rowMult (s
 /-- Antitonicity bound for `YoungDiagram.konanStepU2`. -/
 theorem konanStepU2_hle {s : ℕ} {μ : YoungDiagram} (hmem : s + 1 ∈ μ.frobeniusTop)
     (i : ℕ) (hi : i < μ.frobeniusCritIdx (s + 1) - 1) :
-    (sdiffParts (dropRows (μ.frobeniusCritIdx (s + 1)) μ) (shiftedStaircase s 1)).rowLen 0 ≤
+    (sdiffParts (μ.dropRows (μ.frobeniusCritIdx (s + 1))) (shiftedStaircase s 1)).rowLen 0 ≤
       μ.rowLen i + 1 := by
   have hrow_e1 := (mem_frobeniusTop_iff_frobeniusCritIdx.mp hmem).2
-  have hsdiff : (sdiffParts (dropRows (μ.frobeniusCritIdx (s + 1)) μ)
+  have hsdiff : (sdiffParts (μ.dropRows (μ.frobeniusCritIdx (s + 1)))
       (shiftedStaircase s 1)).rowLen 0 ≤ μ.rowLen (μ.frobeniusCritIdx (s + 1)) := by
     simpa [rowLen_dropRows] using
-      rowLen_zero_sdiffParts_le (dropRows (μ.frobeniusCritIdx (s + 1)) μ) (shiftedStaircase s 1)
+      rowLen_zero_sdiffParts_le (μ.dropRows (μ.frobeniusCritIdx (s + 1))) (shiftedStaircase s 1)
   have := μ.rowLen_anti (μ.frobeniusCritIdx (s + 1) - 1) (μ.frobeniusCritIdx (s + 1)) (by omega)
   have := μ.rowLen_anti i (μ.frobeniusCritIdx (s + 1) - 1) (by omega); omega
 
@@ -495,7 +469,7 @@ increments the first `e - 1` parts by `1` when `0 < μ.rowMult (s + 1)` and `s +
 def konanStepU2 (s : ℕ) (μ : YoungDiagram) : YoungDiagram :=
   if h : 0 < μ.rowMult (s + 1) ∧ s + 1 ∈ μ.frobeniusTop then
     incPre (μ.frobeniusCritIdx (s + 1) - 1) μ
-      (sdiffParts (dropRows (μ.frobeniusCritIdx (s + 1)) μ) (shiftedStaircase s 1))
+      (sdiffParts (μ.dropRows (μ.frobeniusCritIdx (s + 1))) (shiftedStaircase s 1))
       (konanStepU2_hle h.2)
   else μ
 
@@ -503,7 +477,7 @@ def konanStepU2 (s : ℕ) (μ : YoungDiagram) : YoungDiagram :=
 theorem konanStepU2_def (s : ℕ) (μ : YoungDiagram) : konanStepU2 s μ =
     if h : 0 < μ.rowMult (s + 1) ∧ s + 1 ∈ μ.frobeniusTop then
       incPre (μ.frobeniusCritIdx (s + 1) - 1) μ
-        (sdiffParts (dropRows (μ.frobeniusCritIdx (s + 1)) μ) (shiftedStaircase s 1))
+        (sdiffParts (μ.dropRows (μ.frobeniusCritIdx (s + 1))) (shiftedStaircase s 1))
         (konanStepU2_hle h.2)
     else μ := rfl
 
@@ -511,7 +485,7 @@ theorem konanStepU2_def (s : ℕ) (μ : YoungDiagram) : konanStepU2 s μ =
 theorem rowLen_konanStepU2 {s : ℕ} {μ : YoungDiagram} (hm : 0 < μ.rowMult (s + 1))
     (hmem : s + 1 ∈ μ.frobeniusTop) (i : ℕ) : (konanStepU2 s μ).rowLen i =
       if i < μ.frobeniusCritIdx (s + 1) - 1 then μ.rowLen i + 1
-      else (sdiffParts (dropRows (μ.frobeniusCritIdx (s + 1)) μ) (shiftedStaircase s 1)).rowLen
+      else (sdiffParts (μ.dropRows (μ.frobeniusCritIdx (s + 1))) (shiftedStaircase s 1)).rowLen
         (i - (μ.frobeniusCritIdx (s + 1) - 1)) := by
   rw [konanStepU2, dite_eq_left ⟨hm, hmem⟩, incPre]
   split_ifs with hi <;> [exact rowLen_prependRows_lt hi; exact rowLen_prependRows_ge (by omega)]
@@ -559,19 +533,19 @@ private theorem decStep_crit {m s : ℕ} {μ μ' β : YoungDiagram} (hs : 1 ≤ 
     ⟨by omega, by rw [hcrit, Nat.add_sub_cancel, hrow_m]; omega⟩⟩
 
 private theorem sdiff_drop_props {μ : YoungDiagram} {e p : ℕ}
-    (hm : 0 < (dropRows e μ).rowMult (p + 1)) :
-    let β := sdiffParts (dropRows e μ) (shiftedStaircase p 1)
-    joinParts (shiftedStaircase p 1) β = dropRows e μ ∧ 1 + β.colLen 0 = μ.colLen 0 - e ∧
-      (p + 1) + β.card = (dropRows e μ).card := by
+    (hm : 0 < (μ.dropRows e).rowMult (p + 1)) :
+    let β := sdiffParts (μ.dropRows e) (shiftedStaircase p 1)
+    joinParts (shiftedStaircase p 1) β = μ.dropRows e ∧ 1 + β.colLen 0 = μ.colLen 0 - e ∧
+      (p + 1) + β.card = (μ.dropRows e).card := by
   have hj := joinParts_one_sdiffParts p hm
   refine ⟨hj, ?_, ?_⟩
   · have hc := congrArg (fun d : YoungDiagram ↦ d.colLen 0) hj
-    rwa [colLen_zero_joinParts, colLen_zero_shiftedStaircase, colLen_zero_dropRows] at hc
+    rwa [colLen_zero_joinParts, colLen_zero_shiftedStaircase, colLen_dropRows] at hc
   · have hc := congrArg YoungDiagram.card hj
     rw [card_joinParts, card_shiftedStaircase] at hc; norm_num [Nat.choose] at hc; exact hc
 
 private theorem card_dropRows_pred {d : ℕ} {μ : YoungDiagram} (hd : 0 < d) (hcol : d ≤ μ.colLen 0) :
-    (dropRows (d - 1) μ).card = μ.rowLen (d - 1) + (dropRows d μ).card := by
+    (μ.dropRows (d - 1)).card = μ.rowLen (d - 1) + (μ.dropRows d).card := by
   have h1 := card_split_dropRows (μ := μ) (d := d - 1) (by omega)
   have h2 := card_split_dropRows hcol
   have hsum : ∑ i ∈ Finset.range d, μ.rowLen i =
@@ -585,18 +559,18 @@ private theorem konanStepK1_props {s : ℕ} {μ : YoungDiagram} (hs : s ∈ μ.f
     μ'.rowLen 0 ≠ s + 1 ∧ μ'.card = μ.card ∧ μ'.colLen 0 = μ.colLen 0 ∧
       μ'.frobeniusCritIdx (s + 1) = μ.frobeniusCritIdx s - 1 ∧ s + 1 ∉ μ'.frobeniusTop ∧
       μ'.rowMult (s + 1) = μ.rowMult (s + 1) + 1 ∧
-      dropRows (μ.frobeniusCritIdx s - 1) μ' =
-        joinParts (shiftedStaircase s 1) (dropRows (μ.frobeniusCritIdx s) μ) := by
+      μ'.dropRows (μ.frobeniusCritIdx s - 1) =
+        joinParts (shiftedStaircase s 1) (μ.dropRows (μ.frobeniusCritIdx s)) := by
   have hd2 := two_le_crit_of_mem hs hinv
   have hrow_d1 := (mem_frobeniusTop_iff_frobeniusCritIdx.mp hs).2
   have hd_col := frobeniusCritIdx_le_colLen_zero μ s
   have hβ_row0 : (joinParts (shiftedStaircase s 1)
-      (dropRows (μ.frobeniusCritIdx s) μ)).rowLen 0 ≤ (μ.frobeniusCritIdx s - 1) + (s + 1) := by
+      (μ.dropRows (μ.frobeniusCritIdx s))).rowLen 0 ≤ (μ.frobeniusCritIdx s - 1) + (s + 1) := by
     rw [rowLen_zero_joinParts_one, rowLen_dropRows, add_zero,
       show (μ.frobeniusCritIdx s - 1) + (s + 1) = μ.frobeniusCritIdx s + s by omega]
     exact max_le (by omega) (rowLen_crit_le μ s)
   have hK1 : konanStepK1 s μ = incPre (μ.frobeniusCritIdx s - 1) μ
-      (joinParts (shiftedStaircase s 1) (dropRows (μ.frobeniusCritIdx s) μ))
+      (joinParts (shiftedStaircase s 1) (μ.dropRows (μ.frobeniusCritIdx s)))
       (konanStepK1_hle hs hinv) := dite_eq_left ⟨hs, hinv⟩
   have ⟨hrow_lt, hrow_ge, hcol', hcard', hdrop'⟩ :=
     incPre_props (konanStepK1_hle hs hinv) (by omega)
@@ -611,7 +585,7 @@ private theorem konanStepK1_props {s : ℕ} {μ : YoungDiagram} (hs : s ∈ μ.f
     omega
   · have := card_dropRows_pred (by omega : 0 < μ.frobeniusCritIdx s) hd_col
     rw [card_joinParts, card_shiftedStaircase] at hcard'; norm_num [Nat.choose] at hcard'; omega
-  · rw [colLen_zero_joinParts, colLen_zero_shiftedStaircase, colLen_zero_dropRows] at hcol'; omega
+  · rw [colLen_zero_joinParts, colLen_zero_shiftedStaircase, colLen_dropRows] at hcol'; omega
   · rw [hK1, incPre, rowMult_prependRows_of_ne (fun _ _ ↦ Nat.succ_pos _) fun i hi ↦ by
         have := μ.rowLen_anti i (μ.frobeniusCritIdx s - 1) (by omega); omega,
       rowMult_joinParts, rowMult_shiftedStaircase, ite_eq_left (by omega),
@@ -624,11 +598,11 @@ private theorem konanStepK2_props {s : ℕ} {μ : YoungDiagram} (hnot : s ∉ μ
     μ'.rowLen 0 ≠ (s - 2) + 1 ∧ μ'.card = μ.card + (2 * s - 1) ∧
       μ'.colLen 0 = μ.colLen 0 + 2 ∧ μ'.frobeniusCritIdx (s - 1) = μ.frobeniusCritIdx s + 1 ∧
       s - 1 ∈ μ'.frobeniusTop ∧ 0 < μ'.rowMult (s - 1) ∧
-      dropRows (μ.frobeniusCritIdx s + 1) μ' =
-        joinParts (shiftedStaircase (s - 2) 1) (dropRows (μ.frobeniusCritIdx s) μ) := by
+      μ'.dropRows (μ.frobeniusCritIdx s + 1) =
+        joinParts (shiftedStaircase (s - 2) 1) (μ.dropRows (μ.frobeniusCritIdx s)) := by
   have hd_col := frobeniusCritIdx_le_colLen_zero μ s
   have hK2 : konanStepK2 s μ = decPre (μ.frobeniusCritIdx s) (μ.frobeniusCritIdx s + s) μ
-      (joinParts (shiftedStaircase (s - 2) 1) (dropRows (μ.frobeniusCritIdx s) μ))
+      (joinParts (shiftedStaircase (s - 2) 1) (μ.dropRows (μ.frobeniusCritIdx s)))
       (konanStepK2_hge hnot) (konanStepK2_hβ hs2) := dite_eq_left ⟨hnot, hs2⟩
   have ⟨hrow_lt, hrow_d, hrow_ge, hcol', hcard', hdrop'⟩ :=
     decPre_props (konanStepK2_hge hnot) (konanStepK2_hβ hs2) (by omega) hd_col
@@ -639,7 +613,7 @@ private theorem konanStepK2_props {s : ℕ} {μ : YoungDiagram} (hnot : s ∉ μ
   refine ⟨by have := (konanStepK2 s μ).rowLen_anti 0 (μ.frobeniusCritIdx s) (Nat.zero_le _); omega,
     ?_, ?_, hcrit', hmem', ?_, hdrop'⟩
   · rw [card_joinParts, card_shiftedStaircase] at hcard'; norm_num [Nat.choose] at hcard'; omega
-  · rw [colLen_zero_joinParts, colLen_zero_shiftedStaircase, colLen_zero_dropRows] at hcol'; omega
+  · rw [colLen_zero_joinParts, colLen_zero_shiftedStaircase, colLen_dropRows] at hcol'; omega
   · rw [hK2, rowMult_decPre_of_lt _ _ (by omega), rowMult_joinParts, rowMult_shiftedStaircase,
       ite_eq_left (by omega)]; omega
 
@@ -649,8 +623,8 @@ private theorem konanStepU1_props {s : ℕ} {μ : YoungDiagram} (hm : 0 < μ.row
     μ₀.rowLen 0 ≠ s + 1 ∧ μ₀.card = μ.card ∧ μ₀.colLen 0 = μ.colLen 0 ∧
       μ₀.frobeniusCritIdx s = μ.frobeniusCritIdx (s + 1) + 1 ∧ s ∈ μ₀.frobeniusTop ∧
       μ₀.rowMult (s + 1) = μ.rowMult (s + 1) - 1 ∧
-      joinParts (shiftedStaircase s 1) (dropRows (μ.frobeniusCritIdx (s + 1) + 1) μ₀) =
-        dropRows (μ.frobeniusCritIdx (s + 1)) μ := by
+      joinParts (shiftedStaircase s 1) (μ₀.dropRows (μ.frobeniusCritIdx (s + 1) + 1)) =
+        μ.dropRows (μ.frobeniusCritIdx (s + 1)) := by
   have he1 : 1 ≤ μ.frobeniusCritIdx (s + 1) :=
     lt_frobeniusCritIdx_iff_le_rowLen.mpr (by have := rowLen_zero_of_pos_rowMult hm; omega)
   have he_col := frobeniusCritIdx_le_colLen_zero μ (s + 1)
@@ -659,7 +633,7 @@ private theorem konanStepU1_props {s : ℕ} {μ : YoungDiagram} (hm : 0 < μ.row
                  exact hm)
   have hU1 : konanStepU1 s μ = decPre (μ.frobeniusCritIdx (s + 1))
       (μ.frobeniusCritIdx (s + 1) + s + 1) μ
-      (sdiffParts (dropRows (μ.frobeniusCritIdx (s + 1)) μ) (shiftedStaircase s 1))
+      (sdiffParts (μ.dropRows (μ.frobeniusCritIdx (s + 1))) (shiftedStaircase s 1))
       (konanStepU1_hge hnot) (konanStepU1_hβ s μ) := dite_eq_left ⟨hm, hnot, hinv⟩
   have ⟨hrow_lt, hrow_e, hrow_ge, hcol', hcard', hdrop'⟩ :=
     decPre_props (konanStepU1_hge hnot) (konanStepU1_hβ s μ) (by omega) he_col
@@ -679,19 +653,19 @@ private theorem konanStepU2_props {s : ℕ} {μ : YoungDiagram} (hm : 0 < μ.row
     let μ₀ := konanStepU2 s μ
     μ₀.rowLen 0 ≠ s + 3 ∧ μ₀.card + (2 * s + 3) = μ.card ∧ μ₀.colLen 0 + 2 = μ.colLen 0 ∧
       μ₀.frobeniusCritIdx (s + 2) = μ.frobeniusCritIdx (s + 1) - 1 ∧ s + 2 ∉ μ₀.frobeniusTop ∧
-      joinParts (shiftedStaircase s 1) (dropRows (μ.frobeniusCritIdx (s + 1) - 1) μ₀) =
-        dropRows (μ.frobeniusCritIdx (s + 1)) μ := by
+      joinParts (shiftedStaircase s 1) (μ₀.dropRows (μ.frobeniusCritIdx (s + 1) - 1)) =
+        μ.dropRows (μ.frobeniusCritIdx (s + 1)) := by
   obtain ⟨he1, hrow_e1⟩ := mem_frobeniusTop_iff_frobeniusCritIdx.mp hmem
   have he_col := frobeniusCritIdx_le_colLen_zero μ (s + 1)
   have ⟨hj_drop, hβ_col, hβ_card⟩ := sdiff_drop_props (μ := μ) (e := μ.frobeniusCritIdx (s + 1))
     (p := s) (by rw [rowMult_dropRows_eq fun i hi ↦ by
       have := μ.rowLen_anti i (μ.frobeniusCritIdx (s + 1) - 1) (by omega); omega]; exact hm)
   have hU2 : konanStepU2 s μ = incPre (μ.frobeniusCritIdx (s + 1) - 1) μ
-      (sdiffParts (dropRows (μ.frobeniusCritIdx (s + 1)) μ) (shiftedStaircase s 1))
+      (sdiffParts (μ.dropRows (μ.frobeniusCritIdx (s + 1))) (shiftedStaircase s 1))
       (konanStepU2_hle hmem) := dite_eq_left ⟨hm, hmem⟩
   have ⟨hrow_lt, hrow_ge, hcol', hcard', hdrop'⟩ := incPre_props (konanStepU2_hle hmem) (by omega)
   rw [← hU2] at hrow_lt hrow_ge hcol' hcard' hdrop'
-  have hβ_row0 : (sdiffParts (dropRows (μ.frobeniusCritIdx (s + 1)) μ)
+  have hβ_row0 : (sdiffParts (μ.dropRows (μ.frobeniusCritIdx (s + 1)))
       (shiftedStaircase s 1)).rowLen 0 ≤ (μ.frobeniusCritIdx (s + 1) - 1) + (s + 2) := by
     have := konanStepU1_hβ s μ; omega
   have ⟨hcrit', hnot'⟩ := incStep_crit (m := μ.frobeniusCritIdx (s + 1) - 1) (s := s + 1)
@@ -1146,18 +1120,18 @@ theorem colLen_zero_konanInv (r : ℕ) (ν : YoungDiagram) :
 /-- **Konan's generalized mex--Frobenius bijection** `M_r ≃ F_r` on Young diagrams. -/
 noncomputable def konanEquiv (r : ℕ) :
     {γ : YoungDiagram // γ.IsOddMexFrom r} ≃ {ν : YoungDiagram // ν.AvoidsFrobeniusTop r} where
-  toFun γ := ⟨konanMap r γ.1, avoidsFrobeniusTop_konanMap γ.2⟩
-  invFun ν := ⟨konanInv r ν.1, isOddMexFrom_konanInv ν.2⟩
-  left_inv γ := Subtype.ext (konanInv_konanMap γ.2)
-  right_inv ν := Subtype.ext (konanMap_konanInv ν.2)
+  toFun γ := ⟨konanMap r γ.val, avoidsFrobeniusTop_konanMap γ.property⟩
+  invFun ν := ⟨konanInv r ν.val, isOddMexFrom_konanInv ν.property⟩
+  left_inv γ := Subtype.ext (konanInv_konanMap γ.property)
+  right_inv ν := Subtype.ext (konanMap_konanInv ν.property)
 
 @[simp]
 theorem konanEquiv_apply (r : ℕ) (γ : {γ : YoungDiagram // γ.IsOddMexFrom r}) :
-    (konanEquiv r γ : YoungDiagram) = konanMap r γ.1 := rfl
+    (konanEquiv r γ : YoungDiagram) = konanMap r γ.val := rfl
 
 @[simp]
 theorem konanEquiv_symm_apply (r : ℕ) (ν : {ν : YoungDiagram // ν.AvoidsFrobeniusTop r}) :
-    ((konanEquiv r).symm ν : YoungDiagram) = konanInv r ν.1 := rfl
+    ((konanEquiv r).symm ν : YoungDiagram) = konanInv r ν.val := rfl
 
 /-! ### Fixed-Point Criteria and Concrete Orbit Witnesses -/
 
@@ -1209,7 +1183,7 @@ private theorem joinParts_staircase_one_pair (a b : ℕ) (hab : a ≤ b) :
       rw [card_joinParts, card_shiftedStaircase, card_shiftedStaircase]; norm_num [Nat.choose]
     rw [card_eq_sum_range_rowLen γ le_rfl, hc, Finset.sum_range_succ, Finset.sum_range_one, h0]
       at hcard; omega
-  exact ⟨h0, h1, fun k _ ↦ rowLen_eq_zero_of_colLen_le (by omega)⟩
+  exact ⟨h0, h1, fun k _ ↦ rowLen_eq_zero_iff.mpr (by omega)⟩
 
 private theorem eval_vec2 {a b : ℕ} {μ : YoungDiagram} {hf : Antitone ![a, b]}
     (hμ : μ = ofRowLensFin ![a, b] hf) :
@@ -1226,7 +1200,7 @@ private theorem eval_vec4 {a b c d : ℕ} {μ : YoungDiagram} {hf : Antitone ![a
     rowLen_ofRowLensFin _ hf 3, fun _ hk ↦ rowLen_ofRowLensFin_eq_zero_of_le _ hf hk⟩
 
 private theorem dropRows_eq_staircase_one {μ : YoungDiagram} {d p : ℕ} (h0 : μ.rowLen d = p + 1)
-    (hge : ∀ k, d + 1 ≤ k → μ.rowLen k = 0) : dropRows d μ = shiftedStaircase p 1 :=
+    (hge : ∀ k, d + 1 ≤ k → μ.rowLen k = 0) : μ.dropRows d = shiftedStaircase p 1 :=
   rowLen_injective (funext fun j ↦ by
     rw [rowLen_dropRows, rowLen_shiftedStaircase]; rcases Nat.eq_zero_or_pos j with rfl | hj
     · rw [add_zero, h0, ite_eq_left (by omega)]
@@ -1256,7 +1230,7 @@ theorem konanMap_two_four_four :
     mem_frobeniusTop_iff_frobeniusCritIdx.mpr ⟨by omega, by rw [hcrit, hγ1]⟩
   have hinv : γ.rowLen 0 ≠ 3 := by omega
   have hstep : konanStepK1 2 γ = ν := rowLen_injective (funext fun i ↦ by
-    have hdrop0 : dropRows 2 γ = ⊥ :=
+    have hdrop0 : γ.dropRows 2 = ⊥ :=
       rowLen_injective (funext fun j ↦ by rw [rowLen_dropRows, hγ2 _ (by omega), rowLen_bot])
     rw [rowLen_konanStepK1 hmem hinv, hcrit, hdrop0, joinParts_bot]
     rcases (by omega : i = 0 ∨ i = 1 ∨ 2 ≤ i) with rfl | rfl | hi2
@@ -1306,7 +1280,7 @@ theorem konanMap_two_six_five_four_three :
     rw [konanFwdStep_def]; dsimp only
     simp only [Nat.reduceMul, Nat.reduceAdd, hnot, ↓reduceIte, Nat.reduceLeDiff]
     congr 1; refine rowLen_injective (funext fun i ↦ ?_)
-    have hdrop0 : dropRows 0 (⊥ : YoungDiagram) = ⊥ :=
+    have hdrop0 : (⊥ : YoungDiagram).dropRows 0 = ⊥ :=
       rowLen_injective (funext fun j ↦ by simp [rowLen_dropRows])
     rw [rowLen_konanStepK2 hnot (by omega), frobeniusCritIdx_bot, hdrop0, joinParts_bot]
     rcases (by omega : i = 0 ∨ i = 1 ∨ 2 ≤ i) with rfl | rfl | hi2
@@ -1385,36 +1359,36 @@ noncomputable def konanEquiv (r n : ℕ) :
     {p : n.Partition // (YoungDiagram.ofPartition p).IsOddMexFrom r} ≃
       {q : n.Partition // (YoungDiagram.ofPartition q).AvoidsFrobeniusTop r} where
   toFun p :=
-    ⟨(YoungDiagram.konanMap r (YoungDiagram.ofPartition p.1)).toPartition
+    ⟨(YoungDiagram.konanMap r (YoungDiagram.ofPartition p.val)).toPartition
         (by rw [YoungDiagram.card_konanMap, YoungDiagram.card_ofPartition]),
       by simpa [YoungDiagram.ofPartition_toPartition] using
-        YoungDiagram.avoidsFrobeniusTop_konanMap p.2⟩
+        YoungDiagram.avoidsFrobeniusTop_konanMap p.property⟩
   invFun q :=
-    ⟨(YoungDiagram.konanInv r (YoungDiagram.ofPartition q.1)).toPartition
+    ⟨(YoungDiagram.konanInv r (YoungDiagram.ofPartition q.val)).toPartition
         (by rw [YoungDiagram.card_konanInv, YoungDiagram.card_ofPartition]),
       by simpa [YoungDiagram.ofPartition_toPartition] using
-        YoungDiagram.isOddMexFrom_konanInv q.2⟩
+        YoungDiagram.isOddMexFrom_konanInv q.property⟩
   left_inv p := Subtype.ext (YoungDiagram.ofPartition_injective (by
-    simp [YoungDiagram.ofPartition_toPartition, YoungDiagram.konanInv_konanMap p.2]))
+    simp [YoungDiagram.ofPartition_toPartition, YoungDiagram.konanInv_konanMap p.property]))
   right_inv q := Subtype.ext (YoungDiagram.ofPartition_injective (by
-    simp [YoungDiagram.ofPartition_toPartition, YoungDiagram.konanMap_konanInv q.2]))
+    simp [YoungDiagram.ofPartition_toPartition, YoungDiagram.konanMap_konanInv q.property]))
 
 @[simp]
 theorem ofPartition_konanEquiv_apply (r n : ℕ)
     (p : {p : n.Partition // (YoungDiagram.ofPartition p).IsOddMexFrom r}) :
-    YoungDiagram.ofPartition (konanEquiv r n p).1 =
-      YoungDiagram.konanMap r (YoungDiagram.ofPartition p.1) := by simp [konanEquiv]
+    YoungDiagram.ofPartition (konanEquiv r n p).val =
+      YoungDiagram.konanMap r (YoungDiagram.ofPartition p.val) := by simp [konanEquiv]
 
 @[simp]
 theorem ofPartition_konanEquiv_symm_apply (r n : ℕ)
     (q : {q : n.Partition // (YoungDiagram.ofPartition q).AvoidsFrobeniusTop r}) :
-    YoungDiagram.ofPartition ((konanEquiv r n).symm q).1 =
-      YoungDiagram.konanInv r (YoungDiagram.ofPartition q.1) := by simp [konanEquiv]
+    YoungDiagram.ofPartition ((konanEquiv r n).symm q).val =
+      YoungDiagram.konanInv r (YoungDiagram.ofPartition q.val) := by simp [konanEquiv]
 
 /-- `Nat.Partition.konanEquiv` preserves the number of parts `parts.card`. -/
 theorem parts_card_konanEquiv (r n : ℕ)
     (p : {p : n.Partition // (YoungDiagram.ofPartition p).IsOddMexFrom r}) :
-    (konanEquiv r n p).1.parts.card = p.1.parts.card := by
+    (konanEquiv r n p).val.parts.card = p.val.parts.card := by
   rw [← YoungDiagram.colLen_zero_ofPartition, ← YoungDiagram.colLen_zero_ofPartition,
     ofPartition_konanEquiv_apply, YoungDiagram.colLen_zero_konanMap]
 

@@ -60,6 +60,11 @@ the D-optimal information determinant `det (M_{σ,:}ᵀ * M_{σ,:})` inside `nam
   `Matrix.IsColPivotedQR.gramDetRowSubmatrix_pivotedRowEmbed_pos_of_rank_eq`,
   `Matrix.exists_pos_gramDetRowSubmatrix_of_rank_eq`.
 - `Matrix.colPivotedQR_separation_fin_two`, `Matrix.dOptimal_rowSelect_witness_fin_three`.
+
+## References
+
+* Nick Pepper, Francesco Montomoli, Kyriakos Kantarakias, *SeAr PC: Sensitivity Enhanced
+  Arbitrary Polynomial Chaos*, arXiv:2402.05507 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

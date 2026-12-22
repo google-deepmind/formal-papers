@@ -58,6 +58,11 @@ $x_0$.
   `AnalyticImplicit.exists_analyticOnNhd_complex_exp_witness`,
   `AnalyticImplicit.not_exists_implicit_sq_sub`: real and complex Lambert $W$ witnesses and the
   vertical-tangent sharpness counterexample $y^2 - x = 0$.
+
+## References
+
+* Alain Joye, Marco Merkli, *The contact temperature of arbitrary quantum states*,
+  arXiv:2606.31969 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,23 +85,13 @@ private def implicitProdEquiv {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     (D : E × F →L[𝕜] G) (L : F ≃L[𝕜] G)
     (hL : D ∘L ContinuousLinearMap.inr 𝕜 E F = (L : F →L[𝕜] G)) :
     (E × F) ≃L[𝕜] (E × G) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     ((ContinuousLinearMap.fst 𝕜 E F).prod D)
     ((ContinuousLinearMap.fst 𝕜 E G).prod
       ((L.symm : G →L[𝕜] F) ∘L
         (ContinuousLinearMap.snd 𝕜 E G -
           D ∘L ContinuousLinearMap.inl 𝕜 E F ∘L ContinuousLinearMap.fst 𝕜 E G)))
-    (fun p ↦ by
-      rcases p with ⟨dx, dy⟩
-      have hsplit : (dx, dy) = (dx, (0 : F)) + ((0 : E), dy) := by ext <;> simp
-      have h2 : D ((0 : E), dy) = L dy := by
-        simpa [ContinuousLinearMap.inr_apply] using DFunLike.congr_fun hL dy
-      have hD : D (dx, dy) = D (dx, 0) + L dy := by
-        rw [hsplit, map_add, h2]
-      ext
-      · rfl
-      · simp [hD])
-    (fun q ↦ by
+    (ContinuousLinearMap.ext fun q ↦ by
       rcases q with ⟨dx, dz⟩
       set w : F := L.symm (dz - D (dx, 0))
       have hsplit : (dx, w) = (dx, (0 : F)) + ((0 : E), w) := by ext <;> simp
@@ -108,6 +103,16 @@ private def implicitProdEquiv {𝕜 : Type*} [NontriviallyNormedField 𝕜]
       ext
       · rfl
       · exact hD)
+    (ContinuousLinearMap.ext fun p ↦ by
+      rcases p with ⟨dx, dy⟩
+      have hsplit : (dx, dy) = (dx, (0 : F)) + ((0 : E), dy) := by ext <;> simp
+      have h2 : D ((0 : E), dy) = L dy := by
+        simpa [ContinuousLinearMap.inr_apply] using DFunLike.congr_fun hL dy
+      have hD : D (dx, dy) = D (dx, 0) + L dy := by
+        rw [hsplit, map_add, h2]
+      ext
+      · rfl
+      · simp [hD])
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]

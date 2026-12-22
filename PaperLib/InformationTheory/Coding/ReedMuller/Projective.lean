@@ -59,6 +59,11 @@ finite fields $F$ ($q = \lvert F\rvert$), following Lachaud (1988, 1990) and S{\
   `ProjectiveReedMuller.finrank_code_eq_card_reducedHomExponents`,
   `ProjectiveReedMuller.finrank_code_of_lt_card`, `ProjectiveReedMuller.finrank_code_lt_succ`:
   reduced homogeneous exponent tuples, monomial basis, and dimension formulas.
+
+## References
+
+* Nathan Kaplan, Jon-Lark Kim, *Hulls of Projective Reed-Muller Codes*, arXiv:2406.04757 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,19 +127,19 @@ private theorem normalizeFirstOne_smul [DecidableEq F] {v : Fin (n + 1) → F} (
 that its leftmost nonzero coordinate equals `1`. -/
 def stdRep [DecidableEq F] (P : Projectivization F (Fin (n + 1) → F)) : Fin (n + 1) → F :=
   Projectivization.lift
-    (fun v : {v : Fin (n + 1) → F // v ≠ 0} ↦ (v.1 (firstNonzeroIdx v.1 v.2))⁻¹ • v.1)
+    (fun v : {v : Fin (n + 1) → F // v ≠ 0} ↦ (v.val (firstNonzeroIdx v.val v.property))⁻¹ • v.val)
     (fun v w a ha ↦ by
-      have hvw : a • w.1 = v.1 := ha.symm
+      have hvw : a • w.val = v.val := ha.symm
       have ha0 : a ≠ 0 := by
         intro h0
-        apply v.2
+        apply v.property
         rw [← hvw, h0, zero_smul]
       let c : Fˣ := Units.mk0 a ha0
-      have hcw : c • w.1 = v.1 := hvw
+      have hcw : c • w.val = v.val := hvw
       rcases v with ⟨v, hv⟩
       dsimp only at hcw
       subst hcw
-      exact normalizeFirstOne_smul w.2 c) P
+      exact normalizeFirstOne_smul w.property c) P
 
 private theorem stdRep_mk_private [DecidableEq F] (v : Fin (n + 1) → F) (hv : v ≠ 0) :
     stdRep (Projectivization.mk F v hv) = (v (firstNonzeroIdx v hv))⁻¹ • v :=
@@ -412,7 +417,7 @@ to functions on $\mathbb{P}^n(F)$ via `stdRep`. -/
 def evalMap (n k : ℕ) :
     MvPolynomial.homogeneousSubmodule (Fin (n + 1)) F k →ₗ[F]
       (Projectivization F (Fin (n + 1) → F) → F) where
-  toFun f P := MvPolynomial.eval (stdRep P) f.1
+  toFun f P := MvPolynomial.eval (stdRep P) f.val
   map_add' f g := by ext P; simp
   map_smul' c f := by ext P; simp
 
@@ -452,7 +457,7 @@ theorem code_zero (n : ℕ) :
         apply hd0
         ext j
         by_contra hj
-        have hj' : d j ≠ 0 := Ne.symm hj
+        have hj' : d j ≠ 0 := hj
         have hpos : 0 < ∑ x ∈ d.support, d x :=
           Finset.sum_pos' (fun _ _ ↦ Nat.zero_le _)
             ⟨j, Finsupp.mem_support_iff.mpr hj', Nat.pos_of_ne_zero hj'⟩
@@ -798,13 +803,13 @@ private theorem projMonomialFun_mk_cellVec {F : Type*} [Field F] [DecidableEq F]
 theorem linearIndependent_projMonomialFun_reducedHomExponents
     (F : Type*) [Field F] [Fintype F] [DecidableEq F] (n k : ℕ) :
     LinearIndependent F
-      (fun b : {b // b ∈ reducedHomExponents (Fintype.card F) n k} ↦ projMonomialFun F b.1) := by
+      (fun b : {b // b ∈ reducedHomExponents (Fintype.card F) n k} ↦ projMonomialFun F b.val) := by
   have hq : 2 ≤ Fintype.card F := Fintype.one_lt_card
   rw [Fintype.linearIndependent_iff]
   intro c hc
   have hdown : ∀ (m : ℕ) (i : Fin (n + 1)), n + 1 - (i : ℕ) ≤ m →
       ∀ (b : {b // b ∈ reducedHomExponents (Fintype.card F) n k}),
-        (∀ j < i, b.1 j = 0) → c b = 0 := by
+        (∀ j < i, b.val j = 0) → c b = 0 := by
     intro m
     induction m with
     | zero =>
@@ -812,7 +817,7 @@ theorem linearIndependent_projMonomialFun_reducedHomExponents
       omega
     | succ m ih =>
       intro i hi b hb_zero
-      by_cases hbi : b.1 i = 0
+      by_cases hbi : b.val i = 0
       · by_cases hilast : (i : ℕ) + 1 < n + 1
         · let i' : Fin (n + 1) := ⟨(i : ℕ) + 1, hilast⟩
           refine ih i' (by dsimp [i']; omega) b fun j hj ↦ ?_
@@ -822,18 +827,18 @@ theorem linearIndependent_projMonomialFun_reducedHomExponents
               ext; have : (j : ℕ) < (i : ℕ) + 1 := hj; omega
             subst this; exact hbi
         · exfalso
-          have hb_all_zero : b.1 = 0 := by
+          have hb_all_zero : b.val = 0 := by
             ext j
             by_cases hji : j < i
             · exact hb_zero j hji
             · have : j = i := by ext; omega
               subst this; exact hbi
-          have hpos := ((mem_reducedHomExponents_iff).mp b.2).2.1
+          have hpos := ((mem_reducedHomExponents_iff).mp b.property).2.1
           simp [hb_all_zero] at hpos
       · have hcell_eq : ∀ α : Fin (n - i) → F,
             ∑ b' : {b // b ∈ reducedHomExponents (Fintype.card F) n k},
-              c b' * (if ∀ j < i, b'.1 j = 0 then
-                TauCeti.monomialFun F (fun t : Fin (n - i) ↦ b'.1 ⟨i + 1 + t, by omega⟩) α
+              c b' * (if ∀ j < i, b'.val j = 0 then
+                TauCeti.monomialFun F (fun t : Fin (n - i) ↦ b'.val ⟨i + 1 + t, by omega⟩) α
               else 0) = 0 := by
           intro α
           have hpt := congrFun hc (Projectivization.mk F (cellVec i α) (cellVec_ne_zero i α))
@@ -842,27 +847,27 @@ theorem linearIndependent_projMonomialFun_reducedHomExponents
           exact hpt
         let tailOf (b' : {b // b ∈ reducedHomExponents (Fintype.card F) n k}) :
             {e // e ∈ TauCeti.reducedExponents (Fintype.card F) (n - i)} :=
-          ⟨fun t : Fin (n - i) ↦ b'.1 ⟨i + 1 + t, by omega⟩,
+          ⟨fun t : Fin (n - i) ↦ b'.val ⟨i + 1 + t, by omega⟩,
             TauCeti.mem_reducedExponents_iff.mpr fun t ↦
-              ((mem_reducedHomExponents_iff).mp b'.2).1 _⟩
+              ((mem_reducedHomExponents_iff).mp b'.property).1 _⟩
         have hsum_tail :
             ∑ e : {e // e ∈ TauCeti.reducedExponents (Fintype.card F) (n - i)},
-              (∑ b' ∈ Finset.univ.filter (fun b' ↦ (∀ j < i, b'.1 j = 0) ∧ b'.1 i ≠ 0 ∧
+              (∑ b' ∈ Finset.univ.filter (fun b' ↦ (∀ j < i, b'.val j = 0) ∧ b'.val i ≠ 0 ∧
                   tailOf b' = e), c b') • TauCeti.monomialFunBasis F (n - i) e = 0 := by
           ext α
           simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, TauCeti.monomialFunBasis_apply,
             Pi.zero_apply]
           rw [← hcell_eq α]
           have hsplit_b : ∀ b' : {b // b ∈ reducedHomExponents (Fintype.card F) n k},
-              c b' * (if ∀ j < i, b'.1 j = 0 then
-                TauCeti.monomialFun F (fun t : Fin (n - i) ↦ b'.1 ⟨i + 1 + t, by omega⟩) α
+              c b' * (if ∀ j < i, b'.val j = 0 then
+                TauCeti.monomialFun F (fun t : Fin (n - i) ↦ b'.val ⟨i + 1 + t, by omega⟩) α
               else 0) =
-                if (∀ j < i, b'.1 j = 0) ∧ b'.1 i ≠ 0 then
-                  c b' * TauCeti.monomialFun F (tailOf b').1 α
+                if (∀ j < i, b'.val j = 0) ∧ b'.val i ≠ 0 then
+                  c b' * TauCeti.monomialFun F (tailOf b').val α
                 else 0 := by
             intro b'
-            by_cases hlt : ∀ j < i, b'.1 j = 0
-            · by_cases hne : b'.1 i ≠ 0
+            by_cases hlt : ∀ j < i, b'.val j = 0
+            · by_cases hne : b'.val i ≠ 0
               · simp [hne, tailOf]
               · push Not at hne
                 have hcb : c b' = 0 := by
@@ -874,20 +879,20 @@ theorem linearIndependent_projMonomialFun_reducedHomExponents
                     · have : j = i := by ext; have : (j : ℕ) < (i : ℕ) + 1 := hj; omega
                       subst this; exact hne
                   · exfalso
-                    have hb_all_zero : b'.1 = 0 := by
+                    have hb_all_zero : b'.val = 0 := by
                       ext j
                       by_cases hji : j < i
                       · exact hlt j hji
                       · have : j = i := by ext; omega
                         subst this; exact hne
-                    have hpos := ((mem_reducedHomExponents_iff).mp b'.2).2.1
+                    have hpos := ((mem_reducedHomExponents_iff).mp b'.property).2.1
                     simp [hb_all_zero] at hpos
                 simp [hne, hcb]
             · simp [hlt]
           simp_rw [hsplit_b, ← Finset.sum_filter]
           rw [← Finset.sum_fiberwise_of_maps_to (g := tailOf)
             (fun _ _ ↦ Finset.mem_univ _)
-            (fun b' ↦ c b' * TauCeti.monomialFun F (tailOf b').1 α)]
+            (fun b' ↦ c b' * TauCeti.monomialFun F (tailOf b').val α)]
           refine Finset.sum_congr rfl fun e _ ↦ ?_
           rw [Finset.sum_mul, Finset.filter_filter]
           refine Finset.sum_congr ?_ fun b' hb' ↦ ?_
@@ -898,7 +903,7 @@ theorem linearIndependent_projMonomialFun_reducedHomExponents
         have hcoeff := Fintype.linearIndependent_iff.mp
           (TauCeti.monomialFunBasis F (n - i)).linearIndependent _ hsum_tail (tailOf b)
         have hb_mem_fiber : b ∈ Finset.univ.filter (fun b' ↦
-            (∀ j < i, b'.1 j = 0) ∧ b'.1 i ≠ 0 ∧ tailOf b' = tailOf b) :=
+            (∀ j < i, b'.val j = 0) ∧ b'.val i ≠ 0 ∧ tailOf b' = tailOf b) :=
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, hb_zero, hbi, rfl⟩
         rw [Finset.sum_eq_single b] at hcoeff
         · exact hcoeff
@@ -912,10 +917,10 @@ theorem linearIndependent_projMonomialFun_reducedHomExponents
           · by_cases hjeq : j = i
             · rw [hjeq]
               have htail_eq : ∀ t : Fin (n - i),
-                  b'.1 ⟨i + 1 + t, by omega⟩ = b.1 ⟨i + 1 + t, by omega⟩ :=
+                  b'.val ⟨i + 1 + t, by omega⟩ = b.val ⟨i + 1 + t, by omega⟩ :=
                 fun t ↦ congrFun (congrArg Subtype.val htail) t
-              have hsum_gt : ∑ l ∈ Finset.univ.filter (i < ·), b'.1 l =
-                  ∑ l ∈ Finset.univ.filter (i < ·), b.1 l := by
+              have hsum_gt : ∑ l ∈ Finset.univ.filter (i < ·), b'.val l =
+                  ∑ l ∈ Finset.univ.filter (i < ·), b.val l := by
                 refine Finset.sum_congr rfl fun l hl ↦ ?_
                 have hgt := (Finset.mem_filter.mp hl).2
                 simp only [Fin.lt_def] at hgt
@@ -949,15 +954,15 @@ theorem linearIndependent_projMonomialFun_reducedHomExponents
                   simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hl
                   exact hu l hl
                 rw [hz, zero_add]
-              have hmod1 := ((mem_reducedHomExponents_iff).mp b'.2).2.2.2
-              have hmod2 := ((mem_reducedHomExponents_iff).mp b.2).2.2.2
-              rw [hsum_split b'.1 hlt', hsum_gt] at hmod1
-              rw [hsum_split b.1 hb_zero] at hmod2
-              have hlt1 := ((mem_reducedHomExponents_iff).mp b'.2).1 i
-              have hlt2 := ((mem_reducedHomExponents_iff).mp b.2).1 i
-              have hpos1 : 0 < b'.1 i := Nat.pos_of_ne_zero hne'
-              have hpos2 : 0 < b.1 i := Nat.pos_of_ne_zero hbi
-              rcases le_total (b'.1 i) (b.1 i) with hle | hle
+              have hmod1 := ((mem_reducedHomExponents_iff).mp b'.property).2.2.2
+              have hmod2 := ((mem_reducedHomExponents_iff).mp b.property).2.2.2
+              rw [hsum_split b'.val hlt', hsum_gt] at hmod1
+              rw [hsum_split b.val hb_zero] at hmod2
+              have hlt1 := ((mem_reducedHomExponents_iff).mp b'.property).1 i
+              have hlt2 := ((mem_reducedHomExponents_iff).mp b.property).1 i
+              have hpos1 : 0 < b'.val i := Nat.pos_of_ne_zero hne'
+              have hpos2 : 0 < b.val i := Nat.pos_of_ne_zero hbi
+              rcases le_total (b'.val i) (b.val i) with hle | hle
               · obtain ⟨d, hd⟩ := (Nat.modEq_iff_dvd' (by omega)).mp (hmod1.trans hmod2.symm)
                 rcases d with _ | d
                 · simp at hd; omega
@@ -981,22 +986,22 @@ theorem linearIndependent_projMonomialFun_reducedHomExponents
 def reducedBasis (F : Type*) [Field F] [Fintype F] [DecidableEq F] (n : ℕ) {k : ℕ} (hk : 1 ≤ k) :
     Module.Basis {b // b ∈ reducedHomExponents (Fintype.card F) n k} F (code F n k) :=
   Module.Basis.mk
-    (v := fun b ↦ ⟨projMonomialFun F b.1, projMonomialFun_mem_code b.2⟩)
+    (v := fun b ↦ ⟨projMonomialFun F b.val, projMonomialFun_mem_code b.property⟩)
     ((linearIndependent_projMonomialFun_reducedHomExponents F n k).of_comp (code F n k).subtype)
     (by
       intro x _
       have hx' : (x : Projectivization F (Fin (n + 1) → F) → F) ∈ Submodule.span F
           ((projMonomialFun F) '' (reducedHomExponents (Fintype.card F) n k : Set _)) := by
         rw [span_projMonomialFun_eq_code F n hk]
-        exact x.2
+        exact x.property
       have himg : Set.range (fun b : {b // b ∈ reducedHomExponents (Fintype.card F) n k} ↦
-          projMonomialFun F b.1) =
+          projMonomialFun F b.val) =
           (projMonomialFun F) '' (reducedHomExponents (Fintype.card F) n k : Set _) := by
         ext y; simp
       rw [← himg, Finsupp.mem_span_range_iff_exists_finsupp] at hx'
       obtain ⟨c, hc⟩ := hx'
       have hx_eq : x =
-          c.sum fun b a ↦ a • ⟨projMonomialFun F b.1, projMonomialFun_mem_code b.2⟩ := by
+          c.sum fun b a ↦ a • ⟨projMonomialFun F b.val, projMonomialFun_mem_code b.property⟩ := by
         ext P
         have hP := congrFun hc P
         simpa [Finsupp.sum] using hP.symm
@@ -1006,7 +1011,8 @@ def reducedBasis (F : Type*) [Field F] [Fintype F] [DecidableEq F] (n : ℕ) {k 
 @[simp]
 theorem reducedBasis_apply (F : Type*) [Field F] [Fintype F] [DecidableEq F] (n : ℕ) {k : ℕ}
     (hk : 1 ≤ k) (b : {b // b ∈ reducedHomExponents (Fintype.card F) n k}) :
-    (reducedBasis F n hk b : Projectivization F (Fin (n + 1) → F) → F) = projMonomialFun F b.1 := by
+    (reducedBasis F n hk b : Projectivization F (Fin (n + 1) → F) →
+        F) = projMonomialFun F b.val := by
   simp [reducedBasis]
 
 /-- Dimension of `code F n k` (`1 ≤ k`) equals `#(reducedHomExponents (Fintype.card F) n k)`. -/

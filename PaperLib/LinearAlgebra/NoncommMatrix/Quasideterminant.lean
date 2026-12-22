@@ -38,6 +38,11 @@ deleted row without entry $(p,q)$, and $c_q$ is the deleted column without entry
   unipotent matrices.
 * `Matrix.quasiDet_fin_two_lowerLeft_comm`, `Matrix.exists_quasiDet_noncomm_witness`:
   commutative minor-ratio specialization and a noncommutative witness over $M_2(\mathbb{Q})$.
+
+## References
+
+* Dmitry V. Talalaev, *RE-algebras, quasi-determinants and the full Toda system*,
+  arXiv:2406.07434 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -695,15 +700,15 @@ theorem upperRightSubmatrix_lowerTriangularUnipotent_mul {n k : ℕ}
     fun i ↦ hU.2 (Fin.castAdd k i)⟩, ?_⟩
   ext i j
   simp only [submatrix_apply, Matrix.mul_apply]
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun t : Fin (n + k) ↦ t.1 < n)]
-  have hzero : (∑ t ∈ Finset.univ.filter (fun t : Fin (n + k) ↦ ¬ t.1 < n),
+  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun t : Fin (n + k) ↦ t.val < n)]
+  have hzero : (∑ t ∈ Finset.univ.filter (fun t : Fin (n + k) ↦ ¬ t.val < n),
       U (Fin.castAdd k i) t * A t (Fin.natAdd n j)) = 0 :=
     Finset.sum_eq_zero fun t ht ↦ by
-      have hnt : ¬ t.1 < n := (Finset.mem_filter.mp ht).2
+      have hnt : ¬ t.val < n := (Finset.mem_filter.mp ht).2
       have hlt : Fin.castAdd k i < t := Nat.lt_of_lt_of_le i.isLt (Nat.le_of_not_lt hnt)
       rw [hU.1 (Fin.castAdd k i) t hlt, zero_mul]
   rw [hzero, add_zero]
-  refine Finset.sum_bij (fun t ht ↦ ⟨t.1, (Finset.mem_filter.mp ht).2⟩)
+  refine Finset.sum_bij (fun t ht ↦ ⟨t.val, (Finset.mem_filter.mp ht).2⟩)
     (fun _ _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
     (fun t _ ↦ ⟨Fin.castAdd k t, Finset.mem_filter.mpr ⟨Finset.mem_univ _, t.isLt⟩, rfl⟩)

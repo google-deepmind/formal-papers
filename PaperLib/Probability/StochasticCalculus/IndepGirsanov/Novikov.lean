@@ -30,6 +30,12 @@ multidimensional Novikov criterion for `IsFilteredIndepPreBrownian`.
   `uniformIntegrable_indepStochasticExp_min_of_novikov`,
   `ProbabilityTheory.IsFilteredIndepPreBrownian.martingale_indepStochasticExp_of_novikov`,
   `ProbabilityTheory.IsFilteredIndepPreBrownian.martingale_indepStochasticExp_of_bdd_on_Ioc`.
+
+## References
+
+* Shinji Kataoka, Kaoru Teranishi, Yasumasa Fujisaki, *Equivalence Between Continuous-Time
+  Risk-Sensitive Control and Rényi Divergence Minimization*, arXiv:2609.07045 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,9 +184,8 @@ theorem memLp_indepStochasticExp_of_multiItoQuadVar_le (hB : IsFilteredIndepPreB
         rw [Real.norm_eq_abs,
           abs_of_nonneg (Real.rpow_nonneg (indepStochasticExp_nonneg _ _ _ _) _)]
         exact hω)
-  refine ⟨?_, ?_⟩
-  · change eLpNorm (indepStochasticExp hB H T) (ENNReal.ofReal p) P < ∞
-    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp0).ne'
+  refine ⟨(memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hp0)).mpr ?_, ?_⟩
+  · rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp0).ne'
       ENNReal.ofReal_ne_top haesm, ENNReal.toReal_ofReal hp0.le]
     refine ENNReal.rpow_lt_top_of_nonneg (one_div_nonneg.mpr hp0.le) (ne_of_lt ?_)
     rw [lintegral_congr fun ω ↦ by
@@ -221,7 +226,7 @@ theorem martingale_indepStochasticExp_of_multiItoQuadVar_le
     stronglyAdapted_indepStochasticExp hB fun i ↦ (hH i).isStronglyPredictable
   have hint (t : ℝ≥0) : Integrable (indepStochasticExp hB H t) P := (hL2 t).1.integrable one_le_two
   have hmart : Martingale (indepStochasticExp hB H) ℱ P := by
-    refine ⟨hadp, fun s t hst ↦ ?_⟩
+    refine ⟨hadp, fun {s t} hst ↦ ?_⟩
     refine (ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le s) (hint t)
       (fun A _ _ ↦ (hint s).integrableOn) (fun A hA _ ↦ ?_)
       (hadp s).aestronglyMeasurable).symm
@@ -306,11 +311,11 @@ theorem martingale_indepStochasticExp_min_iff_integral_eq_one
     simp only [setIntegral_univ, min_self, show min (0 : ℝ≥0) T = 0 from min_eq_left bot_le] at h0
     rw [← h0, integral_congr_ae (indepStochasticExp_zero_time_ae_eq hB hc hH)]; simp
   · intro hT1
-    refine ⟨fun t ↦ (hadp (min t T)).mono (ℱ.mono (min_le_left t T)), fun s t hst ↦ ?_⟩
+    refine ⟨fun t ↦ (hadp (min t T)).mono (ℱ.mono (min_le_left t T)), fun {s t} hst ↦ ?_⟩
     have hce_le :
         P[indepStochasticExp hB H (min t T) | ℱ s] ≤ᵐ[P] indepStochasticExp hB H (min s T) := by
       rcases le_total s T with hsT | hTs
-      · simpa only [min_eq_left hsT] using hsup.2.1 (min s T) (min t T) (min_le_min_right T hst)
+      · simpa only [min_eq_left hsT] using hsup.condExp_ae_le (min_le_min_right T hst)
       · simp only [min_eq_right hTs, min_eq_right (hTs.trans hst)]
         exact (Filter.EventuallyEq.of_eq (condExp_of_stronglyMeasurable (ℱ.le s)
           ((hadp T).mono (ℱ.mono hTs)) (hsup.integrable T))).le
@@ -579,7 +584,7 @@ theorem martingale_indepStochasticExp_of_novikov (hB : IsFilteredIndepPreBrownia
     (hNov : ∀ T : ℝ≥0, Integrable (fun ω ↦ Real.exp ((1 / 2) * multiItoQuadVar H T ω)) P) :
     Martingale (indepStochasticExp hB H) ℱ P := by
   refine ⟨stronglyAdapted_indepStochasticExp hB fun i ↦ (hH i).isStronglyPredictable,
-    fun s t hst ↦ ?_⟩
+    fun {s t} hst ↦ ?_⟩
   have hm := (hB.martingale_indepStochasticExp_min_of_novikov hc hH (hNov t)).condExp_ae_eq hst
   simpa only [min_self, min_eq_left hst] using hm
 

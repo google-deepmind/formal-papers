@@ -58,6 +58,12 @@ convex optimization (VQB-OCO) on real inner product spaces `E`:
 - `Optimization.vqbOco_dynamicRegret_real_witness`,
   `Optimization.exists_targetExpertIndex_ge_vqbNumExperts_of_half`,
   `Optimization.exists_log_inv_prior_gt_two_log_floor`.
+
+## References
+
+* Ning Qi, Kaidi Huang, Zhiyuan Fan, Bolun Xu, *Long-Term Energy Management for Microgrid with
+  Hybrid Hydrogen-Battery Energy Storage: A Prediction-Free Coordinated Optimization Framework*,
+  arXiv:2407.21698 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

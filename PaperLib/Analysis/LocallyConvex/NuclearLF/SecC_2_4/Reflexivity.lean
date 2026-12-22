@@ -12,10 +12,14 @@ public import Mathlib.Analysis.LocallyConvex.Montel
 public import Mathlib.Analysis.LocallyConvex.StrongTopology
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import TauCeti.Analysis.LocallyConvex.Bipolar
+public import TauCeti.Analysis.LocallyConvex.Separation
 
 import Mathlib.Analysis.LocallyConvex.AbsConvex
 import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import Mathlib.Topology.Algebra.SeparationQuotient.Section
+import Mathlib.Topology.Baire.CompleteMetrizable
+import TauCeti.Analysis.LocallyConvex.Bounded
+import TauCeti.Analysis.LocallyConvex.Polar
 
 /-!
 # Strong-Operator Seminorms, Bornological Completeness, and Montel Reflexivity
@@ -34,8 +38,6 @@ nuclear kernel theorems:
      `ContinuousLinearMap.withSeminorms_boundedSupSeminorm`, `StrongDual.boundedSupSeminorm`,
      `StrongDual.withSeminorms_boundedSupSeminorm`, `StrongDual.exists_bound_of_continuous`.
 2. **Polars, strong boundedness, and equicontinuity**:
-   - `StrongDual.isVonNBounded_polar_of_mem_nhds`: polars of 0-neighborhoods are strongly bounded
-     in `StrongDual 𝕜 E`.
    - `StrongDual.isVonNBounded_tfae`: for a barrelled locally convex space `E` over `[RCLike 𝕜]`,
      strong boundedness, equicontinuity, inclusion in a 0-neighborhood polar, and pointwise
      boundedness on `E` are equivalent.
@@ -70,9 +72,7 @@ variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
 private lemma bddAbove_image_seminorm_of_isVonNBounded
     {S : Set E} (hS : IsVonNBounded 𝕜 S) {q : Seminorm 𝕜 F} (hq : Continuous q)
     (f : E →L[𝕜] F) : BddAbove ((fun x ↦ q (f x)) '' S) := by
-  have himg : IsVonNBounded 𝕜 (f '' S) := hS.image f
-  have hbdd := q.isBornivorous_of_continuous hq (f '' S) himg
-  simpa only [Set.image_image] using hbdd
+  simpa only [Set.image_image] using (hS.image f).bddAbove_image_seminorm hq
 
 variable [IsTopologicalAddGroup F] [ContinuousConstSMul 𝕜 F] (𝔖 : Set (Set E))
 
@@ -178,12 +178,12 @@ theorem withSeminorms_boundedSupSeminorm {𝕜 E F κ : Type*} [NontriviallyNorm
     (h𝔖_bdd : ∀ S ∈ 𝔖, IsVonNBounded 𝕜 S)
     {q : SeminormFamily 𝕜 F κ} (hq : WithSeminorms q) :
     WithSeminorms (fun Sk : {S : Set E // S ∈ 𝔖} × κ ↦
-      boundedSupSeminorm 𝔖 (h𝔖_bdd Sk.1.1 Sk.1.2) (hq.continuous_seminorm Sk.2)) := by
+      boundedSupSeminorm 𝔖 (h𝔖_bdd Sk.1.val Sk.1.property) (hq.continuous_seminorm Sk.2)) := by
   classical
   let P : SeminormFamily 𝕜 (E →Lᵤ[𝕜, 𝔖] F) ({S : Set E // S ∈ 𝔖} × κ) :=
-    fun Sk ↦ boundedSupSeminorm 𝔖 (h𝔖_bdd Sk.1.1 Sk.1.2) (hq.continuous_seminorm Sk.2)
+    fun Sk ↦ boundedSupSeminorm 𝔖 (h𝔖_bdd Sk.1.val Sk.1.property) (hq.continuous_seminorm Sk.2)
   have hP_cont : ∀ Sk, Continuous (P Sk) := fun Sk ↦
-    continuous_boundedSupSeminorm 𝔖 Sk.1.2 (h𝔖_bdd Sk.1.1 Sk.1.2)
+    continuous_boundedSupSeminorm 𝔖 Sk.1.property (h𝔖_bdd Sk.1.val Sk.1.property)
       (hq.continuous_seminorm Sk.2)
   rw [SeminormFamily.withSeminorms_iff_nhds_eq_iInf]
   refine le_antisymm (le_iInf fun Sk ↦ ?_) ?_
@@ -266,7 +266,7 @@ bounded-convergence supremum seminorms
 theorem withSeminorms_boundedSupSeminorm {κ : Type*}
     {q : SeminormFamily 𝕜 F κ} (hq : WithSeminorms q) :
     WithSeminorms (fun Bk : {B : Set E // IsVonNBounded 𝕜 B} × κ ↦
-      boundedSupSeminorm 𝕜 E F Bk.1.2 (hq.continuous_seminorm Bk.2)) := by
+      boundedSupSeminorm 𝕜 E F Bk.1.property (hq.continuous_seminorm Bk.2)) := by
   have hw := UniformConvergenceCLM.withSeminorms_boundedSupSeminorm
     (𝔖 := {B : Set E | IsVonNBounded 𝕜 B})
     ⟨∅, isVonNBounded_empty 𝕜 E⟩
@@ -319,7 +319,7 @@ theorem continuous_boundedSupSeminorm {B : Set E} (hB : IsVonNBounded 𝕜 B) :
 ranges over all von Neumann bounded subsets of `E`. -/
 theorem withSeminorms_boundedSupSeminorm :
     WithSeminorms (fun B : {B : Set E // IsVonNBounded 𝕜 B} ↦
-      boundedSupSeminorm 𝕜 E B.2) := by
+      boundedSupSeminorm 𝕜 E B.property) := by
   have hw := ContinuousLinearMap.withSeminorms_boundedSupSeminorm 𝕜 E 𝕜 (norm_withSeminorms 𝕜 𝕜)
   let e : {B : Set E // IsVonNBounded 𝕜 B} ≃ {B : Set E // IsVonNBounded 𝕜 B} × Unit :=
     ⟨fun B ↦ (B, ()), fun p ↦ p.1, fun _ ↦ rfl, fun ⟨_, ()⟩ ↦ rfl⟩
@@ -339,14 +339,14 @@ theorem exists_bound_of_continuous (p : Seminorm 𝕜 (StrongDual 𝕜 E)) (hp :
       p ≤ C • boundedSupSeminorm 𝕜 E hB := by
   obtain ⟨s, C, -, hs⟩ := Seminorm.bound_of_continuous
     (withSeminorms_boundedSupSeminorm 𝕜 E) p hp
-  let B : Set E := ⋃ b ∈ s, b.1
+  let B : Set E := ⋃ b ∈ s, b.val
   have hB : IsVonNBounded 𝕜 B :=
-    (isVonNBounded_biUnion s.finite_toSet).2 fun b _ ↦ b.2
+    (isVonNBounded_biUnion s.finite_toSet).2 fun b _ ↦ b.property
   refine ⟨B, hB, C, fun φ ↦ (hs φ).trans ?_⟩
   simp only [smul_apply, NNReal.smul_def, smul_eq_mul]
   refine mul_le_mul_of_nonneg_left ?_ C.coe_nonneg
   refine Seminorm.finset_sup_apply_le (apply_nonneg _ φ) fun b hb ↦ ?_
-  exact (boundedSupSeminorm_le_iff 𝕜 E b.2 (apply_nonneg _ φ)).2 fun x hx ↦
+  exact (boundedSupSeminorm_le_iff 𝕜 E b.property (apply_nonneg _ φ)).2 fun x hx ↦
     apply_le_boundedSupSeminorm 𝕜 E hB φ (mem_biUnion hb hx)
 
 end ExistsBound
@@ -360,25 +360,6 @@ end UniformConvergenceSeminorms
 section PolarAndEquicontinuity
 
 namespace StrongDual
-
-/-- For any neighborhood `V ∈ 𝓝 (0 : E)`, the polar `StrongDual.polar 𝕜 V` is von Neumann bounded
-in the strong topology on `StrongDual 𝕜 E`. -/
-theorem isVonNBounded_polar_of_mem_nhds {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
-    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
-    {V : Set E} (hV : V ∈ 𝓝 (0 : E)) :
-    IsVonNBounded 𝕜 (StrongDual.polar 𝕜 V : Set (StrongDual 𝕜 E)) := by
-  rw [(withSeminorms_boundedSupSeminorm 𝕜 E).isVonNBounded_iff_seminorm_bddAbove]
-  intro ⟨B, hB⟩
-  obtain ⟨r, hr_pos, hr⟩ := (hB hV).exists_pos
-  obtain ⟨a, ha⟩ := NormedField.exists_lt_norm 𝕜 r
-  have ha_pos : 0 < ‖a‖ := hr_pos.trans ha
-  refine ⟨‖a‖, ?_⟩
-  rintro _ ⟨φ, hφ, rfl⟩
-  refine (boundedSupSeminorm_le_iff 𝕜 E hB (norm_nonneg a)).2 fun x hx ↦ ?_
-  obtain ⟨v, hv, hxv⟩ := hr a ha.le hx
-  have hxv' : a • v = x := hxv
-  rw [← hxv', map_smul, norm_smul]
-  exact mul_le_of_le_one_right (norm_nonneg a) (hφ v hv)
 
 /-- **Dual Boundedness–Equicontinuity Equivalence**: on a barrelled locally convex space `E` over
 `[RCLike 𝕜]`, a set `H ⊆ StrongDual 𝕜 E` is strongly von Neumann bounded iff it is equicontinuous,
@@ -413,7 +394,7 @@ theorem isVonNBounded_tfae {𝕜 E : Type*} [RCLike 𝕜]
     (StrongDual.equicontinuous_iff_exists_mem_nhds_polar).1
   have h31 : (∃ U ∈ 𝓝 (0 : E), H ⊆ StrongDual.polar 𝕜 U) → IsVonNBounded 𝕜 H := by
     rintro ⟨U, hU, hHU⟩
-    exact (isVonNBounded_polar_of_mem_nhds hU).subset hHU
+    exact (StrongDual.isVonNBounded_polar hU).subset hHU
   tfae_have 1 → 4 := h14
   tfae_have 4 → 3 := h43
   tfae_have 3 → 2 := h32
@@ -511,53 +492,31 @@ end BornologicalCompleteness
 
 section MontelReflexivity
 
-section EvalDef
-
-variable (𝕜 E : Type*) [NontriviallyNormedField 𝕜]
-  [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousSMul 𝕜 E]
-
-/-- Canonical evaluation embedding `E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)`, sending `x` to the
-continuous functional `φ ↦ φ x`. -/
-def StrongDual.evalDoubleDual : E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E) :=
-  ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜)
-
-@[simp]
-theorem StrongDual.evalDoubleDual_apply (x : E) (φ : StrongDual 𝕜 E) :
-    StrongDual.evalDoubleDual 𝕜 E x φ = φ x := rfl
-
-end EvalDef
-
 variable (𝕜 E : Type*) [RCLike 𝕜]
   [AddCommGroup E] [Module 𝕜 E] [Module ℝ E] [IsScalarTower ℝ 𝕜 E]
   [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E]
   [LocallyConvexSpace ℝ E] [T2Space E]
 
-private lemma separatingDual_of_t2_locallyConvex : SeparatingDual 𝕜 E where
-  exists_ne_zero' x hx := by
-    have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
-    obtain ⟨f, hf⟩ := RCLike.geometric_hahn_banach_point_point (𝕜 := 𝕜) hx
-    refine ⟨f, fun hfx ↦ ?_⟩
-    simp [hfx] at hf
-
-/-- Injectivity of `StrongDual.evalDoubleDual` for Hausdorff locally convex spaces over
-`[RCLike 𝕜]`. -/
-theorem StrongDual.evalDoubleDual_injective :
-    Function.Injective (StrongDual.evalDoubleDual 𝕜 E) := by
-  have : SeparatingDual 𝕜 E := separatingDual_of_t2_locallyConvex 𝕜 E
+/-- Injectivity of `ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜)` for Hausdorff locally convex
+spaces over `[RCLike 𝕜]`. -/
+theorem StrongDual.injective_applyₗ :
+    Function.Injective (ContinuousLinearMap.applyₗ (E := E) 𝕜 (RingHom.id 𝕜)) := by
   intro x y hxy
   by_contra hne
   obtain ⟨φ, hφ⟩ := SeparatingDual.exists_ne_zero (R := 𝕜) (sub_ne_zero.2 hne)
   have h0 : φ (x - y) = 0 := by
-    rw [map_sub, ← evalDoubleDual_apply 𝕜 E x φ, ← evalDoubleDual_apply 𝕜 E y φ, hxy, sub_self]
+    rw [map_sub, ← ContinuousLinearMap.applyₗ_apply_apply 𝕜 (RingHom.id 𝕜) x φ,
+      ← ContinuousLinearMap.applyₗ_apply_apply 𝕜 (RingHom.id 𝕜) y φ, hxy, sub_self]
   exact hφ h0
 
 section WithBarrelledAndMontel
 
 variable [MontelSpace 𝕜 E]
 
-/-- Surjectivity of `StrongDual.evalDoubleDual` for Hausdorff locally convex Montel spaces. -/
-theorem StrongDual.evalDoubleDual_surjective :
-    Function.Surjective (StrongDual.evalDoubleDual 𝕜 E) := by
+/-- Surjectivity of `ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜)` for Hausdorff locally convex
+Montel spaces. -/
+theorem StrongDual.surjective_applyₗ :
+    Function.Surjective (ContinuousLinearMap.applyₗ (E := E) 𝕜 (RingHom.id 𝕜)) := by
   intro Λ
   obtain ⟨⟨B, V⟩, ⟨hB_bdd, hV_nhds⟩, hBV⟩ :=
     (ContinuousLinearMap.hasBasis_nhds_zero.tendsto_iff (Metric.nhds_basis_ball (x := (0 : 𝕜)))).1
@@ -566,12 +525,7 @@ theorem StrongDual.evalDoubleDual_surjective :
   let δ : ℝ := r / 2
   have hδ_pos : 0 < δ := half_pos hr_pos
   let K : Set E := closedAbsConvexHull 𝕜 (insert (0 : E) (((δ⁻¹ : ℝ) : 𝕜) • B))
-  have hB_scale : IsVonNBounded 𝕜 (((δ⁻¹ : ℝ) : 𝕜) • B) := by
-    have himg : ((δ⁻¹ : ℝ) : 𝕜) • B =
-        (((δ⁻¹ : ℝ) : 𝕜) • ContinuousLinearMap.id 𝕜 E) '' B := by
-      ext x; simp
-    rw [himg]
-    exact hB_bdd.image _
+  have hB_scale : IsVonNBounded 𝕜 (((δ⁻¹ : ℝ) : 𝕜) • B) := hB_bdd.smul_set _
   have hK_bdd : IsVonNBounded 𝕜 K := (hB_scale.insert 0).closedAbsConvexHull
   have hK_closed : IsClosed K := isClosed_closedAbsConvexHull
   have hK_compact : IsCompact K :=
@@ -579,11 +533,8 @@ theorem StrongDual.evalDoubleDual_surjective :
   have hK_abs : AbsConvex 𝕜 K := absConvex_convexClosedHull
   have hK_zero : (0 : E) ∈ K := subset_closedAbsConvexHull (mem_insert 0 _)
   let P : StrongDual 𝕜 E →ₗ[𝕜] E →ₗ[𝕜] 𝕜 := topDualPairing 𝕜 E
-  have hP_cont : Continuous (toWeakBilin P.flip : E → WeakBilin P.flip) :=
-    WeakBilin.continuous_of_continuous_eval P.flip fun φ ↦ by
-      have heq : (fun a : E ↦ P.flip (toWeakBilin P.flip a) φ) = ⇑φ := funext fun _ ↦ rfl
-      rw [heq]
-      exact φ.continuous
+  have hP_cont : Continuous (WeakBilin.linearEquiv P.flip 𝕜).symm :=
+    WeakBilin.continuous_of_continuous_eval P.flip fun φ ↦ φ.continuous
   have hK_mackey : P.IsMackeyDisk K :=
     ⟨hK_zero, hK_abs.1, hK_abs.2.lift ℝ, hK_compact.image hP_cont⟩
   have hbound : ∀ φ : StrongDual 𝕜 E, P.mackeySeminorm K hK_mackey φ ≤ 1 → ‖Λ φ‖ ≤ 1 := by
@@ -631,8 +582,8 @@ over `𝕜` (`ℝ` or `ℂ`) is canonically topologically isomorphic to its stro
 noncomputable def doubleDualCLE :
     E ≃L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E) := by
   let J_lin : E ≃ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E) :=
-    LinearEquiv.ofBijective (StrongDual.evalDoubleDual 𝕜 E)
-      ⟨StrongDual.evalDoubleDual_injective 𝕜 E, StrongDual.evalDoubleDual_surjective 𝕜 E⟩
+    LinearEquiv.ofBijective (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜))
+      ⟨StrongDual.injective_applyₗ 𝕜 E, StrongDual.surjective_applyₗ 𝕜 E⟩
   have hcont_to : Continuous J_lin := by
     refine continuous_of_continuousAt_zero J_lin.toLinearMap ?_
     rw [ContinuousAt, map_zero]
@@ -656,12 +607,12 @@ noncomputable def doubleDualCLE :
     refine continuous_of_continuousAt_zero J_lin.symm.toLinearMap ?_
     rw [ContinuousAt, map_zero]
     intro W hW
-    have : LocallyConvexSpace 𝕜 E := LocallyConvexSpace.of_real
+    have : LocallyConvexSpace 𝕜 E := TauCeti.locallyConvexSpace_RCLike_iff.mpr inferInstance
     obtain ⟨V, ⟨hV_nhds, hV_closed, hV_abs⟩, hVW⟩ :=
       (nhds_hasBasis_absConvex_closed 𝕜 E).mem_iff.1 hW
     have hV_ne : V.Nonempty := ⟨0, mem_of_mem_nhds hV_nhds⟩
     let H : Set (StrongDual 𝕜 E) := StrongDual.polar 𝕜 V
-    have hH_bdd : IsVonNBounded 𝕜 H := StrongDual.isVonNBounded_polar_of_mem_nhds hV_nhds
+    have hH_bdd : IsVonNBounded 𝕜 H := StrongDual.isVonNBounded_polar hV_nhds
     have hN_mem : {Ψ : StrongDual 𝕜 (StrongDual 𝕜 E) |
         ∀ φ ∈ H, Ψ φ ∈ Metric.ball (0 : 𝕜) 1} ∈ 𝓝 (0 : StrongDual 𝕜 (StrongDual 𝕜 E)) :=
       ContinuousLinearMap.eventually_nhds_zero_mapsTo hH_bdd (Metric.ball_mem_nhds 0 one_pos)

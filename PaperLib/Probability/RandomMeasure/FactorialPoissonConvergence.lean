@@ -32,6 +32,11 @@ Poisson random measure law (`MeasureTheory.Measure.poissonLaw`).
   (in `ProbabilityTheory`).
 * `MeasureTheory.exists_disjoint_rect_partition_of_compact`.
 * `ProbabilityTheory.tendsto_binomial_dirac_poissonLocallyFiniteLaw`.
+
+## References
+
+* Renjie Feng, Dong Yao, *Smallest distances between zeros of Gaussian analytic functions*,
+  arXiv:2604.26316 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -234,23 +239,24 @@ private lemma exists_disjoint_ball_partition_of_compact {Y : Type*} [MetricSpace
   let M := hs_fin.toFinset.card
   let S : ℕ → Set Y := fun r ↦
     if hr : r < M then K ∩ Metric.ball (e.symm ⟨r, hr⟩ : Y) (δ / 2) else ∅
-  let U : Fin M → Set Y := fun j ↦ disjointed S j.1
+  let U : Fin M → Set Y := fun j ↦ disjointed S j.val
   have hS_meas (r : ℕ) : MeasurableSet (S r) := by
     dsimp only [S]; split_ifs
     exacts [hK.isClosed.measurableSet.inter Metric.isOpen_ball.measurableSet, MeasurableSet.empty]
   have hU_sub (j : Fin M) : U j ⊆ K ∩ Metric.ball (e.symm j : Y) (δ / 2) := by
-    simpa [S, j.2] using disjointed_subset S j.1
+    simpa [S, j.isLt] using disjointed_subset S j.val
   refine ⟨M, U, fun i j hij ↦ disjoint_disjointed S (Fin.val_ne_of_ne hij),
-    fun j ↦ ⟨MeasurableSet.disjointed hS_meas j.1, (hU_sub j).trans Set.inter_subset_left⟩, ?_, ?_⟩
+    fun j ↦ ⟨MeasurableSet.disjointed hS_meas j.val,
+        (hU_sub j).trans Set.inter_subset_left⟩, ?_, ?_⟩
   · apply Set.Subset.antisymm (iUnion_subset fun j ↦ (hU_sub j).trans Set.inter_subset_left)
     intro y hyK
     have hy_union : y ∈ ⋃ r : ℕ, S r := by
       obtain ⟨c, hcs, hyc⟩ := Set.mem_iUnion₂.mp (hs_cov hyK)
       let i := e ⟨c, hs_fin.mem_toFinset.mpr hcs⟩
-      refine Set.mem_iUnion.mpr ⟨i.1, ?_⟩
+      refine Set.mem_iUnion.mpr ⟨i.val, ?_⟩
       dsimp only [S]; split_ifs with hi
       · exact ⟨hyK, by simpa [show (e.symm i : Y) = c by simp [i]] using hyc⟩
-      · exact absurd i.2 hi
+      · exact absurd i.isLt hi
     rw [← iUnion_disjointed] at hy_union; obtain ⟨r, hr⟩ := Set.mem_iUnion.mp hy_union
     have hrM : r < M := by
       by_contra hge
@@ -294,7 +300,7 @@ theorem exists_disjoint_rect_partition_of_compact {Y : Type*} [MetricSpace Y]
   let K := tsupport f
   have hK : IsCompact K := f.hasCompactSupport
   let K₁ : Set ℝ := (fun p : Set.Ici (0 : ℝ) × Y ↦ (p.1 : ℝ)) '' K
-  have hK₁ : IsCompact K₁ := hK.image (continuous_subtype_val.comp continuous_fst)
+  have hK₁ : IsCompact K₁ := hK.image (continuous_subtypeVal.comp continuous_fst)
   let aR : ℝ := if K₁.Nonempty then max (sSup K₁) 0 + 1 else 1
   have haR_pos : 0 < aR := by
     dsimp only [aR]; split_ifs; exacts [by linarith [le_max_right (sSup K₁) 0], zero_lt_one]
@@ -302,7 +308,7 @@ theorem exists_disjoint_rect_partition_of_compact {Y : Type*} [MetricSpace Y]
   let K_Y : Set Y := Prod.snd '' K
   have hK_Y : IsCompact K_Y := hK.image continuous_snd
   have hK_sub : K ⊆ Set.Icc (⟨0, le_rfl⟩ : Set.Ici (0 : ℝ)) a ×ˢ K_Y := by
-    rintro ⟨t, y⟩ hty; refine ⟨⟨t.2, ?_⟩, ⟨(t, y), hty, rfl⟩⟩
+    rintro ⟨t, y⟩ hty; refine ⟨⟨t.property, ?_⟩, ⟨(t, y), hty, rfl⟩⟩
     change (t : ℝ) ≤ aR; have hmem : (t : ℝ) ∈ K₁ := ⟨(t, y), hty, rfl⟩
     dsimp only [aR]; split_ifs with hne
     · linarith [le_csSup hK₁.bddAbove hmem, le_max_left (sSup K₁) 0]
@@ -327,18 +333,18 @@ theorem exists_disjoint_rect_partition_of_compact {Y : Type*} [MetricSpace Y]
   have hpt0 : pt 0 = ⟨0, le_rfl⟩ := by ext; simp [pt]
   have hptN : pt N = a := by ext; change (N : ℝ) * (aR / N) = aR; field_simp
   let I : Fin N → Set (Set.Ici (0 : ℝ)) := fun i ↦
-    if i.1 = 0 then Set.Icc (pt 0) (pt 1) else Set.Ioc (pt i.1) (pt (i.1 + 1))
+    if i.val = 0 then Set.Icc (pt 0) (pt 1) else Set.Ioc (pt i.val) (pt (i.val + 1))
   have hI_form (i : Fin N) : (∃ b, (⟨0, le_rfl⟩ : Set.Ici (0 : ℝ)) < b ∧
         I i = Set.Icc (⟨0, le_rfl⟩ : Set.Ici (0 : ℝ)) b) ∨
       (∃ a' b', a' < b' ∧ I i = Set.Ioc a' b') := by
     dsimp only [I]; split_ifs with h0
     · exact Or.inl ⟨pt 1, hpt0 ▸ hpt_strict zero_lt_one, by rw [hpt0]⟩
-    · exact Or.inr ⟨pt i.1, pt (i.1 + 1), hpt_strict (Nat.lt_succ_self _), rfl⟩
+    · exact Or.inr ⟨pt i.val, pt (i.val + 1), hpt_strict (Nat.lt_succ_self _), rfl⟩
   have hI_sub (i : Fin N) : I i ⊆ Set.Icc (⟨0, le_rfl⟩ : Set.Ici (0 : ℝ)) a := by
     intro t ht; dsimp only [I] at ht; rw [← hpt0, ← hptN]; split_ifs at ht
     · exact ⟨ht.1, ht.2.trans (hpt_strict.monotone (by omega : 1 ≤ N))⟩
     · exact ⟨(hpt_strict.monotone (Nat.zero_le _)).trans ht.1.le,
-        ht.2.trans (hpt_strict.monotone (Nat.succ_le_of_lt i.2))⟩
+        ht.2.trans (hpt_strict.monotone (Nat.succ_le_of_lt i.isLt))⟩
   have hI_union : ⋃ i : Fin N, I i = Set.Icc (⟨0, le_rfl⟩ : Set.Ici (0 : ℝ)) a := by
     apply Set.Subset.antisymm (iUnion_subset hI_sub)
     intro t ht; rw [← hpt0, ← hptN] at ht
@@ -352,27 +358,27 @@ theorem exists_disjoint_rect_partition_of_compact {Y : Type*} [MetricSpace Y]
     obtain ⟨i, hi⟩ := hrec N0 (by omega) (by simpa [N] using ht.2)
     exact Set.mem_iUnion.mpr ⟨i, hi⟩
   have hI_disj : Pairwise (Disjoint on I) := by
-    have haux {i j : Fin N} (hlt : i.1 < j.1) : Disjoint (I i) (I j) := by
+    have haux {i j : Fin N} (hlt : i.val < j.val) : Disjoint (I i) (I j) := by
       rw [Set.disjoint_left]; intro t hti htj
-      have hti_le : t ≤ pt (i.1 + 1) := by
+      have hti_le : t ≤ pt (i.val + 1) := by
         dsimp only [I] at hti; split_ifs at hti with h0; exacts [by simpa [h0] using hti.2, hti.2]
-      have htj_gt : pt j.1 < t := by
+      have htj_gt : pt j.val < t := by
         dsimp only [I] at htj; split_ifs at htj with h0; exacts [by omega, htj.1]
       exact (not_le_of_gt htj_gt) (hti_le.trans (hpt_strict.monotone hlt))
-    intro i j hij; rcases lt_trichotomy i.1 j.1 with hlt | heq | hgt
+    intro i j hij; rcases lt_trichotomy i.val j.val with hlt | heq | hgt
     exacts [haux hlt, False.elim (hij (Fin.ext heq)), (haux hgt).symm]
   have hI_dist (i : Fin N) (t₁ t₂ : Set.Ici (0 : ℝ)) (ht₁ : t₁ ∈ I i) (ht₂ : t₂ ∈ I i) :
       dist t₁ t₂ < δ := by
     have hb (t : Set.Ici (0 : ℝ)) (ht : t ∈ I i) :
-        (pt i.1 : ℝ) ≤ (t : ℝ) ∧ (t : ℝ) ≤ (pt (i.1 + 1) : ℝ) := by
+        (pt i.val : ℝ) ≤ (t : ℝ) ∧ (t : ℝ) ≤ (pt (i.val + 1) : ℝ) := by
       dsimp only [I] at ht; split_ifs at ht with h0
       · simpa [h0] using ht
       · exact ⟨ht.1.le, ht.2⟩
-    have hsub : |(t₁ : ℝ) - (t₂ : ℝ)| ≤ (pt (i.1 + 1) : ℝ) - (pt i.1 : ℝ) :=
+    have hsub : |(t₁ : ℝ) - (t₂ : ℝ)| ≤ (pt (i.val + 1) : ℝ) - (pt i.val : ℝ) :=
       abs_sub_le_iff.mpr ⟨by linarith [(hb t₁ ht₁).2, (hb t₂ ht₂).1],
         by linarith [(hb t₂ ht₂).2, (hb t₁ ht₁).1]⟩
-    have hgap : (pt (i.1 + 1) : ℝ) - (pt i.1 : ℝ) = aR / N := by
-      change ((i.1 + 1 : ℕ) : ℝ) * (aR / N) - (i.1 : ℝ) * (aR / N) = aR / N; push_cast; ring
+    have hgap : (pt (i.val + 1) : ℝ) - (pt i.val : ℝ) = aR / N := by
+      change ((i.val + 1 : ℕ) : ℝ) * (aR / N) - (i.val : ℝ) * (aR / N) = aR / N; push_cast; ring
     rw [Subtype.dist_eq, Real.dist_eq]; linarith
   obtain ⟨M, V, hV_disj, hV_prop, hV_union, hV_dist⟩ :=
     exists_disjoint_ball_partition_of_compact hK_Y hδ
@@ -425,7 +431,7 @@ private lemma tendsto_sum_poissonMeasure_real_mul_exp (y : ℝ≥0) (c : ℝ) :
     ring] at hlim
   refine hlim.congr fun K ↦ ?_; rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [poissonMeasure_real_singleton, mul_pow, show Real.exp (-c) ^ k = Real.exp (-c * (k : ℝ)) by
-    rw [← Real.exp_nat_mul]; ring_nf]; ring
+    rw [← Real.exp_natCast_mul]; ring_nf]; ring
 
 /-- **Joint Laplace transform convergence from joint falling-factorial moments** over an arbitrary
 filter `l` and varying probability spaces `(Ω i, P i)`. -/

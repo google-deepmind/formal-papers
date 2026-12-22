@@ -67,6 +67,7 @@ only standard Lean axioms.
 - P. M. Cohn, *Basic Algebra: Groups, Rings and Fields*, Springer, London, 2003.
   ISBN 1-85233-587-4, DOI: 10.1007/978-0-85729-428-9.
 - N. Jacobson, *Basic Algebra I*, W. H. Freeman and Co., San Francisco, 1974.
+* arXiv:math_0508005 (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -175,9 +176,9 @@ multiplication. -/
 def subtype {L : Type*} [_root_.MulOneClass L] (S : Set L) (h1 : (1 : L) ∈ S)
     (hmul : ∀ ⦃x y : L⦄, x ∈ S → y ∈ S → x * y ∈ S) : _root_.MulOneClass S where
   one := ⟨1, h1⟩
-  mul x y := ⟨x.1 * y.1, hmul x.2 y.2⟩
-  one_mul x := Subtype.ext (one_mul x.1)
-  mul_one x := Subtype.ext (mul_one x.1)
+  mul x y := ⟨x.val * y.val, hmul x.property y.property⟩
+  one_mul x := Subtype.ext (one_mul x.val)
+  mul_one x := Subtype.ext (mul_one x.val)
 
 /-- Coercion of `1` from the induced `MulOneClass.subtype` structure to `L`. -/
 theorem coe_subtype_one {L : Type*} [_root_.MulOneClass L] {S : Set L} (h1 : (1 : L) ∈ S)
@@ -187,21 +188,21 @@ theorem coe_subtype_one {L : Type*} [_root_.MulOneClass L] {S : Set L} (h1 : (1 
 /-- Coercion of multiplication from the induced `MulOneClass.subtype` structure to `L`. -/
 theorem coe_subtype_mul {L : Type*} [_root_.MulOneClass L] {S : Set L} (h1 : (1 : L) ∈ S)
     (hmul : ∀ ⦃x y : L⦄, x ∈ S → y ∈ S → x * y ∈ S) (x y : S) :
-    ((@Mul.mul S (subtype S h1 hmul).toMul x y : S) : L) = x.1 * y.1 := by rfl
+    ((@Mul.mul S (subtype S h1 hmul).toMul x y : S) : L) = x.val * y.val := by rfl
 
 /-- A multiplicative closed subset of a right Bol magma inherits `IsRightBolMagma`. -/
 theorem isRightBolMagma_subtype {L : Type*} [_root_.MulOneClass L] [IsRightBolMagma L] {S : Set L}
     (h1 : (1 : L) ∈ S) (hmul : ∀ ⦃x y : L⦄, x ∈ S → y ∈ S → x * y ∈ S) :
     @IsRightBolMagma S (subtype S h1 hmul).toMul :=
   @IsRightBolMagma.mk S (subtype S h1 hmul).toMul fun x y z ↦
-    Subtype.ext (IsRightBolMagma.right_bol x.1 y.1 z.1)
+    Subtype.ext (IsRightBolMagma.right_bol x.val y.val z.val)
 
 /-- A multiplicative closed subset of a flexible magma inherits `IsFlexible`. -/
 theorem isFlexible_subtype {L : Type*} [_root_.MulOneClass L] [IsFlexible L] {S : Set L}
     (h1 : (1 : L) ∈ S) (hmul : ∀ ⦃x y : L⦄, x ∈ S → y ∈ S → x * y ∈ S) :
     @IsFlexible S (subtype S h1 hmul).toMul :=
   @IsFlexible.mk S (subtype S h1 hmul).toMul fun x y ↦
-    Subtype.ext (IsFlexible.flexible x.1 y.1)
+    Subtype.ext (IsFlexible.flexible x.val y.val)
 
 end Subtype
 
@@ -467,22 +468,23 @@ noncomputable def twoSidedUnitsLoop
     MulOneClass.subtype (NonAssocRing.twoSidedUnits L) NonAssocRing.one_mem_twoSidedUnits hmul
   let _ := instMO
   refine Loop.ofBijective (L := NonAssocRing.twoSidedUnits L) (fun a ↦ ?_) (fun a ↦ ?_)
-  · obtain ⟨a', ha'⟩ := a.2
+  · obtain ⟨a', ha'⟩ := a.property
     have ha'_mem : a' ∈ NonAssocRing.twoSidedUnits L := (twoSidedInverse_unique ha').1
     let f : NonAssocRing.twoSidedUnits L → NonAssocRing.twoSidedUnits L :=
-      fun x ↦ ⟨(a' * (x.1 * a.1)) * a', hmul (hmul ha'_mem (hmul x.2 a.2)) ha'_mem⟩
+      fun x ↦ ⟨(a' * (x.val * a.val)) * a', hmul (hmul ha'_mem
+          (hmul x.property a.property)) ha'_mem⟩
     refine Function.bijective_iff_has_inverse.mpr
       ⟨f, fun x ↦ Subtype.ext ?_, fun x ↦ Subtype.ext ?_⟩
-    · exact left_inv_mul_apply ha' x.1
-    · exact mul_left_inv_right_apply ha' x.1
-  · obtain ⟨a', ha'⟩ := a.2
+    · exact left_inv_mul_apply ha' x.val
+    · exact mul_left_inv_right_apply ha' x.val
+  · obtain ⟨a', ha'⟩ := a.property
     have ha'_mem : a' ∈ NonAssocRing.twoSidedUnits L := (twoSidedInverse_unique ha').1
     let g : NonAssocRing.twoSidedUnits L → NonAssocRing.twoSidedUnits L :=
-      fun x ↦ ⟨x.1 * a', hmul x.2 ha'_mem⟩
+      fun x ↦ ⟨x.val * a', hmul x.property ha'_mem⟩
     refine Function.bijective_iff_has_inverse.mpr
       ⟨g, fun x ↦ Subtype.ext ?_, fun x ↦ Subtype.ext ?_⟩
-    · exact mul_inv_cancel_right ha' x.1
-    · exact inv_mul_cancel_right ha' x.1
+    · exact mul_inv_cancel_right ha' x.val
+    · exact inv_mul_cancel_right ha' x.val
 
 /-- Coercion of `1` from `twoSidedUnitsLoop hmul` to `L`. -/
 theorem coe_twoSidedUnitsLoop_one
@@ -497,7 +499,7 @@ theorem coe_twoSidedUnitsLoop_mul
       b ∈ NonAssocRing.twoSidedUnits L → a * b ∈ NonAssocRing.twoSidedUnits L)
     (x y : NonAssocRing.twoSidedUnits L) :
     ((@Mul.mul (NonAssocRing.twoSidedUnits L) (twoSidedUnitsLoop hmul).toMul x y :
-      NonAssocRing.twoSidedUnits L) : L) = x.1 * y.1 := by rfl
+      NonAssocRing.twoSidedUnits L) : L) = x.val * y.val := by rfl
 
 /-- When `NonAssocRing.twoSidedUnits L` is closed under multiplication, `twoSidedUnitsLoop hmul`
 is a right Bol loop. -/
@@ -505,7 +507,7 @@ theorem isRightBol_twoSidedUnitsLoop
     (hmul : ∀ ⦃a b : L⦄, a ∈ NonAssocRing.twoSidedUnits L →
       b ∈ NonAssocRing.twoSidedUnits L → a * b ∈ NonAssocRing.twoSidedUnits L) :
     @_root_.Loop.IsRightBol (NonAssocRing.twoSidedUnits L) (twoSidedUnitsLoop hmul) :=
-  fun x y z ↦ Subtype.ext (right_bol z.1 x.1 y.1)
+  fun x y z ↦ Subtype.ext (right_bol z.val x.val y.val)
 
 /-- If `a * b = 1` in a unital right Bol magma and `b` satisfies a nontrivial torsion relation
 `b^m = b^n` (`0 < m, n`, `m ≠ n`), then `b * a = 1`. -/
@@ -624,7 +626,7 @@ theorem isMoufang_twoSidedUnitsLoop {L : Type*} [_root_.MulOneClass L] [IsRightB
   let _ := twoSidedUnitsLoop (L := L) twoSidedUnits_mul_mem_of_isFlexible
   rw [Loop.isMoufang_iff_isRightBol_and_isFlexible]
   refine ⟨isRightBol_twoSidedUnitsLoop (L := L) twoSidedUnits_mul_mem_of_isFlexible,
-    ⟨fun x y ↦ Subtype.ext (IsFlexible.flexible x.1 y.1)⟩⟩
+    ⟨fun x y ↦ Subtype.ext (IsFlexible.flexible x.val y.val)⟩⟩
 
 end IsRightBolMagma
 

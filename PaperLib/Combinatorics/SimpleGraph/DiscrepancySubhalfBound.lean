@@ -28,6 +28,8 @@ $n^{4/5} \le \bar{d}(G) \le (1/2 - \varepsilon)n \implies \mathrm{disc}^+(G) \ge
   Trans. Amer. Math. Soc. 379 (2026), 2111–2140, Theorem 1.2.
 * M. Charikar and A. Wirth, *Maximizing quadratic programs: extending Grothendieck's inequality*,
   FOCS 2004, pp. 54–60.
+* Leyou Xu, Bo Zhou, *Positive discrepancy of graphs far from Turán graphs*, arXiv:2610.02681
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,8 +55,8 @@ theorem hadamard_sq_add_subhalf_discrepancyMatrix {V : Type*} [Fintype V] [Decid
   intro M_U Q; ext x y; dsimp only [Q, M_U]
   by_cases hxy : x = y
   · subst hxy; simp [Matrix.one_apply_eq]; ring
-  · have hxy' : x.1 ≠ y.1 := fun h ↦ hxy (Subtype.ext h)
-    by_cases hadj : G.Adj x.1 y.1 <;> simp [discrepancyMatrix_apply, hxy, hxy', hadj] <;> ring
+  · have hxy' : x.val ≠ y.val := fun h ↦ hxy (Subtype.ext h)
+    by_cases hadj : G.Adj x.val y.val <;> simp [discrepancyMatrix_apply, hxy, hxy', hadj] <;> ring
 
 private lemma projAvg_mul_self {U : Type*} [Fintype U] (hm : (Fintype.card U : ℝ) ≠ 0) :
     Matrix.of (fun _ _ : U ↦ (1 / (Fintype.card U : ℝ))) *
@@ -194,28 +196,28 @@ private lemma two_mul_card_edgeFinset_induce_ge {V : Type*} [Fintype V] [Decidab
     G.averageDegree * (Fintype.card V : ℝ) - 2 * ∑ w ∈ U_finᶜ, (G.degree w : ℝ) ≤
       2 * (#(G.induce (U_fin : Set V)).edgeFinset : ℝ) := by
   let H := G.induce (U_fin : Set V)
-  have hdeg_split : ∀ u : U_fin, G.degree u.1 =
-      H.degree u + #(G.neighborFinset u.1 ∩ U_finᶜ) := fun u ↦ by
-    have hdisj : Disjoint (G.neighborFinset u.1 ∩ U_fin) (G.neighborFinset u.1 ∩ U_finᶜ) :=
+  have hdeg_split : ∀ u : U_fin, G.degree u.val =
+      H.degree u + #(G.neighborFinset u.val ∩ U_finᶜ) := fun u ↦ by
+    have hdisj : Disjoint (G.neighborFinset u.val ∩ U_fin) (G.neighborFinset u.val ∩ U_finᶜ) :=
       Finset.disjoint_left.mpr fun _ h1 h2 ↦
         (Finset.mem_compl.mp (Finset.mem_inter.mp h2).2) (Finset.mem_inter.mp h1).2
-    have hunion : (G.neighborFinset u.1 ∩ U_fin) ∪ (G.neighborFinset u.1 ∩ U_finᶜ) =
-        G.neighborFinset u.1 := by
+    have hunion : (G.neighborFinset u.val ∩ U_fin) ∪ (G.neighborFinset u.val ∩ U_finᶜ) =
+        G.neighborFinset u.val := by
       ext w; simp only [Finset.mem_union, Finset.mem_inter, Finset.mem_compl]; tauto
-    have hind : #(G.neighborFinset u.1 ∩ U_fin) = H.degree u := by
+    have hind : #(G.neighborFinset u.val ∩ U_fin) = H.degree u := by
       rw [← card_neighborFinset_eq_degree]; exact Finset.card_bij
         (fun w hw ↦ ⟨w, (Finset.mem_inter.mp hw).2⟩) (fun _ hw ↦ (H.mem_neighborFinset u _).mpr
           ((G.mem_neighborFinset _ _).mp (Finset.mem_inter.mp hw).1))
-        (fun _ _ _ _ h ↦ congrArg Subtype.val h) (fun w hw ↦ ⟨w.1, Finset.mem_inter.mpr
-          ⟨(G.mem_neighborFinset _ _).mpr ((H.mem_neighborFinset u w).mp hw), w.2⟩,
+        (fun _ _ _ _ h ↦ congrArg Subtype.val h) (fun w hw ↦ ⟨w.val, Finset.mem_inter.mpr
+          ⟨(G.mem_neighborFinset _ _).mpr ((H.mem_neighborFinset u w).mp hw), w.property⟩,
           Subtype.ext rfl⟩)
-    calc G.degree u.1
-        = #(G.neighborFinset u.1) := (G.card_neighborFinset_eq_degree u.1).symm
-      _ = #((G.neighborFinset u.1 ∩ U_fin) ∪ (G.neighborFinset u.1 ∩ U_finᶜ)) := by
+    calc G.degree u.val
+        = #(G.neighborFinset u.val) := (G.card_neighborFinset_eq_degree u.val).symm
+      _ = #((G.neighborFinset u.val ∩ U_fin) ∪ (G.neighborFinset u.val ∩ U_finᶜ)) := by
           rw [hunion]
-      _ = #(G.neighborFinset u.1 ∩ U_fin) + #(G.neighborFinset u.1 ∩ U_finᶜ) :=
+      _ = #(G.neighborFinset u.val ∩ U_fin) + #(G.neighborFinset u.val ∩ U_finᶜ) :=
           Finset.card_union_of_disjoint hdisj
-      _ = H.degree u + #(G.neighborFinset u.1 ∩ U_finᶜ) := by rw [hind]
+      _ = H.degree u + #(G.neighborFinset u.val ∩ U_finᶜ) := by rw [hind]
   have hsum_U : ∑ u ∈ U_fin, G.degree u =
       2 * #H.edgeFinset + ∑ u ∈ U_fin, #(G.neighborFinset u ∩ U_finᶜ) := by
     have hH_sum : ∑ u : U_fin, H.degree u = 2 * #H.edgeFinset := by
@@ -241,7 +243,7 @@ private lemma trace_discrepancy_submatrix_sq_ge {V : Type*} [Fintype V] [Decidab
   intro M_U; let H := G.induce (U_fin : Set V)
   have hsymm (u v : U_fin) : M_U v u = M_U u v := by
     simp only [M_U, Matrix.submatrix_apply]
-    exact congrArg (fun M : Matrix V V ℝ ↦ M v.1 u.1) (discrepancyMatrix_transpose G).symm
+    exact congrArg (fun M : Matrix V V ℝ ↦ M v.val u.val) (discrepancyMatrix_transpose G).symm
   have htr : (M_U * M_U).trace = ∑ u : U_fin, ∑ v : U_fin, M_U u v ^ 2 := by
     simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply]
     exact Finset.sum_congr rfl fun u _ ↦ Finset.sum_congr rfl fun v _ ↦ by rw [hsymm u v, sq]
@@ -249,7 +251,7 @@ private lemma trace_discrepancy_submatrix_sq_ge {V : Type*} [Fintype V] [Decidab
       ∑ u : U_fin, ∑ v : U_fin, M_U u v ^ 2 := by
     refine Finset.sum_le_sum fun u _ ↦ (Finset.sum_le_sum fun v hv ↦ ?_).trans
       (Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun _ _ _ ↦ sq_nonneg _)
-    have hadj : G.Adj u.1 v.1 := (H.mem_neighborFinset u v).mp hv
+    have hadj : G.Adj u.val v.val := (H.mem_neighborFinset u v).mp hv
     simp [M_U, discrepancyMatrix_apply_ne G hadj.ne, hadj]
   rw [htr]; refine le_trans ?_ hle
   simp only [Finset.sum_const, nsmul_eq_mul, card_neighborFinset_eq_degree, ← Finset.sum_mul]
@@ -260,26 +262,26 @@ private lemma mulVec_one_discrepancy_submatrix_eq {V : Type*} [Fintype V] [Decid
     (G : SimpleGraph V) [DecidableRel G.Adj] (hV : 2 ≤ Fintype.card V) (U_fin : Finset V)
     (u : U_fin) :
     let M_U := (discrepancyMatrix G).submatrix ((↑) : U_fin → V) ((↑) : U_fin → V)
-    (M_U *ᵥ (fun _ ↦ (1 : ℝ))) u = ((G.degree u.1 : ℝ) - G.averageDegree) +
+    (M_U *ᵥ (fun _ ↦ (1 : ℝ))) u = ((G.degree u.val : ℝ) - G.averageDegree) +
       (G.averageDegree - G.globalEdgeDensity * ((Fintype.card U_fin : ℝ) - 1)) -
-      (#(G.neighborFinset u.1 ∩ U_finᶜ) : ℝ) := by
+      (#(G.neighborFinset u.val ∩ U_finᶜ) : ℝ) := by
   intro M_U
-  have hfull : ∑ v : V, discrepancyMatrix G u.1 v = (G.degree u.1 : ℝ) - G.averageDegree := by
-    simpa [Matrix.mulVec, dotProduct, mul_one] using discrepancyMatrix_mulVec_one G hV u.1
-  have hcomp : ∑ w ∈ U_finᶜ, discrepancyMatrix G u.1 w =
-      (#(G.neighborFinset u.1 ∩ U_finᶜ) : ℝ) - G.globalEdgeDensity * (#U_finᶜ : ℝ) := by
-    have hce : ∀ w ∈ U_finᶜ, discrepancyMatrix G u.1 w =
-        (if G.Adj u.1 w then 1 else 0) - G.globalEdgeDensity :=
-      fun w hw ↦ discrepancyMatrix_apply_ne G fun h ↦ (Finset.mem_compl.mp hw) (h ▸ u.2)
+  have hfull : ∑ v : V, discrepancyMatrix G u.val v = (G.degree u.val : ℝ) - G.averageDegree := by
+    simpa [Matrix.mulVec, dotProduct, mul_one] using discrepancyMatrix_mulVec_one G hV u.val
+  have hcomp : ∑ w ∈ U_finᶜ, discrepancyMatrix G u.val w =
+      (#(G.neighborFinset u.val ∩ U_finᶜ) : ℝ) - G.globalEdgeDensity * (#U_finᶜ : ℝ) := by
+    have hce : ∀ w ∈ U_finᶜ, discrepancyMatrix G u.val w =
+        (if G.Adj u.val w then 1 else 0) - G.globalEdgeDensity :=
+      fun w hw ↦ discrepancyMatrix_apply_ne G fun h ↦ (Finset.mem_compl.mp hw) (h ▸ u.property)
     rw [Finset.sum_congr rfl hce, Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul,
       mul_comm _ G.globalEdgeDensity]
-    congr 1; rw [show G.neighborFinset u.1 ∩ U_finᶜ = U_finᶜ.filter (G.Adj u.1) by
+    congr 1; rw [show G.neighborFinset u.val ∩ U_finᶜ = U_finᶜ.filter (G.Adj u.val) by
       ext w; simp [G.mem_neighborFinset, and_comm], Finset.card_filter, Nat.cast_sum]
     exact Finset.sum_congr rfl fun w _ ↦ by split_ifs <;> simp
-  have hsub : (M_U *ᵥ (fun _ ↦ (1 : ℝ))) u = ∑ v ∈ U_fin, discrepancyMatrix G u.1 v := by
+  have hsub : (M_U *ᵥ (fun _ ↦ (1 : ℝ))) u = ∑ v ∈ U_fin, discrepancyMatrix G u.val v := by
     simp only [M_U, Matrix.mulVec, dotProduct, mul_one, Matrix.submatrix_apply]
-    exact Finset.sum_coe_sort U_fin (fun v ↦ discrepancyMatrix G u.1 v)
-  have hadd := Finset.sum_add_sum_compl U_fin (fun v : V ↦ discrepancyMatrix G u.1 v)
+    exact Finset.sum_coe_sort U_fin (fun v ↦ discrepancyMatrix G u.val v)
+  have hadd := Finset.sum_add_sum_compl U_fin (fun v : V ↦ discrepancyMatrix G u.val v)
   rw [hsub, eq_sub_of_add_eq hadd, hfull, hcomp, (by simp : (Fintype.card U_fin : ℝ) = #U_fin)]
   linear_combination -G.averageDegree_eq_globalEdgeDensity_mul_sub_one hV +
     G.globalEdgeDensity * (by exact_mod_cast Finset.card_add_card_compl U_fin :
@@ -294,7 +296,7 @@ private lemma row_sq_discrepancy_submatrix_le {V : Type*} [Fintype V] [Decidable
       (1 / 10000 : ℝ) * G.averageDegree * (Fintype.card V : ℝ))
     (hdeg_del : ∑ w ∈ U_finᶜ, (G.degree w : ℝ) ≤
       (1 / 25 : ℝ) * G.averageDegree * (Fintype.card V : ℝ))
-    (hU_deg : ∀ u : U_fin, |(G.degree u.1 : ℝ) - G.averageDegree| ≤
+    (hU_deg : ∀ u : U_fin, |(G.degree u.val : ℝ) - G.averageDegree| ≤
       (1 / 100 : ℝ) * G.averageDegree) :
     let M_U := (discrepancyMatrix G).submatrix ((↑) : U_fin → V) ((↑) : U_fin → V)
     (1 / (Fintype.card U_fin : ℝ)) * ∑ u : U_fin, ((M_U *ᵥ (fun _ ↦ (1 : ℝ))) u) ^ 2 ≤
@@ -313,13 +315,13 @@ private lemma row_sq_discrepancy_submatrix_le {V : Type*} [Fintype V] [Decidable
       G.globalEdgeDensity_nonneg).trans_eq (by rw [hp_eq]; ring)
     linarith only [mul_le_mul_of_nonneg_left (by linarith only [hm_ge] : n - m ≤ n / 50)
       G.globalEdgeDensity_nonneg, hpn, show p * (n / 50) = (p * n) / 50 by ring]
-  let b : U_fin → ℝ := fun u ↦ (#(G.neighborFinset u.1 ∩ U_finᶜ) : ℝ)
-  have hS1 : ∑ u : U_fin, ((G.degree u.1 : ℝ) - d) ^ 2 ≤ (1 / 1000000 : ℝ) * d ^ 2 * n := by
+  let b : U_fin → ℝ := fun u ↦ (#(G.neighborFinset u.val ∩ U_finᶜ) : ℝ)
+  have hS1 : ∑ u : U_fin, ((G.degree u.val : ℝ) - d) ^ 2 ≤ (1 / 1000000 : ℝ) * d ^ 2 * n := by
     have hsum1 := (Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ U_fin)
       fun _ _ _ ↦ abs_nonneg _).trans hdeg_dev
     rw [← Finset.sum_coe_sort U_fin (fun v ↦ |(G.degree v : ℝ) - d|)] at hsum1
-    have hsum2 : ∑ u : U_fin, ((G.degree u.1 : ℝ) - d) ^ 2 ≤
-        ∑ u : U_fin, (1 / 100 : ℝ) * d * |(G.degree u.1 : ℝ) - d| := by
+    have hsum2 : ∑ u : U_fin, ((G.degree u.val : ℝ) - d) ^ 2 ≤
+        ∑ u : U_fin, (1 / 100 : ℝ) * d * |(G.degree u.val : ℝ) - d| := by
       refine Finset.sum_le_sum fun u _ ↦ ?_
       rw [← sq_abs, sq]
       exact mul_le_mul_of_nonneg_right (hU_deg u) (abs_nonneg _)
@@ -346,14 +348,14 @@ private lemma row_sq_discrepancy_submatrix_le {V : Type*} [Fintype V] [Decidable
     exact ((Finset.sum_le_sum fun u _ ↦ hb_term u).trans ((Finset.mul_sum ..).symm.trans_le
       (mul_le_mul_of_nonneg_left hb_sum (by positivity)))).trans_eq (by ring)
   have hpt : ∑ u : U_fin, ((M_U *ᵥ (fun _ ↦ (1 : ℝ))) u) ^ 2 ≤ 3 * (∑ u : U_fin,
-      ((G.degree u.1 : ℝ) - d) ^ 2 + ∑ _u : U_fin, (d - p * (m - 1)) ^ 2 +
+      ((G.degree u.val : ℝ) - d) ^ 2 + ∑ _u : U_fin, (d - p * (m - 1)) ^ 2 +
         ∑ u : U_fin, (-b u) ^ 2) := by
     rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib, Finset.mul_sum]
     refine Finset.sum_le_sum fun u _ ↦ ?_
     rw [mulVec_one_discrepancy_submatrix_eq G hV2 U_fin u, sub_eq_add_neg]
     refine sub_nonneg.mp (le_of_le_of_eq (by positivity :
-      0 ≤ ((G.degree u.1 : ℝ) - d - (d - p * (m - 1))) ^ 2 +
-        (d - p * (m - 1) - (-b u)) ^ 2 + (-b u - ((G.degree u.1 : ℝ) - d)) ^ 2) ?_)
+      0 ≤ ((G.degree u.val : ℝ) - d - (d - p * (m - 1))) ^ 2 +
+        (d - p * (m - 1) - (-b u)) ^ 2 + (-b u - ((G.degree u.val : ℝ) - d)) ^ 2) ?_)
     dsimp only [d, p, m, b]; ring
   have hdiv : (1 / m) * ∑ u : U_fin, ((M_U *ᵥ (fun _ ↦ (1 : ℝ))) u) ^ 2 ≤
       3 * ((1 / 1000000 : ℝ) * (d / m) * (d * n) + (1 / 625 : ℝ) * d ^ 2 +
@@ -439,8 +441,9 @@ private lemma subhalf_matrix_contradiction {V : Type*} [Fintype V] [DecidableEq 
     (hn80 : (80 : ℝ) ≤ (Fintype.card V : ℝ)) {y : V → ℝ}
     (hy_psd : (Matrix.diagonal y - discrepancyMatrix G).PosSemidef) (U_fin : Finset V)
     (hm_ge : (98 / 100 : ℝ) * (Fintype.card V : ℝ) ≤ (Fintype.card U_fin : ℝ))
-    (hU_compl : (#U_finᶜ : ℝ) ≤ (Fintype.card V : ℝ) / 50) (hU_y : ∀ u : U_fin, y u.1 ≤ t₀)
-    (hU_deg : ∀ u : U_fin, |(G.degree u.1 : ℝ) - G.averageDegree| ≤ (1 / 100 : ℝ) * G.averageDegree)
+    (hU_compl : (#U_finᶜ : ℝ) ≤ (Fintype.card V : ℝ) / 50) (hU_y : ∀ u : U_fin, y u.val ≤ t₀)
+    (hU_deg : ∀ u : U_fin, |(G.degree u.val : ℝ) - G.averageDegree| ≤
+        (1 / 100 : ℝ) * G.averageDegree)
     (hdeg_dev : ∑ v : V, |(G.degree v : ℝ) - G.averageDegree| ≤
       (1 / 10000 : ℝ) * G.averageDegree * (Fintype.card V : ℝ))
     (hdeg_del : ∑ w ∈ U_finᶜ, (G.degree w : ℝ) ≤
@@ -465,7 +468,7 @@ private lemma subhalf_matrix_contradiction {V : Type*} [Fintype V] [DecidableEq 
   have hMU_row_sq := row_sq_discrepancy_submatrix_le G hV2 U_fin hd_pos
     (by linarith only [hd_upper, mul_pos hε0 hn_pos]) hm_ge hU_compl hdeg_dev hdeg_del hU_deg
   let Q : Matrix U_fin U_fin ℝ := t₀ • (1 : Matrix U_fin U_fin ℝ) - M_U
-  have hQ_eq : Q = Matrix.diagonal (fun u : U_fin ↦ t₀ - y u.1) +
+  have hQ_eq : Q = Matrix.diagonal (fun u : U_fin ↦ t₀ - y u.val) +
       (Matrix.diagonal y - discrepancyMatrix G).submatrix
         ((↑) : U_fin → V) ((↑) : U_fin → V) := by
     ext u v
@@ -474,7 +477,7 @@ private lemma subhalf_matrix_contradiction {V : Type*} [Fintype V] [DecidableEq 
       simp only [Q, M_U, Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply,
         Matrix.one_apply_eq, Matrix.diagonal_apply_eq, Matrix.submatrix_apply,
         smul_eq_mul, mul_one]; ring
-    · have huv' : u.1 ≠ v.1 := fun h ↦ huv (Subtype.ext h)
+    · have huv' : u.val ≠ v.val := fun h ↦ huv (Subtype.ext h)
       simp only [Q, M_U, Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply,
         Matrix.one_apply, Matrix.diagonal_apply, Matrix.submatrix_apply, huv, huv', ↓reduceIte,
         smul_eq_mul, mul_zero]; ring
@@ -675,9 +678,9 @@ theorem positiveDiscrepancy_subhalf_bound {ε : ℝ} (hε0 : 0 < ε) :
   exact subhalf_matrix_contradiction G hV2 hε0 ht₀_ge1 ht₀_le_r hr_ge hr4
     (h20_lt_x.trans_le hx_le_r) hεp hd_upper
     (by linarith only [pow_le_pow_left₀ (by norm_num) hx_ge 5, hx5]) hy_psd U_fin
-    hm_ge hU_compl_card (fun u ↦ not_lt.mp fun h1 ↦ (Finset.mem_compl.mp u.2)
+    hm_ge hU_compl_card (fun u ↦ not_lt.mp fun h1 ↦ (Finset.mem_compl.mp u.property)
       (Finset.mem_union_left W₂ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1⟩)))
-    (fun u ↦ not_lt.mp fun h2 ↦ (Finset.mem_compl.mp u.2)
+    (fun u ↦ not_lt.mp fun h2 ↦ (Finset.mem_compl.mp u.property)
       (Finset.mem_union_right W₁ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h2⟩)))
     hdeg_dev hdeg_del
 

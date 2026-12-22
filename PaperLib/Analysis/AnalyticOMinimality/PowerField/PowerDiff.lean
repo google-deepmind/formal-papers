@@ -773,14 +773,14 @@ lemma exists_face_of_mem_closedPowerBox {n m : ℕ} {z : Fin (n + m) → ℝ}
     else none
   let z' : Fin (n + faceDim F) → ℝ :=
     Fin.append (fun i ↦ z (Fin.castAdd m i))
-      (fun k ↦ z (Fin.natAdd n (faceFreeEquiv F k).1))
+      (fun k ↦ z (Fin.natAdd n (faceFreeEquiv F k).val))
   refine ⟨F, z', ⟨fun i ↦ ?_, fun k ↦ ?_⟩, ?_⟩
   · simpa only [z', Fin.append_left] using hx i
   · simp only [z', Fin.append_right]
-    have hnone : F (faceFreeEquiv F k).1 = none := (faceFreeEquiv F k).2
-    have hne1 : z (Fin.natAdd n (faceFreeEquiv F k).1) ≠ (1 / 2 : ℝ) := by
+    have hnone : F (faceFreeEquiv F k).val = none := (faceFreeEquiv F k).property
+    have hne1 : z (Fin.natAdd n (faceFreeEquiv F k).val) ≠ (1 / 2 : ℝ) := by
       intro hEq; simp [F, hEq] at hnone
-    have hne2 : z (Fin.natAdd n (faceFreeEquiv F k).1) ≠ (2 : ℝ) := by
+    have hne2 : z (Fin.natAdd n (faceFreeEquiv F k).val) ≠ (2 : ℝ) := by
       intro hEq
       simp only [F, hEq] at hnone
       split_ifs at hnone
@@ -884,9 +884,9 @@ private noncomputable def matrixCLE {N : ℕ} (M : Matrix (Fin N) (Fin N) ℝ)
   let hu : IsUnit M.det := isUnit_iff_ne_zero.mpr hdet
   (LinearEquiv.ofLinearMap (Matrix.toLin' M) (Matrix.toLin' M⁻¹)
     (LinearMap.ext fun v ↦ by
-      simp [Matrix.toLin'_apply, Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv M hu])
+      simp [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv M hu])
     (LinearMap.ext fun v ↦ by
-      simp [Matrix.toLin'_apply, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul M hu])
+      simp [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul M hu])
   ).toContinuousLinearEquiv
 
 /-- **Real-Analytic Local IFT Graph Chart**: near any point `z₀ ∈ posYDomain n m` where
@@ -945,7 +945,7 @@ theorem exists_analytic_chart_of_jacDet_ne_zero {n m s c d : ℕ} (exps : Fin s 
     have hrow : ∀ v : Fin N → ℝ,
         LinearMap.toContinuousLinearMap (Matrix.toLin' M) v t =
           ∑ k : Fin N, M t k * v k := fun v ↦ by
-      simp [Matrix.toLin'_apply, Matrix.mulVec, dotProduct]
+      simp [Matrix.mulVec, dotProduct]
     simp only [Φ_N, Φ]
     cases h : σ.symm (eqv.symm t) with
     | inl r =>
@@ -1009,7 +1009,7 @@ theorem exists_analytic_chart_of_jacDet_ne_zero {n m s c d : ℕ} (exps : Fin s 
   let L_equiv : (Fin N → ℝ) ≃L[ℝ] (Fin N → ℝ) := matrixCLE M hM_det
   have hL_coe : (L_equiv : (Fin N → ℝ) →L[ℝ] (Fin N → ℝ)) =
       LinearMap.toContinuousLinearMap (Matrix.toLin' M) := by
-    ext v i; simp [L_equiv, matrixCLE, Matrix.toLin'_apply]
+    ext v i; simp [L_equiv, matrixCLE]
   obtain ⟨p, hp⟩ := hΦ_an
   have hstrict_p := hp.hasStrictFDerivAt
   have hp1_fderiv : continuousMultilinearCurryFin1 ℝ (Fin N → ℝ) (Fin N → ℝ) (p 1) =

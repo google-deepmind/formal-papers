@@ -43,6 +43,11 @@ witnesses (the Drury--Arveson kernel, constant non-normalized kernels, and the B
   `exists_nontrivial_not_isNormalizedCompleteNPSpace_and_deBrangesRovnyakSpace`,
   `not_isNormalizedCompleteNPKernel_bergman`,
   `not_isNormalizedDeBrangesRovnyakKernel_bergman`.
+
+## References
+
+* Stefan Richter, Jesse Sautel, *Multivariable versions of a lemma of Kaluza's*,
+  arXiv:2208.07349 (2022) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -618,25 +623,25 @@ semidefinite for every `d : ℕ` (via its full Fock space realization in
 theorem posSemidef_scalarKernelMatrix_druryArvesonKernel (d : ℕ) :
     (scalarKernelMatrix (druryArvesonKernel d)).PosSemidef := by
   let f : Metric.ball (0 : EuclideanSpace ℂ (Fin d)) 1 → (Σ n : ℕ, Fin n → Fin d) → ℂ :=
-    fun z p ↦ ∏ k : Fin p.1, z.1 (p.2 k)
+    fun z p ↦ ∏ k : Fin p.1, z.val (p.2 k)
   have hf_mem : ∀ z : Metric.ball (0 : EuclideanSpace ℂ (Fin d)) 1, Memℓp (f z) 2 := by
     intro z
     rw [memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)]
     have h2 : (2 : ℝ≥0∞).toReal = (2 : ℕ) := by norm_num
     simp only [h2, Real.rpow_natCast]
     have hfiber : ∀ n : ℕ,
-        ∑ σ : Fin n → Fin d, ‖f z ⟨n, σ⟩‖ ^ 2 = (‖z.1‖ ^ 2) ^ n := by
+        ∑ σ : Fin n → Fin d, ‖f z ⟨n, σ⟩‖ ^ 2 = (‖z.val‖ ^ 2) ^ n := by
       intro n
       have hterm : ∀ σ : Fin n → Fin d,
-          ‖f z ⟨n, σ⟩‖ ^ 2 = ∏ k : Fin n, ‖z.1 (σ k)‖ ^ 2 := fun σ ↦ by
+          ‖f z ⟨n, σ⟩‖ ^ 2 = ∏ k : Fin n, ‖z.val (σ k)‖ ^ 2 := fun σ ↦ by
         simp [f, norm_prod, ← Finset.prod_pow]
       simp_rw [hterm]
-      rw [← Fintype.prod_sum (fun (_ : Fin n) (j : Fin d) ↦ ‖z.1 j‖ ^ 2)]
+      rw [← Fintype.prod_sum (fun (_ : Fin n) (j : Fin d) ↦ ‖z.val j‖ ^ 2)]
       simp [PiLp.norm_sq_eq_of_L2]
-    have hgeom : Summable fun n : ℕ ↦ (‖z.1‖ ^ 2) ^ n := by
+    have hgeom : Summable fun n : ℕ ↦ (‖z.val‖ ^ 2) ^ n := by
       refine summable_geometric_of_lt_one (sq_nonneg _) ?_
-      have hz : ‖z.1‖ < 1 := mem_ball_zero_iff.mp z.2
-      nlinarith [norm_nonneg z.1]
+      have hz : ‖z.val‖ < 1 := mem_ball_zero_iff.mp z.property
+      nlinarith [norm_nonneg z.val]
     refine (summable_sigma_of_nonneg (fun _ ↦ sq_nonneg _)).mpr
       ⟨fun n ↦ hasSum_fintype _ |>.summable, ?_⟩
     simpa only [tsum_fintype, hfiber] using hgeom
@@ -649,17 +654,17 @@ theorem posSemidef_scalarKernelMatrix_druryArvesonKernel (d : ℕ) :
     lp.summable_inner (𝕜 := ℂ) (v w) (v z)
   rw [hsumm.tsum_sigma' (fun n ↦ (hasSum_fintype _).summable)]
   have hfiber : ∀ n : ℕ,
-      (∑' σ : Fin n → Fin d, ⟪v w ⟨n, σ⟩, v z ⟨n, σ⟩⟫_ℂ) = ⟪w.1, z.1⟫_ℂ ^ n := by
+      (∑' σ : Fin n → Fin d, ⟪v w ⟨n, σ⟩, v z ⟨n, σ⟩⟫_ℂ) = ⟪w.val, z.val⟫_ℂ ^ n := by
     intro n
     rw [tsum_fintype]
     have hterm : ∀ σ : Fin n → Fin d,
-        ⟪v w ⟨n, σ⟩, v z ⟨n, σ⟩⟫_ℂ = ∏ k : Fin n, (z.1 (σ k) * star (w.1 (σ k))) := fun σ ↦ by
+        ⟪v w ⟨n, σ⟩, v z ⟨n, σ⟩⟫_ℂ = ∏ k : Fin n, (z.val (σ k) * star (w.val (σ k))) := fun σ ↦ by
       simp [v, f, RCLike.inner_apply, map_prod, Finset.prod_mul_distrib, RCLike.star_def]
     simp_rw [hterm]
-    rw [← Fintype.prod_sum (fun (_ : Fin n) (j : Fin d) ↦ z.1 j * star (w.1 j))]
+    rw [← Fintype.prod_sum (fun (_ : Fin n) (j : Fin d) ↦ z.val j * star (w.val j))]
     simp [PiLp.inner_apply, RCLike.inner_apply, RCLike.star_def]
   simp_rw [hfiber]
-  rw [tsum_geometric_of_norm_lt_one (norm_inner_lt_one_of_mem_ball z.2 w.2),
+  rw [tsum_geometric_of_norm_lt_one (norm_inner_lt_one_of_mem_ball z.property w.property),
     druryArvesonKernel_def]
 
 end DruryArveson
@@ -809,19 +814,19 @@ theorem isNormalizedCompleteNPKernel_of_nonneg_renewal {d : ℕ} {q : (Fin d →
           ((z : EuclideanSpace ℂ (Fin d)) j *
             star ((w : EuclideanSpace ℂ (Fin d)) j)) ^ γ j)⁻¹) := by
   let Q : Metric.ball (0 : EuclideanSpace ℂ (Fin d)) 1 → lp (fun _ : Fin d → ℕ ↦ ℂ) 2 :=
-    fun z ↦ weightedMonomialVec q hq_nonneg z.1 (hq_sum z.1 z.2)
+    fun z ↦ weightedMonomialVec q hq_nonneg z.val (hq_sum z.val z.property)
   refine ⟨lp (fun _ : Fin d → ℕ ↦ ℂ) 2, inferInstance, inferInstance, inferInstance, Q, ?_, ?_,
     ?_⟩
   · exact weightedMonomialVec_zero hq_nonneg hq0 (hq_sum 0 (Metric.mem_ball_self zero_lt_one))
   · intro z
     have hsq : ‖Q z‖ ^ 2 < 1 := by
-      change ‖weightedMonomialVec q hq_nonneg z.1 (hq_sum z.1 z.2)‖ ^ 2 < 1
+      change ‖weightedMonomialVec q hq_nonneg z.val (hq_sum z.val z.property)‖ ^ 2 < 1
       rw [norm_sq_weightedMonomialVec]
-      exact hq_lt_one z.1 z.2
+      exact hq_lt_one z.val z.property
     nlinarith [norm_nonneg (Q z)]
   · intro z w
-    change _ = (1 - ⟪weightedMonomialVec q hq_nonneg w.1 (hq_sum w.1 w.2),
-      weightedMonomialVec q hq_nonneg z.1 (hq_sum z.1 z.2)⟫_ℂ)⁻¹
+    change _ = (1 - ⟪weightedMonomialVec q hq_nonneg w.val (hq_sum w.val w.property),
+      weightedMonomialVec q hq_nonneg z.val (hq_sum z.val z.property)⟫_ℂ)⁻¹
     rw [inner_weightedMonomialVec]
 
 /-- Wrapper applying `isNormalizedCompleteNPKernel_of_nonneg_renewal` to any kernel `k` equal
@@ -856,7 +861,7 @@ private lemma posSemidef_one_sub_coord_mul_druryArveson (d : ℕ) (j : Fin d) :
     posSemidef_scalarKernelMatrix_finset_sum (Finset.univ.erase j) fun k _ ↦
       posSemidef_scalarKernelMatrix_mul_conj
         (posSemidef_scalarKernelMatrix_druryArvesonKernel d)
-        (fun z : Metric.ball (0 : EuclideanSpace ℂ (Fin d)) 1 ↦ z.1 k)
+        (fun z : Metric.ball (0 : EuclideanSpace ℂ (Fin d)) 1 ↦ z.val k)
   have hid : (fun z w : Metric.ball (0 : EuclideanSpace ℂ (Fin d)) 1 ↦
       (1 - (z : EuclideanSpace ℂ (Fin d)) j * star ((w : EuclideanSpace ℂ (Fin d)) j)) *
         druryArvesonKernel d z w) =
@@ -864,15 +869,15 @@ private lemma posSemidef_one_sub_coord_mul_druryArveson (d : ℕ) (j : Fin d) :
         1 + ∑ k ∈ Finset.univ.erase j, ((z : EuclideanSpace ℂ (Fin d)) k *
           star ((w : EuclideanSpace ℂ (Fin d)) k)) * druryArvesonKernel d z w := by
     ext z w
-    have hinner : ⟪w.1, z.1⟫_ℂ = ∑ k : Fin d, z.1 k * star (w.1 k) := by
+    have hinner : ⟪w.val, z.val⟫_ℂ = ∑ k : Fin d, z.val k * star (w.val k) := by
       simp [PiLp.inner_apply, RCLike.inner_apply, RCLike.star_def]
-    have h1sub : 1 - z.1 j * star (w.1 j) = (1 - ⟪w.1, z.1⟫_ℂ) +
-        ∑ k ∈ Finset.univ.erase j, z.1 k * star (w.1 k) := by
-      rw [hinner, (Finset.add_sum_erase Finset.univ (fun k ↦ z.1 k * star (w.1 k))
+    have h1sub : 1 - z.val j * star (w.val j) = (1 - ⟪w.val, z.val⟫_ℂ) +
+        ∑ k ∈ Finset.univ.erase j, z.val k * star (w.val k) := by
+      rw [hinner, (Finset.add_sum_erase Finset.univ (fun k ↦ z.val k * star (w.val k))
         (Finset.mem_univ j)).symm]
       ring
     rw [h1sub, add_mul, druryArvesonKernel_def,
-      mul_inv_cancel₀ (one_sub_inner_ne_zero_of_mem_ball z.2 w.2), Finset.sum_mul]
+      mul_inv_cancel₀ (one_sub_inner_ne_zero_of_mem_ball z.property w.property), Finset.sum_mul]
   rw [hid]
   exact posSemidef_scalarKernelMatrix_add h1 hsum_psd
 
@@ -889,7 +894,7 @@ private lemma posSemidef_one_sub_coordPow_mul_druryArveson (d : ℕ) (j : Fin d)
     posSemidef_scalarKernelMatrix_finset_sum (Finset.range n) fun r _ ↦
       posSemidef_scalarKernelMatrix_mul_conj
         (posSemidef_one_sub_coord_mul_druryArveson d j)
-        (fun z : Metric.ball (0 : EuclideanSpace ℂ (Fin d)) 1 ↦ z.1 j ^ r)
+        (fun z : Metric.ball (0 : EuclideanSpace ℂ (Fin d)) 1 ↦ z.val j ^ r)
   have hid : (fun z w : Metric.ball (0 : EuclideanSpace ℂ (Fin d)) 1 ↦
       (1 - ((z : EuclideanSpace ℂ (Fin d)) j *
         star ((w : EuclideanSpace ℂ (Fin d)) j)) ^ n) *
@@ -899,9 +904,10 @@ private lemma posSemidef_one_sub_coordPow_mul_druryArveson (d : ℕ) (j : Fin d)
         ((1 - (z : EuclideanSpace ℂ (Fin d)) j * star ((w : EuclideanSpace ℂ (Fin d)) j)) *
           druryArvesonKernel d z w) := by
     ext z w
-    have hgeom : 1 - (z.1 j * star (w.1 j)) ^ n =
-        (∑ r ∈ Finset.range n, (z.1 j * star (w.1 j)) ^ r) * (1 - z.1 j * star (w.1 j)) := by
-      have h := geom_sum_mul (z.1 j * star (w.1 j)) n
+    have hgeom : 1 - (z.val j * star (w.val j)) ^ n =
+        (∑ r ∈ Finset.range n, (z.val j * star (w.val j)) ^ r) * (1 -
+          z.val j * star (w.val j)) := by
+      have h := geom_sum_mul (z.val j * star (w.val j)) n
       linear_combination h
     rw [hgeom, mul_assoc, Finset.sum_mul]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
@@ -924,14 +930,14 @@ private lemma posSemidef_one_sub_finsetProd_mul_druryArveson (d : ℕ) (α : Fin
           star ((w : EuclideanSpace ℂ (Fin d)) k)) ^ α k) *
           druryArvesonKernel d z w) =
         fun z w : Metric.ball (0 : EuclideanSpace ℂ (Fin d)) 1 ↦
-          (1 - (z.1 j * star (w.1 j)) ^ α j) * druryArvesonKernel d z w +
-          (z.1 j ^ α j * star (w.1 j ^ α j)) *
-            ((1 - ∏ k ∈ s, (z.1 k * star (w.1 k)) ^ α k) * druryArvesonKernel d z w) := by
+          (1 - (z.val j * star (w.val j)) ^ α j) * druryArvesonKernel d z w +
+          (z.val j ^ α j * star (w.val j ^ α j)) *
+            ((1 - ∏ k ∈ s, (z.val k * star (w.val k)) ^ α k) * druryArvesonKernel d z w) := by
       ext z w; rw [Finset.prod_insert hj, mul_pow, star_pow]; ring
     rw [heq]
     exact posSemidef_scalarKernelMatrix_add (posSemidef_one_sub_coordPow_mul_druryArveson d j (α j))
       (posSemidef_scalarKernelMatrix_mul_conj ih
-        (fun z : Metric.ball (0 : EuclideanSpace ℂ (Fin d)) 1 ↦ z.1 j ^ α j))
+        (fun z : Metric.ball (0 : EuclideanSpace ℂ (Fin d)) 1 ↦ z.val j ^ α j))
 
 private lemma summable_diagonal_of_summable {d : ℕ} {b : (Fin d → ℕ) → ℝ}
     (hb_nonneg : ∀ α, 0 ≤ b α) (hb_sum : Summable b)
@@ -996,8 +1002,9 @@ theorem isNormalizedDeBrangesRovnyakKernel_of_nonneg_coeff {d : ℕ} {b : (Fin d
       have hS_C : HasSum (fun α : Fin d → ℕ ↦ (b α : ℂ)) (S : ℂ) :=
         Complex.ofRealCLM.hasSum hb_sum.hasSum
       have hzw_sum : Summable (fun α : Fin d → ℕ ↦ (b α : ℂ) * ∏ j : Fin d,
-          (z.1 j * star (w.1 j)) ^ α j) :=
-        summable_diagonalMonomialSeries hb_nonneg (hb_diag z.1 z.2) (hb_diag w.1 w.2)
+          (z.val j * star (w.val j)) ^ α j) :=
+        summable_diagonalMonomialSeries hb_nonneg (hb_diag z.val z.property)
+          (hb_diag w.val w.property)
       refine ((hS_C.sub hzw_sum.hasSum).mul_right
         (druryArvesonKernel d z w)).congr_fun fun α ↦ by dsimp only; ring
     have htail : (scalarKernelMatrix (fun z w : Metric.ball (0 : EuclideanSpace ℂ (Fin d)) 1 ↦
@@ -1020,12 +1027,12 @@ theorem isNormalizedDeBrangesRovnyakKernel_of_nonneg_coeff {d : ℕ} {b : (Fin d
       ext z w; rw [druryArvesonKernel_def, div_eq_mul_inv]; push_cast; ring
     rw [heq]; exact posSemidef_scalarKernelMatrix_add hhead htail
   let B : Metric.ball (0 : EuclideanSpace ℂ (Fin d)) 1 → lp (fun _ : Fin d → ℕ ↦ ℂ) 2 :=
-    fun z ↦ weightedMonomialVec b hb_nonneg z.1 (hb_diag z.1 z.2)
+    fun z ↦ weightedMonomialVec b hb_nonneg z.val (hb_diag z.val z.property)
   refine ⟨hpsd, lp (fun _ : Fin d → ℕ ↦ ℂ) 2, inferInstance, inferInstance, inferInstance, B,
     weightedMonomialVec_zero hb_nonneg hb0 (hb_diag 0 (Metric.mem_ball_self zero_lt_one)),
     fun z w ↦ ?_⟩
-  change _ = (1 - ⟪weightedMonomialVec b hb_nonneg w.1 (hb_diag w.1 w.2),
-    weightedMonomialVec b hb_nonneg z.1 (hb_diag z.1 z.2)⟫_ℂ) / _
+  change _ = (1 - ⟪weightedMonomialVec b hb_nonneg w.val (hb_diag w.val w.property),
+    weightedMonomialVec b hb_nonneg z.val (hb_diag z.val z.property)⟫_ℂ) / _
   rw [inner_weightedMonomialVec]
 
 /-- Wrapper certifying `IsNormalizedDeBrangesRovnyakKernel` for any positive semidefinite kernel
@@ -1046,13 +1053,13 @@ theorem isNormalizedDeBrangesRovnyakKernel_of_eq_div_one_sub_inner {d : ℕ}
         (1 - ⟪(w : EuclideanSpace ℂ (Fin d)), (z : EuclideanSpace ℂ (Fin d))⟫_ℂ)) :
     IsNormalizedDeBrangesRovnyakKernel d k := by
   let B : Metric.ball (0 : EuclideanSpace ℂ (Fin d)) 1 → lp (fun _ : Fin d → ℕ ↦ ℂ) 2 :=
-    fun z ↦ weightedMonomialVec b hb_nonneg z.1 (hb_sum z.1 z.2)
+    fun z ↦ weightedMonomialVec b hb_nonneg z.val (hb_sum z.val z.property)
   refine ⟨hpsd, lp (fun _ : Fin d → ℕ ↦ ℂ) 2, inferInstance, inferInstance, inferInstance, B, ?_,
     ?_⟩
   · exact weightedMonomialVec_zero hb_nonneg hb0 (hb_sum 0 (Metric.mem_ball_self zero_lt_one))
   · intro z w
-    change k z w = (1 - ⟪weightedMonomialVec b hb_nonneg w.1 (hb_sum w.1 w.2),
-      weightedMonomialVec b hb_nonneg z.1 (hb_sum z.1 z.2)⟫_ℂ) / _
+    change k z w = (1 - ⟪weightedMonomialVec b hb_nonneg w.val (hb_sum w.val w.property),
+      weightedMonomialVec b hb_nonneg z.val (hb_sum z.val z.property)⟫_ℂ) / _
     rw [inner_weightedMonomialVec, hk z w]
 
 end DiagonalPowerSeries
@@ -1127,7 +1134,7 @@ theorem diagonalMonomialKernel_zero_left {d : ℕ} (c : (Fin d → ℕ) → ℝ)
   · intro α hα
     obtain ⟨j, hj⟩ : ∃ j : Fin d, α j ≠ 0 := by
       by_contra hall; push Not at hall; exact hα (funext hall)
-    have hprod : ∏ i : Fin d, ((0 : EuclideanSpace ℂ (Fin d)) i * star (w.1 i)) ^ α i = 0 :=
+    have hprod : ∏ i : Fin d, ((0 : EuclideanSpace ℂ (Fin d)) i * star (w.val i)) ^ α i = 0 :=
       Finset.prod_eq_zero (Finset.mem_univ j) (by simp [zero_pow hj])
     simp only [hprod, mul_zero]
 
@@ -1140,7 +1147,7 @@ theorem diagonalMonomialKernel_zero_right {d : ℕ} (c : (Fin d → ℕ) → ℝ
   · intro α hα
     obtain ⟨j, hj⟩ : ∃ j : Fin d, α j ≠ 0 := by
       by_contra hall; push Not at hall; exact hα (funext hall)
-    have hprod : ∏ i : Fin d, (z.1 i * star ((0 : EuclideanSpace ℂ (Fin d)) i)) ^ α i = 0 :=
+    have hprod : ∏ i : Fin d, (z.val i * star ((0 : EuclideanSpace ℂ (Fin d)) i)) ^ α i = 0 :=
       Finset.prod_eq_zero (Finset.mem_univ j) (by simp [zero_pow hj])
     simp only [hprod, mul_zero]
 
@@ -1154,7 +1161,7 @@ theorem posSemidef_diagonalMonomialKernel {d : ℕ} {c : (Fin d → ℕ) → ℝ
     (scalarKernelMatrix (diagonalMonomialKernel c)).PosSemidef := by
   refine posSemidef_scalarKernelMatrix_of_eq_inner
     (fun z : Metric.ball (0 : EuclideanSpace ℂ (Fin d)) 1 ↦
-      weightedMonomialVec c hc z.1 (hs z.1 z.2))
+      weightedMonomialVec c hc z.val (hs z.val z.property))
     fun z w ↦ ?_
   rw [inner_weightedMonomialVec, diagonalMonomialKernel_def]
 
@@ -1253,18 +1260,18 @@ theorem hasSum_kernel_of_orthogonal_monomials {d : ℕ} {H : Type*} [NormedAddCo
   have hcoeff : ((‖e α‖ : ℂ)⁻¹) * ((‖e α‖ : ℂ)⁻¹) = (((‖e α‖ ^ 2)⁻¹ : ℝ) : ℂ) := by
     push_cast
     rw [sq, mul_inv]
-  have hprod : (∏ j : Fin d, z.1 j ^ α j) * (∏ j : Fin d, star (w.1 j ^ α j)) =
-      ∏ j : Fin d, (z.1 j * star (w.1 j)) ^ α j := by
+  have hprod : (∏ j : Fin d, z.val j ^ α j) * (∏ j : Fin d, star (w.val j ^ α j)) =
+      ∏ j : Fin d, (z.val j * star (w.val j)) ^ α j := by
     rw [← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun j _ ↦ ?_
     rw [star_pow, mul_pow]
   symm
   calc
-    (‖e α‖ : ℂ)⁻¹ * (∏ j : Fin d, z.1 j ^ α j) *
-        ((∏ j : Fin d, star (w.1 j ^ α j)) * (‖e α‖ : ℂ)⁻¹)
+    (‖e α‖ : ℂ)⁻¹ * (∏ j : Fin d, z.val j ^ α j) *
+        ((∏ j : Fin d, star (w.val j ^ α j)) * (‖e α‖ : ℂ)⁻¹)
       = ((‖e α‖ : ℂ)⁻¹ * (‖e α‖ : ℂ)⁻¹) *
-          ((∏ j : Fin d, z.1 j ^ α j) * ∏ j : Fin d, star (w.1 j ^ α j)) := by ring
-    _ = (((‖e α‖ ^ 2)⁻¹ : ℝ) : ℂ) * ∏ j : Fin d, (z.1 j * star (w.1 j)) ^ α j := by
+          ((∏ j : Fin d, z.val j ^ α j) * ∏ j : Fin d, star (w.val j ^ α j)) := by ring
+    _ = (((‖e α‖ ^ 2)⁻¹ : ℝ) : ℂ) * ∏ j : Fin d, (z.val j * star (w.val j)) ^ α j := by
       rw [hcoeff, hprod]
 
 /-- Under the hypotheses of `hasSum_kernel_of_orthogonal_monomials`, the reproducing kernel equals
@@ -1315,13 +1322,13 @@ theorem summable_diag_of_orthogonal_monomials {d : ℕ} {H : Type*} [NormedAddCo
   have h := Complex.reCLM.hasSum
     (hasSum_kernel_of_orthogonal_monomials e he_eval he_orth he_dense z z)
   refine h.summable.congr fun α ↦ ?_
-  have hprod : (∏ j : Fin d, (z.1 j * star (z.1 j)) ^ α j) =
-      ((∏ j : Fin d, ‖z.1 j‖ ^ (2 * α j) : ℝ) : ℂ) := by
+  have hprod : (∏ j : Fin d, (z.val j * star (z.val j)) ^ α j) =
+      ((∏ j : Fin d, ‖z.val j‖ ^ (2 * α j) : ℝ) : ℂ) := by
     push_cast
     refine Finset.prod_congr rfl fun j _ ↦ ?_
     rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq, ← Complex.ofReal_pow,
       ← pow_mul, Complex.ofReal_pow]
-  change ((((‖e α‖ ^ 2)⁻¹ : ℝ) : ℂ) * ∏ j : Fin d, (z.1 j * star (z.1 j)) ^ α j).re = _
+  change ((((‖e α‖ ^ 2)⁻¹ : ℝ) : ℂ) * ∏ j : Fin d, (z.val j * star (z.val j)) ^ α j).re = _
   rw [hprod, ← Complex.ofReal_mul, Complex.ofReal_re]
 
 end OrthogonalMonomials
@@ -1335,7 +1342,7 @@ section Witnesses
 theorem isNormalizedCompleteNPKernel_druryArvesonKernel (d : ℕ) :
     IsNormalizedCompleteNPKernel ⟨0, Metric.mem_ball_self zero_lt_one⟩ (druryArvesonKernel d) :=
   ⟨EuclideanSpace ℂ (Fin d), inferInstance, inferInstance, inferInstance, Subtype.val, rfl,
-    fun z ↦ mem_ball_zero_iff.mp z.2, fun _ _ ↦ rfl⟩
+    fun z ↦ mem_ball_zero_iff.mp z.property, fun _ _ ↦ rfl⟩
 
 /-- The Drury--Arveson kernel on $\mathbb{B}_d$ is a normalized de Branges--Rovnyak kernel
 (witnessed by `B = 0`). -/
@@ -1428,17 +1435,17 @@ theorem not_isNormalizedCompleteNPKernel_bergman {d : ℕ} (hd : 0 < d) :
   let z₁ : Metric.ball (0 : EuclideanSpace ℂ (Fin d)) 1 := ⟨(2 : ℂ)⁻¹ • e₀, hz₁_mem⟩
   let z₂ : Metric.ball (0 : EuclideanSpace ℂ (Fin d)) 1 := ⟨-(2 : ℂ)⁻¹ • e₀, hz₂_mem⟩
   have hQ_inner : ∀ z w : Metric.ball (0 : EuclideanSpace ℂ (Fin d)) 1,
-      ⟪Q w, Q z⟫_ℂ = 1 - (1 - ⟪w.1, z.1⟫_ℂ) ^ 2 := fun z w ↦ by
+      ⟪Q w, Q z⟫_ℂ = 1 - (1 - ⟪w.val, z.val⟫_ℂ) ^ 2 := fun z w ↦ by
     have hinv := congrArg Inv.inv (heq z w); rw [inv_inv, inv_inv] at hinv; linear_combination hinv
   have he₀_self : ⟪e₀, e₀⟫_ℂ = 1 := by rw [inner_self_eq_norm_sq_to_K, he₀_norm]; norm_num
-  have h11 : ⟪z₁.1, z₁.1⟫_ℂ = (4 : ℂ)⁻¹ := by
+  have h11 : ⟪z₁.val, z₁.val⟫_ℂ = (4 : ℂ)⁻¹ := by
     simp only [z₁, inner_smul_left, inner_smul_right, he₀_self, map_inv₀, map_ofNat]; norm_num
-  have h22 : ⟪z₂.1, z₂.1⟫_ℂ = (4 : ℂ)⁻¹ := by
+  have h22 : ⟪z₂.val, z₂.val⟫_ℂ = (4 : ℂ)⁻¹ := by
     simp only [z₂, inner_smul_left, inner_smul_right, he₀_self, map_neg, map_inv₀, map_ofNat]
     norm_num
-  have h12 : ⟪z₁.1, z₂.1⟫_ℂ = -(4 : ℂ)⁻¹ := by
+  have h12 : ⟪z₁.val, z₂.val⟫_ℂ = -(4 : ℂ)⁻¹ := by
     simp only [z₁, z₂, inner_smul_left, inner_smul_right, he₀_self, map_inv₀, map_ofNat]; norm_num
-  have h21 : ⟪z₂.1, z₁.1⟫_ℂ = -(4 : ℂ)⁻¹ := by
+  have h21 : ⟪z₂.val, z₁.val⟫_ℂ = -(4 : ℂ)⁻¹ := by
     simp only [z₁, z₂, inner_smul_left, inner_smul_right, he₀_self, map_neg, map_inv₀, map_ofNat]
     norm_num
   have hsum : ⟪Q z₁ + Q z₂, Q z₁ + Q z₂⟫_ℂ = -(4 : ℂ)⁻¹ := by
@@ -1465,7 +1472,7 @@ theorem not_isNormalizedDeBrangesRovnyakKernel_bergman {d : ℕ} (hd : 0 < d) :
     rw [mem_ball_zero_iff, norm_smul, he₀_norm, mul_one]; norm_num
   let z : Metric.ball (0 : EuclideanSpace ℂ (Fin d)) 1 := ⟨(2 : ℂ)⁻¹ • e₀, hz_mem⟩
   have he₀_self : ⟪e₀, e₀⟫_ℂ = 1 := by rw [inner_self_eq_norm_sq_to_K, he₀_norm]; norm_num
-  have hzz : ⟪z.1, z.1⟫_ℂ = (4 : ℂ)⁻¹ := by
+  have hzz : ⟪z.val, z.val⟫_ℂ = (4 : ℂ)⁻¹ := by
     simp only [z, inner_smul_left, inner_smul_right, he₀_self, map_inv₀, map_ofNat]; norm_num
   have h := heq z z; dsimp only at h; rw [hzz] at h
   have hBz : ⟪B z, B z⟫_ℂ = -(3 : ℂ)⁻¹ := by

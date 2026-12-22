@@ -40,6 +40,11 @@ balanced and nonnegative lattice-path pairs (`card_nonnegPathPairSet_rec`,
   `YoungDiagram.BoxDiagram.card_balancedPathPairs_rec`,
   `YoungDiagram.BoxDiagram.sum_pairArea_nonneg_rec`,
   `YoungDiagram.BoxDiagram.sum_pairArea_balanced_rec`: first-return decomposition recurrences.
+
+## References
+
+* Rebecca Bourn, William Q. Erickson, *Palindromicity of the numerator of a statistical
+  generating function*, arXiv:2307.02652 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -56,46 +61,47 @@ namespace BoxDiagram
 `lam : BoxDiagram a b`, indexing rows from the bottom via `k ↦ lam.1.rowLen (a - 1 - k) + k`. -/
 def northStepEmb {a b : ℕ} (lam : BoxDiagram a b) : Fin a ↪o Fin (a + b) :=
   OrderEmbedding.ofStrictMono
-    (fun k ↦ ⟨lam.1.rowLen (a - 1 - k.1) + k.1, by
-      have hk := k.isLt; have hle := lam.rowLen_le (a - 1 - k.1); omega⟩)
+    (fun k ↦ ⟨lam.val.rowLen (a - 1 - k.val) + k.val, by
+      have hk := k.isLt; have hle := lam.rowLen_le (a - 1 - k.val); omega⟩)
     (fun k₁ k₂ hk ↦ by
       rw [Fin.lt_def] at hk ⊢
-      have hanti := lam.1.rowLen_anti (a - 1 - k₂.1) (a - 1 - k₁.1) (by omega)
+      have hanti := lam.val.rowLen_anti (a - 1 - k₂.val) (a - 1 - k₁.val) (by omega)
       dsimp only; omega)
 
 /-- Value of `northStepEmb lam k` in `ℕ`. -/
 @[simp, grind =]
 theorem coe_northStepEmb_apply {a b : ℕ} (lam : BoxDiagram a b) (k : Fin a) :
-    (lam.northStepEmb k : ℕ) = lam.1.rowLen (a - 1 - k.1) + k.1 := (rfl)
+    (lam.northStepEmb k : ℕ) = lam.val.rowLen (a - 1 - k.val) + k.val := (rfl)
 
 private theorem strictMono_fin_add_sub_le {m N : ℕ} (e : Fin m ↪o Fin N) {i j : Fin m}
-    (hij : i ≤ j) : (e i : ℕ) + (j.1 - i.1) ≤ (e j : ℕ) := by
-  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (show i.1 ≤ j.1 from hij)
+    (hij : i ≤ j) : (e i : ℕ) + (j.val - i.val) ≤ (e j : ℕ) := by
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (show i.val ≤ j.val from hij)
   induction d generalizing i with
   | zero =>
     have heq : i = j := Fin.ext (by omega)
     subst heq; simp
   | succ d ih =>
-    let i₁ : Fin m := ⟨i.1 + 1, by omega⟩
+    let i₁ : Fin m := ⟨i.val + 1, by omega⟩
     have hstep : (e i : ℕ) < (e i₁ : ℕ) :=
       Fin.lt_def.mp (e.lt_iff_lt.mpr (Fin.lt_def.mpr (by dsimp [i₁]; omega)))
     have hih := ih (i := i₁) (Fin.le_def.mpr (by dsimp [i₁]; omega)) (by dsimp [i₁]; omega)
     dsimp [i₁] at hstep hih; omega
 
 private theorem antitone_pathRowLen {a b : ℕ} (e : Fin a ↪o Fin (a + b)) :
-    Antitone (fun i : Fin a ↦ (e ⟨a - 1 - i.1, by omega⟩ : ℕ) - (a - 1 - i.1)) := fun i₁ i₂ hi ↦ by
-  have hi' : i₁.1 ≤ i₂.1 := hi
-  have he := strictMono_fin_add_sub_le e
-    (show (⟨a - 1 - i₂.1, by omega⟩ : Fin a) ≤ ⟨a - 1 - i₁.1, by omega⟩ by
-      change a - 1 - i₂.1 ≤ a - 1 - i₁.1; omega)
-  dsimp only at he ⊢; omega
+    Antitone (fun i : Fin a ↦ (e ⟨a - 1 - i.val, by omega⟩ : ℕ) - (a - 1 - i.val)) :=
+  fun i₁ i₂ hi ↦ by
+    have hi' : i₁.val ≤ i₂.val := hi
+    have he := strictMono_fin_add_sub_le e
+      (show (⟨a - 1 - i₂.val, by omega⟩ : Fin a) ≤ ⟨a - 1 - i₁.val, by omega⟩ by
+        change a - 1 - i₂.val ≤ a - 1 - i₁.val; omega)
+    dsimp only at he ⊢; omega
 
 private theorem pathRowLen_le {a b : ℕ} (e : Fin a ↪o Fin (a + b)) (i : Fin a) :
-    (e ⟨a - 1 - i.1, by omega⟩ : ℕ) - (a - 1 - i.1) ≤ b := by
+    (e ⟨a - 1 - i.val, by omega⟩ : ℕ) - (a - 1 - i.val) ≤ b := by
   have hi := i.isLt
   have he := strictMono_fin_add_sub_le e
-    (show (⟨a - 1 - i.1, by omega⟩ : Fin a) ≤ ⟨a - 1, by omega⟩ by
-      change a - 1 - i.1 ≤ a - 1; omega)
+    (show (⟨a - 1 - i.val, by omega⟩ : Fin a) ≤ ⟨a - 1, by omega⟩ by
+      change a - 1 - i.val ≤ a - 1; omega)
   have hlt := (e ⟨a - 1, by omega⟩).isLt
   dsimp only at he ⊢; omega
 
@@ -110,7 +116,7 @@ private theorem card_filter_true_add_false {n : ℕ} (p : Fin n → Bool) :
   rwa [hneg, Finset.card_univ, Fintype.card_fin] at hpart
 
 private theorem card_filter_fin_lt {n t : ℕ} (ht : t ≤ n) :
-    (Finset.univ.filter fun i : Fin n ↦ i.1 < t).card = t := by
+    (Finset.univ.filter fun i : Fin n ↦ i.val < t).card = t := by
   conv_rhs => rw [← Finset.card_range t]
   refine Finset.card_nbij Fin.val (fun i hi ↦ ?_) (fun _ _ _ _ h ↦ Fin.ext h) (fun x hx ↦ ?_)
   · simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hi
@@ -129,9 +135,9 @@ private theorem card_filter_true_of_card_filter_false {a b : ℕ} (p : Fin (a + 
 private def boxDiagramOfPath {a b : ℕ}
     (p : {p : Fin (a + b) → Bool // (Finset.univ.filter fun i ↦ p i = false).card = b}) :
     BoxDiagram a b :=
-  let e : Fin a ↪o Fin (a + b) := (Finset.univ.filter fun t ↦ p.1 t = true).orderEmbOfFin
-    (card_filter_true_of_card_filter_false p.1 p.2)
-  ⟨ofRowLensFin (fun i : Fin a ↦ (e ⟨a - 1 - i.1, by omega⟩ : ℕ) - (a - 1 - i.1))
+  let e : Fin a ↪o Fin (a + b) := (Finset.univ.filter fun t ↦ p.val t = true).orderEmbOfFin
+    (card_filter_true_of_card_filter_false p.val p.property)
+  ⟨ofRowLensFin (fun i : Fin a ↦ (e ⟨a - 1 - i.val, by omega⟩ : ℕ) - (a - 1 - i.val))
       (antitone_pathRowLen e),
     fitsInBox_iff.mpr ⟨colLen_zero_ofRowLensFin_le _ _, by
       rcases Nat.eq_zero_or_pos a with rfl | ha
@@ -167,28 +173,28 @@ def equivLatticePath (a b : ℕ) :
         lam.northStepEmb :=
       (Finset.orderEmbOfFin_unique' hS fun k ↦ by simp [p]).symm
     by_cases hi : i < a
-    · change (ofRowLensFin _ _).rowLen i = lam.1.rowLen i
+    · change (ofRowLensFin _ _).rowLen i = lam.val.rowLen i
       rw [rowLen_ofRowLensFin _ _ ⟨i, hi⟩, he, coe_northStepEmb_apply]
       dsimp only; rw [show a - 1 - (a - 1 - i) = i by omega]; omega
-    · change (ofRowLensFin _ _).rowLen i = lam.1.rowLen i
+    · change (ofRowLensFin _ _).rowLen i = lam.val.rowLen i
       rw [rowLen_ofRowLensFin_eq_zero_of_le _ _ (not_lt.mp hi),
-        rowLen_eq_zero_of_colLen_le (lam.colLen_zero_le.trans (not_lt.mp hi))]
+        rowLen_eq_zero_iff.mpr (lam.colLen_zero_le.trans (not_lt.mp hi))]
   right_inv p := by
     refine Subtype.ext (funext fun t ↦ ?_)
-    let S : Finset (Fin (a + b)) := Finset.univ.filter fun u ↦ p.1 u = true
-    have hS : S.card = a := card_filter_true_of_card_filter_false p.1 p.2
+    let S : Finset (Fin (a + b)) := Finset.univ.filter fun u ↦ p.val u = true
+    have hS : S.card = a := card_filter_true_of_card_filter_false p.val p.property
     let e : Fin a ↪o Fin (a + b) := S.orderEmbOfFin hS
     have hnorth : (boxDiagramOfPath p).northStepEmb = e := by
       ext k; rw [coe_northStepEmb_apply]
-      change (ofRowLensFin _ _).rowLen (a - 1 - k.1) + k.1 = (e k : ℕ)
-      rw [rowLen_ofRowLensFin _ _ ⟨a - 1 - k.1, by omega⟩]
-      have h := strictMono_fin_add_sub_le e (Fin.le_def.mpr (Nat.zero_le k.1))
+      change (ofRowLensFin _ _).rowLen (a - 1 - k.val) + k.val = (e k : ℕ)
+      rw [rowLen_ofRowLensFin _ _ ⟨a - 1 - k.val, by omega⟩]
+      have h := strictMono_fin_add_sub_le e (Fin.le_def.mpr (Nat.zero_le k.val))
         (i := ⟨0, Nat.zero_lt_of_lt k.isLt⟩)
       dsimp only [S, e] at h ⊢
-      simp only [show a - 1 - (a - 1 - k.1) = k.1 by omega, Fin.eta]; omega
-    change decide (∃ k : Fin a, (boxDiagramOfPath p).northStepEmb k = t) = p.1 t
+      simp only [show a - 1 - (a - 1 - k.val) = k.val by omega, Fin.eta]; omega
+    change decide (∃ k : Fin a, (boxDiagramOfPath p).northStepEmb k = t) = p.val t
     rw [hnorth]
-    by_cases hp : p.1 t = true
+    by_cases hp : p.val t = true
     · have ht : (t : Fin (a + b)) ∈ (S : Set (Fin (a + b))) :=
         Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ t, hp⟩)
       rw [← Finset.range_orderEmbOfFin S hS] at ht
@@ -196,11 +202,11 @@ def equivLatticePath (a b : ℕ) :
     · rw [Bool.eq_false_iff.mpr hp, decide_eq_false_iff_not]
       rintro ⟨k, rfl⟩; exact hp (Finset.mem_filter.mp (Finset.orderEmbOfFin_mem S hS k)).2
 
-/-- Value of `(equivLatticePath a b lam).1` at step `t`. -/
+/-- Value of `(equivLatticePath a b lam).val` at step `t`. -/
 @[simp, grind =]
 theorem coe_equivLatticePath_apply (a b : ℕ) (lam : BoxDiagram a b) (t : Fin (a + b)) :
-    (equivLatticePath a b lam).1 t =
-      decide (∃ k : Fin a, lam.1.rowLen (a - 1 - k.1) + k.1 = t.1) := by
+    (equivLatticePath a b lam).val t =
+      decide (∃ k : Fin a, lam.val.rowLen (a - 1 - k.val) + k.val = t.val) := by
   change decide (∃ k : Fin a, lam.northStepEmb k = t) = _
   simp only [Fin.ext_iff, coe_northStepEmb_apply]
 
@@ -210,13 +216,14 @@ enumeration `orderEmbOfFin` of the `true` steps of `p`. -/
 theorem northStepEmb_equivLatticePath_symm (a b : ℕ)
     (p : {p : Fin (a + b) → Bool // (Finset.univ.filter fun i ↦ p i = false).card = b}) :
     ((equivLatticePath a b).symm p).northStepEmb =
-      (Finset.univ.filter fun t ↦ p.1 t = true).orderEmbOfFin
+      (Finset.univ.filter fun t ↦ p.val t = true).orderEmbOfFin
         (by
           have ht := Finset.card_filter_add_card_filter_not
-            (s := (Finset.univ : Finset (Fin (a + b)))) (p := fun t ↦ p.1 t = true)
+            (s := (Finset.univ : Finset (Fin (a + b)))) (p := fun t ↦ p.val t = true)
           simp only [Bool.not_eq_true, Finset.card_univ, Fintype.card_fin] at ht
-          rw [p.2] at ht; exact Nat.add_right_cancel ht) := by
-  refine Finset.orderEmbOfFin_unique' (card_filter_true_of_card_filter_false p.1 p.2) fun k ↦ ?_
+          rw [p.property] at ht; exact Nat.add_right_cancel ht) := by
+  refine Finset.orderEmbOfFin_unique'
+    (card_filter_true_of_card_filter_false p.val p.property) fun k ↦ ?_
   simp only [Finset.mem_filter, Finset.mem_univ, true_and]
   have hp := congrFun (congrArg Subtype.val ((equivLatticePath a b).apply_symm_apply p))
     (((equivLatticePath a b).symm p).northStepEmb k)
@@ -228,35 +235,36 @@ steps of `p`. -/
 theorem rowLen_equivLatticePath_symm_of_lt {a b : ℕ}
     (p : {p : Fin (a + b) → Bool // (Finset.univ.filter fun i ↦ p i = false).card = b})
     {i : ℕ} (hi : i < a) :
-    ((equivLatticePath a b).symm p).1.rowLen i =
-      (((Finset.univ.filter fun t ↦ p.1 t = true).orderEmbOfFin
+    ((equivLatticePath a b).symm p).val.rowLen i =
+      (((Finset.univ.filter fun t ↦ p.val t = true).orderEmbOfFin
         ((by
           have ht := Finset.card_filter_add_card_filter_not
-            (s := (Finset.univ : Finset (Fin (a + b)))) (p := fun t ↦ p.1 t = true)
+            (s := (Finset.univ : Finset (Fin (a + b)))) (p := fun t ↦ p.val t = true)
           simp only [Bool.not_eq_true, Finset.card_univ, Fintype.card_fin] at ht
-          rw [p.2] at ht; exact Nat.add_right_cancel ht) :
-          (Finset.univ.filter fun t ↦ p.1 t = true).card = a)) ⟨a - 1 - i, by omega⟩ : ℕ) -
+          rw [p.property] at ht; exact Nat.add_right_cancel ht) :
+          (Finset.univ.filter fun t ↦ p.val t = true).card = a)) ⟨a - 1 - i, by omega⟩ : ℕ) -
         (a - 1 - i) := by
   have h := coe_northStepEmb_apply ((equivLatticePath a b).symm p) ⟨a - 1 - i, by omega⟩
   rw [northStepEmb_equivLatticePath_symm] at h; dsimp only at h
   rw [show a - 1 - (a - 1 - i) = i by omega] at h; omega
 
-/-- Outside the `a` bounding rows (`a ≤ i`), `((equivLatticePath a b).symm p).1.rowLen i = 0`. -/
+/-- Outside the `a` bounding rows (`a ≤ i`), `((equivLatticePath a b).symm p).val.rowLen i = 0`. -/
 @[simp, grind =]
 theorem rowLen_equivLatticePath_symm_of_ge {a b : ℕ}
     (p : {p : Fin (a + b) → Bool // (Finset.univ.filter fun i ↦ p i = false).card = b})
     {i : ℕ} (hi : a ≤ i) :
-    ((equivLatticePath a b).symm p).1.rowLen i = 0 :=
-  rowLen_eq_zero_of_colLen_le ((((equivLatticePath a b).symm p).colLen_zero_le).trans hi)
+    ((equivLatticePath a b).symm p).val.rowLen i = 0 :=
+  rowLen_eq_zero_iff.mpr ((((equivLatticePath a b).symm p).colLen_zero_le).trans hi)
 
 /-- Number of East (`false`) steps strictly before index `t` along a lattice path
 `p : Fin n → Bool`. -/
 def pathEastPrefix {n : ℕ} (p : Fin n → Bool) (t : ℕ) : ℕ :=
-  (Finset.univ.filter fun i : Fin n ↦ i.1 < t ∧ p i = false).card
+  (Finset.univ.filter fun i : Fin n ↦ i.val < t ∧ p i = false).card
 
 /-- Definitional unfolding of `BoxDiagram.pathEastPrefix`. -/
 theorem pathEastPrefix_def {n : ℕ} (p : Fin n → Bool) (t : ℕ) :
-    pathEastPrefix p t = (Finset.univ.filter fun i : Fin n ↦ i.1 < t ∧ p i = false).card := (rfl)
+    pathEastPrefix p t =
+      (Finset.univ.filter fun i : Fin n ↦ i.val < t ∧ p i = false).card := (rfl)
 
 /-- Zero prefix of East steps vanishes. -/
 @[simp]
@@ -266,8 +274,8 @@ theorem pathEastPrefix_zero {n : ℕ} (p : Fin n → Bool) : pathEastPrefix p 0 
 /-- `pathEastPrefix p t` is bounded above by `t`. -/
 theorem pathEastPrefix_le {n : ℕ} (p : Fin n → Bool) (t : ℕ) : pathEastPrefix p t ≤ t := by
   rw [pathEastPrefix_def]
-  calc (Finset.univ.filter fun i : Fin n ↦ i.1 < t ∧ p i = false).card
-      ≤ (Finset.univ.filter fun i : Fin n ↦ i.1 < t).card :=
+  calc (Finset.univ.filter fun i : Fin n ↦ i.val < t ∧ p i = false).card
+      ≤ (Finset.univ.filter fun i : Fin n ↦ i.val < t).card :=
         Finset.card_le_card fun i hi ↦ by
           simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢; exact hi.1
     _ ≤ (Finset.range t).card :=
@@ -292,14 +300,14 @@ theorem pathEastPrefix_succ {n : ℕ} (p : Fin n → Bool) {t : ℕ} (ht : t < n
     pathEastPrefix p (t + 1) = pathEastPrefix p t + if p ⟨t, ht⟩ = false then 1 else 0 := by
   rw [pathEastPrefix_def, pathEastPrefix_def]
   have hpart := Finset.card_filter_add_card_filter_not
-    (s := Finset.univ.filter fun i : Fin n ↦ i.1 < t + 1 ∧ p i = false)
-    (p := fun i : Fin n ↦ i.1 < t)
-  have h1 : ((Finset.univ.filter fun i : Fin n ↦ i.1 < t + 1 ∧ p i = false).filter
-      fun i ↦ i.1 < t) = Finset.univ.filter fun i : Fin n ↦ i.1 < t ∧ p i = false := by
+    (s := Finset.univ.filter fun i : Fin n ↦ i.val < t + 1 ∧ p i = false)
+    (p := fun i : Fin n ↦ i.val < t)
+  have h1 : ((Finset.univ.filter fun i : Fin n ↦ i.val < t + 1 ∧ p i = false).filter
+      fun i ↦ i.val < t) = Finset.univ.filter fun i : Fin n ↦ i.val < t ∧ p i = false := by
     ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     exact ⟨fun ⟨⟨_, hp⟩, hlt⟩ ↦ ⟨hlt, hp⟩, fun ⟨hlt, hp⟩ ↦ ⟨⟨by omega, hp⟩, hlt⟩⟩
-  have h2 : ((Finset.univ.filter fun i : Fin n ↦ i.1 < t + 1 ∧ p i = false).filter
-      fun i ↦ ¬ i.1 < t) = if p ⟨t, ht⟩ = false then {⟨t, ht⟩} else ∅ := by
+  have h2 : ((Finset.univ.filter fun i : Fin n ↦ i.val < t + 1 ∧ p i = false).filter
+      fun i ↦ ¬ i.val < t) = if p ⟨t, ht⟩ = false then {⟨t, ht⟩} else ∅ := by
     ext i; split_ifs with hpt
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton, Fin.ext_iff]
       refine ⟨fun ⟨⟨hlt, _⟩, hnlt⟩ ↦ by omega, fun hi ↦ ?_⟩
@@ -320,14 +328,15 @@ theorem pathEastPrefix_mono {n : ℕ} (p : Fin n → Bool) {t₁ t₂ : ℕ} (h 
 
 /-- For `t ≤ n`, East-prefix plus North-prefix up to `t` equals `t`. -/
 theorem pathEastPrefix_add_north_eq {n : ℕ} (p : Fin n → Bool) {t : ℕ} (ht : t ≤ n) :
-    pathEastPrefix p t + (Finset.univ.filter fun i : Fin n ↦ i.1 < t ∧ p i = true).card = t := by
+    pathEastPrefix p t +
+      (Finset.univ.filter fun i : Fin n ↦ i.val < t ∧ p i = true).card = t := by
   rw [pathEastPrefix_def]
   have hpart := Finset.card_filter_add_card_filter_not
-    (s := Finset.univ.filter fun i : Fin n ↦ i.1 < t) (p := fun i ↦ p i = false)
-  have h1 : ((Finset.univ.filter fun i : Fin n ↦ i.1 < t).filter fun i ↦ p i = false) =
-      Finset.univ.filter fun i : Fin n ↦ i.1 < t ∧ p i = false := by ext i; simp
-  have h2 : ((Finset.univ.filter fun i : Fin n ↦ i.1 < t).filter fun i ↦ ¬ (p i = false)) =
-      Finset.univ.filter fun i : Fin n ↦ i.1 < t ∧ p i = true := by
+    (s := Finset.univ.filter fun i : Fin n ↦ i.val < t) (p := fun i ↦ p i = false)
+  have h1 : ((Finset.univ.filter fun i : Fin n ↦ i.val < t).filter fun i ↦ p i = false) =
+      Finset.univ.filter fun i : Fin n ↦ i.val < t ∧ p i = false := by ext i; simp
+  have h2 : ((Finset.univ.filter fun i : Fin n ↦ i.val < t).filter fun i ↦ ¬ (p i = false)) =
+      Finset.univ.filter fun i : Fin n ↦ i.val < t ∧ p i = true := by
     ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Bool.not_eq_false]
   rw [h1, h2, card_filter_fin_lt ht] at hpart
   exact hpart
@@ -341,9 +350,9 @@ theorem sub_le_pathEastPrefix {a b : ℕ} (p : Fin (a + b) → Bool)
   have hnorth_tot : (Finset.univ.filter fun i : Fin (a + b) ↦ p i = true).card = a := by
     have h := card_filter_true_add_false p; rw [hp] at h; exact Nat.add_right_cancel h
   have hnorth_le :
-      (Finset.univ.filter fun i : Fin (a + b) ↦ i.1 < t ∧ p i = true).card ≤ a := by
+      (Finset.univ.filter fun i : Fin (a + b) ↦ i.val < t ∧ p i = true).card ≤ a := by
     calc
-      (Finset.univ.filter fun i : Fin (a + b) ↦ i.1 < t ∧ p i = true).card
+      (Finset.univ.filter fun i : Fin (a + b) ↦ i.val < t ∧ p i = true).card
         ≤ (Finset.univ.filter fun i : Fin (a + b) ↦ p i = true).card :=
           Finset.card_le_card fun i hi ↦ by
             simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢; exact hi.2
@@ -351,17 +360,17 @@ theorem sub_le_pathEastPrefix {a b : ℕ} (p : Fin (a + b) → Bool)
   omega
 
 /-- **Slice lemma.** For `lam : BoxDiagram a b` and `i < a`, `j < b`, cell `(i, j)` lies in
-`lam.1` if and only if `j + 1 ≤ pathEastPrefix (equivLatticePath a b lam).1 (a + j - i)`. -/
+`lam.val` if and only if `j + 1 ≤ pathEastPrefix (equivLatticePath a b lam).val (a + j - i)`. -/
 theorem mem_iff_le_pathEastPrefix {a b : ℕ} (lam : BoxDiagram a b) {i j : ℕ}
     (hi : i < a) (hj : j < b) :
-    (i, j) ∈ lam.1 ↔ j + 1 ≤ pathEastPrefix (equivLatticePath a b lam).1 (a + j - i) := by
-  let p := (equivLatticePath a b lam).1
+    (i, j) ∈ lam.val ↔ j + 1 ≤ pathEastPrefix (equivLatticePath a b lam).val (a + j - i) := by
+  let p := (equivLatticePath a b lam).val
   let T := a + j - i
   have hsum := pathEastPrefix_add_north_eq p (by omega : T ≤ a + b)
   have hp_eq : ∀ t : Fin (a + b), p t = true ↔ ∃ k : Fin a, lam.northStepEmb k = t := fun t ↦ by
     dsimp [p]; rw [coe_equivLatticePath_apply, decide_eq_true_eq]
     simp only [Fin.ext_iff, coe_northStepEmb_apply]
-  have hnorth : (Finset.univ.filter fun t : Fin (a + b) ↦ t.1 < T ∧ p t = true).card =
+  have hnorth : (Finset.univ.filter fun t : Fin (a + b) ↦ t.val < T ∧ p t = true).card =
       (Finset.univ.filter fun k : Fin a ↦ (lam.northStepEmb k : ℕ) < T).card := by
     refine (Finset.card_nbij (fun k : Fin a ↦ lam.northStepEmb k) (fun k hk ↦ ?_)
       (fun _ _ _ _ h ↦ lam.northStepEmb.injective h) (fun t ht ↦ ?_)).symm
@@ -370,56 +379,58 @@ theorem mem_iff_le_pathEastPrefix {a b : ℕ} (lam : BoxDiagram a b) {i j : ℕ}
     · simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at ht ⊢
       rcases (hp_eq t).mp ht.2 with ⟨k, rfl⟩; exact ⟨k, ht.1, rfl⟩
   let k₀ : Fin a := ⟨a - 1 - i, by omega⟩
-  have hk_card : (Finset.univ.filter fun k : Fin a ↦ (lam.northStepEmb k : ℕ) < T).card ≤ k₀.1 ↔
+  have hk_card :
+      (Finset.univ.filter fun k : Fin a ↦ (lam.northStepEmb k : ℕ) < T).card ≤ k₀.val ↔
       T ≤ (lam.northStepEmb k₀ : ℕ) := by
     constructor
     · intro hle; by_contra! hlt
-      have hsub : (Finset.univ.filter fun k : Fin a ↦ k.1 ≤ k₀.1) ⊆
+      have hsub : (Finset.univ.filter fun k : Fin a ↦ k.val ≤ k₀.val) ⊆
           Finset.univ.filter fun k : Fin a ↦ (lam.northStepEmb k : ℕ) < T := fun k hk ↦ by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk ⊢
         exact lt_of_le_of_lt (lam.northStepEmb.monotone hk) hlt
-      have hlt_eq : (Finset.univ.filter fun k : Fin a ↦ k.1 ≤ k₀.1) =
-          Finset.univ.filter fun k : Fin a ↦ k.1 < k₀.1 + 1 := by
+      have hlt_eq : (Finset.univ.filter fun k : Fin a ↦ k.val ≤ k₀.val) =
+          Finset.univ.filter fun k : Fin a ↦ k.val < k₀.val + 1 := by
         ext k; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Nat.lt_succ_iff]
-      have hcard_le : (Finset.univ.filter fun k : Fin a ↦ k.1 ≤ k₀.1).card = k₀.1 + 1 := by
+      have hcard_le :
+          (Finset.univ.filter fun k : Fin a ↦ k.val ≤ k₀.val).card = k₀.val + 1 := by
         rw [hlt_eq]; exact card_filter_fin_lt (by omega)
       have hcard := (Finset.card_le_card hsub).trans hle
       omega
     · intro hge
       have hsub : (Finset.univ.filter fun k : Fin a ↦ (lam.northStepEmb k : ℕ) < T) ⊆
-          Finset.univ.filter fun k : Fin a ↦ k.1 < k₀.1 := fun k hk ↦ by
+          Finset.univ.filter fun k : Fin a ↦ k.val < k₀.val := fun k hk ↦ by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk ⊢
         exact lam.northStepEmb.lt_iff_lt.mp (Fin.lt_def.mpr (lt_of_lt_of_le hk hge))
       exact (Finset.card_le_card hsub).trans_eq (card_filter_fin_lt k₀.isLt.le)
-  have hmem_emb : T ≤ (lam.northStepEmb k₀ : ℕ) ↔ (i, j) ∈ lam.1 := by
+  have hmem_emb : T ≤ (lam.northStepEmb k₀ : ℕ) ↔ (i, j) ∈ lam.val := by
     rw [coe_northStepEmb_apply, YoungDiagram.mem_iff_lt_rowLen]
     dsimp [T, k₀]; rw [show a - 1 - (a - 1 - i) = i by omega]; omega
-  change (i, j) ∈ lam.1 ↔ j + 1 ≤ pathEastPrefix p T
+  change (i, j) ∈ lam.val ↔ j + 1 ≤ pathEastPrefix p T
   rw [← hmem_emb, ← hk_card, ← hnorth]; dsimp [p, T, k₀] at hsum ⊢; omega
 
 /-- Cell membership in `(equivLatticePath a b).symm p` inside the `a × b` bounding box: for
 `i < a` and `j < b`, `(i, j)` lies in the diagram iff
-`j + 1 ≤ pathEastPrefix p.1 (a + j - i)`. -/
+`j + 1 ≤ pathEastPrefix p.val (a + j - i)`. -/
 @[simp, grind =]
 theorem mem_equivLatticePath_symm_iff {a b : ℕ}
     (p : {p : Fin (a + b) → Bool // (Finset.univ.filter fun i ↦ p i = false).card = b})
     {i j : ℕ} (hi : i < a) (hj : j < b) :
-    (i, j) ∈ ((equivLatticePath a b).symm p).1 ↔
-      j + 1 ≤ pathEastPrefix p.1 (a + j - i) := by
+    (i, j) ∈ ((equivLatticePath a b).symm p).val ↔
+      j + 1 ≤ pathEastPrefix p.val (a + j - i) := by
   rw [mem_iff_le_pathEastPrefix ((equivLatticePath a b).symm p) hi hj,
     (equivLatticePath a b).apply_symm_apply]
 
 /-- For `i < a`, row `i` of `(equivLatticePath a b).symm p` counts the columns `j < b` satisfying
-`j + 1 ≤ pathEastPrefix p.1 (a + j - i)`. -/
+`j + 1 ≤ pathEastPrefix p.val (a + j - i)`. -/
 theorem rowLen_equivLatticePath_symm_eq_card {a b : ℕ}
     (p : {p : Fin (a + b) → Bool // (Finset.univ.filter fun i ↦ p i = false).card = b})
     {i : ℕ} (hi : i < a) :
-    ((equivLatticePath a b).symm p).1.rowLen i =
-      ((Finset.range b).filter fun j ↦ j + 1 ≤ pathEastPrefix p.1 (a + j - i)).card := by
-  have hle : ((equivLatticePath a b).symm p).1.rowLen i ≤ b :=
+    ((equivLatticePath a b).symm p).val.rowLen i =
+      ((Finset.range b).filter fun j ↦ j + 1 ≤ pathEastPrefix p.val (a + j - i)).card := by
+  have hle : ((equivLatticePath a b).symm p).val.rowLen i ≤ b :=
     ((equivLatticePath a b).symm p).rowLen_le i
-  have hset : ((Finset.range b).filter fun j ↦ j + 1 ≤ pathEastPrefix p.1 (a + j - i)) =
-      Finset.range (((equivLatticePath a b).symm p).1.rowLen i) := by
+  have hset : ((Finset.range b).filter fun j ↦ j + 1 ≤ pathEastPrefix p.val (a + j - i)) =
+      Finset.range (((equivLatticePath a b).symm p).val.rowLen i) := by
     ext j
     simp only [Finset.mem_filter, Finset.mem_range]
     refine ⟨fun ⟨hjb, hp⟩ ↦ mem_iff_lt_rowLen.mp
@@ -444,44 +455,45 @@ private lemma card_symmDiff_Ico {c e₁ e₂ : ℕ} (h₁ : c ≤ e₁) (h₂ : 
   rw [hinter, Nat.card_Ico] at hsum; omega
 
 private lemma mem_boxTop_of_mem_symmDiff {a b : ℕ} {lam mu : BoxDiagram a b} {c : ℕ × ℕ}
-    (hc : c ∈ lam.1.cells ∆ mu.1.cells) : c.1 < a ∧ c.2 < b := by
+    (hc : c ∈ lam.val.cells ∆ mu.val.cells) : c.1 < a ∧ c.2 < b := by
   rw [← mem_boxTop_iff]
   simp only [Finset.mem_symmDiff, mem_cells] at hc
   rcases hc with ⟨hc1, _⟩ | ⟨hc2, _⟩
   · exact lam.le_boxTop hc1
   · exact mu.le_boxTop hc2
 
-/-- The symmetric difference cardinality `lam.1.symmDiffCard mu.1` equals the sum of vertical
+/-- The symmetric difference cardinality `lam.val.symmDiffCard mu.val` equals the sum of vertical
 distances `|E_p(t) - E_q(t)|` between the East-prefix profiles of their lattice paths over
 `t ∈ {0, ..., a + b}`. -/
 theorem symmDiffCard_eq_sum_pathEastPrefix {a b : ℕ} (lam mu : BoxDiagram a b) :
-    lam.1.symmDiffCard mu.1 =
+    lam.val.symmDiffCard mu.val =
       ∑ t ∈ Finset.range (a + b + 1),
-        Int.natAbs ((pathEastPrefix (equivLatticePath a b lam).1 t : ℤ) -
-          pathEastPrefix (equivLatticePath a b mu).1 t) := by
+        Int.natAbs ((pathEastPrefix (equivLatticePath a b lam).val t : ℤ) -
+          pathEastPrefix (equivLatticePath a b mu).val t) := by
   rw [symmDiffCard_def]
-  have hmaps : ∀ c ∈ lam.1.cells ∆ mu.1.cells, a + c.2 - c.1 ∈ Finset.range (a + b + 1) := by
+  have hmaps : ∀ c ∈ lam.val.cells ∆ mu.val.cells,
+      a + c.2 - c.1 ∈ Finset.range (a + b + 1) := by
     intro c hc; obtain ⟨hi, hj⟩ := mem_boxTop_of_mem_symmDiff hc
     rw [Finset.mem_range]; omega
   rw [Finset.card_eq_sum_card_fiberwise hmaps]
   refine Finset.sum_congr rfl fun t ht ↦ ?_
   have ht_le : t ≤ a + b := Nat.lt_succ_iff.mp (Finset.mem_range.mp ht)
   let p := equivLatticePath a b lam; let q := equivLatticePath a b mu
-  let e₁ := pathEastPrefix p.1 t; let e₂ := pathEastPrefix q.1 t
-  have h1_ge : t - a ≤ e₁ := sub_le_pathEastPrefix p.1 p.2 ht_le
-  have h2_ge : t - a ≤ e₂ := sub_le_pathEastPrefix q.1 q.2 ht_le
-  have h1_le_t : e₁ ≤ t := pathEastPrefix_le p.1 t
-  have h2_le_t : e₂ ≤ t := pathEastPrefix_le q.1 t
-  have h1_le_b : e₁ ≤ b := (pathEastPrefix_le_total p.1 t).trans_eq p.2
-  have h2_le_b : e₂ ≤ b := (pathEastPrefix_le_total q.1 t).trans_eq q.2
+  let e₁ := pathEastPrefix p.val t; let e₂ := pathEastPrefix q.val t
+  have h1_ge : t - a ≤ e₁ := sub_le_pathEastPrefix p.val p.property ht_le
+  have h2_ge : t - a ≤ e₂ := sub_le_pathEastPrefix q.val q.property ht_le
+  have h1_le_t : e₁ ≤ t := pathEastPrefix_le p.val t
+  have h2_le_t : e₂ ≤ t := pathEastPrefix_le q.val t
+  have h1_le_b : e₁ ≤ b := (pathEastPrefix_le_total p.val t).trans_eq p.property
+  have h2_le_b : e₂ ≤ b := (pathEastPrefix_le_total q.val t).trans_eq q.property
   rw [← card_symmDiff_Ico h1_ge h2_ge]
   refine Finset.card_bij (fun c _ ↦ c.2) (fun c hc ↦ ?_) (fun c₁ hc₁ c₂ hc₂ h ↦ ?_)
     (fun j hj ↦ ?_)
   · simp only [Finset.mem_filter] at hc
     obtain ⟨hi, hj⟩ := mem_boxTop_of_mem_symmDiff hc.1
-    have h1_mem : c ∈ lam.1 ↔ c.2 + 1 ≤ e₁ :=
+    have h1_mem : c ∈ lam.val ↔ c.2 + 1 ≤ e₁ :=
       (mem_iff_le_pathEastPrefix lam hi hj).trans (by rw [hc.2])
-    have h2_mem : c ∈ mu.1 ↔ c.2 + 1 ≤ e₂ :=
+    have h2_mem : c ∈ mu.val ↔ c.2 + 1 ≤ e₂ :=
       (mem_iff_le_pathEastPrefix mu hi hj).trans (by rw [hc.2])
     have hj_ge : t - a ≤ c.2 := by have := hc.2; omega
     have hsd := Finset.mem_symmDiff.mp hc.1
@@ -583,22 +595,23 @@ theorem sum_pairArea_balancedPathPairs_eq_symmDiffSumDiag (a b : ℕ) :
       ((equivLatticePath a b).symm ⟨pq.1, (mem_balancedPathPairs.mp h).1⟩,
        (equivLatticePath a b).symm ⟨pq.2, (mem_balancedPathPairs.mp h).2⟩)
       else (boxBot a b, boxBot a b)))
-    (fun lm ↦ ((equivLatticePath a b lm.1).1, (equivLatticePath a b lm.2).1))
+    (fun lm ↦ ((equivLatticePath a b lm.1).val, (equivLatticePath a b lm.2).val))
     (fun _ _ ↦ Finset.mem_univ _)
-    (fun lm _ ↦ mem_balancedPathPairs.mpr ⟨(equivLatticePath a b lm.1).2,
-      (equivLatticePath a b lm.2).2⟩)
+    (fun lm _ ↦ mem_balancedPathPairs.mpr ⟨(equivLatticePath a b lm.1).property,
+      (equivLatticePath a b lm.2).property⟩)
     (fun pq hpq ↦ by simp only [hpq, ↓reduceDIte, Equiv.apply_symm_apply])
     (fun lm _ ↦ by
-      have hl : ((equivLatticePath a b lm.1).1, (equivLatticePath a b lm.2).1) ∈
+      have hl : ((equivLatticePath a b lm.1).val, (equivLatticePath a b lm.2).val) ∈
           balancedPathPairs a b :=
-        mem_balancedPathPairs.mpr ⟨(equivLatticePath a b lm.1).2, (equivLatticePath a b lm.2).2⟩
+        mem_balancedPathPairs.mpr
+          ⟨(equivLatticePath a b lm.1).property, (equivLatticePath a b lm.2).property⟩
       simp only [hl, ↓reduceDIte, Subtype.coe_eta, Equiv.symm_apply_apply])
     (fun pq hpq ↦ by
       simp only [hpq, ↓reduceDIte]
       have h1 : (equivLatticePath a b ((equivLatticePath a b).symm
-          ⟨pq.1, (mem_balancedPathPairs.mp hpq).1⟩)).1 = pq.1 := by simp
+          ⟨pq.1, (mem_balancedPathPairs.mp hpq).1⟩)).val = pq.1 := by simp
       have h2 : (equivLatticePath a b ((equivLatticePath a b).symm
-          ⟨pq.2, (mem_balancedPathPairs.mp hpq).2⟩)).1 = pq.2 := by simp
+          ⟨pq.2, (mem_balancedPathPairs.mp hpq).2⟩)).val = pq.2 := by simp
       symm; rw [symmDiffCard_eq_sum_pathEastPrefix, h1, h2, ← pairArea_def])
 
 private def stepPairLists : ℕ → Finset (List (Bool × Bool))
@@ -666,7 +679,7 @@ private def toPairList {n : ℕ} (pq : (Fin n → Bool) × (Fin n → Bool)) : L
   List.ofFn fun i : Fin n ↦ (pq.1 i, pq.2 i)
 
 private def ofPairList (n : ℕ) (l : List (Bool × Bool)) : (Fin n → Bool) × (Fin n → Bool) :=
-  (fun i ↦ (l.getD i.1 (false, false)).1, fun i ↦ (l.getD i.1 (false, false)).2)
+  (fun i ↦ (l.getD i.val (false, false)).1, fun i ↦ (l.getD i.val (false, false)).2)
 
 private lemma listEast_toPairList_take {n : ℕ} (pq : (Fin n → Bool) × (Fin n → Bool)) {t : ℕ}
     (ht : t ≤ n) :

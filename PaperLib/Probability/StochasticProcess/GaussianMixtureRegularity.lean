@@ -63,6 +63,12 @@ stationary covariance kernels and radial Gaussian scale mixtures, together with 
   `ProbabilityTheory.not_isMeanSquareDifferentiable_gaussianMixture_invSq`,
   `ProbabilityTheory.isMeanSquareDifferentiable_gaussianMixture_invCube`,
   `ProbabilityTheory.not_isMeanSquareDifferentiable_gaussianMixture_invCube_two`.
+
+## References
+
+* Alfredo Alegría, Fabián Ramírez, Emilio Porcu, *Hybrid Parametric Classes of Isotropic
+  Covariance Functions for Spatial Random Fields*, arXiv:2301.05602 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -400,13 +406,12 @@ private lemma memLp_id_two_mul_iff_integrable {E : Type*} [NormedAddCommGroup E]
     MemLp (id : E → E) ((2 * κ : ℕ) : ℝ≥0∞) μ ↔ Integrable (fun ω : E ↦ ‖ω‖ ^ (2 * κ)) μ := by
   by_cases hκ0 : κ = 0
   · subst hκ0
-    rw [mul_zero, Nat.cast_zero, memLp_zero_iff_aestronglyMeasurable]
-    exact ⟨fun _ ↦ by simp, fun _ ↦ aestronglyMeasurable_id⟩
+    rw [mul_zero, Nat.cast_zero, memLp_zero_iff]
+    exact ⟨fun _ ↦ by simp, fun _ ↦ ⟨aestronglyMeasurable_id, measure_lt_top μ _⟩⟩
   · have hp0 : ((2 * κ : ℕ) : ℝ≥0∞) ≠ 0 := by exact_mod_cast (by omega : 2 * κ ≠ 0)
     have hp_top : ((2 * κ : ℕ) : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top _
     refine ⟨fun h ↦ h.integrable_norm_pow (by omega), fun hint ↦ ?_⟩
-    rw [memLp_iff,
-      eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 hp_top aestronglyMeasurable_id]
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top hp0 hp_top aestronglyMeasurable_id]
     simp only [ENNReal.toReal_natCast, id_eq]
     have heq : (fun ω : E ↦ ‖ω‖ₑ ^ ((2 * κ : ℕ) : ℝ)) = fun ω : E ↦ ‖‖ω‖ ^ (2 * κ)‖ₑ := by
       ext ω
@@ -705,8 +710,8 @@ private lemma isCovarianceKernel_of_isPositiveDefiniteSub {E : Type*} [AddCommGr
     IsCovarianceKernel (fun x y : E ↦ C (x - y)) := by
   rw [isCovarianceKernel_iff]
   intro I
-  have hpsd_sub : (Matrix.of fun i j : I ↦ (C (i.1 - j.1) : ℂ)).PosSemidef :=
-    hpd.posSemidef.submatrix (fun i : I ↦ i.1)
+  have hpsd_sub : (Matrix.of fun i j : I ↦ (C (i.val - j.val) : ℂ)).PosSemidef :=
+    hpd.posSemidef.submatrix (fun i : I ↦ i.val)
   rw [Matrix.posSemidef_iff_dotProduct_mulVec]
   refine ⟨?_, fun x ↦ ?_⟩
   · ext i j
@@ -717,8 +722,8 @@ private lemma isCovarianceKernel_of_isPositiveDefiniteSub {E : Type*} [AddCommGr
   · have hnonneg := (Complex.nonneg_iff.mp
       (hpsd_sub.dotProduct_mulVec_nonneg (fun i : I ↦ (x i : ℂ)))).1
     have hre_eq : (star (fun i : I ↦ (x i : ℂ)) ⬝ᵥ
-        ((Matrix.of fun i j : I ↦ (C (i.1 - j.1) : ℂ)).mulVec (fun i : I ↦ (x i : ℂ)))).re =
-        star x ⬝ᵥ ((Matrix.of fun i j : I ↦ C (i.1 - j.1)).mulVec x) := by
+        ((Matrix.of fun i j : I ↦ (C (i.val - j.val) : ℂ)).mulVec (fun i : I ↦ (x i : ℂ)))).re =
+        star x ⬝ᵥ ((Matrix.of fun i j : I ↦ C (i.val - j.val)).mulVec x) := by
       simp only [dotProduct, Matrix.mulVec, Matrix.of_apply, Pi.star_apply, RCLike.star_def,
         Complex.conj_ofReal, star_trivial, ← Complex.ofReal_mul, ← Complex.ofReal_sum,
         Complex.ofReal_re]

@@ -4,6 +4,7 @@ public import PaperLib.Algebra.VectorLattice.KantorovichLattice
 public import PaperLib.Algebra.VectorLattice.Band
 public import PaperLib.Analysis.BanachLattice.Operators.PhillipsLemma
 public import PaperLib.Analysis.Normed.BanachLattice.AutomaticContinuity
+public import PaperLib.Analysis.Normed.BanachLattice.Operators.Defs
 
 import Mathlib.Analysis.Normed.Group.Completeness
 
@@ -37,21 +38,36 @@ ideals `r-𝒫(E, F)`.
   `PaperLib.ContinuousLinearMap.hasModulus_iff_isRegularOp`
 - `PaperLib.RegularOp`, `PaperLib.RegularOp.toOrderBoundedEquiv`,
   `PaperLib.RegularOp.toOrderBoundedOrderIso`, `PaperLib.RegularOp.regularLattice`,
-  `PaperLib.RegularOp.regularConditionallyCompleteLattice`, `PaperLib.RegularOp.isOpModulus_abs`,
-  `PaperLib.RegularOp.toContinuousLinearMap_abs`,
+  `PaperLib.RegularOp.regularConditionallyCompleteLattice`,
+  `PaperLib.RegularOp.isLUB_posPart_apply`, `PaperLib.RegularOp.posPart_apply_of_nonneg`,
+  `PaperLib.RegularOp.isLUB_negPart_apply`, `PaperLib.RegularOp.negPart_apply_of_nonneg`,
+  `PaperLib.RegularOp.isLUB_abs_apply`, `PaperLib.RegularOp.abs_apply_of_nonneg`,
+  `PaperLib.RegularOp.isLUB_sup_apply`, `PaperLib.RegularOp.sup_apply_of_nonneg`,
+  `PaperLib.RegularOp.isGLB_inf_apply`, `PaperLib.RegularOp.inf_apply_of_nonneg`,
+  `PaperLib.RegularOp.isLUB_csSup_apply_directed`, `PaperLib.RegularOp.csSup_apply_of_directed`,
+  `PaperLib.RegularOp.isOpModulus_abs`, `PaperLib.RegularOp.toContinuousLinearMap_abs`,
   `PaperLib.RegularOp.norm_toContinuousLinearMap_le`,
   `PaperLib.RegularOp.norm_eq_opNorm_of_nonneg`, `PaperLib.RegularOp.instNormedAddCommGroup`,
   `PaperLib.RegularOp.instNormedSpace`, `PaperLib.RegularOp.instHasSolidNorm`,
   `PaperLib.RegularOp.instCompleteSpace`
-- `PaperLib.RegularOp.comp`, `PaperLib.RegularOp.id`, `PaperLib.RegularOp.instRing`,
-  `PaperLib.RegularOp.instAlgebra`, `PaperLib.RegularOp.abs_comp_le`,
-  `PaperLib.RegularOp.norm_comp_le`, `PaperLib.RegularOp.abs_mul_le`,
-  `PaperLib.RegularOp.norm_mul_le`, `PaperLib.RegularOp.norm_one_le`,
-  `PaperLib.RegularOp.norm_one`, `PaperLib.RegularOp.instNormedRing`,
-  `PaperLib.RegularOp.instNormOneClass`, `PaperLib.RegularOp.instNormedAlgebra`
+- `PaperLib.RegularOp.comp`, `PaperLib.RegularOp.id`, `PaperLib.RegularOp.mul_nonneg`,
+  `PaperLib.RegularOp.instRing`, `PaperLib.RegularOp.instAlgebra`,
+  `PaperLib.RegularOp.abs_comp_le`, `PaperLib.RegularOp.norm_comp_le`,
+  `PaperLib.RegularOp.abs_mul_le`, `PaperLib.RegularOp.norm_mul_le`,
+  `PaperLib.RegularOp.norm_one_le`, `PaperLib.RegularOp.norm_one`,
+  `PaperLib.RegularOp.instNormedRing`, `PaperLib.RegularOp.instNormOneClass`,
+  `PaperLib.RegularOp.instNormedAlgebra`
 - `PaperLib.RegularOp.inIdeal`, `PaperLib.RegularOp.mem_inIdeal_iff_abs_mem`,
   `PaperLib.RegularOp.isOrderIdeal_inIdeal`, `PaperLib.RegularOp.isClosed_inIdeal`,
   `PaperLib.RegularOp.completeSpace_inIdeal`
+
+## References
+
+* C. D. Aliprantis and O. Burkinshaw, *Positive Operators*, Springer, 2006.
+* P. Meyer-Nieberg, *Banach Lattices*, Springer, 1991.
+* H. H. Schaefer, *Banach Lattices and Positive Operators*, Springer, 1974.
+* P. G. Dodds and D. H. Fremlin, *Compact operators in Banach lattices*, Israel J. Math. (1979).
+* Z. L. Chen and A. W. Wickstead, *L-weakly and M-weakly compact operators*, Indag. Math. (1999).
 -/
 
 public section
@@ -74,9 +90,7 @@ variable {E F G : Type*}
 
 /-- `T : E →L[ℝ] F` is *regular* (`T ∈ 𝓛_r(E, F)`) if `T = T₁ - T₂` for positive bounded operators
 `T₁, T₂ : E →L[ℝ] F`. -/
-@[expose] def IsRegularOp (T : E →L[ℝ] F) : Prop :=
-  ∃ T₁ T₂ : E →L[ℝ] F, (∀ ⦃x : E⦄, 0 ≤ x → 0 ≤ T₁ x) ∧
-    (∀ ⦃x : E⦄, 0 ≤ x → 0 ≤ T₂ x) ∧ T = T₁ - T₂
+abbrev IsRegularOp (T : E →L[ℝ] F) : Prop := _root_.ContinuousLinearMap.IsRegularOperator T
 
 theorem isRegularOp_def (T : E →L[ℝ] F) :
     IsRegularOp T = (∃ T₁ T₂ : E →L[ℝ] F, (∀ ⦃x : E⦄, 0 ≤ x → 0 ≤ T₁ x) ∧
@@ -84,72 +98,46 @@ theorem isRegularOp_def (T : E →L[ℝ] F) :
 
 @[grind =] theorem isRegularOp_iff {T : E →L[ℝ] F} :
     IsRegularOp T ↔ ∃ T₁ T₂ : E →L[ℝ] F, (∀ ⦃x : E⦄, 0 ≤ x → 0 ≤ T₁ x) ∧
-      (∀ ⦃x : E⦄, 0 ≤ x → 0 ≤ T₂ x) ∧ T = T₁ - T₂ := Iff.rfl
+      (∀ ⦃x : E⦄, 0 ≤ x → 0 ≤ T₂ x) ∧ T = T₁ - T₂ :=
+  _root_.ContinuousLinearMap.isRegularOperator_iff
 
 /-- Every positive continuous linear operator is regular (`T = T - 0`). -/
 theorem IsRegularOp.of_nonneg {T : E →L[ℝ] F} (hT : ∀ ⦃x : E⦄, 0 ≤ x → 0 ≤ T x) :
-    IsRegularOp T := ⟨T, 0, hT, fun _ _ ↦ le_rfl, (sub_zero T).symm⟩
-
+    IsRegularOp T := _root_.ContinuousLinearMap.IsRegularOperator.of_nonneg hT
 /-- The zero continuous linear operator is regular. -/
-theorem isRegularOp_zero : IsRegularOp (0 : E →L[ℝ] F) := .of_nonneg fun _ _ ↦ le_rfl
-
+theorem isRegularOp_zero : IsRegularOp (0 : E →L[ℝ] F) :=
+  _root_.ContinuousLinearMap.isRegularOperator_zero
 /-- The identity continuous linear operator is regular. -/
 theorem isRegularOp_id [IsTopologicalAddGroup E] :
     IsRegularOp (_root_.ContinuousLinearMap.id ℝ E) :=
-  .of_nonneg fun _ hx ↦ hx
-
+  _root_.ContinuousLinearMap.isRegularOperator_id
 /-- Negation preserves `PaperLib.ContinuousLinearMap.IsRegularOp`. -/
-theorem IsRegularOp.neg {T : E →L[ℝ] F} (hT : IsRegularOp T) : IsRegularOp (-T) := by
-  obtain ⟨T₁, T₂, h₁, h₂, rfl⟩ := hT; exact ⟨T₂, T₁, h₂, h₁, neg_sub T₁ T₂⟩
-
+theorem IsRegularOp.neg {T : E →L[ℝ] F} (hT : IsRegularOp T) : IsRegularOp (-T) :=
+  _root_.ContinuousLinearMap.IsRegularOperator.neg hT
 /-- Addition preserves `PaperLib.ContinuousLinearMap.IsRegularOp`. -/
 theorem IsRegularOp.add [IsOrderedAddMonoid F] {S T : E →L[ℝ] F}
-    (hS : IsRegularOp S) (hT : IsRegularOp T) : IsRegularOp (S + T) := by
-  obtain ⟨S₁, S₂, hS₁, hS₂, rfl⟩ := hS; obtain ⟨T₁, T₂, hT₁, hT₂, rfl⟩ := hT
-  exact ⟨S₁ + T₁, S₂ + T₂, fun _ hx ↦ add_nonneg (hS₁ hx) (hT₁ hx),
-    fun _ hx ↦ add_nonneg (hS₂ hx) (hT₂ hx), by abel⟩
-
+    (hS : IsRegularOp S) (hT : IsRegularOp T) : IsRegularOp (S + T) :=
+  _root_.ContinuousLinearMap.IsRegularOperator.add hS hT
 /-- Subtraction preserves `PaperLib.ContinuousLinearMap.IsRegularOp`. -/
 theorem IsRegularOp.sub [IsOrderedAddMonoid F] {S T : E →L[ℝ] F}
     (hS : IsRegularOp S) (hT : IsRegularOp T) : IsRegularOp (S - T) :=
-  sub_eq_add_neg S T ▸ hS.add hT.neg
-
+  _root_.ContinuousLinearMap.IsRegularOperator.sub hS hT
 /-- Natural-number scalar multiplication preserves `PaperLib.ContinuousLinearMap.IsRegularOp`. -/
 theorem IsRegularOp.nsmul [IsOrderedAddMonoid F] (n : ℕ) {T : E →L[ℝ] F}
-    (hT : IsRegularOp T) : IsRegularOp (n • T) := by
-  obtain ⟨T₁, T₂, h₁, h₂, rfl⟩ := hT
-  exact ⟨n • T₁, n • T₂, fun _ hx ↦ nsmul_nonneg (h₁ hx) n,
-    fun _ hx ↦ nsmul_nonneg (h₂ hx) n, smul_sub n T₁ T₂⟩
-
+    (hT : IsRegularOp T) : IsRegularOp (n • T) :=
+  _root_.ContinuousLinearMap.IsRegularOperator.nsmul n hT
 /-- Integer scalar multiplication preserves `PaperLib.ContinuousLinearMap.IsRegularOp`. -/
 theorem IsRegularOp.zsmul [IsOrderedAddMonoid F] (z : ℤ) {T : E →L[ℝ] F}
-    (hT : IsRegularOp T) : IsRegularOp (z • T) := by
-  rcases le_or_gt 0 z with hz | hz
-  · lift z to ℕ using hz; simpa only [natCast_zsmul] using hT.nsmul z
-  · lift -z to ℕ using (Int.neg_pos_of_neg hz).le with m hm
-    rw [show z = -(m : ℤ) by omega, neg_zsmul, natCast_zsmul]; exact (hT.nsmul m).neg
-
+    (hT : IsRegularOp T) : IsRegularOp (z • T) :=
+  _root_.ContinuousLinearMap.IsRegularOperator.zsmul z hT
 /-- Real scalar multiplication preserves `PaperLib.ContinuousLinearMap.IsRegularOp`. -/
 theorem IsRegularOp.smul [ContinuousConstSMul ℝ F] [PosSMulMono ℝ F]
-    (c : ℝ) {T : E →L[ℝ] F} (hT : IsRegularOp T) : IsRegularOp (c • T) := by
-  obtain ⟨T₁, T₂, h₁, h₂, rfl⟩ := hT
-  rcases le_total 0 c with hc | hc
-  · exact ⟨c • T₁, c • T₂, fun _ hx ↦ smul_nonneg hc (h₁ hx),
-      fun _ hx ↦ smul_nonneg hc (h₂ hx), smul_sub c T₁ T₂⟩
-  · have hnc : 0 ≤ -c := neg_nonneg.mpr hc
-    refine ⟨(-c) • T₂, (-c) • T₁, fun _ hx ↦ smul_nonneg hnc (h₂ hx),
-      fun _ hx ↦ smul_nonneg hnc (h₁ hx), ?_⟩
-    rw [smul_sub, neg_smul, neg_smul, sub_neg_eq_add, sub_eq_add_neg, add_comm]
-
+    (c : ℝ) {T : E →L[ℝ] F} (hT : IsRegularOp T) : IsRegularOp (c • T) :=
+  _root_.ContinuousLinearMap.IsRegularOperator.smul c hT
 /-- Composition of regular continuous linear operators is regular. -/
 theorem IsRegularOp.comp [IsTopologicalAddGroup E] [IsOrderedAddMonoid F]
     {S : E →L[ℝ] F} {T : G →L[ℝ] E} (hS : IsRegularOp S) (hT : IsRegularOp T) :
-    IsRegularOp (S.comp T) := by
-  obtain ⟨S₁, S₂, hS₁, hS₂, rfl⟩ := hS; obtain ⟨T₁, T₂, hT₁, hT₂, rfl⟩ := hT
-  refine ⟨S₁.comp T₁ + S₂.comp T₂, S₁.comp T₂ + S₂.comp T₁,
-    fun _ hx ↦ add_nonneg (hS₁ (hT₁ hx)) (hS₂ (hT₂ hx)),
-    fun _ hx ↦ add_nonneg (hS₁ (hT₂ hx)) (hS₂ (hT₁ hx)), ?_⟩
-  ext x; simp only [comp_apply, sub_apply, add_apply, map_sub]; abel
+    IsRegularOp (S.comp T) := _root_.ContinuousLinearMap.IsRegularOperator.comp hS hT
 end RegularOpDefs
 
 /-- Every regular continuous linear map is regular as an underlying `LinearMap`. -/
@@ -399,7 +387,7 @@ theorem isRegularOp_iff_linearMap_isRegular {E F : Type*}
     {T : E →L[ℝ] F} : IsRegularOp T ↔ PaperLib.LinearMap.IsRegular T.toLinearMap := by
   refine ⟨IsRegularOp.linearMap_isRegular, ?_⟩
   rw [PaperLib.LinearMap.isRegular_iff]; rintro ⟨S₁, S₂, hS⟩
-  refine ⟨S₁.toContinuousLinearMap, S₂.toContinuousLinearMap,
+  refine ⟨S₁.toContinuousLinearMapOfCompleteSpace, S₂.toContinuousLinearMapOfCompleteSpace,
     fun _ hx ↦ S₁.map_nonneg hx, fun _ hx ↦ S₂.map_nonneg hx, ?_⟩
   ext x; exact LinearMap.congr_fun hS x
 
@@ -421,7 +409,8 @@ theorem isRegularOp_iff_isOrderBounded {T : E →L[ℝ] F} :
 regular operator `T : E →L[ℝ] F` out of a Banach lattice `E` admits an operator modulus. -/
 theorem HasModulus.of_isRegularOp {T : E →L[ℝ] F} (hT : IsRegularOp T) : HasModulus T := by
   let Tb : OrderBoundedLinearMap ℝ E F := ⟨T.toLinearMap, isRegularOp_iff_isOrderBounded.mp hT⟩
-  let M : E →L[ℝ] F := ((|Tb|).toPositiveLinearMap (abs_nonneg Tb)).toContinuousLinearMap
+  let M : E →L[ℝ] F :=
+    ((|Tb|).toPositiveLinearMap (abs_nonneg Tb)).toContinuousLinearMapOfCompleteSpace
   refine ⟨M, ⟨fun x hx ↦ ⟨OrderBoundedLinearMap.le_iff.mp (le_abs_self Tb) hx,
     OrderBoundedLinearMap.le_iff.mp (neg_le_abs Tb) hx⟩, fun U hU x hx ↦ ?_⟩⟩
   have hU0 : ∀ ⦃y : E⦄, 0 ≤ y → 0 ≤ U y := fun y hy ↦
@@ -770,6 +759,14 @@ instance instAlgebra [ContinuousConstSMul ℝ E] [PosSMulMono ℝ E] : Algebra �
   Algebra.ofModule (fun _ _ _ ↦ ext fun _ ↦ rfl) (fun r S T ↦ ext fun x ↦ map_smul S r (T x))
 end RingAndAlgebra
 
+section RingOrder
+variable {E : Type*} [TopologicalSpace E] [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
+  [IsTopologicalAddGroup E] [Module ℝ E]
+/-- Composition of nonnegative regular endomorphisms is nonnegative (`0 ≤ S * T`). -/
+theorem mul_nonneg {S T : RegularOp E E} (hS : 0 ≤ S) (hT : 0 ≤ T) : 0 ≤ S * T :=
+  fun _ hx ↦ hS (hT hx)
+end RingOrder
+
 private lemma opNorm_le_of_nonneg_of_le {E F : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [Lattice E] [IsOrderedAddMonoid E] [HasSolidNorm E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] [Lattice F] [IsOrderedAddMonoid F] [HasSolidNorm F]
@@ -799,8 +796,8 @@ continuity. -/
   toFun T := ⟨T.toContinuousLinearMap.toLinearMap,
     ContinuousLinearMap.isRegularOp_iff_isOrderBounded.mp T.isRegularOp'⟩
   invFun T :=
-    let T₁ := (T⁺.toPositiveLinearMap (posPart_nonneg T)).toContinuousLinearMap
-    let T₂ := (T⁻.toPositiveLinearMap (negPart_nonneg T)).toContinuousLinearMap
+    let T₁ := (T⁺.toPositiveLinearMap (posPart_nonneg T)).toContinuousLinearMapOfCompleteSpace
+    let T₂ := (T⁻.toPositiveLinearMap (negPart_nonneg T)).toContinuousLinearMapOfCompleteSpace
     ⟨T₁ - T₂, ⟨T₁, T₂, fun _ hx ↦ (posPart_nonneg T) hx, fun _ hx ↦ (negPart_nonneg T) hx, rfl⟩⟩
   map_add' _ _ := OrderBoundedLinearMap.ext fun _ ↦ rfl
   map_smul' _ _ := OrderBoundedLinearMap.ext fun _ ↦ rfl
@@ -866,18 +863,16 @@ noncomputable def regularConditionallyCompleteLattice :
   toLattice := instLattice
   sSup 𝒜 := toOrderBoundedOrderIso.symm (sSup (toOrderBoundedOrderIso '' 𝒜))
   sInf 𝒜 := toOrderBoundedOrderIso.symm (sInf (toOrderBoundedOrderIso '' 𝒜))
-  isLUB_csSup 𝒜 hne hbdd := by
-    have hL := isLUB_csSup (hne.image toOrderBoundedOrderIso)
-      (toOrderBoundedOrderIso.bddAbove_image.mpr hbdd)
-    exact ⟨fun T hT ↦ toOrderBoundedOrderIso.le_symm_apply.mpr (hL.1 ⟨T, hT, rfl⟩),
-      fun U hU ↦ toOrderBoundedOrderIso.symm_apply_le.mpr
-        (hL.2 <| by rintro _ ⟨T, hT, rfl⟩; exact toOrderBoundedOrderIso.map_rel_iff.mpr (hU hT))⟩
-  isGLB_csInf 𝒜 hne hbdd := by
-    have hG := isGLB_csInf (hne.image toOrderBoundedOrderIso)
-      (toOrderBoundedOrderIso.bddBelow_image.mpr hbdd)
-    exact ⟨fun T hT ↦ toOrderBoundedOrderIso.symm_apply_le.mpr (hG.1 ⟨T, hT, rfl⟩),
-      fun L hL ↦ toOrderBoundedOrderIso.le_symm_apply.mpr
-        (hG.2 <| by rintro _ ⟨T, hT, rfl⟩; exact toOrderBoundedOrderIso.map_rel_iff.mpr (hL hT))⟩
+  isLUB_sSup_of_isLUB _ _ h :=
+    toOrderBoundedOrderIso.isLUB_image.mp (toOrderBoundedOrderIso.isLUB_image'.mpr h).isLUB_sSup
+  isGLB_sInf_of_isGLB _ _ h :=
+    toOrderBoundedOrderIso.isGLB_image.mp (toOrderBoundedOrderIso.isGLB_image'.mpr h).isGLB_sInf
+  exists_isLUB_of_nonempty_bddAbove _ hne hbdd :=
+    ⟨_, toOrderBoundedOrderIso.isLUB_image.mp <|
+      isLUB_csSup (hne.image _) (toOrderBoundedOrderIso.bddAbove_image.mpr hbdd)⟩
+  exists_isGLB_of_nonempty_bddBelow _ hne hbdd :=
+    ⟨_, toOrderBoundedOrderIso.isGLB_image.mp <|
+      isGLB_csInf (hne.image _) (toOrderBoundedOrderIso.bddBelow_image.mpr hbdd)⟩
 
 /-- Canonical Dedekind-complete (`ConditionallyCompleteLattice`) instance on `RegularOp E F`. -/
 noncomputable instance instConditionallyCompleteLattice :
@@ -920,6 +915,87 @@ theorem abs_apply_of_nonneg (T : RegularOp E F) {x : E} (hx : 0 ≤ x) :
     |T| x = sSup ((fun y ↦ |T y|) '' {y : E | |y| ≤ x}) := by
   simpa only [← toOrderBoundedEquiv_apply, toOrderBoundedEquiv_abs] using
     OrderBoundedLinearMap.abs_apply_of_nonneg (toOrderBoundedEquiv T) hx
+
+/-- Least-upper-bound characterization of `T⁺ x` over `T '' Set.Icc 0 x` for `0 ≤ x`. -/
+theorem isLUB_posPart_apply (T : RegularOp E F) {x : E} (hx : 0 ≤ x) :
+    IsLUB (T '' Set.Icc 0 x) (T⁺ x) := by
+  have himg : (toOrderBoundedEquiv T) '' Set.Icc 0 x = T '' Set.Icc 0 x := by
+    ext w; simp only [mem_image, toOrderBoundedEquiv_apply]
+  rw [← himg, ← toOrderBoundedEquiv_apply (T⁺) x, toOrderBoundedEquiv_posPart]
+  exact OrderBoundedLinearMap.isLUB_posPart_apply (toOrderBoundedEquiv T) hx
+
+/-- **Riesz–Kantorovich positive-part formula**: `T⁺ x = sSup (T '' Set.Icc 0 x)` for `0 ≤ x`. -/
+theorem posPart_apply_of_nonneg (T : RegularOp E F) {x : E} (hx : 0 ≤ x) :
+    T⁺ x = sSup (T '' Set.Icc 0 x) := by
+  have himg : (toOrderBoundedEquiv T) '' Set.Icc 0 x = T '' Set.Icc 0 x := by
+    ext w; simp only [mem_image, toOrderBoundedEquiv_apply]
+  rw [← himg, ← toOrderBoundedEquiv_apply (T⁺) x, toOrderBoundedEquiv_posPart]
+  exact OrderBoundedLinearMap.posPart_apply_of_nonneg (toOrderBoundedEquiv T) hx
+
+/-- Least-upper-bound characterization of `T⁻ x` over `(fun y ↦ -T y) '' Set.Icc 0 x`. -/
+theorem isLUB_negPart_apply (T : RegularOp E F) {x : E} (hx : 0 ≤ x) :
+    IsLUB ((fun y ↦ -T y) '' Set.Icc 0 x) (T⁻ x) := by
+  simpa only [← toOrderBoundedEquiv_apply, toOrderBoundedEquiv_negPart] using
+    OrderBoundedLinearMap.isLUB_negPart_apply (toOrderBoundedEquiv T) hx
+
+/-- **Riesz–Kantorovich negative-part formula** for `0 ≤ x`. -/
+theorem negPart_apply_of_nonneg (T : RegularOp E F) {x : E} (hx : 0 ≤ x) :
+    T⁻ x = sSup ((fun y ↦ -T y) '' Set.Icc 0 x) := by
+  simpa only [← toOrderBoundedEquiv_apply, toOrderBoundedEquiv_negPart] using
+    OrderBoundedLinearMap.negPart_apply_of_nonneg (toOrderBoundedEquiv T) hx
+
+/-- Least-upper-bound characterization of `|T| x` over `{|T y| | |y| ≤ x}` for `0 ≤ x`. -/
+theorem isLUB_abs_apply (T : RegularOp E F) {x : E} (hx : 0 ≤ x) :
+    IsLUB ((fun y ↦ |T y|) '' {y : E | |y| ≤ x}) (|T| x) := by
+  simpa only [← toOrderBoundedEquiv_apply, toOrderBoundedEquiv_abs] using
+    OrderBoundedLinearMap.isLUB_abs_apply (toOrderBoundedEquiv T) hx
+
+/-- Least-upper-bound characterization of `(S ⊔ T) x` over decompositions `y + z = x`. -/
+theorem isLUB_sup_apply (S T : RegularOp E F) {x : E} (hx : 0 ≤ x) :
+    IsLUB {w : F | ∃ y z : E, 0 ≤ y ∧ 0 ≤ z ∧ y + z = x ∧ S y + T z = w} ((S ⊔ T) x) := by
+  simpa only [← toOrderBoundedEquiv_apply, toOrderBoundedEquiv_sup] using
+    OrderBoundedLinearMap.isLUB_sup_apply (toOrderBoundedEquiv S) (toOrderBoundedEquiv T) hx
+
+/-- **Riesz–Kantorovich join formula** for `(S ⊔ T) x` on `0 ≤ x`. -/
+theorem sup_apply_of_nonneg (S T : RegularOp E F) {x : E} (hx : 0 ≤ x) :
+    (S ⊔ T) x = sSup {w : F | ∃ y z : E, 0 ≤ y ∧ 0 ≤ z ∧ y + z = x ∧ S y + T z = w} := by
+  simpa only [← toOrderBoundedEquiv_apply, toOrderBoundedEquiv_sup] using
+    OrderBoundedLinearMap.sup_apply_of_nonneg (toOrderBoundedEquiv S) (toOrderBoundedEquiv T) hx
+
+/-- Greatest-lower-bound characterization of `(S ⊓ T) x` over decompositions `y + z = x`. -/
+theorem isGLB_inf_apply (S T : RegularOp E F) {x : E} (hx : 0 ≤ x) :
+    IsGLB {w : F | ∃ y z : E, 0 ≤ y ∧ 0 ≤ z ∧ y + z = x ∧ S y + T z = w} ((S ⊓ T) x) := by
+  simpa only [← toOrderBoundedEquiv_apply, toOrderBoundedEquiv_inf] using
+    OrderBoundedLinearMap.isGLB_inf_apply (toOrderBoundedEquiv S) (toOrderBoundedEquiv T) hx
+
+/-- **Riesz–Kantorovich meet formula** for `(S ⊓ T) x` on `0 ≤ x`. -/
+theorem inf_apply_of_nonneg (S T : RegularOp E F) {x : E} (hx : 0 ≤ x) :
+    (S ⊓ T) x = sInf {w : F | ∃ y z : E, 0 ≤ y ∧ 0 ≤ z ∧ y + z = x ∧ S y + T z = w} := by
+  simpa only [← toOrderBoundedEquiv_apply, toOrderBoundedEquiv_inf] using
+    OrderBoundedLinearMap.inf_apply_of_nonneg (toOrderBoundedEquiv S) (toOrderBoundedEquiv T) hx
+
+/-- **Upward-directed supremum evaluation (`IsLUB` form)** on `RegularOp E F`. -/
+theorem isLUB_csSup_apply_directed {𝒜 : Set (RegularOp E F)}
+    (hne : 𝒜.Nonempty) (hbdd : BddAbove 𝒜) (hdir : DirectedOn (· ≤ ·) 𝒜) {x : E} (hx : 0 ≤ x) :
+    IsLUB ((fun T : RegularOp E F ↦ T x) '' 𝒜) ((sSup 𝒜) x) := by
+  have hdir' : DirectedOn (· ≤ ·) (toOrderBoundedOrderIso '' 𝒜) := by
+    rintro _ ⟨T₁, h1, rfl⟩ _ ⟨T₂, h2, rfl⟩; obtain ⟨T₃, h3, h13, h23⟩ := hdir T₁ h1 T₂ h2
+    exact ⟨toOrderBoundedOrderIso T₃, ⟨T₃, h3, rfl⟩,
+      toOrderBoundedOrderIso.monotone h13, toOrderBoundedOrderIso.monotone h23⟩
+  have himg : (fun L : OrderBoundedLinearMap ℝ E F ↦ L x) '' (toOrderBoundedOrderIso '' 𝒜) =
+      (fun T : RegularOp E F ↦ T x) '' 𝒜 := by
+    ext w; simp only [mem_image, exists_exists_and_eq_and, toOrderBoundedOrderIso_apply,
+      toOrderBoundedEquiv_apply]
+  rw [show (sSup 𝒜) x = (sSup (toOrderBoundedOrderIso '' 𝒜)) x from
+    toOrderBoundedEquiv_symm_apply _ x, ← himg]
+  exact OrderBoundedLinearMap.isLUB_csSup_apply_directed
+    (hne.image _) (toOrderBoundedOrderIso.monotone.map_bddAbove hbdd) hdir' hx
+
+/-- **Upward-directed supremum evaluation (`sSup` form)** on `RegularOp E F`. -/
+theorem csSup_apply_of_directed {𝒜 : Set (RegularOp E F)}
+    (hne : 𝒜.Nonempty) (hbdd : BddAbove 𝒜) (hdir : DirectedOn (· ≤ ·) 𝒜) {x : E} (hx : 0 ≤ x) :
+    (sSup 𝒜) x = sSup ((fun T : RegularOp E F ↦ T x) '' 𝒜) :=
+  (isLUB_csSup_apply_directed hne hbdd hdir hx).sSup_eq.symm
 
 /-- `(|T| : RegularOp E F).toContinuousLinearMap` is the operator modulus of `T` in `E →L[ℝ] F`. -/
 theorem isOpModulus_abs (T : RegularOp E F) :
@@ -1292,8 +1368,7 @@ dominated, `RegularOp.inIdeal P` is complete under the regular norm. -/
 theorem completeSpace_inIdeal [CompleteSpace F] (P : Submodule ℝ (E →L[ℝ] F))
     (hdom : ∀ ⦃S T : E →L[ℝ] F⦄, (∀ ⦃x : E⦄, 0 ≤ x → 0 ≤ S x ∧ S x ≤ T x) → T ∈ P → S ∈ P)
     (hclosed : IsClosed (P : Set (E →L[ℝ] F))) :
-    CompleteSpace (inIdeal P) :=
-  (isClosed_inIdeal P hdom hclosed).completeSpace_coe
+    CompleteSpace (inIdeal P) := (isClosed_inIdeal P hdom hclosed).completeSpace_coe
 end DominatedIdealOrderAndTopology
 
 end RegularOp
@@ -1307,8 +1382,7 @@ open scoped PaperLib.lp
 section RegularOpWitnesses
 
 private lemma nontrivial_real_nat (p : ℝ≥0∞) : Nontrivial (lp (fun _ : ℕ ↦ ℝ) p) := by
-  refine ⟨0, _root_.lp.single (E := fun _ : ℕ ↦ ℝ) p 0 (1 : ℝ),
-    fun h ↦ (one_ne_zero (α := ℝ)) ?_⟩
+  refine ⟨0, _root_.lp.single (E := fun _ : ℕ ↦ ℝ) p 0 (1 : ℝ), fun h ↦ (one_ne_zero (α := ℝ)) ?_⟩
   have h0 := congr_arg (fun f : lp (fun _ : ℕ ↦ ℝ) p ↦ f 0) h.symm
   simp [_root_.lp.single_apply] at h0
 
@@ -1328,15 +1402,9 @@ private theorem norm_one_regularOp_top :
 
 /-- Positive and negative witnesses for `IsOpModulus` on `ℓ²(ℕ, ℝ)`. -/
 private theorem isOpModulus_id_and_not_neg_id_two :
-    ContinuousLinearMap.IsOpModulus
-        (_root_.ContinuousLinearMap.id ℝ (lp (fun _ : ℕ ↦ ℝ) 2))
-        (_root_.ContinuousLinearMap.id ℝ (lp (fun _ : ℕ ↦ ℝ) 2)) ∧
-      ContinuousLinearMap.IsOpModulus
-        (-_root_.ContinuousLinearMap.id ℝ (lp (fun _ : ℕ ↦ ℝ) 2))
-        (_root_.ContinuousLinearMap.id ℝ (lp (fun _ : ℕ ↦ ℝ) 2)) ∧
-      ¬ ContinuousLinearMap.IsOpModulus
-        (-_root_.ContinuousLinearMap.id ℝ (lp (fun _ : ℕ ↦ ℝ) 2))
-        (-_root_.ContinuousLinearMap.id ℝ (lp (fun _ : ℕ ↦ ℝ) 2)) := by
+    let I := _root_.ContinuousLinearMap.id ℝ (lp (fun _ : ℕ ↦ ℝ) 2)
+    ContinuousLinearMap.IsOpModulus I I ∧ ContinuousLinearMap.IsOpModulus (-I) I ∧
+      ¬ ContinuousLinearMap.IsOpModulus (-I) (-I) := by
   refine ⟨ContinuousLinearMap.isOpModulus_id, ContinuousLinearMap.isOpModulus_neg_id, fun h ↦ ?_⟩
   let e₀ : lp (fun _ : ℕ ↦ ℝ) 2 := _root_.lp.single (E := fun _ : ℕ ↦ ℝ) 2 0 1
   have he₀ : 0 ≤ e₀ := fun i ↦ by by_cases hi : i = 0 <;> simp [e₀, _root_.lp.single_apply, hi]
@@ -1372,8 +1440,7 @@ private theorem nontrivial_closed_orderIdeal_zeroAtCoordZero :
     intro S T hST hT x
     have hnonneg : ∀ y : lp (fun _ : ℕ ↦ ℝ) 2, 0 ≤ y → S y 0 = 0 := fun y hy ↦
       le_antisymm (((hST hy).2 0).trans_eq (hT y)) ((hST hy).1 0)
-    rw [(posPart_sub_negPart x).symm, map_sub]
-    change S x⁺ 0 - S x⁻ 0 = 0
+    rw [(posPart_sub_negPart x).symm, map_sub]; change S x⁺ 0 - S x⁻ 0 = 0
     rw [hnonneg x⁺ (posPart_nonneg x), hnonneg x⁻ (negPart_nonneg x), sub_zero]
   have hclosed_P : IsClosed (zeroAtCoordZeroSubmodule :
       Set (lp (fun _ : ℕ ↦ ℝ) 2 →L[ℝ] lp (fun _ : ℕ ↦ ℝ) 2)) := by
@@ -1392,16 +1459,13 @@ private theorem nontrivial_closed_orderIdeal_zeroAtCoordZero :
     { toFun := fun x ↦ _root_.lp.single (E := fun _ : ℕ ↦ ℝ) 2 1 (x 1)
       map_add' := fun x y ↦ by ext i; simp [_root_.lp.single_apply, Pi.single_apply]
       map_smul' := fun c x ↦ by ext i; simp [_root_.lp.single_apply, Pi.single_apply] }
-  let P₁ : lp (fun _ : ℕ ↦ ℝ) 2 →L[ℝ] lp (fun _ : ℕ ↦ ℝ) 2 :=
-    P₁LM.mkContinuous 1 fun x ↦ by
-      rw [one_mul]; change ‖_root_.lp.single (E := fun _ : ℕ ↦ ℝ) 2 1 (x 1)‖ ≤ ‖x‖
-      rw [_root_.lp.norm_single (by norm_num)]
-      exact _root_.lp.norm_apply_le_norm (by norm_num) x 1
+  let P₁ : lp (fun _ : ℕ ↦ ℝ) 2 →L[ℝ] lp (fun _ : ℕ ↦ ℝ) 2 := P₁LM.mkContinuous 1 fun x ↦ by
+    rw [one_mul]; change ‖_root_.lp.single (E := fun _ : ℕ ↦ ℝ) 2 1 (x 1)‖ ≤ ‖x‖
+    rw [_root_.lp.norm_single (by norm_num)]; exact _root_.lp.norm_apply_le_norm (by norm_num) x 1
   have hP₁_apply (x : lp (fun _ : ℕ ↦ ℝ) 2) :
       P₁ x = _root_.lp.single (E := fun _ : ℕ ↦ ℝ) 2 1 (x 1) := rfl
   have hP₁_nonneg : ∀ ⦃x : lp (fun _ : ℕ ↦ ℝ) 2⦄, 0 ≤ x → 0 ≤ P₁ x := fun x hx i ↦ by
-    dsimp only
-    rw [hP₁_apply, _root_.lp.single_apply]
+    dsimp only; rw [hP₁_apply, _root_.lp.single_apply]
     by_cases hi : i = 1
     · subst hi; simpa using hx 1
     · simp [hi]
@@ -1414,8 +1478,7 @@ private theorem nontrivial_closed_orderIdeal_zeroAtCoordZero :
   refine ⟨⟨P₁, P₁, fun _ hx ↦ ⟨hP₁_nonneg hx, le_rfl⟩, hP₁_mem, hP₁_ne⟩,
     RegularOp.isClosed_inIdeal zeroAtCoordZeroSubmodule hdom hclosed_P,
     RegularOp.isOrderIdeal_inIdeal zeroAtCoordZeroSubmodule hdom, ?_, ?_⟩
-  · intro hbot
-    let R₁ := RegularOp.ofNonneg P₁ hP₁_nonneg
+  · intro hbot; let R₁ := RegularOp.ofNonneg P₁ hP₁_nonneg
     have hR₁_mem : R₁ ∈ RegularOp.inIdeal zeroAtCoordZeroSubmodule :=
       ⟨P₁, hP₁_mem, 0, zeroAtCoordZeroSubmodule.zero_mem, hP₁_nonneg,
         fun _ _ ↦ le_rfl, (sub_zero P₁).symm⟩
@@ -1425,13 +1488,8 @@ private theorem nontrivial_closed_orderIdeal_zeroAtCoordZero :
     have h1_mem : (1 : RegularOp (lp (fun _ : ℕ ↦ ℝ) 2) (lp (fun _ : ℕ ↦ ℝ) 2)) ∈
         RegularOp.inIdeal zeroAtCoordZeroSubmodule := htop ▸ Submodule.mem_top
     have hbad := RegularOp.toContinuousLinearMap_mem_of_mem_inIdeal h1_mem
-      (_root_.lp.single (E := fun _ : ℕ ↦ ℝ) 2 0 1)
-    simp [_root_.lp.single_apply] at hbad
-
+      (_root_.lp.single (E := fun _ : ℕ ↦ ℝ) 2 0 1); simp [_root_.lp.single_apply] at hbad
 end RegularOpWitnesses
-
 end lp
-
 end PaperLib
-
 end

@@ -30,12 +30,16 @@ arbitrary weakly increasing lower and upper boundaries.
   `Combinatorics.card_boundedLatticePath_eq_det_krewerasMatrix`: Kreweras's nonlinear-boundary
   lattice-path determinant theorem.
 - `Combinatorics.det_krewerasMatrix_eq_zero_of_lt`,
-  `Combinatorics.exists_kreweras_witness_fin_two`,
   `Combinatorics.exists_not_monotone_lower_det_ne_card`,
   `Combinatorics.exists_not_le_det_eq_zero`: non-vacuity and hypothesis-sharpness witnesses.
+
+## References
+
+* Jishe Feng, *The Hessenberg matrices and Catalan and its generalized numbers*,
+  arXiv:1810.09170 (2018) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 /-! ### Truncated Integer Binomial Coefficients and Hockey-Stick Identities -/
 
@@ -43,7 +47,7 @@ namespace Int
 
 /-- Truncated integer binomial coefficient: equals `(n.toNat).choose (k.toNat)` when `0 ≤ n` and
 `0 ≤ k`, and `0` whenever `n < 0` or `k < 0`. -/
-def posChoose (n k : ℤ) : ℤ :=
+@[expose] def posChoose (n k : ℤ) : ℤ :=
   if 0 ≤ n ∧ 0 ≤ k then (Nat.choose n.toNat k.toNat : ℤ) else 0
 
 /-- Unfolding equation for `Int.posChoose`. -/
@@ -144,7 +148,7 @@ namespace PaperLib.CylindricPartition.LatticePath
 
 /-- An East--North lattice path from `(0, b 0)` to `(n, a (n - 1))` is height-bounded by `(a, b)`
 if its `i`-th East step occurs at a `y`-coordinate in `[b i, a i]` for every `i : Fin n`. -/
-def IsHeightBounded {n : ℕ} (hn : 0 < n) (a b : Fin n → ℤ)
+@[expose] def IsHeightBounded {n : ℕ} (hn : 0 < n) (a b : Fin n → ℤ)
     (P : PaperLib.CylindricPartition.LatticePath (0, b ⟨0, hn⟩)
       ((n : ℤ), a ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩)) : Prop :=
   ∀ i : Fin n, b i ≤ P.eastHeight ⟨i.val, by omega⟩ ∧ P.eastHeight ⟨i.val, by omega⟩ ≤ a i
@@ -184,7 +188,7 @@ variable {n : ℕ}
 
 /-- Kreweras's `n × n` integer matrix associated to upper and lower boundary sequences
 `a, b : Fin n → ℤ`, with `(i, j)`-entry `Int.posChoose (a i - b j + 1) (j - i + 1)`. -/
-def krewerasMatrix (a b : Fin n → ℤ) : Matrix (Fin n) (Fin n) ℤ :=
+@[expose] def krewerasMatrix (a b : Fin n → ℤ) : Matrix (Fin n) (Fin n) ℤ :=
   Matrix.of fun i j ↦ Int.posChoose (a i - b j + 1) ((j : ℤ) - (i : ℤ) + 1)
 
 /-- Unfolding equation for `Combinatorics.krewerasMatrix`. -/
@@ -230,7 +234,7 @@ variable {n : ℕ}
 
 /-- Weakly increasing integer `n`-tuples `y : Fin n → ℤ` satisfying `b i ≤ y i ≤ a i` for every
 `i : Fin n`. -/
-def BoundedMonotoneTuple (a b : Fin n → ℤ) : Type :=
+@[expose] def BoundedMonotoneTuple (a b : Fin n → ℤ) : Type :=
   {y : Fin n → ℤ // Monotone y ∧ ∀ i, b i ≤ y i ∧ y i ≤ a i}
 
 /-- Explicit computable `Fintype` instance on `BoundedMonotoneTuple a b` realized by filtering the
@@ -251,11 +255,11 @@ abbrev BoundedLatticePath (hn : 0 < n) (a b : Fin n → ℤ) : Type :=
 /-- Canonical bijection between height-bounded East--North lattice paths from `(0, b 0)` to
 `(n, a (n - 1))` and bounded monotone `n`-tuples `BoundedMonotoneTuple a b` when `a` and `b` are
 weakly increasing with `b i ≤ a i`. -/
-def boundedLatticePathEquivMonotone (hn : 0 < n) {a b : Fin n → ℤ}
+@[expose] def boundedLatticePathEquivMonotone (hn : 0 < n) {a b : Fin n → ℤ}
     (ha : Monotone a) (hb : Monotone b) (hab : ∀ i, b i ≤ a i) :
     BoundedLatticePath hn a b ≃ BoundedMonotoneTuple a b where
-  toFun P := ⟨fun i ↦ P.1.eastHeight ⟨i.val, by omega⟩,
-    fun i j hij ↦ P.1.eastHeight_mono (Fin.le_def.mpr hij), P.2⟩
+  toFun P := ⟨fun i ↦ P.val.eastHeight ⟨i.val, by omega⟩,
+    fun i j hij ↦ P.val.eastHeight_mono (Fin.le_def.mpr hij), P.property⟩
   invFun y :=
     let hx : (0 : ℤ) ≤ (n : ℤ) := Nat.cast_nonneg n
     let hy : b ⟨0, hn⟩ ≤ a ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ :=
@@ -264,37 +268,37 @@ def boundedLatticePathEquivMonotone (hn : 0 < n) {a b : Fin n → ℤ}
       (E := ((n : ℤ), a ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩)) hx hy
     let f : {h : Fin ((n : ℤ) - 0).toNat → ℤ //
         Monotone h ∧ ∀ t, b ⟨0, hn⟩ ≤ h t ∧ h t ≤ a ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩} :=
-      ⟨fun t ↦ y.1 ⟨t.val, by have := t.isLt; omega⟩,
-        fun t₁ t₂ ht ↦ y.2.1 (Fin.le_def.mpr ht),
+      ⟨fun t ↦ y.val ⟨t.val, by have := t.isLt; omega⟩,
+        fun t₁ t₂ ht ↦ y.property.1 (Fin.le_def.mpr ht),
         fun t ↦ ⟨(hb (Fin.le_def.mpr (Nat.zero_le _))).trans
-            (y.2.2 ⟨t.val, by have := t.isLt; omega⟩).1,
-          (y.2.2 ⟨t.val, by have := t.isLt; omega⟩).2.trans
+            (y.property.2 ⟨t.val, by have := t.isLt; omega⟩).1,
+          (y.property.2 ⟨t.val, by have := t.isLt; omega⟩).2.trans
             (ha (Fin.le_def.mpr (by have := t.isLt; dsimp only; omega)))⟩⟩
     ⟨e.symm f, by
       rw [PaperLib.CylindricPartition.LatticePath.isHeightBounded_iff]
       intro i
-      have hEq : (e.symm f).eastHeight ⟨i.val, by omega⟩ = y.1 i := by
+      have hEq : (e.symm f).eastHeight ⟨i.val, by omega⟩ = y.val i := by
         rw [← PaperLib.CylindricPartition.LatticePath.equivMonotone_apply hx hy (e.symm f)]
         rw [Equiv.apply_symm_apply]
       rw [hEq]
-      exact y.2.2 i⟩
+      exact y.property.2 i⟩
   left_inv P := by
     apply Subtype.ext
     dsimp only
     set hx : (0 : ℤ) ≤ (n : ℤ) := Nat.cast_nonneg n
     set hy : b ⟨0, hn⟩ ≤ a ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ :=
       (hab ⟨0, hn⟩).trans (ha (Fin.le_def.mpr (Nat.zero_le _)))
-    have hsub : (⟨fun t ↦ P.1.eastHeight ⟨t.val, by have := t.isLt; omega⟩,
-        fun t₁ t₂ ht ↦ P.1.eastHeight_mono (Fin.le_def.mpr ht),
+    have hsub : (⟨fun t ↦ P.val.eastHeight ⟨t.val, by have := t.isLt; omega⟩,
+        fun t₁ t₂ ht ↦ P.val.eastHeight_mono (Fin.le_def.mpr ht),
         fun t ↦ ⟨(hb (Fin.le_def.mpr (Nat.zero_le _))).trans
-            (P.2 ⟨t.val, by have := t.isLt; omega⟩).1,
-          (P.2 ⟨t.val, by have := t.isLt; omega⟩).2.trans
+            (P.property ⟨t.val, by have := t.isLt; omega⟩).1,
+          (P.property ⟨t.val, by have := t.isLt; omega⟩).2.trans
             (ha (Fin.le_def.mpr (by have := t.isLt; dsimp only; omega)))⟩⟩ :
         {h : Fin ((n : ℤ) - 0).toNat → ℤ //
           Monotone h ∧ ∀ t, b ⟨0, hn⟩ ≤ h t ∧ h t ≤ a ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩}) =
-        PaperLib.CylindricPartition.LatticePath.equivMonotone hx hy P.1 := by
+        PaperLib.CylindricPartition.LatticePath.equivMonotone hx hy P.val := by
       apply Subtype.ext; funext t
-      rw [PaperLib.CylindricPartition.LatticePath.equivMonotone_apply hx hy P.1 t]
+      rw [PaperLib.CylindricPartition.LatticePath.equivMonotone_apply hx hy P.val t]
     rw [hsub, Equiv.symm_apply_apply]
   right_inv y := by
     apply Subtype.ext; funext i
@@ -309,8 +313,8 @@ def boundedLatticePathEquivMonotone (hn : 0 < n) {a b : Fin n → ℤ}
 theorem boundedLatticePathEquivMonotone_apply (hn : 0 < n) {a b : Fin n → ℤ}
     (ha : Monotone a) (hb : Monotone b) (hab : ∀ i, b i ≤ a i)
     (P : BoundedLatticePath hn a b) (i : Fin n) :
-    (boundedLatticePathEquivMonotone hn ha hb hab P).1 i =
-      P.1.eastHeight ⟨i.val, by omega⟩ :=
+    (boundedLatticePathEquivMonotone hn ha hb hab P).val i =
+      P.val.eastHeight ⟨i.val, by omega⟩ :=
   rfl
 
 end BoundedCarriers
@@ -618,7 +622,7 @@ theorem det_krewerasMatrix_eq_zero_of_lt {n : ℕ} (hn : 0 < n) {a b : Fin n →
 /-- Concrete `n = 2` non-vacuity witness `b = (0, 5)`, `a = (1, 6)` exercising a negative upper
 binomial index `a 0 - b 1 + 1 = -3 < 0` where `(krewerasMatrix a b).det = 4` counts both bounded
 monotone pairs and height-bounded East--North lattice paths. -/
-theorem exists_kreweras_witness_fin_two :
+example :
     ∃ a b : Fin 2 → ℤ,
       Monotone a ∧ Monotone b ∧ (∀ i, b i ≤ a i) ∧
       a 0 - b 1 + 1 < 0 ∧

@@ -8,7 +8,7 @@ public import TauCeti.NumberTheory.Padics.LogGauge
 
 import Mathlib.Algebra.Polynomial.Eval.Irreducible
 import TauCeti.NumberTheory.NewtonPolygon.Irreducible
-import TauCeti.NumberTheory.Padics.PadicValNat
+import TauCeti.NumberTheory.Padics.PadicVal.Nat
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
 
 /-!

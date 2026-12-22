@@ -44,6 +44,11 @@ hypergeometric series $\Psi_2^{(n)}(a; c_1, \dots, c_n; z_1, \dots, z_n)$ (Sriva
   `Hypergeometric.integral_Ioi_exp_neg_mul_prod_hypergeometric0F1_eq_lauricellaPsi2`.
 * `Hypergeometric.lauricellaPsi2_finOne_one_one_one`,
   `Hypergeometric.lauricellaPsi2Coeff_one_one_pos`.
+
+## References
+
+* Zheng Shi, Haichuan Ding, Shaodan Ma, Kam-Weng Tam, *Analysis of HARQ-IR over Time-Correlated
+  Rayleigh Fading Channels*, arXiv:2209.14767 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

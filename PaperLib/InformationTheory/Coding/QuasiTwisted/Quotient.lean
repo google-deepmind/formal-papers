@@ -41,6 +41,12 @@ index `ℓ` over a commutative ring `R`, proved under standard Lean axioms and e
 * `InformationTheory.quinaryQTCode`, `InformationTheory.isQuasiTwistedCode_quinaryQTCode`,
   `InformationTheory.finrank_quinaryQTCode`,
   `InformationTheory.not_isQuasiCyclicCode_quinaryQTCode`.
+
+## References
+
+* Kanat Abdukhalikov, Duy Ho, San Ling, Gyanendra K. Verma, *Linear Complementary Pairs of
+  Quasi-Cyclic and Quasi-Twisted Codes*, arXiv:2504.15231 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -214,7 +220,7 @@ theorem qtDeinterleave_symm_apply {R : Type*} [Semiring R] {m ℓ : ℕ} (w : Fi
 private lemma cyclicShiftPerm_pow_val' {n : ℕ} [NeZero n] (k : ℕ) (x : Fin n) :
     (((cyclicShiftPerm n) ^ k) x : ℕ) = ((x : ℕ) + k) % n := by
   induction k with
-  | zero => simp [Nat.mod_eq_of_lt x.2]
+  | zero => simp [Nat.mod_eq_of_lt x.isLt]
   | succ k ih =>
     rw [pow_succ', Equiv.Perm.mul_apply, cyclicShiftPerm_apply_val, ih, Nat.mod_add_mod,
       Nat.add_assoc]
@@ -229,7 +235,7 @@ theorem qtDeinterleave_constacyclicShiftEquiv_pow {R : Type*} [Semiring R] {m �
   let x : Fin (m * ℓ) := finProdFinEquiv ((cyclicShiftPerm m).symm j, i)
   have hm_pos : 0 < m := NeZero.pos m
   have hml_pos : 0 < m * ℓ := Nat.mul_pos hm_pos (NeZero.pos ℓ)
-  have hji_lt : (i : ℕ) + ℓ * (j : ℕ) < m * ℓ := (finProdFinEquiv (j, i)).2
+  have hji_lt : (i : ℕ) + ℓ * (j : ℕ) < m * ℓ := (finProdFinEquiv (j, i)).isLt
   by_cases hj0 : (j : ℕ) = 0
   · have hsymm : ((cyclicShiftPerm m).symm j : ℕ) = m - 1 := by
       rw [cyclicShiftPerm_symm_apply_val, hj0, zero_add,
@@ -239,7 +245,7 @@ theorem qtDeinterleave_constacyclicShiftEquiv_pow {R : Type*} [Semiring R] {m �
       rw [hsymm]
       calc (i : ℕ) + ℓ * (m - 1) + ℓ = (i : ℕ) + ℓ * ((m - 1) + 1) := by ring
         _ = (i : ℕ) + m * ℓ := by rw [Nat.sub_add_cancel hm_pos, Nat.mul_comm]
-    have hi_lt_ml : (i : ℕ) < m * ℓ := lt_of_lt_of_le i.2 (Nat.le_mul_of_pos_left ℓ hm_pos)
+    have hi_lt_ml : (i : ℕ) < m * ℓ := lt_of_lt_of_le i.isLt (Nat.le_mul_of_pos_left ℓ hm_pos)
     have hshift : ((cyclicShiftPerm (m * ℓ)) ^ ℓ) x = finProdFinEquiv (j, i) := Fin.ext (by
       rw [cyclicShiftPerm_pow_val', hx_add, show (i : ℕ) + m * ℓ = (i : ℕ) + 1 * (m * ℓ) by ring,
         Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hi_lt_ml]
@@ -391,7 +397,7 @@ noncomputable def qtSubmoduleOfCode {R : Type*} [CommRing R] (m ℓ : ℕ) [NeZe
     (C.map (qtQuotLinearEquiv R m ℓ (c : R)).toLinearMap) (fun u hu ↦ by
       rw [Submodule.mem_map] at hu ⊢; obtain ⟨v, hv, rfl⟩ := hu
       refine ⟨((constacyclicShiftEquiv R (m * ℓ) c) ^ ℓ) v, hC v hv, funext fun i ↦ ?_⟩
-      rw [LinearEquiv.coe_coe, Pi.smul_apply, smul_eq_mul]
+      rw [LinearEquiv.coe_toLinearMap, Pi.smul_apply, smul_eq_mul]
       exact qtQuotLinearEquiv_constacyclicShiftEquiv_pow c v i) r hw
 
 /-- Restricting scalars of `qtSubmoduleOfCode m ℓ hC` to `R` yields
@@ -410,7 +416,7 @@ theorem mem_qtSubmoduleOfCode_iff {R : Type*} [CommRing R] {m ℓ : ℕ} [NeZero
   rw [← Submodule.restrictScalars_mem R, qtSubmoduleOfCode_def, Submodule.mem_map]
   refine ⟨fun ⟨v, hv, h⟩ ↦ ?_,
     fun hw ↦ ⟨_, hw, (qtQuotLinearEquiv R m ℓ (c : R)).apply_symm_apply w⟩⟩
-  subst h; simpa only [LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] using hv
+  subst h; simpa only [LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] using hv
 
 /-- Applying `qtCodeOfSubmodule` to `qtSubmoduleOfCode m ℓ hC` recovers `C`. -/
 @[simp]

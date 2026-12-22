@@ -1,7 +1,9 @@
 module
 
 public import PaperLib.Probability.Concentration.SubGamma
-public import TauCeti.Probability.Distributions.Gaussian.QuadraticForm
+public import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Basic
+public import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Law
+public import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Moments
 
 import PaperLib.Probability.Concentration.BoundedLil
 import PaperLib.Probability.Concentration.GaussianQuadraticForm
@@ -10,7 +12,7 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.PSeries
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Probability.Moments.Chebyshev
-import TauCeti.Probability.Moments.SampleMean
+import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
 # Upper Law of the Iterated Logarithm for Sub-Gamma and Gaussian Quadratic-Form Sequences
@@ -56,6 +58,12 @@ quadratic forms, and empirical covariance entries:
 - `ProbabilityTheory.exists_nontrivial_subgamma_lil_witness`,
   `ProbabilityTheory.exists_nontrivial_subgamma_lil_sharpness_witness`: unbounded independent
   `χ²(1)` positive witness and non-independent constant-copy sharpness witness.
+
+## References
+
+* Valentinian Lungu, Joni Shaska, Ioannis Kontoyiannis, Urbashi Mitra, *Bayesian causal
+  discovery: Posterior concentration and optimal detection*, arXiv:2507.16529 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -275,7 +283,7 @@ private lemma measureReal_abs_sum_Ico_ge_le_quarter_of_sq_le {Ω : Type*} [Measu
   have hα : 0 < α := by positivity
   have hα_sq : α ^ 2 = 4 * (N : ℝ) * v := by
     dsimp only [α]; rw [mul_pow, mul_pow, Real.sq_sqrt hv_pos.le, Real.sq_sqrt hN_pos.le]; ring
-  have h_meas := TauCeti.meas_ge_le_integral_norm_sq_div_sq hY_sq hα
+  have h_meas := TauCeti.meas_ge_le_integral_sq_div_sq (Y := fun ω ↦ ‖Y ω‖) hY_sq hα
   have h_real : μ.real {ω | α ≤ ‖Y ω‖} ≤ (∫ ω, ‖Y ω‖ ^ 2 ∂μ) / α ^ 2 := by
     simpa only [measureReal_def, ENNReal.toReal_ofReal (div_nonneg (integral_nonneg fun _ ↦
       sq_nonneg _) (sq_pos_of_pos hα).le)] using ENNReal.toReal_mono ENNReal.ofReal_ne_top h_meas

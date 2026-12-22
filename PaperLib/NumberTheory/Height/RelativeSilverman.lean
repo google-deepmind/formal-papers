@@ -83,6 +83,11 @@ generating tuple via `TauCeti.absoluteProjectiveTupleHeight` and `TauCeti.absolu
   `NumberField.silverman_eq_cyclotomicField_four_witness`,
   `NumberField.silverman_pos_lower_bound_goldenRatio_witness`: concrete sharpness and positivity
   witnesses on $\mathbb{Q}$, $\mathbb{Q}(i)$, and $\mathbb{Q}(\sqrt{5}) \subseteq \mathbb{R}$.
+
+## References
+
+* Masao Okazaki, Kaoru Sano, *Northcott numbers for generalized weighted Weil heights*,
+  arXiv:2308.03981 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -113,10 +118,8 @@ theorem absNorm_relDiscr_int :
 /-- Over $\mathcal{O}_{\mathbb{Q}}$, the absolute ideal norm of $\mathfrak{d}_{K/\mathbb{Q}}$
 equals $|\Delta_K|$. -/
 theorem absNorm_relDiscr_rat :
-    Ideal.absNorm (TauCeti.relDiscr (𝓞 ℚ) (𝓞 K)) = (discr K).natAbs := by
-  have h := natAbs_discr_eq_pow_mul_absNorm_relDiscr ℚ K
-  rw [Rat.numberField_discr, Int.natAbs_one, one_pow, one_mul] at h
-  exact h.symm
+    Ideal.absNorm (TauCeti.relDiscr (𝓞 ℚ) (𝓞 K)) = (discr K).natAbs :=
+  TauCeti.NumberField.absNorm_relDiscr_ringOfIntegers_rat K
 
 variable (L : Type*) [Field L] [NumberField L] [Algebra K L]
 
@@ -343,7 +346,7 @@ private lemma embeddings_equiv_prod (K L : Type*) [Field K] [NumberField K]
       Fin (Module.finrank K L) ≃ {τ : L →+* ℂ // τ.comp (algebraMap K L) = σ} := fun σ ↦ by
     let _ : Algebra K ℂ := σ.toAlgebra
     let e : {τ : L →+* ℂ // τ.comp (algebraMap K L) = σ} ≃ (L →ₐ[K] ℂ) :=
-      { toFun := fun τ ↦ ⟨τ.1, fun x ↦ RingHom.congr_fun τ.2 x⟩
+      { toFun := fun τ ↦ { τ.val with commutes' := fun x ↦ RingHom.congr_fun τ.property x }
         invFun := fun f ↦ ⟨f.toRingHom, RingHom.ext fun x ↦ f.commutes x⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
@@ -352,12 +355,12 @@ private lemma embeddings_equiv_prod (K L : Type*) [Field K] [NumberField K]
     (Equiv.sigmaEquivProd (K →+* ℂ) (Fin (Module.finrank K L))).symm.trans <|
       (Equiv.sigmaCongrRight hfib).trans (Equiv.sigmaFiberEquiv (fun τ : L →+* ℂ ↦
         τ.comp (algebraMap K L)))
-  exact ⟨Φ, fun σ k ↦ (hfib σ k).2⟩
+  exact ⟨Φ, fun σ k ↦ (hfib σ k).property⟩
 
 private lemma abs_discr_le_of_basis_mem_fractionalIdeal {L : Type*} [Field L] [NumberField L]
     {κ : Type*} [Fintype κ] [DecidableEq κ] (B : Module.Basis κ ℚ L)
     (I : (FractionalIdeal (𝓞 L)⁰ L)ˣ) (hmem : ∀ k, B k ∈ (I : Set L)) :
-    (FractionalIdeal.absNorm I.1 : ℝ) ^ 2 * |(discr L : ℝ)| ≤ |(Algebra.discr ℚ B : ℝ)| := by
+    (FractionalIdeal.absNorm I.val : ℝ) ^ 2 * |(discr L : ℝ)| ≤ |(Algebra.discr ℚ B : ℝ)| := by
   classical
   let B_I := basisOfFractionalIdeal L I
   let e_MI := B_I.indexEquiv B
@@ -376,25 +379,25 @@ private lemma abs_discr_le_of_basis_mem_fractionalIdeal {L : Type*} [Field L] [N
     rw [← Module.Basis.det_apply, ← coe_discr L] at h1
     rw [← h1, Module.Basis.coe_reindex, Algebra.discr_reindex]
   have hint_entries : ∀ i j, ∃ n : ℤ, ((B_I.reindex e_MI).toMatrix B) i j = (n : ℚ) := fun i j ↦ by
-    let x_I : I.1 := ⟨B j, hmem j⟩
-    refine ⟨(fractionalIdealBasis L I.1).repr x_I (e_MI.symm i), ?_⟩
+    let x_I : I.val := ⟨B j, hmem j⟩
+    refine ⟨(fractionalIdealBasis L I.val).repr x_I (e_MI.symm i), ?_⟩
     rw [Module.Basis.toMatrix_apply, Module.Basis.repr_reindex_apply]
-    have hsum : B j = ∑ k, ((fractionalIdealBasis L I.1).repr x_I k : ℚ) • B_I k := by
-      have hcoe := congrArg (I.1.coeToSubmodule.subtype.restrictScalars ℤ)
-        ((fractionalIdealBasis L I.1).sum_repr x_I).symm
+    have hsum : B j = ∑ k, ((fractionalIdealBasis L I.val).repr x_I k : ℚ) • B_I k := by
+      have hcoe := congrArg (I.val.coeToSubmodule.subtype.restrictScalars ℤ)
+        ((fractionalIdealBasis L I.val).sum_repr x_I).symm
       rw [map_sum] at hcoe
       refine hcoe.trans (Finset.sum_congr rfl fun k _ ↦ ?_)
       simp only [LinearMap.coe_restrictScalars, Submodule.coe_subtype, map_zsmul,
         ← basisOfFractionalIdeal_apply L I, Algebra.smul_def, eq_intCast, eq_ratCast,
         Rat.cast_intCast]
       rfl
-    let ev : L →+ ℚ := (Finsupp.applyAddHom (e_MI.symm i)).comp B_I.repr.toAddMonoidHom
+    let ev : L →+ ℚ := (FunLike.evalAddMonoidHom _ (e_MI.symm i)).comp B_I.repr.toAddMonoidHom
     have hrepr : B_I.repr (B j) (e_MI.symm i) =
-        ∑ k, B_I.repr (((fractionalIdealBasis L I.1).repr x_I k : ℚ) • B_I k) (e_MI.symm i) := by
-      change ev (B j) = ∑ k, ev (((fractionalIdealBasis L I.1).repr x_I k : ℚ) • B_I k)
+        ∑ k, B_I.repr (((fractionalIdealBasis L I.val).repr x_I k : ℚ) • B_I k) (e_MI.symm i) := by
+      change ev (B j) = ∑ k, ev (((fractionalIdealBasis L I.val).repr x_I k : ℚ) • B_I k)
       rw [← map_sum, ← hsum]
-    simpa only [map_smul, Module.Basis.repr_self, Finsupp.smul_apply, Finsupp.single_apply,
-      smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+    simpa only [map_smul, Module.Basis.repr_self, smul_apply, Finsupp.single_apply,
+      smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
       using hrepr
   choose T_fn hT using hint_entries
   let T : Matrix κ κ ℤ := Matrix.of T_fn
@@ -410,11 +413,11 @@ private lemma abs_discr_le_of_basis_mem_fractionalIdeal {L : Type*} [Field L] [N
   have h1_le : (1 : ℚ) ≤ ((B_I.reindex e_MI).toMatrix B).det ^ 2 := by
     rw [hdet_int]
     exact_mod_cast show (1 : ℤ) ≤ T.det ^ 2 by nlinarith [Int.one_le_abs hT_ne, sq_abs T.det]
-  have hQ : (FractionalIdeal.absNorm I.1) ^ 2 * |(discr L : ℚ)| ≤ |Algebra.discr ℚ B| := by
+  have hQ : (FractionalIdeal.absNorm I.val) ^ 2 * |(discr L : ℚ)| ≤ |Algebra.discr ℚ B| := by
     rw [hdiscr_B, hdiscr_BI, abs_mul, abs_mul, abs_sq, abs_sq,
       ← sq_abs ((integralBasis L).det (B_I.reindex e_LI.symm)),
       det_basisOfFractionalIdeal_eq_absNorm L I e_LI]
-    nlinarith [mul_nonneg (sq_nonneg (FractionalIdeal.absNorm I.1)) (abs_nonneg (discr L : ℚ))]
+    nlinarith [mul_nonneg (sq_nonneg (FractionalIdeal.absNorm I.val)) (abs_nonneg (discr L : ℚ))]
   exact_mod_cast hQ
 
 private lemma abs_discr_le_pow_absNorm_mul_discr_smulTower
@@ -444,16 +447,16 @@ private lemma abs_discr_le_pow_absNorm_mul_discr_smulTower
         ((FractionalIdeal.coeIdeal_le_coeIdeal _).mpr
           (Ideal.pow_le_pow_right (Nat.le_sub_one_of_lt j.isLt))))
       rw [map_pow, FractionalIdeal.coeIdeal_pow, ← inv_pow]
-      exact pow_le_pow_left' (FractionalIdeal.spanSingleton_le_iff_mem.mpr hα_mem) _
+      exact pow_le_pow_left (FractionalIdeal.spanSingleton_le_iff_mem.mpr hα_mem) _
     have hval : BM (r, j) =
         (algebraMap (𝓞 K) (𝓞 L) (RingOfIntegers.basis K r)) • pb.gen ^ (j : ℕ) := by
       simp only [BM, Module.Basis.smulTower_apply, pb.basis_eq_pow, Algebra.smul_def,
         bK, integralBasis_apply]
       rfl
-    exact hval ▸ I_u.1.coeToSubmodule.smul_mem _
+    exact hval ▸ I_u.val.coeToSubmodule.smul_mem _
       (hpow_le (FractionalIdeal.mem_spanSingleton_self _ _))
-  have hI_norm : (FractionalIdeal.absNorm I_u.1 : ℝ) = ((Ideal.absNorm 𝔞 : ℝ) ^ (d - 1))⁻¹ := by
-    have h1 : FractionalIdeal.absNorm I_u.1 = ((Ideal.absNorm 𝔞 : ℚ) ^ (d - 1))⁻¹ := by
+  have hI_norm : (FractionalIdeal.absNorm I_u.val : ℝ) = ((Ideal.absNorm 𝔞 : ℝ) ^ (d - 1))⁻¹ := by
+    have h1 : FractionalIdeal.absNorm I_u.val = ((Ideal.absNorm 𝔞 : ℚ) ^ (d - 1))⁻¹ := by
       simp only [I_u, Units.val_mk0, I_frac, map_inv₀, FractionalIdeal.coeIdeal_absNorm,
         map_pow, Nat.cast_pow]
     simpa only [Rat.cast_inv, Rat.cast_pow, Rat.cast_natCast] using congrArg ((↑) : ℚ → ℝ) h1
@@ -751,7 +754,7 @@ private lemma adjoin_singleton_gen_eq_top {K Ω : Type*} [Field K] [Field Ω] [A
   have hsub : M ≤ (IntermediateField.adjoin K ({β} : Set M)).map M.val :=
     IntermediateField.adjoin_le_iff.mpr fun _ h ↦ h ▸
       ⟨β, subset_adjoin K ({β} : Set M) (Set.mem_singleton β), rfl⟩
-  obtain ⟨y, hy, hyx⟩ := hsub x.2
+  obtain ⟨y, hy, hyx⟩ := hsub x.property
   exact Subtype.ext hyx ▸ hy
 
 /-- **Silverman's relative discriminant upper bound for $K(a) \subseteq \Omega$** inside an
@@ -1030,7 +1033,7 @@ theorem silverman_lower_bound_absoluteLogHeightAff_adjoin
       IntermediateField.adjoin_le_iff.mpr (by
         rintro _ ⟨i, rfl⟩
         exact ⟨β i, subset_adjoin K (Set.range β) (Set.mem_range_self i), rfl⟩)
-    obtain ⟨y, hy, hyx⟩ := hsub x.2
+    obtain ⟨y, hy, hyx⟩ := hsub x.property
     exact Subtype.ext hyx ▸ hy
   have hcomp : M.val.toRingHom ∘ β = α := funext fun _ ↦ rfl
   exact (silverman_lower_bound_absoluteLogHeightAff β hgen hm).trans_eq

@@ -72,6 +72,11 @@ harmonic mappings on the unit disk $\mathbb{D} = \{z \in \mathbb{C} : |z| < 1\}$
   `Complex.continuous_of_contDiff_comp_circleExp`,
   `Complex.isOrientationPreservingCircleDiffeo_of_degree_one_of_angularVelocity_pos`:
   orientation-preserving smooth circle diffeomorphisms and degree-one angular-velocity criterion.
+
+## References
+
+* Zhi-Gang Wang, Deguang Zhong, *A counterexample to an open problem of Dorff*, arXiv:2609.11556
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

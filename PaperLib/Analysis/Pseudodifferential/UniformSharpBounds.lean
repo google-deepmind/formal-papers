@@ -10,6 +10,7 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Fourier.Inversion
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Fourier.Decay
+import TauCeti.Analysis.Pseudodifferential.Sobolev
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
@@ -180,7 +181,7 @@ private lemma hasDerivAt_sharpIntegrand {m' m : ℝ} {a : Symbol n W U m'} {b : 
   set c : CoordinateSpace n := (2 * π) • η
   set B := 𝓕 (fun y ↦ b.coefficient (y, ξ)) η
   set Φ : (W →L[ℂ] U) →L[ℝ] (V →L[ℂ] W) →L[ℝ] (V →L[ℂ] U) :=
-    (ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ
+    (ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ ℝ
   set g : CoordinateSpace n → W →L[ℂ] U := fun ζ ↦ a.coefficient (x, ζ)
   have hg : HasFDerivAt g (fderiv ℝ g (ξ + (t * (2 * π)) • η)) (ξ + (t * (2 * π)) • η) :=
     ((a.contDiff_coefficient.comp (contDiff_prodMk_right x)).differentiable (by simp)
@@ -194,15 +195,15 @@ private lemma hasDerivAt_sharpIntegrand {m' m : ℝ} {a : Symbol n W U m'} {b : 
     rw [Symbol.coefficient_frequencyDeriv, coordinateDeriv_cons, coordinateDeriv_nil]
   refine (h.congr_of_eventuallyEq (.of_forall fun s ↦ ?_)).congr_deriv ?_
   · simp only [Symbol.sharpIntegrand_apply, Pi.smul_apply, Function.comp_apply,
-      ContinuousLinearMap.flip_apply, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
-      ContinuousLinearMap.compL_apply, Φ, g, B]
+      ContinuousLinearMap.flip_apply, ContinuousLinearMap.bilinearRestrictScalars_apply,
+      ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.compL_apply, Φ, g, B]
   rw [ContinuousLinearMap.apply_eq_sum_single (fderiv ℝ g (ξ + (t * (2 * π)) • η)) c, map_sum,
     Finset.smul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   simp only [Symbol.sharpIntegrand_apply, hb.fourier_spatialDeriv_slice, hgj, map_smul, Φ, c, B,
-    ContinuousLinearMap.flip_apply, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
-    ContinuousLinearMap.comp_smul, PiLp.smul_apply, smul_smul, EuclideanSpace.inner_single_right,
-    ← Complex.coe_smul]
+    ContinuousLinearMap.flip_apply, ContinuousLinearMap.bilinearRestrictScalars_apply,
+    ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.comp_smul, PiLp.smul_apply,
+    smul_smul, EuclideanSpace.inner_single_right, ← Complex.coe_smul]
   rw [smul_apply, ContinuousLinearMap.compL_apply, smul_smul]
   congr 1
   simp only [smul_eq_mul, starRingEnd_apply, star_trivial, one_mul]
@@ -757,7 +758,8 @@ private lemma mixedDeriv_uniformSharpRemainder [CompleteSpace W] [CompleteSpace 
     (fun k ↦ a.sharpRemainder (b.latticePiece k) (b.hasCompactSpatialSupport_latticePiece k) N) hs
   have hcoef : (Symbol.uniformSharpRemainder a ha b hb N).coefficient = S.coefficient := by
     funext ⟨x', ξ'⟩
-    rw [Symbol.coefficient_uniformSharpRemainder, Symbol.coefficient_uniformSharp,
+    rw [Symbol.coefficient_uniformSharpRemainder,
+      Symbol.coefficient_uniformSharp_eq_tsum_latticePiece a ha b hb,
       Symbol.coefficient_symbolTsum]
     have hsum_sharp := summable_coefficient_sharp_latticePiece ha hb (x', ξ')
     have hterm_zero (j : ℕ) {k : Fin n → ℤ} (hk : k ∉ localLatticeFinset x') :
@@ -801,7 +803,7 @@ private lemma mixedDeriv_uniformSharpRemainder [CompleteSpace W] [CompleteSpace 
 private lemma uniformSharp_eq_inclusion_remainder_zero [CompleteSpace W] [CompleteSpace U]
     {m' m : ℝ} {a : Symbol n W U m'} (ha : a.IsUniform)
     {b : Symbol n V W m} (hb : b.IsUniform) :
-    Symbol.uniformSharp a ha b hb =
+    Symbol.uniformSharp a b hb =
       Symbol.inclusion (by simp) (Symbol.uniformSharpRemainder a ha b hb 0) := by
   ext1
   funext p
@@ -881,14 +883,14 @@ theorem exists_uniformSeminorm_uniformSharp_le
     [NormedAddCommGroup U] [NormedSpace ℂ U] [CompleteSpace U]
     (m' m : ℝ) (α β : List (Fin n)) :
     ∃ (C : ℝ) (K₁ K₂ L₁ L₂ : ℕ), 0 ≤ C ∧
-      ∀ {a : Symbol n W U m'} (ha : a.IsUniform)
-        {b : Symbol n V W m} (hb : b.IsUniform)
-        {Ma Mb : ℝ}, 0 ≤ Ma → 0 ≤ Mb →
+      ∀ {a : Symbol n W U m'}, a.IsUniform →
+        ∀ {b : Symbol n V W m} (hb : b.IsUniform)
+          {Ma Mb : ℝ}, 0 ≤ Ma → 0 ≤ Mb →
         (∀ γ δ : List (Fin n), γ.length ≤ K₁ → δ.length ≤ K₂ →
           uniformSeminorm γ δ a ≤ Ma) →
         (∀ γ δ : List (Fin n), γ.length ≤ L₁ → δ.length ≤ L₂ →
           uniformSeminorm γ δ b ≤ Mb) →
-        uniformSeminorm α β (Symbol.uniformSharp a ha b hb) ≤ C * Ma * Mb := by
+        uniformSeminorm α β (Symbol.uniformSharp a b hb) ≤ C * Ma * Mb := by
   obtain ⟨C, K₁, K₂, L₁, L₂, hC0, hC⟩ :=
     exists_uniformSeminorm_uniformSharpRemainder_le (V := V) (W := W) (U := U) m' m 0 α β
   refine ⟨C, K₁, K₂, L₁, L₂, hC0, fun {a} ha {b} hb {Ma Mb} hMa0 hMb0 hMa hMb ↦ ?_⟩
@@ -902,15 +904,6 @@ end BilinearBounds
 
 section Subtractivity
 
-private lemma mixedDeriv_sub_aux {n : ℕ} {A : Type*} [NormedAddCommGroup A] [NormedSpace ℝ A]
-    {f g : CoordinateSpace n × CoordinateSpace n → A}
-    (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g)
-    (α β : List (Fin n)) (x ξ : CoordinateSpace n) :
-    mixedDeriv α β (f - g) x ξ = mixedDeriv α β f x ξ - mixedDeriv α β g x ξ := by
-  have h1 : f - g = f + (-1 : ℝ) • g := by ext p; simp [sub_eq_add_neg]
-  have hg' : ContDiff ℝ ∞ ((-1 : ℝ) • g) := hg.const_smul (-1 : ℝ)
-  rw [h1, mixedDeriv_add hf hg', mixedDeriv_const_smul, neg_one_smul, sub_eq_add_neg]
-
 private lemma coefficient_sharpTerm_sub_left {n : ℕ} {V W U : Type*}
     [NormedAddCommGroup V] [NormedSpace ℂ V]
     [NormedAddCommGroup W] [NormedSpace ℂ W]
@@ -923,7 +916,7 @@ private lemma coefficient_sharpTerm_sub_left {n : ℕ} {V W U : Type*}
   simp only [Symbol.coefficient_sharpTerm, ← smul_sub, ← Finset.sum_sub_distrib]
   congr 1
   refine Finset.sum_congr rfl fun w _ ↦ ?_
-  rw [Symbol.coefficient_sub, mixedDeriv_sub_aux a₁.contDiff_coefficient a₂.contDiff_coefficient,
+  rw [Symbol.coefficient_sub, mixedDeriv_sub a₁.contDiff_coefficient a₂.contDiff_coefficient,
     ContinuousLinearMap.sub_comp]
 
 private lemma coefficient_sharpTerm_sub_right {n : ℕ} {V W U : Type*}
@@ -938,56 +931,8 @@ private lemma coefficient_sharpTerm_sub_right {n : ℕ} {V W U : Type*}
   simp only [Symbol.coefficient_sharpTerm, ← smul_sub, ← Finset.sum_sub_distrib]
   congr 1
   refine Finset.sum_congr rfl fun w _ ↦ ?_
-  rw [Symbol.coefficient_sub, mixedDeriv_sub_aux b₁.contDiff_coefficient b₂.contDiff_coefficient,
+  rw [Symbol.coefficient_sub, mixedDeriv_sub b₁.contDiff_coefficient b₂.contDiff_coefficient,
     ContinuousLinearMap.comp_sub]
-
-private lemma latticePiece_sub {n : ℕ} {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
-    [NormedAddCommGroup W] [NormedSpace ℂ W] {m : ℝ} (b₁ b₂ : Symbol n V W m) (k : Fin n → ℤ) :
-    (b₁ - b₂).latticePiece k = b₁.latticePiece k - b₂.latticePiece k := by
-  ext1
-  funext p
-  simp [Symbol.coefficient_latticePiece, smul_sub]
-
-private lemma uniformSharp_sub_left {n : ℕ} {V W U : Type*}
-    [NormedAddCommGroup V] [NormedSpace ℂ V]
-    [NormedAddCommGroup W] [NormedSpace ℂ W] [CompleteSpace W]
-    [NormedAddCommGroup U] [NormedSpace ℂ U] [CompleteSpace U]
-    {m' m : ℝ} {a₁ a₂ : Symbol n W U m'} (ha₁ : a₁.IsUniform) (ha₂ : a₂.IsUniform)
-    (ha₁₂ : (a₁ - a₂).IsUniform) {b : Symbol n V W m} (hb : b.IsUniform) :
-    Symbol.uniformSharp (a₁ - a₂) ha₁₂ b hb =
-      Symbol.uniformSharp a₁ ha₁ b hb - Symbol.uniformSharp a₂ ha₂ b hb := by
-  ext1
-  funext p
-  rw [Symbol.coefficient_sub, Pi.sub_apply, Symbol.coefficient_uniformSharp,
-    Symbol.coefficient_uniformSharp, Symbol.coefficient_uniformSharp,
-    ← (summable_coefficient_sharp_latticePiece ha₁ hb p).tsum_sub
-      (summable_coefficient_sharp_latticePiece ha₂ hb p)]
-  refine tsum_congr fun k ↦ ?_
-  rw [Symbol.sub_sharp, Symbol.coefficient_sub, Pi.sub_apply]
-
-private lemma uniformSharp_sub_right {n : ℕ} {V W U : Type*}
-    [NormedAddCommGroup V] [NormedSpace ℂ V]
-    [NormedAddCommGroup W] [NormedSpace ℂ W] [CompleteSpace W]
-    [NormedAddCommGroup U] [NormedSpace ℂ U] [CompleteSpace U]
-    {m' m : ℝ} {a : Symbol n W U m'} (ha : a.IsUniform)
-    {b₁ b₂ : Symbol n V W m} (hb₁ : b₁.IsUniform) (hb₂ : b₂.IsUniform)
-    (hb₁₂ : (b₁ - b₂).IsUniform) :
-    Symbol.uniformSharp a ha (b₁ - b₂) hb₁₂ =
-      Symbol.uniformSharp a ha b₁ hb₁ - Symbol.uniformSharp a ha b₂ hb₂ := by
-  ext1
-  funext p
-  rw [Symbol.coefficient_sub, Pi.sub_apply, Symbol.coefficient_uniformSharp,
-    Symbol.coefficient_uniformSharp, Symbol.coefficient_uniformSharp,
-    ← (summable_coefficient_sharp_latticePiece ha hb₁ p).tsum_sub
-      (summable_coefficient_sharp_latticePiece ha hb₂ p)]
-  refine tsum_congr fun k ↦ ?_
-  have h1 : (a.sharp ((b₁ - b₂).latticePiece k)
-        ((b₁ - b₂).hasCompactSpatialSupport_latticePiece k)).coefficient p =
-      (a.sharp (b₁.latticePiece k - b₂.latticePiece k)
-        ((b₁.hasCompactSpatialSupport_latticePiece k).sub
-          (b₂.hasCompactSpatialSupport_latticePiece k))).coefficient p := by
-    simp only [latticePiece_sub]
-  rw [h1, Symbol.sharp_sub, Symbol.coefficient_sub, Pi.sub_apply]
 
 /-- `Symbol.uniformSharpRemainder` is subtractive in the left symbol argument. -/
 theorem uniformSharpRemainder_sub_left
@@ -1003,7 +948,7 @@ theorem uniformSharpRemainder_sub_left
   funext p
   rw [Symbol.coefficient_sub, Pi.sub_apply, Symbol.coefficient_uniformSharpRemainder,
     Symbol.coefficient_uniformSharpRemainder, Symbol.coefficient_uniformSharpRemainder,
-    uniformSharp_sub_left ha₁ ha₂ ha₁₂ hb, Symbol.coefficient_sub, Pi.sub_apply]
+    Symbol.sub_uniformSharp a₁ a₂ hb, Symbol.coefficient_sub, Pi.sub_apply]
   simp_rw [coefficient_sharpTerm_sub_left]
   rw [Finset.sum_sub_distrib]
   abel
@@ -1023,7 +968,7 @@ theorem uniformSharpRemainder_sub_right
   funext p
   rw [Symbol.coefficient_sub, Pi.sub_apply, Symbol.coefficient_uniformSharpRemainder,
     Symbol.coefficient_uniformSharpRemainder, Symbol.coefficient_uniformSharpRemainder,
-    uniformSharp_sub_right ha hb₁ hb₂ hb₁₂, Symbol.coefficient_sub, Pi.sub_apply]
+    Symbol.uniformSharp_sub a hb₁ hb₂, Symbol.coefficient_sub, Pi.sub_apply]
   simp_rw [coefficient_sharpTerm_sub_right]
   rw [Finset.sum_sub_distrib]
   abel
@@ -1199,8 +1144,8 @@ theorem ContinuousOnUniform.uniformSharp
     {m' m : ℝ} {S : Set ℝ} {a : ℝ → Symbol n W U m'} {b : ℝ → Symbol n V W m}
     (ha : ContinuousOnUniform S a) (hb : ContinuousOnUniform S b)
     (haU : ∀ t, (a t).IsUniform) (hbU : ∀ t, (b t).IsUniform) :
-    ContinuousOnUniform S (fun t ↦ Symbol.uniformSharp (a t) (haU t) (b t) (hbU t)) := by
-  have heq : (fun t ↦ Symbol.uniformSharp (a t) (haU t) (b t) (hbU t)) =
+    ContinuousOnUniform S (fun t ↦ Symbol.uniformSharp (a t) (b t) (hbU t)) := by
+  have heq : (fun t ↦ Symbol.uniformSharp (a t) (b t) (hbU t)) =
       fun t ↦ Symbol.inclusion (by simp)
         (Symbol.uniformSharpRemainder (a t) (haU t) (b t) (hbU t) 0) :=
     funext fun t ↦ uniformSharp_eq_inclusion_remainder_zero (haU t) (hbU t)

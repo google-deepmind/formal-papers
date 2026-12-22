@@ -73,6 +73,11 @@ Theory I*; Chang--Martin, *Int. J. Number Theory* 16 (2020), 1377--1405):
   `DirichletCharacter.residuePrimeCofactor_pow_totient_eq_of_one_lt_re`,
   `DirichletCharacter.residuePrimeCofactorOne_pow_totient_eq`,
   `DirichletCharacter.residuePrimeSet_four_one_witness`
+
+## References
+
+* Greg Martin, Chau Nguyen, *The least primary factor of the multiplicative group*,
+  arXiv:2403.02548 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -236,7 +241,7 @@ private noncomputable def residuePrimeSummandHom (Q : ℕ) (B : Finset (ZMod Q)�
   map_one' := by simp
   map_mul' m n := by
     simp only [residuePrimeIndicator_mul, Nat.cast_mul, ← Complex.ofReal_natCast,
-      Complex.mul_cpow_ofReal_nonneg m.cast_nonneg n.cast_nonneg (-s)]
+      Complex.ofReal_mul_cpow m.cast_nonneg]
     ring
 
 private lemma summable_norm_residuePrimeSummandHom (Q : ℕ) (B : Finset (ZMod Q)ˣ) {s : ℂ}
@@ -662,10 +667,10 @@ theorem exp_residuePrimeCorrectionLogTerm_of_int {Q : ℕ} (B : Finset (ZMod Q)�
     · have hne : 1 - (p : ℂ) ^ (-s) ≠ 0 := by
         simpa only [one_mul] using one_sub_mul_cpow_ne_zero 1 (by simp) p hs
       rw [show -(Q.totient : ℂ) = ((-(Q.totient : ℤ) : ℤ) : ℂ) by push_cast; ring,
-        Complex.exp_int_mul, Complex.exp_log hne]
+        Complex.exp_intCast_mul, Complex.exp_log hne]
     · exact Complex.exp_zero
   · refine Finset.prod_congr rfl fun χ _ ↦ ?_
-    rw [hc χ, Complex.exp_int_mul,
+    rw [hc χ, Complex.exp_intCast_mul,
       Complex.exp_log (one_sub_mul_cpow_ne_zero (χ (p : ℕ)) (χ.norm_le_one _) p hs)]
 
 private lemma summable_ite_neg_log_one_sub_prime_cpow (Q : ℕ) (B : Finset (ZMod Q)ˣ)
@@ -736,7 +741,8 @@ theorem residuePrimeCorrection_eq_of_one_lt_re (Q : ℕ) (B : Finset (ZMod Q)ˣ)
         ∏ χ : DirichletCharacter ℂ Q,
           Complex.exp (-residueCharSum Q B χ * LSeries χ.eulerLogCoeff s) := by
   rw [residuePrimeCorrection_def, residuePrimeCorrectionLog_eq_of_one_lt_re Q B hs,
-    sub_eq_add_neg, Complex.exp_add, Complex.exp_nat_mul, ← residuePrimeLSeries_eq_exp_tsum Q B hs,
+    sub_eq_add_neg, Complex.exp_add, Complex.exp_natCast_mul, ← residuePrimeLSeries_eq_exp_tsum Q
+        B hs,
     ← Finset.sum_neg_distrib, Complex.exp_sum]
   congr 1; exact Finset.prod_congr rfl fun _ _ ↦ by rw [neg_mul]
 
@@ -751,7 +757,7 @@ theorem residuePrimeCorrection_eq_zpow_of_one_lt_re {Q : ℕ} [NeZero Q] (B : Fi
         ∏ χ : DirichletCharacter ℂ Q, (χ.LFunction s) ^ (-(c χ)) := by
   rw [residuePrimeCorrection_eq_of_one_lt_re Q B hs]
   congr 1; refine Finset.prod_congr rfl fun χ _ ↦ ?_
-  rw [hc χ, show -((c χ : ℂ)) = ((-(c χ) : ℤ) : ℂ) by push_cast; ring, Complex.exp_int_mul,
+  rw [hc χ, show -((c χ : ℂ)) = ((-(c χ) : ℤ) : ℂ) by push_cast; ring, Complex.exp_intCast_mul,
     χ.exp_LSeries_eulerLogCoeff hs]
 
 private lemma conj_log_one_sub_of_norm_lt_one {z : ℂ} (hz : ‖z‖ < 1) :
@@ -828,11 +834,11 @@ theorem LSeries_eulerLogCoeff_one {Q : ℕ} [NeZero Q] {s : ℂ} (hs : 1 < s.re)
         funext (1 : DirichletCharacter ℂ Q).eulerLogCoeff_apply],
     Complex.logRiemannZeta_eq_tsum_primes hs]
   let S : Finset Nat.Primes := Q.primeFactors.attach.map
-    ⟨fun p ↦ ⟨p.1, (Nat.mem_primeFactors.mp p.2).1⟩,
+    ⟨fun p ↦ ⟨p.val, (Nat.mem_primeFactors.mp p.property).1⟩,
       fun _ _ h ↦ Subtype.ext (by simpa using congrArg Subtype.val h)⟩
   have hmemS (p : Nat.Primes) : p ∈ S ↔ (p : ℕ) ∈ Q.primeFactors := by
     simp only [S, Finset.mem_map, Finset.mem_attach, true_and]
-    exact ⟨fun ⟨q, hq⟩ ↦ hq ▸ q.2, fun hp ↦ ⟨⟨p.1, hp⟩, rfl⟩⟩
+    exact ⟨fun ⟨q, hq⟩ ↦ hq ▸ q.property, fun hp ↦ ⟨⟨p.val, hp⟩, rfl⟩⟩
   let g : Nat.Primes → ℂ := fun p ↦
     if (p : ℕ) ∈ Q.primeFactors then Complex.log (1 - (p : ℂ) ^ (-s)) else 0
   have hg_zero : ∀ p ∉ S, g p = 0 := fun p hp ↦ ite_eq_right ((hmemS p).not.mp hp)
@@ -856,7 +862,7 @@ theorem LSeries_eulerLogCoeff_one {Q : ℕ} [NeZero Q] {s : ℂ} (hs : 1 < s.re)
     tsum_eq_sum hg_zero]
   congr 1
   rw [Finset.sum_map]
-  refine (Finset.sum_congr rfl fun p _ ↦ ite_eq_left p.2).trans ?_
+  refine (Finset.sum_congr rfl fun p _ ↦ ite_eq_left p.property).trans ?_
   exact Finset.sum_attach Q.primeFactors fun p ↦ Complex.log (1 - (p : ℂ) ^ (-s))
 
 /-- Canonical Euler-product logarithm value at `s = 1` for a Dirichlet character `χ`, defined as
@@ -1122,9 +1128,9 @@ theorem exists_differentiableOn_residuePrimeCofactor {Q : ℕ} [NeZero Q] (B : F
   let E : Finset (DirichletCharacter ℂ Q) := Finset.univ.erase 1
   have hex (χ : E) : ∃ ΩF : Set ℂ × (ℂ → ℂ),
       IsOpen ΩF.1 ∧ {s : ℂ | 1 ≤ s.re} ⊆ ΩF.1 ∧ DifferentiableOn ℂ ΩF.2 ΩF.1 ∧
-      ∀ s : ℂ, 1 < s.re → LSeriesHasSum χ.1.eulerLogCoeff s (ΩF.2 s) := by
+      ∀ s : ℂ, 1 < s.re → LSeriesHasSum χ.val.eulerLogCoeff s (ΩF.2 s) := by
     obtain ⟨Ωχ, hΩχ, hcov, Fχ, hFd, _, hFeq⟩ :=
-      χ.1.exists_differentiableOn_exp_eq_LFunction (Finset.mem_erase.mp χ.2).1
+      χ.val.exists_differentiableOn_exp_eq_LFunction (Finset.mem_erase.mp χ.property).1
     exact ⟨⟨Ωχ, Fχ⟩, hΩχ, hcov, hFd, hFeq⟩
   choose ΩF hΩF_open hΩF_cov hΩF_diff hΩF_eq using hex
   let Ω : Set ℂ := {s : ℂ | 1 / 2 < s.re} ∩ ⋂ χ : E, (ΩF χ).1
@@ -1137,7 +1143,7 @@ theorem exists_differentiableOn_residuePrimeCofactor {Q : ℕ} [NeZero Q] (B : F
   let H : ℂ → ℂ := fun s ↦ Complex.exp ((Q.totient : ℂ)⁻¹ *
     (residuePrimeCorrectionLog Q B s +
       (B.card : ℂ) * ∑ p ∈ Q.primeFactors, Complex.log (1 - (p : ℂ) ^ (-s)) +
-      ∑ χ : E, residueCharSum Q B χ.1 * (ΩF χ).2 s))
+      ∑ χ : E, residueCharSum Q B χ.val * (ΩF χ).2 s))
   have hH_diff : DifferentiableOn ℂ H Ω := by
     refine DifferentiableOn.cexp (DifferentiableOn.const_mul ?_ _)
     have h1 : DifferentiableOn ℂ (residuePrimeCorrectionLog Q B) Ω :=
@@ -1148,7 +1154,7 @@ theorem exists_differentiableOn_residuePrimeCofactor {Q : ℕ} [NeZero Q] (B : F
       have hs0 : 0 < s.re := by have : (1 : ℝ) / 2 < s.re := hs.1; linarith
       simpa only [one_mul] using (differentiableAt_log_one_sub_mul_cpow 1 (by simp)
         ⟨p, (Nat.mem_primeFactors.mp hp).1⟩ hs0).differentiableWithinAt
-    have h3 : DifferentiableOn ℂ (fun s ↦ ∑ χ : E, residueCharSum Q B χ.1 * (ΩF χ).2 s) Ω :=
+    have h3 : DifferentiableOn ℂ (fun s ↦ ∑ χ : E, residueCharSum Q B χ.val * (ΩF χ).2 s) Ω :=
       DifferentiableOn.fun_sum fun χ _ ↦
         ((hΩF_diff χ).mono (Set.inter_subset_right.trans (Set.iInter_subset _ χ))).const_mul _
     exact (h1.add h2).add h3
@@ -1174,7 +1180,7 @@ theorem residuePrimeCofactor_pow_totient_eq_of_one_lt_re {Q : ℕ} [NeZero Q]
         (∏ p ∈ Q.primeFactors, (1 - (p : ℂ) ^ (-s)) ^ B.card) *
         ∏ χ ∈ Finset.univ.erase (1 : DirichletCharacter ℂ Q), (χ.LFunction s) ^ (c χ) := by
   have hφ : (Q.totient : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.totient_pos.mpr (NeZero.pos Q)).ne'
-  rw [residuePrimeCofactor_eq_exp_of_one_lt_re B hs, ← Complex.exp_nat_mul,
+  rw [residuePrimeCofactor_eq_exp_of_one_lt_re B hs, ← Complex.exp_natCast_mul,
     mul_inv_cancel_left₀ hφ, Complex.exp_add, Complex.exp_add, ← residuePrimeCorrection_def,
     Finset.mul_sum, Complex.exp_sum, Complex.exp_sum]
   congr 1
@@ -1182,9 +1188,9 @@ theorem residuePrimeCofactor_pow_totient_eq_of_one_lt_re {Q : ℕ} [NeZero Q]
     have hne : 1 - (p : ℂ) ^ (-s) ≠ 0 := by
       simpa only [one_mul] using
         one_sub_mul_cpow_ne_zero 1 (by simp) ⟨p, (Nat.mem_primeFactors.mp hp).1⟩ (by linarith)
-    rw [Complex.exp_nat_mul, Complex.exp_log hne]
+    rw [Complex.exp_natCast_mul, Complex.exp_log hne]
   · refine Finset.prod_congr rfl fun χ _ ↦ ?_
-    rw [hc χ, Complex.exp_int_mul, χ.exp_LSeries_eulerLogCoeff hs]
+    rw [hc χ, Complex.exp_intCast_mul, χ.exp_LSeries_eulerLogCoeff hs]
 
 /-- **Integer-exponent $\varphi(Q)$-th power factorization of `residuePrimeCofactorOne`**:
 when `residueCharSum Q B χ = (c χ : ℂ)` for all `χ`,
@@ -1198,7 +1204,7 @@ theorem residuePrimeCofactorOne_pow_totient_eq {Q : ℕ} [NeZero Q]
         (∏ p ∈ Q.primeFactors, (1 - (p : ℂ)⁻¹) ^ B.card) *
         ∏ χ ∈ Finset.univ.erase (1 : DirichletCharacter ℂ Q), (χ.LFunction 1) ^ (c χ) := by
   have hφ : (Q.totient : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.totient_pos.mpr (NeZero.pos Q)).ne'
-  rw [ofReal_residuePrimeCofactorOne B, residuePrimeCofactorLogOne_def B, ← Complex.exp_nat_mul,
+  rw [ofReal_residuePrimeCofactorOne B, residuePrimeCofactorLogOne_def B, ← Complex.exp_natCast_mul,
     mul_inv_cancel_left₀ hφ, Complex.exp_add, Complex.exp_add, ← residuePrimeCorrection_def,
     Finset.mul_sum, Complex.exp_sum, Complex.exp_sum]
   congr 1
@@ -1209,9 +1215,9 @@ theorem residuePrimeCofactorOne_pow_totient_eq {Q : ℕ} [NeZero Q]
       intro h
       have hinv : (p : ℂ)⁻¹ = 1 := (sub_eq_zero.mp h).symm
       exact hp1 (by simpa [hinv] using (inv_inv (p : ℂ)).symm)
-    rw [Complex.exp_nat_mul, Complex.exp_log hne]
+    rw [Complex.exp_natCast_mul, Complex.exp_log hne]
   · refine Finset.prod_congr rfl fun χ hχ ↦ ?_
-    rw [hc χ, Complex.exp_int_mul, exp_eulerLogAtOne (Finset.mem_erase.mp hχ).1]
+    rw [hc χ, Complex.exp_intCast_mul, exp_eulerLogAtOne (Finset.mem_erase.mp hχ).1]
 
 /-! ### 5. Concrete Non-Vacuity Witness (`Q = 4`, `B = {1}`) -/
 

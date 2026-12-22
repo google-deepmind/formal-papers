@@ -38,6 +38,12 @@ witnesses.
   `Matrix.sisoGainRatioSq`, `Matrix.tendsto_sisoGainRatioSq_zero_of_lt`,
   `Matrix.tendsto_sisoGainRatioSq_of_eq`, `Matrix.tendsto_sisoGainRatioSq_atTop_of_lt`,
   `Matrix.tendsto_sisoGainRatioSq_imagAxis_atTop_of_lt`, `Matrix.sisoGainRatioSq_tfae`.
+
+## References
+
+* Anh Tung Nguyen, André M. H. Teixeira, Alexander Medvedev, *A Single-Adversary-Single-Detector
+  Zero-Sum Game in Networked Control Systems*, arXiv:2205.14001 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -261,7 +267,7 @@ theorem intervalIntegral_sq_dotProduct_zeroDynamicsState {V : Type*} [Fintype V]
       (dotProduct c_τ x) ^ 2 * ((Real.exp (2 * μ * T) - 1) / (2 * μ)) := by
   have hfun : (fun t ↦ (dotProduct c_τ (zeroDynamicsState μ x t)) ^ 2) =
       fun t ↦ (dotProduct c_τ x) ^ 2 * Real.exp (2 * μ * t) := funext fun t ↦ by
-    rw [zeroDynamicsState_def, dotProduct_smul, smul_eq_mul, mul_pow, ← Real.exp_nat_mul]
+    rw [zeroDynamicsState_def, dotProduct_smul, smul_eq_mul, mul_pow, ← Real.exp_natCast_mul]
     push_cast; ring_nf
   rw [hfun, intervalIntegral.integral_const_mul]; congr 1
   have hderiv : ∀ t ∈ Set.uIcc (0 : ℝ) T,

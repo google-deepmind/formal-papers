@@ -1,15 +1,5 @@
 module
 
-/- Source paper attribution (adapted work):
-   Adapted (AI-generated Lean 4 formalization) from: Gessica Alecci, Ihsane Hadeg, Franziska
-   Jahnke, Margarete Ketelsen, Isabella Negrini, "Definability via the tilting correspondence",
-   arXiv:2605.23466, https://arxiv.org/abs/2605.23466. Original paper copyright (c) 2026 the
-   author(s), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), provided
-   without warranties (see https://creativecommons.org/licenses/by/4.0/legalcode).
-   Modifications: mathematical statements and proofs translated and formalized in Lean 4; no
-   endorsement by the original authors is implied.
--/
-
 public import PaperLib.ModelTheory.Algebra.ValuedField
 public import Mathlib.RingTheory.Perfection
 
@@ -36,6 +26,12 @@ All results are proved under standard Lean axioms.
   `ValuationSubring.IsZeroDefinable.exists_valElemEquiv_of_ringElemEquiv`,
   `ValuationSubring.IsExistentialZeroDefinable.exists_valElemEquiv_of_ringElemEquiv`,
   `ValuationSubring.IsUniversalZeroDefinable.exists_valElemEquiv_of_ringElemEquiv`.
+
+## References
+
+* Gessica Alecci, Ihsane Hadeg, Franziska Jahnke, Margarete Ketelsen, Isabella Negrini,
+  *Definability via the tilting correspondence*, arXiv:2605.23466 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -153,7 +149,7 @@ private lemma realize_translateResidueFormula {K : Type u} [_root_.Field K]
           fun i ↦ ((xs' i : A) : K) := by
         ext i; refine Fin.lastCases ?_ ?_ i <;> simp [xs']
       rw [hsnoc, ← realize_translateResidueFormula A φ xs', ← hsnocK]
-      exact h a.1 (by rw [hlast]; exact a.2)
+      exact h a.val (by rw [hlast]; exact a.property)
     · intro h a haA
       rw [hlast] at haA
       let aA : A := ⟨a, haA⟩
@@ -285,7 +281,7 @@ private lemma realize_valueGroupDivisibleSentence_iff {K : Type u} [_root_.Field
       rw [map_pow, hy]
       exact congrArg Units.val hg
     obtain ⟨u, hu⟩ := (A.valuation_eq_iff (y ^ n) x).mp hval
-    refine ⟨y, (u : K), ((u⁻¹ : Aˣ) : K), u.1.2, u⁻¹.1.2, ?_, hu⟩
+    refine ⟨y, (u : K), ((u⁻¹ : Aˣ) : K), u.val.property, u⁻¹.val.property, ?_, hu⟩
     exact_mod_cast Units.mul_inv u
 
 /-- Divisibility of the value group is preserved under $\mathcal{L}_{\mathrm{val}}$-elementary

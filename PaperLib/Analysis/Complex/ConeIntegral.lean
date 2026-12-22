@@ -37,6 +37,11 @@ integration:
    integral is nonzero whenever `0 < μ s`. Sharpness at `θ = 2π / 3` is witnessed on the uniform
    `3`-point probability space by
    `Complex.exists_not_mul_integral_norm_le_of_angle_eq_two_pi_div_three`.
+
+## References
+
+* Alexander Barvinok, *Computing the probability of intersection*, arXiv:2507.10329 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

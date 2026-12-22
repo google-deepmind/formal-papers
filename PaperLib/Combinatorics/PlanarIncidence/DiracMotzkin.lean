@@ -44,6 +44,11 @@ lower-bound implications, and collinear sharpness witnesses.
   `AffineSubspace.exists_collinear_lt_const_mul_card`,
   `AffineSubspace.exists_collinear_maxIncidentLines_lt_ceil_div_three`,
   `AffineSubspace.exists_collinear_maxIncidentLines_lt_ceil_div_two`.
+
+## References
+
+* Jan Florek, *On Dirac and Motzkin problem in discrete geometry*, arXiv:2501.18406 (2025)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -166,8 +171,10 @@ theorem isProjLine_iff_finrank_submodule_eq_two {L : Projectivization.Subspace K
   have hEq : L.submodule = (span ({x, y} : Set (ℙ K V))).submodule :=
     Projectivization.line_unique hxy L.submodule (span ({x, y} : Set (ℙ K V))).submodule
       hfin hspan.finrank_submodule_eq_two
-      (by rw [Subspace.submodule.symm_apply_apply]; exact (mem_submodule_iff L hu).mp (b 0).2)
-      (by rw [Subspace.submodule.symm_apply_apply]; exact (mem_submodule_iff L hv).mp (b 1).2)
+      (by rw [Subspace.submodule.symm_apply_apply]
+          exact (mem_submodule_iff L hu).mp (b 0).property)
+      (by rw [Subspace.submodule.symm_apply_apply]
+          exact (mem_submodule_iff L hv).mp (b 1).property)
       (by rw [Subspace.submodule.symm_apply_apply]; exact subset_span _ (Set.mem_insert _ _))
       (by rw [Subspace.submodule.symm_apply_apply]
           exact subset_span _ (Set.mem_insert_of_mem _ (Set.mem_singleton _)))
@@ -612,7 +619,7 @@ theorem exists_euclideanPlane_realization (S : Finset (ℙ ℝ (Fin 3 → ℝ)))
         (Projectivization.map Φ.symm.toLinearMap Φ.symm.injective (euclideanPlaneChartEmbedding z)),
       map_map_symm_linearEquiv Φ]
   let toAff : spannedProjLines S → AffineSubspace.spannedLines ℝ 𝒳 := fun L ↦
-    let hex := mem_spannedProjLines_iff.mp L.2
+    let hex := mem_spannedProjLines_iff.mp L.property
     let hx := Classical.choose_spec hex; let hy := Classical.choose_spec hx.2
     ⟨line[ℝ, ψ (Classical.choose hex), ψ (Classical.choose hx.2)],
       AffineSubspace.affineSpan_pair_mem_spannedLines (Finset.mem_image_of_mem ψ hx.1)
@@ -622,7 +629,7 @@ theorem exists_euclideanPlane_realization (S : Finset (ℙ ℝ (Fin 3 → ℝ)))
         Projectivization.map Φ.symm.toLinearMap Φ.symm.injective
           (euclideanPlaneChartEmbedding z) ∈
           (L : Projectivization.Subspace ℝ (Fin 3 → ℝ)) := fun z L ↦ by
-    let hex := mem_spannedProjLines_iff.mp L.2
+    let hex := mem_spannedProjLines_iff.mp L.property
     let hx := Classical.choose_spec hex; let hy := Classical.choose_spec hx.2
     change z ∈ line[ℝ, ψ (Classical.choose hex), ψ (Classical.choose hx.2)] ↔ _
     rw [hspan_chart hx.1 hy.1 hy.2.1 z, ← hy.2.2]
@@ -631,21 +638,21 @@ theorem exists_euclideanPlane_realization (S : Finset (ℙ ℝ (Fin 3 → ℝ)))
         ψ p ∈ ((toAff L : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2))) : Set _) := fun p hp L ↦ by
     rw [htoAff_mem (ψ p) L, ← hchart p hp, map_symm_map_linearEquiv Φ p]
   have htoAff_inj : Function.Injective toAff := fun L₁ L₂ hEq ↦ Subtype.ext <| by
-    obtain ⟨x, hx, y, hy, hxy, hL₁⟩ := mem_spannedProjLines_iff.mp L₁.2
+    obtain ⟨x, hx, y, hy, hxy, hL₁⟩ := mem_spannedProjLines_iff.mp L₁.property
     have hx₂ : x ∈ (L₂ : Projectivization.Subspace ℝ (Fin 3 → ℝ)) := by
       rw [hpt_inc x hx L₂, ← hEq, ← hpt_inc x hx L₁, hL₁]
       exact Subspace.subset_span _ (Set.mem_insert _ _)
     have hy₂ : y ∈ (L₂ : Projectivization.Subspace ℝ (Fin 3 → ℝ)) := by
       rw [hpt_inc y hy L₂, ← hEq, ← hpt_inc y hy L₁, hL₁]
       exact Subspace.subset_span _ (Set.mem_insert_of_mem _ (Set.mem_singleton _))
-    rw [hL₁, (isProjLine_of_mem_spannedProjLines L₂.2).eq_span_pair hxy hx₂ hy₂]
+    rw [hL₁, (isProjLine_of_mem_spannedProjLines L₂.property).eq_span_pair hxy hx₂ hy₂]
   have htoAff_surj : Function.Surjective toAff := fun ℓ ↦ by
-    obtain ⟨u, hu, v, hv, huv, hℓ⟩ := AffineSubspace.mem_spannedLines_iff.mp ℓ.2
+    obtain ⟨u, hu, v, hv, huv, hℓ⟩ := AffineSubspace.mem_spannedLines_iff.mp ℓ.property
     obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hu; obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hv
     let L : spannedProjLines S := ⟨Projectivization.Subspace.span ({x, y} : Set _),
       span_pair_mem_spannedProjLines hx hy (fun h ↦ huv (congrArg ψ h))⟩
     exact ⟨L, Subtype.ext (hℓ ▸ (AffineSubspace.isAffineLine_of_mem_spannedLines
-      (toAff L).2).eq_affineSpan_pair huv
+      (toAff L).property).eq_affineSpan_pair huv
       ((hpt_inc x hx L).mp (Subspace.subset_span _ (Set.mem_insert _ _)))
       ((hpt_inc y hy L).mp (Subspace.subset_span _
         (Set.mem_insert_of_mem _ (Set.mem_singleton _)))))⟩
@@ -682,7 +689,7 @@ theorem exists_euclideanPlane_realization (S : Finset (ℙ ℝ (Fin 3 → ℝ)))
         AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2)))) ?_ ?_ ?_
     · intro L hL; obtain ⟨hLs, hpL⟩ := mem_projIncidentSpannedLines_iff.mp hL
       exact AffineSubspace.mem_incidentSpannedLines_iff.mpr
-        ⟨(eL ⟨L, hLs⟩).2, by rw [heL_apply]; exact (hpt_inc p hp ⟨L, hLs⟩).mp hpL⟩
+        ⟨(eL ⟨L, hLs⟩).property, by rw [heL_apply]; exact (hpt_inc p hp ⟨L, hLs⟩).mp hpL⟩
     · intro L₁ hL₁ L₂ hL₂ hEq
       exact congrArg Subtype.val (eL.injective (Subtype.ext hEq :
         eL ⟨L₁, (mem_projIncidentSpannedLines_iff.mp hL₁).1⟩ =
@@ -691,8 +698,8 @@ theorem exists_euclideanPlane_realization (S : Finset (ℙ ℝ (Fin 3 → ℝ)))
       let L := eL.symm ⟨ℓ, hℓ𝒳⟩
       have heL_L : (eL L : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2))) = ℓ :=
         congrArg Subtype.val (eL.apply_symm_apply ⟨ℓ, hℓ𝒳⟩)
-      exact ⟨L.1, mem_projIncidentSpannedLines_iff.mpr
-        ⟨L.2, (hpt_inc p hp L).mpr (by rw [← heL_apply, heL_L]; exact hψpℓ)⟩, heL_L⟩
+      exact ⟨L.val, mem_projIncidentSpannedLines_iff.mpr
+        ⟨L.property, (hpt_inc p hp L).mpr (by rw [← heL_apply, heL_L]; exact hψpℓ)⟩, heL_L⟩
   have hmax : AffineSubspace.maxIncidentLines ℝ 𝒳 = projMaxIncidentLines S := by
     rw [AffineSubspace.maxIncidentLines_def, projMaxIncidentLines_def, Finset.sup_image]
     exact Finset.sup_congr rfl fun p hp ↦ hdeg p hp

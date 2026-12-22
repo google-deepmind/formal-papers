@@ -8,10 +8,13 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Convex.Caratheodory
 import TauCeti.Analysis.LocallyConvex.Mazur
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.MeasureTheory.Function.L1Space.Dual
+import TauCeti.MeasureTheory.Function.Lp.Dual
 import TauCeti.MeasureTheory.Function.L1Space.WeakCompact
 import TauCeti.MeasureTheory.Measure.Atom
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Aumann Compactness and Kuratowski Dominated Convergence on Finite Measure Spaces
@@ -39,9 +42,14 @@ mixed-measure witnesses.
   `MeasureTheory.exists_not_isClosed_aumannIntegral_unbounded`,
   `MeasureTheory.exists_not_aeAumannIntegral_seqSetLiminf_subset`,
   `MeasureTheory.aumannIntegral_mixed_lebesgue_add_dirac_not_convex`.
+
+## References
+
+* Anuj Bhowmik, Jiling Cao, Nicholas C. Yannelis, *Aggregate Preferred Correspondence and the
+  Existence of a MREE*, arXiv:1211.0047 (2012) (source licensed under CC BY 3.0).
 -/
 
-@[expose] public section
+public section
 
 namespace MeasureTheory
 
@@ -398,14 +406,14 @@ private lemma exists_ae_mem_convexHull_seqSetLimsup_of_tendsto_integral
           = ENNReal.ofReal ‖(U_Lp k j : Ω → ℝ) ω‖ := (ofReal_norm _).symm
         _ ≤ ENNReal.ofReal ‖(Cj + 1) * |ξ ω|‖ := ENNReal.ofReal_le_ofReal h3
         _ = ‖(Cj + 1) * |ξ ω|‖ₑ := ofReal_norm _
-    refine ⟨hdom_unif.ae_mono (fun f ↦ Lp.aestronglyMeasurable f.1) hae_le, ?_⟩
+    refine ⟨hdom_unif.ae_mono (fun f ↦ Lp.aestronglyMeasurable f.val) hae_le, ?_⟩
     calc (⨆ f : A_j, eLpNorm ((f : Lp ℝ 1 ν) : Ω → ℝ) 1 ν)
         ≤ eLpNorm (fun ω ↦ (Cj + 1) * |ξ ω|) 1 ν :=
-          iSup_le fun f ↦ eLpNorm_mono_eNorm_ae (Lp.aestronglyMeasurable f.1) (hae_le f)
+          iSup_le fun f ↦ eLpNorm_mono_eNorm_ae (Lp.aestronglyMeasurable f.val) (hae_le f)
       _ < ∞ := hdom_mem.eLpNorm_lt_top
   have hex_weak : ∀ m : ℕ, m ≤ d →
       ∃ (φ : ℕ → ℕ) (w : Fin d → Lp ℝ 1 ν), StrictMono φ ∧
-        ∀ j : Fin d, j.1 < m →
+        ∀ j : Fin d, j.val < m →
           Tendsto (fun k ↦ toWeakSpace ℝ (Lp ℝ 1 ν) (U_Lp (φ k) j)) atTop
             (𝓝 (toWeakSpace ℝ (Lp ℝ 1 ν) (w j))) := by
     intro m hm
@@ -442,7 +450,7 @@ private lemma exists_ae_mem_convexHull_seqSetLimsup_of_tendsto_integral
       simp [πj, g]
     have h_tendsto_j : Tendsto (fun k ↦ ∫ ω, (U_Lp (φ k) j : Ω → ℝ) ω ∂ν) atTop
         (𝓝 (∫ ω, (wLp j : Ω → ℝ) ω ∂ν)) := by
-      simpa using Lp.tendsto_setIntegral_of_tendsto_toWeakSpace (hφ_weak j j.2) univ
+      simpa using Lp.tendsto_setIntegral_of_tendsto_toWeakSpace (hφ_weak j j.isLt) univ
     have h_uk_eq : ∀ k, (∫ ω, (U_Lp (φ k) j : Ω → ℝ) ω ∂ν) = e (∫ ω, u (φ k) ω ∂ν) j := by
       intro k
       have hcongr := integral_congr_ae
@@ -477,13 +485,13 @@ private lemma exists_ae_mem_convexHull_seqSetLimsup_of_tendsto_integral
     simp_rw [Finset.sum_insert hjs]
     let Λj : StrongDual ℝ (Lp ℝ 1 ν) :=
       Λ.comp (ContinuousLinearMap.single ℝ (fun _ : Fin d ↦ Lp ℝ 1 ν) j)
-    exact (TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mp (hφ_weak j j.2) Λj).add ih
+    exact (TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mp (hφ_weak j j.isLt) Λj).add ih
   obtain ⟨s_fin, wt, hwt_nn, hwt_sum, hseq_tendsto⟩ :=
     TauCeti.exists_tendsto_sum_smul_of_tendsto_weak h_weak_V
   let seqV : ℕ → V := fun n ↦ ∑ i ∈ s_fin n, wt n i • U_V (n + i)
   have hex_ae_sub : ∀ r : ℕ, r ≤ d →
       ∃ ψ : ℕ → ℕ, StrictMono ψ ∧
-        ∀ j : Fin d, j.1 < r →
+        ∀ j : Fin d, j.val < r →
           ∀ᵐ ω ∂ν, Tendsto (fun n ↦ (seqV (ψ n) j : Ω → ℝ) ω) atTop (𝓝 ((wLp j : Ω → ℝ) ω)) := by
     intro r hr
     induction r with
@@ -540,7 +548,7 @@ private lemma exists_ae_mem_convexHull_seqSetLimsup_of_tendsto_integral
   have h_tail_ae : ∀ m : ℕ, ∀ᵐ ω ∂ν,
       g ω ∈ closure (convexHull ℝ {u (φ k) ω | k ≥ m}) := by
     intro m
-    filter_upwards [eventually_all.mpr fun j ↦ hψ_ae j j.2,
+    filter_upwards [eventually_all.mpr fun j ↦ hψ_ae j j.isLt,
       eventually_countable_forall.mpr hseq_eval_ae] with ω hω_lim hω_mem
     have h_lim_E : Tendsto (fun n ↦ e.symm (fun j ↦ (seqV (ψ n) j : Ω → ℝ) ω)) atTop (𝓝 (g ω)) :=
       (e.symm.continuous.tendsto _).comp (tendsto_pi_nhds.mpr hω_lim)

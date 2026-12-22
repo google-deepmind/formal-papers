@@ -832,7 +832,7 @@ theorem coe_one_apply (s : ℕ → ℕ) (k : ℕ) :
 theorem one_ne_zero {s : ℕ → ℕ} (hs : Odometer.IsBaseSeq s) : one s ≠ 0 := by
   intro h
   have h1 : (1 : ZMod (Odometer.partialProd s 1)) = 0 := by
-    simpa using congrArg (fun z : InvLimOdometer s ↦ z.1 1) h
+    simpa using congrArg (fun z : InvLimOdometer s ↦ z.val 1) h
   rw [ZMod.one_eq_zero_iff] at h1
   have hge := Odometer.partialProd_ge_two_of_pos hs Nat.one_pos
   omega

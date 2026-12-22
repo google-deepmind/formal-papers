@@ -78,6 +78,8 @@ three-vertex integer-distance sharpness witnesses.
   doi:10.1007/978-0-387-26677-0.
 - P. Brass, W. Moser, and J. Pach, *Research Problems in Discrete Geometry*, Springer, 2005, §5.11,
   doi:10.1007/0-387-29929-7.
+* Yasushi Ieno, *Other special cases of a square problem*, arXiv:2111.02888 (2021) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

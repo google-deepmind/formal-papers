@@ -35,6 +35,11 @@ integrand, and the tangential radial divergence identity on codimension-one hype
 * `EllipticPDE.exists_seq_tendsto_atTop_mul_sphere_integral_tendsto_zero_unitBall_witness`,
   `EllipticPDE.integral_inner_self_gradient_hyperplaneBall_const_one_witness`: three-dimensional
   non-vacuity witnesses.
+
+## References
+
+* Foued Mtiri, Abdelbaki Selmi, Cherif Zaidi, *On the Classification of Stable Solutions of some
+  elliptic equations in half-space*, arXiv:2107.04999 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -251,7 +256,7 @@ private lemma integrableOn_Ioi_setIntegral_sphere_hyperplane
       inter_subset_right.trans (hS₂_sub.trans hemb_range.symm.subset)
     have hmapH : (μHE[Module.finrank ℝ H - 1] : Measure H).map emb =
         (μHE[Module.finrank ℝ E - 1 - 1] : Measure E).restrict (range emb) := by
-      rw [hfinH, isometry_subtype_coe.map_euclideanHausdorffMeasure]
+      rw [hfinH, isometry_subtypeVal.map_euclideanHausdorffMeasure]
     have hres_eq : (μHE[Module.finrank ℝ E - 1 - 1] : Measure E).restrict
         (Metric.sphere (0 : E) r ∩ S₂) =
         ((μHE[Module.finrank ℝ H - 1] : Measure H).map emb).restrict
@@ -369,7 +374,7 @@ theorem integral_inner_self_gradient_hyperplaneBall
     rw [hψ_clm]
     exact H.subtypeL.contDiff.comp e.symm.toContinuousLinearMap.contDiff
   have hψ_mem : ∀ z : EuclideanSpace ℝ (Fin m), ψ z ∈ {x : E | ⟪x, ν⟫ = 0} := fun z ↦
-    Submodule.mem_orthogonal_singleton_iff_inner_left.mp (e.symm z).2
+    Submodule.mem_orthogonal_singleton_iff_inner_left.mp (e.symm z).property
   let gE : EuclideanSpace ℝ (Fin m) → ℝ := fun z ↦ g (ψ z)
   have hgE : ContDiff ℝ 1 gE := hg.comp_contDiff (hψ_cd.of_le (by simp)) hψ_mem
   let F : EuclideanSpace ℝ (Fin m) → EuclideanSpace ℝ (Fin m) := fun z ↦ gE z • z
@@ -465,7 +470,7 @@ theorem integral_inner_self_gradient_hyperplaneBall
       simp only [mem_preimage, mem_inter_iff, mem_ball_zero_iff, Submodule.norm_coe, mem_ofPred_eq,
         and_iff_left_iff_imp, embH]
       intro _
-      exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2
+      exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
     have hsub_H : Metric.ball (0 : E) R ∩ {x | ⟪x, ν⟫ = 0} ⊆ {x | ⟪x, ν⟫ = 0} :=
       inter_subset_right
     have hres_H : (μHE[m] : Measure E).restrict (Metric.ball (0 : E) R ∩ {x | ⟪x, ν⟫ = 0}) =
@@ -493,12 +498,12 @@ theorem integral_inner_self_gradient_hyperplaneBall
       simp only [mem_preimage, mem_inter_iff, mem_sphere_zero_iff_norm, Submodule.norm_coe,
         mem_ofPred_eq, and_iff_left_iff_imp, embH]
       intro _
-      exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2
+      exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
     have hsub_H : Metric.sphere (0 : E) R ∩ {x | ⟪x, ν⟫ = 0} ⊆ range embH :=
       inter_subset_right.trans hembH_range.symm.subset
     have hmap_H : (μHE[m - 1] : Measure H).map embH =
         (μHE[m - 1] : Measure E).restrict (range embH) := by
-      rw [isometry_subtype_coe.map_euclideanHausdorffMeasure]
+      rw [isometry_subtypeVal.map_euclideanHausdorffMeasure]
     have hres_H : (μHE[m - 1] : Measure E).restrict
         (Metric.sphere (0 : E) R ∩ {x | ⟪x, ν⟫ = 0}) =
         ((μHE[m - 1] : Measure H).map embH).restrict

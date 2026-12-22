@@ -37,6 +37,11 @@ intervals, half-lines `(a, +∞)`, `ℝ`, and `[0, +∞)`.
   `RobustControl.exists_analyticOnNhd_charpoly_eq_prod_univ`,
   `RobustControl.exists_analyticOnNhd_charpoly_eq_prod_Ici_zero`: global Rellich continuations on
   compact intervals, open intervals, half-lines, `ℝ`, and `[0, +∞)`.
+
+## References
+
+* P. Apkarian, D. Noll, L. Ravanbod, *Non-smooth optimization for robust control of
+  infinite-dimensional systems*, arXiv:1804.11320 (2018) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -85,7 +90,7 @@ private lemma isHermitian_charpoly_isRoot_im_zero {d : ℕ} {M : Matrix (Fin d) 
 
 private lemma hermitian_sin_pow_ne_zero {N k : ℕ} (hN : 0 < N) (hndvd : ¬ N ∣ k) :
     (Complex.exp (↑(Real.pi / N) * Complex.I) ^ k).im ≠ 0 := by
-  rw [← Complex.exp_nat_mul]
+  rw [← exp_natCast_mul]
   have harg : (k : ℂ) * (↑(Real.pi / N) * Complex.I) = ↑((k : ℝ) * Real.pi / N) * Complex.I := by
     push_cast; ring
   rw [harg, Complex.exp_ofReal_mul_I_im]
@@ -118,10 +123,10 @@ private lemma finset_min_pos {ι : Type*} (s : Finset ι) (r : ι → ℝ)
     · exact min_le_left _ _
     · exact (min_le_right _ _).trans (hle i hi')
 
-/-- **Local Rellich Theorem** (`\label{thm:rc-rellich-local}`): if
-`A : ℝ → Matrix (Fin d) (Fin d) ℂ` is entrywise real-analytic at `ω₀` and Hermitian in a
-neighborhood of `ω₀`, there exist `δ > 0` and real-analytic functions `λ_1, …, λ_d : ℝ → ℝ` on
-`(ω₀ - δ, ω₀ + δ)` factoring `(A ω).charpoly = ∏ i, (X - C (λ_i ω : ℂ))`. -/
+/-- **Local Rellich Theorem**: if
+`A: ℝ → Matrix (Fin d) (Fin d) ℂ` is entrywise real-analytic at `ω₀` and Hermitian in a
+neighborhood of `ω₀`, there exist `δ > 0` and real-analytic functions `λ_1, …, λ_d: ℝ → ℝ` on
+`(ω₀ - δ, ω₀ + δ)` factoring `(A ω).charpoly = ∏ i, (X - C (λ_i ω: ℂ))`. -/
 theorem exists_analyticOnNhd_charpoly_eq_prod_of_isHermitian {d : ℕ}
     {A : ℝ → Matrix (Fin d) (Fin d) ℂ} {ω₀ : ℝ}
     (hA : ∀ i j, AnalyticAt ℝ (fun ω ↦ A ω i j) ω₀)
@@ -147,7 +152,7 @@ theorem exists_analyticOnNhd_charpoly_eq_prod_of_isHermitian {d : ℕ}
   have hζ_norm : ‖ζ‖ = 1 := Complex.norm_exp_ofReal_mul_I (Real.pi / N)
   have hζ_powN : ζ ^ N = -1 := by
     dsimp only [ζ]
-    rw [← Complex.exp_nat_mul]
+    rw [← exp_natCast_mul]
     have harg : (N : ℂ) * (↑(Real.pi / N) * Complex.I) = ↑Real.pi * Complex.I := by
       have hN0 : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
       push_cast; field_simp [hN0]
@@ -476,11 +481,11 @@ private lemma roots_prod_X_sub_C_perm {d : ℕ} {a b : Fin d → ℝ}
     ⟨Fintype.equivOfCardEq (by simp only [Fintype.card_coe]; exact hmem x), trivial⟩
   choose e _ using hex
   let fwd_at : ∀ x : ℝ, ∀ i : Fin d, a i = x → Fin d := fun x i hi ↦
-    (e x ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩).1
+    (e x ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩).val
   let fwd : Fin d → Fin d := fun i ↦ fwd_at (a i) i rfl
   have hfwd_eq : ∀ i, b (fwd i) = a i := fun i ↦
     (Finset.mem_filter.mp
-      (e (a i) ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, rfl⟩⟩).2).2
+      (e (a i) ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, rfl⟩⟩).property).2
   have hfwd_inj : Function.Injective fwd := by
     intro i₁ i₂ heq
     have hb_eq : a i₁ = a i₂ := by rw [← hfwd_eq i₁, ← hfwd_eq i₂, heq]
@@ -809,7 +814,7 @@ theorem exists_analyticOnNhd_charpoly_eq_prod_Icc_nhd {d : ℕ} {A : ℝ → Mat
     rw [← hermitianPart_eq_of_isHermitian (hHerm ω (hVU hω))]
     exact hfac ω hω⟩
 
-/-- **Global Rellich Continuation on Compact Intervals** (`\label{thm:rc-rellich-global}`): if `A`
+/-- **Global Rellich Continuation on Compact Intervals**: if `A`
 is entrywise real-analytic on an open neighborhood `U` of `[c, e]` and Hermitian on `[c, e]`, there
 is an open neighborhood `V ⊆ U` of `[c, e]` supporting global real-analytic eigenvalue branches
 factoring `(A ω).charpoly` on `[c, e]`. -/
@@ -902,7 +907,7 @@ private theorem exists_analyticOnNhd_charpoly_eq_prod_exhaustion {d : ℕ}
     split_ifs
     rfl
 
-/-- **Global Rellich Continuation on Open Intervals `(a, b)`** (`\label{thm:rc-rellich-global}`). -/
+/-- **Global Rellich Continuation on Open Intervals `(a, b)`**. -/
 theorem exists_analyticOnNhd_charpoly_eq_prod_Ioo {d : ℕ} {A : ℝ → Matrix (Fin d) (Fin d) ℂ}
     {a b : ℝ} (hab : a < b)
     (hA : ∀ i j, AnalyticOnNhd ℝ (fun ω ↦ A ω i j) (Ioo a b))
@@ -971,7 +976,7 @@ theorem exists_analyticOnNhd_charpoly_eq_prod_Ioo {d : ℕ} {A : ℝ → Matrix 
     isOpen_Ioo hce hc_anti he_mono hSub hA (by rwa [hUnion])
 
 /-- **Global Rellich Continuation on Open Half-Lines `(a, +∞)`**
-(`\label{thm:rc-rellich-global}`). -/
+. -/
 theorem exists_analyticOnNhd_charpoly_eq_prod_Ioi {d : ℕ} {A : ℝ → Matrix (Fin d) (Fin d) ℂ}
     {a : ℝ} (hA : ∀ i j, AnalyticOnNhd ℝ (fun ω ↦ A ω i j) (Ioi a))
     (hHerm : ∀ ω ∈ Ioi a, (A ω).IsHermitian) :
@@ -1011,7 +1016,7 @@ theorem exists_analyticOnNhd_charpoly_eq_prod_Ioi {d : ℕ} {A : ℝ → Matrix 
   simpa only [hUnion] using exists_analyticOnNhd_charpoly_eq_prod_exhaustion
     isOpen_Ioi hce hc_anti he_mono hSub hA (by rwa [hUnion])
 
-/-- **Global Rellich Continuation on `ℝ`** (`\label{thm:rc-rellich-global}`). -/
+/-- **Global Rellich Continuation on `ℝ`**. -/
 theorem exists_analyticOnNhd_charpoly_eq_prod_univ {d : ℕ} {A : ℝ → Matrix (Fin d) (Fin d) ℂ}
     (hA : ∀ i j, AnalyticOnNhd ℝ (fun ω ↦ A ω i j) univ)
     (hHerm : ∀ ω : ℝ, (A ω).IsHermitian) :
@@ -1037,7 +1042,7 @@ theorem exists_analyticOnNhd_charpoly_eq_prod_univ {d : ℕ} {A : ℝ → Matrix
       (fun n ↦ by dsimp only [e]; push_cast; linarith)
       (fun _ _ _ ↦ trivial) hA fun ω _ ↦ hHerm ω
 
-/-- **Global Rellich Continuation on `[0, +∞)`** (`\label{thm:rc-rellich-global}`): if `A` is
+/-- **Global Rellich Continuation on `[0, +∞)`**: if `A` is
 entrywise real-analytic on an open neighborhood `U` of `[0, +∞)` and Hermitian on `[0, +∞)`, there
 exists an open neighborhood `V ⊆ U` of `[0, +∞)` supporting real-analytic branches `λ_i` on `V`
 that factor `(A ω).charpoly` for every `ω ∈ [0, +∞)`. -/

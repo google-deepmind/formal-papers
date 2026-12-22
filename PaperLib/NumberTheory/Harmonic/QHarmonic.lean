@@ -40,6 +40,11 @@ $q$-shifted factorials in $R[X]$ and $K[X]$, following:
   `Harmonic.eval_derivative_polyQPochhammerLinear`,
   `Harmonic.eval_derivative_polyShiftedRootProd`: polynomial $q$-shifted factorials and
   logarithmic derivatives
+
+## References
+
+* Said Zriaa, Mohammed Mouçouf, *Algebraic identities on q-harmonic numbers and q-binomial
+  coefficients*, arXiv:2301.13747 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

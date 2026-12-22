@@ -36,6 +36,11 @@ inclusion $t \mapsto t$ does not lie in the closure of the real span of $*$-proj
 - `CStarAlgebra.isStarProjection_continuousMap_iff`,
   `CStarAlgebra.continuousMap_unitInterval_id_not_mem_closure_realSpan_isStarProjection`:
   connected-domain projection classification and necessity witness in $C([0, 1], \mathbb{C})$.
+
+## References
+
+* Yongqi Fan, Xiaofei Qi, Jinchuan Hou, *Algebraic Maximal Numerical Range and its preservers of
+  Triple Products on $C^*$-Algebras*, arXiv:2607.12623 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -70,10 +75,10 @@ theorem HasRealRankZero.exists_nontrivial_isStarProjection {A : Type*} [CStarAlg
   have : Nontrivial A := ⟨⟨x, 0, fun hx0 ↦ hx_not (hx0 ▸ zero_mem _)⟩⟩
   obtain ⟨a, ha_sa, ha_not⟩ : ∃ a : A, IsSelfAdjoint a ∧ a ∉ (⊥ : Subalgebra ℂ A) := by
     by_cases hre : (ℜ x : A) ∈ (⊥ : Subalgebra ℂ A)
-    · refine ⟨(ℑ x : A), (ℑ x).2, fun him ↦ hx_not ?_⟩
+    · refine ⟨(ℑ x : A), (ℑ x).property, fun him ↦ hx_not ?_⟩
       rw [← realPart_add_I_smul_imaginaryPart x]
       exact add_mem hre (Subalgebra.smul_mem _ him Complex.I)
-    · exact ⟨(ℜ x : A), (ℜ x).2, hre⟩
+    · exact ⟨(ℜ x : A), (ℜ x).property, hre⟩
   have ha_spec_nt : (spectrum ℝ a).Nontrivial := by
     by_contra hnt
     obtain ⟨r, hr⟩ := ContinuousFunctionalCalculus.spectrum_nonempty (R := ℝ) a ha_sa
@@ -236,9 +241,9 @@ private lemma indicator_step_sum_eval {m : ℕ} {t : Fin (m + 1) → ℝ} (ht : 
   have hj₀_mem : t j₀ < y := (Finset.mem_filter.mp (S.max'_mem hS_ne)).2
   have hj₀_ne_last : j₀ ≠ Fin.last m := fun heq ↦ by
     rw [heq] at hj₀_mem; linarith
-  have hj₀_lt : j₀.1 < m :=
+  have hj₀_lt : j₀.val < m :=
     lt_of_le_of_ne (Fin.is_le j₀) (fun hval ↦ hj₀_ne_last (Fin.ext hval))
-  let k₀ : Fin m := ⟨j₀.1, hj₀_lt⟩
+  let k₀ : Fin m := ⟨j₀.val, hj₀_lt⟩
   have hk₀_cast : k₀.castSucc = j₀ := Fin.ext rfl
   have hk₀_low : t k₀.castSucc < y := hk₀_cast ▸ hj₀_mem
   have hk₀_not_S : k₀.succ ∉ S := fun hmem ↦ by
@@ -297,21 +302,21 @@ theorem HasRealRankZero.exists_real_linear_comb_isStarProjection_norm_sub_lt
     dsimp only [x, h]
     rw [mul_div_cancel₀ _ hm1_pos.ne']
     ring
-  let F : Finset (ℝ × ℝ) := Finset.univ.image (fun k : Fin (m + 1) ↦ (x k.1, x (k.1 + 1)))
+  let F : Finset (ℝ × ℝ) := Finset.univ.image (fun k : Fin (m + 1) ↦ (x k.val, x (k.val + 1)))
   have hF_lt : ∀ q ∈ F, q.1 < q.2 := by
     intro q hq
     obtain ⟨k, -, rfl⟩ := Finset.mem_image.mp hq
-    exact hx_lt k.1
+    exact hx_lt k.val
   obtain ⟨b, hb_sa, hb_dist, hb_units⟩ :=
     exists_isSelfAdjoint_norm_sub_lt_and_forall_exists_isUnit hA F hF_lt ha hh_pos
   have ht_exists (k : Fin (m + 1)) :
-      ∃ u ∈ Set.Ioo (x k.1) (x (k.1 + 1)), IsUnit (b - algebraMap ℝ A u) :=
+      ∃ u ∈ Set.Ioo (x k.val) (x (k.val + 1)), IsUnit (b - algebraMap ℝ A u) :=
     hb_units _ (Finset.mem_image_of_mem _ (Finset.mem_univ k))
   choose t ht_mem ht_unit using ht_exists
   have ht_strictMono : StrictMono t := fun i j hij ↦ by
-    have hij' : i.1 + 1 ≤ j.1 := hij
-    calc t i < x (i.1 + 1) := (ht_mem i).2
-      _ ≤ x j.1 := hx_mono hij'
+    have hij' : i.val + 1 ≤ j.val := hij
+    calc t i < x (i.val + 1) := (ht_mem i).2
+      _ ≤ x j.val := hx_mono hij'
       _ < t j := (ht_mem j).1
   have ht_notMem (k : Fin (m + 1)) : t k ∉ spectrum ℝ b := by
     rw [spectrum.mem_iff]
@@ -362,11 +367,11 @@ theorem HasRealRankZero.exists_real_linear_comb_isStarProjection_norm_sub_lt
     have hy_high : y < t (Fin.last m) := by linarith [(abs_le.mp hy_norm).2]
     obtain ⟨k₀, hyk₀, hfy_eq⟩ :=
       indicator_step_sum_eval ht_strictMono hy_low hy_high fun j heq ↦ ht_notMem j (heq ▸ hy)
-    have h_low_x : x k₀.1 < t k₀.castSucc := by
+    have h_low_x : x k₀.val < t k₀.castSucc := by
       simpa [Fin.val_castSucc] using (ht_mem k₀.castSucc).1
-    have h_high_x : t k₀.succ < x (k₀.1 + 2) := by
+    have h_high_x : t k₀.succ < x (k₀.val + 2) := by
       simpa [Fin.val_succ, add_assoc] using (ht_mem k₀.succ).2
-    have h_width : x (k₀.1 + 2) - x k₀.1 = 2 * h := by
+    have h_width : x (k₀.val + 2) - x k₀.val = 2 * h := by
       dsimp only [x]; push_cast; ring
     have hy_diff : |y - f y| ≤ ε / 2 := by
       rw [show f y = t k₀.succ from hfy_eq, abs_of_neg (sub_neg.mpr hyk₀.2), neg_sub]
@@ -467,13 +472,13 @@ $t \mapsto (t : \mathbb{C})$ in $C([0, 1], \mathbb{C})$ does not belong to the n
 the real linear span of $*$-projections in $C([0, 1], \mathbb{C})$. -/
 theorem continuousMap_unitInterval_id_not_mem_closure_realSpan_isStarProjection :
     IsSelfAdjoint (⟨fun t : unitInterval ↦ ((t : ℝ) : ℂ),
-      Complex.continuous_ofReal.comp continuous_subtype_val⟩ : C(unitInterval, ℂ)) ∧
+      Complex.continuous_ofReal.comp continuous_subtypeVal⟩ : C(unitInterval, ℂ)) ∧
       (⟨fun t : unitInterval ↦ ((t : ℝ) : ℂ),
-        Complex.continuous_ofReal.comp continuous_subtype_val⟩ : C(unitInterval, ℂ)) ∉
+        Complex.continuous_ofReal.comp continuous_subtypeVal⟩ : C(unitInterval, ℂ)) ∉
         closure ((Submodule.span ℝ {p : C(unitInterval, ℂ) | IsStarProjection p} :
           Submodule ℝ C(unitInterval, ℂ)) : Set C(unitInterval, ℂ)) := by
   let f : C(unitInterval, ℂ) :=
-    ⟨fun t : unitInterval ↦ ((t : ℝ) : ℂ), Complex.continuous_ofReal.comp continuous_subtype_val⟩
+    ⟨fun t : unitInterval ↦ ((t : ℝ) : ℂ), Complex.continuous_ofReal.comp continuous_subtypeVal⟩
   refine ⟨?_, ?_⟩
   · ext t
     change star ((t : ℝ) : ℂ) = ((t : ℝ) : ℂ)

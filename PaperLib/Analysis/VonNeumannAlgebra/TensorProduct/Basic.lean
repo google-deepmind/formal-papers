@@ -58,6 +58,12 @@ under standard Lean axioms.
   `VonNeumannAlgebra.coe_tensor_eq_starAlgebra_adjoin_of_finiteDimensional`,
   `VonNeumannAlgebra.isCyclicVector_and_isSeparatingVector_tensor_diagVonNeumannAlgebra`:
   cyclic/separating pure tensors, finite-dimensional algebraic equality, and non-degenerate witness.
+
+## References
+
+* Laurens T. Ligthart, David Gross, *The inflation hierarchy and the polarization hierarchy are
+  complete for the quantum bilocal scenario*, arXiv:2212.11299 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

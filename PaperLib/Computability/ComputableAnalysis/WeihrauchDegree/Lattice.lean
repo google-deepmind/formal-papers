@@ -124,7 +124,7 @@ private theorem primrec_coordPrefix : Primrec₂ coordPrefix := by
       (List.findIdx_le_findIdx fun j hj ↦ by rw [List.mem_range] at hj; simp [step, hj])
       (List.findIdx_le_findIdx fun j hj ↦ by rw [List.mem_range] at hj; simp [step, hj])
   rw [hidx]
-  refine List.filterMap_congr fun j hj ↦ ?_
+  refine List.filterMap_congr rfl fun j hj ↦ ?_
   rw [List.mem_range] at hj
   have hlt : j < w.length := lt_of_lt_of_le hj
     ((List.findIdx_le_length (xs := List.range w.length)).trans_eq List.length_range)
@@ -603,10 +603,10 @@ instance instPartialOrderWeihrauchDegree : PartialOrder WeihrauchDegree where
       propext
         ⟨fun h ↦ ⟨h₁.2.trans (h.1.trans h₂.1), fun hge ↦ h.2 (h₂.1.trans (hge.trans h₁.2))⟩,
           fun h ↦ ⟨h₁.1.trans (h.1.trans h₂.2), fun hge ↦ h.2 (h₂.2.trans (hge.trans h₁.1))⟩⟩
-  le_refl a := Quotient.inductionOn' a WeihrauchReducible.refl
-  le_trans a b c := Quotient.inductionOn₃' a b c fun _ _ _ ↦ WeihrauchReducible.trans
-  lt_iff_le_not_ge a b := Quotient.inductionOn₂' a b fun _ _ ↦ Iff.rfl
-  le_antisymm a b := Quotient.inductionOn₂' a b fun _ _ hab hba ↦
+  le_refl a := Quotient.inductionOn a WeihrauchReducible.refl
+  le_trans a b c := Quotient.inductionOn₃ a b c fun _ _ _ ↦ WeihrauchReducible.trans
+  lt_iff_le_not_ge a b := Quotient.inductionOn₂ a b fun _ _ ↦ Iff.rfl
+  le_antisymm a b := Quotient.inductionOn₂ a b fun _ _ hab hba ↦
     Quotient.sound (s := baireWeihrauchSetoid) ⟨hab, hba⟩
 
 /-- Join-semilattice structure on `WeihrauchDegree` with supremum induced by `Problem.coprod`. -/
@@ -623,11 +623,11 @@ instance instSemilatticeSupWeihrauchDegree : SemilatticeSup WeihrauchDegree wher
           (coprod_weihrauchReducible_iff.mpr
             ⟨hf.2.trans (weihrauchReducible_coprod_left f₁ g₁),
               hg.2.trans (weihrauchReducible_coprod_right f₁ g₁)⟩))⟩)
-  le_sup_left a b := Quotient.inductionOn₂' a b fun f g ↦
+  le_sup_left a b := Quotient.inductionOn₂ a b fun f g ↦
     weihrauchReducible_toBaire_right.mpr (weihrauchReducible_coprod_left f g)
-  le_sup_right a b := Quotient.inductionOn₂' a b fun f g ↦
+  le_sup_right a b := Quotient.inductionOn₂ a b fun f g ↦
     weihrauchReducible_toBaire_right.mpr (weihrauchReducible_coprod_right f g)
-  sup_le a b c := Quotient.inductionOn₃' a b c fun _ _ _ hfh hgh ↦
+  sup_le a b c := Quotient.inductionOn₃ a b c fun _ _ _ hfh hgh ↦
     weihrauchReducible_toBaire_left.mpr (coprod_weihrauchReducible_iff.mpr ⟨hfh, hgh⟩)
 
 /-- Countable parallelization descends to a bundled `ClosureOperator` on `WeihrauchDegree`. -/
@@ -638,11 +638,11 @@ def parallelizeClosure : ClosureOperator WeihrauchDegree where
       ⟨weihrauchReducible_toBaire_left.mpr (weihrauchReducible_toBaire_right.mpr hf.1.parallelize),
         weihrauchReducible_toBaire_left.mpr
           (weihrauchReducible_toBaire_right.mpr hf.2.parallelize)⟩)
-  monotone' a b := Quotient.inductionOn₂' a b fun _ _ hfg ↦
+  monotone' a b := Quotient.inductionOn₂ a b fun _ _ hfg ↦
     weihrauchReducible_toBaire_left.mpr (weihrauchReducible_toBaire_right.mpr hfg.parallelize)
-  le_closure' a := Quotient.inductionOn' a fun f ↦
+  le_closure' a := Quotient.inductionOn a fun f ↦
     weihrauchReducible_toBaire_right.mpr (weihrauchReducible_parallelize f)
-  idempotent' a := Quotient.inductionOn' a fun f ↦
+  idempotent' a := Quotient.inductionOn a fun f ↦
     Quotient.sound (s := baireWeihrauchSetoid)
       ⟨weihrauchReducible_toBaire_left.mpr (weihrauchReducible_toBaire_right.mpr
           ((weihrauchEquiv_toBaire f.infParallel).2.parallelize.trans

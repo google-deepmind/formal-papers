@@ -49,6 +49,11 @@ over $\{y \in \mathbb{R} : |y| > \pi\}$:
   `PaperLib.MeasureTheory.hasCauchyPV_id_div_sub_Ioo`,
   `PaperLib.MeasureTheory.cauchyPV_abs_rpow_div_sub_half_one`,
   `PaperLib.MeasureTheory.cauchyPV_abs_rpow_sign_div_sub_half_one`
+
+## References
+
+* Spencer Locke, Dmitry E. Pelinovsky, *Peaked Stokes waves as solutions of Babenko's equation*,
+  arXiv:2410.20452 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -65,6 +65,11 @@ This module develops multidimensional continuity-transport theory on `EuclideanS
   `TauCeti.PDE.isClassicalContinuitySolution_radialScaling`,
   `TauCeti.PDE.integral_mul_charDensity_radialScaling_closedBall`,
   `TauCeti.PDE.not_isClassicalContinuityEquation_radialScaling_noDet`
+
+## References
+
+* Adeel Muneer, Tobias Schikarski, Lukas Pflug, *Exact Method of Moments for multi-dimensional
+  population balance equations*, arXiv:2304.10761 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1094,7 +1099,7 @@ theorem charDensity_radialScaling (q₀ : EuclideanSpace ℝ (Fin 2) → ℝ)
     change LinearMap.det (Real.exp (-t) • (LinearMap.id :
       EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2))) = Real.exp (-2 * t)
     rw [LinearMap.det_smul, LinearMap.det_id, mul_one, finrank_euclideanSpace_fin,
-      ← Real.exp_nat_mul]
+      ← Real.exp_natCast_mul]
     ring_nf
   rw [charDensity_apply, hfun, hd.fderiv, hdet]
   simp
@@ -1112,8 +1117,7 @@ theorem isClassicalContinuitySolution_radialScaling :
         fun p ↦ Real.exp (-p.1) • p.2 := by
       ext p i; simp
     rw [hfun]
-    exact ((Real.differentiable_exp.comp differentiable_fst.neg).smul
-      differentiable_snd).differentiableOn
+    fun_prop
   have hDξ0_diff :
       DifferentiableOn ℝ
         (fun p : ℝ × EuclideanSpace ℝ (Fin 2) ↦ fderiv ℝ (fun z ↦ radialScalingFlow p.1 z 0) p.2)
@@ -1129,8 +1133,7 @@ theorem isClassicalContinuitySolution_radialScaling :
       rw [hz]
       exact ((hasFDerivAt_id (𝕜 := ℝ) p.2).const_smul (Real.exp (-p.1))).fderiv
     rw [hfun]
-    exact ((Real.differentiable_exp.comp differentiable_fst.neg).smul
-      (differentiable_const _)).differentiableOn
+    fun_prop
   refine isClassicalContinuitySolution_charDensity_of_flow_differentiable (mem_univ 0) isOpen_univ
     isCharFlowOn_radialScaling ?_ ?_ ?_ ?_ hξ0_diff hDξ0_diff ?_
   · intro t _ x _ s _
@@ -1199,7 +1202,7 @@ theorem integral_mul_charDensity_radialScaling_closedBall
       change LinearMap.det (Real.exp (-t) • (LinearMap.id :
         EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2))) = _
       rw [LinearMap.det_smul, LinearMap.det_id, mul_one, finrank_euclideanSpace_fin,
-        ← Real.exp_nat_mul]
+        ← Real.exp_natCast_mul]
       ring_nf
     rw [hdet]
     exact (Real.exp_pos _).le
@@ -1273,7 +1276,7 @@ theorem not_isClassicalContinuityEquation_radialScaling_noDet :
     have hfun : (fun s : ℝ ↦ ‖radialScalingFlow s x₀ 0‖ ^ 2) = fun s ↦ Real.exp (-2 * s) := by
       ext s
       rw [radialScalingFlow_apply, zero_sub, norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _),
-        mul_pow, hx₀_norm, mul_one, ← Real.exp_nat_mul]
+        mul_pow, hx₀_norm, mul_one, ← Real.exp_natCast_mul]
       ring_nf
     rw [hfun]
     have hd : HasDerivAt (fun s : ℝ ↦ Real.exp (-2 * s)) (-2) 0 := by

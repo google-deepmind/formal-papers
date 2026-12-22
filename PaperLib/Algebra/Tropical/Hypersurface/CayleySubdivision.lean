@@ -72,6 +72,11 @@ support-indexed tropical polynomials over $\mathbb{R}^n$:
   `TropicalPolynomial.mem_intrinsicInterior_dualCellPolytope_weightedProd_of_cayleyVec`,
   `TropicalPolynomial.cayleyVec_mem_intrinsicInterior_dualCellPolytope_iff`,
   `TropicalPolynomial.normalCellOfSlope_weightedProd_eq_intersectionCell_of_cayleyVec`
+
+## References
+
+* Shelby Cox, Mark Curiel, *The tropical polytope is the set of all weighted tropical
+  Fermat-Weber points*, arXiv:2310.07732 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

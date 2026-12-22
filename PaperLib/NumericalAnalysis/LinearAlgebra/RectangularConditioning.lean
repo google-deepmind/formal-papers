@@ -1,11 +1,18 @@
 module
 
+public import PaperLib.NumericalAnalysis.LinearAlgebra.IterativeRefinement.LeastSquaresPerturbation
 public import PaperLib.NumericalAnalysis.LinearAlgebra.Sparsity.Frobenius
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 
 import TauCeti.Analysis.InnerProductSpace.SingularValues
 import TauCeti.Analysis.Matrix.EuclideanLin
-import TauCeti.Analysis.Normed.Lp.PiLp
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Analysis.Normed.Lp.PiLp.Dual
+import TauCeti.Analysis.Normed.Lp.PiLp.Lipschitz
+import TauCeti.Analysis.Normed.Lp.PiLp.ModuleTopology
+import TauCeti.Analysis.Normed.Lp.PiLp.Sign
+import TauCeti.Analysis.Normed.Lp.PiLp.Submodule
+import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 
 /-!
 # Rectangular Spectral Conditioning, Submatrix Monotonicity, and $\ell_0$-Regularized Least Squares
@@ -14,12 +21,13 @@ For rectangular matrices over `RCLike` scalar fields (`ℝ` and `ℂ`) and $\ell
 Frobenius least-squares problems over `ℝ`, this module develops:
 
 1. **Rectangular spectral condition number (`Matrix.l2CondNumberRect`)**: the spectral ratio
-   `‖A‖ / A.minSingularValue` in the `Matrix.Norms.L2Operator` norm, together with
-   nonnegativity, zero-guard lemmas, the lower bound `1 ≤ A.l2CondNumberRect` for
-   full-column-rank matrices, unit-sphere attainment of `Matrix.minSingularValue`, the inverse
-   spectral norm identity `‖A⁻¹‖ = (A.minSingularValue)⁻¹`, and exact agreement with
-   `Matrix.l2CondNumber` for arbitrary nonsingular square matrices `A : Matrix n n 𝕜`
-   (including empty index types).
+   `‖A‖ / A.minSingularValue` in the `Matrix.Norms.L2Operator` norm, defined via the canonical
+   rectangular condition number carrier `PaperLib.Matrix.rectCondNumber` (with `0` guard when
+   `A.minSingularValue = 0`), together with nonnegativity, zero-guard lemmas, the lower bound
+   `1 ≤ A.l2CondNumberRect` for full-column-rank matrices, unit-sphere attainment of
+   `Matrix.minSingularValue`, the inverse spectral norm identity `‖A⁻¹‖ = (A.minSingularValue)⁻¹`,
+   and exact agreement with `Matrix.l2CondNumber` for arbitrary nonsingular square matrices
+   `A : Matrix n n 𝕜` (including empty index types).
 2. **Column-submatrix monotonicity and Gram positive definiteness**: extracting columns along an
    injective map `e : n' → n` never increases the spectral norm `‖A‖`, never decreases
    `Matrix.minSingularValue` (when `[Nonempty n']`), never increases `Matrix.l2CondNumberRect`
@@ -39,7 +47,8 @@ Frobenius least-squares problems over `ℝ`, this module develops:
 
 ## Main declarations
 
-- `Matrix.l2CondNumberRect`, `Matrix.l2CondNumberRect_def`, `Matrix.l2CondNumberRect_nonneg`,
+- `Matrix.l2CondNumberRect`, `Matrix.l2CondNumberRect_eq_rectCondNumber_of_minSingularValue_pos`,
+  `Matrix.l2CondNumberRect_def`, `Matrix.l2CondNumberRect_nonneg`,
   `Matrix.l2CondNumberRect_zero`, `Matrix.l2CondNumberRect_of_minSingularValue_eq_zero`,
   `Matrix.l2CondNumberRect_of_isEmpty`, `Matrix.one_le_l2CondNumberRect`,
   `Matrix.l2CondNumberRect_eq_div_singularValues`,
@@ -57,13 +66,18 @@ Frobenius least-squares problems over `ℝ`, this module develops:
   `Matrix.l0FrobeniusObjective_nonneg`, `Matrix.l0FrobeniusObjective_zero`,
   `Matrix.l0FrobeniusObjective_zero_param`, `Matrix.l0FrobeniusObjective_eq_sum_cols`,
   `Matrix.exists_isMin_l0FrobeniusObjective`, `Matrix.isMin_l0FrobeniusObjective_col`,
-  `Matrix.isMin_frobenius_on_supportPattern_of_isMin_l0FrobeniusObjective`,
+  `Matrix.isMin_frobenius_on_sparsityPattern_of_isMin_l0FrobeniusObjective`,
   `Matrix.isMin_l0FrobeniusObjective_normal_eq`,
   `Matrix.not_exists_isMin_l0FrobeniusObjective_of_neg`.
 
 ## Axioms
 
 All results in this module rely only on the standard Lean axioms.
+
+## References
+
+* Diemen Delgado-Cano, Erick Kracht, Urban Fasel, Benjamin Herrmann, *SINDy on slow manifolds*,
+  arXiv:2507.00747 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,19 +95,41 @@ variable {m n 𝕜 : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] [DecidableEq n
 
 /-- The rectangular Euclidean spectral condition number
 $\kappa_2(A) = \|A\|_{2 \to 2} / \sigma_{\min}(A)$ of `A : Matrix m n 𝕜`
-(evaluating to `0` by totalized division when `A.minSingularValue = 0`, in particular when
-`n` is empty or `A` is rank-deficient). -/
-noncomputable def l2CondNumberRect (A : Matrix m n 𝕜) : ℝ :=
-  open scoped Matrix.Norms.L2Operator in ‖A‖ / A.minSingularValue
+(delegating to `PaperLib.Matrix.rectCondNumber` when `0 < A.minSingularValue`, and evaluating to
+`0` when `A.minSingularValue = 0`, in particular when `n` is empty or `A` is rank-deficient). -/
+noncomputable def l2CondNumberRect (A : Matrix m n 𝕜) : ℝ := by
+  classical
+  exact if 0 < A.minSingularValue then PaperLib.Matrix.rectCondNumber A else 0
+
+/-- When `0 < A.minSingularValue`, `Matrix.l2CondNumberRect` agrees with
+`PaperLib.Matrix.rectCondNumber`. -/
+theorem l2CondNumberRect_eq_rectCondNumber_of_minSingularValue_pos [DecidableEq m]
+    {A : Matrix m n 𝕜} (hσ : 0 < A.minSingularValue) :
+    A.l2CondNumberRect = PaperLib.Matrix.rectCondNumber A := by
+  rw [l2CondNumberRect]
+  split_ifs
+  convert rfl
 
 /-- Definitional expansion of `Matrix.l2CondNumberRect`. -/
 theorem l2CondNumberRect_def (A : Matrix m n 𝕜) :
     A.l2CondNumberRect = ‖A‖ / A.minSingularValue := by
-  rfl
+  classical
+  rw [l2CondNumberRect]
+  split_ifs with hσ
+  · have hinj_lin : Function.Injective A.toEuclideanLin := (A.minSingularValue_pos_iff.mp hσ).2
+    have hinj : Function.Injective A.mulVec := fun x y hxy ↦ by
+      have hlin : A.toEuclideanLin (WithLp.toLp 2 x) = A.toEuclideanLin (WithLp.toLp 2 y) :=
+        WithLp.ofLp_injective 2 hxy
+      exact congrArg WithLp.ofLp (hinj_lin hlin)
+    exact PaperLib.Matrix.rectCondNumber_eq_div_minSingularValue_of_mulVec_injective hinj
+  · have h0 : A.minSingularValue = 0 :=
+      le_antisymm (not_lt.mp hσ) A.minSingularValue_nonneg
+    rw [h0, div_zero]
 
 /-- `Matrix.l2CondNumberRect` is unconditionally nonnegative. -/
-theorem l2CondNumberRect_nonneg (A : Matrix m n 𝕜) : 0 ≤ A.l2CondNumberRect :=
-  div_nonneg (norm_nonneg A) A.minSingularValue_nonneg
+theorem l2CondNumberRect_nonneg (A : Matrix m n 𝕜) : 0 ≤ A.l2CondNumberRect := by
+  rw [l2CondNumberRect_def]
+  exact div_nonneg (norm_nonneg A) A.minSingularValue_nonneg
 
 /-- The rectangular condition number of the zero matrix is `0`. -/
 @[simp, grind =]
@@ -114,8 +150,13 @@ theorem l2CondNumberRect_of_isEmpty [IsEmpty n] (A : Matrix m n 𝕜) : A.l2Cond
 `1 ≤ A.l2CondNumberRect`. -/
 theorem one_le_l2CondNumberRect {A : Matrix m n 𝕜} (hσ : 0 < A.minSingularValue) :
     1 ≤ A.l2CondNumberRect := by
-  rw [l2CondNumberRect_def, one_le_div hσ]
-  exact A.minSingularValue_le_opNorm
+  classical
+  have hne : A ≠ 0 := by
+    intro h0
+    rw [h0, minSingularValue_zero] at hσ
+    exact lt_irrefl 0 hσ
+  rw [l2CondNumberRect_eq_rectCondNumber_of_minSingularValue_pos hσ]
+  exact PaperLib.Matrix.one_le_rectCondNumber_of_ne_zero hne
 
 /-- Singular-value ratio formula for `Matrix.l2CondNumberRect`. -/
 theorem l2CondNumberRect_eq_div_singularValues (A : Matrix m n 𝕜) :
@@ -146,30 +187,15 @@ variable {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 type `n` and nonsingular square matrix `A : Matrix n n 𝕜`, `‖A⁻¹‖ = (A.minSingularValue)⁻¹`. -/
 theorem l2_opNorm_inv_eq_inv_minSingularValue [Nonempty n] {A : Matrix n n 𝕜} (hA : IsUnit A) :
     ‖A⁻¹‖ = (A.minSingularValue)⁻¹ := by
-  have hdet : IsUnit A.det := (Matrix.isUnit_iff_isUnit_det A).mp hA
-  have hmul_right : A * A⁻¹ = 1 := Matrix.mul_nonsing_inv A hdet
-  have hmul_left : A⁻¹ * A = 1 := Matrix.nonsing_inv_mul A hdet
-  have hlin_right (y : EuclideanSpace 𝕜 n) : A.toEuclideanLin (A⁻¹.toEuclideanLin y) = y := by
-    apply WithLp.ofLp_injective 2
-    simp [toLpLin_apply, Matrix.mulVec_mulVec, hmul_right]
-  have hlin_left (x : EuclideanSpace 𝕜 n) : A⁻¹.toEuclideanLin (A.toEuclideanLin x) = x := by
-    apply WithLp.ofLp_injective 2
-    simp [toLpLin_apply, Matrix.mulVec_mulVec, hmul_left]
-  have hinj : Function.Injective A.toEuclideanLin :=
-    Function.LeftInverse.injective hlin_left
-  have hσ_pos : 0 < A.minSingularValue := A.minSingularValue_pos_iff.mpr ⟨inferInstance, hinj⟩
-  refine le_antisymm ?_ ?_
-  · rw [l2_opNorm_def]
-    refine ContinuousLinearMap.opNorm_le_bound _ (inv_nonneg.mpr hσ_pos.le) fun y ↦ ?_
-    have hcoer := A.minSingularValue_mul_norm_le (A⁻¹.toEuclideanLin y)
-    rw [hlin_right y] at hcoer
-    have hdiv := (le_inv_mul_iff₀ hσ_pos).mpr hcoer
-    exact hdiv
-  · obtain ⟨v, hv_norm, hv_eq⟩ := A.exists_norm_eq_one_norm_toEuclideanLin_eq_minSingularValue
-    have hbound := A⁻¹.l2_opNorm_mulVec (A.toEuclideanLin v)
-    change ‖A⁻¹.toEuclideanLin (A.toEuclideanLin v)‖ ≤ ‖A⁻¹‖ * ‖A.toEuclideanLin v‖ at hbound
-    rw [hlin_left v, hv_norm, hv_eq] at hbound
-    exact (inv_le_iff_one_le_mul₀' hσ_pos).mpr (by rwa [mul_comm])
+  have hσ : 0 < A.minSingularValue :=
+    PaperLib.Matrix.minSingularValue_pos_of_mulVec_injective
+      (_root_.Matrix.mulVec_injective_iff_isUnit.mpr hA)
+  open scoped ComplexOrder in
+  refine mul_right_cancel₀ hσ.ne' ?_
+  rw [← _root_.Matrix.IsUnit.pinv_eq_inv hA,
+    PaperLib.Matrix.l2_opNorm_pinv_eq_inv_minSingularValue_of_mulVec_injective
+      (_root_.Matrix.mulVec_injective_iff_isUnit.mpr hA),
+    inv_mul_cancel₀ hσ.ne']
 
 /-- **General square compatibility of `Matrix.l2CondNumberRect`**: for any finite index type `n`
 (including empty `n`) and any nonsingular square matrix `A : Matrix n n 𝕜`,
@@ -178,8 +204,11 @@ theorem l2CondNumberRect_eq_l2CondNumber {A : Matrix n n 𝕜} (hA : IsUnit A) :
     A.l2CondNumberRect = A.l2CondNumber := by
   rcases isEmpty_or_nonempty n with hempty | hne
   · rw [Subsingleton.elim A 0, l2CondNumberRect_zero, l2CondNumber_zero]
-  · rw [l2CondNumberRect_def, l2CondNumber_def, l2_opNorm_inv_eq_inv_minSingularValue hA,
-      div_eq_mul_inv]
+  · have hσ : 0 < A.minSingularValue :=
+      PaperLib.Matrix.minSingularValue_pos_of_mulVec_injective
+        (_root_.Matrix.mulVec_injective_iff_isUnit.mpr hA)
+    rw [l2CondNumberRect_eq_rectCondNumber_of_minSingularValue_pos hσ,
+      PaperLib.Matrix.IsUnit.rectCondNumber_eq_l2CondNumber hA]
 
 end SquareComparison
 
@@ -452,10 +481,10 @@ private lemma frobenius_norm_sq_eq_sum_sq {p q : Type*} [Fintype p] [Fintype q]
 private lemma nnz_eq_sum_ite {p q R : Type*} [Zero R] [Fintype p] [Fintype q]
     [DecidableEq R] (M : Matrix p q R) :
     M.nnz = ∑ i : p, ∑ j : q, if M i j ≠ 0 then 1 else 0 := by
-  have hset : M.supportPattern = ((Finset.univ.filter fun t : p × q ↦ M t.1 t.2 ≠ 0) :
+  have hset : M.sparsityPattern = ((Finset.univ.filter fun t : p × q ↦ M t.1 t.2 ≠ 0) :
       Set (p × q)) := by
     ext ⟨i, j⟩
-    simp [mem_supportPattern_iff]
+    simp [mem_sparsityPattern_iff]
   rw [nnz_def, hset, Set.ncard_coe_finset, Finset.card_filter, Fintype.sum_prod_type]
 
 /-- **Columnwise additive decomposition** of `Matrix.l0FrobeniusObjective`: the multi-column
@@ -549,17 +578,17 @@ theorem exists_isMin_l0FrobeniusObjective (A : Matrix m l ℝ) (B : Matrix m k �
   obtain ⟨X_opt, hX_opt_mem, hX_opt_eq⟩ := hproj S_opt
   refine ⟨X_opt, fun X ↦ ?_⟩
   let S : Finset (l × k) := Finset.univ.filter fun p : l × k ↦ X p.1 p.2 ≠ 0
-  have hS_set : (S : Set (l × k)) = X.supportPattern := by
+  have hS_set : (S : Set (l × k)) = X.sparsityPattern := by
     ext ⟨i, j⟩
-    simp [S, mem_supportPattern_iff]
+    simp [S, mem_sparsityPattern_iff]
   have hX_mem : X ∈ sparsitySubmodule ℝ (S : Set (l × k)) := by
-    rw [mem_sparsitySubmodule_iff_supportPattern_subset, hS_set]
+    rw [mem_sparsitySubmodule_iff_sparsityPattern_subset, hS_set]
   have hX_nnz : (S.card : ℝ) = (X.nnz : ℝ) := by
     rw [nnz_def, ← hS_set, Set.ncard_coe_finset]
   have hX_opt_nnz : X_opt.nnz ≤ S_opt.card := by
     rw [nnz_def, ← Set.ncard_coe_finset S_opt]
     exact Set.ncard_le_ncard
-      ((mem_sparsitySubmodule_iff_supportPattern_subset).mp hX_opt_mem) (Set.toFinite _)
+      ((mem_sparsitySubmodule_iff_sparsityPattern_subset).mp hX_opt_mem) (Set.toFinite _)
   have hopt_le : l0FrobeniusObjective A B lam X_opt ≤ objS S_opt := by
     rw [l0FrobeniusObjective_def, ← norm_matrixToEuclidean_sq (B - A * X_opt), map_sub]
     change ‖toE B - toE (A * X_opt)‖ ^ 2 + lam * (X_opt.nnz : ℝ) ≤ objS S_opt
@@ -614,15 +643,15 @@ theorem isMin_l0FrobeniusObjective_col {A : Matrix m l ℝ} {B : Matrix m k ℝ}
 
 /-- **Support-restricted least-squares optimality**: if `0 ≤ lam` and `X_opt` globally minimizes
 `l0FrobeniusObjective A B lam`, then `X_opt` minimizes the unpenalized squared Frobenius residual
-`‖B - A * X‖ ^ 2` over the support subspace `sparsitySubmodule ℝ X_opt.supportPattern`. -/
-theorem isMin_frobenius_on_supportPattern_of_isMin_l0FrobeniusObjective {A : Matrix m l ℝ}
+`‖B - A * X‖ ^ 2` over the support subspace `sparsitySubmodule ℝ X_opt.sparsityPattern`. -/
+theorem isMin_frobenius_on_sparsityPattern_of_isMin_l0FrobeniusObjective {A : Matrix m l ℝ}
     {B : Matrix m k ℝ} {lam : ℝ} (hlam : 0 ≤ lam) {X_opt : Matrix l k ℝ}
     (hmin : ∀ X : Matrix l k ℝ,
       l0FrobeniusObjective A B lam X_opt ≤ l0FrobeniusObjective A B lam X)
-    {X : Matrix l k ℝ} (hX : X ∈ sparsitySubmodule ℝ X_opt.supportPattern) :
+    {X : Matrix l k ℝ} (hX : X ∈ sparsitySubmodule ℝ X_opt.sparsityPattern) :
     ‖B - A * X_opt‖ ^ 2 ≤ ‖B - A * X‖ ^ 2 := by
-  have hsub : X.supportPattern ⊆ X_opt.supportPattern :=
-    (mem_sparsitySubmodule_iff_supportPattern_subset).mp hX
+  have hsub : X.sparsityPattern ⊆ X_opt.sparsityPattern :=
+    (mem_sparsitySubmodule_iff_sparsityPattern_subset).mp hX
   have hnnz_le : X.nnz ≤ X_opt.nnz := by
     rw [nnz_def, nnz_def]
     exact Set.ncard_le_ncard hsub (Set.toFinite _)
@@ -643,10 +672,10 @@ theorem isMin_l0FrobeniusObjective_normal_eq {A : Matrix m l ℝ} {B : Matrix m 
     (Aᵀ * (A * X_opt - B)) i j = 0 := by
   classical
   let E : Matrix l k ℝ := single i j (1 : ℝ)
-  have hX_opt_mem : X_opt ∈ sparsitySubmodule ℝ X_opt.supportPattern :=
-    (mem_sparsitySubmodule_iff_supportPattern_subset).mpr subset_rfl
-  have hE_mem : E ∈ sparsitySubmodule ℝ X_opt.supportPattern :=
-    single_mem_sparsitySubmodule_of_mem ((mem_supportPattern_iff).mpr hij) (1 : ℝ)
+  have hX_opt_mem : X_opt ∈ sparsitySubmodule ℝ X_opt.sparsityPattern :=
+    (mem_sparsitySubmodule_iff_sparsityPattern_subset).mpr subset_rfl
+  have hE_mem : E ∈ sparsitySubmodule ℝ X_opt.sparsityPattern :=
+    single_mem_sparsitySubmodule_of_mem ((mem_sparsityPattern_iff).mpr hij) (1 : ℝ)
   let R : Matrix m k ℝ := A * X_opt - B
   let D : Matrix m k ℝ := A * E
   have hD_apply (p : m) (q : k) : D p q = if q = j then A p i else 0 := by
@@ -662,9 +691,9 @@ theorem isMin_l0FrobeniusObjective_normal_eq {A : Matrix m l ℝ} {B : Matrix m 
     simp_rw [hinner]
     rw [Matrix.mul_apply]
   have hquad (t : ℝ) : 0 ≤ 2 * t * (Aᵀ * R) i j + t ^ 2 * ‖D‖ ^ 2 := by
-    have hmem : X_opt + t • E ∈ sparsitySubmodule ℝ X_opt.supportPattern :=
+    have hmem : X_opt + t • E ∈ sparsitySubmodule ℝ X_opt.sparsityPattern :=
       Submodule.add_mem _ hX_opt_mem (Submodule.smul_mem _ t hE_mem)
-    have hle := isMin_frobenius_on_supportPattern_of_isMin_l0FrobeniusObjective hlam hmin hmem
+    have hle := isMin_frobenius_on_sparsityPattern_of_isMin_l0FrobeniusObjective hlam hmin hmem
     have hnegR : ‖B - A * X_opt‖ ^ 2 = ‖R‖ ^ 2 := by
       rw [show B - A * X_opt = -R by simp [R], norm_neg]
     have hnegRt : ‖B - A * (X_opt + t • E)‖ ^ 2 = ‖R + t • D‖ ^ 2 := by

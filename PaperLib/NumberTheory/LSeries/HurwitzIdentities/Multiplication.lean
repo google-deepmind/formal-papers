@@ -2,6 +2,7 @@ module
 
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 
@@ -23,6 +24,12 @@ duplication formula at the pole $s = 1$.
   `HurwitzZeta.hurwitzZeta_sixth_add_five_sixths`
 - `HurwitzZeta.hurwitzZetaEven_half`, `HurwitzZeta.hurwitzZetaEven_third`,
   `HurwitzZeta.hurwitzZetaEven_quarter`, `HurwitzZeta.hurwitzZetaEven_sixth`
+
+## References
+
+* Laurent Bétermin, Ladislav Šamaj, Igor Travěnec, *On off-critical zeros of lattice energies in
+  the neighborhood of the Riemann zeta function*, arXiv:2307.06002 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -55,47 +62,45 @@ private lemma hasSum_hurwitzZeta_mul_div_nat {k : ℕ} (hk : 0 < k) {x : ℝ}
       _ = 1 := mul_one_div_cancel hk_pos.ne'
   have hRHS := (hasSum_hurwitzZeta_of_one_lt_re hmem_kx hs).mul_left ((k : ℂ) ^ s)
   have hfin : ∀ j : Fin k,
-      HasSum (fun m : ℕ ↦ (k : ℂ) ^ s * (1 / (((k * m + j.1 : ℕ) : ℂ) + ((k : ℝ) * x : ℂ)) ^ s))
-        (hurwitzZeta (((x + (j.1 : ℝ) / (k : ℝ) : ℝ) : UnitAddCircle)) s) := by
+      HasSum (fun m : ℕ ↦ (k : ℂ) ^ s * (1 / (((k * m + j.val : ℕ) : ℂ) + ((k : ℝ) * x : ℂ)) ^ s))
+        (hurwitzZeta (((x + (j.val : ℝ) / (k : ℝ) : ℝ) : UnitAddCircle)) s) := by
     intro j
-    have hj_lt : j.1 < k := j.2
-    have hmem_j : x + (j.1 : ℝ) / (k : ℝ) ∈ Icc (0 : ℝ) 1 := by
+    have hj_lt : j.val < k := j.isLt
+    have hmem_j : x + (j.val : ℝ) / (k : ℝ) ∈ Icc (0 : ℝ) 1 := by
       refine ⟨add_nonneg hx.1 (div_nonneg (Nat.cast_nonneg _) hk_pos.le), ?_⟩
-      have h1 : (j.1 : ℝ) + 1 ≤ (k : ℝ) := by exact_mod_cast hj_lt
-      calc x + (j.1 : ℝ) / (k : ℝ) ≤ 1 / (k : ℝ) + (j.1 : ℝ) / (k : ℝ) := by gcongr; exact hx.2
-        _ = ((j.1 : ℝ) + 1) / (k : ℝ) := by ring
+      have h1 : (j.val : ℝ) + 1 ≤ (k : ℝ) := by exact_mod_cast hj_lt
+      calc x + (j.val : ℝ) / (k : ℝ) ≤ 1 / (k : ℝ) + (j.val : ℝ) / (k : ℝ) := by gcongr; exact hx.2
+        _ = ((j.val : ℝ) + 1) / (k : ℝ) := by ring
         _ ≤ (k : ℝ) / (k : ℝ) := by gcongr
         _ = 1 := div_self hk_pos.ne'
     refine (hasSum_hurwitzZeta_of_one_lt_re hmem_j hs).congr_fun fun m ↦ ?_
-    have hnonneg : 0 ≤ (m : ℝ) + (x + (j.1 : ℝ) / (k : ℝ)) := by
-      have := hmem_j.1; positivity
-    have h1 : (((k * m + j.1 : ℕ) : ℂ) + ((k : ℝ) * x : ℂ)) =
-        (((k : ℝ) * ((m : ℝ) + (x + (j.1 : ℝ) / (k : ℝ))) : ℝ) : ℂ) := by
+    have h1 : (((k * m + j.val : ℕ) : ℂ) + ((k : ℝ) * x : ℂ)) =
+        (((k : ℝ) * ((m : ℝ) + (x + (j.val : ℝ) / (k : ℝ))) : ℝ) : ℂ) := by
       push_cast; field_simp [hk_pos.ne']; ring
-    have hcp : (((k * m + j.1 : ℕ) : ℂ) + ((k : ℝ) * x : ℂ)) ^ s =
-        (k : ℂ) ^ s * ((m : ℂ) + ((x + (j.1 : ℝ) / (k : ℝ) : ℝ) : ℂ)) ^ s := by
-      rw [h1, Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg hk_pos.le hnonneg]
+    have hcp : (((k * m + j.val : ℕ) : ℂ) + ((k : ℝ) * x : ℂ)) ^ s =
+        (k : ℂ) ^ s * ((m : ℂ) + ((x + (j.val : ℝ) / (k : ℝ) : ℝ) : ℂ)) ^ s := by
+      rw [h1, Complex.ofReal_mul, Complex.ofReal_mul_cpow hk_pos.le]
       push_cast; rfl
     rw [hcp, mul_one_div, div_mul_eq_div_div, div_self (cpow_ne_zero_iff.mpr (Or.inl hk_ne)),
       one_div]
   let he : (Fin k × ℕ) ≃ ℕ :=
-    ⟨fun p ↦ k * p.2 + p.1.1, fun n ↦ (⟨n % k, Nat.mod_lt n hk⟩, n / k),
+    ⟨fun p ↦ k * p.2 + p.1.val, fun n ↦ (⟨n % k, Nat.mod_lt n hk⟩, n / k),
       fun ⟨j, m⟩ ↦ by
         dsimp only
         refine Prod.ext (Fin.ext ?_) ?_
-        · simp [Nat.add_comm, Nat.mod_eq_of_lt j.2]
-        · rw [Nat.mul_add_div hk, Nat.div_eq_of_lt j.2]; rfl,
+        · simp [Nat.add_comm, Nat.mod_eq_of_lt j.isLt]
+        · rw [Nat.mul_add_div hk, Nat.div_eq_of_lt j.isLt]; rfl,
       fun n ↦ Nat.div_add_mod n k⟩
   have hprod : HasSum (fun p : Fin k × ℕ ↦
-      (k : ℂ) ^ s * (1 / (((k * p.2 + p.1.1 : ℕ) : ℂ) + ((k : ℝ) * x : ℂ)) ^ s))
+      (k : ℂ) ^ s * (1 / (((k * p.2 + p.1.val : ℕ) : ℂ) + ((k : ℝ) * x : ℂ)) ^ s))
       ((k : ℂ) ^ s * hurwitzZeta (((k : ℝ) * x : ℝ) : UnitAddCircle) s) :=
     ((Equiv.hasSum_iff he).mpr hRHS).congr_fun fun p ↦ by
-      have hp : k * p.2 + p.1.1 = he p := rfl
+      have hp : k * p.2 + p.1.val = he p := rfl
       simp only [hp, Function.comp_apply, Complex.ofReal_mul, Complex.ofReal_natCast]
   have hfib := hprod.prod_fiberwise hfin
   have huniq := ((hasSum_fintype _).unique hfib)
   have hsum_eq :
-      ∑ j : Fin k, hurwitzZeta (((x + (j.1 : ℝ) / (k : ℝ) : ℝ) : UnitAddCircle)) s =
+      ∑ j : Fin k, hurwitzZeta (((x + (j.val : ℝ) / (k : ℝ) : ℝ) : UnitAddCircle)) s =
       ∑ j ∈ Finset.range k, hurwitzZeta (((x + (j : ℝ) / (k : ℝ) : ℝ) : UnitAddCircle)) s := by
     rw [Finset.sum_fin_eq_sum_range]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
@@ -241,8 +246,7 @@ theorem hurwitzZeta_quarter_add_three_quarters {s : ℂ} (hs : s ≠ 1) :
   have h2 : (2 * (1 / 4 : ℝ) : ℝ) = 1 / 2 := by norm_num
   rw [h1, h2, hurwitzZeta_half hs] at h
   have h4 : (2 : ℂ) ^ s * ((2 : ℂ) ^ s - 1) = (4 : ℂ) ^ s - (2 : ℂ) ^ s := by
-    have hmul := Complex.mul_cpow_ofReal_nonneg (a := (2 : ℝ)) (b := (2 : ℝ))
-      (by norm_num) (by norm_num) s
+    have hmul := Complex.ofReal_mul_cpow (a := (2 : ℝ)) (by norm_num) (2 : ℂ) s
     norm_num at hmul
     rw [mul_sub, mul_one, ← hmul]
   rw [h, ← mul_assoc, h4]

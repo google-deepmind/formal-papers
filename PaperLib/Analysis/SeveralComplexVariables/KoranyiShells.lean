@@ -31,6 +31,11 @@ estimates, and annular lower bounds on `S_n = Metric.sphere (0 : EuclideanSpace 
   bound `≲ R ^ (n - s)`.
 * `Complex.integral_twoPoint_split_le`: Korányi-ball splitting bound for two-point kernels.
 * `Complex.exists_koranyiAnnuli_lower`: Korányi-annulus logarithmic lower bound criterion.
+
+## References
+
+* Hongxin Chen, Xuejun Zhang, *Composition Operators on $\bf H^{p,q,s}(B_{n})$ of $\bf
+  \mathbb{C}^{n}$*, arXiv:2505.08661 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -127,7 +132,7 @@ private lemma continuous_norm_one_sub_inner_rpow {n : ℕ} {w : EuclideanSpace �
     Continuous (fun ξ : sphere (0 : EuclideanSpace ℂ (Fin n)) 1 ↦
       ‖1 - ⟪w, (ξ : EuclideanSpace ℂ (Fin n))⟫_ℂ‖ ^ s) :=
   Continuous.rpow_const
-    (continuous_const.sub (continuous_const.inner continuous_subtype_val)).norm
+    (continuous_const.sub (continuous_const.inner continuous_subtypeVal)).norm
     fun ξ ↦ Or.inl (norm_one_sub_inner_pos hw (norm_eq_of_mem_sphere ξ).le).ne'
 
 private lemma integrable_inner_rpow {n : ℕ} [NeZero n] {w : EuclideanSpace ℂ (Fin n)}
@@ -149,7 +154,7 @@ private lemma integrable_twoPoint {n : ℕ} [NeZero n] {w u : EuclideanSpace ℂ
 private lemma continuous_norm_one_sub_inner {n : ℕ} (w : EuclideanSpace ℂ (Fin n)) :
     Continuous (fun ξ : sphere (0 : EuclideanSpace ℂ (Fin n)) 1 ↦
       ‖1 - ⟪w, (ξ : EuclideanSpace ℂ (Fin n))⟫_ℂ‖) :=
-  (continuous_const.sub (continuous_const.inner continuous_subtype_val)).norm
+  (continuous_const.sub (continuous_const.inner continuous_subtypeVal)).norm
 
 private lemma measurableSet_inner_le {n : ℕ} (w : EuclideanSpace ℂ (Fin n)) (r : ℝ) :
     MeasurableSet {ξ : sphere (0 : EuclideanSpace ℂ (Fin n)) 1 |
@@ -900,7 +905,7 @@ theorem exists_koranyiAnnuli_lower {n : ℕ} [NeZero n] :
       {ξ | ‖1 - ⟪(ζ₀ : EuclideanSpace ℂ (Fin n)), (ξ : EuclideanSpace ℂ (Fin n))⟫_ℂ‖ ≤
         (M : ℝ) ^ (k + 1) * ρ}
     have hQ₁_m : MeasurableSet Q₁ :=
-      (isClosed_le (continuous_const.sub (continuous_const.inner continuous_subtype_val)).norm
+      (isClosed_le (continuous_const.sub (continuous_const.inner continuous_subtypeVal)).norm
         continuous_const).measurableSet
     have hQ₂_sub : Q₁ ⊆ Q₂ := fun ξ hξ ↦
       hξ.trans (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ hM_ge1 (Nat.le_succ k)) hρ0.le)

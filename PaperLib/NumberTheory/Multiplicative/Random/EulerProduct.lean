@@ -33,6 +33,11 @@ multiplicative functions.
   `RandomMultiplicative.IsRandomMultiplicative.eulerMeanSq_mono`,
   `RandomMultiplicative.IsRandomMultiplicative.eulerMeanSq_eq_of_no_prime`:
   mean-square normalization $C_f(y)$ and vertical-line $L^2$ invariance.
+
+## References
+
+* William Verreault, *Almost sure upper bound for sums of random multiplicative functions and
+  critical chaos*, arXiv:2608.21354 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,7 +120,7 @@ private lemma factorization_pow_mul_of_not_mem {P : Finset ℕ} {p : ℕ} (hp : 
   have hfac_m : m.factorization p = 0 :=
     Nat.factorization_eq_zero_of_not_dvd hp_not_dvd
   have h1 : (p ^ k * m).factorization p = k := by
-    rw [Nat.factorization_mul (pow_ne_zero k hp.ne_zero) hm0, Finsupp.add_apply,
+    rw [Nat.factorization_mul (pow_ne_zero k hp.ne_zero) hm0, add_apply,
       hp.factorization_pow, Finsupp.single_eq_same, hfac_m, add_zero]
   exact ⟨h1, Nat.mul_div_right m (pow_pos hp.pos k)⟩
 
@@ -167,37 +172,37 @@ private lemma tsum_factored_completely_mult {P : Finset ℕ} (hP : ∀ p ∈ P, 
     let T := {n : ℕ // 1 ≤ n ∧ n.primeFactors ⊆ insert p P}
     let e : ℕ × S ≃ T :=
       { toFun := fun km ↦
-          ⟨p ^ km.1 * km.2.1,
-            Nat.mul_pos (pow_pos hp.pos km.1) km.2.2.1,
+          ⟨p ^ km.1 * km.2.val,
+            Nat.mul_pos (pow_pos hp.pos km.1) km.2.property.1,
             fun q hq ↦ by
               rw [Nat.primeFactors_mul (pow_ne_zero km.1 hp.ne_zero)
-                (by have := km.2.2.1; omega)] at hq
+                (by have := km.2.property.1; omega)] at hq
               rcases Finset.mem_union.mp hq with hq1 | hq2
               · have hqp : q = p := by
                   have hqp_dvd : q ∣ p ^ km.1 := Nat.dvd_of_mem_primeFactors hq1
                   exact (Nat.prime_dvd_prime_iff_eq (Nat.prime_of_mem_primeFactors hq1) hp).mp
                     ((Nat.prime_of_mem_primeFactors hq1).dvd_of_dvd_pow hqp_dvd)
                 exact hqp ▸ Finset.mem_insert_self p P
-              · exact Finset.mem_insert_of_mem (km.2.2.2 hq2)⟩
+              · exact Finset.mem_insert_of_mem (km.2.property.2 hq2)⟩
         invFun := fun n ↦
-          let h := primeFactors_subset_insert_decomp hp hpP n.2.1 n.2.2
-          (n.1.factorization p, ⟨n.1 / p ^ (n.1.factorization p), h.1, h.2.1⟩)
+          let h := primeFactors_subset_insert_decomp hp hpP n.property.1 n.property.2
+          (n.val.factorization p, ⟨n.val / p ^ (n.val.factorization p), h.1, h.2.1⟩)
         left_inv := fun ⟨k, ⟨m, hm1, hmP⟩⟩ ↦ by
           have h := factorization_pow_mul_of_not_mem hp hpP hm1 hmP k
           exact Prod.ext h.1 (Subtype.ext (by simpa [h.1] using h.2))
         right_inv := fun ⟨n, hn1, hnP⟩ ↦ Subtype.ext
           (primeFactors_subset_insert_decomp hp hpP hn1 hnP).2.2 }
-    have hsummS : Summable (fun m : S ↦ ‖g m.1‖) := by
+    have hsummS : Summable (fun m : S ↦ ‖g m.val‖) := by
       have h := hsummP.subtype (fun n : ℕ ↦ 1 ≤ n ∧ n.primeFactors ⊆ P)
       refine h.congr fun m ↦ ?_
-      simp [m.2]
+      simp [m.property]
     have hsummK : Summable (fun k : ℕ ↦ ‖g p ^ k‖) := by
       simpa only [norm_pow] using summable_geometric_of_lt_one (norm_nonneg _) hgp
-    have hsummProd : Summable (fun km : ℕ × S ↦ ‖g p ^ km.1‖ * ‖g km.2.1‖) :=
+    have hsummProd : Summable (fun km : ℕ × S ↦ ‖g p ^ km.1‖ * ‖g km.2.val‖) :=
       hsummK.mul_of_nonneg hsummS (fun _ ↦ norm_nonneg _) (fun _ ↦ norm_nonneg _)
-    have hsummT : Summable (fun n : T ↦ ‖g n.1‖) := by
+    have hsummT : Summable (fun n : T ↦ ‖g n.val‖) := by
       refine (e.summable_iff).mp (hsummProd.congr fun ⟨k, m⟩ ↦ ?_)
-      simp [e, hgmul _ _ (Nat.one_le_pow k p hp.pos) m.2.1, hgpow k]
+      simp [e, hgmul _ _ (Nat.one_le_pow k p hp.pos) m.property.1, hgpow k]
     have hsumm_ins :
         Summable (fun n : ℕ ↦ if 1 ≤ n ∧ n.primeFactors ⊆ insert p P then ‖g n‖ else 0) := by
       have hind : Summable (Set.indicator {n : ℕ | 1 ≤ n ∧ n.primeFactors ⊆ insert p P}
@@ -207,12 +212,12 @@ private lemma tsum_factored_completely_mult {P : Finset ℕ} (hP : ∀ p ∈ P, 
         by_cases h : 1 ≤ n ∧ n.primeFactors ⊆ insert p P <;> simp [Set.indicator, h]
     refine ⟨hsumm_ins, ?_⟩
     have htsum_eq_T : (∑' n : ℕ, if 1 ≤ n ∧ n.primeFactors ⊆ insert p P then g n else 0) =
-        ∑' n : T, g n.1 := by
+        ∑' n : T, g n.val := by
       rw [← tsum_subtype_eq_of_support_subset (s := {n : ℕ | 1 ≤ n ∧ n.primeFactors ⊆ insert p P})]
       · exact tsum_congr fun ⟨n, hn1, hnP⟩ ↦ by simp [hn1, hnP]
       · intro n hn; simp only [Function.mem_support, ne_eq] at hn
         by_contra h; exact hn (ite_eq_right_iff.mpr fun hc ↦ (h hc).elim)
-    have htsum_eq_S : (∑' m : S, g m.1) =
+    have htsum_eq_S : (∑' m : S, g m.val) =
         ∑' n : ℕ, if 1 ≤ n ∧ n.primeFactors ⊆ P then g n else 0 := by
       symm
       rw [← tsum_subtype_eq_of_support_subset (s := {n : ℕ | 1 ≤ n ∧ n.primeFactors ⊆ P})]
@@ -220,9 +225,9 @@ private lemma tsum_factored_completely_mult {P : Finset ℕ} (hP : ∀ p ∈ P, 
       · intro n hn; simp only [Function.mem_support, ne_eq] at hn
         by_contra h; exact hn (ite_eq_right_iff.mpr fun hc ↦ (h hc).elim)
     rw [htsum_eq_T, ← e.tsum_eq]
-    have hfun : (fun km : ℕ × S ↦ g (e km).1) = fun km ↦ g p ^ km.1 * g km.2.1 := by
+    have hfun : (fun km : ℕ × S ↦ g (e km).val) = fun km ↦ g p ^ km.1 * g km.2.val := by
       ext ⟨k, m⟩
-      simp [e, hgmul _ _ (Nat.one_le_pow k p hp.pos) m.2.1, hgpow k]
+      simp [e, hgmul _ _ (Nat.one_le_pow k p hp.pos) m.property.1, hgpow k]
     rw [hfun, ← tsum_mul_tsum_of_summable_norm hsummK hsummS, htsum_eq_S, htsumP,
       tsum_geometric_of_norm_lt_one hgp, Finset.prod_insert hpP]
 
@@ -360,13 +365,6 @@ theorem eulerProd_eq_of_no_prime (f : ℕ → Ω → ℂ) {y₁ y₂ : ℝ} (hy�
 
 variable [MeasurableSpace Ω] {μ : Measure Ω} {f : ℕ → Ω → ℂ}
 
-private lemma complex_natCast_cpow_mul {a b : ℕ} (s : ℂ) :
-    ((a * b : ℕ) : ℂ) ^ s = (a : ℂ) ^ s * (b : ℂ) ^ s := by
-  have hab : ((a * b : ℕ) : ℂ) = ((a : ℝ) : ℂ) * ((b : ℝ) : ℂ) := by push_cast; rfl
-  rw [hab, Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg a) (Nat.cast_nonneg b)]
-  push_cast
-  rfl
-
 private lemma norm_natCast_cpow_neg {n : ℕ} (hn : 1 ≤ n) (s : ℂ) :
     ‖(n : ℂ) ^ (-s)‖ = (n : ℝ) ^ (-s.re) := by
   rw [Complex.norm_natCast_cpow_of_pos (by omega), Complex.neg_re]
@@ -384,7 +382,7 @@ theorem IsSteinhausRandomMult.eulerProd_eq_prod (hf : IsSteinhausRandomMult μ f
   simp_rw [hcond]
   refine (tsum_factored_completely_mult (fun p hp ↦ (Nat.mem_primesLE.mp hp).2)
     (by simp [hf.apply_one])
-    (fun a b _ _ ↦ by rw [hf.map_mul, complex_natCast_cpow_mul]; ring)
+    (fun a b _ _ ↦ by rw [hf.map_mul, Nat.cast_mul, Complex.natCast_mul_cpow]; ring)
     (fun p hp ↦ ?_)).2
   have hp_prime := (Nat.mem_primesLE.mp hp).2
   rw [norm_mul, hf.norm_prime hp_prime ω, one_mul, norm_natCast_cpow_neg hp_prime.one_le]
@@ -403,7 +401,8 @@ theorem IsRademacherRandomMult.eulerProd_eq_prod (hf : IsRademacherRandomMult μ
   simp_rw [hcond]
   exact tsum_factored_squarefree (fun p hp ↦ (Nat.mem_primesLE.mp hp).2)
     (by simp [hf.apply_one])
-    (fun a b hcop ↦ by rw [hf.map_mul_of_coprime hcop, complex_natCast_cpow_mul]; ring)
+    (fun a b hcop ↦ by
+      rw [hf.map_mul_of_coprime hcop, Nat.cast_mul, Complex.natCast_mul_cpow]; ring)
     (fun n hn ↦ by simp [hf.apply_of_not_squarefree hn])
 
 private lemma primesLE_prime_eq_insert {p : ℕ} (hp : p.Prime) :

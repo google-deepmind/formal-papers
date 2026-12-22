@@ -33,6 +33,12 @@ bounds, and proves exponential $W^{1,\infty}([-1, 1])$ approximation for Gevrey 
   `Approximation.integral_sub_iterate_derivative_hpProjector_sq_le`.
 * `Approximation.exists_gevrey_poly_approx_within`, `Approximation.exists_gevrey_poly_approx`,
   `Approximation.exists_gevrey_poly_approx_sup`.
+
+## References
+
+* Fabian Rohner, Christoph Schwab, *Higher-Order QMC $hp$-FEM UQ for Singular Perturbation:
+  Reaction-Diffusion with Gevrey-Parametric Reaction Coefficient*, arXiv:2610.39738 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

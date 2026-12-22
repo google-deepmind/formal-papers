@@ -14,8 +14,8 @@ Foundational theory for $\ell^0$-sparsity (`PaperLib.NormedSpace.l0Encard`) in `
 finite-default truncation on infinite-support sequences), coordinate support restriction
 (`PaperLib.lp.restrictL1`) and $\ell^1$-norm complement splitting
 (`PaperLib.lp.norm_restrictL1_add_compl`), bounded linear $\ell^1$-synthesis operators
-(`PaperLib.NormedSpace.l1SynthesisCLM`) from norm-bounded families in Banach spaces, general
-expansion characterizations (`PaperLib.NormedSpace.hasSum_clm_lp_one`), and bounded linear
+(`PaperLib.NormedSpace.l1SynthesisCLM`) from norm-bounded families in Banach spaces, series
+expansion formulas (`PaperLib.NormedSpace.clm_lp_one_apply_eq_tsum`), and bounded linear
 $\ell^1$-analysis operators (`PaperLib.NormedSpace.l1AnalysisCLM`) via Banach--Steinhaus.
 
 ## Main definitions
@@ -40,10 +40,8 @@ $\ell^1$-analysis operators (`PaperLib.NormedSpace.l1AnalysisCLM`) via Banach--S
   `PaperLib.lp.norm_restrictL1_le`, `PaperLib.lp.norm_restrictL1_eq_sum`,
   `PaperLib.lp.l0Encard_restrictL1_le`, `PaperLib.lp.hasSum_single_restrictL1`: coordinate
   splitting and norm decomposition in `ℓ¹`.
-* `PaperLib.NormedSpace.hasSum_clm_lp_one`, `PaperLib.NormedSpace.clm_lp_one_apply_eq_tsum`,
-  `PaperLib.NormedSpace.bddAbove_norm_apply_lp_single`,
-  `PaperLib.NormedSpace.hasSum_l1SynthesisCLM`, `PaperLib.NormedSpace.norm_l1SynthesisCLM_le`,
-  `PaperLib.NormedSpace.l1SynthesisCLM_of_clm_eq`,
+* `PaperLib.NormedSpace.clm_lp_one_apply_eq_tsum`, `PaperLib.NormedSpace.hasSum_l1SynthesisCLM`,
+  `PaperLib.NormedSpace.norm_l1SynthesisCLM_le`, `PaperLib.NormedSpace.l1SynthesisCLM_of_clm_eq`,
   `PaperLib.NormedSpace.exists_bound_tsum_norm_apply`,
   `PaperLib.NormedSpace.norm_l1AnalysisCLM_apply`: $\ell^1$-synthesis and analysis theorems.
 
@@ -59,6 +57,8 @@ $\ell^1$-analysis operators (`PaperLib.NormedSpace.l1AnalysisCLM`) via Banach--S
   DOI `10.1007/978-1-4419-7011-4`.
 * S. Foucart and H. Rauhut, *A Mathematical Introduction to Compressive Sensing*,
   Springer New York, 2013, DOI `10.1007/978-0-8176-4948-7`.
+* K. Mahesh Krishna, *A Functional Version of the Sparsity Theorem*, arXiv:2510.09609 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -186,7 +186,7 @@ variable {ι E : Type*} [NormedAddCommGroup E]
 coordinates outside `M`. -/
 @[expose] noncomputable def restrictL1 (M : Set ι) (d : lp (fun _ : ι ↦ E) 1) :
     lp (fun _ : ι ↦ E) 1 :=
-  ⟨(show PreLp (fun _ : ι ↦ E) from M.indicator (d : ι → E)), by
+  ⟨M.indicator (d : ι → E), by
     classical
     refine (lp.memℓp d).mono' (fun i ↦ ?_)
     by_cases hi : i ∈ M
@@ -223,7 +223,7 @@ lemma restrictL1_neg (M : Set ι) (d : lp (fun _ : ι ↦ E) 1) :
     lp.restrictL1 M (-d) = -lp.restrictL1 M d := by
   ext i
   classical
-  simp only [restrictL1_apply, lp.coeFn_neg, Pi.neg_apply, Set.indicator_apply]
+  simp only [restrictL1_apply, FunLike.coe_neg, Pi.neg_apply, Set.indicator_apply]
   split_ifs <;> simp
 
 /-- Coordinate restriction commutes with addition. -/
@@ -231,7 +231,7 @@ theorem restrictL1_add (M : Set ι) (c d : lp (fun _ : ι ↦ E) 1) :
     lp.restrictL1 M (c + d) = lp.restrictL1 M c + lp.restrictL1 M d := by
   ext i
   classical
-  simp only [restrictL1_apply, lp.coeFn_add, Pi.add_apply, Set.indicator_apply]
+  simp only [restrictL1_apply, FunLike.coe_add, Pi.add_apply, Set.indicator_apply]
   split_ifs <;> simp
 
 /-- Coordinate restriction commutes with subtraction. -/
@@ -239,7 +239,7 @@ theorem restrictL1_sub (M : Set ι) (c d : lp (fun _ : ι ↦ E) 1) :
     lp.restrictL1 M (c - d) = lp.restrictL1 M c - lp.restrictL1 M d := by
   ext i
   classical
-  simp only [restrictL1_apply, lp.coeFn_sub, Pi.sub_apply, Set.indicator_apply]
+  simp only [restrictL1_apply, FunLike.coe_sub, Pi.sub_apply, Set.indicator_apply]
   split_ifs <;> simp
 
 /-- Coordinate restriction commutes with scalar multiplication. -/
@@ -248,7 +248,7 @@ theorem restrictL1_smul {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 E] [IsBoun
     lp.restrictL1 M (a • d) = a • lp.restrictL1 M d := by
   ext i
   classical
-  simp only [restrictL1_apply, lp.coeFn_smul, Pi.smul_apply, Set.indicator_apply]
+  simp only [restrictL1_apply, FunLike.coe_smul, Pi.smul_apply, Set.indicator_apply]
   split_ifs <;> simp
 
 /-- Splitting an `ℓ¹` element across `M` and `Mᶜ` reconstructs the original element. -/
@@ -341,35 +341,12 @@ section L1Operators
 variable (𝕜 : Type*) {ι X : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup X] [NormedSpace 𝕜 X]
 
-/-- Any bounded linear operator `θ : lp (fun _ : ι ↦ 𝕜) 1 →L[𝕜] X` expands unconditionally on every
-`a : lp (fun _ : ι ↦ 𝕜) 1` as `∑ i, a i • θ (lp.single 1 i 1)`. -/
-theorem hasSum_clm_lp_one [DecidableEq ι] (θ : lp (fun _ : ι ↦ 𝕜) 1 →L[𝕜] X)
-    (a : lp (fun _ : ι ↦ 𝕜) 1) :
-    HasSum (fun i : ι ↦ a i • θ (lp.single (1 : ℝ≥0∞) i 1)) (θ a) := by
-  have h := (lp.hasSum_single (E := fun _ : ι ↦ 𝕜) ENNReal.one_ne_top a).map θ θ.continuous
-  refine h.congr_fun (fun i ↦ ?_)
-  dsimp only [Function.comp_def]
-  rw [← map_smul]
-  congr 1
-  exact (lp.single_smul (E := fun _ : ι ↦ 𝕜) (1 : ℝ≥0∞) i (a i) (1 : 𝕜)).symm.trans
-    (by simp)
-
 /-- Series formula `θ a = ∑' i, a i • θ (lp.single 1 i 1)` for a bounded linear operator out of
 `lp (fun _ : ι ↦ 𝕜) 1`. -/
 theorem clm_lp_one_apply_eq_tsum [DecidableEq ι] (θ : lp (fun _ : ι ↦ 𝕜) 1 →L[𝕜] X)
     (a : lp (fun _ : ι ↦ 𝕜) 1) :
     θ a = ∑' i : ι, a i • θ (lp.single (1 : ℝ≥0∞) i 1) :=
-  (hasSum_clm_lp_one 𝕜 θ a).tsum_eq.symm
-
-/-- The norms of the images of unit coordinate vectors under any bounded linear operator
-`θ : lp (fun _ : ι ↦ 𝕜) 1 →L[𝕜] X` are uniformly bounded by `‖θ‖`. -/
-theorem bddAbove_norm_apply_lp_single [DecidableEq ι] (θ : lp (fun _ : ι ↦ 𝕜) 1 →L[𝕜] X) :
-    BddAbove (Set.range fun i : ι ↦ ‖θ (lp.single (1 : ℝ≥0∞) i 1)‖) := by
-  refine ⟨‖θ‖, ?_⟩
-  rintro _ ⟨i, rfl⟩
-  calc ‖θ (lp.single (E := fun _ : ι ↦ 𝕜) (1 : ℝ≥0∞) i 1)‖
-        ≤ ‖θ‖ * ‖lp.single (E := fun _ : ι ↦ 𝕜) (1 : ℝ≥0∞) i (1 : 𝕜)‖ := θ.le_opNorm _
-    _ = ‖θ‖ := by simp [lp.norm_single]
+  (θ.hasSum_smul_lp_single ENNReal.one_ne_top a).tsum_eq.symm
 
 section Synthesis
 
@@ -416,10 +393,10 @@ family `τ : ι → X` in a Banach space `X`. -/
       map_add' := fun a b ↦ by
         have ha := summable_smul_of_bddAbove 𝕜 hτ a
         have hb := summable_smul_of_bddAbove 𝕜 hτ b
-        simpa only [lp.coeFn_add, Pi.add_apply, add_smul] using ha.tsum_add hb
+        simpa only [FunLike.coe_add, Pi.add_apply, add_smul] using ha.tsum_add hb
       map_smul' := fun r a ↦ by
         have ha := summable_smul_of_bddAbove 𝕜 hτ a
-        simp only [RingHom.id_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mul_smul]
+        simp only [RingHom.id_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_smul]
         exact (ha.hasSum.const_smul r).tsum_eq }
     C
     (fun a ↦ norm_tsum_smul_le_of_bound 𝕜 hC a)

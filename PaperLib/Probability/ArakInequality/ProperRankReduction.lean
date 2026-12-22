@@ -20,6 +20,11 @@ strictly under standard Lean axioms.
   in a torsion-free additive commutative group $E$ and dilation factor $s \ge 1$ is contained in
   a symmetric GAP $Q$ of rank $l \le r$ whose $s$-dilate $Q^s$ is proper and whose size
   satisfies $|Q| \le \bigl(s (4 r)^{6 r}\bigr)^r |P|$.
+
+## References
+
+* Friedrich Götze, Andrei Yu. Zaitsev, *Improved applications of Arak's inequalities to the
+  Littlewood--Offord problem*, arXiv:2304.02268 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -202,12 +207,12 @@ private lemma int_eq_sum_bounded {N B : ℕ} (hN : 0 < N) {z : ℤ}
     have hcard : (Finset.univ.filter fun j : Fin N ↦ (j : ℕ) < rem).card = rem := by
       have himg : Finset.univ.filter (fun j : Fin N ↦ (j : ℕ) < rem) =
           (Finset.range rem).attach.map
-            ⟨fun k ↦ ⟨k.1, (Finset.mem_range.mp k.2).trans hrem_lt⟩,
+            ⟨fun k ↦ ⟨k.val, (Finset.mem_range.mp k.property).trans hrem_lt⟩,
               fun a b h ↦ Subtype.ext (Fin.mk.inj h)⟩ := by
         ext j
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
           Finset.mem_attach, Subtype.exists, Finset.mem_range]
-        exact ⟨fun hj ↦ ⟨j.1, hj, rfl⟩, fun ⟨k, hk, hkj⟩ ↦ hkj ▸ hk⟩
+        exact ⟨fun hj ↦ ⟨j.val, hj, rfl⟩, fun ⟨k, hk, hkj⟩ ↦ hkj ▸ hk⟩
       rw [himg, Finset.card_map, Finset.card_attach, Finset.card_range]
     have h1 : ∑ j : Fin N, (if (j : ℕ) < rem then 1 else 0) = rem := by
       simp [Finset.sum_boole, hcard]

@@ -40,6 +40,11 @@ Textbook spectral foundations for symmetric 2 × 2 block saddle-point matrices
 - `Matrix.eigenvalues_fromBlocks_saddle_mem_Icc_union_of_mulVec`
 - `Matrix.eigenvalues_fromBlocks_saddle_mem_of_posDef`
 - `Matrix.exists_fromBlocks_saddle_inertia_bounds_fin_two`
+
+## References
+
+* Susanne Bradley, Chen Greif, *Classification of Double Saddle-Point Systems*, arXiv:2605.14157
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -180,8 +185,8 @@ theorem inertia_fromBlocks_saddle {n m : Type*} [Fintype n] [Fintype m] [Decidab
   have hpos_ge : Fintype.card n ≤ #{k : n ⊕ m | 0 < hM.eigenvalues k} := by
     rw [card_eigenvalues_eq_card_eigenvaluesInc_real hM (0 < ·)]
     let g₁ : Fin (Fintype.card n) → Fin (Fintype.card (n ⊕ m)) := fun i ↦
-      ⟨i.1 + (Fintype.card (n ⊕ m) - Fintype.card n), by
-        have := i.2; have := hint₁.card_le; omega⟩
+      ⟨i.val + (Fintype.card (n ⊕ m) - Fintype.card n), by
+        have := i.isLt; have := hint₁.card_le; omega⟩
     have hg₁_inj : Function.Injective g₁ := fun i₁ i₂ h ↦
       Fin.ext (by have := congr_arg Fin.val h; dsimp [g₁] at this; omega)
     have hg₁_mem : ∀ i, g₁ i ∈ Finset.univ.filter (fun j ↦ 0 < hM.eigenvaluesInc j) := fun i ↦ by

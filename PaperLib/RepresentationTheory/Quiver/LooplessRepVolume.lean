@@ -31,6 +31,11 @@ volume for any one-vertex loopless quiver `Q` (`[Unique Q]`, `[∀ a b : Q, IsEm
   varieties over finite fields*, Ann. Sci. Éc. Norm. Supér. **53** (2020), no. 6, 1501--1544.
 * L. Gösmann and M. Reineke, *Motives of nullcones of quiver representations*, SIGMA **22**
   (2026), 020.
+
+## References
+
+* Lydia Gösmann, *A nilpotent version of the first Kac conjecture*, arXiv:2610.37207 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -46,34 +51,60 @@ open HahnSeries
 section NullconeAndRepVol
 
 private lemma invQPochhammer_mul_qPochhammer (m : ℕ) :
-    invQPochhammer m * qPochhammer m = 1 := by
+    invQPochhammer m *
+      TauCeti.qPochhammer (HahnSeries.single (1 : ℤ) (1 : ℚ))
+        (HahnSeries.single (1 : ℤ) (1 : ℚ)) m = 1 := by
   induction m with
-  | zero => simp [qPochhammer_zero]
+  | zero => simp [TauCeti.qPochhammer_zero]
   | succ m ih =>
+    have hpow :
+        HahnSeries.single (1 : ℤ) (1 : ℚ) * HahnSeries.single (1 : ℤ) (1 : ℚ) ^ m =
+          HahnSeries.single ((m : ℤ) + 1) (1 : ℚ) := by
+      rw [← pow_succ', HahnSeries.single_pow, one_pow, nsmul_eq_mul, mul_one]
+      push_cast; rfl
     calc
-      invQPochhammer (m + 1) * qPochhammer (m + 1)
+      invQPochhammer (m + 1) *
+          TauCeti.qPochhammer (HahnSeries.single (1 : ℤ) (1 : ℚ))
+            (HahnSeries.single (1 : ℤ) (1 : ℚ)) (m + 1)
           = (invQPochhammer (m + 1) * (1 - HahnSeries.single ((m : ℤ) + 1) 1)) *
-              qPochhammer m := by rw [qPochhammer_succ]; ring
-      _ = invQPochhammer m * qPochhammer m := by rw [invQPochhammer_mul_one_sub]
+              TauCeti.qPochhammer (HahnSeries.single (1 : ℤ) (1 : ℚ))
+                (HahnSeries.single (1 : ℤ) (1 : ℚ)) m := by
+            rw [TauCeti.qPochhammer_succ, hpow]; ring
+      _ = invQPochhammer m *
+            TauCeti.qPochhammer (HahnSeries.single (1 : ℤ) (1 : ℚ))
+              (HahnSeries.single (1 : ℤ) (1 : ℚ)) m := by
+            rw [invQPochhammer_mul_one_sub]
       _ = 1 := ih
 
-private lemma qPochhammer_ne_zero' (m : ℕ) : qPochhammer m ≠ 0 := by
+private lemma qPochhammer_ne_zero' (m : ℕ) :
+    TauCeti.qPochhammer (HahnSeries.single (1 : ℤ) (1 : ℚ))
+      (HahnSeries.single (1 : ℤ) (1 : ℚ)) m ≠ 0 := by
   intro h0
   have h1 := congrArg (invQPochhammer m * ·) h0
   rw [invQPochhammer_mul_qPochhammer, mul_zero] at h1
   exact one_ne_zero h1
 
 private lemma invQPochhammer_eq_inv (m : ℕ) :
-    invQPochhammer m = (qPochhammer m)⁻¹ := by
+    invQPochhammer m =
+      (TauCeti.qPochhammer (HahnSeries.single (1 : ℤ) (1 : ℚ))
+        (HahnSeries.single (1 : ℤ) (1 : ℚ)) m)⁻¹ := by
   apply mul_right_cancel₀ (qPochhammer_ne_zero' m)
   rw [invQPochhammer_mul_qPochhammer, inv_mul_cancel₀ (qPochhammer_ne_zero' m)]
 
 private lemma qBinom_mul_qPochhammer' (n k : ℕ) (hk : k ≤ n) :
     qBinom (HahnSeries.single (1 : ℤ) (1 : ℚ)) n k *
-        (qPochhammer k * qPochhammer (n - k)) = qPochhammer n := by
+        (TauCeti.qPochhammer (HahnSeries.single (1 : ℤ) (1 : ℚ))
+            (HahnSeries.single (1 : ℤ) (1 : ℚ)) k *
+          TauCeti.qPochhammer (HahnSeries.single (1 : ℤ) (1 : ℚ))
+            (HahnSeries.single (1 : ℤ) (1 : ℚ)) (n - k)) =
+      TauCeti.qPochhammer (HahnSeries.single (1 : ℤ) (1 : ℚ))
+        (HahnSeries.single (1 : ℤ) (1 : ℚ)) n := by
   let qX : LaurentSeries ℚ := HahnSeries.single (1 : ℤ) (1 : ℚ)
+  change qBinom qX n k *
+      (TauCeti.qPochhammer qX qX k * TauCeti.qPochhammer qX qX (n - k)) =
+    TauCeti.qPochhammer qX qX n
   induction k with
-  | zero => simp [qPochhammer_zero]
+  | zero => simp [TauCeti.qPochhammer_zero]
   | succ k ih =>
     have hstep :
         qBinom qX n (k + 1) * (1 - qX ^ (k + 1)) = qBinom qX n k * (1 - qX ^ (n - k)) := by
@@ -83,18 +114,20 @@ private lemma qBinom_mul_qPochhammer' (n k : ℕ) (hk : k ≤ n) :
             = -(qBinom qX n (k + 1) * (qX ^ (k + 1) - 1)) := by ring
         _ = -(qBinom qX n k * (qX ^ (n - k) - 1)) := by rw [hring]
         _ = qBinom qX n k * (1 - qX ^ (n - k)) := by ring
-    have hc1 : qX ^ (k + 1) = HahnSeries.single ((k : ℤ) + 1) (1 : ℚ) := by
-      simp [qX, show ((k + 1 : ℕ) : ℤ) = (k : ℤ) + 1 by push_cast; ring]
-    have hc2 : qX ^ (n - k) = HahnSeries.single (((n - (k + 1) : ℕ) : ℤ) + 1) (1 : ℚ) := by
-      simp [qX, show ((n - k : ℕ) : ℤ) = ((n - (k + 1) : ℕ) : ℤ) + 1 by omega]
-    rw [qPochhammer_succ k, ← hc1, show qBinom qX n (k + 1) *
-        (qPochhammer k * (1 - qX ^ (k + 1)) * qPochhammer (n - (k + 1))) =
+    have hsucc : ∀ m : ℕ,
+        TauCeti.qPochhammer qX qX (m + 1) = TauCeti.qPochhammer qX qX m * (1 - qX ^ (m + 1)) :=
+      fun m ↦ by rw [TauCeti.qPochhammer_succ, ← pow_succ']
+    rw [hsucc k, show qBinom qX n (k + 1) *
+        (TauCeti.qPochhammer qX qX k * (1 - qX ^ (k + 1)) *
+          TauCeti.qPochhammer qX qX (n - (k + 1))) =
       (qBinom qX n (k + 1) * (1 - qX ^ (k + 1))) *
-        (qPochhammer k * qPochhammer (n - (k + 1))) by ring, hstep,
-      show qBinom qX n k * (1 - qX ^ (n - k)) * (qPochhammer k * qPochhammer (n - (k + 1))) =
-        qBinom qX n k * (qPochhammer k * (qPochhammer (n - (k + 1)) * (1 - qX ^ (n - k)))) by
-        ring,
-      hc2, ← qPochhammer_succ (n - (k + 1)), show n - (k + 1) + 1 = n - k by omega]
+        (TauCeti.qPochhammer qX qX k * TauCeti.qPochhammer qX qX (n - (k + 1))) by ring, hstep,
+      show qBinom qX n k * (1 - qX ^ (n - k)) *
+          (TauCeti.qPochhammer qX qX k * TauCeti.qPochhammer qX qX (n - (k + 1))) =
+        qBinom qX n k * (TauCeti.qPochhammer qX qX k *
+          (TauCeti.qPochhammer qX qX (n - (k + 1)) * (1 - qX ^ (n - (k + 1) + 1)))) by
+        rw [show n - (k + 1) + 1 = n - k by omega]; ring,
+      ← hsucc (n - (k + 1)), show n - (k + 1) + 1 = n - k by omega]
     exact ih (Nat.le_of_succ_le hk)
 
 /-- For any one-vertex loopless quiver `Q` and dimension vector `d`, the nullcone counting
@@ -162,8 +195,8 @@ theorem nilpotentRepStackVol_of_unique_isEmpty (Q : Type*) [Quiver Q] [Unique Q]
       rw [ite_eq_right hd_ne] at hsum
       let E := Fintype.piFinset fun i : Q ↦ Finset.Iic (d_n i)
       let eEquiv : Finset.Iic n ≃ { e : Q → ℕ // e ∈ E } :=
-        { toFun := fun k ↦ ⟨fun _ ↦ k.1, Fintype.mem_piFinset.mpr fun _ ↦ k.2⟩
-          invFun := fun e ↦ ⟨e.1 default, Fintype.mem_piFinset.mp e.2 default⟩
+        { toFun := fun k ↦ ⟨fun _ ↦ k.val, Fintype.mem_piFinset.mpr fun _ ↦ k.property⟩
+          invFun := fun e ↦ ⟨e.val default, Fintype.mem_piFinset.mp e.property default⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun e ↦ Subtype.ext (funext fun i ↦ by rw [Unique.eq_default i]) }
       have hsum' :
@@ -175,19 +208,19 @@ theorem nilpotentRepStackVol_of_unique_isEmpty (Q : Type*) [Quiver Q] [Unique Q]
         rw [← Finset.sum_coe_sort (Finset.Iic n)]
         rw [Fintype.sum_equiv eEquiv _ _ fun k ↦ ?_]
         · exact hsum
-        · have hsub : d_n - (fun _ : Q ↦ k.1) = fun _ : Q ↦ n - k.1 := rfl
-          have hvec : vecInvQPochhammer (fun _ : Q ↦ k.1) = invQPochhammer k.1 := by
+        · have hsub : d_n - (fun _ : Q ↦ k.val) = fun _ : Q ↦ n - k.val := rfl
+          have hvec : vecInvQPochhammer (fun _ : Q ↦ k.val) = invQPochhammer k.val := by
             rw [vecInvQPochhammer_def, Finset.univ_unique, Finset.prod_singleton]
-          have heul : TauCeti.eulerForm Q (Nat.cast ∘ (fun _ : Q ↦ n - k.1))
-              (Nat.cast ∘ (fun _ : Q ↦ k.1)) = ((n - k.1 : ℕ) : ℤ) * (k.1 : ℤ) :=
+          have heul : TauCeti.eulerForm Q (Nat.cast ∘ (fun _ : Q ↦ n - k.val))
+              (Nat.cast ∘ (fun _ : Q ↦ k.val)) = ((n - k.val : ℕ) : ℤ) * (k.val : ℤ) :=
             eulerForm_unique_isEmpty _ _
-          change nilpotentRepStackVol Q (fun _ ↦ n - k.1) *
-              HahnSeries.single (-(((n - k.1 : ℕ) : ℤ) * (k.1 : ℤ))) 1 *
-              invQPochhammer k.1 =
-            nilpotentRepStackVol Q (d_n - (fun _ ↦ k.1)) *
-              HahnSeries.single (-TauCeti.eulerForm Q (Nat.cast ∘ (d_n - (fun _ ↦ k.1)))
-                (Nat.cast ∘ (fun _ ↦ k.1))) 1 *
-              vecInvQPochhammer (fun _ ↦ k.1)
+          change nilpotentRepStackVol Q (fun _ ↦ n - k.val) *
+              HahnSeries.single (-(((n - k.val : ℕ) : ℤ) * (k.val : ℤ))) 1 *
+              invQPochhammer k.val =
+            nilpotentRepStackVol Q (d_n - (fun _ ↦ k.val)) *
+              HahnSeries.single (-TauCeti.eulerForm Q (Nat.cast ∘ (d_n - (fun _ ↦ k.val)))
+                (Nat.cast ∘ (fun _ ↦ k.val))) 1 *
+              vecInvQPochhammer (fun _ ↦ k.val)
           rw [hsub, hvec, heul]
       rw [← Finset.insert_erase (Finset.mem_Iic.mpr (Nat.zero_le n)),
         Finset.sum_insert (Finset.notMem_erase 0 _)] at hsum'
@@ -281,16 +314,17 @@ theorem nilpotentRepStackVol_of_unique_isEmpty (Q : Type*) [Quiver Q] [Unique Q]
             apply mul_right_cancel₀
               (mul_ne_zero (qPochhammer_ne_zero' k) (qPochhammer_ne_zero' (n - k)))
             calc
-              ((qPochhammer (n - k))⁻¹ * (qPochhammer k)⁻¹) *
-                  (qPochhammer k * qPochhammer (n - k))
-                  = ((qPochhammer (n - k))⁻¹ * qPochhammer (n - k)) *
-                      ((qPochhammer k)⁻¹ * qPochhammer k) := by ring
+              ((TauCeti.qPochhammer qX qX (n - k))⁻¹ * (TauCeti.qPochhammer qX qX k)⁻¹) *
+                  (TauCeti.qPochhammer qX qX k * TauCeti.qPochhammer qX qX (n - k))
+                  = ((TauCeti.qPochhammer qX qX (n - k))⁻¹ * TauCeti.qPochhammer qX qX (n - k)) *
+                      ((TauCeti.qPochhammer qX qX k)⁻¹ * TauCeti.qPochhammer qX qX k) := by ring
               _ = 1 := by
                   rw [inv_mul_cancel₀ (qPochhammer_ne_zero' (n - k)),
                     inv_mul_cancel₀ (qPochhammer_ne_zero' k), mul_one]
-              _ = (qPochhammer n)⁻¹ * qPochhammer n :=
+              _ = (TauCeti.qPochhammer qX qX n)⁻¹ * TauCeti.qPochhammer qX qX n :=
                   (inv_mul_cancel₀ (qPochhammer_ne_zero' n)).symm
-              _ = ((qPochhammer n)⁻¹ * qBinom qX n k) * (qPochhammer k * qPochhammer (n - k)) := by
+              _ = ((TauCeti.qPochhammer qX qX n)⁻¹ * qBinom qX n k) *
+                    (TauCeti.qPochhammer qX qX k * TauCeti.qPochhammer qX qX (n - k)) := by
                   rw [mul_assoc, qBinom_mul_qPochhammer' n k hkn]
           have hsign : (-1 : LaurentSeries ℚ) ^ (n - k) =
               (-1 : LaurentSeries ℚ) ^ n * (-1 : LaurentSeries ℚ) ^ k := by

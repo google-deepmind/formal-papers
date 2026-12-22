@@ -12,6 +12,7 @@ import Mathlib.Analysis.Complex.PhragmenLindelof
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 
@@ -39,6 +40,11 @@ and the weighted half-line integrals of its summands converge absolutely.
 * `Complex.eq_tsum_besselHermite_of_expType_two`: **Grozev–Rahman Hermite cardinal interpolation
   theorem** on $\mathbb{C}$ for even entire functions of exponential type at most $2$ with cubic
   real-axis decay.
+
+## References
+
+* Felipe Gonçalves, João Paulo Ferreira, *On a Sharp Fourier Extension Inequality on the Circle
+  with Lacunary Spectrum*, arXiv:2510.20934 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1207,7 +1213,7 @@ theorem eq_tsum_besselHermite_of_expType_two {F : ℂ → ℂ} (hF_diff : Differ
     have hJ1_ne : besselJ 1 ζ ≠ 0 := fun h0 ↦ by rw [h0, norm_zero] at hlow; linarith
     have hJ1_sq_ge : Real.exp (2 * |ζ.im|) / (128 * π * R_N) ≤ ‖besselJ 1 ζ‖ ^ 2 := by
       have hsq' := pow_le_pow_left₀ hlow_pos.le hlow 2
-      rw [div_pow, ← Real.exp_nat_mul, Nat.cast_ofNat, mul_pow,
+      rw [div_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat, mul_pow,
         Real.sq_sqrt (mul_pos Real.pi_pos hζ_pos).le] at hsq'
       exact (div_le_div_of_nonneg_left (Real.exp_pos _).le (by positivity)
         (by nlinarith [Real.pi_pos])).trans hsq'

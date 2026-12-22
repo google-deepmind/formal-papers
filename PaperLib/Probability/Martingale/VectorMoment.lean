@@ -50,6 +50,9 @@ for $\mathfrak{p} \in [1, 2]$.
 ## References
 
 * Liu and Zhou (2025, Lemma 4.3).
+* Haoxuan Wang, Yuchen Fang, Sen Na, *TR-SSQP: A Trust-Region Method for Constrained Stochastic
+  Optimization under Heavy-Tailed Noise*, arXiv:2609.30732 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

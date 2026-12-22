@@ -65,6 +65,8 @@ order-six cardinality spectrum.
   `doi:10.1016/c2014-0-03412-0`.
 - R. A. Horn and C. R. Johnson, *Matrix Analysis*, Cambridge University Press (2012),
   `doi:10.1017/cbo9781139020411`.
+* Aishwarya P. Das, Durgesh Kumar, *A Quantum Latin Square of Order Six with Cardinality 29*,
+  arXiv:2608.12607 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

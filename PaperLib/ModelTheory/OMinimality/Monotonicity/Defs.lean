@@ -397,7 +397,7 @@ theorem subset_or_disjoint_of_disjoint_frontier {L : Language} {M : Type*} [Line
     by_contra fun hn ↦ disjoint_left.mp hd hzJ ⟨subset_closure hzT, hn⟩
   have hpre : ∀ W : Set M,
       ((Subtype.val : Set.Icc (min x y) (max x y) → M) ⁻¹' (W ∩ Set.Icc (min x y) (max x y))) =
-        Subtype.val ⁻¹' W := fun W ↦ Set.ext fun z ↦ ⟨fun h ↦ h.1, fun h ↦ ⟨h, z.2⟩⟩
+        Subtype.val ⁻¹' W := fun W ↦ Set.ext fun z ↦ ⟨fun h ↦ h.1, fun h ↦ ⟨h, z.property⟩⟩
   have hSc : (Set.univ : Set M).Definable₁ L Sᶜ := hS.compl
   refine not_exists_definable₁_open_partition_Icc (L := L) min_le_max
     ⟨interior S ∩ Set.Icc (min x y) (max x y), interior Sᶜ ∩ Set.Icc (min x y) (max x y),
@@ -407,8 +407,8 @@ theorem subset_or_disjoint_of_disjoint_frontier {L : Language} {M : Type*} [Line
       ⟨y, hmem_int hyJ hdisj hyS, min_le_right x y, le_max_right x y⟩,
       ⟨x, hmem_int hxJ (frontier_compl S ▸ hdisj) hxS, min_le_left x y, le_max_left x y⟩,
       disjoint_left.mpr fun _ hzU hzV ↦ (interior_subset hzV.1) (interior_subset hzU.1), ?_,
-      (hpre (interior S)).symm ▸ isOpen_interior.preimage continuous_subtype_val,
-      (hpre (interior Sᶜ)).symm ▸ isOpen_interior.preimage continuous_subtype_val⟩
+      (hpre (interior S)).symm ▸ isOpen_interior.preimage continuous_subtypeVal,
+      (hpre (interior Sᶜ)).symm ▸ isOpen_interior.preimage continuous_subtypeVal⟩
   ext z; exact ⟨fun hz ↦ (em (z ∈ S)).elim (fun hzS ↦ Or.inl ⟨hmem_int (hIcc_J hz) hdisj hzS, hz⟩)
     fun hzS ↦ Or.inr ⟨hmem_int (hIcc_J hz) (frontier_compl S ▸ hdisj) hzS, hz⟩,
     fun h ↦ h.elim And.right And.right⟩

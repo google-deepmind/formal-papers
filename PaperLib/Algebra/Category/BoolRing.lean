@@ -29,6 +29,11 @@ adjointness over `CommAlgCat (ZMod 2)`.
   `BoolRing.instHasColimits`, `BoolRing.isTerminalPUnit`, `BoolRing.isInitialZModTwo`,
   `BoolRing.not_isLeftAdjoint_forget₂`, `BoolRing.forget₂CompIdemIso`, `BoolRing.toCommAlgF2Adj`:
   Booleanization adjunction, completeness/cocompleteness, and `𝔽₂`-algebra right adjoint.
+
+## References
+
+* Pelle Brooke Borgeke, *SAT Solving by Multiplication in and Addition out of Clauses*,
+  arXiv:2610.30523 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -165,10 +170,11 @@ instance instCoeOut : CoeOut (IdemCarrier R) R := ⟨Subtype.val⟩
 @[ext] theorem ext {e f : IdemCarrier R} (h : (e : R) = (f : R)) : e = f := Subtype.ext h
 
 /-- An element `e : IdemCarrier R` is idempotent in `R`. -/
-theorem prop (e : IdemCarrier R) : IsIdempotentElem (e : R) := e.2
+theorem prop (e : IdemCarrier R) : IsIdempotentElem (e : R) := e.property
 
 /-- Multiplying the coercion of `e : IdemCarrier R` by itself yields `(e : R)`. -/
-@[simp, grind =] theorem mul_self_coe (e : IdemCarrier R) : (e : R) * (e : R) = (e : R) := e.2
+@[simp, grind =] theorem mul_self_coe (e : IdemCarrier R) : (e : R) * (e : R) = (e : R) :=
+  e.property
 
 /-- The zero idempotent `0` in `IdemCarrier R`. -/
 instance instZero : Zero (IdemCarrier R) := ⟨⟨0, IsIdempotentElem.zero⟩⟩
@@ -180,7 +186,7 @@ instance instOne : One (IdemCarrier R) := ⟨⟨1, IsIdempotentElem.one⟩⟩
 instance instAdd : Add (IdemCarrier R) where
   add e f := ⟨(e : R) + f - 2 * e * f, by
     rw [IsIdempotentElem]
-    linear_combination (1 - 4 * (f : R) + 4 * f * f) * e.2.eq + f.2.eq⟩
+    linear_combination (1 - 4 * (f : R) + 4 * f * f) * e.property.eq + f.property.eq⟩
 
 /-- Negation on `IdemCarrier R` is the identity map, since `e ⊕ e = 0`. -/
 instance instNeg : Neg (IdemCarrier R) where neg e := e
@@ -190,7 +196,7 @@ instance instSub : Sub (IdemCarrier R) where sub e f := e + f
 
 /-- Multiplication on `IdemCarrier R` inherited from ambient multiplication in `R`. -/
 instance instMul : Mul (IdemCarrier R) where
-  mul e f := ⟨(e : R) * f, e.2.mul_of_commute (Commute.all (e : R) f) f.2⟩
+  mul e f := ⟨(e : R) * f, e.property.mul_of_commute (Commute.all (e : R) f) f.property⟩
 
 /-- Coercion of `0 : IdemCarrier R` to `R`. -/
 @[simp, grind =] theorem coe_zero : ((0 : IdemCarrier R) : R) = 0 := rfl
@@ -226,7 +232,7 @@ instance instBooleanRing : BooleanRing (IdemCarrier R) where
     ring)
   neg_add_cancel a := ext (by
     simp only [coe_add, coe_neg, coe_zero]
-    linear_combination -2 * a.2.eq)
+    linear_combination -2 * a.property.eq)
   sub_eq_add_neg _ _ := rfl
   nsmul := nsmulRec
   zsmul := zsmulRec
@@ -237,15 +243,15 @@ instance instBooleanRing : BooleanRing (IdemCarrier R) where
   mul_zero a := ext (mul_zero (a : R))
   left_distrib a b c := ext (by
     simp only [coe_mul, coe_add]
-    linear_combination 2 * (b : R) * c * a.2.eq)
+    linear_combination 2 * (b : R) * c * a.property.eq)
   right_distrib a b c := ext (by
     simp only [coe_mul, coe_add]
-    linear_combination 2 * (a : R) * b * c.2.eq)
-  isIdempotentElem a := ext a.2
+    linear_combination 2 * (a : R) * b * c.property.eq)
+  isIdempotentElem a := ext a.property
 
 /-- Restriction of a ring homomorphism `φ : R →+* S` to Boolean rings of idempotents. -/
 def map {S : Type v} [CommRing S] (φ : R →+* S) : IdemCarrier R →+* IdemCarrier S where
-  toFun e := ⟨φ (e : R), e.2.map φ⟩
+  toFun e := ⟨φ (e : R), e.property.map φ⟩
   map_one' := Subtype.ext (map_one φ)
   map_mul' e f := Subtype.ext (map_mul φ (e : R) f)
   map_zero' := Subtype.ext (map_zero φ)
@@ -255,7 +261,7 @@ def map {S : Type v} [CommRing S] (φ : R →+* S) : IdemCarrier R →+* IdemCar
 
 /-- Definitional unfolding of `IdemCarrier.map φ`. -/
 theorem map_def {S : Type v} [CommRing S] (φ : R →+* S) :
-    (map φ : IdemCarrier R → IdemCarrier S) = fun e ↦ ⟨φ (e : R), e.2.map φ⟩ := rfl
+    (map φ : IdemCarrier R → IdemCarrier S) = fun e ↦ ⟨φ (e : R), e.property.map φ⟩ := rfl
 
 /-- Coercion of `IdemCarrier.map φ e` to `S`. -/
 @[simp, grind =] theorem coe_map_apply {S : Type v} [CommRing S] (φ : R →+* S)
@@ -353,17 +359,17 @@ ring under the ambient ring operations of `A`. -/
 instance instBooleanRingIdemSubalgebraF2 (A : Type u) [CommRing A] [Algebra (ZMod 2) A] :
     BooleanRing (idemSubalgebraF2 A) where
   toRing := (idemSubalgebraF2 A).toRing
-  isIdempotentElem x := Subtype.ext x.2
+  isIdempotentElem x := Subtype.ext x.property
 
 /-- The idempotent subalgebra functor `Idem_{𝔽₂} : CommAlgCat (ZMod 2) ⥤ BoolRing`. -/
 def idemF2Functor : CommAlgCat.{u} (ZMod 2) ⥤ BoolRing.{u} where
   obj A := BoolRing.of (idemSubalgebraF2 A)
   map {A B} f := BoolRing.ofHom (R := idemSubalgebraF2 A) (S := idemSubalgebraF2 B)
-    { toFun x := ⟨f.hom x.1, x.2.map f.hom.toRingHom⟩
+    { toFun x := ⟨f.hom x.val, x.property.map f.hom.toRingHom⟩
       map_one' := Subtype.ext (map_one f.hom)
-      map_mul' x y := Subtype.ext (map_mul f.hom x.1 y.1)
+      map_mul' x y := Subtype.ext (map_mul f.hom x.val y.val)
       map_zero' := Subtype.ext (map_zero f.hom)
-      map_add' x y := Subtype.ext (map_add f.hom x.1 y.1) }
+      map_add' x y := Subtype.ext (map_add f.hom x.val y.val) }
   map_id _ := BoolRing.hom_ext (RingHom.ext fun _ ↦ rfl)
   map_comp _ _ := BoolRing.hom_ext (RingHom.ext fun _ ↦ rfl)
 
@@ -373,7 +379,7 @@ def idemF2Functor : CommAlgCat.{u} (ZMod 2) ⥤ BoolRing.{u} where
 
 /-- Pointwise coercion of `idemF2Functor.map f`. -/
 @[simp, grind =] theorem coe_idemF2Functor_map_apply {A B : CommAlgCat.{u} (ZMod 2)} (f : A ⟶ B)
-    (x : idemSubalgebraF2 A) : Subtype.val ((idemF2Functor.map f).hom x) = f x.1 := rfl
+    (x : idemSubalgebraF2 A) : Subtype.val ((idemF2Functor.map f).hom x) = f x.val := rfl
 end CommAlgCat
 namespace BoolRing
 /-! ### Full/faithful forgetful functor, isomorphism reflection, and monomorphisms -/
@@ -426,7 +432,7 @@ theorem mono_iff_injective {A B : BoolRing.{u}} (f : A ⟶ B) :
   let K : Subring P := (f.hom.comp (RingHom.fst A A)).eqLocus (f.hom.comp (RingHom.snd A A))
   let p₁ : of K ⟶ A := ofHom (R := K) (S := A) ((RingHom.fst A A).comp K.subtype)
   let p₂ : of K ⟶ A := ofHom (R := K) (S := A) ((RingHom.snd A A).comp K.subtype)
-  have hp : p₁ ≫ f = p₂ ≫ f := hom_ext (RingHom.ext fun z ↦ z.2)
+  have hp : p₁ ≫ f = p₂ ≫ f := hom_ext (RingHom.ext fun z ↦ z.property)
   exact congrArg (fun g : of K ⟶ A ↦ g.hom ⟨(x, y), hxy⟩) ((cancel_mono f).mp hp)
 
 /-! ### Stone surjectivity of epimorphisms and balancedness of `BoolRing` -/
@@ -542,7 +548,7 @@ theorem surjective_of_epi {A B : BoolRing.{u}} (f : A ⟶ B) [hf : Epi f] :
     have hsum : (s₁ : B) + (s₂ : B) = 1 := congrArg Subtype.val hs12
     have hb_eq : b = (s₂ : B) := by
       linear_combination -b * hsum + hs₁_mul - hs₂_mul
-    exact hb_not_mem (hb_eq ▸ s₂.2)
+    exact hb_not_mem (hb_eq ▸ s₂.property)
   obtain ⟨𝔪, h𝔪_max, hK_le_𝔪⟩ := Ideal.exists_le_maximal (K₁ ⊔ K₂) hK_ne_top
   obtain ⟨𝔫₁, h𝔫₁_max, hI₁_le⟩ :=
     Ideal.exists_le_maximal _ (sup_map_span_ne_top h𝔪_max (le_sup_left.trans hK_le_𝔪))
@@ -897,11 +903,10 @@ def toCommAlgF2 : BoolRing.{u} ⥤ CommAlgCat.{u} (ZMod 2) where
     let _ : Algebra (ZMod 2) B := BooleanRing.toZModTwoAlgebra B
     CommAlgCat.of (ZMod 2) B
   map {B C} f :=
-    let algB : Algebra (ZMod 2) B := BooleanRing.toZModTwoAlgebra B
-    let algC : Algebra (ZMod 2) C := BooleanRing.toZModTwoAlgebra C
-    @CommAlgCat.ofHom (ZMod 2) _ B C _ algB _ algC
-      (@AlgHom.mk (ZMod 2) B C _ _ _ algB algC f.hom
-        (@BooleanRing.zmodTwo_commutes B C _ algB _ algC f.hom))
+    let _ : Algebra (ZMod 2) B := BooleanRing.toZModTwoAlgebra B
+    let _ : Algebra (ZMod 2) C := BooleanRing.toZModTwoAlgebra C
+    CommAlgCat.ofHom (R := ZMod 2) (X := B) (Y := C)
+      { f.hom with commutes' := BooleanRing.zmodTwo_commutes f.hom }
   map_id B :=
     let algB : Algebra (ZMod 2) B := BooleanRing.toZModTwoAlgebra B
     @CommAlgCat.hom_ext (ZMod 2) _ (@CommAlgCat.of (ZMod 2) _ B _ algB)
@@ -952,7 +957,7 @@ def toCommAlgF2Adj : toCommAlgF2.{u} ⊣ CommAlgCat.idemF2Functor.{u} :=
             let φ : toCommAlgF2.obj B →+* A :=
               (CommAlgCat.idemSubalgebraF2 A).val.toRingHom.comp g.hom
             CommAlgCat.ofHom (X := toCommAlgF2.obj B) (Y := A)
-              ⟨φ, BooleanRing.zmodTwo_commutes φ⟩
+              { φ with commutes' := BooleanRing.zmodTwo_commutes φ }
           left_inv _ := CommAlgCat.hom_ext (AlgHom.ext fun _ ↦ rfl)
           right_inv _ := hom_ext (RingHom.ext fun _ ↦ Subtype.ext rfl) }
       homEquiv_naturality_left_symm _ _ := CommAlgCat.hom_ext (AlgHom.ext fun _ ↦ rfl)

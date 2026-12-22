@@ -6,6 +6,7 @@ public import PaperLib.NumberTheory.ExplicitPrimeAbundancy.HannKernel
 import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
+import TauCeti.NumberTheory.LFunctions.Zeros.Completion.Basic
 import PaperLib.NumberTheory.ExplicitPrimeAbundancy.RiemannHeightCert
 
 /-!
@@ -29,6 +30,16 @@ open ArithmeticFunction hiding log id
 namespace Nat.ExplicitPrimeAbundancy
 
 /-! ### Digamma Tail and Zero Sum Bounds on $\mathrm{Re}\,s = 2$ -/
+
+private lemma toNat_divisor_zetaEntireCompletion_one_sub (ρ : ℂ) :
+    (MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ (1 - ρ)).toNat =
+      (MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ ρ).toNat := by
+  have h :=
+    TauCeti.LFunctions.riemannZetaData_hasFunctionalEquation.divisor_entireCompletion_one_sub
+      TauCeti.LFunctions.riemannZetaData_hasMeromorphicContinuation ρ
+  rw [TauCeti.LFunctions.riemannZetaData_dual,
+    TauCeti.LFunctions.riemannZetaData_entireCompletion] at h
+  exact congrArg Int.toNat h
 
 private lemma integral_digamma_tail {x h : ℝ} (hh : 0 < h) (hx : Real.exp h < x) :
     let G : ℕ → ℝ → ℂ := fun k t ↦
@@ -222,7 +233,9 @@ private lemma bound_paired_inv_on_two (ρ : zetaZeroSupport) (t : ℝ) :
     ‖(((2 : ℂ) + (t : ℂ) * I - (ρ : ℂ))⁻¹ +
         ((2 : ℂ) + (t : ℂ) * I - (1 - (ρ : ℂ)))⁻¹)‖ ≤
       10 * (1 + t ^ 2) / ‖(ρ : ℂ)‖ ^ 2 := by
-  have hρ := re_pos_and_lt_one_of_zetaEntireCompletion_eq_zero (mem_zetaZeroSupport_iff.mp ρ.2)
+  have hρ := Set.mem_Ioo.mp
+    (TauCeti.LFunctions.re_mem_Ioo_of_zetaEntireCompletion_eq_zero
+      (mem_zetaZeroSupport_iff.mp ρ.property))
   have him_gt : (27 / 2 : ℝ) < |(ρ : ℂ).im| := abs_im_gt_of_zetaZeroSupport ρ
   set s : ℂ := (2 : ℂ) + (t : ℂ) * I
   set β : ℝ := (ρ : ℂ).re
@@ -309,15 +322,17 @@ private lemma bound_paired_inv_on_two (ρ : zetaZeroSupport) (t : ℝ) :
 
 private lemma summable_hannKernel_div_zero {x h : ℝ} (hh : 0 < h) (hx1 : 1 ≤ x) :
     Summable (fun ρ : zetaZeroSupport ↦
-      (zetaZeroMult ρ : ℝ) * x ^ (ρ : ℂ).re *
-          (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)) := by
+      ((MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ ρ).toNat : ℝ) *
+        x ^ (ρ : ℂ).re * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)) := by
   set w : ℝ := 2 * Real.pi / h
   have hw_pos : 0 < w := by dsimp [w]; positivity
   set C : ℝ := max (1 + 2 * (w ^ 2 + 1)) (4 * w ^ 3 / Real.pi)
   have hC0 : 0 ≤ C := le_trans (by positivity) (le_max_left _ _)
   refine Summable.of_nonneg_of_le (fun ρ ↦ by positivity) (fun ρ ↦ ?_)
     ((summable_zetaZeroMult_div_norm_sq.mul_left x).mul_right C)
-  have hρ := re_pos_and_lt_one_of_zetaEntireCompletion_eq_zero (mem_zetaZeroSupport_iff.mp ρ.2)
+  have hρ := Set.mem_Ioo.mp
+    (TauCeti.LFunctions.re_mem_Ioo_of_zetaEntireCompletion_eq_zero
+      (mem_zetaZeroSupport_iff.mp ρ.property))
   have him_gt : (27 / 2 : ℝ) < |(ρ : ℂ).im| := abs_im_gt_of_zetaZeroSupport ρ
   have hγ1 : 1 ≤ (ρ : ℂ).im ^ 2 := by
     have : (1 : ℝ) ≤ |(ρ : ℂ).im| := by linarith
@@ -355,32 +370,36 @@ private lemma summable_hannKernel_div_zero {x h : ℝ} (hh : 0 < h) (hx1 : 1 ≤
   have hx_le : x ^ (ρ : ℂ).re ≤ x := by
     calc x ^ (ρ : ℂ).re ≤ x ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le hx1 hρ.2.le
       _ = x := Real.rpow_one x
-  calc (zetaZeroMult ρ : ℝ) * x ^ (ρ : ℂ).re *
+  set m : ℕ := (MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ ρ).toNat
+  calc (m : ℝ) * x ^ (ρ : ℂ).re *
         (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
-      ≤ (zetaZeroMult ρ : ℝ) * x * (C / ‖(ρ : ℂ)‖ ^ 2) := by
+      ≤ (m : ℝ) * x * (C / ‖(ρ : ℂ)‖ ^ 2) := by
         refine mul_le_mul (mul_le_mul_of_nonneg_left hx_le (Nat.cast_nonneg _)) hkern
           (by positivity) (by positivity)
-    _ = x * ((zetaZeroMult ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2) * C := by ring
+    _ = x * ((m : ℝ) / ‖(ρ : ℂ)‖ ^ 2) * C := by ring
 
 private lemma integral_zero_sum {x h : ℝ} (hh : 0 < h) (hx : Real.exp h < x) :
     let Z : zetaZeroSupport → ℝ → ℂ := fun ρ t ↦
-      -(1 / 2 : ℂ) * (zetaZeroMult ρ : ℂ) *
+      -(1 / 2 : ℂ) *
+        ((MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ ρ).toNat : ℂ) *
         ((((2 : ℂ) + (t : ℂ) * I - (ρ : ℂ))⁻¹ +
           ((2 : ℂ) + (t : ℂ) * I - (1 - (ρ : ℂ)))⁻¹) *
           (x : ℂ) ^ ((2 : ℂ) + (t : ℂ) * I) *
           (hannKernel h ((2 : ℂ) + (t : ℂ) * I) / ((2 : ℂ) + (t : ℂ) * I)))
     Integrable (fun t : ℝ ↦ ∑' ρ : zetaZeroSupport, Z ρ t) ∧
     -(∑' ρ : zetaZeroSupport,
-        (zetaZeroMult ρ : ℝ) * x ^ (ρ : ℂ).re *
-          (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)) ≤
+        ((MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ ρ).toNat : ℝ) *
+          x ^ (ρ : ℂ).re * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)) ≤
       (((2 * Real.pi : ℝ)⁻¹ : ℂ) * ∫ t : ℝ, ∑' ρ : zetaZeroSupport, Z ρ t).re := by
   intro Z
+  let m : ℂ → ℕ := fun ρ ↦
+    (MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ ρ).toNat
   have hx0 : 0 < x := lt_trans (Real.exp_pos h) hx
   have hx1 : 1 ≤ x := le_trans (Real.one_le_exp hh.le) hx.le
   obtain ⟨C, hC0, hC⟩ := exists_bound_hannKernel_div_two hh
   have hZ_bound : ∀ (ρ : zetaZeroSupport) (t : ℝ),
       ‖Z ρ t‖ ≤
-        (5 * x ^ (2 : ℝ) * C * ((zetaZeroMult ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2)) / (1 + t ^ 2) := by
+        (5 * x ^ (2 : ℝ) * C * ((m ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2)) / (1 + t ^ 2) := by
     intro ρ t
     dsimp [Z]
     set s : ℂ := (2 : ℂ) + (t : ℂ) * I
@@ -395,18 +414,19 @@ private lemma integral_zero_sum {x h : ℝ} (hh : 0 < h) (hx : Real.exp h < x) :
         (10 * (1 + t ^ 2) / ‖(ρ : ℂ)‖ ^ 2) * x ^ (2 : ℝ) * (C / (1 + t ^ 2) ^ 2) :=
       mul_le_mul (mul_le_mul_of_nonneg_right hpair (by positivity)) (hC t) (norm_nonneg _)
         (by positivity)
-    calc (1 / 2 : ℝ) * (zetaZeroMult ρ : ℝ) *
+    calc (1 / 2 : ℝ) * (m ρ : ℝ) *
             (‖(s - (ρ : ℂ))⁻¹ + (s - (1 - (ρ : ℂ)))⁻¹‖ *
               x ^ (2 : ℝ) * ‖hannKernel h s / s‖)
-        ≤ (1 / 2 : ℝ) * (zetaZeroMult ρ : ℝ) *
+        ≤ (1 / 2 : ℝ) * (m ρ : ℝ) *
             ((10 * (1 + t ^ 2) / ‖(ρ : ℂ)‖ ^ 2) * x ^ (2 : ℝ) * (C / (1 + t ^ 2) ^ 2)) :=
           mul_le_mul_of_nonneg_left h1 (by positivity)
-      _ = (5 * x ^ (2 : ℝ) * C *
-          ((zetaZeroMult ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2)) / (1 + t ^ 2) := by
+      _ = (5 * x ^ (2 : ℝ) * C * ((m ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2)) / (1 + t ^ 2) := by
           field_simp [(by positivity : (0 : ℝ) < 1 + t ^ 2).ne']; ring
   have hZ_cont : ∀ ρ : zetaZeroSupport, Continuous (Z ρ) := by
     intro ρ
-    have hρ := re_pos_and_lt_one_of_zetaEntireCompletion_eq_zero (mem_zetaZeroSupport_iff.mp ρ.2)
+    have hρ := Set.mem_Ioo.mp
+      (TauCeti.LFunctions.re_mem_Ioo_of_zetaEntireCompletion_eq_zero
+        (mem_zetaZeroSupport_iff.mp ρ.property))
     dsimp [Z]
     refine Continuous.mul continuous_const (Continuous.mul (Continuous.mul ?_ ?_) ?_)
     · refine (Continuous.inv₀ (by fun_prop) fun t ↦ ?_).add
@@ -419,10 +439,9 @@ private lemma integral_zero_sum {x h : ℝ} (hh : 0 < h) (hx : Real.exp h < x) :
   have hZ_int : ∀ ρ : zetaZeroSupport, Integrable (Z ρ) := by
     intro ρ
     have hbase : Integrable (fun t : ℝ ↦
-        (5 * x ^ (2 : ℝ) * C *
-          ((zetaZeroMult ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2)) / (1 + t ^ 2)) := by
+        (5 * x ^ (2 : ℝ) * C * ((m ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2)) / (1 + t ^ 2)) := by
       convert integrable_inv_one_add_sq.const_mul
-        (5 * x ^ (2 : ℝ) * C * ((zetaZeroMult ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2)) using 1
+        (5 * x ^ (2 : ℝ) * C * ((m ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2)) using 1
       ext t; ring
     exact hbase.mono' (hZ_cont ρ).aestronglyMeasurable (Eventually.of_forall fun t ↦ hZ_bound ρ t)
   have hsum_norm : Summable (fun ρ : zetaZeroSupport ↦ ∫ t : ℝ, ‖Z ρ t‖) := by
@@ -431,32 +450,30 @@ private lemma integral_zero_sum {x h : ℝ} (hh : 0 < h) (hx : Real.exp h < x) :
       (fun ρ ↦ integral_nonneg fun _ ↦ norm_nonneg _) (fun ρ ↦ ?_)
       (summable_zetaZeroMult_div_norm_sq.mul_left K0)
     have hbase : Integrable (fun t : ℝ ↦
-        (5 * x ^ (2 : ℝ) * C *
-          ((zetaZeroMult ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2)) / (1 + t ^ 2)) := by
+        (5 * x ^ (2 : ℝ) * C * ((m ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2)) / (1 + t ^ 2)) := by
       convert integrable_inv_one_add_sq.const_mul
-        (5 * x ^ (2 : ℝ) * C * ((zetaZeroMult ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2)) using 1
+        (5 * x ^ (2 : ℝ) * C * ((m ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2)) using 1
       ext t; ring
     have hle := integral_mono (hZ_int ρ).norm hbase (hZ_bound ρ)
     calc ∫ t : ℝ, ‖Z ρ t‖
-        ≤ ∫ t : ℝ, (5 * x ^ (2 : ℝ) * C *
-            ((zetaZeroMult ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2)) / (1 + t ^ 2) :=
-          hle
-      _ = K0 * ((zetaZeroMult ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2) := by
+        ≤ ∫ t : ℝ,
+            (5 * x ^ (2 : ℝ) * C * ((m ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2)) / (1 + t ^ 2) := hle
+      _ = K0 * ((m ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2) := by
           simp_rw [div_eq_mul_inv, MeasureTheory.integral_const_mul]
           dsimp [K0]; ring
   have : Countable zetaZeroSupport := countable_zetaZeroSupport.to_subtype
   have hcoeff_Z : Summable (fun ρ : zetaZeroSupport ↦
-      5 * x ^ (2 : ℝ) * C * ((zetaZeroMult ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2)) :=
+      5 * x ^ (2 : ℝ) * C * ((m ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2)) :=
     summable_zetaZeroMult_div_norm_sq.mul_left _
   have hint_tsum : Integrable (fun t : ℝ ↦ ∑' ρ : zetaZeroSupport, Z ρ t) := by
     have hcont_tsum : Continuous (fun t : ℝ ↦ ∑' ρ : zetaZeroSupport, Z ρ t) := by
       refine continuous_tsum hZ_cont hcoeff_Z fun ρ t ↦ ?_
-      calc ‖Z ρ t‖ ≤ (5 * x ^ (2 : ℝ) * C *
-              ((zetaZeroMult ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2)) / (1 + t ^ 2) := hZ_bound ρ t
-        _ ≤ 5 * x ^ (2 : ℝ) * C * ((zetaZeroMult ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2) :=
+      calc ‖Z ρ t‖
+          ≤ (5 * x ^ (2 : ℝ) * C * ((m ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2)) / (1 + t ^ 2) := hZ_bound ρ t
+        _ ≤ 5 * x ^ (2 : ℝ) * C * ((m ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2) :=
             _root_.div_le_self (by positivity) (by nlinarith [sq_nonneg t])
     set M0 : ℝ := ∑' ρ : zetaZeroSupport,
-      5 * x ^ (2 : ℝ) * C * ((zetaZeroMult ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2)
+      5 * x ^ (2 : ℝ) * C * ((m ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2)
     refine (integrable_inv_one_add_sq.const_mul M0).mono' hcont_tsum.aestronglyMeasurable
       (Eventually.of_forall fun t ↦ ?_)
     have hnorm_sum : Summable (fun ρ : zetaZeroSupport ↦ ‖Z ρ t‖) :=
@@ -467,7 +484,7 @@ private lemma integral_zero_sum {x h : ℝ} (hh : 0 < h) (hx : Real.exp h < x) :
     calc ‖∑' ρ : zetaZeroSupport, Z ρ t‖ ≤ ∑' ρ : zetaZeroSupport, ‖Z ρ t‖ :=
           norm_tsum_le_tsum_norm hnorm_sum
       _ ≤ ∑' ρ : zetaZeroSupport,
-            (5 * x ^ (2 : ℝ) * C * ((zetaZeroMult ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2)) * (1 + t ^ 2)⁻¹ :=
+            (5 * x ^ (2 : ℝ) * C * ((m ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2)) * (1 + t ^ 2)⁻¹ :=
           Summable.tsum_le_tsum (fun ρ ↦ by simpa [div_eq_mul_inv] using hZ_bound ρ t) hnorm_sum
             (hcoeff_Z.mul_right _)
       _ = M0 * (1 + t ^ 2)⁻¹ := by rw [tsum_mul_right]
@@ -475,15 +492,17 @@ private lemma integral_zero_sum {x h : ℝ} (hh : 0 < h) (hx : Real.exp h < x) :
   have hhas := (MeasureTheory.hasSum_integral_of_summable_integral_norm hZ_int hsum_norm).mul_left
     ((2 * Real.pi : ℝ)⁻¹ : ℂ)
   set A : zetaZeroSupport → ℂ := fun ρ ↦
-    -(1 / 2 : ℂ) * (zetaZeroMult ρ : ℂ) *
+    -(1 / 2 : ℂ) * (m ρ : ℂ) *
       ((x : ℂ) ^ (ρ : ℂ) * hannKernel h (ρ : ℂ) / (ρ : ℂ) +
         (x : ℂ) ^ (1 - (ρ : ℂ)) * hannKernel h (1 - (ρ : ℂ)) / (1 - (ρ : ℂ)))
   set B : zetaZeroSupport → ℂ := fun ρ ↦
-    (1 / 2 : ℂ) * (zetaZeroMult ρ : ℂ) * ((ρ : ℂ)⁻¹ + (1 - (ρ : ℂ))⁻¹)
+    (1 / 2 : ℂ) * (m ρ : ℂ) * ((ρ : ℂ)⁻¹ + (1 - (ρ : ℂ))⁻¹)
   have hterm_eval : ∀ ρ : zetaZeroSupport,
       ((2 * Real.pi : ℝ)⁻¹ : ℂ) * ∫ t : ℝ, Z ρ t = A ρ + B ρ := by
     intro ρ
-    have hρ := re_pos_and_lt_one_of_zetaEntireCompletion_eq_zero (mem_zetaZeroSupport_iff.mp ρ.2)
+    have hρ := Set.mem_Ioo.mp
+      (TauCeti.LFunctions.re_mem_Ioo_of_zetaEntireCompletion_eq_zero
+        (mem_zetaZeroSupport_iff.mp ρ.property))
     have hρ0 : (ρ : ℂ) ≠ 0 := by intro h0; rw [h0] at hρ; simp at hρ
     have h1ρ0 : 1 - (ρ : ℂ) ≠ 0 := by
       intro h0; have := congrArg Complex.re h0; simp at this; linarith
@@ -542,7 +561,7 @@ private lemma integral_zero_sum {x h : ℝ} (hh : 0 < h) (hx : Real.exp h < x) :
                 rw [hre, abs_of_nonneg (by linarith)]; linarith
             _ ≤ _ := Complex.abs_re_le_norm _
         exact mul_le_of_le_one_left (norm_nonneg _) (inv_le_one_of_one_le₀ hge1)
-    have hZ_rew : Z ρ = fun t : ℝ ↦ (-(1 / 2 : ℂ) * (zetaZeroMult ρ : ℂ)) *
+    have hZ_rew : Z ρ = fun t : ℝ ↦ (-(1 / 2 : ℂ) * (m ρ : ℂ)) *
         ((x : ℂ) ^ ((2 : ℂ) + (t : ℂ) * I) *
           (hannKernel h ((2 : ℂ) + (t : ℂ) * I) /
             (((2 : ℂ) + (t : ℂ) * I) * ((2 : ℂ) + (t : ℂ) * I - (ρ : ℂ)))) +
@@ -561,25 +580,25 @@ private lemma integral_zero_sum {x h : ℝ} (hh : 0 < h) (hx : Real.exp h < x) :
   set reflEquiv : zetaZeroSupport ≃ zetaZeroSupport :=
     { toFun := fun ρ ↦ ⟨1 - (ρ : ℂ), mem_zetaZeroSupport_iff.mpr (by
         rw [TauCeti.LFunctions.zetaEntireCompletion_one_sub]
-        exact mem_zetaZeroSupport_iff.mp ρ.2)⟩
+        exact mem_zetaZeroSupport_iff.mp ρ.property)⟩
       invFun := fun ρ ↦ ⟨1 - (ρ : ℂ), mem_zetaZeroSupport_iff.mpr (by
         rw [TauCeti.LFunctions.zetaEntireCompletion_one_sub]
-        exact mem_zetaZeroSupport_iff.mp ρ.2)⟩
+        exact mem_zetaZeroSupport_iff.mp ρ.property)⟩
       left_inv := fun ρ ↦ Subtype.ext (by simp)
       right_inv := fun ρ ↦ Subtype.ext (by simp) }
   have hsum_M : Summable (fun ρ : zetaZeroSupport ↦
-      (zetaZeroMult ρ : ℝ) * x ^ (ρ : ℂ).re *
+      (m ρ : ℝ) * x ^ (ρ : ℂ).re *
           (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)) :=
     summable_hannKernel_div_zero hh hx1
   have hsum_M_refl : Summable (fun ρ : zetaZeroSupport ↦
-      (zetaZeroMult ρ : ℝ) * x ^ (1 - (ρ : ℂ)).re *
+      (m ρ : ℝ) * x ^ (1 - (ρ : ℂ)).re *
         (‖hannKernel h (1 - (ρ : ℂ))‖ / ‖1 - (ρ : ℂ)‖)) := by
     refine (hsum_M.comp_injective reflEquiv.injective).congr fun ρ ↦ ?_
-    simp [reflEquiv, zetaZeroMult_one_sub]
+    simp [reflEquiv, m, toNat_divisor_zetaEntireCompletion_one_sub]
   have hnorm_A : ∀ ρ : zetaZeroSupport, ‖A ρ‖ ≤ (1 / 2 : ℝ) *
-      ((zetaZeroMult ρ : ℝ) * x ^ (ρ : ℂ).re *
+      ((m ρ : ℝ) * x ^ (ρ : ℂ).re *
         (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖) +
-        (zetaZeroMult ρ : ℝ) * x ^ (1 - (ρ : ℂ)).re *
+        (m ρ : ℝ) * x ^ (1 - (ρ : ℂ)).re *
           (‖hannKernel h (1 - (ρ : ℂ))‖ / ‖1 - (ρ : ℂ)‖)) := by
     intro ρ
     dsimp [A]
@@ -590,10 +609,10 @@ private lemma integral_zero_sum {x h : ℝ} (hh : 0 < h) (hx : Real.exp h < x) :
       ((x : ℂ) ^ (1 - (ρ : ℂ)) * hannKernel h (1 - (ρ : ℂ)) / (1 - (ρ : ℂ)))
     rw [norm_div, norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hx0,
       norm_div, norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hx0] at htri
-    calc (1 / 2 : ℝ) * (zetaZeroMult ρ : ℝ) *
+    calc (1 / 2 : ℝ) * (m ρ : ℝ) *
             ‖(x : ℂ) ^ (ρ : ℂ) * hannKernel h (ρ : ℂ) / (ρ : ℂ) +
               (x : ℂ) ^ (1 - (ρ : ℂ)) * hannKernel h (1 - (ρ : ℂ)) / (1 - (ρ : ℂ))‖
-        ≤ (1 / 2 : ℝ) * (zetaZeroMult ρ : ℝ) *
+        ≤ (1 / 2 : ℝ) * (m ρ : ℝ) *
             (x ^ (ρ : ℂ).re * ‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖ +
               x ^ (1 - (ρ : ℂ)).re *
             ‖hannKernel h (1 - (ρ : ℂ))‖ / ‖1 - (ρ : ℂ)‖) :=
@@ -602,9 +621,11 @@ private lemma integral_zero_sum {x h : ℝ} (hh : 0 < h) (hx : Real.exp h < x) :
   have hsum_A : Summable A :=
     Summable.of_norm_bounded ((hsum_M.add hsum_M_refl).mul_left _) hnorm_A
   have hsum_B : Summable B := by
-    refine Summable.of_norm_bounded (g := fun ρ ↦ (zetaZeroMult ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2)
+    refine Summable.of_norm_bounded (g := fun ρ ↦ (m ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2)
       summable_zetaZeroMult_div_norm_sq fun ρ ↦ ?_
-    have hρ := re_pos_and_lt_one_of_zetaEntireCompletion_eq_zero (mem_zetaZeroSupport_iff.mp ρ.2)
+    have hρ := Set.mem_Ioo.mp
+      (TauCeti.LFunctions.re_mem_Ioo_of_zetaEntireCompletion_eq_zero
+        (mem_zetaZeroSupport_iff.mp ρ.property))
     have him_gt : (27 / 2 : ℝ) < |(ρ : ℂ).im| := abs_im_gt_of_zetaZeroSupport ρ
     have hρ0 : (ρ : ℂ) ≠ 0 := by intro h0; rw [h0] at hρ; simp at hρ
     have h1ρ0 : 1 - (ρ : ℂ) ≠ 0 := by
@@ -634,31 +655,33 @@ private lemma integral_zero_sum {x h : ℝ} (hh : 0 < h) (hx : Real.exp h < x) :
       calc (‖(ρ : ℂ)‖ * ‖1 - (ρ : ℂ)‖)⁻¹ ≤ (‖(ρ : ℂ)‖ ^ 2 / 2)⁻¹ :=
             inv_anti₀ (by positivity) hden_ge
         _ = 2 / ‖(ρ : ℂ)‖ ^ 2 := by rw [inv_div]
-    calc (1 / 2 : ℝ) * (zetaZeroMult ρ : ℝ) * (‖(ρ : ℂ)‖ * ‖1 - (ρ : ℂ)‖)⁻¹
-        ≤ (1 / 2 : ℝ) * (zetaZeroMult ρ : ℝ) * (2 / ‖(ρ : ℂ)‖ ^ 2) :=
+    calc (1 / 2 : ℝ) * (m ρ : ℝ) * (‖(ρ : ℂ)‖ * ‖1 - (ρ : ℂ)‖)⁻¹
+        ≤ (1 / 2 : ℝ) * (m ρ : ℝ) * (2 / ‖(ρ : ℂ)‖ ^ 2) :=
           mul_le_mul_of_nonneg_left hinv_le (by positivity)
-      _ = (zetaZeroMult ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2 := by ring
+      _ = (m ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2 := by ring
   rw [hsum_A.tsum_add hsum_B, Complex.add_re]
   have hB_nonneg : 0 ≤ (∑' ρ : zetaZeroSupport, B ρ).re := by
     have hmap := Complex.reCLM.map_tsum hsum_B
     simp only [Complex.reCLM_apply] at hmap
     rw [hmap]
     refine tsum_nonneg fun ρ ↦ ?_
-    have hρ := re_pos_and_lt_one_of_zetaEntireCompletion_eq_zero (mem_zetaZeroSupport_iff.mp ρ.2)
+    have hρ := Set.mem_Ioo.mp
+      (TauCeti.LFunctions.re_mem_Ioo_of_zetaEntireCompletion_eq_zero
+        (mem_zetaZeroSupport_iff.mp ρ.property))
     have h1 : 0 ≤ ((ρ : ℂ)⁻¹).re := by
       rw [Complex.inv_re]; exact div_nonneg hρ.1.le (Complex.normSq_nonneg _)
     have h2 : 0 ≤ ((1 - (ρ : ℂ))⁻¹).re := by
       rw [Complex.inv_re]; simp only [sub_re, one_re]
       exact div_nonneg (by linarith) (Complex.normSq_nonneg _)
     dsimp [B]
-    have hre_eq : ((1 / 2 : ℂ) * (zetaZeroMult ρ : ℂ) *
+    have hre_eq : ((1 / 2 : ℂ) * (m ρ : ℂ) *
         ((ρ : ℂ)⁻¹ + (1 - (ρ : ℂ))⁻¹)).re =
-        (1 / 2 : ℝ) * (zetaZeroMult ρ : ℝ) *
+        (1 / 2 : ℝ) * (m ρ : ℝ) *
           (((ρ : ℂ)⁻¹).re + ((1 - (ρ : ℂ))⁻¹).re) := by
       simp [mul_re]
     rw [hre_eq]; positivity
   have hA_ge : -(∑' ρ : zetaZeroSupport,
-      (zetaZeroMult ρ : ℝ) * x ^ (ρ : ℂ).re *
+      (m ρ : ℝ) * x ^ (ρ : ℂ).re *
           (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)) ≤
       (∑' ρ : zetaZeroSupport, A ρ).re := by
     have hmap := Complex.reCLM.map_tsum hsum_A
@@ -667,19 +690,19 @@ private lemma integral_zero_sum {x h : ℝ} (hh : 0 < h) (hx : Real.exp h < x) :
     have hre_sum : Summable (fun ρ : zetaZeroSupport ↦ (A ρ).re) :=
       Complex.reCLM.summable hsum_A
     have hrefl_eq : ∑' ρ : zetaZeroSupport,
-        (zetaZeroMult ρ : ℝ) * x ^ (1 - (ρ : ℂ)).re *
+        (m ρ : ℝ) * x ^ (1 - (ρ : ℂ)).re *
           (‖hannKernel h (1 - (ρ : ℂ))‖ / ‖1 - (ρ : ℂ)‖) =
         ∑' ρ : zetaZeroSupport,
-          (zetaZeroMult ρ : ℝ) * x ^ (ρ : ℂ).re *
+          (m ρ : ℝ) * x ^ (ρ : ℂ).re *
           (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖) := by
       rw [← reflEquiv.tsum_eq]
       congr 1; funext ρ
-      simp [reflEquiv, zetaZeroMult_one_sub]
+      simp [reflEquiv, m, toNat_divisor_zetaEntireCompletion_one_sub]
     have hneg_le : ∑' ρ : zetaZeroSupport,
         (-((1 / 2 : ℝ) *
-          ((zetaZeroMult ρ : ℝ) * x ^ (ρ : ℂ).re *
+          ((m ρ : ℝ) * x ^ (ρ : ℂ).re *
           (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖) +
-            (zetaZeroMult ρ : ℝ) * x ^ (1 - (ρ : ℂ)).re *
+            (m ρ : ℝ) * x ^ (1 - (ρ : ℂ)).re *
               (‖hannKernel h (1 - (ρ : ℂ))‖ / ‖1 - (ρ : ℂ)‖)))) ≤
         ∑' ρ : zetaZeroSupport, (A ρ).re := by
       refine Summable.tsum_le_tsum (fun ρ ↦ ?_)
@@ -702,9 +725,11 @@ $$\psi(x) \ge x\left(1 - \frac{h}{2}\right)
 theorem psi_ge_of_hannKernel {x h : ℝ} (hh0 : 0 < h) (hx : Real.exp h < x) :
     x * (1 - h / 2) -
       (∑' ρ : zetaZeroSupport,
-        (zetaZeroMult ρ : ℝ) * x ^ (ρ : ℂ).re *
-          (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)) - 3 ≤
+        ((MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ ρ).toNat : ℝ) *
+          x ^ (ρ : ℂ).re * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)) - 3 ≤
       Chebyshev.psi x := by
+  let m : ℂ → ℕ := fun ρ ↦
+    (MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ ρ).toNat
   have hx0 : 0 < x := lt_trans (Real.exp_pos h) hx
   have hpsi_ge : ∑ n ∈ Ioc 0 ⌊x⌋₊,
       Λ n * hannWeight h ((n : ℝ) / x) ≤ Chebyshev.psi x := by
@@ -725,7 +750,7 @@ theorem psi_ge_of_hannKernel {x h : ℝ} (hh0 : 0 < h) (hx : Real.exp h < x) :
       (x : ℂ) ^ ((2 : ℂ) + (t : ℂ) * I) *
       (hannKernel h ((2 : ℂ) + (t : ℂ) * I) / ((2 : ℂ) + (t : ℂ) * I)))
   set Z : zetaZeroSupport → ℝ → ℂ := fun ρ t ↦
-    -(1 / 2 : ℂ) * (zetaZeroMult ρ : ℂ) *
+    -(1 / 2 : ℂ) * (m ρ : ℂ) *
       ((((2 : ℂ) + (t : ℂ) * I - (ρ : ℂ))⁻¹ +
         ((2 : ℂ) + (t : ℂ) * I - (1 - (ρ : ℂ)))⁻¹) *
         (x : ℂ) ^ ((2 : ℂ) + (t : ℂ) * I) *
@@ -777,7 +802,7 @@ theorem psi_ge_of_hannKernel {x h : ℝ} (hh0 : 0 < h) (hx : Real.exp h < x) :
           (∑' k : ℕ,
             (((2 * (k + 2) : ℕ) : ℂ)⁻¹ - (s + ((2 * (k + 1) : ℕ) : ℂ))⁻¹)) -
           (1 / 2 : ℂ) * ∑' ρ : zetaZeroSupport,
-            (zetaZeroMult ρ : ℂ) * ((s - (ρ : ℂ))⁻¹ + (s - (1 - (ρ : ℂ)))⁻¹) := by
+            (m ρ : ℂ) * ((s - (ρ : ℂ))⁻¹ + (s - (1 - (ρ : ℂ)))⁻¹) := by
       rw [hpf, hgauss]
       dsimp [c0]
       push_cast
@@ -793,7 +818,7 @@ theorem psi_ge_of_hannKernel {x h : ℝ} (hh0 : 0 < h) (hx : Real.exp h < x) :
       congr 1; funext k; dsimp [G, Kx, s]; ring
     have hZ_tsum : (∑' ρ : zetaZeroSupport, Z ρ t) =
         (-(1 / 2 : ℂ) * ∑' ρ : zetaZeroSupport,
-          (zetaZeroMult ρ : ℂ) *
+          (m ρ : ℂ) *
             ((s - (ρ : ℂ))⁻¹ + (s - (1 - (ρ : ℂ)))⁻¹)) * Kx := by
       rw [← tsum_mul_left, ← tsum_mul_right]
       congr 1; funext ρ; dsimp [Z, Kx, s]; ring

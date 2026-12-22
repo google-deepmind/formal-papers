@@ -57,6 +57,11 @@ for each `r` to `Nat.primeCountingMod Y (r * W) c_r`. Partitioning `r ∈ (Y ^ (
 
 The total excluded proportion is `≤ 0.9966 < 0.999`, leaving a positive proportion of primes
 under standard Lean axioms.
+
+## References
+
+* Carl Pomerance, *A note on Carmichael numbers in residue classes*, arXiv:2101.09906 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -221,7 +226,7 @@ private lemma eventually_log_mul_exp_neg_sqrt_log_le {c ε : ℝ} (hc : 0 < c) (
   have hexp_ge : (c * u / 3) ^ 3 ≤ Real.exp (c * u) := by
     have h3 := pow_le_pow_left₀ (by positivity)
       (show c * u / 3 ≤ Real.exp (c * u / 3) by linarith [Real.add_one_le_exp (c * u / 3)]) 3
-    rwa [← Real.exp_nat_mul, show (3 : ℕ) * (c * u / 3) = c * u by push_cast; ring] at h3
+    rwa [← Real.exp_natCast_mul, show (3 : ℕ) * (c * u / 3) = c * u by push_cast; ring] at h3
   have hexp_neg : Real.exp (-c * u) ≤ 27 / (c ^ 3 * u ^ 3) := by
     rw [show -c * u = -(c * u) by ring, Real.exp_neg, inv_eq_one_div,
       div_le_div_iff₀ (Real.exp_pos _) (by positivity)]

@@ -75,6 +75,11 @@ infrastructure built over `PaperLib.MeasureTheory.Function.LorentzSpace` and
   `MeasureTheory.MemLorentz.comp_sub_smul`, `MeasureTheory.eLorentzNorm_inv_norm_top`,
   `MeasureTheory.memLorentz_inv_norm_top`, `MeasureTheory.eLorentzNorm_inv_norm_euclidean3`,
   `MeasureTheory.exists_garling_embedding_witness`.
+
+## References
+
+* Lin Zhao, *Cocompact imbedding theorem for functions of bounded variation into Lorentz
+  spaces*, arXiv:2112.02327 (2021) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -165,27 +170,27 @@ theorem lintegral_fun_norm_addHaar {E : Type*} [NormedAddCommGroup E] [NormedSpa
         ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (finrank ℝ E - 1)) * g r := by
   have _ : NullSingletonClass μ := ⟨measure_singleton⟩
   have h1 : ∫⁻ x : E, g ‖x‖ ∂μ =
-      ∫⁻ x : ({(0 : E)}ᶜ : Set E), g ‖x.1‖ ∂(μ.comap Subtype.val) := by
+      ∫⁻ x : ({(0 : E)}ᶜ : Set E), g ‖x.val‖ ∂(μ.comap Subtype.val) := by
     rw [lintegral_subtype_comap (measurableSet_singleton _).compl fun x ↦ g ‖x‖,
       restrict_compl_singleton]
-  have h2 : ∫⁻ x : ({(0 : E)}ᶜ : Set E), g ‖x.1‖ ∂(μ.comap Subtype.val) =
-      ∫⁻ p, g p.2.1 ∂(μ.toSphere.prod (Measure.volumeIoiPow (finrank ℝ E - 1))) := by
+  have h2 : ∫⁻ x : ({(0 : E)}ᶜ : Set E), g ‖x.val‖ ∂(μ.comap Subtype.val) =
+      ∫⁻ p, g p.2.val ∂(μ.toSphere.prod (Measure.volumeIoiPow (finrank ℝ E - 1))) := by
     have hmp := μ.measurePreserving_homeomorphUnitSphereProd
     simpa [Function.comp_def] using
-      hmp.lintegral_comp_emb (Homeomorph.measurableEmbedding _) (fun p ↦ g p.2.1)
-  have h3 : ∫⁻ p, g p.2.1 ∂(μ.toSphere.prod (Measure.volumeIoiPow (finrank ℝ E - 1))) =
-      μ.toSphere univ * ∫⁻ r : Ioi (0 : ℝ), g r.1 ∂(Measure.volumeIoiPow (finrank ℝ E - 1)) := by
-    rw [lintegral_prod (fun p : sphere (0 : E) 1 × Ioi (0 : ℝ) ↦ g p.2.1)
-      (hg.comp (measurable_subtype_coe.comp measurable_snd)).aemeasurable]
+      hmp.lintegral_comp_emb (Homeomorph.measurableEmbedding _) (fun p ↦ g p.2.val)
+  have h3 : ∫⁻ p, g p.2.val ∂(μ.toSphere.prod (Measure.volumeIoiPow (finrank ℝ E - 1))) =
+      μ.toSphere univ * ∫⁻ r : Ioi (0 : ℝ), g r.val ∂(Measure.volumeIoiPow (finrank ℝ E - 1)) := by
+    rw [lintegral_prod (fun p : sphere (0 : E) 1 × Ioi (0 : ℝ) ↦ g p.2.val)
+      (hg.comp (measurable_subtypeVal.comp measurable_snd)).aemeasurable]
     simp_rw [lintegral_const, mul_comm]
-  have h4 : ∫⁻ r : Ioi (0 : ℝ), g r.1 ∂(Measure.volumeIoiPow (finrank ℝ E - 1)) =
+  have h4 : ∫⁻ r : Ioi (0 : ℝ), g r.val ∂(Measure.volumeIoiPow (finrank ℝ E - 1)) =
       ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (finrank ℝ E - 1)) * g r := by
     rw [Measure.volumeIoiPow,
       lintegral_withDensity_eq_lintegral_mul (Measure.comap Subtype.val volume)
-        (f := fun r : Ioi (0 : ℝ) ↦ ENNReal.ofReal (r.1 ^ (finrank ℝ E - 1)))
-        (g := fun r : Ioi (0 : ℝ) ↦ g r.1)
-        (ENNReal.measurable_ofReal.comp (measurable_subtype_coe.pow_const _))
-        (hg.comp measurable_subtype_coe)]
+        (f := fun r : Ioi (0 : ℝ) ↦ ENNReal.ofReal (r.val ^ (finrank ℝ E - 1)))
+        (g := fun r : Ioi (0 : ℝ) ↦ g r.val)
+        (ENNReal.measurable_ofReal.comp (measurable_subtypeVal.pow_const _))
+        (hg.comp measurable_subtypeVal)]
     simp only [Pi.mul_apply]
     exact lintegral_subtype_comap measurableSet_Ioi
       fun r ↦ ENNReal.ofReal (r ^ (finrank ℝ E - 1)) * g r

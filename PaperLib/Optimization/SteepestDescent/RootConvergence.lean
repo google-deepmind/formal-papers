@@ -116,6 +116,11 @@ totalization pitfall on unbounded sequences by valuing the root-convergence fact
   `exists_convergesRSuperlinearlyTo_and_not_convergesQLinearlyTo`, `abs_two_pow_sq_rpow_inv`,
   `tendsto_root_two_pow_sq_atTop`, `rootConvergenceFactor_two_pow_sq`,
   `not_convergesRSuperlinearlyTo_two_pow_sq`, `real_limsup_root_two_pow_sq_eq_zero`.
+
+## References
+
+* Yu Li, Qihang Wang, *Counterexamples to $R$-superlinear convergence of cyclic steepest
+  descent*, arXiv:2610.00939 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -69,6 +69,8 @@ element $x_{\mathrm{QHR}} = \frac{1}{2}\theta$.
   rationality of $W$-algebras*, Transform. Groups 13 (2008), 671--713, Thm. 6.2.
 - T. Arakawa, *Representation theory of superconformal algebras and the Kac--Roan--Wakimoto
   conjecture*, Duke Math. J. 130 (2005), 435--478, Thm. 6.7.
+* Minoru Wakimoto, *On the characters of a certain series of N=4 superconformal modules*,
+  arXiv:2301.04028 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -258,11 +260,11 @@ private theorem isIrreducible_of_equiv {σ : SmallN4Sector} {V W : SmallN4Superm
             rw [proj_of_mem_ne _ (e.map_mem (proj_mem V.grading 0 v)) (by decide),
               proj_of_mem_same _ (e.map_mem (proj_mem V.grading 1 v)), zero_add]
         rw [heproj]
-        exact hN.1 i (e v) hv,
+        exact hN.graded i (e v) hv,
        fun x v hv ↦ by
         change e (GradedLieSupermodule.act (smallN4Grading ℂ σ) V.grading x v) ∈ N
         rw [e.map_act]
-        exact hN.2 x (e v) hv⟩
+        exact hN.act_mem x (e v) hv⟩
     rcases h.eq_bot_or_eq_top P hP with hbot | htop
     · refine Or.inl (le_antisymm (fun w hw ↦ ?_) bot_le)
       have hm : e.symm w ∈ P := by change e (e.symm w) ∈ N; rwa [e.apply_symm_apply]
@@ -791,7 +793,7 @@ theorem exists_noncritical_not_casimirNormalized :
     ring
 
 /-- **Kac--Roan--Wakimoto / Arakawa Minimal Quantum Hamiltonian Reduction Pillar.**
-For every sector `σ ∈ {.NS, .R}` and every non-critical weight `lam : Cartan` (`lam.lam0 ≠ 0`, since
+For every sector `σ ∈ {.NS,.R}` and every non-critical weight `lam: Cartan` (`lam.lam0 ≠ 0`, since
 the dual Coxeter number of $\mathfrak{psl}(2\mid 2)$ is $h^\vee = 0$) satisfying the Sugawara
 Casimir normalization `bilinearForm (lam + rho) (lam + rho) = 0` (equivalently
 `lam.delta = -bilinearForm lam.finitePart (lam.finitePart + 2 • rho) / (2 * lam.lam0)`), the minimal
@@ -803,16 +805,16 @@ $w_0$-twisted Ramond for `.R`) defines a bundled `SmallN4Supermodule σ` `V` sat
 3. **Euler--Poincaré character specialization**: on `InSmallN4Strip τ z`, both `(±)` character
    series are summable (`V.SummableAt sign τ z`) and along `qhrRegCoord σ τ z r`,
    `a11Denom * a11Char` converges as $r \to 0^+$ to
-   `(if σ = .NS ∧ sign = false then -1 else 1) * smallN4Denom σ sign τ z * V.char sign τ z`.
+   `(if σ =.NS ∧ sign = false then -1 else 1) * smallN4Denom σ sign τ z * V.char sign τ z`.
 4. **Arakawa--KRW irreducibility**: whenever `lam = principalAdmissibleWeight tp M m m₂ k₁ k₂`
    (`0 < M`, `0 < m`, `Nat.Coprime M m`, `m₂ ≤ m`, `tp.paramRange M k₁ k₂`) is not integrable at
    $\alpha_0 = \delta - \theta$, `V` is graded-isomorphic to the irreducible highest-weight $N=4$
-   supermodule `SmallN4Supermodule.irred σ (centralCharge lam) ... 0`.
+   supermodule `SmallN4Supermodule.irred σ (centralCharge lam)... 0`.
 
 Citations: V. G. Kac, S.-S. Roan, M. Wakimoto, *Commun. Math. Phys.* 241 (2003), 307--342, §2.2 &
 Thm. 2.4; V. G. Kac, M. Wakimoto, *Adv. Math.* 185 (2004), 400--458 (Corrigendum, *Adv. Math.* 193
 (2005), 453--455); T. Arakawa, *Duke Math. J.* 130 (2005), 435--478, Thm. 6.7; V. G. Kac,
-M. Wakimoto, *Transform. Groups* 13 (2008), 671--713, Thm. 6.2 (`\label{thm:krw-minimal-qhr}`). -/
+M. Wakimoto, *Transform. Groups* 13 (2008), 671--713, Thm. 6.2. -/
 megatheorem kac_roan_wakimoto_minimal_qhr
     (σ : SmallN4Sector) (lam : Cartan) (hlam : lam.lam0 ≠ 0)
     (hcasimir : bilinearForm (lam + rho) (lam + rho) = 0) :
@@ -983,8 +985,7 @@ Admissible Weights.**
 Whenever `lam = principalAdmissibleWeight tp M m m₂ k₁ k₂` (`0 < M`, `0 < m`, `Nat.Coprime M m`,
 `m₂ ≤ m`, `tp.paramRange M k₁ k₂`) is not integrable at $\alpha_0 = \delta - \theta$, the minimal
 quantum Hamiltonian reduction `qhrReducedModule σ lam 0` is isomorphic to the irreducible
-highest-weight $N=4$ supermodule `SmallN4Supermodule.irred σ (centralCharge lam) ... 0`
-(`\label{thm:arakawa-krw-minimal-qhr-irred}`). -/
+highest-weight $N=4$ supermodule `SmallN4Supermodule.irred σ (centralCharge lam)... 0`. -/
 @[megatheorem_corollary]
 theorem arakawa_kac_wakimoto_minimal_qhr_irred
     (σ : SmallN4Sector) (tp : AdmissibleType) {M m m₂ : ℕ} {k₁ k₂ : ℤ}

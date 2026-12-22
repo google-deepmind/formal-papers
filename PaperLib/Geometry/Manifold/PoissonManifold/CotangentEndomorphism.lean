@@ -10,7 +10,10 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.ExtChartAt
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
@@ -40,6 +43,12 @@ real normed space `E`:
   `LinearMap.oneFormEndoEquiv_bijective_iff_forall_injective`.
 - `LinearMap.IsAlternatingBiderivation.HasConstantRank`,
   `LinearMap.IsAlternatingBiderivation.exists_smoothTwoForm_eq_of_constantRank`.
+
+## References
+
+* Nasser Saipele nansidi, Bertuel Tangue Ndawa, Luc Emery Diekouam Fotso, Emmanuel Fouotsa,
+  Joseph Dongho, *Factorization of Isomorphisms of $(H,θ)$-twisted Lie algebroids*,
+  arXiv:2608.09306 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -100,17 +109,17 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 private lemma exists_local_coframe_expansion_at (α : SmoothForm I M ℝ 1) (x₀ : M) :
     ∃ (u c : Fin (Module.finrank ℝ E) → C^∞⟮I, M; ℝ⟯),
-      (α.1 x₀ = 0 → ∀ i, u i x₀ = 0) ∧
-      ∀ᶠ y in 𝓝 x₀, α.1 y =
-        (∑ i, u i • mextDerivₗ I 0 (SmoothForm.ofFunction (c i))).1 y := by
+      (α.val x₀ = 0 → ∀ i, u i x₀ = 0) ∧
+      ∀ᶠ y in 𝓝 x₀, α.val y =
+        (∑ i, u i • mextDerivₗ I 0 (SmoothForm.ofFunction (c i))).val y := by
   obtain ⟨F, hF⟩ := exists_contMDiffMap_eventuallyEq_extChartAt (I := I) x₀
   let b := Module.finBasis ℝ E
   let φ (i : Fin (Module.finrank ℝ E)) : E →L[ℝ] ℝ := (b.coord i).toContinuousLinearMap
   let c (i : Fin (Module.finrank ℝ E)) : C^∞⟮I, M; ℝ⟯ :=
     ⟨fun y ↦ φ i (F y), (φ i).contMDiff.comp F.contMDiff⟩
   let e := trivializationAt E (TangentSpace I) x₀
-  obtain ⟨V, hV_smooth, hV_eq⟩ :=
-    e.exists_contMDiff_eventuallyEq_localFrame (I := I) b (mem_baseSet_trivializationAt _ _ x₀)
+  obtain ⟨V, hV_smooth, hV_eq⟩ := e.exists_contMDiff_eventuallyEq_localFrame (I := I) b le_rfl
+    (mem_baseSet_trivializationAt _ _ x₀)
   let s := SmoothForm.degreeOneEquiv α
   let u (i : Fin (Module.finrank ℝ E)) : C^∞⟮I, M; ℝ⟯ := ⟨fun y ↦ s y (V i y), fun z ↦ by
       have hz := (s.contMDiff z).clm_bundle_apply (E₂ := Bundle.Trivial M ℝ) (hV_smooth i z)
@@ -124,7 +133,7 @@ private lemma exists_local_coframe_expansion_at (α : SmoothForm I M ℝ 1) (x�
   · filter_upwards [hF.eventuallyEq_nhds,
       (chartAt H x₀).open_source.mem_nhds (mem_chart_source H x₀),
       e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt _ _ x₀),
-      Filter.eventually_all.mpr hV_eq] with y hFy hy hye hVy
+      hV_eq] with y hFy hy hye hVy
     have hs_eq : s y = ∑ i, u i y • mvfderiv I (c i) y := by
       ext w; rw [sum_apply]
       have hFd : MDiffAt F y := F.contMDiff.mdifferentiable (by simp) y
@@ -133,13 +142,15 @@ private lemma exists_local_coframe_expansion_at (α : SmoothForm I M ℝ 1) (x�
         have hci' : mvfderiv I (φ i ∘ F) y v = b.coord i (mvfderiv I (extChartAt I x₀) y v) := by
           rw [← hFy.mvfderiv_eq, mvfderiv_comp y (φ i).mdifferentiableAt hFd,
             ContinuousLinearMap.comp_apply, mvfderiv_eq_fderiv, (φ i).fderiv,
-            ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap',
-            mvfderiv_apply_eq_mfderiv_apply, ContinuousLinearEquiv.coe_coe,
-            NormedSpace.fromTangentSpace_apply]
+            ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+            ← _root_.mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+            LinearMap.coe_toContinuousLinearMap']
         have ht := e.continuousLinearMapAt_apply_of_mem (R := ℝ) (b := y) hye v
         have ht' := ht; rw [TangentBundle.continuousLinearMapAt_trivializationAt hy] at ht'
         have htriv : e.continuousLinearMapAt ℝ y v = mvfderiv I (extChartAt I x₀) y v := by
-          rw [mvfderiv_apply_eq_mfderiv_apply]; exact ht.trans ht'.symm
+          rw [_root_.mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+            NormedSpace.fromTangentSpace_apply]
+          exact ht.trans ht'.symm
         rw [show (c i : M → ℝ) = φ i ∘ F from rfl, hci', ← htriv, b.coord_apply]
       conv_lhs => rw [b.eq_sum_repr_continuousLinearMapAt_smul_localFrame hye w, map_sum]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -158,9 +169,9 @@ private lemma exists_local_coframe_expansion_at (α : SmoothForm I M ℝ 1) (x�
 
 private lemma oneFormLinearMap_apply_eq_zero_of_at_eq_zero
     (F : SmoothForm I M ℝ 1 →ₗ[C^∞⟮I, M; ℝ⟯] C^∞⟮I, M; ℝ⟯)
-    (α : SmoothForm I M ℝ 1) (x₀ : M) (hα : α.1 x₀ = 0) : F α x₀ = 0 := by
+    (α : SmoothForm I M ℝ 1) (x₀ : M) (hα : α.val x₀ = 0) : F α x₀ = 0 := by
   have hzero_nbhd : ∀ (β : SmoothForm I M ℝ 1),
-      (∀ᶠ y in 𝓝 x₀, β.1 y = 0) → F β x₀ = 0 := by
+      (∀ᶠ y in 𝓝 x₀, β.val y = 0) → F β x₀ = 0 := by
     intro β hβ
     obtain ⟨U, hU_mem, hU_open, hxU⟩ := eventually_nhds_iff.mp hβ
     obtain ⟨b, hb_supp⟩ := (SmoothBumpFunction.nhds_basis_support (I := I)
@@ -169,12 +180,12 @@ private lemma oneFormLinearMap_apply_eq_zero_of_at_eq_zero
     have hβ_eq : (1 - χ) • β = β := by
       ext y v
       by_cases hy : y ∈ U
-      · rw [SmoothForm.smul_contMDiffMap_apply, hU_mem y hy, ContinuousAlternatingMap.coe_zero,
+      · rw [SmoothForm.smul_contMDiffMap_apply, hU_mem y hy, FunLike.coe_zero,
           Pi.zero_apply, smul_zero]
       · have hb0 : b y = 0 := Function.notMem_support.mp fun hm ↦ hy (hb_supp.2 hm)
         rw [SmoothForm.smul_contMDiffMap_apply, ContMDiffMap.coe_sub, Pi.sub_apply,
           ContMDiffMap.coe_one, Pi.one_apply]
-        change (1 - b y) • β.1 y v = β.1 y v
+        change (1 - b y) • β.val y v = β.val y v
         rw [hb0, sub_zero, one_smul]
     have hF := congrArg (· x₀) (congrArg F hβ_eq)
     rw [F.map_smul, smul_eq_mul, ContMDiffMap.coe_mul, Pi.mul_apply, ContMDiffMap.coe_sub,
@@ -184,7 +195,7 @@ private lemma oneFormLinearMap_apply_eq_zero_of_at_eq_zero
     exact hF.symm
   obtain ⟨u, c, hu0, huc⟩ := exists_local_coframe_expansion_at α x₀
   let sumForm : SmoothForm I M ℝ 1 := ∑ i, u i • mextDerivₗ I 0 (SmoothForm.ofFunction (c i))
-  have hβ_nhds : ∀ᶠ y in 𝓝 x₀, (α - sumForm).1 y = 0 := by
+  have hβ_nhds : ∀ᶠ y in 𝓝 x₀, (α - sumForm).val y = 0 := by
     filter_upwards [huc] with y hy
     simp only [sumForm, Submodule.coe_sub, Pi.sub_apply, hy, sub_self]
   have hsub := hzero_nbhd (α - sumForm) hβ_nhds
@@ -198,7 +209,7 @@ private lemma oneFormEndo_apply_eq_zero_of_at_eq_zero
     (Φ : SmoothForm I M ℝ 1 →ₗ[C^∞⟮I, M; ℝ⟯] SmoothForm I M ℝ 1)
     {α : SmoothForm I M ℝ 1} {x : M} (hα : SmoothForm.degreeOneEquiv α x = 0) :
     SmoothForm.degreeOneEquiv (Φ α) x = 0 := by
-  have hα0 : α.1 x = 0 := by
+  have hα0 : α.val x = 0 := by
     ext v
     have hv : v = ![v 0] := funext fun i ↦ by fin_cases i; rfl
     rw [hv, ← SmoothForm.degreeOneEquiv_apply_apply_vec, hα]; rfl
@@ -449,7 +460,7 @@ theorem IsAlternatingBiderivation.exists_smoothTwoForm_eq_of_constantRank
     (hT_ker : ∀ (α β : SmoothForm I M ℝ 1) (x : M),
       hΛ.oneFormField α x = 0 → T α β x = 0) :
     ∃ B : SmoothForm I M ℝ 2, ∀ (α β : SmoothForm I M ℝ 1) (x : M),
-      B.1 x ![hΛ.oneFormField α x, hΛ.oneFormField β x] = T α β x := by
+      B.val x ![hΛ.oneFormField α x, hΛ.oneFormField β x] = T α β x := by
   obtain ⟨r, hr⟩ := hrk
   have hT_ker_right : ∀ (α β : SmoothForm I M ℝ 1) (x : M),
       hΛ.oneFormField β x = 0 → T α β x = 0 := by
@@ -462,7 +473,7 @@ theorem IsAlternatingBiderivation.exists_smoothTwoForm_eq_of_constantRank
       B ![hΛ.oneFormField α x, hΛ.oneFormField β x] = T α β x }
   have ht_conv : ∀ x : M, Convex ℝ (t x) := by
     intro x B₁ hB₁ B₂ hB₂ a b _ _ hab α β
-    simp only [ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
+    simp only [add_apply, smul_apply,
       smul_eq_mul, hB₁ α β, hB₂ α β]
     calc
       a * T α β x + b * T α β x = (a + b) * T α β x := by ring
@@ -477,7 +488,7 @@ theorem IsAlternatingBiderivation.exists_smoothTwoForm_eq_of_constantRank
     have hη_ex : ∀ i : Fin r, ∃ η : SmoothForm I M ℝ 1,
         hΛ.oneFormField η x₀ = (bD i : TangentSpace I x₀) := by
       intro i
-      obtain ⟨ξ, hξ⟩ := (hΛ.mem_characteristicDist_iff).mp (bD i).2
+      obtain ⟨ξ, hξ⟩ := (hΛ.mem_characteristicDist_iff).mp (bD i).property
       refine ⟨liftCotangentAt x₀ ξ, ?_⟩
       rw [hΛ.oneFormField_apply, degreeOneEquiv_liftCotangentAt, hξ]
     choose η hη using hη_ex
@@ -595,16 +606,18 @@ theorem IsAlternatingBiderivation.exists_smoothTwoForm_eq_of_constantRank
       have hci' : mvfderiv I (φ k ∘ F) y v = bE.coord k (mvfderiv I (extChartAt I x₀) y v) := by
         rw [← hFy_nhds.mvfderiv_eq, mvfderiv_comp y (φ k).mdifferentiableAt hFd,
           ContinuousLinearMap.comp_apply, mvfderiv_eq_fderiv, (φ k).fderiv,
-          ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap',
-          mvfderiv_apply_eq_mfderiv_apply, ContinuousLinearEquiv.coe_coe,
-          NormedSpace.fromTangentSpace_apply]
+          ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+          ← _root_.mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+          LinearMap.coe_toContinuousLinearMap']
       have ht := e.continuousLinearMapAt_apply_of_mem (R := ℝ) (b := y) hye v
       have ht' := ht; rw [TangentBundle.continuousLinearMapAt_trivializationAt hy_chart] at ht'
       have htriv : e.continuousLinearMapAt ℝ y v = mvfderiv I (extChartAt I x₀) y v := by
-        rw [mvfderiv_apply_eq_mfderiv_apply]; exact ht.trans ht'.symm
+        rw [_root_.mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+          NormedSpace.fromTangentSpace_apply]
+        exact ht.trans ht'.symm
       rw [show (c k : M → ℝ) = φ k ∘ F from rfl, hci', ← htriv, bE.coord_apply]
     have hα_loc (i : Fin r) (v : TangentSpace I y) :
-        (α_loc i).1 y ![v] = L_triv y (e.continuousLinearMapAt ℝ y v) i := by
+        (α_loc i).val y ![v] = L_triv y (e.continuousLinearMapAt ℝ y v) i := by
       rw [← SmoothForm.degreeOneEquiv_apply_apply_vec]
       change SmoothForm.degreeOneEquiv
           (∑ k, g i k • mextDerivₗ I 0 (SmoothForm.ofFunction (c k))) y v = _
@@ -648,14 +661,14 @@ theorem IsAlternatingBiderivation.exists_smoothTwoForm_eq_of_constantRank
           exact hL_inj
         rw [LinearMap.finrank_range_of_inj hAy_inj, Module.finrank_fin_fun, hr y]
     have hrecon : ∀ (γ : SmoothForm I M ℝ 1),
-        hΛ.oneFormField γ y = ∑ i : Fin r, (α_loc i).1 y ![hΛ.oneFormField γ y] •
+        hΛ.oneFormField γ y = ∑ i : Fin r, (α_loc i).val y ![hΛ.oneFormField γ y] •
           hΛ.oneFormField (η i) y := by
       intro γ
       have hmem : hΛ.oneFormField γ y ∈ LinearMap.range (A y).toLinearMap := by
         rw [hrange, hΛ.mem_characteristicDist_iff]
         exact ⟨SmoothForm.degreeOneEquiv γ y, (hΛ.oneFormField_apply γ y).symm⟩
       obtain ⟨c_vec, hc_vec⟩ := hmem
-      have hc_eq (i : Fin r) : (α_loc i).1 y ![hΛ.oneFormField γ y] = c_vec i := by
+      have hc_eq (i : Fin r) : (α_loc i).val y ![hΛ.oneFormField γ y] = c_vec i := by
         rw [hα_loc, ← hc_vec]
         exact congrFun (hQinv_left c_vec) i
       simp_rw [hc_eq]
@@ -669,14 +682,14 @@ theorem IsAlternatingBiderivation.exists_smoothTwoForm_eq_of_constantRank
         (V := (TangentSpace I : M → Type _)) y, map_sum]
       simp only [ContMDiffSection.evalLinearMap_apply]
     have hT_expand : T α β y = ∑ i : Fin r, ∑ j : Fin r,
-        (α_loc i).1 y ![hΛ.oneFormField α y] * (α_loc j).1 y ![hΛ.oneFormField β y] *
+        (α_loc i).val y ![hΛ.oneFormField α y] * (α_loc j).val y ![hΛ.oneFormField β y] *
           T (η i) (η j) y := by
       let a (i : Fin r) : C^∞⟮I, M; ℝ⟯ :=
-        ContMDiffMap.const ((α_loc i).1 y ![hΛ.oneFormField α y])
+        ContMDiffMap.const ((α_loc i).val y ![hΛ.oneFormField α y])
       let b (j : Fin r) : C^∞⟮I, M; ℝ⟯ :=
-        ContMDiffMap.const ((α_loc j).1 y ![hΛ.oneFormField β y])
-      have ha_app (i : Fin r) : a i y = (α_loc i).1 y ![hΛ.oneFormField α y] := rfl
-      have hb_app (j : Fin r) : b j y = (α_loc j).1 y ![hΛ.oneFormField β y] := rfl
+        ContMDiffMap.const ((α_loc j).val y ![hΛ.oneFormField β y])
+      have ha_app (i : Fin r) : a i y = (α_loc i).val y ![hΛ.oneFormField α y] := rfl
+      have hb_app (j : Fin r) : b j y = (α_loc j).val y ![hΛ.oneFormField β y] := rfl
       have hα_diff : hΛ.oneFormField (α - ∑ i, a i • η i) y = 0 := by
         rw [map_sub, ContMDiffSection.coe_sub, Pi.sub_apply, map_sum, hsec_sum]
         simp only [map_smul, ContMDiffSection.smul_apply, ha_app]
@@ -701,24 +714,24 @@ theorem IsAlternatingBiderivation.exists_smoothTwoForm_eq_of_constantRank
       refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
     rw [hT_expand]
     change (∑ i : Fin r, ∑ j : Fin r,
-        ((2⁻¹ : ℝ) • T (η i) (η j)) • (α_loc i).wedge (α_loc j)).1 y
+        ((2⁻¹ : ℝ) • T (η i) (η j)) • (α_loc i).wedge (α_loc j)).val y
       ![hΛ.oneFormField α y, hΛ.oneFormField β y] = _
-    simp only [Submodule.coe_sum, Finset.sum_apply, ContinuousAlternatingMap.sum_apply,
+    simp only [Submodule.coe_sum, Finset.sum_apply, sum_apply,
       SmoothForm.smul_contMDiffMap_apply, smul_eq_mul, SmoothForm.wedge_apply_one_one,
       ContMDiffMap.coe_smul, Pi.smul_apply]
     have hsplit : (∑ i : Fin r, ∑ j : Fin r, (2⁻¹ * T (η i) (η j) y) *
-          ((α_loc i).1 y ![hΛ.oneFormField α y] * (α_loc j).1 y ![hΛ.oneFormField β y] -
-            (α_loc i).1 y ![hΛ.oneFormField β y] * (α_loc j).1 y ![hΛ.oneFormField α y])) =
+          ((α_loc i).val y ![hΛ.oneFormField α y] * (α_loc j).val y ![hΛ.oneFormField β y] -
+            (α_loc i).val y ![hΛ.oneFormField β y] * (α_loc j).val y ![hΛ.oneFormField α y])) =
         (∑ i : Fin r, ∑ j : Fin r, 2⁻¹ * (T (η i) (η j) y *
-          (α_loc i).1 y ![hΛ.oneFormField α y] * (α_loc j).1 y ![hΛ.oneFormField β y])) -
+          (α_loc i).val y ![hΛ.oneFormField α y] * (α_loc j).val y ![hΛ.oneFormField β y])) -
         (∑ i : Fin r, ∑ j : Fin r, 2⁻¹ * (T (η i) (η j) y *
-          (α_loc i).1 y ![hΛ.oneFormField β y] * (α_loc j).1 y ![hΛ.oneFormField α y])) := by
+          (α_loc i).val y ![hΛ.oneFormField β y] * (α_loc j).val y ![hΛ.oneFormField α y])) := by
       simp only [mul_sub, Finset.sum_sub_distrib]
       congr 1 <;> refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
     have hswap : (∑ i : Fin r, ∑ j : Fin r, 2⁻¹ * (T (η i) (η j) y *
-          (α_loc i).1 y ![hΛ.oneFormField β y] * (α_loc j).1 y ![hΛ.oneFormField α y])) =
+          (α_loc i).val y ![hΛ.oneFormField β y] * (α_loc j).val y ![hΛ.oneFormField α y])) =
         -(∑ i : Fin r, ∑ j : Fin r, 2⁻¹ * (T (η i) (η j) y *
-          (α_loc i).1 y ![hΛ.oneFormField α y] * (α_loc j).1 y ![hΛ.oneFormField β y])) := by
+          (α_loc i).val y ![hΛ.oneFormField α y] * (α_loc j).val y ![hΛ.oneFormField β y])) := by
       rw [Finset.sum_comm, ← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [← Finset.sum_neg_distrib]

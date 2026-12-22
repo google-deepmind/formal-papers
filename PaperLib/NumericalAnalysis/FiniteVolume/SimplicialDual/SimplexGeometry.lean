@@ -58,6 +58,11 @@ Reusable Euclidean simplex geometry on canonical `EuclideanSpace ℝ (Fin 2)` an
   `NumericalAnalysis.SimplicialDual.dualVolume3D_eq_one_fourth_signedVolume3D`.
 * `NumericalAnalysis.SimplicialDual.unitTriangle2D`,
   `NumericalAnalysis.SimplicialDual.unitTetrahedron3D`.
+
+## References
+
+* Hiroaki Nishikawa, *An Efficient Implementation of Edge-Based Discretization without Forming
+  Dual Control Volumes*, arXiv:2502.00778 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

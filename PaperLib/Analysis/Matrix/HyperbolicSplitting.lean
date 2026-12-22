@@ -55,6 +55,11 @@ unit-circle roots).
   `Matrix.eq_mul_inv_of_hyperbolicSplitting`, `Matrix.hyperbolicSplitting_eq_zero_of_bdd_orbit`.
 - `Matrix.hyperbolicSplitting_diagonal_half_two_witness`,
   `Matrix.hyperbolicSplitting_diagonal_one_two_counterexample`.
+
+## References
+
+* O. A. Veliev, *On the differential operators of odd order with PT-symmetric periodic matrix
+  coefficients*, arXiv:2303.08703 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -440,11 +445,13 @@ theorem exists_hyperbolicSplitting_of_aeval_eq_zero
       · simp
       · exact norm_lt_one_of_isRoot_reverse hout hroot
     have hρ_Bin : gelfandRadius (M * P) < 1 := by
-      have hlt := spectrum.spectralRadius_lt_of_forall_lt (M * P) hspec_Bin
+      have hlt := spectrum.spectralRadius_lt_of_forall_lt (M * P) (r := 1) fun μ hμ ↦
+        ENNReal.coe_lt_coe.mpr (hspec_Bin μ hμ)
       rw [spectrum.spectralRadius_eq_gelfandRadius] at hlt
       exact ENNReal.ofReal_lt_one.mp (by simpa using hlt)
     have hρ_Q : gelfandRadius Q < 1 := by
-      have hlt := spectrum.spectralRadius_lt_of_forall_lt Q hspec_Q
+      have hlt := spectrum.spectralRadius_lt_of_forall_lt Q (r := 1) fun μ hμ ↦
+        ENNReal.coe_lt_coe.mpr (hspec_Q μ hμ)
       rw [spectrum.spectralRadius_eq_gelfandRadius] at hlt
       exact ENNReal.ofReal_lt_one.mp (by simpa using hlt)
     let r : ℝ := max (gelfandRadius (M * P)) (gelfandRadius Q)

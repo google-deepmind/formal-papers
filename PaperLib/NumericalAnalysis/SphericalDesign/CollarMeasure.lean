@@ -31,16 +31,16 @@ namespace Quadrature
 /-- Polar collar parametrization $\Psi(u, \theta) = (\sin\theta \cdot u, \cos\theta) \in S^{m+1}$
 for $u \in S^m$ and $\theta \in \mathbb{R}$. -/
 def collarMap {m : ℕ} (p : UnitSphere m × ℝ) : UnitSphere (m + 1) :=
-  ⟨WithLp.toLp 2 (Fin.snoc (fun j : Fin (m + 1) ↦ Real.sin p.2 * p.1.1 j) (Real.cos p.2)),
+  ⟨WithLp.toLp 2 (Fin.snoc (fun j : Fin (m + 1) ↦ Real.sin p.2 * p.1.val j) (Real.cos p.2)),
     mem_sphere_zero_iff_norm.mpr <| by
       rw [EuclideanSpace.norm_eq, Fin.sum_univ_castSucc]
       dsimp only
       simp only [Fin.snoc_castSucc, Fin.snoc_last, Real.norm_eq_abs, sq_abs, mul_pow, ← mul_sum]
-      have hu : ∑ j : Fin (m + 1), p.1.1 j ^ 2 = 1 := by
-        have hn := mem_sphere_zero_iff_norm.mp p.1.2
+      have hu : ∑ j : Fin (m + 1), p.1.val j ^ 2 = 1 := by
+        have hn := mem_sphere_zero_iff_norm.mp p.1.property
         rw [EuclideanSpace.norm_eq] at hn
         simp only [Real.norm_eq_abs, sq_abs] at hn
-        have hnn : 0 ≤ ∑ j : Fin (m + 1), p.1.1 j ^ 2 :=
+        have hnn : 0 ≤ ∑ j : Fin (m + 1), p.1.val j ^ 2 :=
           Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
         nlinarith [Real.sq_sqrt hnn]
       rw [hu, mul_one, Real.sin_sq_add_cos_sq, Real.sqrt_one]⟩
@@ -48,7 +48,7 @@ def collarMap {m : ℕ} (p : UnitSphere m × ℝ) : UnitSphere (m + 1) :=
 /-- Definitional unfolding of `Quadrature.collarMap`. -/
 theorem collarMap_def {m : ℕ} (p : UnitSphere m × ℝ) :
     (collarMap p : EuclideanSpace ℝ (Fin (m + 2))) =
-      WithLp.toLp 2 (Fin.snoc (fun j : Fin (m + 1) ↦ Real.sin p.2 * p.1.1 j) (Real.cos p.2)) := by
+      WithLp.toLp 2 (Fin.snoc (fun j : Fin (m + 1) ↦ Real.sin p.2 * p.1.val j) (Real.cos p.2)) := by
   rfl
 
 /-- Continuity of the spherical collar parameterization
@@ -60,7 +60,7 @@ theorem continuous_collarMap (m : ℕ) : Continuous (collarMap (m := m)) := by
     exact Real.continuous_cos.comp continuous_snd
   · simp only [Fin.snoc_castSucc]
     exact (Real.continuous_sin.comp continuous_snd).mul
-      (((EuclideanSpace.proj j).continuous.comp continuous_subtype_val).comp continuous_fst)
+      (((EuclideanSpace.proj j).continuous.comp continuous_subtypeVal).comp continuous_fst)
 
 /-- Closed spherical collar cell $\Psi(A \times [\alpha, \beta]) \subseteq S^{m+1}$ over a subset
 $A \subseteq S^m$ and colatitude interval $[\alpha, \beta]$. -/
@@ -94,21 +94,21 @@ theorem cellGeodesicDiam_collarCell_le {m : ℕ} (A : Set (UnitSphere m)) {α β
   rintro _ ⟨⟨u₁, θ₁⟩, ⟨hu₁, hθ₁⟩, rfl⟩ _ ⟨⟨u₂, θ₂⟩, ⟨hu₂, hθ₂⟩, rfl⟩
   have hmerid : sphericalDist (collarMap (u₁, θ₁)) (collarMap (u₁, θ₂)) ≤ β - α := by
     rw [sphericalDist_eq_angle, InnerProductGeometry.angle,
-      mem_sphere_zero_iff_norm.mp (collarMap (u₁, θ₁)).2,
-      mem_sphere_zero_iff_norm.mp (collarMap (u₁, θ₂)).2, mul_one, div_one]
-    have hin : ⟪(collarMap (u₁, θ₁)).1, (collarMap (u₁, θ₂)).1⟫ = Real.cos (|θ₁ - θ₂|) := by
+      mem_sphere_zero_iff_norm.mp (collarMap (u₁, θ₁)).property,
+      mem_sphere_zero_iff_norm.mp (collarMap (u₁, θ₂)).property, mul_one, div_one]
+    have hin : ⟪(collarMap (u₁, θ₁)).val, (collarMap (u₁, θ₂)).val⟫ = Real.cos (|θ₁ - θ₂|) := by
       rw [PiLp.inner_apply, Fin.sum_univ_castSucc, collarMap_def, collarMap_def]
       dsimp only
       simp only [Fin.snoc_castSucc, Fin.snoc_last, RCLike.inner_apply, conj_trivial]
-      have hsum_u : ∑ j : Fin (m + 1), (Real.sin θ₂ * u₁.1 j) * (Real.sin θ₁ * u₁.1 j) =
-          Real.sin θ₁ * Real.sin θ₂ * ∑ j : Fin (m + 1), u₁.1 j ^ 2 := by
+      have hsum_u : ∑ j : Fin (m + 1), (Real.sin θ₂ * u₁.val j) * (Real.sin θ₁ * u₁.val j) =
+          Real.sin θ₁ * Real.sin θ₂ * ∑ j : Fin (m + 1), u₁.val j ^ 2 := by
         rw [mul_sum]
         exact sum_congr rfl fun _ _ ↦ by ring
-      have hu1_sq : ∑ j : Fin (m + 1), u₁.1 j ^ 2 = 1 := by
-        have hn := mem_sphere_zero_iff_norm.mp u₁.2
+      have hu1_sq : ∑ j : Fin (m + 1), u₁.val j ^ 2 = 1 := by
+        have hn := mem_sphere_zero_iff_norm.mp u₁.property
         rw [EuclideanSpace.norm_eq] at hn
         simp only [Real.norm_eq_abs, sq_abs] at hn
-        have hnn : 0 ≤ ∑ j : Fin (m + 1), u₁.1 j ^ 2 :=
+        have hnn : 0 ≤ ∑ j : Fin (m + 1), u₁.val j ^ 2 :=
           Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
         nlinarith [Real.sq_sqrt hnn]
       rw [hsum_u, hu1_sq, mul_one, Real.cos_abs, Real.cos_sub]
@@ -119,23 +119,23 @@ theorem cellGeodesicDiam_collarCell_le {m : ℕ} (A : Set (UnitSphere m)) {α β
   have hlat : sphericalDist (collarMap (u₁, θ₂)) (collarMap (u₂, θ₂)) ≤
       (Real.pi / 2) * S * cellGeodesicDiam A := by
     have hsin_nn : 0 ≤ Real.sin θ₂ := Real.sin_nonneg_of_mem_Icc ⟨hα.trans hθ₂.1, hθ₂.2.trans hβ⟩
-    have hchord_eq : ‖(collarMap (u₁, θ₂)).1 - (collarMap (u₂, θ₂)).1‖ =
-        Real.sin θ₂ * ‖u₁.1 - u₂.1‖ := by
+    have hchord_eq : ‖(collarMap (u₁, θ₂)).val - (collarMap (u₂, θ₂)).val‖ =
+        Real.sin θ₂ * ‖u₁.val - u₂.val‖ := by
       rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq, Fin.sum_univ_castSucc,
         collarMap_def, collarMap_def]
       simp only [PiLp.sub_apply, Fin.snoc_castSucc, Fin.snoc_last, sub_self, norm_zero, ne_eq,
         OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, add_zero, Real.norm_eq_abs, sq_abs]
-      have hsub_sum : ∑ j : Fin (m + 1), (Real.sin θ₂ * u₁.1 j - Real.sin θ₂ * u₂.1 j) ^ 2 =
-          Real.sin θ₂ ^ 2 * ∑ j : Fin (m + 1), (u₁.1 j - u₂.1 j) ^ 2 := by
+      have hsub_sum : ∑ j : Fin (m + 1), (Real.sin θ₂ * u₁.val j - Real.sin θ₂ * u₂.val j) ^ 2 =
+          Real.sin θ₂ ^ 2 * ∑ j : Fin (m + 1), (u₁.val j - u₂.val j) ^ 2 := by
         rw [mul_sum]
         exact sum_congr rfl fun _ _ ↦ by ring
       rw [hsub_sum, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hsin_nn]
     have h1 := sphericalDist_le_pi_div_two_mul_norm_sub (collarMap (u₁, θ₂)) (collarMap (u₂, θ₂))
     rw [hchord_eq] at h1
-    have h2 : ‖u₁.1 - u₂.1‖ ≤ cellGeodesicDiam A :=
+    have h2 : ‖u₁.val - u₂.val‖ ≤ cellGeodesicDiam A :=
       (norm_sub_le_sphericalDist u₁ u₂).trans (sphericalDist_le_cellGeodesicDiam hu₁ hu₂)
     calc sphericalDist (collarMap (u₁, θ₂)) (collarMap (u₂, θ₂))
-        ≤ (Real.pi / 2) * (Real.sin θ₂ * ‖u₁.1 - u₂.1‖) := h1
+        ≤ (Real.pi / 2) * (Real.sin θ₂ * ‖u₁.val - u₂.val‖) := h1
       _ ≤ (Real.pi / 2) * (S * cellGeodesicDiam A) :=
           mul_le_mul_of_nonneg_left
             (mul_le_mul (hS θ₂ hθ₂) h2 (norm_nonneg _) hS_nn) (by positivity)
@@ -151,13 +151,13 @@ theorem collarCell_univ_eq_slab {m : ℕ} {α β : ℝ} (hα : 0 ≤ α) (hαβ 
     (hβ : β ≤ Real.pi) :
     collarCell (m := m) Set.univ α β =
       {y : UnitSphere (m + 1) |
-        Real.cos β ≤ y.1 (Fin.last (m + 1)) ∧ y.1 (Fin.last (m + 1)) ≤ Real.cos α} := by
+        Real.cos β ≤ y.val (Fin.last (m + 1)) ∧ y.val (Fin.last (m + 1)) ≤ Real.cos α} := by
   ext y
   rw [collarCell_def]
   constructor
   · rintro ⟨⟨u, θ⟩, ⟨_, hθ⟩, rfl⟩
-    change Real.cos β ≤ (collarMap (u, θ)).1 (Fin.last (m + 1)) ∧
-      (collarMap (u, θ)).1 (Fin.last (m + 1)) ≤ Real.cos α
+    change Real.cos β ≤ (collarMap (u, θ)).val (Fin.last (m + 1)) ∧
+      (collarMap (u, θ)).val (Fin.last (m + 1)) ≤ Real.cos α
     rw [collarMap_def]
     simp only [Fin.snoc_last]
     exact ⟨Real.strictAntiOn_cos.antitoneOn ⟨hα.trans hθ.1, hθ.2.trans hβ⟩
@@ -165,19 +165,20 @@ theorem collarCell_univ_eq_slab {m : ℕ} {α β : ℝ} (hα : 0 ≤ α) (hαβ 
       Real.strictAntiOn_cos.antitoneOn ⟨hα, hαβ.trans hβ⟩
         ⟨hα.trans hθ.1, hθ.2.trans hβ⟩ hθ.1⟩
   · rintro ⟨hge, hle⟩
-    have hy_norm : ‖y.1‖ = 1 := mem_sphere_zero_iff_norm.mp y.2
+    have hy_norm : ‖y.val‖ = 1 := mem_sphere_zero_iff_norm.mp y.property
     rw [EuclideanSpace.norm_eq, Fin.sum_univ_castSucc] at hy_norm
     simp only [Real.norm_eq_abs, sq_abs] at hy_norm
-    have hsum_sq : (∑ j : Fin (m + 1), y.1 j.castSucc ^ 2) + y.1 (Fin.last (m + 1)) ^ 2 = 1 := by
-      have hnn : 0 ≤ (∑ j : Fin (m + 1), y.1 j.castSucc ^ 2) + y.1 (Fin.last (m + 1)) ^ 2 :=
+    have hsum_sq : (∑ j : Fin (m + 1), y.val j.castSucc ^ 2) + y.val (Fin.last (m + 1)) ^ 2 =
+        1 := by
+      have hnn : 0 ≤ (∑ j : Fin (m + 1), y.val j.castSucc ^ 2) + y.val (Fin.last (m + 1)) ^ 2 :=
         add_nonneg (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (sq_nonneg _)
       nlinarith [Real.sq_sqrt hnn]
-    have hlast_le : -1 ≤ y.1 (Fin.last (m + 1)) ∧ y.1 (Fin.last (m + 1)) ≤ 1 := by
-      have hnn : 0 ≤ ∑ j : Fin (m + 1), y.1 j.castSucc ^ 2 :=
+    have hlast_le : -1 ≤ y.val (Fin.last (m + 1)) ∧ y.val (Fin.last (m + 1)) ≤ 1 := by
+      have hnn : 0 ≤ ∑ j : Fin (m + 1), y.val j.castSucc ^ 2 :=
         Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
       constructor <;> nlinarith
-    set θ := Real.arccos (y.1 (Fin.last (m + 1)))
-    have hcos_θ : Real.cos θ = y.1 (Fin.last (m + 1)) := Real.cos_arccos hlast_le.1 hlast_le.2
+    set θ := Real.arccos (y.val (Fin.last (m + 1)))
+    have hcos_θ : Real.cos θ = y.val (Fin.last (m + 1)) := Real.cos_arccos hlast_le.1 hlast_le.2
     have hθ_Icc : θ ∈ Set.Icc α β := by
       have hθ0 : θ ∈ Set.Icc 0 Real.pi := ⟨Real.arccos_nonneg _, Real.arccos_le_pi _⟩
       constructor
@@ -185,16 +186,16 @@ theorem collarCell_univ_eq_slab {m : ℕ} {α β : ℝ} (hα : 0 ≤ α) (hαβ 
         exact not_lt_of_ge hle (hcos_θ ▸ Real.strictAntiOn_cos hθ0 ⟨hα, hαβ.trans hβ⟩ hlt)
       · by_contra hgt; push Not at hgt
         exact not_lt_of_ge hge (hcos_θ ▸ Real.strictAntiOn_cos ⟨hα.trans hαβ, hβ⟩ hθ0 hgt)
-    have hsin_sq : Real.sin θ ^ 2 = ∑ j : Fin (m + 1), y.1 j.castSucc ^ 2 := by
+    have hsin_sq : Real.sin θ ^ 2 = ∑ j : Fin (m + 1), y.val j.castSucc ^ 2 := by
       nlinarith [Real.sin_sq_add_cos_sq θ]
     by_cases hsin0 : Real.sin θ = 0
     · let e₁ : UnitSphere m := ⟨EuclideanSpace.single 0 1, mem_sphere_zero_iff_norm.mpr (by simp)⟩
       refine ⟨(e₁, θ), ⟨trivial, hθ_Icc⟩, Subtype.ext ?_⟩
-      have hall0 : ∀ j : Fin (m + 1), y.1 j.castSucc = 0 := by
+      have hall0 : ∀ j : Fin (m + 1), y.val j.castSucc = 0 := by
         intro j
-        have hsum0 : ∑ k : Fin (m + 1), y.1 k.castSucc ^ 2 = 0 := by
+        have hsum0 : ∑ k : Fin (m + 1), y.val k.castSucc ^ 2 = 0 := by
           nlinarith [pow_two (0 : ℝ)]
-        have hj0 := (Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ sq_nonneg (y.1 k.castSucc)).mp
+        have hj0 := (Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ sq_nonneg (y.val k.castSucc)).mp
           hsum0 j (Finset.mem_univ j)
         exact sq_eq_zero_iff.mp hj0
       ext i
@@ -202,7 +203,7 @@ theorem collarCell_univ_eq_slab {m : ℕ} {α β : ℝ} (hα : 0 ≤ α) (hαβ 
       · simp [collarMap_def, hcos_θ]
       · simp [collarMap_def, hsin0, hall0 j]
     · let u_vec : EuclideanSpace ℝ (Fin (m + 1)) :=
-        WithLp.toLp 2 fun j ↦ (Real.sin θ)⁻¹ * y.1 j.castSucc
+        WithLp.toLp 2 fun j ↦ (Real.sin θ)⁻¹ * y.val j.castSucc
       have hu_sphere : u_vec ∈ sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1 := by
         rw [mem_sphere_zero_iff_norm, EuclideanSpace.norm_eq]
         dsimp only [u_vec]
@@ -242,11 +243,12 @@ theorem colatitudeCDF_pi (m : ℕ) : colatitudeCDF m Real.pi = 1 := by
     ⟨EuclideanSpace.single (Fin.last (m + 1)) 1, mem_sphere_zero_iff_norm.mpr (by simp)⟩
   have hcap := uniformSphereMeasure_real_closedSphericalCap (d := m + 2) (by omega) e_last
     (r := Real.pi) ⟨Real.pi_pos.le, le_rfl⟩
-  have hcap_univ : closedSphericalCap e_last.1 (Real.cos Real.pi) = Set.univ := by
+  have hcap_univ : closedSphericalCap e_last.val (Real.cos Real.pi) = Set.univ := by
     ext y
     simp only [Set.mem_univ, iff_true, mem_closedSphericalCap, Real.cos_pi]
-    have hcs := abs_real_inner_le_norm y.1 e_last.1
-    rw [mem_sphere_zero_iff_norm.mp y.2, mem_sphere_zero_iff_norm.mp e_last.2, mul_one] at hcs
+    have hcs := abs_real_inner_le_norm y.val e_last.val
+    rw [mem_sphere_zero_iff_norm.mp y.property, mem_sphere_zero_iff_norm.mp e_last.property,
+        mul_one] at hcs
     exact (abs_le.mp hcs).1
   rw [hcap_univ] at hcap
   rw [colatitudeCDF_def]
@@ -288,13 +290,13 @@ theorem exists_colatitude_quantile (m : ℕ) {u : ℝ} (hu : u ∈ Set.Icc 0 1) 
 
 private lemma parallelSlice_measure_zero (m : ℕ) {α : ℝ} (hα : α ∈ Set.Icc 0 Real.pi) :
     sphereProbMeasure (m + 1)
-      {y : UnitSphere (m + 1) | y.1 (Fin.last (m + 1)) = Real.cos α} = 0 := by
+      {y : UnitSphere (m + 1) | y.val (Fin.last (m + 1)) = Real.cos α} = 0 := by
   let e_last : UnitSphere (m + 1) :=
     ⟨EuclideanSpace.single (Fin.last (m + 1)) 1, mem_sphere_zero_iff_norm.mpr (by simp)⟩
-  have hinner_last : ∀ y : UnitSphere (m + 1), ⟪y.1, e_last.1⟫ = y.1 (Fin.last (m + 1)) := by
+  have hinner_last : ∀ y : UnitSphere (m + 1), ⟪y.val, e_last.val⟫ = y.val (Fin.last (m + 1)) := by
     intro y; rw [PiLp.inner_apply]; simp [e_last]
   have hreal0 : (sphereProbMeasure (m + 1)).real
-      {y : UnitSphere (m + 1) | y.1 (Fin.last (m + 1)) = Real.cos α} = 0 := by
+      {y : UnitSphere (m + 1) | y.val (Fin.last (m + 1)) = Real.cos α} = 0 := by
     refine le_antisymm (le_of_forall_pos_le_add fun ε hε ↦ ?_) measureReal_nonneg
     rw [zero_add]
     have hc_pos : 0 < sphereZonalNormConst (m + 2) := sphereZonalNormConst_pos (by omega)
@@ -305,8 +307,8 @@ private lemma parallelSlice_measure_zero (m : ℕ) {α : ℝ} (hα : α ∈ Set.
       ⟨hα.1.trans (le_min hα.2 (by linarith)), min_le_left _ _⟩
     have hα_le_b : α ≤ b := le_min hα.2 (by linarith)
     by_cases hα_small : α ≤ δ
-    · have hsub0 : {y : UnitSphere (m + 1) | y.1 (Fin.last (m + 1)) = Real.cos α} ⊆
-          closedSphericalCap e_last.1 (Real.cos b) := by
+    · have hsub0 : {y : UnitSphere (m + 1) | y.val (Fin.last (m + 1)) = Real.cos α} ⊆
+          closedSphericalCap e_last.val (Real.cos b) := by
         intro y hy
         rw [mem_closedSphericalCap, hinner_last, hy]
         exact Real.strictAntiOn_cos.antitoneOn hα hb_mem hα_le_b
@@ -321,8 +323,8 @@ private lemma parallelSlice_measure_zero (m : ℕ) {α : ℝ} (hα : α ∈ Set.
         exact hle1.trans hb_le
       rw [sphereProbMeasure_def]
       calc (uniformSphereMeasure _).real
-            {y : UnitSphere (m + 1) | y.1 (Fin.last (m + 1)) = Real.cos α}
-          ≤ (uniformSphereMeasure _).real (closedSphericalCap e_last.1 (Real.cos b)) :=
+            {y : UnitSphere (m + 1) | y.val (Fin.last (m + 1)) = Real.cos α}
+          ≤ (uniformSphereMeasure _).real (closedSphericalCap e_last.val (Real.cos b)) :=
             measureReal_mono hsub0
         _ = sphereZonalNormConst (m + 2) * ∫ θ in (0 : ℝ)..b, (Real.sin θ) ^ m :=
             uniformSphereMeasure_real_closedSphericalCap (d := m + 2) (by omega) e_last hb_mem
@@ -338,17 +340,17 @@ private lemma parallelSlice_measure_zero (m : ℕ) {α : ℝ} (hα : α ∈ Set.
         ⟨le_max_left _ _, (max_le hα.1 (by linarith)).trans hα.2⟩
       have ha_lt_α : a < α := max_lt (hδ_pos.trans hα_small) (by linarith)
       have hab : a ≤ b := ha_lt_α.le.trans hα_le_b
-      have hsub : {y : UnitSphere (m + 1) | y.1 (Fin.last (m + 1)) = Real.cos α} ⊆
-          closedSphericalCap e_last.1 (Real.cos b) \
-            closedSphericalCap e_last.1 (Real.cos a) := by
+      have hsub : {y : UnitSphere (m + 1) | y.val (Fin.last (m + 1)) = Real.cos α} ⊆
+          closedSphericalCap e_last.val (Real.cos b) \
+            closedSphericalCap e_last.val (Real.cos a) := by
         intro y hy
         refine ⟨?_, ?_⟩
         · rw [mem_closedSphericalCap, hinner_last, hy]
           exact Real.strictAntiOn_cos.antitoneOn hα hb_mem hα_le_b
         · rw [mem_closedSphericalCap, hinner_last, hy]
           exact not_le.mpr (Real.strictAntiOn_cos ha_mem hα ha_lt_α)
-      have hcap_sub : closedSphericalCap e_last.1 (Real.cos a) ⊆
-          closedSphericalCap e_last.1 (Real.cos b) := by
+      have hcap_sub : closedSphericalCap e_last.val (Real.cos a) ⊆
+          closedSphericalCap e_last.val (Real.cos b) := by
         intro y hy
         rw [mem_closedSphericalCap] at hy ⊢
         exact (Real.strictAntiOn_cos.antitoneOn ha_mem hb_mem hab).trans hy
@@ -367,10 +369,10 @@ private lemma parallelSlice_measure_zero (m : ℕ) {α : ℝ} (hα : α ∈ Set.
         exact hle1.trans hb_a
       rw [sphereProbMeasure_def]
       calc (uniformSphereMeasure _).real
-            {y : UnitSphere (m + 1) | y.1 (Fin.last (m + 1)) = Real.cos α}
+            {y : UnitSphere (m + 1) | y.val (Fin.last (m + 1)) = Real.cos α}
           ≤ (uniformSphereMeasure _).real
-              (closedSphericalCap e_last.1 (Real.cos b) \
-                closedSphericalCap e_last.1 (Real.cos a)) := measureReal_mono hsub
+              (closedSphericalCap e_last.val (Real.cos b) \
+                closedSphericalCap e_last.val (Real.cos a)) := measureReal_mono hsub
         _ = colatitudeCDF m b - colatitudeCDF m a := by
             rw [measureReal_sdiff hcap_sub (isClosed_closedSphericalCap _ _).measurableSet,
               uniformSphereMeasure_real_closedSphericalCap (d := m + 2) (by omega) e_last hb_mem,
@@ -393,28 +395,28 @@ theorem measureReal_collarSlab {m : ℕ} {α β : ℝ} (hα : 0 ≤ α) (hαβ :
       colatitudeCDF m β - colatitudeCDF m α := by
   let e_last : UnitSphere (m + 1) :=
     ⟨EuclideanSpace.single (Fin.last (m + 1)) 1, mem_sphere_zero_iff_norm.mpr (by simp)⟩
-  have hinner_last : ∀ y : UnitSphere (m + 1), ⟪y.1, e_last.1⟫ = y.1 (Fin.last (m + 1)) := by
+  have hinner_last : ∀ y : UnitSphere (m + 1), ⟪y.val, e_last.val⟫ = y.val (Fin.last (m + 1)) := by
     intro y; rw [PiLp.inner_apply]; simp [e_last]
   have hα_mem : α ∈ Set.Icc 0 Real.pi := ⟨hα, hαβ.trans hβ⟩
   have hβ_mem : β ∈ Set.Icc 0 Real.pi := ⟨hα.trans hαβ, hβ⟩
-  have hcap_sub : closedSphericalCap e_last.1 (Real.cos α) ⊆
-      closedSphericalCap e_last.1 (Real.cos β) := by
+  have hcap_sub : closedSphericalCap e_last.val (Real.cos α) ⊆
+      closedSphericalCap e_last.val (Real.cos β) := by
     intro y hy
     rw [mem_closedSphericalCap] at hy ⊢
     exact (Real.strictAntiOn_cos.antitoneOn hα_mem hβ_mem hαβ).trans hy
-  let S_diff := closedSphericalCap e_last.1 (Real.cos β) \
-    closedSphericalCap e_last.1 (Real.cos α)
+  let S_diff := closedSphericalCap e_last.val (Real.cos β) \
+    closedSphericalCap e_last.val (Real.cos α)
   let S_slab := collarCell (m := m) Set.univ α β
-  let S_par := {y : UnitSphere (m + 1) | y.1 (Fin.last (m + 1)) = Real.cos α}
+  let S_par := {y : UnitSphere (m + 1) | y.val (Fin.last (m + 1)) = Real.cos α}
   have hslab_eq : S_slab = S_diff ∪ S_par := by
     ext y
     change y ∈ collarCell (m := m) Set.univ α β ↔
-      (y ∈ closedSphericalCap e_last.1 (Real.cos β) ∧
-        y ∉ closedSphericalCap e_last.1 (Real.cos α)) ∨
-        y.1 (Fin.last (m + 1)) = Real.cos α
+      (y ∈ closedSphericalCap e_last.val (Real.cos β) ∧
+        y ∉ closedSphericalCap e_last.val (Real.cos α)) ∨
+        y.val (Fin.last (m + 1)) = Real.cos α
     rw [collarCell_univ_eq_slab hα hαβ hβ, mem_closedSphericalCap, mem_closedSphericalCap,
       hinner_last]
-    change (Real.cos β ≤ y.1 (Fin.last (m + 1)) ∧ y.1 (Fin.last (m + 1)) ≤ Real.cos α) ↔ _
+    change (Real.cos β ≤ y.val (Fin.last (m + 1)) ∧ y.val (Fin.last (m + 1)) ≤ Real.cos α) ↔ _
     constructor
     · rintro ⟨h1, h2⟩
       rcases lt_or_eq_of_le h2 with hlt | heq
@@ -473,7 +475,7 @@ private lemma collarSlice_symmDiff_zero {m : ℕ} (B : Set (UnitSphere m)) {α �
     have hr_pos : 0 < ‖x‖ := norm_pos_iff.mpr hx0
     have hρ_pos : 0 < Real.sqrt (‖x‖ ^ 2 + z ^ 2) := Real.sqrt_pos.mpr (by positivity)
     have hsnoc_ne0 : snocE (z, x) ≠ 0 := by rw [← norm_pos_iff, hsnoc_norm]; exact hρ_pos
-    have hdir_val : (collarMap (u', θ')).1 = (sphereDirection e₂ (snocE (z, x))).1 :=
+    have hdir_val : (collarMap (u', θ')).val = (sphereDirection e₂ (snocE (z, x))).val :=
       congrArg Subtype.val hdir_eq
     rw [coe_sphereDirection_of_ne_zero e₂ hsnoc_ne0, NormedSpace.normalize,
       hsnoc_norm, collarMap_def] at hdir_val
@@ -514,10 +516,10 @@ private lemma collarSlice_symmDiff_zero {m : ℕ} (B : Set (UnitSphere m)) {α �
         smul_eq_mul]
       rw [hsin_val, div_eq_mul_inv] at hj
       have h_inv_ne : (Real.sqrt (‖x‖ ^ 2 + z ^ 2))⁻¹ ≠ 0 := inv_ne_zero hρ_pos.ne'
-      have h_ux : ‖x‖ * u'.1 j = x j :=
+      have h_ux : ‖x‖ * u'.val j = x j :=
         mul_right_cancel₀ h_inv_ne (by linear_combination hj)
-      calc ‖x‖⁻¹ * x j = ‖x‖⁻¹ * (‖x‖ * u'.1 j) := by rw [h_ux]
-        _ = u'.1 j := inv_mul_cancel_left₀ hr_pos.ne' _
+      calc ‖x‖⁻¹ * x j = ‖x‖⁻¹ * (‖x‖ * u'.val j) := by rw [h_ux]
+        _ = u'.val j := inv_mul_cancel_left₀ hr_pos.ne' _
     exact ⟨⟨hu_eq ▸ hu', hr_pos, hθ'_arccos ▸ hθ'⟩, hx0⟩
   · rintro ⟨⟨huB, hr_pos, hθ_Icc⟩, hx0⟩
     refine ⟨⟨(sphereDirection e₁ x, Real.arccos (z / Real.sqrt (‖x‖ ^ 2 + z ^ 2))),
@@ -539,7 +541,7 @@ private lemma collarSlice_symmDiff_zero {m : ℕ} (B : Set (UnitSphere m)) {α �
         field_simp [hρ_pos.ne']; ring
       rw [h1, Real.sqrt_sq (div_nonneg hr_pos.le hρ_pos.le)]
     ext i
-    change (collarMap (sphereDirection e₁ x, θ)).1 i = (sphereDirection e₂ (snocE (z, x))).1 i
+    change (collarMap (sphereDirection e₁ x, θ)).val i = (sphereDirection e₂ (snocE (z, x))).val i
     rw [coe_sphereDirection_of_ne_zero e₂ hsnoc_ne0, NormedSpace.normalize,
       hsnoc_norm, collarMap_def]
     refine Fin.lastCases ?_ (fun j ↦ ?_) i

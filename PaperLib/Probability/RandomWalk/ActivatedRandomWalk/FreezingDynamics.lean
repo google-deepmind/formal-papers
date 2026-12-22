@@ -18,6 +18,11 @@ Establishes recurrences, exact mass balance, exponential deterministic upper bou
 equivariance, causal-cone locality, and comparison with legal finite-box ARW firing sequences
 (`freezingUsed ≤ infiniteFlatOdometer`), yielding eventual extinction of unsettled particles under
 local fixation. All proofs use only standard Lean axioms.
+
+## References
+
+* Lionel Levine, Vittoria Silvestri, *Universality Conjectures for Activated Random Walk*,
+  arXiv:2306.01698 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

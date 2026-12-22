@@ -7,14 +7,14 @@ public import PaperLib.AlgebraicGeometry.GroupScheme.IdentityComponent.Universal
 /-!
 # Open Subgroup Semilattices, Identity-Component Functoriality, and Étale Triviality
 
-For any group scheme `G : Grp (Over S)` over an arbitrary base scheme `S`, the morphism property
+For any group scheme `G: Grp (Over S)` over an arbitrary base scheme `S`, the morphism property
 `TauCeti.openSubgroupMorphismProperty S` contains identities, is closed under composition, and is
 stable under base change in `Grp (Over S)`. Consequently, `TauCeti.OpenSubgroupScheme G` carries:
 1. A bounded-above meet-semilattice structure (`OrderTop`, `SemilatticeInf`) via scheme-theoretic
    intersection `(P₁ ⊓ P₂).1 = P₁.1 ⊓ P₂.1`, together with contravariant pullback preimages
-   `OpenSubgroupScheme.comap f` along arbitrary homomorphisms `f : G ⟶ H` preserving `⊤` and `⊓`
+   `OpenSubgroupScheme.comap f` along arbitrary homomorphisms `f: G ⟶ H` preserving `⊤` and `⊓`
    and characterized on `Z`-valued points in `Over S` (generalizing the subobject semilattice and
-   preimage theory of `\label{thm:gs-closed-subgroup-semilattice}` to `OpenSubgroupScheme`).
+   preimage theory of to `OpenSubgroupScheme`).
 2. Over any base field `K`, automatic separatedness `instIsSeparatedGrpSpecField`, a `BoundedOrder`
    structure when `G.X.left` is locally connected (with bottom element
    `⊥ = identityComponentOpenSubgroup G`), compatibility of the clopen subgroup embedding
@@ -22,8 +22,8 @@ stable under base change in `Grp (Over S)`. Consequently, `TauCeti.OpenSubgroupS
    characterization `toClosedSubgroupScheme ⊥ = ⊥ ↔ IsOpenImmersion η[G.X].left` (hence
    `↔ Etale G.X.hom` when `G` is flat and locally of finite presentation over `Spec K`).
 3. Functoriality `TauCeti.GroupScheme.identityComponentMap` of `G ↦ G⁰` with respect to arbitrary
-   homomorphisms `f : G ⟶ H` of locally connected group schemes over `Spec K`, general triviality
-   `TauCeti.GroupScheme.identityComponentEtaleIso : identityComponent G ≅ Grp.trivial _` for any
+   homomorphisms `f: G ⟶ H` of locally connected group schemes over `Spec K`, general triviality
+   `TauCeti.GroupScheme.identityComponentEtaleIso: identityComponent G ≅ Grp.trivial _` for any
    étale group scheme over `Spec K`, and `[Nontrivial]` separation witnesses contrasting `μ_{2, ℚ}`
    (`⊥ < ⊤` in `OpenSubgroupScheme`, `toClosedSubgroupScheme ⊥ = ⊥`) with `𝔾_{m, ℚ}` (`⊥ = ⊤` in
    `OpenSubgroupScheme`, `toClosedSubgroupScheme ⊥ = ⊤ ≠ ⊥`).
@@ -40,6 +40,11 @@ stable under base change in `Grp (Over S)`. Consequently, `TauCeti.OpenSubgroupS
   `TauCeti.GroupScheme.identityComponentEtaleIso`,
   `TauCeti.GroupScheme.instNontrivialOpenSubgroupSchemeRootsOfUnityTwoRat`,
   `TauCeti.GroupScheme.toClosedSubgroupScheme_bot_ne_bot_multiplicativeGroupScheme_rat`.
+
+## References
+
+* Konstantin Ardakov, Peter Schneider, *The Bernstein center in natural characteristic*,
+  arXiv:2105.06128 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,31 +104,31 @@ noncomputable instance instOrderTop : OrderTop (OpenSubgroupScheme G) where
 arbitrary homomorphism `f : G ⟶ H` in `Grp (Over S)`. -/
 @[expose]
 noncomputable def comap (f : G ⟶ H) (Q : OpenSubgroupScheme H) : OpenSubgroupScheme G :=
-  ⟨(Subobject.pullback f).obj Q.1,
-    MorphismProperty.of_isPullback (Subobject.isPullback f Q.1) Q.2⟩
+  ⟨(Subobject.pullback f).obj Q.val,
+    MorphismProperty.of_isPullback (Subobject.isPullback f Q.val) Q.property⟩
 
 /-- Explicit `Subobject.pullback` formula for `OpenSubgroupScheme.comap`. -/
 theorem comap_def (f : G ⟶ H) (Q : OpenSubgroupScheme H) :
-    comap f Q = ⟨(Subobject.pullback f).obj Q.1,
-      MorphismProperty.of_isPullback (Subobject.isPullback f Q.1) Q.2⟩ := by rfl
+    comap f Q = ⟨(Subobject.pullback f).obj Q.val,
+      MorphismProperty.of_isPullback (Subobject.isPullback f Q.val) Q.property⟩ := by rfl
 
-/-- The underlying subobject of `comap f Q` is `(Subobject.pullback f).obj Q.1`. -/
+/-- The underlying subobject of `comap f Q` is `(Subobject.pullback f).obj Q.val`. -/
 @[simp, grind =]
 theorem coe_comap (f : G ⟶ H) (Q : OpenSubgroupScheme H) :
-    (comap f Q).1 = (Subobject.pullback f).obj Q.1 := by rfl
+    (comap f Q).val = (Subobject.pullback f).obj Q.val := by rfl
 
 /-- Pullback preimage along the identity homomorphism `𝟙 G` is the identity on
 `OpenSubgroupScheme G`. -/
 @[simp, grind =]
 theorem comap_id (P : OpenSubgroupScheme G) : comap (𝟙 G) P = P :=
-  Subtype.ext (Subobject.pullback_id P.1)
+  Subtype.ext (Subobject.pullback_id P.val)
 
 /-- Contravariant composition law `comap (f ≫ g) R = comap f (comap g R)` for open subgroup
 schemes. -/
 @[simp, grind =]
 theorem comap_comp (f : G ⟶ H) (g : H ⟶ L) (R : OpenSubgroupScheme L) :
     comap (f ≫ g) R = comap f (comap g R) :=
-  Subtype.ext (Subobject.pullback_comp f g R.1)
+  Subtype.ext (Subobject.pullback_comp f g R.val)
 
 /-- Pullback preimage `comap f` preserves the top open subgroup scheme `⊤`. -/
 @[simp, grind =]
@@ -155,43 +160,43 @@ theorem comap_mk (f : G ⟶ H) {K : Grp (Over S)} (j : K ⟶ H) [IsOpenImmersion
 `Q`. -/
 @[grind =]
 theorem factors_comap_iff {T : Grp (Over S)} (f : G ⟶ H) (Q : OpenSubgroupScheme H)
-    (u : T ⟶ G) : (comap f Q).1.Factors u ↔ Q.1.Factors (u ≫ f) :=
-  Limits.pullback_factors_iff f Q.1 u
+    (u : T ⟶ G) : (comap f Q).val.Factors u ↔ Q.val.Factors (u ≫ f) :=
+  Limits.pullback_factors_iff f Q.val u
 
 /-- Functor-of-points characterization of `OpenSubgroupScheme.comap`: for any `Z : Over S`, a
 `Z`-valued point `x : Z ⟶ G.X` factors through `comap f Q` iff `x ≫ f.hom.hom` factors through
 `Q`. -/
 theorem exists_comp_arrow_comap_iff {Z : Over S} (f : G ⟶ H) (Q : OpenSubgroupScheme H)
     (x : Z ⟶ G.X) :
-    (∃ y : Z ⟶ ((comap f Q).1 : Grp (Over S)).X, y ≫ (comap f Q).1.arrow.hom.hom = x) ↔
-      ∃ z : Z ⟶ (Q.1 : Grp (Over S)).X, z ≫ Q.1.arrow.hom.hom = x ≫ f.hom.hom := by
-  have hp := (Subobject.isPullback f Q.1).map (Grp.forget (Over S))
-  let pπ : ((comap f Q).1 : Grp (Over S)).X ⟶ (Q.1 : Grp (Over S)).X :=
-    (Subobject.pullbackπ f Q.1).hom.hom
-  have hcomm : pπ ≫ Q.1.arrow.hom.hom = ((comap f Q).1).arrow.hom.hom ≫ f.hom.hom := hp.w
+    (∃ y : Z ⟶ ((comap f Q).val : Grp (Over S)).X, y ≫ (comap f Q).val.arrow.hom.hom = x) ↔
+      ∃ z : Z ⟶ (Q.val : Grp (Over S)).X, z ≫ Q.val.arrow.hom.hom = x ≫ f.hom.hom := by
+  have hp := (Subobject.isPullback f Q.val).map (Grp.forget (Over S))
+  let pπ : ((comap f Q).val : Grp (Over S)).X ⟶ (Q.val : Grp (Over S)).X :=
+    (Subobject.pullbackπ f Q.val).hom.hom
+  have hcomm : pπ ≫ Q.val.arrow.hom.hom = ((comap f Q).val).arrow.hom.hom ≫ f.hom.hom := hp.w
   refine ⟨fun ⟨y, hy⟩ ↦ ⟨y ≫ pπ, ?_⟩, fun ⟨z, hz⟩ ↦ ⟨hp.lift z x hz, hp.lift_snd z x hz⟩⟩
-  exact (Category.assoc y pπ Q.1.arrow.hom.hom).trans
+  exact (Category.assoc y pπ Q.val.arrow.hom.hom).trans
     ((congrArg (y ≫ ·) hcomm).trans
-      ((Category.assoc y ((comap f Q).1).arrow.hom.hom f.hom.hom).symm.trans
+      ((Category.assoc y ((comap f Q).val).arrow.hom.hom f.hom.hom).symm.trans
         (congrArg (· ≫ f.hom.hom) hy)))
 
 /-- Scheme-theoretic intersection `P₁ ⊓ P₂` of two open subgroup schemes of `G`. -/
 noncomputable instance instInf : Min (OpenSubgroupScheme G) where
-  min P₁ P₂ := ⟨P₁.1 ⊓ P₂.1, by
+  min P₁ P₂ := ⟨P₁.val ⊓ P₂.val, by
     rw [Subobject.inf_eq_map_pullback]
     have hpull : openSubgroupMorphismProperty S
-        ((Subobject.pullback P₁.1.arrow).obj P₂.1).arrow :=
-      MorphismProperty.of_isPullback (Subobject.isPullback P₁.1.arrow P₂.1) P₂.2
-    let Q := ((Subobject.pullback P₁.1.arrow).obj P₂.1).arrow
-    rw [← Subobject.mk_arrow ((Subobject.pullback P₁.1.arrow).obj P₂.1),
-      Subobject.map_mk, ← Subobject.underlyingIso_hom_comp_eq_mk (Q ≫ P₁.1.arrow),
+        ((Subobject.pullback P₁.val.arrow).obj P₂.val).arrow :=
+      MorphismProperty.of_isPullback (Subobject.isPullback P₁.val.arrow P₂.val) P₂.property
+    let Q := ((Subobject.pullback P₁.val.arrow).obj P₂.val).arrow
+    rw [← Subobject.mk_arrow ((Subobject.pullback P₁.val.arrow).obj P₂.val),
+      Subobject.map_mk, ← Subobject.underlyingIso_hom_comp_eq_mk (Q ≫ P₁.val.arrow),
       (openSubgroupMorphismProperty S).cancel_left_of_respectsIso]
-    exact (openSubgroupMorphismProperty S).comp_mem Q P₁.1.arrow hpull P₁.2⟩
+    exact (openSubgroupMorphismProperty S).comp_mem Q P₁.val.arrow hpull P₁.property⟩
 
-/-- The underlying subobject of `P₁ ⊓ P₂` in `OpenSubgroupScheme G` is `P₁.1 ⊓ P₂.1`. -/
+/-- The underlying subobject of `P₁ ⊓ P₂` in `OpenSubgroupScheme G` is `P₁.val ⊓ P₂.val`. -/
 @[simp, grind =]
 theorem coe_inf (P₁ P₂ : OpenSubgroupScheme G) :
-    ((P₁ ⊓ P₂ : OpenSubgroupScheme G) : Subobject G) = P₁.1 ⊓ P₂.1 := by rfl
+    ((P₁ ⊓ P₂ : OpenSubgroupScheme G) : Subobject G) = P₁.val ⊓ P₂.val := by rfl
 
 /-- `OpenSubgroupScheme G` forms a meet-semilattice under scheme-theoretic intersection. -/
 noncomputable instance instSemilatticeInf : SemilatticeInf (OpenSubgroupScheme G) where
@@ -205,33 +210,33 @@ noncomputable instance instSemilatticeInf : SemilatticeInf (OpenSubgroupScheme G
 @[simp, grind =]
 theorem comap_inf (f : G ⟶ H) (Q₁ Q₂ : OpenSubgroupScheme H) :
     comap f (Q₁ ⊓ Q₂) = comap f Q₁ ⊓ comap f Q₂ :=
-  Subtype.ext (Subobject.inf_pullback f Q₁.1 Q₂.1)
+  Subtype.ext (Subobject.inf_pullback f Q₁.val Q₂.val)
 
 /-- Functor-of-points characterization of `P₁ ⊓ P₂` in `OpenSubgroupScheme G`: for every
 `Z : Over S`, a `Z`-point `x : Z ⟶ G.X` factors through `P₁ ⊓ P₂` iff `x` factors through `P₁` and
 through `P₂`. -/
 theorem exists_comp_arrow_inf_iff {Z : Over S} (P₁ P₂ : OpenSubgroupScheme G) (x : Z ⟶ G.X) :
-    (∃ y : Z ⟶ ((P₁ ⊓ P₂ : OpenSubgroupScheme G).1 : Grp (Over S)).X,
-        y ≫ (P₁ ⊓ P₂ : OpenSubgroupScheme G).1.arrow.hom.hom = x) ↔
-      (∃ y₁ : Z ⟶ (P₁.1 : Grp (Over S)).X, y₁ ≫ P₁.1.arrow.hom.hom = x) ∧
-      (∃ y₂ : Z ⟶ (P₂.1 : Grp (Over S)).X, y₂ ≫ P₂.1.arrow.hom.hom = x) := by
-  have hp := (Subobject.inf_isPullback P₁.1 P₂.1).map (Grp.forget (Over S))
-  let i₁ : ((P₁.1 ⊓ P₂.1 : Subobject G) : Grp (Over S)).X ⟶ (P₁.1 : Grp (Over S)).X :=
-    (Subobject.ofLE (P₁.1 ⊓ P₂.1) P₁.1 (by simp)).hom.hom
-  let i₂ : ((P₁.1 ⊓ P₂.1 : Subobject G) : Grp (Over S)).X ⟶ (P₂.1 : Grp (Over S)).X :=
-    (Subobject.ofLE (P₁.1 ⊓ P₂.1) P₂.1 (by simp)).hom.hom
-  have h1 : i₁ ≫ P₁.1.arrow.hom.hom = (P₁.1 ⊓ P₂.1).arrow.hom.hom :=
-    congrArg (fun g ↦ g.hom.hom) (Subobject.ofLE_arrow (Subobject.inf_le_left P₁.1 P₂.1))
-  have h2 : i₂ ≫ P₂.1.arrow.hom.hom = (P₁.1 ⊓ P₂.1).arrow.hom.hom :=
-    congrArg (fun g ↦ g.hom.hom) (Subobject.ofLE_arrow (Subobject.inf_le_right P₁.1 P₂.1))
+    (∃ y : Z ⟶ ((P₁ ⊓ P₂ : OpenSubgroupScheme G).val : Grp (Over S)).X,
+        y ≫ (P₁ ⊓ P₂ : OpenSubgroupScheme G).val.arrow.hom.hom = x) ↔
+      (∃ y₁ : Z ⟶ (P₁.val : Grp (Over S)).X, y₁ ≫ P₁.val.arrow.hom.hom = x) ∧
+      (∃ y₂ : Z ⟶ (P₂.val : Grp (Over S)).X, y₂ ≫ P₂.val.arrow.hom.hom = x) := by
+  have hp := (Subobject.inf_isPullback P₁.val P₂.val).map (Grp.forget (Over S))
+  let i₁ : ((P₁.val ⊓ P₂.val : Subobject G) : Grp (Over S)).X ⟶ (P₁.val : Grp (Over S)).X :=
+    (Subobject.ofLE (P₁.val ⊓ P₂.val) P₁.val (by simp)).hom.hom
+  let i₂ : ((P₁.val ⊓ P₂.val : Subobject G) : Grp (Over S)).X ⟶ (P₂.val : Grp (Over S)).X :=
+    (Subobject.ofLE (P₁.val ⊓ P₂.val) P₂.val (by simp)).hom.hom
+  have h1 : i₁ ≫ P₁.val.arrow.hom.hom = (P₁.val ⊓ P₂.val).arrow.hom.hom :=
+    congrArg (fun g ↦ g.hom.hom) (Subobject.ofLE_arrow (Subobject.inf_le_left P₁.val P₂.val))
+  have h2 : i₂ ≫ P₂.val.arrow.hom.hom = (P₁.val ⊓ P₂.val).arrow.hom.hom :=
+    congrArg (fun g ↦ g.hom.hom) (Subobject.ofLE_arrow (Subobject.inf_le_right P₁.val P₂.val))
   refine ⟨fun ⟨y, hy⟩ ↦ ⟨⟨y ≫ i₁, ?_⟩, ⟨y ≫ i₂, ?_⟩⟩,
     fun ⟨⟨y₁, hy₁⟩, ⟨y₂, hy₂⟩⟩ ↦ ⟨hp.lift y₁ y₂ (hy₁.trans hy₂.symm), ?_⟩⟩
   · exact (Category.assoc y i₁ _).trans (h1.symm ▸ hy)
   · exact (Category.assoc y i₂ _).trans (h2.symm ▸ hy)
-  · change hp.lift y₁ y₂ (hy₁.trans hy₂.symm) ≫ (P₁.1 ⊓ P₂.1).arrow.hom.hom = x
+  · change hp.lift y₁ y₂ (hy₁.trans hy₂.symm) ≫ (P₁.val ⊓ P₂.val).arrow.hom.hom = x
     rw [← h1]
     exact (Category.assoc (hp.lift y₁ y₂ (hy₁.trans hy₂.symm)) i₁ _).symm.trans
-      ((congrArg (· ≫ P₁.1.arrow.hom.hom) (hp.lift_fst y₁ y₂ _)).trans hy₁)
+      ((congrArg (· ≫ P₁.val.arrow.hom.hom) (hp.lift_fst y₁ y₂ _)).trans hy₁)
 
 end ArbitraryBase
 

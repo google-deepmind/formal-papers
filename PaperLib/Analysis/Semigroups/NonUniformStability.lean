@@ -277,7 +277,7 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
 /-- When `0 ∈ ρ(A)`, a decay bound `‖S(t) x‖ ≤ c ‖A x‖` on `D(A)` is equivalent to the
 operator-norm bound `‖S(t) ∘ R(0, A)‖ ≤ c`. -/
 theorem forall_domain_norm_le_iff_norm_comp_resolvent_zero {S : StronglyContinuousSemigroup X}
-    (hS : S.IsComplexLinear) (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet)
+    (hS : S.IsComplexLinear) (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet)
     {t c : ℝ} (hc : 0 ≤ c) :
     (∀ x : S.generator.domain, ‖S.realOperator t (x : X)‖ ≤ c * ‖S.generator x‖) ↔
       ‖S.realOperator t ∘L
@@ -312,7 +312,8 @@ theorem forall_domain_norm_le_iff_norm_comp_resolvent_zero {S : StronglyContinuo
 /-- When `0 ∈ ρ(A)`, polynomial stability of order `α` is equivalent to
 `‖S(t) ∘ R(0, A)‖ ≤ C (1 + t)^{-α}` for all `t ≥ 0`. -/
 theorem isPolynomiallyStableOfOrder_iff_resolvent_zero {S : StronglyContinuousSemigroup X}
-    (hS : S.IsComplexLinear) (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet) (α : ℝ) :
+    (hS : S.IsComplexLinear) (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet)
+    (α : ℝ) :
     S.IsPolynomiallyStableOfOrder α ↔
       (∃ M : ℝ, S.HasGrowthBound 0 M) ∧ 0 < α ∧
         ∃ C : ℝ, ∀ t : ℝ, 0 ≤ t →
@@ -337,7 +338,8 @@ theorem isPolynomiallyStableOfOrder_iff_resolvent_zero {S : StronglyContinuousSe
 /-- When `0 ∈ ρ(A)`, logarithmic stability of order `α` is equivalent to
 `‖S(t) ∘ R(0, A)‖ ≤ C (log (2 + t))^{-α}` for all `t ≥ 0`. -/
 theorem isLogarithmicallyStableOfOrder_iff_resolvent_zero {S : StronglyContinuousSemigroup X}
-    (hS : S.IsComplexLinear) (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet) (α : ℝ) :
+    (hS : S.IsComplexLinear) (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet)
+    (α : ℝ) :
     S.IsLogarithmicallyStableOfOrder α ↔
       (∃ M : ℝ, S.HasGrowthBound 0 M) ∧ 0 < α ∧
         ∃ C : ℝ, ∀ t : ℝ, 0 ≤ t →
@@ -374,14 +376,14 @@ theorem mem_resolventSet_and_norm_resolvent_le_of_imag_lower_bound
     (hb : S.HasGrowthBound 0 M) (ω : ℝ) {K : ℝ} (hK : 0 < K)
     (hlb : ∀ x : (S.complexGenerator hS).domain,
       ‖(x : X)‖ ≤ K * ‖((ω : ℂ) * I) • (x : X) - S.complexGenerator hS x‖) :
-    (ω : ℂ) * I ∈ (S.complexGenerator hS).resolventSet ∧
+    (ω : ℂ) * I ∈ (S.complexGenerator hS).continuousResolventSet ∧
       ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * I)‖ ≤ K := by
   let A := S.complexGenerator hS
   set σ : ℝ := 1 / (4 * K)
   have hσ_pos : 0 < σ := by positivity
   set z : ℂ := (σ : ℂ) + (ω : ℂ) * I
-  have hz_mem : z ∈ A.resolventSet :=
-    S.mem_resolventSet_complexGenerator hS hb (by simp [z, hσ_pos])
+  have hz_mem : z ∈ A.continuousResolventSet :=
+    S.mem_continuousResolventSet_complexGenerator hS hb (by simp [z, hσ_pos])
   have hRz_norm : ‖LinearPMap.resolvent A z‖ ≤ (4 / 3) * K := by
     refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun y ↦ ?_
     let x : A.domain := ⟨LinearPMap.resolvent A z y, LinearPMap.resolvent_mem_domain hz_mem y⟩
@@ -409,8 +411,8 @@ theorem mem_resolventSet_and_norm_resolvent_le_of_imag_lower_bound
     calc σ * ‖LinearPMap.resolvent A z‖ ≤ σ * ((4 / 3) * K) := by gcongr
       _ = 1 / 3 := by dsimp [σ]; field_simp
       _ < 1 := by norm_num
-  have hiω_mem : (ω : ℂ) * I ∈ A.resolventSet :=
-    TauCeti.LinearPMap.mem_resolventSet_of_norm_mul_lt_one hz_mem hdist
+  have hiω_mem : (ω : ℂ) * I ∈ A.continuousResolventSet :=
+    TauCeti.LinearPMap.mem_continuousResolventSet_of_norm_mul_lt_one hz_mem hdist
   refine ⟨hiω_mem, ContinuousLinearMap.opNorm_le_bound _ hK.le fun y ↦ ?_⟩
   let x : A.domain :=
     ⟨LinearPMap.resolvent A ((ω : ℂ) * I) y, LinearPMap.resolvent_mem_domain hiω_mem y⟩
@@ -427,7 +429,7 @@ theorem mem_resolventSet_and_norm_resolvent_imag_le_of_decay
     (hb : S.HasGrowthBound 0 M) {T η : ℝ} (hT : 0 ≤ T) (hη : 0 < η)
     (hdec : ∀ x : S.generator.domain, ‖S.realOperator T (x : X)‖ ≤ η * ‖S.generator x‖)
     {ω : ℝ} (hω : η * |ω| ≤ 1 / 2) :
-    (ω : ℂ) * I ∈ (S.complexGenerator hS).resolventSet ∧
+    (ω : ℂ) * I ∈ (S.complexGenerator hS).continuousResolventSet ∧
       ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * I)‖ ≤ 2 * (η + M * T) := by
   have hM_pos : 0 < M := zero_lt_one.trans_le hb.one_le
   refine mem_resolventSet_and_norm_resolvent_le_of_imag_lower_bound hS hb ω (by positivity)
@@ -485,7 +487,7 @@ theorem mem_resolventSet_and_norm_resolvent_imag_le_of_decay
 implies `iℝ ⊆ ρ(A)` and a polynomial resolvent bound `‖R(iω, A)‖ ≤ K (1 + |ω|)^{1/α}`. -/
 theorem IsPolynomiallyStableOfOrder.resolvent_poly_imag {S : StronglyContinuousSemigroup X}
     (hS : S.IsComplexLinear) {α : ℝ} (h : S.IsPolynomiallyStableOfOrder α) :
-    (∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).resolventSet) ∧
+    (∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).continuousResolventSet) ∧
       ∃ K : ℝ, ∀ ω : ℝ,
         ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * I)‖ ≤
           K * (1 + |ω|) ^ (1 / α) := by
@@ -494,7 +496,7 @@ theorem IsPolynomiallyStableOfOrder.resolvent_poly_imag {S : StronglyContinuousS
   have hC₁_pos : 0 < C₁ := zero_lt_one.trans_le (le_max_right C 1)
   have hM_pos : 0 < M := zero_lt_one.trans_le hb.one_le
   have hpoint : ∀ ω : ℝ,
-      (ω : ℂ) * I ∈ (S.complexGenerator hS).resolventSet ∧
+      (ω : ℂ) * I ∈ (S.complexGenerator hS).continuousResolventSet ∧
         ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * I)‖ ≤
           (2 * (1 + M * (2 * C₁) ^ (1 / α))) * (1 + |ω|) ^ (1 / α) := by
     intro ω
@@ -545,7 +547,7 @@ private lemma resolvent_imag_le_of_log_decay_at {S : StronglyContinuousSemigroup
       ‖S.realOperator (Real.exp ((2 * C₁ * (1 + |ω|)) ^ (1 / α))) (x : X)‖ ≤
         C₁ * (Real.log (2 + Real.exp ((2 * C₁ * (1 + |ω|)) ^ (1 / α)))) ^ (-α) *
           ‖S.generator x‖) :
-    (ω : ℂ) * I ∈ (S.complexGenerator hS).resolventSet ∧
+    (ω : ℂ) * I ∈ (S.complexGenerator hS).continuousResolventSet ∧
       ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * I)‖ ≤
         2 * (1 + M * Real.exp ((2 * C₁ * (1 + |ω|)) ^ (1 / α))) := by
   set u : ℝ := (2 * C₁ * (1 + |ω|)) ^ (1 / α)
@@ -583,7 +585,7 @@ private lemma resolvent_imag_le_of_log_decay_at {S : StronglyContinuousSemigroup
 implies `iℝ ⊆ ρ(A)` and `‖R(iω, A)‖ ≤ C * exp (c * |ω|^{1/α})`. -/
 theorem IsLogarithmicallyStableOfOrder.resolvent_exp_imag {S : StronglyContinuousSemigroup X}
     (hS : S.IsComplexLinear) {α : ℝ} (h : S.IsLogarithmicallyStableOfOrder α) :
-    (∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).resolventSet) ∧
+    (∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).continuousResolventSet) ∧
       ∃ C > 0, ∃ c > 0, ∀ ω : ℝ,
         ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * I)‖ ≤
           C * Real.exp (c * |ω| ^ (1 / α)) := by
@@ -593,7 +595,7 @@ theorem IsLogarithmicallyStableOfOrder.resolvent_exp_imag {S : StronglyContinuou
   have hM_pos : 0 < M := zero_lt_one.trans_le hb.one_le
   set c : ℝ := (4 * C₁) ^ (1 / α)
   have hpoint : ∀ ω : ℝ,
-      (ω : ℂ) * I ∈ (S.complexGenerator hS).resolventSet ∧
+      (ω : ℂ) * I ∈ (S.complexGenerator hS).continuousResolventSet ∧
         ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * I)‖ ≤
           (2 * (1 + M * Real.exp c)) * Real.exp (c * |ω| ^ (1 / α)) := by
     intro ω
@@ -636,7 +638,7 @@ does NOT tend to `0` as `t → ∞`. -/
 theorem not_tendsto_log_pow_mul_norm_resolvent_zero_of_exp_lower_bound
     {S : StronglyContinuousSemigroup X} (hS : S.IsComplexLinear) {M α C c : ℝ}
     (hb : S.HasGrowthBound 0 M) (hα : 0 < α) (hC : 0 < C) (hc : 0 < c)
-    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet)
+    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet)
     {ω : ℕ → ℝ} (hω_top : Tendsto (fun n ↦ |ω n|) atTop atTop)
     (hlb : ∀ n, C * Real.exp (c * |ω n| ^ (1 / α)) ≤
       ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω n : ℂ) * I)‖) :
@@ -758,10 +760,10 @@ if `S` is a uniformly bounded complex-linear `C₀`-semigroup with `iℝ ⊆ ρ(
 strongly stable (`S(t) x → 0` as `t → ∞` for every `x ∈ X`). -/
 theorem isStronglyStable_of_imag_subset_resolventSet {S : StronglyContinuousSemigroup X}
     (hS : S.IsComplexLinear) {M : ℝ} (hb : S.HasGrowthBound 0 M)
-    (h_imag : ∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).resolventSet) :
+    (h_imag : ∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).continuousResolventSet) :
     S.IsStronglyStable := by
   let A := S.complexGenerator hS
-  have h0 : (0 : ℂ) ∈ A.resolventSet := by simpa using h_imag 0
+  have h0 : (0 : ℂ) ∈ A.continuousResolventSet := by simpa using h_imag 0
   refine isStronglyStable_of_tendsto_domain hb fun x ↦ ?_
   have hx_mem : (x : X) ∈ A.domain := by
     simpa [A, S.complexGenerator_domain hS, S.mem_complexDomain_iff hS, S.generator_domain]
@@ -840,10 +842,10 @@ private lemma contour_exp_tail_le {r m t : ℝ} (hr : 1 ≤ r) (hm : 1 ≤ m)
     linarith
   have hexp4r : Real.exp (-(4 * Real.log r)) = (r ^ (4 : ℕ))⁻¹ := by
     rw [Real.exp_neg, show (4 : ℝ) * Real.log r = ((4 : ℕ) : ℝ) * Real.log r by norm_num,
-      Real.exp_nat_mul, Real.exp_log hr_pos]
+      Real.exp_natCast_mul, Real.exp_log hr_pos]
   have hexp4m : Real.exp (-(4 * Real.log m)) = (m ^ (4 : ℕ))⁻¹ := by
     rw [Real.exp_neg, show (4 : ℝ) * Real.log m = ((4 : ℕ) : ℝ) * Real.log m by norm_num,
-      Real.exp_nat_mul, Real.exp_log hm_pos]
+      Real.exp_natCast_mul, Real.exp_log hm_pos]
   have hexp_le : Real.exp (-(1 / (2 * m)) * t) ≤
       (1 / 4) * (r ^ (4 : ℕ))⁻¹ * (m ^ (4 : ℕ))⁻¹ := by
     have he4 : Real.exp (-4) ≤ 1 / 4 := by
@@ -874,12 +876,12 @@ then `S` is logarithmically stable of order `α`. -/
 theorem isLogarithmicallyStableOfOrder_of_resolvent_exp_imag {S : StronglyContinuousSemigroup X}
     (hS : S.IsComplexLinear) {M α C c : ℝ} (hb : S.HasGrowthBound 0 M) (hα : 0 < α)
     (hC : 0 < C) (hc : 0 < c)
-    (h_imag : ∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).resolventSet)
+    (h_imag : ∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).continuousResolventSet)
     (hup : ∀ ω : ℝ, ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * I)‖ ≤
       C * Real.exp (c * |ω| ^ (1 / α))) :
     S.IsLogarithmicallyStableOfOrder α := by
   let A := S.complexGenerator hS
-  have h0 : (0 : ℂ) ∈ A.resolventSet := by simpa using h_imag 0
+  have h0 : (0 : ℂ) ∈ A.continuousResolventSet := by simpa using h_imag 0
   rw [isLogarithmicallyStableOfOrder_iff_resolvent_zero hS h0 α]
   refine ⟨⟨M, hb⟩, hα, ?_⟩
   set C₁ : ℝ := max C 1
@@ -1007,7 +1009,7 @@ stable of order `α` if and only if `iℝ ⊆ ρ(A)` and there exist `C, c > 0` 
 theorem isLogarithmicallyStableOfOrder_iff_resolvent_exp_imag {S : StronglyContinuousSemigroup X}
     (hS : S.IsComplexLinear) {M α : ℝ} (hb : S.HasGrowthBound 0 M) (hα : 0 < α) :
     S.IsLogarithmicallyStableOfOrder α ↔
-      (∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).resolventSet) ∧
+      (∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).continuousResolventSet) ∧
         ∃ C > 0, ∃ c > 0, ∀ ω : ℝ,
           ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * I)‖ ≤
             C * Real.exp (c * |ω| ^ (1 / α)) :=
@@ -1023,7 +1025,7 @@ theorem isLogarithmicallyStableOfOrder_iff_limsup_exp_resolvent_imag
     {S : StronglyContinuousSemigroup X} (hS : S.IsComplexLinear) {M α : ℝ}
     (hb : S.HasGrowthBound 0 M) (hα : 0 < α) :
     S.IsLogarithmicallyStableOfOrder α ↔
-      (∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).resolventSet) ∧
+      (∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).continuousResolventSet) ∧
         ∃ c > 0,
           limsup (fun ω : ℝ ↦
             ENNReal.ofReal (Real.exp (-c * |ω| ^ (1 / α)) *

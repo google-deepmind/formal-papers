@@ -68,6 +68,11 @@ witnesses on `Fin 2` and `CofiniteTopology`.
   `PaperLib.TopologicalSpace.t0Space_sierpinskiFin2`,
   `PaperLib.TopologicalSpace.not_t1Space_sierpinskiFin2`: canonical subbasis and separation
   witnesses.
+
+## References
+
+* Amartya Goswami, *Some classes of subsemimodule spaces*, arXiv:2303.00267 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

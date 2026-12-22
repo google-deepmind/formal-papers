@@ -107,6 +107,8 @@ classical `RH` axiom.
 - Levent Alpöge (November 2026), *Remark*, `https://alpo.ge/remark.pdf`, with accompanying Lean 4
   formalization archive `https://alpo.ge/lean.tar.gz.part01` …
   `https://alpo.ge/lean.tar.gz.part14`.
+* Nicolas Robles, Alexandru Zaharescu, Dirk Zeindler, *On the exponential sum over squarefree
+  integers*, arXiv:2609.03961 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

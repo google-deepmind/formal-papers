@@ -67,6 +67,12 @@ scalars where applicable):
   `Hypermatrix.spectralRadius_pos_of_isWeaklyIrreducible_of_isNonneg`.
 - `Hypermatrix.finTwoAsymmIrred`, `Hypermatrix.finTwoUpperWitness`,
   `Hypermatrix.finTwoOrderThreeAsymm`.
+
+## References
+
+* Gonzalo Contreras-Aso, Regino Criado, Miguel Romance, *Beyond directed hypergraphs:
+  heterogeneous hypergraphs and spectral centralities*, arXiv:2403.11825 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

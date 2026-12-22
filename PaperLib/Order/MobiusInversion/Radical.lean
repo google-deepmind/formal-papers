@@ -113,7 +113,7 @@ variable (K α) in
 /-- Linear equivalence identifying `IncidenceAlgebra K α` with `{p : α × α // p.1 ≤ p.2} → K`. -/
 def equivFunLe [DecidableLE α] [Semiring K] :
     IncidenceAlgebra K α ≃ₗ[K] ({p : α × α // p.1 ≤ p.2} → K) where
-  toFun f p := f p.1.1 p.1.2
+  toFun f p := f p.val.1 p.val.2
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun g := ⟨fun a b ↦ if h : a ≤ b then g ⟨(a, b), h⟩ else 0, fun _ _ hab ↦ dite_eq_right hab⟩
@@ -121,7 +121,7 @@ def equivFunLe [DecidableLE α] [Semiring K] :
   right_inv g := by ext ⟨⟨a, b⟩, hab⟩; simp [hab]
 
 @[simp, grind =] theorem equivFunLe_apply [DecidableLE α] [Semiring K] (f : IncidenceAlgebra K α)
-    (p : {p : α × α // p.1 ≤ p.2}) : equivFunLe K α f p = f p.1.1 p.1.2 := rfl
+    (p : {p : α × α // p.1 ≤ p.2}) : equivFunLe K α f p = f p.val.1 p.val.2 := rfl
 
 @[simp, grind =] theorem equivFunLe_symm_apply [DecidableLE α] [Semiring K]
     (g : {p : α × α // p.1 ≤ p.2} → K) (a b : α) :
@@ -135,10 +135,10 @@ noncomputable def basis [Finite α] [DecidableLE α] [Semiring K] :
 
 @[simp, grind =] theorem basis_repr_apply [Finite α] [DecidableLE α] [Semiring K]
     (f : IncidenceAlgebra K α) (p : {p : α × α // p.1 ≤ p.2}) :
-    (basis K α).repr f p = f p.1.1 p.1.2 := by simp [basis]
+    (basis K α).repr f p = f p.val.1 p.val.2 := by simp [basis]
 
 @[simp, grind =] theorem basis_apply [Finite α] [DecidableEq α] [DecidableLE α] [Semiring K]
-    (p : {p : α × α // p.1 ≤ p.2}) : basis K α p = stdBasis p.1.1 p.1.2 := by
+    (p : {p : α × α // p.1 ≤ p.2}) : basis K α p = stdBasis p.val.1 p.val.2 := by
   ext a b hab
   simp only [basis, Module.Basis.coe_ofEquivFun, equivFunLe_symm_apply, stdBasis_apply]
   rw [dite_eq_left hab]
@@ -457,21 +457,21 @@ def diagSubalgebra : Subalgebra K (IncidenceAlgebra K α) where
 variable (K α) in
 /-- `diagSubalgebra K α` is isomorphic as a `K`-algebra to `α → K`. -/
 def diagSubalgebraEquiv : diagSubalgebra K α ≃ₐ[K] (α → K) where
-  toFun f := diagAlgHom f.1
+  toFun f := diagAlgHom f.val
   invFun d := ⟨diagInclAlgHom d, mem_diagSubalgebra_iff.mpr fun _ _ hab ↦ by simp [hab]⟩
   left_inv f := Subtype.ext (by
     dsimp only; rw [diagInclAlgHom_diagAlgHom]
-    exact diagPart_eq_self_iff.mpr (mem_diagSubalgebra_iff.mp f.2))
+    exact diagPart_eq_self_iff.mpr (mem_diagSubalgebra_iff.mp f.property))
   right_inv d := diagAlgHom_diagInclAlgHom d
-  map_mul' f g := map_mul diagAlgHom f.1 g.1
-  map_add' f g := map_add diagAlgHom f.1 g.1
-  commutes' c := by ext a; simp [Algebra.algebraMap_eq_smul_one, constSMul_apply]
+  map_mul' f g := map_mul diagAlgHom f.val g.val
+  map_add' f g := map_add diagAlgHom f.val g.val
+  map_smul' c f := map_smul diagAlgHom c f.val
 
 @[simp, grind =] theorem diagSubalgebraEquiv_apply (f : diagSubalgebra K α) (a : α) :
-    diagSubalgebraEquiv K α f a = f.1 a a := rfl
+    diagSubalgebraEquiv K α f a = f.val a a := rfl
 
 @[simp, grind =] theorem diagSubalgebraEquiv_symm_apply (d : α → K) (a b : α) :
-    ((diagSubalgebraEquiv K α).symm d).1 a b = if a = b then d a else 0 := rfl
+    ((diagSubalgebraEquiv K α).symm d).val a b = if a = b then d a else 0 := rfl
 
 end DiagAlgebras
 
@@ -561,8 +561,8 @@ theorem mem_corner_diagIdem_iff [Semiring K] {s : Finset α} {f : IncidenceAlgeb
 by `diagIdem s` is canonically isomorphic to `IncidenceAlgebra K {x : α // x ∈ s}`. -/
 def cornerAlgEquivIncidenceAlgebra [CommSemiring K] (s : Finset α) :
     (isIdempotentElem_diagIdem (K := K) s).Corner ≃ₐ[K] IncidenceAlgebra K {x : α // x ∈ s} where
-  toFun f := ⟨fun x y ↦ f.1 x.1 y.1, fun x y hxy ↦
-    apply_eq_zero_of_not_le (a := x.1) (b := y.1) hxy f.1⟩
+  toFun f := ⟨fun x y ↦ f.val x.val y.val, fun x y hxy ↦
+    apply_eq_zero_of_not_le (a := x.val) (b := y.val) hxy f.val⟩
   invFun g :=
     ⟨⟨fun a b ↦ if h : a ∈ s ∧ b ∈ s then g ⟨a, h.1⟩ ⟨b, h.2⟩ else 0, fun a b hab ↦ by
       split_ifs with h
@@ -570,47 +570,46 @@ def cornerAlgEquivIncidenceAlgebra [CommSemiring K] (s : Finset α) :
       · rfl⟩,
     (mem_corner_diagIdem_iff (K := K)).mpr fun a b hab ↦ by rcases hab with h | h <;> simp [h]⟩
   left_inv f := Subtype.ext <| IncidenceAlgebra.ext fun a b _ ↦ by
-    change (if h : a ∈ s ∧ b ∈ s then f.1 a b else 0) = f.1 a b
+    change (if h : a ∈ s ∧ b ∈ s then f.val a b else 0) = f.val a b
     split_ifs with h
     · rfl
-    · exact ((mem_corner_diagIdem_iff (K := K)).mp f.2 a b (not_and_or.mp h)).symm
+    · exact ((mem_corner_diagIdem_iff (K := K)).mp f.property a b (not_and_or.mp h)).symm
   right_inv g := IncidenceAlgebra.ext fun x y _ ↦ by
-    change (if h : x.1 ∈ s ∧ y.1 ∈ s then g ⟨x.1, h.1⟩ ⟨y.1, h.2⟩ else 0) = g x y
-    simp [x.2, y.2]
+    change (if h : x.val ∈ s ∧ y.val ∈ s then g ⟨x.val, h.1⟩ ⟨y.val, h.2⟩ else 0) = g x y
+    simp [x.property, y.property]
   map_mul' f g := IncidenceAlgebra.ext fun x y _ ↦ by
     have hsub : (Finset.Icc x y).map ⟨Subtype.val, Subtype.val_injective⟩ =
-        (Finset.Icc x.1 y.1).filter (· ∈ s) := by
+        (Finset.Icc x.val y.val).filter (· ∈ s) := by
       ext z; simp only [Finset.mem_map, Finset.mem_Icc, Function.Embedding.coeFn_mk, mem_filter]
       exact ⟨fun ⟨⟨_, hws⟩, ⟨hxw, hwy⟩, hwz⟩ ↦ ⟨⟨hwz ▸ hxw, hwz ▸ hwy⟩, hwz ▸ hws⟩,
         fun ⟨⟨hxz, hzy⟩, hzs⟩ ↦ ⟨⟨z, hzs⟩, ⟨hxz, hzy⟩, rfl⟩⟩
-    change (f * g).1 x.1 y.1 = ∑ z ∈ Finset.Icc x y, f.1 x.1 z.1 * g.1 z.1 y.1
+    change (f * g).val x.val y.val = ∑ z ∈ Finset.Icc x y, f.val x.val z.val * g.val z.val y.val
     rw [IsIdempotentElem.Corner.val_mul, mul_apply]; symm
-    calc ∑ z ∈ Finset.Icc x y, f.1 x.1 z.1 * g.1 z.1 y.1
+    calc ∑ z ∈ Finset.Icc x y, f.val x.val z.val * g.val z.val y.val
         = ∑ z ∈ (Finset.Icc x y).map ⟨Subtype.val, Subtype.val_injective⟩,
-            f.1 x.1 z * g.1 z y.1 := (Finset.sum_map (Finset.Icc x y)
-              ⟨Subtype.val, Subtype.val_injective⟩ (fun z ↦ f.1 x.1 z * g.1 z y.1)).symm
-      _ = ∑ z ∈ (Finset.Icc x.1 y.1).filter (· ∈ s), f.1 x.1 z * g.1 z y.1 := by rw [hsub]
-      _ = ∑ z ∈ Finset.Icc x.1 y.1, f.1 x.1 z * g.1 z y.1 :=
+            f.val x.val z * g.val z y.val := (Finset.sum_map (Finset.Icc x y)
+              ⟨Subtype.val, Subtype.val_injective⟩ (fun z ↦ f.val x.val z * g.val z y.val)).symm
+      _ = ∑ z ∈ (Finset.Icc x.val y.val).filter (· ∈ s), f.val x.val z * g.val z y.val := by
+          rw [hsub]
+      _ = ∑ z ∈ Finset.Icc x.val y.val, f.val x.val z * g.val z y.val :=
         Finset.sum_subset (Finset.filter_subset _ _) fun z hz hzf ↦ by
-          rw [(mem_corner_diagIdem_iff (K := K)).mp f.2 x.1 z
+          rw [(mem_corner_diagIdem_iff (K := K)).mp f.property x.val z
             (Or.inr fun hzs ↦ hzf (Finset.mem_filter.mpr ⟨hz, hzs⟩)), zero_mul]
   map_add' _ _ := IncidenceAlgebra.ext fun _ _ _ ↦ rfl
-  commutes' c := IncidenceAlgebra.ext fun x y _ ↦ by
-    change (algebraMap K (isIdempotentElem_diagIdem (K := K) s).Corner c).1 x.1 y.1 =
-      (algebraMap K (IncidenceAlgebra K {x : α // x ∈ s}) c) x y
-    rw [IsIdempotentElem.Corner.val_algebraMap, Algebra.algebraMap_eq_smul_one]
-    simp only [constSMul_apply, diagIdem_apply, one_apply]
-    obtain rfl | h := eq_or_ne x y
-    · simp [x.2]
-    · simp [h]
+  map_smul' c f := IncidenceAlgebra.ext fun x y _ ↦ by
+    change (c • f).val x.val y.val = (c • (⟨fun x y ↦ f.val x.val y.val, fun x y hxy ↦
+      apply_eq_zero_of_not_le (a := x.val) (b := y.val) hxy f.val⟩ :
+        IncidenceAlgebra K {x : α // x ∈ s})) x y
+    rw [IsIdempotentElem.Corner.val_smul]
+    simp [constSMul_apply]
 
 @[simp, grind =] theorem cornerAlgEquivIncidenceAlgebra_apply [CommSemiring K] (s : Finset α)
     (f : (isIdempotentElem_diagIdem (K := K) s).Corner) (x y : {x : α // x ∈ s}) :
-    cornerAlgEquivIncidenceAlgebra s f x y = f.1 x.1 y.1 := rfl
+    cornerAlgEquivIncidenceAlgebra s f x y = f.val x.val y.val := rfl
 
 @[simp, grind =] theorem cornerAlgEquivIncidenceAlgebra_symm_apply [CommSemiring K] (s : Finset α)
     (g : IncidenceAlgebra K {x : α // x ∈ s}) (a b : α) :
-    ((cornerAlgEquivIncidenceAlgebra s).symm g).1 a b =
+    ((cornerAlgEquivIncidenceAlgebra s).symm g).val a b =
       if h : a ∈ s ∧ b ∈ s then g ⟨a, h.1⟩ ⟨b, h.2⟩ else 0 := rfl
 
 end DiagIdemAndCorner
@@ -749,7 +748,8 @@ variable [CommSemiring K]
 
 /-- `strictIdeal K α` is the kernel of the diagonal projection `diagAlgHom`. -/
 theorem strictIdeal_eq_ker_diagAlgHom :
-    strictIdeal K α = RingHom.ker (diagAlgHom (K := K) (α := α)) := by
+    strictIdeal K α =
+      RingHom.ker (diagAlgHom (K := K) (α := α) : IncidenceAlgebra K α →+* (α → K)) := by
   ext f; simp [RingHom.mem_ker, funext_iff]
 
 /-- Over a finite poset, `(strictIdeal K α) ^ 2` is spanned as a `K`-submodule by the matrix units
@@ -1035,9 +1035,7 @@ def mapOrderIso (σ : α ≃o β) : IncidenceAlgebra K α ≃ₐ[K] IncidenceAlg
       rw [Finset.mem_Icc] at hx ⊢
       exact ⟨by simpa using σ.monotone hx.1, by simpa using σ.monotone hx.2⟩
   map_add' _ _ := by ext a b _; rfl
-  commutes' c := by
-    ext a b _; simp only [Algebra.algebraMap_eq_smul_one, constSMul_apply, one_apply, coe_mk]
-    simp [σ.symm.injective.eq_iff]
+  map_smul' c f := by ext a b _; simp [constSMul_apply]
 
 @[simp, grind =] theorem mapOrderIso_apply (σ : α ≃o β) (f : IncidenceAlgebra K α) (a b : β) :
     mapOrderIso σ f a b = f (σ.symm a) (σ.symm b) := rfl

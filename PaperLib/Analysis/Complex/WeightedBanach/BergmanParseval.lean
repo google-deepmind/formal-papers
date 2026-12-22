@@ -57,6 +57,11 @@ the diagonal Bergman restriction inequality on the bidisc.
   `Complex.lintegral_norm_sq_normalizedWeightedDiskAreaMeasure_mono`.
 * `Complex.risingCoeff_add`.
 * `Complex.lintegral_norm_sq_diag_le_double_lintegral`.
+
+## References
+
+* Jianjun Jin, *Sharp multiplier estimates for the higher-order Schwarzian derivatives of the
+  Koebe function*, arXiv:2604.20326 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -157,10 +162,10 @@ private lemma memLp_of_lintegral_lt_top {p α : ℝ} (hp : 1 ≤ p) (hα : -1 < 
   have hfin_w : ∫⁻ z, ‖f z‖ₑ ^ p ∂weightedDiskAreaMeasure α < ⊤ := by
     by_contra htop; rw [not_lt, top_le_iff] at htop
     rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.mpr hα1).ne'] at hlt; exact lt_irrefl ⊤ hlt
-  rw [MemLp, eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp0).ne'
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.mpr hp0).ne'
       ENNReal.ofReal_ne_top f.measurable.aestronglyMeasurable,
-    ENNReal.toReal_ofReal hp0.le, one_div]
-  exact ENNReal.rpow_lt_top_of_nonneg (inv_nonneg.mpr hp0.le) hfin_w.ne
+    ENNReal.toReal_ofReal hp0.le]
+  exact hfin_w
 
 private lemma lintegral_lt_top_of_memLp {p α : ℝ} (hp : 1 ≤ p) (hα : -1 < α)
     (f : DiskWeightedBergmanSpace p α) :
@@ -611,7 +616,7 @@ private lemma lintegral_lintegral_swap_ball {μw νw : ℝ} (hμ : -1 < μw) (h�
   rw [h1, h2]; exact MeasureTheory.lintegral_lintegral_swap hF_meas.aemeasurable
 
 private def sigmaAntidiagonalEquivProdNat : (Σ k : ℕ, ↥(Finset.antidiagonal k)) ≃ ℕ × ℕ where
-  toFun q := q.2.1
+  toFun q := q.2.val
   invFun p := ⟨p.1 + p.2, ⟨p, Finset.mem_antidiagonal.mpr rfl⟩⟩
   left_inv q := by rcases q with ⟨k, ⟨p, hp⟩⟩; have h := Finset.mem_antidiagonal.mp hp; subst h; rfl
   right_inv _ := rfl

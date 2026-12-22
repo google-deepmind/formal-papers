@@ -19,6 +19,10 @@ Dvurečenskij's universal unital $\ell$-group.
 - `PseudoMVAlgebra.GoodSeq.instAddMonoid`, `PseudoMVAlgebra.GoodSeq.add_le_add_iff_left`,
   `PseudoMVAlgebra.GoodSeq.subL`: monoid addition, left order reflection and cancellation, and
   left order subtraction.
+
+## References
+
+* Jean B. Nganou, *MV-frames*, arXiv:2405.03604 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -72,7 +76,7 @@ variable {M : Type*} [PseudoMVAlgebra M]
 and `OrderBot` globally introduces zero diamonds. -/
 /-- `FunLike` instance viewing a good sequence as a function `ℕ → M`. -/
 instance instFunLike : FunLike (GoodSeq M) ℕ M where
-  coe a := a.1
+  coe a := a.val
   coe_injective _ _ h := Subtype.ext h
 
 /-- Extensionality for `GoodSeq M`: two good sequences are equal iff they agree at every index. -/
@@ -82,15 +86,15 @@ lemma ext {a b : GoodSeq M} (h : ∀ i : ℕ, a i = b i) : a = b :=
 
 /-- Adjacent entries `(a i, a (i + 1))` of a good sequence form a good pair. -/
 lemma isGoodPair_succ (a : GoodSeq M) (i : ℕ) : IsGoodPair (a i) (a (i + 1)) :=
-  a.2.1 i
+  a.property.1 i
 
 /-- Every good sequence vanishes from some index `N : ℕ` onward. -/
 lemma exists_eq_zero_ge (a : GoodSeq M) : ∃ N : ℕ, ∀ i : ℕ, N ≤ i → a i = 0 :=
-  a.2.2
+  a.property.2
 
 /-- Every good sequence is antitone as a function `ℕ → M`. -/
 lemma antitone (a : GoodSeq M) : Antitone a :=
-  a.2.antitone
+  a.property.antitone
 
 /-- Zero good sequence (`i ↦ 0`). -/
 instance instZero : Zero (GoodSeq M) :=

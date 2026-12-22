@@ -67,6 +67,11 @@ permutation-ergodic measures are mutually singular.
   `TauCeti.DenseGraphLimits.isPermErgodic_infiniteSampleLaw`,
   `DenseGraphLimits.exists_graphon_of_isPermErgodic`,
   `DenseGraphLimits.mutuallySingular_of_isPermErgodic_ne`).
+
+## References
+
+* F. V. Petrov, A. M. Vershik, *Uncountable Graphs and Invariant Measures on the Set of
+  Universal Countable Graphs*, arXiv:0804.3386 (2008) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -368,18 +373,18 @@ theorem exists_coupling_cutNorm_overlayDiff_eq_zero_of_cutDist_eq_zero
     {U W : Graphon I (volume : Measure I)} (hdist : cutDist U W = 0) :
     ∃ π : Coupling (Measure.toProbabilityMeasure (volume : Measure I))
         (Measure.toProbabilityMeasure (volume : Measure I)),
-      cutNorm π.1.toMeasure (overlayDiff U W π.1.toMeasure) = 0 := by
+      cutNorm π.val.toMeasure (overlayDiff U W π.val.toMeasure) = 0 := by
   let μ₀ : ProbabilityMeasure I := Measure.toProbabilityMeasure (volume : Measure I)
   have hμ₀ : (μ₀ : Measure I) = volume := Measure.coe_toProbabilityMeasure _
   have hseq (n : ℕ) : ∃ π : Coupling μ₀ μ₀,
-      cutNorm π.1.toMeasure (overlayDiff U W π.1.toMeasure) < 1 / ((n : ℝ) + 1) := by
+      cutNorm π.val.toMeasure (overlayDiff U W π.val.toMeasure) < 1 / ((n : ℝ) + 1) := by
     obtain ⟨ρ, hρ, hcn⟩ := exists_isCoupling_cutNorm_lt U W (c := 1 / ((n : ℝ) + 1))
       (by rw [hdist]; positivity)
     exact ⟨⟨⟨ρ, hρ.isProbabilityMeasure⟩, by simpa [hμ₀] using hρ⟩, hcn⟩
   choose πs hπs using hseq
   obtain ⟨π₀, hπ₀, φ, hφ, htend⟩ :=
     (TauCeti.isCompact_setOfPred_isCoupling_of_compactSpace μ₀ μ₀).tendsto_subseq
-      (x := fun n ↦ (πs n).1) fun n ↦ (πs n).2
+      (x := fun n ↦ (πs n).val) fun n ↦ (πs n).property
   refine ⟨⟨π₀, hπ₀⟩, le_antisymm ?_ (cutNorm_nonneg _ _)⟩
   have hπ₀c : IsCoupling π₀.toMeasure volume volume := by simpa [hμ₀] using hπ₀
   have htest0 (f g : C(I × I, ℝ)) (hf01 : ∀ x, f x ∈ Icc (0 : ℝ) 1)
@@ -400,20 +405,20 @@ theorem exists_coupling_cutNorm_overlayDiff_eq_zero_of_cutDist_eq_zero
       ((ProbabilityMeasure.continuous_prod.tendsto (π₀, π₀)).comp
         (htend.prodMk_nhds htend))) Hb
     have hev1 : ∀ᶠ k in atTop, |∫ q, Hb q ∂(π₀.prod π₀ : Measure _) -
-        ∫ q, Hb q ∂((πs (φ k)).1.prod (πs (φ k)).1 : Measure _)| < ε / 4 := by
+        ∫ q, Hb q ∂((πs (φ k)).val.prod (πs (φ k)).val : Measure _)| < ε / 4 := by
       filter_upwards [Metric.tendsto_nhds.1 ht (ε / 4) (by positivity)] with k hk
       rwa [Real.dist_eq, abs_sub_comm] at hk
     have hev2 : ∀ᶠ k in atTop, 1 / ((φ k : ℝ) + 1) < ε / 4 :=
       ((tendsto_one_div_add_atTop_nhds_zero_nat : Tendsto (fun k : ℕ ↦ (1 : ℝ) / ((k : ℝ) + 1))
         atTop (𝓝 0)).comp hφ.tendsto_atTop).eventually (gt_mem_nhds (by positivity))
-    obtain ⟨k, hk1, hk2⟩ := (hev1.and hev2).exists; let ρk := (πs (φ k)).1
+    obtain ⟨k, hk1, hk2⟩ := (hev1.and hev2).exists; let ρk := (πs (φ k)).val
     have hH_eq (ρ : ProbabilityMeasure (I × I)) :
         ∫ q : (I × I) × (I × I), (Uc (q.1.1, q.2.1) - Wc (q.1.2, q.2.2)) * (f q.1 * g q.2)
           ∂(ρ.toMeasure.prod ρ.toMeasure) = ∫ q, Hb q ∂(ρ.prod ρ : Measure _) := by
       rw [ProbabilityMeasure.toMeasure_prod]; rfl
     have hbound_pi := overlayDiff_testIntegral_approx U W Uc Wc f g hf01 hg01 hπ₀c
     have hbound_k := overlayDiff_testIntegral_approx U W Uc Wc f g hf01 hg01
-      (by simpa [hμ₀] using (πs (φ k)).2)
+      (by simpa [hμ₀] using (πs (φ k)).property)
     rw [hH_eq π₀] at hbound_pi; rw [hH_eq ρk, abs_sub_comm] at hbound_k
     let t0 := (overlayDiff U W π₀.toMeasure).testIntegral π₀.toMeasure f g
     let tk := (overlayDiff U W ρk.toMeasure).testIntegral ρk.toMeasure f g
@@ -464,12 +469,12 @@ private lemma exists_map_eq_of_coupling_ae {U W : Graphon I (volume : Measure I)
     ⟨le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩⟩
   have hTmeas : Measurable T := Measurable.subtype_mk
     (measurable_const.max (measurable_const.min (StronglyMeasurable.integral_kernel
-      (κ := π.condKernel) continuous_subtype_val.stronglyMeasurable).measurable))
+      (κ := π.condKernel) continuous_subtypeVal.stronglyMeasurable).measurable))
   have hker : π.condKernel =ᵐ[(volume : Measure I)] Kernel.deterministic T hTmeas := by
     filter_upwards [hπ.ae_exists_condKernel_eq_dirac hs hsub] with x₁ hx₁
     obtain ⟨x₂, -, hκ⟩ := hx₁
     rw [hκ, Kernel.deterministic_apply]; congr 1; apply Subtype.ext
-    have hx₂0 : (0 : ℝ) ≤ x₂ := x₂.2.1; have hx₂1 : (x₂ : ℝ) ≤ 1 := x₂.2.2
+    have hx₂0 : (0 : ℝ) ≤ x₂ := x₂.property.1; have hx₂1 : (x₂ : ℝ) ≤ 1 := x₂.property.2
     simp only [T, hκ, integral_dirac]; grind
   exact ⟨T, hTmeas, by rw [← hπ.compProd_condKernel, Measure.compProd_congr hker,
     Measure.compProd_deterministic]⟩
@@ -480,24 +485,26 @@ private lemma exists_mod0MeasureIso_unitInterval_of_cutDist_eq_zero
     ∃ T : TauCeti.Mod0MeasureIso I I volume volume,
       ∀ᵐ p ∂((volume : Measure I).prod volume), U p.1 p.2 = W (T.toFun p.1) (T.toFun p.2) := by
   obtain ⟨π, hcn⟩ := exists_coupling_cutNorm_overlayDiff_eq_zero_of_cutDist_eq_zero hdist
-  have hπ : IsCoupling π.1.toMeasure volume volume := by
-    simpa [Measure.coe_toProbabilityMeasure] using π.2
-  have hae : ∀ᵐ q ∂(π.1.toMeasure.prod π.1.toMeasure), U q.1.1 q.2.1 = W q.1.2 q.2.2 :=
-    ((cutNorm_eq_zero_iff (μ := π.1.toMeasure) (overlayDiff U W π.1.toMeasure)).1 hcn).mono
+  have hπ : IsCoupling π.val.toMeasure volume volume := by
+    simpa [Measure.coe_toProbabilityMeasure] using π.property
+  have hae : ∀ᵐ q ∂(π.val.toMeasure.prod π.val.toMeasure), U q.1.1 q.2.1 = W q.1.2 q.2.2 :=
+    ((cutNorm_eq_zero_iff (μ := π.val.toMeasure) (overlayDiff U W π.val.toMeasure)).1 hcn).mono
       fun q hq ↦ by rwa [overlayDiff_apply, sub_eq_zero] at hq
   obtain ⟨T, hTmeas, hπT⟩ := exists_map_eq_of_coupling_ae hW hπ hae
-  have hs1 : MeasurePreserving (Prod.swap : I × I → I × I) π.1.toMeasure π.swap.1.toMeasure :=
+  have hs1 :
+      MeasurePreserving (Prod.swap : I × I → I × I) π.val.toMeasure π.swap.val.toMeasure :=
     ⟨measurable_swap, by rw [← ProbabilityMeasure.toMeasure_map, ← Coupling.coe_swap]⟩
-  have hs2 : MeasurePreserving (Prod.swap : I × I → I × I) π.swap.1.toMeasure π.1.toMeasure :=
+  have hs2 :
+      MeasurePreserving (Prod.swap : I × I → I × I) π.swap.val.toMeasure π.val.toMeasure :=
     ⟨measurable_swap, by rw [Coupling.coe_swap, ProbabilityMeasure.toMeasure_map,
       Measure.map_map measurable_swap measurable_swap,
       show (Prod.swap ∘ Prod.swap : I × I → I × I) = id from funext fun _ ↦ rfl, Measure.map_id]⟩
-  have hπs : IsCoupling π.swap.1.toMeasure volume volume := by
-    simpa [Measure.coe_toProbabilityMeasure] using π.swap.2
+  have hπs : IsCoupling π.swap.val.toMeasure volume volume := by
+    simpa [Measure.coe_toProbabilityMeasure] using π.swap.property
   obtain ⟨S, hSmeas, hπS⟩ := exists_map_eq_of_coupling_ae hU hπs
     (((hs2.prod hs2).quasiMeasurePreserving.ae hae).mono fun _ h ↦ h.symm)
   have hmemT := ae_snd_eq_of_map_graph hTmeas hπT
-  have hmemS : ∀ᵐ p ∂π.1.toMeasure, p.1 = S p.2 :=
+  have hmemS : ∀ᵐ p ∂π.val.toMeasure, p.1 = S p.2 :=
     (hs1.quasiMeasurePreserving.ae (ae_snd_eq_of_map_graph hSmeas hπS)).mono fun p hp ↦ by
       simpa only [Prod.snd_swap, Prod.fst_swap] using hp
   have hST : (fun x₁ ↦ S (T x₁)) =ᵐ[(volume : Measure I)] id := by
@@ -516,7 +523,7 @@ private lemma exists_mod0MeasureIso_unitInterval_of_cutDist_eq_zero
     by have h := hπs.snd_eq; rwa [hπS, Measure.snd_map_prodMk (X := fun x₁ : I ↦ x₁)
       measurable_id hSmeas] at h, hST, hTS⟩,
     ((⟨measurable_id.prodMk hTmeas, hπT.symm⟩ :
-      MeasurePreserving (fun x₁ : I ↦ (x₁, T x₁)) volume π.1.toMeasure).prod
+      MeasurePreserving (fun x₁ : I ↦ (x₁, T x₁)) volume π.val.toMeasure).prod
       ⟨measurable_id.prodMk hTmeas, hπT.symm⟩).quasiMeasurePreserving.ae hae⟩
 
 /-- **Rigidity of pure graphons under vanishing cut distance.** Two pure graphons on atomless
@@ -636,12 +643,14 @@ private lemma ae_slice_eq_of_forall_setIntegral_Iic_rat_eq
   have hm : ∀ s ∈ C, ((volume : Measure I).withDensity fun z ↦ ENNReal.ofReal (W x₁ z)) s =
       ((volume : Measure I).withDensity fun z ↦ ENNReal.ofReal (W x₂ z)) s := by
     rintro _ ⟨q, rfl⟩
-    rw [← hof x₁ (S q) (continuous_subtype_val.measurable measurableSet_Iic),
-      ← hof x₂ (S q) (continuous_subtype_val.measurable measurableSet_Iic), h q]
+    rw [← hof x₁ (S q) (continuous_subtypeVal.measurable measurableSet_Iic),
+      ← hof x₂ (S q) (continuous_subtypeVal.measurable measurableSet_Iic), h q]
   have hm_fin : IsFiniteMeasure ((volume : Measure I).withDensity fun z ↦
       ENNReal.ofReal (W x₁ z)) := isFiniteMeasure_withDensity_ofReal (hfi x₁).hasFiniteIntegral
   have hm_eq := ext_of_generate_finite C hgen hpi hm
-    (by rw [← show S (1 : ℚ) = univ by ext z; simpa [S] using z.2.2]; exact hm (S 1) ⟨1, rfl⟩)
+    (by
+      rw [← show S (1 : ℚ) = univ by ext z; simpa [S] using z.property.2]
+      exact hm (S 1) ⟨1, rfl⟩)
   refine (((hfi x₁).sub (hfi x₂)).ae_eq_zero_of_forall_setIntegral_eq_zero fun s hs _ ↦ ?_).mono
     fun _ hz ↦ sub_eq_zero.1 hz
   have h1 : ENNReal.ofReal (∫ z in s, W x₁ z ∂volume) =
@@ -677,7 +686,7 @@ private lemma exists_pure_quotient_seq (W' : Graphon I (volume : Measure I))
   classical
   obtain ⟨e, he⟩ := exists_surjective_nat ℚ
   let S : ℕ → Set I := fun k ↦ {z : I | (z : ℝ) ≤ (e k : ℝ)}
-  have hSm (k : ℕ) : MeasurableSet (S k) := continuous_subtype_val.measurable measurableSet_Iic
+  have hSm (k : ℕ) : MeasurableSet (S k) := continuous_subtypeVal.measurable measurableSet_Iic
   let Φ : I → (ℕ → ℝ) := fun x k ↦ ∫ z in S k, W' x z ∂volume
   have hΦ_meas : Measurable Φ := measurable_pi_iff.2 fun k ↦ by
     rw [show (fun x ↦ Φ x k) = fun x ↦ ∫ z, (S k).indicator (W' x) z ∂volume from
@@ -694,8 +703,9 @@ private lemma exists_pure_quotient_seq (W' : Graphon I (volume : Measure I))
         {p : I × I | ∀ᵐ z ∂volume, W' p.1 z = W' p.2 z} := fun ⟨x₁, x₂⟩ ⟨hx₁, hx₂⟩ ↦
       hΦ_eq x₁ x₂ ((mem_singleton_iff.1 hx₁).trans (mem_singleton_iff.1 hx₂).symm)
     have hle := (measure_mono hsub).trans htwin'.le
-    rw [Measure.prod_prod, le_zero_iff, ← Measure.map_apply hΦ_meas (measurableSet_singleton u)]
-      at hle; exact (mul_eq_zero.1 hle).elim id id⟩
+    rw [Measure.prod_prod, nonpos_iff_eq_zero,
+      ← Measure.map_apply hΦ_meas (measurableSet_singleton u)] at hle
+    exact (mul_eq_zero.1 hle).elim id id⟩
   have hΦid : Measurable (fun x : I ↦ (Φ x, x)) := hΦ_meas.prodMk measurable_id
   let πΦ : Measure ((ℕ → ℝ) × I) := (volume : Measure I).map (fun x ↦ (Φ x, x))
   have hπΦ_prob : IsProbabilityMeasure πΦ := ⟨by simp⟩
@@ -854,7 +864,7 @@ theorem Graphon.exists_pure_quotient
     have hsub : ({x} ×ˢ {x} : Set (Ω × Ω)) ⊆ {p : Ω × Ω | ∀ᵐ z ∂μ, W p.1 z = W p.2 z} := by
       rintro ⟨a, b⟩ ⟨ha, hb⟩; have ha' : a = x := ha; have hb' : b = x := hb
       change ∀ᵐ z ∂μ, W a z = W b z; rw [ha', hb']; exact ae_of_all _ fun _ ↦ rfl
-    rw [← mul_self_eq_zero, ← Measure.prod_prod, ← le_zero_iff]
+    rw [← mul_self_eq_zero, ← Measure.prod_prod, ← nonpos_iff_eq_zero]
     exact (measure_mono hsub).trans htwin.le⟩
   obtain ⟨f₀, g₀, hf₀, hg₀, hgf₀, -⟩ := Measure.exists_mpModNull_equiv_unitInterval μ
   let W' : Graphon I (volume : Measure I) := W.comap g₀ hg₀.measurable volume
@@ -1059,7 +1069,7 @@ theorem exists_graphon_of_isPermErgodic {ν : Measure (SimpleGraph ℕ)} (hν : 
   exact ⟨W, by rw [infiniteSampleLaw_eq_extension, ← hW, Equiv.apply_symm_apply]⟩
 
 private noncomputable def blockEmbed (k m : ℕ) : Fin k ↪ ℕ :=
-  ⟨fun i ↦ m * k + i.1, fun _ _ hij ↦ Fin.ext (Nat.add_left_cancel hij)⟩
+  ⟨fun i ↦ m * k + i.val, fun _ _ hij ↦ Fin.ext (Nat.add_left_cancel hij)⟩
 
 private noncomputable def blockInd {k : ℕ} (H : SimpleGraph (Fin k)) (m : ℕ) :
     SimpleGraph ℕ → ℝ := Set.indicator ((SimpleGraph.comap ⇑(blockEmbed k m)) ⁻¹' {H}) 1
@@ -1119,7 +1129,7 @@ private lemma permErgodic_blockAvg_tail_le {ν : Measure (SimpleGraph ℕ)} (hν
     have hdisj : Disjoint (Im m₁) (Im m₂) := Finset.disjoint_left.2 fun a ha₁ ha₂ ↦ by
       obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 ha₁; obtain ⟨j', -, hij⟩ := Finset.mem_image.1 ha₂
       rcases lt_or_gt_of_ne hmne with hlt | hlt <;>
-        nlinarith [i.isLt, j'.isLt, show m₂ * k + j'.1 = m₁ * k + i.1 from hij]
+        nlinarith [i.isLt, j'.isLt, show m₂ * k + j'.val = m₁ * k + i.val from hij]
     let ψ (m : ℕ) (y : (↥(Im m ×ˢ Im m)) → Bool) : ℝ :=
       (if ∀ i j' : Fin k, H.Adj i j' ↔ i ≠ j' ∧ y ⟨(blockEmbed k m i, blockEmbed k m j'),
         Finset.mem_product.2 ⟨Finset.mem_image_of_mem _ (Finset.mem_univ _),
@@ -1127,7 +1137,7 @@ private lemma permErgodic_blockAvg_tail_le {ν : Measure (SimpleGraph ℕ)} (hν
     have hψm (m : ℕ) : Measurable (ψ m) := measurable_of_finite _
     let f (m : ℕ) (x : ℕ × ℕ → Bool) : ℝ := ψ m ((Im m ×ˢ Im m).restrict x)
     have hfm (m : ℕ) : Measurable (f m) :=
-      (hψm m).comp (measurable_pi_iff.2 fun q ↦ measurable_pi_apply q.1)
+      (hψm m).comp (measurable_pi_iff.2 fun q ↦ measurable_pi_apply q.val)
     have hind' : f m₁ ⟂ᵢ[arrayLaw ν] f m₂ :=
       ((TauCeti.Probability.jointlyDissociated_iff_indepFun_restrict (μ := arrayLaw ν)
         (fun q ↦ measurable_pi_apply q)).1 hjd (Im m₁) (Im m₂) hdisj).comp (hψm m₁) (hψm m₂)
@@ -1247,11 +1257,11 @@ theorem mutuallySingular_of_isPermErgodic_ne {ν₁ ν₂ : Measure (SimpleGraph
         _ = ENNReal.ofReal (1 / δ ^ 2) * (2⁻¹ : ℝ≥0∞) ^ K * 2 := by
             simp_rw [pow_add, ← mul_assoc, ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
             congr 1; norm_num
-    exact le_zero_iff.1 (le_of_tendsto_of_tendsto tendsto_const_nhds
+    exact nonpos_iff_eq_zero.1 (le_of_tendsto_of_tendsto tendsto_const_nhds
       (by simpa using ENNReal.Tendsto.mul_const (ENNReal.Tendsto.const_mul ht0
         (Or.inr ENNReal.ofReal_ne_top)) (Or.inr (by simp))) (Eventually.of_forall hle))
   have hE2 : ν₂ E = 0 := by
-    refine measure_iUnion_null fun K ↦ le_zero_iff.1 ?_
+    refine measure_iUnion_null fun K ↦ nonpos_iff_eq_zero.1 ?_
     have hle : ∀ m : ℕ, ν₂ (⋂ m' : ℕ, {G | |blockAvg H (2 ^ (K + m')) G - p₁| < δ}) ≤
         ENNReal.ofReal (1 / δ ^ 2) * (2⁻¹ : ℝ≥0∞) ^ (K + m) := fun m ↦ by
       refine (measure_mono fun G hG ↦ ?_).trans (permErgodic_blockAvg_tail_le h₂ H hδ (K + m))

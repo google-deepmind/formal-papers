@@ -86,6 +86,9 @@ pullback differentiation rules, and strict `(0, 1)` interior partition bounds.
   Variable*, Lecture Notes in Mathematics **385**, Springer, 1974, `doi:10.1007/bfb0057337`.
 * Carl de Boor, *A Practical Guide to Splines*, Applied Mathematical Sciences **27**, Springer,
   1978, `doi:10.1007/978-1-4612-6333-3`.
+* Selçuk Kutluay, Nuri Murat Yağmurlu, Ali Sercan Karakaş, *A Robust Septic Hermite Collocation
+  technique for Dirichlet Boundary Condition Heat Conduction Equation*, arXiv:2312.05042 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -657,7 +660,7 @@ def septicRefHermiteEquiv : Polynomial.degreeLE ℝ 7 ≃ₗ[ℝ] (Fin 8 → ℝ
   left_inv p := by
     ext1
     exact sum_septicRefHermiteCoords_smul_septicRefBasis
-      (natDegree_le_of_degree_le (mem_degreeLE.mp p.2))
+      (natDegree_le_of_degree_le (mem_degreeLE.mp p.property))
   right_inv c := by
     ext j
     change septicRefHermiteCoordsLM (∑ m : Fin 8, c m • septicRefBasis m) j = c j

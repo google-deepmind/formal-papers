@@ -1,11 +1,20 @@
 module
 
 public import PaperLib.NumericalAnalysis.FiniteElement.ConformingMesh.PlanarSobolevKernel
+public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 
 import Mathlib.Analysis.LocallyConvex.HahnBanach
 import Mathlib.Analysis.Normed.Module.Multilinear.Basic
+import PaperLib.Analysis.ConvexPolyhedronSobolev.ConvexLipschitzDomain
+import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
+import TauCeti.Analysis.Distribution.TestFunction.Basic
+import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
+import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
 import TauCeti.Analysis.Sobolev.Wkp.Classical
+import TauCeti.Analysis.Sobolev.Wkp.Compactness
+import TauCeti.Analysis.Sobolev.Wkp.StarConvex
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -40,6 +49,11 @@ error theory on planar triangles (`T : Affine.Simplex ℝ Euc[2] 2`) for every p
 * `FiniteElement.exists_refTriangle2D_brambleHilbert`, `FiniteElement.brambleHilbertRefConst`.
 * `FiniteElement.norm_value_sub_triangleNodalInterpW1pL_le`,
   `FiniteElement.norm_gradient_sub_triangleNodalInterpW1pL_le`.
+
+## References
+
+* Xuejun Xu, Shangyou Zhang, *A family of stabilizer-free virtual elements on triangular
+  meshes*, arXiv:2309.09660 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -135,7 +149,7 @@ def triangleWkpToBCFL (T : MeshSimplex[2]) {k : ℕ} (hk : 1 ≤ k) :
   let hcl : (T.closedInterior : Set Euc[2]) = closure (triangleOpens T : Set Euc[2]) :=
     (closure_interior_closedInterior T).symm
   let fCl : C(T.closedInterior, closure (triangleOpens T : Set Euc[2])) :=
-    ⟨fun x ↦ ⟨x.1, hcl ▸ x.2⟩, continuous_subtype_val.subtype_mk _⟩
+    ⟨fun x ↦ ⟨x.val, hcl ▸ x.property⟩, continuous_subtypeVal.subtype_mk _⟩
   LinearMap.mkContinuous
     { toFun := fun u ↦ (bcfMap u).compContinuous fCl
       map_add' := fun u v ↦ by
@@ -175,7 +189,7 @@ theorem continuousOn_triangleWkpToCont (T : MeshSimplex[2]) {k : ℕ} (hk : 1 �
   rw [continuousOn_iff_continuous_domRestrict]
   convert hc using 1
   ext x
-  exact triangleWkpToCont_of_mem T hk u x.2
+  exact triangleWkpToCont_of_mem T hk u x.property
 
 theorem triangleWkpToCont_ae_eq (T : MeshSimplex[2]) {k : ℕ} (hk : 1 ≤ k)
     (u : Wkp volume (triangleOpens T) 2 (k + 1)) :
@@ -275,7 +289,8 @@ def triangleNodalInterpW1pL (T : MeshSimplex[2]) {k : ℕ} (hk : 1 ≤ k) :
   ∑ α : MvPolynomial.PrincipalLattice 2 k,
     (triangleNodeEvalL T hk α).smulRight
       (contDiff1ToTriangleW1p T (analyticOnNhd_of_mem_polyFunSubmodule
-        ((T.isUnisolvent_polyFunSubmodule_euclidean_principalNode k).nodalBasis α).2).contDiff)
+        ((T.isUnisolvent_polyFunSubmodule_euclidean_principalNode k).nodalBasis
+          α).property).contDiff)
 
 private lemma coeFn_sum_Lp {E : Type*} [MeasurableSpace E] {μ : Measure E} {ι : Type*}
     (s : Finset ι) (f : ι → Lp ℝ 2 μ) :
@@ -297,13 +312,13 @@ theorem value_triangleNodalInterpW1pL_ae (T : MeshSimplex[2]) {k : ℕ} (hk : 1 
   let hθ_cd : ∀ α : MvPolynomial.PrincipalLattice 2 k, ContDiff ℝ 1
       (((T.isUnisolvent_polyFunSubmodule_euclidean_principalNode k).nodalBasis α : Euc[2] → ℝ)) :=
     fun α ↦ (analyticOnNhd_of_mem_polyFunSubmodule
-      ((T.isUnisolvent_polyFunSubmodule_euclidean_principalNode k).nodalBasis α).2).contDiff
+      ((T.isUnisolvent_polyFunSubmodule_euclidean_principalNode k).nodalBasis α).property).contDiff
   have hval : W1p.value (triangleNodalInterpW1pL T hk u) =
       ∑ α : MvPolynomial.PrincipalLattice 2 k,
         (triangleNodeEvalL T hk α u) • W1p.value (contDiff1ToTriangleW1p T (hθ_cd α)) := by
-    rw [← W1p.valueL_apply, triangleNodalInterpW1pL, sum_apply, map_sum]
+    rw [triangleNodalInterpW1pL, sum_apply, map_sum]
     refine Finset.sum_congr rfl fun α _ ↦ ?_
-    rw [ContinuousLinearMap.smulRight_apply, map_smul, W1p.valueL_apply]
+    rw [ContinuousLinearMap.smulRight_apply, map_smul]
   rw [hval]
   filter_upwards [coeFn_sum_Lp Finset.univ (fun α ↦
       (triangleNodeEvalL T hk α u) • W1p.value (contDiff1ToTriangleW1p T (hθ_cd α))),
@@ -378,9 +393,12 @@ private lemma ker_iteratedGradientL_le_ker_refTriangle2D (k : ℕ) (hk : 1 ≤ k
   rw [LinearMap.mem_ker] at hu ⊢
   have hu_ig : Wkp.iteratedGradient k u = 0 := by
     rw [← Wkp.iteratedGradientL_apply]; exact hu
+  have hne : (triangleOpens refTriangle2D : Set Euc[2]).Nonempty :=
+    closure_nonempty_iff.mp ⟨refTriangle2D.points 0,
+      (closure_interior_closedInterior refTriangle2D).symm ▸
+        refTriangle2D.convexHull_eq_closedInterior ▸ subset_convexHull ℝ _ ⟨0, rfl⟩⟩
   obtain ⟨p, hp_mem, hup⟩ := exists_polyFunSubmodule_ae_eq_of_iteratedGradient_eq_zero
-    (convex_triangleOpens refTriangle2D) (nonempty_interior_closedInterior refTriangle2D) k
-    hu_ig
+    (convex_triangleOpens refTriangle2D) hne k hu_ig
   have hcont_p : ContinuousOn (p : Euc[2] → ℝ) refTriangle2D.closedInterior :=
     (analyticOnNhd_of_mem_polyFunSubmodule hp_mem).continuous.continuousOn
   have hcont_eq := triangleWkpToCont_eq_of_continuousOn refTriangle2D hk u hcont_p hup
@@ -415,8 +433,12 @@ theorem exists_refTriangle2D_brambleHilbert (k : ℕ) (hk : 1 ≤ k) :
           C * ‖Wkp.iteratedGradient k u‖ := by
   have hK : IsCompactOperator
       (Wkp.lowerOrderL (mu := volume) (Omega := triangleOpens refTriangle2D) (p := 2) k) :=
-    isCompactOperator_lowerOrderL_of_convex (convex_triangleOpens refTriangle2D)
-      (isBounded_triangleOpens refTriangle2D) k
+    Wkp.isCompactOperator_lowerOrderL_of_isCompactOperator_w1pValue
+      (W1p.isCompactOperator_value_of_isLipschitzDomain
+        ((convex_triangleOpens refTriangle2D).isLipschitzDomain_of_affineIsometryEquiv
+          (triangleOpens refTriangle2D).isOpen
+          (EuclideanSpace.finTwoEquivProd ℝ).toAffineIsometryEquiv)
+        (isBounded_triangleOpens refTriangle2D)) k
   obtain ⟨C, hCpos, hC⟩ := exists_op_bound_of_compact_estimate_of_ker_le
     (Wkp.iteratedGradientL (mu := volume) (Omega := triangleOpens refTriangle2D) (p := 2) k)
     (Wkp.lowerOrderL (mu := volume) (Omega := triangleOpens refTriangle2D) (p := 2) k)
@@ -615,8 +637,7 @@ private lemma testFunction_err_ae {k : ℕ} (hk : 1 ≤ k) (S : MeshSimplex[2])
     filter_upwards [Lp.coeFn_sub (W1p.value (Wkp.firstOrder k us))
         (W1p.value (triangleNodalInterpW1pL S hk us)),
       hu_ae, value_triangleNodalInterpW1pL_ae S hk us] with x hsub h1 h2
-    rw [← W1p.valueL_apply, map_sub, W1p.valueL_apply, W1p.valueL_apply, hsub, Pi.sub_apply,
-      Wkp.value_firstOrder, h1, h2, hp_eq]
+    rw [map_sub, hsub, Pi.sub_apply, Wkp.value_firstOrder, h1, h2, hp_eq]
     rfl
   have hgu : (W1p.gradient (Wkp.firstOrder k us) : Euc[2] → Euc[2])
       =ᵐ[volume.restrict (triangleOpens S)] gradient (φs : Euc[2] → ℝ) := by
@@ -647,8 +668,7 @@ private lemma testFunction_err_ae {k : ℕ} (hk : 1 ≤ k) (S : MeshSimplex[2])
     filter_upwards [Lp.coeFn_sub (W1p.gradient (Wkp.firstOrder k us))
         (W1p.gradient (triangleNodalInterpW1pL S hk us)),
       hgu, gradient_triangleNodalInterpW1pL_ae S hk us] with x hsub h1 h2
-    rw [← W1p.gradientL_apply, map_sub, W1p.gradientL_apply, W1p.gradientL_apply, hsub,
-      Pi.sub_apply, h1, h2, hp_eq, hgrad_p, Pi.sub_apply]
+    rw [map_sub, hsub, Pi.sub_apply, h1, h2, hp_eq, hgrad_p, Pi.sub_apply]
   exact ⟨hval, hgrad,
     Wkp.iteratedGradient_ae_eq_of_contDiffOn k us (φs.contDiff.of_le (by simp)).contDiffOn hu_ae⟩
 
@@ -917,22 +937,22 @@ theorem norm_value_sub_triangleNodalInterpW1pL_le {k : ℕ} (hk : 1 ≤ k) (T : 
     ‖W1p.value (Wkp.firstOrder k u - triangleNodalInterpW1pL T hk u)‖ ≤
       brambleHilbertRefConst k hk * (2 * Metric.diam T.closedInterior) ^ (k + 1) *
         ‖Wkp.iteratedGradient k u‖ := by
-  let L := (W1p.valueL (mu := volume) (Omega := triangleOpens T) (p := 2)).comp
+  let L := (W1p.value (mu := volume) (Omega := triangleOpens T) (p := 2)).comp
     (Wkp.firstOrderL k - triangleNodalInterpW1pL T hk)
   let I := Wkp.iteratedGradientL (mu := volume) (Omega := triangleOpens T) (p := 2) k
   have hf : Continuous fun v : Wkp volume (triangleOpens T) 2 (k + 1) ↦
       ‖W1p.value (Wkp.firstOrder k v - triangleNodalInterpW1pL T hk v)‖ :=
     L.continuous.norm.congr fun v ↦ by
       dsimp only [L]
-      rw [ContinuousLinearMap.comp_apply, sub_apply, W1p.valueL_apply, Wkp.firstOrderL_apply]
+      rw [ContinuousLinearMap.comp_apply, sub_apply, Wkp.firstOrderL_apply]
   have hg : Continuous fun v : Wkp volume (triangleOpens T) 2 (k + 1) ↦
       brambleHilbertRefConst k hk * (2 * Metric.diam T.closedInterior) ^ (k + 1) *
         ‖Wkp.iteratedGradient k v‖ :=
     ((continuous_const (y := brambleHilbertRefConst k hk *
         (2 * Metric.diam T.closedInterior) ^ (k + 1))).mul I.continuous.norm).congr fun v ↦ by
       dsimp only [I]; rw [Pi.mul_apply, Wkp.iteratedGradientL_apply]
-  exact (denseRange_restrictL_ofTestFunctionₗ_top_of_convex (convex_triangleOpens T)
-    (isBounded_triangleOpens T) (k + 1)).induction_on u (isClosed_le hf hg)
+  exact (Wkp.denseRange_restrictL_ofTestFunctionₗ_top_of_convex (by norm_num) (k + 1)
+    (convex_triangleOpens T)).induction_on u (isClosed_le hf hg)
     fun φ ↦ norm_value_sub_triangleNodalInterpW1pL_of_testFunction hk T φ
 
 /-- **Local degree-`k` Bramble–Hilbert $H^1$-seminorm error estimate on a shape-regular planar
@@ -943,22 +963,22 @@ theorem norm_gradient_sub_triangleNodalInterpW1pL_le {k : ℕ} (hk : 1 ≤ k) {�
     ‖W1p.gradient (Wkp.firstOrder k u - triangleNodalInterpW1pL T hk u)‖ ≤
       brambleHilbertRefConst k hk * σ * (2 * Metric.diam T.closedInterior) ^ k * 2 *
         ‖Wkp.iteratedGradient k u‖ := by
-  let L := (W1p.gradientL (mu := volume) (Omega := triangleOpens T) (p := 2)).comp
+  let L := (W1p.gradient (mu := volume) (Omega := triangleOpens T) (p := 2)).comp
     (Wkp.firstOrderL k - triangleNodalInterpW1pL T hk)
   let I := Wkp.iteratedGradientL (mu := volume) (Omega := triangleOpens T) (p := 2) k
   have hf : Continuous fun v : Wkp volume (triangleOpens T) 2 (k + 1) ↦
       ‖W1p.gradient (Wkp.firstOrder k v - triangleNodalInterpW1pL T hk v)‖ :=
     L.continuous.norm.congr fun v ↦ by
       dsimp only [L]
-      rw [ContinuousLinearMap.comp_apply, sub_apply, W1p.gradientL_apply, Wkp.firstOrderL_apply]
+      rw [ContinuousLinearMap.comp_apply, sub_apply, Wkp.firstOrderL_apply]
   have hg : Continuous fun v : Wkp volume (triangleOpens T) 2 (k + 1) ↦
       brambleHilbertRefConst k hk * σ * (2 * Metric.diam T.closedInterior) ^ k * 2 *
         ‖Wkp.iteratedGradient k v‖ :=
     ((continuous_const (y := brambleHilbertRefConst k hk * σ *
         (2 * Metric.diam T.closedInterior) ^ k * 2)).mul I.continuous.norm).congr fun v ↦ by
       dsimp only [I]; rw [Pi.mul_apply, Wkp.iteratedGradientL_apply]
-  exact (denseRange_restrictL_ofTestFunctionₗ_top_of_convex (convex_triangleOpens T)
-    (isBounded_triangleOpens T) (k + 1)).induction_on u (isClosed_le hf hg)
+  exact (Wkp.denseRange_restrictL_ofTestFunctionₗ_top_of_convex (by norm_num) (k + 1)
+    (convex_triangleOpens T)).induction_on u (isClosed_le hf hg)
     fun φ ↦ norm_gradient_sub_triangleNodalInterpW1pL_of_testFunction hk T hσ φ
 
 end LocalInterpolationAndBrambleHilbert

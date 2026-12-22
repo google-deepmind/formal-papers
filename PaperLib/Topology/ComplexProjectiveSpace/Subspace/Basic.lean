@@ -3,7 +3,13 @@ module
 public import TauCeti.Geometry.Sphere.LinearIsometry
 public import TauCeti.Topology.ComplexProjectiveSpace.Charts
 
-import TauCeti.Analysis.Normed.Lp.PiLp
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Analysis.Normed.Lp.PiLp.Dual
+import TauCeti.Analysis.Normed.Lp.PiLp.Lipschitz
+import TauCeti.Analysis.Normed.Lp.PiLp.ModuleTopology
+import TauCeti.Analysis.Normed.Lp.PiLp.Sign
+import TauCeti.Analysis.Normed.Lp.PiLp.Submodule
+import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 
 /-!
 # Isometric Projective Embeddings and Coordinate Hyperplanes of `CPⁿ`
@@ -276,7 +282,7 @@ theorem mem_hyperplane_iff_ratio_eq_zero {n : ℕ} (k : Fin (n + 1))
 @[grind =]
 theorem mk_mem_hyperplane_iff {n : ℕ} (k : Fin (n + 1))
     (v : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
-    mk n v ∈ hyperplane k ↔ v.1 k = 0 := by
+    mk n v ∈ hyperplane k ↔ v.val k = 0 := by
   rw [mem_hyperplane_iff, mk_mem_affineOpen_iff, not_not]
 
 /-- The complement of the `k`-th coordinate hyperplane is the `k`-th standard affine open. -/
@@ -328,10 +334,10 @@ theorem range_castSuccEmb (n : ℕ) :
     Set.range (castSuccEmb n) = hyperplane (Fin.last (n + 1)) := by
   ext q; refine ⟨fun ⟨p, hp⟩ ↦ hp ▸ castSuccEmb_mem_hyperplane_last n p, fun hq ↦ ?_⟩
   induction q using ComplexProjectiveSpace.inductionOn with | h w => ?_
-  have hwlast : w.1 (Fin.last (n + 1)) = 0 := (mk_mem_hyperplane_iff _ w).1 hq
-  let vvec : EuclideanSpace ℂ (Fin (n + 1)) := WithLp.toLp 2 fun j : Fin (n + 1) ↦ w.1 j.castSucc
+  have hwlast : w.val (Fin.last (n + 1)) = 0 := (mk_mem_hyperplane_iff _ w).1 hq
+  let vvec : EuclideanSpace ℂ (Fin (n + 1)) := WithLp.toLp 2 fun j : Fin (n + 1) ↦ w.val j.castSucc
   have hvnorm : ‖vvec‖ = 1 := by
-    have hwnorm : ‖w.1‖ ^ 2 = 1 := by rw [mem_sphere_zero_iff_norm.1 w.2, one_pow]
+    have hwnorm : ‖w.val‖ ^ 2 = 1 := by rw [mem_sphere_zero_iff_norm.1 w.property, one_pow]
     rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_castSucc, hwlast, norm_zero, sq, mul_zero,
       add_zero, ← EuclideanSpace.norm_sq_eq (x := vvec)] at hwnorm
     nlinarith [norm_nonneg vvec]
@@ -367,23 +373,23 @@ theorem castSuccHomeomorphHyperplane_symm_apply_castSuccEmb (n : ℕ)
 /-- Homeomorphism `(hyperplane k)ᶜ ≃ₜ (Fin n → ℂ)` induced by `affineChart k`. -/
 def complHyperplaneHomeomorph {n : ℕ} (k : Fin (n + 1)) :
     ((hyperplane k)ᶜ : Set (ComplexProjectiveSpace n)) ≃ₜ (Fin n → ℂ) where
-  toFun p := affineChart k p.1
+  toFun p := affineChart k p.val
   invFun z := ⟨affineParam k z, by simp⟩
   left_inv p := Subtype.ext <| by
     simpa only [affineChart_symm_apply] using
-      (affineChart k).left_inv (by simpa [affineChart_source] using p.2)
+      (affineChart k).left_inv (by simpa [affineChart_source] using p.property)
   right_inv z := by
     simpa only [affineChart_symm_apply] using
       (affineChart k).right_inv ((affineChart_target k).symm ▸ mem_univ z)
-  continuous_toFun := (affineChart k).continuousOn.comp_continuous continuous_subtype_val fun p ↦ by
-    simpa [affineChart_source] using p.2
+  continuous_toFun := (affineChart k).continuousOn.comp_continuous continuous_subtypeVal fun p ↦ by
+    simpa [affineChart_source] using p.property
   continuous_invFun := Continuous.subtype_mk (continuous_affineParam k) _
 
 /-- Explicit `affineChart` formula for `complHyperplaneHomeomorph`. -/
 @[simp, grind =]
 theorem complHyperplaneHomeomorph_apply {n : ℕ} (k : Fin (n + 1))
     (p : ((hyperplane k)ᶜ : Set (ComplexProjectiveSpace n))) :
-    complHyperplaneHomeomorph k p = affineChart k p.1 := (rfl)
+    complHyperplaneHomeomorph k p = affineChart k p.val := (rfl)
 
 @[simp, grind =]
 theorem coe_complHyperplaneHomeomorph_symm_apply {n : ℕ} (k : Fin (n + 1)) (z : Fin n → ℂ) :

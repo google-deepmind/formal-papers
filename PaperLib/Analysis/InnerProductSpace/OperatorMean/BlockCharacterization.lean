@@ -35,6 +35,11 @@ standard Lean axioms:
   `blockOp_weightedGeometricMean_nonneg`, `blockOp_opGeometricMean_nonneg`,
   `neg_le_and_le_weightedGeometricMean_of_le`, `blockOp_opGeometricMean_nonneg_self`,
   `neg_opGeometricMean_le_and_le_of_blockOp_nonneg`, `le_opGeometricMean_of_blockOp_nonneg`.
+
+## References
+
+* Mohammad Sababheh, Hamid Reza Moradi, *New Orders Among Hilbert Space Operators*,
+  arXiv:2212.06382 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -180,36 +185,9 @@ private lemma ringInverse_weightedGeometricMean_aux {t : ℝ} (ht : t ∈ Set.Ic
 private lemma comp_opGeometricMean_comp_ringInverse_self_aux {A B : E →L[𝕜] E}
     (hA : IsStrictlyPositive A) (hB : IsStrictlyPositive B) :
     opGeometricMean A B ∘L Ring.inverse B ∘L opGeometricMean A B = A := by
-  set Z : E →L[𝕜] E := A.invSqrt ∘L B ∘L A.invSqrt
-  have hZ : IsStrictlyPositive Z := IsStrictlyPositive.iff_of_unital.mpr
-    ⟨invSqrt_comp_nonneg_comp_invSqrt_bc hB.nonneg,
-      (isUnit_invSqrt hA).mul (hB.isUnit.mul (isUnit_invSqrt hA))⟩
-  have hBinv : Ring.inverse B = A.invSqrt ∘L Ring.inverse Z ∘L A.invSqrt := by
-    have h := cfcSqrt_comp_ringInverse_comp_cfcSqrt hA hB
-    calc Ring.inverse B
-        = (A.invSqrt ∘L CFC.sqrt A) ∘L Ring.inverse B ∘L (CFC.sqrt A ∘L A.invSqrt) := by
-            rw [invSqrt_comp_cfcSqrt hA, cfcSqrt_comp_invSqrt hA, one_def, id_comp, comp_id]
-      _ = A.invSqrt ∘L (CFC.sqrt A ∘L Ring.inverse B ∘L CFC.sqrt A) ∘L A.invSqrt := by
-            simp only [comp_assoc]
-      _ = A.invSqrt ∘L Ring.inverse Z ∘L A.invSqrt := by rw [h]
-  have hZmid : (Z ^ (2⁻¹ : ℝ)) * Ring.inverse Z * (Z ^ (2⁻¹ : ℝ)) = 1 := by
-    rw [CFC.inverse_eq_rpow_neg_one hZ, ← CFC.rpow_add hZ.isUnit, ← CFC.rpow_add hZ.isUnit]
-    have hsum : (2⁻¹ : ℝ) + (-1 : ℝ) + (2⁻¹ : ℝ) = 0 := by norm_num
-    rw [hsum, CFC.rpow_zero Z hZ.nonneg]
-  have hsqrt_inv : CFC.sqrt A * A.invSqrt = 1 := cfcSqrt_comp_invSqrt hA
-  have hinv_sqrt : A.invSqrt * CFC.sqrt A = 1 := invSqrt_comp_cfcSqrt hA
-  have hsqrt_sqrt : CFC.sqrt A * CFC.sqrt A = A := cfcSqrt_comp_cfcSqrt hA.nonneg
-  rw [opGeometricMean_def,
-    weightedGeometricMean_eq_of_isStrictlyPositive (by norm_num) hA hB.nonneg, hBinv]
-  calc (CFC.sqrt A ∘L (Z ^ (2⁻¹ : ℝ)) ∘L CFC.sqrt A) ∘L
-        (A.invSqrt ∘L Ring.inverse Z ∘L A.invSqrt) ∘L
-        (CFC.sqrt A ∘L (Z ^ (2⁻¹ : ℝ)) ∘L CFC.sqrt A)
-      = CFC.sqrt A * ((Z ^ (2⁻¹ : ℝ)) * ((CFC.sqrt A * A.invSqrt) * Ring.inverse Z *
-          (A.invSqrt * CFC.sqrt A)) * (Z ^ (2⁻¹ : ℝ))) * CFC.sqrt A := by
-          simp only [mul_def, comp_assoc]
-    _ = CFC.sqrt A * ((Z ^ (2⁻¹ : ℝ)) * Ring.inverse Z * (Z ^ (2⁻¹ : ℝ))) * CFC.sqrt A := by
-          rw [hsqrt_inv, hinv_sqrt, one_mul, mul_one]
-    _ = A := by rw [hZmid, mul_one, hsqrt_sqrt]
+  rw [opGeometricMean_comm A B, opGeometricMean_eq_geometricMean_of_isStrictlyPositive hB hA.nonneg]
+  simpa only [mul_def, comp_assoc] using
+    TauCeti.geometricMean_mul_ringInverse_mul_geometricMean hB hA.nonneg
 
 end LocalRealAlg
 

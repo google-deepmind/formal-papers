@@ -35,6 +35,11 @@ the periodic grating layer strip `layerStrip f g` and single-period cell `layerC
 
 Foundational results proved under standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
+
+## References
+
+* Jue Wang, Yujie Wang, Lei Zhang, Enxi Zheng, *Near-field reconstruction of periodic structures
+  with superimposed illumination*, arXiv:2404.07763 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -546,7 +551,8 @@ theorem deriv_layerAmplitudeWeight_nonneg (δ t : ℝ) :
 theorem deriv_layerAmplitudeWeight_eq_zero_of_lt {δ t : ℝ} (hδ : 0 < δ) (ht : t < δ ^ 2) :
     deriv (layerAmplitudeWeight δ) t = 0 := by
   rw [(hasDerivAt_layerAmplitudeWeight δ t).deriv,
-    Real.smoothTransition.deriv_of_neg (div_neg_of_neg_of_pos (sub_neg.mpr ht) (by positivity)),
+    Real.smoothTransition.deriv_of_nonpos
+      (div_neg_of_neg_of_pos (sub_neg.mpr ht) (by positivity)).le,
     zero_mul]
 
 /-- Vanishing of `deriv (layerAmplitudeWeight δ) t` when `4 δ² < t`. -/
@@ -554,7 +560,7 @@ theorem deriv_layerAmplitudeWeight_eq_zero_of_gt {δ t : ℝ} (hδ : 0 < δ) (ht
     deriv (layerAmplitudeWeight δ) t = 0 := by
   rw [(hasDerivAt_layerAmplitudeWeight δ t).deriv]
   have h1 : 1 < (t - δ ^ 2) / (3 * δ ^ 2) := (one_lt_div (by positivity)).mpr (by linarith)
-  rw [Real.smoothTransition.deriv_of_one_lt h1, zero_mul]
+  rw [Real.smoothTransition.deriv_of_one_le h1.le, zero_mul]
 
 /-- Target-value truncation `η_δ(|w|²) w` on `layerStrip f g`, extended by `0` outside
 `layerStrip f g`. -/
@@ -931,7 +937,7 @@ theorem ofContDiffLayerCell_layerTargetCutoff_mem {f g : ℝ → ℝ} (hf : Cont
     rw [dist_eq_norm, ← Real.sqrt_sq (norm_nonneg _)]
     exact (Real.sqrt_le_sqrt hnorm_sq).trans_lt (by rw [hsqrt]; linarith)
   exact (isClosed_layerPeriodicH10Submodule hf hg Λ).mem_of_tendsto hlim
-    (Eventually.of_forall fun n ↦ (ofLayerPeriodicSmoothCutoff hf hg Λ _).2)
+    (Eventually.of_forall fun n ↦ (ofLayerPeriodicSmoothCutoff hf hg Λ _).property)
 
 /-- Every continuous `Λ`-periodic function on `layerStrip f g` that is nonzero somewhere in
 `layerStrip f g` is nonzero at some point of the single-period cell `layerCell f g Λ`. -/

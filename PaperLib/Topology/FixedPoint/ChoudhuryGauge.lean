@@ -101,21 +101,23 @@ theorem isChoudhuryGauge_comp_toNNReal_iff {s : ℝ} (F₀ : ℝ≥0 → ℝ≥0
   constructor
   · rintro ⟨hs, _, hcont, hmono, hadd, hhom, hzero⟩
     refine ⟨hs, ?_, ?_, ?_, ?_, ?_⟩
-    · have h3 := hcont.comp_continuous NNReal.continuous_coe fun x : ℝ≥0 ↦ x.2
+    · have h3 := hcont.comp_continuous NNReal.continuous_coe fun x : ℝ≥0 ↦ x.val_nonneg
       have h4 := continuous_real_toNNReal.comp h3
       simpa [Function.comp_def, Real.toNNReal_coe] using h4
     · intro x y hxy
-      exact NNReal.coe_le_coe.mp
-        (by simpa [Real.toNNReal_coe] using hmono x.2 y.2 (NNReal.coe_le_coe.mpr hxy))
+      exact NNReal.coe_le_coe.mp (by
+        simpa [Real.toNNReal_coe] using
+          hmono x.val_nonneg y.val_nonneg (NNReal.coe_le_coe.mpr hxy))
     · intro x y
       exact NNReal.coe_le_coe.mp (by
-        simpa [← NNReal.coe_add, Real.toNNReal_coe] using hadd x.1 x.2 y.1 y.2)
+        simpa [← NNReal.coe_add, Real.toNNReal_coe] using
+          hadd x.val x.val_nonneg y.val y.val_nonneg)
     · intro c x
       apply NNReal.eq
       rw [NNReal.coe_mul, NNReal.coe_rpow]
-      simpa [← NNReal.coe_mul, Real.toNNReal_coe] using hhom c.1 c.2 x.1 x.2
+      simpa [← NNReal.coe_mul, Real.toNNReal_coe] using hhom c.val c.val_nonneg x.val x.val_nonneg
     · intro x
-      simpa [Real.toNNReal_coe, NNReal.coe_eq_zero] using hzero x.1 x.2
+      simpa [Real.toNNReal_coe, NNReal.coe_eq_zero] using hzero x.val x.val_nonneg
   · rintro ⟨hs, hcont, hmono, hadd, hhom, hzero⟩
     refine ⟨hs, fun x _ ↦ NNReal.coe_nonneg _, ?_, ?_, ?_, ?_, ?_⟩
     · exact (NNReal.continuous_coe.comp (hcont.comp continuous_real_toNNReal)).continuousOn

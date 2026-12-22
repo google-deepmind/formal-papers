@@ -142,70 +142,71 @@ abbrev EdgeCycle (u v : V) : Type _ :=
   { p : G.Walk v u // p.IsPath ∧ 2 ≤ p.length }
 
 /-- The combinatorial length (`≥ 3`) of an `EdgeCycle`. -/
-def EdgeCycle.cycleLength {u v : V} (c : G.EdgeCycle u v) : ℕ := c.1.length + 1
+def EdgeCycle.cycleLength {u v : V} (c : G.EdgeCycle u v) : ℕ := c.val.length + 1
 
 /-- The closed walk `u → v ⇝ u` associated to an `EdgeCycle` across an edge `G.Adj u v`. -/
 def EdgeCycle.toWalk {u v : V} (huv : G.Adj u v) (c : G.EdgeCycle u v) : G.Walk u u :=
-  Walk.cons huv c.1
+  Walk.cons huv c.val
 
 /-- Every `EdgeCycle` yields a genuine `SimpleGraph.Walk.IsCycle` in `G`. -/
 theorem EdgeCycle.isCycle_toWalk {u v : V} (huv : G.Adj u v) (c : G.EdgeCycle u v) :
     (EdgeCycle.toWalk G huv c).IsCycle := by
   rw [EdgeCycle.toWalk, Walk.isCycle_def]
-  refine ⟨?_, by simp, by simpa using c.2.1.support_nodup⟩
+  refine ⟨?_, by simp, by simpa using c.property.1.support_nodup⟩
   rw [Walk.isTrail_def, Walk.edges_cons, List.nodup_cons]
-  refine ⟨fun hmem ↦ ?_, c.2.1.isTrail.edges_nodup⟩
+  refine ⟨fun hmem ↦ ?_, c.property.1.isTrail.edges_nodup⟩
   rw [Walk.edges_eq_map_darts, List.mem_map] at hmem
   obtain ⟨_, hd, hde⟩ := hmem
   obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 hd
-  have hi' : i < c.1.length := by simpa [Walk.length_darts] using hi
-  have hfst : c.1.darts[i].fst = c.1.getVert i := by
+  have hi' : i < c.val.length := by simpa [Walk.length_darts] using hi
+  have hfst : c.val.darts[i].fst = c.val.getVert i := by
     rw [Walk.fst_darts_getElem hi, List.getElem_dropLast, Walk.support_getElem_eq_getVert]
-  have hsnd : c.1.darts[i].snd = c.1.getVert (i + 1) := by
+  have hsnd : c.val.darts[i].snd = c.val.getVert (i + 1) := by
     rw [Walk.snd_darts_getElem hi, List.getElem_tail, Walk.support_getElem_eq_getVert]
-  have hinj := c.2.1.getVert_injOn
-  have hpair : (c.1.getVert i = u ∧ c.1.getVert (i + 1) = v) ∨
-      (c.1.getVert i = v ∧ c.1.getVert (i + 1) = u) := by
+  have hinj := c.property.1.getVert_injOn
+  have hpair : (c.val.getVert i = u ∧ c.val.getVert (i + 1) = v) ∨
+      (c.val.getVert i = v ∧ c.val.getVert (i + 1) = u) := by
     simpa [Dart.edge, hfst, hsnd, Sym2.eq_iff] using hde
   rcases hpair with ⟨h1, _⟩ | ⟨h1, h2⟩
-  · have hi_eq : i = c.1.length :=
+  · have hi_eq : i = c.val.length :=
       hinj (by simp [Nat.le_of_lt hi']) (by simp) (by simpa using h1)
     omega
   · have hi0 : i = 0 := hinj (by simp [Nat.le_of_lt hi']) (by simp) (by simpa using h1)
-    have hi1 : i + 1 = c.1.length := hinj (by simp [hi']) (by simp) (by simpa using h2)
+    have hi1 : i + 1 = c.val.length := hinj (by simp [hi']) (by simp) (by simpa using h2)
     omega
 
 /-- The neighbor of `v` immediately following `v` along `c`. -/
-def EdgeCycle.firstNeighbor {u v : V} (c : G.EdgeCycle u v) : V := c.1.getVert 1
+def EdgeCycle.firstNeighbor {u v : V} (c : G.EdgeCycle u v) : V := c.val.getVert 1
 
 /-- The neighbor of `u` immediately preceding `u` along `c`. -/
-def EdgeCycle.lastNeighbor {u v : V} (c : G.EdgeCycle u v) : V := c.1.getVert (c.1.length - 1)
+def EdgeCycle.lastNeighbor {u v : V} (c : G.EdgeCycle u v) : V := c.val.getVert (c.val.length - 1)
 
 /-- The oriented interior darts of `c` disjoint from the edges incident to `u` and `v`. -/
-def EdgeCycle.midDarts {u v : V} (c : G.EdgeCycle u v) : List G.Dart := c.1.darts.tail.dropLast
+def EdgeCycle.midDarts {u v : V} (c : G.EdgeCycle u v) : List G.Dart := c.val.darts.tail.dropLast
 
 private lemma EdgeCycle.adj_firstNeighbor {u v : V} (c : G.EdgeCycle u v) :
     G.Adj v (EdgeCycle.firstNeighbor G c) := by
-  simpa [EdgeCycle.firstNeighbor] using c.1.adj_getVert_succ (by omega : 0 < c.1.length)
+  simpa [EdgeCycle.firstNeighbor] using c.val.adj_getVert_succ (by omega : 0 < c.val.length)
 
 private lemma EdgeCycle.firstNeighbor_ne_u {u v : V} (c : G.EdgeCycle u v) :
     EdgeCycle.firstNeighbor G c ≠ u := fun h ↦ by
-  have hlen := c.2.2
-  have := c.2.1.getVert_injOn (show 1 ∈ {i | i ≤ c.1.length} by simp; omega)
-    (show c.1.length ∈ {i | i ≤ c.1.length} by simp) (by simpa [EdgeCycle.firstNeighbor] using h)
+  have hlen := c.property.2
+  have := c.property.1.getVert_injOn (show 1 ∈ {i | i ≤ c.val.length} by simp; omega)
+    (show c.val.length ∈ {i | i ≤ c.val.length} by simp)
+    (by simpa [EdgeCycle.firstNeighbor] using h)
   omega
 
 private lemma EdgeCycle.adj_lastNeighbor {u v : V} (c : G.EdgeCycle u v) :
     G.Adj u (EdgeCycle.lastNeighbor G c) := by
-  have h := c.1.adj_getVert_succ (by omega : c.1.length - 1 < c.1.length)
-  rw [show c.1.length - 1 + 1 = c.1.length by omega, Walk.getVert_length] at h
+  have h := c.val.adj_getVert_succ (by omega : c.val.length - 1 < c.val.length)
+  rw [show c.val.length - 1 + 1 = c.val.length by omega, Walk.getVert_length] at h
   exact h.symm
 
 private lemma EdgeCycle.lastNeighbor_ne_v {u v : V} (c : G.EdgeCycle u v) :
     EdgeCycle.lastNeighbor G c ≠ v := fun h ↦ by
-  have hlen := c.2.2
-  have := c.2.1.getVert_injOn (show c.1.length - 1 ∈ {i | i ≤ c.1.length} by simp)
-    (show 0 ∈ {i | i ≤ c.1.length} by simp) (by simpa [EdgeCycle.lastNeighbor] using h)
+  have hlen := c.property.2
+  have := c.property.1.getVert_injOn (show c.val.length - 1 ∈ {i | i ≤ c.val.length} by simp)
+    (show 0 ∈ {i | i ≤ c.val.length} by simp) (by simpa [EdgeCycle.lastNeighbor] using h)
   omega
 
 private lemma EdgeCycle.length_midDarts {u v : V} (c : G.EdgeCycle u v) :
@@ -221,31 +222,32 @@ private lemma EdgeCycle.telescope {u v : V} (c : G.EdgeCycle u v) (f : V → ℝ
     (f (EdgeCycle.firstNeighbor G c) - f v) +
       ((EdgeCycle.midDarts G c).map fun d ↦ f d.snd - f d.fst).sum +
       (f u - f (EdgeCycle.lastNeighbor G c)) = f u - f v := by
-  have hlen : 2 ≤ c.1.darts.length := by simpa [Walk.length_darts] using c.2.2
-  have hne : c.1.darts ≠ [] := fun h ↦ by rw [h] at hlen; simp at hlen
-  have htail_ne : c.1.darts.tail ≠ [] := fun h ↦ by
-    have : c.1.darts.tail.length = 0 := by simp [h]
+  have hlen : 2 ≤ c.val.darts.length := by simpa [Walk.length_darts] using c.property.2
+  have hne : c.val.darts ≠ [] := fun h ↦ by rw [h] at hlen; simp at hlen
+  have htail_ne : c.val.darts.tail ≠ [] := fun h ↦ by
+    have : c.val.darts.tail.length = 0 := by simp [h]
     rw [List.length_tail] at this; omega
-  have hdecomp : c.1.darts =
-      c.1.darts.head hne :: (EdgeCycle.midDarts G c ++ [c.1.darts.tail.getLast htail_ne]) := by
+  have hdecomp : c.val.darts =
+      c.val.darts.head hne :: (EdgeCycle.midDarts G c ++ [c.val.darts.tail.getLast htail_ne]) := by
     conv_lhs => rw [← List.cons_head_tail hne]
     exact congrArg _ (List.dropLast_append_getLast htail_ne).symm
-  have hlast_eq : c.1.darts.tail.getLast htail_ne = c.1.darts[c.1.darts.length - 1]'(by omega) := by
+  have hlast_eq :
+      c.val.darts.tail.getLast htail_ne = c.val.darts[c.val.darts.length - 1]'(by omega) := by
     rw [List.getLast_eq_getElem, List.getElem_tail]; congr 1; simp only [List.length_tail]; omega
-  have hhf : (c.1.darts.head hne).fst = v := by
+  have hhf : (c.val.darts.head hne).fst = v := by
     rw [List.head_eq_getElem_zero, Walk.fst_darts_getElem (by omega), List.getElem_dropLast]; simp
-  have hhs : (c.1.darts.head hne).snd = EdgeCycle.firstNeighbor G c := by
+  have hhs : (c.val.darts.head hne).snd = EdgeCycle.firstNeighbor G c := by
     rw [List.head_eq_getElem_zero, Walk.snd_darts_getElem (by omega), List.getElem_tail,
       Walk.support_getElem_eq_getVert]; rfl
-  have hlf : (c.1.darts.tail.getLast htail_ne).fst = EdgeCycle.lastNeighbor G c := by
+  have hlf : (c.val.darts.tail.getLast htail_ne).fst = EdgeCycle.lastNeighbor G c := by
     rw [hlast_eq, Walk.fst_darts_getElem (by omega), List.getElem_dropLast,
       Walk.support_getElem_eq_getVert]; simp [EdgeCycle.lastNeighbor, Walk.length_darts]
-  have hls : (c.1.darts.tail.getLast htail_ne).snd = u := by
+  have hls : (c.val.darts.tail.getLast htail_ne).snd = u := by
     rw [hlast_eq, Walk.snd_darts_getElem (by omega), List.getElem_tail,
       Walk.support_getElem_eq_getVert,
-      show c.1.darts.length - 1 + 1 = c.1.length by rw [Walk.length_darts]; omega,
+      show c.val.darts.length - 1 + 1 = c.val.length by rw [Walk.length_darts]; omega,
       Walk.getVert_length]
-  have hsum := G.sum_map_darts_sub c.1 f
+  have hsum := G.sum_map_darts_sub c.val f
   conv_lhs at hsum => rw [hdecomp]
   simp only [List.map_cons, List.map_append, List.sum_cons, List.sum_append, List.map_nil,
     List.sum_nil, add_zero, hhf, hhs, hlf, hls] at hsum
@@ -341,7 +343,7 @@ theorem weightedAugmentedForman_zero [G.LocallyFinite] {u v : V} (huv : G.Adj u 
   have hvR : (0 : ℝ) < G.degree v := Nat.cast_pos.2 hv
   rw [weightedAugmentedForman_def, sum_indicator_compl_singleton, sum_indicator_compl_singleton]
   simp only [cycleWeightAtU, cycleWeightAtV, midDartWeight, Finsupp.sum_zero_index,
-    Finsupp.coe_zero, Pi.zero_apply, zero_sub, abs_neg, abs_of_nonneg (inv_nonneg.2 huR.le),
+    FunLike.coe_zero, Pi.zero_apply, zero_sub, abs_neg, abs_of_nonneg (inv_nonneg.2 huR.le),
     abs_of_nonneg (inv_nonneg.2 hvR.le), Finsupp.equivMapDomain_zero, sub_self, mul_zero,
     sub_zero, add_zero, Finset.sum_const,
     Finset.card_erase_of_mem ((G.mem_neighborFinset u v).2 huv),
@@ -354,12 +356,12 @@ private lemma sum_finsupp_single_mul {ι : Type*} (s : Finset V) (w : ι →₀ 
     ∑ x ∈ s, (w.sum fun c a ↦ Finsupp.single (endpt c) a) x * g x =
       w.sum fun c a ↦ a * g (endpt c) := by
   classical
-  simp only [Finsupp.sum, Finset.sum_apply', Finsupp.single_apply, Finset.sum_mul]
+  simp only [Finsupp.sum, sum_apply, Finsupp.single_apply, Finset.sum_mul]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun c _ ↦ ?_
   rw [Finset.sum_eq_single (endpt c)]
   · simp
-  · intro _ _ hx; simp [hx.symm]
+  · intro _ _ hx; simp [hx]
   · intro h; exact absurd (hmem c) h
 
 private lemma neg_sum_abs_le_sum_mul (s : Finset V) (a b : V → ℝ) (hb : ∀ x ∈ s, |b x| ≤ 1) :
@@ -490,33 +492,33 @@ private lemma lazyBallWt_nonneg [G.LocallyFinite] [DecidableEq V] [DecidableRel 
 
 private lemma lazyBallWt_sum [G.LocallyFinite] [DecidableEq V] [DecidableRel G.Adj]
     {u : V} {S : Finset V} (huS : u ∈ S) (hNuS : ∀ x ∈ G.neighborFinset u, x ∈ S) (g : V → ℝ) :
-    ∑ a : S, G.lazyBallWt u a.1 * g a.1 =
+    ∑ a : S, G.lazyBallWt u a.val * g a.val =
       (2 : ℝ) / 3 * g u + (3 * (G.degree u : ℝ))⁻¹ * ∑ x ∈ G.neighborFinset u, g x := by
   let uSub : S := ⟨u, huS⟩
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ uSub)]
-  have h1 : G.lazyBallWt u uSub.1 * g uSub.1 = (2 : ℝ) / 3 * g u := by simp [lazyBallWt, uSub]
-  have hsub : ((Finset.univ.erase uSub).filter (fun a : S ↦ G.Adj u a.1)).image Subtype.val =
+  have h1 : G.lazyBallWt u uSub.val * g uSub.val = (2 : ℝ) / 3 * g u := by simp [lazyBallWt, uSub]
+  have hsub : ((Finset.univ.erase uSub).filter (fun a : S ↦ G.Adj u a.val)).image Subtype.val =
       G.neighborFinset u := by
     ext x; simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_erase, Finset.mem_univ,
       and_true, G.mem_neighborFinset]
     exact ⟨fun ⟨_, ⟨_, hadj⟩, hax⟩ ↦ hax ▸ hadj, fun hadj ↦
       ⟨⟨x, hNuS x ((G.mem_neighborFinset u x).2 hadj)⟩,
         ⟨fun h ↦ hadj.ne (congrArg Subtype.val h).symm, hadj⟩, rfl⟩⟩
-  have h2 : (∑ a ∈ Finset.univ.erase uSub, G.lazyBallWt u a.1 * g a.1) =
+  have h2 : (∑ a ∈ Finset.univ.erase uSub, G.lazyBallWt u a.val * g a.val) =
       (3 * (G.degree u : ℝ))⁻¹ * ∑ x ∈ G.neighborFinset u, g x := by
-    rw [← Finset.sum_filter_of_ne (p := fun a : S ↦ G.Adj u a.1) (fun a ha hne ↦ by
+    rw [← Finset.sum_filter_of_ne (p := fun a : S ↦ G.Adj u a.val) (fun a ha hne ↦ by
       by_contra hna
-      exact hne (by simp [lazyBallWt, show a.1 ≠ u from fun h ↦ Finset.ne_of_mem_erase ha
+      exact hne (by simp [lazyBallWt, show a.val ≠ u from fun h ↦ Finset.ne_of_mem_erase ha
         (Subtype.ext h), hna])),
       Finset.mul_sum, ← hsub, Finset.sum_image (fun _ _ _ _ h ↦ Subtype.ext h)]
     refine Finset.sum_congr rfl fun a ha ↦ ?_
     have hm := Finset.mem_filter.1 ha
-    simp [lazyBallWt, show a.1 ≠ u from fun h ↦ Finset.ne_of_mem_erase hm.1 (Subtype.ext h), hm.2]
+    simp [lazyBallWt, show a.val ≠ u from fun h ↦ Finset.ne_of_mem_erase hm.1 (Subtype.ext h), hm.2]
   rw [h1, h2]
 
 private lemma lazyBallWt_sum_one [G.LocallyFinite] [DecidableEq V] [DecidableRel G.Adj]
     {u : V} (hu : 0 < G.degree u) {S : Finset V} (huS : u ∈ S)
-    (hNuS : ∀ x ∈ G.neighborFinset u, x ∈ S) : ∑ a : S, G.lazyBallWt u a.1 = 1 := by
+    (hNuS : ∀ x ∈ G.neighborFinset u, x ∈ S) : ∑ a : S, G.lazyBallWt u a.val = 1 := by
   have h := G.lazyBallWt_sum huS hNuS (fun _ ↦ 1)
   simp only [mul_one, Finset.sum_const, G.card_neighborFinset_eq_degree, nsmul_eq_mul] at h
   have huR : (0 : ℝ) < G.degree u := Nat.cast_pos.2 hu
@@ -526,9 +528,9 @@ private lemma exists_lazy_plan_bound_linLuYau [G.LocallyFinite] [DecidableEq V] 
     {u v : V} (huv : G.Adj u v) :
     let S : Finset V := insert u (insert v (G.neighborFinset u ∪ G.neighborFinset v))
     ∃ M : S × S → ℝ, (∀ ab, 0 ≤ M ab) ∧
-      (∀ a, ∑ b, M (a, b) = 3 * G.lazyBallWt u a.1) ∧
-      (∀ b, ∑ a, M (a, b) = 3 * G.lazyBallWt v b.1) ∧ (∑ ab, M ab = 3) ∧
-      G.linLuYauRicci u v ≤ 3 - ∑ ab : S × S, (G.dist ab.1.1 ab.2.1 : ℝ) * M ab := by
+      (∀ a, ∑ b, M (a, b) = 3 * G.lazyBallWt u a.val) ∧
+      (∀ b, ∑ a, M (a, b) = 3 * G.lazyBallWt v b.val) ∧ (∑ ab, M ab = 3) ∧
+      G.linLuYauRicci u v ≤ 3 - ∑ ab : S × S, (G.dist ab.1.val ab.2.val : ℝ) * M ab := by
   intro S
   have hu := G.degree_pos_of_adj huv; have hv := G.degree_pos_of_adj huv.symm
   have huS : u ∈ S := Finset.mem_insert_self u _
@@ -540,57 +542,57 @@ private lemma exists_lazy_plan_bound_linLuYau [G.LocallyFinite] [DecidableEq V] 
   let uSub : S := ⟨u, huS⟩; let vSub : S := ⟨v, hvS⟩
   have hp_sum := G.lazyBallWt_sum_one hu huS hNuS
   have hq_sum := G.lazyBallWt_sum_one hv hvS hNvS
-  let p : PMF S := PMF.ofFintype (fun a ↦ ENNReal.ofReal (G.lazyBallWt u a.1)) (by
-    rw [← ENNReal.ofReal_sum_of_nonneg (fun a _ ↦ G.lazyBallWt_nonneg u a.1), hp_sum,
+  let p : PMF S := PMF.ofFintype (fun a ↦ ENNReal.ofReal (G.lazyBallWt u a.val)) (by
+    rw [← ENNReal.ofReal_sum_of_nonneg (fun a _ ↦ G.lazyBallWt_nonneg u a.val), hp_sum,
       ENNReal.ofReal_one])
-  let q : PMF S := PMF.ofFintype (fun b ↦ ENNReal.ofReal (G.lazyBallWt v b.1)) (by
-    rw [← ENNReal.ofReal_sum_of_nonneg (fun b _ ↦ G.lazyBallWt_nonneg v b.1), hq_sum,
+  let q : PMF S := PMF.ofFintype (fun b ↦ ENNReal.ofReal (G.lazyBallWt v b.val)) (by
+    rw [← ENNReal.ofReal_sum_of_nonneg (fun b _ ↦ G.lazyBallWt_nonneg v b.val), hq_sum,
       ENNReal.ofReal_one])
-  have hp_toR : ∀ a, (p a).toReal = G.lazyBallWt u a.1 := fun a ↦
-    ENNReal.toReal_ofReal (G.lazyBallWt_nonneg u a.1)
-  have hq_toR : ∀ b, (q b).toReal = G.lazyBallWt v b.1 := fun b ↦
-    ENNReal.toReal_ofReal (G.lazyBallWt_nonneg v b.1)
-  let c : S × S → ℝ := fun pair ↦ (G.dist pair.1.1 pair.2.1 : ℝ)
+  have hp_toR : ∀ a, (p a).toReal = G.lazyBallWt u a.val := fun a ↦
+    ENNReal.toReal_ofReal (G.lazyBallWt_nonneg u a.val)
+  have hq_toR : ∀ b, (q b).toReal = G.lazyBallWt v b.val := fun b ↦
+    ENNReal.toReal_ofReal (G.lazyBallWt_nonneg v b.val)
+  let c : S × S → ℝ := fun pair ↦ (G.dist pair.1.val pair.2.val : ℝ)
   obtain ⟨A, φ, ψ, _, hfeas, heq⟩ := TauCeti.exists_cost_eq_finiteDualValue c p q
   have hAuv_ne : A uSub vSub ≠ 0 := by
     intro h0
     have hrow := A.sum_toRealFun_row uSub
     rw [hp_toR, ← Finset.add_sum_erase _ _ (Finset.mem_univ vSub)] at hrow
     have hbound : ∑ b ∈ Finset.univ.erase vSub, A.toRealFun (uSub, b) ≤
-        ∑ b ∈ Finset.univ.erase vSub, G.lazyBallWt v b.1 := Finset.sum_le_sum fun b _ ↦ by
+        ∑ b ∈ Finset.univ.erase vSub, G.lazyBallWt v b.val := Finset.sum_le_sum fun b _ ↦ by
       rw [← hq_toR b]
       exact TauCeti.le_toReal_snd_of_mem_realPlans A.toRealFun_mem_realPlans (uSub, b)
-    have hq_er : ∑ b ∈ Finset.univ.erase vSub, G.lazyBallWt v b.1 = (1 : ℝ) / 3 := by
+    have hq_er : ∑ b ∈ Finset.univ.erase vSub, G.lazyBallWt v b.val = (1 : ℝ) / 3 := by
       have := Finset.add_sum_erase Finset.univ
-        (fun b : S ↦ G.lazyBallWt v b.1) (Finset.mem_univ vSub)
-      have : G.lazyBallWt v vSub.1 = (2 : ℝ) / 3 := by simp [lazyBallWt, vSub]
+        (fun b : S ↦ G.lazyBallWt v b.val) (Finset.mem_univ vSub)
+      have : G.lazyBallWt v vSub.val = (2 : ℝ) / 3 := by simp [lazyBallWt, vSub]
       linarith
-    have hpu : G.lazyBallWt u uSub.1 = (2 : ℝ) / 3 := by simp [lazyBallWt, uSub]
+    have hpu : G.lazyBallWt u uSub.val = (2 : ℝ) / 3 := by simp [lazyBallWt, uSub]
     have h0r : A.toRealFun (uSub, vSub) = 0 := by simp [TauCeti.TransportMatrix.toRealFun_apply, h0]
     linarith
   have hS_ne : S.Nonempty := ⟨u, huS⟩
   let f : V → ℝ := G.graphInfPotential hS_ne u ψ
   have hlip := G.lipschitz_graphInfPotential hS_ne u ψ
-  have hreachS : ∀ a : S, G.Reachable u a.1 := fun a ↦ by
-    rcases Finset.mem_insert.1 a.2 with h1 | h1
+  have hreachS : ∀ a : S, G.Reachable u a.val := fun a ↦ by
+    rcases Finset.mem_insert.1 a.property with h1 | h1
     · rw [h1]
     · rcases Finset.mem_insert.1 h1 with h2 | h2
       · rw [h2]; exact huv.reachable
       · rcases Finset.mem_union.1 h2 with h3 | h3
-        · exact ((G.mem_neighborFinset u a.1).1 h3).reachable
-        · exact huv.reachable.trans ((G.mem_neighborFinset v a.1).1 h3).reachable
-  have hφf : ∀ a : S, φ a ≤ f a.1 := fun a ↦ by
+        · exact ((G.mem_neighborFinset u a.val).1 h3).reachable
+        · exact huv.reachable.trans ((G.mem_neighborFinset v a.val).1 h3).reachable
+  have hφf : ∀ a : S, φ a ≤ f a.val := fun a ↦ by
     dsimp only [f]; rw [G.graphInfPotential_of_reachable hS_ne u ψ (hreachS a)]
     exact Finset.le_inf' _ _ fun b _ ↦ by linarith [hfeas a b]
-  have hψf : ∀ b : S, ψ b ≤ -f b.1 := fun b ↦ by
+  have hψf : ∀ b : S, ψ b ≤ -f b.val := fun b ↦ by
     dsimp only [f]; rw [G.graphInfPotential_of_reachable hS_ne u ψ (hreachS b)]
-    have hle := Finset.inf'_le (fun z : S ↦ (G.dist b.1 z.1 : ℝ) - ψ z) (Finset.mem_univ b)
+    have hle := Finset.inf'_le (fun z : S ↦ (G.dist b.val z.val : ℝ) - ψ z) (Finset.mem_univ b)
     simp only [SimpleGraph.dist_self, Nat.cast_zero, zero_sub] at hle; linarith
-  have hfeas_f : ∀ a b : S, f a.1 + (-f b.1) ≤ c (a, b) := fun a b ↦ by
+  have hfeas_f : ∀ a b : S, f a.val + (-f b.val) ≤ c (a, b) := fun a b ↦ by
     obtain ⟨w, hw⟩ := ((hreachS a).symm.trans (hreachS b)).exists_walk_length_eq_dist
     have hsub := G.abs_sub_le_walk_length_of_adj_bound hlip w
     rw [hw] at hsub; linarith [(abs_le.1 hsub).2]
-  have hf_opt : A.cost c = TauCeti.finiteDualValue p q (fun a ↦ f a.1) (fun b ↦ -f b.1) :=
+  have hf_opt : A.cost c = TauCeti.finiteDualValue p q (fun a ↦ f a.val) (fun b ↦ -f b.val) :=
     le_antisymm (heq ▸ TauCeti.finiteDualValue_mono hφf hψf) (A.finiteDualValue_le_cost hfeas_f)
   have hf1 : f u - f v = 1 := by
     have hcs := (A.cost_eq_finiteDualValue_iff hfeas_f).1 hf_opt uSub vSub hAuv_ne
@@ -602,7 +604,7 @@ private lemma exists_lazy_plan_bound_linLuYau [G.LocallyFinite] [DecidableEq V] 
     fun a ↦ by simp only [← Finset.mul_sum, A.sum_toRealFun_row a, hp_toR],
     fun b ↦ by simp only [← Finset.mul_sum, A.sum_toRealFun_col b, hq_toR],
     by simp only [← Finset.mul_sum, A.sum_toRealFun, mul_one], ?_⟩
-  rw [show ∑ ab : S × S, (G.dist ab.1.1 ab.2.1 : ℝ) * (3 * A.toRealFun ab) = 3 * A.cost c by
+  rw [show ∑ ab : S × S, (G.dist ab.1.val ab.2.val : ℝ) * (3 * A.toRealFun ab) = 3 * A.cost c by
     rw [A.cost_def, Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by dsimp only [c]; ring]
   refine csInf_le (G.linLuYauSet_bddBelow huv) ⟨f, hlip, hf1, ?_⟩
   rw [hf_opt, TauCeti.finiteDualValue_def]
@@ -675,11 +677,11 @@ private lemma pairwise_cycle_decomposition [G.LocallyFinite] [DecidableEq V] [De
       fun x ↦ by
         simp only [cycleWeightAtU, w1, αu, βu]
         rw [Finsupp.sum_single_index (by simp), Finsupp.single_apply]
-        cases uA <;> by_cases hx : x = EdgeCycle.lastNeighbor G cy <;> simp [hx, eq_comm],
+        cases uA <;> by_cases hx : x = EdgeCycle.lastNeighbor G cy <;> simp [hx],
       fun y ↦ by
         simp only [cycleWeightAtV, w1, αv, βv]
         rw [Finsupp.sum_single_index (by simp), Finsupp.single_apply]
-        cases vA <;> by_cases hy : y = EdgeCycle.firstNeighbor G cy <;> simp [hy, eq_comm], ?_⟩
+        cases vA <;> by_cases hy : y = EdgeCycle.firstNeighbor G cy <;> simp [hy], ?_⟩
     have hs1 : (w1.sum fun cy' r ↦ (4 - (EdgeCycle.cycleLength G cy' : ℝ)) * r) =
         (4 - (EdgeCycle.cycleLength G cy : ℝ)) * m := by simp [w1, Finsupp.sum_single_index]
     have hs2 : ∑ x ∈ (G.neighborFinset u).erase v, (αu x - βu x) =
@@ -775,8 +777,8 @@ private lemma midDart_term_le_length_sub_three {u v : V} (w : G.EdgeCycle u v �
       intro l; induction l with
       | nil => simp
       | cons d' _ ih =>
-        simp only [List.map_cons, List.sum_cons, Finsupp.add_apply, Finsupp.single_apply]
-        have : 0 ≤ if d' = d then w cy else 0 := by split_ifs <;> linarith [hw_nn cy]
+        simp only [List.map_cons, List.sum_cons, add_apply, Finsupp.single_apply]
+        have : 0 ≤ if d = d' then w cy else 0 := by split_ifs <;> linarith [hw_nn cy]
         linarith
     exact hlist (EdgeCycle.midDarts G cy)
   have hν_nn : ∀ d, 0 ≤ ν d := fun d ↦ by
@@ -808,7 +810,7 @@ private lemma midDart_term_le_length_sub_three {u v : V} (w : G.EdgeCycle u v �
       | nil => simp
       | cons _ _ ih => simp [ih, add_mul, add_comm]
     rw [hconst, EdgeCycle.length_midDarts G cy,
-      Nat.cast_sub (by have := cy.2.2; simp [EdgeCycle.cycleLength]; omega)]
+      Nat.cast_sub (by have := cy.property.2; simp [EdgeCycle.cycleLength]; omega)]
     push_cast; ring
   linarith
 
@@ -845,7 +847,7 @@ private lemma sum_abs_cycleWeight_erase [G.LocallyFinite] [DecidableEq V] {u v :
 
 private lemma sum_three_lazy_at_adj [G.LocallyFinite] [DecidableEq V] [DecidableRel G.Adj]
     {u v : V} (huv : G.Adj u v) {S : Finset V} (hvS : v ∈ S) :
-    ∑ a : S, (if a.1 = v then 3 * G.lazyBallWt u a.1 else 0) = (G.degree u : ℝ)⁻¹ := by
+    ∑ a : S, (if a.val = v then 3 * G.lazyBallWt u a.val else 0) = (G.degree u : ℝ)⁻¹ := by
   have huR : (0 : ℝ) < G.degree u := Nat.cast_pos.2 (G.degree_pos_of_adj huv)
   let vSub : S := ⟨v, hvS⟩
   rw [Finset.sum_eq_single vSub (fun _ _ ha ↦ ite_eq_right fun h ↦ ha (Subtype.ext h))
@@ -855,18 +857,18 @@ private lemma sum_three_lazy_at_adj [G.LocallyFinite] [DecidableEq V] [Decidable
 
 private lemma sum_three_lazy_erase [G.LocallyFinite] [DecidableEq V] [DecidableRel G.Adj]
     {u v : V} (huv : G.Adj u v) {S : Finset V} (hNuS : ∀ x ∈ G.neighborFinset u, x ∈ S) :
-    ∑ a : S, (if G.Adj u a.1 ∧ a.1 ≠ v then 3 * G.lazyBallWt u a.1 else 0) =
+    ∑ a : S, (if G.Adj u a.val ∧ a.val ≠ v then 3 * G.lazyBallWt u a.val else 0) =
       1 - (G.degree u : ℝ)⁻¹ := by
   have hu := G.degree_pos_of_adj huv; have huR : (0 : ℝ) < G.degree u := Nat.cast_pos.2 hu
-  have hfilt : (Finset.univ.filter fun a : S ↦ G.Adj u a.1 ∧ a.1 ≠ v).image Subtype.val =
+  have hfilt : (Finset.univ.filter fun a : S ↦ G.Adj u a.val ∧ a.val ≠ v).image Subtype.val =
       (G.neighborFinset u).erase v := by
     ext x; simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and,
       Finset.mem_erase, G.mem_neighborFinset]
     exact ⟨fun ⟨_, ⟨h1, h2⟩, hax⟩ ↦ ⟨hax ▸ h2, hax ▸ h1⟩, fun ⟨h2, h1⟩ ↦
       ⟨⟨x, hNuS x ((G.mem_neighborFinset u x).2 h1)⟩, ⟨h1, h2⟩, rfl⟩⟩
   rw [← Finset.sum_filter]
-  have hterm : ∀ a ∈ Finset.univ.filter (fun a : S ↦ G.Adj u a.1 ∧ a.1 ≠ v),
-      3 * G.lazyBallWt u a.1 = (G.degree u : ℝ)⁻¹ := fun a ha ↦ by
+  have hterm : ∀ a ∈ Finset.univ.filter (fun a : S ↦ G.Adj u a.val ∧ a.val ≠ v),
+      3 * G.lazyBallWt u a.val = (G.degree u : ℝ)⁻¹ := fun a ha ↦ by
     have hm := (Finset.mem_filter.1 ha).2
     dsimp only [lazyBallWt]; rw [ite_eq_right hm.1.ne.symm, ite_eq_left hm.1]; field_simp [huR.ne']
   rw [Finset.sum_congr rfl hterm, Finset.sum_const, nsmul_eq_mul,
@@ -893,24 +895,24 @@ theorem exists_weightedAugmentedForman_eq_linLuYauRicci [G.LocallyFinite] {u v :
   have hNvS : ∀ y ∈ G.neighborFinset v, y ∈ S := fun y hy ↦
     Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_union_right _ hy))
   obtain ⟨M, hM_nn, hM_row, hM_col, hM_tot, hLLY_le⟩ := G.exists_lazy_plan_bound_linLuYau huv
-  have hpair : ∀ ab : S × S, G.PairCycleDecomp u v ab.1.1 ab.2.1 (M ab) := fun ⟨a, b⟩ ↦ by
-    by_cases hsup : (a.1 = u ∨ G.Adj u a.1) ∧ (b.1 = v ∨ G.Adj v b.1)
+  have hpair : ∀ ab : S × S, G.PairCycleDecomp u v ab.1.val ab.2.val (M ab) := fun ⟨a, b⟩ ↦ by
+    by_cases hsup : (a.val = u ∨ G.Adj u a.val) ∧ (b.val = v ∨ G.Adj v b.val)
     · exact G.pairwise_cycle_decomposition huv hsup.1 hsup.2 (hM_nn (a, b))
     · have hM0 : M (a, b) = 0 := by
-        by_cases ha : a.1 = u ∨ G.Adj u a.1
-        · have hb : ¬ (b.1 = v ∨ G.Adj v b.1) := fun hb ↦ hsup ⟨ha, hb⟩
+        by_cases ha : a.val = u ∨ G.Adj u a.val
+        · have hb : ¬ (b.val = v ∨ G.Adj v b.val) := fun hb ↦ hsup ⟨ha, hb⟩
           have hle : M (a, b) ≤ ∑ a' : S, M (a', b) :=
             Finset.single_le_sum (f := fun a' ↦ M (a', b)) (fun a' _ ↦ hM_nn (a', b))
               (Finset.mem_univ a)
           push Not at hb
-          rw [hM_col b, show G.lazyBallWt v b.1 = 0 by
+          rw [hM_col b, show G.lazyBallWt v b.val = 0 by
             dsimp only [lazyBallWt]; rw [ite_eq_right hb.1, ite_eq_right hb.2], mul_zero] at hle
           exact le_antisymm hle (hM_nn (a, b))
         · have hle : M (a, b) ≤ ∑ b' : S, M (a, b') :=
             Finset.single_le_sum (f := fun b' ↦ M (a, b')) (fun b' _ ↦ hM_nn (a, b'))
               (Finset.mem_univ b)
           push Not at ha
-          rw [hM_row a, show G.lazyBallWt u a.1 = 0 by
+          rw [hM_row a, show G.lazyBallWt u a.val = 0 by
             dsimp only [lazyBallWt]; rw [ite_eq_right ha.1, ite_eq_right ha.2], mul_zero] at hle
           exact le_antisymm hle (hM_nn (a, b))
       exact ⟨0, 0, 0, 0, 0, fun _ ↦ le_rfl, by simp, fun _ ↦ ⟨le_rfl, by simp [hM0]⟩,
@@ -923,27 +925,27 @@ theorem exists_weightedAugmentedForman_eq_linLuYauRicci [G.LocallyFinite] {u v :
   let αv : V → ℝ := fun y ↦ ∑ ab : S × S, αvP ab y
   let βv : V → ℝ := fun y ↦ ∑ ab : S × S, βvP ab y
   have hw_nn : ∀ cy, 0 ≤ w cy := fun cy ↦ by
-    simpa [w, Finset.sum_apply'] using Finset.sum_nonneg fun ab _ ↦ hwP_nn ab cy
+    simpa [w, sum_apply] using Finset.sum_nonneg fun ab _ ↦ hwP_nn ab cy
   have hw_len : ∀ cy ∈ w.support, EdgeCycle.cycleLength G cy ≤ 5 := fun cy hcy ↦ by
     have hne : w cy ≠ 0 := Finsupp.mem_support_iff.1 hcy
-    rw [Finset.sum_apply'] at hne
+    rw [sum_apply] at hne
     obtain ⟨ab, _, hab⟩ := Finset.exists_ne_zero_of_sum_ne_zero hne
     exact hwP_len ab cy (Finsupp.mem_support_iff.2 hab)
   refine ⟨w, hw_nn, hw_len, le_antisymm (G.weightedAugmentedForman_le_linLuYauRicci huv w) ?_⟩
   refine hLLY_le.trans ?_
   have hWU : ∀ x, G.cycleWeightAtU w x = αu x + βu x := fun x ↦ by
     rw [cycleWeightAtU, finsupp_sum_finset_sum _ _ _ (fun _ ↦ by simp)
-      (fun _ _ _ ↦ by simp [Finsupp.single_add]), Finset.sum_apply']
+      (fun _ _ _ ↦ by simp [Finsupp.single_add]), sum_apply]
     simp only [cycleWeightAtU] at hWU_P; simp only [hWU_P, Finset.sum_add_distrib, αu, βu]
   have hWV : ∀ y, G.cycleWeightAtV w y = αv y + βv y := fun y ↦ by
     rw [cycleWeightAtV, finsupp_sum_finset_sum _ _ _ (fun _ ↦ by simp)
-      (fun _ _ _ ↦ by simp [Finsupp.single_add]), Finset.sum_apply']
+      (fun _ _ _ ↦ by simp [Finsupp.single_add]), sum_apply]
     simp only [cycleWeightAtV] at hWV_P; simp only [hWV_P, Finset.sum_add_distrib, αv, βv]
   have hαu_le : ∀ x ∈ (G.neighborFinset u).erase v, αu x ≤ (G.degree u : ℝ)⁻¹ := fun x hx ↦ by
     have hux := (G.mem_neighborFinset u x).1 (Finset.mem_of_mem_erase hx)
     let xSub : S := ⟨x, hNuS x (Finset.mem_of_mem_erase hx)⟩
     calc αu x = ∑ a : S, ∑ b : S, αuP (a, b) x := Fintype.sum_prod_type _
-      _ ≤ ∑ a : S, ∑ b : S, (if x = a.1 then M (a, b) else 0) :=
+      _ ≤ ∑ a : S, ∑ b : S, (if x = a.val then M (a, b) else 0) :=
           Finset.sum_le_sum fun a _ ↦ Finset.sum_le_sum fun b _ ↦ (hαuP (a, b) x).2
       _ = ∑ b : S, M (xSub, b) := by
           rw [Finset.sum_eq_single xSub (fun _ _ ha ↦ by simp [show x ≠ _ from fun h ↦
@@ -955,7 +957,7 @@ theorem exists_weightedAugmentedForman_eq_linLuYauRicci [G.LocallyFinite] {u v :
     have hvy := (G.mem_neighborFinset v y).1 (Finset.mem_of_mem_erase hy)
     let ySub : S := ⟨y, hNvS y (Finset.mem_of_mem_erase hy)⟩
     calc αv y = ∑ b : S, ∑ a : S, αvP (a, b) y := Fintype.sum_prod_type_right _
-      _ ≤ ∑ b : S, ∑ a : S, (if y = b.1 then M (a, b) else 0) :=
+      _ ≤ ∑ b : S, ∑ a : S, (if y = b.val then M (a, b) else 0) :=
           Finset.sum_le_sum fun b _ ↦ Finset.sum_le_sum fun a _ ↦ (hαvP (a, b) y).2
       _ = ∑ a : S, M (a, ySub) := by
           rw [Finset.sum_eq_single ySub (fun _ _ hb ↦ by simp [show y ≠ _ from fun h ↦
@@ -967,22 +969,22 @@ theorem exists_weightedAugmentedForman_eq_linLuYauRicci [G.LocallyFinite] {u v :
     fun x _ ↦ Finset.sum_nonneg fun ab _ ↦ hβuP ab x
   have hV_abs := G.sum_abs_cycleWeight_erase huv.symm (G.cycleWeightAtV w) αv βv hWV hαv_le
     fun y _ ↦ Finset.sum_nonneg fun ab _ ↦ hβvP ab y
-  have hsum_c0 : ∑ ab : S × S, G.pairBaseCoeff u v ab.1.1 ab.2.1 * M ab =
+  have hsum_c0 : ∑ ab : S × S, G.pairBaseCoeff u v ab.1.val ab.2.val * M ab =
       2 * (G.degree u : ℝ)⁻¹ + 2 * (G.degree v : ℝ)⁻¹ - 2 := by
     have hrow : ∀ P : V → Prop, [DecidablePred P] →
-        (∑ ab : S × S, (if P ab.1.1 then (1 : ℝ) else 0) * M ab) =
-          ∑ a : S, (if P a.1 then 3 * G.lazyBallWt u a.1 else 0) := fun P _ ↦ by
+        (∑ ab : S × S, (if P ab.1.val then (1 : ℝ) else 0) * M ab) =
+          ∑ a : S, (if P a.val then 3 * G.lazyBallWt u a.val else 0) := fun P _ ↦ by
       rw [Fintype.sum_prod_type]
       refine Finset.sum_congr rfl fun a _ ↦ ?_
-      by_cases hP : P a.1
+      by_cases hP : P a.val
       · simp only [hP, ite_true, one_mul]; exact hM_row a
       · simp [hP]
     have hcol : ∀ Q : V → Prop, [DecidablePred Q] →
-        (∑ ab : S × S, (if Q ab.2.1 then (1 : ℝ) else 0) * M ab) =
-          ∑ b : S, (if Q b.1 then 3 * G.lazyBallWt v b.1 else 0) := fun Q _ ↦ by
+        (∑ ab : S × S, (if Q ab.2.val then (1 : ℝ) else 0) * M ab) =
+          ∑ b : S, (if Q b.val then 3 * G.lazyBallWt v b.val else 0) := fun Q _ ↦ by
       rw [Fintype.sum_prod_type_right]
       refine Finset.sum_congr rfl fun b _ ↦ ?_
-      by_cases hQ : Q b.1
+      by_cases hQ : Q b.val
       · simp only [hQ, ite_true, one_mul]; exact hM_col b
       · simp [hQ]
     simp only [pairBaseCoeff, add_mul, sub_mul, Finset.sum_add_distrib, Finset.sum_sub_distrib,
@@ -996,12 +998,16 @@ theorem exists_weightedAugmentedForman_eq_linLuYauRicci [G.LocallyFinite] {u v :
     simp only [Finsupp.sum, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun _ _ ↦ by ring
   have hsum_ineq := Finset.sum_le_sum fun ab (_ : ab ∈ Finset.univ) ↦ hIneq_P ab
-  have hLHS : ∑ ab : S × S, ((1 - (G.dist ab.1.1 ab.2.1 : ℝ)) - G.pairBaseCoeff u v ab.1.1 ab.2.1) *
-      M ab = 3 - (∑ ab : S × S, (G.dist ab.1.1 ab.2.1 : ℝ) * M ab) -
+  have hLHS :
+      ∑ ab : S × S,
+        ((1 - (G.dist ab.1.val ab.2.val : ℝ)) - G.pairBaseCoeff u v ab.1.val ab.2.val) * M ab =
+      3 - (∑ ab : S × S, (G.dist ab.1.val ab.2.val : ℝ) * M ab) -
         (2 * (G.degree u : ℝ)⁻¹ + 2 * (G.degree v : ℝ)⁻¹ - 2) := by
-    have : ∑ ab : S × S, ((1 - (G.dist ab.1.1 ab.2.1 : ℝ)) - G.pairBaseCoeff u v ab.1.1 ab.2.1) *
-        M ab = (∑ ab : S × S, M ab) - (∑ ab : S × S, (G.dist ab.1.1 ab.2.1 : ℝ) * M ab) -
-          (∑ ab : S × S, G.pairBaseCoeff u v ab.1.1 ab.2.1 * M ab) := by
+    have :
+        ∑ ab : S × S,
+          ((1 - (G.dist ab.1.val ab.2.val : ℝ)) - G.pairBaseCoeff u v ab.1.val ab.2.val) * M ab =
+        (∑ ab : S × S, M ab) - (∑ ab : S × S, (G.dist ab.1.val ab.2.val : ℝ) * M ab) -
+          (∑ ab : S × S, G.pairBaseCoeff u v ab.1.val ab.2.val * M ab) := by
       simp only [sub_mul, one_mul, Finset.sum_sub_distrib]
     linarith
   have hRHS : ∑ ab : S × S, ((wP ab).sum (fun cy r ↦ (4 - (EdgeCycle.cycleLength G cy : ℝ)) * r)

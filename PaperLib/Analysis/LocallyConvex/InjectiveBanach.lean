@@ -8,7 +8,10 @@ public import TauCeti.MeasureTheory.Function.Lp.Order
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.Real.Cardinality
+import Mathlib.LinearAlgebra.LinearPMap
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Analysis.LocallyConvex.Separation
+import TauCeti.Analysis.Normed.Module.HahnBanach.Basic
 
 /-!
 # Injective Banach Spaces, $\ell^\infty(\Gamma)$, and $L^\infty(\nu)$
@@ -27,7 +30,7 @@ $L^\infty([0, 1])$, and Whitley's $c_0(\mathbb{N})$ witness).
   `LocallyConvex.isInjectiveNormed_iff`, `LocallyConvex.isInjectiveNormed_iff_closedSubmodule`,
   `LocallyConvex.IsInjectiveLCS`, `LocallyConvex.isInjectiveLCS_def`,
   `LocallyConvex.isInjectiveLCS_iff`, `LocallyConvex.IsInjectiveLCS.isInjectiveNormed`
-- `lp.exists_extension_norm_eq_top`, `lp.isInjectiveNormed_top`, `lp.isInjectiveLCS_top`,
+- `lp.isInjectiveNormed_top`, `lp.isInjectiveLCS_top`,
   `LocallyConvex.IsInjectiveNormed.completeSpace`,
   `LocallyConvex.IsInjectiveNormed.isInjectiveLCS`,
   `LinearMap.exists_extension_of_le_sublinear_condComplete`
@@ -40,6 +43,11 @@ $L^\infty([0, 1])$, and Whitley's $c_0(\mathbb{N})$ witness).
   `MeasureTheory.Lp.nontrivial_isInjective_Icc_real`,
   `MeasureTheory.Lp.nontrivial_isInjective_Icc_complex`, `lp.nullSeqSubmodule`,
   `lp.not_isInjectiveNormed_nullSeqSubmodule`, `lp.not_isInjectiveLCS_nullSeqSubmodule`
+
+## References
+
+* Saak Gabriyelyan, *Limited type subsets of locally convex spaces*, arXiv:2403.02016 (2024)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -147,48 +155,16 @@ private lemma rclike_polynormableSpace {𝕜 E : Type*} [RCLike 𝕜] [AddCommGr
     [Module ℝ E] [IsScalarTower ℝ 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E]
     [ContinuousSMul 𝕜 E] [LocallyConvexSpace ℝ E] : PolynormableSpace 𝕜 E := by
   have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
-  have : LocallyConvexSpace 𝕜 E := (locallyConvexSpace_iff_exists_convex_subset 𝕜 E).mpr
-    fun x U hU ↦
-      let ⟨S, hS, hSc, hSU⟩ :=
-        (locallyConvexSpace_iff_exists_convex_subset ℝ E).mp inferInstance x U hU
-      ⟨S, hS, convex_RCLike_iff_convex_real.mpr hSc, hSU⟩
+  have : LocallyConvexSpace 𝕜 E := TauCeti.locallyConvexSpace_RCLike_iff.mpr inferInstance
   infer_instance
-
-/-- **Norm-preserving Hahn--Banach extension into $\ell^\infty(\Gamma, \mathbb{K})$**: any
-continuous $\mathbb{K}$-linear map `T : H →L[𝕜] lp (fun _ : Γ ↦ 𝕜) ∞` from a submodule `H ≤ E`
-of a normed $\mathbb{K}$-space extends to `Tbar : E →L[𝕜] lp (fun _ : Γ ↦ 𝕜) ∞` with
-`‖Tbar‖ = ‖T‖`. -/
-theorem exists_extension_norm_eq_top {𝕜 Γ E : Type*} [NontriviallyNormedField 𝕜]
-    [IsRCLikeNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] (H : Submodule 𝕜 E)
-    (T : H →L[𝕜] lp (fun _ : Γ ↦ 𝕜) ∞) :
-    ∃ Tbar : E →L[𝕜] lp (fun _ : Γ ↦ 𝕜) ∞, (∀ h : H, Tbar h = T h) ∧ ‖Tbar‖ = ‖T‖ := by
-  classical
-  have hcoord : ∀ i : Γ, ∃ g : StrongDual 𝕜 E, (∀ h : H, g h = (T h) i) ∧ ‖g‖ ≤ ‖T‖ := fun i ↦
-    let ⟨g, hg, hgnorm⟩ :=
-      exists_extension_norm_eq H ((lp.evalCLM 𝕜 (fun _ : Γ ↦ 𝕜) ∞ i).comp T)
-    ⟨g, hg, hgnorm.trans_le (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg T) fun h ↦
-      (lp.norm_apply_le_norm ENNReal.top_ne_zero (T h) i).trans (T.le_opNorm h))⟩
-  choose g hg_ext hg_norm using hcoord
-  let Tbarₗ : E →ₗ[𝕜] lp (fun _ : Γ ↦ 𝕜) ∞ :=
-    { toFun x := ⟨fun i ↦ g i x, memℓp_infty ⟨‖T‖ * ‖x‖, by
-        rintro _ ⟨i, rfl⟩
-        exact ((g i).le_opNorm x).trans (mul_le_mul_of_nonneg_right (hg_norm i) (norm_nonneg x))⟩⟩
-      map_add' x y := lp.ext (funext fun i ↦ (g i).map_add x y)
-      map_smul' c x := lp.ext (funext fun i ↦ (g i).map_smul c x) }
-  let Tbar : E →L[𝕜] lp (fun _ : Γ ↦ 𝕜) ∞ := Tbarₗ.mkContinuous ‖T‖ fun x ↦
-    lp.norm_le_of_forall_le (mul_nonneg (norm_nonneg T) (norm_nonneg x)) fun i ↦
-      ((g i).le_opNorm x).trans (mul_le_mul_of_nonneg_right (hg_norm i) (norm_nonneg x))
-  have h_ext : ∀ h : H, Tbar h = T h := fun h ↦ lp.ext (funext fun i ↦ hg_ext i h)
-  exact ⟨Tbar, h_ext, le_antisymm (LinearMap.mkContinuous_norm_le _ (norm_nonneg T) _)
-    (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg Tbar) fun h ↦ by
-      rw [← h_ext h]; exact Tbar.le_opNorm (h : E))⟩
 
 /-- Every sequence space $\ell^\infty(\Gamma, \mathbb{K})$ over a field satisfying
 `IsRCLikeNormedField` is normed-injective in every universe `u`. -/
 theorem isInjectiveNormed_top.{u, u_𝕜, w} {𝕜 : Type u_𝕜} [NontriviallyNormedField 𝕜]
     [IsRCLikeNormedField 𝕜] (Γ : Type w) :
     IsInjectiveNormed.{u, u_𝕜, max w u_𝕜} 𝕜 (lp (fun _ : Γ ↦ 𝕜) ∞) := fun _ _ _ H T ↦
-  let ⟨Tbar, hTbar, _⟩ := exists_extension_norm_eq_top H T; ⟨Tbar, hTbar⟩
+  let ⟨Tbar, hTbar, _⟩ := Submodule.exists_extension_lpInfty H T
+  ⟨Tbar, fun h ↦ DFunLike.congr_fun hTbar h⟩
 
 /-- Every sequence space $\ell^\infty(\Gamma, \mathbb{K})$ over
 $\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$ is locally-convex-injective in every universe `u`. -/
@@ -231,17 +207,17 @@ private lemma exists_isometric_retract_lp_top.{u_𝕜, v} {𝕜 : Type u_𝕜} {
       (P : lp (fun _ : Γ ↦ 𝕜) ∞ →L[𝕜] X), ∀ x : X, P (ι x) = x := by
   let Γ : Type (max u_𝕜 v) := Metric.closedBall (0 : StrongDual 𝕜 X) 1
   let ιₗ : X →ₗ[𝕜] lp (fun _ : Γ ↦ 𝕜) ∞ :=
-    { toFun x := ⟨fun φ ↦ φ.1 x, memℓp_infty ⟨‖x‖, by
+    { toFun x := ⟨fun φ ↦ φ.val x, memℓp_infty ⟨‖x‖, by
         rintro _ ⟨φ, rfl⟩
-        exact (φ.1.le_opNorm x).trans
-          (mul_le_of_le_one_left (norm_nonneg x) (mem_closedBall_zero_iff.mp φ.2))⟩⟩
-      map_add' x y := lp.ext (funext fun φ ↦ φ.1.map_add x y)
-      map_smul' c x := lp.ext (funext fun φ ↦ φ.1.map_smul c x) }
+        exact (φ.val.le_opNorm x).trans
+          (mul_le_of_le_one_left (norm_nonneg x) (mem_closedBall_zero_iff.mp φ.property))⟩⟩
+      map_add' x y := lp.ext (funext fun φ ↦ φ.val.map_add x y)
+      map_smul' c x := lp.ext (funext fun φ ↦ φ.val.map_smul c x) }
   let ι : X →ₗᵢ[𝕜] lp (fun _ : Γ ↦ 𝕜) ∞ :=
     { toLinearMap := ιₗ
       norm_map' x := le_antisymm (lp.norm_le_of_forall_le (norm_nonneg x) fun φ ↦
-        (φ.1.le_opNorm x).trans (mul_le_of_le_one_left (norm_nonneg x)
-          (mem_closedBall_zero_iff.mp φ.2))) (by
+        (φ.val.le_opNorm x).trans (mul_le_of_le_one_left (norm_nonneg x)
+          (mem_closedBall_zero_iff.mp φ.property))) (by
         obtain ⟨g, hg_norm, hgx⟩ := exists_dual_vector'' 𝕜 x
         rw [show ‖x‖ = ‖g x‖ by rw [hgx, RCLike.norm_coe_norm]]
         exact lp.norm_apply_le_norm ENNReal.top_ne_zero (ιₗ x)
@@ -361,7 +337,7 @@ theorem exists_extension_of_le_sublinear_condComplete {E F : Type*} [AddCommGrou
     obtain ⟨r, hqr, hr⟩ := kantorovich_step p p_hom p_add q hqs hdom
     exact hqr.ne' <| (hqmax hr hqr.le).antisymm hqr.le
   refine ⟨q.toFun.comp (LinearMap.id.codRestrict q.domain fun _ ↦ htop.symm ▸ trivial),
-    fun x ↦ (hpq.2 (x := x) (y := ⟨x.1, htop.symm ▸ trivial⟩) rfl).symm,
+    fun x ↦ (hpq.2 (x := x) (y := ⟨x.val, htop.symm ▸ trivial⟩) rfl).symm,
     fun x ↦ hqs ⟨x, htop.symm ▸ trivial⟩⟩
 
 end LinearMap
@@ -508,15 +484,30 @@ noncomputable def conditionallyCompleteLatticeTop {α : Type*} [MeasurableSpace 
     sInf S := by
       classical
       exact if h : S.Nonempty ∧ BddBelow S then (exists_isGLB_of_bddBelow h.1 h.2).choose else 0
-    isLUB_csSup S hne hbdd := by
+    isLUB_sSup_of_isLUB S a ha := by
       classical
-      split_ifs with h
-      · exact (exists_isLUB_of_bddAbove h.1 h.2).choose_spec
-      · exact absurd ⟨hne, hbdd⟩ h
-    isGLB_csInf S hne hbdd := by
+      by_cases hne : S.Nonempty
+      · have h : S.Nonempty ∧ BddAbove S := ⟨hne, ⟨a, ha.1⟩⟩
+        rw [dite_eq_left h]
+        exact (exists_isLUB_of_bddAbove h.1 h.2).choose_spec
+      · rw [dite_eq_right (fun h ↦ hne h.1)]
+        have h0 : a ≤ 0 := ha.2 fun x hx ↦ (hne ⟨x, hx⟩).elim
+        have h1 : a ≤ a + a := ha.2 fun x hx ↦ (hne ⟨x, hx⟩).elim
+        have ha0 : a = 0 := le_antisymm h0 (by simpa using add_le_add_right h1 (-a))
+        exact ha0 ▸ ha
+    isGLB_sInf_of_isGLB S a ha := by
       classical
-      split_ifs with h <;>
-        [exact (exists_isGLB_of_bddBelow h.1 h.2).choose_spec; exact absurd ⟨hne, hbdd⟩ h] }
+      by_cases hne : S.Nonempty
+      · have h : S.Nonempty ∧ BddBelow S := ⟨hne, ⟨a, ha.1⟩⟩
+        rw [dite_eq_left h]
+        exact (exists_isGLB_of_bddBelow h.1 h.2).choose_spec
+      · rw [dite_eq_right (fun h ↦ hne h.1)]
+        have h0 : 0 ≤ a := ha.2 fun x hx ↦ (hne ⟨x, hx⟩).elim
+        have h1 : a + a ≤ a := ha.2 fun x hx ↦ (hne ⟨x, hx⟩).elim
+        have ha0 : a = 0 := le_antisymm (by simpa using add_le_add_right h1 (-a)) h0
+        exact ha0 ▸ ha
+    exists_isLUB_of_nonempty_bddAbove _ hne hbdd := exists_isLUB_of_bddAbove hne hbdd
+    exists_isGLB_of_nonempty_bddBelow _ hne hbdd := exists_isGLB_of_bddBelow hne hbdd }
 
 /-- `conditionallyCompleteLatticeTop` extends Mathlib's `Lp.instLattice`. -/
 @[simp] theorem conditionallyCompleteLatticeTop_toLattice {α : Type*} [MeasurableSpace α]
@@ -552,7 +543,7 @@ theorem exists_extension_norm_eq_top_real {α E : Type*} [MeasurableSpace α] (�
       (conditionallyCompleteLatticeTop ν) Lp.instIsOrderedAddMonoid _
       (inferInstanceAs (IsOrderedModule ℝ (Lp ℝ ⊤ ν))) H T.toLinearMap p hp_hom hp_add hf_le
   let Tbar : E →L[ℝ] Lp ℝ ⊤ ν := Tbarₗ.mkContinuous ‖T‖ fun x ↦
-    Lp.norm_top_le_of_ae_bound (mul_nonneg (norm_nonneg T) (norm_nonneg x)) <| by
+    Lp.norm_le_of_ae_bound_top (mul_nonneg (norm_nonneg T) (norm_nonneg x)) <| by
       have hneg : -p x ≤ Tbarₗ x := neg_le.mp <| by simpa [p, norm_neg, map_neg] using hTbar_le (-x)
       filter_upwards [(Lp.coeFn_le _ _).2 (hTbar_le x), (Lp.coeFn_le _ _).2 hneg,
         Lp.coeFn_neg (p x), hp_ae x] with ω hhi hlo hnegω hpω
@@ -614,13 +605,13 @@ theorem isInjectiveNormed_top.{u, u_𝕜, u_α} {𝕜 : Type u_𝕜} [RCLike �
           _ = c • Tbar_real x := by rw [← add_smul, RCLike.re_add_im] }
   refine ⟨Tbar, fun h ↦ Lp.ext ?_⟩
   have h1_ae : (Φ h : α → 𝕜) =ᵐ[ν] fun ω ↦ (RCLike.re ((T h : α → 𝕜) ω) : 𝕜) := by
-    rw [show Φ h = ofRealLp (reLp (T h)) from congrArg ofRealLp (hΦ₀ ⟨h.1, h.2⟩)]
+    rw [show Φ h = ofRealLp (reLp (T h)) from congrArg ofRealLp (hΦ₀ ⟨h.val, h.property⟩)]
     filter_upwards [(RCLike.ofRealCLM : ℝ →L[ℝ] 𝕜).coeFn_compLpL (reLp (T h)),
       (RCLike.reCLM : 𝕜 →L[ℝ] ℝ).coeFn_compLpL (T h)] with ω h₁ h₂; rw [h₁, h₂]; rfl
   have h2_ae : (Φ ((RCLike.I : 𝕜) • (h : E)) : α → 𝕜) =ᵐ[ν]
       fun ω ↦ -((RCLike.im ((T h : α → 𝕜) ω) : ℝ) : 𝕜) := by
     have h2 : Φ₀ ((RCLike.I : 𝕜) • h) = reLp (T ((RCLike.I : 𝕜) • h)) :=
-      hΦ₀ ⟨((RCLike.I : 𝕜) • h : H).1, ((RCLike.I : 𝕜) • h : H).2⟩
+      hΦ₀ ⟨((RCLike.I : 𝕜) • h : H).val, ((RCLike.I : 𝕜) • h : H).property⟩
     rw [show Φ ((RCLike.I : 𝕜) • (h : E)) = ofRealLp (reLp ((RCLike.I : 𝕜) • T h)) from by
       change ofRealLp (Φ₀ ((RCLike.I : 𝕜) • h)) = _; rw [h2, map_smul]]
     filter_upwards [(RCLike.ofRealCLM : ℝ →L[ℝ] 𝕜).coeFn_compLpL (reLp ((RCLike.I : 𝕜) • T h)),
@@ -662,7 +653,7 @@ private lemma nontrivial_lp_infty_nat {𝕜 : Type*} [RCLike 𝕜] :
     Nontrivial (lp (fun _ : ℕ ↦ 𝕜) ∞) := by
   refine ⟨⟨lp.single ∞ 0 1, 0, fun h ↦ ?_⟩⟩
   have h0 : lp.single (E := fun _ : ℕ ↦ 𝕜) ∞ 0 (1 : 𝕜) 0 = (0 : lp (fun _ : ℕ ↦ 𝕜) ∞) 0 :=
-    congr_fun (congr_arg Subtype.val h) 0
+    DFunLike.congr_fun h 0
   simp at h0
 
 /-- Positive `[Nontrivial]` witness: $\ell^\infty(\mathbb{N}, \mathbb{R})$ is nontrivial and both
@@ -688,10 +679,10 @@ def nullSeqSubmodule : Submodule ℝ (lp (fun _ : ℕ ↦ ℝ) ∞) where
   zero_mem' := tendsto_const_nhds
   add_mem' {f g} hf hg := by
     change Tendsto (fun n : ℕ ↦ (f + g : lp (fun _ : ℕ ↦ ℝ) ∞) n) atTop (𝓝 0)
-    simpa only [lp.coeFn_add, Pi.add_apply, add_zero] using hf.add hg
+    simpa only [FunLike.coe_add, Pi.add_apply, add_zero] using hf.add hg
   smul_mem' c f hf := by
     change Tendsto (fun n : ℕ ↦ (c • f : lp (fun _ : ℕ ↦ ℝ) ∞) n) atTop (𝓝 0)
-    simpa only [lp.coeFn_smul, Pi.smul_apply, smul_zero] using hf.const_smul c
+    simpa only [FunLike.coe_smul, Pi.smul_apply, smul_zero] using hf.const_smul c
 
 /-- Definitional unfolding of `lp.nullSeqSubmodule`. -/
 theorem nullSeqSubmodule_def :
@@ -782,7 +773,7 @@ private lemma countable_support_of_vanishes_finSupport
     have hw_norm : ‖w‖ ≤ 1 := lp.norm_le_of_forall_le zero_le_one fun k ↦ by
       rw [show w k = ∑ r ∈ t, ε r * lpIndicator (M r) k by
         change (∑ r ∈ t, ε r • lpIndicator (M r) : lp (fun _ : ℕ ↦ ℝ) ∞) k = _
-        rw [lp.coeFn_sum, Finset.sum_apply]; simp [lp.coeFn_smul]]
+        rw [FunLike.coe_sum, Finset.sum_apply]; simp]
       by_cases hk : ∃ r₀ ∈ t, k ∈ M r₀
       · obtain ⟨r₀, hr₀, hkr₀⟩ := hk
         rw [Finset.sum_eq_single r₀ (fun r hr hne ↦ by simp [lpIndicator_apply_notMem fun h ↦
@@ -820,7 +811,7 @@ theorem not_isInjectiveNormed_nullSeqSubmodule :
   refine ⟨⟨⟨lp.single ∞ 0 1, finite_support_mem_nullSeqSubmodule
     ((Set.finite_singleton 0).subset fun k hk ↦ by
       by_contra h; exact hk (lp.single_apply_ne ∞ 0 1 h))⟩, 0, fun h ↦ ?_⟩, fun hinj ↦ ?_⟩
-  · have h0 := congr_fun (congr_arg (fun z : nullSeqSubmodule ↦ (z.1 : ℕ → ℝ)) h) 0
+  · have h0 := congr_fun (congr_arg (fun z : nullSeqSubmodule ↦ (z.val : ℕ → ℝ)) h) 0
     simp at h0
   obtain ⟨P, hP⟩ :=
     hinj (lp (fun _ : ℕ ↦ ℝ) ∞) nullSeqSubmodule (ContinuousLinearMap.id ℝ nullSeqSubmodule)
@@ -837,7 +828,7 @@ theorem not_isInjectiveNormed_nullSeqSubmodule :
   simp only [Set.mem_iUnion, Set.mem_ofPred_eq, ne_eq, not_exists, not_not] at hr
   have hmem_c0 : lpIndicator (N r) ∈ nullSeqSubmodule :=
     (lp.ext (funext fun n ↦ sub_eq_zero.mp (hr n)) :
-      Q (lpIndicator (N r)) = lpIndicator (N r)) ▸ (P (lpIndicator (N r))).2
+      Q (lpIndicator (N r)) = lpIndicator (N r)) ▸ (P (lpIndicator (N r))).property
   rw [mem_nullSeqSubmodule, Metric.tendsto_atTop] at hmem_c0
   obtain ⟨K, hK⟩ := hmem_c0 (1 / 2) (by norm_num)
   obtain ⟨m, hm_mem, hm_ge⟩ := (hN_inf r).exists_gt K

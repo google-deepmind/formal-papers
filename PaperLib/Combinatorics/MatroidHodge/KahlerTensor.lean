@@ -222,15 +222,16 @@ theorem sigPos_and_sigNeg_eq_of_continuousOn_nondegenerate
     sigPos (B 1).toQuadraticMap = sigPos (B 0).toQuadraticMap ∧
     sigNeg (B 1).toQuadraticMap = sigNeg (B 0).toQuadraticMap := by
   let f : Set.Icc (0 : ℝ) 1 → ℕ × ℕ :=
-    fun t ↦ (sigPos (B t.1).toQuadraticMap, sigNeg (B t.1).toQuadraticMap)
+    fun t ↦ (sigPos (B t.val).toQuadraticMap, sigNeg (B t.val).toQuadraticMap)
   have hf_loc : IsLocallyConstant f := by
     rw [IsLocallyConstant.iff_eventually_eq]
     intro t₀
-    have htend : ∀ x y : V, Tendsto (fun t : Set.Icc (0 : ℝ) 1 ↦ B t.1 x y) (nhds t₀)
-        (nhds (B t₀.1 x y)) := fun x y ↦
+    have htend : ∀ x y : V, Tendsto (fun t : Set.Icc (0 : ℝ) 1 ↦ B t.val x y) (nhds t₀)
+        (nhds (B t₀.val x y)) := fun x y ↦
       ((continuousOn_iff_continuous_domRestrict.mp (hcont x y)).continuousAt (x := t₀)).tendsto
-    have hev := eventually_sig_eq_of_tendsto_nondegenerate (B := fun t : Set.Icc (0 : ℝ) 1 ↦ B t.1)
-      (B₀ := B t₀.1) htend (hsym t₀.1 t₀.2) (hnd t₀.1 t₀.2)
+    have hev := eventually_sig_eq_of_tendsto_nondegenerate (B :=
+        fun t : Set.Icc (0 : ℝ) 1 ↦ B t.val)
+      (B₀ := B t₀.val) htend (hsym t₀.val t₀.property) (hnd t₀.val t₀.property)
     exact hev.mono fun t ⟨hp, hq, _⟩ ↦ Prod.ext hp hq
   let _ : PreconnectedSpace (Set.Icc (0 : ℝ) 1) :=
     Subtype.preconnectedSpace (isPreconnected_Icc (a := (0 : ℝ)) (b := 1))
@@ -261,15 +262,15 @@ theorem lefschetzBilin_nondegenerate_of_poincare_hardLefschetz {deg : 𝒜 d →
     have hzero : poincarePairing 𝒜 d deg (d - k) (Nat.sub_le d k)
         (lefschetzMap 𝒜 d hℓ k hk x) = 0 := by
       ext y
-      have hy_mem : y.1 ∈ 𝒜 k := by
-        convert y.2
+      have hy_mem : y.val ∈ 𝒜 k := by
+        convert y.property
         omega
-      have hxy := hx ⟨y.1, hy_mem⟩
+      have hxy := hx ⟨y.val, hy_mem⟩
       rw [poincarePairing_apply, LinearMap.zero_apply]
       rw [lefschetzBilin_apply] at hxy
       convert hxy using 2
       ext
-      change (ℓ ^ (d - 2 * k) * x.1) * y.1 = ℓ ^ (d - 2 * k) * (x.1 * y.1)
+      change (ℓ ^ (d - 2 * k) * x.val) * y.val = ℓ ^ (d - 2 * k) * (x.val * y.val)
       exact mul_assoc _ _ _
     have hLx : lefschetzMap 𝒜 d hℓ k hk x = 0 :=
       (hPD (d - k) (Nat.sub_le d k)).1 (hzero.trans (map_zero _).symm)
@@ -301,7 +302,7 @@ lemma lefschetzPrimitiveProdEquiv_apply {ℓ : A} {hℓ : ℓ ∈ 𝒜 1}
     (hHL : SatisfiesHardLefschetz 𝒜 d hℓ) {k : ℕ} (hk1 : 1 ≤ k) (hk2 : 2 * k ≤ d)
     (u : 𝒜 (k - 1)) (v : kahlerPrimitive 𝒜 d ℓ k) :
     lefschetzPrimitiveProdEquiv 𝒜 d hHL hk1 hk2 (u, v) =
-      lefschetzPredMap 𝒜 hℓ hk1 u + v.1 := rfl
+      lefschetzPredMap 𝒜 hℓ hk1 u + v.val := rfl
 
 /-- Orthogonal quadratic-form equivalence `Q_{ℓ, k} ≃ Q_{ℓ, k - 1} ⊕ Q_{ℓ, k}|_{P_ℓ^k}` for
 `1 ≤ k` and `2 * k ≤ d` under Hard Lefschetz. -/
@@ -314,19 +315,19 @@ theorem lefschetzBilin_equivalent_prod_primitive (deg : 𝒜 d →ₗ[ℝ] ℝ) 
   refine ⟨{
     toLinearEquiv := lefschetzPrimitiveProdEquiv 𝒜 d hHL hk1 hk2
     map_app' := fun ⟨u, v⟩ ↦ ?_ }⟩
-  change lefschetzBilin 𝒜 d deg hℓ k hk2 (lefschetzPredMap 𝒜 hℓ hk1 u + v.1)
-      (lefschetzPredMap 𝒜 hℓ hk1 u + v.1) =
+  change lefschetzBilin 𝒜 d deg hℓ k hk2 (lefschetzPredMap 𝒜 hℓ hk1 u + v.val)
+      (lefschetzPredMap 𝒜 hℓ hk1 u + v.val) =
     lefschetzBilin 𝒜 d deg hℓ (k - 1) (by omega) u u +
-      lefschetzBilin 𝒜 d deg hℓ k hk2 v.1 v.1
-  have hortho1 := lefschetzBilin_mul_eq_zero_of_mem_kahlerPrimitive 𝒜 d deg hℓ hk1 hk2 u v.2
-  have hortho2 : lefschetzBilin 𝒜 d deg hℓ k hk2 v.1 (lefschetzPredMap 𝒜 hℓ hk1 u) = 0 :=
+      lefschetzBilin 𝒜 d deg hℓ k hk2 v.val v.val
+  have hortho1 := lefschetzBilin_mul_eq_zero_of_mem_kahlerPrimitive 𝒜 d deg hℓ hk1 hk2 u v.property
+  have hortho2 : lefschetzBilin 𝒜 d deg hℓ k hk2 v.val (lefschetzPredMap 𝒜 hℓ hk1 u) = 0 :=
     ((isSymm_lefschetzBilin 𝒜 d deg hℓ k hk2).eq _ _).trans hortho1
   have hstep : lefschetzBilin 𝒜 d deg hℓ k hk2
       (lefschetzPredMap 𝒜 hℓ hk1 u) (lefschetzPredMap 𝒜 hℓ hk1 u) =
       lefschetzBilin 𝒜 d deg hℓ (k - 1) (by omega) u u := by
     rw [lefschetzBilin_apply, lefschetzBilin_apply]
     congr 1; apply Subtype.ext
-    change ℓ ^ (d - 2 * k) * ((ℓ * u.1) * (ℓ * u.1)) = ℓ ^ (d - 2 * (k - 1)) * (u.1 * u.1)
+    change ℓ ^ (d - 2 * k) * ((ℓ * u.val) * (ℓ * u.val)) = ℓ ^ (d - 2 * (k - 1)) * (u.val * u.val)
     rw [show d - 2 * (k - 1) = (d - 2 * k) + 2 by omega, pow_add, sq]; ring
   simp only [map_add, LinearMap.add_apply, hortho1, hortho2, hstep, add_zero, zero_add]
 
@@ -366,19 +367,19 @@ lemma radical_restrict_kahlerPrimitive_eq_bot {deg : 𝒜 d →ₗ[ℝ] ℝ}
   intro v hv
   rw [Submodule.mem_bot]
   apply Subtype.ext
-  change v.1 = 0
-  refine hnd.1 v.1 fun w ↦ ?_
+  change v.val = 0
+  refine hnd.1 v.val fun w ↦ ?_
   obtain ⟨⟨u, w'⟩, rfl⟩ := (lefschetzPrimitiveProdEquiv 𝒜 d hHL hk1 hk2).surjective w
   rw [lefschetzPrimitiveProdEquiv_apply, map_add]
-  have h1 : lefschetzBilin 𝒜 d deg hℓ k hk2 v.1 (lefschetzPredMap 𝒜 hℓ hk1 u) = 0 :=
+  have h1 : lefschetzBilin 𝒜 d deg hℓ k hk2 v.val (lefschetzPredMap 𝒜 hℓ hk1 u) = 0 :=
     ((isSymm_lefschetzBilin 𝒜 d deg hℓ k hk2).eq _ _).trans
-      (lefschetzBilin_mul_eq_zero_of_mem_kahlerPrimitive 𝒜 d deg hℓ hk1 hk2 u v.2)
-  have h2 : lefschetzBilin 𝒜 d deg hℓ k hk2 v.1 w'.1 = 0 := by
+      (lefschetzBilin_mul_eq_zero_of_mem_kahlerPrimitive 𝒜 d deg hℓ hk1 hk2 u v.property)
+  have h2 : lefschetzBilin 𝒜 d deg hℓ k hk2 v.val w'.val = 0 := by
     have ⟨hv0, hvadd⟩ := QuadraticMap.mem_radical_iff'.mp hv
     have hadd := hvadd w'
     simp only [QuadraticMap.restrict_apply, LinearMap.BilinMap.toQuadraticMap_apply,
       Submodule.coe_add, map_add, LinearMap.add_apply] at hv0 hadd
-    have hsym := (isSymm_lefschetzBilin 𝒜 d deg hℓ k hk2).eq w'.1 v.1
+    have hsym := (isSymm_lefschetzBilin 𝒜 d deg hℓ k hk2).eq w'.val v.val
     linarith
   rw [h1, h2, add_zero]
 
@@ -409,7 +410,7 @@ theorem satisfiesHodgeRiemann_iff_sig [∀ k, FiniteDimensional ℝ (𝒜 k)] (h
     · have hposP : ((lefschetzBilin 𝒜 d deg hℓ k hk2).toQuadraticMap.restrict
           (kahlerPrimitive 𝒜 d ℓ k)).PosDef := by
         intro v hv0
-        have h := hHR k hk2 v.1 v.2 (fun h0 ↦ hv0 (Subtype.ext h0))
+        have h := hHR k hk2 v.val v.property (fun h0 ↦ hv0 (Subtype.ext h0))
         rw [hev.neg_one_pow, one_mul] at h
         exact h
       have hneg0 := (QuadraticForm.posDef_iff_sigNeg_eq_zero_and_radical_eq_bot _).mp hposP |>.1
@@ -417,7 +418,7 @@ theorem satisfiesHodgeRiemann_iff_sig [∀ k, FiniteDimensional ℝ (𝒜 k)] (h
     · have hnegP : (-((lefschetzBilin 𝒜 d deg hℓ k hk2).toQuadraticMap.restrict
           (kahlerPrimitive 𝒜 d ℓ k))).PosDef := by
         intro v hv0
-        have h := hHR k hk2 v.1 v.2 (fun h0 ↦ hv0 (Subtype.ext h0))
+        have h := hHR k hk2 v.val v.property (fun h0 ↦ hv0 (Subtype.ext h0))
         rw [hodd.neg_one_pow, neg_one_mul] at h
         exact h
       have hpos0 := (QuadraticForm.posDef_iff_sigNeg_eq_zero_and_radical_eq_bot _).mp hnegP |>.1
@@ -503,27 +504,27 @@ theorem satisfiesHodgeRiemann_of_line_homotopy [∀ k, FiniteDimensional ℝ (�
     intro k hk x y
     let m : ℕ := d - 2 * k
     let mon : Fin (m + 1) → 𝒜 d := fun j ↦
-      ⟨ℓ₀ ^ j.1 * ℓ₁ ^ (m - j.1) * (x.1 * y.1), by
+      ⟨ℓ₀ ^ j.val * ℓ₁ ^ (m - j.val) * (x.val * y.val), by
         have hm1 := SetLike.GradedMul.mul_mem
-          (pow_mem_of_mem_one 𝒜 hℓ₀ j.1) (pow_mem_of_mem_one 𝒜 hℓ₁ (m - j.1))
-        have hm2 := SetLike.GradedMul.mul_mem hm1 (SetLike.GradedMul.mul_mem x.2 y.2)
-        have hj : j.1 ≤ m := Nat.le_of_lt_succ j.2
-        rwa [show j.1 + (m - j.1) + (k + k) = d by omega] at hm2⟩
+          (pow_mem_of_mem_one 𝒜 hℓ₀ j.val) (pow_mem_of_mem_one 𝒜 hℓ₁ (m - j.val))
+        have hm2 := SetLike.GradedMul.mul_mem hm1 (SetLike.GradedMul.mul_mem x.property y.property)
+        have hj : j.val ≤ m := Nat.le_of_lt_succ j.isLt
+        rwa [show j.val + (m - j.val) + (k + k) = d by omega] at hm2⟩
     have hexpand : ∀ t : ℝ, lefschetzBilin 𝒜 d deg (hℓ t) k hk x y =
         ∑ j : Fin (m + 1),
-          ((m.choose j.1 : ℝ) * (1 - t) ^ j.1 * t ^ (m - j.1)) * deg (mon j) := by
+          ((m.choose j.val : ℝ) * (1 - t) ^ j.val * t ^ (m - j.val)) * deg (mon j) := by
       intro t
       rw [lefschetzBilin_apply]
-      have hvec : (⟨ℓ t ^ m * (x.1 * y.1),
-          pow_sub_two_mul_mul_mem_top 𝒜 d (hℓ t) hk x.2 y.2⟩ : 𝒜 d) =
+      have hvec : (⟨ℓ t ^ m * (x.val * y.val),
+          pow_sub_two_mul_mul_mem_top 𝒜 d (hℓ t) hk x.property y.property⟩ : 𝒜 d) =
           ∑ j : Fin (m + 1),
-            ((m.choose j.1 : ℝ) * (1 - t) ^ j.1 * t ^ (m - j.1)) • mon j := by
+            ((m.choose j.val : ℝ) * (1 - t) ^ j.val * t ^ (m - j.val)) • mon j := by
         apply Subtype.ext
-        change ((1 - t) • ℓ₀ + t • ℓ₁) ^ m * (x.1 * y.1) = _
+        change ((1 - t) • ℓ₀ + t • ℓ₁) ^ m * (x.val * y.val) = _
         rw [Submodule.coe_sum, add_pow, Finset.sum_mul]
         simp only [SetLike.val_smul]
         rw [Fin.sum_univ_eq_sum_range (fun j ↦ ((m.choose j : ℝ) * (1 - t) ^ j * t ^ (m - j)) •
-          (ℓ₀ ^ j * ℓ₁ ^ (m - j) * (x.1 * y.1)))]
+          (ℓ₀ ^ j * ℓ₁ ^ (m - j) * (x.val * y.val)))]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         simp only [Algebra.smul_def, map_mul, map_pow, map_natCast]
         ring
@@ -533,8 +534,8 @@ theorem satisfiesHodgeRiemann_of_line_homotopy [∀ k, FiniteDimensional ℝ (�
     have hc : Continuous (fun t : ℝ ↦ lefschetzBilin 𝒜 d deg (hℓ t) k hk x y) := by
       simp_rw [hexpand]
       refine continuous_finsetSum _ fun j _ ↦ ?_
-      exact (((continuous_const.mul ((continuous_const.sub continuous_id).pow j.1)).mul
-        (continuous_id.pow (m - j.1))).mul continuous_const)
+      exact (((continuous_const.mul ((continuous_const.sub continuous_id).pow j.val)).mul
+        (continuous_id.pow (m - j.val))).mul continuous_const)
     exact hc.continuousOn
   have hHR0' : SatisfiesHodgeRiemann 𝒜 d deg (hℓ 0) := by
     convert hHR0 using 1
@@ -584,7 +585,7 @@ theorem satisfiesKahlerPackage_of_orthoDirectSum
           rwa [hk] at h⟩)
     (hsurj : ∀ (k : ℕ), k ≤ d → ∀ z : 𝒜 k, ∃ x : ∀ i, B i,
       (∀ i, (s i ≤ k → x i ∈ ℬ i (k - s i)) ∧ (k < s i → x i = 0)) ∧
-      z.1 = ∑ i, f i (x i))
+      z.val = ∑ i, f i (x i))
     (hKP : ∀ i, SatisfiesKahlerPackage (ℬ i) (dB i) (degB i) (hℓB i)) :
     SatisfiesKahlerPackage 𝒜 d deg hℓ := by
   classical
@@ -659,8 +660,9 @@ theorem satisfiesKahlerPackage_of_orthoDirectSum
       simp [hzero]
   have hzero_of_pair : ∀ (k : ℕ) (hk : k ≤ d) (x : ∀ i, B i)
       (hx : ∀ i, (s i ≤ k → x i ∈ ℬ i (k - s i)) ∧ (k < s i → x i = 0)),
-      (∀ wA : 𝒜 (d - k), deg ⟨(∑ i, f i (x i)) * wA.1,
-        mul_mem_top_of_le 𝒜 d hk (Submodule.sum_mem _ fun i _ ↦ hf_mem i k (x i) (hx i)) wA.2⟩ =
+      (∀ wA : 𝒜 (d - k), deg ⟨(∑ i, f i (x i)) * wA.val,
+        mul_mem_top_of_le 𝒜 d hk (Submodule.sum_mem _ fun i _ ↦ hf_mem i k (x i)
+            (hx i)) wA.property⟩ =
         0) →
       ∀ i, x i = 0 := by
     intro k hk x hx hpairA i
@@ -670,7 +672,7 @@ theorem satisfiesKahlerPackage_of_orthoDirectSum
       have hpair0 : poincarePairing (ℬ i) (dB i) (degB i) (k - s i) hsi.2 ⟨x i, hxi_mem⟩ = 0 := by
         ext w
         rw [LinearMap.zero_apply, poincarePairing_apply]
-        let y : ∀ j, B j := fun j ↦ if hj : j = i then hj ▸ w.1 else 0
+        let y : ∀ j, B j := fun j ↦ if hj : j = i then hj ▸ w.val else 0
         have hy : ∀ j, (s j ≤ d - k → y j ∈ ℬ j (d - k - s j)) ∧ (d - k < s j → y j = 0) := by
           intro j
           by_cases hj : j = i
@@ -679,7 +681,7 @@ theorem satisfiesKahlerPackage_of_orthoDirectSum
             refine ⟨fun _ ↦ ?_, fun hlt ↦ by omega⟩
             simp only [y, dite_eq_left rfl]
             rw [show d - k - s j = dB j - (k - s j) by have := hdB j; omega]
-            exact w.2
+            exact w.property
           · exact ⟨fun _ ↦ by simp [y, hj], fun _ ↦ by simp [y, hj]⟩
         let wA : 𝒜 (d - k) := ⟨∑ j, f j (y j),
           Submodule.sum_mem _ fun j _ ↦ hf_mem j (d - k) (y j) (hy j)⟩
@@ -693,8 +695,8 @@ theorem satisfiesKahlerPackage_of_orthoDirectSum
               have h2 := (hy j).1 (by have := hdB j; omega)
               have hm := SetLike.GradedMul.mul_mem h1 h2
               rwa [show k - s j + (d - k - s j) = dB j by have := hdB j; omega] at hm⟩
-            else 0) = (-1 : ℝ) ^ s i * degB i ⟨x i * w.1,
-              mul_mem_top_of_le (ℬ i) (dB i) hsi.2 hxi_mem w.2⟩ := by
+            else 0) = (-1 : ℝ) ^ s i * degB i ⟨x i * w.val,
+              mul_mem_top_of_le (ℬ i) (dB i) hsi.2 hxi_mem w.property⟩ := by
           rw [Finset.sum_eq_single i]
           · rw [dite_eq_left hsi]; congr 2; ext; simp [y]
           · intro j _ hji
@@ -733,37 +735,38 @@ theorem satisfiesKahlerPackage_of_orthoDirectSum
         have h0 := LinearMap.congr_fun hdiff wA
         rw [poincarePairing_apply, LinearMap.zero_apply] at h0
         convert h0 using 2
-        ext; exact congrArg (· * wA.1) hzx.symm
+        ext; exact congrArg (· * wA.val) hzx.symm
       exact sub_eq_zero.mp (Subtype.ext (hzx.trans (by simp [hx0])))
     · -- Surjectivity of poincarePairing
       have hex : ∀ i, ∃ xi : B i,
           ∃ hxi : (s i ≤ k → xi ∈ ℬ i (k - s i)) ∧ (k < s i → xi = 0),
           ∀ hsi : s i ≤ k ∧ k - s i ≤ dB i, ∀ w : ℬ i (dB i - (k - s i)),
-            (-1 : ℝ) ^ s i * degB i ⟨xi * w.1,
-              mul_mem_top_of_le (ℬ i) (dB i) hsi.2 (hxi.1 hsi.1) w.2⟩ =
-            φ ⟨f i w.1, by
-              have h := hdeg_f i (dB i - (k - s i)) w.1 w.2
+            (-1 : ℝ) ^ s i * degB i ⟨xi * w.val,
+              mul_mem_top_of_le (ℬ i) (dB i) hsi.2 (hxi.1 hsi.1) w.property⟩ =
+            φ ⟨f i w.val, by
+              have h := hdeg_f i (dB i - (k - s i)) w.val w.property
               rwa [show dB i - (k - s i) + s i = d - k by have := hdB i; omega] at h⟩ := by
         intro i
         by_cases hsi : s i ≤ k ∧ k - s i ≤ dB i
         · let ψ : ℬ i (dB i - (k - s i)) →ₗ[ℝ] ℝ :=
             ((-1 : ℝ) ^ s i) •
-              { toFun := fun w ↦ φ ⟨f i w.1, by
-                  have h := hdeg_f i (dB i - (k - s i)) w.1 w.2
+              { toFun := fun w ↦ φ ⟨f i w.val, by
+                  have h := hdeg_f i (dB i - (k - s i)) w.val w.property
                   rwa [show dB i - (k - s i) + s i = d - k by have := hdB i; omega] at h⟩
                 map_add' := fun w₁ w₂ ↦ by rw [← map_add]; congr 1; ext; exact map_add (f i) _ _
                 map_smul' := fun c w ↦ by
-                  have hfeq : (⟨f i (c • w.1), by
-                      have h := hdeg_f i (dB i - (k - s i)) (c • w.1) (Submodule.smul_mem _ c w.2)
+                  have hfeq : (⟨f i (c • w.val), by
+                      have h := hdeg_f i (dB i - (k -
+                          s i)) (c • w.val) (Submodule.smul_mem _ c w.property)
                       rwa [show dB i - (k - s i) + s i = d - k by have := hdB i; omega] at h⟩ :
-                      𝒜 (d - k)) = c • ⟨f i w.1, by
-                      have h := hdeg_f i (dB i - (k - s i)) w.1 w.2
+                      𝒜 (d - k)) = c • ⟨f i w.val, by
+                      have h := hdeg_f i (dB i - (k - s i)) w.val w.property
                       rwa [show dB i - (k - s i) + s i = d - k by have := hdB i; omega] at h⟩ := by
-                    ext; exact map_smul (f i) c w.1
-                  change φ ⟨f i (c • w.1), _⟩ = c * φ ⟨f i w.1, _⟩
+                    ext; exact map_smul (f i) c w.val
+                  change φ ⟨f i (c • w.val), _⟩ = c * φ ⟨f i w.val, _⟩
                   rw [hfeq, map_smul, smul_eq_mul] }
           obtain ⟨xi, hxi⟩ := ((hKP i).1 (k - s i) hsi.2).2 ψ
-          refine ⟨xi.1, ⟨fun _ ↦ xi.2, fun hlt ↦ by omega⟩, fun _ w ↦ ?_⟩
+          refine ⟨xi.val, ⟨fun _ ↦ xi.property, fun hlt ↦ by omega⟩, fun _ w ↦ ?_⟩
           have hw := LinearMap.congr_fun hxi w
           rw [poincarePairing_apply] at hw
           dsimp only [ψ, LinearMap.smul_apply, smul_eq_mul] at hw
@@ -775,8 +778,9 @@ theorem satisfiesKahlerPackage_of_orthoDirectSum
       ext z
       obtain ⟨y, hy, hzy⟩ := hsurj (d - k) (Nat.sub_le d k) z
       rw [poincarePairing_apply]
-      have harg : (⟨(∑ i, f i (x i)) * z.1,
-          mul_mem_top_of_le 𝒜 d hk (Submodule.sum_mem _ fun i _ ↦ hf_mem i k (x i) (hx i)) z.2⟩ :
+      have harg : (⟨(∑ i, f i (x i)) * z.val,
+          mul_mem_top_of_le 𝒜 d hk (Submodule.sum_mem _ fun i _ ↦ hf_mem i k (x i)
+              (hx i)) z.property⟩ :
           𝒜 d) =
           ⟨(∑ i, f i (x i)) * (∑ j, f j (y j)),
             mul_mem_top_of_le 𝒜 d hk (Submodule.sum_mem _ fun i _ ↦ hf_mem i k (x i) (hx i))
@@ -806,7 +810,7 @@ theorem satisfiesKahlerPackage_of_orthoDirectSum
   · -- Hard Lefschetz
     intro k hk
     refine ⟨fun z₁ z₂ hEq ↦ ?_, fun w ↦ ?_⟩
-    · have hL0 : ℓ ^ (d - 2 * k) * (z₁ - z₂).1 = 0 := by
+    · have hL0 : ℓ ^ (d - 2 * k) * (z₁ - z₂).val = 0 := by
         have h := congrArg Subtype.val hEq
         simp only [coe_lefschetzMap_apply] at h
         rw [Submodule.coe_sub, mul_sub, sub_eq_zero]; exact h
@@ -822,7 +826,7 @@ theorem satisfiesKahlerPackage_of_orthoDirectSum
           rwa [show d - 2 * k + (k - s i) = d - k - s i by omega] at hm
         · exact ⟨fun _ ↦ by simp [y, hsk], fun _ ↦ by simp [y, hsk]⟩
       have hsum_y : (∑ i, f i (y i)) = 0 := by
-        have : (∑ i, f i (y i)) = ℓ ^ (d - 2 * k) * (z₁ - z₂).1 := by
+        have : (∑ i, f i (y i)) = ℓ ^ (d - 2 * k) * (z₁ - z₂).val := by
           rw [hzx, Finset.mul_sum]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           by_cases hsk : s i ≤ k
@@ -855,7 +859,7 @@ theorem satisfiesKahlerPackage_of_orthoDirectSum
             have h := (hy i).1 (by omega)
             rwa [show d - k - s i = dB i - (k - s i) by have := hdB i; omega] at h
           obtain ⟨xi, hxi⟩ := ((hKP i).2.1 (k - s i) hkBi).2 ⟨y i, hyi⟩
-          refine ⟨xi.1, ⟨fun _ ↦ xi.2, fun hlt ↦ by omega⟩, ?_⟩
+          refine ⟨xi.val, ⟨fun _ ↦ xi.property, fun hlt ↦ by omega⟩, ?_⟩
           have hval := congrArg Subtype.val hxi
           rw [coe_lefschetzMap_apply,
             show dB i - 2 * (k - s i) = d - 2 * k by have := hdB i; omega] at hval
@@ -900,7 +904,7 @@ theorem satisfiesKahlerPackage_of_orthoDirectSum
             rwa [show d - 2 * k + 1 + (k - s j) = d - k + 1 - s j by omega] at hm
           · exact ⟨fun _ ↦ by simp [y, hsj], fun _ ↦ by simp [y, hsj]⟩
         have hsum_y : (∑ j, f j (y j)) = 0 := by
-          have h1 : (∑ j, f j (y j)) = ℓ ^ (d - 2 * k + 1) * z.1 := by
+          have h1 : (∑ j, f j (y j)) = ℓ ^ (d - 2 * k + 1) * z.val := by
             rw [hzx, Finset.mul_sum]
             refine Finset.sum_congr rfl fun j _ ↦ ?_
             by_cases hsj : s j ≤ k
@@ -919,9 +923,9 @@ theorem satisfiesKahlerPackage_of_orthoDirectSum
           (pow_mem_of_mem_one (ℬ i) (hℓB i) (d - 2 * k)) ((hx i).1 hsk)
         rwa [show d - 2 * k + (k - s i) = d - k - s i by omega] at hm
       · exact ⟨fun _ ↦ by simp [y, hsk], fun _ ↦ by simp [y, hsk]⟩
-    have hLz : ℓ ^ (d - 2 * k) * (z.1 * z.1) = (∑ i, f i (x i)) * (∑ j, f j (y j)) := by
-      calc ℓ ^ (d - 2 * k) * (z.1 * z.1)
-          = z.1 * (ℓ ^ (d - 2 * k) * z.1) := by ring
+    have hLz : ℓ ^ (d - 2 * k) * (z.val * z.val) = (∑ i, f i (x i)) * (∑ j, f j (y j)) := by
+      calc ℓ ^ (d - 2 * k) * (z.val * z.val)
+          = z.val * (ℓ ^ (d - 2 * k) * z.val) := by ring
         _ = (∑ i, f i (x i)) * (∑ j, f j (y j)) := by
             rw [hzx]; congr 1
             rw [Finset.mul_sum]
@@ -930,8 +934,8 @@ theorem satisfiesKahlerPackage_of_orthoDirectSum
             · simp only [y, ite_eq_left hsj, hinter_pow]
             · simp only [y, ite_eq_right hsj, (hx j).2 (by omega), map_zero, mul_zero]
     rw [lefschetzBilin_apply]
-    have hdeg_eq : deg ⟨ℓ ^ (d - 2 * k) * (z.1 * z.1),
-        pow_sub_two_mul_mul_mem_top 𝒜 d hℓ hk z.2 z.2⟩ =
+    have hdeg_eq : deg ⟨ℓ ^ (d - 2 * k) * (z.val * z.val),
+        pow_sub_two_mul_mul_mem_top 𝒜 d hℓ hk z.property z.property⟩ =
         ∑ i, if hsi : s i ≤ k ∧ k - s i ≤ dB i then
           (-1 : ℝ) ^ s i * degB i ⟨x i * y i, by
             have h1 := (hx i).1 hsi.1

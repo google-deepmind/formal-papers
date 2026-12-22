@@ -12,7 +12,8 @@ public import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.Analysis.LocallyConvex.Mazur
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Operator.DunfordPettis.Reflexive
-import TauCeti.MeasureTheory.Function.L1Space.Dual
+import TauCeti.MeasureTheory.Function.Lp.Dual
+import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.L1Space.WeakCompact
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -76,6 +77,8 @@ in `L^∞(μ)` and establishes the Dunford–Pettis theorem for `L¹(μ)` over *
   **47** (1940), 323–392, `doi:10.1090/s0002-9947-1940-0002020-4`.
 * F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, 2nd ed., Graduate Texts in
   Mathematics **233**, Springer, 2016, `ISBN 978-3-319-31555-3`.
+* John Stachurski, Thomas J. Sargent, *Dynamic Programs on Partially Ordered Sets*,
+  arXiv:2308.02148 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -494,8 +497,8 @@ theorem hasDunfordPettisProperty_one_of_isFiniteMeasure {α : Type*} [Measurable
     rw [image_insert_eq, map_zero, ← range_comp]; exact hx.isCompact_insert_range
   have hUI : UniformIntegrable (fun g : A ↦ (g : α → ℝ)) 1 μ :=
     uniformIntegrable_of_isCompact_closure_toWeakSpace (by rwa [hK.isClosed.closure_eq])
-  let e := (dualOneEquiv ℝ μ).symm.toContinuousLinearEquiv.toContinuousLinearMap
-  set h : ℕ → Lp ℝ ∞ μ := fun n ↦ (dualOneEquiv ℝ μ).symm (f n)
+  let e := (dualEquiv ℝ μ ∞ 1 ENNReal.one_ne_top).symm.toContinuousLinearEquiv.toContinuousLinearMap
+  set h : ℕ → Lp ℝ ∞ μ := fun n ↦ (dualEquiv ℝ μ ∞ 1 ENNReal.one_ne_top).symm (f n)
   have hh : Tendsto (fun n ↦ toWeakSpace ℝ (Lp ℝ ∞ μ) (h n)) atTop (𝓝 0) :=
     tendsto_toWeakSpace_zero_map e hf
   have hL1 : Tendsto (fun n ↦ ∫ a, ‖(h n : α → ℝ) a‖ ∂μ) atTop (𝓝 0) :=
@@ -535,7 +538,7 @@ theorem hasDunfordPettisProperty_one_of_isFiniteMeasure {α : Type*} [Measurable
       have hlt : ‖(x n : α → ℝ) a‖ ≤ (C : ℝ) := by exact_mod_cast (not_le.1 haT).le
       exact (mul_le_mul_of_nonneg_left hlt (norm_nonneg _)).trans_eq (mul_comm _ _)
   have hnorm_le : ‖f n (x n)‖ ≤ (C : ℝ) * (∫ a, ‖(h n : α → ℝ) a‖ ∂μ) + M * ε₁ := by
-    rw [← integral_dualOneEquiv_symm_mul (f n) (x n)]
+    rw [← integral_dualEquiv_symm_mul (p := ∞) ENNReal.one_ne_top (f n) (x n)]
     refine (norm_integral_le_of_norm_le ((hint_h.const_mul _).add (hint_tail.const_mul _))
       hae_prod).trans ?_
     rw [integral_add' (hint_h.const_mul _) (hint_tail.const_mul _), integral_const_mul,
@@ -785,7 +788,7 @@ theorem not_hasDunfordPettisProperty_two_of_pairwise_disjoint {α : Type*} [Meas
     (hdisj : Pairwise (Disjoint on A)) :
     ¬ TauCeti.HasDunfordPettisProperty ℝ (Lp ℝ 2 μ) := by
   rw [TauCeti.hasDunfordPettisProperty_iff_finiteDimensional_of_innerProductSpace]
-  exact L2.not_finiteDimensional_of_pairwise_disjoint hA hpos hfin hdisj
+  exact TauCeti.not_finiteDimensional_Lp_of_pairwise_disjoint hA hfin hpos hdisj
 
 /-- `Lp ℝ 2 (Measure.count : Measure ℕ)` is nontrivial and does not have the Dunford–Pettis
 property. -/

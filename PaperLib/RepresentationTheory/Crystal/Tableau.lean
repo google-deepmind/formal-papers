@@ -23,8 +23,7 @@ domain-authentic `[Nontrivial]` single-box witnesses over `GL₂`.
 - `TauCeti.BoundedSSYT.toRows`, `TauCeti.BoundedSSYT.ofRows`, `TauCeti.BoundedSSYT.readingWord`,
   `TauCeti.BoundedSSYT.mem_range_readingWord_of_adj`, `TauCeti.BoundedSSYT.crystal`,
   `TauCeti.BoundedSSYT.readingWordHom`.
-- `TauCeti.BoundedSSYT.highestWeight`, `TauCeti.BoundedSSYT.nonempty_iff`,
-  `TauCeti.BoundedSSYT.isHighestWeight_crystal_iff`,
+- `TauCeti.BoundedSSYT.nonempty_iff`, `TauCeti.BoundedSSYT.isHighestWeight_crystal_iff`,
   `TauCeti.BoundedSSYT.exists_fWord_highestWeight`, `TauCeti.BoundedSSYT.connected_crystal_graph`.
 - `TauCeti.BoundedSSYT.crystal_wt_eq_exponentToDiagonalWeight`,
   `TauCeti.BoundedSSYT.coeff_formalCharacter_crystal`,
@@ -53,12 +52,12 @@ variable {n : ℕ} {μ : YoungDiagram}
 /-- The nonempty rows of `T : BoundedSSYT n μ`, listed from top to bottom and left to right. -/
 def toRows (T : BoundedSSYT n μ) : List (List (Fin n)) :=
   ofFn fun i : Fin (μ.colLen 0) ↦ ofFn fun j : Fin (μ.rowLen i) ↦
-    ⟨T.1 i j, T.entry_lt (YoungDiagram.mem_iff_lt_rowLen.mpr j.isLt)⟩
+    ⟨T.val i j, T.entry_lt (YoungDiagram.mem_iff_lt_rowLen.mpr j.isLt)⟩
 
 /-- Defining equation for `TauCeti.BoundedSSYT.toRows`. -/
 theorem toRows_def (T : BoundedSSYT n μ) :
     toRows T = ofFn fun i : Fin (μ.colLen 0) ↦ ofFn fun j : Fin (μ.rowLen i) ↦
-      ⟨T.1 i j, T.entry_lt (YoungDiagram.mem_iff_lt_rowLen.mpr j.isLt)⟩ := (rfl)
+      ⟨T.val i j, T.entry_lt (YoungDiagram.mem_iff_lt_rowLen.mpr j.isLt)⟩ := (rfl)
 
 /-- The number of rows in `toRows T` equals the height `μ.colLen 0`. -/
 @[simp, grind =] theorem length_toRows (T : BoundedSSYT n μ) :
@@ -72,7 +71,7 @@ theorem toRows_def (T : BoundedSSYT n μ) :
 /-- The `i`-th row of `toRows T` lists the entries of row `i` of `T` from left to right. -/
 @[simp] theorem getElem_toRows (T : BoundedSSYT n μ) (i : ℕ) (hi : i < (toRows T).length) :
     (toRows T)[i] = ofFn fun j : Fin (μ.rowLen i) ↦
-      ⟨T.1 i j, T.entry_lt (YoungDiagram.mem_iff_lt_rowLen.mpr j.isLt)⟩ := by simp [toRows_def]
+      ⟨T.val i j, T.entry_lt (YoungDiagram.mem_iff_lt_rowLen.mpr j.isLt)⟩ := by simp [toRows_def]
 
 /-- The row list `toRows T` of any bounded semistandard tableau satisfies `List.IsTableauRows`. -/
 theorem isTableauRows_toRows (T : BoundedSSYT n μ) : (toRows T).IsTableauRows := by
@@ -82,12 +81,12 @@ theorem isTableauRows_toRows (T : BoundedSSYT n μ) : (toRows T).IsTableauRows :
     have := congrArg length hi; simp at this; omega
   · simp only [toRows_def, forall_mem_ofFn_iff]
     exact fun i ↦ sortedLE_iff_pairwise.mpr (pairwise_ofFn.mpr fun j k hjk ↦
-      Fin.mk_le_mk.mpr (T.1.row_weak (Fin.lt_def.mp hjk)
+      Fin.mk_le_mk.mpr (T.val.row_weak (Fin.lt_def.mp hjk)
         (YoungDiagram.mem_iff_lt_rowLen.mpr k.isLt)))
   · simp only [toRows_def, pairwise_ofFn]; intro i k hik
     refine ⟨by simpa using μ.rowLen_anti i k (Fin.le_def.mp hik.le), fun j hu hl ↦ ?_⟩
     simp only [length_ofFn] at hu hl
-    simpa [Fin.lt_def] using T.1.col_strict (Fin.lt_def.mp hik)
+    simpa [Fin.lt_def] using T.val.col_strict (Fin.lt_def.mp hik)
       (YoungDiagram.mem_iff_lt_rowLen.mpr hl)
 
 /-- Decoding a semistandard row-list `P` of shape `μ` into `BoundedSSYT n μ`. -/
@@ -136,7 +135,7 @@ theorem toRows_injective : Function.Injective (toRows (n := n) (μ := μ)) := fu
       have hcell := congrArg (·[j]?) (show (toRows T)[i]'(by simpa using hi) =
         (toRows U)[i]'(by simpa using hi) by simp [h])
       simpa [getElem_toRows, YoungDiagram.mem_iff_lt_rowLen.mp hij] using hcell
-    · rw [T.1.zeros hij, U.1.zeros hij]
+    · rw [T.val.zeros hij, U.val.zeros hij]
 
 /-- Applying `ofRows` to `toRows T` recovers `T`. -/
 @[simp, grind =] theorem ofRows_toRows (T : BoundedSSYT n μ) :
@@ -159,7 +158,7 @@ private lemma map_val_finRange (m : ℕ) : (List.finRange m).map Fin.val = List.
 
 /-- `(readingWord T).map Fin.val` agrees with `SkewSemistandardYoungTableau.readingWord`. -/
 theorem map_val_readingWord (T : BoundedSSYT n μ) :
-    (readingWord T).map Fin.val = ((BoundedSkewSSYT.botEquiv n μ).symm T).1.readingWord := by
+    (readingWord T).map Fin.val = ((BoundedSkewSSYT.botEquiv n μ).symm T).val.readingWord := by
   rw [readingWord_def, rowsReadingWord_def, SkewSemistandardYoungTableau.readingWord_def,
     toRows_def, List.ofFn_eq_map, ← map_val_finRange (μ.colLen 0)]
   simp only [List.map_map, List.map_flatten, Function.comp_def, List.map_reverse,
@@ -181,7 +180,7 @@ private lemma count_map_val {m : ℕ} (l : List (Fin m)) (a : Fin m) :
   have h1 := congrArg (List.count a.val) (map_val_readingWord T)
   rw [count_map_val, SkewSemistandardYoungTableau.count_readingWord,
     ← SkewSemistandardYoungTableau.content_botEquiv,
-    show SkewSemistandardYoungTableau.botEquiv μ ((BoundedSkewSSYT.botEquiv n μ).symm T).1 = T.1
+    show SkewSemistandardYoungTableau.botEquiv μ ((BoundedSkewSSYT.botEquiv n μ).symm T).val = T.val
       by ext; simp] at h1
   exact h1.trans (BoundedSSYT.weight_apply T a).symm
 
@@ -293,42 +292,27 @@ section HighestWeightAndCharacter
 
 variable {n : ℕ} {μ : YoungDiagram}
 
-/-- The canonical row-constant **highest-weight tableau** in `BoundedSSYT n μ`
-when `μ.colLen 0 ≤ n`. -/
-def highestWeight (hμ : μ.colLen 0 ≤ n) : BoundedSSYT n μ :=
-  ⟨_root_.SemistandardYoungTableau.highestWeight μ, fun _ _ hic ↦ by
-    rw [_root_.SemistandardYoungTableau.highestWeight_apply, ite_eq_left hic]
-    exact (μ.lt_colLen_zero_of_mem hic).trans_le hμ⟩
-
-/-- Underlying semistandard Young tableau of `BoundedSSYT.highestWeight hμ`. -/
-@[simp, grind =] theorem coe_highestWeight (hμ : μ.colLen 0 ≤ n) :
-    (highestWeight hμ).1 = _root_.SemistandardYoungTableau.highestWeight μ := (rfl)
-
 /-- `BoundedSSYT n μ` is nonempty iff `μ.colLen 0 ≤ n`. -/
 theorem nonempty_iff : Nonempty (BoundedSSYT n μ) ↔ μ.colLen 0 ≤ n :=
   ⟨fun ⟨T⟩ ↦ not_lt.mp fun hlt ↦ (BoundedSSYT.isEmpty_of_lt_colLen hlt).false T,
-    fun hμ ↦ ⟨highestWeight hμ⟩⟩
-
-/-- The content weight of `BoundedSSYT.highestWeight hμ` equals `rowLenWeight n μ`. -/
-@[simp, grind =] theorem weight_highestWeight (hμ : μ.colLen 0 ≤ n) :
-    BoundedSSYT.weight (highestWeight hμ) = rowLenWeight n μ := by ext; simp
+    fun hμ ↦ ⟨highestWeight μ hμ⟩⟩
 
 private lemma eq_highestWeight_of_isLatticeWord_readingWord (T : BoundedSSYT n μ)
-    (hlat : (((BoundedSkewSSYT.botEquiv n μ).symm T).1.readingWord).IsLatticeWord) :
-    T.1 = _root_.SemistandardYoungTableau.highestWeight μ := by
-  let S := ((BoundedSkewSSYT.botEquiv n μ).symm T).1
-  have hrow : ∀ r < μ.colLen 0, ∀ j < μ.rowLen r, T.1 r j = r := by
+    (hlat : (((BoundedSkewSSYT.botEquiv n μ).symm T).val.readingWord).IsLatticeWord) :
+    T.val = _root_.SemistandardYoungTableau.highestWeight μ := by
+  let S := ((BoundedSkewSSYT.botEquiv n μ).symm T).val
+  have hrow : ∀ r < μ.colLen 0, ∀ j < μ.rowLen r, T.val r j = r := by
     intro r; induction r using Nat.strong_induction_on with
     | _ r ih =>
       intro hr j hj
       have hpos := Nat.zero_lt_of_lt hj
-      have hj_le : T.1 r j ≤ T.1 r (μ.rowLen r - 1) := T.1.row_weak_of_le (by omega)
+      have hj_le : T.val r j ≤ T.val r (μ.rowLen r - 1) := T.val.row_weak_of_le (by omega)
         (YoungDiagram.mem_iff_lt_rowLen.mpr (Nat.sub_one_lt_of_lt hpos))
-      suffices hlast : T.1 r (μ.rowLen r - 1) ≤ r from
-        le_antisymm (hj_le.trans hlast) (T.1.le_entry (YoungDiagram.mem_iff_lt_rowLen.mpr hj))
+      suffices hlast : T.val r (μ.rowLen r - 1) ≤ r from
+        le_antisymm (hj_le.trans hlast) (T.val.le_entry (YoungDiagram.mem_iff_lt_rowLen.mpr hj))
       by_contra hgt; push Not at hgt
-      obtain ⟨k, hk⟩ : ∃ k, T.1 r (μ.rowLen r - 1) = k + 1 :=
-        ⟨T.1 r (μ.rowLen r - 1) - 1, by omega⟩
+      obtain ⟨k, hk⟩ : ∃ k, T.val r (μ.rowLen r - 1) = k + 1 :=
+        ⟨T.val r (μ.rowLen r - 1) - 1, by omega⟩
       have hcnt := List.isLatticeWord_iff.mp hlat _
         (S.flatMap_range_append_prefix_readingWord (i := r) (by simpa using hpos)) k
       have hz : ∀ m ≥ r, ((List.range r).flatMap S.rowReadingWord).count m = 0 := fun m hm ↦ by
@@ -338,7 +322,7 @@ private lemma eq_highestWeight_of_isLatticeWord_readingWord (T : BoundedSSYT n �
         rw [S.rowCount_def]; refine Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr ?_)
         intro c hc hSc; rw [YoungDiagram.rowLen_bot, Finset.mem_Ico] at hc
         have := ih r' hr'lt (hr'lt.trans hr) c hc.2
-        have : T.1 r' c = m := by simpa [S] using hSc
+        have : T.val r' c = m := by simpa [S] using hSc
         omega
       have hSr : S r (μ.rowLen r - 1) = k + 1 := by simp [S, ← hk]
       rw [hSr, List.count_append, List.count_append, hz (k + 1) (by omega), hz k (by omega)] at hcnt
@@ -346,10 +330,10 @@ private lemma eq_highestWeight_of_isLatticeWord_readingWord (T : BoundedSSYT n �
   ext r j; by_cases hij : (r, j) ∈ μ
   · rw [hrow r (μ.lt_colLen_zero_of_mem hij) j (YoungDiagram.mem_iff_lt_rowLen.mp hij),
       _root_.SemistandardYoungTableau.highestWeight_apply, ite_eq_left hij]
-  · rw [T.1.zeros hij, _root_.SemistandardYoungTableau.highestWeight_apply, ite_eq_right hij]
+  · rw [T.val.zeros hij, _root_.SemistandardYoungTableau.highestWeight_apply, ite_eq_right hij]
 
 private lemma isHighestWeight_readingWord_highestWeight (hμ : μ.colLen 0 ≤ n + 1) :
-    (standardCrystal.{u} n).wordCrystal.IsHighestWeight (readingWord (highestWeight hμ)) := by
+    (standardCrystal.{u} n).wordCrystal.IsHighestWeight (readingWord (highestWeight μ hμ)) := by
   rw [NormalCrystal.isHighestWeight_iff_forall_ε_eq_zero]; intro p
   have hrep : ∀ (m : ℕ) (a : Fin (n + 1)) (rest : List (Fin (n + 1))),
       (standardCrystal.{u} n).wordCrystal.ε p (List.replicate m a ++ rest) =
@@ -363,13 +347,13 @@ private lemma isHighestWeight_readingWord_highestWeight (hμ : μ.colLen 0 ≤ n
       standardCrystal_wordCrystal_φ_reverse_of_sortedLE p hs, List.count_replicate,
       List.count_replicate]
     simp only [beq_iff_eq]
-  have hrw : readingWord (highestWeight hμ) =
+  have hrw : readingWord (highestWeight μ hμ) =
       ((List.finRange (μ.colLen 0)).map fun r : Fin (μ.colLen 0) ↦
         List.replicate (μ.rowLen r) (⟨r.val, r.isLt.trans_le hμ⟩ : Fin (n + 1))).flatten := by
     rw [readingWord_def, rowsReadingWord_def, toRows_def, List.ofFn_eq_map, List.map_map]
     congr 1; refine List.map_congr_left fun r _ ↦ ?_
     rw [Function.comp_apply, show (ofFn fun j : Fin (μ.rowLen r) ↦
-        (⟨(highestWeight hμ).1 r j, _⟩ : Fin (n + 1))) =
+        (⟨(highestWeight μ hμ).val r j, _⟩ : Fin (n + 1))) =
         List.replicate (μ.rowLen r) ⟨r.val, r.isLt.trans_le hμ⟩ from
       List.ext_getElem (by simp) fun j hj1 _ ↦ by
         ext; simp [_root_.SemistandardYoungTableau.highestWeight_apply,
@@ -388,7 +372,7 @@ private lemma isHighestWeight_readingWord_highestWeight (hμ : μ.colLen 0 ≤ n
     simp only [show (List.finRange (μ.colLen 0)).drop (μ.colLen 0) = [] by simp,
       List.map_nil, List.flatten_nil, NormalCrystal.wordCrystal_ε_nil]
     split_ifs with h0
-    · exact (YoungDiagram.rowLen_eq_zero_of_colLen_le h0.le).symm
+    · exact (YoungDiagram.rowLen_eq_zero_iff.mpr h0.le).symm
     · rfl
   | succ d ihd =>
     have hklt : k < μ.colLen 0 := by omega
@@ -409,10 +393,11 @@ private lemma isHighestWeight_readingWord_highestWeight (hμ : μ.colLen 0 ≤ n
 /-- **Uniqueness of the highest-weight tableau** in `BoundedSSYT.crystal n μ`. -/
 @[grind =] theorem isHighestWeight_crystal_iff (hμ : μ.colLen 0 ≤ n + 1)
     (T : BoundedSSYT (n + 1) μ) :
-    (crystal.{u} n μ).IsHighestWeight T ↔ T = highestWeight hμ := by
+    (crystal.{u} n μ).IsHighestWeight T ↔ T = highestWeight μ hμ := by
   rw [← (readingWordHom.{u} n μ).isHighestWeight_apply_iff, readingWordHom_apply]
   refine ⟨fun hhw ↦ ?_, fun h ↦ h ▸ isHighestWeight_readingWord_highestWeight hμ⟩
-  refine Subtype.ext (eq_highestWeight_of_isLatticeWord_readingWord T ?_)
+  refine Subtype.ext
+    ((eq_highestWeight_of_isLatticeWord_readingWord T ?_).trans (val_highestWeight μ hμ).symm)
   rw [← map_val_readingWord T, List.isLatticeWord_iff]
   rintro pref ⟨q_nat, hq_nat⟩ k
   let p_fin := (readingWord T).take pref.length
@@ -423,10 +408,11 @@ private lemma isHighestWeight_readingWord_highestWeight (hμ : μ.colLen 0 ≤ n
   · let pk : (diagonalRootBase.{u} n).support :=
       ⟨diagonalSimpleRootIndex n ⟨k, hkn⟩, (mem_diagonalRootBase_support n _).mpr ⟨⟨k, hkn⟩, rfl⟩⟩
     have hp_hw := hhw.of_isPrefix (List.take_prefix pref.length (readingWord T))
-    have hdom : 0 ≤ (diagonalRootDatum.{u} (n + 1)).coroot' pk.1
+    have hdom : 0 ≤ (diagonalRootDatum.{u} (n + 1)).coroot' pk.val
         ((standardCrystal.{u} n).wordCrystal.wt p_fin) := by
       change 0 ≤ (diagonalRootDatum.{u} (n + 1)).toLinearMap
-        ((standardCrystal.{u} n).wordCrystal.wt p_fin) ((diagonalRootDatum.{u} (n + 1)).coroot pk.1)
+        ((standardCrystal.{u} n).wordCrystal.wt p_fin)
+        ((diagonalRootDatum.{u} (n + 1)).coroot pk.val)
       rw [← hp_hw.φ_eq_pairing pk]; exact Int.natCast_nonneg _
     rw [diagonalRootDatum_coroot'_apply] at hdom
     simp only [pk, diagonalSimpleRootIndex_fst, diagonalSimpleRootIndex_snd,
@@ -438,10 +424,10 @@ private lemma isHighestWeight_readingWord_highestWeight (hμ : μ.colLen 0 ≤ n
       obtain ⟨a, _, ha⟩ := List.mem_map.mp hm; have := a.isLt; omega]
     exact Nat.zero_le _
 
-/-- **Generation of `BoundedSSYT (n + 1) μ` by lowering words from `highestWeight hμ`**. -/
+/-- **Generation of `BoundedSSYT (n + 1) μ` by lowering words from `highestWeight μ hμ`**. -/
 theorem exists_fWord_highestWeight (hμ : μ.colLen 0 ≤ n + 1) (T : BoundedSSYT (n + 1) μ) :
     ∃ w : List (diagonalRootBase.{u} n).support,
-      (crystal.{u} n μ).fWord w (highestWeight hμ) = some T :=
+      (crystal.{u} n μ).fWord w (highestWeight μ hμ) = some T :=
   (crystal.{u} n μ).exists_fWord_eq_some_of_unique_highest
     (fun U hU ↦ (isHighestWeight_crystal_iff hμ U).mp
       ((crystal.{u} n μ).isHighestWeight_iff.mpr hU)) T
@@ -462,7 +448,7 @@ theorem connected_crystal_graph (hμ : μ.colLen 0 ≤ n + 1) :
     obtain ⟨wT, hwT⟩ := exists_fWord_highestWeight.{u} hμ T
     obtain ⟨wU, hwU⟩ := exists_fWord_highestWeight.{u} hμ U
     exact (reachable_of_fWord_eq_some _ hwT).symm.trans (reachable_of_fWord_eq_some _ hwU)
-  nonempty := ⟨highestWeight hμ⟩
+  nonempty := ⟨highestWeight μ hμ⟩
 
 /-- `(BoundedSSYT.crystal n μ).wt T = exponentToDiagonalWeight (BoundedSSYT.weight T)`. -/
 @[grind =] theorem crystal_wt_eq_exponentToDiagonalWeight (T : BoundedSSYT (n + 1) μ) :
@@ -522,22 +508,24 @@ def singleBoxOne : BoundedSSYT 2 singleBoxDiagram :=
    fun _ _ h ↦ by obtain ⟨rfl, rfl⟩ := mem_singleBoxDiagram_iff.mp h; decide⟩
 
 private lemma highestWeight_ne_singleBoxOne :
-    highestWeight colLen_zero_singleBoxDiagram_le ≠ singleBoxOne := fun h ↦
-  Nat.zero_ne_one <| (by simp [_root_.SemistandardYoungTableau.highestWeight_apply,
-    mem_singleBoxDiagram_iff.mpr ⟨rfl, rfl⟩] :
-      (highestWeight colLen_zero_singleBoxDiagram_le).1 0 0 = 0).symm.trans
-    (congrArg (fun T : BoundedSSYT 2 singleBoxDiagram ↦ T.1 0 0) h)
+    highestWeight singleBoxDiagram colLen_zero_singleBoxDiagram_le ≠ singleBoxOne := fun h ↦
+  Nat.zero_ne_one <| (by
+      simp [_root_.SemistandardYoungTableau.highestWeight_apply,
+        mem_singleBoxDiagram_iff.mpr ⟨rfl, rfl⟩] :
+      (highestWeight singleBoxDiagram colLen_zero_singleBoxDiagram_le).val 0 0 = 0).symm.trans
+    (congrArg (fun T : BoundedSSYT 2 singleBoxDiagram ↦ T.val 0 0) h)
 
 /-- Domain-authentic `[Nontrivial]` instance on `BoundedSSYT 2 singleBoxDiagram`. -/
 instance instNontrivialSingleBoxBoundedSSYT : Nontrivial (BoundedSSYT 2 singleBoxDiagram) :=
-  ⟨⟨highestWeight colLen_zero_singleBoxDiagram_le, singleBoxOne, highestWeight_ne_singleBoxOne⟩⟩
+  ⟨⟨highestWeight singleBoxDiagram colLen_zero_singleBoxDiagram_le, singleBoxOne,
+    highestWeight_ne_singleBoxOne⟩⟩
 
 /-- Positive `[Nontrivial]` witness: entry `0` is highest-weight in
 `BoundedSSYT.crystal 1 singleBoxDiagram`. -/
 theorem isHighestWeight_singleBox_zero :
     Nontrivial (BoundedSSYT 2 singleBoxDiagram) ∧
       (crystal.{0} 1 singleBoxDiagram).IsHighestWeight
-        (highestWeight colLen_zero_singleBoxDiagram_le) :=
+        (highestWeight singleBoxDiagram colLen_zero_singleBoxDiagram_le) :=
   ⟨inferInstance, (isHighestWeight_crystal_iff colLen_zero_singleBoxDiagram_le _).mpr rfl⟩
 
 /-- Negative `[Nontrivial]` witness: entry `1` is not highest-weight in

@@ -50,6 +50,9 @@ corollary, and hypothesis-sharpness witnesses. All results are proved under stan
   doi:10.1007/978-1-4419-8853-9.
 - L. Bottou, F. E. Curtis, and J. Nocedal, *Optimization Methods for Large-Scale Machine Learning*,
   SIAM Review **60** (2018), no. 2, 223–311, doi:10.1137/16m1080173.
+* Xiaoyu Ma, Jinlong Lei, Peng Yi, Jie Chen, *Distributed coordination for seeking the optimal
+  Nash equilibrium of aggregative games*, arXiv:2205.06979 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

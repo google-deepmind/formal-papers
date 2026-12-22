@@ -58,6 +58,11 @@ and recursive vertex partitions into connected $K \oplus S$ induced subgraphs on
   `IsBipartite.exists_biclique_stable_partition_nontrivial`, `isTypeKS_cycleGraph_four`,
   `isTypeKS_pathGraph_five`, `not_isCograph_pathGraph_five`, `not_isTypeKS_pathGraph_six`,
   `not_isTypeKS_cycleGraph_six`.
+
+## References
+
+* Annachiara Korchmaros, *Forbidden paths and cycles in the undirected underlying graph of a
+  2-quasi best match graph*, arXiv:2408.09997 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -107,7 +112,7 @@ theorem hasInducedPath_induce_iff {G : SimpleGraph V} {s : Set V} {k : ℕ} :
     toFun := fun i ↦ ⟨f i, hf ⟨i, rfl⟩⟩
     inj' := fun i j hij ↦ f.injective (congrArg Subtype.val hij)
     map_rel_iff' := f.map_adj_iff }⟩⟩
-  rintro _ ⟨i, rfl⟩; exact (g i).2
+  rintro _ ⟨i, rfl⟩; exact (g i).property
 
 /-- Monotonicity of induced `k`-paths with respect to inclusion of vertex subsets. -/
 theorem HasInducedPath.induce_mono {G : SimpleGraph V} {s t : Set V} {k : ℕ}
@@ -322,7 +327,7 @@ theorem IsBiclique.connected_induce {G : SimpleGraph V} {T Z : Set V} (h : G.IsB
   let r₀ : ↥(T ∪ Z) := ⟨t₀, Or.inl ht₀⟩; let s₀ : ↥(T ∪ Z) := ⟨z₀, Or.inr hz₀⟩
   have : Nonempty ↥(T ∪ Z) := ⟨r₀⟩
   have hreach (y : ↥(T ∪ Z)) : (G.induce (T ∪ Z)).Reachable r₀ y := by
-    rcases y.2 with hyT | hyZ
+    rcases y.property with hyT | hyZ
     · exact (Adj.reachable (show (G.induce (T ∪ Z)).Adj r₀ s₀ from h.adj ht₀ hz₀)).trans
         (Adj.reachable (show (G.induce (T ∪ Z)).Adj s₀ y from (h.adj hyT hz₀).symm))
     · exact Adj.reachable (show (G.induce (T ∪ Z)).Adj r₀ y from h.adj ht₀ hyZ)
@@ -463,7 +468,8 @@ private lemma singleton_of_connected_induce_isIndepSet {G : SimpleGraph V} {K : 
   obtain ⟨p⟩ := hconn.preconnected ⟨u, hu⟩ ⟨v, hv⟩
   cases p with
   | nil => rfl
-  | @cons _ w _ hadj_uw _ => exact (hK hu w.2 (Subtype.coe_ne_coe.mpr hadj_uw.ne) hadj_uw).elim
+  | @cons _ w _ hadj_uw _ => exact (hK hu w.property
+      (Subtype.coe_ne_coe.mpr hadj_uw.ne) hadj_uw).elim
 
 /-- Characterization of connected biclique sets: `K` is a connected biclique set iff `G.induce K`
 is connected and `K = T ∪ Z` for two disjoint (possibly empty) independent sets `T, Z` with all
@@ -908,7 +914,7 @@ theorem IsBipartite.not_hasInducedPath_six_and_not_hasInducedCycle_six_iff' [Fin
     · have hsub : Subsingleton H := ⟨fun x y ↦ by
         by_contra hxy
         exact hcard (Set.one_lt_ncard_iff_nontrivial.mpr
-          ⟨x.1, x.2, y.1, y.2, Subtype.coe_ne_coe.mpr hxy⟩)⟩
+          ⟨x.val, x.property, y.val, y.property, Subtype.coe_ne_coe.mpr hxy⟩)⟩
       obtain ⟨v₀⟩ := hconn.nonempty
       refine ⟨{v₀}, isConnBicliqueSet_singleton _ v₀, ?_⟩
       rw [isDominatingSet_iff]; intro u; exact Or.inl (hsub.elim u v₀)
@@ -958,13 +964,13 @@ private lemma ks_partition_aux :
     have hP₀_conn : (G.induce P₀).Connected := by
       obtain ⟨k₀, hk₀⟩ := hK_bic.nonempty
       let r₀ : P₀ := ⟨k₀, Or.inl hk₀⟩; have : Nonempty P₀ := ⟨r₀⟩
-      have hreachK (k : K) : (G.induce P₀).Reachable r₀ ⟨k.1, Or.inl k.2⟩ :=
+      have hreachK (k : K) : (G.induce P₀).Reachable r₀ ⟨k.val, Or.inl k.property⟩ :=
         (hK_bic.connected_induce.preconnected ⟨k₀, hk₀⟩ k).map
           (G.induceHomOfLE Set.subset_union_left).toHom
       have hreach (y : P₀) : (G.induce P₀).Reachable r₀ y := by
-        rcases y.2 with hyK | hyS
-        · exact hreachK ⟨y.1, hyK⟩
-        · obtain ⟨k, hkK, hadj⟩ := (isDominatingSet_iff.mp hK_dom y.1).resolve_left hyS.1
+        rcases y.property with hyK | hyS
+        · exact hreachK ⟨y.val, hyK⟩
+        · obtain ⟨k, hkK, hadj⟩ := (isDominatingSet_iff.mp hK_dom y.val).resolve_left hyS.1
           exact (hreachK ⟨k, hkK⟩).trans
             (Adj.reachable (show (G.induce P₀).Adj ⟨k, Or.inl hkK⟩ y from hadj.symm))
       exact ⟨fun x y ↦ (hreach x).symm.trans (hreach y)⟩
@@ -973,17 +979,18 @@ private lemma ks_partition_aux :
         (isBicliqueSet_preimage_induce_iff Set.subset_union_left).mpr hK_bic,
         fun x hx y hy hne hadj ↦ hS_indep hx hy (Subtype.coe_ne_coe.mpr hne) hadj⟩
       · rw [Set.disjoint_left]; intro x hxK hxS; exact hxS.1 hxK
-      · ext x; simp only [Set.mem_union, Set.mem_preimage, Set.mem_univ, iff_true]; exact x.2
+      · ext x; simp only [Set.mem_union, Set.mem_preimage, Set.mem_univ, iff_true]; exact x.property
     let H_R := G.induce R
     let Q (c : H_R.ConnectedComponent) : Set W := Subtype.val '' (c.supp : Set R)
-    have hQ_sub (c : H_R.ConnectedComponent) : Q c ⊆ R := by rintro _ ⟨x, -, rfl⟩; exact x.2
+    have hQ_sub (c : H_R.ConnectedComponent) : Q c ⊆ R := by rintro _ ⟨x, -, rfl⟩; exact x.property
     have hQ_nt (c : H_R.ConnectedComponent) : (Q c).Nontrivial := by
       obtain ⟨x₀, hx₀⟩ := c.nonempty_supp
-      have hv_not_K : x₀.1 ∉ K := fun h ↦ x₀.2 (Or.inl h)
+      have hv_not_K : x₀.val ∉ K := fun h ↦ x₀.property (Or.inl h)
       obtain ⟨w, hadj, hw_not_K⟩ :=
-        Set.not_subset.mp (fun hsub ↦ x₀.2 (Or.inr ⟨hv_not_K, hsub⟩) : ¬ G.neighborSet x₀.1 ⊆ K)
+        Set.not_subset.mp (fun hsub ↦ x₀.property
+            (Or.inr ⟨hv_not_K, hsub⟩) : ¬ G.neighborSet x₀.val ⊆ K)
       have hwR : w ∈ R := fun hwP₀ ↦ hwP₀.elim hw_not_K fun hwS ↦ hv_not_K (hwS.2 hadj.symm)
-      exact ⟨x₀.1, ⟨x₀, hx₀, rfl⟩, w,
+      exact ⟨x₀.val, ⟨x₀, hx₀, rfl⟩, w,
         ⟨⟨w, hwR⟩, c.mem_supp_of_adj_mem_supp hx₀ hadj, rfl⟩, hadj.ne⟩
     have hQ_lt (c : H_R.ConnectedComponent) : Nat.card ↥(Q c) < n := by
       subst hcard; obtain ⟨k₀, hk₀⟩ := hK_bic.nonempty
@@ -992,7 +999,7 @@ private lemma ks_partition_aux :
       let _ : Fintype ↥(Q c) := Fintype.ofFinite ↥(Q c)
       rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
       refine Fintype.card_lt_of_injective_of_notMem Subtype.val Subtype.coe_injective (b := k₀) ?_
-      rintro ⟨x, hx⟩; rw [← hx] at hk₀_not; exact hk₀_not x.2
+      rintro ⟨x, hx⟩; rw [← hx] at hk₀_not; exact hk₀_not x.property
     have hQ_ih (c : H_R.ConnectedComponent) :
         ∃ parts_c : Set (Set ↥(Q c)),
           parts_c.Finite ∧ parts_c.PairwiseDisjoint id ∧ ⋃₀ parts_c = Set.univ ∧
@@ -1010,7 +1017,8 @@ private lemma ks_partition_aux :
       have subR {Z : Set W}
           (hZ : Z ∈ ⋃ c : H_R.ConnectedComponent,
             (fun A : Set ↥(Q c) ↦ Subtype.val '' A) '' parts_c c) : Z ⊆ R := by
-        obtain ⟨c, A, -, rfl⟩ := Set.mem_iUnion.mp hZ; rintro _ ⟨x, -, rfl⟩; exact hQ_sub c x.2
+        obtain ⟨c, A, -, rfl⟩ :=
+            Set.mem_iUnion.mp hZ; rintro _ ⟨x, -, rfl⟩; exact hQ_sub c x.property
       rcases hX with rfl | hXR <;> rcases hY with rfl | hYR
       · exact absurd rfl hXY
       · exact disjoint_compl_right.mono_right (subR hYR)
@@ -1023,7 +1031,7 @@ private lemma ks_partition_aux :
             (hpc_disj c₁ hA₁ hA₂ fun heq ↦ hXY (heq ▸ rfl))
         · rw [Function.onFun, id_eq, id_eq, Set.disjoint_left]
           rintro _ ⟨x₁, -, rfl⟩ ⟨x₂, -, hx⟩
-          obtain ⟨r₁, hr₁, hr₁_eq⟩ := x₁.2; obtain ⟨r₂, hr₂, hr₂_eq⟩ := x₂.2
+          obtain ⟨r₁, hr₁, hr₁_eq⟩ := x₁.property; obtain ⟨r₂, hr₂, hr₂_eq⟩ := x₂.property
           have hr_eq : r₁ = r₂ := Subtype.ext (hr₁_eq.trans (hx.symm.trans hr₂_eq.symm))
           exact hc (ConnectedComponent.eq_of_common_vertex hr₁ (hr_eq ▸ hr₂))
     · ext v; simp only [Set.mem_sUnion, Set.mem_univ, iff_true]
@@ -1066,7 +1074,7 @@ theorem IsBipartite.exists_ks_partition [Finite V] {G : SimpleGraph V}
       hBip.exists_ks_partition_nontrivial hconn hp6 hc6
     refine ⟨parts, hfin, hdisj, huniv, fun P hP ↦ ?_,
       fun P hP ↦ ⟨(hprop P hP).2.1, (hprop P hP).2.2⟩⟩
-    obtain ⟨x⟩ := (hprop P hP).2.1.nonempty; exact ⟨x.1, x.2⟩
+    obtain ⟨x⟩ := (hprop P hP).2.1.nonempty; exact ⟨x.val, x.property⟩
   · have : Subsingleton V := not_nontrivial_iff_subsingleton.mp hnt
     obtain ⟨v₀⟩ := hconn.nonempty
     refine ⟨{Set.univ}, Set.finite_singleton _, Set.pairwiseDisjoint_singleton _ _,

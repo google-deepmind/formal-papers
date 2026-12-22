@@ -75,6 +75,12 @@ contractions for finite block maps, and the Collatz–Wielandt optimal diagonal 
   `Matrix.exists_pos_collatzQuotient_eq_perronRoot_of_isIrreducible`.
 * `Matrix.exists_smallGain_lyapunov_witness_finTwo`,
   `Matrix.exists_isZMatrix_pos_diag_not_isNonsingularMMatrix_finTwo`.
+
+## References
+
+* Qing He, Jingwei Hu, Zhennan Zhou, *A structure preserving numerical scheme for Fokker-Planck
+  equations of structured neural networks with learning rules*, arXiv:2109.04667 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -206,13 +212,11 @@ theorem perronRoot_of_isLowerTriangular [LinearOrder ι] [Nonempty ι] {L : Matr
     rw [spectralRadius_eq_of_unital]
     refine le_antisymm (iSup₂_le fun μ hμ ↦ ?_) ?_
     · obtain ⟨i, rfl⟩ := (hmem_iff μ).mp hμ
-      rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm, Complex.norm_real,
-        Real.norm_of_nonneg (hL i i)]
+      rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg (hL i i)]
       exact ENNReal.ofReal_le_ofReal (Finset.le_sup' (f := fun j ↦ L j j) (Finset.mem_univ i))
     · obtain ⟨i₀, _, hi₀⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty (fun i ↦ L i i)
       refine le_iSup₂_of_le (L i₀ i₀ : ℂ) ((hmem_iff _).mpr ⟨i₀, rfl⟩) ?_
-      rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm, Complex.norm_real,
-        Real.norm_of_nonneg (hL i₀ i₀)]
+      rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg (hL i₀ i₀)]
       exact le_of_eq (congrArg ENNReal.ofReal hi₀)
   rw [perronRoot_def, hspec_eq, ENNReal.toReal_ofReal hM_nonneg]
 

@@ -55,6 +55,12 @@ unit diagonal vector $\frac{1}{\sqrt{K}}\sum_{i < K} e_i$ aligns with $x_0 - x_*
 ## Formalization notes
 
 None.
+
+## References
+
+* Radu Ioan Boț, Dang-Khoa Nguyen, *Fast Krasnosel'skii-Mann algorithm with a convergence rate
+  of the fixed point iteration of $o\left(\frac{1}{k}\right)$*, arXiv:2206.09462 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

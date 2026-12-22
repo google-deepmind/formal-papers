@@ -168,7 +168,7 @@ private theorem trace_map_comp_reindex_finRotate {k M : Type*} [Field k]
             (finRotate (m + 1))).toLinearMap)) p =
       ∏ j : Fin (m + 1), LinearMap.toMatrix b b (F j) (p j) (p ((finRotate (m + 1)).symm j)) := by
     rw [Matrix.diag_apply, LinearMap.toMatrix_apply, Basis.piTensorProduct_apply,
-      LinearMap.comp_apply, LinearEquiv.coe_coe, PiTensorProduct.reindex_tprod,
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, PiTensorProduct.reindex_tprod,
       PiTensorProduct.map_tprod, Basis.piTensorProduct_repr_tprod_apply]
     refine Finset.prod_congr rfl fun j _ ↦ ?_
     rw [LinearMap.toMatrix_apply]
@@ -366,20 +366,20 @@ private theorem orbitFinEquiv_finRotate {ι : Type*} [Fintype ι] (σ : Equiv.Pe
 private noncomputable def orbitPerm {ι : Type*} (σ : Equiv.Perm ι)
     (O : MulAction.orbitRel.Quotient (Subgroup.zpowers σ) ι) :
     Equiv.Perm O.orbit where
-  toFun x := ⟨σ x.1,
+  toFun x := ⟨σ x.val,
     MulAction.orbitRel.Quotient.mapsTo_smul_orbit
-      (⟨σ, Subgroup.mem_zpowers σ⟩ : Subgroup.zpowers σ) O x.2⟩
-  invFun x := ⟨σ.symm x.1,
+      (⟨σ, Subgroup.mem_zpowers σ⟩ : Subgroup.zpowers σ) O x.property⟩
+  invFun x := ⟨σ.symm x.val,
     MulAction.orbitRel.Quotient.mapsTo_smul_orbit
-      (⟨σ⁻¹, Subgroup.inv_mem _ (Subgroup.mem_zpowers σ)⟩ : Subgroup.zpowers σ) O x.2⟩
-  left_inv x := Subtype.ext (σ.symm_apply_apply x.1)
-  right_inv x := Subtype.ext (σ.apply_symm_apply x.1)
+      (⟨σ⁻¹, Subgroup.inv_mem _ (Subgroup.mem_zpowers σ)⟩ : Subgroup.zpowers σ) O x.property⟩
+  left_inv x := Subtype.ext (σ.symm_apply_apply x.val)
+  right_inv x := Subtype.ext (σ.apply_symm_apply x.val)
 
 private noncomputable def orbitOp {k D ι M : Type*} [CommSemiring k] [Group D]
     [AddCommMonoid M] [Module k M] (ρ : Representation k D M) (a : TauCeti.WreathProduct D ι)
     (O : MulAction.orbitRel.Quotient (Subgroup.zpowers a.right) ι) :
     Module.End k (⨂[k] _ : O.orbit, M) :=
-  PiTensorProduct.map (fun x : O.orbit ↦ ρ (a.left x.1)) ∘ₗ
+  PiTensorProduct.map (fun x : O.orbit ↦ ρ (a.left x.val)) ∘ₗ
     (PiTensorProduct.reindex k (fun _ : O.orbit ↦ M) (orbitPerm a.right O)).toLinearMap
 
 private noncomputable def orbitRegroupEquiv {k ι M : Type*} [CommSemiring k] [Fintype ι]
@@ -403,7 +403,7 @@ private theorem orbitRegroupEquiv_conj {k D ι M : Type*} [CommSemiring k] [Grou
   intro m
   dsimp only [LinearMap.compMultilinearMap_apply, LinearEquiv.conj_apply_apply, orbitRegroupEquiv,
     LinearEquiv.trans_symm, LinearEquiv.trans_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
   rw [PiTensorProduct.reindex_symm, _root_.Equiv.symm_symm, PiTensorProduct.reindex_tprod,
     PiTensorProduct.sigmaEquiv_symm_tprod, PiTensorProduct.map_tprod]
   have hinner : (fun i : MulAction.orbitRel.Quotient (Subgroup.zpowers a.right) ι ↦
@@ -411,7 +411,7 @@ private theorem orbitRegroupEquiv_conj {k D ι M : Type*} [CommSemiring k] [Grou
         (PiTensorProduct.tprod k fun j : i.orbit ↦
           m ((MulAction.selfEquivSigmaOrbits' (Subgroup.zpowers a.right) ι).symm ⟨i, j⟩))) =
       fun i ↦ PiTensorProduct.tprod k fun j : i.orbit ↦
-        ρ (a.left j.1)
+        ρ (a.left j.val)
           (m ((MulAction.selfEquivSigmaOrbits' (Subgroup.zpowers a.right) ι).symm
             ⟨i, (orbitPerm a.right i).symm j⟩)) := by
     funext i
@@ -448,7 +448,7 @@ private theorem trace_orbitOp {k D ι M : Type*} [Field k] [Group D] [Finite ι]
     apply MultilinearMap.ext
     intro m
     dsimp only [LinearMap.compMultilinearMap_apply, LinearEquiv.conj_apply_apply, E, orbitOp,
-      LinearMap.comp_apply, LinearEquiv.coe_coe]
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     rw [PiTensorProduct.reindex_symm, PiTensorProduct.reindex_tprod,
       PiTensorProduct.reindex_tprod, PiTensorProduct.map_tprod, PiTensorProduct.reindex_tprod,
       PiTensorProduct.reindex_tprod, PiTensorProduct.map_tprod]
@@ -456,14 +456,14 @@ private theorem trace_orbitOp {k D ι M : Type*} [Field k] [Group D] [Finite ι]
     funext x
     have he_val : ∀ j : Fin (n + 1), (e j : ι) = (orbitFinEquiv a.right i n hn j : ι) :=
       fun _ ↦ rfl
-    have hval : (a.right ^ (e.symm x : ℕ)) i = x.1 := by
+    have hval : (a.right ^ (e.symm x : ℕ)) i = x.val := by
       rw [← orbitFinEquiv_apply_val a.right i n hn (e.symm x), ← he_val]
       exact congrArg Subtype.val (e.apply_symm_apply x)
     have hrot : e ((finRotate (n + 1)).symm (e.symm x)) = (orbitPerm a.right O).symm x := by
       apply (orbitPerm a.right O).injective
       rw [_root_.Equiv.apply_symm_apply]
       apply Subtype.ext
-      change a.right (e ((finRotate (n + 1)).symm (e.symm x)) : ι) = x.1
+      change a.right (e ((finRotate (n + 1)).symm (e.symm x)) : ι) = x.val
       rw [he_val, ← orbitFinEquiv_finRotate, _root_.Equiv.apply_symm_apply, ← he_val]
       exact congrArg Subtype.val (e.apply_symm_apply x)
     dsimp only [F]
@@ -756,7 +756,7 @@ theorem char_tensorInducedRepresentation (s : U.LeftTransversal)
     exact LinearMap.ext (U.tensorInducedRepresentation_apply s ρ g)
   rw [hpull, ρ.char_wreathTensor_eq_prod, finprod_eq_prod_of_fintype]
   refine Fintype.prod_equiv (orbitQuotientMonomialEquiv U s g) _ _ fun O ↦ ?_
-  induction O using Quotient.inductionOn' with
+  induction O using Quotient.inductionOn with
   | _ x =>
     change (U.monomialHom s g).orbitChar ρ (Quotient.mk'' x) =
       U.cosetOrbitChar ρ g (Quotient.mk'' x)
@@ -826,7 +826,7 @@ private noncomputable def singletonOrbitQuotientEquiv {g : G} (hfix : ∀ x : G 
     | negSucc n =>
       rw [zpow_negSucc, inv_smul_eq_iff, hz (n + 1)]
   left_inv _ := rfl
-  right_inv O := Quotient.inductionOn' O fun _ ↦ rfl
+  right_inv O := Quotient.inductionOn O fun _ ↦ rfl
 
 /-- Specialization to a normal finite-index subgroup `U ◁ G` at an element `u ∈ U`: every
 `⟨u⟩`-orbit on `G ⧸ U` is a singleton and the tensor-induced character at `u` is the product over

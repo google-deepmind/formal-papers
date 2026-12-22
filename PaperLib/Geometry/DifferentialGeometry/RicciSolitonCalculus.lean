@@ -3,7 +3,9 @@ module
 public import PaperLib.Geometry.DifferentialGeometry.ConformalKilling
 public import PaperLib.Geometry.DifferentialGeometry.RicciSoliton
 public import PaperLib.Geometry.Riemannian.CurvatureDecomposition
+public import TauCeti.Geometry.Manifold.IsManifold.Basic
 
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.VectorSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
@@ -65,6 +67,12 @@ geometric flow families on smooth Riemannian manifolds:
   `TauCeti.Manifold.isRicciSolitonPlus_euclideanRadial`,
   `TauCeti.Manifold.not_isRicciSoliton_euclideanAnisotropic`: Euclidean soliton and non-soliton
   witnesses.
+
+## References
+
+* Sumanjit Sarkar, Santu Dey, Arindam Bhattacharyya, *Ricci solitons and certain related metrics
+  on 3-dimensional trans-Sasakian manifold*, arXiv:2106.10722 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -204,9 +212,11 @@ theorem lieDerivMetric_mgradient_eq_two_mul_hessian {f : M → ℝ} (hf : ContMD
     (x : M) (u v : TangentSpace I x) :
     lieDerivMetric I (mgradient I f) x u v = 2 * hessian I f x u v := by
   have hf2 : ContMDiff I 𝓘(ℝ) 2 f := hf.of_le (by simp)
-  rw [lieDerivMetric_apply, ← hessian_def,
+  rw [lieDerivMetric_apply, ← I.hessian_eq_inner_leviCivitaConnection_mgradient,
     real_inner_comm (CovariantDerivative.leviCivitaConnection I M (mgradient I f) x v) u,
-    ← hessian_def, hessian_symm x hf2.contMDiffAt v u]; ring
+    ← I.hessian_eq_inner_leviCivitaConnection_mgradient,
+    hessian_symm x hf2.contMDiffAt v u]
+  ring
 
 /-- **Trace of the metric Lie derivative equals twice the divergence**: for any orthonormal basis
 `b` of `T_x M`, `∑ i, (𝓛_V g)_x(b i, b i) = 2 * div V(x)`. -/
@@ -589,10 +599,10 @@ private theorem eventuallyEq_sum_localFrameCoeff
     (e : Trivialization E (π E (TangentSpace I : M → Type _))) [MemTrivializationAtlas e]
     (b : Module.Basis (Fin (Module.finrank ℝ E)) ℝ E) {x : M} (hx : x ∈ e.baseSet)
     {F : Fin (Module.finrank ℝ E) → Π y : M, TangentSpace I y}
-    (hFeq : ∀ k, ∀ᶠ y in 𝓝 x, F k y = e.localFrame b k y)
+    (hFeq : ∀ᶠ y in 𝓝 x, ∀ k, F k y = e.localFrame b k y)
     (S : Π y : M, TangentSpace I y) :
     S =ᶠ[𝓝 x] fun y ↦ ∑ k, e.localFrameCoeff I b k y (S y) • F k y := by
-  filter_upwards [e.open_baseSet.mem_nhds hx, Filter.eventually_all.2 hFeq] with y hy hFy
+  filter_upwards [e.open_baseSet.mem_nhds hx, hFeq] with y hy hFy
   refine ((e.basisAt b hy).sum_repr (S y)).symm.trans (Finset.sum_congr rfl fun k _ ↦ ?_)
   rw [hFy k, e.localFrame_apply_of_mem_baseSet b hy,
     e.localFrameCoeff_apply_of_mem_baseSet b hy S k]
@@ -608,7 +618,7 @@ private theorem covDerivLieDerivConn_second_tensorial {V Y Z : Π x : M, Tangent
   let e := trivializationAt E (TangentSpace I : M → Type _) x
   let b := Module.finBasis ℝ E
   have hx : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' x
-  obtain ⟨F, hF, hFeq⟩ := e.exists_contMDiff_eventuallyEq_localFrame (I := I) b hx
+  obtain ⟨F, hF, hFeq⟩ := e.exists_contMDiff_eventuallyEq_localFrame (I := I) b le_rfl hx
   let c (k : Fin (Module.finrank ℝ E)) : TangentSpace I x →ₗ[ℝ] ℝ := e.localFrameCoeff I b k x
   refine ⟨∑ k, (c k).smulRight (covDerivLieDerivConn I V Y (F k) Z x), fun {X} hX ↦ ?_⟩
   let f (k : Fin (Module.finrank ℝ E)) (y : M) : ℝ := e.localFrameCoeff I b k y (X y)
@@ -735,9 +745,9 @@ theorem lieDerivRicci_eq_sum_lieDerivCurvature {ι : Type*} [Fintype ι]
   let e := trivializationAt E (TangentSpace I : M → Type _) x
   let fb := Module.finBasis ℝ E
   have hx : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' x
-  obtain ⟨F, hF, hFeq⟩ := e.exists_contMDiff_eventuallyEq_localFrame (I := I) fb hx
+  obtain ⟨F, hF, hFeq⟩ := e.exists_contMDiff_eventuallyEq_localFrame (I := I) fb le_rfl hx
   let c (k : Fin (Module.finrank ℝ E)) : TangentSpace I x →ₗ[ℝ] ℝ := e.localFrameCoeff I fb k x
-  have hFx (k : Fin (Module.finrank ℝ E)) : F k x = e.localFrame fb k x := (hFeq k).self_of_nhds
+  have hFx (k : Fin (Module.finrank ℝ E)) : F k x = e.localFrame fb k x := hFeq.self_of_nhds k
   have hdual (i j : Fin (Module.finrank ℝ E)) : c i (F j x) = if i = j then 1 else 0 := by
     rw [hFx j, localFrameCoeff_localFrame fb hx]
   have htrace : LinearMap.trace ℝ (TangentSpace I x) T =
@@ -794,7 +804,7 @@ theorem lieDerivRicci_eq_sum_lieDerivCurvature {ι : Type*} [Fintype ι]
       TotalSpace.ext rfl (heq_of_eq (cov.curvatureTensor_apply y (hF k) hY hZ))
   have hRic_ev : (fun y ↦ cov.ricciTensor y (Y y) (Z y)) =ᶠ[𝓝 x]
       fun y ↦ ∑ k, e.localFrameCoeff I fb k y (cov.curvatureTensor y (F k y) (Y y) (Z y)) := by
-    filter_upwards [e.open_baseSet.mem_nhds hx, Filter.eventually_all.2 hFeq] with y hy hFy
+    filter_upwards [e.open_baseSet.mem_nhds hx, hFeq] with y hy hFy
     rw [cov.ricciTensor_eq_sum y (e.basisAt fb hy)]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [e.localFrameCoeff_apply_of_mem_baseSet fb hy
@@ -807,16 +817,7 @@ theorem lieDerivRicci_eq_sum_lieDerivCurvature {ι : Type*} [Fintype ι]
         MDiffAt (fun y ↦ e.localFrameCoeff I fb k y
           (cov.curvatureTensor y (F k y) (Y y) (Z y))) x :=
       mdifferentiableAt_localFrameCoeff fb hx ((hS_cmd k).mdifferentiableAt (by simp)) k
-    have hfun : (fun y ↦ ∑ k, e.localFrameCoeff I fb k y
-          (cov.curvatureTensor y (F k y) (Y y) (Z y))) =
-        ∑ k, fun y ↦ e.localFrameCoeff I fb k y
-          (cov.curvatureTensor y (F k y) (Y y) (Z y)) := by ext y; simp
-    have hH : HasMFDerivAt I 𝓘(ℝ)
-        (∑ k, fun y ↦ e.localFrameCoeff I fb k y (cov.curvatureTensor y (F k y) (Y y) (Z y))) x
-        (∑ k, mvfderiv I (fun y ↦ e.localFrameCoeff I fb k y
-          (cov.curvatureTensor y (F k y) (Y y) (Z y))) x) :=
-      HasMFDerivAt.sum fun k _ ↦ (hcoeff k).hasMFDerivAt
-    rw [hRic_ev.mvfderiv_eq, hfun, mvfderiv_apply_eq_mfderiv_apply, hH.mfderiv]
+    rw [hRic_ev.mvfderiv_eq, TauCeti.mvfderiv_fun_sum fun k _ ↦ hcoeff k]
     exact _root_.sum_apply ..
   have hRic_sum (u v : TangentSpace I x) :
       cov.ricciTensor x u v = ∑ k, c k (cov.curvatureTensor x (F k x) u v) := by

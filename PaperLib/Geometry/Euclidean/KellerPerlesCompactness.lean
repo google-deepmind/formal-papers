@@ -32,6 +32,12 @@ the compactness hypothesis.
   `EuclideanGeometry.halfLineFromNat_finite_hasTransversal`,
   `EuclideanGeometry.not_hasFiniteKTransversal_halfLineFromNat`: sharpness counterexample in `ℝ`
   showing that closed convex connected sets need not satisfy Keller–Perles compactness.
+
+## References
+
+* Sutanoya Chakraborty, Arijit Ghosh, Soumi Nandi, *A geometric proof of the infinite $(p,
+  q)$-theorem for hyperplane piercing*, arXiv:2402.10012 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -72,19 +78,19 @@ private lemma isCompact_stiefel (r : ℕ) :
 private lemma isClosed_and_isCompact_incidence {r : ℕ} (K : Set E) (hK : IsCompact K) :
     let P := {U : Fin r → E | Orthonormal ℝ U} × (Fin r → ℝ)
     let I : Set P :=
-      {p : P | ((AffineSubspace.kFlatOfOrthonormal p.1.1 p.2 : Set E) ∩ K).Nonempty}
+      {p : P | ((AffineSubspace.kFlatOfOrthonormal p.1.val p.2 : Set E) ∩ K).Nonempty}
     IsClosed I ∧ IsCompact I := by
   intro P I
   let Stiefel := {U : Fin r → E | Orthonormal ℝ U}
   have hS : CompactSpace Stiefel := isCompact_iff_compactSpace.mp (isCompact_stiefel r)
   have hK_space : CompactSpace K := isCompact_iff_compactSpace.mp hK
-  let Φ : Stiefel × K → P := fun ⟨U, x⟩ ↦ ⟨U, fun i ↦ ⟪U.1 i, x.1⟫_ℝ⟩
+  let Φ : Stiefel × K → P := fun ⟨U, x⟩ ↦ ⟨U, fun i ↦ ⟪U.val i, x.val⟫_ℝ⟩
   have hΦ_cont : Continuous Φ := by
     refine Continuous.prodMk continuous_fst (continuous_pi fun i ↦ ?_)
-    have h1 : Continuous (fun p : Stiefel × K ↦ p.1.1 i) :=
-      (continuous_apply i).comp (continuous_subtype_val.comp continuous_fst)
+    have h1 : Continuous (fun p : Stiefel × K ↦ p.1.val i) :=
+      (continuous_apply i).comp (continuous_subtypeVal.comp continuous_fst)
     have h2 : Continuous (fun p : Stiefel × K ↦ (p.2 : E)) :=
-      continuous_subtype_val.comp continuous_snd
+      continuous_subtypeVal.comp continuous_snd
     exact h1.inner h2
   have hrange : Set.range Φ = I := by
     ext ⟨⟨U, hU⟩, c⟩
@@ -130,14 +136,14 @@ theorem hasFiniteKTransversal_card_le_of_finite_subsets {k m : ℕ}
   let X := Fin m → OnePoint P
   have hI_closed : ∀ K : ℱ,
       IsClosed (((↑) : P → OnePoint P) ''
-        {p : P | ((AffineSubspace.kFlatOfOrthonormal p.1.1 p.2 : Set E) ∩ K.1).Nonempty}) := by
+        {p : P | ((AffineSubspace.kFlatOfOrthonormal p.1.val p.2 : Set E) ∩ K.val).Nonempty}) := by
     intro K
     rw [OnePoint.isClosed_image_coe]
-    exact isClosed_and_isCompact_incidence K.1 (hcomp K.1 K.2)
+    exact isClosed_and_isCompact_incidence K.val (hcomp K.val K.property)
   let C : ℱ → Set X := fun K ↦
     ⋃ j : Fin m, (fun z : X ↦ z j) ⁻¹'
       (((↑) : P → OnePoint P) ''
-        {p : P | ((AffineSubspace.kFlatOfOrthonormal p.1.1 p.2 : Set E) ∩ K.1).Nonempty})
+        {p : P | ((AffineSubspace.kFlatOfOrthonormal p.1.val p.2 : Set E) ∩ K.val).Nonempty})
   have hC_closed : ∀ K : ℱ, IsClosed (C K) := fun K ↦
     isClosed_iUnion_of_finite fun j ↦ (hI_closed K).preimage (continuous_apply j)
   have hfip : ∀ u : Finset ℱ, (Set.univ ∩ ⋂ K ∈ u, C K).Nonempty := by
@@ -156,32 +162,32 @@ theorem hasFiniteKTransversal_card_le_of_finite_subsets {k m : ℕ}
     let e : 𝒮_fin ≃ Fin 𝒮_fin.card :=
       (Fintype.equivFin 𝒮_fin).trans (finCongr (Fintype.card_coe 𝒮_fin))
     have hparam : ∀ S ∈ 𝒮_fin,
-        ∃ p : P, (AffineSubspace.kFlatOfOrthonormal p.1.1 p.2 : Set E) = S := fun S hS ↦ by
+        ∃ p : P, (AffineSubspace.kFlatOfOrthonormal p.1.val p.2 : Set E) = S := fun S hS ↦ by
       have hS_kflat : S ∈ kFlats E k := h𝒮_sub (h𝒮_fin.mem_toFinset.mp hS)
       obtain ⟨H, hH_flat, rfl⟩ := mem_kFlats_iff.mp hS_kflat
       obtain ⟨U, c, hU, hHeq⟩ := (AffineSubspace.isKFlat_iff_exists_orthonormal_eq hk_le).mp hH_flat
       exact ⟨⟨⟨U, hU⟩, c⟩, by rw [AffineSubspace.coe_kFlatOfOrthonormal hU, hHeq]⟩
-    let p_of : 𝒮_fin → P := fun S ↦ (hparam S.1 S.2).choose
+    let p_of : 𝒮_fin → P := fun S ↦ (hparam S.val S.property).choose
     have hp_of_eq : ∀ S : 𝒮_fin,
-        (AffineSubspace.kFlatOfOrthonormal (p_of S).1.1 (p_of S).2 : Set E) = S.1 :=
-      fun S ↦ (hparam S.1 S.2).choose_spec
+        (AffineSubspace.kFlatOfOrthonormal (p_of S).1.val (p_of S).2 : Set E) = S.val :=
+      fun S ↦ (hparam S.val S.property).choose_spec
     let z : X := fun j ↦
-      if hj : j.1 < 𝒮_fin.card then
-        ((p_of (e.symm ⟨j.1, hj⟩) : P) : OnePoint P)
+      if hj : j.val < 𝒮_fin.card then
+        ((p_of (e.symm ⟨j.val, hj⟩) : P) : OnePoint P)
       else
         OnePoint.infty
     refine ⟨z, Set.mem_univ _, Set.mem_iInter₂.mpr fun K hK ↦ ?_⟩
-    have hK_mem : K.1 ∈ ℱ₀ := Finset.mem_image_of_mem Subtype.val hK
-    obtain ⟨S, hS_mem, hKS⟩ := h𝒮_pierce K.1 hK_mem
+    have hK_mem : K.val ∈ ℱ₀ := Finset.mem_image_of_mem Subtype.val hK
+    obtain ⟨S, hS_mem, hKS⟩ := h𝒮_pierce K.val hK_mem
     have hS_fin : S ∈ 𝒮_fin := h𝒮_fin.mem_toFinset.mpr hS_mem
     let idx := e ⟨S, hS_fin⟩
-    let j : Fin m := ⟨idx.1, lt_of_lt_of_le idx.2 hcard_le⟩
+    let j : Fin m := ⟨idx.val, lt_of_lt_of_le idx.isLt hcard_le⟩
     refine Set.mem_iUnion.mpr ⟨j, ?_⟩
-    have hj_lt : j.1 < 𝒮_fin.card := idx.2
-    have hzj : z j = ((p_of (e.symm ⟨j.1, hj_lt⟩) : P) : OnePoint P) :=
+    have hj_lt : j.val < 𝒮_fin.card := idx.isLt
+    have hzj : z j = ((p_of (e.symm ⟨j.val, hj_lt⟩) : P) : OnePoint P) :=
       dite_eq_left_of_eq_true (eq_true hj_lt)
-    have he_eq : e.symm ⟨j.1, hj_lt⟩ = ⟨S, hS_fin⟩ := by
-      have hidx : (⟨j.1, hj_lt⟩ : Fin 𝒮_fin.card) = idx := Fin.ext rfl
+    have he_eq : e.symm ⟨j.val, hj_lt⟩ = ⟨S, hS_fin⟩ := by
+      have hidx : (⟨j.val, hj_lt⟩ : Fin 𝒮_fin.card) = idx := Fin.ext rfl
       rw [hidx, Equiv.symm_apply_apply]
     rw [Set.mem_preimage, hzj, he_eq]
     refine ⟨p_of ⟨S, hS_fin⟩, ?_, rfl⟩
@@ -192,8 +198,8 @@ theorem hasFiniteKTransversal_card_le_of_finite_subsets {k m : ℕ}
     have hne : z j ≠ OnePoint.infty := (Finset.mem_filter.mp hj).2
     exact not_not.mp (OnePoint.notMem_range_coe_iff.not.mpr hne)
   let flatAt : J → Set E := fun j ↦
-    let p := (hz_some j.1 j.2).choose
-    (AffineSubspace.kFlatOfOrthonormal p.1.1 p.2 : Set E)
+    let p := (hz_some j.val j.property).choose
+    (AffineSubspace.kFlatOfOrthonormal p.1.val p.2 : Set E)
   let 𝒮 : Set (Set E) := Set.range flatAt
   have h𝒮_fin : 𝒮.Finite := Set.finite_range flatAt
   have h𝒮_card : 𝒮.ncard ≤ m := by
@@ -210,9 +216,9 @@ theorem hasFiniteKTransversal_card_le_of_finite_subsets {k m : ℕ}
   rw [isKTransversal_iff, Set.isTransversal_iff]
   refine ⟨?_, ?_⟩
   · rintro _ ⟨j, rfl⟩
-    let p := (hz_some j.1 j.2).choose
-    exact mem_kFlats_iff.mpr ⟨AffineSubspace.kFlatOfOrthonormal p.1.1 p.2,
-      hrk ▸ AffineSubspace.isKFlat_kFlatOfOrthonormal p.1.2 p.2 hr_le, rfl⟩
+    let p := (hz_some j.val j.property).choose
+    exact mem_kFlats_iff.mpr ⟨AffineSubspace.kFlatOfOrthonormal p.1.val p.2,
+      hrk ▸ AffineSubspace.isKFlat_kFlatOfOrthonormal p.1.property p.2 hr_le, rfl⟩
   · intro K hK
     have hzK : z ∈ C ⟨K, hK⟩ := Set.mem_iInter.mp hz_inter ⟨K, hK⟩
     obtain ⟨j, hzj⟩ := Set.mem_iUnion.mp hzK
@@ -314,7 +320,7 @@ theorem halfLineFromNat_finite_hasTransversal (ℱ₀ : Finset (Set ℝ))
       IsKTransversal 0 (ℱ₀ : Set (Set ℝ)) 𝒮 := by
   classical
   have hex : ∀ S ∈ ℱ₀, ∃ n : ℕ, halfLineFromNat n = S := fun S hS ↦ hsub hS
-  let I : Finset ℕ := ℱ₀.attach.image fun S ↦ (hex S.1 S.2).choose
+  let I : Finset ℕ := ℱ₀.attach.image fun S ↦ (hex S.val S.property).choose
   let N : ℕ := I.sup id
   let H : AffineSubspace ℝ ℝ := AffineSubspace.mk' (N : ℝ) ⊥
   have hH_flat : H.IsKFlat 0 := AffineSubspace.isKFlat_zero_iff.mpr ⟨(N : ℝ), by
@@ -341,11 +347,12 @@ theorem not_hasFiniteKTransversal_halfLineFromNat :
   rw [Set.isTransversal_iff] at h𝒮_tr
   obtain ⟨h𝒮_sub, h𝒮_pierce⟩ := h𝒮_tr
   let pts : 𝒮 → ℝ := fun S ↦
-    (AffineSubspace.isKFlat_zero_iff.mp (mem_kFlats_iff.mp (h𝒮_sub S.2)).choose_spec.1).choose
-  have hpts_eq : ∀ S : 𝒮, S.1 = {pts S} := fun S ↦ by
+    (AffineSubspace.isKFlat_zero_iff.mp
+      (mem_kFlats_iff.mp (h𝒮_sub S.property)).choose_spec.1).choose
+  have hpts_eq : ∀ S : 𝒮, S.val = {pts S} := fun S ↦ by
     have hchoose := (AffineSubspace.isKFlat_zero_iff.mp
-      (mem_kFlats_iff.mp (h𝒮_sub S.2)).choose_spec.1).choose_spec
-    have hEq := (mem_kFlats_iff.mp (h𝒮_sub S.2)).choose_spec.2
+      (mem_kFlats_iff.mp (h𝒮_sub S.property)).choose_spec.1).choose_spec
+    have hEq := (mem_kFlats_iff.mp (h𝒮_sub S.property)).choose_spec.2
     exact hEq.symm.trans hchoose
   have hfin_pts : (Set.range pts).Finite := by
     have : Finite 𝒮 := h𝒮_fin.to_subtype

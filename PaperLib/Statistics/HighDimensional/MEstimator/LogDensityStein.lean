@@ -58,6 +58,11 @@ $\varphi(x) = x^2 / 2 + \log(2\pi) / 2$.
 - `ProbabilityTheory.stdGaussianRealPotential`,
   `ProbabilityTheory.logDensityMeasure_stdGaussianRealPotential`: standard Gaussian witness
   identifying `logDensityMeasure stdGaussianRealPotential = gaussianReal 0 1` with $B = 1$.
+
+## References
+
+* Pierre C. Bellec, Takuya Koriyama, *Error estimation and adaptive tuning for unregularized
+  robust M-estimator*, arXiv:2312.13257 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -768,7 +773,7 @@ theorem integral_deriv_mul_eq_integral_deriv_logDensityMeasure_of_lipschitzWith
       (by simp))
   have hg_seq_M : ∀ k x, |g_seq k x| ≤ M := fun k x ↦ by
     have hmem := (ρ k).normed_convolution_mem_Icc (μ := volume) hgL.continuous.locallyIntegrable
-      (fun y ↦ abs_le.1 (hgM y)) x
+      (Eventually.of_forall fun y ↦ abs_le.1 (hgM y)) x
     exact abs_le.2 hmem
   have hg_seq_L : ∀ k x, |deriv (g_seq k) x| ≤ L := fun k x ↦ by
     rw [← Real.norm_eq_abs, ← fderiv_apply_one_eq_deriv]
@@ -778,16 +783,11 @@ theorem integral_deriv_mul_eq_integral_deriv_logDensityMeasure_of_lipschitzWith
     integral_deriv_mul_eq_integral_deriv_logDensityMeasure_of_contDiff
       hφ hB (hg_smooth k) (hg_seq_M k) (hg_seq_L k)
   have hw_lhs : Integrable (fun x ↦ deriv φ x * Real.exp (-φ x)) volume := hint_φ'
-  have hgw_lhs : Integrable (fun x ↦ g x • (deriv φ x * Real.exp (-φ x))) volume := by
-    refine (hw_lhs.norm.const_mul M).mono' ?_ (Eventually.of_forall fun x ↦ ?_)
-    · exact hgL.continuous.aestronglyMeasurable.smul hw_lhs.aestronglyMeasurable
-    · rw [norm_smul, Real.norm_eq_abs]
-      exact mul_le_mul_of_nonneg_right (hgM x) (norm_nonneg _)
   have hlhs_tendsto : Tendsto
       (fun k ↦ ∫ x, deriv φ x * g_seq k x ∂(logDensityMeasure φ)) atTop
       (𝓝 (∫ x, deriv φ x * g x ∂(logDensityMeasure φ))) := by
     have hconv := ContDiffBump.tendsto_integral_normed_convolution_smul
-      hgL.uniformContinuous hρ_out hw_lhs hgw_lhs
+      hgL.uniformContinuous hρ_out hw_lhs
     simp_rw [integral_logDensityMeasure_real hm, smul_eq_mul] at hconv ⊢
     convert hconv using 2 with k
     · refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_); ring
@@ -930,7 +930,7 @@ private lemma infinitePi_map_fin_val {ν : Measure ℝ} [IsProbabilityMeasure ν
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   simp only [t, i.isLt, dite_true]
 
-/-- **High-dimensional score concentration** (`\label{lem:phi_concentrates}`): if $z_1, \dots, z_n$
+/-- **High-dimensional score concentration**: if $z_1, \dots, z_n$
 are i.i.d. with density $\exp(-\varphi(z))$ where $\varphi$ is $C^2$ and $|\varphi''(x)| \le B$,
 then $\lim_{n \to \infty} \mathbb{P}(\sum_{i=1}^n \varphi'(z_i)^2 \le n(B + 1)) = 1$. -/
 theorem tendsto_measureReal_sum_deriv_sq_le {φ : ℝ → ℝ} {B : ℝ}

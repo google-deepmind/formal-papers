@@ -27,6 +27,11 @@ two-sided reference cube pullback scaling.
 - `FiniteElement.norm_sq_eq_sum_sobolevSeminorm_sq`, `FiniteElement.sobolevSeminorm_restrictL_le`,
   `FiniteElement.sobolevSeminorm_of_contDiffOn`, `FiniteElement.qmp_affine_restrict`,
   `FiniteElement.exists_pullback_openBox`
+
+## References
+
+* Xin Li, *On the dimension of splines spaces over T-meshes with smoothing cofactor-conformality
+  method*, arXiv:1210.5312 (2012) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -505,14 +510,14 @@ theorem sobolevSeminorm_le_norm (U : Opens (EuclideanSpace ℝ (Fin n))) (k m : 
 /-- Pythagorean decomposition `‖u‖_{W^{m,2}(U)}^2 = ∑ k ∈ range (m + 1), |u|_{H^k(U)}^2`. -/
 theorem norm_sq_eq_sum_sobolevSeminorm_sq (U : Opens (EuclideanSpace ℝ (Fin n))) :
     ∀ (m : ℕ) (u : TauCeti.Wkp volume U 2 m),
-      ‖u‖ ^ 2 = ∑ k : Fin (m + 1), (sobolevSeminorm U k.1 m (Nat.le_of_lt_succ k.2) u) ^ 2
+      ‖u‖ ^ 2 = ∑ k : Fin (m + 1), (sobolevSeminorm U k.val m (Nat.le_of_lt_succ k.isLt) u) ^ 2
   | 0, u => by simp [sobolevSeminorm]
   | m + 1, u => by
     rw [TauCeti.Wkp.norm_sq_eq_norm_lowerOrder_sq_add_norm_iteratedGradient_sq m u,
       norm_sq_eq_sum_sobolevSeminorm_sq U m (TauCeti.Wkp.lowerOrder m u),
       Fin.sum_univ_castSucc (n := m + 1)]
-    have hlast : sobolevSeminorm U (Fin.last (m + 1)).1 (m + 1)
-        (Nat.le_of_lt_succ (Fin.last (m + 1)).2) u = ‖TauCeti.Wkp.iteratedGradient m u‖ := by
+    have hlast : sobolevSeminorm U (Fin.last (m + 1)).val (m + 1)
+        (Nat.le_of_lt_succ (Fin.last (m + 1)).isLt) u = ‖TauCeti.Wkp.iteratedGradient m u‖ := by
       simp [sobolevSeminorm_succ_order]
     rw [hlast]; congr 1
     refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -668,8 +673,9 @@ private theorem exists_pullback_affine_forward {U V : Opens (EuclideanSpace ℝ 
       have hmemV := TauCeti.Wkp.memLp_iteratedFDeriv_of_contDiffOn m u' hg hu' i hi
       have hle := eLpNorm_iteratedFDeriv_comp_affine_le e c g V i (hUV ▸ hmeas)
       rw [← hUV] at hle
-      exact lt_of_le_of_lt hle (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
-        (ENNReal.mul_lt_top hfac_ne_top.lt_top hmemV.eLpNorm_lt_top))
+      exact (inhmgELpNorm_eq_eLpNorm (by norm_num)).trans_lt
+        (lt_of_le_of_lt hle (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
+          (ENNReal.mul_lt_top hfac_ne_top.lt_top hmemV.eLpNorm_lt_top)))
     obtain ⟨w', hw'⟩ := TauCeti.Wkp.exists_value_ae_eq_of_contDiffOn
       (mu := volume) (Omega := U) (p := 2) m hgcomp hmem
     refine ⟨w', hw', fun i him ↦ ?_⟩
@@ -697,7 +703,7 @@ private theorem exists_pullback_affine_forward {U V : Opens (EuclideanSpace ℝ 
     (mu := volume) (Omega := V) (p := 2) (by norm_num) m u
   choose w hw hwnorm using fun j ↦ hsmooth ((hf j).of_le (by simp)) (v j) (hvf j)
   let K : ℝ := ∑ i : Fin (m + 1),
-    (‖(e : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))‖ ^ i.1 * D) ^ 2
+    (‖(e : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))‖ ^ i.val * D) ^ 2
   have hK0 : 0 ≤ K := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
   have hdiff : ∀ j l, ‖w j - w l‖ ≤ √K * ‖v j - v l‖ := by
     intro j l
@@ -725,8 +731,8 @@ private theorem exists_pullback_affine_forward {U V : Opens (EuclideanSpace ℝ 
     refine le_of_pow_le_pow_left₀ two_ne_zero (mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg _)) ?_
     rw [norm_sq_eq_sum_sobolevSeminorm_sq U m wsub, mul_pow, Real.sq_sqrt hK0, Finset.sum_mul]
     refine Finset.sum_le_sum fun i _ ↦ ?_
-    have hi := (hsub_bound i.1 (Nat.le_of_lt_succ i.2)).trans
-      (mul_le_mul_of_nonneg_left (sobolevSeminorm_le_norm V i.1 m (Nat.le_of_lt_succ i.2) _)
+    have hi := (hsub_bound i.val (Nat.le_of_lt_succ i.isLt)).trans
+      (mul_le_mul_of_nonneg_left (sobolevSeminorm_le_norm V i.val m (Nat.le_of_lt_succ i.isLt) _)
         (mul_nonneg (pow_nonneg (norm_nonneg _) _) hD_nn))
     simpa [mul_pow] using pow_le_pow_left₀ (sobolevSeminorm_nonneg _ _ _ _ _) hi 2
   have hcauchy : CauchySeq w := by

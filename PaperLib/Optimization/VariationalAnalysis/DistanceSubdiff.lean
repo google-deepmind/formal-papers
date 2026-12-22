@@ -48,6 +48,12 @@ subtransversality:
 - `VariationalAnalysis.innerLimitingSubdiff_infDist_pair_neg_one_one_zero`,
   `VariationalAnalysis.subdifferential_infDist_pair_neg_one_one_zero`,
   `VariationalAnalysis.areSubtransversalAt_coordSubspaces_finTwo`.
+
+## References
+
+* Amos Uderzo, *On some optimality conditions for a class of problems in mathematical
+  programming with equilibrium constraints*, arXiv:2210.08606 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

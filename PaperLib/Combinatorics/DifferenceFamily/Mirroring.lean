@@ -64,6 +64,11 @@ triple-difference correlation signatures, fast computable `List ℕ` verificatio
   `Finset.not_isDifferenceFamily_mirror_zmod_thirteen`,
   `Finset.isRelativeDifferenceFamily_mirror_zmod_fifteen`,
   `Finset.not_areMultiplierEquiv_mirror_zmod_fifteen`, `Finset.mirrorCount_zmod_thirteen_fifteen`.
+
+## References
+
+* Ivan Hetman, *Steiner systems S(2,6,121/126), S(2,7,169) based on difference families*,
+  arXiv:2401.08274 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -390,12 +395,12 @@ theorem card_reducedMirrorMasks {t : ℕ} [NeZero t] :
   | zero => exact absurd rfl (NeZero.ne 0)
   | succ n =>
     have hequiv : {s : Fin (n + 1) → Bool // s 0 = false} ≃ (Fin n → Bool) :=
-      { toFun := fun s ↦ Fin.tail s.1
+      { toFun := fun s ↦ Fin.tail s.val
         invFun := fun f ↦ ⟨Fin.cons false f, rfl⟩
         left_inv := fun s ↦ Subtype.ext (by
           ext i
           cases i using Fin.cases with
-          | zero => exact s.2.symm
+          | zero => exact s.property.symm
           | succ j => rfl)
         right_inv := fun f ↦ by ext i; rfl }
     rw [Fintype.card_congr hequiv, Fintype.card_fun, Fintype.card_bool, Fintype.card_fin,
@@ -1014,7 +1019,7 @@ private lemma sortedInterCount_listTripleCodes_eq {v r₁ r₂ : ℕ} (hv : 0 < 
 private lemma offDiag_range_perm (t : ℕ) :
     ((List.range t).flatMap fun i ↦
         (List.range t).filterMap fun j ↦ if i = j then none else some (i, j) : Multiset (ℕ × ℕ)) =
-      ((Finset.univ : Finset (Fin t)).offDiag.val.map fun p ↦ (p.1.1, p.2.1)) := by
+      ((Finset.univ : Finset (Fin t)).offDiag.val.map fun p ↦ (p.1.val, p.2.val)) := by
   have hnodup_lhs : ((List.range t).flatMap fun i ↦
       (List.range t).filterMap fun j ↦ if i = j then none else some (i, j)).Nodup := by
     refine List.nodup_flatMap.mpr ⟨fun i _ ↦ ?_, ?_⟩
@@ -1038,7 +1043,7 @@ private lemma offDiag_range_perm (t : ℕ) :
       simp only [Option.some.injEq] at hj₁ hj₂
       exact hab (congrArg Prod.fst (hj₁.trans hj₂.symm))
   have hnodup_rhs :
-      ((Finset.univ : Finset (Fin t)).offDiag.val.map fun p ↦ (p.1.1, p.2.1)).Nodup :=
+      ((Finset.univ : Finset (Fin t)).offDiag.val.map fun p ↦ (p.1.val, p.2.val)).Nodup :=
     (Finset.univ : Finset (Fin t)).offDiag.nodup.map fun p₁ p₂ heq ↦
       Prod.ext (Fin.ext (congrArg Prod.fst heq)) (Fin.ext (congrArg Prod.snd heq))
   refine (Multiset.Nodup.ext (Multiset.coe_nodup.mpr hnodup_lhs) hnodup_rhs).mpr fun p ↦ ?_
@@ -1058,8 +1063,9 @@ private lemma offDiag_range_perm (t : ℕ) :
     exact hij (congrArg Fin.val heq)
   · rintro ⟨⟨a, b⟩, hab, rfl⟩
     rw [Finset.mem_val, Finset.mem_offDiag] at hab
-    refine ⟨a.1, List.mem_range.mpr a.2, List.mem_filterMap.mpr ⟨b.1, List.mem_range.mpr b.2, ?_⟩⟩
-    have hne : a.1 ≠ b.1 := fun h ↦ hab.2.2 (Fin.ext h)
+    refine ⟨a.val, List.mem_range.mpr a.isLt, List.mem_filterMap.mpr ⟨b.val, List.mem_range.mpr
+        b.isLt, ?_⟩⟩
+    have hne : a.val ≠ b.val := fun h ↦ hab.2.2 (Fin.ext h)
     simp [hne]
 
 private lemma list_getD_eq_getElem {α : Type*} (d : α) :
@@ -1075,7 +1081,7 @@ theorem ofList_listFamilyTripleSig_eq {v t : ℕ} (hv : 0 < v) (rs : List (ℕ �
     (hblocks : ∀ B ∈ blocks, B.Nodup ∧ ∀ x ∈ B, x < v) :
     (listFamilyTripleSig v rs blocks : Multiset (List ℕ)) =
       Finset.familyTripleMatchSig (rs.map fun r ↦ ((r.1 : ℤ), (r.2 : ℤ)))
-        (fun i : Fin t ↦ listBlockToZMod v (blocks.getD i.1 [])) := by
+        (fun i : Fin t ↦ listBlockToZMod v (blocks.getD i.val [])) := by
   subst hlen
   let baseCodes := blocks.map (listTripleCodes v 1 1)
   let idxs := List.range blocks.length
@@ -1108,16 +1114,16 @@ theorem ofList_listFamilyTripleSig_eq {v t : ℕ} (hv : 0 < v) (rs : List (ℕ �
   rw [List.map_map]
   refine List.map_congr_left fun r _ ↦ ?_
   dsimp [Function.comp_def]
-  have hi_mem : blocks.getD p.1.1 [] ∈ blocks := by
-    rw [list_getD_eq_getElem _ _ _ p.1.2]
+  have hi_mem : blocks.getD p.1.val [] ∈ blocks := by
+    rw [list_getD_eq_getElem _ _ _ p.1.isLt]
     exact List.getElem_mem _
-  have hj_mem : blocks.getD p.2.1 [] ∈ blocks := by
-    rw [list_getD_eq_getElem _ _ _ p.2.2]
+  have hj_mem : blocks.getD p.2.val [] ∈ blocks := by
+    rw [list_getD_eq_getElem _ _ _ p.2.isLt]
     exact List.getElem_mem _
-  have hbase : baseCodes.getD p.1.1 [] = listTripleCodes v 1 1 (blocks.getD p.1.1 []) := by
-    have hlt : p.1.1 < baseCodes.length := by simp [baseCodes, p.1.2]
+  have hbase : baseCodes.getD p.1.val [] = listTripleCodes v 1 1 (blocks.getD p.1.val []) := by
+    have hlt : p.1.val < baseCodes.length := by simp [baseCodes, p.1.isLt]
     rw [list_getD_eq_getElem _ _ _ hlt, List.getElem_map,
-      list_getD_eq_getElem _ _ _ p.1.2]
+      list_getD_eq_getElem _ _ _ p.1.isLt]
   rw [hbase]
   exact sortedInterCount_listTripleCodes_eq hv (hblocks _ hi_mem).1 (hblocks _ hi_mem).2
     (hblocks _ hj_mem).1 (hblocks _ hj_mem).2
@@ -1136,8 +1142,8 @@ theorem not_areMultiplierEquiv_of_listFamilyTripleSig_ne {v t : ℕ} (hv : 0 < v
     (hb₂ : ∀ B ∈ b₂, B.Nodup ∧ ∀ x ∈ B, x < v)
     (hne : listFamilyTripleSig v rs b₁ ≠ listFamilyTripleSig v rs b₂) :
     ¬ Finset.AreMultiplierEquiv
-        (fun i : Fin t ↦ listBlockToZMod v (b₁.getD i.1 []))
-        (fun i : Fin t ↦ listBlockToZMod v (b₂.getD i.1 [])) := by
+        (fun i : Fin t ↦ listBlockToZMod v (b₁.getD i.val []))
+        (fun i : Fin t ↦ listBlockToZMod v (b₂.getD i.val [])) := by
   intro hequiv
   have hsig := hequiv.familyTripleMatchSig_eq (rs.map fun r ↦ ((r.1 : ℤ), (r.2 : ℤ)))
   rw [← ofList_listFamilyTripleSig_eq hv rs hlen₁ hb₁,
@@ -1156,7 +1162,7 @@ namespace Finset
 section Witnesses
 
 private lemma listBlockToZMod_pair_eq {v : ℕ} (a b : List ℕ) :
-    (fun i : Fin 2 ↦ ZMod.listBlockToZMod v ([a, b].getD i.1 [])) =
+    (fun i : Fin 2 ↦ ZMod.listBlockToZMod v ([a, b].getD i.val [])) =
       ![ZMod.listBlockToZMod v a, ZMod.listBlockToZMod v b] := by
   ext i x
   fin_cases i <;> simp
@@ -1234,12 +1240,12 @@ theorem not_isDifferenceFamily_mirror_zmod_thirteen :
   have hnot := ZMod.not_areMultiplierEquiv_of_listFamilyTripleSig_ne (v := 13) (t := 2)
     (by decide) [(1, 1), (2, 2)] (b₁ := [[0, 1, 4], [0, 2, 7]])
     (b₂ := [[0, 1, 2], [0, 3, 6]]) rfl rfl (by decide) (by decide) hne
-  have heq₁ : (fun i : Fin 2 ↦ ZMod.listBlockToZMod 13 ([[0, 1, 4], [0, 2, 7]].getD i.1 [])) =
+  have heq₁ : (fun i : Fin 2 ↦ ZMod.listBlockToZMod 13 ([[0, 1, 4], [0, 2, 7]].getD i.val [])) =
       ![({0, 1, 4} : Finset (ZMod 13)), {0, 2, 7}] := by
     rw [listBlockToZMod_pair_eq]
     ext i x
     fin_cases i <;> simp [ZMod.mem_listBlockToZMod_iff, eq_comm]
-  have heq₂ : (fun i : Fin 2 ↦ ZMod.listBlockToZMod 13 ([[0, 1, 2], [0, 3, 6]].getD i.1 [])) =
+  have heq₂ : (fun i : Fin 2 ↦ ZMod.listBlockToZMod 13 ([[0, 1, 2], [0, 3, 6]].getD i.val [])) =
       ![({0, 1, 2} : Finset (ZMod 13)), {0, 3, 6}] := by
     rw [listBlockToZMod_pair_eq]
     ext i x
@@ -1327,12 +1333,12 @@ theorem not_areMultiplierEquiv_mirror_zmod_fifteen :
   have hnot := ZMod.not_areMultiplierEquiv_of_listFamilyTripleSig_ne (v := 15) (t := 2)
     (by decide) [(1, 1), (2, 2)] (b₁ := [[0, 7, 9], [0, 11, 12]])
     (b₂ := [[0, 2, 9], [0, 11, 12]]) rfl rfl (by decide) (by decide) hne
-  have heq₁ : (fun i : Fin 2 ↦ ZMod.listBlockToZMod 15 ([[0, 7, 9], [0, 11, 12]].getD i.1 [])) =
+  have heq₁ : (fun i : Fin 2 ↦ ZMod.listBlockToZMod 15 ([[0, 7, 9], [0, 11, 12]].getD i.val [])) =
       ![({0, 7, 9} : Finset (ZMod 15)), {0, 11, 12}] := by
     rw [listBlockToZMod_pair_eq]
     ext i x
     fin_cases i <;> simp [ZMod.mem_listBlockToZMod_iff, eq_comm]
-  have heq₂ : (fun i : Fin 2 ↦ ZMod.listBlockToZMod 15 ([[0, 2, 9], [0, 11, 12]].getD i.1 [])) =
+  have heq₂ : (fun i : Fin 2 ↦ ZMod.listBlockToZMod 15 ([[0, 2, 9], [0, 11, 12]].getD i.val [])) =
       ![({0, 2, 9} : Finset (ZMod 15)), {0, 11, 12}] := by
     rw [listBlockToZMod_pair_eq]
     ext i x

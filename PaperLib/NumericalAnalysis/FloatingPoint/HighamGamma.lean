@@ -34,8 +34,7 @@ low-precision format constants:
 3. **FP8 low-precision constants, precision hierarchy, and `Fin 2` witness**: significand
    precisions, unit roundoffs, and machine epsilons for FP8 E4M3 ($p = 4$) and FP8 E5M2 ($p = 3$),
    strict antitonicity of `unitRoundoff` (`unitRoundoff_strictAnti`) and strict ordering from
-   `binary64` through `binary32`, `binary16`, `fp8E4M3`, and `fp8E5M2`, plus a nontrivial
-   `Fin 2 × Fin 2` witness (`exists_flMatMul_highamTildeGamma_witness_fin_two`).
+   `binary64` through `binary32`, `binary16`, `fp8E4M3`, and `fp8E5M2`.
 
 ## Main declarations
 
@@ -59,8 +58,12 @@ low-precision format constants:
   `FloatingPoint.fp8E5M2MachineEps`, `FloatingPoint.binary64UnitRoundoff_lt_binary32UnitRoundoff`,
   `FloatingPoint.binary32UnitRoundoff_lt_binary16UnitRoundoff`,
   `FloatingPoint.binary16UnitRoundoff_lt_fp8E4M3UnitRoundoff`,
-  `FloatingPoint.fp8E4M3UnitRoundoff_lt_fp8E5M2UnitRoundoff`,
-  `FloatingPoint.exists_flMatMul_highamTildeGamma_witness_fin_two`.
+  `FloatingPoint.fp8E4M3UnitRoundoff_lt_fp8E5M2UnitRoundoff`.
+
+## References
+
+* Erin Carson, Ieva Daužickaitė, *Single-pass Nyström approximation in mixed precision*,
+  arXiv:2205.13355 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,8 +77,8 @@ namespace FloatingPoint
 section HighamTildeGamma
 
 /-- Higham's scaled rounding-error constant `γ̃_n^(c)(u) = c * n * u / (1 - c * n * u)`. -/
-noncomputable def highamTildeGamma (c : ℝ) (n : ℕ) (u : ℝ) : ℝ :=
-  c * (n : ℝ) * u / (1 - c * (n : ℝ) * u)
+@[expose] noncomputable def highamTildeGamma (c : ℝ) (n : ℕ) (u : ℝ) : ℝ :=
+  gammaReal (c * (n : ℝ)) u
 
 /-- Definitional expansion of `FloatingPoint.highamTildeGamma`. -/
 theorem highamTildeGamma_def (c : ℝ) (n : ℕ) (u : ℝ) :
@@ -83,8 +86,7 @@ theorem highamTildeGamma_def (c : ℝ) (n : ℕ) (u : ℝ) :
 
 /-- `highamTildeGamma c n u` agrees with `gammaReal (c * (n : ℝ)) u`. -/
 theorem highamTildeGamma_eq_gammaReal (c : ℝ) (n : ℕ) (u : ℝ) :
-    highamTildeGamma c n u = gammaReal (c * (n : ℝ)) u := by
-  rw [highamTildeGamma_def, gammaReal_def]
+    highamTildeGamma c n u = gammaReal (c * (n : ℝ)) u := by rfl
 
 @[simp, grind =] theorem highamTildeGamma_one (n : ℕ) (u : ℝ) :
     highamTildeGamma 1 n u = gammaConst n u := by
@@ -540,7 +542,7 @@ open scoped Matrix.Norms.L2Operator in
    `1 < (5 : ℝ) * fp8E5M2MachineEps`), whereas at `n = 9` we have
    `1 < (9 : ℝ) * fp8E5M2UnitRoundoff` and `gammaConst 9 fp8E5M2UnitRoundoff < 0`, showing
    sharpness of the denominator hypothesis `(n : ℝ) * u < 1`. -/
-theorem exists_flMatMul_highamTildeGamma_witness_fin_two :
+private theorem exists_flMatMul_highamTildeGamma_witness_fin_two :
     ∃ (A Q : Matrix (Fin 2) (Fin 2) ℝ) (δ η : Fin 2 → Fin 2 → Fin 2 → ℝ),
       A ≠ 0 ∧ Qᵀ * Q = 1 ∧
       (∀ i k j, |δ i k j| ≤ fp8E5M2UnitRoundoff) ∧

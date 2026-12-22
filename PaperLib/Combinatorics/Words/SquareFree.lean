@@ -31,6 +31,11 @@ symmetry, and Brandenburg's exponential lower and upper bounds (`6 * 1.032 ^ n` 
 - `List.ternarySquareFreeWords`, `List.ternarySquareFreeCount`, `List.ternarySquareFreeWords01`,
   `List.brinkhuisW0`, `List.brinkhuisW1`, `List.brinkhuisSubst`,
   `List.ternarySquareFreeCount_lower_bound`, `List.ternarySquareFreeCount_upper_bound`.
+
+## References
+
+* Duaa Abdullah, Jasem Hamoud, *Dynamic and Programmatic Analysis of Fibonacci Word Density*,
+  arXiv:2504.04087 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -763,20 +768,20 @@ private lemma brinkhuisSubst_block_slice (v : List (Fin 3)) (c : Fin v.length �
 theorem brinkhuisSubst_injective {v₁ v₂ : List (Fin 3)} (hlen : v₁.length = v₂.length)
     {c₁ : Fin v₁.length → Bool} {c₂ : Fin v₂.length → Bool}
     (h : brinkhuisSubst v₁ c₁ = brinkhuisSubst v₂ c₂) :
-    v₁ = v₂ ∧ ∀ i : Fin v₁.length, c₁ i = c₂ ⟨i.1, hlen ▸ i.2⟩ := by
+    v₁ = v₂ ∧ ∀ i : Fin v₁.length, c₁ i = c₂ ⟨i.val, hlen ▸ i.isLt⟩ := by
   have hpoint : ∀ (k : ℕ) (hk : k < v₁.length),
       c₁ ⟨k, hk⟩ = c₂ ⟨k, hlen ▸ hk⟩ ∧ v₁[k] = v₂[k]'(hlen ▸ hk) := by
     intro k hk; have hblk := congrArg (fun l ↦ (l.drop (18 * k)).take 18) h
     rw [brinkhuisSubst_block_slice v₁ c₁ hk,
       brinkhuisSubst_block_slice v₂ c₂ (hlen ▸ hk)] at hblk
     exact brinkhuisBlock_inj _ _ _ _ hblk
-  exact ⟨ext_getElem hlen fun k hk _ ↦ (hpoint k hk).2, fun i ↦ (hpoint i.1 i.2).1⟩
+  exact ⟨ext_getElem hlen fun k hk _ ↦ (hpoint k hk).2, fun i ↦ (hpoint i.val i.isLt).1⟩
 private def brinkhuisPref11List : List (List (Fin 3)) :=
   ([false, true] : List Bool).flatMap fun c ↦
     ([0, 1, 2] : List (Fin 3)).map fun x ↦ (brinkhuisBlock c x).take 11
 private lemma brinkhuis_two_block_no_nonaligned_pref11 :
     ∀ (c₀ c₁ : Bool) (a : Fin 3) (off : Fin 17),
-      ((brinkhuisBlock c₀ 0 ++ brinkhuisBlock c₁ a).drop (off.1 + 1)).take 11 ∉
+      ((brinkhuisBlock c₀ 0 ++ brinkhuisBlock c₁ a).drop (off.val + 1)).take 11 ∉
         brinkhuisPref11List := by decide
 private lemma mem_brinkhuisPref11List (c : Bool) (x : Fin 3) :
     (brinkhuisBlock c x).take 11 ∈ brinkhuisPref11List := by
@@ -1104,7 +1109,7 @@ private lemma ternarySquareFreeCount_ge_brinkhuis {n : ℕ} (hn : 54 ≤ n) :
   have h18q : 18 * q ≤ n := Nat.mul_div_le n 18; have hn18 : n < 18 * (q + 1) := by omega
   let mkWord : Equiv.Perm (Fin 3) × Bool × (Fin q → Bool) → List (Fin 3) := fun ⟨σ, b, c⟩ ↦
     let v' := infPrefix (if b then ternarySquareFreeInfAlt else ternarySquareFreeInf) (q + 1)
-    let c' : Fin v'.length → Bool := fun i ↦ if h : i.1 < q then c ⟨i.1, h⟩ else false
+    let c' : Fin v'.length → Bool := fun i ↦ if h : i.val < q then c ⟨i.val, h⟩ else false
     ((brinkhuisSubst v' c').take n).map σ
   have hcard_prod : (Finset.univ : Finset (Equiv.Perm (Fin 3) × Bool × (Fin q → Bool))).card =
       6 * 2 * 2 ^ q := by
@@ -1116,7 +1121,7 @@ private lemma ternarySquareFreeCount_ge_brinkhuis {n : ℕ} (hn : 54 ≤ n) :
   · rintro ⟨σ, b, c⟩ _; rw [Finset.mem_coe, mem_ternarySquareFreeWords_iff]
     let baseSeq := if b then ternarySquareFreeInfAlt else ternarySquareFreeInf
     let v' := infPrefix baseSeq (q + 1)
-    let c' : Fin v'.length → Bool := fun i ↦ if h : i.1 < q then c ⟨i.1, h⟩ else false
+    let c' : Fin v'.length → Bool := fun i ↦ if h : i.val < q then c ⟨i.val, h⟩ else false
     have hsf_base : InfiniteWord.IsSquareFree baseSeq := by
       cases b <;> [exact isSquareFree_ternarySquareFreeInf;
         exact isSquareFree_ternarySquareFreeInfAlt]
@@ -1132,7 +1137,7 @@ private lemma ternarySquareFreeCount_ge_brinkhuis {n : ℕ} (hn : 54 ≤ n) :
       dsimp only [mkWord]
       let baseSeq := if b then ternarySquareFreeInfAlt else ternarySquareFreeInf
       let v' := infPrefix baseSeq (q + 1)
-      let c' : Fin v'.length → Bool := fun i ↦ if h : i.1 < q then c ⟨i.1, h⟩ else false
+      let c' : Fin v'.length → Bool := fun i ↦ if h : i.val < q then c ⟨i.val, h⟩ else false
       have hv'0 : v'[0]'(by simp [v']) = 0 := by
         have h3 : v'.take 3 = infPrefix baseSeq 3 := by
           simp [v', infPrefix_take, Nat.min_eq_left (by omega : 3 ≤ q + 1)]
@@ -1158,7 +1163,7 @@ private lemma ternarySquareFreeCount_ge_brinkhuis {n : ℕ} (hn : 54 ≤ n) :
     rw [take_take, take_take, Nat.min_eq_left h18q] at h18q_eq
     have htake_q : ∀ (b : Bool) (c : Fin q → Bool),
         (brinkhuisSubst (infPrefix (if b then ternarySquareFreeInfAlt else ternarySquareFreeInf)
-          (q + 1)) (fun i ↦ if h : i.1 < q then c ⟨i.1, h⟩ else false)).take (18 * q) =
+          (q + 1)) (fun i ↦ if h : i.val < q then c ⟨i.val, h⟩ else false)).take (18 * q) =
           brinkhuisWord (infPrefix (if b then ternarySquareFreeInfAlt else ternarySquareFreeInf) q)
             (fun i ↦ if h : i < q then c ⟨i, h⟩ else false) := fun b c ↦ by
       rw [brinkhuisSubst_eq_brinkhuisWord, brinkhuisWord_take_mul _ _ (by simp)]
@@ -1185,9 +1190,9 @@ private lemma ternarySquareFreeCount_ge_brinkhuis {n : ℕ} (hn : 54 ≤ n) :
         exact hne rfl]
     subst hb_eq
     have hc_fun : c₁ = c₂ := by
-      ext i; have hblk := congrArg (fun l ↦ (l.drop (18 * i.1)).take 18) h18q_eq
+      ext i; have hblk := congrArg (fun l ↦ (l.drop (18 * i.val)).take 18) h18q_eq
       rw [brinkhuisWord_block_slice _ _ (by simp), brinkhuisWord_block_slice _ _ (by simp)] at hblk
-      have hc0 := (brinkhuisBlock_inj _ _ _ _ hblk).1; simpa [i.2] using hc0
+      have hc0 := (brinkhuisBlock_inj _ _ _ _ hblk).1; simpa [i.isLt] using hc0
     subst hc_fun; rfl
 /-- **Brandenburg lower bound**: for every `n ≥ 3`,
 `6 * (1.032 : ℝ) ^ n ≤ ternarySquareFreeCount n`. -/

@@ -49,6 +49,11 @@ and its steady counterpart $-\bigl(\varepsilon U'' - U U'\bigr) = F_0'$:
 * `PDE.periodicViscousBurgers_zero_force`, `PDE.steadyViscousBurgers_zero_force`,
   `PDE.exists_inviscid_periodic_steady_nonunique`,
   `PDE.not_uniform_steady_bound_independent_of_mean`.
+
+## References
+
+* Quansen Jiu, Yuhan Cao, *Periodic Solutions to the Steady Viscous Burgers Equation: A
+  Constructive Example*, arXiv:2608.05677 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

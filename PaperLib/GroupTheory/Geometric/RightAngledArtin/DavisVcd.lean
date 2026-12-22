@@ -33,6 +33,12 @@ Umbrella and exact-vcd theorem module for Davis's formula (`vcd_ℤ(W(Γ)) = n +
 - `SimpleGraph.witness_virtualCohomologicalDimension_cycleGraph_five`: concrete `[Nontrivial]`
   positive witness `vcd_ℤ(W(C₅)) = 2`, together with negative witness
   `vcd_ℤ(W(⊥_{Fin 2})) ≠ 2`.
+
+## References
+
+* Jean-Francois Lafont, Barry Minemyer, Gangotryi Sorcar, Matthew Stover, Joseph Wells, *High
+  dimensional hyperbolic Coxeter groups that virtually fiber*, arXiv:2502.12906 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -50,8 +56,8 @@ private lemma hasCohomologicalDimensionLE_of_le {G : Type} [Group G]
     Rep.HasCohomologicalDimensionLE ℤ A n := by
   let S : Subgroup B := A.subgroupOf B
   have e : A ≃* S :=
-    { toFun := fun x ↦ ⟨⟨x.1, hAB x.2⟩, x.2⟩
-      invFun := fun y ↦ ⟨y.1.1, y.2⟩
+    { toFun := fun x ↦ ⟨⟨x.val, hAB x.property⟩, x.property⟩
+      invFun := fun y ↦ ⟨y.val.val, y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_mul' := fun _ _ ↦ rfl }
@@ -67,7 +73,7 @@ theorem cohomologicalDimension_davisQuotient_eq
     (hSig : (TopCat.of Γ.cliqueComplex.Realization).HasCohomDimLE n)
     (hcompl : ∀ σ ∈ Γ.cliqueComplex, σ.Nonempty →
       (TopCat.of { y : Γ.cliqueComplex.Realization |
-        ¬ ((y.1.support : Set V) ⊆ σ) }).HasCohomDimLE n)
+        ¬ ((y.val.support : Set V) ⊆ σ) }).HasCohomDimLE n)
     (hCl : ¬ Limits.IsZero ((TopCat.of Γ.cliqueComplex.Realization).singularCohomology
       (ModuleCat.of ℤ ℤ) ℤ (ModuleCat.of ℤ ℤ) n))
     {Λ : Subgroup Γ.RightAngledCoxeterGroup} [Λ.FiniteIndex] (hnorm : Λ.Normal)
@@ -103,7 +109,7 @@ theorem virtualCohomologicalDimension_racg_eq
     (hSig : (TopCat.of Γ.cliqueComplex.Realization).HasCohomDimLE n)
     (hcompl : ∀ σ ∈ Γ.cliqueComplex, σ.Nonempty →
       (TopCat.of { y : Γ.cliqueComplex.Realization |
-        ¬ ((y.1.support : Set V) ⊆ σ) }).HasCohomDimLE n)
+        ¬ ((y.val.support : Set V) ⊆ σ) }).HasCohomDimLE n)
     (hCl : ¬ Limits.IsZero ((TopCat.of Γ.cliqueComplex.Realization).singularCohomology
       (ModuleCat.of ℤ ℤ) ℤ (ModuleCat.of ℤ ℤ) n)) :
     TauCeti.TateCohomology.virtualCohomologicalDimension ℤ Γ.RightAngledCoxeterGroup =
@@ -132,12 +138,12 @@ theorem virtualCohomologicalDimension_racg_eq
   have hΛ_tf : IsMulTorsionFree Λ := by
     rw [isMulTorsionFree_iff_not_isOfFinOrder] at htf₀ ⊢
     intro x hx_ne hx
-    have hx' : (⟨x.1, (inf_le_left : Λ ≤ Λ₀) x.2⟩ : Λ₀) ≠ 1 := fun h1 ↦
-      hx_ne (Subtype.ext (congrArg Subtype.val h1 : x.1 = 1))
+    have hx' : (⟨x.val, (inf_le_left : Λ ≤ Λ₀) x.property⟩ : Λ₀) ≠ 1 := fun h1 ↦
+      hx_ne (Subtype.ext (congrArg Subtype.val h1 : x.val = 1))
     apply htf₀ hx'
     rw [isOfFinOrder_iff_pow_eq_one] at hx ⊢
     obtain ⟨k, hk, hxk⟩ := hx
-    exact ⟨k, hk, Subtype.ext (congrArg Subtype.val hxk : x.1 ^ k = 1)⟩
+    exact ⟨k, hk, Subtype.ext (congrArg Subtype.val hxk : x.val ^ k = 1)⟩
   have hΛ_ker : Λ ≤ Γ.racgParityHom.ker := le_trans inf_le_left hker₀
   have hΛ_r : ∀ g ∈ Λ, g ≠ 1 → 2 * Nat.card V < Γ.rightAngledCoxeterSystem.length g :=
     fun g hg hg1 ↦ hr₀ g ((inf_le_left : Λ ≤ Λ₀) hg) hg1
@@ -165,7 +171,7 @@ theorem exists_quotient_cohomologicalDimension_eq_and_not_isZero_int
     (hSig : (TopCat.of Γ.cliqueComplex.Realization).HasCohomDimLE n)
     (hcompl : ∀ σ ∈ Γ.cliqueComplex, σ.Nonempty →
       (TopCat.of { y : Γ.cliqueComplex.Realization |
-        ¬ ((y.1.support : Set V) ⊆ σ) }).HasCohomDimLE n)
+        ¬ ((y.val.support : Set V) ⊆ σ) }).HasCohomDimLE n)
     (hCl : ¬ Limits.IsZero ((TopCat.of Γ.cliqueComplex.Realization).singularCohomology
       (ModuleCat.of ℤ ℤ) ℤ (ModuleCat.of ℤ ℤ) n))
     (r : ℕ) (hr_ge : 2 * Nat.card V ≤ r) :
@@ -218,11 +224,11 @@ private lemma hasCohomDimLE_zero_of_finite_discrete {S : Type} [Finite S]
     refine ⟨fun c ↦ ?_⟩
     let c' : _root_.AbstractSimplicialComplex.RealizationCell K k :=
       (_root_.AbstractSimplicialComplex.realizationCellEquiv K k) c
-    have hc_mem : c'.1.1 ∈ K := c'.1.2
+    have hc_mem : c'.val.val ∈ K := c'.val.property
     rw [TauCeti.AbstractSimplicialComplex.mem_bot] at hc_mem
     obtain ⟨v, hv⟩ := hc_mem
     have hcard := congrArg Finset.card hv
-    rw [Finset.card_singleton, c'.2] at hcard
+    rw [Finset.card_singleton, c'.property] at hcard
     omega
   let CC := TauCeti.cellularChainComplex (Set.univ : Set K.Realization) (ModuleCat.of ℤ ℤ)
   let YC := CC.linearYonedaObj ℤ (ModuleCat.of ℤ (ULift.{0} ℤ))
@@ -250,13 +256,14 @@ private lemma hasCohomDimLE_zero_of_finite_discrete {S : Type} [Finite S]
     Topology.CWComplex.skeletonLT_zero_eq_empty (C := (Set.univ : Set K.Realization))
   let fPair : TauCeti.complexBasePair (Set.univ : Set K.Realization) ⟶
       TopPair.ofSubset (X := TopCat.of K.Realization) (∅ : Set K.Realization) :=
-    TopPair.ofHom (TopCat.ofHom ⟨fun x ↦ x.1, continuous_subtype_val⟩)
-      (TopCat.ofHom ⟨fun x ↦ ⟨x.1, hbase.subset x.2⟩, continuous_subtype_val.subtype_mk _⟩)
+    TopPair.ofHom (TopCat.ofHom ⟨fun x ↦ x.val, continuous_subtypeVal⟩)
+      (TopCat.ofHom ⟨fun x ↦ ⟨x.val, hbase.subset x.property⟩, continuous_subtypeVal.subtype_mk _⟩)
       (by ext; rfl)
   let gPair : TopPair.ofSubset (X := TopCat.of K.Realization) (∅ : Set K.Realization) ⟶
       TauCeti.complexBasePair (Set.univ : Set K.Realization) :=
     TopPair.ofHom (TopCat.ofHom ⟨fun x ↦ ⟨x, Set.mem_univ _⟩, continuous_id.subtype_mk _⟩)
-      (TopCat.ofHom ⟨fun x ↦ ⟨x.1, hbase.symm.subset x.2⟩, continuous_subtype_val.subtype_mk _⟩)
+      (TopCat.ofHom ⟨fun x ↦ ⟨x.val, hbase.symm.subset x.property⟩,
+          continuous_subtypeVal.subtype_mk _⟩)
       (by ext; rfl)
   let ePair : TauCeti.complexBasePair (Set.univ : Set K.Realization) ≅
       TopPair.ofSubset (X := TopCat.of K.Realization) (∅ : Set K.Realization) :=
@@ -292,60 +299,60 @@ private lemma hasCohomDimLE_metricSphere_cycleGraph_five
     exact this s hs3 hpair
   have hfin : Finite (K.metricSphere σ) := by
     let f : K.metricSphere σ → { s : Finset (Fin 5) // s.card = 2 } := fun y ↦ by
-      have hsum : ∑ v ∈ σ, y.1.1.1 v = (1 / 2 : ℝ) := y.2
-      have hmem : y.1.1.1.support ∈ K := (K.combBall_le σ) y.1.2
-      have hcard_le : y.1.1.1.support.card ≤ 2 := hle2 _ hmem
-      have hcard_ge : 2 ≤ y.1.1.1.support.card := by
+      have hsum : ∑ v ∈ σ, y.val.val.val v = (1 / 2 : ℝ) := y.property
+      have hmem : y.val.val.val.support ∈ K := (K.combBall_le σ) y.val.property
+      have hcard_le : y.val.val.val.support.card ≤ 2 := hle2 _ hmem
+      have hcard_ge : 2 ≤ y.val.val.val.support.card := by
         by_contra hlt
-        have htot : ∑ v ∈ y.1.1.1.support, y.1.1.1 v = 1 :=
-          _root_.AbstractSimplicialComplex.Realization.sum_eq_one ⊤ y.1.1
-        have h1 : y.1.1.1.support.card = 1 := by
-          have : 0 < y.1.1.1.support.card := by
+        have htot : ∑ v ∈ y.val.val.val.support, y.val.val.val v = 1 :=
+          _root_.AbstractSimplicialComplex.Realization.sum_eq_one ⊤ y.val.val
+        have h1 : y.val.val.val.support.card = 1 := by
+          have : 0 < y.val.val.val.support.card := by
             by_contra h0
             rw [Nat.not_lt, Nat.le_zero, Finset.card_eq_zero] at h0
             simp [h0] at htot
           omega
         obtain ⟨u, hu⟩ := Finset.card_eq_one.mp h1
-        have hyu : y.1.1.1 u = 1 := by
-          rw [← Finset.sum_singleton (f := fun v ↦ y.1.1.1 v) u, ← hu]; exact htot
-        have hsum_u : ∑ v ∈ σ, y.1.1.1 v = if u ∈ σ then 1 else 0 := by
-          rw [← Finset.sum_inter_add_sum_sdiff σ y.1.1.1.support]
-          have hd : ∑ v ∈ σ \ y.1.1.1.support, y.1.1.1 v = 0 :=
+        have hyu : y.val.val.val u = 1 := by
+          rw [← Finset.sum_singleton (f := fun v ↦ y.val.val.val v) u, ← hu]; exact htot
+        have hsum_u : ∑ v ∈ σ, y.val.val.val v = if u ∈ σ then 1 else 0 := by
+          rw [← Finset.sum_inter_add_sum_sdiff σ y.val.val.val.support]
+          have hd : ∑ v ∈ σ \ y.val.val.val.support, y.val.val.val v = 0 :=
             Finset.sum_eq_zero fun v hv ↦
               Finsupp.notMem_support_iff.mp (Finset.mem_sdiff.mp hv).2
           rw [hd, add_zero, hu]
           by_cases huσ : u ∈ σ <;> simp [huσ, hyu]
         rw [hsum_u] at hsum
         split_ifs at hsum <;> norm_num at hsum
-      exact ⟨y.1.1.1.support, le_antisymm hcard_le hcard_ge⟩
+      exact ⟨y.val.val.val.support, le_antisymm hcard_le hcard_ge⟩
     refine Finite.of_injective f fun ⟨y₁, hy₁⟩ ⟨y₂, hy₂⟩ hfeq ↦ by
       apply _root_.AbstractSimplicialComplex.metricSphere_ext
-      have hsup : y₁.1.1.support = y₂.1.1.support := congrArg Subtype.val hfeq
-      have hcard2 : y₂.1.1.support.card = 2 := (f ⟨y₂, hy₂⟩).2
+      have hsup : y₁.val.val.support = y₂.val.val.support := congrArg Subtype.val hfeq
+      have hcard2 : y₂.val.val.support.card = 2 := (f ⟨y₂, hy₂⟩).property
       obtain ⟨u, v, huv, hsup1⟩ := Finset.card_eq_two.mp (hsup ▸ hcard2)
-      have hsum_eq : ∀ y : (K.combBall σ).Realization, ∑ w ∈ σ, y.1.1 w =
-          ∑ w ∈ y.1.1.support, (if w ∈ σ then y.1.1 w else 0) := fun y ↦ by
-        rw [← Finset.sum_inter_add_sum_sdiff σ y.1.1.support]
-        have hd : ∑ w ∈ σ \ y.1.1.support, y.1.1 w = 0 :=
+      have hsum_eq : ∀ y : (K.combBall σ).Realization, ∑ w ∈ σ, y.val.val w =
+          ∑ w ∈ y.val.val.support, (if w ∈ σ then y.val.val w else 0) := fun y ↦ by
+        rw [← Finset.sum_inter_add_sum_sdiff σ y.val.val.support]
+        have hd : ∑ w ∈ σ \ y.val.val.support, y.val.val w = 0 :=
           Finset.sum_eq_zero fun w hw ↦
             Finsupp.notMem_support_iff.mp (Finset.mem_sdiff.mp hw).2
         rw [hd, add_zero, ← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.inter_comm]
-      have hs1 : ∑ w ∈ y₁.1.1.support, (if w ∈ σ then y₁.1.1 w else 0) = 1 / 2 :=
+      have hs1 : ∑ w ∈ y₁.val.val.support, (if w ∈ σ then y₁.val.val w else 0) = 1 / 2 :=
         (hsum_eq y₁).symm.trans hy₁
-      have hs2 : ∑ w ∈ y₂.1.1.support, (if w ∈ σ then y₂.1.1 w else 0) = 1 / 2 :=
+      have hs2 : ∑ w ∈ y₂.val.val.support, (if w ∈ σ then y₂.val.val w else 0) = 1 / 2 :=
         (hsum_eq y₂).symm.trans hy₂
       rw [hsup1, Finset.sum_pair huv] at hs1
       rw [← hsup, hsup1, Finset.sum_pair huv] at hs2
-      have htot1 : y₁.1.1 u + y₁.1.1 v = 1 := by
-        have hsum1 : ∑ w ∈ y₁.1.1.support, y₁.1.1 w = 1 :=
-          _root_.AbstractSimplicialComplex.Realization.sum_eq_one ⊤ y₁.1
+      have htot1 : y₁.val.val u + y₁.val.val v = 1 := by
+        have hsum1 : ∑ w ∈ y₁.val.val.support, y₁.val.val w = 1 :=
+          _root_.AbstractSimplicialComplex.Realization.sum_eq_one ⊤ y₁.val
         rwa [hsup1, Finset.sum_pair huv] at hsum1
-      have htot2 : y₂.1.1 u + y₂.1.1 v = 1 := by
-        have hsum2 : ∑ w ∈ y₂.1.1.support, y₂.1.1 w = 1 :=
-          _root_.AbstractSimplicialComplex.Realization.sum_eq_one ⊤ y₂.1
+      have htot2 : y₂.val.val u + y₂.val.val v = 1 := by
+        have hsum2 : ∑ w ∈ y₂.val.val.support, y₂.val.val w = 1 :=
+          _root_.AbstractSimplicialComplex.Realization.sum_eq_one ⊤ y₂.val
         rwa [← hsup, hsup1, Finset.sum_pair huv] at hsum2
       intro x
-      by_cases hx_sup : x ∈ y₂.1.1.support
+      by_cases hx_sup : x ∈ y₂.val.val.support
       · rw [← hsup, hsup1] at hx_sup
         rcases Finset.mem_insert.mp hx_sup with rfl | hx_v
         · by_cases huσ : x ∈ σ <;> by_cases hvσ : v ∈ σ
@@ -359,7 +366,7 @@ private lemma hasCohomDimLE_metricSphere_cycleGraph_five
           · simp [huσ, hvσ] at hs1 hs2; linarith
           · simp [huσ, hvσ] at hs1 hs2; linarith
           · simp [huσ, hvσ] at hs1
-      · have hx1 : x ∉ y₁.1.1.support := hsup ▸ hx_sup
+      · have hx1 : x ∉ y₁.val.val.support := hsup ▸ hx_sup
         rw [Finsupp.notMem_support_iff.mp hx1, Finsupp.notMem_support_iff.mp hx_sup]
   have : DiscreteTopology (K.metricSphere σ) := inferInstance
   exact hasCohomDimLE_zero_of_finite_discrete
@@ -373,8 +380,8 @@ theorem witness_virtualCohomologicalDimension_cycleGraph_five :
       TauCeti.TateCohomology.virtualCohomologicalDimension ℤ
         (⊥ : SimpleGraph (Fin 2)).RightAngledCoxeterGroup ≠ (2 : ℕ∞) := by
   let e5 : Fin 5 ≃ ZMod 5 :=
-    { toFun := fun i ↦ (i.1 : ZMod 5), invFun := fun i ↦ ⟨i.val, ZMod.val_lt i⟩,
-      left_inv := fun i ↦ Fin.ext (by simp [ZMod.val_natCast_of_lt i.2]),
+    { toFun := fun i ↦ (i.val : ZMod 5), invFun := fun i ↦ ⟨i.val, ZMod.val_lt i⟩,
+      left_inv := fun i ↦ Fin.ext (by simp [ZMod.val_natCast_of_lt i.isLt]),
       right_inv := fun i ↦ by simp }
   have hc5_iff : ∀ S : Finset (Fin 5), S ∈ (cycleGraph 5).cliqueComplex ↔
       (∃ i : ZMod 5, S = {⟨i.val, ZMod.val_lt i⟩}) ∨
@@ -386,20 +393,20 @@ theorem witness_virtualCohomologicalDimension_cycleGraph_five :
     decide
   let eqvOrder : { S : Finset (Fin 5) // S ∈ (cycleGraph 5).cliqueComplex } ≃o
       { σ : Finset (ZMod 5) // σ ∈ AbstractCubeComplex.cycleCubeComplex 5 } :=
-    { toFun := fun S ↦ ⟨S.1.image e5, by
+    { toFun := fun S ↦ ⟨S.val.image e5, by
         rw [AbstractCubeComplex.mem_cycleCubeComplex_iff]
-        rcases (hc5_iff S.1).mp S.2 with ⟨i, hi⟩ | ⟨i, hi⟩
+        rcases (hc5_iff S.val).mp S.property with ⟨i, hi⟩ | ⟨i, hi⟩
         · exact .inl ⟨i, by rw [hi, Finset.image_singleton]; simp [e5]⟩
         · exact .inr ⟨i, by rw [hi]; simp [e5]⟩⟩
-      invFun := fun σ ↦ ⟨σ.1.image e5.symm, by
+      invFun := fun σ ↦ ⟨σ.val.image e5.symm, by
         rw [hc5_iff]
-        rcases (AbstractCubeComplex.mem_cycleCubeComplex_iff.mp σ.2) with ⟨i, hi⟩ | ⟨i, hi⟩
+        rcases (AbstractCubeComplex.mem_cycleCubeComplex_iff.mp σ.property) with ⟨i, hi⟩ | ⟨i, hi⟩
         · exact .inl ⟨i, by rw [hi, Finset.image_singleton]; rfl⟩
         · exact .inr ⟨i, by rw [hi]; simp [e5]⟩⟩
       left_inv := fun S ↦ Subtype.ext (by simp [Finset.image_image])
       right_inv := fun σ ↦ Subtype.ext (by simp [Finset.image_image])
       map_rel_iff' := fun {S₁ S₂} ↦ by
-        change S₁.1.image e5 ⊆ S₂.1.image e5 ↔ S₁.1 ⊆ S₂.1
+        change S₁.val.image e5 ⊆ S₂.val.image e5 ↔ S₁.val ⊆ S₂.val
         exact ⟨fun h x hx ↦ by
           obtain ⟨y, hy, hyx⟩ := Finset.mem_image.mp (h (Finset.mem_image_of_mem _ hx))
           exact (e5.injective hyx) ▸ hy, Finset.image_subset_image⟩ }
@@ -414,7 +421,7 @@ theorem witness_virtualCohomologicalDimension_cycleGraph_five :
         (k := 5) (by decide))
   have hcompl : ∀ σ ∈ (cycleGraph 5).cliqueComplex, σ.Nonempty →
       (TopCat.of { y : (cycleGraph 5).cliqueComplex.Realization |
-        ¬ ((y.1.support : Set (Fin 5)) ⊆ σ) }).HasCohomDimLE 1 := fun σ hσ hne ↦
+        ¬ ((y.val.support : Set (Fin 5)) ⊆ σ) }).HasCohomDimLE 1 := fun σ hσ hne ↦
     AbstractSimplicialComplex.hasCohomDimLE_compl_simplex_of_hasCohomDimLE_metricSphere
       (cycleGraph 5).cliqueComplex hσ hne hSig
       (hasCohomDimLE_metricSphere_cycleGraph_five σ)
@@ -439,7 +446,7 @@ theorem witness_virtualCohomologicalDimension_cycleGraph_five :
         (⊥ : SimpleGraph (Fin 2)).rightAngledCoxeterSystem.length g :=
       fun g hg hg1 ↦ lt_of_le_of_lt (by simp) (hr g hg hg1)
     have hbot : (⊥ : SimpleGraph (Fin 2)).cliqueComplex = ⊥ := by
-      apply _root_.AbstractSimplicialComplex.eq_bot_of_surjective_singleton
+      rw [_root_.AbstractSimplicialComplex.eq_bot_iff_surjective_singleton]
       rintro ⟨S, hS⟩
       obtain ⟨hSne, hScl⟩ := SimpleGraph.mem_cliqueComplex_iff.mp hS
       have hcard : S.card ≤ 1 := Finset.card_le_one.mpr fun a ha b hb ↦ by
@@ -456,28 +463,28 @@ theorem witness_virtualCohomologicalDimension_cycleGraph_five :
         (hasCohomDimLE_zero_of_finite_discrete (S := Fin 2))
     have hcompl0 : ∀ σ ∈ (⊥ : SimpleGraph (Fin 2)).cliqueComplex, σ.Nonempty →
         (TopCat.of { y : (⊥ : SimpleGraph (Fin 2)).cliqueComplex.Realization |
-          ¬ ((y.1.support : Set (Fin 2)) ⊆ σ) }).HasCohomDimLE 0 := by
+          ¬ ((y.val.support : Set (Fin 2)) ⊆ σ) }).HasCohomDimLE 0 := by
       intro σ hσ hne
       refine AbstractSimplicialComplex.hasCohomDimLE_compl_simplex_of_hasCohomDimLE_metricSphere
         _ hσ hne hSig0 ?_
       have : IsEmpty ((⊥ : SimpleGraph (Fin 2)).cliqueComplex.metricSphere σ) := by
         refine ⟨fun ⟨y, hy⟩ ↦ ?_⟩
-        have hmem : y.1.1.support ∈ (⊥ : _root_.AbstractSimplicialComplex (Fin 2)) :=
-          hbot ▸ ((⊥ : SimpleGraph (Fin 2)).cliqueComplex.combBall_le σ) y.2
+        have hmem : y.val.val.support ∈ (⊥ : _root_.AbstractSimplicialComplex (Fin 2)) :=
+          hbot ▸ ((⊥ : SimpleGraph (Fin 2)).cliqueComplex.combBall_le σ) y.property
         rw [TauCeti.AbstractSimplicialComplex.mem_bot] at hmem
         obtain ⟨u, hu⟩ := hmem
-        have hyu : y.1.1 u = 1 := by
-          rw [← Finset.sum_singleton (f := fun v ↦ y.1.1 v) u, ← hu]
-          exact _root_.AbstractSimplicialComplex.Realization.sum_eq_one ⊤ y.1
-        have hsum_u : ∑ v ∈ σ, y.1.1 v = if u ∈ σ then 1 else 0 := by
-          rw [← Finset.sum_inter_add_sum_sdiff σ y.1.1.support]
-          have hd : ∑ v ∈ σ \ y.1.1.support, y.1.1 v = 0 :=
+        have hyu : y.val.val u = 1 := by
+          rw [← Finset.sum_singleton (f := fun v ↦ y.val.val v) u, ← hu]
+          exact _root_.AbstractSimplicialComplex.Realization.sum_eq_one ⊤ y.val
+        have hsum_u : ∑ v ∈ σ, y.val.val v = if u ∈ σ then 1 else 0 := by
+          rw [← Finset.sum_inter_add_sum_sdiff σ y.val.val.support]
+          have hd : ∑ v ∈ σ \ y.val.val.support, y.val.val v = 0 :=
             Finset.sum_eq_zero fun v hv ↦
               Finsupp.notMem_support_iff.mp (Finset.mem_sdiff.mp hv).2
           rw [hd, add_zero, hu]
           by_cases huσ : u ∈ σ <;> simp [huσ, hyu]
         have heq := hy
-        change ∑ v ∈ σ, y.1.1 v = 1 / 2 at heq
+        change ∑ v ∈ σ, y.val.val v = 1 / 2 at heq
         rw [hsum_u] at heq
         split_ifs at heq <;> norm_num at heq
       exact TopCat.hasCohomDimLE_of_isEmpty _

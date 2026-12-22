@@ -810,7 +810,7 @@ theorem IsProjectiveDeltaMeasurable.isProjectiveDelta_graph
     exact ⟨fun h ⟨U, hU⟩ ↦ by have := h U hU; tauto, fun h U hU ↦ by have := h ⟨U, hU⟩; tauto⟩
   rw [hgraph]
   refine IsProjectiveDelta.iInter fun U ↦ ?_
-  have hU_open : IsOpen (U : Set Y) := hBbasis.isOpen U.2
+  have hU_open : IsOpen (U : Set Y) := hBbasis.isOpen U.property
   have hfU : IsProjectiveDelta n (f ⁻¹' (U : Set Y)) :=
     hf (U : Set Y) (MeasurableSpace.measurableSet_generateFrom hU_open)
   have hU_delta : IsProjectiveDelta n (U : Set Y) := by

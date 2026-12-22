@@ -28,6 +28,11 @@ isomorphism invariance, and non-vacuity separation witnesses.
   determine equal vertex-color multisets.
 - Separation and indistinguishability witnesses: `SimpleGraph.exists_wlColor_path3_separation`,
   `SimpleGraph.exists_wlColorMultiset_eq_not_iso`.
+
+## References
+
+* Yong-Min Shin, Sun-Woo Kim, Won-Yong Shin, *PAGE: Prototype-Based Model-Level Explanations for
+  Graph Neural Networks*, arXiv:2210.17159 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

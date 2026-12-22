@@ -347,21 +347,21 @@ theorem norm_realMatrixActVec3C_le_of_entry_bound {A : Matrix (Fin 3) (Fin 3) �
     _ = (3 * K * ‖w‖) ^ 2 := by ring
 
 private lemma multiIndicesLe_three_one_cases (α : multiIndicesLe 3 1) :
-    α.1 = 0 ∨ ∃ k : Fin 3, α.1 = unitMultiIndex k := by
-  by_cases hα0 : α.1 = 0
+    α.val = 0 ∨ ∃ k : Fin 3, α.val = unitMultiIndex k := by
+  by_cases hα0 : α.val = 0
   · exact Or.inl hα0
   · right
-    have hsum_le : multiIndexAbs α.1 ≤ 1 := mem_multiIndicesLe.mp α.2
-    obtain ⟨k₀, hk₀_pos⟩ : ∃ k₀ : Fin 3, 0 < α.1 k₀ := by
+    have hsum_le : multiIndexAbs α.val ≤ 1 := mem_multiIndicesLe.mp α.property
+    obtain ⟨k₀, hk₀_pos⟩ : ∃ k₀ : Fin 3, 0 < α.val k₀ := by
       by_contra hall; push Not at hall
       exact hα0 (funext fun k ↦ Nat.le_zero.mp (hall k))
     refine ⟨k₀, funext fun k ↦ ?_⟩
     by_cases hk : k = k₀
     · subst hk
-      have hle1 : α.1 k ≤ 1 := (Finset.single_le_sum (f := α.1) (fun _ _ ↦ Nat.zero_le _)
+      have hle1 : α.val k ≤ 1 := (Finset.single_le_sum (f := α.val) (fun _ _ ↦ Nat.zero_le _)
         (Finset.mem_univ k)).trans hsum_le
       rw [unitMultiIndex_self]; omega
-    · have h2 : α.1 k₀ + α.1 k ≤ multiIndexAbs α.1 := by
+    · have h2 : α.val k₀ + α.val k ≤ multiIndexAbs α.val := by
         rw [multiIndexAbs_apply]
         exact Finset.add_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ k₀)
           (Finset.mem_univ k) (Ne.symm hk)
@@ -482,12 +482,12 @@ theorem exists_hasComplexSobolevJetVecOn_realMatrixActVec3C {S : Set Euclid3} (h
     fun k x ↦ Matrix.of fun i j ↦ partialDerivReal k (fun y ↦ M y i j) x
   let q : Euclid3 → Vec3C := fun x ↦ realMatrixActVec3C (M x) (v x)
   let Q : multiIndicesLe 3 1 → Euclid3 → Vec3C := fun α x ↦
-    if α.1 = 0 then q x
-    else if 0 < α.1 0 then realMatrixActVec3C (dM 0 x) (v x) + realMatrixActVec3C (M x) (V α x)
-    else if 0 < α.1 1 then realMatrixActVec3C (dM 1 x) (v x) + realMatrixActVec3C (M x) (V α x)
+    if α.val = 0 then q x
+    else if 0 < α.val 0 then realMatrixActVec3C (dM 0 x) (v x) + realMatrixActVec3C (M x) (V α x)
+    else if 0 < α.val 1 then realMatrixActVec3C (dM 1 x) (v x) + realMatrixActVec3C (M x) (V α x)
     else realMatrixActVec3C (dM 2 x) (v x) + realMatrixActVec3C (M x) (V α x)
   have hQ0 : Q ⟨0, by simp⟩ = q := funext fun x ↦ by simp [Q]
-  have hQk (k : Fin 3) (α : multiIndicesLe 3 1) (hα : α.1 = unitMultiIndex k) :
+  have hQk (k : Fin 3) (α : multiIndicesLe 3 1) (hα : α.val = unitMultiIndex k) :
       Q α = fun x ↦ realMatrixActVec3C (dM k x) (v x) + realMatrixActVec3C (M x) (V α x) := by
     have hne0 : unitMultiIndex k ≠ (0 : Fin 3 → ℕ) := fun h0 ↦ by
       have := congrFun h0 k; simp at this
@@ -539,7 +539,7 @@ theorem exists_hasComplexSobolevJetVecOn_realMatrixActVec3C {S : Set Euclid3} (h
               (mul_le_mul_of_nonneg_left (lpNorm_le_sobolevHmNormOn V α) (by positivity))
         _ = 3 * (M₀ + L) * sobolevHmNormOn S 1 V := by ring
   have hQ_wd : ∀ (α : multiIndicesLe 3 1) (i : Fin 3),
-      HasComplexMultiIndexWeakDeriv S α.1 (fun x ↦ q x i) (fun x ↦ Q α x i) := by
+      HasComplexMultiIndexWeakDeriv S α.val (fun x ↦ q x i) (fun x ↦ Q α x i) := by
     intro α i
     rcases multiIndicesLe_three_one_cases α with h0 | ⟨k, hk⟩
     · have hα_eq : α = ⟨0, by simp⟩ := Subtype.ext h0
@@ -689,14 +689,14 @@ theorem exists_hasComplexSobolevJetVecOn_of_hasComplexSobolevJetScalarOn_two {S 
       HasComplexSobolevJetVecOn S 1 Du V_g ∧
       sobolevHmNormOn S 1 V_g ≤ 2 * sobolevHmNormOn S 2 Φ := by
   let shift (α : multiIndicesLe 3 1) (j : Fin 3) : multiIndicesLe 3 2 :=
-    ⟨α.1 + unitMultiIndex j, by
+    ⟨α.val + unitMultiIndex j, by
       rw [mem_multiIndicesLe, multiIndexAbs_add, multiIndexAbs_unitMultiIndex]
-      exact Nat.add_le_add_right (mem_multiIndicesLe.mp α.2) 1⟩
+      exact Nat.add_le_add_right (mem_multiIndicesLe.mp α.property) 1⟩
   let V_g : multiIndicesLe 3 1 → Euclid3 → Vec3C :=
     fun α x ↦ WithLp.toLp 2 fun j : Fin 3 ↦ Φ (shift α j) x
   have hshift_inj (α : multiIndicesLe 3 1) : Function.Injective (shift α) := by
     intro j₁ j₂ h
-    have hfun : α.1 + unitMultiIndex j₁ = α.1 + unitMultiIndex j₂ := congrArg Subtype.val h
+    have hfun : α.val + unitMultiIndex j₁ = α.val + unitMultiIndex j₂ := congrArg Subtype.val h
     have hu : unitMultiIndex j₁ = unitMultiIndex j₂ := add_left_cancel hfun
     by_contra hne
     have := congrFun hu j₁
@@ -705,7 +705,7 @@ theorem exists_hasComplexSobolevJetVecOn_of_hasComplexSobolevJetScalarOn_two {S 
       Φ (shift ⟨0, by simp⟩ j) =ᵐ[volume.restrict S] fun x ↦ Du x j := by
     have h1 := (hΦ.1 (shift ⟨0, by simp⟩ j)).1
     have h2 := hDu j
-    have hshift0 : (shift ⟨0, by simp⟩ j).1 = unitMultiIndex j := zero_add (unitMultiIndex j)
+    have hshift0 : (shift ⟨0, by simp⟩ j).val = unitMultiIndex j := zero_add (unitMultiIndex j)
     rw [hshift0] at h1
     exact h1.ae_eq hS h2
   have hVg0_ae : V_g ⟨0, by simp⟩ =ᵐ[volume.restrict S] Du := by
@@ -713,7 +713,7 @@ theorem exists_hasComplexSobolevJetVecOn_of_hasComplexSobolevJetScalarOn_two {S 
       ae_all_iff.mpr h0_ae
     exact hall.mono fun x hx ↦ by ext j; exact hx j
   have hVg_wd : ∀ (α : multiIndicesLe 3 1) (j : Fin 3),
-      HasComplexMultiIndexWeakDeriv S α.1 (fun x ↦ Du x j) (fun x ↦ V_g α x j) := by
+      HasComplexMultiIndexWeakDeriv S α.val (fun x ↦ Du x j) (fun x ↦ V_g α x j) := by
     intro α j
     rcases multiIndicesLe_three_one_cases α with h0 | ⟨k, hk⟩
     · have hα_eq : α = ⟨0, by simp⟩ := Subtype.ext h0
@@ -722,8 +722,8 @@ theorem exists_hasComplexSobolevJetVecOn_of_hasComplexSobolevJetScalarOn_two {S 
       have him := hasMultiIndexWeakDeriv_zero_index (hDu j).2.2.1
       exact ⟨hre.congr_ae EventuallyEq.rfl ((h0_ae j).symm.mono fun _ hx ↦ congrArg Complex.re hx),
         him.congr_ae EventuallyEq.rfl ((h0_ae j).symm.mono fun _ hx ↦ congrArg Complex.im hx)⟩
-    · have hβ : (shift α j).1 = unitMultiIndex k + unitMultiIndex j := by
-        change α.1 + unitMultiIndex j = unitMultiIndex k + unitMultiIndex j; rw [hk]
+    · have hβ : (shift α j).val = unitMultiIndex k + unitMultiIndex j := by
+        change α.val + unitMultiIndex j = unitMultiIndex k + unitMultiIndex j; rw [hk]
       have h2 := (hΦ.1 (shift α j)).1
       rw [hβ, hasComplexMultiIndexWeakDeriv_iff] at h2
       rw [hk, hasComplexMultiIndexWeakDeriv_iff]

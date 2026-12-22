@@ -37,6 +37,11 @@ $\pi$-stationary row-stochastic matrices, and density propagation via `weightedA
   `ProbabilityTheory.degenerateFinThree_vecMul_pow_div_witness`,
   `ProbabilityTheory.exists_stochastic_not_stationary_weightedLpNorm_mulVec_gt`: concrete
   `[Nontrivial (Fin 3)]` witnesses.
+
+## References
+
+* Jason Gaitonde, Elchanan Mossel, *On Algorithmic Robustness of Corrupted Markov Chains*,
+  arXiv:2507.15176 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -597,8 +602,8 @@ theorem weightedAdjoint_mulVec_div_sub_one {π : S → ℝ} (hπ : ∀ x, π x �
 
 private lemma sum_subtype_pos (p : S → Prop) [DecidablePred p] (g : S → ℝ)
     (hg : ∀ x, ¬ p x → g x = 0) :
-    ∑ x : {x : S // p x}, g x.1 = ∑ x : S, g x := by
-  have hsub : ∑ x : {x : S // p x}, g x.1 = ∑ x ∈ univ.filter p, g x := by
+    ∑ x : {x : S // p x}, g x.val = ∑ x : S, g x := by
+  have hsub : ∑ x : {x : S // p x}, g x.val = ∑ x ∈ univ.filter p, g x := by
     symm; exact Finset.sum_subtype (univ.filter p) (p := p) (fun x ↦ by simp) g
   rw [hsub, sum_filter]
   exact sum_congr rfl fun x _ ↦ by by_cases hx : p x <;> simp [hx, hg x]
@@ -606,8 +611,8 @@ private lemma sum_subtype_pos (p : S → Prop) [DecidablePred p] (g : S → ℝ)
 private lemma weightedLpNorm_subtype_pos {π : S → ℝ} (hπ : ∀ x, 0 ≤ π x) (f : S → ℝ)
     (p : ℝ≥0∞) [DecidablePred (fun x : S ↦ 0 < π x)] :
     weightedLpNorm π f p =
-      weightedLpNorm (fun x : {x : S // 0 < π x} ↦ π x.1)
-        (fun x : {x : S // 0 < π x} ↦ f x.1) p := by
+      weightedLpNorm (fun x : {x : S // 0 < π x} ↦ π x.val)
+        (fun x : {x : S // 0 < π x} ↦ f x.val) p := by
   by_cases htop : p = ⊤
   · subst htop; simp only [weightedLpNorm_top]; congr 1; ext r
     simp only [Set.mem_insert_iff, Set.mem_ofPred_eq, Subtype.exists]
@@ -630,25 +635,25 @@ theorem weightedLpNorm_vecMul_pow_div_le [DecidableEq S] {P : Matrix S S ℝ} {�
       weightedLpNorm π (fun x ↦ μ x / π x) p := by
   classical
   let Spos := {x : S // 0 < π x}
-  let π_sub : Spos → ℝ := fun x ↦ π x.1
-  let P_sub : Matrix Spos Spos ℝ := fun x y ↦ P x.1 y.1
-  let μ_sub : Spos → ℝ := fun x ↦ μ x.1
-  have hπ_pos : ∀ x : Spos, 0 < π_sub x := fun x ↦ x.2
+  let π_sub : Spos → ℝ := fun x ↦ π x.val
+  let P_sub : Matrix Spos Spos ℝ := fun x y ↦ P x.val y.val
+  let μ_sub : Spos → ℝ := fun x ↦ μ x.val
+  have hπ_pos : ∀ x : Spos, 0 < π_sub x := fun x ↦ x.property
   have hclosed (m : ℕ) {x y : S} (hx : 0 < π x) (hy : π y = 0) : (P ^ m) x y = 0 := by
     by_contra hne
     have hpos : 0 < (P ^ m) x y := lt_of_le_of_ne ((hP.pow m).nonneg x y) (Ne.symm hne)
     linarith [pos_of_pos_of_isStationaryMeasure (hP.pow m) (hstat.pow m) hπ hx hpos]
   have hP_sub : IsStochasticMatrix P_sub := by
-    refine ⟨fun x y ↦ hP.nonneg x.1 y.1, fun x ↦ ?_⟩
-    exact (sum_subtype_pos (fun z ↦ 0 < π z) (fun y ↦ P x.1 y) fun y hy ↦ by
-      simpa using hclosed 1 x.2 (le_antisymm (not_lt.mp hy) (hπ y))).trans (hP.row_sum x.1)
+    refine ⟨fun x y ↦ hP.nonneg x.val y.val, fun x ↦ ?_⟩
+    exact (sum_subtype_pos (fun z ↦ 0 < π z) (fun y ↦ P x.val y) fun y hy ↦ by
+      simpa using hclosed 1 x.property (le_antisymm (not_lt.mp hy) (hπ y))).trans (hP.row_sum x.val)
   have hstat_sub : IsStationaryMeasure P_sub π_sub := by
     rw [isStationaryMeasure_iff]; ext y; simp only [Matrix.vecMul, dotProduct]
-    refine (sum_subtype_pos (fun z ↦ 0 < π z) (fun x ↦ π x * P x y.1) fun x hx ↦ by
+    refine (sum_subtype_pos (fun z ↦ 0 < π z) (fun x ↦ π x * P x y.val) fun x hx ↦ by
       simp [le_antisymm (not_lt.mp hx) (hπ x)]).trans ?_
-    have hy := congrFun ((isStationaryMeasure_iff P π).mp hstat) y.1
+    have hy := congrFun ((isStationaryMeasure_iff P π).mp hstat) y.val
     simpa [Matrix.vecMul, dotProduct] using hy
-  have hpow_sub (m : ℕ) (x y : Spos) : (P_sub ^ m) x y = (P ^ m) x.1 y.1 := by
+  have hpow_sub (m : ℕ) (x y : Spos) : (P_sub ^ m) x y = (P ^ m) x.val y.val := by
     induction m generalizing x y with
     | zero =>
         by_cases hxy : x = y
@@ -656,23 +661,24 @@ theorem weightedLpNorm_vecMul_pow_div_le [DecidableEq S] {P : Matrix S S ℝ} {�
         · simp [hxy, Subtype.ext_iff.not.mp hxy]
     | succ m ih =>
         rw [pow_succ, pow_succ, Matrix.mul_apply, Matrix.mul_apply]
-        simp_rw [show ∀ z : Spos, (P_sub ^ m) x z * P_sub z y = (P ^ m) x.1 z.1 * P z.1 y.1 from
+        simp_rw [show ∀ z : Spos, (P_sub ^ m) x z * P_sub z y =
+            (P ^ m) x.val z.val * P z.val y.val from
           fun z ↦ by rw [ih x z]]
-        exact sum_subtype_pos (fun w ↦ 0 < π w) (fun z ↦ (P ^ m) x.1 z * P z y.1) fun z hz ↦ by
-          simp [hclosed m x.2 (le_antisymm (not_lt.mp hz) (hπ z))]
-  have hvec_sub (y : Spos) : (μ_sub ᵥ* P_sub ^ k) y = (μ ᵥ* P ^ k) y.1 := by
+        exact sum_subtype_pos (fun w ↦ 0 < π w) (fun z ↦ (P ^ m) x.val z * P z y.val) fun z hz ↦ by
+          simp [hclosed m x.property (le_antisymm (not_lt.mp hz) (hπ z))]
+  have hvec_sub (y : Spos) : (μ_sub ᵥ* P_sub ^ k) y = (μ ᵥ* P ^ k) y.val := by
     simp only [Matrix.vecMul, dotProduct]
-    simp_rw [show ∀ x : Spos, μ_sub x * (P_sub ^ k) x y = μ x.1 * (P ^ k) x.1 y.1 from
+    simp_rw [show ∀ x : Spos, μ_sub x * (P_sub ^ k) x y = μ x.val * (P ^ k) x.val y.val from
       fun x ↦ by rw [hpow_sub k x y]]
-    exact sum_subtype_pos (fun z ↦ 0 < π z) (fun x ↦ μ x * (P ^ k) x y.1) fun x hx ↦ by
+    exact sum_subtype_pos (fun z ↦ 0 < π z) (fun x ↦ μ x * (P ^ k) x y.val) fun x hx ↦ by
       simp [habs x (le_antisymm (not_lt.mp hx) (hπ x))]
   have hcon :=
     (isStochasticMatrix_weightedAdjoint hP_sub hstat_sub hπ_pos).weightedLpNorm_pow_mulVec_le
       (isStationaryMeasure_weightedAdjoint hP_sub (fun x ↦ (hπ_pos x).ne'))
       (fun x ↦ (hπ_pos x).le) (fun x ↦ μ_sub x / π_sub x) hp k
   rw [weightedAdjoint_pow_mulVec_div (fun x ↦ (hπ_pos x).ne') P_sub μ_sub k] at hcon
-  have hcon' : weightedLpNorm π_sub (fun x : Spos ↦ (μ ᵥ* P ^ k) x.1 / π x.1) p ≤
-      weightedLpNorm π_sub (fun x : Spos ↦ μ x.1 / π x.1) p := by
+  have hcon' : weightedLpNorm π_sub (fun x : Spos ↦ (μ ᵥ* P ^ k) x.val / π x.val) p ≤
+      weightedLpNorm π_sub (fun x : Spos ↦ μ x.val / π x.val) p := by
     simpa only [hvec_sub] using hcon
   rw [weightedLpNorm_subtype_pos hπ (fun x ↦ (μ ᵥ* P ^ k) x / π x) p,
     weightedLpNorm_subtype_pos hπ (fun x ↦ μ x / π x) p]

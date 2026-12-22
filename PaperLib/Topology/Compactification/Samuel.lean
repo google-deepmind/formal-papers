@@ -73,6 +73,11 @@ carriers under standard Lean axioms:
   `UniformSpace.samuelCompactificationEquivUnitInterval`,
   `UniformSpace.precompactReplica_real_ne_self`, `UniformSpace.precompactReplica_ne_id_real`,
   `UniformSpace.nonempty_compactificationRemainder_samuelUnit_real`
+
+## References
+
+* K. L. Kozlov, A. G. Leiderman, *On two methods of constructing compactifications of
+  topological groups*, arXiv:2507.10353 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -271,7 +276,7 @@ private lemma compact_uniformity_eq_iInf_unitInterval (K : Type*) [uK : UniformS
       exists_continuous_zero_one_of_isClosed isClosed_singleton hU.isClosed_compl hdisj
     let g : C(K, unitInterval) := ⟨fun y ↦ ⟨g₀ y, hg₀_mem y⟩, g₀.continuous.subtype_mk _⟩
     let W : Set unitInterval := {t : unitInterval | (t : ℝ) < 1 / 2}
-    have hW_open : IsOpen W := isOpen_lt continuous_subtype_val continuous_const
+    have hW_open : IsOpen W := isOpen_lt continuous_subtypeVal continuous_const
     have hgW_open :
         @IsOpen K
           (⨅ f : C(K, unitInterval),
@@ -368,18 +373,20 @@ private lemma exists_dyadic_entourage_chain {X : Type*} [UniformSpace X] {V₀ :
   classical
   let step : { W : SetRel X X // W ∈ 𝓤 X ∧ SetRel.IsSymm W } →
       { W : SetRel X X // W ∈ 𝓤 X ∧ SetRel.IsSymm W } := fun W ↦
-    let h := exists_symm_triple_comp_subset W.2.1
+    let h := exists_symm_triple_comp_subset W.property.1
     ⟨Classical.choose h, (Classical.choose_spec h).1, (Classical.choose_spec h).2.1⟩
   let seq : ℕ → { W : SetRel X X // W ∈ 𝓤 X ∧ SetRel.IsSymm W } :=
     Nat.rec ⟨V₀, hV₀, hV₀_symm⟩ fun _ W ↦ step W
-  have hstep_sub : ∀ n, (seq (n + 1)).1 ⊆ (seq n).1 := fun n ↦
-    (Classical.choose_spec (exists_symm_triple_comp_subset (seq n).2.1)).2.2.1
-  have hstep_comp : ∀ n, (seq (n + 1)).1 ○ ((seq (n + 1)).1 ○ (seq (n + 1)).1) ⊆ (seq n).1 :=
-    fun n ↦ (Classical.choose_spec (exists_symm_triple_comp_subset (seq n).2.1)).2.2.2
-  have hanti : Antitone (fun n ↦ (seq n).1) := antitone_nat_of_succ_le hstep_sub
-  refine ⟨fun n ↦ (seq n).1, rfl, fun n ↦ (seq n).2.1, fun n ↦ (seq n).2.2, hanti, ?_⟩
+  have hstep_sub : ∀ n, (seq (n + 1)).val ⊆ (seq n).val := fun n ↦
+    (Classical.choose_spec (exists_symm_triple_comp_subset (seq n).property.1)).2.2.1
+  have hstep_comp : ∀ n, (seq (n + 1)).val ○ ((seq (n + 1)).val ○ (seq (n +
+      1)).val) ⊆ (seq n).val :=
+    fun n ↦ (Classical.choose_spec (exists_symm_triple_comp_subset (seq n).property.1)).2.2.2
+  have hanti : Antitone (fun n ↦ (seq n).val) := antitone_nat_of_succ_le hstep_sub
+  refine ⟨fun n ↦ (seq n).val, rfl, fun n ↦ (seq n).property.1, fun n ↦
+      (seq n).property.2, hanti, ?_⟩
   intro m n hmn
-  have hle : (seq n).1 ⊆ (seq (m + 1)).1 := hanti (Nat.succ_le_of_lt hmn)
+  have hle : (seq n).val ⊆ (seq (m + 1)).val := hanti (Nat.succ_le_of_lt hmn)
   exact (SetRel.comp_subset_comp hle (SetRel.comp_subset_comp hle hle)).trans (hstep_comp m)
 
 private lemma exists_uniformContinuous_unitInterval_sep {X : Type*} [u : UniformSpace X]
@@ -490,7 +497,7 @@ theorem precompactReplica_toTopologicalSpace_eq {X : Type*} (u : UniformSpace X)
         @Continuous X unitInterval (precompactReplica u).toTopologicalSpace inferInstance f :=
       @UniformContinuous.continuous X unitInterval (precompactReplica u) inferInstance f hf_uc_rep
     let W : Set unitInterval := {t : unitInterval | (t : ℝ) < 1 / 2}
-    have hW_open : IsOpen W := isOpen_lt continuous_subtype_val continuous_const
+    have hW_open : IsOpen W := isOpen_lt continuous_subtypeVal continuous_const
     have hpre_open : @IsOpen X (precompactReplica u).toTopologicalSpace (f ⁻¹' W) :=
       (@continuous_def X unitInterval (precompactReplica u).toTopologicalSpace inferInstance f).mp
         hf_cont_rep W hW_open
@@ -1056,7 +1063,7 @@ theorem precompactReplica_ne_id_real :
 theorem nonempty_compactificationRemainder_samuelUnit_real :
     (TopologicalSpace.compactificationRemainder
       (samuelUnit (inferInstance : UniformSpace ℝ))).Nonempty := by
-  rw [Set.nonempty_iff_ne_empty, TopologicalSpace.compactificationRemainder_def, Ne,
+  rw [← Set.ne_empty_iff_nonempty, TopologicalSpace.compactificationRemainder_def, Ne,
     Set.compl_empty_iff]
   intro hsurj
   have hemb : IsEmbedding (samuelUnit (inferInstance : UniformSpace ℝ)) :=

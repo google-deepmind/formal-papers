@@ -7,6 +7,7 @@ import PaperLib.Analysis.Sobolev.GeometricRigidity.HarmonicRigidity
 import PaperLib.Analysis.Sobolev.GeometricRigidity.MatrixCofactor
 import PaperLib.Analysis.Sobolev.GeometricRigidity.PiolaIdentity
 import TauCeti.Analysis.PDE.DirichletProblem
+import TauCeti.Analysis.PDE.DirichletProblem.Poincare
 
 /-!
 # Interior Ball $L^2$ Geometric Rigidity for Lipschitz Maps
@@ -107,9 +108,8 @@ private theorem w1p_gradient_sub {E : Type*} [NormedAddCommGroup E] [InnerProduc
     [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
     [μ.IsAddHaarMeasure] {U : Opens E} {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (u v : TauCeti.W1p μ U p) :
-    TauCeti.W1p.gradient (u - v) = TauCeti.W1p.gradient u - TauCeti.W1p.gradient v := by
-  simpa only [TauCeti.W1p.gradientL_apply] using map_sub (TauCeti.W1p.gradientL (mu := μ)
-    (Omega := U) (p := p)) u v
+    TauCeti.W1p.gradient (u - v) = TauCeti.W1p.gradient u - TauCeti.W1p.gradient v :=
+  map_sub TauCeti.W1p.gradient u v
 
 private theorem memLp_two_integrable_inner {E F : Type*} [MeasurableSpace E]
     [NormedAddCommGroup F] [InnerProductSpace ℝ F] {μ : Measure E} {f g : E → F}
@@ -521,7 +521,7 @@ private theorem lipschitz_piola_row_identity {n : ℕ}
     rw [L2.inner_def]
     refine integral_congr_ae (hg_grad.mono fun x hx ↦ ?_)
     dsimp only; rw [PiLp.inner_apply]
-    exact Finset.sum_congr rfl fun j _ ↦ by simp [RCLike.inner_apply, hx j, mul_comm]
+    exact Finset.sum_congr rfl fun j _ ↦ by rw [RCLike.inner_apply, conj_trivial, hx j, mul_comm]
   have hpiola : ∫ x in (U : Set _), ∑ j : Fin n,
       (fderivMatrix (fderiv ℝ v x)).cofactor i j *
         TauCeti.W1p.gradient (w : TauCeti.W1p volume U 2) x j = 0 :=
@@ -532,7 +532,7 @@ private theorem lipschitz_piola_row_identity {n : ℕ}
     refine (L2.integrable_inner (TauCeti.W1p.gradient g)
       (TauCeti.W1p.gradient (w : TauCeti.W1p volume U 2))).congr (hg_grad.mono fun x hx ↦ ?_)
     dsimp only; rw [PiLp.inner_apply]
-    exact Finset.sum_congr rfl fun j _ ↦ by simp [RCLike.inner_apply, hx j, mul_comm]
+    exact Finset.sum_congr rfl fun j _ ↦ by rw [RCLike.inner_apply, conj_trivial, hx j, mul_comm]
   have hint2 : Integrable (fun x ↦ ∑ j : Fin n,
       (fderivMatrix (fderiv ℝ v x)).cofactor i j *
         TauCeti.W1p.gradient (w : TauCeti.W1p volume U 2) x j) (volume.restrict (U : Set _)) := by

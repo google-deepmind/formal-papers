@@ -345,7 +345,7 @@ private lemma reflTransGen_funMap_of_update {L : Language.{u, v}} {M : Type w} [
         (Structure.funMap f (Function.update v k (x k)))
         (Structure.funMap f (Function.update v k (y k)))) :
     Relation.ReflTransGen R (Structure.funMap f x) (Structure.funMap f y) := by
-  let w : Fin (n + 1) → Fin n → M := fun m i ↦ if i.1 < m.1 then y i else x i
+  let w : Fin (n + 1) → Fin n → M := fun m i ↦ if i.val < m.val then y i else x i
   have hw0 : w 0 = x := by ext i; simp [w]
   have hwn : w (Fin.last n) = y := by ext i; simp [w, i.isLt]
   rw [← hw0, ← hwn]
@@ -359,10 +359,10 @@ private lemma reflTransGen_funMap_of_update {L : Language.{u, v}} {M : Type w} [
     ext i; by_cases hik : i = k
     · subst hik; simp [w]
     · simp only [Function.update_of_ne hik, w, Fin.val_succ, Fin.val_castSucc]
-      have hne : i.1 ≠ k.1 := fun he ↦ hik (Fin.ext he)
-      by_cases hlt : i.1 < k.1
+      have hne : i.val ≠ k.val := fun he ↦ hik (Fin.ext he)
+      by_cases hlt : i.val < k.val
       · simp [hlt, Nat.lt_succ_of_lt hlt]
-      · have hlt' : ¬ i.1 < k.1 + 1 := by omega
+      · have hlt' : ¬ i.val < k.val + 1 := by omega
         simp [hlt, hlt']
   exact ih.trans (hwk0 ▸ hwk1 ▸ hstep (w k.castSucc) k)
 
@@ -603,17 +603,17 @@ theorem comap_map_of_surjective {φ : M →[L] N} (hφ : Function.Surjective φ)
 `{c : L.Congruence M // ker φ ≤ c}` is order-isomorphic to `L.Congruence N`. -/
 def surjectiveOrderIso (φ : M →[L] N) (hφ : Function.Surjective φ) :
     {c : L.Congruence M // ker φ ≤ c} ≃o L.Congruence N where
-  toFun c := c.1.map φ
+  toFun c := c.val.map φ
   invFun d := ⟨d.comap φ, ker_le_comap φ d⟩
-  left_inv c := Subtype.ext (comap_map_of_surjective_of_ker_le hφ c.2)
+  left_inv c := Subtype.ext (comap_map_of_surjective_of_ker_le hφ c.property)
   right_inv d := map_comap_of_surjective hφ d
   map_rel_iff' {c₁ c₂} := by
     simp only [_root_.Equiv.coe_fn_mk, map_le_iff,
-      comap_map_of_surjective_of_ker_le hφ c₂.2, Subtype.coe_le_coe]
+      comap_map_of_surjective_of_ker_le hφ c₂.property, Subtype.coe_le_coe]
 
 /-- Forward evaluation of `surjectiveOrderIso φ hφ` as congruence pushforward `c.1.map φ`. -/
 @[simp, grind =] theorem surjectiveOrderIso_apply (φ : M →[L] N) (hφ : Function.Surjective φ)
-    (c : {c : L.Congruence M // ker φ ≤ c}) : surjectiveOrderIso φ hφ c = c.1.map φ := rfl
+    (c : {c : L.Congruence M // ker φ ≤ c}) : surjectiveOrderIso φ hφ c = c.val.map φ := rfl
 
 /-- Inverse evaluation of `surjectiveOrderIso φ hφ` as congruence pullback `d.comap φ`. -/
 @[simp, grind =] theorem surjectiveOrderIso_symm_apply_coe (φ : M →[L] N)

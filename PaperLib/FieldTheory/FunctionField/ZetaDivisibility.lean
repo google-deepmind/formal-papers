@@ -77,6 +77,12 @@ counterexamples:
   `FunctionField.not_isMaximal_zmod_of_genus_pos`,
   `FunctionField.not_isMaximal_curveX3SubX_zmod_three`,
   `FunctionField.not_zetaPolynomial_curveX3SubX_dvd_ratFunc_zmod_three`.
+
+## References
+
+* Xubin Hu, Liming Ma, *The automorphism groups of a maximal function field with the second
+  largest genus and its algebraic geometry codes*, arXiv:2511.21292 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

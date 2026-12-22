@@ -38,6 +38,11 @@ Continuous-time and Trotterized XY exchange mixers on `QubitSpace n` and `QubitS
   `QuantumInformation.one_le_sum_norm_inner_qubitOneHotKet`,
   `QuantumInformation.tendsto_completeXYTrotterBlockMixer`,
   `QuantumInformation.tendsto_inner_qubitOneHotKet_completeXYTrotterBlockMixer`.
+
+## References
+
+* Chinonso Onah, Stuart Hadfield, Kristel Michielsen, *Separating Geometry From Interference in
+  Constrained Quantum Optimization*, arXiv:2607.13630 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

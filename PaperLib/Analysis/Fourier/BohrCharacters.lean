@@ -145,7 +145,7 @@ instance instFunLikeBohrReal : FunLike BohrReal ℝ Circle where
 
 /-- Homomorphism property of `xi : BohrReal` on sums. -/
 theorem BohrReal.map_add (xi : BohrReal) (x y : ℝ) : xi (x + y) = xi x * xi y :=
-  (xi : bohrRealSubgroup).2 x y
+  (xi : bohrRealSubgroup).property x y
 
 /-- Every element of `BohrReal` maps `0` to `1`. -/
 @[simp] theorem BohrReal.map_zero (xi : BohrReal) : xi 0 = 1 := by
@@ -352,7 +352,6 @@ private theorem tendsto_realExpChar_avg (alpha : ℝ) :
         · rfl
         · rw [realExpChar_def]
           field_simp [hcia]
-          rw [div_self (Complex.ofReal_ne_zero.mpr ha)]
       have hint : IntervalIntegrable (realExpChar alpha) MeasureTheory.volume (-R) R :=
         Continuous.intervalIntegrable (by rw [funext (realExpChar_def alpha)]; fun_prop) _ _
       rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint, ← mul_sub,
@@ -929,13 +928,13 @@ theorem bohrChar_injective : Function.Injective bohrChar := by
 @[expose] def bohrCharCts (lam : ℝ) : C(BohrReal, ℂ) where
   toFun xi := (bohrChar lam xi : ℂ)
   continuous_toFun :=
-    continuous_subtype_val.comp (ContinuousMapClass.map_continuous (bohrChar lam))
+    continuous_subtypeVal.comp (ContinuousMapClass.map_continuous (bohrChar lam))
 
 /-- Definitional unfolding of `bohrCharCts`. -/
 theorem bohrCharCts_def (lam : ℝ) :
     bohrCharCts lam =
       ⟨fun xi ↦ (bohrChar lam xi : ℂ),
-        continuous_subtype_val.comp (ContinuousMapClass.map_continuous (bohrChar lam))⟩ := rfl
+        continuous_subtypeVal.comp (ContinuousMapClass.map_continuous (bohrChar lam))⟩ := rfl
 
 /-- Pointwise evaluation of `bohrCharCts lam`. -/
 @[simp] theorem bohrCharCts_apply (lam : ℝ) (xi : BohrReal) :
@@ -949,7 +948,7 @@ theorem bohrCharCts_def (lam : ℝ) :
 theorem bohrCharCts_add (lam1 lam2 : ℝ) :
     bohrCharCts (lam1 + lam2) = bohrCharCts lam1 * bohrCharCts lam2 := by
   ext xi
-  rw [bohrCharCts_apply, ContinuousMap.mul_apply, bohrCharCts_apply, bohrCharCts_apply,
+  rw [bohrCharCts_apply, mul_apply, bohrCharCts_apply, bohrCharCts_apply,
     bohrChar_add]
   have hmul : (bohrChar lam1 * bohrChar lam2) xi = bohrChar lam1 xi * bohrChar lam2 xi := rfl
   rw [hmul, Circle.coe_mul]
@@ -1038,7 +1037,7 @@ theorem integral_bohrChar_eq_ite (lam : ℝ) :
   classical
   by_cases hlam : lam = 0
   · subst hlam
-    simp only [↓reduceIte, bohrCharCts_zero, ContinuousMap.one_apply, integral_const,
+    simp only [↓reduceIte, bohrCharCts_zero, one_apply, integral_const,
       Measure.real, measure_univ, ENNReal.toReal_one, one_smul]
   · simp only [hlam, ↓reduceIte]
     let g : BohrReal := realToBohr (Real.pi / lam)
@@ -1185,7 +1184,7 @@ theorem bohrChar_surjective : Function.Surjective bohrChar := by
       ∫ xi, (gamma xi : ℂ) * star (q xi) ∂bohrMeasure = 0 := by
     have hint_of_cts : ∀ q : C(BohrReal, ℂ),
         Integrable (fun xi : BohrReal ↦ (gamma xi : ℂ) * star (q xi)) bohrMeasure := fun q ↦
-      ((continuous_subtype_val.comp (ContinuousMapClass.map_continuous gamma)).mul
+      ((continuous_subtypeVal.comp (ContinuousMapClass.map_continuous gamma)).mul
         (continuous_star.comp q.continuous)).integrable_of_hasCompactSupport
           (HasCompactSupport.of_compactSpace _)
     intro q hq
@@ -1208,7 +1207,7 @@ theorem bohrChar_surjective : Function.Surjective bohrChar := by
       ∫ xi, (gamma xi : ℂ) * star (p xi) ∂bohrMeasure = 0 := fun p hp ↦
     horth_span p (mem_span_bohrCharCts_of_mem_bohrCharStarSubalgebra hp)
   let gCts : C(BohrReal, ℂ) :=
-    ⟨fun xi ↦ (gamma xi : ℂ), continuous_subtype_val.comp (ContinuousMapClass.map_continuous gamma)⟩
+    ⟨fun xi ↦ (gamma xi : ℂ), continuous_subtypeVal.comp (ContinuousMapClass.map_continuous gamma)⟩
   have hg_mem : gCts ∈ closure (bohrCharStarSubalgebra : Set C(BohrReal, ℂ)) := by
     have htop := bohrCharStarSubalgebra_topologicalClosure_eq_top
     have : gCts ∈ bohrCharStarSubalgebra.topologicalClosure := by rw [htop]; trivial
@@ -1219,11 +1218,11 @@ theorem bohrChar_surjective : Function.Surjective bohrChar := by
     have hone : (1 : ℂ) = ∫ xi, ((gamma xi : ℂ) * star (gCts xi) -
         (gamma xi : ℂ) * star (p xi)) ∂bohrMeasure := by
       have hint1 : Integrable (fun xi : BohrReal ↦ (gamma xi : ℂ) * star (gCts xi)) bohrMeasure :=
-        ((continuous_subtype_val.comp (ContinuousMapClass.map_continuous gamma)).mul
+        ((continuous_subtypeVal.comp (ContinuousMapClass.map_continuous gamma)).mul
           (continuous_star.comp gCts.continuous)).integrable_of_hasCompactSupport
             (HasCompactSupport.of_compactSpace _)
       have hint2 : Integrable (fun xi : BohrReal ↦ (gamma xi : ℂ) * star (p xi)) bohrMeasure :=
-        ((continuous_subtype_val.comp (ContinuousMapClass.map_continuous gamma)).mul
+        ((continuous_subtypeVal.comp (ContinuousMapClass.map_continuous gamma)).mul
           (continuous_star.comp p.continuous)).integrable_of_hasCompactSupport
             (HasCompactSupport.of_compactSpace _)
       rw [integral_sub hint1 hint2, horth_alg p hp_mem, sub_zero]

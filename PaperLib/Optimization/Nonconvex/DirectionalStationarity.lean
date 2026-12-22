@@ -90,6 +90,9 @@ subdifferential set. This module develops:
   Programs*, Math. Oper. Res. 42 (2017), 95–118, DOI: 10.1287/moor.2016.0795.
 * D. Davis and D. Drusvyatskiy, *Stochastic Model-Based Minimization of Weakly Convex Functions*,
   SIAM J. Optim. 29 (2019), 207–239, DOI: 10.1137/18M1178244.
+* Gregorio M. Sempere, Welington de Oliveira, Johannes O. Royset, *An implementable
+  proximal-type method for computing critical points to minimization problems with a nonsmooth
+  and nonconvex constraint*, arXiv:2407.07471 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

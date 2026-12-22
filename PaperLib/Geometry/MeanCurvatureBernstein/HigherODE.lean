@@ -247,8 +247,8 @@ private noncomputable def forwardStepSol {E : Type*} [NormedAddCommGroup E] [Nor
         Set.Icc (forwardStepNode t₀ δ n) (forwardStepNode t₀ δ (n + 1)) :=
       ⟨by rw [forwardStepNode_succ]; linarith, le_rfl⟩
     have ht_ge : t₀ ≤ forwardStepNode t₀ δ (n + 1) := forwardStepNode_ge t₀ hδ.le (n + 1)
-    have hprev : prev.1 (forwardStepNode t₀ δ (n + 1)) ∈ S (forwardStepNode t₀ δ (n + 1)) :=
-      prev.2.2 (forwardStepNode t₀ δ (n + 1)) hmem
+    have hprev : prev.val (forwardStepNode t₀ δ (n + 1)) ∈ S (forwardStepNode t₀ δ (n + 1)) :=
+      prev.property.2 (forwardStepNode t₀ δ (n + 1)) hmem
     let hex := forwardStepSuccHex hδ hstep hball hlip hcont hbound ht_ge hprev
     ⟨Classical.choose hex, by
       have hspec := Classical.choose_spec hex
@@ -269,7 +269,7 @@ private lemma forwardStepSol_zero_init {E : Type*} [NormedAddCommGroup E] [Norme
       ∀ f : ℝ → E, f t₁ = z₁ →
       (∀ t ∈ Set.Icc t₁ (t₁ + δ), HasDerivWithinAt f (v t (f t)) (Set.Icc t₁ (t₁ + δ)) t) →
       ∀ t ∈ Set.Icc t₁ (t₁ + δ), f t ∈ S t) :
-    (forwardStepSol hδ hstep hz₀ hball hlip hcont hbound htrap 0).1 t₀ = z₀ :=
+    (forwardStepSol hδ hstep hz₀ hball hlip hcont hbound htrap 0).val t₀ = z₀ :=
   (Classical.choose_spec (forwardStepZeroHex hδ hstep hz₀ hball hlip hcont hbound)).1
 
 private lemma forwardStepSol_succ_init {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -285,17 +285,17 @@ private lemma forwardStepSol_succ_init {E : Type*} [NormedAddCommGroup E] [Norme
       (∀ t ∈ Set.Icc t₁ (t₁ + δ), HasDerivWithinAt f (v t (f t)) (Set.Icc t₁ (t₁ + δ)) t) →
       ∀ t ∈ Set.Icc t₁ (t₁ + δ), f t ∈ S t)
     (n : ℕ) :
-    (forwardStepSol hδ hstep hz₀ hball hlip hcont hbound htrap (n + 1)).1
+    (forwardStepSol hδ hstep hz₀ hball hlip hcont hbound htrap (n + 1)).val
         (forwardStepNode t₀ δ (n + 1)) =
-      (forwardStepSol hδ hstep hz₀ hball hlip hcont hbound htrap n).1
+      (forwardStepSol hδ hstep hz₀ hball hlip hcont hbound htrap n).val
         (forwardStepNode t₀ δ (n + 1)) := by
   let prev := forwardStepSol hδ hstep hz₀ hball hlip hcont hbound htrap n
   have hmem : forwardStepNode t₀ δ (n + 1) ∈
       Set.Icc (forwardStepNode t₀ δ n) (forwardStepNode t₀ δ (n + 1)) :=
     ⟨by rw [forwardStepNode_succ]; linarith, le_rfl⟩
   have ht_ge : t₀ ≤ forwardStepNode t₀ δ (n + 1) := forwardStepNode_ge t₀ hδ.le (n + 1)
-  have hprev : prev.1 (forwardStepNode t₀ δ (n + 1)) ∈ S (forwardStepNode t₀ δ (n + 1)) :=
-    prev.2.2 (forwardStepNode t₀ δ (n + 1)) hmem
+  have hprev : prev.val (forwardStepNode t₀ δ (n + 1)) ∈ S (forwardStepNode t₀ δ (n + 1)) :=
+    prev.property.2 (forwardStepNode t₀ δ (n + 1)) hmem
   exact (Classical.choose_spec
     (forwardStepSuccHex hδ hstep hball hlip hcont hbound ht_ge hprev)).1
 
@@ -333,10 +333,10 @@ theorem exists_forward_ode_of_invariant {E : Type*} [NormedAddCommGroup E] [Norm
       (∀ t, t₀ ≤ t → HasDerivWithinAt z (v t (z t)) (Set.Ici t) t) ∧
       (∀ t, t₀ < t → HasDerivAt z (v t (z t)) t) := by
   let sol := forwardStepSol hδ hstep hz₀ hball hlip hcont hbound htrap
-  let z : ℝ → E := fun t ↦ if t < t₀ then z₀ else (sol ⌊(t - t₀) / δ⌋₊).1 t
+  let z : ℝ → E := fun t ↦ if t < t₀ then z₀ else (sol ⌊(t - t₀) / δ⌋₊).val t
   have hz_eq : ∀ {n : ℕ} {t : ℝ},
       t ∈ Set.Icc (forwardStepNode t₀ δ n) (forwardStepNode t₀ δ (n + 1)) →
-      z t = (sol n).1 t := by
+      z t = (sol n).val t := by
     intro n t ht
     have ht0 : ¬ t < t₀ := not_lt_of_ge ((forwardStepNode_ge t₀ hδ.le n).trans ht.1)
     dsimp only [z]
@@ -364,7 +364,7 @@ theorem exists_forward_ode_of_invariant {E : Type*} [NormedAddCommGroup E] [Norm
     have hmem : t ∈ Set.Icc (forwardStepNode t₀ δ n) (forwardStepNode t₀ δ (n + 1)) :=
       ⟨hlo, hhi.le⟩
     rw [hz_eq hmem]
-    exact (sol n).2.2 t hmem
+    exact (sol n).property.2 t hmem
   have hz_right : ∀ t, t₀ ≤ t → HasDerivWithinAt z (v t (z t)) (Set.Ici t) t := by
     intro t ht
     let n := ⌊(t - t₀) / δ⌋₊
@@ -374,7 +374,7 @@ theorem exists_forward_ode_of_invariant {E : Type*} [NormedAddCommGroup E] [Norm
     have hd : HasDerivWithinAt z (v t (z t))
         (Set.Icc (forwardStepNode t₀ δ n) (forwardStepNode t₀ δ (n + 1))) t := by
       rw [hz_eq hmem]
-      exact ((sol n).2.1 t hmem).congr (fun s hs ↦ hz_eq hs) (hz_eq hmem)
+      exact ((sol n).property.1 t hmem).congr (fun s hs ↦ hz_eq hs) (hz_eq hmem)
     have hd_sub : HasDerivWithinAt z (v t (z t))
         (Set.Icc t (forwardStepNode t₀ δ (n + 1))) t :=
       hd.mono fun s (hs : s ∈ Set.Icc t (forwardStepNode t₀ δ (n + 1))) ↦
@@ -400,7 +400,7 @@ theorem exists_forward_ode_of_invariant {E : Type*} [NormedAddCommGroup E] [Norm
           have hd : HasDerivWithinAt z (v t (z t))
               (Set.Icc (forwardStepNode t₀ δ m) (forwardStepNode t₀ δ (m + 1))) t := by
             rw [hz_eq hmem']
-            exact ((sol m).2.1 t hmem').congr (fun s hs ↦ hz_eq hs) (hz_eq hmem')
+            exact ((sol m).property.1 t hmem').congr (fun s hs ↦ hz_eq hs) (hz_eq hmem')
           have hd_sub : HasDerivWithinAt z (v t (z t)) (Set.Icc (forwardStepNode t₀ δ m) t) t :=
             hd.mono fun s (hs : s ∈ Set.Icc (forwardStepNode t₀ δ m) t) ↦
               ⟨hs.1, hs.2.trans hmem'.2⟩
@@ -408,7 +408,7 @@ theorem exists_forward_ode_of_invariant {E : Type*} [NormedAddCommGroup E] [Norm
       · have hd : HasDerivWithinAt z (v t (z t))
             (Set.Icc (forwardStepNode t₀ δ n) (forwardStepNode t₀ δ (n + 1))) t := by
           rw [hz_eq hmem]
-          exact ((sol n).2.1 t hmem).congr (fun s hs ↦ hz_eq hs) (hz_eq hmem)
+          exact ((sol n).property.1 t hmem).congr (fun s hs ↦ hz_eq hs) (hz_eq hmem)
         have hd_sub : HasDerivWithinAt z (v t (z t)) (Set.Icc (forwardStepNode t₀ δ n) t) t :=
           hd.mono fun s (hs : s ∈ Set.Icc (forwardStepNode t₀ δ n) t) ↦ ⟨hs.1, hs.2.trans hmem.2⟩
         exact hd_sub.mono_of_mem_nhdsWithin (Icc_mem_nhdsLE hgt)

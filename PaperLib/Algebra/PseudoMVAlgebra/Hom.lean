@@ -33,6 +33,12 @@ Georgescu–Iorgulescu pseudo MV-algebras (`PseudoMVAlgebra`).
   `PseudoMVHom.snd`, `PseudoMVHom.prod`, `PseudoMVHom.prodEquiv`, `PseudoMVHom.proj`,
   `PseudoMVHom.pi`, `PseudoMVHom.piEquiv`: binary and dependent product pseudo MV-algebras and
   universal pairing equivalences.
+
+## References
+
+* Anatolij Dvurečenskij, Omid Zahiri, *Representation and Embedding of Pseudo MV-algebras with
+  Square Roots I. Strict Square Roots*, arXiv:2306.04623 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -707,34 +713,34 @@ def gi : GaloisInsertion (closure : Set M → PseudoMVSubalgebra M) SetLike.coe 
 /-- Induced `PseudoMVAlgebra` instance on the carrier subtype of `S : PseudoMVSubalgebra M`. -/
 instance instPseudoMVAlgebraSubtype (S : PseudoMVSubalgebra M) : PseudoMVAlgebra S where
   toPartialOrder := Subtype.partialOrder _
-  sup x y := ⟨x.1 ⊔ y.1, S.sup_mem x.2 y.2⟩
-  le_sup_left x y := @le_sup_left M _ x.1 y.1
-  le_sup_right x y := @le_sup_right M _ x.1 y.1
+  sup x y := ⟨x.val ⊔ y.val, S.sup_mem x.property y.property⟩
+  le_sup_left x y := @le_sup_left M _ x.val y.val
+  le_sup_right x y := @le_sup_right M _ x.val y.val
   sup_le _ _ _ hxz hyz := sup_le hxz hyz
-  inf x y := ⟨x.1 ⊓ y.1, S.inf_mem x.2 y.2⟩
-  inf_le_left x y := @inf_le_left M _ x.1 y.1
-  inf_le_right x y := @inf_le_right M _ x.1 y.1
+  inf x y := ⟨x.val ⊓ y.val, S.inf_mem x.property y.property⟩
+  inf_le_left x y := @inf_le_left M _ x.val y.val
+  inf_le_right x y := @inf_le_right M _ x.val y.val
   le_inf _ _ _ hzx hzy := le_inf hzx hzy
-  le_sup_inf x y z := @le_sup_inf M _ x.1 y.1 z.1
+  le_sup_inf x y z := @le_sup_inf M _ x.val y.val z.val
   top := ⟨1, S.one_mem⟩
-  le_top x := PseudoMVAlgebra.le_one x.1
+  le_top x := PseudoMVAlgebra.le_one x.val
   bot := ⟨0, zero_mem S⟩
-  bot_le x := PseudoMVAlgebra.zero_le x.1
+  bot_le x := PseudoMVAlgebra.zero_le x.val
   one := ⟨1, S.one_mem⟩
-  pNegL x := ⟨pNegL x.1, S.pNegL_mem x.2⟩
-  pNegR x := ⟨pNegR x.1, S.pNegR_mem x.2⟩
-  add_one x := Subtype.ext (PseudoMVAlgebra.add_one_eq_one x.1)
-  one_add x := Subtype.ext (PseudoMVAlgebra.one_add_eq_one x.1)
+  pNegL x := ⟨pNegL x.val, S.pNegL_mem x.property⟩
+  pNegR x := ⟨pNegR x.val, S.pNegR_mem x.property⟩
+  add_one x := Subtype.ext (PseudoMVAlgebra.add_one_eq_one x.val)
+  one_add x := Subtype.ext (PseudoMVAlgebra.one_add_eq_one x.val)
   pNegL_one := Subtype.ext PseudoMVAlgebra.pNegL_one_eq_zero
   pNegR_one := Subtype.ext PseudoMVAlgebra.pNegR_one_eq_zero
-  pNegR_pNegL_add x y := Subtype.ext (PseudoMVAlgebra.pNegR_pNegL_add x.1 y.1)
-  lukasiewicz_sup_comm x y := Subtype.ext (PseudoMVAlgebra.lukasiewicz_sup_comm x.1 y.1)
-  lukasiewicz_sup_bridge x y := Subtype.ext (PseudoMVAlgebra.lukasiewicz_sup_bridge x.1 y.1)
-  lukasiewicz_inf x y := Subtype.ext (PseudoMVAlgebra.lukasiewicz_inf x.1 y.1)
-  pNegR_pNegL x := Subtype.ext (PseudoMVAlgebra.pNegR_pNegL_eq x.1)
+  pNegR_pNegL_add x y := Subtype.ext (PseudoMVAlgebra.pNegR_pNegL_add x.val y.val)
+  lukasiewicz_sup_comm x y := Subtype.ext (PseudoMVAlgebra.lukasiewicz_sup_comm x.val y.val)
+  lukasiewicz_sup_bridge x y := Subtype.ext (PseudoMVAlgebra.lukasiewicz_sup_bridge x.val y.val)
+  lukasiewicz_inf x y := Subtype.ext (PseudoMVAlgebra.lukasiewicz_inf x.val y.val)
+  pNegR_pNegL x := Subtype.ext (PseudoMVAlgebra.pNegR_pNegL_eq x.val)
   le_iff_pNegL_add_eq_one x y := by
     rw [Subtype.ext_iff]
-    exact PseudoMVAlgebra.le_iff_pNegL_add_eq_one x.1 y.1
+    exact PseudoMVAlgebra.le_iff_pNegL_add_eq_one x.val y.val
 
 /-- Coercion of `1 : S` to `M` is `1`. -/
 @[simp, norm_cast] lemma coe_one (S : PseudoMVSubalgebra M) : ((1 : S) : M) = 1 := rfl
@@ -1147,7 +1153,9 @@ lemma prod_def (φ : PseudoMVHom P M) (ψ : PseudoMVHom P N) :
 /-- Uniqueness of the universal pairing homomorphism into `M × N`. -/
 lemma prod_unique {φ : PseudoMVHom P M} {ψ : PseudoMVHom P N} {χ : PseudoMVHom P (M × N)}
     (h₁ : (fst M N).comp χ = φ) (h₂ : (snd M N).comp χ = ψ) : χ = prod φ ψ := by
-  ext c <;> [exact DFunLike.congr_fun h₁ c; exact DFunLike.congr_fun h₂ c]
+  ext c
+  · exact DFunLike.congr_fun h₁ c
+  · exact DFunLike.congr_fun h₂ c
 
 /-- Universal property of `M × N` as an equivalence of hom-sets. -/
 def prodEquiv : (PseudoMVHom P M × PseudoMVHom P N) ≃ PseudoMVHom P (M × N) where

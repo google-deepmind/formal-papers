@@ -50,6 +50,12 @@ rational hypothesis-sharpness witnesses (Prony 1795; Plonka, Potts, Steidl, and 
   `isUnit_hankelMatrix_two_three_rat`, `neg_inv_hankelMatrix_two_three_rat`,
   `neg_pinv_hankelMatrix_two_three_rat`, `not_isUnit_hankelMatrix_coalescing_rat`,
   `not_isUnit_hankelMatrix_zero_weight_rat`, `hankelMatrix_mulVec_neg_pinv_zero_weight_rat`.
+
+## References
+
+* Narsimha Reddy Rapaka, Mohamed Kamel Riahi, *Generalized Fourier Series: An N log2(N)
+  extension for aperiodic functions that eliminates Gibbs oscillations*, arXiv:2510.14731 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

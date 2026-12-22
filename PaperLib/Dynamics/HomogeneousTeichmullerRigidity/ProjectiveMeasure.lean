@@ -54,8 +54,17 @@ section ProjSpaceModel
 
 /-- Rank-1 orthogonal projection model of real projective space `ℙ(ℝ^M)`: symmetric idempotent
 matrices of trace `1`. -/
-abbrev ProjSpace (M : ℕ) : Type :=
+@[expose]
+def ProjSpace (M : ℕ) : Type :=
   {P : Matrix (Fin M) (Fin M) ℝ // Pᵀ = P ∧ P * P = P ∧ P.trace = 1}
+
+noncomputable instance instMetricSpaceProjSpace (M : ℕ) : MetricSpace (ProjSpace M) :=
+  MetricSpace.induced Subtype.val (fun _ _ h ↦ Subtype.ext h) inferInstance
+
+noncomputable instance instMeasurableSpaceProjSpace (M : ℕ) : MeasurableSpace (ProjSpace M) :=
+  borel (ProjSpace M)
+
+instance instBorelSpaceProjSpace (M : ℕ) : BorelSpace (ProjSpace M) := ⟨rfl⟩
 
 private theorem dotProduct_self_nonneg {M : ℕ} (u : Fin M → ℝ) : 0 ≤ u ⬝ᵥ u :=
   Finset.sum_nonneg fun _ _ ↦ mul_self_nonneg _
@@ -121,21 +130,28 @@ theorem isCompact_projSpace_set (M : ℕ) :
     rw [Real.norm_eq_abs, ← sq_le_one_iff_abs_le_one]; exact hle1
   exact (isCompact_closedBall (0 : Matrix (Fin M) (Fin M) ℝ) 1).of_isClosed_subset hclosed hsub
 
-instance compactSpace_projSpace (M : ℕ) : CompactSpace (ProjSpace M) :=
-  isCompact_iff_compactSpace.mp (isCompact_projSpace_set M)
+instance compactSpace_projSpace (M : ℕ) : CompactSpace (ProjSpace M) := by
+  refine isCompact_univ_iff.mp ?_
+  let valFn : ProjSpace M → Matrix (Fin M) (Fin M) ℝ := fun P ↦ P.val
+  have hind : Topology.IsInducing valFn := ⟨rfl⟩
+  refine hind.isCompact_iff.mpr ?_
+  rw [Set.image_univ]
+  convert isCompact_projSpace_set M using 1
+  ext Q
+  exact ⟨by rintro ⟨P, rfl⟩; exact P.property, fun hQ ↦ ⟨⟨Q, hQ⟩, rfl⟩⟩
 
 /-- Every element of `ProjSpace M` is `u uᵀ` for a unit vector `u : Fin M → ℝ`. -/
 theorem exists_unit_vecMulVec_of_projSpace {M : ℕ} (P : ProjSpace M) :
-    ∃ u : Fin M → ℝ, u ⬝ᵥ u = 1 ∧ P.1 = Matrix.vecMulVec u u := by
-  obtain ⟨hsym, hidemp, htr⟩ := P.2
-  have hne : P.1 ≠ 0 := fun h0 ↦ by simp [h0] at htr
-  obtain ⟨w, hw⟩ : ∃ w : Fin M → ℝ, P.1.mulVec w ≠ 0 := by
+    ∃ u : Fin M → ℝ, u ⬝ᵥ u = 1 ∧ P.val = Matrix.vecMulVec u u := by
+  obtain ⟨hsym, hidemp, htr⟩ := P.property
+  have hne : P.val ≠ 0 := fun h0 ↦ by simp [h0] at htr
+  obtain ⟨w, hw⟩ : ∃ w : Fin M → ℝ, P.val.mulVec w ≠ 0 := by
     by_contra h; push Not at h
     apply hne; ext i j
     have := congrFun (h (Pi.single j 1)) i
     simpa [Matrix.mulVec_single] using this
-  let v : Fin M → ℝ := P.1.mulVec w
-  have hv_fix : P.1.mulVec v = v := by
+  let v : Fin M → ℝ := P.val.mulVec w
+  have hv_fix : P.val.mulVec v = v := by
     simp only [v, Matrix.mulVec_mulVec, hidemp]
   have hvv : 0 < v ⬝ᵥ v := dotProduct_self_pos_iff.mpr hw
   let r : ℝ := Real.sqrt (v ⬝ᵥ v)
@@ -145,17 +161,17 @@ theorem exists_unit_vecMulVec_of_projSpace {M : ℕ} (P : ProjSpace M) :
     have hrr : r * r = v ⬝ᵥ v := Real.mul_self_sqrt hvv.le
     simp only [u, dotProduct_smul, smul_dotProduct, smul_eq_mul]
     rw [← hrr]; field_simp [hr_pos.ne']
-  have hu_fix : P.1.mulVec u = u := by
+  have hu_fix : P.val.mulVec u = u := by
     simp only [u, Matrix.mulVec_smul, hv_fix]
   let Q : Matrix (Fin M) (Fin M) ℝ := Matrix.vecMulVec u u
   have hQ_sym : Qᵀ = Q := by ext i j; simp [Q, Matrix.vecMulVec_apply, mul_comm]
-  have hPQ : P.1 * Q = Q := by
+  have hPQ : P.val * Q = Q := by
     ext i j
     simp only [Q, Matrix.mul_apply, Matrix.vecMulVec_apply]
     have hi := congrFun hu_fix i
     simp only [Matrix.mulVec, dotProduct] at hi
     rw [← hi, Finset.sum_mul]; refine Finset.sum_congr rfl fun k _ ↦ by ring
-  have hQP : Q * P.1 = Q := by
+  have hQP : Q * P.val = Q := by
     have := congrArg Matrix.transpose hPQ
     rw [Matrix.transpose_mul, hQ_sym, hsym] at this
     exact this
@@ -168,7 +184,7 @@ theorem exists_unit_vecMulVec_of_projSpace {M : ℕ} (P : ProjSpace M) :
     rw [this, hu_dot, mul_one]
   have hQ_tr : Q.trace = 1 := by
     simpa [Q, Matrix.trace, Matrix.diag, Matrix.vecMulVec_apply, dotProduct] using hu_dot
-  have hR0 : P.1 - Q = 0 := eq_zero_of_symm_idemp_trace_zero
+  have hR0 : P.val - Q = 0 := eq_zero_of_symm_idemp_trace_zero
     (by rw [Matrix.transpose_sub, hsym, hQ_sym])
     (by rw [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_sub, hidemp, hPQ, hQP, hQQ]; abel)
     (by rw [Matrix.trace_sub, htr, hQ_tr, sub_self])
@@ -194,10 +210,10 @@ noncomputable def projOfVec {M : ℕ} (u : Fin M → ℝ) (hu : u ≠ 0) : ProjS
       rw [htr, inv_mul_cancel₀ hpos.ne']⟩
 
 theorem projOfVec_val {M : ℕ} (u : Fin M → ℝ) (hu : u ≠ 0) :
-    (projOfVec u hu).1 = (u ⬝ᵥ u)⁻¹ • Matrix.vecMulVec u u := by rfl
+    (projOfVec u hu).val = (u ⬝ᵥ u)⁻¹ • Matrix.vecMulVec u u := by rfl
 
 theorem projOfVec_mulVec {M : ℕ} (u : Fin M → ℝ) (hu : u ≠ 0) (v : Fin M → ℝ) :
-    (projOfVec u hu).1.mulVec v = ((u ⬝ᵥ u)⁻¹ * (u ⬝ᵥ v)) • u := by
+    (projOfVec u hu).val.mulVec v = ((u ⬝ᵥ u)⁻¹ * (u ⬝ᵥ v)) • u := by
   ext i
   simp only [projOfVec_val, Matrix.mulVec, dotProduct, Matrix.smul_apply, Matrix.vecMulVec_apply,
     Pi.smul_apply, smul_eq_mul, Finset.mul_sum, Finset.sum_mul]
@@ -209,8 +225,8 @@ theorem projOfVec_eq_iff {M : ℕ} {u v : Fin M → ℝ} (hu : u ≠ 0) (hv : v 
   have hv_pos : 0 < v ⬝ᵥ v := dotProduct_self_pos_iff.mpr hv
   constructor
   · intro heq
-    have hmul : (projOfVec u hu).1.mulVec v = (projOfVec v hv).1.mulVec v :=
-      congrArg (fun P : ProjSpace M ↦ P.1.mulVec v) heq
+    have hmul : (projOfVec u hu).val.mulVec v = (projOfVec v hv).val.mulVec v :=
+      congrArg (fun P : ProjSpace M ↦ P.val.mulVec v) heq
     rw [projOfVec_mulVec, projOfVec_mulVec, inv_mul_cancel₀ hv_pos.ne', one_smul] at hmul
     refine ⟨(u ⬝ᵥ u)⁻¹ * (u ⬝ᵥ v), ?_, hmul.symm⟩
     intro hc; rw [hc, zero_smul] at hmul; exact hv hmul.symm
@@ -222,10 +238,10 @@ theorem projOfVec_eq_iff {M : ℕ} {u v : Fin M → ℝ} (hu : u ≠ 0) (hv : v 
 
 /-- Projective subspace `ℙ(W) ⊆ ProjSpace M` associated to a linear subspace `W ≤ ℝ^M`. -/
 def projSubspace {M : ℕ} (W : Submodule ℝ (Fin M → ℝ)) : Set (ProjSpace M) :=
-  {P | ∀ v : Fin M → ℝ, P.1.mulVec v ∈ W}
+  {P | ∀ v : Fin M → ℝ, P.val.mulVec v ∈ W}
 
 theorem projSubspace_def {M : ℕ} (W : Submodule ℝ (Fin M → ℝ)) :
-    projSubspace W = {P | ∀ v : Fin M → ℝ, P.1.mulVec v ∈ W} := by rfl
+    projSubspace W = {P | ∀ v : Fin M → ℝ, P.val.mulVec v ∈ W} := by rfl
 
 theorem projOfVec_mem_projSubspace_iff {M : ℕ} {W : Submodule ℝ (Fin M → ℝ)}
     {u : Fin M → ℝ} (hu : u ≠ 0) :
@@ -241,7 +257,7 @@ theorem projOfVec_mem_projSubspace_iff {M : ℕ} {W : Submodule ℝ (Fin M → �
     exact W.smul_mem _ huW
 
 theorem mem_projSubspace_of_vecMulVec_iff {M : ℕ} {W : Submodule ℝ (Fin M → ℝ)}
-    {P : ProjSpace M} {u : Fin M → ℝ} (hu : u ⬝ᵥ u = 1) (hP : P.1 = Matrix.vecMulVec u u) :
+    {P : ProjSpace M} {u : Fin M → ℝ} (hu : u ⬝ᵥ u = 1) (hP : P.val = Matrix.vecMulVec u u) :
     P ∈ projSubspace W ↔ u ∈ W := by
   have hu_ne : u ≠ 0 := dotProduct_self_pos_iff.mp (by linarith)
   have hPe : P = projOfVec u hu_ne := Subtype.ext (by simp [projOfVec_val, hP, hu])
@@ -251,13 +267,13 @@ theorem isClosed_projSubspace {M : ℕ} (W : Submodule ℝ (Fin M → ℝ)) :
     IsClosed (projSubspace W) := by
   have hW : IsClosed (W : Set (Fin M → ℝ)) := Submodule.isClosed_of_finiteDimensional W
   rw [show projSubspace W =
-      ⋂ v : Fin M → ℝ, (fun P : ProjSpace M ↦ P.1.mulVec v) ⁻¹' W by
+      ⋂ v : Fin M → ℝ, (fun P : ProjSpace M ↦ P.val.mulVec v) ⁻¹' W by
     ext P; simp [projSubspace]]
   refine isClosed_iInter fun v ↦ hW.preimage ?_
   refine continuous_pi fun i ↦ ?_
-  change Continuous fun P : ProjSpace M ↦ ∑ j : Fin M, P.1 i j * v j
+  change Continuous fun P : ProjSpace M ↦ ∑ j : Fin M, P.val i j * v j
   have hval : Continuous (Subtype.val : ProjSpace M → Matrix (Fin M) (Fin M) ℝ) :=
-    continuous_subtype_val
+    continuous_induced_dom
   exact continuous_finsetSum _ fun j _ ↦
     ((continuous_apply_apply i j).comp hval).mul continuous_const
 
@@ -279,7 +295,7 @@ theorem projSubspace_inf {M : ℕ} (W₁ W₂ : Submodule ℝ (Fin M → ℝ)) :
 /-- Raw formula `A • P = (tr(A P Aᵀ))⁻¹ (A P Aᵀ)` for the projective action of `A`. -/
 noncomputable def matProjAct {M : ℕ} (A : Matrix (Fin M) (Fin M) ℝ) (P : ProjSpace M) :
     Matrix (Fin M) (Fin M) ℝ :=
-  (A * P.1 * Aᵀ).trace⁻¹ • (A * P.1 * Aᵀ)
+  (A * P.val * Aᵀ).trace⁻¹ • (A * P.val * Aᵀ)
 
 private theorem mat_mul_vecMulVec_mul_transpose {M K : ℕ} (A : Matrix (Fin M) (Fin K) ℝ)
     (u : Fin K → ℝ) :
@@ -297,39 +313,39 @@ private theorem mat_mul_vecMulVec_mul_transpose {M K : ℕ} (A : Matrix (Fin M) 
     _ = (∑ k : Fin K, A i k * u k) * ∑ l : Fin K, A j l * u l := (Finset.sum_mul _ _ _).symm
 
 private theorem trace_mat_mul_proj_mul_transpose_of_vec {M : ℕ} (A : Matrix (Fin M) (Fin M) ℝ)
-    {P : ProjSpace M} {u : Fin M → ℝ} (hP : P.1 = Matrix.vecMulVec u u) :
-    (A * P.1 * Aᵀ).trace = (A.mulVec u) ⬝ᵥ (A.mulVec u) := by
+    {P : ProjSpace M} {u : Fin M → ℝ} (hP : P.val = Matrix.vecMulVec u u) :
+    (A * P.val * Aᵀ).trace = (A.mulVec u) ⬝ᵥ (A.mulVec u) := by
   rw [hP, mat_mul_vecMulVec_mul_transpose]
   simp [Matrix.trace, Matrix.diag, Matrix.vecMulVec_apply, dotProduct]
 
 /-- Continuous action of `GL (Fin M) ℝ` on `ProjSpace M`. -/
 noncomputable def glProjAct {M : ℕ} (g : GL (Fin M) ℝ) (P : ProjSpace M) : ProjSpace M :=
-  ⟨matProjAct g.1 P, by
+  ⟨matProjAct g.val P, by
     obtain ⟨u, hu, hP⟩ := exists_unit_vecMulVec_of_projSpace P
     have hu_ne : u ≠ 0 := dotProduct_self_pos_iff.mp (by linarith)
-    have hgu_ne : g.1.mulVec u ≠ 0 := fun h0 ↦ hu_ne <| by
-      have := congrArg g⁻¹.1.mulVec h0
+    have hgu_ne : g.val.mulVec u ≠ 0 := fun h0 ↦ hu_ne <| by
+      have := congrArg g⁻¹.val.mulVec h0
       rw [Matrix.mulVec_mulVec, ← Matrix.GeneralLinearGroup.coe_mul, inv_mul_cancel,
         Matrix.GeneralLinearGroup.coe_one, Matrix.one_mulVec, Matrix.mulVec_zero] at this
       exact this
-    have heq : matProjAct g.1 P = (projOfVec (g.1.mulVec u) hgu_ne).1 := by
-      rw [matProjAct, trace_mat_mul_proj_mul_transpose_of_vec g.1 hP,
+    have heq : matProjAct g.val P = (projOfVec (g.val.mulVec u) hgu_ne).val := by
+      rw [matProjAct, trace_mat_mul_proj_mul_transpose_of_vec g.val hP,
         hP, mat_mul_vecMulVec_mul_transpose, projOfVec_val]
-    rw [heq]; exact (projOfVec (g.1.mulVec u) hgu_ne).2⟩
+    rw [heq]; exact (projOfVec (g.val.mulVec u) hgu_ne).property⟩
 
 theorem glProjAct_val {M : ℕ} (g : GL (Fin M) ℝ) (P : ProjSpace M) :
-    (glProjAct g P).1 = matProjAct g.1 P := by rfl
+    (glProjAct g P).val = matProjAct g.val P := by rfl
 
 theorem glProjAct_projOfVec {M : ℕ} (g : GL (Fin M) ℝ) {u : Fin M → ℝ} (hu : u ≠ 0)
-    (hgu : g.1.mulVec u ≠ 0) :
-    glProjAct g (projOfVec u hu) = projOfVec (g.1.mulVec u) hgu := by
+    (hgu : g.val.mulVec u ≠ 0) :
+    glProjAct g (projOfVec u hu) = projOfVec (g.val.mulVec u) hgu := by
   have hu_pos : 0 < u ⬝ᵥ u := dotProduct_self_pos_iff.mpr hu
-  have hgu_pos : 0 < (g.1.mulVec u) ⬝ᵥ (g.1.mulVec u) := dotProduct_self_pos_iff.mpr hgu
+  have hgu_pos : 0 < (g.val.mulVec u) ⬝ᵥ (g.val.mulVec u) := dotProduct_self_pos_iff.mpr hgu
   apply Subtype.ext
   simp only [glProjAct_val, matProjAct, projOfVec_val, Matrix.mul_smul, Matrix.smul_mul,
     mat_mul_vecMulVec_mul_transpose, Matrix.trace_smul, smul_eq_mul, smul_smul]
-  have htr : (Matrix.vecMulVec (g.1.mulVec u) (g.1.mulVec u)).trace =
-      (g.1.mulVec u) ⬝ᵥ (g.1.mulVec u) := by
+  have htr : (Matrix.vecMulVec (g.val.mulVec u) (g.val.mulVec u)).trace =
+      (g.val.mulVec u) ⬝ᵥ (g.val.mulVec u) := by
     simp [Matrix.trace, Matrix.diag, Matrix.vecMulVec_apply, dotProduct]
   rw [htr]; congr 1; field_simp [hu_pos.ne', hgu_pos.ne']
 
@@ -346,17 +362,17 @@ theorem glProjAct_mul {M : ℕ} (g₁ g₂ : GL (Fin M) ℝ) (P : ProjSpace M) :
   obtain ⟨u, hu, hP⟩ := exists_unit_vecMulVec_of_projSpace P
   have hu_ne : u ≠ 0 := dotProduct_self_pos_iff.mp (by linarith)
   have hPe : P = projOfVec u hu_ne := Subtype.ext (by simp [projOfVec_val, hP, hu])
-  have h2 : g₂.1.mulVec u ≠ 0 := fun h0 ↦ hu_ne <| by
-    have := congrArg g₂⁻¹.1.mulVec h0
+  have h2 : g₂.val.mulVec u ≠ 0 := fun h0 ↦ hu_ne <| by
+    have := congrArg g₂⁻¹.val.mulVec h0
     rw [Matrix.mulVec_mulVec, ← Matrix.GeneralLinearGroup.coe_mul, inv_mul_cancel,
       Matrix.GeneralLinearGroup.coe_one, Matrix.one_mulVec, Matrix.mulVec_zero] at this
     exact this
-  have h12 : g₁.1.mulVec (g₂.1.mulVec u) ≠ 0 := fun h0 ↦ h2 <| by
-    have := congrArg g₁⁻¹.1.mulVec h0
+  have h12 : g₁.val.mulVec (g₂.val.mulVec u) ≠ 0 := fun h0 ↦ h2 <| by
+    have := congrArg g₁⁻¹.val.mulVec h0
     rw [Matrix.mulVec_mulVec, ← Matrix.GeneralLinearGroup.coe_mul, inv_mul_cancel,
       Matrix.GeneralLinearGroup.coe_one, Matrix.one_mulVec, Matrix.mulVec_zero] at this
     exact this
-  have h12' : (g₁ * g₂).1.mulVec u ≠ 0 := by
+  have h12' : (g₁ * g₂).val.mulVec u ≠ 0 := by
     simpa [Matrix.GeneralLinearGroup.coe_mul, Matrix.mulVec_mulVec] using h12
   rw [hPe, glProjAct_projOfVec g₂ hu_ne h2, glProjAct_projOfVec g₁ h2 h12,
     glProjAct_projOfVec (g₁ * g₂) hu_ne h12']
@@ -365,37 +381,37 @@ theorem glProjAct_mul {M : ℕ} (g₁ g₂ : GL (Fin M) ℝ) (P : ProjSpace M) :
 
 theorem continuous_glProjAct {M : ℕ} :
     Continuous (fun p : GL (Fin M) ℝ × ProjSpace M ↦ glProjAct p.1 p.2) := by
-  refine Continuous.subtype_mk ?_ _
-  have hprod : Continuous fun p : GL (Fin M) ℝ × ProjSpace M ↦ p.1.1 * p.2.1 * p.1.1ᵀ := by
-    have hg : Continuous fun p : GL (Fin M) ℝ × ProjSpace M ↦ p.1.1 :=
+  refine continuous_induced_rng.mpr ?_
+  have hprod : Continuous fun p : GL (Fin M) ℝ × ProjSpace M ↦ p.1.val * p.2.val * p.1.valᵀ := by
+    have hg : Continuous fun p : GL (Fin M) ℝ × ProjSpace M ↦ p.1.val :=
       Units.continuous_val.comp continuous_fst
-    have hP : Continuous fun p : GL (Fin M) ℝ × ProjSpace M ↦ p.2.1 :=
-      continuous_subtype_val.comp continuous_snd
-    have hgT : Continuous fun p : GL (Fin M) ℝ × ProjSpace M ↦ p.1.1ᵀ :=
+    have hP : Continuous fun p : GL (Fin M) ℝ × ProjSpace M ↦ p.2.val :=
+      continuous_induced_dom.comp continuous_snd
+    have hgT : Continuous fun p : GL (Fin M) ℝ × ProjSpace M ↦ p.1.valᵀ :=
       continuous_matrix fun i j ↦ (continuous_apply_apply j i).comp hg
     exact (hg.matrix_mul hP).matrix_mul hgT
   have htr :
-      Continuous fun p : GL (Fin M) ℝ × ProjSpace M ↦ (p.1.1 * p.2.1 * p.1.1ᵀ).trace :=
+      Continuous fun p : GL (Fin M) ℝ × ProjSpace M ↦ (p.1.val * p.2.val * p.1.valᵀ).trace :=
     continuous_finsetSum _ fun i _ ↦ (continuous_apply_apply i i).comp hprod
   refine (htr.inv₀ fun p ↦ ?_).smul hprod
   obtain ⟨u, hu, hP⟩ := exists_unit_vecMulVec_of_projSpace p.2
-  rw [trace_mat_mul_proj_mul_transpose_of_vec p.1.1 hP]
+  rw [trace_mat_mul_proj_mul_transpose_of_vec p.1.val hP]
   refine (dotProduct_self_pos_iff.mpr fun h0 ↦ ?_).ne'
   have hu_ne : u ≠ 0 := dotProduct_self_pos_iff.mp (by linarith)
   apply hu_ne
-  have := congrArg p.1⁻¹.1.mulVec h0
+  have := congrArg p.1⁻¹.val.mulVec h0
   rw [Matrix.mulVec_mulVec, ← Matrix.GeneralLinearGroup.coe_mul, inv_mul_cancel,
     Matrix.GeneralLinearGroup.coe_one, Matrix.one_mulVec, Matrix.mulVec_zero] at this
   exact this
 
 theorem glProjAct_mem_projSubspace_iff {M : ℕ} (g : GL (Fin M) ℝ)
     (W : Submodule ℝ (Fin M → ℝ)) (P : ProjSpace M) :
-    glProjAct g P ∈ projSubspace (W.map (Matrix.mulVecLin g.1)) ↔ P ∈ projSubspace W := by
+    glProjAct g P ∈ projSubspace (W.map (Matrix.mulVecLin g.val)) ↔ P ∈ projSubspace W := by
   obtain ⟨u, hu, hP⟩ := exists_unit_vecMulVec_of_projSpace P
   have hu_ne : u ≠ 0 := dotProduct_self_pos_iff.mp (by linarith)
   have hPe : P = projOfVec u hu_ne := Subtype.ext (by simp [projOfVec_val, hP, hu])
-  have hgu_ne : g.1.mulVec u ≠ 0 := fun h0 ↦ hu_ne <| by
-    have := congrArg g⁻¹.1.mulVec h0
+  have hgu_ne : g.val.mulVec u ≠ 0 := fun h0 ↦ hu_ne <| by
+    have := congrArg g⁻¹.val.mulVec h0
     rw [Matrix.mulVec_mulVec, ← Matrix.GeneralLinearGroup.coe_mul, inv_mul_cancel,
       Matrix.GeneralLinearGroup.coe_one, Matrix.one_mulVec, Matrix.mulVec_zero] at this
     exact this
@@ -404,19 +420,19 @@ theorem glProjAct_mem_projSubspace_iff {M : ℕ} (g : GL (Fin M) ℝ)
   constructor
   · rintro ⟨v, hv, hgv⟩
     have hvu : v = u := by
-      have := congrArg g⁻¹.1.mulVec hgv
+      have := congrArg g⁻¹.val.mulVec hgv
       simpa [Matrix.mulVec_mulVec, ← Matrix.GeneralLinearGroup.coe_mul] using this
     exact hvu ▸ hv
   · intro huW; exact ⟨u, huW, rfl⟩
 
 theorem preimage_glProjAct_projSubspace {M : ℕ} (g : GL (Fin M) ℝ)
     (W : Submodule ℝ (Fin M → ℝ)) :
-    glProjAct g ⁻¹' projSubspace (W.map (Matrix.mulVecLin g.1)) = projSubspace W :=
+    glProjAct g ⁻¹' projSubspace (W.map (Matrix.mulVecLin g.val)) = projSubspace W :=
   ext fun P ↦ glProjAct_mem_projSubspace_iff g W P
 
 theorem glProjAct_eq_matProjAct_smul {M : ℕ} (g : GL (Fin M) ℝ) {c : ℝ} (hc : c ≠ 0)
     (P : ProjSpace M) :
-    (glProjAct g P).1 = matProjAct (c • g.1) P := by
+    (glProjAct g P).val = matProjAct (c • g.val) P := by
   simp only [glProjAct_val, matProjAct, Matrix.transpose_smul, Matrix.smul_mul, Matrix.mul_smul,
     smul_smul, Matrix.trace_smul, smul_eq_mul, mul_inv]
   congr 1; field_simp [hc]
@@ -425,7 +441,7 @@ theorem glProjAct_eq_matProjAct_smul {M : ℕ} (g : GL (Fin M) ℝ) {c : ℝ} (h
 `ℙ(im B)`. -/
 theorem tendsto_glProjAct_of_tendsto_smul {M : ℕ} {g : ℕ → GL (Fin M) ℝ} {c : ℕ → ℝ}
     (hc : ∀ n, 0 < c n) {B : Matrix (Fin M) (Fin M) ℝ}
-    (hlim : Tendsto (fun n ↦ c n • (g n).1) atTop (𝓝 B))
+    (hlim : Tendsto (fun n ↦ c n • (g n).val) atTop (𝓝 B))
     {P : ProjSpace M} (hP : P ∉ projSubspace (LinearMap.ker (Matrix.mulVecLin B))) :
     ∃ Q ∈ projSubspace (LinearMap.range (Matrix.mulVecLin B)),
       Tendsto (fun n ↦ glProjAct (g n) P) atTop (𝓝 Q) := by
@@ -435,25 +451,28 @@ theorem tendsto_glProjAct_of_tendsto_smul {M : ℕ} {g : ℕ → GL (Fin M) ℝ}
     rw [mem_projSubspace_of_vecMulVec_iff hu hPu, LinearMap.mem_ker]; exact h0
   let Q : ProjSpace M := projOfVec (B.mulVec u) hBu_ne
   refine ⟨Q, (projOfVec_mem_projSubspace_iff hBu_ne).mpr ⟨u, rfl⟩, ?_⟩
-  rw [tendsto_subtype_rng]
-  have hQ_eq : Q.1 = matProjAct B P := by
+  let valFn : ProjSpace M → Matrix (Fin M) (Fin M) ℝ := fun P ↦ P.val
+  have hind : Topology.IsInducing valFn := ⟨rfl⟩
+  rw [hind.tendsto_nhds_iff]
+  dsimp only [valFn, Function.comp_def]
+  have hQ_eq : Q.val = matProjAct B P := by
     rw [matProjAct, trace_mat_mul_proj_mul_transpose_of_vec B hPu, hPu,
       mat_mul_vecMulVec_mul_transpose, projOfVec_val]
   rw [hQ_eq]
-  have hfun : (fun n ↦ (glProjAct (g n) P).1) = fun n ↦ matProjAct (c n • (g n).1) P :=
+  have hfun : (fun n ↦ (glProjAct (g n) P).val) = fun n ↦ matProjAct (c n • (g n).val) P :=
     funext fun n ↦ glProjAct_eq_matProjAct_smul (g n) (hc n).ne' P
   rw [hfun]
-  have hprod : Tendsto (fun n ↦ (c n • (g n).1) * P.1 * (c n • (g n).1)ᵀ) atTop
-      (𝓝 (B * P.1 * Bᵀ)) := by
-    have hT : Tendsto (fun n ↦ (c n • (g n).1)ᵀ) atTop (𝓝 Bᵀ) :=
+  have hprod : Tendsto (fun n ↦ (c n • (g n).val) * P.val * (c n • (g n).val)ᵀ) atTop
+      (𝓝 (B * P.val * Bᵀ)) := by
+    have hT : Tendsto (fun n ↦ (c n • (g n).val)ᵀ) atTop (𝓝 Bᵀ) :=
       ((continuous_matrix fun i j ↦ continuous_apply_apply j i).tendsto B).comp hlim
     exact (((continuous_id.matrix_mul continuous_const).tendsto B).comp hlim).mul hT
   have htr_cont : Continuous (Matrix.trace : Matrix (Fin M) (Fin M) ℝ → ℝ) :=
     continuous_finsetSum _ fun i _ ↦ continuous_apply_apply i i
-  have htr : Tendsto (fun n ↦ ((c n • (g n).1) * P.1 * (c n • (g n).1)ᵀ).trace) atTop
-      (𝓝 (B * P.1 * Bᵀ).trace) :=
+  have htr : Tendsto (fun n ↦ ((c n • (g n).val) * P.val * (c n • (g n).val)ᵀ).trace) atTop
+      (𝓝 (B * P.val * Bᵀ).trace) :=
     (htr_cont.tendsto _).comp hprod
-  have htr_ne : (B * P.1 * Bᵀ).trace ≠ 0 := by
+  have htr_ne : (B * P.val * Bᵀ).trace ≠ 0 := by
     rw [trace_mat_mul_proj_mul_transpose_of_vec B hPu]
     exact (dotProduct_self_pos_iff.mpr hBu_ne).ne'
   exact (htr.inv₀ htr_ne).smul hprod
@@ -473,7 +492,7 @@ theorem furstenberg_isUnit_of_forall_proper_zero {M : ℕ}
     (g : ℕ → GL (Fin M) ℝ) (hinv : ∀ n, Measure.map (glProjAct (g n)) ν = ν)
     (hproper : ∀ W : Submodule ℝ (Fin M → ℝ), W ≠ ⊤ → ν (projSubspace W) = 0)
     (c : ℕ → ℝ) (hc : ∀ n, 0 < c n) (B : Matrix (Fin M) (Fin M) ℝ) (hB_ne : B ≠ 0)
-    (hlim : Tendsto (fun n ↦ c n • (g n).1) atTop (𝓝 B)) :
+    (hlim : Tendsto (fun n ↦ c n • (g n).val) atTop (𝓝 B)) :
     IsUnit B := by
   by_contra hnotu
   let K : Submodule ℝ (Fin M → ℝ) := LinearMap.ker (Matrix.mulVecLin B)
@@ -613,7 +632,7 @@ theorem exists_invariant_subspace_minimal {M : ℕ} {G : Type*} [Group G] [Topol
     (hinv : ∀ g : G, Measure.map (glProjAct (ρ g)) ν = ν) :
     ∃ W : Submodule ℝ (Fin M → ℝ),
       W ≠ ⊥ ∧ 0 < ν (projSubspace W) ∧
-      (∀ g : G, W.map (Matrix.mulVecLin (ρ g).1) = W) ∧
+      (∀ g : G, W.map (Matrix.mulVecLin (ρ g).val) = W) ∧
       (∀ W' : Submodule ℝ (Fin M → ℝ), W' < W → ν (projSubspace W') = 0) := by
   classical
   have hex : ∃ n : ℕ, ∃ W : Submodule ℝ (Fin M → ℝ),
@@ -693,85 +712,86 @@ theorem exists_invariant_subspace_minimal {M : ℕ} {G : Type*} [Group G] [Topol
     h𝒞_half_fin.subset fun W ⟨hW, heq⟩ ↦ ⟨hW, by linarith⟩
   have hmeas_act (g : G) : Measurable (glProjAct (ρ g)) :=
     (continuous_glProjAct.comp (continuous_const.prodMk continuous_id)).measurable
-  have hG_pres : ∀ g : G, ∀ W ∈ ℱ_max, W.map (Matrix.mulVecLin (ρ g).1) ∈ ℱ_max := by
+  have hG_pres : ∀ g : G, ∀ W ∈ ℱ_max, W.map (Matrix.mulVecLin (ρ g).val) ∈ ℱ_max := by
     intro g W ⟨⟨hW_dim, hW_pos⟩, hW_m⟩
-    have hlin_inj : Function.Injective (Matrix.mulVecLin (ρ g).1) := fun v₁ v₂ h ↦ by
-      have := congrArg (ρ g)⁻¹.1.mulVec h
+    have hlin_inj : Function.Injective (Matrix.mulVecLin (ρ g).val) := fun v₁ v₂ h ↦ by
+      have := congrArg (ρ g)⁻¹.val.mulVec h
       simpa [Matrix.mulVec_mulVec, ← Matrix.GeneralLinearGroup.coe_mul] using this
-    have hdim' : Module.finrank ℝ (W.map (Matrix.mulVecLin (ρ g).1)) = d := by
-      rw [(Submodule.equivMapOfInjective (Matrix.mulVecLin (ρ g).1) hlin_inj W).finrank_eq.symm,
+    have hdim' : Module.finrank ℝ (W.map (Matrix.mulVecLin (ρ g).val)) = d := by
+      rw [(Submodule.equivMapOfInjective (Matrix.mulVecLin (ρ g).val) hlin_inj W).finrank_eq.symm,
         hW_dim]
-    have hmeas' : ν (projSubspace (W.map (Matrix.mulVecLin (ρ g).1))) = ν (projSubspace W) := by
+    have hmeas' : ν (projSubspace (W.map (Matrix.mulVecLin (ρ g).val))) = ν (projSubspace W) := by
       conv_lhs => rw [← hinv g]
       rw [Measure.map_apply (hmeas_act g) (isClosed_projSubspace _).measurableSet,
         preimage_glProjAct_projSubspace]
     exact ⟨⟨hdim', hmeas'.symm ▸ hW_pos⟩, by rw [hmeas', hW_m]⟩
   let Stab : Subgroup G :=
-    { carrier := {g : G | W₀.map (Matrix.mulVecLin (ρ g).1) = W₀}
+    { carrier := {g : G | W₀.map (Matrix.mulVecLin (ρ g).val) = W₀}
       one_mem' := by simp
       mul_mem' := fun {g₁ g₂} h₁ h₂ ↦ by
-        change W₀.map (Matrix.mulVecLin (ρ (g₁ * g₂)).1) = W₀
+        change W₀.map (Matrix.mulVecLin (ρ (g₁ * g₂)).val) = W₀
         rw [map_mul, Matrix.GeneralLinearGroup.coe_mul, Matrix.mulVecLin_mul, Submodule.map_comp]
-        change (W₀.map (Matrix.mulVecLin (ρ g₂).1)).map (Matrix.mulVecLin (ρ g₁).1) = W₀
+        change (W₀.map (Matrix.mulVecLin (ρ g₂).val)).map (Matrix.mulVecLin (ρ g₁).val) = W₀
         rw [h₂, h₁]
       inv_mem' := fun {g} hg ↦ by
         have hcomp :
-            (W₀.map (Matrix.mulVecLin (ρ g).1)).map (Matrix.mulVecLin (ρ g⁻¹).1) = W₀ := by
+            (W₀.map (Matrix.mulVecLin (ρ g).val)).map (Matrix.mulVecLin (ρ g⁻¹).val) = W₀ := by
           rw [← Submodule.map_comp, ← Matrix.mulVecLin_mul, map_inv,
             ← Matrix.GeneralLinearGroup.coe_mul, inv_mul_cancel,
             Matrix.GeneralLinearGroup.coe_one, Matrix.mulVecLin_one, Submodule.map_id]
-        have hg' : W₀.map (Matrix.mulVecLin (ρ g).1) = W₀ := hg
+        have hg' : W₀.map (Matrix.mulVecLin (ρ g).val) = W₀ := hg
         rwa [hg'] at hcomp }
   have hStab_closed : IsClosed (Stab : Set G) := by
     have hW₀_closed : IsClosed (W₀ : Set (Fin M → ℝ)) :=
       Submodule.isClosed_of_finiteDimensional W₀
     have hsub_eq :
-        (Stab : Set G) = ⋂ w : W₀, (fun g : G ↦ (ρ g).1.mulVec w.1) ⁻¹' W₀ := by
+        (Stab : Set G) = ⋂ w : W₀, (fun g : G ↦ (ρ g).val.mulVec w.val) ⁻¹' W₀ := by
       ext g; simp only [SetLike.mem_coe, mem_iInter, mem_preimage, Stab, Subgroup.mem_mk,
         Submonoid.mem_mk, Subsemigroup.mem_mk, mem_ofPred_eq]
       constructor
       · intro hg w
-        have hw' : (ρ g).1.mulVec w.1 ∈ W₀.map (Matrix.mulVecLin (ρ g).1) := ⟨w.1, w.2, rfl⟩
+        have hw' : (ρ g).val.mulVec w.val ∈ W₀.map (Matrix.mulVecLin (ρ g).val) :=
+          ⟨w.val, w.property, rfl⟩
         rwa [hg] at hw'
       · intro hle
-        have hlin_inj : Function.Injective (Matrix.mulVecLin (ρ g).1) := fun v₁ v₂ h ↦ by
-          have := congrArg (ρ g)⁻¹.1.mulVec h
+        have hlin_inj : Function.Injective (Matrix.mulVecLin (ρ g).val) := fun v₁ v₂ h ↦ by
+          have := congrArg (ρ g)⁻¹.val.mulVec h
           simpa [Matrix.mulVec_mulVec, ← Matrix.GeneralLinearGroup.coe_mul] using this
         refine Submodule.eq_of_le_of_finrank_eq ?_
-          (Submodule.equivMapOfInjective (Matrix.mulVecLin (ρ g).1) hlin_inj W₀).finrank_eq.symm
+          (Submodule.equivMapOfInjective (Matrix.mulVecLin (ρ g).val) hlin_inj W₀).finrank_eq.symm
         rintro _ ⟨w, hw, rfl⟩; exact hle ⟨w, hw⟩
     rw [hsub_eq]
-    have hρ_val : Continuous (fun g : G ↦ (ρ g).1) :=
+    have hρ_val : Continuous (fun g : G ↦ (ρ g).val) :=
       (Units.continuous_val : Continuous (fun u : GL (Fin M) ℝ ↦
         (u : Matrix (Fin M) (Fin M) ℝ))).comp ρ.continuous
     refine isClosed_iInter fun w ↦ hW₀_closed.preimage ?_
     refine continuous_pi fun i ↦ ?_
-    change Continuous fun g : G ↦ ∑ j : Fin M, (ρ g).1 i j * w.1 j
+    change Continuous fun g : G ↦ ∑ j : Fin M, (ρ g).val i j * w.val j
     exact continuous_finsetSum _ fun j _ ↦
       ((continuous_apply_apply i j).comp hρ_val).mul continuous_const
   have hStab_fin : Finite (G ⧸ Stab) := by
     let φ : G ⧸ Stab → ℱ_max := Quotient.lift
-      (fun g ↦ ⟨W₀.map (Matrix.mulVecLin (ρ g).1),
+      (fun g ↦ ⟨W₀.map (Matrix.mulVecLin (ρ g).val),
         hG_pres g W₀ ⟨hW₀_mem.1, hW₀_eq_m⟩⟩)
       (fun g₁ g₂ hrel ↦ Subtype.ext <| by
         have hmem : g₁⁻¹ * g₂ ∈ Stab := QuotientGroup.leftRel_apply.mp hrel
-        have h1 : W₀.map (Matrix.mulVecLin (ρ (g₁⁻¹ * g₂)).1) = W₀ := hmem
-        calc W₀.map (Matrix.mulVecLin (ρ g₁).1)
-            = (W₀.map (Matrix.mulVecLin (ρ (g₁⁻¹ * g₂)).1)).map
-                (Matrix.mulVecLin (ρ g₁).1) := by rw [h1]
-          _ = W₀.map (Matrix.mulVecLin (ρ (g₁ * (g₁⁻¹ * g₂))).1) := by
+        have h1 : W₀.map (Matrix.mulVecLin (ρ (g₁⁻¹ * g₂)).val) = W₀ := hmem
+        calc W₀.map (Matrix.mulVecLin (ρ g₁).val)
+            = (W₀.map (Matrix.mulVecLin (ρ (g₁⁻¹ * g₂)).val)).map
+                (Matrix.mulVecLin (ρ g₁).val) := by rw [h1]
+          _ = W₀.map (Matrix.mulVecLin (ρ (g₁ * (g₁⁻¹ * g₂))).val) := by
                 rw [← Submodule.map_comp, ← Matrix.mulVecLin_mul,
                   ← Matrix.GeneralLinearGroup.coe_mul, ← map_mul]
-          _ = W₀.map (Matrix.mulVecLin (ρ g₂).1) := by rw [mul_inv_cancel_left])
+          _ = W₀.map (Matrix.mulVecLin (ρ g₂).val) := by rw [mul_inv_cancel_left])
     have hφ_inj : Function.Injective φ := by
       intro q₁ q₂ hq
       obtain ⟨g₁, rfl⟩ := QuotientGroup.mk_surjective q₁
       obtain ⟨g₂, rfl⟩ := QuotientGroup.mk_surjective q₂
       have heq :
-          W₀.map (Matrix.mulVecLin (ρ g₁).1) = W₀.map (Matrix.mulVecLin (ρ g₂).1) :=
+          W₀.map (Matrix.mulVecLin (ρ g₁).val) = W₀.map (Matrix.mulVecLin (ρ g₂).val) :=
         congrArg Subtype.val hq
       refine QuotientGroup.eq.mpr ?_
-      change W₀.map (Matrix.mulVecLin (ρ (g₁⁻¹ * g₂)).1) = W₀
+      change W₀.map (Matrix.mulVecLin (ρ (g₁⁻¹ * g₂)).val) = W₀
       rw [map_mul, Matrix.GeneralLinearGroup.coe_mul, Matrix.mulVecLin_mul, Submodule.map_comp,
         ← heq, ← Submodule.map_comp, ← Matrix.mulVecLin_mul, ← Matrix.GeneralLinearGroup.coe_mul,
         ← map_mul, inv_mul_cancel, map_one, Matrix.GeneralLinearGroup.coe_one,
@@ -782,7 +802,7 @@ theorem exists_invariant_subspace_minimal {M : ℕ} {G : Type*} [Group G] [Topol
     rw [← isClosed_compl_iff]
     have hcompl : (Stab : Set G)ᶜ =
         ⋃ q : {q : G ⧸ Stab // q ≠ QuotientGroup.mk (1 : G)},
-          (fun x : G ↦ q.1.out⁻¹ * x) ⁻¹' (Stab : Set G) := by
+          (fun x : G ↦ q.val.out⁻¹ * x) ⁻¹' (Stab : Set G) := by
       ext x; simp only [mem_compl_iff, SetLike.mem_coe, mem_iUnion, mem_preimage, Subtype.exists]
       constructor
       · intro hx
@@ -823,12 +843,12 @@ theorem exists_invariant_subspace_precompact {M : ℕ} {G : Type*} [Group G] [To
     ∃ (W : Submodule ℝ (Fin M → ℝ)) (d : ℕ) (_ : 0 < d) (E : Matrix (Fin M) (Fin d) ℝ)
       (ρW : G →ₜ* GL (Fin d) ℝ),
       0 < ν (projSubspace W) ∧
-      (∀ g : G, W.map (Matrix.mulVecLin (ρ g).1) = W) ∧
+      (∀ g : G, W.map (Matrix.mulVecLin (ρ g).val) = W) ∧
       LinearMap.range (Matrix.mulVecLin E) = W ∧
-      (∀ g : G, (ρ g).1 * E = E * (ρW g).1) ∧
+      (∀ g : G, (ρ g).val * E = E * (ρW g).val) ∧
       (∀ (g : ℕ → G) (c : ℕ → ℝ), (∀ n, 0 < c n) →
         ∀ B : Matrix (Fin d) (Fin d) ℝ,
-        B ≠ 0 → Tendsto (fun n ↦ c n • (ρW (g n)).1) atTop (𝓝 B) → IsUnit B) := by
+        B ≠ 0 → Tendsto (fun n ↦ c n • (ρW (g n)).val) atTop (𝓝 B) → IsUnit B) := by
   classical
   obtain ⟨W, hW_ne, hW_pos, hW_inv, hW_min⟩ := exists_invariant_subspace_minimal ρ ν hinv
   let W_E : Submodule ℝ (EuclideanSpace ℝ (Fin M)) :=
@@ -843,8 +863,8 @@ theorem exists_invariant_subspace_precompact {M : ℕ} {G : Type*} [Group G] [To
       exact (WithLp.linearEquiv 2 ℝ (Fin M → ℝ)).symm.injective (by simpa using this)
     exact Module.finrank_pos_iff.mpr (Submodule.nontrivial_iff_ne_bot.mpr hne)
   let b : OrthonormalBasis (Fin d) ℝ W_E := stdOrthonormalBasis ℝ W_E
-  let E : Matrix (Fin M) (Fin d) ℝ := Matrix.of fun i j ↦ (b j).1.ofLp i
-  have hE_col (j : Fin d) : E.mulVec (Pi.single j 1) = (b j).1.ofLp := by
+  let E : Matrix (Fin M) (Fin d) ℝ := Matrix.of fun i j ↦ (b j).val.ofLp i
+  have hE_col (j : Fin d) : E.mulVec (Pi.single j 1) = (b j).val.ofLp := by
     ext i; simp [E, Matrix.mulVec_single]
   have hE_ortho : Eᵀ * E = 1 := by
     ext j k
@@ -852,7 +872,7 @@ theorem exists_invariant_subspace_precompact {M : ℕ} {G : Type*} [Group G] [To
     have hnorm := b.orthonormal.1
     simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply, E, Matrix.of_apply]
     have hinner :
-        @inner ℝ _ _ (b j).1 (b k).1 = ∑ i : Fin M, (b j).1.ofLp i * (b k).1.ofLp i := by
+        @inner ℝ _ _ (b j).val (b k).val = ∑ i : Fin M, (b j).val.ofLp i * (b k).val.ofLp i := by
       rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [Pi.star_apply, star_trivial, mul_comm]
@@ -867,7 +887,7 @@ theorem exists_invariant_subspace_precompact {M : ℕ} {G : Type*} [Group G] [To
   have hE_range : LinearMap.range (Matrix.mulVecLin E) = W := by
     apply le_antisymm
     · rintro _ ⟨v, rfl⟩
-      have hsum : E.mulVec v = ∑ j : Fin d, v j • (b j).1.ofLp := by
+      have hsum : E.mulVec v = ∑ j : Fin d, v j • (b j).val.ofLp := by
         ext i
         simp only [Matrix.mulVec, dotProduct, E, Matrix.of_apply, Finset.sum_apply, Pi.smul_apply,
           smul_eq_mul]
@@ -875,16 +895,16 @@ theorem exists_invariant_subspace_precompact {M : ℕ} {G : Type*} [Group G] [To
       change E.mulVec v ∈ W
       rw [hsum]
       refine W.sum_mem fun j _ ↦ W.smul_mem (v j) ?_
-      obtain ⟨w, hw, hwe⟩ := (b j).2
-      have : w = (b j).1.ofLp := by
+      obtain ⟨w, hw, hwe⟩ := (b j).property
+      have : w = (b j).val.ofLp := by
         simpa using congrArg (WithLp.linearEquiv 2 ℝ (Fin M → ℝ)) hwe
       exact this ▸ hw
     · intro w hw
       let wE : W_E := ⟨(WithLp.linearEquiv 2 ℝ (Fin M → ℝ)).symm w, ⟨w, hw, rfl⟩⟩
       refine ⟨fun j ↦ b.repr wE j, ?_⟩
       have hrepr := b.sum_repr wE
-      have hof : w = ∑ j : Fin d, b.repr wE j • (b j).1.ofLp := by
-        have := congrArg (fun x : W_E ↦ x.1.ofLp) hrepr
+      have hof : w = ∑ j : Fin d, b.repr wE j • (b j).val.ofLp := by
+        have := congrArg (fun x : W_E ↦ x.val.ofLp) hrepr
         simpa [wE] using this.symm
       ext i
       change E.mulVec (fun j ↦ b.repr wE j) i = w i
@@ -899,22 +919,22 @@ theorem exists_invariant_subspace_precompact {M : ℕ} {G : Type*} [Group G] [To
     change E.mulVec (Eᵀ.mulVec (E.mulVec v)) = E.mulVec v
     congr 1
     rw [Matrix.mulVec_mulVec, hE_ortho, Matrix.one_mulVec]
-  have hρ_inter (g : G) : (ρ g).1 * E = E * (Eᵀ * (ρ g).1 * E) := by
+  have hρ_inter (g : G) : (ρ g).val * E = E * (Eᵀ * (ρ g).val * E) := by
     ext i j
-    have hcol : ((ρ g).1 * E).mulVec (Pi.single j 1) ∈ W := by
+    have hcol : ((ρ g).val * E).mulVec (Pi.single j 1) ∈ W := by
       rw [← Matrix.mulVec_mulVec, ← hW_inv g]
       exact ⟨E.mulVec (Pi.single j 1), hE_range ▸ ⟨Pi.single j 1, rfl⟩, rfl⟩
     have hfix := hEE_id_W _ hcol
     have hfix' := congrFun hfix i
     simp only [Matrix.mulVec_mulVec] at hfix'
     simpa [Matrix.mulVec_single, Matrix.mul_assoc] using hfix'.symm
-  let ρW_mat (g : G) : Matrix (Fin d) (Fin d) ℝ := Eᵀ * (ρ g).1 * E
+  let ρW_mat (g : G) : Matrix (Fin d) (Fin d) ℝ := Eᵀ * (ρ g).val * E
   have hρW_mul (g₁ g₂ : G) : ρW_mat (g₁ * g₂) = ρW_mat g₁ * ρW_mat g₂ := by
     simp only [ρW_mat, map_mul, Matrix.GeneralLinearGroup.coe_mul]
-    calc Eᵀ * ((ρ g₁).1 * (ρ g₂).1) * E
-        = Eᵀ * (ρ g₁).1 * ((ρ g₂).1 * E) := by simp [Matrix.mul_assoc]
-      _ = Eᵀ * (ρ g₁).1 * (E * (Eᵀ * (ρ g₂).1 * E)) := by rw [hρ_inter g₂]
-      _ = (Eᵀ * (ρ g₁).1 * E) * (Eᵀ * (ρ g₂).1 * E) := by simp [Matrix.mul_assoc]
+    calc Eᵀ * ((ρ g₁).val * (ρ g₂).val) * E
+        = Eᵀ * (ρ g₁).val * ((ρ g₂).val * E) := by simp [Matrix.mul_assoc]
+      _ = Eᵀ * (ρ g₁).val * (E * (Eᵀ * (ρ g₂).val * E)) := by rw [hρ_inter g₂]
+      _ = (Eᵀ * (ρ g₁).val * E) * (Eᵀ * (ρ g₂).val * E) := by simp [Matrix.mul_assoc]
   have hρW_one : ρW_mat 1 = 1 := by simp [ρW_mat, hE_ortho]
   let ρW_hom : G →* GL (Fin d) ℝ :=
     { toFun := fun g ↦
@@ -930,28 +950,28 @@ theorem exists_invariant_subspace_precompact {M : ℕ} {G : Type*} [Group G] [To
       continuous_toFun := Units.continuous_iff.mpr
         ⟨hρW_mat_cont, hρW_mat_cont.comp continuous_inv⟩ }
   let ι : ProjSpace d → ProjSpace M := fun P ↦
-    ⟨E * P.1 * Eᵀ, by
-      obtain ⟨hsym, hidemp, htr⟩ := P.2
+    ⟨E * P.val * Eᵀ, by
+      obtain ⟨hsym, hidemp, htr⟩ := P.property
       refine ⟨?_, ?_, ?_⟩
       · simp [Matrix.transpose_mul, hsym, Matrix.mul_assoc]
-      · calc (E * P.1 * Eᵀ) * (E * P.1 * Eᵀ)
-            = E * P.1 * (Eᵀ * E) * P.1 * Eᵀ := by simp [Matrix.mul_assoc]
-          _ = E * (P.1 * P.1) * Eᵀ := by rw [hE_ortho, Matrix.mul_one]; simp [Matrix.mul_assoc]
-          _ = E * P.1 * Eᵀ := by rw [hidemp]
+      · calc (E * P.val * Eᵀ) * (E * P.val * Eᵀ)
+            = E * P.val * (Eᵀ * E) * P.val * Eᵀ := by simp [Matrix.mul_assoc]
+          _ = E * (P.val * P.val) * Eᵀ := by rw [hE_ortho, Matrix.mul_one]; simp [Matrix.mul_assoc]
+          _ = E * P.val * Eᵀ := by rw [hidemp]
       · rw [Matrix.trace_mul_cycle, hE_ortho, Matrix.one_mul, htr]⟩
-  have hι_cont : Continuous ι := Continuous.subtype_mk
-    ((continuous_const.matrix_mul continuous_subtype_val).matrix_mul continuous_const) _
+  have hι_cont : Continuous ι := continuous_induced_rng.mpr
+    ((continuous_const.matrix_mul continuous_induced_dom).matrix_mul continuous_const)
   have hι_inj : Function.Injective ι := fun P₁ P₂ h ↦ Subtype.ext <| by
-    have hval := congrArg (fun Q : ProjSpace M ↦ Eᵀ * Q.1 * E) h
-    calc P₁.1 = (Eᵀ * E) * P₁.1 * (Eᵀ * E) := by rw [hE_ortho, Matrix.one_mul, Matrix.mul_one]
-      _ = Eᵀ * (ι P₁).1 * E := by simp [ι, Matrix.mul_assoc]
-      _ = Eᵀ * (ι P₂).1 * E := hval
-      _ = (Eᵀ * E) * P₂.1 * (Eᵀ * E) := by simp [ι, Matrix.mul_assoc]
-      _ = P₂.1 := by rw [hE_ortho, Matrix.one_mul, Matrix.mul_one]
+    have hval := congrArg (fun Q : ProjSpace M ↦ Eᵀ * Q.val * E) h
+    calc P₁.val = (Eᵀ * E) * P₁.val * (Eᵀ * E) := by rw [hE_ortho, Matrix.one_mul, Matrix.mul_one]
+      _ = Eᵀ * (ι P₁).val * E := by simp [ι, Matrix.mul_assoc]
+      _ = Eᵀ * (ι P₂).val * E := hval
+      _ = (Eᵀ * E) * P₂.val * (Eᵀ * E) := by simp [ι, Matrix.mul_assoc]
+      _ = P₂.val := by rw [hE_ortho, Matrix.one_mul, Matrix.mul_one]
   have hι_mem (P : ProjSpace d) : ι P ∈ projSubspace W := by
     intro v
     rw [← hE_range]
-    exact ⟨(P.1 * Eᵀ).mulVec v, by simp [ι, Matrix.mulVec_mulVec, Matrix.mul_assoc]⟩
+    exact ⟨(P.val * Eᵀ).mulVec v, by simp [ι, Matrix.mulVec_mulVec, Matrix.mul_assoc]⟩
   have hι_range : Set.range ι = projSubspace W := by
     ext Q; refine ⟨by rintro ⟨P, rfl⟩; exact hι_mem P, fun hQW ↦ ?_⟩
     obtain ⟨u, hu, hQu⟩ := exists_unit_vecMulVec_of_projSpace Q
@@ -959,7 +979,7 @@ theorem exists_invariant_subspace_precompact {M : ℕ} {G : Type*} [Group G] [To
     rw [← hE_range] at huW
     obtain ⟨v, rfl⟩ := huW
     change (E.mulVec v) ⬝ᵥ (E.mulVec v) = 1 at hu
-    change Q.1 = Matrix.vecMulVec (E.mulVec v) (E.mulVec v) at hQu
+    change Q.val = Matrix.vecMulVec (E.mulVec v) (E.mulVec v) at hQu
     have hv_dot : v ⬝ᵥ v = 1 := by rw [← hE_dot v]; exact hu
     have hv_ne : v ≠ 0 := dotProduct_self_pos_iff.mp (by linarith)
     refine ⟨projOfVec v hv_ne, Subtype.ext ?_⟩
@@ -967,27 +987,27 @@ theorem exists_invariant_subspace_precompact {M : ℕ} {G : Type*} [Group G] [To
   have hι_equiv (g : G) (P : ProjSpace d) :
       ι (glProjAct (ρW g) P) = glProjAct (ρ g) (ι P) := by
     apply Subtype.ext
-    change E * ((ρW_mat g * P.1 * (ρW_mat g)ᵀ).trace⁻¹ •
-        (ρW_mat g * P.1 * (ρW_mat g)ᵀ)) * Eᵀ =
-      ((ρ g).1 * (E * P.1 * Eᵀ) * (ρ g).1ᵀ).trace⁻¹ •
-        ((ρ g).1 * (E * P.1 * Eᵀ) * (ρ g).1ᵀ)
-    have hmul : E * (ρW_mat g * P.1 * (ρW_mat g)ᵀ) * Eᵀ =
-        (ρ g).1 * (E * P.1 * Eᵀ) * (ρ g).1ᵀ := by
-      have h1 : E * ρW_mat g = (ρ g).1 * E := (hρ_inter g).symm
-      have h2 : (ρW_mat g)ᵀ * Eᵀ = Eᵀ * (ρ g).1ᵀ := by
+    change E * ((ρW_mat g * P.val * (ρW_mat g)ᵀ).trace⁻¹ •
+        (ρW_mat g * P.val * (ρW_mat g)ᵀ)) * Eᵀ =
+      ((ρ g).val * (E * P.val * Eᵀ) * (ρ g).valᵀ).trace⁻¹ •
+        ((ρ g).val * (E * P.val * Eᵀ) * (ρ g).valᵀ)
+    have hmul : E * (ρW_mat g * P.val * (ρW_mat g)ᵀ) * Eᵀ =
+        (ρ g).val * (E * P.val * Eᵀ) * (ρ g).valᵀ := by
+      have h1 : E * ρW_mat g = (ρ g).val * E := (hρ_inter g).symm
+      have h2 : (ρW_mat g)ᵀ * Eᵀ = Eᵀ * (ρ g).valᵀ := by
         rw [← Matrix.transpose_mul, h1, Matrix.transpose_mul]
-      calc E * (ρW_mat g * P.1 * (ρW_mat g)ᵀ) * Eᵀ
-          = (E * ρW_mat g) * P.1 * ((ρW_mat g)ᵀ * Eᵀ) := by simp [Matrix.mul_assoc]
-        _ = ((ρ g).1 * E) * P.1 * (Eᵀ * (ρ g).1ᵀ) := by rw [h1, h2]
-        _ = (ρ g).1 * (E * P.1 * Eᵀ) * (ρ g).1ᵀ := by simp [Matrix.mul_assoc]
-    have htr : (ρW_mat g * P.1 * (ρW_mat g)ᵀ).trace =
-        ((ρ g).1 * (E * P.1 * Eᵀ) * (ρ g).1ᵀ).trace := by
-      calc (ρW_mat g * P.1 * (ρW_mat g)ᵀ).trace
-          = ((Eᵀ * E) * (ρW_mat g * P.1 * (ρW_mat g)ᵀ)).trace := by
+      calc E * (ρW_mat g * P.val * (ρW_mat g)ᵀ) * Eᵀ
+          = (E * ρW_mat g) * P.val * ((ρW_mat g)ᵀ * Eᵀ) := by simp [Matrix.mul_assoc]
+        _ = ((ρ g).val * E) * P.val * (Eᵀ * (ρ g).valᵀ) := by rw [h1, h2]
+        _ = (ρ g).val * (E * P.val * Eᵀ) * (ρ g).valᵀ := by simp [Matrix.mul_assoc]
+    have htr : (ρW_mat g * P.val * (ρW_mat g)ᵀ).trace =
+        ((ρ g).val * (E * P.val * Eᵀ) * (ρ g).valᵀ).trace := by
+      calc (ρW_mat g * P.val * (ρW_mat g)ᵀ).trace
+          = ((Eᵀ * E) * (ρW_mat g * P.val * (ρW_mat g)ᵀ)).trace := by
               rw [hE_ortho, Matrix.one_mul]
-        _ = (E * (ρW_mat g * P.1 * (ρW_mat g)ᵀ) * Eᵀ).trace :=
-              (Matrix.trace_mul_cycle E (ρW_mat g * P.1 * (ρW_mat g)ᵀ) Eᵀ).symm
-        _ = ((ρ g).1 * (E * P.1 * Eᵀ) * (ρ g).1ᵀ).trace := by rw [hmul]
+        _ = (E * (ρW_mat g * P.val * (ρW_mat g)ᵀ) * Eᵀ).trace :=
+              (Matrix.trace_mul_cycle E (ρW_mat g * P.val * (ρW_mat g)ᵀ) Eᵀ).symm
+        _ = ((ρ g).val * (E * P.val * Eᵀ) * (ρ g).valᵀ).trace := by rw [hmul]
     rw [Matrix.mul_smul, Matrix.smul_mul, hmul, htr]
   have hι_closed_emb : Topology.IsClosedEmbedding ι :=
     hι_cont.isClosedEmbedding hι_inj
@@ -1044,14 +1064,14 @@ theorem exists_invariant_subspace_precompact {M : ℕ} {G : Type*} [Group G] [To
         obtain ⟨v, hv, hPv⟩ := exists_unit_vecMulVec_of_projSpace P
         have hvU : v ∈ U := (mem_projSubspace_of_vecMulVec_iff hv hPv).mp hPU
         have hEv_dot : (E.mulVec v) ⬝ᵥ (E.mulVec v) = 1 := by rw [hE_dot v, hv]
-        have hQE : (ι P).1 = Matrix.vecMulVec (E.mulVec v) (E.mulVec v) := by
+        have hQE : (ι P).val = Matrix.vecMulVec (E.mulVec v) (E.mulVec v) := by
           simp [ι, hPv, mat_mul_vecMulVec_mul_transpose]
         exact (mem_projSubspace_of_vecMulVec_iff hEv_dot hQE).mpr ⟨v, hvU, rfl⟩
       · intro hQU
         obtain ⟨u, hu, hQu⟩ := exists_unit_vecMulVec_of_projSpace Q
         obtain ⟨v, hvU, rfl⟩ := (mem_projSubspace_of_vecMulVec_iff hu hQu).mp hQU
         change (E.mulVec v) ⬝ᵥ (E.mulVec v) = 1 at hu
-        change Q.1 = Matrix.vecMulVec (E.mulVec v) (E.mulVec v) at hQu
+        change Q.val = Matrix.vecMulVec (E.mulVec v) (E.mulVec v) at hQu
         have hv_dot : v ⬝ᵥ v = 1 := by rw [← hE_dot v]; exact hu
         have hv_ne : v ≠ 0 := dotProduct_self_pos_iff.mp (by linarith)
         refine ⟨projOfVec v hv_ne, (projOfVec_mem_projSubspace_iff hv_ne).mpr hvU,

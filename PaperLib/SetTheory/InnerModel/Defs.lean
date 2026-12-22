@@ -269,11 +269,11 @@ theorem _root_.ZFSet.relMap_memSymb (xs : Fin 2 → ZFSet.{u}) :
 
 /-- In `(M, ∈)` for `M : ZFClass.{u}`, `memSymb` evaluates to ambient set membership. -/
 theorem _root_.ZFClass.relMap_memSymb {M : ZFClass.{u}} (xs : Fin 2 → M) :
-    RelMap (L := Language.set) memSymb xs ↔ (xs 0).1 ∈ (xs 1).1 := Iff.rfl
+    RelMap (L := Language.set) memSymb xs ↔ (xs 0).val ∈ (xs 1).val := Iff.rfl
 
 /-- In `(x, ∈)` for `x : ZFSet.{u}`, `memSymb` evaluates to ambient set membership. -/
 theorem _root_.ZFSet.relMap_memSymb_coe {x : ZFSet.{u}} (xs : Fin 2 → x) :
-    RelMap (L := Language.set) memSymb xs ↔ (xs 0).1 ∈ (xs 1).1 := Iff.rfl
+    RelMap (L := Language.set) memSymb xs ↔ (xs 0).val ∈ (xs 1).val := Iff.rfl
 
 /-- Atomic membership formula `t₁.bdMem t₂` ($t_1 \dot{\in} t_2$) in `Language.set`. -/
 def Term.bdMem {α : Type u'} {n : ℕ} (t₁ t₂ : Language.set.Term (α ⊕ Fin n)) :
@@ -647,7 +647,7 @@ def inclusionEmbedding {M N : ZFClass.{u}} (hMN : M ⊆ N) : M ↪[Language.set]
     inclusionEmbedding hMN x = Set.inclusion hMN x := rfl
 
 @[simp] theorem coe_inclusionEmbedding_apply {M N : ZFClass.{u}} (hMN : M ⊆ N) (x : M) :
-    (inclusionEmbedding hMN x).1 = x.1 := rfl
+    (inclusionEmbedding hMN x).val = x.val := rfl
 
 /-- Canonical $\mathcal{L}_{\in}$-embedding of `M : ZFClass.{u}` into `ZFSet.{u}`. -/
 def subtypeEmbedding (M : ZFClass.{u}) : M ↪[Language.set] ZFSet.{u} where
@@ -655,7 +655,8 @@ def subtypeEmbedding (M : ZFClass.{u}) : M ↪[Language.set] ZFSet.{u} where
   inj' := Subtype.val_injective
   map_rel' := @fun _ R _ ↦ by cases R; rfl
 
-@[simp] theorem subtypeEmbedding_apply (M : ZFClass.{u}) (x : M) : subtypeEmbedding M x = x.1 := rfl
+@[simp] theorem subtypeEmbedding_apply (M : ZFClass.{u}) (x : M) : subtypeEmbedding M x =
+    x.val := rfl
 
 /-- A bounded $\mathcal{L}_{\in}$-formula `φ` is *upward absolute* along `hMN : M ⊆ N`. -/
 def IsUpwardAbsolute {α : Type v} {n : ℕ} (φ : Language.set.BoundedFormula α n)
@@ -707,7 +708,7 @@ def univLanguageEquiv : (Set.univ : ZFClass.{u}) ≃[Language.set] ZFSet.{u} whe
   map_rel' := @fun _ R _ ↦ by cases R; rfl
 
 @[simp] theorem univLanguageEquiv_apply (x : (Set.univ : ZFClass.{u})) :
-    univLanguageEquiv x = x.1 := rfl
+    univLanguageEquiv x = x.val := rfl
 
 @[simp] theorem univLanguageEquiv_symm_apply (x : ZFSet.{u}) :
     univLanguageEquiv.symm x = ⟨x, trivial⟩ := rfl
@@ -746,15 +747,15 @@ holds iff `p` evaluates to `{u, v}`. -/
 theorem realize_isUpairFormula {M : ZFClass.{u}} (hM : M.IsTransitiveClass) {n : ℕ}
     (u v p : Language.set.Term (M ⊕ Fin n)) (xs : Fin n → M) :
     (isUpairFormula u v p).Realize id xs ↔
-      (p.realize (Sum.elim id xs)).1 =
-        ({(u.realize (Sum.elim id xs)).1, (v.realize (Sum.elim id xs)).1} : ZFSet.{u}) := by
+      (p.realize (Sum.elim id xs)).val =
+        ({(u.realize (Sum.elim id xs)).val, (v.realize (Sum.elim id xs)).val} : ZFSet.{u}) := by
   simp only [isUpairFormula, BoundedFormula.realize_all, BoundedFormula.realize_iff,
     BoundedFormula.realize_sup, Term.realize_bdMem, BoundedFormula.realize_bdEqual,
     relMap_memSymb, Matrix.cons_val_zero, Matrix.cons_val_one, Term.realize_liftAt_one_self,
     Term.realize_var, Sum.elim_inr, Fin.snoc_last, Subtype.ext_iff]
   refine ⟨fun h ↦ ?_, fun h _ ↦ by simp [h]⟩
   ext z; simp only [ZFSet.mem_insert_iff, ZFSet.mem_singleton]
-  refine ⟨fun hzp ↦ (h ⟨z, hM.mem_of_mem (p.realize (Sum.elim id xs)).2 hzp⟩).mp hzp, ?_⟩
+  refine ⟨fun hzp ↦ (h ⟨z, hM.mem_of_mem (p.realize (Sum.elim id xs)).property hzp⟩).mp hzp, ?_⟩
   rintro (rfl | rfl)
   exacts [(h (u.realize (Sum.elim id xs))).mpr (Or.inl rfl),
     (h (v.realize (Sum.elim id xs))).mpr (Or.inr rfl)]
@@ -773,7 +774,7 @@ private lemma realize_bdAll_inclusion_iff {b : Language.set.Term (α ⊕ Fin n)}
     {ψ : Language.set.BoundedFormula α (n + 1)} (hMN : M ⊆ N)
     (v : α → M) (xs : Fin n → M) :
     (bdAll b ψ).Realize (Set.inclusion hMN ∘ v) (Set.inclusion hMN ∘ xs) ↔
-      ∀ d : N, d.1 ∈ (b.realize (Sum.elim v xs)).1 →
+      ∀ d : N, d.val ∈ (b.realize (Sum.elim v xs)).val →
         ψ.Realize (Set.inclusion hMN ∘ v) (Fin.snoc (Set.inclusion hMN ∘ xs) d) := by
   simp only [realize_bdAll, ← Sum.comp_elim, ZFClass.realize_term_inclusion,
     ZFClass.relMap_memSymb, Matrix.cons_val_zero, Matrix.cons_val_one]
@@ -782,7 +783,7 @@ private lemma realize_bdEx_inclusion_iff {b : Language.set.Term (α ⊕ Fin n)}
     {ψ : Language.set.BoundedFormula α (n + 1)} (hMN : M ⊆ N)
     (v : α → M) (xs : Fin n → M) :
     (bdEx b ψ).Realize (Set.inclusion hMN ∘ v) (Set.inclusion hMN ∘ xs) ↔
-      ∃ d : N, d.1 ∈ (b.realize (Sum.elim v xs)).1 ∧
+      ∃ d : N, d.val ∈ (b.realize (Sum.elim v xs)).val ∧
         ψ.Realize (Set.inclusion hMN ∘ v) (Fin.snoc (Set.inclusion hMN ∘ xs) d) := by
   simp only [realize_bdEx, ← Sum.comp_elim, ZFClass.realize_term_inclusion,
     ZFClass.relMap_memSymb, Matrix.cons_val_zero, Matrix.cons_val_one]
@@ -807,14 +808,14 @@ theorem IsDelta0.realize_inclusion_iff {φ : Language.set.BoundedFormula α n} (
     simp only [ZFClass.relMap_memSymb, Matrix.cons_val_zero, Matrix.cons_val_one]
     refine ⟨fun h a ha ↦ ?_, fun h d hd ↦ ?_⟩
     · have h' := h (Set.inclusion hend.subset a) ha; rwa [← Fin.comp_snoc, ih] at h'
-    · let dM : M := ⟨d.1, hend.mem_of_mem (b.realize (Sum.elim v xs)).2 d.2 hd⟩
+    · let dM : M := ⟨d.val, hend.mem_of_mem (b.realize (Sum.elim v xs)).property d.property hd⟩
       rw [show d = Set.inclusion hend.subset dM from rfl, ← Fin.comp_snoc, ih]; exact h dM hd
   | bdEx b _ ih =>
     rw [realize_bdEx_inclusion_iff hend.subset, realize_bdEx]
     simp only [ZFClass.relMap_memSymb, Matrix.cons_val_zero, Matrix.cons_val_one]
     refine ⟨?_, ?_⟩
     · rintro ⟨d, hd, hψ⟩
-      let dM : M := ⟨d.1, hend.mem_of_mem (b.realize (Sum.elim v xs)).2 d.2 hd⟩
+      let dM : M := ⟨d.val, hend.mem_of_mem (b.realize (Sum.elim v xs)).property d.property hd⟩
       rw [show d = Set.inclusion hend.subset dM from rfl, ← Fin.comp_snoc, ih] at hψ
       exact ⟨dM, hd, hψ⟩
     · rintro ⟨a, ha, hψ⟩; refine ⟨Set.inclusion hend.subset a, ha, ?_⟩; rwa [← Fin.comp_snoc, ih]
@@ -855,7 +856,7 @@ theorem IsSigma1.isUpwardAbsolute_of_isEndExtension {φ : Language.set.BoundedFo
     intro v xs h
     rw [realize_bdAll] at h; rw [realize_bdAll_inclusion_iff hend.subset]
     intro d hd
-    let dM : M := ⟨d.1, hend.mem_of_mem (b.realize (Sum.elim v xs)).2 d.2 hd⟩
+    let dM : M := ⟨d.val, hend.mem_of_mem (b.realize (Sum.elim v xs)).property d.property hd⟩
     rw [show d = Set.inclusion hend.subset dM from rfl, ← Fin.comp_snoc]
     exact ih v (Fin.snoc xs dM) (h dM hd)
   | bdEx b _ ih =>
@@ -901,7 +902,7 @@ theorem IsPi1.isDownwardAbsolute_of_isEndExtension {φ : Language.set.BoundedFor
     rw [← Fin.comp_snoc] at h'; exact ih v (Fin.snoc xs a) h'
   | bdEx b _ ih =>
     intro v xs h; obtain ⟨d, hd, hψ⟩ := (realize_bdEx_inclusion_iff hend.subset v xs).mp h
-    let dM : M := ⟨d.1, hend.mem_of_mem (b.realize (Sum.elim v xs)).2 d.2 hd⟩
+    let dM : M := ⟨d.val, hend.mem_of_mem (b.realize (Sum.elim v xs)).property d.property hd⟩
     rw [show d = Set.inclusion hend.subset dM from rfl, ← Fin.comp_snoc] at hψ
     rw [realize_bdEx]; exact ⟨dM, hd, ih v (Fin.snoc xs dM) hψ⟩
   | all _ ih =>

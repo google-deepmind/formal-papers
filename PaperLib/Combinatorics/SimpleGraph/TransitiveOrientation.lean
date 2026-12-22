@@ -52,6 +52,11 @@ orientations along edge classes on arbitrary (possibly infinite) vertex types:
 - `SimpleGraph.isComparabilityGraph_pathGraph_four`,
   `SimpleGraph.card_transitiveOrientation_pathGraph_four`,
   `SimpleGraph.not_isComparabilityGraph_cycleGraph_five`
+
+## References
+
+* Robert Brignall, Sean Mandrick, Vincent Vatter, *Chains and unique transitive orientations of
+  prime graphs*, arXiv:2609.08057 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -329,7 +334,7 @@ digraph orientations of `G`. -/
 def equivSubtype :
     G.TransitiveOrientation ≃ {D : Digraph V // D.IsTransitiveOrientationOf G} where
   toFun ρ := ⟨ρ.toDigraph, ρ.isOrientationOf, ρ.isTransitive⟩
-  invFun D := ⟨D.1, D.2.1, D.2.2⟩
+  invFun D := ⟨D.val, D.property.1, D.property.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -338,7 +343,7 @@ def equivSubtype :
 
 @[simp, grind =] theorem equivSubtype_symm_apply
     (D : {D : Digraph V // D.IsTransitiveOrientationOf G}) :
-    ((equivSubtype G).symm D).toDigraph = D.1 := rfl
+    ((equivSubtype G).symm D).toDigraph = D.val := rfl
 
 /-- Finiteness typeclass instance for `G.TransitiveOrientation` on a finite vertex type `V`. -/
 noncomputable instance instFintype [Fintype V] : Fintype G.TransitiveOrientation := by
@@ -710,7 +715,7 @@ theorem IsTransitiveOrientationOf.agreesOnEdge_iff_of_forcingAdj
     {D₁ D₂ : Digraph V} {G : SimpleGraph V}
     (h₁ : D₁.IsTransitiveOrientationOf G) (h₂ : D₂.IsTransitiveOrientationOf G)
     {e f : G.edgeSet} (hef : G.ForcingAdj e f) :
-    D₁.AgreesOnEdge D₂ e.1 ↔ D₁.AgreesOnEdge D₂ f.1 := by
+    D₁.AgreesOnEdge D₂ e.val ↔ D₁.AgreesOnEdge D₂ f.val := by
   rcases hef with rfl | ⟨a, b, c, hab, hbc, hac, he, hf⟩
   · rfl
   · rw [he, hf, Sym2.eq_swap (a := b) (b := c), h₁.1.agreesOnEdge_mk_iff h₂.1 hab,
@@ -724,7 +729,7 @@ theorem IsTransitiveOrientationOf.agreesOnEdge_iff_of_sameEdgeClass
     {D₁ D₂ : Digraph V} {G : SimpleGraph V}
     (h₁ : D₁.IsTransitiveOrientationOf G) (h₂ : D₂.IsTransitiveOrientationOf G)
     {e f : G.edgeSet} (hef : G.SameEdgeClass e f) :
-    D₁.AgreesOnEdge D₂ e.1 ↔ D₁.AgreesOnEdge D₂ f.1 := by
+    D₁.AgreesOnEdge D₂ e.val ↔ D₁.AgreesOnEdge D₂ f.val := by
   induction hef with
   | rel _ _ hrel => exact IsTransitiveOrientationOf.agreesOnEdge_iff_of_forcingAdj h₁ h₂ hrel
   | refl _ => rfl
@@ -749,7 +754,7 @@ theorem IsTransitiveOrientationOf.eq_or_eq_reverse_of_forall_sameEdgeClass
     exact (Digraph.isTransitiveOrientationOf_bot_iff.mp h₂).trans
       (Digraph.isTransitiveOrientationOf_bot_iff.mp h₁).symm
   · obtain ⟨e₀⟩ := not_isEmpty_iff.mp hempty
-    rcases h₁.1.agreesOnEdge_or_reverse h₂.1 e₀.2 with hagree | hrev
+    rcases h₁.1.agreesOnEdge_or_reverse h₂.1 e₀.property with hagree | hrev
     · left
       refine (h₁.1.eq_of_forall_agreesOnEdge h₂.1 fun e he ↦ ?_).symm
       exact (IsTransitiveOrientationOf.agreesOnEdge_iff_of_sameEdgeClass h₁ h₂
@@ -776,8 +781,8 @@ variable {V : Type*} {G : SimpleGraph V}
 `G.SameEdgeClass e f`, then `ρ₁.toDigraph` and `ρ₂.toDigraph` agree on `e` iff they agree on `f`. -/
 theorem TransitiveOrientation.agreesOnEdge_iff_of_sameEdgeClass
     (ρ₁ ρ₂ : G.TransitiveOrientation) {e f : G.edgeSet} (hef : G.SameEdgeClass e f) :
-    ρ₁.toDigraph.AgreesOnEdge ρ₂.toDigraph e.1 ↔
-      ρ₁.toDigraph.AgreesOnEdge ρ₂.toDigraph f.1 :=
+    ρ₁.toDigraph.AgreesOnEdge ρ₂.toDigraph e.val ↔
+      ρ₁.toDigraph.AgreesOnEdge ρ₂.toDigraph f.val :=
   Digraph.IsTransitiveOrientationOf.agreesOnEdge_iff_of_sameEdgeClass
     ρ₁.isTransitiveOrientationOf ρ₂.isTransitiveOrientationOf hef
 

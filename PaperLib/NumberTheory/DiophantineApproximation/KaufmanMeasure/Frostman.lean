@@ -44,6 +44,9 @@ Kaufman's continued-fraction block measure, under standard Lean axioms.
   262–267. DOI: `10.1112/s0025579300010147`.
 - W. M. Schmidt, *Diophantine Approximations and Diophantine Equations*, Lecture Notes in Math.
   **1467**, Springer, 1991. DOI: `10.1007/bfb0098246`.
+* Eduard Stefanescu, *The dispersion of dilated lacunary sequences, with applications in
+  multiplicative Diophantine approximation*, arXiv:2406.19802 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -757,7 +760,7 @@ private lemma iUnion_blockCyl_stoppingCut {ℓ : ℕ} (hℓ : 1 ≤ ℓ) {R : �
     (⋃ u ∈ kaufmanStoppingCut ℓ R, kaufmanBlockCyl u) = Set.univ := by
   ext ω
   simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
-  let pref : ℕ → List (CFBlock ℓ) := fun m ↦ List.ofFn fun i : Fin m ↦ ω i.1
+  let pref : ℕ → List (CFBlock ℓ) := fun m ↦ List.ofFn fun i : Fin m ↦ ω i.val
   have hex : ∃ m : ℕ, 1 ≤ m ∧ R ≤ (kaufmanWordDen (pref m) : ℝ) := by
     let M : ℕ := max 1 ⌈R⌉₊
     refine ⟨M, le_max_left _ _, ?_⟩
@@ -815,10 +818,12 @@ private lemma map_shift_restrict_blockCyl {ℓ : ℕ} (u : List (CFBlock ℓ)) :
     change c⁻¹ • μL = kaufmanPathMeasure ℓ
     rw [kaufmanPathMeasure_def]
     refine Measure.eq_infinitePi _ fun s t ht ↦ ?_
+    have hpi_meas : MeasurableSet (Set.pi (s : Set ℕ) t) :=
+      .pi s.countable_toSet fun i hi ↦ ht i hi
     have hpre_meas : MeasurableSet (sh ⁻¹' Set.pi s t) :=
-      hsh_meas (.pi s.countable_toSet fun _ _ ↦ ht _)
+      hsh_meas hpi_meas
     rw [smul_apply, smul_eq_mul,
-      Measure.map_apply hsh_meas (.pi s.countable_toSet fun _ _ ↦ ht _),
+      Measure.map_apply hsh_meas hpi_meas,
       Measure.restrict_apply hpre_meas]
     let s' : Finset ℕ := s.image fun k ↦ u.length + k
     have hdisj : Disjoint (Finset.range u.length) s' := by
@@ -857,11 +862,14 @@ private lemma map_shift_restrict_blockCyl {ℓ : ℕ} (u : List (CFBlock ℓ)) :
         ∏ i ∈ Finset.range u.length ∪ s', (kaufmanBlockPMF ℓ).toMeasure (T i) := by
       dsimp only [ν]
       rw [kaufmanPathMeasure_def]
-      refine Measure.infinitePi_pi _ fun i _ ↦ ?_
+      refine Measure.infinitePi_pi _ fun i hi ↦ ?_
       dsimp only [T]
-      split_ifs
+      split_ifs with hlt
       · exact MeasurableSet.singleton _
-      · exact ht _
+      · have hi_s' : i ∈ s' :=
+          (Finset.mem_union.mp hi).resolve_left (by rw [Finset.mem_range]; exact hlt)
+        obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp hi_s'
+        simpa only [Nat.add_sub_cancel_left] using ht k hk
     rw [hν_pi, Finset.prod_union hdisj]
     have hprod_left : (∏ i ∈ Finset.range u.length, (kaufmanBlockPMF ℓ).toMeasure (T i)) = c := by
       dsimp only [c, ν]
@@ -960,28 +968,28 @@ private lemma disjoint_openCylinder_stoppingCut {ℓ : ℕ} (hℓ : 1 ≤ ℓ) {
     push Not at hall
     exact hbi_ne (CFBlock.ext hall)
   obtain ⟨r, hr_ne⟩ := hex_dig
-  let j : ℕ := i * (2 * ℓ) + r.1 + 1
+  let j : ℕ := i * (2 * ℓ) + r.val + 1
   have hpos : 0 < 2 * ℓ := by omega
   have hj1 : 1 ≤ j := by omega
   have hj2 : j ≤ u.length * (2 * ℓ) := by
     have : (i + 1) * (2 * ℓ) ≤ u.length * (2 * ℓ) := Nat.mul_le_mul_right _ (by omega)
-    have hr_lt : r.1 < 2 * ℓ := r.2
+    have hr_lt : r.val < 2 * ℓ := r.isLt
     dsimp only [j]; nlinarith
-  have hdiv : (i * (2 * ℓ) + r.1) / (2 * ℓ) = i := by
-    rw [Nat.add_comm, Nat.add_mul_div_right _ _ hpos, Nat.div_eq_of_lt r.2, Nat.zero_add]
-  have hmod : (i * (2 * ℓ) + r.1) % (2 * ℓ) = r.1 := by
-    rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt r.2]
+  have hdiv : (i * (2 * ℓ) + r.val) / (2 * ℓ) = i := by
+    rw [Nat.add_comm, Nat.add_mul_div_right _ _ hpos, Nat.div_eq_of_lt r.isLt, Nat.zero_add]
+  have hmod : (i * (2 * ℓ) + r.val) % (2 * ℓ) = r.val := by
+    rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt r.isLt]
   have hdig_ne : kaufmanWordSeq u j ≠ kaufmanWordSeq v j := by
     dsimp only [j]
     rw [kaufmanWordSeq_succ, kaufmanWordSeq_succ, dite_eq_left hpos, dite_eq_left hpos,
       dite_eq_left (by rw [hdiv]; exact hiu), dite_eq_left (by rw [hdiv]; exact hiv)]
     intro heq
     apply hr_ne
-    have hfin : (⟨(i * (2 * ℓ) + r.1) % (2 * ℓ), Nat.mod_lt _ hpos⟩ : Fin (2 * ℓ)) = r :=
+    have hfin : (⟨(i * (2 * ℓ) + r.val) % (2 * ℓ), Nat.mod_lt _ hpos⟩ : Fin (2 * ℓ)) = r :=
       Fin.ext hmod
-    have hu_blk : u[(i * (2 * ℓ) + r.1) / (2 * ℓ)]'(by rw [hdiv]; exact hiu) = u[i] := by
+    have hu_blk : u[(i * (2 * ℓ) + r.val) / (2 * ℓ)]'(by rw [hdiv]; exact hiu) = u[i] := by
       simp [hdiv]
-    have hv_blk : v[(i * (2 * ℓ) + r.1) / (2 * ℓ)]'(by rw [hdiv]; exact hiv) = v[i] := by
+    have hv_blk : v[(i * (2 * ℓ) + r.val) / (2 * ℓ)]'(by rw [hdiv]; exact hiv) = v[i] := by
       simp [hdiv]
     rw [hu_blk, hv_blk, hfin] at heq
     exact heq
@@ -1312,26 +1320,26 @@ theorem kaufman_wordDen_pair_ne_of_ne {ℓ : ℕ} (hℓ : 1 ≤ ℓ) {u v : List
     (fun _ hj _ ↦ kaufmanWordSeq_one_le v hj) hq hqp
   have hlen : u.length = v.length := Nat.eq_of_mul_eq_mul_right (by omega) hlen_mul
   refine hne (List.ext_getElem hlen fun i hiu hiv ↦ CFBlock.ext fun r ↦ ?_)
-  let j : ℕ := i * (2 * ℓ) + r.1 + 1
+  let j : ℕ := i * (2 * ℓ) + r.val + 1
   have hpos : 0 < 2 * ℓ := by omega
   have hj1 : 1 ≤ j := by omega
   have hj2 : j ≤ u.length * (2 * ℓ) := by
     have : (i + 1) * (2 * ℓ) ≤ u.length * (2 * ℓ) := Nat.mul_le_mul_right _ (by omega)
-    have hr_lt : r.1 < 2 * ℓ := r.2
+    have hr_lt : r.val < 2 * ℓ := r.isLt
     dsimp only [j]; nlinarith
   have hd := hdig_eq j hj1 hj2
   dsimp only [j] at hd
-  have hdiv : (i * (2 * ℓ) + r.1) / (2 * ℓ) = i := by
-    rw [Nat.add_comm, Nat.add_mul_div_right _ _ hpos, Nat.div_eq_of_lt r.2, Nat.zero_add]
-  have hmod : (i * (2 * ℓ) + r.1) % (2 * ℓ) = r.1 := by
-    rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt r.2]
+  have hdiv : (i * (2 * ℓ) + r.val) / (2 * ℓ) = i := by
+    rw [Nat.add_comm, Nat.add_mul_div_right _ _ hpos, Nat.div_eq_of_lt r.isLt, Nat.zero_add]
+  have hmod : (i * (2 * ℓ) + r.val) % (2 * ℓ) = r.val := by
+    rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt r.isLt]
   rw [kaufmanWordSeq_succ, kaufmanWordSeq_succ, dite_eq_left hpos, dite_eq_left hpos,
     dite_eq_left (by rw [hdiv]; exact hiu), dite_eq_left (by rw [hdiv]; exact hiv)] at hd
-  have hfin : (⟨(i * (2 * ℓ) + r.1) % (2 * ℓ), Nat.mod_lt _ hpos⟩ : Fin (2 * ℓ)) = r :=
+  have hfin : (⟨(i * (2 * ℓ) + r.val) % (2 * ℓ), Nat.mod_lt _ hpos⟩ : Fin (2 * ℓ)) = r :=
     Fin.ext hmod
-  have hu_blk : u[(i * (2 * ℓ) + r.1) / (2 * ℓ)]'(by rw [hdiv]; exact hiu) = u[i] := by
+  have hu_blk : u[(i * (2 * ℓ) + r.val) / (2 * ℓ)]'(by rw [hdiv]; exact hiu) = u[i] := by
     simp [hdiv]
-  have hv_blk : v[(i * (2 * ℓ) + r.1) / (2 * ℓ)]'(by rw [hdiv]; exact hiv) = v[i] := by
+  have hv_blk : v[(i * (2 * ℓ) + r.val) / (2 * ℓ)]'(by rw [hdiv]; exact hiv) = v[i] := by
     simp [hdiv]
   rw [hu_blk, hv_blk, hfin] at hd
   exact hd

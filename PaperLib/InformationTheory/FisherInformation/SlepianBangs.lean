@@ -34,6 +34,12 @@ for one real parameter and one complex parameter.
 - `InformationTheory.slepianBangsEntry_outer_mul`: Closed-form factorization of
   `slepianBangsEntry` for rank-one outer-product mean derivatives `(u ⊗ w) * X` in terms
   of the sample covariance `R = (1 / L) • (X * Xᴴ)`.
+
+## References
+
+* Nithin Babu, Christos Masouros, Constantinos B. Papadias, Yonina C. Eldar, *Precoding for
+  Multi-Cell ISAC: from Coordinated Beamforming to Coordinated Multipoint and Bi-Static
+  Sensing*, arXiv:2402.18387 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

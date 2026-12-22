@@ -29,6 +29,12 @@ intersection numbers, and the curve graph $\mathcal{C}(X)$.
   `TopologicalSpace.geomIntersectionNum_eq_zero_iff`, `TopologicalSpace.geomIntersectionNum_smul`,
   `TopologicalSpace.geomIntersectionNum_congr`, `TopologicalSpace.curveGraph`,
   `TopologicalSpace.curveGraphCongrIso`, `TopologicalSpace.curveGraphSmulIso`
+
+## References
+
+* Sobirjon Shoyimardonov, *Stability and Bifurcation in a Discrete Phytoplankton-Zooplankton
+  Model with Holling-Type Toxic Effects*, arXiv:2505.20717 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -61,19 +67,19 @@ theorem IsSimpleClosedCurve.image (e : X ≃ₜ Y) {C : Set X} (hC : IsSimpleClo
 
 private lemma range_coe_homeomorph {C : Set X} (φ : Circle ≃ₜ C) :
     Set.range (fun z : Circle ↦ (φ z : X)) = C := by
-  ext x; exact ⟨fun ⟨z, hz⟩ ↦ hz ▸ (φ z).2,
+  ext x; exact ⟨fun ⟨z, hz⟩ ↦ hz ▸ (φ z).property,
     fun hx ↦ ⟨φ.symm ⟨x, hx⟩, congrArg Subtype.val (φ.apply_symm_apply ⟨x, hx⟩)⟩⟩
 
 /-- Every simple closed curve is compact. -/
 theorem IsSimpleClosedCurve.isCompact {C : Set X} (hC : IsSimpleClosedCurve C) : IsCompact C := by
   obtain ⟨φ⟩ := hC; rw [← range_coe_homeomorph φ]
-  exact isCompact_range (continuous_subtype_val.comp φ.continuous)
+  exact isCompact_range (continuous_subtypeVal.comp φ.continuous)
 
 /-- Every simple closed curve is connected. -/
 theorem IsSimpleClosedCurve.isConnected {C : Set X} (hC : IsSimpleClosedCurve C) :
     IsConnected C := by
   obtain ⟨φ⟩ := hC; rw [← range_coe_homeomorph φ]
-  exact isConnected_range (continuous_subtype_val.comp φ.continuous)
+  exact isConnected_range (continuous_subtypeVal.comp φ.continuous)
 
 /-- Every simple closed curve is nonempty. -/
 theorem IsSimpleClosedCurve.nonempty {C : Set X} (hC : IsSimpleClosedCurve C) : C.Nonempty :=
@@ -83,23 +89,23 @@ theorem IsSimpleClosedCurve.nonempty {C : Set X} (hC : IsSimpleClosedCurve C) : 
 inclusion `C → X` is not null-homotopic in `X`. -/
 def IsEssentialSimpleClosedCurve (C : Set X) : Prop :=
   IsSimpleClosedCurve C ∧
-    ¬ ∃ x : X, (⟨Subtype.val, continuous_subtype_val⟩ : C(C, X)).Homotopic
+    ¬ ∃ x : X, (⟨Subtype.val, continuous_subtypeVal⟩ : C(C, X)).Homotopic
       (ContinuousMap.const C x)
 
 /-- Characterization of `IsEssentialSimpleClosedCurve`. -/
 @[grind =] theorem isEssentialSimpleClosedCurve_iff {C : Set X} :
     IsEssentialSimpleClosedCurve C ↔
       IsSimpleClosedCurve C ∧
-        ¬ ∃ x : X, (⟨Subtype.val, continuous_subtype_val⟩ : C(C, X)).Homotopic
+        ¬ ∃ x : X, (⟨Subtype.val, continuous_subtypeVal⟩ : C(C, X)).Homotopic
           (ContinuousMap.const C x) := Iff.rfl
 
 private lemma nullhomotopic_val_image (e : X ≃ₜ Y) {C : Set X} {x : X}
-    (h : (⟨Subtype.val, continuous_subtype_val⟩ : C(C, X)).Homotopic (ContinuousMap.const C x)) :
-    (⟨Subtype.val, continuous_subtype_val⟩ : C((e '' C : Set Y), Y)).Homotopic
+    (h : (⟨Subtype.val, continuous_subtypeVal⟩ : C(C, X)).Homotopic (ContinuousMap.const C x)) :
+    (⟨Subtype.val, continuous_subtypeVal⟩ : C((e '' C : Set Y), Y)).Homotopic
       (ContinuousMap.const (e '' C : Set Y) (e x)) := by
   obtain ⟨H⟩ := h
   refine ⟨⟨⟨fun p ↦ e (H (p.1, (e.image C).symm p.2)), by fun_prop⟩, fun y ↦ ?_, fun y ↦ ?_⟩⟩
-  · change e (H (0, (e.image C).symm y)) = y.1; rw [H.apply_zero]; exact e.apply_symm_apply y.1
+  · change e (H (0, (e.image C).symm y)) = y.val; rw [H.apply_zero]; exact e.apply_symm_apply y.val
   · change e (H (1, (e.image C).symm y)) = e x; rw [H.apply_one]; rfl
 
 /-- Images of essential simple closed curves under homeomorphisms are essential. -/
@@ -120,11 +126,11 @@ theorem not_isEssentialSimpleClosedCurve_of_simplyConnectedSpace [SimplyConnecte
   rintro ⟨⟨φ⟩, hnot⟩
   let e : AddCircle (1 : ℝ) ≃ₜ C := (AddCircle.homeomorphCircle one_ne_zero).trans φ
   let f : C(AddCircle (1 : ℝ), X) :=
-    (⟨Subtype.val, continuous_subtype_val⟩ : C(C, X)).comp (e : C(AddCircle (1 : ℝ), C))
+    (⟨Subtype.val, continuous_subtypeVal⟩ : C(C, X)).comp e.toContinuousMap
   have : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
   obtain ⟨x, ⟨H⟩⟩ := ContinuousMap.nullhomotopic_addCircle_of_simplyConnectedSpace f
   refine hnot ⟨x, ⟨⟨⟨fun p ↦ H (p.1, e.symm p.2), by fun_prop⟩, fun p ↦ ?_, fun p ↦ ?_⟩⟩⟩
-  · change H (0, e.symm p) = p.1
+  · change H (0, e.symm p) = p.val
     rw [H.apply_zero]; exact congrArg Subtype.val (e.apply_symm_apply p)
   · change H (1, e.symm p) = x; rw [H.apply_one]; rfl
 
@@ -170,7 +176,7 @@ theorem torusLongitudeCurve_def :
 /-- Positive `[Nontrivial]` witness: `torusMeridianCurve` is an essential simple closed curve. -/
 theorem isEssentialSimpleClosedCurve_torusMeridianCurve :
     IsEssentialSimpleClosedCurve torusMeridianCurve := by
-  refine ⟨⟨⟨⟨fun a ↦ ⟨(a, 1), by simp⟩, fun p ↦ p.1.1, fun _ ↦ rfl, fun ⟨⟨_, _⟩, hb⟩ ↦
+  refine ⟨⟨⟨⟨fun a ↦ ⟨(a, 1), by simp⟩, fun p ↦ p.val.1, fun _ ↦ rfl, fun ⟨⟨_, _⟩, hb⟩ ↦
       Subtype.ext (Prod.ext rfl (mem_torusMeridianCurve_iff.mp hb).symm)⟩,
       Continuous.subtype_mk (continuous_id.prodMk continuous_const) (fun _ ↦ by simp),
       by fun_prop⟩⟩, ?_⟩
@@ -264,8 +270,8 @@ end AmbientIsotopy
 /-- Equivalence relation of ambient isotopy on essential simple closed curves in `X`. -/
 def essentialCurveSetoid (X : Type*) [TopologicalSpace X] :
     Setoid {C : Set X // IsEssentialSimpleClosedCurve C} where
-  r C₁ C₂ := IsAmbientlyIsotopicSet C₁.1 C₂.1
-  iseqv := ⟨fun C ↦ .refl C.1, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
+  r C₁ C₂ := IsAmbientlyIsotopicSet C₁.val C₂.val
+  iseqv := ⟨fun C ↦ .refl C.val, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
 
 /-- The type of ambient-isotopy classes of essential simple closed curves in `X`. -/
 def EssentialCurveClass (X : Type*) [TopologicalSpace X] : Type _ :=
@@ -293,9 +299,9 @@ theorem mk_surjective (α : EssentialCurveClass X) :
 
 /-- Homeomorphism transport equivalence `EssentialCurveClass X ≃ EssentialCurveClass Y`. -/
 noncomputable def congr (e : X ≃ₜ Y) : EssentialCurveClass X ≃ EssentialCurveClass Y where
-  toFun := Quotient.lift (fun C ↦ mk (e '' C.1) (C.2.image e)) fun _ _ h ↦
+  toFun := Quotient.lift (fun C ↦ mk (e '' C.val) (C.property.image e)) fun _ _ h ↦
     mk_eq_mk_iff.mpr (h.image e)
-  invFun := Quotient.lift (fun C ↦ mk (e.symm '' C.1) (C.2.image e.symm)) fun _ _ h ↦
+  invFun := Quotient.lift (fun C ↦ mk (e.symm '' C.val) (C.property.image e.symm)) fun _ _ h ↦
     mk_eq_mk_iff.mpr (h.image e.symm)
   left_inv α := by
     obtain ⟨C, hC, rfl⟩ := mk_surjective α; change mk (e.symm '' (e '' C)) _ = mk C hC

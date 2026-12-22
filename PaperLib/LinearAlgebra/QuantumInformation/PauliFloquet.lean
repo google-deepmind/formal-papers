@@ -20,6 +20,12 @@ $\mathrm{Mat}_{2 \times 2}(\mathbb{C})$ under standard Lean axioms.
   kernels and exact closed-form $2 \times 2$ Pauli monodromy matrix, unit determinant, and trace
   formula valid uniformly across non-degenerate ($\omega \ne 0$) and exceptional-point
   ($\omega = 0$) regimes.
+
+## References
+
+* Mengjie Yang, Ching Hua Lee, *Beyond symmetry protection: Robust feedback-enforced edge states
+  in non-Hermitian stacked quantum spin Hall systems*, arXiv:2507.17295 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

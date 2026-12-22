@@ -55,6 +55,11 @@ arbitrary `n`-fBm realizations.
   inductive `C^{n - 1}` realization, positive semidefiniteness with sharpness witness, law-transfer
   path smoothness (`C¹` for `n ≥ 2`, `C²` for `n ≥ 3`), and a proof that the zero process
   fails to be an `n`-fBm.
+
+## References
+
+* Xiyue Han, *A Gladyshev theorem for trifractional Brownian motion and $n$-th order fractional
+  Brownian motion*, arXiv:2105.02385 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -994,7 +999,8 @@ private noncomputable def nfbmCovDualBilin (H : ℝ) (n : ℕ) (I : Finset ℝ�
   let B : StrongDual ℝ (I → ℝ) →ₗ[ℝ] StrongDual ℝ (I → ℝ) →ₗ[ℝ] ℝ :=
     { toFun := fun L₁ ↦
         { toFun := fun L₂ ↦
-            ∑ i₁ : I, ∑ i₂ : I, L₁ (Pi.single i₁ 1) * L₂ (Pi.single i₂ 1) * nfbmCov H n i₁.1 i₂.1
+            ∑ i₁ : I, ∑ i₂ : I, L₁ (Pi.single i₁ 1) * L₂
+                (Pi.single i₂ 1) * nfbmCov H n i₁.val i₂.val
           map_add' := fun x y ↦ by simp only [add_apply, mul_add, add_mul, Finset.sum_add_distrib]
           map_smul' := fun c x ↦ by
             simp only [smul_apply, smul_eq_mul, RingHom.id_apply]; simp_rw [Finset.mul_sum]
@@ -1006,7 +1012,7 @@ private noncomputable def nfbmCovDualBilin (H : ℝ) (n : ℕ) (I : Finset ℝ�
         ext L₂; simp only [LinearMap.smul_apply, LinearMap.coe_mk, AddHom.coe_mk, smul_apply,
           smul_eq_mul, RingHom.id_apply]; simp_rw [Finset.mul_sum]
         exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring }
-  refine LinearMap.mkContinuous₂ B (∑ i₁ : I, ∑ i₂ : I, |nfbmCov H n i₁.1 i₂.1|) fun L₁ L₂ ↦ ?_
+  refine LinearMap.mkContinuous₂ B (∑ i₁ : I, ∑ i₂ : I, |nfbmCov H n i₁.val i₂.val|) fun L₁ L₂ ↦ ?_
   rw [Real.norm_eq_abs]
   have hL (L : StrongDual ℝ (I → ℝ)) (i : I) : |L (Pi.single i (1 : ℝ))| ≤ ‖L‖ := by
     simpa only [Real.norm_eq_abs, Pi.norm_single, norm_one, mul_one] using
@@ -1017,12 +1023,13 @@ private noncomputable def nfbmCovDualBilin (H : ℝ) (n : ℕ) (I : Finset ℝ�
   refine Finset.sum_le_sum fun i₁ _ ↦ Finset.sum_le_sum fun i₂ _ ↦ ?_
   rw [abs_mul, abs_mul, mul_comm (|L₁ _| * |L₂ _|)]
   have hm := mul_le_mul (hL L₁ i₁) (hL L₂ i₂) (abs_nonneg _) (norm_nonneg L₁)
-  nlinarith [mul_le_mul_of_nonneg_left hm (abs_nonneg (nfbmCov H n i₁.1 i₂.1))]
+  nlinarith [mul_le_mul_of_nonneg_left hm (abs_nonneg (nfbmCov H n i₁.val i₂.val))]
 
 private lemma nfbmCovDualBilin_apply (H : ℝ) (n : ℕ) (I : Finset ℝ≥0)
     (L₁ L₂ : StrongDual ℝ (I → ℝ)) :
     nfbmCovDualBilin H n I L₁ L₂ =
-      ∑ i₁ : I, ∑ i₂ : I, L₁ (Pi.single i₁ 1) * L₂ (Pi.single i₂ 1) * nfbmCov H n i₁.1 i₂.1 := by
+      ∑ i₁ : I, ∑ i₂ : I, L₁ (Pi.single i₁ 1) * L₂
+          (Pi.single i₂ 1) * nfbmCov H n i₁.val i₂.val := by
   simp only [nfbmCovDualBilin, LinearMap.mkContinuous₂_apply, LinearMap.coe_mk, AddHom.coe_mk]
 
 private lemma dual_apply_eq_sum {I : Finset ℝ≥0} [DecidableEq I]
@@ -1047,8 +1054,8 @@ private lemma aemeasurable_riemannApprox {Ω : Type*} {mΩ : MeasurableSpace Ω}
 private lemma riemannApprox_hasGaussianLaw {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
     {H : ℝ} {n : ℕ} {B0 : ℝ≥0 → Ω → ℝ} (hB0 : IsNthOrderFractionalBrownianMotion (H - 1) n B0 P)
     (I : Finset ℝ≥0) (k : ℕ) (L : StrongDual ℝ (I → ℝ)) :
-    HasGaussianLaw (fun ω (i : I) ↦ riemannApprox B0 k i.1 ω) P ∧
-      ∫ ω, L (fun i ↦ riemannApprox B0 k i.1 ω) ∂P = 0 := by
+    HasGaussianLaw (fun ω (i : I) ↦ riemannApprox B0 k i.val ω) P ∧
+      ∫ ω, L (fun i ↦ riemannApprox B0 k i.val ω) ∂P = 0 := by
   classical
   have : IsProbabilityMeasure P := hB0.isProbabilityMeasure
   let J : Finset ℝ≥0 :=
@@ -1056,23 +1063,24 @@ private lemma riemannApprox_hasGaussianLaw {Ω : Type*} {mΩ : MeasurableSpace �
       Real.toNNReal ((j : ℝ) * (t : ℝ) / 2 ^ k)
   let T : (J → ℝ) →L[ℝ] (I → ℝ) :=
     { toFun := fun x i ↦
-        ((i.1 : ℝ) / 2 ^ k) * ∑ j : Finset.range (2 ^ k),
-          x ⟨Real.toNNReal ((j.1 : ℝ) * (i.1 : ℝ) / 2 ^ k),
-            Finset.mem_biUnion.mpr ⟨i.1, i.2, Finset.mem_image.mpr ⟨j.1, j.2, rfl⟩⟩⟩
+        ((i.val : ℝ) / 2 ^ k) * ∑ j : Finset.range (2 ^ k),
+          x ⟨Real.toNNReal ((j.val : ℝ) * (i.val : ℝ) / 2 ^ k),
+            Finset.mem_biUnion.mpr ⟨i.val, i.property, Finset.mem_image.mpr ⟨j.val, j.property,
+                rfl⟩⟩⟩
       map_add' := fun x y ↦ by ext i; simp only [Pi.add_apply, Finset.sum_add_distrib, mul_add]
       map_smul' := fun c x ↦ by
         ext i; simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, ← Finset.mul_sum]; ring
       cont := continuous_pi fun i ↦ continuous_const.mul
         (continuous_finsetSum _ fun j _ ↦ continuous_apply _) }
   have hcomp :
-      (fun ω (i : I) ↦ riemannApprox B0 k i.1 ω) = T ∘ fun ω ↦ J.restrict (B0 · ω) := by
+      (fun ω (i : I) ↦ riemannApprox B0 k i.val ω) = T ∘ fun ω ↦ J.restrict (B0 · ω) := by
     ext ω i; simp only [Function.comp_apply, riemannApprox, T, Finset.restrict_def]
     rw [← Finset.sum_attach (Finset.range (2 ^ k))]; rfl
   refine ⟨hcomp ▸ (hB0.isGaussianProcess.hasGaussianLaw J).map T, ?_⟩
-  have hL_eq : (fun ω ↦ L (fun i ↦ riemannApprox B0 k i.1 ω)) = fun ω ↦
-      ∑ i : I, L (Pi.single i 1) * (((i.1 : ℝ) / 2 ^ k) *
-        ∑ j ∈ Finset.range (2 ^ k), B0 (Real.toNNReal (j * (i.1 : ℝ) / 2 ^ k)) ω) :=
-    funext fun ω ↦ dual_apply_eq_sum L (fun i ↦ riemannApprox B0 k i.1 ω)
+  have hL_eq : (fun ω ↦ L (fun i ↦ riemannApprox B0 k i.val ω)) = fun ω ↦
+      ∑ i : I, L (Pi.single i 1) * (((i.val : ℝ) / 2 ^ k) *
+        ∑ j ∈ Finset.range (2 ^ k), B0 (Real.toNNReal (j * (i.val : ℝ) / 2 ^ k)) ω) :=
+    funext fun ω ↦ dual_apply_eq_sum L (fun i ↦ riemannApprox B0 k i.val ω)
   rw [hL_eq, integral_finsetSum _ fun i _ ↦
     (Integrable.const_mul (integrable_finsetSum _ fun j _ ↦ hB0.integrable_eval _) _).const_mul _]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
@@ -1083,26 +1091,26 @@ private lemma riemannApprox_variance_tendsto {Ω : Type*} {mΩ : MeasurableSpace
     {P : Measure Ω} {H : ℝ} {n : ℕ} (hn : 1 ≤ n) (hH0 : (n : ℝ) < H) (hH1 : H < (n : ℝ) + 1)
     {B0 : ℝ≥0 → Ω → ℝ} (hB0 : IsNthOrderFractionalBrownianMotion (H - 1) n B0 P)
     (I : Finset ℝ≥0) (L : StrongDual ℝ (I → ℝ)) :
-    Tendsto (fun k ↦ Var[L ∘ (fun ω (i : I) ↦ riemannApprox B0 k i.1 ω); P])
+    Tendsto (fun k ↦ Var[L ∘ (fun ω (i : I) ↦ riemannApprox B0 k i.val ω); P])
       atTop (𝓝 (nfbmCovDualBilin H (n + 1) I L L)) := by
   classical
   have : IsProbabilityMeasure P := hB0.isProbabilityMeasure
   have hH_sub0 : (n : ℝ) - 1 < H - 1 := by linarith
   have hvar_k (k : ℕ) :
-      Var[L ∘ (fun ω (i : I) ↦ riemannApprox B0 k i.1 ω); P] =
+      Var[L ∘ (fun ω (i : I) ↦ riemannApprox B0 k i.val ω); P] =
         ∑ i₁ : I, ∑ i₂ : I, L (Pi.single i₁ 1) * L (Pi.single i₂ 1) *
-          (((i₁.1 : ℝ) / 2 ^ k) * ((i₂.1 : ℝ) / 2 ^ k) *
+          (((i₁.val : ℝ) / 2 ^ k) * ((i₂.val : ℝ) / 2 ^ k) *
             ∑ j₁ ∈ Finset.range (2 ^ k), ∑ j₂ ∈ Finset.range (2 ^ k),
-              nfbmCov (H - 1) n (Real.toNNReal (j₁ * (i₁.1 : ℝ) / 2 ^ k))
-                (Real.toNNReal (j₂ * (i₂.1 : ℝ) / 2 ^ k))) := by
+              nfbmCov (H - 1) n (Real.toNNReal (j₁ * (i₁.val : ℝ) / 2 ^ k))
+                (Real.toNNReal (j₂ * (i₂.val : ℝ) / 2 ^ k))) := by
     let X : I × Finset.range (2 ^ k) → Ω → ℝ := fun p ω ↦
-      (L (Pi.single p.1 1) * ((p.1.1 : ℝ) / 2 ^ k)) *
-        B0 (Real.toNNReal ((p.2.1 : ℝ) * (p.1.1 : ℝ) / 2 ^ k)) ω
+      (L (Pi.single p.1 1) * ((p.1.val : ℝ) / 2 ^ k)) *
+        B0 (Real.toNNReal ((p.2.val : ℝ) * (p.1.val : ℝ) / 2 ^ k)) ω
     have hX_lp (p) : MemLp (X p) 2 P := (hB0.memLp_two_eval _).const_mul _
-    have hsum_eq : L ∘ (fun ω (i : I) ↦ riemannApprox B0 k i.1 ω) = ∑ p, X p := by
+    have hsum_eq : L ∘ (fun ω (i : I) ↦ riemannApprox B0 k i.val ω) = ∑ p, X p := by
       ext ω
       simp only [Function.comp_apply, Finset.sum_apply,
-        dual_apply_eq_sum L (fun i ↦ riemannApprox B0 k i.1 ω)]
+        dual_apply_eq_sum L (fun i ↦ riemannApprox B0 k i.val ω)]
       rw [Fintype.sum_prod_type]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       simp only [riemannApprox, X, ← Finset.mul_sum, ← Finset.sum_attach (Finset.range (2 ^ k))]
@@ -1112,9 +1120,9 @@ private lemma riemannApprox_variance_tendsto {Ω : Type*} {mΩ : MeasurableSpace
     have hcov_pair (i₁ i₂ : I) (j₁ j₂ : Finset.range (2 ^ k)) :
         cov[X (i₁, j₁), X (i₂, j₂); P] =
           L (Pi.single i₁ 1) * L (Pi.single i₂ 1) *
-            (((i₁.1 : ℝ) / 2 ^ k) * ((i₂.1 : ℝ) / 2 ^ k)) *
-            nfbmCov (H - 1) n (Real.toNNReal ((j₁.1 : ℝ) * (i₁.1 : ℝ) / 2 ^ k))
-              (Real.toNNReal ((j₂.1 : ℝ) * (i₂.1 : ℝ) / 2 ^ k)) := by
+            (((i₁.val : ℝ) / 2 ^ k) * ((i₂.val : ℝ) / 2 ^ k)) *
+            nfbmCov (H - 1) n (Real.toNNReal ((j₁.val : ℝ) * (i₁.val : ℝ) / 2 ^ k))
+              (Real.toNNReal ((j₂.val : ℝ) * (i₂.val : ℝ) / 2 ^ k)) := by
       dsimp only [X]
       rw [covariance_const_mul_left, covariance_const_mul_right, hB0.covariance_eval]; ring
     simp_rw [hcov_pair]
@@ -1125,27 +1133,27 @@ private lemma riemannApprox_variance_tendsto {Ω : Type*} {mΩ : MeasurableSpace
     exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
   simp_rw [hvar_k, nfbmCovDualBilin_apply]
   refine tendsto_finsetSum _ fun i₁ _ ↦ tendsto_finsetSum _ fun i₂ _ ↦ tendsto_const_nhds.mul ?_
-  rw [nfbmCov_succ_eq_integral hn hH0 hH1 i₁.1 i₂.1]
+  rw [nfbmCov_succ_eq_integral hn hH0 hH1 i₁.val i₂.val]
   exact tendsto_riemannSum2_intervalIntegral (continuous_nfbmCov_uncurry hn hH_sub0)
-    i₁.1.coe_nonneg i₂.1.coe_nonneg
+    i₁.val.coe_nonneg i₂.val.coe_nonneg
 
 private lemma nfbm_inductive_law {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
     {H : ℝ} {n : ℕ} (hn : 1 ≤ n) (hH0 : (n : ℝ) < H) (hH1 : H < (n : ℝ) + 1)
     {B0 : ℝ≥0 → Ω → ℝ} (hB0 : IsNthOrderFractionalBrownianMotion (H - 1) n B0 P)
     (hB0_cont : ∀ ω, Continuous (B0 · ω)) (I : Finset ℝ≥0) :
-    let Y : Ω → (I → ℝ) := fun ω i ↦ ∫ u in (0 : ℝ)..(i.1 : ℝ), B0 (Real.toNNReal u) ω
+    let Y : Ω → (I → ℝ) := fun ω i ↦ ∫ u in (0 : ℝ)..(i.val : ℝ), B0 (Real.toNNReal u) ω
     AEMeasurable Y P ∧ IsGaussian (P.map Y) ∧
       (0 : I → ℝ) = ∫ x, x ∂(P.map Y) ∧
       nfbmCovDualBilin H (n + 1) I = covarianceBilinDual (P.map Y) := by
   classical
   intro Y
   have : IsProbabilityMeasure P := hB0.isProbabilityMeasure
-  let Yk (k : ℕ) (ω : Ω) (i : I) : ℝ := riemannApprox B0 k i.1 ω
+  let Yk (k : ℕ) (ω : Ω) (i : I) : ℝ := riemannApprox B0 k i.val ω
   have hYk_meas (k : ℕ) : AEMeasurable (Yk k) P :=
-    aemeasurable_pi_iff.mpr fun i ↦ aemeasurable_riemannApprox hB0 k i.1
+    aemeasurable_pi_iff.mpr fun i ↦ aemeasurable_riemannApprox hB0 k i.val
   have hYk_lim (ω : Ω) : Tendsto (fun k ↦ Yk k ω) atTop (𝓝 (Y ω)) := tendsto_pi_nhds.mpr fun i ↦
     tendsto_riemannSum_intervalIntegral ((hB0_cont ω).comp continuous_real_toNNReal)
-      i.1.coe_nonneg
+      i.val.coe_nonneg
   have hY_meas : AEMeasurable Y P :=
     aemeasurable_of_tendsto_metrizable_ae _ hYk_meas (.of_forall hYk_lim)
   have : IsProbabilityMeasure (P.map Y) :=
@@ -1186,7 +1194,7 @@ private lemma nfbm_inductive_law {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Me
     refine ⟨⟨fun L₁ L₂ ↦ ?_⟩, ⟨fun L ↦ ?_⟩⟩
     · simp only [ContinuousLinearMap.toBilinForm_apply, nfbmCovDualBilin_apply]
       rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun i₁ _ ↦
-        Finset.sum_congr rfl fun i₂ _ ↦ by rw [nfbmCov_symm H (n + 1) i₂.1 i₁.1]; ring
+        Finset.sum_congr rfl fun i₂ _ ↦ by rw [nfbmCov_symm H (n + 1) i₂.val i₁.val]; ring
     · exact ge_of_tendsto (riemannApprox_variance_tendsto hn hH0 hH1 hB0 I L)
         (.of_forall fun k ↦ variance_nonneg _ _)
   have hgauss : IsGaussian (P.map Y) :=
@@ -1232,7 +1240,7 @@ private lemma nfbm_inductive_step {n : ℕ} (hn : 1 ≤ n) {H : ℝ}
     obtain ⟨hY_meas, hG, hm, _⟩ := nfbm_inductive_law hn hH0 hH1 hB0 hB0_cont {t}
     let p : StrongDual ℝ (({t} : Finset ℝ≥0) → ℝ) :=
       ContinuousLinearMap.proj (R := ℝ) ⟨t, Finset.mem_singleton_self t⟩
-    have h1 : ∫ ω, B1 t ω ∂P = ∫ x, p x ∂(P.map fun ω i ↦ B1 i.1 ω) := by
+    have h1 : ∫ ω, B1 t ω ∂P = ∫ x, p x ∂(P.map fun ω i ↦ B1 i.val ω) := by
       rw [integral_map hY_meas p.continuous.aestronglyMeasurable]; rfl
     rw [h1, p.integral_comp_id_comm hG.hasGaussianLaw_id.integrable, ← hm, map_zero]
   have hB1_cov (s t : ℝ≥0) : cov[B1 s, B1 t; P] = nfbmCov H (n + 1) s t := by
@@ -1240,7 +1248,7 @@ private lemma nfbm_inductive_step {n : ℕ} (hn : 1 ≤ n) {H : ℝ}
     obtain ⟨hY_meas, hG, _, hcov_bilin⟩ := nfbm_inductive_law hn hH0 hH1 hB0 hB0_cont I
     let p₁ : StrongDual ℝ (I → ℝ) := ContinuousLinearMap.proj (R := ℝ) ⟨s, by simp [I]⟩
     let p₂ : StrongDual ℝ (I → ℝ) := ContinuousLinearMap.proj (R := ℝ) ⟨t, by simp [I]⟩
-    have h1 : cov[B1 s, B1 t; P] = cov[p₁, p₂; P.map fun ω i ↦ B1 i.1 ω] := by
+    have h1 : cov[B1 s, B1 t; P] = cov[p₁, p₂; P.map fun ω i ↦ B1 i.val ω] := by
       rw [covariance_map p₁.continuous.aestronglyMeasurable p₂.continuous.aestronglyMeasurable
         hY_meas]; rfl
     rw [h1, ← covarianceBilinDual_eq_covariance hG.hasGaussianLaw_id.memLp_two, ← hcov_bilin,
@@ -1328,17 +1336,17 @@ theorem not_isCovarianceKernel_nfbmCov_two_one : ¬ IsCovarianceKernel (nfbmCov 
   have hC : 0 < nfbmConst (3 / 2) := nfbmConst_pos (by norm_num) fun k hk ↦ by
     have : (3 : ℤ) = 2 * k := by exact_mod_cast (by linarith : (3 : ℝ) = 2 * (k : ℝ))
     omega
-  have h11 : nfbmCov (3 / 2) 1 i₁.1 i₁.1 = nfbmConst (3 / 2) * 1 := by
+  have h11 : nfbmCov (3 / 2) 1 i₁.val i₁.val = nfbmConst (3 / 2) * 1 := by
     rw [nfbmCov_one_apply, fbmCov_apply]; simp only [i₁, NNReal.coe_one, sub_self, abs_zero]
     norm_num
-  have h22 : nfbmCov (3 / 2) 1 i₂.1 i₂.1 = nfbmConst (3 / 2) * 8 := by
+  have h22 : nfbmCov (3 / 2) 1 i₂.val i₂.val = nfbmConst (3 / 2) * 8 := by
     rw [nfbmCov_one_apply, fbmCov_apply]; simp only [i₂, NNReal.coe_ofNat, sub_self, abs_zero]
     rw [show (2 : ℝ) * (3 / 2) = (3 : ℕ) by norm_num, Real.rpow_natCast]; norm_num
-  have h12 : nfbmCov (3 / 2) 1 i₁.1 i₂.1 = nfbmConst (3 / 2) * 4 := by
+  have h12 : nfbmCov (3 / 2) 1 i₁.val i₂.val = nfbmConst (3 / 2) * 4 := by
     rw [nfbmCov_one_apply, fbmCov_apply]; simp only [i₁, i₂, NNReal.coe_one, NNReal.coe_ofNat]
     rw [show |(2 : ℝ) - 1| = 1 by norm_num, show (2 : ℝ) * (3 / 2) = (3 : ℕ) by norm_num,
       Real.rpow_natCast, Real.rpow_natCast]; norm_num
-  rw [h11, h22, nfbmCov_symm _ _ i₂.1 i₁.1, h12] at hv; nlinarith
+  rw [h11, h22, nfbmCov_symm _ _ i₂.val i₁.val, h12] at hv; nlinarith
 
 private lemma map_eq_gaussianProcessLaw_of_isNthOrder {n : ℕ} (hn : 1 ≤ n) {H : ℝ}
     (hH0 : (n : ℝ) - 1 < H) (hH1 : H < n) {Ω : Type*} {mΩ : MeasurableSpace Ω}

@@ -30,6 +30,12 @@ resolvent `ODE.driftResolventBCF` on exponentially decaying bounded subsets.
   `ODE.isCompact_closure_of_expDecay_of_lipschitz`.
 * **Resolvent compactness**: `ODE.equicontinuous_driftResolventBCF_image`,
   `ODE.isCompact_closure_driftResolventBCF_image`.
+
+## References
+
+* Léna Kläy, Léo Girardin, Vincent Calvez, Florence Débarre, *Pulled, pushed or failed: the
+  demographic impact of a gene drive can change the nature of its spatial spread*,
+  arXiv:2210.13935 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -119,15 +125,15 @@ section Compactness
 
 private lemma exists_bound_on_Icc_of_equicontinuousOn {S : Set (ℝ →ᵇ ℝ)}
     {R δ : ℝ} (hR : 0 < R) (hright : ∀ f ∈ S, |f R| ≤ δ)
-    (hequi : EquicontinuousOn (fun (f : S) (x : ℝ) ↦ f.1 x) (Icc (-R) R)) :
+    (hequi : EquicontinuousOn (fun (f : S) (x : ℝ) ↦ f.val x) (Icc (-R) R)) :
     ∃ M : ℝ, 0 ≤ M ∧ ∀ f ∈ S, ∀ x ∈ Icc (-R) R, |f x| ≤ M := by
   let K := Icc (-R) R
   have : CompactSpace K := isCompact_iff_compactSpace.mp isCompact_Icc
   have : PreconnectedSpace K := Subtype.preconnectedSpace isPreconnected_Icc
-  have heqK : Equicontinuous (fun (f : S) (x : K) ↦ f.1 x) :=
-    (equicontinuous_restrict_iff (fun (f : S) (x : ℝ) ↦ f.1 x)).mpr hequi
+  have heqK : Equicontinuous (fun (f : S) (x : K) ↦ f.val x) :=
+    (equicontinuous_restrict_iff (fun (f : S) (x : ℝ) ↦ f.val x)).mpr hequi
   have hstep : ∀ x : K, ∃ r > 0, ∀ y : K, dist y x < r →
-      ∀ f : S, |f.1 x - f.1 y| < 1 := fun x ↦ by
+      ∀ f : S, |f.val x - f.val y| < 1 := fun x ↦ by
     obtain ⟨r, hr, hball⟩ := Metric.equicontinuousAt_iff.mp (heqK x) 1 zero_lt_one
     exact ⟨r, hr, fun y hy f ↦ by simpa [Real.dist_eq] using hball y hy f⟩
   let U : Set K := {x : K | ∃ B : ℝ, ∀ f ∈ S, |f x| ≤ B}
@@ -181,7 +187,7 @@ uniformly at `±∞` and is equicontinuous on every compact interval `[-R, R]`, 
 compact in `ℝ →ᵇ ℝ`. -/
 theorem isCompact_closure_of_uniform_tendsto_zero_of_equicontinuous (S : Set (ℝ →ᵇ ℝ))
     (htail : ∀ ε > 0, ∃ R > 0, ∀ f ∈ S, ∀ x : ℝ, R ≤ |x| → |f x| ≤ ε)
-    (hequi : ∀ R > 0, EquicontinuousOn (fun (f : S) (x : ℝ) ↦ f.1 x) (Icc (-R) R)) :
+    (hequi : ∀ R > 0, EquicontinuousOn (fun (f : S) (x : ℝ) ↦ f.val x) (Icc (-R) R)) :
     IsCompact (closure S) := by
   rcases S.eq_empty_or_nonempty with rfl | hSne
   · simp
@@ -197,14 +203,14 @@ theorem isCompact_closure_of_uniform_tendsto_zero_of_equicontinuous (S : Set (�
   let K := Icc (-R) R
   have hK : IsCompact K := isCompact_Icc
   let res : (ℝ →ᵇ ℝ) → (K →ᵇ ℝ) := fun f ↦ BoundedContinuousFunction.mkOfCompact
-    ⟨fun x : K ↦ f x.1, f.continuous.comp continuous_subtype_val⟩
+    ⟨fun x : K ↦ f x.val, f.continuous.comp continuous_subtypeVal⟩
   let A : Set (K →ᵇ ℝ) := res '' S
   have hA_in : ∀ (g : K →ᵇ ℝ) (x : K), g ∈ A → g x ∈ Icc (-M) M := by
     rintro g x ⟨f, hf, rfl⟩
-    exact abs_le.mp (hM f hf x.1 x.2)
+    exact abs_le.mp (hM f hf x.val x.property)
   have hA_eq : Equicontinuous ((↑) : A → K → ℝ) := by
-    have heqK : Equicontinuous (fun (f : S) (x : K) ↦ f.1 x) :=
-      (equicontinuous_restrict_iff (fun (f : S) (x : ℝ) ↦ f.1 x)).mpr (hequi R hR)
+    have heqK : Equicontinuous (fun (f : S) (x : K) ↦ f.val x) :=
+      (equicontinuous_restrict_iff (fun (f : S) (x : ℝ) ↦ f.val x)).mpr (hequi R hR)
     intro x U hU
     filter_upwards [heqK x U hU] with y hy ⟨g, hgA⟩
     obtain ⟨f, hf, hfg⟩ := hgA
@@ -214,7 +220,7 @@ theorem isCompact_closure_of_uniform_tendsto_zero_of_equicontinuous (S : Set (�
     BoundedContinuousFunction.arzela_ascoli (Icc (-M) M) isCompact_Icc A hA_in hA_eq
   have hA_tb : TotallyBounded A := hA_comp.totallyBounded.subset subset_closure
   obtain ⟨T₁, hT₁_sub, hT₁_fin, hT₁_cov⟩ := Metric.finite_approx_of_totallyBounded hA_tb δ hδ
-  have hchoose : ∀ g : T₁, ∃ f ∈ S, res f = g.1 := fun g ↦ hT₁_sub g.2
+  have hchoose : ∀ g : T₁, ∃ f ∈ S, res f = g.val := fun g ↦ hT₁_sub g.property
   choose lift hlift_mem hlift_eq using hchoose
   let T : Set (ℝ →ᵇ ℝ) := Set.range lift
   refine ⟨T, @Set.finite_range _ _ lift hT₁_fin.to_subtype, ?_⟩
@@ -250,7 +256,7 @@ intervals `[-R, R]`, then `closure S` is compact in `ℝ →ᵇ ℝ`. -/
 theorem isCompact_closure_of_equicontinuous_of_le_tendsto_zero (S : Set (ℝ →ᵇ ℝ))
     {g : ℝ → ℝ} (hg : Tendsto g (cocompact ℝ) (𝓝 0))
     (hdom : ∀ f ∈ S, ∀ x : ℝ, |f x| ≤ g x)
-    (hequi : ∀ R > 0, EquicontinuousOn (fun (f : S) (x : ℝ) ↦ f.1 x) (Icc (-R) R)) :
+    (hequi : ∀ R > 0, EquicontinuousOn (fun (f : S) (x : ℝ) ↦ f.val x) (Icc (-R) R)) :
     IsCompact (closure S) := by
   refine isCompact_closure_of_uniform_tendsto_zero_of_equicontinuous S ?_ hequi
   intro ε hε
@@ -272,7 +278,7 @@ all `f ∈ S` and `S` is equicontinuous on compact intervals `[-R, R]`, then `cl
 in `ℝ →ᵇ ℝ`. -/
 theorem isCompact_closure_of_expDecay_of_equicontinuous (S : Set (ℝ →ᵇ ℝ)) {M μ : ℝ}
     (hμ : 0 < μ) (hdom : ∀ f ∈ S, ∀ x : ℝ, |f x| ≤ M * expWeight μ x)
-    (hequi : ∀ R > 0, EquicontinuousOn (fun (f : S) (x : ℝ) ↦ f.1 x) (Icc (-R) R)) :
+    (hequi : ∀ R > 0, EquicontinuousOn (fun (f : S) (x : ℝ) ↦ f.val x) (Icc (-R) R)) :
     IsCompact (closure S) :=
   isCompact_closure_of_equicontinuous_of_le_tendsto_zero S
     (by simpa using (tendsto_expWeight_cocompact hμ).const_mul M) hdom hequi
@@ -288,8 +294,8 @@ theorem isCompact_closure_of_expDecay_of_lipschitz (S : Set (ℝ →ᵇ ℝ)) {M
     simpa only [id_eq, mul_zero] using
       (tendsto_const_nhds (x := (L : ℝ))).mul (tendsto_id (x := 𝓝 (0 : ℝ)))
   refine (Metric.equicontinuous_of_continuity_modulus (fun t : ℝ ↦ (L : ℝ) * t)
-    hlim (fun (f : S) (x : ℝ) ↦ f.1 x) fun x y f ↦ ?_).equicontinuousOn _
-  exact (hlip f.1 f.2).dist_le_mul x y
+    hlim (fun (f : S) (x : ℝ) ↦ f.val x) fun x y f ↦ ?_).equicontinuousOn _
+  exact (hlip f.val f.property).dist_le_mul x y
 
 /-! ### 3. Compactness of `driftResolventBCF` on Exponentially Decaying Sets -/
 
@@ -297,15 +303,15 @@ theorem isCompact_closure_of_expDecay_of_lipschitz (S : Set (ℝ →ᵇ ℝ)) {M
 equicontinuous on `ℝ`. -/
 theorem equicontinuous_driftResolventBCF_image {v α : ℝ} (hα : 0 < α) {B : Set (ℝ →ᵇ ℝ)}
     {M : ℝ} (hB : ∀ h ∈ B, ‖h‖ ≤ M) :
-    Equicontinuous (fun (u : driftResolventBCF v α hα '' B) (x : ℝ) ↦ u.1 x) := by
+    Equicontinuous (fun (u : driftResolventBCF v α hα '' B) (x : ℝ) ↦ u.val x) := by
   have hM : 0 ≤ max M 0 := le_max_right M 0
   have hlim : Tendsto (fun t : ℝ ↦ ((2 / driftGap v α) * max M 0) * t) (𝓝 0) (𝓝 0) := by
     simpa only [id_eq, mul_zero] using
       (tendsto_const_nhds (x := (2 / driftGap v α) * max M 0)).mul (tendsto_id (x := 𝓝 (0 : ℝ)))
   refine Metric.equicontinuous_of_continuity_modulus
     (fun t : ℝ ↦ ((2 / driftGap v α) * max M 0) * t)
-    hlim (fun (u : driftResolventBCF v α hα '' B) (x : ℝ) ↦ u.1 x) fun x y u ↦ ?_
-  obtain ⟨h, hhB, hu⟩ := u.2
+    hlim (fun (u : driftResolventBCF v α hα '' B) (x : ℝ) ↦ u.val x) fun x y u ↦ ?_
+  obtain ⟨h, hhB, hu⟩ := u.property
   rw [← hu]
   have hlip := lipschitzWith_driftResolventBCF_apply v α hα h
   have hle : (2 / driftGap v α) * ‖h‖ ≤ (2 / driftGap v α) * max M 0 :=

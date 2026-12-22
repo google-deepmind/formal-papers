@@ -52,11 +52,13 @@ This module develops:
    `Submodule.EvenCharNoPureLCDConjecture` (Maouche 2023, Conjecture 4.1), and an unconditional
    proof of the `k = 1` case over every characteristic-`2` field with more than two elements.
 4. **Symplectic phase space and CSS entanglement-assisted quantum error-correcting codes**
-   (`TauCeti.symplecticForm`, `TauCeti.symplecticWeight`, `TauCeti.symplecticDual`,
-   `TauCeti.symplecticHull`, `TauCeti.eaqeccEbits`, `TauCeti.eaqeccLogicalDim`,
-   `TauCeti.eaqeccMinDist`, `TauCeti.IsEAQECCMDS`, `TauCeti.cssEAQECC`): alternating nondegenerate
-   symplectic bilinear form on `(ι → F) × (ι → F)`, symplectic weight bounds, exact product
-   formulas for `symplecticDual` and `symplecticHull`, the CSS EAQECC parameter formulas
+   (`TauCeti.symplecticPairing`, `TauCeti.symplecticForm`, `TauCeti.symplecticWeight`,
+   `TauCeti.symplecticDual`, `TauCeti.symplecticHull`, `TauCeti.IsSymplecticSelfOrthogonal`,
+   `TauCeti.IsSymplecticSelfDual`, `TauCeti.symplecticMinDist`, `TauCeti.eaqeccEbits`,
+   `TauCeti.eaqeccLogicalDim`, `TauCeti.eaqeccMinDist`, `TauCeti.IsEAQECCMDS`,
+   `TauCeti.cssEAQECC`): alternating nondegenerate symplectic bilinear form on
+   `(ι → F) × (ι → F)`, symplectic weight bounds, minimum distance, exact product formulas for
+   `symplecticDual` and `symplecticHull`, the CSS EAQECC parameter formulas
    `k_Q = k - hullDim C`, `c = n - k - hullDim C`, `d_Q = d(C)`, and equivalence of the quantum
    MDS condition `IsEAQECCMDS (cssEAQECC C)` with classical `IsMDS C`.
 
@@ -121,19 +123,26 @@ This module develops:
   `Submodule.not_isPureLCD_of_finrank_eq_one_of_two_le_hammingMinDist`,
   `Submodule.evenCharNoPureLCDConjectureFor_one`: Maouche's even-characteristic pure-LCD conjecture
   and unconditional resolution of its `k = 1` case.
-* `TauCeti.symplecticForm`, `TauCeti.symplecticForm_apply`, `TauCeti.isAlt_symplecticForm`,
-  `TauCeti.isRefl_symplecticForm`, `TauCeti.nondegenerate_symplecticForm`,
-  `TauCeti.symplecticWeight`, `TauCeti.symplecticWeight_def`, `TauCeti.symplecticWeight_zero`,
-  `TauCeti.symplecticWeight_eq_zero_iff`, `TauCeti.hammingNorm_fst_le_symplecticWeight`,
-  `TauCeti.hammingNorm_snd_le_symplecticWeight`, `TauCeti.symplecticWeight_inl`,
-  `TauCeti.symplecticWeight_inr`, `TauCeti.symplecticDual`, `TauCeti.symplecticHull`,
-  `TauCeti.symplecticDual_prod`, `TauCeti.symplecticHull_prod`, `TauCeti.eaqeccEbits`,
-  `TauCeti.eaqeccLogicalDim`, `TauCeti.eaqeccMinDist`, `TauCeti.IsEAQECCMDS`, `TauCeti.cssEAQECC`,
-  `TauCeti.symplecticDual_cssEAQECC`, `TauCeti.symplecticHull_cssEAQECC`,
-  `TauCeti.eaqeccLogicalDim_cssEAQECC`, `TauCeti.eaqeccEbits_cssEAQECC`,
-  `TauCeti.eaqeccMinDist_cssEAQECC`, `TauCeti.isEAQECCMDS_cssEAQECC_iff`,
-  `TauCeti.IsMDS.isEAQECCMDS_cssEAQECC`: symplectic phase space and CSS entanglement-assisted
-  quantum error-correcting codes.
+* `TauCeti.symplecticPairing`, `TauCeti.symplecticForm`, `TauCeti.symplecticForm_apply`,
+  `TauCeti.isAlt_symplecticForm`, `TauCeti.isRefl_symplecticForm`,
+  `TauCeti.nondegenerate_symplecticForm`, `TauCeti.symplecticWeight`,
+  `TauCeti.symplecticWeight_def`, `TauCeti.symplecticWeight_zero`,
+  `TauCeti.symplecticWeight_eq_zero_iff`,
+  `TauCeti.hammingNorm_fst_le_symplecticWeight`, `TauCeti.hammingNorm_snd_le_symplecticWeight`,
+  `TauCeti.symplecticWeight_inl`, `TauCeti.symplecticWeight_inr`, `TauCeti.symplecticDual`,
+  `TauCeti.symplecticHull`, `TauCeti.IsSymplecticSelfOrthogonal`, `TauCeti.IsSymplecticSelfDual`,
+  `TauCeti.symplecticMinDist`, `TauCeti.symplecticDual_prod`, `TauCeti.symplecticHull_prod`,
+  `TauCeti.eaqeccEbits`, `TauCeti.eaqeccLogicalDim`, `TauCeti.eaqeccMinDist`,
+  `TauCeti.IsEAQECCMDS`, `TauCeti.cssEAQECC`, `TauCeti.symplecticDual_cssEAQECC`,
+  `TauCeti.symplecticHull_cssEAQECC`, `TauCeti.eaqeccLogicalDim_cssEAQECC`,
+  `TauCeti.eaqeccEbits_cssEAQECC`, `TauCeti.eaqeccMinDist_cssEAQECC`,
+  `TauCeti.isEAQECCMDS_cssEAQECC_iff`, `TauCeti.IsMDS.isEAQECCMDS_cssEAQECC`: symplectic phase
+  space and CSS entanglement-assisted quantum error-correcting codes.
+
+## References
+
+* Maouche Youcef, *Linear codes with arbitrary dimensional hull and pure LCD code*,
+  arXiv:2306.00285 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -361,7 +370,7 @@ theorem rank_mul_transpose_add_hullDim_generatedBy {G : Matrix κ ι F}
   have hrn := (G * Gᵀ).vecMulLinear.finrank_range_add_finrank_ker
   rw [Module.finrank_fintype_fun_eq_card] at hrn
   have hrank : Module.finrank F (LinearMap.range (G * Gᵀ).vecMulLinear) = (G * Gᵀ).rank := by
-    rw [hsymm, Matrix.rank]
+    rw [hsymm, Matrix.finrank_range_mulVecLin]
   have hker : Module.finrank F (LinearMap.ker (G * Gᵀ).vecMulLinear) = G.generatedBy.hullDim := by
     rw [Submodule.hullDim_def,
       (kerVecMulLinearMulTransposeEquivEuclideanHull hli).finrank_eq]
@@ -427,10 +436,11 @@ theorem rank_mul_transpose_eq_sub_hullDim_euclideanDual_of_isGeneratorMatrix
 
 /-- **Parity-check Gram-matrix rank formula**: for any full-row-rank parity-check matrix `H` of a
 linear code `C`, `(H * Hᵀ).rank = Fintype.card ι - Module.finrank F C - C.hullDim`. -/
-theorem rank_mul_transpose_eq_of_isParityCheckMatrix [Fintype μ]
+theorem rank_mul_transpose_eq_of_isParityCheckMatrix
     {C : LinearCode F ι} {H : Matrix μ ι F}
     (hH : C.IsParityCheckMatrix H) (hli : LinearIndependent F H.row) :
     (H * Hᵀ).rank = Fintype.card ι - Module.finrank F C - C.hullDim := by
+  have : Fintype μ := @Fintype.ofFinite μ hli.finite_of_isNoetherian
   have hG : IsGeneratorMatrix C.euclideanDual H :=
     isParityCheckMatrix_iff_isGeneratorMatrix_euclideanDual.mp hH
   have hdim := Submodule.finrank_add_finrank_euclideanDual C
@@ -440,7 +450,7 @@ theorem rank_mul_transpose_eq_of_isParityCheckMatrix [Fintype μ]
 /-- **Parity-check Gram-matrix rank formula (dual hull form)**: for any full-row-rank parity-check
 matrix `H` of `C`,
 `(H * Hᵀ).rank = Fintype.card ι - Module.finrank F C - C.euclideanDual.hullDim`. -/
-theorem rank_mul_transpose_eq_sub_hullDim_euclideanDual_of_isParityCheckMatrix [Fintype μ]
+theorem rank_mul_transpose_eq_sub_hullDim_euclideanDual_of_isParityCheckMatrix
     {C : LinearCode F ι} {H : Matrix μ ι F}
     (hH : C.IsParityCheckMatrix H) (hli : LinearIndependent F H.row) :
     (H * Hᵀ).rank = Fintype.card ι - Module.finrank F C - C.euclideanDual.hullDim := by
@@ -456,9 +466,10 @@ theorem rank_mul_transpose_eq_of_isGeneratorMatrix_eq [Fintype μ]
   rw [rank_mul_transpose_eq_of_isGeneratorMatrix hG₁ hli₁,
     rank_mul_transpose_eq_of_isGeneratorMatrix hG₂ hli₂]
 
+omit [Fintype κ] in
 /-- The rank of `H * Hᵀ` is independent of the choice of full-row-rank parity-check matrix `H` for
 `C`. -/
-theorem rank_mul_transpose_eq_of_isParityCheckMatrix_eq [Fintype μ]
+theorem rank_mul_transpose_eq_of_isParityCheckMatrix_eq
     {C : LinearCode F ι} {H₁ : Matrix κ ι F} {H₂ : Matrix μ ι F}
     (hH₁ : C.IsParityCheckMatrix H₁) (hli₁ : LinearIndependent F H₁.row)
     (hH₂ : C.IsParityCheckMatrix H₂) (hli₂ : LinearIndependent F H₂.row) :
@@ -1082,11 +1093,27 @@ namespace TauCeti
 
 section SymplecticPhaseSpace
 
-variable {F ι : Type*} [Field F] [Fintype ι]
+section RingSymplectic
+
+variable {F ι : Type*} [Ring F] [Fintype ι]
+
+/-- The standard symplectic pairing `u.1 ⬝ᵥ v.2 - u.2 ⬝ᵥ v.1` on the `2n`-dimensional phase
+space `(ι → F) × (ι → F)` over any ring `F`. -/
+@[expose] def symplecticPairing (u v : (ι → F) × (ι → F)) : F := u.1 ⬝ᵥ v.2 - u.2 ⬝ᵥ v.1
+
+/-- Definitional unfolding of `TauCeti.symplecticPairing`. -/
+theorem symplecticPairing_def (u v : (ι → F) × (ι → F)) :
+    symplecticPairing u v = u.1 ⬝ᵥ v.2 - u.2 ⬝ᵥ v.1 := rfl
+
+end RingSymplectic
+
+section CommRingSymplectic
+
+variable {F ι : Type*} [CommRing F] [Fintype ι]
 
 /-- The standard symplectic bilinear form on the `2n`-dimensional phase space `(ι → F) × (ι → F)`,
 defined by `symplecticForm u v = u.1 ⬝ᵥ v.2 - u.2 ⬝ᵥ v.1`. -/
-def symplecticForm : LinearMap.BilinForm F ((ι → F) × (ι → F)) :=
+@[expose] def symplecticForm : LinearMap.BilinForm F ((ι → F) × (ι → F)) :=
   (dotProductBilin F F).compl₁₂ (LinearMap.fst F (ι → F) (ι → F))
       (LinearMap.snd F (ι → F) (ι → F)) -
     (dotProductBilin F F).compl₁₂ (LinearMap.snd F (ι → F) (ι → F))
@@ -1095,14 +1122,16 @@ def symplecticForm : LinearMap.BilinForm F ((ι → F) × (ι → F)) :=
 /-- Explicit evaluation of `TauCeti.symplecticForm`. -/
 @[simp, grind =]
 theorem symplecticForm_apply (u v : (ι → F) × (ι → F)) :
-    symplecticForm u v = u.1 ⬝ᵥ v.2 - u.2 ⬝ᵥ v.1 := by
-  rfl
+    symplecticForm u v = u.1 ⬝ᵥ v.2 - u.2 ⬝ᵥ v.1 := rfl
+
+/-- Identification of `TauCeti.symplecticForm` with `TauCeti.symplecticPairing`. -/
+theorem symplecticForm_eq_symplecticPairing (u v : (ι → F) × (ι → F)) :
+    symplecticForm u v = symplecticPairing u v := rfl
 
 /-- `TauCeti.symplecticForm` is alternating: `symplecticForm u u = 0` for every phase-space vector
 `u`. -/
 theorem isAlt_symplecticForm :
-    (symplecticForm : LinearMap.BilinForm F ((ι → F) × (ι → F))).IsAlt := by
-  intro u
+    (symplecticForm : LinearMap.BilinForm F ((ι → F) × (ι → F))).IsAlt := fun u ↦ by
   simp [symplecticForm_apply, dotProduct_comm u.1 u.2]
 
 /-- `TauCeti.symplecticForm` is reflexive (`symplecticForm u v = 0 ↔ symplecticForm v u = 0`). -/
@@ -1120,38 +1149,77 @@ theorem nondegenerate_symplecticForm :
     · exact congrFun (dotProduct_eq_zero_iff.mp fun x ↦ by simpa using hu (x, 0)) i
   exact ⟨hleft, fun v hv ↦ hleft v fun u ↦ isRefl_symplecticForm u v (hv u)⟩
 
+/-- The *symplectic dual* `S^⊥s` of a phase-space submodule `S ≤ (ι → F) × (ι → F)` is its
+orthogonal complement with respect to `TauCeti.symplecticForm`. -/
+@[expose] def symplecticDual (S : Submodule F ((ι → F) × (ι → F))) :
+    Submodule F ((ι → F) × (ι → F)) := S.orthogonalBilin symplecticForm
+
+/-- The *symplectic hull* of a phase-space submodule `S ≤ (ι → F) × (ι → F)` is the intersection
+`S ⊓ symplecticDual S`. -/
+@[expose] def symplecticHull (S : Submodule F ((ι → F) × (ι → F))) :
+    Submodule F ((ι → F) × (ι → F)) := S ⊓ symplecticDual S
+
+/-- Membership in `TauCeti.symplecticDual S`. -/
+@[simp, grind =]
+theorem mem_symplecticDual {S : Submodule F ((ι → F) × (ι → F))} {v : (ι → F) × (ι → F)} :
+    v ∈ symplecticDual S ↔ ∀ u ∈ S, symplecticForm u v = 0 := Iff.rfl
+
+/-- Definitional unfolding of `TauCeti.symplecticHull`. -/
+theorem symplecticHull_def (S : Submodule F ((ι → F) × (ι → F))) :
+    symplecticHull S = S ⊓ symplecticDual S := rfl
+
+/-- Membership in `TauCeti.symplecticHull S`. -/
+@[simp, grind =]
+theorem mem_symplecticHull {S : Submodule F ((ι → F) × (ι → F))} {v : (ι → F) × (ι → F)} :
+    v ∈ symplecticHull S ↔ v ∈ S ∧ v ∈ symplecticDual S := Iff.rfl
+
+/-- A phase-space submodule `S ≤ (ι → F) × (ι → F)` is *symplectic self-orthogonal* when
+`S ≤ symplecticDual S`. -/
+@[expose] def IsSymplecticSelfOrthogonal (S : Submodule F ((ι → F) × (ι → F))) : Prop :=
+  S ≤ symplecticDual S
+
+/-- Definitional unfolding of `TauCeti.IsSymplecticSelfOrthogonal`. -/
+theorem isSymplecticSelfOrthogonal_def (S : Submodule F ((ι → F) × (ι → F))) :
+    IsSymplecticSelfOrthogonal S ↔ S ≤ symplecticDual S := Iff.rfl
+
+/-- A phase-space submodule `S ≤ (ι → F) × (ι → F)` is *symplectic self-dual* when
+`S = symplecticDual S`. -/
+@[expose] def IsSymplecticSelfDual (S : Submodule F ((ι → F) × (ι → F))) : Prop :=
+  S = symplecticDual S
+
+/-- Definitional unfolding of `TauCeti.IsSymplecticSelfDual`. -/
+theorem isSymplecticSelfDual_def (S : Submodule F ((ι → F) × (ι → F))) :
+    IsSymplecticSelfDual S ↔ S = symplecticDual S := Iff.rfl
+
+end CommRingSymplectic
+
+section SymplecticWeight
+
+variable {F ι : Type*} [Zero F] [Fintype ι] [DecidableEq F]
+
 /-- The *symplectic weight* of a phase-space vector `u : (ι → F) × (ι → F)` is the Hamming weight of
 the bundled coordinate word `fun i ↦ (u.1 i, u.2 i) : ι → F × F`, counting coordinates `i` where
 `(u.1 i, u.2 i) ≠ (0, 0)`. -/
-def symplecticWeight [DecidableEq F] (u : (ι → F) × (ι → F)) : ℕ :=
-  hammingNorm fun i ↦ (u.1 i, u.2 i)
+@[expose] def symplecticWeight (u : (ι → F) × (ι → F)) : ℕ := hammingNorm fun i ↦ (u.1 i, u.2 i)
 
 /-- Definitional unfolding of `TauCeti.symplecticWeight`. -/
-theorem symplecticWeight_def [DecidableEq F] (u : (ι → F) × (ι → F)) :
-    symplecticWeight u = hammingNorm fun i ↦ (u.1 i, u.2 i) := by
-  rfl
+theorem symplecticWeight_def (u : (ι → F) × (ι → F)) :
+    symplecticWeight u = hammingNorm fun i ↦ (u.1 i, u.2 i) := rfl
 
 /-- The zero phase-space vector has symplectic weight `0`. -/
 @[simp]
-theorem symplecticWeight_zero [DecidableEq F] :
-    symplecticWeight (0 : (ι → F) × (ι → F)) = 0 :=
-  hammingNorm_zero
+theorem symplecticWeight_zero : symplecticWeight (0 : (ι → F) × (ι → F)) = 0 := hammingNorm_zero
 
 /-- A phase-space vector has symplectic weight `0` if and only if it is the zero vector. -/
 @[simp]
-theorem symplecticWeight_eq_zero_iff [DecidableEq F] {u : (ι → F) × (ι → F)} :
+theorem symplecticWeight_eq_zero_iff {u : (ι → F) × (ι → F)} :
     symplecticWeight u = 0 ↔ u = 0 := by
   rw [symplecticWeight_def, hammingNorm_eq_zero]
-  constructor
-  · intro h
-    ext i
-    · exact congrArg Prod.fst (congrFun h i)
-    · exact congrArg Prod.snd (congrFun h i)
-  · rintro rfl
-    rfl
+  exact ⟨fun h ↦ Prod.ext (funext fun i ↦ congrArg Prod.fst (congrFun h i))
+    (funext fun i ↦ congrArg Prod.snd (congrFun h i)), fun h ↦ h ▸ rfl⟩
 
 /-- The Hamming weight of `u.1` is at most the symplectic weight of `u`. -/
-theorem hammingNorm_fst_le_symplecticWeight [DecidableEq F] (u : (ι → F) × (ι → F)) :
+theorem hammingNorm_fst_le_symplecticWeight (u : (ι → F) × (ι → F)) :
     hammingNorm u.1 ≤ symplecticWeight u := by
   rw [hammingNorm, symplecticWeight_def, hammingNorm]
   refine Finset.card_le_card fun i hi ↦ ?_
@@ -1159,7 +1227,7 @@ theorem hammingNorm_fst_le_symplecticWeight [DecidableEq F] (u : (ι → F) × (
   exact fun h ↦ hi (congrArg Prod.fst h)
 
 /-- The Hamming weight of `u.2` is at most the symplectic weight of `u`. -/
-theorem hammingNorm_snd_le_symplecticWeight [DecidableEq F] (u : (ι → F) × (ι → F)) :
+theorem hammingNorm_snd_le_symplecticWeight (u : (ι → F) × (ι → F)) :
     hammingNorm u.2 ≤ symplecticWeight u := by
   rw [hammingNorm, symplecticWeight_def, hammingNorm]
   refine Finset.card_le_card fun i hi ↦ ?_
@@ -1168,50 +1236,39 @@ theorem hammingNorm_snd_le_symplecticWeight [DecidableEq F] (u : (ι → F) × (
 
 /-- The symplectic weight of `(x, 0)` equals the Hamming weight of `x`. -/
 @[simp]
-theorem symplecticWeight_inl [DecidableEq F] (x : ι → F) :
+theorem symplecticWeight_inl (x : ι → F) :
     symplecticWeight (x, (0 : ι → F)) = hammingNorm x := by
   rw [symplecticWeight_def, hammingNorm, hammingNorm]
-  congr 1
-  ext i
-  simp [Prod.ext_iff]
+  congr 1; ext i; simp [Prod.ext_iff]
 
 /-- The symplectic weight of `(0, y)` equals the Hamming weight of `y`. -/
 @[simp]
-theorem symplecticWeight_inr [DecidableEq F] (y : ι → F) :
+theorem symplecticWeight_inr (y : ι → F) :
     symplecticWeight ((0 : ι → F), y) = hammingNorm y := by
   rw [symplecticWeight_def, hammingNorm, hammingNorm]
-  congr 1
-  ext i
-  simp [Prod.ext_iff]
+  congr 1; ext i; simp [Prod.ext_iff]
 
-/-- The *symplectic dual* `S^⊥s` of a phase-space submodule `S ≤ (ι → F) × (ι → F)` is its
-orthogonal complement with respect to `TauCeti.symplecticForm`. -/
-def symplecticDual (S : Submodule F ((ι → F) × (ι → F))) :
-    Submodule F ((ι → F) × (ι → F)) :=
-  S.orthogonalBilin symplecticForm
+end SymplecticWeight
 
-/-- The *symplectic hull* of a phase-space submodule `S ≤ (ι → F) × (ι → F)` is the intersection
-`S ⊓ symplecticDual S`. -/
-def symplecticHull (S : Submodule F ((ι → F) × (ι → F))) :
-    Submodule F ((ι → F) × (ι → F)) :=
-  S ⊓ symplecticDual S
+section SymplecticMinDist
 
-/-- Membership in `TauCeti.symplecticDual S`. -/
-@[simp, grind =]
-theorem mem_symplecticDual {S : Submodule F ((ι → F) × (ι → F))} {v : (ι → F) × (ι → F)} :
-    v ∈ symplecticDual S ↔ ∀ u ∈ S, symplecticForm u v = 0 :=
-  Iff.rfl
+variable {β ι : Type*} [Fintype ι] [DecidableEq β]
 
-/-- Definitional unfolding of `TauCeti.symplecticHull`. -/
-theorem symplecticHull_def (S : Submodule F ((ι → F) × (ι → F))) :
-    symplecticHull S = S ⊓ symplecticDual S := by
-  rfl
+/-- The *symplectic minimum distance* of a phase-space code `C ⊆ (ι → β) × (ι → β)`, defined as the
+Hamming minimum distance of the bundled word image `fun i ↦ (u.1 i, u.2 i)` in `ι → β × β`. -/
+@[expose] noncomputable def symplecticMinDist (C : Set ((ι → β) × (ι → β))) : ℕ :=
+  ((fun u : (ι → β) × (ι → β) ↦ fun i ↦ (u.1 i, u.2 i)) '' C).hammingMinDist
 
-/-- Membership in `TauCeti.symplecticHull S`. -/
-@[simp, grind =]
-theorem mem_symplecticHull {S : Submodule F ((ι → F) × (ι → F))} {v : (ι → F) × (ι → F)} :
-    v ∈ symplecticHull S ↔ v ∈ S ∧ v ∈ symplecticDual S :=
-  Iff.rfl
+/-- Definitional unfolding of `TauCeti.symplecticMinDist`. -/
+theorem symplecticMinDist_def (C : Set ((ι → β) × (ι → β))) :
+    symplecticMinDist C =
+      ((fun u : (ι → β) × (ι → β) ↦ fun i ↦ (u.1 i, u.2 i)) '' C).hammingMinDist := rfl
+
+end SymplecticMinDist
+
+section FieldSymplectic
+
+variable {F ι : Type*} [Field F] [Fintype ι]
 
 /-- Taking the symplectic dual twice recovers the original phase-space submodule. -/
 @[simp]
@@ -1260,12 +1317,10 @@ noncomputable def eaqeccEbits (S : Submodule F ((ι → F) × (ι → F))) : ℕ
 noncomputable def eaqeccLogicalDim (S : Submodule F ((ι → F) × (ι → F))) : ℕ :=
   (Module.finrank F (symplecticDual S) - Module.finrank F (symplecticHull S)) / 2
 
-/-- The symplectic minimum distance of the EAQECC with stabilizer submodule `S`, defined as the
-minimum Hamming distance of `symplecticDual S` embedded into the bundled phase space
-`ι → F × F` via `u ↦ fun i ↦ (u.1 i, u.2 i)`. -/
+/-- The symplectic minimum distance of the EAQECC with stabilizer submodule `S`, defined as
+`symplecticMinDist (symplecticDual S : Set ((ι → F) × (ι → F)))`. -/
 noncomputable def eaqeccMinDist [DecidableEq F] (S : Submodule F ((ι → F) × (ι → F))) : ℕ :=
-  ((fun u : (ι → F) × (ι → F) ↦ fun i ↦ (u.1 i, u.2 i)) ''
-    (symplecticDual S : Set ((ι → F) × (ι → F)))).hammingMinDist
+  symplecticMinDist (symplecticDual S : Set ((ι → F) × (ι → F)))
 
 /-- An EAQECC with stabilizer submodule `S` is **entanglement-assisted quantum MDS**
 (`IsEAQECCMDS`) if `symplecticDual S ≠ ⊥` and its parameters attain the quantum Singleton bound
@@ -1419,6 +1474,8 @@ theorem isEAQECCMDS_cssEAQECC_iff [DecidableEq F] (C : LinearCode F ι) :
 theorem IsMDS.isEAQECCMDS_cssEAQECC [DecidableEq F] {C : LinearCode F ι} (hC : IsMDS C) :
     IsEAQECCMDS (cssEAQECC C) :=
   (isEAQECCMDS_cssEAQECC_iff C).mpr hC
+
+end FieldSymplectic
 
 end SymplecticPhaseSpace
 

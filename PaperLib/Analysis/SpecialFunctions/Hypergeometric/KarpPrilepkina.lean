@@ -8,6 +8,7 @@ import PaperLib.Analysis.SpecialFunctions.Hypergeometric.ComplexSummation
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.PSeries
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Slater's Reversal Formula, Rising-Factorial Polynomial Moments, and Karp–Prilepkina Summation
@@ -57,6 +58,12 @@ hypergeometric theory:
 * `Complex.karpPrilepkina_witness_terminating`,
   `Complex.karpPrilepkina_witness_nonterminating`,
   `Complex.karpPrilepkina_sharpness_pos_nat`.
+
+## References
+
+* Amílcar Branquinho, Juan EF Díaz, Ana Foulquié Moreno, Manuel Mañas, *Hypergeometric
+  Expressions for Type I Jacobi-Pi\~neiro Orthogonal Polynomials with Arbitrary Number of
+  Weights*, arXiv:2310.18294 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,10 +81,10 @@ private lemma ascPochhammer_eval_reflect_split {R : Type*} [CommRing R] {k n : �
     (hkn : k ≤ n) (u : R) :
     (ascPochhammer R k).eval (1 - u - n) * (ascPochhammer R (n - k)).eval u =
       (-1 : R) ^ k * (ascPochhammer R n).eval u := by
-  have h1 := ascPochhammer_eval_one_sub_sub_nat k (u + ((n - k : ℕ) : R))
-  rw [show 1 - (u + ((n - k : ℕ) : R)) - (k : R) = 1 - u - n by rw [Nat.cast_sub hkn]; ring] at h1
+  have h1 := TauCeti.ascPochhammer_eval_neg_sub_add_one (u + ((n - k : ℕ) : R)) k
+  rw [show -(u + ((n - k : ℕ) : R)) - (k : R) + 1 = 1 - u - n by rw [Nat.cast_sub hkn]; ring] at h1
   rw [h1, mul_comm _ ((ascPochhammer R (n - k)).eval u), ← mul_assoc, mul_comm _ ((-1 : R) ^ k),
-    mul_assoc, ← ascPochhammer_eval_add (n - k) k u, Nat.sub_add_cancel hkn]
+    mul_assoc, ← TauCeti.ascPochhammer_add_eval u (n - k) k, Nat.sub_add_cancel hkn]
 
 private lemma ascPochhammer_eval_reflect_ne_zero {K : Type*} [Field K] {k n : ℕ} {u : K}
     (hkn : k ≤ n) (hu : (ascPochhammer K n).eval u ≠ 0) :
@@ -111,7 +118,8 @@ theorem terminatingGeneralized_reversal {K : Type*} [Field K] [CharZero K] {p q 
   have hbn_ne : (∏ j : Fin q, (ascPochhammer K n).eval (b j)) ≠ 0 :=
     prod_ne_zero_iff.mpr fun j _ ↦ hb j
   have hbnk_ne : (∏ j : Fin q, (ascPochhammer K (n - k)).eval (b j)) ≠ 0 :=
-    prod_ne_zero_iff.mpr fun j _ ↦ ascPochhammer_eval_ne_zero_of_le (Nat.sub_le n k) (hb j)
+    prod_ne_zero_iff.mpr fun j _ ↦
+      TauCeti.ascPochhammer_eval_ne_zero_of_le (Nat.sub_le n k) (hb j)
   have haref_ne : (∏ i : Fin p, (ascPochhammer K k).eval (1 - a i - n)) ≠ 0 :=
     prod_ne_zero_iff.mpr fun i _ ↦ ascPochhammer_eval_reflect_ne_zero hkn (ha i)
   have hneg_nk :
@@ -376,7 +384,7 @@ private lemma sum_range_ascPochhammer_div_factorial (c : ℂ) (N : ℕ) :
   induction N with
   | zero => simp
   | succ N ih =>
-    rw [sum_range_succ, ih, Hypergeometric.ascPochhammer_eval_succ_left, ascPochhammer_succ_eval,
+    rw [sum_range_succ, ih, TauCeti.ascPochhammer_succ_eval_left, ascPochhammer_succ_eval,
       Nat.factorial_succ]
     have hN : (N ! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr N.factorial_ne_zero
     have hN1 : ((N : ℂ) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero N
@@ -510,7 +518,7 @@ theorem hasSum_ascPochhammer_div_factorial_mul_descFactorial_zero {a : ℂ} {d :
     intro m
     have hpoch : (ascPochhammer ℂ (m + d)).eval a =
         (ascPochhammer ℂ d).eval a * (ascPochhammer ℂ m).eval (a + d) := by
-      rw [Nat.add_comm m d, Hypergeometric.ascPochhammer_eval_add]
+      rw [Nat.add_comm m d, TauCeti.ascPochhammer_add_eval]
     have hdesc : ((m + d).descFactorial d : ℂ) * (m ! : ℂ) = ((m + d)! : ℂ) := by
       have hnat : (m + d).descFactorial d * m ! = (m + d)! := by
         rw [Nat.descFactorial_eq_factorial_mul_choose]
@@ -696,7 +704,7 @@ theorem kpCoeff_eq_mul_div {r l : ℕ} (a : ℂ) (f : Fin r → ℂ) (m : Fin r 
           (∏ j : Fin r, (ascPochhammer ℂ (m j)).eval (f j + n)) := by
     rw [← prod_mul_distrib, ← prod_mul_distrib]
     refine prod_congr rfl fun j _ ↦ ?_
-    rw [← Hypergeometric.ascPochhammer_eval_add, ← Hypergeometric.ascPochhammer_eval_add,
+    rw [← TauCeti.ascPochhammer_add_eval, ← TauCeti.ascPochhammer_add_eval,
       Nat.add_comm]
   have hb_id :
       (∏ q : Fin l, (ascPochhammer ℂ (k q)).eval (b q)) *
@@ -705,7 +713,7 @@ theorem kpCoeff_eq_mul_div {r l : ℕ} (a : ℂ) (f : Fin r → ℂ) (m : Fin r 
           (∏ q : Fin l, (ascPochhammer ℂ (k q)).eval (b q + n)) := by
     rw [← prod_mul_distrib, ← prod_mul_distrib]
     refine prod_congr rfl fun q _ ↦ ?_
-    rw [← Hypergeometric.ascPochhammer_eval_add, ← Hypergeometric.ascPochhammer_eval_add,
+    rw [← TauCeti.ascPochhammer_add_eval, ← TauCeti.ascPochhammer_add_eval,
       Nat.add_comm]
   rw [Hypergeometric.generalizedCoeff_def, one_pow, mul_one, Fin.prod_univ_succ, kpUpper_zero]
   simp_rw [kpUpper_succ, kpLower_def]
@@ -1025,7 +1033,7 @@ private lemma kp_base_regime {r l : ℕ} (a : ℂ) (f : Fin r → ℂ) (m : Fin 
       ascPochhammer_eval_ne_zero_of_forall n hc1
     have hstep : (ascPochhammer ℂ n).eval (kpBeta b k i) * (kpBeta b k i + (n : ℂ)) =
         kpBeta b k i * (ascPochhammer ℂ n).eval (kpBeta b k i + 1) := by
-      rw [← ascPochhammer_succ_eval, Hypergeometric.ascPochhammer_eval_succ_left]
+      rw [← ascPochhammer_succ_eval, TauCeti.ascPochhammer_succ_eval_left]
     have hrat : (kpBeta b k i)⁻¹ * ((ascPochhammer ℂ n).eval (kpBeta b k i) *
         ((ascPochhammer ℂ n).eval (kpBeta b k i + 1))⁻¹) = 1 / ((n : ℂ) + kpBeta b k i) := by
       field_simp [hβ0, hp1_ne, hβn_ne]

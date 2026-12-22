@@ -60,6 +60,12 @@ quotient homomorphism, and Heisenberg conformal vector mode identities:
   `TauCeti.CurrentAlgebra.ratHeisenbergConformalVector`,
   `TauCeti.CurrentAlgebra.isConformalVector_ratHeisenbergConformalVector`,
   `TauCeti.CurrentAlgebra.not_isPrimary_ratHeisenbergConformalVector`.
+
+## References
+
+* Christopher Beem, Mario Martone, Matteo Sacchi, Palash Singh, Jake Stedman, *Simplifying the
+  Type $A$ Argyres-Douglas Landscape*, arXiv:2311.12123 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -399,9 +405,9 @@ theorem negModeSpan_vacuumCurrentField :
     TauCeti.UniversalEnvelopingAlgebra.induction_ι K (negativeLieSubalgebra Φ hΦ hΦs)
       (fun x _ hv ↦ by
         rw [negativeEnvelopingHom_ι]
-        have hx : ofTwoCocycle.proj (twoCocycleOfBilinear K L Φ hΦ hΦs) x.1 ∈
+        have hx : ofTwoCocycle.proj (twoCocycleOfBilinear K L Φ hΦ hΦs) x.val ∈
             truncSubmodule K L 0 := by
-          simpa [ofTwoCocycle.proj_apply] using (mem_negativeLieSubalgebra.mp x.2).1
+          simpa [ofTwoCocycle.proj_apply] using (mem_negativeLieSubalgebra.mp x.property).1
         exact truncSubmodule_zero_mem_negModeSpan Φ hΦ hΦs a hx hv)
       (fun r _ hv ↦ by rw [AlgHom.commutes, algebraMap_smul]; exact Submodule.smul_mem _ r hv)
       (fun _ _ h₁ h₂ _ hv ↦ by
@@ -431,7 +437,7 @@ theorem affineStateEmbedding_injective :
   have hf_eq := TauCeti.UniversalEnvelopingAlgebra.ι_injective K
     (negativeLieSubalgebra Φ hΦ hΦs) ((vacuumPBWEquiv Φ hΦ hΦs a).injective h)
   have hprod := congrArg (fun w : negativeLieSubalgebra Φ hΦ hΦs ↦
-    ((ofProd (twoCocycleOfBilinear K L Φ hΦ hΦs)).symm w.1).1) hf_eq
+    ((ofProd (twoCocycleOfBilinear K L Φ hΦ hΦs)).symm w.val).1) hf_eq
   simp only [f, Equiv.symm_apply_apply] at hprod
   simpa using congrArg (coeff K L (-1)) hprod
 

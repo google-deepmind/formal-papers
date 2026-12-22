@@ -50,6 +50,11 @@ unitary/orthogonal matrices with Dirichlet weights:
 * `Matrix.witness_charpoly_submatrix_finTwo`,
   `ProbabilityTheory.witness_map_sq_col_haarProb_unitaryGroup_two`: concrete `Fin 2`
   algebraic and distributional non-vacuity witnesses.
+
+## References
+
+* André Galligo, Joseph Najnudel, Truong Vu, *Anti-concentration applied to roots of randomized
+  derivatives of polynomials*, arXiv:2404.12472 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -405,15 +410,15 @@ theorem map_sq_col_haarProb_orthogonalGroup {n : ℕ} (hn : 1 ≤ n) (j₀ : Fin
 private noncomputable def unitaryRealifyOrthogonal {n : ℕ} (U : Matrix.unitaryGroup (Fin n) ℂ) :
     Matrix.orthogonalGroup (Fin n ⊕ Fin n) ℝ :=
   ⟨(U : Matrix (Fin n) (Fin n) ℂ).realify,
-    Matrix.realify_mem_orthogonalGroup_iff.2 U.2⟩
+    Matrix.realify_mem_orthogonalGroup_iff.2 U.property⟩
 
 private noncomputable def actUnitaryRealSphere {n : ℕ} (U : Matrix.unitaryGroup (Fin n) ℂ)
     (x : sphere (0 : EuclideanSpace ℝ (Fin n ⊕ Fin n)) 1) :
     sphere (0 : EuclideanSpace ℝ (Fin n ⊕ Fin n)) 1 :=
-  ⟨Matrix.UnitaryGroup.toLinearIsometryEquiv (unitaryRealifyOrthogonal U) x.1, by
+  ⟨Matrix.UnitaryGroup.toLinearIsometryEquiv (unitaryRealifyOrthogonal U) x.val, by
     rw [mem_sphere_zero_iff_norm, LinearIsometryEquiv.norm_map,
       ← mem_sphere_zero_iff_norm]
-    exact x.2⟩
+    exact x.property⟩
 
 private lemma norm_complexToRealEuclidean_symm {n : ℕ}
     (x : EuclideanSpace ℝ (Fin n ⊕ Fin n)) :
@@ -432,7 +437,7 @@ private lemma exists_unitary_mulVec_single_eq_basis {n : ℕ}
     (b : OrthonormalBasis (Fin n) ℂ (EuclideanSpace ℂ (Fin n))) (j₀ : Fin n) :
     ∃ U : Matrix.unitaryGroup (Fin n) ℂ,
       (U : Matrix (Fin n) (Fin n) ℂ) *ᵥ Pi.single j₀ 1 = (b j₀).ofLp := by
-  obtain ⟨U, hU⟩ := Matrix.UnitaryGroup.toLinearIsometryEquiv_surjective
+  obtain ⟨U, hU⟩ := Matrix.UnitaryGroup.toLinearIsometryEquiv.surjective
     ((EuclideanSpace.basisFun (Fin n) ℂ).equiv b (Equiv.refl (Fin n)))
   refine ⟨U, ?_⟩
   have hL : Matrix.UnitaryGroup.toLinearIsometryEquiv U (EuclideanSpace.single j₀ 1) = b j₀ := by
@@ -451,10 +456,10 @@ private lemma exists_unitary_act_eq {n : ℕ} (j₀ : Fin n)
     (v : sphere (0 : EuclideanSpace ℝ (Fin n ⊕ Fin n)) 1) :
     ∃ U : Matrix.unitaryGroup (Fin n) ℂ,
       actUnitaryRealSphere U ⟨EuclideanSpace.single (Sum.inl j₀) 1, by simp⟩ = v := by
-  let w : Fin n → ℂ := (TauCeti.complexToRealEuclidean (Fin n)).symm v.1
+  let w : Fin n → ℂ := (TauCeti.complexToRealEuclidean (Fin n)).symm v.val
   let wE : EuclideanSpace ℂ (Fin n) := WithLp.toLp 2 w
   have hw_norm : ‖wE‖ = 1 := by
-    rw [norm_complexToRealEuclidean_symm, mem_sphere_zero_iff_norm.mp v.2]
+    rw [norm_complexToRealEuclidean_symm, mem_sphere_zero_iff_norm.mp v.property]
   have horth : Orthonormal ℂ (({j₀} : Set (Fin n)).domRestrict (fun _ ↦ wE)) := by
     rw [orthonormal_iff_ite]
     rintro ⟨i, hi⟩ ⟨j, hj⟩
@@ -477,7 +482,7 @@ private lemma exists_unitary_act_eq {n : ℕ} (j₀ : Fin n)
   rw [hcol, ContinuousLinearEquiv.apply_symm_apply, hpi, Matrix.toLpLin_apply] at hreal
   refine ⟨U, Subtype.ext ?_⟩
   change Matrix.UnitaryGroup.toLinearIsometryEquiv (unitaryRealifyOrthogonal U)
-    (EuclideanSpace.single (Sum.inl j₀) 1) = v.1
+    (EuclideanSpace.single (Sum.inl j₀) 1) = v.val
   rw [Matrix.UnitaryGroup.toLinearIsometryEquiv_apply]
   exact hreal.symm
 
@@ -504,7 +509,7 @@ theorem map_sq_col_haarProb_unitaryGroup {n : ℕ} (hn : 1 ≤ n) (j₀ : Fin n)
       have hfst : Continuous fun x : Matrix.unitaryGroup (Fin n) ℂ ×
           sphere (0 : EuclideanSpace ℝ (Fin n ⊕ Fin n)) 1 ↦
           (x.1 : Matrix (Fin n) (Fin n) ℂ) :=
-        (continuous_subtype_val (X := Matrix (Fin n) (Fin n) ℂ)).comp continuous_fst
+        (continuous_subtypeVal (X := Matrix (Fin n) (Fin n) ℂ)).comp continuous_fst
       rcases p with i | i <;> rcases q with j | j <;>
         simp only [Matrix.realify_apply_inl_inl, Matrix.realify_apply_inl_inr,
           Matrix.realify_apply_inr_inl, Matrix.realify_apply_inr_inr, RCLike.re_to_complex,
@@ -514,7 +519,7 @@ theorem map_sq_col_haarProb_unitaryGroup {n : ℕ} (hn : 1 ≤ n) (j₀ : Fin n)
       · exact Complex.continuous_im.comp (hfst.matrix_elem i j)
       · exact Complex.continuous_re.comp (hfst.matrix_elem i j)
     · exact (PiLp.continuous_ofLp (p := 2) (β := fun _ : Fin n ⊕ Fin n ↦ ℝ)).comp
-        (continuous_subtype_val.comp continuous_snd)
+        (continuous_subtypeVal.comp continuous_snd)
   have hmul : ∀ (U V : Matrix.unitaryGroup (Fin n) ℂ) (x),
       actUnitaryRealSphere (U * V) x = actUnitaryRealSphere U (actUnitaryRealSphere V x) := by
     intro U V x
@@ -550,7 +555,7 @@ theorem map_sq_col_haarProb_unitaryGroup {n : ℕ} (hn : 1 ≤ n) (j₀ : Fin n)
         (fun U ↦ actUnitaryRealSphere U e₀) := by
     funext U
     ext i
-    have hact : (actUnitaryRealSphere U e₀).1 =
+    have hact : (actUnitaryRealSphere U e₀).val =
         TauCeti.complexToRealEuclidean (Fin n)
           (fun r ↦ (U : Matrix (Fin n) (Fin n) ℂ) r j₀) := by
       have hvec : (U : Matrix (Fin n) (Fin n) ℂ) *ᵥ Pi.single j₀ 1 =
@@ -558,13 +563,13 @@ theorem map_sq_col_haarProb_unitaryGroup {n : ℕ} (hn : 1 ≤ n) (j₀ : Fin n)
         ext r; simp
       have hreal := TauCeti.complexToRealEuclidean_mulVec (U : Matrix (Fin n) (Fin n) ℂ)
         (Pi.single j₀ 1)
-      have hpi : TauCeti.complexToRealEuclidean (Fin n) (Pi.single j₀ 1) = e₀.1 := by
+      have hpi : TauCeti.complexToRealEuclidean (Fin n) (Pi.single j₀ 1) = e₀.val := by
         ext k
         rcases k with r | r
         · by_cases hr : r = j₀ <;> simp [hr, e₀, Pi.single_apply]
         · by_cases hr : r = j₀ <;> simp [hr, e₀, Pi.single_apply]
       rw [hvec, hpi] at hreal
-      change Matrix.UnitaryGroup.toLinearIsometryEquiv (unitaryRealifyOrthogonal U) e₀.1 = _
+      change Matrix.UnitaryGroup.toLinearIsometryEquiv (unitaryRealifyOrthogonal U) e₀.val = _
       rw [Matrix.UnitaryGroup.toLinearIsometryEquiv_apply]
       exact hreal.symm
     simp only [Function.comp_apply, euclideanFiberSum_apply, hact]

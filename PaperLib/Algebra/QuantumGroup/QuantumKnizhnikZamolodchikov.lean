@@ -49,6 +49,12 @@ and positive/negative witnesses for `IsUnitaryR` and `SatisfiesDiffYBE`.
   zero-curvature theorems.
 * `QuantumKnizhnikZamolodchikov.isUnitaryR_const_flipMatrix`,
   `satisfiesDiffYBE_const_flipMatrix`, `not_isUnitaryR_zero`: positive and negative witnesses.
+
+## References
+
+* Parameshwar R. Pasnoori, *RG Limit Cycles in BKT Flows $\equiv$ Periodic Real-Time Dynamics in
+  the Current-Current Perturbed $SU(2)_1$ WZW Model*, arXiv:2609.34248 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -815,25 +821,25 @@ $(\bar{w}_1, \dots, \bar{w}_{N_L}, w_{N_L+1}, \dots, w_N) \in T^N$ assembling le
 parameters `wBar` and right-mover parameters `w`. -/
 def chiralParams (N N_L : ℕ) {T : Type*}
     (wBar : Fin N_L → T) (w : Fin (N - N_L) → T) : Fin N → T :=
-  fun m ↦ if h : m.1 < N_L then wBar ⟨m.1, h⟩ else w ⟨m.1 - N_L, by omega⟩
+  fun m ↦ if h : m.val < N_L then wBar ⟨m.val, h⟩ else w ⟨m.val - N_L, by omega⟩
 
 theorem chiralParams_def (N N_L : ℕ) {T : Type*}
     (wBar : Fin N_L → T) (w : Fin (N - N_L) → T) :
     chiralParams N N_L wBar w =
-      fun m ↦ if h : m.1 < N_L then wBar ⟨m.1, h⟩ else w ⟨m.1 - N_L, by omega⟩ := by
+      fun m ↦ if h : m.val < N_L then wBar ⟨m.val, h⟩ else w ⟨m.val - N_L, by omega⟩ := by
   rfl
 
 @[simp, grind =]
 theorem chiralParams_lt (N N_L : ℕ) {T : Type*}
-    (wBar : Fin N_L → T) (w : Fin (N - N_L) → T) {m : Fin N} (hm : m.1 < N_L) :
-    chiralParams N N_L wBar w m = wBar ⟨m.1, hm⟩ := by
+    (wBar : Fin N_L → T) (w : Fin (N - N_L) → T) {m : Fin N} (hm : m.val < N_L) :
+    chiralParams N N_L wBar w m = wBar ⟨m.val, hm⟩ := by
   simp [chiralParams_def, hm]
 
 @[simp, grind =]
 theorem chiralParams_ge (N N_L : ℕ) {T : Type*}
-    (wBar : Fin N_L → T) (w : Fin (N - N_L) → T) {m : Fin N} (hm : N_L ≤ m.1) :
-    chiralParams N N_L wBar w m = w ⟨m.1 - N_L, by omega⟩ := by
-  have hnot : ¬ m.1 < N_L := Nat.not_lt.mpr hm
+    (wBar : Fin N_L → T) (w : Fin (N - N_L) → T) {m : Fin N} (hm : N_L ≤ m.val) :
+    chiralParams N N_L wBar w m = w ⟨m.val - N_L, by omega⟩ := by
+  have hnot : ¬ m.val < N_L := Nat.not_lt.mpr hm
   simp [chiralParams_def, hnot]
 
 /-- Two-chirality qKZ transport operator with `N_L` left-mover parameters `wBar` and `N - N_L`
@@ -1203,33 +1209,33 @@ theorem transportOp_comm {M N : ℕ} {T K : Type*} [AddCommGroup T] [CommSemirin
 private lemma chiralParams_update {N N_L : ℕ} {T : Type*} [Add T]
     (wBar : Fin N_L → T) (w : Fin (N - N_L) → T) (i : Fin N) (δ : T) :
     chiralParams N N_L
-        (if hi : i.1 < N_L then Function.update wBar ⟨i.1, hi⟩ (wBar ⟨i.1, hi⟩ + δ) else wBar)
-        (if hi : N_L ≤ i.1 then
-          Function.update w ⟨i.1 - N_L, by omega⟩ (w ⟨i.1 - N_L, by omega⟩ + δ) else w) =
+        (if hi : i.val < N_L then Function.update wBar ⟨i.val, hi⟩ (wBar ⟨i.val, hi⟩ + δ) else wBar)
+        (if hi : N_L ≤ i.val then
+          Function.update w ⟨i.val - N_L, by omega⟩ (w ⟨i.val - N_L, by omega⟩ + δ) else w) =
       Function.update (chiralParams N N_L wBar w) i (chiralParams N N_L wBar w i + δ) := by
   ext m
-  by_cases hi : i.1 < N_L
-  · have hni : ¬ N_L ≤ i.1 := Nat.not_le.mpr hi
+  by_cases hi : i.val < N_L
+  · have hni : ¬ N_L ≤ i.val := Nat.not_le.mpr hi
     simp only [hi, ↓reduceDIte, hni]
-    by_cases hm : m.1 < N_L
+    by_cases hm : m.val < N_L
     · rw [chiralParams_lt _ _ _ _ hm]
       by_cases hmi : m = i
       · subst hmi; simp [hm]
-      · have hne : (⟨m.1, hm⟩ : Fin N_L) ≠ ⟨i.1, hi⟩ := fun h ↦ hmi (Fin.ext (Fin.mk.inj h))
+      · have hne : (⟨m.val, hm⟩ : Fin N_L) ≠ ⟨i.val, hi⟩ := fun h ↦ hmi (Fin.ext (Fin.mk.inj h))
         rw [Function.update_of_ne hne, Function.update_of_ne hmi, chiralParams_lt _ _ _ _ hm]
-    · have hm' : N_L ≤ m.1 := Nat.not_lt.mp hm
+    · have hm' : N_L ≤ m.val := Nat.not_lt.mp hm
       have hmi : m ≠ i := fun h ↦ hm (h ▸ hi)
       rw [chiralParams_ge _ _ _ _ hm', Function.update_of_ne hmi, chiralParams_ge _ _ _ _ hm']
-  · have hi' : N_L ≤ i.1 := Nat.not_lt.mp hi
+  · have hi' : N_L ≤ i.val := Nat.not_lt.mp hi
     simp only [hi, ↓reduceDIte, hi']
-    by_cases hm : m.1 < N_L
+    by_cases hm : m.val < N_L
     · have hmi : m ≠ i := fun h ↦ hi (h ▸ hm)
       rw [chiralParams_lt _ _ _ _ hm, Function.update_of_ne hmi, chiralParams_lt _ _ _ _ hm]
-    · have hm' : N_L ≤ m.1 := Nat.not_lt.mp hm
+    · have hm' : N_L ≤ m.val := Nat.not_lt.mp hm
       rw [chiralParams_ge _ _ _ _ hm']
       by_cases hmi : m = i
       · subst hmi; simp [hm']
-      · have hne : (⟨m.1 - N_L, by omega⟩ : Fin (N - N_L)) ≠ ⟨i.1 - N_L, by omega⟩ := fun h ↦
+      · have hne : (⟨m.val - N_L, by omega⟩ : Fin (N - N_L)) ≠ ⟨i.val - N_L, by omega⟩ := fun h ↦
           hmi (Fin.ext (by have hv := Fin.mk.inj h; omega))
         rw [Function.update_of_ne hne, Function.update_of_ne hmi, chiralParams_ge _ _ _ _ hm']
 
@@ -1241,14 +1247,16 @@ theorem chiralTransportOp_comm {M N N_L : ℕ} {T K : Type*}
     (hUnit : IsUnitaryR R) (hYbe : SatisfiesDiffYBE R)
     (κ : T) (wBar : Fin N_L → T) (w : Fin (N - N_L) → T) {j k : Fin N} (hjk : j ≠ k) :
     chiralTransportOp M N N_L R κ
-          (if hk : k.1 < N_L then Function.update wBar ⟨k.1, hk⟩ (wBar ⟨k.1, hk⟩ - κ) else wBar)
-          (if hk : N_L ≤ k.1 then
-            Function.update w ⟨k.1 - N_L, by omega⟩ (w ⟨k.1 - N_L, by omega⟩ - κ) else w) j *
+          (if hk : k.val < N_L then Function.update wBar ⟨k.val, hk⟩ (wBar ⟨k.val, hk⟩ -
+            κ) else wBar)
+          (if hk : N_L ≤ k.val then
+            Function.update w ⟨k.val - N_L, by omega⟩ (w ⟨k.val - N_L, by omega⟩ - κ) else w) j *
         chiralTransportOp M N N_L R κ wBar w k =
       chiralTransportOp M N N_L R κ
-          (if hj : j.1 < N_L then Function.update wBar ⟨j.1, hj⟩ (wBar ⟨j.1, hj⟩ - κ) else wBar)
-          (if hj : N_L ≤ j.1 then
-            Function.update w ⟨j.1 - N_L, by omega⟩ (w ⟨j.1 - N_L, by omega⟩ - κ) else w) k *
+          (if hj : j.val < N_L then Function.update wBar ⟨j.val, hj⟩ (wBar ⟨j.val, hj⟩ -
+            κ) else wBar)
+          (if hj : N_L ≤ j.val then
+            Function.update w ⟨j.val - N_L, by omega⟩ (w ⟨j.val - N_L, by omega⟩ - κ) else w) k *
         chiralTransportOp M N N_L R κ wBar w j := by
   simp_rw [chiralTransportOp_eq_transportOp, sub_eq_add_neg,
     chiralParams_update wBar w k (-κ), chiralParams_update wBar w j (-κ)]
@@ -1262,16 +1270,16 @@ theorem chiralTransportOp_comm_right {M N N_L : ℕ} {T K : Type*}
     {R : T → Matrix (Fin M × Fin M) (Fin M × Fin M) K}
     (hUnit : IsUnitaryR R) (hYbe : SatisfiesDiffYBE R)
     (κ : T) (wBar : Fin N_L → T) (w : Fin (N - N_L) → T)
-    {j k : Fin N} (hj : N_L ≤ j.1) (hk : N_L ≤ k.1) (hjk : j ≠ k) :
+    {j k : Fin N} (hj : N_L ≤ j.val) (hk : N_L ≤ k.val) (hjk : j ≠ k) :
     chiralTransportOp M N N_L R κ wBar
-          (Function.update w ⟨k.1 - N_L, by omega⟩ (w ⟨k.1 - N_L, by omega⟩ - κ)) j *
+          (Function.update w ⟨k.val - N_L, by omega⟩ (w ⟨k.val - N_L, by omega⟩ - κ)) j *
         chiralTransportOp M N N_L R κ wBar w k =
       chiralTransportOp M N N_L R κ wBar
-          (Function.update w ⟨j.1 - N_L, by omega⟩ (w ⟨j.1 - N_L, by omega⟩ - κ)) k *
+          (Function.update w ⟨j.val - N_L, by omega⟩ (w ⟨j.val - N_L, by omega⟩ - κ)) k *
         chiralTransportOp M N N_L R κ wBar w j := by
   have h := chiralTransportOp_comm hUnit hYbe κ wBar w hjk
-  have hnj : ¬ j.1 < N_L := Nat.not_lt.mpr hj
-  have hnk : ¬ k.1 < N_L := Nat.not_lt.mpr hk
+  have hnj : ¬ j.val < N_L := Nat.not_lt.mpr hj
+  have hnk : ¬ k.val < N_L := Nat.not_lt.mpr hk
   simpa only [hj, hk, hnj, hnk, ↓reduceDIte] using h
 
 /-- Discrete zero-curvature relation for left-mover pairs `j, k < N_L` with opposite shift sign
@@ -1281,16 +1289,16 @@ theorem chiralTransportOp_comm_left {M N N_L : ℕ} {T K : Type*}
     {R : T → Matrix (Fin M × Fin M) (Fin M × Fin M) K}
     (hUnit : IsUnitaryR R) (hYbe : SatisfiesDiffYBE R)
     (κ : T) (wBar : Fin N_L → T) (w : Fin (N - N_L) → T)
-    {j k : Fin N} (hj : j.1 < N_L) (hk : k.1 < N_L) (hjk : j ≠ k) :
+    {j k : Fin N} (hj : j.val < N_L) (hk : k.val < N_L) (hjk : j ≠ k) :
     chiralTransportOp M N N_L R (-κ)
-          (Function.update wBar ⟨k.1, hk⟩ (wBar ⟨k.1, hk⟩ + κ)) w j *
+          (Function.update wBar ⟨k.val, hk⟩ (wBar ⟨k.val, hk⟩ + κ)) w j *
         chiralTransportOp M N N_L R (-κ) wBar w k =
       chiralTransportOp M N N_L R (-κ)
-          (Function.update wBar ⟨j.1, hj⟩ (wBar ⟨j.1, hj⟩ + κ)) w k *
+          (Function.update wBar ⟨j.val, hj⟩ (wBar ⟨j.val, hj⟩ + κ)) w k *
         chiralTransportOp M N N_L R (-κ) wBar w j := by
   have h := chiralTransportOp_comm hUnit hYbe (-κ) wBar w hjk
-  have hnj : ¬ N_L ≤ j.1 := Nat.not_le.mpr hj
-  have hnk : ¬ N_L ≤ k.1 := Nat.not_le.mpr hk
+  have hnj : ¬ N_L ≤ j.val := Nat.not_le.mpr hj
+  have hnk : ¬ N_L ≤ k.val := Nat.not_le.mpr hk
   simpa only [hj, hk, hnj, hnk, ↓reduceDIte, sub_neg_eq_add] using h
 
 /-- Two-step evaluation of a solution `f` to the qKZ difference equations along consecutive

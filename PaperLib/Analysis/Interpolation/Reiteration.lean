@@ -17,8 +17,7 @@ interpolation scale, and Peetre–Lions `(L^1, L^∞)` Lorentz/`L^p` identificat
 
 ## Main declarations
 
-- `TauCeti.map_multHaar_rpow`, `TauCeti.lintegral_rpow_multHaar`, `TauCeti.eLpNorm_rpow_multHaar`,
-  `TauCeti.eLpNorm_rpow_neg_mul_setLIntegral_Iic_le`
+- `TauCeti.lintegral_rpow_multHaar`, `TauCeti.eLpNorm_rpow_neg_mul_setLIntegral_Iic_le`
 - `KMethodSpace.symmEquiv`, `reiterateCK`, `reiterateOfClassCK`, `exists_reiterateCJ_lift`,
   `reiterateCJ`, `reiterateOfClassCJ`, `reiterateEquiv`, `reiterateEquivOfClassC`,
   `kMethodReiterateEquiv`
@@ -39,7 +38,7 @@ interpolation scale, and Peetre–Lions `(L^1, L^∞)` Lorentz/`L^p` identificat
   `eLpNorm_rpow_neg_mul_kFunctionalOneTop_le_eLorentzNorm`,
   `memLorentz_iff_eLpNorm_rpow_neg_mul_kFunctionalOneTop_lt_top`.
 - `subsec:interpolation-reiteration`, `lem:interpolation-multhaar-power-scaling`:
-  `map_multHaar_rpow`, `lintegral_rpow_multHaar`, `eLpNorm_rpow_multHaar` (plus Lean-only
+  `lintegral_rpow_multHaar` (plus Lean-only
   multiplicative Haar Hardy inequality `eLpNorm_rpow_neg_mul_setLIntegral_Iic_le`).
 - `thm:interpolation-class-k-reiteration`: `kMethodENorm_reiterateCK_le`, `reiterateCK`,
   `reiterateOfClassCK`.
@@ -53,16 +52,6 @@ open scoped ENNReal NNReal
 namespace TauCeti
 /-! ### 1. Multiplicative Haar Power Reparameterization and Hardy Inequalities -/
 
-/-- Pushforward of `TauCeti.multHaar` under `t ↦ t ^ lam` (`lam ≠ 0`) scales by `|lam|⁻¹`. -/
-theorem map_multHaar_rpow {lam : ℝ} (hlam : lam ≠ 0) :
-    multHaar.map (fun t : ℝ ↦ t ^ lam) = ENNReal.ofReal |lam|⁻¹ • multHaar := by
-  have hcomp : (fun t : ℝ ↦ t ^ lam) ∘ Real.exp = Real.exp ∘ (lam * ·) := by
-    ext u; simp [← Real.exp_mul, mul_comm]
-  rw [← map_volume_exp, Measure.map_map (measurable_id'.pow_const lam) Real.measurable_exp, hcomp,
-    ← Measure.map_map Real.measurable_exp (measurable_const_mul lam),
-    Real.map_volume_mul_left hlam, Measure.map_smul, abs_inv]
-  exact Real.measurable_exp.aemeasurable
-
 /-- Power-law change of variables in `lintegral` against `TauCeti.multHaar` (`lam ≠ 0`). -/
 theorem lintegral_rpow_multHaar {lam : ℝ} (hlam : lam ≠ 0) {f : ℝ → ℝ≥0∞}
     (hf : AEMeasurable f multHaar) :
@@ -70,22 +59,7 @@ theorem lintegral_rpow_multHaar {lam : ℝ} (hlam : lam ≠ 0) {f : ℝ → ℝ�
   have hfm : AEMeasurable f (multHaar.map fun t : ℝ ↦ t ^ lam) := by
     rw [map_multHaar_rpow hlam]; exact hf.smul_measure _
   rw [← lintegral_map' hfm (measurable_id'.pow_const lam).aemeasurable, map_multHaar_rpow hlam,
-    lintegral_smul_measure, smul_eq_mul]
-
-/-- Power-law change of variables in `eLpNorm` against `TauCeti.multHaar` (`lam ≠ 0`, `q ≠ 0`). -/
-theorem eLpNorm_rpow_multHaar {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε] {lam : ℝ}
-    (hlam : lam ≠ 0) {q : ℝ≥0∞} (hq : q ≠ 0) {f : ℝ → ε} (hf : AEStronglyMeasurable f multHaar) :
-    eLpNorm (fun t : ℝ ↦ f (t ^ lam)) q multHaar =
-      ENNReal.ofReal (|lam| ^ (-q.toReal⁻¹)) * eLpNorm f q multHaar := by
-  have hc0 : ENNReal.ofReal |lam|⁻¹ ≠ 0 := (ENNReal.ofReal_pos.2 (inv_pos.2 (abs_pos.2 hlam))).ne'
-  have hfm : AEStronglyMeasurable f (multHaar.map fun t : ℝ ↦ t ^ lam) := by
-    rw [map_multHaar_rpow hlam]; exact hf.smul_measure _
-  rw [← Function.comp_def f (fun t : ℝ ↦ t ^ lam),
-    ← eLpNorm_map_measure hfm (measurable_id'.pow_const lam).aemeasurable,
-    map_multHaar_rpow hlam, eLpNorm_smul_measure_of_ne_zero hc0, smul_eq_mul]
-  congr 1; rcases eq_or_ne q ∞ with rfl | _; · simp
-  rw [one_div, ENNReal.toReal_inv, ENNReal.ofReal_rpow_of_pos (inv_pos.2 (abs_pos.2 hlam)),
-    Real.inv_rpow (abs_nonneg lam), ← Real.rpow_neg (abs_nonneg lam)]
+    abs_inv, lintegral_smul_measure, smul_eq_mul]
 
 /-- **First multiplicative Hardy inequality (`Iic` form).** -/
 theorem eLpNorm_rpow_neg_mul_setLIntegral_Iic_le {q : ℝ≥0∞} (hq : 1 ≤ q) {α : ℝ} (hα : 0 < α)
@@ -300,9 +274,16 @@ private theorem kMethodENorm_reiterateCK_le_of_lt {θ₀ θ₁ η : ℝ} (hθlt 
         show (-((1 - η) * θ₀ + η * θ₁) + θ₀ : ℝ) = lam * -η by dsimp [lam]; ring]
   refine (kMethodENorm_le_eLpNorm_of_le (g := M • fun t : ℝ ↦
     (t ^ lam) ^ (-η) * D.kFunctional (t ^ lam) w) hpt).trans_eq ?_
-  rw [eLpNorm_const_smul, Real.eNorm_of_nonneg hM0, TauCeti.eLpNorm_rpow_multHaar hlam.ne' hq
-    (aestronglyMeasurable_rpow_neg_mul_kFunctional η w), kMethodENorm_def, ← mul_assoc,
-    ENNReal.ofReal_mul hM0]
+  rw [eLpNorm_const_smul, Real.eNorm_of_nonneg hM0,
+    TauCeti.eLpNorm_comp_rpow_multHaar (aestronglyMeasurable_rpow_neg_mul_kFunctional η w)
+      hlam.ne' q, kMethodENorm_def, ← mul_assoc]
+  congr 1
+  rcases eq_or_ne q ∞ with rfl | _
+  · simp
+  · rw [one_div, ENNReal.toReal_inv,
+      ENNReal.ofReal_rpow_of_pos (abs_pos.2 (inv_ne_zero hlam.ne')),
+      abs_inv, Real.inv_rpow (abs_nonneg lam), ← Real.rpow_neg (abs_nonneg lam),
+      ← ENNReal.ofReal_mul hM0]
 
 /-- **`C_K`-reiteration extended-norm inequality** (`θ₀ ≠ θ₁`, `q ≠ 0`). -/
 theorem kMethodENorm_reiterateCK_le {θ₀ θ₁ η : ℝ} (hθne : θ₀ ≠ θ₁)
@@ -671,10 +652,10 @@ variable {θ₀ θ₁ η : ℝ} {q : ℝ≥0∞} [Fact (1 ≤ q)]
   (hb₁ : ∀ s > 0, ∀ v : C.inter, ‖j₁ v‖ ≤ N₁ * (s ^ (-θ₁) * C.jFunctional s v))
 /-- **Lions–Peetre reiteration isomorphism `(Y₀, Y₁)_{η, q} ≃L[𝕜] (X₀, X₁)_{θ, q}`**. -/
 def reiterateEquiv : D.KMethodSpace η q ≃L[𝕜] C.KMethodSpace ((1 - η) * θ₀ + η * θ₁) q :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (reiterateCK C D hθne hk₀ hk₁) (reiterateCJ C D hθ₀ hθ₁ hθne hη hj₀ hj₁ hb₀ hb₁)
-    (fun w ↦ KMethodSpace.ext <| D.sumSpaceEmbed_injective <| by simp)
-    (fun u ↦ KMethodSpace.ext <| by simp)
+    (ContinuousLinearMap.ext fun u ↦ KMethodSpace.ext <| by simp)
+    (ContinuousLinearMap.ext fun w ↦ KMethodSpace.ext <| D.sumSpaceEmbed_injective <| by simp)
 
 @[simp, grind =] theorem toSumₗ_reiterateEquiv (w : D.KMethodSpace η q) :
     KMethodSpace.toSumₗ (reiterateEquiv C D hθ₀ hθ₁ hθne hη hk₀ hk₁ hj₀ hj₁ hb₀ hb₁ w) =
@@ -725,11 +706,11 @@ theorem sumSpaceEmbed_toSum_reiterateOfClassCJ
 def reiterateEquivOfClassC (hθ₀ : θ₀ ∈ Icc 0 1) (hθ₁ : θ₁ ∈ Icc 0 1) (hθne : θ₀ ≠ θ₁)
     (hη : η ∈ Ioo 0 1) (h₀ : C.IsClassC θ₀ D.embed₀) (h₁ : C.IsClassC θ₁ D.embed₁) :
     D.KMethodSpace η q ≃L[𝕜] C.KMethodSpace ((1 - η) * θ₀ + η * θ₁) q :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (reiterateOfClassCK C D hθne h₀.isClassCK h₁.isClassCK)
     (reiterateOfClassCJ C D hθ₀ hθ₁ hθne hη h₀.isClassCJ h₁.isClassCJ)
-    (fun w ↦ KMethodSpace.ext <| D.sumSpaceEmbed_injective <| by simp)
-    (fun u ↦ KMethodSpace.ext <| by simp)
+    (ContinuousLinearMap.ext fun u ↦ KMethodSpace.ext <| by simp)
+    (ContinuousLinearMap.ext fun w ↦ KMethodSpace.ext <| D.sumSpaceEmbed_injective <| by simp)
 
 @[simp, grind =] theorem toSumₗ_reiterateEquivOfClassC
     (hθ₀ : θ₀ ∈ Icc 0 1) (hθ₁ : θ₁ ∈ Icc 0 1) (hθne : θ₀ ≠ θ₁) (hη : η ∈ Ioo 0 1)
@@ -850,8 +831,9 @@ variable {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E] [NormedSpace
 /-- Peetre's rearrangement formula `K_{1, ∞}(t, f) = ∫_{(0, t]} f*(s) ds`. -/
 theorem kFunctionalOneTop_eq_lintegral_decreasingRearrangement {f : α → E}
     (hf : AEStronglyMeasurable f μ) (t : ℝ) :
-    kFunctionalOneTop f μ t = ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s :=
-  (μ.lintegral_decreasingRearrangement_enorm_eq_iInf_eLpNorm hf t).symm
+    kFunctionalOneTop f μ t = ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s := by
+  rw [← μ.integratedDecreasingRearrangement_apply]
+  exact (μ.integratedDecreasingRearrangement_enorm_eq_iInf_eLpNorm hf t).symm
 
 /-- Maximal-rearrangement identity `K_{1, ∞}(t, f) = t * f**(t)`. -/
 theorem kFunctionalOneTop_eq_ofReal_mul_maximalRearrangement {f : α → E}

@@ -43,9 +43,11 @@ finite Cauchy–Schwarz inequality over strict ordered commutative rings.
   Lagrange identity on a finite subset of a linear order over any commutative ring.
 * `Finset.sum_mul_sq_eq_sq_mul_sq_iff`: Cauchy–Schwarz equality holds over a strict ordered
   commutative ring if and only if `a i * b j = a j * b i` for all `i, j ∈ s`.
-* `Finset.sum_mul_sq_eq_int_pos_witness`, `Finset.sum_mul_sq_ne_int_neg_witness`: positive and
-  negative `[Nontrivial]` integer witnesses on `Fin 2 → ℤ` demonstrating proportional and
-  non-proportional pairs on `Finset.univ`.
+
+## References
+
+* Sean Prendiville, *Solving equations in dense Sidon sets*, arXiv:2005.03484 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -379,9 +381,9 @@ theorem sum_mul_sq_eq_sq_mul_sq_iff {ι R : Type*} [CommRing R] [LinearOrder R]
         rw [sum_eq_zero_iff_of_nonneg fun j _ ↦ sq_nonneg _]
         exact forall₂_congr fun j _ ↦ by rw [sq_eq_zero_iff, sub_eq_zero]
 
-/-- Positive `[Nontrivial]` witness on `Fin 2 → ℤ`: the nonconstant proportional integer pairs
-`a = (1, 2)` and `b = (3, 6)` achieve equality in Cauchy–Schwarz on `Finset.univ`. -/
-theorem sum_mul_sq_eq_int_pos_witness :
+-- Positive `[Nontrivial]` witness on `Fin 2 → ℤ`: the nonconstant proportional integer pairs
+-- `a = (1, 2)` and `b = (3, 6)` achieve equality in Cauchy–Schwarz on `Finset.univ`.
+example :
     ∃ a b : Fin 2 → ℤ, a 0 ≠ a 1 ∧ b ≠ 0 ∧
       (∑ i ∈ (univ : Finset (Fin 2)), a i * b i) ^ 2 =
         (∑ i ∈ (univ : Finset (Fin 2)), a i ^ 2) *
@@ -394,9 +396,9 @@ theorem sum_mul_sq_eq_int_pos_witness :
     intro i _ j _
     ring
 
-/-- Negative `[Nontrivial]` witness on `Fin 2 → ℤ`: the non-proportional integer pairs `a = (1, 2)`
-and `b = (2, 1)` have strict Cauchy–Schwarz gap (`16 ≠ 25`) on `Finset.univ`. -/
-theorem sum_mul_sq_ne_int_neg_witness :
+-- Negative `[Nontrivial]` witness on `Fin 2 → ℤ`: the non-proportional integer pairs `a = (1, 2)`
+-- and `b = (2, 1)` have strict Cauchy–Schwarz gap (`16 ≠ 25`) on `Finset.univ`.
+example :
     ∃ a b : Fin 2 → ℤ,
       (∑ i ∈ (univ : Finset (Fin 2)), a i * b i) ^ 2 ≠
         (∑ i ∈ (univ : Finset (Fin 2)), a i ^ 2) *

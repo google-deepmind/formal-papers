@@ -43,6 +43,11 @@ An active quadratic witness on `EuclideanSpace ℝ (Fin 2)` is also proved.
   inequality in a tubular neighborhood of a nonempty compact constant-level set.
 - `Real.exists_lojasiewicz_gradient_quadratic_witness`: active witness on
   `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Seung-Yeal Ha, Hansol Park, Seoyeon Yang, *Relaxation dynamics of SIR-flocks with random
+  epidemic states*, arXiv:2110.15539 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -845,15 +850,15 @@ theorem exists_uniform_lojasiewicz_gradient_of_isCompact
       ∀ x : E, Metric.infDist x Ω < ε → |V x - V_inf| < 1 →
         |V x - V_inf| ^ θ ≤ C * ‖∇ V x‖ := by
   have hex : ∀ z : Ω, ∃ r C θ : ℝ, 0 < r ∧ 0 < C ∧ θ ∈ Ico (1 / 2 : ℝ) 1 ∧
-      ∀ x ∈ Metric.ball z.1 r, |V x - V_inf| ^ θ ≤ C * ‖∇ V x‖ := fun z ↦ by
-    obtain ⟨r, hr, C, hC, θ, hθ, hb⟩ := (hV_an z.1 z.2).exists_lojasiewicz_gradient
-    rw [hconst z.1 z.2] at hb
+      ∀ x ∈ Metric.ball z.val r, |V x - V_inf| ^ θ ≤ C * ‖∇ V x‖ := fun z ↦ by
+    obtain ⟨r, hr, C, hC, θ, hθ, hb⟩ := (hV_an z.val z.property).exists_lojasiewicz_gradient
+    rw [hconst z.val z.property] at hb
     exact ⟨r, C, θ, hr, hC, hθ, hb⟩
   choose r C θ hr hC hθ hb using hex
-  have hcover : Ω ⊆ ⋃ z : Ω, Metric.ball z.1 (r z / 2) := fun z hz ↦
+  have hcover : Ω ⊆ ⋃ z : Ω, Metric.ball z.val (r z / 2) := fun z hz ↦
     mem_iUnion.2 ⟨⟨z, hz⟩, mem_ball_self (half_pos (hr ⟨z, hz⟩))⟩
   obtain ⟨s, hs_cover⟩ := hΩ_comp.elim_finite_subcover
-    (fun z : Ω ↦ Metric.ball z.1 (r z / 2)) (fun _ ↦ Metric.isOpen_ball) hcover
+    (fun z : Ω ↦ Metric.ball z.val (r z / 2)) (fun _ ↦ Metric.isOpen_ball) hcover
   have hs_ne : s.Nonempty := by
     obtain ⟨w, hw⟩ := hΩ_ne
     obtain ⟨z, hz, _⟩ := mem_iUnion₂.1 (hs_cover hw)
@@ -870,10 +875,10 @@ theorem exists_uniform_lojasiewicz_gradient_of_isCompact
   refine ⟨ε, hε_pos, C₀, hC₀_pos, θ₀, hθ₀_mem, fun x hx hV_lt1 ↦ ?_⟩
   obtain ⟨w, hwΩ, hxw⟩ := (Metric.infDist_lt_iff hΩ_ne).1 hx
   obtain ⟨z, hzs, hwz⟩ := mem_iUnion₂.1 (hs_cover hwΩ)
-  have hxz : x ∈ Metric.ball z.1 (r z) := by
+  have hxz : x ∈ Metric.ball z.val (r z) := by
     rw [mem_ball] at hwz ⊢
     have hε_le : ε ≤ r z / 2 := Finset.inf'_le (f := fun u ↦ r u / 2) hzs
-    have htri := dist_triangle x w z.1
+    have htri := dist_triangle x w z.val
     linarith
   by_cases hzero : V x - V_inf = 0
   · have hθ₀_ne : θ₀ ≠ 0 := by linarith [hθ₀_mem.1]

@@ -7,6 +7,7 @@ import TauCeti.Analysis.Complex.BorelCaratheodory
 import TauCeti.Analysis.Complex.BranchLogRoot
 import TauCeti.Analysis.Complex.Liouville
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # Conrey–Ghosh Uniqueness of Admissible Gamma Factors
@@ -30,6 +31,11 @@ with $\omega_2 = \omega_1 \overline{c} / c$.
 * `SelbergClass.hasFunctionalEquation_zero_any_gammaFactor`,
   `SelbergClass.exists_admissible_not_const_mul`: sharpness witnesses demonstrating necessity of
   the nonvanishing hypothesis $\exists s_0,\, \mathrm{Re}(s_0) > 1 \wedge F(s_0) \ne 0$.
+
+## References
+
+* Jerzy Kaczorowski, Alberto Perelli, *A note on the invariants of the $L$-functions*,
+  arXiv:2603.13889 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,10 +64,13 @@ private lemma abs_log_norm_Gamma_le_of_re_ge_half {lam : ℝ} (hlam : 0 < lam) {
   have hz_norm_le : ‖z‖ ≤ M * ‖s‖ := (norm_add_le _ _).trans (by
     rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hlam.le]
     nlinarith [norm_nonneg mu])
-  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (half_pos Real.pi_pos)
-    (half_lt_self Real.pi_pos)
-    (by linarith [Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hz_re_pos)]) hz_ne
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
+  have hst : |Real.log ‖Complex.Gamma z‖ - ((z.re - 1 / 2) * Real.log ‖z‖ - z.im * z.arg - z.re +
+      Real.log (2 * Real.pi) / 2)| ≤ 2 / ‖z‖ := by
+    rw [← TauCeti.stirlingRemainder_re (Or.inl hz_re_pos)]
+    have hlt := (Complex.abs_re_le_norm (TauCeti.stirlingRemainder z)).trans_lt
+      (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg hz_re_pos.le hz_ne)
+    exact hlt.le.trans ((div_le_div_iff₀ (by positivity) (norm_pos_iff.mpr hz_ne)).mpr
+      (by linarith [norm_pos_iff.mpr hz_ne]))
   have herr_le : 2 / ‖z‖ ≤ 4 / lam := by
     rw [div_le_div_iff₀ (norm_pos_iff.mpr hz_ne) hlam]
     linarith [hz_re_ge.trans (Complex.re_le_norm z)]
@@ -252,10 +261,13 @@ private lemma tendsto_log_norm_Gamma_vertical_div {lam : ℝ} (hlam : 0 < lam) {
       norm_nonneg _) ?_ (by simpa using ((tendsto_const_nhds (x := (2 : ℝ))).div_atTop
         hnorm_top).div_atTop tendsto_id))
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with u hu
-    have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (half_pos Real.pi_pos) (half_lt_self
-      Real.pi_pos) (by linarith [Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl (hz_re_pos u))])
-      (hz_ne u)
-    rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
+    have hst : |Real.log ‖Complex.Gamma (z u)‖ - (((z u).re - 1 / 2) * Real.log ‖z u‖ -
+        (z u).im * (z u).arg - (z u).re + Real.log (2 * Real.pi) / 2)| ≤ 2 / ‖z u‖ := by
+      rw [← TauCeti.stirlingRemainder_re (Or.inl (hz_re_pos u))]
+      have hlt := (Complex.abs_re_le_norm (TauCeti.stirlingRemainder (z u))).trans_lt
+        (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg (hz_re_pos u).le (hz_ne u))
+      exact hlt.le.trans ((div_le_div_iff₀ (mul_pos (by norm_num) (norm_pos_iff.mpr (hz_ne u)))
+        (norm_pos_iff.mpr (hz_ne u))).mpr (by linarith [norm_pos_iff.mpr (hz_ne u)]))
     rw [Real.norm_eq_abs, abs_div, abs_of_pos hu]
     exact div_le_div_of_nonneg_right hst hu.le
   have hmain_div : Tendsto (fun u : ℝ ↦ (((z u).re - 1 / 2) * Real.log ‖z u‖ -

@@ -105,6 +105,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   American Mathematical Society, Providence, RI.
 * R. I. Grigorchuk, *Just infinite branch groups* (2000), in *New Horizons in Pro-$p$ Groups*,
   Progress in Mathematics 184, Birkhäuser, Boston.
+* Elena Maini, *Multi-EGS-groups: exponent of congruence quotients*, arXiv:2403.13715 (2024)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -355,10 +357,10 @@ instance instSubsingletonCongruenceQuotientZero (G : Subgroup (TreeAut X)) :
     obtain ⟨h, rfl⟩ := congruenceQuotientMk_surjective G 0 y
     have hg : congruenceQuotientMk G 0 g = 1 := by
       rw [congruenceQuotientMk_eq_one_iff, levelStabilizer_zero]
-      exact g.2
+      exact g.property
     have hh : congruenceQuotientMk G 0 h = 1 := by
       rw [congruenceQuotientMk_eq_one_iff, levelStabilizer_zero]
-      exact h.2
+      exact h.property
     exact hg.trans hh.symm⟩
 
 /-- At depth $0$, the congruence quotient $G_0$ has exponent $1$. -/
@@ -379,10 +381,10 @@ noncomputable def congruenceQuotientTruncMulEquiv (G : Subgroup (TreeAut X)) (n 
   have hker : (levelStabilizer G n).subgroupOf G = ((truncHom n).comp G.subtype).ker := by
     ext g
     rw [Subgroup.mem_subgroupOf, mem_levelStabilizer_iff_truncHom, MonoidHom.mem_ker,
-      MonoidHom.comp_apply, Subgroup.coe_subtype, and_iff_right g.2]
+      MonoidHom.comp_apply, Subgroup.coe_subtype, and_iff_right g.property]
   have hrange : ((truncHom n).comp G.subtype).range = G.map (truncHom n) := by
     ext p
-    exact ⟨fun ⟨g, hg⟩ ↦ ⟨g.1, g.2, hg⟩, fun ⟨g, hgG, hgp⟩ ↦ ⟨⟨g, hgG⟩, hgp⟩⟩
+    exact ⟨fun ⟨g, hg⟩ ↦ ⟨g.val, g.property, hg⟩, fun ⟨g, hgG, hgp⟩ ↦ ⟨⟨g, hgG⟩, hgp⟩⟩
   (QuotientGroup.quotientMulEquivOfEq hker).trans
     ((QuotientGroup.quotientKerEquivRange _).trans (MulEquiv.subgroupCongr hrange))
 
@@ -390,7 +392,7 @@ noncomputable def congruenceQuotientTruncMulEquiv (G : Subgroup (TreeAut X)) (n 
 @[simp, grind =]
 theorem congruenceQuotientTruncMulEquiv_mk (G : Subgroup (TreeAut X)) (n : ℕ) (g : G) :
     congruenceQuotientTruncMulEquiv G n (congruenceQuotientMk G n g) =
-      ⟨truncHom n g.1, Subgroup.mem_map_of_mem (truncHom n) g.2⟩ :=
+      ⟨truncHom n g.val, Subgroup.mem_map_of_mem (truncHom n) g.property⟩ :=
   Subtype.ext rfl
 
 /-- Canonical group isomorphism $\top_n = \mathrm{Aut}(X^*)_n \xrightarrow{\sim}
@@ -403,7 +405,7 @@ noncomputable def congruenceQuotientTopMulEquiv (n : ℕ) :
         ((truncHom n).comp (⊤ : Subgroup (TreeAut X)).subtype).ker := by
     ext g
     rw [Subgroup.mem_subgroupOf, mem_levelStabilizer_iff_truncHom, MonoidHom.mem_ker,
-      MonoidHom.comp_apply, Subgroup.coe_subtype, and_iff_right g.2]
+      MonoidHom.comp_apply, Subgroup.coe_subtype, and_iff_right g.property]
   have hsurj : Function.Surjective ((truncHom n).comp (⊤ : Subgroup (TreeAut X)).subtype) :=
     fun p ↦ by
       obtain ⟨g, rfl⟩ := truncHom_surjective n p
@@ -414,7 +416,7 @@ noncomputable def congruenceQuotientTopMulEquiv (n : ℕ) :
 /-- Evaluation of `congruenceQuotientTopMulEquiv n` on `congruenceQuotientMk ⊤ n g`. -/
 @[simp, grind =]
 theorem congruenceQuotientTopMulEquiv_mk (n : ℕ) (g : (⊤ : Subgroup (TreeAut X))) :
-    congruenceQuotientTopMulEquiv n (congruenceQuotientMk ⊤ n g) = truncHom n g.1 := rfl
+    congruenceQuotientTopMulEquiv n (congruenceQuotientMk ⊤ n g) = truncHom n g.val := rfl
 
 /-- Canonical group isomorphism $G_1 = G / \mathrm{St}_G(1) \xrightarrow{\sim} \sigma(G)$ onto the
 first-level permutation image `G.map firstLevelHom`. -/
@@ -424,10 +426,10 @@ noncomputable def congruenceQuotientOneMulEquiv (G : Subgroup (TreeAut X)) :
   have hker : (levelStabilizer G 1).subgroupOf G = (firstLevelHom.comp G.subtype).ker := by
     ext g
     rw [Subgroup.mem_subgroupOf, mem_levelStabilizer_one_iff, MonoidHom.mem_ker,
-      MonoidHom.comp_apply, Subgroup.coe_subtype, firstLevelHom_apply, and_iff_right g.2]
+      MonoidHom.comp_apply, Subgroup.coe_subtype, firstLevelHom_apply, and_iff_right g.property]
   have hrange : (firstLevelHom.comp G.subtype).range = G.map firstLevelHom := by
     ext σ
-    exact ⟨fun ⟨g, hg⟩ ↦ ⟨g.1, g.2, hg⟩, fun ⟨g, hgG, hgσ⟩ ↦ ⟨⟨g, hgG⟩, hgσ⟩⟩
+    exact ⟨fun ⟨g, hg⟩ ↦ ⟨g.val, g.property, hg⟩, fun ⟨g, hgG, hgσ⟩ ↦ ⟨⟨g, hgG⟩, hgσ⟩⟩
   (QuotientGroup.quotientMulEquivOfEq hker).trans
     ((QuotientGroup.quotientKerEquivRange _).trans (MulEquiv.subgroupCongr hrange))
 
@@ -435,7 +437,7 @@ noncomputable def congruenceQuotientOneMulEquiv (G : Subgroup (TreeAut X)) :
 @[simp, grind =]
 theorem congruenceQuotientOneMulEquiv_mk (G : Subgroup (TreeAut X)) (g : G) :
     congruenceQuotientOneMulEquiv G (congruenceQuotientMk G 1 g) =
-      ⟨firstLevelHom g.1, Subgroup.mem_map_of_mem firstLevelHom g.2⟩ :=
+      ⟨firstLevelHom g.val, Subgroup.mem_map_of_mem firstLevelHom g.property⟩ :=
   Subtype.ext rfl
 
 /-- Functorial group homomorphism $H_n \to G_n$ induced by an inclusion of subgroups $H \le G$. -/
@@ -462,7 +464,7 @@ theorem congruenceQuotientMap_injective {H G : Subgroup (TreeAut X)} (hHG : H �
   obtain ⟨h, rfl⟩ := congruenceQuotientMk_surjective H n x
   rw [MonoidHom.mem_ker, congruenceQuotientMap_mk, congruenceQuotientMk_eq_one_iff] at hx
   rw [Subgroup.mem_bot, congruenceQuotientMk_eq_one_iff, mem_levelStabilizer_iff_truncHom]
-  exact ⟨h.2, (mem_levelStabilizer_iff_truncHom.mp hx).2⟩
+  exact ⟨h.property, (mem_levelStabilizer_iff_truncHom.mp hx).2⟩
 
 /-- `congruenceQuotientMap` preserves element orders. -/
 @[simp]
@@ -515,12 +517,12 @@ def congruenceQuotientConjMulEquiv (G : Subgroup (TreeAut X)) (f : TreeAut X) (n
       CongruenceQuotient (G.map (MulAut.conj f : TreeAut X →* TreeAut X)) n :=
     QuotientGroup.lift ((levelStabilizer G n).subgroupOf G)
       ((congruenceQuotientMk (G.map (MulAut.conj f : TreeAut X →* TreeAut X)) n).comp
-        { toFun := fun g ↦ ⟨MulAut.conj f g.1, Subgroup.mem_map_of_mem _ g.2⟩
+        { toFun := fun g ↦ ⟨MulAut.conj f g.val, Subgroup.mem_map_of_mem _ g.property⟩
           map_one' := Subtype.ext (map_one (MulAut.conj f))
-          map_mul' := fun g₁ g₂ ↦ Subtype.ext (map_mul (MulAut.conj f) g₁.1 g₂.1) })
+          map_mul' := fun g₁ g₂ ↦ Subtype.ext (map_mul (MulAut.conj f) g₁.val g₂.val) })
       fun g hg ↦ by
         rw [MonoidHom.mem_ker, MonoidHom.comp_apply, congruenceQuotientMk_eq_one_iff]
-        change MulAut.conj f g.1 ∈ levelStabilizer (G.map (MulAut.conj f).toMonoidHom) n
+        change MulAut.conj f g.val ∈ levelStabilizer (G.map (MulAut.conj f).toMonoidHom) n
         rw [levelStabilizer_map_conj]
         exact Subgroup.mem_map_of_mem (MulAut.conj f).toMonoidHom hg
   let invHom : CongruenceQuotient (G.map (MulAut.conj f : TreeAut X →* TreeAut X)) n →*
@@ -529,21 +531,21 @@ def congruenceQuotientConjMulEquiv (G : Subgroup (TreeAut X)) (f : TreeAut X) (n
       ((levelStabilizer (G.map (MulAut.conj f : TreeAut X →* TreeAut X)) n).subgroupOf _)
       ((congruenceQuotientMk G n).comp
         { toFun := fun h ↦
-            ⟨(MulAut.conj f).symm h.1, by
-              obtain ⟨g, hgG, hgh⟩ := Subgroup.mem_map.mp h.2
-              have heq : (MulAut.conj f).symm h.1 = g := by
+            ⟨(MulAut.conj f).symm h.val, by
+              obtain ⟨g, hgG, hgh⟩ := Subgroup.mem_map.mp h.property
+              have heq : (MulAut.conj f).symm h.val = g := by
                 rw [← hgh]
                 exact (MulAut.conj f).symm_apply_apply g
               exact heq ▸ hgG⟩
           map_one' := Subtype.ext (map_one (MulAut.conj f).symm)
-          map_mul' := fun h₁ h₂ ↦ Subtype.ext (map_mul (MulAut.conj f).symm h₁.1 h₂.1) })
+          map_mul' := fun h₁ h₂ ↦ Subtype.ext (map_mul (MulAut.conj f).symm h₁.val h₂.val) })
       fun h hh ↦ by
         rw [MonoidHom.mem_ker, MonoidHom.comp_apply, congruenceQuotientMk_eq_one_iff]
-        change (MulAut.conj f).symm h.1 ∈ levelStabilizer G n
-        change h.1 ∈ levelStabilizer (G.map (MulAut.conj f).toMonoidHom) n at hh
+        change (MulAut.conj f).symm h.val ∈ levelStabilizer G n
+        change h.val ∈ levelStabilizer (G.map (MulAut.conj f).toMonoidHom) n at hh
         rw [levelStabilizer_map_conj, Subgroup.mem_map] at hh
         obtain ⟨g, hg, hgh⟩ := hh
-        have heq : (MulAut.conj f).symm h.1 = g := by
+        have heq : (MulAut.conj f).symm h.val = g := by
           rw [← hgh, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply]
         exact heq ▸ hg
   { toFun := toHom
@@ -551,11 +553,11 @@ def congruenceQuotientConjMulEquiv (G : Subgroup (TreeAut X)) (f : TreeAut X) (n
     left_inv := fun x ↦ by
       obtain ⟨g, rfl⟩ := congruenceQuotientMk_surjective G n x
       exact congrArg (congruenceQuotientMk G n)
-        (Subtype.ext ((MulAut.conj f).symm_apply_apply g.1))
+        (Subtype.ext ((MulAut.conj f).symm_apply_apply g.val))
     right_inv := fun y ↦ by
       obtain ⟨h, rfl⟩ := congruenceQuotientMk_surjective _ n y
       exact congrArg (congruenceQuotientMk _ n)
-        (Subtype.ext ((MulAut.conj f).apply_symm_apply h.1))
+        (Subtype.ext ((MulAut.conj f).apply_symm_apply h.val))
     map_mul' := toHom.map_mul }
 
 /-- Evaluation of `congruenceQuotientConjMulEquiv G f n` on `congruenceQuotientMk G n g`. -/
@@ -564,8 +566,8 @@ theorem congruenceQuotientConjMulEquiv_mk (G : Subgroup (TreeAut X)) (f : TreeAu
     (g : G) :
     congruenceQuotientConjMulEquiv G f n (congruenceQuotientMk G n g) =
       congruenceQuotientMk (G.map (MulAut.conj f : TreeAut X →* TreeAut X)) n
-        ⟨MulAut.conj f g.1,
-          Subgroup.mem_map_of_mem (MulAut.conj f : TreeAut X →* TreeAut X) g.2⟩ :=
+        ⟨MulAut.conj f g.val,
+          Subgroup.mem_map_of_mem (MulAut.conj f : TreeAut X →* TreeAut X) g.property⟩ :=
   rfl
 
 /-- Conjugating $G \le \mathrm{Aut}(X^*)$ preserves congruence-quotient exponents at every level. -/
@@ -797,30 +799,31 @@ def IsSelfSimilar.congruenceQuotientStabilizerHom {S : Subgroup (TreeAut X)}
     congruenceQuotientLevelStabilizer S k n →*
       (List.Vector X k → CongruenceQuotient S (n - k)) where
   toFun x :=
-    Quotient.liftOn' x.1
+    Quotient.liftOn' x.val
       (fun (g : S) (u : List.Vector X k) ↦ congruenceQuotientMk S (n - k)
-        ⟨g.1.restrict u.toList, (isSelfSimilar_iff.mp hS) g.1 g.2 u.toList⟩)
+        ⟨g.val.restrict u.toList, (isSelfSimilar_iff.mp hS) g.val g.property u.toList⟩)
       fun (g₁ g₂ : S) hrel ↦ funext fun u ↦ by
-        have hh_st : (g₁.1⁻¹ * g₂.1) ∈ levelStabilizer S n :=
+        have hh_st : (g₁.val⁻¹ * g₂.val) ∈ levelStabilizer S n :=
           Subgroup.mem_subgroupOf.mp (QuotientGroup.leftRel_apply.mp hrel)
-        have hh_add : (g₁.1⁻¹ * g₂.1) ∈ levelStabilizer S (k + (n - k)) :=
+        have hh_add : (g₁.val⁻¹ * g₂.val) ∈ levelStabilizer S (k + (n - k)) :=
           (Nat.add_sub_of_le hkn).symm ▸ hh_st
         have hdecomp := (hS.mem_levelStabilizer_add_iff k (n - k)).mp hh_add
-        have hfix : (g₁.1⁻¹ * g₂.1) u.toList = u.toList :=
+        have hfix : (g₁.val⁻¹ * g₂.val) u.toList = u.toList :=
           (mem_levelStabilizer_iff_forall_length_le.mp hdecomp.1).2 u.toList u.toList_length.le
-        have hsec_eq : g₂.1.restrict u.toList =
-            g₁.1.restrict u.toList * (g₁.1⁻¹ * g₂.1).restrict u.toList := by
-          have hmul : g₂.1 = g₁.1 * (g₁.1⁻¹ * g₂.1) := by simp
+        have hsec_eq : g₂.val.restrict u.toList =
+            g₁.val.restrict u.toList * (g₁.val⁻¹ * g₂.val).restrict u.toList := by
+          have hmul : g₂.val = g₁.val * (g₁.val⁻¹ * g₂.val) := by simp
           conv_lhs => rw [hmul]
           rw [restrict_mul, hfix]
         have hsub_eq :
-            (⟨g₂.1.restrict u.toList, (isSelfSimilar_iff.mp hS) g₂.1 g₂.2 u.toList⟩ : S) =
-              ⟨g₁.1.restrict u.toList, (isSelfSimilar_iff.mp hS) g₁.1 g₁.2 u.toList⟩ *
-                ⟨(g₁.1⁻¹ * g₂.1).restrict u.toList, (hdecomp.2 u).1⟩ :=
+            (⟨g₂.val.restrict u.toList,
+                (isSelfSimilar_iff.mp hS) g₂.val g₂.property u.toList⟩ : S) =
+              ⟨g₁.val.restrict u.toList, (isSelfSimilar_iff.mp hS) g₁.val g₁.property u.toList⟩ *
+                ⟨(g₁.val⁻¹ * g₂.val).restrict u.toList, (hdecomp.2 u).1⟩ :=
           Subtype.ext hsec_eq
         have hone :
             congruenceQuotientMk S (n - k)
-                ⟨(g₁.1⁻¹ * g₂.1).restrict u.toList, (hdecomp.2 u).1⟩ = 1 :=
+                ⟨(g₁.val⁻¹ * g₂.val).restrict u.toList, (hdecomp.2 u).1⟩ = 1 :=
           congruenceQuotientMk_eq_one_iff.mpr (hdecomp.2 u)
         rw [hsub_eq, map_mul, hone, mul_one]
   map_one' := funext fun u ↦ by
@@ -833,10 +836,10 @@ def IsSelfSimilar.congruenceQuotientStabilizerHom {S : Subgroup (TreeAut X)}
     rintro ⟨q₁, hq₁⟩ ⟨q₂, hq₂⟩
     obtain ⟨g₁, rfl⟩ := congruenceQuotientMk_surjective S n q₁
     obtain ⟨g₂, rfl⟩ := congruenceQuotientMk_surjective S n q₂
-    have hg₂_st : g₂.1 ∈ levelStabilizer S k :=
+    have hg₂_st : g₂.val ∈ levelStabilizer S k :=
       (mem_congruenceQuotientLevelStabilizer_mk_iff hkn).mp hq₂
     funext u
-    have hg₂_fix : g₂.1 u.toList = u.toList :=
+    have hg₂_fix : g₂.val u.toList = u.toList :=
       (mem_levelStabilizer_iff_forall_length_le.mp hg₂_st).2 u.toList u.toList_length.le
     have hmul_mk :
         (⟨congruenceQuotientMk S n g₁, hq₁⟩ : congruenceQuotientLevelStabilizer S k n) *
@@ -844,12 +847,12 @@ def IsSelfSimilar.congruenceQuotientStabilizerHom {S : Subgroup (TreeAut X)}
           ⟨congruenceQuotientMk S n (g₁ * g₂), Subgroup.mul_mem _ hq₁ hq₂⟩ :=
       Subtype.ext (map_mul (congruenceQuotientMk S n) g₁ g₂).symm
     rw [hmul_mk]
-    change congruenceQuotientMk S (n - k) ⟨(g₁.1 * g₂.1).restrict u.toList, _⟩ =
-      congruenceQuotientMk S (n - k) ⟨g₁.1.restrict u.toList, _⟩ *
-        congruenceQuotientMk S (n - k) ⟨g₂.1.restrict u.toList, _⟩
+    change congruenceQuotientMk S (n - k) ⟨(g₁.val * g₂.val).restrict u.toList, _⟩ =
+      congruenceQuotientMk S (n - k) ⟨g₁.val.restrict u.toList, _⟩ *
+        congruenceQuotientMk S (n - k) ⟨g₂.val.restrict u.toList, _⟩
     rw [← map_mul]
     refine congrArg (congruenceQuotientMk S (n - k)) (Subtype.ext ?_)
-    change (g₁.1 * g₂.1).restrict u.toList = g₁.1.restrict u.toList * g₂.1.restrict u.toList
+    change (g₁.val * g₂.val).restrict u.toList = g₁.val.restrict u.toList * g₂.val.restrict u.toList
     rw [restrict_mul, hg₂_fix]
 
 /-- Evaluation of `IsSelfSimilar.congruenceQuotientStabilizerHom` on the congruence class of
@@ -861,7 +864,7 @@ theorem IsSelfSimilar.congruenceQuotientStabilizerHom_mk {S : Subgroup (TreeAut 
     (u : List.Vector X k) :
     hS.congruenceQuotientStabilizerHom hkn ⟨congruenceQuotientMk S n g, hx⟩ u =
       congruenceQuotientMk S (n - k)
-        ⟨g.1.restrict u.toList, (isSelfSimilar_iff.mp hS) g.1 g.2 u.toList⟩ :=
+        ⟨g.val.restrict u.toList, (isSelfSimilar_iff.mp hS) g.val g.property u.toList⟩ :=
   rfl
 
 /-- For every self-similar subgroup $S \le \mathrm{Aut}(X^*)$ and $k \le n$, the section
@@ -876,14 +879,15 @@ theorem IsSelfSimilar.congruenceQuotientStabilizerHom_injective {S : Subgroup (T
   rw [Subgroup.mem_bot, Subtype.ext_iff]
   change congruenceQuotientMk S n g = 1
   rw [congruenceQuotientMk_eq_one_iff]
-  have hgk : g.1 ∈ levelStabilizer S k :=
+  have hgk : g.val ∈ levelStabilizer S k :=
     (mem_congruenceQuotientLevelStabilizer_mk_iff hkn).mp hq
-  have hsec : ∀ u : List.Vector X k, g.1.restrict u.toList ∈ levelStabilizer S (n - k) := fun u ↦ by
+  have hsec : ∀ u : List.Vector X k, g.val.restrict u.toList ∈ levelStabilizer S (n - k) :=
+      fun u ↦ by
     have hu := congrFun hker u
     rw [hS.congruenceQuotientStabilizerHom_mk hkn g hq u, Pi.one_apply,
       congruenceQuotientMk_eq_one_iff] at hu
     exact hu
-  have hadd : g.1 ∈ levelStabilizer S (k + (n - k)) :=
+  have hadd : g.val ∈ levelStabilizer S (k + (n - k)) :=
     (hS.mem_levelStabilizer_add_iff k (n - k)).mpr ⟨hgk, hsec⟩
   rwa [Nat.add_sub_of_le hkn] at hadd
 
@@ -984,7 +988,7 @@ theorem IsSphericallyTransitive.exponent_congruenceQuotient_zpowers {X : Type*} 
   refine Nat.dvd_antisymm ?_ (hord ▸ Monoid.order_dvd_exponent q₀)
   refine Monoid.exponent_dvd_of_forall_pow_eq_one fun q ↦ ?_
   obtain ⟨x, rfl⟩ := congruenceQuotientMk_surjective (Subgroup.zpowers g) n q
-  obtain ⟨k, hkx⟩ := Subgroup.mem_zpowers_iff.mp x.2
+  obtain ⟨k, hkx⟩ := Subgroup.mem_zpowers_iff.mp x.property
   have hx_eq : x = g₀ ^ k := Subtype.ext hkx.symm
   rw [hx_eq, map_zpow, ← zpow_natCast, ← zpow_mul, mul_comm, zpow_mul, zpow_natCast, ← hord,
     pow_orderOf_eq_one, one_zpow]
@@ -1030,9 +1034,9 @@ theorem exponent_congruenceQuotient_zpowers_nonSelfSimilarElem_one :
   refine ⟨fun x y ↦ ?_⟩
   have htriv : ∀ q : CongruenceQuotient (Subgroup.zpowers nonSelfSimilarElem) 1, q = 1 := fun q ↦ by
     obtain ⟨g, rfl⟩ := congruenceQuotientMk_surjective _ 1 q
-    obtain ⟨k, hgk⟩ := Subgroup.mem_zpowers_iff.mp g.2
+    obtain ⟨k, hgk⟩ := Subgroup.mem_zpowers_iff.mp g.property
     rw [congruenceQuotientMk_eq_one_iff, mem_levelStabilizer_one_iff]
-    refine ⟨g.2, ?_⟩
+    refine ⟨g.property, ?_⟩
     rw [← hgk, firstLevelPerm_zpow, firstLevelPerm_nonSelfSimilarElem, one_zpow]
   exact (htriv x).trans (htriv y).symm
 
@@ -1075,7 +1079,7 @@ theorem exponent_congruenceQuotient_zpowers_nonSelfSimilarElem_two :
   refine Nat.dvd_antisymm ?_ ?_
   · refine Monoid.exponent_dvd_of_forall_pow_eq_one fun q ↦ ?_
     obtain ⟨x, rfl⟩ := congruenceQuotientMk_surjective S 2 q
-    obtain ⟨k, hkx⟩ := Subgroup.mem_zpowers_iff.mp x.2
+    obtain ⟨k, hkx⟩ := Subgroup.mem_zpowers_iff.mp x.property
     have hx_eq : x = g₀ ^ k := Subtype.ext hkx.symm
     rw [hx_eq, map_zpow, ← zpow_natCast, ← zpow_mul, mul_comm, zpow_mul, zpow_natCast, hq₀_sq,
       one_zpow]

@@ -36,6 +36,12 @@ residue reduction, canonical $\overline{F}$-lift, and unique decomposition $z = 
   subring, residue reduction `InftyComplex.residueMap`, lift `InftyComplex.algClosureLift`, and
   unique decomposition $z = \bar{z} + x$ ($\|x\| < 1$).
 - `RatFunc.witness_zmod2`, `RatFunc.witness_zmod3`: non-vacuity witnesses.
+
+## References
+
+* Ernst-Ulrich Gekeler, *Modular forms for \(\mathrm{GL}(r, \mathbb{F}_{q}[T])\): Hecke
+  operators and growth of expansion coefficients*, arXiv:2511.01712 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -295,7 +301,7 @@ theorem existsUnique_polynomial_add_norm_lt_one (x : InftyField F) :
         hdecomp, add_sub_cancel_left]
     rw [hsub_eq, norm_algebraMap_ratFunc, map_mul, map_inv₀, inftyAbs_X]
     have ht_le : inftyAbs F (t : RatFunc F) ≤ 1 := by
-      have ht_val := (Valuation.mem_valuationSubring_iff (RatFunc.inftyValuation F) _).mp t.2
+      have ht_val := (Valuation.mem_valuationSubring_iff (RatFunc.inftyValuation F) _).mp t.property
       rw [inftyAbs_le_one_iff]
       rcases eq_or_ne (t : RatFunc F) 0 with h0 | hne
       · simp [h0]
@@ -870,7 +876,7 @@ theorem bijective_residueMap_comp_algClosureLift :
   refine ⟨RingHom.injective _, fun y ↦ ?_⟩
   obtain ⟨z, rfl⟩ := IsLocalRing.residue_surjective y
   obtain ⟨α, hα, _⟩ := existsUnique_algClosure_add_norm_lt_one F
-    ((mem_inftyComplexInt_iff F).mp z.2)
+    ((mem_inftyComplexInt_iff F).mp z.property)
   refine ⟨α, ?_⟩
   rw [RingHom.comp_apply, ← sub_eq_zero]
   change residueMap F (algClosureLift F α) - residueMap F z = 0

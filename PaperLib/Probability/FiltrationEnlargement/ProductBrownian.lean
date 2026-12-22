@@ -62,6 +62,11 @@ Brownian motions and Itô integrals, we lift `ℱ` to the initial-product filtra
 * `ProbabilityTheory.isFilteredIndepPreBrownian_multiWienerSpace`,
   `ProbabilityTheory.exists_productInit_independent_initial_itoIntegral`,
   `ProbabilityTheory.exists_not_isFilteredPreBrownianReal_terminal_enlargement`
+
+## References
+
+* Chiran B. Cherian, Yasemin Isik, Abhishek Halder, *Linear Exponential Quadratic Gaussian
+  Covariance Steering*, arXiv:2609.12463 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -298,11 +303,9 @@ theorem prod_left (hW : IsFilteredPreBrownianReal ℱ W P) (mΩ₀ : MeasurableS
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   have hadapt : Adapted (ℱ.productInit mΩ₀) (fun t (p : Ω₀ × Ω) ↦ W t p.2) := fun t ↦
     ((hW.adapted t).stronglyMeasurable.productInit_snd mΩ₀).measurable
-  have h0 : ∀ᵐ p ∂(μ₀.prod P), W 0 p.2 = 0 :=
-    measurePreserving_snd.quasiMeasurePreserving.ae hW.eval_zero_ae_eq_zero
-  have hlaw : ∀ ⦃s t : ℝ≥0⦄, s ≤ t →
-      HasLaw (fun p : Ω₀ × Ω ↦ W t p.2 - W s p.2) (gaussianReal 0 (t - s)) (μ₀.prod P) :=
-    fun s t hst ↦ (hW.hasLaw_sub_of_le hst).fun_comp measurePreserving_snd.hasLaw
+  have hlaw : ∀ t : ℝ≥0,
+      HasLaw (fun p : Ω₀ × Ω ↦ W t p.2) (gaussianReal 0 t) (μ₀.prod P) :=
+    fun t ↦ (hW.hasLaw_eval t).fun_comp measurePreserving_snd.hasLaw
   have hindep : ∀ ⦃s t : ℝ≥0⦄, s ≤ t →
       Indep (MeasurableSpace.comap (fun p : Ω₀ × Ω ↦ W t p.2 - W s p.2) inferInstance)
         (ℱ.productInit mΩ₀ s) (μ₀.prod P) := fun s t hst ↦ by
@@ -314,7 +317,7 @@ theorem prod_left (hW : IsFilteredPreBrownianReal ℱ W P) (mΩ₀ : MeasurableS
       rw [MeasurableSpace.comap_comp]; rfl
     rw [hcomp]
     exact Filtration.indep_comap_snd_productInit μ₀ hm (hW.indep_sub hst)
-  exact hadapt.isFilteredPreBrownianReal h0 hlaw hindep
+  exact hadapt.isFilteredPreBrownianReal hlaw hindep
 
 /-- Lifting the Brownian Itô integral along `Prod.snd` agrees up to `(μ₀.prod P)`-
 indistinguishability with evaluating `hW.itoIntegral H` on the second coordinate. -/
@@ -469,7 +472,8 @@ theorem IsFilteredIndepPreBrownian.prod_left (hB : IsFilteredIndepPreBrownian �
     IsFilteredIndepPreBrownian (ℱ.productInit mΩ₀) (fun i t (p : Ω₀ × Ω) ↦ B i t p.2)
       (μ₀.prod P) := by
   have := hB.isProbabilityMeasure
-  refine ⟨inferInstance, fun i ↦ ((hB.coord_isFilteredPreBrownianReal i).prod_left mΩ₀ μ₀).1,
+  refine ⟨inferInstance, fun i ↦
+      ((hB.coord_isFilteredPreBrownianReal i).prod_left mΩ₀ μ₀).toIsPreBrownianReal,
     fun i t ↦ (((hB.2.2.1 i t).stronglyMeasurable).productInit_snd mΩ₀).measurable,
     fun s t hst ↦ ⟨?_, ?_⟩⟩
   · have hi := (hB.2.2.2 hst).1

@@ -394,9 +394,9 @@ theorem flat_eq_iff_orderEmb {α β : Fin n → ℕ} :
     have hlen : (nonzeroRows α).card = (nonzeroRows β).card := by
       simpa [List.length_ofFn] using congrArg List.length h
     refine ⟨hlen, fun j ↦ ?_⟩
-    have hget := congrArg (fun l : List ℕ ↦ l[j.1]?) h
+    have hget := congrArg (fun l : List ℕ ↦ l[j.val]?) h
     simp only [List.getElem?_ofFn, j.isLt, dite_true,
-      show j.1 < (nonzeroRows β).card from hlen ▸ j.isLt, Option.some.injEq] at hget
+      show j.val < (nonzeroRows β).card from hlen ▸ j.isLt, Option.some.injEq] at hget
     exact hget
   · rintro ⟨hcard, hval⟩
     refine List.ext_getElem (by simp [hcard]) fun j hj1 hj2 ↦ ?_
@@ -609,11 +609,11 @@ theorem exists_mem_qlswap_of_mem_lswap {α γ : Fin n → ℕ} (hγ : γ ∈ lsw
       rw [hu_symm, hi_eq, hβ_posEmb]
     · have hu_not : u.symm i ∉ nonzeroRows γ := by
         intro hmem
-        have hstep : u (u.symm i) = (e_nz ⟨u.symm i, hmem⟩).1 := by
+        have hstep : u (u.symm i) = (e_nz ⟨u.symm i, hmem⟩).val := by
           simp only [u, Equiv.trans_apply, Equiv.sumCompl_symm_apply_of_pos hmem,
             Equiv.sumCongr_apply, Sum.map_inl, Equiv.sumCompl_apply_inl]
         rw [u.apply_symm_apply] at hstep
-        exact hi (hstep ▸ (e_nz ⟨u.symm i, hmem⟩).2)
+        exact hi (hstep ▸ (e_nz ⟨u.symm i, hmem⟩).property)
       have h0β : β i = 0 := by have := mt (mem_nonzeroRows_iff (α := β)).mpr hi; omega
       have h0γ : γ (u.symm i) = 0 := by have := mt (mem_nonzeroRows_iff (α := γ)).mpr hu_not; omega
       rw [h0β, h0γ]

@@ -37,6 +37,8 @@ uniqueness equivalence, and concrete non-vacuity witnesses on `ℝ` and `ℓ²(�
 
 * S. Hassi, Z. Sebestyén, and H. S. V. de Snoo, *Lebesgue type decompositions for linear
   relations and Ando's uniqueness criterion*, Acta Sci. Math. (Szeged) 84 (2018), 465–507.
+* Seppo Hassi, Henk de Snoo, *Lebesgue type decompositions and Radon-Nikodym derivatives for
+  pairs of bounded linear operators*, arXiv:2103.15699 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,7 +100,7 @@ private lemma closure_inf_orth_eq_of_le_closure_of_finiteDim {𝕜 F : Type*} [R
   let L₀ : Submodule 𝕜 ↥W := L.comap W.subtype
   have hD₀ : D₀.topologicalClosure = ⊤ := by
     rw [eq_top_iff]; rintro w -
-    have hw_cl : (w : F) ∈ closure (D : Set F) := by rw [← topologicalClosure_coe]; exact w.2
+    have hw_cl : (w : F) ∈ closure (D : Set F) := by rw [← topologicalClosure_coe]; exact w.property
     obtain ⟨u, hu, hulim⟩ := mem_closure_iff_seq_limit.mp hw_cl
     let v : ℕ → ↥W := fun n ↦ ⟨u n, le_topologicalClosure D (hu n)⟩
     have hvlim : Filter.Tendsto v Filter.atTop (nhds w) := tendsto_subtype_rng.mpr hulim
@@ -106,7 +108,8 @@ private lemma closure_inf_orth_eq_of_le_closure_of_finiteDim {𝕜 F : Type*} [R
     exact mem_closure_of_tendsto hvlim
       (Filter.Eventually.of_forall fun n ↦ (mem_comap (f := W.subtype)).mpr (hu n))
   let e : L₀ ≃ₗ[𝕜] L :=
-    { toFun := fun x ↦ ⟨(x : F), x.2⟩, invFun := fun y ↦ ⟨⟨(y : F), hL y.2⟩, y.2⟩
+    { toFun := fun x ↦ ⟨(x : F), x.property⟩, invFun :=
+        fun y ↦ ⟨⟨(y : F), hL y.property⟩, y.property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   have : FiniteDimensional 𝕜 L₀ := Module.Finite.equiv e.symm
@@ -121,7 +124,7 @@ private lemma closure_inf_orth_eq_of_le_closure_of_finiteDim {𝕜 F : Type*} [R
     rw [← topologicalClosure_coe, hW_eq, hL₀_orth]; exact hyL
   obtain ⟨v, hv, hvlim⟩ := mem_closure_iff_seq_limit.mp hw
   rw [← SetLike.mem_coe, topologicalClosure_coe]
-  refine mem_closure_of_tendsto (continuous_subtype_val.continuousAt.tendsto.comp hvlim)
+  refine mem_closure_of_tendsto (continuous_subtypeVal.continuousAt.tendsto.comp hvlim)
     (Filter.Eventually.of_forall fun n ↦ ?_)
   have hvn : v n ∈ D₀ ⊓ L₀ᗮ := hv n; rw [mem_inf, hL₀_orth] at hvn; exact ⟨hvn.2, hvn.1⟩
 
@@ -491,25 +494,25 @@ decompositions `(T₁, T₂)` of `T`. -/
 def relLebesgueDecompEquiv (T : Submodule 𝕜 (E × F)) :
     {L : Submodule 𝕜 F // T.IsRelLebesgueParam L} ≃
       {P : Submodule 𝕜 (E × F) × Submodule 𝕜 (E × F) // T.IsRelLebesgueDecomp P.1 P.2} where
-  toFun L := ⟨(T.relLebesgueRegOfParam L.1, T.relLebesgueSingOfParam L.1),
-    isRelLebesgueDecomp_of_param L.2⟩
-  invFun P := ⟨T.relLebesgueParamOfDecomp P.1.2,
-    (isRelLebesgueParam_and_eq_of_isRelLebesgueDecomp P.2).1⟩
-  left_inv L := Subtype.ext (relLebesgueParamOfDecomp_relLebesgueSingOfParam L.2)
+  toFun L := ⟨(T.relLebesgueRegOfParam L.val, T.relLebesgueSingOfParam L.val),
+    isRelLebesgueDecomp_of_param L.property⟩
+  invFun P := ⟨T.relLebesgueParamOfDecomp P.val.2,
+    (isRelLebesgueParam_and_eq_of_isRelLebesgueDecomp P.property).1⟩
+  left_inv L := Subtype.ext (relLebesgueParamOfDecomp_relLebesgueSingOfParam L.property)
   right_inv P := by
-    have h := isRelLebesgueParam_and_eq_of_isRelLebesgueDecomp P.2
+    have h := isRelLebesgueParam_and_eq_of_isRelLebesgueDecomp P.property
     exact Subtype.ext (Prod.ext h.2.2.1.symm h.2.2.2.symm)
 
 @[simp]
 theorem relLebesgueDecompEquiv_apply (T : Submodule 𝕜 (E × F))
     (L : {L : Submodule 𝕜 F // T.IsRelLebesgueParam L}) :
-    (T.relLebesgueDecompEquiv L).1 =
-      (T.relLebesgueRegOfParam L.1, T.relLebesgueSingOfParam L.1) := by rfl
+    (T.relLebesgueDecompEquiv L).val =
+      (T.relLebesgueRegOfParam L.val, T.relLebesgueSingOfParam L.val) := by rfl
 
 @[simp]
 theorem relLebesgueDecompEquiv_symm_apply (T : Submodule 𝕜 (E × F))
     (P : {P : Submodule 𝕜 (E × F) × Submodule 𝕜 (E × F) // T.IsRelLebesgueDecomp P.1 P.2}) :
-    (T.relLebesgueDecompEquiv.symm P).1 = T.relLebesgueParamOfDecomp P.1.2 := by rfl
+    (T.relLebesgueDecompEquiv.symm P).val = T.relLebesgueParamOfDecomp P.val.2 := by rfl
 
 /-- **Ando-type uniqueness criterion for Lebesgue-type decompositions:** five equivalent
 characterizations of uniqueness for Lebesgue-type decompositions of `T`. -/

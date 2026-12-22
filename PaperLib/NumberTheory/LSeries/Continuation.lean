@@ -13,7 +13,7 @@ import Mathlib.NumberTheory.Harmonic.ZetaAsymp
 import Mathlib.NumberTheory.LSeries.Linearity
 import TauCeti.NumberTheory.LSeries.Conjugate
 import TauCeti.NumberTheory.LSeries.Deriv
-import TauCeti.NumberTheory.LSeries.RiemannZeta
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 
 /-!
 # Algebra, Quotient Factorizations, and Differential Calculus of Analytic Continuations

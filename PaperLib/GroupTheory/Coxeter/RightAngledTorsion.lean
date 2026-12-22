@@ -82,6 +82,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
   §8.7–8.8 and Chapter 12, doi:10.1007/978-3-031-91303-7.
 * N. Bourbaki, *Lie Groups and Lie Algebras, Chapters 4–6*, Elements of Mathematics,
   Springer-Verlag, Berlin, 2002, ISBN 3-540-42650-7.
+* Tushar Kanta Naik, Neha Nanda, Mahender Singh, *Virtual planar braid groups and permutations*,
+  arXiv:2109.13035 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -212,7 +214,7 @@ pushout factor `Monoid.PushoutI.of false`. -/
 @[simp, grind =]
 theorem parabolicPushoutEquiv_apply_mem_left {X Y : Set B} (hXY : X ∪ Y = Set.univ)
     (hM : ∀ i ∈ X \ Y, ∀ j ∈ Y \ X, M i j = 0) (x : cs.parabolic X) :
-    parabolicPushoutEquiv cs hXY hM x.1 = Monoid.PushoutI.of false x :=
+    parabolicPushoutEquiv cs hXY hM x.val = Monoid.PushoutI.of false x :=
   (isPushoutSquare_parabolic cs hXY hM).mulEquiv_apply_left _ x
 
 /-- Applying `parabolicPushoutEquiv cs` to an element of `cs.parabolic Y` lands in the right
@@ -220,21 +222,21 @@ pushout factor `Monoid.PushoutI.of true`. -/
 @[simp, grind =]
 theorem parabolicPushoutEquiv_apply_mem_right {X Y : Set B} (hXY : X ∪ Y = Set.univ)
     (hM : ∀ i ∈ X \ Y, ∀ j ∈ Y \ X, M i j = 0) (y : cs.parabolic Y) :
-    parabolicPushoutEquiv cs hXY hM y.1 = Monoid.PushoutI.of true y :=
+    parabolicPushoutEquiv cs hXY hM y.val = Monoid.PushoutI.of true y :=
   (isPushoutSquare_parabolic cs hXY hM).mulEquiv_apply_right _ y
 
 /-- Applying `(parabolicPushoutEquiv cs).symm` to `Monoid.PushoutI.of false x` recovers `x.1`. -/
 @[simp, grind =]
 theorem parabolicPushoutEquiv_symm_of_false {X Y : Set B} (hXY : X ∪ Y = Set.univ)
     (hM : ∀ i ∈ X \ Y, ∀ j ∈ Y \ X, M i j = 0) (x : cs.parabolic X) :
-    (parabolicPushoutEquiv cs hXY hM).symm (Monoid.PushoutI.of false x) = x.1 :=
+    (parabolicPushoutEquiv cs hXY hM).symm (Monoid.PushoutI.of false x) = x.val :=
   (isPushoutSquare_parabolic cs hXY hM).mulEquiv_symm_apply_left _ x
 
 /-- Applying `(parabolicPushoutEquiv cs).symm` to `Monoid.PushoutI.of true y` recovers `y.1`. -/
 @[simp, grind =]
 theorem parabolicPushoutEquiv_symm_of_true {X Y : Set B} (hXY : X ∪ Y = Set.univ)
     (hM : ∀ i ∈ X \ Y, ∀ j ∈ Y \ X, M i j = 0) (y : cs.parabolic Y) :
-    (parabolicPushoutEquiv cs hXY hM).symm (Monoid.PushoutI.of true y) = y.1 :=
+    (parabolicPushoutEquiv cs hXY hM).symm (Monoid.PushoutI.of true y) = y.val :=
   (isPushoutSquare_parabolic cs hXY hM).mulEquiv_symm_apply_right _ y
 
 /-- Applying `(parabolicPushoutEquiv cs).symm` to a base element `Monoid.PushoutI.base _ z`
@@ -242,7 +244,7 @@ recovers `z.1`. -/
 @[simp, grind =]
 theorem parabolicPushoutEquiv_symm_base {X Y : Set B} (hXY : X ∪ Y = Set.univ)
     (hM : ∀ i ∈ X \ Y, ∀ j ∈ Y \ X, M i j = 0) (z : cs.parabolic (X ∩ Y)) :
-    (parabolicPushoutEquiv cs hXY hM).symm (Monoid.PushoutI.base _ z) = z.1 := by
+    (parabolicPushoutEquiv cs hXY hM).symm (Monoid.PushoutI.base _ z) = z.val := by
   rw [← Monoid.PushoutI.of_apply_eq_base _ false z, parabolicPushoutEquiv_symm_of_false]
   rfl
 
@@ -263,8 +265,8 @@ theorem finite_parabolic_of_setOf_isReflection_finite {J : Set B}
   have hfin : Finite ({t : W | cs.IsReflection t ∧ t ∈ cs.parabolic J}.powerset) :=
     hpow.to_subtype
   let f : cs.parabolic J → {t : W | cs.IsReflection t ∧ t ∈ cs.parabolic J}.powerset :=
-    fun v ↦ ⟨cs.leftInversions v.1, fun t ht ↦
-      ⟨cs.isReflection_of_mem_leftInversions ht, cs.leftInversions_subset_parabolic v.2 ht⟩⟩
+    fun v ↦ ⟨cs.leftInversions v.val, fun t ht ↦
+      ⟨cs.isReflection_of_mem_leftInversions ht, cs.leftInversions_subset_parabolic v.property ht⟩⟩
   refine Finite.of_injective f fun u v huv ↦ Subtype.ext ?_
   exact cs.leftInversions_injective (congrArg Subtype.val huv)
 
@@ -338,14 +340,14 @@ theorem exists_conj_mem_parabolic_finite_of_isOfFinOrder {w : W} (hw : IsOfFinOr
     exact hunion_fin.subset hsub
   have hrefl_fin : {t : W | cs.IsReflection t ∧ t ∈ cs.parabolic J}.Finite := by
     let g : {t : W | cs.IsReflection t ∧ t ∈ cs.parabolic J} → B →₀ ℝ := fun t ↦
-      (cs.reflectionOfPosRoot.symm ⟨u * t.1 * u⁻¹, t.2.1.conj u⟩).1
+      (cs.reflectionOfPosRoot.symm ⟨u * t.val * u⁻¹, t.property.1.conj u⟩).val
     have hg_inj : Function.Injective g := by
       intro t₁ t₂ h
-      have hsub : cs.reflectionOfPosRoot.symm ⟨u * t₁.1 * u⁻¹, t₁.2.1.conj u⟩ =
-          cs.reflectionOfPosRoot.symm ⟨u * t₂.1 * u⁻¹, t₂.2.1.conj u⟩ := Subtype.ext h
+      have hsub : cs.reflectionOfPosRoot.symm ⟨u * t₁.val * u⁻¹, t₁.property.1.conj u⟩ =
+          cs.reflectionOfPosRoot.symm ⟨u * t₂.val * u⁻¹, t₂.property.1.conj u⟩ := Subtype.ext h
       have hval := congrArg Subtype.val (cs.reflectionOfPosRoot.symm.injective hsub)
       dsimp only at hval
-      have hconj : t₁.1 = t₂.1 := by
+      have hconj : t₁.val = t₂.val := by
         have h1 := congrArg (fun x ↦ u⁻¹ * x * u) hval
         simpa [mul_assoc] using h1
       exact Subtype.ext hconj
@@ -354,18 +356,19 @@ theorem exists_conj_mem_parabolic_finite_of_isOfFinOrder {w : W} (hw : IsOfFinOr
       intro ⟨t, ht_refl, ht_mem⟩
       let β : cs.posGeometricRoots :=
         cs.reflectionOfPosRoot.symm ⟨u * t * u⁻¹, ht_refl.conj u⟩
-      refine ⟨β.2, ?_⟩
+      refine ⟨β.property, ?_⟩
       have hβ_eq : (cs.reflectionOfPosRoot β : W) = u * t * u⁻¹ :=
         congrArg Subtype.val (cs.reflectionOfPosRoot.apply_symm_apply ⟨u * t * u⁻¹, ht_refl.conj u⟩)
       have hfix : cs.dualRepresentation (u * t * u⁻¹) ψ = ψ :=
         cs.mem_dualStabilizer_iff.mp (hstab_eq ▸ Subgroup.mem_map.mpr ⟨t, ht_mem, rfl⟩)
-      have hstab_eval : cs.dualRepresentation (u * t * u⁻¹) ψ β.1 = ψ β.1 :=
-        LinearMap.congr_fun hfix β.1
-      have hβ_root : β.1 ∈ cs.geometricRoots := cs.posGeometricRoots_subset_geometricRoots β.2
+      have hstab_eval : cs.dualRepresentation (u * t * u⁻¹) ψ β.val = ψ β.val :=
+        LinearMap.congr_fun hfix β.val
+      have hβ_root : β.val ∈ cs.geometricRoots :=
+          cs.posGeometricRoots_subset_geometricRoots β.property
       rw [cs.dualRepresentation_apply, (ht_refl.conj u).inv, ← hβ_eq,
         cs.geometricRepresentation_reflectionOfPosRoot_apply,
         cs.geometricForm_self_of_mem_geometricRoots hβ_root, mul_one,
-        show β.1 - (2 : ℝ) • β.1 = -β.1 by module, map_neg] at hstab_eval
+        show β.val - (2 : ℝ) • β.val = -β.val by module, map_neg] at hstab_eval
       linarith
     have hsub_fin : Finite {t : W | cs.IsReflection t ∧ t ∈ cs.parabolic J} :=
       have : Finite {β ∈ cs.posGeometricRoots | ψ β = 0} := hzero_fin.to_subtype

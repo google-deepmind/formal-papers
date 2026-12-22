@@ -4,7 +4,10 @@ public import PaperLib.Analysis.FractionalSobolev.HarmonicMorseStability
 
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.Calculus.MeanValue
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Linearized Coercivity for Harmonic Ground States
@@ -38,8 +41,8 @@ strictly under standard Lean axioms `[propext, Classical.choice, Quot.sound]`.
   fractional Schrödinger equation*, J. Evol. Equ. **21** (2021), 671–697.
 
 *:
-  * `\label{thm:hlc-lminus-coercive}`: `exists_pos_coercive_imagForm`.
-  * `\label{thm:hlc-lplus-coercive}`: `harmonicLinearizedForm_deriv_eq_inner`,
+  * `exists_pos_coercive_imagForm`.
+  * `harmonicLinearizedForm_deriv_eq_inner`,
     `exists_pos_coercive_realForm_of_neg_slope`, `exists_neg_dir_and_coercive_of_pos_slope`.
 -/
 

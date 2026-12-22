@@ -3,7 +3,9 @@ module
 public import PaperLib.Analysis.NonlinearPotentialPDE.RadialExcessEstimate
 public import PaperLib.Analysis.NonlinearPotentialPDE.RadialSecantBounds
 import TauCeti.Analysis.PDE.Regularity.ConstantCoefficientDecay
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.InnerProduct
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.OpenPos
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
@@ -39,13 +41,6 @@ namespace TauCeti.PDE
 section Helpers
 
 variable {n : ℕ}
-
-private lemma matrixBilinearForm_smul (c : ℝ)
-    (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)
-    (η ζ : EuclideanSpace ℝ (Fin (n + 1))) :
-    matrixBilinearForm (c • A) η ζ = c * matrixBilinearForm A η ζ := by
-  rw [matrixBilinearForm_apply, matrixBilinearForm_apply, Matrix.smul_mulVec, dotProduct_smul,
-    smul_eq_mul]
 
 private lemma μ_le_ratio_rpow' {θLo : ℝ} (w : RadialEllipticWeight) (hwLo : w.θLo ≤ θLo)
     {s M : ℝ} (hs : 0 < s) (hsM : s ≤ M) :
@@ -108,7 +103,7 @@ private lemma uniformlyEllipticOn_frozen_diffMatrix {θLo θHi c₀ : ℝ}
     calc (1 - θLo) * c₀ ^ θHi ≤ (1 + θHi) * 1 := by gcongr
       _ ≤ (1 + θHi) * (1 / c₀) ^ θLo := by gcongr
   refine uniformlyEllipticOn_iff.mpr ⟨hlo_pos, hle_hi, fun _ _ ↦ ⟨fun η ↦ ?_, fun η ζ ↦ ?_⟩⟩
-  · rw [← matrixBilinearForm_self, matrixBilinearForm_smul, w.matrixBilinearForm_diffMatrix]
+  · rw [← matrixBilinearForm_self, matrixBilinearForm_smul_apply, w.matrixBilinearForm_diffMatrix]
     have hμ_ge1 := μ_ge_ratio_rpow' w hwHi hξ₀_pos hξ₀_le
     have hdiv : c₀ ≤ ‖ξ₀‖ / M := (le_div_iff₀ hM).mpr hξ₀_ge
     have hpow : c₀ ^ θHi ≤ (‖ξ₀‖ / M) ^ θHi := Real.rpow_le_rpow hc₀.le hdiv hθHi
@@ -122,7 +117,7 @@ private lemma uniformlyEllipticOn_frozen_diffMatrix {θLo θHi c₀ : ℝ}
             exact w.one_sub_θ_lo_pos.le
       _ ≤ (w.μ (M ^ 2))⁻¹ * ⟪η, w.fluxDeriv ξ₀ η⟫_ℝ :=
             mul_le_mul_of_nonneg_left (w.inner_fluxDeriv_bounds ξ₀ η).1 (by positivity)
-  · rw [← matrixBilinearForm_apply, matrixBilinearForm_smul, w.matrixBilinearForm_diffMatrix,
+  · rw [← matrixBilinearForm_apply, matrixBilinearForm_smul_apply, w.matrixBilinearForm_diffMatrix,
       abs_mul, abs_of_pos (inv_pos.mpr hμM)]
     have hμ_le1 := μ_le_ratio_rpow' w hwLo hξ₀_pos hξ₀_le
     have hdiv : M / ‖ξ₀‖ ≤ 1 / c₀ := by
@@ -209,32 +204,6 @@ private lemma setAverage_norm_sub_sq_le_sq {y : EuclideanSpace ℝ (Fin (n + 1))
       ≤ (volume.real (ball y r))⁻¹ * (M ^ 2 * volume.real (ball y r)) :=
         mul_le_mul_of_nonneg_left hle (by positivity)
     _ = M ^ 2 := by field_simp [hvol_pos.ne']
-
-private lemma norm_setAverage_le_of_norm_le {y : EuclideanSpace ℝ (Fin (n + 1))} {r M : ℝ}
-    (hr : 0 < r) (hM : 0 ≤ M)
-    {f : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    (hf : ContinuousOn f (closedBall y r)) (hfM : ∀ x ∈ ball y r, ‖f x‖ ≤ M) :
-    ‖⨍ z in ball y r, f z‖ ≤ M := by
-  have h1 := norm_setAverage_sub_sq_le hr hf 0
-  simp only [sub_zero] at h1
-  have hvol_pos : 0 < volume.real (ball y r) := measureReal_ball_pos volume y hr
-  have hint : IntegrableOn (fun x ↦ ‖f x‖ ^ 2) (ball y r) volume :=
-    ((hf.norm.pow 2).integrableOn_compact (μ := volume) (isCompact_closedBall y r)).mono_set
-      ball_subset_closedBall
-  have hle : ⨍ x in ball y r, ‖f x‖ ^ 2 ≤ M ^ 2 := by
-    rw [setAverage_eq, smul_eq_mul]
-    have hi : ∫ x in ball y r, ‖f x‖ ^ 2 ≤ M ^ 2 * volume.real (ball y r) := by
-      calc ∫ x in ball y r, ‖f x‖ ^ 2
-          ≤ ∫ _ in ball y r, M ^ 2 :=
-            setIntegral_mono_on hint (integrableOn_const (hs := measure_ball_lt_top.ne))
-              measurableSet_ball fun x hx ↦ pow_le_pow_left₀ (norm_nonneg _) (hfM x hx) 2
-        _ = M ^ 2 * volume.real (ball y r) := by rw [setIntegral_const, smul_eq_mul, mul_comm]
-    calc (volume.real (ball y r))⁻¹ * ∫ x in ball y r, ‖f x‖ ^ 2
-        ≤ (volume.real (ball y r))⁻¹ * (M ^ 2 * volume.real (ball y r)) :=
-          mul_le_mul_of_nonneg_left hi (by positivity)
-      _ = M ^ 2 := by field_simp [hvol_pos.ne']
-  have hsq : ‖⨍ z in ball y r, f z‖ ^ 2 ≤ M ^ 2 := h1.trans hle
-  nlinarith [norm_nonneg (⨍ z in ball y r, f z)]
 
 private lemma setAverage_ball_le_ratio_mul {y : EuclideanSpace ℝ (Fin (n + 1))} {ρ r : ℝ}
     (hρ : 0 < ρ) (hρr : ρ ≤ r) {g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
@@ -448,7 +417,7 @@ theorem exists_caseB_one_step_decay {θLo θHi c₀ C₂ : ℝ}
       rw [W1p.gradient_ofTestFunctionₗ]
       filter_upwards [gradientTestFunctionLp_apply_ae (mu := volume) (Omega := V) 2 φ,
         hu_grad] with x hφx hux
-      rw [hφx, hux, matrixBilinearForm_smul, w.matrixBilinearForm_diffMatrix,
+      rw [hφx, hux, matrixBilinearForm_smul_apply, w.matrixBilinearForm_diffMatrix,
         real_inner_smul_left, real_inner_comm]
     rw [hL]
     have hgrad_φ_cont : Continuous (∇ (φ : _ → ℝ)) :=
@@ -844,8 +813,7 @@ theorem exists_caseB_excess_decay {θLo θHi c₀ C₂ : ℝ}
         by_cases hk0 : k = 0
         · simp only [ξseq, hk0, ↓reduceIte]; exact hξ₀_le
         · simp only [ξseq, hk0, ↓reduceIte]
-          exact norm_setAverage_le_of_norm_le (hrseq_pos k) hM.le
-            (hgrad_c1.continuousOn.mono (hcl_sub k)) fun x hx ↦ hMbound x (hball_sub k hx)
+          exact norm_setAverage_le_of_norm_le_const hM.le fun x hx ↦ hMbound x (hball_sub k hx)
       have hEk_le_η₁ : ⨍ x in ball y (rseq k), ‖∇ hcl x - ξseq k‖ ^ 2 ≤ η₁ * M ^ 2 := by
         calc ⨍ x in ball y (rseq k), ‖∇ hcl x - ξseq k‖ ^ 2
             ≤ (1 / 4 : ℝ) ^ k * ηB * M ^ 2 := hEk

@@ -4,7 +4,7 @@ public import PaperLib.Optimization.SumOfSquares.SOSConvex
 
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.RingTheory.MvPolynomial.Homogeneous
-import TauCeti.RingTheory.MvPolynomial.Evaluation.Finite
+import TauCeti.Algebra.MvPolynomial.Funext
 
 /-!
 # Closedness of Bounded-Degree Sum-of-Squares Cones and Gram-Norm Coercivity
@@ -54,6 +54,11 @@ sum-of-squares (SOS) cones and realizes them as `ProperCone`s in coefficient spa
   `Optimization.SumOfSquares.coeffVec_X_zero_notMem_boundedDegreeSOSProperCone`,
   `Optimization.SumOfSquares.coeffVec_X_zero_mul_X_one_notMem_boundedDegreeSOSProperCone`,
   `Optimization.SumOfSquares.not_isSumSq_X_zero_cube_add_X_one_sq`.
+
+## References
+
+* Albert Alcalde, Giovanni Fantuzzi, *Data-driven discovery of polynomial ODEs with provably
+  bounded solutions*, arXiv:2604.26933 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -64,23 +69,6 @@ open scoped Matrix
 /-! ### Even degree of globally nonnegative polynomials -/
 
 namespace MvPolynomial
-
-private lemma eval_smul_of_isHomogeneous {σ : Type*} {p : MvPolynomial σ ℝ} {k : ℕ}
-    (hp : p.IsHomogeneous k) (t : ℝ) (x : σ → ℝ) :
-    eval (t • x) p = t ^ k * eval x p := by
-  classical
-  change eval₂ (RingHom.id ℝ) (t • x) p = t ^ k * eval₂ (RingHom.id ℝ) x p
-  rw [eval₂_eq, eval₂_eq, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun d hd ↦ ?_
-  have hdeg : ∑ i ∈ d.support, d i = k := by
-    have hmem := hp (mem_support_iff.mp hd)
-    simpa only [Finsupp.weight_apply, Pi.one_apply, smul_eq_mul, mul_one, Finsupp.sum] using hmem
-  have hprod : ∏ i ∈ d.support, (t * x i) ^ d i = t ^ k * ∏ i ∈ d.support, x i ^ d i := by
-    simp_rw [mul_pow]
-    rw [Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, hdeg]
-  simp only [RingHom.id_apply, Pi.smul_apply, smul_eq_mul]
-  rw [hprod]
-  ring
 
 /-- Every multivariate real polynomial that is everywhere nonnegative on `σ → ℝ` has even total
 degree. -/
@@ -139,7 +127,7 @@ theorem even_totalDegree_of_forall_eval_nonneg {σ : Type*} {p : MvPolynomial σ
     have hp_sum := sum_homogeneousComponent p
     conv_lhs => rw [← hp_sum, map_sum]
     have hterm : ∀ k, eval (t • x₀) (homogeneousComponent k p) = t ^ k * c k := fun k ↦
-      eval_smul_of_isHomogeneous (homogeneousComponent_isHomogeneous k p) t x₀
+      (homogeneousComponent_isHomogeneous k p).eval_smul t x₀
     simp_rw [hterm]
     exact Finset.sum_range_succ _ n
   have hlow_bound : ∑ k ∈ Finset.range n, t ^ k * c k ≤ R ^ (n - 1) * A := by
@@ -212,25 +200,25 @@ variable {σ : Type*}
 /-- Coefficient extraction linear map `p ↦ (α ↦ p.coeff α.1)` from `MvPolynomial σ ℝ` to
 `BoundedDegreeIndex σ D → ℝ`. -/
 noncomputable def coeffVec (D : ℕ) : MvPolynomial σ ℝ →ₗ[ℝ] (BoundedDegreeIndex σ D → ℝ) where
-  toFun p α := p.coeff α.1
+  toFun p α := p.coeff α.val
   map_add' _ _ := by ext; simp
   map_smul' _ _ := by ext; simp
 
 /-- Definitional formula for `Optimization.SumOfSquares.coeffVec`. -/
 theorem coeffVec_def (D : ℕ) (p : MvPolynomial σ ℝ) :
-    coeffVec D p = fun α ↦ p.coeff α.1 := rfl
+    coeffVec D p = fun α ↦ p.coeff α.val := rfl
 
 /-- Component evaluation formula for `Optimization.SumOfSquares.coeffVec`. -/
 @[simp, grind =] lemma coeffVec_apply (D : ℕ) (p : MvPolynomial σ ℝ)
     (α : BoundedDegreeIndex σ D) :
-    coeffVec D p α = p.coeff α.1 := rfl
+    coeffVec D p α = p.coeff α.val := rfl
 
 /-- Linear map `c ↦ ∑ α : BoundedDegreeIndex σ D, C (c α) * monomial α.1 1` reconstructing a
 polynomial of total degree at most `D` from its coefficient vector on `BoundedDegreeIndex σ D`. -/
 noncomputable def coeffPoly [Finite σ] (D : ℕ) :
     (BoundedDegreeIndex σ D → ℝ) →ₗ[ℝ] MvPolynomial σ ℝ where
   toFun c :=
-    ∑ α ∈ (Finsupp.finite_of_degree_le D (σ := σ)).fintype.elems, C (c α) * monomial α.1 1
+    ∑ α ∈ (Finsupp.finite_of_degree_le D (σ := σ)).fintype.elems, C (c α) * monomial α.val 1
   map_add' _ _ := by
     simp only [Pi.add_apply, map_add, add_mul, Finset.sum_add_distrib]
   map_smul' _ _ := by
@@ -239,7 +227,7 @@ noncomputable def coeffPoly [Finite σ] (D : ℕ) :
 
 /-- Definitional formula for `Optimization.SumOfSquares.coeffPoly` when `[Fintype σ]`. -/
 theorem coeffPoly_def [Fintype σ] (D : ℕ) (c : BoundedDegreeIndex σ D → ℝ) :
-    coeffPoly D c = ∑ α : BoundedDegreeIndex σ D, C (c α) * monomial α.1 1 := by
+    coeffPoly D c = ∑ α : BoundedDegreeIndex σ D, C (c α) * monomial α.val 1 := by
   dsimp only [coeffPoly, LinearMap.coe_mk, AddHom.coe_mk]
   rw [show (Finsupp.finite_of_degree_le D (σ := σ)).fintype =
     instFintypeBoundedDegreeIndex D from Subsingleton.elim _ _]
@@ -247,7 +235,7 @@ theorem coeffPoly_def [Fintype σ] (D : ℕ) (c : BoundedDegreeIndex σ D → �
 
 /-- Evaluation formula for `Optimization.SumOfSquares.coeffPoly`. -/
 @[simp] theorem coeffPoly_apply [Fintype σ] (D : ℕ) (c : BoundedDegreeIndex σ D → ℝ) :
-    coeffPoly D c = ∑ α : BoundedDegreeIndex σ D, C (c α) * monomial α.1 1 :=
+    coeffPoly D c = ∑ α : BoundedDegreeIndex σ D, C (c α) * monomial α.val 1 :=
   coeffPoly_def D c
 
 /-- Extracting the `α`-th monomial coefficient of `coeffPoly D c` recovers `c ⟨α, _⟩` when
@@ -264,11 +252,11 @@ theorem coeffPoly_def [Fintype σ] (D : ℕ) (c : BoundedDegreeIndex σ D → �
     · simp
     · intro β _ hβα
       simp only [ite_eq_right_iff]
-      exact fun heq ↦ absurd (Subtype.ext heq) hβα
+      exact fun heq ↦ absurd (Subtype.ext heq.symm) hβα
     · intro hmem
       exact absurd (Finset.mem_univ _) hmem
   · refine Finset.sum_eq_zero fun β _ ↦ ?_
-    have hne : β.1 ≠ α := fun heq ↦ h (heq ▸ β.2)
+    have hne : α ≠ β.val := fun heq ↦ h (heq.symm ▸ β.property)
     simp [hne]
 
 /-- Every polynomial in the range of `coeffPoly D` has total degree at most `D`. -/
@@ -279,24 +267,24 @@ theorem coeffPoly_totalDegree_le [Finite σ] (D : ℕ) (c : BoundedDegreeIndex �
   refine (MvPolynomial.totalDegree_finsetSum Finset.univ _).trans (Finset.sup_le fun α _ ↦ ?_)
   exact (totalDegree_mul _ _).trans <| by
     rw [totalDegree_C, zero_add]
-    exact (totalDegree_monomial_le α.1 1).trans α.2
+    exact (totalDegree_monomial_le α.val 1).trans α.property
 
 /-- `Optimization.SumOfSquares.coeffPoly D` is injective. -/
 theorem coeffPoly_injective [Finite σ] (D : ℕ) :
     Function.Injective (coeffPoly (σ := σ) D) := by
   intro c₁ c₂ h
   ext α
-  have hα := congrArg (fun p : MvPolynomial σ ℝ ↦ p.coeff α.1) h
+  have hα := congrArg (fun p : MvPolynomial σ ℝ ↦ p.coeff α.val) h
   rw [coeff_coeffPoly, coeff_coeffPoly] at hα
   split_ifs at hα with hdeg
   · exact hα
-  · exact absurd α.2 hdeg
+  · exact absurd α.property hdeg
 
 /-- Reconstructing a polynomial `p` of total degree at most `D` from its coefficient vector
 recovers `p`. -/
 theorem coeffPoly_coeff_eq_self [Finite σ] {D : ℕ} {p : MvPolynomial σ ℝ}
     (hp : p.totalDegree ≤ D) :
-    coeffPoly D (fun α ↦ p.coeff α.1) = p := by
+    coeffPoly D (fun α ↦ p.coeff α.val) = p := by
   ext α
   rw [coeff_coeffPoly]
   split_ifs with h
@@ -310,7 +298,7 @@ theorem coeffPoly_coeff_eq_self [Finite σ] {D : ℕ} {p : MvPolynomial σ ℝ}
   rw [coeffVec_apply, coeff_coeffPoly]
   split_ifs with hdeg
   · rfl
-  · exact absurd α.2 hdeg
+  · exact absurd α.property hdeg
 
 /-- Reconstructing `coeffPoly D (coeffVec D p)` recovers `p` whenever `p.totalDegree ≤ D`. -/
 theorem coeffPoly_coeffVec_eq_self [Finite σ] {D : ℕ} {p : MvPolynomial σ ℝ}
@@ -321,7 +309,7 @@ theorem coeffPoly_coeffVec_eq_self [Finite σ] {D : ℕ} {p : MvPolynomial σ �
 /-- Pointwise evaluation formula for `Optimization.SumOfSquares.coeffPoly`. -/
 theorem eval_coeffPoly [Fintype σ] (D : ℕ) (c : BoundedDegreeIndex σ D → ℝ) (x : σ → ℝ) :
     eval x (coeffPoly D c) =
-      ∑ α : BoundedDegreeIndex σ D, c α * eval x (monomial α.1 1) := by
+      ∑ α : BoundedDegreeIndex σ D, c α * eval x (monomial α.val 1) := by
   simp [coeffPoly_apply]
 
 /-- Pointwise evaluation of `coeffPoly D c` equals the dot product against `monomialVec D x`. -/
@@ -350,19 +338,19 @@ theorem eq_zero_of_posSemidef_of_gramPoly_eq_zero {d : ℕ}
       rw [star_trivial, ← eval_gramPoly Q x, hgram, map_zero]
     exact hQ.dotProduct_mulVec_zero_iff.mp hdot
   ext α β
-  have hpoly : (∑ γ : BoundedDegreeIndex σ d, C (Q α γ) * monomial γ.1 (1 : ℝ)) = 0 := by
+  have hpoly : (∑ γ : BoundedDegreeIndex σ d, C (Q α γ) * monomial γ.val (1 : ℝ)) = 0 := by
     refine MvPolynomial.funext fun x ↦ ?_
     have hrow := congrFun (hmul x) α
     simp only [Matrix.mulVec, dotProduct, Pi.zero_apply] at hrow
     simp only [map_sum, map_mul, eval_C, eval_monomial_eq_monomialVec, map_zero]
     exact hrow
-  have hcoeff : (coeffPoly d (fun γ ↦ Q α γ)).coeff β.1 = 0 := by
+  have hcoeff : (coeffPoly d (fun γ ↦ Q α γ)).coeff β.val = 0 := by
     rw [coeffPoly_apply, hpoly]
     simp
   rw [coeff_coeffPoly] at hcoeff
   split_ifs at hcoeff with hdeg
   · exact hcoeff
-  · exact absurd β.2 hdeg
+  · exact absurd β.property hdeg
 
 /-- **Gram-Norm Coercivity on PSD Matrices**: for every `d : ℕ` and `[Fintype σ]`, there exists a
 finite evaluation grid `T : Finset (σ → ℝ)` and a constant `c > 0` such that
@@ -373,9 +361,15 @@ theorem exists_pos_norm_le_sum_eval_gramPoly (d : ℕ) :
       ∀ Q ∈ ProperCone.psdCone (BoundedDegreeIndex σ d),
         c * ‖Q‖ ≤ ∑ x ∈ T, eval x (gramPoly Q.toMatrix) := by
   classical
-  obtain ⟨T, -, hT⟩ :=
-    TauCeti.exists_finset_eq_zero_iff_forall_eval_eq_zero_of_totalDegree_le (σ := σ) (R := ℝ)
-      (2 * d) (fun _ ↦ Set.univ) (fun _ ↦ Set.infinite_univ)
+  let T : Finset (σ → ℝ) :=
+    (Fintype.piFinset fun _ : σ ↦ Finset.range (2 * d + 1)).image (fun x i ↦ (x i : ℝ))
+  have hT : ∀ p : MvPolynomial σ ℝ, p.totalDegree ≤ 2 * d →
+      (∀ x ∈ T, eval x p = 0) → p = 0 := fun p hdeg hzero ↦ by
+    by_contra hp
+    obtain ⟨x, hx, hne⟩ := MvPolynomial.exists_natCast_eval_ne_zero_of_degreeOf_le hp
+      (B := fun _ ↦ 2 * d) (fun i ↦ (MvPolynomial.degreeOf_le_totalDegree p i).trans hdeg)
+    exact hne (hzero _ (Finset.mem_image.mpr ⟨x, Fintype.mem_piFinset.mpr fun i ↦
+      Finset.mem_range.mpr (Nat.lt_succ_of_le (hx i)), rfl⟩))
   let E := Matrix.SymmFrobenius (BoundedDegreeIndex σ d)
   let K := ProperCone.psdCone (BoundedDegreeIndex σ d)
   let Φ : E →ₗ[ℝ] ℝ :=
@@ -419,7 +413,7 @@ theorem exists_pos_norm_le_sum_eval_gramPoly (d : ℕ) :
       (Finset.sum_eq_zero_iff_of_nonneg fun x _ ↦
         (isBoundedDegreeSOS_gramPoly_of_posSemidef hQ_min_psd).eval_nonneg x).mp hsum0
     have hgram0 : gramPoly Q_min.toMatrix = 0 :=
-      (hT (gramPoly Q_min.toMatrix) (gramPoly_totalDegree_le _)).mpr hzero_on_T
+      hT (gramPoly Q_min.toMatrix) (gramPoly_totalDegree_le _) hzero_on_T
     have hmat0 : Q_min.toMatrix = 0 := eq_zero_of_posSemidef_of_gramPoly_eq_zero hQ_min_psd hgram0
     have hQ0 : Q_min = 0 := Matrix.SymmFrobenius.toMatrix_eq_zero_iff.mp hmat0
     have hnorm1 := hQ_min_mem.1
@@ -529,7 +523,7 @@ total degree `≤ D` whose coefficients on `BoundedDegreeIndex σ D` depend cont
 then `{x : X | IsBoundedDegreeSOS d (p x)}` is closed in `X`. -/
 theorem isClosed_setOf_isBoundedDegreeSOS_of_continuous_coeff {X σ : Type*} [TopologicalSpace X]
     [Finite σ] (d D : ℕ) {p : X → MvPolynomial σ ℝ} (hdeg : ∀ x, (p x).totalDegree ≤ D)
-    (hcont : ∀ α : BoundedDegreeIndex σ D, Continuous fun x ↦ (p x).coeff α.1) :
+    (hcont : ∀ α : BoundedDegreeIndex σ D, Continuous fun x ↦ (p x).coeff α.val) :
     IsClosed {x : X | IsBoundedDegreeSOS d (p x)} := by
   let F : X → (BoundedDegreeIndex σ D → ℝ) := fun x ↦ coeffVec D (p x)
   have hF_cont : Continuous F := continuous_pi hcont
@@ -558,7 +552,7 @@ theorem isClosed_setOf_isSumSq_coeffPoly (σ : Type*) [Finite σ] (D : ℕ) :
 continuous coefficients on `BoundedDegreeIndex σ D`, `{x : X | IsSumSq (p x)}` is closed in `X`. -/
 theorem isClosed_setOf_isSumSq_of_continuous_coeff {X σ : Type*} [TopologicalSpace X] [Finite σ]
     (D : ℕ) {p : X → MvPolynomial σ ℝ} (hdeg : ∀ x, (p x).totalDegree ≤ D)
-    (hcont : ∀ α : BoundedDegreeIndex σ D, Continuous fun x ↦ (p x).coeff α.1) :
+    (hcont : ∀ α : BoundedDegreeIndex σ D, Continuous fun x ↦ (p x).coeff α.val) :
     IsClosed {x : X | IsSumSq (p x)} := by
   have heq :
       {x : X | IsSumSq (p x)} = {x : X | IsBoundedDegreeSOS (D / 2) (p x)} := by
@@ -583,7 +577,7 @@ noncomputable def boundedDegreeSOSProperCone (σ : Type*) [Finite σ] (d : ℕ) 
     simp only [Set.mem_ofPred_eq] at ha ⊢
     change IsBoundedDegreeSOS d (coeffPoly (2 * d) ((r : ℝ) • a))
     rw [map_smul]
-    exact ha.smul r.2
+    exact ha.smul r.val_nonneg
   isClosed' := isClosed_setOf_isBoundedDegreeSOS_coeffPoly σ d (2 * d)
 
 /-- Definitional carrier equality for `Optimization.SumOfSquares.boundedDegreeSOSProperCone`. -/
@@ -694,15 +688,13 @@ theorem not_isSumSq_X_zero_cube_add_X_one_sq :
   have hdeg_ge : 3 ≤ p.totalDegree := by
     let α : Fin 2 →₀ ℕ := Finsupp.single 0 3
     have hcoeff : p.coeff α = 1 := by
-      have heq : (Finsupp.single (0 : Fin 2) 3 : Fin 2 →₀ ℕ) = α := rfl
-      have hne : (Finsupp.single (1 : Fin 2) 2 : Fin 2 →₀ ℕ) ≠ α := by
+      have hne : α ≠ Finsupp.single (1 : Fin 2) 2 := by
         intro hcon
         have h0 := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) hcon
         simp [α] at h0
       dsimp only [p]
-      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, X_pow_eq_monomial, X_pow_eq_monomial,
-        coeff_monomial, coeff_monomial]
-      simp [heq, hne]
+      rw [AddMonoidAlgebra.coeff_add, add_apply, X_pow_eq_monomial, X_pow_eq_monomial,
+        coeff_monomial, coeff_monomial, ite_eq_left rfl, ite_eq_right hne, add_zero]
     have hsupp : α ∈ p.support := mem_support_iff.mpr (by rw [hcoeff]; exact one_ne_zero)
     have hle := MvPolynomial.le_totalDegree hsupp
     simpa [α] using hle

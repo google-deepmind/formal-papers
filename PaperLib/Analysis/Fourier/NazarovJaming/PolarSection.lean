@@ -78,12 +78,13 @@ lemma Lp_fourierTransform_comp_linearIsometry (e : E ≃ₗᵢ[ℝ] F)
         (⇑(Lp.compMeasurePreservingₗᵢ ℂ e e.measurePreserving (φ.toLp 2 volume)) : E → ℂ) =ᵐ[volume]
           fun x ↦ φ (e x) := by
       have h1 := Lp.coeFn_compMeasurePreserving (φ.toLp 2 volume) e.measurePreserving
-      have h2 := e.measurePreserving.quasiMeasurePreserving.ae_eq_comp (φ.coeFn_toLp 2 volume)
+      have h2 := e.measurePreserving.quasiMeasurePreserving.ae_eq_comp
+        (φ.coeFn_toLp (p := 2) two_ne_zero volume)
       exact h1.trans h2
     have hφe_int : Integrable (fun x : E ↦ φ (e x)) volume :=
       e.measurePreserving.integrable_comp_of_integrable φ.integrable
     have hφe_memLp : MemLp (fun x : E ↦ φ (e x)) 2 volume :=
-      (φ.memLp 2 volume).comp_measurePreserving e.measurePreserving
+      (φ.memLp 2 two_ne_zero volume).comp_measurePreserving e.measurePreserving
     have hlhs_eq :
         Lp.compMeasurePreservingₗᵢ ℂ e e.measurePreserving (φ.toLp 2 volume) =
           hφe_memLp.toLp (fun x ↦ φ (e x)) := by
@@ -102,7 +103,8 @@ lemma Lp_fourierTransform_comp_linearIsometry (e : E ≃ₗᵢ[ℝ] F)
         SchwartzMap.toLp_fourier_eq (E := F) (F := ℂ) φ
       rw [hsch]
       have h1 := Lp.coeFn_compMeasurePreserving ((𝓕 φ).toLp 2 volume) e.measurePreserving
-      have h2 := e.measurePreserving.quasiMeasurePreserving.ae_eq_comp ((𝓕 φ).coeFn_toLp 2 volume)
+      have h2 := e.measurePreserving.quasiMeasurePreserving.ae_eq_comp
+        ((𝓕 φ).coeFn_toLp (p := 2) two_ne_zero volume)
       refine (h1.trans h2).trans (Eventually.of_forall fun x ↦ ?_)
       exact congrFun (SchwartzMap.fourier_coe φ) (e x)
     refine Lp.ext ?_
@@ -133,12 +135,13 @@ lemma Lp_fourierTransform_fourierTransform (f : Lp (α := E) ℂ 2 volume) :
       SchwartzMap.toLp_fourier_eq (E := E) (F := ℂ) (𝓕 φ)
     rw [h1, h2]
     refine Lp.ext ?_
-    have hlhs := (𝓕 (𝓕 φ)).coeFn_toLp 2 volume
+    have hlhs := (𝓕 (𝓕 φ)).coeFn_toLp (p := 2) two_ne_zero volume
     have hrhs :
         (⇑(Lp.compMeasurePreservingₗᵢ ℂ (- ·) negE.measurePreserving (φ.toLp 2 volume)) : E → ℂ)
           =ᵐ[volume] fun x ↦ φ (-x) :=
       (Lp.coeFn_compMeasurePreserving (φ.toLp 2 volume) negE.measurePreserving).trans
-        (negE.measurePreserving.quasiMeasurePreserving.ae_eq_comp (φ.coeFn_toLp 2 volume))
+        (negE.measurePreserving.quasiMeasurePreserving.ae_eq_comp
+          (φ.coeFn_toLp (p := 2) two_ne_zero volume))
     filter_upwards [hlhs, hrhs] with x hx1 hx2
     rw [hx1, hx2]
     have hinv : ((𝓕 (𝓕 φ) : SchwartzMap E ℂ) : E → ℂ) x =
@@ -226,9 +229,9 @@ omit [MeasurableSpace E] [BorelSpace E] in
 lower semicontinuous on the unit sphere. -/
 private lemma lowerSemicontinuous_ediam_proj (S : Set E) :
     LowerSemicontinuous (fun u : sphere (0 : E) 1 ↦
-      Metric.ediam ((fun x : E ↦ ⟪u.1, x⟫_ℝ) '' S)) := by
-  have heq : (fun u : sphere (0 : E) 1 ↦ Metric.ediam ((fun x : E ↦ ⟪u.1, x⟫_ℝ) '' S)) =
-      fun u ↦ ⨆ x ∈ S, ⨆ y ∈ S, edist ⟪u.1, x⟫_ℝ ⟪u.1, y⟫_ℝ := by
+      Metric.ediam ((fun x : E ↦ ⟪u.val, x⟫_ℝ) '' S)) := by
+  have heq : (fun u : sphere (0 : E) 1 ↦ Metric.ediam ((fun x : E ↦ ⟪u.val, x⟫_ℝ) '' S)) =
+      fun u ↦ ⨆ x ∈ S, ⨆ y ∈ S, edist ⟪u.val, x⟫_ℝ ⟪u.val, y⟫_ℝ := by
     ext u
     refine le_antisymm ?_ ?_
     · rw [Metric.ediam_le_iff]
@@ -239,16 +242,16 @@ private lemma lowerSemicontinuous_ediam_proj (S : Set E) :
   rw [heq]
   refine lowerSemicontinuous_iSup fun x ↦ lowerSemicontinuous_iSup fun _ ↦
     lowerSemicontinuous_iSup fun y ↦ lowerSemicontinuous_iSup fun _ ↦ ?_
-  have hcont : Continuous (fun u : sphere (0 : E) 1 ↦ edist ⟪u.1, x⟫_ℝ ⟪u.1, y⟫_ℝ) :=
-    Continuous.edist ((continuous_subtype_val).inner continuous_const)
-      ((continuous_subtype_val).inner continuous_const)
+  have hcont : Continuous (fun u : sphere (0 : E) 1 ↦ edist ⟪u.val, x⟫_ℝ ⟪u.val, y⟫_ℝ) :=
+    Continuous.edist ((continuous_subtypeVal).inner continuous_const)
+      ((continuous_subtypeVal).inner continuous_const)
   exact hcont.lowerSemicontinuous
 
 /-- For any subset `S : Set E`, the projected diameter `u ↦ Metric.ediam ((⟪u, ·⟫) '' S)` is
 Borel measurable on the unit sphere. -/
 lemma measurable_ediam_proj (S : Set E) :
     Measurable (fun u : sphere (0 : E) 1 ↦
-      Metric.ediam ((fun x : E ↦ ⟪u.1, x⟫_ℝ) '' S)) :=
+      Metric.ediam ((fun x : E ↦ ⟪u.val, x⟫_ℝ) '' S)) :=
   (lowerSemicontinuous_ediam_proj S).measurable
 
 /-- Any subset `S : Set ℝ` of finite `ediam` is contained in a measurable set `I` with
@@ -394,7 +397,7 @@ private lemma volume_pow_le_lintegral_radial {d : ℕ} (hd : 1 ≤ d) {S : Set �
     have htend_pow : Tendsto (fun n ↦ volume (Sn n) ^ d) atTop (𝓝 (volume S ^ d)) := by
       simpa only [Function.comp_def, ENNReal.rpow_natCast] using (hcont.tendsto _).comp htend
     have hmono_pow : Monotone (fun n ↦ volume (Sn n) ^ d) := fun m n hmn ↦
-      pow_le_pow_left' (measure_mono (hSn_mono hmn)) d
+      pow_le_pow_left (measure_mono (hSn_mono hmn)) d
     exact tendsto_nhds_unique (tendsto_atTop_iSup hmono_pow) htend_pow
   rw [← hsup]
   refine iSup_le fun n ↦ ?_
@@ -411,79 +414,81 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- 1D Lebesgue length of the line section `{t : ℝ | x + t • u ∈ A}`. -/
 def lineSectionLen (A : Set E) (x : E) (u : sphere (0 : E) 1) : ℝ≥0∞ :=
-  volume {t : ℝ | x + t • u.1 ∈ A}
+  volume {t : ℝ | x + t • u.val ∈ A}
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- Definitional unfolding of `lineSectionLen`. -/
 lemma lineSectionLen_def (A : Set E) (x : E) (u : sphere (0 : E) 1) :
-    lineSectionLen A x u = volume {t : ℝ | x + t • u.1 ∈ A} := by
+    lineSectionLen A x u = volume {t : ℝ | x + t • u.val ∈ A} := by
   rw [lineSectionLen]
 
 /-- 1D Lebesgue length of the half-line section `{r : ℝ | 0 < r ∧ x + r • u ∈ A}`. -/
 private def rayLen (A : Set E) (x : E) (u : sphere (0 : E) 1) : ℝ≥0∞ :=
-  volume {r : ℝ | 0 < r ∧ x + r • u.1 ∈ A}
+  volume {r : ℝ | 0 < r ∧ x + r • u.val ∈ A}
 
 private lemma lineSectionLen_eq_lintegral {A : Set E} (hA : MeasurableSet A) (x : E)
     (u : sphere (0 : E) 1) :
-    lineSectionLen A x u = ∫⁻ t : ℝ, A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (x + t • u.1) := by
+    lineSectionLen A x u = ∫⁻ t : ℝ, A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (x + t • u.val) := by
   unfold lineSectionLen
-  have hmeas : MeasurableSet {t : ℝ | x + t • u.1 ∈ A} :=
-    hA.preimage (measurable_const.add (measurable_id.smul_const u.1))
-  have hind : (fun t : ℝ ↦ A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (x + t • u.1)) =
-      {t : ℝ | x + t • u.1 ∈ A}.indicator (fun _ ↦ (1 : ℝ≥0∞)) := by
-    ext t; by_cases ht : x + t • u.1 ∈ A <;> simp [ht]
+  have hmeas : MeasurableSet {t : ℝ | x + t • u.val ∈ A} :=
+    hA.preimage (measurable_const.add (measurable_id.smul_const u.val))
+  have hind : (fun t : ℝ ↦ A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (x + t • u.val)) =
+      {t : ℝ | x + t • u.val ∈ A}.indicator (fun _ ↦ (1 : ℝ≥0∞)) := by
+    ext t; by_cases ht : x + t • u.val ∈ A <;> simp [ht]
   rw [hind, lintegral_indicator hmeas, setLIntegral_const, one_mul]
 
 lemma measurable_lineSectionLen {A : Set E} (hA : MeasurableSet A) :
     Measurable (fun p : E × sphere (0 : E) 1 ↦ lineSectionLen A p.1 p.2) := by
   have heq : (fun p : E × sphere (0 : E) 1 ↦ lineSectionLen A p.1 p.2) =
-      fun p ↦ ∫⁻ t : ℝ, A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (p.1 + t • p.2.1) := by
+      fun p ↦ ∫⁻ t : ℝ, A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (p.1 + t • p.2.val) := by
     ext ⟨x, u⟩; exact lineSectionLen_eq_lintegral hA x u
   rw [heq]
-  have hmap : Measurable (fun q : (E × sphere (0 : E) 1) × ℝ ↦ q.1.1 + q.2 • q.1.2.1) :=
+  have hmap : Measurable (fun q : (E × sphere (0 : E) 1) × ℝ ↦ q.1.1 + q.2 • q.1.2.val) :=
     (measurable_fst.comp measurable_fst).add
-      (measurable_snd.smul (measurable_subtype_coe.comp (measurable_snd.comp measurable_fst)))
+      (measurable_snd.smul (measurable_subtypeVal.comp (measurable_snd.comp measurable_fst)))
   exact ((measurable_const.indicator hA).comp hmap).lintegral_prod_right'
 
 private lemma rayLen_eq_lintegral {A : Set E} (hA : MeasurableSet A) (x : E)
     (u : sphere (0 : E) 1) :
-    rayLen A x u = ∫⁻ r in Set.Ioi (0 : ℝ), A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (x + r • u.1) := by
+    rayLen A x u =
+      ∫⁻ r in Set.Ioi (0 : ℝ), A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (x + r • u.val) := by
   unfold rayLen
-  have hmeas : MeasurableSet {r : ℝ | x + r • u.1 ∈ A} :=
-    hA.preimage (measurable_const.add (measurable_id.smul_const u.1))
-  have hset : {r : ℝ | 0 < r ∧ x + r • u.1 ∈ A} = {r : ℝ | x + r • u.1 ∈ A} ∩ Set.Ioi 0 := by
+  have hmeas : MeasurableSet {r : ℝ | x + r • u.val ∈ A} :=
+    hA.preimage (measurable_const.add (measurable_id.smul_const u.val))
+  have hset :
+      {r : ℝ | 0 < r ∧ x + r • u.val ∈ A} = {r : ℝ | x + r • u.val ∈ A} ∩ Set.Ioi 0 := by
     ext r; simp [and_comm]
-  have hind : (fun r : ℝ ↦ A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (x + r • u.1)) =
-      {r : ℝ | x + r • u.1 ∈ A}.indicator (fun _ ↦ (1 : ℝ≥0∞)) := by
-    ext r; by_cases hr : x + r • u.1 ∈ A <;> simp [hr]
+  have hind : (fun r : ℝ ↦ A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (x + r • u.val)) =
+      {r : ℝ | x + r • u.val ∈ A}.indicator (fun _ ↦ (1 : ℝ≥0∞)) := by
+    ext r; by_cases hr : x + r • u.val ∈ A <;> simp [hr]
   rw [hset, hind, lintegral_indicator hmeas, Measure.restrict_restrict hmeas,
     setLIntegral_const, one_mul]
 
 private lemma measurable_rayLen {A : Set E} (hA : MeasurableSet A) (x : E) :
     Measurable (fun u : sphere (0 : E) 1 ↦ rayLen A x u) := by
   have heq : (fun u : sphere (0 : E) 1 ↦ rayLen A x u) =
-      fun u ↦ ∫⁻ r in Set.Ioi (0 : ℝ), A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (x + r • u.1) := by
+      fun u ↦ ∫⁻ r in Set.Ioi (0 : ℝ), A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (x + r • u.val) := by
     ext u; exact rayLen_eq_lintegral hA x u
   rw [heq]
-  have hmap : Measurable (fun q : sphere (0 : E) 1 × ℝ ↦ x + q.2 • q.1.1) :=
-    measurable_const.add (measurable_snd.smul (measurable_subtype_coe.comp measurable_fst))
+  have hmap : Measurable (fun q : sphere (0 : E) 1 × ℝ ↦ x + q.2 • q.1.val) :=
+    measurable_const.add (measurable_snd.smul (measurable_subtypeVal.comp measurable_fst))
   exact ((measurable_const.indicator hA).comp hmap).lintegral_prod_right'
 
 private lemma lineSectionLen_eq_rayLen_add_neg {A : Set E} (hA : MeasurableSet A) (x : E)
     (u : sphere (0 : E) 1) :
-    lineSectionLen A x u = rayLen A x u + rayLen A x ⟨-u.1, by simp⟩ := by
+    lineSectionLen A x u = rayLen A x u + rayLen A x ⟨-u.val, by simp⟩ := by
   unfold lineSectionLen rayLen
-  let Spos : Set ℝ := {r : ℝ | 0 < r ∧ x + r • u.1 ∈ A}
-  let Sneg : Set ℝ := {r : ℝ | r < 0 ∧ x + r • u.1 ∈ A}
-  let Szero : Set ℝ := {r : ℝ | r = 0 ∧ x + r • u.1 ∈ A}
-  have hmeas_pre : MeasurableSet {t : ℝ | x + t • u.1 ∈ A} :=
-    hA.preimage (measurable_const.add (measurable_id.smul_const u.1))
+  let Spos : Set ℝ := {r : ℝ | 0 < r ∧ x + r • u.val ∈ A}
+  let Sneg : Set ℝ := {r : ℝ | r < 0 ∧ x + r • u.val ∈ A}
+  let Szero : Set ℝ := {r : ℝ | r = 0 ∧ x + r • u.val ∈ A}
+  have hmeas_pre : MeasurableSet {t : ℝ | x + t • u.val ∈ A} :=
+    hA.preimage (measurable_const.add (measurable_id.smul_const u.val))
   have hSpos_meas : MeasurableSet Spos := measurableSet_Ioi.inter hmeas_pre
   have hSneg_meas : MeasurableSet Sneg := measurableSet_Iio.inter hmeas_pre
   have hSzero_zero : volume Szero = 0 :=
     measure_mono_null (fun r (hr : r ∈ Szero) ↦ Set.mem_singleton_iff.mpr hr.1)
       (measure_singleton (0 : ℝ))
-  have hunion : {t : ℝ | x + t • u.1 ∈ A} = Spos ∪ Sneg ∪ Szero := by
+  have hunion : {t : ℝ | x + t • u.val ∈ A} = Spos ∪ Sneg ∪ Szero := by
     ext t
     simp only [Spos, Sneg, Szero, mem_union, mem_ofPred_eq]
     rcases lt_trichotomy t 0 with hlt | rfl | hgt <;> tauto
@@ -492,15 +497,16 @@ private lemma lineSectionLen_eq_rayLen_add_neg {A : Set E} (hA : MeasurableSet A
     rcases h1 with h1 | h1
     · exact h1.1.ne' h2.1
     · exact h1.1.ne h2.1
-  have hneg_vol : volume Sneg = volume {r : ℝ | 0 < r ∧ x + r • (-u.1) ∈ A} := by
+  have hneg_vol : volume Sneg = volume {r : ℝ | 0 < r ∧ x + r • (-u.val) ∈ A} := by
     have hmp : MeasurePreserving (Neg.neg : ℝ → ℝ) volume volume :=
       (LinearIsometryEquiv.neg ℝ (E := ℝ)).measurePreserving
-    have hpre : Neg.neg ⁻¹' {r : ℝ | 0 < r ∧ x + r • (-u.1) ∈ A} = Sneg := by
+    have hpre : Neg.neg ⁻¹' {r : ℝ | 0 < r ∧ x + r • (-u.val) ∈ A} = Sneg := by
       ext t
       simp only [Sneg, mem_preimage, mem_ofPred_eq, Left.neg_pos_iff, neg_smul, smul_neg, neg_neg]
     rw [← hpre]
-    have hmeas_rhs : MeasurableSet {r : ℝ | 0 < r ∧ x + r • (-u.1) ∈ A} :=
-      measurableSet_Ioi.inter (hA.preimage (measurable_const.add (measurable_id.smul_const (-u.1))))
+    have hmeas_rhs : MeasurableSet {r : ℝ | 0 < r ∧ x + r • (-u.val) ∈ A} :=
+      measurableSet_Ioi.inter
+        (hA.preimage (measurable_const.add (measurable_id.smul_const (-u.val))))
     exact hmp.measure_preimage hmeas_rhs.nullMeasurableSet
   rw [hunion, measure_union hdisj2 (measurableSet_singleton 0 |>.inter hmeas_pre),
     hSzero_zero, add_zero, measure_union hdisj1 hSneg_meas, hneg_vol]
@@ -548,11 +554,12 @@ lemma lintegral_lineSectionLen_le [Nontrivial E] {A : Set E} (hA : MeasurableSet
     have hpt : ∀ u : sphere (0 : E) 1,
         (rayLen A x u) ^ d ≤ (d : ℝ≥0∞) *
           ∫⁻ r in Set.Ioi (0 : ℝ),
-            ENNReal.ofReal (r ^ (d - 1)) * A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (x + r • u.1) := by
+            ENNReal.ofReal (r ^ (d - 1)) * A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (x + r • u.val) := by
       intro u
-      let Su : Set ℝ := {r : ℝ | 0 < r ∧ x + r • u.1 ∈ A}
+      let Su : Set ℝ := {r : ℝ | 0 < r ∧ x + r • u.val ∈ A}
       have hSu_meas : MeasurableSet Su :=
-        measurableSet_Ioi.inter (hA.preimage (measurable_const.add (measurable_id.smul_const u.1)))
+        measurableSet_Ioi.inter
+          (hA.preimage (measurable_const.add (measurable_id.smul_const u.val)))
       have hrearr := volume_pow_le_lintegral_radial hd hSu_meas (fun _ hr ↦ hr.1)
       refine hrearr.trans_eq ?_
       congr 1
@@ -560,7 +567,7 @@ lemma lintegral_lineSectionLen_le [Nontrivial E] {A : Set E} (hA : MeasurableSet
       rw [← lintegral_indicator hSu_meas, ← lintegral_indicator measurableSet_Ioi]
       refine lintegral_congr fun r ↦ ?_
       by_cases hr0 : 0 < r
-      · by_cases hrA : x + r • u.1 ∈ A
+      · by_cases hrA : x + r • u.val ∈ A
         · have hrSu : r ∈ Su := ⟨hr0, hrA⟩
           simp [hrSu, hr0, hrA]
         · have hrSu : r ∉ Su := fun h ↦ hrA h.2
@@ -577,13 +584,14 @@ lemma lintegral_lineSectionLen_le [Nontrivial E] {A : Set E} (hA : MeasurableSet
       _ ≤ ((volume : Measure E).toSphere Set.univ)⁻¹ *
             ∫⁻ u : sphere (0 : E) 1, (d : ℝ≥0∞) *
               (∫⁻ r in Set.Ioi (0 : ℝ), ENNReal.ofReal (r ^ (d - 1)) *
-                A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (x + r • u.1)) ∂(volume : Measure E).toSphere := by
+                A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (x + r • u.val))
+              ∂(volume : Measure E).toSphere := by
           gcongr with u
           exact hpt u
       _ = ((volume : Measure E).toSphere Set.univ)⁻¹ * ((d : ℝ≥0∞) * volume A) := by
           rw [lintegral_const_mul, ← hpolar]
-          have hmap : Measurable (fun q : sphere (0 : E) 1 × ℝ ↦ x + q.2 • q.1.1) :=
-            measurable_const.add (measurable_snd.smul (measurable_subtype_coe.comp measurable_fst))
+          have hmap : Measurable (fun q : sphere (0 : E) 1 × ℝ ↦ x + q.2 • q.1.val) :=
+            measurable_const.add (measurable_snd.smul (measurable_subtypeVal.comp measurable_fst))
           exact ((ENNReal.measurable_ofReal.comp (measurable_snd.pow_const (d - 1))).mul
             ((measurable_const.indicator hA).comp hmap)).lintegral_prod_right'
       _ = ENNReal.ofReal ((d : ℝ) / area) * volume A := by

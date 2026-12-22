@@ -79,6 +79,11 @@ Kureethara 2021; Kang–Kureethara–Maji–Zaslavsky 2024), equicuts, and the *
   `SimpleGraph.rnaNumber_top_fin_four`, `SimpleGraph.rnaNumber_top_fin_five`,
   `SimpleGraph.not_isParitySignature_allPositive_top_fin_three`,
   `SimpleGraph.isParitySignature_switchVertex_allPositive_top_fin_three`.
+
+## References
+
+* Deepak Sehrawat, Anil Kumar, Sweta Ahlawat, *On the rna number of powers of cycles*,
+  arXiv:2309.08514 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -112,14 +117,14 @@ theorem allPositiveSignature_get (G : SimpleGraph V) {u v : V} (h : G.Adj u v) :
 with `σ e = -1`. -/
 def negEdgeFinset [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
     (σ : G.EdgeLabeling ℤˣ) : Finset (Sym2 V) :=
-  (G.edgeFinset.attach.filter fun e ↦ σ ⟨e.1, mem_edgeFinset.mp e.2⟩ = -1).map
+  (G.edgeFinset.attach.filter fun e ↦ σ ⟨e.val, mem_edgeFinset.mp e.property⟩ = -1).map
     ⟨Subtype.val, Subtype.val_injective⟩
 
 /-- Definitional expansion of `SimpleGraph.negEdgeFinset`. -/
 theorem negEdgeFinset_def [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
     (σ : G.EdgeLabeling ℤˣ) :
     negEdgeFinset σ =
-      (G.edgeFinset.attach.filter fun e ↦ σ ⟨e.1, mem_edgeFinset.mp e.2⟩ = -1).map
+      (G.edgeFinset.attach.filter fun e ↦ σ ⟨e.val, mem_edgeFinset.mp e.property⟩ = -1).map
         ⟨Subtype.val, Subtype.val_injective⟩ := rfl
 
 /-- Membership characterization for `SimpleGraph.negEdgeFinset`. -/
@@ -148,15 +153,15 @@ theorem negEdgeCount_def [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
 /-- Vertex switching of a signed graph `(G, σ)` at a vertex `v`: negates the sign of every edge
 incident to `v` and leaves all other edge signs unchanged. -/
 def switchVertex {G : SimpleGraph V} [DecidableEq V] (σ : G.EdgeLabeling ℤˣ) (v : V) :
-    G.EdgeLabeling ℤˣ := fun e ↦ if v ∈ e.1 then -σ e else σ e
+    G.EdgeLabeling ℤˣ := fun e ↦ if v ∈ e.val then -σ e else σ e
 
 /-- Definitional expansion of `SimpleGraph.switchVertex`. -/
 theorem switchVertex_def {G : SimpleGraph V} [DecidableEq V] (σ : G.EdgeLabeling ℤˣ) (v : V) :
-    switchVertex σ v = fun e ↦ if v ∈ e.1 then -σ e else σ e := rfl
+    switchVertex σ v = fun e ↦ if v ∈ e.val then -σ e else σ e := rfl
 
 @[simp, grind =]
 theorem switchVertex_apply {G : SimpleGraph V} [DecidableEq V] (σ : G.EdgeLabeling ℤˣ) (v : V)
-    (e : G.edgeSet) : switchVertex σ v e = if v ∈ e.1 then -σ e else σ e := rfl
+    (e : G.edgeSet) : switchVertex σ v e = if v ∈ e.val then -σ e else σ e := rfl
 
 /-- Evaluation of `SimpleGraph.switchVertex` on an adjacent pair `u ~ v`. -/
 theorem switchVertex_get {G : SimpleGraph V} [DecidableEq V] (σ : G.EdgeLabeling ℤˣ) (w : V)
@@ -180,18 +185,18 @@ of every edge crossing `S` and leaves all other edge signs unchanged. -/
 noncomputable def switchSet {G : SimpleGraph V} (σ : G.EdgeLabeling ℤˣ) (S : Finset V) :
     G.EdgeLabeling ℤˣ := by
   classical
-  exact fun e ↦ if e.1.Crosses (S : Set V) then -σ e else σ e
+  exact fun e ↦ if e.val.Crosses (S : Set V) then -σ e else σ e
 
 /-- Definitional expansion of `SimpleGraph.switchSet`. -/
 theorem switchSet_def {G : SimpleGraph V} (σ : G.EdgeLabeling ℤˣ) (S : Finset V) :
     switchSet σ S = fun e ↦ by
       classical
-      exact if e.1.Crosses (S : Set V) then -σ e else σ e := rfl
+      exact if e.val.Crosses (S : Set V) then -σ e else σ e := rfl
 
 @[simp, grind =]
 theorem switchSet_apply {G : SimpleGraph V} (σ : G.EdgeLabeling ℤˣ) (S : Finset V)
-    (e : G.edgeSet) [Decidable (e.1.Crosses (S : Set V))] :
-    switchSet σ S e = if e.1.Crosses (S : Set V) then -σ e else σ e := by
+    (e : G.edgeSet) [Decidable (e.val.Crosses (S : Set V))] :
+    switchSet σ S e = if e.val.Crosses (S : Set V) then -σ e else σ e := by
   rw [switchSet_def]; dsimp only; split_ifs <;> rfl
 
 /-- Evaluation of `SimpleGraph.switchSet` on an adjacent pair `u ~ v`. -/
@@ -616,37 +621,38 @@ private lemma exists_equiv_evenParitySet_eq [Fintype V] {S : Finset V}
   obtain ⟨e₂⟩ := Fintype.card_eq.mp hcardC
   let f : V ≃ Fin (Fintype.card V) :=
     { toFun := fun v ↦
-        if hv : v ∈ S then (e₁ ⟨v, hv⟩).1 else (e₂ ⟨v, Finset.mem_compl.mpr hv⟩).1
+        if hv : v ∈ S then (e₁ ⟨v, hv⟩).val else (e₂ ⟨v, Finset.mem_compl.mpr hv⟩).val
       invFun := fun i ↦
-        if hi : i ∈ E then (e₁.symm ⟨i, hi⟩).1 else (e₂.symm ⟨i, Finset.mem_compl.mpr hi⟩).1
+        if hi : i ∈ E then (e₁.symm ⟨i, hi⟩).val else (e₂.symm ⟨i, Finset.mem_compl.mpr hi⟩).val
       left_inv := fun v ↦ by
         by_cases hv : v ∈ S
         · simp only [hv, ↓reduceDIte]
-          have hmem : (e₁ ⟨v, hv⟩).1 ∈ E := (e₁ ⟨v, hv⟩).2
+          have hmem : (e₁ ⟨v, hv⟩).val ∈ E := (e₁ ⟨v, hv⟩).property
           simp only [hmem, ↓reduceDIte, Subtype.coe_eta, Equiv.symm_apply_apply]
         · simp only [hv, ↓reduceDIte]
-          have hnot : (e₂ ⟨v, Finset.mem_compl.mpr hv⟩).1 ∉ E :=
-            Finset.mem_compl.mp (e₂ ⟨v, Finset.mem_compl.mpr hv⟩).2
+          have hnot : (e₂ ⟨v, Finset.mem_compl.mpr hv⟩).val ∉ E :=
+            Finset.mem_compl.mp (e₂ ⟨v, Finset.mem_compl.mpr hv⟩).property
           simp only [hnot, ↓reduceDIte, Subtype.coe_eta, Equiv.symm_apply_apply]
       right_inv := fun i ↦ by
         by_cases hi : i ∈ E
         · simp only [hi, ↓reduceDIte]
-          have hmem : (e₁.symm ⟨i, hi⟩).1 ∈ S := (e₁.symm ⟨i, hi⟩).2
+          have hmem : (e₁.symm ⟨i, hi⟩).val ∈ S := (e₁.symm ⟨i, hi⟩).property
           simp only [hmem, ↓reduceDIte, Subtype.coe_eta, Equiv.apply_symm_apply]
         · simp only [hi, ↓reduceDIte]
-          have hnot : (e₂.symm ⟨i, Finset.mem_compl.mpr hi⟩).1 ∉ S :=
-            Finset.mem_compl.mp (e₂.symm ⟨i, Finset.mem_compl.mpr hi⟩).2
+          have hnot : (e₂.symm ⟨i, Finset.mem_compl.mpr hi⟩).val ∉ S :=
+            Finset.mem_compl.mp (e₂.symm ⟨i, Finset.mem_compl.mpr hi⟩).property
           simp only [hnot, ↓reduceDIte, Subtype.coe_eta, Equiv.apply_symm_apply] }
   refine ⟨f, ?_⟩
   ext v
   rw [mem_evenParitySet_iff]
   by_cases hv : v ∈ S
-  · have hfmem : f v ∈ E := by simp only [f, Equiv.coe_fn_mk, hv, ↓reduceDIte]; exact (e₁ ⟨v, hv⟩).2
+  · have hfmem : f v ∈ E := by
+      simp only [f, Equiv.coe_fn_mk, hv, ↓reduceDIte]; exact (e₁ ⟨v, hv⟩).property
     simp only [E, Finset.mem_filter, Finset.mem_univ, true_and] at hfmem
     exact iff_of_true hfmem hv
   · have hfnot : f v ∉ E := by
       simp only [f, Equiv.coe_fn_mk, hv, ↓reduceDIte]
-      exact Finset.mem_compl.mp (e₂ ⟨v, Finset.mem_compl.mpr hv⟩).2
+      exact Finset.mem_compl.mp (e₂ ⟨v, Finset.mem_compl.mpr hv⟩).property
     simp only [E, Finset.mem_filter, Finset.mem_univ, true_and] at hfnot
     exact iff_of_false hfnot hv
 

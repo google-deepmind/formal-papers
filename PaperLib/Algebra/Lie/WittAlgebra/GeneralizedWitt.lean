@@ -40,6 +40,11 @@ standard Lean axioms.
   `LieAlgebra.GenWitt.not_isLieAbelian_stdDotPair`, `LieAlgebra.GenWitt.stdMulPair`,
   `LieAlgebra.GenWitt.isNondegenerate_stdMulPair`,
   `LieAlgebra.GenWitt.not_isLieAbelian_stdMulPair`: concrete non-vacuity witnesses over `ℚ`.
+
+## References
+
+* Ivan Kaygorodov, Mykola Khrypchenko, *Transposed Poisson structures on generalized Witt
+  algebras and Block Lie algebras*, arXiv:2302.00403 (2023) (source licensed under CC0 1.0).
 -/
 public section
 open scoped TensorProduct
@@ -447,7 +452,7 @@ theorem ext_genElem {L' : Type*} [LieRing L'] [LieAlgebra F L']
 /-- Whenever `v ≠ 0`, the generator `genElem a v` in `GenWitt pair` is nonzero. -/
 theorem genElem_ne_zero {a : A} {v : V} (hv : v ≠ 0) : (genElem a v : GenWitt pair) ≠ 0 := by
   intro h; have h1 := congrArg (fun x : GenWitt pair ↦ toFinsuppEquiv x a) h
-  simp only [toFinsuppEquiv_genElem, Finsupp.single_eq_same, map_zero, Finsupp.coe_zero,
+  simp only [toFinsuppEquiv_genElem, Finsupp.single_eq_same, map_zero, FunLike.coe_zero,
     Pi.zero_apply] at h1; exact hv h1
 
 /-- For any fixed `a : A`, `v ↦ genElem a v` is injective. -/
@@ -479,8 +484,8 @@ theorem not_isLieAbelian_of_ne_zero (hpair : pair ≠ 0) : ¬IsLieAbelian (GenWi
     trivial_lie_zero _ _ _ _
   have hc := congrArg (fun x : GenWitt pair ↦ toFinsuppEquiv x a) hlie
   simp only [lie_genElem_genElem, add_zero, map_zero, LinearMap.zero_apply, zero_smul, zero_sub,
-    genElem_neg, map_neg, toFinsuppEquiv_genElem, Finsupp.single_eq_same, Finsupp.coe_neg,
-    Pi.neg_apply, Finsupp.coe_zero, Pi.zero_apply] at hc
+    genElem_neg, map_neg, toFinsuppEquiv_genElem, Finsupp.single_eq_same, FunLike.coe_neg,
+    Pi.neg_apply, FunLike.coe_zero, Pi.zero_apply] at hc
   rw [neg_eq_zero, smul_eq_zero] at hc; exact hc.elim hv hv0
 
 /-- Over a field `F`, whenever `A` is nontrivial and `pair` is non-degenerate, `GenWitt pair` is
@@ -566,7 +571,7 @@ noncomputable def wittTypeEquivOfBasisVec (pair : A →+ (V →ₗ[F] F)) (v : V
     (WittType.basis : Module.Basis A F (WittType (evalVec pair v))).constr F fun a ↦ genElem a v
   have hto : ∀ (a : A) (u : V),
       toL (genElem a u) = coordOfSpan v hv hspan u • WittType.e a := fun a u ↦ by
-    rw [LinearMap.comp_apply, LinearEquiv.coe_coe, toAlgEquiv_apply, toAlg_genElem,
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, toAlgEquiv_apply, toAlg_genElem,
       ← AddMonoidAlgebra.basis_apply (R := A) F a, TensorProduct.lift.tmul,
       Module.Basis.constr_basis, LinearMap.smulRight_apply]
   have hinv : ∀ a : A, invL (WittType.e a) = genElem a v := fun a ↦ by
@@ -604,7 +609,7 @@ noncomputable def wittTypeEquivOfBasisVec (pair : A →+ (V →ₗ[F] F)) (v : V
   change ((TensorProduct.lift ((AddMonoidAlgebra.basis A F).constr F fun a ↦
     LinearMap.smulRight (coordOfSpan v hv hspan) (WittType.e a))).comp
       toAlgEquiv.toLinearMap) (genElem a u) = _
-  rw [LinearMap.comp_apply, LinearEquiv.coe_coe, toAlgEquiv_apply, toAlg_genElem,
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, toAlgEquiv_apply, toAlg_genElem,
     ← AddMonoidAlgebra.basis_apply (R := A) F a, TensorProduct.lift.tmul,
     Module.Basis.constr_basis, LinearMap.smulRight_apply]
 

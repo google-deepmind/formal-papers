@@ -33,7 +33,7 @@ variable {V : Type*} {B : SimpleGraph V}
 
 private lemma mem_support_map_induce {s : Set V} {u v : s} {p : (B.induce s).Walk u v}
     {z : V} (hz : z ∈ (p.map (Embedding.induce (G := B) s).toHom).support) :
-    ∃ w : s, w ∈ p.support ∧ w.1 = z := by
+    ∃ w : s, w ∈ p.support ∧ w.val = z := by
   have h : z ∈ p.support.map (Embedding.induce (G := B) s).toHom := by
     rw [← Walk.support_map (Embedding.induce (G := B) s).toHom p]
     exact hz
@@ -43,7 +43,7 @@ private lemma mem_support_map_induce {s : Set V} {u v : s} {p : (B.induce s).Wal
 
 private lemma mem_support_induce_val {s : Set V} {u v : V} {p : B.Walk u v}
     {hp : ∀ x ∈ p.support, x ∈ s} {z : s}
-    (hz : z ∈ (p.induce s hp).support) : z.1 ∈ p.support := by
+    (hz : z ∈ (p.induce s hp).support) : z.val ∈ p.support := by
   have hmap := Walk.map_induce p hp
   have hmem : ((Embedding.induce (G := B) s).toHom z) ∈
       ((p.induce s hp).map (Embedding.induce (G := B) s).toHom).support := by
@@ -588,12 +588,12 @@ theorem exists_menger_matching_and_empty_Q [Fintype V] [DecidableEq V] [Decidabl
   let Uout : Finset V := U \ Dset
   -- Step 1: Apply Menger's set-to-set theorem in `B' := B.induce (UD : Set V)ᶜ`.
   let B' := B.induce (UD : Set V)ᶜ
-  let A' : Finset ↥((UD : Set V)ᶜ) := Finset.univ.filter fun x ↦ x.1 ∈ WD
-  let C' : Finset ↥((UD : Set V)ᶜ) := Finset.univ.filter fun x ↦ x.1 ∈ Uout
+  let A' : Finset ↥((UD : Set V)ᶜ) := Finset.univ.filter fun x ↦ x.val ∈ WD
+  let C' : Finset ↥((UD : Set V)ᶜ) := Finset.univ.filter fun x ↦ x.val ∈ Uout
   obtain ⟨k, a', b', P', R', ha', hb', hP', hint', hdisj', hsep', hR'_card⟩ :=
     exists_paths_setSeparator_card_eq (G := B') A' C'
-  let a : Fin k → V := fun i ↦ (a' i).1
-  let b : Fin k → V := fun i ↦ (b' i).1
+  let a : Fin k → V := fun i ↦ (a' i).val
+  let b : Fin k → V := fun i ↦ (b' i).val
   let P : ∀ i : Fin k, B.Walk (a i) (b i) :=
     fun i ↦ (P' i).map (Embedding.induce (G := B) (UD : Set V)ᶜ).toHom
   let R : Finset V := R'.image Subtype.val
@@ -602,24 +602,24 @@ theorem exists_menger_matching_and_empty_Q [Fintype V] [DecidableEq V] [Decidabl
   have hR_not_UD : ∀ x ∈ R, x ∉ UD := by
     intro x hx
     rcases Finset.mem_image.mp hx with ⟨y, _, rfl⟩
-    exact y.2
+    exact y.property
   have ha_WD : ∀ i : Fin k, a i ∈ WD := fun i ↦ (Finset.mem_filter.mp (ha' i)).2
   have hb_Uout : ∀ i : Fin k, b i ∈ Uout := fun i ↦ (Finset.mem_filter.mp (hb' i)).2
   have hP_path : ∀ i : Fin k, (P i).IsPath := fun i ↦ (hP' i).map Subtype.val_injective
   have hP_not_UD : ∀ (i : Fin k) (z : V), z ∈ (P i).support → z ∉ UD := by
     intro i z hz
     obtain ⟨y, _, rfl⟩ := mem_support_map_induce hz
-    exact y.2
+    exact y.property
   have hP_meet_D : ∀ (i : Fin k) (z : V), z ∈ (P i).support → z ∈ Dset → z = a i := by
     intro i z hz hzD
     obtain ⟨y, hy, rfl⟩ := mem_support_map_induce hz
     by_contra hne
     have hne_a' : y ≠ a' i := fun h ↦ hne (congrArg Subtype.val h)
     have hne_b' : y ≠ b' i := fun h ↦ by
-      have h1 : y.1 = b i := congrArg Subtype.val h
+      have h1 : y.val = b i := congrArg Subtype.val h
       exact (Finset.mem_sdiff.mp (hb_Uout i)).2 (h1 ▸ hzD)
     have hnotA := (hint' i y hy hne_a' hne_b').1
-    have hyWD : y.1 ∈ WD := Finset.mem_sdiff.mpr ⟨hzD, y.2⟩
+    have hyWD : y.val ∈ WD := Finset.mem_sdiff.mpr ⟨hzD, y.property⟩
     exact hnotA (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hyWD⟩)
   have hP_disj : Pairwise fun i j : Fin k ↦ (P i).support.Disjoint (P j).support := by
     intro i j hij
@@ -637,7 +637,7 @@ theorem exists_menger_matching_and_empty_Q [Fintype V] [DecidableEq V] [Decidabl
     let q' : B'.Walk ⟨x, hx'⟩ ⟨y, hy'⟩ := q.induce (UD : Set V)ᶜ hq_out
     obtain ⟨v, hv_supp, hv_R'⟩ := hsep' ⟨x, hx'⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩)
       ⟨y, hy'⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hy⟩) q'
-    refine ⟨v.1, ?_, Finset.mem_image.mpr ⟨v, hv_R', rfl⟩⟩
+    refine ⟨v.val, ?_, Finset.mem_image.mpr ⟨v, hv_R', rfl⟩⟩
     exact mem_support_induce_val hv_supp
   -- Each `P i` hits `R` at a unique vertex `r i`, and `r : Fin k ↪ R` is a bijection.
   have hPi_hits_R : ∀ i : Fin k, ∃ v ∈ (P i).support, v ∈ R := fun i ↦
@@ -693,7 +693,7 @@ theorem exists_menger_matching_and_empty_Q [Fintype V] [DecidableEq V] [Decidabl
       rcases hv0 with rfl | hv'
       · exact ⟨(Finset.mem_sdiff.mp (Finset.mem_sdiff.mp hw).1).2, (Finset.mem_sdiff.mp hw).2⟩
       · obtain ⟨y, _, rfl⟩ := mem_support_map_induce hv'
-        have hyn := not_or.mp (by simpa [Finset.mem_union] using y.2)
+        have hyn := not_or.mp (by simpa [Finset.mem_union] using y.property)
         exact ⟨fun h ↦ hyn.1 (Finset.mem_inter.mp h).2, hyn.2⟩
     obtain ⟨v, hv_supp, hv_R⟩ := hsep w (Finset.mem_sdiff.mp hw).1 x hxUout q0
       (fun v hv ↦ (hq0_out v hv).1)
@@ -938,7 +938,7 @@ theorem exists_menger_matching_and_empty_Q [Fintype V] [DecidableEq V] [Decidabl
   -- Prove `Q = ∅` via end-block extraction + Dirac/Ore + 2-disjoint-paths gluing!
   have hQ_empty : Q = ∅ := by
     by_contra hQ_ne
-    obtain ⟨x₀, hx₀⟩ := Finset.nonempty_iff_ne_empty.mpr hQ_ne
+    obtain ⟨x₀, hx₀⟩ := Finset.ne_empty_iff_nonempty.mp hQ_ne
     let BQ := B.induce (Q : Set V)
     let Q₀ : Finset V := Q.filter fun x ↦ ∃ hx : x ∈ Q, BQ.Reachable ⟨x₀, hx₀⟩ ⟨x, hx⟩
     have hQ₀_sub : Q₀ ⊆ Q := Finset.filter_subset _ Q
@@ -956,22 +956,22 @@ theorem exists_menger_matching_and_empty_Q [Fintype V] [DecidableEq V] [Decidabl
       obtain ⟨q⟩ := hrx.symm.trans hry
       refine ⟨(q.map (Embedding.induce _).toHom).induce (Q₀ : Set V) fun z hz ↦ ?_⟩
       obtain ⟨w, hw, rfl⟩ := mem_support_map_induce hz
-      exact Finset.mem_filter.mpr ⟨w.2, w.2, hrx.trans ⟨q.takeUntil w hw⟩⟩
+      exact Finset.mem_filter.mpr ⟨w.property, w.property, hrx.trans ⟨q.takeUntil w hw⟩⟩
     set d := (t + 1) / 2 - 1
     have hd_pos : 1 ≤ d := by omega
     have hQ₀_deg : ∀ x : (Q₀ : Set V), d ≤ (B.induce (Q₀ : Set V)).degree x := by
       intro x
-      have hsub : B.neighborFinset x.1 ∩ Q ⊆
+      have hsub : B.neighborFinset x.val ∩ Q ⊆
           ((B.induce (Q₀ : Set V)).neighborFinset x).map (Function.Embedding.subtype _) := by
         intro y hy
         obtain ⟨hyN, hyQ⟩ := Finset.mem_inter.mp hy
-        have hyQ₀ := hQ₀_closed x.1 x.2 y hyQ ((B.mem_neighborFinset x.1 y).mp hyN)
+        have hyQ₀ := hQ₀_closed x.val x.property y hyQ ((B.mem_neighborFinset x.val y).mp hyN)
         rw [Finset.mem_map]
         exact ⟨⟨y, hyQ₀⟩,
-          (mem_neighborFinset _ x ⟨y, hyQ₀⟩).mpr ((B.mem_neighborFinset x.1 y).mp hyN), rfl⟩
+          (mem_neighborFinset _ x ⟨y, hyQ₀⟩).mpr ((B.mem_neighborFinset x.val y).mp hyN), rfl⟩
       have hle := Finset.card_le_card hsub
       rw [Finset.card_map, card_neighborFinset_eq_degree] at hle
-      exact (hQ_inner_deg x.1 (hQ₀_sub x.2)).trans hle
+      exact (hQ_inner_deg x.val (hQ₀_sub x.property)).trans hle
     have hQ₀_card2 : 2 ≤ Fintype.card (Q₀ : Set V) := by
       have h1 := hQ₀_deg ⟨x₀, Finset.mem_filter.mpr ⟨hx₀, hx₀, Reachable.refl _⟩⟩
       have h2' := (B.induce (Q₀ : Set V)).degree_lt_card_verts
@@ -982,29 +982,31 @@ theorem exists_menger_matching_and_empty_Q [Fintype V] [DecidableEq V] [Decidabl
     let S : Finset V := S'.image Subtype.val
     have hS_card : S.card = S'.card := Finset.card_image_of_injective _ Subtype.val_injective
     have hS_sub_Q₀ : S ⊆ Q₀ := fun x hx ↦ by
-      rcases Finset.mem_image.mp hx with ⟨y, _, rfl⟩; exact y.2
+      rcases Finset.mem_image.mp hx with ⟨y, _, rfl⟩; exact y.property
     have hS_disj_D : ∀ x ∈ S, x ∉ D.support := fun x hx hxD ↦
       (hQ_out x (hQ₀_sub (hS_sub_Q₀ hx))).1 ((hDset_mem x).mpr hxD)
-    have hS_deg : ∀ x : (S : Set V), x.1 ≠ c₀'.1 → d ≤ (B.induce (S : Set V)).degree x := by
+    have hS_deg : ∀ x : (S : Set V), x.val ≠ c₀'.val → d ≤ (B.induce (S : Set V)).degree x := by
       intro x hxne
-      have hx_in_S' : (⟨x.1, hS_sub_Q₀ x.2⟩ : (Q₀ : Set V)) ∈ S' := by
-        rcases Finset.mem_image.mp x.2 with ⟨y, hy, hyeq⟩
-        have : y = ⟨x.1, hS_sub_Q₀ x.2⟩ := Subtype.ext hyeq
+      have hx_in_S' : (⟨x.val, hS_sub_Q₀ x.property⟩ : (Q₀ : Set V)) ∈ S' := by
+        rcases Finset.mem_image.mp x.property with ⟨y, hy, hyeq⟩
+        have : y = ⟨x.val, hS_sub_Q₀ x.property⟩ := Subtype.ext hyeq
         exact this ▸ hy
-      have hsub : ((B.induce (Q₀ : Set V)).neighborFinset ⟨x.1, hS_sub_Q₀ x.2⟩).image Subtype.val ⊆
+      have hsub : ((B.induce
+          (Q₀ : Set V)).neighborFinset ⟨x.val, hS_sub_Q₀ x.property⟩).image Subtype.val ⊆
           ((B.induce (S : Set V)).neighborFinset x).image Subtype.val := by
         intro y hy
         rcases Finset.mem_image.mp hy with ⟨z, hz, rfl⟩
-        have hadj : (B.induce (Q₀ : Set V)).Adj ⟨x.1, hS_sub_Q₀ x.2⟩ z :=
+        have hadj : (B.induce (Q₀ : Set V)).Adj ⟨x.val, hS_sub_Q₀ x.property⟩ z :=
           (mem_neighborFinset _ _ _).mp hz
         have hzS' : z ∈ S' := hS'_closed _ hx_in_S' (fun h ↦ hxne (congrArg Subtype.val h)) z hadj
-        have hzS : z.1 ∈ S := Finset.mem_image.mpr ⟨z, hzS', rfl⟩
-        exact Finset.mem_image.mpr ⟨⟨z.1, hzS⟩, (mem_neighborFinset _ x ⟨z.1, hzS⟩).mpr hadj, rfl⟩
+        have hzS : z.val ∈ S := Finset.mem_image.mpr ⟨z, hzS', rfl⟩
+        exact Finset.mem_image.mpr ⟨⟨z.val, hzS⟩,
+            (mem_neighborFinset _ x ⟨z.val, hzS⟩).mpr hadj, rfl⟩
       have hle := Finset.card_le_card hsub
       rw [Finset.card_image_of_injective _ Subtype.val_injective,
         Finset.card_image_of_injective _ Subtype.val_injective,
         card_neighborFinset_eq_degree, card_neighborFinset_eq_degree] at hle
-      exact (hQ₀_deg ⟨x.1, hS_sub_Q₀ x.2⟩).trans hle
+      exact (hQ₀_deg ⟨x.val, hS_sub_Q₀ x.property⟩).trans hle
     have hcardS : Fintype.card (S : Set V) = S.card := by simp
     -- Dispatch end-block cases: each gives a cycle in `B` of length ≥ `t + 1`,
     -- contradicting `hDmax`!
@@ -1012,15 +1014,15 @@ theorem exists_menger_matching_and_empty_Q [Fintype V] [DecidableEq V] [Decidabl
       rcases hS'_type with ⟨hS'2, u', hu'S', hu'ne, hcu'⟩ | hS'_2conn
       · -- Case `S.card = 2`: forces `d = 1` (`t = 4`) and edge between the two vertices of `S`.
         have hd1 : d = 1 := by
-          have huS : u'.1 ∈ S := Finset.mem_image.mpr ⟨u', hu'S', rfl⟩
-          have h1 := hS_deg ⟨u'.1, huS⟩ (fun h ↦ hu'ne (Subtype.ext h))
-          have h2' := (B.induce (S : Set V)).degree_lt_card_verts ⟨u'.1, huS⟩
+          have huS : u'.val ∈ S := Finset.mem_image.mpr ⟨u', hu'S', rfl⟩
+          have h1 := hS_deg ⟨u'.val, huS⟩ (fun h ↦ hu'ne (Subtype.ext h))
+          have h2' := (B.induce (S : Set V)).degree_lt_card_verts ⟨u'.val, huS⟩
           rw [hcardS, hS_card, hS'2] at h2'
           omega
         obtain ⟨w, C, hC, hClen⟩ := exists_cycle_of_two_disjoint_paths_from_set_to_cycle h2 hD
           (by omega : 2 ≤ S.card) hS_disj_D (d := 1) fun u hu v hv huv ↦ by
-            have hPair : S = {c₀'.1, u'.1} := by
-              refine (Finset.eq_of_subset_of_card_le (s := {c₀'.1, u'.1}) (t := S) ?_ ?_).symm
+            have hPair : S = {c₀'.val, u'.val} := by
+              refine (Finset.eq_of_subset_of_card_le (s := {c₀'.val, u'.val}) (t := S) ?_ ?_).symm
               · intro z hz
                 simp only [Finset.mem_insert, Finset.mem_singleton] at hz
                 rcases hz with rfl | rfl
@@ -1028,7 +1030,7 @@ theorem exists_menger_matching_and_empty_Q [Fintype V] [DecidableEq V] [Decidabl
                 · exact Finset.mem_image.mpr ⟨u', hu'S', rfl⟩
               · rw [Finset.card_pair (fun h ↦ hu'ne (Subtype.ext h.symm)), hS_card, hS'2]
             rw [hPair, Finset.mem_insert, Finset.mem_singleton] at hu hv
-            have hcuB : B.Adj c₀'.1 u'.1 := hcu'
+            have hcuB : B.Adj c₀'.val u'.val := hcu'
             rcases hu with rfl | rfl <;> rcases hv with rfl | rfl
             · exact (huv rfl).elim
             · exact ⟨Walk.cons hcuB .nil,
@@ -1054,10 +1056,10 @@ theorem exists_menger_matching_and_empty_Q [Fintype V] [DecidableEq V] [Decidabl
         have hS_2conn : (B.induce (S : Set V)).IsVertexConnected 2 := by
           let e : ((B.induce (Q₀ : Set V)).induce (S' : Set (Q₀ : Set V))) ≃g
               (B.induce (S : Set V)) :=
-            { toFun := fun x ↦ ⟨x.1.1, Finset.mem_image.mpr ⟨x.1, x.2, rfl⟩⟩
-              invFun := fun y ↦ ⟨⟨y.1, hS_sub_Q₀ y.2⟩, by
-                rcases Finset.mem_image.mp y.2 with ⟨z, hz, hzeq⟩
-                have : z = ⟨y.1, hS_sub_Q₀ y.2⟩ := Subtype.ext hzeq
+            { toFun := fun x ↦ ⟨x.val.val, Finset.mem_image.mpr ⟨x.val, x.property, rfl⟩⟩
+              invFun := fun y ↦ ⟨⟨y.val, hS_sub_Q₀ y.property⟩, by
+                rcases Finset.mem_image.mp y.property with ⟨z, hz, hzeq⟩
+                have : z = ⟨y.val, hS_sub_Q₀ y.property⟩ := Subtype.ext hzeq
                 exact this ▸ hz⟩
               left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
               right_inv := fun ⟨_, _⟩ ↦ rfl
@@ -1074,8 +1076,8 @@ theorem exists_menger_matching_and_empty_Q [Fintype V] [DecidableEq V] [Decidabl
             obtain ⟨q⟩ := hS'_2conn.2 hs' ⟨e.symm x, hx'⟩ ⟨e.symm y, hy'⟩
             let f : ((B.induce (Q₀ : Set V)).induce (S' : Set (Q₀ : Set V))).induce
                 (e.symm '' s)ᶜ →g (B.induce (S : Set V)).induce sᶜ :=
-              { toFun := fun z ↦ ⟨e z.1, fun hzs ↦
-                  z.2 ⟨e z.1, hzs, e.symm_apply_apply z.1⟩⟩
+              { toFun := fun z ↦ ⟨e z.val, fun hzs ↦
+                  z.property ⟨e z.val, hzs, e.symm_apply_apply z.val⟩⟩
                 map_rel' := fun hadj ↦ e.map_rel_iff.mpr hadj }
             exact ⟨(q.map f).copy (Subtype.ext (e.apply_symm_apply x))
               (Subtype.ext (e.apply_symm_apply y))⟩
@@ -1086,24 +1088,24 @@ theorem exists_menger_matching_and_empty_Q [Fintype V] [DecidableEq V] [Decidabl
               have hpre := (isVertexConnected_iff.mp hS_2conn).2 (s := ∅) (by simp)
               obtain ⟨q⟩ := hpre ⟨⟨u, hu⟩, by simp⟩ ⟨⟨v, hv⟩, by simp⟩
               let qP := q.toPath
-              let q1 := qP.1.map (Embedding.induce (G := B.induce (S : Set V)) _).toHom
+              let q1 := qP.val.map (Embedding.induce (G := B.induce (S : Set V)) _).toHom
               let qS : B.Walk u v := q1.map (Embedding.induce (S : Set V)).toHom
               have hqS_path : qS.IsPath :=
-                (qP.2.map Subtype.val_injective).map Subtype.val_injective
+                (qP.property.map Subtype.val_injective).map Subtype.val_injective
               have hqS_pos : 1 ≤ qS.length := by
                 by_contra h0; exact huv (Walk.eq_of_length_eq_zero (p := qS) (by omega))
               refine ⟨qS, hqS_path, hqS_pos, fun z hz ↦ ?_⟩
               obtain ⟨y, _, rfl⟩ := mem_support_map_induce hz
-              exact y.2
+              exact y.property
           exact ⟨w, C, hC, by omega⟩
         · have hd2 : 2 ≤ d := by omega
-          have hc₀S : c₀'.1 ∈ S := Finset.mem_image.mpr ⟨c₀', hc₀'_S', rfl⟩
+          have hc₀S : c₀'.val ∈ S := Finset.mem_image.mpr ⟨c₀', hc₀'_S', rfl⟩
           by_cases hbig : 2 * d - 1 ≤ S.card
           · -- Dirac with 1 exceptional vertex gives cycle `C_Q` in `B[S]` of length ≥ `2 * d - 1`!
             obtain ⟨w1, c1, hc1, hc1_len⟩ :=
               exists_isCycle_length_ge_min_of_isVertexConnected_two_except_one
-                hS_2conn ⟨c₀'.1, hc₀S⟩ hd2 (fun v hv ↦ hS_deg v (fun h ↦ hv (Subtype.ext h)))
-            let C1 : B.Walk w1.1 w1.1 := c1.map (Embedding.induce (S : Set V)).toHom
+                hS_2conn ⟨c₀'.val, hc₀S⟩ hd2 (fun v hv ↦ hS_deg v (fun h ↦ hv (Subtype.ext h)))
+            let C1 : B.Walk w1.val w1.val := c1.map (Embedding.induce (S : Set V)).toHom
             have hC1 : C1.IsCycle := hc1.map Subtype.val_injective
             have hC1_len : 2 * d - 1 ≤ C1.length := by
               have hlen : C1.length = c1.length := Walk.length_map _ c1
@@ -1113,7 +1115,7 @@ theorem exists_menger_matching_and_empty_Q [Fintype V] [DecidableEq V] [Decidabl
             have hC1_disj : ∀ z ∈ C1.support, z ∉ D.support := by
               intro z hz
               obtain ⟨y, _, rfl⟩ := mem_support_map_induce hz
-              exact hS_disj_D y.1 y.2
+              exact hS_disj_D y.val y.property
             obtain ⟨w, C, hC, hClen⟩ :=
               exists_cycle_of_two_disjoint_paths_between_cycles h2 hC1 hD hC1_disj
             exact ⟨w, C, hC, by omega⟩
@@ -1122,7 +1124,7 @@ theorem exists_menger_matching_and_empty_Q [Fintype V] [DecidableEq V] [Decidabl
               (by omega : 2 ≤ S.card) hS_disj_D (d := d) fun u hu v hv huv ↦ by
                 obtain ⟨q, hq, hqlen⟩ :=
                   exists_isPath_length_ge_of_isVertexConnected_two_except_one_small
-                    hS_2conn ⟨c₀'.1, hc₀S⟩ hd2 (by rw [hcardS]; omega)
+                    hS_2conn ⟨c₀'.val, hc₀S⟩ hd2 (by rw [hcardS]; omega)
                     (fun x hx ↦ hS_deg x (fun h ↦ hx (Subtype.ext h)))
                     (u₁ := ⟨u, hu⟩) (u₂ := ⟨v, hv⟩) (fun h ↦ huv (congrArg Subtype.val h))
                 let qB : B.Walk u v := q.map (Embedding.induce (S : Set V)).toHom
@@ -1130,7 +1132,7 @@ theorem exists_menger_matching_and_empty_Q [Fintype V] [DecidableEq V] [Decidabl
                 refine ⟨qB, hq.map Subtype.val_injective, by rw [hqB_len]; exact hqlen,
                   fun z hz ↦ ?_⟩
                 obtain ⟨y, _, rfl⟩ := mem_support_map_induce hz
-                exact y.2
+                exact y.property
             exact ⟨w, C, hC, by omega⟩
     obtain ⟨w, C, hC, hClen⟩ := hS_long_cyc
     have hle := hDmax w C hC

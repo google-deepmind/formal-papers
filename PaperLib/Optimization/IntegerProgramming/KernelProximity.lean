@@ -40,6 +40,11 @@ minimal-support integer kernel proximity bounds under standard Lean axioms.
 - `Optimization.exists_nontrivial_boxEquality_vertex_proximity`: concrete non-vacuity witness on a
   nontrivial `(2, 3)` system with fractional vertex denominator `D = 3 > 1` and nearby feasible
   integer point.
+
+## References
+
+* Riley Brown, Istvan Miklos, *Fixed-Parameter Tractability of $t$-Uniform Hypergraphicality*,
+  arXiv:2606.08523 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,11 +116,11 @@ theorem exists_rows_det_ne_zero_of_linearIndependent
     simpa [Module.finrank_pi, Fintype.card_fin] using hcard
   refine ⟨hrk, ?_⟩
   have hrank : B.rank = r := by
-    rw [Matrix.rank_eq_finrank_span_cols]
+    rw [← finrank_span_range_col]
     have hcol : B.col = fun q : Fin r ↦ fun i : Fin k ↦ B i q := rfl
     rw [hcol, finrank_span_eq_card hli, Fintype.card_fin]
   have hrow_rank : Module.finrank K (Submodule.span K (Set.range B.row)) = r := by
-    rw [← Matrix.col_transpose, ← Matrix.rank_eq_finrank_span_cols, Matrix.rank_transpose, hrank]
+    rw [← Matrix.col_transpose, finrank_span_range_col, Matrix.rank_transpose, hrank]
   obtain ⟨κ, a, ha_inj, hspan, hli_sub⟩ := exists_linearIndependent' K B.row
   have hfin_κ : Finite κ := Finite.of_injective a ha_inj
   let _ : Fintype κ := Fintype.ofFinite κ
@@ -245,18 +250,19 @@ private lemma cramer_int_eq_det_mul {r : ℕ} (S : Matrix (Fin r) (Fin r) ℤ) (
 private lemma ker_vec_of_not_linearIndependent_subcols {k d : ℕ} (A : Matrix (Fin k) (Fin d) ℤ)
     (F : Finset (Fin d))
     (hdep : ¬ LinearIndependent ℚ fun q : Fin F.card ↦ fun i : Fin k ↦
-      (A i (F.equivFin.symm q).1 : ℚ)) :
+      (A i (F.equivFin.symm q).val : ℚ)) :
     ∃ w : Fin d → ℚ,
       (A.map (Int.cast : ℤ → ℚ)) *ᵥ w = 0 ∧ (∀ j ∉ F, w j = 0) ∧
-        ∃ q₀ : Fin F.card, w (F.equivFin.symm q₀).1 ≠ 0 := by
+        ∃ q₀ : Fin F.card, w (F.equivFin.symm q₀).val ≠ 0 := by
   classical
   let e : F ≃ Fin F.card := F.equivFin
-  let cols : Fin F.card → Fin d := fun q ↦ (e.symm q).1
+  let cols : Fin F.card → Fin d := fun q ↦ (e.symm q).val
   rw [Fintype.not_linearIndependent_iff] at hdep
   obtain ⟨u, huSum, q₀, huq₀⟩ := hdep
   let w : Fin d → ℚ := fun j ↦ if hj : j ∈ F then u (e ⟨j, hj⟩) else 0
   have hw_out : ∀ j ∉ F, w j = 0 := fun j hj ↦ by simp [w, hj]
-  have hw_cols : ∀ q : Fin F.card, w (cols q) = u q := fun q ↦ by simp [w, cols, (e.symm q).2]
+  have hw_cols : ∀ q : Fin F.card, w (cols q) = u q :=
+      fun q ↦ by simp [w, cols, (e.symm q).property]
   refine ⟨w, ?_, hw_out, q₀, ?_⟩
   · ext i
     have hi := congrFun huSum i
@@ -266,9 +272,9 @@ private lemma ker_vec_of_not_linearIndependent_subcols {k d : ℕ} (A : Matrix (
       ∑ j : Fin d, (A i j : ℚ) * w j
         = ∑ j ∈ F, (A i j : ℚ) * w j :=
             (Finset.sum_subset (Finset.subset_univ F) fun j _ hj ↦ by simp [hw_out j hj]).symm
-      _ = ∑ j : F, (A i j.1 : ℚ) * w j.1 := (Finset.sum_coe_sort F _).symm
+      _ = ∑ j : F, (A i j.val : ℚ) * w j.val := (Finset.sum_coe_sort F _).symm
       _ = ∑ q : Fin F.card, (A i (cols q) : ℚ) * w (cols q) :=
-            (Equiv.sum_comp e.symm fun j : F ↦ (A i j.1 : ℚ) * w j.1).symm
+            (Equiv.sum_comp e.symm fun j : F ↦ (A i j.val : ℚ) * w j.val).symm
       _ = ∑ q : Fin F.card, u q * (A i (cols q) : ℚ) :=
             Finset.sum_congr rfl fun q _ ↦ by rw [hw_cols q, mul_comm]
       _ = 0 := hi
@@ -318,9 +324,9 @@ theorem exists_boxEquality_rational_vertex
   let F : Finset (Fin d) := freeBoxCoords ℓ u y
   let r : ℕ := F.card
   let e : F ≃ Fin r := F.equivFin
-  let cols : Fin r → Fin d := fun q ↦ (e.symm q).1
+  let cols : Fin r → Fin d := fun q ↦ (e.symm q).val
   have hcols_inj : Function.Injective cols := fun _ _ h ↦ e.symm.injective (Subtype.ext h)
-  have hcols_mem : ∀ q : Fin r, cols q ∈ F := fun q ↦ (e.symm q).2
+  have hcols_mem : ∀ q : Fin r, cols q ∈ F := fun q ↦ (e.symm q).property
   have hmem_range_cols : ∀ j : Fin d, j ∈ Set.range cols ↔ j ∈ F := fun j ↦
     ⟨fun ⟨q, h⟩ ↦ h ▸ hcols_mem q, fun hj ↦ ⟨e ⟨j, hj⟩, by simp [cols]⟩⟩
   have hli : LinearIndependent ℚ fun q : Fin r ↦ fun i : Fin k ↦ Aℚ i (cols q) := by
@@ -411,7 +417,7 @@ theorem exists_boxEquality_rational_vertex
     have hrow : (Aℚ *ᵥ y) (rows p) = (b (rows p) : ℚ) := congrFun hyP.1 (rows p)
     simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, Function.comp_apply] at hrow ⊢
     have hF_sum : (∑ j ∈ F, Aℚ (rows p) j * y j) = ∑ q : Fin r, (S p q : ℚ) * y (cols q) := by
-      rw [← Finset.sum_coe_sort F, ← Equiv.sum_comp e.symm fun j : F ↦ Aℚ (rows p) j.1 * y j.1]
+      rw [← Finset.sum_coe_sort F, ← Equiv.sum_comp e.symm fun j : F ↦ Aℚ (rows p) j.val * y j.val]
       rfl
     have hOut_sum : (∑ j ∈ Finset.univ.filter (fun j ↦ j ∉ F), Aℚ (rows p) j * y j) =
         ∑ j : Fin d, if (List.finRange r).any (fun q ↦ decide (cols q = j)) then 0
@@ -492,7 +498,7 @@ private noncomputable def ratSupp {d : ℕ} (w : Fin d → ℚ) : Finset (Fin d)
 
 private lemma ratSupp_nonempty_of_ne_zero {d : ℕ} {w : Fin d → ℚ} (hw : w ≠ 0) :
     (ratSupp w).Nonempty := by
-  rw [Finset.nonempty_iff_ne_empty]
+  rw [← Finset.ne_empty_iff_nonempty]
   intro he; apply hw; ext j; by_contra hne
   exact Finset.notMem_empty j (he ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ j, hne⟩)
 
@@ -549,8 +555,8 @@ private lemma exists_min_support_int_ker_vec {k d M : ℕ} (A : Matrix (Fin k) (
   let S' : Finset (Fin d) := S.erase j₀
   let s : ℕ := S'.card
   let e' : S' ≃ Fin s := S'.equivFin
-  let cols' : Fin s → Fin d := fun q ↦ (e'.symm q).1
-  have hcols'_mem : ∀ q : Fin s, cols' q ∈ S' := fun q ↦ (e'.symm q).2
+  let cols' : Fin s → Fin d := fun q ↦ (e'.symm q).val
+  have hcols'_mem : ∀ q : Fin s, cols' q ∈ S' := fun q ↦ (e'.symm q).property
   have hli : LinearIndependent ℚ fun q : Fin s ↦ fun i : Fin k ↦ Aℚ i (cols' q) := by
     by_contra hdep
     obtain ⟨u, hu_ker, hu_out, q₀, huq₀⟩ := ker_vec_of_not_linearIndependent_subcols A S' hdep
@@ -630,7 +636,8 @@ private lemma exists_min_support_int_ker_vec {k d M : ℕ} (A : Matrix (Fin k) (
         simp [not_not.mp fun h ↦ hj (Finset.mem_filter.mpr ⟨Finset.mem_univ j, h⟩)]).symm
     have hinsert : insert j₀ S' = S := Finset.insert_erase hj₀S
     have hS'_sum : ∑ j ∈ S', Aℚ (rows' p) j * c j = ∑ q : Fin s, (C p q : ℚ) * c (cols' q) := by
-      rw [← Finset.sum_coe_sort S', ← Equiv.sum_comp e'.symm fun j : S' ↦ Aℚ (rows' p) j.1 * c j.1]
+      rw [← Finset.sum_coe_sort S', ← Equiv.sum_comp e'.symm fun j : S' ↦ Aℚ
+          (rows' p) j.val * c j.val]
       rfl
     rw [hsplit_S, ← hinsert, Finset.sum_insert (Finset.notMem_erase j₀ S), hS'_sum] at hrow
     have hsum_neg : ∑ q : Fin s, (C p q : ℚ) * c (cols' q) = -(Aℚ (rows' p) j₀ * c j₀) := by
@@ -721,7 +728,7 @@ private lemma exists_orthant_ker_decomposition {k d M : ℕ} (A : Matrix (Fin k)
     · obtain ⟨g₀, hg₀A, hg₀0, hg₀Orth, hg₀Bound⟩ := exists_min_support_int_ker_vec A hM hwK hw0
       let S₀ : Finset (Fin d) := Finset.univ.filter fun j ↦ g₀ j ≠ 0
       have hS₀_ne : S₀.Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         intro he; apply hg₀0; ext j; by_contra hgj
         exact Finset.notMem_empty j (he ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ j, hgj⟩)
       have hratio_pos : ∀ j ∈ S₀, 0 < w j / (g₀ j : ℚ) := fun j hj ↦ by

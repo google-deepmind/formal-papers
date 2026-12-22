@@ -72,6 +72,11 @@ monotone equations and convex optimization:
   `MonotoneEquation.zeroSet_planarProjY_eq`, `MonotoneEquation.uncountable_zeroSet_planarProjY`,
   `MonotoneEquation.planarRandomIterate`, `MonotoneEquation.planarRandomIterate_def`,
   `MonotoneEquation.planarRandomIterate_apply`, `MonotoneEquation.planarRandomIterate_witness`.
+
+## References
+
+* Quoc Tran-Dinh, *Variance-Reduced Fast Krasnoselkii-Mann Methods for Finite-Sum Root-Finding
+  Problems*, arXiv:2406.02413 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -668,7 +673,7 @@ theorem uncountable_zeroSet_planarProjY :
   have hinj : Function.Injective (fun t : ℝ ↦
       (⟨!₂[t, 0], by simp⟩ : {p : EuclideanSpace ℝ (Fin 2) // p 1 = 0})) := by
     intro t₁ t₂ h
-    have h0 := congrArg (fun x ↦ x.1 0) h
+    have h0 := congrArg (fun x ↦ x.val 0) h
     simpa using h0
   exact (hinj.uncountable).not_countable
 

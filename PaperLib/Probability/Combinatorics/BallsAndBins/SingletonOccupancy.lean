@@ -264,10 +264,10 @@ private lemma card_filter_subset_singletonBinsGen :
           Nat.descFactorial (Fintype.card α - 1) k *
             ((Fintype.card β - 1) - k) ^ ((Fintype.card α - 1) - k) := by
       intro a₀
-      let T' : Finset {b : β // b ≠ b₀} := Finset.univ.filter fun b ↦ b.1 ∈ T
+      let T' : Finset {b : β // b ≠ b₀} := Finset.univ.filter fun b ↦ b.val ∈ T
       have hT'_card : T'.card = k := by
         rw [← hTcard]
-        exact Finset.card_bij (fun b _ ↦ b.1) (fun _ hb ↦ (Finset.mem_filter.mp hb).2)
+        exact Finset.card_bij (fun b _ ↦ b.val) (fun _ hb ↦ (Finset.mem_filter.mp hb).2)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun b hb ↦ ⟨⟨b, Finset.ne_of_mem_erase hb⟩,
             Finset.mem_filter.mpr ⟨Finset.mem_univ _, hb⟩, rfl⟩)
@@ -276,15 +276,15 @@ private lemma card_filter_subset_singletonBinsGen :
             (Finset.univ.filter fun g : {a : α // a ≠ a₀} → {b : β // b ≠ b₀} ↦
               T' ⊆ singletonBinsGen g).card := by
         refine Finset.card_bij
-          (fun f hf a ↦ ⟨f a.1, (Finset.mem_filter.mp hf).2.2.1 a.1 a.2⟩) ?_ ?_ ?_
+          (fun f hf a ↦ ⟨f a.val, (Finset.mem_filter.mp hf).2.2.1 a.val a.property⟩) ?_ ?_ ?_
         · intro f hf
           simp only [piece, Finset.mem_filter, Finset.mem_univ, true_and] at hf
           refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun b hb ↦ ?_⟩
           rw [mem_singletonBinsGen_iff]
-          rcases (mem_singletonBinsGen_iff f b.1).mp (hf.2.2 (Finset.mem_filter.mp hb).2) with
+          rcases (mem_singletonBinsGen_iff f b.val).mp (hf.2.2 (Finset.mem_filter.mp hb).2) with
             ⟨a, hfa, huniq⟩
-          exact ⟨⟨a, fun h ↦ b.2 (hfa.symm.trans (h ▸ hf.1))⟩, Subtype.ext hfa,
-            fun x hx ↦ Subtype.ext (huniq x.1 (congrArg Subtype.val hx))⟩
+          exact ⟨⟨a, fun h ↦ b.property (hfa.symm.trans (h ▸ hf.1))⟩, Subtype.ext hfa,
+            fun x hx ↦ Subtype.ext (huniq x.val (congrArg Subtype.val hx))⟩
         · intro f₁ hf₁ f₂ hf₂ heq
           simp only [piece, Finset.mem_filter, Finset.mem_univ, true_and] at hf₁ hf₂
           funext a
@@ -293,16 +293,17 @@ private lemma card_filter_subset_singletonBinsGen :
           · exact congrArg Subtype.val (congrFun heq ⟨a, ha⟩)
         · intro g hg
           rw [Finset.mem_filter] at hg
-          let f : α → β := fun a ↦ if h : a = a₀ then b₀ else (g ⟨a, h⟩).1
-          refine ⟨f, ?_, funext fun a ↦ Subtype.ext (by simp [f, a.2])⟩
+          let f : α → β := fun a ↦ if h : a = a₀ then b₀ else (g ⟨a, h⟩).val
+          refine ⟨f, ?_, funext fun a ↦ Subtype.ext (by simp [f, a.property])⟩
           simp only [piece, Finset.mem_filter, Finset.mem_univ, true_and]
-          refine ⟨by simp [f], fun a ha ↦ by simpa [f, ha] using (g ⟨a, ha⟩).2, fun b hb ↦ ?_⟩
+          refine ⟨by simp [f], fun a ha ↦ by simpa [f, ha] using (g ⟨a, ha⟩).property,
+            fun b hb ↦ ?_⟩
           rw [mem_singletonBinsGen_iff]
           have hbne : b ≠ b₀ := Finset.ne_of_mem_erase hb
           have hbT' : (⟨b, hbne⟩ : {x : β // x ≠ b₀}) ∈ T' :=
             Finset.mem_filter.mpr ⟨Finset.mem_univ _, hb⟩
           rcases (mem_singletonBinsGen_iff g ⟨b, hbne⟩).mp (hg.2 hbT') with ⟨a, hga, huniq⟩
-          refine ⟨a.1, by simpa [f, a.2] using congrArg Subtype.val hga, fun x hx ↦ ?_⟩
+          refine ⟨a.val, by simpa [f, a.property] using congrArg Subtype.val hga, fun x hx ↦ ?_⟩
           have hxne : x ≠ a₀ := fun h ↦ hbne (by simp [f, h] at hx; exact hx.symm)
           simp only [f, hxne, ↓reduceDIte] at hx
           exact congrArg Subtype.val (huniq ⟨x, hxne⟩ (Subtype.ext hx))
@@ -596,10 +597,10 @@ private lemma existsUnique_winsRank {r V n₃ k : ℕ} {f : Fin r → Fin V}
       rw [Finset.mem_filter] at hw
       let j := (s.orderIsoOfFin hsc).symm ⟨w, hw.1⟩
       have hej : e j = w := by
-        change ((s.orderIsoOfFin hsc) ((s.orderIsoOfFin hsc).symm ⟨w, hw.1⟩)).1 = w
+        change ((s.orderIsoOfFin hsc) ((s.orderIsoOfFin hsc).symm ⟨w, hw.1⟩)).val = w
         simp
-      have hjlt : j.1 < k := e.lt_iff_lt.mp (hej.symm ▸ hw.2)
-      exact ⟨j.1, Finset.mem_range.mpr hjlt, by simpa [Fin.eta] using hej⟩
+      have hjlt : j.val < k := e.lt_iff_lt.mp (hej.symm ▸ hw.2)
+      exact ⟨j.val, Finset.mem_range.mpr hjlt, by simpa [Fin.eta] using hej⟩
   have huniq_v : ∀ w ∈ s, miniSlotRankOf f w = k → w = v := by
     intro w hw hwk
     by_contra hne
@@ -624,7 +625,7 @@ theorem card_winsRank_and_singletonCount (r V n₃ k : ℕ) (u : Fin r) (hV : 1 
       (if k < n₃ then (1 : ℝ) / (r : ℝ) else 0) * szpankowskiProb r V n₃ := by
   by_cases hk : k < n₃
   · simp only [hk, ↓reduceIte]
-    have hrpos : 0 < r := Nat.lt_of_le_of_lt (Nat.zero_le u.1) u.2
+    have hrpos : 0 < r := Nat.lt_of_le_of_lt (Nat.zero_le u.val) u.isLt
     have hr_ne : (r : ℝ) ≠ 0 := by exact_mod_cast hrpos.ne'
     let piece : Fin r → Finset (Fin r → Fin V) := fun u' ↦
       Finset.univ.filter fun f : Fin r → Fin V ↦ winsRank f u' k ∧ singletonCount f = n₃
@@ -768,14 +769,14 @@ theorem exists_winsRank_zero {r V : ℕ} (u : Fin r) (hV : 1 ≤ V) (h : 2 ≤ V
       omega
     · have hfu : f u = ⟨0, by omega⟩ := by simp [f]
       rw [miniSlotRankOf_def, hfu, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-      intro v _; change ¬ v.1 < 0; omega
+      intro v _; change ¬ v.val < 0; omega
   · let f : Fin r → Fin V := fun _ ↦ ⟨0, by omega⟩
     refine ⟨f, (winsRank_iff f u 0).mpr ⟨?_, ?_⟩⟩
     · rw [image_mem_singletonBins_iff f u]
-      intro i _; exact Fin.ext (by omega : i.1 = u.1)
+      intro i _; exact Fin.ext (by omega : i.val = u.val)
     · have hfu : f u = ⟨0, by omega⟩ := rfl
       rw [miniSlotRankOf_def, hfu, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-      intro v _; change ¬ v.1 < 0; omega
+      intro v _; change ¬ v.val < 0; omega
 
 /-! ### 5. Non-vacuity witnesses -/
 

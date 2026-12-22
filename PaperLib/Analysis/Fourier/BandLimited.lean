@@ -793,7 +793,7 @@ private theorem gaussian_integrable_and_memLp {H : Type*}
   have hsq : Integrable (fun x : ℝ ↦ ‖Real.exp (-(x ^ 2) / 2) • v‖ ^ 2) volume :=
     ((integrable_exp_neg_mul_sq zero_lt_one).mul_const (‖v‖ ^ 2)).congr (.of_forall fun x ↦ by
       dsimp only
-      rw [norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _), mul_pow, ← Real.exp_nat_mul,
+      rw [norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _), mul_pow, ← exp_natCast_mul,
         show (2 : ℕ) * (-(x ^ 2) / 2) = -(1 : ℝ) * x ^ 2 by push_cast; ring])
   exact ⟨hg_int, (memLp_two_iff_integrable_sq_norm hg_int.aestronglyMeasurable).mpr hsq⟩
 

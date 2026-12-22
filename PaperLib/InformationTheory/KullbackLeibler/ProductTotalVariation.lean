@@ -44,6 +44,12 @@ theorem.
   `InformationTheory.tendsto_integral_max_zero_one_sub_exp_of_tendsto_charFun`.
 * Non-vacuity and sharpness witnesses:
   `InformationTheory.exists_probTvDist_pi_split_and_lower_witness`.
+
+## References
+
+* Sourav Chakraborty, Eldar Fischer, Arijit Ghosh, Gopinath Mishra, Sayantan Sen, *Testing of
+  Index-Invariant Properties in the Huge Object Model*, arXiv:2207.12514 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -166,7 +172,7 @@ theorem hellingerAffinity_eq_sum_sqrt {α : Type*} [Fintype α] [MeasurableSpace
   have hac (ρ : Measure α) : ρ ≪ Measure.count := fun s hs ↦ by
     have h0 : s = ∅ := by
       by_contra hne
-      obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hne
       have h1 : (1 : ℝ≥0∞) ≤ Measure.count s := by
         simpa using (Measure.count_singleton x).symm.trans_le
           (measure_mono (Set.singleton_subset_iff.mpr hx))
@@ -693,7 +699,7 @@ private lemma centered_product_fourth_moment_le {β : Type*} [Fintype β]
     have hexp1 : (1 + w2) ^ m ≤ Real.exp t :=
       (pow_le_pow_left₀ (by linarith)
         (show 1 + w2 ≤ Real.exp w2 by linarith [Real.add_one_le_exp w2]) m).trans_eq
-        (Real.exp_nat_mul w2 m).symm
+        (exp_natCast_mul m w2).symm
     have hmul : (1 - t) * Real.exp t ≤ 1 :=
       (mul_le_mul_of_nonneg_right
         (show 1 - t ≤ Real.exp (-t) by linarith [Real.add_one_le_exp (-t)])
@@ -799,7 +805,7 @@ private lemma centered_product_fourth_moment_le {β : Type*} [Fintype β]
       have hlt : m < k := Nat.lt_of_succ_le hmk
       have hc4m : c4 ^ m ≤ Real.exp 11 :=
         (pow_le_pow_left₀ hc4_nn hc4_le m).trans <|
-          (Real.exp_nat_mul _ m).symm.trans_le <|
+          (exp_natCast_mul m _).symm.trans_le <|
             Real.exp_le_exp.mpr (by have : (m : ℝ) ≤ (k : ℝ) := Nat.cast_le.mpr hlt.le; nlinarith)
       have hforce : 42 * w2 * b m + w4 * c4 ^ m ≤ R := by
         have h1 : 42 * w2 * b m ≤ 42 * Real.exp 1 * ((k : ℝ) * w2 ^ 2) := by
@@ -818,7 +824,7 @@ private lemma centered_product_fourth_moment_le {β : Type*} [Fintype β]
     (pow_le_pow_left₀ (by linarith)
       (show 1 + 22 * w2 ≤ Real.exp (22 * w2) by
         linarith [Real.add_one_le_exp (22 * w2)]) k).trans <|
-      (Real.exp_nat_mul (22 * w2) k).symm.trans_le (Real.exp_le_exp.mpr (by linarith))
+      (exp_natCast_mul k (22 * w2)).symm.trans_le (Real.exp_le_exp.mpr (by linarith))
   calc a k ≤ (k : ℝ) * R * (1 + 22 * w2) ^ k := hgronwall k le_rfl
     _ ≤ (k : ℝ) * R * Real.exp 22 :=
         mul_le_mul_of_nonneg_left hpowk (mul_nonneg (Nat.cast_nonneg k) hR_nn)
@@ -874,21 +880,21 @@ theorem probTvDist_pi_ge_of_subset {α : Type*} [Finite α] [MeasurableSpace α]
   have hA_nn : 0 ≤ A := by positivity
   have hB_nn : 0 ≤ B := sq_nonneg _
   set P := Measure.pi fun _ : Fin k ↦ μ; set Q := Measure.pi fun _ : Fin k ↦ ν
-  let q : S → ℝ := fun a ↦ ν.real {a.1} / p
-  let η : S → ℝ := fun a ↦ (μ.real {a.1} / ν.real {a.1} - r₁) / r₁
+  let q : S → ℝ := fun a ↦ ν.real {a.val} / p
+  let η : S → ℝ := fun a ↦ (μ.real {a.val} / ν.real {a.val} - r₁) / r₁
   have hq_nn : ∀ a : S, 0 ≤ q a := fun _ ↦ div_nonneg measureReal_nonneg hp.le
   have hq_sum : ∑ a : S, q a = 1 := by
     simp only [q, ← Finset.sum_div]
     rw [Finset.sum_coe_sort S (fun a ↦ ν.real {a})]; exact div_self hp.ne'
   have hmean : ∑ a : S, q a * η a = 0 := by
-    have hpt (a : S) : q a * η a = (μ.real {a.1} - r₁ * ν.real {a.1}) / (p * r₁) := by
-      dsimp only [q, η]; field_simp [hp.ne', hr₁.ne', (hSν a.1 a.2).ne']
+    have hpt (a : S) : q a * η a = (μ.real {a.val} - r₁ * ν.real {a.val}) / (p * r₁) := by
+      dsimp only [q, η]; field_simp [hp.ne', hr₁.ne', (hSν a.val a.property).ne']
     simp_rw [hpt, ← Finset.sum_div, Finset.sum_sub_distrib, ← Finset.mul_sum,
       Finset.sum_coe_sort S (fun a ↦ μ.real {a}), Finset.sum_coe_sort S (fun a ↦ ν.real {a})]
     rw [div_mul_cancel₀ _ hp.ne', sub_self, zero_div]
   have hw2_eq : ∑ a : S, q a * η a ^ 2 = w₂ := by
     have hpt (a : S) : q a * η a ^ 2 =
-        (ν.real {a.1} * (μ.real {a.1} / ν.real {a.1} - r₁) ^ 2) / (p * r₁ ^ 2) := by
+        (ν.real {a.val} * (μ.real {a.val} / ν.real {a.val} - r₁) ^ 2) / (p * r₁ ^ 2) := by
       dsimp only [q, η]; ring
     simp_rw [hpt, ← Finset.sum_div,
       Finset.sum_coe_sort S (fun a ↦ ν.real {a} * (μ.real {a} / ν.real {a} - r₁) ^ 2)]
@@ -905,25 +911,25 @@ theorem probTvDist_pi_ge_of_subset {α : Type*} [Finite α] [MeasurableSpace α]
       Finset.sum_le_univ_sum_of_nonneg fun _ ↦ abs_nonneg _
     have hE_eq : ∑ x ∈ E, |P.real {x} - Q.real {x}| = p ^ k * ∑ y : Fin k → S, W y * |f y| := by
       rw [Finset.mul_sum]
-      refine (Finset.sum_nbij (s := Finset.univ) (t := E) (fun y : Fin k → S ↦ fun r ↦ (y r).1)
-        (fun y _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun r ↦ (y r).2⟩)
+      refine (Finset.sum_nbij (s := Finset.univ) (t := E) (fun y : Fin k → S ↦ fun r ↦ (y r).val)
+        (fun y _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun r ↦ (y r).property⟩)
         (fun _ _ _ _ h ↦ funext fun r ↦ Subtype.ext (congrFun h r))
         (fun x (hx : x ∈ E) ↦
           ⟨fun r ↦ ⟨x r, (Finset.mem_filter.mp hx).2 r⟩, Finset.mem_univ _, rfl⟩)
         fun y _ ↦ ?_).symm
       rw [measureReal_pi_singleton, measureReal_pi_singleton]
-      have hQ : ∏ r : Fin k, ν.real {(y r).1} = p ^ k * W y := by
+      have hQ : ∏ r : Fin k, ν.real {(y r).val} = p ^ k * W y := by
         dsimp only [W, q]
         rw [Finset.prod_div_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
           mul_div_cancel₀ _ (pow_ne_zero k hp.ne')]
-      have hP : ∏ r : Fin k, μ.real {(y r).1} = (p ^ k * W y) * (r₁ ^ k * Z y) := by
+      have hP : ∏ r : Fin k, μ.real {(y r).val} = (p ^ k * W y) * (r₁ ^ k * Z y) := by
         rw [← hQ]
-        have h1 (r : Fin k) : 1 + η (y r) = (μ.real {(y r).1} / ν.real {(y r).1}) / r₁ := by
+        have h1 (r : Fin k) : 1 + η (y r) = (μ.real {(y r).val} / ν.real {(y r).val}) / r₁ := by
           dsimp only [η]; field_simp [hr₁.ne']; ring
         simp_rw [Z, h1, Finset.prod_div_distrib, Finset.prod_const, Finset.card_univ,
           Fintype.card_fin]
-        have hνp : ∏ r : Fin k, ν.real {(y r).1} ≠ 0 :=
-          (Finset.prod_pos fun r _ ↦ hSν (y r).1 (y r).2).ne'
+        have hνp : ∏ r : Fin k, ν.real {(y r).val} ≠ 0 :=
+          (Finset.prod_pos fun r _ ↦ hSν (y r).val (y r).property).ne'
         field_simp [hνp, pow_ne_zero k hr₁.ne']
       rw [hP, hQ, show (p ^ k * W y) * (r₁ ^ k * Z y) - p ^ k * W y = (p ^ k * W y) * f y by
         dsimp only [f]; ring, abs_mul, abs_of_nonneg (mul_nonneg (pow_nonneg hp.le k) (hW_nn y))]
@@ -952,7 +958,7 @@ theorem probTvDist_pi_ge_of_subset {α : Type*} [Finite α] [MeasurableSpace α]
     rw [hS2_eq]; dsimp only [A]
     nlinarith [one_add_mul_le_pow (by linarith : (-2 : ℝ) ≤ w₂) k, pow_nonneg hr₁.le (2 * k)]
   have hZ4 := centered_product_fourth_moment_le hq_nn hq_sum hmean hM0 hM1
-    (fun a ↦ hηM a.1 a.2) (by rwa [hw2_eq])
+    (fun a ↦ hηM a.val a.property) (by rwa [hw2_eq])
   rw [hw2_eq] at hZ4
   set D := 920 * Real.exp 33 * (A ^ 2 + M ^ 2 * r₁ ^ (2 * k) * A) + 8 * B ^ 2
   have hS4_le : S4 ≤ D := by

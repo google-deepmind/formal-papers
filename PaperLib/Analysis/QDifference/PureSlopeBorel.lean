@@ -136,7 +136,7 @@ private lemma coeff_pureSlopeCharPoly_mul {q : ℝ} (hq : 1 < q) (ℓ : ℕ+)
   · simp
   · intro i _ hij
     rw [Polynomial.lcoeff_apply, Polynomial.coeff_monomial, Finsupp.single_apply, ite_eq_right_iff]
-    exact fun heq ↦ absurd (Nat.eq_of_mul_eq_mul_right ℓ.pos heq) hij
+    exact fun heq ↦ absurd (Nat.eq_of_mul_eq_mul_right ℓ.pos heq) hij.symm
   · exact fun hnot ↦ absurd (Finset.mem_range.mpr (Nat.lt_succ_of_le hj)) hnot
 
 private lemma eval_zero_pureSlopeCharPoly {q : ℝ} (hq : 1 < q) (ℓ : ℕ+)
@@ -352,7 +352,7 @@ private lemma exists_uniform_coeff_bound {q : ℝ} (hq : 1 < q)
   have hex : ∀ j ∈ Finset.range (L.natDegree + 1),
       ∃ p : ℝ × ℝ, 0 ≤ p.1 ∧ 0 < p.2 ∧
         ∀ s : ℕ, ‖PowerSeries.coeff s (L.coeff j : ℂ⟦X⟧)‖ ≤ p.1 * p.2 ^ s := fun j _ ↦ by
-    obtain ⟨C, A, hC, hA, hbd⟩ := (L.coeff j).2.exists_bound; exact ⟨⟨C, A⟩, hC, hA, hbd⟩
+    obtain ⟨C, A, hC, hA, hbd⟩ := (L.coeff j).property.exists_bound; exact ⟨⟨C, A⟩, hC, hA, hbd⟩
   choose f hf using hex
   have hne : (Finset.range (L.natDegree + 1)).Nonempty :=
     ⟨0, Finset.mem_range.mpr (Nat.succ_pos _)⟩
@@ -367,10 +367,6 @@ private lemma exists_uniform_coeff_bound {q : ℝ} (hq : 1 < q)
     (pow_le_pow_left₀ (hf j hj').2.1.le (le_trans
       (by simpa only [g2, hj', ↓reduceDIte] using Finset.le_sup' g2 hj') (le_max_right _ _)) s)
     (pow_nonneg (hf j hj').2.1.le s) (zero_le_one.trans (le_max_left _ _)))
-
-private lemma laurentRescale_coe_powerSeries (u : ℂˣ) (f : ℂ⟦X⟧) :
-    TauCeti.LaurentSeries.rescale u (f : ℂ⸨X⸩) = (PowerSeries.rescale (u : ℂ) f : ℂ⸨X⸩) := by
-  ext z; cases z <;> simp [PowerSeries.coeff_rescale]
 
 private lemma coeff_eq_of_apply_convergentOp {q : ℝ} (hq : 1 < q)
     (L : ConvergentOp ℂ (realUnit hq)) (f f₁ : ℂ⟦X⟧)
@@ -405,7 +401,7 @@ private lemma coeff_eq_of_apply_convergentOp {q : ℝ} (hq : 1 < q)
       rw [← PowerSeries.toLaurentAlgHom_apply, map_sum]
       refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans hsum_laurent
       rw [map_mul, PowerSeries.toLaurentAlgHom_apply, PowerSeries.toLaurentAlgHom_apply,
-        laurentRescale_coe_powerSeries]; simp [coe_realUnit]
+        TauCeti.LaurentSeries.rescale_coe]; simp [coe_realUnit]
     ext m; simpa only [HahnSeries.ofPowerSeries_apply_coeff] using
       congrArg (fun g : ℂ⸨X⸩ ↦ HahnSeries.coeff g (m : ℤ)) hcoe
   rw [← hps_eq, map_sum]
@@ -729,17 +725,17 @@ theorem satisfiesPureSlopeBorelEq_near_zero
       fun n ↦ ?_
     have hfin : Finite ↑((fun p : ℕ × ℕ ↦ j * (ℓ : ℕ) + p.1 + p.2) ⁻¹' {n}) :=
       Finite.of_injective (fun p : ↑((fun p : ℕ × ℕ ↦ j * (ℓ : ℕ) + p.1 + p.2) ⁻¹' {n}) ↦
-        (⟨p.1.1, by have h := Set.mem_singleton_iff.mp p.2; dsimp at h; omega⟩,
-         ⟨p.1.2, by have h := Set.mem_singleton_iff.mp p.2; dsimp at h; omega⟩) :
+        (⟨p.val.1, by have h := Set.mem_singleton_iff.mp p.property; dsimp at h; omega⟩,
+         ⟨p.val.2, by have h := Set.mem_singleton_iff.mp p.property; dsimp at h; omega⟩) :
           _ → Fin (n + 1) × Fin (n + 1)) fun a b hab ↦ by
         simp only [Prod.mk.injEq, Fin.mk.injEq] at hab; exact Subtype.ext (Prod.ext hab.1 hab.2)
     let _ : Fintype ↑((fun p : ℕ × ℕ ↦ j * (ℓ : ℕ) + p.1 + p.2) ⁻¹' {n}) := Fintype.ofFinite _
     rw [tsum_fintype]; dsimp only [termJ]
     rw [Finset.sum_mul]; simp only [ite_mul, zero_mul]; rw [← Finset.sum_filter]; symm
-    refine Finset.sum_bij (fun p _ ↦ (j * (ℓ : ℕ) + p.1.1, p.1.2))
+    refine Finset.sum_bij (fun p _ ↦ (j * (ℓ : ℕ) + p.val.1, p.val.2))
       (fun p _ ↦ by
         rw [Finset.mem_filter, HasAntidiagonal.mem_antidiagonal]
-        exact ⟨Set.mem_singleton_iff.mp p.2, Nat.le_add_right _ _⟩)
+        exact ⟨Set.mem_singleton_iff.mp p.property, Nat.le_add_right _ _⟩)
       (fun a _ b _ hab ↦ by
         simp only [Prod.mk.injEq] at hab
         exact Subtype.ext (Prod.ext (Nat.add_left_cancel hab.1) hab.2))
@@ -748,11 +744,11 @@ theorem satisfiesPureSlopeBorelEq_near_zero
         exact ⟨⟨(a.1 - j * (ℓ : ℕ), a.2), Set.mem_singleton_iff.mpr (by dsimp; omega)⟩,
           Finset.mem_univ _, Prod.ext (Nat.add_sub_of_le ha.2) rfl⟩)
       (fun p _ ↦ by
-        have hp : j * (ℓ : ℕ) + p.1.1 + p.1.2 = n := Set.mem_singleton_iff.mp p.2
-        have hpow_ξ : ξ ^ (j * (ℓ : ℕ) + p.1.1) * ξ ^ p.1.2 = ξ ^ n := by rw [← pow_add, hp]
+        have hp : j * (ℓ : ℕ) + p.val.1 + p.val.2 = n := Set.mem_singleton_iff.mp p.property
+        have hpow_ξ : ξ ^ (j * (ℓ : ℕ) + p.val.1) * ξ ^ p.val.2 = ξ ^ n := by rw [← pow_add, hp]
         have hpow_q :
-            (qQuad q k (j * (ℓ : ℕ) + p.1.1) : ℂ) * (qShift q k ℓ j p.1.1 : ℂ) ^ p.1.2 =
-              (borelWeight q k ℓ j (j * (ℓ : ℕ) + p.1.1) p.1.2 : ℂ) := by
+            (qQuad q k (j * (ℓ : ℕ) + p.val.1) : ℂ) * (qShift q k ℓ j p.val.1 : ℂ) ^ p.val.2 =
+              (borelWeight q k ℓ j (j * (ℓ : ℕ) + p.val.1) p.val.2 : ℂ) := by
           rw [qQuad, qShift, borelWeight, Nat.add_sub_cancel_left, ← Complex.ofReal_pow,
             ← Real.rpow_mul_natCast hq_pos.le, ← Complex.ofReal_mul, ← Real.rpow_add hq_pos]
           congr 2; ring

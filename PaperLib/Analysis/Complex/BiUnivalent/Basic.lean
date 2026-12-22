@@ -74,6 +74,10 @@ Develops pair-based and global-inverse theory for the bi-univalent class $\Sigma
   Springer (1978), DOI: `10.1007/978-1-4612-6313-5`.
 - J. A. Jenkins, *Univalent Functions and Conformal Mapping*, Springer (1958),
   DOI: `10.1007/978-3-642-88563-1`.
+* Hari Mohan Srivastava, Pishtiwan Othman Sabir, Sevtap Sümer Eker, Abbas Kareem Wanas, Pshtiwan
+  Othman Mohammed, et al., *Some $m$-Fold Symmetric Bi-Univalent Function Classes and Their
+  Associated Taylor-Maclaurin Coefficient Bounds*, arXiv:2304.11571 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -470,7 +474,7 @@ theorem biUnivalentNegLogInv_apply (w : ℂ) :
 /-- `PaperLib.Complex.biUnivalentNegLog` belongs to `Complex.IsSchlicht`. -/
 theorem isSchlicht_biUnivalentNegLog : IsSchlicht biUnivalentNegLog := by
   have hslit : ∀ z ∈ Metric.ball (0 : ℂ) 1, 1 - z ∈ _root_.Complex.slitPlane :=
-    fun _ hz ↦ one_sub_mem_slitPlane_iff.mpr (ball_zero_one_subset_slitPlaneOne hz)
+    fun _ hz ↦ one_sub_mem_slitPlane_iff_slitPlaneOne.mpr (ball_zero_one_subset_slitPlaneOne hz)
   have hd : ∀ z ∈ Metric.ball (0 : ℂ) 1,
       HasDerivAt biUnivalentNegLog ((1 - z)⁻¹) z := fun z hz ↦ by
     rw [biUnivalentNegLog_def]

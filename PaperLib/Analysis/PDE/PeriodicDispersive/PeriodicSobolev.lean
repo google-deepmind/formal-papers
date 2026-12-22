@@ -38,6 +38,11 @@ alongside an average-value comparison lemma and a constant-function base case.
 Elementary fundamental-theorem-of-calculus and Rolle's-theorem proof of the 1D periodic Sobolev
 embeddings `H¹(ℝ / Tℤ) ↪ L∞(ℝ)` and `H²(ℝ / Tℤ) ↪ L∞(ℝ)` used for global dispersive a priori
 bounds.
+
+## References
+
+* Qifeng Zhang, Tong Yan, Guang-hua Gao, *The energy method for high-order invariants in shallow
+  water wave equations*, arXiv:2301.00990 (2023) (source licensed under CC0 1.0).
 -/
 
 public section

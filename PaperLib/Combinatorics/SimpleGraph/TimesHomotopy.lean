@@ -46,6 +46,11 @@ axioms on top of `Mathlib`'s `SimpleGraph` and `PaperLib`'s `SimpleGraph.RelFund
   `SimpleGraph.timesFundamentalGroupTopThreeMulEquiv`,
   `SimpleGraph.timesFundamentalGroupTopGeFourMulEquiv`,
   `SimpleGraph.top_threeWalk_xHomotopic_of_ge_four`.
+
+## References
+
+* Keira Behal, Tien Chih, *Fundamental Groups of Hamming Graphs*, arXiv:2308.02938 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

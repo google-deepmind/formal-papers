@@ -48,6 +48,11 @@ standard Lean axioms:
   `Matrix.GeneralLinearGroup.inverseTranspose_mem_relElementarySubgroup`,
   `Matrix.GeneralLinearGroup.transpose_mem_elementarySubgroup`,
   `Matrix.GeneralLinearGroup.transpose_mem_relElementarySubgroup`.
+
+## References
+
+* Ruddarraju Amrutha, Pratyusha Chattopadhyay, *Equality of elementary symplectic group and
+  symplectic group*, arXiv:2412.10696 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -105,7 +110,7 @@ theorem normalClosureIn_conj_mem {H G : Subgroup Γ} {g x : Γ} (hg : g ∈ G)
 /-- Conjugation stability of `(Subgroup.normalClosureIn H G).subgroupOf G` inside `G`. -/
 instance normal_subgroupOf_normalClosureIn {H G : Subgroup Γ} :
     ((normalClosureIn H G).subgroupOf G).Normal where
-  conj_mem _ hx g := normalClosureIn_conj_mem g.2 hx
+  conj_mem _ hx g := normalClosureIn_conj_mem g.property hx
 
 /-- Monotonicity of `Subgroup.normalClosureIn` in both subgroup arguments. -/
 @[gcongr]

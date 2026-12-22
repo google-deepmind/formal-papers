@@ -67,6 +67,11 @@ capacity `PaperLib.SimpleGraph.shannonCapacity`, and Lovász's evaluation of the
   `SimpleGraph.indepNum_strongPow_two_cycleGraph_five`,
   `PaperLib.SimpleGraph.shannonCapacity_cycleGraph_five`,
   `SimpleGraph.indepNum_cycleGraph_five_sq_lt_strongProd`.
+
+## References
+
+* Alexander Schrijver, *On the Shannon capacity of sums and products of graphs*,
+  arXiv:2204.06853 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -523,7 +528,7 @@ def Iso.disjointUnionStrongPow {ι : Type*} {W : ι → Type*} (A : ∀ i, Simpl
 
 private lemma coe_orderIsoOfFin_eq_of_eq {n m₁ m₂ : ℕ} {s₁ s₂ : Finset (Fin n)} (hs : s₁ = s₂)
     (h₁ : s₁.card = m₁) (h₂ : s₂.card = m₂) (hm : m₁ = m₂) (j : Fin m₁) :
-    (s₁.orderIsoOfFin h₁ j).1 = (s₂.orderIsoOfFin h₂ (j.cast hm)).1 := by
+    (s₁.orderIsoOfFin h₁ j).val = (s₂.orderIsoOfFin h₂ (j.cast hm)).val := by
   subst hs; subst h₁; subst h₂; rfl
 
 private lemma sigma_pair_fin_ext {n : ℕ} {V W : Type*} {s₁ s₂ : Finset (Fin n)} (hs : s₁ = s₂)
@@ -554,17 +559,17 @@ def Iso.sumStrongPowFinset {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W)
     let eL := s.orderIsoOfFin rfl
     let eR := sᶜ.orderIsoOfFin (by rw [Finset.card_compl, Fintype.card_fin])
     ⟨s,
-      (fun j ↦ match hf : f (eL j).1 with
+      (fun j ↦ match hf : f (eL j).val with
         | .inl v => v
         | .inr _ => False.elim (by
-            have hmem : (f (eL j).1).isLeft = true := (Finset.mem_filter.mp (eL j).2).2
+            have hmem : (f (eL j).val).isLeft = true := (Finset.mem_filter.mp (eL j).property).2
             rw [hf] at hmem
             simp at hmem),
-       fun k ↦ match hf : f (eR k).1 with
+       fun k ↦ match hf : f (eR k).val with
         | .inr w => w
         | .inl _ => False.elim (by
-            have hmem : (f (eR k).1).isLeft ≠ true := fun ht ↦
-              Finset.mem_compl.mp (eR k).2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht⟩)
+            have hmem : (f (eR k).val).isLeft ≠ true := fun ht ↦
+              Finset.mem_compl.mp (eR k).property (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht⟩)
             rw [hf] at hmem
             simp at hmem))⟩
   invFun p i :=
@@ -579,9 +584,9 @@ def Iso.sumStrongPowFinset {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W)
     rcases hfi : f i with v | w
     · have hi : i ∈ s := Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hfi]⟩
       rw [dite_eq_left hi]
-      have hs : ((s.orderIsoOfFin rfl) ((s.orderIsoOfFin rfl).symm ⟨i, hi⟩)).1 = i :=
+      have hs : ((s.orderIsoOfFin rfl) ((s.orderIsoOfFin rfl).symm ⟨i, hi⟩)).val = i :=
         congrArg Subtype.val ((s.orderIsoOfFin rfl).apply_symm_apply ⟨i, hi⟩)
-      have hsub : f ((s.orderIsoOfFin rfl) ((s.orderIsoOfFin rfl).symm ⟨i, hi⟩)).1 =
+      have hsub : f ((s.orderIsoOfFin rfl) ((s.orderIsoOfFin rfl).symm ⟨i, hi⟩)).val =
           Sum.inl v := by rw [hs, hfi]
       split
       · next v0 hv0 => rw [hsub] at hv0; cases hv0; rfl
@@ -592,12 +597,12 @@ def Iso.sumStrongPowFinset {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W)
       rw [dite_eq_right hi]
       have hcs : ((sᶜ.orderIsoOfFin (compl_card_finset_fin s))
           ((sᶜ.orderIsoOfFin (compl_card_finset_fin s)).symm
-            ⟨i, Finset.mem_compl.mpr hi⟩)).1 = i :=
+            ⟨i, Finset.mem_compl.mpr hi⟩)).val = i :=
         congrArg Subtype.val ((sᶜ.orderIsoOfFin (compl_card_finset_fin s)).apply_symm_apply
           ⟨i, Finset.mem_compl.mpr hi⟩)
       have hsub : f ((sᶜ.orderIsoOfFin (compl_card_finset_fin s))
           ((sᶜ.orderIsoOfFin (compl_card_finset_fin s)).symm
-            ⟨i, Finset.mem_compl.mpr hi⟩)).1 = Sum.inr w := by rw [hcs, hfi]
+            ⟨i, Finset.mem_compl.mpr hi⟩)).val = Sum.inr w := by rw [hcs, hfi]
       split
       · next w0 hw0 => rw [hsub] at hw0; cases hw0; rfl
       · next _ hw0 => rw [hsub] at hw0; cases hw0
@@ -614,13 +619,13 @@ def Iso.sumStrongPowFinset {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W)
       simp only [s', f, Finset.mem_filter, Finset.mem_univ, true_and]
       split_ifs with hi <;> simp [hi]
     refine sigma_pair_fin_ext hs (fun j ↦ ?_) (fun k ↦ ?_)
-    · have hj_mem : (s'.orderIsoOfFin rfl j).1 ∈ s := hs ▸ (s'.orderIsoOfFin rfl j).2
-      have hmatch : f (s'.orderIsoOfFin rfl j).1 =
-          Sum.inl (u ((s.orderIsoOfFin rfl).symm ⟨(s'.orderIsoOfFin rfl j).1, hj_mem⟩)) :=
+    · have hj_mem : (s'.orderIsoOfFin rfl j).val ∈ s := hs ▸ (s'.orderIsoOfFin rfl j).property
+      have hmatch : f (s'.orderIsoOfFin rfl j).val =
+          Sum.inl (u ((s.orderIsoOfFin rfl).symm ⟨(s'.orderIsoOfFin rfl j).val, hj_mem⟩)) :=
         dite_eq_left hj_mem
       split
       · next v0 hv0 =>
-        change f (s'.orderIsoOfFin rfl j).1 = Sum.inl v0 at hv0
+        change f (s'.orderIsoOfFin rfl j).val = Sum.inl v0 at hv0
         rw [hmatch] at hv0
         cases hv0
         congr 1
@@ -628,23 +633,23 @@ def Iso.sumStrongPowFinset {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W)
         apply Subtype.ext
         exact coe_orderIsoOfFin_eq_of_eq hs rfl rfl (congrArg Finset.card hs) j
       · next w0 hv0 =>
-        change f (s'.orderIsoOfFin rfl j).1 = Sum.inr w0 at hv0
+        change f (s'.orderIsoOfFin rfl j).val = Sum.inr w0 at hv0
         rw [hmatch] at hv0
         cases hv0
-    · have hk_not : (s'ᶜ.orderIsoOfFin (compl_card_finset_fin s') k).1 ∉ s := by
-        have hk_mem := (s'ᶜ.orderIsoOfFin (compl_card_finset_fin s') k).2
+    · have hk_not : (s'ᶜ.orderIsoOfFin (compl_card_finset_fin s') k).val ∉ s := by
+        have hk_mem := (s'ᶜ.orderIsoOfFin (compl_card_finset_fin s') k).property
         rw [Finset.mem_compl] at hk_mem
         intro h_in
         rw [← hs] at h_in
         exact hk_mem h_in
-      have hmatch : f (s'ᶜ.orderIsoOfFin (compl_card_finset_fin s') k).1 =
+      have hmatch : f (s'ᶜ.orderIsoOfFin (compl_card_finset_fin s') k).val =
           Sum.inr (v ((sᶜ.orderIsoOfFin (compl_card_finset_fin s)).symm
-            ⟨(s'ᶜ.orderIsoOfFin (compl_card_finset_fin s') k).1,
+            ⟨(s'ᶜ.orderIsoOfFin (compl_card_finset_fin s') k).val,
               Finset.mem_compl.mpr hk_not⟩)) :=
         dite_eq_right hk_not
       split
       · next w0 hw0 =>
-        change f (s'ᶜ.orderIsoOfFin (compl_card_finset_fin s') k).1 = Sum.inr w0 at hw0
+        change f (s'ᶜ.orderIsoOfFin (compl_card_finset_fin s') k).val = Sum.inr w0 at hw0
         rw [hmatch] at hw0
         cases hw0
         congr 1
@@ -653,7 +658,7 @@ def Iso.sumStrongPowFinset {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W)
         exact coe_orderIsoOfFin_eq_of_eq (congrArg (fun t : Finset (Fin n) ↦ tᶜ) hs)
           (compl_card_finset_fin s') (compl_card_finset_fin s) (by rw [hs]) k
       · next v0 hw0 =>
-        change f (s'ᶜ.orderIsoOfFin (compl_card_finset_fin s') k).1 = Sum.inl v0 at hw0
+        change f (s'ᶜ.orderIsoOfFin (compl_card_finset_fin s') k).val = Sum.inl v0 at hw0
         rw [hmatch] at hw0
         cases hw0
   map_rel_iff' {f g} := by
@@ -677,19 +682,19 @@ def Iso.sumStrongPowFinset {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W)
         rw [strongPow_adj]
         refine ⟨fun heq ↦ hne (Prod.ext ?_ ?_), fun i ↦ ?_⟩
         · exact funext fun j ↦ by
-            have heval := congrFun heq (s₁.orderIsoOfFin rfl j).1
-            have hmem : (s₁.orderIsoOfFin rfl j).1 ∈ s₁ := (s₁.orderIsoOfFin rfl j).2
+            have heval := congrFun heq (s₁.orderIsoOfFin rfl j).val
+            have hmem : (s₁.orderIsoOfFin rfl j).val ∈ s₁ := (s₁.orderIsoOfFin rfl j).property
             dsimp only [inv] at heval
             rw [dite_eq_left hmem, dite_eq_left hmem, (s₁.orderIsoOfFin rfl).symm_apply_apply,
               Sum.inl.injEq] at heval
             exact heval
         · exact funext fun k ↦ by
-            have hmemc : ((s₁ᶜ.orderIsoOfFin (compl_card_finset_fin s₁)) k).1 ∈ s₁ᶜ :=
-              ((s₁ᶜ.orderIsoOfFin (compl_card_finset_fin s₁)) k).2
-            have hnot : ((s₁ᶜ.orderIsoOfFin (compl_card_finset_fin s₁)) k).1 ∉ s₁ :=
+            have hmemc : ((s₁ᶜ.orderIsoOfFin (compl_card_finset_fin s₁)) k).val ∈ s₁ᶜ :=
+              ((s₁ᶜ.orderIsoOfFin (compl_card_finset_fin s₁)) k).property
+            have hnot : ((s₁ᶜ.orderIsoOfFin (compl_card_finset_fin s₁)) k).val ∉ s₁ :=
               Finset.mem_compl.mp hmemc
             have heval := congrFun heq
-              ((s₁ᶜ.orderIsoOfFin (compl_card_finset_fin s₁)) k).1
+              ((s₁ᶜ.orderIsoOfFin (compl_card_finset_fin s₁)) k).val
             dsimp only [inv] at heval
             rw [dite_eq_right hnot, dite_eq_right hnot,
               (s₁ᶜ.orderIsoOfFin (compl_card_finset_fin s₁)).symm_apply_apply,
@@ -725,8 +730,8 @@ def Iso.sumStrongPowFinset {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W)
         · by_cases hu : u₁ = u₂
           · exact Or.inl hu
           · refine Or.inr ⟨hu, fun j ↦ ?_⟩
-            have hmem : (s₁.orderIsoOfFin rfl j).1 ∈ s₁ := (s₁.orderIsoOfFin rfl j).2
-            have hj := hcoord (s₁.orderIsoOfFin rfl j).1
+            have hmem : (s₁.orderIsoOfFin rfl j).val ∈ s₁ := (s₁.orderIsoOfFin rfl j).property
+            have hj := hcoord (s₁.orderIsoOfFin rfl j).val
             dsimp only [inv] at hj
             rw [dite_eq_left hmem, dite_eq_left hmem, (s₁.orderIsoOfFin rfl).symm_apply_apply,
               Sum.inl.injEq, sum_adj_inl] at hj
@@ -734,11 +739,11 @@ def Iso.sumStrongPowFinset {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W)
         · by_cases hv : v₁ = v₂
           · exact Or.inl hv
           · refine Or.inr ⟨hv, fun k ↦ ?_⟩
-            have hmemc : ((s₁ᶜ.orderIsoOfFin (compl_card_finset_fin s₁)) k).1 ∈ s₁ᶜ :=
-              ((s₁ᶜ.orderIsoOfFin (compl_card_finset_fin s₁)) k).2
-            have hnot : ((s₁ᶜ.orderIsoOfFin (compl_card_finset_fin s₁)) k).1 ∉ s₁ :=
+            have hmemc : ((s₁ᶜ.orderIsoOfFin (compl_card_finset_fin s₁)) k).val ∈ s₁ᶜ :=
+              ((s₁ᶜ.orderIsoOfFin (compl_card_finset_fin s₁)) k).property
+            have hnot : ((s₁ᶜ.orderIsoOfFin (compl_card_finset_fin s₁)) k).val ∉ s₁ :=
               Finset.mem_compl.mp hmemc
-            have hk := hcoord ((s₁ᶜ.orderIsoOfFin (compl_card_finset_fin s₁)) k).1
+            have hk := hcoord ((s₁ᶜ.orderIsoOfFin (compl_card_finset_fin s₁)) k).val
             dsimp only [inv] at hk
             rw [dite_eq_right hnot, dite_eq_right hnot,
               (s₁ᶜ.orderIsoOfFin (compl_card_finset_fin s₁)).symm_apply_apply,
@@ -750,17 +755,17 @@ def Iso.sumStrongPowFinset {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W)
       let eL := s.orderIsoOfFin rfl
       let eR := sᶜ.orderIsoOfFin (compl_card_finset_fin s)
       ⟨s,
-        (fun j ↦ match hf : f (eL j).1 with
+        (fun j ↦ match hf : f (eL j).val with
           | .inl v => v
           | .inr _ => False.elim (by
-              have hmem : (f (eL j).1).isLeft = true := (Finset.mem_filter.mp (eL j).2).2
+              have hmem : (f (eL j).val).isLeft = true := (Finset.mem_filter.mp (eL j).property).2
               rw [hf] at hmem
               simp at hmem),
-         fun k ↦ match hf : f (eR k).1 with
+         fun k ↦ match hf : f (eR k).val with
           | .inr w => w
           | .inl _ => False.elim (by
-              have hmem : (f (eR k).1).isLeft ≠ true := fun ht ↦
-                Finset.mem_compl.mp (eR k).2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht⟩)
+              have hmem : (f (eR k).val).isLeft ≠ true := fun ht ↦
+                Finset.mem_compl.mp (eR k).property (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht⟩)
               rw [hf] at hmem
               simp at hmem))⟩
     have h_inv_toF : ∀ h : Fin n → V ⊕ W, inv (toF h) = h := by
@@ -771,9 +776,9 @@ def Iso.sumStrongPowFinset {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W)
       rcases hhi : h i with v | w
       · have hi : i ∈ s := Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hhi]⟩
         rw [dite_eq_left hi]
-        have hs : ((s.orderIsoOfFin rfl) ((s.orderIsoOfFin rfl).symm ⟨i, hi⟩)).1 = i :=
+        have hs : ((s.orderIsoOfFin rfl) ((s.orderIsoOfFin rfl).symm ⟨i, hi⟩)).val = i :=
           congrArg Subtype.val ((s.orderIsoOfFin rfl).apply_symm_apply ⟨i, hi⟩)
-        have hsub : h ((s.orderIsoOfFin rfl) ((s.orderIsoOfFin rfl).symm ⟨i, hi⟩)).1 =
+        have hsub : h ((s.orderIsoOfFin rfl) ((s.orderIsoOfFin rfl).symm ⟨i, hi⟩)).val =
             Sum.inl v := by rw [hs, hhi]
         split
         · next v0 hv0 => rw [hsub] at hv0; cases hv0; rfl
@@ -784,12 +789,12 @@ def Iso.sumStrongPowFinset {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W)
         rw [dite_eq_right hi]
         have hcs : ((sᶜ.orderIsoOfFin (compl_card_finset_fin s))
             ((sᶜ.orderIsoOfFin (compl_card_finset_fin s)).symm
-              ⟨i, Finset.mem_compl.mpr hi⟩)).1 = i :=
+              ⟨i, Finset.mem_compl.mpr hi⟩)).val = i :=
           congrArg Subtype.val ((sᶜ.orderIsoOfFin (compl_card_finset_fin s)).apply_symm_apply
             ⟨i, Finset.mem_compl.mpr hi⟩)
         have hsub : h ((sᶜ.orderIsoOfFin (compl_card_finset_fin s))
             ((sᶜ.orderIsoOfFin (compl_card_finset_fin s)).symm
-              ⟨i, Finset.mem_compl.mpr hi⟩)).1 = Sum.inr w := by rw [hcs, hhi]
+              ⟨i, Finset.mem_compl.mpr hi⟩)).val = Sum.inr w := by rw [hcs, hhi]
         split
         · next w0 hw0 => rw [hsub] at hw0; cases hw0; rfl
         · next _ hw0 => rw [hsub] at hw0; cases hw0

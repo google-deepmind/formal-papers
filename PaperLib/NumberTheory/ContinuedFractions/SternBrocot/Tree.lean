@@ -60,6 +60,8 @@ maps, and its ancestor-bracket ordering theory.
   European J. Combin. (2010), DOI `10.1016/j.ejc.2010.04.002`.
 - N. Calkin and H. S. Wilf, *Recounting the Rationals*, Amer. Math. Monthly (2000),
   DOI `10.1080/00029890.2000.12005205`.
+* Charles Alba, Nathan Hill, *The Farey Sequence, Stern-Brocot Tree and Euclid's Theorem*,
+  arXiv:2011.06318 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -395,18 +397,18 @@ lemma coe_sternBrocotVal (w : List Bool) :
 /-- Canonical reduced integer pair of `PaperLib.Rat.sternBrocotVal w` equals
 `PaperLib.Int.sternBrocotPair w`. -/
 @[simp, grind =] theorem reducedPair_sternBrocotVal (w : List Bool) :
-    (sternBrocotVal w).1.reducedPair = Int.sternBrocotPair w := by
+    (sternBrocotVal w).val.reducedPair = Int.sternBrocotPair w := by
   rw [coe_sternBrocotVal]
   exact reducedPair_pairToRat (Int.sternBrocotPair_snd_pos w) (Int.gcd_sternBrocotPair_eq_one w)
 
 /-- Canonical reduced numerator of `PaperLib.Rat.sternBrocotVal w`. -/
 @[simp, grind =] theorem num_sternBrocotVal (w : List Bool) :
-    (sternBrocotVal w).1.num = (Int.sternBrocotPair w).1 := by
+    (sternBrocotVal w).val.num = (Int.sternBrocotPair w).1 := by
   simpa only [reducedPair_fst] using congrArg Prod.fst (reducedPair_sternBrocotVal w)
 
 /-- Canonical reduced denominator (cast to `ℤ`) of `PaperLib.Rat.sternBrocotVal w`. -/
 @[simp, grind =] theorem den_sternBrocotVal (w : List Bool) :
-    ((sternBrocotVal w).1.den : ℤ) = (Int.sternBrocotPair w).2 := by
+    ((sternBrocotVal w).val.den : ℤ) = (Int.sternBrocotPair w).2 := by
   simpa only [reducedPair_snd] using congrArg Prod.snd (reducedPair_sternBrocotVal w)
 
 /-- Root evaluation `PaperLib.Rat.sternBrocotVal [] = ⟨1, one_pos⟩`. -/
@@ -425,7 +427,7 @@ private def InStrictBracket (J : (ℤ × ℤ) × (ℤ × ℤ)) (q : ℚ) : Prop 
   J.1.1 * (q.den : ℤ) < q.num * J.1.2 ∧ q.num * J.2.2 < J.2.1 * (q.den : ℤ)
 
 private lemma inStrictBracket_self (w : List Bool) :
-    InStrictBracket (Int.sternBrocotInterval w) (sternBrocotVal w).1 := by
+    InStrictBracket (Int.sternBrocotInterval w) (sternBrocotVal w).val := by
   have hdet := Int.areFareyNeighbors_iff.mp (Int.areFareyNeighbors_sternBrocotInterval w)
   rw [InStrictBracket, num_sternBrocotVal, den_sternBrocotVal, Int.sternBrocotPair_def,
     Int.fareyMediant_fst, Int.fareyMediant_snd]
@@ -436,7 +438,7 @@ private lemma inStrictBracket_self (w : List Bool) :
   exact ⟨by linarith, by linarith⟩
 
 private lemma inStrictBracket_append (p w : List Bool) :
-    InStrictBracket (Int.sternBrocotInterval w) (sternBrocotVal (p ++ w)).1 := by
+    InStrictBracket (Int.sternBrocotInterval w) (sternBrocotVal (p ++ w)).val := by
   suffices h : ∀ {q : ℚ}, InStrictBracket (Int.sternBrocotInterval (p ++ w)) q →
       InStrictBracket (Int.sternBrocotInterval w) q from h (inStrictBracket_self (p ++ w))
   intro q hq
@@ -458,7 +460,7 @@ theorem sternBrocotVal_append_false_lt (p w : List Bool) :
   have hbr := inStrictBracket_append p (false :: w)
   rw [InStrictBracket, Int.sternBrocotInterval_false_cons, Int.fareyLeftSubinterval_snd,
     ← Int.sternBrocotPair_def, ← num_sternBrocotVal, ← den_sternBrocotVal] at hbr
-  change (sternBrocotVal (p ++ false :: w)).1 < (sternBrocotVal w).1
+  change (sternBrocotVal (p ++ false :: w)).val < (sternBrocotVal w).val
   rw [Rat.lt_iff]; exact hbr.2
 
 /-- Strict right subtree ordering: every descendant `p ++ true :: w` in the right subtree of `w`
@@ -468,15 +470,15 @@ theorem lt_sternBrocotVal_append_true (p w : List Bool) :
   have hbr := inStrictBracket_append p (true :: w)
   rw [InStrictBracket, Int.sternBrocotInterval_true_cons, Int.fareyRightSubinterval_fst,
     ← Int.sternBrocotPair_def, ← num_sternBrocotVal, ← den_sternBrocotVal] at hbr
-  change (sternBrocotVal w).1 < (sternBrocotVal (p ++ true :: w)).1
+  change (sternBrocotVal w).val < (sternBrocotVal (p ++ true :: w)).val
   rw [Rat.lt_iff]; exact hbr.1
 
 /-- Strict left bracket endpoint ordering: every descendant `p ++ w` is strictly larger than the
 left endpoint `Int.pairToRat (PaperLib.Int.sternBrocotInterval w).1`. -/
 theorem pairToRat_left_lt_sternBrocotVal_append (p w : List Bool) :
-    Int.pairToRat (Int.sternBrocotInterval w).1 < (sternBrocotVal (p ++ w)).1 := by
+    Int.pairToRat (Int.sternBrocotInterval w).1 < (sternBrocotVal (p ++ w)).val := by
   have hd := (Int.isPosRatBracket_sternBrocotInterval w).left_snd_pos
-  set r := (sternBrocotVal (p ++ w)).1
+  set r := (sternBrocotVal (p ++ w)).val
   rw [Int.pairToRat_def, ← r.num_div_den,
     div_lt_div_iff₀ (Int.cast_pos.mpr hd) (Nat.cast_pos.mpr r.den_pos)]
   exact_mod_cast (inStrictBracket_append p w).1
@@ -486,9 +488,9 @@ theorem pairToRat_left_lt_sternBrocotVal_append (p w : List Bool) :
 `Int.pairToRat (PaperLib.Int.sternBrocotInterval w).2`. -/
 theorem sternBrocotVal_append_lt_pairToRat_right (p w : List Bool)
     (hne : (Int.sternBrocotInterval w).2 ≠ (1, 0)) :
-    (sternBrocotVal (p ++ w)).1 < Int.pairToRat (Int.sternBrocotInterval w).2 := by
+    (sternBrocotVal (p ++ w)).val < Int.pairToRat (Int.sternBrocotInterval w).2 := by
   have hd := (Int.isPosRatBracket_sternBrocotInterval w).right_snd_pos_of_ne hne
-  set r := (sternBrocotVal (p ++ w)).1
+  set r := (sternBrocotVal (p ++ w)).val
   rw [Int.pairToRat_def, ← r.num_div_den,
     div_lt_div_iff₀ (Nat.cast_pos.mpr r.den_pos) (Int.cast_pos.mpr hd)]
   exact_mod_cast (inStrictBracket_append p w).2
@@ -556,10 +558,10 @@ private lemma bracket_coord_sum_ge_length_add_two (w : List Bool) :
 
 private lemma sternBrocot_descent (q : {q : ℚ // 0 < q}) :
     ∀ N : ℕ, ∀ w : List Bool,
-      let a : ℤ := q.1.num; let b : ℤ := (q.1.den : ℤ); let J := Int.sternBrocotInterval w
+      let a : ℤ := q.val.num; let b : ℤ := (q.val.den : ℤ); let J := Int.sternBrocotInterval w
       let u := a * J.1.2 - J.1.1 * b; let v := J.2.1 * b - a * J.2.2
       0 < u → 0 < v → (u + v).natAbs = N →
-      ∃ w' : List Bool, sternBrocotVal w' = q ∧ w'.length + 2 ≤ q.1.num.natAbs + q.1.den := by
+      ∃ w' : List Bool, sternBrocotVal w' = q ∧ w'.length + 2 ≤ q.val.num.natAbs + q.val.den := by
   intro N
   induction N using Nat.strong_induction_on with
   | ind N ih =>
@@ -580,17 +582,17 @@ private lemma sternBrocot_descent (q : {q : ℚ // 0 < q}) :
         rw [Int.sternBrocotPair_def, Int.fareyMediant_fst, Int.fareyMediant_snd]
         change (J.1.1 + J.2.1) * b = a * (J.1.2 + J.2.2); linarith
       have heq_val : sternBrocotVal w = q := by
-        ext; rw [coe_sternBrocotVal, Int.pairToRat_def, ← q.1.num_div_den, div_eq_div_iff
+        ext; rw [coe_sternBrocotVal, Int.pairToRat_def, ← q.val.num_div_den, div_eq_div_iff
           (Int.cast_ne_zero.mpr (Int.sternBrocotPair_snd_pos w).ne')
-          (Int.cast_ne_zero.mpr (Int.natCast_ne_zero.mpr q.1.den_pos.ne'))]
+          (Int.cast_ne_zero.mpr (Int.natCast_ne_zero.mpr q.val.den_pos.ne'))]
         exact_mod_cast hcross
       have h1 := add_nonneg hbr.left_fst_nonneg hbr.left_snd_pos.le
       have h2 := add_nonneg hbr.right_fst_pos.le hbr.right_snd_nonneg
-      have hboundZ : (w.length : ℤ) + 2 ≤ (q.1.num.natAbs : ℤ) + (q.1.den : ℤ) := by
+      have hboundZ : (w.length : ℤ) + 2 ≤ (q.val.num.natAbs : ℤ) + (q.val.den : ℤ) := by
         have hlen := bracket_coord_sum_ge_length_add_two w
         change (w.length : ℤ) + 2 ≤ J.1.1 + J.1.2 + J.2.1 + J.2.2 at hlen
-        rw [Int.natAbs_of_nonneg (Rat.num_pos.mpr q.2).le,
-          ← show (b : ℤ) = (q.1.den : ℤ) from rfl, ← hsum]; nlinarith
+        rw [Int.natAbs_of_nonneg (Rat.num_pos.mpr q.property).le,
+          ← show (b : ℤ) = (q.val.den : ℤ) from rfl, ← hsum]; nlinarith
       exact ⟨w, heq_val, by exact_mod_cast hboundZ⟩
     · have hu' : a * (Int.sternBrocotInterval (true :: w)).1.2 -
           (Int.sternBrocotInterval (true :: w)).1.1 * b = u - v := by
@@ -603,10 +605,10 @@ private lemma sternBrocot_descent (q : {q : ℚ // 0 < q}) :
 /-- Surjectivity of `PaperLib.Rat.sternBrocotVal` onto positive rationals `{q : ℚ // 0 < q}`,
 with the exact Euclidean step bound `w.length + 2 ≤ q.1.num.natAbs + q.1.den`. -/
 theorem exists_sternBrocotVal_eq (q : {q : ℚ // 0 < q}) :
-    ∃ w : List Bool, sternBrocotVal w = q ∧ w.length + 2 ≤ q.1.num.natAbs + q.1.den := by
+    ∃ w : List Bool, sternBrocotVal w = q ∧ w.length + 2 ≤ q.val.num.natAbs + q.val.den := by
   refine sternBrocot_descent q _ [] ?_ ?_ rfl
-  · simpa [Int.posRatFareyInterval_fst] using Rat.num_pos.mpr q.2
-  · simpa [Int.posRatFareyInterval_snd] using Int.natCast_pos.mpr q.1.den_pos
+  · simpa [Int.posRatFareyInterval_fst] using Rat.num_pos.mpr q.property
+  · simpa [Int.posRatFareyInterval_snd] using Int.natCast_pos.mpr q.val.den_pos
 
 /-- Canonical Stern–Brocot bijection `List Bool ≃ {q : ℚ // 0 < q}` between finite binary words
 and positive rational numbers. -/
@@ -630,7 +632,7 @@ and positive rational numbers. -/
 /-- Exact depth bound on the Stern–Brocot binary word of `q : {q : ℚ // 0 < q}`:
 `(sternBrocotEquiv.symm q).length + 2 ≤ q.1.num.natAbs + q.1.den`. -/
 theorem length_sternBrocotEquiv_symm_add_two_le (q : {q : ℚ // 0 < q}) :
-    (sternBrocotEquiv.symm q).length + 2 ≤ q.1.num.natAbs + q.1.den := by
+    (sternBrocotEquiv.symm q).length + 2 ≤ q.val.num.natAbs + q.val.den := by
   obtain ⟨w, hw, hlen⟩ := exists_sternBrocotVal_eq q
   rwa [show sternBrocotEquiv.symm q = w by rw [← hw, sternBrocotEquiv_symm_sternBrocotVal]]
 
@@ -822,7 +824,7 @@ endpoint `Int.pairToRat (PaperLib.Int.sternBrocotInterval (sternBrocotEquiv.symm
 `q.1`. -/
 theorem sternBrocotLeftChild_eq_mediant_leftBracket (q : {q : ℚ // 0 < q}) :
     (sternBrocotLeftChild q : ℚ) =
-      mediant (Int.pairToRat (Int.sternBrocotInterval (sternBrocotEquiv.symm q)).1) q.1 := by
+      mediant (Int.pairToRat (Int.sternBrocotInterval (sternBrocotEquiv.symm q)).1) q.val := by
   set w := sternBrocotEquiv.symm q; have hbr := Int.isPosRatBracket_sternBrocotInterval w
   conv_rhs => rw [← sternBrocotEquiv_symm_apply_eq q, coe_sternBrocotVal]
   rw [mediant_pairToRat hbr.left_snd_pos hbr.areFareyNeighbors.gcd_left_eq_one
@@ -838,7 +840,7 @@ theorem sternBrocotLeftChild_eq_mediant_leftBracket (q : {q : ℚ // 0 < q}) :
 theorem sternBrocotRightChild_eq_mediant_rightBracket (q : {q : ℚ // 0 < q})
     (hne : (Int.sternBrocotInterval (sternBrocotEquiv.symm q)).2 ≠ (1, 0)) :
     (sternBrocotRightChild q : ℚ) =
-      mediant q.1 (Int.pairToRat (Int.sternBrocotInterval (sternBrocotEquiv.symm q)).2) := by
+      mediant q.val (Int.pairToRat (Int.sternBrocotInterval (sternBrocotEquiv.symm q)).2) := by
   set w := sternBrocotEquiv.symm q; have hbr := Int.isPosRatBracket_sternBrocotInterval w
   conv_rhs => rw [← sternBrocotEquiv_symm_apply_eq q, coe_sternBrocotVal]
   rw [mediant_pairToRat (Int.sternBrocotPair_snd_pos w) (Int.gcd_sternBrocotPair_eq_one w)
@@ -851,7 +853,7 @@ theorem sternBrocotRightChild_eq_mediant_rightBracket (q : {q : ℚ // 0 < q})
 integers), `sternBrocotRightChild q` equals `q + 1`. -/
 theorem sternBrocotRightChild_eq_add_one_of_rightBracket_eq (q : {q : ℚ // 0 < q})
     (heq : (Int.sternBrocotInterval (sternBrocotEquiv.symm q)).2 = (1, 0)) :
-    (sternBrocotRightChild q : ℚ) = q.1 + 1 := by
+    (sternBrocotRightChild q : ℚ) = q.val + 1 := by
   set w := sternBrocotEquiv.symm q
   have h12 : (Int.sternBrocotInterval w).1.2 = 1 := by
     have hdet := Int.areFareyNeighbors_iff.mp (Int.areFareyNeighbors_sternBrocotInterval w)

@@ -11,11 +11,15 @@ public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 import PaperLib.Analysis.Variational.DirectMethod
+import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.Annihilator
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Scalarly Continuous Curves and the Lions–Magenes Lemma
@@ -50,6 +54,12 @@ every curve in `L^∞(a, b; X) ∩ C^0_{\mathrm{sc}}([a, b]; Y)` admits a unique
   `MeasureTheory.exists_isScalarlyContinuousOn_not_continuousWithinAt_lp`,
   `MeasureTheory.not_exists_isScalarlyContinuousOn_Icc_ae_eq_indicator`,
   `MeasureTheory.exists_continuousOn_comp_not_isScalarlyContinuousOn_lp`.
+
+## References
+
+* Mauro Bonafini, Van Phu Cuong Le, Riccardo Molinarolo, *On fractional semilinear wave
+  equations in non-cylindrical domains*, arXiv:2601.18355 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

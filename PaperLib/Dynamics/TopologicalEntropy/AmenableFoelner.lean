@@ -39,6 +39,11 @@ extraction:
   `MeasureTheory.tendsto_partitionEntropy_div_of_isFoelner`: Følner invariance and convergence of
   amenable dynamical partition entropy.
 - `TauCeti.HasFoelnerSets.exists_isFoelner_seq`: sequential Følner sequence extraction.
+
+## References
+
+* Junhao Chen, Jie Zou, *The Borel Distinguishing Number of Schreier Graphs*, arXiv:2609.15003
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -77,8 +82,8 @@ lemma infFin_succ (n : ℕ) (P : Fin (n + 1) → Finpartition (Set.univ : Set X)
       insert ⟨n, Nat.lt_succ_self n⟩ ((Finset.univ : Finset (Fin n)).image Fin.castSucc) := by
     ext i
     simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_image, true_and, true_iff]
-    rcases lt_or_eq_of_le (Nat.lt_succ_iff.mp i.2) with hi | hi
-    · exact Or.inr ⟨⟨i.1, hi⟩, Fin.ext rfl⟩
+    rcases lt_or_eq_of_le (Nat.lt_succ_iff.mp i.isLt) with hi | hi
+    · exact Or.inr ⟨⟨i.val, hi⟩, Fin.ext rfl⟩
     · exact Or.inl (Fin.ext hi)
   rw [huniv, Finset.inf_insert, Finset.inf_image, inf_comm]
   rfl
@@ -119,7 +124,7 @@ lemma piFin_def (m : ℕ) (P : Finpartition (Set.univ : Set X)) :
 lemma mem_parts_piFin_iff (m : ℕ) (P : Finpartition (Set.univ : Set X))
     (C : Set (Fin m → X)) :
     C ∈ (piFin m P).parts ↔
-      ∃ f : Fin m → P.parts, C = {x : Fin m → X | ∀ i : Fin m, x i ∈ (f i).1} := by
+      ∃ f : Fin m → P.parts, C = {x : Fin m → X | ∀ i : Fin m, x i ∈ (f i).val} := by
   rw [piFin_def, mem_ofFibers_parts]
   refine ⟨fun ⟨x, hx⟩ ↦ ⟨fun i ↦ P.indexedPartition.index (x i), ?_⟩, ?_⟩
   · ext y
@@ -127,7 +132,7 @@ lemma mem_parts_piFin_iff (m : ℕ) (P : Finpartition (Set.univ : Set X))
     refine forall_congr' fun i ↦ ?_
     rw [P.indexedPartition.mem_iff_index_eq]
   · rintro ⟨f, rfl⟩
-    choose x₀ hx₀ using fun i : Fin m ↦ Set.nonempty_iff_ne_empty.mpr (P.ne_bot (f i).2)
+    choose x₀ hx₀ using fun i : Fin m ↦ Set.ne_empty_iff_nonempty.mp (P.ne_bot (f i).property)
     refine ⟨x₀, ?_⟩
     ext y
     simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_ofPred_eq, funext_iff]
@@ -141,10 +146,10 @@ theorem measurableSet_of_mem_piFin [MeasurableSpace X] (m : ℕ)
     {P : Finpartition (Set.univ : Set X)} (hP : ∀ A ∈ P.parts, MeasurableSet A)
     {C : Set (Fin m → X)} (hC : C ∈ (piFin m P).parts) : MeasurableSet C := by
   obtain ⟨f, rfl⟩ := (mem_parts_piFin_iff m P C).mp hC
-  have hset : {x : Fin m → X | ∀ i : Fin m, x i ∈ (f i).1} =
-      Set.univ.pi (fun i : Fin m ↦ (f i).1) := by ext x; simp
+  have hset : {x : Fin m → X | ∀ i : Fin m, x i ∈ (f i).val} =
+      Set.univ.pi (fun i : Fin m ↦ (f i).val) := by ext x; simp
   rw [hset]
-  exact MeasurableSet.univ_pi fun i ↦ hP _ (f i).2
+  exact MeasurableSet.univ_pi fun i ↦ hP _ (f i).property
 
 /-- At `⊤`, `Finpartition.piFin m ⊤ = ⊤`. -/
 @[simp]
@@ -154,7 +159,7 @@ lemma piFin_top (m : ℕ) : piFin m (⊤ : Finpartition (Set.univ : Set X)) = �
   rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
   · rcases Nat.eq_zero_or_pos m with rfl | hm
     · have huniv : (Set.univ : Set (Fin 0 → X)) ≠ ⊥ :=
-        Set.nonempty_iff_ne_empty.mp ⟨fun i ↦ Fin.elim0 i, Set.mem_univ _⟩
+        Set.ne_empty_iff_nonempty.mpr ⟨fun i ↦ Fin.elim0 i, Set.mem_univ _⟩
       rw [parts_top huniv, Finset.mem_singleton]
       refine ⟨fun ⟨_, hC⟩ ↦ by subst hC; ext x; simp, fun hC ↦ ⟨fun i ↦ Fin.elim0 i, ?_⟩⟩
       subst hC; ext x; simp
@@ -167,18 +172,18 @@ lemma piFin_top (m : ℕ) : piFin m (⊤ : Finpartition (Set.univ : Set X)) = �
       rw [hparts]
       simp only [Finset.notMem_empty, iff_false, not_exists]
       intro f _
-      exact hX.false (Set.nonempty_iff_ne_empty.mpr
-        ((⊤ : Finpartition (Set.univ : Set X)).ne_bot (f ⟨0, hm⟩).2)).some
-  · have hunivX : (Set.univ : Set X) ≠ ⊥ := Set.nonempty_iff_ne_empty.mp ⟨x₀, Set.mem_univ _⟩
+      exact hX.false (Set.ne_empty_iff_nonempty.mp
+        ((⊤ : Finpartition (Set.univ : Set X)).ne_bot (f ⟨0, hm⟩).property)).some
+  · have hunivX : (Set.univ : Set X) ≠ ⊥ := Set.ne_empty_iff_nonempty.mpr ⟨x₀, Set.mem_univ _⟩
     have hunivM : (Set.univ : Set (Fin m → X)) ≠ ⊥ :=
-      Set.nonempty_iff_ne_empty.mp ⟨fun _ ↦ x₀, Set.mem_univ _⟩
+      Set.ne_empty_iff_nonempty.mpr ⟨fun _ ↦ x₀, Set.mem_univ _⟩
     rw [parts_top hunivM, Finset.mem_singleton]
     refine ⟨fun ⟨f, hC⟩ ↦ ?_, fun hC ↦
       ⟨fun _ ↦ ⟨Set.univ, (parts_top hunivX).symm ▸ Finset.mem_singleton_self _⟩, ?_⟩⟩
     · subst hC; ext x
       simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true]
       intro i
-      rw [Finset.mem_singleton.mp (Eq.subset (parts_top hunivX) (f i).2)]
+      rw [Finset.mem_singleton.mp (Eq.subset (parts_top hunivX) (f i).property)]
       trivial
     · subst hC; ext x; simp
 
@@ -190,24 +195,26 @@ theorem piFin_inf (m : ℕ) (P Q : Finpartition (Set.univ : Set X)) :
     mem_product, Prod.exists]
   constructor
   · rintro ⟨f, rfl⟩
-    have hmem (i : Fin m) : ∃ ab ∈ P.parts ×ˢ Q.parts, ab.1 ∩ ab.2 = (f i).1 :=
-      Finset.mem_image.mp (Finset.mem_of_mem_erase (f i).2)
+    have hmem (i : Fin m) : ∃ ab ∈ P.parts ×ˢ Q.parts, ab.1 ∩ ab.2 = (f i).val :=
+      Finset.mem_image.mp (Finset.mem_of_mem_erase (f i).property)
     choose ab hab hfi using hmem
-    have hne : {x : Fin m → X | ∀ i : Fin m, x i ∈ (f i).1} ≠ ∅ := by
-      choose x₀ hx₀ using fun i : Fin m ↦ Set.nonempty_iff_ne_empty.mpr ((P ⊓ Q).ne_bot (f i).2)
-      exact Set.nonempty_iff_ne_empty.mp ⟨x₀, hx₀⟩
+    have hne : {x : Fin m → X | ∀ i : Fin m, x i ∈ (f i).val} ≠ ∅ := by
+      choose x₀ hx₀ using fun i : Fin m ↦ Set.ne_empty_iff_nonempty.mp ((P ⊓ Q).ne_bot
+          (f i).property)
+      exact Set.ne_empty_iff_nonempty.mpr ⟨x₀, hx₀⟩
     refine ⟨hne, {x | ∀ i, x i ∈ (ab i).1}, {x | ∀ i, x i ∈ (ab i).2},
       ⟨⟨fun i ↦ ⟨(ab i).1, (mem_product.mp (hab i)).1⟩, rfl⟩,
        ⟨fun i ↦ ⟨(ab i).2, (mem_product.mp (hab i)).2⟩, rfl⟩⟩, ?_⟩
     ext x; simp [← hfi, forall_and]
   · rintro ⟨hCne, _, _, ⟨⟨f, rfl⟩, ⟨g, rfl⟩⟩, rfl⟩
-    have hne_i : ∀ i : Fin m, (f i).1 ∩ (g i).1 ≠ ∅ := fun i he ↦ by
+    have hne_i : ∀ i : Fin m, (f i).val ∩ (g i).val ≠ ∅ := fun i he ↦ by
       apply hCne; ext x
       simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false,
         not_and, not_forall]
       exact fun hf ↦ ⟨i, fun hg ↦ Set.notMem_empty (x i) (he ▸ ⟨hf i, hg⟩)⟩
-    refine ⟨fun i ↦ ⟨(f i).1 ∩ (g i).1, mem_erase.mpr
-      ⟨hne_i i, Finset.mem_image.mpr ⟨((f i).1, (g i).1), mem_product.mpr ⟨(f i).2, (g i).2⟩,
+    refine ⟨fun i ↦ ⟨(f i).val ∩ (g i).val, mem_erase.mpr
+      ⟨hne_i i, Finset.mem_image.mpr ⟨((f i).val, (g i).val), mem_product.mpr ⟨(f i).property,
+          (g i).property⟩,
         rfl⟩⟩⟩, ?_⟩
     ext x; simp [forall_and]
 
@@ -218,18 +225,19 @@ theorem piFin_preimage (m : ℕ) (P : Finpartition (Set.univ : Set X)) (φ : X �
   simp only [mem_parts_preimage_iff, mem_parts_piFin_iff]
   constructor
   · rintro ⟨hCne, _, ⟨f, rfl⟩, rfl⟩
-    have hne : ∀ i : Fin m, φ ⁻¹' (f i).1 ≠ ∅ := fun i he ↦ by
+    have hne : ∀ i : Fin m, φ ⁻¹' (f i).val ≠ ∅ := fun i he ↦ by
       apply hCne; ext x
       simp only [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false,
         not_forall]
-      exact ⟨i, fun (hmem : x i ∈ φ ⁻¹' (f i).1) ↦ (he ▸ hmem : x i ∈ (∅ : Set X))⟩
-    refine ⟨fun i ↦ ⟨φ ⁻¹' (f i).1, mem_parts_preimage_iff.mpr ⟨hne i, (f i).1, (f i).2, rfl⟩⟩,
+      exact ⟨i, fun (hmem : x i ∈ φ ⁻¹' (f i).val) ↦ (he ▸ hmem : x i ∈ (∅ : Set X))⟩
+    refine ⟨fun i ↦ ⟨φ ⁻¹' (f i).val, mem_parts_preimage_iff.mpr ⟨hne i, (f i).val,
+        (f i).property, rfl⟩⟩,
       rfl⟩
   · rintro ⟨g, rfl⟩
-    choose A hA hpre using fun i : Fin m ↦ (mem_parts_preimage_iff.mp (g i).2).2
+    choose A hA hpre using fun i : Fin m ↦ (mem_parts_preimage_iff.mp (g i).property).2
     choose x₀ hx₀ using fun i : Fin m ↦
-      Set.nonempty_iff_ne_empty.mpr ((P.preimage φ).ne_bot (g i).2)
-    refine ⟨Set.nonempty_iff_ne_empty.mp ⟨x₀, hx₀⟩, {y | ∀ i : Fin m, y i ∈ A i},
+      Set.ne_empty_iff_nonempty.mp ((P.preimage φ).ne_bot (g i).property)
+    refine ⟨Set.ne_empty_iff_nonempty.mpr ⟨x₀, hx₀⟩, {y | ∀ i : Fin m, y i ∈ A i},
       ⟨fun i ↦ ⟨A i, hA i⟩, rfl⟩, ?_⟩
     ext x; simp [← hpre]
 
@@ -257,7 +265,7 @@ private lemma partitionEntropy_infFin_aux {X : Type*} [MeasurableSpace X]
     ∀ (n : ℕ) (P : Fin n → Finpartition (Set.univ : Set X)),
       partitionEntropy μ (Finpartition.infFin n P) =
         ∑ i : Fin n, condPartitionEntropy μ (P i)
-          (Finpartition.infFin i.1 fun j : Fin i.1 ↦ P (Fin.castLT j (lt_trans j.2 i.2)))
+          (Finpartition.infFin i.val fun j : Fin i.val ↦ P (Fin.castLT j (lt_trans j.isLt i.isLt)))
   | 0, P => by simp
   | n + 1, P => by
     rw [Finpartition.infFin_succ, inf_comm, partitionEntropy_inf_eq_add_condPartitionEntropy,
@@ -270,7 +278,7 @@ theorem partitionEntropy_infFin_eq_sum {X : Type*} [MeasurableSpace X]
     (P : Fin n → Finpartition (Set.univ : Set X)) :
     partitionEntropy μ (Finpartition.infFin n P) =
       ∑ i : Fin n, condPartitionEntropy μ (P i)
-        (Finpartition.infFin i.1 fun j : Fin i.1 ↦ P (Fin.castLT j (lt_trans j.2 i.2))) :=
+        (Finpartition.infFin i.val fun j : Fin i.val ↦ P (Fin.castLT j (lt_trans j.isLt i.isLt))) :=
   partitionEntropy_infFin_aux n P
 
 private lemma sum_condPartitionEntropy_subset_le {X : Type*} [MeasurableSpace X]
@@ -278,7 +286,7 @@ private lemma sum_condPartitionEntropy_subset_le {X : Type*} [MeasurableSpace X]
     (P : Fin n → Finpartition (Set.univ : Set X))
     (hP : ∀ i, ∀ A ∈ (P i).parts, MeasurableSet A) (F : Finset (Fin n)) :
     ∑ i ∈ F, condPartitionEntropy μ (P i)
-        (Finpartition.infFin i.1 fun j : Fin i.1 ↦ P (Fin.castLT j (lt_trans j.2 i.2))) ≤
+        (Finpartition.infFin i.val fun j : Fin i.val ↦ P (Fin.castLT j (lt_trans j.isLt i.isLt))) ≤
       partitionEntropy μ (F.inf P) := by
   classical
   let k : ℕ := F.card
@@ -292,9 +300,9 @@ private lemma sum_condPartitionEntropy_subset_le {X : Type*} [MeasurableSpace X]
   refine Finset.sum_le_sum fun a _ ↦ condPartitionEntropy_mono_right (hP (e a))
     (fun _ ↦ Finpartition.measurableSet_of_mem_infFin fun j _ ↦ hP _ _) ?_
   refine Finset.le_inf fun b _ ↦ ?_
-  have hlt : (e (Fin.castLT b (lt_trans b.2 a.2))).1 < (e a).1 := e.strictMono b.2
-  exact Finset.inf_le (f := fun j : Fin (e a).1 ↦ P (Fin.castLT j (lt_trans j.2 (e a).2)))
-    (Finset.mem_univ ⟨(e (Fin.castLT b (lt_trans b.2 a.2))).1, hlt⟩)
+  have hlt : (e (Fin.castLT b (lt_trans b.isLt a.isLt))).val < (e a).val := e.strictMono b.isLt
+  exact Finset.inf_le (f := fun j : Fin (e a).val ↦ P (Fin.castLT j (lt_trans j.isLt (e a).isLt)))
+    (Finset.mem_univ ⟨(e (Fin.castLT b (lt_trans b.isLt a.isLt))).val, hlt⟩)
 
 /-- **Shearer's inequality** for finite measurable partitions on a probability space: if every
 index `i : Fin n` belongs to at least `k` of the subsets `F s` (`s ∈ S`), then
@@ -309,7 +317,7 @@ theorem shearer_partitionEntropy_le {X ι : Type*} [MeasurableSpace X]
       ∑ s ∈ S, partitionEntropy μ ((F s).inf P) := by
   classical
   let R (i : Fin n) : Finpartition (Set.univ : Set X) :=
-    Finpartition.infFin i.1 fun j : Fin i.1 ↦ P (Fin.castLT j (lt_trans j.2 i.2))
+    Finpartition.infFin i.val fun j : Fin i.val ↦ P (Fin.castLT j (lt_trans j.isLt i.isLt))
   have hR_meas (i : Fin n) : ∀ B ∈ (R i).parts, MeasurableSet B :=
     fun _ ↦ Finpartition.measurableSet_of_mem_infFin fun j _ ↦ hP _ _
   have hcond_nn (i : Fin n) : 0 ≤ condPartitionEntropy μ (P i) (R i) :=
@@ -402,21 +410,22 @@ private lemma partitionEntropy_groupRefinement_shearer_le {G X : Type*} [Group G
     refine le_antisymm
       (Finset.le_inf fun e he ↦ (Finset.inf_le (Finset.mem_univ (eE ⟨e, he⟩))).trans_eq
         (by simp [Q]))
-      (Finset.le_inf fun i _ ↦ Finset.inf_le (eE.symm i).2)
+      (Finset.le_inf fun i _ ↦ Finset.inf_le (eE.symm i).property)
   let S : Finset G := K.image Inv.inv * E
   let F : G → Finset (Fin E.card) :=
-    fun g ↦ ((K.image (· * g)) ∩ E).attach.image fun e ↦ eE ⟨e.1, (Finset.mem_inter.mp e.2).2⟩
+    fun g ↦ ((K.image (· * g)) ∩ E).attach.image fun e ↦ eE ⟨e.val,
+        (Finset.mem_inter.mp e.property).2⟩
   have hk_cov : ∀ i : Fin E.card, K.card ≤ (S.filter fun g ↦ i ∈ F g).card := fun i ↦ by
     let e : G := ((eE.symm i : E) : G)
-    have heE : e ∈ E := (eE.symm i).2
+    have heE : e ∈ E := (eE.symm i).property
     let φ : K → G := fun k ↦ (k : G)⁻¹ * e
     have hφ_inj : Function.Injective φ := fun k₁ k₂ h ↦ Subtype.ext <|
       inv_injective (mul_right_cancel (b := e) h)
     have hφ_mem : ∀ k : K, φ k ∈ S.filter fun g ↦ i ∈ F g := fun k ↦ by
       refine Finset.mem_filter.mpr ⟨Finset.mem_mul.mpr
-        ⟨(k : G)⁻¹, Finset.mem_image_of_mem Inv.inv k.2, e, heE, rfl⟩, ?_⟩
+        ⟨(k : G)⁻¹, Finset.mem_image_of_mem Inv.inv k.property, e, heE, rfl⟩, ?_⟩
       have he_mem : e ∈ (K.image (· * φ k)) ∩ E := Finset.mem_inter.mpr
-        ⟨Finset.mem_image.mpr ⟨k.1, k.2, by simp [φ]⟩, heE⟩
+        ⟨Finset.mem_image.mpr ⟨k.val, k.property, by simp [φ]⟩, heE⟩
       refine Finset.mem_image.mpr ⟨⟨e, he_mem⟩, Finset.mem_attach _ _, ?_⟩
       simp [e]
     calc K.card = Fintype.card K := (Fintype.card_coe K).symm

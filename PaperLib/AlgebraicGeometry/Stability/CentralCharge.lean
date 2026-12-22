@@ -97,7 +97,7 @@ theorem bridgelandPhase_def (z : ℂ) : z.bridgelandPhase = z.arg / Real.pi := r
 /-- Positive real scaling leaves the Bridgeland phase invariant. -/
 theorem bridgelandPhase_ofReal_mul {c : ℝ} (hc : 0 < c) (z : ℂ) :
     ((c : ℂ) * z).bridgelandPhase = z.bridgelandPhase := by
-  rw [bridgelandPhase, bridgelandPhase, arg_real_mul z hc]
+  rw [bridgelandPhase, bridgelandPhase, arg_ofReal_mul hc z]
 
 /-- A complex number lies in `ℍ` if and only if its principal argument lies in `(0, π]`. -/
 theorem memSemiClosedUpperHalfPlane_iff_arg_mem_Ioc {z : ℂ} :
@@ -314,7 +314,7 @@ private noncomputable def ofIsZero (slice : ℝ → ObjectProperty C) {E : C} (h
 
 private noncomputable def single {slice : ℝ → ObjectProperty C} {E : C} {φ : ℝ}
     (hφ : slice φ E) (hE : ¬ IsZero E) : HarderNarasimhanTower slice E :=
-  { length := 1, obj := fun i ↦ if i.1 = 0 then 0 else E, grade := fun _ ↦ E, phase := fun _ ↦ φ,
+  { length := 1, obj := fun i ↦ if i.val = 0 then 0 else E, grade := fun _ ↦ E, phase := fun _ ↦ φ,
     isZero_zero := Limits.isZero_zero C, isoLast := Iso.refl E, grade_mem := fun _ ↦ hφ,
     phase_strictAnti := fun _ _ hij ↦ by omega, not_isZero_grade := fun _ ↦ hE, mor₁ := fun _ ↦ 0,
     mor₂ := fun ⟨0, _⟩ ↦ 𝟙 E, mor₃ := fun _ ↦ 0,
@@ -343,47 +343,50 @@ private noncomputable def snoc {slice : ℝ → ObjectProperty C} {E E' A : C}
     {u : E ⟶ E'} {v : E' ⟶ A} {w : A ⟶ E⟦(1 : ℤ)⟧}
     (hΔ : Triangle.mk u v w ∈ distTriang C) : HarderNarasimhanTower slice E' :=
   let objFn (i : Fin (T.length + 1 + 1)) : C :=
-    if hi : i.1 ≤ T.length then T.obj ⟨i.1, Nat.lt_succ_of_le hi⟩ else E'
-  let gradeFn (i : Fin (T.length + 1)) : C := if hi : i.1 < T.length then T.grade ⟨i.1, hi⟩ else A
-  have hcast_lt {i : Fin (T.length + 1)} (hi : i.1 < T.length) :
-      objFn i.castSucc = T.obj (⟨i.1, hi⟩ : Fin T.length).castSucc := dite_eq_left hi.le
-  have hsucc_lt {i : Fin (T.length + 1)} (hi : i.1 < T.length) :
-      objFn i.succ = T.obj (⟨i.1, hi⟩ : Fin T.length).succ := dite_eq_left (Nat.succ_le_of_lt hi)
-  have hcast_ge {i : Fin (T.length + 1)} (hi : ¬ i.1 < T.length) :
+    if hi : i.val ≤ T.length then T.obj ⟨i.val, Nat.lt_succ_of_le hi⟩ else E'
+  let gradeFn (i : Fin (T.length + 1)) : C :=
+    if hi : i.val < T.length then T.grade ⟨i.val, hi⟩ else A
+  have hcast_lt {i : Fin (T.length + 1)} (hi : i.val < T.length) :
+      objFn i.castSucc = T.obj (⟨i.val, hi⟩ : Fin T.length).castSucc := dite_eq_left hi.le
+  have hsucc_lt {i : Fin (T.length + 1)} (hi : i.val < T.length) :
+      objFn i.succ = T.obj (⟨i.val, hi⟩ : Fin T.length).succ := dite_eq_left (Nat.succ_le_of_lt hi)
+  have hcast_ge {i : Fin (T.length + 1)} (hi : ¬ i.val < T.length) :
       objFn i.castSucc = T.obj (Fin.last T.length) :=
-    (dite_eq_left (Nat.le_of_lt_succ i.2)).trans (congr_arg T.obj (Fin.ext (by dsimp; omega)))
-  have hsucc_ge {i : Fin (T.length + 1)} (hi : ¬ i.1 < T.length) : objFn i.succ = E' :=
+    (dite_eq_left (Nat.le_of_lt_succ i.isLt)).trans (congr_arg T.obj (Fin.ext (by dsimp; omega)))
+  have hsucc_ge {i : Fin (T.length + 1)} (hi : ¬ i.val < T.length) : objFn i.succ = E' :=
     dite_eq_right (by dsimp; omega)
-  have hgrade_lt {i : Fin (T.length + 1)} (hi : i.1 < T.length) : gradeFn i = T.grade ⟨i.1, hi⟩ :=
+  have hgrade_lt {i : Fin (T.length + 1)} (hi : i.val < T.length) : gradeFn i =
+    T.grade ⟨i.val, hi⟩ :=
     dite_eq_left hi
-  have hgrade_ge {i : Fin (T.length + 1)} (hi : ¬ i.1 < T.length) : gradeFn i = A :=
+  have hgrade_ge {i : Fin (T.length + 1)} (hi : ¬ i.val < T.length) : gradeFn i = A :=
     dite_eq_right hi
   { length := T.length + 1, obj := objFn, grade := gradeFn,
-    phase := fun i ↦ if hi : i.1 < T.length then T.phase ⟨i.1, hi⟩ else ψ,
+    phase := fun i ↦ if hi : i.val < T.length then T.phase ⟨i.val, hi⟩ else ψ,
     isZero_zero := by simpa [objFn] using T.isZero_zero,
     isoLast := eqToIso (dite_eq_right (Nat.not_le_of_gt (Nat.lt_succ_self T.length))),
     phase_strictAnti := fun i j hij ↦ by
-      by_cases hj : j.1 < T.length
-      · have hi : i.1 < T.length := Nat.lt_trans hij hj
+      by_cases hj : j.val < T.length
+      · have hi : i.val < T.length := Nat.lt_trans hij hj
         simpa [hi, hj] using T.phase_strictAnti (Fin.mk_lt_mk.mpr hij)
-      · have hi : i.1 < T.length := Nat.lt_of_lt_of_le hij (Nat.le_of_lt_succ j.2)
-        simpa [hi, hj] using hψ ⟨i.1, hi⟩,
-    grade_mem := fun i ↦ by dsimp [gradeFn]; split_ifs with hi; exacts [T.grade_mem ⟨i.1, hi⟩, hA],
+      · have hi : i.val < T.length := Nat.lt_of_lt_of_le hij (Nat.le_of_lt_succ j.isLt)
+        simpa [hi, hj] using hψ ⟨i.val, hi⟩,
+    grade_mem := fun i ↦ by dsimp [gradeFn]; split_ifs with hi; exacts [T.grade_mem ⟨i.val, hi⟩,
+      hA],
     not_isZero_grade := fun i ↦ by
-      dsimp [gradeFn]; split_ifs with hi; exacts [T.not_isZero_grade ⟨i.1, hi⟩, hA0],
-    mor₁ := fun i ↦ if hi : i.1 < T.length then
-        eqToHom (hcast_lt hi) ≫ T.mor₁ ⟨i.1, hi⟩ ≫ eqToHom (hsucc_lt hi).symm
+      dsimp [gradeFn]; split_ifs with hi; exacts [T.not_isZero_grade ⟨i.val, hi⟩, hA0],
+    mor₁ := fun i ↦ if hi : i.val < T.length then
+        eqToHom (hcast_lt hi) ≫ T.mor₁ ⟨i.val, hi⟩ ≫ eqToHom (hsucc_lt hi).symm
       else eqToHom (hcast_ge hi) ≫ T.isoLast.hom ≫ u ≫ eqToHom (hsucc_ge hi).symm,
-    mor₂ := fun i ↦ if hi : i.1 < T.length then
-        eqToHom (hsucc_lt hi) ≫ T.mor₂ ⟨i.1, hi⟩ ≫ eqToHom (hgrade_lt hi).symm
+    mor₂ := fun i ↦ if hi : i.val < T.length then
+        eqToHom (hsucc_lt hi) ≫ T.mor₂ ⟨i.val, hi⟩ ≫ eqToHom (hgrade_lt hi).symm
       else eqToHom (hsucc_ge hi) ≫ v ≫ eqToHom (hgrade_ge hi).symm,
-    mor₃ := fun i ↦ if hi : i.1 < T.length then
-        eqToHom (hgrade_lt hi) ≫ T.mor₃ ⟨i.1, hi⟩ ≫ (eqToHom (hcast_lt hi).symm)⟦(1 : ℤ)⟧'
+    mor₃ := fun i ↦ if hi : i.val < T.length then
+        eqToHom (hgrade_lt hi) ≫ T.mor₃ ⟨i.val, hi⟩ ≫ (eqToHom (hcast_lt hi).symm)⟦(1 : ℤ)⟧'
       else eqToHom (hgrade_ge hi) ≫ w ≫ (T.isoLast.inv ≫ eqToHom (hcast_ge hi).symm)⟦(1 : ℤ)⟧',
     distinguished := fun i ↦ by
-      by_cases hi : i.1 < T.length
+      by_cases hi : i.val < T.length
       · simp only [hi, ↓reduceDIte]
-        exact isomorphic_distinguished _ (T.distinguished ⟨i.1, hi⟩) _
+        exact isomorphic_distinguished _ (T.distinguished ⟨i.val, hi⟩) _
           (Triangle.isoMk _ _ (eqToIso (hcast_lt hi)) (eqToIso (hsucc_lt hi))
             (eqToIso (hgrade_lt hi)) (by simp) (by simp)
             (by dsimp; rw [assoc, assoc, ← Functor.map_comp]; simp))
@@ -618,7 +621,7 @@ private lemma exists_nonzero_hom_to_last (P : Slicing C) {E : C}
     have hpre_mem : P.sliceIoi (T.phase lastIdx) ((T.obj lastIdx.castSucc)⟦(1 : ℤ)⟧) :=
       ⟨preT, fun i ↦ by
         have hanti := T.phase_strictAnti
-          (show Fin.castLE (Nat.sub_le _ _) i < lastIdx from Fin.mk_lt_mk.mpr i.2)
+          (show Fin.castLE (Nat.sub_le _ _) i < lastIdx from Fin.mk_lt_mk.mpr i.isLt)
         dsimp [preT, HarderNarasimhanTower.shift, HarderNarasimhanTower.prefixTower]
         push_cast; linarith⟩
     have hv0 := P.hom_eq_zero_of_sliceIoi_sliceIic le_rfl hpre_mem
@@ -646,7 +649,7 @@ private lemma topPhase_le_of_towers (P : Slicing C) {E : C}
   have hX := P.slice_le_sliceIoi hlt _ ((P.slice (A.phase ⟨0, hA⟩)).prop_of_iso
     (asIso (A.mor₂ ⟨0, hA⟩)).symm (A.grade_mem ⟨0, hA⟩))
   exact hg (P.hom_eq_zero_of_sliceIoi_sliceIic le_rfl hX
-    ⟨B, fun j ↦ B.phase_strictAnti.antitone (Fin.mk_le_mk.mpr (Nat.zero_le j.1))⟩ g)
+    ⟨B, fun j ↦ B.phase_strictAnti.antitone (Fin.mk_le_mk.mpr (Nat.zero_le j.val))⟩ g)
 
 /-- Any two Harder–Narasimhan towers of a nonzero object `E` share the same initial phase `φ⁺`. -/
 theorem topPhase_eq (P : Slicing C) {E : C}
@@ -665,7 +668,7 @@ private lemma botPhase_le_of_towers (P : Slicing C) {E : C}
   obtain ⟨p, hp⟩ := exists_nonzero_hom_to_last P A hA
   exact hp (P.hom_eq_zero_of_sliceIoi_sliceIic le_rfl
     ⟨B, fun j ↦ lt_of_lt_of_le hlt
-      (B.phase_strictAnti.antitone (Fin.mk_le_mk.mpr (Nat.le_sub_one_of_lt j.2)))⟩
+      (B.phase_strictAnti.antitone (Fin.mk_le_mk.mpr (Nat.le_sub_one_of_lt j.isLt)))⟩
     (P.slice_le_sliceIic le_rfl _ (A.grade_mem lastA)) p)
 
 /-- Any two Harder–Narasimhan towers of a nonzero object `E` share the same terminal phase `φ⁻`. -/
@@ -850,14 +853,14 @@ theorem HarderNarasimhanTower.exists_split_triangle {slice : ℝ → ObjectPrope
       (h : Q ⟶ (T.obj ⟨k, Nat.lt_succ_of_le hk⟩)⟦(1 : ℤ)⟧)
       (TQ : HarderNarasimhanTower slice Q) (hlen : TQ.length = T.length - k),
       Triangle.mk f g h ∈ distTriang C ∧
-        ∀ r : Fin TQ.length, TQ.phase r = T.phase ⟨k + r.1, by omega⟩ := by
+        ∀ r : Fin TQ.length, TQ.phase r = T.phase ⟨k + r.val, by omega⟩ := by
   let Xk := T.obj ⟨k, Nat.lt_succ_of_le hk⟩
   have hstep : ∀ (j : ℕ) (hjm : j ≤ T.length), k ≤ j →
       ∃ (Q : C) (f : Xk ⟶ T.obj ⟨j, Nat.lt_succ_of_le hjm⟩)
         (g : T.obj ⟨j, Nat.lt_succ_of_le hjm⟩ ⟶ Q) (h : Q ⟶ Xk⟦(1 : ℤ)⟧)
         (TQ : HarderNarasimhanTower slice Q) (hlen : TQ.length = j - k),
         Triangle.mk f g h ∈ distTriang C ∧
-          ∀ r : Fin TQ.length, TQ.phase r = T.phase ⟨k + r.1, by omega⟩ := by
+          ∀ r : Fin TQ.length, TQ.phase r = T.phase ⟨k + r.val, by omega⟩ := by
     intro j; induction j with
     | zero =>
       intro hjm hjk; obtain rfl : k = 0 := by omega
@@ -876,8 +879,8 @@ theorem HarderNarasimhanTower.exists_split_triangle {slice : ℝ → ObjectPrope
         let TQ' := TQj.snoc hψ (T.grade_mem jFin) (T.not_isZero_grade jFin) H.mem
         have hlen' : TQ'.length = j + 1 - k := by dsimp [TQ', HarderNarasimhanTower.snoc]; omega
         refine ⟨Q', fj ≫ T.mor₁ jFin, g', h', TQ', hlen', hΔ₁₃, fun r ↦ ?_⟩
-        by_cases hr : r.1 < TQj.length
-        · simpa [TQ', HarderNarasimhanTower.snoc, hr] using hph ⟨r.1, hr⟩
+        by_cases hr : r.val < TQj.length
+        · simpa [TQ', HarderNarasimhanTower.snoc, hr] using hph ⟨r.val, hr⟩
         · dsimp [TQ', HarderNarasimhanTower.snoc]; rw [dite_eq_right hr]
           exact congr_arg T.phase (Fin.ext (by dsimp [jFin]; omega))
   obtain ⟨Q, f, g, h, TQ, hlen, hΔ, hph⟩ := hstep T.length le_rfl hk
@@ -886,7 +889,7 @@ theorem HarderNarasimhanTower.exists_split_triangle {slice : ℝ → ObjectPrope
     hph⟩
 
 private lemma exists_cutoff_of_strictAnti {m : ℕ} (p : Fin m → ℝ) (hp : StrictAnti p) (φ₀ : ℝ) :
-    ∃ k ≤ m, (∀ i : Fin m, i.1 < k → φ₀ < p i) ∧ (∀ i : Fin m, k ≤ i.1 → p i ≤ φ₀) := by
+    ∃ k ≤ m, (∀ i : Fin m, i.val < k → φ₀ < p i) ∧ (∀ i : Fin m, k ≤ i.val → p i ≤ φ₀) := by
   induction m with
   | zero => exact ⟨0, le_rfl, fun i ↦ Fin.elim0 i, fun i ↦ Fin.elim0 i⟩
   | succ m ih =>
@@ -896,7 +899,7 @@ private lemma exists_cutoff_of_strictAnti {m : ℕ} (p : Fin m → ℝ) (hp : St
     · push Not at hlast
       obtain ⟨k, hkm, hgt, hle⟩ := ih (fun i ↦ p i.castSucc)
         (fun _ _ hij ↦ hp (Fin.castSucc_lt_castSucc_iff.mpr hij))
-      refine ⟨k, Nat.le_succ_of_le hkm, fun i hi ↦ hgt ⟨i.1, by omega⟩ hi, fun i hi ↦ ?_⟩
+      refine ⟨k, Nat.le_succ_of_le hkm, fun i hi ↦ hgt ⟨i.val, by omega⟩ hi, fun i hi ↦ ?_⟩
       rcases Fin.eq_castSucc_or_eq_last i with ⟨i', rfl⟩ | rfl <;> [exact hle i' hi; exact hlast]
 
 namespace Slicing
@@ -918,8 +921,8 @@ noncomputable def tStructure (P : Slicing C) (φ₀ : ℝ) : TStructure C where
     obtain ⟨k, hk, hgt, hle⟩ := exists_cutoff_of_strictAnti T.phase T.phase_strictAnti φ₀
     obtain ⟨Q, f, g, h, TQ, hlen, hΔ, hph⟩ := T.exists_split_triangle k hk
     refine ⟨_, Q, ⟨T.prefixTower k hk, fun i ↦ ?_⟩, ⟨TQ, fun r ↦ ?_⟩, f, g, h, hΔ⟩
-    · simpa [HarderNarasimhanTower.prefixTower] using hgt (Fin.castLE hk i) i.2
-    · rw [hph r]; simpa using hle ⟨k + r.1, by omega⟩ (Nat.le_add_right k r.1)
+    · simpa [HarderNarasimhanTower.prefixTower] using hgt (Fin.castLE hk i) i.isLt
+    · rw [hph r]; simpa using hle ⟨k + r.val, by omega⟩ (Nat.le_add_right k r.val)
 
 /-- Degree-`n` `≤`-part of `P.tStructure φ₀`. -/
 @[simp, grind =] theorem tStructure_le (P : Slicing C) (φ₀ : ℝ) (n : ℤ) :
@@ -980,8 +983,8 @@ noncomputable def slicingOfBounded (t : TStructure C)
             have hi := hT' i; push_cast at hi; linarith
           refine ⟨T'.snoc hψ (Or.inr ⟨b, rfl, (inferInstance : t.IsLE _ b).le,
             (inferInstance : t.IsGE _ b).ge⟩) hA0 hΔ, fun i ↦ ?_⟩
-          by_cases hi : i.1 < T'.length
-          · simpa [HarderNarasimhanTower.snoc, hi] using (hψ ⟨i.1, hi⟩).le
+          by_cases hi : i.val < T'.length
+          · simpa [HarderNarasimhanTower.snoc, hi] using (hψ ⟨i.val, hi⟩).le
           · dsimp [HarderNarasimhanTower.snoc]; rw [dite_eq_right hi]
 
 /-- The `φ`-slice of `t.slicingOfBounded hBounded` is `t.heartShiftSlice φ`. -/

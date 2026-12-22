@@ -26,6 +26,12 @@ chain, and the asymptotic separation converse `isAchievableSideInfoJSCCRatio_con
   `InformationTheory.siJscc_output_condMutualInfo_le_channelCapacity`,
   `InformationTheory.siJscc_converse_nonasymptotic`,
   `InformationTheory.isAchievableSideInfoJSCCRatio_converse`.
+
+## References
+
+* Sravan Kumar Ankireddy, S. Ashwin Hebbar, Yihan Jiang, Hyeji Kim, Pramod Viswanath,
+  *Compressed Error HARQ: Feedback Communication on Noise-Asymmetric Channels*, arXiv:2302.10170
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -278,12 +284,12 @@ theorem map_eval_pi_const {ι : Type*} [Fintype ι] {α : Type*} (p : PMF α) (i
     rw [hi]; congr 1
     rw [← Finset.prod_coe_sort (Finset.univ.erase i)]
     let esub : ↥(Finset.univ.erase i) ≃ {j : ι // j ≠ i} :=
-      { toFun := fun j ↦ ⟨j.1, (Finset.mem_erase.mp j.2).1⟩
-        invFun := fun j ↦ ⟨j.1, Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩⟩
+      { toFun := fun j ↦ ⟨j.val, (Finset.mem_erase.mp j.property).1⟩
+        invFun := fun j ↦ ⟨j.val, Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ _⟩⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     rw [← esub.symm.prod_comp]
     refine Finset.prod_congr rfl fun j _ ↦ ?_
-    have hj : eqv (b, g) j.1 = g j := by simp [eqv, j.2]
+    have hj : eqv (b, g) j.val = g j := by simp [eqv, j.property]
     simpa [esub] using congrArg p hj
   have hrow : ∀ b : α,
       (∑' g : ∀ j : {j // j ≠ i}, α,

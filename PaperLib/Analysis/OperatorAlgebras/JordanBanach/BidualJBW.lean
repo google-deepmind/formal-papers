@@ -354,11 +354,11 @@ private lemma exists_strong_approx_with_dual {k : ℕ} (φ : Bidual A)
         rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hpos), inv_mul_cancel₀ hψd0]
       obtain ⟨σ₁, σ₂, t, hσ₁, hσ₂, ht0, ht1, heq⟩ := exists_jbState_sub_of_norm_le_one hψ₁
       let ρs' : Fin (k + 2) → StrongDual ℝ A := fun i ↦
-        if h : i.1 < k then ρs ⟨i.1, h⟩ else if i.1 = k then σ₁ else σ₂
+        if h : i.val < k then ρs ⟨i.val, h⟩ else if i.val = k then σ₁ else σ₂
       have hρs' : ∀ i : Fin (k + 2), IsJBState (ρs' i) := fun i ↦ by
         dsimp only [ρs']
         split_ifs with h1 h2
-        · exact hρs ⟨i.1, h1⟩
+        · exact hρs ⟨i.val, h1⟩
         · exact hσ₁
         · exact hσ₂
       let δ' : ℝ := min δ (δ / (2 * ‖ψd‖ + 1))
@@ -368,9 +368,9 @@ private lemma exists_strong_approx_with_dual {k : ℕ} (φ : Bidual A)
           ‖stateEta hσ a' - bidualEta hσ φ‖ = ‖stateEta hτ a' - bidualEta hτ φ‖ := by
         intro σ τ h hσ hτ; subst h; rfl
       refine ⟨a', ha', fun i ↦ ?_, ?_⟩
-      · have hi : ρs' ⟨i.1, by omega⟩ = ρs i := by simp [ρs', i.2]
-        rw [← hcongr hi (hρs' ⟨i.1, by omega⟩) (hρs i)]
-        exact (hst ⟨i.1, by omega⟩).trans_le (min_le_left _ _)
+      · have hi : ρs' ⟨i.val, by omega⟩ = ρs i := by simp [ρs', i.isLt]
+        rw [← hcongr hi (hρs' ⟨i.val, by omega⟩) (hρs i)]
+        exact (hst ⟨i.val, by omega⟩).trans_le (min_le_left _ _)
       · have hψ_rep : ψd = (‖ψd‖ * t) • σ₁ - (‖ψd‖ * (1 - t)) • σ₂ := by
           have h1 : ψd = ‖ψd‖ • ψ₁ := by simp [ψ₁, smul_smul, mul_inv_cancel₀ hψd0]
           conv_lhs => rw [h1, heq, smul_sub, smul_smul, smul_smul]

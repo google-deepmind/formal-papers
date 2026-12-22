@@ -28,6 +28,12 @@ of the cycle-matroid Kazhdan–Lusztig and $Z$-polynomial symmetric functions.
   `TauCeti.SymmetricFunction.coeff_cycleKLSym_eq_zero_of_le`,
   `TauCeti.SymmetricFunction.coeff_cycleZSym_eq_zero_of_lt`,
   `TauCeti.SymmetricFunction.isPalindromic_cycleZSym`
+
+## References
+
+* Matthew H. Y. Xie, Philip B. Zhang, Michael X. X. Zhong, *Equivariant Kazhdan--Lusztig
+  Polynomials of Thagomizer Matroids with a Hyperoctahedral Group Action*, arXiv:2602.10646
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -43,8 +49,8 @@ instance decidableInterlacedBy (μ ν : YoungDiagram) : Decidable (μ.Interlaced
       · exact h i (Finset.mem_range.mpr hi)
       · have hμ : μ.colLen 0 ≤ i := (le_max_left _ _).trans (not_lt.mp hi)
         have hν : ν.colLen 0 ≤ i := (le_max_right _ _).trans (not_lt.mp hi)
-        rw [rowLen_eq_zero_of_colLen_le (hμ.trans (Nat.le_succ i)),
-          rowLen_eq_zero_of_colLen_le hν, rowLen_eq_zero_of_colLen_le hμ]
+        rw [rowLen_eq_zero_iff.mpr (hμ.trans (Nat.le_succ i)),
+          rowLen_eq_zero_iff.mpr hν, rowLen_eq_zero_iff.mpr hμ]
         exact ⟨le_rfl, le_rfl⟩,
      fun h i _ ↦ interlacedBy_iff.mp h i⟩
 
@@ -58,7 +64,7 @@ instance decidableIsVerticalStrip (μ ν : YoungDiagram) : Decidable (μ.IsVerti
       · exact h i (Finset.mem_range.mpr hi)
       · have hμ : μ.colLen 0 ≤ i := (le_max_left _ _).trans (not_lt.mp hi)
         have hν : ν.colLen 0 ≤ i := (le_max_right _ _).trans (not_lt.mp hi)
-        rw [rowLen_eq_zero_of_colLen_le hμ, rowLen_eq_zero_of_colLen_le hν]
+        rw [rowLen_eq_zero_iff.mpr hμ, rowLen_eq_zero_iff.mpr hν]
         exact ⟨le_rfl, Nat.zero_le 1⟩,
      fun h i _ ↦ isVerticalStrip_iff.mp h i⟩
 end YoungDiagram
@@ -75,15 +81,15 @@ private theorem stableSchurBasis_repr_sum_filter {m : ℕ} (P : m.Partition → 
     [DecidablePred P] (μ : m.Partition) :
     (stableSchurBasis R m).repr (∑ κ ∈ {κ : m.Partition | P κ}, stableSchur R κ) μ =
       if P μ then 1 else 0 := by
-  rw [map_sum, Finsupp.finsetSum_apply]
+  rw [map_sum, _root_.sum_apply]
   simp only [← stableSchurBasis_apply, Module.Basis.repr_self, Finsupp.single_apply]
   by_cases hμ : P μ
-  · rw [Finset.sum_eq_single μ (fun κ _ hκ ↦ ite_eq_right hκ)
+  · rw [Finset.sum_eq_single μ (fun κ _ hκ ↦ ite_eq_right hκ.symm)
       (fun hnot ↦ absurd (Finset.mem_filter.mpr ⟨Finset.mem_univ μ, hμ⟩) hnot),
       ite_eq_left rfl, ite_eq_left hμ]
   · rw [ite_eq_right hμ]
     exact Finset.sum_eq_zero fun κ hκ ↦
-      ite_eq_right fun hEq : κ = μ ↦ hμ (hEq ▸ (Finset.mem_filter.mp hκ).2)
+      ite_eq_right fun hEq : μ = κ ↦ hμ (hEq.symm ▸ (Finset.mem_filter.mp hκ).2)
 
 private theorem stableSchurBasis_repr_sum_of_filter_cast {a b : ℕ} (hab : a = b)
     (Q : YoungDiagram → Prop) [DecidablePred Q] (μ : b.Partition) :
@@ -428,12 +434,12 @@ theorem sum_alternating_stableEsymm_mul_stableSchur_twoRowTail (k m : ℕ) :
   obtain rfl | hd := eq_or_ne d (2 * (k + 1) + m)
   · rw [DirectSum.of_eq_same]
     refine (stableSchurBasis R (2 * (k + 1) + m)).ext_elem fun μ ↦ ?_
-    rw [map_sum, Finsupp.finsetSum_apply, ← stableSchurBasis_apply, Module.Basis.repr_self,
-      Finsupp.single_apply, if_congr eq_comm rfl rfl]
+    rw [map_sum, _root_.sum_apply, ← stableSchurBasis_apply, Module.Basis.repr_self,
+      Finsupp.single_apply]
     refine (Finset.sum_congr rfl fun j hj ↦ ?_).trans
       (sum_alternating_isVerticalStrip_twoRowTail (R := R) k m μ)
     have hjm : j ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-    rw [DirectSum.smul_apply, map_smul, Finsupp.smul_apply, smul_eq_mul,
+    rw [DirectSum.smul_apply, map_smul, _root_.smul_apply, smul_eq_mul,
       of_stableEsymm_mul_of_stableSchur]
     refine congrArg ((-1 : R) ^ j * ·) ?_
     have hcast : j + 2 + 2 * k + (m - j) = 2 * (k + 1) + m := by omega
@@ -490,10 +496,10 @@ for $n < 2$, $C_n(t) = h_n$. -/
 noncomputable def cycleKLSym (n : ℕ) : Polynomial (SymmetricFunction R) :=
   if 2 ≤ n then
     ∑ i ∈ (Finset.range (n / 2)).attach,
-      Polynomial.monomial i.1
-        (DirectSum.of _ (n - 2 * i.1 + 2 * i.1)
-          (stableSchur R (Nat.Partition.twoRowTail (n - 2 * i.1) i.1
-            (by have := Finset.mem_range.mp i.2; omega))))
+      Polynomial.monomial i.val
+        (DirectSum.of _ (n - 2 * i.val + 2 * i.val)
+          (stableSchur R (Nat.Partition.twoRowTail (n - 2 * i.val) i.val
+            (by have := Finset.mem_range.mp i.property; omega))))
   else Polynomial.C (DirectSum.of _ n (stableHsymm R n))
 
 /-- Definitional expansion of `TauCeti.SymmetricFunction.cycleKLSym`. -/
@@ -501,10 +507,10 @@ theorem cycleKLSym_def (n : ℕ) :
     cycleKLSym R n =
       if 2 ≤ n then
         ∑ i ∈ (Finset.range (n / 2)).attach,
-          Polynomial.monomial i.1
-            (DirectSum.of _ (n - 2 * i.1 + 2 * i.1)
-              (stableSchur R (Nat.Partition.twoRowTail (n - 2 * i.1) i.1
-                (by have := Finset.mem_range.mp i.2; omega))))
+          Polynomial.monomial i.val
+            (DirectSum.of _ (n - 2 * i.val + 2 * i.val)
+              (stableSchur R (Nat.Partition.twoRowTail (n - 2 * i.val) i.val
+                (by have := Finset.mem_range.mp i.property; omega))))
       else Polynomial.C (DirectSum.of _ n (stableHsymm R n)) := (rfl)
 
 /-- **Equivariant $Z$-polynomial symmetric function of the cycle matroid $C_n$**:
@@ -549,7 +555,7 @@ theorem coeff_cycleKLSym_of_two_le {n : ℕ} (hn : 2 ≤ n) (d : ℕ) :
       Polynomial.coeff_monomial_same]
   · rw [dite_eq_right hd]
     exact Finset.sum_eq_zero fun b _ ↦
-      Polynomial.coeff_monomial_of_ne _ fun hEq ↦ hd (hEq ▸ Finset.mem_range.mp b.2)
+      Polynomial.coeff_monomial_of_ne _ fun hEq ↦ hd (hEq ▸ Finset.mem_range.mp b.property)
 
 /-- **Kazhdan–Lusztig degree bound for cycle matroids**: for every $n \ge 2$ and $d \in \mathbb{N}$
 with $n - 1 \le 2d$, the $t^d$-coefficient of `cycleKLSym R n` vanishes. -/
@@ -609,10 +615,10 @@ theorem coeff_cycleZSym_eq_zero_of_lt {n d : ℕ} (hd : n - 1 < d) :
 private theorem coeff_cycleZSym_interior {n d : ℕ} (hd1 : 1 ≤ d) (hd2 : d ≤ n - 2) :
     (cycleZSym R n).coeff d =
       ∑ i ∈ (Finset.range (min d (n - 2 - d) + 1)).attach,
-        (DirectSum.of _ (d - i.1) (stableHsymm R (d - i.1)) : SymmetricFunction R) *
-          DirectSum.of _ (n - d - i.1 + 2 * i.1)
-            (stableSchur R (Nat.Partition.twoRowTail (n - d - i.1) i.1
-              (by have := Finset.mem_range.mp i.2; omega))) := by
+        (DirectSum.of _ (d - i.val) (stableHsymm R (d - i.val)) : SymmetricFunction R) *
+          DirectSum.of _ (n - d - i.val + 2 * i.val)
+            (stableSchur R (Nat.Partition.twoRowTail (n - d - i.val) i.val
+              (by have := Finset.mem_range.mp i.property; omega))) := by
   rw [cycleZSym_def, Polynomial.coeff_add, Polynomial.coeff_monomial_of_ne _ (by omega), zero_add,
     Polynomial.finsetSum_coeff]
   let S := (Finset.range (n - 1)).filter fun k ↦ k ≤ d ∧ d - k < (n - k) / 2
@@ -631,21 +637,21 @@ private theorem coeff_cycleZSym_interior {n d : ℕ} (hd1 : 1 ≤ d) (hd2 : d �
       exact hne rfl
     · rw [ite_eq_right hkd] at hne; exact hne rfl
   rw [hfilter]; symm
-  refine Finset.sum_bij (fun i _ ↦ d - i.1) (fun i _ ↦ ?_) (fun i₁ _ i₂ _ hEq ↦ ?_)
+  refine Finset.sum_bij (fun i _ ↦ d - i.val) (fun i _ ↦ ?_) (fun i₁ _ i₂ _ hEq ↦ ?_)
     (fun k hk ↦ ?_) (fun i _ ↦ ?_)
-  · have hi := le_min_iff.mp (Nat.lt_succ_iff.mp (Finset.mem_range.mp i.2))
+  · have hi := le_min_iff.mp (Nat.lt_succ_iff.mp (Finset.mem_range.mp i.property))
     exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), by omega, by omega⟩
-  · have hi₁ := (Nat.lt_succ_iff.mp (Finset.mem_range.mp i₁.2)).trans (min_le_left _ _)
-    have hi₂ := (Nat.lt_succ_iff.mp (Finset.mem_range.mp i₂.2)).trans (min_le_left _ _)
+  · have hi₁ := (Nat.lt_succ_iff.mp (Finset.mem_range.mp i₁.property)).trans (min_le_left _ _)
+    have hi₂ := (Nat.lt_succ_iff.mp (Finset.mem_range.mp i₂.property)).trans (min_le_left _ _)
     exact Subtype.ext (by omega)
   · obtain ⟨hkr, hkd, hlt⟩ := Finset.mem_filter.mp hk
     have hkn : k < n - 1 := Finset.mem_range.mp hkr
     refine ⟨⟨d - k, by rw [Finset.mem_range, Nat.lt_succ_iff, le_min_iff]; omega⟩,
       Finset.mem_attach _ _, by dsimp only; omega⟩
-  · have hi := le_min_iff.mp (Nat.lt_succ_iff.mp (Finset.mem_range.mp i.2))
-    have hsub : d - (d - i.1) = i.1 := by omega
-    have hnk : 2 ≤ n - (d - i.1) := by omega
-    rw [coeff_monomial_mul', ite_eq_left (Nat.sub_le d i.1), coeff_cycleKLSym_of_two_le hnk]
+  · have hi := le_min_iff.mp (Nat.lt_succ_iff.mp (Finset.mem_range.mp i.property))
+    have hsub : d - (d - i.val) = i.val := by omega
+    have hnk : 2 ≤ n - (d - i.val) := by omega
+    rw [coeff_monomial_mul', ite_eq_left (Nat.sub_le d i.val), coeff_cycleKLSym_of_two_le hnk]
     congr 1; revert hnk; rw [hsub]; intro hnk; rw [dite_eq_left (by omega)]
     exact of_stableSchur_twoRowTail_congr (by omega) (by omega)
 end CycleMatroid
@@ -740,7 +746,7 @@ private theorem cycle_dual_conditions {n d : ℕ} (hd1 : 1 ≤ d) (hd2 : d ≤ n
     dsimp only
     refine ⟨by omega, ⟨by omega, by omega⟩, by omega, ⟨by omega, by omega⟩,
       fun t ht1 hti' ↦ ⟨(D.rowLen_anti 2 (t + 1) (by omega)).trans hD2, ?_⟩,
-      D.rowLen_eq_zero_of_colLen_le (by omega)⟩
+      D.rowLen_eq_zero_iff.mpr (by omega)⟩
     have htc1 : t < D.colLen 1 := by omega
     have := YoungDiagram.mem_iff_lt_rowLen.mp (YoungDiagram.mem_iff_lt_colLen.mpr htc1); omega
   · have hi0 : i = 0 := by by_contra hi0; exact hD1 ((hmid 1 le_rfl (by omega)).2)
@@ -781,7 +787,7 @@ private theorem stableSchurBasis_repr_coeff_cycleZSym_interior {n d : ℕ} (hd1 
             (ofPartition (Nat.Partition.twoRowTail (n - d - i) i
               (by rw [le_min_iff] at hi; omega)))
         else False).card : R) := by
-  rw [coeff_cycleZSym_interior hd1 hd2, DirectSum.sum_apply, map_sum, Finsupp.finsetSum_apply]
+  rw [coeff_cycleZSym_interior hd1 hd2, DirectSum.sum_apply, map_sum, _root_.sum_apply]
   let P (i : ℕ) : Prop :=
     if hi : i ≤ min d (n - 2 - d) then
       (ofPartition μ).InterlacedBy
@@ -789,14 +795,14 @@ private theorem stableSchurBasis_repr_coeff_cycleZSym_interior {n d : ℕ} (hd1 
     else False
   refine (Finset.sum_congr rfl fun i _ ↦ ?_).trans
     (by rw [Finset.sum_attach _ fun j ↦ if P j then (1 : R) else 0, Finset.sum_boole])
-  have hi : i.1 ≤ min d (n - 2 - d) := Nat.lt_succ_iff.mp (Finset.mem_range.mp i.2)
+  have hi : i.val ≤ min d (n - 2 - d) := Nat.lt_succ_iff.mp (Finset.mem_range.mp i.property)
   have hb := le_min_iff.mp hi
   rw [of_stableHsymm_mul_of_stableSchur]
-  have hcast : n - d - i.1 + 2 * i.1 + (d - i.1) = n := by omega
+  have hcast : n - d - i.val + 2 * i.val + (d - i.val) = n := by omega
   trans (if (ofPartition μ).InterlacedBy
-      (ofPartition (Nat.Partition.twoRowTail (n - d - i.1) i.1 (by omega))) then (1 : R) else 0)
+      (ofPartition (Nat.Partition.twoRowTail (n - d - i.val) i.val (by omega))) then (1 : R) else 0)
   · convert stableSchurBasis_repr_sum_of_filter_cast hcast
-      (·.InterlacedBy (ofPartition (Nat.Partition.twoRowTail (n - d - i.1) i.1 (by omega)))) μ
+      (·.InterlacedBy (ofPartition (Nat.Partition.twoRowTail (n - d - i.val) i.val (by omega)))) μ
   · refine if_congr ?_ rfl rfl
     dsimp only [P]; rw [dite_eq_left hi]
 
@@ -857,7 +863,7 @@ theorem isPalindromic_cycleZSym (n : ℕ) :
       · have hzero_deg : ∀ {e : ℕ}, 1 ≤ e → e ≤ n - 2 → ((cycleZSym R n).coeff e) m = 0 := by
           intro e he1 he2; rw [coeff_cycleZSym_interior he1 he2, DirectSum.sum_apply]
           refine Finset.sum_eq_zero fun i _ ↦ ?_
-          have hi := le_min_iff.mp (Nat.lt_succ_iff.mp (Finset.mem_range.mp i.2))
+          have hi := le_min_iff.mp (Nat.lt_succ_iff.mp (Finset.mem_range.mp i.property))
           rw [DirectSum.of_mul_of, DirectSum.of_eq_of_ne _ _ _ (by omega)]
         rw [hzero_deg hd1 hd2, hzero_deg hd1' hd2']
 end CyclePalindromic
@@ -874,7 +880,7 @@ theorem coeff_one_cycleKLSym_four_ne_zero : (cycleKLSym R 4).coeff 1 ≠ 0 := by
   have hrepr := congrArg (fun x : SymmetricFunction R ↦
     (stableSchurBasis R 4).repr (x 4) (Nat.Partition.twoRowTail 2 1 le_rfl)) h
   simp only [DirectSum.of_eq_same, ← stableSchurBasis_apply, Module.Basis.repr_self,
-    Finsupp.single_eq_same, DirectSum.zero_apply, map_zero, Finsupp.zero_apply] at hrepr
+    Finsupp.single_eq_same, DirectSum.zero_apply, map_zero, _root_.zero_apply] at hrepr
   exact one_ne_zero hrepr
 
 /-- Over any nontrivial commutative ring $R$, `(cycleZSym R 4).coeff 1 ≠ (cycleZSym R 4).coeff 0`.

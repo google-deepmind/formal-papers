@@ -50,6 +50,11 @@ variable set `V` in arbitrary distinct universes `K : Type u`, `V : Type v`:
   `MvPolynomial.depth_idealOfVars_ideal_map_rename_subtype_val`,
   `MvPolynomial.depth_idealOfVars_quotient_map_rename_subtype_val_sup_X`
 * `MvPolynomial.depth_idealOfVars_quotient_le_coordVarIdeal_ne_add_one`
+
+## References
+
+* Dorin Popescu, *Depth and minimal number of generators of square free monomial ideals*,
+  arXiv:1107.2621 (2011) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -70,7 +75,7 @@ private lemma exists_homogeneous_notMem_singleton {σ A : Type*} [CommRing A]
     (hJ_irr : J ≤ (HomogeneousIdeal.irrelevant 𝒜).toIdeal) (hp_not : ¬ J ≤ p) :
     ∃ d : ℕ, 0 < d ∧ ∃ a ∈ 𝒜 d, a ∈ J ∧ a ∉ p := by
   classical
-  obtain ⟨y, hyJ, hyp⟩ := IsConcreteLE.not_le_iff_exists.mp hp_not
+  obtain ⟨y, hyJ, hyp⟩ := not_le_iff_exists_mem_notMem.mp hp_not
   have hex : ∃ d ∈ (DirectSum.decompose 𝒜 y).support, (DirectSum.decompose 𝒜 y d : A) ∉ p := by
     by_contra hall; push Not at hall
     exact hyp (by rw [← DirectSum.sum_support_decompose 𝒜 y]; exact p.sum_mem hall)
@@ -320,12 +325,12 @@ theorem isHomogeneous_homogeneousSubmodule_iff_mvPolynomialGrade {K : Type*} {V 
   · obtain ⟨S, hS⟩ := (Ideal.IsHomogeneous.iff_exists (homogeneousSubmodule V K) H).mp hH
     rw [hS]
     refine Ideal.homogeneous_span (TauCeti.mvPolynomialGrade V K) _ ?_
-    rintro _ ⟨a, _, rfl⟩; obtain ⟨d, hd⟩ := a.2
+    rintro _ ⟨a, _, rfl⟩; obtain ⟨d, hd⟩ := a.property
     exact ⟨(d : ℤ), (TauCeti.mvPolynomialGrade_natCast V K d).symm ▸ hd⟩
   · obtain ⟨S, hS⟩ := (Ideal.IsHomogeneous.iff_exists (TauCeti.mvPolynomialGrade V K) H).mp hH
     rw [hS]
     refine Ideal.homogeneous_span (homogeneousSubmodule V K) _ ?_
-    rintro _ ⟨a, _, rfl⟩; obtain ⟨q, hq⟩ := a.2
+    rintro _ ⟨a, _, rfl⟩; obtain ⟨q, hq⟩ := a.property
     rcases lt_or_ge q 0 with hneg | hnonneg
     · rw [TauCeti.mvPolynomialGrade_of_neg V K hneg, Submodule.mem_bot] at hq
       exact ⟨0, hq ▸ (homogeneousSubmodule V K 0).zero_mem⟩
@@ -387,8 +392,8 @@ private theorem isHomogeneous_map_ringEquiv {A B V₁ V₂ : Type*} [CommRing A]
   obtain ⟨S, hS⟩ := (Ideal.IsHomogeneous.iff_exists (homogeneousSubmodule V₁ A) H).mp hH
   rw [hS, Ideal.map_span]
   refine Ideal.homogeneous_span (homogeneousSubmodule V₂ B) _ ?_
-  rintro _ ⟨_, ⟨a, _, rfl⟩, rfl⟩; obtain ⟨d, hd⟩ := a.2
-  exact ⟨d, (mem_homogeneousSubmodule d _).mpr (he ((mem_homogeneousSubmodule d a.1).mp hd))⟩
+  rintro _ ⟨_, ⟨a, _, rfl⟩, rfl⟩; obtain ⟨d, hd⟩ := a.property
+  exact ⟨d, (mem_homogeneousSubmodule d _).mpr (he ((mem_homogeneousSubmodule d a.val).mp hd))⟩
 
 private theorem isHomogeneous_rename_of_isHomogeneous {R V₁ V₂ : Type*} [CommSemiring R]
     (f : V₁ → V₂) {d : ℕ} {g : MvPolynomial V₁ R} (hg : g.IsHomogeneous d) :
@@ -405,15 +410,15 @@ private theorem isHomogeneous_map_ringEquivULift {K : Type u} {V : Type v} [Comm
   rw [hS, Ideal.map_span]
   refine Ideal.homogeneous_span (homogeneousSubmodule (ULift.{u} V) (ULift.{v} K)) _ ?_
   rintro _ ⟨_, ⟨a, _, rfl⟩, rfl⟩
-  obtain ⟨d, hd⟩ := a.2
+  obtain ⟨d, hd⟩ := a.property
   refine ⟨d, (mem_homogeneousSubmodule d _).mpr ?_⟩
-  change (e a.1).IsHomogeneous d
+  change (e a.val).IsHomogeneous d
   dsimp [e, ringEquivULift]
   change (rename (Equiv.ulift.symm : V → ULift.{u} V)
-    ((MvPolynomial.mapEquiv V (ULift.ringEquiv (R := K)).symm) a.1)).IsHomogeneous d
+    ((MvPolynomial.mapEquiv V (ULift.ringEquiv (R := K)).symm) a.val)).IsHomogeneous d
   rw [mapEquiv_apply]
   exact isHomogeneous_rename_of_isHomogeneous _
-    (((mem_homogeneousSubmodule d a.1).mp hd).map (ULift.ringEquiv (R := K)).symm.toRingHom)
+    (((mem_homogeneousSubmodule d a.val).mp hd).map (ULift.ringEquiv (R := K)).symm.toRingHom)
 
 private lemma depth_map_ringEquiv.{w} {A B M N : Type w} [CommRing A] [CommRing B]
     [IsNoetherianRing B] (e : A ≃+* B) (I : Ideal A)
@@ -595,7 +600,7 @@ private lemma le_idealOfVars_of_isHomogeneous_ne_top {K : Type u} {V : Type v} [
     rw [Finset.sum_eq_single 0]
     · intro p _ hp0
       have hdeg := (mem_homogeneousSubmodule p _).mp
-        (DirectSum.decompose (homogeneousSubmodule V K) f p).2
+        (DirectSum.decompose (homogeneousSubmodule V K) f p).property
       rw [constantCoeff_eq]; exact hdeg.coeff_eq_zero (by simpa using hp0.symm)
     · intro h0
       have hz : DirectSum.decompose (homogeneousSubmodule V K) f 0 = 0 :=
@@ -605,7 +610,7 @@ private lemma le_idealOfVars_of_isHomogeneous_ne_top {K : Type u} {V : Type v} [
     have hf0_deg : f0.totalDegree = 0 :=
       (totalDegree_zero_iff_isHomogeneous (p := f0)).mpr
         ((mem_homogeneousSubmodule 0 f0).mp
-          (DirectSum.decompose (homogeneousSubmodule V K) f 0).2)
+          (DirectSum.decompose (homogeneousSubmodule V K) f 0).property)
     calc f0 = C (f0.coeff 0) := totalDegree_eq_zero_iff_eq_C.mp hf0_deg
       _ = C (constantCoeff f0) := by rw [constantCoeff_eq]
       _ = C (constantCoeff f) := by rw [hcc]

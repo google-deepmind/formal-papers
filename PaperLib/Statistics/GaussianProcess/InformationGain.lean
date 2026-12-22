@@ -8,11 +8,12 @@ module
 public import PaperLib.Analysis.ReproducingKernel.ProductKernel
 public import PaperLib.InformationTheory.KullbackLeibler.MutualInformation
 public import PaperLib.Statistics.GaussianProcess.Calibration
-public import PaperLib.Statistics.GaussianProcess.SquaredExponential
+public import PaperLib.Statistics.GaussianProcess.Defs
 
 import PaperLib.InformationTheory.KullbackLeibler.ChannelCapacity
 import PaperLib.InformationTheory.KullbackLeibler.MultivariateGaussian
 import PaperLib.NumericalAnalysis.Approximation.Kernel
+import PaperLib.Statistics.GaussianProcess.SquaredExponential
 import PaperLib.Statistics.Sequential.EllipticalPotential
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Probability.Distributions.Gaussian.Fernique
@@ -45,7 +46,15 @@ Srinivas, Krause, Kakade, and Seeger (2012).
   information gain, telescopic decomposition, and exact KL mutual information identities.
 * `ProbabilityTheory.sum_min_one_gpPostVar_le_sample`, `ProbabilityTheory.sum_gpPostVar_le_sample`,
   `ProbabilityTheory.sum_gpPostStd_le_sample`, `ProbabilityTheory.sum_gpPostStd_le_max`: capped
-  variance sums, Srinivas width-sum bounds, and concrete sharpness witnesses.
+  variance sums and Srinivas width-sum bounds.
+
+## References
+
+* N. Srinivas, A. Krause, S. M. Kakade, and M. Seeger, *Information-Theoretic Regret Bounds for
+  Gaussian Process Optimization in the Bandit Setting*, IEEE Trans. Inform. Theory 58 (2012),
+  no. 5, 3250--3265, doi:10.1109/tit.2011.2182033.
+* C. E. Rasmussen and C. K. I. Williams, *Gaussian Processes for Machine Learning*, MIT Press,
+  2006, ISBN 978-0-262-18253-9.
 -/
 
 public section
@@ -63,16 +72,41 @@ section PosteriorDefs
 
 variable {X : Type*}
 
+private lemma gramMatrix_eq_kernelGram (k : X → X → ℝ) {ι : Type*} (x : ι → X) :
+    RKHS.gramMatrix k x = kernelGram k x x := by
+  ext i j
+  simp [RKHS.gramMatrix_apply]
+
+private lemma nuggetMatrix_gramMatrix_eq_regKernelGram (k : X → X → ℝ) {ι : Type*}
+    [DecidableEq ι] (x : ι → X) (σ : ℝ) :
+    nuggetMatrix (RKHS.gramMatrix k x) (σ ^ 2) = regKernelGram k x σ := by
+  rw [gramMatrix_eq_kernelGram]
+  rfl
+
+private lemma rkhs_kernelVec_eq_kernelVec {k : X → X → ℝ} (hk : ∀ a b, k a b = k b a)
+    {ι : Type*} (x : ι → X) (z : X) :
+    RKHS.kernelVec k x z = kernelVec k x z := by
+  ext i
+  rw [RKHS.kernelVec_apply, kernelVec_apply, hk]
+
 /-- Posterior predictive mean $\mu_n(z) = k_x(z)^\top (K_x + \sigma^2 I_\iota)^{-1} y$. -/
-noncomputable def gpPostMean (k : X → X → ℝ) (σ : ℝ) {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (x : ι → X) (y : ι → ℝ) (z : X) : ℝ :=
-  RKHS.kernelVec k x z ⬝ᵥ ((nuggetMatrix (RKHS.gramMatrix k x) (σ ^ 2))⁻¹ *ᵥ y)
+noncomputable def gpPostMean (k : X → X → ℝ) (σ : ℝ) {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (x : ι → X) (y : ι → ℝ) (z : X) : ℝ :=
+  RKHS.kernelVec k x z ⬝ᵥ ((regKernelGram k x σ)⁻¹ *ᵥ y)
 
 /-- Definitional equation for `ProbabilityTheory.gpPostMean`. -/
 theorem gpPostMean_def (k : X → X → ℝ) (σ : ℝ) {ι : Type*} [Fintype ι] [DecidableEq ι]
     (x : ι → X) (y : ι → ℝ) (z : X) :
     gpPostMean k σ x y z =
-      RKHS.kernelVec k x z ⬝ᵥ ((nuggetMatrix (RKHS.gramMatrix k x) (σ ^ 2))⁻¹ *ᵥ y) := by rfl
+      RKHS.kernelVec k x z ⬝ᵥ ((nuggetMatrix (RKHS.gramMatrix k x) (σ ^ 2))⁻¹ *ᵥ y) := by
+  rw [gpPostMean, nuggetMatrix_gramMatrix_eq_regKernelGram]
+
+/-- For symmetric `k`, `gpPostMean` coincides with `gpRegMean` from
+`PaperLib.Statistics.GaussianProcess.Defs`. -/
+theorem gpPostMean_eq_gpRegMean {k : X → X → ℝ} (hk : ∀ a b, k a b = k b a) (σ : ℝ)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (x : ι → X) (y : ι → ℝ) (z : X) :
+    gpPostMean k σ x y z = gpRegMean k x σ y z := by
+  rw [gpPostMean, gpRegMean_def, rkhs_kernelVec_eq_kernelVec hk]
 
 /-- With an empty observation index set, `gpPostMean` vanishes. -/
 @[simp, grind =]
@@ -102,15 +136,11 @@ theorem gpPostMean_sub (k : X → X → ℝ) (σ : ℝ) {ι : Type*} [Fintype ι
     gpPostMean k σ x (y₁ - y₂) z = gpPostMean k σ x y₁ z - gpPostMean k σ x y₂ z := by
   simp [gpPostMean, mulVec_sub, dotProduct_sub]
 
-private lemma isSymm_gramMatrix_of_symm {k : X → X → ℝ} (hk : ∀ a b, k a b = k b a)
-    {ι : Type*} (x : ι → X) : (RKHS.gramMatrix k x).IsSymm := by
-  ext i j; simp [hk (x j) (x i)]
-
 private lemma isSymm_inv_nuggetMatrix_of_symm {k : X → X → ℝ} (hk : ∀ a b, k a b = k b a)
     (σ : ℝ) {ι : Type*} [Fintype ι] [DecidableEq ι] (x : ι → X) :
     (nuggetMatrix (RKHS.gramMatrix k x) (σ ^ 2))⁻¹.IsSymm := by
-  have hM := isSymm_nuggetMatrix (isSymm_gramMatrix_of_symm hk x) (σ ^ 2)
-  rw [Matrix.IsSymm, Matrix.transpose_nonsing_inv, hM.eq]
+  rw [nuggetMatrix_gramMatrix_eq_regKernelGram]
+  exact (isSymm_regKernelGram hk x σ).inv
 
 private lemma dotProduct_mulVec_of_isSymm {ι : Type*} [Fintype ι] {A : Matrix ι ι ℝ}
     (hA : A.IsSymm) (u v : ι → ℝ) : u ⬝ᵥ (A *ᵥ v) = (A *ᵥ u) ⬝ᵥ v := by
@@ -135,20 +165,30 @@ theorem gpPostMean_eq_simpleKrigingPredMean {k : X → X → ℝ} (hk : ∀ a b,
     gpPostMean k σ x y z =
       simpleKrigingPredMean (nuggetMatrix (RKHS.gramMatrix k x) (σ ^ 2))
         (Matrix.replicateRow (Fin 1) (RKHS.kernelVec k x z)) y 0 0 0 := by
-  have hM := isSymm_nuggetMatrix (isSymm_gramMatrix_of_symm hk x) (σ ^ 2)
+  have hM : (nuggetMatrix (RKHS.gramMatrix k x) (σ ^ 2)).IsSymm := by
+    rw [nuggetMatrix_gramMatrix_eq_regKernelGram]
+    exact isSymm_regKernelGram hk x σ
   rw [gpPostMean_eq_simpleKrigingMean hk, ← simpleKrigingPredMean_replicateRow_apply hM]; rfl
 
 /-- Posterior predictive variance $\sigma_n^2(z) = k(z, z) - k_x(z)^\top M_x^{-1} k_x(z)$. -/
-noncomputable def gpPostVar (k : X → X → ℝ) (σ : ℝ) {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (x : ι → X) (z : X) : ℝ :=
-  k z z - RKHS.kernelVec k x z ⬝ᵥ
-    ((nuggetMatrix (RKHS.gramMatrix k x) (σ ^ 2))⁻¹ *ᵥ RKHS.kernelVec k x z)
+noncomputable def gpPostVar (k : X → X → ℝ) (σ : ℝ) {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (x : ι → X) (z : X) : ℝ :=
+  k z z - RKHS.kernelVec k x z ⬝ᵥ ((regKernelGram k x σ)⁻¹ *ᵥ RKHS.kernelVec k x z)
 
 /-- Definitional equation for `ProbabilityTheory.gpPostVar`. -/
 theorem gpPostVar_def (k : X → X → ℝ) (σ : ℝ) {ι : Type*} [Fintype ι] [DecidableEq ι]
     (x : ι → X) (z : X) :
     gpPostVar k σ x z = k z z - RKHS.kernelVec k x z ⬝ᵥ
-      ((nuggetMatrix (RKHS.gramMatrix k x) (σ ^ 2))⁻¹ *ᵥ RKHS.kernelVec k x z) := by rfl
+      ((nuggetMatrix (RKHS.gramMatrix k x) (σ ^ 2))⁻¹ *ᵥ RKHS.kernelVec k x z) := by
+  rw [gpPostVar, nuggetMatrix_gramMatrix_eq_regKernelGram]
+
+/-- For symmetric `k`, `gpPostVar` coincides with `gpRegVar` from
+`PaperLib.Statistics.GaussianProcess.Defs`. -/
+theorem gpPostVar_eq_gpRegVar {k : X → X → ℝ} (hk : ∀ a b, k a b = k b a) (σ : ℝ)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (x : ι → X) (z : X) :
+    gpPostVar k σ x z = gpRegVar k x σ z := by
+  rw [gpPostVar, gpRegVar_def, gpRegCov_def, gpDualWeights_def,
+    rkhs_kernelVec_eq_kernelVec hk]
 
 /-- With an empty observation index set, `gpPostVar` equals the prior variance `k z z`. -/
 @[simp, grind =]
@@ -171,12 +211,19 @@ theorem gpPostVar_eq_simpleKrigingPredCov (k : X → X → ℝ) (σ : ℝ)
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
 
 /-- Posterior predictive standard deviation $\sigma_n(z) = \sqrt{\sigma_n^2(z)}$. -/
-noncomputable def gpPostStd (k : X → X → ℝ) (σ : ℝ) {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (x : ι → X) (z : X) : ℝ := Real.sqrt (gpPostVar k σ x z)
+noncomputable def gpPostStd (k : X → X → ℝ) (σ : ℝ) {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (x : ι → X) (z : X) : ℝ := Real.sqrt (gpPostVar k σ x z)
 
 /-- Definitional equation for `ProbabilityTheory.gpPostStd`. -/
 theorem gpPostStd_def (k : X → X → ℝ) (σ : ℝ) {ι : Type*} [Fintype ι] [DecidableEq ι]
     (x : ι → X) (z : X) : gpPostStd k σ x z = Real.sqrt (gpPostVar k σ x z) := by rfl
+
+/-- For symmetric `k`, `gpPostStd` coincides with `gpRegStd` from
+`PaperLib.Statistics.GaussianProcess.Defs`. -/
+theorem gpPostStd_eq_gpRegStd {k : X → X → ℝ} (hk : ∀ a b, k a b = k b a) (σ : ℝ)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (x : ι → X) (z : X) :
+    gpPostStd k σ x z = gpRegStd k x σ z := by
+  rw [gpPostStd_def, gpRegStd_def, gpPostVar_eq_gpRegVar hk]
 
 /-- Posterior predictive standard deviation is nonnegative. -/
 theorem gpPostStd_nonneg (k : X → X → ℝ) (σ : ℝ) {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -195,21 +242,13 @@ section RKHSRidge
 
 variable {X : Type*}
 
-private lemma symm_of_posSemidef {k : X → X → ℝ} (hk : Matrix.PosSemidef k) (a b : X) :
-    k a b = k b a := by
-  simpa using hk.isHermitian.apply b a
-
-private lemma posSemidef_gramMatrix {k : X → X → ℝ} (hk : Matrix.PosSemidef k)
-    {ι : Type*} (x : ι → X) : (RKHS.gramMatrix k x).PosSemidef := by
-  have h : RKHS.gramMatrix k x = (Matrix.of k).submatrix x x := by ext i j; simp
-  rw [h]; exact hk.submatrix x
-
 /-- Equivalence between `Matrix.PosSemidef k` and `RKHS.IsPsdKernel k` on `X`. -/
 theorem posSemidef_iff_isPsdKernel {k : X → X → ℝ} :
     Matrix.PosSemidef k ↔ RKHS.IsPsdKernel k := by
   rw [RKHS.isPsdKernel_iff]
-  refine ⟨fun hk ↦ ⟨symm_of_posSemidef hk, fun _ z ↦ posSemidef_gramMatrix hk z⟩, fun hk ↦ ?_⟩
-  refine IsCovarianceKernel.posSemidef fun I ↦ ?_
+  refine ⟨fun hk ↦ ⟨(isCovarianceKernel_iff_posSemidef.mpr hk).symm,
+      fun _ z ↦ gramMatrix_eq_kernelGram k z ▸ posSemidef_kernelGram hk z⟩,
+    fun hk ↦ IsCovarianceKernel.posSemidef fun I ↦ ?_⟩
   simpa [RKHS.gramMatrix_def] using
     (RKHS.isPsdKernel_iff.mpr hk).posSemidef_gramMatrix Subtype.val
 
@@ -233,26 +272,12 @@ private lemma inner_sum_kerFun {H : Type*} [NormedAddCommGroup H] [InnerProductS
     RKHS.gramMatrix_apply]
   ring
 
-private lemma posSemidef_of_rkhs {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-    [CompleteSpace H] [RKHS ℝ H X ℝ] {k : X → X → ℝ}
-    (hker : ∀ a b : X, RKHS.kernel H a b 1 = k a b) : Matrix.PosSemidef k := by
-  have hsymm : ∀ a b, k a b = k b a := fun a b ↦ by
-    rw [← inner_kerFun_one_eq hker b a, real_inner_comm, inner_kerFun_one_eq hker]
-  rw [posSemidef_iff_isPsdKernel, RKHS.isPsdKernel_iff]
-  refine ⟨hsymm, fun T z ↦ Matrix.posSemidef_iff_dotProduct_mulVec.mpr ⟨?_, fun c ↦ ?_⟩⟩
-  · ext i j; simp [hsymm (z j) (z i)]
-  · simp only [star_trivial, ← inner_sum_kerFun hker hsymm z c c, real_inner_self_eq_norm_sq]
-    exact sq_nonneg _
-
 private lemma mulVec_inv_nuggetMatrix {k : X → X → ℝ} (hk : Matrix.PosSemidef k) {σ : ℝ}
     (hσ : σ ≠ 0) {ι : Type*} [Fintype ι] [DecidableEq ι] (x : ι → X) (v : ι → ℝ) :
     nuggetMatrix (RKHS.gramMatrix k x) (σ ^ 2) *ᵥ
       ((nuggetMatrix (RKHS.gramMatrix k x) (σ ^ 2))⁻¹ *ᵥ v) = v := by
-  set M := nuggetMatrix (RKHS.gramMatrix k x) (σ ^ 2)
-  have hpos :=
-    posDef_nuggetMatrix_of_posSemidef (posSemidef_gramMatrix hk x) (sq_pos_of_ne_zero hσ)
-  rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv M (isUnit_iff_ne_zero.mpr hpos.det_pos.ne'),
-    Matrix.one_mulVec]
+  rw [nuggetMatrix_gramMatrix_eq_regKernelGram, Matrix.mulVec_mulVec,
+    Matrix.mul_nonsing_inv _ (det_regKernelGram_pos hk x hσ).ne'.isUnit, Matrix.one_mulVec]
 
 /-- **RKHS ridge variance decomposition**: for $\sigma \neq 0$ and dual ridge weights
 $w = (K_x + \sigma^2 I_\iota)^{-1} k_x(z)$, the squared RKHS approximation residual plus
@@ -265,44 +290,31 @@ theorem rkhs_norm_sub_kerFun_sq_add_eq_gpPostVar {H : Type*} [NormedAddCommGroup
     ‖RKHS.kerFun H z 1 - ∑ i, w i • RKHS.kerFun H (x i) 1‖ ^ 2 + σ ^ 2 * (w ⬝ᵥ w) =
       gpPostVar k σ x z := by
   intro w
-  have hk := posSemidef_of_rkhs hker
-  have hsymm := symm_of_posSemidef hk
-  have hMw : nuggetMatrix (RKHS.gramMatrix k x) (σ ^ 2) *ᵥ w = RKHS.kernelVec k x z :=
-    mulVec_inv_nuggetMatrix hk hσ x (RKHS.kernelVec k x z)
-  have hdot := congrArg (w ⬝ᵥ ·) hMw
-  rw [nuggetMatrix_def, add_mulVec, smul_mulVec, one_mulVec, dotProduct_add,
-    dotProduct_smul, smul_eq_mul, dotProduct_comm w (RKHS.kernelVec k x z)] at hdot
-  have hcross : ⟪RKHS.kerFun H z 1, ∑ i, w i • RKHS.kerFun H (x i) 1⟫_ℝ =
-      RKHS.kernelVec k x z ⬝ᵥ w := by
-    rw [inner_sum, dotProduct]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [real_inner_smul_right, inner_kerFun_one_eq hker, hsymm (x i) z, RKHS.kernelVec_apply,
-      mul_comm]
-  have hvar : gpPostVar k σ x z = k z z - RKHS.kernelVec k x z ⬝ᵥ w := gpPostVar_def k σ x z
-  rw [norm_sub_sq_real, ← real_inner_self_eq_norm_sq, inner_kerFun_one_eq hker, hcross,
-    ← real_inner_self_eq_norm_sq, inner_sum_kerFun hker hsymm x w w, hvar]
-  linarith
+  have hk := (TauCeti.posSemidef_of_scalar_rkhs_kernel_eq hker).1
+  have hsymm := (isCovarianceKernel_iff_posSemidef.mpr hk).symm
+  have hw_eq : w = gpDualWeights k x σ z := by
+    simp [w, gpDualWeights_def, rkhs_kernelVec_eq_kernelVec hsymm,
+      nuggetMatrix_gramMatrix_eq_regKernelGram]
+  have hnorm : ‖WithLp.toLp 2 (gpDualWeights k x σ z)‖ ^ 2 = w ⬝ᵥ w := by
+    rw [hw_eq, PiLp.norm_sq_eq_of_L2]
+    simp [dotProduct, Real.norm_eq_abs, sq]
+  have hbase := gpRegVar_eq_norm_sq_add_rkhs hker x hσ z
+  dsimp only at hbase
+  rw [gpPostVar_eq_gpRegVar hsymm, hbase, hnorm, ← hw_eq]
 
 /-- Posterior predictive variance is nonnegative for positive-semidefinite `k` and `σ ≠ 0`. -/
 theorem gpPostVar_nonneg {k : X → X → ℝ} (hk : Matrix.PosSemidef k) {σ : ℝ} (hσ : σ ≠ 0)
     {ι : Type*} [Fintype ι] [DecidableEq ι] (x : ι → X) (z : X) :
     0 ≤ gpPostVar k σ x z := by
-  let _ : RKHS ℝ hk.KolmogorovSpace X ℝ := hk.rkhs
-  rw [← rkhs_norm_sub_kerFun_sq_add_eq_gpPostVar (H := hk.KolmogorovSpace)
-    hk.rkhs_kernel_one hσ x z]
-  exact add_nonneg (sq_nonneg _)
-    (mul_nonneg (sq_nonneg σ) (Finset.sum_nonneg fun _ _ ↦ mul_self_nonneg _))
+  rw [gpPostVar_eq_gpRegVar (isCovarianceKernel_iff_posSemidef.mpr hk).symm]
+  exact gpRegVar_nonneg hk x hσ z
 
 /-- Posterior predictive variance is bounded above by the prior diagonal `k z z`. -/
 theorem gpPostVar_le_diag {k : X → X → ℝ} (hk : Matrix.PosSemidef k) {σ : ℝ} (hσ : σ ≠ 0)
     {ι : Type*} [Fintype ι] [DecidableEq ι] (x : ι → X) (z : X) :
     gpPostVar k σ x z ≤ k z z := by
-  have hpos :=
-    posDef_nuggetMatrix_of_posSemidef (posSemidef_gramMatrix hk x) (sq_pos_of_ne_zero hσ)
-  have hquad : 0 ≤ RKHS.kernelVec k x z ⬝ᵥ
-      ((nuggetMatrix (RKHS.gramMatrix k x) (σ ^ 2))⁻¹ *ᵥ RKHS.kernelVec k x z) := by
-    simpa using hpos.inv.posSemidef.dotProduct_mulVec_nonneg (RKHS.kernelVec k x z)
-  rw [gpPostVar_def]; linarith
+  rw [gpPostVar_eq_gpRegVar (isCovarianceKernel_iff_posSemidef.mpr hk).symm]
+  exact gpRegVar_le_diag hk x hσ z
 
 /-- `gpPostStd k σ x z ^ 2` recovers `gpPostVar k σ x z` when `k` is PSD and `σ ≠ 0`. -/
 theorem sq_gpPostStd {k : X → X → ℝ} (hk : Matrix.PosSemidef k) {σ : ℝ} (hσ : σ ≠ 0)
@@ -316,8 +328,9 @@ theorem abs_sub_gpPostMean_le_norm_mul_gpPostStd {H : Type*} [NormedAddCommGroup
     (hker : ∀ a b : X, RKHS.kernel H a b 1 = k a b) {σ : ℝ} (hσ : σ ≠ 0) (f : H)
     {ι : Type*} [Fintype ι] [DecidableEq ι] (x : ι → X) (z : X) :
     |f z - gpPostMean k σ x (fun i ↦ f (x i)) z| ≤ ‖f‖ * gpPostStd k σ x z := by
-  have hk := posSemidef_of_rkhs hker
-  have hinv := isSymm_inv_nuggetMatrix_of_symm (symm_of_posSemidef hk) σ x
+  have hk := (TauCeti.posSemidef_of_scalar_rkhs_kernel_eq hker).1
+  have hsymm := (isCovarianceKernel_iff_posSemidef.mpr hk).symm
+  have hinv := isSymm_inv_nuggetMatrix_of_symm hsymm σ x
   set w := (nuggetMatrix (RKHS.gramMatrix k x) (σ ^ 2))⁻¹ *ᵥ RKHS.kernelVec k x z
   have hmean : gpPostMean k σ x (fun i ↦ f (x i)) z = ∑ i, w i * f (x i) := by
     rw [gpPostMean_def, dotProduct_mulVec_of_isSymm hinv]; rfl
@@ -341,7 +354,8 @@ theorem sub_sq_mul_quadForm_nuggetMatrix_inv_nonneg {k : X → X → ℝ} (hk : 
   have hMu : nuggetMatrix K (σ ^ 2) *ᵥ u = ε := mulVec_inv_nuggetMatrix hk hσ x ε
   rw [nuggetMatrix_def, add_mulVec, smul_mulVec, one_mulVec] at hMu
   have hK0 : 0 ≤ u ⬝ᵥ (K *ᵥ u) := by
-    simpa [K] using (posSemidef_gramMatrix hk x).dotProduct_mulVec_nonneg u
+    simpa [K, gramMatrix_eq_kernelGram] using
+      (posSemidef_kernelGram hk x).dotProduct_mulVec_nonneg u
   have hKu0 : 0 ≤ (K *ᵥ u) ⬝ᵥ (K *ᵥ u) := Finset.sum_nonneg fun _ _ ↦ mul_self_nonneg _
   have hid : ε ⬝ᵥ ε - σ ^ 2 * (ε ⬝ᵥ u) = σ ^ 2 * (u ⬝ᵥ (K *ᵥ u)) + (K *ᵥ u) ⬝ᵥ (K *ᵥ u) := by
     simp only [← hMu, dotProduct_add, add_dotProduct, dotProduct_smul, smul_dotProduct,
@@ -375,7 +389,7 @@ theorem sq_mul_gpPostMean_le_gpPostVar_mul_quadForm {k : X → X → ℝ} (hk : 
         (ε ⬝ᵥ ε - σ ^ 2 * (ε ⬝ᵥ ((nuggetMatrix (RKHS.gramMatrix k x) (σ ^ 2))⁻¹ *ᵥ ε))) := by
   let _ : RKHS ℝ hk.KolmogorovSpace X ℝ := hk.rkhs
   have hker := hk.rkhs_kernel_one
-  have hsymm := symm_of_posSemidef hk
+  have hsymm := (isCovarianceKernel_iff_posSemidef.mpr hk).symm
   set K := RKHS.gramMatrix k x
   set w := (nuggetMatrix K (σ ^ 2))⁻¹ *ᵥ RKHS.kernelVec k x z
   set u := (nuggetMatrix K (σ ^ 2))⁻¹ *ᵥ ε
@@ -427,8 +441,9 @@ variable {X : Type*}
 /-- For positive-semidefinite `k`, $I_\iota + \sigma^{-2} K_x$ is positive definite. -/
 theorem posDef_one_add_inv_sq_smul_gramMatrix {k : X → X → ℝ} (hk : Matrix.PosSemidef k)
     (σ : ℝ) {ι : Type*} [DecidableEq ι] (x : ι → X) :
-    (1 + σ⁻¹ ^ 2 • RKHS.gramMatrix k x).PosDef :=
-  Matrix.PosDef.one.add_posSemidef ((posSemidef_gramMatrix hk x).smul (sq_nonneg σ⁻¹))
+    (1 + σ⁻¹ ^ 2 • RKHS.gramMatrix k x).PosDef := by
+  rw [gramMatrix_eq_kernelGram]
+  exact Matrix.PosDef.one.add_posSemidef ((posSemidef_kernelGram hk x).smul (sq_nonneg σ⁻¹))
 
 /-- For positive-semidefinite `k`, $\det(I_\iota + \sigma^{-2} K_x) > 0$. -/
 theorem det_one_add_inv_sq_smul_gramMatrix_pos {k : X → X → ℝ} (hk : Matrix.PosSemidef k)
@@ -442,7 +457,7 @@ theorem det_nuggetMatrix_gramMatrix_succ {k : X → X → ℝ} (hk : Matrix.PosS
     (nuggetMatrix (RKHS.gramMatrix k x) (σ ^ 2)).det =
       (nuggetMatrix (RKHS.gramMatrix k (x ∘ Fin.castSucc)) (σ ^ 2)).det *
         (σ ^ 2 + gpPostVar k σ (x ∘ Fin.castSucc) (x (Fin.last n))) := by
-  have hsymm := symm_of_posSemidef hk
+  have hsymm := (isCovarianceKernel_iff_posSemidef.mpr hk).symm
   set x₀ := x ∘ Fin.castSucc
   set z := x (Fin.last n)
   set M := nuggetMatrix (RKHS.gramMatrix k x) (σ ^ 2)
@@ -534,7 +549,7 @@ theorem quadForm_nuggetMatrix_inv_succ {k : X → X → ℝ} (hk : Matrix.PosSem
         (ε (Fin.last n) -
           gpPostMean k σ (x ∘ Fin.castSucc) (ε ∘ Fin.castSucc) (x (Fin.last n))) ^ 2 /
           (σ ^ 2 + gpPostVar k σ (x ∘ Fin.castSucc) (x (Fin.last n))) := by
-  have hsymm := symm_of_posSemidef hk
+  have hsymm := (isCovarianceKernel_iff_posSemidef.mpr hk).symm
   set x₀ := x ∘ Fin.castSucc
   set z := x (Fin.last n)
   set ε₀ := ε ∘ Fin.castSucc
@@ -581,8 +596,10 @@ theorem quadForm_nuggetMatrix_inv_succ {k : X → X → ℝ} (hk : Matrix.PosSem
       have hmul : (∑ l : Fin n, M₀ i l * (u₀ - α • w) l) = (M₀ *ᵥ (u₀ - α • w)) i := rfl
       rw [hmul, mulVec_sub, mulVec_smul, hM₀u, hM₀w]; simp [ε₀]; ring
   have hinv_ε : M⁻¹ *ᵥ ε = q := by
-    have hpos :=
-      posDef_nuggetMatrix_of_posSemidef (posSemidef_gramMatrix hk x) (sq_pos_of_ne_zero hσ)
+    have hpos : M.PosDef := by
+      dsimp only [M]
+      rw [nuggetMatrix_gramMatrix_eq_regKernelGram]
+      exact posDef_regKernelGram hk x hσ
     rw [← hMq, Matrix.mulVec_mulVec,
       Matrix.nonsing_inv_mul M (isUnit_iff_ne_zero.mpr hpos.det_pos.ne'), Matrix.one_mulVec]
   have hsymm_inv : ε₀ ⬝ᵥ w = gpPostMean k σ x₀ ε₀ z := by
@@ -608,12 +625,13 @@ variable {X : Type*}
 $\gamma(x) = \frac{1}{2} \log \det(I_\iota + \sigma^{-2} K_x)$. -/
 noncomputable def gpSampleInfoGain (k : X → X → ℝ) (σ : ℝ) {ι : Type*} [Fintype ι]
     [DecidableEq ι] (x : ι → X) : ℝ :=
-  2⁻¹ * Real.log (1 + σ⁻¹ ^ 2 • RKHS.gramMatrix k x).det
+  2⁻¹ * Real.log (1 + σ⁻¹ ^ 2 • kernelGram k x x).det
 
 /-- Definitional equation for `ProbabilityTheory.gpSampleInfoGain`. -/
 theorem gpSampleInfoGain_def (k : X → X → ℝ) (σ : ℝ) {ι : Type*} [Fintype ι] [DecidableEq ι]
     (x : ι → X) :
-    gpSampleInfoGain k σ x = 2⁻¹ * Real.log (1 + σ⁻¹ ^ 2 • RKHS.gramMatrix k x).det := by rfl
+    gpSampleInfoGain k σ x = 2⁻¹ * Real.log (1 + σ⁻¹ ^ 2 • RKHS.gramMatrix k x).det := by
+  rw [gpSampleInfoGain, gramMatrix_eq_kernelGram]
 
 /-- On an empty index set, `gpSampleInfoGain` vanishes. -/
 @[simp, grind =]
@@ -822,7 +840,7 @@ theorem mutualInfoRV_add_multivariateGaussian {Ω ι : Type*} [MeasurableSpace �
       ENNReal.ofReal (gpSampleInfoGain k σ x) := by
   rw [gpSampleInfoGain_def]
   exact awgn_mutualInfoRV_eq_ofReal hF.aemeasurable measurable_id
-    (posSemidef_gramMatrix hk x) hF hσ hE hindep
+    (gramMatrix_eq_kernelGram k x ▸ posSemidef_kernelGram hk x) hF hσ hE hindep
 
 /-- Real-valued telescopic mutual information decomposition on `Fin T` (Srinivas et al.,
 Lemma 5.3). -/
@@ -863,8 +881,8 @@ theorem IsMeanCovGaussianProcess.mutualInfoRV_toLp_add {Ω ι : Type*} [Measurab
       (multivariateGaussian (WithLp.toLp 2 fun i ↦ m (x i)) (RKHS.gramMatrix k x)) P := by
     rw [RKHS.gramMatrix_def]; exact hF.hasLaw_toLp x
   rw [gpSampleInfoGain_def]
-  exact awgn_mutualInfoRV_eq_ofReal hU_meas.aemeasurable hg_meas (posSemidef_gramMatrix hk x)
-    hF_law hσ hE hindep
+  exact awgn_mutualInfoRV_eq_ofReal hU_meas.aemeasurable hg_meas
+    (gramMatrix_eq_kernelGram k x ▸ posSemidef_kernelGram hk x) hF_law hσ hE hindep
 
 /-- Maximal information gain $\gamma_t = \sup_{x \in X^t} \gamma(x)$ over `t`-point designs. -/
 noncomputable def gpMaxInfoGain (k : X → X → ℝ) (σ : ℝ) (t : ℕ) : ℝ :=
@@ -1117,7 +1135,7 @@ section Witnesses
 variable {X : Type*}
 
 /-- Nontrivial two-step witness on `EuclideanSpace ℝ (Fin 2)` with `squaredExpKernel 1 1`. -/
-theorem exists_squaredExp_gpSampleInfoGain_fin_two_witness :
+private theorem exists_squaredExp_gpSampleInfoGain_fin_two_witness :
     ∃ x : ℕ → EuclideanSpace ℝ (Fin 2),
       let k := (squaredExpKernel 1 1 : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) → ℝ)
       x 0 ≠ x 1 ∧

@@ -39,6 +39,12 @@ superalgebras over fields:
 - `LieSuperalgebra.exists_iso_oddHeisenbergModel`,
   `LieSuperalgebra.exists_iso_evenHeisenbergModel`: classification of finite-dimensional
   Heisenberg Lie superalgebras up to isomorphism.
+
+## References
+
+* Ibrahem Yakzan Hasan, Rudra Narayan Padhan, *Finite-dimensional nilpotent Lie superalgebras of
+  class two and skew-supersymmetric bilinear maps*, arXiv:2303.15088 (2023) (source licensed
+  under CC0 1.0).
 -/
 
 public section
@@ -150,8 +156,8 @@ theorem IsHeisenberg.isGeneralizedHeisenberg [FiniteDimensional F L] (h : IsHeis
 
 private def subGradingEquivInf (ℳ : ZMod 2 → Submodule F L) (S : Submodule F L) (i : ZMod 2) :
     ↥(subGrading ℳ S i) ≃ₗ[F] ↥(ℳ i ⊓ S) where
-  toFun x := ⟨(x : L), x.2, x.1.2⟩
-  invFun y := ⟨⟨(y : L), y.2.2⟩, y.2.1⟩
+  toFun x := ⟨(x : L), x.property, x.val.property⟩
+  invFun y := ⟨⟨(y : L), y.property.2⟩, y.property.1⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -201,9 +207,9 @@ section CanonicalModels
 private def prodGradingZeroEquiv (R M₀ M₁ : Type*) [Semiring R] [AddCommMonoid M₀]
     [_root_.Module R M₀]
     [AddCommMonoid M₁] [_root_.Module R M₁] : ↥(Superalgebra.prodGrading R M₀ M₁ 0) ≃ₗ[R] M₀ where
-  toFun x := x.1.1
+  toFun x := x.val.1
   invFun a := ⟨(a, 0), (mem_prodGrading_zero_iff R M₀ M₁).mpr rfl⟩
-  left_inv x := Subtype.ext (Prod.ext rfl ((mem_prodGrading_zero_iff R M₀ M₁).mp x.2).symm)
+  left_inv x := Subtype.ext (Prod.ext rfl ((mem_prodGrading_zero_iff R M₀ M₁).mp x.property).symm)
   right_inv _ := rfl
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
@@ -211,9 +217,9 @@ private def prodGradingZeroEquiv (R M₀ M₁ : Type*) [Semiring R] [AddCommMono
 private def prodGradingOneEquiv (R M₀ M₁ : Type*) [Semiring R] [AddCommMonoid M₀]
     [_root_.Module R M₀]
     [AddCommMonoid M₁] [_root_.Module R M₁] : ↥(Superalgebra.prodGrading R M₀ M₁ 1) ≃ₗ[R] M₁ where
-  toFun x := x.1.2
+  toFun x := x.val.2
   invFun b := ⟨(0, b), (mem_prodGrading_one_iff R M₀ M₁).mpr rfl⟩
-  left_inv x := Subtype.ext (Prod.ext ((mem_prodGrading_one_iff R M₀ M₁).mp x.2).symm rfl)
+  left_inv x := Subtype.ext (Prod.ext ((mem_prodGrading_one_iff R M₀ M₁).mp x.property).symm rfl)
   right_inv _ := rfl
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
@@ -665,20 +671,20 @@ private noncomputable def isoOfGradedEquiv
     (e₀ : ↥(ℒ₁ 0) ≃ₗ[F] ↥(ℒ₂ 0)) (e₁ : ↥(ℒ₁ 1) ≃ₗ[F] ↥(ℒ₂ 1))
     (hbr00 : ∀ x y : ↥(ℒ₁ 0),
       (e₀ ⟨bracket ℒ₁ (x : L₁) (y : L₁), by
-        simpa only [zero_add] using bracket_mem_grading x.2 y.2⟩ : L₂) =
+        simpa only [zero_add] using bracket_mem_grading x.property y.property⟩ : L₂) =
       bracket ℒ₂ (e₀ x : L₂) (e₀ y : L₂))
     (hbr01 : ∀ (x : ↥(ℒ₁ 0)) (y : ↥(ℒ₁ 1)),
       (e₁ ⟨bracket ℒ₁ (x : L₁) (y : L₁), by
-        simpa only [zero_add] using bracket_mem_grading x.2 y.2⟩ : L₂) =
+        simpa only [zero_add] using bracket_mem_grading x.property y.property⟩ : L₂) =
       bracket ℒ₂ (e₀ x : L₂) (e₁ y : L₂))
     (hbr10 : ∀ (x : ↥(ℒ₁ 1)) (y : ↥(ℒ₁ 0)),
       (e₁ ⟨bracket ℒ₁ (x : L₁) (y : L₁), by
-        simpa only [add_zero] using bracket_mem_grading x.2 y.2⟩ : L₂) =
+        simpa only [add_zero] using bracket_mem_grading x.property y.property⟩ : L₂) =
       bracket ℒ₂ (e₁ x : L₂) (e₀ y : L₂))
     (hbr11 : ∀ x y : ↥(ℒ₁ 1),
       (e₀ ⟨bracket ℒ₁ (x : L₁) (y : L₁), by
         have h11 : (1 : ZMod 2) + 1 = 0 := by decide
-        simpa only [h11] using bracket_mem_grading x.2 y.2⟩ : L₂) =
+        simpa only [h11] using bracket_mem_grading x.property y.property⟩ : L₂) =
       bracket ℒ₂ (e₁ x : L₂) (e₁ y : L₂)) :
     Equiv F ℒ₁ ℒ₂ := by
   let p₁0 : L₁ →ₗ[F] ↥(ℒ₁ 0) := (proj ℒ₁ 0).codRestrict (ℒ₁ 0) (proj_mem ℒ₁ 0)
@@ -693,36 +699,32 @@ private noncomputable def isoOfGradedEquiv
       (ℒ₁ 1).subtype.comp (e₁.symm.toLinearMap.comp p₂1)
   have hφ0 : ∀ x : ↥(ℒ₁ 0), φ (x : L₁) = (e₀ x : L₂) := by
     intro x
-    have h0 : p₁0 (x : L₁) = x := Subtype.ext (proj_of_mem_same ℒ₁ x.2)
+    have h0 : p₁0 (x : L₁) = x := Subtype.ext (proj_of_mem_same ℒ₁ x.property)
     have h1 : p₁1 (x : L₁) = 0 :=
-      Subtype.ext (proj_of_mem_ne ℒ₁ x.2 (by decide : (0 : ZMod 2) ≠ 1))
-    dsimp only [φ, LinearMap.add_apply, LinearMap.comp_apply, Submodule.coe_subtype,
-      LinearEquiv.coe_coe]
-    rw [h0, h1, map_zero, ZeroMemClass.coe_zero, add_zero]
+      Subtype.ext (proj_of_mem_ne ℒ₁ x.property (by decide : (0 : ZMod 2) ≠ 1))
+    dsimp only [φ, LinearMap.add_apply, LinearMap.comp_apply, Submodule.coe_subtype]
+    rw [h0, h1, map_zero, ZeroMemClass.coe_zero, add_zero, LinearEquiv.coe_toLinearMap]
   have hφ1 : ∀ y : ↥(ℒ₁ 1), φ (y : L₁) = (e₁ y : L₂) := by
     intro y
     have h0 : p₁0 (y : L₁) = 0 :=
-      Subtype.ext (proj_of_mem_ne ℒ₁ y.2 (by decide : (1 : ZMod 2) ≠ 0))
-    have h1 : p₁1 (y : L₁) = y := Subtype.ext (proj_of_mem_same ℒ₁ y.2)
-    dsimp only [φ, LinearMap.add_apply, LinearMap.comp_apply, Submodule.coe_subtype,
-      LinearEquiv.coe_coe]
-    rw [h0, h1, map_zero, ZeroMemClass.coe_zero, zero_add]
+      Subtype.ext (proj_of_mem_ne ℒ₁ y.property (by decide : (1 : ZMod 2) ≠ 0))
+    have h1 : p₁1 (y : L₁) = y := Subtype.ext (proj_of_mem_same ℒ₁ y.property)
+    dsimp only [φ, LinearMap.add_apply, LinearMap.comp_apply, Submodule.coe_subtype]
+    rw [h0, h1, map_zero, ZeroMemClass.coe_zero, zero_add, LinearEquiv.coe_toLinearMap]
   have hψ0 : ∀ x : ↥(ℒ₂ 0), ψ (x : L₂) = (e₀.symm x : L₁) := by
     intro x
-    have h0 : p₂0 (x : L₂) = x := Subtype.ext (proj_of_mem_same ℒ₂ x.2)
+    have h0 : p₂0 (x : L₂) = x := Subtype.ext (proj_of_mem_same ℒ₂ x.property)
     have h1 : p₂1 (x : L₂) = 0 :=
-      Subtype.ext (proj_of_mem_ne ℒ₂ x.2 (by decide : (0 : ZMod 2) ≠ 1))
-    dsimp only [ψ, LinearMap.add_apply, LinearMap.comp_apply, Submodule.coe_subtype,
-      LinearEquiv.coe_coe]
-    rw [h0, h1, map_zero, ZeroMemClass.coe_zero, add_zero]
+      Subtype.ext (proj_of_mem_ne ℒ₂ x.property (by decide : (0 : ZMod 2) ≠ 1))
+    dsimp only [ψ, LinearMap.add_apply, LinearMap.comp_apply, Submodule.coe_subtype]
+    rw [h0, h1, map_zero, ZeroMemClass.coe_zero, add_zero, LinearEquiv.coe_toLinearMap]
   have hψ1 : ∀ y : ↥(ℒ₂ 1), ψ (y : L₂) = (e₁.symm y : L₁) := by
     intro y
     have h0 : p₂0 (y : L₂) = 0 :=
-      Subtype.ext (proj_of_mem_ne ℒ₂ y.2 (by decide : (1 : ZMod 2) ≠ 0))
-    have h1 : p₂1 (y : L₂) = y := Subtype.ext (proj_of_mem_same ℒ₂ y.2)
-    dsimp only [ψ, LinearMap.add_apply, LinearMap.comp_apply, Submodule.coe_subtype,
-      LinearEquiv.coe_coe]
-    rw [h0, h1, map_zero, ZeroMemClass.coe_zero, zero_add]
+      Subtype.ext (proj_of_mem_ne ℒ₂ y.property (by decide : (1 : ZMod 2) ≠ 0))
+    have h1 : p₂1 (y : L₂) = y := Subtype.ext (proj_of_mem_same ℒ₂ y.property)
+    dsimp only [ψ, LinearMap.add_apply, LinearMap.comp_apply, Submodule.coe_subtype]
+    rw [h0, h1, map_zero, ZeroMemClass.coe_zero, zero_add, LinearEquiv.coe_toLinearMap]
   refine
     { toFun := φ
       invFun := ψ
@@ -741,8 +743,8 @@ private noncomputable def isoOfGradedEquiv
       map_mem' := fun i x hx ↦ by
         change φ x ∈ ℒ₂ i
         rcases eq_zero_or_eq_one i with rfl | rfl
-        · rw [hφ0 ⟨x, hx⟩]; exact (e₀ ⟨x, hx⟩).2
-        · rw [hφ1 ⟨x, hx⟩]; exact (e₁ ⟨x, hx⟩).2
+        · rw [hφ0 ⟨x, hx⟩]; exact (e₀ ⟨x, hx⟩).property
+        · rw [hφ1 ⟨x, hx⟩]; exact (e₁ ⟨x, hx⟩).property
       map_bracket' := fun x y ↦ by
         have hhom : ∀ {i j : ZMod 2} {a b : L₁}, a ∈ ℒ₁ i → b ∈ ℒ₁ j →
             φ (bracket ℒ₁ a b) = bracket ℒ₂ (φ a) (φ b) := by
@@ -821,7 +823,7 @@ theorem exists_iso_oddHeisenbergModel {F L : Type*} [Field F]
     0 < _root_.Module.finrank F Z)
   let c : L := c0
   have hc_ne : c ≠ 0 := Subtype.coe_ne_coe.mpr hc0_ne
-  have hcZ : c ∈ Z := c0.2
+  have hcZ : c ∈ Z := c0.property
   have hc1 : c ∈ ℒ 1 := hZ_le1 hcZ
   have hZ_span : Z = F ∙ c :=
     (Submodule.eq_of_le_of_finrank_eq ((Submodule.span_singleton_le_iff_mem c Z).mpr hcZ)
@@ -834,7 +836,7 @@ theorem exists_iso_oddHeisenbergModel {F L : Type*} [Field F]
   let Z₁ : Submodule F ↥(ℒ 1) := Z.comap (ℒ 1).subtype
   obtain ⟨W, hW⟩ := Submodule.exists_isCompl Z₁
   let β : ↥(ℒ 0) →ₗ[F] ↥W →ₗ[F] F :=
-    LinearMap.mk₂ F (fun x w ↦ α (bracket ℒ (x : L) (w.1 : L)))
+    LinearMap.mk₂ F (fun x w ↦ α (bracket ℒ (x : L) (w.val : L)))
       (fun _ _ _ ↦ by simp [map_add]) (fun _ _ _ ↦ by simp [map_smul])
       (fun _ _ _ ↦ by simp [map_add]) (fun _ _ _ ↦ by simp [map_smul])
   have hβ_inj : Function.Injective β := by
@@ -847,7 +849,7 @@ theorem exists_iso_oddHeisenbergModel {F L : Type*} [Field F]
       have h0 : bracket ℒ (x : L) (proj ℒ 0 y : L) = 0 := by
         have hmem : bracket ℒ (x : L) (proj ℒ 0 y : L) ∈ ℒ 0 ⊓ centerSubmodule ℒ :=
           ⟨show bracket ℒ (x : L) (proj ℒ 0 y : L) ∈ ℒ 0 by
-            simpa only [zero_add] using bracket_mem_grading (show (x : L) ∈ ℒ 0 from x.2)
+            simpa only [zero_add] using bracket_mem_grading (show (x : L) ∈ ℒ 0 from x.property)
               (proj_mem ℒ 0 y),
            show bracket ℒ (x : L) (proj ℒ 0 y : L) ∈ centerSubmodule ℒ by
             rw [h.1.1]; exact bracket_mem_derivedSubmodule ℒ _ _⟩
@@ -859,38 +861,38 @@ theorem exists_iso_oddHeisenbergModel {F L : Type*} [Field F]
         have hy1_eq : (proj ℒ 1 y : L) = (z₁ : L) + (w₁ : L) := congrArg Subtype.val hzw.symm
         have hz1Z : (z₁ : L) ∈ centerSubmodule ℒ := hz₁
         rw [hy1_eq, map_add, bracket_eq_zero_of_mem_center_right ℒ (x : L) hz1Z, zero_add]
-        have hbw : α (bracket ℒ (x : L) ((⟨w₁, hw₁⟩ : ↥W).1 : L)) = 0 := by
+        have hbw : α (bracket ℒ (x : L) ((⟨w₁, hw₁⟩ : ↥W).val : L)) = 0 := by
           have hxw := DFunLike.congr_fun hx ⟨w₁, hw₁⟩
           simpa only [β, LinearMap.mk₂_apply, LinearMap.zero_apply] using hxw
         rw [← hα_smul _ (bracket_mem_derivedSubmodule ℒ _ _), hbw, zero_smul]
       rw [h0, h1, add_zero]
-    have hx0Z : (x : L) ∈ ℒ 0 ⊓ Z := ⟨x.2, hxZ⟩
+    have hx0Z : (x : L) ∈ ℒ 0 ⊓ Z := ⟨x.property, hxZ⟩
     rw [hZ0_bot, Submodule.mem_bot] at hx0Z
     exact Subtype.ext hx0Z
   have hβ_flip_inj : Function.Injective β.flip := by
     rw [← LinearMap.ker_eq_bot, eq_bot_iff]
     intro w hw
     rw [LinearMap.mem_ker] at hw
-    have hwZ : (w.1 : L) ∈ Z := by
+    have hwZ : (w.val : L) ∈ Z := by
       refine (mem_centerSubmodule_iff ℒ).mpr fun y ↦ ?_
       rw [← proj_zero_add_proj_one ℒ y, map_add]
-      have h0 : bracket ℒ (w.1 : L) (proj ℒ 0 y : L) = 0 := by
-        rw [bracket_skew_of_mem_zero_right ℒ (w.1 : L) (proj_mem ℒ 0 y)]
-        have hbw : α (bracket ℒ (proj ℒ 0 y : L) (w.1 : L)) = 0 := by
+      have h0 : bracket ℒ (w.val : L) (proj ℒ 0 y : L) = 0 := by
+        rw [bracket_skew_of_mem_zero_right ℒ (w.val : L) (proj_mem ℒ 0 y)]
+        have hbw : α (bracket ℒ (proj ℒ 0 y : L) (w.val : L)) = 0 := by
           have h0w := DFunLike.congr_fun hw ⟨proj ℒ 0 y, proj_mem ℒ 0 y⟩
           simpa only [β, LinearMap.flip_apply, LinearMap.mk₂_apply, LinearMap.zero_apply] using h0w
         rw [← hα_smul _ (bracket_mem_derivedSubmodule ℒ _ _), hbw, zero_smul, neg_zero]
-      have h1 : bracket ℒ (w.1 : L) (proj ℒ 1 y : L) = 0 := by
-        have hmem : bracket ℒ (w.1 : L) (proj ℒ 1 y : L) ∈ ℒ 0 ⊓ centerSubmodule ℒ :=
-          ⟨show bracket ℒ (w.1 : L) (proj ℒ 1 y : L) ∈ ℒ 0 by
+      have h1 : bracket ℒ (w.val : L) (proj ℒ 1 y : L) = 0 := by
+        have hmem : bracket ℒ (w.val : L) (proj ℒ 1 y : L) ∈ ℒ 0 ⊓ centerSubmodule ℒ :=
+          ⟨show bracket ℒ (w.val : L) (proj ℒ 1 y : L) ∈ ℒ 0 by
             have h11 : (1 : ZMod 2) + 1 = 0 := by decide
-            simpa only [h11] using bracket_mem_grading (show (w.1 : L) ∈ ℒ 1 from w.1.2)
-              (proj_mem ℒ 1 y),
-           show bracket ℒ (w.1 : L) (proj ℒ 1 y : L) ∈ centerSubmodule ℒ by
+            simpa only [h11] using
+              bracket_mem_grading (show (w.val : L) ∈ ℒ 1 from w.val.property) (proj_mem ℒ 1 y),
+           show bracket ℒ (w.val : L) (proj ℒ 1 y : L) ∈ centerSubmodule ℒ by
             rw [h.1.1]; exact bracket_mem_derivedSubmodule ℒ _ _⟩
         rwa [hZ0_bot, Submodule.mem_bot] at hmem
       rw [h0, h1, add_zero]
-    have hw_inf : w.1 ∈ Z₁ ⊓ W := ⟨hwZ, w.2⟩
+    have hw_inf : w.val ∈ Z₁ ⊓ W := ⟨hwZ, w.property⟩
     rw [hW.inf_eq_bot, Submodule.mem_bot] at hw_inf
     exact Subtype.ext hw_inf
   have hle0W : _root_.Module.finrank F ↥(ℒ 0) ≤ _root_.Module.finrank F ↥W := by
@@ -912,10 +914,10 @@ theorem exists_iso_oddHeisenbergModel {F L : Type*} [Field F]
     rw [eβ.apply_symm_apply, bW.dualBasis_apply_self]
     simp [eq_comm]
   let eZ₁ : ↥Z₁ ≃ₗ[F] F :=
-    { toFun := fun z ↦ α (z.1 : L)
+    { toFun := fun z ↦ α (z.val : L)
       invFun := fun r ↦ ⟨⟨r • c, Submodule.smul_mem _ r hc1⟩, Submodule.smul_mem _ r hcZ⟩
-      left_inv := fun z ↦ Subtype.ext (Subtype.ext (hα_smul (z.1 : L) (by
-        have hz_mem : (z.1 : L) ∈ centerSubmodule ℒ := z.2
+      left_inv := fun z ↦ Subtype.ext (Subtype.ext (hα_smul (z.val : L) (by
+        have hz_mem : (z.val : L) ∈ centerSubmodule ℒ := z.property
         rwa [h.1.1] at hz_mem)))
       right_inv := fun r ↦ coordOnSpanSingleton_apply_smul F hc_ne r
       map_add' := fun _ _ ↦ map_add α _ _
@@ -923,15 +925,15 @@ theorem exists_iso_oddHeisenbergModel {F L : Type*} [Field F]
   let e₁_src : ↥(ℒ 1) ≃ₗ[F] (Fin m → F) × F :=
     (Submodule.prodEquivOfIsCompl Z₁ W hW).symm.trans
       ((eZ₁.prodCongr bW.equivFun).trans (LinearEquiv.prodComm F F (Fin m → F)))
-  have he₁_src_Z : ∀ r : F, e₁_src (eZ₁.symm r).1 = (0, r) := by
+  have he₁_src_Z : ∀ r : F, e₁_src (eZ₁.symm r).val = (0, r) := by
     intro r
-    have hpair : (Submodule.prodEquivOfIsCompl Z₁ W hW) (eZ₁.symm r, 0) = (eZ₁.symm r).1 := by
-      change (eZ₁.symm r).1 + 0 = (eZ₁.symm r).1; exact add_zero _
+    have hpair : (Submodule.prodEquivOfIsCompl Z₁ W hW) (eZ₁.symm r, 0) = (eZ₁.symm r).val := by
+      change (eZ₁.symm r).val + 0 = (eZ₁.symm r).val; exact add_zero _
     dsimp only [e₁_src, LinearEquiv.trans_apply]
     rw [← hpair, LinearEquiv.symm_apply_apply]
     simp
   have he₁_src_symm : ∀ (f : Fin m → F) (r : F),
-      e₁_src.symm (f, r) = (eZ₁.symm r).1 + (bW.equivFun.symm f).1 := by
+      e₁_src.symm (f, r) = (eZ₁.symm r).val + (bW.equivFun.symm f).val := by
     intro f r
     dsimp only [e₁_src, LinearEquiv.symm_trans_apply, LinearEquiv.prodComm_apply,
       LinearEquiv.prodCongr_symm, LinearEquiv.prodCongr_apply]
@@ -947,13 +949,13 @@ theorem exists_iso_oddHeisenbergModel {F L : Type*} [Field F]
   obtain ⟨e₁, he₁_Z, he₁_decomp⟩ :
       ∃ e₁ : ↥(ℒ 1) ≃ₗ[F] ↥(oddHeisenbergGrading F m 1),
         (∀ r : F,
-          (e₁ (eZ₁.symm r).1 : (Fin m → F) × ((Fin m → F) × F)) = (0, (0, r))) ∧
+          (e₁ (eZ₁.symm r).val : (Fin m → F) × ((Fin m → F) × F)) = (0, (0, r))) ∧
         (∀ y : ↥(ℒ 1),
-          y = (eZ₁.symm (e₁ y : (Fin m → F) × ((Fin m → F) × F)).2.2).1 +
-            (bW.equivFun.symm (e₁ y : (Fin m → F) × ((Fin m → F) × F)).2.1).1) := by
+          y = (eZ₁.symm (e₁ y : (Fin m → F) × ((Fin m → F) × F)).2.2).val +
+            (bW.equivFun.symm (e₁ y : (Fin m → F) × ((Fin m → F) × F)).2.1).val) := by
     refine ⟨e₁_src.trans e₁_dst.symm, ?_, ?_⟩
     · intro r
-      change (0, e₁_src (eZ₁.symm r).1) = (0, (0, r))
+      change (0, e₁_src (eZ₁.symm r).val) = (0, (0, r))
       rw [he₁_src_Z]
     · intro y
       have hsymm := e₁_src.symm_apply_apply y
@@ -993,17 +995,17 @@ theorem exists_iso_oddHeisenbergModel {F L : Type*} [Field F]
     omega
   have hbr01_gen : ∀ (x : ↥(ℒ 0)) (y : ↥(ℒ 1)),
       (e₁ ⟨bracket ℒ (x : L) (y : L), by
-        simpa only [zero_add] using bracket_mem_grading x.2 y.2⟩ :
+        simpa only [zero_add] using bracket_mem_grading x.property y.property⟩ :
           (Fin m → F) × ((Fin m → F) × F)) =
       (oddHeisenbergModel F m).bracket (e₀ x : (Fin m → F) × ((Fin m → F) × F))
         (e₁ y : (Fin m → F) × ((Fin m → F) × F)) := by
     intro x y
     have hy_decomp : (y : L) =
-        ((eZ₁.symm (e₁ y : (Fin m → F) × ((Fin m → F) × F)).2.2).1 : L) +
-        ((bW.equivFun.symm (e₁ y : (Fin m → F) × ((Fin m → F) × F)).2.1).1 : L) :=
+        ((eZ₁.symm (e₁ y : (Fin m → F) × ((Fin m → F) × F)).2.2).val : L) +
+        ((bW.equivFun.symm (e₁ y : (Fin m → F) × ((Fin m → F) × F)).2.1).val : L) :=
       congrArg Subtype.val (he₁_decomp y)
-    have hzR : ((eZ₁.symm (e₁ y : (Fin m → F) × ((Fin m → F) × F)).2.2).1 : L) ∈
-        centerSubmodule ℒ := (eZ₁.symm _).2
+    have hzR : ((eZ₁.symm (e₁ y : (Fin m → F) × ((Fin m → F) × F)).2.2).val : L) ∈
+        centerSubmodule ℒ := (eZ₁.symm _).property
     have hbr_y : bracket ℒ (x : L) (y : L) =
         (∑ j : Fin m, b₀.equivFun x j * (e₁ y : (Fin m → F) × ((Fin m → F) × F)).2.1 j) • c := by
       rw [hy_decomp, map_add,
@@ -1024,13 +1026,13 @@ theorem exists_iso_oddHeisenbergModel {F L : Type*} [Field F]
       rfl
     have hbr_mem :
         (⟨bracket ℒ (x : L) (y : L), by
-          simpa only [zero_add] using bracket_mem_grading x.2 y.2⟩ : ↥(ℒ 1)) =
+          simpa only [zero_add] using bracket_mem_grading x.property y.property⟩ : ↥(ℒ 1)) =
         (eZ₁.symm (∑ j : Fin m, b₀.equivFun x j *
-          (e₁ y : (Fin m → F) × ((Fin m → F) × F)).2.1 j)).1 :=
+          (e₁ y : (Fin m → F) × ((Fin m → F) × F)).2.1 j)).val :=
       Subtype.ext hbr_y
     rw [hbr_mem, he₁_Z, oddHeisenbergModel_bracket_apply, he₀_apply]
     have hy1 : (e₁ y : (Fin m → F) × ((Fin m → F) × F)).1 = 0 :=
-      (mem_prodGrading_one_iff F _ _).mp (e₁ y).2
+      (mem_prodGrading_one_iff F _ _).mp (e₁ y).property
     simp [hy1]
   let _ := oddHeisenbergModel F m
   refine ⟨m, hm_pos, rfl, hfin1,
@@ -1039,7 +1041,8 @@ theorem exists_iso_oddHeisenbergModel {F L : Type*} [Field F]
     have h0 : bracket ℒ (x : L) (y : L) = 0 := by
       have hmem : bracket ℒ (x : L) (y : L) ∈ ℒ 0 ⊓ centerSubmodule ℒ :=
         ⟨show bracket ℒ (x : L) (y : L) ∈ ℒ 0 by
-          simpa only [zero_add] using bracket_mem_grading (show (x : L) ∈ ℒ 0 from x.2) y.2,
+          simpa only [zero_add] using
+            bracket_mem_grading (show (x : L) ∈ ℒ 0 from x.property) y.property,
          show bracket ℒ (x : L) (y : L) ∈ centerSubmodule ℒ by
           rw [h.1.1]; exact bracket_mem_derivedSubmodule ℒ _ _⟩
       rwa [hZ0_bot, Submodule.mem_bot] at hmem
@@ -1048,34 +1051,36 @@ theorem exists_iso_oddHeisenbergModel {F L : Type*} [Field F]
   · intro x y
     have hskew1 :
         (e₁ ⟨bracket ℒ (x : L) (y : L), by
-          simpa only [add_zero] using bracket_mem_grading x.2 y.2⟩ :
+          simpa only [add_zero] using bracket_mem_grading x.property y.property⟩ :
             (Fin m → F) × ((Fin m → F) × F)) =
         -(e₁ ⟨bracket ℒ (y : L) (x : L), by
-          simpa only [zero_add] using bracket_mem_grading y.2 x.2⟩ :
+          simpa only [zero_add] using bracket_mem_grading y.property x.property⟩ :
             (Fin m → F) × ((Fin m → F) × F)) := by
       have hsk : bracket ℒ (x : L) (y : L) = -bracket ℒ (y : L) (x : L) :=
-        bracket_skew_of_mem_zero_right ℒ (x : L) y.2
+        bracket_skew_of_mem_zero_right ℒ (x : L) y.property
       have hsub :
           (⟨bracket ℒ (x : L) (y : L), by
-            simpa only [add_zero] using bracket_mem_grading x.2 y.2⟩ : ↥(ℒ 1)) =
+            simpa only [add_zero] using bracket_mem_grading x.property y.property⟩ : ↥(ℒ 1)) =
           -⟨bracket ℒ (y : L) (x : L), by
-            simpa only [zero_add] using bracket_mem_grading y.2 x.2⟩ := Subtype.ext hsk
+            simpa only [zero_add] using bracket_mem_grading y.property x.property⟩ :=
+        Subtype.ext hsk
       rw [hsub, map_neg, Submodule.coe_neg]
     rw [hskew1, hbr01_gen y x,
-      ← bracket_skew_of_mem_zero_right (oddHeisenbergGrading F m) _ (e₀ y).2]
+      ← bracket_skew_of_mem_zero_right (oddHeisenbergGrading F m) _ (e₀ y).property]
   · intro x y
     have h0 : bracket ℒ (x : L) (y : L) = 0 := by
       have hmem : bracket ℒ (x : L) (y : L) ∈ ℒ 0 ⊓ centerSubmodule ℒ :=
         ⟨show bracket ℒ (x : L) (y : L) ∈ ℒ 0 by
           have h11 : (1 : ZMod 2) + 1 = 0 := by decide
-          simpa only [h11] using bracket_mem_grading (show (x : L) ∈ ℒ 1 from x.2) y.2,
+          simpa only [h11] using
+            bracket_mem_grading (show (x : L) ∈ ℒ 1 from x.property) y.property,
          show bracket ℒ (x : L) (y : L) ∈ centerSubmodule ℒ by
           rw [h.1.1]; exact bracket_mem_derivedSubmodule ℒ _ _⟩
       rwa [hZ0_bot, Submodule.mem_bot] at hmem
     have h1 : (e₁ x : (Fin m → F) × ((Fin m → F) × F)).1 = 0 :=
-      (mem_prodGrading_one_iff F _ _).mp (e₁ x).2
+      (mem_prodGrading_one_iff F _ _).mp (e₁ x).property
     have h2 : (e₁ y : (Fin m → F) × ((Fin m → F) × F)).1 = 0 :=
-      (mem_prodGrading_one_iff F _ _).mp (e₁ y).2
+      (mem_prodGrading_one_iff F _ _).mp (e₁ y).property
     refine Prod.ext ?_ (Prod.ext ?_ ?_) <;>
       simp [h0, oddHeisenbergModel_bracket_apply, he₀_apply, h1, h2]
 
@@ -1104,7 +1109,7 @@ theorem exists_iso_evenHeisenbergModel {F L : Type*} [Field F] [NeZero (2 : F)]
     0 < _root_.Module.finrank F Z)
   let c : L := c0
   have hc_ne : c ≠ 0 := Subtype.coe_ne_coe.mpr hc0_ne
-  have hcZ : c ∈ Z := c0.2
+  have hcZ : c ∈ Z := c0.property
   have hc0 : c ∈ ℒ 0 := hZ_le0 hcZ
   have hZ_span : Z = F ∙ c :=
     (Submodule.eq_of_le_of_finrank_eq ((Submodule.span_singleton_le_iff_mem c Z).mpr hcZ)
@@ -1117,40 +1122,41 @@ theorem exists_iso_evenHeisenbergModel {F L : Type*} [Field F] [NeZero (2 : F)]
   let Z₀ : Submodule F ↥(ℒ 0) := Z.comap (ℒ 0).subtype
   obtain ⟨V₀, hV₀⟩ := Submodule.exists_isCompl Z₀
   let B₀ : LinearMap.BilinForm F ↥V₀ :=
-    LinearMap.mk₂ F (fun u v ↦ α (bracket ℒ (u.1 : L) (v.1 : L)))
+    LinearMap.mk₂ F (fun u v ↦ α (bracket ℒ (u.val : L) (v.val : L)))
       (fun _ _ _ ↦ by simp [map_add]) (fun _ _ _ ↦ by simp [map_smul])
       (fun _ _ _ ↦ by simp [map_add]) (fun _ _ _ ↦ by simp [map_smul])
   have hB₀_alt : B₀.IsAlt := fun u ↦ by
-    change α (bracket ℒ (u.1 : L) (u.1 : L)) = 0
-    rw [bracket_self_eq_zero_of_mem_zero ℒ u.1.2, map_zero]
+    change α (bracket ℒ (u.val : L) (u.val : L)) = 0
+    rw [bracket_self_eq_zero_of_mem_zero ℒ u.val.property, map_zero]
   have hB₀_nd : B₀.Nondegenerate :=
     LinearMap.BilinForm.nondegenerate_iff_ker_eq_bot.mpr
       (LinearMap.ker_eq_bot'.mpr fun (u : ↥V₀) hu ↦ by
-        have huZ : (u.1 : L) ∈ Z := by
+        have huZ : (u.val : L) ∈ Z := by
           refine (mem_centerSubmodule_iff ℒ).mpr fun y ↦ ?_
           rw [← proj_zero_add_proj_one ℒ y, map_add]
-          have h0 : bracket ℒ (u.1 : L) (proj ℒ 0 y : L) = 0 := by
+          have h0 : bracket ℒ (u.val : L) (proj ℒ 0 y : L) = 0 := by
             have hsum : (⟨proj ℒ 0 y, proj_mem ℒ 0 y⟩ : ↥(ℒ 0)) ∈ Z₀ ⊔ V₀ :=
               hV₀.sup_eq_top ▸ Submodule.mem_top
             rcases Submodule.mem_sup.mp hsum with ⟨z₀, hz₀, v₀, hv₀, hzv⟩
             have hy0_eq : (proj ℒ 0 y : L) = (z₀ : L) + (v₀ : L) :=
               congrArg Subtype.val hzv.symm
             have hz0Z : (z₀ : L) ∈ centerSubmodule ℒ := hz₀
-            have hbu : α (bracket ℒ (u.1 : L) (v₀ : L)) = 0 := by
+            have hbu : α (bracket ℒ (u.val : L) (v₀ : L)) = 0 := by
               have huv := DFunLike.congr_fun hu ⟨v₀, hv₀⟩
               simpa only [B₀, LinearMap.mk₂_apply, LinearMap.zero_apply] using huv
-            rw [hy0_eq, map_add, bracket_eq_zero_of_mem_center_right ℒ (u.1 : L) hz0Z, zero_add,
+            rw [hy0_eq, map_add, bracket_eq_zero_of_mem_center_right ℒ (u.val : L) hz0Z, zero_add,
               ← hα_smul _ (bracket_mem_derivedSubmodule ℒ _ _), hbu, zero_smul]
-          have h1 : bracket ℒ (u.1 : L) (proj ℒ 1 y : L) = 0 := by
-            have hmem : bracket ℒ (u.1 : L) (proj ℒ 1 y : L) ∈ ℒ 1 ⊓ centerSubmodule ℒ :=
-              ⟨show bracket ℒ (u.1 : L) (proj ℒ 1 y : L) ∈ ℒ 1 by
-                simpa only [zero_add] using bracket_mem_grading (show (u.1 : L) ∈ ℒ 0 from u.1.2)
-                  (proj_mem ℒ 1 y),
-               show bracket ℒ (u.1 : L) (proj ℒ 1 y : L) ∈ centerSubmodule ℒ by
+          have h1 : bracket ℒ (u.val : L) (proj ℒ 1 y : L) = 0 := by
+            have hmem : bracket ℒ (u.val : L) (proj ℒ 1 y : L) ∈ ℒ 1 ⊓ centerSubmodule ℒ :=
+              ⟨show bracket ℒ (u.val : L) (proj ℒ 1 y : L) ∈ ℒ 1 by
+                simpa only [zero_add] using
+                  bracket_mem_grading (show (u.val : L) ∈ ℒ 0 from u.val.property)
+                    (proj_mem ℒ 1 y),
+               show bracket ℒ (u.val : L) (proj ℒ 1 y : L) ∈ centerSubmodule ℒ by
                 rw [h.1.1]; exact bracket_mem_derivedSubmodule ℒ _ _⟩
             rwa [hZ1_bot, Submodule.mem_bot] at hmem
           rw [h0, h1, add_zero]
-        have hu_inf : u.1 ∈ Z₀ ⊓ V₀ := ⟨huZ, u.2⟩
+        have hu_inf : u.val ∈ Z₀ ⊓ V₀ := ⟨huZ, u.property⟩
         rw [hV₀.inf_eq_bot, Submodule.mem_bot] at hu_inf
         exact Subtype.ext hu_inf)
   obtain ⟨m, b₀, hb₀J⟩ := hB₀_alt.exists_basis_toMatrix_eq_J hB₀_nd
@@ -1161,7 +1167,7 @@ theorem exists_iso_evenHeisenbergModel {F L : Type*} [Field F] [NeZero (2 : F)]
   have hB₁_symm : LinearMap.IsSymm B₁ :=
     ⟨fun (y₁ : ↥(ℒ 1)) (y₂ : ↥(ℒ 1)) ↦ by
       change α (bracket ℒ (y₁ : L) (y₂ : L)) = α (bracket ℒ (y₂ : L) (y₁ : L))
-      have hsk := bracket_skew y₁.2 y₂.2
+      have hsk := bracket_skew y₁.property y₂.property
       rw [koszulSign_one_one, Units.neg_smul, one_smul, neg_neg] at hsk
       rw [hsk]⟩
   have hB₁_nd : B₁.Nondegenerate :=
@@ -1173,8 +1179,8 @@ theorem exists_iso_evenHeisenbergModel {F L : Type*} [Field F] [NeZero (2 : F)]
           have h0 : bracket ℒ (y₁ : L) (proj ℒ 0 w : L) = 0 := by
             have hmem : bracket ℒ (y₁ : L) (proj ℒ 0 w : L) ∈ ℒ 1 ⊓ centerSubmodule ℒ :=
               ⟨show bracket ℒ (y₁ : L) (proj ℒ 0 w : L) ∈ ℒ 1 by
-                simpa only [add_zero] using bracket_mem_grading (show (y₁ : L) ∈ ℒ 1 from y₁.2)
-                  (proj_mem ℒ 0 w),
+                simpa only [add_zero] using
+                  bracket_mem_grading (show (y₁ : L) ∈ ℒ 1 from y₁.property) (proj_mem ℒ 0 w),
                show bracket ℒ (y₁ : L) (proj ℒ 0 w : L) ∈ centerSubmodule ℒ by
                 rw [h.1.1]; exact bracket_mem_derivedSubmodule ℒ _ _⟩
             rwa [hZ1_bot, Submodule.mem_bot] at hmem
@@ -1184,7 +1190,7 @@ theorem exists_iso_evenHeisenbergModel {F L : Type*} [Field F] [NeZero (2 : F)]
               simpa only [B₁, LinearMap.mk₂_apply, LinearMap.zero_apply] using hyw
             rw [← hα_smul _ (bracket_mem_derivedSubmodule ℒ _ _), hby, zero_smul]
           rw [h0, h1, add_zero]
-        have hy1Z : (y₁ : L) ∈ ℒ 1 ⊓ Z := ⟨y₁.2, hyZ⟩
+        have hy1Z : (y₁ : L) ∈ ℒ 1 ⊓ Z := ⟨y₁.property, hyZ⟩
         rw [hZ1_bot, Submodule.mem_bot] at hy1Z
         exact Subtype.ext hy1Z)
   let n := _root_.Module.finrank F ↥(ℒ 1)
@@ -1219,10 +1225,10 @@ theorem exists_iso_evenHeisenbergModel {F L : Type*} [Field F] [NeZero (2 : F)]
       field_simp
     · rw [hv_ortho hij, mul_zero, mul_zero]
   let eZ₀ : ↥Z₀ ≃ₗ[F] F :=
-    { toFun := fun z ↦ α (z.1 : L)
+    { toFun := fun z ↦ α (z.val : L)
       invFun := fun r ↦ ⟨⟨r • c, Submodule.smul_mem _ r hc0⟩, Submodule.smul_mem _ r hcZ⟩
-      left_inv := fun z ↦ Subtype.ext (Subtype.ext (hα_smul (z.1 : L) (by
-        have hz_mem : (z.1 : L) ∈ centerSubmodule ℒ := z.2
+      left_inv := fun z ↦ Subtype.ext (Subtype.ext (hα_smul (z.val : L) (by
+        have hz_mem : (z.val : L) ∈ centerSubmodule ℒ := z.property
         rwa [h.1.1] at hz_mem)))
       right_inv := fun r ↦ coordOnSpanSingleton_apply_smul F hc_ne r
       map_add' := fun _ _ ↦ map_add α _ _
@@ -1244,15 +1250,15 @@ theorem exists_iso_evenHeisenbergModel {F L : Type*} [Field F] [NeZero (2 : F)]
           right_inv := fun t ↦ by cases t with | mk a b => cases b; rfl
           map_add' := fun _ _ ↦ rfl
           map_smul' := fun _ _ ↦ rfl })
-  have he₀_src_Z : ∀ r : F, e₀_src (eZ₀.symm r).1 = (0, 0, r) := by
+  have he₀_src_Z : ∀ r : F, e₀_src (eZ₀.symm r).val = (0, 0, r) := by
     intro r
-    have hpair : (Submodule.prodEquivOfIsCompl Z₀ V₀ hV₀) (eZ₀.symm r, 0) = (eZ₀.symm r).1 := by
-      change (eZ₀.symm r).1 + 0 = (eZ₀.symm r).1; exact add_zero _
+    have hpair : (Submodule.prodEquivOfIsCompl Z₀ V₀ hV₀) (eZ₀.symm r, 0) = (eZ₀.symm r).val := by
+      change (eZ₀.symm r).val + 0 = (eZ₀.symm r).val; exact add_zero _
     dsimp only [e₀_src, LinearEquiv.trans_apply]
     rw [← hpair, LinearEquiv.symm_apply_apply]
     simp
   have he₀_src_symm : ∀ (u v : Fin m → F) (r : F),
-      e₀_src.symm (u, v, r) = (eZ₀.symm r).1 + (eV₀_coord.symm (u, v)).1 := by
+      e₀_src.symm (u, v, r) = (eZ₀.symm r).val + (eV₀_coord.symm (u, v)).val := by
     intro u v r
     dsimp only [e₀_src, LinearEquiv.symm_trans_apply, LinearEquiv.coe_mk,
       LinearEquiv.prodCongr_symm, LinearEquiv.prodCongr_apply]
@@ -1262,16 +1268,16 @@ theorem exists_iso_evenHeisenbergModel {F L : Type*} [Field F] [NeZero (2 : F)]
   obtain ⟨e₀, he₀_Z, he₀_decomp⟩ :
       ∃ e₀ : ↥(ℒ 0) ≃ₗ[F] ↥(evenHeisenbergGrading F m n 0),
         (∀ r : F,
-          (e₀ (eZ₀.symm r).1 : ((Fin m → F) × (Fin m → F) × F) × (Fin n → F)) =
+          (e₀ (eZ₀.symm r).val : ((Fin m → F) × (Fin m → F) × F) × (Fin n → F)) =
             (((0, 0, r)), 0)) ∧
         (∀ x : ↥(ℒ 0),
-          x = (eZ₀.symm (e₀ x : ((Fin m → F) × (Fin m → F) × F) × (Fin n → F)).1.2.2).1 +
+          x = (eZ₀.symm (e₀ x : ((Fin m → F) × (Fin m → F) × F) × (Fin n → F)).1.2.2).val +
             (eV₀_coord.symm
               ((e₀ x : ((Fin m → F) × (Fin m → F) × F) × (Fin n → F)).1.1,
-               (e₀ x : ((Fin m → F) × (Fin m → F) × F) × (Fin n → F)).1.2.1)).1) := by
+               (e₀ x : ((Fin m → F) × (Fin m → F) × F) × (Fin n → F)).1.2.1)).val) := by
     refine ⟨e₀_src.trans e₀_dst.symm, ?_, ?_⟩
     · intro r
-      change (e₀_src (eZ₀.symm r).1, 0) = (((0, 0, r)), 0)
+      change (e₀_src (eZ₀.symm r).val, 0) = (((0, 0, r)), 0)
       rw [he₀_src_Z]
     · intro x
       have hsymm := e₀_src.symm_apply_apply x
@@ -1329,12 +1335,12 @@ theorem exists_iso_evenHeisenbergModel {F L : Type*} [Field F] [NeZero (2 : F)]
     set uy := (e₀ y : ((Fin m → F) × (Fin m → F) × F) × (Fin n → F)).1.1
     set vy := (e₀ y : ((Fin m → F) × (Fin m → F) × F) × (Fin n → F)).1.2.1
     have hx_decomp : (x : L) =
-        ((eZ₀.symm (e₀ x : ((Fin m → F) × (Fin m → F) × F) × (Fin n → F)).1.2.2).1 : L) +
-        ((eV₀_coord.symm (ux, vx)).1 : L) :=
+        ((eZ₀.symm (e₀ x : ((Fin m → F) × (Fin m → F) × F) × (Fin n → F)).1.2.2).val : L) +
+        ((eV₀_coord.symm (ux, vx)).val : L) :=
       congrArg Subtype.val (he₀_decomp x)
     have hy_decomp : (y : L) =
-        ((eZ₀.symm (e₀ y : ((Fin m → F) × (Fin m → F) × F) × (Fin n → F)).1.2.2).1 : L) +
-        ((eV₀_coord.symm (uy, vy)).1 : L) :=
+        ((eZ₀.symm (e₀ y : ((Fin m → F) × (Fin m → F) × F) × (Fin n → F)).1.2.2).val : L) +
+        ((eV₀_coord.symm (uy, vy)).val : L) :=
       congrArg Subtype.val (he₀_decomp y)
     have hB₀_val :
         B₀ (eV₀_coord.symm (ux, vx)) (eV₀_coord.symm (uy, vy)) =
@@ -1372,51 +1378,55 @@ theorem exists_iso_evenHeisenbergModel {F L : Type*} [Field F] [NeZero (2 : F)]
       ring
     have hbr_xy : bracket ℒ (x : L) (y : L) =
         (∑ i : Fin m, (ux i * vy i - vx i * uy i)) • c := by
-      have hzL : ((eZ₀.symm (e₀ x : ((Fin m → F) × (Fin m → F) × F) × (Fin n → F)).1.2.2).1 : L) ∈
-          centerSubmodule ℒ := (eZ₀.symm _).2
-      have hzR : ((eZ₀.symm (e₀ y : ((Fin m → F) × (Fin m → F) × F) × (Fin n → F)).1.2.2).1 : L) ∈
-          centerSubmodule ℒ := (eZ₀.symm _).2
+      have hzL :
+          ((eZ₀.symm (e₀ x : ((Fin m → F) × (Fin m → F) × F) × (Fin n → F)).1.2.2).val : L) ∈
+          centerSubmodule ℒ := (eZ₀.symm _).property
+      have hzR :
+          ((eZ₀.symm (e₀ y : ((Fin m → F) × (Fin m → F) × F) × (Fin n → F)).1.2.2).val : L) ∈
+          centerSubmodule ℒ := (eZ₀.symm _).property
       rw [hx_decomp, hy_decomp, map_add, map_add, LinearMap.add_apply, LinearMap.add_apply,
         bracket_eq_zero_of_mem_center_left ℒ hzL
-          ((eZ₀.symm (e₀ y : ((Fin m → F) × (Fin m → F) × F) × (Fin n → F)).1.2.2).1 : L),
+          ((eZ₀.symm (e₀ y : ((Fin m → F) × (Fin m → F) × F) × (Fin n → F)).1.2.2).val : L),
         bracket_eq_zero_of_mem_center_left ℒ hzL
-          ((eV₀_coord.symm (uy, vy)).1 : L),
-        bracket_eq_zero_of_mem_center_right ℒ ((eV₀_coord.symm (ux, vx)).1 : L) hzR,
+          ((eV₀_coord.symm (uy, vy)).val : L),
+        bracket_eq_zero_of_mem_center_right ℒ ((eV₀_coord.symm (ux, vx)).val : L) hzR,
         zero_add, zero_add, zero_add, ← hα_smul _ (bracket_mem_derivedSubmodule ℒ _ _)]
       congr 1
     have hbr_mem :
         (⟨bracket ℒ (x : L) (y : L), by
-          simpa only [zero_add] using bracket_mem_grading x.2 y.2⟩ : ↥(ℒ 0)) =
-        (eZ₀.symm (∑ i : Fin m, (ux i * vy i - vx i * uy i))).1 :=
+          simpa only [zero_add] using bracket_mem_grading x.property y.property⟩ : ↥(ℒ 0)) =
+        (eZ₀.symm (∑ i : Fin m, (ux i * vy i - vx i * uy i))).val :=
       Subtype.ext hbr_xy
     rw [hbr_mem, he₀_Z, evenHeisenbergModel_bracket_apply]
     have hx2 : (e₀ x : ((Fin m → F) × (Fin m → F) × F) × (Fin n → F)).2 = 0 :=
-      (mem_prodGrading_zero_iff F _ _).mp (e₀ x).2
+      (mem_prodGrading_zero_iff F _ _).mp (e₀ x).property
     have hy2 : (e₀ y : ((Fin m → F) × (Fin m → F) × F) × (Fin n → F)).2 = 0 :=
-      (mem_prodGrading_zero_iff F _ _).mp (e₀ y).2
+      (mem_prodGrading_zero_iff F _ _).mp (e₀ y).property
     simp [ux, vx, uy, vy, hx2, hy2]
   · intro x y
     have h0 : bracket ℒ (x : L) (y : L) = 0 := by
       have hmem : bracket ℒ (x : L) (y : L) ∈ ℒ 1 ⊓ centerSubmodule ℒ :=
         ⟨show bracket ℒ (x : L) (y : L) ∈ ℒ 1 by
-          simpa only [zero_add] using bracket_mem_grading (show (x : L) ∈ ℒ 0 from x.2) y.2,
+          simpa only [zero_add] using
+            bracket_mem_grading (show (x : L) ∈ ℒ 0 from x.property) y.property,
          show bracket ℒ (x : L) (y : L) ∈ centerSubmodule ℒ by
           rw [h.1.1]; exact bracket_mem_derivedSubmodule ℒ _ _⟩
       rwa [hZ1_bot, Submodule.mem_bot] at hmem
     have hx2 : (e₀ x : ((Fin m → F) × (Fin m → F) × F) × (Fin n → F)).2 = 0 :=
-      (mem_prodGrading_zero_iff F _ _).mp (e₀ x).2
+      (mem_prodGrading_zero_iff F _ _).mp (e₀ x).property
     refine Prod.ext (Prod.ext ?_ (Prod.ext ?_ ?_)) ?_ <;>
       simp [h0, evenHeisenbergModel_bracket_apply, hx2, he₁_apply]
   · intro x y
     have h0 : bracket ℒ (x : L) (y : L) = 0 := by
       have hmem : bracket ℒ (x : L) (y : L) ∈ ℒ 1 ⊓ centerSubmodule ℒ :=
         ⟨show bracket ℒ (x : L) (y : L) ∈ ℒ 1 by
-          simpa only [add_zero] using bracket_mem_grading (show (x : L) ∈ ℒ 1 from x.2) y.2,
+          simpa only [add_zero] using
+            bracket_mem_grading (show (x : L) ∈ ℒ 1 from x.property) y.property,
          show bracket ℒ (x : L) (y : L) ∈ centerSubmodule ℒ by
           rw [h.1.1]; exact bracket_mem_derivedSubmodule ℒ _ _⟩
       rwa [hZ1_bot, Submodule.mem_bot] at hmem
     have hy2 : (e₀ y : ((Fin m → F) × (Fin m → F) × F) × (Fin n → F)).2 = 0 :=
-      (mem_prodGrading_zero_iff F _ _).mp (e₀ y).2
+      (mem_prodGrading_zero_iff F _ _).mp (e₀ y).property
     refine Prod.ext (Prod.ext ?_ (Prod.ext ?_ ?_)) ?_ <;>
       simp [h0, evenHeisenbergModel_bracket_apply, he₁_apply, hy2]
   · intro x y
@@ -1436,8 +1446,8 @@ theorem exists_iso_evenHeisenbergModel {F L : Type*} [Field F] [NeZero (2 : F)]
     have hbr_mem :
         (⟨bracket ℒ (x : L) (y : L), by
           have h11 : (1 : ZMod 2) + 1 = 0 := by decide
-          simpa only [h11] using bracket_mem_grading x.2 y.2⟩ : ↥(ℒ 0)) =
-        (eZ₀.symm (∑ j : Fin n, w.equivFun x j * w.equivFun y j)).1 :=
+          simpa only [h11] using bracket_mem_grading x.property y.property⟩ : ↥(ℒ 0)) =
+        (eZ₀.symm (∑ j : Fin n, w.equivFun x j * w.equivFun y j)).val :=
       Subtype.ext hbr_xy
     rw [hbr_mem, he₀_Z, evenHeisenbergModel_bracket_apply, he₁_apply, he₁_apply]
     simp

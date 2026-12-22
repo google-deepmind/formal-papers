@@ -60,6 +60,8 @@ proves congruence sharpness on `ZMod 5` and `ZMod 3`.
   ISBN `978-0-691-11921-2`.
 * A. Hedayat and W. D. Wallis, *Hadamard matrices and their applications*, Annals of Statistics
   **6** (1978), No. 6, 1184–1238, `doi:10.1214/aos/1176344370`.
+* Bohdan Kivva, *Improved upper bounds for the rigidity of Kronecker products*, arXiv:2103.05631
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

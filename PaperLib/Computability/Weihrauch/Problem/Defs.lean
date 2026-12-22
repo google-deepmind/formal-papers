@@ -556,7 +556,7 @@ theorem finParallel_dom (P : Problem X Y) :
 to `P.realizerDom` for every `i : Fin (w 0)`. -/
 @[grind =] theorem mem_finParallel_realizerDom_iff {P : Problem X Y} {w : ℕ → ℕ} :
     w ∈ P.finParallel.realizerDom ↔
-      ∀ i : Fin (w 0), unpairSeq (tailSeq w) i.1 ∈ P.realizerDom := by
+      ∀ i : Fin (w 0), unpairSeq (tailSeq w) i.val ∈ P.realizerDom := by
   simp only [mem_realizerDom_iff, finParallel_ρX, Representation.isName_finTupleSigma_iff, dom_eq,
     finParallel_toMultifunction, Multifunction.finParallel_dom, Set.mem_ofPred_eq]
   refine ⟨fun ⟨⟨n, x⟩, ⟨hn, hname⟩, hdom⟩ i ↦ ?_, fun hw ↦ ?_⟩

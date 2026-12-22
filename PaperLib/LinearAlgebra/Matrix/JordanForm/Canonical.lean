@@ -60,6 +60,11 @@ specialization under real spectrum, and concrete `2 × 2` sharpness witnesses:
   `Matrix.not_exists_isUpperTriangular_conj_rotationNinetyMatrix`,
   `Matrix.not_exists_jordanBlockMatrix_conj_rotationNinetyMatrix`: concrete `2 × 2` witnesses over
   `ℚ` and `ℝ`.
+
+## References
+
+* Pingzhi Yuan, Lihua You, *On the similarity of Tensors*, arXiv:1309.5189 (2013) (source
+  licensed under CC BY 3.0).
 -/
 
 public section
@@ -212,7 +217,8 @@ theorem exists_jordanBlockMatrix_of_splits {K : Type*} [Field K] {n : ℕ}
       obtain ⟨μ₀, hμ₀_eval⟩ := hsplit.exists_eval_eq_zero hdeg_ne
       set f : Module.End K (Fin (m + 1) → K) := Matrix.toLin' A
       have hμ₀_eig : f.HasEigenvalue μ₀ := by
-        rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Matrix.charpoly_toLin']
+        rw [Module.End.hasEigenvalue_iff_isRoot_charpoly,
+          show f.charpoly = A.charpoly from Matrix.charpoly_mulVecLin A]
         exact hμ₀_eval
       let ES := f.genEigenspace μ₀ ((m + 1 : ℕ) : ℕ∞)
       let ER := f.genEigenrange μ₀ ((m + 1 : ℕ) : ℕ∞)
@@ -300,7 +306,7 @@ theorem exists_jordanBlockMatrix_of_splits {K : Type*} [Field K] {n : ℕ}
         exact basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix bStd bV bStd bV f
       have hchar_eq : A.charpoly =
           (jordanBlockMatrix sizes₀ (fun _ ↦ μ₀) hsum₀).charpoly * AR.charpoly := by
-        have hc1 : f.charpoly = A.charpoly := Matrix.charpoly_toLin' A
+        have hc1 : f.charpoly = A.charpoly := Matrix.charpoly_mulVecLin A
         have hc2 : (LinearMap.toMatrix bV bV f).charpoly = f.charpoly :=
           LinearMap.charpoly_toMatrix f bV
         rw [← hc1, ← hc2, htoMat_bV]
@@ -486,12 +492,13 @@ theorem jordanBlockMatrix_blocks_unique {K : Type*} [Field K] {n k₁ k₂ : ℕ
       _ = J₁ := by simp [Matrix.nonsing_inv_mul S₁ hdet₁]
   let eQ : (Fin n → K) ≃ₗ[K] (Fin n → K) :=
     LinearEquiv.ofLinearMap (Matrix.toLin' Q) (Matrix.toLin' Qinv)
-      (LinearMap.ext fun v ↦ by simp [← Matrix.toLin'_mul, hQ_mul])
-      (LinearMap.ext fun v ↦ by simp [← Matrix.toLin'_mul, hQinv_mul])
+      (LinearMap.ext fun v ↦ by simp [← Matrix.mulVecLin_mul, hQ_mul])
+      (LinearMap.ext fun v ↦ by simp [← Matrix.mulVecLin_mul, hQinv_mul])
   have heQ_conj_J₂ : eQ.conj (Matrix.toLin' J₂) = Matrix.toLin' J₁ := by
     refine LinearMap.ext fun v ↦ ?_
     rw [LinearEquiv.conj_apply_apply]
-    simp only [eQ, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap, toLin'_apply]
+    simp only [eQ, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap, toLin'_apply',
+      Matrix.mulVecLin_apply]
     rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, ← Matrix.mul_assoc,
       Matrix.mul_assoc (Q * J₂) S₂⁻¹ S₁, hJ₁_conj]
   have hnu (μ : K) (d : ℕ) :
@@ -566,7 +573,8 @@ theorem splits_charpoly_real_of_forall_complex_eigenvalue_im_eq_zero {n : ℕ}
       Module.End.HasEigenvalue (Matrix.toLin' (A.map (algebraMap ℝ ℂ))) z → z.im = 0) :
     A.charpoly.Splits := by
   refine splits_charpoly_real_of_forall_complex_charpoly_isRoot_im_eq_zero A fun z hz ↦ hreal z ?_
-  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Matrix.charpoly_toLin']
+  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Matrix.toLin'_apply',
+    Matrix.charpoly_mulVecLin]
   exact hz
 
 /-- **Real Jordan canonical form under real eigenvalues**: if every complex eigenvalue `z : ℂ` of

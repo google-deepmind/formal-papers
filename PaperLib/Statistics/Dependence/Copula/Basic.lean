@@ -24,6 +24,12 @@ extensions, convex mixtures, and transpose and survival order automorphisms.
   `ProbabilityTheory.Copula.cdf`: `ℓ¹` `1`-Lipschitz bound, joint continuity, and `ℝ × ℝ` extension.
 * `ProbabilityTheory.Copula.mix`, `ProbabilityTheory.Copula.swapOrderIso`,
   `ProbabilityTheory.Copula.survivalOrderIso`: convex mixtures and transpose/survival automorphisms.
+
+## References
+
+* Michał Boczek, Ondrej Hutník, Marek Kaluszka, *Choquet-Sugeno-like operator based on relation
+  and conditional aggregation operators*, arXiv:2102.00064 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section

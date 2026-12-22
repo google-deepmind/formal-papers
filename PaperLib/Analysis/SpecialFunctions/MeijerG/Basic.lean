@@ -15,7 +15,14 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Archimedean
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Integrability
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.MellinShift
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.RealFactor
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 
 /-!
 # Meijer G-Function and Mellin-Barnes Gamma-Logarithm Integrals
@@ -58,18 +65,18 @@ b_1,\dots,b_q \end{smallmatrix})$
 evaluated at $s \in \mathbb{C}$. -/
 noncomputable def meijerGIntegrand (m n p q : ℕ) (a : Fin p → ℂ) (b : Fin q → ℂ)
     (z s : ℂ) : ℂ :=
-  ((∏ j : Fin q, if j.1 < m then Complex.Gamma (b j - s) else 1) *
-    (∏ j : Fin p, if j.1 < n then Complex.Gamma (1 - a j + s) else 1)) /
-  ((∏ j : Fin q, if m ≤ j.1 then Complex.Gamma (1 - b j + s) else 1) *
-    (∏ j : Fin p, if n ≤ j.1 then Complex.Gamma (a j - s) else 1)) * (z ^ s)
+  ((∏ j : Fin q, if j.val < m then Complex.Gamma (b j - s) else 1) *
+    (∏ j : Fin p, if j.val < n then Complex.Gamma (1 - a j + s) else 1)) /
+  ((∏ j : Fin q, if m ≤ j.val then Complex.Gamma (1 - b j + s) else 1) *
+    (∏ j : Fin p, if n ≤ j.val then Complex.Gamma (a j - s) else 1)) * (z ^ s)
 
 /-- Unfolding lemma for `SpecialFunctions.meijerGIntegrand`. -/
 theorem meijerGIntegrand_def (m n p q : ℕ) (a : Fin p → ℂ) (b : Fin q → ℂ) (z s : ℂ) :
     meijerGIntegrand m n p q a b z s =
-      ((∏ j : Fin q, if j.1 < m then Complex.Gamma (b j - s) else 1) *
-        (∏ j : Fin p, if j.1 < n then Complex.Gamma (1 - a j + s) else 1)) /
-      ((∏ j : Fin q, if m ≤ j.1 then Complex.Gamma (1 - b j + s) else 1) *
-        (∏ j : Fin p, if n ≤ j.1 then Complex.Gamma (a j - s) else 1)) * (z ^ s) := by
+      ((∏ j : Fin q, if j.val < m then Complex.Gamma (b j - s) else 1) *
+        (∏ j : Fin p, if j.val < n then Complex.Gamma (1 - a j + s) else 1)) /
+      ((∏ j : Fin q, if m ≤ j.val then Complex.Gamma (1 - b j + s) else 1) *
+        (∏ j : Fin p, if n ≤ j.val then Complex.Gamma (a j - s) else 1)) * (z ^ s) := by
   rfl
 
 /-- The Meijer $G$-function
@@ -851,7 +858,7 @@ theorem ofReal_integral_rpow_mul_exp_neg_mul_log_one_add_eq_meijerG
             (c : ℂ) ^ (-((σ : ℂ) + (τ : ℂ) * Complex.I)) *
               (x : ℂ) ^ (-((σ : ℂ) + (τ : ℂ) * Complex.I)) := by
         push_cast
-        exact Complex.mul_cpow_ofReal_nonneg hc.le hx_pos.le _
+        exact Complex.ofReal_mul_cpow hc.le _ _
       rw [hcp1, hcp2]
       ring
     rw [hfact, MeasureTheory.integral_const_mul, MeasureTheory.integral_const_mul]

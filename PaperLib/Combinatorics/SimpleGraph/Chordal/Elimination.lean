@@ -31,6 +31,11 @@ and the Fulkerson–Gross characterization of finite chordal graphs via perfect 
 - `SimpleGraph.IsChordal.exists_two_not_adj_isSimplicial_of_ne_top`,
   `SimpleGraph.IsChordal.exists_isSimplicial`,
   `SimpleGraph.isChordal_iff_exists_isPerfectElimination`, `SimpleGraph.tfae_isChordal`
+
+## References
+
+* Tom C. van der Zanden, Hans L. Bodlaender, *Computing Treewidth on the GPU*, arXiv:1709.09990
+  (2017) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -215,7 +220,7 @@ theorem isChordal_iff_forall_isMinVertexSep_isClique [Finite V] :
   · rw [hc.getVert_injOn' (by simp; omega) (by simp; omega) hkj] at hk1
     by_cases hlast : 2 + i2 + 1 = c.length
     · rw [hlast, c.getVert_length] at hk1
-      have := hc.getVert_injOn' (by simp) (by simp; omega) (c.getVert_zero.trans hk1); omega
+      have := hc.getVert_injOn' (by simp; omega) (by simp; omega) (c.getVert_zero.trans hk1); omega
     · have := hc.getVert_injOn' (by simp; omega) (by simp; omega) hk1; omega
 
 end MinimalSeparators
@@ -247,19 +252,19 @@ private lemma exists_isSimplicial_mem_of_component {u : V} {S : Set V} (hScl : G
         · exact hrx w rx.end_mem_support
         · exact hyS
         · exact (List.not_mem_nil hnil).elim
-  have hlift (x : ↥(Cu ∪ S)) (hxCu : x.1 ∈ Cu) (hxs : (G.induce (Cu ∪ S)).IsSimplicial x) :
-      G.IsSimplicial x.1 := fun a ha b hb hne ↦
-    hxs (x := ⟨a, hN x.1 hxCu ha⟩) ha (y := ⟨b, hN x.1 hxCu hb⟩) hb (Subtype.coe_ne_coe.mp hne)
+  have hlift (x : ↥(Cu ∪ S)) (hxCu : x.val ∈ Cu) (hxs : (G.induce (Cu ∪ S)).IsSimplicial x) :
+      G.IsSimplicial x.val := fun a ha b hb hne ↦
+    hxs (x := ⟨a, hN x.val hxCu ha⟩) ha (y := ⟨b, hN x.val hxCu hb⟩) hb (Subtype.coe_ne_coe.mp hne)
   rcases hrec with htop | ⟨a, b, hne, hnadj, hsa, hsb⟩
   · refine ⟨u, huCu, fun x hx y hy hne ↦ ?_⟩
     have hadj : (G.induce (Cu ∪ S)).Adj ⟨x, hN u huCu hx⟩ ⟨y, hN u huCu hy⟩ := by
       rw [htop, top_adj]; exact Subtype.coe_ne_coe.mp hne
     exact hadj
-  · by_cases haCu : a.1 ∈ Cu
-    · exact ⟨a.1, haCu, hlift a haCu hsa⟩
-    · by_cases hbCu : b.1 ∈ Cu
-      · exact ⟨b.1, hbCu, hlift b hbCu hsb⟩
-      · exact (hnadj (hScl (a.2.resolve_left haCu) (b.2.resolve_left hbCu)
+  · by_cases haCu : a.val ∈ Cu
+    · exact ⟨a.val, haCu, hlift a haCu hsa⟩
+    · by_cases hbCu : b.val ∈ Cu
+      · exact ⟨b.val, hbCu, hlift b hbCu hsb⟩
+      · exact (hnadj (hScl (a.property.resolve_left haCu) (b.property.resolve_left hbCu)
           (Subtype.coe_ne_coe.mpr hne))).elim
 
 private lemma exists_two_not_adj_isSimplicial_aux :
@@ -326,13 +331,14 @@ private lemma exists_isPerfectElimination_aux :
         simpa [U] using Fintype.card_compl_set ({v₀} : Set W)
       omega
     obtain ⟨τ, hτ⟩ := exists_isPerfectElimination_aux m (H.induce U) hcardU fun T ⟨t₀, ht₀⟩ ↦ by
-      obtain ⟨⟨_, sU, hsT, rfl⟩, hs⟩ := hS (Subtype.val '' T) ⟨t₀.1, t₀, ht₀, rfl⟩
-      exact ⟨⟨sU, hsT⟩, fun a ha b hb hab ↦ hs (x := ⟨a.1.1, a.1, a.2, rfl⟩) ha
-        (y := ⟨b.1.1, b.1, b.2, rfl⟩) hb fun h ↦ hab (Subtype.ext (Subtype.ext (Subtype.mk.inj h)))⟩
+      obtain ⟨⟨_, sU, hsT, rfl⟩, hs⟩ := hS (Subtype.val '' T) ⟨t₀.val, t₀, ht₀, rfl⟩
+      exact ⟨⟨sU, hsT⟩, fun a ha b hb hab ↦ hs (x := ⟨a.val.val, a.val, a.property, rfl⟩) ha
+        (y := ⟨b.val.val, b.val, b.property, rfl⟩) hb fun h ↦ hab (Subtype.ext (Subtype.ext
+            (Subtype.mk.inj h)))⟩
     let eOpt : Option U ≃ W :=
       { toFun := fun o ↦ o.elim v₀ Subtype.val
         invFun := fun w ↦ if hw : w = v₀ then none else some ⟨w, hw⟩
-        left_inv := fun | none => by simp | some u => by simp [show u.1 ≠ v₀ from u.2]
+        left_inv := fun | none => by simp | some u => by simp [show u.val ≠ v₀ from u.property]
         right_inv := fun w ↦ by by_cases hw : w = v₀ <;> simp [hw] }
     let σ : Fin (m + 1) ≃ W := (finSuccEquiv m).trans ((Equiv.optionCongr τ).trans eOpt)
     refine ⟨σ, fun i j k hij hik hjk hadj_j hadj_k ↦ ?_⟩
@@ -347,7 +353,7 @@ private lemma exists_isPerfectElimination_aux :
         cases k using Fin.cases with
         | zero => exact (Fin.not_lt_zero _ hik).elim
         | succ k' =>
-          have hσs (r : Fin m) : σ r.succ = (τ r).1 := by simp [σ, eOpt]
+          have hσs (r : Fin m) : σ r.succ = (τ r).val := by simp [σ, eOpt]
           rw [hσs] at hadj_j hadj_k ⊢
           exact hτ (Fin.succ_lt_succ_iff.mp hij) (Fin.succ_lt_succ_iff.mp hik)
             (fun h ↦ hjk (congrArg Fin.succ h)) hadj_j hadj_k

@@ -30,6 +30,11 @@ derivatives, and records positive non-vacuity and sharpness witnesses.
   `MeasureTheory.bernsteinCaputoDeriv_ne_bernsteinRLDeriv_sub_at_atom`,
   `MeasureTheory.laplace_bernsteinCaputoDeriv_dirac_one_exp`: non-vacuity, guard sharpness, and
   concrete witnesses.
+
+## References
+
+* Fabrizio Cinque, Enzo Orsingher, *Interacting point processes*, arXiv:2510.12531 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -134,7 +139,7 @@ theorem isBernsteinLevyMeasure_alphaStableBernsteinMeasure {α : ℝ} (hα0 : 0 
   · have hmeas_min : AEMeasurable (fun w : ℝ≥0 ↦ ENNReal.ofReal (min 1 (w : ℝ)))
         (alphaStableBernsteinMeasure α) :=
       (ENNReal.measurable_ofReal.comp
-        (measurable_const.min measurable_subtype_coe)).aemeasurable
+        (measurable_const.min measurable_coe_nnreal_real)).aemeasurable
     have hint1 : IntegrableOn (fun w : ℝ ↦ min 1 w * alphaStableDensity α w) (Ioc 0 1) := by
       have hrpow : IntervalIntegrable (fun w : ℝ ↦ w ^ (-α)) volume 0 1 :=
         intervalIntegral.intervalIntegrable_rpow' (by linarith)
@@ -170,7 +175,7 @@ theorem isBernsteinLevyMeasure_alphaStableBernsteinMeasure {α : ℝ} (hα0 : 0 
           (ENNReal.measurable_ofReal.comp (measurable_alphaStableDensity α)).aemeasurable
           (ENNReal.measurable_ofReal.comp
             (measurable_const.min
-              (measurable_subtype_coe.comp measurable_real_toNNReal))).aemeasurable]
+              (measurable_coe_nnreal_real.comp measurable_real_toNNReal))).aemeasurable]
       have hcongr : ∫⁻ w in Ioi (0 : ℝ),
           ENNReal.ofReal (alphaStableDensity α w) * ENNReal.ofReal (min 1 (w.toNNReal : ℝ)) =
           ∫⁻ w in Ioi (0 : ℝ), ENNReal.ofReal (min 1 w * alphaStableDensity α w) := by
@@ -188,7 +193,7 @@ theorem isBernsteinLevyMeasure_alphaStableBernsteinMeasure {α : ℝ} (hα0 : 0 
       simp_rw [Pi.mul_apply]
       rw [hcongr, ← ofReal_integral_eq_lintegral_ofReal hint_union hnn]
       exact ENNReal.ofReal_lt_top
-    refine ⟨(measurable_const.min measurable_subtype_coe).aestronglyMeasurable, ?_⟩
+    refine ⟨(measurable_const.min measurable_coe_nnreal_real).aestronglyMeasurable, ?_⟩
     rw [hasFiniteIntegral_iff_ofReal (Eventually.of_forall fun w ↦ le_min zero_le_one w.coe_nonneg)]
     exact hfin_real
 

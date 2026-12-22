@@ -41,6 +41,11 @@ bridges the `N = 2` generators to `TauCeti.pauli`.
 * `LieAlgebra.Unitary.finrank_su`: `Module.finrank ℝ (su (Fin N)) = N ^ 2 - 1`.
 * `LieAlgebra.Unitary.gellMannGenerator_finTwo_eq_pauli`: explicit equivalence between the `N = 2`
   Gell-Mann generators and `TauCeti.pauli`.
+
+## References
+
+* Duncan Bossion, Pengfei Huo, *General Formulas of the Structure Constants in the
+  $\mathfrak{su}(N)$ Lie Algebra*, arXiv:2108.07219 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -124,7 +129,8 @@ private theorem I_smul_mem_tracelessHermitian_of_mem_su {A : Matrix M M ℂ} (hA
 variable (M) in
 /-- Real-linear isomorphism `H ↦ -i • H` from `tracelessHermitian M` onto `su M`. -/
 def tracelessHermitianEquivSu : tracelessHermitian M ≃ₗ[ℝ] su M where
-  toFun H := ⟨(-Complex.I) • (H : Matrix M M ℂ), neg_I_smul_mem_su_of_mem_tracelessHermitian H.2⟩
+  toFun H := ⟨(-Complex.I) •
+      (H : Matrix M M ℂ), neg_I_smul_mem_su_of_mem_tracelessHermitian H.property⟩
   map_add' H₁ H₂ := by
     apply Subtype.ext
     change (-Complex.I) • ((H₁ : Matrix M M ℂ) + H₂) =
@@ -134,7 +140,7 @@ def tracelessHermitianEquivSu : tracelessHermitian M ≃ₗ[ℝ] su M where
     apply Subtype.ext
     change (-Complex.I) • (r • (H : Matrix M M ℂ)) = r • ((-Complex.I) • (H : Matrix M M ℂ))
     rw [smul_comm]
-  invFun A := ⟨Complex.I • (A : Matrix M M ℂ), I_smul_mem_tracelessHermitian_of_mem_su A.2⟩
+  invFun A := ⟨Complex.I • (A : Matrix M M ℂ), I_smul_mem_tracelessHermitian_of_mem_su A.property⟩
   left_inv H := by
     apply Subtype.ext
     change Complex.I • ((-Complex.I) • (H : Matrix M M ℂ)) = H
@@ -232,7 +238,7 @@ theorem card_gellMannLabel (N : ℕ) : Fintype.card (GellMannLabel N) = N ^ 2 - 
     have heq : {p : Fin N × Fin N // ¬p.1 = p.2} ≃ {p : Fin N × Fin N // p.1 ≠ p.2} :=
       Equiv.refl _
     have hdiag : {p : Fin N × Fin N // p.1 = p.2} ≃ Fin N :=
-      { toFun := fun p ↦ p.1.1
+      { toFun := fun p ↦ p.val.1
         invFun := fun i ↦ ⟨(i, i), rfl⟩
         left_inv := fun ⟨⟨_, _⟩, hij⟩ ↦ Subtype.ext (Prod.ext rfl hij)
         right_inv := fun _ ↦ rfl }
@@ -243,10 +249,10 @@ theorem card_gellMannLabel (N : ℕ) : Fintype.card (GellMannLabel N) = N ^ 2 - 
     cases N with
     | zero =>
       simp only [Nat.zero_sub]
-      exact Fintype.card_eq_zero_iff.mpr ⟨fun n ↦ Fin.elim0 n.1⟩
+      exact Fintype.card_eq_zero_iff.mpr ⟨fun n ↦ Fin.elim0 n.val⟩
     | succ k =>
       have hsucc : {n : Fin (k + 1) // 0 < n.val} ≃ Fin k :=
-        { toFun := fun n ↦ ⟨n.1.val - 1, by have := n.1.isLt; have := n.2; omega⟩
+        { toFun := fun n ↦ ⟨n.val.val - 1, by have := n.val.isLt; have := n.property; omega⟩
           invFun := fun i ↦ ⟨⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩, Nat.succ_pos _⟩
           left_inv := fun ⟨⟨a, ha⟩, h0⟩ ↦ Subtype.ext (Fin.ext (Nat.sub_add_cancel h0))
           right_inv := fun ⟨a, ha⟩ ↦ Fin.ext (Nat.add_sub_cancel a 1) }
@@ -292,7 +298,7 @@ private lemma diagWeight_sum_sq {N : ℕ} (n : Fin N) (hn : 0 < n.val) :
   have hlt_card : (Finset.univ.filter fun k : Fin N ↦ k.val < n.val).card = n.val := by
     rw [← Fintype.card_coe]
     refine (Fintype.card_congr
-      { toFun := fun k ↦ ⟨k.1.val, (Finset.mem_filter.mp k.2).2⟩
+      { toFun := fun k ↦ ⟨k.val.val, (Finset.mem_filter.mp k.property).2⟩
         invFun := fun i ↦ ⟨⟨i.val, lt_trans i.isLt n.isLt⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩⟩
         left_inv := fun ⟨_, _⟩ ↦ rfl
@@ -445,7 +451,7 @@ theorem trace_gellMannGenerator {N : ℕ} (α : GellMannLabel N) :
     have hlt_card : (Finset.univ.filter fun k : Fin N ↦ k.val < n.val).card = n.val := by
       rw [← Fintype.card_coe]
       refine (Fintype.card_congr
-        { toFun := fun k ↦ ⟨k.1.val, (Finset.mem_filter.mp k.2).2⟩
+        { toFun := fun k ↦ ⟨k.val.val, (Finset.mem_filter.mp k.property).2⟩
           invFun := fun i ↦ ⟨⟨i.val, lt_trans i.isLt n.isLt⟩,
             Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩⟩
           left_inv := fun ⟨_, _⟩ ↦ rfl
@@ -871,7 +877,7 @@ theorem su_eq_sum_gellMannSu {N : ℕ} (A : su (Fin N)) :
   apply Subtype.ext
   have hH : ((tracelessHermitianEquivSu (Fin N)).symm A : Matrix (Fin N) (Fin N) ℂ) ∈
       tracelessHermitian (Fin N) :=
-    ((tracelessHermitianEquivSu (Fin N)).symm A).2
+    ((tracelessHermitianEquivSu (Fin N)).symm A).property
   have hexp := tracelessHermitian_eq_sum_gellMannGenerator hH
   have hA : (A : Matrix (Fin N) (Fin N) ℂ) =
       -Complex.I • ((tracelessHermitianEquivSu (Fin N)).symm A : Matrix (Fin N) (Fin N) ℂ) := by

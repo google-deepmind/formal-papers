@@ -213,7 +213,7 @@ def polyads (P₁ : Finpartition (univ : Finset V))
       fun Phat ↦ (range (a (m + 2))).image fun c ↦ cell (m + 2) Phat c
     (P₁.parts.powersetCard (m + 3)).biUnion fun I ↦
       (Fintype.piFinset fun J : I.powersetCard (m + 2) ↦
-        prevCells.filter fun C ↦ C ⊆ partCrossEdges J.1 (m + 2)).image
+        prevCells.filter fun C ↦ C ⊆ partCrossEdges J.val (m + 2)).image
           fun choice ↦ univ.biUnion fun J ↦ choice J
 
 /-- Level-0 polyad family is empty. -/
@@ -235,7 +235,7 @@ lemma polyads_add_two (P₁ : Finpartition (univ : Finset V))
         fun Phat ↦ (range (a (m + 2))).image fun c ↦ cell (m + 2) Phat c
       (P₁.parts.powersetCard (m + 3)).biUnion fun I ↦
         (Fintype.piFinset fun J : I.powersetCard (m + 2) ↦
-          prevCells.filter fun C ↦ C ⊆ partCrossEdges J.1 (m + 2)).image
+          prevCells.filter fun C ↦ C ⊆ partCrossEdges J.val (m + 2)).image
             fun choice ↦ univ.biUnion fun J ↦ choice J := by rfl
 
 /-- `(P₁, cell)` is an equitable `(k - 1)`-family of polyadic partitions on `V` with vector `a`. -/
@@ -430,50 +430,50 @@ lemma crossEdges_mono_refines {P₁ P₁' : Finpartition (univ : Finset V)} (h :
 lemma card_partCrossEdges {P₁ : Finpartition (univ : Finset V)} {I : Finset (Finset V)}
     (hI : I ⊆ P₁.parts) {j : ℕ} (hIj : #I = j) :
     #(partCrossEdges I j) = ∏ A ∈ I, #A := by
-  let S := Fintype.piFinset fun A : I ↦ A.1
+  let S := Fintype.piFinset fun A : I ↦ A.val
   have hbij : #(partCrossEdges I j) = #S := by
     refine (card_bij (fun (f : (A : I) → V) (_ : f ∈ S) ↦ univ.image f) ?_ ?_ ?_).symm
     · intro f hf
-      have hfmem : ∀ A : I, f A ∈ A.1 := Fintype.mem_piFinset.mp hf
+      have hfmem : ∀ A : I, f A ∈ A.val := Fintype.mem_piFinset.mp hf
       have hfinj : Function.Injective f := fun A B hEq ↦ by
         by_contra hne
         exact Finset.disjoint_left.mp
-          (P₁.disjoint (hI A.2) (hI B.2) (Subtype.coe_ne_coe.mpr hne))
+          (P₁.disjoint (hI A.property) (hI B.property) (Subtype.coe_ne_coe.mpr hne))
           (hfmem A) (hEq ▸ hfmem B)
       refine mem_partCrossEdges.mpr ⟨mem_powersetCard.mpr ⟨fun v hv ↦ ?_, ?_⟩, fun A hA ↦ ?_⟩
       · rcases mem_image.mp hv with ⟨B, _, rfl⟩
-        exact mem_biUnion.mpr ⟨B.1, B.2, hfmem B⟩
+        exact mem_biUnion.mpr ⟨B.val, B.property, hfmem B⟩
       · rw [card_image_of_injective _ hfinj, card_univ, Fintype.card_coe, hIj]
       · have hinter : univ.image f ∩ A = {f ⟨A, hA⟩} := by
           ext v; simp only [mem_inter, mem_image, mem_univ, true_and, mem_singleton]
           refine ⟨fun ⟨⟨B, hBv⟩, hvA⟩ ↦ ?_, fun hv ↦ ⟨⟨⟨A, hA⟩, hv.symm⟩, hv ▸ hfmem ⟨A, hA⟩⟩⟩
           subst hBv
-          have hBA : B.1 = A := P₁.eq_of_mem_parts (hI B.2) (hI hA) (hfmem B) hvA
+          have hBA : B.val = A := P₁.eq_of_mem_parts (hI B.property) (hI hA) (hfmem B) hvA
           have hsub : B = ⟨A, hA⟩ := Subtype.ext hBA
           rw [hsub]
         rw [hinter, card_singleton]
     · intro f₁ hf₁ f₂ hf₂ hEq
       funext A
-      have h1 : f₁ A ∈ univ.image f₁ ∩ A.1 :=
+      have h1 : f₁ A ∈ univ.image f₁ ∩ A.val :=
         mem_inter.mpr ⟨mem_image_of_mem f₁ (mem_univ A), Fintype.mem_piFinset.mp hf₁ A⟩
       rw [hEq] at h1
       rcases mem_image.mp (mem_inter.mp h1).1 with ⟨B, _, hBf⟩
       have hBA : B = A := Subtype.ext <|
-        P₁.eq_of_mem_parts (hI B.2) (hI A.2) (Fintype.mem_piFinset.mp hf₂ B)
+        P₁.eq_of_mem_parts (hI B.property) (hI A.property) (Fintype.mem_piFinset.mp hf₂ B)
           (hBf ▸ (mem_inter.mp h1).2)
       rw [← hBf, hBA]
     · intro e he
       rcases mem_partCrossEdges.mp he with ⟨heP, htrans⟩
       rcases mem_powersetCard.mp heP with ⟨hesub, _⟩
-      have hex : ∀ A : I, ∃ v, e ∩ A.1 = {v} := fun A ↦ card_eq_one.mp (htrans A.1 A.2)
+      have hex : ∀ A : I, ∃ v, e ∩ A.val = {v} := fun A ↦ card_eq_one.mp (htrans A.val A.property)
       let f : (A : I) → V := fun A ↦ (hex A).choose
-      have hfspec : ∀ A : I, e ∩ A.1 = {f A} := fun A ↦ (hex A).choose_spec
+      have hfspec : ∀ A : I, e ∩ A.val = {f A} := fun A ↦ (hex A).choose_spec
       refine ⟨f, Fintype.mem_piFinset.mpr fun A ↦ ?_, ?_⟩
-      · have hmem : f A ∈ e ∩ A.1 := by rw [hfspec A]; exact mem_singleton_self _
+      · have hmem : f A ∈ e ∩ A.val := by rw [hfspec A]; exact mem_singleton_self _
         exact (mem_inter.mp hmem).2
       · ext v; simp only [mem_image, mem_univ, true_and]
         refine ⟨fun ⟨A, hAv⟩ ↦ ?_, fun hv ↦ ?_⟩
-        · have hmem : f A ∈ e ∩ A.1 := by rw [hfspec A]; exact mem_singleton_self _
+        · have hmem : f A ∈ e ∩ A.val := by rw [hfspec A]; exact mem_singleton_self _
           exact hAv ▸ (mem_inter.mp hmem).1
         · rcases mem_biUnion.mp (hesub hv) with ⟨A, hAI, hvA⟩
           have hv' : v ∈ ({f ⟨A, hAI⟩} : Finset V) := by
@@ -611,7 +611,7 @@ lemma card_polyads_le {P₁ : Finpartition (univ : Finset V)}
     refine card_biUnion_le.trans ?_
     have hterm : ∀ I ∈ P₁.parts.powersetCard (m + 3),
         #((Fintype.piFinset fun J : I.powersetCard (m + 2) ↦
-          prevCells.filter fun C ↦ C ⊆ partCrossEdges J.1 (m + 2)).image
+          prevCells.filter fun C ↦ C ⊆ partCrossEdges J.val (m + 2)).image
             fun choice ↦ univ.biUnion fun J ↦ choice J) ≤
           (polyadCardBound T (m + 1) * T + 1) ^ (m + 3) := fun I hI ↦ by
       refine card_image_le.trans ?_
@@ -620,7 +620,7 @@ lemma card_polyads_le {P₁ : Finpartition (univ : Finset V)}
         rw [Fintype.card_coe, card_powersetCard, (mem_powersetCard.mp hI).2,
           Nat.choose_succ_self_right]
       calc ∏ J : I.powersetCard (m + 2),
-              #(prevCells.filter fun C ↦ C ⊆ partCrossEdges J.1 (m + 2))
+              #(prevCells.filter fun C ↦ C ⊆ partCrossEdges J.val (m + 2))
           ≤ ∏ _J : I.powersetCard (m + 2), (polyadCardBound T (m + 1) * T + 1) :=
             prod_le_prod fun _ _ ↦
               (card_le_card (filter_subset _ _)).trans (hprev.trans (Nat.le_succ _))
@@ -668,13 +668,13 @@ lemma polyad_card_le_of_equipartition {P₁ : Finpartition (univ : Finset V)}
     refine card_biUnion_le.trans ?_
     have hle : ∀ J : I.powersetCard (m + 2),
         #(choice J) ≤ (Fintype.card V / #P₁.parts + 1) ^ (m + 2) := fun J ↦ by
-      have hsub : choice J ⊆ partCrossEdges J.1 (m + 2) :=
+      have hsub : choice J ⊆ partCrossEdges J.val (m + 2) :=
         (mem_filter.mp (Fintype.mem_piFinset.mp hchoice J)).2
-      have hJsub : J.1 ⊆ P₁.parts := (mem_powersetCard.mp J.2).1.trans hIsub
-      have hJcard : #J.1 = m + 2 := (mem_powersetCard.mp J.2).2
+      have hJsub : J.val ⊆ P₁.parts := (mem_powersetCard.mp J.property).1.trans hIsub
+      have hJcard : #J.val = m + 2 := (mem_powersetCard.mp J.property).2
       refine (card_le_card hsub).trans ?_
       rw [card_partCrossEdges hJsub hJcard]
-      calc ∏ A ∈ J.1, #A ≤ ∏ _A ∈ J.1, (Fintype.card V / #P₁.parts + 1) :=
+      calc ∏ A ∈ J.val, #A ≤ ∏ _A ∈ J.val, (Fintype.card V / #P₁.parts + 1) :=
             prod_le_prod fun A hA ↦ hpart A (hJsub hA)
         _ = (Fintype.card V / #P₁.parts + 1) ^ (m + 2) := by rw [prod_const, hJcard]
     calc ∑ J : I.powersetCard (m + 2), #(choice J)
@@ -712,7 +712,7 @@ lemma mem_crossEdges_of_mem_polyad {P₁ : Finpartition (univ : Finset V)}
   rcases mem_biUnion.mp hf with ⟨J, _, hfJ⟩
   have hsub := (mem_filter.mp (Fintype.mem_piFinset.mp hchoice J)).2
   exact partCrossEdges_subset_crossEdges
-    ((mem_powersetCard.mp J.2).1.trans (mem_powersetCard.mp hI).1) (m + 2) (hsub hfJ)
+    ((mem_powersetCard.mp J.property).1.trans (mem_powersetCard.mp hI).1) (m + 2) (hsub hfJ)
 
 /-- Exact gluing intersection identity for `j ≥ 3` across arbitrary refinements `(P₁, P₁')`. -/
 lemma polyadSupportedCliques_inter_ge_three {P₁ P₁' : Finpartition (univ : Finset V)}
@@ -872,7 +872,7 @@ lemma polyadSupportedCliques_subset_partCrossEdges {P₁ : Finpartition (univ : 
       have hsubJ := (mem_filter.mp (Fintype.mem_piFinset.mp hchoice J)).2 hJ
       have hfv := (mem_powersetCard.mp (mem_partCrossEdges.mp hsubJ).1).1 hvw
       rcases mem_biUnion.mp hfv with ⟨A, hAJ, hvA⟩
-      exact mem_biUnion.mpr ⟨A, (mem_powersetCard.mp J.2).1 hAJ, hvA⟩
+      exact mem_biUnion.mpr ⟨A, (mem_powersetCard.mp J.property).1 hAJ, hvA⟩
     have hparts_sub : partsOfEdge P₁ e ⊆ I := fun A hA ↦ by
       rcases mem_partsOfEdge.mp hA with ⟨hAP, ⟨v, hv⟩⟩
       rcases mem_biUnion.mp (hve (mem_inter.mp hv).1) with ⟨B, hBI, hvB⟩
@@ -986,7 +986,7 @@ theorem isPolyadicPartitionFamily_structure {k : ℕ} {a : ℕ → ℕ}
           rcases mem_image.mp hmem₂ with ⟨choice₂, hch₂, rfl⟩
           have hmem_part : ∀ (I : Finset (Finset V)) (hI : I ∈ P₁.parts.powersetCard (m + 3))
               (choice : I.powersetCard (m + 2) → Finset (Finset V)),
-              (∀ J : I.powersetCard (m + 2), choice J ⊆ partCrossEdges J.1 (m + 2)) →
+              (∀ J : I.powersetCard (m + 2), choice J ⊆ partCrossEdges J.val (m + 2)) →
               e ∈ polyadSupportedCliques P₁ (m + 3) (univ.biUnion choice) →
               e ∈ partCrossEdges I (m + 3) := by
             intro I hI choice hsubC he
@@ -1007,7 +1007,7 @@ theorem isPolyadicPartitionFamily_structure {k : ℕ} {a : ℕ → ℕ}
               have hfv := (mem_powersetCard.mp (mem_partCrossEdges.mp (hsubC J hJ)).1).1
                 (mem_erase.mpr ⟨(mem_erase.mp hw).1.symm, hv⟩)
               rcases mem_biUnion.mp hfv with ⟨A, hAJ, hvA⟩
-              exact mem_biUnion.mpr ⟨A, (mem_powersetCard.mp J.2).1 hAJ, hvA⟩
+              exact mem_biUnion.mpr ⟨A, (mem_powersetCard.mp J.property).1 hAJ, hvA⟩
             have hsubI : partsOfEdge P₁ e ⊆ I := fun A hA ↦ by
               rcases mem_partsOfEdge.mp hA with ⟨hAP, ⟨v, hv⟩⟩
               rcases mem_biUnion.mp (hve (mem_inter.mp hv).1) with ⟨B, hBI, hvB⟩
@@ -1028,26 +1028,26 @@ theorem isPolyadicPartitionFamily_structure {k : ℕ} {a : ℕ → ℕ}
               (partsOfEdge_eq_of_mem_partCrossEdges (mem_powersetCard.mp hI₂).1 heI₂)
           subst hIeq
           have hcheq : ∀ J : I₁.powersetCard (m + 2), choice₁ J = choice₂ J := fun J ↦ by
-            let f := e ∩ J.1.biUnion id
-            have hfJ : f ∈ partCrossEdges J.1 (m + 2) := by
-              simpa only [(mem_powersetCard.mp J.2).2] using
+            let f := e ∩ J.val.biUnion id
+            have hfJ : f ∈ partCrossEdges J.val (m + 2) := by
+              simpa only [(mem_powersetCard.mp J.property).2] using
                 inter_biUnion_mem_partCrossEdges (mem_powersetCard.mp hI₁).1
-                  (mem_powersetCard.mp J.2).1 heI₁
+                  (mem_powersetCard.mp J.property).1 heI₁
             have hfe : f ∈ e.powersetCard (m + 2) :=
               mem_powersetCard.mpr ⟨inter_subset_left,
                 (mem_powersetCard.mp (mem_partCrossEdges.mp hfJ).1).2⟩
             have hmem_ch : ∀ (ch : I₁.powersetCard (m + 2) → Finset (Finset V)),
-                (∀ J' : I₁.powersetCard (m + 2), ch J' ⊆ partCrossEdges J'.1 (m + 2)) →
+                (∀ J' : I₁.powersetCard (m + 2), ch J' ⊆ partCrossEdges J'.val (m + 2)) →
                 e ∈ polyadSupportedCliques P₁ (m + 3) (univ.biUnion ch) → f ∈ ch J := by
               intro ch hsubC he
               rcases mem_biUnion.mp ((mem_supportedCliques.mp
                 (mem_polyadSupportedCliques.mp he).1).2 hfe) with ⟨J', _, hfJ'⟩
               have hJJ' : J' = J := Subtype.ext <|
                 (partsOfEdge_eq_of_mem_partCrossEdges
-                  ((mem_powersetCard.mp J'.2).1.trans (mem_powersetCard.mp hI₁).1)
+                  ((mem_powersetCard.mp J'.property).1.trans (mem_powersetCard.mp hI₁).1)
                   (hsubC J' hfJ')).symm.trans
                   (partsOfEdge_eq_of_mem_partCrossEdges
-                    ((mem_powersetCard.mp J.2).1.trans (mem_powersetCard.mp hI₁).1) hfJ)
+                    ((mem_powersetCard.mp J.property).1.trans (mem_powersetCard.mp hI₁).1) hfJ)
               rwa [← hJJ']
             have hf1 : f ∈ choice₁ J := hmem_ch choice₁
               (fun J' ↦ (mem_filter.mp (Fintype.mem_piFinset.mp hch₁ J')).2) he₁
@@ -1069,15 +1069,15 @@ theorem isPolyadicPartitionFamily_structure {k : ℕ} {a : ℕ → ℕ}
           set I := partsOfEdge P₁ e
           have hex : ∀ J : I.powersetCard (m + 2),
               ∃ C ∈ levelCells P₁ cell a (m + 2),
-                e ∩ J.1.biUnion id ∈ C ∧ C ⊆ partCrossEdges J.1 (m + 2) := fun J ↦ by
-            let f := e ∩ J.1.biUnion id
-            have hfJ : f ∈ partCrossEdges J.1 (m + 2) := by
-              simpa only [(mem_powersetCard.mp J.2).2] using
+                e ∩ J.val.biUnion id ∈ C ∧ C ⊆ partCrossEdges J.val (m + 2) := fun J ↦ by
+            let f := e ∩ J.val.biUnion id
+            have hfJ : f ∈ partCrossEdges J.val (m + 2) := by
+              simpa only [(mem_powersetCard.mp J.property).2] using
                 inter_biUnion_mem_partCrossEdges (mem_powersetCard.mp hI).1
-                  (mem_powersetCard.mp J.2).1 heI
+                  (mem_powersetCard.mp J.property).1 heI
             have hfcross : f ∈ crossEdges P₁ (m + 2) :=
               partCrossEdges_subset_crossEdges
-                ((mem_powersetCard.mp J.2).1.trans (mem_powersetCard.mp hI).1) (m + 2) hfJ
+                ((mem_powersetCard.mp J.property).1.trans (mem_powersetCard.mp hI).1) (m + 2) hfJ
             rw [← hbiC] at hfcross
             rcases mem_biUnion.mp hfcross with ⟨C, hC, hfC⟩
             rcases mem_levelCells.mp hC with ⟨PhatJ, hPhatJ, cJ, hcJ, rfl⟩
@@ -1086,11 +1086,11 @@ theorem isPolyadicPartitionFamily_structure {k : ℕ} {a : ℕ → ℕ}
             have hcellsub : cell (m + 2) PhatJ cJ ⊆ polyadSupportedCliques P₁ (m + 2) PhatJ := by
               rw [← (hFam.2.2.2.2 (m + 2) (mem_Icc.mpr ⟨by omega, by omega⟩) PhatJ hPhatJ).1]
               exact subset_biUnion_of_mem _ (mem_range.mpr hcJ)
-            have hJ'eq : J' = J.1 :=
+            have hJ'eq : J' = J.val :=
               (partsOfEdge_eq_of_mem_partCrossEdges (mem_powersetCard.mp hJ').1
                 (hsubJ' (hcellsub hfC))).symm.trans
                 (partsOfEdge_eq_of_mem_partCrossEdges
-                  ((mem_powersetCard.mp J.2).1.trans (mem_powersetCard.mp hI).1) hfJ)
+                  ((mem_powersetCard.mp J.property).1.trans (mem_powersetCard.mp hI).1) hfJ)
             exact ⟨cell (m + 2) PhatJ cJ, hC, hfC, hJ'eq ▸ hcellsub.trans hsubJ'⟩
           let choice : I.powersetCard (m + 2) → Finset (Finset V) := fun J ↦ (hex J).choose
           refine ⟨univ.biUnion choice, ?_, ?_⟩
@@ -1174,13 +1174,13 @@ theorem exists_complex_of_nonempty_polyadSupportedCliques {k : ℕ} {a : ℕ →
       rw [hm, show m + 3 - 1 = m + 2 from rfl, polyads_add_two]
       dsimp only
       refine mem_biUnion.mpr ⟨S, mem_powersetCard.mpr ⟨hSI.trans hIsub, hm⟩,
-        mem_image.mpr ⟨fun J : S.powersetCard (m + 2) ↦ C J.1, ?_, ?_⟩⟩
+        mem_image.mpr ⟨fun J : S.powersetCard (m + 2) ↦ C J.val, ?_, ?_⟩⟩
       · refine Fintype.mem_piFinset.mpr fun J ↦ mem_filter.mpr ?_
-        have hJ := hCmem J.1 ((mem_powersetCard.mp J.2).1.trans hSI)
-          (by rw [(mem_powersetCard.mp J.2).2]; omega)
-          (by rw [(mem_powersetCard.mp J.2).2]; omega)
-        refine ⟨?_, by simpa only [(mem_powersetCard.mp J.2).2] using hJ.2.2⟩
-        simpa only [levelCells, (mem_powersetCard.mp J.2).2,
+        have hJ := hCmem J.val ((mem_powersetCard.mp J.property).1.trans hSI)
+          (by rw [(mem_powersetCard.mp J.property).2]; omega)
+          (by rw [(mem_powersetCard.mp J.property).2]; omega)
+        refine ⟨?_, by simpa only [(mem_powersetCard.mp J.property).2] using hJ.2.2⟩
+        simpa only [levelCells, (mem_powersetCard.mp J.property).2,
           show m + 2 - 1 = m + 1 from rfl] using hJ.1
       · ext x; simp only [mem_biUnion, mem_univ, true_and, Subtype.exists, exists_prop]
   have he₀_in_PhatS : ∀ S ⊆ I, 2 ≤ #S → #S ≤ j →

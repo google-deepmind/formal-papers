@@ -509,22 +509,23 @@ theorem isCovariantPair_comp (Φ : SmashProduct k A H →ₐ[k] B) :
 noncomputable def liftEquiv : (SmashProduct k A H →ₐ[k] B) ≃ {fg : (A →ₐ[k] B) × (H →ₐ[k] B) //
     IsCovariantPair fg.1 fg.2} where
   toFun Φ := ⟨(Φ.comp includeLeft, Φ.comp includeRight), isCovariantPair_comp Φ⟩
-  invFun fg := lift fg.1.1 fg.1.2 fg.2
+  invFun fg := lift fg.val.1 fg.val.2 fg.property
   left_inv _ := algHom_ext (lift_comp_includeLeft _ _ _) (lift_comp_includeRight _ _ _)
   right_inv fg := Subtype.ext <| Prod.ext
-    (lift_comp_includeLeft fg.1.1 fg.1.2 fg.2) (lift_comp_includeRight fg.1.1 fg.1.2 fg.2)
+    (lift_comp_includeLeft fg.val.1 fg.val.2 fg.property)
+        (lift_comp_includeRight fg.val.1 fg.val.2 fg.property)
 
 /-- Unfolding equation for `Bialgebra.SmashProduct.liftEquiv`. -/
 theorem liftEquiv_def (Φ : SmashProduct k A H →ₐ[k] B) : liftEquiv Φ = ⟨(Φ.comp includeLeft, Φ.comp
     includeRight), isCovariantPair_comp Φ⟩ := rfl
 
 /-- Underlying pair of `Bialgebra.SmashProduct.liftEquiv Φ`. -/
-@[simp, grind =] theorem coe_liftEquiv_apply (Φ : SmashProduct k A H →ₐ[k] B) : (liftEquiv Φ).1 =
+@[simp, grind =] theorem coe_liftEquiv_apply (Φ : SmashProduct k A H →ₐ[k] B) : (liftEquiv Φ).val =
     (Φ.comp includeLeft, Φ.comp includeRight) := rfl
 
 /-- Evaluation of the inverse equivalence `Bialgebra.SmashProduct.liftEquiv.symm`. -/
 @[simp, grind =] theorem liftEquiv_symm_apply (fg : {fg : (A →ₐ[k] B) × (H →ₐ[k] B) //
-    IsCovariantPair fg.1 fg.2}) : liftEquiv.symm fg = lift fg.1.1 fg.1.2 fg.2 := rfl
+    IsCovariantPair fg.1 fg.2}) : liftEquiv.symm fg = lift fg.val.1 fg.val.2 fg.property := rfl
 end UniversalProperty
 end SmashProduct
 end Bialgebra
@@ -1193,8 +1194,8 @@ theorem blattnerMontgomery_left_inv (z : Bialgebra.SmashProduct k H (OppositeCon
 noncomputable def blattnerMontgomeryAlgEquiv : Bialgebra.SmashProduct k H (OppositeConvolutionDual k
     H) ≃ₐ[k] Module.End k H := AlgEquiv.ofLinearEquiv (LinearEquiv.ofLinearMap
     (blattnerMontgomeryHom k H).toLinearMap (blattnerMontgomeryInvLinearMap k H) (LinearMap.ext
-    (blattnerMontgomery_right_inv k H)) (LinearMap.ext (blattnerMontgomery_left_inv k H))) (map_one
-    (blattnerMontgomeryHom k H)) (map_mul (blattnerMontgomeryHom k H))
+    (blattnerMontgomery_right_inv k H)) (LinearMap.ext (blattnerMontgomery_left_inv k H)))
+    (map_mul (blattnerMontgomeryHom k H))
 
 /-- Unfolding equation for the underlying algebra homomorphism of `blattnerMontgomeryAlgEquiv`. -/
 theorem blattnerMontgomeryAlgEquiv_def : (blattnerMontgomeryAlgEquiv k H : Bialgebra.SmashProduct k

@@ -1,24 +1,20 @@
 module
 
+public import Mathlib.MeasureTheory.Function.ConditionalLExpectation
 public import PaperLib.MeasureTheory.Function.OrliczSpace
 public import PaperLib.MeasureTheory.Function.OrliczBanach
 public import PaperLib.MeasureTheory.Function.OrliczMinkowski
 
 import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
-import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
 
 /-!
-# Extended Conditional Expectation, Extended Young Inverse, and Local Köthe Duality
+# Orlicz Conditional Expectation, Extended Young Inverse, and Local Köthe Duality
 
-This module extends the Orlicz-space conditional expectation theory with three foundational
-constructions:
+This module extends the Orlicz-space conditional expectation theory with three constructions:
 
-1. The `[0, ∞]`-valued conditional expectation `condExpENNReal` of an arbitrary nonnegative
-   extended-real function with respect to a `σ`-finite sub-`σ`-algebra, defined via monotone
-   truncation and the glued raw Orlicz conditional expectation `condExpOrliczRaw`. Unlike Bochner
-   conditional expectation composed with `ENNReal.toReal`, it avoids totalization artifacts at `∞`
-   and on non-integrable functions, and satisfies the exact defining set-integral identity on all
-   `m`-measurable sets.
+1. Strong measurability of the glued raw Orlicz conditional expectation `condExpOrliczRaw`
+   (`stronglyMeasurable_condExpOrliczRaw`) and an a.e. vanishing criterion for Mathlib's
+   `[0, ∞]`-valued conditional expectation `condLExp` (`ae_eq_zero_of_condLExp_eq_zero`).
 2. The extended right-continuous generalized inverse `youngInvExt Φ : ℝ≥0∞ → ℝ≥0∞` of an
    extended Young function `Φ`, extending `youngInv Φ : ℝ≥0 → ℝ≥0` by its monotone limit at `∞`.
 3. Local Köthe duality (`memOrlicz_indicator_of_forall_integrable_mul`): a measurable function
@@ -27,16 +23,8 @@ constructions:
 
 ## Main declarations
 
-* `MeasureTheory.condExpENNReal`, `MeasureTheory.condExpENNReal_def`,
-  `MeasureTheory.condExpENNReal_apply`.
 * `MeasureTheory.stronglyMeasurable_condExpOrliczRaw`,
-  `MeasureTheory.measurable_condExpENNReal`,
-  `MeasureTheory.setLIntegral_condExpENNReal`,
-  `MeasureTheory.condExpENNReal_ae_eq_of_integrable`,
-  `MeasureTheory.ae_eq_zero_of_condExpENNReal_eq_zero`,
-  `MeasureTheory.condExpENNReal_ae_eq_self`,
-  `MeasureTheory.condExpENNReal_dirac_apply`,
-  `MeasureTheory.condExpENNReal_dirac_unit`.
+  `MeasureTheory.ae_eq_zero_of_condLExp_eq_zero`.
 * `MeasureTheory.youngInvExt`, `MeasureTheory.youngInvExt_def`,
   `MeasureTheory.youngInvExt_coe`, `MeasureTheory.youngInvExt_top`,
   `MeasureTheory.IsYoungFunction.monotone_youngInvExt`,
@@ -50,6 +38,11 @@ constructions:
 ## Verification
 
 All results are proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
+
+## References
+
+* S. Nojoumi, S. Shamsigamchi, *Ascent and descent of WCT operators on Orlicz spaces*,
+  arXiv:2305.09364 (2023) (source licensed under CC BY 4.0).
 -/
 
 open MeasureTheory Filter Set
@@ -59,35 +52,9 @@ public section
 
 namespace MeasureTheory
 
-/-! ### 1. Extended `[0, ∞]`-valued conditional expectation -/
+/-! ### 1. Measurability of `condExpOrliczRaw` and vanishing of `condLExp` -/
 
 section ExtendedCondExp
-
-/-- Extended `[0, ∞]`-valued conditional expectation of `g : α → ℝ≥0∞` with respect to a
-`σ`-finite sub-`σ`-algebra `m ≤ m₀`, defined as the monotone supremum over integer truncations
-of the glued raw conditional expectation `condExpOrliczRaw`. -/
-noncomputable def condExpENNReal {α : Type*} {m m₀ : MeasurableSpace α}
-    (μ : @Measure α m₀) (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)]
-    (g : α → ℝ≥0∞) (x : α) : ℝ≥0∞ :=
-  ⨆ N : ℕ, ENNReal.ofReal (condExpOrliczRaw μ hm (fun y ↦ (min (g y) (N : ℝ≥0∞)).toReal) x)
-
-/-- Definitional unfolding of `MeasureTheory.condExpENNReal`. -/
-theorem condExpENNReal_def {α : Type*} {m m₀ : MeasurableSpace α}
-    (μ : @Measure α m₀) (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)]
-    (g : α → ℝ≥0∞) :
-    condExpENNReal μ hm g =
-      fun x ↦ ⨆ N : ℕ,
-        ENNReal.ofReal (condExpOrliczRaw μ hm (fun y ↦ (min (g y) (N : ℝ≥0∞)).toReal) x) := by
-  rfl
-
-/-- Pointwise evaluation of `MeasureTheory.condExpENNReal`. -/
-theorem condExpENNReal_apply {α : Type*} {m m₀ : MeasurableSpace α}
-    (μ : @Measure α m₀) (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)]
-    (g : α → ℝ≥0∞) (x : α) :
-    condExpENNReal μ hm g x =
-      ⨆ N : ℕ,
-        ENNReal.ofReal (condExpOrliczRaw μ hm (fun y ↦ (min (g y) (N : ℝ≥0∞)).toReal) x) := by
-  rfl
 
 /-- The glued raw conditional expectation `condExpOrliczRaw μ hm g` is `m`-strongly measurable. -/
 theorem stronglyMeasurable_condExpOrliczRaw {α E : Type*} {m m₀ : MeasurableSpace α}
@@ -138,288 +105,23 @@ theorem stronglyMeasurable_condExpOrliczRaw {α E : Type*} {m m₀ : MeasurableS
     exact (TopologicalSpace.isSeparable_iUnion.2 fun n ↦ (hpiece_sm n).isSeparable_range).mono hsub
   exact stronglyMeasurable_iff_measurable_separable.2 ⟨hmeas, hsep⟩
 
-/-- `condExpENNReal μ hm g` is `m`-measurable for every `g : α → ℝ≥0∞`. -/
-theorem measurable_condExpENNReal {α : Type*} {m m₀ : MeasurableSpace α}
-    (μ : @Measure α m₀) (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)]
-    (g : α → ℝ≥0∞) :
-    Measurable[m] (condExpENNReal μ hm g) := by
-  refine Measurable.iSup fun N ↦ ?_
-  exact ENNReal.measurable_ofReal.comp (stronglyMeasurable_condExpOrliczRaw μ hm _).measurable
-
-private lemma condExpOrliczRaw_ae_eq_restrict_of_integrable {α E : Type*}
-    {m m₀ : MeasurableSpace α} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    (μ : @Measure α m₀) (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)]
-    {f : α → E} {n : ℕ}
-    (hf : Integrable f (μ.restrict (spanningSets (μ.trim hm) n))) :
-    condExpOrliczRaw μ hm f =ᵐ[μ.restrict (spanningSets (μ.trim hm) n)]
-      (μ.restrict (spanningSets (μ.trim hm) n))[f | m] := by
-  classical
-  let S := spanningSets (μ.trim hm)
-  have hS_meas_m : ∀ k, MeasurableSet[m] (S k) := fun k ↦ measurableSet_spanningSets (μ.trim hm) k
-  have hS_meas : ∀ k, MeasurableSet[m₀] (S k) := fun k ↦ hm _ (hS_meas_m k)
-  have hS_mono : Monotone S := monotone_spanningSets (μ.trim hm)
-  let ν : @Measure α m₀ := μ.restrict (S n)
-  have hagree_k : ∀ k ∈ Finset.range (n + 1),
-      ∀ᵐ x ∂ν, x ∈ S k → (μ.restrict (S k))[f | m] x = ν[f | m] x := by
-    intro k hk
-    have hkn : k ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
-    have hrest : ν.restrict (S k) = μ.restrict (S k) :=
-      Measure.restrict_restrict_of_subset (hS_mono hkn)
-    have hae := condExp_restrict_ae_eq_restrict (μ := ν) hm (hS_meas_m k) hf
-    rw [hrest] at hae
-    exact ae_restrict_of_ae ((ae_restrict_iff' (hS_meas k)).1 hae)
-  have hall : ∀ᵐ x ∂ν, ∀ k ∈ Finset.range (n + 1),
-      x ∈ S k → (μ.restrict (S k))[f | m] x = ν[f | m] x :=
-    (ae_ball_iff (Finset.countable_toSet _)).2 hagree_k
-  filter_upwards [hall, self_mem_ae_restrict (hS_meas n)] with x hx hxn
-  let hx_ex : ∃ k, x ∈ S k := Set.mem_iUnion.1 (iUnion_spanningSets (μ.trim hm) ▸ Set.mem_univ x)
-  let idx := Nat.find hx_ex
-  have hidx_le : idx ≤ n := Nat.find_min' hx_ex hxn
-  have hidx_mem : x ∈ S idx := Nat.find_spec hx_ex
-  exact hx idx (Finset.mem_range.2 (Nat.lt_succ_of_le hidx_le)) hidx_mem
-
-private lemma iSup_min_nat_eq (a : ℝ≥0∞) : (⨆ N : ℕ, min a (N : ℝ≥0∞)) = a := by
-  refine le_antisymm (iSup_le fun _ ↦ min_le_left _ _) ?_
-  by_cases ha : a = ⊤
-  · subst ha
-    simp only [min_eq_right le_top]
-    exact eq_top_iff.1 ENNReal.iSup_natCast
-  · obtain ⟨N, hN⟩ := exists_nat_ge a.toReal
-    have haN : a ≤ (N : ℝ≥0∞) := by
-      rw [← ENNReal.ofReal_toReal ha, ← ENNReal.ofReal_natCast]
-      exact ENNReal.ofReal_le_ofReal hN
-    calc a = min a (N : ℝ≥0∞) := (min_eq_left haN).symm
-      _ ≤ ⨆ k : ℕ, min a (k : ℝ≥0∞) := le_iSup (fun k : ℕ ↦ min a (k : ℝ≥0∞)) N
-
-/-- Defining set-integral identity for the extended conditional expectation `condExpENNReal`:
-for every `μ`-a.e. measurable `g : α → ℝ≥0∞` and every `m`-measurable set `A`,
-`∫⁻ x in A, condExpENNReal μ hm g x ∂μ = ∫⁻ x in A, g x ∂μ`. -/
-theorem setLIntegral_condExpENNReal {α : Type*} {m m₀ : MeasurableSpace α}
-    (μ : @Measure α m₀) (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)]
-    {g : α → ℝ≥0∞} (hg : AEMeasurable g μ) {A : Set α} (hA : MeasurableSet[m] A) :
-    ∫⁻ x in A, condExpENNReal μ hm g x ∂μ = ∫⁻ x in A, g x ∂μ := by
-  let S := spanningSets (μ.trim hm)
-  let D := disjointed S
-  have hS_m : ∀ n, MeasurableSet[m] (S n) := fun n ↦ measurableSet_spanningSets (μ.trim hm) n
-  have hD_m : ∀ n, MeasurableSet[m] (D n) := MeasurableSet.disjointed hS_m
-  have hD_m0 : ∀ n, MeasurableSet[m₀] (D n) := fun n ↦ hm _ (hD_m n)
-  have hA_m0 : MeasurableSet[m₀] A := hm _ hA
-  let gN : ℕ → α → ℝ := fun N y ↦ (min (g y) (N : ℝ≥0∞)).toReal
-  have hpiece : ∀ n, ∫⁻ x in A ∩ D n, condExpENNReal μ hm g x ∂μ =
-      ∫⁻ x in A ∩ D n, g x ∂μ := fun n ↦ by
-    let ν : @Measure α m₀ := μ.restrict (S n)
-    have hν_fin : IsFiniteMeasure ν := isFiniteMeasure_restrict.2
-      ((le_trim hm).trans_lt (measure_spanningSets_lt_top (μ.trim hm) n)).ne
-    have hAD_sub : A ∩ D n ⊆ S n := Set.inter_subset_right.trans (disjointed_subset S n)
-    have hrest_eq : ν.restrict (A ∩ D n) = μ.restrict (A ∩ D n) :=
-      Measure.restrict_restrict_of_subset hAD_sub
-    have hgN_int : ∀ N, Integrable (gN N) ν := fun N ↦ by
-      have haes : AEStronglyMeasurable (gN N) ν :=
-        (ENNReal.measurable_toReal.comp_aemeasurable
-          ((hg.mono_measure Measure.restrict_le_self).min aemeasurable_const)).aestronglyMeasurable
-      refine Integrable.of_bound haes (N : ℝ) (Eventually.of_forall fun y ↦ ?_)
-      rw [Real.norm_of_nonneg ENNReal.toReal_nonneg]
-      calc (min (g y) (N : ℝ≥0∞)).toReal ≤ ((N : ℝ≥0∞)).toReal :=
-            ENNReal.toReal_mono (ENNReal.natCast_ne_top N) (min_le_right _ _)
-        _ = (N : ℝ) := ENNReal.toReal_natCast N
-    have hraw_eq : ∀ N, condExpOrliczRaw μ hm (gN N) =ᵐ[μ.restrict (A ∩ D n)] ν[gN N | m] :=
-      fun N ↦ by
-        rw [← hrest_eq]
-        exact ae_restrict_of_ae (condExpOrliczRaw_ae_eq_restrict_of_integrable μ hm (hgN_int N))
-    have hmono_ae : ∀ᵐ x ∂μ.restrict (A ∩ D n),
-        Monotone (fun N ↦ ENNReal.ofReal (condExpOrliczRaw μ hm (gN N) x)) := by
-      have hstep : ∀ N, ∀ᵐ x ∂μ.restrict (A ∩ D n),
-          ENNReal.ofReal (condExpOrliczRaw μ hm (gN N) x) ≤
-            ENNReal.ofReal (condExpOrliczRaw μ hm (gN (N + 1)) x) := fun N ↦ by
-        have hle_g : gN N ≤ᵐ[ν] gN (N + 1) := Eventually.of_forall fun y ↦ by
-          refine ENNReal.toReal_mono
-            ((min_le_right (g y) ((N + 1 : ℕ) : ℝ≥0∞)).trans_lt
-              (ENNReal.natCast_lt_top (N + 1))).ne ?_
-          exact min_le_min_left (g y) (by exact_mod_cast Nat.le_succ N)
-        have hce_le : ν[gN N | m] ≤ᵐ[ν] ν[gN (N + 1) | m] :=
-          condExp_mono (hgN_int N) (hgN_int (N + 1)) hle_g
-        have hce_le' : ν[gN N | m] ≤ᵐ[μ.restrict (A ∩ D n)] ν[gN (N + 1) | m] := by
-          rw [← hrest_eq]
-          exact ae_restrict_of_ae hce_le
-        filter_upwards [hraw_eq N, hraw_eq (N + 1), hce_le'] with x hx1 hx2 hle
-        rw [hx1, hx2]
-        exact ENNReal.ofReal_le_ofReal hle
-      filter_upwards [ae_all_iff.2 hstep] with x hx
-      exact monotone_nat_of_le_succ hx
-    have hmeas_N : ∀ N, AEMeasurable
-        (fun x ↦ ENNReal.ofReal (condExpOrliczRaw μ hm (gN N) x)) (μ.restrict (A ∩ D n)) :=
-      fun N ↦
-        (ENNReal.measurable_ofReal.comp
-          ((stronglyMeasurable_condExpOrliczRaw μ hm (gN N)).mono hm).measurable).aemeasurable
-    have hN_eq : ∀ N, ∫⁻ x in A ∩ D n, ENNReal.ofReal (condExpOrliczRaw μ hm (gN N) x) ∂μ =
-        ∫⁻ x in A ∩ D n, min (g x) (N : ℝ≥0∞) ∂μ := fun N ↦ by
-      have hce_nonneg : 0 ≤ᵐ[ν] ν[gN N | m] :=
-        condExp_nonneg (Eventually.of_forall fun _ ↦ ENNReal.toReal_nonneg)
-      have hce_int : Integrable (ν[gN N | m]) (μ.restrict (A ∩ D n)) := by
-        rw [← hrest_eq]
-        exact integrable_condExp.integrableOn
-      have hce_nonneg' : 0 ≤ᵐ[μ.restrict (A ∩ D n)] ν[gN N | m] := by
-        rw [← hrest_eq]
-        exact ae_restrict_of_ae hce_nonneg
-      have hgN_int' : Integrable (gN N) (μ.restrict (A ∩ D n)) := by
-        rw [← hrest_eq]
-        exact (hgN_int N).integrableOn
-      calc ∫⁻ x in A ∩ D n, ENNReal.ofReal (condExpOrliczRaw μ hm (gN N) x) ∂μ
-          = ∫⁻ x in A ∩ D n, ENNReal.ofReal (ν[gN N | m] x) ∂μ :=
-            lintegral_congr_ae ((hraw_eq N).mono fun _ hx ↦ by dsimp only; rw [hx])
-        _ = ENNReal.ofReal (∫ x in A ∩ D n, ν[gN N | m] x ∂μ) :=
-            (ofReal_integral_eq_lintegral_ofReal hce_int hce_nonneg').symm
-        _ = ENNReal.ofReal (∫ x in A ∩ D n, ν[gN N | m] x ∂ν) := by rw [← hrest_eq]
-        _ = ENNReal.ofReal (∫ x in A ∩ D n, gN N x ∂ν) := by
-            rw [setIntegral_condExp hm (hgN_int N) (hA.inter (hD_m n))]
-        _ = ENNReal.ofReal (∫ x in A ∩ D n, gN N x ∂μ) := by rw [hrest_eq]
-        _ = ∫⁻ x in A ∩ D n, ENNReal.ofReal (gN N x) ∂μ :=
-            ofReal_integral_eq_lintegral_ofReal hgN_int'
-              (Eventually.of_forall fun _ ↦ ENNReal.toReal_nonneg)
-        _ = ∫⁻ x in A ∩ D n, min (g x) (N : ℝ≥0∞) ∂μ := by
-            refine lintegral_congr fun x ↦ ?_
-            exact ENNReal.ofReal_toReal
-              ((min_le_right (g x) (N : ℝ≥0∞)).trans_lt (ENNReal.natCast_lt_top N)).ne
-    have hmin_meas : ∀ N : ℕ, AEMeasurable (fun x ↦ min (g x) (N : ℝ≥0∞)) (μ.restrict (A ∩ D n)) :=
-      fun _ ↦ (hg.mono_measure Measure.restrict_le_self).min aemeasurable_const
-    have hmin_mono : ∀ᵐ x ∂μ.restrict (A ∩ D n), Monotone (fun N : ℕ ↦ min (g x) (N : ℝ≥0∞)) :=
-      Eventually.of_forall fun x N₁ N₂ hN ↦ min_le_min_left (g x) (by exact_mod_cast hN)
-    calc ∫⁻ x in A ∩ D n, condExpENNReal μ hm g x ∂μ
-        = ⨆ N : ℕ, ∫⁻ x in A ∩ D n, ENNReal.ofReal (condExpOrliczRaw μ hm (gN N) x) ∂μ :=
-          lintegral_iSup' hmeas_N hmono_ae
-      _ = ⨆ N : ℕ, ∫⁻ x in A ∩ D n, min (g x) (N : ℝ≥0∞) ∂μ := by
-          congr 1; ext N; exact hN_eq N
-      _ = ∫⁻ x in A ∩ D n, ⨆ N : ℕ, min (g x) (N : ℝ≥0∞) ∂μ :=
-          (lintegral_iSup' hmin_meas hmin_mono).symm
-      _ = ∫⁻ x in A ∩ D n, g x ∂μ := lintegral_congr fun x ↦ iSup_min_nat_eq (g x)
-  have hA_eq : A = ⋃ n, A ∩ D n := by
-    rw [← Set.inter_iUnion, iUnion_disjointed, iUnion_spanningSets, Set.inter_univ]
-  have hdisj : Pairwise (Function.onFun Disjoint fun n ↦ A ∩ D n) :=
-    (disjoint_disjointed S).mono fun _ _ h ↦ h.mono Set.inter_subset_right Set.inter_subset_right
-  have hAD_m0 : ∀ n, MeasurableSet[m₀] (A ∩ D n) := fun n ↦ hA_m0.inter (hD_m0 n)
-  conv_lhs => rw [hA_eq]
-  conv_rhs => rw [hA_eq]
-  rw [lintegral_iUnion hAD_m0 hdisj, lintegral_iUnion hAD_m0 hdisj]
-  exact tsum_congr hpiece
-
-private lemma ae_le_of_forall_setLIntegral_eq_trim {α : Type*} {m m₀ : MeasurableSpace α}
-    (μ : @Measure α m₀) (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)]
-    {f₁ f₂ : α → ℝ≥0∞} (hf₁ : Measurable[m] f₁) (hf₂ : Measurable[m] f₂)
-    (heq : ∀ A : Set α, MeasurableSet[m] A → ∫⁻ x in A, f₁ x ∂μ = ∫⁻ x in A, f₂ x ∂μ) :
-    f₁ ≤ᵐ[μ] f₂ := by
-  let S := spanningSets (μ.trim hm)
-  have hS_m : ∀ k, MeasurableSet[m] (S k) := fun k ↦ measurableSet_spanningSets (μ.trim hm) k
-  have hS_fin : ∀ k, μ (S k) < ∞ := fun k ↦
-    (le_trim hm).trans_lt (measure_spanningSets_lt_top (μ.trim hm) k)
-  let B : ℕ → ℕ → Set α := fun k n ↦ S k ∩ {x | f₂ x ≤ (n : ℝ≥0∞)} ∩ {x | f₂ x < f₁ x}
-  have hB_m : ∀ k n, MeasurableSet[m] (B k n) := fun k n ↦
-    ((hS_m k).inter (hf₂ measurableSet_Iic)).inter (measurableSet_lt hf₂ hf₁)
-  have hB_zero : ∀ k n, μ (B k n) = 0 := fun k n ↦ by
-    have hfin : ∫⁻ x in B k n, f₂ x ∂μ < ∞ := by
-      calc ∫⁻ x in B k n, f₂ x ∂μ
-          ≤ ∫⁻ _ in B k n, (n : ℝ≥0∞) ∂μ :=
-            setLIntegral_mono' (hm _ (hB_m k n)) fun _ hx ↦ hx.1.2
-        _ = (n : ℝ≥0∞) * μ (B k n) := setLIntegral_const _ _
-        _ ≤ (n : ℝ≥0∞) * μ (S k) :=
-            mul_le_mul_right (measure_mono (Set.inter_subset_left.trans Set.inter_subset_left)) _
-        _ < ∞ := ENNReal.mul_lt_top (ENNReal.natCast_lt_top n) (hS_fin k)
-    have hle : f₂ ≤ᵐ[μ.restrict (B k n)] f₁ :=
-      (ae_restrict_iff' (hm _ (hB_m k n))).2 (Eventually.of_forall fun _ hx ↦ hx.2.le)
-    have hae_eq : f₂ =ᵐ[μ.restrict (B k n)] f₁ :=
-      ae_eq_of_ae_le_of_lintegral_le hle hfin.ne
-        (hf₁.mono hm le_rfl).aemeasurable (heq (B k n) (hB_m k n)).le
-    have hfalse : ∀ᵐ x ∂μ.restrict (B k n), False := by
-      filter_upwards [hae_eq, self_mem_ae_restrict (hm _ (hB_m k n))] with x hx hmem
-      exact hmem.2.ne hx
-    exact (ae_restrict_iff' (hm _ (hB_m k n))).1 hfalse |> fun h ↦ by
-      simpa [ae_iff] using h
-  have hcov : {x | ¬ f₁ x ≤ f₂ x} ⊆ ⋃ k, ⋃ n, B k n := by
-    intro x hx
-    have hlt : f₂ x < f₁ x := not_le.1 hx
-    have hlt_top : f₂ x < ∞ := hlt.trans_le le_top
-    obtain ⟨k, hk⟩ := Set.mem_iUnion.1 (iUnion_spanningSets (μ.trim hm) ▸ Set.mem_univ x)
-    obtain ⟨n, hn⟩ := exists_nat_ge (f₂ x).toReal
-    have hf₂n : f₂ x ≤ (n : ℝ≥0∞) := by
-      rw [← ENNReal.ofReal_toReal hlt_top.ne, ← ENNReal.ofReal_natCast]
-      exact ENNReal.ofReal_le_ofReal hn
-    exact Set.mem_iUnion.2 ⟨k, Set.mem_iUnion.2 ⟨n, ⟨hk, hf₂n⟩, hlt⟩⟩
-  rw [Filter.EventuallyLE, ae_iff]
-  exact measure_mono_null hcov (measure_iUnion_null fun k ↦ measure_iUnion_null (hB_zero k))
-
-private lemma ae_eq_of_forall_setLIntegral_eq_trim {α : Type*} {m m₀ : MeasurableSpace α}
-    (μ : @Measure α m₀) (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)]
-    {f₁ f₂ : α → ℝ≥0∞} (hf₁ : Measurable[m] f₁) (hf₂ : Measurable[m] f₂)
-    (heq : ∀ A : Set α, MeasurableSet[m] A → ∫⁻ x in A, f₁ x ∂μ = ∫⁻ x in A, f₂ x ∂μ) :
-    f₁ =ᵐ[μ] f₂ :=
-  (ae_le_of_forall_setLIntegral_eq_trim μ hm hf₁ hf₂ heq).antisymm
-    (ae_le_of_forall_setLIntegral_eq_trim μ hm hf₂ hf₁ fun A hA ↦ (heq A hA).symm)
-
-/-- When `g : α → ℝ≥0∞` is a.e. finite and its real part `(g ·).toReal` is integrable,
-`condExpENNReal μ hm g` agrees `μ`-a.e. with `ENNReal.ofReal (μ[fun y ↦ (g y).toReal | m] ·)`. -/
-theorem condExpENNReal_ae_eq_of_integrable {α : Type*} {m m₀ : MeasurableSpace α}
-    (μ : @Measure α m₀) (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)]
-    {g : α → ℝ≥0∞} (hg_meas : AEMeasurable g μ) (hg_lt : ∀ᵐ x ∂μ, g x < ∞)
-    (hg_int : Integrable (fun x ↦ (g x).toReal) μ) :
-    condExpENNReal μ hm g =ᵐ[μ] fun x ↦ ENNReal.ofReal (μ[fun y ↦ (g y).toReal | m] x) := by
-  refine ae_eq_of_forall_setLIntegral_eq_trim μ hm
-    (measurable_condExpENNReal μ hm g)
-    (ENNReal.measurable_ofReal.comp stronglyMeasurable_condExp.measurable) fun A hA ↦ ?_
-  rw [setLIntegral_condExpENNReal μ hm hg_meas hA]
-  have hce_nonneg : 0 ≤ᵐ[μ.restrict A] μ[fun y ↦ (g y).toReal | m] :=
-    ae_restrict_of_ae (condExp_nonneg (Eventually.of_forall fun _ ↦ ENNReal.toReal_nonneg))
-  calc ∫⁻ x in A, g x ∂μ
-      = ∫⁻ x in A, ENNReal.ofReal (g x).toReal ∂μ :=
-        lintegral_congr_ae ((ae_restrict_of_ae hg_lt).mono fun _ hx ↦
-          (ENNReal.ofReal_toReal hx.ne).symm)
-    _ = ENNReal.ofReal (∫ x in A, (g x).toReal ∂μ) :=
-        (ofReal_integral_eq_lintegral_ofReal hg_int.integrableOn
-          (Eventually.of_forall fun _ ↦ ENNReal.toReal_nonneg)).symm
-    _ = ENNReal.ofReal (∫ x in A, μ[fun y ↦ (g y).toReal | m] x ∂μ) := by
-        rw [setIntegral_condExp hm hg_int hA]
-    _ = ∫⁻ x in A, ENNReal.ofReal (μ[fun y ↦ (g y).toReal | m] x) ∂μ :=
-        ofReal_integral_eq_lintegral_ofReal integrable_condExp.integrableOn hce_nonneg
-
-/-- Wherever the extended conditional expectation `condExpENNReal μ hm g` vanishes, `g` vanishes
+/-- Wherever the extended conditional expectation `μ⁻[g | m]` vanishes, `g` vanishes
 `μ`-almost everywhere. -/
-theorem ae_eq_zero_of_condExpENNReal_eq_zero {α : Type*} {m m₀ : MeasurableSpace α}
+theorem ae_eq_zero_of_condLExp_eq_zero {α : Type*} {m m₀ : MeasurableSpace α}
     (μ : @Measure α m₀) (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)]
     {g : α → ℝ≥0∞} (hg : AEMeasurable g μ) :
-    ∀ᵐ x ∂μ, condExpENNReal μ hm g x = 0 → g x = 0 := by
-  let A : Set α := {x | condExpENNReal μ hm g x = 0}
+    ∀ᵐ x ∂μ, μ⁻[g | m] x = 0 → g x = 0 := by
+  let A : Set α := {x | μ⁻[g | m] x = 0}
   have hA_m : MeasurableSet[m] A :=
-    measurable_condExpENNReal μ hm g (measurableSet_singleton 0)
+    measurable_condLExp m μ g (measurableSet_singleton 0)
   have hzero : ∫⁻ x in A, g x ∂μ = 0 := by
-    rw [← setLIntegral_condExpENNReal μ hm hg hA_m]
-    calc ∫⁻ x in A, condExpENNReal μ hm g x ∂μ
+    rw [← setLIntegral_condLExp hm μ g hA_m]
+    calc ∫⁻ x in A, μ⁻[g | m] x ∂μ
         = ∫⁻ _ in A, (0 : ℝ≥0∞) ∂μ :=
           setLIntegral_congr_fun (hm _ hA_m) fun _ hx ↦ hx
       _ = 0 := lintegral_zero
   have hae : g =ᵐ[μ.restrict A] 0 := (lintegral_eq_zero_iff' hg.restrict).1 hzero
   exact (ae_restrict_iff' (hm _ hA_m)).1 hae
-
-/-- Conditioning on the full `σ`-algebra leaves any measurable `[0, ∞]`-valued function unchanged
-almost everywhere. -/
-theorem condExpENNReal_ae_eq_self {α : Type*} {m₀ : MeasurableSpace α}
-    (μ : @Measure α m₀) [SigmaFinite (μ.trim (le_refl m₀))]
-    {g : α → ℝ≥0∞} (hg : Measurable g) :
-    condExpENNReal μ le_rfl g =ᵐ[μ] g :=
-  ae_eq_of_forall_setLIntegral_eq_trim μ le_rfl (measurable_condExpENNReal μ le_rfl g) hg
-    fun _ hA ↦ setLIntegral_condExpENNReal μ le_rfl hg.aemeasurable hA
-
-/-- On a Dirac point mass at `a`, `condExpENNReal` evaluates to `g a` at `a` (including `∞`). -/
-theorem condExpENNReal_dirac_apply {α : Type*} [MeasurableSpace α]
-    (a : α) {g : α → ℝ≥0∞} (hg : Measurable g) :
-    condExpENNReal (Measure.dirac a) le_rfl g a = g a := by
-  have hae := condExpENNReal_ae_eq_self (Measure.dirac a) hg
-  exact (ae_dirac_iff
-    (measurableSet_eq_fun (measurable_condExpENNReal (Measure.dirac a) le_rfl g) hg)).1 hae
-
-/-- On a Dirac point mass on `Unit`, `condExpENNReal` evaluates to `g` pointwise (including `∞`). -/
-theorem condExpENNReal_dirac_unit (g : Unit → ℝ≥0∞) :
-    condExpENNReal (Measure.dirac ()) le_rfl g = g := by
-  funext u
-  cases u
-  exact condExpENNReal_dirac_apply () (measurable_of_countable g)
 
 end ExtendedCondExp
 
@@ -591,10 +293,10 @@ section LocalKotheDuality
 private lemma youngComplement_eq_iSup_rat {Φ : ℝ≥0 → ℝ≥0∞} (hΦ : IsYoungFunction Φ) (s : ℝ≥0) :
     youngComplement Φ s =
       ⨆ q : {r : ℚ // 0 ≤ r ∧ Φ (Real.toNNReal (r : ℝ)) < ∞},
-        ((Real.toNNReal (q.1 : ℝ) : ℝ≥0∞) * (s : ℝ≥0∞) - Φ (Real.toNNReal (q.1 : ℝ))) := by
+        ((Real.toNNReal (q.val : ℝ) : ℝ≥0∞) * (s : ℝ≥0∞) - Φ (Real.toNNReal (q.val : ℝ))) := by
   refine le_antisymm ?_ (iSup_le fun q ↦ by
     rw [youngComplement_apply]
-    exact le_iSup (fun t : ℝ≥0 ↦ (t : ℝ≥0∞) * (s : ℝ≥0∞) - Φ t) (Real.toNNReal (q.1 : ℝ)))
+    exact le_iSup (fun t : ℝ≥0 ↦ (t : ℝ≥0∞) * (s : ℝ≥0∞) - Φ t) (Real.toNNReal (q.val : ℝ)))
   rw [youngComplement_apply]
   refine iSup_le fun t ↦ ?_
   by_cases hΦt : Φ t = ∞
@@ -616,7 +318,7 @@ private lemma youngComplement_eq_iSup_rat {Φ : ℝ≥0 → ℝ≥0∞} (hΦ : I
     have h1 : (0 : ℝ) ≤ 1 - 1 / ((n : ℝ) + 2) := by
       have : (1 : ℝ) / ((n : ℝ) + 2) ≤ 1 := div_le_one_of_le₀ (by linarith) (by positivity)
       linarith
-    have h0 : (0 : ℝ) ≤ (t : ℝ) * (1 - 1 / ((n : ℝ) + 2)) := mul_nonneg t.2 h1
+    have h0 : (0 : ℝ) ≤ (t : ℝ) * (1 - 1 / ((n : ℝ) + 2)) := mul_nonneg t.val_nonneg h1
     exact_mod_cast (h0.trans_lt (hq_lo n)).le
   have hq_le_t : ∀ n, Real.toNNReal (q n : ℝ) ≤ t := fun n ↦ by
     rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ (Rat.cast_nonneg.2 (hq_nonneg n))]
@@ -656,7 +358,7 @@ private lemma youngComplement_eq_iSup_rat {Φ : ℝ≥0 → ℝ≥0∞} (hΦ : I
   refine le_of_tendsto hsub_tend (Eventually.of_forall fun n ↦ ?_)
   exact le_iSup
     (fun r : {r : ℚ // 0 ≤ r ∧ Φ (Real.toNNReal (r : ℝ)) < ∞} ↦
-      ((Real.toNNReal (r.1 : ℝ) : ℝ≥0∞) * (s : ℝ≥0∞) - Φ (Real.toNNReal (r.1 : ℝ))))
+      ((Real.toNNReal (r.val : ℝ) : ℝ≥0∞) * (s : ℝ≥0∞) - Φ (Real.toNNReal (r.val : ℝ))))
     ⟨q n, hq_nonneg n, hq_Φ_lt n⟩
 
 private noncomputable def kothePickMax {α : Type*} (Φ : ℝ≥0 → ℝ≥0∞) (q : ℕ → ℝ≥0) (s : α → ℝ≥0) :
@@ -966,13 +668,13 @@ theorem memOrlicz_indicator_of_forall_integrable_mul {α 𝕜 : Type*} [RCLike �
     ⟨⟨0, le_rfl, by simp [hΦ.map_zero]⟩⟩
   obtain ⟨e, he_surj⟩ :=
     exists_surjective_nat {r : ℚ // 0 ≤ r ∧ Φ (Real.toNNReal (r : ℝ)) < ∞}
-  let q : ℕ → ℝ≥0 := fun n ↦ Real.toNNReal ((e n).1 : ℝ)
-  have hq_lt : ∀ n, Φ (q n) < ∞ := fun n ↦ (e n).2.2
+  let q : ℕ → ℝ≥0 := fun n ↦ Real.toNNReal ((e n).val : ℝ)
+  have hq_lt : ∀ n, Φ (q n) < ∞ := fun n ↦ (e n).property.2
   have hcompl_eq : ∀ r : ℝ≥0, youngComplement Φ r =
       ⨆ n : ℕ, ((q n : ℝ≥0∞) * (r : ℝ≥0∞) - Φ (q n)) := fun r ↦ by
     rw [youngComplement_eq_iSup_rat hΦ r]
     exact (he_surj.iSup_comp (fun x : {r : ℚ // 0 ≤ r ∧ Φ (Real.toNNReal (r : ℝ)) < ∞} ↦
-      ((Real.toNNReal (x.1 : ℝ) : ℝ≥0∞) * (r : ℝ≥0∞) - Φ (Real.toNNReal (x.1 : ℝ))))).symm
+      ((Real.toNNReal (x.val : ℝ) : ℝ≥0∞) * (r : ℝ≥0∞) - Φ (Real.toNNReal (x.val : ℝ))))).symm
   let s : α → ℝ≥0 := fun y ↦ ‖u y‖₊ / M
   have hs_meas : Measurable[m₀] s := hu.nnNorm.div_const M
   have hN_bound : ∀ N : ℕ,
@@ -1021,7 +723,7 @@ theorem memOrlicz_indicator_of_forall_integrable_mul {α 𝕜 : Type*} [RCLike �
       by_cases hI1 : I ≤ 1
       · have hnorm_le : eLuxemburgNorm Φ gR μ ≤ 1 :=
           (eLuxemburgNorm_le_one_iff hΦ hgR_aes).2 (hgR_mod ▸ hI1)
-        have hM_mul := (hbound gR hgR_mem fun _ ↦ (gNN _).2).trans
+        have hM_mul := (hbound gR hgR_mem fun _ ↦ (gNN _).val_nonneg).trans
           (mul_le_mul_right hnorm_le (M : ℝ≥0∞))
         rw [mul_one] at hM_mul
         calc ∫⁻ y in S,
@@ -1061,8 +763,9 @@ theorem memOrlicz_indicator_of_forall_integrable_mul {α 𝕜 : Type*} [RCLike �
           (eLuxemburgNorm_le_one_iff hΦ hθgR_aes).2 hθ_mod
         have hθ_mem : MemOrlicz Φ θgR μ :=
           memOrlicz_iff.2 ⟨hθgR_aes, hθ_norm.trans_lt ENNReal.one_lt_top⟩
-        have hθ_bound := (hbound θgR hθ_mem fun y ↦ mul_nonneg θ.2 (gNN y).2).trans
-          (mul_le_mul_right hθ_norm (M : ℝ≥0∞))
+        have hθ_bound :=
+          (hbound θgR hθ_mem fun y ↦ mul_nonneg θ.val_nonneg (gNN y).val_nonneg).trans
+            (mul_le_mul_right hθ_norm (M : ℝ≥0∞))
         rw [mul_one] at hθ_bound
         have hθ_pull : (θ : ℝ≥0∞) * ∫⁻ y in S, ENNReal.ofReal ‖u y‖ * ENNReal.ofReal (gR y) ∂μ ≤
             (M : ℝ≥0∞) := by
@@ -1121,13 +824,13 @@ theorem memOrlicz_indicator_of_forall_integrable_mul {α 𝕜 : Type*} [RCLike �
       ⨆ j : Fin N, ((q j : ℝ≥0∞) * (s y : ℝ≥0∞) - Φ (q j)) := fun N₁ N₂ hN y ↦
     iSup_le fun j ↦
       le_iSup (fun k : Fin N₂ ↦ (q k : ℝ≥0∞) * (s y : ℝ≥0∞) - Φ (q k))
-        ⟨j.1, lt_of_lt_of_le j.2 hN⟩
+        ⟨j.val, lt_of_lt_of_le j.isLt hN⟩
   have hsup_all : ∀ y,
       (⨆ N : ℕ, ⨆ j : Fin N, ((q j : ℝ≥0∞) * (s y : ℝ≥0∞) - Φ (q j))) =
         youngComplement Φ (s y) := fun y ↦ by
     rw [hcompl_eq (s y)]
     refine le_antisymm (iSup_le fun N ↦ iSup_le fun j ↦
-      le_iSup (fun n : ℕ ↦ (q n : ℝ≥0∞) * (s y : ℝ≥0∞) - Φ (q n)) j.1)
+      le_iSup (fun n : ℕ ↦ (q n : ℝ≥0∞) * (s y : ℝ≥0∞) - Φ (q n)) j.val)
       (iSup_le fun n ↦ ?_)
     exact le_iSup_of_le (n + 1)
       (le_iSup (fun j : Fin (n + 1) ↦ (q j : ℝ≥0∞) * (s y : ℝ≥0∞) - Φ (q j))

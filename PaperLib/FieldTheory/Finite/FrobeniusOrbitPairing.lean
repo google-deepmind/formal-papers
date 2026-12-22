@@ -6,7 +6,8 @@ public import Mathlib.FieldTheory.Minpoly.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 import Mathlib.GroupTheory.FiniteAbelian.Duality
-import TauCeti.FieldTheory.Finite.MinpolyOrbit
+import TauCeti.FieldTheory.Finite.Minpoly.Orbit
+import TauCeti.Algebra.GroupWithZero.Basic
 
 /-!
 # Frobenius Orbits, Relative Norms, Orbit Pairings, and Discrete Fourier Orthogonality
@@ -840,10 +841,10 @@ noncomputable def frobeniusOrbitEquivDual {M : Type*} [CommMonoid M] (e : M ≃*
     (q n : ℕ) :
     {s : Finset M // ∃ x, s = frobeniusOrbit q n x} ≃
       {t : Finset (M →* ℂ) // ∃ ξ, t = dualFrobeniusOrbit q n ξ} where
-  toFun s := ⟨s.1.map e.toEquiv.toEmbedding, by
-    rcases s.2 with ⟨x, hx⟩; exact ⟨e x, by rw [hx, map_frobeniusOrbit]⟩⟩
-  invFun t := ⟨t.1.map e.symm.toEquiv.toEmbedding, by
-    rcases t.2 with ⟨ξ, ht⟩
+  toFun s := ⟨s.val.map e.toEquiv.toEmbedding, by
+    rcases s.property with ⟨x, hx⟩; exact ⟨e x, by rw [hx, map_frobeniusOrbit]⟩⟩
+  invFun t := ⟨t.val.map e.symm.toEquiv.toEmbedding, by
+    rcases t.property with ⟨ξ, ht⟩
     have h1 := map_frobeniusOrbit e q n (e.symm ξ); rw [e.apply_symm_apply] at h1
     exact ⟨e.symm ξ, by rw [ht, ← h1]; ext x; simp⟩⟩
   left_inv s := by ext x; simp
@@ -851,11 +852,11 @@ noncomputable def frobeniusOrbitEquivDual {M : Type*} [CommMonoid M] (e : M ≃*
 
 @[simp] theorem frobeniusOrbitEquivDual_apply {M : Type*} [CommMonoid M] (e : M ≃* (M →* ℂ))
     (q n : ℕ) (s : {s : Finset M // ∃ x, s = frobeniusOrbit q n x}) :
-    (frobeniusOrbitEquivDual e q n s).1 = s.1.map e.toEquiv.toEmbedding := by rfl
+    (frobeniusOrbitEquivDual e q n s).val = s.val.map e.toEquiv.toEmbedding := by rfl
 
 theorem card_frobeniusOrbitEquivDual {M : Type*} [CommMonoid M] (e : M ≃* (M →* ℂ))
     (q n : ℕ) (s : {s : Finset M // ∃ x, s = frobeniusOrbit q n x}) :
-    (frobeniusOrbitEquivDual e q n s).1.card = s.1.card := by simp [frobeniusOrbitEquivDual]
+    (frobeniusOrbitEquivDual e q n s).val.card = s.val.card := by simp [frobeniusOrbitEquivDual]
 
 end FrobeniusEquivariantDuality
 

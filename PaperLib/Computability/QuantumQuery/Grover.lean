@@ -915,10 +915,10 @@ private lemma epoch_mgf_bound {Ω : Type*} [Fintype Ω]
       rw [hp]; positivity
   have h15 : (15 / 16 : ℝ) ^ T ≤ Real.exp ((T : ℝ) * (-(1 / 16 : ℝ))) :=
     (pow_le_pow_left₀ (by norm_num) (by linarith [Real.add_one_le_exp (-(1 / 16 : ℝ))]) T).trans_eq
-      (Real.exp_nat_mul _ T).symm
+      (Real.exp_natCast_mul T _).symm
   have h43 : (4 / 3 : ℝ) ^ (2 * r_min) ≤ Real.exp (((2 * r_min : ℕ) : ℝ) * (1 / 3 : ℝ)) :=
     (pow_le_pow_left₀ (by norm_num) (by linarith [Real.add_one_le_exp (1 / 3 : ℝ)])
-      (2 * r_min)).trans_eq (Real.exp_nat_mul _ (2 * r_min)).symm
+      (2 * r_min)).trans_eq (Real.exp_natCast_mul (2 * r_min) _).symm
   calc (P_step^[T] ind) ω ≤ (P_step^[T] pot) ω := hiter_mono T ω
     _ ≤ (15 / 16 : ℝ) ^ T * pot ω := hiter_pot T ω
     _ ≤ (15 / 16 : ℝ) ^ T * (4 / 3 : ℝ) ^ (2 * r_min) :=
@@ -1162,7 +1162,7 @@ private lemma multi_epoch_markov_bound {Ω : Type*} [Fintype Ω]
     calc ((P_scale h)^[T_scale h] _) ω
         ≤ Real.exp (-(T_scale h : ℝ) / 16 + (2 / 3 : ℝ) * (2 ^ h : ℕ)) := hmgf
       _ ≤ Real.exp (((8 + h : ℕ) : ℝ) * (-(1 / 2 : ℝ))) := Real.exp_le_exp.mpr hexp_le
-      _ = (Real.exp (-(1 / 2 : ℝ))) ^ (8 + h) := Real.exp_nat_mul _ (8 + h)
+      _ = (Real.exp (-(1 / 2 : ℝ))) ^ (8 + h) := Real.exp_natCast_mul (8 + h) _
       _ ≤ (2 / 3 : ℝ) ^ (8 + h) := pow_le_pow_left₀ (Real.exp_nonneg _) hexp_half (8 + h)
   have hchain_bound : ∀ k,
       (∀ ω, 0 ≤ epochIter probStep k failInd ω ∧ epochIter probStep k failInd ω ≤ 1) ∧

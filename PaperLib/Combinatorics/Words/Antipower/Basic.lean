@@ -182,8 +182,8 @@ lemma wordBlock_flatten_ofFn {k n : ℕ} {f : Fin k → List α}
     · simp only [Fin.val_zero, wordBlock_zero_right, ofFn_succ, flatten_cons]
       rw [take_left' (hf 0)]
     · intro j
-      have hdrop : ((ofFn f).flatten).drop ((j.1 + 1) * n) =
-          ((ofFn (fun t : Fin k ↦ f t.succ)).flatten).drop (j.1 * n) := by
+      have hdrop : ((ofFn f).flatten).drop ((j.val + 1) * n) =
+          ((ofFn (fun t : Fin k ↦ f t.succ)).flatten).drop (j.val * n) := by
         rw [ofFn_succ, flatten_cons, Nat.add_mul, Nat.one_mul, Nat.add_comm, ← drop_drop,
           drop_left' (hf 0)]
       simp only [wordBlock, Fin.val_succ, hdrop]
@@ -518,7 +518,7 @@ theorem not_isAntipower_card_pow_add_one (x : ℕ → α) (n : ℕ) :
     ¬ IsAntipower (Fintype.card α ^ n + 1) (infPrefix x ((Fintype.card α ^ n + 1) * n)) := by
   rw [isAntipower_infPrefix_iff]
   intro hinj
-  let g : Fin (Fintype.card α ^ n + 1) → (Fin n → α) := fun i j ↦ x (i.1 * n + j.1)
+  let g : Fin (Fintype.card α ^ n + 1) → (Fin n → α) := fun i j ↦ x (i.val * n + j.val)
   have hlt : Fintype.card (Fin n → α) < Fintype.card (Fin (Fintype.card α ^ n + 1)) := by
     simp only [Fintype.card_fun, Fintype.card_fin, Nat.lt_succ_self]
   obtain ⟨i₁, i₂, hne, hgeq⟩ := Fintype.exists_ne_map_eq_of_card_lt g hlt
@@ -621,21 +621,21 @@ theorem exists_infBlock_eq_sub_one_minNonAntipowerOrder (x : ℕ → α) (n : �
     omega
   simp only [Function.Injective, not_forall] at hnot
   obtain ⟨i, j, hij_eq, hij_ne⟩ := hnot
-  have hval_ne : i.1 ≠ j.1 := Fin.val_ne_of_ne hij_ne
-  suffices h : ∀ a b : Fin K, a.1 < b.1 → infBlock x n a = infBlock x n b →
+  have hval_ne : i.val ≠ j.val := Fin.val_ne_of_ne hij_ne
+  suffices h : ∀ a b : Fin K, a.val < b.val → infBlock x n a = infBlock x n b →
       ∃ c < K - 1, infBlock x n c = infBlock x n (K - 1) by
     rcases Nat.lt_or_gt_of_ne hval_ne with hlt | hgt
     · exact h i j hlt hij_eq
     · exact h j i hgt hij_eq.symm
   intro a b hab hblk
-  have hb : b.1 = K - 1 := by
+  have hb : b.val = K - 1 := by
     by_contra hne
-    have hb_lt : b.1 < K - 1 := by omega
-    have ha_lt : a.1 < K - 1 := by omega
-    have heq : (⟨a.1, ha_lt⟩ : Fin (K - 1)) = ⟨b.1, hb_lt⟩ := hinj_prev hblk
+    have hb_lt : b.val < K - 1 := by omega
+    have ha_lt : a.val < K - 1 := by omega
+    have heq : (⟨a.val, ha_lt⟩ : Fin (K - 1)) = ⟨b.val, hb_lt⟩ := hinj_prev hblk
     simp only [Fin.mk.injEq] at heq
     omega
-  exact ⟨a.1, by omega, hb ▸ hblk⟩
+  exact ⟨a.val, by omega, hb ▸ hblk⟩
 
 end MinNonAntipowerOrderFinite
 

@@ -7,7 +7,7 @@ public import TauCeti.Analysis.Complex.GrowthOrder
 
 import PaperLib.NumberTheory.ClassFieldHecke.StarkZeroBound
 import TauCeti.Analysis.Complex.GrowthOrder.Logarithmic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Analytic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Logarithm.DedekindZeta.Basic
 import TauCeti.NumberTheory.NumberField.DedekindZeta
@@ -62,6 +62,11 @@ standard Lean axioms
   `NumberField.dedekindZetaC_one_eq_zero`: canonical open-conjecture `Prop` predicates, equivalences
   under standard Lean axioms, conditional eliminators, and boundary sharpness at the simple pole
   $s = 1$.
+
+## References
+
+* Carlo Pagano, *The size of arboreal images, I: exponential lower bounds for PCF and
+  unicritical polynomials*, arXiv:2104.11175 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -380,13 +385,13 @@ private lemma norm_Gamma_le_exp_mul_log_of_half_le_re {z : ℂ} (hz : 1 / 2 ≤ 
   have hz_norm : (1 / 2 : ℝ) ≤ ‖z‖ := hz.trans (Complex.re_le_norm z)
   have hG0 : 0 < ‖Complex.Gamma z‖ :=
     norm_pos_iff.mpr (Complex.Gamma_ne_zero_of_re_pos (by linarith))
-  have harg : |z.arg| ≤ Real.pi - Real.pi / 2 := by
-    rw [show Real.pi - Real.pi / 2 = Real.pi / 2 by ring]
-    exact Complex.abs_arg_le_pi_div_two_iff.mpr (by linarith)
-  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := Real.pi / 2)
-    (half_pos Real.pi_pos) (half_lt_self Real.pi_pos) harg (norm_pos_iff.mp (by linarith))
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
-  have herr : 2 / ‖z‖ ≤ 4 := by rw [div_le_iff₀ (by linarith)]; linarith
+  have hst : |Real.log ‖Complex.Gamma z‖ - ((z.re - 1 / 2) * Real.log ‖z‖ -
+      z.im * z.arg - z.re + Real.log (2 * Real.pi) / 2)| < 1 / (6 * ‖z‖) := by
+    rw [← TauCeti.stirlingRemainder_re (Complex.mem_slitPlane_iff.mpr (Or.inl (by linarith)))]
+    exact (Complex.abs_re_le_norm _).trans_lt
+      (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg (by linarith)
+        (norm_pos_iff.mp (by linarith)))
+  have herr : 1 / (6 * ‖z‖) ≤ 1 := by rw [div_le_iff₀ (by linarith)]; linarith
   have hlog2pi : Real.log (2 * Real.pi) / 2 ≤ 2 := by
     have h2pi_le : 2 * Real.pi ≤ Real.exp 4 := by
       have h1 := Real.add_one_le_exp (2 : ℝ)
@@ -410,7 +415,7 @@ private lemma norm_Gamma_le_exp_mul_log_of_half_le_re {z : ℂ} (hz : 1 / 2 ≤ 
   have hlog2 := half_le_log_two_add_norm z
   rw [← Real.exp_log hG0]; refine Real.exp_le_exp.mpr ?_
   have hupper : Real.log ‖Complex.Gamma z‖ ≤ ‖z‖ * Real.log (2 + ‖z‖) + 6 := by
-    linarith [(abs_le.mp hst).2]
+    linarith [(abs_le.mp hst.le).2]
   nlinarith [norm_nonneg z]
 
 private lemma norm_Gammaℝ_le_exp_mul_log_of_one_le_re {z : ℂ} (hz : 1 ≤ z.re) :
@@ -519,11 +524,11 @@ private lemma exists_norm_dedekindXi_le_exp_of_two_le_re (K : Type*) [Field K] [
   have hGR : ‖Gammaℝ s‖ ^ nrRealPlaces K ≤ Real.exp ((13 * r₁) * U) := by
     refine (pow_le_pow_left₀ (norm_nonneg _)
       (norm_Gammaℝ_le_exp_mul_log_of_one_le_re (by linarith)) _).trans_eq ?_
-    rw [← Real.exp_nat_mul]; congr 1; dsimp [r₁, U]; ring
+    rw [← Real.exp_natCast_mul]; congr 1; dsimp [r₁, U]; ring
   have hGC : ‖Gammaℂ s‖ ^ nrComplexPlaces K ≤ Real.exp ((15 * r₂) * U) := by
     refine (pow_le_pow_left₀ (norm_nonneg _)
       (norm_Gammaℂ_le_exp_mul_log_of_one_le_re (by linarith)) _).trans_eq ?_
-    rw [← Real.exp_nat_mul]; congr 1; dsimp [r₂, U]; ring
+    rw [← Real.exp_natCast_mul]; congr 1; dsimp [r₂, U]; ring
   have hZ : ‖dedekindZeta K s‖ ≤ Real.exp ((2 * Real.log Z₂) * U) := by
     calc ‖dedekindZeta K s‖ ≤ Z₂ := norm_dedekindZeta_le_of_two_le_re K hs
       _ = Real.exp (Real.log Z₂) := (Real.exp_log (zero_lt_one.trans_le hZ₂_ge1)).symm
@@ -604,7 +609,7 @@ theorem orderLE_dedekindXi_one (K : Type*) [Field K] [NumberField K] :
           (by dsimp [U]; nlinarith [norm_nonneg s] : 1 + ‖s‖ ≤ 2 * U).trans
             (by linarith [Real.add_one_le_exp (2 * U)])
         exact (pow_le_pow_left₀ (by positivity) h1 2).trans_eq
-          (by rw [← Real.exp_nat_mul]; congr 1; ring)
+          (by rw [← Real.exp_natCast_mul]; congr 1; ring)
       have hM₀_exp : M₀ ≤ Real.exp ((2 * max (Real.log M₀) 0) * U) := by
         have hm1 : Real.log M₀ ≤ max (Real.log M₀) 0 := le_max_left _ _
         have hm2 : 0 ≤ max (Real.log M₀) 0 := le_max_right _ _
@@ -754,12 +759,12 @@ private lemma riemannHypothesis_of_ringEquiv {K₁ K₂ : Type*}
     (h : NumberField.RiemannHypothesis K₁) : NumberField.RiemannHypothesis K₂ := by
   let eO : 𝓞 K₁ ≃+* 𝓞 K₂ := NumberField.RingOfIntegers.mapRingEquiv e
   let eNZ : (Ideal (𝓞 K₁))⁰ ≃ (Ideal (𝓞 K₂))⁰ :=
-    { toFun := fun I ↦ ⟨Ideal.map (eO : 𝓞 K₁ →+* 𝓞 K₂) I.1, by
+    { toFun := fun I ↦ ⟨Ideal.map (eO : 𝓞 K₁ →+* 𝓞 K₂) I.val, by
         rw [← Ideal.absNorm_ne_zero_iff_mem_nonZeroDivisors, absNorm_map_ringEquiv,
-          Ideal.absNorm_ne_zero_iff_mem_nonZeroDivisors]; exact I.2⟩
-      invFun := fun J ↦ ⟨Ideal.map (eO.symm : 𝓞 K₂ →+* 𝓞 K₁) J.1, by
+          Ideal.absNorm_ne_zero_iff_mem_nonZeroDivisors]; exact I.property⟩
+      invFun := fun J ↦ ⟨Ideal.map (eO.symm : 𝓞 K₂ →+* 𝓞 K₁) J.val, by
         rw [← Ideal.absNorm_ne_zero_iff_mem_nonZeroDivisors, absNorm_map_ringEquiv,
-          Ideal.absNorm_ne_zero_iff_mem_nonZeroDivisors]; exact J.2⟩
+          Ideal.absNorm_ne_zero_iff_mem_nonZeroDivisors]; exact J.property⟩
       left_inv := fun ⟨I, _⟩ ↦ Subtype.ext (by
         dsimp only; rw [Ideal.map_map,
           show (eO.symm : 𝓞 K₂ →+* 𝓞 K₁).comp (eO : 𝓞 K₁ →+* 𝓞 K₂) = RingHom.id _ by ext; simp,
@@ -776,7 +781,7 @@ private lemma riemannHypothesis_of_ringEquiv {K₁ K₂ : Type*}
     rw [TauCeti.normCoeff_apply, TauCeti.normCoeff_apply]
     refine finsum_eq_of_bijective eNZ eNZ.bijective fun I ↦ ?_
     have hnorm : Ideal.absNorm ((eNZ I : Ideal (𝓞 K₂))) = Ideal.absNorm (I : Ideal (𝓞 K₁)) :=
-      absNorm_map_ringEquiv eO I.1
+      absNorm_map_ringEquiv eO I.val
     by_cases hI : Ideal.absNorm (I : Ideal (𝓞 K₁)) = n <;> simp [hnorm, hI]
   have heq : dedekindZetaC K₁ = dedekindZetaC K₂ := by
     rw [dedekindZetaC_def, dedekindZetaC_def, hdir]

@@ -64,6 +64,9 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   Hoboken, NJ, 2006, `doi:10.1002/047174882x`, ISBN `978-0-471-24195-9`.
 * A. Torkamani, J. Ebrahimi, P. Sadeghi, R. G. L. D'Oliveira, and M. Médard, *Optimal Binary
   Differential Privacy via Graphs* (2023).
+* Sahel Torkamani, Javad B. Ebrahimi, Parastoo Sadeghi, Rafael G. L. D'Oliveira, Muriel Médard,
+  *Optimal Binary Differential Privacy via Graphs*, arXiv:2310.20486 (2023) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -176,22 +179,22 @@ variable {V Q : Type*}
 
 /-- Restriction of a mechanism `M : V → Q → ℝ` to a vertex subset `A : Set V`. -/
 @[expose] def restrictKernel (M : V → Q → ℝ) (A : Set V) : A → Q → ℝ :=
-  fun u ↦ M u.1
+  fun u ↦ M u.val
 
 /-- Definitional expansion of `InformationTheory.restrictKernel`. -/
 theorem restrictKernel_def (M : V → Q → ℝ) (A : Set V) :
-    restrictKernel M A = fun u ↦ M u.1 := rfl
+    restrictKernel M A = fun u ↦ M u.val := rfl
 
 /-- Pointwise evaluation of `InformationTheory.restrictKernel`. -/
 @[simp, grind =]
 theorem restrictKernel_apply (M : V → Q → ℝ) (A : Set V) (u : A) (j : Q) :
-    restrictKernel M A u j = M u.1 j := rfl
+    restrictKernel M A u j = M u.val j := rfl
 
 /-- Restriction of a discrete Markov kernel to any subset is again a discrete Markov kernel. -/
 theorem IsDiscreteMarkovKernel.restrict [Fintype Q] {M : V → Q → ℝ}
     (hM : IsDiscreteMarkovKernel M) (A : Set V) :
     IsDiscreteMarkovKernel (restrictKernel M A) :=
-  fun u ↦ hM u.1
+  fun u ↦ hM u.val
 
 /-- A mechanism `M : V → Q → ℝ` is `(L, U)`-private on `G : SimpleGraph V` if for every
 adjacent pair `G.Adj u v` and every color `j : Q`, `M v j ∈ [L (M u j), U (M u j)]`. -/
@@ -419,7 +422,7 @@ color). -/
   classical
   exact if hw : w ∈ H then M' ⟨w, hw⟩ j
   else
-    let p : ℝ := sInf {y : ℝ | ∃ u : H, U^[G.dist w u.1] (M' u (T w)) = y}
+    let p : ℝ := sInf {y : ℝ | ∃ u : H, U^[G.dist w u.val] (M' u (T w)) = y}
     if j = T w then p else 1 - p
 
 /-- Definitional expansion of `InformationTheory.optimalLUExtension`. -/
@@ -429,7 +432,7 @@ theorem optimalLUExtension_def (G : SimpleGraph V) (T : V → Q) (U : ℝ → �
       classical
       exact if hw : w ∈ H then M' ⟨w, hw⟩ j
       else
-        let p : ℝ := sInf {y : ℝ | ∃ u : H, U^[G.dist w u.1] (M' u (T w)) = y}
+        let p : ℝ := sInf {y : ℝ | ∃ u : H, U^[G.dist w u.val] (M' u (T w)) = y}
         if j = T w then p else 1 - p := rfl
 
 /-- On vertices `w ∈ H`, `optimalLUExtension` reproduces `M'`. -/
@@ -446,14 +449,14 @@ theorem restrictKernel_optimalLUExtension (G : SimpleGraph V) (T : V → Q) (U :
     (H : Set V) (M' : H → Q → ℝ) :
     restrictKernel (optimalLUExtension G T U H M') H = M' := by
   ext u j
-  exact optimalLUExtension_of_mem G T U M' u.2 j
+  exact optimalLUExtension_of_mem G T U M' u.property j
 
 /-- On vertices `w ∉ H`, `optimalLUExtension` assigns to the true color `T w` the infimum
 `sInf {y | ∃ u : H, U^[G.dist w u.1] (M' u (T w)) = y}`. -/
 theorem optimalLUExtension_self_of_notMem (G : SimpleGraph V) (T : V → Q) (U : ℝ → ℝ)
     {H : Set V} (M' : H → Q → ℝ) {w : V} (hw : w ∉ H) :
     optimalLUExtension G T U H M' w (T w) =
-      sInf {y : ℝ | ∃ u : H, U^[G.dist w u.1] (M' u (T w)) = y} := by
+      sInf {y : ℝ | ∃ u : H, U^[G.dist w u.val] (M' u (T w)) = y} := by
   classical
   simp [optimalLUExtension, hw]
 
@@ -482,25 +485,25 @@ theorem optimalDPExtension_apply_of_notMem [Fintype Q]
     (G : SimpleGraph V) (T : V → Q) {ε δ : ℝ} (hε : 0 ≤ ε) (hδ0 : 0 ≤ δ) (hδ1 : δ < 1)
     {H : Set V} {M' : H → Q → ℝ} (hM' : IsDiscreteMarkovKernel M') {w : V} (hw : w ∉ H) :
     optimalDPExtension G T ε δ H M' w (T w) =
-      sInf {y : ℝ | ∃ u : H, dpUpperBound ε δ (G.dist w u.1) (M' u (T w)) = y} := by
+      sInf {y : ℝ | ∃ u : H, dpUpperBound ε δ (G.dist w u.val) (M' u (T w)) = y} := by
   rw [optimalDPExtension_def, optimalLUExtension_self_of_notMem G T (dpUpperFn ε δ) M' hw]
   congr 1
   ext y
   refine exists_congr fun u ↦ ?_
   rw [dpUpperFn_iterate_eq_dpUpperBound hε hδ0 hδ1
-    (isProbDist_mem_Icc (hM' u) (T w)) (G.dist w u.1)]
+    (isProbDist_mem_Icc (hM' u) (T w)) (G.dist w u.val)]
 
 private lemma sInf_targetSet_mem_Icc [Fintype Q]
     (G : SimpleGraph V) (T : V → Q) {L U : ℝ → ℝ} (hLU : IsSuitablePair L U)
     {H : Set V} (hHne : H.Nonempty) {M' : H → Q → ℝ} (hM' : IsDiscreteMarkovKernel M')
     (w : V) :
-    sInf {y : ℝ | ∃ u : H, U^[G.dist w u.1] (M' u (T w)) = y} ∈ Set.Icc (0 : ℝ) 1 := by
+    sInf {y : ℝ | ∃ u : H, U^[G.dist w u.val] (M' u (T w)) = y} ∈ Set.Icc (0 : ℝ) 1 := by
   rcases hHne with ⟨u₀, hu₀⟩
-  let S : Set ℝ := {y : ℝ | ∃ u : H, U^[G.dist w u.1] (M' u (T w)) = y}
+  let S : Set ℝ := {y : ℝ | ∃ u : H, U^[G.dist w u.val] (M' u (T w)) = y}
   have hSne : S.Nonempty := ⟨U^[G.dist w u₀] (M' ⟨u₀, hu₀⟩ (T w)), ⟨u₀, hu₀⟩, rfl⟩
   have hS : ∀ y ∈ S, y ∈ Set.Icc (0 : ℝ) 1 := by
     rintro y ⟨u, rfl⟩
-    exact hLU.iterate_mem_Icc_right (G.dist w u.1)
+    exact hLU.iterate_mem_Icc_right (G.dist w u.val)
       (isProbDist_mem_Icc (hM' u) (T w))
   have hbdd : BddBelow S := ⟨0, fun y hy ↦ (hS y hy).1⟩
   have ⟨y₀, hy₀⟩ := hSne
@@ -531,8 +534,8 @@ private lemma isDiscreteMarkovKernel_optimalLUExtension [Fintype Q] (hQ : Fintyp
 private lemma forall_color_le_iterate_on_H [Fintype Q] (hQ : Fintype.card Q = 2)
     (G : SimpleGraph V) {L U : ℝ → ℝ} (hLU : IsSuitablePair L U)
     {H : Set V} {M' : H → Q → ℝ} (hM' : IsDiscreteMarkovKernel M') {j₀ : Q}
-    (hcond : ∀ u v : H, M' u j₀ ≤ U^[G.dist u.1 v.1] (M' v j₀)) :
-    ∀ u v : H, ∀ j : Q, M' u j ≤ U^[G.dist u.1 v.1] (M' v j) := by
+    (hcond : ∀ u v : H, M' u j₀ ≤ U^[G.dist u.val v.val] (M' v j₀)) :
+    ∀ u v : H, ∀ j : Q, M' u j ≤ U^[G.dist u.val v.val] (M' v j) := by
   obtain ⟨j₁, hne⟩ := Fintype.exists_ne_of_one_lt_card (by omega : 1 < Fintype.card Q) j₀
   intro u v j
   rcases eq_or_eq_of_card_eq_two hQ hne j with rfl | rfl
@@ -540,31 +543,31 @@ private lemma forall_color_le_iterate_on_H [Fintype Q] (hQ : Fintype.card Q = 2)
   · rw [isProbDist_eq_one_sub_of_ne hQ (hM' u) hne,
       isProbDist_eq_one_sub_of_ne hQ (hM' v) hne]
     have huv := hcond u v
-    have hvu : M' v j₀ ≤ U^[G.dist u.1 v.1] (M' u j₀) := by
+    have hvu : M' v j₀ ≤ U^[G.dist u.val v.val] (M' u j₀) := by
       rw [G.dist_comm]
       exact hcond v u
     exact (hLU.sufficient_of_upper
       (isProbDist_mem_Icc (hM' u) j₀)
       (isProbDist_mem_Icc (hM' v) j₀)
-      (G.dist u.1 v.1) huv hvu).2.1
+      (G.dist u.val v.val) huv hvu).2.1
 
 private lemma sInf_targetSet_le_U_sInf [Fintype Q]
     {G : SimpleGraph V} {L U : ℝ → ℝ} (hLU : IsSuitablePair L U)
     {H : Set V} (hHne : H.Nonempty) {M' : H → Q → ℝ} (hM' : IsDiscreteMarkovKernel M')
     {a b : V} (hadj : G.Adj a b) (j : Q) :
-    sInf {y : ℝ | ∃ u : H, U^[G.dist a u.1] (M' u j) = y} ≤
-      U (sInf {y : ℝ | ∃ u : H, U^[G.dist b u.1] (M' u j) = y}) := by
-  let S_a : Set ℝ := {y : ℝ | ∃ u : H, U^[G.dist a u.1] (M' u j) = y}
-  let S_b : Set ℝ := {y : ℝ | ∃ u : H, U^[G.dist b u.1] (M' u j) = y}
+    sInf {y : ℝ | ∃ u : H, U^[G.dist a u.val] (M' u j) = y} ≤
+      U (sInf {y : ℝ | ∃ u : H, U^[G.dist b u.val] (M' u j) = y}) := by
+  let S_a : Set ℝ := {y : ℝ | ∃ u : H, U^[G.dist a u.val] (M' u j) = y}
+  let S_b : Set ℝ := {y : ℝ | ∃ u : H, U^[G.dist b u.val] (M' u j) = y}
   rcases hHne with ⟨u₀, hu₀⟩
   have hSa_ne : S_a.Nonempty := ⟨U^[G.dist a u₀] (M' ⟨u₀, hu₀⟩ j), ⟨u₀, hu₀⟩, rfl⟩
   have hSb_ne : S_b.Nonempty := ⟨U^[G.dist b u₀] (M' ⟨u₀, hu₀⟩ j), ⟨u₀, hu₀⟩, rfl⟩
   have hSa_Icc : ∀ y ∈ S_a, y ∈ Set.Icc (0 : ℝ) 1 := by
     rintro y ⟨u, rfl⟩
-    exact hLU.iterate_mem_Icc_right (G.dist a u.1) (isProbDist_mem_Icc (hM' u) j)
+    exact hLU.iterate_mem_Icc_right (G.dist a u.val) (isProbDist_mem_Icc (hM' u) j)
   have hSb_Icc : ∀ y ∈ S_b, y ∈ Set.Icc (0 : ℝ) 1 := by
     rintro y ⟨u, rfl⟩
-    exact hLU.iterate_mem_Icc_right (G.dist b u.1) (isProbDist_mem_Icc (hM' u) j)
+    exact hLU.iterate_mem_Icc_right (G.dist b u.val) (isProbDist_mem_Icc (hM' u) j)
   have hSa_bdd : BddBelow S_a := ⟨0, fun y hy ↦ (hSa_Icc y hy).1⟩
   have hSa_mem : sInf S_a ∈ Set.Icc (0 : ℝ) 1 := by
     have ⟨y₀, hy₀⟩ := hSa_ne
@@ -572,9 +575,9 @@ private lemma sInf_targetSet_le_U_sInf [Fintype Q]
       le_trans (csInf_le hSa_bdd hy₀) (hSa_Icc y₀ hy₀).2⟩
   refine hLU.le_U_sInf_of_forall hSb_ne hSb_Icc hSa_mem ?_
   rintro y ⟨u, rfl⟩
-  have h1 : sInf S_a ≤ U^[G.dist a u.1] (M' u j) := csInf_le hSa_bdd ⟨u, rfl⟩
-  have h2 : U^[G.dist a u.1] (M' u j) ≤ U^[G.dist b u.1 + 1] (M' u j) :=
-    hLU.iterate_mono_steps_right (isProbDist_mem_Icc (hM' u) j) (dist_adj_le_succ hadj u.1)
+  have h1 : sInf S_a ≤ U^[G.dist a u.val] (M' u j) := csInf_le hSa_bdd ⟨u, rfl⟩
+  have h2 : U^[G.dist a u.val] (M' u j) ≤ U^[G.dist b u.val + 1] (M' u j) :=
+    hLU.iterate_mono_steps_right (isProbDist_mem_Icc (hM' u) j) (dist_adj_le_succ hadj u.val)
   rw [Function.iterate_succ_apply'] at h2
   exact le_trans h1 h2
 
@@ -582,17 +585,17 @@ private lemma optimalLUExtension_adj_le_of_notMem_right [Fintype Q]
     {G : SimpleGraph V} (T : V → Q) {L U : ℝ → ℝ} (hLU : IsSuitablePair L U)
     {H : Set V} (hH : G.IsBoundaryHittingSet T H) (hHne : H.Nonempty)
     {M' : H → Q → ℝ} (hM' : IsDiscreteMarkovKernel M')
-    (hcond_all : ∀ u v : H, ∀ j : Q, M' u j ≤ U^[G.dist u.1 v.1] (M' v j))
+    (hcond_all : ∀ u v : H, ∀ j : Q, M' u j ≤ U^[G.dist u.val v.val] (M' v j))
     {v w : V} (hadj : G.Adj v w) (hw : w ∉ H) :
     optimalLUExtension G T U H M' w (T w) ≤ U (optimalLUExtension G T U H M' v (T w)) ∧
       optimalLUExtension G T U H M' v (T w) ≤ U (optimalLUExtension G T U H M' w (T w)) := by
   set j : Q := T w
-  let S_w : Set ℝ := {y : ℝ | ∃ u : H, U^[G.dist w u.1] (M' u j) = y}
+  let S_w : Set ℝ := {y : ℝ | ∃ u : H, U^[G.dist w u.val] (M' u j) = y}
   have ⟨u₀, hu₀⟩ := hHne
   have hSw_ne : S_w.Nonempty := ⟨U^[G.dist w u₀] (M' ⟨u₀, hu₀⟩ j), ⟨u₀, hu₀⟩, rfl⟩
   have hSw_Icc : ∀ y ∈ S_w, y ∈ Set.Icc (0 : ℝ) 1 := by
     rintro y ⟨u, rfl⟩
-    exact hLU.iterate_mem_Icc_right (G.dist w u.1) (isProbDist_mem_Icc (hM' u) j)
+    exact hLU.iterate_mem_Icc_right (G.dist w u.val) (isProbDist_mem_Icc (hM' u) j)
   have hSw_bdd : BddBelow S_w := ⟨0, fun y hy ↦ (hSw_Icc y hy).1⟩
   have hMw_eq : optimalLUExtension G T U H M' w j = sInf S_w :=
     optimalLUExtension_self_of_notMem G T U M' hw
@@ -611,9 +614,9 @@ private lemma optimalLUExtension_adj_le_of_notMem_right [Fintype Q]
       refine hLU.le_U_sInf_of_forall hSw_ne hSw_Icc hMv_mem ?_
       rintro y ⟨u, rfl⟩
       rw [optimalLUExtension_of_mem G T U M' hv j]
-      have h1 : M' ⟨v, hv⟩ j ≤ U^[G.dist v u.1] (M' u j) := hcond_all ⟨v, hv⟩ u j
-      have h2 : U^[G.dist v u.1] (M' u j) ≤ U^[G.dist w u.1 + 1] (M' u j) :=
-        hLU.iterate_mono_steps_right (isProbDist_mem_Icc (hM' u) j) (dist_adj_le_succ hadj u.1)
+      have h1 : M' ⟨v, hv⟩ j ≤ U^[G.dist v u.val] (M' u j) := hcond_all ⟨v, hv⟩ u j
+      have h2 : U^[G.dist v u.val] (M' u j) ≤ U^[G.dist w u.val + 1] (M' u j) :=
+        hLU.iterate_mono_steps_right (isProbDist_mem_Icc (hM' u) j) (dist_adj_le_succ hadj u.val)
       rw [Function.iterate_succ_apply'] at h2
       exact le_trans h1 h2
   · have hTvw : T v = T w := by
@@ -622,7 +625,7 @@ private lemma optimalLUExtension_adj_le_of_notMem_right [Fintype Q]
       · exact hv hv'
       · exact hw hw'
     have hMv_eq : optimalLUExtension G T U H M' v j =
-        sInf {y : ℝ | ∃ u : H, U^[G.dist v u.1] (M' u j) = y} := by
+        sInf {y : ℝ | ∃ u : H, U^[G.dist v u.val] (M' u j) = y} := by
       simpa only [j, ← hTvw] using optimalLUExtension_self_of_notMem G T U M' hv
     rw [hMw_eq, hMv_eq]
     exact ⟨sInf_targetSet_le_U_sInf hLU hHne hM' hadj.symm j,
@@ -645,7 +648,7 @@ private lemma isLUPrivate_optimalLUExtension [Fintype Q] (hQ : Fintype.card Q = 
     {G : SimpleGraph V} (hconn : G.Connected) (T : V → Q) {L U : ℝ → ℝ} (hLU : IsSuitablePair L U)
     {H : Set V} (hH : G.IsBoundaryHittingSet T H) (hHne : H.Nonempty)
     {M' : H → Q → ℝ} (hM' : IsDiscreteMarkovKernel M') {j₀ : Q}
-    (hcond : ∀ u v : H, M' u j₀ ≤ U^[G.dist u.1 v.1] (M' v j₀)) :
+    (hcond : ∀ u v : H, M' u j₀ ≤ U^[G.dist u.val v.val] (M' v j₀)) :
     IsLUPrivate G L U (optimalLUExtension G T U H M') := by
   have hcond_all := forall_color_le_iterate_on_H hQ G hLU hM' hcond
   have hM := isDiscreteMarkovKernel_optimalLUExtension hQ G T hLU hHne hM'
@@ -695,7 +698,7 @@ theorem isOptimalLUExtension_optimalLUExtension [Fintype Q] (hQ : Fintype.card Q
     {G : SimpleGraph V} (hconn : G.Connected) (T : V → Q) {L U : ℝ → ℝ} (hLU : IsSuitablePair L U)
     {H : Set V} (hH : G.IsBoundaryHittingSet T H) (hHne : H.Nonempty)
     {M' : H → Q → ℝ} (hM' : IsDiscreteMarkovKernel M') (j₀ : Q)
-    (hcond : ∀ u v : H, M' u j₀ ≤ U^[G.dist u.1 v.1] (M' v j₀)) :
+    (hcond : ∀ u v : H, M' u j₀ ≤ U^[G.dist u.val v.val] (M' v j₀)) :
     IsOptimalLUExtension G T L U H M' (optimalLUExtension G T U H M') := by
   refine ⟨?_, ?_, restrictKernel_optimalLUExtension G T U H M', ?_⟩
   · exact isDiscreteMarkovKernel_optimalLUExtension hQ G T hLU hHne hM'
@@ -709,7 +712,7 @@ theorem isOptimalLUExtension_optimalLUExtension [Fintype Q] (hQ : Fintype.card Q
       obtain ⟨u₀, hu₀⟩ := hHne
       refine le_csInf ⟨U^[G.dist w u₀] (M' ⟨u₀, hu₀⟩ (T w)), ⟨u₀, hu₀⟩, rfl⟩ ?_
       rintro y ⟨u, rfl⟩
-      have hup := (isLUPrivate_iff_forall_le_iterate hQ hconn hLU hM₂ (T w)).mp hpriv₂ u.1 w
+      have hup := (isLUPrivate_iff_forall_le_iterate hQ hconn hLU hM₂ (T w)).mp hpriv₂ u.val w
       have h1 := congr_fun (congr_fun hres₂ u) (T w)
       rw [restrictKernel_apply] at h1
       rwa [h1, G.dist_comm] at hup
@@ -723,10 +726,10 @@ theorem existsUnique_isOptimalLUExtension_iff [Fintype Q] (hQ : Fintype.card Q =
     {H : Set V} (hH : G.IsBoundaryHittingSet T H) (hHne : H.Nonempty)
     {M' : H → Q → ℝ} (hM' : IsDiscreteMarkovKernel M') (j₀ : Q) :
     (∃! M : V → Q → ℝ, IsOptimalLUExtension G T L U H M' M) ↔
-      ∀ u v : H, M' u j₀ ≤ U^[G.dist u.1 v.1] (M' v j₀) := by
+      ∀ u v : H, M' u j₀ ≤ U^[G.dist u.val v.val] (M' v j₀) := by
   constructor
   · rintro ⟨M, ⟨hM, hpriv, rfl, _⟩, _⟩ u v
-    have h := (isLUPrivate_iff_forall_le_iterate hQ hconn hLU hM j₀).mp hpriv v.1 u.1
+    have h := (isLUPrivate_iff_forall_le_iterate hQ hconn hLU hM j₀).mp hpriv v.val u.val
     rw [restrictKernel_apply, restrictKernel_apply, G.dist_comm]
     exact h
   · intro hcond
@@ -746,12 +749,12 @@ theorem isOptimalDPExtension_optimalDPExtension [Fintype Q] (hQ : Fintype.card Q
     {ε δ : ℝ} (hε : 0 ≤ ε) (hδ0 : 0 ≤ δ) (hδ1 : δ < 1)
     {H : Set V} (hH : G.IsBoundaryHittingSet T H) (hHne : H.Nonempty)
     {M' : H → Q → ℝ} (hM' : IsDiscreteMarkovKernel M') (j₀ : Q)
-    (hcond : ∀ u v : H, M' u j₀ ≤ dpUpperBound ε δ (G.dist u.1 v.1) (M' v j₀)) :
+    (hcond : ∀ u v : H, M' u j₀ ≤ dpUpperBound ε δ (G.dist u.val v.val) (M' v j₀)) :
     IsOptimalDPExtension G T ε δ H M' (optimalDPExtension G T ε δ H M') := by
   have hLU := isSuitablePair_dp hε hδ0 hδ1
-  have hcond' : ∀ u v : H, M' u j₀ ≤ (dpUpperFn ε δ)^[G.dist u.1 v.1] (M' v j₀) := fun u v ↦ by
+  have hcond' : ∀ u v : H, M' u j₀ ≤ (dpUpperFn ε δ)^[G.dist u.val v.val] (M' v j₀) := fun u v ↦ by
     rw [dpUpperFn_iterate_eq_dpUpperBound hε hδ0 hδ1
-      (isProbDist_mem_Icc (hM' v) j₀) (G.dist u.1 v.1)]
+      (isProbDist_mem_Icc (hM' v) j₀) (G.dist u.val v.val)]
     exact hcond u v
   have hopt := isOptimalLUExtension_optimalLUExtension hQ hconn T hLU hH hHne hM' j₀ hcond'
   refine ⟨hopt.1, (isLUPrivate_dp_iff_isApproxDP hQ G _ hopt.1 hε hδ0).mp hopt.2.1, hopt.2.2.1,
@@ -768,7 +771,7 @@ theorem existsUnique_isOptimalDPExtension_iff [Fintype Q] (hQ : Fintype.card Q =
     {H : Set V} (hH : G.IsBoundaryHittingSet T H) (hHne : H.Nonempty)
     {M' : H → Q → ℝ} (hM' : IsDiscreteMarkovKernel M') (j₀ : Q) :
     (∃! M : V → Q → ℝ, IsOptimalDPExtension G T ε δ H M' M) ↔
-      ∀ u v : H, M' u j₀ ≤ dpUpperBound ε δ (G.dist u.1 v.1) (M' v j₀) := by
+      ∀ u v : H, M' u j₀ ≤ dpUpperBound ε δ (G.dist u.val v.val) (M' v j₀) := by
   have hLU := isSuitablePair_dp hε hδ0 hδ1
   have heq_opt : ∀ M : V → Q → ℝ,
       IsOptimalDPExtension G T ε δ H M' M ↔
@@ -785,7 +788,7 @@ theorem existsUnique_isOptimalDPExtension_iff [Fintype Q] (hQ : Fintype.card Q =
   rw [existsUnique_isOptimalLUExtension_iff hQ hconn T hLU hH hHne hM' j₀]
   refine forall₂_congr fun u v ↦ ?_
   rw [dpUpperFn_iterate_eq_dpUpperBound hε hδ0 hδ1
-    (isProbDist_mem_Icc (hM' v) j₀) (G.dist u.1 v.1)]
+    (isProbDist_mem_Icc (hM' v) j₀) (G.dist u.val v.val)]
 
 end OptimalExtensions
 
@@ -814,7 +817,7 @@ theorem exists_isOptimalDPExtension_pathGraph_three :
     rw [isProbDist_iff]
     refine ⟨fun b ↦ by cases b <;> simp [M'], ?_⟩
     simp [M']
-  have hcond : ∀ u v : H, M' u true ≤ dpUpperBound (Real.log 2) 0 ((pathGraph 3).dist u.1 v.1)
+  have hcond : ∀ u v : H, M' u true ≤ dpUpperBound (Real.log 2) 0 ((pathGraph 3).dist u.val v.val)
       (M' v true) := by
     rintro ⟨u, hu⟩ ⟨v, hv⟩
     rw [Set.mem_singleton_iff] at hu hv
@@ -830,7 +833,7 @@ theorem exists_isOptimalDPExtension_pathGraph_three :
     intro w hw hadj
     rw [hM_eq, optimalDPExtension_def, optimalLUExtension_self_of_notMem _ _ _ M' hw]
     have hS : {y : ℝ | ∃ u : H,
-        (dpUpperFn (Real.log 2) 0)^[(pathGraph 3).dist w u.1] (M' u (T₃ w)) = y} =
+        (dpUpperFn (Real.log 2) 0)^[(pathGraph 3).dist w u.val] (M' u (T₃ w)) = y} =
         {dpUpperFn (Real.log 2) 0 (1 / 2)} := by
       ext y
       simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, Subtype.exists]
@@ -868,7 +871,7 @@ the extensibility condition fails at distance `3` under `(ln 2, 0)`-differential
 theorem not_exists_isApproxDP_extension_pathGraph_four :
     let H : Set (Fin 4) := {0, 3}
     let M' : H → Bool → ℝ := fun u b ↦
-      if u.1 = 0 then (if b then 1 / 2 else 1 / 2) else (if b then 1 / 32 else 31 / 32)
+      if u.val = 0 then (if b then 1 / 2 else 1 / 2) else (if b then 1 / 32 else 31 / 32)
     ¬ ∃ M : Fin 4 → Bool → ℝ, IsDiscreteMarkovKernel M ∧
       IsApproxDP (pathGraph 4).Adj M (Real.log 2) 0 ∧ restrictKernel M H = M' := by
   intro H M' ⟨M, hM, hDP, hres⟩

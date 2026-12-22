@@ -54,6 +54,11 @@ boundary cases, downward monotonicity, and conjecture equivalence:
 * `EuclideanSpace.etvStatement_add_sub_two`, `EuclideanSpace.etvStatement_add_sub_three`
 * `EuclideanSpace.etvStatement_mono`
 * `EuclideanSpace.erdosSzekeresConjecture_iff_erdosTuzaValtrConjecture`
+
+## References
+
+* Jineon Baek, *On the Erd\H{o}s-Tuza-Valtr Conjecture*, arXiv:2206.04260 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -532,7 +537,7 @@ private lemma extremePoints_card_ge_three_of_five
     let g : {i : Fin 3 // i ≠ 0} →₀ ℝ :=
       Finsupp.single ⟨1, by decide⟩ t₂ - Finsupp.single ⟨2, by decide⟩ 1
     have hzero : (Finsupp.linearCombination ℝ
-        (fun i : {i : Fin 3 // i ≠ 0} ↦ ![a, b, x] i.1 -ᵥ a)) g = 0 := by
+        (fun i : {i : Fin 3 // i ≠ 0} ↦ ![a, b, x] i.val -ᵥ a)) g = 0 := by
       simp only [g, map_sub, Finsupp.linearCombination_single]
       change t₂ • (![a, b, x] ⟨1, by omega⟩ -ᵥ a) -
         (1 : ℝ) • (![a, b, x] ⟨2, by omega⟩ -ᵥ a) = 0
@@ -597,7 +602,7 @@ private lemma linearMap_line_ne_of_isInGeneralPositionSet
   let g : {i : Fin 3 // i ≠ 0} →₀ ℝ :=
     Finsupp.single ⟨1, by decide⟩ t - Finsupp.single ⟨2, by decide⟩ 1
   have hzero : (Finsupp.linearCombination ℝ
-      (fun i : {i : Fin 3 // i ≠ 0} ↦ ![u, w, u + t • (w - u)] i.1 -ᵥ u)) g = 0 := by
+      (fun i : {i : Fin 3 // i ≠ 0} ↦ ![u, w, u + t • (w - u)] i.val -ᵥ u)) g = 0 := by
     simp only [g, map_sub, Finsupp.linearCombination_single]
     change t • (![u, w, u + t • (w - u)] ⟨1, by omega⟩ -ᵥ u) -
       (1 : ℝ) • (![u, w, u + t • (w - u)] ⟨2, by omega⟩ -ᵥ u) = 0

@@ -203,15 +203,15 @@ private lemma act_apply {M : Type*} [AddCommMonoid M] (f : Equiv.Perm X) (a : X 
   induction a using Finsupp.induction with
   | zero => simp [act_zero]
   | single_add y m v _ _ ih =>
-    rw [act_add, act_single, Finsupp.add_apply, Finsupp.add_apply, ih]
+    rw [act_add, act_single, add_apply, add_apply, ih]
     congr 1
     simp only [Finsupp.single_apply]
     split_ifs with h1 h2 h2
     · rfl
     · exfalso
-      exact h2 (by rw [← h1]; exact (Equiv.symm_apply_apply f y).symm)
+      exact h2 (by rw [h1]; exact Equiv.symm_apply_apply f y)
     · exfalso
-      exact h1 (by rw [h2]; exact Equiv.apply_symm_apply f x)
+      exact h1 (by rw [← h2]; exact (Equiv.apply_symm_apply f x).symm)
     · rfl
 
 private def natWeight (a : X →₀ ℕ) : ℕ := a.sum fun _ n ↦ n
@@ -265,17 +265,16 @@ private lemma tsub_single_eq_add_single {a : X →₀ ℕ} {x y : X}
       (a - Finsupp.single x 1 - Finsupp.single y 1) + Finsupp.single y 1 := by
   classical
   ext z
-  simp only [Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.single_apply]
+  simp only [Finsupp.tsub_apply, add_apply, Finsupp.single_apply]
   have hy' : 1 ≤ a y := Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hy)
   by_cases hzx : x = z
   · subst hzx
-    have : y ≠ x := hxy.symm
-    simp [this]
+    simp [hxy]
   · by_cases hzy : y = z
     · subst hzy
-      simp [hzx]
+      simp [Ne.symm hzx]
       omega
-    · simp [hzx, hzy]
+    · simp [Ne.symm hzx, Ne.symm hzy]
 
 private lemma tsub_single_comm (a : X →₀ ℕ) (x y : X) :
     a - Finsupp.single x 1 - Finsupp.single y 1 =
@@ -384,10 +383,10 @@ private lemma phiNat_eq_of_mem_support :
           act (sigma y) c + Finsupp.single (sigma y x) 1 := by
         rw [hay, act_add, act_single]
       have hmemx : sigma x y ∈ (act (sigma x) (a - Finsupp.single x 1)).support := by
-        rw [hmx, Finsupp.mem_support_iff, Finsupp.add_apply, Finsupp.single_eq_same]
+        rw [hmx, Finsupp.mem_support_iff, add_apply, Finsupp.single_eq_same]
         omega
       have hmemy : sigma y x ∈ (act (sigma y) (a - Finsupp.single y 1)).support := by
-        rw [hmy, Finsupp.mem_support_iff, Finsupp.add_apply, Finsupp.single_eq_same]
+        rw [hmy, Finsupp.mem_support_iff, add_apply, Finsupp.single_eq_same]
         omega
       have hstepx := ih _ hwx hmemx
       have hstepy := ih _ hwy hmemy
@@ -433,7 +432,7 @@ private lemma phiNat_natMul :
       simp [zero_natMul, phiNat_zero]
     · rcases Finsupp.support_nonempty_iff.mpr h0 with ⟨x, hx⟩
       have hx' : x ∈ (natMul a b).support := by
-        rw [natMul, Finsupp.mem_support_iff, Finsupp.add_apply]
+        rw [natMul, Finsupp.mem_support_iff, add_apply]
         have hpos : 0 < a x := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hx)
         omega
       have hsub : natMul a b - Finsupp.single x 1 =
@@ -586,7 +585,7 @@ private lemma right_factor_of_mem_natT :
       omega
     have hTu : natT u = natT u' + Finsupp.single ((phiNat u')⁻¹ (sqMap X y)) 1 := by
       rw [← hu_eq, natT_natMul, natT_single, act_single]
-    rw [hTu, Finsupp.mem_support_iff, Finsupp.add_apply] at hz
+    rw [hTu, Finsupp.mem_support_iff, add_apply] at hz
     by_cases hz' : z ∈ (natT u').support
     · rcases ih u' hwu' hz' with ⟨c', x, hsq, hfac⟩
       refine ⟨natMul (Finsupp.single y 1) c', x, hsq, ?_⟩
@@ -595,7 +594,7 @@ private lemma right_factor_of_mem_natT :
       rw [hz0, zero_add] at hz
       have hzeq : (phiNat u')⁻¹ (sqMap X y) = z := by
         classical
-        simpa [Finsupp.single_apply] using hz
+        exact Eq.symm (by simpa [Finsupp.single_apply] using hz)
       rcases right_comm_single (natWeight u') y u' le_rfl with ⟨c, x, hcomm, hsqx⟩
       refine ⟨c, x, hsqx.symm.trans hzeq, hcomm.symm.trans hu_eq⟩
 

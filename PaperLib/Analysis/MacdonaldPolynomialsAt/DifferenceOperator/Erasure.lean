@@ -22,8 +22,14 @@ variable over `Polynomial ℤ`, and the $q = 1$ limit (`TauCeti.macdonaldCleared
   $\left(\sum_{j=0}^{N-1} t^{N - 1 - j}\right) \Delta_N(X)$.
 
 ## Source correspondence
-- `\label{thm:macdonald_op_erasure_and_classical_limits}`: `TauCeti.macdonaldClearedOp_one_right`,
+- `TauCeti.macdonaldClearedOp_one_right`,
   `TauCeti.macdonaldClearedOp_zero_esymm`, `TauCeti.macdonaldClearedOp_one_left`.
+
+## References
+
+* Masatoshi Noumi, Ayako Sano, *An infinite family of higher-order difference operators that
+  commute with Ruijsenaars operators of type A*, arXiv:2012.03135 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

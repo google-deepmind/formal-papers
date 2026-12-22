@@ -45,6 +45,8 @@ regularly varying functions, and concrete Pareto product witnesses.
 ## References
 
 Follows Breiman (1965) and Embrechts–Klüppelberg–Mikosch (1997), *Modelling Extremal Events*.
+* Mads Stehr, Anders Rønn-Nielsen, *Extremes of regularly varying stochastic volatility fields*,
+  arXiv:2301.10113 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

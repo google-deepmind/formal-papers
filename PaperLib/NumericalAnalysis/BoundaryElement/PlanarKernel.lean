@@ -402,16 +402,16 @@ variable {γ : ℝ → EuclideanSpace ℝ (Fin 2)} {a b : ℝ}
 noncomputable def closedCurveIcoEquiv (hγ : IsClosedCurve γ a b) :
     Set.Ico a b ≃ γ '' Set.Icc a b :=
   (Equiv.Set.imageOfInjOn γ (Set.Ico a b) hγ.injOn_Ico).trans
-    ⟨fun x ↦ ⟨x.1, hγ.image_Ico_eq_image_Icc ▸ x.2⟩,
-      fun x ↦ ⟨x.1, hγ.image_Ico_eq_image_Icc.symm ▸ x.2⟩,
+    ⟨fun x ↦ ⟨x.val, hγ.image_Ico_eq_image_Icc ▸ x.property⟩,
+      fun x ↦ ⟨x.val, hγ.image_Ico_eq_image_Icc.symm ▸ x.property⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 @[simp, grind =]
 theorem closedCurveIcoEquiv_apply (hγ : IsClosedCurve γ a b) (t : Set.Ico a b) :
-    (closedCurveIcoEquiv hγ t : EuclideanSpace ℝ (Fin 2)) = γ t.1 := rfl
+    (closedCurveIcoEquiv hγ t : EuclideanSpace ℝ (Fin 2)) = γ t.val := rfl
 
 theorem closedCurveIcoEquiv_symm_apply_val (hγ : IsClosedCurve γ a b) (p : γ '' Set.Icc a b) :
-    γ ((closedCurveIcoEquiv hγ).symm p).1 = p.1 := by
+    γ ((closedCurveIcoEquiv hγ).symm p).val = p.val := by
   have h := congrArg Subtype.val ((closedCurveIcoEquiv hγ).apply_symm_apply p)
   simpa only [closedCurveIcoEquiv_apply] using h
 
@@ -419,16 +419,16 @@ theorem closedCurveIcoEquiv_symm_apply_val (hγ : IsClosedCurve γ a b) (p : γ 
 noncomputable def closedCurveIocEquiv (hγ : IsClosedCurve γ a b) :
     Set.Ioc a b ≃ γ '' Set.Icc a b :=
   (Equiv.Set.imageOfInjOn γ (Set.Ioc a b) hγ.injOn_Ioc).trans
-    ⟨fun x ↦ ⟨x.1, hγ.image_Ioc_eq_image_Icc ▸ x.2⟩,
-      fun x ↦ ⟨x.1, hγ.image_Ioc_eq_image_Icc.symm ▸ x.2⟩,
+    ⟨fun x ↦ ⟨x.val, hγ.image_Ioc_eq_image_Icc ▸ x.property⟩,
+      fun x ↦ ⟨x.val, hγ.image_Ioc_eq_image_Icc.symm ▸ x.property⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 @[simp, grind =]
 theorem closedCurveIocEquiv_apply (hγ : IsClosedCurve γ a b) (t : Set.Ioc a b) :
-    (closedCurveIocEquiv hγ t : EuclideanSpace ℝ (Fin 2)) = γ t.1 := rfl
+    (closedCurveIocEquiv hγ t : EuclideanSpace ℝ (Fin 2)) = γ t.val := rfl
 
 theorem closedCurveIocEquiv_symm_apply_val (hγ : IsClosedCurve γ a b) (p : γ '' Set.Icc a b) :
-    γ ((closedCurveIocEquiv hγ).symm p).1 = p.1 := by
+    γ ((closedCurveIocEquiv hγ).symm p).val = p.val := by
   have h := congrArg Subtype.val ((closedCurveIocEquiv hγ).apply_symm_apply p)
   simpa only [closedCurveIocEquiv_apply] using h
 
@@ -439,10 +439,10 @@ noncomputable def openCurveEquiv (hγ : IsOpenCurve γ a b) :
 
 @[simp, grind =]
 theorem openCurveEquiv_apply (hγ : IsOpenCurve γ a b) (t : Set.Icc a b) :
-    (openCurveEquiv hγ t : EuclideanSpace ℝ (Fin 2)) = γ t.1 := rfl
+    (openCurveEquiv hγ t : EuclideanSpace ℝ (Fin 2)) = γ t.val := rfl
 
 theorem openCurveEquiv_symm_apply_val (hγ : IsOpenCurve γ a b) (p : γ '' Set.Icc a b) :
-    γ ((openCurveEquiv hγ).symm p).1 = p.1 := by
+    γ ((openCurveEquiv hγ).symm p).val = p.val := by
   have h := congrArg Subtype.val ((openCurveEquiv hγ).apply_symm_apply p)
   simpa only [openCurveEquiv_apply] using h
 
@@ -453,10 +453,10 @@ noncomputable def openCurveIcoEquiv (hγ : IsOpenCurve γ a b) :
 
 @[simp, grind =]
 theorem openCurveIcoEquiv_apply (hγ : IsOpenCurve γ a b) (t : Set.Ico a b) :
-    (openCurveIcoEquiv hγ t : EuclideanSpace ℝ (Fin 2)) = γ t.1 := rfl
+    (openCurveIcoEquiv hγ t : EuclideanSpace ℝ (Fin 2)) = γ t.val := rfl
 
 theorem openCurveIcoEquiv_symm_apply_val (hγ : IsOpenCurve γ a b) (p : γ '' Set.Ico a b) :
-    γ ((openCurveIcoEquiv hγ).symm p).1 = p.1 := by
+    γ ((openCurveIcoEquiv hγ).symm p).val = p.val := by
   have h := congrArg Subtype.val ((openCurveIcoEquiv hγ).apply_symm_apply p)
   simpa only [openCurveIcoEquiv_apply] using h
 

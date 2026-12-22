@@ -49,6 +49,12 @@ stratified Carnot groups (`CarnotGroup`), proved under standard Lean axioms:
   `CarnotGroup.weightSubgroup`, `CarnotGroup.commutator_top_weightSubgroup_le`,
   `CarnotGroup.isNilpotent`, `CarnotGroup.horizontalClosure_eq_top`,
   `CarnotGroup.exists_bounded_horizontalWord_of_carnotGroup`
+
+## References
+
+* Gareth Speight, Scott Zimmerman, *Directional Pliability, Whitney Extension, and Lusin
+  Approximation for Curves in Carnot Groups*, arXiv:2505.14678 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

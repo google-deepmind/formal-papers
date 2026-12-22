@@ -95,8 +95,8 @@ private lemma vectorMatroid_eq_of_eqOn {K : Type*} [DivisionRing K] {V : Type*} 
   ext_indep rfl fun I hIE ↦ by
     rw [vectorMatroid_ground] at hIE
     rw [vectorMatroid_indep_iff, vectorMatroid_indep_iff, and_iff_right hIE, and_iff_right hIE]
-    have hfun : (fun x : I ↦ v₁ x.1) = (fun x : I ↦ v₂ x.1) := funext fun x ↦ h (hIE x.2)
-    change LinearIndependent K (fun x : I ↦ v₁ x.1) ↔ LinearIndependent K (fun x : I ↦ v₂ x.1)
+    have hfun : (fun x : I ↦ v₁ x.val) = (fun x : I ↦ v₂ x.val) := funext fun x ↦ h (hIE x.property)
+    change LinearIndependent K (fun x : I ↦ v₁ x.val) ↔ LinearIndependent K (fun x : I ↦ v₂ x.val)
     rw [hfun]
 
 private lemma vectorMatroid_eq_of_linearMap_inj {K : Type*} [DivisionRing K]
@@ -114,7 +114,7 @@ theorem vectorMatroid_isIso_of_equiv {K : Type*} [DivisionRing K]
     {V W : Type*} [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
     {γ₁ γ₂ : Type*} {E₁ : Set γ₁} {E₂ : Set γ₂} {v₁ : γ₁ → V} {v₂ : γ₂ → W}
     (e : E₁ ≃ E₂) (L : V →ₗ[K] W) (hL : LinearMap.ker L = ⊥)
-    (hcomm : ∀ x : E₁, L (v₁ x.1) = v₂ (e x).1) :
+    (hcomm : ∀ x : E₁, L (v₁ x.val) = v₂ (e x).val) :
     (vectorMatroid K v₁ E₁).IsIso (vectorMatroid K v₂ E₂) := by
   let M₁ := vectorMatroid K v₁ E₁
   let M₂ := vectorMatroid K v₂ E₂
@@ -126,36 +126,37 @@ theorem vectorMatroid_isIso_of_equiv {K : Type*} [DivisionRing K]
   have hsub₁ : (Subtype.val : M₁.E → γ₁) '' (e'.symm '' J) ⊆ E₁ := Subtype.coe_image_subset E₁ _
   have hsub₂ : (Subtype.val : M₂.E → γ₂) '' J ⊆ E₂ := Subtype.coe_image_subset E₂ J
   let g₁ : J ≃ ↑((Subtype.val : M₁.E → γ₁) '' (e'.symm '' J)) :=
-    { toFun := fun y ↦ ⟨(e'.symm y.1).1, ⟨e'.symm y.1, ⟨y.1, y.2, rfl⟩, rfl⟩⟩
-      invFun := fun x ↦ ⟨e' ⟨x.1, hsub₁ x.2⟩, by
-        obtain ⟨a, ⟨b, hbJ, rfl⟩, hval⟩ := x.2
-        have hEq : (⟨x.1, hsub₁ x.2⟩ : M₁.E) = e'.symm b := Subtype.ext hval.symm
+    { toFun := fun y ↦ ⟨(e'.symm y.val).val, ⟨e'.symm y.val, ⟨y.val, y.property, rfl⟩, rfl⟩⟩
+      invFun := fun x ↦ ⟨e' ⟨x.val, hsub₁ x.property⟩, by
+        obtain ⟨a, ⟨b, hbJ, rfl⟩, hval⟩ := x.property
+        have hEq : (⟨x.val, hsub₁ x.property⟩ : M₁.E) = e'.symm b := Subtype.ext hval.symm
         rw [hEq, Equiv.apply_symm_apply]; exact hbJ⟩
-      left_inv := fun y ↦ Subtype.ext (Equiv.apply_symm_apply e' y.1)
+      left_inv := fun y ↦ Subtype.ext (Equiv.apply_symm_apply e' y.val)
       right_inv := fun x ↦ Subtype.ext (by
-        dsimp only; exact congrArg Subtype.val (Equiv.symm_apply_apply e' ⟨x.1, hsub₁ x.2⟩)) }
+        dsimp only; exact congrArg Subtype.val
+            (Equiv.symm_apply_apply e' ⟨x.val, hsub₁ x.property⟩)) }
   let g₂ : J ≃ ↑((Subtype.val : M₂.E → γ₂) '' J) :=
-    { toFun := fun y ↦ ⟨y.1.1, ⟨y.1, y.2, rfl⟩⟩
-      invFun := fun x ↦ ⟨⟨x.1, hsub₂ x.2⟩, by
-        obtain ⟨a, haJ, hval⟩ := x.2
-        have hEq : (⟨x.1, hsub₂ x.2⟩ : M₂.E) = a := Subtype.ext hval.symm
+    { toFun := fun y ↦ ⟨y.val.val, ⟨y.val, y.property, rfl⟩⟩
+      invFun := fun x ↦ ⟨⟨x.val, hsub₂ x.property⟩, by
+        obtain ⟨a, haJ, hval⟩ := x.property
+        have hEq : (⟨x.val, hsub₂ x.property⟩ : M₂.E) = a := Subtype.ext hval.symm
         rwa [hEq]⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-  have hcomp : (fun y : J ↦ L (v₁ (g₁ y).1)) =
-      (fun x : ↑((Subtype.val : M₂.E → γ₂) '' J) ↦ v₂ x.1) ∘ g₂ :=
+  have hcomp : (fun y : J ↦ L (v₁ (g₁ y).val)) =
+      (fun x : ↑((Subtype.val : M₂.E → γ₂) '' J) ↦ v₂ x.val) ∘ g₂ :=
     funext fun y ↦ by
-      change L (v₁ (e.symm y.1).1) = v₂ y.1.1
-      have h1 := hcomm (e.symm y.1)
-      rwa [Equiv.apply_symm_apply e y.1] at h1
+      change L (v₁ (e.symm y.val).val) = v₂ y.val.val
+      have h1 := hcomm (e.symm y.val)
+      rwa [Equiv.apply_symm_apply e y.val] at h1
   have hiff : LinearIndepOn K v₁ ((Subtype.val : M₁.E → γ₁) '' (e'.symm '' J)) ↔
       LinearIndepOn K v₂ ((Subtype.val : M₂.E → γ₂) '' J) :=
     calc LinearIndepOn K v₁ ((Subtype.val : M₁.E → γ₁) '' (e'.symm '' J))
-        ↔ LinearIndependent K (fun y : J ↦ v₁ (g₁ y).1) := (linearIndependent_equiv g₁).symm
-      _ ↔ LinearIndependent K (fun y : J ↦ L (v₁ (g₁ y).1)) :=
+        ↔ LinearIndependent K (fun y : J ↦ v₁ (g₁ y).val) := (linearIndependent_equiv g₁).symm
+      _ ↔ LinearIndependent K (fun y : J ↦ L (v₁ (g₁ y).val)) :=
           (LinearMap.linearIndependent_iff L hL).symm
       _ ↔ LinearIndependent K
-            ((fun x : ↑((Subtype.val : M₂.E → γ₂) '' J) ↦ v₂ x.1) ∘ g₂) := by rw [hcomp]
+            ((fun x : ↑((Subtype.val : M₂.E → γ₂) '' J) ↦ v₂ x.val) ∘ g₂) := by rw [hcomp]
       _ ↔ LinearIndepOn K v₂ ((Subtype.val : M₂.E → γ₂) '' J) := linearIndependent_equiv g₂
   exact ⟨fun ⟨_, h⟩ ↦ ⟨hsub₂, hiff.mp h⟩, fun ⟨_, h⟩ ↦ ⟨hsub₁, hiff.mpr h⟩⟩
 
@@ -240,7 +241,7 @@ private lemma graftVec_eq_zero_of_notMem {G : Graph α β} {S : Set α} (hS : S 
 
 private lemma graftMatroid_eq_restrict_verts {G : Graph α β} {S : Set α} (hS : S ⊆ V(G)) :
     graftMatroid G S =
-      vectorMatroid (ZMod 2) (fun x (v : V(G)) ↦ graftVec G S x v.1)
+      vectorMatroid (ZMod 2) (fun x (v : V(G)) ↦ graftVec G S x v.val)
         (insert none (some '' E(G))) := by
   classical
   let L : (V(G) → ZMod 2) →ₗ[ZMod 2] (α → ZMod 2) :=
@@ -248,8 +249,8 @@ private lemma graftMatroid_eq_restrict_verts {G : Graph α β} {S : Set α} (hS 
       map_add' := fun _ _ ↦ funext fun a ↦ by by_cases ha : a ∈ V(G) <;> simp [ha]
       map_smul' := fun _ _ ↦ funext fun a ↦ by by_cases ha : a ∈ V(G) <;> simp [ha] }
   have hker : LinearMap.ker L = ⊥ := LinearMap.ker_eq_bot.mpr fun _ _ hEq ↦
-    funext fun v ↦ by simpa [L, v.2] using congr_fun hEq v.1
-  have hcomp : graftVec G S = L ∘ (fun x (v : V(G)) ↦ graftVec G S x v.1) := by
+    funext fun v ↦ by simpa [L, v.property] using congr_fun hEq v.val
+  have hcomp : graftVec G S = L ∘ (fun x (v : V(G)) ↦ graftVec G S x v.val) := by
     ext x a; by_cases ha : a ∈ V(G)
     · simp [L, ha]
     · simp [L, ha, graftVec_eq_zero_of_notMem hS x ha]
@@ -271,9 +272,9 @@ theorem graftMatroid_contract_some (G : Graph α β) {S : Set α} (hS : S ⊆ V(
   rw [hS'_eq]
   have hπuv : π u = π v :=
     (contractProj_singleton_eq_iff huv huv.left_mem).mpr (Or.inr (Or.inl ⟨rfl, rfl⟩))
-  have hπ_eq_u : ∀ z : V(G), π z.1 = π u ↔ z.1 = u ∨ z.1 = v := fun z ↦
+  have hπ_eq_u : ∀ z : V(G), π z.val = π u ↔ z.val = u ∨ z.val = v := fun z ↦
     ⟨fun h ↦ by
-      rcases (contractProj_singleton_eq_iff huv z.2).mp h with h1 | ⟨h1, _⟩ | ⟨h1, _⟩
+      rcases (contractProj_singleton_eq_iff huv z.property).mp h with h1 | ⟨h1, _⟩ | ⟨h1, _⟩
       · exact Or.inl h1
       · exact Or.inl h1
       · exact Or.inr h1,
@@ -285,45 +286,45 @@ theorem graftMatroid_contract_some (G : Graph α β) {S : Set α} (hS : S ⊆ V(
     · split_ifs at hq with hc
       · rw [mem_singleton_iff.mp hq]; exact ⟨u, huv.left_mem, rfl⟩
       · exact hq.elim
-  let w : Option β → (V(G) → ZMod 2) := fun x z ↦ graftVec G S x z.1
+  let w : Option β → (V(G) → ZMod 2) := fun x z ↦ graftVec G S x z.val
   let Ψ : (V(G) → ZMod 2) →ₗ[ZMod 2] (Quotient (G.contractSetoid {f}) → ZMod 2) :=
     { toFun := fun g q ↦
         if q = π u then g ⟨u, huv.left_mem⟩ + g ⟨v, huv.right_mem⟩
-        else if h : ∃ z : V(G), π z.1 = q then g (Classical.choose h) else 0
+        else if h : ∃ z : V(G), π z.val = q then g (Classical.choose h) else 0
       map_add' := fun _ _ ↦ funext fun q ↦ by
         by_cases hqu : q = π u
         · simp only [hqu, ↓reduceIte, Pi.add_apply]; ring
-        · by_cases hex : ∃ z : V(G), π z.1 = q
+        · by_cases hex : ∃ z : V(G), π z.val = q
           · simp only [hqu, ↓reduceIte, hex, ↓reduceDIte, Pi.add_apply]
           · simp only [hqu, ↓reduceIte, hex, ↓reduceDIte, Pi.add_apply, add_zero]
       map_smul' := fun _ _ ↦ funext fun q ↦ by
         by_cases hqu : q = π u
         · simp only [hqu, ↓reduceIte, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring
-        · by_cases hex : ∃ z : V(G), π z.1 = q
+        · by_cases hex : ∃ z : V(G), π z.val = q
           · simp only [hqu, ↓reduceIte, hex, ↓reduceDIte, Pi.smul_apply, smul_eq_mul,
               RingHom.id_apply]
           · simp only [hqu, ↓reduceIte, hex, ↓reduceDIte, Pi.smul_apply, smul_eq_mul,
               RingHom.id_apply, mul_zero] }
-  have hΨ_not : ∀ g q, (¬ ∃ z : V(G), π z.1 = q) → Ψ g q = 0 := fun g q hex ↦ by
+  have hΨ_not : ∀ g q, (¬ ∃ z : V(G), π z.val = q) → Ψ g q = 0 := fun g q hex ↦ by
     have hqu : q ≠ π u := fun h ↦ hex ⟨⟨u, huv.left_mem⟩, h.symm⟩
     simp only [Ψ, LinearMap.coe_mk, AddHom.coe_mk, hqu, ↓reduceIte, hex, ↓reduceDIte]
   have hΨ_proj : ∀ (g : V(G) → ZMod 2) (z : V(G)),
-      Ψ g (π z.1) =
-        if z.1 = u ∨ z.1 = v then g ⟨u, huv.left_mem⟩ + g ⟨v, huv.right_mem⟩ else g z := by
+      Ψ g (π z.val) =
+        if z.val = u ∨ z.val = v then g ⟨u, huv.left_mem⟩ + g ⟨v, huv.right_mem⟩ else g z := by
     intro g z
-    by_cases hzu : z.1 = u ∨ z.1 = v
+    by_cases hzu : z.val = u ∨ z.val = v
     · simp only [Ψ, LinearMap.coe_mk, AddHom.coe_mk, (hπ_eq_u z).mpr hzu, hzu, ↓reduceIte]
-    · have hqne : π z.1 ≠ π u := fun h ↦ hzu ((hπ_eq_u z).mp h)
-      have hex : ∃ y : V(G), π y.1 = π z.1 := ⟨z, rfl⟩
+    · have hqne : π z.val ≠ π u := fun h ↦ hzu ((hπ_eq_u z).mp h)
+      have hex : ∃ y : V(G), π y.val = π z.val := ⟨z, rfl⟩
       simp only [Ψ, LinearMap.coe_mk, AddHom.coe_mk, hqne, hzu, ↓reduceIte, hex, ↓reduceDIte]
       congr 1
-      rcases (contractProj_singleton_eq_iff huv (Classical.choose hex).2).mp
+      rcases (contractProj_singleton_eq_iff huv (Classical.choose hex).property).mp
           (Classical.choose_spec hex) with h1 | ⟨_, h2⟩ | ⟨_, h2⟩
       · exact Subtype.ext h1
       · exact (hzu (Or.inr h2)).elim
       · exact (hzu (Or.inl h2)).elim
   have hwf : ∀ z : V(G),
-      w (some f) z = (if z.1 = u then 1 else 0) + (if z.1 = v then 1 else 0) :=
+      w (some f) z = (if z.val = u then 1 else 0) + (if z.val = v then 1 else 0) :=
     fun z ↦ by simp only [w, graftVec_some, graphIncVec_of_isLink huv]
   have hker : LinearMap.ker Ψ =
       span (ZMod 2) (w '' ({some f} ∩ insert none (some '' E(G)))) := by
@@ -334,10 +335,10 @@ theorem graftMatroid_contract_some (G : Graph α β) {S : Set α} (hS : S ⊆ V(
     · intro g hg; rw [LinearMap.mem_ker] at hg; rw [Submodule.mem_span_singleton]
       refine ⟨g ⟨u, huv.left_mem⟩, funext fun z ↦ ?_⟩
       simp only [Pi.smul_apply, smul_eq_mul, hwf z]
-      by_cases hzu : z.1 = u
+      by_cases hzu : z.val = u
       · simp only [hzu, hne, ↓reduceIte, add_zero, mul_one]
         exact congr_arg g (show (⟨u, huv.left_mem⟩ : V(G)) = z from Subtype.ext hzu.symm)
-      · by_cases hzv : z.1 = v
+      · by_cases hzv : z.val = v
         · have h0 : g ⟨u, huv.left_mem⟩ + g ⟨v, huv.right_mem⟩ = 0 := by
             simpa [Ψ] using congr_fun hg (π u)
           have hguv : g ⟨u, huv.left_mem⟩ = g ⟨v, huv.right_mem⟩ :=
@@ -345,13 +346,13 @@ theorem graftMatroid_contract_some (G : Graph α β) {S : Set α} (hS : S ⊆ V(
           simp only [hzv, Ne.symm hne, ↓reduceIte, zero_add, mul_one, hguv]
           exact congr_arg g (show (⟨v, huv.right_mem⟩ : V(G)) = z from Subtype.ext hzv.symm)
         · have h0 : g z = 0 := by
-            have := congr_fun hg (π z.1)
+            have := congr_fun hg (π z.val)
             rw [hΨ_proj] at this; simpa [hzu, hzv] using this
           simp [hzu, hzv, h0]
     · rw [Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]; ext q
-      by_cases hex : ∃ z : V(G), π z.1 = q
+      by_cases hex : ∃ z : V(G), π z.val = q
       · obtain ⟨z, rfl⟩ := hex; rw [hΨ_proj]
-        by_cases hzu : z.1 = u ∨ z.1 = v
+        by_cases hzu : z.val = u ∨ z.val = v
         · simp only [hzu, ↓reduceIte, hwf, hne, Ne.symm hne, add_zero, zero_add, Pi.zero_apply]
           exact (by decide : (1 : ZMod 2) + 1 = 0)
         · push Not at hzu; simp [hzu.1, hzu.2, hwf]
@@ -363,10 +364,10 @@ theorem graftMatroid_contract_some (G : Graph α β) {S : Set α} (hS : S ⊆ V(
       (insert none (some '' E(G.contractEdges {f}))) := by
     rintro x (rfl | ⟨e, he, rfl⟩)
     · ext q; simp only [comp_apply, graftVec_none]
-      by_cases hex : ∃ z : V(G), π z.1 = q
+      by_cases hex : ∃ z : V(G), π z.val = q
       · obtain ⟨z, rfl⟩ := hex; rw [hΨ_proj]
-        by_cases hzu : z.1 = u ∨ z.1 = v
-        · have hmem : π z.1 ∈ S' ↔ (u ∈ S) ≠ (v ∈ S) := by
+        by_cases hzu : z.val = u ∨ z.val = v
+        · have hmem : π z.val ∈ S' ↔ (u ∈ S) ≠ (v ∈ S) := by
             rw [(hπ_eq_u z).mpr hzu]; constructor
             · rintro (⟨a, ⟨haS, hauv⟩, hπa⟩ | hq)
               · exact (((hπ_eq_u ⟨a, hS haS⟩).mp hπa).elim
@@ -379,7 +380,7 @@ theorem graftMatroid_contract_some (G : Graph α β) {S : Set α} (hS : S ⊆ V(
           · simp [huS, hvS]
           · simp [huS, hvS]
           · simp [huS, hvS]
-        · have hmem : π z.1 ∈ S' ↔ z.1 ∈ S :=
+        · have hmem : π z.val ∈ S' ↔ z.val ∈ S :=
             ⟨by rintro (⟨a, ⟨haS, hauv⟩, hπa⟩ | hq)
                 · rcases (contractProj_singleton_eq_iff huv (hS haS)).mp hπa with
                     h1 | ⟨h1, _⟩ | ⟨h1, _⟩
@@ -389,7 +390,7 @@ theorem graftMatroid_contract_some (G : Graph α β) {S : Set α} (hS : S ⊆ V(
                 · split_ifs at hq with hc
                   · exact (hzu ((hπ_eq_u z).mp hq)).elim
                   · exact hq.elim,
-             fun hzS ↦ Or.inl ⟨z.1, ⟨hzS, hzu⟩, rfl⟩⟩
+             fun hzS ↦ Or.inl ⟨z.val, ⟨hzS, hzu⟩, rfl⟩⟩
           simp [hzu, w, hmem]
       · have hqnot : q ∉ S' := fun hq ↦ by
           have hqV := hS'_sub hq; rw [Graph.vertexSet_contractEdges] at hqV
@@ -399,38 +400,39 @@ theorem graftMatroid_contract_some (G : Graph α β) {S : Set α} (hS : S ⊆ V(
       obtain ⟨q₁, q₂, hq⟩ := (G.contractEdges {f}).exists_isLink_of_mem_edgeSet he
       obtain ⟨a, b, hab, -, rfl, rfl⟩ := (G.contractEdges_isLink {f} e q₁ q₂).mp hq
       have hδ : ∀ z : V(G),
-          Ψ (fun t : V(G) ↦ if t.1 = z.1 then (1 : ZMod 2) else 0) =
-            fun q ↦ if q = π z.1 then 1 else 0 := fun z ↦ funext fun q ↦ by
-        by_cases hex : ∃ t : V(G), π t.1 = q
+          Ψ (fun t : V(G) ↦ if t.val = z.val then (1 : ZMod 2) else 0) =
+            fun q ↦ if q = π z.val then 1 else 0 := fun z ↦ funext fun q ↦ by
+        by_cases hex : ∃ t : V(G), π t.val = q
         · obtain ⟨t, rfl⟩ := hex; rw [hΨ_proj]
-          by_cases htu : t.1 = u ∨ t.1 = v
+          by_cases htu : t.val = u ∨ t.val = v
           · simp only [htu, ↓reduceIte, (hπ_eq_u t).mpr htu]
-            by_cases hzu : z.1 = u
+            by_cases hzu : z.val = u
             · simp [hzu, Ne.symm hne]
-            · by_cases hzv : z.1 = v
+            · by_cases hzv : z.val = v
               · simp [hzv, hne, hπuv]
-              · have hne' : π u ≠ π z.1 := fun h ↦ ((hπ_eq_u z).mp h.symm).elim hzu hzv
+              · have hne' : π u ≠ π z.val := fun h ↦ ((hπ_eq_u z).mp h.symm).elim hzu hzv
                 simp [Ne.symm hzu, Ne.symm hzv, hne']
           · simp only [htu, ↓reduceIte]
-            have hiff : t.1 = z.1 ↔ π t.1 = π z.1 :=
+            have hiff : t.val = z.val ↔ π t.val = π z.val :=
               ⟨congr_arg π, fun h ↦ by
-                rcases (contractProj_singleton_eq_iff huv t.2).mp h with h1 | ⟨h1, _⟩ | ⟨h1, _⟩
+                rcases (contractProj_singleton_eq_iff huv t.property).mp h with h1 | ⟨h1, _⟩ |
+                    ⟨h1, _⟩
                 · exact h1
                 · exact (htu (Or.inl h1)).elim
                 · exact (htu (Or.inr h1)).elim⟩
             simp [hiff]
-        · have hne' : q ≠ π z.1 := fun h ↦ hex ⟨z, h.symm⟩
+        · have hne' : q ≠ π z.val := fun h ↦ hex ⟨z, h.symm⟩
           rw [hΨ_not _ q hex]; simp [hne']
       have hw_eq : w (some e) =
-          (fun t : V(G) ↦ if t.1 = a then (1 : ZMod 2) else 0) +
-            (fun t : V(G) ↦ if t.1 = b then (1 : ZMod 2) else 0) :=
+          (fun t : V(G) ↦ if t.val = a then (1 : ZMod 2) else 0) +
+            (fun t : V(G) ↦ if t.val = b then (1 : ZMod 2) else 0) :=
         funext fun t ↦ by simp only [w, graftVec_some, graphIncVec_of_isLink hab, Pi.add_apply]
       rw [hw_eq, map_add, hδ ⟨a, hab.left_mem⟩, hδ ⟨b, hab.right_mem⟩]
       ext q; simp only [Pi.add_apply, graphIncVec_of_isLink hq]; congr 1 <;> split_ifs <;> rfl
   rw [graftMatroid_eq_restrict_verts hS, vectorMatroid_contract, hground, ← hker]
   let eQ := Submodule.liftQ (LinearMap.ker Ψ) Ψ le_rfl
   have heQ_ker : LinearMap.ker eQ = ⊥ := LinearMap.ker_eq_bot.mpr fun x y hxy ↦
-    Quotient.inductionOn₂' x y (fun a b hab ↦
+    Quotient.inductionOn₂ x y (fun a b hab ↦
       (Submodule.Quotient.eq (LinearMap.ker Ψ)).mpr (by
         rw [LinearMap.mem_ker, map_sub, sub_eq_zero]; exact hab)) hxy
   rw [← vectorMatroid_eq_of_linearMap_inj eQ heQ_ker,
@@ -523,8 +525,8 @@ theorem graftMatroid_isIso_of_graphEquiv {α₁ α₂ β₁ β₂ : Type*}
     {G₁ : Graph α₁ β₁} {G₂ : Graph α₂ β₂} {S₁ : Set α₁} {S₂ : Set α₂}
     (hS₁ : S₁ ⊆ V(G₁)) (hS₂ : S₂ ⊆ V(G₂)) (eV : V(G₁) ≃ V(G₂)) (eE : E(G₁) ≃ E(G₂))
     (hlink : ∀ (e : E(G₁)) (x y : V(G₁)),
-      G₁.IsLink e.1 x.1 y.1 ↔ G₂.IsLink (eE e).1 (eV x).1 (eV y).1)
-    (hS : ∀ x : V(G₁), x.1 ∈ S₁ ↔ (eV x).1 ∈ S₂) :
+      G₁.IsLink e.val x.val y.val ↔ G₂.IsLink (eE e).val (eV x).val (eV y).val)
+    (hS : ∀ x : V(G₁), x.val ∈ S₁ ↔ (eV x).val ∈ S₂) :
     (graftMatroid G₁ S₁).IsIso (graftMatroid G₂ S₂) := by
   classical
   rw [graftMatroid_eq_restrict_verts hS₁, graftMatroid_eq_restrict_verts hS₂]
@@ -534,13 +536,13 @@ theorem graftMatroid_isIso_of_graphEquiv {α₁ α₂ β₁ β₂ : Type*}
         | ⟨none, _⟩ => ⟨none, mem_insert _ _⟩
         | ⟨some e, he⟩ =>
           have he₁ : e ∈ E(G₁) := by simpa using he
-          ⟨some (eE ⟨e, he₁⟩).1, mem_insert_of_mem _ (mem_image_of_mem _ (eE ⟨e, he₁⟩).2)⟩
+          ⟨some (eE ⟨e, he₁⟩).val, mem_insert_of_mem _ (mem_image_of_mem _ (eE ⟨e, he₁⟩).property)⟩
       invFun := fun y ↦ match y with
         | ⟨none, _⟩ => ⟨none, mem_insert _ _⟩
         | ⟨some e, he⟩ =>
           have he₂ : e ∈ E(G₂) := by simpa using he
-          ⟨some (eE.symm ⟨e, he₂⟩).1,
-            mem_insert_of_mem _ (mem_image_of_mem _ (eE.symm ⟨e, he₂⟩).2)⟩
+          ⟨some (eE.symm ⟨e, he₂⟩).val,
+            mem_insert_of_mem _ (mem_image_of_mem _ (eE.symm ⟨e, he₂⟩).property)⟩
       left_inv := fun ⟨x, _⟩ ↦ by
         rcases x with _ | e
         · rfl
@@ -562,7 +564,7 @@ theorem graftMatroid_isIso_of_graphEquiv {α₁ α₂ β₁ β₂ : Type*}
     have huw₂ := (hlink ⟨e, he₁⟩ ⟨u, huw.left_mem⟩ ⟨w, huw.right_mem⟩).mp huw
     ext y; simp only [L, LinearMap.coe_mk, AddHom.coe_mk, eOpt, Equiv.coe_fn_mk, graftVec_some]
     rw [graphIncVec_of_isLink huw, graphIncVec_of_isLink huw₂]
-    have hEqV : ∀ (z : V(G₁)), (eV.symm y).1 = z.1 ↔ y.1 = (eV z).1 := fun z ↦
+    have hEqV : ∀ (z : V(G₁)), (eV.symm y).val = z.val ↔ y.val = (eV z).val := fun z ↦
       ⟨fun h ↦ by have : eV.symm y = z := Subtype.ext h; rw [← Equiv.apply_symm_apply eV y, this],
        fun h ↦ by have : y = eV z := Subtype.ext h; rw [this, Equiv.symm_apply_apply]⟩
     simp only [hEqV ⟨u, huw.left_mem⟩, hEqV ⟨w, huw.right_mem⟩]
@@ -625,7 +627,7 @@ theorem graftMatroid_K4_isIso_fano :
           | exact ⟨0, by decide⟩ | exact ⟨1, by decide⟩ | exact ⟨2, by decide⟩
           | exact ⟨3, by decide⟩ | exact ⟨4, by decide⟩ | exact ⟨5, by decide⟩
   let e : (Set.univ : Set (Fin 7)) ≃ ↑(insert (none : Option (Sym2 (Fin 4))) (some '' E(K4))) :=
-    Equiv.ofBijective (fun i ↦ ⟨φ i.1, hφ_mem i.1⟩)
+    Equiv.ofBijective (fun i ↦ ⟨φ i.val, hφ_mem i.val⟩)
       ⟨fun _ _ h ↦ Subtype.ext ((by decide : Injective φ) (Subtype.mk.inj h)),
        fun ⟨x, hx⟩ ↦ let ⟨i, hi⟩ := hφ_surj x hx; ⟨⟨i, trivial⟩, Subtype.ext hi⟩⟩
   let L : (Fin 3 → ZMod 2) →ₗ[ZMod 2] (Fin 4 → ZMod 2) :=
@@ -644,7 +646,8 @@ theorem graftMatroid_K4_isIso_fano :
   have hstep : ∀ (a b : Fin 4) (hab : a ≠ b) (k : Fin 4),
       graphIncVec K4 s(a, b) k = (if k = a then 1 else 0) + (if k = b then 1 else 0) :=
     fun a b hab k ↦ by rw [graphIncVec_of_isLink (hlink a b hab)]; congr 1 <;> split_ifs <;> rfl
-  have hcomm : ∀ i : (Set.univ : Set (Fin 7)), L (fanoVec i.1) = graftVec K4 Set.univ (e i).1 := by
+  have hcomm : ∀ i : (Set.univ : Set (Fin 7)), L (fanoVec i.val) =
+      graftVec K4 Set.univ (e i).val := by
     rintro ⟨i, -⟩; ext k; fin_cases i
     · change (L (fanoVec 0)) k = graphIncVec K4 s(0, 3) k
       rw [hstep 0 3 (by decide) k]; revert k; decide
@@ -704,8 +707,8 @@ private lemma dual_vectorMatroid_isBase_of_orthog {n : ℕ} {I₁ I₂ : Type u}
     rw [Module.finrank_fin_fun, hrU, ← vectorMatroid_rank_eq_finrank (ZMod 2) u Set.univ] at h1
     have h2 : Module.finrank (ZMod 2) (LinearMap.range Wt) =
         (vectorMatroid (ZMod 2) w Set.univ).rank := by
-      change A₂ᵀ.rank = _
-      rw [Matrix.rank_transpose A₂, Matrix.rank, hrange w,
+      rw [Matrix.finrank_range_mulVecLin A₂ᵀ, Matrix.rank_transpose A₂,
+        ← Matrix.finrank_range_mulVecLin A₂, hrange w,
         ← vectorMatroid_rank_eq_finrank (ZMod 2) w Set.univ]
     exact Submodule.eq_of_le_of_finrank_eq hWt_le (by omega)
   rw [dual_isBase_iff, vectorMatroid_ground]
@@ -735,7 +738,7 @@ private lemma dual_vectorMatroid_isBase_of_orthog {n : ℕ} {I₁ I₂ : Type u}
       rw [h0, add_zero, ← hi]
       exact Finset.sum_bij (fun e he ↦ ⟨e, (Finset.mem_filter.mp he).2⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.mk.inj h)
-        (fun y _ ↦ ⟨y.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.2⟩, Subtype.ext rfl⟩)
+        (fun y _ ↦ ⟨y.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.property⟩, Subtype.ext rfl⟩)
         fun e he ↦ by
           have hm : e ∈ Set.univ \ B := (Finset.mem_filter.mp he).2
           simp only [c, hm, ↓reduceDIte, mul_comm]
@@ -762,9 +765,9 @@ private lemma dual_vectorMatroid_isBase_of_orthog {n : ℕ} {I₁ I₂ : Type u}
             (vectorMatroid (ZMod 2) w Set.univ).rank := by
           rw [← rk_ground, ← (vectorMatroid (ZMod 2) w Set.univ).rk_closure_eq B, hB.closure_eq]
         rw [← vectorMatroid_rank_eq_finrank (ZMod 2) w Set.univ, ← hBrk, h1])
-    have hcx : c x.1 = 0 := by
-      rw [← hα_eval x.1]; exact hα_zero _ (hspanB ▸ subset_span ⟨x.1, trivial, rfl⟩)
-    simpa only [c, x.2, ↓reduceDIte] using hcx
+    have hcx : c x.val = 0 := by
+      rw [← hα_eval x.val]; exact hα_zero _ (hspanB ▸ subset_span ⟨x.val, trivial, rfl⟩)
+    simpa only [c, x.property, ↓reduceDIte] using hcx
   exact isBase_iff_maximal_indep.mpr ⟨hBc_ind, fun J hJ hsub ↦ by
     have hcard : J.ncard ≤ (vectorMatroid (ZMod 2) u Set.univ).rank := by
       have h1 : (vectorMatroid (ZMod 2) u Set.univ).rk J ≤
@@ -925,11 +928,11 @@ theorem graftMatroid_W4_isIso_bondK33 :
     · change graftVec W4 rim none x = w4GraftVec 8 x
       rw [graftVec_none]; fin_cases x <;> simp [rim, w4GraftVec]
   let eK : (Set.univ : Set (Fin 9)) ≃ E(K33) :=
-    Equiv.ofBijective (fun k ↦ ⟨φ k.1, hφ_mem k.1⟩)
+    Equiv.ofBijective (fun k ↦ ⟨φ k.val, hφ_mem k.val⟩)
       ⟨fun _ _ h ↦ Subtype.ext ((by decide : Injective φ) (Subtype.mk.inj h)),
        fun ⟨e, he⟩ ↦ let ⟨k, hk⟩ := hφ_surj e he; ⟨⟨k, trivial⟩, Subtype.ext hk⟩⟩
   let eW : (Set.univ : Set (Fin 9)) ≃ ↑(insert (none : Option (Sym2 (Fin 5))) (some '' E(W4))) :=
-    Equiv.ofBijective (fun k ↦ ⟨ψ k.1, hψ_mem k.1⟩)
+    Equiv.ofBijective (fun k ↦ ⟨ψ k.val, hψ_mem k.val⟩)
       ⟨fun _ _ h ↦ Subtype.ext ((by decide : Injective ψ) (Subtype.mk.inj h)),
        fun ⟨x, hx⟩ ↦ let ⟨k, hk⟩ := hψ_surj x hx; ⟨⟨k, trivial⟩, Subtype.ext hk⟩⟩
   obtain ⟨isoK⟩ : (vectorMatroid (ZMod 2) k33Vec Set.univ).IsIso K33.cycleMatroid := by
@@ -1024,37 +1027,38 @@ private lemma exists_mem_binaryCycleSpace_eq_one {α : Type u} {M : Matroid α} 
   by_cases hne : (M.E \ {e₀}).Nonempty
   · have hdel_sub : (M ＼ {e₀}).E ⊆ M.E := by rw [delete_ground]; exact sdiff_subset
     let emb : (M ＼ {e₀}).binaryCycleSpace →ₗ[ZMod 2] M.binaryCycleSpace :=
-      { toFun := fun z ↦ ⟨fun e ↦ if h : e.1 ∈ (M ＼ {e₀}).E then z.1 ⟨e.1, h⟩ else 0,
-          (mem_delete_binaryCycleSpace_iff hbin {e₀}).mp z.2⟩
+      { toFun := fun z ↦ ⟨fun e ↦ if h : e.val ∈ (M ＼ {e₀}).E then z.val ⟨e.val, h⟩ else 0,
+          (mem_delete_binaryCycleSpace_iff hbin {e₀}).mp z.property⟩
         map_add' := fun x y ↦ Subtype.ext (funext fun e ↦ by
-          change (if h : e.1 ∈ (M ＼ {e₀}).E then x.1 ⟨e.1, h⟩ + y.1 ⟨e.1, h⟩ else 0) =
-            (if h : e.1 ∈ (M ＼ {e₀}).E then x.1 ⟨e.1, h⟩ else 0) +
-              (if h : e.1 ∈ (M ＼ {e₀}).E then y.1 ⟨e.1, h⟩ else 0)
-          by_cases h : e.1 ∈ (M ＼ {e₀}).E
+          change (if h : e.val ∈ (M ＼ {e₀}).E then x.val ⟨e.val, h⟩ + y.val ⟨e.val, h⟩ else 0) =
+            (if h : e.val ∈ (M ＼ {e₀}).E then x.val ⟨e.val, h⟩ else 0) +
+              (if h : e.val ∈ (M ＼ {e₀}).E then y.val ⟨e.val, h⟩ else 0)
+          by_cases h : e.val ∈ (M ＼ {e₀}).E
           · simp only [h, ↓reduceDIte]
           · simp only [h, ↓reduceDIte, add_zero])
         map_smul' := fun c x ↦ Subtype.ext (funext fun e ↦ by
-          change (if h : e.1 ∈ (M ＼ {e₀}).E then c * x.1 ⟨e.1, h⟩ else 0) =
-            c * (if h : e.1 ∈ (M ＼ {e₀}).E then x.1 ⟨e.1, h⟩ else 0)
-          by_cases h : e.1 ∈ (M ＼ {e₀}).E
+          change (if h : e.val ∈ (M ＼ {e₀}).E then c * x.val ⟨e.val, h⟩ else 0) =
+            c * (if h : e.val ∈ (M ＼ {e₀}).E then x.val ⟨e.val, h⟩ else 0)
+          by_cases h : e.val ∈ (M ＼ {e₀}).E
           · simp only [h, ↓reduceDIte]
           · simp only [h, ↓reduceDIte, mul_zero]) }
     have hsurj : Surjective emb := fun z ↦ by
-      let w : (M ＼ {e₀}).E → ZMod 2 := fun e ↦ z.1 ⟨e.1, hdel_sub e.2⟩
-      have hw_eq : (fun e : M.E ↦ if h : e.1 ∈ (M ＼ {e₀}).E then w ⟨e.1, h⟩ else 0) = z.1 := by
-        ext e; by_cases h : e.1 ∈ (M ＼ {e₀}).E
+      let w : (M ＼ {e₀}).E → ZMod 2 := fun e ↦ z.val ⟨e.val, hdel_sub e.property⟩
+      have hw_eq : (fun e : M.E ↦ if h : e.val ∈ (M ＼ {e₀}).E then w ⟨e.val, h⟩ else 0) =
+          z.val := by
+        ext e; by_cases h : e.val ∈ (M ＼ {e₀}).E
         · simp only [h, ↓reduceDIte, w]
         · have heq : e = ⟨e₀, he₀⟩ := Subtype.ext (by
-            rw [delete_ground] at h; by_contra hne'; exact h ⟨e.2, hne'⟩)
-          simp only [h, ↓reduceDIte]; rw [heq, hall0 z.1 z.2]
+            rw [delete_ground] at h; by_contra hne'; exact h ⟨e.property, hne'⟩)
+          simp only [h, ↓reduceDIte]; rw [heq, hall0 z.val z.property]
       have hwZ : w ∈ (M ＼ {e₀}).binaryCycleSpace :=
-        (mem_delete_binaryCycleSpace_iff hbin {e₀}).mpr (hw_eq ▸ z.2)
+        (mem_delete_binaryCycleSpace_iff hbin {e₀}).mpr (hw_eq ▸ z.property)
       exact ⟨⟨w, hwZ⟩, Subtype.ext hw_eq⟩
     have hinj : Injective emb := fun x y hxy ↦ Subtype.ext (funext fun e ↦ by
-      have h := congr_fun (congr_arg Subtype.val hxy) ⟨e.1, hdel_sub e.2⟩
-      change (if h' : e.1 ∈ (M ＼ {e₀}).E then x.1 ⟨e.1, h'⟩ else 0) =
-        (if h' : e.1 ∈ (M ＼ {e₀}).E then y.1 ⟨e.1, h'⟩ else 0) at h
-      simpa only [e.2, ↓reduceDIte] using h)
+      have h := congr_fun (congr_arg Subtype.val hxy) ⟨e.val, hdel_sub e.property⟩
+      change (if h' : e.val ∈ (M ＼ {e₀}).E then x.val ⟨e.val, h'⟩ else 0) =
+        (if h' : e.val ∈ (M ＼ {e₀}).E then y.val ⟨e.val, h'⟩ else 0) at h
+      simpa only [e.property, ↓reduceDIte] using h)
     have hdim_eq : Module.finrank (ZMod 2) (M ＼ {e₀}).binaryCycleSpace =
         Module.finrank (ZMod 2) M.binaryCycleSpace :=
       (LinearEquiv.ofBijective emb ⟨hinj, hsurj⟩).finrank_eq
@@ -1084,7 +1088,7 @@ private lemma exists_mem_binaryCycleSpace_eq_one {α : Type u} {M : Matroid α} 
       · rintro rfl; exact he₀
     have hbot : M.binaryCycleSpace = ⊥ := by
       rw [eq_bot_iff]; intro z hz; rw [Submodule.mem_bot]; ext x
-      have hx : x = ⟨e₀, he₀⟩ := Subtype.ext (mem_singleton_iff.mp (hME ▸ x.2))
+      have hx : x = ⟨e₀, he₀⟩ := Subtype.ext (mem_singleton_iff.mp (hME ▸ x.property))
       rw [hx, hall0 z hz]; rfl
     have hGempty : e₀ ∉ E(Graph.noEdge (∅ : Set (α × Bool)) α) := by simp
     let G₁ := addSingleEdge (Graph.noEdge (∅ : Set (α × Bool)) α) e₀ hGempty
@@ -1101,9 +1105,9 @@ private lemma exists_mem_binaryCycleSpace_eq_one {α : Type u} {M : Matroid α} 
       constructor
       · intro _; let _ : Fintype I := (M.ground_finite.subset hIE).fintype
         rw [Fintype.linearIndependent_iff]; intro g hsum x
-        have hxe : x.1 = e₀ := mem_singleton_iff.mp (hME ▸ hIE x.2)
+        have hxe : x.val = e₀ := mem_singleton_iff.mp (hME ▸ hIE x.property)
         have hI1 : ∀ y : I, y = x := fun y ↦
-          Subtype.ext ((mem_singleton_iff.mp (hME ▸ hIE y.2)).trans hxe.symm)
+          Subtype.ext ((mem_singleton_iff.mp (hME ▸ hIE y.property)).trans hxe.symm)
         have hval := congr_fun hsum (e₀, false)
         simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hval
         rw [Finset.sum_eq_single x (fun y _ hne' ↦ (hne' (hI1 y)).elim)
@@ -1118,7 +1122,7 @@ private lemma exists_mem_binaryCycleSpace_eq_one {α : Type u} {M : Matroid α} 
 private lemma eq_vectorMatroid_of_cycleSpace {α V : Type*} {M : Matroid α} [M.Finite]
     (hbin : M.IsBinary) (v : α → V → ZMod 2) [Fintype M.E]
     (hcyc : ∀ z : M.E → ZMod 2, z ∈ M.binaryCycleSpace ↔
-      ∀ p : V, ∑ x : M.E, z x * v x.1 p = 0) :
+      ∀ p : V, ∑ x : M.E, z x * v x.val p = 0) :
     M = vectorMatroid (ZMod 2) v M.E := by
   classical
   have hME : M.Indep = (ofBinaryCycleSpace M.E M.binaryCycleSpace).Indep := by
@@ -1127,45 +1131,45 @@ private lemma eq_vectorMatroid_of_cycleSpace {α V : Type*} {M : Matroid α} [M.
   rw [hME, ofBinaryCycleSpace_indep_iff, vectorMatroid_indep_iff,
     and_iff_right hIE, and_iff_right hIE]
   let _ : Fintype I := (M.ground_finite.subset hIE).fintype
-  change _ ↔ LinearIndependent (ZMod 2) (fun x : I ↦ v x.1)
+  change _ ↔ LinearIndependent (ZMod 2) (fun x : I ↦ v x.val)
   rw [Fintype.linearIndependent_iff]
   constructor
   · intro hZ g hsum x
-    let z : M.E → ZMod 2 := fun e ↦ if h : e.1 ∈ I then g ⟨e.1, h⟩ else 0
+    let z : M.E → ZMod 2 := fun e ↦ if h : e.val ∈ I then g ⟨e.val, h⟩ else 0
     have hz_mem : z ∈ M.binaryCycleSpace := (hcyc z).mpr fun p ↦ by
       have hp := congr_fun hsum p
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hp
-      rw [← hp, ← Finset.sum_filter_add_sum_filter_not Finset.univ (fun e : M.E ↦ e.1 ∈ I)]
-      have h0 : ∑ e ∈ Finset.univ.filter (fun e : M.E ↦ ¬ e.1 ∈ I), z e * v e.1 p = 0 :=
+      rw [← hp, ← Finset.sum_filter_add_sum_filter_not Finset.univ (fun e : M.E ↦ e.val ∈ I)]
+      have h0 : ∑ e ∈ Finset.univ.filter (fun e : M.E ↦ ¬ e.val ∈ I), z e * v e.val p = 0 :=
         Finset.sum_eq_zero fun e he ↦ by simp [z, (Finset.mem_filter.mp he).2]
       rw [h0, add_zero]
-      exact Finset.sum_bij (fun e he ↦ ⟨e.1, (Finset.mem_filter.mp he).2⟩)
+      exact Finset.sum_bij (fun e he ↦ ⟨e.val, (Finset.mem_filter.mp he).2⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-        (fun y _ ↦ ⟨⟨y.1, hIE y.2⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.2⟩, Subtype.ext rfl⟩)
+        (fun y _ ↦ ⟨⟨y.val, hIE y.property⟩,
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.property⟩, Subtype.ext rfl⟩)
         (fun e he ↦ by simp [z, (Finset.mem_filter.mp he).2])
     have hz0 := hZ z hz_mem fun e he ↦ by by_contra hn; exact he (by simp [z, hn])
-    simpa [z, x.2] using congr_fun hz0 ⟨x.1, hIE x.2⟩
+    simpa [z, x.property] using congr_fun hz0 ⟨x.val, hIE x.property⟩
   · intro hli z hz hsupp
-    let g : I → ZMod 2 := fun x ↦ z ⟨x.1, hIE x.2⟩
-    have hsum : ∑ x : I, g x • v x.1 = 0 := by
+    let g : I → ZMod 2 := fun x ↦ z ⟨x.val, hIE x.property⟩
+    have hsum : ∑ x : I, g x • v x.val = 0 := by
       ext p; simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
       have hp := (hcyc z).mp hz p
-      rw [← hp, ← Finset.sum_filter_add_sum_filter_not Finset.univ (fun e : M.E ↦ e.1 ∈ I)]
-      have h0 : ∑ e ∈ Finset.univ.filter (fun e : M.E ↦ ¬ e.1 ∈ I), z e * v e.1 p = 0 :=
+      rw [← hp, ← Finset.sum_filter_add_sum_filter_not Finset.univ (fun e : M.E ↦ e.val ∈ I)]
+      have h0 : ∑ e ∈ Finset.univ.filter (fun e : M.E ↦ ¬ e.val ∈ I), z e * v e.val p = 0 :=
         Finset.sum_eq_zero fun e he ↦ by
           have hze : z e = 0 := by_contra fun hne' ↦ (Finset.mem_filter.mp he).2 (hsupp e hne')
           rw [hze, zero_mul]
       rw [h0, add_zero]
-      exact Finset.sum_bij (fun x _ ↦ ⟨x.1, hIE x.2⟩)
-        (fun x _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩)
+      exact Finset.sum_bij (fun x _ ↦ ⟨x.val, hIE x.property⟩)
+        (fun x _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩)
         (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-        (fun e he ↦ ⟨⟨e.1, (Finset.mem_filter.mp he).2⟩, Finset.mem_univ _, Subtype.ext rfl⟩)
+        (fun e he ↦ ⟨⟨e.val, (Finset.mem_filter.mp he).2⟩, Finset.mem_univ _, Subtype.ext rfl⟩)
         (fun _ _ ↦ rfl)
     have hg0 := hli g hsum
     ext e
-    by_cases he : e.1 ∈ I
-    · exact hg0 ⟨e.1, he⟩
+    by_cases he : e.val ∈ I
+    · exact hg0 ⟨e.val, he⟩
     · exact by_contra fun hne' ↦ he (hsupp e hne')
 
 /-- **Graft Representation Theorem**: if `M` is a finite `3`-connected non-graphic binary matroid
@@ -1219,35 +1223,36 @@ theorem exists_graftMatroid_isIso_of_delete_graphic {α : Type u} {M : Matroid �
   let _ : Fintype V(G) := hVfin.fintype
   let _ : Fintype M.E := M.ground_finite.fintype
   let S : Set (α × Bool) :=
-    {v ∈ V(G) | ∑ e : E(G), z₀ ⟨e.1, hEG_sub e.2⟩ * graphIncVec G e.1 v = 1}
+    {v ∈ V(G) | ∑ e : E(G), z₀ ⟨e.val, hEG_sub e.property⟩ * graphIncVec G e.val v = 1}
   have hSsub : S ⊆ V(G) := fun _ h ↦ h.1
   have hS_ind : ∀ v : α × Bool,
-      (∑ e : E(G), z₀ ⟨e.1, hEG_sub e.2⟩ * graphIncVec G e.1 v) = if v ∈ S then 1 else 0 := by
+      (∑ e : E(G), z₀ ⟨e.val, hEG_sub e.property⟩ * graphIncVec G e.val v) =
+          if v ∈ S then 1 else 0 := by
     intro v
     by_cases hvV : v ∈ V(G)
     · by_cases hvS : v ∈ S
       · simp only [hvS, ↓reduceIte]; exact hvS.2
       · simp only [hvS, ↓reduceIte]
-        have hne1 : ∑ e : E(G), z₀ ⟨e.1, hEG_sub e.2⟩ * graphIncVec G e.1 v ≠ 1 :=
+        have hne1 : ∑ e : E(G), z₀ ⟨e.val, hEG_sub e.property⟩ * graphIncVec G e.val v ≠ 1 :=
           fun h ↦ hvS ⟨hvV, h⟩
-        generalize ∑ e : E(G), z₀ ⟨e.1, hEG_sub e.2⟩ * graphIncVec G e.1 v = c at hne1 ⊢
+        generalize ∑ e : E(G), z₀ ⟨e.val, hEG_sub e.property⟩ * graphIncVec G e.val v = c at hne1 ⊢
         revert c hne1; decide
     · have hvS : v ∉ S := fun h ↦ hvV h.1
       simp only [hvS, ↓reduceIte]
       refine Finset.sum_eq_zero fun e _ ↦ ?_
-      obtain ⟨a, b, hab⟩ := G.exists_isLink_of_mem_edgeSet e.2
+      obtain ⟨a, b, hab⟩ := G.exists_isLink_of_mem_edgeSet e.property
       rw [graphIncVec_of_isLink hab]
       have hva : v ≠ a := fun h ↦ hvV (h ▸ hab.left_mem)
       have hvb : v ≠ b := fun h ↦ hvV (h ▸ hab.right_mem)
       simp [hva, hvb]
   have hSeven : Even S.ncard := by
-    have hsum0 : ∑ v : V(G), (if v.1 ∈ S then (1 : ZMod 2) else 0) = 0 := by
-      have h1 : ∑ v : V(G), (if v.1 ∈ S then (1 : ZMod 2) else 0) =
-          ∑ v : V(G), ∑ e : E(G), z₀ ⟨e.1, hEG_sub e.2⟩ * graphIncVec G e.1 v.1 :=
-        Finset.sum_congr rfl fun v _ ↦ (hS_ind v.1).symm
+    have hsum0 : ∑ v : V(G), (if v.val ∈ S then (1 : ZMod 2) else 0) = 0 := by
+      have h1 : ∑ v : V(G), (if v.val ∈ S then (1 : ZMod 2) else 0) =
+          ∑ v : V(G), ∑ e : E(G), z₀ ⟨e.val, hEG_sub e.property⟩ * graphIncVec G e.val v.val :=
+        Finset.sum_congr rfl fun v _ ↦ (hS_ind v.val).symm
       rw [h1, Finset.sum_comm]
       refine Finset.sum_eq_zero fun e _ ↦ ?_
-      rw [← Finset.mul_sum, graphIncVec_sum_over_verts (G := G) e.1, mul_zero]
+      rw [← Finset.mul_sum, graphIncVec_sum_over_verts (G := G) e.val, mul_zero]
     have hcard_cast : (S.ncard : ZMod 2) = 0 := by
       rw [← hsum0, Set.ncard_eq_toFinset_card S (hVfin.subset hSsub),
         ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
@@ -1255,24 +1260,25 @@ theorem exists_graftMatroid_isIso_of_delete_graphic {α : Type u} {M : Matroid �
       exact Finset.card_bij (fun v hv ↦ ⟨v, hSsub ((Set.Finite.mem_toFinset _).mp hv)⟩)
         (fun v hv ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Set.Finite.mem_toFinset _).mp hv⟩)
         (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun v hv ↦ ⟨v.1, (Set.Finite.mem_toFinset _).mpr (Finset.mem_filter.mp hv).2,
+        (fun v hv ↦ ⟨v.val, (Set.Finite.mem_toFinset _).mpr (Finset.mem_filter.mp hv).2,
           Subtype.ext rfl⟩)
     rw [ZMod.natCast_eq_zero_iff] at hcard_cast
     obtain ⟨k, hk⟩ := hcard_cast; exact ⟨k, by omega⟩
   have hcyc_iff : ∀ z : M.E → ZMod 2, z ∈ M.binaryCycleSpace ↔
       ∀ v : α × Bool, z ⟨e₀, he₀⟩ * graftVec G S none v +
-        ∑ e : E(G), z ⟨e.1, hEG_sub e.2⟩ * graphIncVec G e.1 v = 0 := by
+        ∑ e : E(G), z ⟨e.val, hEG_sub e.property⟩ * graphIncVec G e.val v = 0 := by
     have hdel_sub : (M ＼ {e₀}).E ⊆ M.E := by rw [delete_ground]; exact sdiff_subset
     have hzero_case : ∀ z : M.E → ZMod 2, z ⟨e₀, he₀⟩ = 0 →
         (z ∈ M.binaryCycleSpace ↔
-          ∀ v : α × Bool, ∑ e : E(G), z ⟨e.1, hEG_sub e.2⟩ * graphIncVec G e.1 v = 0) := by
+          ∀ v : α × Bool, ∑ e : E(G), z ⟨e.val, hEG_sub e.property⟩ * graphIncVec G e.val v =
+              0) := by
       intro z hz0
-      let w : (M ＼ {e₀}).E → ZMod 2 := fun e ↦ z ⟨e.1, hdel_sub e.2⟩
-      have hw_ext : (fun e : M.E ↦ if h : e.1 ∈ (M ＼ {e₀}).E then w ⟨e.1, h⟩ else 0) = z := by
-        ext e; by_cases h : e.1 ∈ (M ＼ {e₀}).E
+      let w : (M ＼ {e₀}).E → ZMod 2 := fun e ↦ z ⟨e.val, hdel_sub e.property⟩
+      have hw_ext : (fun e : M.E ↦ if h : e.val ∈ (M ＼ {e₀}).E then w ⟨e.val, h⟩ else 0) = z := by
+        ext e; by_cases h : e.val ∈ (M ＼ {e₀}).E
         · simp only [h, ↓reduceDIte, w]
         · have heq : e = ⟨e₀, he₀⟩ := Subtype.ext (by
-            rw [delete_ground] at h; by_contra hne'; exact h ⟨e.2, hne'⟩)
+            rw [delete_ground] at h; by_contra hne'; exact h ⟨e.property, hne'⟩)
           simp only [h, ↓reduceDIte]; rw [heq, hz0]
       have h1 : z ∈ M.binaryCycleSpace ↔ w ∈ (M ＼ {e₀}).binaryCycleSpace := by
         rw [mem_delete_binaryCycleSpace_iff hbin {e₀}, hw_ext]
@@ -1280,20 +1286,20 @@ theorem exists_graftMatroid_isIso_of_delete_graphic {α : Type u} {M : Matroid �
       have hGfinE : G.cycleMatroid.E.Finite := by rw [Graph.cycleMatroid_ground]; exact hEfin
       let _ : Fintype G.cycleMatroid.E := hGfinE.fintype
       let wG : G.cycleMatroid.E → ZMod 2 := fun e ↦
-        z ⟨e.1, hEG_sub ((Graph.cycleMatroid_ground G) ▸ e.2)⟩
+        z ⟨e.val, hEG_sub ((Graph.cycleMatroid_ground G) ▸ e.property)⟩
       have h2 : w ∈ (M ＼ {e₀}).binaryCycleSpace ↔ wG ∈ G.cycleMatroid.binaryCycleSpace := by
         have hEq_fun : ∀ (N₁ N₂ : Matroid α) (hN : N₁ = N₂) (f₁ : N₁.E → ZMod 2)
-            (f₂ : N₂.E → ZMod 2), (∀ x : N₁.E, f₁ x = f₂ ⟨x.1, hN ▸ x.2⟩) →
+            (f₂ : N₂.E → ZMod 2), (∀ x : N₁.E, f₁ x = f₂ ⟨x.val, hN ▸ x.property⟩) →
             (f₁ ∈ N₁.binaryCycleSpace ↔ f₂ ∈ N₂.binaryCycleSpace) := by
           rintro N _ rfl f₁ f₂ hf; rw [show f₁ = f₂ from funext hf]
         exact hEq_fun _ _ hG_cyc.symm w wG fun _ ↦ rfl
       rw [h2, mem_cycleMatroid_binaryCycleSpace_iff G]
       refine forall_congr' fun v ↦ ?_
-      have hsum_eq : ∑ e : G.cycleMatroid.E, wG e * graphIncVec G e.1 v =
-          ∑ e : E(G), z ⟨e.1, hEG_sub e.2⟩ * graphIncVec G e.1 v :=
-        Finset.sum_bij (fun e _ ↦ ⟨e.1, (Graph.cycleMatroid_ground G) ▸ e.2⟩)
+      have hsum_eq : ∑ e : G.cycleMatroid.E, wG e * graphIncVec G e.val v =
+          ∑ e : E(G), z ⟨e.val, hEG_sub e.property⟩ * graphIncVec G e.val v :=
+        Finset.sum_bij (fun e _ ↦ ⟨e.val, (Graph.cycleMatroid_ground G) ▸ e.property⟩)
           (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-          (fun e _ ↦ ⟨⟨e.1, (Graph.cycleMatroid_ground G).symm ▸ e.2⟩,
+          (fun e _ ↦ ⟨⟨e.val, (Graph.cycleMatroid_ground G).symm ▸ e.property⟩,
             Finset.mem_univ _, Subtype.ext rfl⟩)
           (fun _ _ ↦ rfl)
       rw [hsum_eq]
@@ -1312,38 +1318,40 @@ theorem exists_graftMatroid_isIso_of_delete_graphic {α : Type u} {M : Matroid �
           rw [this]; exact M.binaryCycleSpace.add_mem hzz hz₀_mem⟩
       rw [hiff_add, hzero_case (z + z₀) hadd0]
       refine forall_congr' fun v ↦ ?_
-      have hadd_sum : ∑ e : E(G), (z + z₀) ⟨e.1, hEG_sub e.2⟩ * graphIncVec G e.1 v =
-          (∑ e : E(G), z ⟨e.1, hEG_sub e.2⟩ * graphIncVec G e.1 v) +
-          (∑ e : E(G), z₀ ⟨e.1, hEG_sub e.2⟩ * graphIncVec G e.1 v) := by
+      have hadd_sum : ∑ e : E(G), (z + z₀) ⟨e.val, hEG_sub e.property⟩ * graphIncVec G e.val v =
+          (∑ e : E(G), z ⟨e.val, hEG_sub e.property⟩ * graphIncVec G e.val v) +
+          (∑ e : E(G), z₀ ⟨e.val, hEG_sub e.property⟩ * graphIncVec G e.val v) := by
         rw [← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun _ _ ↦ by simp only [Pi.add_apply, add_mul]
       rw [hadd_sum, hS_ind v, hz1, one_mul, graftVec_none, add_comm]
       by_cases hvS : v ∈ S <;> simp only [hvS, ↓reduceIte]
   let φ : α → Option α := fun x ↦ if x = e₀ then none else some x
   have hsum_split : ∀ (z : M.E → ZMod 2) (v : α × Bool),
-      ∑ x : M.E, z x * graftVec G S (φ x.1) v =
+      ∑ x : M.E, z x * graftVec G S (φ x.val) v =
         z ⟨e₀, he₀⟩ * graftVec G S none v +
-          ∑ e : E(G), z ⟨e.1, hEG_sub e.2⟩ * graphIncVec G e.1 v := fun z v ↦ by
+          ∑ e : E(G), z ⟨e.val, hEG_sub e.property⟩ * graphIncVec G e.val v := fun z v ↦ by
     let e0sub : M.E := ⟨e₀, he₀⟩
     rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ e0sub)]
     congr 1
     · simp [e0sub, φ]
-    · exact Finset.sum_bij (fun x hx ↦ ⟨x.1, by
-          rw [hEG_del]; exact ⟨x.2, fun h ↦ (Finset.mem_erase.mp hx).1 (Subtype.ext h)⟩⟩)
+    · exact Finset.sum_bij (fun x hx ↦ ⟨x.val, by
+          rw [hEG_del]; exact ⟨x.property, fun h ↦ (Finset.mem_erase.mp hx).1 (Subtype.ext h)⟩⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-        (fun e _ ↦ ⟨⟨e.1, hEG_sub e.2⟩,
-          Finset.mem_erase.mpr ⟨fun h ↦ he₀_not_EG ((Subtype.mk.inj h) ▸ e.2), Finset.mem_univ _⟩,
+        (fun e _ ↦ ⟨⟨e.val, hEG_sub e.property⟩,
+          Finset.mem_erase.mpr ⟨fun h ↦ he₀_not_EG
+              ((Subtype.mk.inj h) ▸ e.property), Finset.mem_univ _⟩,
           Subtype.ext rfl⟩)
         (fun x hx ↦ by
-          have hne : x.1 ≠ e₀ := fun h ↦ (Finset.mem_erase.mp hx).1 (Subtype.ext h)
+          have hne : x.val ≠ e₀ := fun h ↦ (Finset.mem_erase.mp hx).1 (Subtype.ext h)
           simp [φ, hne, graftVec_some])
   have hM_vec : M = vectorMatroid (ZMod 2) (fun x ↦ graftVec G S (φ x)) M.E :=
     eq_vectorMatroid_of_cycleSpace hbin (fun x ↦ graftVec G S (φ x)) fun z ↦ by
       rw [hcyc_iff z]; exact forall_congr' fun v ↦ by rw [hsum_split z v]
   let eM : M.E ≃ (graftMatroid G S).E :=
     { toFun := fun x ↦
-        if hx : x.1 = e₀ then ⟨none, mem_insert _ _⟩
-        else ⟨some x.1, mem_insert_of_mem _ (mem_image_of_mem _ (by rw [hEG_del]; exact ⟨x.2, hx⟩))⟩
+        if hx : x.val = e₀ then ⟨none, mem_insert _ _⟩
+        else ⟨some x.val, mem_insert_of_mem _ (mem_image_of_mem _
+            (by rw [hEG_del]; exact ⟨x.property, hx⟩))⟩
       invFun := fun y ↦ match y with
         | ⟨none, _⟩ => ⟨e₀, he₀⟩
         | ⟨some e, he⟩ => ⟨e, hEG_sub (by simpa using he)⟩
@@ -1361,7 +1369,7 @@ theorem exists_graftMatroid_isIso_of_delete_graphic {α : Type u} {M : Matroid �
     conv_lhs => rw [hM_vec]
     rw [graftMatroid_def]
     refine vectorMatroid_isIso_of_equiv eM LinearMap.id LinearMap.ker_id fun x ↦ ?_
-    by_cases hxe : x.1 = e₀
+    by_cases hxe : x.val = e₀
     · simp [φ, eM, hxe]
     · simp [φ, eM, hxe]
   have hS4 : 4 ≤ S.ncard := by

@@ -32,6 +32,11 @@ decidability hypotheses.
 * `SimpleGraph.exists_two_aligned_internallyDisjoint_paths_mem_of_not_isCutVertex`:
   cut-vertex-free form of `IsVertexConnected.exists_two_aligned_internallyDisjoint_paths_mem` on
   a component with at least three vertices.
+
+## References
+
+* Alexandr Kostochka, Ruth Luo, Grace McCourt, *On a property of $2$-connected graphs and
+  Dirac's Theorem*, arXiv:2212.06897 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,10 +80,11 @@ private lemma isVertexConnected_two_induce_reachable {V : Type*} {G : SimpleGrap
       ha.elim fun p ↦ ⟨p.induce C fun z hz ↦ p.reachable_of_mem_support p.start_mem_support hz⟩
     exact (connected_iff _).mpr ⟨fun a b ↦ (hreach_x a).symm.trans (hreach_x b), ⟨⟨x, .rfl⟩⟩⟩
   · obtain ⟨a, b, hav, hbv, -, hall⟩ := isCutVertex_iff_exists_forall_walk_mem_support.mp hv
-    obtain ⟨p, hp⟩ := (a.2.symm.trans b.2).exists_walk_notMem_support_of_not_isCutVertex (hcut v.1)
-      (fun h ↦ hav (Subtype.ext h)) (fun h ↦ hbv (Subtype.ext h))
+    obtain ⟨p, hp⟩ :=
+      (a.property.symm.trans b.property).exists_walk_notMem_support_of_not_isCutVertex
+        (hcut v.val) (fun h ↦ hav (Subtype.ext h)) (fun h ↦ hbv (Subtype.ext h))
     have hmem := hall (p.induce C fun z hz ↦
-      a.2.trans (p.reachable_of_mem_support p.start_mem_support hz))
+      a.property.trans (p.reachable_of_mem_support p.start_mem_support hz))
     rw [Walk.support_induce, List.mem_attachWith] at hmem; exact hp hmem
 
 private abbrev induceSubHom {V : Type*} {G : SimpleGraph V} (C : Set V) : G.induce C →g G :=

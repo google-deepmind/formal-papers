@@ -72,9 +72,9 @@ Following D. Pollard, *A User's Guide to Measure Theoretic Probability*
 (Cambridge University Press, 2002) and D. L. Cohn, *Measure Theory*
 (2nd ed., Birkhäuser, 2013, §4.3):
 
-* `\label{def:semi-continuous-measure}`: `IsSemiContinuous`, `isSemiContinuous_def`,
+* `IsSemiContinuous`, `isSemiContinuous_def`,
   `isSemiContinuous_iff`.
-* `\label{prop:semi-continuous-basic}`: `IsSemiContinuous.lt_univ`,
+* `IsSemiContinuous.lt_univ`,
   `IsSemiContinuous.measure_univ_pos`, `IsSemiContinuous.measure_ne_zero`,
   `IsSemiContinuous.neZero`, `not_isSemiContinuous_zero_left`, `not_isSemiContinuous_zero_right`,
   `isSemiContinuous_iff_lt_one`, `isSemiContinuous_iff_compl_pos`, `IsSemiContinuous.compl_pos`,
@@ -82,20 +82,25 @@ Following D. Pollard, *A User's Guide to Measure Theoretic Probability*
   `isSemiContinuous_smul_iff`, `IsSemiContinuous.add_left`, `IsSemiContinuous.add_right`,
   `IsSemiContinuous.of_absolutelyContinuous`, `isSemiContinuous_self`,
   `isSemiContinuous_withDensity_iff`, `isSemiContinuous_withDensity`.
-* `\label{thm:semi-continuous-lebesgue}`: `eq_withDensity_add_singularPart`,
+* `eq_withDensity_add_singularPart`,
   `lebesgueDecomposition_unique`, `IsSemiContinuous.not_mutuallySingular`,
   `IsSemiContinuous.iff_not_mutuallySingular`, `isSemiContinuous_iff_withDensity_ne_zero`,
   `isSemiContinuous_iff_withDensity_univ_pos`, `isSemiContinuous_iff_lintegral_rnDeriv_pos`,
   `isSemiContinuous_iff_singularPart_lt_univ`.
-* `\label{thm:semi-continuous-prod-map}`: `IsSemiContinuous.prod`, `IsSemiContinuous.map_of_ac`,
+* `IsSemiContinuous.prod`, `IsSemiContinuous.map_of_ac`,
   `IsSemiContinuous.map_measurableEquiv_of_ac`, `IsSemiContinuous.of_map_measurableEquiv_of_ac`,
   `IsSemiContinuous.map_measurableEquiv`, `isSemiContinuous_map_measurableEquiv_iff`.
-* `\label{prop:semi-continuous-witnesses}`: `isSemiContinuous_restrict_of_pos`,
+* `isSemiContinuous_restrict_of_pos`,
   `isSemiContinuous_cond_of_pos`, `not_isSemiContinuous_dirac`,
   `isSemiContinuous_volume_restrict_Icc`, `isSemiContinuous_cond_volume_Icc`,
   `not_isSemiContinuous_dirac_volume`, `isSemiContinuous_dirac_add_volume_restrict_Icc`,
   `not_absolutelyContinuous_dirac_add_volume_restrict_Icc`, `not_mutuallySingular_count_dirac`,
   `not_isSemiContinuous_count_dirac`.
+
+## References
+
+* Negin Musavi, Ziyao Guo, Geir E. Dullerud, Yingying Li, *Finite Sample Identification of
+  Analytic Nonlinear Systems*, arXiv:2608.29908 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

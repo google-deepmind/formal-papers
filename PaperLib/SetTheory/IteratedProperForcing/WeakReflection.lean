@@ -46,10 +46,10 @@ private lemma zero_lt_omega_one : (0 : Ordinal.{u}) < Ordinal.omega 1 :=
 private noncomputable def omegaOneEquiv :
     Ω₁.{u} ≃o Set.Iio (Ordinal.omega 1 : Ordinal.{u}) where
   toFun a :=
-    ⟨((Ordinal.ToType.mk (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm a).1,
+    ⟨((Ordinal.ToType.mk (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm a).val,
       (Cardinal.ord_aleph 1) ▸
-        ((Ordinal.ToType.mk (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm a).2⟩
-  invFun x := Ordinal.ToType.mk ⟨x.1, (Cardinal.ord_aleph 1).symm ▸ x.2⟩
+        ((Ordinal.ToType.mk (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm a).property⟩
+  invFun x := Ordinal.ToType.mk ⟨x.val, (Cardinal.ord_aleph 1).symm ▸ x.property⟩
   left_inv a := by simp
   right_inv x := by ext; simp
   map_rel_iff' :=
@@ -60,10 +60,10 @@ private noncomputable def zeroΩ : Ω₁.{u} :=
 
 private noncomputable def succΩ (α : Ω₁.{u}) : Ω₁.{u} :=
   omegaOneEquiv.symm
-    ⟨Order.succ (omegaOneEquiv α).1, isSuccLimit_omega_one.succ_lt (omegaOneEquiv α).2⟩
+    ⟨Order.succ (omegaOneEquiv α).val, isSuccLimit_omega_one.succ_lt (omegaOneEquiv α).property⟩
 
 private def isLimΩ (α : Ω₁.{u}) : Prop :=
-  Order.IsSuccLimit (omegaOneEquiv α).1
+  Order.IsSuccLimit (omegaOneEquiv α).val
 
 private lemma zeroΩ_le (α : Ω₁.{u}) : zeroΩ ≤ α := by
   rw [← omegaOneEquiv.le_iff_le]
@@ -73,7 +73,7 @@ private lemma zeroΩ_le (α : Ω₁.{u}) : zeroΩ ≤ α := by
 private lemma lt_succΩ (α : Ω₁.{u}) : α < succΩ α := by
   rw [← omegaOneEquiv.lt_iff_lt]
   simp only [succΩ, OrderIso.apply_symm_apply]
-  exact Subtype.coe_lt_coe.mp (Order.lt_succ (omegaOneEquiv α).1)
+  exact Subtype.coe_lt_coe.mp (Order.lt_succ (omegaOneEquiv α).val)
 
 private lemma succΩ_le_iff {α β : Ω₁.{u}} : succΩ α ≤ β ↔ α < β := by
   rw [← omegaOneEquiv.le_iff_le, ← omegaOneEquiv.lt_iff_lt]
@@ -82,13 +82,13 @@ private lemma succΩ_le_iff {α β : Ω₁.{u}} : succΩ α ≤ β ↔ α < β :
 
 private lemma not_isLimΩ_zero : ¬ isLimΩ (zeroΩ.{u}) := by
   intro h
-  have hval : (omegaOneEquiv (zeroΩ.{u})).1 = 0 := by simp [zeroΩ]
+  have hval : (omegaOneEquiv (zeroΩ.{u})).val = 0 := by simp [zeroΩ]
   exact h.ne_bot hval
 
 private lemma not_isLimΩ_succ (α : Ω₁.{u}) : ¬ isLimΩ (succΩ α) := by
   intro h
-  have hval : (omegaOneEquiv (succΩ α)).1 = Order.succ (omegaOneEquiv α).1 := by simp [succΩ]
-  exact Order.not_isSuccLimit_succ (omegaOneEquiv α).1 (hval ▸ h)
+  have hval : (omegaOneEquiv (succΩ α)).val = Order.succ (omegaOneEquiv α).val := by simp [succΩ]
+  exact Order.not_isSuccLimit_succ (omegaOneEquiv α).val (hval ▸ h)
 
 private lemma isLimΩ_iff {δ : Ω₁.{u}} :
     isLimΩ δ ↔ zeroΩ < δ ∧ ∀ α < δ, succΩ α < δ := by
@@ -102,12 +102,12 @@ private lemma isLimΩ_iff {δ : Ω₁.{u}} :
       simp only [succΩ, OrderIso.apply_symm_apply]
       exact Subtype.coe_lt_coe.mp (h.succ_lt (omegaOneEquiv.lt_iff_lt.mpr hα))
   · rintro ⟨h0, hsucc⟩
-    have h0' : (0 : Ordinal.{u}) < (omegaOneEquiv δ).1 := by
+    have h0' : (0 : Ordinal.{u}) < (omegaOneEquiv δ).val := by
       have hlt := omegaOneEquiv.lt_iff_lt.mpr h0
       simp only [zeroΩ, OrderIso.apply_symm_apply] at hlt
       exact Subtype.coe_lt_coe.mpr hlt
     refine ⟨not_isMin_of_lt h0', Order.isSuccPrelimit_iff_succ_lt.mpr fun γ hγ ↦ ?_⟩
-    let α : Ω₁.{u} := omegaOneEquiv.symm ⟨γ, hγ.trans (omegaOneEquiv δ).2⟩
+    let α : Ω₁.{u} := omegaOneEquiv.symm ⟨γ, hγ.trans (omegaOneEquiv δ).property⟩
     have hαδ : α < δ := by
       rw [← omegaOneEquiv.lt_iff_lt]
       simp only [α, OrderIso.apply_symm_apply]
@@ -117,20 +117,21 @@ private lemma isLimΩ_iff {δ : Ω₁.{u}} :
     exact Subtype.coe_lt_coe.mpr hlt
 
 private lemma countable_IioΩ (α : Ω₁.{u}) : (Set.Iio α : Set Ω₁.{u}).Countable := by
-  have hcnt : (Set.Iio (omegaOneEquiv α).1 : Set Ordinal.{u}).Countable :=
-    Cardinal.countable_Iio_of_lt_omega_one (omegaOneEquiv α).2
-  have hinj : Function.Injective (fun x : Ω₁.{u} ↦ (omegaOneEquiv x).1) :=
+  have hcnt : (Set.Iio (omegaOneEquiv α).val : Set Ordinal.{u}).Countable :=
+    Cardinal.countable_Iio_of_lt_omega_one (omegaOneEquiv α).property
+  have hinj : Function.Injective (fun x : Ω₁.{u} ↦ (omegaOneEquiv x).val) :=
     fun _ _ h ↦ omegaOneEquiv.injective (Subtype.ext h)
   exact hcnt.preimage hinj
 
 private noncomputable def iSupΩ (f : ℕ → Ω₁.{u}) : Ω₁.{u} :=
   omegaOneEquiv.symm
-    ⟨⨆ n : ℕ, (omegaOneEquiv (f n)).1, Ordinal.iSup_lt_omega_one fun n ↦ (omegaOneEquiv (f n)).2⟩
+    ⟨⨆ n : ℕ, (omegaOneEquiv (f n)).val, Ordinal.iSup_lt_omega_one fun n ↦ (omegaOneEquiv
+        (f n)).property⟩
 
 private lemma le_iSupΩ (f : ℕ → Ω₁.{u}) (n : ℕ) : f n ≤ iSupΩ f := by
   rw [← omegaOneEquiv.le_iff_le]
   simp only [iSupΩ, OrderIso.apply_symm_apply]
-  exact Subtype.coe_le_coe.mp (Ordinal.le_iSup (fun k ↦ (omegaOneEquiv (f k)).1) n)
+  exact Subtype.coe_le_coe.mp (Ordinal.le_iSup (fun k ↦ (omegaOneEquiv (f k)).val) n)
 
 private lemma iSupΩ_le {f : ℕ → Ω₁.{u}} {γ : Ω₁.{u}} (h : ∀ n, f n ≤ γ) : iSupΩ f ≤ γ := by
   rw [← omegaOneEquiv.le_iff_le]
@@ -247,7 +248,7 @@ private lemma isCofinal_reflFamily {X : Type u} (emb : Ω₁.{u} → X)
     exact ⟨M, ⟨hcl, fun _ ↦ hS⟩, hle⟩
   · let h : List X → Set.CountableSubset X := fun xs ↦
       ⟨(fun f : List X → X ↦ f xs) '' (projF M₀ : Set (List X → X)),
-        (projF M₀).2.image fun f ↦ f xs⟩
+        (projF M₀).countable'.image fun f ↦ f xs⟩
     let X₁ : Set.CountableSubset X := Set.CountableSubset.skolemClosure h (projX M₀)
     let M₁ : Set.CountableSubset (Carrier X) :=
       X₁.map Sum.inl ⊔ (projF M₀).map Sum.inr
@@ -287,7 +288,7 @@ private structure ChainPoset {X : Type u} (emb : Ω₁.{u} → X)
   top : Ω₁.{u}
   val : Set.Iic top → Set.CountableSubset (Carrier X)
   mono : Monotone val
-  cont : ∀ (δ : Set.Iic top), isLimΩ δ.1 → ∀ y : Carrier X,
+  cont : ∀ (δ : Set.Iic top), isLimΩ δ.val → ∀ y : Carrier X,
     y ∈ val δ ↔ ∃ (β : Set.Iic top), β < δ ∧ y ∈ val β
   mem : ∀ β : Set.Iic top, val β ∈ reflFamily emb S
 
@@ -299,22 +300,23 @@ private def ChainPoset.topVal {X : Type u} {emb : Ω₁.{u} → X}
 private instance instPreorderChainPoset {X : Type u} (emb : Ω₁.{u} → X)
     (S : Set (Set.CountableSubset X)) : Preorder (ChainPoset emb S) where
   le q p := ∃ h : p.top ≤ q.top,
-    ∀ (β : Set.Iic p.top), q.val ⟨β.1, Set.mem_Iic.mpr (β.2.trans h)⟩ = p.val β
+    ∀ (β : Set.Iic p.top), q.val ⟨β.val, Set.mem_Iic.mpr (β.property.trans h)⟩ = p.val β
   le_refl p := ⟨le_rfl, fun _ ↦ rfl⟩
   le_trans := fun r q p ⟨hqr, hEq_rq⟩ ⟨hpq, hEq_qp⟩ ↦
-    ⟨hpq.trans hqr, fun β ↦ (hEq_rq ⟨β.1, Set.mem_Iic.mpr (β.2.trans hpq)⟩).trans (hEq_qp β)⟩
+    ⟨hpq.trans hqr, fun β ↦ (hEq_rq ⟨β.val, Set.mem_Iic.mpr (β.property.trans hpq)⟩).trans
+        (hEq_qp β)⟩
 
 private lemma chainPoset_le_iff {X : Type u} {emb : Ω₁.{u} → X}
     {S : Set (Set.CountableSubset X)} {q p : ChainPoset emb S} :
     q ≤ p ↔ ∃ h : p.top ≤ q.top,
-      ∀ (β : Set.Iic p.top), q.val ⟨β.1, Set.mem_Iic.mpr (β.2.trans h)⟩ = p.val β :=
+      ∀ (β : Set.Iic p.top), q.val ⟨β.val, Set.mem_Iic.mpr (β.property.trans h)⟩ = p.val β :=
   Iff.rfl
 
 private lemma chainPoset_nonempty {X : Type u} (emb : Ω₁.{u} → X)
     (S : Set (Set.CountableSubset X)) : Nonempty (ChainPoset emb S) := by
   obtain ⟨M₀, hM₀, _⟩ := isCofinal_reflFamily emb S ⊥
   refine ⟨⟨zeroΩ, fun _ ↦ M₀, fun _ _ _ ↦ le_rfl, fun δ hlim ↦ ?_, fun _ ↦ hM₀⟩⟩
-  have hδ0 : δ.1 = zeroΩ := le_antisymm δ.2 (zeroΩ_le δ.1)
+  have hδ0 : δ.val = zeroΩ := le_antisymm δ.property (zeroΩ_le δ.val)
   exact False.elim (not_isLimΩ_zero (hδ0 ▸ hlim))
 
 private noncomputable def chainExtY {X : Type u} {emb : Ω₁.{u} → X}
@@ -325,7 +327,7 @@ private noncomputable def chainExtY {X : Type u} {emb : Ω₁.{u} → X}
   { top := succΩ p.top
     val := fun β ↦ by
       classical
-      exact if hβ : β.1 ≤ p.top then p.val ⟨β.1, Set.mem_Iic.mpr hβ⟩ else M
+      exact if hβ : β.val ≤ p.top then p.val ⟨β.val, Set.mem_Iic.mpr hβ⟩ else M
     mono := fun β₁ β₂ hle ↦ by
       classical
       have hM_le : p.topVal ⊔ Set.CountableSubset.singleton y ≤ M :=
@@ -339,28 +341,29 @@ private noncomputable def chainExtY {X : Type u} {emb : Ω₁.{u} → X}
       · exact le_rfl
     cont := fun δ hlim z ↦ by
       classical
-      have hδ_le : δ.1 ≤ p.top := by
+      have hδ_le : δ.val ≤ p.top := by
         by_contra hgt
-        have hge : succΩ p.top ≤ δ.1 := succΩ_le_iff.mpr (lt_of_not_ge hgt)
-        have hEq : δ.1 = succΩ p.top := le_antisymm (Set.mem_Iic.mp δ.2) hge
+        have hge : succΩ p.top ≤ δ.val := succΩ_le_iff.mpr (lt_of_not_ge hgt)
+        have hEq : δ.val = succΩ p.top := le_antisymm (Set.mem_Iic.mp δ.property) hge
         exact not_isLimΩ_succ p.top (hEq ▸ hlim)
       simp only [hδ_le, ↓reduceDIte]
-      rw [p.cont ⟨δ.1, Set.mem_Iic.mpr hδ_le⟩ hlim z]
+      rw [p.cont ⟨δ.val, Set.mem_Iic.mpr hδ_le⟩ hlim z]
       constructor
       · rintro ⟨β, hβδ, hz⟩
-        have hβ : β.1 ≤ p.top := Set.mem_Iic.mp β.2
-        refine ⟨⟨β.1, Set.mem_Iic.mpr (hβ.trans (lt_succΩ p.top).le)⟩,
+        have hβ : β.val ≤ p.top := Set.mem_Iic.mp β.property
+        refine ⟨⟨β.val, Set.mem_Iic.mpr (hβ.trans (lt_succΩ p.top).le)⟩,
           Subtype.coe_lt_coe.mp (Subtype.coe_lt_coe.mpr hβδ), ?_⟩
         simp only [hβ, ↓reduceDIte]
         exact hz
       · rintro ⟨β, hβδ, hz⟩
-        have hβ_le : β.1 ≤ p.top := (le_of_lt (Subtype.coe_lt_coe.mpr hβδ)).trans hδ_le
+        have hβ_le : β.val ≤ p.top := (le_of_lt (Subtype.coe_lt_coe.mpr hβδ)).trans hδ_le
         simp only [hβ_le, ↓reduceDIte] at hz
-        exact ⟨⟨β.1, Set.mem_Iic.mpr hβ_le⟩, Subtype.mk_lt_mk.mpr (Subtype.coe_lt_coe.mpr hβδ), hz⟩
+        exact ⟨⟨β.val, Set.mem_Iic.mpr hβ_le⟩, Subtype.mk_lt_mk.mpr
+            (Subtype.coe_lt_coe.mpr hβδ), hz⟩
     mem := fun β ↦ by
       classical
       split_ifs with hβ
-      · exact p.mem ⟨β.1, Set.mem_Iic.mpr hβ⟩
+      · exact p.mem ⟨β.val, Set.mem_Iic.mpr hβ⟩
       · exact (Classical.choose_spec (isCofinal_reflFamily emb S
           (p.topVal ⊔ Set.CountableSubset.singleton y))).1 }
 
@@ -369,7 +372,7 @@ private lemma chainExtY_le {X : Type u} {emb : Ω₁.{u} → X}
     chainExtY p y ≤ p := by
   rw [chainPoset_le_iff]
   refine ⟨(lt_succΩ p.top).le, fun β ↦ ?_⟩
-  have hβ : β.1 ≤ p.top := Set.mem_Iic.mp β.2
+  have hβ : β.val ≤ p.top := Set.mem_Iic.mp β.property
   simp only [chainExtY, hβ, ↓reduceDIte]
 
 private lemma mem_chainExtY_top {X : Type u} {emb : Ω₁.{u} → X}
@@ -388,7 +391,7 @@ private noncomputable def chainExtOrd {X : Type u} {emb : Ω₁.{u} → X}
   { top := max (succΩ p.top) γ
     val := fun β ↦ by
       classical
-      exact if hβ : β.1 ≤ p.top then p.val ⟨β.1, Set.mem_Iic.mpr hβ⟩ else p.topVal
+      exact if hβ : β.val ≤ p.top then p.val ⟨β.val, Set.mem_Iic.mpr hβ⟩ else p.topVal
     mono := fun β₁ β₂ hle ↦ by
       classical
       dsimp only
@@ -401,23 +404,23 @@ private noncomputable def chainExtOrd {X : Type u} {emb : Ω₁.{u} → X}
       classical
       have htop_lt : p.top < max (succΩ p.top) γ :=
         (lt_succΩ p.top).trans_le (le_max_left _ _)
-      by_cases hδ : δ.1 ≤ p.top
+      by_cases hδ : δ.val ≤ p.top
       · simp only [hδ, ↓reduceDIte]
-        rw [p.cont ⟨δ.1, Set.mem_Iic.mpr hδ⟩ hlim z]
+        rw [p.cont ⟨δ.val, Set.mem_Iic.mpr hδ⟩ hlim z]
         constructor
         · rintro ⟨β, hβδ, hz⟩
-          have hβ : β.1 ≤ p.top := Set.mem_Iic.mp β.2
-          refine ⟨⟨β.1, Set.mem_Iic.mpr (hβ.trans htop_lt.le)⟩,
+          have hβ : β.val ≤ p.top := Set.mem_Iic.mp β.property
+          refine ⟨⟨β.val, Set.mem_Iic.mpr (hβ.trans htop_lt.le)⟩,
             Subtype.coe_lt_coe.mp (Subtype.coe_lt_coe.mpr hβδ), ?_⟩
           simp only [hβ, ↓reduceDIte]
           exact hz
         · rintro ⟨β, hβδ, hz⟩
-          have hβ_le : β.1 ≤ p.top := (le_of_lt (Subtype.coe_lt_coe.mpr hβδ)).trans hδ
+          have hβ_le : β.val ≤ p.top := (le_of_lt (Subtype.coe_lt_coe.mpr hβδ)).trans hδ
           simp only [hβ_le, ↓reduceDIte] at hz
-          exact ⟨⟨β.1, Set.mem_Iic.mpr hβ_le⟩,
+          exact ⟨⟨β.val, Set.mem_Iic.mpr hβ_le⟩,
             Subtype.mk_lt_mk.mpr (Subtype.coe_lt_coe.mpr hβδ), hz⟩
       · simp only [hδ, ↓reduceDIte]
-        have hp_lt : p.top < δ.1 := lt_of_not_ge hδ
+        have hp_lt : p.top < δ.val := lt_of_not_ge hδ
         constructor
         · intro hz
           refine ⟨⟨p.top, Set.mem_Iic.mpr htop_lt.le⟩, Subtype.coe_lt_coe.mp hp_lt, ?_⟩
@@ -430,7 +433,7 @@ private noncomputable def chainExtOrd {X : Type u} {emb : Ω₁.{u} → X}
     mem := fun β ↦ by
       classical
       split_ifs with hβ
-      · exact p.mem ⟨β.1, Set.mem_Iic.mpr hβ⟩
+      · exact p.mem ⟨β.val, Set.mem_Iic.mpr hβ⟩
       · exact p.mem ⟨p.top, Set.mem_Iic.mpr le_rfl⟩ }
 
 private lemma chainExtOrd_le {X : Type u} {emb : Ω₁.{u} → X}
@@ -438,7 +441,7 @@ private lemma chainExtOrd_le {X : Type u} {emb : Ω₁.{u} → X}
     chainExtOrd p γ ≤ p := by
   rw [chainPoset_le_iff]
   refine ⟨(lt_succΩ p.top).le.trans (le_max_left _ _), fun β ↦ ?_⟩
-  have hβ : β.1 ≤ p.top := Set.mem_Iic.mp β.2
+  have hβ : β.val ≤ p.top := Set.mem_Iic.mp β.property
   simp only [chainExtOrd, hβ, ↓reduceDIte]
 
 private lemma le_chainExtOrd_top {X : Type u} {emb : Ω₁.{u} → X}
@@ -655,7 +658,7 @@ private lemma isSemiproper_chainPoset {X : Type u} (emb : Ω₁.{u} → X)
   have hdec_mem : ∀ i p, decCond i p ∈ A i (decOrd i p) := fun i p ↦
     Classical.choose_spec (Classical.choose_spec (hdec_ex i p)).2
   choose enumTop hEnumTop_cov hEnumTop_mem using fun p : P ↦
-    exists_opt_enum p.topVal.2
+    exists_opt_enum p.topVal.countable'
   choose enumIio hEnumIio_cov hEnumIio_mem using fun α : Ω₁.{u} ↦
     exists_opt_enum (countable_IioΩ α)
   let op : ℕ → List U → U
@@ -738,7 +741,7 @@ private lemma isSemiproper_chainPoset {X : Type u} (emb : Ω₁.{u} → X)
     exact hres
   have hℳ_ord_iff : ∃ δ : Ω₁.{u}, isLimΩ δ ∧ ∀ α : Ω₁.{u}, inΩ α ∈ ℳ ↔ α < δ := by
     let B : Set Ω₁.{u} := {α : Ω₁.{u} | inΩ α ∈ ℳ}
-    have hB_cnt : B.Countable := ℳ.2.preimage
+    have hB_cnt : B.Countable := ℳ.countable'.preimage
       (Sum.inr_injective.comp (Sum.inr_injective.comp Sum.inr_injective))
     obtain ⟨γ, hγ⟩ := exists_upperBound_countableΩ hB_cnt
     have hout_ne : {α : Ω₁.{u} | inΩ α ∉ ℳ}.Nonempty :=
@@ -863,11 +866,12 @@ private lemma isSemiproper_chainPoset {X : Type u} (emb : Ω₁.{u} → X)
     have hp₀_comap : Sum.inr (Sum.inl p₀) ∈ ℳ.comap ι hι_inj := hZ_eq ▸ hp₀Z
     exact hp₀_comap)
   obtain ⟨eI, heI_cov, heI_mem⟩ := exists_opt_enum
-    (ℳ'.2.preimage (f := inI) Sum.inl_injective)
+    (ℳ'.countable'.preimage (f := inI) Sum.inl_injective)
   obtain ⟨eY, heY_cov, heY_mem⟩ := exists_opt_enum
-    (ℳ'.2.preimage (f := inY) hinY_inj)
+    (ℳ'.countable'.preimage (f := inY) hinY_inj)
   obtain ⟨eΩ, heΩ_cov, heΩ_mem⟩ := exists_opt_enum
-    (ℳ'.2.preimage (f := inΩ) (Sum.inr_injective.comp (Sum.inr_injective.comp Sum.inr_injective)))
+    (ℳ'.countable'.preimage (f :=
+        inΩ) (Sum.inr_injective.comp (Sum.inr_injective.comp Sum.inr_injective)))
   let step : ℕ → P → P := fun n p ↦
     let p₁ := match eI n with | some i => decCond i p | none => p
     let p₂ := match eY n with | some y => chainExtY p₁ y | none => p₁
@@ -915,7 +919,7 @@ private lemma isSemiproper_chainPoset {X : Type u} (emb : Ω₁.{u} → X)
     (hℳ'_ord _).mp (by simpa [op] using hℳ'_op 4 [inP (pseq n)] (by simpa using hpseq_mem' n))
   have hpseq_val_sub : ∀ (n : ℕ) (β : Set.Iic (pseq n).top),
       (pseq n).val β ≤ ℳ'.comap inY hinY_inj := fun n β y hy ↦ by
-    have hy_top : y ∈ (pseq n).topVal := (pseq n).mono β.2 hy
+    have hy_top : y ∈ (pseq n).topVal := (pseq n).mono β.property hy
     obtain ⟨m, hm⟩ := hEnumTop_cov (pseq n) y hy_top
     have hstep := hℳ'_op (2 * m + 10) [inP (pseq n)] (by simpa using hpseq_mem' n)
     have hmod : (2 * m) % 2 = 0 := by omega
@@ -955,9 +959,9 @@ private lemma isSemiproper_chainPoset {X : Type u} (emb : Ω₁.{u} → X)
     · obtain ⟨htop, hEq⟩ := chainPoset_le_iff.mp (hpseq_anti hle)
       exact hEq ⟨β, h₂⟩
   let qVal : Set.Iic δ → Set.CountableSubset Y := fun β ↦
-    if hβ : β.1 < δ then
-      let n := Classical.choose (hpseq_cov_ord β.1 hβ)
-      (pseq n).val ⟨β.1, Classical.choose_spec (hpseq_cov_ord β.1 hβ)⟩
+    if hβ : β.val < δ then
+      let n := Classical.choose (hpseq_cov_ord β.val hβ)
+      (pseq n).val ⟨β.val, Classical.choose_spec (hpseq_cov_ord β.val hβ)⟩
     else ℳ'.comap inY hinY_inj
   have hqVal_eq : ∀ (n : ℕ) (β : Ω₁.{u}) (hβ : β ≤ (pseq n).top),
       qVal ⟨β, Set.mem_Iic.mpr (hβ.trans (hpseq_top_lt n).le)⟩ = (pseq n).val ⟨β, hβ⟩ :=
@@ -970,34 +974,34 @@ private lemma isSemiproper_chainPoset {X : Type u} (emb : Ω₁.{u} → X)
     { top := δ
       val := qVal
       mono := fun β₁ β₂ hle ↦ by
-        by_cases h2 : β₂.1 < δ
-        · obtain ⟨n, hn⟩ := hpseq_cov_ord β₂.1 h2
-          have h1 : β₁.1 ≤ (pseq n).top := le_trans hle hn
-          rw [hqVal_eq n β₁.1 h1, hqVal_eq n β₂.1 hn]
+        by_cases h2 : β₂.val < δ
+        · obtain ⟨n, hn⟩ := hpseq_cov_ord β₂.val h2
+          have h1 : β₁.val ≤ (pseq n).top := le_trans hle hn
+          rw [hqVal_eq n β₁.val h1, hqVal_eq n β₂.val hn]
           exact (pseq n).mono hle
         · have h2_eq : qVal β₂ = ℳ'.comap inY hinY_inj := by simp [qVal, h2]
           rw [h2_eq]
-          by_cases h1 : β₁.1 < δ
-          · obtain ⟨n, hn⟩ := hpseq_cov_ord β₁.1 h1
-            rw [hqVal_eq n β₁.1 hn]
-            exact hpseq_val_sub n ⟨β₁.1, hn⟩
+          by_cases h1 : β₁.val < δ
+          · obtain ⟨n, hn⟩ := hpseq_cov_ord β₁.val h1
+            rw [hqVal_eq n β₁.val hn]
+            exact hpseq_val_sub n ⟨β₁.val, hn⟩
           · simp [qVal, h1]
       cont := fun γ hγ_lim y ↦ by
-        by_cases hγ : γ.1 < δ
-        · obtain ⟨n, hn⟩ := hpseq_cov_ord γ.1 hγ
-          rw [hqVal_eq n γ.1 hn, (pseq n).cont ⟨γ.1, hn⟩ hγ_lim y]
+        by_cases hγ : γ.val < δ
+        · obtain ⟨n, hn⟩ := hpseq_cov_ord γ.val hγ
+          rw [hqVal_eq n γ.val hn, (pseq n).cont ⟨γ.val, hn⟩ hγ_lim y]
           constructor
           · rintro ⟨β, hβγ, hy⟩
-            refine ⟨⟨β.1, Set.mem_Iic.mpr (β.2.trans (hpseq_top_lt n).le)⟩, hβγ, ?_⟩
-            rw [hqVal_eq n β.1 β.2]
+            refine ⟨⟨β.val, Set.mem_Iic.mpr (β.property.trans (hpseq_top_lt n).le)⟩, hβγ, ?_⟩
+            rw [hqVal_eq n β.val β.property]
             exact hy
           · rintro ⟨β, hβγ, hy⟩
-            have hβ_le : β.1 ≤ (pseq n).top := (le_of_lt (Subtype.coe_lt_coe.mpr hβγ)).trans hn
-            rw [hqVal_eq n β.1 hβ_le] at hy
-            exact ⟨⟨β.1, Set.mem_Iic.mpr hβ_le⟩,
+            have hβ_le : β.val ≤ (pseq n).top := (le_of_lt (Subtype.coe_lt_coe.mpr hβγ)).trans hn
+            rw [hqVal_eq n β.val hβ_le] at hy
+            exact ⟨⟨β.val, Set.mem_Iic.mpr hβ_le⟩,
               Subtype.mk_lt_mk.mpr (Subtype.coe_lt_coe.mpr hβγ), hy⟩
         · have hγ_val : qVal γ = ℳ'.comap inY hinY_inj := by simp [qVal, hγ]
-          have hγ_eq : γ.1 = δ := le_antisymm γ.2 (not_lt.mp hγ)
+          have hγ_eq : γ.val = δ := le_antisymm γ.property (not_lt.mp hγ)
           rw [hγ_val]
           constructor
           · intro hy
@@ -1007,18 +1011,18 @@ private lemma isSemiproper_chainPoset {X : Type u} (emb : Ω₁.{u} → X)
             rw [hqVal_eq n (pseq n).top le_rfl]
             exact hn
           · rintro ⟨β, hβγ, hy⟩
-            have hβ_lt : β.1 < δ := (Subtype.coe_lt_coe.mpr hβγ).trans_eq hγ_eq
-            obtain ⟨n, hn⟩ := hpseq_cov_ord β.1 hβ_lt
-            rw [hqVal_eq n β.1 hn] at hy
-            exact hpseq_val_sub n ⟨β.1, hn⟩ hy
+            have hβ_lt : β.val < δ := (Subtype.coe_lt_coe.mpr hβγ).trans_eq hγ_eq
+            obtain ⟨n, hn⟩ := hpseq_cov_ord β.val hβ_lt
+            rw [hqVal_eq n β.val hn] at hy
+            exact hpseq_val_sub n ⟨β.val, hn⟩ hy
       mem := fun β ↦ by
-        by_cases hβ : β.1 < δ
-        · obtain ⟨n, hn⟩ := hpseq_cov_ord β.1 hβ
-          rw [hqVal_eq n β.1 hn]
-          exact (pseq n).mem ⟨β.1, hn⟩
+        by_cases hβ : β.val < δ
+        · obtain ⟨n, hn⟩ := hpseq_cov_ord β.val hβ
+          rw [hqVal_eq n β.val hn]
+          exact (pseq n).mem ⟨β.val, hn⟩
         · simp [qVal, hβ, hℳ'_in] }
   have hq_le : ∀ n : ℕ, q ≤ pseq n := fun n ↦
-    chainPoset_le_iff.mpr ⟨(hpseq_top_lt n).le, fun β ↦ hqVal_eq n β.1 β.2⟩
+    chainPoset_le_iff.mpr ⟨(hpseq_top_lt n).le, fun β ↦ hqVal_eq n β.val β.property⟩
   refine ⟨q, hq_le 0, fun i hiZ ↦ ?_⟩
   have hi_mem' : inI i ∈ ℳ' := hℳ_le' (by
     have hi_comap : Sum.inl i ∈ ℳ.comap ι hι_inj := hZ_eq ▸ hiZ
@@ -1110,7 +1114,7 @@ theorem SemiproperForcingAxiom.weakReflection (hspfa : SemiproperForcingAxiom.{u
     rw [hM_eq hpG δ hδ, p.cont ⟨δ, hδ⟩ hlim y]
     constructor
     · rintro ⟨β, hβδ, hy⟩
-      exact ⟨β.1, hβδ, (hM_eq hpG β.1 β.2).symm ▸ hy⟩
+      exact ⟨β.val, hβδ, (hM_eq hpG β.val β.property).symm ▸ hy⟩
     · rintro ⟨β, hβδ, hy⟩
       have hβp : β ≤ p.top := (le_of_lt hβδ).trans hδ
       exact ⟨⟨β, hβp⟩, hβδ, (hM_eq hpG β hβp) ▸ hy⟩
@@ -1128,7 +1132,8 @@ theorem SemiproperForcingAxiom.weakReflection (hspfa : SemiproperForcingAxiom.{u
       Cardinal.mk_iUnion_le_sum_mk
     have hle : Cardinal.sum (fun β : Ω₁.{u} ↦ #(projX (M β) : Set X)) ≤
         Cardinal.sum (fun _ : Ω₁.{u} ↦ (ℵ₀ : Cardinal.{u})) :=
-      Cardinal.sum_le_sum _ _ fun β ↦ Cardinal.le_aleph0_iff_set_countable.mpr (projX (M β)).2
+      Cardinal.sum_le_sum _ _ fun β ↦ Cardinal.le_aleph0_iff_set_countable.mpr (projX
+          (M β)).countable'
     calc #W ≤ Cardinal.sum (fun _ : Ω₁.{u} ↦ (ℵ₀ : Cardinal.{u})) := hsum.trans hle
       _ = #Ω₁.{u} * ℵ₀ := by rw [Cardinal.sum_const]; simp
       _ = Cardinal.aleph 1 * ℵ₀ := by rw [Cardinal.mk_ord_toType]
@@ -1154,8 +1159,8 @@ theorem SemiproperForcingAxiom.weakReflection (hspfa : SemiproperForcingAxiom.{u
     fun δ seq hlim hlt hcof ↦ by
       ext w
       rw [Set.CountableSubset.mem_omegaSup_iff]
-      change Sum.inl w.1 ∈ M δ ↔ ∃ n, Sum.inl w.1 ∈ M (seq n)
-      rw [hM_cont δ hlim (Sum.inl w.1)]
+      change Sum.inl w.val ∈ M δ ↔ ∃ n, Sum.inl w.val ∈ M (seq n)
+      rw [hM_cont δ hlim (Sum.inl w.val)]
       exact ⟨fun ⟨β, hβδ, hw⟩ ↦ let ⟨n, hn⟩ := hcof β hβδ; ⟨n, hM_mono hn.le hw⟩,
         fun ⟨n, hw⟩ ↦ ⟨seq n, hlt n, hw⟩⟩
   let C₁ : Set Ω₁.{u} := {δ | isLimΩ δ ∧ Wchain δ ∈ 𝒞_W}
@@ -1173,13 +1178,13 @@ theorem SemiproperForcingAxiom.weakReflection (hspfa : SemiproperForcingAxiom.{u
     · have hstep : ∀ β : Ω₁.{u}, ∃ Z ∈ 𝒞_W, ∃ β' : Ω₁.{u},
           β < β' ∧ Wchain β ≤ Z ∧ Z ≤ Wchain β' := fun β ↦ by
         obtain ⟨Z, hZ_mem, hZ_le⟩ := h𝒞_W_club.isCofinal (Wchain β)
-        choose idx hidx using fun w : Z ↦ Set.mem_iUnion.mp w.1.2
+        choose idx hidx using fun w : Z ↦ Set.mem_iUnion.mp w.val.property
         have hidx_cnt : (Set.range idx).Countable := Set.countable_range idx
         obtain ⟨γ, hγ⟩ := exists_upperBound_countableΩ hidx_cnt
         let β' : Ω₁.{u} := max (succΩ β) γ
         refine ⟨Z, hZ_mem, β', (lt_succΩ β).trans_le (le_max_left _ _), hZ_le, fun w hw ↦ ?_⟩
         exact hM_mono ((hγ _ (Set.mem_range_self ⟨w, hw⟩)).le.trans (le_max_right _ _))
-          (show Sum.inl w.1 ∈ M (idx ⟨w, hw⟩) from hidx ⟨w, hw⟩)
+          (show Sum.inl w.val ∈ M (idx ⟨w, hw⟩) from hidx ⟨w, hw⟩)
       choose Zstep hZ_mem βstep hβ_lt hW_le_Z hZ_le_W using hstep
       let αseq : ℕ → Ω₁.{u} := Nat.rec α₀ fun _ cur ↦ βstep cur
       have hα_strict : StrictMono αseq := strictMono_nat_of_lt_succ fun n ↦ hβ_lt (αseq n)
@@ -1227,7 +1232,7 @@ theorem SemiproperForcingAxiom.weakReflection (hspfa : SemiproperForcingAxiom.{u
           (∀ α : Ω₁.{u}, Sum.inl (emb α) ∈ M β → α < β') ∧
           (∀ α ≤ β, Sum.inl (emb α) ∈ M β') := fun β ↦ by
         have h1_cnt : (projΩ emb (M β)).Countable :=
-          (M β).2.preimage (Sum.inl_injective.comp hemb)
+          (M β).countable'.preimage (Sum.inl_injective.comp hemb)
         obtain ⟨γ₁, hγ₁⟩ := exists_upperBound_countableΩ h1_cnt
         choose cov hcov using hM_cov_emb
         have hIic : (Set.Iic β : Set Ω₁.{u}).Countable :=
@@ -1271,16 +1276,16 @@ theorem SemiproperForcingAxiom.weakReflection (hspfa : SemiproperForcingAxiom.{u
         exact lt_irrefl (δseq n) ((hδ_iff n (δseq n)).mp (hf_mono hmn hmem_m))
       let δsup : Ω₁.{u} := iSupΩ δseq
       have hδsup_mem : δsup ∈ C :=
-        (dirSupClosed_iff_of_linearOrder.mp hC_club.1)
+        (dirSupClosed_iff_of_linearOrder.mp hC_club.dirSupClosed)
           (by rintro _ ⟨n, rfl⟩; exact hδ_mem n)
           (Set.range_nonempty δseq) (isLUB_range_iSupΩ δseq)
       refine ⟨δsup, hδsup_mem, fun α ↦ ?_⟩
       rw [Set.CountableSubset.mem_omegaSup_iff]
       simp_rw [hδ_iff]
       exact ⟨fun ⟨n, hn⟩ ↦ hn.trans_le (le_iSupΩ δseq n), fun h ↦ exists_lt_of_lt_iSupΩ h⟩
-    · have hpre_cnt : (emb ⁻¹' (Z₀ : Set X)).Countable := Z₀.2.preimage hemb
+    · have hpre_cnt : (emb ⁻¹' (Z₀ : Set X)).Countable := Z₀.countable'.preimage hemb
       obtain ⟨γ, hγ⟩ := exists_upperBound_countableΩ hpre_cnt
-      obtain ⟨δ, hδC, hγδ⟩ := hC_club.2 γ
+      obtain ⟨δ, hδC, hγδ⟩ := hC_club.isCofinal γ
       let Z : Set.CountableSubset X :=
         Z₀ ⊔ ⟨emb '' Set.Iio δ, (countable_IioΩ δ).image emb⟩
       refine ⟨Z, ⟨δ, hδC, fun α ↦ ?_⟩, le_sup_left⟩
@@ -1295,7 +1300,7 @@ theorem SemiproperForcingAxiom.weakReflection (hspfa : SemiproperForcingAxiom.{u
     Set.Ici (projX (M β)) ∩
       ⋂ f : projF (M β),
         Set.CountableSubset.skolemClosedSet
-          (fun xs ↦ Set.CountableSubset.singleton (f.1 xs))
+          (fun xs ↦ Set.CountableSubset.singleton (f.val xs))
   have hℬ_club : ∀ β : Ω₁.{u}, Set.CountableSubset.IsClub (ℬ β) := fun β ↦
     (Set.CountableSubset.isClub_Ici (projX (M β))).inter
       (Set.CountableSubset.IsClub.iInter_countable fun _ ↦

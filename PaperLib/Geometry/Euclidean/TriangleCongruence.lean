@@ -60,6 +60,11 @@ invariants:
   `EuclideanGeometry.areCongruent_pythagoreanTripleA_pythagoreanTripleB`,
   `EuclideanGeometry.exists_affineIsometryEquiv_pythagoreanTripleA_pythagoreanTripleB`,
   `EuclideanGeometry.not_areCongruent_pythagoreanTripleA_nonCongruentTripleC`.
+
+## References
+
+* Eyvindur A. Palsson, Edward Yu, *On Optimal Point Sets Determining Distinct Triangles*,
+  arXiv:2308.13107 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -194,18 +199,20 @@ variable {E F : Type*} [MetricSpace E] [MetricSpace F]
 theorem AreCongruent.of_congruent_range {ι : Type*} {v₁ : ι → E} {v₂ : ι → F}
     (h : Congruent v₁ v₂) : (Set.range v₁).AreCongruent (Set.range v₂) := by
   classical
-  let f : Set.range v₁ → Set.range v₂ := fun x ↦ ⟨v₂ x.2.choose, ⟨x.2.choose, rfl⟩⟩
-  let g : Set.range v₂ → Set.range v₁ := fun y ↦ ⟨v₁ y.2.choose, ⟨y.2.choose, rfl⟩⟩
-  have hf_eq : ∀ (x : Set.range v₁) (i : ι), v₁ i = x.1 → (f x).1 = v₂ i := fun x i hi ↦
-    dist_eq_zero.mp (by rw [← h.dist_eq x.2.choose i, x.2.choose_spec, hi, dist_self])
-  have hg_eq : ∀ (y : Set.range v₂) (j : ι), v₂ j = y.1 → (g y).1 = v₁ j := fun y j hj ↦
-    dist_eq_zero.mp (by rw [h.dist_eq y.2.choose j, y.2.choose_spec, hj, dist_self])
-  refine ⟨⟨f, g, fun x ↦ Subtype.ext ((hg_eq (f x) x.2.choose rfl).trans x.2.choose_spec),
-    fun y ↦ Subtype.ext ((hf_eq (g y) y.2.choose rfl).trans y.2.choose_spec)⟩,
+  let f : Set.range v₁ → Set.range v₂ := fun x ↦ ⟨v₂ x.property.choose, ⟨x.property.choose, rfl⟩⟩
+  let g : Set.range v₂ → Set.range v₁ := fun y ↦ ⟨v₁ y.property.choose, ⟨y.property.choose, rfl⟩⟩
+  have hf_eq : ∀ (x : Set.range v₁) (i : ι), v₁ i = x.val → (f x).val = v₂ i := fun x i hi ↦
+    dist_eq_zero.mp (by rw [← h.dist_eq x.property.choose i, x.property.choose_spec, hi, dist_self])
+  have hg_eq : ∀ (y : Set.range v₂) (j : ι), v₂ j = y.val → (g y).val = v₁ j := fun y j hj ↦
+    dist_eq_zero.mp (by rw [h.dist_eq y.property.choose j, y.property.choose_spec, hj, dist_self])
+  refine ⟨⟨f, g, fun x ↦ Subtype.ext ((hg_eq
+      (f x) x.property.choose rfl).trans x.property.choose_spec),
+    fun y ↦ Subtype.ext ((hf_eq (g y) y.property.choose rfl).trans y.property.choose_spec)⟩,
     Congruent.of_dist_eq fun x₁ x₂ ↦ ?_⟩
-  change dist x₁.1 x₂.1 = dist (f x₁).1 (f x₂).1
-  rw [hf_eq x₁ x₁.2.choose x₁.2.choose_spec, hf_eq x₂ x₂.2.choose x₂.2.choose_spec,
-    ← h.dist_eq, x₁.2.choose_spec, x₂.2.choose_spec]
+  change dist x₁.val x₂.val = dist (f x₁).val (f x₂).val
+  rw [hf_eq x₁ x₁.property.choose x₁.property.choose_spec, hf_eq x₂ x₂.property.choose
+      x₂.property.choose_spec,
+    ← h.dist_eq, x₁.property.choose_spec, x₂.property.choose_spec]
 
 end RangeCongruence
 
@@ -223,9 +230,9 @@ theorem AreCongruent.exists_affineIsometryEquiv {X Y : Set P} (h : X.AreCongruen
   obtain ⟨φ, hφ⟩ := h
   obtain ⟨e, he⟩ := hφ.exists_affineIsometryEquiv
   refine ⟨e, Set.Subset.antisymm ?_ ?_⟩
-  · rintro _ ⟨x, hx, rfl⟩; rw [he ⟨x, hx⟩]; exact (φ ⟨x, hx⟩).2
+  · rintro _ ⟨x, hx, rfl⟩; rw [he ⟨x, hx⟩]; exact (φ ⟨x, hx⟩).property
   · intro y hy
-    exact ⟨(φ.symm ⟨y, hy⟩ : P), (φ.symm ⟨y, hy⟩).2,
+    exact ⟨(φ.symm ⟨y, hy⟩ : P), (φ.symm ⟨y, hy⟩).property,
       by rw [he (φ.symm ⟨y, hy⟩), φ.apply_symm_apply]⟩
 
 include V in
@@ -645,13 +652,13 @@ private lemma areCongruent_dup_multiset_eq {u v : E} {a' b' c' : F}
   obtain ⟨φ, hφ⟩ := h
   let u₀ : ({u, v} : Set E) := ⟨u, by simp⟩
   let v₀ : ({u, v} : Set E) := ⟨v, by simp⟩
-  have hd : dist u v = dist (φ u₀).1 (φ v₀).1 := hφ.dist_eq u₀ v₀
-  have hset : ({a', b', c'} : Set F) = {(φ u₀).1, (φ v₀).1} := by
+  have hd : dist u v = dist (φ u₀).val (φ v₀).val := hφ.dist_eq u₀ v₀
+  have hset : ({a', b', c'} : Set F) = {(φ u₀).val, (φ v₀).val} := by
     ext z
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
     refine ⟨fun hz ↦ ?_, ?_⟩
     · have hz' : z ∈ ({a', b', c'} : Set F) := by simpa using hz
-      rcases (φ.symm ⟨z, hz'⟩).2 with h1 | h2
+      rcases (φ.symm ⟨z, hz'⟩).property with h1 | h2
       · left
         have heq := congrArg φ (Subtype.ext h1 : φ.symm ⟨z, hz'⟩ = u₀)
         simpa using congrArg Subtype.val heq
@@ -659,10 +666,10 @@ private lemma areCongruent_dup_multiset_eq {u v : E} {a' b' c' : F}
         have heq := congrArg φ (Subtype.ext (Set.mem_singleton_iff.mp h2) : φ.symm ⟨z, hz'⟩ = v₀)
         simpa using congrArg Subtype.val heq
     · rintro (rfl | rfl)
-      · have hmem := (φ u₀).2
+      · have hmem := (φ u₀).property
         simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hmem
         exact hmem
-      · have hmem := (φ v₀).2
+      · have hmem := (φ v₀).property
         simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hmem
         exact hmem
   rw [hd, (multiset_dist_dup_pair hset).symm]
@@ -711,11 +718,11 @@ theorem areCongruent_triple_iff_perm {a b c : E} {a' b' c' : F} :
           let e₂ : Fin 3 ≃ ({a', b', c'} : Set F) := Equiv.ofBijective v ⟨hv_inj, hv_surj⟩
           let σ : Equiv.Perm (Fin 3) := (e₁.trans φ).trans e₂.symm
           refine ⟨σ, Congruent.of_dist_eq fun i j ↦ ?_⟩
-          have he₁ : ∀ k : Fin 3, (e₁ k).1 = ![a, b, c] k := fun k ↦ by fin_cases k <;> rfl
-          have he₂ : ∀ k : Fin 3, ![a', b', c'] (σ k) = (φ (e₁ k)).1 := fun k ↦ by
+          have he₁ : ∀ k : Fin 3, (e₁ k).val = ![a, b, c] k := fun k ↦ by fin_cases k <;> rfl
+          have he₂ : ∀ k : Fin 3, ![a', b', c'] (σ k) = (φ (e₁ k)).val := fun k ↦ by
             have hk : e₂ (σ k) = φ (e₁ k) := e₂.apply_symm_apply (φ (e₁ k))
-            have hvk : (e₂ (σ k)).1 = ![a', b', c'] (σ k) := by
-              change (v (σ k)).1 = ![a', b', c'] (σ k); generalize σ k = m; fin_cases m <;> rfl
+            have hvk : (e₂ (σ k)).val = ![a', b', c'] (σ k) := by
+              change (v (σ k)).val = ![a', b', c'] (σ k); generalize σ k = m; fin_cases m <;> rfl
             exact hvk.symm.trans (congrArg Subtype.val hk)
           simp only [Function.comp_apply, he₂, ← he₁]
           exact hφ.dist_eq (e₁ i) (e₁ j)

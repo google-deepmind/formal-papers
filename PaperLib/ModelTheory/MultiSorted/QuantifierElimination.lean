@@ -173,13 +173,14 @@ private lemma separatedBy_qf_of_isSubstructureComplete {T : L.MSTheory}
     exact ((q.mem_not_iff δ_eq).mp (hpq (∼δ_eq) hδ_qf.not hnp)) (h₂_iff.mpr h2)
   let A₁ : L.Substructure M₁ := Substructure.closure L (fun s ↦ Set.range (a₁ s))
   have hA₁_mem : ∀ {s : S} (x : A₁.Carrier s),
-      ∃ t : L.MSTerm β s, t.realize (M := M₁) a₁ = x.1 := by
+      ∃ t : L.MSTerm β s, t.realize (M := M₁) a₁ = x.val := by
     intro s x
-    have hm : x.1 ∈ Set.range (MSTerm.realize (L := L) (M := M₁)
-        (α := fun r ↦ ↥(Set.range (a₁ r))) (fun _ y ↦ y.1)) := by
-      rw [← Substructure.carrier_closure_eq_range_term]; exact x.2
+    have hm : x.val ∈ Set.range (MSTerm.realize (L := L) (M := M₁)
+        (α := fun r ↦ ↥(Set.range (a₁ r))) (fun _ y ↦ y.val)) := by
+      rw [← Substructure.carrier_closure_eq_range_term]; exact x.property
     rcases hm with ⟨t₀, ht₀⟩
-    have hy_ex : ∀ {r : S} (y : ↥(Set.range (a₁ r))), ∃ b : β r, a₁ r b = y.1 := fun y ↦ y.2
+    have hy_ex : ∀ {r : S} (y : ↥(Set.range (a₁ r))), ∃ b : β r, a₁ r b = y.val :=
+        fun y ↦ y.property
     refine ⟨t₀.relabel fun ⦃_⦄ y ↦ Classical.choose (hy_ex y), ?_⟩
     rw [MSTerm.realize_relabel, ← ht₀]
     congr 1; funext r y; exact Classical.choose_spec (hy_ex y)
@@ -224,7 +225,7 @@ private lemma separatedBy_qf_of_isSubstructureComplete {T : L.MSTheory}
     exact (hterm_eq (tf (a₁_sub s b)) (MSTerm.var b)).mp heq₁
   let φ_open : L.MSFormula β := MSSentence.constantsVarsEquiv σ₀
   have hφ_M₁ : MSBoundedFormula.Realize φ_open
-      (fun s b ↦ (a₁_sub s b).1) (fun ⦃_⦄ u ↦ (BVar.elimNil u : A₁.Carrier _).1) := by
+      (fun s b ↦ (a₁_sub s b).val) (fun ⦃_⦄ u ↦ (BVar.elimNil u : A₁.Carrier _).val) := by
     rw [ha₁_iff, ← MSSentence.realize_constantsVarsEquiv (L := L) a₁ σ₀] at hσ₀p
     exact Eq.mp (congrArg (MSBoundedFormula.Realize φ_open _)
       (funext fun _ ↦ funext fun u ↦ by cases u)) hσ₀p
@@ -246,11 +247,11 @@ theorem MSTheory.hasQuantifierElimination_iff_isSubstructureComplete {T : L.MSTh
     obtain ⟨ψ, hψ_qf, hiff⟩ := hQE (BVar Δ) [] φ
     have hiff' := MSTheory.iffBoundedFormula_iff.mp hiff
     have h₁ := MSBoundedFormula.realize_iff.mp
-      (hiff' M hM (fun s u ↦ (v s u).1) BVar.elimNil)
+      (hiff' M hM (fun s u ↦ (v s u).val) BVar.elimNil)
     have h₂ := MSBoundedFormula.realize_iff.mp
       (hiff' N hN (fun s u ↦ f s (v s u)) BVar.elimNil)
     have hA_M : ψ.Realize (M := A.Carrier) v BVar.elimNil ↔
-        ψ.Realize (M := M) (fun s u ↦ (v s u).1) BVar.elimNil := by
+        ψ.Realize (M := M) (fun s u ↦ (v s u).val) BVar.elimNil := by
       have heq := A.subtype.realize_of_isQF hψ_qf v BVar.elimNil
       rw [BVar.eq_elimNil (fun ⦃s⦄ u ↦ A.subtype s (BVar.elimNil u))] at heq
       exact heq.symm
@@ -343,11 +344,11 @@ theorem MSTheory.IsSubstructureComplete.isPartialElementary {T : L.MSTheory}
   obtain ⟨ψ, hψ_qf, hiff⟩ := hQE.exists_isQF φ
   have hiff' := MSTheory.iffBoundedFormula_iff.mp hiff
   have h₁ := MSBoundedFormula.realize_iff.mp
-    (MSTheory.ModelsBoundedFormula.realize hiff' M hM (fun s u ↦ (v s u).1) BVar.elimNil)
+    (MSTheory.ModelsBoundedFormula.realize hiff' M hM (fun s u ↦ (v s u).val) BVar.elimNil)
   have h₂ := MSBoundedFormula.realize_iff.mp
     (MSTheory.ModelsBoundedFormula.realize hiff' N hN (fun s u ↦ f s (v s u)) BVar.elimNil)
   have hA_M : ψ.Realize (M := A.Carrier) v BVar.elimNil ↔
-      ψ.Realize (M := M) (fun s u ↦ (v s u).1) BVar.elimNil := by
+      ψ.Realize (M := M) (fun s u ↦ (v s u).val) BVar.elimNil := by
     have heq := A.subtype.realize_of_isQF hψ_qf v BVar.elimNil
     rw [BVar.eq_elimNil (fun ⦃s⦄ u ↦ A.subtype s (BVar.elimNil u))] at heq
     exact heq.symm

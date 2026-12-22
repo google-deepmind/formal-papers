@@ -37,6 +37,12 @@ and deduce the finite-set complex and dominated Riesz–Thorin interpolation the
   finite-set `ℓ^p` embedding inequalities.
 - `MeasureTheory.finiteLpNorm_rieszThorin`, `MeasureTheory.finiteLpNorm_rieszThorin_dom`:
   finite-set Riesz–Thorin complex and dominated interpolation inequalities.
+
+## References
+
+* Thang Pham, Andrea Pinamonti, Dung The Tran, Boqing Xue, *Horizontal Kakeya maximal operators
+  in finite Heisenberg groups: Exact exponents and applications*, arXiv:2603.02111 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

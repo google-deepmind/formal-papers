@@ -3,6 +3,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import PaperLib.NumberTheory.AdelicAnalysis.SecA_2_1.InfiniteDomain
 public import PaperLib.NumberTheory.AdelicAnalysis.SecA_2_1.ProperAction
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.FundamentalDomain
 
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.NumberTheory.Cyclotomic.Basic
@@ -19,7 +20,8 @@ group.
 Fixing any $\mathbb{Z}$-basis $b = (a_i)_{i \in \iota}$ of $\mathcal{O}_K$ (with
 $|\iota| = [K : \mathbb{Q}]$), the half-open fundamental parallelepiped
 $D_{K,\infty}(b) \subset K_\infty$ and the compact open subring of integral finite adeles
-$\widehat{\mathcal{O}}_K \subset \mathbb{A}_K^f$ define the adelic fundamental domain
+$\widehat{\mathcal{O}}_K \subset \mathbb{A}_K^f$ define the basis-parametrized adelic
+fundamental domain
 $$D_K(b) := D_{K,\infty}(b) \times \widehat{\mathcal{O}}_K \subset \mathbb{A}_K.$$
 
 This module establishes:
@@ -36,15 +38,16 @@ This module establishes:
 4. Haar-measure properties: $D_K(b)$ and $\overline{D_K(b)}$ are
    `MeasureTheory.IsAddFundamentalDomain`s for the principal subgroup $K \subset \mathbb{A}_K$
    with positive finite Haar measure, zero-measure frontier, and basis-independent covolume.
-5. Canonical specialization to `NumberField.RingOfIntegers.basis K` and explicit specialization
-   to $K = \mathbb{Q}$, identifying $D_{\mathbb{Q}} = [0, 1) \times \widehat{\mathbb{Z}}$ with
-   `TauCeti.GlobalNumberFields.ratFundamentalDomain`.
+5. Bridges to upstream `TauCeti.GlobalNumberFields.adeleFundamentalDomain` (for Mathlib's
+   `NumberField.RingOfIntegers.basis K`) and `TauCeti.GlobalNumberFields.ratFundamentalDomain`
+   (for $K = \mathbb{Q}$ with basis $\{1\}$), carrying over the additional topological, tiling,
+   disjointness, local-finiteness, and Haar-measure corollaries.
 
 ## Main declarations
 
-- `NumberField.AdeleRing.fundamentalDomainOfBasis`, `NumberField.AdeleRing.fundamentalDomain`:
-  the adelic fundamental domain $D_K(b) = D_{K,\infty}(b) \times \widehat{\mathcal{O}}_K$ and its
-  canonical specialization.
+- `NumberField.AdeleRing.fundamentalDomainOfBasis`:
+  the basis-parametrized adelic fundamental domain
+  $D_K(b) = D_{K,\infty}(b) \times \widehat{\mathcal{O}}_K$.
 - `NumberField.AdeleRing.closure_fundamentalDomainOfBasis`,
   `NumberField.AdeleRing.isCompact_closure_fundamentalDomainOfBasis`,
   `NumberField.AdeleRing.interior_fundamentalDomainOfBasis`,
@@ -75,11 +78,20 @@ This module establishes:
   `NumberField.AdeleRing.isAddFundamentalDomain_closure_fundamentalDomainOfBasis`,
   `NumberField.AdeleRing.measure_fundamentalDomainOfBasis_eq`:
   Haar-measure and `IsAddFundamentalDomain` API.
+- `NumberField.AdeleRing.fundamentalDomainOfBasis_ringOfIntegers_basis`,
+  `NumberField.AdeleRing.nonempty_interior_adeleFundamentalDomain`,
+  `NumberField.AdeleRing.principalSubgroup_add_adeleFundamentalDomain`,
+  `NumberField.AdeleRing.iUnion_translate_adeleFundamentalDomain`,
+  `NumberField.AdeleRing.disjoint_translate_adeleFundamentalDomain_of_ne_zero`,
+  `NumberField.AdeleRing.translate_inter_adeleFundamentalDomain_eq_empty`,
+  `NumberField.AdeleRing.pairwise_disjoint_translate_adeleFundamentalDomain`,
+  `NumberField.AdeleRing.finite_translate_closure_adeleFundamentalDomain_inter_nonempty`,
+  `NumberField.AdeleRing.adeleFundamentalDomain_ae_eq_closure`:
+  bridge and corollaries for `TauCeti.GlobalNumberFields.adeleFundamentalDomain`.
 - `NumberField.AdeleRing.ratIntegralBasis`,
   `NumberField.AdeleRing.fundamentalDomainOfBasis_ratIntegralBasis`,
   `NumberField.AdeleRing.ratFundamentalDomain_eq_prod`,
   `NumberField.AdeleRing.principalSubgroup_add_ratFundamentalDomain`,
-  `NumberField.AdeleRing.iUnion_translate_ratFundamentalDomain`,
   `NumberField.AdeleRing.pairwise_disjoint_translate_ratFundamentalDomain`,
   `NumberField.AdeleRing.isCompact_closure_ratFundamentalDomain`,
   `NumberField.AdeleRing.finite_translate_closure_ratFundamentalDomain_inter_nonempty`,
@@ -182,8 +194,7 @@ theorem nonempty_interior_fundamentalDomainOfBasis {ι : Type*} (b : Module.Basi
   exact (InfiniteAdeleRing.nonempty_interior_fundamentalDomainOfBasis K b).prod ⟨0, zero_mem _⟩
 
 /-- The adelic fundamental domain $D_K(b)$ is Borel measurable in $\mathbb{A}_K$. -/
-theorem measurableSet_fundamentalDomainOfBasis {ι : Type*} (b : Module.Basis ι ℤ (𝓞 K))
-    [MeasurableSpace 𝔸[K]] [OpensMeasurableSpace 𝔸[K]] :
+theorem measurableSet_fundamentalDomainOfBasis {ι : Type*} (b : Module.Basis ι ℤ (𝓞 K)) :
     MeasurableSet (fundamentalDomainOfBasis K b) := by
   have : Finite ι := mixedEmbedding.finite_of_ringOfIntegers_basis K b
   let B := mixedEmbedding.mixedSpaceBasis K b
@@ -433,8 +444,7 @@ theorem exists_countable_precompact_disjoint_cover_of_basis {ι : Type*}
 additive translation action of $K \subset \mathbb{A}_K$ with respect to any measure on
 $\mathbb{A}_K$. -/
 theorem isAddFundamentalDomain_fundamentalDomainOfBasis {ι : Type*}
-    (b : Module.Basis ι ℤ (𝓞 K)) [MeasurableSpace 𝔸[K]] [OpensMeasurableSpace 𝔸[K]]
-    (μ : Measure 𝔸[K]) :
+    (b : Module.Basis ι ℤ (𝓞 K)) (μ : Measure 𝔸[K]) :
     IsAddFundamentalDomain (AdeleRing.principalSubgroup (𝓞 K) K)
       (fundamentalDomainOfBasis K b) μ :=
   isAddFundamentalDomain_of_existsUnique (measurableSet_fundamentalDomainOfBasis K b)
@@ -442,7 +452,7 @@ theorem isAddFundamentalDomain_fundamentalDomainOfBasis {ι : Type*}
 
 /-- Every additive Haar measure on $\mathbb{A}_K$ assigns strictly positive measure to $D_K(b)$. -/
 theorem measure_fundamentalDomainOfBasis_pos {ι : Type*} (b : Module.Basis ι ℤ (𝓞 K))
-    [MeasurableSpace 𝔸[K]] (μ : Measure 𝔸[K]) [μ.IsAddHaarMeasure] :
+    (μ : Measure 𝔸[K]) [μ.IsAddHaarMeasure] :
     0 < μ (fundamentalDomainOfBasis K b) := by
   have hopen : IsOpen (interior (fundamentalDomainOfBasis K b)) := isOpen_interior
   have hpos : 0 < μ (interior (fundamentalDomainOfBasis K b)) :=
@@ -451,14 +461,13 @@ theorem measure_fundamentalDomainOfBasis_pos {ι : Type*} (b : Module.Basis ι �
 
 /-- Every additive Haar measure on $\mathbb{A}_K$ assigns finite measure to $D_K(b)$. -/
 theorem measure_fundamentalDomainOfBasis_lt_top {ι : Type*} (b : Module.Basis ι ℤ (𝓞 K))
-    [MeasurableSpace 𝔸[K]] (μ : Measure 𝔸[K]) [μ.IsAddHaarMeasure] :
+    (μ : Measure 𝔸[K]) [μ.IsAddHaarMeasure] :
     μ (fundamentalDomainOfBasis K b) < ⊤ :=
   (measure_mono subset_closure).trans_lt
     (isCompact_closure_fundamentalDomainOfBasis K b).measure_lt_top
 
 private lemma measure_closure_face_eq_zero {ι : Type*} (b : Module.Basis ι ℤ (𝓞 K))
-    [MeasurableSpace 𝔸[K]] [BorelSpace 𝔸[K]] (μ : Measure 𝔸[K]) [μ.IsAddHaarMeasure]
-    (i : ι) (c : ℝ) :
+    (μ : Measure 𝔸[K]) [μ.IsAddHaarMeasure] (i : ι) (c : ℝ) :
     μ ({a : 𝔸[K] | a ∈ closure (fundamentalDomainOfBasis K b) ∧
       (mixedEmbedding.mixedSpaceBasis K b).repr
         (InfiniteAdeleRing.ringEquiv_mixedSpace K a.1) i = c}) = 0 := by
@@ -487,10 +496,10 @@ private lemma measure_closure_face_eq_zero {ι : Type*} (b : Module.Basis ι ℤ
     ((InfiniteAdeleRing.ringEquiv_mixedSpace K).symm ((((n : ℝ) + 2)⁻¹) • B i), 0)
   have ht_coord (n : ℕ) (j : ι) :
       B.repr (InfiniteAdeleRing.ringEquiv_mixedSpace K (t n).1) j =
-        if i = j then ((n : ℝ) + 2)⁻¹ else 0 := by
+        if j = i then ((n : ℝ) + 2)⁻¹ else 0 := by
     change B.repr (InfiniteAdeleRing.ringEquiv_mixedSpace K
       ((InfiniteAdeleRing.ringEquiv_mixedSpace K).symm ((((n : ℝ) + 2)⁻¹) • B i))) j = _
-    rw [RingEquiv.apply_symm_apply, map_smul, B.repr_self, Finsupp.smul_apply,
+    rw [RingEquiv.apply_symm_apply, map_smul, B.repr_self, smul_apply,
       Finsupp.single_apply]
     split_ifs <;> simp
   let S : ℕ → Set 𝔸[K] := fun n ↦ (fun a : 𝔸[K] ↦ t n + a) '' F
@@ -517,7 +526,7 @@ private lemma measure_closure_face_eq_zero {ι : Type*} (b : Module.Basis ι ℤ
         B.repr (InfiniteAdeleRing.ringEquiv_mixedSpace K (t k + z).1) i =
           ((k : ℝ) + 2)⁻¹ + B.repr (InfiniteAdeleRing.ringEquiv_mixedSpace K z.1) i := by
       change B.repr (InfiniteAdeleRing.ringEquiv_mixedSpace K ((t k).1 + z.1)) i = _
-      rw [map_add, map_add, Finsupp.add_apply, ht_coord k i, ite_eq_left rfl]
+      rw [map_add, map_add, add_apply, ht_coord k i, ite_eq_left rfl]
     rw [hadd n y, hadd m x, hx.2, hy.2, add_left_inj, inv_inj, add_left_inj, Nat.cast_inj] at hval
     exact hmn hval.symm
   let C : Set 𝔸[K] := (h.symm '' Set.pi Set.univ (fun _ : ι ↦ Set.Icc (0 : ℝ) 2)) ×ˢ
@@ -533,7 +542,7 @@ private lemma measure_closure_face_eq_zero {ι : Type*} (b : Module.Basis ι ℤ
       intro j _
       rw [hcoord]
       change B.repr (InfiniteAdeleRing.ringEquiv_mixedSpace K ((t n).1 + x.1)) j ∈ Set.Icc 0 2
-      rw [map_add, map_add, Finsupp.add_apply, ht_coord n j]
+      rw [map_add, map_add, add_apply, ht_coord n j]
       have hxj := hxcl.1 j
       have hpos : (0 : ℝ) ≤ ((n : ℝ) + 2)⁻¹ := by positivity
       have hle1 : ((n : ℝ) + 2)⁻¹ ≤ 1 := by
@@ -554,7 +563,7 @@ private lemma measure_closure_face_eq_zero {ι : Type*} (b : Module.Basis ι ℤ
 
 /-- The topological frontier of $D_K(b)$ has Haar measure zero. -/
 theorem measure_frontier_fundamentalDomainOfBasis {ι : Type*} (b : Module.Basis ι ℤ (𝓞 K))
-    [MeasurableSpace 𝔸[K]] [BorelSpace 𝔸[K]] (μ : Measure 𝔸[K]) [μ.IsAddHaarMeasure] :
+    (μ : Measure 𝔸[K]) [μ.IsAddHaarMeasure] :
     μ (frontier (fundamentalDomainOfBasis K b)) = 0 := by
   have : Finite ι := mixedEmbedding.finite_of_ringOfIntegers_basis K b
   let B := mixedEmbedding.mixedSpaceBasis K b
@@ -591,7 +600,7 @@ theorem measure_frontier_fundamentalDomainOfBasis {ι : Type*} (b : Module.Basis
 /-- With respect to any additive Haar measure on $\mathbb{A}_K$, the half-open fundamental domain
 $D_K(b)$ and its compact closure $\overline{D_K(b)}$ agree almost everywhere. -/
 theorem fundamentalDomainOfBasis_ae_eq_closure {ι : Type*} (b : Module.Basis ι ℤ (𝓞 K))
-    [MeasurableSpace 𝔸[K]] [BorelSpace 𝔸[K]] (μ : Measure 𝔸[K]) [μ.IsAddHaarMeasure] :
+    (μ : Measure 𝔸[K]) [μ.IsAddHaarMeasure] :
     fundamentalDomainOfBasis K b =ᵐ[μ] closure (fundamentalDomainOfBasis K b) := by
   rw [MeasureTheory.ae_eq_set]
   refine ⟨measure_mono_null (Set.sdiff_eq_empty.mpr subset_closure).subset measure_empty, ?_⟩
@@ -602,15 +611,14 @@ theorem fundamentalDomainOfBasis_ae_eq_closure {ι : Type*} (b : Module.Basis ι
 
 /-- The compact closure $\overline{D_K(b)}$ has the same Haar measure as $D_K(b)$. -/
 theorem measure_closure_fundamentalDomainOfBasis {ι : Type*} (b : Module.Basis ι ℤ (𝓞 K))
-    [MeasurableSpace 𝔸[K]] [BorelSpace 𝔸[K]] (μ : Measure 𝔸[K]) [μ.IsAddHaarMeasure] :
+    (μ : Measure 𝔸[K]) [μ.IsAddHaarMeasure] :
     μ (closure (fundamentalDomainOfBasis K b)) = μ (fundamentalDomainOfBasis K b) :=
   (measure_congr (fundamentalDomainOfBasis_ae_eq_closure K b μ)).symm
 
 /-- The compact closure $\overline{D_K(b)}$ is also a `MeasureTheory.IsAddFundamentalDomain` for
 $K \subset \mathbb{A}_K$ with respect to any additive Haar measure on $\mathbb{A}_K$. -/
 theorem isAddFundamentalDomain_closure_fundamentalDomainOfBasis {ι : Type*}
-    (b : Module.Basis ι ℤ (𝓞 K)) [MeasurableSpace 𝔸[K]] [BorelSpace 𝔸[K]]
-    (μ : Measure 𝔸[K]) [μ.IsAddHaarMeasure] :
+    (b : Module.Basis ι ℤ (𝓞 K)) (μ : Measure 𝔸[K]) [μ.IsAddHaarMeasure] :
     IsAddFundamentalDomain (AdeleRing.principalSubgroup (𝓞 K) K)
       (closure (fundamentalDomainOfBasis K b)) μ := by
   have hbase := isAddFundamentalDomain_fundamentalDomainOfBasis K b μ
@@ -635,101 +643,94 @@ theorem isAddFundamentalDomain_closure_fundamentalDomainOfBasis {ι : Type*}
 $\mathcal{O}_K$. -/
 theorem measure_fundamentalDomainOfBasis_eq {ι₁ ι₂ : Type*}
     (b₁ : Module.Basis ι₁ ℤ (𝓞 K)) (b₂ : Module.Basis ι₂ ℤ (𝓞 K))
-    [MeasurableSpace 𝔸[K]] [BorelSpace 𝔸[K]] (μ : Measure 𝔸[K]) [μ.IsAddHaarMeasure] :
+    (μ : Measure 𝔸[K]) [μ.IsAddHaarMeasure] :
     μ (fundamentalDomainOfBasis K b₁) = μ (fundamentalDomainOfBasis K b₂) := by
   have : Countable (AdeleRing.principalSubgroup (𝓞 K) K) := countable_principalSubgroup K
   have h1 := isAddFundamentalDomain_fundamentalDomainOfBasis K b₁ μ
   have h2 := isAddFundamentalDomain_fundamentalDomainOfBasis K b₂ μ
   exact h1.measure_eq h2
 
-/-! ### Canonical fundamental domain for `NumberField.RingOfIntegers.basis K` -/
+/-! ### Bridge to `TauCeti.GlobalNumberFields.adeleFundamentalDomain` -/
 
-/-- The canonical adelic fundamental domain $D_K \subset \mathbb{A}_K$ associated to Mathlib's
-integral basis `NumberField.RingOfIntegers.basis K`. -/
-noncomputable def fundamentalDomain : Set 𝔸[K] :=
-  fundamentalDomainOfBasis K (RingOfIntegers.basis K)
+/-- For Mathlib's canonical integral basis `NumberField.RingOfIntegers.basis K`,
+`fundamentalDomainOfBasis K (RingOfIntegers.basis K)` coincides identically with
+`TauCeti.GlobalNumberFields.adeleFundamentalDomain K`. -/
+theorem fundamentalDomainOfBasis_ringOfIntegers_basis :
+    fundamentalDomainOfBasis K (RingOfIntegers.basis K) =
+      TauCeti.GlobalNumberFields.adeleFundamentalDomain K := by
+  ext a
+  rw [mem_fundamentalDomainOfBasis_iff, InfiniteAdeleRing.mem_fundamentalDomainOfBasis_iff,
+    TauCeti.GlobalNumberFields.mem_adeleFundamentalDomain_iff,
+    TauCeti.GlobalNumberFields.mem_infiniteAdeleFundamentalDomain_iff,
+    mixedEmbedding.mixedSpaceBasis_ringOfIntegers_basis]
+  rfl
 
-/-- Definitional unfolding of `NumberField.AdeleRing.fundamentalDomain`. -/
-theorem fundamentalDomain_def :
-    fundamentalDomain K = fundamentalDomainOfBasis K (RingOfIntegers.basis K) := by
-  rw [fundamentalDomain]
+/-- The canonical adelic fundamental domain `TauCeti.GlobalNumberFields.adeleFundamentalDomain K`
+has non-empty interior. -/
+theorem nonempty_interior_adeleFundamentalDomain :
+    (interior (TauCeti.GlobalNumberFields.adeleFundamentalDomain K)).Nonempty := by
+  rw [← fundamentalDomainOfBasis_ringOfIntegers_basis]
+  exact nonempty_interior_fundamentalDomainOfBasis K (RingOfIntegers.basis K)
 
-@[simp]
-theorem mem_fundamentalDomain_iff (a : 𝔸[K]) :
-    a ∈ fundamentalDomain K ↔
-      a.1 ∈ InfiniteAdeleRing.fundamentalDomain K ∧
-        a.2 ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K := by
-  rw [fundamentalDomain_def, mem_fundamentalDomainOfBasis_iff,
-    InfiniteAdeleRing.fundamentalDomain_def]
+/-- Covering identity $\mathbb{A}_K = K + D_K$ for
+`TauCeti.GlobalNumberFields.adeleFundamentalDomain K`. -/
+theorem principalSubgroup_add_adeleFundamentalDomain :
+    (AdeleRing.principalSubgroup (𝓞 K) K : Set 𝔸[K]) +
+      TauCeti.GlobalNumberFields.adeleFundamentalDomain K = Set.univ := by
+  rw [← fundamentalDomainOfBasis_ringOfIntegers_basis]
+  exact principalSubgroup_add_fundamentalDomainOfBasis K (RingOfIntegers.basis K)
 
-/-- The canonical adelic fundamental domain $D_K$ is relatively compact. -/
-theorem isCompact_closure_fundamentalDomain : IsCompact (closure (fundamentalDomain K)) :=
-  isCompact_closure_fundamentalDomainOfBasis K (RingOfIntegers.basis K)
-
-/-- The canonical adelic fundamental domain $D_K$ has non-empty interior. -/
-theorem nonempty_interior_fundamentalDomain : (interior (fundamentalDomain K)).Nonempty :=
-  nonempty_interior_fundamentalDomainOfBasis K (RingOfIntegers.basis K)
-
-/-- The canonical adelic fundamental domain $D_K$ is Borel measurable. -/
-theorem measurableSet_fundamentalDomain [MeasurableSpace 𝔸[K]] [OpensMeasurableSpace 𝔸[K]] :
-    MeasurableSet (fundamentalDomain K) :=
-  measurableSet_fundamentalDomainOfBasis K (RingOfIntegers.basis K)
-
-/-- Every adele $a \in \mathbb{A}_K$ has a unique $\xi \in K$ with $a - \xi \in D_K$. -/
-theorem existsUnique_sub_algebraMap_mem_fundamentalDomain (a : 𝔸[K]) :
-    ∃! ξ : K, a - algebraMap K 𝔸[K] ξ ∈ fundamentalDomain K :=
-  existsUnique_sub_algebraMap_mem_fundamentalDomainOfBasis K (RingOfIntegers.basis K) a
-
-/-- Covering identity $\mathbb{A}_K = K + D_K$ for the canonical adelic fundamental domain. -/
-theorem principalSubgroup_add_fundamentalDomain :
-    (AdeleRing.principalSubgroup (𝓞 K) K : Set 𝔸[K]) + fundamentalDomain K = Set.univ :=
-  principalSubgroup_add_fundamentalDomainOfBasis K (RingOfIntegers.basis K)
-
-/-- Union identity $\mathbb{A}_K = \bigcup_{\xi \in K} (\xi + D_K)$ for the canonical adelic
-fundamental domain. -/
-theorem iUnion_translate_fundamentalDomain :
-    (⋃ ξ : K, (fun d : 𝔸[K] ↦ algebraMap K 𝔸[K] ξ + d) '' fundamentalDomain K) = Set.univ :=
-  iUnion_translate_fundamentalDomainOfBasis K (RingOfIntegers.basis K)
+/-- Union identity $\mathbb{A}_K = \bigcup_{\xi \in K} (\xi + D_K)$ for
+`TauCeti.GlobalNumberFields.adeleFundamentalDomain K`. -/
+theorem iUnion_translate_adeleFundamentalDomain :
+    (⋃ ξ : K, (fun d : 𝔸[K] ↦ algebraMap K 𝔸[K] ξ + d) ''
+      TauCeti.GlobalNumberFields.adeleFundamentalDomain K) = Set.univ := by
+  rw [← fundamentalDomainOfBasis_ringOfIntegers_basis]
+  exact iUnion_translate_fundamentalDomainOfBasis K (RingOfIntegers.basis K)
 
 /-- Disjointness $(\xi + D_K) \cap D_K = \emptyset$ for every $\xi \neq 0$ in $K$. -/
-theorem disjoint_translate_fundamentalDomain_of_ne_zero {ξ : K} (hξ : ξ ≠ 0) :
-    Disjoint ((fun d : 𝔸[K] ↦ algebraMap K 𝔸[K] ξ + d) '' fundamentalDomain K)
-      (fundamentalDomain K) :=
-  disjoint_translate_fundamentalDomainOfBasis_of_ne_zero K (RingOfIntegers.basis K) hξ
+theorem disjoint_translate_adeleFundamentalDomain_of_ne_zero {ξ : K} (hξ : ξ ≠ 0) :
+    Disjoint
+      ((fun d : 𝔸[K] ↦ algebraMap K 𝔸[K] ξ + d) ''
+        TauCeti.GlobalNumberFields.adeleFundamentalDomain K)
+      (TauCeti.GlobalNumberFields.adeleFundamentalDomain K) := by
+  rw [← fundamentalDomainOfBasis_ringOfIntegers_basis]
+  exact disjoint_translate_fundamentalDomainOfBasis_of_ne_zero K (RingOfIntegers.basis K) hξ
 
 /-- Empty-intersection form $(\xi + D_K) \cap D_K = \emptyset$ for $\xi \neq 0$ in $K$. -/
-theorem translate_inter_fundamentalDomain_eq_empty {ξ : K} (hξ : ξ ≠ 0) :
-    ((fun d : 𝔸[K] ↦ algebraMap K 𝔸[K] ξ + d) '' fundamentalDomain K) ∩
-      fundamentalDomain K = ∅ :=
-  translate_inter_fundamentalDomainOfBasis_eq_empty K (RingOfIntegers.basis K) hξ
+theorem translate_inter_adeleFundamentalDomain_eq_empty {ξ : K} (hξ : ξ ≠ 0) :
+    ((fun d : 𝔸[K] ↦ algebraMap K 𝔸[K] ξ + d) ''
+      TauCeti.GlobalNumberFields.adeleFundamentalDomain K) ∩
+      TauCeti.GlobalNumberFields.adeleFundamentalDomain K = ∅ := by
+  rw [← fundamentalDomainOfBasis_ringOfIntegers_basis]
+  exact translate_inter_fundamentalDomainOfBasis_eq_empty K (RingOfIntegers.basis K) hξ
 
-/-- Pairwise disjointness of all $K$-translates of the canonical adelic fundamental domain. -/
-theorem pairwise_disjoint_translate_fundamentalDomain :
+/-- Pairwise disjointness of all $K$-translates of
+`TauCeti.GlobalNumberFields.adeleFundamentalDomain K`. -/
+theorem pairwise_disjoint_translate_adeleFundamentalDomain :
     Pairwise (Function.onFun Disjoint fun ξ : K ↦
-      (fun d : 𝔸[K] ↦ algebraMap K 𝔸[K] ξ + d) '' fundamentalDomain K) :=
-  pairwise_disjoint_translate_fundamentalDomainOfBasis K (RingOfIntegers.basis K)
+      (fun d : 𝔸[K] ↦ algebraMap K 𝔸[K] ξ + d) ''
+        TauCeti.GlobalNumberFields.adeleFundamentalDomain K) := by
+  rw [← fundamentalDomainOfBasis_ringOfIntegers_basis]
+  exact pairwise_disjoint_translate_fundamentalDomainOfBasis K (RingOfIntegers.basis K)
 
 /-- Local finiteness of $\overline{D_K}$-translates against any compact subset $S \subset
 \mathbb{A}_K$. -/
-theorem finite_translate_closure_fundamentalDomain_inter_nonempty {S : Set 𝔸[K]}
+theorem finite_translate_closure_adeleFundamentalDomain_inter_nonempty {S : Set 𝔸[K]}
     (hS : IsCompact S) :
     {ξ : K | (((fun d : 𝔸[K] ↦ algebraMap K 𝔸[K] ξ + d) ''
-      closure (fundamentalDomain K)) ∩ S).Nonempty}.Finite :=
-  finite_translate_closure_fundamentalDomainOfBasis_inter_nonempty K (RingOfIntegers.basis K) hS
+      closure (TauCeti.GlobalNumberFields.adeleFundamentalDomain K)) ∩ S).Nonempty}.Finite := by
+  rw [← fundamentalDomainOfBasis_ringOfIntegers_basis]
+  exact finite_translate_closure_fundamentalDomainOfBasis_inter_nonempty K
+    (RingOfIntegers.basis K) hS
 
-/-- The canonical adelic fundamental domain $D_K$ is a `MeasureTheory.IsAddFundamentalDomain`
-for $K \subset \mathbb{A}_K$. -/
-theorem isAddFundamentalDomain_fundamentalDomain [MeasurableSpace 𝔸[K]]
-    [OpensMeasurableSpace 𝔸[K]] (μ : Measure 𝔸[K]) :
-    IsAddFundamentalDomain (AdeleRing.principalSubgroup (𝓞 K) K) (fundamentalDomain K) μ :=
-  isAddFundamentalDomain_fundamentalDomainOfBasis K (RingOfIntegers.basis K) μ
-
-/-- The canonical adelic fundamental domain $D_K$ agrees almost everywhere with its compact
-closure $\overline{D_K}$ for any additive Haar measure. -/
-theorem fundamentalDomain_ae_eq_closure [MeasurableSpace 𝔸[K]] [BorelSpace 𝔸[K]]
-    (μ : Measure 𝔸[K]) [μ.IsAddHaarMeasure] :
-    fundamentalDomain K =ᵐ[μ] closure (fundamentalDomain K) :=
-  fundamentalDomainOfBasis_ae_eq_closure K (RingOfIntegers.basis K) μ
+/-- The canonical adelic fundamental domain `TauCeti.GlobalNumberFields.adeleFundamentalDomain K`
+agrees almost everywhere with its compact closure for any additive Haar measure. -/
+theorem adeleFundamentalDomain_ae_eq_closure (μ : Measure 𝔸[K]) [μ.IsAddHaarMeasure] :
+    TauCeti.GlobalNumberFields.adeleFundamentalDomain K =ᵐ[μ]
+      closure (TauCeti.GlobalNumberFields.adeleFundamentalDomain K) := by
+  rw [← fundamentalDomainOfBasis_ringOfIntegers_basis]
+  exact fundamentalDomainOfBasis_ae_eq_closure K (RingOfIntegers.basis K) μ
 
 end BasisDomain
 
@@ -795,13 +796,6 @@ theorem principalSubgroup_add_ratFundamentalDomain :
   rw [← fundamentalDomainOfBasis_ratIntegralBasis]
   exact principalSubgroup_add_fundamentalDomainOfBasis ℚ ratIntegralBasis
 
-/-- Union identity $\mathbb{A}_{\mathbb{Q}} = \bigcup_{q \in \mathbb{Q}} (q + D_{\mathbb{Q}})$. -/
-theorem iUnion_translate_ratFundamentalDomain :
-    (⋃ q : ℚ, (fun d : 𝔸[ℚ] ↦ algebraMap ℚ 𝔸[ℚ] q + d) ''
-      TauCeti.GlobalNumberFields.ratFundamentalDomain) = Set.univ := by
-  rw [← fundamentalDomainOfBasis_ratIntegralBasis]
-  exact iUnion_translate_fundamentalDomainOfBasis ℚ ratIntegralBasis
-
 /-- The rational translates $q + ([0, 1) \times \widehat{\mathbb{Z}})$ ($q \in \mathbb{Q}$) are
 pairwise disjoint. -/
 theorem pairwise_disjoint_translate_ratFundamentalDomain :
@@ -855,8 +849,7 @@ theorem exists_countable_precompact_disjoint_cover_rat :
 
 /-- The rational adelic fundamental domain $[0, 1) \times \widehat{\mathbb{Z}}$ is a
 `MeasureTheory.IsAddFundamentalDomain` for $\mathbb{Q} \subset \mathbb{A}_{\mathbb{Q}}$. -/
-theorem isAddFundamentalDomain_ratFundamentalDomain (m : MeasurableSpace 𝔸[ℚ])
-    [OpensMeasurableSpace 𝔸[ℚ]] (μ : Measure 𝔸[ℚ]) :
+theorem isAddFundamentalDomain_ratFundamentalDomain (μ : Measure 𝔸[ℚ]) :
     IsAddFundamentalDomain (AdeleRing.principalSubgroup (𝓞 ℚ) ℚ)
       TauCeti.GlobalNumberFields.ratFundamentalDomain μ := by
   rw [← fundamentalDomainOfBasis_ratIntegralBasis]
@@ -869,11 +862,13 @@ end NumberField.AdeleRing
 /-! ### Non-vacuity check on a degree-2 imaginary quadratic number field -/
 
 private theorem nonvacuity_cyclotomic_four :
-    IsCompact (closure (NumberField.AdeleRing.fundamentalDomain (CyclotomicField 4 ℚ))) ∧
-    (interior (NumberField.AdeleRing.fundamentalDomain (CyclotomicField 4 ℚ))).Nonempty ∧
+    IsCompact (closure
+      (TauCeti.GlobalNumberFields.adeleFundamentalDomain (CyclotomicField 4 ℚ))) ∧
+    (interior
+      (TauCeti.GlobalNumberFields.adeleFundamentalDomain (CyclotomicField 4 ℚ))).Nonempty ∧
     ((NumberField.AdeleRing.principalSubgroup (𝓞 (CyclotomicField 4 ℚ))
         (CyclotomicField 4 ℚ) : Set 𝔸[CyclotomicField 4 ℚ]) +
-      NumberField.AdeleRing.fundamentalDomain (CyclotomicField 4 ℚ) = Set.univ) :=
-  ⟨NumberField.AdeleRing.isCompact_closure_fundamentalDomain (CyclotomicField 4 ℚ),
-   NumberField.AdeleRing.nonempty_interior_fundamentalDomain (CyclotomicField 4 ℚ),
-   NumberField.AdeleRing.principalSubgroup_add_fundamentalDomain (CyclotomicField 4 ℚ)⟩
+      TauCeti.GlobalNumberFields.adeleFundamentalDomain (CyclotomicField 4 ℚ) = Set.univ) :=
+  ⟨TauCeti.GlobalNumberFields.isCompact_closure_adeleFundamentalDomain (CyclotomicField 4 ℚ),
+   NumberField.AdeleRing.nonempty_interior_adeleFundamentalDomain (CyclotomicField 4 ℚ),
+   NumberField.AdeleRing.principalSubgroup_add_adeleFundamentalDomain (CyclotomicField 4 ℚ)⟩

@@ -44,6 +44,12 @@ complement invariance, monotonicity, downward Karp closure, and non-vacuity witn
   `IsPHHardTuring.{of_turingReducible,of_manyOneReducible}`, `inSigmaP_one_iff_inNP`,
   `inSigmaP_mono`, `inSigmaP_of_manyOneReducible`, `inPH_of_manyOneReducible`,
   `inPOracle_self`, `inSigmaP_zero_empty`, `inPH_empty`, `exists_inPOracle_witness`.
+
+## References
+
+* Christian Ikenmeyer, Igor Pak, Greta Panova, *Positivity of the Symmetric Group Characters Is
+  as Hard as the Polynomial Time Hierarchy*, arXiv:2207.05423 (2023) (source licensed under CC
+  BY 4.0).
 -/
 public section
 /-! ### Section 1: Internal Oracle Machine Bridges, Lifting, Atomic Normal Form, and Inlining -/

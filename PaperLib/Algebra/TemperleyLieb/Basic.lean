@@ -15,22 +15,25 @@ import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 /-!
 # Base Change, Structural Symmetries, and the Two-Strand Temperley–Lieb Algebra
 
-This module develops functorial ring change and universal scalar extension for the `n`-strand
-Temperley–Lieb algebra `TauCeti.TemperleyLieb R δ n`, its three canonical involutive structural
-symmetries (word reversal, horizontal strand reflection, and loop-sign duality) together with their
-invariance on the Jones–Wenzl projections `TauCeti.TemperleyLieb.jonesWenzl`, and the complete
-module, matrix-representation, and commutativity structure of the two-strand algebra
+This module extends `TauCeti.Algebra.TemperleyLieb.Basic` and
+`TauCeti.Algebra.TemperleyLieb.JonesWenzl` with functorial ring-change identities and universal
+tensor-product base change for `TauCeti.TemperleyLieb R δ n`, its three canonical involutive
+structural symmetries (word reversal, horizontal strand reflection, and loop-sign duality) together
+with their invariance on the Jones–Wenzl projections `TauCeti.TemperleyLieb.jonesWenzl`, and the
+faithful matrix representation, explicit coordinates, and commutativity of the two-strand algebra
 `TauCeti.TemperleyLieb R δ 2`.
 
 ## Main declarations
 
-* `TauCeti.qInt_three`, `TauCeti.qInt_neg_left`, `TauCeti.isUnit_qInt_neg_left_iff`: third
-  Chebyshev quantum integer `[3]_δ = δ ^ 2 - 1` and loop-sign parity `[n]_{-δ} = (-1)^(n+1) [n]_δ`.
-* `TauCeti.TemperleyLieb.ringHom_ext`, `TauCeti.TemperleyLieb.mapRingHom`,
+* `TauCeti.qInt_three`: third Chebyshev quantum integer `[3]_δ = δ ^ 2 - 1`.
+* `TauCeti.TemperleyLieb.mapRingHom_id_apply`, `TauCeti.TemperleyLieb.mapRingHom_comp`,
   `TauCeti.TemperleyLieb.congrLoop`, `TauCeti.TemperleyLieb.mapRingEquiv`,
-  `TauCeti.TemperleyLieb.mapRingHom_jonesWenzl`: functorial ring change and Jones–Wenzl transport.
-* `TauCeti.TemperleyLieb.baseChangeAlgHom`, `TauCeti.TemperleyLieb.tensorBaseChange`: scalar
-  extension along `Algebra R S` and universal `S`-algebra isomorphism
+  `TauCeti.TemperleyLieb.mapRingHom_jonesWenzl_of_isUnit`: functorial ring-change identities,
+  loop-parameter congruence, ring isomorphisms, and Jones–Wenzl transport under unit quantum
+  integers.
+* `TauCeti.TemperleyLieb.aug_map`, `TauCeti.TemperleyLieb.map_crossing`,
+  `TauCeti.TemperleyLieb.tensorBaseChange`: augmentation and crossing laws for
+  `TauCeti.TemperleyLieb.map`, and universal `S`-algebra isomorphism
   `S ⊗[R] TemperleyLieb R δ n ≃ₐ[S] TemperleyLieb S (algebraMap R S δ) n`.
 * `TauCeti.TemperleyLieb.reverseOp`, `TauCeti.TemperleyLieb.reverseOpEquiv`,
   `TauCeti.TemperleyLieb.reverse`, `TauCeti.TemperleyLieb.reverseLinearEquiv`,
@@ -43,9 +46,10 @@ module, matrix-representation, and commutativity structure of the two-strand alg
   Jones–Wenzl preservation.
 * `TauCeti.TemperleyLieb.eq_aug_smul_one_add_twoStrandRep_smul_e`,
   `TauCeti.TemperleyLieb.twoStrandRep_injective`, `TauCeti.TemperleyLieb.twoStrandLinearEquiv`,
-  `TauCeti.TemperleyLieb.twoStrandBasis`, `TauCeti.TemperleyLieb.finrank_twoStrand`,
+  `TauCeti.TemperleyLieb.basisTwo_repr_zero`, `TauCeti.TemperleyLieb.basisTwo_repr_one`,
   `TauCeti.TemperleyLieb.rank_twoStrand`, `TauCeti.TemperleyLieb.mul_comm_of_le_two`: faithful
-  two-strand matrix representation, free rank-`2` basis `(1, e δ 0)`, and commutativity for `n ≤ 2`.
+  two-strand matrix representation, coordinates in `TauCeti.TemperleyLieb.basisTwo`, cardinal rank,
+  and commutativity for `n ≤ 2`.
 -/
 
 @[expose] public section
@@ -54,7 +58,7 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-/-! ### 1. Third quantum integer and loop-sign parity -/
+/-! ### 1. Third quantum integer -/
 
 section QuantumIntegerParity
 
@@ -66,28 +70,6 @@ theorem qInt_three (δ : R) : qInt R δ 3 = δ ^ 2 - 1 := by
   rw [show (3 : ℕ) = 1 + 2 from rfl, qInt_add_two]
   simp [sq]
 
-/-- Sign-parity law for Chebyshev quantum integers under negating the loop parameter:
-`[n]_{-δ} = (-1) ^ (n + 1) * [n]_δ` for every `n : ℕ`. -/
-@[simp, grind =]
-theorem qInt_neg_left (δ : R) : ∀ n : ℕ, qInt R (-δ) n = (-1) ^ (n + 1) * qInt R δ n
-  | 0 => by simp
-  | 1 => by simp
-  | n + 2 => by
-    rw [qInt_add_two, qInt_add_two, qInt_neg_left δ (n + 1), qInt_neg_left δ n]
-    ring
-
-/-- Negating the loop parameter preserves and reflects unit invertibility of every Chebyshev
-quantum integer `[n]_δ`. -/
-@[grind =]
-theorem isUnit_qInt_neg_left_iff (δ : R) (n : ℕ) :
-    IsUnit (qInt R (-δ) n) ↔ IsUnit (qInt R δ n) := by
-  have hu : IsUnit ((-1 : R) ^ (n + 1)) := (IsUnit.neg isUnit_one).pow (n + 1)
-  refine ⟨fun h ↦ ?_, fun h ↦ qInt_neg_left δ n ▸ hu.mul h⟩
-  have hmul : ((-1 : R) ^ (n + 1)) * qInt R (-δ) n = qInt R δ n := by
-    rw [qInt_neg_left, ← mul_assoc, ← mul_pow]
-    simp
-  exact hmul ▸ hu.mul h
-
 end QuantumIntegerParity
 
 namespace TemperleyLieb
@@ -98,102 +80,19 @@ section RingChange
 
 variable {R S T : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring T]
 
-/-- Two ring homomorphisms out of `TemperleyLieb R δ n` that agree on scalars `algebraMap R _ r`
-and on every generator `e δ i` are equal. -/
-theorem ringHom_ext {A : Type*} [Semiring A] {δ : R} {n : ℕ}
-    {f g : TemperleyLieb R δ n →+* A}
-    (hscalar : ∀ r : R, f (algebraMap R (TemperleyLieb R δ n) r) =
-      g (algebraMap R (TemperleyLieb R δ n) r))
-    (he : ∀ i : Fin (n - 1), f (e δ i) = g (e δ i)) : f = g := by
-  ext x
-  induction x using TemperleyLieb.induction with
-  | e i => exact he i
-  | algebraMap r => exact hscalar r
-  | add x y hx hy => simp [map_add, hx, hy]
-  | mul x y hx hy => simp [map_mul, hx, hy]
-
-/-- Functorial ring change on Temperley–Lieb algebras: a ring homomorphism `f : R →+* S` induces a
-canonical ring homomorphism `TemperleyLieb R δ n →+* TemperleyLieb S (f δ) n` mapping scalars by
-`f` and sending each generator `e δ i` to `e (f δ) i`. -/
-def mapRingHom (f : R →+* S) {δ : R} {n : ℕ} :
-    TemperleyLieb R δ n →+* TemperleyLieb S (f δ) n :=
-  let _ : Algebra R (TemperleyLieb S (f δ) n) :=
-    Algebra.compHom (TemperleyLieb S (f δ) n) f
-  (lift (R := R) (δ := δ) (A := TemperleyLieb S (f δ) n) (fun i ↦ e (f δ) i)
-    (fun i ↦ by
-      rw [e_mul_self, Algebra.smul_def, Algebra.smul_def, Algebra.compHom_algebraMap_apply])
-    (fun h ↦ e_mul_e_mul_e h) (fun h ↦ (commute_e h).eq)).toRingHom
-
-/-- `mapRingHom f` maps every generator `e δ i` to `e (f δ) i`. -/
-@[simp, grind =]
-theorem mapRingHom_e (f : R →+* S) {δ : R} {n : ℕ} (i : Fin (n - 1)) :
-    mapRingHom f (e δ i) = e (f δ) i := by
-  let _ : Algebra R (TemperleyLieb S (f δ) n) := Algebra.compHom (TemperleyLieb S (f δ) n) f
-  exact lift_e (R := R) (δ := δ) (A := TemperleyLieb S (f δ) n) _ _ _ _ i
-
-/-- `mapRingHom f` acts on embedded scalars via `f`. -/
-@[simp, grind =]
-theorem mapRingHom_algebraMap (f : R →+* S) {δ : R} {n : ℕ} (r : R) :
-    mapRingHom f (algebraMap R (TemperleyLieb R δ n) r) =
-      algebraMap S (TemperleyLieb S (f δ) n) (f r) := by
-  let _ : Algebra R (TemperleyLieb S (f δ) n) := Algebra.compHom (TemperleyLieb S (f δ) n) f
-  exact (lift (R := R) (δ := δ) (A := TemperleyLieb S (f δ) n) (fun i ↦ e (f δ) i)
-    _ _ _).commutes r
-
-/-- `mapRingHom f` is `f`-semilinear with respect to scalar multiplication. -/
-@[simp, grind =]
-theorem mapRingHom_smul (f : R →+* S) {δ : R} {n : ℕ} (r : R) (x : TemperleyLieb R δ n) :
-    mapRingHom f (r • x) = f r • mapRingHom f x := by
-  rw [Algebra.smul_def, map_mul, mapRingHom_algebraMap, Algebra.smul_def]
-
-/-- Functorial identity law for `mapRingHom`: `mapRingHom (RingHom.id R)` is the identity ring
-homomorphism on `TemperleyLieb R δ n`. -/
-@[simp]
-theorem mapRingHom_id {δ : R} {n : ℕ} :
-    mapRingHom (RingHom.id R) (δ := δ) (n := n) = RingHom.id (TemperleyLieb R δ n) :=
-  ringHom_ext (fun r ↦ (mapRingHom_algebraMap (RingHom.id R) r).trans rfl)
-    (fun i ↦ mapRingHom_e (RingHom.id R) i)
-
-/-- Applying `mapRingHom (RingHom.id R)` acts as the identity on elements. -/
+/-- Applying `mapRingHom n (RingHom.id R) rfl` acts as the identity on elements. -/
 @[grind =]
 theorem mapRingHom_id_apply {δ : R} {n : ℕ} (x : TemperleyLieb R δ n) :
-    mapRingHom (RingHom.id R) x = x :=
+    mapRingHom n (RingHom.id R) rfl x = x :=
   DFunLike.congr_fun mapRingHom_id x
 
-/-- Functorial composition law for `mapRingHom`: `mapRingHom (g.comp f)` equals
-`(mapRingHom g).comp (mapRingHom f)`. -/
-theorem mapRingHom_comp (g : S →+* T) (f : R →+* S) {δ : R} {n : ℕ} :
-    mapRingHom (g.comp f) (δ := δ) (n := n) = (mapRingHom g).comp (mapRingHom f) :=
+/-- Functorial composition law for `mapRingHom`: `mapRingHom n (g.comp f)` equals
+`(mapRingHom n g hδ').comp (mapRingHom n f hδ)`. -/
+theorem mapRingHom_comp {δ : R} {δ' : S} {δ'' : T} {n : ℕ}
+    (g : S →+* T) (f : R →+* S) (hδ : f δ = δ') (hδ' : g δ' = δ'') :
+    mapRingHom n (g.comp f) (by rw [RingHom.comp_apply, hδ, hδ']) =
+      (mapRingHom n g hδ').comp (mapRingHom n f hδ) :=
   ringHom_ext (fun r ↦ by simp) (fun i ↦ by simp)
-
-/-- Pointwise functorial composition of `mapRingHom`: applying `mapRingHom f` then `mapRingHom g`
-equals `mapRingHom (g.comp f)`. -/
-@[simp, grind =]
-theorem mapRingHom_mapRingHom (g : S →+* T) (f : R →+* S) {δ : R} {n : ℕ}
-    (x : TemperleyLieb R δ n) :
-    mapRingHom g (mapRingHom f x) = mapRingHom (g.comp f) x :=
-  (DFunLike.congr_fun (mapRingHom_comp g f) x).symm
-
-/-- `mapRingHom f` intertwines the tower strand inclusions `strandIncl`. -/
-@[simp, grind =]
-theorem mapRingHom_strandIncl (f : R →+* S) {δ : R} {n : ℕ} (x : TemperleyLieb R δ (n + 1)) :
-    mapRingHom f (strandIncl x) = strandIncl (mapRingHom f x) :=
-  RingHom.congr_fun (ringHom_ext (f := (mapRingHom f).comp strandIncl.toRingHom)
-    (g := strandIncl.toRingHom.comp (mapRingHom f)) (fun r ↦ by simp) (fun i ↦ by simp)) x
-
-/-- `mapRingHom f` commutes with the canonical augmentation `aug`. -/
-@[simp, grind =]
-theorem aug_mapRingHom (f : R →+* S) {δ : R} {n : ℕ} (x : TemperleyLieb R δ n) :
-    aug (mapRingHom f x) = f (aug x) :=
-  RingHom.congr_fun (ringHom_ext (f := aug.toRingHom.comp (mapRingHom f))
-    (g := f.comp aug.toRingHom) (fun r ↦ by simp) (fun i ↦ by simp)) x
-
-/-- `mapRingHom f` maps a Kauffman crossing `crossing δ α β i` to `crossing (f δ) (f α) (f β) i`.
--/
-@[grind =]
-theorem mapRingHom_crossing (f : R →+* S) {δ : R} {n : ℕ} (α β : R) (i : Fin (n - 1)) :
-    mapRingHom f (crossing δ α β i) = crossing (f δ) (f α) (f β) i := by
-  simp [crossing_def]
 
 /-- Canonical `R`-algebra equivalence `TemperleyLieb R δ n ≃ₐ[R] TemperleyLieb R δ' n` induced by
 an equality of loop parameters `h : δ = δ'`. -/
@@ -236,36 +135,21 @@ theorem aug_congrLoop {δ δ' : R} {n : ℕ} (h : δ = δ') (x : TemperleyLieb R
 isomorphism `f : R ≃+* S`. -/
 def mapRingEquiv (f : R ≃+* S) (δ : R) (n : ℕ) :
     TemperleyLieb R δ n ≃+* TemperleyLieb S (f δ) n :=
-  let φ : TemperleyLieb R δ n →+* TemperleyLieb S (f δ) n := mapRingHom (f : R →+* S)
-  let ψ : TemperleyLieb S (f δ) n →+* TemperleyLieb R δ n :=
-    (congrLoop (f.symm_apply_apply δ)).toAlgHom.toRingHom.comp (mapRingHom (f.symm : S →+* R))
-  have hφ_alg (r : R) :
-      φ (algebraMap R (TemperleyLieb R δ n) r) = algebraMap S (TemperleyLieb S (f δ) n) (f r) :=
-    mapRingHom_algebraMap (f : R →+* S) r
-  have hφ_e (i : Fin (n - 1)) : φ (e δ i) = e (f δ) i := mapRingHom_e (f : R →+* S) i
-  have hψ_alg (s : S) :
-      ψ (algebraMap S (TemperleyLieb S (f δ) n) s) =
-        algebraMap R (TemperleyLieb R δ n) (f.symm s) :=
-    (congrArg (congrLoop (f.symm_apply_apply δ)) (mapRingHom_algebraMap (f.symm : S →+* R) s)).trans
-      ((congrLoop (f.symm_apply_apply δ)).commutes (f.symm s))
-  have hψ_e (i : Fin (n - 1)) : ψ (e (f δ) i) = e δ i :=
-    (congrArg (congrLoop (f.symm_apply_apply δ)) (mapRingHom_e (f.symm : S →+* R) i)).trans
-      (congrLoop_e (f.symm_apply_apply δ) i)
-  RingEquiv.ofRingHom φ ψ
-    (ringHom_ext (fun s ↦ by rw [RingHom.comp_apply, hψ_alg, hφ_alg, f.apply_symm_apply]; rfl)
-      (fun i ↦ by rw [RingHom.comp_apply, hψ_e, hφ_e]; rfl))
-    (ringHom_ext (fun r ↦ by rw [RingHom.comp_apply, hφ_alg, hψ_alg, f.symm_apply_apply]; rfl)
-      (fun i ↦ by rw [RingHom.comp_apply, hφ_e, hψ_e]; rfl))
+  RingEquiv.ofRingHom
+    (mapRingHom n (f : R →+* S) (by simp))
+    (mapRingHom n (f.symm : S →+* R) (by simp))
+    (ringHom_ext (fun s ↦ by simp) (fun i ↦ by simp))
+    (ringHom_ext (fun r ↦ by simp) (fun i ↦ by simp))
 
-/-- Forward evaluation of `mapRingEquiv f δ n` agrees with `mapRingHom (f : R →+* S)`. -/
+/-- Forward evaluation of `mapRingEquiv f δ n` agrees with `mapRingHom n (f : R →+* S) _`. -/
 @[simp, grind =]
 theorem mapRingEquiv_apply (f : R ≃+* S) (δ : R) (n : ℕ) (x : TemperleyLieb R δ n) :
-    mapRingEquiv f δ n x = mapRingHom (f : R →+* S) x := rfl
+    mapRingEquiv f δ n x = mapRingHom n (f : R →+* S) (by simp) x := rfl
 
 /-- `mapRingEquiv f δ n` maps each generator `e δ i` to `e (f δ) i`. -/
 @[grind =]
 theorem mapRingEquiv_e (f : R ≃+* S) (δ : R) (n : ℕ) (i : Fin (n - 1)) :
-    mapRingEquiv f δ n (e δ i) = e (f δ) i := mapRingHom_e (f : R →+* S) i
+    mapRingEquiv f δ n (e δ i) = e (f δ) i := mapRingHom_e (f : R →+* S) (by simp) i
 
 /-- `(mapRingEquiv f δ n).symm` sends each generator `e (f δ) i` back to `e δ i`. -/
 @[simp, grind =]
@@ -279,16 +163,17 @@ section RingChangeJonesWenzl
 
 variable {R S : Type*} [CommRing R] [CommRing S]
 
-/-- Over commutative rings, `mapRingHom f` preserves the Jones–Wenzl projection `jonesWenzl δ n`
-whenever `[1]_δ, …, [n]_δ` are units in `R`. -/
-theorem mapRingHom_jonesWenzl (f : R →+* S) {δ : R} {n : ℕ}
-    (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) :
-    mapRingHom f (jonesWenzl δ n) = jonesWenzl (f δ) n := by
+/-- Over commutative rings, `mapRingHom n f hδ` preserves the Jones–Wenzl projection
+`jonesWenzl δ n` whenever `[1]_δ, …, [n]_δ` are units in `R`, without requiring `IsLocalHom f`. -/
+theorem mapRingHom_jonesWenzl_of_isUnit (f : R →+* S) {δ : R} {δ' : S} {n : ℕ}
+    (hδ : f δ = δ') (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) :
+    mapRingHom n f hδ (jonesWenzl δ n) = jonesWenzl δ' n := by
+  subst hδ
   have hf : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt S (f δ) k) := fun k hk ↦
     f.map_qInt δ k ▸ (h k hk).map f
   refine eq_jonesWenzl_of_e_mul_eq_zero hf (by rw [aug_mapRingHom, aug_jonesWenzl, map_one]) ?_
   intro i
-  rw [← mapRingHom_e, ← map_mul, e_mul_jonesWenzl h i, map_zero]
+  rw [← mapRingHom_e f rfl i, ← map_mul, e_mul_jonesWenzl h i, map_zero]
 
 end RingChangeJonesWenzl
 
@@ -296,75 +181,32 @@ section ScalarExtension
 
 variable {R : Type*} [CommSemiring R]
 
-/-- Canonical scalar-extension `R`-algebra structure on `TemperleyLieb S δ' n` for any commutative
-`R`-algebra `S`. -/
-instance (priority := 900) instAlgebraBaseChange (S : Type*) [CommSemiring S] [Algebra R S]
-    (δ' : S) (n : ℕ) : Algebra R (TemperleyLieb S δ' n) :=
-  inferInstanceAs (Algebra R (RingQuot (TemperleyLieb.Rel S δ' n)))
-
-/-- Scalar-tower compatibility between `R`, `S`, and `TemperleyLieb S δ' n`. -/
-instance instIsScalarTowerBaseChange (S : Type*) [CommSemiring S] [Algebra R S] (δ' : S) (n : ℕ) :
-    IsScalarTower R S (TemperleyLieb S δ' n) :=
-  inferInstanceAs (IsScalarTower R S (RingQuot (TemperleyLieb.Rel S δ' n)))
-
-/-- Canonical scalar-extension `R`-algebra homomorphism
-`TemperleyLieb R δ n →ₐ[R] TemperleyLieb S (algebraMap R S δ) n` for any commutative `R`-algebra
-`S`. -/
-def baseChangeAlgHom (S : Type*) [CommSemiring S] [Algebra R S] {δ : R} {n : ℕ} :
-    TemperleyLieb R δ n →ₐ[R] TemperleyLieb S (algebraMap R S δ) n where
-  toRingHom := mapRingHom (algebraMap R S)
-  commutes' r :=
-    (mapRingHom_algebraMap (algebraMap R S) r).trans
-      (IsScalarTower.algebraMap_apply R S (TemperleyLieb S (algebraMap R S δ) n) r).symm
-
-/-- Definitional underlying ring homomorphism of `baseChangeAlgHom`. -/
-theorem baseChangeAlgHom_def (S : Type*) [CommSemiring S] [Algebra R S] {δ : R} {n : ℕ}
-    (x : TemperleyLieb R δ n) :
-    baseChangeAlgHom S x = mapRingHom (algebraMap R S) x := rfl
-
-/-- Underlying ring homomorphism of `baseChangeAlgHom S`. -/
-theorem toRingHom_baseChangeAlgHom (S : Type*) [CommSemiring S] [Algebra R S] {δ : R} {n : ℕ} :
-    (baseChangeAlgHom S (δ := δ) (n := n)).toRingHom =
-      mapRingHom (algebraMap R S) (δ := δ) (n := n) := rfl
-
-/-- `baseChangeAlgHom S` sends each generator `e δ i` to `e (algebraMap R S δ) i`. -/
+/-- `TemperleyLieb.map n hδ` commutes with the canonical augmentation `aug`. -/
 @[simp, grind =]
-theorem baseChangeAlgHom_e (S : Type*) [CommSemiring S] [Algebra R S] {δ : R} {n : ℕ}
-    (i : Fin (n - 1)) :
-    baseChangeAlgHom S (e δ i) = e (algebraMap R S δ) i :=
-  mapRingHom_e (algebraMap R S) i
+theorem aug_map {S : Type*} [CommSemiring S] [Algebra R S] {δ : R} {δ' : S} {n : ℕ}
+    (hδ : algebraMap R S δ = δ') (x : TemperleyLieb R δ n) :
+    aug (map n hδ x) = algebraMap R S (aug x) := by
+  change aug ((map n hδ).toRingHom x) = _
+  rw [toRingHom_map, aug_mapRingHom]
 
-/-- `baseChangeAlgHom S` commutes with the canonical augmentation `aug`. -/
-@[simp, grind =]
-theorem aug_baseChangeAlgHom (S : Type*) [CommSemiring S] [Algebra R S] {δ : R} {n : ℕ}
-    (x : TemperleyLieb R δ n) :
-    aug (baseChangeAlgHom S x) = algebraMap R S (aug x) :=
-  aug_mapRingHom (algebraMap R S) x
-
-/-- `baseChangeAlgHom S` intertwines the tower strand inclusions `strandIncl`. -/
-@[simp, grind =]
-theorem baseChangeAlgHom_strandIncl (S : Type*) [CommSemiring S] [Algebra R S] {δ : R} {n : ℕ}
-    (x : TemperleyLieb R δ (n + 1)) :
-    baseChangeAlgHom S (strandIncl x) = strandIncl (baseChangeAlgHom S x) :=
-  mapRingHom_strandIncl (algebraMap R S) x
-
-/-- `baseChangeAlgHom S` maps crossings by applying `algebraMap R S` to parameters. -/
+/-- `TemperleyLieb.map n hδ` maps crossings by applying `algebraMap R S` to parameters. -/
 @[grind =]
-theorem baseChangeAlgHom_crossing (S : Type*) [CommSemiring S] [Algebra R S] {δ : R} {n : ℕ}
-    (α β : R) (i : Fin (n - 1)) :
-    baseChangeAlgHom S (crossing (R := R) (n := n) δ α β i) =
-      crossing (algebraMap R S δ) (algebraMap R S α) (algebraMap R S β) i :=
-  mapRingHom_crossing (algebraMap R S) α β i
+theorem map_crossing {S : Type*} [CommSemiring S] [Algebra R S] {δ : R} {δ' : S} {n : ℕ}
+    (hδ : algebraMap R S δ = δ') (α β : R) (i : Fin (n - 1)) :
+    map n hδ (crossing (R := R) (n := n) δ α β i) =
+      crossing δ' (algebraMap R S α) (algebraMap R S β) i := by
+  change (map n hδ).toRingHom (crossing δ α β i) = _
+  rw [toRingHom_map, mapRingHom_crossing]
 
 /-- Universal tensor-product base-change `S`-algebra isomorphism
 `S ⊗[R] TemperleyLieb R δ n ≃ₐ[S] TemperleyLieb S (algebraMap R S δ) n` sending `s ⊗ₜ x` to
-`s • baseChangeAlgHom S x` with explicit inverse sending `e (algebraMap R S δ) i` to `1 ⊗ₜ e δ i`.
--/
+`s • map n rfl x` with explicit inverse sending `e (algebraMap R S δ) i` to `1 ⊗ₜ e δ i`. -/
 def tensorBaseChange (S : Type*) [CommSemiring S] [Algebra R S] (δ : R) (n : ℕ) :
     S ⊗[R] TemperleyLieb R δ n ≃ₐ[S] TemperleyLieb S (algebraMap R S δ) n :=
   AlgEquiv.ofAlgHom
-    (Algebra.TensorProduct.lift (Algebra.ofId S _) (baseChangeAlgHom S) fun s _ ↦ by
-      rw [Algebra.ofId_apply]; exact Algebra.commute_algebraMap_left s _)
+    (Algebra.TensorProduct.lift (Algebra.ofId S _) (map n (rfl : algebraMap R S δ = _))
+      fun s _ ↦ by
+        rw [Algebra.ofId_apply]; exact Algebra.commute_algebraMap_left s _)
     (lift (R := S) (δ := algebraMap R S δ) (A := S ⊗[R] TemperleyLieb R δ n)
       (fun i ↦ 1 ⊗ₜ[R] e δ i)
       (fun i ↦ by rw [Algebra.TensorProduct.tmul_mul_tmul, mul_one, e_mul_self,
@@ -380,14 +222,14 @@ def tensorBaseChange (S : Type*) [CommSemiring S] [Algebra R S] (δ : R) (n : �
 @[simp, grind =]
 theorem tensorBaseChange_tmul (S : Type*) [CommSemiring S] [Algebra R S] (δ : R) (n : ℕ)
     (s : S) (x : TemperleyLieb R δ n) :
-    tensorBaseChange S δ n (s ⊗ₜ[R] x) = s • baseChangeAlgHom S x := by
+    tensorBaseChange S δ n (s ⊗ₜ[R] x) = s • map n (rfl : algebraMap R S δ = _) x := by
   simp [tensorBaseChange, Algebra.smul_def]
 
 /-- Forward action of `tensorBaseChange S δ n` on `1 ⊗ₜ x`. -/
 @[grind =]
 theorem tensorBaseChange_one_tmul (S : Type*) [CommSemiring S] [Algebra R S] (δ : R) (n : ℕ)
     (x : TemperleyLieb R δ n) :
-    tensorBaseChange S δ n ((1 : S) ⊗ₜ[R] x) = baseChangeAlgHom S x :=
+    tensorBaseChange S δ n ((1 : S) ⊗ₜ[R] x) = map n (rfl : algebraMap R S δ = _) x :=
   (tensorBaseChange_tmul S δ n 1 x).trans (one_smul S _)
 
 /-- Inverse of `tensorBaseChange S δ n` on generators `e (algebraMap R S δ) i`. -/
@@ -720,7 +562,7 @@ theorem loopSignEquiv_jonesWenzl (δ : R) :
     have hscalar :
         qInt R (-δ) (m + 1) * Ring.inverse (qInt R (-δ) (m + 2)) =
           -(qInt R δ (m + 1) * Ring.inverse (qInt R δ (m + 2))) := by
-      rw [qInt_neg_left δ (m + 1), qInt_neg_left δ (m + 2), hinv_pow, pow_succ' (-1 : R) (m + 2)]
+      rw [qInt_neg δ (m + 1), qInt_neg δ (m + 2), hinv_pow, pow_succ' (-1 : R) (m + 2)]
       calc
         ((-1 : R) ^ (m + 2) * qInt R δ (m + 1)) *
             ((-1 * (-1 : R) ^ (m + 2)) * Ring.inverse (qInt R δ (m + 2)))
@@ -853,34 +695,27 @@ theorem twoStrandLinearEquiv_symm_apply_zero (δ : R) (x : TemperleyLieb R δ 2)
 theorem twoStrandLinearEquiv_symm_apply_one (δ : R) (x : TemperleyLieb R δ 2) :
     (twoStrandLinearEquiv R δ).symm x 1 = twoStrandRep δ x 1 0 := rfl
 
-variable (R) in
-/-- Canonical free `R`-module basis `(1, e δ 0)` of the two-strand Temperley–Lieb algebra
-`TemperleyLieb R δ 2`. -/
-noncomputable def twoStrandBasis (δ : R) :
-    Module.Basis (Fin 2) R (TemperleyLieb R δ 2) :=
-  Module.Basis.ofEquivFun (twoStrandLinearEquiv R δ).symm
-
-/-- The zeroth basis element of `twoStrandBasis R δ` is `1`. -/
+/-- The `0`-coordinate of `x` in `basisTwo δ` is `aug x`. -/
 @[simp, grind =]
-theorem twoStrandBasis_zero (δ : R) : twoStrandBasis R δ 0 = 1 := by simp [twoStrandBasis]
+theorem basisTwo_repr_zero (δ : R) (x : TemperleyLieb R δ 2) :
+    (basisTwo δ).repr x 0 = aug x := by
+  conv_lhs =>
+    rw [eq_aug_smul_one_add_twoStrandRep_smul_e δ x, ← basisTwo_zero δ, ← basisTwo_one δ]
+  rw [map_add, map_smul, map_smul, Module.Basis.repr_self, Module.Basis.repr_self]
+  simp
 
-/-- The first basis element of `twoStrandBasis R δ` is the cup-cap generator `e δ 0`. -/
+/-- The `1`-coordinate of `x` in `basisTwo δ` is `twoStrandRep δ x 1 0`. -/
 @[simp, grind =]
-theorem twoStrandBasis_one (δ : R) : twoStrandBasis R δ 1 = e δ 0 := by simp [twoStrandBasis]
-
-/-- The `0`-coordinate of `x` in `twoStrandBasis R δ` is `aug x`. -/
-@[simp, grind =]
-theorem twoStrandBasis_repr_zero (δ : R) (x : TemperleyLieb R δ 2) :
-    (twoStrandBasis R δ).repr x 0 = aug x := by simp [twoStrandBasis]
-
-/-- The `1`-coordinate of `x` in `twoStrandBasis R δ` is `twoStrandRep δ x 1 0`. -/
-@[simp, grind =]
-theorem twoStrandBasis_repr_one (δ : R) (x : TemperleyLieb R δ 2) :
-    (twoStrandBasis R δ).repr x 1 = twoStrandRep δ x 1 0 := by simp [twoStrandBasis]
+theorem basisTwo_repr_one (δ : R) (x : TemperleyLieb R δ 2) :
+    (basisTwo δ).repr x 1 = twoStrandRep δ x 1 0 := by
+  conv_lhs =>
+    rw [eq_aug_smul_one_add_twoStrandRep_smul_e δ x, ← basisTwo_zero δ, ← basisTwo_one δ]
+  rw [map_add, map_smul, map_smul, Module.Basis.repr_self, Module.Basis.repr_self]
+  simp
 
 /-- The two-strand Temperley–Lieb algebra `TemperleyLieb R δ 2` is a free `R`-module. -/
 instance instModuleFreeTwo (δ : R) : Module.Free R (TemperleyLieb R δ 2) :=
-  Module.Free.of_basis (twoStrandBasis R δ)
+  Module.Free.of_basis (basisTwo δ)
 
 /-- The two-strand Temperley–Lieb algebra `TemperleyLieb R δ 2` is a finitely generated `R`-module.
 -/
@@ -888,18 +723,11 @@ instance instModuleFiniteTwo (δ : R) : Module.Finite R (TemperleyLieb R δ 2) :
   Module.Finite.equiv (twoStrandLinearEquiv R δ)
 
 /-- Over a commutative semiring `R` satisfying `StrongRankCondition`, `TemperleyLieb R δ 2` has
-finite rank `2`. -/
-@[simp]
-theorem finrank_twoStrand [StrongRankCondition R] (δ : R) :
-    Module.finrank R (TemperleyLieb R δ 2) = 2 := by
-  rw [Module.finrank_eq_card_basis (twoStrandBasis R δ), Fintype.card_fin]
-
-/-- Over a commutative semiring `R` satisfying `StrongRankCondition`, `TemperleyLieb R δ 2` has
 cardinal rank `2`. -/
 @[simp]
 theorem rank_twoStrand [StrongRankCondition R] (δ : R) :
     Module.rank R (TemperleyLieb R δ 2) = 2 := by
-  rw [rank_eq_card_basis (twoStrandBasis R δ), Fintype.card_fin, Nat.cast_ofNat]
+  rw [rank_eq_card_basis (basisTwo δ), Fintype.card_fin, Nat.cast_ofNat]
 
 /-- Low-strand commutativity: for every `n ≤ 2`, the Temperley–Lieb algebra `TemperleyLieb R δ n`
 is commutative (`x * y = y * x`). -/
@@ -920,8 +748,8 @@ theorem commute_of_le_two {δ : R} {n : ℕ} (hn : n ≤ 2) (x y : TemperleyLieb
 
 /-- Nontrivial witness over `ℤ`: the two basis elements `1` and `e 0 0` of
 `TemperleyLieb ℤ 0 2` are distinct. -/
-theorem twoStrandBasis_zero_ne_one_int :
-    twoStrandBasis ℤ 0 0 ≠ twoStrandBasis ℤ 0 1 := fun h ↦ by
+theorem basisTwo_zero_ne_one_int :
+    basisTwo (R := ℤ) 0 0 ≠ basisTwo (R := ℤ) 0 1 := fun h ↦ by
   simpa using congrArg (aug (R := ℤ) (δ := 0) (n := 2)) h
 
 /-- Nontrivial witness over `ℤ`: loop-sign duality at `δ = 0` acts non-identically on the

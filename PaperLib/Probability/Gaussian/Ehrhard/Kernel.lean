@@ -68,6 +68,11 @@ heat-flow proof of the Ehrhard–Borell inequality:
   `PaperLib.ProbabilityTheory.continuousOn_gaussianHeatFlowCoordDeriv`,
   `PaperLib.ProbabilityTheory.continuousOn_gaussianHeatFlowCoordSecondDeriv`,
   `PaperLib.ProbabilityTheory.gaussianHeatFlow_heat_eq`.
+
+## References
+
+* Colin B. Fogarty, *Gaussian comparison above the median*, arXiv:2607.06874 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

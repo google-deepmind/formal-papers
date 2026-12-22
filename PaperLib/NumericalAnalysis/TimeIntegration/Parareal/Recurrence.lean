@@ -17,17 +17,40 @@ binomial-plus-defect recurrence bounds.
 - `NumericalAnalysis.Parareal.pararealRecurrence`,
   `NumericalAnalysis.Parareal.pararealRecurrence_nonneg`,
   `NumericalAnalysis.Parareal.le_pararealRecurrence_of_le`,
-  `NumericalAnalysis.Parareal.le_pararealRecurrence`.
+  `NumericalAnalysis.Parareal.le_pararealRecurrence`,
+  `NumericalAnalysis.Parareal.le_pararealRecurrence_of_le_of_lt`,
+  `NumericalAnalysis.Parareal.le_pararealRecurrence_of_nonneg_init`,
+  `NumericalAnalysis.Parareal.le_zero_of_parareal_step_le`.
 - `NumericalAnalysis.Parareal.inv_one_sub_pow_hasSum`,
   `NumericalAnalysis.Parareal.inv_one_sub_pow_eq_tsum`,
   `NumericalAnalysis.Parareal.binomial_bound_one`,
   `NumericalAnalysis.Parareal.sum_choose_mul_pow_le_mvt`,
   `NumericalAnalysis.Parareal.binomial_bound_two`,
   `NumericalAnalysis.Parareal.pararealRecurrence_le_self`,
-  `NumericalAnalysis.Parareal.pararealRecurrence_le`.
+  `NumericalAnalysis.Parareal.pararealRecurrence_le`,
+  `NumericalAnalysis.Parareal.le_parareal_binomial_of_general_init`,
+  `NumericalAnalysis.Parareal.le_parareal_binomial_of_zero_bound`,
+  `NumericalAnalysis.Parareal.pararealRecurrence_le_add_pow`,
+  `NumericalAnalysis.Parareal.le_pararealRecurrence_subdiag_add_pow`.
+- `NumericalAnalysis.Parareal.pararealHomog`, `NumericalAnalysis.Parareal.pararealInhomog`,
+  `NumericalAnalysis.Parareal.pararealRecurrence_eq_pararealInhomog`,
+  `NumericalAnalysis.Parareal.pararealRecurrence_zero_delta`,
+  `NumericalAnalysis.Parareal.pararealHomog_one_right`,
+  `NumericalAnalysis.Parareal.pararealHomog_le_choose_mul_max_pow`,
+  `NumericalAnalysis.Parareal.pararealHomog_nonneg`,
+  `NumericalAnalysis.Parareal.pararealInhomog_nonneg`,
+  `NumericalAnalysis.Parareal.pararealHomog_mono_params`,
+  `NumericalAnalysis.Parareal.pararealInhomog_mono_params`,
+  `NumericalAnalysis.Parareal.pararealHomog_mono_right`,
+  `NumericalAnalysis.Parareal.pararealInhomog_mono_right`.
+
+## References
+
+* Juliane Rosemeier, Terry Haut, Beth Wingate, *Multi-level Parareal algorithm with Averaging
+  for Oscillatory Problems*, arXiv:2211.17239 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace NumericalAnalysis.Parareal
 
@@ -36,7 +59,7 @@ namespace NumericalAnalysis.Parareal
 section Recurrence
 
 /-- Discrete two-parameter Parareal error recurrence `e n k` at slice `n` and iteration `k`. -/
-def pararealRecurrence (α β γ δ : ℝ) : ℕ → ℕ → ℝ
+@[expose] def pararealRecurrence (α β γ δ : ℝ) : ℕ → ℕ → ℝ
   | 0, _ => 0
   | n + 1, 0 => γ + β * pararealRecurrence α β γ δ n 0
   | n + 1, k + 1 =>
@@ -96,6 +119,64 @@ theorem le_pararealRecurrence {α β γ δ : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ 
     (hstep : ∀ n k, e (n + 1) (k + 1) ≤ α * e n k + β * e n (k + 1) + δ) (n k : ℕ) :
     e n k ≤ pararealRecurrence α β γ δ n k :=
   le_pararealRecurrence_of_le hα hβ h0 (fun m _ ↦ hk0 m) (fun m _ ↦ hstep m) le_rfl k
+
+/-- Finite-horizon two-parameter comparison principle indexed as `(sweep k ≤ K, slice i ≤ N)`
+with coarse amplification `B` and defect amplification `A`. -/
+theorem le_pararealRecurrence_of_le_of_lt {A B γ Λ : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B)
+    {E : ℕ → ℕ → ℝ} {K N : ℕ} (h0 : ∀ k ≤ K, E k 0 ≤ 0)
+    (hinit : ∀ i < N, E 0 (i + 1) ≤ B * E 0 i + γ)
+    (hstep : ∀ k < K, ∀ i < N, E (k + 1) (i + 1) ≤ B * E (k + 1) i + A * E k i + Λ)
+    {k i : ℕ} (hk : k ≤ K) (hi : i ≤ N) :
+    E k i ≤ pararealRecurrence A B γ Λ i k := by
+  induction i generalizing k with
+  | zero => simpa using h0 k hk
+  | succ i ih =>
+    have hi_lt : i < N := Nat.lt_of_succ_le hi
+    cases k with
+    | zero =>
+      rw [pararealRecurrence_succ_zero]
+      have h1 := hinit i hi_lt
+      have h2 := mul_le_mul_of_nonneg_left (ih (Nat.zero_le K) hi_lt.le) hB
+      linarith
+    | succ k =>
+      have hk_lt : k < K := Nat.lt_of_succ_le hk
+      refine (hstep k hk_lt i hi_lt).trans ?_
+      rw [pararealRecurrence_succ_succ]
+      have h1 := mul_le_mul_of_nonneg_left (ih hk hi_lt.le) hB
+      have h2 := mul_le_mul_of_nonneg_left (ih hk_lt.le hi_lt.le) hA
+      linarith
+
+/-- Finite-horizon `(K, N)` comparison principle with relaxed initial growth `β₀ ≤ B` when
+`0 ≤ E 0 i` for `i < N`. -/
+theorem le_pararealRecurrence_of_nonneg_init {A B β₀ γ Λ : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B)
+    (hβ₀ : β₀ ≤ B) {E : ℕ → ℕ → ℝ} {K N : ℕ} (hE0 : ∀ i < N, 0 ≤ E 0 i)
+    (h0 : ∀ k ≤ K, E k 0 ≤ 0) (hinit : ∀ i < N, E 0 (i + 1) ≤ β₀ * E 0 i + γ)
+    (hstep : ∀ k < K, ∀ i < N, E (k + 1) (i + 1) ≤ B * E (k + 1) i + A * E k i + Λ)
+    {k i : ℕ} (hk : k ≤ K) (hi : i ≤ N) :
+    E k i ≤ pararealRecurrence A B γ Λ i k := by
+  refine le_pararealRecurrence_of_le_of_lt hA hB h0 (fun m hm ↦ ?_) hstep hk hi
+  linarith [hinit m hm, mul_le_mul_of_nonneg_right hβ₀ (hE0 m hm)]
+
+/-- Subdiagonal non-positivity for homogeneous two-parameter recurrences (`Λ = 0`): if `A, B ≥ 0`,
+`E k 0 ≤ 0`, and `E (k + 1) (i + 1) ≤ B * E (k + 1) i + A * E k i`, then `E k i ≤ 0` for all
+`i ≤ k`. -/
+theorem le_zero_of_parareal_step_le {E : ℕ → ℕ → ℝ} {A B : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B)
+    (h0 : ∀ k, E k 0 ≤ 0)
+    (hstep : ∀ k i, E (k + 1) (i + 1) ≤ B * E (k + 1) i + A * E k i)
+    {k i : ℕ} (hik : i ≤ k) :
+    E k i ≤ 0 := by
+  induction i generalizing k with
+  | zero => exact h0 k
+  | succ i ih =>
+    cases k with
+    | zero => omega
+    | succ k =>
+      have hik' : i ≤ k := Nat.le_of_succ_le_succ hik
+      have h1 := hstep k i
+      have h2 : B * E (k + 1) i ≤ 0 :=
+        mul_nonpos_of_nonneg_of_nonpos hB (ih (Nat.le_succ_of_le hik'))
+      have h3 : A * E k i ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hA (ih hik')
+      linarith
 
 end Recurrence
 
@@ -443,22 +524,27 @@ theorem pararealRecurrence_le {α β γ δ : ℝ} (hα : 0 ≤ α) (hβ : 1 ≤ 
           (n : ℝ) * δ * β ^ (n - 1) * (1 + α₀) ^ (n - 1) :=
   ⟨α, ⟨hα, le_rfl⟩, pararealRecurrence_le_self hα hβ hγ hδ n k⟩
 
-/-- Binomial-plus-defect recurrence comparison when a direct bound `e n 0 ≤ γ₀ * β ^ n` on the
-`k = 0` initial rollout is available (producing `(n.choose k) * γ₀ * α ^ k * β ^ (n - k)`). -/
-theorem le_parareal_binomial_of_zero_bound {α β γ₀ δ : ℝ} (hα : 0 ≤ α) (hβ : 1 ≤ β)
+/-- General-initialization binomial-plus-defect recurrence comparison with `max 1 β`, allowing
+nonnegative `0 ≤ β` and arbitrary `e 0 0 ≤ γ₀` (without requiring `e 0 0 ≤ 0`). -/
+theorem le_parareal_binomial_of_general_init {α β γ₀ δ : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β)
     (hγ₀ : 0 ≤ γ₀) (hδ : 0 ≤ δ) {e : ℕ → ℕ → ℝ} {N : ℕ}
-    (h0 : ∀ k, e 0 k ≤ 0) (hk0 : ∀ m ≤ N, e m 0 ≤ γ₀ * β ^ m)
+    (h0 : ∀ k, e 0 (k + 1) ≤ 0) (hk0 : ∀ m ≤ N, e m 0 ≤ γ₀ * (max 1 β) ^ m)
     (hstep : ∀ m < N, ∀ k, e (m + 1) (k + 1) ≤ α * e m k + β * e m (k + 1) + δ)
     {n : ℕ} (hn : n ≤ N) (k : ℕ) :
     e n k ≤
-      (n.choose k : ℝ) * γ₀ * α ^ k * β ^ (n - k) +
-        (n : ℝ) * δ * β ^ (n - 1) * (1 + α) ^ (n - 1) := by
-  have hβ_pos : 0 ≤ β := by linarith
+      (n.choose k : ℝ) * γ₀ * α ^ k * (max 1 β) ^ (n - k) +
+        (n : ℝ) * δ * (max 1 β) ^ (n - 1) * (1 + α) ^ (n - 1) := by
+  let M := max 1 β
+  have hM1 : 1 ≤ M := le_max_left 1 β
+  have hM0 : 0 ≤ M := zero_le_one.trans hM1
   induction n generalizing k with
   | zero =>
-    refine (h0 k).trans ?_
-    have : 0 ≤ ((0 : ℕ).choose k : ℝ) * γ₀ * α ^ k * β ^ (0 - k) := by positivity
-    simpa using this
+    cases k with
+    | zero =>
+      simpa [M] using hk0 0 (Nat.zero_le N)
+    | succ k =>
+      refine (h0 k).trans ?_
+      simp
   | succ m ih =>
     have hm_le : m ≤ N := (Nat.le_succ m).trans hn
     have hm_lt : m < N := Nat.lt_of_succ_le hn
@@ -469,9 +555,9 @@ theorem le_parareal_binomial_of_zero_bound {α β γ₀ δ : ℝ} (hα : 0 ≤ �
       exact le_add_of_nonneg_right (by positivity)
     | succ j =>
       have hγ_part :
-          α * ((m.choose j : ℝ) * γ₀ * α ^ j * β ^ (m - j)) +
-            β * ((m.choose (j + 1) : ℝ) * γ₀ * α ^ (j + 1) * β ^ (m - (j + 1))) ≤
-            ((m + 1).choose (j + 1) : ℝ) * γ₀ * α ^ (j + 1) * β ^ (m + 1 - (j + 1)) := by
+          α * ((m.choose j : ℝ) * γ₀ * α ^ j * M ^ (m - j)) +
+            M * ((m.choose (j + 1) : ℝ) * γ₀ * α ^ (j + 1) * M ^ (m - (j + 1))) ≤
+            ((m + 1).choose (j + 1) : ℝ) * γ₀ * α ^ (j + 1) * M ^ (m + 1 - (j + 1)) := by
         rcases lt_trichotomy m j with hm_lt_j | rfl | hm_gt_j
         · rw [Nat.choose_eq_zero_of_lt hm_lt_j, Nat.choose_eq_zero_of_lt (by omega)]
           simp only [Nat.cast_zero, zero_mul, mul_zero, add_zero]; positivity
@@ -479,36 +565,465 @@ theorem le_parareal_binomial_of_zero_bound {α β γ₀ δ : ℝ} (hα : 0 ≤ �
           simp only [Nat.cast_one, one_mul, Nat.cast_zero, zero_mul, mul_zero, add_zero,
             tsub_self, pow_zero, mul_one]
           rw [pow_succ']; linarith
-        · have hpow_β : β * β ^ (m - (j + 1)) = β ^ (m - j) := by
+        · have hpow_M : M * M ^ (m - (j + 1)) = M ^ (m - j) := by
             rw [← pow_succ', show m - (j + 1) + 1 = m - j by omega]
           rw [show m + 1 - (j + 1) = m - j by omega]
           refine le_of_eq ?_
-          calc α * ((m.choose j : ℝ) * γ₀ * α ^ j * β ^ (m - j)) +
-                β * ((m.choose (j + 1) : ℝ) * γ₀ * α ^ (j + 1) * β ^ (m - (j + 1)))
-              = (m.choose j : ℝ) * γ₀ * (α * α ^ j) * β ^ (m - j) +
-                  (m.choose (j + 1) : ℝ) * γ₀ * α ^ (j + 1) * (β * β ^ (m - (j + 1))) := by ring
-            _ = ((m.choose j + m.choose (j + 1) : ℕ) : ℝ) * γ₀ * α ^ (j + 1) * β ^ (m - j) := by
-                rw [← pow_succ', hpow_β, Nat.cast_add]; ring
-            _ = ((m + 1).choose (j + 1) : ℝ) * γ₀ * α ^ (j + 1) * β ^ (m - j) := by
+          calc α * ((m.choose j : ℝ) * γ₀ * α ^ j * M ^ (m - j)) +
+                M * ((m.choose (j + 1) : ℝ) * γ₀ * α ^ (j + 1) * M ^ (m - (j + 1)))
+              = (m.choose j : ℝ) * γ₀ * (α * α ^ j) * M ^ (m - j) +
+                  (m.choose (j + 1) : ℝ) * γ₀ * α ^ (j + 1) * (M * M ^ (m - (j + 1))) := by
+                ring
+            _ = ((m.choose j + m.choose (j + 1) : ℕ) : ℝ) * γ₀ * α ^ (j + 1) * M ^ (m - j) := by
+                rw [← pow_succ', hpow_M, Nat.cast_add]; ring
+            _ = ((m + 1).choose (j + 1) : ℝ) * γ₀ * α ^ (j + 1) * M ^ (m - j) := by
                 rw [Nat.choose_succ_succ m j]
-      have hδ_part := delta_recurrence_step hα hβ hδ m
+      have hδ_part := delta_recurrence_step hα hM1 hδ m
+      have hrhs_nn :
+          0 ≤ (m.choose (j + 1) : ℝ) * γ₀ * α ^ (j + 1) * M ^ (m - (j + 1)) +
+            (m : ℝ) * δ * M ^ (m - 1) * (1 + α) ^ (m - 1) := by positivity
+      have hβ_le : β * e m (j + 1) ≤
+          M * ((m.choose (j + 1) : ℝ) * γ₀ * α ^ (j + 1) * M ^ (m - (j + 1)) +
+            (m : ℝ) * δ * M ^ (m - 1) * (1 + α) ^ (m - 1)) :=
+        (mul_le_mul_of_nonneg_left (ih hm_le (j + 1)) hβ).trans
+          (mul_le_mul_of_nonneg_right (le_max_right 1 β) hrhs_nn)
+      have hα_le : α * e m j ≤
+          α * ((m.choose j : ℝ) * γ₀ * α ^ j * M ^ (m - j) +
+            (m : ℝ) * δ * M ^ (m - 1) * (1 + α) ^ (m - 1)) :=
+        mul_le_mul_of_nonneg_left (ih hm_le j) hα
       calc e (m + 1) (j + 1)
           ≤ α * e m j + β * e m (j + 1) + δ := hstep m hm_lt j
-        _ ≤ α * ((m.choose j : ℝ) * γ₀ * α ^ j * β ^ (m - j) +
-                (m : ℝ) * δ * β ^ (m - 1) * (1 + α) ^ (m - 1)) +
-              β * ((m.choose (j + 1) : ℝ) * γ₀ * α ^ (j + 1) * β ^ (m - (j + 1)) +
-                (m : ℝ) * δ * β ^ (m - 1) * (1 + α) ^ (m - 1)) + δ := by
-            gcongr
-            · exact ih hm_le j
-            · exact ih hm_le (j + 1)
-        _ = (α * ((m.choose j : ℝ) * γ₀ * α ^ j * β ^ (m - j)) +
-                β * ((m.choose (j + 1) : ℝ) * γ₀ * α ^ (j + 1) * β ^ (m - (j + 1)))) +
-              (α * ((m : ℝ) * δ * β ^ (m - 1) * (1 + α) ^ (m - 1)) +
-                β * ((m : ℝ) * δ * β ^ (m - 1) * (1 + α) ^ (m - 1)) + δ) := by ring
-        _ ≤ ((m + 1).choose (j + 1) : ℝ) * γ₀ * α ^ (j + 1) * β ^ (m + 1 - (j + 1)) +
-              ((m + 1 : ℕ) : ℝ) * δ * β ^ (m + 1 - 1) * (1 + α) ^ (m + 1 - 1) := by
+        _ ≤ α * ((m.choose j : ℝ) * γ₀ * α ^ j * M ^ (m - j) +
+                (m : ℝ) * δ * M ^ (m - 1) * (1 + α) ^ (m - 1)) +
+              M * ((m.choose (j + 1) : ℝ) * γ₀ * α ^ (j + 1) * M ^ (m - (j + 1)) +
+                (m : ℝ) * δ * M ^ (m - 1) * (1 + α) ^ (m - 1)) + δ := by linarith
+        _ = (α * ((m.choose j : ℝ) * γ₀ * α ^ j * M ^ (m - j)) +
+                M * ((m.choose (j + 1) : ℝ) * γ₀ * α ^ (j + 1) * M ^ (m - (j + 1)))) +
+              (α * ((m : ℝ) * δ * M ^ (m - 1) * (1 + α) ^ (m - 1)) +
+                M * ((m : ℝ) * δ * M ^ (m - 1) * (1 + α) ^ (m - 1)) + δ) := by ring
+        _ ≤ ((m + 1).choose (j + 1) : ℝ) * γ₀ * α ^ (j + 1) * M ^ (m + 1 - (j + 1)) +
+              ((m + 1 : ℕ) : ℝ) * δ * M ^ (m + 1 - 1) * (1 + α) ^ (m + 1 - 1) := by
             simpa only [Nat.add_sub_cancel] using add_le_add hγ_part hδ_part
 
+/-- Binomial-plus-defect recurrence comparison when a direct bound `e n 0 ≤ γ₀ * β ^ n` on the
+`k = 0` initial rollout is available (producing `(n.choose k) * γ₀ * α ^ k * β ^ (n - k)`). -/
+theorem le_parareal_binomial_of_zero_bound {α β γ₀ δ : ℝ} (hα : 0 ≤ α) (hβ : 1 ≤ β)
+    (hγ₀ : 0 ≤ γ₀) (hδ : 0 ≤ δ) {e : ℕ → ℕ → ℝ} {N : ℕ}
+    (h0 : ∀ k, e 0 k ≤ 0) (hk0 : ∀ m ≤ N, e m 0 ≤ γ₀ * β ^ m)
+    (hstep : ∀ m < N, ∀ k, e (m + 1) (k + 1) ≤ α * e m k + β * e m (k + 1) + δ)
+    {n : ℕ} (hn : n ≤ N) (k : ℕ) :
+    e n k ≤
+      (n.choose k : ℝ) * γ₀ * α ^ k * β ^ (n - k) +
+        (n : ℝ) * δ * β ^ (n - 1) * (1 + α) ^ (n - 1) := by
+  have hmax : max 1 β = β := max_eq_right hβ
+  have hres := le_parareal_binomial_of_general_init hα (zero_le_one.trans hβ) hγ₀ hδ
+    (fun k ↦ h0 (k + 1)) (fun m hm ↦ (hk0 m hm).trans_eq (by rw [hmax])) hstep hn k
+  simpa only [hmax] using hres
+
+/-- Tight linear-in-`n` forcing upper bound `(α + β) ^ (n - 1) * δ` on
+`pararealRecurrence α β γ δ n k` when `0 ≤ α`, `1 ≤ β`, `0 ≤ γ`, and `0 ≤ δ`. -/
+theorem pararealRecurrence_le_add_pow {α β γ δ : ℝ} (hα : 0 ≤ α) (hβ : 1 ≤ β) (hγ : 0 ≤ γ)
+    (hδ : 0 ≤ δ) (n k : ℕ) :
+    pararealRecurrence α β γ δ n k ≤
+      (n.choose (k + 1) : ℝ) * γ * α ^ k * β ^ (n - k - 1) +
+        (n : ℝ) * (α + β) ^ (n - 1) * δ := by
+  have hβ0 : 0 ≤ β := zero_le_one.trans hβ
+  have hαβ1 : 1 ≤ α + β := by linarith
+  have hαβ0 : 0 ≤ α + β := zero_le_one.trans hαβ1
+  induction n generalizing k with
+  | zero => simp
+  | succ m ih =>
+    cases k with
+    | zero =>
+      rw [pararealRecurrence_succ_zero]
+      rcases m with _ | m
+      · simp only [pararealRecurrence_zero_left, mul_zero, add_zero, zero_add, Nat.choose_self,
+          Nat.cast_one, one_mul, pow_zero, mul_one, tsub_self]
+        exact le_add_of_nonneg_right hδ
+      · have hγ_part : γ + β * (((m + 1).choose 1 : ℝ) * γ * α ^ 0 * β ^ (m + 1 - 0 - 1)) ≤
+            ((m + 2).choose 1 : ℝ) * γ * α ^ 0 * β ^ (m + 2 - 0 - 1) := by
+          simp only [Nat.choose_one_right, pow_zero, mul_one, Nat.add_sub_cancel, Nat.sub_zero,
+            Nat.cast_add, Nat.cast_one, Nat.cast_ofNat]
+          have hβ_pow : 1 ≤ β ^ (m + 1) := one_le_pow₀ hβ
+          calc γ + β * ((m + 1 : ℝ) * γ * β ^ m)
+              = γ * 1 + (m + 1 : ℝ) * γ * (β * β ^ m) := by ring
+            _ ≤ γ * β ^ (m + 1) + (m + 1 : ℝ) * γ * β ^ (m + 1) := by
+                rw [← pow_succ']; gcongr
+            _ = (m + 2 : ℝ) * γ * β ^ (m + 1) := by ring
+        have hδ_part : β * (((m + 1 : ℕ) : ℝ) * (α + β) ^ m * δ) ≤
+            ((m + 2 : ℕ) : ℝ) * (α + β) ^ (m + 1) * δ := by
+          have hβ_le : β ≤ α + β := by linarith
+          have hm_le : ((m + 1 : ℕ) : ℝ) ≤ ((m + 2 : ℕ) : ℝ) := by
+            exact_mod_cast Nat.le_succ (m + 1)
+          calc β * (((m + 1 : ℕ) : ℝ) * (α + β) ^ m * δ)
+              ≤ (α + β) * (((m + 2 : ℕ) : ℝ) * (α + β) ^ m * δ) := by
+                refine mul_le_mul hβ_le ?_ (by positivity) hαβ0
+                exact mul_le_mul_of_nonneg_right
+                  (mul_le_mul_of_nonneg_right hm_le (pow_nonneg hαβ0 m)) hδ
+            _ = ((m + 2 : ℕ) : ℝ) * (α + β) ^ (m + 1) * δ := by rw [pow_succ']; ring
+        have hih := ih 0
+        simp only [Nat.add_sub_cancel] at hih
+        calc γ + β * pararealRecurrence α β γ δ (m + 1) 0
+            ≤ γ + β * (((m + 1).choose 1 : ℝ) * γ * α ^ 0 * β ^ (m + 1 - 0 - 1) +
+                ((m + 1 : ℕ) : ℝ) * (α + β) ^ m * δ) := by gcongr
+          _ = (γ + β * (((m + 1).choose 1 : ℝ) * γ * α ^ 0 * β ^ (m + 1 - 0 - 1))) +
+                β * (((m + 1 : ℕ) : ℝ) * (α + β) ^ m * δ) := by ring
+          _ ≤ ((m + 2).choose 1 : ℝ) * γ * α ^ 0 * β ^ (m + 2 - 0 - 1) +
+                ((m + 2 : ℕ) : ℝ) * (α + β) ^ (m + 1) * δ := add_le_add hγ_part hδ_part
+    | succ j =>
+      rw [pararealRecurrence_succ_succ]
+      have hγ_part :
+          α * ((m.choose (j + 1) : ℝ) * γ * α ^ j * β ^ (m - j - 1)) +
+            β * ((m.choose (j + 2) : ℝ) * γ * α ^ (j + 1) * β ^ (m - (j + 1) - 1)) ≤
+            ((m + 1).choose (j + 2) : ℝ) * γ * α ^ (j + 1) * β ^ (m + 1 - (j + 1) - 1) := by
+        rcases lt_trichotomy m (j + 1) with hm_lt | rfl | hm_gt
+        · rw [Nat.choose_eq_zero_of_lt hm_lt, Nat.choose_eq_zero_of_lt (by omega)]
+          simp only [Nat.cast_zero, zero_mul, mul_zero, add_zero]; positivity
+        · rw [Nat.choose_self, Nat.choose_eq_zero_of_lt (by omega), Nat.choose_self]
+          simp only [Nat.cast_one, one_mul, Nat.cast_zero, zero_mul, mul_zero, add_zero,
+            show j + 1 - j - 1 = 0 by omega, show j + 1 + 1 - (j + 1) - 1 = 0 by omega,
+            pow_zero, mul_one]
+          rw [pow_succ']; linarith
+        · have hpow_β : β * β ^ (m - (j + 1) - 1) = β ^ (m - j - 1) := by
+            rw [← pow_succ', show m - (j + 1) - 1 + 1 = m - j - 1 by omega]
+          rw [show m + 1 - (j + 1) - 1 = m - j - 1 by omega]
+          refine le_of_eq ?_
+          calc α * ((m.choose (j + 1) : ℝ) * γ * α ^ j * β ^ (m - j - 1)) +
+                β * ((m.choose (j + 2) : ℝ) * γ * α ^ (j + 1) * β ^ (m - (j + 1) - 1))
+              = (m.choose (j + 1) : ℝ) * γ * (α * α ^ j) * β ^ (m - j - 1) +
+                  (m.choose (j + 2) : ℝ) * γ * α ^ (j + 1) *
+                    (β * β ^ (m - (j + 1) - 1)) := by ring
+            _ = ((m.choose (j + 1) + m.choose (j + 2) : ℕ) : ℝ) * γ * α ^ (j + 1) *
+                  β ^ (m - j - 1) := by rw [← pow_succ', hpow_β, Nat.cast_add]; ring
+            _ = ((m + 1).choose (j + 2) : ℝ) * γ * α ^ (j + 1) * β ^ (m - j - 1) := by
+                rw [Nat.choose_succ_succ m (j + 1)]
+      have hδ_part :
+          α * ((m : ℝ) * (α + β) ^ (m - 1) * δ) +
+            β * ((m : ℝ) * (α + β) ^ (m - 1) * δ) + δ ≤
+            ((m + 1 : ℕ) : ℝ) * (α + β) ^ m * δ := by
+        rcases m with _ | m
+        · simp
+        · simp only [Nat.add_sub_cancel]
+          have hpow1 : 1 ≤ (α + β) ^ (m + 1) := one_le_pow₀ hαβ1
+          have hid : ((m + 1 + 1 : ℕ) : ℝ) * (α + β) ^ (m + 1) * δ -
+              (α * (((m + 1 : ℕ) : ℝ) * (α + β) ^ m * δ) +
+                β * (((m + 1 : ℕ) : ℝ) * (α + β) ^ m * δ) + δ) =
+              ((α + β) ^ (m + 1) - 1) * δ := by
+            push_cast; rw [pow_succ']; ring
+          linarith [mul_nonneg (sub_nonneg.mpr hpow1) hδ]
+      calc α * pararealRecurrence α β γ δ m j + β * pararealRecurrence α β γ δ m (j + 1) + δ
+          ≤ α * ((m.choose (j + 1) : ℝ) * γ * α ^ j * β ^ (m - j - 1) +
+                (m : ℝ) * (α + β) ^ (m - 1) * δ) +
+              β * ((m.choose (j + 2) : ℝ) * γ * α ^ (j + 1) * β ^ (m - (j + 1) - 1) +
+                (m : ℝ) * (α + β) ^ (m - 1) * δ) + δ := by
+            gcongr
+            · exact ih j
+            · exact ih (j + 1)
+        _ = (α * ((m.choose (j + 1) : ℝ) * γ * α ^ j * β ^ (m - j - 1)) +
+                β * ((m.choose (j + 2) : ℝ) * γ * α ^ (j + 1) * β ^ (m - (j + 1) - 1))) +
+              (α * ((m : ℝ) * (α + β) ^ (m - 1) * δ) +
+                β * ((m : ℝ) * (α + β) ^ (m - 1) * δ) + δ) := by ring
+        _ ≤ ((m + 1).choose (j + 2) : ℝ) * γ * α ^ (j + 1) * β ^ (m + 1 - (j + 1) - 1) +
+              ((m + 1 : ℕ) : ℝ) * (α + β) ^ (m + 1 - 1) * δ := by
+            simpa only [Nat.add_sub_cancel] using add_le_add hγ_part hδ_part
+
+/-- Subdiagonal (`n ≤ k`) forcing bound for any `(k, n)`-indexed recurrence with `e k 0 = 0`,
+`0 ≤ α, β, γ`, and `1 ≤ α + β`, independent of the initial sweep `k = 0`. -/
+theorem le_pararealRecurrence_subdiag_add_pow {e : ℕ → ℕ → ℝ} {α β γ : ℝ}
+    (he0 : ∀ k, e k 0 = 0)
+    (hstep : ∀ k n, e (k + 1) (n + 1) ≤ α * e (k + 1) n + β * e k n + γ)
+    (hα : 0 ≤ α) (hβ : 0 ≤ β) (hγ : 0 ≤ γ) (hαβ : 1 ≤ α + β)
+    {k n : ℕ} (hnk : n ≤ k) :
+    e k n ≤ (n : ℝ) * (α + β) ^ (n - 1) * γ := by
+  induction n generalizing k with
+  | zero =>
+    rw [he0 k]
+    simp
+  | succ m ih =>
+    cases k with
+    | zero => omega
+    | succ j =>
+      have hmj : m ≤ j := Nat.le_of_succ_le_succ hnk
+      have ih1 := ih (Nat.le_succ_of_le hmj)
+      have ih2 := ih hmj
+      have hrec := hstep j m
+      rcases m with _ | m
+      · have h0 : e (j + 1) 1 ≤ γ := by simpa [he0 (j + 1), he0 j] using hrec
+        have hrhs : ((0 + 1 : ℕ) : ℝ) * (α + β) ^ (0 + 1 - 1) * γ = γ := by simp
+        rwa [hrhs]
+      · simp only [Nat.add_sub_cancel] at ih1 ih2 ⊢
+        have hpow_ge1 : 1 ≤ (α + β) ^ (m + 1) := one_le_pow₀ hαβ
+        have hid : ((m + 2 : ℕ) : ℝ) * (α + β) ^ (m + 1) * γ -
+            (α * (((m + 1 : ℕ) : ℝ) * (α + β) ^ m * γ) +
+              β * (((m + 1 : ℕ) : ℝ) * (α + β) ^ m * γ) + γ) =
+            ((α + β) ^ (m + 1) - 1) * γ := by
+          push_cast; rw [pow_succ']; ring
+        calc e (j + 1) (m + 2)
+            ≤ α * e (j + 1) (m + 1) + β * e j (m + 1) + γ := hrec
+          _ ≤ α * (((m + 1 : ℕ) : ℝ) * (α + β) ^ m * γ) +
+                β * (((m + 1 : ℕ) : ℝ) * (α + β) ^ m * γ) + γ := by gcongr
+          _ ≤ ((m + 2 : ℕ) : ℝ) * (α + β) ^ (m + 1) * γ := by
+              linarith [mul_nonneg (sub_nonneg.mpr hpow_ge1) hγ]
+
 end GeneratingFunctions
+
+/-! ### Closed-Form Binomial Kernels and Envelope Identities -/
+
+section ClosedFormAndEnvelopes
+
+/-- Closed-form homogeneous parareal binomial kernel
+`γ * A^k * ∑ l ∈ range (i - k), (l+k).choose l * B^l`. -/
+@[expose] def pararealHomog (A B γ : ℝ) (k i : ℕ) : ℝ :=
+  γ * A ^ k * ∑ l ∈ Finset.range (i - k), ((l + k).choose l : ℝ) * B ^ l
+
+/-- Definitional unfolding of `pararealHomog`. -/
+lemma pararealHomog_def (A B γ : ℝ) (k i : ℕ) :
+    pararealHomog A B γ k i =
+      γ * A ^ k * ∑ l ∈ Finset.range (i - k), ((l + k).choose l : ℝ) * B ^ l := rfl
+
+@[simp, grind =] lemma pararealHomog_zero_right (A B γ : ℝ) (k : ℕ) :
+    pararealHomog A B γ k 0 = 0 := by
+  simp [pararealHomog_def]
+
+@[grind =] lemma pararealHomog_of_le (A B γ : ℝ) {k i : ℕ} (hik : i ≤ k) :
+    pararealHomog A B γ k i = 0 := by
+  rw [pararealHomog_def, Nat.sub_eq_zero_of_le hik, Finset.range_zero, Finset.sum_empty, mul_zero]
+
+lemma pararealHomog_zero_left (A B γ : ℝ) (i : ℕ) :
+    pararealHomog A B γ 0 i = γ * ∑ l ∈ Finset.range i, B ^ l := by
+  rw [pararealHomog_def, pow_zero, mul_one, Nat.sub_zero]
+  congr 1
+  refine Finset.sum_congr rfl fun l _ ↦ by rw [add_zero, Nat.choose_self, Nat.cast_one, one_mul]
+
+@[simp, grind =] lemma pararealHomog_zero_left_succ (A B γ : ℝ) (i : ℕ) :
+    pararealHomog A B γ 0 (i + 1) = B * pararealHomog A B γ 0 i + γ := by
+  rw [pararealHomog_zero_left, pararealHomog_zero_left, Finset.sum_range_succ', pow_zero]
+  have hsum : ∑ x ∈ Finset.range i, B ^ (x + 1) = B * ∑ x ∈ Finset.range i, B ^ x := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun x _ ↦ pow_succ' B x
+  rw [hsum]; ring
+
+private lemma binomial_power_step (B : ℝ) (k d : ℕ) :
+    B * (∑ l ∈ Finset.range d, ((l + (k + 1)).choose l : ℝ) * B ^ l) +
+        ∑ l ∈ Finset.range (d + 1), ((l + k).choose l : ℝ) * B ^ l =
+      ∑ l ∈ Finset.range (d + 1), ((l + (k + 1)).choose l : ℝ) * B ^ l := by
+  rw [Finset.sum_range_succ' _ d, Finset.sum_range_succ' _ d, zero_add, zero_add,
+    Nat.choose_zero_right, Nat.choose_zero_right, Nat.cast_one, pow_zero, one_mul, Finset.mul_sum]
+  have hmerge :
+      (∑ x ∈ Finset.range d, B * (((x + (k + 1)).choose x : ℝ) * B ^ x)) +
+          ∑ x ∈ Finset.range d, (((x + 1 + k).choose (x + 1) : ℝ) * B ^ (x + 1)) =
+        ∑ x ∈ Finset.range d, (((x + 1 + (k + 1)).choose (x + 1) : ℝ) * B ^ (x + 1)) := by
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun l _ ↦ ?_
+    have hchoose : (l + k + 1).choose l + (l + k + 1).choose (l + 1) =
+        (l + 1 + (k + 1)).choose (l + 1) := by
+      have hp := (Nat.choose_succ_succ (l + k + 1) l).symm
+      have hidx : (l + k + 1).succ = l + 1 + (k + 1) := by omega
+      rwa [hidx] at hp
+    have hidx' : l + (k + 1) = l + k + 1 := by omega
+    have hidx'' : l + 1 + k = l + k + 1 := by omega
+    rw [hidx', hidx'', ← hchoose, Nat.cast_add]; ring
+  linarith [hmerge]
+
+@[simp, grind =] lemma pararealHomog_succ_succ (A B γ : ℝ) (k i : ℕ) :
+    pararealHomog A B γ (k + 1) (i + 1) =
+      B * pararealHomog A B γ (k + 1) i + A * pararealHomog A B γ k i := by
+  by_cases hik : i ≤ k
+  · rw [pararealHomog_of_le A B γ (Nat.succ_le_succ hik),
+      pararealHomog_of_le A B γ (Nat.le_succ_of_le hik), pararealHomog_of_le A B γ hik]; ring
+  · set d := i - (k + 1)
+    have hsub1 : (i + 1) - (k + 1) = d + 1 := by omega
+    have hsub2 : i - k = d + 1 := by omega
+    have hsub3 : i - (k + 1) = d := rfl
+    rw [pararealHomog_def, pararealHomog_def, pararealHomog_def, hsub1, hsub2, hsub3, pow_succ' A k]
+    calc γ * (A * A ^ k) * ∑ l ∈ Finset.range (d + 1), ((l + (k + 1)).choose l : ℝ) * B ^ l
+        = γ * (A * A ^ k) *
+            (B * (∑ l ∈ Finset.range d, ((l + (k + 1)).choose l : ℝ) * B ^ l) +
+              ∑ l ∈ Finset.range (d + 1), ((l + k).choose l : ℝ) * B ^ l) := by
+          rw [binomial_power_step]
+      _ = B * (γ * (A * A ^ k) * ∑ l ∈ Finset.range d, ((l + (k + 1)).choose l : ℝ) * B ^ l) +
+            A * (γ * A ^ k * ∑ l ∈ Finset.range (d + 1), ((l + k).choose l : ℝ) * B ^ l) := by
+          ring
+
+/-- Closed-form inhomogeneous parareal binomial kernel. -/
+@[expose] def pararealInhomog (A B γ Λ : ℝ) (k i : ℕ) : ℝ :=
+  pararealHomog A B γ k i +
+    Λ * ∑ j ∈ Finset.range k, A ^ j * ∑ l ∈ Finset.range (i - j), ((l + j).choose l : ℝ) * B ^ l
+
+lemma pararealInhomog_def (A B γ Λ : ℝ) (k i : ℕ) :
+    pararealInhomog A B γ Λ k i =
+      pararealHomog A B γ k i +
+        Λ * ∑ j ∈ Finset.range k,
+          A ^ j * ∑ l ∈ Finset.range (i - j), ((l + j).choose l : ℝ) * B ^ l := rfl
+
+lemma pararealInhomog_eq_add_sum_homog (A B γ Λ : ℝ) (k i : ℕ) :
+    pararealInhomog A B γ Λ k i =
+      pararealHomog A B γ k i + ∑ j ∈ Finset.range k, pararealHomog A B Λ j i := by
+  rw [pararealInhomog_def, Finset.mul_sum]
+  congr 1
+  exact Finset.sum_congr rfl fun j _ ↦ by rw [pararealHomog_def, mul_assoc]
+
+@[simp, grind =] lemma pararealInhomog_zero_right (A B γ Λ : ℝ) (k : ℕ) :
+    pararealInhomog A B γ Λ k 0 = 0 := by
+  rw [pararealInhomog_eq_add_sum_homog, pararealHomog_zero_right, zero_add]
+  exact Finset.sum_eq_zero fun j _ ↦ pararealHomog_zero_right A B Λ j
+
+lemma pararealInhomog_zero_left (A B γ Λ : ℝ) (i : ℕ) :
+    pararealInhomog A B γ Λ 0 i = pararealHomog A B γ 0 i := by
+  rw [pararealInhomog_def, Finset.range_zero, Finset.sum_empty, mul_zero, add_zero]
+
+@[simp, grind =] lemma pararealInhomog_zero_left_succ (A B γ Λ : ℝ) (i : ℕ) :
+    pararealInhomog A B γ Λ 0 (i + 1) = B * pararealInhomog A B γ Λ 0 i + γ := by
+  rw [pararealInhomog_zero_left, pararealInhomog_zero_left, pararealHomog_zero_left_succ]
+
+@[simp, grind =] lemma pararealInhomog_succ_succ (A B γ Λ : ℝ) (k i : ℕ) :
+    pararealInhomog A B γ Λ (k + 1) (i + 1) =
+      B * pararealInhomog A B γ Λ (k + 1) i + A * pararealInhomog A B γ Λ k i + Λ := by
+  rw [pararealInhomog_eq_add_sum_homog A B γ Λ (k + 1) (i + 1),
+    pararealInhomog_eq_add_sum_homog A B γ Λ (k + 1) i,
+    pararealInhomog_eq_add_sum_homog A B γ Λ k i,
+    pararealHomog_succ_succ, Finset.sum_range_succ' _ k, Finset.sum_range_succ' _ k,
+    pararealHomog_zero_left_succ]
+  have hsum :
+      ∑ j ∈ Finset.range k, pararealHomog A B Λ (j + 1) (i + 1) =
+        B * (∑ j ∈ Finset.range k, pararealHomog A B Λ (j + 1) i) +
+          A * (∑ j ∈ Finset.range k, pararealHomog A B Λ j i) := by
+    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun j _ ↦ pararealHomog_succ_succ A B Λ j i
+  linarith [hsum]
+
+/-- Exact closed-form equality `pararealRecurrence A B γ Λ n k = pararealInhomog A B γ Λ k n`
+for arbitrary parameters `A B γ Λ : ℝ` and `n k : ℕ`. -/
+theorem pararealRecurrence_eq_pararealInhomog (A B γ Λ : ℝ) (n k : ℕ) :
+    pararealRecurrence A B γ Λ n k = pararealInhomog A B γ Λ k n := by
+  induction n generalizing k with
+  | zero => rw [pararealRecurrence_zero_left, pararealInhomog_zero_right]
+  | succ n ih =>
+    cases k with
+    | zero =>
+      rw [pararealRecurrence_succ_zero, ih 0, pararealInhomog_zero_left_succ]; ring
+    | succ k =>
+      rw [pararealRecurrence_succ_succ, ih k, ih (k + 1), pararealInhomog_succ_succ]; ring
+
+/-- Homogeneous specialization (`δ = 0`) of `pararealRecurrence` in closed binomial form. -/
+theorem pararealRecurrence_zero_delta (A B γ : ℝ) (n k : ℕ) :
+    pararealRecurrence A B γ 0 n k = pararealHomog A B γ k n := by
+  rw [pararealRecurrence_eq_pararealInhomog, pararealInhomog_def, zero_mul, add_zero]
+
+/-- Hockey-stick binomial summation identity
+`∑ l ∈ range m, (l + k).choose l = (m + k).choose (k + 1)`. -/
+theorem sum_range_choose_add_eq (m k : ℕ) :
+    ∑ l ∈ Finset.range m, ((l + k).choose l : ℝ) = ((m + k).choose (k + 1) : ℝ) := by
+  induction m with
+  | zero =>
+    rw [Finset.range_zero, Finset.sum_empty, zero_add,
+      Nat.choose_eq_zero_of_lt (Nat.lt_succ_self k), Nat.cast_zero]
+  | succ m ih =>
+    rw [Finset.sum_range_succ, ih, ← Nat.cast_add]
+    congr 1
+    have hsymm : (m + k).choose m = (m + k).choose k := Nat.choose_symm_add
+    have hpasc : (m + k).choose k + (m + k).choose (k + 1) = (m + 1 + k).choose (k + 1) := by
+      have hp := (Nat.choose_succ_succ (m + k) k).symm
+      have hidx : (m + k).succ = m + 1 + k := by omega
+      rwa [hidx] at hp
+    omega
+
+/-- At unit amplification `B = 1`, `pararealHomog` simplifies to
+`γ * A ^ k * (i.choose (k + 1))`. -/
+theorem pararealHomog_one_right (A γ : ℝ) (k i : ℕ) :
+    pararealHomog A 1 γ k i = γ * A ^ k * (i.choose (k + 1) : ℝ) := by
+  by_cases hik : i ≤ k
+  · rw [pararealHomog_of_le A 1 γ hik,
+      Nat.choose_eq_zero_of_lt (Nat.lt_succ_of_le hik), Nat.cast_zero, mul_zero]
+  · rw [pararealHomog_def]
+    congr 1
+    have h1 : ∑ l ∈ Finset.range (i - k), ((l + k).choose l : ℝ) * (1 : ℝ) ^ l =
+        ∑ l ∈ Finset.range (i - k), ((l + k).choose l : ℝ) :=
+      Finset.sum_congr rfl fun _ _ ↦ by rw [one_pow, mul_one]
+    rw [h1, sum_range_choose_add_eq, Nat.sub_add_cancel (Nat.le_of_not_ge hik)]
+
+/-- Power-envelope upper bound on `pararealHomog`: when `A, B, γ ≥ 0`,
+`pararealHomog A B γ k i ≤ γ * A ^ k * (i.choose (k + 1)) * (max 1 B) ^ (i - k - 1)`. -/
+theorem pararealHomog_le_choose_mul_max_pow {A B γ : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) (hγ : 0 ≤ γ)
+    (k i : ℕ) :
+    pararealHomog A B γ k i ≤
+      γ * A ^ k * (i.choose (k + 1) : ℝ) * (max 1 B) ^ (i - k - 1) := by
+  by_cases hik : i ≤ k
+  · rw [pararealHomog_of_le A B γ hik,
+      Nat.choose_eq_zero_of_lt (Nat.lt_succ_of_le hik), Nat.cast_zero, mul_zero, zero_mul]
+  · rw [pararealHomog_def, mul_assoc (γ * A ^ k)]
+    refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg hγ (pow_nonneg hA k))
+    calc ∑ l ∈ Finset.range (i - k), ((l + k).choose l : ℝ) * B ^ l
+        ≤ ∑ l ∈ Finset.range (i - k), ((l + k).choose l : ℝ) * (max 1 B) ^ (i - k - 1) := by
+          refine Finset.sum_le_sum fun l hl ↦ ?_
+          have hl_lt : l < i - k := Finset.mem_range.mp hl
+          have hpow1 : B ^ l ≤ (max 1 B) ^ l := pow_le_pow_left₀ hB (le_max_right 1 B) l
+          have hpow2 : (max 1 B) ^ l ≤ (max 1 B) ^ (i - k - 1) :=
+            pow_le_pow_right₀ (le_max_left 1 B) (by omega)
+          exact mul_le_mul_of_nonneg_left (hpow1.trans hpow2) (Nat.cast_nonneg _)
+      _ = (∑ l ∈ Finset.range (i - k), ((l + k).choose l : ℝ)) * (max 1 B) ^ (i - k - 1) := by
+          rw [← Finset.sum_mul]
+      _ = (i.choose (k + 1) : ℝ) * (max 1 B) ^ (i - k - 1) := by
+          rw [sum_range_choose_add_eq, Nat.sub_add_cancel (Nat.le_of_not_ge hik)]
+
+/-- Nonnegativity of `pararealHomog` for `0 ≤ A, B, γ`. -/
+theorem pararealHomog_nonneg {A B γ : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) (hγ : 0 ≤ γ) (k i : ℕ) :
+    0 ≤ pararealHomog A B γ k i := by
+  rw [pararealHomog_def]
+  exact mul_nonneg (mul_nonneg hγ (pow_nonneg hA k))
+    (Finset.sum_nonneg fun l _ ↦ mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hB l))
+
+/-- Nonnegativity of `pararealInhomog` for `0 ≤ A, B, γ, Λ`. -/
+theorem pararealInhomog_nonneg {A B γ Λ : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) (hγ : 0 ≤ γ)
+    (hΛ : 0 ≤ Λ) (k i : ℕ) :
+    0 ≤ pararealInhomog A B γ Λ k i := by
+  rw [pararealInhomog_eq_add_sum_homog]
+  exact add_nonneg (pararealHomog_nonneg hA hB hγ k i)
+    (Finset.sum_nonneg fun j _ ↦ pararealHomog_nonneg hA hB hΛ j i)
+
+/-- Joint parameter monotonicity of `pararealHomog` in `(A, B, γ)` on `[0, ∞)^3`. -/
+theorem pararealHomog_mono_params {A₁ A₂ B₁ B₂ γ₁ γ₂ : ℝ} (hA₁ : 0 ≤ A₁) (hA : A₁ ≤ A₂)
+    (hB₁ : 0 ≤ B₁) (hB : B₁ ≤ B₂) (hγ₁ : 0 ≤ γ₁) (hγ : γ₁ ≤ γ₂) (k i : ℕ) :
+    pararealHomog A₁ B₁ γ₁ k i ≤ pararealHomog A₂ B₂ γ₂ k i := by
+  rw [pararealHomog_def, pararealHomog_def]
+  have hA₂ : 0 ≤ A₂ := hA₁.trans hA
+  have hγA : γ₁ * A₁ ^ k ≤ γ₂ * A₂ ^ k :=
+    mul_le_mul hγ (pow_le_pow_left₀ hA₁ hA k) (pow_nonneg hA₁ k) (hγ₁.trans hγ)
+  have hsum_nonneg : 0 ≤ ∑ l ∈ Finset.range (i - k), ((l + k).choose l : ℝ) * B₁ ^ l :=
+    Finset.sum_nonneg fun l _ ↦ mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hB₁ l)
+  have hsum_le :
+      ∑ l ∈ Finset.range (i - k), ((l + k).choose l : ℝ) * B₁ ^ l ≤
+        ∑ l ∈ Finset.range (i - k), ((l + k).choose l : ℝ) * B₂ ^ l :=
+    Finset.sum_le_sum fun l _ ↦
+      mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hB₁ hB l) (Nat.cast_nonneg _)
+  exact mul_le_mul hγA hsum_le hsum_nonneg (mul_nonneg (hγ₁.trans hγ) (pow_nonneg hA₂ k))
+
+/-- Joint parameter monotonicity of `pararealInhomog` in `(A, B, γ, Λ)` on `[0, ∞)^4`. -/
+theorem pararealInhomog_mono_params {A₁ A₂ B₁ B₂ γ₁ γ₂ Λ₁ Λ₂ : ℝ} (hA₁ : 0 ≤ A₁)
+    (hA : A₁ ≤ A₂) (hB₁ : 0 ≤ B₁) (hB : B₁ ≤ B₂) (hγ₁ : 0 ≤ γ₁) (hγ : γ₁ ≤ γ₂)
+    (hΛ₁ : 0 ≤ Λ₁) (hΛ : Λ₁ ≤ Λ₂) (k i : ℕ) :
+    pararealInhomog A₁ B₁ γ₁ Λ₁ k i ≤ pararealInhomog A₂ B₂ γ₂ Λ₂ k i := by
+  rw [pararealInhomog_eq_add_sum_homog, pararealInhomog_eq_add_sum_homog]
+  exact add_le_add (pararealHomog_mono_params hA₁ hA hB₁ hB hγ₁ hγ k i)
+    (Finset.sum_le_sum fun j _ ↦ pararealHomog_mono_params hA₁ hA hB₁ hB hΛ₁ hΛ j i)
+
+/-- Slice-index monotonicity of `pararealHomog` when `0 ≤ A, B, γ`. -/
+theorem pararealHomog_mono_right {A B γ : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) (hγ : 0 ≤ γ) (k : ℕ)
+    {i₁ i₂ : ℕ} (hi : i₁ ≤ i₂) :
+    pararealHomog A B γ k i₁ ≤ pararealHomog A B γ k i₂ := by
+  rw [pararealHomog_def, pararealHomog_def]
+  refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg hγ (pow_nonneg hA k))
+  exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono (Nat.sub_le_sub_right hi k))
+    fun l _ _ ↦ mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hB l)
+
+/-- Slice-index monotonicity of `pararealInhomog` when `0 ≤ A, B, γ, Λ`. -/
+theorem pararealInhomog_mono_right {A B γ Λ : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) (hγ : 0 ≤ γ)
+    (hΛ : 0 ≤ Λ) (k : ℕ) {i₁ i₂ : ℕ} (hi : i₁ ≤ i₂) :
+    pararealInhomog A B γ Λ k i₁ ≤ pararealInhomog A B γ Λ k i₂ := by
+  rw [pararealInhomog_eq_add_sum_homog, pararealInhomog_eq_add_sum_homog]
+  exact add_le_add (pararealHomog_mono_right hA hB hγ k hi)
+    (Finset.sum_le_sum fun j _ ↦ pararealHomog_mono_right hA hB hΛ j hi)
+
+end ClosedFormAndEnvelopes
 
 end NumericalAnalysis.Parareal

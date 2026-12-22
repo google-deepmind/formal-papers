@@ -31,6 +31,11 @@ unimodality and Petrov's quantitative local limit theorem.
 * `ProbabilityTheory.tvDistVec_vecMul_pow_succ_deltaLazyMatrix_le`:
   quantitative $O(k^{-1/2})$ one-step total-variation regularity bound for $k \ge 1$ and
   $\delta \in (0, 1)$.
+
+## References
+
+* Kazuki Okamura, *Cutoff on non-negatively curved chains without symmetric support condition*,
+  arXiv:2609.28518 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

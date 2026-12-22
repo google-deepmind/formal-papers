@@ -60,6 +60,12 @@ over affine ellipsoidal uncertainty sets:
   `Optimization.gaussian_chance_le_iff_forall_ellipsoidalSet`,
   `Optimization.isMeasureJCCFeasible_multivariateGaussian_iff`,
   `Optimization.exists_closedBall_vacuous_not_gaussian_chance_of_half_lt`.
+
+## References
+
+* Baichuan Mo, Haris N. Koutsopoulos, Max Zuo-Jun Shen, Jinhua Zhao, *Robust Path
+  Recommendations During Public Transit Disruptions Under Demand Uncertainty*, arXiv:2201.01437
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

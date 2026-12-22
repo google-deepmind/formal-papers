@@ -30,6 +30,11 @@ under standard Lean axioms:
 - **Continuous function extension** (`exists_eLpNorm_le_mixedDyadic_l2`): extends the bound to
   all continuous functions $f : \mathbb{T}^d \to \mathbb{C}$ with absolutely summable Fourier
   coefficients via dyadic box truncations and tail estimates.
+
+## References
+
+* Moritz Moeller, *Gelfand and sampling numbers of weighted Wiener spaces*, arXiv:2611.12558
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -47,7 +52,7 @@ open _root_.UnitAddTorus
 private lemma norm_mFourier_apply {d : ℕ} (k : Fin d → ℤ) (x : UnitAddTorus (Fin d)) :
     ‖mFourier k x‖ = 1 := by
   simp only [mFourier, ContinuousMap.coe_mk, norm_prod]
-  exact Finset.prod_eq_one fun i _ ↦ by simp [fourier_apply]
+  exact Finset.prod_eq_one fun i _ ↦ by simp [AddCircle.fourier_apply]
 
 private lemma eLpNorm_le_ofReal_of_bound {d : ℕ} {p : ℝ≥0∞} (hp0 : p ≠ 0)
     {f : UnitAddTorus (Fin d) → ℂ} (hf : Continuous f) {M : ℝ} (hM : 0 ≤ M)
@@ -79,7 +84,7 @@ private lemma sum_piFinset_range_eq_univ {d J : ℕ} {M : Type*} [AddCommMonoid 
   Finset.sum_bij (fun j hj i ↦ ⟨j i, Finset.mem_range.mp ((Fintype.mem_piFinset.mp hj) i)⟩)
     (fun _ _ ↦ Finset.mem_univ _)
     (fun j₁ _ j₂ _ h ↦ by ext i; exact congr_arg Fin.val (congr_fun h i))
-    (fun j _ ↦ ⟨fun i ↦ (j i).val, Fintype.mem_piFinset.mpr fun i ↦ Finset.mem_range.mpr (j i).2,
+    (fun j _ ↦ ⟨fun i ↦ (j i).val, Fintype.mem_piFinset.mpr fun i ↦ Finset.mem_range.mpr (j i).isLt,
       by ext i; rfl⟩)
     (fun _ _ ↦ rfl)
 
@@ -327,7 +332,7 @@ private lemma exists_eLpNorm_fattened_sqrt_le {d : ℕ} (hd : 1 ≤ d) {p : ℝ}
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       congr 1
       simp only [Complex.ofReal_prod]
-      exact Finset.prod_congr rfl fun i _ ↦ by simp [ε_ext, (j i).2]
+      exact Finset.prod_congr rfl fun i _ ↦ by simp [ε_ext, (j i).isLt]
     have hbd := hC_fat J ε_ext hε_ext s c
     rw [← hfun_eq, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top
       (hsum_cont ε).aestronglyMeasurable, htoReal] at hbd

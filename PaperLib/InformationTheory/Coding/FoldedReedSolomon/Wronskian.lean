@@ -59,6 +59,11 @@ criterion and the folded Reed–Solomon subspace-design rank-deficit theorem ove
   `InformationTheory.sum_sub_rank_blockEvalMatrix_fin_one`,
   `InformationTheory.foldedWronskian_one_pair_eq_zero`,
   `InformationTheory.exists_nondegenerate_foldedWronskian_witness`.
+
+## References
+
+* Shashank Srivastava, *Improved List Size for Folded Reed-Solomon Codes*, arXiv:2410.09031
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -482,8 +487,8 @@ theorem foldedWronskian_ne_zero_of_linearIndependent_of_le_orderOf {F : Type*} [
     intro t₁ t₂ ht
     rcases Nat.eq_zero_or_pos (orderOf u) with hord | hord
     · omega
-    · have h1 : (t₁ : ℕ) ∈ Set.Iio (orderOf u) := lt_of_lt_of_le t₁.2 hKu
-      have h2 : (t₂ : ℕ) ∈ Set.Iio (orderOf u) := lt_of_lt_of_le t₂.2 hKu
+    · have h1 : (t₁ : ℕ) ∈ Set.Iio (orderOf u) := lt_of_lt_of_le t₁.isLt hKu
+      have h2 : (t₂ : ℕ) ∈ Set.Iio (orderOf u) := lt_of_lt_of_le t₂.isLt hKu
       have hu_pow : u ^ (t₁ : ℕ) = u ^ (t₂ : ℕ) := Units.ext (by simpa [u] using ht)
       exact Fin.ext (pow_injOn_Iio_orderOf h1 h2 hu_pow)
   exact foldedWronskian_ne_zero_of_linearIndependent γ hp hdeg hinj
@@ -605,7 +610,8 @@ private theorem exists_inv_matrix_mul_zero_cols {F : Type*} [Field F] {d : ℕ}
   let S : Finset (Fin d) := Finset.univ.filter fun c ↦ B c ∈ Kker
   refine ⟨U, S, hU_det, ?_, ?_⟩
   · have hrk : A.rank + Module.finrank F Kker = d := by
-      rw [Matrix.rank, LinearMap.finrank_range_add_finrank_ker, Module.finrank_fin_fun]
+      rw [← Matrix.finrank_range_mulVecLin, LinearMap.finrank_range_add_finrank_ker,
+        Module.finrank_fin_fun]
     have hfinK : Module.finrank F Kker = Fintype.card ιK := Module.finrank_eq_card_basis bK
     let xt : ιK → ιExt := fun t ↦
       ⟨v t, hv.linearIndepOn_id.subset_extend (Set.subset_univ (Set.range v))
@@ -624,7 +630,7 @@ private theorem exists_inv_matrix_mul_zero_cols {F : Type*} [Field F] {d : ℕ}
         rw [Module.Basis.reindex_apply, Equiv.symm_apply_apply]
         exact Module.Basis.extend_apply_self hv.linearIndepOn_id (xt t)
       rw [hB]
-      exact (bK t).2
+      exact (bK t).property
     have hcard_le : Fintype.card ιK ≤ S.card := by
       calc Fintype.card ιK = (Finset.univ.image f).card :=
             (Finset.card_image_of_injective Finset.univ hf_inj).symm
@@ -722,8 +728,8 @@ theorem sum_sub_rank_blockEvalMatrix_le {F : Type*} [Field F] (γ : F) (m N K : 
     rintro ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ hα
     have hj₁m : (j₁ : ℕ) < m := by omega
     have hj₂m : (j₂ : ℕ) < m := by omega
-    have hlt₁ : (i₁ : ℕ) * m + (j₁ : ℕ) < m * N := by nlinarith [i₁.2, hj₁m]
-    have hlt₂ : (i₂ : ℕ) * m + (j₂ : ℕ) < m * N := by nlinarith [i₂.2, hj₂m]
+    have hlt₁ : (i₁ : ℕ) * m + (j₁ : ℕ) < m * N := by nlinarith [i₁.isLt, hj₁m]
+    have hlt₂ : (i₂ : ℕ) * m + (j₂ : ℕ) < m * N := by nlinarith [i₂.isLt, hj₂m]
     have heq : (i₁ : ℕ) * m + (j₁ : ℕ) = (i₂ : ℕ) * m + (j₂ : ℕ) :=
       Fin.mk.inj (hinj (by simpa [α] using hα :
         γ ^ ((⟨(i₁ : ℕ) * m + (j₁ : ℕ), hlt₁⟩ : Fin (m * N)) : ℕ) =

@@ -33,6 +33,11 @@ of squared positive-part suprema and strictness / equality witnesses on `Fin 1` 
 * `ProbabilityTheory.slepian_fin_one_eq_witness`:
   singleton equality witness on `Fin 1` at threshold `t = 0` and squared positive-part expectation
   `1 / 2`.
+
+## References
+
+* Zachary Frangella, Joel A. Tropp, Madeleine Udell, *Randomized Nyström Preconditioning*,
+  arXiv:2110.02820 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

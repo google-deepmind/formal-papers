@@ -33,6 +33,12 @@ convex integer rounding.
 - `convexOn_sub_le_sub_of_sameSign`, `convexOn_int_le_of_min_on_Icc`,
   `Matrix.exists_monotone_conformal_graver_trajectory`, `convexOn_floor_le_or_ceil_le_of_int_min`,
   `exists_int_round_mem_Icc_sum_le`.
+
+## References
+
+* Dominic Yang, Sven Leyffer, Miles Bakenhus, *Augmentation Algorithms for Integer Programs with
+  Total Variation-like Regularization*, arXiv:2508.05822 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -115,7 +121,7 @@ private lemma exists_finite_rows_mulVec_eq_zero (A : Matrix m n ℝ) :
     ∃ (t : Set (n → ℝ)) (_ : Finite t) (a : t → m),
       ∀ x : n → ℝ, A *ᵥ x = 0 ↔ A.submatrix a id *ᵥ x = 0 := by
   obtain ⟨t, ht_sub, hspan, hli⟩ := exists_linearIndependent ℝ (Set.range fun i : m ↦ A i)
-  choose a ha using fun r : t ↦ ht_sub r.2
+  choose a ha using fun r : t ↦ ht_sub r.property
   refine ⟨t, hli.finite, a, fun x ↦ ⟨fun hx ↦ funext fun r ↦ ?_, fun hx ↦ ?_⟩⟩
   · simpa [mulVec, dotProduct] using congrFun hx (a r)
   · let φ : Module.Dual ℝ (n → ℝ) := ∑ j : n, x j • LinearMap.proj j
@@ -524,7 +530,8 @@ private lemma lift_int_edge_graver {m n : Type*} [Fintype n] {A : Matrix m n ℤ
     (extremePoints_subset hy_ext) (fun h ↦ hxy_ne (by rw [h])) hseg_ext
   refine ⟨g, hg, q, hq_pos, funext fun j ↦ ?_⟩
   have hj := congrFun huv_eq j
-  simp only [Pi.intCastAddMonoidHom_apply, Pi.sub_apply, Pi.smul_apply, zsmul_eq_mul] at hj ⊢
+  simp only [AddMonoidHom.compLeft_apply, Int.coe_castAddHom, Function.comp_apply, Pi.sub_apply,
+    Pi.smul_apply, zsmul_eq_mul] at hj ⊢
   exact_mod_cast hj
 
 namespace IsUnimodular
@@ -574,14 +581,14 @@ theorem extremePoints_standardPolyhedron_subset_intPoints {m n : Type*} [Fintype
     have hu0 : u = 0 := funext fun i ↦ Fintype.linearIndependent_iff.mp hA.1 u hu_row i
     exact hφ_ne (LinearMap.ext fun v ↦ by rw [LinearMap.zero_apply, ← hdot v, hu0, zero_dotProduct])
   obtain ⟨J, -, hSJ, hspan_univ, hli_J⟩ := exists_linearIndepOn_extension hs_li (Set.subset_univ S)
-  have hspan_J : Submodule.span ℝ (Set.range fun j : J ↦ col j.1) = ⊤ := by
+  have hspan_J : Submodule.span ℝ (Set.range fun j : J ↦ col j.val) = ⊤ := by
     rw [← Set.image_eq_range]; apply top_unique; rw [← hcol_span, ← Set.image_univ]
     exact Submodule.span_le.mpr hspan_univ
   let b_J : Module.Basis J ℝ (m → ℝ) :=
-    Module.Basis.mk (show LinearIndependent ℝ fun j : J ↦ col j.1 from hli_J) hspan_J.ge
+    Module.Basis.mk (show LinearIndependent ℝ fun j : J ↦ col j.val from hli_J) hspan_J.ge
   let e : m ≃ J := Fintype.equivOfCardEq <| by
     rw [← Module.finrank_eq_card_basis (Pi.basisFun ℝ m), Module.finrank_eq_card_basis b_J]
-  let b_m : Module.Basis m ℝ (m → ℝ) := b_J.reindex e.symm; let g : m → n := fun k ↦ (e k).1
+  let b_m : Module.Basis m ℝ (m → ℝ) := b_J.reindex e.symm; let g : m → n := fun k ↦ (e k).val
   have hb_m_apply : ∀ k : m, b_m k = col (g k) := fun k ↦ by simp [b_m, b_J, g]
   let B : Matrix m m ℤ := A.submatrix id g; let B_ℝ : Matrix m m ℝ := B.map (Int.cast : ℤ → ℝ)
   let C : Matrix m m ℝ := of fun k i ↦ b_m.repr (Pi.single i 1) k
@@ -608,7 +615,7 @@ theorem extremePoints_standardPolyhedron_subset_intPoints {m n : Type*} [Fintype
   have hBx_eq : B_ℝ *ᵥ x_B = fun i ↦ (b i : ℝ) := funext fun i ↦ by
     rw [← congrFun hx_eq i]
     simp only [B_ℝ, B, x_B, g, mulVec, dotProduct, map_apply, submatrix_apply, id_eq]
-    rw [Equiv.sum_comp e (fun j : J ↦ (A i j.1 : ℝ) * x j.1),
+    rw [Equiv.sum_comp e (fun j : J ↦ (A i j.val : ℝ) * x j.val),
       ← Finset.sum_subtype J.toFinset (fun _ ↦ Set.mem_toFinset) (fun j ↦ (A i j : ℝ) * x j)]
     exact Finset.sum_subset (Finset.subset_univ J.toFinset) fun j _ hj ↦ by
       rw [hx_out j (by simpa using hj), mul_zero]
@@ -836,15 +843,16 @@ theorem Matrix.exists_monotone_conformal_graver_trajectory {m n : Type*} [Fintyp
     have hsum_le := Finset.sum_le_sum fun j (_ : j ∈ Finset.univ) ↦ hcoord j
     rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib] at hsum_le; linarith
   have hanti : Antitone (fun m_idx : Fin (r + 1) ↦ ∑ j, φ j (seq m_idx j : ℝ)) := by
-    have haux : ∀ (d : ℕ) (a b : Fin (r + 1)), b.1 = a.1 + d →
+    have haux : ∀ (d : ℕ) (a b : Fin (r + 1)), b.val = a.val + d →
         ∑ j, φ j (seq b j : ℝ) ≤ ∑ j, φ j (seq a j : ℝ) := by
       intro d; induction d with
       | zero => intro a b hab; rw [show b = a from Fin.ext (by omega)]
       | succ d ih =>
-        intro a b hab; let k : Fin r := ⟨a.1 + d, by omega⟩
+        intro a b hab; let k : Fin r := ⟨a.val + d, by omega⟩
         rw [show b = k.succ from Fin.ext (by simp [k, hab, add_assoc])]
         exact le_trans (hstep_le k) (ih a k.castSucc rfl)
-    exact fun a b hab ↦ haux (b.1 - a.1) a b (Nat.add_sub_of_le (Fin.le_iff_val_le_val.mp hab)).symm
+    exact fun a b hab ↦ haux (b.val -
+        a.val) a b (Nat.add_sub_of_le (Fin.le_iff_val_le_val.mp hab)).symm
   exact ⟨r, g, α, seq, by simp [seq], hseq_last,
     fun k ↦ ⟨hg_grav k, hα_pos k, hg_conf k, hseq_step k⟩,
     fun _ ↦ hpartial_mem_F _ fun _ ↦ by split_ifs <;> omega, hanti⟩

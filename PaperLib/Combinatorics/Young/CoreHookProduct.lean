@@ -44,6 +44,12 @@ Han's hook–Vandermonde evaluation of the shifted Nekrasov–Okounkov hook prod
   `YoungDiagram.prod_one_sub_sq_div_hookLength_sq_rat`: Han's hook–Vandermonde evaluation of
   $\prod_{c \in \mu} (1 - t^2 / h_\mu(c)^2)$ over $\mathbb{Q}$ and arbitrary characteristic-zero
   fields, accompanied by concrete core and non-core witnesses.
+
+## References
+
+* Alexander Berkovich, Aritram Dhar, *Finite analogs of partition bias related to hook length
+  two and a variant of Sylvester's map*, arXiv:2503.17571 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -59,48 +65,48 @@ diagram `μ` (for $1 \le t$), obtained from `YoungDiagram.pAbacusCharge` by sett
 $d_s = c_{s + 1} + 1$ for $s + 1 < t$ and $d_{t - 1} = c_0$ so that $\bot$ carries $0$ and
 $\sum_{s = 0}^{t - 1} d_s = 0$. -/
 noncomputable def coreZeroSumCharge (t : ℕ) (ht : 1 ≤ t) (μ : YoungDiagram) : Fin t → ℤ :=
-  fun s ↦ if h : s.1 + 1 < t then μ.pAbacusCharge t ht ⟨s.1 + 1, h⟩ + 1
+  fun s ↦ if h : s.val + 1 < t then μ.pAbacusCharge t ht ⟨s.val + 1, h⟩ + 1
     else μ.pAbacusCharge t ht ⟨0, ht⟩
 
 /-- Definitional formula for `YoungDiagram.coreZeroSumCharge`. -/
 theorem coreZeroSumCharge_def (t : ℕ) (ht : 1 ≤ t) (μ : YoungDiagram) :
     μ.coreZeroSumCharge t ht = fun s ↦
-      if h : s.1 + 1 < t then μ.pAbacusCharge t ht ⟨s.1 + 1, h⟩ + 1
+      if h : s.val + 1 < t then μ.pAbacusCharge t ht ⟨s.val + 1, h⟩ + 1
       else μ.pAbacusCharge t ht ⟨0, ht⟩ := by rfl
 
 /-- Coordinate evaluation of `YoungDiagram.coreZeroSumCharge`. -/
 @[grind =]
 theorem coreZeroSumCharge_apply (t : ℕ) (ht : 1 ≤ t) (μ : YoungDiagram) (s : Fin t) :
     μ.coreZeroSumCharge t ht s =
-      if h : s.1 + 1 < t then μ.pAbacusCharge t ht ⟨s.1 + 1, h⟩ + 1
+      if h : s.val + 1 < t then μ.pAbacusCharge t ht ⟨s.val + 1, h⟩ + 1
       else μ.pAbacusCharge t ht ⟨0, ht⟩ := by rfl
 
 /-- For $s + 1 < t$, entry $s$ of `YoungDiagram.coreZeroSumCharge` equals $c_{s + 1} + 1$. -/
 theorem coreZeroSumCharge_of_add_one_lt {t : ℕ} (ht : 1 ≤ t) (μ : YoungDiagram) {s : Fin t}
-    (hs : s.1 + 1 < t) :
-    μ.coreZeroSumCharge t ht s = μ.pAbacusCharge t ht ⟨s.1 + 1, hs⟩ + 1 := by
+    (hs : s.val + 1 < t) :
+    μ.coreZeroSumCharge t ht s = μ.pAbacusCharge t ht ⟨s.val + 1, hs⟩ + 1 := by
   rw [coreZeroSumCharge_apply, dite_eq_left hs]
 
 /-- At the last runner $s + 1 = t$, `YoungDiagram.coreZeroSumCharge` equals $c_0$. -/
 theorem coreZeroSumCharge_of_add_one_eq {t : ℕ} (ht : 1 ≤ t) (μ : YoungDiagram) {s : Fin t}
-    (hs : s.1 + 1 = t) :
+    (hs : s.val + 1 = t) :
     μ.coreZeroSumCharge t ht s = μ.pAbacusCharge t ht ⟨0, ht⟩ := by
   rw [coreZeroSumCharge_apply, dite_eq_right (by omega)]
 
 private def chargeOfZeroSum (t : ℕ) (ht : 1 ≤ t) (d : Fin t → ℤ) : Fin t → ℤ :=
-  fun r ↦ if r.1 = 0 then d ⟨t - 1, by omega⟩ else d ⟨r.1 - 1, by omega⟩ - 1
+  fun r ↦ if r.val = 0 then d ⟨t - 1, by omega⟩ else d ⟨r.val - 1, by omega⟩ - 1
 
 private theorem chargeOfZeroSum_coreZeroSumCharge {t : ℕ} (ht : 1 ≤ t) (μ : YoungDiagram) :
     chargeOfZeroSum t ht (μ.coreZeroSumCharge t ht) = μ.pAbacusCharge t ht := by
   ext r
-  by_cases hr : r.1 = 0
+  by_cases hr : r.val = 0
   · simp only [chargeOfZeroSum, hr, ↓reduceIte]
     rw [coreZeroSumCharge_of_add_one_eq ht μ (by dsimp only; omega)]
     exact congrArg _ (Fin.ext hr.symm)
   · simp only [chargeOfZeroSum, hr, ↓reduceIte]
-    have hlt : (⟨r.1 - 1, by omega⟩ : Fin t).1 + 1 < t := by dsimp only; have := r.2; omega
+    have hlt : (⟨r.val - 1, by omega⟩ : Fin t).val + 1 < t := by dsimp only; have := r.isLt; omega
     rw [coreZeroSumCharge_of_add_one_lt ht μ hlt]
-    have hr_eq : (⟨(⟨r.1 - 1, by omega⟩ : Fin t).1 + 1, hlt⟩ : Fin t) = r :=
+    have hr_eq : (⟨(⟨r.val - 1, by omega⟩ : Fin t).val + 1, hlt⟩ : Fin t) = r :=
       Fin.ext (by dsimp only; omega)
     rw [hr_eq]; ring
 
@@ -109,21 +115,21 @@ private theorem coreZeroSumCharge_eq_iff_pAbacusCharge {t : ℕ} (ht : 1 ≤ t) 
     μ.coreZeroSumCharge t ht = d ↔ μ.pAbacusCharge t ht = chargeOfZeroSum t ht d := by
   refine ⟨fun h ↦ h ▸ (chargeOfZeroSum_coreZeroSumCharge ht μ).symm, fun h ↦ ?_⟩
   ext s
-  by_cases hlt : s.1 + 1 < t
+  by_cases hlt : s.val + 1 < t
   · rw [coreZeroSumCharge_of_add_one_lt ht μ hlt, h]
-    have hne : (⟨s.1 + 1, hlt⟩ : Fin t).1 ≠ 0 := by dsimp only; omega
+    have hne : (⟨s.val + 1, hlt⟩ : Fin t).val ≠ 0 := by dsimp only; omega
     simp only [chargeOfZeroSum, hne, ↓reduceIte]
-    have hs : (⟨(⟨s.1 + 1, hlt⟩ : Fin t).1 - 1, by omega⟩ : Fin t) = s :=
+    have hs : (⟨(⟨s.val + 1, hlt⟩ : Fin t).val - 1, by omega⟩ : Fin t) = s :=
       Fin.ext (by dsimp only; omega)
     rw [hs]; ring
-  · rw [coreZeroSumCharge_of_add_one_eq ht μ (by have := s.2; omega), h]
+  · rw [coreZeroSumCharge_of_add_one_eq ht μ (by have := s.isLt; omega), h]
     simp only [chargeOfZeroSum, ↓reduceIte]
-    exact congrArg _ (Fin.ext (by dsimp only; have := s.2; omega))
+    exact congrArg _ (Fin.ext (by dsimp only; have := s.isLt; omega))
 
 private theorem pAbacusCharge_bot {t : ℕ} (ht : 1 ≤ t) (r : Fin t) :
-    (⊥ : YoungDiagram).pAbacusCharge t ht r = if r.1 = 0 then 0 else -1 := by
-  have hrun : (⊥ : YoungDiagram).abacusRunner t r.1 =
-      (⊥ : YoungDiagram).shiftedBetaSet (if r.1 = 0 then 0 else -1) := by
+    (⊥ : YoungDiagram).pAbacusCharge t ht r = if r.val = 0 then 0 else -1 := by
+  have hrun : (⊥ : YoungDiagram).abacusRunner t r.val =
+      (⊥ : YoungDiagram).shiftedBetaSet (if r.val = 0 then 0 else -1) := by
     ext q
     rw [mem_abacusRunner_iff, shiftedBetaSet_bot, Set.mem_ofPred_eq]
     simp only [intBetaNumber_apply, rowLen_bot, Nat.cast_zero, zero_sub]
@@ -132,13 +138,13 @@ private theorem pAbacusCharge_bot {t : ℕ} (ht : 1 ≤ t) (r : Fin t) :
       · nlinarith
       · by_contra! hq
         have := mul_nonneg (by omega : (0 : ℤ) ≤ t) (by omega : 0 ≤ q); omega
-    · have hneg : (t : ℤ) * q + (r.1 : ℤ) ≤ 0 := by
+    · have hneg : (t : ℤ) * q + (r.val : ℤ) ≤ 0 := by
         split_ifs at hq with hr0
         · have := mul_nonpos_of_nonneg_of_nonpos (by omega : (0 : ℤ) ≤ t) hq; omega
         · have := mul_le_mul_of_nonneg_left hq (by omega : (0 : ℤ) ≤ t)
-          have : (r.1 : ℤ) < (t : ℤ) := by exact_mod_cast r.2
+          have : (r.val : ℤ) < (t : ℤ) := by exact_mod_cast r.isLt
           linarith
-      refine ⟨(-((t : ℤ) * q + (r.1 : ℤ))).toNat, ?_⟩
+      refine ⟨(-((t : ℤ) * q + (r.val : ℤ))).toNat, ?_⟩
       rw [Int.toNat_of_nonneg (by omega)]; ring
   exact (shiftedBetaSet_inj.mp
     ((abacusRunner_eq_shiftedBetaSet_bot_of_isCore t ht (isCore_bot t) r).symm.trans hrun)).1
@@ -149,7 +155,8 @@ theorem coreZeroSumCharge_bot {t : ℕ} (ht : 1 ≤ t) :
     (⊥ : YoungDiagram).coreZeroSumCharge t ht = 0 := by
   ext s
   rw [coreZeroSumCharge_apply, Pi.zero_apply]
-  split_ifs with hs <;> [rw [pAbacusCharge_bot ht ⟨s.1 + 1, hs⟩]; rw [pAbacusCharge_bot ht ⟨0, ht⟩]]
+  split_ifs with hs <;> [rw [pAbacusCharge_bot ht ⟨s.val +
+      1, hs⟩]; rw [pAbacusCharge_bot ht ⟨0, ht⟩]]
     <;> simp
 
 /-- A Young diagram and its $t$-core under `YoungDiagram.pCoreQuotientEquiv` share the same
@@ -161,23 +168,26 @@ theorem coreZeroSumCharge_pCoreQuotientEquiv_fst {t : ℕ} (ht : 1 ≤ t) (μ : 
   have hc : ((pCoreQuotientEquiv t ht μ).1 : YoungDiagram).pAbacusCharge t ht =
       μ.pAbacusCharge t ht := funext fun r ↦
     (shiftedBetaSet_inj.mp
-      ((abacusRunner_eq_shiftedBetaSet_bot_of_isCore t ht (pCoreQuotientEquiv t ht μ).1.2 r).symm
+      ((abacusRunner_eq_shiftedBetaSet_bot_of_isCore t ht
+          (pCoreQuotientEquiv t ht μ).1.property r).symm
         |>.trans (abacusRunner_pCoreQuotientEquiv_fst_eq_shiftedBetaSet_bot t ht μ r))).1
   ext s; simp only [coreZeroSumCharge_apply, hc]
 
 private def flushedSet (t : ℕ) (n : Fin t → ℕ) : Finset ℕ :=
-  Finset.univ.biUnion fun s : Fin t ↦ (Finset.range (n s)).image fun a ↦ s.1 + a * t
+  Finset.univ.biUnion fun s : Fin t ↦ (Finset.range (n s)).image fun a ↦ s.val + a * t
 
 private theorem pairwiseDisjoint_flushedSet (t : ℕ) (n : Fin t → ℕ) :
     Set.PairwiseDisjoint (↑(Finset.univ : Finset (Fin t)) : Set (Fin t))
-      (fun s ↦ (Finset.range (n s)).image fun a ↦ s.1 + a * t) := by
+      (fun s ↦ (Finset.range (n s)).image fun a ↦ s.val + a * t) := by
   intro s₁ _ s₂ _ hne
   rw [Function.onFun, Finset.disjoint_left]
   intro x hx₁ hx₂
   rcases Finset.mem_image.mp hx₁ with ⟨a₁, _, rfl⟩
   rcases Finset.mem_image.mp hx₂ with ⟨a₂, _, hEq⟩
-  have hm₁ : (s₁.1 + a₁ * t) % t = s₁.1 := by rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt s₁.2]
-  have hm₂ : (s₂.1 + a₂ * t) % t = s₂.1 := by rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt s₂.2]
+  have hm₁ : (s₁.val + a₁ * t) % t = s₁.val := by
+      rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt s₁.isLt]
+  have hm₂ : (s₂.val + a₂ * t) % t = s₂.val := by
+      rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt s₂.isLt]
   exact hne (Fin.ext (by rw [← hm₁, ← hEq, hm₂]))
 
 private theorem add_mul_injective {t : ℕ} (ht : 1 ≤ t) (s : ℕ) :
@@ -185,29 +195,31 @@ private theorem add_mul_injective {t : ℕ} (ht : 1 ≤ t) (s : ℕ) :
   fun _ _ h ↦ Nat.eq_of_mul_eq_mul_right ht (Nat.add_left_cancel h)
 
 private theorem add_mul_mem_flushedSet_iff {t : ℕ} {n : Fin t → ℕ} (s : Fin t) (a : ℕ) :
-    s.1 + a * t ∈ flushedSet t n ↔ a < n s := by
-  have ht : 1 ≤ t := Nat.one_le_of_lt s.2
+    s.val + a * t ∈ flushedSet t n ↔ a < n s := by
+  have ht : 1 ≤ t := Nat.one_le_of_lt s.isLt
   simp only [flushedSet, Finset.mem_biUnion, Finset.mem_univ, true_and, Finset.mem_image,
     Finset.mem_range]
   refine ⟨fun ⟨s', a', ha', hEq⟩ ↦ ?_, fun ha ↦ ⟨s, a, ha, rfl⟩⟩
-  have hm₁ : (s'.1 + a' * t) % t = s'.1 := by rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt s'.2]
-  have hm₂ : (s.1 + a * t) % t = s.1 := by rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt s.2]
+  have hm₁ : (s'.val + a' * t) % t = s'.val := by
+      rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt s'.isLt]
+  have hm₂ : (s.val + a * t) % t = s.val := by
+      rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt s.isLt]
   obtain rfl : s = s' := Fin.ext (by rw [← hm₂, ← hEq, hm₁])
-  obtain rfl : a = a' := add_mul_injective ht s.1 hEq.symm
+  obtain rfl : a = a' := add_mul_injective ht s.val hEq.symm
   exact ha'
 
 private theorem card_flushedSet {t : ℕ} (ht : 1 ≤ t) (n : Fin t → ℕ) :
     (flushedSet t n).card = ∑ s : Fin t, n s := by
   rw [flushedSet, Finset.card_biUnion (pairwiseDisjoint_flushedSet t n)]
   exact Finset.sum_congr rfl fun s _ ↦ by
-    rw [Finset.card_image_of_injective _ (add_mul_injective ht s.1), Finset.card_range]
+    rw [Finset.card_image_of_injective _ (add_mul_injective ht s.val), Finset.card_range]
 
 private theorem sum_flushedSet {t : ℕ} (ht : 1 ≤ t) (n : Fin t → ℕ) :
-    ∑ x ∈ flushedSet t n, x = ∑ s : Fin t, (s.1 * n s + t * (n s).choose 2) := by
+    ∑ x ∈ flushedSet t n, x = ∑ s : Fin t, (s.val * n s + t * (n s).choose 2) := by
   rw [flushedSet, Finset.sum_biUnion (pairwiseDisjoint_flushedSet t n)]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
-  rw [Finset.sum_image (fun _ _ _ _ h ↦ add_mul_injective ht s.1 h),
-    Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, smul_eq_mul, mul_comm (n s) s.1,
+  rw [Finset.sum_image (fun _ _ _ _ h ↦ add_mul_injective ht s.val h),
+    Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, smul_eq_mul, mul_comm (n s) s.val,
     ← Finset.sum_mul, Finset.sum_range_id, ← Nat.choose_two_right, mul_comm _ t]
 
 private theorem mem_image_betaNumber_iff_intBetaNumber {μ : YoungDiagram} {r : ℕ}
@@ -223,27 +235,28 @@ private theorem mem_image_betaNumber_iff_intBetaNumber {μ : YoungDiagram} {r : 
 
 private theorem add_mul_mem_image_betaNumber_iff_coreZeroSumCharge {t K : ℕ} (ht : 1 ≤ t)
     {μ : YoungDiagram} (hμ : μ.IsCore t) (hK : μ.colLen 0 + 1 ≤ K) (s : Fin t) (a : ℕ) :
-    s.1 + a * t ∈ (Finset.range (K * t)).image (μ.betaNumber (K * t)) ↔
+    s.val + a * t ∈ (Finset.range (K * t)).image (μ.betaNumber (K * t)) ↔
       (a : ℤ) < (K : ℤ) + μ.coreZeroSumCharge t ht s := by
   have hr : μ.colLen 0 ≤ K * t := by nlinarith
   rw [mem_image_betaNumber_iff_intBetaNumber hr, coreZeroSumCharge_apply]
   split_ifs with hs
-  · have hrun := abacusRunner_eq_shiftedBetaSet_bot_of_isCore t ht hμ ⟨s.1 + 1, hs⟩
-    have hmem : (a : ℤ) - (K : ℤ) ∈ μ.abacusRunner t (s.1 + 1) ↔
-        (a : ℤ) - (K : ℤ) ≤ μ.pAbacusCharge t ht ⟨s.1 + 1, hs⟩ := by
+  · have hrun := abacusRunner_eq_shiftedBetaSet_bot_of_isCore t ht hμ ⟨s.val + 1, hs⟩
+    have hmem : (a : ℤ) - (K : ℤ) ∈ μ.abacusRunner t (s.val + 1) ↔
+        (a : ℤ) - (K : ℤ) ≤ μ.pAbacusCharge t ht ⟨s.val + 1, hs⟩ := by
       rw [hrun, shiftedBetaSet_bot, Set.mem_ofPred_eq]
     rw [mem_abacusRunner_iff] at hmem
-    have heq : ((s.1 + a * t : ℕ) : ℤ) - ((K * t : ℕ) : ℤ) + 1 =
-        (t : ℤ) * ((a : ℤ) - (K : ℤ)) + ((s.1 + 1 : ℕ) : ℤ) := by push_cast; ring
+    have heq : ((s.val + a * t : ℕ) : ℤ) - ((K * t : ℕ) : ℤ) + 1 =
+        (t : ℤ) * ((a : ℤ) - (K : ℤ)) + ((s.val + 1 : ℕ) : ℤ) := by push_cast; ring
     rw [heq, Set.mem_range]
     exact ⟨fun h ↦ by have := hmem.mp h; omega, fun h ↦ hmem.mpr (by omega)⟩
-  · have hst : (s.1 : ℤ) + 1 = (t : ℤ) := by exact_mod_cast (show s.1 + 1 = t by have := s.2; omega)
+  · have hst : (s.val : ℤ) + 1 = (t : ℤ) := by
+      exact_mod_cast (show s.val + 1 = t by have := s.isLt; omega)
     have hrun := abacusRunner_eq_shiftedBetaSet_bot_of_isCore t ht hμ ⟨0, ht⟩
     have hmem : (a : ℤ) - (K : ℤ) + 1 ∈ μ.abacusRunner t 0 ↔
         (a : ℤ) - (K : ℤ) + 1 ≤ μ.pAbacusCharge t ht ⟨0, ht⟩ := by
       rw [hrun, shiftedBetaSet_bot, Set.mem_ofPred_eq]
     rw [mem_abacusRunner_iff] at hmem
-    have heq : ((s.1 + a * t : ℕ) : ℤ) - ((K * t : ℕ) : ℤ) + 1 =
+    have heq : ((s.val + a * t : ℕ) : ℤ) - ((K * t : ℕ) : ℤ) + 1 =
         (t : ℤ) * ((a : ℤ) - (K : ℤ) + 1) + (0 : ℕ) := by push_cast; linarith
     rw [heq, Set.mem_range]
     exact ⟨fun h ↦ by have := hmem.mp h; omega, fun h ↦ hmem.mpr (by omega)⟩
@@ -253,15 +266,15 @@ $K + d_s$ is at least $1$. -/
 theorem one_le_add_coreZeroSumCharge {t K : ℕ} (ht : 1 ≤ t) {μ : YoungDiagram} (hμ : μ.IsCore t)
     (hK : μ.colLen 0 + 1 ≤ K) (s : Fin t) :
     1 ≤ (K : ℤ) + μ.coreZeroSumCharge t ht s := by
-  have hs_mem : s.1 + 0 * t ∈ (Finset.range (K * t)).image (μ.betaNumber (K * t)) := by
+  have hs_mem : s.val + 0 * t ∈ (Finset.range (K * t)).image (μ.betaNumber (K * t)) := by
     rw [Finset.mem_image]
-    have hKt : s.1 < K * t := lt_of_lt_of_le s.2 (by nlinarith)
-    refine ⟨K * t - 1 - s.1, Finset.mem_range.mpr (by omega), ?_⟩
-    have hcol : μ.colLen 0 ≤ K * t - 1 - s.1 := by
+    have hKt : s.val < K * t := lt_of_lt_of_le s.isLt (by nlinarith)
+    refine ⟨K * t - 1 - s.val, Finset.mem_range.mpr (by omega), ?_⟩
+    have hcol : μ.colLen 0 ≤ K * t - 1 - s.val := by
       have := Nat.le_mul_of_pos_right (K - 1) ht
       have : K * t - t = (K - 1) * t := by rw [Nat.sub_mul, one_mul]
-      have := s.2; omega
-    rw [betaNumber_def, rowLen_eq_zero_of_colLen_le hcol]; omega
+      have := s.isLt; omega
+    rw [betaNumber_def, rowLen_eq_zero_iff.mpr hcol]; omega
   have hlt := (add_mul_mem_image_betaNumber_iff_coreZeroSumCharge ht hμ hK s 0).mp hs_mem
   omega
 
@@ -272,11 +285,12 @@ theorem image_betaNumber_eq_biUnion_coreZeroSumCharge {t K : ℕ} (ht : 1 ≤ t)
     (hμ : μ.IsCore t) (hK : μ.colLen 0 + 1 ≤ K) :
     (Finset.range (K * t)).image (μ.betaNumber (K * t)) =
       Finset.univ.biUnion fun s : Fin t ↦
-        (Finset.range ((K : ℤ) + μ.coreZeroSumCharge t ht s).toNat).image fun a ↦ s.1 + a * t := by
+        (Finset.range ((K : ℤ) + μ.coreZeroSumCharge t ht s).toNat).image fun a ↦ s.val +
+            a * t := by
   change _ = flushedSet t (fun s ↦ ((K : ℤ) + μ.coreZeroSumCharge t ht s).toNat)
   ext x
   let s : Fin t := ⟨x % t, Nat.mod_lt x ht⟩
-  have hx : s.1 + (x / t) * t = x := by
+  have hx : s.val + (x / t) * t = x := by
     dsimp only [s]; rw [mul_comm, add_comm]; exact Nat.div_add_mod x t
   rw [← hx, add_mul_mem_image_betaNumber_iff_coreZeroSumCharge ht hμ hK s (x / t),
     add_mul_mem_flushedSet_iff s (x / t)]
@@ -288,7 +302,7 @@ $s \in \mathrm{Fin}\, t$. -/
 theorem pairwiseDisjoint_image_coreZeroSumCharge {t : ℕ} (ht : 1 ≤ t) (K : ℕ) (μ : YoungDiagram) :
     Set.PairwiseDisjoint (↑(Finset.univ : Finset (Fin t)) : Set (Fin t))
       (fun s ↦
-        (Finset.range ((K : ℤ) + μ.coreZeroSumCharge t ht s).toNat).image fun a ↦ s.1 + a * t) :=
+        (Finset.range ((K : ℤ) + μ.coreZeroSumCharge t ht s).toNat).image fun a ↦ s.val + a * t) :=
   pairwiseDisjoint_flushedSet t _
 
 /-- **Zero-sum identity for `YoungDiagram.coreZeroSumCharge`**: for every $1 \le t$ and every Young
@@ -298,19 +312,19 @@ theorem sum_coreZeroSumCharge {t : ℕ} (ht : 1 ≤ t) (μ : YoungDiagram) :
     ∑ s : Fin t, μ.coreZeroSumCharge t ht s = 0 := by
   rw [← coreZeroSumCharge_pCoreQuotientEquiv_fst ht μ]
   generalize (pCoreQuotientEquiv t ht μ).1 = μ₀
-  let K : ℕ := μ₀.1.colLen 0 + 1
-  have hK : μ₀.1.colLen 0 + 1 ≤ K := le_rfl
-  have himg := image_betaNumber_eq_biUnion_coreZeroSumCharge ht μ₀.2 hK
-  have heq_nat : K * t = ∑ s : Fin t, ((K : ℤ) + μ₀.1.coreZeroSumCharge t ht s).toNat := by
-    calc K * t = ((Finset.range (K * t)).image (μ₀.1.betaNumber (K * t))).card := by
+  let K : ℕ := μ₀.val.colLen 0 + 1
+  have hK : μ₀.val.colLen 0 + 1 ≤ K := le_rfl
+  have himg := image_betaNumber_eq_biUnion_coreZeroSumCharge ht μ₀.property hK
+  have heq_nat : K * t = ∑ s : Fin t, ((K : ℤ) + μ₀.val.coreZeroSumCharge t ht s).toNat := by
+    calc K * t = ((Finset.range (K * t)).image (μ₀.val.betaNumber (K * t))).card := by
           rw [← paddedBetaSet_def, card_paddedBetaSet]
       _ = _ := by rw [himg]; exact card_flushedSet ht _
   have heq_int : ((K * t : ℕ) : ℤ) =
-      ∑ s : Fin t, (((K : ℤ) + μ₀.1.coreZeroSumCharge t ht s).toNat : ℤ) := by
+      ∑ s : Fin t, (((K : ℤ) + μ₀.val.coreZeroSumCharge t ht s).toNat : ℤ) := by
     exact_mod_cast heq_nat
-  have htoNat : ∀ s : Fin t, (((K : ℤ) + μ₀.1.coreZeroSumCharge t ht s).toNat : ℤ) =
-      (K : ℤ) + μ₀.1.coreZeroSumCharge t ht s := fun s ↦ by
-    have := one_le_add_coreZeroSumCharge ht μ₀.2 hK s; omega
+  have htoNat : ∀ s : Fin t, (((K : ℤ) + μ₀.val.coreZeroSumCharge t ht s).toNat : ℤ) =
+      (K : ℤ) + μ₀.val.coreZeroSumCharge t ht s := fun s ↦ by
+    have := one_le_add_coreZeroSumCharge ht μ₀.property hK s; omega
   simp_rw [htoNat] at heq_int
   rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
     nsmul_eq_mul] at heq_int
@@ -335,27 +349,27 @@ private theorem mem_abacusRunner_of_flushedSet {t K : ℕ} (ht : 1 ≤ t) {n : F
     (himg : (Finset.range (K * t)).image (μ₀.betaNumber (K * t)) = flushedSet t n)
     (hn_pos : ∀ s, 1 ≤ n s) (s : Fin t) (r_val : ℕ) (δ : ℤ)
     (hr_eq : ∀ q : ℤ, (t : ℤ) * q + (r_val : ℤ) + ((K * t : ℕ) : ℤ) - 1 =
-      (s.1 : ℤ) + (q + (K : ℤ) - δ) * (t : ℤ)) (q : ℤ) :
+      (s.val : ℤ) + (q + (K : ℤ) - δ) * (t : ℤ)) (q : ℤ) :
     q ∈ μ₀.abacusRunner t r_val ↔ q ≤ (n s : ℤ) - (K : ℤ) + δ - 1 := by
   rw [mem_abacusRunner_iff, ← Set.mem_range]
   by_cases hq : q + (K : ℤ) - δ < 0
   · refine ⟨fun _ ↦ by have := hn_pos s; omega, fun _ ↦ ?_⟩
     have hmul :=
       mul_le_mul_of_nonneg_right (by omega : q + (K : ℤ) - δ ≤ -1) (by omega : (0 : ℤ) ≤ t)
-    have hlt : (s.1 : ℤ) < (t : ℤ) := by exact_mod_cast s.2
+    have hlt : (s.val : ℤ) < (t : ℤ) := by exact_mod_cast s.isLt
     have hneg : (t : ℤ) * q + (r_val : ℤ) + ((K * t : ℕ) : ℤ) - 1 < 0 := by linarith [hr_eq q]
     refine ⟨(-((t : ℤ) * q + (r_val : ℤ))).toNat, ?_⟩
     rw [μ₀.intBetaNumber_eq_neg_of_colLen_le (by omega), Int.toNat_of_nonneg (by omega), neg_neg]
   · let a : ℕ := (q + (K : ℤ) - δ).toNat
     have ha : (a : ℤ) = q + (K : ℤ) - δ := by dsimp only [a]; omega
-    have heq : (t : ℤ) * q + (r_val : ℤ) = ((s.1 + a * t : ℕ) : ℤ) - ((K * t : ℕ) : ℤ) + 1 := by
+    have heq : (t : ℤ) * q + (r_val : ℤ) = ((s.val + a * t : ℕ) : ℤ) - ((K * t : ℕ) : ℤ) + 1 := by
       have hreq := hr_eq q; push_cast at hreq ⊢; rw [ha]; linarith
     rw [heq, ← mem_image_betaNumber_iff_intBetaNumber hcol, himg, add_mul_mem_flushedSet_iff s a]
     omega
 
 private theorem exists_isCore_coreZeroSumCharge_eq {t : ℕ} (ht : 1 ≤ t) (d : Fin t → ℤ)
     (hd : ∑ s : Fin t, d s = 0) :
-    ∃ μ₀ : {μ : YoungDiagram // μ.IsCore t}, μ₀.1.coreZeroSumCharge t ht = d := by
+    ∃ μ₀ : {μ : YoungDiagram // μ.IsCore t}, μ₀.val.coreZeroSumCharge t ht = d := by
   let K : ℕ := 1 + ∑ s : Fin t, (-d s).toNat
   have hK_pos : ∀ s : Fin t, 1 ≤ (K : ℤ) + d s := fun s ↦ by
     have hle := Finset.single_le_sum (f := fun u : Fin t ↦ (-d u).toNat)
@@ -376,21 +390,21 @@ private theorem exists_isCore_coreZeroSumCharge_eq {t : ℕ} (ht : 1 ≤ t) (d :
   have hcol : μ₀.colLen 0 ≤ K * t := hB_card ▸ colLen_zero_ofBetaSet_le B
   have himg : (Finset.range (K * t)).image (μ₀.betaNumber (K * t)) = B := by
     rw [← paddedBetaSet_def, ← hB_card, paddedBetaSet_ofBetaSet]
-  have hrun : ∀ r : Fin t, μ₀.abacusRunner t r.1 =
+  have hrun : ∀ r : Fin t, μ₀.abacusRunner t r.val =
       (⊥ : YoungDiagram).shiftedBetaSet (chargeOfZeroSum t ht d r) := fun r ↦ by
     ext q
     rw [shiftedBetaSet_bot]
-    by_cases hr0 : r.1 = 0
+    by_cases hr0 : r.val = 0
     · simp only [chargeOfZeroSum, hr0, ↓reduceIte, Set.mem_ofPred_eq]
       have hns := hn_int ⟨t - 1, by omega⟩
       exact (mem_abacusRunner_of_flushedSet ht hcol himg hn_pos ⟨t - 1, by omega⟩ 0 1 (fun q' ↦ by
         have : ((t - 1 : ℕ) : ℤ) = (t : ℤ) - 1 := by omega
         dsimp only; push_cast; linarith) q).trans (by omega)
     · simp only [chargeOfZeroSum, hr0, ↓reduceIte, Set.mem_ofPred_eq]
-      have hns := hn_int ⟨r.1 - 1, by have := r.2; omega⟩
+      have hns := hn_int ⟨r.val - 1, by have := r.isLt; omega⟩
       exact (mem_abacusRunner_of_flushedSet ht hcol himg hn_pos
-        ⟨r.1 - 1, by have := r.2; omega⟩ r.1 0 (fun q' ↦ by
-          have : ((r.1 - 1 : ℕ) : ℤ) = (r.1 : ℤ) - 1 := by omega
+        ⟨r.val - 1, by have := r.isLt; omega⟩ r.val 0 (fun q' ↦ by
+          have : ((r.val - 1 : ℕ) : ℤ) = (r.val : ℤ) - 1 := by omega
           dsimp only; push_cast; linarith) q).trans (by omega)
   have hcore : μ₀.IsCore t := (μ₀.isCore_iff_abacusRunner_pred_mem ht).mpr fun r hr q hq ↦ by
     rw [hrun ⟨r, hr⟩, shiftedBetaSet_bot, Set.mem_ofPred_eq] at hq ⊢; omega
@@ -401,20 +415,21 @@ private theorem exists_isCore_coreZeroSumCharge_eq {t : ℕ} (ht : 1 ≤ t) (d :
 private theorem bijective_coreZeroSumCharge {t : ℕ} (ht : 1 ≤ t) :
     Function.Bijective
       (fun μ : {μ : YoungDiagram // μ.IsCore t} ↦
-        (⟨μ.1.coreZeroSumCharge t ht, sum_coreZeroSumCharge ht μ.1⟩ :
+        (⟨μ.val.coreZeroSumCharge t ht, sum_coreZeroSumCharge ht μ.val⟩ :
           {d : Fin t → ℤ // ∑ s : Fin t, d s = 0})) := by
   refine ⟨fun μ₁ μ₂ h ↦ ?_, fun ⟨d, hd⟩ ↦ ?_⟩
-  · have hd_eq : μ₁.1.coreZeroSumCharge t ht = μ₂.1.coreZeroSumCharge t ht :=
+  · have hd_eq : μ₁.val.coreZeroSumCharge t ht = μ₂.val.coreZeroSumCharge t ht :=
       Subtype.ext_iff.mp h
-    have hc_eq : μ₁.1.pAbacusCharge t ht = μ₂.1.pAbacusCharge t ht := by
-      rw [← chargeOfZeroSum_coreZeroSumCharge ht μ₁.1, ← chargeOfZeroSum_coreZeroSumCharge ht μ₂.1,
+    have hc_eq : μ₁.val.pAbacusCharge t ht = μ₂.val.pAbacusCharge t ht := by
+      rw [← chargeOfZeroSum_coreZeroSumCharge ht μ₁.val, ← chargeOfZeroSum_coreZeroSumCharge ht
+          μ₂.val,
         hd_eq]
-    have hβ_eq : μ₁.1.shiftedBetaSet 0 = μ₂.1.shiftedBetaSet 0 := by
-      rw [← Abacus.interleaveRunners_abacusRunner ht μ₁.1,
-        ← Abacus.interleaveRunners_abacusRunner ht μ₂.1]
+    have hβ_eq : μ₁.val.shiftedBetaSet 0 = μ₂.val.shiftedBetaSet 0 := by
+      rw [← Abacus.interleaveRunners_abacusRunner ht μ₁.val,
+        ← Abacus.interleaveRunners_abacusRunner ht μ₂.val]
       refine congrArg (Abacus.interleaveRunners t) (funext fun r ↦ ?_)
-      rw [abacusRunner_eq_shiftedBetaSet_bot_of_isCore t ht μ₁.2 r,
-        abacusRunner_eq_shiftedBetaSet_bot_of_isCore t ht μ₂.2 r, hc_eq]
+      rw [abacusRunner_eq_shiftedBetaSet_bot_of_isCore t ht μ₁.property r,
+        abacusRunner_eq_shiftedBetaSet_bot_of_isCore t ht μ₂.property r, hc_eq]
     exact Subtype.ext (shiftedBetaSet_inj.mp hβ_eq).2
   · obtain ⟨μ₀, hμ₀⟩ := exists_isCore_coreZeroSumCharge_eq ht d hd
     exact ⟨μ₀, Subtype.ext hμ₀⟩
@@ -424,7 +439,7 @@ private theorem bijective_coreZeroSumCharge {t : ℕ} (ht : 1 ≤ t) :
 noncomputable def coreZeroSumEquiv (t : ℕ) (ht : 1 ≤ t) :
     {μ : YoungDiagram // μ.IsCore t} ≃ {d : Fin t → ℤ // ∑ s : Fin t, d s = 0} :=
   Equiv.ofBijective
-    (fun μ ↦ ⟨μ.1.coreZeroSumCharge t ht, sum_coreZeroSumCharge ht μ.1⟩)
+    (fun μ ↦ ⟨μ.val.coreZeroSumCharge t ht, sum_coreZeroSumCharge ht μ.val⟩)
     (bijective_coreZeroSumCharge ht)
 
 /-- Forward evaluation of `YoungDiagram.coreZeroSumEquiv` recovers
@@ -432,14 +447,14 @@ noncomputable def coreZeroSumEquiv (t : ℕ) (ht : 1 ≤ t) :
 @[simp, grind =]
 theorem coe_coreZeroSumEquiv_apply (t : ℕ) (ht : 1 ≤ t)
     (μ : {μ : YoungDiagram // μ.IsCore t}) :
-    (coreZeroSumEquiv t ht μ : Fin t → ℤ) = μ.1.coreZeroSumCharge t ht := by rfl
+    (coreZeroSumEquiv t ht μ : Fin t → ℤ) = μ.val.coreZeroSumCharge t ht := by rfl
 
 /-- Applying `YoungDiagram.coreZeroSumCharge` to the inverse of `YoungDiagram.coreZeroSumEquiv`
 recovers the zero-sum tuple. -/
 @[simp, grind =]
 theorem coreZeroSumCharge_coreZeroSumEquiv_symm (t : ℕ) (ht : 1 ≤ t)
     (d : {d : Fin t → ℤ // ∑ s : Fin t, d s = 0}) :
-    ((coreZeroSumEquiv t ht).symm d).1.coreZeroSumCharge t ht = d.1 :=
+    ((coreZeroSumEquiv t ht).symm d).val.coreZeroSumCharge t ht = d.val :=
   congrArg Subtype.val ((coreZeroSumEquiv t ht).apply_symm_apply d)
 
 /-- `YoungDiagram.coreZeroSumEquiv` sends the empty $t$-core $\bot$ to the zero vector. -/
@@ -481,7 +496,7 @@ theorem card_eq_sum_coreZeroSumCharge {t : ℕ} (ht : 1 ≤ t) {μ : YoungDiagra
     (μ.card : ℤ) =
       ∑ s : Fin t,
         ((t : ℤ) * (μ.coreZeroSumCharge t ht s * (μ.coreZeroSumCharge t ht s - 1) / 2) +
-          (s.1 : ℤ) * μ.coreZeroSumCharge t ht s) := by
+          (s.val : ℤ) * μ.coreZeroSumCharge t ht s) := by
   let d := μ.coreZeroSumCharge t ht
   let K : ℕ := μ.colLen 0 + 1
   let r : ℕ := K * t
@@ -492,7 +507,7 @@ theorem card_eq_sum_coreZeroSumCharge {t : ℕ} (ht : 1 ≤ t) {μ : YoungDiagra
     dsimp only [n, d]; have := one_le_add_coreZeroSumCharge ht hμ hK s; omega
   have hB_eq : μ.paddedBetaSet r = flushedSet t n :=
     (paddedBetaSet_def μ r).trans (image_betaNumber_eq_biUnion_coreZeroSumCharge ht hμ hK)
-  have hsum_eq : μ.card + r.choose 2 = ∑ s : Fin t, (s.1 * n s + t * (n s).choose 2) := by
+  have hsum_eq : μ.card + r.choose 2 = ∑ s : Fin t, (s.val * n s + t * (n s).choose 2) := by
     have hinv := Finset.invCount_add_choose_two (μ.paddedBetaSet r)
     rw [invCount_paddedBetaSet hr, card_paddedBetaSet, hB_eq, sum_flushedSet ht n] at hinv
     exact hinv
@@ -500,31 +515,32 @@ theorem card_eq_sum_coreZeroSumCharge {t : ℕ} (ht : 1 ≤ t) {μ : YoungDiagra
   push_cast at h2
   rw [mul_add, two_mul_choose_two_int r, Finset.mul_sum] at h2
   have hterm : ∀ s : Fin t,
-      (2 : ℤ) * ((s.1 : ℤ) * (n s : ℤ) + (t : ℤ) * ((n s).choose 2 : ℤ)) =
-        ((t : ℤ) * (K : ℤ) * ((K : ℤ) - 1) + 2 * (K : ℤ) * (s.1 : ℤ)) +
+      (2 : ℤ) * ((s.val : ℤ) * (n s : ℤ) + (t : ℤ) * ((n s).choose 2 : ℤ)) =
+        ((t : ℤ) * (K : ℤ) * ((K : ℤ) - 1) + 2 * (K : ℤ) * (s.val : ℤ)) +
           2 * (t : ℤ) * (K : ℤ) * d s +
-          2 * ((t : ℤ) * (d s * (d s - 1) / 2) + (s.1 : ℤ) * d s) := fun s ↦ by
+          2 * ((t : ℤ) * (d s * (d s - 1) / 2) + (s.val : ℤ) * d s) := fun s ↦ by
     have h2n : 2 * (((n s).choose 2 : ℕ) : ℤ) = ((K : ℤ) + d s) * ((K : ℤ) + d s - 1) := by
       rw [two_mul_choose_two_int (n s), hn_int s]
     have htd : (t : ℤ) * (d s * (d s - 1)) = 2 * ((t : ℤ) * (d s * (d s - 1) / 2)) := by
       calc (t : ℤ) * (d s * (d s - 1))
           = (t : ℤ) * (2 * (d s * (d s - 1) / 2)) := by rw [two_mul_ediv_two_mul_sub_one]
         _ = 2 * ((t : ℤ) * (d s * (d s - 1) / 2)) := by ring
-    calc (2 : ℤ) * ((s.1 : ℤ) * (n s : ℤ) + (t : ℤ) * ((n s).choose 2 : ℤ))
-        = 2 * (s.1 : ℤ) * ((K : ℤ) + d s) + (t : ℤ) * (2 * ((n s).choose 2 : ℤ)) := by
+    calc (2 : ℤ) * ((s.val : ℤ) * (n s : ℤ) + (t : ℤ) * ((n s).choose 2 : ℤ))
+        = 2 * (s.val : ℤ) * ((K : ℤ) + d s) + (t : ℤ) * (2 * ((n s).choose 2 : ℤ)) := by
             rw [hn_int s]; ring
-      _ = 2 * (s.1 : ℤ) * ((K : ℤ) + d s) + (t : ℤ) * (((K : ℤ) + d s) * ((K : ℤ) + d s - 1)) := by
+      _ = 2 * (s.val : ℤ) * ((K : ℤ) + d s) + (t : ℤ) * (((K : ℤ) + d s) * ((K : ℤ) +
+          d s - 1)) := by
             rw [h2n]
-      _ = ((t : ℤ) * (K : ℤ) * ((K : ℤ) - 1) + 2 * (K : ℤ) * (s.1 : ℤ)) +
+      _ = ((t : ℤ) * (K : ℤ) * ((K : ℤ) - 1) + 2 * (K : ℤ) * (s.val : ℤ)) +
             2 * (t : ℤ) * (K : ℤ) * d s +
-            ((t : ℤ) * (d s * (d s - 1)) + 2 * (s.1 : ℤ) * d s) := by ring
-      _ = ((t : ℤ) * (K : ℤ) * ((K : ℤ) - 1) + 2 * (K : ℤ) * (s.1 : ℤ)) +
+            ((t : ℤ) * (d s * (d s - 1)) + 2 * (s.val : ℤ) * d s) := by ring
+      _ = ((t : ℤ) * (K : ℤ) * ((K : ℤ) - 1) + 2 * (K : ℤ) * (s.val : ℤ)) +
             2 * (t : ℤ) * (K : ℤ) * d s +
-            2 * ((t : ℤ) * (d s * (d s - 1) / 2) + (s.1 : ℤ) * d s) := by rw [htd]; ring
+            2 * ((t : ℤ) * (d s * (d s - 1) / 2) + (s.val : ℤ) * d s) := by rw [htd]; ring
   simp_rw [hterm] at h2
   rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
     show ∑ s : Fin t, d s = 0 from sum_coreZeroSumCharge ht μ, mul_zero, add_zero] at h2
-  have hfin_sum : ∑ s : Fin t, (2 * (K : ℤ) * (s.1 : ℤ)) =
+  have hfin_sum : ∑ s : Fin t, (2 * (K : ℤ) * (s.val : ℤ)) =
       (K : ℤ) * (t : ℤ) * ((t : ℤ) - 1) := by
     rw [← Finset.mul_sum, Fin.sum_univ_eq_sum_range (fun i : ℕ ↦ (i : ℤ)) t,
       ← Nat.cast_sum, Finset.sum_range_id, ← Nat.choose_two_right]
@@ -880,7 +896,7 @@ private theorem prod_arith_runner_step {m : ℕ} (hm : 1 ≤ m) {d₀ tq : ℚ}
     ring
 
 private theorem prod_fin_sub_cast_rat {t z : ℕ} (htz : t ≤ z) :
-    ∏ u : Fin t, ((z : ℚ) - (u.1 : ℚ)) = (z.factorial : ℚ) / ((z - t).factorial : ℚ) := by
+    ∏ u : Fin t, ((z : ℚ) - (u.val : ℚ)) = (z.factorial : ℚ) / ((z - t).factorial : ℚ) := by
   rw [Fin.prod_univ_eq_prod_range (fun k : ℕ ↦ (z : ℚ) - (k : ℚ)) t]
   induction t with
   | zero =>
@@ -900,20 +916,20 @@ private theorem prod_fin_sub_cast_rat {t z : ℕ} (htz : t ≤ z) :
     have hne3 : (z : ℚ) - (k : ℚ) ≠ 0 := sub_ne_zero.mpr (Nat.cast_injective.ne (by omega))
     rw [hfac]; field_simp
 
-private def topElem (t : ℕ) (n : Fin t → ℕ) (s : Fin t) : ℕ := s.1 + (n s - 1) * t
+private def topElem (t : ℕ) (n : Fin t → ℕ) (s : Fin t) : ℕ := s.val + (n s - 1) * t
 
 private theorem topElem_ne_of_ne {t : ℕ} (n : Fin t → ℕ) {s u : Fin t} (h : s ≠ u) :
     topElem t n s ≠ topElem t n u := fun hEq ↦ h (Fin.ext (by
-  have hm₁ : topElem t n s % t = s.1 := by
-    rw [topElem, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt s.2]
-  have hm₂ : topElem t n u % t = u.1 := by
-    rw [topElem, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt u.2]
+  have hm₁ : topElem t n s % t = s.val := by
+    rw [topElem, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt s.isLt]
+  have hm₂ : topElem t n u % t = u.val := by
+    rw [topElem, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt u.isLt]
   rw [← hm₁, hEq, hm₂]))
 
 private theorem prod_flushedSet_erase_step {t : ℕ} (ht : 1 ≤ t) {n : Fin t → ℕ}
     (hn : ∀ s, 1 ≤ n s) (s₀ : Fin t)
-    (hy : ∀ b ∈ flushedSet t n, b < s₀.1 + n s₀ * t) :
-    let y := s₀.1 + n s₀ * t
+    (hy : ∀ b ∈ flushedSet t n, b < s₀.val + n s₀ * t) :
+    let y := s₀.val + n s₀ * t
     let x₀ := topElem t n s₀
     ∏ b ∈ (flushedSet t n).erase x₀, (1 - (t : ℚ) ^ 2 / ((y - b : ℕ) : ℚ) ^ 2) =
       (((y - t).factorial : ℚ) * ((y + t).factorial : ℚ) / (2 * (y.factorial : ℚ) ^ 2)) *
@@ -921,9 +937,9 @@ private theorem prod_flushedSet_erase_step {t : ℕ} (ht : 1 ≤ t) {n : Fin t �
           (((topElem t n u : ℚ) - (x₀ : ℚ)) / ((topElem t n u : ℚ) - (y : ℚ))) := by
   intro y x₀
   have herase_union : (flushedSet t n).erase x₀ =
-      ((Finset.range (n s₀ - 1)).image fun a ↦ s₀.1 + a * t) ∪
+      ((Finset.range (n s₀ - 1)).image fun a ↦ s₀.val + a * t) ∪
         (Finset.univ.erase s₀).biUnion
-          (fun u ↦ (Finset.range (n u)).image fun a ↦ u.1 + a * t) := by
+          (fun u ↦ (Finset.range (n u)).image fun a ↦ u.val + a * t) := by
     ext b
     simp only [Finset.mem_erase, flushedSet, Finset.mem_biUnion, Finset.mem_univ, true_and,
       and_true, Finset.mem_union, Finset.mem_image, Finset.mem_range]
@@ -936,56 +952,57 @@ private theorem prod_flushedSet_erase_step {t : ℕ} (ht : 1 ≤ t) {n : Fin t �
         exact hne (by rw [show a = n u - 1 by omega]; rfl)
       · exact Or.inr ⟨u, hu, a, ha, rfl⟩
     · rintro (⟨a, ha, rfl⟩ | ⟨u, hu, a, ha, rfl⟩)
-      · exact ⟨fun hEq ↦ by have := add_mul_injective ht s₀.1 hEq; omega, s₀, a, by omega, rfl⟩
+      · exact ⟨fun hEq ↦ by have := add_mul_injective ht s₀.val hEq; omega, s₀, a, by omega, rfl⟩
       · refine ⟨fun hEq ↦ hu (Fin.ext ?_), u, a, ha, rfl⟩
-        have hm₁ : (u.1 + a * t) % t = u.1 := by
-          rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt u.2]
-        have hm₂ : x₀ % t = s₀.1 := by
-          rw [show x₀ = s₀.1 + (n s₀ - 1) * t from rfl,
-            Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt s₀.2]
+        have hm₁ : (u.val + a * t) % t = u.val := by
+          rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt u.isLt]
+        have hm₂ : x₀ % t = s₀.val := by
+          rw [show x₀ = s₀.val + (n s₀ - 1) * t from rfl,
+            Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt s₀.isLt]
         rw [← hm₁, hEq, hm₂]
-  have hdisj_outer : Disjoint ((Finset.range (n s₀ - 1)).image fun a ↦ s₀.1 + a * t)
+  have hdisj_outer : Disjoint ((Finset.range (n s₀ - 1)).image fun a ↦ s₀.val + a * t)
       ((Finset.univ.erase s₀).biUnion
-        (fun u ↦ (Finset.range (n u)).image fun a ↦ u.1 + a * t)) := by
+        (fun u ↦ (Finset.range (n u)).image fun a ↦ u.val + a * t)) := by
     rw [Finset.disjoint_biUnion_right]
     intro u hu
     exact (pairwiseDisjoint_flushedSet t n (Finset.mem_univ s₀) (Finset.mem_univ u)
       (Finset.ne_of_mem_erase hu).symm).mono_left
       (Finset.image_subset_image (Finset.range_mono (Nat.sub_le _ _)))
   have hdisj_inner : Set.PairwiseDisjoint (↑(Finset.univ.erase s₀) : Set (Fin t))
-      (fun u ↦ (Finset.range (n u)).image fun a ↦ u.1 + a * t) :=
+      (fun u ↦ (Finset.range (n u)).image fun a ↦ u.val + a * t) :=
     (pairwiseDisjoint_flushedSet t n).subset (fun _ _ ↦ Finset.mem_univ _)
   rw [herase_union, Finset.prod_union hdisj_outer,
-    Finset.prod_image (fun _ _ _ _ h ↦ add_mul_injective ht s₀.1 h),
+    Finset.prod_image (fun _ _ _ _ h ↦ add_mul_injective ht s₀.val h),
     Finset.prod_biUnion hdisj_inner]
   have hs₀_prod : ∏ a ∈ Finset.range (n s₀ - 1),
-      (1 - (t : ℚ) ^ 2 / ((y - (s₀.1 + a * t) : ℕ) : ℚ) ^ 2) =
+      (1 - (t : ℚ) ^ 2 / ((y - (s₀.val + a * t) : ℕ) : ℚ) ^ 2) =
       (((n s₀ : ℚ) + 1) / (2 * (n s₀ : ℚ))) := by
-    have hy_eq : y = s₀.1 + ((n s₀ - 1) + 1) * t := by
+    have hy_eq : y = s₀.val + ((n s₀ - 1) + 1) * t := by
       dsimp only [y]; rw [Nat.sub_add_cancel (hn s₀)]
     have hn_cast : ((n s₀ - 1 : ℕ) : ℚ) + 1 = (n s₀ : ℚ) := by
       exact_mod_cast Nat.sub_add_cancel (hn s₀)
     have hn_cast2 : ((n s₀ - 1 : ℕ) : ℚ) + 2 = (n s₀ : ℚ) + 1 := by linarith
     simpa only [← hy_eq, hn_cast, hn_cast2] using
-      prod_same_runner_step (t := t) (s₀_val := s₀.1) (m := n s₀ - 1) ht
+      prod_same_runner_step (t := t) (s₀_val := s₀.val) (m := n s₀ - 1) ht
   have hu_prod : ∀ u ∈ Finset.univ.erase s₀,
-      (∏ b ∈ (Finset.range (n u)).image (fun a ↦ u.1 + a * t),
+      (∏ b ∈ (Finset.range (n u)).image (fun a ↦ u.val + a * t),
         (1 - (t : ℚ) ^ 2 / ((y - b : ℕ) : ℚ) ^ 2)) =
-        (((y : ℚ) + (t : ℚ) - (u.1 : ℚ)) / ((y : ℚ) - (u.1 : ℚ))) *
+        (((y : ℚ) + (t : ℚ) - (u.val : ℚ)) / ((y : ℚ) - (u.val : ℚ))) *
           (((topElem t n u : ℚ) - (x₀ : ℚ)) / ((topElem t n u : ℚ) - (y : ℚ))) := by
     intro u _
-    rw [Finset.prod_image (fun _ _ _ _ h ↦ add_mul_injective ht u.1 h)]
+    rw [Finset.prod_image (fun _ _ _ _ h ↦ add_mul_injective ht u.val h)]
     have hcast : ∀ a ∈ Finset.range (n u),
-        ((y - (u.1 + a * t) : ℕ) : ℚ) = ((y : ℚ) - (u.1 : ℚ)) - (a : ℚ) * (t : ℚ) := fun a ha ↦ by
+        ((y - (u.val + a * t) : ℕ) : ℚ) = ((y : ℚ) - (u.val : ℚ)) - (a : ℚ) * (t : ℚ) :=
+            fun a ha ↦ by
       have hlt := hy _ ((add_mul_mem_flushedSet_iff u a).mpr (Finset.mem_range.mp ha))
       dsimp only [y] at hlt ⊢; rw [Nat.cast_sub hlt.le]; push_cast; ring
-    have hpos_diff : ∀ a < n u, ((y : ℚ) - (u.1 : ℚ)) - (a : ℚ) * (t : ℚ) ≠ 0 := fun a ha ↦ by
-      have hlt : ((u.1 + a * t : ℕ) : ℚ) < (y : ℚ) := by
+    have hpos_diff : ∀ a < n u, ((y : ℚ) - (u.val : ℚ)) - (a : ℚ) * (t : ℚ) ≠ 0 := fun a ha ↦ by
+      have hlt : ((u.val + a * t : ℕ) : ℚ) < (y : ℚ) := by
         exact_mod_cast hy _ ((add_mul_mem_flushedSet_iff u a).mpr ha)
       push_cast at hlt; linarith
     rw [Finset.prod_congr rfl fun a ha ↦ by rw [hcast a ha],
       prod_arith_runner_step (hn u) hpos_diff]
-    have htop_u : (topElem t n u : ℚ) = (u.1 : ℚ) + ((n u : ℚ) - 1) * (t : ℚ) := by
+    have htop_u : (topElem t n u : ℚ) = (u.val : ℚ) + ((n u : ℚ) - 1) * (t : ℚ) := by
       rw [topElem, Nat.cast_add, Nat.cast_mul, Nat.cast_sub (hn u), Nat.cast_one]
     have hx₀_eq : (x₀ : ℚ) = (y : ℚ) - (t : ℚ) := by
       have hyx : y = x₀ + t := by
@@ -993,8 +1010,8 @@ private theorem prod_flushedSet_erase_step {t : ℕ} (ht : 1 ≤ t) {n : Fin t �
         have := Nat.sub_add_cancel (hn s₀)
         nlinarith
       rw [hyx]; push_cast; ring
-    have hd0 : (y : ℚ) - (u.1 : ℚ) ≠ 0 := by simpa using hpos_diff 0 (hn u)
-    have hdm : ((y : ℚ) - (u.1 : ℚ)) - ((n u : ℚ) - 1) * (t : ℚ) ≠ 0 := by
+    have hd0 : (y : ℚ) - (u.val : ℚ) ≠ 0 := by simpa using hpos_diff 0 (hn u)
+    have hdm : ((y : ℚ) - (u.val : ℚ)) - ((n u : ℚ) - 1) * (t : ℚ) ≠ 0 := by
       have h := hpos_diff (n u - 1) (by have := hn u; omega)
       rwa [Nat.cast_sub (hn u), Nat.cast_one] at h
     have hdy : (topElem t n u : ℚ) - (y : ℚ) ≠ 0 := by
@@ -1008,19 +1025,19 @@ private theorem prod_flushedSet_erase_step {t : ℕ} (ht : 1 ≤ t) {n : Fin t �
   rw [hs₀_prod, Finset.prod_congr rfl hu_prod, Finset.prod_mul_distrib, ← mul_assoc]
   congr 1
   have hs₀_term : ((n s₀ : ℚ) + 1) / (2 * (n s₀ : ℚ)) =
-      (1 / 2 : ℚ) * (((y : ℚ) + (t : ℚ) - (s₀.1 : ℚ)) / ((y : ℚ) - (s₀.1 : ℚ))) := by
-    have hy_sub : (y : ℚ) - (s₀.1 : ℚ) = (n s₀ : ℚ) * (t : ℚ) := by
+      (1 / 2 : ℚ) * (((y : ℚ) + (t : ℚ) - (s₀.val : ℚ)) / ((y : ℚ) - (s₀.val : ℚ))) := by
+    have hy_sub : (y : ℚ) - (s₀.val : ℚ) = (n s₀ : ℚ) * (t : ℚ) := by
       dsimp only [y]; push_cast; ring
     have ht0 : (t : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
     have hn0 : (n s₀ : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by have := hn s₀; omega)
-    have hys0 : (y : ℚ) - (s₀.1 : ℚ) ≠ 0 := by rw [hy_sub]; exact mul_ne_zero hn0 ht0
+    have hys0 : (y : ℚ) - (s₀.val : ℚ) ≠ 0 := by rw [hy_sub]; exact mul_ne_zero hn0 ht0
     field_simp; linarith [hy_sub]
   have hty : t ≤ y := le_trans (Nat.le_mul_of_pos_left t (hn s₀)) (Nat.le_add_left _ _)
   rw [hs₀_term, mul_assoc,
     Finset.mul_prod_erase Finset.univ (fun u : Fin t ↦
-      ((y : ℚ) + (t : ℚ) - (u.1 : ℚ)) / ((y : ℚ) - (u.1 : ℚ))) (Finset.mem_univ s₀),
+      ((y : ℚ) + (t : ℚ) - (u.val : ℚ)) / ((y : ℚ) - (u.val : ℚ))) (Finset.mem_univ s₀),
     Finset.prod_div_distrib]
-  have hnum : ∏ u : Fin t, ((y : ℚ) + (t : ℚ) - (u.1 : ℚ)) =
+  have hnum : ∏ u : Fin t, ((y : ℚ) + (t : ℚ) - (u.val : ℚ)) =
       (((y + t).factorial : ℚ) / (y.factorial : ℚ)) := by
     simpa only [Nat.cast_add, Nat.add_sub_cancel] using
       prod_fin_sub_cast_rat (t := t) (z := y + t) (by omega)
@@ -1031,30 +1048,30 @@ private theorem prod_flushedSet_erase_step {t : ℕ} (ht : 1 ≤ t) {n : Fin t �
 
 private def vandermondeVal (t : ℕ) (n : Fin t → ℕ) : ℚ :=
   ∏ s : Fin t, ∏ u ∈ Finset.univ.filter (s < ·),
-    (((topElem t n u : ℚ) - (topElem t n s : ℚ)) / ((u.1 : ℚ) - (s.1 : ℚ)))
+    (((topElem t n u : ℚ) - (topElem t n s : ℚ)) / ((u.val : ℚ) - (s.val : ℚ)))
 
 private theorem vandermondeVal_update_succ {t : ℕ} {n : Fin t → ℕ} (s₀ : Fin t) :
     let n' := Function.update n s₀ (n s₀ + 1)
     vandermondeVal t n' =
       vandermondeVal t n *
         ∏ u ∈ Finset.univ.erase s₀,
-          (((topElem t n u : ℚ) - (s₀.1 + n s₀ * t : ℕ)) /
+          (((topElem t n u : ℚ) - (s₀.val + n s₀ * t : ℕ)) /
             ((topElem t n u : ℚ) - (topElem t n s₀ : ℚ))) := by
   intro n'
   have htop_eq : ∀ u : Fin t, u ≠ s₀ → topElem t n' u = topElem t n u := fun u hu ↦ by
     simp [topElem, n', hu]
-  have htop_s₀ : topElem t n' s₀ = s₀.1 + n s₀ * t := by simp [topElem, n']
+  have htop_s₀ : topElem t n' s₀ = s₀.val + n s₀ * t := by simp [topElem, n']
   have hrow : ∀ s : Fin t,
       (∏ u ∈ Finset.univ.filter (s < ·),
-        (((topElem t n' u : ℚ) - (topElem t n' s : ℚ)) / ((u.1 : ℚ) - (s.1 : ℚ)))) =
+        (((topElem t n' u : ℚ) - (topElem t n' s : ℚ)) / ((u.val : ℚ) - (s.val : ℚ)))) =
       (∏ u ∈ Finset.univ.filter (s < ·),
-        (((topElem t n u : ℚ) - (topElem t n s : ℚ)) / ((u.1 : ℚ) - (s.1 : ℚ)))) *
+        (((topElem t n u : ℚ) - (topElem t n s : ℚ)) / ((u.val : ℚ) - (s.val : ℚ)))) *
         if s = s₀ then
           ∏ u ∈ Finset.univ.filter (s₀ < ·),
-            (((topElem t n u : ℚ) - (s₀.1 + n s₀ * t : ℕ)) /
+            (((topElem t n u : ℚ) - (s₀.val + n s₀ * t : ℕ)) /
               ((topElem t n u : ℚ) - (topElem t n s₀ : ℚ)))
         else if s < s₀ then
-          (((topElem t n s : ℚ) - (s₀.1 + n s₀ * t : ℕ)) /
+          (((topElem t n s : ℚ) - (s₀.val + n s₀ * t : ℕ)) /
             ((topElem t n s : ℚ) - (topElem t n s₀ : ℚ)))
         else 1 := fun s ↦ by
     split_ifs with hs hlt
@@ -1064,7 +1081,7 @@ private theorem vandermondeVal_update_succ {t : ℕ} {n : Fin t → ℕ} (s₀ :
       have hus : u ≠ s := (Finset.mem_filter.mp hu).2.ne'
       have hne : (topElem t n u : ℚ) - (topElem t n s : ℚ) ≠ 0 :=
         sub_ne_zero.mpr (Nat.cast_injective.ne (topElem_ne_of_ne n hus))
-      have hden : (u.1 : ℚ) - (s.1 : ℚ) ≠ 0 :=
+      have hden : (u.val : ℚ) - (s.val : ℚ) ≠ 0 :=
         sub_ne_zero.mpr (Nat.cast_injective.ne (Fin.val_strictMono (Finset.mem_filter.mp hu).2).ne')
       rw [htop_eq u hus, htop_s₀]; field_simp
     · have hs₀_mem : s₀ ∈ Finset.univ.filter (s < ·) :=
@@ -1072,14 +1089,14 @@ private theorem vandermondeVal_update_succ {t : ℕ} {n : Fin t → ℕ} (s₀ :
       rw [← Finset.mul_prod_erase (Finset.univ.filter (s < ·)) _ hs₀_mem,
         ← Finset.mul_prod_erase (Finset.univ.filter (s < ·)) _ hs₀_mem]
       have hrest := Finset.prod_congr (s₁ := (Finset.univ.filter (s < ·)).erase s₀) rfl
-        (f := fun u ↦ (((topElem t n' u : ℚ) - (topElem t n' s : ℚ)) / ((u.1 : ℚ) - (s.1 : ℚ))))
-        (g := fun u ↦ (((topElem t n u : ℚ) - (topElem t n s : ℚ)) / ((u.1 : ℚ) - (s.1 : ℚ))))
+        (f := fun u ↦ (((topElem t n' u : ℚ) - (topElem t n' s : ℚ)) / ((u.val : ℚ) - (s.val : ℚ))))
+        (g := fun u ↦ (((topElem t n u : ℚ) - (topElem t n s : ℚ)) / ((u.val : ℚ) - (s.val : ℚ))))
         fun u hu ↦ by rw [htop_eq u (Finset.ne_of_mem_erase hu), htop_eq s hs]
       rw [hrest, htop_s₀, htop_eq s hs, mul_right_comm]
       congr 1
       have hne : (topElem t n s : ℚ) - (topElem t n s₀ : ℚ) ≠ 0 :=
         sub_ne_zero.mpr (Nat.cast_injective.ne (topElem_ne_of_ne n hs))
-      have hden : (s₀.1 : ℚ) - (s.1 : ℚ) ≠ 0 :=
+      have hden : (s₀.val : ℚ) - (s.val : ℚ) ≠ 0 :=
         sub_ne_zero.mpr (Nat.cast_injective.ne (Fin.val_strictMono hlt).ne')
       rw [div_mul_div_comm, div_eq_div_iff hden (mul_ne_zero hden hne)]; ring
     · rw [mul_one]
@@ -1105,10 +1122,10 @@ private theorem vandermondeVal_update_succ {t : ℕ} {n : Fin t → ℕ} (s₀ :
   have hgt_one : (∏ x ∈ Finset.univ.filter (s₀ < ·),
       if x = s₀ then
         ∏ u ∈ Finset.univ.filter (s₀ < ·),
-          (((topElem t n u : ℚ) - (s₀.1 + n s₀ * t : ℕ)) /
+          (((topElem t n u : ℚ) - (s₀.val + n s₀ * t : ℕ)) /
             ((topElem t n u : ℚ) - (topElem t n s₀ : ℚ)))
       else if x < s₀ then
-        (((topElem t n x : ℚ) - (s₀.1 + n s₀ * t : ℕ)) /
+        (((topElem t n x : ℚ) - (s₀.val + n s₀ * t : ℕ)) /
           ((topElem t n x : ℚ) - (topElem t n s₀ : ℚ)))
       else 1) = 1 := Finset.prod_eq_one fun x hx ↦ by
     have hgt := (Finset.mem_filter.mp hx).2
@@ -1154,11 +1171,11 @@ private theorem eval_quotPolyOfFinset_flushedSet :
       ext x
       simp only [flushedSet, Finset.mem_biUnion, Finset.mem_univ, true_and, Finset.mem_image,
         Finset.mem_range, hn1, Nat.lt_one_iff]
-      exact ⟨fun ⟨s, a, ha, hx⟩ ↦ by subst ha; have := s.2; omega,
+      exact ⟨fun ⟨s, a, ha, hx⟩ ↦ by subst ha; have := s.isLt; omega,
         fun hx ↦ ⟨⟨x, hx⟩, 0, rfl, by simp⟩⟩
     have hv : vandermondeVal t n = 1 :=
       Finset.prod_eq_one fun s _ ↦ Finset.prod_eq_one fun u hu ↦ by
-        have hus : (s.1 : ℚ) < (u.1 : ℚ) := by exact_mod_cast (Finset.mem_filter.mp hu).2
+        have hus : (s.val : ℚ) < (u.val : ℚ) := by exact_mod_cast (Finset.mem_filter.mp hu).2
         simp only [topElem, hn1, Nat.sub_self, zero_mul, add_zero]; exact div_self (by linarith)
     rw [hfl, quotPolyOfFinset_range, Polynomial.eval_one, hv, mul_zero, pow_zero, one_mul]
   | M + 1, t, ht, n', hn', hsum => by
@@ -1171,7 +1188,7 @@ private theorem eval_quotPolyOfFinset_flushedSet :
         have hle := hs₀_max u (Finset.mem_univ u)
         simp only [topElem, hs₀1, Nat.sub_self, zero_mul, add_zero] at hle
         by_contra! hne
-        have := Nat.le_mul_of_pos_left t (Nat.pos_of_ne_zero hne); have := s₀.2; omega
+        have := Nat.le_mul_of_pos_left t (Nat.pos_of_ne_zero hne); have := s₀.isLt; omega
       rw [Finset.sum_eq_zero fun u _ ↦ hall1 u] at hsum; omega
     let n : Fin t → ℕ := Function.update n' s₀ (n' s₀ - 1)
     have hn_pos : ∀ s : Fin t, 1 ≤ n s := fun s ↦ by
@@ -1191,7 +1208,7 @@ private theorem eval_quotPolyOfFinset_flushedSet :
           simp only [n, Function.update_of_ne (Finset.ne_of_mem_erase hs)]
       have hs₀_sub : n s₀ - 1 + 1 = n' s₀ - 1 := by simp only [n, Function.update_self]; omega
       omega
-    let y : ℕ := s₀.1 + n s₀ * t
+    let y : ℕ := s₀.val + n s₀ * t
     have hy_eq : y = topElem t n' s₀ := by dsimp only [y, topElem, n]; rw [Function.update_self]
     have hy_gt : ∀ b ∈ flushedSet t n, b < y := by
       intro b hb
@@ -1201,28 +1218,28 @@ private theorem eval_quotPolyOfFinset_flushedSet :
       by_cases hu : u = s₀
       · subst hu; have := Nat.mul_lt_mul_of_pos_right ha ht; dsimp only [y]; omega
       · have han' : a ≤ n' u - 1 := by simp only [n, Function.update_of_ne hu] at ha; omega
-        have hle1 : u.1 + a * t ≤ topElem t n' u :=
-          Nat.add_le_add_left (Nat.mul_le_mul_right t han') u.1
+        have hle1 : u.val + a * t ≤ topElem t n' u :=
+          Nat.add_le_add_left (Nat.mul_le_mul_right t han') u.val
         have hle2 := hs₀_max u (Finset.mem_univ u)
         have hne := topElem_ne_of_ne n' hu
         rw [hy_eq]; omega
     have hfl_eq : flushedSet t n' = insert y (flushedSet t n) := by
       ext b
       let u : Fin t := ⟨b % t, Nat.mod_lt b ht⟩
-      have hb_eq : u.1 + (b / t) * t = b := by
+      have hb_eq : u.val + (b / t) * t = b := by
         dsimp only [u]; rw [mul_comm, add_comm]; exact Nat.div_add_mod b t
       rw [← hb_eq, Finset.mem_insert, add_mul_mem_flushedSet_iff u (b / t),
         add_mul_mem_flushedSet_iff u (b / t)]
       by_cases hu : u = s₀
       · subst hu; rw [hn'_eq, Function.update_self]; dsimp only [y]
         exact ⟨fun hlt ↦ (Nat.lt_succ_iff_lt_or_eq.mp hlt).symm.imp (fun hEq ↦ by rw [hEq]) id,
-          fun h ↦ h.elim (fun hEq ↦ by rw [add_mul_injective ht u.1 hEq]; omega) (by omega)⟩
+          fun h ↦ h.elim (fun hEq ↦ by rw [add_mul_injective ht u.val hEq]; omega) (by omega)⟩
       · rw [hn'_eq, Function.update_of_ne hu]
         refine ⟨Or.inr, fun h ↦ h.elim (fun hEq ↦ False.elim (hu (Fin.ext ?_))) id⟩
-        have hm₁ : (u.1 + b / t * t) % t = u.1 := by
-          rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt u.2]
-        have hm₂ : y % t = s₀.1 := by
-          dsimp only [y]; rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt s₀.2]
+        have hm₁ : (u.val + b / t * t) % t = u.val := by
+          rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt u.isLt]
+        have hm₂ : y % t = s₀.val := by
+          dsimp only [y]; rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt s₀.isLt]
         rw [← hm₁, hEq, hm₂]
     have hty : t ≤ y := le_trans (Nat.le_mul_of_pos_left t (hn_pos s₀)) (Nat.le_add_left _ _)
     have hyt_eq : y - t = topElem t n s₀ := by
@@ -1278,9 +1295,9 @@ private theorem prod_one_sub_sq_div_hookLength_sq_of_isCore_rat {t : ℕ} (ht : 
     {μ : YoungDiagram} (hμ : μ.IsCore t) :
     ∏ c ∈ μ.cells, (1 - (t : ℚ) ^ 2 / (μ.hookLength c : ℚ) ^ 2) =
       ∏ s : Fin t, ∏ u ∈ Finset.univ.filter (s < ·),
-        ((((u.1 : ℤ) + (t : ℤ) * μ.coreZeroSumCharge t ht u : ℤ) : ℚ) -
-          (((s.1 : ℤ) + (t : ℤ) * μ.coreZeroSumCharge t ht s : ℤ) : ℚ)) /
-          ((u.1 : ℚ) - (s.1 : ℚ)) := by
+        ((((u.val : ℤ) + (t : ℤ) * μ.coreZeroSumCharge t ht u : ℤ) : ℚ) -
+          (((s.val : ℤ) + (t : ℤ) * μ.coreZeroSumCharge t ht s : ℤ) : ℚ)) /
+          ((u.val : ℚ) - (s.val : ℚ)) := by
   let d := μ.coreZeroSumCharge t ht
   let K : ℕ := μ.colLen 0 + 1
   let r : ℕ := K * t
@@ -1321,11 +1338,11 @@ private theorem prod_one_sub_sq_div_hookLength_sq_of_isCore_rat {t : ℕ} (ht : 
   refine Finset.prod_congr rfl fun s _ ↦ Finset.prod_congr rfl fun u _ ↦ ?_
   have htop_cast : ∀ w : Fin t,
       (topElem t n w : ℚ) =
-        (((K : ℚ) - 1) * (t : ℚ)) + (((w.1 : ℤ) + (t : ℤ) * d w : ℤ) : ℚ) := fun w ↦ by
+        (((K : ℚ) - 1) * (t : ℚ)) + (((w.val : ℤ) + (t : ℤ) * d w : ℤ) : ℚ) := fun w ↦ by
     have hw : ((n w - 1 : ℕ) : ℤ) = (K : ℤ) - 1 + d w := by
       have := hn_pos w; have := hn_int w; omega
     have htop_z : ((topElem t n w : ℕ) : ℤ) =
-        ((K : ℤ) - 1) * (t : ℤ) + ((w.1 : ℤ) + (t : ℤ) * d w) := by
+        ((K : ℤ) - 1) * (t : ℤ) + ((w.val : ℤ) + (t : ℤ) * d w) := by
       dsimp only [topElem]; push_cast; rw [hw]; ring
     have hq := congrArg (Int.cast (R := ℚ)) htop_z
     push_cast at hq ⊢; linarith
@@ -1340,9 +1357,9 @@ theorem prod_one_sub_sq_div_hookLength_sq_of_isCore {K : Type*} [Field K] [CharZ
     {t : ℕ} (ht : 1 ≤ t) {μ : YoungDiagram} (hμ : μ.IsCore t) :
     ∏ c ∈ μ.cells, (1 - (t : K) ^ 2 / (μ.hookLength c : K) ^ 2) =
       ∏ s : Fin t, ∏ u ∈ Finset.univ.filter (s < ·),
-        ((((u.1 : ℤ) + (t : ℤ) * μ.coreZeroSumCharge t ht u : ℤ) : K) -
-          (((s.1 : ℤ) + (t : ℤ) * μ.coreZeroSumCharge t ht s : ℤ) : K)) /
-          ((u.1 : K) - (s.1 : K)) := by
+        ((((u.val : ℤ) + (t : ℤ) * μ.coreZeroSumCharge t ht u : ℤ) : K) -
+          (((s.val : ℤ) + (t : ℤ) * μ.coreZeroSumCharge t ht s : ℤ) : K)) /
+          ((u.val : K) - (s.val : K)) := by
   have hrat := congrArg (Rat.castHom K) (prod_one_sub_sq_div_hookLength_sq_of_isCore_rat ht hμ)
   simpa only [map_prod, map_sub, map_one, map_div₀, map_pow, map_natCast, map_intCast] using hrat
 
@@ -1356,9 +1373,9 @@ theorem prod_one_sub_sq_div_hookLength_sq {K : Type*} [Field K] [CharZero K]
     ∏ c ∈ μ.cells, (1 - (t : K) ^ 2 / (μ.hookLength c : K) ^ 2) =
       if μ.IsCore t then
         ∏ s : Fin t, ∏ u ∈ Finset.univ.filter (s < ·),
-          ((((u.1 : ℤ) + (t : ℤ) * μ.coreZeroSumCharge t ht u : ℤ) : K) -
-            (((s.1 : ℤ) + (t : ℤ) * μ.coreZeroSumCharge t ht s : ℤ) : K)) /
-            ((u.1 : K) - (s.1 : K))
+          ((((u.val : ℤ) + (t : ℤ) * μ.coreZeroSumCharge t ht u : ℤ) : K) -
+            (((s.val : ℤ) + (t : ℤ) * μ.coreZeroSumCharge t ht s : ℤ) : K)) /
+            ((u.val : K) - (s.val : K))
       else 0 := by
   by_cases hμ : μ.IsCore t
   · rw [ite_eq_left hμ, prod_one_sub_sq_div_hookLength_sq_of_isCore ht hμ]
@@ -1370,9 +1387,9 @@ theorem prod_one_sub_sq_div_hookLength_sq_rat {t : ℕ} (ht : 1 ≤ t) (μ : You
     ∏ c ∈ μ.cells, (1 - (t : ℚ) ^ 2 / (μ.hookLength c : ℚ) ^ 2) =
       if μ.IsCore t then
         ∏ s : Fin t, ∏ u ∈ Finset.univ.filter (s < ·),
-          ((((u.1 : ℤ) + (t : ℤ) * μ.coreZeroSumCharge t ht u : ℤ) : ℚ) -
-            (((s.1 : ℤ) + (t : ℤ) * μ.coreZeroSumCharge t ht s : ℤ) : ℚ)) /
-            ((u.1 : ℚ) - (s.1 : ℚ))
+          ((((u.val : ℤ) + (t : ℤ) * μ.coreZeroSumCharge t ht u : ℤ) : ℚ) -
+            (((s.val : ℤ) + (t : ℤ) * μ.coreZeroSumCharge t ht s : ℤ) : ℚ)) /
+            ((u.val : ℚ) - (s.val : ℚ))
       else 0 :=
   prod_one_sub_sq_div_hookLength_sq ht μ
 

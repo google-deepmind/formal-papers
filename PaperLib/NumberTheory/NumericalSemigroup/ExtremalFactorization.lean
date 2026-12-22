@@ -71,6 +71,8 @@ embedding-dimension-two Chapman–O'Neill shift identities.
   Semigroup Forum 94 (2017), 37–50, Theorems 4.2 and 4.3.
 * S. T. Chapman and C. O'Neill, *Factoring in the Chicken McNugget monoid*,
   Math. Mag. 91 (2018), 323–336, p. 334.
+* Baian Liu, JiaYan Yap, *Longest and Shortest Factorizations in Embedding Dimension Three*,
+  arXiv:2209.12113 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -93,12 +95,13 @@ theorem mem_minimalGenerators_iff_addIrreducible_nat {S : AddSubmonoid ℕ} {n :
   · rintro ⟨hn, hn0, hirr⟩
     refine ⟨hn, (addIrreducible_iff_of_subsingleton_addUnits).mpr
       ⟨fun h0 ↦ hn0.ne' (congrArg Subtype.val h0), fun a b hab ↦ ?_⟩⟩
-    by_cases ha0 : a.1 = 0
+    by_cases ha0 : a.val = 0
     · exact Or.inl (Subtype.ext ha0)
-    · by_cases hb0 : b.1 = 0
+    · by_cases hb0 : b.val = 0
       · exact Or.inr (Subtype.ext hb0)
       · exact absurd (congrArg Subtype.val hab)
-          (hirr a.1 a.2 b.1 b.2 (Nat.pos_of_ne_zero ha0) (Nat.pos_of_ne_zero hb0))
+          (hirr a.val a.property b.val b.property
+            (Nat.pos_of_ne_zero ha0) (Nat.pos_of_ne_zero hb0))
   · rintro ⟨hn, hirr⟩
     rw [addIrreducible_iff_of_subsingleton_addUnits] at hirr
     refine ⟨hn, Nat.pos_of_ne_zero fun hn0 ↦ hirr.1 (Subtype.ext hn0),
@@ -249,7 +252,7 @@ theorem orderedMinGen_zero_eq_numericalMultiplicity {S : AddSubmonoid ℕ} (hS :
     obtain ⟨j, hj⟩ := hrange
     rw [← hj]
     exact (orderedMinGen_strictMono S).monotone
-      (show (⟨0, _⟩ : Fin S.embeddingDimension) ≤ j from Nat.zero_le j.1)
+      (show (⟨0, _⟩ : Fin S.embeddingDimension) ≤ j from Nat.zero_le j.val)
   · exact numericalMultiplicity_le (orderedMinGen_mem S _) (orderedMinGen_pos S _)
 
 /-- Any strictly increasing tuple `n : Fin k → ℕ` whose range minimally generates `S` satisfies
@@ -433,16 +436,18 @@ noncomputable def orderedAtomEquiv :
     Fin S.embeddingDimension ≃ {a : ReducedAddMonoid S // AddIrreducible a} :=
   let e1 : Fin S.embeddingDimension ≃ S.minimalGenerators :=
     { toFun := fun i ↦ ⟨S.orderedMinGen i, orderedMinGen_mem_minimalGenerators S i⟩
-      invFun := fun n ↦ ((range_orderedMinGen S).symm.subset n.2).choose
+      invFun := fun n ↦ ((range_orderedMinGen S).symm.subset n.property).choose
       left_inv := fun i ↦
         orderedMinGen_injective S
           ((range_orderedMinGen S).symm.subset (orderedMinGen_mem_minimalGenerators S
             i)).choose_spec
-      right_inv := fun n ↦ Subtype.ext ((range_orderedMinGen S).symm.subset n.2).choose_spec }
+      right_inv := fun n ↦
+        Subtype.ext ((range_orderedMinGen S).symm.subset n.property).choose_spec }
   let e2 : S.minimalGenerators ≃ {x : S // AddIrreducible x} :=
-    { toFun := fun n ↦ ⟨⟨n.1, minimalGenerators_subset S n.2⟩,
-        (mem_minimalGenerators_iff_addIrreducible_nat.mp n.2).choose_spec⟩
-      invFun := fun x ↦ ⟨x.1.1, mem_minimalGenerators_iff_addIrreducible_nat.mpr ⟨x.1.2, x.2⟩⟩
+    { toFun := fun n ↦ ⟨⟨n.val, minimalGenerators_subset S n.property⟩,
+        (mem_minimalGenerators_iff_addIrreducible_nat.mp n.property).choose_spec⟩
+      invFun := fun x ↦
+        ⟨x.val.val, mem_minimalGenerators_iff_addIrreducible_nat.mpr ⟨x.val.property, x.property⟩⟩
       left_inv := fun n ↦ by ext; rfl
       right_inv := fun x ↦ by ext; rfl }
   let hinj : Injective (toReduced : S →+ ReducedAddMonoid S) := fun a b hab ↦ by
@@ -533,7 +538,7 @@ theorem mem_orderedFactorizations_iff_mem_addFactorizationsOf {x : ℕ} (hx : x 
   have hinj : Injective (toReduced : S →+ ReducedAddMonoid S) := fun u v huv ↦ by
     obtain ⟨w, hw⟩ := toReduced_eq_iff.mp huv
     rwa [AddUnits.eq_zero w, AddUnits.val_zero, add_zero] at hw
-  have hns : ∀ (n : ℕ) (y : S), (↑(n • y) : ℕ) = n * y.1 := by
+  have hns : ∀ (n : ℕ) (y : S), (↑(n • y) : ℕ) = n * y.val := by
     intro n y
     induction n with
     | zero => simp
@@ -672,7 +677,7 @@ variable (S : AddSubmonoid ℕ)
 and where two distinct vertices `u, v` are adjacent iff they share a positive coordinate
 (`u · v ≠ 0`). -/
 def orderedFactGraph (x : ℕ) : SimpleGraph (S.orderedFactorizations x) where
-  Adj u v := u ≠ v ∧ ∃ i : Fin S.embeddingDimension, u.1 i ≠ 0 ∧ v.1 i ≠ 0
+  Adj u v := u ≠ v ∧ ∃ i : Fin S.embeddingDimension, u.val i ≠ 0 ∧ v.val i ≠ 0
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, let ⟨i, hi1, hi2⟩ := h.2; ⟨i, hi2, hi1⟩⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
@@ -680,13 +685,13 @@ def orderedFactGraph (x : ℕ) : SimpleGraph (S.orderedFactorizations x) where
 @[simp, grind =]
 theorem orderedFactGraph_adj {x : ℕ} (u v : S.orderedFactorizations x) :
     (S.orderedFactGraph x).Adj u v ↔
-      u ≠ v ∧ ∃ i : Fin S.embeddingDimension, u.1 i ≠ 0 ∧ v.1 i ≠ 0 :=
+      u ≠ v ∧ ∃ i : Fin S.embeddingDimension, u.val i ≠ 0 ∧ v.val i ≠ 0 :=
   Iff.rfl
 
-/-- Adjacency in `S.orderedFactGraph x` via positive dot product `∑ i, u.1 i * v.1 i ≠ 0`. -/
+/-- Adjacency in `S.orderedFactGraph x` via positive dot product `∑ i, u.val i * v.val i ≠ 0`. -/
 theorem orderedFactGraph_adj_iff_sum_mul_ne_zero {x : ℕ} (u v : S.orderedFactorizations x) :
     (S.orderedFactGraph x).Adj u v ↔
-      u ≠ v ∧ (∑ i : Fin S.embeddingDimension, u.1 i * v.1 i) ≠ 0 := by
+      u ≠ v ∧ (∑ i : Fin S.embeddingDimension, u.val i * v.val i) ≠ 0 := by
   rw [orderedFactGraph_adj]
   refine and_congr_right fun _ ↦ ?_
   simp only [ne_eq, Finset.sum_eq_zero_iff, Finset.mem_univ, true_implies, mul_eq_zero, not_forall,
@@ -711,8 +716,8 @@ theorem zero_notMem_factBettiElements : 0 ∉ S.factBettiElements := by
   rintro ⟨_, hnot⟩
   apply hnot
   refine { preconnected := fun u v ↦ ?_, nonempty := ⟨⟨0, by simp⟩⟩ }
-  have hu : u = ⟨0, by simp⟩ := Subtype.ext (Set.mem_singleton_iff.mp (by simpa using u.2))
-  have hv : v = ⟨0, by simp⟩ := Subtype.ext (Set.mem_singleton_iff.mp (by simpa using v.2))
+  have hu : u = ⟨0, by simp⟩ := Subtype.ext (Set.mem_singleton_iff.mp (by simpa using u.property))
+  have hv : v = ⟨0, by simp⟩ := Subtype.ext (Set.mem_singleton_iff.mp (by simpa using v.property))
   subst hu hv
   exact SimpleGraph.Reachable.refl _
 
@@ -786,22 +791,24 @@ private lemma list_factorization_sum {k : ℕ} (n : Fin k → ℕ) (a : Fin k �
 private lemma exists_sublist_sum_dvd {m d : ℕ} (hd : 0 < d) (hm : d ≤ m)
     (L : List ℕ) (hL : L.length = m) :
     ∃ u v : ℕ, u < v ∧ v ≤ L.length ∧ d ∣ ((L.drop u).take (v - u)).sum := by
-  let f : Fin (d + 1) → Fin d := fun t ↦ ⟨(L.take t.1).sum % d, Nat.mod_lt _ hd⟩
+  let f : Fin (d + 1) → Fin d := fun t ↦ ⟨(L.take t.val).sum % d, Nat.mod_lt _ hd⟩
   have hcard : Fintype.card (Fin d) < Fintype.card (Fin (d + 1)) := by simp
   obtain ⟨t₁, t₂, hne, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt f hcard
-  wlog hlt : t₁.1 < t₂.1 generalizing t₁ t₂
-  · have hgt : t₂.1 < t₁.1 := lt_of_le_of_ne (Nat.le_of_not_lt hlt) (Fin.val_ne_iff.mpr hne).symm
+  wlog hlt : t₁.val < t₂.val generalizing t₁ t₂
+  · have hgt : t₂.val < t₁.val :=
+      lt_of_le_of_ne (Nat.le_of_not_lt hlt) (Fin.val_ne_iff.mpr hne).symm
     exact this t₂ t₁ hne.symm heq.symm hgt
-  refine ⟨t₁.1, t₂.1, hlt, by omega, ?_⟩
-  have hmod : (L.take t₁.1).sum ≡ (L.take t₂.1).sum [MOD d] := by
+  refine ⟨t₁.val, t₂.val, hlt, by omega, ?_⟩
+  have hmod : (L.take t₁.val).sum ≡ (L.take t₂.val).sum [MOD d] := by
     simpa [Nat.ModEq, f] using congrArg Fin.val heq
-  have hsplit : L.take t₂.1 = L.take t₁.1 ++ (L.drop t₁.1).take (t₂.1 - t₁.1) := by
-    conv_lhs => rw [show t₂.1 = t₁.1 + (t₂.1 - t₁.1) by omega]
+  have hsplit : L.take t₂.val = L.take t₁.val ++ (L.drop t₁.val).take (t₂.val - t₁.val) := by
+    conv_lhs => rw [show t₂.val = t₁.val + (t₂.val - t₁.val) by omega]
     rw [List.take_add]
   have hsum_split :
-      (L.take t₂.1).sum = (L.take t₁.1).sum + ((L.drop t₁.1).take (t₂.1 - t₁.1)).sum := by
+      (L.take t₂.val).sum =
+        (L.take t₁.val).sum + ((L.drop t₁.val).take (t₂.val - t₁.val)).sum := by
     conv_lhs => rw [hsplit, List.sum_append]
-  have hle_sum : (L.take t₁.1).sum ≤ (L.take t₂.1).sum := by omega
+  have hle_sum : (L.take t₁.val).sum ≤ (L.take t₂.val).sum := by omega
   have hdvd := (Nat.modEq_iff_dvd' hle_sum).mp hmod
   rwa [hsum_split, Nat.add_sub_cancel_left] at hdvd
 
@@ -929,7 +936,7 @@ theorem maxFactLength_add_orderedMinGen_zero_of_lt (S : AddSubmonoid ℕ) (hpos 
     have hle_sum : x + S.orderedMinGen i₀ ≤ orderedFactLength a * S.orderedMinGen ilast := by
       rw [← (mem_orderedFactorizations_iff S).mp ha, orderedFactLength_def, Finset.sum_mul]
       exact Finset.sum_le_sum fun j _ ↦ Nat.mul_le_mul_left _
-        ((orderedMinGen_strictMono S).monotone (show j.1 ≤ S.embeddingDimension - 1 by omega))
+        ((orderedMinGen_strictMono S).monotone (show j.val ≤ S.embeddingDimension - 1 by omega))
     have hgt_nat : (S.orderedMinGen i₀ - 1) * S.orderedMinGen ilast < x + S.orderedMinGen i₀ := by
       have : (S.orderedMinGen i₀ : ℤ) ≥ 1 := by exact_mod_cast hn0_pos
       zify [this]; linarith
@@ -956,7 +963,7 @@ theorem maxFactLength_add_orderedMinGen_zero_of_lt (S : AddSubmonoid ℕ) (hpos 
             omega
       refine hsum_gt sub (List.ne_nil_of_length_pos hsub_pos) fun j hj ↦
         orderedMinGen_strictMono S ?_
-      change i₀.1 < j.1
+      change i₀.val < j.val
       exact Nat.pos_of_ne_zero fun hv ↦ hsub_ne j hj (Fin.ext hv)
     have hq_gt : sub.length < q := by
       rw [hq] at hsub_gt
@@ -993,8 +1000,8 @@ theorem minimalLength_add_orderedMinGen_last_of_lt (S : AddSubmonoid ℕ) (h2 : 
       by_cases hj : j = ilast
       · subst hj; simp [ha_last]
       · refine Nat.mul_le_mul_left _ ((orderedMinGen_strictMono S).monotone ?_)
-        change j.1 ≤ S.embeddingDimension - 2
-        have hjn : j.1 ≠ S.embeddingDimension - 1 := fun h ↦ hj (Fin.ext h)
+        change j.val ≤ S.embeddingDimension - 2
+        have hjn : j.val ≠ S.embeddingDimension - 1 := fun h ↦ hj (Fin.ext h)
         omega
     have hgt_nat : (S.orderedMinGen ilast - 1) * S.orderedMinGen iprev <
         x + S.orderedMinGen ilast := by
@@ -1023,8 +1030,8 @@ theorem minimalLength_add_orderedMinGen_last_of_lt (S : AddSubmonoid ℕ) (h2 : 
             omega
       refine hsum_lt sub (List.ne_nil_of_length_pos hsub_pos) fun j hj ↦
         orderedMinGen_strictMono S ?_
-      change j.1 < S.embeddingDimension - 1
-      have hjn : j.1 ≠ S.embeddingDimension - 1 := fun h ↦ hsub_ne j hj (Fin.ext h)
+      change j.val < S.embeddingDimension - 1
+      have hjn : j.val ≠ S.embeddingDimension - 1 := fun h ↦ hsub_ne j hj (Fin.ext h)
       omega
     have hq_lt : q < sub.length := by
       rw [hq] at hsub_lt
@@ -1320,10 +1327,10 @@ example :
       apply hne
       ext k
       have hk : k = i₀ ∨ k = i₁ := by
-        have hk2 : k.1 < 2 := hed ▸ k.2
-        by_cases hk0 : k.1 = 0
+        have hk2 : k.val < 2 := hed ▸ k.isLt
+        by_cases hk0 : k.val = 0
         · exact Or.inl (Fin.ext hk0)
-        · exact Or.inr (Fin.ext (show k.1 = 1 by omega))
+        · exact Or.inr (Fin.ext (show k.val = 1 by omega))
       rcases hk with rfl | rfl
       · simp [u, hwi]
       · simp [u, huv_ne.symm, hw1]
@@ -1333,7 +1340,7 @@ example :
       cases p with
       | nil =>
         intro hu hv
-        have h0 := congrArg (fun z : S.orderedFactorizations 6 ↦ z.1 i₀) (hu.symm.trans hv)
+        have h0 := congrArg (fun z : S.orderedFactorizations 6 ↦ z.val i₀) (hu.symm.trans hv)
         simp [u, v, huv_ne] at h0
       | cons hadj _ =>
         intro hu _
@@ -1355,10 +1362,10 @@ example :
       have hw1 : w i₁ = 1 := by dsimp [i₁]; omega
       ext k
       have hk : k = i₀ ∨ k = i₁ := by
-        have hk2 : k.1 < 2 := hed ▸ k.2
-        by_cases hk0 : k.1 = 0
+        have hk2 : k.val < 2 := hed ▸ k.isLt
+        by_cases hk0 : k.val = 0
         · exact Or.inl (Fin.ext hk0)
-        · exact Or.inr (Fin.ext (show k.1 = 1 by omega))
+        · exact Or.inr (Fin.ext (show k.val = 1 by omega))
       rcases hk with rfl | rfl
       · simp [u₀, huv_ne, hw0]
       · simp [u₀, huv_ne.symm, hw1]

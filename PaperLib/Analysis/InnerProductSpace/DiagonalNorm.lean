@@ -22,6 +22,11 @@ and the diagonal operator norm bound (`Lemma:Norm-over-diagonals`) on `lp (fun _
 * `lp.eq_ofDiagonalsCLM_blockEntry`, `lp.eq_tsum_shiftDiagCLM_blockEntry`,
   `lp.opNorm_le_tsum_diagSup`: diagonal decomposition and `Lemma:Norm-over-diagonals`.
 * `lp.unilateralShiftSample`, `lp.tridiagSample`: nontrivial witnesses on `lp (fun _ : ℕ ↦ ℂ) 2`.
+
+## References
+
+* Michael Anshelevich, Jacob Mashburn, *Some Fock spaces with depth two action*,
+  arXiv:2103.13936 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -312,9 +317,11 @@ def shiftDiagCLM (d : ℤ) (A : ℕ → (H →L[𝕜] H)) (hA : BddAbove (Set.ra
     { toFun := fun x ↦ ⟨fun i ↦ if 0 ≤ d then A i (x (i + d.toNat))
         else if (-d).toNat ≤ i then A (i - (-d).toNat) (x (i - (-d).toNat)) else 0, (hmem x).1⟩
       map_add' := fun x y ↦ lp.ext <| funext fun i ↦ by
-        simp only [lp.coeFn_add, Pi.add_apply]; split_ifs <;> simp
+        simp only [FunLike.coe_add, lp.coe_mk, Pi.add_apply]
+        split_ifs <;> simp
       map_smul' := fun c x ↦ lp.ext <| funext fun i ↦ by
-        simp only [lp.coeFn_smul, Pi.smul_apply, RingHom.id_apply]; split_ifs <;> simp }
+        simp only [FunLike.coe_smul, lp.coe_mk, Pi.smul_apply, RingHom.id_apply]
+        split_ifs <;> simp }
     (⨆ k, ‖A k‖) fun x ↦ (hmem x).2
 
 theorem shiftDiagCLM_apply_of_nonneg {d : ℤ} (hd : 0 ≤ d) (A : ℕ → (H →L[𝕜] H))

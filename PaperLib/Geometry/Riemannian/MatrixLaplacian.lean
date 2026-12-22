@@ -94,6 +94,11 @@ positive-definite matrix fields:
   `TauCeti.Manifold.expDiagMetricFinTwo_def`, `TauCeti.Manifold.det_and_posDef_expDiagMetricFinTwo`,
   `TauCeti.Manifold.laplaceBeltrami_expDiagMetricFinTwo_drift_ne_zero`: concrete `[Nontrivial]`
   positive and negative witnesses on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Gary Froyland, Péter Koltai, *Detecting the birth and death of finite-time coherent sets*,
+  arXiv:2103.16286 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -275,14 +280,9 @@ private lemma localFrameCoeff_withMetric_eq
   have hw : w = ∑ i, w i • EuclideanSpace.single i (1 : ℝ) := by
     ext j; simp [EuclideanSpace.single, Pi.single_apply]
   conv_lhs => rw [hw]
-  have hsum_eval (u : Fin n → Fin (Module.finrank ℝ (EuclideanSpace ℝ (Fin n))) →₀ ℝ)
-      (idx : Fin (Module.finrank ℝ (EuclideanSpace ℝ (Fin n)))) :
-      (∑ i, u i) idx = ∑ i, u i idx :=
-    map_sum (Finsupp.lapply idx :
-      (Fin (Module.finrank ℝ (EuclideanSpace ℝ (Fin n))) →₀ ℝ) →ₗ[ℝ] ℝ) u Finset.univ
-  rw [map_sum, hsum_eval]
+  rw [map_sum, FunLike.coe_sum, Finset.sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+  rw [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
   have hrepr : (Module.finBasis ℝ (EuclideanSpace ℝ (Fin n))).repr
       (EuclideanSpace.single i (1 : ℝ)) ((finCongr finrank_euclideanSpace_fin).symm k) =
       finToStdBasisMatrix n k i := by

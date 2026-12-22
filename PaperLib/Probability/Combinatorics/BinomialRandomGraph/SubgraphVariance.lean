@@ -15,7 +15,8 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Data.Sym.Card
 import TauCeti.Combinatorics.SimpleGraph.Counting
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 
 /-!
 # Balanced Subgraphs, Copy-Count Variance, and Janson Lower Tails in `G(V, p)`
@@ -34,6 +35,12 @@ JLR Lemma 3.5 copy-count variance bounds, Janson lower tails in `G(V, p)`, and `
   `variance_copyCount_binomialRandom_le_integral_sq`, `jansonDeltaBar_copySubgraphs_le`,
   `binomialRandom_real_copyCount_le_janson`, `isDensityBalanced_completeGraph_fin_three`,
   `subgraphPhi_completeGraph_fin_three`, `exists_nontrivial_subgraphVariance_fin_three_witness`.
+
+## References
+
+* Mindaugas Bloznelis, Joona Karjalainen, Lasse Leskelä, *Normal and stable approximation to
+  subgraph counts in superpositions of Bernoulli random graphs*, arXiv:2107.02683 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -466,16 +473,14 @@ private lemma one_sub_descFactorial_div_le {n v : ℕ} (hv : 2 * v ≤ n) :
 
 /-- Every finite simple graph `F` has at least one automorphism (`0 < Nat.card (F ≃g F)`). -/
 theorem card_aut_pos {W : Type*} [Finite W] (F : SimpleGraph W) : 0 < Nat.card (F ≃g F) :=
-  have : Finite (F ≃g F) :=
-    Finite.of_injective (fun e : F ≃g F ↦ (e : W → W)) DFunLike.coe_injective
-  Nat.card_pos_iff.mpr ⟨⟨Iso.refl⟩, inferInstance⟩
+  natCard_iso_self_pos F
 
 /-- On a finite vertex type `W`, `(⊤ : SimpleGraph W).copyCount F * Nat.card (F ≃g F) = |W|!`. -/
 theorem copyCount_top_mul_card_aut {W : Type*} [Fintype W] (F : SimpleGraph W) :
     (⊤ : SimpleGraph W).copyCount F * Nat.card (F ≃g F) = (Nat.card W).factorial := by
   rw [copyCount_mul_card_aut_eq_card_copy, show Nat.card (Copy F (⊤ : SimpleGraph W)) =
       Nat.card {φ : F →g (⊤ : SimpleGraph W) // Function.Injective φ} from Nat.card_congr
-      ⟨fun c ↦ ⟨c.toHom, c.injective'⟩, fun φ ↦ ⟨φ.1, φ.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
+      ⟨fun c ↦ ⟨c.toHom, c.injective'⟩, fun φ ↦ ⟨φ.val, φ.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
     card_injective_hom_top, Nat.descFactorial_self]
 
 /-- **Exact expected unlabeled copy count** in `G(V, p)`:
@@ -486,7 +491,7 @@ theorem integral_copyCount_binomialRandom {V W : Type*} [Fintype V] [Finite W]
       ((Fintype.card V).descFactorial (Nat.card W) : ℝ) / (Nat.card (F ≃g F) : ℝ) *
         (p : ℝ) ^ F.edgeSet.ncard := by
   cases nonempty_fintype W
-  have haut_pos : (0 : ℝ) < (Nat.card (F ≃g F) : ℝ) := Nat.cast_pos.mpr (card_aut_pos F)
+  have haut_pos : (0 : ℝ) < (Nat.card (F ≃g F) : ℝ) := Nat.cast_pos.mpr (natCard_iso_self_pos F)
   have hhm : (∫ G, (G.copyCount F : ℝ) ∂G(V, p)) * (Nat.card (F ≃g F) : ℝ) =
       ((Fintype.card V).descFactorial (Fintype.card W) : ℝ) * (p : ℝ) ^ F.edgeSet.ncard := by
     rw [← integral_mul_const, show (fun G : SimpleGraph V ↦ (G.copyCount F : ℝ) *
@@ -501,7 +506,7 @@ theorem integral_copyCount_binomialRandom_pos {V W : Type*} [Fintype V] [Finite 
     (hWV : Nat.card W ≤ Fintype.card V) : 0 < ∫ G, (G.copyCount F : ℝ) ∂G(V, p) := by
   rw [integral_copyCount_binomialRandom]
   exact mul_pos (div_pos (Nat.cast_pos.mpr (Nat.descFactorial_pos.mpr hWV))
-    (Nat.cast_pos.mpr (card_aut_pos F))) (pow_pos hp _)
+    (Nat.cast_pos.mpr (natCard_iso_self_pos F))) (pow_pos hp _)
 
 /-- **Comparison between $\Psi_F(|V|, p)$ and $\mathbb{E}_{V, p}[X_F]$**: whenever
 `|V(F)| ≤ |V|`, $\Psi_F(|V|, p) \le |V(F)|^{|V(F)|} |\mathrm{Aut}(F)|\,\mathbb{E}[X_F]$. -/
@@ -511,11 +516,12 @@ theorem subgraphPsi_le_mul_integral_copyCount {V W : Type*} [Fintype V] [Finite 
       ((Nat.card W : ℝ) ^ Nat.card W * (Nat.card (F ≃g F) : ℝ)) *
         ∫ G, (G.copyCount F : ℝ) ∂G(V, p) := by
   rw [subgraphPsi_def, integral_copyCount_binomialRandom]
-  have haut_ne : (Nat.card (F ≃g F) : ℝ) ≠ 0 := (Nat.cast_pos.mpr (card_aut_pos F)).ne'
+  have haut_ne : (Nat.card (F ≃g F) : ℝ) ≠ 0 := (Nat.cast_pos.mpr (natCard_iso_self_pos F)).ne'
   have hreal : ((Fintype.card V : ℝ) ^ Nat.card W) ≤
       (Nat.card W : ℝ) ^ Nat.card W * ((Fintype.card V).descFactorial (Nat.card W) : ℝ) := by
     exact_mod_cast pow_le_pow_mul_descFactorial _ _ _ le_rfl hWV
-  exact (mul_le_mul_of_nonneg_right hreal (pow_nonneg p.2.1 _)).trans_eq (by field_simp [haut_ne])
+  exact (mul_le_mul_of_nonneg_right hreal (pow_nonneg p.property.1 _)).trans_eq
+      (by field_simp [haut_ne])
 
 /-- The finset of all subgraphs `F'` of `⊤ : SimpleGraph V` isomorphic to `F`. -/
 noncomputable def copySubgraphs (V : Type*) [Fintype V] {W : Type*} (F : SimpleGraph W) :
@@ -580,7 +586,7 @@ theorem copyCount_eq_jansonCount {V W : Type*} [Fintype V] (F : SimpleGraph W)
   classical
   have hcount : G.copyCount F = #((copySubgraphs V F).filter fun F' ↦
       (subgraphEdgeFinset F' : Set (Sym2 V)) ⊆ G.edgeSet) := by
-    rw [copyCount]
+    rw [copyCount, Fintype.card_subtype]
     refine Finset.card_bij (fun G' _ ↦ toTopSubgraph G') (fun G' hG' ↦ Finset.mem_filter.mpr
       ⟨mem_copySubgraphs.mpr (Finset.mem_filter.mp hG').2, by
         rw [coe_subgraphEdgeFinset]; exact fun _ he ↦ G'.edgeSet_subset he⟩)
@@ -611,7 +617,7 @@ private lemma card_copySubgraphs_mul_aut {V W : Type*} [Fintype V] [Finite W]
   cases nonempty_fintype W
   rw [card_copySubgraphs_eq, copyCount_mul_card_aut_eq_card_copy, show Nat.card (Copy F (⊤ :
       SimpleGraph V)) = Nat.card {ψ : F →g (⊤ : SimpleGraph V) // Function.Injective ψ} from
-      Nat.card_congr ⟨fun c ↦ ⟨c.toHom, c.injective'⟩, fun ψ ↦ ⟨ψ.1, ψ.2⟩,
+      Nat.card_congr ⟨fun c ↦ ⟨c.toHom, c.injective'⟩, fun ψ ↦ ⟨ψ.val, ψ.property⟩,
         fun _ ↦ rfl, fun _ ↦ rfl⟩,
     card_injective_hom_top, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
 
@@ -670,16 +676,16 @@ private noncomputable def copyIsoOfMem {V W : Type*} [Fintype V] {F : SimpleGrap
 
 private noncomputable def copyEmbeddingOfMem {V W : Type*} [Fintype V] {F : SimpleGraph W}
     {F' : (⊤ : SimpleGraph V).Subgraph} (hF' : F' ∈ copySubgraphs V F) : W ↪ V :=
-  ⟨fun w ↦ (copyIsoOfMem hF' w).1, fun _ _ h ↦ (copyIsoOfMem hF').injective (Subtype.ext h)⟩
+  ⟨fun w ↦ (copyIsoOfMem hF' w).val, fun _ _ h ↦ (copyIsoOfMem hF').injective (Subtype.ext h)⟩
 
 private lemma copyEmbeddingOfMem_apply {V W : Type*} [Fintype V] {F : SimpleGraph W}
     {F' : (⊤ : SimpleGraph V).Subgraph} (hF' : F' ∈ copySubgraphs V F) (w : W) :
-    copyEmbeddingOfMem hF' w = (copyIsoOfMem hF' w).1 := rfl
+    copyEmbeddingOfMem hF' w = (copyIsoOfMem hF' w).val := rfl
 
 private lemma range_copyEmbeddingOfMem {V W : Type*} [Fintype V] {F : SimpleGraph W}
     {F' : (⊤ : SimpleGraph V).Subgraph} (hF' : F' ∈ copySubgraphs V F) :
     Set.range (copyEmbeddingOfMem hF') = F'.verts := by
-  ext v; refine ⟨fun ⟨w, hw⟩ ↦ hw ▸ (copyIsoOfMem hF' w).2,
+  ext v; refine ⟨fun ⟨w, hw⟩ ↦ hw ▸ (copyIsoOfMem hF' w).property,
     fun hv ↦ ⟨(copyIsoOfMem hF').symm ⟨v, hv⟩, by rw [copyEmbeddingOfMem_apply]; simp⟩⟩
 
 private lemma copyEmbeddingOfMem_adj_iff {V W : Type*} [Fintype V] {F : SimpleGraph W}
@@ -751,12 +757,12 @@ private lemma eq_of_comp_equivFinOfCardEq {V W : Type*} [Fintype W] [DecidableEq
     (h₁ : Fintype.card {y : W // y ∉ Finset.univ.image f₁} = Fintype.card W - #S)
     (h₂ : Fintype.card {y : W // y ∉ Finset.univ.image f₂} = Fintype.card W - #S)
     {ψ₁ ψ₂ : W → V}
-    (hg : (fun i : Fin (Fintype.card W - #S) ↦ ψ₁ ((Fintype.equivFinOfCardEq h₁).symm i).1) =
-      (fun i : Fin (Fintype.card W - #S) ↦ ψ₂ ((Fintype.equivFinOfCardEq h₂).symm i).1))
+    (hg : (fun i : Fin (Fintype.card W - #S) ↦ ψ₁ ((Fintype.equivFinOfCardEq h₁).symm i).val) =
+      (fun i : Fin (Fintype.card W - #S) ↦ ψ₂ ((Fintype.equivFinOfCardEq h₂).symm i).val))
     {y : W} (hy : y ∉ Finset.univ.image f₁) : ψ₁ y = ψ₂ y := by
   subst hf; have hval := congr_fun hg (Fintype.equivFinOfCardEq h₁ ⟨y, hy⟩)
-  change ψ₁ ((Fintype.equivFinOfCardEq h₁).symm (Fintype.equivFinOfCardEq h₁ ⟨y, hy⟩)).1 =
-    ψ₂ ((Fintype.equivFinOfCardEq h₁).symm (Fintype.equivFinOfCardEq h₁ ⟨y, hy⟩)).1 at hval
+  change ψ₁ ((Fintype.equivFinOfCardEq h₁).symm (Fintype.equivFinOfCardEq h₁ ⟨y, hy⟩)).val =
+    ψ₂ ((Fintype.equivFinOfCardEq h₁).symm (Fintype.equivFinOfCardEq h₁ ⟨y, hy⟩)).val at hval
   rwa [Equiv.symm_apply_apply] at hval
 
 private lemma card_overlap_fiber_general_le {V W : Type*} [Fintype V] [Fintype W]
@@ -767,15 +773,15 @@ private lemma card_overlap_fiber_general_le {V W : Type*} [Fintype V] [Fintype W
   classical
   let F := (Finset.univ : Finset ((W ↪ V) × (W ↪ V))).filter
     fun q ↦ (Finset.univ.filter fun x : W ↦ q.1 x ∈ Finset.univ.image q.2) = S
-  have hmatch : ∀ q : {q // q ∈ F}, ∀ x : S, q.1.1 x.1 ∈ Set.range q.1.2 := fun q x ↦ by
-    have hx : x.1 ∈ Finset.univ.filter (fun w : W ↦ q.1.1 w ∈ Finset.univ.image q.1.2) := by
-      rw [(Finset.mem_filter.mp q.2).2]; exact x.2
+  have hmatch : ∀ q : {q // q ∈ F}, ∀ x : S, q.val.1 x.val ∈ Set.range q.val.2 := fun q x ↦ by
+    have hx : x.val ∈ Finset.univ.filter (fun w : W ↦ q.val.1 w ∈ Finset.univ.image q.val.2) := by
+      rw [(Finset.mem_filter.mp q.property).2]; exact x.property
     obtain ⟨y, _, hy⟩ := Finset.mem_image.mp (Finset.mem_filter.mp hx).2; exact ⟨y, hy⟩
   let fOf : {q // q ∈ F} → (S → W) := fun q x ↦ Classical.choose (hmatch q x)
-  have hfOf_spec : ∀ (q : {q // q ∈ F}) (x : S), q.1.2 (fOf q x) = q.1.1 x.1 :=
+  have hfOf_spec : ∀ (q : {q // q ∈ F}) (x : S), q.val.2 (fOf q x) = q.val.1 x.val :=
     fun q x ↦ Classical.choose_spec (hmatch q x)
   have hfOf_inj : ∀ (q : {q // q ∈ F}), Function.Injective (fOf q) := fun q x₁ x₂ h ↦
-    Subtype.ext (q.1.1.injective (by rw [← hfOf_spec q x₁, ← hfOf_spec q x₂, h]))
+    Subtype.ext (q.val.1.injective (by rw [← hfOf_spec q x₁, ← hfOf_spec q x₂, h]))
   have hcard_compl : ∀ q, Fintype.card {y : W // y ∉ Finset.univ.image (fOf q)} =
       Fintype.card W - #S := fun q ↦ by
     have himg : #(Finset.univ.image (fOf q)) = #S := by
@@ -784,15 +790,15 @@ private lemma card_overlap_fiber_general_le {V W : Type*} [Fintype V] [Fintype W
         (fun y ↦ y ∉ Finset.univ.image (fOf q)) = Finset.univ \ Finset.univ.image (fOf q) by
       ext y; simp, Finset.card_sdiff, Finset.inter_univ, Finset.card_univ]
   let Φ : {q // q ∈ F} → (W → V) × (S → W) × (Fin (Fintype.card W - #S) → V) := fun q ↦
-    (q.1.1, fOf q, fun i ↦ q.1.2 ((Fintype.equivFinOfCardEq (hcard_compl q)).symm i).1)
+    (q.val.1, fOf q, fun i ↦ q.val.2 ((Fintype.equivFinOfCardEq (hcard_compl q)).symm i).val)
   have hΦ_inj : Function.Injective Φ := fun q₁ q₂ hΦ ↦ by
-    have h1 : (q₁.1.1 : W → V) = (q₂.1.1 : W → V) := congrArg Prod.fst hΦ
+    have h1 : (q₁.val.1 : W → V) = (q₂.val.1 : W → V) := congrArg Prod.fst hΦ
     have h2 : fOf q₁ = fOf q₂ := congrArg (fun t ↦ t.2.1) hΦ
     have h3 := congrArg (fun t ↦ t.2.2) hΦ
     apply Subtype.ext; apply Prod.ext (DFunLike.ext' h1); apply DFunLike.ext; intro y
     by_cases hy : y ∈ Finset.univ.image (fOf q₁)
     · obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hy
-      rw [hfOf_spec q₁ x, h2, hfOf_spec q₂ x]; exact congr_fun h1 x.1
+      rw [hfOf_spec q₁ x, h2, hfOf_spec q₂ x]; exact congr_fun h1 x.val
     · exact eq_of_comp_equivFinOfCardEq h2 _ _ h3 hy
   have hcard := Fintype.card_le_of_injective Φ hΦ_inj
   simp only [Fintype.card_coe, Fintype.card_prod, Fintype.card_fun, Fintype.card_fin] at hcard
@@ -836,10 +842,10 @@ private lemma variance_copyCount_eq_sum {V W : Type*} [Fintype V] [Finite W]
   have hdiag : ∑ F' ∈ s, (G(V, p)).real (A F') * (1 - (G(V, p)).real (A F')) =
       ∑ F' ∈ s, term F' F' := Finset.sum_congr rfl fun F' hF' ↦ by
     have hnd : ¬ Disjoint (B F') (B F') := by
-      rw [Finset.disjoint_self_iff_empty, ← ne_eq, ← Finset.nonempty_iff_ne_empty,
+      rw [Finset.disjoint_self_iff_empty, ← ne_eq, Finset.ne_empty_iff_nonempty,
         ← Finset.card_pos, card_subgraphEdgeFinset_of_mem hF']
       exact (Set.ncard_pos (Set.toFinite F.edgeSet)).mpr hF
-    simp only [term]; rw [ite_eq_left hnd, hP1 F' hF', Finset.union_idempotent,
+    simp only [term]; rw [ite_eq_left hnd, hP1 F' hF', Finset.union_self,
       card_subgraphEdgeFinset_of_mem hF', two_mul, pow_add]; ring
   have hoff : (∑ F'₁ ∈ s, ∑ F'₂ ∈ s with F'₂ ≠ F'₁,
         ((G(V, p)).real (A F'₁ ∩ A F'₂) - (G(V, p)).real (A F'₁) * (G(V, p)).real (A F'₂))) =
@@ -867,16 +873,16 @@ theorem variance_copyCount_binomialRandom_le {V W : Type*} [Fintype V] [Finite W
         subgraphPhi F (Fintype.card V) (p : ℝ) := by
   classical
   cases nonempty_fintype W
-  rcases eq_or_lt_of_le p.2.1 with hp0 | hp_pos
+  rcases eq_or_lt_of_le p.property.1 with hp0 | hp_pos
   · rw [show p = 0 from Subtype.ext hp0.symm, binomialRandom_zero, variance_dirac,
       show ((0 : unitInterval) : ℝ) = 0 from rfl, subgraphPhi_zero_right, div_zero]
-  · rcases eq_or_lt_of_le p.2.2 with hp1 | _
+  · rcases eq_or_lt_of_le p.property.2 with hp1 | _
     · rw [show p = 1 from Subtype.ext hp1, binomialRandom_one, variance_dirac]; simp
     · rcases Nat.eq_zero_or_pos (Fintype.card V) with hV0 | hV_pos
       · have : IsEmpty V := Fintype.card_eq_zero_iff.mp hV0
         rw [binomialRandom_of_subsingleton, variance_dirac]
         exact div_nonneg (mul_nonneg (mul_nonneg (subgraphVarianceConst_nonneg F) (sq_nonneg _))
-          (sub_nonneg.mpr p.2.2)) (subgraphPhi_nonneg F _ p.2.1)
+          (sub_nonneg.mpr p.property.2)) (subgraphPhi_nonneg F _ p.property.1)
       · have hPhi_pos := subgraphPhi_pos hF hV_pos hp_pos
         have hn_pos : (0 : ℝ) < (Fintype.card V : ℝ) := Nat.cast_pos.mpr hV_pos
         let s := copySubgraphs V F; let B := subgraphEdgeFinset (V := V)
@@ -916,21 +922,21 @@ theorem variance_copyCount_binomialRandom_le {V W : Type*} [Fintype V] [Finite W
             let T := (Finset.univ : Finset ((W ↪ V) × (W ↪ V))).filter
               fun p' ↦ (Finset.univ.filter fun x : W ↦ p'.1 x ∈ Finset.univ.image p'.2) = S
             let g : {q // q ∈ P.filter fun q ↦ HOf q = H} → {p' // p' ∈ T} := fun q ↦
-              let hq12 := (hHOf_eq q.1 q.2).choose
+              let hq12 := (hHOf_eq q.val q.property).choose
               ⟨(copyEmbeddingOfMem hq12.1, copyEmbeddingOfMem hq12.2), Finset.mem_filter.mpr
                 ⟨Finset.mem_univ _, by
                   ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
                     S, Set.Finite.mem_toFinset]
                   have hx : (∃ a, copyEmbeddingOfMem hq12.2 a = copyEmbeddingOfMem hq12.1 x) ↔
-                      x ∈ (intersectionSubgraph q.1.1 q.1.2 hq12.1 hq12.2).verts := by
+                      x ∈ (intersectionSubgraph q.val.1 q.val.2 hq12.1 hq12.2).verts := by
                     change copyEmbeddingOfMem hq12.1 x ∈ Set.range (copyEmbeddingOfMem hq12.2) ↔ _
                     rw [intersectionSubgraph_verts_eq hq12.1 hq12.2, Set.mem_ofPred_eq]; rfl
-                  rwa [(hHOf_eq q.1 q.2).choose_spec] at hx⟩⟩
+                  rwa [(hHOf_eq q.val q.property).choose_spec] at hx⟩⟩
             have hg_inj : Function.Injective g := fun q₁ q₂ hg ↦ Subtype.ext (Prod.ext
-              (copyEmbeddingOfMem_injective (hHOf_eq q₁.1 q₁.2).choose.1
-                (hHOf_eq q₂.1 q₂.2).choose.1 (congrArg (Prod.fst ∘ Subtype.val) hg))
-              (copyEmbeddingOfMem_injective (hHOf_eq q₁.1 q₁.2).choose.2
-                (hHOf_eq q₂.1 q₂.2).choose.2 (congrArg (Prod.snd ∘ Subtype.val) hg)))
+              (copyEmbeddingOfMem_injective (hHOf_eq q₁.val q₁.property).choose.1
+                (hHOf_eq q₂.val q₂.property).choose.1 (congrArg (Prod.fst ∘ Subtype.val) hg))
+              (copyEmbeddingOfMem_injective (hHOf_eq q₁.val q₁.property).choose.2
+                (hHOf_eq q₂.val q₂.property).choose.2 (congrArg (Prod.snd ∘ Subtype.val) hg)))
             exact (by simpa only [Fintype.card_coe] using Fintype.card_le_of_injective g hg_inj :
               #(P.filter fun q ↦ HOf q = H) ≤ #T).trans (card_overlap_fiber_general_le S)
           have heach_le : ∀ q ∈ P.filter (fun q ↦ HOf q = H), (p : ℝ) ^ #(B q.1 ∪ B q.2) -
@@ -947,10 +953,11 @@ theorem variance_copyCount_binomialRandom_le {V W : Type*} [Fintype V] [Finite W
                 (2 * F.edgeSet.ncard - H.edgeSet.ncard) * (1 - (p : ℝ) ^ H.edgeSet.ncard) by
               rw [hunion, mul_sub, mul_one, ← pow_add,
                 Nat.sub_add_cancel (by have := ncard_edgeSet_subgraph_le H; omega)]]
-            exact (mul_le_mul_of_nonneg_left ((one_sub_pow_le_nat_mul_one_sub p.2.1 p.2.2
+            exact (mul_le_mul_of_nonneg_left
+                ((one_sub_pow_le_nat_mul_one_sub p.property.1 p.property.2
               H.edgeSet.ncard).trans (mul_le_mul_of_nonneg_right
-                (Nat.cast_le.mpr (ncard_edgeSet_subgraph_le H)) (sub_nonneg.mpr p.2.2)))
-              (pow_nonneg p.2.1 _)).trans_eq (by ring)
+                (Nat.cast_le.mpr (ncard_edgeSet_subgraph_le H)) (sub_nonneg.mpr p.property.2)))
+              (pow_nonneg p.property.1 _)).trans_eq (by ring)
           have hdiv_le : (Fintype.card V : ℝ) ^ (2 * Fintype.card W - H.verts.ncard) *
                 (p : ℝ) ^ (2 * F.edgeSet.ncard - H.edgeSet.ncard) ≤
               (subgraphPsi F (Fintype.card V) (p : ℝ)) ^ 2 /
@@ -976,7 +983,7 @@ theorem variance_copyCount_binomialRandom_le {V W : Type*} [Fintype V] [Finite W
             rw [Nat.card_eq_fintype_card]; exact_mod_cast hfiber_card
           exact (mul_le_mul_of_nonneg_right hcr (by positivity)).trans (le_of_eq_of_le (by ring)
             (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hdiv_le (by positivity))
-              (sub_nonneg.mpr p.2.2)))
+              (sub_nonneg.mpr p.property.2)))
         refine (Finset.sum_le_sum hterm_le).trans_eq ?_
         rw [← Finset.sum_mul, ← Finset.sum_mul, ← Finset.mul_sum, subgraphVarianceConst_def]; ring
 
@@ -1003,7 +1010,7 @@ theorem subgraphVarianceIntegralConst_def {W : Type*} [Finite W] (F : SimpleGrap
 theorem subgraphVarianceIntegralConst_pos {W : Type*} [Finite W] {F : SimpleGraph W}
     (hF : F.edgeSet.Nonempty) : 0 < subgraphVarianceIntegralConst F := by
   rw [subgraphVarianceIntegralConst]
-  have hW := two_le_natCard_of_edgeSet_nonempty hF; have haut := card_aut_pos F
+  have hW := two_le_natCard_of_edgeSet_nonempty hF; have haut := natCard_iso_self_pos F
   positivity [subgraphVarianceConst_pos hF]
 
 /-- **Copy-count variance upper bound in $\mathbb{E}[X_F]^2$ form with $(1 - p)$ factor**. -/
@@ -1016,7 +1023,7 @@ theorem variance_copyCount_binomialRandom_le_one_sub_mul_integral_sq {V W : Type
   have hpsi_sq : (subgraphPsi F (Fintype.card V) (p : ℝ)) ^ 2 ≤
       ((Nat.card W : ℝ) ^ Nat.card W * (Nat.card (F ≃g F) : ℝ)) ^ 2 *
         (∫ G, (G.copyCount F : ℝ) ∂G(V, p)) ^ 2 :=
-    (pow_le_pow_left₀ (subgraphPsi_nonneg F _ p.2.1)
+    (pow_le_pow_left₀ (subgraphPsi_nonneg F _ p.property.1)
       (subgraphPsi_le_mul_integral_copyCount p F hWV) 2).trans_eq (by ring)
   refine (variance_copyCount_binomialRandom_le (V := V) hF p).trans ?_
   simpa [mul_div_assoc] using div_le_div_of_nonneg_right (show subgraphVarianceConst F *
@@ -1024,8 +1031,8 @@ theorem variance_copyCount_binomialRandom_le_one_sub_mul_integral_sq {V W : Type
       subgraphVarianceIntegralConst F * (∫ G, (G.copyCount F : ℝ) ∂G(V, p)) ^ 2 * (1 - (p : ℝ)) by
     rw [subgraphVarianceIntegralConst]
     exact (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hpsi_sq
-      (subgraphVarianceConst_nonneg F)) (sub_nonneg.mpr p.2.2)).trans_eq (by ring))
-    (subgraphPhi_nonneg F _ p.2.1)
+      (subgraphVarianceConst_nonneg F)) (sub_nonneg.mpr p.property.2)).trans_eq (by ring))
+    (subgraphPhi_nonneg F _ p.property.1)
 
 /-- **Copy-count variance upper bound in $\mathbb{E}[X_F]^2$ form**. -/
 theorem variance_copyCount_binomialRandom_le_integral_sq {V W : Type*}
@@ -1035,9 +1042,9 @@ theorem variance_copyCount_binomialRandom_le_integral_sq {V W : Type*}
       subgraphVarianceIntegralConst F * (∫ G, (G.copyCount F : ℝ) ∂G(V, p)) ^ 2 /
         subgraphPhi F (Fintype.card V) (p : ℝ) := by
   refine (variance_copyCount_binomialRandom_le_one_sub_mul_integral_sq hF hWV p).trans ?_
-  exact div_le_div_of_nonneg_right ((mul_le_mul_of_nonneg_left (sub_le_self 1 p.2.1)
+  exact div_le_div_of_nonneg_right ((mul_le_mul_of_nonneg_left (sub_le_self 1 p.property.1)
     (mul_nonneg (subgraphVarianceIntegralConst_pos hF).le (sq_nonneg _))).trans_eq (mul_one _))
-    (subgraphPhi_nonneg F _ p.2.1)
+    (subgraphPhi_nonneg F _ p.property.1)
 
 private lemma copySubgraphs_disjoint_verts_card {V W : Type*} [Fintype V] [Finite W]
     {F : SimpleGraph W} {F'₁ : (⊤ : SimpleGraph V).Subgraph} (h₁ : F'₁ ∈ copySubgraphs V F) :
@@ -1052,18 +1059,19 @@ private lemma copySubgraphs_disjoint_verts_card {V W : Type*} [Fintype V] [Finit
   have hcard_s : Nat.card {F'₂ : (⊤ : SimpleGraph V).Subgraph //
       F'₂ ∈ copySubgraphs V F ∧ Disjoint F'₁.verts F'₂.verts} = #sDisj := by
     rw [← Fintype.card_coe sDisj, ← Nat.card_eq_fintype_card]
-    exact Nat.card_congr ⟨fun x ↦ ⟨x.1, Finset.mem_filter.mpr x.2⟩,
-      fun x ↦ ⟨x.1, Finset.mem_filter.mp x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    exact Nat.card_congr ⟨fun x ↦ ⟨x.val, Finset.mem_filter.mpr x.property⟩,
+      fun x ↦ ⟨x.val, Finset.mem_filter.mp x.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   let toU (F'₂ : (⊤ : SimpleGraph V).Subgraph) : (⊤ : SimpleGraph U).Subgraph :=
-    ⟨{x : U | x.1 ∈ F'₂.verts}, fun x y ↦ F'₂.Adj x.1 y.1,
+    ⟨{x : U | x.val ∈ F'₂.verts}, fun x y ↦ F'₂.Adj x.val y.val,
       fun h heq ↦ F'₂.adj_sub h (congrArg Subtype.val heq),
       fun h ↦ F'₂.edge_vert h, ⟨fun _ _ h ↦ F'₂.adj_symm h⟩⟩
   have hbij : #sDisj = #(copySubgraphs U F) := by
     refine Finset.card_bij (fun F'₂ _ ↦ toU F'₂) (fun F'₂ hF'₂ ↦ ?_) (fun F'₂a ha F'₂b hb heq ↦ ?_)
       (fun K hK ↦ ?_)
     · have hm := Finset.mem_filter.mp hF'₂; obtain ⟨e⟩ := mem_copySubgraphs.mp hm.1
-      exact mem_copySubgraphs.mpr ⟨e.trans ⟨⟨fun v ↦ ⟨⟨v.1, fun h ↦ Set.disjoint_left.mp hm.2 h
-        v.2⟩, v.2⟩, fun v ↦ ⟨v.1.1, v.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩, Iff.rfl⟩⟩
+      exact mem_copySubgraphs.mpr ⟨e.trans ⟨⟨fun v ↦ ⟨⟨v.val, fun h ↦ Set.disjoint_left.mp hm.2 h
+        v.property⟩, v.property⟩, fun v ↦ ⟨v.val.val, v.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
+            Iff.rfl⟩⟩
     · have hda := (Finset.mem_filter.mp ha).2; have hdb := (Finset.mem_filter.mp hb).2
       refine Subgraph.ext (Set.ext fun x ↦ ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩)
         (funext fun x ↦ funext fun y ↦ propext ⟨fun hxy ↦ ?_, fun hxy ↦ ?_⟩)
@@ -1085,24 +1093,25 @@ private lemma copySubgraphs_disjoint_verts_card {V W : Type*} [Fintype V] [Finit
         fun ⟨ha, _, hab⟩ ↦ ⟨⟨_, ha⟩, K.edge_vert hab, rfl⟩,
         ⟨fun _ _ ⟨ha, hb, hab⟩ ↦ ⟨hb, ha, K.adj_symm hab⟩⟩⟩
       have hdisj : Disjoint F'₁.verts F'₂.verts :=
-        Set.disjoint_left.mpr fun _ h1 ⟨u, _, hu⟩ ↦ u.2 (hu ▸ h1)
+        Set.disjoint_left.mpr fun _ h1 ⟨u, _, hu⟩ ↦ u.property (hu ▸ h1)
       let inv : F'₂.verts → K.verts := fun x ↦
-        let hx1 : x.1 ∉ F'₁.verts := fun h ↦ Set.disjoint_left.mp hdisj h x.2
-        ⟨(⟨x.1, hx1⟩ : U), by
-          obtain ⟨u, hu, heq⟩ := x.2
-          exact (show u = (⟨x.1, hx1⟩ : U) from Subtype.ext heq) ▸ hu⟩
+        let hx1 : x.val ∉ F'₁.verts := fun h ↦ Set.disjoint_left.mp hdisj h x.property
+        ⟨(⟨x.val, hx1⟩ : U), by
+          obtain ⟨u, hu, heq⟩ := x.property
+          exact (show u = (⟨x.val, hx1⟩ : U) from Subtype.ext heq) ▸ hu⟩
       let e' : K.coe ≃g F'₂.coe :=
-        ⟨⟨fun x ↦ ⟨x.1.1, ⟨x.1, x.2, rfl⟩⟩, inv,
+        ⟨⟨fun x ↦ ⟨x.val.val, ⟨x.val, x.property, rfl⟩⟩, inv,
           fun _ ↦ Subtype.ext (Subtype.ext rfl), fun _ ↦ Subtype.ext rfl⟩,
-          fun {a b} ↦ show (∃ ha : a.1.1 ∉ F'₁.verts,
-            ∃ hb : b.1.1 ∉ F'₁.verts, K.Adj ⟨a.1.1, ha⟩ ⟨b.1.1, hb⟩) ↔ K.Adj a.1 b.1 from
-            ⟨fun ⟨_, _, h⟩ ↦ h, fun h ↦ ⟨a.1.2, b.1.2, h⟩⟩⟩
+          fun {a b} ↦ show (∃ ha : a.val.val ∉ F'₁.verts,
+            ∃ hb : b.val.val ∉ F'₁.verts, K.Adj ⟨a.val.val, ha⟩ ⟨b.val.val, hb⟩) ↔
+                K.Adj a.val b.val from
+            ⟨fun ⟨_, _, h⟩ ↦ h, fun h ↦ ⟨a.val.property, b.val.property, h⟩⟩⟩
       refine ⟨F'₂, Finset.mem_filter.mpr ⟨mem_copySubgraphs.mpr ⟨e.trans e'⟩, hdisj⟩, ?_⟩
       ext x y
       · simp only [toU, F'₂, Set.mem_ofPred_eq, Set.mem_image, Subtype.exists]
         exact ⟨fun ⟨a, ha, haK, hax⟩ ↦ (Subtype.ext hax : (⟨a, ha⟩ : U) = x) ▸ haK,
-          fun hx ↦ ⟨x.1, x.2, hx, rfl⟩⟩
-      · exact ⟨fun ⟨_, _, h⟩ ↦ h, fun h ↦ ⟨x.2, y.2, h⟩⟩
+          fun hx ↦ ⟨x.val, x.property, hx, rfl⟩⟩
+      · exact ⟨fun ⟨_, _, h⟩ ↦ h, fun h ↦ ⟨x.property, y.property, h⟩⟩
   rw [hcard_s, hbij, card_copySubgraphs_mul_aut (V := U) F]; obtain ⟨e₁⟩ := mem_copySubgraphs.mp h₁
   rw [show Fintype.card U = Fintype.card V - Fintype.card W by
       rw [Fintype.card_subtype, show (Finset.univ : Finset V).filter (fun x ↦ x ∉ F'₁.verts) =
@@ -1134,7 +1143,7 @@ theorem jansonDeltaBar_copySubgraphs_le {V W : Type*} [Fintype V] [Finite W]
         simp_rw [← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by split_ifs <;> ring]
     refine add_le_add le_rfl ?_
-    have haut_pos : (0 : ℝ) < (Nat.card (F ≃g F) : ℝ) := Nat.cast_pos.mpr (card_aut_pos F)
+    have haut_pos : (0 : ℝ) < (Nat.card (F ≃g F) : ℝ) := Nat.cast_pos.mpr (natCard_iso_self_pos F)
     have hdesc_pos : (0 : ℝ) < ((Fintype.card V).descFactorial (Nat.card W) : ℝ) :=
       Nat.cast_pos.mpr (Nat.descFactorial_pos.mpr hWV)
     have hrow_le : ∀ F'₁ ∈ s, (∑ F'₂ ∈ s, if ¬ Disjoint (B F'₁) (B F'₂) then
@@ -1162,14 +1171,14 @@ theorem jansonDeltaBar_copySubgraphs_le {V W : Type*} [Fintype V] [Finite W]
                 Disjoint F'₁.verts F'₂.verts) = Nat.card {F'₂ : (⊤ : SimpleGraph V).Subgraph //
                 F'₂ ∈ copySubgraphs V F ∧ Disjoint F'₁.verts F'₂.verts} by
             rw [← Fintype.card_coe, ← Nat.card_eq_fintype_card]
-            exact Nat.card_congr ⟨fun x ↦ ⟨x.1, Finset.mem_filter.mp x.2⟩,
-              fun x ↦ ⟨x.1, Finset.mem_filter.mpr x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩]
+            exact Nat.card_congr ⟨fun x ↦ ⟨x.val, Finset.mem_filter.mp x.property⟩,
+              fun x ↦ ⟨x.val, Finset.mem_filter.mpr x.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩]
           exact copySubgraphs_disjoint_verts_card hF'₁)
       have hs_r : (#s : ℝ) = ((Fintype.card V).descFactorial (Nat.card W) : ℝ) /
           (Nat.card (F ≃g F) : ℝ) := by
         rw [eq_div_iff haut_pos.ne']; exact_mod_cast card_copySubgraphs_mul_aut (V := V) F
       rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
-      refine mul_le_mul_of_nonneg_right (hcard_row_r.trans_eq ?_) (pow_nonneg p.2.1 _)
+      refine mul_le_mul_of_nonneg_right (hcard_row_r.trans_eq ?_) (pow_nonneg p.property.1 _)
       rw [hdisj_r, hs_r]; field_simp [haut_pos.ne', hdesc_pos.ne']
     have hE_eq : ∫ G, (G.copyCount F : ℝ) ∂G(V, p) = (#s : ℝ) * (p : ℝ) ^ F.edgeSet.ncard := by
       rw [integral_copyCount_eq_jansonMean, jansonMean_eq_sum_pow p hBsub,
@@ -1239,7 +1248,7 @@ theorem binomialRandom_real_copyCount_le_janson {V W : Type*} [Fintype V] [Finit
   classical
   cases nonempty_fintype W
   by_cases hF : F.edgeSet.Nonempty
-  · rcases eq_or_lt_of_le p.2.1 with hp0 | hp_pos
+  · rcases eq_or_lt_of_le p.property.1 with hp0 | hp_pos
     · rw [show p = 0 from Subtype.ext hp0.symm, show ∫ G', (G'.copyCount F : ℝ) ∂G(V, 0) = 0 by
         rw [integral_copyCount_binomialRandom]
         simp [((Set.ncard_pos (Set.toFinite F.edgeSet)).mpr hF).ne']]
@@ -1446,9 +1455,9 @@ theorem exists_nontrivial_subgraphVariance_fin_three_witness :
       copySubgraphs_completeGraph_fin_three, Finset.sum_singleton, Finset.sum_singleton,
       ite_eq_left (show ¬ Disjoint (subgraphEdgeFinset (⊤ : (⊤ : SimpleGraph (Fin 3)).Subgraph))
         (subgraphEdgeFinset (⊤ : (⊤ : SimpleGraph (Fin 3)).Subgraph)) by
-        rw [Finset.disjoint_self_iff_empty, ← ne_eq, ← Finset.nonempty_iff_ne_empty,
+        rw [Finset.disjoint_self_iff_empty, ← ne_eq, Finset.ne_empty_iff_nonempty,
           ← Finset.card_pos, card_subgraphEdgeFinset_of_mem htop_mem, heK3]; decide),
-      Finset.union_idempotent, card_subgraphEdgeFinset_of_mem htop_mem, heK3]; norm_num [half]
+      Finset.union_self, card_subgraphEdgeFinset_of_mem htop_mem, heK3]; norm_num [half]
   · rw [show {G : SimpleGraph (Fin 3) | (G.copyCount (completeGraph (Fin 3)) : ℝ) ≤ 0} =
         ({(⊤ : SimpleGraph (Fin 3))} : Set (SimpleGraph (Fin 3)))ᶜ by
         ext G; simp only [Set.mem_ofPred_eq, Set.mem_compl_iff, Set.mem_singleton_iff]

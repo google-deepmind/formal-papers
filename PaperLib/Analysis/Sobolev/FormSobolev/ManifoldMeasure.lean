@@ -45,6 +45,11 @@ continuous Riemannian manifold `(M, g)`:
   `TauCeti.riemannianVolume`, proved for continuous forms in
   `FormSobolev.IsLocallyIntegrableForm.of_isSmoothForm`, together with top-form integrability of
   wedges against compactly supported continuous forms.
+
+## References
+
+* Vladimir Gol'dshtein, Yaroslav Kopylov, Roman Panenko, *Some Poincaré--Sobolev inequalities
+  for differential forms*, arXiv:2507.05851 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -485,17 +490,17 @@ lemma measurable_inner_localFrame_borelOrthonormalFrame
       simp [inv_mul_cancel_left₀ hxU]
     · exact ⟨∅, isOpen_empty, fun h ↦ (hy₀ h).elim, empty_subset _, by simp⟩
   choose U hUopen hy₀U hUsub hUmeas using hloc
-  have hcov : ⋃ y : e.baseSet, U y.1 = e.baseSet := by
+  have hcov : ⋃ y : e.baseSet, U y.val = e.baseSet := by
     ext x
     simp only [mem_iUnion, Subtype.exists]
     exact ⟨fun ⟨y, _, hx⟩ ↦ hUsub y hx, fun hx ↦ ⟨x, hx, hy₀U x hx⟩⟩
   obtain ⟨t, htc, htcov⟩ := isLindelof_iff_countable_subcover.mp
     (HereditarilyLindelofSpace.isLindelof e.baseSet)
-    (fun y : e.baseSet ↦ U y.1) (fun y ↦ hUopen y.1) hcov.symm.subset
+    (fun y : e.baseSet ↦ U y.val) (fun y ↦ hUopen y.val) hcov.symm.subset
   rcases eq_empty_or_nonempty (Subtype.val '' t) with hte | htne
   · have he_empty : e.baseSet = ∅ := by
-      have h1 : e.baseSet ⊆ ⋃ i ∈ t, U i.1 := htcov
-      have h2 : (⋃ i ∈ t, U i.1) = ∅ := by
+      have h1 : e.baseSet ⊆ ⋃ i ∈ t, U i.val := htcov
+      have h2 : (⋃ i ∈ t, U i.val) = ∅ := by
         ext x
         simp only [mem_iUnion, mem_empty_iff_false, iff_false, not_exists]
         intro i hit _
@@ -508,19 +513,19 @@ lemma measurable_inner_localFrame_borelOrthonormalFrame
   · let _ : Countable (Subtype.val '' t) := (htc.image Subtype.val).to_subtype
     let _ : Nonempty (Subtype.val '' t) := htne.to_subtype
     obtain ⟨φ, hφ_surj⟩ := exists_surjective_nat (Subtype.val '' t)
-    let V : ℕ → Set M := fun n ↦ U (φ n).1
+    let V : ℕ → Set M := fun n ↦ U (φ n).val
     have hVcov : ⋃ n, V n = e.baseSet := by
       ext x
       simp only [V, mem_iUnion]
       constructor
-      · rintro ⟨n, hxn⟩; exact hUsub (φ n).1 hxn
+      · rintro ⟨n, hxn⟩; exact hUsub (φ n).val hxn
       · intro hx
         obtain ⟨y, hyt, hxy⟩ := mem_iUnion₂.mp (htcov hx)
-        obtain ⟨n, hn⟩ := hφ_surj ⟨y.1, mem_image_of_mem Subtype.val hyt⟩
+        obtain ⟨n, hn⟩ := hφ_surj ⟨y.val, mem_image_of_mem Subtype.val hyt⟩
         exact ⟨n, by simpa [Subtype.ext_iff.mp hn] using hxy⟩
     let D : ℕ → Set M := disjointed V
     have hDmeas : ∀ n, MeasurableSet (D n) :=
-      MeasurableSet.disjointed fun n ↦ (hUopen (φ n).1).measurableSet
+      MeasurableSet.disjointed fun n ↦ (hUopen (φ n).val).measurableSet
     have hDcov : ⋃ n, D n = e.baseSet := by rw [iUnion_disjointed, hVcov]
     have hf_eq : f = fun x ↦ ∑' n : ℕ, if x ∈ D n then
         (if x ∈ V n then f x else 0) else 0 := by
@@ -538,7 +543,7 @@ lemma measurable_inner_localFrame_borelOrthonormalFrame
         rw [tsum_eq_single 0 fun n _ ↦ by simp]
         simp
     rw [hf_eq]
-    exact Measurable.tsum fun n ↦ Measurable.ite (hDmeas n) (hUmeas (φ n).1) measurable_const
+    exact Measurable.tsum fun n ↦ Measurable.ite (hDmeas n) (hUmeas (φ n).val) measurable_const
 
 private lemma measurable_ite_of_continuousOn {X Y : Type*}
     [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X]
@@ -865,34 +870,35 @@ lemma continuous_alternatingFormNorm_of_isSmoothForm
     intro x hx
     have hcont_in : ContinuousOn (fun y : E ↦ α.inChartAt x₀ y) (extChartAt I x₀).target :=
       hα.continuousOn_inChartAt x₀
-    have h1 : Continuous (fun y : e.baseSet ↦ alternatingFormNorm k (α y.1)) := by
-      have hsum : (fun y : e.baseSet ↦ alternatingFormNorm k (α y.1)) =
+    have h1 : Continuous (fun y : e.baseSet ↦ alternatingFormNorm k (α y.val)) := by
+      have hsum : (fun y : e.baseSet ↦ alternatingFormNorm k (α y.val)) =
           fun y : e.baseSet ↦ Real.sqrt (∑ s : Set.powersetCard (Fin (Module.finrank ℝ E)) k,
-            α y.1 (e.orthonormalBasis fb y ∘ Set.powersetCard.ofFinEmbEquiv.symm s) ^ 2) := by
-        funext y; exact alternatingFormNorm_eq_sqrt_sum (e.orthonormalBasis fb y) (α y.1)
+            α y.val (e.orthonormalBasis fb y ∘ Set.powersetCard.ofFinEmbEquiv.symm s) ^ 2) := by
+        funext y; exact alternatingFormNorm_eq_sqrt_sum (e.orthonormalBasis fb y) (α y.val)
       rw [hsum]
       refine Real.continuous_sqrt.comp (continuous_finset_sum' Finset.univ _ fun s _ ↦
         Continuous.pow ?_ 2)
       have heval : (fun y : e.baseSet ↦
-          α y.1 (e.orthonormalBasis fb y ∘ Set.powersetCard.ofFinEmbEquiv.symm s)) =
-          fun y : e.baseSet ↦ α.inChartAt x₀ (extChartAt I x₀ y.1)
-            (fun i ↦ (e ⟨y.1, e.orthonormalBasis fb y
+          α y.val (e.orthonormalBasis fb y ∘ Set.powersetCard.ofFinEmbEquiv.symm s)) =
+          fun y : e.baseSet ↦ α.inChartAt x₀ (extChartAt I x₀ y.val)
+            (fun i ↦ (e ⟨y.val, e.orthonormalBasis fb y
               (Set.powersetCard.ofFinEmbEquiv.symm s i)⟩).2) := by
         funext y
-        have hy' : y.1 ∈ (extChartAt I x₀).source := by simpa [e] using y.2
+        have hy' : y.val ∈ (extChartAt I x₀).source := by simpa [e] using y.property
         rw [roughForm_inChartAt_extChartAt α x₀ hy']
         congr 1; funext i
         dsimp only [Function.comp_apply]
-        rw [e.symmL_apply y.2, e.symm_apply_apply_mk y.2]
+        rw [e.symmL_apply y.property, e.symm_apply_apply_mk y.property]
       rw [heval]
-      have hchart_c : Continuous (fun y : e.baseSet ↦ α.inChartAt x₀ (extChartAt I x₀ y.1)) :=
+      have hchart_c : Continuous (fun y : e.baseSet ↦ α.inChartAt x₀ (extChartAt I x₀ y.val)) :=
         continuousOn_iff_continuous_domRestrict.mp (hcont_in.comp
           ((continuousOn_extChartAt x₀).mono (by simp [e]))
           (fun z hz ↦ (extChartAt I x₀).map_source (by simpa [e] using hz)))
       have hvec_c : ∀ i : Fin k, Continuous (fun y : e.baseSet ↦
-          (e ⟨y.1, e.orthonormalBasis fb y (Set.powersetCard.ofFinEmbEquiv.symm s i)⟩).2) := fun i ↦
+          (e ⟨y.val, e.orthonormalBasis fb y (Set.powersetCard.ofFinEmbEquiv.symm s i)⟩).2) :=
+              fun i ↦
         continuous_snd.comp (e.continuousOn.comp_continuous (e.continuous_orthonormalBasis fb _)
-          fun y ↦ by rw [e.mem_source]; exact y.2)
+          fun y ↦ by rw [e.mem_source]; exact y.property)
       exact heval_cont.comp (hchart_c.prodMk (continuous_pi hvec_c))
     exact (continuousOn_iff_continuous_domRestrict.mpr h1) x hx
   exact hcont_on.continuousAt (e.open_baseSet.mem_nhds hx₀)
@@ -980,7 +986,7 @@ lemma aestronglyMeasurable_inChartAt_on [T2Space M] [LocallyCompactSpace M]
   have hs_sub_t : (extChartAt I x₀) '' s ⊆ (extChartAt I x₀).target :=
     (image_mono hs).trans (extChartAt I x₀).image_source_eq_target.subset
   have hψ_meas : Measurable ψ_map :=
-    (MeasurableEmbedding.subtype_coe him).measurable_extend
+    (MeasurableEmbedding.subtypeVal him).measurable_extend
       (continuousOn_iff_continuous_domRestrict.mp
         ((continuousOn_extChartAt_symm x₀).mono hs_sub_t)).measurable
       measurable_const

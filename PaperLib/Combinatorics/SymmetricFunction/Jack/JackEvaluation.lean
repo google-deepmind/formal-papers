@@ -8,6 +8,7 @@ module
 public import PaperLib.Combinatorics.SymmetricFunction.Jack.JackLaurent
 public import PaperLib.Combinatorics.SymmetricFunction.Jack.JackSymmetrize
 public import PaperLib.Combinatorics.SymmetricFunction.Jack.ThomaBase
+public import PaperLib.Combinatorics.SymmetricFunction.JackPlancherel.Hooks
 public import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 public import TauCeti.Combinatorics.Young.HookLength.Basic
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
@@ -68,62 +69,83 @@ theorem jackLeg_eq_conjugate_rowLen {n : ℕ} (lam : n.Partition) (s : ℕ × �
     jackLeg lam s = (YoungDiagram.ofPartition lam.conjugate).rowLen s.2 - s.1 - 1 := by
   rw [YoungDiagram.ofPartition_conjugate, YoungDiagram.rowLen_transpose, jackLeg_apply]
 
-/-- Lower Jack hook $h_*^\lambda(s; \theta) = a_\lambda(s) + \theta l_\lambda(s) + \theta$. -/
+/-- Lower Jack hook $h_*^\lambda(s; \theta) = a_\lambda(s) + \theta l_\lambda(s) + \theta$,
+the specialization $(u, v) = (\theta, 1)$ of `PaperLib.YoungDiagram.lowerHookLength`. -/
 @[expose] def jackLowerHook (θ : ℝ) {n : ℕ} (lam : n.Partition) (s : ℕ × ℕ) : ℝ :=
-  (jackArm lam s : ℝ) + θ * (jackLeg lam s : ℝ) + θ
+  PaperLib.YoungDiagram.lowerHookLength θ 1 (YoungDiagram.ofPartition lam) s
+
+/-- Specialization identity relating `TauCeti.jackLowerHook` to
+`PaperLib.YoungDiagram.lowerHookLength`. -/
+theorem jackLowerHook_eq_lowerHookLength (θ : ℝ) {n : ℕ} (lam : n.Partition) (s : ℕ × ℕ) :
+    jackLowerHook θ lam s =
+      PaperLib.YoungDiagram.lowerHookLength θ 1 (YoungDiagram.ofPartition lam) s := rfl
 
 /-- Definitional expansion of `TauCeti.jackLowerHook`. -/
 theorem jackLowerHook_def (θ : ℝ) {n : ℕ} (lam : n.Partition) (s : ℕ × ℕ) :
-    jackLowerHook θ lam s = (jackArm lam s : ℝ) + θ * (jackLeg lam s : ℝ) + θ := rfl
+    jackLowerHook θ lam s = (jackArm lam s : ℝ) + θ * (jackLeg lam s : ℝ) + θ := by
+  rw [jackLowerHook_eq_lowerHookLength, PaperLib.YoungDiagram.lowerHookLength_def, jackArm_def,
+    jackLeg_def]
+  push_cast
+  ring
 
 @[simp, grind =] theorem jackLowerHook_apply (θ : ℝ) {n : ℕ} (lam : n.Partition)
     (s : ℕ × ℕ) :
-    jackLowerHook θ lam s = (jackArm lam s : ℝ) + θ * (jackLeg lam s : ℝ) + θ := rfl
+    jackLowerHook θ lam s = (jackArm lam s : ℝ) + θ * (jackLeg lam s : ℝ) + θ :=
+  jackLowerHook_def θ lam s
 
-/-- Upper Jack hook $h^*_\lambda(s; \theta) = a_\lambda(s) + \theta l_\lambda(s) + 1$. -/
+/-- Upper Jack hook $h^*_\lambda(s; \theta) = a_\lambda(s) + \theta l_\lambda(s) + 1$,
+the specialization $(u, v) = (\theta, 1)$ of `PaperLib.YoungDiagram.upperHookLength`. -/
 @[expose] def jackUpperHook (θ : ℝ) {n : ℕ} (lam : n.Partition) (s : ℕ × ℕ) : ℝ :=
-  (jackArm lam s : ℝ) + θ * (jackLeg lam s : ℝ) + 1
+  PaperLib.YoungDiagram.upperHookLength θ 1 (YoungDiagram.ofPartition lam) s
+
+/-- Specialization identity relating `TauCeti.jackUpperHook` to
+`PaperLib.YoungDiagram.upperHookLength`. -/
+theorem jackUpperHook_eq_upperHookLength (θ : ℝ) {n : ℕ} (lam : n.Partition) (s : ℕ × ℕ) :
+    jackUpperHook θ lam s =
+      PaperLib.YoungDiagram.upperHookLength θ 1 (YoungDiagram.ofPartition lam) s := rfl
 
 /-- Definitional expansion of `TauCeti.jackUpperHook`. -/
 theorem jackUpperHook_def (θ : ℝ) {n : ℕ} (lam : n.Partition) (s : ℕ × ℕ) :
-    jackUpperHook θ lam s = (jackArm lam s : ℝ) + θ * (jackLeg lam s : ℝ) + 1 := rfl
+    jackUpperHook θ lam s = (jackArm lam s : ℝ) + θ * (jackLeg lam s : ℝ) + 1 := by
+  rw [jackUpperHook_eq_upperHookLength, PaperLib.YoungDiagram.upperHookLength_def, jackArm_def,
+    jackLeg_def]
+  push_cast
+  ring
 
 @[simp, grind =] theorem jackUpperHook_apply (θ : ℝ) {n : ℕ} (lam : n.Partition)
     (s : ℕ × ℕ) :
-    jackUpperHook θ lam s = (jackArm lam s : ℝ) + θ * (jackLeg lam s : ℝ) + 1 := rfl
+    jackUpperHook θ lam s = (jackArm lam s : ℝ) + θ * (jackLeg lam s : ℝ) + 1 :=
+  jackUpperHook_def θ lam s
 
 /-- Coordinate formula for `TauCeti.jackLowerHook` on $s \in \lambda$ via $\lambda, \lambda'$. -/
 theorem jackLowerHook_eq_rowLen_sub {θ : ℝ} {n : ℕ} (lam : n.Partition) {s : ℕ × ℕ}
     (hs : s ∈ (YoungDiagram.ofPartition lam).cells) :
     jackLowerHook θ lam s = (((YoungDiagram.ofPartition lam).rowLen s.1 : ℝ) - (s.2 : ℝ) - 1) +
       θ * (((YoungDiagram.ofPartition lam.conjugate).rowLen s.2 : ℝ) - (s.1 : ℝ)) := by
-  have hmem := (YoungDiagram.mem_cells s).mp hs; rw [jackLowerHook_apply, jackArm_apply,
-    Nat.cast_sub (by have := YoungDiagram.mem_iff_lt_rowLen.mp hmem; omega),
-    Nat.cast_sub (YoungDiagram.mem_iff_lt_rowLen.mp hmem).le, Nat.cast_one,
-    jackLeg_eq_conjugate_rowLen, YoungDiagram.ofPartition_conjugate, YoungDiagram.rowLen_transpose,
-    Nat.cast_sub (by have := YoungDiagram.mem_iff_lt_colLen.mp hmem; omega),
-    Nat.cast_sub (YoungDiagram.mem_iff_lt_colLen.mp hmem).le, Nat.cast_one]; ring
+  rw [jackLowerHook_eq_lowerHookLength,
+    PaperLib.YoungDiagram.lowerHookLength_of_mem θ 1 ((YoungDiagram.mem_cells s).mp hs),
+    YoungDiagram.ofPartition_conjugate, YoungDiagram.rowLen_transpose]
+  ring
 
 /-- Coordinate formula for `TauCeti.jackUpperHook` on $s \in \lambda$ via $\lambda, \lambda'$. -/
 theorem jackUpperHook_eq_rowLen_sub {θ : ℝ} {n : ℕ} (lam : n.Partition) {s : ℕ × ℕ}
     (hs : s ∈ (YoungDiagram.ofPartition lam).cells) :
     jackUpperHook θ lam s = (((YoungDiagram.ofPartition lam).rowLen s.1 : ℝ) - (s.2 : ℝ)) +
       θ * (((YoungDiagram.ofPartition lam.conjugate).rowLen s.2 : ℝ) - (s.1 : ℝ) - 1) := by
-  rw [show jackUpperHook θ lam s = jackLowerHook θ lam s - θ + 1 by
-    simp only [jackUpperHook_apply, jackLowerHook_apply]; ring,
-    jackLowerHook_eq_rowLen_sub lam hs]; ring
+  rw [jackUpperHook_eq_upperHookLength,
+    PaperLib.YoungDiagram.upperHookLength_of_mem θ 1 ((YoungDiagram.mem_cells s).mp hs),
+    YoungDiagram.ofPartition_conjugate, YoungDiagram.rowLen_transpose]
+  ring
 
 /-- Strict positivity of `TauCeti.jackLowerHook` when $\theta > 0$. -/
 theorem jackLowerHook_pos {θ : ℝ} (hθ : 0 < θ) {n : ℕ} (lam : n.Partition) (s : ℕ × ℕ) :
-    0 < jackLowerHook θ lam s := by
-  rw [jackLowerHook_apply]; linarith [Nat.cast_nonneg (α := ℝ) (jackArm lam s),
-    mul_nonneg hθ.le (Nat.cast_nonneg (α := ℝ) (jackLeg lam s))]
+    0 < jackLowerHook θ lam s :=
+  PaperLib.YoungDiagram.lowerHookLength_pos hθ zero_le_one (YoungDiagram.ofPartition lam) s
 
 /-- Strict positivity of `TauCeti.jackUpperHook` when $\theta \ge 0$. -/
 theorem jackUpperHook_pos {θ : ℝ} (hθ : 0 ≤ θ) {n : ℕ} (lam : n.Partition)
-    (s : ℕ × ℕ) : 0 < jackUpperHook θ lam s := by
-  rw [jackUpperHook_apply]; linarith [Nat.cast_nonneg (α := ℝ) (jackArm lam s),
-    mul_nonneg hθ (Nat.cast_nonneg (α := ℝ) (jackLeg lam s))]
+    (s : ℕ × ℕ) : 0 < jackUpperHook θ lam s :=
+  PaperLib.YoungDiagram.upperHookLength_pos hθ zero_lt_one (YoungDiagram.ofPartition lam) s
 
 /-- The **Jack hook ratio** (`j_lambda`):
 $j_\lambda(\theta) = \prod_{s \in \lambda} h^*_\lambda(s; \theta) / h_*^\lambda(s; \theta)$. -/
@@ -258,7 +280,7 @@ theorem nonsymmJackEvalProd_pos {N : ℕ} {θ : ℝ} (hθ : 0 ≤ θ) (η : Fin 
   rw [knopSahiPhi_apply, eval_mul, eval_X, one_mul, eval_rename]; rfl
 
 /-- Evaluating `adjSwap i hi f` at $(1, \dots, 1)$ leaves the value unchanged. -/
-@[grind =] theorem eval_one_adjSwap {N : ℕ} (i : Fin N) (hi : i.1 + 1 < N)
+@[grind =] theorem eval_one_adjSwap {N : ℕ} (i : Fin N) (hi : i.val + 1 < N)
     (f : MvPolynomial (Fin N) ℝ) :
     MvPolynomial.eval (fun _ : Fin N ↦ (1 : ℝ)) (adjSwap i hi f) =
       MvPolynomial.eval (fun _ : Fin N ↦ (1 : ℝ)) f := by
@@ -280,14 +302,14 @@ private lemma prod_compCells_eq {N : ℕ} (η : Fin N → ℕ) (f : Fin N × ℕ
 private lemma nonsymmJackEvalProd_eq_prod_rows {N : ℕ} (θ : ℝ) (η : Fin N → ℕ) :
     nonsymmJackEvalProd N θ η = ∏ i : Fin N, compRowProd θ η i := prod_compCells_eq η _
 
-private lemma fin_sub_one_val_of_pos {N : ℕ} [NeZero N] {k : Fin N} (hk : 0 < k.1) :
-    (k - 1).1 = k.1 - 1 := by
-  have h1 : (1 : Fin N).1 = 1 := by
+private lemma fin_sub_one_val_of_pos {N : ℕ} [NeZero N] {k : Fin N} (hk : 0 < k.val) :
+    (k - 1).val = k.val - 1 := by
+  have h1 : (1 : Fin N).val = 1 := by
     rw [Fin.val_one']; exact Nat.mod_eq_of_lt (lt_of_le_of_lt hk k.isLt)
   rw [Fin.coe_sub_iff_le.mpr (Fin.le_def.mpr (by rw [h1]; omega)), h1]
 
-private lemma fin_add_one_val_of_lt_last {N : ℕ} [NeZero N] {k : Fin N} (hk : k.1 + 1 < N) :
-    (k + 1).1 = k.1 + 1 := by
+private lemma fin_add_one_val_of_lt_last {N : ℕ} [NeZero N] {k : Fin N} (hk : k.val + 1 < N) :
+    (k + 1).val = k.val + 1 := by
   have h1 : 1 < N := by omega
   rw [Fin.val_add, Fin.val_one', Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt hk]
 
@@ -303,12 +325,12 @@ private lemma fin_zero_sub_one {N : ℕ} [NeZero N] :
   (eq_sub_iff_add_eq.mpr fin_last_add_one).symm
 
 private lemma compLeg_knopSahiComp_lt {N : ℕ} [NeZero N] (η : Fin N → ℕ)
-    {i : Fin N} (hi : i.1 + 1 < N) (j : ℕ) :
+    {i : Fin N} (hi : i.val + 1 < N) (j : ℕ) :
     compLeg (knopSahiComp η) (i, j) = compLeg η (i + 1, j) := by
   let last : Fin N := ⟨N - 1, Nat.sub_lt (NeZero.pos N) zero_lt_one⟩
-  have hil : i < last := Fin.lt_def.mpr (by change i.1 < N - 1; omega)
+  have hil : i < last := Fin.lt_def.mpr (by change i.val < N - 1; omega)
   have hi_val : knopSahiComp η i = η (i + 1) := knopSahiComp_of_ne_last η hil.ne
-  have hi1_val : (i + 1).1 = i.1 + 1 := fin_add_one_val_of_lt_last hi
+  have hi1_val : (i + 1).val = i.val + 1 := fin_add_one_val_of_lt_last hi
   rw [compLeg_eq_card_compLegSet, compLeg_eq_card_compLegSet]
   refine Finset.card_bij (fun r _ ↦ r + 1) (fun r hr ↦ ?_)
     (fun _ _ _ _ hab ↦ add_right_cancel hab) (fun t ht ↦ ⟨t - 1, ?_, sub_add_cancel t 1⟩)
@@ -320,8 +342,8 @@ private lemma compLeg_knopSahiComp_lt {N : ℕ} [NeZero N] (η : Fin N → ℕ)
       · rw [knopSahiComp_last] at hjlt hle
         exact Or.inl
           ⟨Fin.lt_def.mpr (by rw [hi1_val]; exact Nat.succ_pos _), by omega, by omega⟩
-    · have hr1_val : (r + 1).1 = r.1 + 1 := fin_add_one_val_of_lt_last
-        (by have := r.isLt; have : r.1 ≠ N - 1 := fun h ↦ hrlast (Fin.ext h); omega)
+    · have hr1_val : (r + 1).val = r.val + 1 := fin_add_one_val_of_lt_last
+        (by have := r.isLt; have : r.val ≠ N - 1 := fun h ↦ hrlast (Fin.ext h); omega)
       rw [knopSahiComp_of_ne_last η hrlast] at hr; exact hr.imp (fun ⟨hri, h2⟩ ↦
           ⟨Fin.lt_def.mpr (by rw [hr1_val, hi1_val]; exact Nat.succ_lt_succ hri), h2⟩)
         fun ⟨hir, h2⟩ ↦
@@ -332,10 +354,10 @@ private lemma compLeg_knopSahiComp_lt {N : ℕ} [NeZero N] (η : Fin N → ℕ)
       rcases ht with ⟨_, h1, h2⟩ | ⟨hi10, _, _⟩
       · rw [knopSahiComp_last]; exact Or.inr ⟨hil, by omega, by omega⟩
       · exact absurd hi10 (Fin.not_lt_zero _)
-    · have htpos : 0 < t.1 := Nat.pos_of_ne_zero (Fin.val_ne_of_ne ht0)
-      have ht1_val : (t - 1).1 = t.1 - 1 := fin_sub_one_val_of_pos htpos
+    · have htpos : 0 < t.val := Nat.pos_of_ne_zero (Fin.val_ne_of_ne ht0)
+      have ht1_val : (t - 1).val = t.val - 1 := fin_sub_one_val_of_pos htpos
       have ht1_ne : t - 1 ≠ last := Fin.ne_of_val_ne (by
-        rw [ht1_val]; change t.1 - 1 ≠ N - 1; have := t.isLt; omega)
+        rw [ht1_val]; change t.val - 1 ≠ N - 1; have := t.isLt; omega)
       rw [knopSahiComp_of_ne_last η ht1_ne, sub_add_cancel]; exact ht.imp
         (fun ⟨hti, h2⟩ ↦ ⟨Fin.lt_def.mpr (by
           have h := Fin.lt_def.mp hti; rw [hi1_val] at h; rw [ht1_val]; omega), h2⟩)
@@ -343,11 +365,11 @@ private lemma compLeg_knopSahiComp_lt {N : ℕ} [NeZero N] (η : Fin N → ℕ)
           have h := Fin.lt_def.mp hit; rw [hi1_val] at h; rw [ht1_val]; omega), h2⟩
 
 private lemma compColeg_knopSahiComp_lt {N : ℕ} [NeZero N] (η : Fin N → ℕ)
-    {i : Fin N} (hi : i.1 + 1 < N) : compColeg (knopSahiComp η) i = compColeg η (i + 1) := by
+    {i : Fin N} (hi : i.val + 1 < N) : compColeg (knopSahiComp η) i = compColeg η (i + 1) := by
   have heig := cherednikEigenvalue_knopSahi_lt (1 : ℝ) η i hi
-  have hi1_eq : (⟨i.1 + 1, hi⟩ : Fin N) = i + 1 := Fin.ext (fin_add_one_val_of_lt_last hi).symm
+  have hi1_eq : (⟨i.val + 1, hi⟩ : Fin N) = i + 1 := Fin.ext (fin_add_one_val_of_lt_last hi).symm
   have hilast : i ≠ ⟨N - 1, Nat.sub_lt (NeZero.pos N) zero_lt_one⟩ :=
-    Fin.ne_of_val_ne (by change i.1 ≠ N - 1; omega)
+    Fin.ne_of_val_ne (by change i.val ≠ N - 1; omega)
   rw [hi1_eq, cherednikEigenvalue_eq_sub_compColeg, cherednikEigenvalue_eq_sub_compColeg,
     knopSahiComp_of_ne_last η hilast, one_mul, one_mul] at heig
   exact Nat.cast_injective (R := ℝ) (by linarith)
@@ -370,15 +392,15 @@ private lemma compLeg_knopSahiComp_last_succ {N : ℕ} [NeZero N] (η : Fin N �
   · simp only [compLegSet, mem_filter, mem_univ, true_and, knopSahiComp_last,
       Fin.not_lt_zero, false_and, false_or] at hr ⊢
     rcases hr with ⟨hr1, h2⟩ | ⟨hlr, _⟩
-    · have hr_lt : r.1 + 1 < N := by have := r.isLt; have : r.1 < N - 1 := hr1; omega
+    · have hr_lt : r.val + 1 < N := by have := r.isLt; have : r.val < N - 1 := hr1; omega
       rw [knopSahiComp_of_ne_last η hr1.ne] at h2
       exact ⟨Fin.lt_def.mpr (by rw [fin_add_one_val_of_lt_last hr_lt]; exact Nat.succ_pos _),
         by omega, by omega⟩
-    · exact absurd hlr (not_lt.mpr (Fin.le_def.mpr (by change r.1 ≤ N - 1; omega)))
+    · exact absurd hlr (not_lt.mpr (Fin.le_def.mpr (by change r.val ≤ N - 1; omega)))
   · simp only [compLegSet, mem_filter, mem_univ, true_and, knopSahiComp_last,
       Fin.not_lt_zero, false_and, false_or] at ht ⊢
     have ht1_lt : t - 1 < last := Fin.lt_def.mpr (by
-      rw [fin_sub_one_val_of_pos ht.1]; change t.1 - 1 < N - 1; have := t.isLt; omega)
+      rw [fin_sub_one_val_of_pos ht.1]; change t.val - 1 < N - 1; have := t.isLt; omega)
     rw [knopSahiComp_of_ne_last η ht1_lt.ne, sub_add_cancel]
     exact Or.inl ⟨ht1_lt, by omega, by omega⟩
 
@@ -394,14 +416,14 @@ private lemma compLeg_knopSahiComp_last_zero {N : ℕ} [NeZero N] (η : Fin N �
       (fun _ _ _ _ hab ↦ add_right_cancel hab) (fun t ht ↦ ⟨t - 1, ?_, sub_add_cancel t 1⟩)
     · simp only [compLegSet, mem_filter, mem_univ, true_and, hlast_val, Nat.zero_le] at hr ⊢
       rcases hr with ⟨hr1, h2⟩ | ⟨hlr, _⟩
-      · have hr_lt : r.1 + 1 < N := by have := r.isLt; have : r.1 < N - 1 := hr1; omega
+      · have hr_lt : r.val + 1 < N := by have := r.isLt; have : r.val < N - 1 := hr1; omega
         rw [knopSahiComp_of_ne_last η hr1.ne] at h2
         exact ⟨Fin.lt_def.mpr (by rw [fin_add_one_val_of_lt_last hr_lt]; exact Nat.succ_pos _),
           by omega⟩
-      · exact absurd hlr (not_lt.mpr (Fin.le_def.mpr (by change r.1 ≤ N - 1; omega)))
+      · exact absurd hlr (not_lt.mpr (Fin.le_def.mpr (by change r.val ≤ N - 1; omega)))
     · simp only [compLegSet, mem_filter, mem_univ, true_and, hlast_val, Nat.zero_le] at ht ⊢
       have ht1_lt : t - 1 < last := Fin.lt_def.mpr (by
-        rw [fin_sub_one_val_of_pos ht.1]; change t.1 - 1 < N - 1; have := t.isLt; omega)
+        rw [fin_sub_one_val_of_pos ht.1]; change t.val - 1 < N - 1; have := t.isLt; omega)
       rw [knopSahiComp_of_ne_last η ht1_lt.ne, sub_add_cancel]; exact Or.inl ⟨ht1_lt, by omega⟩
   rw [hcard, show compColegSet η 0 = univ.filter (fun t : Fin N ↦ 0 < t ∧ η 0 < η t) by
     ext; simp [compColegSet]]
@@ -448,36 +470,36 @@ theorem nonsymmJackEvalProd_knopSahiComp {N : ℕ} [NeZero N] {θ : ℝ} (hθ : 
         mul_nonneg hθ (Nat.cast_nonneg (α := ℝ) (N - compColeg η 0))]
     rw [Finset.prod_div_distrib, Finset.prod_div_distrib, Finset.prod_range_succ _ (η 0), hden,
       mul_comm (((η 0 : ℝ) + 1) + c), mul_div_mul_right _ _ htop_ne]
-  · have hi_lt : i.1 + 1 < N := by
-      have := i.isLt; have : i.1 ≠ N - 1 := fun h ↦ hilast (Fin.ext h); omega
+  · have hi_lt : i.val + 1 < N := by
+      have := i.isLt; have : i.val ≠ N - 1 := fun h ↦ hilast (Fin.ext h); omega
     dsimp only [compRowProd]
     rw [knopSahiComp_of_ne_last η hilast, compColeg_knopSahiComp_lt η hi_lt]
     exact Finset.prod_congr rfl fun j _ ↦ by
       rw [show compArm (knopSahiComp η) (i, j) = compArm η (i + 1, j) by
         simp [compArm, knopSahiComp_of_ne_last η hilast], compLeg_knopSahiComp_lt η hi_lt j]
 
-private lemma compColeg_adjSwap_of_ne {N : ℕ} (μ : Fin N → ℕ) (i : Fin N) (hi : i.1 + 1 < N)
-    (hne : μ i ≠ μ ⟨i.1 + 1, hi⟩) (k : Fin N) :
-    compColeg (μ ∘ Equiv.swap i ⟨i.1 + 1, hi⟩) k =
-      compColeg μ (Equiv.swap i ⟨i.1 + 1, hi⟩ k) := by
+private lemma compColeg_adjSwap_of_ne {N : ℕ} (μ : Fin N → ℕ) (i : Fin N) (hi : i.val + 1 < N)
+    (hne : μ i ≠ μ ⟨i.val + 1, hi⟩) (k : Fin N) :
+    compColeg (μ ∘ Equiv.swap i ⟨i.val + 1, hi⟩) k =
+      compColeg μ (Equiv.swap i ⟨i.val + 1, hi⟩ k) := by
   have heig := cherednikEigenvalue_adjSwap (1 : ℝ) μ i hi hne k
   rw [cherednikEigenvalue_eq_sub_compColeg, cherednikEigenvalue_eq_sub_compColeg,
     Function.comp_apply, one_mul, one_mul] at heig
   exact Nat.cast_injective (R := ℝ) (by linarith)
 
 private lemma compLeg_adjSwap_of_ne_row {N : ℕ} (μ : Fin N → ℕ) (i : Fin N)
-    (hi : i.1 + 1 < N) {k : Fin N} (hki : k ≠ i) (hki' : k ≠ ⟨i.1 + 1, hi⟩) (j : ℕ) :
-    compLeg (μ ∘ Equiv.swap i ⟨i.1 + 1, hi⟩) (k, j) = compLeg μ (k, j) := by
-  let i' : Fin N := ⟨i.1 + 1, hi⟩; let s : Equiv.Perm (Fin N) := Equiv.swap i i'
+    (hi : i.val + 1 < N) {k : Fin N} (hki : k ≠ i) (hki' : k ≠ ⟨i.val + 1, hi⟩) (j : ℕ) :
+    compLeg (μ ∘ Equiv.swap i ⟨i.val + 1, hi⟩) (k, j) = compLeg μ (k, j) := by
+  let i' : Fin N := ⟨i.val + 1, hi⟩; let s : Equiv.Perm (Fin N) := Equiv.swap i i'
   have hsk : s k = k := Equiv.swap_apply_of_ne_of_ne hki hki'
-  have hk_ne : k.1 ≠ i.1 ∧ k.1 ≠ i.1 + 1 := ⟨Fin.val_ne_of_ne hki, Fin.val_ne_of_ne hki'⟩
+  have hk_ne : k.val ≠ i.val ∧ k.val ≠ i.val + 1 := ⟨Fin.val_ne_of_ne hki, Fin.val_ne_of_ne hki'⟩
   have hrel : ∀ r : Fin N, (r < k ↔ s r < k) ∧ (k < r ↔ k < s r) := fun r ↦ by
     by_cases hri : r = i
     · subst hri; simp only [s, Equiv.swap_apply_left, Fin.lt_def]
-      change (r.1 < k.1 ↔ r.1 + 1 < k.1) ∧ (k.1 < r.1 ↔ k.1 < r.1 + 1); omega
+      change (r.val < k.val ↔ r.val + 1 < k.val) ∧ (k.val < r.val ↔ k.val < r.val + 1); omega
     · by_cases hri' : r = i'
       · subst hri'; simp only [s, Equiv.swap_apply_right, Fin.lt_def]
-        change (i.1 + 1 < k.1 ↔ i.1 < k.1) ∧ (k.1 < i.1 + 1 ↔ k.1 < i.1); omega
+        change (i.val + 1 < k.val ↔ i.val < k.val) ∧ (k.val < i.val + 1 ↔ k.val < i.val); omega
       · simp [s, Equiv.swap_apply_of_ne_of_ne hri hri']
   change compLeg (μ ∘ s) (k, j) = compLeg μ (k, j)
   rw [compLeg_eq_card_compLegSet, compLeg_eq_card_compLegSet]
@@ -490,10 +512,10 @@ private lemma compLeg_adjSwap_of_ne_row {N : ℕ} (μ : Fin N → ℕ) (i : Fin 
     exact ht.imp (fun h ↦ ⟨(hrel (s t)).1.mpr (hss.symm ▸ h.1), h.2⟩)
       fun h ↦ ⟨(hrel (s t)).2.mpr (hss.symm ▸ h.1), h.2⟩
 
-private lemma compLeg_adjSwap_shorter {N : ℕ} (μ : Fin N → ℕ) (i : Fin N) (hi : i.1 + 1 < N)
-    (hlt : μ i < μ ⟨i.1 + 1, hi⟩) {j : ℕ} :
-    compLeg (μ ∘ Equiv.swap i ⟨i.1 + 1, hi⟩) (⟨i.1 + 1, hi⟩, j) = compLeg μ (i, j) := by
-  let i' : Fin N := ⟨i.1 + 1, hi⟩; let s : Equiv.Perm (Fin N) := Equiv.swap i i'
+private lemma compLeg_adjSwap_shorter {N : ℕ} (μ : Fin N → ℕ) (i : Fin N) (hi : i.val + 1 < N)
+    (hlt : μ i < μ ⟨i.val + 1, hi⟩) {j : ℕ} :
+    compLeg (μ ∘ Equiv.swap i ⟨i.val + 1, hi⟩) (⟨i.val + 1, hi⟩, j) = compLeg μ (i, j) := by
+  let i' : Fin N := ⟨i.val + 1, hi⟩; let s : Equiv.Perm (Fin N) := Equiv.swap i i'
   have hsi' : (μ ∘ s) i' = μ i := by simp [s]
   have hsi : (μ ∘ s) i = μ i' := by simp [s]
   rw [compLeg_eq_card_compLegSet, compLeg_eq_card_compLegSet]; congr 1; ext r
@@ -505,34 +527,34 @@ private lemma compLeg_adjSwap_shorter {N : ℕ} (μ : Fin N → ℕ) (i : Fin N)
   · rintro ⟨hr1, h2⟩
     have hri : r ≠ i := fun he ↦ by subst he; rw [hsi] at h2; exact lt_asymm hlt h2.2
     have hrlt : r < i := Fin.lt_def.mpr (by
-      have : r.1 < i.1 + 1 := hr1; have := Fin.val_ne_of_ne hri; omega)
+      have : r.val < i.val + 1 := hr1; have := Fin.val_ne_of_ne hri; omega)
     simpa [s, Equiv.swap_apply_of_ne_of_ne hri hr1.ne] using And.intro hrlt h2
   · rintro ⟨hr1, h2⟩
-    have hri : r ≠ i := Fin.ne_of_val_ne (by have : i.1 + 1 < r.1 := hr1; omega)
-    have hrgt : i < r := Fin.lt_def.mpr (by have : i.1 + 1 < r.1 := hr1; omega)
+    have hri : r ≠ i := Fin.ne_of_val_ne (by have : i.val + 1 < r.val := hr1; omega)
+    have hrgt : i < r := Fin.lt_def.mpr (by have : i.val + 1 < r.val := hr1; omega)
     simpa [s, Equiv.swap_apply_of_ne_of_ne hri hr1.ne'] using And.intro hrgt h2
   · rintro ⟨hr1, h2⟩
     have hri' : r ≠ i' := Fin.ne_of_val_ne (by
-      have : r.1 < i.1 := hr1; change r.1 ≠ i.1 + 1; omega)
+      have : r.val < i.val := hr1; change r.val ≠ i.val + 1; omega)
     have hrlt' : r < i' := Fin.lt_def.mpr (by
-      have : r.1 < i.1 := hr1; change r.1 < i.1 + 1; omega)
+      have : r.val < i.val := hr1; change r.val < i.val + 1; omega)
     simpa [s, Equiv.swap_apply_of_ne_of_ne hr1.ne hri'] using And.intro hrlt' h2
   · rintro ⟨hr1, h2⟩
     have hri' : r ≠ i' := fun he ↦ by subst he; exact not_le_of_gt hlt h2.2
     have hrgt' : i' < r := Fin.lt_def.mpr (by
-      have : i.1 < r.1 := hr1; have : r.1 ≠ i.1 + 1 := Fin.val_ne_of_ne hri'
-      change i.1 + 1 < r.1; omega)
+      have : i.val < r.val := hr1; have : r.val ≠ i.val + 1 := Fin.val_ne_of_ne hri'
+      change i.val + 1 < r.val; omega)
     simpa [s, Equiv.swap_apply_of_ne_of_ne hr1.ne' hri'] using And.intro hrgt' h2
 
-private lemma compLeg_adjSwap_longer {N : ℕ} (μ : Fin N → ℕ) (i : Fin N) (hi : i.1 + 1 < N)
-    (hlt : μ i < μ ⟨i.1 + 1, hi⟩) (j : ℕ) :
-    compLeg (μ ∘ Equiv.swap i ⟨i.1 + 1, hi⟩) (i, j) =
-      if j = μ i then compLeg μ (⟨i.1 + 1, hi⟩, j) - 1
-      else compLeg μ (⟨i.1 + 1, hi⟩, j) := by
-  let i' : Fin N := ⟨i.1 + 1, hi⟩; let s : Equiv.Perm (Fin N) := Equiv.swap i i'
+private lemma compLeg_adjSwap_longer {N : ℕ} (μ : Fin N → ℕ) (i : Fin N) (hi : i.val + 1 < N)
+    (hlt : μ i < μ ⟨i.val + 1, hi⟩) (j : ℕ) :
+    compLeg (μ ∘ Equiv.swap i ⟨i.val + 1, hi⟩) (i, j) =
+      if j = μ i then compLeg μ (⟨i.val + 1, hi⟩, j) - 1
+      else compLeg μ (⟨i.val + 1, hi⟩, j) := by
+  let i' : Fin N := ⟨i.val + 1, hi⟩; let s : Equiv.Perm (Fin N) := Equiv.swap i i'
   have hsi : (μ ∘ s) i = μ i' := by simp [s]
   have hsi' : (μ ∘ s) i' = μ i := by simp [s]
-  have hii'_lt : i < i' := Fin.lt_def.mpr (by change i.1 < i.1 + 1; omega)
+  have hii'_lt : i < i' := Fin.lt_def.mpr (by change i.val < i.val + 1; omega)
   let A1 := univ.filter fun r : Fin N ↦ r < i ∧ j ≤ (μ ∘ s) r ∧ (μ ∘ s) r < μ i'
   let A2 := univ.filter fun r : Fin N ↦ i < r ∧ j < (μ ∘ s) r ∧ (μ ∘ s) r ≤ μ i'
   let B1 := univ.filter fun r : Fin N ↦ r < i' ∧ j ≤ μ r ∧ μ r < μ i'
@@ -541,7 +563,7 @@ private lemma compLeg_adjSwap_longer {N : ℕ} (μ : Fin N → ℕ) (i : Fin N) 
     ext r; simp only [A1, B1, mem_erase, mem_filter, mem_univ, true_and]
     refine ⟨fun ⟨hri, hrlt', h1, h2⟩ ↦ ?_, fun ⟨hrlt, h1, h2⟩ ↦ ?_⟩
     · have hrlt : r < i := Fin.lt_def.mpr (by
-        have : r.1 < i.1 + 1 := hrlt'; have := Fin.val_ne_of_ne hri; omega)
+        have : r.val < i.val + 1 := hrlt'; have := Fin.val_ne_of_ne hri; omega)
       simpa [s, Equiv.swap_apply_of_ne_of_ne hri hrlt'.ne] using ⟨hrlt, h1, h2⟩
     · rw [Function.comp_apply, Equiv.swap_apply_of_ne_of_ne hrlt.ne (lt_trans hrlt hii'_lt).ne]
         at h1 h2; exact ⟨hrlt.ne, lt_trans hrlt hii'_lt, h1, h2⟩
@@ -549,8 +571,8 @@ private lemma compLeg_adjSwap_longer {N : ℕ} (μ : Fin N → ℕ) (i : Fin N) 
     ext r; simp only [A2, B2, mem_erase, mem_filter, mem_univ, true_and]
     refine ⟨fun ⟨hri', hrgt, h1, h2⟩ ↦ ?_, fun ⟨hrgt', h1, h2⟩ ↦ ?_⟩
     · have hrgt' : i' < r := Fin.lt_def.mpr (by
-        have : i.1 < r.1 := hrgt; have : r.1 ≠ i.1 + 1 := Fin.val_ne_of_ne hri'
-        change i.1 + 1 < r.1; omega)
+        have : i.val < r.val := hrgt; have : r.val ≠ i.val + 1 := Fin.val_ne_of_ne hri'
+        change i.val + 1 < r.val; omega)
       rw [Function.comp_apply, Equiv.swap_apply_of_ne_of_ne hrgt.ne' hri'] at h1 h2
       exact ⟨hrgt', h1, h2⟩
     · simpa [s, Equiv.swap_apply_of_ne_of_ne (lt_trans hii'_lt hrgt').ne' hrgt'.ne'] using
@@ -576,11 +598,11 @@ private lemma compLeg_adjSwap_longer {N : ℕ} (μ : Fin N → ℕ) (i : Fin N) 
           have := (mem_filter.mp h).2.2.1; rw [hsi'] at this; omega)]
 
 private lemma compLeg_at_boundary_eq_sub_compColeg {N : ℕ} (μ : Fin N → ℕ) (i : Fin N)
-    (hi : i.1 + 1 < N) (hlt : μ i < μ ⟨i.1 + 1, hi⟩) :
-    (compLeg μ (⟨i.1 + 1, hi⟩, μ i) : ℤ) =
-      (compColeg μ i : ℤ) - (compColeg μ ⟨i.1 + 1, hi⟩ : ℤ) := by
-  let i' : Fin N := ⟨i.1 + 1, hi⟩
-  have hii'_lt : i < i' := Fin.lt_def.mpr (by change i.1 < i.1 + 1; omega)
+    (hi : i.val + 1 < N) (hlt : μ i < μ ⟨i.val + 1, hi⟩) :
+    (compLeg μ (⟨i.val + 1, hi⟩, μ i) : ℤ) =
+      (compColeg μ i : ℤ) - (compColeg μ ⟨i.val + 1, hi⟩ : ℤ) := by
+  let i' : Fin N := ⟨i.val + 1, hi⟩
+  have hii'_lt : i < i' := Fin.lt_def.mpr (by change i.val < i.val + 1; omega)
   have hi_mem1 : i ∈ univ.filter (fun r : Fin N ↦ r < i' ∧ μ i ≤ μ r ∧ μ r < μ i') :=
     mem_filter.mpr ⟨mem_univ _, hii'_lt, le_rfl, hlt⟩
   have hc1 := congrArg Finset.card (show univ.filter (fun r : Fin N ↦ r < i ∧ μ i ≤ μ r) =
@@ -593,9 +615,10 @@ private lemma compLeg_at_boundary_eq_sub_compColeg {N : ℕ} (μ : Fin N → ℕ
     rintro (⟨hrlt', hge⟩ | ⟨hri, hrlt', hle, _⟩)
     · have hri : r ≠ i := fun h ↦ by subst h; exact not_le_of_gt hlt hge
       exact ⟨Fin.lt_def.mpr (by
-        have : r.1 < i.1 + 1 := hrlt'; have := Fin.val_ne_of_ne hri; omega), le_trans hlt.le hge⟩
+        have : r.val < i.val + 1 := hrlt'; have :=
+            Fin.val_ne_of_ne hri; omega), le_trans hlt.le hge⟩
     · exact ⟨Fin.lt_def.mpr (by
-        have : r.1 < i.1 + 1 := hrlt'; have := Fin.val_ne_of_ne hri; omega), hle⟩)
+        have : r.val < i.val + 1 := hrlt'; have := Fin.val_ne_of_ne hri; omega), hle⟩)
   rw [Finset.card_union_of_disjoint (Finset.disjoint_left.mpr fun _ hr1 hr2 ↦
       not_lt_of_ge (mem_filter.mp hr1).2.2 (mem_filter.mp (mem_erase.mp hr2).2).2.2.2),
     Finset.card_erase_of_mem hi_mem1] at hc1
@@ -608,8 +631,8 @@ private lemma compLeg_at_boundary_eq_sub_compColeg {N : ℕ} (μ : Fin N → ℕ
     refine ⟨fun ⟨hrgt, hgt⟩ ↦ ?_, ?_⟩
     · by_cases hri' : r = i'; · exact Or.inl hri'
       have hrgt' : i' < r := Fin.lt_def.mpr (by
-        have : i.1 < r.1 := hrgt; have : r.1 ≠ i.1 + 1 := Fin.val_ne_of_ne hri'
-        change i.1 + 1 < r.1; omega)
+        have : i.val < r.val := hrgt; have : r.val ≠ i.val + 1 := Fin.val_ne_of_ne hri'
+        change i.val + 1 < r.val; omega)
       exact Or.inr <| (lt_or_ge (μ i') (μ r)).imp (And.intro hrgt') fun h ↦ ⟨hrgt', hgt, h⟩
     · rintro (rfl | ⟨hrgt', hgt'⟩ | ⟨hrgt', hgt, _⟩)
       · exact ⟨hii'_lt, hlt⟩
@@ -623,13 +646,13 @@ private lemma compLeg_at_boundary_eq_sub_compColeg {N : ℕ} (μ : Fin N → ℕ
 
 /-- Adjacent-swap ratio of `TauCeti.nonsymmJackEvalProd` when $\mu_i < \mu_{i+1}$. -/
 theorem nonsymmJackEvalProd_adjSwap_of_lt {N : ℕ} {θ : ℝ} (hθ : 0 ≤ θ) (μ : Fin N → ℕ)
-    (i : Fin N) (hi : i.1 + 1 < N) (hlt : μ i < μ ⟨i.1 + 1, hi⟩) :
-    let i' : Fin N := ⟨i.1 + 1, hi⟩
+    (i : Fin N) (hi : i.val + 1 < N) (hlt : μ i < μ ⟨i.val + 1, hi⟩) :
+    let i' : Fin N := ⟨i.val + 1, hi⟩
     let δ : ℝ := cherednikEigenvalue θ μ i' - cherednikEigenvalue θ μ i
     nonsymmJackEvalProd N θ (μ ∘ Equiv.swap i i') =
       (1 + θ / δ) * nonsymmJackEvalProd N θ μ := by
   intro i' δ; let s : Equiv.Perm (Fin N) := Equiv.swap i i'
-  have hii' : i ≠ i' := Fin.ne_of_val_ne (by change i.1 ≠ i.1 + 1; omega)
+  have hii' : i ≠ i' := Fin.ne_of_val_ne (by change i.val ≠ i.val + 1; omega)
   have hδ_pos : 0 < δ := by linarith [cherednikEigenvalue_succ_sub_ge hθ μ i hi hlt]
   have hδ_eq : δ = ((compArm μ (i', μ i) : ℝ) + 1) + θ * (compLeg μ (i', μ i) : ℝ) := by
     have ha : (compArm μ (i', μ i) : ℝ) + 1 = (μ i' : ℝ) - (μ i : ℝ) := by
@@ -664,7 +687,7 @@ theorem nonsymmJackEvalProd_adjSwap_of_lt {N : ℕ} {θ : ℝ} (hθ : 0 ≤ θ) 
     have hmem : μ i ∈ Finset.range (μ i') := Finset.mem_range.mpr hlt
     rw [← Finset.mul_prod_erase _ _ hmem, ← Finset.mul_prod_erase (Finset.range (μ i')) _ hmem,
       ← mul_assoc]; congr 1
-    · have hii'_lt : i < i' := Fin.lt_def.mpr (by change i.1 < i.1 + 1; omega)
+    · have hii'_lt : i < i' := Fin.lt_def.mpr (by change i.val < i.val + 1; omega)
       have hleg_pos : 1 ≤ compLeg μ (i', μ i) := by
         dsimp only [compLeg]
         have hpos : 1 ≤ #{r : Fin N | r < i' ∧ μ i ≤ μ r ∧ μ r < μ i'} :=
@@ -693,8 +716,8 @@ theorem nonsymmJackEvalProd_adjSwap_of_lt {N : ℕ} {θ : ℝ} (hθ : 0 ≤ θ) 
       hrow_ne k (mem_erase.mp (mem_erase.mp hk).2).1 (mem_erase.mp hk).1]; ring
 
 private lemma eval_nonsymmJack_adjSwap_of_lt {N : ℕ} {θ : ℝ} (hθ : 0 < θ)
-    (μ : Fin N → ℕ) (i : Fin N) (hi : i.1 + 1 < N) (hlt : μ i < μ ⟨i.1 + 1, hi⟩) :
-    let i' : Fin N := ⟨i.1 + 1, hi⟩
+    (μ : Fin N → ℕ) (i : Fin N) (hi : i.val + 1 < N) (hlt : μ i < μ ⟨i.val + 1, hi⟩) :
+    let i' : Fin N := ⟨i.val + 1, hi⟩
     let δ : ℝ := cherednikEigenvalue θ μ i' - cherednikEigenvalue θ μ i
     MvPolynomial.eval (fun _ : Fin N ↦ (1 : ℝ)) (nonsymmJack N θ (μ ∘ Equiv.swap i i')) =
       (1 + θ / δ) * MvPolynomial.eval (fun _ : Fin N ↦ (1 : ℝ)) (nonsymmJack N θ μ) := by
@@ -732,7 +755,7 @@ private lemma eval_nonsymmJack_adjSwap_of_lt {N : ℕ} {θ : ℝ} (hθ : 0 < θ)
             mul_comm (θ / δ)]
     · let m := Finsupp.equivFunOnFinite.symm (μ ∘ Equiv.swap i i')
       have hnot_comp : ¬ compLe (⇑m) μ := fun hle ↦ by
-        have hii'_lt : i < i' := Fin.lt_def.mpr (by change i.1 < i.1 + 1; omega)
+        have hii'_lt : i < i' := Fin.lt_def.mpr (by change i.val < i.val + 1; omega)
         have hdesc : (μ ∘ Equiv.swap i i') i' < (μ ∘ Equiv.swap i i') i := by
           simpa [Equiv.swap_apply_left, Equiv.swap_apply_right] using hlt
         have hltc : compLt μ (μ ∘ Equiv.swap i i') := by
@@ -754,7 +777,7 @@ theorem eval_one_nonsymmJack_eq_prod {N : ℕ} {θ : ℝ} (hθ : 0 < θ) (η : F
     MvPolynomial.eval (fun _ : Fin N ↦ (1 : ℝ)) (nonsymmJack N θ η) =
       nonsymmJackEvalProd N θ η := by
   let meas : (Fin N → ℕ) → ℕ × ℕ := fun α ↦
-    (∑ k : Fin N, α k, ∑ k : Fin N, (N - 1 - k.1) * α k)
+    (∑ k : Fin N, α k, ∑ k : Fin N, (N - 1 - k.val) * α k)
   induction η using WellFounded.induction
       (InvImage.wf meas (Prod.lex Nat.lt_wfRel Nat.lt_wfRel).wf) with
   | h η ih =>
@@ -767,7 +790,7 @@ theorem eval_one_nonsymmJack_eq_prod {N : ℕ} {θ : ℝ} (hθ : 0 < θ) (η : F
           obtain ⟨k, hk⟩ : ∃ k : Fin N, η k ≠ 0 := by
             by_contra h; push Not at h; exact hzero h
           exact lt_of_lt_of_le (Nat.pos_of_ne_zero hk)
-            (hmono (Fin.le_def.mpr (by change k.1 ≤ N - 1; omega)))
+            (hmono (Fin.le_def.mpr (by change k.val ≤ N - 1; omega)))
         let prev : Fin N → ℕ := fun k ↦ if k = 0 then η last - 1 else η (k - 1)
         have hback : knopSahiComp prev = η := by
           ext j; by_cases hj : j = last
@@ -791,42 +814,42 @@ theorem eval_one_nonsymmJack_eq_prod {N : ℕ} {θ : ℝ} (hθ : 0 < θ) (η : F
         rw [← hback, ← knopSahiPhi_nonsymmJack hθ prev, eval_one_knopSahiPhi, ih prev hlt_meas,
           nonsymmJackEvalProd_knopSahiComp hθ.le]
       · obtain ⟨i, hi, hgt⟩ :
-            ∃ i : Fin N, ∃ hi : i.1 + 1 < N, η ⟨i.1 + 1, hi⟩ < η i := by
+            ∃ i : Fin N, ∃ hi : i.val + 1 < N, η ⟨i.val + 1, hi⟩ < η i := by
           by_contra hno; push Not at hno; apply hmono; intro a b hab
-          have haux : ∀ d (ha : a.1 + d < N), η a ≤ η ⟨a.1 + d, ha⟩ := fun d ↦ by
+          have haux : ∀ d (ha : a.val + d < N), η a ≤ η ⟨a.val + d, ha⟩ := fun d ↦ by
             induction d with
             | zero => intro _; exact le_rfl
             | succ d ihd => intro ha; exact (ihd (by omega)).trans (by
-                simpa [Nat.add_assoc] using hno ⟨a.1 + d, by omega⟩
+                simpa [Nat.add_assoc] using hno ⟨a.val + d, by omega⟩
                   (by simpa [Nat.add_assoc] using ha))
-          have hab' : a.1 ≤ b.1 := hab
-          rw [show b = ⟨a.1 + (b.1 - a.1), by omega⟩ from Fin.ext (by dsimp; omega)]
-          exact haux (b.1 - a.1) (by omega)
-        let i' : Fin N := ⟨i.1 + 1, hi⟩; let μ : Fin N → ℕ := η ∘ Equiv.swap i i'
+          have hab' : a.val ≤ b.val := hab
+          rw [show b = ⟨a.val + (b.val - a.val), by omega⟩ from Fin.ext (by dsimp; omega)]
+          exact haux (b.val - a.val) (by omega)
+        let i' : Fin N := ⟨i.val + 1, hi⟩; let μ : Fin N → ℕ := η ∘ Equiv.swap i i'
         have hlt_μ : μ i < μ i' := by
           simpa [μ, i', Equiv.swap_apply_left, Equiv.swap_apply_right] using hgt
         have hlt_meas : Prod.Lex (· < ·) (· < ·) (meas μ) (meas η) := by
-          have hii' : i ≠ i' := Fin.ne_of_val_ne (by change i.1 ≠ i.1 + 1; omega)
+          have hii' : i ≠ i' := Fin.ne_of_val_ne (by change i.val ≠ i.val + 1; omega)
           have hsum : ∑ k : Fin N, μ k = ∑ k : Fin N, η k :=
             Equiv.sum_comp (Equiv.swap i i') η
           change Prod.Lex (· < ·) (· < ·)
-            (∑ k : Fin N, μ k, ∑ k : Fin N, (N - 1 - k.1) * μ k)
-            (∑ k : Fin N, η k, ∑ k : Fin N, (N - 1 - k.1) * η k)
+            (∑ k : Fin N, μ k, ∑ k : Fin N, (N - 1 - k.val) * μ k)
+            (∑ k : Fin N, η k, ∑ k : Fin N, (N - 1 - k.val) * η k)
           rw [hsum]; apply Prod.Lex.right
-          have hsplit : ∀ f : Fin N → ℕ, ∑ k : Fin N, (N - 1 - k.1) * f k =
-              (N - 1 - i.1) * f i + (N - 1 - i'.1) * f i' +
-                ∑ k ∈ (univ.erase i).erase i', (N - 1 - k.1) * f k := fun f ↦ by
+          have hsplit : ∀ f : Fin N → ℕ, ∑ k : Fin N, (N - 1 - k.val) * f k =
+              (N - 1 - i.val) * f i + (N - 1 - i'.val) * f i' +
+                ∑ k ∈ (univ.erase i).erase i', (N - 1 - k.val) * f k := fun f ↦ by
             rw [← Finset.add_sum_erase _ _ (mem_univ i),
               ← Finset.add_sum_erase _ _ (mem_erase.mpr ⟨hii'.symm, mem_univ i'⟩)]; ring
-          have hrest : ∑ k ∈ (univ.erase i).erase i', (N - 1 - k.1) * μ k =
-              ∑ k ∈ (univ.erase i).erase i', (N - 1 - k.1) * η k :=
+          have hrest : ∑ k ∈ (univ.erase i).erase i', (N - 1 - k.val) * μ k =
+              ∑ k ∈ (univ.erase i).erase i', (N - 1 - k.val) * η k :=
             Finset.sum_congr rfl fun k hk ↦ by
               simp [μ, Equiv.swap_apply_of_ne_of_ne (mem_erase.mp (mem_erase.mp hk).2).1
                 (mem_erase.mp hk).1]
           rw [hsplit μ, hsplit η, hrest]
           simp only [μ, Function.comp_apply, Equiv.swap_apply_left, Equiv.swap_apply_right]
-          have : N - 1 - i'.1 + 1 = N - 1 - i.1 := by
-            change N - 1 - (i.1 + 1) + 1 = N - 1 - i.1; omega
+          have : N - 1 - i'.val + 1 = N - 1 - i.val := by
+            change N - 1 - (i.val + 1) + 1 = N - 1 - i.val; omega
           nlinarith
         rw [show η = μ ∘ Equiv.swap i i' by ext; simp [μ],
           eval_nonsymmJack_adjSwap_of_lt hθ μ i hi hlt_μ, ih μ hlt_meas,
@@ -835,7 +858,7 @@ theorem eval_one_nonsymmJack_eq_prod {N : ℕ} {θ : ℝ} (hθ : 0 < θ) (η : F
 /-- Symmetric principal evaluation product for antitone $\lambda : \mathrm{Fin}\, N \to
 \mathbb{N}$. -/
 @[expose] noncomputable def symmJackEvalProd (N : ℕ) (θ : ℝ) (lam : Fin N → ℕ) : ℝ :=
-  ∏ s ∈ compCells lam, ((N : ℝ) * θ + (s.2 : ℝ) - θ * (s.1.1 : ℝ)) /
+  ∏ s ∈ compCells lam, ((N : ℝ) * θ + (s.2 : ℝ) - θ * (s.1.val : ℝ)) /
     ((compArm lam s : ℝ) + θ * (#{r : Fin N | s.1 < r ∧ s.2 < lam r} : ℝ) + θ)
 
 private lemma card_compOrbit_mul_card_stab {N : ℕ} (lam : Fin N → ℕ)
@@ -904,8 +927,10 @@ private lemma eval_one_jackPoly_eq_orbit_card_mul {N : ℕ} {θ : ℝ} (hθ : 0 
   let Stab := univ.filter fun σ : Equiv.Perm (Fin N) ↦ lam ∘ ⇑σ = η
   have hc_stab : c = (N.factorial : ℝ)⁻¹ * (Stab.card : ℝ) := by
     have hc_val := congrArg (fun p ↦ p.coeff (Finsupp.equivFunOnFinite.symm lam)) hsym_eq
-    rw [coeff_smul, coeff_jackPoly_self hθ hlam, smul_eq_mul, mul_one] at hc_val
-    rw [← hc_val, symmetrizePoly_def, coeff_smul, coeff_sum, smul_eq_mul]; congr 1
+    rw [AddMonoidAlgebra.coeff_smul_apply, coeff_jackPoly_self hθ hlam, smul_eq_mul,
+      mul_one] at hc_val
+    rw [← hc_val, symmetrizePoly_def, AddMonoidAlgebra.coeff_smul_apply, coeff_sum, smul_eq_mul]
+    congr 1
     rw [← Finset.sum_filter_add_sum_filter_not univ
       (fun σ : Equiv.Perm (Fin N) ↦ lam ∘ ⇑σ = η)]
     have hmap_fn : ∀ σ : Equiv.Perm (Fin N), Finsupp.equivFunOnFinite.symm lam =
@@ -936,7 +961,7 @@ private lemma eval_one_jackPoly_eq_orbit_card_mul {N : ℕ} {θ : ℝ} (hθ : 0 
         rw [← horb_cast, mul_div_cancel_right₀ _ hstab_ne]
 
 private lemma compColeg_sortDesc_eq_val {N : ℕ} (η : Fin N → ℕ) (k : Fin N) :
-    compColeg η (Tuple.sortDesc η k) = k.1 := by
+    compColeg η (Tuple.sortDesc η k) = k.val := by
   let σ := Tuple.sortDesc η
   have hdesc := Tuple.eq_sortDesc_iff.mp (rfl : σ = Tuple.sortDesc η)
   have hunion : (compColegSet η (σ k)).card =
@@ -963,7 +988,7 @@ private lemma compColeg_sortDesc_eq_val {N : ℕ} (η : Fin N → ℕ) (k : Fin 
         ⟨heqv, lt_of_le_of_ne (hdesc.2 ht.le heqv.symm) (σ.injective.ne ht.ne)⟩
   rw [compColeg_eq_card_compColegSet, hunion, hbij,
     ← Finset.card_image_of_injective _ Fin.val_injective,
-    show (univ.filter fun t : Fin N ↦ t < k).image Fin.val = Finset.range k.1 by
+    show (univ.filter fun t : Fin N ↦ t < k).image Fin.val = Finset.range k.val by
       ext a; simp only [mem_image, mem_filter, mem_univ, true_and, mem_range, Fin.lt_def]
       exact ⟨fun ⟨_, hb, hab⟩ ↦ hab ▸ hb,
         fun ha ↦ ⟨⟨a, lt_trans ha k.isLt⟩, ha, rfl⟩⟩, Finset.card_range]
@@ -971,11 +996,11 @@ private lemma compColeg_sortDesc_eq_val {N : ℕ} (η : Fin N → ℕ) (k : Fin 
 private lemma compLeg_rev_sortDesc_zero {N : ℕ} {lam : Fin N → ℕ} (hlam : Antitone lam)
     (i : Fin N) (hpos : 0 < lam i) :
     compLeg (lam ∘ ⇑Fin.revPerm) (Tuple.sortDesc (lam ∘ ⇑Fin.revPerm) i, 0) + 1 =
-      N - i.1 := by
+      N - i.val := by
   let η := lam ∘ ⇑Fin.revPerm; let σ := Tuple.sortDesc η
   have hηi : η (σ i) = lam i := congrFun (compSortDesc_revPerm hlam) i
   have hmono : Monotone η := fun _ _ hab ↦ hlam (Fin.rev_le_rev.mpr hab)
-  have hcol : (compColegSet η (σ i)).card = i.1 := by
+  have hcol : (compColegSet η (σ i)).card = i.val := by
     rw [← compColeg_eq_card_compColegSet, compColeg_sortDesc_eq_val]
   have hcards := congrArg Finset.card (show univ.erase (σ i) =
       compLegSet η (σ i, 0) ∪ compColegSet η (σ i) by
@@ -997,7 +1022,7 @@ private lemma compLeg_rev_sortDesc_zero {N : ℕ} {lam : Fin N → ℕ} (hlam : 
         rcases hR with ⟨h3, h4⟩ | ⟨h3, h4⟩
       all_goals first | exact not_le_of_gt h2 h4 | exact lt_asymm h1 h3 | exact not_lt_of_ge h2 h4),
       hcol, ← compLeg_eq_card_compLegSet] at hcards
-  change compLeg η (σ i, 0) + 1 = N - i.1; have := i.isLt; omega
+  change compLeg η (σ i, 0) + 1 = N - i.val; have := i.isLt; omega
 
 private lemma compLeg_rev_sortDesc_succ {N : ℕ} {lam : Fin N → ℕ} (hlam : Antitone lam)
     (i : Fin N) {j : ℕ} (hjlt_i : j + 1 < lam i) :
@@ -1099,13 +1124,13 @@ private lemma symmJackEvalProd_eq_orbit_mul_rev {N : ℕ} {θ : ℝ} (hθ : 0 < 
   let η := lam ∘ ⇑Fin.revPerm; let σ := Tuple.sortDesc η
   have hsort : η ∘ ⇑σ = lam := compSortDesc_revPerm hlam
   let tailNum : Fin N → ℕ → ℝ := fun i j ↦
-    (N : ℝ) * θ + ((j + 1 : ℕ) : ℝ) - θ * (i.1 : ℝ)
+    (N : ℝ) * θ + ((j + 1 : ℕ) : ℝ) - θ * (i.val : ℝ)
   let tailDen : Fin N → ℕ → ℝ := fun i j ↦
     (compArm lam (i, j) : ℝ) + θ * (#{t : Fin N | i < t ∧ j < lam t} : ℝ) + θ
   let rowTail : Fin N → ℝ := fun i ↦
     if lam i = 0 then 1 else ∏ j ∈ Finset.range (lam i - 1), tailNum i j / tailDen i j
   let rowHead : Fin N → ℝ := fun i ↦ if lam i = 0 then 1 else
-    ((N : ℝ) - (i.1 : ℝ)) / ((#{t : Fin N | i ≤ t ∧ lam t = lam i} : ℝ))
+    ((N : ℝ) - (i.val : ℝ)) / ((#{t : Fin N | i ≤ t ∧ lam t = lam i} : ℝ))
   have hE_rows : nonsymmJackEvalProd N θ η = ∏ i : Fin N, rowTail i := by
     rw [nonsymmJackEvalProd_eq_prod_rows, ← Equiv.prod_comp σ]
     refine Finset.prod_congr rfl fun i _ ↦ ?_; dsimp only [compRowProd, rowTail]
@@ -1114,8 +1139,8 @@ private lemma symmJackEvalProd_eq_orbit_mul_rev {N : ℕ} {θ : ℝ} (hθ : 0 < 
     rw [ite_eq_right h0]; have hpos : 0 < lam i := Nat.pos_of_ne_zero h0
     have hm1 : lam i - 1 + 1 = lam i := Nat.sub_add_cancel hpos
     conv_lhs => rw [← hm1]
-    set m := lam i - 1; set top : ℝ := ((m + 1 : ℕ) : ℝ) + θ * ((N - i.1 : ℕ) : ℝ)
-    have hnum : ∏ j ∈ Finset.range (m + 1), (((j : ℝ) + 1) + θ * ((N - i.1 : ℕ) : ℝ)) =
+    set m := lam i - 1; set top : ℝ := ((m + 1 : ℕ) : ℝ) + θ * ((N - i.val : ℕ) : ℝ)
+    have hnum : ∏ j ∈ Finset.range (m + 1), (((j : ℝ) + 1) + θ * ((N - i.val : ℕ) : ℝ)) =
         (∏ j ∈ Finset.range m, tailNum i j) * top := by
       rw [Finset.prod_range_succ]; congr 1
       · exact Finset.prod_congr rfl fun j _ ↦ by
@@ -1130,7 +1155,7 @@ private lemma symmJackEvalProd_eq_orbit_mul_rev {N : ℕ} {θ : ℝ} (hθ : 0 < 
             dsimp [compArm]; rw [hηi]) :
             (compArm η (σ i, 0) : ℝ) + 1 = ((m + 1 : ℕ) : ℝ)),
           (by exact_mod_cast compLeg_rev_sortDesc_zero hlam i hpos :
-            ((compLeg η (σ i, 0) : ℝ) + 1) = ((N - i.1 : ℕ) : ℝ))]
+            ((compLeg η (σ i, 0) : ℝ) + 1) = ((N - i.val : ℕ) : ℝ))]
       · refine Finset.prod_congr rfl fun j hj ↦ ?_
         have hj' := Finset.mem_range.mp hj; dsimp only [tailDen]
         rw [(by exact_mod_cast (show compArm η (σ i, j + 1) + 1 = compArm lam (i, j) by
@@ -1140,7 +1165,7 @@ private lemma symmJackEvalProd_eq_orbit_mul_rev {N : ℕ} {θ : ℝ} (hθ : 0 < 
             compLeg_rev_sortDesc_succ hlam i (by omega)]; ring
     have htop_ne : top ≠ 0 := by
       dsimp [top]; have : (1 : ℝ) ≤ ((m + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos m
-      linarith [mul_nonneg hθ.le (Nat.cast_nonneg (α := ℝ) (N - i.1))]
+      linarith [mul_nonneg hθ.le (Nat.cast_nonneg (α := ℝ) (N - i.val))]
     rw [Finset.prod_div_distrib, Finset.prod_div_distrib, hnum, hden,
       mul_comm top, mul_div_mul_right _ _ htop_ne]
   have hP_rows : symmJackEvalProd N θ lam =
@@ -1152,8 +1177,8 @@ private lemma symmJackEvalProd_eq_orbit_mul_rev {N : ℕ} {θ : ℝ} (hθ : 0 < 
     have hm1 : lam i - 1 + 1 = lam i := Nat.sub_add_cancel (Nat.pos_of_ne_zero h0)
     conv_lhs => rw [← hm1]
     set m := lam i - 1
-    have hnum : ∏ j ∈ Finset.range (m + 1), ((N : ℝ) * θ + (j : ℝ) - θ * (i.1 : ℝ)) =
-        (θ * ((N : ℝ) - (i.1 : ℝ))) * ∏ j ∈ Finset.range m, tailNum i j := by
+    have hnum : ∏ j ∈ Finset.range (m + 1), ((N : ℝ) * θ + (j : ℝ) - θ * (i.val : ℝ)) =
+        (θ * ((N : ℝ) - (i.val : ℝ))) * ∏ j ∈ Finset.range m, tailNum i j := by
       rw [Finset.prod_range_succ', mul_comm]; congr 1; simp; ring
     have hden : ∏ j ∈ Finset.range (m + 1), tailDen i j =
         (θ * (#{t : Fin N | i ≤ t ∧ lam t = lam i} : ℝ)) *
@@ -1174,13 +1199,13 @@ private lemma symmJackEvalProd_eq_orbit_mul_rev {N : ℕ} {θ : ℝ} (hθ : 0 < 
         ← (by exact_mod_cast hl_end : ((#{t : Fin N | i < t ∧ m < lam t} : ℝ) + 1) =
               (#{t : Fin N | i ≤ t ∧ lam t = lam i} : ℝ))]; ring
     change (∏ j ∈ Finset.range (m + 1),
-        ((N : ℝ) * θ + (j : ℝ) - θ * (i.1 : ℝ)) / tailDen i j) = _
+        ((N : ℝ) * θ + (j : ℝ) - θ * (i.val : ℝ)) / tailDen i j) = _
     rw [Finset.prod_div_distrib, Finset.prod_div_distrib, hnum, hden, mul_div_mul_comm,
       mul_div_mul_left _ _ hθ.ne']
   have horb_prod : ((compOrbit lam).card : ℝ) = ∏ i : Fin N, rowHead i := by
     let Stab0 := univ.filter fun σ : Equiv.Perm (Fin N) ↦ lam ∘ ⇑σ = lam
-    have hnum_fac : ∏ i : Fin N, ((N : ℝ) - (i.1 : ℝ)) = (N.factorial : ℝ) := by
-      have hnat : ∀ K : ℕ, ∏ i : Fin K, (K - i.1) = K.factorial := fun K ↦ by
+    have hnum_fac : ∏ i : Fin N, ((N : ℝ) - (i.val : ℝ)) = (N.factorial : ℝ) := by
+      have hnat : ∀ K : ℕ, ∏ i : Fin K, (K - i.val) = K.factorial := fun K ↦ by
         induction K with
         | zero => simp
         | succ M ih =>
@@ -1189,19 +1214,19 @@ private lemma symmJackEvalProd_eq_orbit_mul_rev {N : ℕ} {θ : ℝ} (hθ : 0 < 
       rw [← hnat N, Nat.cast_prod]
       exact Finset.prod_congr rfl fun i _ ↦ (Nat.cast_sub i.isLt.le).symm
     have hzero_factors : ∏ i : Fin N,
-          (((N : ℝ) - (i.1 : ℝ)) / ((#{t : Fin N | i ≤ t ∧ lam t = lam i} : ℝ))) =
+          (((N : ℝ) - (i.val : ℝ)) / ((#{t : Fin N | i ≤ t ∧ lam t = lam i} : ℝ))) =
         ∏ i : Fin N, rowHead i := Finset.prod_congr rfl fun i _ ↦ by
       dsimp only [rowHead]; by_cases h0 : lam i = 0
       · have hset : univ.filter (fun t : Fin N ↦ i ≤ t ∧ lam t = lam i) = Ici i := by
           ext t; simp only [mem_filter, mem_univ, true_and, mem_Ici, h0]
           exact ⟨fun h ↦ h.1, fun hle ↦ ⟨hle, Nat.eq_zero_of_le_zero (h0 ▸ hlam hle)⟩⟩
         rw [ite_eq_left h0, hset, ← Finset.card_image_of_injective _ Fin.val_injective,
-          show (Ici i).image Fin.val = Finset.Ico i.1 N by
+          show (Ici i).image Fin.val = Finset.Ico i.val N by
             ext a; simp only [mem_image, mem_Ici, Fin.le_def, Finset.mem_Ico]
             exact ⟨fun ⟨t, ht, hta⟩ ↦ ⟨hta ▸ ht, hta ▸ t.isLt⟩,
               fun ⟨h1, h2⟩ ↦ ⟨⟨a, h2⟩, h1, rfl⟩⟩,
           Nat.card_Ico, Nat.cast_sub i.isLt.le]
-        exact div_self (by linarith [show (i.1 : ℝ) < (N : ℝ) by exact_mod_cast i.isLt])
+        exact div_self (by linarith [show (i.val : ℝ) < (N : ℝ) by exact_mod_cast i.isLt])
       · rw [ite_eq_right h0]
     have hstab0_ne : (Stab0.card : ℝ) ≠ 0 :=
       Nat.cast_ne_zero.mpr (Finset.card_pos.mpr ⟨1, by simp [Stab0]⟩).ne'
@@ -1234,7 +1259,7 @@ theorem eval_one_jackPolyPart_eq_prod (N : ℕ) {θ : ℝ} (hθ : 0 < θ) {n : �
   by_cases hcard : lam.parts.card ≤ N
   · rw [jackPolyPart_of_le θ hcard, eval_one_jackPoly_eq_prod hθ (antitone_partTuple N lam)]
     dsimp only [symmJackEvalProd]
-    refine Finset.prod_bij (fun s _ ↦ (s.1.1, s.2)) (fun s hs ↦ ?_)
+    refine Finset.prod_bij (fun s _ ↦ (s.1.val, s.2)) (fun s hs ↦ ?_)
       (fun _ _ _ _ hab ↦ Prod.ext (Fin.ext (Prod.mk.inj hab).1) (Prod.mk.inj hab).2)
       (fun s hs ↦ ?_) (fun s hs ↦ ?_)
     · rw [YoungDiagram.mem_cells, YoungDiagram.mem_iff_lt_rowLen, YoungDiagram.rowLen_ofPartition]
@@ -1245,21 +1270,22 @@ theorem eval_one_jackPolyPart_eq_prod (N : ℕ) {θ : ℝ} (hθ : 0 < θ) {n : �
         exact YoungDiagram.lt_colLen_zero_of_mem hmem) hcard
       have hj := YoungDiagram.mem_iff_lt_rowLen.mp hmem; rw [YoungDiagram.rowLen_ofPartition] at hj
       exact ⟨(⟨s.1, hi⟩, s.2), mem_compCells_iff.mpr hj, rfl⟩
-    · rw [jackLowerHook_apply]; congr 2; congr 1
-      · rw [jackArm_apply, YoungDiagram.rowLen_ofPartition]; rfl
-      · congr 1
-        have hmem_yd : (s.1.1, s.2) ∈ YoungDiagram.ofPartition lam := by
-          rw [YoungDiagram.mem_iff_lt_rowLen, YoungDiagram.rowLen_ofPartition]
-          exact mem_compCells_iff.mp hs
-        have hcol_le : (YoungDiagram.ofPartition lam).colLen s.2 ≤ N :=
-          ((YoungDiagram.ofPartition lam).colLen_anti 0 s.2 (Nat.zero_le s.2)).trans
-            ((YoungDiagram.colLen_zero_ofPartition lam).trans_le hcard)
-        have hs1_lt_col := YoungDiagram.mem_iff_lt_colLen.mp hmem_yd
-        exact_mod_cast (show #{r : Fin N | s.1 < r ∧ s.2 < partTuple N lam r} =
-            jackLeg lam (s.1.1, s.2) by
+    · rw [jackLowerHook_eq_lowerHookLength, PaperLib.YoungDiagram.lowerHookLength_def,
+        YoungDiagram.armLength_def, YoungDiagram.legLength_def, YoungDiagram.rowLen_ofPartition]
+      push_cast
+      have hmem_yd : (s.1.val, s.2) ∈ YoungDiagram.ofPartition lam := by
+        rw [YoungDiagram.mem_iff_lt_rowLen, YoungDiagram.rowLen_ofPartition]
+        exact mem_compCells_iff.mp hs
+      have hcol_le : (YoungDiagram.ofPartition lam).colLen s.2 ≤ N :=
+        ((YoungDiagram.ofPartition lam).colLen_anti 0 s.2 (Nat.zero_le s.2)).trans
+          ((YoungDiagram.colLen_zero_ofPartition lam).trans_le hcard)
+      have hs1_lt_col := YoungDiagram.mem_iff_lt_colLen.mp hmem_yd
+      have hleg : (#{r : Fin N | s.1 < r ∧ s.2 < partTuple N lam r} : ℝ) =
+          (((YoungDiagram.ofPartition lam).colLen s.2 - s.1.val - 1 : ℕ) : ℝ) := by
+        exact_mod_cast (by
           rw [← Finset.card_image_of_injective _ Fin.val_injective,
             show (univ.filter fun r : Fin N ↦ s.1 < r ∧ s.2 < partTuple N lam r).image Fin.val =
-                Finset.Ico (s.1.1 + 1) ((YoungDiagram.ofPartition lam).colLen s.2) by
+                Finset.Ico (s.1.val + 1) ((YoungDiagram.ofPartition lam).colLen s.2) by
               ext a; simp only [mem_image, mem_filter, mem_univ, true_and, Fin.lt_def,
                 Finset.mem_Ico]; constructor
               · rintro ⟨r, ⟨hr1, hr2⟩, rfl⟩; refine ⟨hr1, ?_⟩
@@ -1269,7 +1295,8 @@ theorem eval_one_jackPolyPart_eq_prod (N : ℕ) {θ : ℝ} (hθ : 0 < θ) {n : �
                 refine ⟨⟨a, lt_of_lt_of_le ha2 hcol_le⟩, ⟨ha1, ?_⟩, rfl⟩
                 have hmem_a := YoungDiagram.mem_iff_lt_colLen.mpr ha2
                 rwa [YoungDiagram.mem_iff_lt_rowLen, YoungDiagram.rowLen_ofPartition] at hmem_a,
-            Nat.card_Ico, jackLeg_apply]; dsimp; omega)
+            Nat.card_Ico]; omega)
+      rw [← hleg]; simp only [compArm, partTuple_def]; ring
   · rw [jackPolyPart_of_lt θ (not_le.mp hcard), map_zero, Finset.prod_div_distrib,
       ← jackContentProd_def, jackContentProd_eq_zero_of_lt θ (not_le.mp hcard), zero_div]
 
@@ -1350,12 +1377,13 @@ private lemma tendsto_thomaSpec_uniform_pureAlpha {θ t : ℝ} (hθ : 0 < θ) (h
         nsmul_eq_mul, div_mul_eq_div_div_swap, div_pow, inv_pow,
         pow_succ ((m + 1 : ℕ) : ℝ) (r' + 1)]
       field_simp [Nat.cast_ne_zero.mpr (Nat.succ_ne_zero m), hθ.ne']
-  obtain ⟨p, rfl⟩ := (psumAlgEquiv ℝ).surjective x
+  obtain ⟨p, rfl⟩ := psumAlgHom_surjective ℝ x
   induction p using MvPolynomial.induction_on with
-  | C a => simp only [psumAlgEquiv_apply, psumAlgHom_def, aeval_C, AlgHom.commutes]
-           exact tendsto_const_nhds
+  | C a =>
+    simp only [← MvPolynomial.algebraMap_eq, AlgHom.commutes]
+    exact tendsto_const_nhds
   | add p q hp hq => simp only [map_add]; exact hp.add hq
-  | mul_X p r ih => simp only [map_mul, psumAlgEquiv_apply, psumAlgHom_X]; exact ih.mul (hpsum r)
+  | mul_X p r ih => simp only [map_mul, psumAlgHom_X]; exact ih.mul (hpsum r)
 
 /-- **Exact Plancherel specialization of symmetric Jack polynomials** (`eq:planch_1`):
 for all $\theta > 0$, $t \ge 0$, and $\lambda \vdash n$,

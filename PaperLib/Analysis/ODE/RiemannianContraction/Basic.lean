@@ -71,6 +71,12 @@ periodicity, global exponential stability, and entrainment predicates:
   `PaperLib.ODE.isGloballyExpStable_hurwitz_shear_fin_two`,
   `PaperLib.ODE.not_isGloballyExpStable_id_fin_two`,
   `PaperLib.ODE.not_entrainsToPeriodicInputs_id_add_fin_two`.
+
+## References
+
+* Alon Duvall, Eduardo Sontag, *Global exponential stability (and contraction of an unforced
+  system) does not imply entrainment to periodic inputs*, arXiv:2310.03241 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

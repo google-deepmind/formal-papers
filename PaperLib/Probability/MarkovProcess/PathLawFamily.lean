@@ -51,6 +51,11 @@ and canonical Wiener probability measure on `C(ℝ≥0, ℝ)`, and translated Wi
   `ProbabilityTheory.not_isStrongFellerPathFamily_constPathLaw_real`,
   `ProbabilityTheory.not_isMarkovPathLawFamily_const_real`,
   `ProbabilityTheory.exists_isMarkovPathLawFamily_and_isStrongFellerPathFamily`.
+
+## References
+
+* Viktor Antipov, Yuri Kabanov, *Ruin probabilities with investments in random environment:
+  smoothness*, arXiv:2311.11023 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

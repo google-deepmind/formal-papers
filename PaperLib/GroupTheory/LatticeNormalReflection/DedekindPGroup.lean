@@ -7,7 +7,13 @@ public import PaperLib.GroupTheory.SpecificGroups.Semidihedral
 
 import PaperLib.GroupTheory.PGroup.CyclicMaximal
 import Mathlib.GroupTheory.Sylow
-import TauCeti.GroupTheory.PGroup
+import TauCeti.GroupTheory.PGroup.Basic
+import TauCeti.GroupTheory.PGroup.ConjugateElements
+import TauCeti.GroupTheory.PGroup.Coset
+import TauCeti.GroupTheory.PGroup.Extraspecial
+import TauCeti.GroupTheory.PGroup.FixedPointSum
+import TauCeti.GroupTheory.PGroup.Quotient
+import TauCeti.GroupTheory.PGroup.StableChiefSeries
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Subgroups
 
 /-!
@@ -191,10 +197,10 @@ theorem isCyclic_and_card_prime_pow_of_orbit_all [Finite G] {H : Subgroup G}
     by_contra hnc
     have hH_eq : H = ⨆ x : H, Subgroup.zpowers (x : G) :=
       le_antisymm (fun x hx ↦ (le_iSup (fun y : H ↦ Subgroup.zpowers (y : G)) ⟨x, hx⟩)
-        (Subgroup.mem_zpowers x)) (iSup_le fun x ↦ Subgroup.zpowers_le.mpr x.2)
+        (Subgroup.mem_zpowers x)) (iSup_le fun x ↦ Subgroup.zpowers_le.mpr x.property)
     have hall_norm : ∀ x : H, (Subgroup.zpowers (x : G)).Normal := fun x ↦
-      hlt _ (lt_of_le_of_ne (Subgroup.zpowers_le.mpr x.2) fun heq ↦ hnc ⟨⟨x, fun y ↦ by
-        have hy : (y : G) ∈ Subgroup.zpowers (x : G) := by rw [heq]; exact y.2
+      hlt _ (lt_of_le_of_ne (Subgroup.zpowers_le.mpr x.property) fun heq ↦ hnc ⟨⟨x, fun y ↦ by
+        have hy : (y : G) ∈ Subgroup.zpowers (x : G) := by rw [heq]; exact y.property
         obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp hy
         exact ⟨k, Subtype.ext hk⟩⟩⟩)
     exact hH (hH_eq ▸ Subgroup.iSup_normal _)
@@ -229,8 +235,8 @@ theorem isCyclic_and_card_prime_pow_of_orbit_all [Finite G] {H : Subgroup G}
     have hK₂_card : Nat.card K₂ = m := by
       rw [Nat.card_zpowers, orderOf_pow' (g : G) (pow_pos hq.pos n).ne', hg_ord,
         Nat.gcd_eq_right (dvd_mul_right (q ^ n) m), Nat.mul_div_cancel_left _ (pow_pos hq.pos n)]
-    have hK₁_le : K₁ ≤ H := Subgroup.zpowers_le.mpr (pow_mem g.2 m)
-    have hK₂_le : K₂ ≤ H := Subgroup.zpowers_le.mpr (pow_mem g.2 (q ^ n))
+    have hK₁_le : K₁ ≤ H := Subgroup.zpowers_le.mpr (pow_mem g.property m)
+    have hK₂_le : K₂ ≤ H := Subgroup.zpowers_le.mpr (pow_mem g.property (q ^ n))
     have hK₁_lt : K₁ < H :=
       lt_of_le_of_ne hK₁_le fun heq ↦ hne (by rw [← heq, hK₁_card])
     have hK₂_lt : K₂ < H := lt_of_le_of_ne hK₂_le fun heq ↦ by

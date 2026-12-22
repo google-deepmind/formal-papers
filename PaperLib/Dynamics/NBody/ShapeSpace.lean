@@ -40,6 +40,10 @@ shape projection together with its exact submersion failure at total collision $
   three-body Jacobi coordinates, centered Jacobi–Hopf shape projection on
   `Dynamics.centerOfMassSubspace`, and exact submersion theorem characterizing total collision $0$
   as the unique critical point on the center-of-mass subspace.
+
+## References
+
+* Richard Montgomery, *Dropping Bodies*, arXiv:2207.02582 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -603,11 +607,23 @@ Jacobi coordinates $(\zeta_1, \zeta_2)$ defines a real continuous linear isomorp
 center-of-mass subspace `Dynamics.centerOfMassSubspace m ℂ` and $\mathbb{C} \times \mathbb{C}$. -/
 noncomputable def jacobiEquiv (m : Fin 3 → ℝ) (hm : ∀ a : Fin 3, 0 < m a) :
     centerOfMassSubspace m ℂ ≃L[ℝ] ℂ × ℂ :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     ((jacobiAmbientCLM m).comp (centerOfMassSubspace m ℂ).subtypeL)
     ((jacobiInvAmbientCLM m).codRestrict (centerOfMassSubspace m ℂ)
       (jacobiInvAmbientCLM_mem m hm))
-    (fun ⟨q, hq⟩ ↦ by
+    (ContinuousLinearMap.ext fun ⟨z₁, z₂⟩ ↦ by
+      have h12 : (m 0 + m 1 : ℂ) ≠ 0 := by exact_mod_cast (add_pos (hm 0) (hm 1)).ne'
+      have hM : (m 0 + m 1 + m 2 : ℂ) ≠ 0 := by
+        exact_mod_cast (add_pos (add_pos (hm 0) (hm 1)) (hm 2)).ne'
+      change (jacobiFirst (jacobiInvAmbientCLM m (z₁, z₂)),
+          jacobiSecond m (jacobiInvAmbientCLM m (z₁, z₂))) = (z₁, z₂)
+      apply Prod.ext
+      · rw [jacobiFirst_def, jacobiInvAmbientCLM_apply_one, jacobiInvAmbientCLM_apply_zero]
+        simp only [Complex.real_smul]; push_cast; field_simp [h12, hM]; ring
+      · rw [jacobiSecond_def, jacobiInvAmbientCLM_apply_zero, jacobiInvAmbientCLM_apply_one,
+          jacobiInvAmbientCLM_apply_two]
+        simp only [Complex.real_smul]; push_cast; field_simp [h12, hM]; ring)
+    (ContinuousLinearMap.ext fun ⟨q, hq⟩ ↦ by
       have h12 : (m 0 + m 1 : ℂ) ≠ 0 := by exact_mod_cast (add_pos (hm 0) (hm 1)).ne'
       have hM : (m 0 + m 1 + m 2 : ℂ) ≠ 0 := by
         exact_mod_cast (add_pos (add_pos (hm 0) (hm 1)) (hm 2)).ne'
@@ -627,42 +643,30 @@ noncomputable def jacobiEquiv (m : Fin 3 → ℝ) (hm : ∀ a : Fin 3, 0 < m a) 
           simp only [Complex.real_smul]; push_cast; field_simp [h12, hM]
           linear_combination -hsum
       exact Subtype.ext (funext heq))
-    (fun ⟨z₁, z₂⟩ ↦ by
-      have h12 : (m 0 + m 1 : ℂ) ≠ 0 := by exact_mod_cast (add_pos (hm 0) (hm 1)).ne'
-      have hM : (m 0 + m 1 + m 2 : ℂ) ≠ 0 := by
-        exact_mod_cast (add_pos (add_pos (hm 0) (hm 1)) (hm 2)).ne'
-      change (jacobiFirst (jacobiInvAmbientCLM m (z₁, z₂)),
-          jacobiSecond m (jacobiInvAmbientCLM m (z₁, z₂))) = (z₁, z₂)
-      apply Prod.ext
-      · rw [jacobiFirst_def, jacobiInvAmbientCLM_apply_one, jacobiInvAmbientCLM_apply_zero]
-        simp only [Complex.real_smul]; push_cast; field_simp [h12, hM]; ring
-      · rw [jacobiSecond_def, jacobiInvAmbientCLM_apply_zero, jacobiInvAmbientCLM_apply_one,
-          jacobiInvAmbientCLM_apply_two]
-        simp only [Complex.real_smul]; push_cast; field_simp [h12, hM]; ring)
 
 @[simp, grind =]
 lemma jacobiEquiv_apply (m : Fin 3 → ℝ) (hm : ∀ a : Fin 3, 0 < m a)
     (q : centerOfMassSubspace m ℂ) :
-    jacobiEquiv m hm q = (jacobiFirst q.1, jacobiSecond m q.1) := by rfl
+    jacobiEquiv m hm q = (jacobiFirst q.val, jacobiSecond m q.val) := by rfl
 
 @[simp, grind =]
 lemma jacobiEquiv_symm_apply_zero (m : Fin 3 → ℝ) (hm : ∀ a : Fin 3, 0 < m a) (z : ℂ × ℂ) :
-    ((jacobiEquiv m hm).symm z).1 0 =
+    ((jacobiEquiv m hm).symm z).val 0 =
       -((m 1 / (m 0 + m 1) : ℝ) • z.1) - (m 2 / (m 0 + m 1 + m 2) : ℝ) • z.2 := by rfl
 
 @[simp, grind =]
 lemma jacobiEquiv_symm_apply_one (m : Fin 3 → ℝ) (hm : ∀ a : Fin 3, 0 < m a) (z : ℂ × ℂ) :
-    ((jacobiEquiv m hm).symm z).1 1 =
+    ((jacobiEquiv m hm).symm z).val 1 =
       (m 0 / (m 0 + m 1) : ℝ) • z.1 - (m 2 / (m 0 + m 1 + m 2) : ℝ) • z.2 := by rfl
 
 @[simp, grind =]
 lemma jacobiEquiv_symm_apply_two (m : Fin 3 → ℝ) (hm : ∀ a : Fin 3, 0 < m a) (z : ℂ × ℂ) :
-    ((jacobiEquiv m hm).symm z).1 2 =
+    ((jacobiEquiv m hm).symm z).val 2 =
       ((m 0 + m 1) / (m 0 + m 1 + m 2) : ℝ) • z.2 := by rfl
 
 lemma planarThreeBodyHopf_coe_centered {m : Fin 3 → ℝ} (hm : ∀ a : Fin 3, 0 < m a)
     (q : centerOfMassSubspace m ℂ) :
-    planarThreeBodyHopf m q.1 = standardHopf (jacobiEquiv m hm q) := by rfl
+    planarThreeBodyHopf m q.val = standardHopf (jacobiEquiv m hm q) := by rfl
 
 /-- **Jacobi–Hopf shape-space identification**: on the center-of-mass subspace
 `Dynamics.centerOfMassSubspace m ℂ` for strictly positive masses, two three-body configurations
@@ -698,7 +702,7 @@ theorem planarThreeBodyHopf_eq_iff_toShapeSpace_eq {m : Fin 3 → ℝ} (hm : ∀
   let x₂ : centerOfMassSubspace m ℂ := ⟨q₂, hq₂⟩
   let x₁ : centerOfMassSubspace m ℂ := ⟨fun a ↦ Complex.orientation.rotation θ (q₁ a), hrot_mem⟩
   change (jacobiEquiv m hm x₂).1 = (jacobiEquiv m hm x₁).1 ∧
-      (jacobiEquiv m hm x₂).2 = (jacobiEquiv m hm x₁).2 ↔ ∀ a, q₂ a = x₁.1 a
+      (jacobiEquiv m hm x₂).2 = (jacobiEquiv m hm x₁).2 ↔ ∀ a, q₂ a = x₁.val a
   rw [← Prod.ext_iff, (jacobiEquiv m hm).injective.eq_iff, Subtype.ext_iff, funext_iff]
 
 /-- **Montgomery's submersion theorem (the hole in shape space)**: for strictly positive three-body
@@ -709,10 +713,10 @@ submersion everywhere except at total collision $0$). -/
 theorem surjective_fderiv_planarThreeBodyHopf_centered_iff {m : Fin 3 → ℝ}
     (hm : ∀ a : Fin 3, 0 < m a) (q : centerOfMassSubspace m ℂ) :
     Function.Surjective
-        (fderiv ℝ (fun x : centerOfMassSubspace m ℂ ↦ planarThreeBodyHopf m x.1) q) ↔
+        (fderiv ℝ (fun x : centerOfMassSubspace m ℂ ↦ planarThreeBodyHopf m x.val) q) ↔
       q ≠ 0 := by
   let e : centerOfMassSubspace m ℂ ≃L[ℝ] ℂ × ℂ := jacobiEquiv m hm
-  have hcomp : (fun x : centerOfMassSubspace m ℂ ↦ planarThreeBodyHopf m x.1) =
+  have hcomp : (fun x : centerOfMassSubspace m ℂ ↦ planarThreeBodyHopf m x.val) =
       standardHopf ∘ e :=
     funext fun x ↦ planarThreeBodyHopf_coe_centered hm x
   have hfderiv : fderiv ℝ (standardHopf ∘ e) q =

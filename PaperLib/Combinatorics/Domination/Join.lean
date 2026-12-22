@@ -34,6 +34,11 @@ and friendship graphs `SimpleGraph.friendshipGraph l = K_1 ∨ l K_2`.
   `SimpleGraph.dominationPolynomial_friendshipGraph_zero`,
   `SimpleGraph.dominationPolynomial_friendshipGraph_zero_ne`,
   `SimpleGraph.dominationPolynomial_join_bot_fin_two_witness`.
+
+## References
+
+* Bilal Ahmad Rather, *On roots of domination polynomials for friendship and book graphs*,
+  arXiv:2604.08998 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -309,7 +314,7 @@ private lemma sum_nonempty_finset_X_pow_card (α : Type*) [Fintype α] :
     rw [← Finset.sum_filter]
     refine Finset.sum_congr ?_ fun _ _ ↦ rfl
     ext s
-    simp [Finset.nonempty_iff_ne_empty]
+    simp
   rw [sum_finset_X_pow_card] at hsplit
   exact eq_sub_of_add_eq' hsplit.symm
 

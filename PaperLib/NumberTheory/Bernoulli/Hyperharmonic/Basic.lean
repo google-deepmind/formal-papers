@@ -66,6 +66,8 @@ $\binom{r + p - 1/2}{r}$.
   Mathematics and Computation (2008), `doi:10.1016/j.amc.2008.10.013`.
 * A. Dil and K. N. Boyadzhiev, *Euler sums of hyperharmonic numbers*, Journal of Number Theory
   (2014), `doi:10.1016/j.jnt.2014.07.018`.
+* Kunle Adegoke, Robert Frontczak, *Combinatorial identities with multiple harmonic-like
+  numbers*, arXiv:2406.06797 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -179,7 +181,7 @@ variable (R : Type*) [CommRing R] [Algebra ℚ R]
 /-- Formal ordinary generating series
 $\sum_{n=0}^{\infty} H_n^{(p)} X^n \in R\llbracket X \rrbracket$
 of the discrete hyperharmonic numbers of order $p$ over a commutative $\mathbb{Q}$-algebra $R$. -/
-def hyperharmonicSeries (p : ℕ) : R⟦X⟧ :=
+@[expose] def hyperharmonicSeries (p : ℕ) : R⟦X⟧ :=
   _root_.PowerSeries.mk fun n ↦ algebraMap ℚ R (PaperLib.Harmonic.hyperharmonic p n)
 
 variable {R}

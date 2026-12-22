@@ -56,6 +56,11 @@ coordinate/check permutation equivalence:
   `InformationTheory.zMinDistance_steaneCSSCode`,
   `InformationTheory.fourTwoTwoRevCSSCode`,
   `InformationTheory.fourTwoTwoCSSCodePermEquivRev`.
+
+## References
+
+* Mohammad Rowshan, *Structural Analysis of Directional qLDPC Codes*, arXiv:2602.19057 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

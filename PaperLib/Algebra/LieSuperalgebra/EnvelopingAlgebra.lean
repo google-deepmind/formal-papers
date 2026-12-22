@@ -23,12 +23,22 @@ graded supercommutator relations, equips it with its canonical internal `ZMod 2`
   `LieSuperalgebra.instGradedAlgebraEnvelopingSuperGrading`:
   universal enveloping superalgebra `U(L)` and its internal `ZMod 2`-grading.
 - `LieSuperalgebra.envelopingι`, `LieSuperalgebra.envelopingι_mem`,
-  `LieSuperalgebra.envelopingι_supercommutator`, `LieSuperalgebra.envelopingLift`,
+  `LieSuperalgebra.envelopingι_supercommutator`,
+  `LieSuperalgebra.commutator_envelopingι_of_mem_zero_left`,
+  `LieSuperalgebra.anticommutator_envelopingι_of_mem_one`,
+  `LieSuperalgebra.mem_center_iff_forall_comm_envelopingι`,
+  `LieSuperalgebra.proj_envelopingSuperGrading_ι`,
+  `LieSuperalgebra.envelopingLiftAlgHom`, `LieSuperalgebra.envelopingLift`,
   `LieSuperalgebra.envelopingLift_unique`, `LieSuperalgebra.envelopingMap`:
-  canonical embedding, universal property, and functoriality.
+  canonical embedding, center characterization, universal property, and functoriality.
 - `LieSuperalgebra.envelopingSubalgebra`, `LieSuperalgebra.inducedCharacterLeftIdeal`,
   `LieSuperalgebra.isGradedSubmodule_inducedCharacterLeftIdeal`:
   subalgebra spans and grading of character-induced left ideals.
+
+## References
+
+* Minoru Wakimoto, *On the characters of a certain series of N=4 superconformal modules*,
+  arXiv:2301.04028 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -70,6 +80,10 @@ instance : Algebra R (EnvelopingSuperalgebra R ℒ) :=
 def envelopingMkAlgHom : TensorAlgebra R L →ₐ[R] EnvelopingSuperalgebra R ℒ :=
   RingQuot.mkAlgHom R (EnvelopingSuperRel R ℒ)
 
+/-- Definitional unfolding of `envelopingMkAlgHom R ℒ`. -/
+theorem envelopingMkAlgHom_def :
+    envelopingMkAlgHom R ℒ = RingQuot.mkAlgHom R (EnvelopingSuperRel R ℒ) := (rfl)
+
 /-- Surjectivity of `envelopingMkAlgHom R ℒ`. -/
 theorem envelopingMkAlgHom_surjective : Function.Surjective (envelopingMkAlgHom R ℒ) :=
   RingQuot.mkAlgHom_surjective R (EnvelopingSuperRel R ℒ)
@@ -105,6 +119,37 @@ theorem supercommutator_envelopingι {i j : ZMod 2} {x y : L} (hx : x ∈ ℒ i)
       envelopingι R ℒ (bracket ℒ x y) :=
   envelopingι_supercommutator R ℒ hx hy
 
+/-- When `x ∈ ℒ 0` is even, the ordinary commutator
+`envelopingι R ℒ x * envelopingι R ℒ y - envelopingι R ℒ y * envelopingι R ℒ x` equals
+`envelopingι R ℒ (bracket ℒ x y)` for every `y : L`. -/
+theorem commutator_envelopingι_of_mem_zero_left {x : L} (hx : x ∈ ℒ 0) (y : L) :
+    envelopingι R ℒ x * envelopingι R ℒ y - envelopingι R ℒ y * envelopingι R ℒ x =
+      envelopingι R ℒ (bracket ℒ x y) := by
+  have hhom : ∀ {j : ZMod 2} {z : L}, z ∈ ℒ j →
+      envelopingι R ℒ x * envelopingι R ℒ z - envelopingι R ℒ z * envelopingι R ℒ x =
+        envelopingι R ℒ (bracket ℒ x z) := fun hz ↦ by
+    simpa only [supercommutator_zero_left] using supercommutator_envelopingι R ℒ hx hz
+  rw [← proj_zero_add_proj_one ℒ y, map_add, map_add, map_add, mul_add, add_mul,
+    add_sub_add_comm, hhom (proj_mem ℒ 0 y), hhom (proj_mem ℒ 1 y)]
+
+/-- When `y ∈ ℒ 0` is even, the ordinary commutator
+`envelopingι R ℒ x * envelopingι R ℒ y - envelopingι R ℒ y * envelopingι R ℒ x` equals
+`envelopingι R ℒ (bracket ℒ x y)` for every `x : L`. -/
+theorem commutator_envelopingι_of_mem_zero_right (x : L) {y : L} (hy : y ∈ ℒ 0) :
+    envelopingι R ℒ x * envelopingι R ℒ y - envelopingι R ℒ y * envelopingι R ℒ x =
+      envelopingι R ℒ (bracket ℒ x y) := by
+  rw [← neg_sub (envelopingι R ℒ y * envelopingι R ℒ x),
+    commutator_envelopingι_of_mem_zero_left R ℒ hy x, ← map_neg,
+    ← bracket_skew_of_mem_zero_right ℒ x hy]
+
+/-- When `x ∈ ℒ 1` and `y ∈ ℒ 1` are odd, the anticommutator
+`envelopingι R ℒ x * envelopingι R ℒ y + envelopingι R ℒ y * envelopingι R ℒ x` equals
+`envelopingι R ℒ (bracket ℒ x y)`. -/
+theorem anticommutator_envelopingι_of_mem_one {x y : L} (hx : x ∈ ℒ 1) (hy : y ∈ ℒ 1) :
+    envelopingι R ℒ x * envelopingι R ℒ y + envelopingι R ℒ y * envelopingι R ℒ x =
+      envelopingι R ℒ (bracket ℒ x y) := by
+  simpa only [supercommutator_one_one] using supercommutator_envelopingι R ℒ hx hy
+
 /-- `EnvelopingSuperalgebra R ℒ` is generated as an `R`-algebra by `Set.range (envelopingι R ℒ)`. -/
 theorem adjoin_range_envelopingι : Algebra.adjoin R (Set.range (envelopingι R ℒ)) = ⊤ := by
   have hcomp : (⇑(envelopingι R ℒ) : L → EnvelopingSuperalgebra R ℒ) =
@@ -137,6 +182,20 @@ theorem enveloping_induction {p : EnvelopingSuperalgebra R ℒ → Prop}
   | add _ _ ha hb => simp only [map_add, ha, hb]
   | mul _ _ ha hb => simp only [map_mul, ha, hb]
 
+/-- An element `z : EnvelopingSuperalgebra R ℒ` lies in the associative center
+`Subalgebra.center R (EnvelopingSuperalgebra R ℒ)` if and only if it commutes with
+`envelopingι R ℒ x` for every `x : L`. -/
+theorem mem_center_iff_forall_comm_envelopingι {z : EnvelopingSuperalgebra R ℒ} :
+    z ∈ Subalgebra.center R (EnvelopingSuperalgebra R ℒ) ↔
+      ∀ x : L, envelopingι R ℒ x * z = z * envelopingι R ℒ x := by
+  rw [Subalgebra.mem_center_iff]
+  refine ⟨fun hz x ↦ hz (envelopingι R ℒ x), fun hz u ↦ ?_⟩
+  induction u using enveloping_induction R ℒ with
+  | algebraMap r => exact Algebra.commutes r z
+  | ι x => exact hz x
+  | add a b ha hb => rw [add_mul, mul_add, ha, hb]
+  | mul a b ha hb => rw [mul_assoc, hb, ← mul_assoc, ha, mul_assoc]
+
 /-- Ungraded universal property of `EnvelopingSuperalgebra R ℒ`: any `R`-linear map `f : L →ₗ[R] A`
 into an `R`-algebra `A` sending homogeneous `[x, y]` to `supercommutator i j (f x) (f y)` lifts to
 an `R`-algebra homomorphism `EnvelopingSuperalgebra R ℒ →ₐ[R] A`. -/
@@ -149,6 +208,15 @@ def envelopingLiftAlgHom {A : Type*} [Ring A] [Algebra R A] (f : L →ₗ[R] A)
     simp only [map_sub, map_mul, units_smul_alg R (TensorAlgebra.lift R f),
       TensorAlgebra.lift_ι_apply]; exact hbr hx hy⟩
 
+/-- Definitional unfolding of `envelopingLiftAlgHom` in terms of `RingQuot.liftAlgHom`. -/
+theorem envelopingLiftAlgHom_def {A : Type*} [Ring A] [Algebra R A] (f : L →ₗ[R] A)
+    (hbr : ∀ ⦃i j : ZMod 2⦄ ⦃x y : L⦄,
+      x ∈ ℒ i → y ∈ ℒ j → supercommutator i j (f x) (f y) = f (bracket ℒ x y))
+    (hquot : ∀ a b, EnvelopingSuperRel R ℒ a b →
+      TensorAlgebra.lift R f a = TensorAlgebra.lift R f b) :
+    envelopingLiftAlgHom R ℒ f hbr = RingQuot.liftAlgHom R ⟨TensorAlgebra.lift R f, hquot⟩ :=
+  (rfl)
+
 /-- Evaluation of `envelopingLiftAlgHom` on `envelopingι R ℒ x`. -/
 @[simp, grind =] theorem envelopingLiftAlgHom_ι {A : Type*} [Ring A] [Algebra R A] (f : L →ₗ[R] A)
     (hbr : ∀ ⦃i j : ZMod 2⦄ ⦃x y : L⦄,
@@ -157,6 +225,23 @@ def envelopingLiftAlgHom {A : Type*} [Ring A] [Algebra R A] (f : L →ₗ[R] A)
   change RingQuot.liftAlgHom R ⟨TensorAlgebra.lift R f, _⟩
     (RingQuot.mkAlgHom R (EnvelopingSuperRel R ℒ) (TensorAlgebra.ι R x)) = f x
   rw [RingQuot.liftAlgHom_mkAlgHom_apply, TensorAlgebra.lift_ι_apply]
+
+/-- Composition of `envelopingLiftAlgHom` with `envelopingι R ℒ` equals `f`. -/
+@[simp, grind =] theorem envelopingLiftAlgHom_comp_ι {A : Type*} [Ring A] [Algebra R A]
+    (f : L →ₗ[R] A)
+    (hbr : ∀ ⦃i j : ZMod 2⦄ ⦃x y : L⦄,
+      x ∈ ℒ i → y ∈ ℒ j → supercommutator i j (f x) (f y) = f (bracket ℒ x y)) :
+    (envelopingLiftAlgHom R ℒ f hbr).toLinearMap.comp (envelopingι R ℒ) = f :=
+  LinearMap.ext (envelopingLiftAlgHom_ι R ℒ f hbr)
+
+/-- Uniqueness of `envelopingLiftAlgHom` as an `R`-algebra homomorphism. -/
+theorem envelopingLiftAlgHom_unique {A : Type*} [Ring A] [Algebra R A] (f : L →ₗ[R] A)
+    (hbr : ∀ ⦃i j : ZMod 2⦄ ⦃x y : L⦄,
+      x ∈ ℒ i → y ∈ ℒ j → supercommutator i j (f x) (f y) = f (bracket ℒ x y))
+    {g : EnvelopingSuperalgebra R ℒ →ₐ[R] A}
+    (hg : g.toLinearMap.comp (envelopingι R ℒ) = f) :
+    g = envelopingLiftAlgHom R ℒ f hbr :=
+  enveloping_hom_ext R ℒ (hg.trans (envelopingLiftAlgHom_comp_ι R ℒ f hbr).symm)
 
 /-- Canonical `ZMod 2`-grading on `EnvelopingSuperalgebra R ℒ`, spanned by words in homogeneous
 generators of total parity `i`. -/
@@ -197,18 +282,44 @@ private local instance instGradedMonoidEnvelopingSuperGrading :
   one_mem := envelopingSuperGrading_one_mem R ℒ
   mul_mem := envelopingSuperGrading_mul_mem R ℒ
 
-private noncomputable def gradedιLinear :
+private def gradedιLinear :
     L →ₗ[R] ⨁ i : ZMod 2, envelopingSuperGrading R ℒ i :=
-  (DirectSum.lmap fun i ↦ ((envelopingι R ℒ).comp (ℒ i).subtype).codRestrict _
-    fun x ↦ envelopingι_mem R ℒ x.2).comp (DirectSum.decomposeLinearEquiv ℒ).toLinearMap
+  (DirectSum.lof R (ZMod 2) (fun j ↦ ↥(envelopingSuperGrading R ℒ j)) 0).comp
+      (((envelopingι R ℒ).comp (proj ℒ 0)).codRestrict _
+        fun x ↦ envelopingι_mem R ℒ (proj_mem ℒ 0 x)) +
+    (DirectSum.lof R (ZMod 2) (fun j ↦ ↥(envelopingSuperGrading R ℒ j)) 1).comp
+      (((envelopingι R ℒ).comp (proj ℒ 1)).codRestrict _
+        fun x ↦ envelopingι_mem R ℒ (proj_mem ℒ 1 x))
 
 private lemma gradedιLinear_apply {i : ZMod 2} {x : L} (hx : x ∈ ℒ i) :
     gradedιLinear R ℒ x = DirectSum.of (fun j : ZMod 2 ↦ ↥(envelopingSuperGrading R ℒ j)) i
       ⟨envelopingι R ℒ x, envelopingι_mem R ℒ hx⟩ := by
-  simp only [gradedιLinear, LinearMap.comp_apply, LinearEquiv.coe_coe,
-    DirectSum.decomposeLinearEquiv_apply, DirectSum.decompose_of_mem ℒ hx, DirectSum.lmap_of]; rfl
+  have hzero : ∀ (j : ZMod 2) (h : envelopingι R ℒ (proj ℒ j x) ∈ envelopingSuperGrading R ℒ j),
+      proj ℒ j x = 0 →
+        DirectSum.lof R (ZMod 2) (fun k ↦ ↥(envelopingSuperGrading R ℒ k)) j
+          ⟨envelopingι R ℒ (proj ℒ j x), h⟩ = 0 := fun j h hj ↦ by
+    have hz : (⟨envelopingι R ℒ (proj ℒ j x), h⟩ : ↥(envelopingSuperGrading R ℒ j)) = 0 :=
+      Subtype.ext (by simp [hj])
+    rw [hz, map_zero]
+  rcases eq_zero_or_eq_one i with rfl | rfl
+  · simp only [gradedιLinear, LinearMap.add_apply, LinearMap.comp_apply]
+    change DirectSum.lof R (ZMod 2) (fun j ↦ ↥(envelopingSuperGrading R ℒ j)) 0
+        ⟨envelopingι R ℒ (proj ℒ 0 x), _⟩ +
+      DirectSum.lof R (ZMod 2) (fun j ↦ ↥(envelopingSuperGrading R ℒ j)) 1
+        ⟨envelopingι R ℒ (proj ℒ 1 x), _⟩ = _
+    rw [hzero 1 _ (proj_of_mem_ne ℒ hx (by decide)), add_zero, DirectSum.lof_eq_of]
+    exact congrArg (DirectSum.of (fun j ↦ ↥(envelopingSuperGrading R ℒ j)) 0)
+      (Subtype.ext (by simp [proj_of_mem_same ℒ hx]))
+  · simp only [gradedιLinear, LinearMap.add_apply, LinearMap.comp_apply]
+    change DirectSum.lof R (ZMod 2) (fun j ↦ ↥(envelopingSuperGrading R ℒ j)) 0
+        ⟨envelopingι R ℒ (proj ℒ 0 x), _⟩ +
+      DirectSum.lof R (ZMod 2) (fun j ↦ ↥(envelopingSuperGrading R ℒ j)) 1
+        ⟨envelopingι R ℒ (proj ℒ 1 x), _⟩ = _
+    rw [hzero 0 _ (proj_of_mem_ne ℒ hx (by decide)), zero_add, DirectSum.lof_eq_of]
+    exact congrArg (DirectSum.of (fun j ↦ ↥(envelopingSuperGrading R ℒ j)) 1)
+      (Subtype.ext (by simp [proj_of_mem_same ℒ hx]))
 
-private noncomputable def envelopingDecomposeAlgHom :
+private def envelopingDecomposeAlgHom :
     EnvelopingSuperalgebra R ℒ →ₐ[R] ⨁ i : ZMod 2, envelopingSuperGrading R ℒ i :=
   RingQuot.liftAlgHom R ⟨TensorAlgebra.lift R (gradedιLinear R ℒ), fun _ _ hab ↦ by
     rcases hab with ⟨hx, hy⟩
@@ -216,8 +327,16 @@ private noncomputable def envelopingDecomposeAlgHom :
     have h1 : TensorAlgebra.lift R (gradedιLinear R ℒ)
         (koszulSign i j • (TensorAlgebra.ι R y * TensorAlgebra.ι R x)) =
         koszulSign i j • (gradedιLinear R ℒ y * gradedιLinear R ℒ x) := by
-      rcases Int.units_eq_one_or (koszulSign i j) with hu | hu <;>
-        simp [hu, map_mul, TensorAlgebra.lift_ι_apply]
+      rcases Int.units_eq_one_or (koszulSign i j) with hu | hu
+      · simp [hu, map_mul, TensorAlgebra.lift_ι_apply]
+      · have hL : ∀ a : TensorAlgebra R L, (-1 : ℤˣ) • a = -a := fun a ↦ by
+          change ((-1 : ℤˣ) : ℤ) • a = -a
+          rw [Units.val_neg, Units.val_one, neg_one_zsmul]
+        have hR : ∀ m : ⨁ k : ZMod 2, envelopingSuperGrading R ℒ k, (-1 : ℤˣ) • m = -m :=
+          fun m ↦ by
+            change ((-1 : ℤˣ) : ℤ) • m = -m
+            rw [Units.val_neg, Units.val_one, neg_one_zsmul]
+        rw [hu, hL, hR, map_neg, map_mul, TensorAlgebra.lift_ι_apply, TensorAlgebra.lift_ι_apply]
     rw [map_sub, h1, map_mul, TensorAlgebra.lift_ι_apply, TensorAlgebra.lift_ι_apply,
       TensorAlgebra.lift_ι_apply]
     have hxy : gradedιLinear R ℒ x * gradedιLinear R ℒ y =
@@ -239,11 +358,20 @@ private noncomputable def envelopingDecomposeAlgHom :
         (DirectSum.of (fun k : ZMod 2 ↦ ↥(envelopingSuperGrading R ℒ k)) (i + j))
         (Subtype.ext ?_)
       simpa [hu] using envelopingι_supercommutator R ℒ hx hy
-    · rw [hu, Units.neg_smul, one_smul, sub_neg_eq_add, ← map_add]
+    · have hR : ∀ m : ⨁ k : ZMod 2, envelopingSuperGrading R ℒ k, (-1 : ℤˣ) • m = -m :=
+        fun m ↦ by
+          change ((-1 : ℤˣ) : ℤ) • m = -m
+          rw [Units.val_neg, Units.val_one, neg_one_zsmul]
+      have hU : ∀ u : EnvelopingSuperalgebra R ℒ, (-1 : ℤˣ) • u = -u := fun u ↦ by
+        change ((-1 : ℤˣ) : ℤ) • u = -u
+        rw [Units.val_neg, Units.val_one, neg_one_zsmul]
+      rw [hu, hR, sub_neg_eq_add, ← map_add]
       refine congrArg
         (DirectSum.of (fun k : ZMod 2 ↦ ↥(envelopingSuperGrading R ℒ k)) (i + j))
         (Subtype.ext ?_)
-      simpa [hu] using envelopingι_supercommutator R ℒ hx hy⟩
+      have he := envelopingι_supercommutator R ℒ hx hy
+      rw [hu, hU, sub_neg_eq_add] at he
+      exact he⟩
 
 private lemma envelopingDecomposeAlgHom_ι (x : L) :
     envelopingDecomposeAlgHom R ℒ (envelopingι R ℒ x) = gradedιLinear R ℒ x := by
@@ -251,47 +379,110 @@ private lemma envelopingDecomposeAlgHom_ι (x : L) :
     (RingQuot.mkAlgHom R (EnvelopingSuperRel R ℒ) (TensorAlgebra.ι R x)) = gradedιLinear R ℒ x
   rw [RingQuot.liftAlgHom_mkAlgHom_apply, TensorAlgebra.lift_ι_apply]
 
-private theorem isInternalEnvelopingSuperGrading :
-    DirectSum.IsInternal (envelopingSuperGrading R ℒ) := by
-  refine (GradedAlgebra.ofAlgHom (envelopingSuperGrading R ℒ) (envelopingDecomposeAlgHom R ℒ) ?_
-    ?_).toDecomposition.isInternal
-  · refine enveloping_hom_ext R ℒ (linearMap_ext_of_mem ℒ fun i x hx ↦ ?_)
-    change DirectSum.coeAlgHom (envelopingSuperGrading R ℒ)
-      (envelopingDecomposeAlgHom R ℒ (envelopingι R ℒ x)) = envelopingι R ℒ x
-    rw [envelopingDecomposeAlgHom_ι, gradedιLinear_apply R ℒ hx, DirectSum.coeAlgHom_of]
-  · intro i ⟨x, hx⟩
-    induction hx using Submodule.span_induction with
-    | mem _ hy =>
-      obtain ⟨l, hl, rfl⟩ := hy
-      have hprod : ∀ t : List (Σ j : ZMod 2, ↥(ℒ j)),
-          envelopingDecomposeAlgHom R ℒ (t.map fun z ↦ envelopingι R ℒ (z.2 : L)).prod =
-            DirectSum.of (fun j : ZMod 2 ↦ ↥(envelopingSuperGrading R ℒ j))
-              (t.map Sigma.fst).sum
-              ⟨(t.map fun z ↦ envelopingι R ℒ (z.2 : L)).prod,
-                Submodule.subset_span ⟨t, rfl, rfl⟩⟩ := fun t ↦ by
-        induction t with
-        | nil => simp [DirectSum.one_def]; rfl
-        | cons z t ih =>
-          simp only [List.map_cons, List.prod_cons, map_mul, envelopingDecomposeAlgHom_ι,
-            gradedιLinear_apply R ℒ z.2.2, ih, DirectSum.of_mul_of]; rfl
-      exact hl ▸ hprod l
-    | zero => rw [map_zero]; exact (map_zero (DirectSum.of _ i)).symm
-    | add _ _ _ _ ha hb => rw [map_add, ha, hb, ← map_add]; rfl
-    | smul _ _ _ ha => rw [map_smul, ha, ← DirectSum.of_smul]; rfl
+private lemma envelopingDecompose_right_inv :
+    (DirectSum.coeAlgHom (envelopingSuperGrading R ℒ)).comp
+      (envelopingDecomposeAlgHom R ℒ) = AlgHom.id R (EnvelopingSuperalgebra R ℒ) := by
+  refine enveloping_hom_ext R ℒ (linearMap_ext_of_mem ℒ fun i x hx ↦ ?_)
+  change DirectSum.coeAlgHom (envelopingSuperGrading R ℒ)
+    (envelopingDecomposeAlgHom R ℒ (envelopingι R ℒ x)) = envelopingι R ℒ x
+  rw [envelopingDecomposeAlgHom_ι, gradedιLinear_apply R ℒ hx, DirectSum.coeAlgHom_of]
+
+private lemma envelopingDecompose_left_inv :
+    ∀ (i : ZMod 2) (x : ↥(envelopingSuperGrading R ℒ i)),
+      envelopingDecomposeAlgHom R ℒ (x : EnvelopingSuperalgebra R ℒ) =
+        DirectSum.of (fun j : ZMod 2 ↦ ↥(envelopingSuperGrading R ℒ j)) i x := by
+  intro i ⟨x, hx⟩
+  induction hx using Submodule.span_induction with
+  | mem _ hy =>
+    obtain ⟨l, hl, rfl⟩ := hy
+    have hprod : ∀ t : List (Σ j : ZMod 2, ↥(ℒ j)),
+        envelopingDecomposeAlgHom R ℒ (t.map fun z ↦ envelopingι R ℒ (z.2 : L)).prod =
+          DirectSum.of (fun j : ZMod 2 ↦ ↥(envelopingSuperGrading R ℒ j))
+            (t.map Sigma.fst).sum
+            ⟨(t.map fun z ↦ envelopingι R ℒ (z.2 : L)).prod,
+              Submodule.subset_span ⟨t, rfl, rfl⟩⟩ := fun t ↦ by
+      induction t with
+      | nil => simp [DirectSum.one_def]; rfl
+      | cons z t ih =>
+        simp only [List.map_cons, List.prod_cons, map_mul, envelopingDecomposeAlgHom_ι,
+          gradedιLinear_apply R ℒ z.2.property, ih, DirectSum.of_mul_of]; rfl
+    exact hl ▸ hprod l
+  | zero => rw [map_zero]; exact (map_zero (DirectSum.of _ i)).symm
+  | add _ _ _ _ ha hb => rw [map_add, ha, hb, ← map_add]; rfl
+  | smul _ _ _ ha => rw [map_smul, ha, ← DirectSum.of_smul]; rfl
+
+/-- Internal `GradedAlgebra` structure on `EnvelopingSuperalgebra R ℒ`. -/
+@[instance_reducible] def mkGradedAlgebraEnvelopingSuperGrading :
+    GradedAlgebra (envelopingSuperGrading R ℒ) :=
+  GradedAlgebra.ofAlgHom (envelopingSuperGrading R ℒ) (envelopingDecomposeAlgHom R ℒ)
+    (envelopingDecompose_right_inv R ℒ) (envelopingDecompose_left_inv R ℒ)
 
 end GradingConstruction
 
-/-- Internal `GradedAlgebra` structure on `EnvelopingSuperalgebra R ℒ`. -/
-@[instance_reducible] noncomputable def mkGradedAlgebraEnvelopingSuperGrading :
-    GradedAlgebra (envelopingSuperGrading R ℒ) where
-  __ := (isInternalEnvelopingSuperGrading R ℒ).chooseDecomposition
-  one_mem := envelopingSuperGrading_one_mem R ℒ
-  mul_mem := envelopingSuperGrading_mul_mem R ℒ
-
 /-- The universal enveloping superalgebra is an internally `ZMod 2`-graded `R`-algebra. -/
-noncomputable instance instGradedAlgebraEnvelopingSuperGrading :
+instance instGradedAlgebraEnvelopingSuperGrading :
     GradedAlgebra (envelopingSuperGrading R ℒ) :=
   mkGradedAlgebraEnvelopingSuperGrading R ℒ
+
+/-- Definitional equality between `instGradedAlgebraEnvelopingSuperGrading` and
+`mkGradedAlgebraEnvelopingSuperGrading`. -/
+theorem instGradedAlgebraEnvelopingSuperGrading_eq :
+    instGradedAlgebraEnvelopingSuperGrading R ℒ =
+      mkGradedAlgebraEnvelopingSuperGrading R ℒ := (rfl)
+
+/-- Homogeneous projections on `EnvelopingSuperalgebra R ℒ` intertwine `envelopingι R ℒ` with
+`proj ℒ i`. -/
+@[simp, grind =] theorem proj_envelopingSuperGrading_ι (i : ZMod 2) (x : L) :
+    proj (envelopingSuperGrading R ℒ) i (envelopingι R ℒ x) = envelopingι R ℒ (proj ℒ i x) := by
+  have hx : envelopingι R ℒ (proj ℒ 0 x) + envelopingι R ℒ (proj ℒ 1 x) = envelopingι R ℒ x := by
+    rw [← map_add, proj_zero_add_proj_one]
+  have h0 := envelopingι_mem R ℒ (proj_mem ℒ 0 x)
+  have h1 := envelopingι_mem R ℒ (proj_mem ℒ 1 x)
+  conv_lhs => rw [← hx]
+  rcases eq_zero_or_eq_one i with rfl | rfl
+  · rw [map_add, proj_of_mem_same _ h0, proj_of_mem_ne _ h1 (by decide), add_zero]
+  · rw [map_add, proj_of_mem_ne _ h0 (by decide), proj_of_mem_same _ h1, zero_add]
+
+/-- Every universal lift `envelopingLiftAlgHom R ℒ f hbr` into an associative `R`-algebra with
+graded multiplication `[SetLike.GradedMonoid 𝒜]` maps `envelopingSuperGrading R ℒ i` into `𝒜 i`
+whenever `f` preserves parity (`f (ℒ j) ⊆ 𝒜 j`). -/
+theorem envelopingLiftAlgHom_mem_grading {A : Type*} [Ring A] [Algebra R A]
+    (𝒜 : ZMod 2 → Submodule R A) [SetLike.GradedMonoid 𝒜] (f : L →ₗ[R] A)
+    (hdeg : ∀ ⦃i : ZMod 2⦄ ⦃x : L⦄, x ∈ ℒ i → f x ∈ 𝒜 i)
+    (hbr : ∀ ⦃i j : ZMod 2⦄ ⦃x y : L⦄,
+      x ∈ ℒ i → y ∈ ℒ j → supercommutator i j (f x) (f y) = f (bracket ℒ x y))
+    {i : ZMod 2} {u : EnvelopingSuperalgebra R ℒ} (hu : u ∈ envelopingSuperGrading R ℒ i) :
+    envelopingLiftAlgHom R ℒ f hbr u ∈ 𝒜 i := by
+  rw [envelopingSuperGrading_def] at hu
+  induction hu using Submodule.span_induction with
+  | mem _ hx =>
+    obtain ⟨l, hl, rfl⟩ := hx
+    have hlist : ∀ t : List (Σ j : ZMod 2, ↥(ℒ j)),
+        envelopingLiftAlgHom R ℒ f hbr (t.map fun z ↦ envelopingι R ℒ (z.2 : L)).prod ∈
+          𝒜 (t.map Sigma.fst).sum := fun t ↦ by
+      induction t with
+      | nil => simpa using SetLike.one_mem_graded 𝒜
+      | cons z t ih =>
+        simp only [List.map_cons, List.prod_cons, List.sum_cons, map_mul, envelopingLiftAlgHom_ι]
+        exact SetLike.mul_mem_graded (hdeg z.2.property) ih
+    exact hl ▸ hlist l
+  | zero => rw [map_zero]; exact zero_mem _
+  | add _ _ _ _ ha hb => rw [map_add]; exact add_mem ha hb
+  | smul r _ _ ha =>
+    change envelopingLiftAlgHom R ℒ f hbr (r • _) ∈ 𝒜 i
+    rw [map_smul]; exact Submodule.smul_mem _ r ha
+
+/-- When `𝒜` carries `[GradedAlgebra 𝒜]`, `envelopingLiftAlgHom R ℒ f hbr` is homogeneous of even
+degree `0`. -/
+theorem isHomogeneous_zero_envelopingLiftAlgHom {A : Type*} [Ring A] [Algebra R A]
+    (𝒜 : ZMod 2 → Submodule R A) [GradedAlgebra 𝒜] (f : L →ₗ[R] A)
+    (hdeg : ∀ ⦃i : ZMod 2⦄ ⦃x : L⦄, x ∈ ℒ i → f x ∈ 𝒜 i)
+    (hbr : ∀ ⦃i j : ZMod 2⦄ ⦃x y : L⦄,
+      x ∈ ℒ i → y ∈ ℒ j → supercommutator i j (f x) (f y) = f (bracket ℒ x y)) :
+    LinearMap.IsHomogeneous (envelopingLiftAlgHom R ℒ f hbr).toLinearMap
+      (envelopingSuperGrading R ℒ) 𝒜 0 :=
+  LinearMap.isHomogeneous_def.mpr fun _ _ hu ↦ by
+    rw [add_zero]; exact envelopingLiftAlgHom_mem_grading R ℒ 𝒜 f hdeg hbr hu
 
 section UniversalProperty
 
@@ -307,25 +498,7 @@ def envelopingLift (f : L →ₗ[R] A)
       x ∈ ℒ i → y ∈ ℒ j → supercommutator i j (f x) (f y) = f (bracket ℒ x y)) :
     envelopingSuperGrading R ℒ →ₐᵍ[R] 𝒜 where
   toAlgHom := envelopingLiftAlgHom R ℒ f hbr
-  map_mem := fun {i u} hu ↦ by
-    rw [envelopingSuperGrading_def] at hu
-    induction hu using Submodule.span_induction with
-    | mem _ hx =>
-      obtain ⟨l, hl, rfl⟩ := hx
-      have hlist : ∀ t : List (Σ j : ZMod 2, ↥(ℒ j)),
-          envelopingLiftAlgHom R ℒ f hbr (t.map fun z ↦ envelopingι R ℒ (z.2 : L)).prod ∈
-            𝒜 (t.map Sigma.fst).sum := fun t ↦ by
-        induction t with
-        | nil => simpa using SetLike.one_mem_graded 𝒜
-        | cons z t ih =>
-          simp only [List.map_cons, List.prod_cons, List.sum_cons, map_mul, envelopingLiftAlgHom_ι]
-          exact SetLike.mul_mem_graded (hdeg z.2.2) ih
-      exact hl ▸ hlist l
-    | zero => rw [map_zero]; exact zero_mem _
-    | add _ _ _ _ ha hb => rw [map_add]; exact add_mem ha hb
-    | smul r _ _ ha =>
-      change envelopingLiftAlgHom R ℒ f hbr (r • _) ∈ 𝒜 i
-      rw [map_smul]; exact Submodule.smul_mem _ r ha
+  map_mem := fun {_ _} hu ↦ envelopingLiftAlgHom_mem_grading R ℒ 𝒜 f hdeg hbr hu
 
 @[simp, grind =] theorem envelopingLift_ι (f : L →ₗ[R] A)
     (hdeg : ∀ ⦃i : ZMod 2⦄ ⦃x : L⦄, x ∈ ℒ i → f x ∈ 𝒜 i)
@@ -334,6 +507,15 @@ def envelopingLift (f : L →ₗ[R] A)
     envelopingLift R ℒ 𝒜 f hdeg hbr (envelopingι R ℒ x) = f x :=
   envelopingLiftAlgHom_ι R ℒ f hbr x
 
+/-- Composition of `envelopingLift` with `envelopingι R ℒ` equals `f`. -/
+@[simp, grind =] theorem envelopingLift_comp_ι (f : L →ₗ[R] A)
+    (hdeg : ∀ ⦃i : ZMod 2⦄ ⦃x : L⦄, x ∈ ℒ i → f x ∈ 𝒜 i)
+    (hbr : ∀ ⦃i j : ZMod 2⦄ ⦃x y : L⦄,
+      x ∈ ℒ i → y ∈ ℒ j → supercommutator i j (f x) (f y) = f (bracket ℒ x y)) :
+    (envelopingLift R ℒ 𝒜 f hdeg hbr : EnvelopingSuperalgebra R ℒ →ₐ[R] A).toLinearMap.comp
+      (envelopingι R ℒ) = f :=
+  LinearMap.ext (envelopingLift_ι R ℒ 𝒜 f hdeg hbr)
+
 /-- Uniqueness of `envelopingLift` as an `R`-algebra homomorphism. -/
 theorem envelopingLift_toAlgHom_unique (f : L →ₗ[R] A)
     (hdeg : ∀ ⦃i : ZMod 2⦄ ⦃x : L⦄, x ∈ ℒ i → f x ∈ 𝒜 i)
@@ -341,9 +523,7 @@ theorem envelopingLift_toAlgHom_unique (f : L →ₗ[R] A)
       x ∈ ℒ i → y ∈ ℒ j → supercommutator i j (f x) (f y) = f (bracket ℒ x y))
     (g : EnvelopingSuperalgebra R ℒ →ₐ[R] A) (hg : g.toLinearMap.comp (envelopingι R ℒ) = f) :
     g = (envelopingLift R ℒ 𝒜 f hdeg hbr : EnvelopingSuperalgebra R ℒ →ₐ[R] A) :=
-  enveloping_hom_ext R ℒ (LinearMap.ext fun x ↦ by
-    change g (envelopingι R ℒ x) = envelopingLift R ℒ 𝒜 f hdeg hbr (envelopingι R ℒ x)
-    rw [envelopingLift_ι]; exact LinearMap.congr_fun hg x)
+  enveloping_hom_ext R ℒ (hg.trans (envelopingLift_comp_ι R ℒ 𝒜 f hdeg hbr).symm)
 
 /-- Uniqueness of `envelopingLift` as a graded `R`-algebra homomorphism. -/
 theorem envelopingLift_unique (f : L →ₗ[R] A)
@@ -355,6 +535,16 @@ theorem envelopingLift_unique (f : L →ₗ[R] A)
     g = envelopingLift R ℒ 𝒜 f hdeg hbr :=
   GradedAlgHom.coe_toAlgHom_injective (envelopingLift_toAlgHom_unique R ℒ 𝒜 f hdeg hbr g hg)
 
+/-- The graded universal lift `envelopingLift R ℒ 𝒜 f hdeg hbr` is homogeneous of degree `0`. -/
+theorem isHomogeneous_zero_envelopingLift (f : L →ₗ[R] A)
+    (hdeg : ∀ ⦃i : ZMod 2⦄ ⦃x : L⦄, x ∈ ℒ i → f x ∈ 𝒜 i)
+    (hbr : ∀ ⦃i j : ZMod 2⦄ ⦃x y : L⦄,
+      x ∈ ℒ i → y ∈ ℒ j → supercommutator i j (f x) (f y) = f (bracket ℒ x y)) :
+    LinearMap.IsHomogeneous
+      (envelopingLift R ℒ 𝒜 f hdeg hbr : EnvelopingSuperalgebra R ℒ →ₐ[R] A).toLinearMap
+      (envelopingSuperGrading R ℒ) 𝒜 0 :=
+  isHomogeneous_zero_envelopingLiftAlgHom R ℒ 𝒜 f hdeg hbr
+
 end UniversalProperty
 
 section Functoriality
@@ -363,7 +553,7 @@ variable {M : Type*} [AddCommGroup M] [Module R M]
 variable (ℳ : ZMod 2 → Submodule R M) [DirectSum.Decomposition ℳ] [LieSuperalgebra R ℳ]
 
 /-- Functoriality of `EnvelopingSuperalgebra` on parity-preserving Lie superalgebra morphisms. -/
-noncomputable def envelopingMap (φ : L →ₗ[R] M)
+def envelopingMap (φ : L →ₗ[R] M)
     (hdeg : ∀ ⦃i : ZMod 2⦄ ⦃x : L⦄, x ∈ ℒ i → φ x ∈ ℳ i)
     (hbr : ∀ ⦃i j : ZMod 2⦄ ⦃x y : L⦄,
       x ∈ ℒ i → y ∈ ℒ j → φ (bracket ℒ x y) = bracket ℳ (φ x) (φ y)) :
@@ -435,8 +625,8 @@ theorem isGradedSubmodule_inducedCharacterLeftIdeal {B : Submodule R L}
   have hgen : ∀ x : ↥B, ∀ q : ZMod 2, proj (envelopingSuperGrading R ℒ) q
       (envelopingι R ℒ (x : L) - Algebra.algebraMap R _ (χ x)) ∈
         inducedCharacterLeftIdeal R ℒ B χ := fun x q ↦ by
-    let x₀ : ↥B := ⟨proj ℒ 0 (x : L), hB 0 x x.2⟩
-    let x₁ : ↥B := ⟨proj ℒ 1 (x : L), hB 1 x x.2⟩
+    let x₀ : ↥B := ⟨proj ℒ 0 (x : L), hB 0 x x.property⟩
+    let x₁ : ↥B := ⟨proj ℒ 1 (x : L), hB 1 x x.property⟩
     have hx_sum : x = x₀ + x₁ := Subtype.ext (proj_zero_add_proj_one ℒ (x : L)).symm
     have hχ_eq : χ x = χ x₀ := by
       rw [hx_sum, map_add, hχ1 x₁ (proj_mem ℒ 1 (x : L)), add_zero]

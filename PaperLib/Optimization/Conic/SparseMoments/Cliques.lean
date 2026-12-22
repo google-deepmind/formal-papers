@@ -89,6 +89,9 @@ families `Δ : Fin m → Finset σ`:
   DOI `10.1090/surv/146`.
 - J. B. Lasserre, *Moments, Positive Polynomials and Their Applications*, World Scientific (2009),
   DOI `10.1142/p665`.
+* Giovanni Fantuzzi, Federico Fuentes, *Finite convergence and minimizer extraction in moment
+  relaxations with correlative sparsity*, arXiv:2502.01410 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -108,23 +111,23 @@ variable {σ : Type*} [DecidableEq σ] {m : ℕ}
 `Δ : Fin m → Finset σ`: for every `i` with `0 < i.1`, there exists `j < i` such that
 `Δ i ∩ (⋃ k < i, Δ k) ⊆ Δ j`. -/
 def HasRunningIntersection (Δ : Fin m → Finset σ) : Prop :=
-  ∀ i : Fin m, 0 < i.1 → ∃ j : Fin m, j < i ∧ Δ i ∩ (Finset.Iio i).biUnion Δ ⊆ Δ j
+  ∀ i : Fin m, 0 < i.val → ∃ j : Fin m, j < i ∧ Δ i ∩ (Finset.Iio i).biUnion Δ ⊆ Δ j
 
 /-- Definitional formula for `PaperLib.Optimization.SparseMoments.HasRunningIntersection`. -/
 theorem hasRunningIntersection_def (Δ : Fin m → Finset σ) :
     HasRunningIntersection Δ =
-      (∀ i : Fin m, 0 < i.1 → ∃ j : Fin m, j < i ∧ Δ i ∩ (Finset.Iio i).biUnion Δ ⊆ Δ j) := by rfl
+      (∀ i : Fin m, 0 < i.val → ∃ j : Fin m, j < i ∧ Δ i ∩ (Finset.Iio i).biUnion Δ ⊆ Δ j) := by rfl
 
 /-- Characterization of `PaperLib.Optimization.SparseMoments.HasRunningIntersection`. -/
 @[grind =]
 theorem hasRunningIntersection_iff {Δ : Fin m → Finset σ} :
     HasRunningIntersection Δ ↔
-      ∀ i : Fin m, 0 < i.1 → ∃ j : Fin m, j < i ∧ Δ i ∩ (Finset.Iio i).biUnion Δ ⊆ Δ j := Iff.rfl
+      ∀ i : Fin m, 0 < i.val → ∃ j : Fin m, j < i ∧ Δ i ∩ (Finset.Iio i).biUnion Δ ⊆ Δ j := Iff.rfl
 
 /-- Under `HasRunningIntersection`, each clique's overlap with all preceding cliques equals its
 pairwise overlap `Δ i ∩ Δ j` with some preceding clique `j < i`. -/
 theorem HasRunningIntersection.exists_lt_inter_eq {Δ : Fin m → Finset σ}
-    (hΔ : HasRunningIntersection Δ) {i : Fin m} (hi : 0 < i.1) :
+    (hΔ : HasRunningIntersection Δ) {i : Fin m} (hi : 0 < i.val) :
     ∃ j : Fin m, j < i ∧ Δ i ∩ (Finset.Iio i).biUnion Δ = Δ i ∩ Δ j := by
   obtain ⟨j, hj, hsub⟩ := hΔ i hi
   refine ⟨j, hj, Finset.Subset.antisymm ?_ ?_⟩
@@ -182,15 +185,15 @@ theorem IsMinimalCliqueCover.nonempty_of_two_le [Fintype σ] {Δ : Fin m → Fin
     (hm : 2 ≤ m) (hΔ : IsMinimalCliqueCover Δ) (i : Fin m) : (Δ i).Nonempty := by
   by_contra hemp
   rw [Finset.not_nonempty_iff_eq_empty] at hemp
-  by_cases hi0 : i.1 = 0
+  by_cases hi0 : i.val = 0
   · have hne : i ≠ ⟨1, by omega⟩ := fun h ↦ by
       have hv := congrArg Fin.val h
-      change i.1 = 1 at hv
+      change i.val = 1 at hv
       omega
     exact hne (hΔ.2 i ⟨1, by omega⟩ (by rw [hemp]; exact Finset.empty_subset _))
   · have hne : i ≠ ⟨0, by omega⟩ := fun h ↦ by
       have hv := congrArg Fin.val h
-      change i.1 = 0 at hv
+      change i.val = 0 at hv
       omega
     exact hne (hΔ.2 i ⟨0, by omega⟩ (by rw [hemp]; exact Finset.empty_subset _))
 
@@ -213,8 +216,8 @@ theorem partialCliqueUnion_zero [NeZero m] (Δ : Fin m → Finset σ) :
 
 /-- Inductive step for cumulative clique unions: adding clique `i + 1` to `partialCliqueUnion Δ i`.
 -/
-theorem partialCliqueUnion_succ (Δ : Fin m → Finset σ) {i : Fin m} (hi : i.1 + 1 < m) :
-    partialCliqueUnion Δ ⟨i.1 + 1, hi⟩ = partialCliqueUnion Δ i ∪ Δ ⟨i.1 + 1, hi⟩ := by
+theorem partialCliqueUnion_succ (Δ : Fin m → Finset σ) {i : Fin m} (hi : i.val + 1 < m) :
+    partialCliqueUnion Δ ⟨i.val + 1, hi⟩ = partialCliqueUnion Δ i ∪ Δ ⟨i.val + 1, hi⟩ := by
   ext x
   simp only [partialCliqueUnion_def, Finset.mem_union, Finset.mem_biUnion, Finset.mem_Iic,
     Fin.le_def]
@@ -222,11 +225,11 @@ theorem partialCliqueUnion_succ (Δ : Fin m → Finset σ) {i : Fin m} (hi : i.1
   · rintro ⟨j, hj, hxj⟩
     rcases Nat.lt_or_eq_of_le hj with hlt | heq
     · exact Or.inl ⟨j, by omega, hxj⟩
-    · have hjeq : j = ⟨i.1 + 1, hi⟩ := Fin.ext heq
+    · have hjeq : j = ⟨i.val + 1, hi⟩ := Fin.ext heq
       exact Or.inr (hjeq ▸ hxj)
   · rintro (⟨j, hj, hxj⟩ | hxi)
     · exact ⟨j, by omega, hxj⟩
-    · exact ⟨⟨i.1 + 1, hi⟩, le_rfl, hxi⟩
+    · exact ⟨⟨i.val + 1, hi⟩, le_rfl, hxi⟩
 
 /-- Every clique `Δ j` with `j ≤ i` is contained in `partialCliqueUnion Δ i`. -/
 theorem subset_partialCliqueUnion_of_le (Δ : Fin m → Finset σ) {i j : Fin m} (hij : j ≤ i) :
@@ -240,8 +243,8 @@ theorem partialCliqueUnion_mono (Δ : Fin m → Finset σ) : Monotone (partialCl
 /-- For `0 < i.1`, the cumulative clique union at the predecessor index `i - 1` equals the strict
 prefix union `(Finset.Iio i).biUnion Δ`. -/
 theorem partialCliqueUnion_pred_eq_biUnion_Iio (Δ : Fin m → Finset σ) {i : Fin m}
-    (hi : 0 < i.1) :
-    partialCliqueUnion Δ ⟨i.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩ =
+    (hi : 0 < i.val) :
+    partialCliqueUnion Δ ⟨i.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩ =
       (Finset.Iio i).biUnion Δ := by
   rw [partialCliqueUnion_def]
   congr 1
@@ -290,14 +293,14 @@ noncomputable def sparseExponents [DecidableEq σ]
     (Δ : Fin m → Finset σ) (d : ℕ) : Finset (σ →₀ ℕ) :=
   (Finset.univ : Finset (Fin m)).biUnion fun i ↦
     (Finset.univ : Finset (BoundedDegreeIndex (Δ i) d)).image
-      fun α ↦ α.1.mapDomain Subtype.val
+      fun α ↦ α.val.mapDomain Subtype.val
 
 private lemma mem_support_mapDomain_subtype_val {S : Finset σ} (α : S →₀ ℕ) {s : σ}
     (hs : s ∈ (α.mapDomain (Subtype.val : S → σ)).support) : s ∈ S := by
   by_contra hnot
   have hrange : s ∉ Set.range (Subtype.val : S → σ) := by
     rintro ⟨t, rfl⟩
-    exact hnot t.2
+    exact hnot t.property
   exact Finsupp.mem_support_iff.mp hs (Finsupp.mapDomain_of_notMem_range α s hrange)
 
 /-- Characterization of membership in `PaperLib.Optimization.SparseMoments.sparseExponents`. -/
@@ -335,18 +338,18 @@ theorem card_sparseExponents_eq [Fintype σ] [DecidableEq σ] (Δ : Fin m → Fi
 /-- Degree-order inclusion `SparseExponentIndex Δ d₁ → SparseExponentIndex Δ d₂` for `d₁ ≤ d₂`. -/
 def sparseExponentIndexCast {Δ : Fin m → Finset σ} {d₁ d₂ : ℕ} (h : d₁ ≤ d₂)
     (α : SparseExponentIndex Δ d₁) : SparseExponentIndex Δ d₂ :=
-  ⟨α.1, α.2.1.trans h, α.2.2⟩
+  ⟨α.val, α.property.1.trans h, α.property.2⟩
 
 /-- Definitional formula for `PaperLib.Optimization.SparseMoments.sparseExponentIndexCast`. -/
 theorem sparseExponentIndexCast_def {Δ : Fin m → Finset σ} {d₁ d₂ : ℕ} (h : d₁ ≤ d₂)
     (α : SparseExponentIndex Δ d₁) :
-    (sparseExponentIndexCast h α : σ →₀ ℕ) = α.1 := by rfl
+    (sparseExponentIndexCast h α : σ →₀ ℕ) = α.val := by rfl
 
 /-- Underlying `Finsupp` value of `sparseExponentIndexCast h α`. -/
 @[simp]
 theorem coe_sparseExponentIndexCast {Δ : Fin m → Finset σ} {d₁ d₂ : ℕ} (h : d₁ ≤ d₂)
     (α : SparseExponentIndex Δ d₁) :
-    (sparseExponentIndexCast h α : σ →₀ ℕ) = α.1 := by rfl
+    (sparseExponentIndexCast h α : σ →₀ ℕ) = α.val := by rfl
 
 /-- Injectivity of `PaperLib.Optimization.SparseMoments.sparseExponentIndexCast`. -/
 theorem sparseExponentIndexCast_injective {Δ : Fin m → Finset σ} {d₁ d₂ : ℕ} (h : d₁ ≤ d₂) :
@@ -373,25 +376,25 @@ variable {σ : Type*}
 
 /-- Coordinate restriction `globalProj S : (σ → ℝ) → (S → ℝ)` onto the finite subset `S`. -/
 def globalProj (S : Finset σ) (x : σ → ℝ) : S → ℝ :=
-  fun s ↦ x s.1
+  fun s ↦ x s.val
 
 /-- Definitional formula for `PaperLib.Optimization.SparseMoments.globalProj`. -/
 theorem globalProj_def (S : Finset σ) (x : σ → ℝ) :
-    globalProj S x = fun s ↦ x s.1 := by rfl
+    globalProj S x = fun s ↦ x s.val := by rfl
 
 /-- Component evaluation of `PaperLib.Optimization.SparseMoments.globalProj`. -/
 @[simp, grind =]
 lemma globalProj_apply (S : Finset σ) (x : σ → ℝ) (s : S) :
-    globalProj S x s = x s.1 := by rfl
+    globalProj S x s = x s.val := by rfl
 
 /-- Coordinate projection `globalProj S` is continuous. -/
 theorem continuous_globalProj (S : Finset σ) : Continuous (globalProj S) :=
-  continuous_pi fun s ↦ continuous_apply s.1
+  continuous_pi fun s ↦ continuous_apply s.val
 
 /-- Coordinate projection `globalProj S` is measurable. -/
 @[fun_prop]
 theorem measurable_globalProj (S : Finset σ) : Measurable (globalProj S) :=
-  measurable_pi_iff.mpr fun s ↦ measurable_pi_apply s.1
+  measurable_pi_iff.mpr fun s ↦ measurable_pi_apply s.val
 
 /-- Linear map packaging of `globalProj S : (σ → ℝ) →ₗ[ℝ] (S → ℝ)`. -/
 def globalProjLinearMap (S : Finset σ) : (σ → ℝ) →ₗ[ℝ] (S → ℝ) where
@@ -434,7 +437,7 @@ theorem globalLift_apply_notMem [DecidableEq σ] (S : Finset σ) (z : S → ℝ)
 theorem globalProj_globalLift [DecidableEq σ] (S : Finset σ) (z : S → ℝ) :
     globalProj S (globalLift S z) = z := by
   ext s
-  exact globalLift_apply_mem S z s.2
+  exact globalLift_apply_mem S z s.property
 
 /-- The zero-padded coordinate lift `globalLift S` is continuous. -/
 theorem continuous_globalLift [DecidableEq σ] (S : Finset σ) : Continuous (globalLift S) := by
@@ -465,25 +468,25 @@ theorem measurable_globalLift [DecidableEq σ] (S : Finset σ) : Measurable (glo
 
 /-- Subset coordinate projection `subsetProj hTS : (S → ℝ) → (T → ℝ)` for `T ⊆ S`. -/
 def subsetProj {S T : Finset σ} (hTS : T ⊆ S) (z : S → ℝ) : T → ℝ :=
-  fun t ↦ z ⟨t.1, hTS t.2⟩
+  fun t ↦ z ⟨t.val, hTS t.property⟩
 
 /-- Definitional formula for `PaperLib.Optimization.SparseMoments.subsetProj`. -/
 theorem subsetProj_def {S T : Finset σ} (hTS : T ⊆ S) (z : S → ℝ) :
-    subsetProj hTS z = fun t ↦ z ⟨t.1, hTS t.2⟩ := by rfl
+    subsetProj hTS z = fun t ↦ z ⟨t.val, hTS t.property⟩ := by rfl
 
 /-- Component evaluation of `PaperLib.Optimization.SparseMoments.subsetProj`. -/
 @[simp, grind =]
 lemma subsetProj_apply {S T : Finset σ} (hTS : T ⊆ S) (z : S → ℝ) (t : T) :
-    subsetProj hTS z t = z ⟨t.1, hTS t.2⟩ := by rfl
+    subsetProj hTS z t = z ⟨t.val, hTS t.property⟩ := by rfl
 
 /-- Subset coordinate projection `subsetProj hTS` is continuous. -/
 theorem continuous_subsetProj {S T : Finset σ} (hTS : T ⊆ S) : Continuous (subsetProj hTS) :=
-  continuous_pi fun t ↦ continuous_apply (⟨t.1, hTS t.2⟩ : S)
+  continuous_pi fun t ↦ continuous_apply (⟨t.val, hTS t.property⟩ : S)
 
 /-- Subset coordinate projection `subsetProj hTS` is measurable. -/
 @[fun_prop]
 theorem measurable_subsetProj {S T : Finset σ} (hTS : T ⊆ S) : Measurable (subsetProj hTS) :=
-  measurable_pi_iff.mpr fun t ↦ measurable_pi_apply (⟨t.1, hTS t.2⟩ : S)
+  measurable_pi_iff.mpr fun t ↦ measurable_pi_apply (⟨t.val, hTS t.property⟩ : S)
 
 /-- Self-subset projection is the identity map. -/
 @[simp]
@@ -506,7 +509,7 @@ theorem globalProj_globalLift_eq_subsetProj [DecidableEq σ] {S T : Finset σ} (
     (z : S → ℝ) :
     globalProj T (globalLift S z) = subsetProj hTS z := by
   ext t
-  exact globalLift_apply_mem S z (hTS t.2)
+  exact globalLift_apply_mem S z (hTS t.property)
 
 /-- Pushforward marginal compatibility along `globalProj S` and `subsetProj hTS`. -/
 theorem map_subsetProj_globalProj (μ : Measure (σ → ℝ)) {S T : Finset σ} (hTS : T ⊆ S) :
@@ -525,32 +528,33 @@ theorem map_subsetProj_comp {R S T : Finset σ} (μ : Measure (R → ℝ)) (hTS 
 and taking `v` on `S₂ \ S₁`. -/
 def glueVec [DecidableEq σ] (S₁ S₂ : Finset σ) (u : S₁ → ℝ) (v : S₂ → ℝ) :
     ↥(S₁ ∪ S₂) → ℝ :=
-  fun x ↦ if h : x.1 ∈ S₁ then u ⟨x.1, h⟩ else v ⟨x.1, (Finset.mem_union.mp x.2).resolve_left h⟩
+  fun x ↦ if h : x.val ∈ S₁ then u ⟨x.val, h⟩ else v ⟨x.val,
+      (Finset.mem_union.mp x.property).resolve_left h⟩
 
 /-- Definitional formula for `PaperLib.Optimization.SparseMoments.glueVec`. -/
 theorem glueVec_def [DecidableEq σ] (S₁ S₂ : Finset σ) (u : S₁ → ℝ) (v : S₂ → ℝ) :
     glueVec S₁ S₂ u v =
-      fun x ↦ if h : x.1 ∈ S₁ then u ⟨x.1, h⟩
-        else v ⟨x.1, (Finset.mem_union.mp x.2).resolve_left h⟩ := by rfl
+      fun x ↦ if h : x.val ∈ S₁ then u ⟨x.val, h⟩
+        else v ⟨x.val, (Finset.mem_union.mp x.property).resolve_left h⟩ := by rfl
 
 /-- On coordinates in `S₁`, `glueVec S₁ S₂ u v` agrees with `u`. -/
 @[simp]
 theorem glueVec_apply_left [DecidableEq σ] (S₁ S₂ : Finset σ) (u : S₁ → ℝ) (v : S₂ → ℝ)
-    (x : ↥(S₁ ∪ S₂)) (hx : x.1 ∈ S₁) :
-    glueVec S₁ S₂ u v x = u ⟨x.1, hx⟩ :=
+    (x : ↥(S₁ ∪ S₂)) (hx : x.val ∈ S₁) :
+    glueVec S₁ S₂ u v x = u ⟨x.val, hx⟩ :=
   dite_eq_left hx
 
 /-- When `u` and `v` agree on the overlap `S₁ ∩ S₂`, `glueVec S₁ S₂ u v` agrees with `v` on all
 coordinates in `S₂`. -/
 theorem glueVec_apply_right [DecidableEq σ] {S₁ S₂ : Finset σ} {u : S₁ → ℝ} {v : S₂ → ℝ}
     (huv : subsetProj Finset.inter_subset_left u = subsetProj Finset.inter_subset_right v)
-    (x : ↥(S₁ ∪ S₂)) (hx : x.1 ∈ S₂) :
-    glueVec S₁ S₂ u v x = v ⟨x.1, hx⟩ := by
+    (x : ↥(S₁ ∪ S₂)) (hx : x.val ∈ S₂) :
+    glueVec S₁ S₂ u v x = v ⟨x.val, hx⟩ := by
   rw [glueVec_def]
   dsimp only
   split_ifs with h1
-  · have hmem : x.1 ∈ S₁ ∩ S₂ := Finset.mem_inter.mpr ⟨h1, hx⟩
-    simpa only [subsetProj_apply] using congrFun huv ⟨x.1, hmem⟩
+  · have hmem : x.val ∈ S₁ ∩ S₂ := Finset.mem_inter.mpr ⟨h1, hx⟩
+    simpa only [subsetProj_apply] using congrFun huv ⟨x.val, hmem⟩
   · rfl
 
 /-- Projecting `glueVec S₁ S₂ u v` onto `S₁` always recovers `u`. -/
@@ -558,14 +562,14 @@ theorem glueVec_apply_right [DecidableEq σ] {S₁ S₂ : Finset σ} {u : S₁ �
 theorem subsetProj_glueVec_left [DecidableEq σ] (S₁ S₂ : Finset σ) (u : S₁ → ℝ) (v : S₂ → ℝ) :
     subsetProj Finset.subset_union_left (glueVec S₁ S₂ u v) = u := by
   ext x
-  exact glueVec_apply_left S₁ S₂ u v _ x.2
+  exact glueVec_apply_left S₁ S₂ u v _ x.property
 
 /-- When `u` and `v` agree on `S₁ ∩ S₂`, projecting `glueVec S₁ S₂ u v` onto `S₂` recovers `v`. -/
 theorem subsetProj_glueVec_right [DecidableEq σ] {S₁ S₂ : Finset σ} {u : S₁ → ℝ} {v : S₂ → ℝ}
     (huv : subsetProj Finset.inter_subset_left u = subsetProj Finset.inter_subset_right v) :
     subsetProj Finset.subset_union_right (glueVec S₁ S₂ u v) = v := by
   ext x
-  exact glueVec_apply_right huv _ x.2
+  exact glueVec_apply_right huv _ x.property
 
 /-- Uniqueness of glued vectors: any vector `w : ↥(S₁ ∪ S₂) → ℝ` projecting to `u` on `S₁` and
 `v` on `S₂` equals `glueVec S₁ S₂ u v`. -/
@@ -578,30 +582,30 @@ theorem eq_glueVec_of_subsetProj [DecidableEq σ] {S₁ S₂ : Finset σ} {u : S
   rw [glueVec_def]
   dsimp only
   split_ifs with h1
-  · simpa only [subsetProj_apply] using congrFun hu ⟨x.1, h1⟩
-  · have h2 : x.1 ∈ S₂ := (Finset.mem_union.mp x.2).resolve_left h1
-    simpa only [subsetProj_apply] using congrFun hv ⟨x.1, h2⟩
+  · simpa only [subsetProj_apply] using congrFun hu ⟨x.val, h1⟩
+  · have h2 : x.val ∈ S₂ := (Finset.mem_union.mp x.property).resolve_left h1
+    simpa only [subsetProj_apply] using congrFun hv ⟨x.val, h2⟩
 
 /-- The gluing map `(u, v) ↦ glueVec S₁ S₂ u v` is jointly measurable. -/
 @[fun_prop]
 theorem measurable_glueVec [DecidableEq σ] (S₁ S₂ : Finset σ) :
     Measurable (fun p : (S₁ → ℝ) × (S₂ → ℝ) ↦ glueVec S₁ S₂ p.1 p.2) := by
   refine measurable_pi_iff.mpr fun x ↦ ?_
-  by_cases hx : x.1 ∈ S₁
+  by_cases hx : x.val ∈ S₁
   · have hfun : (fun p : (S₁ → ℝ) × (S₂ → ℝ) ↦ glueVec S₁ S₂ p.1 p.2 x) =
-        fun p ↦ p.1 ⟨x.1, hx⟩ :=
+        fun p ↦ p.1 ⟨x.val, hx⟩ :=
       funext fun p ↦ glueVec_apply_left S₁ S₂ p.1 p.2 x hx
     rw [hfun]
-    exact (measurable_pi_apply (⟨x.1, hx⟩ : S₁)).comp measurable_fst
+    exact (measurable_pi_apply (⟨x.val, hx⟩ : S₁)).comp measurable_fst
   · have hfun : (fun p : (S₁ → ℝ) × (S₂ → ℝ) ↦ glueVec S₁ S₂ p.1 p.2 x) =
-        fun p ↦ p.2 ⟨x.1, (Finset.mem_union.mp x.2).resolve_left hx⟩ := by
+        fun p ↦ p.2 ⟨x.val, (Finset.mem_union.mp x.property).resolve_left hx⟩ := by
       ext p
       rw [glueVec_def]
       dsimp only
       rw [dite_eq_right hx]
     rw [hfun]
     exact (measurable_pi_apply
-      (⟨x.1, (Finset.mem_union.mp x.2).resolve_left hx⟩ : S₂)).comp measurable_snd
+      (⟨x.val, (Finset.mem_union.mp x.property).resolve_left hx⟩ : S₂)).comp measurable_snd
 
 end ProjectionsAndGluing
 
@@ -613,21 +617,21 @@ variable {σ : Type*}
 
 /-- Canonical embedding `T ↪ S` induced by a finset inclusion `T ⊆ S`. -/
 def subsetInclusion {S T : Finset σ} (hTS : T ⊆ S) : T ↪ S where
-  toFun t := ⟨t.1, hTS t.2⟩
+  toFun t := ⟨t.val, hTS t.property⟩
   inj' _ _ h := Subtype.ext (congrArg (Subtype.val : S → σ) h)
 
 /-- Definitional formula for `PaperLib.Optimization.SparseMoments.subsetInclusion`. -/
 theorem subsetInclusion_def {S T : Finset σ} (hTS : T ⊆ S) (t : T) :
-    subsetInclusion hTS t = ⟨t.1, hTS t.2⟩ := by rfl
+    subsetInclusion hTS t = ⟨t.val, hTS t.property⟩ := by rfl
 
 /-- Value of `subsetInclusion hTS t` in `S`. -/
 @[simp]
 lemma subsetInclusion_apply {S T : Finset σ} (hTS : T ⊆ S) (t : T) :
-    subsetInclusion hTS t = ⟨t.1, hTS t.2⟩ := by rfl
+    subsetInclusion hTS t = ⟨t.val, hTS t.property⟩ := by rfl
 
 /-- Underlying `σ`-value of `subsetInclusion hTS t`. -/
 lemma coe_subsetInclusion {S T : Finset σ} (hTS : T ⊆ S) (t : T) :
-    (subsetInclusion hTS t : σ) = t.1 := by rfl
+    (subsetInclusion hTS t : σ) = t.val := by rfl
 
 /-- Lifting an exponent multi-index `α : T →₀ ℕ` along `T ⊆ S` to `S →₀ ℕ`. -/
 noncomputable def subsetLiftFinsupp {S T : Finset σ} (hTS : T ⊆ S) (α : T →₀ ℕ) : S →₀ ℕ :=
@@ -705,7 +709,7 @@ theorem liftFinsupp_add (S : Finset σ) (α β : S →₀ ℕ) :
 /-- Lifting a single-coordinate multi-index from `S` to `σ`. -/
 @[simp]
 theorem liftFinsupp_single (S : Finset σ) (s : S) (n : ℕ) :
-    liftFinsupp S (Finsupp.single s n) = Finsupp.single s.1 n :=
+    liftFinsupp S (Finsupp.single s n) = Finsupp.single s.val n :=
   Finsupp.mapDomain_single
 
 /-- Evaluation of `liftFinsupp S α` at coordinates inside `S`. -/
@@ -720,7 +724,7 @@ theorem liftFinsupp_apply_notMem (S : Finset σ) (α : S →₀ ℕ) {s : σ} (h
     liftFinsupp S α s = 0 := by
   refine Finsupp.mapDomain_of_notMem_range α s ?_
   rintro ⟨t, rfl⟩
-  exact hs t.2
+  exact hs t.property
 
 /-- Lifting along `T ⊆ S` followed by lifting to `σ` equals lifting directly from `T` to `σ`. -/
 @[simp]
@@ -870,7 +874,7 @@ theorem globalLiftPoly_monomial (S : Finset σ) (α : S →₀ ℕ) (r : ℝ) :
 /-- Image of a coordinate variable under `globalLiftPoly S`. -/
 @[simp]
 theorem globalLiftPoly_X (S : Finset σ) (s : S) :
-    globalLiftPoly S (X s) = X s.1 :=
+    globalLiftPoly S (X s) = X s.val :=
   MvPolynomial.rename_X _ _
 
 /-- Image of a constant polynomial under `globalLiftPoly S`. -/
@@ -894,12 +898,12 @@ variable {σ : Type*} {m : ℕ}
 degree at most `d` subordinate to `Δ`. -/
 noncomputable def sparsePolySubmodule (Δ : Fin m → Finset σ) (d : ℕ) :
     Submodule ℝ (MvPolynomial σ ℝ) :=
-  Submodule.span ℝ (Set.range fun α : SparseExponentIndex Δ d ↦ monomial α.1 (1 : ℝ))
+  Submodule.span ℝ (Set.range fun α : SparseExponentIndex Δ d ↦ monomial α.val (1 : ℝ))
 
 /-- Definitional formula for `PaperLib.Optimization.SparseMoments.sparsePolySubmodule`. -/
 theorem sparsePolySubmodule_def (Δ : Fin m → Finset σ) (d : ℕ) :
     sparsePolySubmodule Δ d =
-      Submodule.span ℝ (Set.range fun α : SparseExponentIndex Δ d ↦ monomial α.1 (1 : ℝ)) := by
+      Submodule.span ℝ (Set.range fun α : SparseExponentIndex Δ d ↦ monomial α.val (1 : ℝ)) := by
   rfl
 
 /-- A polynomial belongs to `sparsePolySubmodule Δ d` if and only if every exponent in its support
@@ -912,9 +916,9 @@ theorem mem_sparsePolySubmodule_iff {Δ : Fin m → Finset σ} {d : ℕ} {p : Mv
   · intro hp
     refine Submodule.span_induction ?_ ?_ ?_ ?_ hp
     · rintro _ ⟨α, rfl⟩ β hβ
-      have hsub : β ∈ ({α.1} : Finset (σ →₀ ℕ)) := support_monomial_subset hβ
+      have hsub : β ∈ ({α.val} : Finset (σ →₀ ℕ)) := support_monomial_subset hβ
       rw [Finset.mem_singleton] at hsub
-      exact hsub ▸ α.2
+      exact hsub ▸ α.property
     · intro β hβ
       simp at hβ
     · intro f g _ _ hf hg β hβ
@@ -958,25 +962,25 @@ theorem globalLiftPoly_mem_sparsePolySubmodule {Δ : Fin m → Finset σ} {d : �
 truncated sparse moment vector `y : SparseExponentIndex Δ d → ℝ`. -/
 noncomputable def sparseRieszLinearMap [Fintype σ] (Δ : Fin m → Finset σ) (d : ℕ)
     (y : SparseExponentIndex Δ d → ℝ) : MvPolynomial σ ℝ →ₗ[ℝ] ℝ where
-  toFun p := ∑ α : SparseExponentIndex Δ d, p.coeff α.1 * y α
+  toFun p := ∑ α : SparseExponentIndex Δ d, p.coeff α.val * y α
   map_add' p q := by simp [add_mul, Finset.sum_add_distrib]
   map_smul' c p := by simp [Finset.mul_sum, mul_assoc]
 
 /-- Definitional formula for `PaperLib.Optimization.SparseMoments.sparseRieszLinearMap`. -/
 theorem sparseRieszLinearMap_def [Fintype σ] (Δ : Fin m → Finset σ) (d : ℕ)
     (y : SparseExponentIndex Δ d → ℝ) (p : MvPolynomial σ ℝ) :
-    sparseRieszLinearMap Δ d y p = ∑ α : SparseExponentIndex Δ d, p.coeff α.1 * y α := by rfl
+    sparseRieszLinearMap Δ d y p = ∑ α : SparseExponentIndex Δ d, p.coeff α.val * y α := by rfl
 
 /-- Evaluation formula for `PaperLib.Optimization.SparseMoments.sparseRieszLinearMap`. -/
 lemma sparseRieszLinearMap_apply [Fintype σ] (Δ : Fin m → Finset σ) (d : ℕ)
     (y : SparseExponentIndex Δ d → ℝ) (p : MvPolynomial σ ℝ) :
-    sparseRieszLinearMap Δ d y p = ∑ α : SparseExponentIndex Δ d, p.coeff α.1 * y α := by rfl
+    sparseRieszLinearMap Δ d y p = ∑ α : SparseExponentIndex Δ d, p.coeff α.val * y α := by rfl
 
 /-- Evaluating `sparseRieszLinearMap Δ d y` on a sparse monomial `X^α` recovers `y α`. -/
 @[simp]
 theorem sparseRieszLinearMap_monomial [Fintype σ] (Δ : Fin m → Finset σ) (d : ℕ)
     (y : SparseExponentIndex Δ d → ℝ) (α : SparseExponentIndex Δ d) :
-    sparseRieszLinearMap Δ d y (monomial α.1 1) = y α := by
+    sparseRieszLinearMap Δ d y (monomial α.val 1) = y α := by
   classical
   rw [sparseRieszLinearMap_apply]
   trans ∑ β : SparseExponentIndex Δ d, if α = β then y β else 0
@@ -984,7 +988,7 @@ theorem sparseRieszLinearMap_monomial [Fintype σ] (Δ : Fin m → Finset σ) (d
     rw [coeff_monomial]
     by_cases h : α = β
     · subst h; simp
-    · have hval : α.1 ≠ β.1 := fun heq ↦ h (Subtype.ext heq)
+    · have hval : β.val ≠ α.val := fun heq ↦ h (Subtype.ext heq.symm)
       simp [h, hval]
   · simp
 
@@ -1002,7 +1006,7 @@ theorem sparseRieszLinearMap_one [Fintype σ] {Δ : Fin m → Finset σ} (hm : 0
 `SparseExponentIndex Δ d` agree everywhere on `sparsePolySubmodule Δ d`. -/
 theorem eqOn_sparsePolySubmodule_of_eq_monomial {Δ : Fin m → Finset σ} {d : ℕ}
     {L₁ L₂ : MvPolynomial σ ℝ →ₗ[ℝ] ℝ}
-    (hL : ∀ α : SparseExponentIndex Δ d, L₁ (monomial α.1 1) = L₂ (monomial α.1 1))
+    (hL : ∀ α : SparseExponentIndex Δ d, L₁ (monomial α.val 1) = L₂ (monomial α.val 1))
     {p : MvPolynomial σ ℝ} (hp : p ∈ sparsePolySubmodule Δ d) :
     L₁ p = L₂ p := by
   refine Submodule.span_induction ?_ ?_ ?_ ?_ hp
@@ -1019,7 +1023,7 @@ theorem eqOn_sparsePolySubmodule_of_eq_monomial {Δ : Fin m → Finset σ} {d : 
 `sparsePolySubmodule Δ d`. -/
 theorem eq_sparseRieszLinearMap_on_sparsePolySubmodule [Fintype σ] {Δ : Fin m → Finset σ}
     {d : ℕ} {y : SparseExponentIndex Δ d → ℝ} {L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ}
-    (hL : ∀ α : SparseExponentIndex Δ d, L (monomial α.1 1) = y α)
+    (hL : ∀ α : SparseExponentIndex Δ d, L (monomial α.val 1) = y α)
     {p : MvPolynomial σ ℝ} (hp : p ∈ sparsePolySubmodule Δ d) :
     L p = sparseRieszLinearMap Δ d y p :=
   eqOn_sparsePolySubmodule_of_eq_monomial
@@ -1112,11 +1116,11 @@ lemma fullSparseRieszLinearMap_apply [DecidableEq σ] (Δ : Fin m → Finset σ)
 @[simp]
 theorem fullSparseRieszLinearMap_monomial [DecidableEq σ] (Δ : Fin m → Finset σ)
     (y : FullSparseExponentIndex Δ → ℝ) (α : FullSparseExponentIndex Δ) :
-    fullSparseRieszLinearMap Δ y (monomial α.1 1) = y α := by
+    fullSparseRieszLinearMap Δ y (monomial α.val 1) = y α := by
   classical
   rw [fullSparseRieszLinearMap_apply, MvPolynomial.support_monomial,
     ite_eq_right (one_ne_zero : (1 : ℝ) ≠ 0), Finset.sum_singleton, coeff_monomial,
-    ite_eq_left rfl, dite_eq_left α.2, one_mul]
+    ite_eq_left rfl, dite_eq_left α.property, one_mul]
 
 /-- Evaluating `fullSparseRieszLinearMap Δ y` at `1` recovers `y ⟨0, _⟩` when `0 < m`. -/
 @[simp]
@@ -1133,7 +1137,7 @@ polynomial supported on sparse multi-indices (and in particular on `sparsePolySu
 theorem eq_fullSparseRieszLinearMap_of_forall_support_subset [DecidableEq σ]
     {Δ : Fin m → Finset σ} {y : FullSparseExponentIndex Δ → ℝ}
     {L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ}
-    (hL : ∀ α : FullSparseExponentIndex Δ, L (monomial α.1 1) = y α)
+    (hL : ∀ α : FullSparseExponentIndex Δ, L (monomial α.val 1) = y α)
     {p : MvPolynomial σ ℝ} (hp : ∀ α ∈ p.support, ∃ i : Fin m, α.support ⊆ Δ i) :
     L p = fullSparseRieszLinearMap Δ y p := by
   conv_lhs => rw [p.as_sum]
@@ -1182,29 +1186,29 @@ sparse truncated moment vector `y : SparseExponentIndex Δ (2 * ω) → ℝ` whe
 noncomputable def cliqueSubvec (Δ : Fin m → Finset σ) (S : Finset σ)
     (hS : ∃ i : Fin m, S ⊆ Δ i) (ω : ℕ) (y : SparseExponentIndex Δ (2 * ω) → ℝ) :
     BoundedDegreeIndex S (2 * ω) → ℝ :=
-  fun α ↦ y ⟨liftFinsupp S α.1,
-    by rw [liftFinsupp_degree]; exact α.2,
+  fun α ↦ y ⟨liftFinsupp S α.val,
+    by rw [liftFinsupp_degree]; exact α.property,
     let ⟨i, hi⟩ := hS
-    ⟨i, (support_liftFinsupp_subset S α.1).trans hi⟩⟩
+    ⟨i, (support_liftFinsupp_subset S α.val).trans hi⟩⟩
 
 /-- Definitional formula for `PaperLib.Optimization.SparseMoments.cliqueSubvec`. -/
 theorem cliqueSubvec_def (Δ : Fin m → Finset σ) (S : Finset σ) (hS : ∃ i : Fin m, S ⊆ Δ i)
     (ω : ℕ) (y : SparseExponentIndex Δ (2 * ω) → ℝ) (α : BoundedDegreeIndex S (2 * ω)) :
     cliqueSubvec Δ S hS ω y α =
-      y ⟨liftFinsupp S α.1,
-        by rw [liftFinsupp_degree]; exact α.2,
+      y ⟨liftFinsupp S α.val,
+        by rw [liftFinsupp_degree]; exact α.property,
         let ⟨i, hi⟩ := hS
-        ⟨i, (support_liftFinsupp_subset S α.1).trans hi⟩⟩ := by rfl
+        ⟨i, (support_liftFinsupp_subset S α.val).trans hi⟩⟩ := by rfl
 
 /-- Entry evaluation formula for `PaperLib.Optimization.SparseMoments.cliqueSubvec`. -/
 @[simp, grind =]
 lemma cliqueSubvec_apply (Δ : Fin m → Finset σ) (S : Finset σ) (hS : ∃ i : Fin m, S ⊆ Δ i)
     (ω : ℕ) (y : SparseExponentIndex Δ (2 * ω) → ℝ) (α : BoundedDegreeIndex S (2 * ω)) :
     cliqueSubvec Δ S hS ω y α =
-      y ⟨liftFinsupp S α.1,
-        by rw [liftFinsupp_degree]; exact α.2,
+      y ⟨liftFinsupp S α.val,
+        by rw [liftFinsupp_degree]; exact α.property,
         let ⟨i, hi⟩ := hS
-        ⟨i, (support_liftFinsupp_subset S α.1).trans hi⟩⟩ := by rfl
+        ⟨i, (support_liftFinsupp_subset S α.val).trans hi⟩⟩ := by rfl
 
 /-- Restricting `sparseRieszLinearMap Δ (2 * ω) y` to any subset `S` contained in a clique
 equals the dense truncated Riesz functional `truncatedRieszMap ω (cliqueSubvec Δ S hS ω y)`. -/
@@ -1228,45 +1232,45 @@ theorem cliqueRieszMap_sparseRieszLinearMap_eq_truncatedRieszMap [Fintype σ]
       ⟨liftFinsupp S α, by rw [liftFinsupp_degree]; exact hdeg,
         ⟨i, (support_liftFinsupp_subset S α).trans hi⟩⟩
     rw [cliqueRieszMap_monomial]
-    change sparseRieszLinearMap Δ (2 * ω) y (monomial αSp.1 1) =
-      truncatedRieszMap ω (cliqueSubvec Δ S hS ω y) (monomial αS.1 1)
+    change sparseRieszLinearMap Δ (2 * ω) y (monomial αSp.val 1) =
+      truncatedRieszMap ω (cliqueSubvec Δ S hS ω y) (monomial αS.val 1)
     rw [sparseRieszLinearMap_monomial, truncatedRieszMap_monomial, cliqueSubvec_apply]
   · have hlhs : cliqueRieszMap S (sparseRieszLinearMap Δ (2 * ω) y) (monomial α 1) = 0 := by
       rw [cliqueRieszMap_monomial, sparseRieszLinearMap_apply]
       refine Finset.sum_eq_zero fun β _ ↦ ?_
-      have hne : liftFinsupp S α ≠ β.1 := by
+      have hne : liftFinsupp S α ≠ β.val := by
         intro heq
         apply hdeg
         rw [← liftFinsupp_degree S α, heq]
-        exact β.2.1
-      rw [coeff_monomial, ite_eq_right hne, zero_mul]
+        exact β.property.1
+      rw [coeff_monomial, ite_eq_right hne.symm, zero_mul]
     have hrhs : truncatedRieszMap ω (cliqueSubvec Δ S hS ω y) (monomial α 1) = 0 := by
       rw [truncatedRieszMap_apply]
       refine Finset.sum_eq_zero fun β _ ↦ ?_
-      have hne : α ≠ β.1 := by
+      have hne : α ≠ β.val := by
         intro heq
         apply hdeg
         rw [heq]
-        exact β.2
-      rw [coeff_monomial, ite_eq_right hne, zero_mul]
+        exact β.property
+      rw [coeff_monomial, ite_eq_right hne.symm, zero_mul]
     rw [hlhs, hrhs]
 
 /-- Injective embedding `BoundedDegreeIndex T d ↪ BoundedDegreeIndex S d` induced by `T ⊆ S`. -/
 noncomputable def boundedDegreeIndexEmb {S T : Finset σ} (hTS : T ⊆ S) (d : ℕ) :
     BoundedDegreeIndex T d ↪ BoundedDegreeIndex S d where
-  toFun α := ⟨subsetLiftFinsupp hTS α.1, by rw [subsetLiftFinsupp_degree]; exact α.2⟩
+  toFun α := ⟨subsetLiftFinsupp hTS α.val, by rw [subsetLiftFinsupp_degree]; exact α.property⟩
   inj' _ _ heq := Subtype.ext (subsetLiftFinsupp_injective hTS (congrArg Subtype.val heq))
 
 /-- Definitional formula for `PaperLib.Optimization.SparseMoments.boundedDegreeIndexEmb`. -/
 theorem boundedDegreeIndexEmb_def {S T : Finset σ} (hTS : T ⊆ S) (d : ℕ)
     (α : BoundedDegreeIndex T d) :
-    (boundedDegreeIndexEmb hTS d α).1 = subsetLiftFinsupp hTS α.1 := by rfl
+    (boundedDegreeIndexEmb hTS d α).val = subsetLiftFinsupp hTS α.val := by rfl
 
 /-- Underlying `Finsupp` value of `boundedDegreeIndexEmb hTS d α`. -/
 @[simp]
 lemma coe_boundedDegreeIndexEmb {S T : Finset σ} (hTS : T ⊆ S) (d : ℕ)
     (α : BoundedDegreeIndex T d) :
-    (boundedDegreeIndexEmb hTS d α).1 = subsetLiftFinsupp hTS α.1 := by rfl
+    (boundedDegreeIndexEmb hTS d α).val = subsetLiftFinsupp hTS α.val := by rfl
 
 /-- For `T ⊆ S`, the truncated moment matrix of `cliqueRieszMap T L` is the principal submatrix
 of `momentMatrix d (cliqueRieszMap S L)` along `boundedDegreeIndexEmb hTS d`. -/
@@ -1306,9 +1310,10 @@ theorem coe_finsetOrderIsoFin_apply [LinearOrder σ] (S : Finset σ) (i : Fin S.
 `BoundedDegreeIndex S d` induced by `finsetOrderIsoFin S`. -/
 noncomputable def boundedDegreeIndexOrderEquiv [LinearOrder σ] (S : Finset σ) (d : ℕ) :
     BoundedDegreeIndex (Fin S.card) d ≃ BoundedDegreeIndex S d where
-  toFun α := ⟨α.1.mapDomain (finsetOrderIsoFin S), by rw [Finsupp.degree_mapDomain]; exact α.2⟩
-  invFun β := ⟨β.1.mapDomain (finsetOrderIsoFin S).symm,
-    by rw [Finsupp.degree_mapDomain]; exact β.2⟩
+  toFun α := ⟨α.val.mapDomain
+      (finsetOrderIsoFin S), by rw [Finsupp.degree_mapDomain]; exact α.property⟩
+  invFun β := ⟨β.val.mapDomain (finsetOrderIsoFin S).symm,
+    by rw [Finsupp.degree_mapDomain]; exact β.property⟩
   left_inv α := Subtype.ext (by
     dsimp only
     rw [← Finsupp.mapDomain_comp,
@@ -1325,20 +1330,20 @@ noncomputable def boundedDegreeIndexOrderEquiv [LinearOrder σ] (S : Finset σ) 
 /-- Definitional formula for `PaperLib.Optimization.SparseMoments.boundedDegreeIndexOrderEquiv`. -/
 theorem boundedDegreeIndexOrderEquiv_def [LinearOrder σ] (S : Finset σ) (d : ℕ)
     (α : BoundedDegreeIndex (Fin S.card) d) :
-    (boundedDegreeIndexOrderEquiv S d α).1 = α.1.mapDomain (finsetOrderIsoFin S) := by rfl
+    (boundedDegreeIndexOrderEquiv S d α).val = α.val.mapDomain (finsetOrderIsoFin S) := by rfl
 
 /-- Underlying `Finsupp` value of `boundedDegreeIndexOrderEquiv S d α`. -/
 @[simp]
 lemma coe_boundedDegreeIndexOrderEquiv_apply [LinearOrder σ] (S : Finset σ) (d : ℕ)
     (α : BoundedDegreeIndex (Fin S.card) d) :
-    (boundedDegreeIndexOrderEquiv S d α).1 = α.1.mapDomain (finsetOrderIsoFin S) := by rfl
+    (boundedDegreeIndexOrderEquiv S d α).val = α.val.mapDomain (finsetOrderIsoFin S) := by rfl
 
 /-- Underlying `Finsupp` value of `(boundedDegreeIndexOrderEquiv S d).symm β`. -/
 @[simp]
 lemma coe_boundedDegreeIndexOrderEquiv_symm_apply [LinearOrder σ] (S : Finset σ) (d : ℕ)
     (β : BoundedDegreeIndex S d) :
-    ((boundedDegreeIndexOrderEquiv S d).symm β).1 =
-      β.1.mapDomain (finsetOrderIsoFin S).symm := by rfl
+    ((boundedDegreeIndexOrderEquiv S d).symm β).val =
+      β.val.mapDomain (finsetOrderIsoFin S).symm := by rfl
 
 end SparsePolyAndRiesz
 
@@ -1349,7 +1354,7 @@ section Witnesses
 private noncomputable def cliqueExponents {σ : Type*} (S : Finset σ) (d : ℕ) :
     Finset (σ →₀ ℕ) :=
   (Finset.univ : Finset (BoundedDegreeIndex S d)).map
-    ⟨fun α ↦ liftFinsupp S α.1, fun _ _ h ↦ Subtype.ext (liftFinsupp_injective S h)⟩
+    ⟨fun α ↦ liftFinsupp S α.val, fun _ _ h ↦ Subtype.ext (liftFinsupp_injective S h)⟩
 
 private lemma mem_cliqueExponents_iff {σ : Type*} {S : Finset σ} {d : ℕ} {α : σ →₀ ℕ} :
     α ∈ cliqueExponents S d ↔ α.degree ≤ d ∧ α.support ⊆ S := by

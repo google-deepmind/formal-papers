@@ -59,6 +59,11 @@ of bent Boolean functions, and explicit recursive bent constructions in every ev
   `BooleanFunction.isBentFunction_innerProdBent`, `BooleanFunction.exists_isBentFunction`:
   canonical $2$-variable bent function, direct sums, inner-product bent functions, and
   even-dimension existence.
+
+## References
+
+* Xiwang Cao, Gaojun Luo, *Fractional revival on abelian Cayley graphs*, arXiv:2208.05107 (2022)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

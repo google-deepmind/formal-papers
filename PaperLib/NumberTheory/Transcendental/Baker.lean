@@ -7,9 +7,9 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.Real.Irrational
 
 import PaperLib.NumberTheory.Transcendental.BakerExtrapolation
-import PaperLib.NumberTheory.Transcendental.ElementaryValues
 import PaperLib.NumberTheory.Transcendental.GelfondSchneider
 import Mathlib.Analysis.Complex.IsIntegral
+import TauCeti.NumberTheory.Transcendental.Lindemann.Corollaries
 
 /-!
 # Baker's Theorem on Linear Forms in Logarithms
@@ -26,10 +26,8 @@ and inhomogeneous transcendence corollaries on `TauCeti.algebraicLogs`, `ℂ`, a
   `Complex.expAddChar.IsInhomogeneousBaker`.
 - `Complex.linearIndependent_algebraic_option_one_zero`,
   `Complex.linearIndependent_algebraic_option_one_of_fin_one`,
-  `Complex.linearIndependent_algebraic_of_fin_two`,
   `Complex.linearIndependent_algebraic_one_log_two`: unconditional base cases ($n = 0$,
-  $n = 1$ via Hermite–Lindemann, $n = 2$ homogeneous via Gelfond–Schneider) and concrete witness
-  for $(1, \log 2)$.
+  $n = 1$ via Hermite–Lindemann) and concrete witness for $(1, \log 2)$.
 - `Complex.exists_linearIndependent_rat_not_linearIndependent_algebraic_option`,
   `Complex.exists_linearIndependent_rat_not_linearIndependent_algebraic_pair`,
   `Complex.exists_mem_algebraicLogs_not_linearIndependent_algebraic`: hypothesis-sharpness
@@ -72,7 +70,8 @@ private lemma linearIndependent_rat_ofReal_comp {ι : Type*} {f : ι → ℝ}
     (LinearMap.ker_eq_bot.mpr Complex.ofReal_injective)
 
 private lemma log_two_mem_algebraicLogs : (Real.log 2 : ℂ) ∈ TauCeti.algebraicLogs := by
-  simpa using TauCeti.ofReal_log_mem_algebraicLogs (isAlgebraic_natCast (R := ℚ) (A := ℝ) 2)
+  simpa using TauCeti.ofReal_log_mem_algebraicLogs_iff.mpr
+    (isAlgebraic_natCast (R := ℚ) (A := ℝ) 2)
 
 end PureHelpers
 
@@ -94,14 +93,14 @@ theorem linearIndependent_algebraic_option_one_zero (l : Fin 0 → ℂ) :
 
 /-- Base case (under standard Lean axioms) $n = 1$ of Baker's inhomogeneous linear-logarithm
 property, proved
-unconditionally from Hermite–Lindemann (`TauCeti.transcendental_rat_of_mem_algebraicLogs`): for any
+unconditionally from Hermite–Lindemann (`TauCeti.transcendental_of_mem_algebraicLogs`): for any
 $\mathbb{Q}$-linearly independent singleton `l : Fin 1 → ℂ` in `TauCeti.algebraicLogs`, the
 augmented family `Option.elim · (1 : ℂ) l` is linearly independent over `integralClosure ℚ ℂ`. -/
 theorem linearIndependent_algebraic_option_one_of_fin_one {l : Fin 1 → ℂ}
     (hl : ∀ i, l i ∈ TauCeti.algebraicLogs) (hli : LinearIndependent ℚ l) :
     LinearIndependent (integralClosure ℚ ℂ) (Option.elim · (1 : ℂ) l) := by
   have hl0 : l 0 ≠ 0 := hli.ne_zero (0 : Fin 1)
-  have htr : Transcendental ℚ (l 0) := TauCeti.transcendental_rat_of_mem_algebraicLogs hl0 (hl 0)
+  have htr : Transcendental ℚ (l 0) := TauCeti.transcendental_of_mem_algebraicLogs (hl 0) hl0
   refine Fintype.linearIndependent_iff.mpr fun c hc o ↦ ?_
   rw [Fintype.sum_option, Fin.sum_univ_one] at hc
   simp only [Option.elim_none, Option.elim_some, Subalgebra.smul_def, smul_eq_mul, mul_one] at hc
@@ -115,7 +114,8 @@ theorem linearIndependent_algebraic_option_one_of_fin_one {l : Fin 1 → ℂ}
         _ = -(c none : ℂ) * ((c (some 0) : ℂ) * (c (some 0) : ℂ)⁻¹) := by
           rw [mul_inv_cancel₀ hc1C, mul_one]
         _ = (c (some 0) : ℂ) * (-(c none : ℂ) * (c (some 0) : ℂ)⁻¹) := by ring
-    exact htr (hl_eq ▸ ((c none).2.isAlgebraic.neg.mul (c (some 0)).2.isAlgebraic.inv))
+    exact htr (hl_eq ▸ ((c none).property.isAlgebraic.neg.mul (c
+        (some 0)).property.isAlgebraic.inv))
   have hc0 : c none = 0 := by
     rw [hc1, ZeroMemClass.coe_zero, zero_mul, add_zero] at hc
     exact Subtype.ext hc
@@ -124,14 +124,6 @@ theorem linearIndependent_algebraic_option_one_of_fin_one {l : Fin 1 → ℂ}
   | some i =>
     fin_cases i
     exact hc1
-
-/-- Base case (under standard Lean axioms) $n = 2$ of Baker's homogeneous linear-logarithm property,
-proved
-unconditionally from Gelfond–Schneider (`TauCeti.linearIndependent_algebraic_fin_two_iff_rat`). -/
-theorem linearIndependent_algebraic_of_fin_two {l : Fin 2 → ℂ}
-    (hl : ∀ i, l i ∈ TauCeti.algebraicLogs) (hli : LinearIndependent ℚ l) :
-    LinearIndependent (integralClosure ℚ ℂ) l :=
-  (TauCeti.linearIndependent_algebraic_fin_two_iff_rat hl).mpr hli
 
 /-- Under standard Lean axioms, concrete witness: the pair `(1, Real.log 2)` in `ℂ` is linearly
 independent over
@@ -161,7 +153,7 @@ theorem exists_linearIndependent_rat_not_linearIndependent_algebraic_option :
       ¬ LinearIndependent (integralClosure ℚ ℂ) (Option.elim · (1 : ℂ) l) := by
   refine ⟨![Complex.I], LinearIndependent.of_subsingleton (0 : Fin 1) Complex.I_ne_zero, ?_, ?_⟩
   · intro hmem
-    exact TauCeti.transcendental_rat_of_mem_algebraicLogs Complex.I_ne_zero hmem
+    exact TauCeti.transcendental_of_mem_algebraicLogs hmem Complex.I_ne_zero
       (Complex.isIntegral_I ℚ).isAlgebraic
   · intro hli
     let Ibar : integralClosure ℚ ℂ := ⟨Complex.I, Complex.isIntegral_I ℚ⟩
@@ -182,7 +174,7 @@ theorem exists_linearIndependent_rat_not_linearIndependent_algebraic_pair :
     have him := congrArg Complex.im hq
     simp [Rat.smul_def] at him
   · intro hmem
-    exact TauCeti.transcendental_rat_of_mem_algebraicLogs one_ne_zero hmem isAlgebraic_one
+    exact TauCeti.transcendental_of_mem_algebraicLogs hmem one_ne_zero isAlgebraic_one
   · intro hli
     let Ibar : integralClosure ℚ ℂ := ⟨Complex.I, Complex.isIntegral_I ℚ⟩
     let c : Fin 2 → integralClosure ℚ ℂ := ![-Ibar, 1]
@@ -205,7 +197,8 @@ theorem exists_mem_algebraicLogs_not_linearIndependent_algebraic :
   · intro i
     fin_cases i
     · exact log_two_mem_algebraicLogs
-    · simpa using TauCeti.ofReal_log_mem_algebraicLogs (isAlgebraic_natCast (R := ℚ) (A := ℝ) 4)
+    · simpa using TauCeti.ofReal_log_mem_algebraicLogs_iff.mpr
+        (isAlgebraic_natCast (R := ℚ) (A := ℝ) 4)
   · intro i j hij
     fin_cases i <;> fin_cases j
     · rfl
@@ -259,9 +252,9 @@ theorem isInhomogeneousBaker_expAddChar : expAddChar.IsInhomogeneousBaker := by
       let β₀ : ℂ := -(c none : ℂ) * (c (some 0) : ℂ)⁻¹
       let β : Fin m → ℂ := fun j ↦ -(c (some j.succ) : ℂ) * (c (some 0) : ℂ)⁻¹
       have hβ₀ : IsAlgebraic ℚ β₀ :=
-        (c none).2.isAlgebraic.neg.mul (c (some 0)).2.isAlgebraic.inv
+        (c none).property.isAlgebraic.neg.mul (c (some 0)).property.isAlgebraic.inv
       have hβ : ∀ j, IsAlgebraic ℚ (β j) := fun j ↦
-        (c (some j.succ)).2.isAlgebraic.neg.mul (c (some 0)).2.isAlgebraic.inv
+        (c (some j.succ)).property.isAlgebraic.neg.mul (c (some 0)).property.isAlgebraic.inv
       have hrel : l 0 = β₀ + ∑ j : Fin m, β j * l j.succ := by
         rw [Fintype.sum_option, Fin.sum_univ_succ] at hc
         simp only [Option.elim_none, Option.elim_some, Subalgebra.smul_def, smul_eq_mul,
@@ -349,7 +342,7 @@ theorem eq_zero_or_transcendental_sum_mul_algebraicLogs {ι : Type*} [Fintype ι
     have hW_le : W ≤ algebraicLogs := Submodule.span_le.mpr (by rintro _ ⟨i, rfl⟩; exact hl i)
     have hu_mem : ∀ j, u j ∈ Complex.expAddChar.algebraicLogs := fun j ↦ by
       rw [Complex.algebraicLogs_expAddChar]
-      exact hW_le (b j).2
+      exact hW_le (b j).property
     have haug := AddChar.isInhomogeneousBaker_iff.mp Complex.isInhomogeneousBaker_expAddChar
       m u hu_mem hu_li
     let w : ι → W := fun i ↦ ⟨l i, Submodule.subset_span ⟨i, rfl⟩⟩
@@ -524,7 +517,7 @@ theorem linearIndependent_algebraic_log_of_prime {ι : Type*} {p : ι → ℕ}
     (hp : ∀ i, (p i).Prime) (hinj : Function.Injective p) :
     LinearIndependent (integralClosure ℚ ℂ) (fun i ↦ (Real.log (p i) : ℂ)) := by
   have hl : ∀ i, (Real.log (p i) : ℂ) ∈ TauCeti.algebraicLogs := fun i ↦
-    TauCeti.ofReal_log_mem_algebraicLogs (isAlgebraic_natCast (p i))
+    TauCeti.ofReal_log_mem_algebraicLogs_iff.mpr (isAlgebraic_natCast (p i))
   have hli : LinearIndependent ℚ (fun i ↦ (Real.log (p i) : ℂ)) :=
     linearIndependent_rat_ofReal_comp (Real.linearIndependent_rat_log_of_prime hp hinj)
   exact (TauCeti.linearIndependent_algebraic_iff_rat_of_algebraicLogs hl).mpr hli
@@ -547,7 +540,7 @@ theorem transcendental_rat_prod_rpow_of_linearIndependent_log {ι : Type*} [Fint
   rw [Complex.ofReal_exp, Complex.ofReal_sum]
   simp only [Complex.ofReal_mul]
   refine TauCeti.transcendental_exp_sum_mul_of_linearIndependent_algebraicLogs
-    (fun i ↦ TauCeti.ofReal_log_mem_algebraicLogs (hα i))
+    (fun i ↦ TauCeti.ofReal_log_mem_algebraicLogs_iff.mpr (hα i))
     (linearIndependent_rat_ofReal_comp hli)
     (fun i ↦ (hβ i).algebraMap) ?_
   obtain ⟨i, hi⟩ := hirr
@@ -567,7 +560,7 @@ theorem transcendental_rat_add_mul_pi_log {a b α : ℝ} (ha : IsAlgebraic ℚ a
   have hl : ∀ i, l i ∈ TauCeti.algebraicLogs := fun i ↦ by
     fin_cases i
     · exact TauCeti.pi_mul_I_mem_algebraicLogs
-    · exact TauCeti.ofReal_log_mem_algebraicLogs hα
+    · exact TauCeti.ofReal_log_mem_algebraicLogs_iff.mpr hα
   have hli : LinearIndependent ℚ l := by
     refine Fintype.linearIndependent_iff.mpr fun q hq ↦ ?_
     rw [Fin.sum_univ_two] at hq
@@ -627,7 +620,7 @@ theorem linearIndependent_algebraic_cons_one_log_of_prime {n : ℕ} {p : Fin n �
       (Option.elim · (1 : ℂ) (fun i ↦ (Real.log (p i) : ℂ))) := by
   have hl : ∀ i, (Real.log (p i) : ℂ) ∈ Complex.expAddChar.algebraicLogs := fun i ↦ by
     rw [Complex.algebraicLogs_expAddChar]
-    exact TauCeti.ofReal_log_mem_algebraicLogs (isAlgebraic_natCast (p i))
+    exact TauCeti.ofReal_log_mem_algebraicLogs_iff.mpr (isAlgebraic_natCast (p i))
   have hli : LinearIndependent ℚ (fun i ↦ (Real.log (p i) : ℂ)) :=
     linearIndependent_rat_ofReal_comp (Real.linearIndependent_rat_log_of_prime hp hinj)
   exact AddChar.isInhomogeneousBaker_iff.mp Complex.isInhomogeneousBaker_expAddChar n _ hl hli

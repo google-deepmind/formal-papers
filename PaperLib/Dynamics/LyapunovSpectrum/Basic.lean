@@ -32,6 +32,12 @@ equivalence and existence theorems, and the well-defined Lyapunov spectrum.
   `Dynamics.solOfInit`, `Dynamics.solOfInit_self`, `Dynamics.isLinearDiscreteSol_solOfInit`,
   `Dynamics.IsFSS`, `Dynamics.isFSS_iff_linearIndependent_at`, `Dynamics.IsFSS.basisAt`:
   solution space and fundamental systems of solutions.
+
+## References
+
+* Adam Czornik, Evgenii Makarov, Michal Niezabitowski, Svetlana Popova, Vasilii Zaitsev,
+  *Lyapunov spectra behavior for linear discrete-time systems under small perturbations*,
+  arXiv:2106.14691 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

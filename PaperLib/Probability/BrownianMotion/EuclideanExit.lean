@@ -13,25 +13,23 @@ import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.StoppingApproximation
 
 /-!
-# Multidimensional Brownian Exit Times, Scaling and Slab Symmetry, and Strong Markov Property
+# Multidimensional Brownian Exit Times, Slab Symmetry, and Strong Markov Property
 
 This module develops foundational multidimensional Euclidean Brownian exit-time infrastructure,
-sign/scaling invariances, exact symmetric slab exit probability, and the multidimensional strong
-Markov property:
+exact symmetric slab exit probability, and the multidimensional strong Markov property:
 
 1. **First exit times (`MeasureTheory.firstExitTime`) and bounded-domain finiteness**:
    defines `firstExitTime X U ω = sInf {t : WithTop ℝ≥0 | ∃ r : ℝ≥0, t = r ∧ X r ω ∉ U}`, bridges
-   it to `hittingAfter X Uᶜ 0 ω`, proves positivity, pre-exit retention, monotonicity, and frontier
-   attainment for continuous paths in open sets, stopping-time and Borel measurability, and
-   almost-sure finiteness on bounded sets for multidimensional Brownian motion.
-2. **Negation invariance, Brownian scaling, and exact slab symmetry**:
-   proves that `IsIndepPreBrownian` and `IsIndepBrownian` are preserved under coordinatewise
-   negation (`neg`) and parabolic rescaling `c⁻¹ * W i (c^2 * t)` (`scale`), together with exact
-   symmetric slab exit probability `P.real {ω | levelPassageTime (W i) R ω < levelPassageTime
-   (fun t ω ↦ -W i t ω) R ω} = 1 / 2` for `R > 0`.
+   it to `Function.hittingAfter (X · ω) Uᶜ 0`, proves positivity, pre-exit retention, monotonicity,
+   and frontier attainment for continuous paths in open sets, stopping-time and Borel
+   measurability, and almost-sure finiteness on bounded sets for multidimensional Brownian motion.
+2. **Exact symmetric slab exit probability**:
+   proves `P.real {ω | levelPassageTime (W i) R ω < levelPassageTime (fun t ω ↦ -W i t ω) R ω} =
+   1 / 2` for `R > 0` (negation and parabolic scaling invariances for `IsPreBrownianVector` /
+   `IsBrownianVector` live upstream in `TauCeti.Probability.BrownianMotion.Vector.Basic`).
 3. **Multidimensional strong Markov property**:
    for `IsFilteredIndepPreBrownian ℱ W P` and an almost-surely finite `ℱ`-stopping time `τ`, proves
-   that `fun i ↦ shiftedBrownian (W i) τ` satisfies `IsIndepPreBrownian` and `IsIndepBrownian`
+   that `fun i ↦ shiftedBrownian (W i) τ` satisfies `IsPreBrownianVector` and `IsBrownianVector`
    under `P`, and is independent of the stopped $\sigma$-algebra `hτ.measurableSpace`.
    Companion ball harmonic measure, ball exit law, and Lipschitz-domain exterior-cone exit bounds
    live in `PaperLib.Probability.BrownianMotion.EuclideanHarmonicExit`.
@@ -52,16 +50,19 @@ Markov property:
   `ProbabilityTheory.adapted_euclideanDisplacedProcess`,
   `ProbabilityTheory.dist_euclideanDisplacedProcess_self`,
   `ProbabilityTheory.euclideanDisplacedProcess_zero_of_eq_zero`,
-  `ProbabilityTheory.IsIndepPreBrownian.ae_firstExitTime_lt_top_of_isBounded`,
-  `ProbabilityTheory.IsIndepBrownian.ae_firstExitTime_lt_top_of_isBounded`,
-  `ProbabilityTheory.IsIndepBrownian.exists_clean_filtered_version`.
-* `ProbabilityTheory.IsIndepPreBrownian.neg`, `ProbabilityTheory.IsIndepBrownian.neg`,
-  `ProbabilityTheory.IsIndepPreBrownian.scale`, `ProbabilityTheory.IsIndepBrownian.scale`,
-  `ProbabilityTheory.IsBrownianReal.probReal_levelPassageTime_lt_neg_eq_half`,
-  `ProbabilityTheory.IsIndepBrownian.probReal_slab_hit_pos_before_neg_eq_half`.
-* `ProbabilityTheory.IsFilteredIndepPreBrownian.isIndepPreBrownian_shiftedBrownian`,
-  `ProbabilityTheory.IsFilteredIndepPreBrownian.isIndepBrownian_shiftedBrownian`,
+  `TauCeti.Probability.IsPreBrownianVector.ae_firstExitTime_lt_top_of_isBounded`,
+  `TauCeti.Probability.IsBrownianVector.ae_firstExitTime_lt_top_of_isBounded`,
+  `TauCeti.Probability.IsBrownianVector.exists_clean_filtered_version`.
+* `ProbabilityTheory.IsBrownianReal.probReal_levelPassageTime_lt_neg_eq_half`,
+  `TauCeti.Probability.IsBrownianVector.probReal_slab_hit_pos_before_neg_eq_half`.
+* `ProbabilityTheory.IsFilteredIndepPreBrownian.isPreBrownianVector_shiftedBrownian`,
+  `ProbabilityTheory.IsFilteredIndepPreBrownian.isBrownianVector_shiftedBrownian`,
   `ProbabilityTheory.IsFilteredIndepPreBrownian.indep_shiftedBrownian_stoppedMeasurableSpace`.
+
+## References
+
+* Marcus Michelen, Julian Sahasrabudhe, *Anti-concentration of random variables from zero-free
+  regions*, arXiv:2102.07699 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -95,9 +96,9 @@ theorem firstExitTime_def (X : ℝ≥0 → Ω → E) (U : Set E) :
 theorem firstExitTime_apply (X : ℝ≥0 → Ω → E) (U : Set E) (ω : Ω) :
     firstExitTime X U ω = sInf {(t : WithTop ℝ≥0) | ∃ r : ℝ≥0, t = r ∧ X r ω ∉ U} := rfl
 
-/-- `firstExitTime X U ω` coincides identically with `hittingAfter X Uᶜ 0 ω`. -/
+/-- `firstExitTime X U ω` coincides identically with `Function.hittingAfter (X · ω) Uᶜ 0`. -/
 theorem firstExitTime_eq_hittingAfter (X : ℝ≥0 → Ω → E) (U : Set E) (ω : Ω) :
-    firstExitTime X U ω = hittingAfter X Uᶜ 0 ω := by
+    firstExitTime X U ω = Function.hittingAfter (X · ω) Uᶜ 0 := by
   classical
   let S : Set ℝ≥0 := {r : ℝ≥0 | 0 ≤ r ∧ X r ω ∈ Uᶜ}
   have hset : {(t : WithTop ℝ≥0) | ∃ r : ℝ≥0, t = r ∧ X r ω ∉ U} =
@@ -105,7 +106,7 @@ theorem firstExitTime_eq_hittingAfter (X : ℝ≥0 → Ω → E) (U : Set E) (ω
     ext t
     simp only [S, mem_ofPred_eq, mem_image, mem_compl_iff, zero_le, true_and]
     exact ⟨fun ⟨r, hr, hnot⟩ ↦ ⟨r, hnot, hr.symm⟩, fun ⟨r, hnot, hr⟩ ↦ ⟨r, hr.symm, hnot⟩⟩
-  rw [firstExitTime_apply, hset, hittingAfter_def]
+  rw [firstExitTime_apply, hset, Function.hittingAfter_def]
   change sInf (((↑) : ℝ≥0 → WithTop ℝ≥0) '' S) = if ∃ j, j ∈ S then ↑(sInf S) else ⊤
   split_ifs with h
   · exact (WithTop.coe_sInf' (s := S) ⟨h.choose, h.choose_spec⟩ ⟨0, fun _ hr ↦ hr.1⟩).symm
@@ -133,7 +134,7 @@ theorem mem_of_lt_firstExitTime {X : ℝ≥0 → Ω → E} {U : Set E} {ω : Ω}
 theorem firstExitTime_mono {X : ℝ≥0 → Ω → E} {U V : Set E} (hUV : U ⊆ V) (ω : Ω) :
     firstExitTime X U ω ≤ firstExitTime X V ω := by
   rw [firstExitTime_eq_hittingAfter, firstExitTime_eq_hittingAfter]
-  exact hittingAfter_apply_anti X 0 ω (compl_subset_compl.mpr hUV)
+  exact Function.hittingAfter_set_antitone (X · ω) 0 (compl_subset_compl.mpr hUV)
 
 /-- `firstExitTime X univ ω = ⊤` identically, since no trajectory can exit `univ`. -/
 theorem firstExitTime_univ (X : ℝ≥0 → Ω → E) (ω : Ω) : firstExitTime X univ ω = ⊤ := by
@@ -151,7 +152,8 @@ theorem notMem_of_firstExitTime_lt_top {X : ℝ≥0 → Ω → E} {U : Set E} {�
     (hU : IsOpen U) (hcont : Continuous (X · ω)) (hτ : firstExitTime X U ω < ⊤) :
     X ((firstExitTime X U ω).untopD 0) ω ∉ U := by
   rw [firstExitTime_eq_hittingAfter] at hτ ⊢
-  obtain ⟨u, hu_eq, _, hu_mem⟩ := hU.isClosed_compl.exists_hittingAfter_eq hcont hτ.ne
+  obtain ⟨u, hu_eq, _, hu_mem⟩ :=
+    hU.isClosed_compl.exists_hittingAfter_eq_of_isRightContinuous hcont.isRightContinuous hτ.ne
   rw [hu_eq]
   exact hu_mem
 
@@ -200,7 +202,8 @@ open `U`. -/
 theorem firstExitTime_le_iff_of_isOpen {X : ℝ≥0 → Ω → E} {U : Set E} {ω : Ω}
     (hU : IsOpen U) (hcont : Continuous (X · ω)) (t : ℝ≥0) :
     firstExitTime X U ω ≤ (t : WithTop ℝ≥0) ↔ ∃ u : ℝ≥0, u ≤ t ∧ X u ω ∉ U := by
-  rw [firstExitTime_eq_hittingAfter, hU.isClosed_compl.hittingAfter_le_iff hcont]
+  rw [firstExitTime_eq_hittingAfter,
+    hU.isClosed_compl.hittingAfter_le_iff_of_isRightContinuous hcont.isRightContinuous]
   simp only [mem_Icc, zero_le, true_and, mem_compl_iff]
 
 end FirstExitTimeTopology
@@ -215,7 +218,7 @@ variable {Ω E : Type*} [PseudoEMetricSpace E] [MeasurableSpace E] [OpensMeasura
 theorem Adapted.isStoppingTime_firstExitTime {ℱ : Filtration ℝ≥0 mΩ} {X : ℝ≥0 → Ω → E}
     (hX : Adapted ℱ X) (hcont : ∀ ω, Continuous (X · ω)) {U : Set E} (hU : IsOpen U) :
     IsStoppingTime ℱ (firstExitTime X U) := by
-  have heq : firstExitTime X U = hittingAfter X Uᶜ 0 :=
+  have heq : firstExitTime X U = fun ω ↦ Function.hittingAfter (X · ω) Uᶜ 0 :=
     funext fun ω ↦ firstExitTime_eq_hittingAfter X U ω
   rw [heq]
   exact hX.isStoppingTime_hittingAfter_compl_of_isOpen hcont hU 0
@@ -293,6 +296,10 @@ theorem euclideanDisplacedProcess_zero_of_eq_zero (z : EuclideanSpace ℝ ι)
 
 end DisplacedHelpers
 
+end ProbabilityTheory
+
+namespace TauCeti.Probability
+
 section BoundedExitFiniteness
 
 variable {ι Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {W : ι → ℝ≥0 → Ω → ℝ}
@@ -313,7 +320,7 @@ private lemma tendsto_gaussianReal_Icc_atTop (a b : ℝ) :
       rw [gaussianReal_map_const_mul]
       congr 1
       · ring
-      · apply Subtype.ext
+      · apply Nonneg.ext
         change ((Real.sqrt ((n : ℝ) + 1))⁻¹) ^ 2 * (((n : ℝ≥0) + 1 : ℝ≥0) : ℝ) = 1
         push_cast
         rw [inv_pow, Real.sq_sqrt (by positivity)]
@@ -364,11 +371,11 @@ private lemma tendsto_gaussianReal_Icc_atTop (a b : ℝ) :
     (fun _ ↦ bot_le) hsub
 
 /-- **Almost-sure finiteness of Brownian exit times from bounded sets**: for any nonempty finite
-coordinate set `ι`, any `IsIndepPreBrownian W P`, any initial point `z : EuclideanSpace ℝ ι`, and
+coordinate set `ι`, any `IsPreBrownianVector W P`, any initial point `z : EuclideanSpace ℝ ι`, and
 any bounded set `U : Set (EuclideanSpace ℝ ι)`,
 `∀ᵐ ω ∂P, firstExitTime (euclideanDisplacedProcess z W) U ω < ⊤`. -/
-theorem IsIndepPreBrownian.ae_firstExitTime_lt_top_of_isBounded [Finite ι] [Nonempty ι]
-    (hW : IsIndepPreBrownian W P) (z : EuclideanSpace ℝ ι)
+theorem IsPreBrownianVector.ae_firstExitTime_lt_top_of_isBounded [Finite ι] [Nonempty ι]
+    (hW : IsPreBrownianVector W P) (z : EuclideanSpace ℝ ι)
     {U : Set (EuclideanSpace ℝ ι)} (hU : IsBounded U) :
     ∀ᵐ ω ∂P, firstExitTime (euclideanDisplacedProcess z W) U ω < ⊤ := by
   cases nonempty_fintype ι
@@ -393,7 +400,7 @@ theorem IsIndepPreBrownian.ae_firstExitTime_lt_top_of_isBounded [Finite ι] [Non
           (PiLp.norm_apply_le (euclideanDisplacedProcess z W tn ω) i₀).trans hnorm
       rw [abs_le] at hcoord
       exact ⟨by linarith, by linarith⟩
-    have hlaw := (hW.coord i₀).hasLaw_eval tn
+    have hlaw := (hW.isPreBrownianReal i₀).hasLaw_eval tn
     calc P {ω | ¬ firstExitTime (euclideanDisplacedProcess z W) U ω < ⊤}
         ≤ P (W i₀ tn ⁻¹' Icc (-R - z i₀) (R - z i₀)) := measure_mono hsub
       _ = gaussianReal 0 tn (Icc (-R - z i₀) (R - z i₀)) := by
@@ -402,12 +409,12 @@ theorem IsIndepPreBrownian.ae_firstExitTime_lt_top_of_isBounded [Finite ι] [Non
     (ge_of_tendsto (tendsto_gaussianReal_Icc_atTop (-R - z i₀) (R - z i₀))
       (Eventually.of_forall hle_n)) zero_le
 
-/-- **Almost-sure finiteness of `IsIndepBrownian` exit times from bounded sets**. -/
-theorem IsIndepBrownian.ae_firstExitTime_lt_top_of_isBounded [Finite ι] [Nonempty ι]
-    (hW : IsIndepBrownian W P) (z : EuclideanSpace ℝ ι)
+/-- **Almost-sure finiteness of `IsBrownianVector` exit times from bounded sets**. -/
+theorem IsBrownianVector.ae_firstExitTime_lt_top_of_isBounded [Finite ι] [Nonempty ι]
+    (hW : IsBrownianVector W P) (z : EuclideanSpace ℝ ι)
     {U : Set (EuclideanSpace ℝ ι)} (hU : IsBounded U) :
     ∀ᵐ ω ∂P, firstExitTime (euclideanDisplacedProcess z W) U ω < ⊤ :=
-  hW.toIsIndepPreBrownian.ae_firstExitTime_lt_top_of_isBounded z hU
+  hW.toIsPreBrownianVector.ae_firstExitTime_lt_top_of_isBounded z hU
 
 private lemma exists_clean_brownian_coord {B : ℝ≥0 → Ω → ℝ} (hB : IsBrownianReal B P) :
     ∃ W' : ℝ≥0 → Ω → ℝ, IsBrownianReal W' P ∧ (∀ ω, Continuous (W' · ω)) ∧
@@ -459,25 +466,24 @@ private lemma exists_clean_brownian_coord {B : ℝ≥0 → Ω → ℝ} (hB : IsB
   exact ⟨W', ⟨hB.toIsPreBrownianReal.congr fun t ↦ hBW.mono fun _ h ↦ h t,
     Eventually.of_forall hW_cont⟩, hW_cont, hW_zero, hW_meas, hBW⟩
 
-/-- Every countable-dimensional `IsIndepBrownian W P` admits a `P`-indistinguishable version `W'`
+/-- Every countable-dimensional `IsBrownianVector W P` admits a `P`-indistinguishable version `W'`
 with everywhere-continuous sample paths, `W' i 0 ω = 0`, measurable evaluations, and a filtration
 `ℱ` under which `IsFilteredIndepPreBrownian ℱ W' P` holds. -/
-theorem IsIndepBrownian.exists_clean_filtered_version [Countable ι]
-    (hW : IsIndepBrownian W P) :
+theorem IsBrownianVector.exists_clean_filtered_version [Countable ι]
+    (hW : IsBrownianVector W P) :
     ∃ (W' : ι → ℝ≥0 → Ω → ℝ) (ℱ : Filtration ℝ≥0 mΩ),
-      IsIndepBrownian W' P ∧ IsFilteredIndepPreBrownian ℱ W' P ∧
+      IsBrownianVector W' P ∧ IsFilteredIndepPreBrownian ℱ W' P ∧
       (∀ i ω, Continuous (W' i · ω)) ∧ (∀ i ω, W' i 0 ω = 0) ∧
       (∀ i t, Measurable (W' i t)) ∧ ∀ᵐ ω ∂P, ∀ i t, W i t ω = W' i t ω := by
-  have := hW.toIsIndepPreBrownian.isProbabilityMeasure
   choose W' hW'_bm hcont hzero hmeas hae using
-    fun i ↦ exists_clean_brownian_coord (hW.coord_isBrownianReal i)
+    fun i ↦ exists_clean_brownian_coord (hW.isBrownianReal i)
   have hae_all : ∀ᵐ ω ∂P, ∀ i t, W i t ω = W' i t ω :=
     ae_all_iff.mpr hae
   have hind : iIndepFun (fun i ω t ↦ W' i t ω) P :=
-    hW.toIsIndepPreBrownian.iIndepFun.congr fun i ↦
+    hW.toIsPreBrownianVector.iIndepFun.congr fun i ↦
       (hae i).mono fun ω hω ↦ funext fun t ↦ hω t
-  have hW'_pre : IsIndepPreBrownian W' P := ⟨this, fun i ↦ (hW'_bm i).toIsPreBrownianReal, hind⟩
-  have hW'_ind : IsIndepBrownian W' P := ⟨hW'_pre, fun i ↦ Eventually.of_forall (hcont i)⟩
+  have hW'_pre : IsPreBrownianVector W' P := ⟨fun i ↦ (hW'_bm i).toIsPreBrownianReal, hind⟩
+  have hW'_ind : IsBrownianVector W' P := ⟨hW'_pre, fun i ↦ Eventually.of_forall (hcont i)⟩
   have hsm : ∀ t, StronglyMeasurable (fun ω i ↦ W' i t ω) := fun t ↦
     (measurable_pi_iff.mpr fun i ↦ hmeas i t).stronglyMeasurable
   exact ⟨W', Filtration.natural (fun u ω i ↦ W' i u ω) hsm, hW'_ind,
@@ -485,49 +491,15 @@ theorem IsIndepBrownian.exists_clean_filtered_version [Countable ι]
 
 end BoundedExitFiniteness
 
-/-! ### 3. Negation Invariance, Brownian Scaling, and Exact Slab Symmetry -/
+end TauCeti.Probability
 
-section NegationScalingAndSlabSymmetry
+/-! ### 3. Exact Slab Symmetry -/
 
-variable {ι Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {W : ι → ℝ≥0 → Ω → ℝ}
+namespace ProbabilityTheory
 
-/-- **Coordinatewise negation invariance** of `IsIndepPreBrownian`: if `W` is an independent
-pre-Brownian family, then so is `fun i t ω ↦ -W i t ω`. -/
-theorem IsIndepPreBrownian.neg (hW : IsIndepPreBrownian W P) :
-    IsIndepPreBrownian (fun i t ω ↦ -W i t ω) P := by
-  refine ⟨hW.isProbabilityMeasure, fun i ↦ (hW.coord i).neg, ?_⟩
-  exact hW.iIndepFun.comp (fun _ (f : ℝ≥0 → ℝ) t ↦ -f t)
-    (fun _ ↦ measurable_pi_iff.mpr fun t ↦ (measurable_pi_apply t).neg)
+section SlabSymmetry
 
-/-- **Coordinatewise negation invariance** of `IsIndepBrownian`: if `W` is an independent
-Brownian family, then so is `fun i t ω ↦ -W i t ω`. -/
-theorem IsIndepBrownian.neg (hW : IsIndepBrownian W P) :
-    IsIndepBrownian (fun i t ω ↦ -W i t ω) P :=
-  ⟨hW.toIsIndepPreBrownian.neg, fun i ↦ (hW.ae_continuous i).mono fun _ hω ↦ hω.neg⟩
-
-/-- **Brownian scaling invariance** of `IsIndepPreBrownian`: for every `c > 0`, the parabolically
-rescaled family `fun i t ω ↦ c⁻¹ * W i (⟨c ^ 2, sq_nonneg c⟩ * t) ω` is `IsIndepPreBrownian`. -/
-theorem IsIndepPreBrownian.scale (hW : IsIndepPreBrownian W P) {c : ℝ} (hc : 0 < c) :
-    IsIndepPreBrownian (fun i t ω ↦ c⁻¹ * W i (⟨c ^ 2, sq_nonneg c⟩ * t) ω) P := by
-  let c2 : ℝ≥0 := ⟨c ^ 2, sq_nonneg c⟩
-  have hc2 : c2 ≠ 0 := by
-    intro h0
-    have hsq : c ^ 2 = 0 := congrArg Subtype.val h0
-    exact hc.ne' (sq_eq_zero_iff.mp hsq)
-  have hsqrt : Real.sqrt (c2 : ℝ) = c := Real.sqrt_sq hc.le
-  refine ⟨hW.isProbabilityMeasure, fun i ↦ ?_, ?_⟩
-  · simpa only [c2, hsqrt] using (hW.coord i).smul hc2
-  · exact hW.iIndepFun.comp (fun _ (f : ℝ≥0 → ℝ) t ↦ c⁻¹ * f (c2 * t))
-      (fun _ ↦ measurable_pi_iff.mpr fun t ↦
-        measurable_const.mul (measurable_pi_apply (c2 * t)))
-
-/-- **Brownian scaling invariance** of `IsIndepBrownian`: for every `c > 0`, the parabolically
-rescaled family `fun i t ω ↦ c⁻¹ * W i (⟨c ^ 2, sq_nonneg c⟩ * t) ω` is `IsIndepBrownian`. -/
-theorem IsIndepBrownian.scale (hW : IsIndepBrownian W P) {c : ℝ} (hc : 0 < c) :
-    IsIndepBrownian (fun i t ω ↦ c⁻¹ * W i (⟨c ^ 2, sq_nonneg c⟩ * t) ω) P := by
-  refine ⟨hW.toIsIndepPreBrownian.scale hc, fun i ↦ ?_⟩
-  filter_upwards [hW.ae_continuous i] with ω hω
-  exact continuous_const.mul (hω.comp (continuous_const.mul continuous_id))
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
 private lemma map_continuousMap_eq_of_isBrownianReal {B₁ B₂ : ℝ≥0 → Ω → ℝ}
     (hB₁ : IsBrownianReal B₁ P) (hB₂ : IsBrownianReal B₂ P)
@@ -573,15 +545,9 @@ theorem IsBrownianReal.probReal_levelPassageTime_lt_neg_eq_half {B : ℝ≥0 →
         {ω | levelPassageTime W R ω < levelPassageTime Wneg R ω} := by
     filter_upwards [hae] with ω hω
     have h1 : levelPassageTime B R ω = levelPassageTime W R ω := by
-      simp only [levelPassageTime_def, hittingAfter_def]
-      congr 1
-      · exact propext (exists_congr fun t ↦ by rw [hω t])
-      · congr 2; ext t; simp [hω t]
+      simp only [levelPassageTime_def, hω]
     have h2 : levelPassageTime (fun t ω ↦ -B t ω) R ω = levelPassageTime Wneg R ω := by
-      simp only [levelPassageTime_def, hittingAfter_def, Wneg]
-      congr 1
-      · exact propext (exists_congr fun t ↦ by rw [hω t])
-      · congr 2; ext t; simp [hω t]
+      simp only [levelPassageTime_def, Wneg, hω]
     change levelPassageTime B R ω < levelPassageTime (fun t ω ↦ -B t ω) R ω ↔
       levelPassageTime W R ω < levelPassageTime Wneg R ω
     rw [h1, h2]
@@ -611,10 +577,7 @@ theorem IsBrownianReal.probReal_levelPassageTime_lt_neg_eq_half {B : ℝ≥0 →
     ext ω
     have h1 : τposC (Φneg ω) = levelPassageTime Wneg R ω := rfl
     have h2 : τnegC (Φneg ω) = levelPassageTime W R ω := by
-      simp only [τnegC, levelPassageTime_def, hittingAfter_def, Φneg, Wneg, ContinuousMap.coe_mk]
-      congr 1
-      · exact propext (exists_congr fun t ↦ by simp only [neg_neg])
-      · congr 2; ext t; simp only [neg_neg]
+      simp only [τnegC, levelPassageTime_def, Φneg, Wneg, ContinuousMap.coe_mk, neg_neg]
     change τposC (Φneg ω) < τnegC (Φneg ω) ↔
       levelPassageTime Wneg R ω < levelPassageTime W R ω
     rw [h1, h2]
@@ -660,18 +623,27 @@ theorem IsBrownianReal.probReal_levelPassageTime_lt_neg_eq_half {B : ℝ≥0 →
     rw [← measureReal_union hdisj hm2, measureReal_congr hunion_ae, probReal_univ]
   linarith
 
+end SlabSymmetry
+
+end ProbabilityTheory
+
+namespace TauCeti.Probability
+
 /-- **Exact symmetric slab exit probability for multidimensional Brownian motion**: for
-`IsIndepBrownian W P`, any coordinate `i : ι`, and `R > 0`, the probability that coordinate `W i`
+`IsBrownianVector W P`, any coordinate `i : ι`, and `R > 0`, the probability that coordinate `W i`
 hits `R` strictly before `-R` equals `1 / 2`. -/
-theorem IsIndepBrownian.probReal_slab_hit_pos_before_neg_eq_half (hW : IsIndepBrownian W P)
-    (i : ι) {R : ℝ} (hR : 0 < R) :
+theorem IsBrownianVector.probReal_slab_hit_pos_before_neg_eq_half {ι Ω : Type*}
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} {W : ι → ℝ≥0 → Ω → ℝ}
+    (hW : IsBrownianVector W P) (i : ι) {R : ℝ} (hR : 0 < R) :
     P.real {ω | levelPassageTime (W i) R ω < levelPassageTime (fun t ω ↦ -W i t ω) R ω} =
       1 / 2 :=
-  (hW.coord_isBrownianReal i).probReal_levelPassageTime_lt_neg_eq_half hR
+  (hW.isBrownianReal i).probReal_levelPassageTime_lt_neg_eq_half hR
 
-end NegationScalingAndSlabSymmetry
+end TauCeti.Probability
 
 /-! ### 4. Multidimensional Strong Markov Property -/
+
+namespace ProbabilityTheory
 
 section MultidimStrongMarkov
 
@@ -788,7 +760,7 @@ private lemma measure_inter_multidim_increments_det (hW : IsFilteredIndepPreBrow
       ∀ (C : Set Ω), MeasurableSet[ℱ u] C →
       ∀ (s : K × Fin m → Set ℝ), (∀ p, MeasurableSet (s p)) →
         P (C ∩ ⋂ p : K × Fin m,
-            {ω | W p.1.1 (t p.2.succ + u) ω - W p.1.1 (t p.2.castSucc + u) ω ∈ s p}) =
+            {ω | W p.1.val (t p.2.succ + u) ω - W p.1.val (t p.2.castSucc + u) ω ∈ s p}) =
           P C * ∏ p : K × Fin m, gaussianReal 0 (t p.2.succ - t p.2.castSucc) (s p)
   | 0, _, _, C, _, _, _ => by simp
   | m + 1, t, ht, C, hC, s, hs => by
@@ -799,15 +771,15 @@ private lemma measure_inter_multidim_increments_det (hW : IsFilteredIndepPreBrow
     have hs' : ∀ p, MeasurableSet (s' p) := fun p ↦ hs (p.1, p.2.castSucc)
     let D : Set Ω :=
       C ∩ ⋂ p : K × Fin m,
-        {ω | W p.1.1 (t' p.2.succ + u) ω - W p.1.1 (t' p.2.castSucc + u) ω ∈ s' p}
+        {ω | W p.1.val (t' p.2.succ + u) ω - W p.1.val (t' p.2.castSucc + u) ω ∈ s' p}
     let u₁ : ℝ≥0 := t (Fin.last m).castSucc + u
     let u₂ : ℝ≥0 := t (Fin.last m).succ + u
     have hu₁₂ : u₁ ≤ u₂ := add_le_add (ht (Fin.castSucc_le_succ _)) le_rfl
     let lastEv : Set Ω :=
-      ⋂ k : K, {ω | W k.1 u₂ ω - W k.1 u₁ ω ∈ s (k, Fin.last m)}
+      ⋂ k : K, {ω | W k.val u₂ ω - W k.val u₁ ω ∈ s (k, Fin.last m)}
     have hsplit :
         C ∩ (⋂ p : K × Fin (m + 1),
-          {ω | W p.1.1 (t p.2.succ + u) ω - W p.1.1 (t p.2.castSucc + u) ω ∈ s p}) =
+          {ω | W p.1.val (t p.2.succ + u) ω - W p.1.val (t p.2.castSucc + u) ω ∈ s p}) =
         D ∩ lastEv := by
       ext ω
       simp only [D, lastEv, u₁, u₂, mem_inter_iff, mem_iInter, mem_ofPred_eq, t', s', Prod.forall,
@@ -819,16 +791,16 @@ private lemma measure_inter_multidim_increments_det (hW : IsFilteredIndepPreBrow
         add_le_add (ht (Fin.le_def.mpr (Nat.succ_le_of_lt p.2.isLt))) le_rfl
       have h2 : t' p.2.castSucc + u ≤ u₁ :=
         add_le_add (ht (Fin.le_def.mpr p.2.isLt.le)) le_rfl
-      have hm1 : Measurable[ℱ u₁] (W p.1.1 (t' p.2.succ + u)) :=
-        ((hW.2.2.1 p.1.1) _).mono (ℱ.mono h1) le_rfl
-      have hm2 : Measurable[ℱ u₁] (W p.1.1 (t' p.2.castSucc + u)) :=
-        ((hW.2.2.1 p.1.1) _).mono (ℱ.mono h2) le_rfl
+      have hm1 : Measurable[ℱ u₁] (W p.1.val (t' p.2.succ + u)) :=
+        ((hW.2.2.1 p.1.val) _).mono (ℱ.mono h1) le_rfl
+      have hm2 : Measurable[ℱ u₁] (W p.1.val (t' p.2.castSucc + u)) :=
+        ((hW.2.2.1 p.1.val) _).mono (ℱ.mono h2) le_rfl
       exact (hm1.sub hm2) (hs' p)
     obtain ⟨hind_coord, hind_filt⟩ := hW.2.2.2 hu₁₂
     have hlast_meas : MeasurableSet[.comap (fun ω i ↦ W i u₂ ω - W i u₁ ω) inferInstance]
         lastEv := by
-      refine ⟨(fun (f : ι → ℝ) (k : K) ↦ f k.1) ⁻¹' Set.univ.pi (fun k : K ↦ s (k, Fin.last m)),
-        (measurable_pi_iff.mpr fun k : K ↦ measurable_pi_apply k.1)
+      refine ⟨(fun (f : ι → ℝ) (k : K) ↦ f k.val) ⁻¹' Set.univ.pi (fun k : K ↦ s (k, Fin.last m)),
+        (measurable_pi_iff.mpr fun k : K ↦ measurable_pi_apply k.val)
           (MeasurableSet.univ_pi fun k ↦ hs (k, Fin.last m)), ?_⟩
       ext ω; simp [lastEv]
     have hfactor : P (D ∩ lastEv) = P D * P lastEv := by
@@ -837,14 +809,14 @@ private lemma measure_inter_multidim_increments_det (hW : IsFilteredIndepPreBrow
     have hlast_prod : P lastEv =
         ∏ k : K, gaussianReal 0 (t (Fin.last m).succ - t (Fin.last m).castSucc)
           (s (k, Fin.last m)) := by
-      have hindK : iIndepFun (fun (k : K) ω ↦ W k.1 u₂ ω - W k.1 u₁ ω) P :=
+      have hindK : iIndepFun (fun (k : K) ω ↦ W k.val u₂ ω - W k.val u₁ ω) P :=
         hind_coord.precomp Subtype.val_injective
-      change P (⋂ k : K, (fun ω ↦ W k.1 u₂ ω - W k.1 u₁ ω) ⁻¹' s (k, Fin.last m)) = _
+      change P (⋂ k : K, (fun ω ↦ W k.val u₂ ω - W k.val u₁ ω) ⁻¹' s (k, Fin.last m)) = _
       rw [hindK.meas_iInter (fun k ↦ ⟨s (k, Fin.last m), hs (k, Fin.last m), rfl⟩)]
       refine Finset.prod_congr rfl fun k _ ↦ ?_
       have hsub : u₂ - u₁ = t (Fin.last m).succ - t (Fin.last m).castSucc :=
         add_tsub_add_eq_tsub_right _ _ _
-      have hlaw := (hW.2.1 k.1).hasLaw_sub_of_le hu₁₂
+      have hlaw := (hW.2.1 k.val).hasLaw_sub_of_le hu₁₂
       rw [hsub] at hlaw
       exact hlaw.measure_eq (hs (k, Fin.last m))
     have hPD := measure_inter_multidim_increments_det hW K u m t' ht' C hC s' hs'
@@ -865,15 +837,15 @@ private lemma map_restrict_multidim_shifted_increments_det
     {m : ℕ} (t : Fin (m + 1) → ℝ≥0) (ht : Monotone t)
     {C : Set Ω} (hC : MeasurableSet[ℱ u] C) :
     (P.restrict C).map
-        (fun ω (p : K × Fin m) ↦ W p.1.1 (t p.2.succ + u) ω - W p.1.1 (t p.2.castSucc + u) ω) =
+        (fun ω (p : K × Fin m) ↦ W p.1.val (t p.2.succ + u) ω - W p.1.val (t p.2.castSucc + u) ω) =
       P C • Measure.pi (fun p : K × Fin m ↦ gaussianReal 0 (t p.2.succ - t p.2.castSucc)) := by
   have := hW.isProbabilityMeasure
   let Δ : Ω → K × Fin m → ℝ := fun ω p ↦
-    W p.1.1 (t p.2.succ + u) ω - W p.1.1 (t p.2.castSucc + u) ω
+    W p.1.val (t p.2.succ + u) ω - W p.1.val (t p.2.castSucc + u) ω
   have hΔ_meas : Measurable Δ :=
     measurable_pi_iff.mpr fun p ↦
-      (((hW.2.2.1 p.1.1) _).mono (ℱ.le _) le_rfl).sub
-        (((hW.2.2.1 p.1.1) _).mono (ℱ.le _) le_rfl)
+      (((hW.2.2.1 p.1.val) _).mono (ℱ.le _) le_rfl).sub
+        (((hW.2.2.1 p.1.val) _).mono (ℱ.le _) le_rfl)
   let γ : K × Fin m → Measure ℝ := fun p ↦ gaussianReal 0 (t p.2.succ - t p.2.castSucc)
   by_cases hPC : P C = 0
   · simp [Measure.restrict_eq_zero.mpr hPC, hPC]
@@ -887,7 +859,7 @@ private lemma map_restrict_multidim_shifted_increments_det
         Measure.restrict_apply (hΔ_meas (MeasurableSet.univ_pi hs)), smul_eq_mul, inter_comm]
       have hpre : Δ ⁻¹' Set.univ.pi s =
           ⋂ p : K × Fin m,
-            {ω | W p.1.1 (t p.2.succ + u) ω - W p.1.1 (t p.2.castSucc + u) ω ∈ s p} := by
+            {ω | W p.1.val (t p.2.succ + u) ω - W p.1.val (t p.2.castSucc + u) ω ∈ s p} := by
         ext ω; simp [Δ]
       rw [hpre, measure_inter_multidim_increments_det hW K u m t ht C hC s hs, ← mul_assoc,
         ENNReal.inv_mul_cancel hPC hPC_top, one_mul]
@@ -898,24 +870,24 @@ private lemma map_restrict_multidim_shifted_increments_det
 
 private lemma map_restrict_multidim_shiftedBrownian_increments
     (hW : IsFilteredIndepPreBrownian ℱ W P) (K : Finset ι)
-    (hcont : ∀ i : K, ∀ᵐ ω ∂P, Continuous (W i.1 · ω))
+    (hcont : ∀ i : K, ∀ᵐ ω ∂P, Continuous (W i.val · ω))
     {τ : Ω → WithTop ℝ≥0} (hτ : IsStoppingTime ℱ τ) (hτ_fin : ∀ᵐ ω ∂P, τ ω ≠ ⊤)
     {m : ℕ} (t : Fin (m + 1) → ℝ≥0) (ht : Monotone t)
     {A : Set Ω} (hA : MeasurableSet[hτ.measurableSpace] A) :
     (P.restrict A).map
-        (fun ω (p : K × Fin m) ↦ shiftedBrownian (W p.1.1) τ (t p.2.succ) ω -
-          shiftedBrownian (W p.1.1) τ (t p.2.castSucc) ω) =
+        (fun ω (p : K × Fin m) ↦ shiftedBrownian (W p.1.val) τ (t p.2.succ) ω -
+          shiftedBrownian (W p.1.val) τ (t p.2.castSucc) ω) =
       P A • Measure.pi (fun p : K × Fin m ↦ gaussianReal 0 (t p.2.succ - t p.2.castSucc)) := by
   have := hW.isProbabilityMeasure
   let γ : Measure (K × Fin m → ℝ) :=
     Measure.pi (fun p : K × Fin m ↦ gaussianReal 0 (t p.2.succ - t p.2.castSucc))
   let Δn : ℕ → Ω → K × Fin m → ℝ := fun n ω p ↦
-    W p.1.1 (t p.2.succ + (dyadicCeilTime n (τ ω)).untopD 0) ω -
-      W p.1.1 (t p.2.castSucc + (dyadicCeilTime n (τ ω)).untopD 0) ω
+    W p.1.val (t p.2.succ + (dyadicCeilTime n (τ ω)).untopD 0) ω -
+      W p.1.val (t p.2.castSucc + (dyadicCeilTime n (τ ω)).untopD 0) ω
   let Δ : Ω → K × Fin m → ℝ := fun ω p ↦
-    shiftedBrownian (W p.1.1) τ (t p.2.succ) ω - shiftedBrownian (W p.1.1) τ (t p.2.castSucc) ω
-  have hW_meas : ∀ (k : K) s, Measurable (W k.1 s) :=
-    fun k s ↦ ((hW.2.2.1 k.1) s).mono (ℱ.le s) le_rfl
+    shiftedBrownian (W p.1.val) τ (t p.2.succ) ω - shiftedBrownian (W p.1.val) τ (t p.2.castSucc) ω
+  have hW_meas : ∀ (k : K) s, Measurable (W k.val s) :=
+    fun k s ↦ ((hW.2.2.1 k.val) s).mono (ℱ.le s) le_rfl
   have hΔn_meas (n : ℕ) : Measurable (Δn n) :=
     measurable_pi_iff.mpr fun p ↦
       (smMeasurable_eval_dyadicCeil (hW_meas p.1) hτ n (t p.2.succ)).sub
@@ -925,14 +897,14 @@ private lemma map_restrict_multidim_shiftedBrownian_increments
     rw [tendsto_pi_nhds]
     intro p
     have htend := smDyadicCeilTime_untopD_tendsto (τ ω)
-    have h1 : Tendsto (fun n ↦ W p.1.1 (t p.2.succ + (dyadicCeilTime n (τ ω)).untopD 0) ω)
-        atTop (𝓝 (W p.1.1 (t p.2.succ + (τ ω).untopD 0) ω)) :=
+    have h1 : Tendsto (fun n ↦ W p.1.val (t p.2.succ + (dyadicCeilTime n (τ ω)).untopD 0) ω)
+        atTop (𝓝 (W p.1.val (t p.2.succ + (τ ω).untopD 0) ω)) :=
       ((hω p.1).tendsto _).comp (tendsto_const_nhds.add htend)
-    have h2 : Tendsto (fun n ↦ W p.1.1 (t p.2.castSucc + (dyadicCeilTime n (τ ω)).untopD 0) ω)
-        atTop (𝓝 (W p.1.1 (t p.2.castSucc + (τ ω).untopD 0) ω)) :=
+    have h2 : Tendsto (fun n ↦ W p.1.val (t p.2.castSucc + (dyadicCeilTime n (τ ω)).untopD 0) ω)
+        atTop (𝓝 (W p.1.val (t p.2.castSucc + (τ ω).untopD 0) ω)) :=
       ((hω p.1).tendsto _).comp (tendsto_const_nhds.add htend)
-    have hsub : W p.1.1 (t p.2.succ + (τ ω).untopD 0) ω -
-        W p.1.1 (t p.2.castSucc + (τ ω).untopD 0) ω = Δ ω p := by
+    have hsub : W p.1.val (t p.2.succ + (τ ω).untopD 0) ω -
+        W p.1.val (t p.2.castSucc + (τ ω).untopD 0) ω = Δ ω p := by
       simp only [Δ, shiftedBrownian_apply]; ring
     simpa only [hsub] using h1.sub h2
   have hΔ_aemeas_A : AEMeasurable Δ (P.restrict A) :=
@@ -962,8 +934,8 @@ private lemma map_restrict_multidim_shiftedBrownian_increments
           (Eventually.of_forall fun _ ↦ g.norm_coe_le_norm _)
       have hterm (k : ℕ) : ∫ ω in A ∩ E k, g (Δn n ω) ∂P = P.real (A ∩ E k) * ∫ x, g x ∂γ := by
         have hcongr : EqOn (fun ω ↦ g (Δn n ω))
-            (fun ω ↦ g (fun p : K × Fin m ↦ W p.1.1 (t p.2.succ + smDyadPoint n k) ω -
-              W p.1.1 (t p.2.castSucc + smDyadPoint n k) ω)) (A ∩ E k) := by
+            (fun ω ↦ g (fun p : K × Fin m ↦ W p.1.val (t p.2.succ + smDyadPoint n k) ω -
+              W p.1.val (t p.2.castSucc + smDyadPoint n k) ω)) (A ∩ E k) := by
           intro ω hω
           have hk : dyadicCeilTime n (τ ω) = (smDyadPoint n k : WithTop ℝ≥0) := hω.2
           exact congrArg g (funext fun p ↦ by dsimp only [Δn]; rw [hk]; rfl)
@@ -971,8 +943,8 @@ private lemma map_restrict_multidim_shiftedBrownian_increments
         have hmap := map_restrict_multidim_shifted_increments_det hW K (smDyadPoint n k) t ht
           (hAE_filt k)
         have hmeas_k : Measurable (fun ω (p : K × Fin m) ↦
-            W p.1.1 (t p.2.succ + smDyadPoint n k) ω -
-              W p.1.1 (t p.2.castSucc + smDyadPoint n k) ω) :=
+            W p.1.val (t p.2.succ + smDyadPoint n k) ω -
+              W p.1.val (t p.2.castSucc + smDyadPoint n k) ω) :=
           measurable_pi_iff.mpr fun p ↦ (hW_meas p.1 _).sub (hW_meas p.1 _)
         rw [← integral_map hmeas_k.aemeasurable g.continuous.aestronglyMeasurable, hmap,
           integral_smul_measure]
@@ -1035,11 +1007,11 @@ private lemma telescoping_shiftedBrownian_eq {Y : ℝ≥0 → Ω → ℝ} {τ : 
 
 /-- **Multidimensional strong Markov pre-Brownian property**: for `IsFilteredIndepPreBrownian ℱ W P`
 with almost-surely continuous coordinate paths and an almost-surely finite `ℱ`-stopping time `τ`,
-`fun i ↦ shiftedBrownian (W i) τ` satisfies `IsIndepPreBrownian` under `P`. -/
-theorem IsFilteredIndepPreBrownian.isIndepPreBrownian_shiftedBrownian
+`fun i ↦ shiftedBrownian (W i) τ` satisfies `IsPreBrownianVector` under `P`. -/
+theorem IsFilteredIndepPreBrownian.isPreBrownianVector_shiftedBrownian
     (hW : IsFilteredIndepPreBrownian ℱ W P) (hcont : ∀ i, ∀ᵐ ω ∂P, Continuous (W i · ω))
     {τ : Ω → WithTop ℝ≥0} (hτ : IsStoppingTime ℱ τ) (hτ_fin : ∀ᵐ ω ∂P, τ ω ≠ ⊤) :
-    IsIndepPreBrownian (fun i ↦ shiftedBrownian (W i) τ) P := by
+    IsPreBrownianVector (fun i ↦ shiftedBrownian (W i) τ) P := by
   classical
   have := hW.isProbabilityMeasure
   have hcoord : ∀ i, IsBrownianReal (shiftedBrownian (W i) τ) P := fun i ↦
@@ -1047,11 +1019,11 @@ theorem IsFilteredIndepPreBrownian.isIndepPreBrownian_shiftedBrownian
   have hgauss_grid (K : Finset ι) (I : Finset ℝ≥0) :
       ∃ (m : ℕ) (e : Fin (m + 1) ↪o ℝ≥0), e 0 = 0 ∧
         I ⊆ Finset.image e Finset.univ ∧
-        HasLaw (fun ω (p : K × Fin m) ↦ shiftedBrownian (W p.1.1) τ (e p.2.succ) ω -
-            shiftedBrownian (W p.1.1) τ (e p.2.castSucc) ω)
+        HasLaw (fun ω (p : K × Fin m) ↦ shiftedBrownian (W p.1.val) τ (e p.2.succ) ω -
+            shiftedBrownian (W p.1.val) τ (e p.2.castSucc) ω)
           (Measure.pi fun p : K × Fin m ↦ gaussianReal 0 (e p.2.succ - e p.2.castSucc)) P ∧
-        iIndepFun (fun (p : K × Fin m) ω ↦ shiftedBrownian (W p.1.1) τ (e p.2.succ) ω -
-            shiftedBrownian (W p.1.1) τ (e p.2.castSucc) ω) P := by
+        iIndepFun (fun (p : K × Fin m) ω ↦ shiftedBrownian (W p.1.val) τ (e p.2.succ) ω -
+            shiftedBrownian (W p.1.val) τ (e p.2.castSucc) ω) P := by
     let J : Finset ℝ≥0 := insert 0 I
     have h0J : (0 : ℝ≥0) ∈ J := Finset.mem_insert_self 0 I
     have hJ_pos : 0 < J.card := Finset.card_pos.mpr ⟨0, h0J⟩
@@ -1070,45 +1042,45 @@ theorem IsFilteredIndepPreBrownian.isIndepPreBrownian_shiftedBrownian
       obtain ⟨j, hj⟩ := Set.mem_range.mp hmem
       exact ⟨j, Finset.mem_univ j, hj⟩
     let Δn : ℕ → Ω → K × Fin m → ℝ := fun n ω p ↦
-      W p.1.1 (e p.2.succ + (dyadicCeilTime n (τ ω)).untopD 0) ω -
-        W p.1.1 (e p.2.castSucc + (dyadicCeilTime n (τ ω)).untopD 0) ω
-    have hW_meas : ∀ (k : K) s, Measurable (W k.1 s) :=
-      fun k s ↦ ((hW.2.2.1 k.1) s).mono (ℱ.le s) le_rfl
+      W p.1.val (e p.2.succ + (dyadicCeilTime n (τ ω)).untopD 0) ω -
+        W p.1.val (e p.2.castSucc + (dyadicCeilTime n (τ ω)).untopD 0) ω
+    have hW_meas : ∀ (k : K) s, Measurable (W k.val s) :=
+      fun k s ↦ ((hW.2.2.1 k.val) s).mono (ℱ.le s) le_rfl
     have hΔ_ae : AEMeasurable (fun ω (p : K × Fin m) ↦
-        shiftedBrownian (W p.1.1) τ (e p.2.succ) ω -
-          shiftedBrownian (W p.1.1) τ (e p.2.castSucc) ω) P := by
+        shiftedBrownian (W p.1.val) τ (e p.2.succ) ω -
+          shiftedBrownian (W p.1.val) τ (e p.2.castSucc) ω) P := by
       refine aemeasurable_of_tendsto_metrizable_ae atTop (f := Δn)
         (fun n ↦ (measurable_pi_iff.mpr fun (p : K × Fin m) ↦
           (smMeasurable_eval_dyadicCeil (hW_meas p.1) hτ n (e p.2.succ)).sub
             (smMeasurable_eval_dyadicCeil (hW_meas p.1) hτ n (e p.2.castSucc))).aemeasurable) ?_
-      filter_upwards [ae_all_iff.mpr fun k : K ↦ hcont k.1] with ω hω
+      filter_upwards [ae_all_iff.mpr fun k : K ↦ hcont k.val] with ω hω
       rw [tendsto_pi_nhds]
       intro p
       have htend := smDyadicCeilTime_untopD_tendsto (τ ω)
-      have h1 : Tendsto (fun n ↦ W p.1.1 (e p.2.succ + (dyadicCeilTime n (τ ω)).untopD 0) ω)
-          atTop (𝓝 (W p.1.1 (e p.2.succ + (τ ω).untopD 0) ω)) :=
+      have h1 : Tendsto (fun n ↦ W p.1.val (e p.2.succ + (dyadicCeilTime n (τ ω)).untopD 0) ω)
+          atTop (𝓝 (W p.1.val (e p.2.succ + (τ ω).untopD 0) ω)) :=
         ((hω p.1).tendsto _).comp (tendsto_const_nhds.add htend)
-      have h2 : Tendsto (fun n ↦ W p.1.1 (e p.2.castSucc + (dyadicCeilTime n (τ ω)).untopD 0) ω)
-          atTop (𝓝 (W p.1.1 (e p.2.castSucc + (τ ω).untopD 0) ω)) :=
+      have h2 : Tendsto (fun n ↦ W p.1.val (e p.2.castSucc + (dyadicCeilTime n (τ ω)).untopD 0) ω)
+          atTop (𝓝 (W p.1.val (e p.2.castSucc + (τ ω).untopD 0) ω)) :=
         ((hω p.1).tendsto _).comp (tendsto_const_nhds.add htend)
-      have hsub : W p.1.1 (e p.2.succ + (τ ω).untopD 0) ω -
-          W p.1.1 (e p.2.castSucc + (τ ω).untopD 0) ω =
-          shiftedBrownian (W p.1.1) τ (e p.2.succ) ω -
-            shiftedBrownian (W p.1.1) τ (e p.2.castSucc) ω := by
+      have hsub : W p.1.val (e p.2.succ + (τ ω).untopD 0) ω -
+          W p.1.val (e p.2.castSucc + (τ ω).untopD 0) ω =
+          shiftedBrownian (W p.1.val) τ (e p.2.succ) ω -
+            shiftedBrownian (W p.1.val) τ (e p.2.castSucc) ω := by
         simp only [shiftedBrownian_apply]; ring
       simpa only [hsub] using h1.sub h2
-    have hmap := map_restrict_multidim_shiftedBrownian_increments hW K (fun k ↦ hcont k.1)
+    have hmap := map_restrict_multidim_shiftedBrownian_increments hW K (fun k ↦ hcont k.val)
       hτ hτ_fin e e.monotone MeasurableSet.univ
-    have hlaw : HasLaw (fun ω (p : K × Fin m) ↦ shiftedBrownian (W p.1.1) τ (e p.2.succ) ω -
-          shiftedBrownian (W p.1.1) τ (e p.2.castSucc) ω)
+    have hlaw : HasLaw (fun ω (p : K × Fin m) ↦ shiftedBrownian (W p.1.val) τ (e p.2.succ) ω -
+          shiftedBrownian (W p.1.val) τ (e p.2.castSucc) ω)
         (Measure.pi fun p : K × Fin m ↦ gaussianReal 0 (e p.2.succ - e p.2.castSucc)) P :=
       ⟨hΔ_ae, by simpa only [Measure.restrict_univ, measure_univ, one_smul] using hmap⟩
     have hind_p : iIndepFun (fun (p : K × Fin m) ω ↦
-        shiftedBrownian (W p.1.1) τ (e p.2.succ) ω -
-          shiftedBrownian (W p.1.1) τ (e p.2.castSucc) ω) P := by
+        shiftedBrownian (W p.1.val) τ (e p.2.succ) ω -
+          shiftedBrownian (W p.1.val) τ (e p.2.castSucc) ω) P := by
       let Δp : K × Fin m → Ω → ℝ := fun p ω ↦
-        shiftedBrownian (W p.1.1) τ (e p.2.succ) ω -
-          shiftedBrownian (W p.1.1) τ (e p.2.castSucc) ω
+        shiftedBrownian (W p.1.val) τ (e p.2.succ) ω -
+          shiftedBrownian (W p.1.val) τ (e p.2.castSucc) ω
       have hΔp_ae (p : K × Fin m) : AEMeasurable (Δp p) P :=
         (measurable_pi_apply p).comp_aemeasurable hlaw.aemeasurable
       have hΔp_map (p : K × Fin m) :
@@ -1130,12 +1102,12 @@ theorem IsFilteredIndepPreBrownian.isIndepPreBrownian_shiftedBrownian
     let I : Finset ℝ≥0 := J.image Sigma.snd
     obtain ⟨m, e, he0, hsubI, hlaw, hind_p⟩ := hgauss_grid K I
     have hgp_p : ∀ p : K × Fin m, HasGaussianLaw (fun ω ↦
-        shiftedBrownian (W p.1.1) τ (e p.2.succ) ω -
-          shiftedBrownian (W p.1.1) τ (e p.2.castSucc) ω) P := fun p ↦ by
+        shiftedBrownian (W p.1.val) τ (e p.2.succ) ω -
+          shiftedBrownian (W p.1.val) τ (e p.2.castSucc) ω) P := fun p ↦ by
       have hmp := measurePreserving_eval
         (fun r : K × Fin m ↦ gaussianReal 0 (e r.2.succ - e r.2.castSucc)) p
-      have hmap_p : P.map (fun ω ↦ shiftedBrownian (W p.1.1) τ (e p.2.succ) ω -
-          shiftedBrownian (W p.1.1) τ (e p.2.castSucc) ω) =
+      have hmap_p : P.map (fun ω ↦ shiftedBrownian (W p.1.val) τ (e p.2.succ) ω -
+          shiftedBrownian (W p.1.val) τ (e p.2.castSucc) ω) =
           gaussianReal 0 (e p.2.succ - e p.2.castSucc) := by
         have h1 := hmp.map_eq
         rw [← hlaw.map_eq,
@@ -1145,17 +1117,17 @@ theorem IsFilteredIndepPreBrownian.isIndepPreBrownian_shiftedBrownian
       exact ⟨(measurable_pi_apply p).comp_aemeasurable hlaw.aemeasurable,
         by rw [hmap_p]; infer_instance⟩
     have hgauss_Δ : HasGaussianLaw (fun ω (p : K × Fin m) ↦
-        shiftedBrownian (W p.1.1) τ (e p.2.succ) ω -
-          shiftedBrownian (W p.1.1) τ (e p.2.castSucc) ω) P :=
+        shiftedBrownian (W p.1.val) τ (e p.2.succ) ω -
+          shiftedBrownian (W p.1.val) τ (e p.2.castSucc) ω) P :=
       hind_p.hasGaussianLaw hgp_p
     let idx : J → Fin (m + 1) := fun q ↦
-      (Finset.mem_image.mp (hsubI (Finset.mem_image_of_mem Sigma.snd q.2))).choose
-    have hidx (q : J) : e (idx q) = q.1.2 :=
-      (Finset.mem_image.mp (hsubI (Finset.mem_image_of_mem Sigma.snd q.2))).choose_spec.2
+      (Finset.mem_image.mp (hsubI (Finset.mem_image_of_mem Sigma.snd q.property))).choose
+    have hidx (q : J) : e (idx q) = q.val.2 :=
+      (Finset.mem_image.mp (hsubI (Finset.mem_image_of_mem Sigma.snd q.property))).choose_spec.2
     let L : (K × Fin m → ℝ) →L[ℝ] (J → ℝ) :=
       { toFun x q := ∑ j : Fin m,
           if (j : ℕ) < (idx q).val then
-            x (⟨q.1.1, Finset.mem_image_of_mem Sigma.fst q.2⟩, j)
+            x (⟨q.val.1, Finset.mem_image_of_mem Sigma.fst q.property⟩, j)
           else 0
         map_add' _ _ := by
           ext q
@@ -1170,8 +1142,8 @@ theorem IsFilteredIndepPreBrownian.isIndepPreBrownian_shiftedBrownian
           · simpa only [h, ↓reduceIte] using continuous_apply _
           · simpa only [h, ↓reduceIte] using continuous_const }
     have hL_eq : (fun ω ↦ J.restrict fun q ↦ shiftedBrownian (W q.1) τ q.2 ω) =
-        L ∘ (fun ω (p : K × Fin m) ↦ shiftedBrownian (W p.1.1) τ (e p.2.succ) ω -
-          shiftedBrownian (W p.1.1) τ (e p.2.castSucc) ω) := by
+        L ∘ (fun ω (p : K × Fin m) ↦ shiftedBrownian (W p.1.val) τ (e p.2.succ) ω -
+          shiftedBrownian (W p.1.val) τ (e p.2.castSucc) ω) := by
       ext ω q
       dsimp only [Finset.restrict_def, Function.comp_apply, L, ContinuousLinearMap.coe_mk',
         LinearMap.coe_mk, AddHom.coe_mk]
@@ -1180,7 +1152,7 @@ theorem IsFilteredIndepPreBrownian.isIndepPreBrownian_shiftedBrownian
         (Nat.le_of_lt_succ (idx q).isLt)).symm
     rw [hL_eq]
     exact hgauss_Δ.map L
-  refine ⟨this, fun i ↦ (hcoord i).toIsPreBrownianReal,
+  refine ⟨fun i ↦ (hcoord i).toIsPreBrownianReal,
     hjoint.iIndepFun_of_covariance_eq_zero (fun i t ↦ (hcoord i).aemeasurable t)
       fun i j hij s t ↦ ?_⟩
   let K : Finset ι := {i, j}
@@ -1221,16 +1193,16 @@ theorem IsFilteredIndepPreBrownian.isIndepPreBrownian_shiftedBrownian
   have hind_ij : IndepFun (shiftedBrownian (W i) τ s) (shiftedBrownian (W j) τ t) P := by
     have h1 : shiftedBrownian (W i) τ s =
         φ₁ ∘ fun ω (p : S₁) ↦
-          shiftedBrownian (W p.1.1.1) τ (e p.1.2.succ) ω -
-            shiftedBrownian (W p.1.1.1) τ (e p.1.2.castSucc) ω := by
+          shiftedBrownian (W p.val.1.val) τ (e p.val.2.succ) ω -
+            shiftedBrownian (W p.val.1.val) τ (e p.val.2.castSucc) ω := by
       ext ω
       dsimp only [Function.comp_apply, φ₁, ki]
       rw [← hidxs]
       exact (telescoping_shiftedBrownian_eq e he0 ω idxs.val (Nat.le_of_lt_succ idxs.isLt)).symm
     have h2 : shiftedBrownian (W j) τ t =
         φ₂ ∘ fun ω (p : S₂) ↦
-          shiftedBrownian (W p.1.1.1) τ (e p.1.2.succ) ω -
-            shiftedBrownian (W p.1.1.1) τ (e p.1.2.castSucc) ω := by
+          shiftedBrownian (W p.val.1.val) τ (e p.val.2.succ) ω -
+            shiftedBrownian (W p.val.1.val) τ (e p.val.2.castSucc) ω := by
       ext ω
       dsimp only [Function.comp_apply, φ₂, kj]
       rw [← hidxt]
@@ -1243,12 +1215,12 @@ theorem IsFilteredIndepPreBrownian.isIndepPreBrownian_shiftedBrownian
 
 /-- **Multidimensional strong Markov Brownian property**: for `IsFilteredIndepPreBrownian ℱ W P`
 with almost-surely continuous coordinate paths and an almost-surely finite `ℱ`-stopping time `τ`,
-`fun i ↦ shiftedBrownian (W i) τ` satisfies `IsIndepBrownian` under `P`. -/
-theorem IsFilteredIndepPreBrownian.isIndepBrownian_shiftedBrownian
+`fun i ↦ shiftedBrownian (W i) τ` satisfies `IsBrownianVector` under `P`. -/
+theorem IsFilteredIndepPreBrownian.isBrownianVector_shiftedBrownian
     (hW : IsFilteredIndepPreBrownian ℱ W P) (hcont : ∀ i, ∀ᵐ ω ∂P, Continuous (W i · ω))
     {τ : Ω → WithTop ℝ≥0} (hτ : IsStoppingTime ℱ τ) (hτ_fin : ∀ᵐ ω ∂P, τ ω ≠ ⊤) :
-    IsIndepBrownian (fun i ↦ shiftedBrownian (W i) τ) P :=
-  ⟨hW.isIndepPreBrownian_shiftedBrownian hcont hτ hτ_fin, fun i ↦
+    IsBrownianVector (fun i ↦ shiftedBrownian (W i) τ) P :=
+  ⟨hW.isPreBrownianVector_shiftedBrownian hcont hτ hτ_fin, fun i ↦
     ((hW.coord_isFilteredPreBrownianReal i).isBrownianReal_shiftedBrownian
       (hcont i) hτ hτ_fin).cont⟩
 
@@ -1269,7 +1241,7 @@ theorem IsFilteredIndepPreBrownian.indep_shiftedBrownian_stoppedMeasurableSpace
       MeasurableSpace.comap (fun ω i t ↦ shiftedBrownian (W i) τ t ω) inferInstance =
         ⨆ KI : Finset ι × Finset ℝ≥0,
           MeasurableSpace.comap
-            (fun ω (p : KI.1 × KI.2) ↦ shiftedBrownian (W p.1.1) τ p.2.1 ω) inferInstance := by
+            (fun ω (p : KI.1 × KI.2) ↦ shiftedBrownian (W p.1.val) τ p.2.val ω) inferInstance := by
     apply le_antisymm
     · rw [MeasurableSpace.pi, MeasurableSpace.comap_iSup]
       refine iSup_le fun i ↦ ?_
@@ -1282,17 +1254,17 @@ theorem IsFilteredIndepPreBrownian.indep_shiftedBrownian_stoppedMeasurableSpace
           (fun x : ({i} : Finset ι) × ({t} : Finset ℝ≥0) → ℝ ↦
             x (⟨i, Finset.mem_singleton_self i⟩, ⟨t, Finset.mem_singleton_self t⟩)) ∘
             (fun ω (p : ({i} : Finset ι) × ({t} : Finset ℝ≥0)) ↦
-              shiftedBrownian (W p.1.1) τ p.2.1 ω) := rfl
+              shiftedBrownian (W p.1.val) τ p.2.val ω) := rfl
       rw [heq, ← MeasurableSpace.comap_comp]
       exact MeasurableSpace.comap_mono (measurable_pi_apply _).comap_le
     · refine iSup_le fun KI ↦ ?_
-      have heq : (fun ω (p : KI.1 × KI.2) ↦ shiftedBrownian (W p.1.1) τ p.2.1 ω) =
-          (fun (x : ι → ℝ≥0 → ℝ) (p : KI.1 × KI.2) ↦ x p.1.1 p.2.1) ∘
+      have heq : (fun ω (p : KI.1 × KI.2) ↦ shiftedBrownian (W p.1.val) τ p.2.val ω) =
+          (fun (x : ι → ℝ≥0 → ℝ) (p : KI.1 × KI.2) ↦ x p.1.val p.2.val) ∘
             (fun ω i t ↦ shiftedBrownian (W i) τ t ω) := rfl
       rw [heq, ← MeasurableSpace.comap_comp]
       exact MeasurableSpace.comap_mono
         (measurable_pi_iff.mpr fun p : KI.1 × KI.2 ↦
-          (measurable_pi_apply p.2.1).comp (measurable_pi_apply p.1.1)).comap_le
+          (measurable_pi_apply p.2.val).comp (measurable_pi_apply p.1.val)).comap_le
   rw [hcomap_eq]
   refine indep_iSup_of_directed_le (fun KI ↦ ?_) (fun KI ↦ ?_) hτ.measurableSpace_le ?_
   · let K := KI.1
@@ -1308,17 +1280,17 @@ theorem IsFilteredIndepPreBrownian.indep_shiftedBrownian_stoppedMeasurableSpace
       obtain ⟨j, hj⟩ := Set.mem_range.mp h0_range
       exact le_antisymm (by simpa [hj] using e.monotone (Fin.zero_le j)) bot_le
     let Δ : Ω → K × Fin m → ℝ := fun ω p ↦
-      shiftedBrownian (W p.1.1) τ (e p.2.succ) ω -
-        shiftedBrownian (W p.1.1) τ (e p.2.castSucc) ω
+      shiftedBrownian (W p.1.val) τ (e p.2.succ) ω -
+        shiftedBrownian (W p.1.val) τ (e p.2.castSucc) ω
     have hΔ_meas : Measurable Δ :=
-      measurable_pi_iff.mpr fun p ↦ (hsh_meas p.1.1 _).sub (hsh_meas p.1.1 _)
+      measurable_pi_iff.mpr fun p ↦ (hsh_meas p.1.val _).sub (hsh_meas p.1.val _)
     have hΔ_indep : Indep (.comap Δ inferInstance) hτ.measurableSpace P := by
       rw [Indep_iff]
       rintro _ A ⟨S, hS, rfl⟩ hA
       have hmapA := map_restrict_multidim_shiftedBrownian_increments hW K
-        (fun k ↦ Eventually.of_forall (hcont k.1)) hτ hτ_fin e e.monotone hA
+        (fun k ↦ Eventually.of_forall (hcont k.val)) hτ hτ_fin e e.monotone hA
       have hmapU := map_restrict_multidim_shiftedBrownian_increments hW K
-        (fun k ↦ Eventually.of_forall (hcont k.1)) hτ hτ_fin e e.monotone MeasurableSet.univ
+        (fun k ↦ Eventually.of_forall (hcont k.val)) hτ hτ_fin e e.monotone MeasurableSet.univ
       rw [Measure.restrict_univ, measure_univ, one_smul] at hmapU
       have hleft : P (Δ ⁻¹' S ∩ A) = ((P.restrict A).map Δ) S := by
         rw [Measure.map_apply hΔ_meas hS, Measure.restrict_apply (hΔ_meas hS)]
@@ -1326,10 +1298,10 @@ theorem IsFilteredIndepPreBrownian.indep_shiftedBrownian_stoppedMeasurableSpace
       rw [hleft, hmapA, smul_apply, smul_eq_mul, hright, hmapU, mul_comm]
     let idx : I → Fin (m + 1) := fun u ↦
       (Set.mem_range.mp
-        (by rw [J.range_orderEmbOfFin hm]; exact Finset.mem_insert_of_mem u.2)).choose
-    have hidx (u : I) : e (idx u) = u.1 :=
+        (by rw [J.range_orderEmbOfFin hm]; exact Finset.mem_insert_of_mem u.property)).choose
+    have hidx (u : I) : e (idx u) = u.val :=
       (Set.mem_range.mp
-        (by rw [J.range_orderEmbOfFin hm]; exact Finset.mem_insert_of_mem u.2)).choose_spec
+        (by rw [J.range_orderEmbOfFin hm]; exact Finset.mem_insert_of_mem u.property)).choose_spec
     let L : (K × Fin m → ℝ) → (K × I → ℝ) := fun x p ↦
       ∑ j : Fin m, if (j : ℕ) < (idx p.2).val then x (p.1, j) else 0
     have hL_meas : Measurable L :=
@@ -1338,7 +1310,7 @@ theorem IsFilteredIndepPreBrownian.indep_shiftedBrownian_stoppedMeasurableSpace
           by_cases hlt : (j : ℕ) < (idx p.2).val
           · simpa only [hlt, ↓reduceIte] using measurable_pi_apply (p.1, j)
           · simpa only [hlt, ↓reduceIte] using measurable_const
-    have hcomp : (fun ω (p : K × I) ↦ shiftedBrownian (W p.1.1) τ p.2.1 ω) = L ∘ Δ := by
+    have hcomp : (fun ω (p : K × I) ↦ shiftedBrownian (W p.1.val) τ p.2.val ω) = L ∘ Δ := by
       ext ω p
       dsimp only [Function.comp_apply, L]
       rw [← hidx p.2]
@@ -1347,27 +1319,28 @@ theorem IsFilteredIndepPreBrownian.indep_shiftedBrownian_stoppedMeasurableSpace
     refine indep_of_indep_of_le_left hΔ_indep ?_
     rw [hcomp, ← MeasurableSpace.comap_comp]
     exact MeasurableSpace.comap_mono hL_meas.comap_le
-  · exact (measurable_pi_iff.mpr fun p : KI.1 × KI.2 ↦ hsh_meas p.1.1 p.2.1).comap_le
+  · exact (measurable_pi_iff.mpr fun p : KI.1 × KI.2 ↦ hsh_meas p.1.val p.2.val).comap_le
   · intro KI₁ KI₂
     refine ⟨(KI₁.1 ∪ KI₂.1, KI₁.2 ∪ KI₂.2), ?_, ?_⟩
     · let π₁ : ((KI₁.1 ∪ KI₂.1 : Finset ι) × (KI₁.2 ∪ KI₂.2 : Finset ℝ≥0) → ℝ) →
           (KI₁.1 × KI₁.2 → ℝ) :=
-        fun x p ↦ x (⟨p.1.1, Finset.mem_union_left _ p.1.2⟩, ⟨p.2.1, Finset.mem_union_left _ p.2.2⟩)
+        fun x p ↦ x (⟨p.1.val, Finset.mem_union_left _ p.1.property⟩, ⟨p.2.val,
+            Finset.mem_union_left _ p.2.property⟩)
       have hπ₁ : Measurable π₁ := measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _
-      have heq₁ : (fun ω (p : KI₁.1 × KI₁.2) ↦ shiftedBrownian (W p.1.1) τ p.2.1 ω) =
+      have heq₁ : (fun ω (p : KI₁.1 × KI₁.2) ↦ shiftedBrownian (W p.1.val) τ p.2.val ω) =
           π₁ ∘ (fun ω (p : (KI₁.1 ∪ KI₂.1 : Finset ι) × (KI₁.2 ∪ KI₂.2 : Finset ℝ≥0)) ↦
-            shiftedBrownian (W p.1.1) τ p.2.1 ω) := rfl
+            shiftedBrownian (W p.1.val) τ p.2.val ω) := rfl
       dsimp only
       rw [heq₁, ← MeasurableSpace.comap_comp]
       exact MeasurableSpace.comap_mono hπ₁.comap_le
     · let π₂ : ((KI₁.1 ∪ KI₂.1 : Finset ι) × (KI₁.2 ∪ KI₂.2 : Finset ℝ≥0) → ℝ) →
           (KI₂.1 × KI₂.2 → ℝ) :=
-        fun x p ↦ x (⟨p.1.1, Finset.mem_union_right _ p.1.2⟩,
-          ⟨p.2.1, Finset.mem_union_right _ p.2.2⟩)
+        fun x p ↦ x (⟨p.1.val, Finset.mem_union_right _ p.1.property⟩,
+          ⟨p.2.val, Finset.mem_union_right _ p.2.property⟩)
       have hπ₂ : Measurable π₂ := measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _
-      have heq₂ : (fun ω (p : KI₂.1 × KI₂.2) ↦ shiftedBrownian (W p.1.1) τ p.2.1 ω) =
+      have heq₂ : (fun ω (p : KI₂.1 × KI₂.2) ↦ shiftedBrownian (W p.1.val) τ p.2.val ω) =
           π₂ ∘ (fun ω (p : (KI₁.1 ∪ KI₂.1 : Finset ι) × (KI₁.2 ∪ KI₂.2 : Finset ℝ≥0)) ↦
-            shiftedBrownian (W p.1.1) τ p.2.1 ω) := rfl
+            shiftedBrownian (W p.1.val) τ p.2.val ω) := rfl
       dsimp only
       rw [heq₂, ← MeasurableSpace.comap_comp]
       exact MeasurableSpace.comap_mono hπ₂.comap_le

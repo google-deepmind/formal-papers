@@ -57,6 +57,12 @@ analytic functional equations, and continuity on the open unit disc.
   `PowerSeries.continuousOn_evalMahlerProd`,
   `PowerSeries.continuousOn_evalMahlerProdComplex`: analytic convergence, infinite-product
   evaluation, and continuity for `P : ℝ[X]` on `(-1, 1)` and `P : ℂ[X]` on `‖z‖ < 1`.
+
+## References
+
+* Michael Coons, James Evans, *A sequential view of self--similar measures, or, What the ghosts
+  of Mahler and Cantor can teach us about dimension*, arXiv:2011.10722 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -509,10 +515,10 @@ private theorem eval_zero_absMajorantRealPoly {𝕜 : Type*} [NormedField 𝕜] 
   rw [← Polynomial.coeff_zero_eq_eval_zero]
   simp only [absMajorantRealPoly, Polynomial.coeff_add, (AddMonoidAlgebra.coeff_one_zero (M := ℕ)),
     Polynomial.finsetSum_coeff, Polynomial.coeff_monomial, Finsupp.single_apply]
-  have hsum : (∑ d ∈ P.support.erase 0, if d = 0 then ‖P.coeff d‖ else 0) = 0 :=
+  have hsum : (∑ d ∈ P.support.erase 0, if 0 = d then ‖P.coeff d‖ else 0) = 0 :=
     Finset.sum_eq_zero fun d hd ↦ by
       have hne : d ≠ 0 := Finset.ne_of_mem_erase hd
-      simp [hne]
+      simp [hne.symm]
   rw [hsum, add_zero]
 
 private theorem coeff_absMajorantRealPoly_nonneg {𝕜 : Type*} [NormedField 𝕜]
@@ -534,7 +540,7 @@ private theorem norm_coeff_le_absMajorantRealPoly {𝕜 : Type*} [NormedField �
     simp [h0, hm0]
   · simp only [absMajorantRealPoly, Polynomial.coeff_add, Polynomial.coeff_one,
       Polynomial.finsetSum_coeff, Polynomial.coeff_monomial, Finsupp.single_apply,
-      Finset.sum_ite_eq']
+      Finset.sum_ite_eq]
     have h1 : (if d = 0 then (1 : ℝ) else 0) = 0 := by simp [hd]
     rw [h1, zero_add]
     by_cases hmem : d ∈ P.support.erase 0

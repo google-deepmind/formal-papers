@@ -35,6 +35,7 @@ namespace CStarAlgebra
 
 section InductiveLimit
 
+open scoped WithCStarModule in
 /-- Norm bound on a finite $C^*$-matrix by the sum of entry norms. -/
 lemma cstarMatrix_norm_le_sum {n : ℕ} {R : Type*}
     [NonUnitalCStarAlgebra R] [PartialOrder R] [StarOrderedRing R]
@@ -59,9 +60,9 @@ lemma cstarMatrix_norm_le_sum {n : ℕ} {R : Type*}
 lemma nearProjection_eq_self_of_isStarProjection {R : Type*} [CStarAlgebra R]
     {p : R} (hp : IsStarProjection p) :
     nearProjection p = p := by
-  have hsq : p ^ 2 - p = 0 := by rw [sq, hp.1.eq, sub_self]
+  have hsq : p ^ 2 - p = 0 := by rw [sq, hp.isIdempotentElem.eq, sub_self]
   have hle : ‖nearProjection p - p‖ ≤ 0 := by
-    simpa [hsq] using norm_nearProjection_sub_le hp.2 (by rw [hsq, norm_zero]; norm_num)
+    simpa [hsq] using norm_nearProjection_sub_le hp.isSelfAdjoint (by rw [hsq, norm_zero]; norm_num)
   exact sub_eq_zero.mp (norm_le_zero_iff.mp hle)
 
 /-- Any unital $*$-homomorphism commutes with `nearProjection` on self-adjoint elements with
@@ -98,16 +99,16 @@ theorem k0OfProj_eq_of_norm_sub_lt_one {R : Type*}
     hP.closeProjUnitary_conj hQ hdist
   let v : Matrix (Fin n) (Fin n) R := CStarMatrix.ofMatrix.symm ((u : _) * P)
   let e := CStarMatrix.ofMatrixStarAlgEquiv (n := Fin n) (A := R)
-  have hev : e v = u.1 * P := e.apply_symm_apply _
+  have hev : e v = u.val * P := e.apply_symm_apply _
   have hmvn : StarProjection.MurrayVonNeumannEquiv p q := by
     refine ⟨v, ?_, ?_⟩
     · apply EquivLike.injective e
-      rw [map_mul, map_star, hev, star_mul, hP.2.star_eq, mul_assoc,
-        ← mul_assoc (star u.1), u.2.1, one_mul, hP.1.eq]
+      rw [map_mul, map_star, hev, star_mul, hP.isSelfAdjoint.star_eq, mul_assoc,
+        ← mul_assoc (star u.val), u.property.1, one_mul, hP.isIdempotentElem.eq]
       rfl
     · apply EquivLike.injective e
-      rw [map_mul, map_star, hev, star_mul, hP.2.star_eq, ← mul_assoc,
-        mul_assoc u.1 P P, hP.1.eq]
+      rw [map_mul, map_star, hev, star_mul, hP.isSelfAdjoint.star_eq, ← mul_assoc,
+        mul_assoc u.val P P, hP.isIdempotentElem.eq]
       exact hconj
   exact StarProjection.k0OfProj_eq_of_murrayVonNeumannEquiv hmvn
 
@@ -202,7 +203,7 @@ private lemma mapMatrixStarAlgHom_norm (n : ℕ) {R S : Type*}
 private lemma norm_le_one_of_isStarProjection {R : Type*} [CStarAlgebra R]
     {p : R} (hp : IsStarProjection p) : ‖p‖ ≤ 1 := by
   have hsq : ‖p‖ * ‖p‖ = ‖p‖ := by
-    rw [← CStarRing.norm_star_mul_self, hp.2.star_eq, hp.1.eq]
+    rw [← CStarRing.norm_star_mul_self, hp.isSelfAdjoint.star_eq, hp.isIdempotentElem.eq]
   nlinarith [norm_nonneg p]
 
 /-- Every `NK0` class in the closure of a directed union of nonunital $C^*$-algebras comes from
@@ -245,7 +246,7 @@ theorem exists_mem_nk0_of_dense_union {A : Type*}
     have heq : Φ X - P = ((1 / 2 : ℝ) : ℂ) • ((Φ X₀ - P) + star (Φ X₀ - P)) := by
       have h12 : ((1 / 2 : ℝ) : ℂ) + ((1 / 2 : ℝ) : ℂ) = 1 := by norm_num
       dsimp only [X]
-      rw [map_smul, map_add, map_star, star_sub, hP.2.star_eq,
+      rw [map_smul, map_add, map_star, star_sub, hP.isSelfAdjoint.star_eq,
         smul_add, smul_add, smul_sub, smul_sub]
       calc ((1 / 2 : ℝ) : ℂ) • Φ X₀ + ((1 / 2 : ℝ) : ℂ) • star (Φ X₀) - P
           = ((1 / 2 : ℝ) : ℂ) • Φ X₀ + ((1 / 2 : ℝ) : ℂ) • star (Φ X₀) -
@@ -265,7 +266,7 @@ theorem exists_mem_nk0_of_dense_union {A : Type*}
   have hΦX_sq : ‖(Φ X) ^ 2 - Φ X‖ < 4 / 100 := by
     have hid : (Φ X) ^ 2 - Φ X =
         (Φ X - P) * Φ X + P * (Φ X - P) - (Φ X - P) := by
-      rw [sq, sub_mul, mul_sub, hP.1.eq]; abel
+      rw [sq, sub_mul, mul_sub, hP.isIdempotentElem.eq]; abel
     rw [hid]
     have h1 := norm_sub_le ((Φ X - P) * Φ X + P * (Φ X - P)) (Φ X - P)
     have h2 := norm_add_le ((Φ X - P) * Φ X) (P * (Φ X - P))
@@ -295,7 +296,8 @@ theorem exists_mem_nk0_of_dense_union {A : Type*}
       have h := congrFun (congrFun hp_fst i) j
       simpa [Matrix.map_apply] using h
     dsimp only [X]
-    rw [map_smul, map_add, map_star, hX₀_fst, hSstd.2.star_eq, ← two_smul ℂ Sstd, smul_smul]
+    rw [map_smul, map_add, map_star, hX₀_fst, hSstd.isSelfAdjoint.star_eq, ← two_smul ℂ Sstd,
+        smul_smul]
     norm_num
   have hq_fst : q.map (unitizationFstHom (B k)) = stdScalarProj ℂ N n := by
     apply CStarMatrix.ofMatrix.injective
@@ -317,7 +319,7 @@ theorem exists_mem_nk0_of_dense_union {A : Type*}
       k0OfProj_eq_of_eq _ (isStarProjection_stdScalarProj ℂ N n)
         (map_stdScalarProj (unitizationFstHom (B k)) N n), sub_self]
   refine ⟨k, ⟨g₀val, hg₀_ker⟩, Subtype.ext ?_⟩
-  change StarProjection.OrderedK0.map ψ g₀val = g.1
+  change StarProjection.OrderedK0.map ψ g₀val = g.val
   rw [hg]
   dsimp only [g₀val]
   rw [map_sub, StarProjection.OrderedK0.map_k0OfProj, StarProjection.OrderedK0.map_k0OfProj,
@@ -366,7 +368,7 @@ theorem exists_eq_nk0_of_dense_union {A : Type*}
       StarProjection.k0OfProj (stdk.map ψk)
         (StarProjection.MatrixProjection.isStarProjection_map_matrix ψk hstdk) := by
     have hval := congrArg Subtype.val hg0
-    change StarProjection.OrderedK0.map ψk g.1 = 0 at hval
+    change StarProjection.OrderedK0.map ψk g.val = 0 at hval
     rw [hg_eq, map_sub, StarProjection.OrderedK0.map_k0OfProj,
       StarProjection.OrderedK0.map_k0OfProj] at hval
     exact sub_eq_zero.mp hval
@@ -377,15 +379,15 @@ theorem exists_eq_nk0_of_dense_union {A : Type*}
   let δ : ℝ := 1 / (100 * ((M : ℝ) * (M : ℝ) + 1))
   have hδ : 0 < δ := by positivity
   obtain ⟨m, hkm, b, hb⟩ := exists_stage_approx φ f hf hdense
-    (fun ij : Fin M × Fin M ↦ (u.1 ij.1 ij.2).snd) k hδ
+    (fun ij : Fin M × Fin M ↦ (u.val ij.1 ij.2).snd) k hδ
   let Bm : CStarMatrix (Fin M) (Fin M) (Unitization ℂ (B m)) :=
     CStarMatrix.ofMatrix (Matrix.of fun i j ↦
-      Unitization.inl (u.1 i j).fst + Unitization.inr (b (i, j)))
+      Unitization.inl (u.val i j).fst + Unitization.inr (b (i, j)))
   let ψm : Unitization ℂ (B m) →⋆ₐ[ℂ] Unitization ℂ A := Unitization.starMap (φ m)
   have hψm_inj : Function.Injective ψm := Unitization.starMap_injective (hφ_inj m)
   let Φm := matrixMapStarAlgHom M ψm
-  have hBm_dist : ‖Φm Bm - u.1‖ < 1 / 100 :=
-    approx_matrix_sub_norm (φ m) u.1 b (fun i j ↦ hb (i, j)) (by
+  have hBm_dist : ‖Φm Bm - u.val‖ < 1 / 100 :=
+    approx_matrix_sub_norm (φ m) u.val b (fun i j ↦ hb (i, j)) (by
       dsimp only [δ]
       rw [div_eq_mul_inv, ← mul_assoc, mul_one, mul_inv_lt_iff₀ (by positivity)]
       linarith)
@@ -399,8 +401,8 @@ theorem exists_eq_nk0_of_dense_union {A : Type*}
     rw [map_sub, map_mul, map_star, map_one] at hn
     linarith [hΦm_pol.2]
   let v := polarUnitary Bm hBm_1 hBm_2
-  have hv_dist : ‖Φm v.1 - u.1‖ < 1 / 20 := by
-    have hmap : Φm v.1 = (polarUnitary (Φm Bm) (by linarith [hΦm_pol.1])
+  have hv_dist : ‖Φm v.val - u.val‖ < 1 / 20 := by
+    have hmap : Φm v.val = (polarUnitary (Φm Bm) (by linarith [hΦm_pol.1])
         (by linarith [hΦm_pol.2]) : CStarMatrix (Fin M) (Fin M) (Unitization ℂ A)) :=
       congrArg Subtype.val (map_polarUnitary Φm Bm hBm_1 hBm_2
         (by linarith [hΦm_pol.1]) (by linarith [hΦm_pol.2]))
@@ -461,78 +463,78 @@ theorem exists_eq_nk0_of_dense_union {A : Type*}
     dsimp only [Qm_mat, stdm]
     rw [hmap_bd, hmap_bd, Matrix.map_one ψm (map_zero _) (map_one _),
       Matrix.map_zero ψm (map_zero _), Matrix.map_map, hcomp_fn]
-  have hu_conj' : u.1 * Φm Pm * star u.1 = Φm Qm := by
+  have hu_conj' : u.val * Φm Pm * star u.val = Φm Qm := by
     apply CStarMatrix.ofMatrix.symm.injective
     rw [CStarMatrix.ofMatrix_symm_mul, CStarMatrix.ofMatrix_symm_mul,
       CStarMatrix.ofMatrix_symm_star, hPA_map, hQA_map]
     exact hu_conj
-  have hvP_dist : ‖v.1 * Pm * star v.1 - Qm‖ < 1 := by
+  have hvP_dist : ‖v.val * Pm * star v.val - Qm‖ < 1 := by
     rw [← mapMatrixStarAlgHom_norm M hψm_inj, map_sub, map_mul, map_mul, map_star, ← hu_conj']
-    have hid : Φm v.1 * Φm Pm * star (Φm v.1) - u.1 * Φm Pm * star u.1 =
-        (Φm v.1 - u.1) * Φm Pm * star (Φm v.1) + u.1 * Φm Pm * star (Φm v.1 - u.1) := by
+    have hid : Φm v.val * Φm Pm * star (Φm v.val) - u.val * Φm Pm * star u.val =
+        (Φm v.val - u.val) * Φm Pm * star (Φm v.val) + u.val * Φm Pm * star (Φm v.val - u.val) := by
       rw [star_sub, sub_mul, sub_mul, mul_sub]; abel
     rw [hid]
     have hP_le : ‖Φm Pm‖ ≤ 1 := norm_le_one_of_isStarProjection (hPm_star.map Φm)
-    have hu_le : ‖u.1‖ ≤ 1 := by
+    have hu_le : ‖u.val‖ ≤ 1 := by
       by_cases hnt : Nontrivial (CStarMatrix (Fin M) (Fin M) (Unitization ℂ A))
       · exact le_of_eq (CStarRing.norm_coe_unitary u)
       · rw [not_nontrivial_iff_subsingleton] at hnt
-        rw [Subsingleton.elim u.1 0, norm_zero]; norm_num
-    have hv_le : ‖Φm v.1‖ ≤ 1 := by
+        rw [Subsingleton.elim u.val 0, norm_zero]; norm_num
+    have hv_le : ‖Φm v.val‖ ≤ 1 := by
       by_cases hnt : Nontrivial (CStarMatrix (Fin M) (Fin M) (Unitization ℂ A))
       · exact le_of_eq (CStarRing.norm_coe_unitary (Unitary.mapStarAlgHom Φm v))
       · rw [not_nontrivial_iff_subsingleton] at hnt
-        rw [Subsingleton.elim (Φm v.1) 0, norm_zero]; norm_num
-    have h1 := norm_add_le ((Φm v.1 - u.1) * Φm Pm * star (Φm v.1))
-      (u.1 * Φm Pm * star (Φm v.1 - u.1))
-    have h2 : ‖(Φm v.1 - u.1) * Φm Pm * star (Φm v.1)‖ ≤ ‖Φm v.1 - u.1‖ := by
-      calc ‖(Φm v.1 - u.1) * Φm Pm * star (Φm v.1)‖
-          ≤ ‖(Φm v.1 - u.1) * Φm Pm‖ * ‖star (Φm v.1)‖ := norm_mul_le _ _
-        _ ≤ (‖Φm v.1 - u.1‖ * ‖Φm Pm‖) * ‖Φm v.1‖ := by
+        rw [Subsingleton.elim (Φm v.val) 0, norm_zero]; norm_num
+    have h1 := norm_add_le ((Φm v.val - u.val) * Φm Pm * star (Φm v.val))
+      (u.val * Φm Pm * star (Φm v.val - u.val))
+    have h2 : ‖(Φm v.val - u.val) * Φm Pm * star (Φm v.val)‖ ≤ ‖Φm v.val - u.val‖ := by
+      calc ‖(Φm v.val - u.val) * Φm Pm * star (Φm v.val)‖
+          ≤ ‖(Φm v.val - u.val) * Φm Pm‖ * ‖star (Φm v.val)‖ := norm_mul_le _ _
+        _ ≤ (‖Φm v.val - u.val‖ * ‖Φm Pm‖) * ‖Φm v.val‖ := by
             rw [norm_star]; gcongr; exact norm_mul_le _ _
-        _ ≤ (‖Φm v.1 - u.1‖ * 1) * 1 := by gcongr
-        _ = ‖Φm v.1 - u.1‖ := by ring
-    have h3 : ‖u.1 * Φm Pm * star (Φm v.1 - u.1)‖ ≤ ‖Φm v.1 - u.1‖ := by
-      calc ‖u.1 * Φm Pm * star (Φm v.1 - u.1)‖
-          ≤ ‖u.1 * Φm Pm‖ * ‖star (Φm v.1 - u.1)‖ := norm_mul_le _ _
-        _ ≤ (‖u.1‖ * ‖Φm Pm‖) * ‖Φm v.1 - u.1‖ := by
+        _ ≤ (‖Φm v.val - u.val‖ * 1) * 1 := by gcongr
+        _ = ‖Φm v.val - u.val‖ := by ring
+    have h3 : ‖u.val * Φm Pm * star (Φm v.val - u.val)‖ ≤ ‖Φm v.val - u.val‖ := by
+      calc ‖u.val * Φm Pm * star (Φm v.val - u.val)‖
+          ≤ ‖u.val * Φm Pm‖ * ‖star (Φm v.val - u.val)‖ := norm_mul_le _ _
+        _ ≤ (‖u.val‖ * ‖Φm Pm‖) * ‖Φm v.val - u.val‖ := by
             rw [norm_star]; gcongr; exact norm_mul_le _ _
-        _ ≤ (1 * 1) * ‖Φm v.1 - u.1‖ := by gcongr
-        _ = ‖Φm v.1 - u.1‖ := by ring
+        _ ≤ (1 * 1) * ‖Φm v.val - u.val‖ := by gcongr
+        _ = ‖Φm v.val - u.val‖ := by ring
     linarith
   let VPv : Matrix (Fin M) (Fin M) (Unitization ℂ (B m)) :=
-    CStarMatrix.ofMatrix.symm (v.1 * Pm * star v.1)
+    CStarMatrix.ofMatrix.symm (v.val * Pm * star v.val)
   have hVPv_proj : IsStarProjection VPv := by
-    have h1 : IsStarProjection (v.1 * Pm * star v.1) := by
+    have h1 : IsStarProjection (v.val * Pm * star v.val) := by
       refine ⟨?_, ?_⟩
       · rw [IsIdempotentElem]
-        calc v.1 * Pm * star v.1 * (v.1 * Pm * star v.1)
-            = v.1 * Pm * ((star v.1 * v.1) * Pm) * star v.1 := by simp only [mul_assoc]
-          _ = v.1 * (Pm * Pm) * star v.1 := by rw [v.2.1, one_mul]; simp only [mul_assoc]
-          _ = v.1 * Pm * star v.1 := by rw [hPm_star.1.eq]
-      · rw [IsSelfAdjoint, star_mul, star_mul, star_star, hPm_star.2.star_eq, mul_assoc]
+        calc v.val * Pm * star v.val * (v.val * Pm * star v.val)
+            = v.val * Pm * ((star v.val * v.val) * Pm) * star v.val := by simp only [mul_assoc]
+          _ = v.val * (Pm * Pm) * star v.val := by rw [v.property.1, one_mul]; simp only [mul_assoc]
+          _ = v.val * Pm * star v.val := by rw [hPm_star.isIdempotentElem.eq]
+      · rw [IsSelfAdjoint, star_mul, star_mul, star_star, hPm_star.isSelfAdjoint.star_eq, mul_assoc]
     exact h1.map (CStarMatrix.ofMatrixStarAlgEquiv (n := Fin M) (A := Unitization ℂ (B m))).symm
   have hVPv_eq_Qm : StarProjection.k0OfProj VPv hVPv_proj =
       StarProjection.k0OfProj Qm_mat hQm_proj := by
     refine k0OfProj_eq_of_norm_sub_lt_one hVPv_proj hQm_proj ?_
     have hof : CStarMatrix.ofMatrix VPv - CStarMatrix.ofMatrix Qm_mat =
-        v.1 * Pm * star v.1 - Qm := by
+        v.val * Pm * star v.val - Qm := by
       rw [Equiv.apply_symm_apply]
     rw [hof]
     exact hvP_dist
   have hPm_eq_VPv : StarProjection.k0OfProj Pm_mat hPm_proj =
       StarProjection.k0OfProj VPv hVPv_proj := by
     let em := CStarMatrix.ofMatrixStarAlgEquiv (n := Fin M) (A := Unitization ℂ (B m))
-    have hem : em (CStarMatrix.ofMatrix.symm (v.1 * Pm)) = v.1 * Pm := em.apply_symm_apply _
+    have hem : em (CStarMatrix.ofMatrix.symm (v.val * Pm)) = v.val * Pm := em.apply_symm_apply _
     refine StarProjection.k0OfProj_eq_of_murrayVonNeumannEquiv
-      ⟨CStarMatrix.ofMatrix.symm (v.1 * Pm), ?_, ?_⟩
+      ⟨CStarMatrix.ofMatrix.symm (v.val * Pm), ?_, ?_⟩
     · apply EquivLike.injective em
-      rw [map_mul, map_star, hem, star_mul, hPm_star.2.star_eq, mul_assoc,
-        ← mul_assoc (star v.1), v.2.1, one_mul, hPm_star.1.eq]
+      rw [map_mul, map_star, hem, star_mul, hPm_star.isSelfAdjoint.star_eq, mul_assoc,
+        ← mul_assoc (star v.val), v.property.1, one_mul, hPm_star.isIdempotentElem.eq]
       rfl
     · apply EquivLike.injective em
-      rw [map_mul, map_star, hem, star_mul, hPm_star.2.star_eq,
-        ← mul_assoc, mul_assoc v.1 Pm Pm, hPm_star.1.eq]
+      rw [map_mul, map_star, hem, star_mul, hPm_star.isSelfAdjoint.star_eq,
+        ← mul_assoc, mul_assoc v.val Pm Pm, hPm_star.isIdempotentElem.eq]
       exact (em.apply_symm_apply _).symm
   have hPm_eq_Qm : StarProjection.k0OfProj Pm_mat hPm_proj =
       StarProjection.k0OfProj Qm_mat hQm_proj := hPm_eq_VPv.trans hVPv_eq_Qm
@@ -557,7 +559,7 @@ theorem exists_eq_nk0_of_dense_union {A : Type*}
     rw [hsplit hpm, hsplit hstdm] at hPm_eq_Qm
     exact add_right_cancel hPm_eq_Qm
   refine ⟨m, hkm, Subtype.ext ?_⟩
-  change StarProjection.OrderedK0.map ψkm g.1 = 0
+  change StarProjection.OrderedK0.map ψkm g.val = 0
   rw [hg_eq, map_sub, StarProjection.OrderedK0.map_k0OfProj,
     StarProjection.OrderedK0.map_k0OfProj, hpm_eq_stdm, sub_self]
 
@@ -592,15 +594,15 @@ theorem exists_mem_nk1_of_dense_union {A : Type*}
   let δ : ℝ := 1 / (100 * ((n : ℝ) * (n : ℝ) + 1))
   have hδ : 0 < δ := by positivity
   obtain ⟨k, _, b, hb⟩ := exists_stage_approx φ f hf hdense
-    (fun ij : Fin n × Fin n ↦ (u.1 ij.1 ij.2).snd) 0 hδ
+    (fun ij : Fin n × Fin n ↦ (u.val ij.1 ij.2).snd) 0 hδ
   let Bk : CStarMatrix (Fin n) (Fin n) (Unitization ℂ (B k)) :=
     CStarMatrix.ofMatrix (Matrix.of fun i j ↦
-      Unitization.inl (u.1 i j).fst + Unitization.inr (b (i, j)))
+      Unitization.inl (u.val i j).fst + Unitization.inr (b (i, j)))
   let ψk : Unitization ℂ (B k) →⋆ₐ[ℂ] Unitization ℂ A := Unitization.starMap (φ k)
   have hψk_inj : Function.Injective ψk := Unitization.starMap_injective (hφ_inj k)
   let Φk := matrixMapStarAlgHom n ψk
-  have hBk_dist : ‖Φk Bk - u.1‖ < 1 / 100 :=
-    approx_matrix_sub_norm (φ k) u.1 b (fun i j ↦ hb (i, j)) (by
+  have hBk_dist : ‖Φk Bk - u.val‖ < 1 / 100 :=
+    approx_matrix_sub_norm (φ k) u.val b (fun i j ↦ hb (i, j)) (by
       dsimp only [δ]
       rw [div_eq_mul_inv, ← mul_assoc, mul_one, mul_inv_lt_iff₀ (by positivity)]
       linarith)
@@ -614,9 +616,9 @@ theorem exists_mem_nk1_of_dense_union {A : Type*}
     rw [map_sub, map_mul, map_star, map_one] at hn
     linarith [hpol.2]
   let v := polarUnitary Bk h1 h2
-  have hv_dist : ‖u.1 - Φk v.1‖ < 2 := by
+  have hv_dist : ‖u.val - Φk v.val‖ < 2 := by
     rw [norm_sub_rev]
-    have hmap : Φk v.1 = (polarUnitary (Φk Bk) (by linarith [hpol.1])
+    have hmap : Φk v.val = (polarUnitary (Φk Bk) (by linarith [hpol.1])
         (by linarith [hpol.2]) : CStarMatrix (Fin n) (Fin n) (Unitization ℂ A)) :=
       congrArg Subtype.val (map_polarUnitary Φk Bk h1 h2
         (by linarith [hpol.1]) (by linarith [hpol.2]))
@@ -656,7 +658,7 @@ theorem exists_eq_nk1_of_dense_union {A : Type*}
   obtain ⟨γ⟩ := hpath1
   have huc : UniformContinuous (fun t : unitInterval ↦ (γ t : CStarMatrix (Fin N) (Fin N)
       (Unitization ℂ A))) :=
-    CompactSpace.uniformContinuous_of_continuous (continuous_subtype_val.comp γ.continuous)
+    CompactSpace.uniformContinuous_of_continuous (continuous_subtypeVal.comp γ.continuous)
   obtain ⟨η, hη_pos, hη⟩ := Metric.uniformContinuous_iff.mp huc (1 / 4) (by norm_num)
   obtain ⟨M₀, hM₀⟩ := exists_nat_gt (1 / η)
   let M : ℕ := M₀ + 1
@@ -667,8 +669,8 @@ theorem exists_eq_nk1_of_dense_union {A : Type*}
       linarith
     rwa [div_lt_iff₀ hM_pos, mul_comm, ← div_lt_iff₀ hη_pos]
   let pts : Fin (M + 1) → unitInterval := fun j ↦
-    ⟨(j.1 : ℝ) / (M : ℝ), by positivity,
-      (div_le_one hM_pos).mpr (by exact_mod_cast Nat.le_of_lt_succ j.2)⟩
+    ⟨(j.val : ℝ) / (M : ℝ), by positivity,
+      (div_le_one hM_pos).mpr (by exact_mod_cast Nat.le_of_lt_succ j.isLt)⟩
   let upts : Fin (M + 1) → unitary (CStarMatrix (Fin N) (Fin N) (Unitization ℂ A)) :=
     fun j ↦ γ (pts j)
   have hpts_step : ∀ j : Fin M,
@@ -677,17 +679,17 @@ theorem exists_eq_nk1_of_dense_union {A : Type*}
     have hd : dist (pts j.succ) (pts j.castSucc) < η := by
       change |(pts j.succ : ℝ) - (pts j.castSucc : ℝ)| < η
       have hdiff :
-          ((j.succ.1 : ℝ) / (M : ℝ)) - ((j.castSucc.1 : ℝ) / (M : ℝ)) = 1 / (M : ℝ) := by
+          ((j.succ.val : ℝ) / (M : ℝ)) - ((j.castSucc.val : ℝ) / (M : ℝ)) = 1 / (M : ℝ) := by
         simp only [Fin.val_succ, Fin.val_castSucc, Nat.cast_add, Nat.cast_one]
         ring
-      change |((j.succ.1 : ℝ) / (M : ℝ)) - ((j.castSucc.1 : ℝ) / (M : ℝ))| < η
+      change |((j.succ.val : ℝ) / (M : ℝ)) - ((j.castSucc.val : ℝ) / (M : ℝ))| < η
       rw [hdiff, abs_of_pos (by positivity)]
       exact hstep
     simpa [dist_eq_norm, upts] using hη hd
   let δ : ℝ := 1 / (20 * ((N : ℝ) * (N : ℝ) + 1))
   have hδ : 0 < δ := by positivity
   obtain ⟨m, hkm, b, hb⟩ := exists_stage_approx φ f hf hdense
-    (fun p : Fin (M + 1) × Fin N × Fin N ↦ (upts p.1).1 p.2.1 p.2.2 |>.snd) k hδ
+    (fun p : Fin (M + 1) × Fin N × Fin N ↦ (upts p.1).val p.2.1 p.2.2 |>.snd) k hδ
   let ψm : Unitization ℂ (B m) →⋆ₐ[ℂ] Unitization ℂ A := Unitization.starMap (φ m)
   have hψm_inj : Function.Injective ψm := Unitization.starMap_injective (hφ_inj m)
   let Φm := matrixMapStarAlgHom N ψm
@@ -696,9 +698,9 @@ theorem exists_eq_nk1_of_dense_union {A : Type*}
   have hψcomp : ψm.comp ψkm = ψk := by rw [← Unitization.starMap_comp, hf hkm]
   let Bm : Fin (M + 1) → CStarMatrix (Fin N) (Fin N) (Unitization ℂ (B m)) := fun j ↦
     CStarMatrix.ofMatrix (Matrix.of fun r c ↦
-      Unitization.inl ((upts j).1 r c).fst + Unitization.inr (b (j, r, c)))
-  have hBm_dist : ∀ j, ‖Φm (Bm j) - (upts j).1‖ < 1 / 20 := fun j ↦
-    approx_matrix_sub_norm (φ m) (upts j).1 (fun rc ↦ b (j, rc.1, rc.2))
+      Unitization.inl ((upts j).val r c).fst + Unitization.inr (b (j, r, c)))
+  have hBm_dist : ∀ j, ‖Φm (Bm j) - (upts j).val‖ < 1 / 20 := fun j ↦
+    approx_matrix_sub_norm (φ m) (upts j).val (fun rc ↦ b (j, rc.1, rc.2))
       (fun r c ↦ hb (j, r, c)) (by
         dsimp only [δ]
         rw [div_eq_mul_inv, ← mul_assoc, mul_one, mul_inv_lt_iff₀ (by positivity)]
@@ -718,7 +720,7 @@ theorem exists_eq_nk1_of_dense_union {A : Type*}
         have hn := mapMatrixStarAlgHom_norm N hψm_inj (Bm j * star (Bm j) - 1)
         rw [map_sub, map_mul, map_star, map_one] at hn; linarith [hpol.2]
       polarUnitary (Bm j) h1 h2
-  have hv_dist : ∀ j : Fin (M + 1), ‖Φm (v j).1 - (upts j).1‖ < 1 / 4 := fun j ↦ by
+  have hv_dist : ∀ j : Fin (M + 1), ‖Φm (v j).val - (upts j).val‖ < 1 / 4 := fun j ↦ by
     dsimp only [v]
     split_ifs with h0 hlast
     · subst h0
@@ -729,12 +731,12 @@ theorem exists_eq_nk1_of_dense_union {A : Type*}
       have hptM : pts (Fin.last M) = 1 := Subtype.ext (by simp [pts, hM_pos.ne'])
       have huM : upts (Fin.last M) = padOne hnN (mapMatrixUnitary n ψk u) := by
         simp [upts, hptM]
-      have hΦum : Φm um.1 = (padOne hnN (mapMatrixUnitary n ψk u)).1 := by
-        change (mapMatrixUnitary N ψm (padOne hnN (mapMatrixUnitary n ψkm u))).1 = _
+      have hΦum : Φm um.val = (padOne hnN (mapMatrixUnitary n ψk u)).val := by
+        change (mapMatrixUnitary N ψm (padOne hnN (mapMatrixUnitary n ψkm u))).val = _
         rw [mapMatrixUnitary_padOne]
         congr 2; apply Subtype.ext; refine CStarMatrix.ext fun r c ↦ ?_
-        change ψm (ψkm (u.1 r c)) = ψk (u.1 r c)
-        exact DFunLike.congr_fun hψcomp (u.1 r c)
+        change ψm (ψkm (u.val r c)) = ψk (u.val r c)
+        exact DFunLike.congr_fun hψcomp (u.val r c)
       rw [huM, hΦum, sub_self, norm_zero]; norm_num
     · have hpol := norm_star_mul_sub_one_lt_of_close_unitary (Φm (Bm j)) (upts j)
         (by linarith [hBm_dist j])
@@ -744,8 +746,8 @@ theorem exists_eq_nk1_of_dense_union {A : Type*}
       have h2 : ‖Bm j * star (Bm j) - 1‖ < 1 := by
         have hn := mapMatrixStarAlgHom_norm N hψm_inj (Bm j * star (Bm j) - 1)
         rw [map_sub, map_mul, map_star, map_one] at hn; linarith [hpol.2]
-      have hmap : Φm (polarUnitary (Bm j) h1 h2).1 =
-          (polarUnitary (Φm (Bm j)) (by linarith [hpol.1]) (by linarith [hpol.2])).1 :=
+      have hmap : Φm (polarUnitary (Bm j) h1 h2).val =
+          (polarUnitary (Φm (Bm j)) (by linarith [hpol.1]) (by linarith [hpol.2])).val :=
         congrArg Subtype.val (map_polarUnitary Φm (Bm j) h1 h2
           (by linarith [hpol.1]) (by linarith [hpol.2]))
       rw [hmap]
@@ -755,16 +757,16 @@ theorem exists_eq_nk1_of_dense_union {A : Type*}
   have hv_step : ∀ j : Fin M, Joined (v j.castSucc) (v j.succ) := fun j ↦ by
     refine Unitary.joined (v j.castSucc) (v j.succ) ?_
     rw [← mapMatrixStarAlgHom_norm N hψm_inj, map_sub]
-    have hrev : ‖(upts j.castSucc).1 - Φm (v j.castSucc).1‖ =
-        ‖Φm (v j.castSucc).1 - (upts j.castSucc).1‖ := norm_sub_rev _ _
-    calc ‖Φm (v j.succ).1 - Φm (v j.castSucc).1‖
-        = ‖(Φm (v j.succ).1 - (upts j.succ).1) + ((upts j.succ).1 - (upts j.castSucc).1) +
-            ((upts j.castSucc).1 - Φm (v j.castSucc).1)‖ := by congr 1; abel
-      _ ≤ ‖Φm (v j.succ).1 - (upts j.succ).1‖ + ‖(upts j.succ).1 - (upts j.castSucc).1‖ +
-            ‖(upts j.castSucc).1 - Φm (v j.castSucc).1‖ := by
+    have hrev : ‖(upts j.castSucc).val - Φm (v j.castSucc).val‖ =
+        ‖Φm (v j.castSucc).val - (upts j.castSucc).val‖ := norm_sub_rev _ _
+    calc ‖Φm (v j.succ).val - Φm (v j.castSucc).val‖
+        = ‖(Φm (v j.succ).val - (upts j.succ).val) + ((upts j.succ).val - (upts j.castSucc).val) +
+            ((upts j.castSucc).val - Φm (v j.castSucc).val)‖ := by congr 1; abel
+      _ ≤ ‖Φm (v j.succ).val - (upts j.succ).val‖ + ‖(upts j.succ).val - (upts j.castSucc).val‖ +
+            ‖(upts j.castSucc).val - Φm (v j.castSucc).val‖ := by
           apply (norm_add_le _ _).trans; gcongr; exact norm_add_le _ _
-      _ = ‖Φm (v j.succ).1 - (upts j.succ).1‖ + ‖(upts j.succ).1 - (upts j.castSucc).1‖ +
-            ‖Φm (v j.castSucc).1 - (upts j.castSucc).1‖ := by rw [hrev]
+      _ = ‖Φm (v j.succ).val - (upts j.succ).val‖ + ‖(upts j.succ).val - (upts j.castSucc).val‖ +
+            ‖Φm (v j.castSucc).val - (upts j.castSucc).val‖ := by rw [hrev]
       _ < 2 := by linarith [hv_dist j.succ, hv_dist j.castSucc, hpts_step j]
   have hv_chain :
       ∀ t : ℕ, (ht : t ≤ M) → Joined (v 0) (v ⟨t, Nat.lt_succ_of_le ht⟩) := by

@@ -44,6 +44,11 @@ derivative, and the inverse identity $f_\beta(\frac{1 - t}{t} C_t(y)) = y$.
   formula `Real.betaCantorFn_gap_eq` on all complementary intervals, self-similarity laws,
   continuity, almost-everywhere vanishing derivative `Real.ae_hasDerivAt_betaCantorFn`, and the
   inverse identity `Real.betaCantorFn_inv_dyadicPowerSeries` ($f_\beta(\frac{1-t}{t} C_t(y)) = y$).
+
+## References
+
+* Javier Rodríguez-Cuadrado, Jesús San Martín, *The Takagi Curve and the $\beta$-Cantor Function
+  from Mechanical Laws*, arXiv:2012.01005 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1407,9 +1412,9 @@ theorem continuous_betaCantorFn {β : ℝ} (hβ : β ∈ Set.Ioo (0 : ℝ) 1) :
   have hg : Monotone g := fun _ _ hxy ↦ monotone_betaCantorFn β hxy
   have hsurj : Function.Surjective g := fun y ↦ by
     obtain ⟨x, hx⟩ : (y : ℝ) ∈ Set.range (betaCantorFn β) :=
-      (range_betaCantorFn hβ).symm ▸ y.2
+      (range_betaCantorFn hβ).symm ▸ y.property
     exact ⟨x, Subtype.ext hx⟩
-  exact continuous_subtype_val.comp (hg.continuous_of_surjective hsurj)
+  exact continuous_subtypeVal.comp (hg.continuous_of_surjective hsurj)
 
 /-- `Real.betaCantorFn β` is locally constant on the complement of `Real.betaCantorSet β`. -/
 theorem betaCantorFn_eventuallyEq_of_notMem {β x : ℝ} (hβ : β ∈ Set.Ioo (0 : ℝ) 1)

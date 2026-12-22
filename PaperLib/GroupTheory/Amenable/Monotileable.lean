@@ -48,6 +48,12 @@ arbitrarily small permutation cosystoles.
   `Group.not_isMonotileable_freeGroup_two`, `Group.exists_nontrivial_isMonotileable`,
   `Group.exists_nontrivial_not_isMonotileable`: `[Nontrivial]` positive and negative witnesses on
   `Multiplicative ℤ` and `FreeGroup (Fin 2)`.
+
+## References
+
+* Michael Chapman, Alexander Lubotzky, *Stability of Homomorphisms, Coverings and Cocycles II:
+  Examples, Applications and Open problems*, arXiv:2311.06706 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -85,7 +91,7 @@ theorem isMonotile_iff {T : Finset G} :
     exact ⟨t, ht, c, hc, htc⟩
   · have h := (hC (t₂ * c₂)).unique (y₁ := (⟨t₁, ht₁⟩, ⟨c₁, hc₁⟩))
       (y₂ := (⟨t₂, ht₂⟩, ⟨c₂, hc₂⟩)) heq rfl
-    exact ⟨congrArg (·.1.1) h, congrArg (·.2.1) h⟩
+    exact ⟨congrArg (·.1.val) h, congrArg (·.2.val) h⟩
   · obtain ⟨t, ht, c, hc, rfl⟩ := hex g
     refine ⟨(⟨t, ht⟩, ⟨c, hc⟩), rfl, fun ⟨⟨t', ht'⟩, ⟨c', hc'⟩⟩ h' ↦ ?_⟩
     obtain ⟨rfl, rfl⟩ := huniq ht' hc' ht hc h'
@@ -161,7 +167,7 @@ theorem IsMonotile.map {H : Type*} [Group H] {T : Finset G} (hT : IsMonotile T) 
 /-- Any complete finite transversal `A : Finset G` of a subgroup `N : Subgroup G` (meaning
 `QuotientGroup.mk : A → G ⧸ N` is bijective) is a monotile with center set `(N : Set G)`. -/
 theorem isMonotile_of_bijective_quotient_mk {N : Subgroup G} {A : Finset G}
-    (hA : Function.Bijective (fun a : A ↦ (a.1 : G ⧸ N))) : IsMonotile A := by
+    (hA : Function.Bijective (fun a : A ↦ (a.val : G ⧸ N))) : IsMonotile A := by
   rw [isMonotile_iff]
   refine ⟨(N : Set G), fun g ↦ ?_, fun a₁ ha₁ n₁ hn₁ a₂ ha₂ n₂ hn₂ heq ↦ ?_⟩
   · obtain ⟨⟨a, ha⟩, hmk⟩ := hA.2 (g : G ⧸ N)
@@ -544,7 +550,7 @@ private lemma exists_normal_finiteIndex_le_disjoint {Γ : Type*} [Group Γ] [Res
   classical
   let B' : Finset {b : Γ // b ≠ 1} := B.subtype (· ≠ 1)
   choose H hH using fun x : {b : Γ // b ≠ 1} ↦
-    exists_finiteIndexNormalSubgroup_notMem x.1 x.2
+    exists_finiteIndexNormalSubgroup_notMem x.val x.property
   let N : Subgroup Γ := M ⊓ ⨅ x ∈ B', (H x).toSubgroup
   have hInf_norm : (⨅ x ∈ B', (H x).toSubgroup).Normal :=
     Subgroup.normal_iInf_normal fun x ↦ Subgroup.normal_iInf_normal fun _ ↦ (H x).isNormal'
@@ -606,14 +612,14 @@ private lemma exists_nested_foelner_finsets {Γ : Type*} [Group Γ] [DecidableEq
     · intro i j hij
       refine Fin.lastCases ?_ ?_ i hij
       · intro hj_lt
-        let j₀ : Fin r := ⟨j.1, hj_lt⟩
+        let j₀ : Fin r := ⟨j.val, hj_lt⟩
         have hj_eq : j = j₀.castSucc := rfl
         rw [hj_eq, Fin.snoc_last, Fin.snoc_castSucc]
         exact hsub_bound (F₀ j₀)⁻¹
           ((subset_biUnion_of_mem (fun t : Fin r ↦ (F₀ t)⁻¹) (mem_univ j₀)).trans
             subset_union_right)
       · intro i₀ hij'
-        let j₀ : Fin r := ⟨j.1, lt_trans hij' i₀.2⟩
+        let j₀ : Fin r := ⟨j.val, lt_trans hij' i₀.isLt⟩
         have hj_eq : j = j₀.castSucc := rfl
         rw [hj_eq, Fin.snoc_castSucc, Fin.snoc_castSucc]
         exact hF₀_nest i₀ j₀ hij'
@@ -662,7 +668,7 @@ theorem exists_normal_finiteIndex_transversal_foelner {Γ : Type*} [Group Γ]
     (S : Finset Γ) {ε : ℝ} (hε : 0 < ε) (M : Subgroup Γ) [M.Normal] [M.FiniteIndex] :
     ∃ (N : Subgroup Γ) (A : Finset Γ),
       N.Normal ∧ N.FiniteIndex ∧ N ≤ M ∧
-      Function.Bijective (fun a : A ↦ ((a.1 : Γ) : Γ ⧸ N)) ∧
+      Function.Bijective (fun a : A ↦ ((a.val : Γ) : Γ ⧸ N)) ∧
       (#((S * A) \ A) : ℝ) < ε * #A ∧
       ∀ s ∈ S, (#((s • A) ∆ A) : ℝ) < ε * #A := by
   let δ : ℝ := min (ε / (16 * (#S + 1))) (1 / 8)
@@ -776,7 +782,7 @@ theorem exists_normal_finiteIndex_transversal_foelner {Γ : Type*} [Group Γ]
         _ = Fintype.card (Γ ⧸ N) := add_comm #W #U₀ ▸ card_sdiff_add_card_eq_card (subset_univ W)
     · calc Fintype.card (Γ ⧸ N) = #(A.image π) := by rw [hA_image_univ, card_univ]
         _ ≤ #A := card_image_le
-  have hA_bij : Function.Bijective (fun a : A ↦ ((a.1 : Γ) : Γ ⧸ N)) := by
+  have hA_bij : Function.Bijective (fun a : A ↦ ((a.val : Γ) : Γ ⧸ N)) := by
     refine (Fintype.bijective_iff_surjective_and_card _).mpr
       ⟨fun q ↦ ?_, by rw [Fintype.card_coe, hA_card]⟩
     obtain ⟨a, ha, rfl⟩ := mem_image.mp (hA_image_univ ▸ mem_univ q)
@@ -901,7 +907,7 @@ theorem exists_normal_finiteIndex_transversal_foelner_of_amenable {Γ : Type*} [
     (M : Subgroup Γ) [M.Normal] [M.FiniteIndex] :
     ∃ (N : Subgroup Γ) (A : Finset Γ),
       N.Normal ∧ N.FiniteIndex ∧ N ≤ M ∧
-      Function.Bijective (fun a : A ↦ ((a.1 : Γ) : Γ ⧸ N)) ∧
+      Function.Bijective (fun a : A ↦ ((a.val : Γ) : Γ ⧸ N)) ∧
       (#((S * A) \ A) : ℝ) < ε * #A ∧
       ∀ s ∈ S, (#((s • A) ∆ A) : ℝ) < ε * #A :=
   exists_normal_finiteIndex_transversal_foelner TauCeti.Amenable.hasFoelnerSets S hε M
@@ -915,7 +921,7 @@ theorem exists_proper_normal_finiteIndex_transversal_foelner_of_infinite {Γ : T
     (S : Finset Γ) {ε : ℝ} (hε : 0 < ε) (M : Subgroup Γ) [M.Normal] [M.FiniteIndex] :
     ∃ (N : Subgroup Γ) (A : Finset Γ),
       N.Normal ∧ N.FiniteIndex ∧ N < M ∧
-      Function.Bijective (fun a : A ↦ ((a.1 : Γ) : Γ ⧸ N)) ∧
+      Function.Bijective (fun a : A ↦ ((a.val : Γ) : Γ ⧸ N)) ∧
       (#((S * A) \ A) : ℝ) < ε * #A ∧
       ∀ s ∈ S, (#((s • A) ∆ A) : ℝ) < ε * #A := by
   have hM_inf : Infinite M := by
@@ -943,7 +949,7 @@ theorem exists_proper_normal_finiteIndex_transversal_foelner_of_infinite_amenabl
     (S : Finset Γ) {ε : ℝ} (hε : 0 < ε) (M : Subgroup Γ) [M.Normal] [M.FiniteIndex] :
     ∃ (N : Subgroup Γ) (A : Finset Γ),
       N.Normal ∧ N.FiniteIndex ∧ N < M ∧
-      Function.Bijective (fun a : A ↦ ((a.1 : Γ) : Γ ⧸ N)) ∧
+      Function.Bijective (fun a : A ↦ ((a.val : Γ) : Γ ⧸ N)) ∧
       (#((S * A) \ A) : ℝ) < ε * #A ∧
       ∀ s ∈ S, (#((s • A) ∆ A) : ℝ) < ε * #A :=
   exists_proper_normal_finiteIndex_transversal_foelner_of_infinite
@@ -959,7 +965,7 @@ theorem exists_normal_finiteIndex_index_ge_transversal_foelner_of_infinite {Γ :
     (S : Finset Γ) {ε : ℝ} (hε : 0 < ε) (M : Subgroup Γ) [M.Normal] [M.FiniteIndex] (K : ℕ) :
     ∃ (N : Subgroup Γ) (A : Finset Γ),
       N.Normal ∧ N.FiniteIndex ∧ N ≤ M ∧ K ≤ N.index ∧
-      Function.Bijective (fun a : A ↦ ((a.1 : Γ) : Γ ⧸ N)) ∧
+      Function.Bijective (fun a : A ↦ ((a.val : Γ) : Γ ⧸ N)) ∧
       (#((S * A) \ A) : ℝ) < ε * #A ∧
       ∀ s ∈ S, (#((s • A) ∆ A) : ℝ) < ε * #A := by
   have hstep : ∀ k : ℕ, ∃ L : Subgroup Γ, L.Normal ∧ L.FiniteIndex ∧ L ≤ M ∧ k ≤ L.index := by

@@ -463,7 +463,7 @@ lemma volume_inter_ball_le_of_not_mem_maxSuperlevel {F : Set ℝ} (hF : Measurab
   have hball_fin : volume (ball y r) ≠ ⊤ := by
     rw [Real.volume_ball]; exact ENNReal.ofReal_ne_top
   have hlint := TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction
-    (μ := volume) (f := F.indicator (1 : ℝ → ℝ)) hr hball_fin
+    (μ := volume) (f := F.indicator (1 : ℝ → ℝ)) hball_fin
   have hlhs : ∫⁻ x in ball y r, ‖F.indicator (1 : ℝ → ℝ) x‖ₑ = volume (F ∩ ball y r) := by
     have hfun : (fun x => ‖F.indicator (1 : ℝ → ℝ) x‖ₑ) =
         F.indicator (fun _ => (1 : ℝ≥0∞)) := by

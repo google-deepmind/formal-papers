@@ -22,6 +22,11 @@ and defines the open McKay–Radziszowski conjecture `SimpleGraph.McKayRadziszow
 - `SimpleGraph.cliqueRamsey_le_iff_ramseyMultiplicity_pos`: `cliqueRamsey k k ≤ n` iff
   `0 < ramseyMultiplicity (⊤ : SimpleGraph (Fin k)) n`.
 - `SimpleGraph.McKayRadziszowskiConjecture`: the open conjecture `cliqueRamsey 5 5 = 43`.
+
+## References
+
+* Lachlan Ge, Yasiru Jayasooriya, Alex Qiu, Michael Sun, Victor Yuan, *Study of Exoo's Lower
+  Bound for Ramsey number $R(5,5)$*, arXiv:2212.12630 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -27,6 +27,11 @@ This module develops Type-II and complex Hadamard matrix constructions under sta
 4. **Bose–Mesner criteria and witnesses**: `typeII_sum_adj_iff`,
    `isHadamard_of_typeII_sum_adj_of_norm_eq_one`, and `exists_smul_isHadamard_of_typeII_sum_adj`
    in `IsSymmAssociationScheme.IsPrimitiveIdempotentBasis`, plus concrete witnesses.
+
+## References
+
+* Takuya Ikuta, Akihiro Munemasa, *Complex Hadamard matrices attached to even orthogonal schemes
+  of class 4*, arXiv:1612.00926 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section

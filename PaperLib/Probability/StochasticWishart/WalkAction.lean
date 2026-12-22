@@ -25,6 +25,11 @@ Shared cyclic-shift, reversal, label-transport, and head-contraction operations 
 * `ProbabilityTheory.BipartiteClosedWalk.shift`, `reverse`, `map`, `dropHead`.
 * `ProbabilityTheory.BipartiteClosedWalk.rowFinset`, `colFinset`,
   `card_vertexFinset_eq_rowFinset_add_colFinset`, `card_filter_evenEdge_eq_oddEdge_of_bridge`.
+
+## References
+
+* Jeffrey Kuan, Zhengye Zhou, *Three-dimensional Gaussian fluctuations of spectra of overlapping
+  stochastic Wishart matrices*, arXiv:2112.13728 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -40,30 +45,30 @@ variable {R C R' C' : Type*} {p r : ℕ}
 section IndexOps
 
 /-- Cyclic index addition on `Fin p`. -/
-def addIdx {p : ℕ} (s t : Fin p) : Fin p := ⟨(s.1 + t.1) % p, Nat.mod_lt _ t.pos⟩
+def addIdx {p : ℕ} (s t : Fin p) : Fin p := ⟨(s.val + t.val) % p, Nat.mod_lt _ t.pos⟩
 
 /-- Cyclic index negation on `Fin p`. -/
-def negIdx {p : ℕ} (s : Fin p) : Fin p := ⟨(p - s.1) % p, Nat.mod_lt _ s.pos⟩
+def negIdx {p : ℕ} (s : Fin p) : Fin p := ⟨(p - s.val) % p, Nat.mod_lt _ s.pos⟩
 
 /-- Reversal index `r - 1 - k` on `Fin r`. -/
-def revIdx {r : ℕ} (k : Fin r) : Fin r := ⟨r - 1 - k.1, by omega⟩
+def revIdx {r : ℕ} (k : Fin r) : Fin r := ⟨r - 1 - k.val, by omega⟩
 
 @[simp, grind =]
-lemma val_addIdx {p : ℕ} (s t : Fin p) : (addIdx s t).1 = (s.1 + t.1) % p := rfl
+lemma val_addIdx {p : ℕ} (s t : Fin p) : (addIdx s t).val = (s.val + t.val) % p := rfl
 
 @[simp, grind =]
-lemma val_negIdx {p : ℕ} (s : Fin p) : (negIdx s).1 = (p - s.1) % p := rfl
+lemma val_negIdx {p : ℕ} (s : Fin p) : (negIdx s).val = (p - s.val) % p := rfl
 
 @[simp, grind =]
-lemma val_revIdx {r : ℕ} (k : Fin r) : (revIdx k).1 = r - 1 - k.1 := rfl
+lemma val_revIdx {r : ℕ} (k : Fin r) : (revIdx k).val = r - 1 - k.val := rfl
 
 @[simp]
 lemma addIdx_zero {p : ℕ} (s : Fin p) : addIdx s ⟨0, s.pos⟩ = s := by
-  ext; simp [Nat.mod_eq_of_lt s.2]
+  ext; simp [Nat.mod_eq_of_lt s.isLt]
 
 @[simp]
 lemma zero_addIdx {p : ℕ} (t : Fin p) : addIdx ⟨0, t.pos⟩ t = t := by
-  ext; simp [Nat.mod_eq_of_lt t.2]
+  ext; simp [Nat.mod_eq_of_lt t.isLt]
 
 lemma addIdx_assoc {p : ℕ} (a b c : Fin p) :
     addIdx (addIdx a b) c = addIdx a (addIdx b c) := by
@@ -71,20 +76,20 @@ lemma addIdx_assoc {p : ℕ} (a b c : Fin p) :
 
 @[simp]
 lemma addIdx_negIdx {p : ℕ} (s : Fin p) : addIdx s (negIdx s) = ⟨0, s.pos⟩ := by
-  ext; have hs := s.2; simp only [val_addIdx, val_negIdx, Nat.add_mod_mod]
+  ext; have hs := s.isLt; simp only [val_addIdx, val_negIdx, Nat.add_mod_mod]
   rw [Nat.add_sub_cancel' hs.le, Nat.mod_self]
 
 @[simp]
 lemma negIdx_addIdx {p : ℕ} (s : Fin p) : addIdx (negIdx s) s = ⟨0, s.pos⟩ := by
-  ext; have hs := s.2; simp only [val_addIdx, val_negIdx, Nat.mod_add_mod]
+  ext; have hs := s.isLt; simp only [val_addIdx, val_negIdx, Nat.mod_add_mod]
   rw [Nat.sub_add_cancel hs.le, Nat.mod_self]
 
 @[simp]
 lemma negIdx_negIdx {p : ℕ} (s : Fin p) : negIdx (negIdx s) = s := by
-  ext; have hs := s.2
-  by_cases hs0 : s.1 = 0
+  ext; have hs := s.isLt
+  by_cases hs0 : s.val = 0
   · simp [val_negIdx, hs0]
-  · have hlt : p - s.1 < p := by omega
+  · have hlt : p - s.val < p := by omega
     rw [val_negIdx, val_negIdx, Nat.mod_eq_of_lt hlt, Nat.mod_eq_of_lt (by omega)]; omega
 
 lemma negIdx_injective {p : ℕ} : Function.Injective (negIdx (p := p)) :=
@@ -114,7 +119,7 @@ lemma addIdxEquiv_symm_apply {p : ℕ} (s t : Fin p) :
 
 @[simp]
 lemma revIdx_revIdx {r : ℕ} (k : Fin r) : revIdx (revIdx k) = k := by
-  ext; have hk := k.2; simp only [val_revIdx]; omega
+  ext; have hk := k.isLt; simp only [val_revIdx]; omega
 
 lemma revIdx_injective {r : ℕ} : Function.Injective (revIdx (r := r)) :=
   Function.LeftInverse.injective revIdx_revIdx
@@ -185,18 +190,18 @@ lemma shift_oddEdge (w : BipartiteClosedWalk R C p) (s t : Fin p) :
   simp only [oddEdge_apply, shift_row, shift_col, addIdx_nextIdx]
 
 private lemma div_two_add_two_mul_mod {p : ℕ} (k : Fin (2 * p)) (s : Fin p) :
-    (k.1 + 2 * s.1) % (2 * p) / 2 = (s.1 + k.1 / 2) % p := by
+    (k.val + 2 * s.val) % (2 * p) / 2 = (s.val + k.val / 2) % p := by
   rw [Nat.mod_mul_right_div_self, Nat.add_mul_div_left _ _ zero_lt_two, Nat.add_comm]
 
 @[simp, grind =]
 lemma shift_edgeAt (w : BipartiteClosedWalk R C p) (s : Fin p) (k : Fin (2 * p)) :
     (w.shift s).edgeAt k =
-      w.edgeAt ⟨(k.1 + 2 * s.1) % (2 * p), Nat.mod_lt _ (Nat.zero_lt_of_lt k.2)⟩ := by
-  have hpar : (k.1 + 2 * s.1) % (2 * p) % 2 = k.1 % 2 := by
+      w.edgeAt ⟨(k.val + 2 * s.val) % (2 * p), Nat.mod_lt _ (Nat.zero_lt_of_lt k.isLt)⟩ := by
+  have hpar : (k.val + 2 * s.val) % (2 * p) % 2 = k.val % 2 := by
     have h2 : 2 ∣ 2 * p := ⟨p, rfl⟩
     rw [Nat.mod_mod_of_dvd _ h2, Nat.add_mul_mod_self_left]
   rw [edgeAt_def, edgeAt_def, hpar]
-  by_cases h : k.1 % 2 = 0
+  by_cases h : k.val % 2 = 0
   · rw [ite_eq_left h, ite_eq_left h, shift_evenEdge]
     congr 1; ext; exact (div_two_add_two_mul_mod k s).symm
   · rw [ite_eq_right h, ite_eq_right h, shift_oddEdge]
@@ -279,18 +284,18 @@ lemma reverse_col_zero (c : BipartiteClosedWalk R C r) (hr : 0 < r) :
 
 private lemma negIdx_nextIdx_eq_revIdx {r : ℕ} (k : Fin r) :
     negIdx (nextIdx k) = revIdx k := by
-  ext; have hk := k.2; simp only [val_negIdx, val_nextIdx, val_revIdx]
-  by_cases h : k.1 + 1 < r
+  ext; have hk := k.isLt; simp only [val_negIdx, val_nextIdx, val_revIdx]
+  by_cases h : k.val + 1 < r
   · rw [Nat.mod_eq_of_lt h, Nat.mod_eq_of_lt (by omega)]; omega
-  · have htop : k.1 + 1 = r := by omega
+  · have htop : k.val + 1 = r := by omega
     rw [htop, Nat.mod_self, Nat.sub_zero, Nat.mod_self]; omega
 
 private lemma nextIdx_revIdx_eq_negIdx {r : ℕ} (k : Fin r) :
     nextIdx (revIdx k) = negIdx k := by
-  ext; have hk := k.2; simp only [val_nextIdx, val_revIdx, val_negIdx]
-  by_cases hk0 : k.1 = 0
+  ext; have hk := k.isLt; simp only [val_nextIdx, val_revIdx, val_negIdx]
+  by_cases hk0 : k.val = 0
   · simp [hk0, Nat.sub_add_cancel k.pos]
-  · rw [show r - 1 - k.1 + 1 = r - k.1 by omega]
+  · rw [show r - 1 - k.val + 1 = r - k.val by omega]
 
 lemma reverse_evenEdge (c : BipartiteClosedWalk R C r) (k : Fin r) :
     c.reverse.evenEdge k = c.oddEdge (revIdx k) := by
@@ -302,14 +307,14 @@ lemma reverse_oddEdge (c : BipartiteClosedWalk R C r) (k : Fin r) :
 
 @[simp, grind =]
 lemma reverse_edgeAt (c : BipartiteClosedWalk R C r) (k : Fin (2 * r)) :
-    c.reverse.edgeAt k = c.edgeAt ⟨2 * r - 1 - k.1, by omega⟩ := by
-  have hk := k.2
+    c.reverse.edgeAt k = c.edgeAt ⟨2 * r - 1 - k.val, by omega⟩ := by
+  have hk := k.isLt
   simp only [edgeAt_def]
-  by_cases hpar : k.1 % 2 = 0
-  · have hpar' : (2 * r - 1 - k.1) % 2 ≠ 0 := by omega
+  by_cases hpar : k.val % 2 = 0
+  · have hpar' : (2 * r - 1 - k.val) % 2 ≠ 0 := by omega
     rw [ite_eq_left hpar, ite_eq_right hpar', reverse_evenEdge]
     congr 1; ext; simp only [val_revIdx]; omega
-  · have hpar' : (2 * r - 1 - k.1) % 2 = 0 := by omega
+  · have hpar' : (2 * r - 1 - k.val) % 2 = 0 := by omega
     rw [ite_eq_right hpar, ite_eq_left hpar', reverse_oddEdge]
     congr 1; ext; simp only [val_revIdx]; omega
 

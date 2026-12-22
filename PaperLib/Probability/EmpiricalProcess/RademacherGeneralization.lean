@@ -40,7 +40,7 @@ theory under standard Lean axioms:
   `ProbabilityTheory.hasSubgaussianMGF_empiricalRademacherComplexity_sub_population`,
   `ProbabilityTheory.measureReal_population_sub_empiricalRademacherComplexity_ge_le`,
   `ProbabilityTheory.measureReal_forall_integral_sub_empiricalExpectation_le_empiricalRademacher_ge`
-  : McDiarmid concentration of empirical Rademacher complexity and the one-sided empirical-
+: McDiarmid concentration of empirical Rademacher complexity and the one-sided empirical-
   Rademacher PAC generalization bound.
 - `ProbabilityTheory.coveringNumber_toEmpiricalL2_lt_top`,
   `ProbabilityTheory.empiricalRademacherComplexity_le_dudley_empiricalL2_envelope`,
@@ -54,16 +54,22 @@ theory under standard Lean axioms:
 
 ## Source correspondence
 
-- `\label{sec:ep-rad-gen}` / `\label{thm:ep-rad-gen-contraction}`: coordinate-dependent contraction
+- /: coordinate-dependent contraction
   (Mohri, Rostamizadeh, and Talwalkar, *Foundations of Machine Learning*, 2nd ed., MIT Press, 2018).
-- `\label{def:ep-rad-gen-affine}`, `\label{thm:ep-rad-gen-affine}`: affine-layer Rademacher
+-: affine-layer Rademacher
   progression (Bartlett and Mendelson, *J. Mach. Learn. Res.* 3 (2002), 463–482).
-- `\label{thm:ep-rad-gen-pac}`: McDiarmid concentration of empirical Rademacher complexity and
+- McDiarmid concentration of empirical Rademacher complexity and
   one-sided empirical-Rademacher PAC bound (Mohri, Rostamizadeh, and Talwalkar, 2018).
-- `\label{thm:ep-rad-gen-dudley}`: truncated empirical-$L^2$ Dudley entropy integral bound
+- truncated empirical-$L^2$ Dudley entropy integral bound
   (Dudley, *Uniform Central Limit Theorems*, Cambridge Univ. Press, 1999; Vershynin, *High-
   Dimensional Probability*, Cambridge Univ. Press, 2018).
-- `\label{prop:ep-rad-gen-witness}`: active `[0, 1]`-valued parametric witness on $\mathbb{R}$.
+- active `[0, 1]`-valued parametric witness on $\mathbb{R}$.
+
+## References
+
+* Matthias C. Caro, Elies Gil-Fuster, Johannes Jakob Meyer, Jens Eisert, Ryan Sweke,
+  *Encoding-dependent generalization bounds for parametrized quantum circuits*, arXiv:2106.03880
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -752,7 +758,7 @@ theorem coveringNumber_toEmpiricalL2_lt_top {α : Type*} {n : ℕ} (hn : 0 < n)
     (isCompact_closedBall (0 : Fin n → ℝ) (√(n : ℝ) * γ₀)).totallyBounded.subset hsub_ball
   have hβ_pos : (0 : ℝ≥0∞) < (β : ℝ≥0∞) := ENNReal.coe_pos.mpr hβ
   obtain ⟨W, hW_sub, hW_fin, hW_cov⟩ := EMetric.totallyBounded_iff'.mp htb (β : ℝ≥0∞) hβ_pos
-  choose liftG hlift_mem hlift_eq using fun w : W ↦ hW_sub w.2
+  choose liftG hlift_mem hlift_eq using fun w : W ↦ hW_sub w.property
   let C : Set (EmpiricalL2 x) := Set.range fun w : W ↦ toEmpiricalL2 x (liftG w)
   have hC_sub : C ⊆ toEmpiricalL2 x '' 𝒢 := by
     rintro _ ⟨w, rfl⟩
@@ -766,7 +772,7 @@ theorem coveringNumber_toEmpiricalL2_lt_top {α : Type*} {n : ℕ} (hn : 0 < n)
     refine Set.mem_iUnion₂.mpr ⟨toEmpiricalL2 x (liftG ⟨w, hwW⟩), ⟨⟨w, hwW⟩, rfl⟩, ?_⟩
     rw [Metric.mem_closedBall, dist_toEmpiricalL2]
     have hdist_w : dist (ψ g) w ≤ (β : ℝ) := by
-      rw [Metric.mem_eball, edist_nndist] at hgw
+      rw [Metric.mem_eball, eDist_nnDist] at hgw
       exact NNReal.coe_le_coe.mpr (ENNReal.coe_le_coe.mp hgw.le)
     refine (empiricalL2Dist_le_pi_dist hn x g (liftG ⟨w, hwW⟩)).trans ?_
     change dist (ψ g) (ψ (liftG ⟨w, hwW⟩)) ≤ (β : ℝ)

@@ -52,6 +52,11 @@ and its $L^1$ stopping-interval forms on bounded intervals (`MeasureTheory.IsBou
 * `MeasureTheory.exists_nonempty_risingSun_subintervals_Ioo_zero_one`,
   `MeasureTheory.not_exists_risingSun_of_lt_setAverage`: concrete nontrivial witness on $(0, 1)$ and
   impossibility of exact-average decompositions when $\fint_I g > a$.
+
+## References
+
+* Chao Zhang, *Sharp constants in the one-sided John-Nirenberg inequality for functions of
+  bounded lower oscillation*, arXiv:2608.10892 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -632,9 +637,9 @@ theorem exists_risingSun_indexed {I : Set ℝ} (hI : IsBoundedInterval I)
       {x ∈ I | a < g x} ≤ᵐ[volume] ⋃ j : ι, J j := by
   obtain ⟨S, hS_count, hS_disj, hS_props, hae_comp, hae_cov⟩ :=
     exists_risingSun_subintervals hI hg ha
-  refine ⟨↥S, hS_count.to_subtype, Subtype.val, ?_, fun j ↦ hS_props j.1 j.2, ?_, ?_⟩
+  refine ⟨↥S, hS_count.to_subtype, Subtype.val, ?_, fun j ↦ hS_props j.val j.property, ?_, ?_⟩
   · intro j₁ j₂ hne
-    exact hS_disj j₁.2 j₂.2 (Subtype.coe_ne_coe.mpr hne)
+    exact hS_disj j₁.property j₂.property (Subtype.coe_ne_coe.mpr hne)
   · rwa [← sUnion_eq_iUnion]
   · rwa [← sUnion_eq_iUnion]
 
@@ -689,22 +694,22 @@ theorem setAverage_le_of_disjoint_setIntegral_le {I : Set ℝ} (hI : IsBoundedIn
   obtain ⟨_, _, _, _, _, _, _, hI_lt_top⟩ := hI.exists_ball_ae_eq
   let h : ℝ → ℝ := fun x ↦ g x - a
   have hh_int : IntegrableOn h I volume := hg.sub (integrableOn_const hI_lt_top.ne)
-  have hJ_meas : ∀ j : ↥S, MeasurableSet j.1 := fun j ↦ (hS j.1 j.2).1
+  have hJ_meas : ∀ j : ↥S, MeasurableSet j.val := fun j ↦ (hS j.val j.property).1
   have hdisj_sub : Pairwise (Disjoint on (Subtype.val : ↥S → Set ℝ)) :=
-    fun j₁ j₂ hne ↦ hdisj j₁.2 j₂.2 (Subtype.coe_ne_coe.mpr hne)
+    fun j₁ j₂ hne ↦ hdisj j₁.property j₂.property (Subtype.coe_ne_coe.mpr hne)
   have hU_meas : MeasurableSet (⋃₀ S) := by
     rw [sUnion_eq_iUnion]
     exact MeasurableSet.iUnion hJ_meas
   have hU_sub : ⋃₀ S ⊆ I := sUnion_subset fun J hJ ↦ (hS J hJ).2.1
-  have hhasSum : HasSum (fun j : ↥S ↦ ∫ x in j.1, h x) (∫ x in ⋃₀ S, h x) := by
+  have hhasSum : HasSum (fun j : ↥S ↦ ∫ x in j.val, h x) (∫ x in ⋃₀ S, h x) := by
     rw [sUnion_eq_iUnion]
     exact hasSum_integral_iUnion hJ_meas hdisj_sub (hh_int.mono_set (sUnion_eq_iUnion ▸ hU_sub))
-  have hterm_nonpos : ∀ j : ↥S, ∫ x in j.1, h x ≤ 0 := by
+  have hterm_nonpos : ∀ j : ↥S, ∫ x in j.val, h x ≤ 0 := by
     intro j
-    have hj_lt_top : volume j.1 < ∞ := (measure_mono (hS j.1 j.2).2.1).trans_lt hI_lt_top
-    rw [integral_sub (hg.mono_set (hS j.1 j.2).2.1) (integrableOn_const hj_lt_top.ne),
+    have hj_lt_top : volume j.val < ∞ := (measure_mono (hS j.val j.property).2.1).trans_lt hI_lt_top
+    rw [integral_sub (hg.mono_set (hS j.val j.property).2.1) (integrableOn_const hj_lt_top.ne),
       setIntegral_const, smul_eq_mul]
-    linarith [(hS j.1 j.2).2.2]
+    linarith [(hS j.val j.property).2.2]
   have hint_U_nonpos : ∫ x in ⋃₀ S, h x ≤ 0 :=
     hasSum_le hterm_nonpos hhasSum hasSum_zero
   have hint_diff_nonpos : ∫ x in I \ ⋃₀ S, h x ≤ 0 := by
@@ -809,25 +814,25 @@ theorem exists_risingSun_unconditional {I : Set ℝ} (hI : IsBoundedInterval I)
     fun hnonneg ha_pos ↦ ?_⟩
   have : Countable ↥S := hS_count.to_subtype
   have hdisj_sub : Pairwise (Disjoint on (Subtype.val : ↥S → Set ℝ)) :=
-    fun j₁ j₂ hne ↦ hS_disj j₁.2 j₂.2 (Subtype.coe_ne_coe.mpr hne)
-  have hJ_meas : ∀ j : ↥S, MeasurableSet j.1 := fun j ↦ by
-    obtain ⟨_, _, _, _, _, _, hJI, _, _, _⟩ := hS_int j.1 j.2
+    fun j₁ j₂ hne ↦ hS_disj j₁.property j₂.property (Subtype.coe_ne_coe.mpr hne)
+  have hJ_meas : ∀ j : ↥S, MeasurableSet j.val := fun j ↦ by
+    obtain ⟨_, _, _, _, _, _, hJI, _, _, _⟩ := hS_int j.val j.property
     exact measurableSet_of_isBoundedInterval hJI
   have hE_sub_I : E ⊆ I := hE_sub_Ioo.trans hlo
   obtain ⟨_, _, _, _, _, _, _, hI_lt_top⟩ := hI.exists_ball_ae_eq
   have hE_lt_top : volume E < ∞ := (measure_mono hE_sub_I).trans_lt hI_lt_top
-  have hvol_E : volume.real E = ∑' j : ↥S, volume.real j.1 := by
+  have hvol_E : volume.real E = ∑' j : ↥S, volume.real j.val := by
     rw [← hS_sUnion, sUnion_eq_iUnion]
     exact volumeReal_iUnion_eq_tsum hJ_meas hdisj_sub
       (sUnion_eq_iUnion ▸ hS_sUnion.symm ▸ hE_lt_top)
-  have hhasSum_int : HasSum (fun j : ↥S ↦ ∫ x in j.1, g x) (∫ x in E, g x) := by
+  have hhasSum_int : HasSum (fun j : ↥S ↦ ∫ x in j.val, g x) (∫ x in E, g x) := by
     rw [← hS_sUnion, sUnion_eq_iUnion]
     exact hasSum_integral_iUnion hJ_meas hdisj_sub
       (hg.mono_set (sUnion_eq_iUnion ▸ hS_sUnion.symm ▸ hE_sub_I))
-  have hhasSum_one : HasSum (fun j : ↥S ↦ a * volume.real j.1) (a * volume.real E) := by
+  have hhasSum_one : HasSum (fun j : ↥S ↦ a * volume.real j.val) (a * volume.real E) := by
     have h1 : ∀ s : Set ℝ, ∫ _ : ℝ in s, (1 : ℝ) = volume.real s := fun s ↦ by
       rw [setIntegral_const, smul_eq_mul, mul_one]
-    have hsum1 : HasSum (fun j : ↥S ↦ volume.real j.1) (volume.real E) := by
+    have hsum1 : HasSum (fun j : ↥S ↦ volume.real j.val) (volume.real E) := by
       simp_rw [← h1]
       rw [← hS_sUnion, sUnion_eq_iUnion]
       exact hasSum_integral_iUnion hJ_meas hdisj_sub
@@ -835,7 +840,7 @@ theorem exists_risingSun_unconditional {I : Set ℝ} (hI : IsBoundedInterval I)
     exact hsum1.mul_left a
   have haE_le_intE : a * volume.real E ≤ ∫ x in E, g x := by
     refine hasSum_le (fun j ↦ ?_) hhasSum_one hhasSum_int
-    obtain ⟨_, _, _, _, _, _, hJI, _, havg_ge, _⟩ := hS_int j.1 j.2
+    obtain ⟨_, _, _, _, _, _, hJI, _, havg_ge, _⟩ := hS_int j.val j.property
     rw [setIntegral_eq_volumeReal_mul_setAverage hJI g, mul_comm]
     exact mul_le_mul_of_nonneg_left havg_ge measureReal_nonneg
   have hnonneg_diff : 0 ≤ ∫ x in I \ E, g x :=
@@ -913,17 +918,20 @@ theorem exists_nonempty_risingSun_subintervals_Ioo_zero_one :
     have hnonneg : 0 ≤ᵐ[volume.restrict (Ioo (0 : ℝ) 1)] g :=
       ae_of_all _ fun x ↦ indicator_nonneg (fun _ _ ↦ by norm_num) x
     have hdisj_sub : Pairwise (Disjoint on (Subtype.val : ↥S → Set ℝ)) :=
-      fun j₁ j₂ hne ↦ hS_disj j₁.2 j₂.2 (Subtype.coe_ne_coe.mpr hne)
+      fun j₁ j₂ hne ↦ hS_disj j₁.property j₂.property (Subtype.coe_ne_coe.mpr hne)
     obtain ⟨_, hbound⟩ := summable_and_mul_tsum_volumeReal_le_of_disjoint_setAverage
       hI hg_int hnonneg zero_lt_one hdisj_sub
-      (fun j ↦ ⟨(hS_props j.1 j.2).1, (hS_props j.1 j.2).2.1, (hS_props j.1 j.2).2.2.2⟩)
-    have hU_lt : volume (⋃ j : ↥S, j.1) < ∞ := by
-      refine (measure_mono (iUnion_subset fun (j : ↥S) ↦ (hS_props j.1 j.2).2.1)).trans_lt ?_
+      (fun j ↦ ⟨(hS_props j.val j.property).1, (hS_props j.val j.property).2.1,
+          (hS_props j.val j.property).2.2.2⟩)
+    have hU_lt : volume (⋃ j : ↥S, j.val) < ∞ := by
+      refine (measure_mono (iUnion_subset fun (j : ↥S) ↦
+          (hS_props j.val j.property).2.1)).trans_lt ?_
       rw [Real.volume_Ioo]
       exact ENNReal.ofReal_lt_top
-    have hvol_sUnion : volume.real (⋃₀ S) = ∑' j : ↥S, volume.real j.1 := by
+    have hvol_sUnion : volume.real (⋃₀ S) = ∑' j : ↥S, volume.real j.val := by
       rw [sUnion_eq_iUnion]
-      exact volumeReal_iUnion_eq_tsum (fun (j : ↥S) ↦ (hS_props j.1 j.2).2.2.1.measurableSet)
+      exact volumeReal_iUnion_eq_tsum (fun (j : ↥S) ↦
+          (hS_props j.val j.property).2.2.1.measurableSet)
         hdisj_sub hU_lt
     linarith [hint_g, hvol_sUnion, hbound]
   exact ⟨hg_int, havg_g, S, hS_ne, hS_not_full, hS_count, hS_disj, hS_props, hae_comp, hvol_le⟩

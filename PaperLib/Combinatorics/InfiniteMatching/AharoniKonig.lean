@@ -16,25 +16,25 @@ vertex-cover numbers, and `2`-uniform graph hypergraphs (`SimpleGraph.toHypergra
 standard Lean axioms both an infinite complete-bipartite base case and the `K₃`
 hypothesis-sharpness counterexample:
 
-1. **Canonical Aharoni–König pillar (`\label{thm:im-aharoni-konig}`)**:
+1. **Canonical Aharoni–König pillar**:
    `SimpleGraph.IsBipartite.exists_isMatching_isVertexCover` asserts that in every bipartite simple
-   graph `G` (of arbitrary cardinality), there exist a matching `M : G.Subgraph` and a vertex cover
-   `C : Set V` of `G` with `C ⊆ M.verts` such that `C` contains precisely one endpoint of every
+   graph `G` (of arbitrary cardinality), there exist a matching `M: G.Subgraph` and a vertex cover
+   `C: Set V` of `G` with `C ⊆ M.verts` such that `C` contains precisely one endpoint of every
    edge of `M`.
-2. **Graph and hypergraph König duality corollaries (`\label{thm:im-aharoni-konig}`,
-   `\label{cor:im-aharoni-konig-hypergraph}`)**:
+2. **Graph and hypergraph König duality corollaries (
+ )**:
    - `SimpleGraph.IsBipartite.exists_isMatching_isVertexCover_singleton_inter`: reformulates the
-     complementary-slackness endpoint selection as `((e : Set V) ∩ C).encard = 1` for every
+     complementary-slackness endpoint selection as `((e: Set V) ∩ C).encard = 1` for every
      `e ∈ M.edgeSet`.
    - `SimpleGraph.IsBipartite.exists_isMatching_vertexCoverNum_eq`: establishes strong cardinal
      duality `C.encard = M.edgeSet.encard` and `G.vertexCoverNum = M.edgeSet.encard` in `ℕ∞`.
    - `SimpleGraph.IsBipartite.exists_toHypergraph_isMatching_isVertexCover` and
      `SimpleGraph.IsBipartite.toHypergraph_vertexCoverNum_eq_matchingNum`: transport Aharoni's
      duality to the `2`-uniform hypergraph `G.toHypergraph`.
-3. **Companions under standard Lean axioms (`\label{subsec:im-konig-duality}`)**:
+3. **Companions under standard Lean axioms**:
    - `SimpleGraph.exists_isMatching_isVertexCover_completeBipartiteGraph_of_equiv`: constructs an
      explicit perfect matching and Aharoni–König vertex cover on `completeBipartiteGraph α β` for
-     any equivalence `φ : α ≃ β` (including infinite types).
+     any equivalence `φ: α ≃ β` (including infinite types).
    - `SimpleGraph.not_exists_isMatching_isVertexCover_selection_completeGraph_fin3`: proves that
      dropping `G.IsBipartite` fails on `completeGraph (Fin 3)` (`K₃`).
 
@@ -47,6 +47,11 @@ hypothesis-sharpness counterexample:
 - `SimpleGraph.IsBipartite.toHypergraph_vertexCoverNum_eq_matchingNum`
 - `SimpleGraph.exists_isMatching_isVertexCover_completeBipartiteGraph_of_equiv`
 - `SimpleGraph.not_exists_isMatching_isVertexCover_selection_completeGraph_fin3`
+
+## References
+
+* Marc Kaufmann, Dominic van der Zypen, *Heritability of K\H{o}nig's Property from finite edge
+  sets*, arXiv:2406.12540 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -65,8 +70,8 @@ private lemma coe_sym2_pair {V : Type u} (u v : V) :
   simp [Set.mem_insert_iff, Set.mem_singleton_iff]
 
 private lemma toEdge_eq_of_mem {V : Type u} {G : SimpleGraph V} {M : G.Subgraph}
-    (hM : M.IsMatching) {e : M.edgeSet} {w : V} (hw : w ∈ (e.1 : Sym2 V)) :
-    hM.toEdge ⟨w, M.mem_verts_of_mem_edge e.2 hw⟩ = e := by
+    (hM : M.IsMatching) {e : M.edgeSet} {w : V} (hw : w ∈ (e.val : Sym2 V)) :
+    hM.toEdge ⟨w, M.mem_verts_of_mem_edge e.property hw⟩ = e := by
   rcases e with ⟨e, he⟩
   induction e using Sym2.ind with
   | _ x y =>
@@ -78,7 +83,7 @@ private lemma toEdge_eq_of_mem {V : Type u} {G : SimpleGraph V} {M : G.Subgraph}
 private lemma encard_edgeSet_le_of_isVertexCover_aux {V : Type u} {G : SimpleGraph V}
     {M : G.Subgraph} {C : Set V} (hM : M.IsMatching) (hC : G.IsVertexCover C) :
     M.edgeSet.encard ≤ C.encard := by
-  have hne : ∀ e : M.edgeSet, ((e.1 : Set V) ∩ C).Nonempty := by
+  have hne : ∀ e : M.edgeSet, ((e.val : Set V) ∩ C).Nonempty := by
     rintro ⟨e, he⟩
     induction e using Sym2.ind with
     | _ u v =>
@@ -89,8 +94,8 @@ private lemma encard_edgeSet_le_of_isVertexCover_aux {V : Type u} {G : SimpleGra
   let f : M.edgeSet → C := fun e ↦ ⟨(hne e).choose, (hne e).choose_spec.2⟩
   have hfinj : Function.Injective f := by
     intro e₁ e₂ heq
-    have hw₁ : (f e₁ : V) ∈ (e₁.1 : Sym2 V) := (hne e₁).choose_spec.1
-    have hw₂ : (f e₁ : V) ∈ (e₂.1 : Sym2 V) := by
+    have hw₁ : (f e₁ : V) ∈ (e₁.val : Sym2 V) := (hne e₁).choose_spec.1
+    have hw₂ : (f e₁ : V) ∈ (e₂.val : Sym2 V) := by
       have hval : (f e₁ : V) = (f e₂ : V) := Subtype.ext_iff.mp heq
       rw [hval]
       exact (hne e₂).choose_spec.1
@@ -107,27 +112,27 @@ private lemma encard_eq_encard_edgeSet_of_sel {V : Type u} {G : SimpleGraph V}
     {M : G.Subgraph} {C : Set V} (hM : M.IsMatching) (hCM : C ⊆ M.verts)
     (hsel : ∀ ⦃u v : V⦄, M.Adj u v → (u ∈ C ↔ v ∉ C)) :
     C.encard = M.edgeSet.encard := by
-  let f : C → M.edgeSet := fun c ↦ hM.toEdge ⟨c.1, hCM c.2⟩
+  let f : C → M.edgeSet := fun c ↦ hM.toEdge ⟨c.val, hCM c.property⟩
   have hbij : Function.Bijective f := by
     constructor
     · intro c₁ c₂ heq
       rcases hfc₁ : f c₁ with ⟨e, he⟩
       have hfc₂ : f c₂ = ⟨e, he⟩ := heq.symm.trans hfc₁
-      have hm₁ : c₁.1 ∈ e := by
-        have h := hM.mem_coe_toEdge (hCM c₁.2)
-        rwa [show hM.toEdge ⟨c₁.1, hCM c₁.2⟩ = f c₁ from rfl, hfc₁] at h
-      have hm₂ : c₂.1 ∈ e := by
-        have h := hM.mem_coe_toEdge (hCM c₂.2)
-        rwa [show hM.toEdge ⟨c₂.1, hCM c₂.2⟩ = f c₂ from rfl, hfc₂] at h
+      have hm₁ : c₁.val ∈ e := by
+        have h := hM.mem_coe_toEdge (hCM c₁.property)
+        rwa [show hM.toEdge ⟨c₁.val, hCM c₁.property⟩ = f c₁ from rfl, hfc₁] at h
+      have hm₂ : c₂.val ∈ e := by
+        have h := hM.mem_coe_toEdge (hCM c₂.property)
+        rwa [show hM.toEdge ⟨c₂.val, hCM c₂.property⟩ = f c₂ from rfl, hfc₂] at h
       induction e using Sym2.ind with
       | _ u v =>
         rw [Subgraph.mem_edgeSet] at he
         rcases Sym2.mem_iff.mp hm₁ with h₁ | h₁ <;> rcases Sym2.mem_iff.mp hm₂ with h₂ | h₂
         · exact Subtype.ext (h₁.trans h₂.symm)
         · exfalso
-          exact ((hsel he).mp (h₁ ▸ c₁.2)) (h₂ ▸ c₂.2)
+          exact ((hsel he).mp (h₁ ▸ c₁.property)) (h₂ ▸ c₂.property)
         · exfalso
-          exact ((hsel he).mp (h₂ ▸ c₂.2)) (h₁ ▸ c₁.2)
+          exact ((hsel he).mp (h₂ ▸ c₂.property)) (h₁ ▸ c₁.property)
         · exact Subtype.ext (h₁.trans h₂.symm)
     · rintro ⟨e, he⟩
       induction e using Sym2.ind with

@@ -2,6 +2,7 @@ module
 
 public import PaperLib.LinearAlgebra.End.RankOne
 public import TauCeti.LinearAlgebra.Charpoly.Projective
+public import TauCeti.LinearAlgebra.Determinant.Projective.Operations
 public import TauCeti.LinearAlgebra.Trace.Projective
 import PaperLib.LinearAlgebra.Projective.DualBasis
 import TauCeti.LinearAlgebra.Charpoly.Comp
@@ -17,10 +18,9 @@ basis, yet carries three canonical splitting-independent endomorphism invariants
 ($P_f(X) = \det^{\mathrm{proj}}(\mathrm{id} - X f)$), and `LinearMap.projectiveTrace`
 ($\mathrm{tr}^{\mathrm{proj}}_M$). Building on `TauCeti` and `RankOne`, this module establishes:
 
-1. **Projective Weinstein–Aronszajn, rectangular cyclicity, direct sums, and degree-one trace**:
+1. **Projective Weinstein–Aronszajn, rectangular cyclicity, and direct sums**:
    `LinearMap.projectiveDet_one_add_comp_comm`, `LinearMap.projectiveDet_one_sub_comp_comm`,
-   `LinearMap.projectiveCharpolyRev_comp_comm`, `LinearMap.projectiveDet_prodMap`, and
-   `LinearMap.projectiveCharpolyRev_prodMap`.
+   `LinearMap.projectiveCharpolyRev_comp_comm`, and `LinearMap.projectiveCharpolyRev_prodMap`.
 2. **Idempotent biproduct splittings and split-extension invariants**:
    for any retraction $\pi : F \to M$ and section $\sigma : M \to F$ with
    $\pi \circ \sigma = \mathrm{id}_M$, the idempotent decomposition of $F$ via
@@ -41,15 +41,11 @@ basis, yet carries three canonical splitting-independent endomorphism invariants
 ## Main declarations
 
 - `LinearMap.projectiveDet_one_add_comp_comm`, `LinearMap.projectiveDet_one_sub_comp_comm`,
-  `LinearMap.projectiveCharpolyRev_comp_comm`, `LinearMap.projectiveDet_prodMap`,
-  `LinearMap.projectiveCharpolyRev_prodMap`,
-  `LinearMap.projectiveCharpolyRev_zero`.
-- `LinearMap.isIdempotentElem_comp_of_comp_eq_id`, `LinearMap.range_comp_of_comp_eq_id`,
-  `LinearMap.ker_comp_of_comp_eq_id`, `LinearMap.isCompl_range_ker_of_comp_eq_id`,
-  `LinearMap.splitProdKerEquiv`, `LinearMap.finite_ker_of_comp_eq_id`,
-  `LinearMap.projective_ker_of_comp_eq_id`, `LinearMap.projectiveTrace_comp_of_comp_eq_id`,
-  `LinearMap.projectiveTrace_splitEnd`, `LinearMap.projectiveDet_splitEnd`,
-  `LinearMap.projectiveCharpolyRev_comp_of_comp_eq_id`,
+  `LinearMap.projectiveCharpolyRev_comp_comm`, `LinearMap.projectiveCharpolyRev_prodMap`.
+- `LinearMap.isCompl_range_ker_of_comp_eq_id`, `LinearMap.splitProdKerEquiv`,
+  `LinearMap.finite_ker_of_comp_eq_id`, `LinearMap.projective_ker_of_comp_eq_id`,
+  `LinearMap.projectiveTrace_comp_of_comp_eq_id`, `LinearMap.projectiveTrace_splitEnd`,
+  `LinearMap.projectiveDet_splitEnd`, `LinearMap.projectiveCharpolyRev_comp_of_comp_eq_id`,
   `LinearMap.projectiveCharpolyRev_splitEnd`, `LinearMap.charpoly_splitEnd`,
   `LinearMap.charpoly_comp_of_comp_eq_id`.
 - `LinearMap.projectiveDet_one_sub_smulRight`, `LinearMap.projectiveDet_one_add_smulRight`,
@@ -131,34 +127,6 @@ theorem projectiveCharpolyRev_comp_comm (f : M →ₗ[R] N) (g : N →ₗ[R] M) 
   rw [h₁, h₂, projectiveDet_one_sub_comp_comm]
 
 /-- On the product of two finitely generated projective $R$-modules $M$ and $N$ (without assuming
-freeness), $\det^{\mathrm{proj}}(f_M \times f_N) = \det^{\mathrm{proj}}(f_M) \cdot
-\det^{\mathrm{proj}}(f_N)$. -/
-@[simp]
-theorem projectiveDet_prodMap (fM : Module.End R M) (fN : Module.End R N) :
-    projectiveDet (fM.prodMap fN) = projectiveDet fM * projectiveDet fN := by
-  have hsplit : fM.prodMap fN =
-      (fM.prodMap (id : Module.End R N)) ∘ₗ ((id : Module.End R M).prodMap fN) := by
-    refine LinearMap.ext fun ⟨x, y⟩ ↦ ?_
-    simp
-  have hleft : projectiveDet (fM.prodMap (id : Module.End R N)) = projectiveDet fM := by
-    have h₁ : fM.prodMap (id : Module.End R N) = 1 + (inl R M N ∘ₗ (fM - 1)) ∘ₗ fst R M N := by
-      refine LinearMap.ext fun ⟨x, y⟩ ↦ ?_
-      simp
-    have h₂ : (1 : Module.End R M) + fst R M N ∘ₗ (inl R M N ∘ₗ (fM - 1)) = fM := by
-      refine LinearMap.ext fun x ↦ ?_
-      simp
-    rw [h₁, projectiveDet_one_add_comp_comm, h₂]
-  have hright : projectiveDet ((id : Module.End R M).prodMap fN) = projectiveDet fN := by
-    have h₁ : (id : Module.End R M).prodMap fN = 1 + (inr R M N ∘ₗ (fN - 1)) ∘ₗ snd R M N := by
-      refine LinearMap.ext fun ⟨x, y⟩ ↦ ?_
-      simp
-    have h₂ : (1 : Module.End R N) + snd R M N ∘ₗ (inr R M N ∘ₗ (fN - 1)) = fN := by
-      refine LinearMap.ext fun y ↦ ?_
-      simp
-    rw [h₁, projectiveDet_one_add_comp_comm, h₂]
-  rw [hsplit, projectiveDet_comp, hleft, hright]
-
-/-- On the product of two finitely generated projective $R$-modules $M$ and $N$ (without assuming
 freeness), $P_{f_M \times f_N}(X) = P_{f_M}(X) \cdot P_{f_N}(X)$. -/
 @[simp]
 theorem projectiveCharpolyRev_prodMap (fM : Module.End R M) (fN : Module.End R N) :
@@ -179,53 +147,9 @@ theorem projectiveCharpolyRev_prodMap (fM : Module.End R M) (fN : Module.End R N
     projectiveCharpolyRev_eq_charpolyRev_toMatrix bN πN σN hN, hcomp,
     toMatrix_prodMap, Matrix.charpolyRev_fromBlocks_zero₁₂]
 
-/-- The reversed characteristic polynomial of the zero endomorphism on a finite projective module is
-$1$. -/
-@[simp]
-theorem projectiveCharpolyRev_zero :
-    projectiveCharpolyRev (0 : Module.End R M) = 1 := by
-  have h1 : (1 - (X : R[X]) • (0 : Module.End R M).baseChange R[X]) = 1 := by
-    refine LinearMap.ext fun x ↦ ?_
-    simp
-  rw [projectiveCharpolyRev_def, h1, map_one]
-
 end WeinsteinAronszajn
 
 /-! ### Split extensions: idempotent biproduct equivalence and projective/free invariants -/
-
-section SplitAddCommMonoid
-
-variable {R M F : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
-  [AddCommMonoid F] [Module R F]
-
-/-- Given $R$-linear maps $\pi : F \to M$ and $\sigma : M \to F$ with $\pi \circ \sigma =
-\mathrm{id}_M$, the composite $e = \sigma \circ \pi \in \mathrm{End}_R(F)$ is idempotent. -/
-theorem isIdempotentElem_comp_of_comp_eq_id {π : F →ₗ[R] M} {σ : M →ₗ[R] F}
-    (h : π ∘ₗ σ = id) :
-    IsIdempotentElem (σ ∘ₗ π : Module.End R F) := by
-  rw [IsIdempotentElem, Module.End.mul_eq_comp, comp_assoc, ← comp_assoc π σ π, h, id_comp]
-
-/-- When $\pi \circ \sigma = \mathrm{id}_M$, the image of $\sigma \circ \pi$ equals the image of
-$\sigma$. -/
-theorem range_comp_of_comp_eq_id {π : F →ₗ[R] M} {σ : M →ₗ[R] F}
-    (h : π ∘ₗ σ = id) :
-    range (σ ∘ₗ π) = range σ := by
-  refine le_antisymm (range_comp_le_range π σ) ?_
-  rintro _ ⟨m, rfl⟩
-  exact ⟨σ m, by simp [← comp_apply π σ, h]⟩
-
-/-- When $\pi \circ \sigma = \mathrm{id}_M$, the kernel of $\sigma \circ \pi$ equals the kernel of
-$\pi$. -/
-theorem ker_comp_of_comp_eq_id {π : F →ₗ[R] M} {σ : M →ₗ[R] F}
-    (h : π ∘ₗ σ = id) :
-    ker (σ ∘ₗ π) = ker π := by
-  refine le_antisymm (fun y hy ↦ ?_) (ker_le_ker_comp π σ)
-  rw [mem_ker, comp_apply] at hy
-  rw [mem_ker]
-  have hπ := congrArg π hy
-  simpa [← comp_apply π σ, h] using hπ
-
-end SplitAddCommMonoid
 
 section SplitAddCommGroup
 
@@ -267,8 +191,8 @@ def splitProdKerEquiv (π : F →ₗ[R] M) (σ : M →ₗ[R] F) (h : π ∘ₗ �
   left_inv p := by
     have hx (m : M) : π (σ m) = m := congr($h m)
     ext
-    · simp [hx, mem_ker.mp p.2.2]
-    · simp only [map_add, hx, mem_ker.mp p.2.2, add_zero]
+    · simp [hx, mem_ker.mp p.2.property]
+    · simp only [map_add, hx, mem_ker.mp p.2.property, add_zero]
       abel
   right_inv y := by
     dsimp only
@@ -309,9 +233,9 @@ theorem splitEnd_comp_splitProdKerEquiv (π : F →ₗ[R] M) (σ : M →ₗ[R] F
       (splitProdKerEquiv π σ h : (M × ker π) →ₗ[R] F) ∘ₗ f.prodMap id := by
   have hx (m : M) : π (σ m) = m := congr($h m)
   refine LinearMap.ext fun ⟨m, z⟩ ↦ ?_
-  simp only [comp_apply, LinearEquiv.coe_coe, splitProdKerEquiv_apply, splitEnd_apply,
+  simp only [comp_apply, LinearEquiv.coe_toLinearMap, splitProdKerEquiv_apply, splitEnd_apply,
     LinearMap.add_apply,
-    LinearMap.sub_apply, _root_.one_apply_eq_self, map_add, hx, mem_ker.mp z.2, map_zero,
+    LinearMap.sub_apply, _root_.one_apply_eq_self, map_add, hx, mem_ker.mp z.property, map_zero,
     prodMap_apply, id_apply]
   abel
 
@@ -322,7 +246,7 @@ theorem comp_splitProdKerEquiv_eq_prodMap_zero (π : F →ₗ[R] M) (σ : M →�
       (splitProdKerEquiv π σ h : (M × ker π) →ₗ[R] F) ∘ₗ f.prodMap (0 : Module.End R (ker π)) := by
   have hx (m : M) : π (σ m) = m := congr($h m)
   refine LinearMap.ext fun ⟨m, z⟩ ↦ ?_
-  simp [hx, mem_ker.mp z.2]
+  simp [hx, mem_ker.mp z.property]
 
 /-- Over any semiring $R$, conjugating $f \times \mathrm{id}_{\ker(\pi)}$ by `splitProdKerEquiv`
 via composition yields `splitEnd π σ h f`. -/
@@ -363,7 +287,7 @@ theorem projective_ker_of_comp_eq_id {π : F →ₗ[R] M} {σ : M →ₗ[R] F} (
     (snd R M (ker π) ∘ₗ (splitProdKerEquiv π σ h).symm.toLinearMap) ?_
   refine LinearMap.ext fun z ↦ ?_
   apply Subtype.ext
-  simp [mem_ker.mp z.2]
+  simp [mem_ker.mp z.property]
 
 end SplitAddCommGroup
 
@@ -595,7 +519,7 @@ theorem det_smulRight_eq_zero (hd : 2 ≤ Module.finrank R M) (φ : M →ₗ[R] 
   have hd0 : Module.finrank R M ≠ 0 := by omega
   have hd1 : Module.finrank R M ≠ 1 := by omega
   have hzero : (1 - C (φ v) * X : R[X]).coeff (Module.finrank R M) = 0 := by
-    rw [coeff_sub, coeff_one, ite_eq_right hd0, coeff_C_mul, coeff_X, ite_eq_right hd1.symm,
+    rw [coeff_sub, coeff_one, ite_eq_right hd0, coeff_C_mul, coeff_X, ite_eq_right hd1,
       mul_zero, sub_zero]
   rw [hzero] at hc
   have hunit : IsUnit ((-1 : R) ^ Module.finrank R M) := isUnit_neg_one.pow _
@@ -670,7 +594,7 @@ theorem not_monic_projectiveCharpolyRev_id_span_one_zero_ratProd :
   have hdeg : p.natDegree ≤ 1 := by
     refine natDegree_le_iff_coeff_eq_zero.mpr fun n hn ↦ ?_
     have hn0 : n ≠ 0 := by omega
-    have hn1 : 1 ≠ n := by omega
+    have hn1 : n ≠ 1 := by omega
     simp [p, coeff_one, hn0, coeff_X, hn1]
   have hc1 : p.coeff 1 = ((-1 : ℚ), (0 : ℚ)) := by
     ext <;> simp [p, coeff_one]

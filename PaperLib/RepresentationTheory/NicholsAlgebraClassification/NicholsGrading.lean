@@ -3,6 +3,8 @@ module
 public import PaperLib.RepresentationTheory.NicholsAlgebraClassification.NicholsQuotient
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 
+import Mathlib.Algebra.Module.Torsion.Field
+
 /-!
 # Right Skew Derivations and Multi-Degree Grading on Nichols Algebras
 
@@ -644,9 +646,9 @@ theorem algebraMapInv_multiDegProj_zero (R I : Type*) [CommSemiring R] (u : Free
   · have hdeg_ne : wordMultiDeg w ≠ 0 := by
       intro h0
       have := congrArg (fun f : I →₀ ℕ ↦ f a) h0
-      rw [wordMultiDeg, hwl, List.map_cons, List.sum_cons, Finsupp.add_apply,
+      rw [wordMultiDeg, hwl, List.map_cons, List.sum_cons, add_apply,
         Finsupp.single_eq_same] at this
-      simp only [Finsupp.zero_apply] at this
+      simp only [zero_apply] at this
       omega
     have haug0 : FreeAlgebra.algebraMapInv (FreeAlgebra.basisFreeMonoid R I w) = 0 := by
       rw [TauCeti.basisFreeMonoid_apply, hwl]
@@ -881,7 +883,7 @@ theorem multiDegProj_rightSkewDeriv (q : Matrix I I R) (k : I) (d : I →₀ ℕ
           rw [← hd'_eq]
           exact multiDegSubmodule_mul R I hι (ih.1 d'' hd'')
       · intro h0
-        rw [wordMultiDeg_ofList_cons, Finsupp.add_apply] at h0
+        rw [wordMultiDeg_ofList_cons, add_apply] at h0
         have hak : a ≠ k := by
           intro h; subst h; simp at h0
         have hwk : wordMultiDeg (FreeMonoid.ofList l) k = 0 := by omega
@@ -1065,9 +1067,9 @@ theorem nicholsMultiDegSubmodule_zero_eq_span_one (q : Matrix I I R) {x : Nichol
   · have hdeg_ne : wordMultiDeg w ≠ 0 := by
       intro h0
       have := congrArg (fun f : I →₀ ℕ ↦ f a) h0
-      rw [wordMultiDeg, hwl, List.map_cons, List.sum_cons, Finsupp.add_apply,
+      rw [wordMultiDeg, hwl, List.map_cons, List.sum_cons, add_apply,
         Finsupp.single_eq_same] at this
-      simp only [Finsupp.zero_apply] at this
+      simp only [zero_apply] at this
       omega
     have haug0 : FreeAlgebra.algebraMapInv (FreeAlgebra.basisFreeMonoid R I w) = 0 := by
       rw [TauCeti.basisFreeMonoid_apply, hwl]
@@ -1134,12 +1136,12 @@ theorem nicholsSupport_finite {K : Type*} [Field K] (q : Matrix I I K)
     (hfin : Module.Finite K (NicholsAlgebra q)) : (nicholsSupport q).Finite := by
   classical
   have hv : ∀ d : nicholsSupport q, ∃ x : NicholsAlgebra q,
-      x ∈ nicholsMultiDegSubmodule q d.1 ∧ x ≠ 0 :=
-    fun d ↦ (mem_nicholsSupport_iff q d.1).mp d.2
+      x ∈ nicholsMultiDegSubmodule q d.val ∧ x ≠ 0 :=
+    fun d ↦ (mem_nicholsSupport_iff q d.val).mp d.property
   choose v hv_mem hv_ne using hv
   have hli : LinearIndependent K v :=
     linearIndependent_of_mem_nicholsMultiDeg q Subtype.val_injective hv_mem hv_ne
-  exact Set.finite_coe_iff.mp (Cardinal.lt_aleph0_iff_finite.mp hli.lt_aleph0_of_finite)
+  exact Set.finite_coe_iff.mp (Cardinal.mk_lt_aleph0_iff.mp hli.lt_aleph0_of_finite)
 
 end NicholsMultiDegree
 

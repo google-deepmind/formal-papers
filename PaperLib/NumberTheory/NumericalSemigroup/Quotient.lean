@@ -33,6 +33,11 @@ and root-of-unity multisection identities, and the quotient numerical semigroup
   `AddSubmonoid.mul_aperyMin_numericalQuotient`,
   `AddSubmonoid.numericalGenus_numericalQuotient_eq_sum_aperyMin`: root-of-unity and rational
   Apéry formulas for the genus of `S / d`, verified on `⟨3, 5⟩ / 2` and `⟨3, 5⟩ / 4`.
+
+## References
+
+* Gennadiy Ilyuta, *Numerical semigroups, Dedekind sums and Alexander polynomials of torus
+  knots*, arXiv:2112.14098 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

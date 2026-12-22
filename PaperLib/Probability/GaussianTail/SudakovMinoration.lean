@@ -228,7 +228,7 @@ theorem half_mul_one_sub_exp_le_integral_sup'_pi_gaussianReal {t : ℝ} (ht : 0 
       Real.exp (-((Fintype.card I - 1 : ℕ) : ℝ) * gaussianQ t) :=
     (pow_le_pow_left₀ (by linarith [gaussianQ_lt_one t])
       (Real.one_sub_le_exp_neg (gaussianQ t)) _).trans_eq <| by
-        rw [← Real.exp_nat_mul]; congr 1; ring
+        rw [← exp_natCast_mul]; congr 1; ring
   exact (mul_le_mul_of_nonneg_left (by linarith) (by linarith)).trans
     (half_mul_one_sub_pow_le_integral_sup'_pi_gaussianReal t)
 
@@ -411,13 +411,13 @@ end SudakovPi
 
 private lemma integral_sup'_subtype_eq {ι : Type*} [Fintype ι] (T : Finset (ι → ℝ))
     (hT : T.Nonempty) [Nonempty {x // x ∈ T}] :
-    ∫ g, (Finset.univ.sup' Finset.univ_nonempty fun x : {x // x ∈ T} ↦ ∑ a : ι, x.1 a * g a)
+    ∫ g, (Finset.univ.sup' Finset.univ_nonempty fun x : {x // x ∈ T} ↦ ∑ a : ι, x.val a * g a)
         ∂(Measure.pi fun _ : ι ↦ gaussianReal 0 1) =
       ∫ g, (T.sup' hT fun x ↦ ∑ a : ι, x a * g a) ∂(Measure.pi fun _ : ι ↦ gaussianReal 0 1) :=
   integral_congr_ae <| ae_of_all _ fun g ↦
-    le_antisymm (Finset.sup'_le _ _ fun x _ ↦ Finset.le_sup' (fun y ↦ ∑ a, y a * g a) x.2)
+    le_antisymm (Finset.sup'_le _ _ fun x _ ↦ Finset.le_sup' (fun y ↦ ∑ a, y a * g a) x.property)
       (Finset.sup'_le _ _ fun x hx ↦ Finset.le_sup'
-        (fun y : {y // y ∈ T} ↦ ∑ a, y.1 a * g a) (Finset.mem_univ ⟨x, hx⟩))
+        (fun y : {y // y ∈ T} ↦ ∑ a, y.val a * g a) (Finset.mem_univ ⟨x, hx⟩))
 
 /-- **Finite Sudakov minoration (`Finset` subset form).** For any nonempty `T : Finset (ι → ℝ)`
 that is `ε`-separated in `ℓ²`, `sudakovConst * ε * √(log T.card) ≤ 𝔼[max_{x ∈ T} ∑_a x a g_a]`. -/
@@ -427,8 +427,8 @@ theorem sudakov_minoration_finset_pi_gaussianReal
     sudakovConst * ε * Real.sqrt (Real.log T.card) ≤
       ∫ g, (T.sup' hT fun x ↦ ∑ a : ι, x a * g a) ∂(Measure.pi fun _ : ι ↦ gaussianReal 0 1) := by
   have : Nonempty {x // x ∈ T} := hT.coe_sort
-  have hsub := sudakov_minoration_pi_gaussianReal (I := {x // x ∈ T}) (fun x ↦ x.1) (ε := ε)
-    fun x y hxy ↦ hsep x.1 x.2 y.1 y.2 (fun h ↦ hxy (Subtype.ext h))
+  have hsub := sudakov_minoration_pi_gaussianReal (I := {x // x ∈ T}) (fun x ↦ x.val) (ε := ε)
+    fun x y hxy ↦ hsep x.val x.property y.val y.property (fun h ↦ hxy (Subtype.ext h))
   rwa [Fintype.card_coe, integral_sup'_subtype_eq T hT] at hsub
 
 /-- **Metric-entropy upper bound (`Finset` subset form).** For any nonempty `ε`-separated
@@ -442,7 +442,8 @@ theorem log_card_finset_le_of_separated_pi_gaussianReal
           ∂(Measure.pi fun _ : ι ↦ gaussianReal 0 1)) / (sudakovConst * ε)) ^ 2 := by
   have : Nonempty {x // x ∈ T} := hT.coe_sort
   have hsub := log_card_le_div_sq_of_separated_pi_gaussianReal (I := {x // x ∈ T})
-    (fun x ↦ x.1) hε fun x y hxy ↦ hsep x.1 x.2 y.1 y.2 (fun h ↦ hxy (Subtype.ext h))
+    (fun x ↦ x.val) hε fun x y hxy ↦ hsep x.val x.property y.val y.property (fun h ↦ hxy
+        (Subtype.ext h))
   rwa [Fintype.card_coe, integral_sup'_subtype_eq T hT] at hsub
 
 section EuclideanSpace

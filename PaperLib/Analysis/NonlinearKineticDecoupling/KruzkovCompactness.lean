@@ -328,11 +328,11 @@ private lemma exists_subseq_l1_cauchy_on {B C₁ C₂ K_R K_T ε : ℝ} (hC₁ :
   let N_x : ℕ := ⌈K_R / δ⌉₊ + 1
   let N_t : ℕ := ⌈K_T / Δt⌉₊ + 1
   let I := Fin (N_t + 1) × {j : Fin d → ℤ // j ∈ gridBox (d := d) N_x}
-  let a : ℕ → (I → ℝ) := fun n idx ↦ coarseAvg δ (useq n ((idx.1 : ℕ) * Δt)) idx.2.1
+  let a : ℕ → (I → ℝ) := fun n idx ↦ coarseAvg δ (useq n ((idx.1 : ℕ) * Δt)) idx.2.val
   let Kbox : Set (I → ℝ) := Set.univ.pi fun _ : I ↦ Set.Icc (-B) B
   have hKbox_cpct : IsCompact Kbox := isCompact_univ_pi fun _ ↦ isCompact_Icc
   have ha_mem : ∀ n, a n ∈ Kbox := fun n idx _ ↦
-    abs_le.mp (abs_coarseAvg_le hδ (hu_meas n _) (hu_bdd n _) idx.2.1)
+    abs_le.mp (abs_coarseAvg_le hδ (hu_meas n _) (hu_bdd n _) idx.2.val)
   obtain ⟨Lpt, _, ψ, hψ_mono, hψ_lim⟩ := hKbox_cpct.tendsto_subseq ha_mem
   let η : ℝ := ε / (8 * (V + 1))
   have hη : 0 < η := by positivity
@@ -487,27 +487,28 @@ theorem exists_diag_subseq_l1_cauchy {B C₁ C₂ : ℝ} (hC₁ : 0 ≤ C₁) (h
   let step : (k : ℕ) → (f : Inc) → {ψ : ℕ → ℕ // StrictMono ψ ∧
       ∀ p q : ℕ, ∀ t ∈ Set.Icc (0 : ℝ) (k + 1 : ℝ),
         ∫ x in Metric.closedBall (0 : EuclideanSpace ℝ (Fin d)) (k + 1 : ℝ),
-            |useq (f.1 (ψ p)) t x - useq (f.1 (ψ q)) t x| ≤ (2 : ℝ) ^ (-(k : ℤ))} := fun k f ↦
+            |useq (f.val (ψ p)) t x - useq (f.val (ψ q)) t x| ≤ (2 : ℝ) ^ (-(k : ℤ))} := fun k f ↦
     let hex := exists_subseq_l1_cauchy_on hC₁ hC₂
-      (zpow_pos zero_lt_two (-(k : ℤ))) (fun n ↦ hh_pos (f.1 n))
-      (hh_lim.comp f.2.tendsto_atTop) (fun n t ↦ hu_meas (f.1 n) t) (fun n t x ↦ hu_bdd (f.1 n) t x)
-      (fun n t ↦ hu_int (f.1 n) t) (fun n t y ↦ hu_shift (f.1 n) t y)
-      (fun n t s ht hs ↦ hu_time (f.1 n) t s ht hs)
+      (zpow_pos zero_lt_two (-(k : ℤ))) (fun n ↦ hh_pos (f.val n))
+      (hh_lim.comp f.property.tendsto_atTop) (fun n t ↦ hu_meas (f.val n) t) (fun n t x ↦ hu_bdd
+          (f.val n) t x)
+      (fun n t ↦ hu_int (f.val n) t) (fun n t y ↦ hu_shift (f.val n) t y)
+      (fun n t s ht hs ↦ hu_time (f.val n) t s ht hs)
     ⟨Classical.choose hex, Classical.choose_spec hex⟩
   let seq : ℕ → Inc := Nat.rec ⟨id, strictMono_id⟩ fun k prev ↦
-    ⟨prev.1 ∘ (step k prev).1, prev.2.comp (step k prev).2.1⟩
-  let diag : ℕ → ℕ := fun m ↦ (seq (m + 1)).1 m
+    ⟨prev.val ∘ (step k prev).val, prev.property.comp (step k prev).property.1⟩
+  let diag : ℕ → ℕ := fun m ↦ (seq (m + 1)).val m
   have hmono : StrictMono diag := strictMono_nat_of_lt_succ fun m ↦ by
-    change (seq (m + 1)).1 m < (seq (m + 1)).1 ((step (m + 1) (seq (m + 1))).1 (m + 1))
-    exact (seq (m + 1)).2 (lt_of_lt_of_le (Nat.lt_succ_self m)
-      ((step (m + 1) (seq (m + 1))).2.1.id_le (m + 1)))
+    change (seq (m + 1)).val m < (seq (m + 1)).val ((step (m + 1) (seq (m + 1))).val (m + 1))
+    exact (seq (m + 1)).property (lt_of_lt_of_le (Nat.lt_succ_self m)
+      ((step (m + 1) (seq (m + 1))).property.1.id_le (m + 1)))
   refine ⟨diag, hmono, fun m t ht ↦ ?_⟩
   have h1 : diag (m + 1) =
-      (seq m).1 ((step m (seq m)).1 ((step (m + 1) (seq (m + 1))).1 (m + 1))) :=
+      (seq m).val ((step m (seq m)).val ((step (m + 1) (seq (m + 1))).val (m + 1))) :=
     rfl
-  have h2 : diag m = (seq m).1 ((step m (seq m)).1 m) := rfl
+  have h2 : diag m = (seq m).val ((step m (seq m)).val m) := rfl
   rw [h1, h2]
-  exact (step m (seq m)).2.2 _ m t ht
+  exact (step m (seq m)).property.2 _ m t ht
 
 /-- Borel-measurable pointwise `limsup` extraction for sequences bounded in $[-B, B]$ on
 $[0, \infty) \times \mathbb{R}^d$, extended by $0$ for $t < 0$. -/

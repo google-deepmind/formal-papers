@@ -45,6 +45,11 @@ $c_1 \delta^{1/\theta} \le \mathrm{diam}(U_i) \le c_2 \delta$ on every nontrivia
   `Metric.upperIntermediateDim_eq_iInf_indexed_diam` (and `_euclidean_` forms),
   `Metric.lowerIntermediateDim_Icc_zero_one`, `Metric.upperIntermediateDim_Icc_zero_one`:
   Falconer--Fraser--Kempton diameter-window equivalences and $[0, 1]$ evaluation.
+
+## References
+
+* Nicolas Angelini, Ursula Molter, *Intermediate dimensions of complementary sets*,
+  arXiv:2412.12999 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -239,11 +244,11 @@ private lemma finset_diam_cover_iff_indexed {δ ε c₁ c₂ : ℝ} (hc₁ : 0 <
   constructor
   · rintro ⟨U, hFU, hdiam, hsum⟩
     let e : Fin U.card ≃ {u : Set X // u ∈ U} := U.equivFin.symm
-    refine ⟨Fin U.card, fun i ↦ (e i).1, fun x hx ↦ ?_, fun i ↦ hdiam (e i).1 (e i).2,
+    refine ⟨Fin U.card, fun i ↦ (e i).val, fun x hx ↦ ?_, fun i ↦ hdiam (e i).val (e i).property,
       (hasSum_fintype _).summable, ?_⟩
     · rcases mem_iUnion₂.mp (hFU hx) with ⟨u, huU, hxu⟩
       exact mem_iUnion.mpr ⟨e.symm ⟨u, huU⟩, by simpa using hxu⟩
-    · rw [tsum_fintype, Equiv.sum_comp e (fun u : {u : Set X // u ∈ U} ↦ diam u.1 ^ (s : ℝ)),
+    · rw [tsum_fintype, Equiv.sum_comp e (fun u : {u : Set X // u ∈ U} ↦ diam u.val ^ (s : ℝ)),
         Finset.sum_coe_sort U (fun u ↦ diam u ^ (s : ℝ))]
       exact hsum
   · rintro ⟨I, U, hFU, hdiam, hsumm, htsum⟩
@@ -328,7 +333,7 @@ private lemma HasUpperIntermediateScaling.union (hA : HasUpperIntermediateScalin
 private lemma eq_empty_of_hasLowerIntermediateScaling_of_nonpos (hθ : θ ≤ 0)
     (h : HasLowerIntermediateScaling θ s F) : F = ∅ := by
   by_contra hne
-  rcases nonempty_iff_ne_empty.mpr hne with ⟨x, hxF⟩
+  rcases ne_empty_iff_nonempty.mp hne with ⟨x, hxF⟩
   obtain ⟨δ, hδ0, hδ1, U, hFU, _, hsum⟩ := h.2 (by norm_num : (0 : ℝ) < 1 / 2) zero_lt_one
   rcases mem_iUnion₂.mp (hFU hxF) with ⟨u₀, hu₀U, _⟩
   have h1_le_term : (1 : ℝ) ≤ max (diam u₀) (δ ^ θ⁻¹) ^ (s : ℝ) :=
@@ -548,7 +553,7 @@ theorem dimH_le_lowerIntermediateDim (θ : ℝ) (F : Set X) :
     have hinv_pos : ∀ n : ℕ, 0 < ((n : ℝ) + 1)⁻¹ := fun _ ↦ inv_pos.mpr (by positivity)
     choose δ hδ0 hδ_le U hFU hediam hsum using fun n : ℕ ↦ hs.2 (hinv_pos n) (hinv_pos n)
     let ι : ℕ → Type _ := fun n ↦ {u : Set X // u ∈ U n}
-    let t : ∀ n : ℕ, ι n → Set X := fun _ i ↦ i.1
+    let t : ∀ n : ℕ, ι n → Set X := fun _ i ↦ i.val
     let r : ℕ → ℝ≥0∞ := fun n ↦ ENNReal.ofReal (δ n)
     have hδ_tendsto : Tendsto δ atTop (𝓝 0) := squeeze_zero (fun n ↦ (hδ0 n).le) hδ_le
       (by simpa [one_div] using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
@@ -557,7 +562,7 @@ theorem dimH_le_lowerIntermediateDim (θ : ℝ) (F : Set X) :
         (ENNReal.continuous_ofReal.tendsto 0).comp hδ_tendsto
     have hmeas_le : μH[(s : ℝ)] F ≤ liminf (fun n ↦ ∑ i : ι n, ediam (t n i) ^ (s : ℝ)) atTop :=
       Measure.hausdorffMeasure_le_liminf_sum (s : ℝ) F r hr_tendsto t
-        (Eventually.of_forall fun n i ↦ hediam n i.1 i.2)
+        (Eventually.of_forall fun n i ↦ hediam n i.val i.property)
         (Eventually.of_forall fun n x hx ↦ by
           rcases mem_iUnion₂.mp (hFU n hx) with ⟨u, hu, hxu⟩; exact mem_iUnion.mpr ⟨⟨u, hu⟩, hxu⟩)
     have hsum_le : ∀ n : ℕ,
@@ -845,7 +850,7 @@ private lemma coveringNumber_bound_of_intermed_one {r s : ℝ≥0} {F : Set X} {
   classical
   rw [sum_max_diam_one_eq (NNReal.coe_pos.mpr hr) hediam] at hsum
   let U' : Finset (Set X) := U.filter fun u ↦ (F ∩ u).Nonempty
-  choose g hgF hgu using fun u : U' ↦ (Finset.mem_filter.mp u.2).2
+  choose g hgF hgu using fun u : U' ↦ (Finset.mem_filter.mp u.property).2
   let D : Finset X := Finset.univ.image g
   have hDF : (D : Set X) ⊆ F := fun x hx ↦ by
     rcases Finset.mem_image.mp (Finset.mem_coe.mp hx) with ⟨u, _, rfl⟩; exact hgF u
@@ -1057,8 +1062,8 @@ private lemma enlarge_cover_to_diam_bounds {F : Set E} {θ δ : ℝ} (r_lo r_hi 
   classical
   have hM_pos : 0 < M := zero_lt_one.trans_le hM
   let U_ne : Finset (Set E) := U.filter Set.Nonempty
-  choose x_u hx_u using fun u : U_ne ↦ (Finset.mem_filter.mp u.2).2
-  let mkSet : U_ne → Set E := fun u ↦ if r_lo ≤ diam u.1 then u.1 else closedBall (x_u u) r_ball
+  choose x_u hx_u using fun u : U_ne ↦ (Finset.mem_filter.mp u.property).2
+  let mkSet : U_ne → Set E := fun u ↦ if r_lo ≤ diam u.val then u.val else closedBall (x_u u) r_ball
   refine ⟨Finset.univ.image mkSet, fun y hyF ↦ ?_, fun v hv ↦ ?_, ?_⟩
   · rcases mem_iUnion₂.mp (hFU hyF) with ⟨u, huU, hyu⟩
     let u₀ : U_ne := ⟨u, Finset.mem_filter.mpr ⟨huU, ⟨y, hyu⟩⟩⟩
@@ -1070,15 +1075,16 @@ private lemma enlarge_cover_to_diam_bounds {F : Set E} {θ δ : ℝ} (r_lo r_hi 
         (ne_top_of_le_ne_top ENNReal.ofReal_ne_top (hediam u huU))) hyu (hx_u u₀)).trans
         (hsmall_rad u huU (lt_of_not_ge hge))
   · rcases Finset.mem_image.mp hv with ⟨u, _, rfl⟩; dsimp [mkSet]; split_ifs with hge
-    · exact ⟨hge, (diam_le_of_ediam_le_ofReal hδ.le (hediam u.1 (Finset.mem_filter.mp u.2).1)).trans
+    · exact ⟨hge, (diam_le_of_ediam_le_ofReal hδ.le (hediam u.val
+        (Finset.mem_filter.mp u.property).1)).trans
         hδ_hi⟩
     · rw [diam_closedBall_eq_two_mul (x_u u) hr_ball]; exact ⟨hball_lo, hball_hi⟩
   · refine (Finset.sum_image_le_of_nonneg fun _ _ ↦ Real.rpow_nonneg diam_nonneg _).trans ?_
     have hterm : ∀ u : U_ne,
-        diam (mkSet u) ^ (s : ℝ) ≤ M ^ (s : ℝ) * max (diam u.1) (δ ^ θ⁻¹) ^ (s : ℝ) := fun u ↦ by
-      have hdiam_le : diam (mkSet u) ≤ M * max (diam u.1) (δ ^ θ⁻¹) := by
+        diam (mkSet u) ^ (s : ℝ) ≤ M ^ (s : ℝ) * max (diam u.val) (δ ^ θ⁻¹) ^ (s : ℝ) := fun u ↦ by
+      have hdiam_le : diam (mkSet u) ≤ M * max (diam u.val) (δ ^ θ⁻¹) := by
         dsimp [mkSet]; split_ifs with hge
-        · exact ((one_mul (diam u.1)).symm.trans_le
+        · exact ((one_mul (diam u.val)).symm.trans_le
             (mul_le_mul_of_nonneg_right hM diam_nonneg)).trans
             (mul_le_mul_of_nonneg_left (le_max_left _ _) hM_pos.le)
         · rw [diam_closedBall_eq_two_mul (x_u u) hr_ball]

@@ -55,7 +55,7 @@ def roundSphereMetric : ConeSphericalMetric where
         (x := 0)).tendsto.mono_left nhdsWithin_le_nhds
     refine ht.congr' ?_
     filter_upwards [self_mem_nhdsWithin] with w hw
-    simp only [Finsupp.coe_zero, Pi.zero_apply, mul_zero, neg_zero, zero_sub,
+    simp only [FunLike.coe_zero, Pi.zero_apply, mul_zero, neg_zero, zero_sub,
       roundSphereDensity_inv hw, rpow_neg_four (norm_nonneg w)]
     rw [inv_mul_cancel_left₀ (pow_ne_zero 4 (norm_ne_zero_iff.mpr hw))]
   smooth_log_invDensity_zero _ := by
@@ -142,9 +142,9 @@ def coaxialConeMetric (α : ℝ) (hα : 0 < α) : ConeSphericalMetric where
   divisor := Finsupp.single ((0 : ℂ) : OnePoint ℂ) (α - 1) + Finsupp.single (∞ : OnePoint ℂ) (α - 1)
   gt_neg_one p := by
     classical
-    simp only [Finsupp.add_apply, Finsupp.single_apply]
+    simp only [add_apply, Finsupp.single_apply]
     split_ifs with h1 h2
-    · exact absurd (h1.trans h2.symm) (OnePoint.coe_ne_infty 0)
+    · exact absurd (h1.symm.trans h2) (OnePoint.coe_ne_infty 0)
     all_goals linarith
   density_eq_zero z hz := by
     classical
@@ -321,11 +321,11 @@ private lemma vFourDensity_pos_smooth_curvature {ζ : ℂ} (h0 : ζ ≠ 0) (h1 :
   let a : ℂ := Complex.exp (Complex.log (1 - ζ) / 2)
   let b : ℂ := Complex.exp (Complex.log ζ / 2)
   have ha : a ^ 2 = 1 - ζ := by
-    simp only [a, ← Complex.exp_nat_mul]
+    simp only [a, ← exp_natCast_mul]
     rw [show (2 : ℕ) * (Complex.log (1 - ζ) / 2) = Complex.log (1 - ζ) by push_cast; ring,
       Complex.exp_log h1z]
   have hb : b ^ 2 = ζ := by
-    simp only [b, ← Complex.exp_nat_mul]
+    simp only [b, ← exp_natCast_mul]
     rw [show (2 : ℕ) * (Complex.log ζ / 2) = Complex.log ζ by push_cast; ring, Complex.exp_log h0]
   let w : ℂ := a + Complex.I * b
   have hwinv : w * (a - Complex.I * b) = 1 := by
@@ -739,11 +739,11 @@ abbrev FourThreePiConeMetric : Type :=
 /-- Möbius pullback on `FourThreePiConeMetric`. -/
 def FourThreePiConeMetric.pullback (g : FourThreePiConeMetric) (A : GL (Fin 2) ℂ) :
     FourThreePiConeMetric :=
-  ⟨g.1.pullback A, g.2.pullback A⟩
+  ⟨g.val.pullback A, g.property.pullback A⟩
 
 /-- Underlying cone spherical metric of `g.pullback A`. -/
 @[simp] lemma FourThreePiConeMetric.val_pullback (g : FourThreePiConeMetric) (A : GL (Fin 2) ℂ) :
-    (g.pullback A).1 = g.1.pullback A := by rfl
+    (g.pullback A).val = g.val.pullback A := by rfl
 
 /-- The explicit `(3π, 3π, 3π, 3π)` cone spherical metric as an element of
 `FourThreePiConeMetric`. -/
@@ -752,7 +752,7 @@ def canonicalFourThreePiConeMetric : FourThreePiConeMetric :=
 
 /-- The underlying cone spherical metric of `canonicalFourThreePiConeMetric`. -/
 @[simp] theorem canonicalFourThreePiConeMetric_val :
-    canonicalFourThreePiConeMetric.1 = canonicalFourThreePiMetric := by rfl
+    canonicalFourThreePiConeMetric.val = canonicalFourThreePiMetric := by rfl
 
 /-- `FourThreePiConeMetric` is nonempty, witnessed by `canonicalFourThreePiConeMetric`. -/
 instance instNonemptyFourThreePiConeMetric : Nonempty FourThreePiConeMetric :=
@@ -760,9 +760,9 @@ instance instNonemptyFourThreePiConeMetric : Nonempty FourThreePiConeMetric :=
 
 /-- Setoid of Möbius equivalence on `FourThreePiConeMetric`. -/
 @[expose] def fourThreePiSetoid : Setoid FourThreePiConeMetric where
-  r g₁ g₂ := IsMobiusEquivConeMetric g₁.1 g₂.1
+  r g₁ g₂ := IsMobiusEquivConeMetric g₁.val g₂.val
   iseqv :=
-    ⟨fun g ↦ IsMobiusEquivConeMetric.refl g.1,
+    ⟨fun g ↦ IsMobiusEquivConeMetric.refl g.val,
       fun h ↦ IsMobiusEquivConeMetric.symm h,
       fun h₁ h₂ ↦ IsMobiusEquivConeMetric.trans h₁ h₂⟩
 
@@ -782,7 +782,7 @@ instance instTopologicalSpaceFourThreePiModuli : TopologicalSpace FourThreePiMod
 /-- Two `(3π, 3π, 3π, 3π)` cone metrics define the same point of `FourThreePiModuli` iff they are
 Möbius equivalent. -/
 theorem FourThreePiModuli.mk_eq_mk {g₁ g₂ : FourThreePiConeMetric} :
-    FourThreePiModuli.mk g₁ = FourThreePiModuli.mk g₂ ↔ IsMobiusEquivConeMetric g₁.1 g₂.1 :=
+    FourThreePiModuli.mk g₁ = FourThreePiModuli.mk g₂ ↔ IsMobiusEquivConeMetric g₁.val g₂.val :=
   Quotient.eq (r := fourThreePiSetoid)
 
 /-- Möbius pullback descends trivially to `FourThreePiModuli`. -/
@@ -816,11 +816,11 @@ theorem not_isFourThreePiConeMetric_coaxial (α : ℝ) (hα : 0 < α) :
   have hsub : (coaxialConeMetric α hα).divisor.support ⊆
       ({((0 : ℂ) : OnePoint ℂ), (∞ : OnePoint ℂ)} : Finset (OnePoint ℂ)) := by
     intro p hp
-    simp only [coaxialConeMetric_divisor, Finsupp.mem_support_iff, Finsupp.add_apply,
+    simp only [coaxialConeMetric_divisor, Finsupp.mem_support_iff, add_apply,
       Finsupp.single_apply] at hp
     by_contra hnot
     simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnot
-    simp [Ne.symm hnot.1, Ne.symm hnot.2] at hp
+    simp [hnot.1, hnot.2] at hp
   have hle : S.card ≤ 2 := by
     rw [← support_fourThreePiDivisor S, ← hdiv]
     exact (Finset.card_le_card hsub).trans Finset.card_le_two
@@ -830,14 +830,14 @@ theorem not_isFourThreePiConeMetric_coaxial (α : ℝ) (hα : 0 < α) :
 `1 / 2` at `∞` (obtained by moving `1 ↦ ∞` in `canonicalFourThreePiConeMetric`). -/
 theorem exists_fourThreePiConeMetric_infty_mem_support :
     ∃ g : FourThreePiConeMetric,
-      g.1.divisor ∞ = 1 / 2 ∧ (∞ : OnePoint ℂ) ∈ g.1.divisor.support := by
+      g.val.divisor ∞ = 1 / 2 ∧ (∞ : OnePoint ℂ) ∈ g.val.divisor.support := by
   let M : Matrix (Fin 2) (Fin 2) ℂ :=
     Matrix.of fun | 0, 0 => 1 | 0, 1 => 0 | 1, 0 => 1 | 1, 1 => -1
   let A : GL (Fin 2) ℂ :=
     Matrix.GeneralLinearGroup.mkOfDetNeZero M (by simp [Matrix.det_fin_two, M])
   have hAinf : A • (∞ : OnePoint ℂ) = ((1 : ℂ) : OnePoint ℂ) := by
     rw [OnePoint.smul_infty_eq_ite]; simp [A, M]
-  have h1 : canonicalFourThreePiConeMetric.1.divisor ((1 : ℂ) : OnePoint ℂ) = 1 / 2 :=
+  have h1 : canonicalFourThreePiConeMetric.val.divisor ((1 : ℂ) : OnePoint ℂ) = 1 / 2 :=
     fourThreePiDivisor_apply_of_mem
       ((mem_canonicalFourThreePiFinset_coe_iff 1).mpr (Or.inl (by norm_num)))
   refine ⟨canonicalFourThreePiConeMetric.pullback A, ?_, ?_⟩

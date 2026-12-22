@@ -39,6 +39,12 @@ $V_1(\mathrm{fbmCov}\ (1/2); [s, t]^2) = t - s$ under standard Lean axioms.
   `RoughPath.twoDimPVar_fbmCov_half_zero`: exact Brownian ($H = 1 / 2$) sharpness benchmarks
   establishing $V_1(\mathrm{fbmCov}\ (1/2); [s, t]^2) = t - s$ and $V_1(\mathrm{fbmCov}\ (1/2);
   [0, T]^2) = T$.
+
+## References
+
+* Zhongmin Qian, Xingcheng Xu, *Lévy Area Analysis and Parameter Estimation for fOU Processes
+  via Non-Geometric Rough Path Theory*, arXiv:1803.11039 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

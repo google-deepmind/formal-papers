@@ -528,7 +528,7 @@ theorem sqrt_mul_lt_logMean {r s : ℝ} (hr : 0 < r) (hs : 0 < s) (hne : r ≠ s
     rw [h2u, exp_log (div_pos hs hr), mul_div_cancel₀ _ hr.ne']
   have hsqrt : √(r * s) = r * exp u := by
     have hsq : r * s = (r * exp u) ^ 2 := by
-      rw [hs_eq, mul_pow, ← exp_nat_mul, Nat.cast_ofNat]
+      rw [hs_eq, mul_pow, ← exp_natCast_mul, Nat.cast_ofNat]
       ring
     rw [hsq, sqrt_sq (mul_pos hr (exp_pos u)).le]
   rw [hsqrt, logMean_eq_mul_exp_mul_sinh_div hr hs hlt]

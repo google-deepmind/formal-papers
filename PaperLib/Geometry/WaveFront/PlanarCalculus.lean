@@ -782,30 +782,22 @@ theorem planarHessianCorank_def (g : ℝ² → ℝ) (p : ℝ²) :
     planarHessianCorank g p = 2 - (planarHessian g p).rank := rfl
 
 private lemma rank_fin2_eq_zero_iff (M : Matrix (Fin 2) (Fin 2) ℝ) : M.rank = 0 ↔ M = 0 := by
-  rw [Matrix.rank, Submodule.finrank_eq_zero, LinearMap.range_eq_bot]
+  rw [← Matrix.finrank_range_mulVecLin, Submodule.finrank_eq_zero, LinearMap.range_eq_bot]
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
   ext i j
   simpa [Matrix.mulVec_single] using
     congrFun (congrFun (congrArg DFunLike.coe h) (Pi.single j (1 : ℝ))) i
 
 private lemma rank_fin2_eq_two_iff (M : Matrix (Fin 2) (Fin 2) ℝ) : M.rank = 2 ↔ M.det ≠ 0 := by
-  have hfin : M.rank = 2 ↔ M.mulVecLin.range = ⊤ :=
-    ⟨fun h ↦ Submodule.eq_top_of_finrank_eq (by simpa [Matrix.rank] using h),
-      fun h ↦ by rw [Matrix.rank, h, finrank_top]; simp⟩
-  have hbij_iff : Function.Surjective M.mulVecLin ↔ Function.Bijective M.mulVecLin :=
-    ⟨fun hs ↦ ⟨LinearMap.injective_iff_surjective.mpr hs, hs⟩, fun hb ↦ hb.2⟩
-  rw [hfin, LinearMap.range_eq_top, hbij_iff, ← isUnit_iff_ne_zero]
-  refine ⟨fun hbij ↦ ?_, fun hdet ↦ ?_⟩
-  · let e := LinearEquiv.ofBijective M.mulVecLin hbij
-    have hmul : LinearMap.det (Matrix.toLin' M ∘ₗ e.symm.toLinearMap) = 1 := by
-      rw [show Matrix.toLin' M ∘ₗ e.symm.toLinearMap = LinearMap.id from
-        LinearMap.ext fun x ↦ e.apply_symm_apply x, LinearMap.det_id]
-    rw [LinearMap.det_comp, LinearMap.det_toLin'] at hmul
-    exact isUnit_iff_ne_zero.mpr fun h0 ↦ by simp [h0] at hmul
-  · refine ⟨Function.LeftInverse.injective (g := M⁻¹.mulVecLin) fun x ↦ ?_,
-      Function.RightInverse.surjective (g := M⁻¹.mulVecLin) fun x ↦ ?_⟩
-    · simp [Matrix.nonsing_inv_mul M hdet]
-    · simp [Matrix.mul_nonsing_inv M hdet]
+  refine ⟨fun h ↦ ?_, fun h ↦ by simpa using Matrix.rank_of_det_ne_zero h⟩
+  have hs : Function.Surjective M.mulVecLin :=
+    Matrix.mulVec_surjective_iff_rank_eq_card.mpr (by simpa using h)
+  let e := LinearEquiv.ofBijective M.mulVecLin ⟨LinearMap.injective_iff_surjective.mpr hs, hs⟩
+  have hmul : LinearMap.det (M.mulVecLin ∘ₗ e.symm.toLinearMap) = 1 := by
+    rw [show M.mulVecLin ∘ₗ e.symm.toLinearMap = LinearMap.id from
+      LinearMap.ext fun x ↦ e.apply_symm_apply x, LinearMap.det_id]
+  rw [LinearMap.det_comp, Matrix.det_mulVecLin] at hmul
+  exact fun h0 ↦ by simp [h0] at hmul
 
 /-- `planarHessianCorank g p = 0` iff the planar Hessian is nonsingular (`det ≠ 0`). -/
 theorem planarHessianCorank_eq_zero_iff (g : ℝ² → ℝ) (p : ℝ²) :
@@ -933,10 +925,10 @@ theorem contDiffOn_verticalFactor {F : ℝ² → E} {p : ℝ²} {r : ℝ}
       ((contDiff_const.add (contDiff_snd.mul
         ((P1.contDiff.comp contDiff_fst).sub contDiff_const))).smul contDiff_const)
   refine (TauCeti.contDiffOn_integral_smul_of_contDiffOn (μ := (volume : Measure I))
-    (g := fun _ : I ↦ (1 : ℝ)) (integrable_const 1) continuous_subtype_val
+    (g := fun _ : I ↦ (1 : ℝ)) (integrable_const 1) continuous_subtypeVal
     (Metric.isOpen_ball.preimage hψ.continuous)
     ((hF.partialV Metric.isOpen_ball (m := ∞) (by simp)).comp hψ.contDiffOn fun _ hz ↦ hz)
-    fun q hq t ↦ verticalSeg_mem_ball hq t.2.1 t.2.2).congr fun q _ ↦ ?_
+    fun q hq t ↦ verticalSeg_mem_ball hq t.property.1 t.property.2).congr fun q _ ↦ ?_
   simp only [verticalFactor_def, one_smul, ψ]
   rw [TauCeti.intervalIntegral_eq_integral_unitInterval]
   rfl

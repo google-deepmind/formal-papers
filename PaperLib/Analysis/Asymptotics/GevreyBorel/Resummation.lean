@@ -31,6 +31,12 @@ concrete resummation witness for Euler's divergent alternating factorial series 
   `Asymptotics.borelTransform_eulerSeries`,
   `Asymptotics.hasGevreyExpansionOn_borelLaplaceSum_inv_one_add`: Borel–Laplace resummation
   theorem and Euler's alternating factorial series witness.
+
+## References
+
+* Inês Aniceto, Job Feldbrugge, Christopher J. Howls, *Which Saddles Contribute? The South-East
+  Rule for Multidimensional Integrals*, arXiv:2606.28271 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

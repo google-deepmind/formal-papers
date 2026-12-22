@@ -71,6 +71,8 @@ compact sober spaces is compact and sober.
   2013, DOI: 10.1017/cbo9781139524438.
 * R. Engelking, *General Topology*, 2nd ed., Heldermann Verlag, Berlin, 1989,
   ISBN: 3-88538-006-4.
+* Jean Goubault-Larrecq, *A Few Projective Classes of (Non-Hausdorff) Topological Spaces*,
+  arXiv:2404.18614 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,26 +100,27 @@ private lemma isGenericPoint_of_eq_iInf_induced
   · rw [hC_cl.closure_subset_iff, singleton_subset_iff, ← hC_cl.closure_eq, mem_closure_iff_nhds]
     intro U hU; rw [hnhds x] at hU
     obtain ⟨I, hI_fin, V, hV, rfl⟩ := Filter.mem_iInf.mp hU
-    have hW_ex : ∀ i : I, ∃ W : Set (Y i.1), IsOpen W ∧ p i.1 x ∈ W ∧ p i.1 ⁻¹' W ⊆ V i := fun i ↦
+    have hW_ex : ∀ i : I, ∃ W : Set (Y i.val), IsOpen W ∧ p i.val x ∈ W ∧ p i.val ⁻¹' W ⊆ V i :=
+        fun i ↦
       let ⟨T, hT_nhds, hTV⟩ := Filter.mem_comap.mp (hV i)
       let ⟨W, hWT, hW_open, hxW⟩ := mem_nhds_iff.mp hT_nhds
       ⟨W, hW_open, hxW, fun _ ha ↦ hTV (hWT ha)⟩
     choose W hW_open hxW hWV using hW_ex
     have : Fintype I := hI_fin.fintype
-    have h_inter : (C ∩ ⋂ i : I, p i.1 ⁻¹' W i).Nonempty := by
+    have h_inter : (C ∩ ⋂ i : I, p i.val ⁻¹' W i).Nonempty := by
       classical
-      suffices ∀ S : Finset I, (C ∩ ⋂ i ∈ S, p i.1 ⁻¹' W i).Nonempty by
+      suffices ∀ S : Finset I, (C ∩ ⋂ i ∈ S, p i.val ⁻¹' W i).Nonempty by
         obtain ⟨a, haC, haW⟩ := this Finset.univ
         exact ⟨a, haC, mem_iInter.mpr fun i ↦ (mem_iInter₂.mp haW) i (Finset.mem_univ i)⟩
       intro S; induction S using Finset.induction_on with
       | empty => simpa using hC.nonempty
       | insert j S _ ih =>
-        have hOpen_j : IsOpen (p j.1 ⁻¹' W j) := (hW_open j).preimage (hp_cont j.1)
-        have hOpen_S : IsOpen (⋂ i ∈ S, p i.1 ⁻¹' W i) :=
-          isOpen_biInter_finset fun i _ ↦ (hW_open i).preimage (hp_cont i.1)
-        have hne_j : (C ∩ (p j.1 ⁻¹' W j)).Nonempty := by
+        have hOpen_j : IsOpen (p j.val ⁻¹' W j) := (hW_open j).preimage (hp_cont j.val)
+        have hOpen_S : IsOpen (⋂ i ∈ S, p i.val ⁻¹' W i) :=
+          isOpen_biInter_finset fun i _ ↦ (hW_open i).preimage (hp_cont i.val)
+        have hne_j : (C ∩ (p j.val ⁻¹' W j)).Nonempty := by
           obtain ⟨_, ⟨a, haC, rfl⟩, haW⟩ := (closure_inter_open_nonempty_iff (hW_open j)).mp
-            (((hx j.1).mem_open_set_iff (hW_open j)).mp (hxW j))
+            (((hx j.val).mem_open_set_iff (hW_open j)).mp (hxW j))
           exact ⟨a, haC, haW⟩
         obtain ⟨a, haC, haJ, haS⟩ := hC.isPreirreducible _ _ hOpen_j hOpen_S hne_j ih
         exact ⟨a, haC, mem_iInter₂.mpr fun k hk ↦
@@ -350,7 +353,7 @@ theorem preimage_maxOpenBelow_mono
   intro x hx
   have hx' : x ∈ _root_.Topology.DirectedInverseLimit.proj (P := P) (f := f) γ₂ ⁻¹'
       (f h ⁻¹' maxOpenBelow U γ₁) := by
-    change f h (x.1 γ₂) ∈ maxOpenBelow U γ₁
+    change f h (x.val γ₂) ∈ maxOpenBelow U γ₁
     rwa [x.bond h]
   exact preimage_mono hsub hx'
 
@@ -378,20 +381,21 @@ theorem isTopologicalBasis_preimage_opens [Nonempty Γ] [IsDirectedOrder Γ]
     exact hV.preimage (_root_.Topology.DirectedInverseLimit.continuous_proj γ)
   · intro x U hxU hU
     obtain ⟨W, hW_open, rfl⟩ := _root_.Topology.DirectedInverseLimit.isInducing_val.isOpen_iff.mp hU
-    obtain ⟨I, V, hV, hIVW⟩ := isOpen_pi_iff.mp hW_open x.1 hxU
+    obtain ⟨I, V, hV, hIVW⟩ := isOpen_pi_iff.mp hW_open x.val hxU
     obtain ⟨k, hk⟩ := I.exists_le
-    let Vk : Set (P k) := ⋂ γ : I, f (hk γ.1 γ.2) ⁻¹' V γ.1
+    let Vk : Set (P k) := ⋂ γ : I, f (hk γ.val γ.property) ⁻¹' V γ.val
     have hVk_open : IsOpen Vk :=
-      isOpen_iInter_of_finite fun γ : I ↦ (hV γ.1 γ.2).1.preimage (hf_cont (hk γ.1 γ.2))
+      isOpen_iInter_of_finite fun γ : I ↦ (hV γ.val γ.property).1.preimage (hf_cont
+          (hk γ.val γ.property))
     refine ⟨_root_.Topology.DirectedInverseLimit.proj k ⁻¹' Vk, ⟨k, Vk, hVk_open, rfl⟩, ?_, ?_⟩
     · refine mem_iInter.mpr fun γ ↦ ?_
-      change f (hk γ.1 γ.2) (x.1 k) ∈ V γ.1
-      rw [x.bond (hk γ.1 γ.2)]
-      exact (hV γ.1 γ.2).2
+      change f (hk γ.val γ.property) (x.val k) ∈ V γ.val
+      rw [x.bond (hk γ.val γ.property)]
+      exact (hV γ.val γ.property).2
     · intro z hz
       apply hIVW
       intro γ hγ
-      have hzγ : f (hk γ hγ) (z.1 k) ∈ V γ := mem_iInter.mp hz ⟨γ, hγ⟩
+      have hzγ : f (hk γ hγ) (z.val k) ∈ V γ := mem_iInter.mp hz ⟨γ, hγ⟩
       rwa [z.bond (hk γ hγ)] at hzγ
 
 /-- Every open subset $U$ of a continuous directed inverse limit over a nonempty directed preorder
@@ -448,25 +452,26 @@ theorem exists_minimal_isClosedProjectiveFamily_le [∀ γ, CompactSpace (Q γ)]
   refine zorn_ge_nonempty₀ {K | IsClosedProjectiveFamily f K} ?_ K₀ hK₀
   intro c hcs hc K₁ hK₁c
   have : Nonempty c := ⟨⟨K₁, hK₁c⟩⟩
-  let L : ∀ γ, Set (Q γ) := fun γ ↦ ⋂ k : c, k.1 γ
+  let L : ∀ γ, Set (Q γ) := fun γ ↦ ⋂ k : c, k.val γ
   have hL_closed : ∀ γ, IsClosed (L γ) := fun γ ↦
-    isClosed_iInter fun k ↦ (hcs k.2).1 γ
+    isClosed_iInter fun k ↦ (hcs k.property).1 γ
   have hL_ne : ∀ γ, (L γ).Nonempty := fun γ ↦ by
-    have hdir : Directed (· ⊇ ·) (fun k : c ↦ k.1 γ) := by
+    have hdir : Directed (· ⊇ ·) (fun k : c ↦ k.val γ) := by
       intro k₁ k₂
       by_cases hkeq : k₁ = k₂
       · subst hkeq
         exact ⟨k₁, Subset.rfl, Subset.rfl⟩
-      · rcases hc k₁.2 k₂.2 (Subtype.coe_ne_coe.mpr hkeq) with hle | hle
+      · rcases hc k₁.property k₂.property (Subtype.coe_ne_coe.mpr hkeq) with hle | hle
         · exact ⟨k₂, hle γ, Subset.rfl⟩
         · exact ⟨k₁, Subset.rfl, hle γ⟩
     exact IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
-      (fun k : c ↦ k.1 γ) hdir (fun k ↦ (hcs k.2).2.1 γ)
-      (fun k ↦ ((hcs k.2).1 γ).isCompact) (fun k ↦ (hcs k.2).1 γ)
+      (fun k : c ↦ k.val γ) hdir (fun k ↦ (hcs k.property).2.1 γ)
+      (fun k ↦ ((hcs k.property).1 γ).isCompact) (fun k ↦ (hcs k.property).1 γ)
   have hL_maps : ∀ ⦃γ₁ γ₂ : Γ⦄ (h : γ₁ ≤ γ₂), f h '' L γ₂ ⊆ L γ₁ := by
     rintro γ₁ γ₂ h _ ⟨z, hz, rfl⟩
-    exact mem_iInter.mpr fun k ↦ (hcs k.2).2.2 h (mem_image_of_mem (f h) (mem_iInter.mp hz k))
-  exact ⟨L, ⟨hL_closed, hL_ne, hL_maps⟩, fun K hKc γ ↦ iInter_subset (fun k : c ↦ k.1 γ) ⟨K, hKc⟩⟩
+    exact mem_iInter.mpr fun k ↦ (hcs k.property).2.2 h (mem_image_of_mem (f h)
+        (mem_iInter.mp hz k))
+  exact ⟨L, ⟨hL_closed, hL_ne, hL_maps⟩, fun K hKc γ ↦ iInter_subset (fun k : c ↦ k.val γ) ⟨K, hKc⟩⟩
 
 section MinimalProperties
 
@@ -483,48 +488,49 @@ theorem closure_image_eq_of_minimal_isClosedProjectiveFamily
     {M : ∀ γ, Set (Q γ)} (hM : Minimal (IsClosedProjectiveFamily f) M)
     {i j : Γ} (hij : i ≤ j) :
     closure (f hij '' M j) = M i := by
-  let M' : ∀ γ, Set (Q γ) := fun γ ↦ ⋂ k : {k : Γ // γ ≤ k}, closure (f k.2 '' M k.1)
+  let M' : ∀ γ, Set (Q γ) := fun γ ↦ ⋂ k : {k : Γ // γ ≤ k}, closure (f k.property '' M k.val)
   have hM'_closed : ∀ γ, IsClosed (M' γ) := fun _ ↦ isClosed_iInter fun _ ↦ isClosed_closure
   have hM'_ne : ∀ γ, (M' γ).Nonempty := fun γ ↦ by
     have : Nonempty {k : Γ // γ ≤ k} := ⟨⟨γ, le_rfl⟩⟩
-    have hdir : Directed (· ⊇ ·) (fun k : {k : Γ // γ ≤ k} ↦ closure (f k.2 '' M k.1)) := by
+    have hdir : Directed (· ⊇ ·) (fun k : {k : Γ // γ ≤
+        k} ↦ closure (f k.property '' M k.val)) := by
       intro k₁ k₂
-      obtain ⟨m, hm₁, hm₂⟩ := exists_ge_ge k₁.1 k₂.1
-      let km : {k : Γ // γ ≤ k} := ⟨m, k₁.2.trans hm₁⟩
+      obtain ⟨m, hm₁, hm₂⟩ := exists_ge_ge k₁.val k₂.val
+      let km : {k : Γ // γ ≤ k} := ⟨m, k₁.property.trans hm₁⟩
       refine ⟨km, closure_mono ?_, closure_mono ?_⟩
       · rintro _ ⟨z, hz, rfl⟩
-        rw [hf_comp k₁.2 hm₁ z]
-        exact mem_image_of_mem (f k₁.2) (hM.1.2.2 hm₁ (mem_image_of_mem (f hm₁) hz))
+        rw [hf_comp k₁.property hm₁ z]
+        exact mem_image_of_mem (f k₁.property) (hM.1.2.2 hm₁ (mem_image_of_mem (f hm₁) hz))
       · rintro _ ⟨z, hz, rfl⟩
-        have h_eq : f km.2 z = f (k₂.2.trans hm₂) z := rfl
-        rw [h_eq, hf_comp k₂.2 hm₂ z]
-        exact mem_image_of_mem (f k₂.2) (hM.1.2.2 hm₂ (mem_image_of_mem (f hm₂) hz))
+        have h_eq : f km.property z = f (k₂.property.trans hm₂) z := rfl
+        rw [h_eq, hf_comp k₂.property hm₂ z]
+        exact mem_image_of_mem (f k₂.property) (hM.1.2.2 hm₂ (mem_image_of_mem (f hm₂) hz))
     exact IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
-      (fun k : {k : Γ // γ ≤ k} ↦ closure (f k.2 '' M k.1)) hdir
-      (fun k ↦ ((hM.1.2.1 k.1).image (f k.2)).closure)
+      (fun k : {k : Γ // γ ≤ k} ↦ closure (f k.property '' M k.val)) hdir
+      (fun k ↦ ((hM.1.2.1 k.val).image (f k.property)).closure)
       (fun _ ↦ isClosed_closure.isCompact) (fun _ ↦ isClosed_closure)
   have hM'_maps : ∀ ⦃γ₁ γ₂ : Γ⦄ (h : γ₁ ≤ γ₂), f h '' M' γ₂ ⊆ M' γ₁ := by
     rintro γ₁ γ₂ h _ ⟨y, hy, rfl⟩
     refine mem_iInter.mpr fun k ↦ ?_
-    obtain ⟨m, hm₂, hmk⟩ := exists_ge_ge γ₂ k.1
+    obtain ⟨m, hm₂, hmk⟩ := exists_ge_ge γ₂ k.val
     have hym : y ∈ closure (f hm₂ '' M m) := mem_iInter.mp hy ⟨m, hm₂⟩
     have himg : f h y ∈ closure (f h '' (f hm₂ '' M m)) :=
       image_closure_subset_closure_image (hf_cont h) (mem_image_of_mem (f h) hym)
     refine closure_mono ?_ himg
     rintro _ ⟨_, ⟨z, hz, rfl⟩, rfl⟩
     rw [← hf_comp h hm₂ z]
-    have h_eq : f (h.trans hm₂) z = f (k.2.trans hmk) z := rfl
-    rw [h_eq, hf_comp k.2 hmk z]
-    exact mem_image_of_mem (f k.2) (hM.1.2.2 hmk (mem_image_of_mem (f hmk) hz))
+    have h_eq : f (h.trans hm₂) z = f (k.property.trans hmk) z := rfl
+    rw [h_eq, hf_comp k.property hmk z]
+    exact mem_image_of_mem (f k.property) (hM.1.2.2 hmk (mem_image_of_mem (f hmk) hz))
   have hM'_le : M' ≤ M := fun γ ↦
-    (iInter_subset (fun k : {k : Γ // γ ≤ k} ↦ closure (f k.2 '' M k.1)) ⟨γ, le_rfl⟩).trans
+    (iInter_subset (fun k : {k : Γ // γ ≤ k} ↦ closure (f k.property '' M k.val)) ⟨γ, le_rfl⟩).trans
       ((hM.1.1 γ).closure_subset_iff.mpr (hM.1.2.2 le_rfl))
   have hM'_eq : M' = M := hM.eq_of_le ⟨hM'_closed, hM'_ne, hM'_maps⟩ hM'_le
   refine Subset.antisymm ((hM.1.1 i).closure_subset_iff.mpr (hM.1.2.2 hij)) ?_
   calc
     M i = M' i := (congrFun hM'_eq i).symm
     _ ⊆ closure (f hij '' M j) :=
-      iInter_subset (fun k : {k : Γ // i ≤ k} ↦ closure (f k.2 '' M k.1)) ⟨j, hij⟩
+      iInter_subset (fun k : {k : Γ // i ≤ k} ↦ closure (f k.property '' M k.val)) ⟨j, hij⟩
 
 private lemma subset_of_forall_preimage_inter_nonempty
     (hf_id : ∀ (γ : Γ) (x : Q γ), f le_rfl x = x)
@@ -536,62 +542,62 @@ private lemma subset_of_forall_preimage_inter_nonempty
     (hA_ne : ∀ (k : Γ) (hk : i₀ ≤ k), (f hk ⁻¹' A ∩ M k).Nonempty) :
     M i₀ ⊆ A := by
   let Idx (γ : Γ) := {k : Γ // i₀ ≤ k ∧ γ ≤ k}
-  let S : ∀ {γ : Γ} (k : Idx γ), Set (Q k.1) := fun k ↦ f k.2.1 ⁻¹' A ∩ M k.1
-  let N : ∀ γ, Set (Q γ) := fun γ ↦ ⋂ k : Idx γ, closure (f k.2.2 '' S k)
+  let S : ∀ {γ : Γ} (k : Idx γ), Set (Q k.val) := fun k ↦ f k.property.1 ⁻¹' A ∩ M k.val
+  let N : ∀ γ, Set (Q γ) := fun γ ↦ ⋂ k : Idx γ, closure (f k.property.2 '' S k)
   have hIdx_ne : ∀ γ : Γ, Nonempty (Idx γ) := fun γ ↦
     let ⟨k, hk₀, hkγ⟩ := exists_ge_ge i₀ γ
     ⟨⟨k, hk₀, hkγ⟩⟩
   have hN_closed : ∀ γ, IsClosed (N γ) := fun _ ↦ isClosed_iInter fun _ ↦ isClosed_closure
   have hN_ne : ∀ γ, (N γ).Nonempty := fun γ ↦ by
-    have hdir : Directed (· ⊇ ·) (fun k : Idx γ ↦ closure (f k.2.2 '' S k)) := by
+    have hdir : Directed (· ⊇ ·) (fun k : Idx γ ↦ closure (f k.property.2 '' S k)) := by
       intro k₁ k₂
-      obtain ⟨m, hm₁, hm₂⟩ := exists_ge_ge k₁.1 k₂.1
-      let km : Idx γ := ⟨m, k₁.2.1.trans hm₁, k₁.2.2.trans hm₁⟩
+      obtain ⟨m, hm₁, hm₂⟩ := exists_ge_ge k₁.val k₂.val
+      let km : Idx γ := ⟨m, k₁.property.1.trans hm₁, k₁.property.2.trans hm₁⟩
       refine ⟨km, closure_mono ?_, closure_mono ?_⟩
       · rintro _ ⟨z, ⟨hzA, hzM⟩, rfl⟩
-        rw [hf_comp k₁.2.2 hm₁ z]
-        refine mem_image_of_mem (f k₁.2.2) ⟨?_, hM.1.2.2 hm₁ (mem_image_of_mem (f hm₁) hzM)⟩
-        change f k₁.2.1 (f hm₁ z) ∈ A
-        rwa [← hf_comp k₁.2.1 hm₁ z]
+        rw [hf_comp k₁.property.2 hm₁ z]
+        refine mem_image_of_mem (f k₁.property.2) ⟨?_, hM.1.2.2 hm₁ (mem_image_of_mem (f hm₁) hzM)⟩
+        change f k₁.property.1 (f hm₁ z) ∈ A
+        rwa [← hf_comp k₁.property.1 hm₁ z]
       · rintro _ ⟨z, ⟨hzA, hzM⟩, rfl⟩
-        have h_eq : f km.2.2 z = f (k₂.2.2.trans hm₂) z := rfl
-        rw [h_eq, hf_comp k₂.2.2 hm₂ z]
-        refine mem_image_of_mem (f k₂.2.2) ⟨?_, hM.1.2.2 hm₂ (mem_image_of_mem (f hm₂) hzM)⟩
-        change f k₂.2.1 (f hm₂ z) ∈ A
-        have h_eq₀ : f (k₂.2.1.trans hm₂) z = f km.2.1 z := rfl
-        rw [← hf_comp k₂.2.1 hm₂ z, h_eq₀]
+        have h_eq : f km.property.2 z = f (k₂.property.2.trans hm₂) z := rfl
+        rw [h_eq, hf_comp k₂.property.2 hm₂ z]
+        refine mem_image_of_mem (f k₂.property.2) ⟨?_, hM.1.2.2 hm₂ (mem_image_of_mem (f hm₂) hzM)⟩
+        change f k₂.property.1 (f hm₂ z) ∈ A
+        have h_eq₀ : f (k₂.property.1.trans hm₂) z = f km.property.1 z := rfl
+        rw [← hf_comp k₂.property.1 hm₂ z, h_eq₀]
         exact hzA
     exact IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
-      (fun k : Idx γ ↦ closure (f k.2.2 '' S k)) hdir
-      (fun k ↦ ((hA_ne k.1 k.2.1).image (f k.2.2)).closure)
+      (fun k : Idx γ ↦ closure (f k.property.2 '' S k)) hdir
+      (fun k ↦ ((hA_ne k.val k.property.1).image (f k.property.2)).closure)
       (fun _ ↦ isClosed_closure.isCompact) (fun _ ↦ isClosed_closure)
   have hN_maps : ∀ ⦃γ₁ γ₂ : Γ⦄ (h : γ₁ ≤ γ₂), f h '' N γ₂ ⊆ N γ₁ := by
     rintro γ₁ γ₂ h _ ⟨y, hy, rfl⟩
     refine mem_iInter.mpr fun k ↦ ?_
-    obtain ⟨m, hm₂, hmk⟩ := exists_ge_ge γ₂ k.1
-    let km : Idx γ₂ := ⟨m, k.2.1.trans hmk, hm₂⟩
-    have hym : y ∈ closure (f km.2.2 '' S km) := mem_iInter.mp hy km
-    have himg : f h y ∈ closure (f h '' (f km.2.2 '' S km)) :=
+    obtain ⟨m, hm₂, hmk⟩ := exists_ge_ge γ₂ k.val
+    let km : Idx γ₂ := ⟨m, k.property.1.trans hmk, hm₂⟩
+    have hym : y ∈ closure (f km.property.2 '' S km) := mem_iInter.mp hy km
+    have himg : f h y ∈ closure (f h '' (f km.property.2 '' S km)) :=
       image_closure_subset_closure_image (hf_cont h) (mem_image_of_mem (f h) hym)
     refine closure_mono ?_ himg
     rintro _ ⟨_, ⟨z, ⟨hzA, hzM⟩, rfl⟩, rfl⟩
-    rw [← hf_comp h km.2.2 z]
-    have h_eq : f (h.trans km.2.2) z = f (k.2.2.trans hmk) z := rfl
-    rw [h_eq, hf_comp k.2.2 hmk z]
-    refine mem_image_of_mem (f k.2.2) ⟨?_, hM.1.2.2 hmk (mem_image_of_mem (f hmk) hzM)⟩
-    change f k.2.1 (f hmk z) ∈ A
-    rwa [← hf_comp k.2.1 hmk z]
+    rw [← hf_comp h km.property.2 z]
+    have h_eq : f (h.trans km.property.2) z = f (k.property.2.trans hmk) z := rfl
+    rw [h_eq, hf_comp k.property.2 hmk z]
+    refine mem_image_of_mem (f k.property.2) ⟨?_, hM.1.2.2 hmk (mem_image_of_mem (f hmk) hzM)⟩
+    change f k.property.1 (f hmk z) ∈ A
+    rwa [← hf_comp k.property.1 hmk z]
   have hN_le : N ≤ M := fun γ ↦ by
     obtain ⟨k⟩ := hIdx_ne γ
-    refine (iInter_subset (fun k' : Idx γ ↦ closure (f k'.2.2 '' S k')) k).trans ?_
+    refine (iInter_subset (fun k' : Idx γ ↦ closure (f k'.property.2 '' S k')) k).trans ?_
     refine (closure_mono (image_mono inter_subset_right)).trans ?_
-    exact (hM.1.1 γ).closure_subset_iff.mpr (hM.1.2.2 k.2.2)
+    exact (hM.1.1 γ).closure_subset_iff.mpr (hM.1.2.2 k.property.2)
   have hN_eq : N = M := hM.eq_of_le ⟨hN_closed, hN_ne, hN_maps⟩ hN_le
   have hsub₀ : M i₀ ⊆ closure (f le_rfl '' (f le_rfl ⁻¹' A ∩ M i₀)) := by
     calc
       M i₀ = N i₀ := (congrFun hN_eq i₀).symm
       _ ⊆ closure (f le_rfl '' (f le_rfl ⁻¹' A ∩ M i₀)) :=
-        iInter_subset (fun k : Idx i₀ ↦ closure (f k.2.2 '' S k)) ⟨i₀, le_rfl, le_rfl⟩
+        iInter_subset (fun k : Idx i₀ ↦ closure (f k.property.2 '' S k)) ⟨i₀, le_rfl, le_rfl⟩
   have himg_eq : f le_rfl '' (f le_rfl ⁻¹' A ∩ M i₀) = A ∩ M i₀ := by
     refine Subset.antisymm ?_ ?_
     · rintro _ ⟨z, ⟨hzA, hzM⟩, rfl⟩
@@ -665,7 +671,7 @@ theorem exists_mem_directedInverseLimit_of_isClosed_nonempty
     (hK_closed : ∀ γ, IsClosed (K₀ γ))
     (hK_nonempty : ∀ γ, (K₀ γ).Nonempty)
     (hK_maps : ∀ ⦃γ₁ γ₂ : Γ⦄ (h : γ₁ ≤ γ₂), f h '' K₀ γ₂ ⊆ K₀ γ₁) :
-    ∃ x : _root_.Topology.DirectedInverseLimit Q f, ∀ γ, x.1 γ ∈ K₀ γ := by
+    ∃ x : _root_.Topology.DirectedInverseLimit Q f, ∀ γ, x.val γ ∈ K₀ γ := by
   obtain ⟨M, hMK₀, hM⟩ :=
     exists_minimal_isClosedProjectiveFamily_le ⟨hK_closed, hK_nonempty, hK_maps⟩
   have h_gen : ∀ γ : Γ, ∃ x : Q γ, IsGenericPoint x (M γ) := fun γ ↦
@@ -713,48 +719,48 @@ theorem exists_nhdsKer_image_subset_of_compact_sober
   let Γ' : Set Γ := {j : Γ | i ≤ j}
   have : IsDirectedOrder Γ' :=
     ⟨fun j₁ j₂ ↦
-      let ⟨k, hk₁, hk₂⟩ := exists_ge_ge j₁.1 j₂.1
-      ⟨⟨k, j₁.2.trans hk₁⟩, hk₁, hk₂⟩⟩
+      let ⟨k, hk₁, hk₂⟩ := exists_ge_ge j₁.val j₂.val
+      ⟨⟨k, j₁.property.trans hk₁⟩, hk₁, hk₂⟩⟩
   have h_cof : ∀ γ : Γ, ∃ γ' ∈ Γ', γ ≤ γ' := fun γ ↦
     let ⟨k, hik, hγk⟩ := exists_ge_ge i γ
     ⟨k, hik, hγk⟩
-  let C : ∀ j : Γ', Set (Q j.1) := fun j ↦ f j.2 ⁻¹' Uᶜ
+  let C : ∀ j : Γ', Set (Q j.val) := fun j ↦ f j.property ⁻¹' Uᶜ
   have hC_closed : ∀ j : Γ', IsClosed (C j) := fun j ↦
-    hU.isClosed_compl.preimage (hf_cont j.2)
+    hU.isClosed_compl.preimage (hf_cont j.property)
   have : ∀ j : Γ', CompactSpace (C j) := fun j ↦
     isCompact_iff_compactSpace.mp (hC_closed j).isCompact
   have : ∀ j : Γ', QuasiSober (C j) := fun j ↦
     (hC_closed j).isClosedEmbedding_subtypeVal.quasiSober
   have : ∀ j : Γ', Nonempty (C j) := fun j ↦ by
-    have hnot : ¬ range (f j.2) ⊆ U := fun hsub ↦
-      h_contra j.1 j.2 (hU.nhdsKer_subset.mpr hsub)
+    have hnot : ¬ range (f j.property) ⊆ U := fun hsub ↦
+      h_contra j.val j.property (hU.nhdsKer_subset.mpr hsub)
     obtain ⟨_, ⟨z, rfl⟩, hzU⟩ := not_subset.mp hnot
     exact ⟨⟨z, hzU⟩⟩
   let g : ∀ ⦃j₁ j₂ : Γ'⦄, j₁ ≤ j₂ → C j₂ → C j₁ := fun ⦃j₁ j₂⦄ h y ↦
-    ⟨f h y.1, by
-      change f j₁.2 (f h y.1) ∈ Uᶜ
-      rw [← hf_comp j₁.2 h y.1]
-      exact y.2⟩
+    ⟨f h y.val, by
+      change f j₁.property (f h y.val) ∈ Uᶜ
+      rw [← hf_comp j₁.property h y.val]
+      exact y.property⟩
   have hg_id : ∀ (j : Γ') (y : C j), g le_rfl y = y := fun j y ↦
-    Subtype.ext (hf_id j.1 y.1)
+    Subtype.ext (hf_id j.val y.val)
   have hg_comp : ∀ ⦃j₁ j₂ j₃ : Γ'⦄ (h₁₂ : j₁ ≤ j₂) (h₂₃ : j₂ ≤ j₃) (y : C j₃),
       g (h₁₂.trans h₂₃) y = g h₁₂ (g h₂₃ y) := fun _ _ _ h₁₂ h₂₃ y ↦
-    Subtype.ext (hf_comp h₁₂ h₂₃ y.1)
+    Subtype.ext (hf_comp h₁₂ h₂₃ y.val)
   have hg_cont : ∀ ⦃j₁ j₂ : Γ'⦄ (h : j₁ ≤ j₂), Continuous (g h) := fun _ _ h ↦
-    ((hf_cont h).comp continuous_subtype_val).subtype_mk _
+    ((hf_cont h).comp continuous_subtypeVal).subtype_mk _
   obtain ⟨yC⟩ := nonempty_directedInverseLimit_of_compact_sober (Q := fun j : Γ' ↦ C j)
     (f := g) hg_id hg_comp hg_cont
-  let y : _root_.Topology.DirectedInverseLimit (fun j : Γ' ↦ Q j.1) (fun _ _ h ↦ f h) :=
-    ⟨fun j ↦ (yC.1 j).1, fun _ _ h ↦ congrArg Subtype.val (yC.bond h)⟩
+  let y : _root_.Topology.DirectedInverseLimit (fun j : Γ' ↦ Q j.val) (fun _ _ h ↦ f h) :=
+    ⟨fun j ↦ (yC.val j).val, fun _ _ h ↦ congrArg Subtype.val (yC.bond h)⟩
   let x : _root_.Topology.DirectedInverseLimit Q f :=
     _root_.Topology.DirectedInverseLimit.cofinalExtend h_cof hf_comp y
   let i' : Γ' := ⟨i, le_rfl⟩
-  have hxi : x.1 i = (yC.1 i').1 :=
+  have hxi : x.val i = (yC.val i').val :=
     _root_.Topology.DirectedInverseLimit.cofinalExtend_apply_coe h_cof hf_comp y i'
-  have hx_not : x.1 i ∈ Uᶜ := by
-    have hmem : f le_rfl (yC.1 i').1 ∈ Uᶜ := (yC.1 i').2
-    rwa [hf_id i (yC.1 i').1, ← hxi] at hmem
-  have hx_in : x.1 i ∈ U :=
+  have hx_not : x.val i ∈ Uᶜ := by
+    have hmem : f le_rfl (yC.val i').val ∈ Uᶜ := (yC.val i').property
+    rwa [hf_id i (yC.val i').val, ← hxi] at hmem
+  have hx_in : x.val i ∈ U :=
     (hU.nhdsKer_subset.mp hU_proj) ⟨x, rfl⟩
   exact hx_not hx_in
 
@@ -793,72 +799,73 @@ private lemma nonempty_iInter_preimage_closed_of_fip
       _root_.Topology.DirectedInverseLimit.proj (P := Q) (f := f) (idx b) ⁻¹' D b).Nonempty := by
   classical
   let ValidPair (i : Γ) := {p : Finset B × Γ // i ≤ p.2 ∧ ∀ b ∈ p.1, idx b ≤ p.2}
-  let S : ∀ {i : Γ} (p : ValidPair i), Set (Q p.1.2) :=
-    fun p ↦ ⋂ (b : B) (hb : b ∈ p.1.1), f (p.2.2 b hb) ⁻¹' D b
-  let K₀ : ∀ i : Γ, Set (Q i) := fun i ↦ ⋂ p : ValidPair i, closure (f p.2.1 '' S p)
+  let S : ∀ {i : Γ} (p : ValidPair i), Set (Q p.val.2) :=
+    fun p ↦ ⋂ (b : B) (hb : b ∈ p.val.1), f (p.property.2 b hb) ⁻¹' D b
+  let K₀ : ∀ i : Γ, Set (Q i) := fun i ↦ ⋂ p : ValidPair i, closure (f p.property.1 '' S p)
   have hK_closed : ∀ i, IsClosed (K₀ i) := fun _ ↦ isClosed_iInter fun _ ↦ isClosed_closure
   have hK_ne : ∀ i, (K₀ i).Nonempty := fun i ↦ by
     have : Nonempty (ValidPair i) := ⟨⟨(∅, i), le_rfl, fun _ hb ↦ (Finset.notMem_empty _ hb).elim⟩⟩
-    have hdir : Directed (· ⊇ ·) (fun p : ValidPair i ↦ closure (f p.2.1 '' S p)) := by
+    have hdir : Directed (· ⊇ ·) (fun p : ValidPair i ↦ closure (f p.property.1 '' S p)) := by
       intro p₁ p₂
-      obtain ⟨k, hk₁, hk₂⟩ := exists_ge_ge p₁.1.2 p₂.1.2
+      obtain ⟨k, hk₁, hk₂⟩ := exists_ge_ge p₁.val.2 p₂.val.2
       let p₃ : ValidPair i :=
-        ⟨(p₁.1.1 ∪ p₂.1.1, k), p₁.2.1.trans hk₁, fun b hb ↦
-          (Finset.mem_union.mp hb).elim (fun h ↦ (p₁.2.2 b h).trans hk₁)
-            (fun h ↦ (p₂.2.2 b h).trans hk₂)⟩
+        ⟨(p₁.val.1 ∪ p₂.val.1, k), p₁.property.1.trans hk₁, fun b hb ↦
+          (Finset.mem_union.mp hb).elim (fun h ↦ (p₁.property.2 b h).trans hk₁)
+            (fun h ↦ (p₂.property.2 b h).trans hk₂)⟩
       refine ⟨p₃, closure_mono ?_, closure_mono ?_⟩
       · rintro _ ⟨z, hz, rfl⟩
-        rw [hf_comp p₁.2.1 hk₁ z]
-        refine mem_image_of_mem (f p₁.2.1) (mem_iInter₂.mpr fun b hb ↦ ?_)
-        change f (p₁.2.2 b hb) (f hk₁ z) ∈ D b
-        rw [← hf_comp (p₁.2.2 b hb) hk₁ z]
+        rw [hf_comp p₁.property.1 hk₁ z]
+        refine mem_image_of_mem (f p₁.property.1) (mem_iInter₂.mpr fun b hb ↦ ?_)
+        change f (p₁.property.2 b hb) (f hk₁ z) ∈ D b
+        rw [← hf_comp (p₁.property.2 b hb) hk₁ z]
         exact (mem_iInter₂.mp hz) b (Finset.mem_union_left _ hb)
       · rintro _ ⟨z, hz, rfl⟩
-        have h_eq : f p₃.2.1 z = f (p₂.2.1.trans hk₂) z := rfl
-        rw [h_eq, hf_comp p₂.2.1 hk₂ z]
-        refine mem_image_of_mem (f p₂.2.1) (mem_iInter₂.mpr fun b hb ↦ ?_)
-        change f (p₂.2.2 b hb) (f hk₂ z) ∈ D b
+        have h_eq : f p₃.property.1 z = f (p₂.property.1.trans hk₂) z := rfl
+        rw [h_eq, hf_comp p₂.property.1 hk₂ z]
+        refine mem_image_of_mem (f p₂.property.1) (mem_iInter₂.mpr fun b hb ↦ ?_)
+        change f (p₂.property.2 b hb) (f hk₂ z) ∈ D b
         have h_eqb :
-            f ((p₂.2.2 b hb).trans hk₂) z = f (p₃.2.2 b (Finset.mem_union_right _ hb)) z := rfl
-        rw [← hf_comp (p₂.2.2 b hb) hk₂ z, h_eqb]
+            f ((p₂.property.2 b hb).trans hk₂) z =
+                f (p₃.property.2 b (Finset.mem_union_right _ hb)) z := rfl
+        rw [← hf_comp (p₂.property.2 b hb) hk₂ z, h_eqb]
         exact (mem_iInter₂.mp hz) b (Finset.mem_union_right _ hb)
-    have hp_ne : ∀ p : ValidPair i, (closure (f p.2.1 '' S p)).Nonempty := fun p ↦ by
-      obtain ⟨z, hz⟩ := hfip p.1.1
-      have hzk : z.1 p.1.2 ∈ S p := by
+    have hp_ne : ∀ p : ValidPair i, (closure (f p.property.1 '' S p)).Nonempty := fun p ↦ by
+      obtain ⟨z, hz⟩ := hfip p.val.1
+      have hzk : z.val p.val.2 ∈ S p := by
         refine mem_iInter₂.mpr fun b hb ↦ ?_
-        change f (p.2.2 b hb) (z.1 p.1.2) ∈ D b
-        rw [z.bond (p.2.2 b hb)]
+        change f (p.property.2 b hb) (z.val p.val.2) ∈ D b
+        rw [z.bond (p.property.2 b hb)]
         exact (mem_iInter₂.mp hz) b hb
-      exact ⟨f p.2.1 (z.1 p.1.2), subset_closure (mem_image_of_mem (f p.2.1) hzk)⟩
+      exact ⟨f p.property.1 (z.val p.val.2), subset_closure (mem_image_of_mem (f p.property.1) hzk)⟩
     exact IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
-      (fun p : ValidPair i ↦ closure (f p.2.1 '' S p)) hdir hp_ne
+      (fun p : ValidPair i ↦ closure (f p.property.1 '' S p)) hdir hp_ne
       (fun _ ↦ isClosed_closure.isCompact) (fun _ ↦ isClosed_closure)
   have hK_maps : ∀ ⦃i₁ i₂ : Γ⦄ (h : i₁ ≤ i₂), f h '' K₀ i₂ ⊆ K₀ i₁ := by
     rintro i₁ i₂ h _ ⟨y, hy, rfl⟩
     refine mem_iInter.mpr fun p ↦ ?_
-    obtain ⟨m, hm₂, hmk⟩ := exists_ge_ge i₂ p.1.2
-    let pm : ValidPair i₂ := ⟨(p.1.1, m), hm₂, fun b hb ↦ (p.2.2 b hb).trans hmk⟩
-    have hym : y ∈ closure (f pm.2.1 '' S pm) := mem_iInter.mp hy pm
-    have himg : f h y ∈ closure (f h '' (f pm.2.1 '' S pm)) :=
+    obtain ⟨m, hm₂, hmk⟩ := exists_ge_ge i₂ p.val.2
+    let pm : ValidPair i₂ := ⟨(p.val.1, m), hm₂, fun b hb ↦ (p.property.2 b hb).trans hmk⟩
+    have hym : y ∈ closure (f pm.property.1 '' S pm) := mem_iInter.mp hy pm
+    have himg : f h y ∈ closure (f h '' (f pm.property.1 '' S pm)) :=
       image_closure_subset_closure_image (hf_cont h) (mem_image_of_mem (f h) hym)
     refine closure_mono ?_ himg
     rintro _ ⟨_, ⟨z, hz, rfl⟩, rfl⟩
-    rw [← hf_comp h pm.2.1 z]
-    have h_eq : f (h.trans pm.2.1) z = f (p.2.1.trans hmk) z := rfl
-    rw [h_eq, hf_comp p.2.1 hmk z]
-    refine mem_image_of_mem (f p.2.1) (mem_iInter₂.mpr fun b hb ↦ ?_)
-    change f (p.2.2 b hb) (f hmk z) ∈ D b
-    rw [← hf_comp (p.2.2 b hb) hmk z]
+    rw [← hf_comp h pm.property.1 z]
+    have h_eq : f (h.trans pm.property.1) z = f (p.property.1.trans hmk) z := rfl
+    rw [h_eq, hf_comp p.property.1 hmk z]
+    refine mem_image_of_mem (f p.property.1) (mem_iInter₂.mpr fun b hb ↦ ?_)
+    change f (p.property.2 b hb) (f hmk z) ∈ D b
+    rw [← hf_comp (p.property.2 b hb) hmk z]
     exact (mem_iInter₂.mp hz) b hb
   obtain ⟨x, hx⟩ := exists_mem_directedInverseLimit_of_isClosed_nonempty
     hf_id hf_comp hf_cont hK_closed hK_ne hK_maps
   refine ⟨x, mem_iInter.mpr fun b ↦ ?_⟩
   let pb : ValidPair (idx b) :=
     ⟨({b}, idx b), le_rfl, fun b' hb' ↦ (Finset.mem_singleton.mp hb') ▸ le_rfl⟩
-  have hxb : x.1 (idx b) ∈ closure (f pb.2.1 '' S pb) := mem_iInter.mp (hx (idx b)) pb
+  have hxb : x.val (idx b) ∈ closure (f pb.property.1 '' S pb) := mem_iInter.mp (hx (idx b)) pb
   refine ((hD b).closure_subset_iff.mpr ?_) hxb
   rintro _ ⟨w, hw, rfl⟩
-  have hwb : f (pb.2.2 b (Finset.mem_singleton_self b)) w ∈ D b :=
+  have hwb : f (pb.property.2 b (Finset.mem_singleton_self b)) w ∈ D b :=
     (mem_iInter₂.mp hw) b (Finset.mem_singleton_self b)
   exact hwb
 
@@ -931,12 +938,12 @@ a contravariant diagram `F : Γᵒᵖ ⥤ TopCat.{u}` and the concrete directed 
       fun ⦃_ _⦄ h ↦ ConcreteCategory.congr_hom (c.w (homOfLE h).op) z⟩
   invFun x :=
     (Types.isLimitEquivSections (isLimitOfPreserves (forget _root_.TopCat) hc)).symm
-      ⟨fun j ↦ x.1 j.unop, fun φ ↦ x.bond (leOfHom φ.unop)⟩
+      ⟨fun j ↦ x.val j.unop, fun φ ↦ x.bond (leOfHom φ.unop)⟩
   left_inv z :=
     (Types.isLimitEquivSections (isLimitOfPreserves (forget _root_.TopCat) hc)).symm_apply_apply z
   right_inv x := _root_.Topology.DirectedInverseLimit.ext fun γ ↦
     Types.isLimitEquivSections_symm_apply (isLimitOfPreserves (forget _root_.TopCat) hc)
-      ⟨fun j ↦ x.1 j.unop, fun φ ↦ x.bond (leOfHom φ.unop)⟩ (Opposite.op γ)
+      ⟨fun j ↦ x.val j.unop, fun φ ↦ x.bond (leOfHom φ.unop)⟩ (Opposite.op γ)
   continuous_toFun :=
     (continuous_pi fun γ ↦ (c.π.app (Opposite.op γ)).hom.continuous).subtype_mk _
   continuous_invFun := by
@@ -951,11 +958,11 @@ a contravariant diagram `F : Γᵒᵖ ⥤ TopCat.{u}` and the concrete directed 
             (fun γ : Γ ↦ F.obj (Opposite.op γ))
             (fun ⦃_ _⦄ h ↦ F.map (homOfLE h).op) ↦
           (Types.isLimitEquivSections hc_type).symm
-            ⟨fun k ↦ x.1 k.unop, fun φ ↦ x.bond (leOfHom φ.unop)⟩) =
+            ⟨fun k ↦ x.val k.unop, fun φ ↦ x.bond (leOfHom φ.unop)⟩) =
         _root_.Topology.DirectedInverseLimit.proj j.unop := by
       ext x
       exact Types.isLimitEquivSections_symm_apply hc_type
-        ⟨fun k ↦ x.1 k.unop, fun φ ↦ x.bond (leOfHom φ.unop)⟩ j
+        ⟨fun k ↦ x.val k.unop, fun φ ↦ x.bond (leOfHom φ.unop)⟩ j
     rw [hcomp]
     exact _root_.Topology.DirectedInverseLimit.continuous_proj j.unop
 
@@ -963,12 +970,12 @@ a contravariant diagram `F : Γᵒᵖ ⥤ TopCat.{u}` and the concrete directed 
 `PaperLib.TopCat.homeomorphDirectedInverseLimitOfIsLimit`. -/
 lemma homeomorphDirectedInverseLimitOfIsLimit_def {F : Γᵒᵖ ⥤ _root_.TopCat.{u}}
     {c : Cone F} (hc : IsLimit c) (z : c.pt) (γ : Γ) :
-    (homeomorphDirectedInverseLimitOfIsLimit hc z).1 γ = c.π.app (Opposite.op γ) z := rfl
+    (homeomorphDirectedInverseLimitOfIsLimit hc z).val γ = c.π.app (Opposite.op γ) z := rfl
 
 @[simp, grind =]
 lemma homeomorphDirectedInverseLimitOfIsLimit_apply {F : Γᵒᵖ ⥤ _root_.TopCat.{u}}
     {c : Cone F} (hc : IsLimit c) (z : c.pt) (γ : Γ) :
-    (homeomorphDirectedInverseLimitOfIsLimit hc z).1 γ = c.π.app (Opposite.op γ) z := rfl
+    (homeomorphDirectedInverseLimitOfIsLimit hc z).val γ = c.π.app (Opposite.op γ) z := rfl
 
 @[grind =]
 lemma homeomorphDirectedInverseLimitOfIsLimit_symm_apply {F : Γᵒᵖ ⥤ _root_.TopCat.{u}}
@@ -977,9 +984,9 @@ lemma homeomorphDirectedInverseLimitOfIsLimit_symm_apply {F : Γᵒᵖ ⥤ _root
       (fun γ : Γ ↦ F.obj (Opposite.op γ))
       (fun ⦃_ _⦄ h ↦ F.map (homOfLE h).op))
     (j : Γᵒᵖ) :
-    c.π.app j ((homeomorphDirectedInverseLimitOfIsLimit hc).symm x) = x.1 j.unop := by
+    c.π.app j ((homeomorphDirectedInverseLimitOfIsLimit hc).symm x) = x.val j.unop := by
   exact Types.isLimitEquivSections_symm_apply (isLimitOfPreserves (forget _root_.TopCat) hc)
-    ⟨fun k ↦ x.1 k.unop, fun φ ↦ x.bond (leOfHom φ.unop)⟩ j
+    ⟨fun k ↦ x.val k.unop, fun φ ↦ x.bond (leOfHom φ.unop)⟩ j
 
 /-- Categorical Steenrod theorem in `TopCat`: for any nonempty directed preorder $\Gamma$, any
 diagram $F \colon \Gamma^{\mathrm{op}} \to \mathbf{Top}$ of compact sober spaces (including both
@@ -1149,11 +1156,11 @@ theorem exists_isEmpty_directedInverseLimit_of_compact_t1 :
       isOpen_sUnion := fun S hS ↦ by
         by_cases hemp : ⋃₀ S = ∅
         · exact Or.inl hemp
-        · obtain ⟨_, ⟨V, hVS, hxV⟩⟩ := nonempty_iff_ne_empty.mpr hemp
+        · obtain ⟨_, ⟨V, hVS, hxV⟩⟩ := ne_empty_iff_nonempty.mp hemp
           rcases hS V hVS with rfl | hVfin
           · exact False.elim hxV
           · exact Or.inr (hVfin.subset (compl_subset_compl.mpr (subset_sUnion_of_mem hVS))) }
-  let f : ∀ ⦃m n : ℕ⦄, m ≤ n → Q n → Q m := fun ⦃m n⦄ h x ↦ ⟨x.1, h.trans x.2⟩
+  let f : ∀ ⦃m n : ℕ⦄, m ≤ n → Q n → Q m := fun ⦃m n⦄ h x ↦ ⟨x.val, h.trans x.property⟩
   have hcomp : ∀ n, @CompactSpace (Q n) (τ n) := fun n ↦ by
     let _ : TopologicalSpace (Q n) := τ n
     refine isCompact_univ_iff.mp (isCompact_iff_finite_subcover.mpr fun {ι} U hU hcov ↦ ?_)
@@ -1164,7 +1171,7 @@ theorem exists_isEmpty_directedInverseLimit_of_compact_t1 :
     · let K : Set (Q n) := (U i₀)ᶜ
       have hK_fin : K.Finite := hfin
       have : Fintype K := hK_fin.fintype
-      choose idx hidx using fun y : K ↦ mem_iUnion.mp (hcov (mem_univ y.1))
+      choose idx hidx using fun y : K ↦ mem_iUnion.mp (hcov (mem_univ y.val))
       refine ⟨insert i₀ (Finset.univ.image idx), fun z _ ↦ ?_⟩
       by_cases hz : z ∈ U i₀
       · exact mem_iUnion₂.mpr ⟨i₀, Finset.mem_insert_self _ _, hz⟩
@@ -1182,14 +1189,14 @@ theorem exists_isEmpty_directedInverseLimit_of_compact_t1 :
     rcases hU with rfl | hfin
     · exact Or.inl rfl
     · have hinj : Function.Injective (f h) := fun a b hab ↦
-        Subtype.ext (congrArg (fun v : {k : ℕ // m ≤ k} ↦ v.1) hab)
+        Subtype.ext (congrArg (fun v : {k : ℕ // m ≤ k} ↦ v.val) hab)
       exact Or.inr (hfin.preimage hinj.injOn)
   have hempty : IsEmpty (_root_.Topology.DirectedInverseLimit Q f) := ⟨fun x ↦ by
-    let N : ℕ := (x.1 0).1 + 1
-    have hval : (x.1 N).1 = (x.1 0).1 :=
-      congrArg (fun v : {k : ℕ // 0 ≤ k} ↦ v.1) (x.bond (Nat.zero_le N))
-    have hle : N ≤ (x.1 0).1 := hval ▸ (x.1 N).2
-    exact Nat.not_succ_le_self (x.1 0).1 hle⟩
+    let N : ℕ := (x.val 0).val + 1
+    have hval : (x.val N).val = (x.val 0).val :=
+      congrArg (fun v : {k : ℕ // 0 ≤ k} ↦ v.val) (x.bond (Nat.zero_le N))
+    have hle : N ≤ (x.val 0).val := hval ▸ (x.val N).property
+    exact Nat.not_succ_le_self (x.val 0).val hle⟩
   exact ⟨Q, τ, f, fun n ↦ ⟨⟨n, le_rfl⟩⟩, hcomp, ht1, fun _ _ ↦ rfl, fun _ _ _ _ _ _ ↦ rfl,
     hf_cont, hempty⟩
 

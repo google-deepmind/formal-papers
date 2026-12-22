@@ -20,6 +20,11 @@ lower-bound corollary on closed balls in finite-dimensional real inner product s
   `exists_zero_of_exists_radius_inner_pos_on_sphere`, `zeroOfInnerPosOnSphere`,
   `exists_zero_of_quadratic_inner_lower_bound`: Temam's acute-angle zero theorem, canonical witness
   selector, and coercive quadratic lower-bound zero theorem on closed balls.
+
+## References
+
+* Natasha S. Sharma, Giordano Tierra, *Unconditionally Energy Stable Second Order Numerical
+  Scheme for a Microemulsion model*, arXiv:2503.23516 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

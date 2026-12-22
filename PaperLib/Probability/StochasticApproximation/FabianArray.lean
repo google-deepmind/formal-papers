@@ -77,6 +77,11 @@ diagonal martingale-array central limit theorem:
   `ProbabilityTheory.exists_fabianDiagIter_tendstoInDistribution_witness`: deterministic diagonal
   stochastic approximation recursion, closed-form unrolling, multivariate martingale-array CLT,
   and `[Nontrivial]` non-vacuity witness.
+
+## References
+
+* Shiru Li, Yong Xia, Zi Xu, *Simultaneous perturbation stochastic approximation: towards
+  one-measurement per iteration*, arXiv:2203.03075 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1218,11 +1223,7 @@ private lemma tendstoInDistribution_add_deterministic_drift
     rw [h1, Measure.map_id]
   have hM_shift : TendstoInDistribution (fun k ω ↦ M k ω + m_lim) atTop id (fun _ ↦ P)
       (multivariateGaussian m_lim S_lim) :=
-    ⟨hcomp.forall_aemeasurable, aemeasurable_id,
-      (ProbabilityMeasure.toMeasure_injective hmap :
-        (⟨(multivariateGaussian (0 : EuclideanSpace ℝ (Fin n)) S_lim).map (fun z ↦ z + m_lim),
-          inferInstance⟩ : ProbabilityMeasure (EuclideanSpace ℝ (Fin n))) =
-        ⟨(multivariateGaussian m_lim S_lim).map id, inferInstance⟩) ▸ hcomp.tendsto⟩
+    hcomp.congr_map hcomp.forall_aemeasurable aemeasurable_id (.of_forall fun _ ↦ rfl) hmap
   have hW_prob : ∀ ε > 0, Tendsto (fun k ↦ P.real {ω : Ω | ε ≤ ‖b k - m_lim‖}) atTop (𝓝 0) :=
     fun ε hε ↦ tendsto_const_nhds.congr'
       (((tendsto_iff_norm_sub_tendsto_zero.mp hb_lim).eventually (gt_mem_nhds hε)).mono fun k hk ↦

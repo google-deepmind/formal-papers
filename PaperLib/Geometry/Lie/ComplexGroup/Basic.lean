@@ -16,7 +16,6 @@ public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.Complex.Analytic
 
 import Mathlib.Topology.MetricSpace.HausdorffDimension
-import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
 
 /-!
@@ -27,8 +26,8 @@ This module develops foundational infrastructure for finite-dimensional complex 
 under standard Lean axioms:
 
 1. **Realification & Topology**: canonical real Lie group structure via scalar restriction,
-   automatic complex analyticity (`C^ω`), Hausdorffness, local compactness, and
-   second-countability of connected finite-dimensional complex Lie groups.
+   automatic complex analyticity (`C^ω`), Hausdorffness, and local compactness of
+   finite-dimensional complex Lie groups.
 2. **Complex Exponential & Holomorphicity**: the complex exponential map `LieGroup.complexLieExp`
    from `GroupLieAlgebra 𝓘(ℂ, E) G` to `G`, its holomorphicity (`MDifferentiable`), local
    biholomorphism at zero, automatic holomorphicity of homomorphisms holomorphic at the
@@ -38,13 +37,17 @@ under standard Lean axioms:
 
 * `LieGroup.lieGroup_real_omega`, `LieGroup.lieGroup_real_infty`,
   `LieGroup.lieGroup_complex_omega_of_ne_zero`, `LieGroup.t2Space_of_complexLieGroup`,
-  `LieGroup.locallyCompactSpace_of_complexLieGroup`,
-  `LieGroup.secondCountableTopology_of_connected_complexLieGroup`.
+  `LieGroup.locallyCompactSpace_of_complexLieGroup`.
 * `LieGroup.realificationDerivationEquiv`, `LieGroup.complexLieExp`,
   `LieGroup.mdifferentiable_complexLieExp`, `LieGroup.isLocalDiffeomorphAt_complexLieExp_zero`.
 * `LieGroup.mdifferentiable_of_mdifferentiableAt_one`,
   `LieGroup.mdifferentiable_adjointContinuousLinearMap_complex`,
   `LieGroup.adjointRepComplex`, `LieGroup.mdifferentiable_adjointRepComplex`.
+
+## References
+
+* Oleg Aristov, *The structure of the linearizer of a connected complex Lie group*,
+  arXiv:2203.04145 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,40 +62,6 @@ universe u v w
 namespace LieGroup
 
 /-! ### 1. Realification and topology -/
-
-private lemma isCompact_pow_aux {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-    {K : Set G} (hK : IsCompact K) : ∀ n : ℕ, IsCompact (K ^ n)
-  | 0 => by
-    rw [pow_zero]
-    exact show IsCompact ({1} : Set G) from isCompact_singleton
-  | n + 1 => by
-    rw [pow_succ]
-    exact (isCompact_pow_aux hK n).mul hK
-
-private lemma inv_mem_pow_aux {G : Type*} [Group G] {K : Set G}
-    (hsymm : ∀ g ∈ K, g⁻¹ ∈ K) : ∀ (n : ℕ) {a : G}, a ∈ K ^ n → a⁻¹ ∈ K ^ n
-  | 0, _, ha => by
-    simp only [pow_zero, Set.mem_one] at ha ⊢
-    simp [ha]
-  | n + 1, a, ha => by
-    rw [pow_succ'] at ha
-    rcases Set.mem_mul.mp ha with ⟨u, hu, v, hv, rfl⟩
-    rw [mul_inv_rev, pow_succ]
-    exact Set.mul_mem_mul (inv_mem_pow_aux hsymm n hv) (hsymm u hu)
-
-private lemma mem_pow_of_mem_closure_aux {G : Type*} [Group G] {K : Set G}
-    (hsymm : ∀ g ∈ K, g⁻¹ ∈ K) {x : G} (hx : x ∈ Subgroup.closure K) :
-    ∃ n : ℕ, x ∈ K ^ n := by
-  induction hx using Subgroup.closure_induction with
-  | mem y hy => exact ⟨1, by simpa using hy⟩
-  | one => exact ⟨0, by simp⟩
-  | mul a b _ _ ha hb =>
-    obtain ⟨m, hm⟩ := ha
-    obtain ⟨n, hn⟩ := hb
-    exact ⟨m + n, by rw [pow_add]; exact Set.mul_mem_mul hm hn⟩
-  | inv a _ ha =>
-    obtain ⟨n, hn⟩ := ha
-    exact ⟨n, inv_mem_pow_aux hsymm n hn⟩
 
 section Realification
 
@@ -133,31 +102,6 @@ theorem locallyCompactSpace_of_complexLieGroup [FiniteDimensional ℂ E] :
   let _ : LocallyCompactSpace E := inferInstance
   exact ChartedSpace.locallyCompactSpace E G
 
-/-- A connected finite-dimensional complex Lie group has a second-countable topology. -/
-theorem secondCountableTopology_of_connected_complexLieGroup
-    [FiniteDimensional ℂ E] {n : ℕ∞ω} [LieGroup 𝓘(ℂ, E) n G] [ConnectedSpace G] :
-    SecondCountableTopology G := by
-  let _ : IsTopologicalGroup G := topologicalGroup_of_lieGroup 𝓘(ℂ, E) n
-  let _ : LocallyCompactSpace G := locallyCompactSpace_of_complexLieGroup (E := E) (G := G)
-  obtain ⟨K, hK_comp, hK_nhds⟩ := exists_compact_mem_nhds (1 : G)
-  let K' : Set G := K ∪ K⁻¹
-  have hK'_comp : IsCompact K' := hK_comp.union hK_comp.inv
-  have hK'_nhds : K' ∈ 𝓝 (1 : G) := Filter.mem_of_superset hK_nhds Set.subset_union_left
-  have hK'_symm : ∀ g ∈ K', g⁻¹ ∈ K' := by
-    rintro g (hg | hg)
-    · exact Or.inr (by simpa using hg)
-    · exact Or.inl (by simpa only [Set.mem_inv, inv_inv] using hg)
-  have htop : Subgroup.closure K' = ⊤ := Subgroup.closure_eq_top_of_mem_nhds_one hK'_nhds
-  have huniv : ⋃ m : ℕ, K' ^ m = Set.univ := by
-    apply Set.eq_univ_of_forall
-    intro x
-    have hx : x ∈ Subgroup.closure K' := htop ▸ Subgroup.mem_top x
-    obtain ⟨m, hm⟩ := mem_pow_of_mem_closure_aux hK'_symm hx
-    exact Set.mem_iUnion.mpr ⟨m, hm⟩
-  let _ : SigmaCompactSpace G := ⟨⟨fun m ↦ K' ^ m, fun m ↦ isCompact_pow_aux hK'_comp m, huniv⟩⟩
-  let _ : SecondCountableTopology E := inferInstance
-  exact ChartedSpace.secondCountable_of_sigmaCompact E G
-
 end Realification
 
 /-! ### 2. Complex exponential and holomorphicity -/
@@ -178,10 +122,13 @@ theorem mdifferentiableAt_of_real_map_I
     MDifferentiableAt 𝓘(ℂ, E₁) 𝓘(ℂ, E₂) f x := by
   let g' : E₁ →L[ℝ] E₂ := mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) f x
   let f' : E₁ →L[ℂ] E₂ := g'.complexOfMapISmul hI
-  exact (hf.hasMFDerivAt.of_restrictScalars ℝ (f' := f')
-    (by
-      ext v
-      exact congrFun (g'.coe_complexOfMapISmul hI) v)).mdifferentiableAt
+  have hres : HasMFDerivAt (𝓘(ℂ, E₁).restrictScalars ℝ) (𝓘(ℂ, E₂).restrictScalars ℝ) f x
+      (f'.restrictScalarsTangent ℝ) := by
+    rw [modelWithCornersSelf_restrictScalars, modelWithCornersSelf_restrictScalars,
+      ContinuousLinearMap.restrictScalarsTangent_modelWithCornersSelf,
+      g'.restrictScalars_complexOfMapISmul hI]
+    exact hf.hasMFDerivAt
+  exact (hres.of_restrictScalars ℝ).mdifferentiableAt
 
 private lemma oneSubExpNegDivSelf_comp_clm {A : Type*} [NormedRing A] [NormedAlgebra ℝ A]
     [CompleteSpace A] (T J : A) (hTJ : T * J = J * T) :
@@ -551,10 +498,11 @@ theorem mdifferentiable_complexLieExp :
       ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (fun x : G ↦ g * x) 1 w : TangentSpace 𝓘(ℝ, E) (g * 1)) : E) =
       ((mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) (fun x : G ↦ g * x) 1 w : TangentSpace 𝓘(ℂ, E) (g * 1)) : E) := by
     intro w
-    have hw := DFunLike.congr_fun (hlg.mfderiv_restrictScalars ℝ) w
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-      ContinuousLinearMap.coe_restrictScalars'] at hw
-    exact hw
+    have hw := hlg.mfderiv_restrictScalarsSelf_apply ℝ
+      ((RestrictScalars.addEquiv ℝ ℂ (TangentSpace 𝓘(ℂ, E) (1 : G))).symm (w : E))
+    simp only [TauCeti.tangentSpaceRestrictScalarsSelfLinearEquiv_apply,
+      AddEquiv.apply_symm_apply] at hw
+    exact hw.symm
   have hlin : ((mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) (fun x : G ↦ g * x) 1
       ((Complex.I • z0 : E) : TangentSpace 𝓘(ℂ, E) (1 : G)) : TangentSpace 𝓘(ℂ, E) (g * 1)) : E) =
       Complex.I • (show E from mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) (fun x : G ↦ g * x) 1
@@ -658,10 +606,17 @@ theorem isLocalDiffeomorphAt_complexLieExp_zero :
       (ContinuousLinearEquiv.refl ℂ E : E →L[ℂ] E) := by
     apply ContinuousLinearMap.ext
     intro v
-    have h1 := (mdifferentiable_complexLieExp (E := E) (G := G) 0).mfderiv_restrictScalars ℝ
-    have hv := DFunLike.congr_fun h1 v
-    rw [hreal_diff0] at hv
-    exact congrArg (fun z : E ↦ z) hv.symm
+    have hdiff := mdifferentiable_complexLieExp (E := E) (G := G) 0
+    have hv := hdiff.mfderiv_restrictScalarsSelf_apply ℝ
+      ((RestrictScalars.addEquiv ℝ ℂ (TangentSpace 𝓘(ℂ, E) (0 : E))).symm v)
+    simp only [TauCeti.tangentSpaceRestrictScalarsSelfLinearEquiv_apply,
+      AddEquiv.apply_symm_apply] at hv
+    have hv' : (mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E)
+        (fun X : E ↦ complexLieExp (E := E) (G := G) X) 0 v : E) =
+        (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E)
+          (fun X : E ↦ complexLieExp (E := E) (G := G) X) 0 v : E) := hv
+    rw [hreal_diff0] at hv'
+    exact hv'
   let _ : BoundarylessManifold 𝓘(ℂ, E) E := inferInstance
   exact TauCeti.isLocalDiffeomorphAt_of_mfderiv_eq hcdiff.contMDiffOn isOpen_univ (Set.mem_univ 0)
     BoundarylessManifold.isInteriorPoint (by simp)

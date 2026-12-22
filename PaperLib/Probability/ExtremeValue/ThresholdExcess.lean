@@ -31,6 +31,12 @@ Equivalence between block-maximum domains of attraction `InMaxDomainOfAttraction
   `ProbabilityTheory.exists_inMaxDomainOfAttraction_thresholdExcess_witness`,
   `ProbabilityTheory.exists_not_inMaxDomainOfAttraction_generalizedExtremeValueMeasure`:
   generalized Pareto attraction and separating non-vacuity/non-tautology witnesses.
+
+## References
+
+* Ehyter M. Martín-González, Carlos Galván-Galván, Eduardo Calvo-Martínez, *How fast extinction
+  occurs in bisexual populations with size-depending mating dynamics?*, arXiv:2501.14879 (2025)
+  (source licensed under CC BY 4.0).
 -/
 public section
 

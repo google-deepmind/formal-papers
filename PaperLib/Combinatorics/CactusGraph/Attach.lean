@@ -169,9 +169,9 @@ variable {V W W' : Type*}
 def attachLeftIso (G : SimpleGraph V) (v₀ : V) (A : Set W) (H : SimpleGraph W) :
     G ≃g (attachGraph G v₀ A H).induce (attachLeftSet V W) where
   toFun x := ⟨Sum.inl x, mem_attachLeftSet_inl x⟩
-  invFun y := match hy : y.1 with
+  invFun y := match hy : y.val with
     | Sum.inl x => x
-    | Sum.inr w => False.elim (mem_attachLeftSet_inr w (hy ▸ y.2))
+    | Sum.inr w => False.elim (mem_attachLeftSet_inr w (hy ▸ y.property))
   left_inv _ := rfl; right_inv y := by rcases y with ⟨x | w, hy⟩ <;> [rfl; simp at hy]
   map_rel_iff' := Iff.rfl
 
@@ -190,7 +190,7 @@ def attachRightIso (G : SimpleGraph V) (v₀ : V) (A : Set W) (H : SimpleGraph W
       (attachGraph G v₀ A H).induce (attachRightSet v₀ W) where
   toFun := Sum.elim (fun _ ↦ ⟨Sum.inl v₀, (mem_attachRightSet_inl v₀ v₀).mpr rfl⟩)
     (fun w ↦ ⟨Sum.inr w, mem_attachRightSet_inr v₀ w⟩)
-  invFun y := Sum.elim (fun _ ↦ Sum.inl ()) Sum.inr y.1
+  invFun y := Sum.elim (fun _ ↦ Sum.inl ()) Sum.inr y.val
   left_inv z := by rcases z with ⟨⟩ | w <;> rfl
   right_inv y := by
     rcases y with ⟨x | w, hy⟩
@@ -206,22 +206,22 @@ def attachRightIso (G : SimpleGraph V) (v₀ : V) (A : Set W) (H : SimpleGraph W
 
 @[simp] theorem attachRightIso_symm_apply (G : SimpleGraph V) (v₀ : V) (A : Set W)
     (H : SimpleGraph W) (y : attachRightSet v₀ W) :
-    (attachRightIso G v₀ A H).symm y = Sum.elim (fun _ ↦ Sum.inl ()) Sum.inr y.1 := rfl
+    (attachRightIso G v₀ A H).symm y = Sum.elim (fun _ ↦ Sum.inl ()) Sum.inr y.val := rfl
 
 /-- Canonical isomorphism between `G.induce B` and
 `(attachGraph G v₀ A H).induce (Sum.inl '' B)`. -/
 def attachGraphInlInduceIso (G : SimpleGraph V) (v₀ : V) (A : Set W) (H : SimpleGraph W)
     (B : Set V) : G.induce B ≃g (attachGraph G v₀ A H).induce (Sum.inl '' B) where
-  toFun x := ⟨Sum.inl x.1, mem_image_of_mem _ x.2⟩
-  invFun y := match hy : y.1 with
-    | Sum.inl x => ⟨x, by have h := y.2; rw [hy] at h; simpa using h⟩
-    | Sum.inr _ => False.elim (by have h := y.2; rw [hy] at h; simp at h)
+  toFun x := ⟨Sum.inl x.val, mem_image_of_mem _ x.property⟩
+  invFun y := match hy : y.val with
+    | Sum.inl x => ⟨x, by have h := y.property; rw [hy] at h; simpa using h⟩
+    | Sum.inr _ => False.elim (by have h := y.property; rw [hy] at h; simp at h)
   left_inv _ := rfl; right_inv y := by rcases y with ⟨x | w, hy⟩ <;> [rfl; simp at hy]
   map_rel_iff' := Iff.rfl
 
 @[simp] theorem attachGraphInlInduceIso_apply (G : SimpleGraph V) (v₀ : V) (A : Set W)
     (H : SimpleGraph W) (B : Set V) (x : B) :
-    attachGraphInlInduceIso G v₀ A H B x = ⟨Sum.inl x.1, mem_image_of_mem _ x.2⟩ := rfl
+    attachGraphInlInduceIso G v₀ A H B x = ⟨Sum.inl x.val, mem_image_of_mem _ x.property⟩ := rfl
 
 @[simp] theorem attachGraphInlInduceIso_symm_apply (G : SimpleGraph V) (v₀ : V) (A : Set W)
     (H : SimpleGraph W) (B : Set V) (x : V) (hx : Sum.inl x ∈ Sum.inl '' B) :
@@ -364,7 +364,8 @@ private lemma notMem_support_induce_rightSet {x : V} (hxv : x ≠ v₀) {a b : a
     (q : ((attachGraph G v₀ A H).induce (attachRightSet v₀ W)).Walk a b) :
     Sum.inl x ∉ (q.map (Embedding.induce _).toHom).support := by
   rw [Walk.support_map, List.mem_map]; rintro ⟨z, -, hz⟩
-  have hzK := z.2; rw [show z.1 = Sum.inl x from hz, mem_attachRightSet_inl] at hzK; exact hxv hzK
+  have hzK := z.property; rw [show z.val =
+    Sum.inl x from hz, mem_attachRightSet_inl] at hzK; exact hxv hzK
 
 private lemma notMem_support_map_attachGraphInlEmb {x y : V} {w : W} (q : G.Walk x y) :
     Sum.inr w ∉ (q.map (attachGraphInlEmb G v₀ A H).toHom).support := by
@@ -377,7 +378,7 @@ private lemma not_mem_and_mem_of_connected_not_isCutVertex {C : Set (V ⊕ W)}
   obtain ⟨p⟩ := hconn.preconnected ⟨Sum.inl y, hyC⟩ ⟨Sum.inr w, hwC⟩
   obtain ⟨z, -, hzv⟩ := List.mem_map.mp ((Walk.support_map (Embedding.induce C).toHom p) ▸
     inl_v_mem_support_of_walk_inl_inr hyv (p.map (Embedding.induce C).toHom))
-  refine hcut ⟨Sum.inl v₀, (show z.1 = Sum.inl v₀ from hzv) ▸ z.2⟩ ?_
+  refine hcut ⟨Sum.inl v₀, (show z.val = Sum.inl v₀ from hzv) ▸ z.property⟩ ?_
   rw [isCutVertex_iff_exists_forall_walk_mem_support]
   exact ⟨⟨Sum.inl y, hyC⟩, ⟨Sum.inr w, hwC⟩, fun h ↦ hyv (Sum.inl.inj (Subtype.ext_iff.mp h)),
     by simp, hconn.preconnected _ _, fun q ↦ mem_of_map_emb_support (f := Embedding.induce _)
@@ -439,8 +440,8 @@ theorem connected_attachGraph_iff :
       (hconn.preconnected (Sum.inl x) (Sum.inl y)).elim fun p ↦ ⟨attachCollapseInl p⟩
   · have : Nonempty (attachRightSet v₀ W) :=
       ⟨⟨Sum.inl v₀, (mem_attachRightSet_inl v₀ v₀).mpr rfl⟩⟩
-    exact Connected.mk fun a b ↦ (hconn.preconnected a.1 b.1).elim fun p ↦
-      reachable_induce_rightSet_of_walk a.2 b.2 p
+    exact Connected.mk fun a b ↦ (hconn.preconnected a.val b.val).elim fun p ↦
+      reachable_induce_rightSet_of_walk a.property b.property p
 
 private lemma connected_not_isCutVertex_iff_of_iso {α β : Type*} {G₁ : SimpleGraph α}
     {G₂ : SimpleGraph β} (φ : G₁ ≃g G₂) :
@@ -467,9 +468,9 @@ private lemma eq_inl_preimage_of_disjoint_inr {C : Set (V ⊕ W)}
 private def induceRightSetSubtypeIso (D : Set (attachRightSet v₀ W)) :
     ((attachGraph G v₀ A H).induce (attachRightSet v₀ W)).induce D ≃g
       (attachGraph G v₀ A H).induce ((Subtype.val : attachRightSet v₀ W → V ⊕ W) '' D) where
-  toFun x := ⟨x.1.1, mem_image_of_mem _ x.2⟩
-  invFun y := ⟨⟨y.1, by obtain ⟨z, _, hzy⟩ := y.2; exact hzy ▸ z.2⟩, by
-    obtain ⟨z, hz, hzy⟩ := y.2; exact (Subtype.ext hzy : z = ⟨y.1, hzy ▸ z.2⟩) ▸ hz⟩
+  toFun x := ⟨x.val.val, mem_image_of_mem _ x.property⟩
+  invFun y := ⟨⟨y.val, by obtain ⟨z, _, hzy⟩ := y.property; exact hzy ▸ z.property⟩, by
+    obtain ⟨z, hz, hzy⟩ := y.property; exact (Subtype.ext hzy : z = ⟨y.val, hzy ▸ z.property⟩) ▸ hz⟩
   left_inv _ := rfl; right_inv _ := rfl; map_rel_iff' := Iff.rfl
 
 private lemma isBlock_attachGraph_mp {C : Set (V ⊕ W)} (hC : (attachGraph G v₀ A H).IsBlock C) :
@@ -619,10 +620,10 @@ theorem isCutVertex_attachGraph_inr_iff (w : W) :
           (hall (s.map (Embedding.induce _).toHom))⟩
   · rw [isCutVertex_iff_exists_forall_walk_mem_support]; rintro ⟨a, b, haw, hbw, hab, hall⟩
     rw [isCutVertex_iff_exists_forall_walk_mem_support]
-    exact ⟨a.1, b.1, fun h ↦ haw (Subtype.ext h), fun h ↦ hbw (Subtype.ext h),
+    exact ⟨a.val, b.val, fun h ↦ haw (Subtype.ext h), fun h ↦ hbw (Subtype.ext h),
       hab.map (Embedding.induce _).toHom, fun q ↦ mem_support_attachCollapseRight q (by
-        simpa using hall ((attachCollapseRight q).copy (collapseRight_eq_self a.2)
-          (collapseRight_eq_self b.2)))⟩
+        simpa using hall ((attachCollapseRight q).copy (collapseRight_eq_self a.property)
+          (collapseRight_eq_self b.property)))⟩
 
 private lemma isCutVertex_of_walk_inl_inr {x y : V} {u : W} (hxv : x ≠ v₀) (hyx : y ≠ x)
     (p : (attachGraph G v₀ A H).Walk (Sum.inl y) (Sum.inr u))
@@ -729,7 +730,7 @@ vertices. -/
 @[simps!] def attachTriangleIso {V : Type*} (G : SimpleGraph V) (v₀ : V) :
     (attachGraph G v₀ Set.univ (pathGraph 2)).induce (attachRightSet v₀ (Fin 2)) ≃g
       cycleGraph 3 where
-  toFun x := Sum.elim (fun _ ↦ 0) Fin.succ x.1
+  toFun x := Sum.elim (fun _ ↦ 0) Fin.succ x.val
   invFun := Fin.cases ⟨Sum.inl v₀, (mem_attachRightSet_inl v₀ v₀).mpr rfl⟩
     (fun i ↦ ⟨Sum.inr i, mem_attachRightSet_inr v₀ i⟩)
   left_inv := by
@@ -767,7 +768,7 @@ and `cycleGraph 4`. -/
 @[simps!] def attachSquareIso {V : Type*} (G : SimpleGraph V) (v₀ : V) :
     (attachGraph G v₀ ({0, 2} : Set (Fin 3)) (pathGraph 3)).induce
       (attachRightSet v₀ (Fin 3)) ≃g cycleGraph 4 where
-  toFun x := Sum.elim (fun _ ↦ 0) Fin.succ x.1
+  toFun x := Sum.elim (fun _ ↦ 0) Fin.succ x.val
   invFun := Fin.cases ⟨Sum.inl v₀, (mem_attachRightSet_inl v₀ v₀).mpr rfl⟩
     (fun i ↦ ⟨Sum.inr i, mem_attachRightSet_inr v₀ i⟩)
   left_inv := by

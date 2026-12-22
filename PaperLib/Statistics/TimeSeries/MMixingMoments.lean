@@ -42,6 +42,12 @@ positive and negative autocovariance-summability witnesses.
 - `ProbabilityTheory.exists_nontrivial_mMixing_summable_autocovariance`,
   `ProbabilityTheory.exists_nontrivial_stationary_not_summable_autocovariance`: positive and
   negative witnesses on `[Nontrivial]` probability spaces.
+
+## References
+
+* Nadezhda Gribkova, Mengqi Wang, Ričardas Zitikis, *Fundamentals of non-parametric statistical
+  inference for integrated quantiles*, arXiv:2501.17722 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

@@ -32,6 +32,12 @@ and the linear chain trick on general real Banach spaces in `Dynamics`.
   `Dynamics.hasDerivAt_distributedMemory_erlangKernel_succ`,
   `Dynamics.integral_erlangKernel_smul_deriv_one`, `Dynamics.integral_erlangKernel_smul_deriv_succ`,
   `Dynamics.forall_hasDerivAt_erlangChain_iff`, `Dynamics.unboundedPastChainWitness`.
+
+## References
+
+* Daniel Henrik Nevermann, Claudius Gros, *Mapping dynamical systems with distributed time
+  delays to sets of ordinary differential equations*, arXiv:2303.14815 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

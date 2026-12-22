@@ -10,6 +10,7 @@ import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Concentration.EfronStein
 
@@ -66,7 +67,7 @@ private lemma memLp_rpow_of_memLp {Ω : Type*} [MeasurableSpace Ω] {μ : Measur
   have hne0 : ENNReal.ofReal (s / r) ≠ 0 := ENNReal.ofReal_ne_zero_iff.mpr (div_pos hs hr)
   have hsm : AEStronglyMeasurable (fun x ↦ (u x) ^ r) μ :=
     (hus.aestronglyMeasurable.aemeasurable.pow_const r).aestronglyMeasurable
-  rw [MemLp, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hne0 ENNReal.ofReal_ne_top hsm,
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top hne0 ENNReal.ofReal_ne_top hsm,
     ENNReal.toReal_ofReal (div_pos hs hr).le]
   have hEq : (fun x ↦ ‖(u x) ^ r‖ₑ ^ (s / r)) = fun x ↦ ‖u x‖ₑ ^ s := by
     ext x

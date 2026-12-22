@@ -32,6 +32,11 @@ sign reversal between observational and interventional risk contrasts.
 - `ProbabilityTheory.snd_sequential_two_stage_g_formula`, `ProbabilityTheory.simpsonPriorZ`,
   `ProbabilityTheory.simpsonTrtKernel`, `ProbabilityTheory.simpsonOutKernel`,
   `ProbabilityTheory.simpson_sign_reversal`, `ProbabilityTheory.exists_simpson_sign_reversal`
+
+## References
+
+* Ang Li, Scott Mueller, Xin Shu, Judea Pearl, *Epsilon-Identifiability of Causal Quantities*,
+  arXiv:2301.12022 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -142,7 +147,7 @@ theorem mediatorMarginalKernel_apply_lintegral (μX : Measure 𝒳) [SFinite μX
     (κY : Kernel (𝒳 × ℳ) 𝒴) (m : ℳ) {B : Set 𝒴} (hB : MeasurableSet B) :
     mediatorMarginalKernel μX κY m B = ∫⁻ x', κY (x', m) B ∂μX := by
   rw [mediatorMarginalKernel_def, Kernel.comp_apply' _ _ _ hB,
-    Kernel.lintegral_prod_id (κY.measurable_coe hB), Kernel.lintegral_const]
+    Kernel.lintegral_prod_id (κY.measurable_coe hB), Kernel.const_apply]
 
 /-- `mediatorMarginalKernel` preserves $s$-finiteness. -/
 instance instIsSFiniteKernelMediatorMarginalKernel (μX : Measure 𝒳)

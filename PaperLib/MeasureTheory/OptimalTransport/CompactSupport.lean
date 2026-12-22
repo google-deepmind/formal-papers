@@ -43,6 +43,11 @@ geometry on Polish and separable real Banach spaces:
   `wassersteinDist_dirac_right`, `half_dist_le_wassersteinDist_twoPointHalf_dirac`,
   `quarter_dist_le_wassersteinDist_twoPointHalf_dirac`, `isCompact_support_map_lineMap`,
   `isGeodesicSpace_wasserstein`).
+
+## References
+
+* Luca Lombardini, Francesco Rossi, *Obstructions to extension of Wasserstein distances for
+  variable masses*, arXiv:2112.04763 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -533,7 +538,7 @@ def smulPos (m : Set.Ioi (0 : ℝ)) (μ : CompactSupportProbabilityMeasure X) :
   ne_zero := by
     rw [← CompactSupportMeasure.mass_pos_iff]
     change 0 < (ENNReal.ofReal (m : ℝ) • μ.toMeasure).real Set.univ
-    have hm : 0 < (m : ℝ) := m.2
+    have hm : 0 < (m : ℝ) := m.property
     simp [Measure.real, ENNReal.toReal_ofReal hm.le, hm]
 
 @[simp] theorem smulPos_toMeasure (m : Set.Ioi (0 : ℝ)) (μ : CompactSupportProbabilityMeasure X) :
@@ -541,7 +546,7 @@ def smulPos (m : Set.Ioi (0 : ℝ)) (μ : CompactSupportProbabilityMeasure X) :
 
 @[simp] theorem smulPos_mass (m : Set.Ioi (0 : ℝ)) (μ : CompactSupportProbabilityMeasure X) :
     (smulPos m μ).mass = m := by
-  have hm : 0 ≤ (m : ℝ) := le_of_lt m.2
+  have hm : 0 ≤ (m : ℝ) := le_of_lt m.property
   simp [PosCompactSupportMeasure.mass, CompactSupportMeasure.mass,
     ← PosCompactSupportMeasure.toMeasure_def, Measure.real, ENNReal.toReal_ofReal hm]
 
@@ -567,7 +572,7 @@ theorem smulPos_injective :
   subst hm
   have hmeas : ENNReal.ofReal (m₁ : ℝ) • μ₁.toMeasure = ENNReal.ofReal (m₁ : ℝ) • μ₂.toMeasure :=
     congrArg PosCompactSupportMeasure.toMeasure h
-  have hm0 : ENNReal.ofReal (m₁ : ℝ) ≠ 0 := (ENNReal.ofReal_pos.2 m₁.2).ne'
+  have hm0 : ENNReal.ofReal (m₁ : ℝ) ≠ 0 := (ENNReal.ofReal_pos.2 m₁.property).ne'
   have hμ : μ₁ = μ₂ := toMeasure_injective <| by
     have hinv := congrArg ((ENNReal.ofReal (m₁ : ℝ))⁻¹ • ·) hmeas
     simpa [smul_smul, ENNReal.inv_mul_cancel hm0 ENNReal.ofReal_ne_top] using hinv
@@ -612,7 +617,7 @@ def normalize (μ : PosCompactSupportMeasure X) : CompactSupportProbabilityMeasu
 @[simp] theorem normalize_smulPos (m : Set.Ioi (0 : ℝ)) (μ : CompactSupportProbabilityMeasure X) :
     (CompactSupportProbabilityMeasure.smulPos m μ).normalize = μ :=
   CompactSupportProbabilityMeasure.toMeasure_injective <| by
-    have hm0 : ENNReal.ofReal (m : ℝ) ≠ 0 := (ENNReal.ofReal_pos.2 m.2).ne'
+    have hm0 : ENNReal.ofReal (m : ℝ) ≠ 0 := (ENNReal.ofReal_pos.2 m.property).ne'
     simp [smul_smul, ENNReal.inv_mul_cancel hm0 ENNReal.ofReal_ne_top]
 
 @[simp] theorem smulPos_normalize (μ : PosCompactSupportMeasure X) :

@@ -51,6 +51,11 @@ on $2^{h + 1} - 1$ vertices inside the `SimpleGraph` namespace:
 - `SimpleGraph.eccent_perfectBinaryTree`, `SimpleGraph.radius_perfectBinaryTree`,
   `SimpleGraph.toNat_radius_perfectBinaryTree`, `SimpleGraph.diam_perfectBinaryTree`,
   `SimpleGraph.center_perfectBinaryTree`
+
+## References
+
+* Thomas M. Lewis, Fabian Salinas, *Optimal pebbling of complete binary trees and a
+  meta-Fibonacci sequence*, arXiv:2109.07328 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

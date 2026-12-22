@@ -669,13 +669,13 @@ lemma bddAbove_rayleigh_on_finiteDimensional [Finite V]
     rw [hS_emp] at hmem
     exact hmem.elim
   · have hcont : ContinuousOn
-        (fun x : E ↦ ‖x.1‖ ^ 2 * (‖FormDomain.toL2 x.1‖ ^ 2)⁻¹) S := by
-      refine ContinuousOn.mul ((continuous_norm.comp continuous_subtype_val).pow 2).continuousOn ?_
+        (fun x : E ↦ ‖x.val‖ ^ 2 * (‖FormDomain.toL2 x.val‖ ^ 2)⁻¹) S := by
+      refine ContinuousOn.mul ((continuous_norm.comp continuous_subtypeVal).pow 2).continuousOn ?_
       refine ContinuousOn.inv₀ ?_ ?_
       · exact ((continuous_norm.comp
-          (FormDomain.toL2.continuous.comp continuous_subtype_val)).pow 2).continuousOn
+          (FormDomain.toL2.continuous.comp continuous_subtypeVal)).pow 2).continuousOn
       · intro x hx
-        have hx0 : x.1 ≠ 0 := by
+        have hx0 : x.val ≠ 0 := by
           intro h0
           have hx1 : ‖x‖ = 1 := mem_sphere_zero_iff_norm.mp hx
           have hx0' : x = 0 := Subtype.ext h0
@@ -687,7 +687,7 @@ lemma bddAbove_rayleigh_on_finiteDimensional [Finite V]
     have hC₀ : 0 ≤ C₀ :=
       add_nonneg zero_le_one (mul_nonneg (G.schrodingerWeight_nonneg D α q)
         (add_nonneg G.maxInvEdgeLen_nonneg zero_le_one))
-    refine ⟨C₀ * (‖x₀.1‖ ^ 2 * (‖FormDomain.toL2 x₀.1‖ ^ 2)⁻¹), ?_⟩
+    refine ⟨C₀ * (‖x₀.val‖ ^ 2 * (‖FormDomain.toL2 x₀.val‖ ^ 2)⁻¹), ?_⟩
     rintro _ ⟨u, huE, hu0, rfl⟩
     let y : E := ⟨u, huE⟩
     have hy : ‖y‖ ≠ 0 := norm_ne_zero_iff.mpr (Subtype.coe_ne_coe.mp hu0)
@@ -695,16 +695,16 @@ lemma bddAbove_rayleigh_on_finiteDimensional [Finite V]
     have hzS : z ∈ S := by
       rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs, abs_inv, abs_norm,
         inv_mul_cancel₀ hy]
-    have hz1 : z.1 = ‖y‖⁻¹ • u := Submodule.coe_smul ‖y‖⁻¹ y
+    have hz1 : z.val = ‖y‖⁻¹ • u := Submodule.coe_smul ‖y‖⁻¹ y
     have hratio : ‖u‖ ^ 2 / ‖FormDomain.toL2 u‖ ^ 2 ≤
-        ‖x₀.1‖ ^ 2 * (‖FormDomain.toL2 x₀.1‖ ^ 2)⁻¹ := by
-      have hnum : ‖z.1‖ ^ 2 = (‖y‖⁻¹) ^ 2 * ‖u‖ ^ 2 := by
+        ‖x₀.val‖ ^ 2 * (‖FormDomain.toL2 x₀.val‖ ^ 2)⁻¹ := by
+      have hnum : ‖z.val‖ ^ 2 = (‖y‖⁻¹) ^ 2 * ‖u‖ ^ 2 := by
         rw [hz1, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
-      have hden : ‖FormDomain.toL2 z.1‖ ^ 2 = (‖y‖⁻¹) ^ 2 * ‖FormDomain.toL2 u‖ ^ 2 := by
+      have hden : ‖FormDomain.toL2 z.val‖ ^ 2 = (‖y‖⁻¹) ^ 2 * ‖FormDomain.toL2 u‖ ^ 2 := by
         rw [hz1, ContinuousLinearMap.map_smul, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
       have hinv2 : (‖y‖⁻¹) ^ 2 ≠ 0 := pow_ne_zero 2 (inv_ne_zero hy)
       have heq : ‖u‖ ^ 2 / ‖FormDomain.toL2 u‖ ^ 2 =
-          ‖z.1‖ ^ 2 * (‖FormDomain.toL2 z.1‖ ^ 2)⁻¹ := by
+          ‖z.val‖ ^ 2 * (‖FormDomain.toL2 z.val‖ ^ 2)⁻¹ := by
         rw [hnum, hden, ← div_eq_mul_inv, mul_div_mul_left _ _ hinv2]
       rw [heq]
       exact hx₀ hzS
@@ -716,7 +716,7 @@ lemma bddAbove_rayleigh_on_finiteDimensional [Finite V]
         ≤ (C₀ * ‖u‖ ^ 2) / ‖FormDomain.toL2 u‖ ^ 2 :=
           div_le_div_of_nonneg_right hform_u (sq_nonneg _)
       _ = C₀ * (‖u‖ ^ 2 / ‖FormDomain.toL2 u‖ ^ 2) := mul_div_assoc C₀ _ _
-      _ ≤ C₀ * (‖x₀.1‖ ^ 2 * (‖FormDomain.toL2 x₀.1‖ ^ 2)⁻¹) :=
+      _ ≤ C₀ * (‖x₀.val‖ ^ 2 * (‖FormDomain.toL2 x₀.val‖ ^ 2)⁻¹) :=
           mul_le_mul_of_nonneg_left hratio hC₀
 
 private lemma lower_bound_shiftedForm_of_ortho_basis {V H : Type*}
@@ -809,16 +809,16 @@ private lemma lower_bound_shiftedForm_of_ortho_basis {V H : Type*}
 private lemma orthonormal_fin_toL2 {G : MetricGraph V BEdge Empty} {D : Set V}
     {basis : HilbertBasis ℕ ℝ G.GraphL2} {eigvec : ℕ → G.FormDomain D}
     (hJ_eq : ∀ n, FormDomain.toL2 (eigvec n) = basis n) (k : ℕ) :
-    Orthonormal ℝ (fun j : Fin (k + 1) ↦ FormDomain.toL2 (eigvec j.1)) := by
+    Orthonormal ℝ (fun j : Fin (k + 1) ↦ FormDomain.toL2 (eigvec j.val)) := by
   rw [orthonormal_iff_ite]
   intro i j
-  rw [hJ_eq i.1, hJ_eq j.1, orthonormal_iff_ite.mp basis.orthonormal i.1 j.1]
+  rw [hJ_eq i.val, hJ_eq j.val, orthonormal_iff_ite.mp basis.orthonormal i.val j.val]
   simp [Fin.ext_iff]
 
 private lemma linearIndependent_fin_eigvec {G : MetricGraph V BEdge Empty} {D : Set V}
     {basis : HilbertBasis ℕ ℝ G.GraphL2} {eigvec : ℕ → G.FormDomain D}
     (hJ_eq : ∀ n, FormDomain.toL2 (eigvec n) = basis n) (k : ℕ) :
-    LinearIndependent ℝ (fun j : Fin (k + 1) ↦ eigvec j.1) :=
+    LinearIndependent ℝ (fun j : Fin (k + 1) ↦ eigvec j.val) :=
   (orthonormal_fin_toL2 hJ_eq k).linearIndependent.of_comp
     (FormDomain.toL2 (G := G) (D := D)).toLinearMap
 
@@ -830,26 +830,27 @@ private lemma schrodingerForm_sum_eigvec_le [Finite V]
       G.schrodingerForm D α q (eigvec n) w =
         lam n * ⟪FormDomain.toL2 (eigvec n), FormDomain.toL2 w⟫_ℝ)
     (k : ℕ) (coeff : Fin (k + 1) → ℝ) :
-    G.schrodingerForm D α q (∑ i, coeff i • eigvec i.1) (∑ i, coeff i • eigvec i.1) ≤
-      lam k * ‖FormDomain.toL2 (∑ i, coeff i • eigvec i.1)‖ ^ 2 := by
+    G.schrodingerForm D α q (∑ i, coeff i • eigvec i.val) (∑ i, coeff i • eigvec i.val) ≤
+      lam k * ‖FormDomain.toL2 (∑ i, coeff i • eigvec i.val)‖ ^ 2 := by
   have horth_J := orthonormal_fin_toL2 hJ_eq k
-  have hnorm_sq : ‖FormDomain.toL2 (∑ i : Fin (k + 1), coeff i • eigvec i.1)‖ ^ 2 =
+  have hnorm_sq : ‖FormDomain.toL2 (∑ i : Fin (k + 1), coeff i • eigvec i.val)‖ ^ 2 =
       ∑ i : Fin (k + 1), (coeff i) ^ 2 := by
     rw [← real_inner_self_eq_norm_sq, map_sum]
     simp only [map_smul]
     rw [horth_J.inner_sum coeff coeff Finset.univ]
     simp [sq]
   have hform_eq : G.schrodingerForm D α q
-      (∑ i, coeff i • eigvec i.1) (∑ i, coeff i • eigvec i.1) =
-      ∑ i : Fin (k + 1), lam i.1 * (coeff i) ^ 2 := by
+      (∑ i, coeff i • eigvec i.val) (∑ i, coeff i • eigvec i.val) =
+      ∑ i : Fin (k + 1), lam i.val * (coeff i) ^ 2 := by
     simp only [map_sum, map_smul, sum_apply, smul_apply, smul_eq_mul]
     have hterm (i j : Fin (k + 1)) :
-        G.schrodingerForm D α q (eigvec i.1) (eigvec j.1) =
-          if i = j then lam i.1 else 0 := by
-      rw [ha_eig i.1 (eigvec j.1), hJ_eq, hJ_eq, orthonormal_iff_ite.mp basis.orthonormal i.1 j.1]
+        G.schrodingerForm D α q (eigvec i.val) (eigvec j.val) =
+          if i = j then lam i.val else 0 := by
+      rw [ha_eig i.val (eigvec j.val), hJ_eq, hJ_eq, orthonormal_iff_ite.mp basis.orthonormal
+          i.val j.val]
       by_cases hij : i = j
       · subst hij; simp
-      · have hval : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
+      · have hval : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
         simp [hij, hval]
     simp_rw [hterm]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -859,7 +860,7 @@ private lemma schrodingerForm_sum_eigvec_le [Finite V]
     · intro hi; exact (hi (Finset.mem_univ i)).elim
   rw [hform_eq, hnorm_sq, Finset.mul_sum]
   exact Finset.sum_le_sum fun i _ ↦
-    mul_le_mul_of_nonneg_right (hmono (Nat.lt_succ_iff.mp i.2)) (sq_nonneg _)
+    mul_le_mul_of_nonneg_right (hmono (Nat.lt_succ_iff.mp i.isLt)) (sq_nonneg _)
 
 /-- **Orthonormal Hilbert eigenbasis and Courant--Fischer identification**: on any compact rayless
 metric multigraph `G` with `[Finite V] [Fintype BEdge] [Nonempty BEdge]`, there exist an
@@ -878,8 +879,8 @@ theorem exists_schrodinger_eigenbasis [Finite V] [Nonempty BEdge]
   set c := G.schrodingerShift D α q
   have hB : IsCoercive (G.shiftedSchrodingerForm D α q c) :=
     G.isCoercive_shiftedSchrodingerForm D α q le_rfl
-  obtain ⟨basis, mu, eigvec, hmu_pos, hmu_mono, hmu_top, hJ_eq, hB_eig, hsum⟩ :=
-    hB.exists_hilbertBasis_nat_forall_apply_eq_smul_inner
+  obtain ⟨basis, mu, eigvec, hmu_mono, hmu_top, hmu_pos, hJ_eq, hB_eig, -, hsum⟩ :=
+    hB.exists_hilbertBasis_nat_monotone
       FormDomain.isCompactOperator_toL2 FormDomain.denseRange_toL2
       (G.shiftedSchrodingerForm_symm D α q c) G.not_finiteDimensional_graphL2
   let lam : ℕ → ℝ := fun k ↦ mu k - c
@@ -896,7 +897,7 @@ theorem exists_schrodinger_eigenbasis [Finite V] [Nonempty BEdge]
       Module.finrank ℝ E = k + 1 ∧
       r = sSup { s : ℝ | ∃ u ∈ E, u ≠ 0 ∧
         s = G.schrodingerForm D α q u u / ‖FormDomain.toL2 u‖ ^ 2 } }
-    let v : Fin (k + 1) → G.FormDomain D := fun j ↦ eigvec j.1
+    let v : Fin (k + 1) → G.FormDomain D := fun j ↦ eigvec j.val
     have horth_J := orthonormal_fin_toL2 hJ_eq k
     have hlin_v := linearIndependent_fin_eigvec hJ_eq k
     let E₀ : Submodule ℝ (G.FormDomain D) := Submodule.span ℝ (Set.range v)
@@ -929,24 +930,25 @@ theorem exists_schrodinger_eigenbasis [Finite V] [Nonempty BEdge]
       have : FiniteDimensional ℝ E :=
         Module.finite_of_finrank_pos (by omega : 0 < Module.finrank ℝ E)
       let π : E →ₗ[ℝ] (Fin k → ℝ) :=
-        { toFun := fun u j ↦ ⟪basis j.1, FormDomain.toL2 u.1⟫_ℝ
+        { toFun := fun u j ↦ ⟪basis j.val, FormDomain.toL2 u.val⟫_ℝ
           map_add' := fun u₁ u₂ ↦ by ext j; simp [inner_add_right]
           map_smul' := fun a u₁ ↦ by ext j; simp [inner_smul_right] }
       have hker : LinearMap.ker π ≠ ⊥ :=
         π.ker_ne_bot_of_finrank_lt (by simp [hfinE])
       obtain ⟨u₀, hu₀_ker, hu₀_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker
-      have hu₀_val_ne : u₀.1 ≠ 0 := Subtype.coe_ne_coe.mpr hu₀_ne
-      have horth_u₀ (j : ℕ) (hj : j < k) : ⟪basis j, FormDomain.toL2 u₀.1⟫_ℝ = 0 :=
+      have hu₀_val_ne : u₀.val ≠ 0 := Subtype.coe_ne_coe.mpr hu₀_ne
+      have horth_u₀ (j : ℕ) (hj : j < k) : ⟪basis j, FormDomain.toL2 u₀.val⟫_ℝ = 0 :=
         congrFun (LinearMap.mem_ker.mp hu₀_ker) ⟨j, hj⟩
       have hB_lb := lower_bound_shiftedForm_of_ortho_basis hB
         (G.shiftedSchrodingerForm_symm D α q c) hmu_pos hmu_mono hsum horth_u₀
       rw [G.shiftedSchrodingerForm_apply, real_inner_self_eq_norm_sq] at hB_lb
-      have hquot : lam k ≤ G.schrodingerForm D α q u₀.1 u₀.1 / ‖FormDomain.toL2 u₀.1‖ ^ 2 := by
+      have hquot : lam k ≤
+          G.schrodingerForm D α q u₀.val u₀.val / ‖FormDomain.toL2 u₀.val‖ ^ 2 := by
         rw [le_div_iff₀ (norm_toL2_sq_pos hu₀_val_ne)]
         dsimp only [lam]
         linarith
       exact hquot.trans (le_csSup (bddAbove_rayleigh_on_finiteDimensional E)
-        ⟨u₀.1, u₀.2, hu₀_val_ne, rfl⟩)
+        ⟨u₀.val, u₀.property, hu₀_val_ne, rfl⟩)
     have hmem_E₀ : lam k ∈ S_all := ⟨E₀, hfin_E₀, hsSup_E₀.symm⟩
     rw [schrodingerEigval_def]
     exact le_antisymm (csInf_le ⟨lam k, hlower_all⟩ hmem_E₀) (le_csInf ⟨lam k, hmem_E₀⟩ hlower_all)
@@ -1029,13 +1031,13 @@ private lemma bddAbove_complex_rayleigh_on_finiteDimensional [Finite V]
         (‖FormDomain.toL2 z.re‖ ^ 2 + ‖FormDomain.toL2 z.im‖ ^ 2) } := by
   have : FiniteDimensional ℝ W := Module.Finite.trans ℂ W
   let pRe : W →ₗ[ℝ] G.FormDomain D :=
-    { toFun := fun z ↦ z.1.re
+    { toFun := fun z ↦ z.val.re
       map_add' := fun _ _ ↦ rfl
-      map_smul' := fun r z ↦ TauCeti.Complexification.real_smul_re r z.1 }
+      map_smul' := fun r z ↦ TauCeti.Complexification.real_smul_re r z.val }
   let pIm : W →ₗ[ℝ] G.FormDomain D :=
-    { toFun := fun z ↦ z.1.im
+    { toFun := fun z ↦ z.val.im
       map_add' := fun _ _ ↦ rfl
-      map_smul' := fun r z ↦ TauCeti.Complexification.real_smul_im r z.1 }
+      map_smul' := fun r z ↦ TauCeti.Complexification.real_smul_im r z.val }
   let E_sum : Submodule ℝ (G.FormDomain D) := LinearMap.range pRe ⊔ LinearMap.range pIm
   have : FiniteDimensional ℝ E_sum := Submodule.finiteDimensional_sup _ _
   obtain ⟨M, hM⟩ := bddAbove_rayleigh_on_finiteDimensional (α := α) (q := q) E_sum
@@ -1106,40 +1108,40 @@ private lemma complex_subspace_rayleigh_ge [Finite V] [Nonempty BEdge]
     rw [← Module.finrank_mul_finrank ℝ ℂ W, Complex.finrank_real_complex, hfinW]
   let πC : W →ₗ[ℝ] (Fin k → ℝ) × (Fin k → ℝ) :=
     { toFun := fun z ↦
-        (fun j ↦ ⟪basis j.1, FormDomain.toL2 z.1.re⟫_ℝ,
-         fun j ↦ ⟪basis j.1, FormDomain.toL2 z.1.im⟫_ℝ)
+        (fun j ↦ ⟪basis j.val, FormDomain.toL2 z.val.re⟫_ℝ,
+         fun j ↦ ⟪basis j.val, FormDomain.toL2 z.val.im⟫_ℝ)
       map_add' := fun z₁ z₂ ↦ by
         refine Prod.ext (funext fun j ↦ ?_) (funext fun j ↦ ?_)
-        · change ⟪basis j.1, FormDomain.toL2 (z₁.1.re + z₂.1.re)⟫_ℝ = _
+        · change ⟪basis j.val, FormDomain.toL2 (z₁.val.re + z₂.val.re)⟫_ℝ = _
           rw [ContinuousLinearMap.map_add, inner_add_right]; rfl
-        · change ⟪basis j.1, FormDomain.toL2 (z₁.1.im + z₂.1.im)⟫_ℝ = _
+        · change ⟪basis j.val, FormDomain.toL2 (z₁.val.im + z₂.val.im)⟫_ℝ = _
           rw [ContinuousLinearMap.map_add, inner_add_right]; rfl
       map_smul' := fun a z₁ ↦ by
         refine Prod.ext (funext fun j ↦ ?_) (funext fun j ↦ ?_)
-        · change ⟪basis j.1, FormDomain.toL2 ((a • z₁.1).re)⟫_ℝ = _
+        · change ⟪basis j.val, FormDomain.toL2 ((a • z₁.val).re)⟫_ℝ = _
           rw [TauCeti.Complexification.real_smul_re, ContinuousLinearMap.map_smul,
             real_inner_smul_right]; rfl
-        · change ⟪basis j.1, FormDomain.toL2 ((a • z₁.1).im)⟫_ℝ = _
+        · change ⟪basis j.val, FormDomain.toL2 ((a • z₁.val).im)⟫_ℝ = _
           rw [TauCeti.Complexification.real_smul_im, ContinuousLinearMap.map_smul,
             real_inner_smul_right]; rfl }
   have hker : LinearMap.ker πC ≠ ⊥ :=
     πC.ker_ne_bot_of_finrank_lt (by simp [hfinW_R]; omega)
   obtain ⟨z₀, hz₀_ker, hz₀_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker
-  have hz₀_val_ne : z₀.1 ≠ 0 := Subtype.coe_ne_coe.mpr hz₀_ne
+  have hz₀_val_ne : z₀.val ≠ 0 := Subtype.coe_ne_coe.mpr hz₀_ne
   have hker_eq := LinearMap.mem_ker.mp hz₀_ker
-  have horth_re (j : ℕ) (hj : j < k) : ⟪basis j, FormDomain.toL2 z₀.1.re⟫_ℝ = 0 :=
+  have horth_re (j : ℕ) (hj : j < k) : ⟪basis j, FormDomain.toL2 z₀.val.re⟫_ℝ = 0 :=
     congrFun (congrArg Prod.fst hker_eq) ⟨j, hj⟩
-  have horth_im (j : ℕ) (hj : j < k) : ⟪basis j, FormDomain.toL2 z₀.1.im⟫_ℝ = 0 :=
+  have horth_im (j : ℕ) (hj : j < k) : ⟪basis j, FormDomain.toL2 z₀.val.im⟫_ℝ = 0 :=
     congrFun (congrArg Prod.snd hker_eq) ⟨j, hj⟩
   have hquot : G.schrodingerEigval D α q k ≤
-      (G.schrodingerForm D α q z₀.1.re z₀.1.re + G.schrodingerForm D α q z₀.1.im z₀.1.im) /
-        (‖FormDomain.toL2 z₀.1.re‖ ^ 2 + ‖FormDomain.toL2 z₀.1.im‖ ^ 2) := by
+      (G.schrodingerForm D α q z₀.val.re z₀.val.re + G.schrodingerForm D α q z₀.val.im z₀.val.im) /
+        (‖FormDomain.toL2 z₀.val.re‖ ^ 2 + ‖FormDomain.toL2 z₀.val.im‖ ^ 2) := by
     rw [le_div_iff₀ (complex_toL2_sq_pos hz₀_val_ne), mul_add]
     exact add_le_add
       (lower_bound_schrodingerForm_of_ortho_eigenbasis hmono hJ_eq ha_eig horth_re)
       (lower_bound_schrodingerForm_of_ortho_eigenbasis hmono hJ_eq ha_eig horth_im)
   exact hquot.trans (le_csSup (bddAbove_complex_rayleigh_on_finiteDimensional (α := α) (q := q) W)
-    ⟨z₀.1, z₀.2, hz₀_val_ne, rfl⟩)
+    ⟨z₀.val, z₀.property, hz₀_val_ne, rfl⟩)
 
 /-- **Complex-vs-real Courant--Fischer equivalence**: for the real-symmetric Schrödinger form
 extended sesquilinearly to the complexified form domain `TauCeti.Complexification (G.FormDomain D)`
@@ -1162,15 +1164,15 @@ theorem complex_courant_fischer_eq_schrodingerEigval [Finite V] [Nonempty BEdge]
       s = (G.schrodingerForm D α q z.re z.re + G.schrodingerForm D α q z.im z.im) /
         (‖FormDomain.toL2 z.re‖ ^ 2 + ‖FormDomain.toL2 z.im‖ ^ 2) } }
   let vC : Fin (k + 1) → TauCeti.Complexification (G.FormDomain D) :=
-    fun j ↦ TauCeti.Complexification.ofReal (eigvec j.1)
+    fun j ↦ TauCeti.Complexification.ofReal (eigvec j.val)
   have hlin_vC : LinearIndependent ℂ vC := by
     rw [Fintype.linearIndependent_iff]
     intro g hg
-    have hre : ∑ i : Fin (k + 1), (g i).re • eigvec i.1 = 0 := by
+    have hre : ∑ i : Fin (k + 1), (g i).re • eigvec i.val = 0 := by
       have h := congrArg TauCeti.Complexification.re hg
       rw [TauCeti.Complexification.zero_re] at h
       rwa [complexification_sum_smul_ofReal_re] at h
-    have him : ∑ i : Fin (k + 1), (g i).im • eigvec i.1 = 0 := by
+    have him : ∑ i : Fin (k + 1), (g i).im • eigvec i.val = 0 := by
       have h := congrArg TauCeti.Complexification.im hg
       rw [TauCeti.Complexification.zero_im] at h
       rwa [complexification_sum_smul_ofReal_im] at h
@@ -1205,11 +1207,11 @@ theorem complex_courant_fischer_eq_schrodingerEigval [Finite V] [Nonempty BEdge]
     rintro _ ⟨z, hzW, hz0, rfl⟩
     obtain ⟨g, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℂ).mp hzW
     have hre_eq : (∑ i : Fin (k + 1), g i • vC i).re =
-        ∑ i : Fin (k + 1), (g i).re • eigvec i.1 :=
-      complexification_sum_smul_ofReal_re Finset.univ g (fun i ↦ eigvec i.1)
+        ∑ i : Fin (k + 1), (g i).re • eigvec i.val :=
+      complexification_sum_smul_ofReal_re Finset.univ g (fun i ↦ eigvec i.val)
     have him_eq : (∑ i : Fin (k + 1), g i • vC i).im =
-        ∑ i : Fin (k + 1), (g i).im • eigvec i.1 :=
-      complexification_sum_smul_ofReal_im Finset.univ g (fun i ↦ eigvec i.1)
+        ∑ i : Fin (k + 1), (g i).im • eigvec i.val :=
+      complexification_sum_smul_ofReal_im Finset.univ g (fun i ↦ eigvec i.val)
     rw [div_le_iff₀ (complex_toL2_sq_pos hz0), mul_add, hre_eq, him_eq]
     exact add_le_add (schrodingerForm_sum_eigvec_le hmono hJ_eq ha_eig k _)
       (schrodingerForm_sum_eigvec_le hmono hJ_eq ha_eig k _)

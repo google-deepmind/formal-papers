@@ -337,10 +337,10 @@ theorem katokDiamMincard_two_mul_le_katokBallMincard (μ : Measure X) (f : X →
     | succ m =>
       rw [bowenDist_succ, Finset.sup'_le_iff]
       intro k _
-      have hyk := (mem_bowenBall_iff.mp hy) k.1 k.2
-      have hzk := (mem_bowenBall_iff.mp hz) k.1 k.2
-      have htri := dist_triangle (f^[k.1] y) (f^[k.1] x) (f^[k.1] z)
-      rw [dist_comm (f^[k.1] x) (f^[k.1] z)] at htri
+      have hyk := (mem_bowenBall_iff.mp hy) k.val k.isLt
+      have hzk := (mem_bowenBall_iff.mp hz) k.val k.isLt
+      have htri := dist_triangle (f^[k.val] y) (f^[k.val] x) (f^[k.val] z)
+      rw [dist_comm (f^[k.val] x) (f^[k.val] z)] at htri
       linarith
   have hunion : (⋃ A ∈ 𝒜, A) = ⋃ x ∈ S, bowenBall f n x ε := by
     ext y; simp [𝒜]
@@ -354,7 +354,7 @@ theorem katokBallMincard_lt_le_katokDiamMincard (μ : Measure X) (f : X → X) (
   classical
   refine le_iInf₂ fun 𝒜 ⟨hdiam, hcov⟩ ↦ ?_
   let 𝒜ne := 𝒜.filter fun A ↦ A.Nonempty
-  choose pick hpick using fun (A : {A // A ∈ 𝒜ne}) ↦ (Finset.mem_filter.mp A.2).2
+  choose pick hpick using fun (A : {A // A ∈ 𝒜ne}) ↦ (Finset.mem_filter.mp A.property).2
   let S : Finset X := 𝒜ne.attach.image pick
   have hsub : (⋃ A ∈ 𝒜, A) ⊆ ⋃ x ∈ S, bowenBall f n x ε' := by
     intro y hy
@@ -418,22 +418,22 @@ theorem katokOpenCoverMincardStrict_le_katokBallMincard (μ : Measure X) (f : X 
       · exfalso
         rw [hS] at hcov
         simp at hcov
-      · have hpos : 1 ≤ S.card := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hS)
+      · have hpos : 1 ≤ S.card := Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hS)
         simpa using hpos
   | succ m =>
     choose U hU hball using hleb
-    let Φ : X → Set X := fun x ↦ ⋂ k : Fin (m + 1), f^[k.1] ⁻¹' U (f^[k.1] x)
+    let Φ : X → Set X := fun x ↦ ⋂ k : Fin (m + 1), f^[k.val] ⁻¹' U (f^[k.val] x)
     let 𝒢 : Finset (Set X) := S.image Φ
     have h𝒢sub : (𝒢 : Set (Set X)) ⊆ dynSetCover f 𝒰 (m + 1) := by
       intro E hE
       obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hE)
-      exact mem_dynSetCover_succ_iff.mpr ⟨fun k ↦ U (f^[k.1] x), fun k ↦ hU _, rfl⟩
+      exact mem_dynSetCover_succ_iff.mpr ⟨fun k ↦ U (f^[k.val] x), fun k ↦ hU _, rfl⟩
     have hunion : (⋃ x ∈ S, bowenBall f (m + 1) x ε₂) ⊆ ⋃ E ∈ 𝒢, E := by
       intro y hy
       obtain ⟨x, hxS, hyx⟩ := Set.mem_iUnion₂.mp hy
       refine Set.mem_iUnion₂.mpr ⟨Φ x, Finset.mem_image_of_mem Φ hxS, ?_⟩
       refine Set.mem_iInter.mpr fun k ↦ ?_
-      exact hball (f^[k.1] x) (Metric.mem_ball.mpr (mem_bowenBall_iff.mp hyx k.1 k.2))
+      exact hball (f^[k.val] x) (Metric.mem_ball.mpr (mem_bowenBall_iff.mp hyx k.val k.isLt))
     exact (katokOpenCoverMincardStrict_le_card h𝒢sub
       (lt_of_lt_of_le hcov (measure_mono hunion))).trans (Nat.cast_le.mpr Finset.card_image_le)
 
@@ -467,7 +467,7 @@ private lemma twoPtUniform_prob : IsProbabilityMeasure twoPtUniform := ⟨by
 private lemma twoPtUniform_singleton (a : twoPtSet) : twoPtUniform {a} = (2 : ℝ≥0∞)⁻¹ := by
   have hx01 : (⟨0, Or.inl rfl⟩ : twoPtSet) ≠ ⟨1, Or.inr rfl⟩ := fun h ↦ by
     have := congrArg Subtype.val h; norm_num at this
-  rcases a.2 with ha | ha
+  rcases a.property with ha | ha
   · have ha0 : a = ⟨0, Or.inl rfl⟩ := Subtype.ext ha
     subst ha0
     simp [twoPtUniform, Measure.dirac_apply' _ (measurableSet_singleton _), hx01.symm]
@@ -497,7 +497,7 @@ theorem exists_katokBallMincard_gt_katokDiamMincard :
     refine (katokDiamMincard_le_card (𝒜 := {Set.univ}) ?_ ?_).trans (by simp)
     · intro _ _ x _ y _
       rw [bowenDist_one, Subtype.dist_eq, Real.dist_eq]
-      rcases x.2 with hx | hx <;> rcases y.2 with hy | hy
+      rcases x.property with hx | hx <;> rcases y.property with hy | hy
       · rw [hx, hy]; norm_num
       · rw [hx, Set.mem_singleton_iff.mp hy]; norm_num
       · rw [Set.mem_singleton_iff.mp hx, hy]; norm_num
@@ -516,7 +516,7 @@ theorem exists_katokBallMincard_gt_katokDiamMincard :
           have hd : dist y x < 1 := by simpa using (mem_bowenBall_iff.mp hyx) 0 Nat.zero_lt_one
           rw [Subtype.dist_eq, Real.dist_eq] at hd
           refine Set.mem_singleton_iff.mpr (Subtype.ext ?_)
-          rcases y.2 with hy' | hy' <;> rcases x.2 with hx' | hx'
+          rcases y.property with hy' | hy' <;> rcases x.property with hx' | hx'
           · rw [hy', hx']
           · rw [hy', Set.mem_singleton_iff.mp hx'] at hd; norm_num at hd
           · rw [Set.mem_singleton_iff.mp hy', hx'] at hd; norm_num at hd
@@ -564,7 +564,7 @@ theorem exists_katokDiamMincard_gt_katokOpenCoverMincard :
     inferInstance, inferInstance, twoPtUniform, twoPtUniform_prob, id, 𝒰, 1, 0, (2 : ℝ≥0∞)⁻¹, ?_,
     (Set.finite_singleton _).insert _, le_rfl, ?_, hδ0, hδ1, ?_⟩
   · refine ⟨fun U _ ↦ isOpen_discrete U, fun x _ ↦ ?_⟩
-    rcases x.2 with hx | hx
+    rcases x.property with hx | hx
     · exact Set.mem_sUnion.mpr ⟨{x0}, Or.inl rfl, Subtype.ext hx⟩
     · exact Set.mem_sUnion.mpr ⟨{x1}, Or.inr rfl, Subtype.ext hx⟩
   · intro U hU x hx y hy
@@ -652,8 +652,8 @@ private lemma eq_of_forall_mem_preimage_dynRef {X : Type*} {P : Finpartition (Se
         simpa [Finpartition.parts_inf, Set.bot_eq_empty] using h1
       obtain ⟨h2ne, C₂, B₂, ⟨hC₂, _, hB₂⟩, rfl⟩ := by
         simpa [Finpartition.parts_inf, Set.bot_eq_empty] using h2
-      obtain ⟨x₁, hx₁C, hx₁D⟩ := Set.nonempty_iff_ne_empty.mpr h1ne
-      obtain ⟨x₂, hx₂C, hx₂D⟩ := Set.nonempty_iff_ne_empty.mpr h2ne
+      obtain ⟨x₁, hx₁C, hx₁D⟩ := h1ne
+      obtain ⟨x₂, hx₂C, hx₂D⟩ := h2ne
       have hC_eq : C₁ = C₂ := by
         obtain ⟨C, hC, h1C, h2C⟩ := hall 0 (Nat.zero_lt_succ n)
         exact (eq_of_mem_parts_of_mem hC₁ hC hx₁C (h1C ⟨hx₁C, hx₁D⟩)).trans
@@ -791,8 +791,8 @@ theorem katokUpperScaleEntropy_le_dynamicalPartitionEntropy_of_diam_lt [PseudoMe
       with n ⟨hcov, hcard⟩ _
     let 𝒢 := (P.dynamicalRefinement f n).parts.filter fun A ↦
       Real.exp (-(n : ℝ) * (h + η)) ≤ μ.real A
-    choose pick hpick using fun (A : {A // A ∈ 𝒢}) ↦ Set.nonempty_iff_ne_empty.mpr
-      ((P.dynamicalRefinement f n).ne_bot (Finset.mem_filter.mp A.2).1)
+    choose pick hpick using fun (A : {A // A ∈ 𝒢}) ↦ Set.ne_empty_iff_nonempty.mp
+      ((P.dynamicalRefinement f n).ne_bot (Finset.mem_filter.mp A.property).1)
     let S : Finset X := 𝒢.attach.image pick
     have hsub : (⋃ A ∈ 𝒢, A) ⊆ ⋃ x ∈ S, bowenBall f n x ε := by
       intro y hy
@@ -826,7 +826,7 @@ theorem katokUpperScaleEntropy_le_kolmogorovSinaiEntropy [PseudoMetricSpace X] [
     Metric.totallyBounded_iff.mp (isCompact_univ (X := X)).totallyBounded (ε / 2) (half_pos hε)
   let s : Finset X := ht_fin.toFinset
   let e : Fin s.card ≃ s := (Fintype.equivFinOfCardEq (Fintype.card_coe s)).symm
-  let B : Fin s.card → Set X := fun r ↦ Metric.ball (e r).1 (ε / 2)
+  let B : Fin s.card → Set X := fun r ↦ Metric.ball (e r).val (ε / 2)
   let D : Fin s.card → Set X := fun r ↦ B r \ ⋃ (j : Fin s.card) (_ : j < r), B j
   have hD_sub : ∀ r, D r ⊆ B r := fun _ ↦ Set.sdiff_subset
   have hD_disj : Pairwise (Disjoint on D) := fun r₁ r₂ hne ↦ by
@@ -837,11 +837,12 @@ theorem katokUpperScaleEntropy_le_kolmogorovSinaiEntropy [PseudoMetricSpace X] [
     refine Set.eq_univ_of_forall fun x ↦ ?_
     obtain ⟨c, hct, hxc⟩ := Set.mem_iUnion₂.mp (ht_cov (Set.mem_univ x))
     have hex : ∃ n : ℕ, ∃ hn : n < s.card, x ∈ B ⟨n, hn⟩ :=
-      ⟨(e.symm ⟨c, ht_fin.mem_toFinset.mpr hct⟩).1, (e.symm ⟨c, ht_fin.mem_toFinset.mpr hct⟩).2,
+      ⟨(e.symm ⟨c, ht_fin.mem_toFinset.mpr hct⟩).val,
+          (e.symm ⟨c, ht_fin.mem_toFinset.mpr hct⟩).isLt,
         by simpa [B] using hxc⟩
     refine Set.mem_iUnion.mpr ⟨⟨Nat.find hex, (Nat.find_spec hex).1⟩, (Nat.find_spec hex).2, ?_⟩
     simp only [Set.mem_iUnion, not_exists]
-    exact fun j hj hxj ↦ Nat.not_lt.mpr (Nat.find_min' hex ⟨j.2, hxj⟩) hj
+    exact fun j hj hxj ↦ Nat.not_lt.mpr (Nat.find_min' hex ⟨j.isLt, hxj⟩) hj
   let P : Finpartition (Set.univ : Set X) :=
     Finpartition.ofErase (Finset.univ.image D)
       (Finset.supIndep_iff_pairwiseDisjoint.mpr fun u hu v hv huv ↦ by
@@ -856,10 +857,10 @@ theorem katokUpperScaleEntropy_le_kolmogorovSinaiEntropy [PseudoMetricSpace X] [
       (MeasurableSet.biUnion (Set.to_countable _) fun _ _ ↦ Metric.isOpen_ball.measurableSet)
   have hP_diam : ∀ A ∈ P.parts, ∀ x ∈ A, ∀ y ∈ A, dist x y < ε := fun A hA x hx y hy ↦ by
     obtain ⟨r, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_erase.mp hA).2
-    have hxB : dist x (e r).1 < ε / 2 := Metric.mem_ball.mp (hD_sub r hx)
-    have hyB : dist y (e r).1 < ε / 2 := Metric.mem_ball.mp (hD_sub r hy)
-    have htri := dist_triangle x (e r).1 y
-    rw [dist_comm (e r).1 y] at htri
+    have hxB : dist x (e r).val < ε / 2 := Metric.mem_ball.mp (hD_sub r hx)
+    have hyB : dist y (e r).val < ε / 2 := Metric.mem_ball.mp (hD_sub r hy)
+    have htri := dist_triangle x (e r).val y
+    rw [dist_comm (e r).val y] at htri
     linarith
   exact (katokUpperScaleEntropy_le_dynamicalPartitionEntropy_of_diam_lt
       hErg hP_meas hP_diam hδ).trans
@@ -892,7 +893,7 @@ private lemma card_hamming_ball_le_exp {ι : Type*} [Fintype ι] [Nonempty ι] [
     have hfiber : ∀ J ∈ subs,
         (S.filter fun w ↦ diffSet w = J).card ≤ (Fintype.card ι) ^ J.card := by
       intro J _
-      let φ : (Fin n → ι) → (J → ι) := fun w k ↦ w k.1
+      let φ : (Fin n → ι) → (J → ι) := fun w k ↦ w k.val
       have hinj : Set.InjOn φ (S.filter fun w ↦ diffSet w = J : Set (Fin n → ι)) := by
         intro w₁ h₁ w₂ h₂ heq
         have hJ₁ : diffSet w₁ = J := (Finset.mem_filter.mp h₁).2
@@ -1061,13 +1062,13 @@ theorem exists_pos_le_katokLowerScaleEntropy_of_finpartition {Y : Type*} [Metric
   have hK_ex : ∀ A ∈ P.parts, ∃ K : Set Y, K ⊆ A ∧ IsCompact K ∧
       μ (A \ K) < ENNReal.ofReal (γ / (2 * P.parts.card)) := fun A hA ↦
     (hP A hA).exists_isCompact_sdiff_lt (measure_ne_top μ A) hγ_each_pos.ne'
-  choose K hKA hKcomp hKdiff using fun (A : P.parts) ↦ hK_ex A.1 A.2
+  choose K hKA hKcomp hKdiff using fun (A : P.parts) ↦ hK_ex A.val A.property
   -- Pairwise positive distance between distinct `K A` and `K B`.
   have hsep_pair : ∀ (A B : P.parts), A ≠ B →
       ∃ dAB : ℝ, 0 < dAB ∧ ∀ x ∈ K A, ∀ y ∈ K B, dAB ≤ dist x y := by
     intro A B hAB
     have hdisj : Disjoint (K A) (K B) :=
-      (P.disjoint A.2 B.2 (fun h ↦ hAB (Subtype.ext h))).mono (hKA A) (hKA B)
+      (P.disjoint A.property B.property (fun h ↦ hAB (Subtype.ext h))).mono (hKA A) (hKA B)
     have hopen : IsOpen (K B)ᶜ := (hKcomp B).isClosed.isOpen_compl
     have hsub : K A ⊆ (K B)ᶜ := hdisj.subset_compl_right
     obtain ⟨r, hr_pos, hr_sub⟩ := (hKcomp A).exists_thickening_subset_open hopen hsub
@@ -1079,7 +1080,7 @@ theorem exists_pos_le_katokLowerScaleEntropy_of_finpartition {Y : Type*} [Metric
     exact hr_sub hy_th hy
   let pairs := (Finset.univ : Finset (P.parts × P.parts)).filter fun p ↦ p.1 ≠ p.2
   choose dPair hdPair_pos hdPair_le using fun (p : {p // p ∈ pairs}) ↦
-    hsep_pair p.1.1 p.1.2 (Finset.mem_filter.mp p.2).2
+    hsep_pair p.val.1 p.val.2 (Finset.mem_filter.mp p.property).2
   let dMin : ℝ :=
     if hne : pairs.Nonempty then
       (pairs.attach.image dPair).min' (Finset.Nonempty.image (Finset.attach_nonempty_iff.mpr hne) _)
@@ -1106,12 +1107,12 @@ theorem exists_pos_le_katokLowerScaleEntropy_of_finpartition {Y : Type*} [Metric
   have hBbad_meas : MeasurableSet Bbad :=
     (MeasurableSet.iUnion fun A : P.parts ↦ (hKcomp A).isClosed.measurableSet).compl
   have hBbad_lt : μ.real Bbad < γ / 2 := by
-    have hsub_diff : Bbad ⊆ ⋃ A : P.parts, (A.1 \ K A) := fun x hx ↦
+    have hsub_diff : Bbad ⊆ ⋃ A : P.parts, (A.val \ K A) := fun x hx ↦
       let ⟨A, hA, hxA⟩ := exists_atom_mem_parts P x
       Set.mem_iUnion.mpr ⟨⟨A, hA⟩, hxA, fun hxK ↦ hx (Set.mem_iUnion.mpr ⟨⟨A, hA⟩, hxK⟩)⟩
     have hμ_lt : μ Bbad < ENNReal.ofReal (γ / 2) := by
-      have hreal_lt : ∑ A : P.parts, μ.real (A.1 \ K A) < γ / 2 := by
-        calc ∑ A : P.parts, μ.real (A.1 \ K A)
+      have hreal_lt : ∑ A : P.parts, μ.real (A.val \ K A) < γ / 2 := by
+        calc ∑ A : P.parts, μ.real (A.val \ K A)
             < ∑ _A : P.parts, (γ / (2 * P.parts.card)) :=
               Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty fun A _ ↦
                 ((ENNReal.toReal_lt_toReal (measure_ne_top μ _) ENNReal.ofReal_ne_top).mpr
@@ -1119,13 +1120,13 @@ theorem exists_pos_le_katokLowerScaleEntropy_of_finpartition {Y : Type*} [Metric
           _ = (P.parts.card : ℝ) * (γ / (2 * P.parts.card)) := by
               rw [Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul]
           _ = γ / 2 := by field_simp
-      have hsum_eq : (∑ A : P.parts, μ (A.1 \ K A)) =
-          ENNReal.ofReal (∑ A : P.parts, μ.real (A.1 \ K A)) := by
+      have hsum_eq : (∑ A : P.parts, μ (A.val \ K A)) =
+          ENNReal.ofReal (∑ A : P.parts, μ.real (A.val \ K A)) := by
         rw [ENNReal.ofReal_sum_of_nonneg (fun _ _ ↦ measureReal_nonneg)]
         exact Finset.sum_congr rfl fun A _ ↦ (ENNReal.ofReal_toReal (measure_ne_top μ _)).symm
-      calc μ Bbad ≤ μ (⋃ A : P.parts, (A.1 \ K A)) := measure_mono hsub_diff
-        _ ≤ ∑ A : P.parts, μ (A.1 \ K A) := measure_iUnion_fintype_le _ _
-        _ = ENNReal.ofReal (∑ A : P.parts, μ.real (A.1 \ K A)) := hsum_eq
+      calc μ Bbad ≤ μ (⋃ A : P.parts, (A.val \ K A)) := measure_mono hsub_diff
+        _ ≤ ∑ A : P.parts, μ (A.val \ K A) := measure_iUnion_fintype_le _ _
+        _ = ENNReal.ofReal (∑ A : P.parts, μ.real (A.val \ K A)) := hsum_eq
         _ < ENNReal.ofReal (γ / 2) := (ENNReal.ofReal_lt_ofReal_iff (by positivity)).mpr hreal_lt
     exact ((ENNReal.toReal_lt_toReal (measure_ne_top μ Bbad) ENNReal.ofReal_ne_top).mpr
       hμ_lt).trans_eq (ENNReal.toReal_ofReal (by positivity))
@@ -1241,16 +1242,16 @@ theorem exists_pos_le_katokLowerScaleEntropy_of_finpartition {Y : Type*} [Metric
               (2 * γ) * Real.log P.parts.card)) := by
         intro c _
         let 𝒜c := 𝒜.filter fun A ↦ (A ∩ (bowenBall f n c ε ∩ Good N₀)).Nonempty
-        have hitin : ∀ A ∈ 𝒜c, ∀ k : Fin n, ∃ C : P.parts, A ⊆ f^[k.1] ⁻¹' C.1 := fun A hA k ↦
-          let ⟨C, hC, hAC⟩ := exists_subset_preimage_of_mem_dynRef k.2
+        have hitin : ∀ A ∈ 𝒜c, ∀ k : Fin n, ∃ C : P.parts, A ⊆ f^[k.val] ⁻¹' C.val := fun A hA k ↦
+          let ⟨C, hC, hAC⟩ := exists_subset_preimage_of_mem_dynRef k.isLt
             (Finset.mem_filter.mp (Finset.mem_filter.mp hA).1).1
           ⟨⟨C, hC⟩, hAC⟩
-        choose itin hitin_sub using fun (A : {A // A ∈ 𝒜c}) (k : Fin n) ↦ hitin A.1 A.2 k
+        choose itin hitin_sub using fun (A : {A // A ∈ 𝒜c}) (k : Fin n) ↦ hitin A.val A.property k
         have hinj : Function.Injective itin := fun A₁ A₂ heq ↦ Subtype.ext <|
           eq_of_forall_mem_preimage_dynRef n
-            (Finset.mem_filter.mp (Finset.mem_filter.mp A₁.2).1).1
-            (Finset.mem_filter.mp (Finset.mem_filter.mp A₂.2).1).1 fun k hk ↦
-            ⟨(itin A₁ ⟨k, hk⟩).1, (itin A₁ ⟨k, hk⟩).2, hitin_sub A₁ ⟨k, hk⟩,
+            (Finset.mem_filter.mp (Finset.mem_filter.mp A₁.property).1).1
+            (Finset.mem_filter.mp (Finset.mem_filter.mp A₂.property).1).1 fun k hk ↦
+            ⟨(itin A₁ ⟨k, hk⟩).val, (itin A₁ ⟨k, hk⟩).property, hitin_sub A₁ ⟨k, hk⟩,
               congrFun heq ⟨k, hk⟩ ▸ hitin_sub A₂ ⟨k, hk⟩⟩
         let W : Finset (Fin n → P.parts) := 𝒜c.attach.image itin
         have hWcard : W.card = 𝒜c.card := by
@@ -1262,41 +1263,45 @@ theorem exists_pos_le_katokLowerScaleEntropy_of_finpartition {Y : Type*} [Metric
           intro w₁ hw₁ w₂ hw₂
           obtain ⟨A₁, -, rfl⟩ := Finset.mem_image.mp hw₁
           obtain ⟨A₂, -, rfl⟩ := Finset.mem_image.mp hw₂
-          obtain ⟨x₁, hx₁A, hx₁B, hx₁G⟩ := (Finset.mem_filter.mp A₁.2).2
-          obtain ⟨x₂, hx₂A, hx₂B, hx₂G⟩ := (Finset.mem_filter.mp A₂.2).2
+          obtain ⟨x₁, hx₁A, hx₁B, hx₁G⟩ := (Finset.mem_filter.mp A₁.property).2
+          obtain ⟨x₂, hx₂A, hx₂B, hx₂G⟩ := (Finset.mem_filter.mp A₂.property).2
           -- If `itin A₁ k ≠ itin A₂ k`, then `f^k x₁ ∈ Bbad` or `f^k x₂ ∈ Bbad`!
           have hsub_bad : (Finset.univ.filter fun k : Fin n ↦ itin A₁ k ≠ itin A₂ k) ⊆
-              (Finset.univ.filter fun k : Fin n ↦ f^[k.1] x₁ ∈ Bbad) ∪
-              (Finset.univ.filter fun k : Fin n ↦ f^[k.1] x₂ ∈ Bbad) := by
+              (Finset.univ.filter fun k : Fin n ↦ f^[k.val] x₁ ∈ Bbad) ∪
+              (Finset.univ.filter fun k : Fin n ↦ f^[k.val] x₂ ∈ Bbad) := by
             intro k hk
             have hne := (Finset.mem_filter.mp hk).2
             rw [Finset.mem_union, Finset.mem_filter, Finset.mem_filter]
             by_contra hboth
             push Not at hboth
-            have h1in : f^[k.1] x₁ ∉ Bbad := fun h ↦ (hboth.1 (Finset.mem_univ k)) h
-            have h2in : f^[k.1] x₂ ∉ Bbad := fun h ↦ (hboth.2 (Finset.mem_univ k)) h
+            have h1in : f^[k.val] x₁ ∉ Bbad := fun h ↦ (hboth.1 (Finset.mem_univ k)) h
+            have h2in : f^[k.val] x₂ ∉ Bbad := fun h ↦ (hboth.2 (Finset.mem_univ k)) h
             obtain ⟨C₁, h1K⟩ := Set.mem_iUnion.mp (Set.not_notMem.mp h1in)
             obtain ⟨C₂, h2K⟩ := Set.mem_iUnion.mp (Set.not_notMem.mp h2in)
             have hC1eq : C₁ = itin A₁ k := Subtype.ext <|
-              eq_of_mem_parts_of_mem C₁.2 (itin A₁ k).2 (hKA C₁ h1K) (hitin_sub A₁ k hx₁A)
+              eq_of_mem_parts_of_mem C₁.property (itin A₁ k).property (hKA C₁ h1K)
+                  (hitin_sub A₁ k hx₁A)
             have hC2eq : C₂ = itin A₂ k := Subtype.ext <|
-              eq_of_mem_parts_of_mem C₂.2 (itin A₂ k).2 (hKA C₂ h2K) (hitin_sub A₂ k hx₂A)
+              eq_of_mem_parts_of_mem C₂.property (itin A₂ k).property (hKA C₂ h2K)
+                  (hitin_sub A₂ k hx₂A)
             have hCne : C₁ ≠ C₂ := by rwa [hC1eq, hC2eq]
-            have hdist_ge : dMin ≤ dist (f^[k.1] x₁) (f^[k.1] x₂) :=
+            have hdist_ge : dMin ≤ dist (f^[k.val] x₁) (f^[k.val] x₂) :=
               hdMin_le C₁ C₂ hCne _ h1K _ h2K
-            have hd1 : dist (f^[k.1] x₁) (f^[k.1] c) < ε := mem_bowenBall_iff.mp hx₁B k.1 k.2
-            have hd2 : dist (f^[k.1] x₂) (f^[k.1] c) < ε := mem_bowenBall_iff.mp hx₂B k.1 k.2
-            have htri := dist_triangle (f^[k.1] x₁) (f^[k.1] c) (f^[k.1] x₂)
-            rw [dist_comm (f^[k.1] c) (f^[k.1] x₂)] at htri
+            have hd1 : dist (f^[k.val] x₁) (f^[k.val] c) < ε :=
+                mem_bowenBall_iff.mp hx₁B k.val k.isLt
+            have hd2 : dist (f^[k.val] x₂) (f^[k.val] c) < ε :=
+                mem_bowenBall_iff.mp hx₂B k.val k.isLt
+            have htri := dist_triangle (f^[k.val] x₁) (f^[k.val] c) (f^[k.val] x₂)
+            rw [dist_comm (f^[k.val] c) (f^[k.val] x₂)] at htri
             linarith
           have hbirk_card : ∀ x : Y, birkhoffAverage ℝ f (Bbad.indicator 1) n x ≤ γ →
-              ((Finset.univ.filter fun k : Fin n ↦ f^[k.1] x ∈ Bbad).card : ℝ) ≤ γ * n := by
+              ((Finset.univ.filter fun k : Fin n ↦ f^[k.val] x ∈ Bbad).card : ℝ) ≤ γ * n := by
             intro x hbx
             have hsum_eq : birkhoffSum f (Bbad.indicator (1 : Y → ℝ)) n x =
-                ((Finset.univ.filter fun k : Fin n ↦ f^[k.1] x ∈ Bbad).card : ℝ) := by
+                ((Finset.univ.filter fun k : Fin n ↦ f^[k.val] x ∈ Bbad).card : ℝ) := by
               rw [birkhoffSum, Finset.sum_range, Finset.card_filter, Nat.cast_sum]
               refine Finset.sum_congr rfl fun k _ ↦ ?_
-              by_cases hmem : f^[k.1] x ∈ Bbad
+              by_cases hmem : f^[k.val] x ∈ Bbad
               · simp [hmem]
               · simp [hmem]
             have havg : (n : ℝ)⁻¹ * birkhoffSum f (Bbad.indicator (1 : Y → ℝ)) n x ≤ γ := by
@@ -1307,12 +1312,12 @@ theorem exists_pos_le_katokLowerScaleEntropy_of_finpartition {Y : Type*} [Metric
           have hc1 := hbirk_card x₁ (hx₁G n hn0).2
           have hc2 := hbirk_card x₂ (hx₂G n hn0).2
           have hcard_le : (Finset.univ.filter fun k : Fin n ↦ itin A₁ k ≠ itin A₂ k).card ≤
-              (Finset.univ.filter fun k : Fin n ↦ f^[k.1] x₁ ∈ Bbad).card +
-              (Finset.univ.filter fun k : Fin n ↦ f^[k.1] x₂ ∈ Bbad).card :=
+              (Finset.univ.filter fun k : Fin n ↦ f^[k.val] x₁ ∈ Bbad).card +
+              (Finset.univ.filter fun k : Fin n ↦ f^[k.val] x₂ ∈ Bbad).card :=
             (Finset.card_le_card hsub_bad).trans (Finset.card_union_le _ _)
           have hcard_r : ((Finset.univ.filter fun k : Fin n ↦ itin A₁ k ≠ itin A₂ k).card : ℝ) ≤
-              ((Finset.univ.filter fun k : Fin n ↦ f^[k.1] x₁ ∈ Bbad).card : ℝ) +
-              ((Finset.univ.filter fun k : Fin n ↦ f^[k.1] x₂ ∈ Bbad).card : ℝ) := by
+              ((Finset.univ.filter fun k : Fin n ↦ f^[k.val] x₁ ∈ Bbad).card : ℝ) +
+              ((Finset.univ.filter fun k : Fin n ↦ f^[k.val] x₂ ∈ Bbad).card : ℝ) := by
             exact_mod_cast hcard_le
           linarith
         simpa [Fintype.card_coe] using

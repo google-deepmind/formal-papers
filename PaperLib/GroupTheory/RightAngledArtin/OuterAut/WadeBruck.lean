@@ -61,6 +61,11 @@ Specifically, for a finite simple graph `Γ`:
   `SimpleGraph.RightAngledArtinGroup.hasNoTransvections_infiniteC5Union`,
   `SimpleGraph.RightAngledArtinGroup.not_finiteIndex_pureSymmetricOuterSubgroup_infiniteC5Union`:
   sharpness counterexample showing finiteness of `V` is necessary.
+
+## References
+
+* Manuel Wiedmer, *Right-angled Artin groups as finite-index subgroups of their outer
+  automorphism groups*, arXiv:2209.02033 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -186,16 +191,16 @@ private lemma center_centralizer_conj_aut {Γ : SimpleGraph V}
   intro x y
   let e : Subgroup.centralizer ({Γ.raagGen v} : Set Γ.RightAngledArtinGroup) ≃*
       Subgroup.centralizer ({x} : Set Γ.RightAngledArtinGroup) :=
-    { toFun := fun z ↦ ⟨h⁻¹ * φ z.1 * h, Subgroup.mem_centralizer_singleton_iff.mpr <| by
-        have hz := congrArg φ (Subgroup.mem_centralizer_singleton_iff.mp z.2)
+    { toFun := fun z ↦ ⟨h⁻¹ * φ z.val * h, Subgroup.mem_centralizer_singleton_iff.mpr <| by
+        have hz := congrArg φ (Subgroup.mem_centralizer_singleton_iff.mp z.property)
         simp only [map_mul] at hz
-        calc h⁻¹ * φ z.1 * h * (h⁻¹ * φ (Γ.raagGen v) * h)
-            = h⁻¹ * (φ z.1 * φ (Γ.raagGen v)) * h := by group
-          _ = h⁻¹ * (φ (Γ.raagGen v) * φ z.1) * h := by rw [hz]
-          _ = h⁻¹ * φ (Γ.raagGen v) * h * (h⁻¹ * φ z.1 * h) := by group⟩
-      invFun := fun z ↦ ⟨φ.symm (h * z.1 * h⁻¹), Subgroup.mem_centralizer_singleton_iff.mpr <| by
-        have hz := Subgroup.mem_centralizer_singleton_iff.mp z.2
-        have h1 : h * z.1 * h⁻¹ * φ (Γ.raagGen v) = φ (Γ.raagGen v) * (h * z.1 * h⁻¹) := by
+        calc h⁻¹ * φ z.val * h * (h⁻¹ * φ (Γ.raagGen v) * h)
+            = h⁻¹ * (φ z.val * φ (Γ.raagGen v)) * h := by group
+          _ = h⁻¹ * (φ (Γ.raagGen v) * φ z.val) * h := by rw [hz]
+          _ = h⁻¹ * φ (Γ.raagGen v) * h * (h⁻¹ * φ z.val * h) := by group⟩
+      invFun := fun z ↦ ⟨φ.symm (h * z.val * h⁻¹), Subgroup.mem_centralizer_singleton_iff.mpr <| by
+        have hz := Subgroup.mem_centralizer_singleton_iff.mp z.property
+        have h1 : h * z.val * h⁻¹ * φ (Γ.raagGen v) = φ (Γ.raagGen v) * (h * z.val * h⁻¹) := by
           have h2 := congrArg (fun a ↦ h * a * h⁻¹) hz
           simpa [x, mul_assoc] using h2
         simpa [commute_iff_eq, map_mul] using congrArg φ.symm h1⟩
@@ -325,38 +330,38 @@ private lemma isCyclicallyReducedSyllableWord_append_of_adj {Γ : SimpleGraph V}
   have hred : IsReducedSyllableWord Γ (W₁ ++ W₂) := by
     rw [isReducedSyllableWord_iff]
     intro i j hij hEq
-    by_cases hi : i.1 < W₁.length <;> by_cases hj : j.1 < W₁.length
-    · have hi' : (W₁ ++ W₂)[i] = W₁[i.1]'hi := List.getElem_append_left hi
-      have hj' : (W₁ ++ W₂)[j] = W₁[j.1]'hj := List.getElem_append_left hj
+    by_cases hi : i.val < W₁.length <;> by_cases hj : j.val < W₁.length
+    · have hi' : (W₁ ++ W₂)[i] = W₁[i.val]'hi := List.getElem_append_left hi
+      have hj' : (W₁ ++ W₂)[j] = W₁[j.val]'hj := List.getElem_append_left hj
       rw [hi', hj'] at hEq
       obtain ⟨k, hik, hkj, hna⟩ :=
-        isReducedSyllableWord_iff.mp hW₁.isReducedSyllableWord ⟨i.1, hi⟩ ⟨j.1, hj⟩ hij hEq
-      refine ⟨⟨k.1, Nat.lt_of_lt_of_le k.2 (by simp)⟩, hik, hkj, ?_⟩
-      simpa [hi', List.getElem_append_left k.2] using hna
-    · have hi' : (W₁ ++ W₂)[i] = W₁[i.1]'hi := List.getElem_append_left hi
-      have hj_ge : W₁.length ≤ j.1 := Nat.le_of_not_lt hj
-      have hj' : (W₁ ++ W₂)[j] = W₂[j.1 - W₁.length]'(by have := j.2; simp at this; omega) :=
+        isReducedSyllableWord_iff.mp hW₁.isReducedSyllableWord ⟨i.val, hi⟩ ⟨j.val, hj⟩ hij hEq
+      refine ⟨⟨k.val, Nat.lt_of_lt_of_le k.isLt (by simp)⟩, hik, hkj, ?_⟩
+      simpa [hi', List.getElem_append_left k.isLt] using hna
+    · have hi' : (W₁ ++ W₂)[i] = W₁[i.val]'hi := List.getElem_append_left hi
+      have hj_ge : W₁.length ≤ j.val := Nat.le_of_not_lt hj
+      have hj' : (W₁ ++ W₂)[j] = W₂[j.val - W₁.length]'(by have := j.isLt; simp at this; omega) :=
         List.getElem_append_right hj_ge
       rw [hi', hj'] at hEq
       exact (hne _ (List.getElem_mem hi) _ (List.getElem_mem _) hEq).elim
-    · change i.1 < j.1 at hij
+    · change i.val < j.val at hij
       omega
-    · have hi_ge : W₁.length ≤ i.1 := Nat.le_of_not_lt hi
-      have hj_ge : W₁.length ≤ j.1 := Nat.le_of_not_lt hj
-      have hi_lt : i.1 - W₁.length < W₂.length := by have := i.2; simp at this; omega
-      have hj_lt : j.1 - W₁.length < W₂.length := by have := j.2; simp at this; omega
-      have hi' : (W₁ ++ W₂)[i] = W₂[i.1 - W₁.length]'hi_lt := List.getElem_append_right hi_ge
-      have hj' : (W₁ ++ W₂)[j] = W₂[j.1 - W₁.length]'hj_lt := List.getElem_append_right hj_ge
+    · have hi_ge : W₁.length ≤ i.val := Nat.le_of_not_lt hi
+      have hj_ge : W₁.length ≤ j.val := Nat.le_of_not_lt hj
+      have hi_lt : i.val - W₁.length < W₂.length := by have := i.isLt; simp at this; omega
+      have hj_lt : j.val - W₁.length < W₂.length := by have := j.isLt; simp at this; omega
+      have hi' : (W₁ ++ W₂)[i] = W₂[i.val - W₁.length]'hi_lt := List.getElem_append_right hi_ge
+      have hj' : (W₁ ++ W₂)[j] = W₂[j.val - W₁.length]'hj_lt := List.getElem_append_right hj_ge
       rw [hi', hj'] at hEq
-      have hij' : (⟨i.1 - W₁.length, hi_lt⟩ : Fin W₂.length) < ⟨j.1 - W₁.length, hj_lt⟩ := by
-        change i.1 - W₁.length < j.1 - W₁.length; change i.1 < j.1 at hij; omega
+      have hij' : (⟨i.val - W₁.length, hi_lt⟩ : Fin W₂.length) < ⟨j.val - W₁.length, hj_lt⟩ := by
+        change i.val - W₁.length < j.val - W₁.length; change i.val < j.val at hij; omega
       obtain ⟨k, hik, hkj, hna⟩ :=
         isReducedSyllableWord_iff.mp hW₂.isReducedSyllableWord _ _ hij' hEq
-      have hk_len : W₁.length + k.1 < (W₁ ++ W₂).length := by simp
-      refine ⟨⟨W₁.length + k.1, hk_len⟩, ?_, ?_, ?_⟩
-      · change i.1 < W₁.length + k.1; change i.1 - W₁.length < k.1 at hik; omega
-      · change W₁.length + k.1 < j.1; change k.1 < j.1 - W₁.length at hkj; omega
-      · have hk' : (W₁ ++ W₂)[W₁.length + k.1]'hk_len = W₂[k.1]'k.2 := by
+      have hk_len : W₁.length + k.val < (W₁ ++ W₂).length := by simp
+      refine ⟨⟨W₁.length + k.val, hk_len⟩, ?_, ?_, ?_⟩
+      · change i.val < W₁.length + k.val; change i.val - W₁.length < k.val at hik; omega
+      · change W₁.length + k.val < j.val; change k.val < j.val - W₁.length at hkj; omega
+      · have hk' : (W₁ ++ W₂)[W₁.length + k.val]'hk_len = W₂[k.val]'k.isLt := by
           rw [List.getElem_append_right (Nat.le_add_right _ _)]; simp
         simpa [hi', hk'] using hna
   rw [isCyclicallyReducedSyllableWord_iff]
@@ -403,7 +408,7 @@ private lemma isCyclicallyReducedSyllableWord_append_of_adj {Γ : SimpleGraph V}
     exact (isCyclicallyReducedSyllableWord_iff.mp hW₁).2 _ hsh1 s t _ hfilt hst
 
 private def liftSyllable (U : Set V) : Syllable U → Syllable V :=
-  fun s ↦ (s.1.1, s.2)
+  fun s ↦ (s.1.val, s.2)
 
 private lemma evalSyllableWord_map_liftSyllable {Γ : SimpleGraph V} (U : Set V)
     (W : List (Syllable U)) :
@@ -425,9 +430,9 @@ private lemma syllableShuffleStep_lift {Γ : SimpleGraph V} (U : Set V)
     obtain ⟨s₀, rest₁, rfl, hs₀, hrest₁⟩ := List.map_eq_cons_iff.mp hrest
     obtain ⟨t₀, suf₀, rfl, ht₀, hsuf⟩ := List.map_eq_cons_iff.mp hrest₁
     have hadj₀ : (Γ.induce U).Adj s₀.1 t₀.1 := by
-      change Γ.Adj s₀.1.1 t₀.1.1
-      have hs1 : s₀.1.1 = s.1 := congrArg Prod.fst hs₀
-      have ht1 : t₀.1.1 = t.1 := congrArg Prod.fst ht₀
+      change Γ.Adj s₀.1.val t₀.1.val
+      have hs1 : s₀.1.val = s.1 := congrArg Prod.fst hs₀
+      have ht1 : t₀.1.val = t.1 := congrArg Prod.fst ht₀
       rwa [hs1, ht1]
     refine ⟨pre₀ ++ t₀ :: s₀ :: suf₀, SyllableShuffleStep.swap pre₀ suf₀ s₀ t₀ hadj₀, ?_⟩
     simp [hpre, hs₀, ht₀, hsuf]
@@ -471,14 +476,14 @@ private lemma isCyclicallyReducedSyllableWord_map_liftSyllable {Γ : SimpleGraph
   · rw [isReducedSyllableWord_iff]
     intro i j hij hEq
     have hlen : (W.map (liftSyllable U)).length = W.length := List.length_map _
-    have hi : i.1 < W.length := hlen ▸ i.2
-    have hj : j.1 < W.length := hlen ▸ j.2
-    have hEq₀ : (W[i.1]'hi).1 = (W[j.1]'hj).1 := by
+    have hi : i.val < W.length := hlen ▸ i.isLt
+    have hj : j.val < W.length := hlen ▸ j.isLt
+    have hEq₀ : (W[i.val]'hi).1 = (W[j.val]'hj).1 := by
       apply Subtype.ext
       simpa [liftSyllable] using hEq
     obtain ⟨k, hik, hkj, hna⟩ :=
-      isReducedSyllableWord_iff.mp hW.isReducedSyllableWord ⟨i.1, hi⟩ ⟨j.1, hj⟩ hij hEq₀
-    refine ⟨⟨k.1, hlen.symm ▸ k.2⟩, hik, hkj, ?_⟩
+      isReducedSyllableWord_iff.mp hW.isReducedSyllableWord ⟨i.val, hi⟩ ⟨j.val, hj⟩ hij hEq₀
+    refine ⟨⟨k.val, hlen.symm ▸ k.isLt⟩, hik, hkj, ?_⟩
     simpa [liftSyllable] using hna
   · intro W' hsh s t M hW' hst
     obtain ⟨W₀', hsh₀, hmap⟩ := (syllableShuffleEquiv_lift U hsh).1 W rfl
@@ -491,8 +496,8 @@ private lemma isCyclicallyReducedSyllableWord_map_liftSyllable {Γ : SimpleGraph
     subst hnil
     have hst₀ : s₀.1 = t₀.1 := by
       apply Subtype.ext
-      have hs1 : s₀.1.1 = s.1 := congrArg Prod.fst hs₀
-      have ht1 : t₀.1.1 = t.1 := congrArg Prod.fst ht₀
+      have hs1 : s₀.1.val = s.1 := congrArg Prod.fst hs₀
+      have ht1 : t₀.1.val = t.1 := congrArg Prod.fst ht₀
       exact hs1.trans (hst.trans ht1.symm)
     exact (isCyclicallyReducedSyllableWord_iff.mp hW).2 _ hsh₀ s₀ t₀ M₀ rfl hst₀
 
@@ -508,15 +513,15 @@ private lemma not_connected_compl_induce_union_of_adj {Γ : SimpleGraph V}
       ⟨u₁, Or.inl hu₁⟩ ⟨u₂, Or.inr hu₂⟩ := hconn.preconnected _ _
   obtain ⟨p⟩ := hreach
   have hstay : ∀ {a b : (S₁ ∪ S₂ : Set V)},
-      ((Γᶜ).induce (S₁ ∪ S₂)).Walk a b → a.1 ∈ S₁ → b.1 ∈ S₁ := by
+      ((Γᶜ).induce (S₁ ∪ S₂)).Walk a b → a.val ∈ S₁ → b.val ∈ S₁ := by
     intro a b w
     induction w with
     | nil => exact id
     | @cons x y z hxy _ ih =>
       intro hx
-      rcases y.2 with hy₁ | hy₂
+      rcases y.property with hy₁ | hy₂
       · exact ih hy₁
-      · exact (hxy.2 (hadj x.1 hx y.1 hy₂)).elim
+      · exact (hxy.2 (hadj x.val hx y.val hy₂)).elim
   exact hdisj u₂ (hstay p hu₁) hu₂
 
 private lemma support_subset_centralizerVerts_of_adj {Γ : SimpleGraph V}
@@ -568,7 +573,7 @@ private lemma support_subset_centralizerVerts_of_adj {Γ : SimpleGraph V}
     have hgen : Γ.raagGen w = Γ.raagGen v ^ m := φ.injective hphi
     have hf := congrArg (fun g ↦ (Γ.toFinsuppInt g).toAdd w) hgen
     simp only [toFinsuppInt_raagGen, map_zpow, toAdd_ofAdd, toAdd_zpow, Finsupp.single_eq_same,
-      Finsupp.smul_apply, smul_eq_mul, Finsupp.single_eq_of_ne hvw.ne', mul_zero] at hf
+      smul_apply, smul_eq_mul, Finsupp.single_eq_of_ne hvw.ne', mul_zero] at hf
     exact one_ne_zero hf
   obtain ⟨c₀, hz₀_cyc⟩ := exists_conj_isCyclicallyReduced (Γ.induce (centralizerVerts Γ x_v)) z
   let z₀ := c₀⁻¹ * z * c₀
@@ -643,7 +648,7 @@ private lemma support_subset_centralizerVerts_of_adj {Γ : SimpleGraph V}
       rw [hx_w_cyc.support_eq_of_isConj hprod_cyc hconj_xw, hsupp_prod]
     have hS₁_ne : (support x_v : Set V).Nonempty :=
       Finset.coe_nonempty.mpr <|
-        Finset.nonempty_iff_ne_empty.mpr fun h ↦ hx_v_root.ne_one (support_eq_empty_iff.mp h)
+        Finset.ne_empty_iff_nonempty.mp fun h ↦ hx_v_root.ne_one (support_eq_empty_iff.mp h)
     have hz₁_ne : z₁ ≠ 1 := by
       intro h1
       have hz₀_one : z₀ = 1 :=
@@ -655,7 +660,7 @@ private lemma support_subset_centralizerVerts_of_adj {Γ : SimpleGraph V}
       exact hz_ne hz_one
     have hS₂_ne : (support z₁ : Set V).Nonempty :=
       Finset.coe_nonempty.mpr <|
-        Finset.nonempty_iff_ne_empty.mpr fun h ↦ hz₁_ne (support_eq_empty_iff.mp h)
+        Finset.ne_empty_iff_nonempty.mp fun h ↦ hz₁_ne (support_eq_empty_iff.mp h)
     have hadj_S : ∀ u ∈ (support x_v : Set V), ∀ u' ∈ (support z₁ : Set V), Γ.Adj u u' :=
       fun u hu u' hu' ↦ mem_centralizerVerts_iff.mp (hz₁_supp_sub hu') u hu
     rw [hsupp_xw] at hx_w_conn
@@ -675,7 +680,7 @@ private lemma toFinsuppInt_induceHom_eq_zero_of_notMem {Γ : SimpleGraph V} {U :
       map_one' := by simp
       map_mul' := fun a b ↦ Multiplicative.toAdd.injective (by simp [map_mul]) }
   have h1 : f = 1 := (Γ.induce U).raag_hom_ext fun w ↦ Multiplicative.toAdd.injective <| by
-    have hwu : w.1 ≠ u := fun hEq ↦ hu (hEq ▸ w.2)
+    have hwu : w.val ≠ u := fun hEq ↦ hu (hEq ▸ w.property)
     simp [f, induceHom_raagGen, toFinsuppInt_raagGen, Finsupp.single_eq_of_ne hwu.symm]
   exact congrArg Multiplicative.toAdd (DFunLike.congr_fun h1 y)
 
@@ -701,12 +706,12 @@ private lemma toFinsuppInt_aut_apply_eq_sum [Fintype V] {Γ : SimpleGraph V}
         (∑ w : V, (Γ.toFinsuppInt (φ (Γ.raagGen w))).toAdd u * (Γ.toFinsuppInt x).toAdd w)
       map_one' := by simp
       map_mul' := fun a b ↦ Multiplicative.toAdd.injective (by
-        simp only [toAdd_ofAdd, toAdd_mul, map_mul, Finsupp.coe_add, Pi.add_apply, mul_add,
+        simp only [toAdd_ofAdd, toAdd_mul, map_mul, FunLike.coe_add, Pi.add_apply, mul_add,
           Finset.sum_add_distrib]) }
   have heq : lhs = rhs := Γ.raag_hom_ext fun v ↦ Multiplicative.toAdd.injective <| by
     classical
     simp only [lhs, rhs, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd, toFinsuppInt_raagGen,
-      Finsupp.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ,
+      Finsupp.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ,
       ↓reduceIte]
   exact congrArg Multiplicative.toAdd (DFunLike.congr_fun heq g)
 
@@ -786,7 +791,7 @@ private lemma mem_zpowers_of_support_subset_singleton {Γ : SimpleGraph V}
   have heq : induceHom Γ {u} = rhs := (Γ.induce ({u} : Set V)).raag_hom_ext fun w ↦ by
     simp only [induceHom_raagGen, rhs, f, MonoidHom.coe_mk, OneHom.coe_mk,
       SimpleGraph.raagLift_raagGen, toAdd_ofAdd, zpow_one]
-    rw [Set.mem_singleton_iff.mp w.2]
+    rw [Set.mem_singleton_iff.mp w.property]
   exact ⟨(f y).toAdd, DFunLike.congr_fun heq y⟩
 
 /-- **Wade--Brück Factorization**: when `V` is finite and `Γ` has no transvections, every
@@ -1075,7 +1080,7 @@ theorem not_finiteIndex_pureSymmetricOuterSubgroup_of_exists_transvection {Γ : 
     rw [abelianizationRepr_apply_ofAdd_single, leftTransvection_zpow_raagGen_left huv hsub] at hgen
     have hcoord := congrArg (fun a : Multiplicative (V →₀ ℤ) ↦ a.toAdd v) hgen
     simp only [map_mul, map_zpow, toFinsuppInt_raagGen, toAdd_mul, toAdd_zpow, toAdd_ofAdd,
-      Finsupp.coe_add, Pi.add_apply, Finsupp.smul_apply, smul_eq_mul, Finsupp.single_eq_same,
+      FunLike.coe_add, Pi.add_apply, smul_apply, smul_eq_mul, Finsupp.single_eq_same,
       Finsupp.single_eq_of_ne huv.symm, mul_one, add_zero, MulAut.one_apply] at hcoord
     omega
   have hfin : Finite (MulAut Γ.RightAngledArtinGroup ⧸ pureSymmetricAutSubgroup Γ) :=

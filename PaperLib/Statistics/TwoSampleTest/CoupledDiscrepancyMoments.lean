@@ -20,6 +20,11 @@ eliminating the naive factor-$N$ Cauchy–Schwarz blowup in de-Poissonization ar
 
 - `ProbabilityTheory.avg_sum_discrepancy_sq_le`,
   `ProbabilityTheory.avg_sum_sum_discrepancy_sq_le`.
+
+## References
+
+* Zexi Cai, Wenbo Fei, Doudou Zhou, *MATES: Multi-view Aggregated Two-Sample Test*,
+  arXiv:2412.16684 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

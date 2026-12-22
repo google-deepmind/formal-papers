@@ -431,15 +431,15 @@ theorem finrank_submanifoldTangentSubspace_of_sliceChart {F G : Type*}
     rw [hmf v]
   let eF : F ≃ₗ[ℝ] K :=
     { toFun := fun u ↦ ⟨A.symm (u, 0), (hmem _).2 (by simp)⟩
-      invFun := fun v ↦ (A (v.1 : E)).1
+      invFun := fun v ↦ (A (v.val : E)).1
       left_inv := fun u ↦ by simp
       right_inv := fun v ↦ by
         apply Subtype.ext
-        change A.symm ((A (v.1 : E)).1, 0) = (v.1 : E)
-        have hv : (A (v.1 : E)).2 = 0 := (hmem (v.1 : E)).1 v.2
-        have hp : ((A (v.1 : E)).1, (0 : G)) = A (v.1 : E) := Prod.ext rfl hv.symm
+        change A.symm ((A (v.val : E)).1, 0) = (v.val : E)
+        have hv : (A (v.val : E)).2 = 0 := (hmem (v.val : E)).1 v.property
+        have hp : ((A (v.val : E)).1, (0 : G)) = A (v.val : E) := Prod.ext rfl hv.symm
         rw [hp]
-        exact A.symm_apply_apply (v.1 : E)
+        exact A.symm_apply_apply (v.val : E)
       map_add' := fun u₁ u₂ ↦ by
         apply Subtype.ext
         change A.symm (u₁ + u₂, 0) = A.symm (u₁, 0) + A.symm (u₂, 0)
@@ -1102,35 +1102,35 @@ theorem isEmbeddedSubmanifold_diagonal
   let φ : OpenPartialHomeomorph (Fin k → M) (Fin k → E) :=
     OpenPartialHomeomorph.pi fun _ : Fin k ↦ boundarylessExtChart I x₀
   let L : (Fin k → E) ≃L[ℝ] (E × (Fin (k - 1) → E)) :=
-    { toFun := fun v ↦ (v ⟨0, hk0⟩, fun i : Fin (k - 1) ↦ v ⟨i.1 + 1, by omega⟩ - v ⟨0, hk0⟩)
-      invFun := fun p j ↦ if h : j.1 = 0 then p.1 else p.1 + p.2 ⟨j.1 - 1, by omega⟩
+    { toFun := fun v ↦ (v ⟨0, hk0⟩, fun i : Fin (k - 1) ↦ v ⟨i.val + 1, by omega⟩ - v ⟨0, hk0⟩)
+      invFun := fun p j ↦ if h : j.val = 0 then p.1 else p.1 + p.2 ⟨j.val - 1, by omega⟩
       left_inv := fun v ↦ by
         funext j
-        by_cases hj : j.1 = 0
+        by_cases hj : j.val = 0
         · have hj0 : j = ⟨0, hk0⟩ := Fin.ext hj; simp [hj0]
-        · have hjlt : j.1 < k := j.2
-          have hj1 : (⟨j.1 - 1 + 1, by omega⟩ : Fin k) = j := Fin.ext (by dsimp; omega)
+        · have hjlt : j.val < k := j.isLt
+          have hj1 : (⟨j.val - 1 + 1, by omega⟩ : Fin k) = j := Fin.ext (by dsimp; omega)
           simp [hj, hj1]
       right_inv := fun ⟨u, w⟩ ↦ by
         refine Prod.ext (by simp) ?_
         funext i
-        have hilt : i.1 < k - 1 := i.2
+        have hilt : i.val < k - 1 := i.isLt
         simp
       map_add' := fun v w ↦ Prod.ext rfl (funext fun i ↦ by
-        change v ⟨i.1 + 1, by omega⟩ + w ⟨i.1 + 1, by omega⟩ - (v ⟨0, hk0⟩ + w ⟨0, hk0⟩) =
-          (v ⟨i.1 + 1, by omega⟩ - v ⟨0, hk0⟩) + (w ⟨i.1 + 1, by omega⟩ - w ⟨0, hk0⟩); abel)
+        change v ⟨i.val + 1, by omega⟩ + w ⟨i.val + 1, by omega⟩ - (v ⟨0, hk0⟩ + w ⟨0, hk0⟩) =
+          (v ⟨i.val + 1, by omega⟩ - v ⟨0, hk0⟩) + (w ⟨i.val + 1, by omega⟩ - w ⟨0, hk0⟩); abel)
       map_smul' := fun c v ↦ Prod.ext rfl (funext fun i ↦ by
-        change c • v ⟨i.1 + 1, by omega⟩ - c • v ⟨0, hk0⟩ =
-          c • (v ⟨i.1 + 1, by omega⟩ - v ⟨0, hk0⟩); rw [smul_sub])
+        change c • v ⟨i.val + 1, by omega⟩ - c • v ⟨0, hk0⟩ =
+          c • (v ⟨i.val + 1, by omega⟩ - v ⟨0, hk0⟩); rw [smul_sub])
       continuous_toFun :=
         (continuous_apply (⟨0, hk0⟩ : Fin k)).prodMk
-          (continuous_pi fun i ↦ (continuous_apply (⟨i.1 + 1, by omega⟩ : Fin k)).sub
+          (continuous_pi fun i ↦ (continuous_apply (⟨i.val + 1, by omega⟩ : Fin k)).sub
             (continuous_apply (⟨0, hk0⟩ : Fin k)))
       continuous_invFun := continuous_pi fun j ↦ by
-        by_cases hj : j.1 = 0
+        by_cases hj : j.val = 0
         · simpa only [dite_eq_left hj] using continuous_fst
         · have hsub : Continuous (fun p : E × (Fin (k - 1) → E) ↦
-              p.1 + p.2 ⟨j.1 - 1, by omega⟩) :=
+              p.1 + p.2 ⟨j.val - 1, by omega⟩) :=
             continuous_fst.add ((continuous_apply _).comp continuous_snd)
           simpa only [dite_eq_right hj] using hsub }
   have hφ_src : φ.source = Set.univ.pi fun _ : Fin k ↦ (extChartAt I x₀).source := by
@@ -1163,18 +1163,18 @@ theorem isEmbeddedSubmanifold_diagonal
   rw [OpenPartialHomeomorph.transHomeomorph_source, hφ_src] at hz
   change (∀ i j : Fin k, z i = z j) ↔
     (extChartAt I x₀ (z ⟨0, hk0⟩),
-      fun i : Fin (k - 1) ↦ extChartAt I x₀ (z ⟨i.1 + 1, by omega⟩) -
+      fun i : Fin (k - 1) ↦ extChartAt I x₀ (z ⟨i.val + 1, by omega⟩) -
         extChartAt I x₀ (z ⟨0, hk0⟩)) ∈
       Set.univ ×ˢ ({0} : Set (Fin (k - 1) → E))
   simp only [mem_prod, mem_univ, mem_singleton_iff, true_and, funext_iff, Pi.zero_apply,
     sub_eq_zero]
-  refine ⟨fun h i ↦ by rw [h ⟨i.1 + 1, by omega⟩ ⟨0, hk0⟩], fun h i j ↦ ?_⟩
+  refine ⟨fun h i ↦ by rw [h ⟨i.val + 1, by omega⟩ ⟨0, hk0⟩], fun h i j ↦ ?_⟩
   have hall : ∀ m : Fin k, z m = z ⟨0, hk0⟩ := fun m ↦ by
-    by_cases hm : m.1 = 0
+    by_cases hm : m.val = 0
     · rw [show m = ⟨0, hk0⟩ from Fin.ext hm]
-    · have hmlt : m.1 < k := m.2
-      have hm' : (⟨m.1 - 1 + 1, by omega⟩ : Fin k) = m := Fin.ext (by dsimp; omega)
-      have hstep := h ⟨m.1 - 1, by omega⟩
+    · have hmlt : m.val < k := m.isLt
+      have hm' : (⟨m.val - 1 + 1, by omega⟩ : Fin k) = m := Fin.ext (by dsimp; omega)
+      have hstep := h ⟨m.val - 1, by omega⟩
       rw [hm'] at hstep
       exact (extChartAt I x₀).injOn (hz m (mem_univ m)) (hz ⟨0, hk0⟩ (mem_univ _)) hstep
   rw [hall i, hall j]
@@ -1218,7 +1218,7 @@ theorem IsEmbeddedSubmanifold.isLocallyClosed {r : ℕ∞ω} {d : ℕ} {Z : Set 
       ((Fin d → ℝ) × (Fin (Module.finrank ℝ E - d) → ℝ)),
       (y : M) ∈ e.source ∧
       TauCeti.IsSliceChart e (Set.univ ×ˢ ({0} : Set (Fin (Module.finrank ℝ E - d) → ℝ))) Z :=
-    fun y ↦ let ⟨e, hy, hsl, _, _⟩ := hZ.2 y y.2; ⟨e, hy, hsl⟩
+    fun y ↦ let ⟨e, hy, hsl, _, _⟩ := hZ.2 y y.property; ⟨e, hy, hsl⟩
   choose e hye hslice using hchart
   refine ⟨⋃ y : Z, (e y).source, closure Z, isOpen_iUnion fun y ↦ (e y).open_source,
     isClosed_closure, ?_⟩
@@ -1240,7 +1240,7 @@ theorem IsEmbeddedSubmanifold.exists_inducedManifold {r : ℕ∞ω} {d : ℕ} {Z
       let _ := C
       IsManifold 𝓘(ℝ, Fin d → ℝ) r Z ∧ ContMDiff 𝓘(ℝ, Fin d → ℝ) I r (Subtype.val : Z → M) := by
   classical
-  choose e hcover hslice hs hi using fun y : Z ↦ hZ.2 y y.2
+  choose e hcover hslice hs hi using fun y : Z ↦ hZ.2 y y.property
   refine ⟨TauCeti.linearSliceChartedSpace e hslice hcover,
     TauCeti.isManifold_linearSliceChartedSpace e hslice
       (fun x z hz ↦ (hs x).contMDiffAt ((e x).open_source.mem_nhds hz))
@@ -1259,7 +1259,7 @@ theorem IsEmbeddedSubmanifold.exists_inducedManifold_smoothEmbedding [FiniteDime
       IsManifold 𝓘(ℝ, Fin d → ℝ) r Z ∧
       Manifold.IsSmoothEmbedding 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, E) r (Subtype.val : Z → M) := by
   classical
-  choose e hcover hslice hs hi using fun y : Z ↦ hZ.2 y y.2
+  choose e hcover hslice hs hi using fun y : Z ↦ hZ.2 y y.property
   have hdim : Module.finrank ℝ ((Fin d → ℝ) × (Fin (Module.finrank ℝ E - d) → ℝ)) =
       Module.finrank ℝ E := by
     simp only [Module.finrank_prod, Module.finrank_fin_fun]

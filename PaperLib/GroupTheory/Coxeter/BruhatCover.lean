@@ -493,18 +493,18 @@ theorem leftInversions_mul_of_length_add {v u : P.weylGroup}
         (weylCoxeterSystem P b).length v + (weylCoxeterSystem P b).length (wordProd P b τ) := by
       omega
     have hpos_vτ := isPos_weylGroupToPerm_of_length_lt P b (v * wordProd P b τ)
-      (b.isPos_of_mem_support a.2) (by omega)
+      (b.isPos_of_mem_support a.property) (by omega)
     have hpos_τ := isPos_weylGroupToPerm_of_length_lt P b (wordProd P b τ)
-      (b.isPos_of_mem_support a.2) (by omega)
+      (b.isPos_of_mem_support a.property) (by omega)
     obtain ⟨heq, hdisj⟩ := ih hτred' hvτ_len
     rw [hτa_prod, ← mul_assoc,
-      leftInversions_mul_ofIdx_of_isPos P b (v * wordProd P b τ) a.2 hpos_vτ,
-      leftInversions_mul_ofIdx_of_isPos P b (wordProd P b τ) a.2 hpos_τ, Set.image_insert_eq]
+      leftInversions_mul_ofIdx_of_isPos P b (v * wordProd P b τ) a.property hpos_vτ,
+      leftInversions_mul_ofIdx_of_isPos P b (wordProd P b τ) a.property hpos_τ, Set.image_insert_eq]
     have hmap : P.weylGroupToPerm (v * wordProd P b τ) (a : ι) =
         P.weylGroupToPerm v (P.weylGroupToPerm (wordProd P b τ) (a : ι)) := by
       rw [map_mul, Equiv.Perm.mul_apply]
     have hnotmem_vτ := weylGroupToPerm_notMem_leftInversions P b (v * wordProd P b τ)
-      (b.isPos_of_mem_support a.2)
+      (b.isPos_of_mem_support a.property)
     rw [heq] at hnotmem_vτ ⊢
     refine ⟨by rw [hmap, Set.union_insert], ?_⟩
     rw [Set.disjoint_insert_right]
@@ -544,14 +544,14 @@ private theorem leftInversions_wordProd_enumeration_aux {ω : List b.support}
         mul_one, List.length_append, List.length_singleton] at h1 h2
       omega
     have hpos := isPos_weylGroupToPerm_of_length_lt P b (wordProd P b ω)
-      (b.isPos_of_mem_support a.2) (by omega)
+      (b.isPos_of_mem_support a.property) (by omega)
     have hnotmem := weylGroupToPerm_notMem_leftInversions P b (wordProd P b ω)
-      (b.isPos_of_mem_support a.2)
+      (b.isPos_of_mem_support a.property)
     have hstep : leftInversions P b (wordProd P b (ω ++ [a])) =
         insert (P.weylGroupToPerm (wordProd P b ω) (a : ι))
           (leftInversions P b (wordProd P b ω)) := by
       rw [wordProd_append, wordProd_cons, wordProd_nil, mul_one]
-      exact leftInversions_mul_ofIdx_of_isPos P b (wordProd P b ω) a.2 hpos
+      exact leftInversions_mul_ofIdx_of_isPos P b (wordProd P b ω) a.property hpos
     have hval_lt : ∀ (k : Fin (ω ++ [a]).length) (hk : k.val < ω.length),
         P.weylGroupToPerm (wordProd P b ((ω ++ [a]).take k.val)) ((ω ++ [a])[k.val] : ι) =
           P.weylGroupToPerm (wordProd P b (ω.take k.val)) (ω[k.val] : ι) := fun k hk ↦ by
@@ -665,7 +665,7 @@ theorem isPos_weylGroupToPerm_inv_drop_of_isReduced {ω : List b.support}
     rw [weylCoxeterSystem_wordProd] at h2
     omega
   refine isPos_weylGroupToPerm_of_length_lt P b (wordProd P b (ω.drop (I.val + 1)))⁻¹
-    (b.isPos_of_mem_support ω[I.val].2) ?_
+    (b.isPos_of_mem_support ω[I.val].property) ?_
   rw [length_weylCoxeterSystem_eq, length_weylCoxeterSystem_eq, ncard_inversions_inv,
     ← ncard_inversions_ofIdx_mul, ← length_weylCoxeterSystem_eq, ← length_weylCoxeterSystem_eq]
   omega
@@ -707,11 +707,11 @@ theorem leftInversionsFinset_wordProd_split_of_isReduced [DecidableEq ι] {ω : 
   have hvs_finset : leftInversionsFinset P b (v * sI) = insert β (leftInversionsFinset P b v) :=
     Finset.coe_injective (by
       simpa only [coe_leftInversionsFinset, Finset.coe_insert] using
-        leftInversions_mul_ofIdx_of_isPos P b v ω[I.val].2
+        leftInversions_mul_ofIdx_of_isPos P b v ω[I.val].property
           (isPos_weylGroupToPerm_take_of_isReduced P b hω I))
   have hβ_notMem : β ∉ leftInversionsFinset P b v :=
     (mem_leftInversionsFinset_iff P b v β).not.mpr
-      (weylGroupToPerm_notMem_leftInversions P b v (b.isPos_of_mem_support ω[I.val].2))
+      (weylGroupToPerm_notMem_leftInversions P b v (b.isPos_of_mem_support ω[I.val].property))
   rw [hw_eq, hsplit, hvs_finset]
   exact ⟨rfl, hβ_notMem, hvs_finset ▸ hdisj⟩
 

@@ -74,6 +74,8 @@ base-case, sharpness, and concrete projective witness theorems:
 - M. W. Liebeck and J. Saxl, *Minimal degrees of primitive permutation groups, with an application
   to monodromy groups of covers of Riemann surfaces*, Proc. London Math. Soc. (3) **63** (1991),
   no. 2, 266–314, Theorem 1, DOI: `10.1112/plms/s3-63.2.266`.
+* Benjamin Marsh, *Cyclic Shuffle Groups: Universal Two-Transitivity and Complete
+  Classification*, arXiv:2608.12526 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -348,11 +350,11 @@ private lemma fixedPointRatio_ne_one_third_of_subgroup {G₂ Ω₂ : Type*} [Gro
     [MulAction G₂ Ω₂] (K : Subgroup G₂)
     (h₂ : ∀ y : G₂, fixedPointRatio G₂ Ω₂ y ≠ 1 / 3) (k : K) :
     fixedPointRatio K Ω₂ k ≠ 1 / 3 := by
-  have heq : fixedPointRatio K Ω₂ k = fixedPointRatio G₂ Ω₂ k.1 := by
+  have heq : fixedPointRatio K Ω₂ k = fixedPointRatio G₂ Ω₂ k.val := by
     rw [fixedPointRatio_def, fixedPointRatio_def]
     rfl
   rw [heq]
-  exact h₂ k.1
+  exact h₂ k.val
 
 /-! ### Section 2: Liebeck–Saxl megatheorem for unitary, Suzuki, and small Ree actions -/
 
@@ -530,24 +532,25 @@ theorem liebeckSaxl_almostSimpleTwoTransitiveAction_gt_276 {G : Type*} {Ω : Typ
             (K := GaloisField q.p q.exponent) (by omega) K hPSL
           obtain ⟨eK⟩ := hsocK.2
           have eSoc : Subgroup.socle G ≃* Subgroup.socle K :=
-            { toFun := fun g ↦ ⟨φ g.1, by
+            { toFun := fun g ↦ ⟨φ g.val, by
                 have hmap := φ.map_socle
-                have hmem : φ g.1 ∈ (Subgroup.socle G).map (φ : G →* K) := ⟨g.1, g.2, rfl⟩
+                have hmem : φ g.val ∈ (Subgroup.socle G).map (φ : G →* K) :=
+                    ⟨g.val, g.property, rfl⟩
                 rwa [hmap] at hmem⟩
-              invFun := fun k ↦ ⟨φ.symm k.1, by
+              invFun := fun k ↦ ⟨φ.symm k.val, by
                 have hmap := φ.symm.map_socle
-                have hmem : φ.symm k.1 ∈ (Subgroup.socle K).map (φ.symm : K →* G) :=
-                  ⟨k.1, k.2, rfl⟩
+                have hmem : φ.symm k.val ∈ (Subgroup.socle K).map (φ.symm : K →* G) :=
+                  ⟨k.val, k.property, rfl⟩
                 rwa [hmap] at hmem⟩
-              left_inv := fun g ↦ Subtype.ext (φ.symm_apply_apply g.1)
-              right_inv := fun k ↦ Subtype.ext (φ.apply_symm_apply k.1)
+              left_inv := fun g ↦ Subtype.ext (φ.symm_apply_apply g.val)
+              right_inv := fun k ↦ Subtype.ext (φ.apply_symm_apply k.val)
               map_mul' := fun _ _ ↦ Subtype.ext (map_mul φ _ _) }
           exact ⟨eSoc.trans eK⟩
         refine ⟨q, hq_gt4, hΩ_card, ⟨K, hPSL, hIso⟩, hSoc, fun x hx hfpr ↦ ?_⟩
         obtain ⟨φ, e, heq⟩ := hIso
         have hfix_card : Nat.card (fixedBy Ω x) =
             Nat.card (fixedBy (Projectivization (GaloisField q.p q.exponent)
-              (Fin 2 → GaloisField q.p q.exponent)) (φ x).1) :=
+              (Fin 2 → GaloisField q.p q.exponent)) (φ x).val) :=
           Nat.card_congr
             { toFun := fun ⟨ω, hω⟩ ↦ ⟨e ω, by
                 rw [mem_fixedBy] at hω ⊢
@@ -559,12 +562,12 @@ theorem liebeckSaxl_almostSimpleTwoTransitiveAction_gt_276 {G : Type*} {Ω : Typ
                 exact hδ⟩
               left_inv := fun ⟨ω, _⟩ ↦ Subtype.ext (e.symm_apply_apply ω)
               right_inv := fun ⟨δ, _⟩ ↦ Subtype.ext (e.apply_symm_apply δ) }
-        have hφx1 : (φ x).1 ≠ 1 := fun h1 ↦
+        have hφx1 : (φ x).val ≠ 1 := fun h1 ↦
           hx (φ.injective (Subtype.ext (by simpa only [map_one, Subgroup.coe_one] using h1)))
         have hfpr_eq : fixedPointRatio G Ω x =
             fixedPointRatio (Matrix.ProjectiveGammaLinearGroup 2 (GaloisField q.p q.exponent))
               (Projectivization (GaloisField q.p q.exponent) (Fin 2 → GaloisField q.p q.exponent))
-              (φ x).1 := by
+              (φ x).val := by
           have hperm := fixedPointRatio_congr φ e heq x
           rw [hperm, fixedPointRatio_def, fixedPointRatio_def]
           rfl
@@ -578,7 +581,7 @@ theorem liebeckSaxl_almostSimpleTwoTransitiveAction_gt_276 {G : Type*} {Ω : Typ
             have hfpr_le : fixedPointRatio
                 (Matrix.ProjectiveGammaLinearGroup 2 (GaloisField q.p q.exponent))
                 (Projectivization (GaloisField q.p q.exponent) (Fin 2 → GaloisField q.p q.exponent))
-                (φ x).1 ≤ 1 / ((q.card : ℝ) + 1) := by
+                (φ x).val ≤ 1 / ((q.card : ℝ) + 1) := by
               rw [fixedPointRatio_def, Projectivization.natCard_fin_two, hcardF, ← hfix_card]
               have hnum : (Nat.card (fixedBy Ω x) : ℝ) ≤ 1 := by exact_mod_cast hcard_lt2
               have hden : (0 : ℝ) < (q.card : ℝ) + 1 := by
@@ -613,7 +616,7 @@ theorem liebeckSaxl_almostSimpleTwoTransitiveAction_gt_276 {G : Type*} {Ω : Typ
       · right; right; left
         refine ⟨q.card, hq_gt4, fun x hx ↦ ?_⟩
         obtain ⟨φ, e, heq⟩ := hIso
-        have hφx1 : (φ x).1 ≠ 1 := fun h1 ↦
+        have hφx1 : (φ x).val ≠ 1 := fun h1 ↦
           hx (φ.injective (Subtype.ext (by simpa only [map_one, Subgroup.coe_one] using h1)))
         open PaperLib.Matrix.ProjectiveGammaLinearGroup in
         have hle := projective_fpr_le_four_div_three_mul_of_three_le
@@ -621,7 +624,7 @@ theorem liebeckSaxl_almostSimpleTwoTransitiveAction_gt_276 {G : Type*} {Ω : Typ
         have hfpr_eq : fixedPointRatio G Ω x =
             fixedPointRatio (Matrix.ProjectiveGammaLinearGroup d (GaloisField q.p q.exponent))
               (Projectivization (GaloisField q.p q.exponent) (Fin d → GaloisField q.p q.exponent))
-              (φ x).1 := by
+              (φ x).val := by
           have hperm := fixedPointRatio_congr φ e heq x
           rw [hperm, fixedPointRatio_def, fixedPointRatio_def]
           rfl

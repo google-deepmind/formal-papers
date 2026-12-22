@@ -61,6 +61,12 @@ complete linear orders equipped with the order topology:
   `Dynamics.exists_coversInterval_real`, `Dynamics.exists_not_coversInterval_real`,
   `Dynamics.exists_intervalCovers_real`, `Dynamics.exists_not_intervalCovers_real`: concrete
   sharpness and `[Nontrivial]` witnesses on $\mathbb{R}$.
+
+## References
+
+* José M. Amigó, Angel Giménez, Oscar Martínez-Bonastre, José Valero, *Internet congestion
+  control: from stochastic to dynamical models*, arXiv:2001.08482 (2020) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

@@ -36,6 +36,11 @@ finite and infinite separation witnesses:
   `Digraph.badSubstFibers`, `Digraph.exists_fin_four_qtStrong_witnesses`,
   `Digraph.infStrongQt`, `Digraph.infStrongQt_def`, `Digraph.infStrongQt_adj`,
   `Digraph.exists_infStrongQt_connected_compl_not_gen`
+
+## References
+
+* Jing Huang, Ying Ying Ye, *Chordality of locally semicomplete and weakly quasi-transitive
+  digraphs*, arXiv:2008.03568 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -376,7 +376,7 @@ private theorem open4_tangentCoordChange_eq_id {U : TopologicalSpace.Opens (Fin 
     tangentCoordChange 𝓘(ℝ, Fin 4 → ℝ) a z q = ContinuousLinearMap.id ℝ (Fin 4 → ℝ) := by
   have hev : (extChartAt 𝓘(ℝ, Fin 4 → ℝ) z ∘
       (extChartAt 𝓘(ℝ, Fin 4 → ℝ) a).symm) =ᶠ[𝓝 (q : Fin 4 → ℝ)] id := by
-    filter_upwards [U.isOpen.mem_nhds q.2] with r hr
+    filter_upwards [U.isOpen.mem_nhds q.property] with r hr
     simp only [Function.comp_apply, id_eq]
     exact open4_extChartAt_symm_coe a hr
   rw [tangentCoordChange_def, ModelWithCorners.range_eq_univ 𝓘(ℝ, Fin 4 → ℝ),
@@ -451,8 +451,8 @@ def walkerNondegenerateMetric (U : TopologicalSpace.Opens (Fin 4 → ℝ)) (f : 
             fun x ↦ walkerBilin0 + f (x 2) (x 3) • walkerBilin1 := rfl
         rw [hfun]
         exact contDiffOn_const.add (hf.smul contDiffOn_const)
-      exact (hG.contDiffAt (U.isOpen.mem_nhds x₀.2)).contMDiffAt.comp x₀
-        contMDiff_subtype_val.contMDiffAt⟩
+      exact (hG.contDiffAt (U.isOpen.mem_nhds x₀.property)).contMDiffAt.comp x₀
+        contMDiff_subtypeVal.contMDiffAt⟩
   symm x := isSymm_walkerBilinCLM f (x : Fin 4 → ℝ)
   nondegenerate x := nondegenerate_walkerBilinCLM f (x : Fin 4 → ℝ)
 
@@ -525,21 +525,23 @@ private theorem walker_signature_eq_of_ortho_basis
   let N : Finset ι := Finset.univ.filter fun i ↦ ε i < 0
   have hP_le : P.card ≤ sigPos Q := by
     rw [← Fintype.card_coe]
-    refine LinearMap.BilinForm.card_le_sigPos_toQuadraticMap_of_iIsOrtho B (v := fun i : P ↦ b i.1)
+    refine LinearMap.BilinForm.card_le_sigPos_toQuadraticMap_of_iIsOrtho B (v :=
+      fun i : P ↦ b i.val)
       (fun i j hij ↦ ?_) (fun i ↦ ?_)
-    · have hij' : i.1 ≠ j.1 := fun h ↦ hij (Subtype.ext h)
+    · have hij' : i.val ≠ j.val := fun h ↦ hij (Subtype.ext h)
       simp only [Function.onFun, B, ContinuousLinearMap.toBilinForm_apply]
       rw [hb, ite_eq_right_iff.2 fun h ↦ (hij' h).elim]
-    · have hi : 0 < ε i.1 := (Finset.mem_filter.mp i.2).2
+    · have hi : 0 < ε i.val := (Finset.mem_filter.mp i.property).2
       simpa only [B, ContinuousLinearMap.toBilinForm_apply, hb, ite_true] using hi
   have hN_le : N.card ≤ sigNeg Q := by
     rw [← Fintype.card_coe]
-    refine LinearMap.BilinForm.card_le_sigNeg_toQuadraticMap_of_iIsOrtho B (v := fun i : N ↦ b i.1)
+    refine LinearMap.BilinForm.card_le_sigNeg_toQuadraticMap_of_iIsOrtho B (v :=
+      fun i : N ↦ b i.val)
       (fun i j hij ↦ ?_) (fun i ↦ ?_)
-    · have hij' : i.1 ≠ j.1 := fun h ↦ hij (Subtype.ext h)
+    · have hij' : i.val ≠ j.val := fun h ↦ hij (Subtype.ext h)
       simp only [Function.onFun, B, ContinuousLinearMap.toBilinForm_apply]
       rw [hb, ite_eq_right_iff.2 fun h ↦ (hij' h).elim]
-    · have hi : ε i.1 < 0 := (Finset.mem_filter.mp i.2).2
+    · have hi : ε i.val < 0 := (Finset.mem_filter.mp i.property).2
       simpa only [B, ContinuousLinearMap.toBilinForm_apply, hb, ite_true] using hi
   have hdisj : Disjoint P N := Finset.disjoint_filter.mpr fun i _ h1 h2 ↦ lt_asymm h1 h2
   have hunion : P ∪ N = Finset.univ := by
@@ -610,8 +612,8 @@ private theorem contMDiff_walkerOpenVectorField {U : TopologicalSpace.Opens (Fin
     rw [← Bundle.Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hy]
     exact open4_trivializationAt_continuousLinearMapAt x y (walkerOpenVectorField U V y)
   rw [heq]
-  exact (hV.contDiffAt (U.isOpen.mem_nhds x.2)).contMDiffAt.comp x
-    contMDiff_subtype_val.contMDiffAt
+  exact (hV.contDiffAt (U.isOpen.mem_nhds x.property)).contMDiffAt.comp x
+    contMDiff_subtypeVal.contMDiffAt
 
 /-- The canonical rank-2 null plane distribution `span {e₀, e₁}` on `U : Opens (Fin 4 → ℝ)`. -/
 def walkerNullPlaneDistribution (U : TopologicalSpace.Opens (Fin 4 → ℝ)) :
@@ -892,11 +894,13 @@ private theorem mvfderiv_open4 {F : Type*} [NormedAddCommGroup F] [NormedSpace �
     mvfderiv 𝓘(ℝ, Fin 4 → ℝ) (fun y : U ↦ f (y : Fin 4 → ℝ)) x v =
       fderiv ℝ f (x : Fin 4 → ℝ) v := by
   let v' : TangentSpace 𝓘(ℝ, Fin 4 → ℝ) (x : Fin 4 → ℝ) := v
-  rw [mvfderiv_apply_eq_mfderiv_apply]
-  change mfderiv 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, F) (f ∘ (Subtype.val : U → Fin 4 → ℝ)) x v = _
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
+  change NormedSpace.fromTangentSpace (f ↑x)
+    (mfderiv 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, F) (f ∘ (Subtype.val : U → Fin 4 → ℝ)) x v) = _
   rw [mfderiv_comp_subtype_val_apply]
-  change mfderiv 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, F) f (x : Fin 4 → ℝ) v' = _
-  rw [← mvfderiv_apply_eq_mfderiv_apply, TauCeti.mvfderiv_eq_fderiv_apply]
+  change NormedSpace.fromTangentSpace (f ↑x)
+    (mfderiv 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, F) f (x : Fin 4 → ℝ) v') = _
+  rw [← mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, TauCeti.mvfderiv_eq_fderiv_apply]
 
 private theorem open4_inCoordinates_apply {U : TopologicalSpace.Opens (Fin 4 → ℝ)}
     (g : ContMDiffNondegenerateMetric (I := 𝓘(ℝ, Fin 4 → ℝ)) (M := U))
@@ -916,7 +920,7 @@ private theorem open4_chartMetric_eventuallyEq {U : TopologicalSpace.Opens (Fin 
     {G : (Fin 4 → ℝ) → (Fin 4 → ℝ) →L[ℝ] (Fin 4 → ℝ) →L[ℝ] ℝ}
     (hg : ∀ x : U, ∀ u v : Fin 4 → ℝ, g x u v = G (x : Fin 4 → ℝ) u v)
     (x₀ y : U) : g.chartMetric x₀ =ᶠ[𝓝 (y : Fin 4 → ℝ)] G := by
-  filter_upwards [U.isOpen.mem_nhds y.2] with z hz
+  filter_upwards [U.isOpen.mem_nhds y.property] with z hz
   ext u v
   rw [open4_chartMetric_apply g x₀ hz u v, hg ⟨z, hz⟩ u v]
 
@@ -968,7 +972,7 @@ private theorem open4_christoffelMap_eq_christoffelSecondKind
   have hint : extChartAt 𝓘(ℝ, Fin 4 → ℝ) x₀ x ∈ interior (Set.range 𝓘(ℝ, Fin 4 → ℝ)) := by
     rw [ModelWithCorners.range_eq_univ, interior_univ]; exact Set.mem_univ _
   have hsymm : ∀ᶠ y in 𝓝 (x : Fin 4 → ℝ), (G y).toBilinForm.IsSymm :=
-    eventually_of_mem (U.isOpen.mem_nhds x.2) fun y hy ↦ open4_isSymm g hg ⟨y, hy⟩
+    eventually_of_mem (U.isOpen.mem_nhds x.property) fun y hy ↦ open4_isSymm g hg ⟨y, hy⟩
   rw [g.isLeviCivitaConnection_leviCivitaConnection.christoffelMap_apply_eq_christoffelSecondKind
     b hx hint, open4_christoffelSecondKind_chartMetric_eq g hg x₀ x,
     christoffelSecondKind_comm hsymm]
@@ -1012,7 +1016,7 @@ private theorem open4_leviCivitaConnection_openVectorField_eq
   let v' : Fin 4 → ℝ := v
   have hx : x ∈ e.baseSet := by rw [open4_trivializationAt_baseSet]; exact Set.mem_univ x
   have hY' : MDifferentiableAt 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, Fin 4 → ℝ) (fun y : U ↦ Y (y : Fin 4 → ℝ)) x :=
-    hY.mdifferentiableAt.comp x (contMDiff_subtype_val.mdifferentiableAt one_ne_zero)
+    hY.mdifferentiableAt.comp x (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero)
   have hsymm_eq : (fun y : U ↦ e.symm y (Y (y : Fin 4 → ℝ))) = walkerOpenVectorField U Y :=
     funext fun y ↦ open4_trivializationAt_symm x y (Y (y : Fin 4 → ℝ))
   have hcov := covariantDerivative_symm_comp_apply_symm (I := 𝓘(ℝ, Fin 4 → ℝ))
@@ -1040,7 +1044,7 @@ theorem leviCivitaConnection_walkerNondegenerateMetric_openVectorField
         walkerF3 f (x : Fin 4 → ℝ) * Y (x : Fin 4 → ℝ) 2 * v' 2, 0, 0]
   rw [open4_leviCivitaConnection_openVectorField_eq (walkerNondegenerateMetric U f hf)
     (walkerMetric_eq_walkerBilinCLM U f hf) (walkerGamma_symm f (x : Fin 4 → ℝ))
-    (walkerGamma_compat hf x.2) hY v', walkerGamma_apply]
+    (walkerGamma_compat hf x.property) hY v', walkerGamma_apply]
 
 /-- Coordinate basis covariant derivatives of `walkerNondegenerateMetric`:
 `∇_{∂₂}∂₂ = f₃ ∂₁` (`∇_{∂₃}∂₃ = f₃ ∂₂` in 1-based indexing),
@@ -1099,7 +1103,7 @@ theorem isWalkerFourManifold_walkerNondegenerateMetric
       funext y
       simp [walkerOpenVectorField_apply, Y₀]
     let V' : Set (Fin 4 → ℝ) := (Subtype.val : U → Fin 4 → ℝ) '' V
-    have hV'_open : IsOpen V' := U.isOpen.isOpenMap_subtype_val V hV
+    have hV'_open : IsOpen V' := U.isOpen.isOpenMap_subtypeVal V hV
     have hx' : (x : Fin 4 → ℝ) ∈ V' := ⟨x, hx, rfl⟩
     have hY₀_diff : DifferentiableAt ℝ Y₀ (x : Fin 4 → ℝ) := by
       let e := trivializationAt (Fin 4 → ℝ) (TangentSpace 𝓘(ℝ, Fin 4 → ℝ)) x
@@ -1114,21 +1118,21 @@ theorem isWalkerFourManifold_walkerNondegenerateMetric
         (TauCeti.ContMDiffAt.subtypeVal_comp_iff U
           (fun z : Fin 4 → ℝ ↦ (extChartAt 𝓘(ℝ, Fin 4 → ℝ) x).symm z) (x : Fin 4 → ℝ)).mp <| by
           refine contMDiffAt_id.congr_of_eventuallyEq ?_
-          filter_upwards [U.isOpen.mem_nhds x.2] with z hz
+          filter_upwards [U.isOpen.mem_nhds x.property] with z hz
           exact Opens.coe_extChartAt_symm_apply U x (by rwa [Opens.extChartAt_opens_target])
       have hcomp_md : ContMDiffAt 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, Fin 4 → ℝ) 1
           (fun z : Fin 4 → ℝ ↦ (e ⟨(extChartAt 𝓘(ℝ, Fin 4 → ℝ) x).symm z,
             Y ((extChartAt 𝓘(ℝ, Fin 4 → ℝ) x).symm z)⟩).2) (x : Fin 4 → ℝ) := by
         have hsub0 : (extChartAt 𝓘(ℝ, Fin 4 → ℝ) x).symm (x : Fin 4 → ℝ) = x :=
           Subtype.ext (Opens.coe_extChartAt_symm_apply U x
-            (by rw [Opens.extChartAt_opens_target]; exact x.2))
+            (by rw [Opens.extChartAt_opens_target]; exact x.property))
         exact htriv.comp_of_eq hsub_at hsub0
       have hcomp : ContDiffAt ℝ 1
           (fun z : Fin 4 → ℝ ↦ (e ⟨(extChartAt 𝓘(ℝ, Fin 4 → ℝ) x).symm z,
             Y ((extChartAt 𝓘(ℝ, Fin 4 → ℝ) x).symm z)⟩).2) (x : Fin 4 → ℝ) :=
         contMDiffAt_iff_contDiffAt.mp hcomp_md
       refine (hcomp.differentiableAt one_ne_zero).congr_of_eventuallyEq ?_
-      filter_upwards [U.isOpen.mem_nhds x.2] with z hz
+      filter_upwards [U.isOpen.mem_nhds x.property] with z hz
       have hsymm_eq : (extChartAt 𝓘(ℝ, Fin 4 → ℝ) x).symm z = ⟨z, hz⟩ :=
         Subtype.ext (Opens.coe_extChartAt_symm_apply U x (by rwa [Opens.extChartAt_opens_target]))
       have hy_base : (⟨z, hz⟩ : U) ∈ e.baseSet := by
@@ -1141,7 +1145,7 @@ theorem isWalkerFourManifold_walkerNondegenerateMetric
     have hY₀_null : ∀ z ∈ V', Y₀ z 2 = 0 ∧ Y₀ z 3 = 0 := by
       rintro z ⟨y, hy, rfl⟩
       have hyD := (mem_walkerNullPlaneDistribution_iff U y (Y y)).mp (hYD y hy)
-      simpa [Y₀, y.2] using hyD
+      simpa [Y₀, y.property] using hyD
     rw [← hY_eq, leviCivitaConnection_walkerNondegenerateMetric_openVectorField U f hf hY₀_diff]
     let w : TangentSpace 𝓘(ℝ, Fin 4 → ℝ) x :=
       fderiv ℝ Y₀ (x : Fin 4 → ℝ) (X x) +
@@ -1179,7 +1183,7 @@ theorem alongCurve_walkerNondegenerateMetric
     hcoord, hext, derivWithin_univ, derivWithin_univ]
   have hΓ := open4_christoffelMap_eq (walkerNondegenerateMetric U f hf)
     (walkerMetric_eq_walkerBilinCLM U f hf) (walkerGamma_symm f (γ t : Fin 4 → ℝ))
-    (walkerGamma_compat hf (γ t).2) (x₀ := γ t) (x := γ t)
+    (walkerGamma_compat hf (γ t).property) (x₀ := γ t) (x := γ t)
     (Module.finBasis ℝ (Fin 4 → ℝ)) (V' t) (deriv (fun r ↦ (γ r : Fin 4 → ℝ)) t)
   change (trivializationAt (Fin 4 → ℝ) (TangentSpace 𝓘(ℝ, Fin 4 → ℝ)) (γ t)).symmL ℝ (γ t)
       (deriv V' t +

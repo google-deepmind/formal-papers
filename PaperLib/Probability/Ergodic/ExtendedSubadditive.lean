@@ -56,6 +56,11 @@ derives sublinear orbit growth for integrable observables:
 - `MeasureTheory.MeasurePreserving.ae_tendsto_iterate_div_zero_of_integrable`,
   `MeasureTheory.MeasurePreserving.ae_tendsto_posLog_iterate_div_zero`: sublinear orbit-growth
   lemmas.
+
+## References
+
+* László Györfi, Attila Lovas, Miklós Rásonyi, *On the strong stability of ergodic iterations*,
+  arXiv:2304.04657 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

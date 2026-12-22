@@ -77,7 +77,7 @@ private theorem singularValue_lie_comp_left (T : E →L[𝕜] F) (f : F ≃ₗ�
 private theorem rank_le_finrank_domain [FiniteDimensional 𝕜 E] (T : E →L[𝕜] F) :
     (T : E →ₗ[𝕜] F).rank ≤ Module.finrank 𝕜 E := by
   have hle := lift_rank_range_le (T : E →ₗ[𝕜] F)
-  rwa [← Module.finrank_eq_rank 𝕜 E, Cardinal.lift_natCast, Cardinal.lift_le_nat_iff] at hle
+  rwa [← Module.finrank_eq_rank 𝕜 E, Cardinal.lift_natCast, Cardinal.lift_le_natCast_iff] at hle
 
 /-- The singular-value counting function `N(t; T)` of a bounded linear map `T`, defined as the
 extended cardinality of `{n : ℕ | t < (T.singularValue n : ℝ)}`. -/

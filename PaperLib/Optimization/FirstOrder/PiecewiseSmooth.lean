@@ -10,6 +10,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.LocalExtr.Rolle
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Module.HahnBanach
+import Mathlib.Topology.Baire.CompleteMetrizable
 
 /-!
 # Locally Piecewise $C^1$ Functions, Clarke Inclusion, and Semismoothness
@@ -62,6 +63,12 @@ real normed spaces (Scholtes; Facchinei–Pang; Chaney):
   `Optimization.IsPiecewiseC1At.eventually_norm_sub_le_of_clarkeJacobian`.
 - `Optimization.isPiecewiseC1At_abs_zero`, `Optimization.isPiecewiseC1At_max_zero_sq`,
   `Optimization.not_isPiecewiseC1At_sqrt_abs_zero`.
+
+## References
+
+* Matilde Gargiani, Francesco Micheli, Anastasios Tsiamis, John Lygeros, *Semismooth Newton
+  Methods for Risk-Averse Markov Decision Processes*, arXiv:2501.13612 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -340,18 +347,20 @@ theorem IsPiecewiseC1At.exists_lipschitzOnWith {G : E → F} {x : E} (h : IsPiec
   obtain ⟨U, hxU, hUo, hcont, S, hSfin, hSc1, hScov⟩ := h
   obtain ⟨r₀, hr₀, hball₀⟩ := Metric.mem_nhds_iff.1 (hUo.mem_nhds hxU)
   have hrad_f : ∀ f : S, ∃ rf > 0, ∃ Kf : ℝ≥0,
-      ∀ y ∈ Metric.ball x rf, ‖fderiv ℝ f.1 y‖₊ ≤ Kf := fun f ↦ by
-    have hf_cont : ContinuousAt (fderiv ℝ f.1) x :=
-      ((hSc1 f.1 f.2).continuousOn_fderiv_of_isOpen hUo le_rfl).continuousAt (hUo.mem_nhds hxU)
+      ∀ y ∈ Metric.ball x rf, ‖fderiv ℝ f.val y‖₊ ≤ Kf := fun f ↦ by
+    have hf_cont : ContinuousAt (fderiv ℝ f.val) x :=
+      ((hSc1 f.val f.property).continuousOn_fderiv_of_isOpen hUo le_rfl).continuousAt
+        (hUo.mem_nhds hxU)
     obtain ⟨rf, hrf, hbf⟩ := Metric.mem_nhds_iff.1
-      (hf_cont.eventually (Metric.ball_mem_nhds (fderiv ℝ f.1 x) one_pos))
-    refine ⟨rf, hrf, ‖fderiv ℝ f.1 x‖₊ + 1, fun y hy ↦ ?_⟩
-    have hd : dist (fderiv ℝ f.1 y) (fderiv ℝ f.1 x) < 1 := hbf hy
-    have hnorm : ‖fderiv ℝ f.1 y‖ ≤ ‖fderiv ℝ f.1 x‖ + 1 := by
-      calc ‖fderiv ℝ f.1 y‖ = ‖(fderiv ℝ f.1 y - fderiv ℝ f.1 x) + fderiv ℝ f.1 x‖ := by abel_nf
-        _ ≤ ‖fderiv ℝ f.1 y - fderiv ℝ f.1 x‖ + ‖fderiv ℝ f.1 x‖ := norm_add_le _ _
-        _ ≤ 1 + ‖fderiv ℝ f.1 x‖ := add_le_add (by simpa [dist_eq_norm] using hd.le) le_rfl
-        _ = ‖fderiv ℝ f.1 x‖ + 1 := add_comm _ _
+      (hf_cont.eventually (Metric.ball_mem_nhds (fderiv ℝ f.val x) one_pos))
+    refine ⟨rf, hrf, ‖fderiv ℝ f.val x‖₊ + 1, fun y hy ↦ ?_⟩
+    have hd : dist (fderiv ℝ f.val y) (fderiv ℝ f.val x) < 1 := hbf hy
+    have hnorm : ‖fderiv ℝ f.val y‖ ≤ ‖fderiv ℝ f.val x‖ + 1 := by
+      calc ‖fderiv ℝ f.val y‖
+          = ‖(fderiv ℝ f.val y - fderiv ℝ f.val x) + fderiv ℝ f.val x‖ := by abel_nf
+        _ ≤ ‖fderiv ℝ f.val y - fderiv ℝ f.val x‖ + ‖fderiv ℝ f.val x‖ := norm_add_le _ _
+        _ ≤ 1 + ‖fderiv ℝ f.val x‖ := add_le_add (by simpa [dist_eq_norm] using hd.le) le_rfl
+        _ = ‖fderiv ℝ f.val x‖ + 1 := add_comm _ _
     exact_mod_cast hnorm
   choose rf hrf_pos Kf hKf using hrad_f
   have : Fintype S := hSfin.fintype
@@ -557,10 +566,11 @@ theorem IsPiecewiseC1At.exists_hasRightDirDerivAt {G : E → F} {x : E} (h : IsP
     have : Fintype S₀ := hS₀_fin.fintype
     let pairs : Finset (S₀ × S₀) := Finset.univ
     have hpair_fun : ∀ p : S₀ × S₀, ∃ δp > 0, δp ≤ δ₁ ∧
-        (Df p.1.1 ≠ Df p.2.1 → ∀ t ∈ Ioo (0 : ℝ) δp, p.1.1 (line t) ≠ p.2.1 (line t)) := by
+        (Df p.1.val ≠ Df p.2.val →
+          ∀ t ∈ Ioo (0 : ℝ) δp, p.1.val (line t) ≠ p.2.val (line t)) := by
       intro p
-      by_cases hne : Df p.1.1 ≠ Df p.2.1
-      · obtain ⟨δp, hδp, hle, hsep⟩ := hpair_sep p.1.1 p.1.2 p.2.1 p.2.2 hne
+      by_cases hne : Df p.1.val ≠ Df p.2.val
+      · obtain ⟨δp, hδp, hle, hsep⟩ := hpair_sep p.1.val p.1.property p.2.val p.2.property hne
         exact ⟨δp, hδp, hle, fun _ ↦ hsep⟩
       · exact ⟨δ₁, hδ₁, le_rfl, fun h ↦ absurd h hne⟩
     choose δp hδp_pos hδp_le hδp_sep using hpair_fun
@@ -742,7 +752,7 @@ theorem IsPiecewiseC1On.fderiv_mem_of_differentiableAt {G : E → F} {U : Set E}
         _ = (δ / 2) / (n + 1) := by rw [hmul]
         _ ≤ δ / 2 := div_le_self (half_pos hδ).le (by linarith)
     linarith
-  have hz_mem_S (n : ℕ) : ∃ f : S, G (z + t n • v) = f.1 (z + t n • v) := by
+  have hz_mem_S (n : ℕ) : ∃ f : S, G (z + t n • v) = f.val (z + t n • v) := by
     obtain ⟨f, hfS, heq⟩ := hScov (z + t n • v) (hball (hmem n)).1
     exact ⟨⟨f, hfS⟩, heq⟩
   choose idx hidx using hz_mem_S
@@ -751,13 +761,13 @@ theorem IsPiecewiseC1On.fderiv_mem_of_differentiableAt {G : E → F} {U : Set E}
   obtain ⟨φ, hφ, hφ_eq⟩ := Nat.exists_strictMono_subsequence (P := fun n ↦ idx n = f_el) fun N ↦ by
     obtain ⟨n, hn1, hn2⟩ := (Set.infinite_coe_iff.1 hf_inf).exists_gt N
     exact ⟨n, hn2, hn1⟩
-  have hfz : G z = f_el.1 z := by
+  have hfz : G z = f_el.val z := by
     by_contra hz0
     have hnot : z + t (φ 0) • v ∈ ⋂ f ∈ {f ∈ S | G z ≠ f z}, {y : E | G y ≠ f y} :=
       (hball (hmem (φ 0))).2
-    have hne : G (z + t (φ 0) • v) ≠ f_el.1 (z + t (φ 0) • v) :=
-      mem_iInter₂.1 hnot f_el.1 (mem_sep_iff.2 ⟨f_el.2, hz0⟩)
-    exact hne ((hidx (φ 0)).trans (congrArg (fun p : S ↦ p.1 (z + t (φ 0) • v)) (hφ_eq 0)))
+    have hne : G (z + t (φ 0) • v) ≠ f_el.val (z + t (φ 0) • v) :=
+      mem_iInter₂.1 hnot f_el.val (mem_sep_iff.2 ⟨f_el.property, hz0⟩)
+    exact hne ((hidx (φ 0)).trans (congrArg (fun p : S ↦ p.val (z + t (φ 0) • v)) (hφ_eq 0)))
   have ht_gt : Tendsto (fun k ↦ t (φ k)) atTop (𝓝[>] (0 : ℝ)) := by
     refine tendsto_nhdsWithin_iff.2 ⟨?_, .of_forall fun k ↦ ht_pos (φ k)⟩
     have h0 : Tendsto (fun n : ℕ ↦ (δ / (2 * ‖v‖)) * ((n : ℝ) + 1)⁻¹) atTop (𝓝 0) := by
@@ -768,18 +778,19 @@ theorem IsPiecewiseC1On.fderiv_mem_of_differentiableAt {G : E → F} {U : Set E}
   have hL : Tendsto (fun k ↦ (t (φ k))⁻¹ • (G (z + t (φ k) • v) - G z)) atTop (𝓝 (L v)) :=
     (hz.hasFDerivAt.hasRightDirDerivAt v).comp ht_gt
   have hG_eq : (fun k ↦ (t (φ k))⁻¹ • (G (z + t (φ k) • v) - G z)) =
-      fun k ↦ (t (φ k))⁻¹ • (f_el.1 (z + t (φ k) • v) - f_el.1 z) := by
+      fun k ↦ (t (φ k))⁻¹ • (f_el.val (z + t (φ k) • v) - f_el.val z) := by
     ext k
     rw [← hfz]
     congr 2
-    exact (hidx (φ k)).trans (congrArg (fun p : S ↦ p.1 (z + t (φ k) • v)) (hφ_eq k))
-  have hf_diff : DifferentiableAt ℝ f_el.1 z :=
-    ((hSc1 f_el.1 f_el.2).differentiableOn one_ne_zero z hzU).differentiableAt (hUo.mem_nhds hzU)
-  have hf_lim : Tendsto (fun k ↦ (t (φ k))⁻¹ • (f_el.1 (z + t (φ k) • v) - f_el.1 z))
-      atTop (𝓝 (fderiv ℝ f_el.1 z v)) :=
+    exact (hidx (φ k)).trans (congrArg (fun p : S ↦ p.val (z + t (φ k) • v)) (hφ_eq k))
+  have hf_diff : DifferentiableAt ℝ f_el.val z :=
+    ((hSc1 f_el.val f_el.property).differentiableOn one_ne_zero z hzU).differentiableAt
+      (hUo.mem_nhds hzU)
+  have hf_lim : Tendsto (fun k ↦ (t (φ k))⁻¹ • (f_el.val (z + t (φ k) • v) - f_el.val z))
+      atTop (𝓝 (fderiv ℝ f_el.val z v)) :=
     (hf_diff.hasFDerivAt.hasRightDirDerivAt v).comp ht_gt
   rw [hG_eq] at hL
-  exact hv f_el.1 ⟨f_el.2, hfz⟩ (tendsto_nhds_unique hf_lim hL)
+  exact hv f_el.val ⟨f_el.property, hfz⟩ (tendsto_nhds_unique hf_lim hL)
 
 /-- On an open set `U` where `G : E → F` is `PC¹` with selection set `S`, the Clarke generalized
 Jacobian `clarkeJacobian G y` at every `y ∈ U` lies in the convex hull of active piece derivatives
@@ -801,8 +812,8 @@ theorem IsPiecewiseC1On.clarkeJacobian_subset {G : E → F} {U : Set E}
           (hUo.mem_nhds hyU)).eventually_ne (sub_ne_zero.2 hfne) |>.mono
             fun _ hz ↦ sub_ne_zero.1 hz)
   obtain ⟨N, hN⟩ := eventually_atTop.1 (huy.eventually hint)
-  have hex (k : ℕ) : ∃ f : S, G (u (k + N)) = f.1 (u (k + N)) ∧
-      fderiv ℝ G (u (k + N)) = fderiv ℝ f.1 (u (k + N)) := by
+  have hex (k : ℕ) : ∃ f : S, G (u (k + N)) = f.val (u (k + N)) ∧
+      fderiv ℝ G (u (k + N)) = fderiv ℝ f.val (u (k + N)) := by
     obtain ⟨f, hfS, hGf, heq⟩ := IsPiecewiseC1On.fderiv_mem_of_differentiableAt hUo hcont hSfin hSc1
       hScov (hN (k + N) (Nat.le_add_left N k)).1 (hud (k + N))
     exact ⟨⟨f, hfS⟩, hGf, heq⟩
@@ -812,27 +823,27 @@ theorem IsPiecewiseC1On.clarkeJacobian_subset {G : E → F} {U : Set E}
   obtain ⟨φ, hφ, hφ_eq⟩ := Nat.exists_strictMono_subsequence (P := fun k ↦ idx k = f_el) fun K ↦ by
     obtain ⟨k, hk1, hk2⟩ := (Set.infinite_coe_iff.1 hf_inf).exists_gt K
     exact ⟨k, hk2, hk1⟩
-  have hyf : G y = f_el.1 y := by
+  have hyf : G y = f_el.val y := by
     by_contra hy0
     have hnot : u (φ 0 + N) ∈ ⋂ f ∈ {f ∈ S | G y ≠ f y}, {z : E | G z ≠ f z} :=
       (hN (φ 0 + N) (Nat.le_add_left N (φ 0))).2
-    have hne : G (u (φ 0 + N)) ≠ f_el.1 (u (φ 0 + N)) :=
-      mem_iInter₂.1 hnot f_el.1 (mem_sep_iff.2 ⟨f_el.2, hy0⟩)
-    exact hne ((hidx_eq (φ 0)).trans (congrArg (fun p : S ↦ p.1 (u (φ 0 + N))) (hφ_eq 0)))
+    have hne : G (u (φ 0 + N)) ≠ f_el.val (u (φ 0 + N)) :=
+      mem_iInter₂.1 hnot f_el.val (mem_sep_iff.2 ⟨f_el.property, hy0⟩)
+    exact hne ((hidx_eq (φ 0)).trans (congrArg (fun p : S ↦ p.val (u (φ 0 + N))) (hφ_eq 0)))
   have hu_sub : Tendsto (fun k ↦ u (φ k + N)) atTop (𝓝 y) :=
     huy.comp ((tendsto_add_atTop_nat N).comp hφ.tendsto_atTop)
-  have hf_cont : ContinuousAt (fderiv ℝ f_el.1) y :=
-    ((hSc1 f_el.1 f_el.2).continuousOn_fderiv_of_isOpen hUo le_rfl).continuousAt
+  have hf_cont : ContinuousAt (fderiv ℝ f_el.val) y :=
+    ((hSc1 f_el.val f_el.property).continuousOn_fderiv_of_isOpen hUo le_rfl).continuousAt
       (hUo.mem_nhds hyU)
-  have hf_lim : Tendsto (fun k ↦ fderiv ℝ G (u (φ k + N))) atTop (𝓝 (fderiv ℝ f_el.1 y)) := by
-    have heq : (fun k ↦ fderiv ℝ G (u (φ k + N))) = fun k ↦ fderiv ℝ f_el.1 (u (φ k + N)) :=
+  have hf_lim : Tendsto (fun k ↦ fderiv ℝ G (u (φ k + N))) atTop (𝓝 (fderiv ℝ f_el.val y)) := by
+    have heq : (fun k ↦ fderiv ℝ G (u (φ k + N))) = fun k ↦ fderiv ℝ f_el.val (u (φ k + N)) :=
       funext fun k ↦
-        (hidx_deriv (φ k)).trans (congrArg (fun p : S ↦ fderiv ℝ p.1 (u (φ k + N))) (hφ_eq k))
+        (hidx_deriv (φ k)).trans (congrArg (fun p : S ↦ fderiv ℝ p.val (u (φ k + N))) (hφ_eq k))
     rw [heq]
     exact hf_cont.tendsto.comp hu_sub
-  have hMeq : M = fderiv ℝ f_el.1 y :=
+  have hMeq : M = fderiv ℝ f_el.val y :=
     tendsto_nhds_unique (huf.comp ((tendsto_add_atTop_nat N).comp hφ.tendsto_atTop)) hf_lim
-  exact subset_convexHull ℝ _ ⟨f_el.1, f_el.2, hyf, hMeq.symm⟩
+  exact subset_convexHull ℝ _ ⟨f_el.val, f_el.property, hyf, hMeq.symm⟩
 
 /-- Every locally `PC¹` map `G : E → F` on finite-dimensional real normed spaces is semismooth
 at `x` with respect to `VariationalAnalysis.clarkeJacobian G`. -/

@@ -45,7 +45,7 @@ public section
 
 namespace PaperLib.Temporal
 
-open Cslib.Logic PaperLib.UniversalAlgebra
+open PaperLib.UniversalAlgebra
 
 section FiniteAndInfiniteRamsey
 
@@ -64,8 +64,8 @@ theorem infRamsey_of_finite {α : Type*} [Finite α] (c : ℕ → ℕ → α) :
       rintro y ⟨hyS, hyle⟩
       exact ⟨hyS, lt_of_not_ge hyle⟩
     have : Infinite S' := hS'_inf.to_subtype
-    obtain ⟨col, hcol_inf⟩ := Finite.exists_infinite_fiber (fun y : S' => c x y.1)
-    let T : Set ℕ := Subtype.val '' ((fun y : S' => c x y.1) ⁻¹' {col})
+    obtain ⟨col, hcol_inf⟩ := Finite.exists_infinite_fiber (fun y : S' => c x y.val)
+    let T : Set ℕ := Subtype.val '' ((fun y : S' => c x y.val) ⁻¹' {col})
     refine ⟨x, col, T, hx, ?_, (Set.infinite_coe_iff.mp hcol_inf).image Subtype.val_injective.injOn,
       ?_⟩
     · rintro _ ⟨⟨y, hyS, _⟩, _, rfl⟩; exact hyS
@@ -83,16 +83,16 @@ theorem infRamsey_of_finite {α : Type*} [Finite α] (c : ℕ → ℕ → α) :
       Classical.choose (Classical.choose_spec (Classical.choose_spec h))),
       (Classical.choose_spec (Classical.choose_spec (Classical.choose_spec h))).2.2.1⟩
   let seq : ℕ → {p : ℕ × α × Set ℕ // p.2.2.Infinite} := fun n => next^[n] init
-  have hseq_succ : ∀ n, (seq (n + 1)).1.1 ∈ (seq n).1.2.2 ∧
-      (seq (n + 1)).1.2.2 ⊆ (seq n).1.2.2 := by
+  have hseq_succ : ∀ n, (seq (n + 1)).val.1 ∈ (seq n).val.2.2 ∧
+      (seq (n + 1)).val.2.2 ⊆ (seq n).val.2.2 := by
     intro n
     have hspec := Classical.choose_spec (Classical.choose_spec (Classical.choose_spec
-      (hstep (seq n).1.2.2 (seq n).2)))
+      (hstep (seq n).val.2.2 (seq n).property)))
     have hsn : seq (n + 1) = next (seq n) := Function.iterate_succ_apply' next n init
     rw [hsn]
     exact ⟨hspec.1, hspec.2.1⟩
-  have hseq_color : ∀ n, ∀ y ∈ (seq n).1.2.2,
-      (seq n).1.1 < y ∧ c (seq n).1.1 y = (seq n).1.2.1 := by
+  have hseq_color : ∀ n, ∀ y ∈ (seq n).val.2.2,
+      (seq n).val.1 < y ∧ c (seq n).val.1 y = (seq n).val.2.1 := by
     intro n
     cases n with
     | zero =>
@@ -102,14 +102,14 @@ theorem infRamsey_of_finite {α : Type*} [Finite α] (c : ℕ → ℕ → α) :
       have hsn : seq (n + 1) = next (seq n) := Function.iterate_succ_apply' next n init
       rw [hsn]
       exact (Classical.choose_spec (Classical.choose_spec (Classical.choose_spec
-        (hstep (seq n).1.2.2 (seq n).2)))).2.2.2
-  have hmem_later : ∀ i j, i < j → (seq j).1.1 ∈ (seq i).1.2.2 := by
+        (hstep (seq n).val.2.2 (seq n).property)))).2.2.2
+  have hmem_later : ∀ i j, i < j → (seq j).val.1 ∈ (seq i).val.2.2 := by
     intro i j hij
     obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_lt hij
     induction d with
     | zero => exact (hseq_succ i).1
     | succ d ih =>
-      have hsub : ∀ k, (seq (i + 1 + k)).1.2.2 ⊆ (seq i).1.2.2 := by
+      have hsub : ∀ k, (seq (i + 1 + k)).val.2.2 ⊆ (seq i).val.2.2 := by
         intro k
         induction k with
         | zero => exact (hseq_succ i).2
@@ -117,17 +117,17 @@ theorem infRamsey_of_finite {α : Type*} [Finite α] (c : ℕ → ℕ → α) :
       have hmem := hsub d (hseq_succ (i + 1 + d)).1
       have hidx : i + 1 + d + 1 = i + (d + 1) + 1 := by omega
       exact hidx ▸ hmem
-  obtain ⟨col, hcol_inf⟩ := Finite.exists_infinite_fiber (fun n : ℕ => (seq n).1.2.1)
-  have hcol_set : {n : ℕ | (seq n).1.2.1 = col}.Infinite := Set.infinite_coe_iff.mp hcol_inf
-  let g : ℕ → ℕ := Nat.nth (fun n => (seq n).1.2.1 = col)
+  obtain ⟨col, hcol_inf⟩ := Finite.exists_infinite_fiber (fun n : ℕ => (seq n).val.2.1)
+  have hcol_set : {n : ℕ | (seq n).val.2.1 = col}.Infinite := Set.infinite_coe_iff.mp hcol_inf
+  let g : ℕ → ℕ := Nat.nth (fun n => (seq n).val.2.1 = col)
   have hg_mono : StrictMono g := Nat.nth_strictMono hcol_set
-  have hg_mem : ∀ k, (seq (g k)).1.2.1 = col := fun k => Nat.nth_mem_of_infinite hcol_set k
-  refine ⟨col, fun k => (seq (g k)).1.1, ?_, ?_⟩
+  have hg_mem : ∀ k, (seq (g k)).val.2.1 = col := fun k => Nat.nth_mem_of_infinite hcol_set k
+  refine ⟨col, fun k => (seq (g k)).val.1, ?_, ?_⟩
   · intro i j hij
-    exact (hseq_color (g i) (seq (g j)).1.1 (hmem_later (g i) (g j) (hg_mono hij))).1
+    exact (hseq_color (g i) (seq (g j)).val.1 (hmem_later (g i) (g j) (hg_mono hij))).1
   · intro i j hij
     rw [← hg_mem i]
-    exact (hseq_color (g i) (seq (g j)).1.1 (hmem_later (g i) (g j) (hg_mono hij))).2
+    exact (hseq_color (g i) (seq (g j)).val.1 (hmem_later (g i) (g j) (hg_mono hij))).2
 
 private theorem finRamsey_two (a b : ℕ) :
     ∃ M : ℕ, ∀ c : Fin M → Fin M → Bool,
@@ -169,10 +169,11 @@ private theorem finRamsey_two (a b : ℕ) :
           omega
         by_cases hT : M1 ≤ T.card
         · let e : Fin T.card ≃o T := T.orderIsoOfFin rfl
-          let emb : Fin M1 → Fin (M1 + M2 + 1) := fun i => (e ⟨i.1, lt_of_lt_of_le i.2 hT⟩).1
+          let emb : Fin M1 → Fin (M1 + M2 + 1) := fun i => (e ⟨i.val, lt_of_lt_of_le i.isLt hT⟩).val
           have hemb_mono : StrictMono emb := fun i j hij =>
-            e.strictMono (show (⟨i.1, _⟩ : Fin T.card) < ⟨j.1, _⟩ from hij)
-          have hemb_T : ∀ i : Fin M1, emb i ∈ T := fun i => (e ⟨i.1, lt_of_lt_of_le i.2 hT⟩).2
+            e.strictMono (show (⟨i.val, _⟩ : Fin T.card) < ⟨j.val, _⟩ from hij)
+          have hemb_T : ∀ i : Fin M1, emb i ∈ T := fun i =>
+            (e ⟨i.val, lt_of_lt_of_le i.isLt hT⟩).property
           rcases hM1 (fun i j => c (emb i) (emb j)) with ⟨f, hf_m, hf_c⟩ | ⟨f, hf_m, hf_c⟩
           · left
             refine ⟨Fin.cons x0 (emb ∘ f), ?_, ?_⟩
@@ -184,7 +185,7 @@ private theorem finRamsey_two (a b : ℕ) :
                 | succ j =>
                   have hne : emb (f j) ≠ x0 :=
                     (Finset.mem_erase.mp (Finset.mem_filter.mp (hemb_T (f j))).1).1
-                  change (0 : ℕ) < (emb (f j)).1
+                  change (0 : ℕ) < (emb (f j)).val
                   exact Nat.pos_of_ne_zero fun h => hne (Fin.ext h)
               | succ i =>
                 cases j using Fin.cases with
@@ -204,10 +205,11 @@ private theorem finRamsey_two (a b : ℕ) :
             exact ⟨emb ∘ f, hemb_mono.comp hf_m, fun i j hij => hf_c i j hij⟩
         · have hF : M2 ≤ F.card := by omega
           let e : Fin F.card ≃o F := F.orderIsoOfFin rfl
-          let emb : Fin M2 → Fin (M1 + M2 + 1) := fun i => (e ⟨i.1, lt_of_lt_of_le i.2 hF⟩).1
+          let emb : Fin M2 → Fin (M1 + M2 + 1) := fun i => (e ⟨i.val, lt_of_lt_of_le i.isLt hF⟩).val
           have hemb_mono : StrictMono emb := fun i j hij =>
-            e.strictMono (show (⟨i.1, _⟩ : Fin F.card) < ⟨j.1, _⟩ from hij)
-          have hemb_F : ∀ i : Fin M2, emb i ∈ F := fun i => (e ⟨i.1, lt_of_lt_of_le i.2 hF⟩).2
+            e.strictMono (show (⟨i.val, _⟩ : Fin F.card) < ⟨j.val, _⟩ from hij)
+          have hemb_F : ∀ i : Fin M2, emb i ∈ F := fun i =>
+            (e ⟨i.val, lt_of_lt_of_le i.isLt hF⟩).property
           rcases hM2 (fun i j => c (emb i) (emb j)) with ⟨f, hf_m, hf_c⟩ | ⟨f, hf_m, hf_c⟩
           · left
             exact ⟨emb ∘ f, hemb_mono.comp hf_m, fun i j hij => hf_c i j hij⟩
@@ -221,7 +223,7 @@ private theorem finRamsey_two (a b : ℕ) :
                 | succ j =>
                   have hne : emb (f j) ≠ x0 :=
                     (Finset.mem_erase.mp (Finset.mem_filter.mp (hemb_F (f j))).1).1
-                  change (0 : ℕ) < (emb (f j)).1
+                  change (0 : ℕ) < (emb (f j)).val
                   exact Nat.pos_of_ne_zero fun h => hne (Fin.ext h)
               | succ i =>
                 cases j using Fin.cases with
@@ -255,14 +257,14 @@ private theorem finRamsey_fin (k N : ℕ) (hk : 1 ≤ k) :
       rcases hM (fun i j => decide (c i j = top)) with ⟨f, hf_m, hf_c⟩ | ⟨f, hf_m, hf_c⟩
       · exact ⟨top, f, hf_m, fun i j hij => of_decide_eq_true (hf_c i j hij)⟩
       · let c' : Fin M' → Fin M' → Fin (k' + 1) := fun i j =>
-          if h : (c (f i) (f j)).1 < k' + 1 then ⟨(c (f i) (f j)).1, h⟩ else ⟨0, by omega⟩
+          if h : (c (f i) (f j)).val < k' + 1 then ⟨(c (f i) (f j)).val, h⟩ else ⟨0, by omega⟩
         obtain ⟨col', g, hg_m, hg_c⟩ := hM' c'
-        refine ⟨⟨col'.1, by omega⟩, f ∘ g, hf_m.comp hg_m, fun i j hij => ?_⟩
+        refine ⟨⟨col'.val, by omega⟩, f ∘ g, hf_m.comp hg_m, fun i j hij => ?_⟩
         have hne : c (f (g i)) (f (g j)) ≠ top :=
           of_decide_eq_false (hf_c (g i) (g j) (hg_m hij))
-        have hlt : (c (f (g i)) (f (g j))).1 < k' + 1 := by
-          have h1 := (c (f (g i)) (f (g j))).2
-          have h2 : (c (f (g i)) (f (g j))).1 ≠ k' + 1 := fun heq => hne (Fin.ext heq)
+        have hlt : (c (f (g i)) (f (g j))).val < k' + 1 := by
+          have h1 := (c (f (g i)) (f (g j))).isLt
+          have h2 : (c (f (g i)) (f (g j))).val ≠ k' + 1 := fun heq => hne (Fin.ext heq)
           omega
         have hval := congrArg Fin.val (hg_c i j hij)
         simp only [c', hlt, ↓reduceDIte] at hval
@@ -414,29 +416,29 @@ theorem product_ramsey_lt_preserving_on {g : (Fin 2 → ℚ) → ℚ}
      ratCmp (g ![u' 0, v a]) (g ![u' 0, v b]),
      ratCmp (g ![u' 0, v b]) (g ![u' 1, v a]))
   obtain ⟨⟨cH, cV, cD⟩, fv, hfv_m, hfv_c⟩ := hM colV
-  let x3 : Fin (N + 3) → ℚ := fun i => u' i.1
+  let x3 : Fin (N + 3) → ℚ := fun i => u' i.val
   let y3 : Fin (N + 3) → ℚ := fun j => v (fv j)
   have hx3 : StrictMono x3 := fun i j hij => hu' hij
   have hy3 : StrictMono y3 := hv.comp hfv_m
-  have hH_all : ∀ i₁ i₂ j : Fin (N + 3), i₁ < i₂ → j.1 < N + 2 →
+  have hH_all : ∀ i₁ i₂ j : Fin (N + 3), i₁ < i₂ → j.val < N + 2 →
       ratCmp (g ![x3 i₁, y3 j]) (g ![x3 i₂, y3 j]) = cH := by
     intro i₁ i₂ j hij hj
-    have h1 := (htbl_ij i₁.1 i₂.1 hij (fv j) (fv j)).1
+    have h1 := (htbl_ij i₁.val i₂.val hij (fv j) (fv j)).1
     have h2 := (htbl_ij 0 1 (by omega) (fv j) (fv j)).1
-    let j' : Fin (N + 3) := ⟨j.1 + 1, by omega⟩
-    have hc := congrArg Prod.fst (hfv_c j j' (by change j.1 < j.1 + 1; omega))
+    let j' : Fin (N + 3) := ⟨j.val + 1, by omega⟩
+    have hc := congrArg Prod.fst (hfv_c j j' (by change j.val < j.val + 1; omega))
     exact h1.trans (h2.symm.trans hc)
   have hV_all : ∀ i j₁ j₂ : Fin (N + 3), j₁ < j₂ →
       ratCmp (g ![x3 i, y3 j₁]) (g ![x3 i, y3 j₂]) = cV := by
     intro i j₁ j₂ hj
-    have h1 := (htbl_ij i.1 (i.1 + 1) (by omega) (fv j₁) (fv j₂)).2
+    have h1 := (htbl_ij i.val (i.val + 1) (by omega) (fv j₁) (fv j₂)).2
     have h2 := (htbl_ij 0 1 (by omega) (fv j₁) (fv j₂)).2
     have hc := congrArg (fun p => p.2.1) (hfv_c j₁ j₂ hj)
     exact h1.trans (h2.symm.trans hc)
   have hD_all : ∀ i₁ i₂ j₁ j₂ : Fin (N + 3), i₁ < i₂ → j₁ < j₂ →
       ratCmp (g ![x3 i₁, y3 j₂]) (g ![x3 i₂, y3 j₁]) = cD := by
     intro i₁ i₂ j₁ j₂ hi hj
-    have h1 := (htbl_ij i₁.1 i₂.1 hi (fv j₂) (fv j₁)).1
+    have h1 := (htbl_ij i₁.val i₂.val hi (fv j₂) (fv j₁)).1
     have h2 := (htbl_ij 0 1 (by omega) (fv j₂) (fv j₁)).1
     have hc := congrArg (fun p => p.2.2) (hfv_c j₁ j₂ hj)
     exact h1.trans (h2.symm.trans hc)
@@ -470,10 +472,10 @@ theorem product_ramsey_lt_preserving_on {g : (Fin 2 → ℚ) → ℚ}
   -- Now determine `t : GridType` from `(cH, cV, cD)`!
   have hgrid : ∃ t : GridType,
       ∀ i₁ i₂ j₁ j₂ : Fin N,
-        let a₁ : Fin (N + 3) := ⟨i₁.1, by omega⟩
-        let a₂ : Fin (N + 3) := ⟨i₂.1, by omega⟩
-        let b₁ : Fin (N + 3) := ⟨j₁.1, by omega⟩
-        let b₂ : Fin (N + 3) := ⟨j₂.1, by omega⟩
+        let a₁ : Fin (N + 3) := ⟨i₁.val, by omega⟩
+        let a₂ : Fin (N + 3) := ⟨i₂.val, by omega⟩
+        let b₁ : Fin (N + 3) := ⟨j₁.val, by omega⟩
+        let b₂ : Fin (N + 3) := ⟨j₂.val, by omega⟩
         g ![x3 a₁, y3 b₁] ≤ g ![x3 a₂, y3 b₂] ↔ t.Le (x3 a₁) (y3 b₁) (x3 a₂) (y3 b₂) := by
     have hD_cases : cD = 0 ∨ cD = 2 := by fin_cases cD <;> simp_all
     rcases hD_cases with hcD0 | hcD2
@@ -484,7 +486,7 @@ theorem product_ramsey_lt_preserving_on {g : (Fin 2 → ℚ) → ℚ}
         have hlt02' : g ![x3 i0, y3 i0] < g ![x3 i2, y3 i0] := hlt_m.trans hlt_d2
         exact (hH_all i0 i2 i0 hlt02 (by change 0 < N + 2; omega)).symm.trans
           (ratCmp_eq_zero.mpr hlt02')
-      have hsub : ∀ (a₁ a₂ b₁ b₂ : Fin (N + 3)) (hb1 : b₁.1 < N + 2) (t : GridType),
+      have hsub : ∀ (a₁ a₂ b₁ b₂ : Fin (N + 3)) (hb1 : b₁.val < N + 2) (t : GridType),
           (t = .lex12 ∧ cV = 0 ∨ t = .pi1 ∧ cV = 1 ∨ t = .lex12Neg ∧ cV = 2) →
           (g ![x3 a₁, y3 b₁] ≤ g ![x3 a₂, y3 b₂] ↔ t.Le (x3 a₁) (y3 b₁) (x3 a₂) (y3 b₂)) := by
         intro a₁ a₂ b₁ b₂ hb1 t ht
@@ -532,21 +534,21 @@ theorem product_ramsey_lt_preserving_on {g : (Fin 2 → ℚ) → ℚ}
           · exact iff_of_false (not_le.mpr hg_gt) (by simp [GridType.Le, hxa.not_gt, hxa.ne'])
       fin_cases cV
       · exact ⟨.lex12, fun i₁ i₂ j₁ j₂ =>
-          hsub ⟨i₁.1, by omega⟩ ⟨i₂.1, by omega⟩ ⟨j₁.1, by omega⟩ ⟨j₂.1, by omega⟩
-            (by change j₁.1 < N + 2; omega) .lex12 (Or.inl ⟨rfl, rfl⟩)⟩
+          hsub ⟨i₁.val, by omega⟩ ⟨i₂.val, by omega⟩ ⟨j₁.val, by omega⟩ ⟨j₂.val, by omega⟩
+            (by change j₁.val < N + 2; omega) .lex12 (Or.inl ⟨rfl, rfl⟩)⟩
       · exact ⟨.pi1, fun i₁ i₂ j₁ j₂ =>
-          hsub ⟨i₁.1, by omega⟩ ⟨i₂.1, by omega⟩ ⟨j₁.1, by omega⟩ ⟨j₂.1, by omega⟩
-            (by change j₁.1 < N + 2; omega) .pi1 (Or.inr (Or.inl ⟨rfl, rfl⟩))⟩
+          hsub ⟨i₁.val, by omega⟩ ⟨i₂.val, by omega⟩ ⟨j₁.val, by omega⟩ ⟨j₂.val, by omega⟩
+            (by change j₁.val < N + 2; omega) .pi1 (Or.inr (Or.inl ⟨rfl, rfl⟩))⟩
       · exact ⟨.lex12Neg, fun i₁ i₂ j₁ j₂ =>
-          hsub ⟨i₁.1, by omega⟩ ⟨i₂.1, by omega⟩ ⟨j₁.1, by omega⟩ ⟨j₂.1, by omega⟩
-            (by change j₁.1 < N + 2; omega) .lex12Neg (Or.inr (Or.inr ⟨rfl, rfl⟩))⟩
+          hsub ⟨i₁.val, by omega⟩ ⟨i₂.val, by omega⟩ ⟨j₁.val, by omega⟩ ⟨j₂.val, by omega⟩
+            (by change j₁.val < N + 2; omega) .lex12Neg (Or.inr (Or.inr ⟨rfl, rfl⟩))⟩
     · have hcV0 : cV = 0 := by
         have hlt_m : g ![x3 i0, y3 i0] < g ![x3 i1, y3 i1] := hlt_mon (hx3 hlt01) (hy3 hlt01)
         have hlt_d2 : g ![x3 i1, y3 i1] < g ![x3 i0, y3 i2] :=
           ratCmp_eq_two.mp ((hD_all i0 i1 i1 i2 hlt01 hlt12).trans hcD2)
         have hlt02' : g ![x3 i0, y3 i0] < g ![x3 i0, y3 i2] := hlt_m.trans hlt_d2
         exact (hV_all i0 i0 i2 hlt02).symm.trans (ratCmp_eq_zero.mpr hlt02')
-      have hsub : ∀ (a₁ a₂ b₁ b₂ : Fin (N + 3)) (hb1 : b₁.1 < N + 2) (t : GridType),
+      have hsub : ∀ (a₁ a₂ b₁ b₂ : Fin (N + 3)) (hb1 : b₁.val < N + 2) (t : GridType),
           (t = .lex21 ∧ cH = 0 ∨ t = .pi2 ∧ cH = 1 ∨ t = .lex21Neg ∧ cH = 2) →
           (g ![x3 a₁, y3 b₁] ≤ g ![x3 a₂, y3 b₂] ↔ t.Le (x3 a₁) (y3 b₁) (x3 a₂) (y3 b₂)) := by
         intro a₁ a₂ b₁ b₂ hb1 t ht
@@ -594,18 +596,18 @@ theorem product_ramsey_lt_preserving_on {g : (Fin 2 → ℚ) → ℚ}
           · exact iff_of_false (not_le.mpr hg_gt) (by simp [GridType.Le, hyb.not_gt, hyb.ne'])
       fin_cases cH
       · exact ⟨.lex21, fun i₁ i₂ j₁ j₂ =>
-          hsub ⟨i₁.1, by omega⟩ ⟨i₂.1, by omega⟩ ⟨j₁.1, by omega⟩ ⟨j₂.1, by omega⟩
-            (by change j₁.1 < N + 2; omega) .lex21 (Or.inl ⟨rfl, rfl⟩)⟩
+          hsub ⟨i₁.val, by omega⟩ ⟨i₂.val, by omega⟩ ⟨j₁.val, by omega⟩ ⟨j₂.val, by omega⟩
+            (by change j₁.val < N + 2; omega) .lex21 (Or.inl ⟨rfl, rfl⟩)⟩
       · exact ⟨.pi2, fun i₁ i₂ j₁ j₂ =>
-          hsub ⟨i₁.1, by omega⟩ ⟨i₂.1, by omega⟩ ⟨j₁.1, by omega⟩ ⟨j₂.1, by omega⟩
-            (by change j₁.1 < N + 2; omega) .pi2 (Or.inr (Or.inl ⟨rfl, rfl⟩))⟩
+          hsub ⟨i₁.val, by omega⟩ ⟨i₂.val, by omega⟩ ⟨j₁.val, by omega⟩ ⟨j₂.val, by omega⟩
+            (by change j₁.val < N + 2; omega) .pi2 (Or.inr (Or.inl ⟨rfl, rfl⟩))⟩
       · exact ⟨.lex21Neg, fun i₁ i₂ j₁ j₂ =>
-          hsub ⟨i₁.1, by omega⟩ ⟨i₂.1, by omega⟩ ⟨j₁.1, by omega⟩ ⟨j₂.1, by omega⟩
-            (by change j₁.1 < N + 2; omega) .lex21Neg (Or.inr (Or.inr ⟨rfl, rfl⟩))⟩
+          hsub ⟨i₁.val, by omega⟩ ⟨i₂.val, by omega⟩ ⟨j₁.val, by omega⟩ ⟨j₂.val, by omega⟩
+            (by change j₁.val < N + 2; omega) .lex21Neg (Or.inr (Or.inr ⟨rfl, rfl⟩))⟩
   obtain ⟨t, ht⟩ := hgrid
-  refine ⟨t, fun i => x3 ⟨i.1, by omega⟩, fun j => y3 ⟨j.1, by omega⟩,
+  refine ⟨t, fun i => x3 ⟨i.val, by omega⟩, fun j => y3 ⟨j.val, by omega⟩,
     fun i j hij => hx3 hij, fun i j hij => hy3 hij,
-    fun i => ⟨fu i.1, rfl⟩, fun j => ⟨fv ⟨j.1, by omega⟩, rfl⟩, ht⟩
+    fun i => ⟨fu i.val, rfl⟩, fun j => ⟨fv ⟨j.val, by omega⟩, rfl⟩, ht⟩
 
 /-- Canonical threshold form of the product Ramsey theorem for `<`-preserving binary operations
 on `ℚ × ℚ`: for every grid size `N`, there exists a finite threshold `M` such that every
@@ -636,12 +638,12 @@ theorem product_ramsey_lt_preserving {g : (Fin 2 → ℚ) → ℚ}
       ∀ i₁ i₂ j₁ j₂ : Fin N,
         g ![x i₁, y j₁] ≤ g ![x i₂, y j₂] ↔ t.Le (x i₁) (y j₁) (x i₂) (y j₂) := by
   obtain ⟨M, hM⟩ := product_ramsey_lt_preserving_threshold N
-  let v' : Fin M → ℚ := fun j => v j.1
+  let v' : Fin M → ℚ := fun j => v j.val
   have hv' : StrictMono v' := fun _ _ hij => hv hij
   obtain ⟨t, x, y, hx, hy, hxu, hyv, hle⟩ := hM hglt hu hv'
   refine ⟨t, x, y, hx, hy, hxu, fun j => ?_, hle⟩
   obtain ⟨k, hk⟩ := hyv j
-  exact ⟨k.1, hk⟩
+  exact ⟨k.val, hk⟩
 
 end CanonicalGridBehavior
 

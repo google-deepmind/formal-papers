@@ -49,6 +49,11 @@ structures:
   `FirstOrder.Language.AbstractLogic.not_expressivelyLe_cardLogic_firstOrder`,
   `AbstractLogic.exists_countable_theory_omega1_isFinitelySatisfiable_and_not_isSatisfiable`,
   `AbstractLogic.exists_theory_omega1_isFinitelySatisfiable_and_not_isSatisfiable`
+
+## References
+
+* Edgar A. Valenzuela Nuncio, *Compactness via Consistency Properties*, arXiv:2609.26509 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

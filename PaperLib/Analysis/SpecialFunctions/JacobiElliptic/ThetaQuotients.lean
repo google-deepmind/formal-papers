@@ -22,6 +22,11 @@ Pythagorean identity `sn(z, k)^2 + cn(z, k)^2 = 1`.
 
 - E. T. Whittaker and G. N. Watson, *A Course of Modern Analysis*, 4th ed., Cambridge University
   Press, 1927, §§22.1–22.2 (theta-function definitions, periodicity, and Pythagorean identity).
+
+## References
+
+* Luc Haine, *On a generalization of Jacobi's elegantissima*, arXiv:2305.06717 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -321,7 +326,7 @@ private lemma rawTheta4_ne_zero_of_abs_im_lt {k : ℝ} (hk0 : 0 < k) (hk1 : k < 
   have hs : thetaS k ^ m =
       Complex.exp (-2 * (m : ℂ) * (Real.pi : ℂ) *
         (legendreK (complementaryModulus k) : ℂ) / (legendreK k : ℂ)) := by
-    rw [thetaS_def, ← zpow_natCast, ← zpow_mul, hq, ← Complex.exp_int_mul]
+    rw [thetaS_def, ← zpow_natCast, ← zpow_mul, hq, ← exp_intCast_mul]
     congr 1; push_cast; ring
   rw [hq, thetaW_def, thetaU_def, ← Complex.exp_add, hs] at hm
   obtain ⟨n, hn⟩ := Complex.exp_eq_exp_iff_exists_int.1 hm
@@ -439,7 +444,7 @@ private lemma halfNome_ne_zero (k : ℝ) : halfNome k ≠ 0 := by
   rw [halfNome_def]; exact Complex.exp_ne_zero _
 
 private lemma halfNome_sq (k : ℝ) : halfNome k ^ 2 = (ellipticNome k : ℂ) := by
-  rw [halfNome_def, ← Complex.exp_nat_mul, ellipticNome_def, Complex.ofReal_exp]
+  rw [halfNome_def, ← exp_natCast_mul, ellipticNome_def, Complex.ofReal_exp]
   congr 1; push_cast; ring
 
 private lemma exp_neg_I_mul_thetaU_add_I_mul_legendreK_compl {k : ℝ} (hk0 : 0 < k) (hk1 : k < 1)
@@ -665,7 +670,7 @@ private lemma rawTheta1_eq_zero_imp_lattice {k : ℝ} (hk0 : 0 < k) (hk1 : k < 1
   have hs : thetaS k ^ m =
       Complex.exp (-2 * (m : ℂ) * (Real.pi : ℂ) *
         (legendreK (complementaryModulus k) : ℂ) / (legendreK k : ℂ)) := by
-    rw [thetaS_def, ← zpow_natCast, ← zpow_mul, hq, ← Complex.exp_int_mul]
+    rw [thetaS_def, ← zpow_natCast, ← zpow_mul, hq, ← exp_intCast_mul]
     congr 1; push_cast; ring
   rw [thetaW_def, thetaU_def, hs] at hm
   obtain ⟨n, hn⟩ := Complex.exp_eq_exp_iff_exists_int.1 hm

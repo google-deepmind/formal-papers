@@ -34,6 +34,11 @@ symplectic matrix group `Matrix.symplecticGroup l ℝ` with sharp witnesses in e
   `meyerCocycle_mul_inv_right`, `meyerCocycle_cyclic`, `abs_meyerCocycle_le`,
   `meyerCocycle_eq_signature_of_span`, `meyerCocycle_symJ_self`, `meyerCocycle_symJ_inv_self`,
   `unitShear`, `meyerCocycle_unitShear_self`.
+
+## References
+
+* Dan Xie, *On rank two theories with eight supercharges part II: Lefschetz pencils*,
+  arXiv:2311.15986 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,7 +72,7 @@ theorem mem_meyerSubspace_iff (ω : SymplecticForm V) (A B : V ≃ₗ[ℝ] V) (p
     p ∈ ω.meyerSubspace A B ↔ (p.1 - A.symm p.1) + (p.2 - B p.2) = 0 := by
   simp only [meyerSubspace, LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.add_apply,
     LinearMap.sub_apply, LinearMap.id_apply, LinearMap.fst_apply, LinearMap.snd_apply,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
   exact ⟨fun h ↦ ω.separatingLeft _ fun w ↦ by simpa using LinearMap.congr_fun h w,
     fun h ↦ by rw [h, map_zero]⟩
 
@@ -89,24 +94,25 @@ theorem meyerBilin_def (ω : SymplecticForm V) (A B : V ≃ₗ[ℝ] V) :
 /-- Evaluation of `meyerBilin` on two vectors in `ω.meyerSubspace A B`. -/
 @[simp, grind =]
 theorem meyerBilin_apply (ω : SymplecticForm V) (A B : V ≃ₗ[ℝ] V) (u v : ω.meyerSubspace A B) :
-    ω.meyerBilin A B u v = ω (u.1.1 + u.1.2) (v.1.2 - B v.1.2) := by rfl
+    ω.meyerBilin A B u v = ω (u.val.1 + u.val.2) (v.val.2 - B v.val.2) := by rfl
 
 /-- For linear symplectomorphisms `A` and `B`, `ω.meyerBilin A B` is symmetric. -/
 theorem isSymm_meyerBilin (ω : SymplecticForm V) {A B : V ≃ₗ[ℝ] V}
     (hA : IsSymplectomorphism ω ω A) (hB : IsSymplectomorphism ω ω B) :
     (ω.meyerBilin A B).IsSymm := ⟨fun u v ↦ by
-  have hu : u.1.1 - A.symm u.1.1 = -(u.1.2 - B u.1.2) :=
-    eq_neg_of_add_eq_zero_left ((ω.mem_meyerSubspace_iff A B u.1).mp u.2)
-  have hv : v.1.1 - A.symm v.1.1 = -(v.1.2 - B v.1.2) :=
-    eq_neg_of_add_eq_zero_left ((ω.mem_meyerSubspace_iff A B v.1).mp v.2)
-  have hdiffB : ω (u.1.2 - B u.1.2) (v.1.2 - B v.1.2) =
-      ω u.1.2 (v.1.2 - B v.1.2) - ω v.1.2 (u.1.2 - B u.1.2) := by
+  have hu : u.val.1 - A.symm u.val.1 = -(u.val.2 - B u.val.2) :=
+    eq_neg_of_add_eq_zero_left ((ω.mem_meyerSubspace_iff A B u.val).mp u.property)
+  have hv : v.val.1 - A.symm v.val.1 = -(v.val.2 - B v.val.2) :=
+    eq_neg_of_add_eq_zero_left ((ω.mem_meyerSubspace_iff A B v.val).mp v.property)
+  have hdiffB : ω (u.val.2 - B u.val.2) (v.val.2 - B v.val.2) =
+      ω u.val.2 (v.val.2 - B v.val.2) - ω v.val.2 (u.val.2 - B u.val.2) := by
     simp only [map_sub, LinearMap.sub_apply]
-    linarith [hB.apply u.1.2 v.1.2, ω.neg_eq (B u.1.2) v.1.2, ω.neg_eq u.1.2 v.1.2]
-  have hdiffA : ω (u.1.1 - A.symm u.1.1) (v.1.1 - A.symm v.1.1) =
-      ω u.1.1 (v.1.1 - A.symm v.1.1) - ω v.1.1 (u.1.1 - A.symm u.1.1) := by
+    linarith [hB.apply u.val.2 v.val.2, ω.neg_eq (B u.val.2) v.val.2, ω.neg_eq u.val.2 v.val.2]
+  have hdiffA : ω (u.val.1 - A.symm u.val.1) (v.val.1 - A.symm v.val.1) =
+      ω u.val.1 (v.val.1 - A.symm v.val.1) - ω v.val.1 (u.val.1 - A.symm u.val.1) := by
     simp only [map_sub, LinearMap.sub_apply]
-    linarith [hA.symm.apply u.1.1 v.1.1, ω.neg_eq (A.symm u.1.1) v.1.1, ω.neg_eq u.1.1 v.1.1]
+    linarith [hA.symm.apply u.val.1 v.val.1, ω.neg_eq (A.symm u.val.1) v.val.1,
+      ω.neg_eq u.val.1 v.val.1]
   rw [hu, hv] at hdiffA
   simp only [map_neg, LinearMap.neg_apply, neg_neg] at hdiffA
   simp only [meyerBilin_apply, map_add, LinearMap.add_apply]
@@ -124,7 +130,7 @@ theorem meyerForm_def (ω : SymplecticForm V) (A B : V ≃ₗ[ℝ] V) :
 /-- Evaluation of `meyerForm` on `(x, y) ∈ ω.meyerSubspace A B`. -/
 @[simp, grind =]
 theorem meyerForm_apply (ω : SymplecticForm V) (A B : V ≃ₗ[ℝ] V) (u : ω.meyerSubspace A B) :
-    ω.meyerForm A B u = ω (u.1.1 + u.1.2) (u.1.2 - B u.1.2) := by rfl
+    ω.meyerForm A B u = ω (u.val.1 + u.val.2) (u.val.2 - B u.val.2) := by rfl
 
 /-- Polarization of `meyerForm` for symplectomorphisms `A` and `B`. -/
 theorem polar_meyerForm (ω : SymplecticForm V) {A B : V ≃ₗ[ℝ] V}
@@ -151,9 +157,9 @@ theorem meyerCocycle_one_left (ω : SymplecticForm V) (B : V ≃ₗ[ℝ] V) :
     ω.meyerCocycle 1 B = 0 := by
   rw [meyerCocycle_def, show ω.meyerForm 1 B = 0 by
     ext u
-    have h := (ω.mem_meyerSubspace_iff 1 B u.1).mp u.2
-    change (u.1.1 - u.1.1) + (u.1.2 - B u.1.2) = 0 at h
-    have hu : u.1.2 - B u.1.2 = 0 := by simpa using h
+    have h := (ω.mem_meyerSubspace_iff 1 B u.val).mp u.property
+    change (u.val.1 - u.val.1) + (u.val.2 - B u.val.2) = 0 at h
+    have hu : u.val.2 - B u.val.2 = 0 := by simpa using h
     simp [hu], QuadraticForm.signature_zero]
 
 /-- `meyerCocycle` vanishes when the second argument is `1`. -/
@@ -166,33 +172,33 @@ theorem meyerCocycle_one_right (ω : SymplecticForm V) (A : V ≃ₗ[ℝ] V) :
 theorem meyerCocycle_comm (ω : SymplecticForm V) (A B : V ≃ₗ[ℝ] V) :
     ω.meyerCocycle A B = ω.meyerCocycle B A := by
   let iso : (ω.meyerForm A B).IsometryEquiv (ω.meyerForm B A) :=
-    { toFun u := ⟨(-(B u.1.2), -(A.symm u.1.1)), (ω.mem_meyerSubspace_iff B A _).mpr <| by
-        have h := (ω.mem_meyerSubspace_iff A B u.1).mp u.2
+    { toFun u := ⟨(-(B u.val.2), -(A.symm u.val.1)), (ω.mem_meyerSubspace_iff B A _).mpr <| by
+        have h := (ω.mem_meyerSubspace_iff A B u.val).mp u.property
         simp only [map_neg, LinearEquiv.symm_apply_apply, LinearEquiv.apply_symm_apply,
           sub_neg_eq_add]
-        rw [show -(B u.1.2) + u.1.2 + (-(A.symm u.1.1) + u.1.1) =
-          (u.1.1 - A.symm u.1.1) + (u.1.2 - B u.1.2) by abel, h]⟩
-      invFun v := ⟨(-(A v.1.2), -(B.symm v.1.1)), (ω.mem_meyerSubspace_iff A B _).mpr <| by
-        have h := (ω.mem_meyerSubspace_iff B A v.1).mp v.2
+        rw [show -(B u.val.2) + u.val.2 + (-(A.symm u.val.1) + u.val.1) =
+          (u.val.1 - A.symm u.val.1) + (u.val.2 - B u.val.2) by abel, h]⟩
+      invFun v := ⟨(-(A v.val.2), -(B.symm v.val.1)), (ω.mem_meyerSubspace_iff A B _).mpr <| by
+        have h := (ω.mem_meyerSubspace_iff B A v.val).mp v.property
         simp only [map_neg, LinearEquiv.symm_apply_apply, LinearEquiv.apply_symm_apply,
           sub_neg_eq_add]
-        rw [show -(A v.1.2) + v.1.2 + (-(B.symm v.1.1) + v.1.1) =
-          (v.1.1 - B.symm v.1.1) + (v.1.2 - A v.1.2) by abel, h]⟩
+        rw [show -(A v.val.2) + v.val.2 + (-(B.symm v.val.1) + v.val.1) =
+          (v.val.1 - B.symm v.val.1) + (v.val.2 - A v.val.2) by abel, h]⟩
       map_add' _ _ := by
         ext <;> (simp only [Submodule.coe_add, Prod.fst_add, Prod.snd_add, map_add]; abel)
       map_smul' _ _ := by ext <;> simp
       left_inv _ := by ext <;> simp
       right_inv _ := by ext <;> simp
       map_app' u := by
-        have h := (ω.mem_meyerSubspace_iff A B u.1).mp u.2
-        have hsum : -(B u.1.2) + -(A.symm u.1.1) = -(u.1.1 + u.1.2) := by
+        have h := (ω.mem_meyerSubspace_iff A B u.val).mp u.property
+        have hsum : -(B u.val.2) + -(A.symm u.val.1) = -(u.val.1 + u.val.2) := by
           rw [← sub_eq_zero]
-          calc -(B u.1.2) + -(A.symm u.1.1) - -(u.1.1 + u.1.2)
-              = (u.1.1 - A.symm u.1.1) + (u.1.2 - B u.1.2) := by abel
+          calc -(B u.val.2) + -(A.symm u.val.1) - -(u.val.1 + u.val.2)
+              = (u.val.1 - A.symm u.val.1) + (u.val.2 - B u.val.2) := by abel
             _ = 0 := h
-        have hdiff : -(A.symm u.1.1) - A (-(A.symm u.1.1)) = -(u.1.2 - B u.1.2) := by
+        have hdiff : -(A.symm u.val.1) - A (-(A.symm u.val.1)) = -(u.val.2 - B u.val.2) := by
           rw [map_neg, LinearEquiv.apply_symm_apply, sub_neg_eq_add,
-            show -(A.symm u.1.1) + u.1.1 = u.1.1 - A.symm u.1.1 by abel]
+            show -(A.symm u.val.1) + u.val.1 = u.val.1 - A.symm u.val.1 by abel]
           exact eq_neg_of_add_eq_zero_left h
         rw [meyerForm_apply, meyerForm_apply]
         dsimp only
@@ -205,34 +211,34 @@ theorem meyerCocycle_comm (ω : SymplecticForm V) (A B : V ≃ₗ[ℝ] V) :
 theorem meyerCocycle_inv (ω : SymplecticForm V) (A B : V ≃ₗ[ℝ] V) :
     ω.meyerCocycle A⁻¹ B⁻¹ = -ω.meyerCocycle A B := by
   let iso : (-ω.meyerForm A B).IsometryEquiv (ω.meyerForm A⁻¹ B⁻¹) :=
-    { toFun u := ⟨(A.symm u.1.1, B u.1.2), (ω.mem_meyerSubspace_iff A⁻¹ B⁻¹ _).mpr <| by
-        have h := (ω.mem_meyerSubspace_iff A B u.1).mp u.2
-        change (A.symm u.1.1 - A (A.symm u.1.1)) + (B u.1.2 - B.symm (B u.1.2)) = 0
+    { toFun u := ⟨(A.symm u.val.1, B u.val.2), (ω.mem_meyerSubspace_iff A⁻¹ B⁻¹ _).mpr <| by
+        have h := (ω.mem_meyerSubspace_iff A B u.val).mp u.property
+        change (A.symm u.val.1 - A (A.symm u.val.1)) + (B u.val.2 - B.symm (B u.val.2)) = 0
         rw [LinearEquiv.apply_symm_apply, LinearEquiv.symm_apply_apply,
-          show (A.symm u.1.1 - u.1.1) + (B u.1.2 - u.1.2) =
-            -((u.1.1 - A.symm u.1.1) + (u.1.2 - B u.1.2)) by abel, h, neg_zero]⟩
-      invFun v := ⟨(A v.1.1, B.symm v.1.2), (ω.mem_meyerSubspace_iff A B _).mpr <| by
-        have h := (ω.mem_meyerSubspace_iff A⁻¹ B⁻¹ v.1).mp v.2
-        change (v.1.1 - A v.1.1) + (v.1.2 - B.symm v.1.2) = 0 at h
+          show (A.symm u.val.1 - u.val.1) + (B u.val.2 - u.val.2) =
+            -((u.val.1 - A.symm u.val.1) + (u.val.2 - B u.val.2)) by abel, h, neg_zero]⟩
+      invFun v := ⟨(A v.val.1, B.symm v.val.2), (ω.mem_meyerSubspace_iff A B _).mpr <| by
+        have h := (ω.mem_meyerSubspace_iff A⁻¹ B⁻¹ v.val).mp v.property
+        change (v.val.1 - A v.val.1) + (v.val.2 - B.symm v.val.2) = 0 at h
         rw [LinearEquiv.symm_apply_apply, LinearEquiv.apply_symm_apply,
-          show (A v.1.1 - v.1.1) + (B.symm v.1.2 - v.1.2) =
-            -((v.1.1 - A v.1.1) + (v.1.2 - B.symm v.1.2)) by abel, h, neg_zero]⟩
+          show (A v.val.1 - v.val.1) + (B.symm v.val.2 - v.val.2) =
+            -((v.val.1 - A v.val.1) + (v.val.2 - B.symm v.val.2)) by abel, h, neg_zero]⟩
       map_add' _ _ := by ext <;> simp
       map_smul' _ _ := by ext <;> simp
       left_inv _ := by ext <;> simp
       right_inv _ := by ext <;> simp
       map_app' u := by
-        have h := (ω.mem_meyerSubspace_iff A B u.1).mp u.2
-        have hsum : A.symm u.1.1 + B u.1.2 = u.1.1 + u.1.2 := by
+        have h := (ω.mem_meyerSubspace_iff A B u.val).mp u.property
+        have hsum : A.symm u.val.1 + B u.val.2 = u.val.1 + u.val.2 := by
           rw [← sub_eq_zero]
-          calc A.symm u.1.1 + B u.1.2 - (u.1.1 + u.1.2)
-              = -((u.1.1 - A.symm u.1.1) + (u.1.2 - B u.1.2)) := by abel
+          calc A.symm u.val.1 + B u.val.2 - (u.val.1 + u.val.2)
+              = -((u.val.1 - A.symm u.val.1) + (u.val.2 - B u.val.2)) := by abel
             _ = 0 := by rw [h, neg_zero]
         rw [meyerForm_apply, neg_apply, meyerForm_apply]
-        change ω.toBilinForm (A.symm u.1.1 + B u.1.2) (B u.1.2 - B.symm (B u.1.2)) =
-          -ω.toBilinForm (u.1.1 + u.1.2) (u.1.2 - B u.1.2)
-        rw [hsum, LinearEquiv.symm_apply_apply, show B u.1.2 - u.1.2 = -(u.1.2 - B u.1.2) by abel,
-          map_neg] }
+        change ω.toBilinForm (A.symm u.val.1 + B u.val.2) (B u.val.2 - B.symm (B u.val.2)) =
+          -ω.toBilinForm (u.val.1 + u.val.2) (u.val.2 - B u.val.2)
+        rw [hsum, LinearEquiv.symm_apply_apply,
+          show B u.val.2 - u.val.2 = -(u.val.2 - B u.val.2) by abel, map_neg] }
   rw [meyerCocycle_def, meyerCocycle_def, ← QuadraticForm.signature_neg]
   exact (QuadraticForm.signature_eq_of_equiv ⟨iso⟩).symm
 
@@ -259,13 +265,13 @@ theorem IsSymplectomorphism.meyerCocycle_map {ω : SymplecticForm V} {ω' : Symp
       ω.meyerCocycle A B := by
   let iso : (ω.meyerForm A B).IsometryEquiv
       (ω'.meyerForm (e.symm.trans (A.trans e)) (e.symm.trans (B.trans e))) :=
-    { toFun u := ⟨(e u.1.1, e u.1.2), (ω'.mem_meyerSubspace_iff _ _ _).mpr <| by
-        have h := (ω.mem_meyerSubspace_iff A B u.1).mp u.2
+    { toFun u := ⟨(e u.val.1, e u.val.2), (ω'.mem_meyerSubspace_iff _ _ _).mpr <| by
+        have h := (ω.mem_meyerSubspace_iff A B u.val).mp u.property
         simp only [LinearEquiv.symm_trans_apply, LinearEquiv.trans_apply,
           LinearEquiv.symm_apply_apply, LinearEquiv.symm_symm]
         rw [← map_sub, ← map_sub, ← map_add, h, map_zero]⟩
-      invFun v := ⟨(e.symm v.1.1, e.symm v.1.2), (ω.mem_meyerSubspace_iff A B _).mpr <| by
-        have h := (ω'.mem_meyerSubspace_iff _ _ v.1).mp v.2
+      invFun v := ⟨(e.symm v.val.1, e.symm v.val.2), (ω.mem_meyerSubspace_iff A B _).mpr <| by
+        have h := (ω'.mem_meyerSubspace_iff _ _ v.val).mp v.property
         simp only [LinearEquiv.symm_trans_apply, LinearEquiv.trans_apply] at h
         apply e.injective
         rw [map_add, map_sub, map_sub, map_zero, LinearEquiv.apply_symm_apply,
@@ -277,8 +283,8 @@ theorem IsSymplectomorphism.meyerCocycle_map {ω : SymplecticForm V} {ω' : Symp
       right_inv _ := by ext <;> simp
       map_app' u := by
         rw [meyerForm_apply, meyerForm_apply]
-        change ω' (e u.1.1 + e u.1.2) (e u.1.2 - e (B (e.symm (e u.1.2)))) =
-          ω (u.1.1 + u.1.2) (u.1.2 - B u.1.2)
+        change ω' (e u.val.1 + e u.val.2) (e u.val.2 - e (B (e.symm (e u.val.2)))) =
+          ω (u.val.1 + u.val.2) (u.val.2 - B u.val.2)
         rw [LinearEquiv.symm_apply_apply, ← map_add, ← map_sub, he.apply] }
   exact (QuadraticForm.signature_eq_of_equiv ⟨iso⟩).symm
 
@@ -297,7 +303,7 @@ private lemma isSymplectomorphism_twistedProd_prodCongr {ω : SymplecticForm V} 
 private lemma map_prodCongr_graph (P Q X : V ≃ₗ[ℝ] V) :
     X.toLinearMap.graph.map (P.prodCongr Q).toLinearMap = (Q * X * P⁻¹).toLinearMap.graph := by
   ext ⟨u, v⟩
-  simp only [Submodule.mem_map, Prod.exists, LinearMap.mem_graph_iff, LinearEquiv.coe_coe,
+  simp only [Submodule.mem_map, Prod.exists, LinearMap.mem_graph_iff, LinearEquiv.coe_toLinearMap,
     LinearEquiv.prodCongr_apply, Prod.mk.injEq]
   exact ⟨fun ⟨a, _, h, hu, hv⟩ ↦ by
       subst h hu hv; change Q (X a) = Q (X (P.symm (P a))); simp,
@@ -325,17 +331,18 @@ theorem meyerCocycle_eq_maslovTripleIndex (ω : SymplecticForm V) (A B : V ≃�
         (⟨(p.1, A.symm p.1), by simp [L₁, LinearMap.mem_graph_iff]⟩,
          ⟨(p.2.1, p.2.1), by simp [L₂, LinearMap.mem_graph_iff]⟩,
          ⟨(-p.2.2, -(B p.2.2)), by simp [L₃, LinearMap.mem_graph_iff]⟩)
-      invFun q := (q.1.1.1, q.2.1.1.1, -q.2.2.1.1)
+      invFun q := (q.1.val.1, q.2.1.val.1, -q.2.2.val.1)
       map_add' _ _ := by
         ext <;> simp only [Submodule.coe_add, Prod.fst_add, Prod.snd_add, map_add, neg_add]
       map_smul' _ _ := by ext <;> simp
       left_inv _ := by ext <;> simp
       right_inv q := Prod.ext
-        (Subtype.ext (Prod.ext rfl ((LinearMap.mem_graph_iff _ _).mp q.1.2).symm))
-        (Prod.ext (Subtype.ext (Prod.ext rfl ((LinearMap.mem_graph_iff _ _).mp q.2.1.2).symm))
+        (Subtype.ext (Prod.ext rfl ((LinearMap.mem_graph_iff _ _).mp q.1.property).symm))
+        (Prod.ext
+          (Subtype.ext (Prod.ext rfl ((LinearMap.mem_graph_iff _ _).mp q.2.1.property).symm))
           (Subtype.ext (Prod.ext (neg_neg _) <| by
             dsimp only; rw [map_neg, neg_neg]
-            exact ((LinearMap.mem_graph_iff _ _).mp q.2.2.2).symm))) }
+            exact ((LinearMap.mem_graph_iff _ _).mp q.2.2.property).symm))) }
   let Q' : _root_.QuadraticForm ℝ (V × V × V) := (Ω.kashiwaraForm L₁ L₂ L₃).comp Φ.toLinearMap
   have hQ' (p : V × V × V) :
       Q' p = ω ((p.1 - A.symm p.1) + (p.2.2 - B p.2.2)) p.2.1 +
@@ -366,25 +373,25 @@ theorem meyerCocycle_eq_maslovTripleIndex (ω : SymplecticForm V) (A B : V ≃�
     subst hw
     simp only [QuadraticMap.polarBilin_apply_apply, hpolN, hp, map_zero, LinearMap.zero_apply]
   let proj : O →ₗ[ℝ] ω.meyerSubspace A B :=
-    { toFun p := ⟨(p.1.1, p.1.2.2), (hmemO p.1).mp p.2⟩
+    { toFun p := ⟨(p.val.1, p.val.2.2), (hmemO p.val).mp p.property⟩
       map_add' _ _ := rfl
       map_smul' _ _ := rfl }
   have hproj_surj : Function.Surjective proj := fun u ↦
-    ⟨⟨(u.1.1, 0, u.1.2), (hmemO _).mpr u.2⟩, rfl⟩
+    ⟨⟨(u.val.1, 0, u.val.2), (hmemO _).mpr u.property⟩, rfl⟩
   have hcomp (p : O) : ω.meyerForm A B (proj p) = Q'.restrict O p := by
-    have hp : (p.1.1 - A.symm p.1.1) + (p.1.2.2 - B p.1.2.2) = 0 :=
-      (ω.mem_meyerSubspace_iff A B _).mp ((hmemO p.1).mp p.2)
-    have hAsymm : A.symm p.1.1 = p.1.1 + p.1.2.2 - B p.1.2.2 := by
+    have hp : (p.val.1 - A.symm p.val.1) + (p.val.2.2 - B p.val.2.2) = 0 :=
+      (ω.mem_meyerSubspace_iff A B _).mp ((hmemO p.val).mp p.property)
+    have hAsymm : A.symm p.val.1 = p.val.1 + p.val.2.2 - B p.val.2.2 := by
       rw [← sub_eq_zero]
-      calc A.symm p.1.1 - (p.1.1 + p.1.2.2 - B p.1.2.2)
-          = -((p.1.1 - A.symm p.1.1) + (p.1.2.2 - B p.1.2.2)) := by abel
+      calc A.symm p.val.1 - (p.val.1 + p.val.2.2 - B p.val.2.2)
+          = -((p.val.1 - A.symm p.val.1) + (p.val.2.2 - B p.val.2.2)) := by abel
         _ = 0 := by rw [hp, neg_zero]
     rw [QuadraticMap.restrict_apply, hQ', meyerForm_apply]
     dsimp only [proj, LinearMap.coe_mk, AddHom.coe_mk]
     rw [hp, map_zero, LinearMap.zero_apply, zero_add, hAsymm]
     simp only [map_add, map_sub, LinearMap.add_apply]
-    linarith [ω.self_eq_zero p.1.2.2, ω.self_eq_zero (B p.1.2.2),
-      ω.neg_eq (B p.1.2.2) p.1.1, ω.neg_eq (B p.1.2.2) p.1.2.2]
+    linarith [ω.self_eq_zero p.val.2.2, ω.self_eq_zero (B p.val.2.2),
+      ω.neg_eq (B p.val.2.2) p.val.1, ω.neg_eq (B p.val.2.2) p.val.2.2]
   let isoQ : Q'.IsometryEquiv (Ω.kashiwaraForm L₁ L₂ L₃) :=
     { toLinearEquiv := Φ, map_app' := fun _ ↦ rfl }
   rw [meyerCocycle_def, maslovTripleIndex_def, ← QuadraticForm.signature_eq_of_equiv ⟨isoQ⟩,
@@ -601,7 +608,7 @@ theorem toLinearEquiv_one : toLinearEquiv (1 : Matrix.symplecticGroup l ℝ) = 1
 @[simp, grind =]
 theorem toLinearEquiv_mul (A B : Matrix.symplecticGroup l ℝ) :
     toLinearEquiv (A * B) = toLinearEquiv A * toLinearEquiv B :=
-  LinearEquiv.ext fun v ↦ (Matrix.mulVec_mulVec v A.1 B.1).symm
+  LinearEquiv.ext fun v ↦ (Matrix.mulVec_mulVec v A.val B.val).symm
 
 /-- `toLinearEquiv` preserves inversion. -/
 @[simp, grind =]
@@ -618,7 +625,7 @@ theorem isSymplectomorphism_toLinearEquiv (A : Matrix.symplecticGroup l ℝ) :
     simp only [stdSymplecticForm_apply, toLinearEquiv_apply]
     nth_rw 1 [← Matrix.transpose_transpose (A : Matrix (l ⊕ l) (l ⊕ l) ℝ)]
     rw [Matrix.mulVec_transpose, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec,
-      Matrix.mulVec_mulVec, SymplecticGroup.mem_iff'.mp A.2]
+      Matrix.mulVec_mulVec, SymplecticGroup.mem_iff'.mp A.property]
 
 /-- The **Meyer signature 2-cocycle** `τ(A, B) ∈ ℤ` on `Matrix.symplecticGroup l ℝ`. -/
 noncomputable def meyerCocycle (A B : Matrix.symplecticGroup l ℝ) : ℤ :=

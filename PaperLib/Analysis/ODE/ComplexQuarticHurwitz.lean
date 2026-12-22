@@ -55,6 +55,12 @@ standard axioms via the Bilharz–Frank theory in `PaperLib.Analysis.ODE.Complex
   `Polynomial.forall_re_neg_of_complexQuartic_real_iff`.
 * Witnesses: `Polynomial.exists_complexQuartic_positive_witnesses`,
   `Polynomial.exists_complexQuartic_sharpness_witnesses`.
+
+## References
+
+* Riccardo Muolo, Anthony Hastir, Hiroya Nakao, *Stabilization of hyperbolic reaction-diffusion
+  systems on directed networks through the generalized Routh-Hurwitz criterion for complex
+  polynomials*, arXiv:2404.16252 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -45,6 +45,11 @@ results:
   nonempty planar oriented PD-codes via Alexander's theorem.
 * `KnotTheory.not_reidemeisterEquiv_closure_nil_of_ne`: strand-count separation for trivial
   braids.
+
+## References
+
+* Matthew Stevens, *Knots, Braids, and Knot Invariants*, arXiv:2202.06118 (2022) (source
+  licensed under CC0 1.0).
 -/
 
 public section

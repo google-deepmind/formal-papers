@@ -9,7 +9,14 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Archimedean
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Integrability
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.MellinShift
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.RealFactor
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 
 /-!
 # Erdélyi–Kober Integrals of Meijer $G$-Functions ($G^{2,1}_{1,3}$ and $G^{2,2}_{2,4}$)
@@ -42,6 +49,12 @@ evaluations (Prudnikov–Brychkov–Marichev Vol. 3 §2.24.2):
   continuity on $(0, \infty)$.
 * `Real.meijerG_one_three_neg_half_half_zero`, `Real.meijerG_two_four_one_half_zero_one_pos`:
   concrete closed-form and non-vacuity witnesses.
+
+## References
+
+* Long Kong, Steven Kisseleff, Symeon Chatzinotas, Björn Ottersten, Melike Erol-Kantarci, *On
+  the Impacts of Phase Shifting Design and Eavesdropping Uncertainty on Secrecy Metrics of
+  RIS-aided Systems*, arXiv:2202.05979 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -41,6 +41,11 @@ extends the resulting $L^2$ isometry uniquely to
   `ProbabilityTheory.integral_compensatedPoissonIntegralL2_eq_zero`,
   `ProbabilityTheory.compensatedPoissonIntegralL2_trunc_eq`,
   `ProbabilityTheory.exists_elemCompPoisson_sum_approx`.
+
+## References
+
+* Anas Dheyab Khalaf, Xiangjun Wang, *Stochastic Volterra integral equations with jumps and
+  non-Lipschitz coefficients*, arXiv:2009.06449 (2020) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -264,7 +269,7 @@ theorem martingale_elemCompPoisson {ℱ : Filtration ℝ≥0 mΩ} {N : Ω → Me
   have hadap := stronglyAdapted_elemCompPoisson hN hab hA hB
   have hint (t : ℝ≥0) : Integrable (X t) P :=
     (memLp_elemCompPoisson hN hab hA hB hνB t).integrable one_le_two
-  refine ⟨hadap, fun s t hst ↦ ?_⟩
+  refine ⟨hadap, fun {s t} hst ↦ ?_⟩
   rcases le_or_gt t a with hta | hat
   · rw [elemCompPoisson_eq_zero_of_le hab hta A B,
       elemCompPoisson_eq_zero_of_le hab (hst.trans hta) A B]
@@ -1072,7 +1077,7 @@ theorem exists_elemCompPoisson_sum_approx {ℱ : Filtration ℝ≥0 mΩ} {N : Ω
   rw [dist_comm, dist_eq_norm] at hv
   let eEquiv := v.support.equivFin
   let m := v.support.card
-  let e : Fin m → ElemRect ℱ ν := fun i ↦ (eEquiv.symm i).1
+  let e : Fin m → ElemRect ℱ ν := fun i ↦ (eEquiv.symm i).val
   refine ⟨m, fun i ↦ v (e i), fun i ↦ (e i).a, fun i ↦ (e i).b, fun i ↦ (e i).hab,
     fun i ↦ (e i).A, fun i ↦ (e i).hA, fun i ↦ (e i).B, fun i ↦ (e i).hB, fun i ↦ (e i).hνB, ?_⟩
   dsimp only
@@ -1084,7 +1089,7 @@ theorem exists_elemCompPoisson_sum_approx {ℱ : Filtration ℝ≥0 mΩ} {N : Ω
     symm
     refine Finset.sum_bij (fun r hr ↦ eEquiv ⟨r, hr⟩) (fun _ _ ↦ Finset.mem_univ _)
       (fun r₁ hr₁ r₂ hr₂ h ↦ congrArg Subtype.val (eEquiv.injective h))
-      (fun i _ ↦ ⟨(eEquiv.symm i).1, (eEquiv.symm i).2, by simp⟩) fun r hr ↦ by
+      (fun i _ ↦ ⟨(eEquiv.symm i).val, (eEquiv.symm i).property, by simp⟩) fun r hr ↦ by
       simp [e]
   have hI_adap : StronglyAdapted ℱ I := fun t ↦
     stronglyMeasurable_finset_sum _ _ fun i _ ↦

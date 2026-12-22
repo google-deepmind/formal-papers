@@ -38,6 +38,11 @@ convergence (Orey 1971; Nummelin 1978, 1984; Tierney 1994; Robert–Casella 2004
   `Kernel.IsHarrisRecurrent.tendsto_tvDist_pow_of_setGcd_eq_one`,
   `Kernel.IsHarrisRecurrent.tendsto_tvDist_pow_comp_of_smallSet_pos`,
   `Kernel.IsHarrisRecurrent.tendsto_tvDist_pow_of_smallSet_pos`.
+
+## References
+
+* Heiko Gimperlein, Michael Oberguggenberger, *A pedestrian's approach to Bayesian methods for
+  inverse problems*, arXiv:2610.18468 (2026) (source licensed under CC BY 4.0).
 -/
 @[expose] public section
 noncomputable section
@@ -106,11 +111,11 @@ theorem visitCount_eq_top_iff {A : Set E} {ω : ℕ → E} :
     rw [ENNReal.toReal_natCast] at hmono; exact not_le_of_gt hK hmono
 
 private lemma succ_mod_ne_self {d : ℕ} (hd : 2 ≤ d) (i : Fin d) :
-    (⟨(i.1 + 1) % d, Nat.mod_lt _ (by omega)⟩ : Fin d) ≠ i := by
-  intro heq; have hval : (i.1 + 1) % d = i.1 := congrArg Fin.val heq
-  by_cases hlt : i.1 + 1 < d
+    (⟨(i.val + 1) % d, Nat.mod_lt _ (by omega)⟩ : Fin d) ≠ i := by
+  intro heq; have hval : (i.val + 1) % d = i.val := congrArg Fin.val heq
+  by_cases hlt : i.val + 1 < d
   · rw [Nat.mod_eq_of_lt hlt] at hval; omega
-  · rw [show i.1 + 1 = d by have := i.2; omega, Nat.mod_self] at hval; omega
+  · rw [show i.val + 1 = d by have := i.isLt; omega, Nat.mod_self] at hval; omega
 end VisitCountPure
 
 section Foundations
@@ -205,19 +210,19 @@ def IsPeriodic (κ : Kernel E E) : Prop :=
   ∃ d : ℕ, ∃ hd : 2 ≤ d, ∃ S : Fin d → Set E,
     (∀ i, MeasurableSet (S i)) ∧ (∀ i, (S i).Nonempty) ∧
       Pairwise (fun i j ↦ Disjoint (S i) (S j)) ∧
-      ∀ (i : Fin d), ∀ x ∈ S i, κ x (S ⟨(i.1 + 1) % d, Nat.mod_lt _ (by omega)⟩) = 1
+      ∀ (i : Fin d), ∀ x ∈ S i, κ x (S ⟨(i.val + 1) % d, Nat.mod_lt _ (by omega)⟩) = 1
 
 theorem isPeriodic_def (κ : Kernel E E) :
     κ.IsPeriodic = (∃ d : ℕ, ∃ hd : 2 ≤ d, ∃ S : Fin d → Set E,
       (∀ i, MeasurableSet (S i)) ∧ (∀ i, (S i).Nonempty) ∧
         Pairwise (fun i j ↦ Disjoint (S i) (S j)) ∧
-        ∀ (i : Fin d), ∀ x ∈ S i, κ x (S ⟨(i.1 + 1) % d, Nat.mod_lt _ (by omega)⟩) = 1) := rfl
+        ∀ (i : Fin d), ∀ x ∈ S i, κ x (S ⟨(i.val + 1) % d, Nat.mod_lt _ (by omega)⟩) = 1) := rfl
 
 @[simp, grind =] theorem isPeriodic_iff {κ : Kernel E E} :
     κ.IsPeriodic ↔ ∃ d : ℕ, ∃ hd : 2 ≤ d, ∃ S : Fin d → Set E,
       (∀ i, MeasurableSet (S i)) ∧ (∀ i, (S i).Nonempty) ∧
         Pairwise (fun i j ↦ Disjoint (S i) (S j)) ∧
-        ∀ (i : Fin d), ∀ x ∈ S i, κ x (S ⟨(i.1 + 1) % d, Nat.mod_lt _ (by omega)⟩) = 1 := Iff.rfl
+        ∀ (i : Fin d), ∀ x ∈ S i, κ x (S ⟨(i.val + 1) % d, Nat.mod_lt _ (by omega)⟩) = 1 := Iff.rfl
 
 /-- **General-state-space aperiodicity**: absence of a nontrivial deterministic cyclic partition. -/
 def IsAperiodicGeneral (κ : Kernel E E) : Prop := ¬ κ.IsPeriodic
@@ -235,18 +240,18 @@ private lemma measure_eq_inter_of_compl_null (μ : Measure E) {C S : Set E}
 
 private lemma pow_apply_cycle_eq_one {κ : Kernel E E} [IsMarkovKernel κ] {d : ℕ} (hd : 2 ≤ d)
     {S : Fin d → Set E} (hS_meas : ∀ i, MeasurableSet (S i))
-    (hstep : ∀ (i : Fin d), ∀ x ∈ S i, κ x (S ⟨(i.1 + 1) % d, Nat.mod_lt _ (by omega)⟩) = 1) :
+    (hstep : ∀ (i : Fin d), ∀ x ∈ S i, κ x (S ⟨(i.val + 1) % d, Nat.mod_lt _ (by omega)⟩) = 1) :
     ∀ (n : ℕ) (i : Fin d), ∀ x ∈ S i,
-      (κ ^ n) x (S ⟨(i.1 + n) % d, Nat.mod_lt _ (by omega)⟩) = 1
+      (κ ^ n) x (S ⟨(i.val + n) % d, Nat.mod_lt _ (by omega)⟩) = 1
   | 0, i, x, hx => by
-    rw [(by ext; simp [Nat.mod_eq_of_lt i.2] :
-        (⟨(i.1 + 0) % d, Nat.mod_lt _ (by omega)⟩ : Fin d) = i),
+    rw [(by ext; simp [Nat.mod_eq_of_lt i.isLt] :
+        (⟨(i.val + 0) % d, Nat.mod_lt _ (by omega)⟩ : Fin d) = i),
       pow_zero, Kernel.one_def, Kernel.id_apply, Measure.dirac_apply' x (hS_meas i),
       indicator_of_mem hx, Pi.one_apply]
   | n + 1, i, x, hx => by
-    let i₁ : Fin d := ⟨(i.1 + 1) % d, Nat.mod_lt _ (by omega)⟩
-    let i₂ : Fin d := ⟨(i.1 + (n + 1)) % d, Nat.mod_lt _ (by omega)⟩
-    have hi₂ : (⟨(i₁.1 + n) % d, Nat.mod_lt _ (by omega)⟩ : Fin d) = i₂ := by
+    let i₁ : Fin d := ⟨(i.val + 1) % d, Nat.mod_lt _ (by omega)⟩
+    let i₂ : Fin d := ⟨(i.val + (n + 1)) % d, Nat.mod_lt _ (by omega)⟩
+    have hi₂ : (⟨(i₁.val + n) % d, Nat.mod_lt _ (by omega)⟩ : Fin d) = i₂ := by
       ext; dsimp only [i₁, i₂]; rw [Nat.mod_add_mod]; congr 1; omega
     change (κ ^ (n + 1)) x (S i₂) = 1
     rw [Kernel.pow_add κ n 1, pow_one, Kernel.comp_apply' _ _ _ (hS_meas i₂)]
@@ -261,7 +266,7 @@ theorem isAperiodicGeneral_of_forall_singleton_pos
     {κ : Kernel E E} [IsMarkovKernel κ] (hdiag : ∀ x : E, 0 < κ x {x}) :
     κ.IsAperiodicGeneral := by
   rintro ⟨d, hd, S, hS_meas, hS_ne, hdisj, hstep⟩; let i₀ : Fin d := ⟨0, by omega⟩
-  obtain ⟨x, hx⟩ := hS_ne i₀; let i₁ : Fin d := ⟨(i₀.1 + 1) % d, Nat.mod_lt _ (by omega)⟩
+  obtain ⟨x, hx⟩ := hS_ne i₀; let i₁ : Fin d := ⟨(i₀.val + 1) % d, Nat.mod_lt _ (by omega)⟩
   exact (hdiag x).ne' (measure_mono_null
     (singleton_subset_iff.mpr (Set.disjoint_left.mp (hdisj (succ_mod_ne_self hd i₀).symm) hx))
     ((prob_compl_eq_zero_iff (hS_meas i₁)).mpr (hstep i₀ x hx)))
@@ -274,12 +279,12 @@ theorem isAperiodicGeneral_of_smallSet_pos {κ : Kernel E E} [IsMarkovKernel κ]
     (hacc : ∀ x : E, ∃ n : ℕ, 0 < (κ ^ n) x C) : κ.IsAperiodicGeneral := by
   have := hmin.isProbabilityMeasure; rintro ⟨d, hd, S, hS_meas, hS_ne, hdisj, hstep⟩
   let i₀ : Fin d := ⟨0, by omega⟩; obtain ⟨x₀, hx₀⟩ := hS_ne i₀; obtain ⟨n, hn⟩ := hacc x₀
-  let i_n : Fin d := ⟨(i₀.1 + n) % d, Nat.mod_lt _ (by omega)⟩
+  let i_n : Fin d := ⟨(i₀.val + n) % d, Nat.mod_lt _ (by omega)⟩
   have hCS_pos : 0 < (κ ^ n) x₀ (C ∩ S i_n) := by
     rwa [← measure_eq_inter_of_compl_null _ hC (hS_meas i_n) ((prob_compl_eq_zero_iff
       (hS_meas i_n)).mpr (pow_apply_cycle_eq_one hd hS_meas hstep n i₀ x₀ hx₀))]
   obtain ⟨y, hyC, hyS⟩ := nonempty_of_measure_ne_zero hCS_pos.ne'
-  let j : Fin d := ⟨(i_n.1 + 1) % d, Nat.mod_lt _ (by omega)⟩; have hν_compl : ν (S j)ᶜ = 0 := by
+  let j : Fin d := ⟨(i_n.val + 1) % d, Nat.mod_lt _ (by omega)⟩; have hν_compl : ν (S j)ᶜ = 0 := by
     have hle := hmin.le_apply hyC (hS_meas j).compl
     rw [(prob_compl_eq_zero_iff (hS_meas j)).mpr (hstep i_n y hyS),
       nonpos_iff_eq_zero, mul_eq_zero] at hle
@@ -287,7 +292,7 @@ theorem isAperiodicGeneral_of_smallSet_pos {κ : Kernel E E} [IsMarkovKernel κ]
   have hCSj_pos : 0 < ν (C ∩ S j) := by
     rwa [← measure_eq_inter_of_compl_null _ hC (hS_meas j) hν_compl]
   obtain ⟨z, hzC, hzS⟩ := nonempty_of_measure_ne_zero hCSj_pos.ne'
-  let j₁ : Fin d := ⟨(j.1 + 1) % d, Nat.mod_lt _ (by omega)⟩
+  let j₁ : Fin d := ⟨(j.val + 1) % d, Nat.mod_lt _ (by omega)⟩
   exact ((ENNReal.mul_pos (ENNReal.ofReal_pos.mpr hδ).ne'
     (((prob_compl_eq_zero_iff (hS_meas j)).mp hν_compl).symm ▸ one_ne_zero)).trans_le
     (hmin.le_apply hzC (hS_meas j))).ne'
@@ -448,7 +453,7 @@ theorem IsHarrisRecurrent.markovChainLaw_dirac_eq_one_of_shift_invariant
       exact (prob_compl_eq_zero_iff hS).mpr hπS
     exact (prob_compl_eq_zero_iff hG_meas).mp
       (ae_iff.mp <| hae.mono fun _ hx ↦ (prob_compl_eq_zero_iff hS).mp hx)
-  let τ : (ℕ → E) → WithTop ℕ := hittingAfter (fun n (ω : ℕ → E) ↦ ω n) G 0
+  let τ : (ℕ → E) → WithTop ℕ := fun ω ↦ Function.hittingAfter (fun n ↦ ω n) G 0
   have hτ : IsStoppingTime (Filtration.piLE (X := fun _ : ℕ ↦ E)) τ :=
     Filtration.adapted_piLE.isStoppingTime_hittingAfter hG_meas
   have hhit_one : markovChainLaw (Measure.dirac x₀) κ {ω : ℕ → E | τ ω ≠ ⊤} = 1 := by
@@ -456,7 +461,7 @@ theorem IsHarrisRecurrent.markovChainLaw_dirac_eq_one_of_shift_invariant
       (hπG_one ▸ zero_lt_one)).symm.trans_le (measure_mono fun ω hω ↦ ?_))
     obtain ⟨n, _, hnG⟩ := (Filter.frequently_atTop.mp hω) 0
     exact ne_top_of_le_ne_top WithTop.coe_ne_top
-      (hittingAfter_le_iff.mpr ⟨n, ⟨Nat.zero_le n, le_rfl⟩, hnG⟩)
+      (Function.hittingAfter_le_iff.mpr ⟨n, ⟨Nat.zero_le n, le_rfl⟩, hnG⟩)
   have h_eq : ({ω : ℕ → E | τ ω ≠ ⊤} ∩ S) =
       ({ω : ℕ → E | τ ω ≠ ⊤} ∩ stoppedValue (fun n ↦ (shift E)^[n]) τ ⁻¹' S) := by
     ext ω; simp only [mem_inter_iff, mem_ofPred_eq, mem_preimage, stoppedValue]
@@ -473,7 +478,7 @@ theorem IsHarrisRecurrent.markovChainLaw_dirac_eq_one_of_shift_invariant
     (Measure.dirac x₀) κ hτ MeasurableSet.univ hS
   rw [setLIntegral_congr_fun (MeasurableSet.univ.inter hfin_m) (fun ω ⟨_, hfin⟩ ↦
       (by rw [stoppedValue, ← Kernel.markovChainKernel_apply]
-          exact hittingAfter_mem_set_of_ne_top hfin :
+          exact Function.hittingAfter_mem_of_ne_top hfin :
         markovChainLaw (Measure.dirac (stoppedValue (fun n x ↦ x n) τ ω)) κ S = 1)),
     MeasureTheory.setLIntegral_const, univ_inter, hhit_one, one_mul] at hsm
   exact le_antisymm prob_le_one ((hsm.symm.trans (congrArg _ h_eq.symm)).le.trans
@@ -699,7 +704,7 @@ end TotalVariationIntegralLift
 section NummelinOreyPure
 
 private abbrev splitHitAux (S : Type*) : (ℕ → S × Bool) → WithTop ℕ :=
-  hittingAfter (fun n (w : ℕ → S × Bool) ↦ (w n).2) {true} 0
+  fun w ↦ Function.hittingAfter (fun n ↦ (w n).2) {true} 0
 
 private lemma lt_splitRegenTime_iff_forall_false {S : Type*} {ω : ℕ → S × Bool} {r : ℕ} :
     (r : WithTop ℕ) < splitRegenTime ω ↔ ∀ j < r, (ω j).2 = false := by
@@ -707,7 +712,7 @@ private lemma lt_splitRegenTime_iff_forall_false {S : Type*} {ω : ℕ → S × 
   cases hm : splitHitAux S ω with
   | top =>
     refine ⟨fun _ j _ ↦ Classical.byContradiction fun hnf ↦ ?_, fun _ ↦ WithTop.coe_lt_top r⟩
-    have hle : splitHitAux S ω ≤ (j : WithTop ℕ) := hittingAfter_le_iff.mpr
+    have hle : splitHitAux S ω ≤ (j : WithTop ℕ) := Function.hittingAfter_le_iff.mpr
       ⟨j, ⟨Nat.zero_le j, le_rfl⟩, Bool.eq_true_of_not_eq_false hnf⟩
     exact WithTop.coe_ne_top (top_unique (hm ▸ hle))
   | coe m =>
@@ -715,13 +720,13 @@ private lemma lt_splitRegenTime_iff_forall_false {S : Type*} {ω : ℕ → S × 
       WithTop.coe_lt_coe.trans Nat.lt_succ_iff
     change (r : WithTop ℕ) < (m : WithTop ℕ) + 1 ↔ _; rw [hlt_iff]
     refine ⟨fun hrm j hj ↦ Classical.byContradiction fun hnf ↦ ?_, fun hall ↦ ?_⟩
-    · have hle : splitHitAux S ω ≤ (j : WithTop ℕ) := hittingAfter_le_iff.mpr
+    · have hle : splitHitAux S ω ≤ (j : WithTop ℕ) := Function.hittingAfter_le_iff.mpr
         ⟨j, ⟨Nat.zero_le j, le_rfl⟩, Bool.eq_true_of_not_eq_false hnf⟩
       rw [hm] at hle; have := (WithTop.coe_le_coe (a := j) (b := m)).mp hle; omega
     · by_contra hgt; have hne : splitHitAux S ω ≠ ⊤ := hm ▸ WithTop.coe_ne_top
       have hu : (splitHitAux S ω).untopA = m := by rw [hm]; rfl
       exact Bool.false_ne_true ((hall m (by omega)).symm.trans
-        (mem_singleton_iff.mp (hu ▸ hittingAfter_mem_set_of_ne_top hne)))
+        (mem_singleton_iff.mp (hu ▸ Function.hittingAfter_mem_of_ne_top hne)))
 
 private lemma splitRegenTime_eq_top_iff_forall_false {S : Type*} {ω : ℕ → S × Bool} :
     splitRegenTime ω = ⊤ ↔ ∀ n : ℕ, (ω n).2 = false := by
@@ -823,8 +828,8 @@ theorem setGcd_nummelinGapLaw_eq_one_of_pos {κ : Kernel E E} [IsMarkovKernel κ
         rw [← Measure.map_apply (measurable_pi_apply 0) htrue_m, markovChainLaw_map_eval_zero]
     _ ≤ P_ν {ω | (splitRegenTime ω).untopD 0 ∈ ({1} : Set ℕ)} := measure_mono fun ω hω ↦ by
         have hhit : splitHitAux E ω = 0 :=
-          le_antisymm (hittingAfter_le_iff.mpr ⟨0, ⟨le_rfl, le_rfl⟩, hω.2⟩) bot_le
-        simp [splitRegenTime_def, show hittingAfter (fun n (w : ℕ → E × Bool) ↦ (w n).2) {true} 0 ω
+          le_antisymm (Function.hittingAfter_le_iff.mpr ⟨0, ⟨le_rfl, le_rfl⟩, hω.2⟩) bot_le
+        simp [splitRegenTime_def, show Function.hittingAfter (fun n ↦ (ω n).2) {true} 0
           = splitHitAux E ω from rfl, hhit]
 
 private lemma stationary_split_atom_prob {κ : Kernel E E} [IsMarkovKernel κ]
@@ -850,7 +855,7 @@ private lemma markovChainLaw_atom_inter_shift_succ {κ : Kernel E E} {C : Set E}
   set K := nummelinSplitKernel κ hC δ ν hmin; set P := markovChainLaw μ₀ K
   have hH_amb : MeasurableSet H := Filtration.le _ m _ hH
   rw [Filtration.piLE_eq_comap_prefix] at hH; obtain ⟨A, hA, rfl⟩ := hH
-  set H' : Set (ℕ → E × Bool) := (fun (x : ℕ → E × Bool) (i : Fin (m + 1)) ↦ x i.1) ⁻¹' A
+  set H' : Set (ℕ → E × Bool) := (fun (x : ℕ → E × Bool) (i : Fin (m + 1)) ↦ x i.val) ⁻¹' A
   have hcomp_eq : K ∘ₘ ((P.restrict H').map fun ω ↦ ω m) = P H' • nummelinLiftMeasure ν hC δ :=
     Measure.ext fun D hD ↦ by
       rw [Measure.bind_apply hD K.aemeasurable,
@@ -1006,7 +1011,7 @@ private lemma nummelin_regen_never_zero {κ : Kernel E E} [IsMarkovKernel κ]
     set P₀ := markovChainLaw (nummelinLiftMeasure (Measure.dirac x₀) hC δ) K
     have hadapt_fst : Adapted (Filtration.piLE (X := fun _ : ℕ ↦ E × Bool)) (fun n w ↦ (w n).1) :=
       fun n ↦ measurable_fst.comp (Filtration.adapted_piLE (X := fun _ : ℕ ↦ E × Bool) n)
-    let τZ := hittingAfter (fun n (w : ℕ → E × Bool) ↦ (w n).1) Z 0
+    let τZ := fun w : ℕ → E × Bool ↦ Function.hittingAfter (fun n ↦ (w n).1) Z 0
     have hτZ := hadapt_fst.isStoppingTime_hittingAfter (n := 0) hZ_meas
     have hhitZ : P₀ {ω | τZ ω ≠ ⊤} = 1 := by
       have hmap_f : P₀ (proj_fst ⁻¹' {w : ℕ → E | ∃ᶠ n in atTop, w n ∈ Z}) = 1 := by
@@ -1016,14 +1021,14 @@ private lemma nummelin_regen_never_zero {κ : Kernel E E} [IsMarkovKernel κ]
       refine le_antisymm prob_le_one (hmap_f.symm.trans_le (measure_mono fun ω hω ↦ ?_))
       obtain ⟨n, _, hnZ⟩ := (Filter.frequently_atTop.mp hω) 0
       exact ne_top_of_le_ne_top WithTop.coe_ne_top
-        (hittingAfter_le_iff.mpr ⟨n, ⟨Nat.zero_le n, le_rfl⟩, hnZ⟩)
+        (Function.hittingAfter_le_iff.mpr ⟨n, ⟨Nat.zero_le n, le_rfl⟩, hnZ⟩)
     have hsm := Measure.markovChainLaw_inter_preimage_stoppedValue_shift_iterate
       (nummelinLiftMeasure (Measure.dirac x₀) hC δ) K hτZ MeasurableSet.univ hEn_meas
     have hfin_m : MeasurableSet {ω | τZ ω ≠ ⊤} :=
       (measurableSet_singleton ⊤).compl.preimage hτZ.measurable'
     rw [setLIntegral_congr_fun (MeasurableSet.univ.inter hfin_m) (fun ω ⟨_, hfin⟩ ↦
         (by rw [stoppedValue, ← Kernel.markovChainKernel_apply]
-            exact hK_zero (ω (τZ ω).untopA).1 (hittingAfter_mem_set_of_ne_top hfin)
+            exact hK_zero (ω (τZ ω).untopA).1 (Function.hittingAfter_mem_of_ne_top hfin)
               (ω (τZ ω).untopA).2 :
           markovChainLaw (Measure.dirac (stoppedValue (fun n x ↦ x n) τZ ω)) K E_never = 0)),
       lintegral_zero, univ_inter] at hsm
@@ -1153,7 +1158,7 @@ private lemma nummelin_first_hit_decomp {κ : Kernel E E} {C : Set E} (hC : Meas
   have hHk_pi (k : ℕ) : MeasurableSet[Filtration.piLE k] (Hk k) :=
     hhitE_st.measurableSet_eq_of_countable k
   have hHk_true (k : ℕ) : ∀ ω ∈ Hk k, (ω k).2 = true := fun ω hω ↦ by
-    have hm := hittingAfter_mem_set_of_ne_top (hω ▸ WithTop.coe_ne_top : splitHitAux E ω ≠ ⊤)
+    have hm := Function.hittingAfter_mem_of_ne_top (hω ▸ WithTop.coe_ne_top : splitHitAux E ω ≠ ⊤)
     have hu : (splitHitAux E ω).untopA = k := by rw [show splitHitAux E ω = k from hω]; rfl
     exact mem_singleton_iff.mp (hu ▸ hm)
   have hpart : {ω : ℕ → E × Bool | (ω m).2 = true} =
@@ -1161,7 +1166,7 @@ private lemma nummelin_first_hit_decomp {κ : Kernel E E} {C : Set E} (hC : Meas
     ext ω; simp only [mem_ofPred_eq, mem_iUnion, Finset.mem_range, mem_inter_iff]
     refine ⟨fun htm ↦ ?_, fun ⟨_, _, _, htm⟩ ↦ htm⟩
     have hle : splitHitAux E ω ≤ (m : WithTop ℕ) :=
-      hittingAfter_le_iff.mpr ⟨m, ⟨Nat.zero_le m, le_rfl⟩, htm⟩
+      Function.hittingAfter_le_iff.mpr ⟨m, ⟨Nat.zero_le m, le_rfl⟩, htm⟩
     obtain ⟨k, hk⟩ := WithTop.ne_top_iff_exists.mp (ne_top_of_le_ne_top WithTop.coe_ne_top hle)
     exact ⟨k, Nat.lt_succ_of_le (WithTop.coe_le_coe.mp (hk ▸ hle)), hk.symm, htm⟩
   have hdisj : Set.PairwiseDisjoint (↑(Finset.range (m + 1)) : Set ℕ)

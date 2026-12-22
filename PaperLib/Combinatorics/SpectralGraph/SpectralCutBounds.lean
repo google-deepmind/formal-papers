@@ -69,6 +69,11 @@ equality characterization, and concrete `[Nontrivial]` sharp and non-sharp witne
   `SimpleGraph.sum_indicator_eq_zero_of_cheeger_eq`,
   `SimpleGraph.sum_compl_indicator_eq_zero_of_cheeger_eq`.
 - Concrete witnesses on `K_3` and `C_4`.
+
+## References
+
+* Catherine Babecki, Rekha R. Thomas, *Graphical Designs and Gale Duality*, arXiv:2204.01873
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1265,12 +1270,12 @@ theorem eigenvalues₀_normAdjMatrix_cycleGraph_four :
   let B : OrthonormalBasis (Fin (Fintype.card (Fin 4))) ℝ (EuclideanSpace ℝ (Fin 4)) :=
     B4.reindex (finCongr (Fintype.card_fin 4).symm)
   let lam : Fin (Fintype.card (Fin 4)) → ℝ :=
-    fun i ↦ if i.1 = 0 then 1 else if i.1 = 3 then -1 else 0
+    fun i ↦ if i.val = 0 then 1 else if i.val = 3 then -1 else 0
   have hlam : Antitone lam := by
     intro i j hij
-    have hij' : i.1 ≤ j.1 := hij
-    have hi_lt : i.1 < 4 := i.isLt.trans_eq (Fintype.card_fin 4)
-    have hj_lt : j.1 < 4 := j.isLt.trans_eq (Fintype.card_fin 4)
+    have hij' : i.val ≤ j.val := hij
+    have hi_lt : i.val < 4 := i.isLt.trans_eq (Fintype.card_fin 4)
+    have hj_lt : j.val < 4 := j.isLt.trans_eq (Fintype.card_fin 4)
     dsimp only [lam]
     split_ifs <;> norm_num <;> omega
   have hvec : ∀ j : Fin 4,

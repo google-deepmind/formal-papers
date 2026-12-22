@@ -59,6 +59,12 @@ bases, Zaslavsky's acyclic switching lemma, and concrete witnesses on `pathGraph
 - **Concrete witnesses**:
   `SimpleGraph.SignedGraph.not_forall_isMainEigenvalue_signedSwitch_pathGraph_two`,
   `SimpleGraph.SignedGraph.forall_isMainEigenvalue_signedSwitch_pathGraph_five`.
+
+## References
+
+* Saieed Akbari, Hitesh Kumar, Bojan Mohar, Shivaramakrishna Pragada, *The switching conjecture
+  for main eigenvalues is asymptotically true*, arXiv:2609.27046 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -338,12 +344,12 @@ theorem mem_euclideanEigenspace_iff (S : SignedGraph V) [Fintype V] [DecidableEq
 noncomputable def eigenspaceEquivEuclideanEigenspace (S : SignedGraph V) [Fintype V]
     [DecidableEq V] (μ : ℝ) :
     S.eigenspace μ ≃ₗ[ℝ] S.euclideanEigenspace μ where
-  toFun x := ⟨WithLp.toLp 2 x.1, (S.mem_euclideanEigenspace_iff μ _).mpr
-    ((S.mem_eigenspace_iff μ x.1).mp x.2)⟩
+  toFun x := ⟨WithLp.toLp 2 x.val, (S.mem_euclideanEigenspace_iff μ _).mpr
+    ((S.mem_eigenspace_iff μ x.val).mp x.property)⟩
   map_add' _ _ := Subtype.ext rfl
   map_smul' _ _ := Subtype.ext rfl
-  invFun y := ⟨y.1.ofLp, (S.mem_eigenspace_iff μ _).mpr
-    ((S.mem_euclideanEigenspace_iff μ y.1).mp y.2)⟩
+  invFun y := ⟨y.val.ofLp, (S.mem_eigenspace_iff μ _).mpr
+    ((S.mem_euclideanEigenspace_iff μ y.val).mp y.property)⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext (WithLp.ofLp_injective 2 rfl)
 
@@ -534,7 +540,7 @@ theorem isMainEigenvalue_signedSwitch_iff (G : SimpleGraph V) [Fintype V] [Decid
 theorem exists_orthonormalBasis_eigenspace_isMainVec (S : SignedGraph V) [Fintype V] [DecidableEq V]
     {μ : ℝ} (hμ : S.IsMainEigenvalue μ) :
     ∃ b : OrthonormalBasis (Fin (S.eigenvalueMultiplicity μ)) ℝ (S.euclideanEigenspace μ),
-      ∀ j, ∑ v : V, (b j).1.ofLp v ≠ 0 := by
+      ∀ j, ∑ v : V, (b j).val.ofLp v ≠ 0 := by
   rcases hμ with ⟨x₀, hx₀mem, hx₀sum⟩
   let jE : EuclideanSpace ℝ V := WithLp.toLp 2 (fun _ : V ↦ (1 : ℝ))
   let E := S.euclideanEigenspace μ
@@ -582,22 +588,22 @@ theorem exists_orthonormalBasis_eigenspace_isMainVec (S : SignedGraph V) [Fintyp
   have horth_set : Orthonormal ℝ (({z0} : Set (Fin m)).domRestrict (fun _ ↦ e₀)) := by
     refine ⟨fun _ ↦ he₀_norm, fun {i j} hij ↦ ?_⟩
     exfalso
-    exact hij (Subtype.ext (i.2.trans j.2.symm))
+    exact hij (Subtype.ext (i.property.trans j.property.symm))
   obtain ⟨eBasis, heBasis_eq⟩ := horth_set.exists_orthonormalBasis_extension_of_card_eq (by
     rw [hm_eq, Fintype.card_fin])
   have heBasis0 : eBasis z0 = e₀ := heBasis_eq z0 (Set.mem_singleton z0)
-  have hinner_jE_eBasis : ∀ i : Fin m, i ≠ z0 → inner ℝ jE (eBasis i).1 = 0 := fun i hi ↦ by
-    have hi_e₀ : inner ℝ p (eBasis i).1 = 0 := by
+  have hinner_jE_eBasis : ∀ i : Fin m, i ≠ z0 → inner ℝ jE (eBasis i).val = 0 := fun i hi ↦ by
+    have hi_e₀ : inner ℝ p (eBasis i).val = 0 := by
       have hi_sub : inner ℝ e₀ (eBasis i) = 0 := by
         rw [← heBasis0]
         exact eBasis.orthonormal.2 hi.symm
       rw [Submodule.coe_inner] at hi_sub
-      change inner ℝ (‖p‖⁻¹ • p) (eBasis i).1 = 0 at hi_sub
+      change inner ℝ (‖p‖⁻¹ • p) (eBasis i).val = 0 at hi_sub
       rw [inner_smul_left, RCLike.conj_to_real] at hi_sub
       exact (mul_eq_zero.mp hi_sub).resolve_left (inv_ne_zero hnorm_pos.ne')
-    have hsub : inner ℝ (jE - p) (eBasis i).1 = 0 :=
-      E.starProjection_inner_eq_zero jE (eBasis i).1 (eBasis i).2
-    change inner ℝ (jE - p) (eBasis i).1 = 0 at hsub
+    have hsub : inner ℝ (jE - p) (eBasis i).val = 0 :=
+      E.starProjection_inner_eq_zero jE (eBasis i).val (eBasis i).property
+    change inner ℝ (jE - p) (eBasis i).val = 0 at hsub
     rw [inner_sub_left] at hsub
     linarith
   let rowV : Matrix (Fin 1) (Fin m) ℝ := Matrix.of fun _ _ ↦ (Real.sqrt m)⁻¹
@@ -627,12 +633,12 @@ theorem exists_orthonormalBasis_eigenspace_isMainVec (S : SignedGraph V) [Fintyp
       rw [sum_inner]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [inner_sum, Finset.sum_eq_single i]
-      · have hunit : inner ℝ (eBasis i).1 (eBasis i).1 = 1 := by
+      · have hunit : inner ℝ (eBasis i).val (eBasis i).val = 1 := by
           rw [← Submodule.coe_inner, real_inner_self_eq_norm_sq,
             eBasis.orthonormal.1 i, one_pow]
         rw [inner_smul_left, inner_smul_right, RCLike.conj_to_real, hunit, mul_one]
       · intro l _ hli
-        have hperp : inner ℝ (eBasis i).1 (eBasis l).1 = 0 := by
+        have hperp : inner ℝ (eBasis i).val (eBasis l).val = 0 := by
           rw [← Submodule.coe_inner]
           exact eBasis.orthonormal.2 hli.symm
         rw [inner_smul_left, inner_smul_right, RCLike.conj_to_real, hperp, mul_zero, mul_zero]
@@ -649,7 +655,7 @@ theorem exists_orthonormalBasis_eigenspace_isMainVec (S : SignedGraph V) [Fintyp
   refine ⟨yBasis, fun j ↦ ?_⟩
   have hyBasis_j : yBasis j = y j := by simp [yBasis, b0]
   rw [hyBasis_j]
-  have hsum_inner : ∑ v : V, (y j).1.ofLp v = inner ℝ jE (y j).1 := by
+  have hsum_inner : ∑ v : V, (y j).val.ofLp v = inner ℝ jE (y j).val := by
     simp [jE, PiLp.inner_apply]
   rw [hsum_inner]
   simp only [y, Submodule.coe_sum, Submodule.coe_smul, inner_sum, inner_smul_right]
@@ -673,14 +679,14 @@ theorem forall_isMainEigenvalue_iff_exists_orthonormalEigenbasis_isMainVec
   constructor
   · intro hall
     choose b hb_main using fun (μ : S.spec) ↦
-      S.exists_orthonormalBasis_eigenspace_isMainVec (hall μ.1 μ.2)
-    let ι := (μ : S.spec) × Fin (S.eigenvalueMultiplicity μ.1)
+      S.exists_orthonormalBasis_eigenspace_isMainVec (hall μ.val μ.property)
+    let ι := (μ : S.spec) × Fin (S.eigenvalueMultiplicity μ.val)
     have hcard : Fintype.card ι = Fintype.card V := by
       simp only [ι, Fintype.card_sigma, Fintype.card_fin]
       rw [Finset.sum_coe_sort S.spec (fun μ ↦ S.eigenvalueMultiplicity μ),
         S.sum_eigenvalueMultiplicity_spec]
     let e := Fintype.equivFinOfCardEq hcard
-    let vec : ι → EuclideanSpace ℝ V := fun ⟨μ, k⟩ ↦ (b μ k).1
+    let vec : ι → EuclideanSpace ℝ V := fun ⟨μ, k⟩ ↦ (b μ k).val
     have hvec_orth : Orthonormal ℝ vec := by
       refine ⟨fun ⟨μ, k⟩ ↦ (b μ).orthonormal.1 k, fun {p q} hpq ↦ ?_⟩
       rcases p with ⟨μ, k⟩; rcases q with ⟨ν, l⟩
@@ -689,7 +695,7 @@ theorem forall_isMainEigenvalue_iff_exists_orthonormalEigenbasis_isMainVec
         have hkl : k ≠ l := fun h ↦ hpq (by subst h; rfl)
         exact (b μ).orthonormal.2 hkl
       · exact (S.isOrtho_euclideanEigenspace (Subtype.coe_ne_coe.mpr hμν)).inner_eq
-          (b μ k).2 (b ν l).2
+          (b μ k).property (b ν l).property
     let f : Fin (Fintype.card V) → EuclideanSpace ℝ V := vec ∘ e.symm
     have hf_orth : Orthonormal ℝ f := hvec_orth.comp e.symm e.symm.injective
     let fb0 := basisOfLinearIndependentOfCardEqFinrank' f hf_orth.linearIndependent
@@ -697,11 +703,12 @@ theorem forall_isMainEigenvalue_iff_exists_orthonormalEigenbasis_isMainVec
     have hfb0_orth : Orthonormal ℝ fb0 := by rwa [coe_basisOfLinearIndependentOfCardEqFinrank']
     let fBasis : OrthonormalBasis (Fin (Fintype.card V)) ℝ (EuclideanSpace ℝ V) :=
       fb0.toOrthonormalBasis hfb0_orth
-    refine ⟨fBasis, fun j ↦ (e.symm j).1.1, fun j ↦ ?_⟩
+    refine ⟨fBasis, fun j ↦ (e.symm j).1.val, fun j ↦ ?_⟩
     have hfj : fBasis j = f j := by simp [fBasis, fb0]
     rw [hfj]
     refine ⟨?_, hb_main (e.symm j).1 (e.symm j).2⟩
-    exact (S.mem_euclideanEigenspace_iff (e.symm j).1.1 _).mp (b (e.symm j).1 (e.symm j).2).2
+    exact (S.mem_euclideanEigenspace_iff (e.symm j).1.val _).mp (b (e.symm j).1
+        (e.symm j).2).property
   · rintro ⟨b, lam, hb⟩ μ hμ
     obtain ⟨x, hxmem, hxne⟩ := S.exists_nonzero_eigenvector_of_mem_spec hμ
     let xE : EuclideanSpace ℝ V := WithLp.toLp 2 x
@@ -767,7 +774,7 @@ theorem IsAcyclic.exists_switchBy_toAllPos_eq {V : Type*} [Finite V] (S : Signed
     have hacyc' : S'.ground.IsAcyclic :=
       hacyc.embedding (SimpleGraph.Embedding.induce {w : V | w ≠ v})
     obtain ⟨s', hs'⟩ := ih S' hacyc' hcardV'
-    have hswitch : ∀ ⦃u w : V'⦄ (h : S.ground.Adj u.1 w.1), S.edgeSign h = s' u * s' w := by
+    have hswitch : ∀ ⦃u w : V'⦄ (h : S.ground.Adj u.val w.val), S.edgeSign h = s' u * s' w := by
       intro u w h
       have h' : S'.ground.Adj u w := h
       have hs'_apply := (ext_edgeSign_iff.mp hs').2 h' h'

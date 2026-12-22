@@ -37,6 +37,11 @@ with concrete witnesses on `C₀(ℕ, ℝ)` and `SchreierSpace 𝕜`.
 - Witnesses: `ZeroAtInftyContinuousMap.markushevichBasis_isAlmostGreedyWith_one`,
   `ZeroAtInftyContinuousMap.markushevichBasis_isSymmetricForLargestCoeffsWith_one`,
   `GreedyBasis.schreier_isAlmostGreedy`, `GreedyBasis.not_schreier_isAlmostGreedyWith_one`
+
+## References
+
+* Hung Viet Chu, *Performance of the Thresholding Greedy Algorithm with Larger Greedy Sums*,
+  arXiv:2205.00268 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

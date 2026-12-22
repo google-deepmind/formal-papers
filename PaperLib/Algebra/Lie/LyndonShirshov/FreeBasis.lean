@@ -64,6 +64,11 @@ associative Lyndon–Shirshov leading-word theorem:
   `FreeLieAlgebra.toMonoidAlgebra_injective`,
   `FreeLieAlgebra.isALSW_leadingWord_toMonoidAlgebra`,
   `FreeLieAlgebra.leadingCoeff_toMonoidAlgebra`.
+
+## References
+
+* Yuqun Chen, Yu Li, Qingyan Tang, *Gröbner-Shirshov bases for some Lie algebras*,
+  arXiv:1305.4546 (2013) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -371,7 +376,7 @@ theorem coeff_lie_eq_one_and_degLex_le {P Q : MonoidAlgebra R (FreeMonoid X)}
   have hPQ_one : (P * Q).coeff (y₁ * y₂) = 1 := by
     rw [MonoidAlgebra.coeff_mul_mul_of_uniqueMul huniq, hP1, hQ1, mul_one]
   refine ⟨?_, fun z hz ↦ ?_⟩
-  · rw [MonoidAlgebra.coeff_sub, Finsupp.coe_sub, Pi.sub_apply, hPQ_one, hQP_zero, sub_zero]
+  · rw [MonoidAlgebra.coeff_sub, FunLike.coe_sub, Pi.sub_apply, hPQ_one, hQP_zero, sub_zero]
   · rcases Finset.mem_union.mp (Finsupp.support_sub hz) with hz1 | hz2
     · obtain ⟨u, hu, v, hv, rfl⟩ :=
         Finset.mem_mul.mp (MonoidAlgebra.support_coeff_mul_subset P Q hz1)
@@ -454,7 +459,7 @@ theorem toMonoidAlgebra_word_ne_zero [Nontrivial R] {t : FreeMagma X} (ht : t.Is
     toMonoidAlgebra R (TauCeti.FreeLieAlgebra.word R t) ≠ 0 := by
   intro h0
   have h1 := coeff_toMonoidAlgebra_word_self R ht
-  rw [h0, MonoidAlgebra.coeff_zero, Finsupp.zero_apply] at h1
+  rw [h0, MonoidAlgebra.coeff_zero, zero_apply] at h1
   exact one_ne_zero h1.symm
 
 /-- Over a nontrivial ring `R`, the `DegLex` leading word of `toMonoidAlgebra R (word R t)` for a
@@ -592,8 +597,8 @@ private lemma linearCombination_coeff_max_degLex {ι R X : Type*} [CommRing R] [
   · have hsum_coeff : (Finsupp.linearCombination R v l).coeff (lead i₀) =
         ∑ i ∈ l.support, l i * (v i).coeff (lead i₀) := by
       rw [Finsupp.linearCombination_apply, Finsupp.sum, MonoidAlgebra.coeff_sum,
-        Finsupp.finsetSum_apply]
-      simp only [MonoidAlgebra.coeff_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+        sum_apply]
+      simp only [MonoidAlgebra.coeff_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     rw [hsum_coeff, Finset.sum_eq_single i₀]
     · rw [hlead_one i₀, mul_one]
     · intro i hi hne
@@ -608,8 +613,8 @@ private lemma linearCombination_coeff_max_degLex {ι R X : Type*} [CommRing R] [
   · intro z hz
     rw [Finsupp.linearCombination_apply, Finsupp.sum, MonoidAlgebra.coeff_sum] at hz
     have hcoeff_ne : (∑ i ∈ l.support, (l i • v i).coeff) z ≠ 0 := Finsupp.mem_support_iff.mp hz
-    rw [Finsupp.finsetSum_apply] at hcoeff_ne
-    simp only [MonoidAlgebra.coeff_smul, Finsupp.coe_smul, Pi.smul_apply,
+    rw [sum_apply] at hcoeff_ne
+    simp only [MonoidAlgebra.coeff_smul, FunLike.coe_smul, Pi.smul_apply,
       smul_eq_mul] at hcoeff_ne
     obtain ⟨i, hi, hi_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hcoeff_ne
     have hvi_ne : (v i).coeff z ≠ 0 := fun h0 ↦ hi_ne (by rw [h0, mul_zero])
@@ -621,22 +626,22 @@ for `w` ranging over associative Lyndon–Shirshov words are `R`-linearly indepe
 theorem linearIndependent_toMonoidAlgebra_lyndonShirshovWord (R : Type*) [CommRing R] (X : Type*)
     [LinearOrder X] :
     LinearIndependent R (fun w : {w : FreeMonoid X // FreeMonoid.IsALSW w} ↦
-      toMonoidAlgebra R (lyndonShirshovWord R w.1 w.2.ne_one)) := by
+      toMonoidAlgebra R (lyndonShirshovWord R w.val w.property.ne_one)) := by
   rw [linearIndependent_iff]
   intro l hl
   by_contra hl_ne
   obtain ⟨w₀, hw₀, hcoeff, _⟩ := linearCombination_coeff_max_degLex
     (v := fun w : {w : FreeMonoid X // FreeMonoid.IsALSW w} ↦
-      toMonoidAlgebra R (lyndonShirshovWord R w.1 w.2.ne_one))
+      toMonoidAlgebra R (lyndonShirshovWord R w.val w.property.ne_one))
     (lead := Subtype.val) Subtype.val_injective
-    (fun w ↦ coeff_toMonoidAlgebra_lyndonShirshovWord R w.2)
+    (fun w ↦ coeff_toMonoidAlgebra_lyndonShirshovWord R w.property)
     (fun w z hz ↦ by
       rw [lyndonShirshovWord_def] at hz
       simpa only [FreeMonoid.yield_stdBracket] using
         toDegLex_le_of_mem_support_toMonoidAlgebra_word R
-          (FreeMonoid.isNLSW_stdBracket w.2).isLexDescending hz)
+          (FreeMonoid.isNLSW_stdBracket w.property).isLexDescending hz)
     hl_ne
-  rw [hl, MonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hcoeff
+  rw [hl, MonoidAlgebra.coeff_zero, zero_apply] at hcoeff
   exact Finsupp.mem_support_iff.mp hw₀ hcoeff.symm
 
 /-- Over any commutative ring `R`, the Lyndon–Shirshov Lie elements
@@ -645,7 +650,7 @@ theorem linearIndependent_toMonoidAlgebra_lyndonShirshovWord (R : Type*) [CommRi
 theorem linearIndependent_lyndonShirshovWord (R : Type*) [CommRing R] (X : Type*)
     [LinearOrder X] :
     LinearIndependent R (fun w : {w : FreeMonoid X // FreeMonoid.IsALSW w} ↦
-      lyndonShirshovWord R w.1 w.2.ne_one) :=
+      lyndonShirshovWord R w.val w.property.ne_one) :=
   (linearIndependent_toMonoidAlgebra_lyndonShirshovWord R X).of_comp
     (toMonoidAlgebra R).toLinearMap
 
@@ -768,7 +773,7 @@ private lemma jacobiSpan_le_alswSpan (R : Type*) [CommRing R] {X : Type*} [Linea
     (A : Finset X) (n : ℕ) (a b : FreeMonoid X) :
     jacobiSpan R A n a b ≤ Submodule.span R (Set.range
       (fun w : {w : FreeMonoid X // FreeMonoid.IsALSW w} ↦
-        lyndonShirshovWord R w.1 w.2.ne_one)) := by
+        lyndonShirshovWord R w.val w.property.ne_one)) := by
   rw [jacobiSpan, Submodule.span_le]
   rintro _ ⟨w, hw, _, _, _, _, rfl⟩
   exact Submodule.subset_span ⟨⟨w, hw⟩, rfl⟩
@@ -1017,9 +1022,9 @@ private lemma jacobi_bracket_mem (R : Type*) [CommRing R] {X : Type*} [LinearOrd
 `lyndonShirshovWord R w hw.ne_one` (`IsALSW w`) span `FreeLieAlgebra R X` as an `R`-module. -/
 theorem span_range_lyndonShirshovWord (R : Type*) [CommRing R] (X : Type*) [LinearOrder X] :
     Submodule.span R (Set.range (fun w : {w : FreeMonoid X // FreeMonoid.IsALSW w} ↦
-      lyndonShirshovWord R w.1 w.2.ne_one)) = ⊤ := by
+      lyndonShirshovWord R w.val w.property.ne_one)) = ⊤ := by
   let P := Submodule.span R (Set.range (fun w : {w : FreeMonoid X // FreeMonoid.IsALSW w} ↦
-    lyndonShirshovWord R w.1 w.2.ne_one))
+    lyndonShirshovWord R w.val w.property.ne_one))
   have hlie (x : FreeLieAlgebra R X) (hx : x ∈ P) (y : FreeLieAlgebra R X) (hy : y ∈ P) :
       ⁅x, y⁆ ∈ P := by
     refine LinearMap.BilinMap.apply_apply_mem_of_mem_span P _ _
@@ -1065,18 +1070,19 @@ namespace FreeMagma
 `{w : FreeMonoid X // FreeMonoid.IsALSW w}`. -/
 def nlswEquivAlsw (X : Type*) [LinearOrder X] :
     {t : FreeMagma X // t.IsNLSW} ≃ {w : FreeMonoid X // FreeMonoid.IsALSW w} where
-  toFun t := ⟨t.1.yield, t.2.isALSW⟩
-  invFun w := ⟨FreeMonoid.stdBracket w.1 w.2.ne_one, FreeMonoid.isNLSW_stdBracket w.2⟩
-  left_inv t := Subtype.ext (FreeMonoid.eq_stdBracket_of_isNLSW t.2).symm
-  right_inv w := Subtype.ext (FreeMonoid.yield_stdBracket w.2.ne_one)
+  toFun t := ⟨t.val.yield, t.property.isALSW⟩
+  invFun w := ⟨FreeMonoid.stdBracket w.val w.property.ne_one, FreeMonoid.isNLSW_stdBracket
+      w.property⟩
+  left_inv t := Subtype.ext (FreeMonoid.eq_stdBracket_of_isNLSW t.property).symm
+  right_inv w := Subtype.ext (FreeMonoid.yield_stdBracket w.property.ne_one)
 
 @[simp] lemma nlswEquivAlsw_apply {X : Type*} [LinearOrder X]
     (t : {t : FreeMagma X // t.IsNLSW}) :
-    (nlswEquivAlsw X t).1 = t.1.yield := rfl
+    (nlswEquivAlsw X t).val = t.val.yield := rfl
 
 @[simp] lemma nlswEquivAlsw_symm_apply {X : Type*} [LinearOrder X]
     (w : {w : FreeMonoid X // FreeMonoid.IsALSW w}) :
-    ((nlswEquivAlsw X).symm w).1 = FreeMonoid.stdBracket w.1 w.2.ne_one := rfl
+    ((nlswEquivAlsw X).symm w).val = FreeMonoid.stdBracket w.val w.property.ne_one := rfl
 
 end FreeMagma
 
@@ -1101,7 +1107,7 @@ lemma lyndonShirshovBasis_def (R : Type*) [CommRing R] (X : Type*) [LinearOrder 
 
 @[simp] lemma lyndonShirshovBasis_apply {R : Type*} [CommRing R] {X : Type*} [LinearOrder X]
     (w : {w : FreeMonoid X // FreeMonoid.IsALSW w}) :
-    lyndonShirshovBasis R X w = lyndonShirshovWord R w.1 w.2.ne_one :=
+    lyndonShirshovBasis R X w = lyndonShirshovWord R w.val w.property.ne_one :=
   Module.Basis.mk_apply _ _ w
 
 /-- The non-associative Lyndon–Shirshov `R`-module basis of `FreeLieAlgebra R X` indexed by
@@ -1116,10 +1122,11 @@ lemma nlswBasis_def (R : Type*) [CommRing R] (X : Type*) [LinearOrder X] :
 
 @[simp] lemma nlswBasis_apply {R : Type*} [CommRing R] {X : Type*} [LinearOrder X]
     (t : {t : FreeMagma X // t.IsNLSW}) :
-    nlswBasis R X t = TauCeti.FreeLieAlgebra.word R t.1 := by
+    nlswBasis R X t = TauCeti.FreeLieAlgebra.word R t.val := by
   rw [nlswBasis_def, Module.Basis.reindex_apply, Equiv.symm_symm, lyndonShirshovBasis_apply]
-  change lyndonShirshovWord R t.1.yield t.2.isALSW.ne_one = TauCeti.FreeLieAlgebra.word R t.1
-  exact lyndonShirshovWord_yield_eq_word R t.2
+  change lyndonShirshovWord R t.val.yield t.property.isALSW.ne_one =
+      TauCeti.FreeLieAlgebra.word R t.val
+  exact lyndonShirshovWord_yield_eq_word R t.property
 
 /-- Over any commutative ring `R` and linearly ordered alphabet `X`, `FreeLieAlgebra R X` is a
 free `R`-module. -/
@@ -1131,7 +1138,7 @@ private lemma toMonoidAlgebra_linearCombination_repr {R X : Type*} [CommRing R] 
     (f : FreeLieAlgebra R X) :
     toMonoidAlgebra R f = Finsupp.linearCombination R
       (fun w : {w : FreeMonoid X // FreeMonoid.IsALSW w} ↦
-        toMonoidAlgebra R (lyndonShirshovWord R w.1 w.2.ne_one))
+        toMonoidAlgebra R (lyndonShirshovWord R w.val w.property.ne_one))
       ((lyndonShirshovBasis R X).repr f) := by
   conv_lhs => rw [← (lyndonShirshovBasis R X).linearCombination_repr f]
   simp only [Finsupp.linearCombination_apply, Finsupp.sum, map_sum, map_smul,
@@ -1169,20 +1176,20 @@ private lemma exists_leading_alsw_of_ne_zero {R X : Type*} [CommRing R] [LinearO
     {f : FreeLieAlgebra R X} (hf : f ≠ 0) :
     ∃ w₀ : {w : FreeMonoid X // FreeMonoid.IsALSW w},
       w₀ ∈ ((lyndonShirshovBasis R X).repr f).support ∧
-      (toMonoidAlgebra R f).coeff w₀.1 = (lyndonShirshovBasis R X).repr f w₀ ∧
-      ∀ z ∈ (toMonoidAlgebra R f).coeff.support, z ≤ w₀.1 := by
+      (toMonoidAlgebra R f).coeff w₀.val = (lyndonShirshovBasis R X).repr f w₀ ∧
+      ∀ z ∈ (toMonoidAlgebra R f).coeff.support, z ≤ w₀.val := by
   have hrepr_ne : (lyndonShirshovBasis R X).repr f ≠ 0 := fun h0 ↦
     hf ((lyndonShirshovBasis R X).repr.injective (h0.trans (map_zero _).symm))
   obtain ⟨w₀, hw₀, hcoeff, hmax⟩ := linearCombination_coeff_max_degLex
     (v := fun w : {w : FreeMonoid X // FreeMonoid.IsALSW w} ↦
-      toMonoidAlgebra R (lyndonShirshovWord R w.1 w.2.ne_one))
+      toMonoidAlgebra R (lyndonShirshovWord R w.val w.property.ne_one))
     (lead := Subtype.val) Subtype.val_injective
-    (fun w ↦ coeff_toMonoidAlgebra_lyndonShirshovWord R w.2)
+    (fun w ↦ coeff_toMonoidAlgebra_lyndonShirshovWord R w.property)
     (fun w z hz ↦ by
       rw [lyndonShirshovWord_def] at hz
       simpa only [FreeMonoid.yield_stdBracket] using
         toDegLex_le_of_mem_support_toMonoidAlgebra_word R
-          (FreeMonoid.isNLSW_stdBracket w.2).isLexDescending hz)
+          (FreeMonoid.isNLSW_stdBracket w.property).isLexDescending hz)
     hrepr_ne
   rw [← toMonoidAlgebra_linearCombination_repr] at hcoeff hmax
   refine ⟨w₀, hw₀, hcoeff, fun z hz ↦ ?_⟩
@@ -1203,11 +1210,11 @@ theorem isALSW_leadingWord_toMonoidAlgebra {R X : Type*} [CommRing R] [LinearOrd
     (hne : toMonoidAlgebra R f ≠ 0 := toMonoidAlgebra_ne_zero hf) :
     FreeMonoid.IsALSW ((toMonoidAlgebra R f).leadingWord hne) := by
   obtain ⟨w₀, hw₀, hcoeff, hmax⟩ := exists_leading_alsw_of_ne_zero hf
-  have hmem : w₀.1 ∈ (toMonoidAlgebra R f).coeff.support :=
+  have hmem : w₀.val ∈ (toMonoidAlgebra R f).coeff.support :=
     Finsupp.mem_support_iff.mpr (hcoeff ▸ Finsupp.mem_support_iff.mp hw₀)
-  have hlw : (toMonoidAlgebra R f).leadingWord hne = w₀.1 :=
+  have hlw : (toMonoidAlgebra R f).leadingWord hne = w₀.val :=
     (MonoidAlgebra.leadingWord_eq_iff hne).mpr ⟨hmem, hmax⟩
-  exact hlw ▸ w₀.2
+  exact hlw ▸ w₀.property
 
 /-- For any nonzero element `f : FreeLieAlgebra R X`, the `DegLex` leading coefficient of
 `toMonoidAlgebra R f` equals the coordinate of `f` at `(toMonoidAlgebra R f).leadingWord hne` in
@@ -1219,9 +1226,9 @@ theorem leadingCoeff_toMonoidAlgebra {R X : Type*} [CommRing R] [LinearOrder X]
       (lyndonShirshovBasis R X).repr f
         ⟨(toMonoidAlgebra R f).leadingWord hne, isALSW_leadingWord_toMonoidAlgebra hf hne⟩ := by
   obtain ⟨w₀, hw₀, hcoeff, hmax⟩ := exists_leading_alsw_of_ne_zero hf
-  have hmem : w₀.1 ∈ (toMonoidAlgebra R f).coeff.support :=
+  have hmem : w₀.val ∈ (toMonoidAlgebra R f).coeff.support :=
     Finsupp.mem_support_iff.mpr (hcoeff ▸ Finsupp.mem_support_iff.mp hw₀)
-  have hlw : (toMonoidAlgebra R f).leadingWord hne = w₀.1 :=
+  have hlw : (toMonoidAlgebra R f).leadingWord hne = w₀.val :=
     (MonoidAlgebra.leadingWord_eq_iff hne).mpr ⟨hmem, hmax⟩
   have hsub : (⟨(toMonoidAlgebra R f).leadingWord hne,
       isALSW_leadingWord_toMonoidAlgebra hf hne⟩ :
@@ -1272,7 +1279,7 @@ theorem leadingWord_witness_bool :
     simp [hne12]
   have hf_ne : f ≠ 0 := by
     intro h0
-    rw [h0, map_zero, Finsupp.zero_apply] at hrepr_w₂
+    rw [h0, map_zero, zero_apply] at hrepr_w₂
     omega
   have hne : toMonoidAlgebra ℤ f ≠ 0 := toMonoidAlgebra_ne_zero hf_ne
   have hw₁_lt : FreeMonoid.toDegLex w₁ < FreeMonoid.toDegLex w₂ := by
@@ -1294,7 +1301,7 @@ theorem leadingWord_witness_bool :
     rw [hf_eq, map_add, map_smul, map_smul]
   have hcoeff_w₂ : (toMonoidAlgebra ℤ f).coeff w₂ = 3 := by
     rw [hma_f, MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_smul, MonoidAlgebra.coeff_smul,
-      Finsupp.coe_add, Finsupp.coe_smul, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply,
+      FunLike.coe_add, FunLike.coe_smul, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
       Pi.smul_apply, smul_eq_mul, smul_eq_mul, hw₂_zero₁, mul_zero, zero_add,
       coeff_toMonoidAlgebra_lyndonShirshovWord ℤ hw₂, mul_one]
   have hlw : (toMonoidAlgebra ℤ f).leadingWord hne = w₂ := by
@@ -1384,7 +1391,7 @@ theorem jacobi_expansion_witness_fin3 :
     simp [hne]
   refine ⟨hjac, ?_, hrepr⟩
   intro h0
-  rw [h0, map_zero, Finsupp.zero_apply] at hrepr
+  rw [h0, map_zero, zero_apply] at hrepr
   exact one_ne_zero hrepr.symm
 
 /-- Concrete Shirshov special bracketing witness on `Bool` for `w = 1100`, `a = 1`, `u = 10`,

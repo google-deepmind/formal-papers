@@ -41,6 +41,11 @@ $0 < \alpha \le 1$ with a one-step linear delay term under standard Lean axioms:
    $z = e^{-i t}$, and zero-freeness of $(1 - b z)(1 - z)^\alpha - (a - 1) z$ on the closed unit
    disk $\{z \in \mathbb{C} \mid \|z\| \le 1\}$ throughout the stability region via Hurwitz's
    theorem.
+
+## References
+
+* Sachin Bhalekar, Janardhan Chevala, Prashant M. Gade, *Dynamical Analysis Of Fractional Order
+  Generalized Logistic Map*, arXiv:2409.07174 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

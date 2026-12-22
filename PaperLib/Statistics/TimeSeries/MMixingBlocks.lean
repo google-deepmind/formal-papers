@@ -30,6 +30,12 @@ together with its arbitrary-origin interval corollary and a nontrivial causal AR
 - `ProbabilityTheory.exists_nontrivial_mMixing_block_bound_witness`: concrete causal AR(1) witness
   on a `[Nontrivial]` probability space with strictly positive variance satisfying the uniform
   shifted $L^3(\mu)$ partial-sum bound.
+
+## References
+
+* Nadezhda Gribkova, Mengqi Wang, Ričardas Zitikis, *Fundamentals of non-parametric statistical
+  inference for integrated quantiles*, arXiv:2501.17722 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -212,9 +218,9 @@ private lemma rpow_half_mul_varrho_le {A C₀ : ℝ} {ϱ : ℕ → ℝ} (hA : 1 
 private lemma mMixing_block_sum_split {Ω : Type*} (X : ℤ → Ω → ℝ) (R N l : ℕ)
     (hl_lt_N : l < N) :
     let I_fin (j : Fin R) :=
-      Finset.Icc ((j.1 : ℤ) * (N : ℤ) + 1) (((j.1 : ℤ) + 1) * (N : ℤ) - (l : ℤ))
+      Finset.Icc ((j.val : ℤ) * (N : ℤ) + 1) (((j.val : ℤ) + 1) * (N : ℤ) - (l : ℤ))
     let G_fin (j : Fin R) :=
-      Finset.Icc (((j.1 : ℤ) + 1) * (N : ℤ) - (l : ℤ) + 1) (((j.1 : ℤ) + 1) * (N : ℤ))
+      Finset.Icc (((j.val : ℤ) + 1) * (N : ℤ) - (l : ℤ) + 1) (((j.val : ℤ) + 1) * (N : ℤ))
     ∀ ω : Ω, ∑ t ∈ Finset.Icc (1 : ℤ) (((R * N : ℕ) : ℤ)), X t ω =
       (∑ j : Fin R, ∑ t ∈ I_fin j, X t ω) + ∑ j : Fin R, ∑ t ∈ G_fin j, X t ω := by
   intro I_fin G_fin ω
@@ -222,23 +228,23 @@ private lemma mMixing_block_sum_split {Ω : Type*} (X : ℤ → Ω → ℝ) (R N
     Finset.Icc_eq_empty (by omega : ¬ (R : ℤ) * (N : ℤ) + 1 ≤ (R : ℤ) * (N : ℤ) + ((0 : ℕ) : ℤ)),
     Finset.sum_empty, add_zero, ← Finset.sum_attach (Finset.range R)]
   have hbij : ∑ x ∈ (Finset.range R).attach,
-      ∑ t ∈ Finset.Icc ((x.1 : ℤ) * (N : ℤ) + 1) (((x.1 : ℤ) + 1) * (N : ℤ)), X t ω =
+      ∑ t ∈ Finset.Icc ((x.val : ℤ) * (N : ℤ) + 1) (((x.val : ℤ) + 1) * (N : ℤ)), X t ω =
       ∑ j : Fin R,
-        ∑ t ∈ Finset.Icc ((j.1 : ℤ) * (N : ℤ) + 1) (((j.1 : ℤ) + 1) * (N : ℤ)), X t ω :=
-    Finset.sum_bij (fun x _ ↦ ⟨x.1, Finset.mem_range.mp x.2⟩) (fun _ _ ↦ Finset.mem_univ _)
+        ∑ t ∈ Finset.Icc ((j.val : ℤ) * (N : ℤ) + 1) (((j.val : ℤ) + 1) * (N : ℤ)), X t ω :=
+    Finset.sum_bij (fun x _ ↦ ⟨x.val, Finset.mem_range.mp x.property⟩) (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ h ↦ Subtype.ext (congrArg Fin.val h))
-      (fun j _ ↦ ⟨⟨j.1, Finset.mem_range.mpr j.2⟩, Finset.mem_attach _ _, rfl⟩) (fun _ _ ↦ rfl)
+      (fun j _ ↦ ⟨⟨j.val, Finset.mem_range.mpr j.isLt⟩, Finset.mem_attach _ _, rfl⟩) (fun _ _ ↦ rfl)
   rw [hbij, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   have hdisj : Disjoint (I_fin j) (G_fin j) := by
     rw [Finset.disjoint_left]; intro t htI htG
     simp only [I_fin, G_fin, Finset.mem_Icc] at htI htG; omega
   have hunion : I_fin j ∪ G_fin j =
-      Finset.Icc ((j.1 : ℤ) * (N : ℤ) + 1) (((j.1 : ℤ) + 1) * (N : ℤ)) := by
+      Finset.Icc ((j.val : ℤ) * (N : ℤ) + 1) (((j.val : ℤ) + 1) * (N : ℤ)) := by
     ext t; simp only [Finset.mem_union, I_fin, G_fin, Finset.mem_Icc]
     have : (l : ℤ) ≤ (N : ℤ) := by exact_mod_cast hl_lt_N.le
     have : (0 : ℤ) ≤ (l : ℤ) := Nat.cast_nonneg l
-    have : (j.1 : ℤ) * (N : ℤ) + 1 ≤ ((j.1 : ℤ) + 1) * (N : ℤ) - (l : ℤ) + 1 := by nlinarith
+    have : (j.val : ℤ) * (N : ℤ) + 1 ≤ ((j.val : ℤ) + 1) * (N : ℤ) - (l : ℤ) + 1 := by nlinarith
     omega
   rw [← Finset.sum_union hdisj, hunion]
 
@@ -277,29 +283,29 @@ private lemma mMixing_block_sum_unscaled_le.{u} {Ω : Type u} [MeasurableSpace �
       rw [Real.norm_of_nonneg (hfam.rate_nonneg hm),
         Real.norm_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg m) _)]; exact hC₀ m hm)
   have hcast_sub : ((N - l : ℕ) : ℤ) = (N : ℤ) - (l : ℤ) := Nat.cast_sub hl_lt_N.le
-  let I (j : Fin R) := Set.Icc ((j.1 : ℤ) * (N : ℤ) + 1) (((j.1 : ℤ) + 1) * (N : ℤ) - (l : ℤ))
+  let I (j : Fin R) := Set.Icc ((j.val : ℤ) * (N : ℤ) + 1) (((j.val : ℤ) + 1) * (N : ℤ) - (l : ℤ))
   let I_fin (j : Fin R) :=
-    Finset.Icc ((j.1 : ℤ) * (N : ℤ) + 1) (((j.1 : ℤ) + 1) * (N : ℤ) - (l : ℤ))
+    Finset.Icc ((j.val : ℤ) * (N : ℤ) + 1) (((j.val : ℤ) + 1) * (N : ℤ) - (l : ℤ))
   let G_fin (j : Fin R) :=
-    Finset.Icc (((j.1 : ℤ) + 1) * (N : ℤ) - (l : ℤ) + 1) (((j.1 : ℤ) + 1) * (N : ℤ))
+    Finset.Icc (((j.val : ℤ) + 1) * (N : ℤ) - (l : ℤ) + 1) (((j.val : ℤ) + 1) * (N : ℤ))
   have hI_conn : ∀ j : Fin R, (I j).Finite ∧ (I j).OrdConnected := fun _ ↦
     ⟨Set.finite_Icc _ _, Set.ordConnected_Icc⟩
   have hI_card : ∀ j : Fin R, (I_fin j).card = N - l := fun j ↦ by
     dsimp only [I_fin]; rw [Int.card_Icc]
-    rw [show (((j.1 : ℤ) + 1) * (N : ℤ) - (l : ℤ)) + 1 - ((j.1 : ℤ) * (N : ℤ) + 1) =
+    rw [show (((j.val : ℤ) + 1) * (N : ℤ) - (l : ℤ)) + 1 - ((j.val : ℤ) * (N : ℤ) + 1) =
       ((N - l : ℕ) : ℤ) by rw [hcast_sub]; ring, Int.toNat_natCast]
   have hG_card : ∀ j : Fin R, (G_fin j).card = l := fun j ↦ by
     dsimp only [G_fin]; rw [Int.card_Icc]
-    rw [show ((j.1 : ℤ) + 1) * (N : ℤ) + 1 - (((j.1 : ℤ) + 1) * (N : ℤ) - (l : ℤ) + 1) =
+    rw [show ((j.val : ℤ) + 1) * (N : ℤ) + 1 - (((j.val : ℤ) + 1) * (N : ℤ) - (l : ℤ) + 1) =
       (l : ℤ) by ring, Int.toNat_natCast]
   have hsep : Pairwise (fun i j : Fin R ↦ ((max l l : ℕ) : ℕ∞) < intSetDist (I i) (I j)) := by
     intro i j hij; rw [coe_lt_intSetDist_iff, max_self]; intro a ha b hb
     simp only [I, Set.mem_Icc] at ha hb
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hgt
-    · have : ((i.1 : ℤ) + 1) ≤ (j.1 : ℤ) := by exact_mod_cast hlt
+    · have : ((i.val : ℤ) + 1) ≤ (j.val : ℤ) := by exact_mod_cast hlt
       have : (l : ℤ) < b - a := by nlinarith [ha.2, hb.1]
       rw [← Int.natAbs_neg, neg_sub]; omega
-    · have : ((j.1 : ℤ) + 1) ≤ (i.1 : ℤ) := by exact_mod_cast hgt
+    · have : ((j.val : ℤ) + 1) ≤ (i.val : ℤ) := by exact_mod_cast hgt
       have : (l : ℤ) < a - b := by nlinarith [ha.1, hb.2]
       omega
   have hsum_split := mMixing_block_sum_split X R N l hl_lt_N
@@ -339,11 +345,11 @@ private lemma mMixing_block_sum_unscaled_le.{u} {Ω : Type u} [MeasurableSpace �
       (eLpNorm (fun ω ↦ ∑ t ∈ I_fin j, X t ω) (ENNReal.ofReal q) μ).toReal ≤
         (eLpNorm (fun ω ↦ ∑ t ∈ Finset.Icc (1 : ℤ) (N : ℤ), X t ω) (ENNReal.ofReal q) μ).toReal +
           (l : ℝ) * Mq := fun j ↦ by
-    rw [show I_fin j = Finset.Icc (((j.1 : ℤ) * (N : ℤ)) + 1)
-          (((j.1 : ℤ) * (N : ℤ)) + ((N - l : ℕ) : ℤ)) by
+    rw [show I_fin j = Finset.Icc (((j.val : ℤ) * (N : ℤ)) + 1)
+          (((j.val : ℤ) * (N : ℤ)) + ((N - l : ℕ) : ℤ)) by
         dsimp only [I_fin]; congr 1; rw [hcast_sub]; ring,
       congrArg ENNReal.toReal
-        (hX.eLpNorm_sum_Icc_add_eq (ENNReal.ofReal q) ((j.1 : ℤ) * (N : ℤ)) (N - l))]
+        (hX.eLpNorm_sum_Icc_add_eq (ENNReal.ofReal q) ((j.val : ℤ) * (N : ℤ)) (N - l))]
     let S_main := Finset.Icc (1 : ℤ) (N : ℤ)
     let S_tail := Finset.Icc (((N - l : ℕ) : ℤ) + 1) (N : ℤ)
     have hdiff_I : (fun ω ↦ ∑ t ∈ Finset.Icc (1 : ℤ) ((N - l : ℕ) : ℤ), X t ω) =

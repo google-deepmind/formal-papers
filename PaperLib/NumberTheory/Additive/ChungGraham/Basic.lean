@@ -50,6 +50,8 @@ results are proved under standard Lean axioms.
   Acta Arithmetica **70** (1995), doi:10.4064/aa-70-2-103-123.
 * Jean-Paul Allouche and Jeffrey Shallit, *Automatic Sequences: Theory, Applications,
   Generalizations*, Cambridge University Press (2003), doi:10.1017/cbo9780511546563.
+* Rob Burns, *Shifting Zeckendorf and Chung-Graham representations*, arXiv:2507.06162 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -691,9 +693,9 @@ theorem chungGraham_eq_iff {m n : ℕ} : chungGraham m = chungGraham n ↔ m = n
 representations `{a : ℕ →₀ ℕ // IsChungGrahamRep a}`. -/
 noncomputable def chungGrahamEquiv : ℕ ≃ {a : ℕ →₀ ℕ // IsChungGrahamRep a} where
   toFun n := ⟨chungGraham n, isChungGrahamRep_chungGraham n⟩
-  invFun a := chungGrahamEval a.1
+  invFun a := chungGrahamEval a.val
   left_inv := chungGrahamEval_chungGraham
-  right_inv a := Subtype.ext (chungGraham_chungGrahamEval a.2)
+  right_inv a := Subtype.ext (chungGraham_chungGrahamEval a.property)
 
 /-- Forward evaluation of `PaperLib.Nat.chungGrahamEquiv`. -/
 @[simp]
@@ -710,7 +712,7 @@ theorem coe_chungGrahamEquiv_apply (n : ℕ) :
 /-- Inverse evaluation of `PaperLib.Nat.chungGrahamEquiv`. -/
 @[simp]
 theorem chungGrahamEquiv_symm_apply (a : {a : ℕ →₀ ℕ // IsChungGrahamRep a}) :
-    chungGrahamEquiv.symm a = chungGrahamEval a.1 := by
+    chungGrahamEquiv.symm a = chungGrahamEval a.val := by
   rfl
 
 /-! ### Even-indexed digit accessor -/
@@ -788,22 +790,23 @@ private lemma isChungGrahamRep_single_zero_add_single_two {c₀ c₁ : ℕ} (hc�
     IsChungGrahamRep (Finsupp.single 0 c₀ + Finsupp.single 2 c₁) := by
   classical
   refine ⟨fun i ↦ ?_, fun i hi ↦ ?_, fun i j _ _ hai haj hij ↦ ?_⟩
-  · simp only [Finsupp.add_apply, Finsupp.single_apply]
+  · simp only [add_apply, Finsupp.single_apply]
     split_ifs <;> omega
-  · simp only [Finsupp.add_apply, Finsupp.single_apply]
+  · simp only [add_apply, Finsupp.single_apply]
     have hi0 : i ≠ 0 := by rintro rfl; exact absurd hi (by decide)
     have hi2 : i ≠ 2 := by rintro rfl; exact absurd hi (by decide)
-    simp [hi0.symm, hi2.symm]
-  · simp only [Finsupp.add_apply, Finsupp.single_apply] at hai haj
+    simp [hi0, hi2]
+  · simp only [add_apply, Finsupp.single_apply] at hai haj
     have hi_cases : i = 0 ∨ i = 2 := by
       by_contra! hne
-      simp [hne.1.symm, hne.2.symm] at hai
+      simp [hne.1, hne.2] at hai
     have hj_cases : j = 0 ∨ j = 2 := by
       by_contra! hne
-      simp [hne.1.symm, hne.2.symm] at haj
+      simp [hne.1, hne.2] at haj
     rcases hi_cases with rfl | rfl <;> rcases hj_cases with rfl | rfl
     · omega
-    · simp only [↓reduceIte, OfNat.zero_ne_ofNat, zero_add] at hai haj
+    · simp only [↓reduceIte, OfNat.zero_ne_ofNat, OfNat.ofNat_ne_zero, add_zero, zero_add]
+        at hai haj
       exact False.elim (hnot ⟨hai, haj⟩)
     · omega
     · omega
@@ -867,7 +870,7 @@ theorem cgDigit_small_values :
   refine ⟨cgDigit_zero, ?_⟩
   simp only [cgDigit_def, chungGraham_one, chungGraham_two, chungGraham_three,
     chungGraham_four, chungGraham_five, chungGraham_six, chungGraham_seven, chungGraham_eight,
-    Finsupp.add_apply, Finsupp.single_apply]
+    add_apply, Finsupp.single_apply]
   refine ⟨⟨by decide, fun r hr ↦ ?_⟩, ⟨by decide, fun r hr ↦ ?_⟩,
     ⟨by decide, by decide, fun r hr ↦ ?_⟩, ⟨by decide, by decide, fun r hr ↦ ?_⟩,
     ⟨by decide, by decide, fun r hr ↦ ?_⟩, ⟨by decide, by decide, fun r hr ↦ ?_⟩,
@@ -891,7 +894,7 @@ theorem not_isChungGrahamRep_two_two :
       (by simp) (by simp) (by decide)
     rcases hk with ⟨r, rfl⟩
     omega
-  · simp only [Finsupp.add_apply, Finsupp.single_apply]
+  · simp only [add_apply, Finsupp.single_apply]
     split_ifs <;> omega
   · have hi0 : i ≠ 0 := by rintro rfl; exact absurd hi (by decide)
     have hi2 : i ≠ 2 := by rintro rfl; exact absurd hi (by decide)

@@ -60,6 +60,8 @@ complete line-counting theory for planar `((s + 1) * (q + 1), s + 2)`-arcs:
 * J. W. P. Hirschfeld and L. Storme, *The packing problem in statistics, coding theory and
   finite projective spaces*, J. Statist. Plann. Inference **72** (1998), 355–380,
   `doi:10.1016/s0378-3758(98)00043-3`.
+* Tim L. Alderson, *When Arcs Extend Uniquely: A Higher-Dimensional Generalization of Barlotti's
+  Result*, arXiv:2511.06193 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -137,7 +139,7 @@ theorem ncard_hyperplane_fin_three {H : Projectivization.Subspace F (Fin 3 →
       induction Q using Projectivization.ind with | h w hw =>
       dsimp only [f]
       rw [SetLike.mem_coe, Projectivization.map_mk, ← Subspace.mem_submodule_iff]
-      exact w.2
+      exact w.property
     · intro hP
       induction P using Projectivization.ind with | h v hv =>
       have hvH : v ∈ H.submodule := (Subspace.mem_submodule_iff H hv).mpr hP

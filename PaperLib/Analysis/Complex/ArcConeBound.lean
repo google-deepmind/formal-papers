@@ -56,6 +56,11 @@ amplitudes and phasors:
   `Complex.add_eq_zero_of_norm_eq_of_sub_eq_odd_mul_pi`,
   `Complex.sum_exp_two_pi_mul_int_div_eq_zero`,
   `Complex.sum_exp_two_pi_mul_div_eq_zero`.
+
+## References
+
+* Chinonso Onah, Stuart Hadfield, Kristel Michielsen, *Separating Geometry From Interference in
+  Constrained Quantum Optimization*, arXiv:2607.13630 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -540,13 +545,13 @@ theorem sum_exp_two_pi_mul_int_div_eq_zero {q : ℕ} (hq : 2 ≤ q) {m : ℤ}
       exp (2 * Real.pi * I * (m : ℂ) * (j : ℂ) / (q : ℂ)) = ζ ^ (j : ℕ) := by
     intro j
     dsimp [ζ]
-    rw [← exp_nat_mul]
+    rw [← exp_natCast_mul]
     congr 1
     ring
   simp_rw [hterm, Fin.sum_univ_eq_sum_range]
   have hpow : ζ ^ q = 1 := by
     dsimp [ζ]
-    rw [← exp_nat_mul]
+    rw [← exp_natCast_mul]
     have harg : (q : ℂ) * (2 * Real.pi * I * (m : ℂ) / (q : ℂ)) =
         (m : ℂ) * (2 * Real.pi * I) := by
       field_simp [hq_ne]

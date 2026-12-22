@@ -15,7 +15,7 @@ domains with nonzero Jacobson radical: an integral domain $D$ of Krull dimension
 localization $D_M$ at every maximal ideal $M \in \mathrm{Max}(D)$ is a valuation domain
 (`ValuationRing`).
 
-Starting from comaximality $(\mathcal{J}(D) : \{x\}) \sqcup (x) = \top$ in dimension at most $1$,
+Starting from comaximality $(\mathcal{J}(D): \{x\}) \sqcup (x) = \top$ in dimension at most $1$,
 opposite divisibility colon ideals refine modulo $\mathcal{J}(D)$ to a partition of unity
 $e + f = 1$ with $e f \in \mathcal{J}(D)$ controlling local divisibility between $a$ and $b$.
 Radical divisibility into powers of $e f \in \mathcal{J}(D)$ then produces an exponent
@@ -32,7 +32,7 @@ simultaneously.
 - `PaperLib.Ring.DimensionLEOne.jacobson_bot_colon_sup_span_eq_top`,
   `PaperLib.Ring.DimensionLEOne.exists_add_mul_eq_one_and_mul_mem_jacobson_bot`,
   `PaperLib.exists_partition_of_dimensionLEOne_of_jacobson_ne_bot_of_valuationRing_atPrime`:
-  comaximality $(\mathcal{J}(D) : \{x\}) \sqcup (x) = \top$ and local divisibility partitions
+  comaximality $(\mathcal{J}(D): \{x\}) \sqcup (x) = \top$ and local divisibility partitions
   $e + f = 1$ with $e f \in \mathcal{J}(D)$ in $1$-dimensional rings and domains with nonzero
   Jacobson radical.
 - `PaperLib.MaximalSpectrum.local_dvd_left_of_mem`,
@@ -61,36 +61,36 @@ simultaneously.
 
 ## Source correspondence
 
-- Subsection `\label{subsec:bezout-dimension-le-one}`:
+- Subsection:
   `PaperLib.exists_partition_of_dimensionLEOne_of_jacobson_ne_bot_of_valuationRing_atPrime`,
   `PaperLib.MaximalSpectrum.local_dvd_left_of_pow_eq`,
   `PaperLib.IsBezout.of_dimensionLEOne_of_jacobson_ne_bot_of_valuationRing_atPrime`,
   `PaperLib.IsBezout.iff_forall_valuationRing_atPrime_of_dimensionLEOne_of_jacobson_ne_bot`,
   `PaperLib.uniqueFactorizationMonoid_of_dimensionLEOne_of_jacobson_ne_bot_of_exists_factors`,
   `PaperLib.Int.olberding_isBezout_localizationAtPrime_two`.
-- Lemma `\label{lem:olberding-partition}`:
+- Lemma:
   `PaperLib.Ring.DimensionLEOne.jacobson_bot_colon_sup_span_eq_top`,
   `PaperLib.Ring.DimensionLEOne.exists_add_mul_eq_one_and_mul_mem_jacobson_bot`,
   `PaperLib.exists_partition_of_dimensionLEOne_of_jacobson_ne_bot_of_valuationRing_atPrime`.
-- Lemma `\label{lem:olberding-local-generator}`:
+- Lemma:
   `PaperLib.MaximalSpectrum.local_dvd_left_of_mem`,
   `PaperLib.MaximalSpectrum.local_dvd_right_of_mem`,
   `PaperLib.Ideal.mul_mem_span_pair_of_mul_eq_mul`,
   `PaperLib.MaximalSpectrum.local_dvd_left_of_pow_eq`,
   `PaperLib.MaximalSpectrum.local_dvd_right_of_pow_eq`,
   `PaperLib.MaximalSpectrum.exists_notMem_mul_mem_span_pair_of_pow_eq`.
-- Theorem `\label{thm:olberding-bezout-dim-le-one}`:
+- Theorem:
   `PaperLib.span_pair_isPrincipal_of_mem_jacobson_bot_of_valuationRing_atPrime`,
   `PaperLib.IsBezout.of_dimensionLEOne_of_jacobson_ne_bot_of_valuationRing_atPrime`,
   `PaperLib.IsBezout.of_dimensionLEOne_of_jacobson_ne_bot`,
   `PaperLib.IsBezout.of_dimensionLEOne_of_ringJacobson_ne_bot`,
   `PaperLib.IsBezout.iff_forall_valuationRing_atPrime_of_dimensionLEOne_of_jacobson_ne_bot`.
-- Corollary `\label{cor:atomic-dim-le-one-prufer-pid-ufd}`:
+- Corollary:
   `PaperLib.uniqueFactorizationMonoid_of_dimensionLEOne_of_jacobson_ne_bot_of_exists_factors`,
   `PaperLib.isPrincipalIdealRing_of_dimensionLEOne_of_jacobson_ne_bot_of_exists_factors`,
   `PaperLib.uniqueFactorizationMonoid_of_dimensionLEOne_of_jacobson_ne_bot_of_wfDvdMonoid`,
   `PaperLib.isPrincipalIdealRing_of_dimensionLEOne_of_jacobson_ne_bot_of_wfDvdMonoid`.
-- Remark `\label{rem:olberding-sharpness}`:
+- Remark:
   `PaperLib.Int.dimensionLEOne_localizationAtPrime_two`,
   `PaperLib.Int.jacobson_bot_localizationAtPrime_two_ne_bot`,
   `PaperLib.Int.olberding_isBezout_localizationAtPrime_two`.

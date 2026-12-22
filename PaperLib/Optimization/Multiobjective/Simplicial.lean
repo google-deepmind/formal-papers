@@ -2,7 +2,8 @@ module
 
 public import PaperLib.Optimization.Multiobjective.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Topology.Homeomorph.Defs
 
@@ -23,7 +24,7 @@ import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.Dimension.RankNullity
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.Homeomorph.Lemmas
-import TauCeti.Analysis.Calculus.ImplicitFunctionTheorem
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.Convex.StdSimplex
 
 /-!
@@ -54,6 +55,11 @@ theorem on finite-dimensional real inner product spaces.
 - Nontrivial witnesses: `exists_nontrivial_stronglyConvex_not_isCrSimplicial`,
   `exists_nontrivial_stronglyConvex_isCrSimplicial`,
   `exists_nontrivial_not_isStronglyConvexMap`, `exists_nontrivial_not_isCrWeaklySimplicial`.
+
+## References
+
+* Shunsuke Ichiki, *A refined transversality theorem on linear perturbations and its
+  applications*, arXiv:2101.00854 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -204,16 +210,16 @@ theorem paretoSet_subset {U ι : Type*} (S : Set U) (f : U → ι → ℝ) : par
 
 /-- Subproblem objective `f_I : U → ↥I → ℝ` restricting `f` to the criterion subset `I`. -/
 def subproblemObj {U : Type*} {ℓ : ℕ} (f : U → Fin ℓ → ℝ) (I : Finset (Fin ℓ)) : U → ↥I → ℝ :=
-  fun x i ↦ f x i.1
+  fun x i ↦ f x i.val
 
 /-- Definitional equality for `Multiobjective.subproblemObj`. -/
 theorem subproblemObj_def {U : Type*} {ℓ : ℕ} (f : U → Fin ℓ → ℝ) (I : Finset (Fin ℓ)) :
-    subproblemObj f I = fun x i ↦ f x i.1 := rfl
+    subproblemObj f I = fun x i ↦ f x i.val := rfl
 
 /-- Evaluation of `Multiobjective.subproblemObj` at a decision `x` and criterion `i : ↥I`. -/
 @[simp, grind =]
 theorem subproblemObj_apply {U : Type*} {ℓ : ℕ} (f : U → Fin ℓ → ℝ) (I : Finset (Fin ℓ))
-    (x : U) (i : ↥I) : subproblemObj f I x i = f x i.1 := rfl
+    (x : U) (i : ↥I) : subproblemObj f I x i = f x i.val := rfl
 
 /-- The full subproblem `subproblemObj f Finset.univ` has the same Pareto set as `f`. -/
 @[simp, grind =]
@@ -363,13 +369,13 @@ theorem isCrDiffeoOntoFromSimplexFace_of_injOn {ℓ : ℕ} {r : ℕ∞} {I : Fin
     (hinj : Set.InjOn g (simplexFace I)) : IsCrDiffeoOntoFromSimplexFace r I g V := by
   refine ⟨himm, himg, ?_⟩
   have : CompactSpace (simplexFace I) := isCompact_iff_compactSpace.mp (isCompact_simplexFace I)
-  let fsub : simplexFace I → V := fun w ↦ ⟨g w.1, himg ▸ ⟨w.1, w.2, rfl⟩⟩
+  let fsub : simplexFace I → V := fun w ↦ ⟨g w.val, himg ▸ ⟨w.val, w.property, rfl⟩⟩
   have hbij : Function.Bijective fsub :=
-    ⟨fun w₁ w₂ h ↦ Subtype.ext (hinj w₁.2 w₂.2 (congrArg Subtype.val h)),
+    ⟨fun w₁ w₂ h ↦ Subtype.ext (hinj w₁.property w₂.property (congrArg Subtype.val h)),
       fun ⟨y, hy⟩ ↦ by obtain ⟨w, hw, rfl⟩ := himg ▸ hy; exact ⟨⟨w, hw⟩, rfl⟩⟩
   have hcont : Continuous fsub :=
-    (himm.isCrMapOnSimplexFace.continuousOn.comp_continuous continuous_subtype_val
-      (fun w ↦ w.2)).subtype_mk _
+    (himm.isCrMapOnSimplexFace.continuousOn.comp_continuous continuous_subtypeVal
+      (fun w ↦ w.property)).subtype_mk _
   exact ⟨Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective fsub hbij) hcont, fun _ ↦ rfl⟩
 
 /-- The multiobjective problem of minimizing `f : E → Fin ℓ → ℝ` on `S : Set E` is `C^r` weakly
@@ -440,10 +446,10 @@ theorem IsCrSimplicial.homeomorph_paretoFront {ℓ : ℕ} {r : ℕ∞} {S : Set 
   let eX := e₁.trans (Homeomorph.setCongr hcast)
   let eY := e₂.trans (Homeomorph.setCongr (congrArg (f '' ·) hcast))
   refine ⟨eX.symm.trans eY, fun x ↦ ?_⟩
-  have hval : Φ (eX.symm x).1 = x.1 := by
-    have h1 : (e₁ (eX.symm x) : E) = x.1 := congrArg Subtype.val (eX.apply_symm_apply x)
+  have hval : Φ (eX.symm x).val = x.val := by
+    have h1 : (e₁ (eX.symm x) : E) = x.val := congrArg Subtype.val (eX.apply_symm_apply x)
     rwa [he₁] at h1
-  change (e₂ (eX.symm x) : Fin ℓ → ℝ) = f x.1
+  change (e₂ (eX.symm x) : Fin ℓ → ℝ) = f x.val
   rw [he₂, Function.comp_apply, hval]
 
 end SimplicialityDefs
@@ -454,7 +460,7 @@ section StrongConvexity
 
 private lemma weightedObj_eq_subproblemObj {U : Type*} {ℓ : ℕ} (f : U → Fin ℓ → ℝ)
     {I : Finset (Fin ℓ)} {w : Fin ℓ → ℝ} (hw : w ∈ simplexFace I) (x : U) :
-    weightedObj w f x = weightedObj (fun i : ↥I ↦ w i.1) (subproblemObj f I) x := by
+    weightedObj w f x = weightedObj (fun i : ↥I ↦ w i.val) (subproblemObj f I) x := by
   simp only [weightedObj_apply, subproblemObj_apply]
   rw [← Finset.sum_subset (Finset.subset_univ I) (fun i _ hi ↦ by simp [hw.2 i hi]),
     ← Finset.sum_attach I (fun i ↦ w i * f x i)]
@@ -596,12 +602,12 @@ theorem weightedMinimizer_mem_paretoSet_subproblemObj {ℓ : ℕ} {f : E → Fin
     (hf : IsStronglyConvexMap Set.univ f) {I : Finset (Fin ℓ)} {w : Fin ℓ → ℝ}
     (hw : w ∈ simplexFace I) :
     weightedMinimizer f w ∈ paretoSet Set.univ (subproblemObj f I) := by
-  have hmin : IsMinOn (weightedObj (fun i : ↥I ↦ w i.1) (subproblemObj f I)) Set.univ
+  have hmin : IsMinOn (weightedObj (fun i : ↥I ↦ w i.val) (subproblemObj f I)) Set.univ
       (weightedMinimizer f w) := fun y hy ↦ by
-    change weightedObj (fun i : ↥I ↦ w i.1) (subproblemObj f I) (weightedMinimizer f w) ≤ _
+    change weightedObj (fun i : ↥I ↦ w i.val) (subproblemObj f I) (weightedMinimizer f w) ≤ _
     rw [← weightedObj_eq_subproblemObj f hw, ← weightedObj_eq_subproblemObj f hw]
     exact isMinOn_weightedMinimizer hf hw.1 hy
-  refine isEfficient_of_unique_isMinOn_weightedObj (Set.mem_univ _) (fun i ↦ hw.1.1 i.1) hmin
+  refine isEfficient_of_unique_isMinOn_weightedObj (Set.mem_univ _) (fun i ↦ hw.1.1 i.val) hmin
     fun y _ hy ↦ (weightedMinimizer_eq_of_isMinOn hf hw.1 fun z hz ↦ ?_).symm
   change weightedObj w f y ≤ weightedObj w f z
   rw [weightedObj_eq_subproblemObj f hw, weightedObj_eq_subproblemObj f hw]; exact hy hz
@@ -616,26 +622,27 @@ theorem paretoSet_subproblemObj_eq_image_weightedMinimizer {ℓ : ℕ} {f : E �
   ext x
   refine ⟨fun hx ↦ ?_, by
     rintro ⟨w, hw, rfl⟩; exact weightedMinimizer_mem_paretoSet_subproblemObj hf hw⟩
-  let K : Set (↥I → ℝ) := {z | ∃ y : E, ∀ i : ↥I, f y i.1 - f x i.1 < z i}
+  let K : Set (↥I → ℝ) := {z | ∃ y : E, ∀ i : ↥I, f y i.val - f x i.val < z i}
   have hK_conv : Convex ℝ K := by
     rintro z₁ ⟨y₁, hy₁⟩ z₂ ⟨y₂, hy₂⟩ a b ha hb hab
     refine ⟨a • y₁ + b • y₂, fun i ↦ ?_⟩
-    obtain ⟨α, hα, hsc⟩ := hf i.1
+    obtain ⟨α, hα, hsc⟩ := hf i.val
     have hle := (hsc.convexOn (fun _ ↦ by positivity)).2 (Set.mem_univ y₁) (Set.mem_univ y₂)
       ha hb hab
-    have hlt : a * (f y₁ i.1 - f x i.1) + b * (f y₂ i.1 - f x i.1) < a * z₁ i + b * z₂ i := by
+    have hlt : a * (f y₁ i.val - f x i.val) + b * (f y₂ i.val - f x i.val) < a * z₁ i +
+        b * z₂ i := by
       rcases eq_or_lt_of_le ha with rfl | ha'
       · have hb' : b = 1 := by linarith
         subst hb'; simpa using hy₂ i
       · exact add_lt_add_of_lt_of_le (mul_lt_mul_of_pos_left (hy₁ i) ha')
           (mul_le_mul_of_nonneg_left (hy₂ i).le hb)
-    have hfx : a * (f y₁ i.1 - f x i.1) + b * (f y₂ i.1 - f x i.1) =
-        a * f y₁ i.1 + b * f y₂ i.1 - f x i.1 := by
-      calc _ = a * f y₁ i.1 + b * f y₂ i.1 - (a + b) * f x i.1 := by ring
+    have hfx : a * (f y₁ i.val - f x i.val) + b * (f y₂ i.val - f x i.val) =
+        a * f y₁ i.val + b * f y₂ i.val - f x i.val := by
+      calc _ = a * f y₁ i.val + b * f y₂ i.val - (a + b) * f x i.val := by ring
         _ = _ := by rw [hab, one_mul]
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hle ⊢; linarith
   have hK_open : IsOpen K := by
-    rw [show K = ⋃ y : E, ⋂ i : ↥I, {z : ↥I → ℝ | f y i.1 - f x i.1 < z i} by ext z; simp [K]]
+    rw [show K = ⋃ y : E, ⋂ i : ↥I, {z : ↥I → ℝ | f y i.val - f x i.val < z i} by ext z; simp [K]]
     exact isOpen_iUnion fun y ↦ isOpen_iInter_of_finite fun i ↦
       isOpen_lt continuous_const (continuous_apply i)
   have h0_notMem : (0 : ↥I → ℝ) ∉ K := fun ⟨y, hy⟩ ↦ by
@@ -671,21 +678,21 @@ theorem paretoSet_subproblemObj_eq_image_weightedMinimizer {ℓ : ℕ} {f : E �
       · simp [w, hj]
     · rw [← Finset.sum_subset (Finset.subset_univ I) (fun j _ hj ↦ by simp [w, hj]),
         ← Finset.sum_attach I w]
-      have heq : ∑ j ∈ I.attach, w j.1 = ∑ j : ↥I, c j / Ssum :=
-        Finset.sum_congr rfl fun j _ ↦ by simp [w, j.2]
+      have heq : ∑ j ∈ I.attach, w j.val = ∑ j : ↥I, c j / Ssum :=
+        Finset.sum_congr rfl fun j _ ↦ by simp [w, j.property]
       rw [heq, ← Finset.sum_div, div_self hS_pos.ne']
   refine ⟨w, hw_face, weightedMinimizer_eq_of_isMinOn hf hw_face.1 fun y _ ↦ ?_⟩
   change weightedObj w f x ≤ weightedObj w f y
   by_contra hlt; push Not at hlt
   let ε : ℝ := (weightedObj w f x - weightedObj w f y) / 2
   have hε : 0 < ε := by dsimp only [ε]; linarith
-  have hpos := hL_pos (fun i ↦ f y i.1 - f x i.1 + ε) ⟨y, fun _ ↦ by linarith⟩
-  have hterm : ∀ u : E, (∑ i : ↥I, c i * f u i.1) = Ssum * weightedObj w f u := fun u ↦ by
+  have hpos := hL_pos (fun i ↦ f y i.val - f x i.val + ε) ⟨y, fun _ ↦ by linarith⟩
+  have hterm : ∀ u : E, (∑ i : ↥I, c i * f u i.val) = Ssum * weightedObj w f u := fun u ↦ by
     rw [weightedObj_eq_subproblemObj f hw_face u, weightedObj_apply, Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp only [subproblemObj_apply, w, i.2, ↓reduceDIte]
+    simp only [subproblemObj_apply, w, i.property, ↓reduceDIte]
     rw [← mul_assoc, mul_div_cancel₀ _ hS_pos.ne']
-  rw [hL_eq, show ∑ i : ↥I, c i * (f y i.1 - f x i.1 + ε) =
+  rw [hL_eq, show ∑ i : ↥I, c i * (f y i.val - f x i.val + ε) =
       Ssum * (weightedObj w f y - weightedObj w f x + ε) by
     simp only [mul_add, mul_sub, Finset.sum_add_distrib, Finset.sum_sub_distrib,
       ← Finset.sum_mul, hterm y, hterm x]; change Ssum * _ - Ssum * _ + Ssum * ε = _; ring] at hpos
@@ -1092,7 +1099,7 @@ private theorem exists_contDiffOn_extension_weightedMinimizer {ℓ : ℕ} {r : �
     ((coordProj ℓ i).contDiff.comp contDiff_fst).smul
       ((contDiff_gradient_coord hf_cd hr i).comp contDiff_snd)
   choose V φ b hV_open _ hφ_cd hφ_eq hφ_G hb_supp hb_cd hb_Icc hb_one using
-    fun w : stdSimplexSet ℓ ↦ exists_local_implicit_weightedMinimizer hf hf_cd hr hℓ w.2
+    fun w : stdSimplexSet ℓ ↦ exists_local_implicit_weightedMinimizer hf hf_cd hr hℓ w.property
   obtain ⟨K, hK⟩ := (isCompact_stdSimplexSet ℓ).elim_finite_subcover
     (fun w : stdSimplexSet ℓ ↦ {z | 0 < b w z})
     (fun w ↦ isOpen_lt continuous_const (hb_cd w).continuous)
@@ -1354,7 +1361,7 @@ theorem exists_nontrivial_stronglyConvex_not_isCrSimplicial :
   let w₀ : stdSimplexSet 2 := ⟨Pi.single 0 1, fun i ↦ by fin_cases i <;> simp, by simp⟩
   let w₁ : stdSimplexSet 2 := ⟨Pi.single 1 1, fun i ↦ by fin_cases i <;> simp, by simp⟩
   have hw := congrFun (congrArg Subtype.val (e.injective
-    (Subtype.ext ((hpareto _ (e w₀).2).trans (hpareto _ (e w₁).2).symm)))) 0
+    (Subtype.ext ((hpareto _ (e w₀).property).trans (hpareto _ (e w₁).property).symm)))) 0
   simp [w₀, w₁] at hw
 
 /-- Nontrivial positive witness for `IsCrSimplicial`: on `EuclideanSpace ℝ (Fin 2)`,

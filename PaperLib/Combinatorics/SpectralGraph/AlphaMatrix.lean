@@ -54,6 +54,11 @@ concrete `[Nontrivial]` and sharpness witnesses.
   `convexAdjSpectralRadius_completeGraph_fin_three`,
   `convexAdjSpectralRadius_pathGraph_three_one_eq_completeGraph_fin_three_one`,
   `join_top_bot_fin_one_fin_hundred_half_witness`.
+
+## References
+
+* John Byrne, Dheer Noal Desai, Michael Tait, *A general theorem in spectral extremal graph
+  theory*, arXiv:2401.07266 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

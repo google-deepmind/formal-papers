@@ -60,6 +60,11 @@ single-block exponential moment (Liu and Wu, *Stochastic Process. Appl.* 130 (20
   `ProbabilityTheory.ereal_inv_mul_log_lintegral_exp_finTwo_add_gaussianReal_lt_top`,
   `ProbabilityTheory.gaussian_pair_laplace_witness`: concrete Gaussian pair-kernel identities and
   finiteness witness.
+
+## References
+
+* Wei Liu, Liming Wu, *Large deviations for empirical measures of mean field Gibbs measures*,
+  arXiv:1804.02071 (2018) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -123,7 +128,7 @@ private lemma last_mem_compl_image_initEmb {m n : ℕ} (e : Fin (m + 1) ↪ Fin 
 
 private def snocEmbEquiv (m n : ℕ) :
     ((f : Fin m ↪ Fin n) × ↥((Finset.univ.image f)ᶜ)) ≃ (Fin (m + 1) ↪ Fin n) where
-  toFun p := snocEmb p.1 p.2.1 p.2.2
+  toFun p := snocEmb p.1 p.2.val p.2.property
   invFun e := ⟨initEmb e, ⟨e (Fin.last m), last_mem_compl_image_initEmb e⟩⟩
   left_inv p := by
     rcases p with ⟨f, ⟨i, hi⟩⟩
@@ -210,18 +215,18 @@ private lemma inner_holder_jensen_step {m n : ℕ} (hmn : m + 1 ≤ n)
       Measure.pi fun r : Fin m ↦ Measure.pi fun i : Fin n ↦ μ i r.castSucc
     let s_f : Finset (Fin n) := (Finset.univ.image f)ᶜ
     (∫⁻ y_init : Fin m → Fin n → S, ENNReal.ofReal (Real.exp (((d + 1 : ℕ) : ℝ)⁻¹ *
-        ((d : ℝ)⁻¹ * ∑ i ∈ s_f.attach, Φ (snocEmb f i.1 i.2)
-          (Fin.snoc (fun r ↦ y_init r (f r)) (y_last i.1))))) ∂ν_init) ^ ((d + 1 : ℕ) : ℝ) ≤
+        ((d : ℝ)⁻¹ * ∑ i ∈ s_f.attach, Φ (snocEmb f i.val i.property)
+          (Fin.snoc (fun r ↦ y_init r (f r)) (y_last i.val))))) ∂ν_init) ^ ((d + 1 : ℕ) : ℝ) ≤
       ∏ i ∈ s_f.attach, ∫⁻ y_init : Fin m → Fin n → S,
-        ENNReal.ofReal (Real.exp ((d : ℝ)⁻¹ * Φ (snocEmb f i.1 i.2)
-          (Fin.snoc (fun r ↦ y_init r (f r)) (y_last i.1)))) ∂ν_init := by
+        ENNReal.ofReal (Real.exp ((d : ℝ)⁻¹ * Φ (snocEmb f i.val i.property)
+          (Fin.snoc (fun r ↦ y_init r (f r)) (y_last i.val)))) ∂ν_init := by
   intro d ν_init s_f
   have hd_pos : 0 < (d : ℝ) := Nat.cast_pos.mpr (by omega)
   have hd1_pos : 0 < ((d + 1 : ℕ) : ℝ) := Nat.cast_pos.mpr (by omega)
   have hw_nn : 0 ≤ (d : ℝ)⁻¹ := inv_nonneg.mpr hd_pos.le
   let h : {i // i ∈ s_f} → (Fin m → Fin n → S) → ℝ≥0∞ := fun i y_init ↦
     ENNReal.ofReal (Real.exp (((d + 1 : ℕ) : ℝ)⁻¹ *
-      Φ (snocEmb f i.1 i.2) (Fin.snoc (fun r ↦ y_init r (f r)) (y_last i.1))))
+      Φ (snocEmb f i.val i.property) (Fin.snoc (fun r ↦ y_init r (f r)) (y_last i.val))))
   have hh_meas : ∀ i ∈ s_f.attach, AEMeasurable (h i) ν_init := by
     intro i _
     refine (ENNReal.measurable_ofReal.comp (Real.continuous_exp.measurable.comp
@@ -233,13 +238,13 @@ private lemma inner_holder_jensen_step {m n : ℕ} (hmn : m + 1 ≤ n)
       exact (measurable_pi_apply (f q)).comp (measurable_pi_apply q)
   have hrew : ∀ y_init : Fin m → Fin n → S,
       ENNReal.ofReal (Real.exp (((d + 1 : ℕ) : ℝ)⁻¹ * ((d : ℝ)⁻¹ * ∑ i ∈ s_f.attach,
-        Φ (snocEmb f i.1 i.2) (Fin.snoc (fun r ↦ y_init r (f r)) (y_last i.1))))) =
+        Φ (snocEmb f i.val i.property) (Fin.snoc (fun r ↦ y_init r (f r)) (y_last i.val))))) =
       ∏ i ∈ s_f.attach, h i y_init ^ (d : ℝ)⁻¹ := by
     intro y_init
     have hsum : ((d + 1 : ℕ) : ℝ)⁻¹ * ((d : ℝ)⁻¹ * ∑ i ∈ s_f.attach,
-        Φ (snocEmb f i.1 i.2) (Fin.snoc (fun r ↦ y_init r (f r)) (y_last i.1))) =
+        Φ (snocEmb f i.val i.property) (Fin.snoc (fun r ↦ y_init r (f r)) (y_last i.val))) =
         ∑ i ∈ s_f.attach, (d : ℝ)⁻¹ * (((d + 1 : ℕ) : ℝ)⁻¹ *
-          Φ (snocEmb f i.1 i.2) (Fin.snoc (fun r ↦ y_init r (f r)) (y_last i.1))) := by
+          Φ (snocEmb f i.val i.property) (Fin.snoc (fun r ↦ y_init r (f r)) (y_last i.val))) := by
       rw [Finset.mul_sum, Finset.mul_sum]
       exact Finset.sum_congr rfl fun _ _ ↦ by ring
     rw [hsum, Real.exp_sum, ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ Real.exp_nonneg _]
@@ -259,8 +264,8 @@ private lemma inner_holder_jensen_step {m n : ℕ} (hmn : m + 1 ≤ n)
         refine Finset.prod_congr rfl fun i _ ↦ ?_
         rw [← ENNReal.rpow_mul, inv_mul_eq_div]
     _ ≤ ∏ i ∈ s_f.attach, ∫⁻ y_init,
-          ENNReal.ofReal (Real.exp ((d : ℝ)⁻¹ * Φ (snocEmb f i.1 i.2)
-            (Fin.snoc (fun r ↦ y_init r (f r)) (y_last i.1)))) ∂ν_init := by
+          ENNReal.ofReal (Real.exp ((d : ℝ)⁻¹ * Φ (snocEmb f i.val i.property)
+            (Fin.snoc (fun r ↦ y_init r (f r)) (y_last i.val)))) ∂ν_init := by
         refine Finset.prod_le_prod fun i _ ↦ ?_
         have hr1 : 1 ≤ ((d + 1 : ℕ) : ℝ) / (d : ℝ) := by
           rw [one_le_div hd_pos]; exact_mod_cast Nat.le_succ d
@@ -404,7 +409,7 @@ theorem lintegral_exp_decoupled_le_prod_rpow {k n : ℕ} (hk1 : 1 ≤ k) (hkn : 
         rw [h1, Fin.snoc_castSucc, Fin.snoc_castSucc]
     let Φ_tilde : (Fin n → S) → (Fin k' ↪ Fin n) → (Fin k' → S) → ℝ :=
       fun y_last f u ↦ (d : ℝ)⁻¹ * ∑ i ∈ ((Finset.univ.image f)ᶜ : Finset (Fin n)).attach,
-        Φ (snocEmb f i.1 i.2) (Fin.snoc u (y_last i.1))
+        Φ (snocEmb f i.val i.property) (Fin.snoc u (y_last i.val))
     have hΦ_tilde_meas : ∀ y_last f, Measurable (Φ_tilde y_last f) := by
       intro y_last f
       refine measurable_const.mul (Finset.measurable_sum _ fun i _ ↦ (hΦ _).comp ?_)
@@ -448,7 +453,7 @@ theorem lintegral_exp_decoupled_le_prod_rpow {k n : ℕ} (hk1 : 1 ≤ k) (hkn : 
       induction r using Fin.lastCases with
       | last =>
         simp only [Fin.snoc_last]
-        exact (measurable_pi_apply i.1).comp measurable_fst
+        exact (measurable_pi_apply i.val).comp measurable_fst
       | cast q =>
         simp only [Fin.snoc_castSucc]
         exact ((measurable_pi_apply (f q)).comp
@@ -476,8 +481,9 @@ theorem lintegral_exp_decoupled_le_prod_rpow {k n : ℕ} (hk1 : 1 ≤ k) (hkn : 
       have hsnoc_eq : ∀ f : Fin k' ↪ Fin n, ∀ i : ↥((Finset.univ.image f)ᶜ),
           Φ (snocEmbEquiv k' n ⟨f, i⟩)
             (fun r ↦ e_split (y_last, y_init) r (snocEmbEquiv k' n ⟨f, i⟩ r)) =
-          Φ (snocEmb f i.1 i.2) (Fin.snoc (fun r ↦ y_init r (f r)) (y_last i.1)) :=
-        fun f i ↦ congrArg (Φ (snocEmb f i.1 i.2)) (he_split_snoc y_last y_init f i.1 i.2)
+          Φ (snocEmb f i.val i.property) (Fin.snoc (fun r ↦ y_init r (f r)) (y_last i.val)) :=
+        fun f i ↦ congrArg (Φ (snocEmb f i.val i.property))
+            (he_split_snoc y_last y_init f i.val i.property)
       simp_rw [hsnoc_eq]
       rw [mul_assoc, Finset.mul_sum]
       change (Fintype.card (Fin k' ↪ Fin n) : ℝ)⁻¹ * ∑ f : Fin k' ↪ Fin n, _ =
@@ -508,7 +514,8 @@ theorem lintegral_exp_decoupled_le_prod_rpow {k n : ℕ} (hk1 : 1 ≤ k) (hkn : 
             (∏ i ∈ ((Finset.univ.image f)ᶜ : Finset (Fin n)).attach,
               ∫⁻ y : Fin (k' + 1) → Fin n → S,
                 ENNReal.ofReal (Real.exp ((d : ℝ)⁻¹ *
-                  Φ (snocEmb f i.1 i.2) (fun r ↦ y r (snocEmb f i.1 i.2 r)))) ∂(Measure.pi ν)) ^
+                  Φ (snocEmb f i.val i.property) (fun r ↦ y r
+                      (snocEmb f i.val i.property r)))) ∂(Measure.pi ν)) ^
               w := by
           refine Finset.prod_le_prod fun f _ ↦ ENNReal.rpow_le_rpow ?_ hw_nn
           let s_f : Finset (Fin n) := (Finset.univ.image f)ᶜ
@@ -544,34 +551,36 @@ theorem lintegral_exp_decoupled_le_prod_rpow {k n : ℕ} (hk1 : 1 ≤ k) (hkn : 
             dsimp only [H]
             split_ifs with hi
             · rfl
-            · exact absurd i.2 hi
+            · exact absurd i.property hi
           calc ∫⁻ y_last, G f y_last ^ ((d + 1 : ℕ) : ℝ) ∂ν_last
               ≤ ∫⁻ y_last, ∏ i ∈ s_f, H i (y_last i) ∂ν_last := lintegral_mono hstep1
             _ = ∏ i ∈ s_f, ∫⁻ z : S, H i z ∂(μ i (Fin.last k')) :=
                 lintegral_prod_coord_eq_prod (fun i ↦ μ i (Fin.last k')) s_f hH_meas
             _ = ∏ i ∈ s_f.attach, ∫⁻ y : Fin (k' + 1) → Fin n → S,
                   ENNReal.ofReal (Real.exp ((d : ℝ)⁻¹ *
-                    Φ (snocEmb f i.1 i.2) (fun r ↦ y r (snocEmb f i.1 i.2 r))))
+                    Φ (snocEmb f i.val i.property) (fun r ↦ y r (snocEmb f i.val i.property r))))
                     ∂(Measure.pi ν) := by
                 rw [← Finset.prod_attach s_f (fun i ↦ ∫⁻ z : S, H i z ∂(μ i (Fin.last k')))]
                 refine Finset.prod_congr rfl fun i _ ↦ ?_
-                have hHi : ∫⁻ z : S, H i.1 z ∂(μ i.1 (Fin.last k')) =
-                    ∫⁻ y_last : Fin n → S, H i.1 (y_last i.1) ∂ν_last :=
-                  ((measurePreserving_eval (fun j ↦ μ j (Fin.last k')) i.1).lintegral_comp
-                    (hH_meas i.1 i.2)).symm
+                have hHi : ∫⁻ z : S, H i.val z ∂(μ i.val (Fin.last k')) =
+                    ∫⁻ y_last : Fin n → S, H i.val (y_last i.val) ∂ν_last :=
+                  ((measurePreserving_eval (fun j ↦ μ j (Fin.last k')) i.val).lintegral_comp
+                    (hH_meas i.val i.property)).symm
                 rw [hHi]
                 have hmeas_e : Measurable (fun y : Fin (k' + 1) → Fin n → S ↦
                     ENNReal.ofReal (Real.exp ((d : ℝ)⁻¹ *
-                      Φ (snocEmb f i.1 i.2) (fun r ↦ y r (snocEmb f i.1 i.2 r))))) :=
+                      Φ (snocEmb f i.val i.property) (fun r ↦ y r
+                          (snocEmb f i.val i.property r))))) :=
                   ENNReal.measurable_ofReal.comp (Real.continuous_exp.measurable.comp
                     (measurable_const.mul ((hΦ _).comp (measurable_pi_iff.mpr fun r ↦
                       (measurable_pi_apply _).comp (measurable_pi_apply r)))))
                 rw [← hmp_split.lintegral_comp hmeas_e,
                   lintegral_prod (fun z ↦ ENNReal.ofReal (Real.exp ((d : ℝ)⁻¹ *
-                    Φ (snocEmb f i.1 i.2) (fun r ↦ e_split z r (snocEmb f i.1 i.2 r)))))
+                    Φ (snocEmb f i.val i.property) (fun r ↦ e_split z r
+                        (snocEmb f i.val i.property r)))))
                     (hmeas_e.comp e_split.measurable).aemeasurable]
                 refine lintegral_congr fun y_last ↦ ?_
-                simp only [H, i.2, ↓reduceDIte]
+                simp only [H, i.property, ↓reduceDIte]
                 exact lintegral_congr fun y_init ↦ by rw [he_split_snoc]
       _ = ∏ e : Fin (k' + 1) ↪ Fin n,
             (∫⁻ y : Fin (k' + 1) → Fin n → S,
@@ -1104,8 +1113,8 @@ theorem orderedUStatistic_finTwo_add {n : ℕ} (hn : 2 ≤ n) (x : Fin n → ℝ
       ← (embFinOneEquiv n).sum_comp]
     have hinner : ∀ i : Fin n,
         (∑ j : ↥((Finset.univ.image (embFinOneEquiv n i))ᶜ),
-          (x (snocEmb (embFinOneEquiv n i) j.1 j.2 0) +
-            x (snocEmb (embFinOneEquiv n i) j.1 j.2 1))) =
+          (x (snocEmb (embFinOneEquiv n i) j.val j.property 0) +
+            x (snocEmb (embFinOneEquiv n i) j.val j.property 1))) =
         ((n - 1 : ℕ) : ℝ) * x i + ((∑ j : Fin n, x j) - x i) := by
       intro i
       have himg : Finset.univ.image (embFinOneEquiv n i) = {i} := by
@@ -1118,12 +1127,12 @@ theorem orderedUStatistic_finTwo_add {n : ℕ} (hn : 2 ≤ n) (x : Fin n → ℝ
           Finset.univ.erase i := by
         rw [himg]; ext j; simp [Finset.mem_erase]
       have h0 : ∀ j : ↥((Finset.univ.image (embFinOneEquiv n i))ᶜ),
-          snocEmb (embFinOneEquiv n i) j.1 j.2 0 = i := fun j ↦ by
-        change Fin.snoc (α := fun _ ↦ Fin n) (embFinOneEquiv n i) j.1 (0 : Fin 1).castSucc = i
+          snocEmb (embFinOneEquiv n i) j.val j.property 0 = i := fun j ↦ by
+        change Fin.snoc (α := fun _ ↦ Fin n) (embFinOneEquiv n i) j.val (0 : Fin 1).castSucc = i
         rw [Fin.snoc_castSucc]; rfl
       have h1 : ∀ j : ↥((Finset.univ.image (embFinOneEquiv n i))ᶜ),
-          snocEmb (embFinOneEquiv n i) j.1 j.2 1 = j.1 := fun j ↦ by
-        change Fin.snoc (α := fun _ ↦ Fin n) (embFinOneEquiv n i) j.1 (Fin.last 1) = j.1
+          snocEmb (embFinOneEquiv n i) j.val j.property 1 = j.val := fun j ↦ by
+        change Fin.snoc (α := fun _ ↦ Fin n) (embFinOneEquiv n i) j.val (Fin.last 1) = j.val
         exact Fin.snoc_last _ _
       simp_rw [h0, h1]
       rw [Finset.univ_eq_attach, Finset.sum_attach _ (fun j ↦ x i + x j), hcompl,

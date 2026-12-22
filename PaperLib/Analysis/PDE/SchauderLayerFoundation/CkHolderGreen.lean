@@ -111,12 +111,12 @@ private lemma exists_chart_cover_and_partition {n : ℕ} {α : ℝ≥0}
     div_le_div_of_nonneg_left hr₀.le (Real.sqrt_pos.mpr (by positivity)) hsqrt_le.le
   have hfr_cpt : IsCompact (frontier Ω) :=
     hΩ.isBounded.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
-  choose C_at hcent h0 hcd hbd _ hmatch using fun x : frontier Ω ↦ hcharts x.1 x.2
-  obtain ⟨t, ht⟩ := hfr_cpt.elim_finite_subcover (fun x : frontier Ω ↦ ball x.1 r₁)
+  choose C_at hcent h0 hcd hbd _ hmatch using fun x : frontier Ω ↦ hcharts x.val x.property
+  obtain ⟨t, ht⟩ := hfr_cpt.elim_finite_subcover (fun x : frontier Ω ↦ ball x.val r₁)
     (fun _ ↦ isOpen_ball) (fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, mem_ball_self hr₁⟩)
   let m : ℕ := t.card
   let eFin : Fin m ≃ t := t.equivFin.symm
-  let C : Fin m → BoundaryGraphChart n := fun i ↦ C_at (eFin i).1
+  let C : Fin m → BoundaryGraphChart n := fun i ↦ C_at (eFin i).val
   let U : Fin (m + 1) → Set (EuclideanSpace ℝ (Fin n)) :=
     Fin.cases Ω (fun i ↦ ball (C i).center r₁)
   have hU_open : ∀ k : Fin (m + 1), IsOpen (U k) :=
@@ -740,7 +740,8 @@ theorem greenFirstIdentity_interior {n : ℕ} {α : ℝ≥0}
       (fun hx ↦ ⟪InnerProductSpace.toDualSymmL (u.gradHolder ⟨x, subset_closure hx⟩),
          InnerProductSpace.toDualSymmL (v.gradHolder ⟨x, subset_closure hx⟩)⟫_ℝ)
       (fun _ ↦ 0)) =
-      ∫ x, HolderPotential.extFrontierFun Ω (fun w ↦ v ⟨w.1, frontier_subset_closure w.2⟩) x *
+      ∫ x, HolderPotential.extFrontierFun Ω
+          (fun w ↦ v ⟨w.val, frontier_subset_closure w.property⟩) x *
         HolderPotential.extFrontierFun Ω
           (fun w ↦ HolderPotential.HarmonicClosureC1Holder.normalDerivCLM hΩ u w) x
       ∂(TauCeti.PDE.euclideanSurfaceMeasure Ω) := by
@@ -763,7 +764,7 @@ theorem greenFirstIdentity_interior {n : ℕ} {α : ℝ≥0}
     have hrestrict : (closure Ω).domRestrict F =
         fun z : closure Ω ↦ v z • InnerProductSpace.toDualSymmL (u.gradHolder z) := by
       funext z
-      exact hF_eq_cl z.1 z.2
+      exact hF_eq_cl z.val z.property
     rw [hrestrict]
     refine Continuous.smul (M := ℝ) ?_
       (InnerProductSpace.toDualSymmL.continuous.comp u.gradHolder.continuous)
@@ -852,7 +853,8 @@ theorem greenFirstIdentity_interior {n : ℕ} {α : ℝ≥0}
     rw [dite_eq_left hx, hdiv_eq x hx]
   have hRHS : (∫ x, ⟪F x, TauCeti.PDE.c1OutwardNormal hn Ω x⟫_ℝ
         ∂(TauCeti.PDE.euclideanSurfaceMeasure Ω)) =
-      ∫ x, HolderPotential.extFrontierFun Ω (fun w ↦ v ⟨w.1, frontier_subset_closure w.2⟩) x *
+      ∫ x, HolderPotential.extFrontierFun Ω
+          (fun w ↦ v ⟨w.val, frontier_subset_closure w.property⟩) x *
         HolderPotential.extFrontierFun Ω
           (fun w ↦ HolderPotential.HarmonicClosureC1Holder.normalDerivCLM hΩ u w) x
       ∂(TauCeti.PDE.euclideanSurfaceMeasure Ω) := by
@@ -883,7 +885,8 @@ example {α : ℝ≥0} (hα : (α : ℝ) ≤ 1) :
         (fun hx ↦ ⟪InnerProductSpace.toDualSymmL (u.gradHolder ⟨x, subset_closure hx⟩),
            InnerProductSpace.toDualSymmL (u.gradHolder ⟨x, subset_closure hx⟩)⟫_ℝ)
         (fun _ ↦ 0)) =
-      ∫ x, HolderPotential.extFrontierFun B (fun w ↦ u ⟨w.1, frontier_subset_closure w.2⟩) x *
+      ∫ x, HolderPotential.extFrontierFun B
+          (fun w ↦ u ⟨w.val, frontier_subset_closure w.property⟩) x *
         HolderPotential.extFrontierFun B
           (fun w ↦ HolderPotential.HarmonicClosureC1Holder.normalDerivCLM hB u w) x
       ∂(TauCeti.PDE.euclideanSurfaceMeasure B) := by

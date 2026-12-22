@@ -109,31 +109,31 @@ lemma continuous_shePosLinearMartingaleExt {T α a b : ℝ} (ha : 0 < a) (hab : 
       (max_le hab (min_le_left _ _)).trans hb⟩) (deriv (deriv φ))
   have hg_c : Continuous g := hcont2.comp (by fun_prop : Continuous fun r : ℝ ↦
     (⟨max a (min b r), le_max_left _ _, max_le hab (min_le_left _ _)⟩ : Icc a b))
-  have hint_c : Continuous (fun t : ℝ≥0 ↦ ∫ s in a..(clamp t).1, g s) :=
+  have hint_c : Continuous (fun t : ℝ≥0 ↦ ∫ s in a..(clamp t).val, g s) :=
     (intervalIntegral.continuous_primitive (fun u v ↦ hg_c.intervalIntegrable u v) a).comp
-      (continuous_subtype_val.comp hclamp_c)
+      (continuous_subtypeVal.comp hclamp_c)
   have heq : (fun t : ℝ≥0 ↦ shePosLinearMartingaleExt α a b Z φ t om) =
-      fun t ↦ lineSpatialPairing (Z om ⟨(clamp t).1, ha.trans_le (clamp t).2.1,
-        (clamp t).2.2.trans hb⟩) φ -
+      fun t ↦ lineSpatialPairing (Z om ⟨(clamp t).val, ha.trans_le (clamp t).property.1,
+        (clamp t).property.2.trans hb⟩) φ -
         lineSpatialPairing (Z om ⟨a, ha, hab.trans hb⟩) φ -
-        (α / 2) * ∫ s in a..(clamp t).1, g s := by
+        (α / 2) * ∫ s in a..(clamp t).val, g s := by
     ext t
     dsimp only [shePosLinearMartingaleExt]
     by_cases hta : (t : ℝ) ≤ a
     · rw [ite_eq_left hta]
-      have hcl : (clamp t).1 = a := by
+      have hcl : (clamp t).val = a := by
         dsimp only [clamp]; rw [max_eq_left ((min_le_right _ _).trans hta)]
-      have hcl_sub : (⟨(clamp t).1, ha.trans_le (clamp t).2.1,
-          (clamp t).2.2.trans hb⟩ : Ioc (0 : ℝ) T) = ⟨a, ha, hab.trans hb⟩ := Subtype.ext hcl
+      have hcl_sub : (⟨(clamp t).val, ha.trans_le (clamp t).property.1,
+          (clamp t).property.2.trans hb⟩ : Ioc (0 : ℝ) T) = ⟨a, ha, hab.trans hb⟩ := Subtype.ext hcl
       rw [hcl_sub, hcl, intervalIntegral.integral_same]; ring
     · rw [ite_eq_right hta]
       have hat : a < (t : ℝ) := not_le.mp hta
-      have hcl : (clamp t).1 = min (t : ℝ) b := by
+      have hcl : (clamp t).val = min (t : ℝ) b := by
         dsimp only [clamp]; rw [min_comm, max_eq_right (le_min hat.le hab)]
       have hmem : 0 < a ∧ a ≤ min (t : ℝ) b ∧ min (t : ℝ) b ≤ T :=
         ⟨ha, le_min hat.le hab, (min_le_right _ _).trans hb⟩
-      have hcl_sub : (⟨(clamp t).1, ha.trans_le (clamp t).2.1,
-          (clamp t).2.2.trans hb⟩ : Ioc (0 : ℝ) T) =
+      have hcl_sub : (⟨(clamp t).val, ha.trans_le (clamp t).property.1,
+          (clamp t).property.2.trans hb⟩ : Ioc (0 : ℝ) T) =
           ⟨min (t : ℝ) b, ha.trans_le hmem.2.1, hmem.2.2⟩ := Subtype.ext hcl
       rw [shePosLinearMartingale_of_mem α a Z φ hmem om, hcl_sub, hcl]
       congr 2
@@ -311,7 +311,7 @@ lemma measurable_shePosLinearMartingale {T α a b : ℝ} (ha : 0 < a) (hab : a �
     let clamp : ℝ → Ioc (0 : ℝ) T := fun s ↦
       ⟨max a (min b s), ha.trans_le (le_max_left _ _), (max_le hab (min_le_left _ _)).trans hb⟩
     have hcl_m : Measurable clamp :=
-      (MeasurableEmbedding.subtype_coe measurableSet_Ioc).measurable_comp_iff.mp (by fun_prop)
+      (MeasurableEmbedding.subtypeVal measurableSet_Ioc).measurable_comp_iff.mp (by fun_prop)
     have hjoint : Measurable
         (fun p : (Ω × ℝ) × ℝ ↦ Z p.1.1 (clamp p.1.2) p.2 * deriv (deriv φ) p.2) := by
       have h1 : Measurable (fun p : (Ω × ℝ) × ℝ ↦ (Z p.1.1, (clamp p.1.2, p.2))) :=
@@ -404,7 +404,7 @@ lemma integrable_quadBracket_and_fubini {μ : Measure Ω} {ℱ : Filtration ℝ 
   let clamp : ℝ → Ioc (0 : ℝ) T := fun r ↦
     ⟨max a (min T r), ha.trans_le (le_max_left _ _), max_le (hab.trans hb) (min_le_left _ _)⟩
   have hclamp_m : Measurable clamp :=
-    (MeasurableEmbedding.subtype_coe measurableSet_Ioc).measurable_comp_iff.mp (by fun_prop)
+    (MeasurableEmbedding.subtypeVal measurableSet_Ioc).measurable_comp_iff.mp (by fun_prop)
   have hZeval_m : Measurable (fun p : (ℝ × ℝ) × Ω ↦ Z p.2 (clamp p.1.1) p.1.2) := by
     have h1 : Measurable (fun p : (ℝ × ℝ) × Ω ↦ (Z p.2, (clamp p.1.1, p.1.2))) :=
       (hZ.measurable.comp measurable_snd).prodMk
@@ -482,7 +482,8 @@ lemma integrable_quadBracket_and_fubini {μ : Measure Ω} {ℱ : Filtration ℝ 
       (if hs : s ∈ Ioc (0 : ℝ) T then fun x ↦ (Z om ⟨s, hs⟩ x) ^ 2 else 0)
       (fun x ↦ φ₁ x * φ₂ x) := fun om ↦ by
     have hF_om : Integrable (fun z ↦ F (z, om)) ν := by
-      let ι : Icc a b → Ioc (0 : ℝ) T := fun r ↦ ⟨r.1, ha.trans_le r.2.1, r.2.2.trans hb⟩
+      let ι : Icc a b → Ioc (0 : ℝ) T :=
+          fun r ↦ ⟨r.val, ha.trans_le r.property.1, r.property.2.trans hb⟩
       have hι : Continuous ι := by fun_prop
       have hg_cont : Continuous (fun p : Icc a b × ℝ ↦
           (Z om (ι p.1) p.2) ^ 2 * (φ₁ p.2 * φ₂ p.2)) :=
@@ -720,7 +721,7 @@ lemma OrthoGen.fnMemLp {μ : Measure Ω} {ℱ : Filtration ℝ mΩ} {T α lam : 
     ⟨max g.a (min T r), g.ha.trans_le (le_max_left _ _),
       max_le (g.hab.trans g.hb) (min_le_left _ _)⟩
   have hclamp_m : Measurable clamp :=
-    (MeasurableEmbedding.subtype_coe measurableSet_Ioc).measurable_comp_iff.mp (by fun_prop)
+    (MeasurableEmbedding.subtypeVal measurableSet_Ioc).measurable_comp_iff.mp (by fun_prop)
   have hZeval_m : Measurable (fun p : (ℝ × ℝ) × Ω ↦ Z p.2 (clamp p.1.1) p.1.2) := by
     have h1 : Measurable (fun p : (ℝ × ℝ) × Ω ↦ (Z p.2, (clamp p.1.1, p.1.2))) :=
       (hZ.measurable.comp measurable_snd).prodMk

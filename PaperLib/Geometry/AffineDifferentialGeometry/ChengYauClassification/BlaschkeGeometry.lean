@@ -15,6 +15,7 @@ import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.LinearAlgebra.Trace
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
@@ -313,10 +314,10 @@ lemma posDefInvSqrt_comp_self_comp_posDefInvSqrt {A : E →L[ℝ] E}
   set Q : Matrix (Fin n) (Fin n) ℝ := (hH.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℝ)
   set D : Matrix (Fin n) (Fin n) ℝ := Matrix.diagonal fun i ↦ (Real.sqrt (hH.eigenvalues i))⁻¹
   have hQQ : Qᴴ * Q = 1 := by
-    have h := Matrix.mem_unitaryGroup_iff'.mp hH.eigenvectorUnitary.2
+    have h := Matrix.mem_unitaryGroup_iff'.mp hH.eigenvectorUnitary.property
     exact h
   have hQQ' : Q * Qᴴ = 1 := by
-    have h := Matrix.mem_unitaryGroup_iff.mp hH.eigenvectorUnitary.2
+    have h := Matrix.mem_unitaryGroup_iff.mp hH.eigenvectorUnitary.property
     exact h
   have hspec : coordMatrix A = Q * Matrix.diagonal hH.eigenvalues * Qᴴ := by
     simpa [Q, Matrix.star_eq_conjTranspose] using hH.spectral_theorem
@@ -355,7 +356,7 @@ lemma posDef_posDefInvSqrt {A : E →L[ℝ] E} (hS : A.toLinearMap.IsSymmetric)
   set hH := hPD.isHermitian
   set Q : Matrix (Fin n) (Fin n) ℝ := (hH.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℝ)
   set D : Matrix (Fin n) (Fin n) ℝ := Matrix.diagonal fun i ↦ (Real.sqrt (hH.eigenvalues i))⁻¹
-  have hQQ' : Q * Qᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp hH.eigenvectorUnitary.2
+  have hQQ' : Q * Qᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp hH.eigenvectorUnitary.property
   intro v hv
   rw [inner_eq_dotProduct_coordMatrix, coordMatrix_posDefInvSqrt hPD]
   set w : Fin n → ℝ := Qᴴ *ᵥ v.ofLp
@@ -1007,7 +1008,9 @@ theorem F₀_eq_formula {x : E} (hx : x ∈ D.domain) :
         Matrix.replicateRow_apply, Fintype.sum_unique, EuclideanSpace.single, PiLp.ofLp_single,
         Pi.single_apply, EuclideanSpace.inner_single_right, conj_trivial, one_mul]
       by_cases h : i = j <;> simp [h] <;> ring
-    rw [hM, Matrix.det_one_add_replicateCol_mul_replicateRow]
+    rw [hM, Matrix.det_one_add_mul_comm, Matrix.det_unique]
+    simp only [Matrix.add_apply, Matrix.one_apply_eq, Matrix.mul_apply,
+      Matrix.replicateRow_apply, Matrix.replicateCol_apply]
     congr 1
     rw [EuclideanSpace.inner_eq_star_dotProduct]
     simp only [dotProduct, star_trivial, Finset.mul_sum]

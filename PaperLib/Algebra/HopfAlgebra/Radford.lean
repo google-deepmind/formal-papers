@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Algebra.HopfAlgebra.Maschke
 public import Mathlib.LinearAlgebra.Trace
+public import TauCeti.Algebra.HopfAlgebra.Frobenius
+public import TauCeti.Algebra.HopfAlgebra.Integral
 public import TauCeti.Algebra.HopfAlgebra.InverseAntipode
 
 import TauCeti.Algebra.HopfAlgebra.Antipode
@@ -48,8 +50,6 @@ Aljadeff–Etingof–Gelaki–Nikshych integral identities, and Radford's trace 
 - `HopfAlgebra.modularShiftLeft`, `HopfAlgebra.modularShiftRight`, `HopfAlgebra.modularDagger`,
   `HopfAlgebra.modularDaggerAlgEquiv`, `BialgEquiv.map_modularChar`,
   `BialgEquiv.map_modularDagger`.
-- `LinearMap.isRightInvariantIntegral_iff_isRightCointegral`,
-  `LinearMap.isLeftInvariantIntegral_iff_isLeftCointegral`.
 - `HopfAlgebra.leftIntegral_antipode_mul_comul`, `HopfAlgebra.leftIntegral_comul_mul_right`,
   `HopfAlgebra.isRightInvariantIntegral_strong_invariance_invAntipode`,
   `HopfAlgebra.isRightCointegral_strong_invariance_invAntipode`.
@@ -70,32 +70,15 @@ Aljadeff–Etingof–Gelaki–Nikshych integral identities, and Radford's trace 
 ## Formalization notes
 
 None.
+
+## References
+
+* Zhihua Wang, Gongxiang Liu, Libin Li, *Invariants from the Sweedler power maps on integrals*,
+  arXiv:2201.10710 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
 open scoped TensorProduct Coalgebra
-
-namespace LinearMap
-
-section CointegralBridge
-
-variable {R B : Type*} [CommSemiring R] [Semiring B] [Bialgebra R B]
-
-/-- Right invariance of a linear functional on an $R$-bialgebra $B$ is equivalent to
-`TauCeti.IsRightCointegral`. -/
-theorem isRightInvariantIntegral_iff_isRightCointegral (φ : B →ₗ[R] R) :
-    φ.IsRightInvariantIntegral ↔ TauCeti.IsRightCointegral φ :=
-  LinearMap.isRightInvariantIntegral_iff.trans (TauCeti.isRightCointegral_def φ).symm
-
-/-- Left invariance of a linear functional on an $R$-bialgebra $B$ is equivalent to
-`TauCeti.IsLeftCointegral`. -/
-theorem isLeftInvariantIntegral_iff_isLeftCointegral (φ : B →ₗ[R] R) :
-    φ.IsLeftInvariantIntegral ↔ TauCeti.IsLeftCointegral φ :=
-  LinearMap.isLeftInvariantIntegral_iff.trans (TauCeti.isLeftCointegral_def φ).symm
-
-end CointegralBridge
-
-end LinearMap
 
 namespace HopfAlgebra
 
@@ -108,14 +91,12 @@ variable (k H : Type*) [Field k] [Ring H] [HopfAlgebra k H] [FiniteDimensional k
 /-- Canonical $k$-linear inverse antipode $S^{-1} \colon H \to_k H$ of a finite-dimensional
 $k$-Hopf algebra $H$, obtained from Larson–Sweedler antipode bijectivity. -/
 noncomputable def invAntipode : H →ₗ[k] H :=
-  TauCeti.HopfAlgebra.inverseAntipode
-    (bijective_antipode_of_finiteDimensional (k := k) (H := H))
+  TauCeti.HopfAlgebra.inverseAntipode (TauCeti.antipode_bijective k H)
 
 /-- Unfolding equation expressing `HopfAlgebra.invAntipode` as `TauCeti.HopfAlgebra.inverseAntipode`
-applied to `bijective_antipode_of_finiteDimensional`. -/
+applied to `TauCeti.antipode_bijective`. -/
 theorem invAntipode_def :
-    invAntipode k H = TauCeti.HopfAlgebra.inverseAntipode
-      (bijective_antipode_of_finiteDimensional (k := k) (H := H)) := rfl
+    invAntipode k H = TauCeti.HopfAlgebra.inverseAntipode (TauCeti.antipode_bijective k H) := rfl
 
 variable {k H}
 
@@ -156,10 +137,8 @@ theorem invAntipode_comul_antidistrib :
         (TensorProduct.comm k H H).toLinearMap ∘ₗ Coalgebra.comul := by
   ext a
   apply (_root_.TensorProduct.congr
-    (LinearEquiv.ofBijective (antipode k)
-      (bijective_antipode_of_finiteDimensional (k := k) (H := H)))
-    (LinearEquiv.ofBijective (antipode k)
-      (bijective_antipode_of_finiteDimensional (k := k) (H := H)))).injective
+    (LinearEquiv.ofBijective (antipode k) (TauCeti.antipode_bijective k H))
+    (LinearEquiv.ofBijective (antipode k) (TauCeti.antipode_bijective k H))).injective
   have h1 : _root_.TensorProduct.map (antipode k) (antipode k)
       (Coalgebra.comul (invAntipode k H a)) = TensorProduct.comm k H H (Coalgebra.comul a) := by
     have h := TauCeti.HopfAlgebra.antipode_comul_antidistrib_apply (R := k) (invAntipode k H a)
@@ -214,7 +193,7 @@ theorem invAntipode_bijective : Function.Bijective (invAntipode k H) :=
 $\chi(S^{-1}(h)) = \chi(S(h))$. -/
 @[simp, grind =] theorem algHom_invAntipode (χ : H →ₐ[k] k) (h : H) :
     χ (invAntipode k H h) = χ (antipode k h) :=
-  algHom_inverseAntipode (bijective_antipode_of_finiteDimensional (k := k) (H := H)) χ h
+  algHom_inverseAntipode (TauCeti.antipode_bijective k H) χ h
 
 end InvAntipode
 
@@ -246,7 +225,7 @@ private lemma rightSlice_comp_rightSlice {R A : Type*} [CommSemiring R] [AddComm
         (((TensorProduct.rid R A).toLinearMap ∘ₗ χ₂.lTensor A ∘ₗ Coalgebra.comul) a) := by
     simp only [LinearMap.comp_apply]
     conv_rhs => rw [← ra.eq]
-    simp only [map_sum, LinearMap.lTensor_tmul, LinearEquiv.coe_coe, TensorProduct.rid_tmul]
+    simp only [map_sum, LinearMap.lTensor_tmul, LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [map_smul, map_smul, ← (ℛ R (ra.left i)).eq]
     simp [P, map_sum, Finset.smul_sum, smul_smul, mul_comm]
@@ -299,7 +278,7 @@ noncomputable def modularDagger : H →ₐ[k] H :=
       simp only [LinearMap.comp_apply, Bialgebra.comul_mul]
       rw [← (ℛ k a).eq, ← (ℛ k b).eq]
       simp only [Finset.sum_mul, Finset.mul_sum, Algebra.TensorProduct.tmul_mul_tmul,
-        map_sum, LinearMap.lTensor_tmul, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        map_sum, LinearMap.lTensor_tmul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         TensorProduct.rid_tmul, invAntipode_mul, AlgHom.toLinearMap_apply, map_mul,
         smul_mul_smul_comm]
       exact Finset.sum_congr rfl fun _ _ ↦
@@ -323,7 +302,7 @@ noncomputable def modularDaggerInv : H →ₐ[k] H :=
       simp only [LinearMap.comp_apply, Bialgebra.comul_mul]
       rw [← (ℛ k a).eq, ← (ℛ k b).eq]
       simp only [Finset.sum_mul, Finset.mul_sum, Algebra.TensorProduct.tmul_mul_tmul,
-        map_sum, LinearMap.lTensor_tmul, LinearEquiv.coe_coe,
+        map_sum, LinearMap.lTensor_tmul, LinearEquiv.coe_toLinearMap,
         TensorProduct.rid_tmul, AlgHom.toLinearMap_apply, map_mul, smul_mul_smul_comm])
 
 /-- Explicit linear-map definition of `HopfAlgebra.modularDaggerInv`. -/
@@ -457,34 +436,34 @@ theorem modularDaggerAlgEquiv_symm_apply_sum {a : H} {ι : Type*} (r : Coalgebra
 
 variable (k H) in
 /-- When $H$ is unimodular, `modularShiftLeft k H` coincides with `antipode k`. -/
-@[simp] theorem modularShiftLeft_eq_antipode_of_isUnimodular [Bialgebra.IsUnimodular k H] :
+@[simp] theorem modularShiftLeft_eq_antipode_of_isUnimodular (hU : TauCeti.IsUnimodular k H) :
     modularShiftLeft k H = antipode k := by
   classical
   ext a
   rw [modularShiftLeft_apply_sum (ℛ k a),
-    (isUnimodular_iff_modularChar_eq_counitAlgHom (k := k) (H := H)).mp inferInstance]
+    (isUnimodular_iff_modularChar_eq_counitAlgHom (k := k) (H := H)).mp hU]
   simp only [Bialgebra.counitAlgHom_apply, ← map_smul, ← map_sum,
     Coalgebra.sum_counit_smul (ℛ k a)]
 
 variable (k H) in
 /-- When $H$ is unimodular, `modularShiftRight k H` coincides with `antipode k ∘ₗ antipode k`. -/
-@[simp] theorem modularShiftRight_eq_antipode_sq_of_isUnimodular [Bialgebra.IsUnimodular k H] :
+@[simp] theorem modularShiftRight_eq_antipode_sq_of_isUnimodular (hU : TauCeti.IsUnimodular k H) :
     modularShiftRight k H = antipode k ∘ₗ antipode k := by
   classical
   ext a
   rw [modularShiftRight_apply_sum (ℛ k a),
-    (isUnimodular_iff_modularChar_eq_counitAlgHom (k := k) (H := H)).mp inferInstance]
+    (isUnimodular_iff_modularChar_eq_counitAlgHom (k := k) (H := H)).mp hU]
   simp only [Bialgebra.counitAlgHom_apply, LinearMap.comp_apply, ← map_smul, ← map_sum,
     Coalgebra.sum_counit_smul (ℛ k a)]
 
 variable (k H) in
 /-- When $H$ is unimodular, `modularDagger k H` is the identity $k$-algebra endomorphism. -/
-@[simp] theorem modularDagger_eq_id_of_isUnimodular [Bialgebra.IsUnimodular k H] :
+@[simp] theorem modularDagger_eq_id_of_isUnimodular (hU : TauCeti.IsUnimodular k H) :
     modularDagger k H = AlgHom.id k H := by
   classical
   ext a
   rw [modularDagger_apply_sum (ℛ k a),
-    (isUnimodular_iff_modularChar_eq_counitAlgHom (k := k) (H := H)).mp inferInstance]
+    (isUnimodular_iff_modularChar_eq_counitAlgHom (k := k) (H := H)).mp hU]
   simp only [Bialgebra.counitAlgHom_apply, counit_invAntipode, AlgHom.id_apply,
     sum_right_counit_smul_eq (ℛ k a)]
 
@@ -655,7 +634,7 @@ theorem isRightCointegral_strong_invariance_invAntipode {φ : Module.Dual k H}
     ∑ j ∈ rb.index, φ (a * rb.left j) • rb.right j =
       ∑ i ∈ ra.index, φ (ra.left i * b) • invAntipode k H (ra.right i) :=
   isRightInvariantIntegral_strong_invariance_invAntipode
-    ((LinearMap.isRightInvariantIntegral_iff_isRightCointegral φ).mpr hφ) ra rb
+    (LinearMap.isRightInvariantIntegral_iff_isRightCointegral.mpr hφ) ra rb
 
 end KMNAndAEGN
 
@@ -677,8 +656,7 @@ theorem isRightInvariantIntegral_antipode_eq_self_of_leftIntegral {φ : H →ₗ
     TauCeti.antipode_mem_rightIntegral ht
   have ht_ne : t ≠ 0 := by rintro rfl; simp at hφt
   have hSt_ne : antipode k t ≠ 0 := fun h0 ↦ ht_ne <|
-    (bijective_antipode_of_finiteDimensional (k := k) (H := H)).injective
-      (h0.trans (map_zero (antipode k)).symm)
+    (TauCeti.antipode_bijective k H).injective (h0.trans (map_zero (antipode k)).symm)
   have hrec := hφ.sum_apply_mul_smul_antipode ht hφt rt (antipode k t)
   have hterm : ∀ i ∈ rt.index, φ (antipode k t * rt.left i) • antipode k (rt.right i) =
       φ (antipode k t) • antipode k (Coalgebra.counit (R := k) (rt.left i) • rt.right i) :=
@@ -699,8 +677,7 @@ theorem sum_isRightInvariantIntegral_antipode_mul_smul_left {φ : H →ₗ[k] k}
     (hφt : φ t = 1) {ι : Type*} (rt : Coalgebra.Repr k t ι) (x : H) :
     ∑ i ∈ rt.index, φ (antipode k (rt.right i) * x) • rt.left i = x := by
   have hL : TauCeti.IsLeftCointegral (φ ∘ₗ antipode k) :=
-    (isLeftCointegral_comp_antipode_iff
-      (bijective_antipode_of_finiteDimensional (k := k) (H := H)) φ).mpr
+    (isLeftCointegral_comp_antipode_iff (TauCeti.antipode_bijective k H) φ).mpr
       ((TauCeti.isRightCointegral_def φ).mpr (LinearMap.isRightInvariantIntegral_iff.mp hφ))
   have hφSt : φ (antipode k t) = 1 :=
     isRightInvariantIntegral_antipode_eq_self_of_leftIntegral hφ ht hφt
@@ -709,7 +686,7 @@ theorem sum_isRightInvariantIntegral_antipode_mul_smul_left {φ : H →ₗ[k] k}
   rw [← rt.eq] at hint
   simp only [map_sum, _root_.TensorProduct.map_tmul, LinearMap.id_apply, Finset.mul_sum,
     Finset.sum_mul, Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one, LinearMap.comp_apply,
-    LinearMap.lTensor_tmul, LinearEquiv.coe_coe, TensorProduct.rid_tmul] at hint
+    LinearMap.lTensor_tmul, LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul] at hint
   have hlhs : ∑ i ∈ rt.index, φ (antipode k (rt.right i)) • (x * rt.left i) = x := by
     calc ∑ i ∈ rt.index, φ (antipode k (rt.right i)) • (x * rt.left i)
         = x * ∑ i ∈ rt.index, (φ ∘ₗ antipode k) (rt.right i) • rt.left i := by
@@ -794,7 +771,7 @@ theorem isRightCointegral_antipode_eq_self_of_leftIntegral {φ : Module.Dual k H
     (hφ : TauCeti.IsRightCointegral φ) {t : H} (ht : t ∈ TauCeti.leftIntegral k H)
     (hφt : φ t = 1) : φ (antipode k t) = 1 :=
   isRightInvariantIntegral_antipode_eq_self_of_leftIntegral
-    ((LinearMap.isRightInvariantIntegral_iff_isRightCointegral φ).mpr hφ) ht hφt
+    (LinearMap.isRightInvariantIntegral_iff_isRightCointegral.mpr hφ) ht hφt
 
 /-- `TauCeti.IsRightCointegral` form of
 `HopfAlgebra.sum_isRightInvariantIntegral_antipode_mul_smul_left`. -/
@@ -803,7 +780,7 @@ theorem sum_isRightCointegral_antipode_mul_smul_left {φ : Module.Dual k H}
     (hφt : φ t = 1) {ι : Type*} (rt : Coalgebra.Repr k t ι) (x : H) :
     ∑ i ∈ rt.index, φ (antipode k (rt.right i) * x) • rt.left i = x :=
   sum_isRightInvariantIntegral_antipode_mul_smul_left
-    ((LinearMap.isRightInvariantIntegral_iff_isRightCointegral φ).mpr hφ) ht hφt rt x
+    (LinearMap.isRightInvariantIntegral_iff_isRightCointegral.mpr hφ) ht hφt rt x
 
 /-- `TauCeti.IsRightCointegral` form of `HopfAlgebra.trace_eq_rightIntegral_antipode_mul`. -/
 theorem trace_eq_rightCointegral_antipode_mul {φ : Module.Dual k H}
@@ -811,7 +788,7 @@ theorem trace_eq_rightCointegral_antipode_mul {φ : Module.Dual k H}
     (hφt : φ t = 1) (f : H →ₗ[k] H) {ι : Type*} (rt : Coalgebra.Repr k t ι) :
     LinearMap.trace k H f = ∑ i ∈ rt.index, φ (antipode k (rt.right i) * f (rt.left i)) :=
   trace_eq_rightIntegral_antipode_mul
-    ((LinearMap.isRightInvariantIntegral_iff_isRightCointegral φ).mpr hφ) ht hφt f rt
+    (LinearMap.isRightInvariantIntegral_iff_isRightCointegral.mpr hφ) ht hφt f rt
 
 /-- `TauCeti.IsRightCointegral` form of
 `HopfAlgebra.isRightInvariantIntegral_mul_comm_modularShiftRight`. -/
@@ -819,7 +796,7 @@ theorem isRightCointegral_mul_comm_modularShiftRight {φ : Module.Dual k H}
     (hφ : TauCeti.IsRightCointegral φ) (a b : H) :
     φ (a * b) = φ (modularShiftRight k H b * a) :=
   isRightInvariantIntegral_mul_comm_modularShiftRight
-    ((LinearMap.isRightInvariantIntegral_iff_isRightCointegral φ).mpr hφ) a b
+    (LinearMap.isRightInvariantIntegral_iff_isRightCointegral.mpr hφ) a b
 
 end RadfordTraceAndShift
 
@@ -833,17 +810,17 @@ variable {k : Type*} [Field k]
 
 /-- Inverse antipode on `g` in `HopfAlgebra.SweedlerFour k` is `g`. -/
 @[simp, grind =] theorem invAntipode_g : invAntipode k (SweedlerFour k) g = g := by
-  apply (bijective_antipode_of_finiteDimensional (k := k) (H := SweedlerFour k)).injective
+  apply (TauCeti.antipode_bijective k (SweedlerFour k)).injective
   simp
 
 /-- Inverse antipode on `x` in `HopfAlgebra.SweedlerFour k` is `gx`. -/
 @[simp, grind =] theorem invAntipode_x : invAntipode k (SweedlerFour k) x = gx := by
-  apply (bijective_antipode_of_finiteDimensional (k := k) (H := SweedlerFour k)).injective
+  apply (TauCeti.antipode_bijective k (SweedlerFour k)).injective
   simp
 
 /-- Inverse antipode on `gx` in `HopfAlgebra.SweedlerFour k` is `-x`. -/
 @[simp, grind =] theorem invAntipode_gx : invAntipode k (SweedlerFour k) gx = -x := by
-  apply (bijective_antipode_of_finiteDimensional (k := k) (H := SweedlerFour k)).injective
+  apply (TauCeti.antipode_bijective k (SweedlerFour k)).injective
   simp
 
 /-- Over any field `k`, the modular character of `SweedlerFour k` vanishes on `x`. -/
@@ -892,17 +869,17 @@ theorem isRightInvariantIntegral_cxHom :
       cxHom.rTensor (SweedlerFour k) ∘ₗ Coalgebra.comul =
       LinearMap.toSpanSingleton k (SweedlerFour k) 1 ∘ₗ cxHom := by
     refine linearMap_ext ?_ ?_ ?_ ?_
-    · simp [Bialgebra.comul_one, Algebra.TensorProduct.one_def]
-    · simp
-    · simp [map_add]
-    · simp [map_add]
+    · simp [Bialgebra.comul_one, Algebra.TensorProduct.one_def]; rfl
+    · simp; rfl
+    · simp [map_add]; rfl
+    · simp [map_add]; rfl
   exact fun u ↦ LinearMap.congr_fun heq u
 
 /-- `TauCeti.IsRightCointegral` form of
 `HopfAlgebra.SweedlerFour.isRightInvariantIntegral_cxHom`. -/
 theorem isRightCointegral_cxHom :
     TauCeti.IsRightCointegral (cxHom : Module.Dual k (SweedlerFour k)) :=
-  (LinearMap.isRightInvariantIntegral_iff_isRightCointegral _).mp isRightInvariantIntegral_cxHom
+  LinearMap.isRightInvariantIntegral_iff_isRightCointegral.mp isRightInvariantIntegral_cxHom
 
 /-- Sharpness witness on `SweedlerFour k` (`(2 : k) ≠ 0`) showing that in Larson–Radford's
 left-integral identity `(S(g) ⊗ 1) * Δ((1 + g) * x) = (1 ⊗ g) * Δ((1 + g) * x)`, left
@@ -920,7 +897,7 @@ theorem antipode_mul_comul_ne_comul_mul_right (h2 : (2 : k) ≠ 0) :
   rw [ht, map_add, comul_x, comul_gx] at hπ
   simp only [π, antipode_g, mul_add, add_mul, Algebra.TensorProduct.tmul_mul_tmul, g_mul_g,
     g_mul_x, g_mul_gx, x_mul_g, gx_mul_g, one_mul, mul_one, map_add, TensorProduct.tmul_neg,
-    map_neg, LinearMap.comp_apply, _root_.TensorProduct.map_tmul, LinearEquiv.coe_coe,
+    map_neg, LinearMap.comp_apply, _root_.TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap,
     TensorProduct.lid_tmul, c1Hom_apply, cxHom_apply, one_c1, g_c1, x_c1, gx_c1, one_cx, g_cx,
     x_cx, gx_cx, smul_eq_mul, mul_zero, add_zero, zero_add, neg_zero] at hπ
   exact h2 ((one_add_one_eq_two.symm.trans (congrArg (· + (1 : k)) hπ)).trans
@@ -964,8 +941,10 @@ theorem exists_unimodular_radford_witness_monoidAlgebra :
       Module.finrank_eq_card_basis (MonoidAlgebra.basis (Multiplicative (ZMod 2)) ℚ), hcard]
     norm_num
   exact ⟨φ, t, hφ, ht, hφt, isRightInvariantIntegral_antipode_eq_self_of_leftIntegral hφ ht hφt,
-    modularShiftLeft_eq_antipode_of_isUnimodular ℚ _,
-    modularDagger_eq_id_of_isUnimodular ℚ _, htr⟩
+    modularShiftLeft_eq_antipode_of_isUnimodular ℚ _
+      (MonoidAlgebra.isUnimodular ℚ (Multiplicative (ZMod 2))),
+    modularDagger_eq_id_of_isUnimodular ℚ _
+      (MonoidAlgebra.isUnimodular ℚ (Multiplicative (ZMod 2))), htr⟩
 
 /-- Non-vacuity and non-unimodular separation witness on Sweedler's four-dimensional Hopf algebra
 `HopfAlgebra.SweedlerFour ℚ`: exhibits a normalized pair `(φ, t)` (`cxHom` and `(1 + g) * x`)
@@ -1006,7 +985,7 @@ variable {k H K : Type*} [Field k] [Ring H] [HopfAlgebra k H] [FiniteDimensional
 finite-dimensional $k$-Hopf algebras commutes with `HopfAlgebra.invAntipode`. -/
 @[simp, grind =] theorem map_invAntipode (e : H ≃ₐc[k] K) (a : H) :
     e (HopfAlgebra.invAntipode k H a) = HopfAlgebra.invAntipode k K (e a) := by
-  apply (HopfAlgebra.bijective_antipode_of_finiteDimensional (k := k) (H := K)).injective
+  apply (TauCeti.antipode_bijective k K).injective
   rw [← BialgHomClass.map_antipode e, HopfAlgebra.antipode_invAntipode,
     HopfAlgebra.antipode_invAntipode]
 
@@ -1016,13 +995,13 @@ $\alpha_K(e(h)) = \alpha_H(h)$. -/
 @[simp, grind =] theorem map_modularChar (e : H ≃ₐc[k] K) (h : H) :
     HopfAlgebra.modularChar k K (e h) = HopfAlgebra.modularChar k H h := by
   have hnt : Nontrivial (TauCeti.leftIntegral k H) := Module.nontrivial_of_finrank_pos
-    (by rw [HopfAlgebra.finrank_leftIntegral k H]; exact Nat.zero_lt_one)
+    (by rw [TauCeti.finrank_leftIntegral k H]; exact Nat.zero_lt_one)
   obtain ⟨t₀, ht₀_ne⟩ := exists_ne (0 : TauCeti.leftIntegral k H)
-  have het_mem : e t₀.1 ∈ TauCeti.leftIntegral k K := e.apply_mem_leftIntegral_iff.mpr t₀.2
-  have het_ne : e t₀.1 ≠ 0 := fun h0 ↦
+  have het_mem : e t₀.val ∈ TauCeti.leftIntegral k K := e.apply_mem_leftIntegral_iff.mpr t₀.property
+  have het_ne : e t₀.val ≠ 0 := fun h0 ↦
     ht₀_ne <| Subtype.ext <| e.injective (h0.trans (map_zero e).symm)
   exact (HopfAlgebra.eq_modularChar_apply_of_mul_eq_smul het_mem het_ne <| by
-    rw [← map_mul, HopfAlgebra.mul_eq_modularChar_smul t₀.2 h, map_smul]).symm
+    rw [← map_mul, HopfAlgebra.mul_eq_modularChar_smul t₀.property h, map_smul]).symm
 
 /-- Every $k$-bialgebra isomorphism $e \colon H \simeq_{\mathrm{bialg}} K$ between
 finite-dimensional $k$-Hopf algebras intertwines `HopfAlgebra.modularDagger`:

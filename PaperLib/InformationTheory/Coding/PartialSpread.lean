@@ -81,6 +81,12 @@ $t$-spreads in finite-dimensional vector spaces:
   `SubspaceCode.exists_isPartialSpread_zmod_two_fin_four`,
   `SubspaceCode.not_isPartialSpread_zmod_two_fin_two`: concrete binary positive and negative
   spread witnesses.
+
+## References
+
+* Wajid M. Shaikh, Rupali S. Jain, B. Surendranath Reddy, Bhagyashri S. Patil, Sahar M. A.
+  Maqbol, *A new approach to construct minimal linear codes over $\mathbb{F}_{3}$*,
+  arXiv:2404.06768 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -154,16 +160,16 @@ theorem natCard_dotProduct_fiber_eq {F ι : Type*} [Field F] [Fintype ι]
   have hf : Function.Surjective f := dotProductLinearMap_surjective_of_notMem_euclideanDual hy
   obtain ⟨x₀, hx₀⟩ := hf k
   have heq : {x : W // y ⬝ᵥ (x : ι → F) = k} ≃ LinearMap.ker f :=
-    { toFun := fun x ↦ ⟨x.1 - x₀, by
+    { toFun := fun x ↦ ⟨x.val - x₀, by
         rw [LinearMap.mem_ker, map_sub]
-        change f x.1 - f x₀ = 0
+        change f x.val - f x₀ = 0
         rw [hx₀, sub_eq_zero]
-        exact x.2⟩
-      invFun := fun u ↦ ⟨u.1 + x₀, by
-        change f (u.1 + x₀) = k
-        rw [map_add, LinearMap.mem_ker.mp u.2, zero_add, hx₀]⟩
-      left_inv := fun x ↦ Subtype.ext (sub_add_cancel x.1 x₀)
-      right_inv := fun u ↦ Subtype.ext (add_sub_cancel_right u.1 x₀) }
+        exact x.property⟩
+      invFun := fun u ↦ ⟨u.val + x₀, by
+        change f (u.val + x₀) = k
+        rw [map_add, LinearMap.mem_ker.mp u.property, zero_add, hx₀]⟩
+      left_inv := fun x ↦ Subtype.ext (sub_add_cancel x.val x₀)
+      right_inv := fun u ↦ Subtype.ext (add_sub_cancel_right u.val x₀) }
   have hrange : Module.finrank F (LinearMap.range f) = 1 := by
     rw [LinearMap.range_eq_top.mpr hf, finrank_top, Module.finrank_self]
   have hdim : Module.finrank F (LinearMap.ker f) = Module.finrank F W - 1 := by
@@ -197,8 +203,8 @@ theorem card_filter_mem_dotProduct_eq {F ι : Type*} [Field F] [Fintype F] [Deci
     refine Finset.card_bij (fun x hx ↦ ⟨x, (Finset.mem_filter.mp hx).2.1⟩)
       (fun x hx ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hx).2.2⟩)
       (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun x hx ↦ ⟨x.1, Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, x.2, (Finset.mem_filter.mp hx).2⟩, rfl⟩)
+      (fun x hx ↦ ⟨x.val, Finset.mem_filter.mpr
+        ⟨Finset.mem_univ _, x.property, (Finset.mem_filter.mp hx).2⟩, rfl⟩)
   rw [hbij, card_filter_dotProduct_eq W hy k]
 
 /-- For any nontrivial additive character $\psi \neq 1$ of a field $F$ into an integral domain $S$,
@@ -239,7 +245,7 @@ theorem sum_addChar_sub_dotProduct_ne_zero_of_notMem_euclideanDual {F ι S : Typ
       (∑ x : W, ψ (c - y ⬝ᵥ (x : ι → F))) =
         ∑ x ∈ Finset.univ.filter (fun x : ι → F ↦ x ∈ W), ψ (c - y ⬝ᵥ x) := by
     refine Finset.sum_bij (fun (x : W) _ ↦ (x : ι → F))
-      (fun x _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩)
+      (fun x _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun x hx ↦ ⟨⟨x, (Finset.mem_filter.mp hx).2⟩, Finset.mem_univ _, rfl⟩)
       (fun _ _ ↦ rfl)
@@ -462,7 +468,7 @@ private lemma card_nonzero_submodule {F V : Type*} [Field F] [Fintype F]
       (fun v hv ↦ Finset.mem_erase.mpr ⟨fun h ↦ (Finset.mem_filter.mp hv).2.2
         (congrArg Subtype.val h), Finset.mem_univ _⟩)
       (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun u hu ↦ ⟨u.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, u.2,
+      (fun u hu ↦ ⟨u.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, u.property,
         fun h ↦ (Finset.mem_erase.mp hu).1 (Subtype.ext h)⟩, rfl⟩)
   rw [hbij, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, hcardU]
 

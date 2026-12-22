@@ -41,6 +41,15 @@ separation/consistency witnesses. All results use standard Lean axioms.
   of $\mathbf{GL}_n$.
 - `UnimodalFormula.not_derivesK4_loeb`, `UnimodalFormula.not_derivesGL_axiomT`,
   `UnimodalFormula.not_derivesGL_bot`: separation and consistency witnesses.
+
+## References
+
+* Dick de Jongh & Frank Veltman (1990), Provability logics for relative interpretability,
+  Mathematical Logic (PP '88), pp. 31–42 — classical source for ILM and Veltman completeness.
+* Alessandro Berarducci (1990), The interpretability logic of Peano arithmetic, J. Symbolic
+  Logic 55(3):1059–1089 — classical source for ILM / Berarducci completeness.
+* Mojtaba Mojtahedi, Borja Sierra Miranda, *Provability Models*, arXiv:2510.06696 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -300,7 +309,7 @@ variable {P : Type u}
 consistent sets that agree on `subformulas φ`. -/
 def glSetoid [DecidableEq P] (φ : UnimodalFormula P) :
     Setoid (CanonicalWorld {ψ : UnimodalFormula P | DerivesGL ∅ ψ}) where
-  r w₁ w₂ := ∀ ψ ∈ subformulas φ, ψ ∈ w₁.1 ↔ ψ ∈ w₂.1
+  r w₁ w₂ := ∀ ψ ∈ subformulas φ, ψ ∈ w₁.val ↔ ψ ∈ w₂.val
   iseqv := ⟨fun _ _ _ ↦ Iff.rfl, fun h ψ hψ ↦ (h ψ hψ).symm,
     fun h₁ h₂ ψ hψ ↦ (h₁ ψ hψ).trans (h₂ ψ hψ)⟩
 
@@ -314,14 +323,14 @@ def toGLWorld [DecidableEq P] (φ : UnimodalFormula P)
 
 @[simp, grind =] lemma toGLWorld_eq_iff [DecidableEq P] {φ : UnimodalFormula P}
     {w₁ w₂ : CanonicalWorld {ψ : UnimodalFormula P | DerivesGL ∅ ψ}} :
-    toGLWorld φ w₁ = toGLWorld φ w₂ ↔ ∀ ψ ∈ subformulas φ, ψ ∈ w₁.1 ↔ ψ ∈ w₂.1 :=
+    toGLWorld φ w₁ = toGLWorld φ w₂ ↔ ∀ ψ ∈ subformulas φ, ψ ∈ w₁.val ↔ ψ ∈ w₂.val :=
   Quotient.eq (r := glSetoid φ)
 
 private noncomputable def glWorldProfile [DecidableEq P] (φ : UnimodalFormula P) :
     GLWorld φ → ({ψ // ψ ∈ subformulas φ} → Bool) :=
   Quotient.lift (s := glSetoid φ)
-    (fun w (ψ : {ψ // ψ ∈ subformulas φ}) ↦ by classical exact decide (ψ.1 ∈ w.1))
-    (fun _ _ h ↦ by funext ψ; classical exact decide_eq_decide.mpr (h ψ.1 ψ.2))
+    (fun w (ψ : {ψ // ψ ∈ subformulas φ}) ↦ by classical exact decide (ψ.val ∈ w.val))
+    (fun _ _ h ↦ by funext ψ; classical exact decide_eq_decide.mpr (h ψ.val ψ.property))
 
 private lemma glWorldProfile_injective [DecidableEq P] (φ : UnimodalFormula P) :
     Function.Injective (glWorldProfile φ) := by
@@ -339,9 +348,9 @@ boxed subformula in `subformulas φ`. -/
 def segerbergRel [DecidableEq P] (φ : UnimodalFormula P) : GLWorld φ → GLWorld φ → Prop :=
   Quotient.lift₂ (s₁ := glSetoid φ) (s₂ := glSetoid φ)
     (fun w₁ w₂ ↦
-      (∀ ψ : UnimodalFormula P, box ψ ∈ subformulas φ → box ψ ∈ w₁.1 →
-        ψ ∈ w₂.1 ∧ box ψ ∈ w₂.1) ∧
-      (∃ χ : UnimodalFormula P, box χ ∈ subformulas φ ∧ box χ ∉ w₁.1 ∧ box χ ∈ w₂.1))
+      (∀ ψ : UnimodalFormula P, box ψ ∈ subformulas φ → box ψ ∈ w₁.val →
+        ψ ∈ w₂.val ∧ box ψ ∈ w₂.val) ∧
+      (∃ χ : UnimodalFormula P, box χ ∈ subformulas φ ∧ box χ ∉ w₁.val ∧ box χ ∈ w₂.val))
     (fun _ _ _ _ hw₁ hw₂ ↦ propext <| by
       have hS := isSubformulaClosed_subformulas φ
       refine ⟨fun ⟨h₁, χ, hχS, hχ₁, hχ₂⟩ ↦ ⟨fun ψ hψS hb₁' ↦ ?_,
@@ -356,9 +365,9 @@ def segerbergRel [DecidableEq P] (φ : UnimodalFormula P) : GLWorld φ → GLWor
 @[simp, grind =] lemma segerbergRel_mk_iff [DecidableEq P] {φ : UnimodalFormula P}
     {w₁ w₂ : CanonicalWorld {ψ : UnimodalFormula P | DerivesGL ∅ ψ}} :
     segerbergRel φ (toGLWorld φ w₁) (toGLWorld φ w₂) ↔
-      (∀ ψ : UnimodalFormula P, box ψ ∈ subformulas φ → box ψ ∈ w₁.1 →
-        ψ ∈ w₂.1 ∧ box ψ ∈ w₂.1) ∧
-      (∃ χ : UnimodalFormula P, box χ ∈ subformulas φ ∧ box χ ∉ w₁.1 ∧ box χ ∈ w₂.1) := Iff.rfl
+      (∀ ψ : UnimodalFormula P, box ψ ∈ subformulas φ → box ψ ∈ w₁.val →
+        ψ ∈ w₂.val ∧ box ψ ∈ w₂.val) ∧
+      (∃ χ : UnimodalFormula P, box χ ∈ subformulas φ ∧ box χ ∉ w₁.val ∧ box χ ∈ w₂.val) := Iff.rfl
 
 /-- `segerbergRel φ` is irreflexive on `GLWorld φ`. -/
 theorem segerbergRel_irrefl [DecidableEq P] (φ : UnimodalFormula P) (x : GLWorld φ) :
@@ -373,29 +382,29 @@ theorem segerbergRel_trans [DecidableEq P] (φ : UnimodalFormula P) (x y z : GLW
 
 /-- Segerberg quotient valuation on `GLWorld φ`. -/
 def segerbergVal [DecidableEq P] (φ : UnimodalFormula P) (p : P) : Set (GLWorld φ) :=
-  {x | Quotient.lift (s := glSetoid φ) (fun w ↦ var p ∈ subformulas φ ∧ var p ∈ w.1)
+  {x | Quotient.lift (s := glSetoid φ) (fun w ↦ var p ∈ subformulas φ ∧ var p ∈ w.val)
     (fun _ _ h ↦ propext ⟨fun ⟨hp, hw⟩ ↦ ⟨hp, (h (var p) hp).mp hw⟩,
       fun ⟨hp, hu⟩ ↦ ⟨hp, (h (var p) hp).mpr hu⟩⟩) x}
 
 lemma segerbergVal_def [DecidableEq P] (φ : UnimodalFormula P) (p : P) :
     segerbergVal φ p =
-      {x | Quotient.lift (s := glSetoid φ) (fun w ↦ var p ∈ subformulas φ ∧ var p ∈ w.1)
+      {x | Quotient.lift (s := glSetoid φ) (fun w ↦ var p ∈ subformulas φ ∧ var p ∈ w.val)
         (fun _ _ h ↦ propext ⟨fun ⟨hp, hw⟩ ↦ ⟨hp, (h (var p) hp).mp hw⟩,
           fun ⟨hp, hu⟩ ↦ ⟨hp, (h (var p) hp).mpr hu⟩⟩) x} := rfl
 
 @[simp, grind =] lemma mem_segerbergVal_iff [DecidableEq P] {φ : UnimodalFormula P} {p : P}
     {w : CanonicalWorld {ψ : UnimodalFormula P | DerivesGL ∅ ψ}} :
-    toGLWorld φ w ∈ segerbergVal φ p ↔ var p ∈ subformulas φ ∧ var p ∈ w.1 := Iff.rfl
+    toGLWorld φ w ∈ segerbergVal φ p ↔ var p ∈ subformulas φ ∧ var p ∈ w.val := Iff.rfl
 
 /-- Segerberg Existence Lemma: if `box χ ∈ subformulas φ` and `box χ ∉ w`, then `w` has a
 `segerbergRel φ`-successor refuting `χ` (witnessing `box χ` via Löb's axiom). -/
 theorem segerberg_existence [DecidableEq P] {φ χ : UnimodalFormula P}
     (w : CanonicalWorld {ψ : UnimodalFormula P | DerivesGL ∅ ψ})
-    (hχS : box χ ∈ subformulas φ) (hnot : box χ ∉ w.1) :
+    (hχS : box χ ∈ subformulas φ) (hnot : box χ ∉ w.val) :
     ∃ u : CanonicalWorld {ψ : UnimodalFormula P | DerivesGL ∅ ψ},
-      segerbergRel φ (toGLWorld φ w) (toGLWorld φ u) ∧ χ ∉ u.1 := by
+      segerbergRel φ (toGLWorld φ w) (toGLWorld φ u) ∧ χ ∉ u.val := by
   let wBox : Set (UnimodalFormula P) :=
-    {ψ | box ψ ∈ w.1} ∪ {θ | ∃ ψ, box ψ ∈ w.1 ∧ box ψ = θ}
+    {ψ | box ψ ∈ w.val} ∪ {θ | ∃ ψ, box ψ ∈ w.val ∧ box ψ = θ}
   let Γ₀ : Set (UnimodalFormula P) := insert χ.neg (insert (box χ) wBox)
   have hconsGL : ¬ DerivesGL Γ₀ bot := by
     intro hbot
@@ -416,36 +425,36 @@ theorem segerberg_existence [DecidableEq P] {φ χ : UnimodalFormula P}
     have hstep : DerivesGL ∅ ((conjList (l.map box)).imp (box χ)) :=
       .mp (.mp (.mp (.of_derivesCL htr) (.conjList_map_box_imp_box_conjList l)) hd.box_mono)
         (.axLoeb χ)
-    have hconjW : conjList (l.map box) ∈ w.1 :=
-      w.2.1.conjList_mem_iff.mpr fun η hη ↦ by
+    have hconjW : conjList (l.map box) ∈ w.val :=
+      w.property.1.conjList_mem_iff.mpr fun η hη ↦ by
         rcases List.mem_map.mp hη with ⟨θ, hθl, rfl⟩
         rcases hl θ hθl with hboxθ | ⟨ψ, hboxψ, rfl⟩
         · exact hboxθ
-        · exact w.2.1.imp_mem_iff.mp (w.2.2 (.ofK4 (.ax4 ψ))) hboxψ
-    exact hnot (w.2.1.imp_mem_iff.mp (w.2.2 hstep) hconjW)
+        · exact w.property.1.imp_mem_iff.mp (w.property.2 (.ofK4 (.ax4 ψ))) hboxψ
+    exact hnot (w.property.1.imp_mem_iff.mp (w.property.2 hstep) hconjW)
   have hconsCL : IsConsistentCL (Γ₀ ∪ {ψ | DerivesGL ∅ ψ}) :=
     fun hbot ↦ hconsGL (derivesGL_iff_derivesCL_union.mpr hbot)
   obtain ⟨uSet, husub, huMCS⟩ := exists_isMaximalConsistentCL_superset hconsCL
   let u : CanonicalWorld {ψ : UnimodalFormula P | DerivesGL ∅ ψ} :=
     ⟨uSet, huMCS, fun ψ hψ ↦ husub (Or.inr hψ)⟩
-  have hΓu : Γ₀ ⊆ u.1 := fun ψ hψ ↦ husub (Or.inl hψ)
+  have hΓu : Γ₀ ⊆ u.val := fun ψ hψ ↦ husub (Or.inl hψ)
   refine ⟨u, ⟨fun ψ _ hboxψ ↦ ⟨hΓu (Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _
       (Or.inl hboxψ))),
     hΓu (Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ (Or.inr ⟨ψ, hboxψ, rfl⟩)))⟩,
     ⟨χ, hχS, hnot, hΓu (Set.mem_insert_of_mem _ (Set.mem_insert _ _))⟩⟩,
-    u.2.1.neg_mem_iff.mp (hΓu (Set.mem_insert _ _))⟩
+    u.property.1.neg_mem_iff.mp (hΓu (Set.mem_insert _ _))⟩
 
 /-- Segerberg Truth Lemma: for every `ψ ∈ subformulas φ`, satisfaction at `toGLWorld φ w` in the
 Segerberg model coincides with membership in `w`. -/
 theorem satisfies_segerbergRel_iff [DecidableEq P] {φ ψ : UnimodalFormula P}
     (hψ : ψ ∈ subformulas φ) (w : CanonicalWorld {θ : UnimodalFormula P | DerivesGL ∅ θ}) :
-    satisfies (segerbergRel φ) (segerbergVal φ) (toGLWorld φ w) ψ ↔ ψ ∈ w.1 := by
+    satisfies (segerbergRel φ) (segerbergVal φ) (toGLWorld φ w) ψ ↔ ψ ∈ w.val := by
   have hS := isSubformulaClosed_subformulas φ
   induction ψ generalizing w with
   | var p => simp [hψ]
-  | bot => simp [w.2.1.bot_not_mem]
+  | bot => simp [w.property.1.bot_not_mem]
   | imp α β ihα ihβ =>
-    simp [ihα (hS.mem_left hψ) w, ihβ (hS.mem_right hψ) w, w.2.1.imp_mem_iff]
+    simp [ihα (hS.mem_left hψ) w, ihβ (hS.mem_right hψ) w, w.property.1.imp_mem_iff]
   | box α ih =>
     simp only [satisfies_box]
     refine ⟨fun hsat ↦ ?_, fun hbox y ↦ Quotient.inductionOn y fun u hrel ↦
@@ -516,21 +525,21 @@ def RootedChain.root (R : W → W → Prop) (w₀ : W) : RootedChain R w₀ :=
 
 /-- Final world of a nonempty rooted `R`-chain. -/
 def RootedChain.last {R : W → W → Prop} {w₀ : W} (t : RootedChain R w₀) : W :=
-  t.1.getLast t.2.choose
+  t.val.getLast t.property.choose
 
 @[simp, grind =] lemma RootedChain.last_root (R : W → W → Prop) (w₀ : W) :
     (RootedChain.root R w₀).last = w₀ := rfl
 
 /-- Strict-prefix tree accessibility relation on `RootedChain R w₀`. -/
 def rootedChainRel {R : W → W → Prop} {w₀ : W} (t₁ t₂ : RootedChain R w₀) : Prop :=
-  ∃ s : List W, s ≠ [] ∧ t₂.1 = t₁.1 ++ s
+  ∃ s : List W, s ≠ [] ∧ t₂.val = t₁.val ++ s
 
 lemma rootedChainRel_def {R : W → W → Prop} {w₀ : W} (t₁ t₂ : RootedChain R w₀) :
-    rootedChainRel t₁ t₂ = ∃ s : List W, s ≠ [] ∧ t₂.1 = t₁.1 ++ s := rfl
+    rootedChainRel t₁ t₂ = ∃ s : List W, s ≠ [] ∧ t₂.val = t₁.val ++ s := rfl
 
 @[simp, grind =] lemma rootedChainRel_iff {R : W → W → Prop} {w₀ : W}
     {t₁ t₂ : RootedChain R w₀} :
-    rootedChainRel t₁ t₂ ↔ ∃ s : List W, s ≠ [] ∧ t₂.1 = t₁.1 ++ s := Iff.rfl
+    rootedChainRel t₁ t₂ ↔ ∃ s : List W, s ≠ [] ∧ t₂.val = t₁.val ++ s := Iff.rfl
 
 /-- Strict prefix `rootedChainRel` is irreflexive. -/
 theorem rootedChainRel_irrefl {R : W → W → Prop} {w₀ : W} (t : RootedChain R w₀) :
@@ -603,14 +612,14 @@ theorem finite_rootedChain [Finite W] {R : W → W → Prop}
     Finite (RootedChain R w₀) := by
   classical
   let _ : Fintype W := Fintype.ofFinite W
-  let f : RootedChain R w₀ → (Fin (Fintype.card W) → Option W) := fun t i ↦ t.1[i.1]?
+  let f : RootedChain R w₀ → (Fin (Fintype.card W) → Option W) := fun t i ↦ t.val[i.val]?
   refine Finite.of_injective f fun t₁ t₂ hEq ↦ Subtype.ext (List.ext_getElem? fun k ↦ ?_)
   by_cases hk : k < Fintype.card W
   · exact congrFun hEq ⟨k, hk⟩
-  · have hlen₁ : t₁.1.length ≤ k := ((isChain_nodup hTrans hIrrefl
-      t₁.2.choose_spec.2).length_le_card).trans (Nat.le_of_not_lt hk)
-    have hlen₂ : t₂.1.length ≤ k := ((isChain_nodup hTrans hIrrefl
-      t₂.2.choose_spec.2).length_le_card).trans (Nat.le_of_not_lt hk)
+  · have hlen₁ : t₁.val.length ≤ k := ((isChain_nodup hTrans hIrrefl
+      t₁.property.choose_spec.2).length_le_card).trans (Nat.le_of_not_lt hk)
+    have hlen₂ : t₂.val.length ≤ k := ((isChain_nodup hTrans hIrrefl
+      t₂.property.choose_spec.2).length_le_card).trans (Nat.le_of_not_lt hk)
     rw [List.getElem?_eq_none hlen₁, List.getElem?_eq_none hlen₂]
 
 /-- Forth p-morphism property of `RootedChain.last` on a transitive frame. -/
@@ -620,19 +629,19 @@ theorem rootedChain_last_forth {R : W → W → Prop}
     R t₁.last t₂.last := by
   let _ : IsTrans W R := ⟨hTrans⟩
   rcases hrel with ⟨s, hs, heq⟩
-  have hchain₂ : (t₁.1 ++ s).IsChain R := heq ▸ t₂.2.choose_spec.2
-  have hstep : R (t₁.1.getLast t₁.2.choose) (s.head hs) :=
-    hchain₂.rel_getLast_head_of_append t₁.2.choose hs
+  have hchain₂ : (t₁.val ++ s).IsChain R := heq ▸ t₂.property.choose_spec.2
+  have hstep : R (t₁.val.getLast t₁.property.choose) (s.head hs) :=
+    hchain₂.rel_getLast_head_of_append t₁.property.choose hs
   have hlast : t₂.last = s.getLast hs := by
     simp only [RootedChain.last]
-    have hlast_eq : ∀ (l : List W) (hl : l = t₁.1 ++ s) (hne : l ≠ []),
+    have hlast_eq : ∀ (l : List W) (hl : l = t₁.val ++ s) (hne : l ≠ []),
         l.getLast hne = s.getLast hs := by
       rintro _ rfl _
-      exact List.getLast_append_of_right_ne_nil t₁.1 s hs
-    exact hlast_eq t₂.1 heq t₂.2.choose
+      exact List.getLast_append_of_right_ne_nil t₁.val s hs
+    exact hlast_eq t₂.val heq t₂.property.choose
   rw [hlast]
   have hsChain : s.IsChain R := by
-    have hsub : [] ++ s <:+: t₁.1 ++ s := ⟨t₁.1, [], by simp⟩
+    have hsub : [] ++ s <:+: t₁.val ++ s := ⟨t₁.val, [], by simp⟩
     simpa using hchain₂.infix hsub
   cases s with
   | nil => exact (hs rfl).elim
@@ -648,20 +657,20 @@ theorem rootedChain_last_forth {R : W → W → Prop}
 theorem rootedChain_last_back {R : W → W → Prop} {w₀ : W} (t : RootedChain R w₀) {u : W}
     (hu : R t.last u) :
     ∃ t' : RootedChain R w₀, rootedChainRel t t' ∧ t'.last = u := by
-  have hne' : t.1 ++ [u] ≠ [] := List.append_ne_nil_of_right_ne_nil t.1 (List.cons_ne_nil u [])
-  have hhead' : (t.1 ++ [u]).head hne' = w₀ := by
+  have hne' : t.val ++ [u] ≠ [] := List.append_ne_nil_of_right_ne_nil t.val (List.cons_ne_nil u [])
+  have hhead' : (t.val ++ [u]).head hne' = w₀ := by
     rcases t with ⟨l, hne, hhead, _⟩
     cases l with
     | nil => exact (hne rfl).elim
     | cons a l' => simpa using hhead
-  have hchain' : (t.1 ++ [u]).IsChain R := by
-    refine t.2.choose_spec.2.append (List.isChain_singleton u) fun x hx y hy ↦ ?_
-    rw [List.getLast?_eq_some_getLast t.2.choose] at hx
+  have hchain' : (t.val ++ [u]).IsChain R := by
+    refine t.property.choose_spec.2.append (List.isChain_singleton u) fun x hx y hy ↦ ?_
+    rw [List.getLast?_eq_some_getLast t.property.choose] at hx
     simp only [Option.mem_def, Option.some.injEq, List.head?_cons] at hx hy
     subst hx hy
     exact hu
-  exact ⟨⟨t.1 ++ [u], hne', hhead', hchain'⟩, ⟨[u], List.cons_ne_nil u [], rfl⟩,
-    List.getLast_append_singleton t.1⟩
+  exact ⟨⟨t.val ++ [u], hne', hhead', hchain'⟩, ⟨[u], List.cons_ne_nil u [], rfl⟩,
+    List.getLast_append_singleton t.val⟩
 
 end TreeUnraveling
 
@@ -882,7 +891,7 @@ theorem exists_finset_equiv_GLn [Finite P] (n : ℕ) :
   | succ n ih =>
     obtain ⟨Xn, hXn⟩ := ih
     let ι := P ⊕ {χ' // χ' ∈ Xn}
-    let g : ι → UnimodalFormula P := Sum.elim var (fun χ' ↦ box χ'.1)
+    let g : ι → UnimodalFormula P := Sum.elim var (fun χ' ↦ box χ'.val)
     refine ⟨(Finset.univ : Finset ((ι → Bool) → Bool)).image (dnfFormula g), fun φ ↦ ?_⟩
     suffices hdnf : ∃ f : (ι → Bool) → Bool,
         DerivesGL {boxIter (n + 1) bot} (φ.iff (dnfFormula g f)) by

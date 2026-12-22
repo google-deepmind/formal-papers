@@ -43,6 +43,11 @@ parabolic approximation of continuous real processes on `[0, T]` with `N` unifor
 * `ProbabilityTheory.parabolicUnitPath`, `ProbabilityTheory.measurable_parabolicUnitPath`
 * `ProbabilityTheory.coarseIncrement_eq_sum_fineIncrement`,
   `ProbabilityTheory.coarseIntegral_eq_sum_fine`, `ProbabilityTheory.coarseTilt_eq_sum_fine`
+
+## References
+
+* Josselin Garnier, Laurent Mertz, *A control variate method based on polynomial approximation
+  of Brownian path*, arXiv:2511.08021 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -891,7 +896,7 @@ theorem parabolicUnitPath_apply {N : ℕ} (w0 : ℝ) (g g' : Fin N → ℝ) (t :
     parabolicUnitPath w0 g g' t =
       piecewiseParabolicOfCoeffs 1 N (fun _ : Unit ↦ w0)
         (fun i _ ↦ if hi : i < N then g ⟨i, hi⟩ else 0)
-        (fun i _ ↦ if hi : i < N then g' ⟨i, hi⟩ else 0) ⟨t.1, t.2.1⟩ () := by
+        (fun i _ ↦ if hi : i < N then g' ⟨i, hi⟩ else 0) ⟨t.val, t.property.1⟩ () := by
   rw [parabolicUnitPath, unitIntervalRestrict_apply]
 
 /-- Borel measurability of `p ↦ parabolicUnitPath w0 p.1 p.2` on `(Fin N → ℝ) × (Fin N → ℝ)`. -/
@@ -900,7 +905,7 @@ theorem measurable_parabolicUnitPath (N : ℕ) (w0 : ℝ) :
     Measurable (fun p : (Fin N → ℝ) × (Fin N → ℝ) ↦ parabolicUnitPath w0 p.1 p.2) := by
   rw [ContinuousMap.measurable_iff_eval]
   intro t
-  let u : ℝ≥0 := ⟨t.1, t.2.1⟩
+  let u : ℝ≥0 := ⟨t.val, t.property.1⟩
   have heq : (fun p : (Fin N → ℝ) × (Fin N → ℝ) ↦ parabolicUnitPath w0 p.1 p.2 t) =
       fun p ↦ piecewiseParabolicOfCoeffs 1 N (fun _ : Unit ↦ w0)
         (fun i _ ↦ if hi : i < N then p.1 ⟨i, hi⟩ else 0)

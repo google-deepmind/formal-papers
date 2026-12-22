@@ -39,20 +39,30 @@ for every `M : ℕ`:
 * `Quadrature.radauRightUnitNodes`, `Quadrature.radauRightUnitNodes_eq_reflected_lgrNode`,
   `Quadrature.strictMono_radauRightUnitNodes`, `Quadrature.injective_radauRightUnitNodes`,
   `Quadrature.radauRightUnitNodes_mem_Ioc`, `Quadrature.radauRightUnitNodes_pos`,
-  `Quadrature.radauRightUnitNodes_last`.
+  `Quadrature.radauRightUnitNodes_last`, `Quadrature.radauRightUnitNodes_two_eq`.
 * `Quadrature.radauRightUnitRule`, `Quadrature.radauRightUnitRule_weights_eq_flgrWeight_div_two`,
   `Quadrature.isPositive_radauRightUnitRule`, `Quadrature.isExactOfDegree_radauRightUnitRule`,
-  `Quadrature.weightNorm_radauRightUnitRule`.
+  `Quadrature.not_isExactOfDegree_radauRightUnitRule`, `Quadrature.weightNorm_radauRightUnitRule`,
+  `Quadrature.radauRightUnitRule_two_weights`.
 * `ButcherTableau.radauCollocation`, `ButcherTableau.radauCollocation_zero_eq_backwardEuler`,
-  `ButcherTableau.radauCollocation_weights_pos`, `ButcherTableau.radauCollocation_hasStageOrder`,
+  `ButcherTableau.radauCollocation_weights_pos`,
+  `ButcherTableau.radauCollocation_last_row_eq_weights`,
+  `ButcherTableau.radauCollocation_hasStageOrder`,
   `ButcherTableau.radauCollocation_hasQuadratureOrder`,
+  `ButcherTableau.not_radauCollocation_hasQuadratureOrder`,
   `ButcherTableau.radauCollocation_isAlgebraicallyStable`,
   `ButcherTableau.radauCollocation_one_eq`, `ButcherTableau.radauCollocation_one_isLStable`,
+  `ButcherTableau.radauCollocation_two_eq`,
   `ButcherTableau.not_isAlgebraicallyStable_collocation_of_node_zero`,
   `ButcherTableau.not_isAlgebraicallyStable_gaussLobattoCollocation`.
+
+## References
+
+* Pezzella Mario, *Stable Positive Integral Deferred Correction Methods for Positive Dynamical
+  Systems*, arXiv:2606.29523 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset
 open scoped Matrix Polynomial Topology
@@ -63,7 +73,7 @@ namespace Quadrature
 
 /-- The `(M + 1)`-point right Legendre–Gauss–Radau nodes on `(0, 1]`, obtained by scaling the
 flipped Legendre–Gauss–Radau nodes `flgrNode (M + 1)` from `(-1, 1]` via `x ↦ (x + 1) / 2`. -/
-noncomputable def radauRightUnitNodes (M : ℕ) : Fin (M + 1) → ℝ :=
+@[expose] noncomputable def radauRightUnitNodes (M : ℕ) : Fin (M + 1) → ℝ :=
   fun j ↦ (flgrNode (M + 1) j + 1) / 2
 
 theorem radauRightUnitNodes_def (M : ℕ) :
@@ -124,8 +134,66 @@ theorem radauRightUnitNodes_one_eq :
   · rw [radauRightUnitNodes_apply, hfl.1]; norm_num
   · rw [radauRightUnitNodes_apply, hfl.2]; norm_num
 
+/-- Explicit `M = 2` (3-point) right Gauss–Radau unit nodes:
+`![(4 - √6) / 10, (4 + √6) / 10, 1]`. -/
+theorem radauRightUnitNodes_two_eq :
+    radauRightUnitNodes 2 = ![(4 - Real.sqrt 6) / 10, (4 + Real.sqrt 6) / 10, 1] := by
+  have hpoly : ∀ x : ℝ, (Polynomial.jacobiPoly ℝ 1 0 2).eval x = (5 * x ^ 2 + 2 * x - 1) / 2 := by
+    intro x
+    rw [Polynomial.jacobiPoly_def]
+    simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add,
+      Nat.reduceSub, pow_zero, mul_one, pow_one, Polynomial.eval_add, Polynomial.eval_mul,
+      Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_sub, Polynomial.eval_X,
+      Polynomial.eval_one]
+    have hc1 : Ring.choose ((1 : ℝ) + (2 : ℕ)) 0 = 1 := by simp
+    have hc2 : Ring.choose ((2 : ℕ) : ℝ) 2 = 1 := by
+      rw [Ring.choose_natCast]; norm_num
+    have hc3 : Ring.choose ((1 : ℝ) + (2 : ℕ)) 1 = 3 := by
+      rw [show (1 : ℝ) + (2 : ℕ) = ((3 : ℕ) : ℝ) by norm_num, Ring.choose_natCast]; norm_num
+    have hc4 : Ring.choose ((2 : ℕ) : ℝ) 1 = 2 := by
+      rw [Ring.choose_natCast]; norm_num
+    have hc5 : Ring.choose ((1 : ℝ) + (2 : ℕ)) 2 = 3 := by
+      rw [show (1 : ℝ) + (2 : ℕ) = ((3 : ℕ) : ℝ) by norm_num, Ring.choose_natCast]; norm_num
+    have hc6 : Ring.choose ((2 : ℕ) : ℝ) 0 = 1 := by simp
+    rw [hc1, hc2, hc3, hc4, hc5, hc6]
+    ring
+  let r₀ : ℝ := (-1 - Real.sqrt 6) / 5
+  let r₁ : ℝ := (-1 + Real.sqrt 6) / 5
+  have hsq : Real.sqrt 6 ^ 2 = 6 := Real.sq_sqrt (by norm_num)
+  have hne : Polynomial.jacobiPoly ℝ 1 0 2 ≠ 0 :=
+    Polynomial.jacobiPoly_ne_zero_of_gt_neg_one (by norm_num) 0 2
+  have hev₀ : (Polynomial.jacobiPoly ℝ 1 0 2).eval r₀ = 0 := by
+    rw [hpoly]; dsimp [r₀]; linear_combination (1 / 10 : ℝ) * hsq
+  have hev₁ : (Polynomial.jacobiPoly ℝ 1 0 2).eval r₁ = 0 := by
+    rw [hpoly]; dsimp [r₁]; linear_combination (1 / 10 : ℝ) * hsq
+  obtain ⟨k₀, hk₀⟩ := (Polynomial.mem_roots_jacobiPoly_iff_exists_jacobiZero
+    (by norm_num : (-1 : ℝ) < 1) (by norm_num : (-1 : ℝ) < 0)).mp
+    (Polynomial.mem_roots'.mpr ⟨hne, hev₀⟩)
+  obtain ⟨k₁, hk₁⟩ := (Polynomial.mem_roots_jacobiPoly_iff_exists_jacobiZero
+    (by norm_num : (-1 : ℝ) < 1) (by norm_num : (-1 : ℝ) < 0)).mp
+    (Polynomial.mem_roots'.mpr ⟨hne, hev₁⟩)
+  have hr₀₁ : r₀ < r₁ := by
+    have hpos : 0 < Real.sqrt 6 := Real.sqrt_pos.mpr (by norm_num)
+    dsimp [r₀, r₁]; linarith
+  have hk_lt : k₀ < k₁ := by
+    by_contra hle
+    have hle' : Polynomial.jacobiZero 1 0 2 k₁ ≤ Polynomial.jacobiZero 1 0 2 k₀ :=
+      (Polynomial.strictMono_jacobiZero (by norm_num) (by norm_num) 2).monotone (not_lt.mp hle)
+    linarith [hk₀, hk₁, hr₀₁]
+  have hk₀_zero : k₀ = 0 := by fin_cases k₀ <;> fin_cases k₁ <;> simp_all
+  have hk₁_one : k₁ = 1 := by fin_cases k₀ <;> fin_cases k₁ <;> simp_all
+  subst hk₀_zero hk₁_one
+  ext j; fin_cases j
+  · change (flgrNode 3 (0 : Fin 2).castSucc + 1) / 2 = (4 - Real.sqrt 6) / 10
+    rw [flgrNode_castSucc 2 0, hk₀]
+    dsimp [r₀]; ring
+  · change (flgrNode 3 (1 : Fin 2).castSucc + 1) / 2 = (4 + Real.sqrt 6) / 10
+    rw [flgrNode_castSucc 2 1, hk₁]
+    dsimp [r₁]; ring
+  · exact radauRightUnitNodes_last 2
+
 /-- The `(M + 1)`-point right Legendre–Gauss–Radau quadrature rule on `[0, 1]`. -/
-noncomputable def radauRightUnitRule (M : ℕ) : UnitRule (M + 1) :=
+@[expose] noncomputable def radauRightUnitRule (M : ℕ) : UnitRule (M + 1) :=
   interpolatoryUnitRule (radauRightUnitNodes M)
 
 theorem radauRightUnitRule_def (M : ℕ) :
@@ -211,6 +279,42 @@ theorem isExactOfDegree_radauRightUnitRule (M : ℕ) :
   rw [hsum_eq, ← hquad, hint_eq]
   ring
 
+/-- Right Gauss–Radau unit quadrature exactness is sharp: `radauRightUnitRule M` fails
+polynomial exactness at degree `2 * M + 1`. -/
+theorem not_isExactOfDegree_radauRightUnitRule (M : ℕ) :
+    ¬ (radauRightUnitRule M).IsExactOfDegree (2 * M + 1) := by
+  intro hex
+  obtain ⟨hdeg, hne⟩ := integral_ne_sum_flgrWeight_sharp M
+  let p : ℝ[X] := (Polynomial.X - 1) * Polynomial.jacobiPoly ℝ 1 0 M ^ 2
+  let q : ℝ[X] := p.comp (Polynomial.C 2 * Polynomial.X - 1)
+  have hlin_deg : (Polynomial.C 2 * Polynomial.X - 1 : ℝ[X]).natDegree ≤ 1 := by
+    refine (Polynomial.natDegree_sub_le _ _).trans ?_
+    simp
+  have hq_deg : q.natDegree ≤ 2 * M + 1 :=
+    (Polynomial.natDegree_comp_le.trans (Nat.mul_le_mul_left _ hlin_deg)).trans
+      (by simpa [p] using hdeg.le)
+  have hq_eval : ∀ x : ℝ, p.eval x = q.eval ((1 / 2 : ℝ) * x + 1 / 2) := fun x ↦ by
+    simp only [q, Polynomial.eval_comp, Polynomial.eval_sub, Polynomial.eval_mul,
+      Polynomial.eval_C, Polynomial.eval_X, Polynomial.eval_one]
+    ring_nf
+  have hcomp := intervalIntegral.integral_comp_mul_add (a := (-1 : ℝ)) (b := 1)
+    (f := fun t ↦ q.eval t) (by norm_num : (1 / 2 : ℝ) ≠ 0) (1 / 2)
+  simp only [show (1 / 2 : ℝ) * (-1) + 1 / 2 = 0 by norm_num,
+    show (1 / 2 : ℝ) * 1 + 1 / 2 = 1 by norm_num, inv_div, div_one, smul_eq_mul] at hcomp
+  have hint_eq : (∫ x in (-1 : ℝ)..1, p.eval x) = 2 * ∫ t in (0 : ℝ)..1, q.eval t := by
+    rw [show (fun x : ℝ ↦ p.eval x) = fun x ↦ q.eval ((1 / 2 : ℝ) * x + 1 / 2) from
+      funext hq_eval]
+    exact hcomp
+  have hsum_eq :
+      (∑ j : Fin (M + 1), flgrWeight (M + 1) j * p.eval (flgrNode (M + 1) j)) =
+        2 * (radauRightUnitRule M).eval (fun t ↦ q.eval t) := by
+    rw [UnitRule.eval_apply, radauRightUnitRule_nodes, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [radauRightUnitRule_weights_eq_flgrWeight_div_two, smul_eq_mul,
+      hq_eval (flgrNode (M + 1) j), radauRightUnitNodes_apply]
+    ring
+  exact hne (by rw [hint_eq, hsum_eq, hex q hq_deg])
+
 /-- The `ℓ¹` weight norm of `radauRightUnitRule M` equals `1`. -/
 theorem weightNorm_radauRightUnitRule (M : ℕ) : (radauRightUnitRule M).weightNorm = 1 :=
   UnitRule.weightNorm_eq_one_of_isPositive (isPositive_radauRightUnitRule M)
@@ -230,6 +334,29 @@ theorem radauRightUnitRule_one_weights :
     radauRightUnitRule_weights_eq_flgrWeight_div_two, flgrWeight_two.1, flgrWeight_two.2]
   norm_num
 
+/-- Explicit `M = 2` (3-point) right Gauss–Radau unit weights:
+`![(16 - √6) / 36, (16 + √6) / 36, 1 / 9]`. -/
+theorem radauRightUnitRule_two_weights :
+    (radauRightUnitRule 2).weights =
+      ![(16 - Real.sqrt 6) / 36, (16 + Real.sqrt 6) / 36, 1 / 9] := by
+  let w : Fin 3 → ℝ := ![(16 - Real.sqrt 6) / 36, (16 + Real.sqrt 6) / 36, 1 / 9]
+  let rule : UnitRule 3 := ⟨radauRightUnitNodes 2, w⟩
+  have hrule_ex : rule.IsExactOfDegree 2 := by
+    rw [UnitRule.isExactOfDegree_iff_pow]
+    intro k hk
+    have hnodes : rule.nodes = ![(4 - Real.sqrt 6) / 10, (4 + Real.sqrt 6) / 10, 1] :=
+      radauRightUnitNodes_two_eq
+    rw [UnitRule.eval_apply, Fin.sum_univ_three, hnodes]
+    dsimp [rule, w]
+    have hsq : Real.sqrt 6 ^ 2 = 6 := Real.sq_sqrt (by norm_num)
+    interval_cases k
+    · norm_num; ring
+    · norm_num; linear_combination (1 / 180 : ℝ) * hsq
+    · norm_num; linear_combination (1 / 75 : ℝ) * hsq
+  have heq : rule = radauRightUnitRule 2 :=
+    eq_interpolatoryUnitRule_of_isExactOfDegree (injective_radauRightUnitNodes 2) hrule_ex
+  exact (congrArg UnitRule.weights heq).symm
+
 end Quadrature
 
 /-! ### Radau IIA Collocation Runge–Kutta Butcher Tableau and Algebraic Stability -/
@@ -238,7 +365,7 @@ namespace ButcherTableau
 
 /-- The `(M + 1)`-stage Radau IIA collocation Runge–Kutta Butcher tableau, defined as
 `ButcherTableau.collocation (Quadrature.radauRightUnitNodes M)`. -/
-noncomputable def radauCollocation (M : ℕ) : ButcherTableau (M + 1) :=
+@[expose] noncomputable def radauCollocation (M : ℕ) : ButcherTableau (M + 1) :=
   collocation (Quadrature.radauRightUnitNodes M)
 
 theorem radauCollocation_def (M : ℕ) :
@@ -277,6 +404,13 @@ theorem radauCollocation_weightNorm (M : ℕ) : (radauCollocation M).weightNorm 
   rw [radauCollocation_def, collocation_weightNorm_eq_interpolatoryUnitRule,
     ← Quadrature.radauRightUnitRule_def, Quadrature.weightNorm_radauRightUnitRule]
 
+/-- Every `(M + 1)`-stage Radau IIA collocation tableau is stiffly accurate in the sense that its
+terminal row equals its quadrature weight vector (`matrix (Fin.last M) = weights`). -/
+theorem radauCollocation_last_row_eq_weights (M : ℕ) :
+    (radauCollocation M).matrix (Fin.last M) = (radauCollocation M).weights := by
+  ext r
+  exact collocation_matrix_eq_weights_of_node_one (Quadrature.radauRightUnitNodes_last M) r
+
 /-- Every Radau IIA collocation tableau is node-consistent (`∑ r, a_{mr} = c_m`). -/
 theorem radauCollocation_isNodeConsistent (M : ℕ) : (radauCollocation M).IsNodeConsistent :=
   collocation_isNodeConsistent (Quadrature.injective_radauRightUnitNodes M)
@@ -291,6 +425,18 @@ assumption $B(2M + 1)$ (`HasQuadratureOrder (2 * M + 1)`). -/
 theorem radauCollocation_hasQuadratureOrder (M : ℕ) :
     (radauCollocation M).HasQuadratureOrder (2 * M + 1) :=
   collocation_hasQuadratureOrder (Quadrature.isExactOfDegree_radauRightUnitRule M)
+
+/-- Sharpness of $B(2M + 1)$: `(radauCollocation M)` violates `HasQuadratureOrder (2 * M + 2)`. -/
+theorem not_radauCollocation_hasQuadratureOrder (M : ℕ) :
+    ¬ (radauCollocation M).HasQuadratureOrder (2 * M + 2) := by
+  intro hB
+  apply Quadrature.not_isExactOfDegree_radauRightUnitRule M
+  rw [Quadrature.UnitRule.isExactOfDegree_iff_pow]
+  intro k hk
+  have hBk := hB (k + 1) (Nat.succ_pos k) (by omega)
+  rw [Quadrature.UnitRule.eval_apply, Quadrature.radauRightUnitRule_nodes,
+    ← radauCollocation_weights_eq_radauRightUnitRule]
+  simpa [smul_eq_mul, Nat.cast_add, Nat.cast_one] using hBk
 
 /-- Every Radau IIA collocation tableau satisfies the classical order-1 Butcher condition. -/
 theorem radauCollocation_isOrderOne (M : ℕ) : (radauCollocation M).IsOrderOne :=
@@ -701,6 +847,92 @@ theorem radauCollocation_one_isLStable : (radauCollocation 1).IsLStable := by
       norm_num
     exact isUnit_iff_ne_zero.mpr (by rw [hdet]; norm_num)
   · rw [radauCollocation_one_eq]; fin_cases j <;> rfl
+
+/-- Explicit `3`-stage (`M = 2`, order `5`) Radau IIA Butcher tableau in closed form. -/
+theorem radauCollocation_two_eq :
+    radauCollocation 2 =
+      ⟨Matrix.of
+          ![![(88 - 7 * Real.sqrt 6) / 360, (296 - 169 * Real.sqrt 6) / 1800,
+              (-2 + 3 * Real.sqrt 6) / 225],
+            ![(296 + 169 * Real.sqrt 6) / 1800, (88 + 7 * Real.sqrt 6) / 360,
+              (-2 - 3 * Real.sqrt 6) / 225],
+            ![(16 - Real.sqrt 6) / 36, (16 + Real.sqrt 6) / 36, 1 / 9]],
+        ![(16 - Real.sqrt 6) / 36, (16 + Real.sqrt 6) / 36, 1 / 9],
+        ![(4 - Real.sqrt 6) / 10, (4 + Real.sqrt 6) / 10, 1]⟩ := by
+  let A : Matrix (Fin 3) (Fin 3) ℝ := Matrix.of
+    ![![(88 - 7 * Real.sqrt 6) / 360, (296 - 169 * Real.sqrt 6) / 1800,
+        (-2 + 3 * Real.sqrt 6) / 225],
+      ![(296 + 169 * Real.sqrt 6) / 1800, (88 + 7 * Real.sqrt 6) / 360,
+        (-2 - 3 * Real.sqrt 6) / 225],
+      ![(16 - Real.sqrt 6) / 36, (16 + Real.sqrt 6) / 36, 1 / 9]]
+  let c : Fin 3 → ℝ := Quadrature.radauRightUnitNodes 2
+  have hc_eq : c = ![(4 - Real.sqrt 6) / 10, (4 + Real.sqrt 6) / 10, 1] :=
+    Quadrature.radauRightUnitNodes_two_eq
+  have hw_eq : (radauCollocation 2).weights =
+      ![(16 - Real.sqrt 6) / 36, (16 + Real.sqrt 6) / 36, 1 / 9] := by
+    rw [radauCollocation_weights_eq_radauRightUnitRule, Quadrature.radauRightUnitRule_two_weights]
+  have hsq : Real.sqrt 6 ^ 2 = 6 := Real.sq_sqrt (by norm_num)
+  have hcube : Real.sqrt 6 ^ 3 = 6 * Real.sqrt 6 := by
+    rw [show Real.sqrt 6 ^ 3 = Real.sqrt 6 ^ 2 * Real.sqrt 6 by ring, hsq]
+  have hpow : ∀ i : Fin 3, ∀ k : ℕ, k < 3 →
+      ∑ j : Fin 3, A i j * c j ^ k = c i ^ (k + 1) / ((k : ℝ) + 1) := by
+    intro i k hk
+    rw [Fin.sum_univ_three, hc_eq]
+    fin_cases i <;> interval_cases k <;> norm_num [A] <;> ring_nf
+    · rw [hsq]; ring
+    · rw [hcube, hsq]; ring
+    · rw [hsq]; ring
+    · rw [hcube, hsq]; ring
+    · rw [hsq]; ring
+    · rw [hsq]; ring
+  have hpoly : ∀ i : Fin 3, ∀ q : ℝ[X], q.natDegree ≤ 2 →
+      ∑ j : Fin 3, A i j * q.eval (c j) = ∫ τ in (0 : ℝ)..c i, q.eval τ := by
+    intro i q hq
+    have hev : ∀ x : ℝ, q.eval x = ∑ k ∈ Finset.range 3, q.coeff k * x ^ k :=
+      fun x ↦ Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le hq) x
+    simp_rw [hev, Finset.mul_sum]
+    rw [Finset.sum_comm]
+    have hint_sum : (∫ τ in (0 : ℝ)..c i, ∑ k ∈ Finset.range 3, q.coeff k * τ ^ k) =
+        ∑ k ∈ Finset.range 3, ∫ τ in (0 : ℝ)..c i, q.coeff k * τ ^ k :=
+      intervalIntegral.integral_finsetSum fun k _ ↦
+        (continuous_const.mul (continuous_pow k)).intervalIntegrable 0 (c i)
+    rw [hint_sum]
+    refine Finset.sum_congr rfl fun k hk ↦ ?_
+    have hkc : k < 3 := Finset.mem_range.mp hk
+    rw [intervalIntegral.integral_const_mul, integral_pow, zero_pow (Nat.succ_ne_zero k),
+      sub_zero, ← hpow i k hkc, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ ↦ by ring
+  have hmat : (radauCollocation 2).matrix = A := by
+    ext i r
+    let b : ℝ[X] := Lagrange.basis Finset.univ c r
+    have hinj : Function.Injective c := Quadrature.injective_radauRightUnitNodes 2
+    have hb_deg : b.natDegree ≤ 2 := by
+      have hb := Lagrange.natDegree_basis (s := (Finset.univ : Finset (Fin 3))) hinj.injOn
+        (Finset.mem_univ r)
+      simpa using hb.le
+    have hcol := collocation_sum_matrix_mul_eval_poly hinj hb_deg i
+    have hA := hpoly i b hb_deg
+    have hb_lhs : ∑ j : Fin 3, (radauCollocation 2).matrix i j * b.eval (c j) =
+        (radauCollocation 2).matrix i r := by
+      rw [Finset.sum_eq_single r]
+      · dsimp only [b]
+        rw [Lagrange.eval_basis_self hinj.injOn (Finset.mem_univ r), mul_one]
+      · intro j _ hjr
+        dsimp only [b]
+        rw [Lagrange.eval_basis_of_ne hjr.symm (Finset.mem_univ j), mul_zero]
+      · intro hr; exact absurd (Finset.mem_univ r) hr
+    have hb_rhs : ∑ j : Fin 3, A i j * b.eval (c j) = A i r := by
+      rw [Finset.sum_eq_single r]
+      · dsimp only [b]
+        rw [Lagrange.eval_basis_self hinj.injOn (Finset.mem_univ r), mul_one]
+      · intro j _ hjr
+        dsimp only [b]
+        rw [Lagrange.eval_basis_of_ne hjr.symm (Finset.mem_univ j), mul_zero]
+      · intro hr; exact absurd (Finset.mem_univ r) hr
+    rw [radauCollocation_def] at hb_lhs ⊢
+    change (collocation c).matrix i r = A i r
+    linarith [hcol, hA, hb_lhs, hb_rhs]
+  exact ButcherTableau.ext hmat hw_eq hc_eq
 
 /-- **Negative witness for Lobatto IIIA / left-endpoint collocation**: any `(M + 1)`-stage
 collocation tableau on `[0, 1]` with `τ 0 = 0` and `(collocation τ).weights 0 ≠ 0` has negative

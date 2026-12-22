@@ -54,6 +54,11 @@ concrete knot witnesses (unknot, trefoil, figure-eight). All proofs use only sta
   `TwoBridgeKnot.genus_trefoil`, `TwoBridgeKnot.crossingNumber_trefoil`,
   `TwoBridgeKnot.not_isAmphicheiral_trefoil`, `TwoBridgeKnot.genus_figureEight`,
   `TwoBridgeKnot.crossingNumber_figureEight`, `TwoBridgeKnot.isAmphicheiral_figureEight`
+
+## References
+
+* Masaaki Suzuki, Anh T. Tran, *Genera and crossing numbers of $2$-bridge knots*,
+  arXiv:2204.09238 (2022) (source licensed under CC BY 4.0).
 -/
 
 namespace KnotTheory.TwoBridge
@@ -66,13 +71,13 @@ section EvenCFListOps
 
 /-- Entrywise negation of an even continued-fraction list. -/
 def EvenCFList.neg (L : EvenCFList) : EvenCFList :=
-  ⟨L.1.map (- ·), by simpa using L.2.1, fun a ha ↦ by
+  ⟨L.val.map (- ·), by simpa using L.property.1, fun a ha ↦ by
     rcases List.mem_map.mp ha with ⟨b, hb, rfl⟩
-    exact neg_ne_zero.mpr (L.2.2 b hb)⟩
+    exact neg_ne_zero.mpr (L.property.2 b hb)⟩
 
 /-- Underlying list of `EvenCFList.neg`. -/
 @[simp, grind =] lemma EvenCFList.neg_val (L : EvenCFList) :
-    L.neg.1 = L.1.map (- ·) := by rfl
+    L.neg.val = L.val.map (- ·) := by rfl
 
 /-- Negating an even continued-fraction list twice is the identity. -/
 @[simp, grind =] lemma EvenCFList.neg_neg (L : EvenCFList) :
@@ -82,11 +87,11 @@ def EvenCFList.neg (L : EvenCFList) : EvenCFList :=
 
 /-- Reversal of an even continued-fraction list. -/
 def EvenCFList.reverse (L : EvenCFList) : EvenCFList :=
-  ⟨L.1.reverse, by simpa using L.2.1, fun a ha ↦ L.2.2 a (List.mem_reverse.mp ha)⟩
+  ⟨L.val.reverse, by simpa using L.property.1, fun a ha ↦ L.property.2 a (List.mem_reverse.mp ha)⟩
 
 /-- Underlying list of `EvenCFList.reverse`. -/
 @[simp, grind =] lemma EvenCFList.reverse_val (L : EvenCFList) :
-    L.reverse.1 = L.1.reverse := by rfl
+    L.reverse.val = L.val.reverse := by rfl
 
 /-- Reversing an even continued-fraction list twice is the identity. -/
 @[simp, grind =] lemma EvenCFList.reverse_reverse (L : EvenCFList) :
@@ -100,7 +105,7 @@ def EvenCFList.negReverse (L : EvenCFList) : EvenCFList :=
 
 /-- Underlying list of `EvenCFList.negReverse`. -/
 @[simp, grind =] lemma EvenCFList.negReverse_val (L : EvenCFList) :
-    L.negReverse.1 = (L.1.map (- ·)).reverse := by rfl
+    L.negReverse.val = (L.val.map (- ·)).reverse := by rfl
 
 /-- Reversal-negation is an involution on `EvenCFList`. -/
 @[simp, grind =] lemma EvenCFList.negReverse_negReverse (L : EvenCFList) :
@@ -119,21 +124,23 @@ section SchubertClassification
 same oriented two-bridge knot iff they share the same reduced denominator $p$ and their reduced
 numerators are congruent or multiplicative inverses modulo $p$. -/
 def SchubertEquiv (r₁ r₂ : OddDenRat) : Prop :=
-  r₁.1.den = r₂.1.den ∧
-    ((r₁.1.num : ZMod r₁.1.den) = r₂.1.num ∨ (r₁.1.num : ZMod r₁.1.den) * r₂.1.num = 1)
+  r₁.val.den = r₂.val.den ∧
+    ((r₁.val.num : ZMod r₁.val.den) = r₂.val.num ∨ (r₁.val.num : ZMod r₁.val.den) * r₂.val.num = 1)
 
 /-- Definitional expansion of `SchubertEquiv`. -/
 lemma schubertEquiv_def :
     SchubertEquiv = fun r₁ r₂ ↦
-      r₁.1.den = r₂.1.den ∧
-        ((r₁.1.num : ZMod r₁.1.den) = r₂.1.num ∨ (r₁.1.num : ZMod r₁.1.den) * r₂.1.num = 1) := by
+      r₁.val.den = r₂.val.den ∧
+        ((r₁.val.num : ZMod r₁.val.den) = r₂.val.num ∨
+          (r₁.val.num : ZMod r₁.val.den) * r₂.val.num = 1) := by
   rfl
 
 /-- Membership characterization of `SchubertEquiv`. -/
 @[simp, grind =] lemma schubertEquiv_iff (r₁ r₂ : OddDenRat) :
     SchubertEquiv r₁ r₂ ↔
-      r₁.1.den = r₂.1.den ∧
-        ((r₁.1.num : ZMod r₁.1.den) = r₂.1.num ∨ (r₁.1.num : ZMod r₁.1.den) * r₂.1.num = 1) := by
+      r₁.val.den = r₂.val.den ∧
+        ((r₁.val.num : ZMod r₁.val.den) = r₂.val.num ∨
+          (r₁.val.num : ZMod r₁.val.den) * r₂.val.num = 1) := by
   rfl
 
 private lemma schubertEquiv_refl (r : OddDenRat) : SchubertEquiv r r :=
@@ -143,8 +150,8 @@ private lemma schubertEquiv_symm {r₁ r₂ : OddDenRat} (h : SchubertEquiv r₁
     SchubertEquiv r₂ r₁ := by
   rcases h with ⟨hden, hnum⟩
   refine ⟨hden.symm, ?_⟩
-  generalize hr₁ : r₁.1.den = d₁ at hden hnum ⊢
-  generalize hr₂ : r₂.1.den = d₂ at hden ⊢
+  generalize hr₁ : r₁.val.den = d₁ at hden hnum ⊢
+  generalize hr₂ : r₂.val.den = d₂ at hden ⊢
   subst hden
   rcases hnum with heq | hmul
   · exact Or.inl heq.symm
@@ -156,9 +163,9 @@ private lemma schubertEquiv_trans {r₁ r₂ r₃ : OddDenRat}
   rcases h₁₂ with ⟨hd₁₂, hn₁₂⟩
   rcases h₂₃ with ⟨hd₂₃, hn₂₃⟩
   refine ⟨hd₁₂.trans hd₂₃, ?_⟩
-  generalize hr₁ : r₁.1.den = d₁ at hd₁₂ hn₁₂ ⊢
-  generalize hr₂ : r₂.1.den = d₂ at hd₁₂ hd₂₃ hn₂₃ ⊢
-  generalize hr₃ : r₃.1.den = d₃ at hd₂₃ ⊢
+  generalize hr₁ : r₁.val.den = d₁ at hd₁₂ hn₁₂ ⊢
+  generalize hr₂ : r₂.val.den = d₂ at hd₁₂ hd₂₃ hn₂₃ ⊢
+  generalize hr₃ : r₃.val.den = d₃ at hd₂₃ ⊢
   subst hd₁₂
   subst hd₂₃
   rcases hn₁₂ with h₁ | h₁ <;> rcases hn₂₃ with h₂ | h₂
@@ -166,10 +173,10 @@ private lemma schubertEquiv_trans {r₁ r₂ r₃ : OddDenRat}
   · exact Or.inr (by rw [h₁]; exact h₂)
   · exact Or.inr (by rw [← h₂]; exact h₁)
   · exact Or.inl (by calc
-      (r₁.1.num : ZMod d₁) = (r₁.1.num : ZMod d₁) * ((r₂.1.num : ZMod d₁) * r₃.1.num) := by
+      (r₁.val.num : ZMod d₁) = (r₁.val.num : ZMod d₁) * ((r₂.val.num : ZMod d₁) * r₃.val.num) := by
         rw [h₂, mul_one]
-      _ = ((r₁.1.num : ZMod d₁) * r₂.1.num) * r₃.1.num := by rw [mul_assoc]
-      _ = r₃.1.num := by rw [h₁, one_mul])
+      _ = ((r₁.val.num : ZMod d₁) * r₂.val.num) * r₃.val.num := by rw [mul_assoc]
+      _ = r₃.val.num := by rw [h₁, one_mul])
 
 /-- Setoid of odd-denominator rationals modulo `SchubertEquiv`. -/
 def schubertSetoid : Setoid OddDenRat where
@@ -185,9 +192,9 @@ instance TwoBridgeKnot.instDecidableEq : DecidableEq TwoBridgeKnot :=
   @Quotient.decidableEq OddDenRat schubertSetoid fun r₁ r₂ ↦
     inferInstanceAs
       (Decidable
-        (r₁.1.den = r₂.1.den ∧
-          ((r₁.1.num : ZMod r₁.1.den) = r₂.1.num ∨
-            (r₁.1.num : ZMod r₁.1.den) * r₂.1.num = 1)))
+        (r₁.val.den = r₂.val.den ∧
+          ((r₁.val.num : ZMod r₁.val.den) = r₂.val.num ∨
+            (r₁.val.num : ZMod r₁.val.den) * r₂.val.num = 1)))
 
 /-- Quotient projection from an odd-denominator rational to its oriented two-bridge knot. -/
 def TwoBridgeKnot.mk (r : OddDenRat) : TwoBridgeKnot :=
@@ -247,19 +254,19 @@ private lemma abs_num_lt_den_of_abs_lt_one {r : ℚ} (habs : |r| < 1) :
 
 private lemma canonicalEvenRep_unique {p : ℕ} (hp : Odd p)
     {r₁ r₂ : { q : ℚ // |q| < 1 ∧ Odd q.den ∧ Even q.num }}
-    (hd₁ : r₁.1.den = p) (hd₂ : r₂.1.den = p)
-    (hmod : (r₁.1.num : ZMod p) = (r₂.1.num : ZMod p)) :
+    (hd₁ : r₁.val.den = p) (hd₂ : r₂.val.den = p)
+    (hmod : (r₁.val.num : ZMod p) = (r₂.val.num : ZMod p)) :
     r₁ = r₂ := by
-  have hsub0 : ((r₁.1.num - r₂.1.num : ℤ) : ZMod p) = 0 := by
+  have hsub0 : ((r₁.val.num - r₂.val.num : ℤ) : ZMod p) = 0 := by
     push_cast
     exact sub_eq_zero.mpr hmod
-  have hdvd : (p : ℤ) ∣ (r₁.1.num - r₂.1.num) :=
+  have hdvd : (p : ℤ) ∣ (r₁.val.num - r₂.val.num) :=
     (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp hsub0
   rcases hdvd with ⟨k, hk⟩
-  have h1 : |r₁.1.num| < (p : ℤ) := hd₁ ▸ abs_num_lt_den_of_abs_lt_one r₁.2.1
-  have h2 : |r₂.1.num| < (p : ℤ) := hd₂ ▸ abs_num_lt_den_of_abs_lt_one r₂.2.1
-  have hev : Even (r₁.1.num - r₂.1.num) := r₁.2.2.2.sub r₂.2.2.2
-  have hp_pos : (0 : ℤ) < (p : ℤ) := Nat.cast_pos.mpr (hd₁ ▸ r₁.1.den_pos)
+  have h1 : |r₁.val.num| < (p : ℤ) := hd₁ ▸ abs_num_lt_den_of_abs_lt_one r₁.property.1
+  have h2 : |r₂.val.num| < (p : ℤ) := hd₂ ▸ abs_num_lt_den_of_abs_lt_one r₂.property.1
+  have hev : Even (r₁.val.num - r₂.val.num) := r₁.property.2.2.sub r₂.property.2.2
+  have hp_pos : (0 : ℤ) < (p : ℤ) := Nat.cast_pos.mpr (hd₁ ▸ r₁.val.den_pos)
   have hk_lt : k < 2 := by
     by_contra hge
     have hk2 : 2 ≤ k := by omega
@@ -279,28 +286,28 @@ private lemma canonicalEvenRep_unique {p : ℕ} (hp : Odd p)
     have hcases : k = -1 ∨ k = 0 ∨ k = 1 := by omega
     rcases hcases with rfl | rfl | rfl
     · rw [mul_neg_one] at hk
-      have hodd : Odd (r₁.1.num - r₂.1.num) := hk ▸ hp_oddZ.neg
+      have hodd : Odd (r₁.val.num - r₂.val.num) := hk ▸ hp_oddZ.neg
       exact absurd hev (Int.not_even_iff_odd.mpr hodd)
     · rfl
     · rw [mul_one] at hk
-      have hodd : Odd (r₁.1.num - r₂.1.num) := hk ▸ hp_oddZ
+      have hodd : Odd (r₁.val.num - r₂.val.num) := hk ▸ hp_oddZ
       exact absurd hev (Int.not_even_iff_odd.mpr hodd)
-  have hnum_eq : r₁.1.num = r₂.1.num := by rw [hk0, mul_zero] at hk; omega
+  have hnum_eq : r₁.val.num = r₂.val.num := by rw [hk0, mul_zero] at hk; omega
   apply Subtype.ext
-  rw [← r₁.1.num_div_den, ← r₂.1.num_div_den, hnum_eq, hd₁, hd₂]
+  rw [← r₁.val.num_div_den, ← r₂.val.num_div_den, hnum_eq, hd₁, hd₂]
 
 /-- Every odd-denominator rational number admits a unique canonical representative in $(-1, 1)$
 with the same odd denominator, even numerator, and congruent numerator modulo the denominator. -/
 theorem existsUnique_canonicalEvenRep (r : OddDenRat) :
     ∃! r₀ : { q : ℚ // |q| < 1 ∧ Odd q.den ∧ Even q.num },
-      r₀.1.den = r.1.den ∧ (r₀.1.num : ZMod r.1.den) = r.1.num := by
-  set p : ℕ := r.1.den
-  have hp_odd : Odd p := r.2
-  have hp_pos : 0 < p := r.1.den_pos
+      r₀.val.den = r.val.den ∧ (r₀.val.num : ZMod r.val.den) = r.val.num := by
+  set p : ℕ := r.val.den
+  have hp_odd : Odd p := r.property
+  have hp_pos : 0 < p := r.val.den_pos
   have hpZ_pos : (0 : ℤ) < (p : ℤ) := Nat.cast_pos.mpr hp_pos
-  set m : ℤ := r.1.num % (p : ℤ)
-  have hm_nonneg : 0 ≤ m := Int.emod_nonneg r.1.num (ne_of_gt hpZ_pos)
-  have hm_lt : m < (p : ℤ) := Int.emod_lt_of_pos r.1.num hpZ_pos
+  set m : ℤ := r.val.num % (p : ℤ)
+  have hm_nonneg : 0 ≤ m := Int.emod_nonneg r.val.num (ne_of_gt hpZ_pos)
+  have hm_lt : m < (p : ℤ) := Int.emod_lt_of_pos r.val.num hpZ_pos
   set q₀ : ℤ := if Even m then m else m - (p : ℤ)
   have hq₀_abs : |q₀| < (p : ℤ) := by
     dsimp [q₀]
@@ -322,26 +329,26 @@ theorem existsUnique_canonicalEvenRep (r : OddDenRat) :
         rcases hp_odd with ⟨k, hk⟩
         exact ⟨(k : ℤ), by exact_mod_cast hk⟩
       exact hm_odd.sub_odd hp_oddZ
-  have hq₀_dvd : (p : ℤ) ∣ (q₀ - r.1.num) := by
-    have hm_dvd : (p : ℤ) ∣ (m - r.1.num) := by
-      refine ⟨-(r.1.num / (p : ℤ)), ?_⟩
-      have hdiv := Int.emod_add_mul_ediv r.1.num (p : ℤ)
+  have hq₀_dvd : (p : ℤ) ∣ (q₀ - r.val.num) := by
+    have hm_dvd : (p : ℤ) ∣ (m - r.val.num) := by
+      refine ⟨-(r.val.num / (p : ℤ)), ?_⟩
+      have hdiv := Int.emod_add_mul_ediv r.val.num (p : ℤ)
       linarith
     dsimp [q₀]
     split_ifs
     · exact hm_dvd
     · rcases hm_dvd with ⟨k, hk⟩
       exact ⟨k - 1, by linarith⟩
-  have hq₀_mod : (q₀ : ZMod p) = (r.1.num : ZMod p) := by
-    have h0 : ((q₀ - r.1.num : ℤ) : ZMod p) = 0 :=
+  have hq₀_mod : (q₀ : ZMod p) = (r.val.num : ZMod p) := by
+    have h0 : ((q₀ - r.val.num : ℤ) : ZMod p) = 0 :=
       (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr hq₀_dvd
     push_cast at h0
     exact sub_eq_zero.mp h0
   have hcop : Int.gcd q₀ (p : ℤ) = 1 := by
     rcases hq₀_dvd with ⟨k, hk⟩
-    have hq₀_eq : q₀ = r.1.num + k * (p : ℤ) := by linarith
+    have hq₀_eq : q₀ = r.val.num + k * (p : ℤ) := by linarith
     rw [hq₀_eq, Int.gcd_add_mul_right_left]
-    exact int_gcd_rat_num_den r.1
+    exact int_gcd_rat_num_den r.val
   set r₀q : ℚ := (q₀ : ℚ) / (p : ℚ)
   have hnd : r₀q.num = q₀ ∧ r₀q.den = p := rat_num_den_of_coprime_pos hp_pos hcop
   have hr₀_abs : |r₀q| < 1 := by
@@ -359,35 +366,36 @@ private noncomputable def canonicalEvenRep (r : OddDenRat) :
   (existsUnique_canonicalEvenRep r).choose
 
 private lemma canonicalEvenRep_den (r : OddDenRat) :
-    (canonicalEvenRep r).1.den = r.1.den :=
+    (canonicalEvenRep r).val.den = r.val.den :=
   (existsUnique_canonicalEvenRep r).choose_spec.1.1
 
 private lemma canonicalEvenRep_num_mod (r : OddDenRat) :
-    ((canonicalEvenRep r).1.num : ZMod r.1.den) = (r.1.num : ZMod r.1.den) :=
+    ((canonicalEvenRep r).val.num : ZMod r.val.den) = (r.val.num : ZMod r.val.den) :=
   (existsUnique_canonicalEvenRep r).choose_spec.1.2
 
 private lemma canonicalEvenRep_eq_of_mem {r : OddDenRat}
     {r₀ : { q : ℚ // |q| < 1 ∧ Odd q.den ∧ Even q.num }}
-    (hd : r₀.1.den = r.1.den) (hm : (r₀.1.num : ZMod r.1.den) = r.1.num) :
+    (hd : r₀.val.den = r.val.den) (hm : (r₀.val.num : ZMod r.val.den) = r.val.num) :
     canonicalEvenRep r = r₀ :=
   ((existsUnique_canonicalEvenRep r).choose_spec.2 r₀ ⟨hd, hm⟩).symm
 
 private lemma canonicalEvenRep_schubertEquiv (r : OddDenRat) :
-    SchubertEquiv (⟨(canonicalEvenRep r).1, (canonicalEvenRep r).2.2.1⟩ : OddDenRat) r := by
-  have hden : (canonicalEvenRep r).1.den = r.1.den := canonicalEvenRep_den r
-  have hnum : ((canonicalEvenRep r).1.num : ZMod r.1.den) = (r.1.num : ZMod r.1.den) :=
+    SchubertEquiv (⟨(canonicalEvenRep r).val, (canonicalEvenRep r).property.2.1⟩ : OddDenRat)
+      r := by
+  have hden : (canonicalEvenRep r).val.den = r.val.den := canonicalEvenRep_den r
+  have hnum : ((canonicalEvenRep r).val.num : ZMod r.val.den) = (r.val.num : ZMod r.val.den) :=
     canonicalEvenRep_num_mod r
   refine ⟨hden, Or.inl ?_⟩
-  change ((canonicalEvenRep r).1.num : ZMod (canonicalEvenRep r).1.den) = (r.1.num : ZMod _)
-  generalize hd1 : (canonicalEvenRep r).1.den = d₁ at hden ⊢
-  generalize hd2 : r.1.den = d₂ at hden hnum ⊢
+  change ((canonicalEvenRep r).val.num : ZMod (canonicalEvenRep r).val.den) = (r.val.num : ZMod _)
+  generalize hd1 : (canonicalEvenRep r).val.den = d₁ at hden ⊢
+  generalize hd2 : r.val.den = d₂ at hden hnum ⊢
   subst hden
   exact hnum
 
 /-- Construct an oriented two-bridge knot from an even-length nonzero integer list via its even
 continued fraction. -/
 def TwoBridgeKnot.ofEvenCF (L : EvenCFList) : TwoBridgeKnot :=
-  TwoBridgeKnot.mk ⟨evenCFVal L.1, (evenCFVal_parity_of_even L.2.1 L.2.2).1⟩
+  TwoBridgeKnot.mk ⟨evenCFVal L.val, (evenCFVal_parity_of_even L.property.1 L.property.2).1⟩
 
 /-- Every oriented two-bridge knot is represented by an even continued fraction. -/
 theorem TwoBridgeKnot.ofEvenCF_surjective : Function.Surjective TwoBridgeKnot.ofEvenCF := by
@@ -396,10 +404,11 @@ theorem TwoBridgeKnot.ofEvenCF_surjective : Function.Surjective TwoBridgeKnot.of
   set r₀ := canonicalEvenRep r
   set L : EvenCFList := evenCFEquiv.symm r₀
   refine ⟨L, ?_⟩
-  have hval : evenCFVal L.1 = r₀.1 := evenCFVal_evenCFEquiv_symm r₀
-  have heq : (⟨evenCFVal L.1, (evenCFVal_parity_of_even L.2.1 L.2.2).1⟩ : OddDenRat) =
-      (⟨r₀.1, r₀.2.2.1⟩ : OddDenRat) := Subtype.ext hval
-  change TwoBridgeKnot.mk ⟨evenCFVal L.1, _⟩ = TwoBridgeKnot.mk r
+  have hval : evenCFVal L.val = r₀.val := evenCFVal_evenCFEquiv_symm r₀
+  have heq :
+      (⟨evenCFVal L.val, (evenCFVal_parity_of_even L.property.1 L.property.2).1⟩ : OddDenRat) =
+      (⟨r₀.val, r₀.property.2.1⟩ : OddDenRat) := Subtype.ext hval
+  change TwoBridgeKnot.mk ⟨evenCFVal L.val, _⟩ = TwoBridgeKnot.mk r
   rw [heq]
   exact TwoBridgeKnot.mk_eq_iff.mpr (canonicalEvenRep_schubertEquiv r)
 
@@ -407,63 +416,63 @@ theorem TwoBridgeKnot.ofEvenCF_surjective : Function.Surjective TwoBridgeKnot.of
 equal or related by reversal-negation. -/
 theorem TwoBridgeKnot.ofEvenCF_eq_iff (L₁ L₂ : EvenCFList) :
     TwoBridgeKnot.ofEvenCF L₁ = TwoBridgeKnot.ofEvenCF L₂ ↔
-      L₁.1 = L₂.1 ∨ L₁.1 = (L₂.1.map (- ·)).reverse := by
-  let r₁ : OddDenRat := ⟨evenCFVal L₁.1, (evenCFVal_parity_of_even L₁.2.1 L₁.2.2).1⟩
-  let r₂ : OddDenRat := ⟨evenCFVal L₂.1, (evenCFVal_parity_of_even L₂.2.1 L₂.2.2).1⟩
+      L₁.val = L₂.val ∨ L₁.val = (L₂.val.map (- ·)).reverse := by
+  let r₁ : OddDenRat := ⟨evenCFVal L₁.val, (evenCFVal_parity_of_even L₁.property.1 L₁.property.2).1⟩
+  let r₂ : OddDenRat := ⟨evenCFVal L₂.val, (evenCFVal_parity_of_even L₂.property.1 L₂.property.2).1⟩
   change TwoBridgeKnot.mk r₁ = TwoBridgeKnot.mk r₂ ↔ _
   rw [TwoBridgeKnot.mk_eq_iff, schubertEquiv_iff]
-  change (evenCFVal L₁.1).den = (evenCFVal L₂.1).den ∧
-      (((evenCFVal L₁.1).num : ZMod (evenCFVal L₁.1).den) = (evenCFVal L₂.1).num ∨
-       ((evenCFVal L₁.1).num : ZMod (evenCFVal L₁.1).den) * (evenCFVal L₂.1).num = 1) ↔ _
+  change (evenCFVal L₁.val).den = (evenCFVal L₂.val).den ∧
+      (((evenCFVal L₁.val).num : ZMod (evenCFVal L₁.val).den) = (evenCFVal L₂.val).num ∨
+       ((evenCFVal L₁.val).num : ZMod (evenCFVal L₁.val).den) * (evenCFVal L₂.val).num = 1) ↔ _
   constructor
   · rintro ⟨hden, hnum⟩
     rcases hnum with heq | hmul
-    · have hrep := canonicalEvenRep_unique (evenCFVal_parity_of_even L₁.2.1 L₁.2.2).1
+    · have hrep := canonicalEvenRep_unique (evenCFVal_parity_of_even L₁.property.1 L₁.property.2).1
         (r₁ := evenCFEquiv L₁) (r₂ := evenCFEquiv L₂)
         (by rw [evenCFEquiv_apply]) (by rw [evenCFEquiv_apply, hden])
         (by simpa [evenCFEquiv_apply] using heq)
-      have hval : evenCFVal L₁.1 = evenCFVal L₂.1 := by
+      have hval : evenCFVal L₁.val = evenCFVal L₂.val := by
         simpa [evenCFEquiv_apply] using congrArg Subtype.val hrep
-      exact Or.inl (evenCFVal_injective L₁.2.2 L₂.2.2 hval)
-    · have hden' : (evenCFVal L₂.negReverse.1).den = (evenCFVal L₂.1).den :=
-        evenCFVal_neg_reverse_den L₂.2.1 L₂.2.2
-      have hmul' : ((evenCFVal L₂.1).num : ZMod (evenCFVal L₂.1).den) *
-          ((evenCFVal L₂.negReverse.1).num : ZMod (evenCFVal L₂.1).den) = 1 :=
-        evenCFVal_neg_reverse_mul_mod L₂.2.1 L₂.2.2
-      have heq_mod : ((evenCFVal L₁.1).num : ZMod (evenCFVal L₁.1).den) =
-          ((evenCFVal L₂.negReverse.1).num : ZMod (evenCFVal L₁.1).den) := by
-        generalize hd1 : (evenCFVal L₁.1).den = d₁ at hden hmul ⊢
-        generalize hd2 : (evenCFVal L₂.1).den = d₂ at hden hmul' ⊢
+      exact Or.inl (evenCFVal_injective L₁.property.2 L₂.property.2 hval)
+    · have hden' : (evenCFVal L₂.negReverse.val).den = (evenCFVal L₂.val).den :=
+        evenCFVal_neg_reverse_den L₂.property.1 L₂.property.2
+      have hmul' : ((evenCFVal L₂.val).num : ZMod (evenCFVal L₂.val).den) *
+          ((evenCFVal L₂.negReverse.val).num : ZMod (evenCFVal L₂.val).den) = 1 :=
+        evenCFVal_neg_reverse_mul_mod L₂.property.1 L₂.property.2
+      have heq_mod : ((evenCFVal L₁.val).num : ZMod (evenCFVal L₁.val).den) =
+          ((evenCFVal L₂.negReverse.val).num : ZMod (evenCFVal L₁.val).den) := by
+        generalize hd1 : (evenCFVal L₁.val).den = d₁ at hden hmul ⊢
+        generalize hd2 : (evenCFVal L₂.val).den = d₂ at hden hmul' ⊢
         subst hden
         calc
-          ((evenCFVal L₁.1).num : ZMod d₁)
-              = ((evenCFVal L₁.1).num : ZMod d₁) *
-                  (((evenCFVal L₂.1).num : ZMod d₁) * (evenCFVal L₂.negReverse.1).num) := by
+          ((evenCFVal L₁.val).num : ZMod d₁)
+              = ((evenCFVal L₁.val).num : ZMod d₁) *
+                  (((evenCFVal L₂.val).num : ZMod d₁) * (evenCFVal L₂.negReverse.val).num) := by
                 rw [hmul', mul_one]
-          _ = (((evenCFVal L₁.1).num : ZMod d₁) * (evenCFVal L₂.1).num) *
-                (evenCFVal L₂.negReverse.1).num := by rw [mul_assoc]
-          _ = (evenCFVal L₂.negReverse.1).num := by rw [hmul, one_mul]
-      have hrep := canonicalEvenRep_unique (evenCFVal_parity_of_even L₁.2.1 L₁.2.2).1
+          _ = (((evenCFVal L₁.val).num : ZMod d₁) * (evenCFVal L₂.val).num) *
+                (evenCFVal L₂.negReverse.val).num := by rw [mul_assoc]
+          _ = (evenCFVal L₂.negReverse.val).num := by rw [hmul, one_mul]
+      have hrep := canonicalEvenRep_unique (evenCFVal_parity_of_even L₁.property.1 L₁.property.2).1
         (r₁ := evenCFEquiv L₁) (r₂ := evenCFEquiv L₂.negReverse)
         (by rw [evenCFEquiv_apply]) (by rw [evenCFEquiv_apply, hden', hden])
         (by simpa [evenCFEquiv_apply] using heq_mod)
-      have hval : evenCFVal L₁.1 = evenCFVal L₂.negReverse.1 := by
+      have hval : evenCFVal L₁.val = evenCFVal L₂.negReverse.val := by
         simpa [evenCFEquiv_apply] using congrArg Subtype.val hrep
-      exact Or.inr (evenCFVal_injective L₁.2.2 L₂.negReverse.2.2 hval)
+      exact Or.inr (evenCFVal_injective L₁.property.2 L₂.negReverse.property.2 hval)
   · rintro (h | h)
     · have hL : L₁ = L₂ := Subtype.ext h
       subst hL
       exact ⟨rfl, Or.inl rfl⟩
-    · have hden' : (evenCFVal L₁.1).den = (evenCFVal L₂.1).den := by
+    · have hden' : (evenCFVal L₁.val).den = (evenCFVal L₂.val).den := by
         rw [h]
-        exact evenCFVal_neg_reverse_den L₂.2.1 L₂.2.2
-      have hmul' : ((evenCFVal L₂.1).num : ZMod (evenCFVal L₂.1).den) *
-          ((evenCFVal L₁.1).num : ZMod (evenCFVal L₂.1).den) = 1 := by
+        exact evenCFVal_neg_reverse_den L₂.property.1 L₂.property.2
+      have hmul' : ((evenCFVal L₂.val).num : ZMod (evenCFVal L₂.val).den) *
+          ((evenCFVal L₁.val).num : ZMod (evenCFVal L₂.val).den) = 1 := by
         rw [h]
-        exact evenCFVal_neg_reverse_mul_mod L₂.2.1 L₂.2.2
+        exact evenCFVal_neg_reverse_mul_mod L₂.property.1 L₂.property.2
       refine ⟨hden', Or.inr ?_⟩
-      generalize hd1 : (evenCFVal L₁.1).den = d₁ at hden' ⊢
-      generalize hd2 : (evenCFVal L₂.1).den = d₂ at hden' hmul' ⊢
+      generalize hd1 : (evenCFVal L₁.val).den = d₁ at hden' ⊢
+      generalize hd2 : (evenCFVal L₂.val).den = d₂ at hden' hmul' ⊢
       subst hden'
       rw [mul_comm]
       exact hmul'
@@ -473,7 +482,7 @@ end SchubertClassification
 section MirrorSymmetry
 
 private lemma schubertEquiv_neg {r₁ r₂ : OddDenRat} (h : SchubertEquiv r₁ r₂) :
-    SchubertEquiv ⟨-r₁.1, by simpa using r₁.2⟩ ⟨-r₂.1, by simpa using r₂.2⟩ := by
+    SchubertEquiv ⟨-r₁.val, by simpa using r₁.property⟩ ⟨-r₂.val, by simpa using r₂.property⟩ := by
   rcases h with ⟨hden, hnum⟩
   refine ⟨by simpa using hden, ?_⟩
   simp only [Rat.neg_den, Rat.neg_num, Int.cast_neg]
@@ -483,31 +492,32 @@ private lemma schubertEquiv_neg {r₁ r₂ : OddDenRat} (h : SchubertEquiv r₁ 
 
 /-- Mirror image of an oriented two-bridge knot, induced by negating the rational slope. -/
 def TwoBridgeKnot.mirror : TwoBridgeKnot → TwoBridgeKnot :=
-  Quotient.lift (fun r : OddDenRat ↦ TwoBridgeKnot.mk ⟨-r.1, by simpa using r.2⟩)
+  Quotient.lift (fun r : OddDenRat ↦ TwoBridgeKnot.mk ⟨-r.val, by simpa using r.property⟩)
     (fun _ _ h ↦ TwoBridgeKnot.mk_eq_iff.mpr (schubertEquiv_neg h))
 
 /-- Action of `TwoBridgeKnot.mirror` on slope representatives. -/
 @[simp, grind =] lemma TwoBridgeKnot.mirror_mk (r : OddDenRat) :
-    (TwoBridgeKnot.mk r).mirror = TwoBridgeKnot.mk ⟨-r.1, by simpa using r.2⟩ := by rfl
+    (TwoBridgeKnot.mk r).mirror = TwoBridgeKnot.mk ⟨-r.val, by simpa using r.property⟩ := by rfl
 
 /-- Mirror reflection is an involution on oriented two-bridge knots. -/
 @[simp, grind =] theorem TwoBridgeKnot.mirror_mirror (K : TwoBridgeKnot) :
     K.mirror.mirror = K := by
   induction K using Quotient.inductionOn with
   | h r =>
-    change TwoBridgeKnot.mk ⟨-(-r.1), _⟩ = TwoBridgeKnot.mk r
+    change TwoBridgeKnot.mk ⟨-(-r.val), _⟩ = TwoBridgeKnot.mk r
     congr 1
-    exact Subtype.ext (neg_neg r.1)
+    exact Subtype.ext (neg_neg r.val)
 
 /-- Mirroring an oriented two-bridge knot negates its even continued-fraction list. -/
 theorem TwoBridgeKnot.mirror_ofEvenCF (L : EvenCFList) :
     (TwoBridgeKnot.ofEvenCF L).mirror = TwoBridgeKnot.ofEvenCF L.neg := by
-  let r : OddDenRat := ⟨evenCFVal L.1, (evenCFVal_parity_of_even L.2.1 L.2.2).1⟩
-  let r' : OddDenRat := ⟨evenCFVal L.neg.1, (evenCFVal_parity_of_even L.neg.2.1 L.neg.2.2).1⟩
+  let r : OddDenRat := ⟨evenCFVal L.val, (evenCFVal_parity_of_even L.property.1 L.property.2).1⟩
+  let r' : OddDenRat :=
+    ⟨evenCFVal L.neg.val, (evenCFVal_parity_of_even L.neg.property.1 L.neg.property.2).1⟩
   change (TwoBridgeKnot.mk r).mirror = TwoBridgeKnot.mk r'
   rw [TwoBridgeKnot.mirror_mk]
   congr 1
-  exact Subtype.ext (evenCFVal_map_neg L.1).symm
+  exact Subtype.ext (evenCFVal_map_neg L.val).symm
 
 /-- Mirroring an oriented two-bridge knot also reverses its even continued-fraction list. -/
 theorem TwoBridgeKnot.mirror_ofEvenCF_reverse (L : EvenCFList) :
@@ -536,19 +546,19 @@ lemma TwoBridgeKnot.isAmphicheiral_def :
 /-- An oriented two-bridge knot given by an even continued fraction is amphicheiral iff its list
 of partial-quotient halves is palindromic. -/
 theorem TwoBridgeKnot.isAmphicheiral_ofEvenCF_iff (L : EvenCFList) :
-    (TwoBridgeKnot.ofEvenCF L).IsAmphicheiral ↔ L.1 = L.1.reverse := by
+    (TwoBridgeKnot.ofEvenCF L).IsAmphicheiral ↔ L.val = L.val.reverse := by
   rw [TwoBridgeKnot.isAmphicheiral_iff, TwoBridgeKnot.mirror_ofEvenCF_reverse,
     TwoBridgeKnot.ofEvenCF_eq_iff]
   constructor
   · rintro (h | h)
     · exact h.symm
-    · have hmap : L.1 = L.1.map (- ·) := List.reverse_injective h
-      cases hL : L.1 with
+    · have hmap : L.val = L.val.map (- ·) := List.reverse_injective h
+      cases hL : L.val with
       | nil => simp
       | cons a t =>
         rw [hL, List.map_cons, List.cons.injEq] at hmap
         have ha : a = 0 := by omega
-        exact absurd ha (L.2.2 a (hL ▸ List.mem_cons_self))
+        exact absurd ha (L.property.2 a (hL ▸ List.mem_cons_self))
   · intro h
     exact Or.inl h.symm
 
@@ -616,8 +626,8 @@ theorem TwoBridgeKnotUpToMirror.ofEvenCF_surjective :
 they lie in the same orbit of the Klein four-group generated by entrywise negation and reversal. -/
 theorem TwoBridgeKnotUpToMirror.ofEvenCF_eq_iff (L₁ L₂ : EvenCFList) :
     TwoBridgeKnotUpToMirror.ofEvenCF L₁ = TwoBridgeKnotUpToMirror.ofEvenCF L₂ ↔
-      L₁.1 = L₂.1 ∨ L₁.1 = (L₂.1.map (- ·)).reverse ∨
-        L₁.1 = L₂.1.map (- ·) ∨ L₁.1 = L₂.1.reverse := by
+      L₁.val = L₂.val ∨ L₁.val = (L₂.val.map (- ·)).reverse ∨
+        L₁.val = L₂.val.map (- ·) ∨ L₁.val = L₂.val.reverse := by
   rw [TwoBridgeKnotUpToMirror.ofEvenCF, TwoBridgeKnotUpToMirror.ofEvenCF,
     TwoBridgeKnotUpToMirror.mk_eq_iff, TwoBridgeKnot.mirror_ofEvenCF,
     TwoBridgeKnot.ofEvenCF_eq_iff, TwoBridgeKnot.ofEvenCF_eq_iff]
@@ -643,15 +653,16 @@ private lemma ofEvenCF_canonicalEvenRep (r : OddDenRat) :
     TwoBridgeKnot.ofEvenCF (evenCFEquiv.symm (canonicalEvenRep r)) = TwoBridgeKnot.mk r := by
   set r₀ := canonicalEvenRep r
   set L : EvenCFList := evenCFEquiv.symm r₀
-  have hval : evenCFVal L.1 = r₀.1 := evenCFVal_evenCFEquiv_symm r₀
-  have heq : (⟨evenCFVal L.1, (evenCFVal_parity_of_even L.2.1 L.2.2).1⟩ : OddDenRat) =
-      (⟨r₀.1, r₀.2.2.1⟩ : OddDenRat) := Subtype.ext hval
-  change TwoBridgeKnot.mk ⟨evenCFVal L.1, _⟩ = TwoBridgeKnot.mk r
+  have hval : evenCFVal L.val = r₀.val := evenCFVal_evenCFEquiv_symm r₀
+  have heq :
+      (⟨evenCFVal L.val, (evenCFVal_parity_of_even L.property.1 L.property.2).1⟩ : OddDenRat) =
+      (⟨r₀.val, r₀.property.2.1⟩ : OddDenRat) := Subtype.ext hval
+  change TwoBridgeKnot.mk ⟨evenCFVal L.val, _⟩ = TwoBridgeKnot.mk r
   rw [heq]
   exact TwoBridgeKnot.mk_eq_iff.mpr (canonicalEvenRep_schubertEquiv r)
 
 private lemma canonicalEvenRep_ofEvenCF (L : EvenCFList) :
-    canonicalEvenRep ⟨evenCFVal L.1, (evenCFVal_parity_of_even L.2.1 L.2.2).1⟩ =
+    canonicalEvenRep ⟨evenCFVal L.val, (evenCFVal_parity_of_even L.property.1 L.property.2).1⟩ =
       evenCFEquiv L := by
   apply canonicalEvenRep_eq_of_mem
   · rw [evenCFEquiv_apply]
@@ -661,7 +672,7 @@ private lemma canonicalEvenRep_ofEvenCF (L : EvenCFList) :
 even continued-fraction expansion. -/
 noncomputable def TwoBridgeKnot.genus : TwoBridgeKnot → ℕ :=
   Quotient.lift
-    (fun r : OddDenRat ↦ (evenCFEquiv.symm (canonicalEvenRep r)).1.length / 2)
+    (fun r : OddDenRat ↦ (evenCFEquiv.symm (canonicalEvenRep r)).val.length / 2)
     (fun r₁ r₂ h ↦ by
       set L₁ := evenCFEquiv.symm (canonicalEvenRep r₁)
       set L₂ := evenCFEquiv.symm (canonicalEvenRep r₂)
@@ -673,10 +684,11 @@ noncomputable def TwoBridgeKnot.genus : TwoBridgeKnot → ℕ :=
 /-- The genus of the oriented two-bridge knot associated to an even continued-fraction list $L$
 equals $|L| / 2$. -/
 theorem TwoBridgeKnot.genus_ofEvenCF (L : EvenCFList) :
-    (TwoBridgeKnot.ofEvenCF L).genus = L.1.length / 2 := by
+    (TwoBridgeKnot.ofEvenCF L).genus = L.val.length / 2 := by
   change (evenCFEquiv.symm
-    (canonicalEvenRep ⟨evenCFVal L.1, (evenCFVal_parity_of_even L.2.1 L.2.2).1⟩)).1.length / 2 =
-    L.1.length / 2
+    (canonicalEvenRep
+      ⟨evenCFVal L.val, (evenCFVal_parity_of_even L.property.1 L.property.2).1⟩)).val.length / 2 =
+    L.val.length / 2
   rw [canonicalEvenRep_ofEvenCF, Equiv.symm_apply_apply]
 
 /-- Mirror reflection preserves the genus of an oriented two-bridge knot. -/
@@ -692,15 +704,15 @@ $(-1, 1)$. -/
 noncomputable def TwoBridgeKnot.crossingNumber : TwoBridgeKnot → ℕ :=
   Quotient.lift
     (fun r : OddDenRat ↦
-      posCFSum (canonicalEvenRep r).1.num.natAbs (canonicalEvenRep r).1.den)
+      posCFSum (canonicalEvenRep r).val.num.natAbs (canonicalEvenRep r).val.den)
     (fun r₁ r₂ h ↦ by
       set L₁ := evenCFEquiv.symm (canonicalEvenRep r₁)
       set L₂ := evenCFEquiv.symm (canonicalEvenRep r₂)
-      have hval₁ : (canonicalEvenRep r₁).1 = evenCFVal L₁.1 :=
+      have hval₁ : (canonicalEvenRep r₁).val = evenCFVal L₁.val :=
         (evenCFVal_evenCFEquiv_symm (canonicalEvenRep r₁)).symm
-      have hval₂ : (canonicalEvenRep r₂).1 = evenCFVal L₂.1 :=
+      have hval₂ : (canonicalEvenRep r₂).val = evenCFVal L₂.val :=
         (evenCFVal_evenCFEquiv_symm (canonicalEvenRep r₂)).symm
-      rw [hval₁, hval₂, posCFSum_evenCFVal L₁.2.2, posCFSum_evenCFVal L₂.2.2]
+      rw [hval₁, hval₂, posCFSum_evenCFVal L₁.property.2, posCFSum_evenCFVal L₂.property.2]
       have hK : TwoBridgeKnot.ofEvenCF L₁ = TwoBridgeKnot.ofEvenCF L₂ := by
         rw [ofEvenCF_canonicalEvenRep, ofEvenCF_canonicalEvenRep, TwoBridgeKnot.mk_eq_iff]
         exact h
@@ -712,12 +724,14 @@ noncomputable def TwoBridgeKnot.crossingNumber : TwoBridgeKnot → ℕ :=
 /-- Crossing number of a two-bridge knot in terms of its even continued-fraction list. -/
 theorem TwoBridgeKnot.crossingNumber_ofEvenCF (L : EvenCFList) :
     (TwoBridgeKnot.ofEvenCF L).crossingNumber =
-      (L.1.map (fun a ↦ 2 * a.natAbs)).sum - signChanges L.1 := by
+      (L.val.map (fun a ↦ 2 * a.natAbs)).sum - signChanges L.val := by
   change posCFSum
-    (canonicalEvenRep ⟨evenCFVal L.1, (evenCFVal_parity_of_even L.2.1 L.2.2).1⟩).1.num.natAbs
-    (canonicalEvenRep ⟨evenCFVal L.1, (evenCFVal_parity_of_even L.2.1 L.2.2).1⟩).1.den = _
+    (canonicalEvenRep
+      ⟨evenCFVal L.val, (evenCFVal_parity_of_even L.property.1 L.property.2).1⟩).val.num.natAbs
+    (canonicalEvenRep
+      ⟨evenCFVal L.val, (evenCFVal_parity_of_even L.property.1 L.property.2).1⟩).val.den = _
   rw [canonicalEvenRep_ofEvenCF, evenCFEquiv_apply]
-  exact posCFSum_evenCFVal L.2.2
+  exact posCFSum_evenCFVal L.property.2
 
 /-- Mirror reflection preserves the crossing number of an oriented two-bridge knot. -/
 @[simp, grind =] theorem TwoBridgeKnot.crossingNumber_mirror (K : TwoBridgeKnot) :
@@ -755,15 +769,15 @@ theorem TwoBridgeKnot.two_mul_genus_add_one_le_crossingNumber {K : TwoBridgeKnot
     (hK : K ≠ TwoBridgeKnot.unknot) :
     2 * K.genus + 1 ≤ K.crossingNumber := by
   obtain ⟨L, rfl⟩ := TwoBridgeKnot.ofEvenCF_surjective K
-  have hne : L.1 ≠ [] := by
+  have hne : L.val ≠ [] := by
     intro hnil
     apply hK
     rw [unknot_eq_ofEvenCF, TwoBridgeKnot.ofEvenCF_eq_iff]
     exact Or.inl hnil
-  have hlen_pos : 1 ≤ L.1.length := List.length_pos_of_ne_nil hne
-  have hsum := two_mul_length_le_sum L.2.2
-  have hsc := signChanges_le_length_sub_one L.1
-  rcases L.2.1 with ⟨g, hg⟩
+  have hlen_pos : 1 ≤ L.val.length := List.length_pos_of_ne_nil hne
+  have hsum := two_mul_length_le_sum L.property.2
+  have hsc := signChanges_le_length_sub_one L.val
+  rcases L.property.1 with ⟨g, hg⟩
   rw [TwoBridgeKnot.genus_ofEvenCF, TwoBridgeKnot.crossingNumber_ofEvenCF]
   omega
 
@@ -772,13 +786,13 @@ theorem TwoBridgeKnot.three_le_crossingNumber_of_ne_unknot {K : TwoBridgeKnot}
     (hK : K ≠ TwoBridgeKnot.unknot) :
     3 ≤ K.crossingNumber := by
   obtain ⟨L, rfl⟩ := TwoBridgeKnot.ofEvenCF_surjective K
-  have hne : L.1 ≠ [] := by
+  have hne : L.val ≠ [] := by
     intro hnil
     apply hK
     rw [unknot_eq_ofEvenCF, TwoBridgeKnot.ofEvenCF_eq_iff]
     exact Or.inl hnil
-  have hlen_pos : 1 ≤ L.1.length := List.length_pos_of_ne_nil hne
-  rcases L.2.1 with ⟨g, hg⟩
+  have hlen_pos : 1 ≤ L.val.length := List.length_pos_of_ne_nil hne
+  rcases L.property.1 with ⟨g, hg⟩
   have hg1 : 1 ≤ g := by omega
   have hbound := TwoBridgeKnot.two_mul_genus_add_one_le_crossingNumber hK
   rw [TwoBridgeKnot.genus_ofEvenCF] at hbound
@@ -879,14 +893,14 @@ theorem TwoBridgeKnot.not_isAmphicheiral_of_odd_crossingNumber {K : TwoBridgeKno
     (hodd : Odd K.crossingNumber) : ¬ K.IsAmphicheiral := by
   obtain ⟨L, rfl⟩ := TwoBridgeKnot.ofEvenCF_surjective K
   intro hamp
-  have hpal : L.1 = L.1.reverse := (TwoBridgeKnot.isAmphicheiral_ofEvenCF_iff L).mp hamp
-  obtain ⟨M, hM⟩ := even_list_eq_append_reverse L.2.1 hpal
-  have hsc_even : Even (signChanges L.1) := by
+  have hpal : L.val = L.val.reverse := (TwoBridgeKnot.isAmphicheiral_ofEvenCF_iff L).mp hamp
+  obtain ⟨M, hM⟩ := even_list_eq_append_reverse L.property.1 hpal
+  have hsc_even : Even (signChanges L.val) := by
     rw [hM, signChanges_append_reverse]
     exact ⟨signChanges M, by omega⟩
-  have hsum_even : Even (L.1.map (fun a ↦ 2 * a.natAbs)).sum := even_sum_two_mul_natAbs L.1
-  have hle : signChanges L.1 ≤ (L.1.map (fun a ↦ 2 * a.natAbs)).sum :=
-    signChanges_le_sum_two_mul_natAbs L.2.2
+  have hsum_even : Even (L.val.map (fun a ↦ 2 * a.natAbs)).sum := even_sum_two_mul_natAbs L.val
+  have hle : signChanges L.val ≤ (L.val.map (fun a ↦ 2 * a.natAbs)).sum :=
+    signChanges_le_sum_two_mul_natAbs L.property.2
   rw [TwoBridgeKnot.crossingNumber_ofEvenCF] at hodd
   rcases hsum_even with ⟨x, hx⟩
   rcases hsc_even with ⟨y, hy⟩
@@ -917,14 +931,14 @@ noncomputable def TwoBridgeKnotUpToMirror.crossingNumber : TwoBridgeKnotUpToMirr
 
 /-- Genus of a mirror-identified two-bridge knot in terms of an even continued-fraction list. -/
 theorem TwoBridgeKnotUpToMirror.genus_ofEvenCF (L : EvenCFList) :
-    (TwoBridgeKnotUpToMirror.ofEvenCF L).genus = L.1.length / 2 :=
+    (TwoBridgeKnotUpToMirror.ofEvenCF L).genus = L.val.length / 2 :=
   TwoBridgeKnot.genus_ofEvenCF L
 
 /-- Crossing number of a mirror-identified two-bridge knot in terms of an even continued-fraction
 list. -/
 theorem TwoBridgeKnotUpToMirror.crossingNumber_ofEvenCF (L : EvenCFList) :
     (TwoBridgeKnotUpToMirror.ofEvenCF L).crossingNumber =
-      (L.1.map (fun a ↦ 2 * a.natAbs)).sum - signChanges L.1 :=
+      (L.val.map (fun a ↦ 2 * a.natAbs)).sum - signChanges L.val :=
   TwoBridgeKnot.crossingNumber_ofEvenCF L
 
 end GenusAndCrossingNumber
@@ -987,24 +1001,24 @@ theorem TwoBridgeKnot.finite_crossingNumber (c : ℕ) :
   refine (hB.image f).subset ?_
   intro K hK
   obtain ⟨L, rfl⟩ := TwoBridgeKnot.ofEvenCF_surjective K
-  have hc : (L.1.map (fun a ↦ 2 * a.natAbs)).sum - signChanges L.1 = c := by
+  have hc : (L.val.map (fun a ↦ 2 * a.natAbs)).sum - signChanges L.val = c := by
     rw [← TwoBridgeKnot.crossingNumber_ofEvenCF]
     exact hK
-  have hsc : signChanges L.1 ≤ L.1.length - 1 := signChanges_le_length_sub_one L.1
-  have hsum : 2 * L.1.length ≤ (L.1.map (fun a ↦ 2 * a.natAbs)).sum :=
-    two_mul_length_le_sum L.2.2
-  have hlen : L.1.length ≤ c := by omega
-  have hmem : ∀ a ∈ L.1, a ∈ S := by
+  have hsc : signChanges L.val ≤ L.val.length - 1 := signChanges_le_length_sub_one L.val
+  have hsum : 2 * L.val.length ≤ (L.val.map (fun a ↦ 2 * a.natAbs)).sum :=
+    two_mul_length_le_sum L.property.2
+  have hlen : L.val.length ≤ c := by omega
+  have hmem : ∀ a ∈ L.val, a ∈ S := by
     intro a ha
-    have hbound := two_mul_natAbs_add_length_le_sum L.2.2 ha
+    have hbound := two_mul_natAbs_add_length_le_sum L.property.2 ha
     have ha_le : a.natAbs ≤ c := by omega
     simp only [S, Set.mem_Icc]
     omega
-  refine ⟨L.1, ⟨hlen, hmem⟩, ?_⟩
+  refine ⟨L.val, ⟨hlen, hmem⟩, ?_⟩
   dsimp only [f]
   split_ifs with h
   · rfl
-  · exact absurd L.2 h
+  · exact absurd L.property h
 
 /-- There are only finitely many two-bridge knots up to mirror image of any given crossing
 number. -/

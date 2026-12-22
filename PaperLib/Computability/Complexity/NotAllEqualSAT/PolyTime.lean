@@ -44,6 +44,11 @@ definitions or infinite stack alphabets.
   `Computability.isNPHard_finGraph_of_minDegTwo_reducible`.
 - **$\mathrm{NP}$ membership**: `Computability.mnae3SATLanguage_inNP`,
   `Computability.mnae3SATMinDegTwoLanguage_inNP`.
+
+## References
+
+* Dror Chawin, Ishay Haviv, *Improved Approximation Algorithms for Index Coding*,
+  arXiv:2408.08382 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -282,7 +287,7 @@ theorem computableInPolyTime_encodeUnaryNat :
 /-! ### Section 3: Decoding `MNAE3SATInstance` from `encodeMNAE3` -/
 
 private def mnae3Tokens (Φ : MNAE3SATInstance) : List ℕ :=
-  Φ.numVars :: Φ.clauses.flatMap fun c ↦ [c.1.1, c.2.1.1, c.2.2.1]
+  Φ.numVars :: Φ.clauses.flatMap fun c ↦ [c.1.val, c.2.1.val, c.2.2.val]
 
 private lemma encodeMNAE3_eq_flatMap_tokens (Φ : MNAE3SATInstance) :
     encodeMNAE3 Φ = (mnae3Tokens Φ).flatMap encodeUnaryNat := by
@@ -306,11 +311,11 @@ private lemma filterMap_false_flatMap_encodeUnaryNat (ts : List ℕ) :
       List.length_cons, unaryUnit_succ, List.singleton_append]
 
 private lemma flatMap_triple_getD {n : ℕ} (cs : List (MNAE3Clause n)) (j : ℕ) :
-    (cs.flatMap fun c ↦ [c.1.1, c.2.1.1, c.2.2.1]).getD (3 * j) 0 =
+    (cs.flatMap fun c ↦ [c.1.val, c.2.1.val, c.2.2.val]).getD (3 * j) 0 =
       (cs[j]?.map fun c ↦ c.1.val).getD 0 ∧
-    (cs.flatMap fun c ↦ [c.1.1, c.2.1.1, c.2.2.1]).getD (3 * j + 1) 0 =
+    (cs.flatMap fun c ↦ [c.1.val, c.2.1.val, c.2.2.val]).getD (3 * j + 1) 0 =
       (cs[j]?.map fun c ↦ c.2.1.val).getD 0 ∧
-    (cs.flatMap fun c ↦ [c.1.1, c.2.1.1, c.2.2.1]).getD (3 * j + 2) 0 =
+    (cs.flatMap fun c ↦ [c.1.val, c.2.1.val, c.2.2.val]).getD (3 * j + 2) 0 =
       (cs[j]?.map fun c ↦ c.2.2.val).getD 0 := by
   induction cs generalizing j with
   | nil => simp
@@ -480,7 +485,7 @@ theorem computableInPolyTime_isSimpleMinDegTwo :
       simp only [List.getElem?_eq_getElem hj, Option.map_some, Option.getD_some] at h
       exact ⟨fun he ↦ h.1.1 (congrArg Fin.val he), fun he ↦ h.1.2 (congrArg Fin.val he),
         fun he ↦ h.2 (congrArg Fin.val he)⟩
-    · have h := hdeg v.1 v.2
+    · have h := hdeg v.val v.isLt
       rw [MNAE3SATInstance.varDegree_def]
       convert h using 2
   · rintro ⟨hn3, hne, hdist, hdeg⟩
@@ -496,14 +501,14 @@ theorem computableInPolyTime_isSimpleMinDegTwo :
 /-! ### Section 4: Polynomial-Time Preprocessing Reduction `reduceToMinDegTwoMNAE3` -/
 
 private lemma flatMap_finRange_eq_range {β : Type*} (n : ℕ) (f : Fin n → List β) (g : ℕ → List β)
-    (h : ∀ i : Fin n, f i = g i.1) :
+    (h : ∀ i : Fin n, f i = g i.val) :
     (List.finRange n).flatMap f = (List.range n).flatMap g := by
   have hfin : (List.finRange n).map Fin.val = List.range n :=
     List.ext_getElem (by simp) fun i hi _ ↦ by simp
   rw [← hfin, List.flatMap_map]; exact List.flatMap_congr fun i _ ↦ h i
 
 private lemma map_finRange_eq_range {β : Type*} (n : ℕ) (f : Fin n → β) (g : ℕ → β)
-    (h : ∀ i : Fin n, f i = g i.1) :
+    (h : ∀ i : Fin n, f i = g i.val) :
     (List.finRange n).map f = (List.range n).map g := by
   have hfin : (List.finRange n).map Fin.val = List.range n :=
     List.ext_getElem (by simp) fun i hi _ ↦ by simp
@@ -523,36 +528,36 @@ private lemma encodeMNAE3_reduceGeneralMNAE3 (Φ : MNAE3SATInstance) :
     encodeMNAE3 (reduceGeneralMNAE3 Φ) =
       encodeUnaryNat (4 * Φ.numVars + 3 * Φ.clauses.length) ++
         (((List.finRange Φ.clauses.length).flatMap fun j ↦
-            reduceClauseGadget Φ.numVars Φ.clauses.length j (Φ.clauses[j.1]'j.2)) ++
+            reduceClauseGadget Φ.numVars Φ.clauses.length j (Φ.clauses[j.val]'j.isLt)) ++
           ((List.finRange Φ.numVars).flatMap
             (reduceDegreeBooster Φ.numVars Φ.clauses.length))).flatMap
-          fun c ↦ encTriple c.1.1 c.2.1.1 c.2.2.1 := rfl
+          fun c ↦ encTriple c.1.val c.2.1.val c.2.2.val := rfl
 
 private lemma reduceClauseGadget_eq_pos {n m : ℕ} {j : Fin m} {c : MNAE3Clause n}
     (hd : c.IsDistinct) :
     reduceClauseGadget n m j c =
-      let x : Fin (4 * n + 3 * m) := ⟨n + 3 * j.1, by omega⟩
-      let y : Fin (4 * n + 3 * m) := ⟨n + 3 * j.1 + 1, by omega⟩
-      let z : Fin (4 * n + 3 * m) := ⟨n + 3 * j.1 + 2, by omega⟩
-      [(⟨c.1.1, by omega⟩, ⟨c.2.1.1, by omega⟩, ⟨c.2.2.1, by omega⟩),
+      let x : Fin (4 * n + 3 * m) := ⟨n + 3 * j.val, by omega⟩
+      let y : Fin (4 * n + 3 * m) := ⟨n + 3 * j.val + 1, by omega⟩
+      let z : Fin (4 * n + 3 * m) := ⟨n + 3 * j.val + 2, by omega⟩
+      [(⟨c.1.val, by omega⟩, ⟨c.2.1.val, by omega⟩, ⟨c.2.2.val, by omega⟩),
         (x, y, z), (x, y, z), (x, y, z)] := ite_eq_left hd
 
 private lemma reduceClauseGadget_eq_neg {n m : ℕ} {j : Fin m} {c : MNAE3Clause n}
     (hd : ¬c.IsDistinct) :
     reduceClauseGadget n m j c =
-      let lift : Fin n → Fin (4 * n + 3 * m) := fun v ↦ ⟨v.1, by omega⟩
-      let x : Fin (4 * n + 3 * m) := ⟨n + 3 * j.1, by omega⟩
-      let y : Fin (4 * n + 3 * m) := ⟨n + 3 * j.1 + 1, by omega⟩
-      let z : Fin (4 * n + 3 * m) := ⟨n + 3 * j.1 + 2, by omega⟩
+      let lift : Fin n → Fin (4 * n + 3 * m) := fun v ↦ ⟨v.val, by omega⟩
+      let x : Fin (4 * n + 3 * m) := ⟨n + 3 * j.val, by omega⟩
+      let y : Fin (4 * n + 3 * m) := ⟨n + 3 * j.val + 1, by omega⟩
+      let z : Fin (4 * n + 3 * m) := ⟨n + 3 * j.val + 2, by omega⟩
       let w := if c.1 = c.2.1 then lift c.2.2 else lift c.2.1
       [(lift c.1, w, x), (lift c.1, w, y), (lift c.1, w, z), (x, y, z)] := ite_eq_right hd
 
 private lemma reduceDegreeBooster_eq (n m : ℕ) (i : Fin n) :
     reduceDegreeBooster n m i =
-      let p : Fin (4 * n + 3 * m) := ⟨n + 3 * m + 3 * i.1, by omega⟩
-      let q : Fin (4 * n + 3 * m) := ⟨n + 3 * m + 3 * i.1 + 1, by omega⟩
-      let r : Fin (4 * n + 3 * m) := ⟨n + 3 * m + 3 * i.1 + 2, by omega⟩
-      [(⟨i.1, by omega⟩, p, q), (⟨i.1, by omega⟩, q, r), (p, q, r)] := rfl
+      let p : Fin (4 * n + 3 * m) := ⟨n + 3 * m + 3 * i.val, by omega⟩
+      let q : Fin (4 * n + 3 * m) := ⟨n + 3 * m + 3 * i.val + 1, by omega⟩
+      let r : Fin (4 * n + 3 * m) := ⟨n + 3 * m + 3 * i.val + 2, by omega⟩
+      [(⟨i.val, by omega⟩, p, q), (⟨i.val, by omega⟩, q, r), (p, q, r)] := rfl
 
 /-- The preprocessing reduction `reduceToMinDegTwoMNAE3` is computable in polynomial time. -/
 theorem computableInPolyTime_reduceToMinDegTwoMNAE3 :
@@ -594,18 +599,18 @@ theorem computableInPolyTime_reduceToMinDegTwoMNAE3 :
     · congr 1
       rw [List.flatMap_assoc]
       refine flatMap_finRange_eq_range Φ.clauses.length _ _ fun j ↦ ?_
-      set c := Φ.clauses[j.1]'j.2
-      have hget : Φ.clauses[j.1]? = some c := List.getElem?_eq_getElem j.2
+      set c := Φ.clauses[j.val]'j.isLt
+      have hget : Φ.clauses[j.val]? = some c := List.getElem?_eq_getElem j.isLt
       by_cases hd : c.IsDistinct
-      · have hd' : (!(decide (c.1.1 = c.2.1.1)) && !(decide (c.2.1.1 = c.2.2.1)) &&
-            !(decide (c.1.1 = c.2.2.1))) = true := by
+      · have hd' : (!(decide (c.1.val = c.2.1.val)) && !(decide (c.2.1.val = c.2.2.val)) &&
+            !(decide (c.1.val = c.2.2.val))) = true := by
           simp only [MNAE3Clause.isDistinct_iff, ne_eq, Fin.ext_iff] at hd
           simp [hd.1, hd.2.1, hd.2.2]
         rw [reduceClauseGadget_eq_pos hd]
         simp only [hget, Option.map_some, Option.getD_some, hd', ↓reduceIte,
           List.flatMap_cons, List.flatMap_nil, List.append_nil, List.append_assoc]
-      · have hd' : (!(decide (c.1.1 = c.2.1.1)) && !(decide (c.2.1.1 = c.2.2.1)) &&
-            !(decide (c.1.1 = c.2.2.1))) = false := by
+      · have hd' : (!(decide (c.1.val = c.2.1.val)) && !(decide (c.2.1.val = c.2.2.val)) &&
+            !(decide (c.1.val = c.2.2.val))) = false := by
           apply Bool.eq_false_iff.mpr; intro ht
           simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not] at ht
           exact hd ⟨fun h ↦ ht.1.1 (congrArg Fin.val h), fun h ↦ ht.1.2 (congrArg Fin.val h),
@@ -614,7 +619,7 @@ theorem computableInPolyTime_reduceToMinDegTwoMNAE3 :
         simp only [hget, Option.map_some, Option.getD_some, hd', Bool.false_eq_true, ↓reduceIte]
         by_cases h12 : c.1 = c.2.1
         · simp [h12, List.append_assoc]
-        · have h12v : c.1.1 ≠ c.2.1.1 := Fin.val_ne_of_ne h12
+        · have h12v : c.1.val ≠ c.2.1.val := Fin.val_ne_of_ne h12
           simp [h12, h12v, List.append_assoc]
     · rw [List.flatMap_assoc]
       refine flatMap_finRange_eq_range Φ.numVars _ _ fun i ↦ ?_
@@ -705,17 +710,19 @@ theorem computableInPolyTime_retractMNAE3ToFinGraph :
       calc a * n + b < a * n + n := Nat.add_lt_add_left hb _
         _ = (a + 1) * n := by rw [Nat.succ_mul]
         _ ≤ n * n := Nat.mul_le_mul_right n ha
-    have hij : i.1 * (Φ.numVars - 2) + j.1 < Φ.clauses.length := by
-      rw [hc.2]; exact hbound i.2 j.2
-    have hji : j.1 * (Φ.numVars - 2) + i.1 < Φ.clauses.length := by
-      rw [hc.2]; exact hbound j.2 i.2
-    have hget_ij : (Φ.clauses.map fun c ↦ decide (c.2.2.1 = 1)).getD
-        (i.1 * (Φ.numVars - 2) + j.1) false =
-        decide ((Φ.clauses[i.1 * (Φ.numVars - 2) + j.1]?.map fun c ↦ c.2.2.val).getD 0 = 1) := by
+    have hij : i.val * (Φ.numVars - 2) + j.val < Φ.clauses.length := by
+      rw [hc.2]; exact hbound i.isLt j.isLt
+    have hji : j.val * (Φ.numVars - 2) + i.val < Φ.clauses.length := by
+      rw [hc.2]; exact hbound j.isLt i.isLt
+    have hget_ij : (Φ.clauses.map fun c ↦ decide (c.2.2.val = 1)).getD
+        (i.val * (Φ.numVars - 2) + j.val) false =
+        decide ((Φ.clauses[i.val * (Φ.numVars - 2) + j.val]?.map fun c ↦ c.2.2.val).getD 0 =
+            1) := by
       rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_getElem hij]; rfl
-    have hget_ji : (Φ.clauses.map fun c ↦ decide (c.2.2.1 = 1)).getD
-        (j.1 * (Φ.numVars - 2) + i.1) false =
-        decide ((Φ.clauses[j.1 * (Φ.numVars - 2) + i.1]?.map fun c ↦ c.2.2.val).getD 0 = 1) := by
+    have hget_ji : (Φ.clauses.map fun c ↦ decide (c.2.2.val = 1)).getD
+        (j.val * (Φ.numVars - 2) + i.val) false =
+        decide ((Φ.clauses[j.val * (Φ.numVars - 2) + i.val]?.map fun c ↦ c.2.2.val).getD 0 =
+            1) := by
       rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_getElem hji]; rfl
     rw [hget_ij, hget_ji]
     congr 2
@@ -771,7 +778,8 @@ theorem mnae3SATLanguage_inNP : InNP encodeMNAE3 mnae3SATLanguage := by
     refine ⟨(List.finRange Φ.numVars).map τ, ?_, fun j hj ↦ ?_⟩
     · simp only [List.length_map, List.length_finRange]
       have := le_length_encodeMNAE3 Φ; omega
-    · have hget : ∀ v : Fin Φ.numVars, ((List.finRange Φ.numVars).map τ).getD v.1 false = τ v := by
+    · have hget : ∀ v : Fin Φ.numVars, ((List.finRange Φ.numVars).map τ).getD v.val false =
+        τ v := by
         intro v; rw [List.getD_eq_getElem?_getD, List.getElem?_map]
         simp
       have hcj := hτ (Φ.clauses[j]'hj) (List.getElem_mem hj)
@@ -781,7 +789,7 @@ theorem mnae3SATLanguage_inNP : InNP encodeMNAE3 mnae3SATLanguage := by
       · exact Or.inr fun h23 ↦ hcj ⟨h12, h23⟩
       · exact Or.inl h12
   · rintro ⟨w, _, hw⟩
-    refine ⟨fun v ↦ w.getD v.1 false, fun c hc ↦ ?_⟩
+    refine ⟨fun v ↦ w.getD v.val false, fun c hc ↦ ?_⟩
     obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hc
     have h := hw j hj
     simp only [List.getElem?_eq_getElem hj, Option.map_some, Option.getD_some] at h

@@ -329,9 +329,9 @@ theorem inducedBHJetDensity_nonneg : 0 ≤ inducedBHJetDensity F p z :=
 theorem inducedBHJetDensity_mul_right {M : Matrix (Fin n) (Fin n) ℝ} (hM : M.det ≠ 0) :
     inducedBHJetDensity F p (z * M) = |M.det| * inducedBHJetDensity F p z := by
   let e := WithLp.linearEquiv 2 ℝ (Fin n → ℝ)
-  let T := e.symm.toLinearMap.comp ((Matrix.toLin' M).comp e.toLinearMap)
+  let T := e.symm.toLinearMap.comp (M.mulVecLin.comp e.toLinearMap)
   have hdetT : LinearMap.det T = M.det :=
-    (LinearMap.det_conj (Matrix.toLin' M) e.symm).trans (LinearMap.det_toLin' M)
+    (LinearMap.det_conj M.mulVecLin e.symm).trans (Matrix.det_mulVecLin M)
   let S : Set (EuclideanSpace ℝ (Fin n)) := {y | F p (WithLp.toLp 2 (z.mulVec y.ofLp)) < 1}
   have hpre : {y | F p (WithLp.toLp 2 ((z * M).mulVec y.ofLp)) < 1} = T ⁻¹' S := by
     ext y; change F p (WithLp.toLp 2 ((z * M).mulVec y.ofLp)) < 1 ↔

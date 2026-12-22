@@ -70,6 +70,11 @@ $[a, b]$:
   `PaperLib.Quadrature.compositeSimpsonThreeEighths_eq_panel_sum`,
   `PaperLib.Quadrature.compositeSimpsonThreeEighths_eq_weighted_sum`,
   `PaperLib.Quadrature.compositeSimpsonThreeEighths_eq_endpoint_weighted_sum`.
+
+## References
+
+* Angshuman R. Goswami, Ferenc Hartung, *Hermite-Hadamard type inequalities by using
+  Newton-Cotes quadrature formulas*, arXiv:2401.08620 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

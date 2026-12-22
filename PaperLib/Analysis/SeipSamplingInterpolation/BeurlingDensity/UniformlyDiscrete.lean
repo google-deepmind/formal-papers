@@ -20,6 +20,11 @@ uniformly discrete sets in `ℂ`.
   `Complex.ncard_iUnion_inter_closedBall_le`, `Complex.finite_union_uniformlyDiscrete_tfae`:
   uniform closed-disk bounds, greedy `K`-coloring into disjoint `r`-separated sets, finite-union
   closed-disk cardinality bounds, `List.TFAE` characterization, and positive/negative witnesses.
+
+## References
+
+* Matthias Wellershoff, *Injectivity of sampled Gabor phase retrieval in spaces with general
+  integrability conditions*, arXiv:2112.10136 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -116,7 +121,7 @@ lemma IsUniformlyDiscrete.of_subsingleton {s : Set X} (hs : s.Subsingleton) :
 lemma IsUniformlyDiscreteWith.isSeparated_of_lt {δ : ℝ} {s : Set X}
     (hs : IsUniformlyDiscreteWith δ s) {ε : ℝ≥0} (hε : (ε : ℝ) < δ) : IsSeparated ε s := by
   intro x hx y hy hxy
-  rw [edist_nndist, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nndist]
+  rw [eDist_nnDist, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nnDist]
   exact hε.trans_le (hs.2 hx hy hxy)
 
 /-- Any `ε`-separated subset with `0 < ε` is uniformly discrete with constant `(ε : ℝ)`. -/
@@ -124,7 +129,7 @@ lemma IsSeparated.isUniformlyDiscreteWith {ε : ℝ≥0} {s : Set X} (hε : 0 < 
     (hs : IsSeparated ε s) : IsUniformlyDiscreteWith (ε : ℝ) s := by
   refine ⟨NNReal.coe_pos.mpr hε, fun x hx y hy hxy ↦ ?_⟩
   have hlt : (ε : ℝ≥0∞) < edist x y := hs hx hy hxy
-  rw [edist_nndist, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nndist] at hlt
+  rw [eDist_nnDist, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nnDist] at hlt
   exact hlt.le
 
 /-- Equivalence between `Metric.IsUniformlyDiscrete` and positive `Metric.IsSeparated`. -/
@@ -302,7 +307,7 @@ theorem exists_disjoint_iUnion_of_ncard_closedBall_le {Λ : Set ℂ} {r : ℝ} {
     let wf : WellFounded (fun x y : Λ ↦ ι x < ι y) := InvImage.wf ι wellFounded_lt
     let usedOf (y : Λ) (ih : ∀ x : Λ, ι x < ι y → Fin K) : Finset (Fin K) :=
       ((hK y).1.toFinset.erase (y : ℂ)).attach.biUnion fun z ↦
-        if hlt : ι ⟨z.1, ((hK y).1.mem_toFinset.mp (Finset.mem_of_mem_erase z.2)).1⟩ < ι y
+        if hlt : ι ⟨z.val, ((hK y).1.mem_toFinset.mp (Finset.mem_of_mem_erase z.property)).1⟩ < ι y
         then {ih _ hlt} else ∅
     let step : ∀ y : Λ, (∀ x : Λ, ι x < ι y → Fin K) → Fin K := fun y ih ↦
       if hne : (Finset.univ \ usedOf y ih).Nonempty then (Finset.univ \ usedOf y ih).min' hne
@@ -313,7 +318,7 @@ theorem exists_disjoint_iUnion_of_ncard_closedBall_le {Λ : Set ℂ} {r : ℝ} {
       let used := usedOf y (fun z _ ↦ c z)
       have hN_lt : ((hK y).1.toFinset.erase (y : ℂ)).card < K :=
         (Finset.card_erase_lt_of_mem
-          ((hK y).1.mem_toFinset.mpr ⟨y.2, mem_closedBall_self hr.le⟩)).trans_le
+          ((hK y).1.mem_toFinset.mpr ⟨y.property, mem_closedBall_self hr.le⟩)).trans_le
           (by rw [← Set.ncard_eq_toFinset_card _ (hK y).1]; exact (hK y).2)
       have hused_lt : used.card < K := lt_of_le_of_lt
         ((Finset.card_biUnion_le_card_mul _ _ 1 fun _ _ ↦ by split_ifs <;> simp).trans (by simp))
@@ -323,7 +328,8 @@ theorem exists_disjoint_iUnion_of_ncard_closedBall_le {Λ : Set ℂ} {r : ℝ} {
         simp only [Finset.card_fin] at hle; omega
       have hcy : c y = (Finset.univ \ used).min' hne := (wf.fix_eq step y).trans (dite_eq_left hne)
       have hxN : (x : ℂ) ∈ (hK y).1.toFinset.erase (y : ℂ) := Finset.mem_erase.mpr
-        ⟨fun hxy ↦ hlt.ne (congrArg ι (Subtype.ext hxy)), (hK y).1.mem_toFinset.mpr ⟨x.2, hdist⟩⟩
+        ⟨fun hxy ↦ hlt.ne (congrArg ι (Subtype.ext hxy)), (hK y).1.mem_toFinset.mpr ⟨x.property,
+          hdist⟩⟩
       have hx_used : c x ∈ used :=
         Finset.mem_biUnion.mpr ⟨⟨x, hxN⟩, Finset.mem_attach _ _, by simp [hlt]⟩
       exact fun heq ↦ (Finset.mem_sdiff.mp (Finset.min'_mem _ hne)).2 (hcy ▸ heq ▸ hx_used)

@@ -103,10 +103,6 @@ lemma bruhatIccFinset_def [DecidableRel cs.BruhatLE] (x y : W) :
     z ∈ cs.bruhatIccFinset x y ↔ cs.BruhatLE x z ∧ cs.BruhatLE z y := by
   simp [bruhatIccFinset, and_comm]
 
-/-- Every closed Bruhat interval `{z : W | cs.BruhatLE x z ∧ cs.BruhatLE z y}` is finite. -/
-theorem finite_setOf_bruhatIcc (x y : W) : {z : W | cs.BruhatLE x z ∧ cs.BruhatLE z y}.Finite :=
-  (cs.bruhatIccFinset x y).finite_toSet.subset fun _ hz ↦ cs.mem_bruhatIccFinset_iff.mpr hz
-
 /-- The closed Bruhat interval $[x, x]$ is the singleton $\{x\}$. -/
 @[simp, grind =] theorem bruhatIccFinset_self (x : W) : cs.bruhatIccFinset x x = {x} := by
   ext z; simp only [mem_bruhatIccFinset_iff, Finset.mem_singleton]
@@ -250,14 +246,14 @@ end BruhatPoset
 
 /-! ### 2. Soergel $R$-Laurent Polynomials, Classical Bruhat $R$-Polynomials & Bruhat $P$-Kernels -/
 section BruhatRPoly
-open IwahoriHeckeAlgebra (SoergelHeckeAlgebra soergelParam soergelParam_def basisTw coe_basisTw Tw
-  Tw_one Tw_simple T_mul_Tw_of_not_isLeftDescent basisTw_repr_T_mul klHeckeBar klHeckeBar_T
+open CoxeterMatrix.HeckeAlgebra (SoergelHeckeAlgebra soergelParam soergelParam_def basisTw
+  coe_basisTw Tw Tw_one T_mul_Tw_of_not_isLeftDescent basisTw_repr_T_mul klHeckeBar klHeckeBar_T
   klHeckeBar_smul klHeckeBar_klHeckeBar)
 variable {B W : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
 private lemma basis_repr_sum {R ι A : Type*} [CommSemiring R] [AddCommMonoid A] [Module R A]
     [DecidableEq ι] (b : Module.Basis ι R A) (s : Finset ι) (c : ι → R) (x : ι) :
     b.repr (∑ z ∈ s, c z • b z) x = if x ∈ s then c x else 0 := by
-  rw [map_sum, Finset.sum_apply']
+  rw [map_sum, sum_apply]
   simp_rw [map_smul, Module.Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one,
     Finsupp.single_apply]; simp
 
@@ -295,7 +291,8 @@ lemma soergelRPoly_def (S : Type*) [CommRing S] (x y : W) : cs.soergelRPoly S x 
 /-- Evaluation of `cs.soergelRPoly` at $y = 1$: $r_{x, 1}(v) = \delta_{x, 1}$. -/
 theorem soergelRPoly_one_right (S : Type*) [CommRing S] [DecidableEq W] (x : W) :
     cs.soergelRPoly S x 1 = if x = 1 then 1 else 0 := by
-  rw [soergelRPoly_def, Tw_one, map_one, ← Tw_one cs, ← coe_basisTw, Module.Basis.repr_self]
+  rw [soergelRPoly_def, Tw_one, map_one, ← Tw_one (soergelParam S) cs, ← coe_basisTw,
+    Module.Basis.repr_self]
   by_cases hx : x = 1 <;> simp [hx]
 
 /-- Normalization $r_{1, 1}(v) = 1$. -/
@@ -307,9 +304,9 @@ theorem soergelRPoly_simple_mul (S : Type*) [CommRing S] {i : B} {u : W}
     (hu : ¬cs.IsLeftDescent u i) (x : W) :
     cs.soergelRPoly S x (cs.simple i * u) = cs.soergelRPoly S (cs.simple i * x) u +
       if cs.IsLeftDescent x i then 0 else (T 1 - T (-1)) * cs.soergelRPoly S x u := by
-  rw [soergelRPoly_def, ← T_mul_Tw_of_not_isLeftDescent cs hu, map_mul, klHeckeBar_T, add_mul,
-    ← Algebra.smul_def, map_add, Finsupp.add_apply, basisTw_repr_T_mul, map_smul,
-    Finsupp.smul_apply, smul_eq_mul, soergelRPoly_def, soergelRPoly_def]
+  rw [soergelRPoly_def, ← T_mul_Tw_of_not_isLeftDescent hu, map_mul, klHeckeBar_T, add_mul,
+    ← Algebra.smul_def, map_add, add_apply, basisTw_repr_T_mul, map_smul,
+    smul_apply, smul_eq_mul, soergelRPoly_def, soergelRPoly_def]
   split_ifs with hx; · simp only [soergelParam_def, add_zero]; ring
   · simp only [zero_add]
 
@@ -359,8 +356,8 @@ theorem basisTw_repr_klHeckeBar (S : Type*) [CommRing S] (h : SoergelHeckeAlgebr
     (basisTw (soergelParam S) cs).repr (klHeckeBar M S h) x =
       ∑ z ∈ s, invert ((basisTw (soergelParam S) cs).repr h z) * cs.soergelRPoly S x z := by
   conv_lhs => rw [basis_sum_eq (basisTw (soergelParam S) cs) h s hs]
-  rw [map_sum]; simp_rw [coe_basisTw, klHeckeBar_smul, map_sum, map_smul, Finset.sum_apply',
-    Finsupp.smul_apply, smul_eq_mul, soergelRPoly_def]
+  rw [map_sum]; simp_rw [coe_basisTw, klHeckeBar_smul, map_sum, map_smul, sum_apply,
+    smul_apply, smul_eq_mul, soergelRPoly_def]
 
 /-- Bar-involution orthogonality $\sum_{x \le z \le y} r_{x, z}(v) \overline{r_{z, y}(v)} =
 \delta_{x, y}$. -/
@@ -377,7 +374,6 @@ theorem sum_soergelRPoly_mul_invert (S : Type*) [CommRing S] [DecidableEq W] (x 
       rw [cs.soergelRPoly_eq_zero_of_not_bruhatLE S (fun hxz ↦ hnot (cs.mem_bruhatIccFinset_iff.mpr
         ⟨hxz, cs.mem_bruhatIicFinset_iff.mp hzy⟩)), zero_mul]).trans
     (Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _), ← hinv, Finsupp.single_apply]
-  by_cases hxy : x = y <;> simp [hxy, eq_comm]
 
 private lemma soergelRPoly_structure (S : Type*) [CommRing S] {x y : W} (hxy : cs.BruhatLE x y) :
     let d := cs.length y - cs.length x
@@ -413,7 +409,7 @@ private lemma soergelRPoly_structure (S : Type*) [CommRing S] {x y : W} (hxy : c
       obtain ⟨hsupp2, hlow2, hbar2⟩ := ih hxu hu_len
       have hshift (k : ℤ) : ((T 1 - T (-1)) * cs.soergelRPoly S x u).coeff k =
           (cs.soergelRPoly S x u).coeff (k - 1) - (cs.soergelRPoly S x u).coeff (k + 1) := by
-        rw [sub_mul, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply, coeff_T_mul, coeff_T_mul,
+        rw [sub_mul, AddMonoidAlgebra.coeff_sub, sub_apply, coeff_T_mul, coeff_T_mul,
           sub_neg_eq_add]
       obtain ⟨hs1, hlow1, hb1⟩ : (∀ k : ℤ, (|k| > (d : ℤ) ∨ ¬(k ≡ (d : ℤ) [ZMOD 2])) →
             (cs.soergelRPoly S (cs.simple i * x) u).coeff k = 0) ∧
@@ -432,7 +428,7 @@ private lemma soergelRPoly_structure (S : Type*) [CommRing S] {x y : W} (hxy : c
         · rw [cs.soergelRPoly_eq_zero_of_not_bruhatLE S hsx_u, map_zero, smul_zero]
           exact ⟨fun _ _ ↦ rfl, rfl, rfl⟩
       refine ⟨fun k hk ↦ ?_, ?_, ?_⟩
-      · rw [hrec, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hs1 k hk, zero_add, hshift,
+      · rw [hrec, AddMonoidAlgebra.coeff_add, add_apply, hs1 k hk, zero_add, hshift,
           hsupp2 (k - 1) (hk.elim (fun habs ↦ .inl (by rw [gt_iff_lt, lt_abs] at habs ⊢; omega))
             fun hpar ↦ .inr fun hm ↦ hpar
               (by rw [hd_eq, Nat.cast_add, Nat.cast_one]; simpa using hm.add_right 1)),
@@ -440,7 +436,7 @@ private lemma soergelRPoly_structure (S : Type*) [CommRing S] {x y : W} (hxy : c
             fun hpar ↦ .inr fun hm ↦ hpar (by rw [hd_eq, Nat.cast_add, Nat.cast_one]; simpa
               [Int.ModEq] using (hm.sub_right 1).trans (Int.modEq_iff_dvd.mpr ⟨1, by ring⟩))),
           sub_self]
-      · rw [hrec, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hlow1, zero_add, hshift,
+      · rw [hrec, AddMonoidAlgebra.coeff_add, add_apply, hlow1, zero_add, hshift,
           hsupp2 (-(d : ℤ) - 1) (.inl (by rw [gt_iff_lt, lt_abs]; right; omega)), zero_sub,
           show -(d : ℤ) + 1 = -((n - cs.length x : ℕ) : ℤ) by omega, hlow2, hd_eq, pow_succ,
           mul_neg_one]
@@ -516,13 +512,13 @@ private lemma coeff_eval₂_T_two (S : Type*) [CommRing S] (P : ℤ[X]) (m : ℤ
       if 0 ≤ m ∧ 2 ∣ m then (P.coeff (m / 2).toNat : S) else 0 := by
   induction P using Polynomial.induction_on' with
   | add p q hp hq => simp only [Polynomial.eval₂_add, AddMonoidAlgebra.coeff_add,
-      Finsupp.add_apply, hp, hq]; split_ifs <;> simp
+      add_apply, hp, hq]; split_ifs <;> simp
   | monomial k a =>
     simp only [Polynomial.eval₂_monomial, RingHom.comp_apply, Int.coe_castRingHom, T_pow,
       ← single_eq_C_mul_T, AddMonoidAlgebra.coeff_single, Finsupp.single_apply,
       Polynomial.coeff_monomial]
-    by_cases hm : (k : ℤ) * 2 = m
-    · simp [hm, show 0 ≤ m ∧ 2 ∣ m from ⟨by omega, ⟨k, by omega⟩⟩, show (m / 2).toNat = k by omega]
+    by_cases hm : m = (k : ℤ) * 2
+    · rw [ite_eq_left hm, ite_eq_left ⟨by omega, ⟨k, by omega⟩⟩, ite_eq_left (by omega)]
     · rw [ite_eq_right hm]; by_cases hc : 0 ≤ m ∧ 2 ∣ m
       · obtain ⟨j, hj⟩ := hc.2; rw [ite_eq_left hc, ite_eq_right (by omega), Int.cast_zero]
       · rw [ite_eq_right hc]
@@ -574,7 +570,7 @@ theorem reflect_bruhatRPoly (x y : W) : (cs.bruhatRPoly x y).reflect (cs.length 
     by_cases hk : k ≤ d
     · have hbar := congrArg (fun f : LaurentPolynomial ℤ ↦ f.coeff (2 * (k : ℤ) - (d : ℤ)))
         (cs.invert_soergelRPoly ℤ hxy)
-      rw [invert_apply, AddMonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul] at hbar
+      rw [invert_apply, AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul] at hbar
       rw [Polynomial.revAt_le hk, cs.coeff_bruhatRPoly_of_bruhatLE hxy (d - k),
         cs.coeff_bruhatRPoly_of_bruhatLE hxy k]
       exact (congrArg (cs.soergelRPoly ℤ x y).coeff (by omega)).trans hbar

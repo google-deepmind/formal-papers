@@ -481,17 +481,17 @@ lemma eq_of_pommaretDvd_of_sub_notMem {I : Ideal (MvPolynomial (Fin n) R)}
     obtain ⟨j, hj⟩ := Finsupp.support_nonempty_iff.mpr hγ0
     have hk_le : k ≤ j := Finsupp.minClass_le hα (Finsupp.mem_support_iff.mpr (by
       have := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hj)
-      rw [hγeq, Finsupp.add_apply]; omega))
+      rw [hγeq, add_apply]; omega))
     have hγk_pos : 0 < γ k := by
       by_contra h0; have hγk : γ k = 0 := Nat.eq_zero_of_not_pos h0
       have hβk : β k ≠ 0 := by
         have hαk : α k ≠ 0 := Finsupp.apply_minClass_ne_zero α hα
-        rw [hγeq, Finsupp.add_apply, hγk, add_zero] at hαk; exact hαk
+        rw [hγeq, add_apply, hγk, add_zero] at hαk; exact hαk
       have hjk : j = k := le_antisymm
         ((hγsupp hβ j hj).trans (Finsupp.minClass_le hβ (Finsupp.mem_support_iff.mpr hβk))) hk_le
       exact Finsupp.mem_support_iff.mp hj (hjk ▸ hγk)
     have hβle : β ≤ α - Finsupp.single k 1 := fun i ↦ by
-      rw [Finsupp.tsub_apply, hγeq, Finsupp.add_apply]
+      rw [Finsupp.tsub_apply, hγeq, add_apply]
       by_cases hik : i = k
       · subst hik; rw [Finsupp.single_eq_same]; omega
       · rw [Finsupp.single_eq_of_ne hik]; omega
@@ -586,7 +586,7 @@ theorem isQuasiStable_iff_exists_isMonomialPommaretBasis
       · omega
       · have hmem := hs g hgG i (hmin_g.symm ▸ hgt); rw [hmin_g] at hmem
         refine by_contra fun hnot ↦ hsub <| (monomialUpperSet I).upper (fun j ↦ ?_) hmem
-        simp only [Finsupp.add_apply, Finsupp.tsub_apply]
+        simp only [add_apply, Finsupp.tsub_apply]
         by_cases hjk : j = k
         · subst hjk; rw [Finsupp.single_eq_same, Finsupp.single_eq_of_ne (ne_of_lt hgt),
             hgk, add_zero]
@@ -663,7 +663,7 @@ theorem isQuasiStable_iff_exists_isMonomialPommaretBasis
   · rintro ⟨H, hH⟩
     refine ⟨hI, fun α hα hαmem i hi ↦ ?_⟩
     set k := Finsupp.minClass α hα
-    have hex_div : ∀ t : ℕ, ∃ β : H, β.1.PommaretDvd (α + Finsupp.single i t) := fun t ↦ by
+    have hex_div : ∀ t : ℕ, ∃ β : H, β.val.PommaretDvd (α + Finsupp.single i t) := fun t ↦ by
       obtain ⟨β, ⟨hβH, hβdvd⟩, _⟩ := hH.2 _ ((monomialUpperSet I).upper le_self_add hαmem)
       exact ⟨⟨β, hβH⟩, hβdvd⟩
     choose φ hφ using hex_div
@@ -671,20 +671,20 @@ theorem isQuasiStable_iff_exists_isMonomialPommaretBasis
       (Set.infinite_univ (α := ℕ)).not_finite
         (Set.Finite.of_finite_image (Set.toFinite _) hinj.injOn)
     obtain ⟨t₁, t₂, hφeq, hne⟩ := Function.not_injective_iff.mp hnot_inj
-    set β := (φ t₁).1
-    have hβU := hH.1 β (φ t₁).2
+    set β := (φ t₁).val
+    have hβU := hH.1 β (φ t₁).property
     have hβ0 : β ≠ 0 := fun h ↦ h0not (h ▸ hβU)
     have hdvd₁ : β.PommaretDvd (α + Finsupp.single i t₁) := hφ t₁
     have hdvd₂ : β.PommaretDvd (α + Finsupp.single i t₂) := by
-      have hval : (φ t₂).1 = β := congr_arg Subtype.val hφeq.symm
+      have hval : (φ t₂).val = β := congr_arg Subtype.val hφeq.symm
       rw [← hval]; exact hφ t₂
     have hi_le : i ≤ Finsupp.minClass β hβ0 := by_contra fun hlt ↦ by
       have h1 := hdvd₁.2 hβ0 i (lt_of_not_ge hlt)
       have h2 := hdvd₂.2 hβ0 i (lt_of_not_ge hlt)
-      simp only [Finsupp.add_apply, Finsupp.single_eq_same] at h1 h2; omega
+      simp only [add_apply, Finsupp.single_eq_same] at h1 h2; omega
     have hβk : β k = 0 := Finsupp.apply_eq_zero_of_lt_minClass hβ0 (lt_of_lt_of_le hi hi_le)
     refine ⟨t₁, (monomialUpperSet I).upper (fun j ↦ ?_) hβU⟩
-    simp only [Finsupp.add_apply, Finsupp.tsub_apply]
+    simp only [add_apply, Finsupp.tsub_apply]
     by_cases hjk : j = k
     · subst hjk; rw [hβk]; exact Nat.zero_le _
     · rw [Finsupp.single_eq_of_ne hjk, Nat.sub_zero]; exact hdvd₁.1 j
@@ -719,8 +719,8 @@ theorem IsQuasiStable.exists_homogeneous_isPommaretBasis {m : MonomialOrder (Fin
     (isQuasiStable_iff_exists_isMonomialPommaretBasis (isMonomialIdeal_initialIdeal m I)).mp hqs
   have hI_wh : I.IsHomogeneous (weightedHomogeneousSubmodule K (1 : Fin n → ℕ)) := hI_hom
   have hlift : ∀ α : E, ∃ h : MvPolynomial (Fin n) K,
-      h ∈ I ∧ h ≠ 0 ∧ m.degree h = α.1 ∧ h.IsHomogeneous α.1.degree := fun α ↦ by
-    obtain ⟨f, hfI, hf0, hfα⟩ := monomial_mem_initialIdeal_iff.mp (hE.1 α.1 α.2)
+      h ∈ I ∧ h ≠ 0 ∧ m.degree h = α.val ∧ h.IsHomogeneous α.val.degree := fun α ↦ by
+    obtain ⟨f, hfI, hf0, hfα⟩ := monomial_mem_initialIdeal_iff.mp (hE.1 α.val α.property)
     let f' : MvPolynomial (Fin n) K :=
       weightedHomogeneousComponent (1 : Fin n → ℕ)
         (Finsupp.weight (1 : Fin n → ℕ) (m.degree f)) f
@@ -734,12 +734,12 @@ theorem IsQuasiStable.exists_homogeneous_isPommaretBasis {m : MonomialOrder (Fin
     have hf'hom : f'.IsHomogeneous (m.degree f).degree := by
       rw [IsHomogeneous, Finsupp.degree_eq_weight_one, ← hf'deg]
       exact m.isWeightedHomogeneous_weightedHomogeneousComponent_weight_degree (1 : Fin n → ℕ) f
-    let h := monomial (α.1 - m.degree f) (1 : K) * f'
-    have hmon0 : monomial (α.1 - m.degree f) (1 : K) ≠ 0 := by simp
+    let h := monomial (α.val - m.degree f) (1 : K) * f'
+    have hmon0 : monomial (α.val - m.degree f) (1 : K) ≠ 0 := by simp
     refine ⟨h, I.mul_mem_left _ hf'I, mul_ne_zero hmon0 hf'0, ?_, ?_⟩
     · rw [m.degree_mul hmon0 hf'0, m.degree_monomial, ite_eq_right one_ne_zero, hf'deg,
         tsub_add_cancel_of_le hfα]
-    · have hdeg_eq : (α.1 - m.degree f).degree + (m.degree f).degree = α.1.degree := by
+    · have hdeg_eq : (α.val - m.degree f).degree + (m.degree f).degree = α.val.degree := by
         rw [← map_add, tsub_add_cancel_of_le hfα]
       rw [← hdeg_eq]; exact (isHomogeneous_monomial 1 rfl).mul hf'hom
   choose lift hliftI hlift0 hliftDeg hliftHom using hlift
@@ -809,7 +809,7 @@ private lemma shift_below_to_target {I : Ideal (MvPolynomial (Fin n) K)} (hne : 
             ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i < j), δ i := by
           rw [← Finset.add_sum_erase _ _ hkmem, ← Finset.add_sum_erase _ _ hkmem, add_right_comm]
           congr 1
-          · simp only [δ₁, Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same,
+          · simp only [δ₁, add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same,
               Finsupp.single_eq_of_ne (ne_of_lt hkj), add_zero]
             exact Nat.sub_add_cancel (Finsupp.apply_minClass_pos δ hδ0)
           · refine Finset.sum_congr rfl fun i hi ↦ ?_
@@ -821,7 +821,7 @@ private lemma shift_below_to_target {I : Ideal (MvPolynomial (Fin n) K)} (hne : 
       refine ⟨s + S, ?_⟩
       have heq : δ₁.filter (fun i : Fin n ↦ j ≤ i) + Finsupp.single j S =
           δ.filter (fun i : Fin n ↦ j ≤ i) + Finsupp.single j (s + S) := by
-        ext i; simp only [δ₁, Finsupp.add_apply, Finsupp.filter_apply, Finsupp.tsub_apply]
+        ext i; simp only [δ₁, add_apply, Finsupp.filter_apply, Finsupp.tsub_apply]
         by_cases hij : j ≤ i
         · rw [ite_eq_left hij, ite_eq_left hij,
             Finsupp.single_eq_of_ne (ne_of_gt (lt_of_lt_of_le hkj hij)), Nat.sub_zero]
@@ -851,7 +851,7 @@ lemma IsMonomialPommaretBasis.exists_support_ge_of_no_pure_lt
   obtain ⟨S, hS⟩ := shift_below_to_target hne hqs jmax hγU
   have heq : γ.filter (fun i : Fin n ↦ jmax ≤ i) + Finsupp.single jmax S =
       Finsupp.single jmax (γ jmax + S) := by
-    ext i; simp only [Finsupp.add_apply, Finsupp.filter_apply]
+    ext i; simp only [add_apply, Finsupp.filter_apply]
     by_cases hij : i = jmax
     · subst hij; simp
     · rw [Finsupp.single_eq_of_ne hij, Finsupp.single_eq_of_ne hij, add_zero]
@@ -901,7 +901,7 @@ theorem IsMonomialPommaretBasis.exists_minClass_eq_of_lt
     refine ⟨s₀ + S, ?_⟩
     have heq : (α' + Finsupp.single j s₀).filter (fun i : Fin n ↦ j ≤ i) + Finsupp.single j S =
         δ + Finsupp.single j (s₀ + S) := by
-      ext i; simp only [δ, Finsupp.add_apply, Finsupp.filter_apply]
+      ext i; simp only [δ, add_apply, Finsupp.filter_apply]
       by_cases hij : j ≤ i
       · rw [ite_eq_left hij, ite_eq_left hij]
         by_cases hji : i = j
@@ -916,11 +916,11 @@ theorem IsMonomialPommaretBasis.exists_minClass_eq_of_lt
   set β := δ + Finsupp.single j t₀
   have hβ0 : β ≠ 0 := fun h ↦ h0not (h ▸ ht₀_mem)
   have hminβ : Finsupp.minClass β hβ0 = j := (Finsupp.minClass_eq_iff hβ0).mpr
-    ⟨by simp only [β, Finsupp.add_apply, Finsupp.single_eq_same]; omega,
+    ⟨by simp only [β, add_apply, Finsupp.single_eq_same]; omega,
       fun i hi ↦ by simp [β, δ, not_le.mpr hi, Finsupp.single_eq_of_ne (ne_of_lt hi)]⟩
   have hβsub : β - Finsupp.single j 1 ∉ monomialUpperSet I := by
     have heq : β - Finsupp.single j 1 = δ + Finsupp.single j (t₀ - 1) := by
-      ext i; simp only [β, Finsupp.tsub_apply, Finsupp.add_apply]
+      ext i; simp only [β, Finsupp.tsub_apply, add_apply]
       by_cases hij : i = j
       · subst hij; simp only [Finsupp.single_eq_same]; omega
       · simp [Finsupp.single_eq_of_ne hij]

@@ -52,6 +52,11 @@ oblivious subspace embeddings under standard Lean axioms:
   `Matrix.integral_frobenius_norm_sq_sub_countSketch_le`,
   `Matrix.measureReal_frobenius_norm_sq_sub_countSketch_le`,
   `Matrix.measureReal_countSketch_subspaceEmbedding_orthonormal`.
+
+## References
+
+* Linjian Ma, Edgar Solomonik, *Fast and Accurate Randomized Algorithms for Low-rank Tensor
+  Decompositions*, arXiv:2104.01101 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -664,11 +669,11 @@ private lemma sum_mul_le_sqrt_mul_sqrt {ι : Type*} [Fintype ι] (f g : ι → �
     (Finset.sum_mul_sq_le_sq_mul_sq Finset.univ f g)
 
 private def modeSplitEquiv {d : ℕ} {α : Fin d → Type*} (σ : Fin d → Fin 3) :
-    ((k : Fin d) → α k) ≃ ((k : {k : Fin d // σ k = 0}) → α k.1) ×
-      ((k : {k : Fin d // σ k = 1}) → α k.1) × ((k : {k : Fin d // σ k = 2}) → α k.1) where
-  toFun i := (fun k ↦ i k.1, fun k ↦ i k.1, fun k ↦ i k.1)
+    ((k : Fin d) → α k) ≃ ((k : {k : Fin d // σ k = 0}) → α k.val) ×
+      ((k : {k : Fin d // σ k = 1}) → α k.val) × ((k : {k : Fin d // σ k = 2}) → α k.val) where
+  toFun i := (fun k ↦ i k.val, fun k ↦ i k.val, fun k ↦ i k.val)
   invFun x k := if h0 : σ k = 0 then x.1 ⟨k, h0⟩ else if h1 : σ k = 1 then x.2.1 ⟨k, h1⟩
-    else x.2.2 ⟨k, by have := (σ k).2; omega⟩
+    else x.2.2 ⟨k, by have := (σ k).isLt; omega⟩
   left_inv i := by ext k; dsimp; split_ifs <;> rfl
   right_inv := by
     rintro ⟨x0, x1, x2⟩
@@ -677,15 +682,15 @@ private def modeSplitEquiv {d : ℕ} {α : Fin d → Type*} (σ : Fin d → Fin 
 
 private lemma modeSplit_sum_sq {d : ℕ} {α : Fin d → Type*} [∀ k, Fintype (α k)]
     {r : Type*} [Fintype r] (σ : Fin d → Fin 3) (M : ((k : Fin d) → α k) → r → ℝ) :
-    (∑ z2 : (k : {k : Fin d // σ k = 2}) → α k.1,
-      Real.sqrt (∑ xu : ((k : {k : Fin d // σ k = 1}) → α k.1) × r,
-        Real.sqrt (∑ x0 : (k : {k : Fin d // σ k = 0}) → α k.1,
+    (∑ z2 : (k : {k : Fin d // σ k = 2}) → α k.val,
+      Real.sqrt (∑ xu : ((k : {k : Fin d // σ k = 1}) → α k.val) × r,
+        Real.sqrt (∑ x0 : (k : {k : Fin d // σ k = 0}) → α k.val,
           M ((modeSplitEquiv σ).symm (x0, xu.1, z2)) xu.2 ^ 2) ^ 2) ^ 2) =
     ∑ i, ∑ u : r, M i u ^ 2 := by
-  have hsq (z2 : (k : {k : Fin d // σ k = 2}) → α k.1) :
-      Real.sqrt (∑ xu : ((k : {k : Fin d // σ k = 1}) → α k.1) × r,
+  have hsq (z2 : (k : {k : Fin d // σ k = 2}) → α k.val) :
+      Real.sqrt (∑ xu : ((k : {k : Fin d // σ k = 1}) → α k.val) × r,
         Real.sqrt (∑ x0, M ((modeSplitEquiv σ).symm (x0, xu.1, z2)) xu.2 ^ 2) ^ 2) ^ 2 =
-      ∑ xu : ((k : {k : Fin d // σ k = 1}) → α k.1) × r,
+      ∑ xu : ((k : {k : Fin d // σ k = 1}) → α k.val) × r,
         ∑ x0, M ((modeSplitEquiv σ).symm (x0, xu.1, z2)) xu.2 ^ 2 := by
     rw [Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)]
     exact Finset.sum_congr rfl fun _ _ ↦ Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
@@ -712,17 +717,17 @@ private lemma sum_modeMatch_abs_le {d : ℕ} {α : Fin d → Type*} [∀ k, Fint
         ∑ u : p, ∑ v : q, |pVal x.1.1 u * bVal x.1.2 v * pVal x.2.1 u * bVal x.2.2 v|
       else 0) ≤ (∑ i, ∑ u, pVal i u ^ 2) * (∑ j, ∑ v, bVal j v ^ 2) := by
   classical
-  let T0 := (k : {k : Fin d // σ k = 0}) → α k.1
-  let T1 := (k : {k : Fin d // σ k = 1}) → α k.1
-  let T2 := (k : {k : Fin d // σ k = 2}) → α k.1
+  let T0 := (k : {k : Fin d // σ k = 0}) → α k.val
+  let T1 := (k : {k : Fin d // σ k = 1}) → α k.val
+  let T2 := (k : {k : Fin d // σ k = 2}) → α k.val
   let e := modeSplitEquiv (α := α) σ
   let m : T0 × T1 × T2 → (k : Fin d) → α k := e.symm
   let pack : (T0 × T1 × T2) × (T0 × T1 × T2) → ModeQuad α := fun w ↦
     ((m (w.1.1, w.1.2.1, w.1.2.2), m (w.1.1, w.2.2.1, w.2.2.2)),
      (m (w.2.1, w.1.2.1, w.2.2.2), m (w.2.1, w.2.2.1, w.1.2.2)))
   let unpk : ModeQuad α → (T0 × T1 × T2) × (T0 × T1 × T2) := fun x ↦
-    ((fun k ↦ x.1.1 k.1, fun k ↦ x.1.1 k.1, fun k ↦ x.1.1 k.1),
-     (fun k ↦ x.2.1 k.1, fun k ↦ x.1.2 k.1, fun k ↦ x.1.2 k.1))
+    ((fun k ↦ x.1.1 k.val, fun k ↦ x.1.1 k.val, fun k ↦ x.1.1 k.val),
+     (fun k ↦ x.2.1 k.val, fun k ↦ x.1.2 k.val, fun k ↦ x.1.2 k.val))
   let S_match : Finset (ModeQuad α) :=
     Finset.univ.filter fun x ↦ modeMatch σ x.1.1 x.1.2 x.2.1 x.2.2
   have hleft : ∀ x ∈ S_match, pack (unpk x) = x := by
@@ -732,10 +737,10 @@ private lemma sum_modeMatch_abs_le {d : ℕ} {α : Fin d → Type*} [∀ k, Fint
       split_ifs with h0 h1 <;> [exact ((hm k).1 h0).1; rfl; rfl]
     · ext k; dsimp [pack, unpk, m, e, modeSplitEquiv]
       split_ifs with h0 h1 <;> [rfl; exact ((hm k).2.1 h1).1;
-        exact ((hm k).2.2 (by have := (σ k).2; omega)).2]
+        exact ((hm k).2.2 (by have := (σ k).isLt; omega)).2]
     · ext k; dsimp [pack, unpk, m, e, modeSplitEquiv]
       split_ifs with h0 h1 <;> [exact ((hm k).1 h0).2; exact ((hm k).2.1 h1).2;
-        exact ((hm k).2.2 (by have := (σ k).2; omega)).1]
+        exact ((hm k).2.2 (by have := (σ k).isLt; omega)).1]
   have hinj : Set.InjOn unpk S_match := fun a ha b hb hab ↦ by rw [← hleft a ha, ← hleft b hb, hab]
   let F : ModeQuad α → ℝ :=
     fun x ↦ ∑ u : p, ∑ v : q, |pVal x.1.1 u * bVal x.1.2 v * pVal x.2.1 u * bVal x.2.2 v|
@@ -885,20 +890,22 @@ private lemma integral_hash_collision_tensorSketch_eq {Ω : Type*} [MeasurableSp
   have hinner (c_rest : {j : Fin d // j ≠ k₀} → Fin m) :
       (∑ b₀ : Fin m, (if ∑ k : Fin d, split (b₀, c_rest) k = 0 then (1 : ℝ) else 0) *
         ∏ k : Fin d, q k (split (b₀, c_rest) k)) =
-      (1 / (m : ℝ)) * ∏ j : {j : Fin d // j ≠ k₀}, q j.1 (c_rest j) := by
+      (1 / (m : ℝ)) * ∏ j : {j : Fin d // j ≠ k₀}, q j.val (c_rest j) := by
     let s_rest : Fin m := ∑ j : {j : Fin d // j ≠ k₀}, c_rest j
     have hsum_split (b₀ : Fin m) : ∑ k : Fin d, split (b₀, c_rest) k = b₀ + s_rest := by
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ k₀),
         Finset.sum_subtype (Finset.univ.erase k₀) hmem_er]
       exact congrArg₂ (· + ·) (by simp [split, Equiv.funSplitAt, Equiv.piSplitAt])
-        (Finset.sum_congr rfl fun j _ ↦ by simp [split, Equiv.funSplitAt, Equiv.piSplitAt, j.2])
+        (Finset.sum_congr rfl fun j _ ↦ by simp [split, Equiv.funSplitAt, Equiv.piSplitAt,
+            j.property])
     rw [Finset.sum_eq_single (-s_rest)]
     · have hprod_split : (∏ k : Fin d, q k (split (-s_rest, c_rest) k)) =
-          q k₀ (-s_rest) * ∏ j : {j : Fin d // j ≠ k₀}, q j.1 (c_rest j) := by
+          q k₀ (-s_rest) * ∏ j : {j : Fin d // j ≠ k₀}, q j.val (c_rest j) := by
         rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ k₀),
           Finset.prod_subtype (Finset.univ.erase k₀) hmem_er]
         exact congrArg₂ (· * ·) (by simp [split, Equiv.funSplitAt, Equiv.piSplitAt])
-          (Finset.prod_congr rfl fun j _ ↦ by simp [split, Equiv.funSplitAt, Equiv.piSplitAt, j.2])
+          (Finset.prod_congr rfl fun j _ ↦ by simp [split, Equiv.funSplitAt, Equiv.piSplitAt,
+              j.property])
       rw [hsum_split, neg_add_cancel, hprod_split, hq_k₀]; simp
     · intro b₀ _ hb₀; rw [hsum_split]
       simp [show b₀ + s_rest ≠ 0 from fun h0 ↦ hb₀ (eq_neg_of_add_eq_zero_left h0)]

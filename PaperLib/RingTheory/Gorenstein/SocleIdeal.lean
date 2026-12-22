@@ -3,8 +3,14 @@ module
 public import PaperLib.RingTheory.Gorenstein.TracePairing
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.LinearAlgebra.Matrix.Minor
 
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Graded Macaulay Socle Ideals and Cramer Minor Kernel Extraction
@@ -13,8 +19,8 @@ This module develops graded Macaulay socle ideals (`MvPolynomial.gradedSoclePiec
 `MvPolynomial.gradedSocleIdeal`) associated to a `K`-linear functional
 `Λ : homogeneousSubmodule κ K D →ₗ[K] K`, bridges finite-variable socle quotients to
 Gorenstein traces (`Algebra.IsGorensteinTrace`) and Gorenstein algebras (`Algebra.IsGorenstein`),
-and provides explicit Cramer `2 × 2`-minor kernel extraction (`Matrix.minorTwoByTwo`,
-`Matrix.minorKernelVecFst`, `Matrix.minorKernelVecSnd`) for rank-`2` matrices in
+and provides explicit Cramer `2 × 2`-minor kernel extraction (`Matrix.minorKernelVecFst`,
+`Matrix.minorKernelVecSnd`, expressed over `Matrix.pairMinor`) for rank-`2` matrices in
 `Matrix (Fin 4) (Fin 4) K`.
 
 ## Main declarations
@@ -28,7 +34,7 @@ and provides explicit Cramer `2 × 2`-minor kernel extraction (`Matrix.minorTwoB
   `MvPolynomial.finite_quotient_gradedSocleIdeal`,
   `MvPolynomial.isGorensteinTrace_gradedSocleTrace`,
   `MvPolynomial.isGorenstein_quotient_gradedSocleIdeal`: Gorenstein trace and algebra bridges.
-- `Matrix.minorTwoByTwo`, `Matrix.minorKernelVecFst`, `Matrix.minorKernelVecSnd`,
+- `Matrix.minorKernelVecFst`, `Matrix.minorKernelVecSnd`,
   `Matrix.mem_ker_mulVecLin_minorKernelVecFst`, `Matrix.mem_ker_mulVecLin_minorKernelVecSnd`,
   `Matrix.linearIndependent_minorKernelVec`, `Matrix.span_minorKernelVec_eq_ker_mulVecLin`:
   `2 × 2`-minor Cramer kernel extraction for rank-`2` matrices of size `4 × 4`.
@@ -37,6 +43,11 @@ and provides explicit Cramer `2 × 2`-minor kernel extraction (`Matrix.minorTwoB
   `MvPolynomial.isSymm_quadraticGramMatrix`,
   `MvPolynomial.mem_ker_mulVecLin_quadraticGramMatrix_iff`:
   linear-form coefficient vectors and quadratic Gram matrix API.
+
+## References
+
+* Hossein Movasati, *Computing the lines of a smooth cubic surface*, arXiv:2210.13947 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -330,7 +341,7 @@ theorem nontrivial_quotient_gradedSocleIdeal_of_ne_zero
   have h1 : (1 : MvPolynomial κ K) ∈ gradedSocleIdeal Λ := by
     simpa [← Ideal.Quotient.eq_zero_iff_mem] using h10
   have hmem := (mem_gradedSocleIdeal_iff_of_homogeneous Λ (Nat.zero_le D)
-    (isHomogeneous_one κ K)).mp h1 P.1 (by simp [P.2])
+    (isHomogeneous_one κ K)).mp h1 P.val (by simp [P.property])
   simpa [mul_one] using hmem
 
 /-- For finite `κ`, `MvPolynomial κ K ⧸ gradedSocleIdeal Λ` is finitely generated over `K`. -/
@@ -412,67 +423,48 @@ namespace Matrix
 
 section MinorAndCramerKernel
 
-variable {m n R : Type*} [CommRing R]
-
-/-- The `2 × 2` minor `A i₁ j₁ * A i₂ j₂ - A i₁ j₂ * A i₂ j₁` of `A : Matrix m n R`. -/
-def minorTwoByTwo (A : Matrix m n R) (i₁ i₂ : m) (j₁ j₂ : n) : R :=
-  A i₁ j₁ * A i₂ j₂ - A i₁ j₂ * A i₂ j₁
-
-/-- Definitional unfolding of `Matrix.minorTwoByTwo`. -/
-theorem minorTwoByTwo_def (A : Matrix m n R) (i₁ i₂ : m) (j₁ j₂ : n) :
-    A.minorTwoByTwo i₁ i₂ j₁ j₂ = A i₁ j₁ * A i₂ j₂ - A i₁ j₂ * A i₂ j₁ := rfl
-
-/-- Swapping the column indices negates `Matrix.minorTwoByTwo`. -/
-theorem minorTwoByTwo_swap_col (A : Matrix m n R) (i₁ i₂ : m) (j₁ j₂ : n) :
-    A.minorTwoByTwo i₁ i₂ j₂ j₁ = -A.minorTwoByTwo i₁ i₂ j₁ j₂ := by
-  simp only [minorTwoByTwo_def]; ring
-
-/-- Transposition swaps row and column index pairs in `Matrix.minorTwoByTwo`. -/
-@[simp, grind =]
-theorem minorTwoByTwo_transpose (A : Matrix m n R) (i₁ i₂ : n) (j₁ j₂ : m) :
-    Aᵀ.minorTwoByTwo i₁ i₂ j₁ j₂ = A.minorTwoByTwo j₁ j₂ i₁ i₂ := by
-  simp only [minorTwoByTwo_def, transpose_apply]; ring
+variable {R : Type*} [CommRing R]
 
 /-- First Cramer `2 × 2`-minor kernel vector for a rank-`2` matrix
 `A : Matrix (Fin 4) (Fin 4) R`. -/
 def minorKernelVecFst (A : Matrix (Fin 4) (Fin 4) R) (r₀ r₁ r₂ : Fin 4) : Fin 4 → R :=
-  fun j ↦ if j = r₀ then A.minorTwoByTwo r₀ r₁ r₂ r₁
-    else if j = r₁ then A.minorTwoByTwo r₀ r₁ r₀ r₂
-    else if j = r₂ then -A.minorTwoByTwo r₀ r₁ r₀ r₁ else 0
+  fun j ↦ if j = r₀ then A.pairMinor (r₀, r₁) (r₂, r₁)
+    else if j = r₁ then A.pairMinor (r₀, r₁) (r₀, r₂)
+    else if j = r₂ then -A.pairMinor (r₀, r₁) (r₀, r₁) else 0
 
 /-- Second Cramer `2 × 2`-minor kernel vector for a rank-`2` matrix
 `A : Matrix (Fin 4) (Fin 4) R`. -/
 def minorKernelVecSnd (A : Matrix (Fin 4) (Fin 4) R) (r₀ r₁ r₃ : Fin 4) : Fin 4 → R :=
-  fun j ↦ if j = r₀ then A.minorTwoByTwo r₀ r₁ r₁ r₃
-    else if j = r₁ then -A.minorTwoByTwo r₀ r₁ r₀ r₃
-    else if j = r₃ then A.minorTwoByTwo r₀ r₁ r₀ r₁ else 0
+  fun j ↦ if j = r₀ then A.pairMinor (r₀, r₁) (r₁, r₃)
+    else if j = r₁ then -A.pairMinor (r₀, r₁) (r₀, r₃)
+    else if j = r₃ then A.pairMinor (r₀, r₁) (r₀, r₁) else 0
 
 /-- Definitional unfolding of `Matrix.minorKernelVecFst`. -/
 theorem minorKernelVecFst_def (A : Matrix (Fin 4) (Fin 4) R) (r₀ r₁ r₂ : Fin 4) :
-    A.minorKernelVecFst r₀ r₁ r₂ = fun j ↦ if j = r₀ then A.minorTwoByTwo r₀ r₁ r₂ r₁
-      else if j = r₁ then A.minorTwoByTwo r₀ r₁ r₀ r₂
-      else if j = r₂ then -A.minorTwoByTwo r₀ r₁ r₀ r₁ else 0 := rfl
+    A.minorKernelVecFst r₀ r₁ r₂ = fun j ↦ if j = r₀ then A.pairMinor (r₀, r₁) (r₂, r₁)
+      else if j = r₁ then A.pairMinor (r₀, r₁) (r₀, r₂)
+      else if j = r₂ then -A.pairMinor (r₀, r₁) (r₀, r₁) else 0 := rfl
 
 /-- Definitional unfolding of `Matrix.minorKernelVecSnd`. -/
 theorem minorKernelVecSnd_def (A : Matrix (Fin 4) (Fin 4) R) (r₀ r₁ r₃ : Fin 4) :
-    A.minorKernelVecSnd r₀ r₁ r₃ = fun j ↦ if j = r₀ then A.minorTwoByTwo r₀ r₁ r₁ r₃
-      else if j = r₁ then -A.minorTwoByTwo r₀ r₁ r₀ r₃
-      else if j = r₃ then A.minorTwoByTwo r₀ r₁ r₀ r₁ else 0 := rfl
+    A.minorKernelVecSnd r₀ r₁ r₃ = fun j ↦ if j = r₀ then A.pairMinor (r₀, r₁) (r₁, r₃)
+      else if j = r₁ then -A.pairMinor (r₀, r₁) (r₀, r₃)
+      else if j = r₃ then A.pairMinor (r₀, r₁) (r₀, r₁) else 0 := rfl
 
 @[simp, grind =]
 theorem minorKernelVecFst_fst (A : Matrix (Fin 4) (Fin 4) R) (r₀ r₁ r₂ : Fin 4) :
-    A.minorKernelVecFst r₀ r₁ r₂ r₀ = A.minorTwoByTwo r₀ r₁ r₂ r₁ := by
+    A.minorKernelVecFst r₀ r₁ r₂ r₀ = A.pairMinor (r₀, r₁) (r₂, r₁) := by
   simp [minorKernelVecFst_def]
 
 @[simp, grind =]
 theorem minorKernelVecFst_snd (A : Matrix (Fin 4) (Fin 4) R) {r₀ r₁ : Fin 4} (h01 : r₀ ≠ r₁)
-    (r₂ : Fin 4) : A.minorKernelVecFst r₀ r₁ r₂ r₁ = A.minorTwoByTwo r₀ r₁ r₀ r₂ := by
+    (r₂ : Fin 4) : A.minorKernelVecFst r₀ r₁ r₂ r₁ = A.pairMinor (r₀, r₁) (r₀, r₂) := by
   simp [minorKernelVecFst_def, h01.symm]
 
 @[simp, grind =]
 theorem minorKernelVecFst_thd (A : Matrix (Fin 4) (Fin 4) R) {r₀ r₁ r₂ : Fin 4}
     (h02 : r₀ ≠ r₂) (h12 : r₁ ≠ r₂) :
-    A.minorKernelVecFst r₀ r₁ r₂ r₂ = -A.minorTwoByTwo r₀ r₁ r₀ r₁ := by
+    A.minorKernelVecFst r₀ r₁ r₂ r₂ = -A.pairMinor (r₀, r₁) (r₀, r₁) := by
   simp [minorKernelVecFst_def, h02.symm, h12.symm]
 
 @[simp, grind =]
@@ -486,7 +478,7 @@ theorem minorKernelVecSnd_eq_neg_minorKernelVecFst (A : Matrix (Fin 4) (Fin 4) R
     (r₀ r₁ r₃ : Fin 4) :
     A.minorKernelVecSnd r₀ r₁ r₃ = -A.minorKernelVecFst r₀ r₁ r₃ := by
   ext j; simp only [minorKernelVecSnd_def, minorKernelVecFst_def, Pi.neg_apply,
-    minorTwoByTwo_swap_col A r₀ r₁ r₁ r₃]
+    pairMinor_swap_right A (r₀, r₁) r₃ r₁]
   split_ifs <;> ring
 
 private theorem mulVec_minorKernelVecFst_eq_zero_of_mem (A : Matrix (Fin 4) (Fin 4) R)
@@ -500,11 +492,11 @@ private theorem mulVec_minorKernelVecFst_eq_zero_of_mem (A : Matrix (Fin 4) (Fin
   change ∑ j : Fin 4, A i j * A.minorKernelVecFst r₀ r₁ r₂ j = 0
   rw [hsub, Finset.sum_insert (by simp [h01, h02]), Finset.sum_insert (by simp [h12]),
     Finset.sum_singleton, minorKernelVecFst_fst, minorKernelVecFst_snd A h01,
-    minorKernelVecFst_thd A h02 h12, minorTwoByTwo_def, minorTwoByTwo_def, minorTwoByTwo_def]
+    minorKernelVecFst_thd A h02 h12, pairMinor_eq, pairMinor_eq, pairMinor_eq]
   rcases hi with rfl | rfl <;> ring
 
 private theorem mulVec_eq_zero_of_rank_two {K : Type*} [Field K] {A : Matrix (Fin 4) (Fin 4) K}
-    {r₀ r₁ : Fin 4} (hrank : Matrix.rank A = 2) (hm : A.minorTwoByTwo r₀ r₁ r₀ r₁ ≠ 0)
+    {r₀ r₁ : Fin 4} (hrank : Matrix.rank A = 2) (hm : A.pairMinor (r₀, r₁) (r₀, r₁) ≠ 0)
     {v : Fin 4 → K} (hv0 : (A *ᵥ v) r₀ = 0) (hv1 : (A *ᵥ v) r₁ = 0) :
     v ∈ LinearMap.ker A.mulVecLin := by
   have hli : LinearIndependent K ![A.row r₀, A.row r₁] := by
@@ -512,17 +504,17 @@ private theorem mulVec_eq_zero_of_rank_two {K : Type*} [Field K] {A : Matrix (Fi
     have h0 := congrFun hc r₀; have h1 := congrFun hc r₁
     simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Pi.smul_apply,
       Pi.add_apply, smul_eq_mul, Pi.zero_apply, Matrix.row_apply] at h0 h1
-    have hmul0 : c 0 * A.minorTwoByTwo r₀ r₁ r₀ r₁ = 0 := by
-      rw [minorTwoByTwo_def]; linear_combination A r₁ r₁ * h0 - A r₁ r₀ * h1
-    have hmul1 : c 1 * A.minorTwoByTwo r₀ r₁ r₀ r₁ = 0 := by
-      rw [minorTwoByTwo_def]; linear_combination A r₀ r₀ * h1 - A r₀ r₁ * h0
+    have hmul0 : c 0 * A.pairMinor (r₀, r₁) (r₀, r₁) = 0 := by
+      rw [pairMinor_eq]; linear_combination A r₁ r₁ * h0 - A r₁ r₀ * h1
+    have hmul1 : c 1 * A.pairMinor (r₀, r₁) (r₀, r₁) = 0 := by
+      rw [pairMinor_eq]; linear_combination A r₀ r₀ * h1 - A r₀ r₁ * h0
     have hc0 := (mul_eq_zero.mp hmul0).resolve_right hm
     have hc1 := (mul_eq_zero.mp hmul1).resolve_right hm
     intro i; fin_cases i <;> assumption
   have heq := Submodule.eq_of_le_of_finrank_eq
     (Submodule.span_mono (by rintro _ ⟨i, rfl⟩; fin_cases i <;> exact ⟨_, rfl⟩) :
       Submodule.span K (Set.range ![A.row r₀, A.row r₁]) ≤ Submodule.span K (Set.range A.row))
-    (by rw [finrank_span_eq_card hli, Fintype.card_fin, ← A.rank_eq_finrank_span_row, hrank])
+    (by rw [finrank_span_eq_card hli, Fintype.card_fin, A.finrank_span_range_row, hrank])
   rw [LinearMap.mem_ker, Matrix.mulVecLin_apply]; ext i
   have hi : A.row i ∈ Submodule.span K {A.row r₀, A.row r₁} := by
     have hrng : Submodule.span K {A.row r₀, A.row r₁} =
@@ -543,34 +535,34 @@ private theorem nodup_four_ne {r₀ r₁ r₂ r₃ : Fin 4} (hnd : [r₀, r₁, 
   exact ⟨hnd.1.1, hnd.1.2.1, hnd.1.2.2, hnd.2.1.1, hnd.2.1.2, hnd.2.2⟩
 
 /-- For a rank-`2` matrix `A : Matrix (Fin 4) (Fin 4) K` with nonzero minor
-`A.minorTwoByTwo r₀ r₁ r₀ r₁`, `A.minorKernelVecFst r₀ r₁ r₂` lies in
+`A.pairMinor (r₀, r₁) (r₀, r₁)`, `A.minorKernelVecFst r₀ r₁ r₂` lies in
 `LinearMap.ker A.mulVecLin`. -/
 theorem mem_ker_mulVecLin_minorKernelVecFst {K : Type*} [Field K]
     {A : Matrix (Fin 4) (Fin 4) K} {r₀ r₁ r₂ : Fin 4}
     (h01 : r₀ ≠ r₁) (h02 : r₀ ≠ r₂) (h12 : r₁ ≠ r₂) (hrank : Matrix.rank A = 2)
-    (hm : A.minorTwoByTwo r₀ r₁ r₀ r₁ ≠ 0) :
+    (hm : A.pairMinor (r₀, r₁) (r₀, r₁) ≠ 0) :
     A.minorKernelVecFst r₀ r₁ r₂ ∈ LinearMap.ker A.mulVecLin :=
   mulVec_eq_zero_of_rank_two hrank hm
     (mulVec_minorKernelVecFst_eq_zero_of_mem A h01 h02 h12 (Or.inl rfl))
     (mulVec_minorKernelVecFst_eq_zero_of_mem A h01 h02 h12 (Or.inr rfl))
 
 /-- For a rank-`2` matrix `A : Matrix (Fin 4) (Fin 4) K` with nonzero minor
-`A.minorTwoByTwo r₀ r₁ r₀ r₁`, `A.minorKernelVecSnd r₀ r₁ r₃` lies in
+`A.pairMinor (r₀, r₁) (r₀, r₁)`, `A.minorKernelVecSnd r₀ r₁ r₃` lies in
 `LinearMap.ker A.mulVecLin`. -/
 theorem mem_ker_mulVecLin_minorKernelVecSnd {K : Type*} [Field K]
     {A : Matrix (Fin 4) (Fin 4) K} {r₀ r₁ r₃ : Fin 4}
     (h01 : r₀ ≠ r₁) (h03 : r₀ ≠ r₃) (h13 : r₁ ≠ r₃) (hrank : Matrix.rank A = 2)
-    (hm : A.minorTwoByTwo r₀ r₁ r₀ r₁ ≠ 0) :
+    (hm : A.pairMinor (r₀, r₁) (r₀, r₁) ≠ 0) :
     A.minorKernelVecSnd r₀ r₁ r₃ ∈ LinearMap.ker A.mulVecLin := by
   rw [minorKernelVecSnd_eq_neg_minorKernelVecFst]
   exact (LinearMap.ker A.mulVecLin).neg_mem
     (mem_ker_mulVecLin_minorKernelVecFst h01 h03 h13 hrank hm)
 
-/-- When `r₀, r₁, r₂, r₃ : Fin 4` are pairwise distinct and `A.minorTwoByTwo r₀ r₁ r₀ r₁ ≠ 0`,
+/-- When `r₀, r₁, r₂, r₃ : Fin 4` are pairwise distinct and `A.pairMinor (r₀, r₁) (r₀, r₁) ≠ 0`,
 `A.minorKernelVecFst r₀ r₁ r₂` and `A.minorKernelVecSnd r₀ r₁ r₃` are linearly independent. -/
 theorem linearIndependent_minorKernelVec {K : Type*} [Field K]
     {A : Matrix (Fin 4) (Fin 4) K} {r₀ r₁ r₂ r₃ : Fin 4}
-    (hnd : [r₀, r₁, r₂, r₃].Nodup) (hm : A.minorTwoByTwo r₀ r₁ r₀ r₁ ≠ 0) :
+    (hnd : [r₀, r₁, r₂, r₃].Nodup) (hm : A.pairMinor (r₀, r₁) (r₀, r₁) ≠ 0) :
     LinearIndependent K ![A.minorKernelVecFst r₀ r₁ r₂, A.minorKernelVecSnd r₀ r₁ r₃] := by
   obtain ⟨_, h02, h03, h12, h13, h23⟩ := nodup_four_ne hnd
   rw [Fintype.linearIndependent_iff]; intro c hc
@@ -587,12 +579,12 @@ theorem linearIndependent_minorKernelVec {K : Type*} [Field K]
   intro i; fin_cases i <;> assumption
 
 /-- For any rank-`2` matrix `A : Matrix (Fin 4) (Fin 4) K` and pairwise distinct `r₀, r₁, r₂, r₃`
-with `A.minorTwoByTwo r₀ r₁ r₀ r₁ ≠ 0`, `LinearMap.ker A.mulVecLin` is spanned by
+with `A.pairMinor (r₀, r₁) (r₀, r₁) ≠ 0`, `LinearMap.ker A.mulVecLin` is spanned by
 `A.minorKernelVecFst r₀ r₁ r₂` and `A.minorKernelVecSnd r₀ r₁ r₃`. -/
 theorem span_minorKernelVec_eq_ker_mulVecLin {K : Type*} [Field K]
     {A : Matrix (Fin 4) (Fin 4) K} {r₀ r₁ r₂ r₃ : Fin 4}
     (hnd : [r₀, r₁, r₂, r₃].Nodup) (hrank : Matrix.rank A = 2)
-    (hm : A.minorTwoByTwo r₀ r₁ r₀ r₁ ≠ 0) :
+    (hm : A.pairMinor (r₀, r₁) (r₀, r₁) ≠ 0) :
     Submodule.span K {A.minorKernelVecFst r₀ r₁ r₂, A.minorKernelVecSnd r₀ r₁ r₃} =
       LinearMap.ker A.mulVecLin := by
   obtain ⟨h01, h02, h03, h12, h13, _⟩ := nodup_four_ne hnd
@@ -611,8 +603,7 @@ theorem span_minorKernelVec_eq_ker_mulVecLin {K : Type*} [Field K]
     rw [hsp, finrank_span_eq_card (linearIndependent_minorKernelVec hnd hm), Fintype.card_fin]
   have hfr_ker : Module.finrank K (LinearMap.ker A.mulVecLin) = 2 := by
     have hrn := LinearMap.finrank_range_add_finrank_ker A.mulVecLin
-    rw [Module.finrank_fin_fun] at hrn
-    change Matrix.rank A + Module.finrank K (LinearMap.ker A.mulVecLin) = 4 at hrn; omega
+    rw [Module.finrank_fin_fun, Matrix.finrank_range_mulVecLin] at hrn; omega
   exact Submodule.eq_of_le_of_finrank_eq hle (hfr_span.trans hfr_ker.symm)
 
 end MinorAndCramerKernel
@@ -638,14 +629,14 @@ theorem coeffVec_apply {κ R : Type*} [CommSemiring R] (f : MvPolynomial κ R) (
 @[grind =]
 theorem coeffVec_X {κ R : Type*} [CommSemiring R] [DecidableEq κ] (i j : κ) :
     coeffVec (X i : MvPolynomial κ R) j = if i = j then 1 else 0 := by
-  simp only [coeffVec_apply, coeff_single_X, true_and]
+  simp only [coeffVec_apply, coeff_single_X, true_and, eq_comm]
 
 theorem coeffVec_linearForm {κ R : Type*} [Fintype κ] [CommSemiring R] (v : κ → R) :
     coeffVec (∑ i : κ, C (v i) * X i) = v := by
   classical
   ext j; rw [coeffVec_apply, coeff_sum, Finset.sum_eq_single j]
   · simp
-  · intro i _ hij; simp [coeff_C_mul, coeff_single_X, hij]
+  · intro i _ hij; simp [coeff_C_mul, coeff_single_X, hij.symm]
   · intro h; exact absurd (Finset.mem_univ j) h
 
 /-- Degree-`1` homogeneous polynomials in finitely many variables expand via `coeffVec`. -/
@@ -665,17 +656,17 @@ theorem eval_eq_dotProduct_coeffVec {κ R : Type*} [Fintype κ] [CommSemiring R]
 /-- Bundled `R`-linear equivalence `homogeneousSubmodule κ R 1 ≃ₗ[R] (κ → R)` via `coeffVec`. -/
 noncomputable def homogeneousOneEquiv (κ R : Type*) [Fintype κ] [CommSemiring R] :
     homogeneousSubmodule κ R 1 ≃ₗ[R] (κ → R) where
-  toFun f := coeffVec f.1
+  toFun f := coeffVec f.val
   map_add' _ _ := map_add coeffVec _ _
-  map_smul' c f := map_smul coeffVec c f.1
+  map_smul' c f := map_smul coeffVec c f.val
   invFun v := ⟨∑ i : κ, C (v i) * X i,
     IsHomogeneous.sum _ _ _ fun i _ ↦ isHomogeneous_C_mul_X (v i) i⟩
-  left_inv f := Subtype.ext (linearForm_coeffVec f.2)
+  left_inv f := Subtype.ext (linearForm_coeffVec f.property)
   right_inv v := coeffVec_linearForm v
 
 @[simp, grind =]
 theorem homogeneousOneEquiv_apply {κ R : Type*} [Fintype κ] [CommSemiring R]
-    (f : homogeneousSubmodule κ R 1) : homogeneousOneEquiv κ R f = coeffVec f.1 := rfl
+    (f : homogeneousSubmodule κ R 1) : homogeneousOneEquiv κ R f = coeffVec f.val := rfl
 
 @[simp, grind =]
 theorem homogeneousOneEquiv_symm_apply {κ R : Type*} [Fintype κ] [CommSemiring R] (v : κ → R) :

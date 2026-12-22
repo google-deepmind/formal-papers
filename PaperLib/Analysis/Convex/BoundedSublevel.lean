@@ -74,6 +74,12 @@ Exercise 2.12):
   `Convex.not_isBounded_sublevel_exp_of_empty_sublevel`,
   `Convex.not_isBounded_sublevel_min_sq_one`,
   `Convex.not_exists_isMinOn_Ici_of_not_lowerSemicontinuousOn`
+
+## References
+
+* Pham Duy Khanh, Hoang-Chau Luong, Boris S. Mordukhovich, Dat Ba Tran, *Fundamental Convergence
+  Analysis of Sharpness-Aware Minimization*, arXiv:2401.08060 (2024) (source licensed under CC0
+  1.0).
 -/
 
 public section

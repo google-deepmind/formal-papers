@@ -64,6 +64,11 @@ single-block characterizations, upper-triangular superdiagonal criteria (with sp
   `Matrix.not_isSimilar_aeval_upperJordanBlock_rat_fin_two_witness`,
   `Matrix.not_isSimilar_aeval_upperJordanBlock_zmod_two_witness`,
   `Matrix.isSimilar_aeval_upperJordanBlock_zmod_two_witness`.
+
+## References
+
+* Shubhodip Mondal, *Surjectivity of maps induced on matrices by polynomials and entire
+  functions*, arXiv:1503.04209 (2015) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -82,9 +87,9 @@ variable {K : Type*} [Field K]
 private noncomputable def shiftPowKerEquiv (r m : ℕ) :
     LinearMap.ker (((TauCeti.superdiagonalShift r : Matrix (Fin r) (Fin r) K) ^ m).mulVecLin) ≃ₗ[K]
       (Fin (min m r) → K) where
-  toFun v k := v.1 ⟨k.1, lt_of_lt_of_le k.2 (min_le_right m r)⟩
+  toFun v k := v.val ⟨k.val, lt_of_lt_of_le k.isLt (min_le_right m r)⟩
   invFun w :=
-    ⟨fun j ↦ if h : (j : ℕ) < min m r then w ⟨j.1, h⟩ else 0, by
+    ⟨fun j ↦ if h : (j : ℕ) < min m r then w ⟨j.val, h⟩ else 0, by
       rw [LinearMap.mem_ker]
       ext i
       rw [Matrix.mulVecLin_apply, PaperLib.Matrix.superdiagonalShift_pow_mulVec_apply,
@@ -97,7 +102,7 @@ private noncomputable def shiftPowKerEquiv (r m : ℕ) :
       · rfl⟩
   left_inv v := by
     ext j
-    have hv := LinearMap.mem_ker.mp v.2
+    have hv := LinearMap.mem_ker.mp v.property
     rw [Matrix.mulVecLin_apply] at hv
     dsimp only
     split_ifs with hj
@@ -109,16 +114,16 @@ private noncomputable def shiftPowKerEquiv (r m : ℕ) :
       have hi_lt : (j : ℕ) - m < r := by omega
       have hmul := congrFun hv ⟨(j : ℕ) - m, hi_lt⟩
       rw [PaperLib.Matrix.superdiagonalShift_pow_mulVec_apply, Pi.zero_apply] at hmul
-      have hij : (⟨(j : ℕ) - m, hi_lt⟩ : Fin r).1 + m < r := by
+      have hij : (⟨(j : ℕ) - m, hi_lt⟩ : Fin r).val + m < r := by
         dsimp only
         omega
       simp only [hij, ↓reduceDIte] at hmul
-      have hfin : (⟨(⟨(j : ℕ) - m, hi_lt⟩ : Fin r).1 + m, hij⟩ : Fin r) = j := Fin.ext hhi
+      have hfin : (⟨(⟨(j : ℕ) - m, hi_lt⟩ : Fin r).val + m, hij⟩ : Fin r) = j := Fin.ext hhi
       rw [hfin] at hmul
       exact hmul.symm
   right_inv w := by
     ext k
-    simp [k.2]
+    simp [k.isLt]
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -182,24 +187,24 @@ theorem finrank_ker_sigmaBlockDiag {p n : ℕ} (r : Fin p → ℕ) (hsum : ∑ i
       exact False.elim (hmem (Finset.mem_univ i))
   let Ψ : LinearMap.ker (sigmaBlockDiag r hsum B).mulVecLin ≃ₗ[K]
       ∀ i : Fin p, LinearMap.ker (B i).mulVecLin :=
-    { toFun := fun v i ↦ ⟨Φ v.1 i, by
+    { toFun := fun v i ↦ ⟨Φ v.val i, by
         rw [LinearMap.mem_ker]
         ext j
-        rw [← hmul v.1 i j]
-        have hv := LinearMap.mem_ker.mp v.2
+        rw [← hmul v.val i j]
+        have hv := LinearMap.mem_ker.mp v.property
         rw [hv]
         rfl⟩
-      invFun := fun w ↦ ⟨Φ.symm (fun i ↦ (w i).1), by
+      invFun := fun w ↦ ⟨Φ.symm (fun i ↦ (w i).val), by
         rw [LinearMap.mem_ker]
         apply Φ.injective
         ext i j
         rw [hmul, Φ.apply_symm_apply]
-        have hw := LinearMap.mem_ker.mp (w i).2
+        have hw := LinearMap.mem_ker.mp (w i).property
         rw [hw]
         rfl⟩
-      left_inv := fun v ↦ Subtype.ext (Φ.symm_apply_apply v.1)
+      left_inv := fun v ↦ Subtype.ext (Φ.symm_apply_apply v.val)
       right_inv := fun w ↦ funext fun i ↦ Subtype.ext (by
-        change Φ (Φ.symm fun k ↦ (w k).1) i = (w i).1
+        change Φ (Φ.symm fun k ↦ (w k).val) i = (w i).val
         rw [Φ.apply_symm_apply])
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
@@ -360,8 +365,7 @@ theorem isSimilar_upperJordanBlock_iff {n : ℕ} (hn : 0 < n) (A : Matrix (Fin n
     have hf_nil : IsNilpotent f :=
       ⟨n, by
         dsimp only [f]
-        rw [← Matrix.toLin'_apply', ← Matrix.toLin'_pow, hpow, Matrix.toLin'_apply',
-          Matrix.mulVecLin_zero]⟩
+        rw [← Matrix.mulVecLin_pow, hpow, Matrix.mulVecLin_zero]⟩
     obtain ⟨ι, _, ⟨c⟩⟩ := Module.End.exists_jordanChainBasis hf_nil
     have hcard : Fintype.card ι = 1 := by
       have h1 := c.finrank_ker_pow 1
@@ -387,18 +391,15 @@ theorem isSimilar_upperJordanBlock_iff {n : ℕ} (hn : 0 < n) (A : Matrix (Fin n
     have hg_nil : IsNilpotent g :=
       ⟨n, by
         dsimp only [g]
-        rw [← Matrix.toLin'_apply', ← Matrix.toLin'_pow,
-          PaperLib.Matrix.superdiagonalShift_pow_self_eq_zero,
-          Matrix.toLin'_apply', Matrix.mulVecLin_zero]⟩
+        rw [← Matrix.mulVecLin_pow, PaperLib.Matrix.superdiagonalShift_pow_self_eq_zero,
+          Matrix.mulVecLin_zero]⟩
     have hkers (k : ℕ) :
         Module.finrank K (LinearMap.ker (f ^ k)) = Module.finrank K (LinearMap.ker (g ^ k)) := by
       rw [c.finrank_ker_pow k, Finset.sum_eq_single i₀]
       · rw [hlen]
         have hgk : g ^ k =
-            ((TauCeti.superdiagonalShift n : Matrix (Fin n) (Fin n) K) ^ k).mulVecLin := by
-          dsimp only [g]
-          rw [← Matrix.toLin'_apply', ← Matrix.toLin'_pow]
-          rfl
+            ((TauCeti.superdiagonalShift n : Matrix (Fin n) (Fin n) K) ^ k).mulVecLin :=
+          (Matrix.mulVecLin_pow _ k).symm
         rw [hgk]
         have heq := finrank_ker_upperJordanBlock_sub_pow (K := K) n μ μ k
         rw [upperJordanBlock_sub_algebraMap, ite_eq_left_iff.mpr (fun h ↦ absurd rfl h)] at heq
@@ -714,7 +715,7 @@ theorem exists_isSimilar_jordanNormalMatrix_of_iSup_maxGenEigenspace_eq_top {n :
   have hfin : {lam : K | f.maxGenEigenspace lam ≠ ⊥}.Finite :=
     Submodule.finite_ne_bot_of_iSupIndep hf_indep
   let F : Finset K := hfin.toFinset
-  let W : F → Submodule K (Fin n → K) := fun lam ↦ f.maxGenEigenspace lam.1
+  let W : F → Submodule K (Fin n → K) := fun lam ↦ f.maxGenEigenspace lam.val
   have hW_indep : iSupIndep W := hf_indep.comp Subtype.coe_injective
   have hW_top : ⨆ lam : F, W lam = ⊤ := by
     rw [eq_top_iff]
@@ -726,23 +727,24 @@ theorem exists_isSimilar_jordanNormalMatrix_of_iSup_maxGenEigenspace_eq_top {n :
         · rw [hbot]; exact bot_le
         · exact le_iSup W ⟨lam, hfin.mem_toFinset.mpr hbot⟩
   have hmap (lam : F) :
-      Set.MapsTo (f - algebraMap K (Module.End K (Fin n → K)) lam.1) (W lam) (W lam) :=
-    Module.End.mapsTo_maxGenEigenspace_of_comm (Algebra.mul_sub_algebraMap_commutes f lam.1) lam.1
+      Set.MapsTo (f - algebraMap K (Module.End K (Fin n → K)) lam.val) (W lam) (W lam) :=
+    Module.End.mapsTo_maxGenEigenspace_of_comm
+        (Algebra.mul_sub_algebraMap_commutes f lam.val) lam.val
   have hnil (lam : F) :
-      IsNilpotent ((f - algebraMap K (Module.End K (Fin n → K)) lam.1).restrict (hmap lam)) :=
-    Module.End.isNilpotent_restrict_maxGenEigenspace_sub_algebraMap f lam.1 (hmap lam)
+      IsNilpotent ((f - algebraMap K (Module.End K (Fin n → K)) lam.val).restrict (hmap lam)) :=
+    Module.End.isNilpotent_restrict_maxGenEigenspace_sub_algebraMap f lam.val (hmap lam)
   let ι : F → Type := fun lam ↦ (Module.End.exists_jordanChainBasis (hnil lam)).choose
   let instF : ∀ lam : F, Fintype (ι lam) :=
     fun lam ↦ (Module.End.exists_jordanChainBasis (hnil lam)).choose_spec.choose
   let c : ∀ lam : F,
       Module.End.JordanChainBasis
-        ((f - algebraMap K (Module.End K (Fin n → K)) lam.1).restrict (hmap lam)) (ι lam) :=
+        ((f - algebraMap K (Module.End K (Fin n → K)) lam.val).restrict (hmap lam)) (ι lam) :=
     fun lam ↦ Classical.choice
       (Module.End.exists_jordanChainBasis (hnil lam)).choose_spec.choose_spec
   let Ω := Σ lam : F, ι lam
   let p : ℕ := Fintype.card Ω
   let eΩ : Fin p ≃ Ω := (Fintype.equivFin Ω).symm
-  let μ : Fin p → K := fun k ↦ (eΩ k).1.1
+  let μ : Fin p → K := fun k ↦ (eΩ k).1.val
   let r : Fin p → ℕ := fun k ↦ (c (eΩ k).1).len (eΩ k).2
   have hr_pos (k : Fin p) : 0 < r k := (c (eΩ k).1).len_pos (eΩ k).2
   let e_sum : (Π₀ lam : F, W lam) ≃ₗ[K] (Fin n → K) := hW_indep.linearEquiv hW_top
@@ -795,12 +797,12 @@ theorem exists_isSimilar_jordanNormalMatrix_of_iSup_maxGenEigenspace_eq_top {n :
           else 0 := by
     let lam := (eΩ k).1
     let idx := (eΩ k).2
-    let f_lam := (f - algebraMap K (Module.End K (Fin n → K)) lam.1).restrict (hmap lam)
+    let f_lam := (f - algebraMap K (Module.End K (Fin n → K)) lam.val).restrict (hmap lam)
     let x : W lam := (c lam).basis ⟨idx, Fin.rev j⟩
-    have hx_sub : (f_lam x : Fin n → K) = f (x : Fin n → K) - lam.1 • (x : Fin n → K) := by
-      change (f - algebraMap K (Module.End K (Fin n → K)) lam.1) (x : Fin n → K) = _
+    have hx_sub : (f_lam x : Fin n → K) = f (x : Fin n → K) - lam.val • (x : Fin n → K) := by
+      change (f - algebraMap K (Module.End K (Fin n → K)) lam.val) (x : Fin n → K) = _
       simp [Module.algebraMap_end_apply]
-    have hx_eq : f (x : Fin n → K) = lam.1 • (x : Fin n → K) + (f_lam x : Fin n → K) := by
+    have hx_eq : f (x : Fin n → K) = lam.val • (x : Fin n → K) + (f_lam x : Fin n → K) := by
       rw [hx_sub, add_sub_cancel]
     rw [hb_eq k j]
     change f (x : Fin n → K) = μ k • (x : Fin n → K) + _
@@ -844,7 +846,7 @@ theorem exists_isSimilar_jordanNormalMatrix_of_iSup_maxGenEigenspace_eq_top {n :
         jordanNormalMatrix r μ hsum (Fin.cast hsum (finSigmaFinEquiv ⟨k₁, j₁⟩))
           (Fin.cast hsum (finSigmaFinEquiv ⟨k₁, j₂⟩))
       rw [jordanNormalMatrix_apply_same, upperJordanBlock_apply,
-        Finsupp.coe_add, Pi.add_apply, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+        FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       by_cases heq : j₁ = j₂
       · subst heq
         rw [Finsupp.single_eq_same, mul_one, ite_eq_left_iff.mpr (fun h ↦ absurd rfl h)]
@@ -856,7 +858,7 @@ theorem exists_isSimilar_jordanNormalMatrix_of_iSup_maxGenEigenspace_eq_top {n :
               (e_idx.injective h)
             dsimp only at hval
             omega
-        · rw [map_zero, Finsupp.coe_zero, Pi.zero_apply, add_zero]
+        · rw [map_zero, FunLike.coe_zero, Pi.zero_apply, add_zero]
       · have hne_e : e_idx ⟨k₁, j₂⟩ ≠ e_idx ⟨k₁, j₁⟩ := by
           intro h
           have hval := congrArg (fun z : Σ k : Fin p, Fin (r k) ↦ (z.2 : ℕ)) (e_idx.injective h)
@@ -886,8 +888,8 @@ theorem exists_isSimilar_jordanNormalMatrix_of_iSup_maxGenEigenspace_eq_top {n :
           (e_idx ⟨k₁, j₁⟩) =
         jordanNormalMatrix r μ hsum (Fin.cast hsum (finSigmaFinEquiv ⟨k₁, j₁⟩))
           (Fin.cast hsum (finSigmaFinEquiv ⟨k₂, j₂⟩))
-      rw [jordanNormalMatrix_apply_ne r μ hsum hk, Finsupp.coe_add, Pi.add_apply,
-        Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+      rw [jordanNormalMatrix_apply_ne r μ hsum hk, FunLike.coe_add, Pi.add_apply,
+        FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       have hne1 : e_idx ⟨k₁, j₁⟩ ≠ e_idx ⟨k₂, j₂⟩ := by
         intro h
         exact hk (congrArg Sigma.fst (e_idx.injective h))

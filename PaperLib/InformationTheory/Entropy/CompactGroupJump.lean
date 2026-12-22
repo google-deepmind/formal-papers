@@ -81,6 +81,9 @@ finite discrete groups (including `ZMod 2`) and for Dirac and uniform closed-bal
   doi:10.1109/itw.2008.4578674.
 - L. Wang and M. Madiman, *Beyond the entropy power inequality, via rearrangements*, IEEE Trans.
   Inform. Theory **60** (2014), no. 9, 5116–5137, doi:10.1109/TIT.2014.2338852.
+* Sharang M. Sriramu, Lampros Gavalakis, Ioannis Kontoyiannis, Aaron B. Wagner, *Polarization on
+  Bounded Euclidean Spaces and More General Compact Groups*, arXiv:2610.32760 (2026) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

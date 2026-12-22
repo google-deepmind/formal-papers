@@ -34,6 +34,11 @@ over `ℚ`.
   `MvPolynomial.gradedSocleIdeal_eq_span_of_isSmoothHypersurfaceForm`.
 - `MvPolynomial.quadricWitnessFunctional`, `MvPolynomial.socleIdeal_quadric_ci_pos_witness`,
   `MvPolynomial.socleIdeal_quadric_ci_common_zero_witness`.
+
+## References
+
+* Hossein Movasati, *Computing the lines of a smooth cubic surface*, arXiv:2210.13947 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -90,8 +95,8 @@ private theorem fin2_deg_two_eq (l : Fin 2 →₀ ℕ) (hl : l.degree = 2) :
 
 private theorem fin2_deg_two_inj : Function.Injective
     (fun j : Fin 3 ↦ Finsupp.single (0 : Fin 2) (2 - j.val) + Finsupp.single 1 j.val) := by
-  intro j₁ j₂ h; have h1 := DFunLike.congr_fun h 1; have h01 : (0 : Fin 2) ≠ 1 := by decide
-  simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_apply, h01, ↓reduceIte, zero_add] at h1
+  intro j₁ j₂ h; have h1 := DFunLike.congr_fun h 1; have h10 : (1 : Fin 2) ≠ 0 := by decide
+  simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_apply, h10, ↓reduceIte, zero_add] at h1
   exact Fin.ext h1
 
 private theorem isHomogeneous_binarySubst {R : Type*} [CommSemiring R] (u w : Fin 4 → R)
@@ -108,21 +113,21 @@ private theorem bin_deg_two_expand {R : Type*} [CommSemiring R] {q : MvPolynomia
   ext m; rw [coeff_sum]
   have hmon : ∀ j : Fin 3, (C (q.coeff (Finsupp.single 0 (2 - j.val) + Finsupp.single 1 j.val)) *
       ((X 0 : MvPolynomial (Fin 2) R) ^ (2 - j.val) * X 1 ^ j.val)).coeff m =
-      if Finsupp.single 0 (2 - j.val) + Finsupp.single 1 j.val = m then q.coeff m else 0 :=
+      if m = Finsupp.single 0 (2 - j.val) + Finsupp.single 1 j.val then q.coeff m else 0 :=
     fun j ↦ by
       have hx : (X 0 : MvPolynomial (Fin 2) R) ^ (2 - j.val) * X 1 ^ j.val =
           monomial (Finsupp.single 0 (2 - j.val) + Finsupp.single 1 j.val) 1 := by
         simp [X_pow_eq_monomial, monomial_mul_monomial]
-      rw [coeff_C_mul, hx, coeff_monomial]; split_ifs with h <;> [rw [← h, mul_one]; rw [mul_zero]]
+      rw [coeff_C_mul, hx, coeff_monomial]; split_ifs with h <;> [rw [h, mul_one]; rw [mul_zero]]
   simp_rw [hmon]
   by_cases hm : m.degree = 2
   · obtain ⟨k, hk⟩ := fin2_deg_two_eq m hm
     rw [Finset.sum_eq_single k (fun j _ hj ↦ ite_eq_right fun h ↦
-      hj (fin2_deg_two_inj (h.trans hk))) (fun h ↦ absurd (Finset.mem_univ k) h),
-      ite_eq_left hk.symm]
+      hj (fin2_deg_two_inj (h.symm.trans hk))) (fun h ↦ absurd (Finset.mem_univ k) h),
+      ite_eq_left hk]
   · rw [hq.coeff_eq_zero (by simpa [Finsupp.degree_eq_weight_one] using hm)]
     symm; refine Finset.sum_eq_zero fun j _ ↦ ite_eq_right fun h ↦ absurd ?_ hm
-    rw [← h, map_add, Finsupp.degree_single, Finsupp.degree_single]; omega
+    rw [h, map_add, Finsupp.degree_single, Finsupp.degree_single]; omega
 
 private theorem eval₂_aeval_eq {R S σ τ : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
     (f : σ → MvPolynomial τ R) (x : τ → S) (p : MvPolynomial σ R) :
@@ -336,18 +341,18 @@ private theorem exists_plane_split {K : Type*} [Field K] {f₁ f₂ : MvPolynomi
     rw [LinearMap.range_eq_top.mpr hsurj, finrank_top, Module.finrank_fin_fun,
       Module.finrank_fin_fun] at hr; omega
   let b := Module.finBasisOfFinrankEq K (LinearMap.ker (linearFormsEvalMap f₁ f₂)) hker_fr
-  let u := (b 0).1; let w := (b 1).1
+  let u := (b 0).val; let w := (b 1).val
   obtain ⟨u₀, hu₀⟩ := hsurj ![1, 0]; obtain ⟨u₁, hu₁⟩ := hsurj ![0, 1]
   have hli_B : LinearIndependent K ![u, w, u₀, u₁] := by
     rw [Fintype.linearIndependent_iff]; intro c hc
     have hev := congrArg (linearFormsEvalMap f₁ f₂) hc
-    have hbu : linearFormsEvalMap f₁ f₂ u = 0 := (b 0).2
-    have hbw : linearFormsEvalMap f₁ f₂ w = 0 := (b 1).2
+    have hbu : linearFormsEvalMap f₁ f₂ u = 0 := (b 0).property
+    have hbw : linearFormsEvalMap f₁ f₂ w = 0 := (b 1).property
     simp only [Fin.sum_univ_four, Matrix.cons_val_zero, Matrix.cons_val_one, map_add, map_smul,
       hbu, hbw, smul_zero, zero_add, hu₀, hu₁, map_zero, Matrix.cons_val] at hev
     have hc2 : c 2 = 0 := by simpa using congrFun hev 0
     have hc3 : c 3 = 0 := by simpa using congrFun hev 1
-    have hsub : (c 0 • b 0 + c 1 • b 1).1 = 0 := by
+    have hsub : (c 0 • b 0 + c 1 • b 1).val = 0 := by
       simpa [Fin.sum_univ_four, hc2, hc3, u, w] using hc
     have hbc := Fintype.linearIndependent_iff.mp b.linearIndependent ![c 0, c 1]
       (by simpa [Fin.sum_univ_two] using Subtype.ext hsub)
@@ -366,7 +371,7 @@ private theorem exists_plane_split {K : Type*} [Field K] {f₁ f₂ : MvPolynomi
   have hBw : B 1 = w := by simp [B, coe_basisOfLinearIndependentOfCardEqFinrank]
   have hBu0 : B 2 = u₀ := by simp [B, coe_basisOfLinearIndependentOfCardEqFinrank]
   have hBu1 : B 3 = u₁ := by simp [B, coe_basisOfLinearIndependentOfCardEqFinrank]
-  have hBc : ∀ (k m : Fin 4), B.coord k (B m) = if m = k then 1 else 0 := fun k m ↦ by
+  have hBc : ∀ (k m : Fin 4), B.coord k (B m) = if k = m then 1 else 0 := fun k m ↦ by
     rw [B.coord_apply, B.repr_self, Finsupp.single_apply]
   have hLvals : eval u L₁ = 1 ∧ eval w L₁ = 0 ∧ eval u₀ L₁ = 0 ∧ eval u₁ L₁ = 0 ∧
       eval u L₂ = 0 ∧ eval w L₂ = 1 ∧ eval u₀ L₂ = 0 ∧ eval u₁ L₂ = 0 := by
@@ -376,10 +381,10 @@ private theorem exists_plane_split {K : Type*} [Field K] {f₁ f₂ : MvPolynomi
       simp [hBc]
   have hvals : eval u f₁ = 0 ∧ eval w f₁ = 0 ∧ eval u f₂ = 0 ∧ eval w f₂ = 0 ∧
       eval u₀ f₁ = 1 ∧ eval u₀ f₂ = 0 ∧ eval u₁ f₁ = 0 ∧ eval u₁ f₂ = 1 :=
-    ⟨by rw [eval_eq_dotProduct_coeffVec hf₁]; exact congrFun (b 0).2 0,
-     by rw [eval_eq_dotProduct_coeffVec hf₁]; exact congrFun (b 1).2 0,
-     by rw [eval_eq_dotProduct_coeffVec hf₂]; exact congrFun (b 0).2 1,
-     by rw [eval_eq_dotProduct_coeffVec hf₂]; exact congrFun (b 1).2 1,
+    ⟨by rw [eval_eq_dotProduct_coeffVec hf₁]; exact congrFun (b 0).property 0,
+     by rw [eval_eq_dotProduct_coeffVec hf₁]; exact congrFun (b 1).property 0,
+     by rw [eval_eq_dotProduct_coeffVec hf₂]; exact congrFun (b 0).property 1,
+     by rw [eval_eq_dotProduct_coeffVec hf₂]; exact congrFun (b 1).property 1,
      by rw [eval_eq_dotProduct_coeffVec hf₁]; exact congrFun hu₀ 0,
      by rw [eval_eq_dotProduct_coeffVec hf₂]; exact congrFun hu₀ 1,
      by rw [eval_eq_dotProduct_coeffVec hf₁]; exact congrFun hu₁ 0,
@@ -462,8 +467,8 @@ private theorem mem_span_X0_X1_of_aeval_proj_eq_zero {K : Type*} [CommRing K]
         · rw [hπ_zero s hs01.1 hs01.2, coeff_monomial]
           refine ite_eq_right fun hEq ↦ hs (Finsupp.ext fun i ↦ ?_)
           fin_cases i <;> [exact hs01.1.trans hboth.1.symm; exact hs01.2.trans hboth.2.symm;
-            simpa [m₂, Finsupp.single_apply] using DFunLike.congr_fun hEq 0;
-            simpa [m₂, Finsupp.single_apply] using DFunLike.congr_fun hEq 1]
+            simpa [m₂, Finsupp.single_apply] using DFunLike.congr_fun hEq.symm 0;
+            simpa [m₂, Finsupp.single_apply] using DFunLike.congr_fun hEq.symm 1]
         · have hπs : π (monomial s (P.coeff s)) = 0 := by
             simp only [π, aeval_monomial, algebraMap_eq, Finsupp.prod]
             rw [Finset.prod_subset (Finset.subset_univ s.support) (fun i _ hi ↦ by
@@ -510,7 +515,7 @@ private theorem mem_span_X0_X1_of_aeval_proj_eq_zero {K : Type*} [CommRing K]
 
 private noncomputable def binTwoEquiv (K : Type*) [CommRing K] :
     homogeneousSubmodule (Fin 2) K 2 ≃ₗ[K] (Fin 3 → K) where
-  toFun p j := p.1.coeff (Finsupp.single 0 (2 - j.val) + Finsupp.single 1 j.val)
+  toFun p j := p.val.coeff (Finsupp.single 0 (2 - j.val) + Finsupp.single 1 j.val)
   map_add' _ _ := by ext j; simp
   map_smul' _ _ := by ext j; simp
   invFun v := ⟨∑ j : Fin 3,
@@ -520,7 +525,7 @@ private noncomputable def binTwoEquiv (K : Type*) [CommRing K] :
         ((isHomogeneous_X K (1 : Fin 2)).pow j.val)
       have hj : 1 * (2 - j.val) + 1 * j.val = 2 := by omega
       rw [hj] at h; exact h.C_mul (v j)⟩
-  left_inv p := Subtype.ext (bin_deg_two_expand p.2).symm
+  left_inv p := Subtype.ext (bin_deg_two_expand p.property).symm
   right_inv v := by
     classical
     ext k; simp only [coeff_sum, coeff_C_mul]; rw [Finset.sum_eq_single k]
@@ -532,7 +537,7 @@ private noncomputable def binTwoEquiv (K : Type*) [CommRing K] :
       have hj : (X 0 : MvPolynomial (Fin 2) K) ^ (2 - j.val) * X 1 ^ j.val =
           monomial (Finsupp.single 0 (2 - j.val) + Finsupp.single 1 j.val) 1 := by
         simp [X_pow_eq_monomial, monomial_mul_monomial]
-      rw [hj, coeff_monomial, ite_eq_right (fun h ↦ hjk (fin2_deg_two_inj (by exact h))), mul_zero]
+      rw [hj, coeff_monomial, ite_eq_right (fun h ↦ hjk (fin2_deg_two_inj h.symm)), mul_zero]
     · intro h; exact absurd (Finset.mem_univ k) h
 
 private theorem binarySubst_linear {K : Type*} [CommRing K] (u w : Fin 4 → K)
@@ -658,8 +663,8 @@ private theorem sylvesterMat_two_mulVec_coeff {K : Type*} [CommRing K]
     simp_rw [hx, coeff_sum, coeff_C_mul, coeff_monomial, hsingle]
     rw [Finset.sum_eq_single (⟨b, by omega⟩ : Fin 3)]
     · simp [show 2 - b = a by omega]
-    · intro j _ hj; by_cases h : 2 - j.val = a ∧ j.val = b
-      · exact absurd (Fin.ext h.2) hj
+    · intro j _ hj; by_cases h : a = 2 - j.val ∧ b = j.val
+      · exact absurd (Fin.ext h.2.symm) hj
       · simp [h]
     · intro h; exact absurd (Finset.mem_univ (⟨b, by omega⟩ : Fin 3)) h
   have hmul_lin : ∀ (c₀ c₁ : K) (q : Fin 3 → K) (m : Fin 2 →₀ ℕ),
@@ -680,7 +685,7 @@ private theorem sylvesterMat_two_mulVec_coeff {K : Type*} [CommRing K]
         q₂ ⟨r.val - (x.val - 2), by omega⟩ else 0) * z x := fun _ ↦ rfl
   rw [hrow]
   fin_cases r <;>
-    simp only [Nat.reduceSub, Finsupp.mem_support_iff, Finsupp.coe_add, Pi.add_apply,
+    simp only [Nat.reduceSub, Finsupp.mem_support_iff, FunLike.coe_add, Pi.add_apply,
       Finsupp.single_apply, Fin.zero_eq_one_iff, ↓reduceIte, add_zero, zero_add, ne_eq,
       Fin.sum_univ_four, Fin.val_zero, Fin.val_one, Fin.val_two]
   · rw [show (Finsupp.single (0 : Fin 2) 3 + Finsupp.single 1 0 - Finsupp.single 0 1) =
@@ -736,7 +741,7 @@ private theorem deg3_mem_span_of_sylvester {K : Type*} [Field K]
     · have hsum3 : m 0 + m 1 = 3 := by simpa [Finsupp.degree_eq_sum, Fin.sum_univ_two] using hm3
       obtain ⟨r, hm_eq⟩ : ∃ r : Fin 4, m = Finsupp.single 0 (3 - r.val) + Finsupp.single 1 r.val :=
         ⟨⟨m 1, by omega⟩, Finsupp.ext fun i ↦ by fin_cases i <;> simp; omega⟩
-      rw [hm_eq, map_sub, coeff_sub, sub_eq_zero]
+      rw [hm_eq, map_sub, ← lcoeff_apply, map_sub, lcoeff_apply, lcoeff_apply, sub_eq_zero]
       have hΨ12 : Ψ (A₁ * g₁ + A₂ * g₂) =
           (C (z 0) * X 0 + C (z 1) * X 1) * Ψ g₁ +
           (C (z 2) * X 0 + C (z 3) * X 1) * Ψ g₂ := by
@@ -864,15 +869,19 @@ theorem gradedSocleIdeal_eq_span_quadric_ci :
     have hhom : ∀ i : Fin 2, (![L₁, L₂] i).IsHomogeneous 1 := fun i ↦ by fin_cases i <;> assumption
     simpa [liftBin, one_mul] using hq.aeval ![L₁, L₂] hhom
   let Λbar : homogeneousSubmodule (Fin 2) K 2 →ₗ[K] K :=
-    { toFun q := Λ ⟨liftBin q.1, hlift_hom q.2⟩
+    { toFun q := Λ ⟨liftBin q.val, hlift_hom q.property⟩
       map_add' q₁ q₂ := by
-        have h : (⟨liftBin (q₁ + q₂).1, hlift_hom (q₁ + q₂).2⟩ : homogeneousSubmodule (Fin 4) K 2) =
-            ⟨liftBin q₁.1, hlift_hom q₁.2⟩ + ⟨liftBin q₂.1, hlift_hom q₂.2⟩ :=
-          Subtype.ext (map_add liftBin q₁.1 q₂.1)
+        have h : (⟨liftBin (q₁ + q₂).val, hlift_hom (q₁ + q₂).property⟩ :
+            homogeneousSubmodule (Fin 4) K 2) =
+            ⟨liftBin q₁.val, hlift_hom q₁.property⟩ +
+              ⟨liftBin q₂.val, hlift_hom q₂.property⟩ :=
+          Subtype.ext (map_add liftBin q₁.val q₂.val)
         rw [h, map_add]
       map_smul' c q := by
-        have h : (⟨liftBin (c • q).1, hlift_hom (c • q).2⟩ : homogeneousSubmodule (Fin 4) K 2) =
-            c • ⟨liftBin q.1, hlift_hom q.2⟩ := Subtype.ext (map_smul liftBin c q.1)
+        have h : (⟨liftBin (c • q).val, hlift_hom (c • q).property⟩ :
+            homogeneousSubmodule (Fin 4) K 2) =
+            c • ⟨liftBin q.val, hlift_hom q.property⟩ :=
+          Subtype.ext (map_smul liftBin c q.val)
         rw [h, map_smul, RingHom.id_apply] }
   have hΛ_factor : ∀ (Q : MvPolynomial (Fin 4) K) (hQ : Q ∈ homogeneousSubmodule (Fin 4) K 2),
       Λ ⟨Q, hQ⟩ = Λbar ⟨Ψ Q, isHomogeneous_binarySubst u w hQ⟩ := fun Q hQ ↦ by
@@ -891,7 +900,7 @@ theorem gradedSocleIdeal_eq_span_quadric_ci :
   have hli_g : LinearIndependent K ![g1p, g2p] := by
     rw [Fintype.linearIndependent_iff] at hli_r ⊢; intro c hc; apply hli_r c; ext j
     have hj := congrArg (fun p : homogeneousSubmodule (Fin 2) K 2 ↦
-      lcoeff K (Finsupp.single 0 (2 - j.val) + Finsupp.single 1 j.val) p.1) hc
+      lcoeff K (Finsupp.single 0 (2 - j.val) + Finsupp.single 1 j.val) p.val) hc
     simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, lcoeff_apply] at hj
     simpa [Fin.sum_univ_two, restrictQuadric_apply, Ψ, g1p, g2p] using hj
   have hfr_bin : Module.finrank K (homogeneousSubmodule (Fin 2) K 2) = 3 := by
@@ -1027,8 +1036,7 @@ theorem rank_quadraticGramMatrix_quadric_ci : Matrix.rank (quadraticGramMatrix �
     rw [hker, ← Matrix.range_cons_cons_empty,
       finrank_span_eq_card (linearIndependent_coeffVec hf₁ hf₂ hfli), Fintype.card_fin]
   have hrn := LinearMap.finrank_range_add_finrank_ker (quadraticGramMatrix Λ).mulVecLin
-  rw [Module.finrank_fin_fun, hfr_ker] at hrn
-  change Matrix.rank (quadraticGramMatrix Λ) + 2 = 4 at hrn; omega
+  rw [Module.finrank_fin_fun, hfr_ker, Matrix.finrank_range_mulVecLin] at hrn; omega
 
 end MainSocleTwo
 
@@ -1063,10 +1071,10 @@ private theorem single_add_single_eq_iff {α : Type*} (i j a b : α) :
   classical
   refine ⟨fun h ↦ ?_, by rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> [rfl; exact add_comm _ _]⟩
   have hi := DFunLike.congr_fun h i
-  simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_apply] at hi
-  by_cases hia : a = i
+  simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_apply] at hi
+  by_cases hia : i = a
   · subst hia; exact Or.inl ⟨rfl, (Finsupp.single_left_inj one_ne_zero).mp (add_left_cancel h)⟩
-  · by_cases hib : b = i
+  · by_cases hib : i = b
     · subst hib; rw [add_comm (Finsupp.single a 1)] at h
       exact Or.inr ⟨rfl, (Finsupp.single_left_inj one_ne_zero).mp (add_left_cancel h)⟩
     · simp [hia, hib] at hi
@@ -1085,7 +1093,7 @@ theorem quadricWitnessFunctional_X_mul_X (i j : Fin 4) :
       if (i = 0 ∨ i = 1) ∧ (j = 2 ∨ j = 3) ∨ (j = 0 ∨ j = 1) ∧ (i = 2 ∨ i = 3) then 1 else 0 := by
   have hc : ∀ a b : Fin 4, (X i * X j : MvPolynomial (Fin 4) ℚ).coeff
       (Finsupp.single a 1 + Finsupp.single b 1) =
-      if (i = a ∧ j = b) ∨ (i = b ∧ j = a) then 1 else 0 := fun a b ↦ by
+      if (a = i ∧ b = j) ∨ (a = j ∧ b = i) then 1 else 0 := fun a b ↦ by
     rw [← pow_one (X i : MvPolynomial (Fin 4) ℚ), ← pow_one (X j : MvPolynomial (Fin 4) ℚ),
       X_pow_eq_monomial, X_pow_eq_monomial, monomial_mul_monomial, one_mul, coeff_monomial]
     simp only [single_add_single_eq_iff]

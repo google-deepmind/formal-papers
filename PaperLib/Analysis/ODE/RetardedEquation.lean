@@ -3,9 +3,12 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
-import PaperLib.Probability.ParabolicSPDE.MildSolution
-import Mathlib.Topology.MetricSpace.Contracting
-import TauCeti.Analysis.ODE.Gronwall
+import PaperLib.Analysis.ODE.RetardedWellPosedness
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # Global Well-Posedness and Grönwall Stability for Retarded Functional Differential Equations
@@ -37,7 +40,7 @@ functional differential equations (RFDEs) $x'(t) = f(x_t)$ with finite delay $\t
   `ODE.not_isGlobalRetardedSol_zero_const_field`.
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory Metric ProbabilityTheory Real Set
 open scoped NNReal Topology
@@ -47,7 +50,8 @@ namespace ODE
 section HistorySegments
 
 /-- History segment $x_t(\theta) = x(t + \theta)$ of $x \colon \mathbb{R} \to E$. -/
-def historySegment {E : Type*} (x : ℝ → E) (t : ℝ) : ℝ → E := fun θ ↦ x (t + θ)
+@[expose] def historySegment {E : Type*} (x : ℝ → E) (t : ℝ) : ℝ → E :=
+  fun θ ↦ x (t + θ)
 
 /-- Definitional unfolding of the history segment $x_t$. -/
 lemma historySegment_def {E : Type*} (x : ℝ → E) (t : ℝ) :
@@ -75,6 +79,11 @@ theorem continuousOn_historySegment_of_continuousOn {E : Type*} [TopologicalSpac
     (hmap : MapsTo (fun θ ↦ t + θ) u s) : ContinuousOn (historySegment x t) u :=
   hx.comp (continuous_const.add continuous_id).continuousOn hmap
 
+private lemma continuousOn_Icc_slice {E : Type*} [TopologicalSpace E]
+    {x : ℝ → E} {τ T s : ℝ} (hx : ContinuousOn x (Icc (-τ) T)) (hs : s ∈ Icc 0 T) :
+    ContinuousOn x (Icc (s - τ) s) :=
+  hx.mono fun _ hr ↦ ⟨by linarith [hs.1, hr.1], by linarith [hs.2, hr.2]⟩
+
 private lemma continuousOn_historySegment_Icc {E : Type*} [TopologicalSpace E]
     {x : ℝ → E} {τ T s : ℝ} (hx : ContinuousOn x (Icc (-τ) T)) (hs : s ∈ Icc 0 T) :
     ContinuousOn (historySegment x s) (Icc (-τ) 0) :=
@@ -84,7 +93,8 @@ private lemma continuousOn_historySegment_Icc {E : Type*} [TopologicalSpace E]
 private lemma continuousOn_historySegment_Ici {E : Type*} [TopologicalSpace E]
     {x : ℝ → E} {τ s : ℝ} (hx : ContinuousOn x (Ici (-τ))) (hs : 0 ≤ s) :
     ContinuousOn (historySegment x s) (Icc (-τ) 0) :=
-  continuousOn_historySegment_of_continuousOn hx fun _ hθ ↦ by simp only [mem_Ici]; linarith [hθ.1]
+  continuousOn_historySegment_of_continuousOn hx
+    fun _ hθ ↦ by simp only [mem_Ici]; linarith [hθ.1]
 
 private lemma Icc_mem_nhdsWithin_Ici_of_lt {a b t : ℝ} (hb : t < b) : Icc a b ∈ 𝓝[Ici a] t :=
   mem_nhdsWithin.mpr ⟨Iio b, isOpen_Iio, mem_Iio.mpr hb, fun _ ⟨h1, h2⟩ ↦ ⟨h2, h1.le⟩⟩
@@ -96,7 +106,7 @@ section HistorySupNorm
 variable {E : Type*} [NormedAddCommGroup E]
 
 /-- Supremum norm $\|\varphi\|_\tau = \sup_{\theta \in [-\tau, 0]} \|\varphi(\theta)\|$. -/
-noncomputable def historySupNorm (τ : ℝ) (φ : ℝ → E) : ℝ :=
+@[expose] noncomputable def historySupNorm (τ : ℝ) (φ : ℝ → E) : ℝ :=
   sSup ((fun θ ↦ ‖φ θ‖) '' Icc (-τ) 0)
 
 /-- Definitional unfolding of the history supremum norm on $[-\tau, 0]$. -/
@@ -109,7 +119,8 @@ theorem historySupNorm_nonneg (τ : ℝ) (φ : ℝ → E) : 0 ≤ historySupNorm
 
 /-- For $\tau < 0$, $[-\tau, 0]$ is empty so the history supremum norm vanishes. -/
 @[grind =] lemma historySupNorm_of_neg {τ : ℝ} (hτ : τ < 0) (φ : ℝ → E) :
-    historySupNorm τ φ = 0 := by simp [historySupNorm, Icc_eq_empty (by linarith : ¬ (-τ ≤ 0))]
+    historySupNorm τ φ = 0 := by
+  simp [historySupNorm, Icc_eq_empty (by linarith : ¬ (-τ ≤ 0))]
 
 /-- The history supremum norm of the zero function vanishes. -/
 @[simp, grind =] lemma historySupNorm_zero (τ : ℝ) : historySupNorm τ (0 : ℝ → E) = 0 := by
@@ -127,7 +138,8 @@ theorem historySupNorm_nonneg (τ : ℝ) (φ : ℝ → E) : 0 ≤ historySupNorm
 
 /-- Symmetry of the history supremum norm on differences. -/
 lemma historySupNorm_sub_comm (τ : ℝ) (φ ψ : ℝ → E) :
-    historySupNorm τ (φ - ψ) = historySupNorm τ (ψ - φ) := by simp [historySupNorm, norm_sub_rev]
+    historySupNorm τ (φ - ψ) = historySupNorm τ (ψ - φ) := by
+  simp [historySupNorm, norm_sub_rev]
 
 /-- Congruence of the history supremum norm for functions agreeing on $[-\tau, 0]$. -/
 lemma historySupNorm_congr {τ : ℝ} {φ ψ : ℝ → E} (h : EqOn φ ψ (Icc (-τ) 0)) :
@@ -177,9 +189,11 @@ theorem historySupNorm_smul [NormedSpace ℝ E] (τ c : ℝ) (φ : ℝ → E) :
   rcases eq_or_ne c 0 with rfl | hc; · simp
   have hc_pos : 0 < |c| := abs_pos.mpr hc
   let S : Set ℝ := (fun θ ↦ ‖φ θ‖) '' Icc (-τ) 0
-  rw [historySupNorm, historySupNorm, show (fun θ ↦ ‖(c • φ) θ‖) '' Icc (-τ) 0 = (|c| * ·) '' S
-    by ext r; simp only [S, mem_image, Pi.smul_apply, norm_smul, Real.norm_eq_abs]
-       exact ⟨fun ⟨θ, hθ, hr⟩ ↦ ⟨_, ⟨θ, hθ, rfl⟩, hr⟩, fun ⟨_, ⟨θ, hθ, rfl⟩, hr⟩ ↦ ⟨θ, hθ, hr⟩⟩]
+  have himg : (fun θ ↦ ‖(c • φ) θ‖) '' Icc (-τ) 0 = (|c| * ·) '' S := by
+    ext r; simp only [S, mem_image, Pi.smul_apply, norm_smul, Real.norm_eq_abs]
+    exact ⟨fun ⟨θ, hθ, hr⟩ ↦ ⟨_, ⟨θ, hθ, rfl⟩, hr⟩,
+      fun ⟨_, ⟨θ, hθ, rfl⟩, hr⟩ ↦ ⟨θ, hθ, hr⟩⟩
+  rw [historySupNorm, historySupNorm, himg]
   change sSup ((|c| * ·) '' S) = |c| * sSup S
   rcases S.eq_empty_or_nonempty with hS | hS; · simp [hS]
   by_cases hbdd : BddAbove S
@@ -201,32 +215,30 @@ theorem historySupNorm_projIcc_eq_norm {τ : ℝ} (hτ : 0 ≤ τ) (ϕ : C(Icc (
   refine (ContinuousMap.norm_le ϕ (historySupNorm_nonneg _ _)).mpr fun θ ↦ ?_
   have hcont : Continuous (fun s ↦ ϕ (projIcc (-τ) 0 (neg_nonpos.mpr hτ) s)) :=
     ϕ.continuous.comp continuous_projIcc
-  simpa only [projIcc_of_mem (neg_nonpos.mpr hτ) θ.2] using
-    norm_apply_le_historySupNorm hcont.continuousOn θ.2
+  simpa only [projIcc_of_mem (neg_nonpos.mpr hτ) θ.property] using
+    norm_apply_le_historySupNorm hcont.continuousOn θ.property
 
-private lemma exists_delta_historySupNorm_sub_le {τ T ε : ℝ} {x : ℝ → E}
-    (hτ : 0 ≤ τ) (hx : ContinuousOn x (Icc (-τ) T)) (hε : 0 < ε) :
-    ∃ δ > 0, ∀ s₁ ∈ Icc 0 T, ∀ s₂ ∈ Icc 0 T, dist s₁ s₂ < δ →
-      historySupNorm τ (historySegment x s₁ - historySegment x s₂) ≤ ε := by
-  obtain ⟨δ, hδ, huc⟩ :=
-    Metric.uniformContinuousOn_iff.mp (isCompact_Icc.uniformContinuousOn_of_continuous hx) ε hε
-  refine ⟨δ, hδ, fun s₁ hs₁ s₂ hs₂ hdist ↦ historySupNorm_le_of_forall_le hτ fun θ hθ ↦ ?_⟩
-  change ‖x (s₁ + θ) - x (s₂ + θ)‖ ≤ ε; rw [← dist_eq_norm]
-  exact (huc (s₁ + θ) ⟨by linarith [hs₁.1, hθ.1], by linarith [hs₁.2, hθ.2]⟩
-    (s₂ + θ) ⟨by linarith [hs₂.1, hθ.1], by linarith [hs₂.2, hθ.2]⟩
-    (by simpa only [Real.dist_eq, add_sub_add_right_eq_sub] using hdist)).le
+private lemma historySupNorm_historySegment_eq_norm_historySlice {τ t : ℝ} (hτ : 0 ≤ τ)
+    {x : ℝ → E} (hx : ContinuousOn x (Icc (t - τ) t)) :
+    historySupNorm τ (historySegment x t) = ‖historySlice τ x t‖ := by
+  have hθ : ContinuousOn (historySegment x t) (Icc (-τ) 0) :=
+    continuousOn_historySegment_of_continuousOn hx fun _ h ↦
+      ⟨by linarith [h.1], by linarith [h.2]⟩
+  refine le_antisymm (historySupNorm_le_of_forall_le hτ fun θ h ↦ ?_) ?_
+  · rw [historySegment_apply, ← historySlice_apply_of_continuousOn hx ⟨θ, h⟩]
+    exact (historySlice τ x t).norm_coe_le_norm ⟨θ, h⟩
+  · refine (ContinuousMap.norm_le _ (historySupNorm_nonneg _ _)).mpr fun θ ↦ ?_
+    rw [historySlice_apply_of_continuousOn hx θ]
+    exact norm_apply_le_historySupNorm hθ θ.property
 
 /-- Continuity of $t \mapsto \|x_t\|_\tau$ on $[0, T]$ when $x$ is continuous on $[-\tau, T]$. -/
 theorem continuousOn_historySupNorm_historySegment {τ T : ℝ} (hτ : 0 ≤ τ) {x : ℝ → E}
     (hx : ContinuousOn x (Icc (-τ) T)) :
-    ContinuousOn (fun t ↦ historySupNorm τ (historySegment x t)) (Icc 0 T) := by
-  rw [Metric.continuousOn_iff]; intro t ht ε hε
-  obtain ⟨δ, hδ, hsub⟩ := exists_delta_historySupNorm_sub_le hτ hx (half_pos hε)
-  refine ⟨δ, hδ, fun t' ht' hdist ↦ ?_⟩
-  rw [Real.dist_eq]
-  exact ((abs_historySupNorm_sub_le (continuousOn_historySegment_Icc hx ht')
-    (continuousOn_historySegment_Icc hx ht)).trans (hsub t' ht' t ht hdist)).trans_lt
-      (half_lt_self hε)
+    ContinuousOn (fun t ↦ historySupNorm τ (historySegment x t)) (Icc 0 T) :=
+  (continuous_norm.comp_continuousOn
+    (continuousOn_historySlice (by simpa only [zero_sub] using hx))).congr
+    fun t ht ↦ historySupNorm_historySegment_eq_norm_historySlice hτ
+      (continuousOn_Icc_slice hx ht)
 
 end HistorySupNorm
 
@@ -237,8 +249,9 @@ variable {E : Type*} [NormedAddCommGroup E]
 /-- A vector field $f \colon (\mathbb{R} \to E) \to E$ is **history-Lipschitz** with delay $\tau$
 and constant $L \ge 0$ if $\|f(\varphi_1) - f(\varphi_2)\| \le L\,\|\varphi_1 - \varphi_2\|_\tau$
 for all $\varphi_1, \varphi_2$ continuous on $[-\tau, 0]$. -/
-def IsRetardedLipschitz (f : (ℝ → E) → E) (τ L : ℝ) : Prop :=
-  0 ≤ L ∧ ∀ φ₁ φ₂ : ℝ → E, ContinuousOn φ₁ (Icc (-τ) 0) → ContinuousOn φ₂ (Icc (-τ) 0) →
+@[expose] def IsRetardedLipschitz (f : (ℝ → E) → E) (τ L : ℝ) : Prop :=
+  0 ≤ L ∧ ∀ φ₁ φ₂ : ℝ → E,
+    ContinuousOn φ₁ (Icc (-τ) 0) → ContinuousOn φ₂ (Icc (-τ) 0) →
     ‖f φ₁ - f φ₂‖ ≤ L * historySupNorm τ (φ₁ - φ₂)
 
 /-- Definitional unfolding of the history-Lipschitz predicate. -/
@@ -261,7 +274,8 @@ lemma IsRetardedLipschitz.nonneg {f : (ℝ → E) → E} {τ L : ℝ}
 theorem IsRetardedLipschitz.norm_sub_le {f : (ℝ → E) → E} {τ L : ℝ}
     (hf : IsRetardedLipschitz f τ L) {φ₁ φ₂ : ℝ → E}
     (hφ₁ : ContinuousOn φ₁ (Icc (-τ) 0)) (hφ₂ : ContinuousOn φ₂ (Icc (-τ) 0)) :
-    ‖f φ₁ - f φ₂‖ ≤ L * historySupNorm τ (φ₁ - φ₂) := hf.2 φ₁ φ₂ hφ₁ hφ₂
+    ‖f φ₁ - f φ₂‖ ≤ L * historySupNorm τ (φ₁ - φ₂) :=
+  hf.2 φ₁ φ₂ hφ₁ hφ₂
 
 /-- Monotonicity with respect to larger Lipschitz constants $L' \ge L$. -/
 theorem IsRetardedLipschitz.mono {f : (ℝ → E) → E} {τ L L' : ℝ}
@@ -271,12 +285,52 @@ theorem IsRetardedLipschitz.mono {f : (ℝ → E) → E} {τ L L' : ℝ}
 
 /-- Congruence on continuous histories agreeing on $[-\tau, 0]$. -/
 theorem IsRetardedLipschitz.congr {f : (ℝ → E) → E} {τ L : ℝ}
-    (hf : IsRetardedLipschitz f τ L) {φ₁ φ₂ : ℝ → E} (hφ₁ : ContinuousOn φ₁ (Icc (-τ) 0))
-    (hφ₂ : ContinuousOn φ₂ (Icc (-τ) 0)) (heq : EqOn φ₁ φ₂ (Icc (-τ) 0)) : f φ₁ = f φ₂ := by
+    (hf : IsRetardedLipschitz f τ L) {φ₁ φ₂ : ℝ → E}
+    (hφ₁ : ContinuousOn φ₁ (Icc (-τ) 0)) (hφ₂ : ContinuousOn φ₂ (Icc (-τ) 0))
+    (heq : EqOn φ₁ φ₂ (Icc (-τ) 0)) : f φ₁ = f φ₂ := by
   have hsub := hf.norm_sub_le hφ₁ hφ₂
   rw [historySupNorm_congr (ψ := (0 : ℝ → E)) fun θ hθ ↦ by simp [heq hθ],
     historySupNorm_zero, mul_zero] at hsub
   exact sub_eq_zero.mp (norm_le_zero_iff.mp hsub)
+
+private noncomputable def liftField (τ : ℝ) (hτ : 0 ≤ τ) (f : (ℝ → E) → E) :
+    ℝ × C(Icc (-τ) 0, E) → E :=
+  fun p ↦ f (fun θ ↦ p.2 (projIcc (-τ) 0 (neg_nonpos.mpr hτ) θ))
+
+private lemma liftField_sub_le {τ L : ℝ} (hτ : 0 ≤ τ) {f : (ℝ → E) → E}
+    (hf : IsRetardedLipschitz f τ L) (t : ℝ) (u v : C(Icc (-τ) 0, E)) :
+    ‖liftField τ hτ f (t, u) - liftField τ hτ f (t, v)‖ ≤ L * ‖u - v‖ := by
+  have hu : Continuous (fun θ ↦ u (projIcc (-τ) 0 (neg_nonpos.mpr hτ) θ)) :=
+    u.continuous.comp continuous_projIcc
+  have hv : Continuous (fun θ ↦ v (projIcc (-τ) 0 (neg_nonpos.mpr hτ) θ)) :=
+    v.continuous.comp continuous_projIcc
+  have heq : (fun θ ↦ u (projIcc (-τ) 0 (neg_nonpos.mpr hτ) θ)) -
+      (fun θ ↦ v (projIcc (-τ) 0 (neg_nonpos.mpr hτ) θ)) =
+      fun θ ↦ (u - v) (projIcc (-τ) 0 (neg_nonpos.mpr hτ) θ) := rfl
+  have hnorm := hf.norm_sub_le hu.continuousOn hv.continuousOn
+  rwa [heq, historySupNorm_projIcc_eq_norm hτ (u - v)] at hnorm
+
+private lemma liftField_isWeaklyNonlinear {τ L : ℝ} (hτ : 0 ≤ τ) {f : (ℝ → E) → E}
+    (hf : IsRetardedLipschitz f τ L) (Ω : Set (ℝ × C(Icc (-τ) 0, E))) :
+    IsWeaklyNonlinear Ω (liftField τ hτ f) := by
+  have hlip : LipschitzWith ⟨L, hf.nonneg⟩
+      fun u : C(Icc (-τ) 0, E) ↦ liftField τ hτ f (0, u) :=
+    LipschitzWith.of_dist_le_mul fun u v ↦ by
+      rw [dist_eq_norm, dist_eq_norm]; exact liftField_sub_le hτ hf 0 u v
+  have hcont : Continuous (liftField τ hτ f) := hlip.continuous.comp continuous_snd
+  exact ⟨max L 1, lt_of_lt_of_le zero_lt_one (le_max_right L 1),
+    le_trans zero_le_one (le_max_right L 1), hcont.continuousOn, fun t u v _ _ ↦
+      (liftField_sub_le hτ hf t u v).trans
+        (mul_le_mul_of_nonneg_right (le_max_left L 1) (norm_nonneg _))⟩
+
+private lemma liftField_historySlice_eq {τ L s : ℝ} (hτ : 0 ≤ τ) {f : (ℝ → E) → E}
+    (hf : IsRetardedLipschitz f τ L) {x : ℝ → E} (hx : ContinuousOn x (Icc (s - τ) s)) :
+    liftField τ hτ f (s, historySlice τ x s) = f (historySegment x s) :=
+  hf.congr ((historySlice τ x s).continuous.comp continuous_projIcc).continuousOn
+    (continuousOn_historySegment_of_continuousOn hx fun _ hθ ↦
+      ⟨by linarith [hθ.1], by linarith [hθ.2]⟩)
+    fun θ hθ ↦ by
+      simp [projIcc_of_mem (neg_nonpos.mpr hτ) hθ, historySlice_apply_of_continuousOn hx]
 
 /-- Continuity of $s \mapsto f(x_s)$ on $[0, T]$ when $\tau \ge 0$, $f$ is history-Lipschitz,
 and $x$ is continuous on $[-\tau, T]$. -/
@@ -284,17 +338,11 @@ theorem IsRetardedLipschitz.continuousOn_historySegment {f : (ℝ → E) → E} 
     (hτ : 0 ≤ τ) (hf : IsRetardedLipschitz f τ L) {x : ℝ → E}
     (hx : ContinuousOn x (Icc (-τ) T)) :
     ContinuousOn (fun s ↦ f (historySegment x s)) (Icc 0 T) := by
-  rw [Metric.continuousOn_iff]; intro s hs ε hε
-  have hL1 : 0 < L + 1 := by linarith [hf.nonneg]
-  obtain ⟨δ, hδ, hsub⟩ := exists_delta_historySupNorm_sub_le hτ hx (div_pos hε hL1)
-  refine ⟨δ, hδ, fun s' hs' hdist ↦ ?_⟩
-  rw [dist_eq_norm]
-  calc ‖f (historySegment x s') - f (historySegment x s)‖
-    _ ≤ L * historySupNorm τ (historySegment x s' - historySegment x s) := hf.norm_sub_le
-        (continuousOn_historySegment_Icc hx hs') (continuousOn_historySegment_Icc hx hs)
-    _ ≤ L * (ε / (L + 1)) := mul_le_mul_of_nonneg_left (hsub s' hs' s hs hdist) hf.nonneg
-    _ < (L + 1) * (ε / (L + 1)) := mul_lt_mul_of_pos_right (by linarith) (div_pos hε hL1)
-    _ = ε := mul_div_cancel₀ ε hL1.ne'
+  obtain ⟨_, _, _, hFc, _⟩ := liftField_isWeaklyNonlinear hτ hf univ
+  have hsl : ContinuousOn (fun s ↦ (s, historySlice τ x s)) (Icc 0 T) :=
+    continuousOn_id.prodMk (continuousOn_historySlice (by simpa only [zero_sub] using hx))
+  refine (hFc.comp hsl fun _ _ ↦ trivial).congr fun s hs ↦ ?_
+  exact (liftField_historySlice_eq hτ hf (continuousOn_Icc_slice hx hs)).symm
 
 /-- Continuity of $s \mapsto f(x_s)$ on $[0, \infty)$ when $\tau \ge 0$, $f$ is history-Lipschitz,
 and $x$ is continuous on $[-\tau, \infty)$. -/
@@ -314,7 +362,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- A curve $x \colon \mathbb{R} \to E$ is a **global solution** of $x'(t) = f(x_t)$ from initial
 history $\varphi$ with delay $\tau$ if $x = \varphi$ on $[-\tau, 0]$, $x$ is continuous on
 $[-\tau, \infty)$, and $x$ has derivative $f(x_t)$ within $[0, \infty)$ for all $t \ge 0$. -/
-def IsGlobalRetardedSol (τ : ℝ) (f : (ℝ → E) → E) (φ x : ℝ → E) : Prop :=
+@[expose] def IsGlobalRetardedSol (τ : ℝ) (f : (ℝ → E) → E) (φ x : ℝ → E) : Prop :=
   EqOn x φ (Icc (-τ) 0) ∧ ContinuousOn x (Ici (-τ)) ∧
     ∀ t ∈ Ici 0, HasDerivWithinAt x (f (historySegment x t)) (Ici 0) t
 
@@ -353,16 +401,17 @@ theorem IsGlobalRetardedSol.hasDerivAt {τ : ℝ} {f : (ℝ → E) → E} {φ x 
   (hx.hasDerivWithinAt t ht.le).hasDerivAt (Ici_mem_nhds ht)
 
 /-- Replacing the initial history by one agreeing on $[-\tau, 0]$ preserves being a solution. -/
-theorem IsGlobalRetardedSol.of_eqOn_init {τ : ℝ} {f : (ℝ → E) → E} {φ₁ φ₂ x : ℝ → E}
-    (hx : IsGlobalRetardedSol τ f φ₁ x) (hφ : EqOn φ₁ φ₂ (Icc (-τ) 0)) :
-    IsGlobalRetardedSol τ f φ₂ x := ⟨hx.eqOn.trans hφ, hx.continuousOn, hx.hasDerivWithinAt⟩
+theorem IsGlobalRetardedSol.of_eqOn_init {τ : ℝ} {f : (ℝ → E) → E}
+    {φ₁ φ₂ x : ℝ → E} (hx : IsGlobalRetardedSol τ f φ₁ x)
+    (hφ : EqOn φ₁ φ₂ (Icc (-τ) 0)) : IsGlobalRetardedSol τ f φ₂ x :=
+  ⟨hx.eqOn.trans hφ, hx.continuousOn, hx.hasDerivWithinAt⟩
 
 /-- Time-shift invariance: for $s \ge 0$, $x_s$ is a global solution starting from $x_s$. -/
 theorem IsGlobalRetardedSol.shift {τ s : ℝ} {f : (ℝ → E) → E} {φ x : ℝ → E}
     (hs : 0 ≤ s) (hx : IsGlobalRetardedSol τ f φ x) :
     IsGlobalRetardedSol τ f (historySegment x s) (historySegment x s) := by
-  refine ⟨eqOn_refl _ _, continuousOn_historySegment_of_continuousOn hx.continuousOn fun θ hθ ↦
-    by simp only [mem_Ici] at hθ ⊢; linarith, fun t ht ↦ ?_⟩
+  refine ⟨eqOn_refl _ _, continuousOn_historySegment_of_continuousOn hx.continuousOn
+    fun θ hθ ↦ by simp only [mem_Ici] at hθ ⊢; linarith, fun t ht ↦ ?_⟩
   simpa only [Function.comp_def, one_smul, historySegment_add, historySegment_def, add_assoc] using
     (hx.hasDerivWithinAt (s + t) (add_nonneg hs ht)).scomp t
       ((hasDerivWithinAt_id t (Ici 0)).const_add s)
@@ -385,9 +434,11 @@ theorem isGlobalRetardedSol_iff_integral [CompleteSpace E] {τ L : ℝ} {f : (�
     {φ x : ℝ → E} (hτ : 0 ≤ τ) (hf : IsRetardedLipschitz f τ L)
     (hx : ContinuousOn x (Ici (-τ))) :
     IsGlobalRetardedSol τ f φ x ↔
-      EqOn x φ (Icc (-τ) 0) ∧ ∀ t ≥ 0, x t = φ 0 + ∫ s in 0..t, f (historySegment x s) := by
+      EqOn x φ (Icc (-τ) 0) ∧
+        ∀ t ≥ 0, x t = φ 0 + ∫ s in 0..t, f (historySegment x s) := by
   have hg := hf.continuousOn_historySegment_Ici hτ hx
-  refine ⟨fun hsol ↦ ⟨hsol.eqOn, fun t ht ↦ ?_⟩, fun ⟨heq, hint⟩ ↦ ⟨heq, hx, fun t ht ↦ ?_⟩⟩
+  refine ⟨fun hsol ↦ ⟨hsol.eqOn, fun t ht ↦ ?_⟩,
+      fun ⟨heq, hint⟩ ↦ ⟨heq, hx, fun t ht ↦ ?_⟩⟩
   · have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le ht
       (hx.mono (Icc_subset_Ici_self.trans (Ici_subset_Ici.mpr (neg_nonpos.mpr hτ))))
       (fun s hs ↦ hsol.hasDerivAt hs.1)
@@ -402,124 +453,13 @@ end GlobalRetardedSol
 
 section WellPosedness
 
-private noncomputable def glueCurve {E : Type*} [TopologicalSpace E] {T : ℝ} (hT : 0 ≤ T)
-    (φ : ℝ → E) (u : C(Icc (0 : ℝ) T, E)) (t : ℝ) : E :=
-  if t ≤ 0 then φ t else u (projIcc 0 T hT t)
-
-private lemma continuousOn_glueCurve {E : Type*} [TopologicalSpace E] {τ T : ℝ} (hτ : 0 ≤ τ)
-    (hT : 0 ≤ T) {φ : ℝ → E} (hφ : ContinuousOn φ (Icc (-τ) 0)) {u : C(Icc (0 : ℝ) T, E)}
-    (hu : u ⟨0, le_rfl, hT⟩ = φ 0) : ContinuousOn (glueCurve hT φ u) (Icc (-τ) T) := by
-  have hc : ContinuousOn (fun t ↦ u (projIcc 0 T hT t)) (Icc 0 T) :=
-    (u.continuous.comp continuous_projIcc).continuousOn
-  have h2 : ContinuousOn (glueCurve hT φ u) (Icc 0 T) := hc.congr fun t ht ↦ by
-    rcases ht.1.eq_or_lt with rfl | ht0 <;> simp [glueCurve, *]
-  rw [← Icc_union_Icc_eq_Icc (neg_nonpos.mpr hτ) hT]
-  exact (hφ.congr fun t ht ↦ by simp [glueCurve, ht.2]).union_of_isClosed h2
-    isClosed_Icc isClosed_Icc
-
-private lemma glueCurve_eqOn_Icc {E : Type*} [TopologicalSpace E] {T : ℝ} (hT : 0 ≤ T)
-    (φ : ℝ → E) {u : C(Icc (0 : ℝ) T, E)} (hu : u ⟨0, le_rfl, hT⟩ = φ 0) {t : ℝ}
-    (ht : t ∈ Icc 0 T) : glueCurve hT φ u t = u ⟨t, ht⟩ := by
-  rcases ht.1.eq_or_lt with rfl | ht0 <;> simp [glueCurve, projIcc_of_mem hT ht, *]
-
-private lemma integral_exp_mul_le_exp_div {β t : ℝ} (hβ : 0 < β) :
-    ∫ s in (0 : ℝ)..t, Real.exp (β * s) ≤ Real.exp (β * t) / β := by
-  rw [intervalIntegral.integral_comp_mul_left Real.exp hβ.ne', mul_zero, integral_exp,
-    Real.exp_zero, smul_eq_mul]
-  exact (mul_le_mul_of_nonneg_left (sub_le_self _ zero_le_one) (inv_nonneg.mpr hβ.le)).trans_eq
-    (by ring)
-
-section BieleckiStep
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-private lemma integral_historySegment_congr {τ L T t : ℝ} {f : (ℝ → E) → E}
-    (hf : IsRetardedLipschitz f τ L) {x y : ℝ → E}
-    (hx : ContinuousOn x (Icc (-τ) T)) (hy : ContinuousOn y (Icc (-τ) T))
-    (heq : EqOn x y (Icc (-τ) T)) (ht : t ∈ Icc 0 T) :
-    ∫ s in (0 : ℝ)..t, f (historySegment x s) = ∫ s in (0 : ℝ)..t, f (historySegment y s) :=
-  intervalIntegral.integral_congr fun s hs ↦ by
-    rw [uIcc_of_le ht.1] at hs
-    have hsT : s ∈ Icc 0 T := ⟨hs.1, hs.2.trans ht.2⟩
-    exact hf.congr (continuousOn_historySegment_Icc hx hsT)
-      (continuousOn_historySegment_Icc hy hsT)
-      fun θ hθ ↦ heq ⟨by linarith [hsT.1, hθ.1], by linarith [hsT.2, hθ.2]⟩
-
-private noncomputable def retardedPicard {τ L T : ℝ} (hτ : 0 ≤ τ) (hT : 0 ≤ T)
-    {f : (ℝ → E) → E} (hf : IsRetardedLipschitz f τ L) {φ : ℝ → E}
-    (hφ : ContinuousOn φ (Icc (-τ) 0))
-    (u : {w : C(Icc (0 : ℝ) T, E) // w ⟨0, le_rfl, hT⟩ = φ 0}) :
-    {w : C(Icc (0 : ℝ) T, E) // w ⟨0, le_rfl, hT⟩ = φ 0} :=
-  ⟨⟨fun t ↦ φ 0 + ∫ s in 0..(t : ℝ), f (historySegment (glueCurve hT φ u.1) s), by
-      have hcg := hf.continuousOn_historySegment hτ (continuousOn_glueCurve hτ hT hφ u.2)
-      have hprim := intervalIntegral.continuousOn_primitive_interval
-        (by rw [uIcc_of_le hT]; exact hcg.integrableOn_Icc (μ := volume))
-      rw [uIcc_of_le hT] at hprim
-      exact continuous_const.add (hprim.comp_continuous continuous_subtype_val fun t ↦ t.2)⟩,
-    by simp⟩
-
-private lemma retardedPicard_bieleckiNorm_sub_le {τ L T β : ℝ} (hτ : 0 ≤ τ) (hT : 0 ≤ T)
-    (hβ : 0 < β) {f : (ℝ → E) → E} (hf : IsRetardedLipschitz f τ L) {φ : ℝ → E}
-    (hφ : ContinuousOn φ (Icc (-τ) 0))
-    (u₁ u₂ : {w : C(Icc (0 : ℝ) T, E) // w ⟨0, le_rfl, hT⟩ = φ 0}) :
-    bieleckiNorm β T ((retardedPicard hτ hT hf hφ u₁).1 - (retardedPicard hτ hT hf hφ u₂).1) ≤
-      (L / β) * bieleckiNorm β T (u₁.1 - u₂.1) := by
-  rw [bieleckiNorm_le_iff (mul_nonneg (div_nonneg hf.nonneg hβ.le) (bieleckiNorm_nonneg _ _ _))]
-  intro t
-  let g (u : {w : C(Icc (0 : ℝ) T, E) // w ⟨0, le_rfl, hT⟩ = φ 0}) (s : ℝ) :=
-    f (historySegment (glueCurve hT φ u.1) s)
-  have hi (u : {w : C(Icc (0 : ℝ) T, E) // w ⟨0, le_rfl, hT⟩ = φ 0}) :
-      IntervalIntegrable (g u) volume 0 (t : ℝ) :=
-    ((hf.continuousOn_historySegment hτ (continuousOn_glueCurve hτ hT hφ u.2)).mono
-      (by rw [uIcc_of_le t.2.1]; exact Icc_subset_Icc_right t.2.2)).intervalIntegrable
-  have hpt : ∀ s ∈ Icc (0 : ℝ) (t : ℝ),
-      ‖g u₁ s - g u₂ s‖ ≤ (L * bieleckiNorm β T (u₁.1 - u₂.1)) * Real.exp (β * s) :=
-    fun s hs ↦ by
-      have hsT : s ∈ Icc 0 T := ⟨hs.1, hs.2.trans t.2.2⟩
-      have hsup : historySupNorm τ (historySegment (glueCurve hT φ u₁.1) s -
-            historySegment (glueCurve hT φ u₂.1) s) ≤
-          Real.exp (β * s) * bieleckiNorm β T (u₁.1 - u₂.1) :=
-        historySupNorm_le_of_forall_le hτ fun θ hθ ↦ by
-          change ‖glueCurve hT φ u₁.1 (s + θ) - glueCurve hT φ u₂.1 (s + θ)‖ ≤ _
-          by_cases hst : s + θ ≤ 0
-          · simp only [glueCurve, hst, ↓reduceIte, sub_self, norm_zero]
-            exact mul_nonneg (Real.exp_nonneg _) (bieleckiNorm_nonneg _ _ _)
-          · have hmem : s + θ ∈ Icc 0 T := ⟨by linarith, by linarith [hsT.2, hθ.2]⟩
-            rw [glueCurve_eqOn_Icc hT φ u₁.2 hmem, glueCurve_eqOn_Icc hT φ u₂.2 hmem]
-            exact (norm_apply_le_exp_mul_bieleckiNorm β T (u₁.1 - u₂.1) ⟨s + θ, hmem⟩).trans
-              (mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr (by nlinarith [hθ.2]))
-                (bieleckiNorm_nonneg _ _ _))
-      exact ((hf.norm_sub_le
-        (continuousOn_historySegment_Icc (continuousOn_glueCurve hτ hT hφ u₁.2) hsT)
-        (continuousOn_historySegment_Icc (continuousOn_glueCurve hτ hT hφ u₂.2) hsT)).trans
-        (mul_le_mul_of_nonneg_left hsup hf.nonneg)).trans_eq (by ring)
-  have hint_le : ‖(retardedPicard hτ hT hf hφ u₁).1 t -
-        (retardedPicard hτ hT hf hφ u₂).1 t‖ ≤
-      (L * bieleckiNorm β T (u₁.1 - u₂.1)) * (Real.exp (β * (t : ℝ)) / β) := by
-    change ‖(φ 0 + ∫ s in (0 : ℝ)..(t : ℝ), g u₁ s) -
-      (φ 0 + ∫ s in (0 : ℝ)..(t : ℝ), g u₂ s)‖ ≤ _
-    rw [add_sub_add_left_eq_sub, ← intervalIntegral.integral_sub (hi u₁) (hi u₂)]
-    refine (intervalIntegral.norm_integral_le_integral_norm t.2.1).trans <|
-      (intervalIntegral.integral_mono_on t.2.1 ((hi u₁).sub (hi u₂)).norm
-        (Continuous.intervalIntegrable (by fun_prop) 0 (t : ℝ)) hpt).trans ?_
-    rw [intervalIntegral.integral_const_mul]
-    exact mul_le_mul_of_nonneg_left (integral_exp_mul_le_exp_div hβ)
-      (mul_nonneg hf.nonneg (bieleckiNorm_nonneg _ _ _))
-  have hexp : Real.exp (-β * (t : ℝ)) * Real.exp (β * (t : ℝ)) = 1 := by
-    rw [← Real.exp_add, show -β * (t : ℝ) + β * (t : ℝ) = 0 by ring, Real.exp_zero]
-  exact (mul_le_mul_of_nonneg_left hint_le (Real.exp_nonneg (-β * (t : ℝ)))).trans_eq
-    (by linear_combination (L / β) * bieleckiNorm β T (u₁.1 - u₂.1) * hexp)
-
-end BieleckiStep
-
 section Existence
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-/-- **Finite-horizon existence and uniqueness on $[0, T]$** via the Bielecki weighted norm on
-$C([0, T], E)$ with $\beta = 2 L + 1$ and contraction factor $L / (2 L + 1) < 1 / 2$. -/
-theorem existsUnique_on_Icc_of_isRetardedLipschitz {τ L T : ℝ} {f : (ℝ → E) → E} {φ : ℝ → E}
-    (hτ : 0 ≤ τ) (hT : 0 ≤ T) (hf : IsRetardedLipschitz f τ L)
+/-- **Finite-horizon existence and uniqueness on $[0, T]$** via `ODE.nonautRetardedSol`. -/
+theorem existsUnique_on_Icc_of_isRetardedLipschitz {τ L T : ℝ} {f : (ℝ → E) → E}
+    {φ : ℝ → E} (hτ : 0 ≤ τ) (hT : 0 ≤ T) (hf : IsRetardedLipschitz f τ L)
     (hφ : ContinuousOn φ (Icc (-τ) 0)) :
     ∃ x : ℝ → E, EqOn x φ (Icc (-τ) 0) ∧ ContinuousOn x (Icc (-τ) T) ∧
       (∀ t ∈ Icc 0 T, x t = φ 0 + ∫ s in 0..t, f (historySegment x s)) ∧
@@ -527,93 +467,69 @@ theorem existsUnique_on_Icc_of_isRetardedLipschitz {τ L T : ℝ} {f : (ℝ → 
       ∀ y : ℝ → E, EqOn y φ (Icc (-τ) 0) → ContinuousOn y (Icc (-τ) T) →
         (∀ t ∈ Icc 0 T, y t = φ 0 + ∫ s in 0..t, f (historySegment y s)) →
         EqOn y x (Icc (-τ) T) := by
-  let t₀ : Icc (0 : ℝ) T := ⟨0, le_rfl, hT⟩
-  let S : Set C(Icc (0 : ℝ) T, E) := {w | w t₀ = φ 0}
-  have hS_comp : CompleteSpace S :=
-    (isClosed_eq (continuous_eval_const t₀) continuous_const).completeSpace_coe
-  have hS_ne : Nonempty S := ⟨⟨ContinuousMap.const _ (φ 0), rfl⟩⟩
-  let β : ℝ := 2 * L + 1
-  have hβ : 0 < β := by linarith [hf.nonneg]
-  let wrap (u : S) : S := ⟨bieleckiRescale E β T u.1,
-    by have hu : u.1 t₀ = φ 0 := u.2; change bieleckiRescale E β T u.1 t₀ = φ 0; simpa [t₀]⟩
-  let unwrap (w : S) : S := ⟨(bieleckiRescale E β T).symm w.1,
-    by have hw : w.1 t₀ = φ 0 := w.2; change _ = φ 0; simpa [t₀] using hw⟩
-  let Mβ (w : S) : S := wrap (retardedPicard hτ hT hf hφ (unwrap w))
-  let θ : ℝ≥0 := ⟨L / β, div_nonneg hf.nonneg hβ.le⟩
-  have hθ_lt : θ < 1 := by change L / (2 * L + 1) < 1; rw [div_lt_one hβ]; linarith [hf.nonneg]
-  have hcontr : ContractingWith θ Mβ := ⟨hθ_lt, LipschitzWith.of_dist_le_mul fun w₁ w₂ ↦ by
-    change dist (wrap (retardedPicard hτ hT hf hφ (unwrap w₁))).1
-      (wrap (retardedPicard hτ hT hf hφ (unwrap w₂))).1 ≤ (L / β) * dist w₁.1 w₂.1
-    rw [dist_eq_norm, dist_eq_norm, ← map_sub (bieleckiRescale E β T), ← bieleckiNorm_def]
-    simpa only [unwrap, ← map_sub, bieleckiNorm_symm] using
-      retardedPicard_bieleckiNorm_sub_le hτ hT hβ hf hφ (unwrap w₁) (unwrap w₂)⟩
-  let uStar : S := unwrap (hcontr.fixedPoint Mβ)
-  have huStar_fix : retardedPicard hτ hT hf hφ uStar = uStar := Subtype.ext <|
-    (bieleckiRescale E β T).injective <| by
-      simpa [uStar, unwrap, wrap] using congrArg Subtype.val hcontr.fixedPoint_isFixedPt
-  let x : ℝ → E := glueCurve hT φ uStar.1
-  have hx_eq : EqOn x φ (Icc (-τ) 0) := fun t ht ↦ by simp [x, glueCurve, ht.2]
-  have hx_cont : ContinuousOn x (Icc (-τ) T) := continuousOn_glueCurve hτ hT hφ uStar.2
-  have hx_int : ∀ t ∈ Icc 0 T, x t = φ 0 + ∫ s in 0..t, f (historySegment x s) := fun t ht ↦ by
-    dsimp only [x]; rw [glueCurve_eqOn_Icc hT φ uStar.2 ht]
-    exact (congrArg (fun u : S ↦ u.1 ⟨t, ht⟩) huStar_fix).symm
-  refine ⟨x, hx_eq, hx_cont, hx_int, fun t ht ↦ ((hasDerivWithinAt_integral_of_continuousOn_Icc
-    (hf.continuousOn_historySegment hτ hx_cont) ht).const_add (φ 0)).congr
-      (fun u hu ↦ hx_int u hu) (hx_int t ht), fun y hy_eq hy_cont hy_int ↦ ?_⟩
-  let v : S := ⟨⟨fun t ↦ y t.1, (hy_cont.mono (Icc_subset_Icc_left
-    (neg_nonpos.mpr hτ))).comp_continuous continuous_subtype_val fun t ↦ t.2⟩,
-    hy_eq ⟨neg_nonpos.mpr hτ, le_rfl⟩⟩
-  have hv_glue : EqOn (glueCurve hT φ v.1) y (Icc (-τ) T) := fun t ht ↦ by
-    by_cases ht0 : t ≤ 0
-    · simp [glueCurve, ht0, (hy_eq ⟨ht.1, ht0⟩).symm]
-    · rw [glueCurve_eqOn_Icc hT φ v.2 ⟨(not_le.mp ht0).le, ht.2⟩]; rfl
-  have hv_fix : retardedPicard hτ hT hf hφ v = v := Subtype.ext <| ContinuousMap.ext fun t ↦ by
-    change φ 0 + ∫ s in (0 : ℝ)..(t : ℝ), f (historySegment (glueCurve hT φ v.1) s) = y t.1
-    rw [integral_historySegment_congr hf (continuousOn_glueCurve hτ hT hφ v.2) hy_cont hv_glue t.2]
-    exact (hy_int t.1 t.2).symm
-  have hWv : Mβ (wrap v) = wrap v := Subtype.ext <| by
-    have huv : unwrap (wrap v) = v := Subtype.ext (by simp [unwrap, wrap])
-    change bieleckiRescale E β T (retardedPicard hτ hT hf hφ (unwrap (wrap v))).1 = _
-    rw [huv, hv_fix]
-  have hv_eq_uStar : v = uStar := Subtype.ext <| (bieleckiRescale E β T).injective <| by
-    simpa [uStar, unwrap, wrap] using congrArg Subtype.val (hcontr.fixedPoint_unique hWv)
-  intro t ht
-  by_cases ht0 : t ≤ 0
-  · exact (hy_eq ⟨ht.1, ht0⟩).trans (hx_eq ⟨ht.1, ht0⟩).symm
-  · dsimp only [x]
-    rw [glueCurve_eqOn_Icc hT φ uStar.2 ⟨(not_le.mp ht0).le, ht.2⟩, ← hv_eq_uStar]; rfl
+  let F := liftField τ hτ f
+  let u : C(Icc (-τ) 0, E) :=
+    ⟨fun θ ↦ φ θ.val, hφ.comp_continuous continuous_subtypeVal fun θ ↦ θ.property⟩
+  let x := nonautRetardedSol τ F 0 u
+  have hsol : IsNonautRetardedSolOn τ F 0 T u x :=
+    isNonautRetardedSolOn_nonautRetardedSol hτ hT (liftField_isWeaklyNonlinear hτ hf _) u
+  have hx_eq : EqOn x φ (Icc (-τ) 0) := fun t ht ↦ by
+    simpa [x, u] using hsol.init_apply ⟨t, ht⟩
+  have hx_cont : ContinuousOn x (Icc (-τ) T) := by
+    simpa only [zero_sub] using hsol.continuousOn
+  have hFc : ContinuousOn (fun s ↦ F (s, historySlice τ x s)) (Icc 0 T) :=
+    (hf.continuousOn_historySegment hτ hx_cont).congr fun s hs ↦
+      liftField_historySlice_eq hτ hf (continuousOn_Icc_slice hx_cont hs)
+  have hx_int : ∀ t ∈ Icc 0 T, x t = φ 0 + ∫ s in 0..t, f (historySegment x s) :=
+    fun t ht ↦ by
+      have hi := ((isNonautRetardedSolOn_iff_integral hτ hT hsol.continuousOn hFc).mp
+        hsol).2 t ht
+      rw [hi]; congr 1
+      refine intervalIntegral.integral_congr fun s hs ↦ ?_
+      rw [uIcc_of_le ht.1] at hs
+      exact liftField_historySlice_eq hτ hf
+        (continuousOn_Icc_slice hx_cont ⟨hs.1, hs.2.trans ht.2⟩)
+  have hx_deriv : ∀ t ∈ Icc 0 T, HasDerivWithinAt x (f (historySegment x t)) (Icc 0 T) t :=
+    fun t ht ↦ by
+      have hd := hsol.hasDerivWithinAt ht
+      dsimp only [F] at hd
+      rwa [liftField_historySlice_eq hτ hf (continuousOn_Icc_slice hx_cont ht)] at hd
+  refine ⟨x, hx_eq, hx_cont, hx_int, hx_deriv, fun y hy_eq hy_cont hy_int ↦ ?_⟩
+  have hFcy : ContinuousOn (fun s ↦ F (s, historySlice τ y s)) (Icc 0 T) :=
+    (hf.continuousOn_historySegment hτ hy_cont).congr fun s hs ↦
+      liftField_historySlice_eq hτ hf (continuousOn_Icc_slice hy_cont hs)
+  have hy_sol : IsNonautRetardedSolOn τ F 0 T u y :=
+    (isNonautRetardedSolOn_iff_integral hτ hT (by simpa only [zero_sub] using hy_cont)
+      hFcy).mpr ⟨fun s ↦ by simpa [u] using hy_eq s.property, fun t ht ↦ by
+        rw [hy_int t ht]; congr 1
+        refine intervalIntegral.integral_congr fun s hs ↦ ?_
+        rw [uIcc_of_le ht.1] at hs
+        exact (liftField_historySlice_eq hτ hf
+          (continuousOn_Icc_slice hy_cont ⟨hs.1, hs.2.trans ht.2⟩)).symm⟩
+  have hWNL := liftField_isWeaklyNonlinear hτ hf (Icc 0 T ×ˢ univ)
+  have hzx := eqOn_nonautRetardedSol_timeClampField le_rfl hWNL hsol
+  have hzy := eqOn_nonautRetardedSol_timeClampField le_rfl hWNL hy_sol
+  exact fun t ht ↦ (hzy (by simpa only [zero_sub] using ht)).symm.trans
+    (hzx (by simpa only [zero_sub] using ht))
 
-/-- **Global existence for history-Lipschitz RFDEs** via patching finite-horizon solutions. -/
+/-- **Global existence for history-Lipschitz RFDEs** via `ODE.nonautRetardedSol`. -/
 theorem exists_isGlobalRetardedSol_of_isRetardedLipschitz {τ L : ℝ} {f : (ℝ → E) → E}
     {φ : ℝ → E} (hτ : 0 ≤ τ) (hf : IsRetardedLipschitz f τ L)
     (hφ : ContinuousOn φ (Icc (-τ) 0)) : ∃ x : ℝ → E, IsGlobalRetardedSol τ f φ x := by
-  choose xn hxn_eq hxn_cont hxn_int _ hxn_uniq using fun n : ℕ ↦
-    existsUnique_on_Icc_of_isRetardedLipschitz (T := (n : ℝ) + 1) hτ (by positivity) hf hφ
-  have hpatch : ∀ {m n : ℕ}, m ≤ n → EqOn (xn n) (xn m) (Icc (-τ) ((m : ℝ) + 1)) :=
-    fun {m n} hmn ↦ hxn_uniq m (xn n) (hxn_eq n)
-      ((hxn_cont n).mono (Icc_subset_Icc_right (by exact_mod_cast Nat.succ_le_succ hmn)))
-      fun t ht ↦ hxn_int n t (Icc_subset_Icc_right (by exact_mod_cast Nat.succ_le_succ hmn) ht)
-  let x : ℝ → E := fun t ↦ if t ≤ 0 then φ t else xn (Nat.floor t) t
-  have hx_agree (m : ℕ) : EqOn x (xn m) (Icc (-τ) ((m : ℝ) + 1)) := fun t ht ↦ by
-    by_cases ht0 : t ≤ 0
-    · simp only [x, ht0, ↓reduceIte]; exact (hxn_eq m ⟨ht.1, ht0⟩).symm
-    · simp only [x, ht0, ↓reduceIte]
-      rcases le_total (Nat.floor t) m with hkm | hmk
-      · exact (hpatch hkm ⟨ht.1, (Nat.lt_floor_add_one t).le⟩).symm
-      · exact hpatch hmk ht
-  have hx_cont : ContinuousOn x (Ici (-τ)) := fun t ht ↦ by
-    obtain ⟨m, hm⟩ := exists_nat_gt t
-    exact (((hxn_cont m).congr fun s hs ↦ hx_agree m hs) t
-      ⟨ht, by linarith⟩).mono_of_mem_nhdsWithin (Icc_mem_nhdsWithin_Ici_of_lt (by linarith))
-  have hx_int : ∀ t ≥ 0, x t = φ 0 + ∫ s in 0..t, f (historySegment x s) := fun t ht ↦ by
-    let m := Nat.floor t
-    have hm_lt : t < (m : ℝ) + 1 := Nat.lt_floor_add_one t
-    rw [hx_agree m ⟨by linarith, hm_lt.le⟩,
-      integral_historySegment_congr hf (hx_cont.mono Icc_subset_Ici_self) (hxn_cont m)
-        (hx_agree m) ⟨ht, hm_lt.le⟩]
-    exact hxn_int m t ⟨ht, hm_lt.le⟩
-  exact ⟨x, (isGlobalRetardedSol_iff_integral hτ hf hx_cont).mpr
-    ⟨fun t ht ↦ by simp [x, ht.2], hx_int⟩⟩
+  let F := liftField τ hτ f
+  let u : C(Icc (-τ) 0, E) :=
+    ⟨fun θ ↦ φ θ.val, hφ.comp_continuous continuous_subtypeVal fun θ ↦ θ.property⟩
+  let x := nonautRetardedSol τ F 0 u
+  have hx : IsGlobalNonautRetardedSol τ F 0 u x :=
+    isGlobalNonautRetardedSol_nonautRetardedSol hτ (liftField_isWeaklyNonlinear hτ hf _) u
+  refine ⟨x, fun t ht ↦ by simpa [x, u] using hx.2.2.1 ⟨t, ht⟩,
+    by simpa only [zero_sub] using hx.2.1, fun t ht ↦ ?_⟩
+  have hd := hx.2.2.2 t ht
+  have hxt : ContinuousOn x (Icc (t - τ) t) :=
+    hx.2.1.mono fun s hs ↦ by
+      simp only [mem_Ici, zero_sub] at hs ⊢; linarith [hs.1, mem_Ici.mp ht]
+  dsimp only [F] at hd
+  rwa [liftField_historySlice_eq hτ hf hxt] at hd
 
 end Existence
 
@@ -636,7 +552,8 @@ theorem historySupNorm_historySegment_sub_le_of_isGlobalRetardedSol
   have hm_cont : ContinuousOn m (Icc 0 t) :=
     continuousOn_historySupNorm_historySegment hτ (hx_cont.mono Icc_subset_Ici_self)
   have hφ_cont : ContinuousOn (φ₁ - φ₂) (Icc (-τ) 0) :=
-    (hx_cont.mono Icc_subset_Ici_self).congr fun θ hθ ↦ by simp [w, hx₁.eqOn hθ, hx₂.eqOn hθ]
+    (hx_cont.mono Icc_subset_Ici_self).congr
+      fun θ hθ ↦ by simp [w, hx₁.eqOn hθ, hx₂.eqOn hθ]
   let B : ℝ → ℝ := fun s ↦ historySupNorm τ (φ₁ - φ₂) + L * ∫ σ in 0..s, m σ
   have hB_cont : ContinuousOn B (Icc 0 t) := by
     have hprim := intervalIntegral.continuousOn_primitive_interval
@@ -668,7 +585,8 @@ theorem historySupNorm_historySegment_sub_le_of_isGlobalRetardedSol
         simpa only [m, w, historySegment_sub] using hf.norm_sub_le
           (continuousOn_historySegment_Ici hx₁.continuousOn hs.1)
           (continuousOn_historySegment_Ici hx₂.continuousOn hs.1)
-  have hgr_hyp : ∀ r ∈ Icc 0 t, m r ≤ historySupNorm τ (φ₁ - φ₂) + L * ∫ s in 0..r, m s :=
+  have hgr_hyp :
+      ∀ r ∈ Icc 0 t, m r ≤ historySupNorm τ (φ₁ - φ₂) + L * ∫ s in 0..r, m s :=
     fun r hr ↦ historySupNorm_le_of_forall_le hτ fun θ hθ ↦ by
       change ‖w (r + θ)‖ ≤ B r
       by_cases hrt : r + θ ≤ 0
@@ -688,12 +606,13 @@ theorem historySupNorm_historySegment_sub_le_of_isGlobalRetardedSol
         exact (hw_le ⟨hrt_pos, hrt_le.trans hr.2⟩).trans <|
           add_le_add_right (mul_le_mul_of_nonneg_left hmono hf.nonneg) _
   simpa only [sub_zero] using
-    TauCeti.le_mul_exp_of_le_add_mul_integral hm_cont hf.nonneg hgr_hyp t ⟨ht, le_rfl⟩
+    TauCeti.le_mul_exp_of_le_add_mul_integral hm_cont.integrableOn_Icc hf.nonneg
+      ((ae_restrict_mem measurableSet_Icc).mono hgr_hyp) ⟨ht, le_rfl⟩ (hgr_hyp t ⟨ht, le_rfl⟩)
 
 /-- **Pointwise Grönwall continuous-dependence bound**:
 $\|x_1(t) - x_2(t)\| \le \|\varphi_1 - \varphi_2\|_\tau\, e^{L t}$ for all $t \ge 0$. -/
-theorem norm_sub_le_of_isGlobalRetardedSol {τ L : ℝ} {f : (ℝ → E) → E} {φ₁ φ₂ x₁ x₂ : ℝ → E}
-    (hτ : 0 ≤ τ) (hf : IsRetardedLipschitz f τ L)
+theorem norm_sub_le_of_isGlobalRetardedSol {τ L : ℝ} {f : (ℝ → E) → E}
+    {φ₁ φ₂ x₁ x₂ : ℝ → E} (hτ : 0 ≤ τ) (hf : IsRetardedLipschitz f τ L)
     (hx₁ : IsGlobalRetardedSol τ f φ₁ x₁) (hx₂ : IsGlobalRetardedSol τ f φ₂ x₂)
     {t : ℝ} (ht : 0 ≤ t) :
     ‖x₁ t - x₂ t‖ ≤ historySupNorm τ (φ₁ - φ₂) * Real.exp (L * t) := by
@@ -701,16 +620,18 @@ theorem norm_sub_le_of_isGlobalRetardedSol {τ L : ℝ} {f : (ℝ → E) → E} 
     simpa only [historySegment_apply, Pi.sub_apply, add_zero] using norm_apply_le_historySupNorm
       (continuousOn_historySegment_Ici (hx₁.continuousOn.sub hx₂.continuousOn) ht)
       ⟨neg_nonpos.mpr hτ, le_rfl⟩
-  exact hpt.trans (historySupNorm_historySegment_sub_le_of_isGlobalRetardedSol hτ hf hx₁ hx₂ ht)
+  exact hpt.trans
+    (historySupNorm_historySegment_sub_le_of_isGlobalRetardedSol hτ hf hx₁ hx₂ ht)
 
 /-- **Global uniqueness for history-Lipschitz RFDEs**: agreeing initial histories on $[-\tau, 0]$
 force global retarded solutions to coincide on $[-\tau, \infty)$. -/
-theorem eqOn_of_isGlobalRetardedSol {τ L : ℝ} {f : (ℝ → E) → E} {φ₁ φ₂ x₁ x₂ : ℝ → E}
-    (hτ : 0 ≤ τ) (hf : IsRetardedLipschitz f τ L)
+theorem eqOn_of_isGlobalRetardedSol {τ L : ℝ} {f : (ℝ → E) → E}
+    {φ₁ φ₂ x₁ x₂ : ℝ → E} (hτ : 0 ≤ τ) (hf : IsRetardedLipschitz f τ L)
     (hx₁ : IsGlobalRetardedSol τ f φ₁ x₁) (hx₂ : IsGlobalRetardedSol τ f φ₂ x₂)
     (hφ : EqOn φ₁ φ₂ (Icc (-τ) 0)) : EqOn x₁ x₂ (Ici (-τ)) := fun t ht ↦ by
   by_cases ht0 : t ≤ 0
-  · exact (hx₁.eqOn ⟨ht, ht0⟩).trans ((hφ ⟨ht, ht0⟩).trans (hx₂.eqOn ⟨ht, ht0⟩).symm)
+  · exact (hx₁.eqOn ⟨ht, ht0⟩).trans
+      ((hφ ⟨ht, ht0⟩).trans (hx₂.eqOn ⟨ht, ht0⟩).symm)
   · have hnorm := norm_sub_le_of_isGlobalRetardedSol hτ hf hx₁ hx₂ (not_le.mp ht0).le
     rw [historySupNorm_congr (ψ := (0 : ℝ → E)) fun θ hθ ↦ by simp [hφ hθ],
       historySupNorm_zero, zero_mul] at hnorm
@@ -724,7 +645,7 @@ section DampedDelayIntegral
 
 /-- Damped delay integral
 $\int_{t - \tau}^t G(u)\,\exp\!\left(-\int_u^t H(z)\,\mathrm{d}z\right)\mathrm{d}u$. -/
-noncomputable def dampedDelayIntegral (G H : ℝ → ℝ) (τ t : ℝ) : ℝ :=
+@[expose] noncomputable def dampedDelayIntegral (G H : ℝ → ℝ) (τ t : ℝ) : ℝ :=
   ∫ u in (t - τ)..t, G u * Real.exp (-(∫ z in u..t, H z))
 
 /-- Definitional unfolding of the damped delay integral. -/
@@ -763,7 +684,8 @@ theorem dampedDelayIntegral_nonneg {G H : ℝ → ℝ} {τ t : ℝ} (hτ : 0 ≤
     change Real.exp (-(∫ z in u..t, H z)) =
       Real.exp (-((∫ z in (t - τ)..t, H z) - ∫ z in (t - τ)..u, H z))
     congr 1; linarith
-  have hint : IntervalIntegrable (fun u ↦ G u * Real.exp (-(∫ z in u..t, H z))) volume (t - τ) t :=
+  have hint :
+      IntervalIntegrable (fun u ↦ G u * Real.exp (-(∫ z in u..t, H z))) volume (t - τ) t :=
     ((hG.mul hexp_cont).mono (uIcc_of_le hle ▸ Subset.rfl)).intervalIntegrable
   simpa only [dampedDelayIntegral, intervalIntegral.integral_zero] using
     intervalIntegral.integral_mono_on hle intervalIntegrable_const hint fun u hu ↦
@@ -788,7 +710,8 @@ $\frac{\mathrm{d}}{\mathrm{d}t}\int_{t-\tau}^t G(u) e^{-\int_u^t H(z)\,\mathrm{d
 theorem hasDerivWithinAt_dampedDelayIntegral {G H : ℝ → ℝ} {τ t : ℝ} (hτ : 0 ≤ τ)
     (hG : ContinuousOn G (Ici (-τ))) (hH : ContinuousOn H (Ici (-τ))) (ht : 0 ≤ t) :
     HasDerivWithinAt (dampedDelayIntegral G H τ)
-      (G t - G (t - τ) * Real.exp (-(∫ z in (t - τ)..t, H z)) - H t * dampedDelayIntegral G H τ t)
+      (G t - G (t - τ) * Real.exp (-(∫ z in (t - τ)..t, H z)) -
+        H t * dampedDelayIntegral G H τ t)
       (Ici 0) t := by
   let P : ℝ → ℝ := fun s ↦ ∫ z in (-τ)..s, H z
   let F : ℝ → ℝ := fun u ↦ G u * Real.exp (P u)
@@ -798,7 +721,8 @@ theorem hasDerivWithinAt_dampedDelayIntegral {G H : ℝ → ℝ} {τ t : ℝ} (h
   have hH_Icc : ContinuousOn H (Icc (-τ) (t + 1)) := hH.mono hsub
   have hP_deriv : ∀ r ∈ Icc (-τ) (t + 1), HasDerivWithinAt P (H r) (Icc (-τ) (t + 1)) r :=
     fun r hr ↦ hasDerivWithinAt_integral_of_continuousOn_Icc hH_Icc hr
-  have hP_cont : ContinuousOn P (Icc (-τ) (t + 1)) := fun r hr ↦ (hP_deriv r hr).continuousWithinAt
+  have hP_cont : ContinuousOn P (Icc (-τ) (t + 1)) :=
+    fun r hr ↦ (hP_deriv r hr).continuousWithinAt
   have hF_cont : ContinuousOn F (Icc (-τ) (t + 1)) :=
     hG_Icc.mul (Real.continuous_exp.comp_continuousOn hP_cont)
   have hQ_deriv : ∀ r ∈ Icc (-τ) (t + 1), HasDerivWithinAt Q (F r) (Icc (-τ) (t + 1)) r :=
@@ -824,7 +748,8 @@ theorem hasDerivWithinAt_dampedDelayIntegral {G H : ℝ → ℝ} {τ t : ℝ} (h
     rw [hcongr, intervalIntegral.integral_const_mul]
     have hQ_split : Q (s - τ) + ∫ u in (s - τ)..s, F u = Q s :=
       intervalIntegral.integral_add_adjacent_intervals
-        ((hF_cont.mono (uIcc_of_le hst_mem.1 ▸ Icc_subset_Icc_right hst_mem.2)).intervalIntegrable)
+        ((hF_cont.mono
+          (uIcc_of_le hst_mem.1 ▸ Icc_subset_Icc_right hst_mem.2)).intervalIntegrable)
         ((hF_cont.mono (ordConnected_Icc.uIcc_subset hst_mem hs_mem)).intervalIntegrable)
     congr 1; linarith
   have ht_Icc : t ∈ Icc 0 (t + 1) := ⟨ht, by linarith⟩
@@ -896,13 +821,15 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Positive non-vacuity witness for global retarded solutions on any nontrivial space. -/
 theorem exists_isGlobalRetardedSol_neg_eval_zero [Nontrivial E] (τ : ℝ) :
-    ∃ φ x : ℝ → E, IsGlobalRetardedSol τ (fun ψ ↦ -(ψ 0)) φ x ∧ x 0 ≠ 0 ∧ x 1 ≠ x 0 := by
+    ∃ φ x : ℝ → E,
+      IsGlobalRetardedSol τ (fun ψ ↦ -(ψ 0)) φ x ∧ x 0 ≠ 0 ∧ x 1 ≠ x 0 := by
   obtain ⟨v, hv⟩ := exists_ne (0 : E)
   let x : ℝ → E := fun t ↦ Real.exp (-t) • v
   refine ⟨x, x, ⟨eqOn_refl _ _, (Continuous.smul (Real.continuous_exp.comp continuous_neg)
     continuous_const).continuousOn, fun t _ ↦ ?_⟩, by simpa [x] using hv, fun h ↦ ?_⟩
   · have hd : HasDerivAt x (-(Real.exp (-t) • v)) t :=
-      ((hasDerivAt_neg t).exp.smul_const v).congr_deriv (by simp only [mul_neg, mul_one, neg_smul])
+      ((hasDerivAt_neg t).exp.smul_const v).congr_deriv
+        (by simp only [mul_neg, mul_one, neg_smul])
     simpa only [historySegment_apply, add_zero] using hd.hasDerivWithinAt
   · have hsub : (Real.exp (-1) - 1) • v = 0 := by
       simpa only [x, neg_zero, Real.exp_zero, one_smul, sub_smul, sub_eq_zero] using h
@@ -914,7 +841,8 @@ theorem exists_isGlobalRetardedSol_neg_eval_zero [Nontrivial E] (τ : ℝ) :
 not history-Lipschitz for any $\tau, L \in \mathbb{R}$. -/
 theorem not_isRetardedLipschitz_norm_smul [Nontrivial E] (τ L : ℝ) :
     ¬ IsRetardedLipschitz (fun φ : ℝ → E ↦ ‖φ 0‖ • φ 0) τ L := by
-  intro hf; obtain ⟨v, hv⟩ := exists_ne (0 : E); have hv_pos : 0 < ‖v‖ := norm_pos_iff.mpr hv
+  intro hf; obtain ⟨v, hv⟩ := exists_ne (0 : E)
+  have hv_pos : 0 < ‖v‖ := norm_pos_iff.mpr hv
   let c : ℝ := (L + 1) / ‖v‖
   have hcv : ‖c • v‖ = L + 1 := by
     rw [norm_smul, Real.norm_of_nonneg (div_nonneg (by linarith [hf.nonneg]) hv_pos.le),

@@ -30,6 +30,11 @@ invariances, and symbolic shift and connected-identity witnesses.
   `Dynamics.exists_nontrivial_isTopologicalAnosov`,
   `Dynamics.exists_nontrivial_not_isTopologicalAnosov`: bilateral full-shift realization and
   nontrivial positive and negative witnesses.
+
+## References
+
+* Mayara Antunes, Bernardo Carvalho, Margoth Tacuri, *Sensitivity, local stable/unstable sets
+  and shadowing*, arXiv:2012.08894 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -651,7 +656,7 @@ theorem not_isTwoSidedExpansive_refl {M : Type*} [MetricSpace M] [ConnectedSpace
       exact ⟨fun hw ↦ by by_contra hne; linarith [hall w hne],
         fun hwx ↦ by simpa only [hwx, dist_self] using hc_pos⟩
     rcases isClopen_iff.mp ⟨isClosed_singleton, hball_eq ▸ Metric.isOpen_ball⟩ with hempty | huniv
-    · exact Set.singleton_ne_empty x hempty
+    · exact (Set.singleton_nonempty x).ne_empty hempty
     · exact hxy (Set.mem_singleton_iff.mp (huniv ▸ Set.mem_univ y)).symm
   obtain ⟨w, hwx, hdist⟩ := hex_near
   refine hwx (hexp fun n ↦ ?_)

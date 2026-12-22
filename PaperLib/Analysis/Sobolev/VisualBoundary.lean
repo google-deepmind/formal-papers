@@ -44,6 +44,11 @@ $(p, \beta)$-Hardy inequalities and curve-based visual boundaries:
   `Metric.johnVisualBoundary`, `Metric.johnVisualBoundary_def`,
   `Metric.mem_johnVisualBoundary_iff`,
   `Metric.johnVisualBoundary_subset_visualBoundary_inter_ball`.
+
+## References
+
+* H. Abbas, A. Azzouz, *Rectifiability of the straight visible boundary and the limits of
+  segment-based Hardy criteria*, arXiv:2609.22407 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

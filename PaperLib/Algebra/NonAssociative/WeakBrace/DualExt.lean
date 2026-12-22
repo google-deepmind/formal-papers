@@ -31,6 +31,12 @@ skew left braces:
    `PaperLib.WeakLeftBrace.StrongSemilatticeBundle`, `PaperLib.WeakLeftBrace.StrongSemilattice`,
    induced `WeakLeftBrace` and `IsDual` structures, $E(S) \simeq_o Y$, `idealOrderIso`,
    socle characterization, and non-degenerate witnesses.
+
+## References
+
+* Francesco Catino, Marzia Mazzotta, Paola Stefanelli, *Solutions of the Yang-Baxter equation
+  and strong semilattices of skew braces*, arXiv:2307.03540 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -303,9 +309,11 @@ theorem rhoFun_mem (H : WeakSubbrace S) {a b} (ha : a ∈ H) (hb : b ∈ H) : rh
 
 /-- Canonical `WeakLeftBrace` instance on any weak sub-brace subtype `↥H`. -/
 instance instWeakLeftBraceSubtype (H : WeakSubbrace S) : WeakLeftBrace H where
-  add x y := ⟨x.1 + y.1, H.add_mem x.2 y.2⟩; neg x := ⟨-x.1, H.neg_mem x.2⟩
-  sub x y := ⟨x.1 - y.1, H.sub_mem x.2 y.2⟩; mul x y := ⟨x.1 * y.1, H.mul_mem x.2 y.2⟩
-  star x := ⟨star x.1, H.star_mem x.2⟩; add_assoc _ _ _ := Subtype.ext (add_assoc _ _ _)
+  add x y := ⟨x.val + y.val, H.add_mem x.property y.property⟩; neg x :=
+      ⟨-x.val, H.neg_mem x.property⟩
+  sub x y := ⟨x.val - y.val, H.sub_mem x.property y.property⟩; mul x y :=
+      ⟨x.val * y.val, H.mul_mem x.property y.property⟩
+  star x := ⟨star x.val, H.star_mem x.property⟩; add_assoc _ _ _ := Subtype.ext (add_assoc _ _ _)
   sub_eq_add_neg _ _ := Subtype.ext (AddInverseSemigroup.sub_eq_add_neg _ _)
   neg_neg _ := Subtype.ext (AddInverseSemigroup.neg_neg _)
   neg_add_rev _ _ := Subtype.ext (AddInverseSemigroup.neg_add_rev _ _)
@@ -335,13 +343,13 @@ instance instWeakLeftBraceSubtype (H : WeakSubbrace S) : WeakLeftBrace H where
 def subtype (H : WeakSubbrace S) : WeakLeftBraceHom H S :=
   ⟨⟨Subtype.val, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
 
-@[simp, grind =] theorem subtype_apply (H : WeakSubbrace S) (x : H) : H.subtype x = x.1 := by rfl
+@[simp, grind =] theorem subtype_apply (H : WeakSubbrace S) (x : H) : H.subtype x = x.val := by rfl
 
 theorem subtype_injective (H : WeakSubbrace S) : Function.Injective H.subtype :=
   Subtype.coe_injective
 
 theorem isDual_subtype (hD : IsDual S) (H : WeakSubbrace S) : IsDual H :=
-  isDual_iff_mul_star_eq_star_mul.mpr fun x ↦ Subtype.ext (hD.mul_star_eq_star_mul x.1)
+  isDual_iff_mul_star_eq_star_mul.mpr fun x ↦ Subtype.ext (hD.mul_star_eq_star_mul x.val)
 
 instance instBot : Bot (WeakSubbrace S) :=
   ⟨⟨idempotents S, Set.Subset.rfl, fun {_ _} h₁ h₂ ↦ by exact idem_add_idem_mem h₁ h₂,
@@ -450,7 +458,7 @@ instance instWeakLeftBraceSubtype (L : LeftIdeal S) : WeakLeftBrace L :=
   inferInstanceAs (WeakLeftBrace L.toWeakSubbrace)
 
 theorem isDual_subtype (hD : IsDual S) (L : LeftIdeal S) : IsDual L :=
-  isDual_iff_mul_star_eq_star_mul.mpr fun x ↦ Subtype.ext (hD.mul_star_eq_star_mul x.1)
+  isDual_iff_mul_star_eq_star_mul.mpr fun x ↦ Subtype.ext (hD.mul_star_eq_star_mul x.val)
 
 /-- Equality $(L : \mathrm{Set}\, S) + M = L \cdot M$ for left ideals $L, M$ of $S$. -/
 theorem add_eq_mul_set (L M : LeftIdeal S) :
@@ -611,10 +619,10 @@ instance instWeakLeftBraceSubtype (I : Ideal S) : WeakLeftBrace I :=
 /-- Canonical inclusion homomorphism `I → S` of an ideal. -/
 def subtype (I : Ideal S) : WeakLeftBraceHom I S := ⟨⟨Subtype.val, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
 
-@[simp, grind =] theorem subtype_apply (I : Ideal S) (x : I) : I.subtype x = x.1 := by rfl
+@[simp, grind =] theorem subtype_apply (I : Ideal S) (x : I) : I.subtype x = x.val := by rfl
 
 theorem isDual_subtype (hD : IsDual S) (I : Ideal S) : IsDual I :=
-  isDual_iff_mul_star_eq_star_mul.mpr fun x ↦ Subtype.ext (hD.mul_star_eq_star_mul x.1)
+  isDual_iff_mul_star_eq_star_mul.mpr fun x ↦ Subtype.ext (hD.mul_star_eq_star_mul x.val)
 
 instance instBot : Bot (Ideal S) :=
   ⟨⟨⟨⟨idempotents S, Set.Subset.rfl, fun {_ _} h₁ h₂ ↦ by exact idem_add_idem_mem h₁ h₂,
@@ -1034,8 +1042,8 @@ def lift {T : Type*} [WeakLeftBrace T] (f : WeakLeftBraceHom S T) (hf : I ≤ f.
 def idempotentOrderIso :
     Semigroup.IdempotentPoset S ≃o Semigroup.IdempotentPoset (Quotient hD I) :=
   (InverseSemigroup.normalConIdempotentOrderIso hD.toClifford (I.mulNormalSubset hD)).trans
-    { toFun := fun q ↦ ⟨⟨q.1⟩, Quotient.ext q.2.eq⟩
-      invFun := fun q ↦ ⟨q.1.toConQuotient, congrArg toConQuotient q.2.eq⟩
+    { toFun := fun q ↦ ⟨⟨q.val⟩, Quotient.ext q.isIdempotent.eq⟩
+      invFun := fun q ↦ ⟨q.val.toConQuotient, congrArg toConQuotient q.isIdempotent.eq⟩
       left_inv := fun ⟨_, _⟩ ↦ rfl, right_inv := fun ⟨⟨_⟩, _⟩ ↦ rfl
       map_rel_iff' := fun {_ _} ↦ by
         simp only [Semigroup.IdempotentPoset.le_iff_mul_eq_left, Quotient.ext_iff]; rfl }
@@ -1256,11 +1264,11 @@ theorem isDual (ℬ : StrongSemilatticeBundle Y B) : IsDual (StrongSemilattice �
 /-- Canonical order isomorphism $E(\mathcal{S}(Y; B_\alpha; \phi_{\alpha,\beta})) \simeq_o Y$. -/
 def idempotentOrderIso (ℬ : StrongSemilatticeBundle Y B) :
     Semigroup.IdempotentPoset (StrongSemilattice ℬ) ≃o Y where
-  toFun e := e.1.idx; invFun α := ⟨⟨α, 1⟩, mem_idempotents_iff.mpr rfl⟩
+  toFun e := e.val.idx; invFun α := ⟨⟨α, 1⟩, mem_idempotents_iff.mpr rfl⟩
   left_inv := fun ⟨⟨_, a⟩, ha⟩ ↦ by obtain rfl : a = 1 := mem_idempotents_iff.mp ha; rfl
   right_inv _ := rfl
   map_rel_iff' {e f} := by
-    change e.1.idx ≤ f.1.idx ↔ e ≤ f; rw [Semigroup.IdempotentPoset.le_iff_mul_eq_left]
+    change e.val.idx ≤ f.val.idx ↔ e ≤ f; rw [Semigroup.IdempotentPoset.le_iff_mul_eq_left]
     rcases e, f with ⟨⟨⟨_, a⟩, ha⟩, ⟨⟨_, b⟩, hb⟩⟩; obtain rfl : a = 1 := mem_idempotents_iff.mp ha
     obtain rfl : b = 1 := mem_idempotents_iff.mp hb
     refine ⟨fun h ↦ StrongSemilattice.ext (inf_eq_left.mpr h) ?_,
@@ -1269,7 +1277,7 @@ def idempotentOrderIso (ℬ : StrongSemilatticeBundle Y B) :
 
 @[simp, grind =] theorem idempotentOrderIso_apply (ℬ : StrongSemilatticeBundle Y B)
     (e : Semigroup.IdempotentPoset (StrongSemilattice ℬ)) :
-    idempotentOrderIso ℬ e = e.1.idx := by rfl
+    idempotentOrderIso ℬ e = e.val.idx := by rfl
 
 @[simp, grind =] theorem idempotentOrderIso_symm_apply (ℬ : StrongSemilatticeBundle Y B)
     (α : Y) : ((idempotentOrderIso ℬ).symm α).val = ⟨α, 1⟩ := by rfl
@@ -1319,30 +1327,30 @@ def idealOrderIso (ℬ : StrongSemilatticeBundle Y B) : Ideal (StrongSemilattice
         mem_idempotents_iff.mpr SkewLeftBrace.one_eq_zero.symm
       have hs := I.add_mem ha (I.idempotent_mem hz); rwa [add_of_le h, add_zero] at hs⟩
   invFun K :=
-    { carrier := {x : StrongSemilattice ℬ | x.val ∈ K.1 x.idx}
+    { carrier := {x : StrongSemilattice ℬ | x.val ∈ K.val x.idx}
       idempotents_subset' := fun _ hx ↦ by
         dsimp; rw [mem_idempotents_iff.mp hx, SkewLeftBrace.one_eq_zero]; exact zero_mem _
-      add_mem' := fun {x y} hx hy ↦ add_mem (K.2 inf_le_left hx) (K.2 inf_le_right hy)
+      add_mem' := fun {x y} hx hy ↦ add_mem (K.property inf_le_left hx) (K.property inf_le_right hy)
       neg_mem' := fun {x} hx ↦ neg_mem hx
       lambda_mem' := fun c {_} hx ↦ by
-        rw [lambdaFun_apply]; exact SkewLeftBrace.Ideal.lambdaFun_mem _ (K.2 inf_le_right hx)
+        rw [lambdaFun_apply]; exact SkewLeftBrace.Ideal.lambdaFun_mem _ (K.property inf_le_right hx)
       add_normal' := fun c {_} hx ↦ by
         simpa [add_val, neg_val, map_add, map_neg, ℬ.map_comp] using
-          SkewLeftBrace.Ideal.add_conj_mem (K.2 _ hx) (-(ℬ.map inf_le_right c.val))
+          SkewLeftBrace.Ideal.add_conj_mem (K.property _ hx) (-(ℬ.map inf_le_right c.val))
       mul_normal' := fun c {_} hx ↦ by
         simpa [mul_val, star_val, map_mul, map_inv, ℬ.map_comp] using
-          SkewLeftBrace.Ideal.mul_conj_mem (K.2 _ hx) (ℬ.map inf_le_right c.val)⁻¹ }
+          SkewLeftBrace.Ideal.mul_conj_mem (K.property _ hx) (ℬ.map inf_le_right c.val)⁻¹ }
   left_inv _ := Ideal.ext fun ⟨_, _⟩ ↦ Iff.rfl
   right_inv _ := Subtype.ext <| funext fun _ ↦ SkewLeftBrace.Ideal.ext fun _ ↦ Iff.rfl
   map_rel_iff' {_ _} := ⟨fun h ⟨_, _⟩ hx ↦ h _ hx, fun h _ _ hx ↦ h hx⟩
 
 @[simp, grind =] theorem mem_idealOrderIso_iff (ℬ : StrongSemilatticeBundle Y B)
     (I : Ideal (StrongSemilattice ℬ)) (α : Y) (a : B α) :
-    a ∈ (idealOrderIso ℬ I).1 α ↔ (⟨α, a⟩ : StrongSemilattice ℬ) ∈ I := by rfl
+    a ∈ (idealOrderIso ℬ I).val α ↔ (⟨α, a⟩ : StrongSemilattice ℬ) ∈ I := by rfl
 
 @[simp, grind =] theorem mem_idealOrderIso_symm_iff (ℬ : StrongSemilatticeBundle Y B)
     (K : {K : ∀ α : Y, SkewLeftBrace.Ideal (B α) // IsInvariantIdealFamily ℬ K})
-    (x : StrongSemilattice ℬ) : x ∈ (idealOrderIso ℬ).symm K ↔ x.val ∈ K.1 x.idx := by rfl
+    (x : StrongSemilattice ℬ) : x ∈ (idealOrderIso ℬ).symm K ↔ x.val ∈ K.val x.idx := by rfl
 
 /-- Characterization of the socle of a strong semilattice of skew left braces. -/
 theorem mem_socle_iff (ℬ : StrongSemilatticeBundle Y B) {x : StrongSemilattice ℬ} :

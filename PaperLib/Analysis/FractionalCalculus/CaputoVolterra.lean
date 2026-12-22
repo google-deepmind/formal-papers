@@ -50,6 +50,11 @@ fractional differential equations $({}^C D_{a^+}^\alpha x)(t) = f(x(t))$, $x(a) 
   `ODE.IsVolterraCaputoSolutionOn.norm_sub_le_holder`,
   `ODE.IsVolterraCaputoSolutionOn.norm_sub_le_rpow_sub`,
   `ODE.IsVolterraCaputoSolutionOn.absolutelyContinuousOnInterval`.
+
+## References
+
+* Yuncheng You, *Robust Synchronization of Time-Fractional Memristive Hopfield Neural Networks*,
+  arXiv:2510.20949 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -92,7 +97,8 @@ theorem isCaputoSolutionOn_def (α a : ℝ) (I : Set ℝ) (Ω : Set E) (f : E �
       x a = x₀ ∧ MapsTo x I Ω ∧ (∀ T ∈ I, a ≤ T → AbsolutelyContinuousOnInterval x a T) ∧
         (∀ t ∈ I, a < t → RiemannLiouvilleIntegrable (1 - α) a (deriv x) t) ∧
         (∀ t ∈ I, a < t → caputoDeriv α a x t = f (x t)) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5⟩, fun h ↦ ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩⟩
+  ⟨fun h ↦ ⟨h.init, h.mapsTo, h.ac_on, h.rlIntegrable_deriv, h.caputoDeriv_eq⟩, fun h ↦ ⟨h.1,
+      h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩⟩
 
 @[simp, grind =]
 theorem isCaputoSolutionOn_iff {α a : ℝ} {I : Set ℝ} {Ω : Set E} {f : E → E} {x₀ : E}
@@ -125,7 +131,8 @@ theorem isVolterraCaputoSolutionOn_def (α a : ℝ) (I : Set ℝ) (Ω : Set E) (
     IsVolterraCaputoSolutionOn α a I Ω f x₀ x ↔
       ContinuousOn x I ∧ x a = x₀ ∧ MapsTo x I Ω ∧
         ∀ t ∈ I, a ≤ t → x t = x₀ + riemannLiouvilleIntegral α a (f ∘ x) t :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun h ↦ ⟨h.1, h.2.1, h.2.2.1, h.2.2.2⟩⟩
+  ⟨fun h ↦ ⟨h.continuousOn, h.init, h.mapsTo, h.volterra_eq⟩, fun h ↦ ⟨h.1, h.2.1, h.2.2.1,
+      h.2.2.2⟩⟩
 
 @[simp, grind =]
 theorem isVolterraCaputoSolutionOn_iff {α a : ℝ} {I : Set ℝ} {Ω : Set E} {f : E → E} {x₀ : E}
@@ -586,7 +593,7 @@ theorem IsVolterraCaputoSolutionOn.eqOn {α a : ℝ} {I : Set ℝ} {Ω : Set E} 
     have hgron := fractional_gronwall_rpow_mittagLeffler (β := α) (γ := α) (b := b) (c := 0)
       (w := (L : ℝ) / Real.Gamma α) (u := u) (g := fun _ ↦ (L : ℝ) / Real.Gamma α)
       hα hα le_rfl (fun s _ ↦ norm_nonneg _) (hu_cont.intervalIntegrable_of_Icc hb.le)
-      (fun _ _ ↦ div_nonneg L.2 hGα.le) (monotoneOn_const) hstep ⟨hb, le_rfl⟩ le_rfl
+      (fun _ _ ↦ div_nonneg L.val_nonneg hGα.le) (monotoneOn_const) hstep ⟨hb, le_rfl⟩ le_rfl
     simp only [zero_mul] at hgron
     have hu0 : u b = 0 := le_antisymm hgron (norm_nonneg _)
     have hxb : x T = y T := sub_eq_zero.mp (norm_eq_zero.mp (by simpa [u, b] using hu0))
@@ -805,7 +812,8 @@ theorem IsVolterraCaputoSolutionOn.norm_sub_le_rpow_sub {α a T : ℝ}
   have hGα : 0 < Real.Gamma α := Real.Gamma_pos_of_pos hα0
   let C_T : ℝ := M * Real.mittagLeffler α α ((L : ℝ) * (T - a) ^ α)
   have hml_pos : 0 < Real.mittagLeffler α α ((L : ℝ) * (T - a) ^ α) :=
-    Real.mittagLeffler_pos hα0 hα0 (mul_nonneg L.2 (Real.rpow_nonneg (sub_pos.mpr haT).le _))
+    Real.mittagLeffler_pos hα0 hα0
+      (mul_nonneg L.val_nonneg (Real.rpow_nonneg (sub_pos.mpr haT).le _))
   have hCT_nn : 0 ≤ C_T := mul_nonneg hM_nn hml_pos.le
   have hq_bound : ∀ δ : ℝ, 0 < δ → δ < T - a → ∀ r ∈ Ioc 0 (T - a - δ),
       ‖x (a + r + δ) - x (a + r)‖ / δ ≤ C_T * r ^ (α - 1) := by
@@ -967,15 +975,15 @@ theorem IsVolterraCaputoSolutionOn.norm_sub_le_rpow_sub {α a T : ℝ}
       (c := M / Real.Gamma α) (w := (L : ℝ) / Real.Gamma α) (u := q)
       (g := fun _ ↦ (L : ℝ) / Real.Gamma α) hα0 hα0 (div_nonneg hM_nn hGα.le)
       (fun s _ ↦ div_nonneg (norm_nonneg _) hδ.le) (hq_cont.intervalIntegrable_of_Icc hb.le)
-      (fun _ _ ↦ div_nonneg L.2 hGα.le) monotoneOn_const hq_step hr le_rfl
+      (fun _ _ ↦ div_nonneg L.val_nonneg hGα.le) monotoneOn_const hq_step hr le_rfl
     have hsimp1 : M / Real.Gamma α * Real.Gamma α = M := div_mul_cancel₀ M hGα.ne'
     have hsimp2 : (L : ℝ) / Real.Gamma α * Real.Gamma α = (L : ℝ) := div_mul_cancel₀ _ hGα.ne'
     rw [hsimp1, hsimp2] at hgron
     have hmono : Real.mittagLeffler α α ((L : ℝ) * r ^ α) ≤
         Real.mittagLeffler α α ((L : ℝ) * (T - a) ^ α) :=
-      mittagLeffler_mono_of_nonneg hα0 hα0 (mul_nonneg L.2 (Real.rpow_nonneg hr.1.le _))
+      mittagLeffler_mono_of_nonneg hα0 hα0 (mul_nonneg L.val_nonneg (Real.rpow_nonneg hr.1.le _))
         (mul_le_mul_of_nonneg_left
-          (Real.rpow_le_rpow hr.1.le (by linarith [hr.2, hδ]) hα0.le) L.2)
+          (Real.rpow_le_rpow hr.1.le (by linarith [hr.2, hδ]) hα0.le) L.val_nonneg)
     calc q r ≤ M * r ^ (α - 1) * Real.mittagLeffler α α ((L : ℝ) * r ^ α) := hgron
       _ ≤ M * r ^ (α - 1) * Real.mittagLeffler α α ((L : ℝ) * (T - a) ^ α) :=
           mul_le_mul_of_nonneg_left hmono (mul_nonneg hM_nn (Real.rpow_nonneg hr.1.le _))

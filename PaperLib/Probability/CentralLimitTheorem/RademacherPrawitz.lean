@@ -65,30 +65,35 @@ lower bounds for normalized finite Rademacher linear combinations under standard
 H. Prawitz, *Limits for a distribution, if the characteristic function is given in a finite
 domain*, Scandinavian Actuarial Journal 1972(2):138–154, 1972; S. J. Montgomery-Smith, *The
 distribution of Rademacher sums*, Proc. Amer. Math. Soc. 109(2):517–522, 1990:
-- `\label{prop:rademacher-prawitz-theta}`:
+-
   `ProbabilityTheory.prawitzTheta`, `ProbabilityTheory.prawitzTheta_mem_Ioo`,
   `ProbabilityTheory.prawitzTheta_mem_Icc`, `ProbabilityTheory.prawitzTheta_pos`,
   `ProbabilityTheory.pi_div_two_lt_prawitzTheta`, `ProbabilityTheory.prawitzTheta_lt_pi`,
   `ProbabilityTheory.prawitzTheta_spec`, `ProbabilityTheory.prawitzTheta_unique_Icc`.
-- `\label{def:rademacher-prawitz-envelopes}`:
+-
   `ProbabilityTheory.rademacherCharFunGap`, `ProbabilityTheory.rademacherCharFunGap_def`,
   `ProbabilityTheory.rademacherCharFunCap`, `ProbabilityTheory.rademacherCharFunCap_def`,
   `ProbabilityTheory.rademacherPrawitzBound`, `ProbabilityTheory.rademacherPrawitzBound_def`.
-- `\label{lem:rademacher-prawitz-product-bounds}`:
+-
   `ProbabilityTheory.abs_prod_cos_sub_exp_le_rademacherCharFunGap`,
   `ProbabilityTheory.abs_prod_cos_le_rademacherCharFunCap`.
-- `\label{thm:rademacher-prawitz-tail}`:
+-
   `ProbabilityTheory.antitoneOn_rademacherPrawitzBound`,
   `ProbabilityTheory.rademacherPrawitzBound_le_measureReal_Ioi`,
   `ProbabilityTheory.iIndepFun_boolSign_eval_uniformBoolCubeMeasure`,
   `ProbabilityTheory.map_boolSign_eval_uniformBoolCubeMeasure`,
   `ProbabilityTheory.rademacherPrawitzBound_le_uniformBoolCubeMeasure_real_Ioi`.
-- `\label{prop:rademacher-prawitz-sup-bounds}`:
+-
   `ProbabilityTheory.rademacherPrawitzBound_le_one`,
   `ProbabilityTheory.le_sSup_rademacherPrawitzBound_zero`.
-- `\label{prop:rademacher-prawitz-witnesses}`:
+-
   `ProbabilityTheory.uniformBoolCube_rademacherPrawitzBound_fin2_witness`,
   `ProbabilityTheory.not_rademacherPrawitzBound_le_of_lt_max_weight`.
+
+## References
+
+* Vojtěch Dvořák, Ohad Klein, *Probability Mass of Rademacher Sums Beyond One Standard
+  Deviation*, arXiv:2104.10005 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -120,7 +125,7 @@ private lemma prawitz_phi_eval_lo :
     0 < Real.exp (-(177808 / 100000 : ℝ) ^ 2 / 2) + Real.cos (177808 / 100000 : ℝ) := by
   have h1 : Real.exp (-(177808 / 100000 : ℝ) ^ 2 / 2) =
       Real.exp (-((177808 / 100000 : ℝ) ^ 2 / 4)) ^ 2 := by
-    rw [← Real.exp_nat_mul]; congr 1; ring
+    rw [← exp_natCast_mul]; congr 1; ring
   have h2 : Real.cos (177808 / 100000 : ℝ) =
       2 * Real.cos (177808 / 200000 : ℝ) ^ 2 - 1 := by
     rw [show (177808 / 100000 : ℝ) = 2 * (177808 / 200000 : ℝ) by norm_num, Real.cos_two_mul]
@@ -154,7 +159,7 @@ private lemma prawitz_phi_eval_hi :
     Real.exp (-(177809 / 100000 : ℝ) ^ 2 / 2) + Real.cos (177809 / 100000 : ℝ) < 0 := by
   have h1 : Real.exp (-(177809 / 100000 : ℝ) ^ 2 / 2) =
       Real.exp (-((177809 / 100000 : ℝ) ^ 2 / 4)) ^ 2 := by
-    rw [← Real.exp_nat_mul]; congr 1; ring
+    rw [← exp_natCast_mul]; congr 1; ring
   have h2 : Real.cos (177809 / 100000 : ℝ) =
       2 * Real.cos (177809 / 200000 : ℝ) ^ 2 - 1 := by
     rw [show (177809 / 100000 : ℝ) = 2 * (177809 / 200000 : ℝ) by norm_num, Real.cos_two_mul]

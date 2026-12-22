@@ -14,7 +14,6 @@ public import Mathlib.Topology.MetricSpace.Bounded
 public import TauCeti.Data.Finsupp.Weight
 public import TauCeti.RingTheory.MvPolynomial.Initial.Weight
 
-import Mathlib.Analysis.Normed.Affine.AsymptoticCone
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import Mathlib.Tactic.Linarith
@@ -22,7 +21,12 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import TauCeti.Analysis.MvPolynomial.Jacobian
 import TauCeti.RingTheory.MvPolynomial.Finrank
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 
 /-!
@@ -81,6 +85,11 @@ characterizations of `asymptoticCone ℝ K` in finite-dimensional real normed sp
 - `Multiobjective.mem_asymptoticCone_iff_exists_seq`,
   `Multiobjective.exists_unit_asymptotic_dir_of_not_isBounded`,
   `Multiobjective.isBounded_iff_asymptoticCone_eq_singleton_zero`.
+
+## References
+
+* Danyang Liu, Rong Hu, Yaping Fang, *Solvability of a Regular Polynomial Vector Optimization
+  Problem without Convexity*, arXiv:2101.03739 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -511,7 +520,7 @@ theorem toPolyₗ_apply (p : BoundedDegreePoly σ d) : toPolyₗ σ d p = p.toPo
 noncomputable def equivRestrictTotalDegree (σ : Type*) (d : ℕ) :
     BoundedDegreePoly σ d ≃ₗ[ℝ] restrictTotalDegree σ ℝ d where
   toFun p := ⟨p.toPoly, (mem_restrictTotalDegree σ d p.toPoly).mpr p.totalDegree_le⟩
-  invFun p := ⟨p.1, (mem_restrictTotalDegree σ d p.1).mp p.2⟩
+  invFun p := ⟨p.val, (mem_restrictTotalDegree σ d p.val).mp p.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -525,7 +534,7 @@ theorem coe_equivRestrictTotalDegree_apply (p : BoundedDegreePoly σ d) :
 /-- Underlying polynomial of `equivRestrictTotalDegree.symm`. -/
 @[simp]
 theorem toPoly_equivRestrictTotalDegree_symm (p : restrictTotalDegree σ ℝ d) :
-    ((equivRestrictTotalDegree σ d).symm p).toPoly = p.1 := rfl
+    ((equivRestrictTotalDegree σ d).symm p).toPoly = p.val := rfl
 
 /-- When `p : BoundedDegreePoly σ d` has `p.toPoly.totalDegree = d`, its recession polynomial is its
 degree-`d` homogeneous component. -/
@@ -547,11 +556,11 @@ noncomputable scoped instance instFintypeDegreeLe {σ : Type*} [Finite σ] (d : 
 `EuclideanSpace ℝ {m : σ →₀ ℕ // m.degree ≤ d}`. -/
 noncomputable def coeffLinearEquiv (σ : Type*) [Fintype σ] (d : ℕ) :
     BoundedDegreePoly σ d ≃ₗ[ℝ] EuclideanSpace ℝ {m : σ →₀ ℕ // m.degree ≤ d} where
-  toFun p := WithLp.toLp 2 fun m ↦ p.toPoly.coeff m.1
-  invFun c := ⟨∑ m : {m : σ →₀ ℕ // m.degree ≤ d}, monomial m.1 (c m), by
+  toFun p := WithLp.toLp 2 fun m ↦ p.toPoly.coeff m.val
+  invFun c := ⟨∑ m : {m : σ →₀ ℕ // m.degree ≤ d}, monomial m.val (c m), by
     refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun m _ ↦ ?_)
-    exact (totalDegree_monomial_le m.1 (c m)).trans
-      (by simpa [Finsupp.sum, Finsupp.degree_apply] using m.2)⟩
+    exact (totalDegree_monomial_le m.val (c m)).trans
+      (by simpa [Finsupp.sum, Finsupp.degree_apply] using m.property)⟩
   map_add' p q := by ext m; simp
   map_smul' a p := by ext m; simp
   left_inv p := by
@@ -562,7 +571,7 @@ noncomputable def coeffLinearEquiv (σ : Type*) [Fintype σ] (d : ℕ) :
     · rw [Finset.sum_eq_single (⟨a, ha⟩ : {m : σ →₀ ℕ // m.degree ≤ d})]
       · simp
       · intro m _ hm
-        rw [coeff_monomial, ite_eq_right (fun h ↦ hm (Subtype.ext h))]
+        rw [coeff_monomial, ite_eq_right (fun h ↦ hm (Subtype.ext h.symm))]
       · intro h; exact absurd (Finset.mem_univ (⟨a, ha⟩ : {m : σ →₀ ℕ // m.degree ≤ d})) h
     · have hzero : p.toPoly.coeff a = 0 := by
         apply coeff_eq_zero_of_totalDegree_lt
@@ -570,7 +579,7 @@ noncomputable def coeffLinearEquiv (σ : Type*) [Fintype σ] (d : ℕ) :
         exact p.totalDegree_le.trans_lt (lt_of_not_ge ha)
       rw [hzero]
       refine Finset.sum_eq_zero fun m _ ↦ ?_
-      rw [coeff_monomial, ite_eq_right (fun (h : m.1 = a) ↦ ha (h ▸ m.2))]
+      rw [coeff_monomial, ite_eq_right (fun (h : a = m.val) ↦ ha (h.symm ▸ m.property))]
   right_inv c := by
     classical
     ext m
@@ -578,7 +587,7 @@ noncomputable def coeffLinearEquiv (σ : Type*) [Fintype σ] (d : ℕ) :
     rw [Finset.sum_eq_single m]
     · simp
     · intro m' _ hm'
-      rw [coeff_monomial, ite_eq_right (fun h ↦ hm' (Subtype.ext h))]
+      rw [coeff_monomial, ite_eq_right (fun h ↦ hm' (Subtype.ext h.symm))]
     · intro h; exact absurd (Finset.mem_univ m) h
 
 section EuclideanInstances
@@ -588,7 +597,7 @@ variable {σ : Type*} [Fintype σ] {d : ℕ}
 /-- Coordinate evaluation of `BoundedDegreePoly.coeffLinearEquiv`. -/
 @[simp]
 theorem coeffLinearEquiv_apply (p : BoundedDegreePoly σ d) (m : {m : σ →₀ ℕ // m.degree ≤ d}) :
-    coeffLinearEquiv σ d p m = p.toPoly.coeff m.1 := rfl
+    coeffLinearEquiv σ d p m = p.toPoly.coeff m.val := rfl
 
 /-- Euclidean `ℓ₂` normed additive group structure on `BoundedDegreePoly σ d`. -/
 noncomputable instance instNormedAddCommGroup :
@@ -645,18 +654,19 @@ variable {σ : Type*} [Fintype σ] {d : ℕ}
 @[simp]
 theorem coeffEuclideanEquiv_apply (p : BoundedDegreePoly σ d)
     (m : {m : σ →₀ ℕ // m.degree ≤ d}) :
-    coeffEuclideanEquiv σ d p m = p.toPoly.coeff m.1 := rfl
+    coeffEuclideanEquiv σ d p m = p.toPoly.coeff m.val := rfl
 
 /-- The `ℓ₂` coefficient norm formula on `BoundedDegreePoly σ d`. -/
 theorem norm_eq_sqrt_sum_sq (p : BoundedDegreePoly σ d) :
-    ‖p‖ = Real.sqrt (∑ m : {m : σ →₀ ℕ // m.degree ≤ d}, (p.toPoly.coeff m.1) ^ 2) := by
+    ‖p‖ = Real.sqrt (∑ m : {m : σ →₀ ℕ // m.degree ≤ d}, (p.toPoly.coeff m.val) ^ 2) := by
   change ‖coeffLinearEquiv σ d p‖ = _
   rw [EuclideanSpace.norm_eq]
   simp only [coeffLinearEquiv_apply, Real.norm_eq_abs, sq_abs]
 
 /-- The `ℓ₂` coefficient inner product formula on `BoundedDegreePoly σ d`. -/
 theorem inner_eq_sum (p q : BoundedDegreePoly σ d) :
-    inner ℝ p q = ∑ m : {m : σ →₀ ℕ // m.degree ≤ d}, p.toPoly.coeff m.1 * q.toPoly.coeff m.1 := by
+    inner ℝ p q = ∑ m : {m : σ →₀ ℕ // m.degree ≤
+      d}, p.toPoly.coeff m.val * q.toPoly.coeff m.val := by
   change inner ℝ (coeffLinearEquiv σ d p) (coeffLinearEquiv σ d q) = _
   rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
@@ -696,8 +706,8 @@ theorem tendsto_iff_coeff {α : Type*} {l : Filter α} {pSeq : α → BoundedDeg
         (EuclideanSpace.equiv {m : σ →₀ ℕ // m.degree ≤ d} ℝ).toHomeomorph
     rw [hhomeo.isEmbedding.tendsto_nhds_iff, tendsto_pi_nhds]
     intro m
-    change Tendsto (fun k ↦ (pSeq k).toPoly.coeff m.1) l (𝓝 (p.toPoly.coeff m.1))
-    exact hcoeff m.1
+    change Tendsto (fun k ↦ (pSeq k).toPoly.coeff m.val) l (𝓝 (p.toPoly.coeff m.val))
+    exact hcoeff m.val
 
 /-- Evaluation `(p, x) ↦ eval x p.toPoly` is jointly continuous on
 `BoundedDegreePoly σ d × (σ → ℝ)`. -/
@@ -721,7 +731,7 @@ theorem isOpen_totalDegree_eq :
     rw [huniv]
     exact isOpen_univ
   · have hUnion : {p : BoundedDegreePoly σ d | p.toPoly.totalDegree = d} =
-        ⋃ m : {m : σ →₀ ℕ // m.degree = d}, {p | p.toPoly.coeff m.1 ≠ 0} := by
+        ⋃ m : {m : σ →₀ ℕ // m.degree = d}, {p | p.toPoly.coeff m.val ≠ 0} := by
       ext p
       simp only [Set.mem_ofPred_eq, Set.mem_iUnion]
       constructor
@@ -744,7 +754,7 @@ theorem isOpen_totalDegree_eq :
         exact hm_deg ▸ hle
     rw [hUnion]
     refine isOpen_iUnion fun m ↦ ?_
-    exact isOpen_ne.preimage (continuous_coeff m.1)
+    exact isOpen_ne.preimage (continuous_coeff m.val)
 
 end EuclideanAPI
 
@@ -933,10 +943,26 @@ theorem isBounded_iff_asymptoticCone_eq_singleton_zero {E : Type*} [NormedAddCom
     Bornology.IsBounded K ↔ asymptoticCone ℝ K = {0} := by
   constructor
   · intro hKbdd
-    exact Set.Subset.antisymm (asymptoticCone_subset_singleton_of_bounded hKbdd)
+    refine Set.Subset.antisymm (fun v hv ↦ ?_)
       (Set.singleton_subset_iff.mpr (zero_mem_asymptoticCone.mpr hKne))
+    rw [Set.mem_singleton_iff, ← norm_eq_zero]
+    obtain ⟨t, x, ht_pos, ht_top, hxK, hxt⟩ := mem_asymptoticCone_iff_exists_seq.mp hv
+    obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.mp hKbdd
+    have hnorm_tend : Tendsto (fun k ↦ ‖(t k)⁻¹ • x k‖) atTop (𝓝 ‖v‖) := hxt.norm
+    have hzero_tend : Tendsto (fun k ↦ (t k)⁻¹ * max C 0) atTop (𝓝 0) := by
+      simpa using (tendsto_inv_atTop_zero.comp ht_top).mul_const (max C 0)
+    have hle : ∀ k, ‖(t k)⁻¹ • x k‖ ≤ (t k)⁻¹ * max C 0 := fun k ↦ by
+      rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr (ht_pos k))]
+      exact mul_le_mul_of_nonneg_left ((hC (x k) (hxK k)).trans (le_max_left C 0))
+        (inv_pos.mpr (ht_pos k)).le
+    exact tendsto_nhds_unique hnorm_tend
+      (squeeze_zero (fun _ ↦ norm_nonneg _) hle hzero_tend)
   · intro hasy
-    exact isBounded_iff_asymptoticCone_subset_singleton.mpr hasy.subset
+    by_contra hnot
+    obtain ⟨_, v, _, _, _, hv_cone, hv_norm, _⟩ := exists_unit_asymptotic_dir_of_not_isBounded hnot
+    rw [hasy, Set.mem_singleton_iff] at hv_cone
+    rw [hv_cone, norm_zero] at hv_norm
+    norm_num at hv_norm
 
 end AsymptoticConeSeq
 

@@ -78,6 +78,8 @@ $t$-matchings with their covering co-$t$-matching duals.
   National Bureau of Standards, Section B 69B (1965), 125–130, doi:10.6028/jres.069b.013.
 - W. T. Tutte, *The factors of graphs*, Canadian Journal of Mathematics 4 (1952), 314–328,
   doi:10.4153/cjm-1952-028-2.
+* Katarzyna Paluch, Mateusz Wasylkiewicz, *Clique-free t-matchings in degree-bounded graphs*,
+  arXiv:2405.00429 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -435,21 +437,21 @@ noncomputable def toSubgraphCoeIso (H : EquipartiteSubgraph G p q) :
   classical
   have eClasses : H.classes ≃ Fin p :=
     (Finset.equivFinOfCardEq H.card_classes)
-  have eVert : ∀ c : H.classes, c.1 ≃ Fin q := fun c ↦
-    Finset.equivFinOfCardEq (H.card_mem c.1 c.2)
+  have eVert : ∀ c : H.classes, c.val ≃ Fin q := fun c ↦
+    Finset.equivFinOfCardEq (H.card_mem c.val c.property)
   let invFun : Fin p × Fin q → H.toSubgraph.verts := fun ⟨i, j⟩ ↦
     let c := eClasses.symm i
     let u := (eVert c).symm j
-    ⟨u.1, mem_verts_of_mem c.2 u.2⟩
+    ⟨u.val, mem_verts_of_mem c.property u.property⟩
   have hbij : Function.Bijective invFun := by
     refine ⟨?_, ?_⟩
     · rintro ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ heq
       have hval : ((eVert (eClasses.symm i₁)).symm j₁ : V) =
           ((eVert (eClasses.symm i₂)).symm j₂ : V) := congrArg Subtype.val heq
       have hc : eClasses.symm i₁ = eClasses.symm i₂ := Subtype.ext <|
-        H.eq_of_mem_classes (eClasses.symm i₁).2 (eClasses.symm i₂).2
-          ((eVert (eClasses.symm i₁)).symm j₁).2
-          (hval ▸ ((eVert (eClasses.symm i₂)).symm j₂).2)
+        H.eq_of_mem_classes (eClasses.symm i₁).property (eClasses.symm i₂).property
+          ((eVert (eClasses.symm i₁)).symm j₁).property
+          (hval ▸ ((eVert (eClasses.symm i₂)).symm j₂).property)
       have hi : i₁ = i₂ := eClasses.symm.injective hc
       subst hi
       have hu : (eVert (eClasses.symm i₁)).symm j₁ = (eVert (eClasses.symm i₁)).symm j₂ :=
@@ -470,7 +472,7 @@ noncomputable def toSubgraphCoeIso (H : EquipartiteSubgraph G p q) :
   have h2 : eqv (invFun (i₂, j₂)) = (i₂, j₂) :=
     (Equiv.ofBijective invFun hbij).symm_apply_apply (i₂, j₂)
   rw [h1, h2, completeEquipartiteGraph_adj]
-  change i₁ ≠ i₂ ↔ H.toSubgraph.Adj (invFun (i₁, j₁)).1 (invFun (i₂, j₂)).1
+  change i₁ ≠ i₂ ↔ H.toSubgraph.Adj (invFun (i₁, j₁)).val (invFun (i₂, j₂)).val
   rw [toSubgraph_adj]
   let c₁ := eClasses.symm i₁
   let c₂ := eClasses.symm i₂
@@ -478,11 +480,11 @@ noncomputable def toSubgraphCoeIso (H : EquipartiteSubgraph G p q) :
   let u₂ := (eVert c₂).symm j₂
   constructor
   · intro hi
-    have hne : c₁.1 ≠ c₂.1 := fun h ↦ hi (eClasses.symm.injective (Subtype.ext h))
-    exact ⟨c₁.1, c₁.2, c₂.1, c₂.2, hne, u₁.2, u₂.2⟩
+    have hne : c₁.val ≠ c₂.val := fun h ↦ hi (eClasses.symm.injective (Subtype.ext h))
+    exact ⟨c₁.val, c₁.property, c₂.val, c₂.property, hne, u₁.property, u₂.property⟩
   · rintro ⟨d₁, hd₁, d₂, hd₂, hne, hu₁, hu₂⟩ hi
-    have h1 : c₁.1 = d₁ := H.eq_of_mem_classes c₁.2 hd₁ u₁.2 hu₁
-    have h2 : c₂.1 = d₂ := H.eq_of_mem_classes c₂.2 hd₂ u₂.2 hu₂
+    have h1 : c₁.val = d₁ := H.eq_of_mem_classes c₁.property hd₁ u₁.property hu₁
+    have h2 : c₂.val = d₂ := H.eq_of_mem_classes c₂.property hd₂ u₂.property hu₂
     have hc12 : c₁ = c₂ := congrArg eClasses.symm hi
     exact hne (h1.symm.trans ((congrArg Subtype.val hc12).trans h2))
 
@@ -501,10 +503,10 @@ def cliqueEquiv {t : ℕ} (ht : 1 ≤ t) :
       exact huv (hu₁.trans hv₂.symm)
     exact H.adj_of_ne c₁ hc₁ c₂ hc₂ hne u hu₁ v hv₂⟩
   invFun S :=
-    { classes := S.1.map ⟨singleton, Finset.singleton_injective⟩
+    { classes := S.val.map ⟨singleton, Finset.singleton_injective⟩
       two_le := Nat.succ_le_succ ht
       one_le := le_rfl
-      card_classes := (Finset.card_map _).trans S.2.card_eq
+      card_classes := (Finset.card_map _).trans S.property.card_eq
       card_mem := by
         intro c hc
         rw [Finset.mem_map] at hc
@@ -523,7 +525,7 @@ def cliqueEquiv {t : ℕ} (ht : 1 ≤ t) :
         obtain ⟨v', hv', rfl⟩ := hc₂
         rw [Finset.mem_singleton] at hu hv
         subst hu; subst hv
-        exact S.2.isClique hu' hv' fun huv ↦ hne (congrArg singleton huv) }
+        exact S.property.isClique hu' hv' fun huv ↦ hne (congrArg singleton huv) }
   left_inv H := by
     ext c
     simp only [Finset.mem_map, Function.Embedding.coeFn_mk, mem_verts]
@@ -549,20 +551,20 @@ def cliqueEquiv {t : ℕ} (ht : 1 ≤ t) :
 /-- The underlying vertex finset of `H.cliqueEquiv ht` is `H.verts`. -/
 @[simp]
 theorem cliqueEquiv_apply_coe {t : ℕ} (ht : 1 ≤ t) (H : EquipartiteSubgraph G (t + 1) 1) :
-    ((H.cliqueEquiv ht).1 : Finset V) = H.verts := by rfl
+    ((H.cliqueEquiv ht).val : Finset V) = H.verts := by rfl
 
 /-- The vertex finset of `(cliqueEquiv ht).symm S` is `S.1`. -/
 @[simp]
 theorem cliqueEquiv_symm_verts {t : ℕ} (ht : 1 ≤ t)
     (S : {S : Finset V // G.IsNClique (t + 1) S}) :
-    ((cliqueEquiv ht (G := G)).symm S).verts = S.1 :=
+    ((cliqueEquiv ht (G := G)).symm S).verts = S.val :=
   Subtype.ext_iff.mp ((cliqueEquiv ht (G := G)).right_inv S)
 
 /-- An edge `s(u, v)` belongs to `H.edges` for `H : EquipartiteSubgraph G (t + 1) 1` if and only
 if `u` and `v` are distinct vertices in `(H.cliqueEquiv ht).1`. -/
 theorem mem_edges_cliqueEquiv_iff {t : ℕ} (ht : 1 ≤ t) [DecidableEq V]
     (H : EquipartiteSubgraph G (t + 1) 1) (u v : V) :
-    s(u, v) ∈ H.edges ↔ u ∈ (H.cliqueEquiv ht).1 ∧ v ∈ (H.cliqueEquiv ht).1 ∧ u ≠ v := by
+    s(u, v) ∈ H.edges ↔ u ∈ (H.cliqueEquiv ht).val ∧ v ∈ (H.cliqueEquiv ht).val ∧ u ≠ v := by
   rw [cliqueEquiv_apply_coe, mk_mem_edges]
   constructor
   · rintro ⟨c₁, hc₁, c₂, hc₂, hne, hu, hv⟩
@@ -1098,7 +1100,7 @@ theorem isCliqueFreeTMatching_iff_isPartiteFreeTMatching {G : SimpleGraph V} [De
   · intro h H
     rw [Finset.subset_iff]
     intro hsub
-    apply h (H.cliqueEquiv ht).1 (H.cliqueEquiv ht).2
+    apply h (H.cliqueEquiv ht).val (H.cliqueEquiv ht).property
     intro u hu v hv huv
     exact hsub ((H.mem_edges_cliqueEquiv_iff ht u v).mpr ⟨hu, hv, huv⟩)
   · intro h S hS hall
@@ -1122,7 +1124,7 @@ theorem isCliqueCoveringCoTMatching_iff_isPartiteCoveringCoTMatching {G : Simple
   refine and_congr_right fun _ ↦ ?_
   constructor
   · intro h H
-    obtain ⟨u, hu, v, hv, huv, hmem⟩ := h (H.cliqueEquiv ht).1 (H.cliqueEquiv ht).2
+    obtain ⟨u, hu, v, hv, huv, hmem⟩ := h (H.cliqueEquiv ht).val (H.cliqueEquiv ht).property
     exact ⟨s(u, v), (H.mem_edges_cliqueEquiv_iff ht u v).mpr ⟨hu, hv, huv⟩, hmem⟩
   · intro h S hS
     let H := (EquipartiteSubgraph.cliqueEquiv ht (G := G)).symm ⟨S, hS⟩

@@ -558,8 +558,8 @@ theorem exists_tsum_discreteGrandMaximalENorm_rpow_le (n : ℕ) {p : ℝ} (hp₀
     ⨆ φ : {φ : EuclideanSpace ℝ (Fin n) → ℝ // IsGrandMaxTestFunc n N φ},
       ⨆ t : {t : ℝ // 1 ≤ t},
         ‖∑' j : Fin n → ℤ,
-          ((t.1 ^ (-(n : ℝ)) *
-            φ.1 (t.1⁻¹ • MeasureTheory.latticeToEuclid (j₀ - j)) : ℝ) : ℂ) * bLow b j‖ₑ
+          ((t.val ^ (-(n : ℝ)) *
+            φ.val (t.val⁻¹ • MeasureTheory.latticeToEuclid (j₀ - j)) : ℝ) : ℂ) * bLow b j‖ₑ
   let ErrTerm : (Fin n → ℤ) → ℝ≥0∞ := fun j₀ ↦
     ENNReal.ofReal (C_err ^ p) * ∑' k : Fin n → ℤ,
       ‖bLow b k‖ₑ ^ p * ENNReal.ofReal ((1 + MeasureTheory.latticeNorm (j₀ - k)) ^
@@ -577,18 +577,18 @@ theorem exists_tsum_discreteGrandMaximalENorm_rpow_le (n : ℕ) {p : ℝ} (hp₀
             ‖bLow b k‖ₑ * ENNReal.ofReal ((1 + MeasureTheory.latticeNorm (j₀ - k)) ^
               (-((n + N : ℕ) : ℝ))) := by
       refine iSup_le fun φ ↦ iSup_le fun t ↦ ?_
-      have ht_pos : 0 < t.1 := by linarith [t.2]
-      have hφ' := isGrandMaxTestFunc_iff.mp φ.2
-      have hφ_bdd : ∀ v, |φ.1 v| ≤ 1 := fun v ↦ by
+      have ht_pos : 0 < t.val := by linarith [t.property]
+      have hφ' := isGrandMaxTestFunc_iff.mp φ.property
+      have hφ_bdd : ∀ v, |φ.val v| ≤ 1 := fun v ↦ by
         have h0 := hφ'.2.2 0 (Nat.zero_le N) v
         simpa [norm_iteratedFDeriv_zero, Real.norm_eq_abs] using h0
-      let φ_t : EuclideanSpace ℝ (Fin n) → ℝ := fun z ↦ t.1 ^ (-(n : ℝ)) * φ.1 (t.1⁻¹ • z)
+      let φ_t : EuclideanSpace ℝ (Fin n) → ℝ := fun z ↦ t.val ^ (-(n : ℝ)) * φ.val (t.val⁻¹ • z)
       have hφt_bdd : ∀ z, |φ_t z| ≤ 1 := fun z ↦ by
         dsimp only [φ_t]
         rw [abs_mul, abs_of_pos (Real.rpow_pos_of_pos ht_pos _)]
-        have htn : t.1 ^ (-(n : ℝ)) ≤ 1 :=
-          Real.rpow_le_one_of_one_le_of_nonpos t.2 (neg_nonpos.mpr (Nat.cast_nonneg n))
-        nlinarith [hφ_bdd (t.1⁻¹ • z), abs_nonneg (φ.1 (t.1⁻¹ • z))]
+        have htn : t.val ^ (-(n : ℝ)) ≤ 1 :=
+          Real.rpow_le_one_of_one_le_of_nonpos t.property (neg_nonpos.mpr (Nat.cast_nonneg n))
+        nlinarith [hφ_bdd (t.val⁻¹ • z), abs_nonneg (φ.val (t.val⁻¹ • z))]
       -- Rewrite ∫ y, φ_t(j₀ - y) * F(y) as ∑'_k (φ_t * η̌)(j₀ - k) * bLow b k
       have hcont_conv : (∫ y : EuclideanSpace ℝ (Fin n),
             (φ_t (MeasureTheory.latticeToEuclid j₀ - y) : ℂ) * F y) =
@@ -625,7 +625,7 @@ theorem exists_tsum_discreteGrandMaximalENorm_rpow_le (n : ℕ) {p : ℝ} (hp₀
           congr 2; simp only [MeasureTheory.latticeToEuclid_sub]; abel_nf
         · intro k
           have hcont_φt : Continuous φ_t :=
-            continuous_const.mul (hφ'.1.continuous.comp (continuous_const_smul t.1⁻¹))
+            continuous_const.mul (hφ'.1.continuous.comp (continuous_const_smul t.val⁻¹))
           exact (Complex.continuous_ofReal.comp
             (hcont_φt.comp (continuous_const.sub continuous_id))).aestronglyMeasurable.mul
             (aestronglyMeasurable_const.mul
@@ -683,7 +683,7 @@ theorem exists_tsum_discreteGrandMaximalENorm_rpow_le (n : ℕ) {p : ℝ} (hp₀
         refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun k ↦ ?_)
           (hlow_l1.mul_left C_err)
         rw [norm_mul]
-        have h1 := herr φ.1 φ.2 t.1 t.2 (j₀ - k)
+        have h1 := herr φ.val φ.property t.val t.property (j₀ - k)
         have h2 : (1 + MeasureTheory.latticeNorm (j₀ - k)) ^ (-((n + N : ℕ) : ℝ)) ≤ 1 :=
           Real.rpow_le_one_of_one_le_of_nonpos
             (by linarith [MeasureTheory.latticeNorm_nonneg (j₀ - k)])
@@ -706,17 +706,19 @@ theorem exists_tsum_discreteGrandMaximalENorm_rpow_le (n : ℕ) {p : ℝ} (hp₀
       refine (eNorm_sub_le).trans (add_le_add ?_ ?_)
       · -- Bound ‖∫ φ_t(j₀ - y) F(y)‖ₑ via shift-rescaled test function ψ ∈ 𝓕_N at x
         let ψ : EuclideanSpace ℝ (Fin n) → ℝ := fun v ↦
-          A ^ (-(N : ℝ)) * φ.1 (A • v + t.1⁻¹ • (MeasureTheory.latticeToEuclid j₀ - x))
+          A ^ (-(N : ℝ)) * φ.val (A • v + t.val⁻¹ • (MeasureTheory.latticeToEuclid j₀ - x))
         have hψ : IsGrandMaxTestFunc n N ψ :=
-          isGrandMaxTestFunc_shift_rescale φ.2 t.2 (norm_sub_le_sqrt_of_mem_latticeUnitCube hx)
-        let s : ℝ := A * t.1
+          isGrandMaxTestFunc_shift_rescale φ.property t.property
+            (norm_sub_le_sqrt_of_mem_latticeUnitCube hx)
+        let s : ℝ := A * t.val
         have hs_pos : 0 < s := mul_pos hA_pos ht_pos
         have hscale : ∀ y : EuclideanSpace ℝ (Fin n),
             φ_t (MeasureTheory.latticeToEuclid j₀ - y) =
               A ^ ((n + N : ℕ) : ℝ) * (s ^ (-(n : ℝ)) * ψ (s⁻¹ • (x - y))) := fun y ↦ by
           dsimp only [φ_t, ψ, s]
-          have harg : A • ((A * t.1)⁻¹ • (x - y)) + t.1⁻¹ • (MeasureTheory.latticeToEuclid j₀ - x) =
-              t.1⁻¹ • (MeasureTheory.latticeToEuclid j₀ - y) := by
+          have harg : A • ((A * t.val)⁻¹ • (x - y)) +
+              t.val⁻¹ • (MeasureTheory.latticeToEuclid j₀ - x) =
+              t.val⁻¹ • (MeasureTheory.latticeToEuclid j₀ - y) := by
             rw [mul_inv, smul_smul, ← mul_assoc, mul_inv_cancel₀ hA_pos.ne', one_mul, ← smul_add]
             congr 1; abel
           rw [harg, Real.mul_rpow hA_pos.le ht_pos.le]
@@ -725,12 +727,14 @@ theorem exists_tsum_discreteGrandMaximalENorm_rpow_le (n : ℕ) {p : ℝ} (hp₀
             have : ((n + N : ℕ) : ℝ) + (-(n : ℝ) + -(N : ℝ)) = 0 := by push_cast; ring
             rw [this, Real.rpow_zero]
           calc
-            t.1 ^ (-(n : ℝ)) * φ.1 (t.1⁻¹ • (MeasureTheory.latticeToEuclid j₀ - y))
+            t.val ^ (-(n : ℝ)) * φ.val (t.val⁻¹ • (MeasureTheory.latticeToEuclid j₀ - y))
               = (A ^ ((n + N : ℕ) : ℝ) * (A ^ (-(n : ℝ)) * A ^ (-(N : ℝ)))) *
-                  (t.1 ^ (-(n : ℝ)) * φ.1 (t.1⁻¹ • (MeasureTheory.latticeToEuclid j₀ - y))) := by
+                  (t.val ^ (-(n : ℝ)) *
+                    φ.val (t.val⁻¹ • (MeasureTheory.latticeToEuclid j₀ - y))) := by
                 rw [hApow, one_mul]
-            _ = A ^ ((n + N : ℕ) : ℝ) * (A ^ (-(n : ℝ)) * t.1 ^ (-(n : ℝ)) *
-                  (A ^ (-(N : ℝ)) * φ.1 (t.1⁻¹ • (MeasureTheory.latticeToEuclid j₀ - y)))) := by
+            _ = A ^ ((n + N : ℕ) : ℝ) * (A ^ (-(n : ℝ)) * t.val ^ (-(n : ℝ)) *
+                  (A ^ (-(N : ℝ)) *
+                    φ.val (t.val⁻¹ • (MeasureTheory.latticeToEuclid j₀ - y)))) := by
                 ring
         have hint_eq : (∫ y : EuclideanSpace ℝ (Fin n),
               (φ_t (MeasureTheory.latticeToEuclid j₀ - y) : ℂ) * F y) =
@@ -759,7 +763,7 @@ theorem exists_tsum_discreteGrandMaximalENorm_rpow_le (n : ℕ) {p : ℝ} (hp₀
                 ‖bLow b k‖ₑ * ENNReal.ofReal ‖E_ker (j₀ - k)‖
                   ≤ ‖bLow b k‖ₑ * ENNReal.ofReal (C_err *
                       (1 + MeasureTheory.latticeNorm (j₀ - k)) ^ (-((n + N : ℕ) : ℝ))) := by
-                    gcongr; exact herr φ.1 φ.2 t.1 t.2 (j₀ - k)
+                    gcongr; exact herr φ.val φ.property t.val t.property (j₀ - k)
                 _ = ENNReal.ofReal C_err * (‖bLow b k‖ₑ *
                       ENNReal.ofReal ((1 + MeasureTheory.latticeNorm (j₀ - k)) ^
                         (-((n + N : ℕ) : ℝ)))) := by

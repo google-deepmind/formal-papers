@@ -39,6 +39,11 @@ a heavy-tailed Borel–Cantelli sharpness witness.
   `TauCeti.Probability.ae_tendsto_eval_renewalCountNat_div`,
   `TauCeti.Probability.ae_tendsto_sum_range_renewalCountNat_div`
 * `ProbabilityTheory.exists_not_ae_tendsto_div_nat_zero_nonintegrable_witness`
+
+## References
+
+* Svante Janson, *On a central limit theorem in renewal theory*, arXiv:2305.13229 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,7 +69,7 @@ theorem UniformIntegrable.of_le_add_nonneg {α ι : Type*} [MeasurableSpace α] 
       abs_of_nonneg (add_nonneg (abs_nonneg (g i ω)) (abs_nonneg (h i ω)))]
     exact ENNReal.ofReal_le_ofReal (hle.trans (add_le_add (le_abs_self _) (le_abs_self _)))
   have habs : ∀ {u : ι → α → ℝ}, UniformIntegrable u 1 μ → UnifIntegrable (fun i ω ↦ |u i ω|) 1 μ :=
-    fun hu ↦ hu.1.ae_mono (fun i ↦ (hu.aestronglyMeasurable i).norm) fun _ ↦
+    fun hu ↦ hu.unifIntegrable.ae_mono (fun i ↦ (hu.aestronglyMeasurable i).norm) fun _ ↦
       ae_of_all _ fun _ ↦ by simp [Real.eNorm_eq_ofReal_abs]
   refine ⟨((habs hg).add (habs hh)).ae_mono hf_meas hdom,
     (iSup_le fun i ↦ ?_).trans_lt (ENNReal.add_lt_top.2 ⟨hg.iSup_eLpNorm_lt, hh.iSup_eLpNorm_lt⟩)⟩
@@ -306,8 +311,9 @@ private lemma integrable_renewalCountNat_succ_rpow (hT : ∀ n, Measurable (T n)
       ENNReal.ofReal_ne_top).add (memLp_const (1 : ℝ))).ae_eq <|
       (ae_natCast_renewalCountNat hi hd hzero).mono fun _ hω ↦ by simp [← hω t]
   have hq_int : Integrable (fun ω ↦ (((renewalCountNat T t ω + 1 : ℕ) : ℝ)) ^ q) P := by
-    have h1 := hmem.norm_rpow_div (ENNReal.ofReal q)
-    rw [ENNReal.div_self (ENNReal.ofReal_pos.mpr (by linarith)).ne' ENNReal.ofReal_ne_top,
+    have hq_ne : ENNReal.ofReal q ≠ 0 := (ENNReal.ofReal_pos.mpr (by linarith)).ne'
+    have h1 := hmem.norm_rpow_div (q := ENNReal.ofReal q) (Or.inl hq_ne) ENNReal.ofReal_ne_top
+    rw [ENNReal.div_self hq_ne ENNReal.ofReal_ne_top,
       memLp_one_iff_integrable] at h1
     exact h1.congr (ae_of_all _ fun ω ↦ by
       dsimp only; rw [Real.norm_of_nonneg (Nat.cast_nonneg _), ENNReal.toReal_ofReal (by linarith)])
@@ -638,7 +644,8 @@ theorem uniformIntegrable_abs_eval_renewalCountNat_div
       abs_of_nonneg (div_nonneg (abs_nonneg _) (by positivity)),
       abs_of_nonneg (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)]
     exact ENNReal.ofReal_le_ofReal ((div_le_self (abs_nonneg _)
-      (by exact_mod_cast t.2 : (1 : ℝ) ≤ t)).trans (Finset.single_le_sum (f := fun k ↦ |Y k ω|)
+      (by exact_mod_cast t.property : (1 : ℝ) ≤ t)).trans (Finset.single_le_sum (f :=
+        fun k ↦ |Y k ω|)
       (fun _ _ ↦ abs_nonneg _)
       (Finset.mem_range.2 (Nat.lt_succ_of_le (monotone_renewalCountNat T ω ht)))))
   have heLp (t : Ici (1 : ℝ≥0)) :
@@ -658,7 +665,7 @@ theorem uniformIntegrable_abs_eval_renewalCountNat_div
     obtain ⟨t₀, ht₀⟩ := eventually_atTop.1 (hlim.eventually
       (Metric.ball_mem_nhds 0 (NNReal.coe_pos.mpr (ENNReal.coe_pos.mp hη_pos))))
     obtain ⟨δ, hδ_pos, hδ⟩ := (unifIntegrable_iff.1 (uniformIntegrable_const (ι := Unit)
-      le_rfl ENNReal.one_ne_top (memLp_one_iff_integrable.2 (hsum_int t₀))).1) ε hε
+      le_rfl ENNReal.one_ne_top (memLp_one_iff_integrable.2 (hsum_int t₀))).unifIntegrable) ε hε
     refine ⟨δ, hδ_pos, fun t s hs ↦ ?_⟩
     rcases le_total (t : ℝ≥0) t₀ with hle | hge
     · exact (eLpNorm_mono_eNorm_ae (hf_m t).restrict (ae_of_all _ fun ω ↦ hdom t₀ t hle ω)).trans
@@ -696,7 +703,7 @@ theorem uniformIntegrable_rpow_eval_renewalCountNat_div_sqrt
       hY_int)
     (uniformIntegrable_const le_rfl ENNReal.one_ne_top (memLp_const (0 : ℝ)))
     (fun _ ↦ ae_of_all _ fun _ ↦ by positivity) (fun t ↦ ae_of_all _ fun ω ↦ ?_)
-  rw [add_zero]; have ht1 : (1 : ℝ) ≤ (t : ℝ) := by exact_mod_cast t.2
+  rw [add_zero]; have ht1 : (1 : ℝ) ≤ (t : ℝ) := by exact_mod_cast t.property
   simp only [Function.comp_apply, abs_of_nonneg (Real.rpow_nonneg (abs_nonneg _) r)]
   rw [Real.div_rpow (abs_nonneg _) (Real.sqrt_nonneg _), Real.sqrt_eq_rpow,
     ← Real.rpow_mul (zero_le_one.trans ht1), show (1 / 2 : ℝ) * r = r / 2 by ring]
@@ -730,7 +737,7 @@ theorem ae_tendsto_sum_range_renewalCountNat_succ_div
   have hdX (n : ℕ) : IdentDistrib (X n) (X 0) P P := (hid n).comp measurable_snd
   have hμ_eq : (∫⁻ ω, (T 0 ω : ℝ≥0∞) ∂P)⁻¹.toReal = (∫ ω, (T 0 ω : ℝ) ∂P)⁻¹ := by
     have hlint : ∫ ω, (T 0 ω : ℝ) ∂P = (∫⁻ ω, (T 0 ω : ℝ≥0∞) ∂P).toReal :=
-      (integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun ω ↦ (T 0 ω).2)
+      (integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun ω ↦ (T 0 ω).val_nonneg)
         hT_int.aestronglyMeasurable).trans
         (congrArg ENNReal.toReal (lintegral_congr fun _ ↦ ENNReal.ofReal_coe_nnreal))
     rw [hlint, ENNReal.toReal_inv]

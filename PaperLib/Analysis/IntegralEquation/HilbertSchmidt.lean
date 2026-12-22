@@ -5,7 +5,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 import Mathlib.MeasureTheory.Function.Holder
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.Product
 import TauCeti.MeasureTheory.Function.Lp.Star
@@ -61,11 +61,11 @@ mirroring operator composition and supporting $L^2$ Fredholm–Neumann resolvent
 
 ## Source correspondence
 
-- `\label{sec:ie-hilbert-schmidt}`, `\label{def:ie-hs-operator-and-composition}`:
+-:
   `MeasureTheory.hilbertSchmidtIntegralCLM`, `MeasureTheory.adjointKernelL2`,
   `MeasureTheory.compKernelL2`, `MeasureTheory.iteratedKernelL2`,
   `MeasureTheory.fredholmResolventKernelL2`
-- `\label{thm:ie-hs-boundedness-adjoint-composition}`:
+-
   `MeasureTheory.ae_integrable_kernel_mul`, `MeasureTheory.memLp_integral_kernel_mul`,
   `MeasureTheory.eLpNorm_integral_kernel_mul_le`,
   `MeasureTheory.norm_hilbertSchmidtIntegralCLM_apply_le`,
@@ -77,7 +77,7 @@ mirroring operator composition and supporting $L^2$ Fredholm–Neumann resolvent
   `MeasureTheory.isSelfAdjoint_hilbertSchmidtIntegralCLM_of_adjointKernelL2_eq`,
   `MeasureTheory.norm_compKernelL2_le`, `MeasureTheory.hilbertSchmidtIntegralCLM_compKernelL2`,
   `MeasureTheory.compKernelL2_assoc`
-- `\label{thm:ie-hs-fredholm-neumann}`: `MeasureTheory.norm_iteratedKernelL2_le`,
+- `MeasureTheory.norm_iteratedKernelL2_le`,
   `MeasureTheory.hilbertSchmidtIntegralCLM_iteratedKernelL2`,
   `MeasureTheory.summable_fredholmResolventKernelL2_term`,
   `MeasureTheory.norm_fredholmResolventKernelL2_le`,
@@ -155,7 +155,7 @@ theorem eLpNorm_integral_kernel_mul_le [SFinite ν] (K : Lp 𝕜 2 (μ.prod ν))
 belongs to $L^2(\mu)$. -/
 theorem memLp_integral_kernel_mul [SFinite ν] (K : Lp 𝕜 2 (μ.prod ν)) (u : Lp 𝕜 2 ν) :
     MemLp (fun x ↦ ∫ y, K (x, y) * u y ∂ν) 2 μ :=
-  (eLpNorm_integral_kernel_mul_le K u).trans_lt
+  (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 <| (eLpNorm_integral_kernel_mul_le K u).trans_lt
     (ENNReal.mul_lt_top (Lp.eLpNorm_lt_top K) (Lp.eLpNorm_lt_top u))
 
 private abbrev hilbertSchmidtApply [SFinite ν] (K : Lp 𝕜 2 (μ.prod ν)) (u : Lp 𝕜 2 ν) : Lp 𝕜 2 μ :=
@@ -431,8 +431,9 @@ theorem eLpNorm_integral_compKernel_le [SFinite μ] [SFinite ν] [SFinite ρ]
 $(x, z) \mapsto \int_Y K_1(x, y)\,K_2(y, z)\,d\nu(y)$ belongs to $L^2(\mu \otimes \rho)$. -/
 theorem memLp_integral_compKernel [SFinite μ] [SFinite ν] [SFinite ρ] (K₁ : Lp 𝕜 2 (μ.prod ν))
     (K₂ : Lp 𝕜 2 (ν.prod ρ)) : MemLp (fun q ↦ ∫ y, K₁ (q.1, y) * K₂ (y, q.2) ∂ν) 2 (μ.prod ρ) :=
-  (eLpNorm_integral_compKernel_le K₁ K₂).trans_lt
-    (ENNReal.mul_lt_top (Lp.eLpNorm_lt_top K₁) (Lp.eLpNorm_lt_top K₂))
+  (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 <|
+    (eLpNorm_integral_compKernel_le K₁ K₂).trans_lt
+      (ENNReal.mul_lt_top (Lp.eLpNorm_lt_top K₁) (Lp.eLpNorm_lt_top K₂))
 
 private abbrev compKernelApply [SFinite μ] [SFinite ν] [SFinite ρ]
     (K₁ : Lp 𝕜 2 (μ.prod ν)) (K₂ : Lp 𝕜 2 (ν.prod ρ)) : Lp 𝕜 2 (μ.prod ρ) :=

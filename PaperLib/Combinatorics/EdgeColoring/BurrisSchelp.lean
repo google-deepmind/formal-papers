@@ -26,6 +26,11 @@ $d + 2 \le \pi(G) \le \chi'_{\mathrm{vd}}(G) \le \chi'_{\mathrm{sd}}(G)$, and th
   `SimpleGraph.add_two_le_sdChromaticIndex_of_isRegularOfDegree`.
 - `SimpleGraph.BurrisSchelpConjectureFor`, `SimpleGraph.BurrisSchelpConjecture`,
   `SimpleGraph.burrisSchelpConjecture_iff_forall_finite`.
+
+## References
+
+* Yuping Gao Songling Shan Guanghui Wang, *Vertex‐Distinguishing and Sum‐Distinguishing Edge
+  Coloring of Regular Graphs*, arXiv:2412.05352 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

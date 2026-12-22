@@ -85,6 +85,8 @@ at $0$.
   Journal of the American Mathematical Society, 1991, doi:10.1090/s0894-0347-1991-1119199-x.
 - Christopher Hooley, *On the distribution of the roots of polynomial congruences*,
   Mathematika, 1964, doi:10.1112/s0025579300003466.
+* Philipp Habegger, *Counting Integral Matrices with Given Cubic Characteristic Polynomial*,
+  arXiv:2610.34973 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -844,24 +846,25 @@ theorem commonModRootCount_prod_primeFactors_pow {σ : Type*} [Fintype σ]
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype, commonModRootCount_eq_card_zmod]
 
 /-- Multivariate translation invariance: shifting each variable $X_i \mapsto X_i + c_i$ via
-`MvPolynomial.bind₁` preserves `PaperLib.MvPolynomial.commonModRootCount` for every modulus
+`MvPolynomial.aeval` preserves `PaperLib.MvPolynomial.commonModRootCount` for every modulus
 $r$. -/
 theorem commonModRootCount_bind₁_add_C {σ : Type*} [Fintype σ]
     (f g : _root_.MvPolynomial σ ℤ) (c : σ → ℤ) (r : ℕ) :
-    commonModRootCount (bind₁ (fun i ↦ X i + C (c i)) f)
-      (bind₁ (fun i ↦ X i + C (c i)) g) r = commonModRootCount f g r := by
+    commonModRootCount (aeval (fun i ↦ X i + C (c i)) f)
+      (aeval (fun i ↦ X i + C (c i)) g) r = commonModRootCount f g r := by
   rcases eq_or_ne r 0 with rfl | hr
   · simp
   · classical
     have : NeZero r := ⟨hr⟩
     rw [commonModRootCount_eq_card_zmod, commonModRootCount_eq_card_zmod]
     have heval (h : _root_.MvPolynomial σ ℤ) (x : σ → ZMod r) :
-        (bind₁ (fun i ↦ X i + C (c i)) h).eval₂ (Int.castRingHom (ZMod r)) x =
+        (aeval (fun i ↦ X i + C (c i)) h).eval₂ (Int.castRingHom (ZMod r)) x =
           h.eval₂ (Int.castRingHom (ZMod r)) (fun i ↦ x i + (c i : ZMod r)) := by
-      rw [← coe_eval₂Hom, eval₂Hom_bind₁, coe_eval₂Hom]
+      rw [← coe_eval₂Hom, map_aeval, coe_eval₂Hom]
       congr 1
-      ext i
-      rw [coe_eval₂Hom, eval₂_add, eval₂_X, eval₂_C, eq_intCast]
+      · exact Subsingleton.elim _ _
+      · ext i
+        rw [coe_eval₂Hom, eval₂_add, eval₂_X, eval₂_C, eq_intCast]
     refine Finset.card_bij (fun x _ i ↦ x i + (c i : ZMod r)) (fun x hx ↦ ?_)
       (fun x₁ _ x₂ _ h ↦ ?_) ?_
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
@@ -881,8 +884,8 @@ $r$. -/
 theorem commonModRootCount_fin_two_bind₁_add_C
     (f g : _root_.MvPolynomial (Fin 2) ℤ) (c₁ c₂ : ℤ) (r : ℕ) :
     commonModRootCount
-      (bind₁ ![X (0 : Fin 2) + C c₁, X (1 : Fin 2) + C c₂] f)
-      (bind₁ ![X (0 : Fin 2) + C c₁, X (1 : Fin 2) + C c₂] g) r =
+      (aeval ![X (0 : Fin 2) + C c₁, X (1 : Fin 2) + C c₂] f)
+      (aeval ![X (0 : Fin 2) + C c₁, X (1 : Fin 2) + C c₂] g) r =
         commonModRootCount f g r := by
   have hfn : (![X (0 : Fin 2) + C c₁, X (1 : Fin 2) + C c₂] :
       Fin 2 → _root_.MvPolynomial (Fin 2) ℤ) = fun i ↦ X i + C (![c₁, c₂] i) := by

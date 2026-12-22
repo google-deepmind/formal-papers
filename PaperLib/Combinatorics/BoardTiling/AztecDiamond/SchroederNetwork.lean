@@ -2,8 +2,7 @@ module
 
 public import PaperLib.Combinatorics.BoardTiling.AztecDiamond.HankelRecurrence
 public import PaperLib.Combinatorics.Network.GesselViennot
-
-import Mathlib.Data.Int.Interval
+public import Mathlib.Data.Int.Interval
 
 /-!
 # Planar Large Schröder Network, Column Intervals, and LGV Determinant Evaluation
@@ -45,6 +44,11 @@ determinant `Combinatorics.hankel1` via the Lindström–Gessel–Viennot lemma:
 * `Combinatorics.not_isNonIntersecting_schroeder_of_ne_one`,
   `Combinatorics.hankel1_eq_sum_nonIntersecting`: planar non-crossing ordering and LGV determinant
   evaluation of `Combinatorics.hankel1`.
+
+## References
+
+* Grace Zhang, *Stable Cluster Variables*, arXiv:1810.03699 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -60,7 +64,7 @@ def SchroederVertex (k : ℕ) : Type :=
   { p : ℤ × ℤ // -(k : ℤ) ≤ p.2 ∧ p.2 ≤ p.1 ∧ p.1 ≤ (k : ℤ) }
 
 @[ext]
-theorem SchroederVertex.ext {k : ℕ} {u v : SchroederVertex k} (h : u.1 = v.1) : u = v :=
+theorem SchroederVertex.ext {k : ℕ} {u v : SchroederVertex k} (h : u.val = v.val) : u = v :=
   Subtype.ext h
 
 /-- Decidable equality on `Combinatorics.SchroederVertex`. -/
@@ -84,7 +88,8 @@ an up-step `(a, c) → (a, c - 1)`, a down-step `(a, c) → (a - 1, c)`, or a fl
 `(a, c) → (a - 1, c - 1)`. -/
 @[expose]
 def SchroederEdge (k : ℕ) (u v : SchroederVertex k) : Type :=
-  PLift (v.1 = (u.1.1, u.1.2 - 1) ∨ v.1 = (u.1.1 - 1, u.1.2) ∨ v.1 = (u.1.1 - 1, u.1.2 - 1))
+  PLift (v.val = (u.val.1, u.val.2 - 1) ∨ v.val = (u.val.1 - 1, u.val.2) ∨
+      v.val = (u.val.1 - 1, u.val.2 - 1))
 
 /-- At most one directed edge connects any pair of vertices in `SchroederEdge k`. -/
 instance instSubsingletonSchroederEdge (k : ℕ) (u v : SchroederVertex k) :
@@ -99,17 +104,18 @@ instance instDecidableEqSchroederEdge (k : ℕ) (u v : SchroederVertex k) :
 /-- Finite enumeration of `Combinatorics.SchroederEdge`. -/
 instance instFintypeSchroederEdge (k : ℕ) (u v : SchroederVertex k) :
     Fintype (SchroederEdge k u v) :=
-  if h : v.1 = (u.1.1, u.1.2 - 1) ∨ v.1 = (u.1.1 - 1, u.1.2) ∨ v.1 = (u.1.1 - 1, u.1.2 - 1)
+  if h : v.val = (u.val.1, u.val.2 - 1) ∨ v.val = (u.val.1 - 1, u.val.2) ∨
+      v.val = (u.val.1 - 1, u.val.2 - 1)
   then ⟨{⟨h⟩}, fun ⟨_⟩ ↦ Finset.mem_singleton_self _⟩
   else ⟨∅, fun ⟨h'⟩ ↦ (h h').elim⟩
 
 private lemma coord_sum_lt_of_edge {k : ℕ} {u v : SchroederVertex k} (e : SchroederEdge k u v) :
-    v.1.1 + v.1.2 + 1 ≤ u.1.1 + u.1.2 := by
+    v.val.1 + v.val.2 + 1 ≤ u.val.1 + u.val.2 := by
   rcases e.down with h | h | h <;> rw [h] <;> omega
 
 private lemma coord_sum_walk_le {k : ℕ} {u v : SchroederVertex k}
     (p : TauCeti.ArrowWalk (SchroederEdge k) u v) :
-    v.1.1 + v.1.2 + (p.length : ℤ) ≤ u.1.1 + u.1.2 := by
+    v.val.1 + v.val.2 + (p.length : ℤ) ≤ u.val.1 + u.val.2 := by
   induction p with
   | nil => simp
   | @cons b c p' e ih =>
@@ -117,11 +123,11 @@ private lemma coord_sum_walk_le {k : ℕ} {u v : SchroederVertex k}
     have hlen : @Quiver.Path.length (SchroederVertex k) ⟨SchroederEdge k⟩ u c
         (@Quiver.Path.cons (SchroederVertex k) ⟨SchroederEdge k⟩ u b c p' e) =
       @Quiver.Path.length (SchroederVertex k) ⟨SchroederEdge k⟩ u b p' + 1 := rfl
-    change c.1.1 + c.1.2 + ↑(@Quiver.Path.length (SchroederVertex k) ⟨SchroederEdge k⟩ u c
-      (@Quiver.Path.cons (SchroederVertex k) ⟨SchroederEdge k⟩ u b c p' e)) ≤ u.1.1 + u.1.2
+    change c.val.1 + c.val.2 + ↑(@Quiver.Path.length (SchroederVertex k) ⟨SchroederEdge k⟩ u c
+      (@Quiver.Path.cons (SchroederVertex k) ⟨SchroederEdge k⟩ u b c p' e)) ≤ u.val.1 + u.val.2
     rw [hlen]
-    change b.1.1 + b.1.2 + ↑(@Quiver.Path.length (SchroederVertex k) ⟨SchroederEdge k⟩ u b p') ≤
-      u.1.1 + u.1.2 at ih
+    change b.val.1 + b.val.2 + ↑(@Quiver.Path.length (SchroederVertex k) ⟨SchroederEdge k⟩ u b p') ≤
+      u.val.1 + u.val.2 at ih
     omega
 
 /-- The finite Large Schröder network `(SchroederVertex k, SchroederEdge k)` is directed acyclic,
@@ -130,9 +136,9 @@ theorem schroederGraph_isAcyclic (k : ℕ) :
     @TauCeti.Quiver.IsAcyclic (SchroederVertex k) ⟨SchroederEdge k⟩ := by
   rw [@TauCeti.Quiver.isAcyclic_iff_forall_length_eq_zero (SchroederVertex k) ⟨SchroederEdge k⟩]
   intro u p
-  have h : u.1.1 + u.1.2 +
+  have h : u.val.1 + u.val.2 +
       (@Quiver.Path.length (SchroederVertex k) ⟨SchroederEdge k⟩ u u p : ℤ) ≤
-      u.1.1 + u.1.2 := coord_sum_walk_le p
+      u.val.1 + u.val.2 := coord_sum_walk_le p
   omega
 
 /-- Multiplicative edge weight on `SchroederEdge k`: `schroederU y₀ y₁ y₂ y₃ y` on up-steps,
@@ -140,49 +146,49 @@ theorem schroederGraph_isAcyclic (k : ℕ) :
 is the height of `u` above the main diagonal `a = c`. -/
 def schroederEdgeWeight {F : Type*} [Field F] (y₀ y₁ y₂ y₃ : F) {k : ℕ}
     (u v : SchroederVertex k) (_ : SchroederEdge k u v) : F :=
-  let y := (u.1.1 - u.1.2).toNat
-  if v.1 = (u.1.1, u.1.2 - 1) then schroederU y₀ y₁ y₂ y₃ y
-  else if v.1 = (u.1.1 - 1, u.1.2) then 1
+  let y := (u.val.1 - u.val.2).toNat
+  if v.val = (u.val.1, u.val.2 - 1) then schroederU y₀ y₁ y₂ y₃ y
+  else if v.val = (u.val.1 - 1, u.val.2) then 1
   else schroederE y₀ y₁ y₂ y₃ y
 
 /-- Definitional formula for `Combinatorics.schroederEdgeWeight`. -/
 theorem schroederEdgeWeight_def {F : Type*} [Field F] (y₀ y₁ y₂ y₃ : F) {k : ℕ}
     (u v : SchroederVertex k) (e : SchroederEdge k u v) :
     schroederEdgeWeight y₀ y₁ y₂ y₃ u v e =
-      if v.1 = (u.1.1, u.1.2 - 1) then schroederU y₀ y₁ y₂ y₃ (u.1.1 - u.1.2).toNat
-      else if v.1 = (u.1.1 - 1, u.1.2) then 1
-      else schroederE y₀ y₁ y₂ y₃ (u.1.1 - u.1.2).toNat := by rfl
+      if v.val = (u.val.1, u.val.2 - 1) then schroederU y₀ y₁ y₂ y₃ (u.val.1 - u.val.2).toNat
+      else if v.val = (u.val.1 - 1, u.val.2) then 1
+      else schroederE y₀ y₁ y₂ y₃ (u.val.1 - u.val.2).toNat := by rfl
 
 theorem schroederEdgeWeight_up {F : Type*} [Field F] (y₀ y₁ y₂ y₃ : F) {k : ℕ}
-    {u v : SchroederVertex k} (e : SchroederEdge k u v) (h : v.1 = (u.1.1, u.1.2 - 1)) :
-    schroederEdgeWeight y₀ y₁ y₂ y₃ u v e = schroederU y₀ y₁ y₂ y₃ (u.1.1 - u.1.2).toNat := by
+    {u v : SchroederVertex k} (e : SchroederEdge k u v) (h : v.val = (u.val.1, u.val.2 - 1)) :
+    schroederEdgeWeight y₀ y₁ y₂ y₃ u v e = schroederU y₀ y₁ y₂ y₃ (u.val.1 - u.val.2).toNat := by
   simp [schroederEdgeWeight_def, h]
 
 theorem schroederEdgeWeight_down {F : Type*} [Field F] (y₀ y₁ y₂ y₃ : F) {k : ℕ}
-    {u v : SchroederVertex k} (e : SchroederEdge k u v) (h : v.1 = (u.1.1 - 1, u.1.2)) :
+    {u v : SchroederVertex k} (e : SchroederEdge k u v) (h : v.val = (u.val.1 - 1, u.val.2)) :
     schroederEdgeWeight y₀ y₁ y₂ y₃ u v e = 1 := by
   simp [schroederEdgeWeight_def, h]
 
 theorem schroederEdgeWeight_flat {F : Type*} [Field F] (y₀ y₁ y₂ y₃ : F) {k : ℕ}
-    {u v : SchroederVertex k} (e : SchroederEdge k u v) (h : v.1 = (u.1.1 - 1, u.1.2 - 1)) :
-    schroederEdgeWeight y₀ y₁ y₂ y₃ u v e = schroederE y₀ y₁ y₂ y₃ (u.1.1 - u.1.2).toNat := by
+    {u v : SchroederVertex k} (e : SchroederEdge k u v) (h : v.val = (u.val.1 - 1, u.val.2 - 1)) :
+    schroederEdgeWeight y₀ y₁ y₂ y₃ u v e = schroederE y₀ y₁ y₂ y₃ (u.val.1 - u.val.2).toNat := by
   simp [schroederEdgeWeight_def, h]
 
 /-- The `i`-th diagonal source `(i + 1, i + 1)` in `SchroederVertex k`. -/
 def schroederSource (k : ℕ) (i : Fin k) : SchroederVertex k :=
-  ⟨((i.1 : ℤ) + 1, (i.1 : ℤ) + 1), by have := i.2; omega⟩
+  ⟨((i.val : ℤ) + 1, (i.val : ℤ) + 1), by have := i.isLt; omega⟩
 
 @[simp, grind =]
 theorem schroederSource_coe (k : ℕ) (i : Fin k) :
-    (schroederSource k i).1 = ((i.1 : ℤ) + 1, (i.1 : ℤ) + 1) := by rfl
+    (schroederSource k i).val = ((i.val : ℤ) + 1, (i.val : ℤ) + 1) := by rfl
 
 /-- The `j`-th diagonal sink `(-j, -j)` in `SchroederVertex k`. -/
 def schroederSink (k : ℕ) (j : Fin k) : SchroederVertex k :=
-  ⟨(-(j.1 : ℤ), -(j.1 : ℤ)), by have := j.2; omega⟩
+  ⟨(-(j.val : ℤ), -(j.val : ℤ)), by have := j.isLt; omega⟩
 
 @[simp, grind =]
 theorem schroederSink_coe (k : ℕ) (j : Fin k) :
-    (schroederSink k j).1 = (-(j.1 : ℤ), -(j.1 : ℤ)) := by rfl
+    (schroederSink k j).val = (-(j.val : ℤ), -(j.val : ℤ)) := by rfl
 
 end NetworkDefs
 
@@ -192,14 +198,14 @@ variable {F : Type*} [Field F]
 
 private lemma walk_coord_mono {k : ℕ} {u v : SchroederVertex k}
     (p : TauCeti.ArrowWalk (SchroederEdge k) u v) :
-    v.1.1 ≤ u.1.1 ∧ v.1.2 ≤ u.1.2 := by
+    v.val.1 ≤ u.val.1 ∧ v.val.2 ≤ u.val.2 := by
   induction p with
   | nil => exact ⟨le_rfl, le_rfl⟩
   | @cons b c _ e ih =>
     rcases e.down with h | h | h <;> rw [h] <;> omega
 
 private lemma totalPathWeight_schroederSink_of_lt (y₀ y₁ y₂ y₃ : F) {k : ℕ}
-    (u : SchroederVertex k) (j : Fin k) (hlt : u.1.2 < -(j.1 : ℤ)) :
+    (u : SchroederVertex k) (j : Fin k) (hlt : u.val.2 < -(j.val : ℤ)) :
     TauCeti.totalPathWeight (schroederGraph_isAcyclic k) (schroederEdgeWeight y₀ y₁ y₂ y₃)
       u (schroederSink k j) = 0 := by
   refine TauCeti.totalPathWeight_eq_zero_of_isEmpty _ _ ⟨fun p ↦ ?_⟩
@@ -271,22 +277,22 @@ private lemma sum_edge_single {k : ℕ} {u w : SchroederVertex k} (e : Schroeder
   Fintype.sum_eq_single e fun e' hne ↦ (hne (Subsingleton.elim e' e)).elim
 
 private lemma totalPathWeight_sink_aux (y₀ y₁ y₂ y₃ : F) {k : ℕ} (j : Fin k) :
-    ∀ (dx : ℕ) (u : SchroederVertex k), -(j.1 : ℤ) ≤ u.1.2 →
-      (u.1.1 + (j.1 : ℤ)).toNat + (u.1.2 + (j.1 : ℤ)).toNat = dx →
+    ∀ (dx : ℕ) (u : SchroederVertex k), -(j.val : ℤ) ≤ u.val.2 →
+      (u.val.1 + (j.val : ℤ)).toNat + (u.val.2 + (j.val : ℤ)).toNat = dx →
       TauCeti.totalPathWeight (schroederGraph_isAcyclic k) (schroederEdgeWeight y₀ y₁ y₂ y₃)
         u (schroederSink k j) =
-        schroederDP y₀ y₁ y₂ y₃ dx (u.1.1 - u.1.2).toNat
+        schroederDP y₀ y₁ y₂ y₃ dx (u.val.1 - u.val.2).toNat
   | 0, u, hju, hdx => by
-    have hu_prop := u.2
+    have hu_prop := u.property
     have heq : u = schroederSink k j := by
       ext <;> dsimp [schroederSink] <;> omega
     subst heq; simp
   | 1, u, hju, hdx => by
-    have hu_prop := u.2; have hj_lt := j.2
-    have ha : u.1.1 = -(j.1 : ℤ) + 1 := by omega
-    have hc : u.1.2 = -(j.1 : ℤ) := by omega
+    have hu_prop := u.property; have hj_lt := j.isLt
+    have ha : u.val.1 = -(j.val : ℤ) + 1 := by omega
+    have hc : u.val.2 = -(j.val : ℤ) := by omega
     have hne : u ≠ schroederSink k j := fun h ↦ by
-      have := congrArg (fun v ↦ v.1.1) h; simp [ha] at this
+      have := congrArg (fun v ↦ v.val.1) h; simp [ha] at this
     rw [totalPathWeight_eq_sum_outEdges y₀ y₁ y₂ y₃ hne,
       Fintype.sum_eq_single (schroederSink k j)]
     · have he : SchroederEdge k u (schroederSink k j) :=
@@ -297,7 +303,7 @@ private lemma totalPathWeight_sink_aux (y₀ y₁ y₂ y₃ : F) {k : ℕ} (j : 
     · intro w hw
       by_cases he : Nonempty (SchroederEdge k u w)
       · obtain ⟨e⟩ := he
-        have hwlt : w.1.2 < -(j.1 : ℤ) := by
+        have hwlt : w.val.2 < -(j.val : ℤ) := by
           rcases e.down with h | h | h
           · rw [h]; simp [hc]
           · exfalso; apply hw; apply SchroederVertex.ext
@@ -308,23 +314,23 @@ private lemma totalPathWeight_sink_aux (y₀ y₁ y₂ y₃ : F) {k : ℕ} (j : 
       · have : IsEmpty (SchroederEdge k u w) := not_nonempty_iff.mp he
         simp
   | dx + 2, u, hju, hdx => by
-    have hu_prop := u.2; have hj_lt := j.2
+    have hu_prop := u.property; have hj_lt := j.isLt
     have hne : u ≠ schroederSink k j := fun h ↦ by
-      have h1 := congrArg (fun v ↦ v.1.1) h; have h2 := congrArg (fun v ↦ v.1.2) h
+      have h1 := congrArg (fun v ↦ v.val.1) h; have h2 := congrArg (fun v ↦ v.val.2) h
       simp only [schroederSink_coe] at h1 h2; omega
     rw [totalPathWeight_eq_sum_outEdges y₀ y₁ y₂ y₃ hne, schroederDP_add_two]
-    let wUp : SchroederVertex k := ⟨(u.1.1, u.1.2 - 1), by omega⟩
-    let wFlat : SchroederVertex k := ⟨(u.1.1 - 1, u.1.2 - 1), by omega⟩
+    let wUp : SchroederVertex k := ⟨(u.val.1, u.val.2 - 1), by omega⟩
+    let wFlat : SchroederVertex k := ⟨(u.val.1 - 1, u.val.2 - 1), by omega⟩
     have eUp : SchroederEdge k u wUp := ⟨Or.inl rfl⟩
     have eFlat : SchroederEdge k u wFlat := ⟨Or.inr (Or.inr rfl)⟩
     have hUp_val : ∑ e : SchroederEdge k u wUp,
         schroederEdgeWeight y₀ y₁ y₂ y₃ u wUp e *
           TauCeti.totalPathWeight (schroederGraph_isAcyclic k)
             (schroederEdgeWeight y₀ y₁ y₂ y₃) wUp (schroederSink k j) =
-        schroederU y₀ y₁ y₂ y₃ (u.1.1 - u.1.2).toNat *
-          schroederDP y₀ y₁ y₂ y₃ (dx + 1) ((u.1.1 - u.1.2).toNat + 1) := by
+        schroederU y₀ y₁ y₂ y₃ (u.val.1 - u.val.2).toNat *
+          schroederDP y₀ y₁ y₂ y₃ (dx + 1) ((u.val.1 - u.val.2).toNat + 1) := by
       rw [sum_edge_single eUp, schroederEdgeWeight_up _ _ _ _ eUp rfl]; congr 1
-      by_cases hcj : -(j.1 : ℤ) ≤ u.1.2 - 1
+      by_cases hcj : -(j.val : ℤ) ≤ u.val.2 - 1
       · rw [totalPathWeight_sink_aux y₀ y₁ y₂ y₃ j (dx + 1) wUp hcj (by dsimp [wUp]; omega)]
         congr 1; dsimp [wUp]; omega
       · rw [totalPathWeight_schroederSink_of_lt y₀ y₁ y₂ y₃ wUp j (by dsimp [wUp]; omega),
@@ -333,30 +339,31 @@ private lemma totalPathWeight_sink_aux (y₀ y₁ y₂ y₃ : F) {k : ℕ} (j : 
         schroederEdgeWeight y₀ y₁ y₂ y₃ u wFlat e *
           TauCeti.totalPathWeight (schroederGraph_isAcyclic k)
             (schroederEdgeWeight y₀ y₁ y₂ y₃) wFlat (schroederSink k j) =
-        schroederE y₀ y₁ y₂ y₃ (u.1.1 - u.1.2).toNat *
-          schroederDP y₀ y₁ y₂ y₃ dx (u.1.1 - u.1.2).toNat := by
+        schroederE y₀ y₁ y₂ y₃ (u.val.1 - u.val.2).toNat *
+          schroederDP y₀ y₁ y₂ y₃ dx (u.val.1 - u.val.2).toNat := by
       rw [sum_edge_single eFlat, schroederEdgeWeight_flat _ _ _ _ eFlat rfl]; congr 1
-      by_cases hcj : -(j.1 : ℤ) ≤ u.1.2 - 1
+      by_cases hcj : -(j.val : ℤ) ≤ u.val.2 - 1
       · rw [totalPathWeight_sink_aux y₀ y₁ y₂ y₃ j dx wFlat hcj (by dsimp [wFlat]; omega)]
         congr 1; dsimp [wFlat]; omega
       · rw [totalPathWeight_schroederSink_of_lt y₀ y₁ y₂ y₃ wFlat j (by dsimp [wFlat]; omega),
           schroederDP_eq_zero_of_gt y₀ y₁ y₂ y₃ (by omega)]
     have hne_uf : wUp ≠ wFlat := fun h ↦ by
-      have := congrArg (fun v ↦ v.1.1) h; dsimp [wUp, wFlat] at this; omega
-    by_cases hy : 1 ≤ (u.1.1 - u.1.2).toNat
-    · let wDown : SchroederVertex k := ⟨(u.1.1 - 1, u.1.2), by omega⟩
+      have := congrArg (fun v ↦ v.val.1) h; dsimp [wUp, wFlat] at this; omega
+    by_cases hy : 1 ≤ (u.val.1 - u.val.2).toNat
+    · let wDown : SchroederVertex k := ⟨(u.val.1 - 1, u.val.2), by omega⟩
       have eDown : SchroederEdge k u wDown := ⟨Or.inr (Or.inl rfl)⟩
       have hne_ud : wUp ≠ wDown := fun h ↦ by
-        have := congrArg (fun v ↦ v.1.1) h; dsimp [wUp, wDown] at this; omega
+        have := congrArg (fun v ↦ v.val.1) h; dsimp [wUp, wDown] at this; omega
       have hne_df : wDown ≠ wFlat := fun h ↦ by
-        have := congrArg (fun v ↦ v.1.2) h; dsimp [wDown, wFlat] at this; omega
+        have := congrArg (fun v ↦ v.val.2) h; dsimp [wDown, wFlat] at this; omega
       rw [← Finset.sum_subset (Finset.subset_univ ({wUp, wDown, wFlat} : Finset _))]
       · rw [Finset.sum_insert (by simp [hne_ud, hne_uf]), Finset.sum_insert (by simp [hne_df]),
           Finset.sum_singleton, hUp_val, hFlat_val, sum_edge_single eDown,
           schroederEdgeWeight_down _ _ _ _ eDown rfl, one_mul,
           totalPathWeight_sink_aux y₀ y₁ y₂ y₃ j (dx + 1) wDown hju (by dsimp [wDown]; omega),
           ite_eq_left_iff.mpr fun h ↦ absurd hy h,
-          show (wDown.1.1 - wDown.1.2).toNat = (u.1.1 - u.1.2).toNat - 1 by dsimp [wDown]; omega,
+          show (wDown.val.1 - wDown.val.2).toNat =
+              (u.val.1 - u.val.2).toNat - 1 by dsimp [wDown]; omega,
           add_assoc]
       · intro w _ hw; simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hw
         have : IsEmpty (SchroederEdge k u w) := ⟨fun e ↦ by
@@ -372,7 +379,7 @@ private lemma totalPathWeight_sink_aux (y₀ y₁ y₂ y₃ : F) {k : ℕ} (j : 
         have : IsEmpty (SchroederEdge k u w) := ⟨fun e ↦ by
           rcases e.down with h | h | h
           · exact hw.1 (SchroederVertex.ext h)
-          · have := w.2; rw [h] at this; omega
+          · have := w.property; rw [h] at this; omega
           · exact hw.2 (SchroederVertex.ext h)⟩
         simp
 
@@ -380,11 +387,11 @@ private lemma totalPathWeight_sink_aux (y₀ y₁ y₂ y₃ : F) {k : ℕ} (j : 
 to `schroederSink k j` equals `schroederDP` at horizontal span `(a + j) + (c + j)` and height
 `a - c`. -/
 theorem totalPathWeight_schroederSink_of_le (y₀ y₁ y₂ y₃ : F) {k : ℕ}
-    (u : SchroederVertex k) (j : Fin k) (hju : -(j.1 : ℤ) ≤ u.1.2) :
+    (u : SchroederVertex k) (j : Fin k) (hju : -(j.val : ℤ) ≤ u.val.2) :
     TauCeti.totalPathWeight (schroederGraph_isAcyclic k) (schroederEdgeWeight y₀ y₁ y₂ y₃)
       u (schroederSink k j) =
-      schroederDP y₀ y₁ y₂ y₃ ((u.1.1 + (j.1 : ℤ)).toNat + (u.1.2 + (j.1 : ℤ)).toNat)
-        (u.1.1 - u.1.2).toNat :=
+      schroederDP y₀ y₁ y₂ y₃ ((u.val.1 + (j.val : ℤ)).toNat + (u.val.2 + (j.val : ℤ)).toNat)
+        (u.val.1 - u.val.2).toNat :=
   totalPathWeight_sink_aux y₀ y₁ y₂ y₃ j _ u hju rfl
 
 /-- Total path weight in `SchroederVertex k` from `schroederSource k i` to `schroederSink k j`
@@ -393,7 +400,7 @@ theorem totalPathWeight_schroederSource_schroederSink (y₀ y₁ y₂ y₃ : F) 
     (i j : Fin k) :
     TauCeti.totalPathWeight (schroederGraph_isAcyclic k) (schroederEdgeWeight y₀ y₁ y₂ y₃)
       (schroederSource k i) (schroederSink k j) =
-      schroederSeq y₀ y₁ y₂ y₃ (i.1 + j.1 + 1) := by
+      schroederSeq y₀ y₁ y₂ y₃ (i.val + j.val + 1) := by
   rw [totalPathWeight_schroederSink_of_le y₀ y₁ y₂ y₃ (schroederSource k i) j
     (by simp; omega), schroederSeq_def]
   simp only [schroederSource_coe, sub_self, Int.toNat_zero]
@@ -406,95 +413,95 @@ section ColumnIntervals
 /-- Maximum `c`-coordinate `d(a)` visited by a directed walk `p` in column `a`. -/
 def schroederColMax {k : ℕ} {u : SchroederVertex k} :
     ∀ {v : SchroederVertex k}, TauCeti.ArrowWalk (SchroederEdge k) u v → ℤ → ℤ
-  | _, @Quiver.Path.nil _ .(_) _ => fun _ ↦ u.1.2
+  | _, @Quiver.Path.nil _ .(_) _ => fun _ ↦ u.val.2
   | _, @Quiver.Path.cons _ .(_) _ x y p _ => fun a ↦
-      if y.1.1 = x.1.1 then schroederColMax p a
-      else if a = y.1.1 then y.1.2 else schroederColMax p a
+      if y.val.1 = x.val.1 then schroederColMax p a
+      else if a = y.val.1 then y.val.2 else schroederColMax p a
 
 /-- Minimum `c`-coordinate `c(a)` visited by a directed walk `p` in column `a`. -/
 def schroederColMin {k : ℕ} {u : SchroederVertex k} :
     ∀ {v : SchroederVertex k}, TauCeti.ArrowWalk (SchroederEdge k) u v → ℤ → ℤ
-  | _, @Quiver.Path.nil _ .(_) _ => fun _ ↦ u.1.2
+  | _, @Quiver.Path.nil _ .(_) _ => fun _ ↦ u.val.2
   | _, @Quiver.Path.cons _ .(_) _ _ y p _ => fun a ↦
-      if a = y.1.1 then y.1.2 else schroederColMin p a
+      if a = y.val.1 then y.val.2 else schroederColMin p a
 
 @[simp, grind =]
 theorem schroederColMax_nil {k : ℕ} (u : SchroederVertex k) (a : ℤ) :
-    schroederColMax (TauCeti.ArrowWalk.nil u) a = u.1.2 := by rfl
+    schroederColMax (TauCeti.ArrowWalk.nil u) a = u.val.2 := by rfl
 
 @[simp, grind =]
 theorem schroederColMin_nil {k : ℕ} (u : SchroederVertex k) (a : ℤ) :
-    schroederColMin (TauCeti.ArrowWalk.nil u) a = u.1.2 := by rfl
+    schroederColMin (TauCeti.ArrowWalk.nil u) a = u.val.2 := by rfl
 
 private lemma schroederColMax_cons {k : ℕ} {u x y : SchroederVertex k}
     (p : TauCeti.ArrowWalk (SchroederEdge k) u x) (e : SchroederEdge k x y) (a : ℤ) :
     schroederColMax (TauCeti.ArrowWalk.cons (Q := SchroederEdge k) p e) a =
-      if y.1.1 = x.1.1 then schroederColMax p a
-      else if a = y.1.1 then y.1.2 else schroederColMax p a := rfl
+      if y.val.1 = x.val.1 then schroederColMax p a
+      else if a = y.val.1 then y.val.2 else schroederColMax p a := rfl
 
 private lemma schroederColMin_cons {k : ℕ} {u x y : SchroederVertex k}
     (p : TauCeti.ArrowWalk (SchroederEdge k) u x) (e : SchroederEdge k x y) (a : ℤ) :
     schroederColMin (TauCeti.ArrowWalk.cons (Q := SchroederEdge k) p e) a =
-      if a = y.1.1 then y.1.2 else schroederColMin p a := rfl
+      if a = y.val.1 then y.val.2 else schroederColMin p a := rfl
 
 private lemma edge_cases {k : ℕ} {x y : SchroederVertex k} (e : SchroederEdge k x y) :
-    (y.1.1 = x.1.1 ∧ y.1.2 = x.1.2 - 1) ∨
-      (y.1.1 = x.1.1 - 1 ∧ x.1.2 - 1 ≤ y.1.2 ∧ y.1.2 ≤ x.1.2) := by
+    (y.val.1 = x.val.1 ∧ y.val.2 = x.val.2 - 1) ∨
+      (y.val.1 = x.val.1 - 1 ∧ x.val.2 - 1 ≤ y.val.2 ∧ y.val.2 ≤ x.val.2) := by
   rcases e.down with h | h | h <;> rw [h] <;> omega
 
 /-- In the starting column `u.1.1`, `schroederColMax p u.1.1` equals the starting coordinate
 `u.1.2`. -/
 theorem schroederColMax_source {k : ℕ} {u v : SchroederVertex k}
     (p : TauCeti.ArrowWalk (SchroederEdge k) u v) :
-    schroederColMax p u.1.1 = u.1.2 := by
+    schroederColMax p u.val.1 = u.val.2 := by
   induction p with
   | nil => rfl
   | @cons x y p' e ih =>
-    change schroederColMax (TauCeti.ArrowWalk.cons (Q := SchroederEdge k) p' e) u.1.1 = u.1.2
+    change schroederColMax (TauCeti.ArrowWalk.cons (Q := SchroederEdge k) p' e) u.val.1 = u.val.2
     rw [schroederColMax_cons]
     have hx := (walk_coord_mono p').1
     rcases edge_cases e with ⟨h1, _⟩ | ⟨h1, _⟩
     · simp [h1, ih]
-    · simp [show y.1.1 ≠ x.1.1 by omega, show u.1.1 ≠ y.1.1 by omega, ih]
+    · simp [show y.val.1 ≠ x.val.1 by omega, show u.val.1 ≠ y.val.1 by omega, ih]
 
 /-- In the terminal column `v.1.1`, `schroederColMin p v.1.1` equals the terminal coordinate
 `v.1.2`. -/
 theorem schroederColMin_target {k : ℕ} {u v : SchroederVertex k}
     (p : TauCeti.ArrowWalk (SchroederEdge k) u v) :
-    schroederColMin p v.1.1 = v.1.2 := by
+    schroederColMin p v.val.1 = v.val.2 := by
   induction p with
   | nil => rfl
   | @cons x y p' e _ =>
-    change schroederColMin (TauCeti.ArrowWalk.cons (Q := SchroederEdge k) p' e) y.1.1 = y.1.2
+    change schroederColMin (TauCeti.ArrowWalk.cons (Q := SchroederEdge k) p' e) y.val.1 = y.val.2
     simp [schroederColMin_cons]
 
 /-- Column-interval bounds: for every visited column `a ∈ [v.1.1, u.1.1]`,
 `v.1.2 ≤ schroederColMin p a ≤ schroederColMax p a ≤ a`. -/
 theorem schroederColInterval_bounds {k : ℕ} {u v : SchroederVertex k}
     (p : TauCeti.ArrowWalk (SchroederEdge k) u v) {a : ℤ}
-    (hva : v.1.1 ≤ a) (hau : a ≤ u.1.1) :
-    v.1.2 ≤ schroederColMin p a ∧
+    (hva : v.val.1 ≤ a) (hau : a ≤ u.val.1) :
+    v.val.2 ≤ schroederColMin p a ∧
       schroederColMin p a ≤ schroederColMax p a ∧
       schroederColMax p a ≤ a := by
   induction p with
   | nil =>
-    have hu := u.2
+    have hu := u.property
     simp only [schroederColMin_nil, schroederColMax_nil]; omega
   | @cons x y p' e ih =>
-    have hy := y.2
+    have hy := y.property
     have hmin_x := schroederColMin_target p'
-    change y.1.2 ≤ schroederColMin (TauCeti.ArrowWalk.cons (Q := SchroederEdge k) p' e) a ∧
+    change y.val.2 ≤ schroederColMin (TauCeti.ArrowWalk.cons (Q := SchroederEdge k) p' e) a ∧
       schroederColMin (TauCeti.ArrowWalk.cons (Q := SchroederEdge k) p' e) a ≤
         schroederColMax (TauCeti.ArrowWalk.cons (Q := SchroederEdge k) p' e) a ∧
       schroederColMax (TauCeti.ArrowWalk.cons (Q := SchroederEdge k) p' e) a ≤ a
     rw [schroederColMin_cons, schroederColMax_cons]
     rcases edge_cases e with ⟨h1, h2⟩ | ⟨h1, h2, h3⟩
     · simp only [h1, ↓reduceIte]
-      by_cases hay : a = x.1.1
+      by_cases hay : a = x.val.1
       · subst hay; have ihx := ih le_rfl; simp; omega
       · simp only [hay, ↓reduceIte]; have ihx := ih (by omega); omega
-    · simp only [show y.1.1 ≠ x.1.1 by omega, ↓reduceIte]
-      by_cases hay : a = y.1.1
+    · simp only [show y.val.1 ≠ x.val.1 by omega, ↓reduceIte]
+      by_cases hay : a = y.val.1
       · subst hay; simp; omega
       · simp only [hay, ↓reduceIte]; have ihx := ih (by omega); omega
 
@@ -503,7 +510,7 @@ entry coordinate `schroederColMax p (a - 1)` equals either `schroederColMin p a`
 `schroederColMin p a - 1` (flat step). -/
 theorem schroederColStep_bounds {k : ℕ} {u v : SchroederVertex k}
     (p : TauCeti.ArrowWalk (SchroederEdge k) u v) {a : ℤ}
-    (hva : v.1.1 < a) (hau : a ≤ u.1.1) :
+    (hva : v.val.1 < a) (hau : a ≤ u.val.1) :
     schroederColMin p a - 1 ≤ schroederColMax p (a - 1) ∧
       schroederColMax p (a - 1) ≤ schroederColMin p a := by
   induction p with
@@ -515,12 +522,12 @@ theorem schroederColStep_bounds {k : ℕ} {u v : SchroederVertex k}
       schroederColMax (TauCeti.ArrowWalk.cons (Q := SchroederEdge k) p' e) (a - 1) ≤
         schroederColMin (TauCeti.ArrowWalk.cons (Q := SchroederEdge k) p' e) a
     rw [schroederColMin_cons, schroederColMax_cons]
-    simp only [show a ≠ y.1.1 by omega, ↓reduceIte]
+    simp only [show a ≠ y.val.1 by omega, ↓reduceIte]
     rcases edge_cases e with ⟨h1, _⟩ | ⟨h1, h2, h3⟩
     · simp only [h1, ↓reduceIte]; exact ih (by omega)
-    · simp only [show y.1.1 ≠ x.1.1 by omega, ↓reduceIte]
-      by_cases ha1 : a - 1 = y.1.1
-      · rw [ite_eq_left_iff.mpr fun h ↦ absurd ha1 h, show a = x.1.1 by omega, hmin_x]; omega
+    · simp only [show y.val.1 ≠ x.val.1 by omega, ↓reduceIte]
+      by_cases ha1 : a - 1 = y.val.1
+      · rw [ite_eq_left_iff.mpr fun h ↦ absurd ha1 h, show a = x.val.1 by omega, hmin_x]; omega
       · simp only [ha1, ↓reduceIte]; exact ih (by omega)
 
 /-- Exact characterization of the visited vertices of any directed walk `p` in `SchroederVertex k`:
@@ -529,8 +536,8 @@ in each column `a ∈ [v.1.1, u.1.1]`. -/
 theorem mem_vertices_iff_schroederColInterval {k : ℕ} {u v : SchroederVertex k}
     (p : TauCeti.ArrowWalk (SchroederEdge k) u v) (w : SchroederVertex k) :
     w ∈ p.vertices ↔
-      v.1.1 ≤ w.1.1 ∧ w.1.1 ≤ u.1.1 ∧
-        schroederColMin p w.1.1 ≤ w.1.2 ∧ w.1.2 ≤ schroederColMax p w.1.1 := by
+      v.val.1 ≤ w.val.1 ∧ w.val.1 ≤ u.val.1 ∧
+        schroederColMin p w.val.1 ≤ w.val.2 ∧ w.val.2 ≤ schroederColMax p w.val.1 := by
   induction p with
   | nil =>
     simp only [TauCeti.ArrowWalk.vertices_nil, List.mem_singleton, schroederColMin_nil,
@@ -540,21 +547,21 @@ theorem mem_vertices_iff_schroederColInterval {k : ℕ} {u v : SchroederVertex k
     have hxu := (walk_coord_mono p').1
     have hmin_x := schroederColMin_target p'
     change w ∈ (TauCeti.ArrowWalk.cons (Q := SchroederEdge k) p' e).vertices ↔
-      y.1.1 ≤ w.1.1 ∧ w.1.1 ≤ u.1.1 ∧
-        schroederColMin (TauCeti.ArrowWalk.cons (Q := SchroederEdge k) p' e) w.1.1 ≤ w.1.2 ∧
-        w.1.2 ≤ schroederColMax (TauCeti.ArrowWalk.cons (Q := SchroederEdge k) p' e) w.1.1
+      y.val.1 ≤ w.val.1 ∧ w.val.1 ≤ u.val.1 ∧
+        schroederColMin (TauCeti.ArrowWalk.cons (Q := SchroederEdge k) p' e) w.val.1 ≤ w.val.2 ∧
+        w.val.2 ≤ schroederColMax (TauCeti.ArrowWalk.cons (Q := SchroederEdge k) p' e) w.val.1
     rw [TauCeti.ArrowWalk.vertices_cons, List.concat_eq_append, List.mem_append,
       List.mem_singleton, ih, SchroederVertex.ext_iff, Prod.ext_iff,
       schroederColMin_cons, schroederColMax_cons]
     rcases edge_cases e with ⟨h1, h2⟩ | ⟨h1, h2, h3⟩
     · rw [ite_eq_left_iff.mpr fun h ↦ absurd h1 h, h1]
-      by_cases hwy : w.1.1 = x.1.1
-      · have hbd := schroederColInterval_bounds p' (a := x.1.1) le_rfl hxu
+      by_cases hwy : w.val.1 = x.val.1
+      · have hbd := schroederColInterval_bounds p' (a := x.val.1) le_rfl hxu
         rw [ite_eq_left_iff.mpr fun h ↦ absurd hwy h, hwy, hmin_x]; omega
       · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hwy]; omega
-    · have hyx : y.1.1 ≠ x.1.1 := by omega
+    · have hyx : y.val.1 ≠ x.val.1 := by omega
       rw [ite_eq_right_iff.mpr fun h ↦ absurd h hyx]
-      by_cases hwy : w.1.1 = y.1.1
+      by_cases hwy : w.val.1 = y.val.1
       · rw [ite_eq_left_iff.mpr fun h ↦ absurd hwy h,
           ite_eq_left_iff.mpr fun h ↦ absurd hwy h, hwy]; omega
       · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hwy,
@@ -566,7 +573,7 @@ theorem areVertexDisjoint_iff_schroederColInterval {k : ℕ} {u₁ v₁ u₂ v�
     (p : TauCeti.ArrowWalk (SchroederEdge k) u₁ v₁)
     (q : TauCeti.ArrowWalk (SchroederEdge k) u₂ v₂) :
     TauCeti.AreVertexDisjoint p q ↔
-      ∀ a : ℤ, max v₁.1.1 v₂.1.1 ≤ a → a ≤ min u₁.1.1 u₂.1.1 →
+      ∀ a : ℤ, max v₁.val.1 v₂.val.1 ≤ a → a ≤ min u₁.val.1 u₂.val.1 →
         schroederColMax p a < schroederColMin q a ∨
           schroederColMax q a < schroederColMin p a := by
   rw [TauCeti.areVertexDisjoint_iff]
@@ -577,7 +584,7 @@ theorem areVertexDisjoint_iff_schroederColInterval {k : ℕ} {u₁ v₁ u₂ v�
       (le_trans hhi (min_le_left _ _))
     have hq_bd := schroederColInterval_bounds q (a := a) (le_of_max_le_right hlo)
       (le_trans hhi (min_le_right _ _))
-    have hv₁ := v₁.2; have hu₁ := u₁.2
+    have hv₁ := v₁.property; have hu₁ := u₁.property
     let z : ℤ := max (schroederColMin p a) (schroederColMin q a)
     let w : SchroederVertex k := ⟨(a, z), by dsimp [z]; omega⟩
     have hwp : w ∈ p.vertices := by
@@ -587,7 +594,7 @@ theorem areVertexDisjoint_iff_schroederColInterval {k : ℕ} {u₁ v₁ u₂ v�
     exact hdisj w hwp hwq
   · intro hcol w hwp hwq
     rw [mem_vertices_iff_schroederColInterval] at hwp hwq
-    have hor := hcol w.1.1 (max_le hwp.1 hwq.1) (le_min hwp.2.1 hwq.2.1)
+    have hor := hcol w.val.1 (max_le hwp.1 hwq.1) (le_min hwp.2.1 hwq.2.1)
     omega
 
 /-- Downward column propagation of vertical ordering between vertex-disjoint walks: if `q` lies
@@ -598,11 +605,11 @@ theorem schroederColMax_lt_schroederColMin_of_disjoint {k : ℕ}
     {p : TauCeti.ArrowWalk (SchroederEdge k) u₁ v₁}
     {q : TauCeti.ArrowWalk (SchroederEdge k) u₂ v₂}
     (hdisj : TauCeti.AreVertexDisjoint p q) {b a₀ : ℤ}
-    (hlo : max v₁.1.1 v₂.1.1 ≤ b) (hba : b ≤ a₀) (hhi : a₀ ≤ min u₁.1.1 u₂.1.1)
+    (hlo : max v₁.val.1 v₂.val.1 ≤ b) (hba : b ≤ a₀) (hhi : a₀ ≤ min u₁.val.1 u₂.val.1)
     (hlt : schroederColMax q a₀ < schroederColMin p a₀) :
     schroederColMax q b < schroederColMin p b := by
   have hcol := (areVertexDisjoint_iff_schroederColInterval p q).mp hdisj
-  have haux : ∀ n : ℕ, b + (n : ℤ) ≤ min u₁.1.1 u₂.1.1 →
+  have haux : ∀ n : ℕ, b + (n : ℤ) ≤ min u₁.val.1 u₂.val.1 →
       schroederColMax q (b + (n : ℤ)) < schroederColMin p (b + (n : ℤ)) →
       schroederColMax q b < schroederColMin p b := by
     intro n
@@ -670,17 +677,17 @@ theorem not_isNonIntersecting_schroeder_of_ne_one {k : ℕ} {σ : Equiv.Perm (Fi
   have hcol := (areVertexDisjoint_iff_schroederColInterval (P i) (P j)).mp hdisj
   have htop_i := schroederColMax_source (P i)
   simp only [schroederSource_coe] at htop_i
-  have htop_j := schroederColInterval_bounds (P j) (a := (i.1 : ℤ) + 1)
+  have htop_j := schroederColInterval_bounds (P j) (a := (i.val : ℤ) + 1)
     (by simp; omega) (by simp; omega)
-  have hor_top := hcol ((i.1 : ℤ) + 1) (by simp; omega) (by simp; omega)
-  have hlt_top : schroederColMax (P j) ((i.1 : ℤ) + 1) <
-      schroederColMin (P i) ((i.1 : ℤ) + 1) := by omega
+  have hor_top := hcol ((i.val : ℤ) + 1) (by simp; omega) (by simp; omega)
+  have hlt_top : schroederColMax (P j) ((i.val : ℤ) + 1) <
+      schroederColMin (P i) ((i.val : ℤ) + 1) := by omega
   have hlt_bot := schroederColMax_lt_schroederColMin_of_disjoint hdisj
-    (b := -((σ j).1 : ℤ)) (a₀ := (i.1 : ℤ) + 1)
+    (b := -((σ j).val : ℤ)) (a₀ := (i.val : ℤ) + 1)
     (by simp; omega) (by omega) (by simp; omega) hlt_top
-  have hbot_j := schroederColInterval_bounds (P j) (a := -((σ j).1 : ℤ))
+  have hbot_j := schroederColInterval_bounds (P j) (a := -((σ j).val : ℤ))
     (by simp) (by simp; omega)
-  have hbot_i := schroederColInterval_bounds (P i) (a := -((σ j).1 : ℤ))
+  have hbot_i := schroederColInterval_bounds (P i) (a := -((σ j).val : ℤ))
     (by simp; omega) (by simp; omega)
   simp only [schroederSink_coe] at hbot_j
   omega
@@ -693,7 +700,7 @@ theorem hankel1_eq_sum_nonIntersecting {F : Type*} [Field F] (y₀ y₁ y₂ y�
       ∑ P ∈ TauCeti.nonIntersectingFinset (schroederGraph_isAcyclic k)
           (schroederSource k) (schroederSink k) 1,
         TauCeti.pathTupleWeight (schroederEdgeWeight y₀ y₁ y₂ y₃) P := by
-  have hmat : (Matrix.of fun i j : Fin k ↦ schroederSeq y₀ y₁ y₂ y₃ (i.1 + j.1 + 1)) =
+  have hmat : (Matrix.of fun i j : Fin k ↦ schroederSeq y₀ y₁ y₂ y₃ (i.val + j.val + 1)) =
       Matrix.of fun i j : Fin k ↦
         TauCeti.totalPathWeight (schroederGraph_isAcyclic k) (schroederEdgeWeight y₀ y₁ y₂ y₃)
           (schroederSource k i) (schroederSink k j) := by

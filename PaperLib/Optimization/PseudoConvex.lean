@@ -68,6 +68,12 @@ inner product spaces, bridging `ConvexOn`, `GameTheory.IsPseudoMonotoneOperatorO
   `Optimization.not_isPseudoConvex_neg_half_norm_sq`,
   `Optimization.not_isPseudoMonotoneOperatorOn_neg`:
   non-convex smooth pseudo-convex and non-pseudo-convex separation witnesses.
+
+## References
+
+* Ting Li, Deren Han, Tanxing Wang, Xingju Cai, *Research on the descent direction of prediction
+  correction algorithms for pseudo-convex/convex optimization problems*, arXiv:2512.04575 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

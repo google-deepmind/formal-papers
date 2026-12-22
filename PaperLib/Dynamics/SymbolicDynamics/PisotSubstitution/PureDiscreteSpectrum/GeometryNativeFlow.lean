@@ -100,7 +100,7 @@ theorem compactSpace_nativeSuspension (σ : Substitution) (ℓ : Letter → ℝ)
   let q : Subshift σ × Icc 0 M → Suspension σ ℓ :=
     fun v ↦ Quot.mk (roofRelation σ ℓ) (v.1, v.2.val)
   have hq : Continuous q := (continuous_quot_mk (r := roofRelation σ ℓ)).comp
-    (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))
+    (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
   apply Function.Surjective.compactSpace hq
   intro z
   obtain ⟨x, t, ht, hz⟩ := exists_bounded_suspension_representative σ ℓ hm hlo hhi z

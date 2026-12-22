@@ -3,9 +3,13 @@ module
 public import PaperLib.Analysis.NonlinearPotentialPDE.PHarmonicBoundary
 
 import PaperLib.Analysis.Variational.DirectMethod
+import TauCeti.Analysis.LocallyConvex.Mazur
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import PaperLib.Analysis.Sobolev.Duality.Basic
 
@@ -32,13 +36,6 @@ section GenericHelpers
 
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] {m : Measure E} [m.IsAddHaarMeasure]
-
-private lemma tendsto_toWeakSpace_comp_clm {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    [NormedAddCommGroup Y] [NormedSpace ℝ Y] (T : X →L[ℝ] Y) {u : ℕ → X} {x : X}
-    (hlim : Tendsto (fun k ↦ toWeakSpace ℝ X (u k)) atTop (𝓝 (toWeakSpace ℝ X x))) :
-    Tendsto (fun k ↦ toWeakSpace ℝ Y (T (u k))) atTop (𝓝 (toWeakSpace ℝ Y (T x))) :=
-  TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mpr fun ℓ ↦
-    TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mp hlim (ℓ.comp T)
 
 omit [FiniteDimensional ℝ E] [BorelSpace E] [m.IsAddHaarMeasure] in
 private lemma tendsto_integral_inner_of_tendsto_toWeakSpace_Lp {B : Opens E} {q : ℝ≥0∞}
@@ -131,15 +128,24 @@ private lemma ae_abs_value_le_of_tendsto_toWeakSpace {Ω : Opens E} {u : ℕ →
     rw [← isSeqClosed_iff_isClosed]
     intro seq w hseq hlim_s
     change ∀ᵐ x ∂m.restrict (Ω : Set E), |W1p.value w x| ≤ M
-    have hv_lim : Tendsto (fun k ↦ W1p.value (seq k)) atTop (𝓝 (W1p.value w)) := by
-      simpa only [Function.comp_def, W1p.valueL_apply] using
-        ((W1p.valueL (mu := m) (Omega := Ω) (p := 2)).continuous.tendsto w).comp hlim_s
+    have hv_lim : Tendsto (fun k ↦ W1p.value (seq k)) atTop (𝓝 (W1p.value w)) :=
+      ((W1p.value (mu := m) (Omega := Ω) (p := 2)).continuous.tendsto w).comp hlim_s
     have hmeas : TendstoInMeasure (m.restrict (Ω : Set E)) (fun k ↦ (W1p.value (seq k) : E → ℝ))
         atTop (W1p.value w : E → ℝ) := tendstoInMeasure_of_tendsto_Lp hv_lim
     obtain ⟨ns, -, hns_ae⟩ := hmeas.exists_seq_tendsto_ae
     filter_upwards [hns_ae, ae_all_iff.mpr (fun j ↦ hseq (ns j))] with x hx hxj
     exact le_of_tendsto hx.abs (Eventually.of_forall hxj)
-  exact isWeakSeqClosed_iff.mp (hS_closed.isWeakSeqClosed_of_convex hS_conv) hbd hlim
+  exact hS_conv.mem_of_tendsto_weak hS_closed hbd hlim
+
+private lemma ofExponentLE_restrictL_ofTestFunctionₗ_top {B : Opens E}
+    [IsFiniteMeasure (m.restrict (B : Set E))] {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+    (hpq : p ≤ q) (φ : 𝓓((⊤ : Opens E), ℝ)) :
+    W1p.ofExponentLE hpq (W1p.restrictL (U := B) le_top (W1p.ofTestFunctionₗ m ⊤ q φ)) =
+      W1p.restrictL (U := B) le_top (W1p.ofTestFunctionₗ m ⊤ p φ) := by
+  apply W1p.ext_value; apply Lp.ext
+  rw [W1p.coeFn_value_ofExponentLE]
+  exact (W1p.value_restrictL_ofTestFunctionₗ_ae (U := B) (p := q) le_top φ).trans
+    (W1p.value_restrictL_ofTestFunctionₗ_ae (U := B) (p := p) le_top φ).symm
 
 end GenericHelpers
 
@@ -441,7 +447,7 @@ private lemma dirichletEnergy_le_liminf_of_tendsto_toWeakSpace {B : Opens E}
       (𝓝 (toWeakSpace ℝ (W1p m B 2) v)))
     (hbdd : IsBoundedUnder (· ≤ ·) atTop (fun j ↦ w.dirichletEnergy (u j))) :
     w.dirichletEnergy v ≤ liminf (fun j ↦ w.dirichletEnergy (u j)) atTop :=
-  (w.convexOn_dirichletEnergy (m := m) (Ω := B)).le_liminf_of_tendsto_toWeakSpace isClosed_univ
+  (w.convexOn_dirichletEnergy (m := m) (Ω := B)).le_liminf_of_tendsto_toWeakSpace
     (w.continuous_dirichletEnergy (m := m) (Ω := B)).continuousOn.lowerSemicontinuousOn
     (mem_univ v) (fun _ ↦ mem_univ _) hweak hbdd.isCoboundedUnder_ge
 
@@ -713,10 +719,11 @@ private lemma superquad_approx_generic {p : ℝ} (hp : 2 ≤ p) [Fact (1 ≤ ENN
   have hp_pos : 0 < p := by linarith
   let g_p : W1p m B q := W1p.restrictL (U := B) le_top (W1p.ofTestFunctionₗ m ⊤ q φ)
   let g_2 : W1p m B 2 := W1p.restrictL (U := B) le_top (W1p.ofTestFunctionₗ m ⊤ 2 φ)
-  let h_2 : W1p m B 2 := W1p.monoExponentL h2q h
+  let h_2 : W1p m B 2 := W1p.ofExponentLE h2q h
   have hh2_bdry : h_2 - g_2 ∈ w1p0Submodule m B 2 := by
-    have h1 := W1p.monoExponentL_mem_w1p0Submodule h2q hh.sub_mem
-    rw [map_sub, W1p.monoExponentL_restrictL_ofTestFunctionₗ_top] at h1
+    have h1 := W1p.ofExponentLE_mem_w1p0Submodule h2q hh.sub_mem
+    rw [← W1p.ofExponentLEL_apply, map_sub, W1p.ofExponentLEL_apply, W1p.ofExponentLEL_apply,
+      ofExponentLE_restrictL_ofTestFunctionₗ_top] at h1
     exact h1
   let ε0 : ℕ → ℝ := fun k ↦ ((k : ℝ) + 2)⁻¹
   let K0 : ℕ → ℝ := fun k ↦ (k : ℝ) + 2
@@ -736,9 +743,9 @@ private lemma superquad_approx_generic {p : ℝ} (hp : 2 ≤ p) [Fact (1 ≤ ENN
       ∫ x in (B : Set E), ((ε0 k) ^ 2 + ‖W1p.gradient h x‖ ^ 2) ^ (p / 2) / p ∂m := fun k ↦ by
     refine (hu0_min k h_2 hh2_bdry).trans ?_
     rw [RadialEllipticWeight.dirichletEnergy_def]
-    refine integral_mono_ae ((w0 k).integrable_energy_gradient h_2) (hint_top k) ?_
-    filter_upwards [W1p.gradient_monoExponentL_ae h2q h] with x hx
-    rw [hx]
+    refine integral_mono ((w0 k).integrable_energy_gradient h_2) (hint_top k) fun x ↦ ?_
+    dsimp only [h_2]
+    rw [W1p.coeFn_gradient_ofExponentLE]
     exact superquadWeight_energy_le hp (hε0 k) (hε01 k) (hK0 k) (W1p.gradient h x)
   obtain ⟨E_max, hE_max⟩ := isBounded_iff_forall_norm_le.mp (isBounded_range_of_tendsto _ htop_lim)
   have hu0_en_bd : ∀ k, (w0 k).dirichletEnergy (u0 k) ≤ max E_max 0 := fun k ↦ by
@@ -771,7 +778,7 @@ private lemma superquad_approx_generic {p : ℝ} (hp : 2 ≤ p) [Fact (1 ≤ ENN
       (sq_le_sq₀ (norm_nonneg _) (Real.sqrt_nonneg _)).mp hg_sq
     have hdiff := hP2.norm_le_one_add_mul_norm_gradient (hu0_bdry k)
     have hdg : ‖W1p.gradient (u0 k - g_2)‖ ≤ Cg + ‖W1p.gradient g_2‖ := by
-      rw [W1p.gradient_sub]
+      rw [map_sub]
       exact (norm_sub_le _ _).trans (add_le_add hg_le le_rfl)
     have hC2_nonneg : 0 ≤ 1 + C2 := by linarith
     calc ‖u0 k‖ = ‖(u0 k - g_2) + g_2‖ := by rw [sub_add_cancel]
@@ -783,8 +790,7 @@ private lemma superquad_approx_generic {p : ℝ} (hp : 2 ≤ p) [Fact (1 ≤ ENN
   obtain ⟨v, ns, hns_mono, hv_weak⟩ := TauCeti.tendsto_subseq_toWeakSpace_of_isCompact_closure
     (TauCeti.isCompact_closure_toWeakSpace_of_isBounded hrefl2 hu0_bdd) (fun k ↦ mem_range_self k)
   have hv_bdry2 : v - g_2 ∈ w1p0Submodule m B 2 :=
-    isWeakSeqClosed_iff.mp
-      ((isClosed_affineDirichletSet g_2).isWeakSeqClosed_of_convex (convex_affineDirichletSet g_2))
+    (convex_affineDirichletSet g_2).mem_of_tendsto_weak (isClosed_affineDirichletSet g_2)
       (fun j ↦ hu0_bdry (ns j)) hv_weak
   obtain ⟨Mφ, hMφ⟩ := φ.hasCompactSupport.exists_bound_of_continuous φ.contDiff.continuous
   have hMφ0 : 0 ≤ max Mφ 0 := le_max_right _ _
@@ -824,17 +830,15 @@ private lemma superquad_approx_generic {p : ℝ} (hp : 2 ≤ p) [Fact (1 ≤ ENN
     (memLp_const (max Mφ 0)).mono' (Lp.aestronglyMeasurable (W1p.value v))
       (hv_abs.mono fun x hx ↦ by simpa [Real.norm_eq_abs] using hx)
   have hv_grad_p : MemLp (W1p.gradient v : E → E) q (m.restrict (B : Set E)) := by
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq_top
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top hq0 hq_top
       (Lp.aestronglyMeasurable (W1p.gradient v)), ENNReal.toReal_ofReal hp_pos.le]
-    have hlt : ∫⁻ x in (B : Set E), ‖W1p.gradient v x‖ₑ ^ p ∂m < ⊤ := by
-      have heq : (fun x ↦ ‖W1p.gradient v x‖ₑ ^ p) =
-          fun x ↦ ENNReal.ofReal p * ENNReal.ofReal (‖W1p.gradient v x‖ ^ p / p) :=
-        funext fun x ↦ by
+    have heq : (fun x ↦ ‖W1p.gradient v x‖ₑ ^ p) =
+        fun x ↦ ENNReal.ofReal p * ENNReal.ofReal (‖W1p.gradient v x‖ ^ p / p) :=
+      funext fun x ↦ by
         rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp_pos.le,
           ← ENNReal.ofReal_mul hp_pos.le, mul_div_cancel₀ _ hp_pos.ne']
-      rw [heq, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-      exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hlintegral_le.trans_lt ENNReal.ofReal_lt_top)
-    exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hlt.ne
+    rw [heq, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hlintegral_le.trans_lt ENNReal.ofReal_lt_top)
   have hwd_vp : HasWeakFDerivOn m B (hv_val_p.toLp _)
       (fun x ↦ innerSL ℝ (hv_grad_p.toLp _ x)) :=
     ((W1p.hasWeakFDerivOn v).congr_ae hv_val_p.coeFn_toLp.symm).congr_ae_deriv
@@ -875,9 +879,11 @@ private lemma superquad_approx_generic {p : ℝ} (hp : 2 ≤ p) [Fact (1 ≤ ENN
     exact (existsUnique_isWeakPLaplaceDirichletSol hq1 hq_top hPp g_p 0).unique hmin_vp hh
   have hv_eq_h2 : v = h_2 := by
     apply W1p.ext_value; apply Lp.ext
-    filter_upwards [W1p.value_monoExponentL_ae h2q h,
-      W1p.value_mk (hv_val_p.toLp _) (hv_grad_p.toLp _) hwd_vp ▸ hv_val_p.coeFn_toLp] with x h1 h2
-    rw [h1, ← hvp_eq_h, h2]
+    dsimp only [h_2]
+    rw [W1p.coeFn_value_ofExponentLE, ← hvp_eq_h]
+    filter_upwards [W1p.value_mk (hv_val_p.toLp _) (hv_grad_p.toLp _) hwd_vp ▸
+      hv_val_p.coeFn_toLp] with x hx
+    exact hx.symm
   have hen_lim : Tendsto (fun j ↦ (w0 (ns j)).dirichletEnergy (u0 (ns j))) atTop
       (𝓝 (pDirichletEnergy h)) := by
     have hlimsup_le : limsup (fun j ↦ (w0 (ns j)).dirichletEnergy (u0 (ns j))) atTop ≤
@@ -898,14 +904,12 @@ private lemma superquad_approx_generic {p : ℝ} (hp : 2 ≤ p) [Fact (1 ≤ ENN
   have hgweak : Tendsto (fun j ↦ toWeakSpace ℝ _ (W1p.gradient (u0 (ns j)))) atTop
       (𝓝 (toWeakSpace ℝ _ (W1p.gradient h_2))) := by
     rw [← hv_eq_h2]
-    simpa only [W1p.gradientL_apply] using
-      tendsto_toWeakSpace_comp_clm (W1p.gradientL (mu := m) (Omega := B) (p := 2)) hv_weak
+    exact (W1p.gradient (mu := m) (Omega := B) (p := 2)).tendsto_toWeakSpace_comp hv_weak
   have ht := tendsto_integral_inner_of_tendsto_toWeakSpace_Lp (q := 2) (by norm_num) (by norm_num)
     hgweak hGm hGC
   have heq_rhs : ∫ x in (B : Set E), ⟪W1p.gradient h_2 x, G x⟫_ℝ ∂m =
-      ∫ x in (B : Set E), ⟪W1p.gradient h x, G x⟫_ℝ ∂m :=
-    integral_congr_ae ((W1p.gradient_monoExponentL_ae h2q h).mono fun x hx ↦ by
-      dsimp only; rw [hx])
+      ∫ x in (B : Set E), ⟪W1p.gradient h x, G x⟫_ℝ ∂m := by
+    dsimp only [h_2]; rw [W1p.coeFn_gradient_ofExponentLE]
   rwa [heq_rhs] at ht
 
 end SuperquadGeneric
@@ -938,11 +942,12 @@ private lemma subquad_comp_energy_lim {B : Opens E} [IsFiniteMeasure (m.restrict
   let w0 : ℕ → RadialEllipticWeight := fun k ↦ subquadWeight hp1 hp2 (hε0 k) (hε0 k)
   let v2 : W1p m B 2 := g_2 + W1p.ofTestFunctionₗ m B 2 ψ
   let vp : W1p m B q := g_p + W1p.ofTestFunctionₗ m B q ψ
-  have hv_eq : W1p.monoExponentL hq2 v2 = vp := by
+  have hv_eq : W1p.ofExponentLE hq2 v2 = vp := by
     dsimp only [v2, vp, g_2, g_p]
-    rw [map_add, W1p.monoExponentL_restrictL_ofTestFunctionₗ_top, W1p.monoExponentL_ofTestFunctionₗ]
+    rw [W1p.ofExponentLE_add, ofExponentLE_restrictL_ofTestFunctionₗ_top,
+      W1p.ofExponentLE_ofTestFunctionₗ]
   have hgrad_eq : (W1p.gradient v2 : E → E) =ᵐ[m.restrict (B : Set E)] (W1p.gradient vp : E → E) :=
-    (W1p.gradient_monoExponentL_ae hq2 v2).symm.trans (by rw [hv_eq])
+    Filter.EventuallyEq.of_eq (by rw [← hv_eq, W1p.coeFn_gradient_ofExponentLE])
   have hgp : Integrable (fun x ↦ ‖W1p.gradient vp x‖ ^ p) (m.restrict (B : Set E)) := by
     simpa only [q, ENNReal.toReal_ofReal hp_pos.le] using
       (Lp.memLp (W1p.gradient vp)).integrable_norm_rpow hq0 hq_top
@@ -1076,10 +1081,11 @@ private lemma subquad_approx_generic {p : ℝ} (hp1 : 1 < p) (hp2 : p ≤ 2)
   have hu0_en_bd : ∀ k, (w0 k).dirichletEnergy (u0 k) ≤ max E_max 0 := fun k ↦
     (hu0_en_le_ψ 0 k).trans ((le_abs_self _).trans
       ((by simpa [Real.norm_eq_abs] using hE_max _ ⟨k, rfl⟩ : |_| ≤ E_max).trans (le_max_left _ _)))
-  let u0_p : ℕ → W1p m B q := fun k ↦ W1p.monoExponentL hq2 (u0 k)
+  let u0_p : ℕ → W1p m B q := fun k ↦ W1p.ofExponentLE hq2 (u0 k)
   have hu0_p_bdry : ∀ k, u0_p k - g_p ∈ w1p0Submodule m B q := fun k ↦ by
-    have h1 := W1p.monoExponentL_mem_w1p0Submodule hq2 (hu0_bdry k)
-    rw [map_sub, W1p.monoExponentL_restrictL_ofTestFunctionₗ_top] at h1
+    have h1 := W1p.ofExponentLE_mem_w1p0Submodule hq2 (hu0_bdry k)
+    rw [← W1p.ofExponentLEL_apply, map_sub, W1p.ofExponentLEL_apply, W1p.ofExponentLEL_apply,
+      ofExponentLE_restrictL_ofTestFunctionₗ_top] at h1
     exact h1
   have hu0_p_en_le : ∀ k, pDirichletEnergy (u0_p k) ≤
       (w0 k).dirichletEnergy (u0 k) + (ε0 k) ^ p / p * m.real (B : Set E) := fun k ↦ by
@@ -1091,10 +1097,10 @@ private lemma subquad_approx_generic {p : ℝ} (hp1 : 1 < p) (hp2 : p ≤ 2)
         rw [ENNReal.toReal_ofReal hp_pos.le])).div_const p
     have h1 : ∫ x in (B : Set E), ‖W1p.gradient (u0_p k) x‖ ^ p / p ∂m ≤
         ∫ x in (B : Set E), ((w0 k).energy (W1p.gradient (u0 k) x) + (ε0 k) ^ p / p) ∂m := by
-      refine integral_mono_ae hgp
-        (((w0 k).integrable_energy_gradient (u0 k)).add (integrable_const _)) ?_
-      filter_upwards [W1p.gradient_monoExponentL_ae hq2 (u0 k)] with x hx
-      rw [hx, subquadWeight_energy_eq hp1 hp2 (hε0 k) (hε0 k)]
+      refine integral_mono hgp
+        (((w0 k).integrable_energy_gradient (u0 k)).add (integrable_const _)) fun x ↦ ?_
+      dsimp only [u0_p]
+      rw [W1p.coeFn_gradient_ofExponentLE, subquadWeight_energy_eq hp1 hp2 (hε0 k) (hε0 k)]
       have hpow : ‖W1p.gradient (u0 k) x‖ ^ p ≤
           ((ε0 k) ^ 2 + ‖W1p.gradient (u0 k) x‖ ^ 2) ^ (p / 2) := by
         have heq : ‖W1p.gradient (u0 k) x‖ ^ p = (‖W1p.gradient (u0 k) x‖ ^ 2) ^ (p / 2) := by
@@ -1128,7 +1134,7 @@ private lemma subquad_approx_generic {p : ℝ} (hp1 : 1 < p) (hp2 : p ≤ 2)
       rwa [← Real.rpow_mul (norm_nonneg _), mul_inv_cancel₀ hp_pos.ne', Real.rpow_one] at this
     have hdiff := hPp.norm_le_one_add_mul_norm_gradient (hu0_p_bdry k)
     have hdg : ‖W1p.gradient (u0_p k - g_p)‖ ≤ Cg + ‖W1p.gradient g_p‖ := by
-      rw [W1p.gradient_sub]
+      rw [map_sub]
       exact (norm_sub_le _ _).trans (add_le_add hg_le le_rfl)
     have hCp_nonneg : 0 ≤ 1 + Cp := by linarith
     calc ‖u0_p k‖ = ‖(u0_p k - g_p) + g_p‖ := by rw [sub_add_cancel]
@@ -1140,8 +1146,7 @@ private lemma subquad_approx_generic {p : ℝ} (hp1 : 1 < p) (hp2 : p ≤ 2)
   obtain ⟨v, ns, hns_mono, hv_weak⟩ := TauCeti.tendsto_subseq_toWeakSpace_of_isCompact_closure
     (TauCeti.isCompact_closure_toWeakSpace_of_isBounded hreflp hu0_p_bdd) (fun k ↦ mem_range_self k)
   have hv_bdry : v - g_p ∈ w1p0Submodule m B q :=
-    isWeakSeqClosed_iff.mp
-      ((isClosed_affineDirichletSet g_p).isWeakSeqClosed_of_convex (convex_affineDirichletSet g_p))
+    (convex_affineDirichletSet g_p).mem_of_tendsto_weak (isClosed_affineDirichletSet g_p)
       (fun j ↦ hu0_p_bdry (ns j)) hv_weak
   have hbdd_en_lo : IsBoundedUnder (· ≥ ·) atTop
       (fun j ↦ (w0 (ns j)).dirichletEnergy (u0 (ns j))) :=
@@ -1190,7 +1195,7 @@ private lemma subquad_approx_generic {p : ℝ} (hp1 : 1 < p) (hp2 : p ≤ 2)
           linarith [hu0_p_en_le (ns j), hu0_en_bd (ns j)])⟩
     have hlsc :=
       (convexOn_univ_pDirichletEnergy (m := m) (Ω := B) hq_top).le_liminf_of_tendsto_toWeakSpace
-        isClosed_univ (continuous_pDirichletEnergy hq_top).continuousOn.lowerSemicontinuousOn
+        (continuous_pDirichletEnergy hq_top).continuousOn.lowerSemicontinuousOn
         (mem_univ v) (fun _ ↦ mem_univ _) hv_weak hbdd_vp_up.isCoboundedUnder_ge
     have hrem_lim : Tendsto (fun j ↦ (ε0 (ns j)) ^ p / p * m.real (B : Set E)) atTop (𝓝 0) := by
       have h1 := (((hε0_lim.comp hns_mono.tendsto_atTop).rpow_const (p := p)
@@ -1257,13 +1262,11 @@ private lemma subquad_approx_generic {p : ℝ} (hp1 : 1 < p) (hp2 : p ≤ 2)
   have hgweak : Tendsto (fun j ↦ toWeakSpace ℝ _ (W1p.gradient (u0_p (ns j)))) atTop
       (𝓝 (toWeakSpace ℝ _ (W1p.gradient h))) := by
     rw [← hv_eq_h]
-    simpa only [W1p.gradientL_apply] using
-      tendsto_toWeakSpace_comp_clm (W1p.gradientL (mu := m) (Omega := B) (p := q)) hv_weak
+    exact (W1p.gradient (mu := m) (Omega := B) (p := q)).tendsto_toWeakSpace_comp hv_weak
   have ht := tendsto_integral_inner_of_tendsto_toWeakSpace_Lp hq0 hq_top hgweak hGm hGC
   have heq_seq : (fun j ↦ ∫ x in (B : Set E), ⟪W1p.gradient (u0 (ns j)) x, G x⟫_ℝ ∂m) =
-      fun j ↦ ∫ x in (B : Set E), ⟪W1p.gradient (u0_p (ns j)) x, G x⟫_ℝ ∂m := funext fun j ↦
-    integral_congr_ae ((W1p.gradient_monoExponentL_ae hq2 (u0 (ns j))).symm.mono fun x hx ↦ by
-      dsimp only; rw [hx])
+      fun j ↦ ∫ x in (B : Set E), ⟪W1p.gradient (u0_p (ns j)) x, G x⟫_ℝ ∂m := funext fun j ↦ by
+    dsimp only [u0_p]; rw [W1p.coeFn_gradient_ofExponentLE]
   rwa [heq_seq]
 
 end SubquadGeneric

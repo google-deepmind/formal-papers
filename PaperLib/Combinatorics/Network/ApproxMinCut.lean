@@ -56,6 +56,12 @@ multigraph global edge connectivity with unit-capacity global minimum cuts.
   `Graph.not_isEdgeConnected_three_complete_fin_three`,
   `Graph.not_isEdgeConnected_two_deleteEdge_complete_fin_three`:
   nontrivial positive, negative, and hypothesis-sharpness witnesses.
+
+## References
+
+* Sharat Ibrahimpur, László A. Végh, *An O(log n)-Approximation Algorithm for (p,q)-Flexible
+  Graph Connectivity via Independent Rounding*, arXiv:2501.12549 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -243,15 +249,15 @@ private theorem contractPairWeight_nonneg_of_not_isDiag [DecidableEq V] [AddComm
     by_cases hx : x = ⟨s, hst⟩
     · subst hx
       rw [contractPairWeight_left_of_ne hst c hxy.symm]
-      exact add_nonneg (hc s(s, y.1) (by simpa using fun h ↦ hxy (Subtype.ext h)))
-        (hc s(t, y.1) (by simpa using y.2.symm))
+      exact add_nonneg (hc s(s, y.val) (by simpa using fun h ↦ hxy (Subtype.ext h)))
+        (hc s(t, y.val) (by simpa using y.property.symm))
     · by_cases hy : y = ⟨s, hst⟩
       · subst hy
         rw [contractPairWeight_right_of_ne hst c hx]
-        exact add_nonneg (hc s(s, x.1) (by simpa using fun h ↦ hx (Subtype.ext h.symm)))
-          (hc s(t, x.1) (by simpa using x.2.symm))
+        exact add_nonneg (hc s(s, x.val) (by simpa using fun h ↦ hx (Subtype.ext h.symm)))
+          (hc s(t, x.val) (by simpa using x.property.symm))
       · rw [contractPairWeight_of_ne hst c hxy hx hy]
-        exact hc s(x.1, y.1) (by simpa using Subtype.coe_ne_coe.mpr hxy)
+        exact hc s(x.val, y.val) (by simpa using Subtype.coe_ne_coe.mpr hxy)
 
 private theorem card_filter_not_crosses_eq_contracted [Fintype V] [DecidableEq V]
     [AddCommMonoid K] [LE K] {s t : V} (hst : s ≠ t) (c : Sym2 V → K) (B : K)
@@ -542,7 +548,7 @@ theorem card_boundedGlobalCuts_edgeCutCapacity_le_choose
     (TauCeti.boundedGlobalCuts (G.edgeCutCapacity c) B).card ≤
       (2 ^ k - 2) * (Fintype.card V(G)).choose k := by
   have hcut : TauCeti.pairCutCapacity (G.pairCapacity c) = G.edgeCutCapacity c :=
-    funext fun S ↦ G.pairCutCapacity_pairCapacity c S
+    G.pairCutCapacity_pairCapacity c
   rw [← hcut] at hpos hB ⊢
   exact TauCeti.card_boundedGlobalCuts_pairCutCapacity_le_choose hk hkn
     (G.pairCapacity_nonneg_of_not_isDiag hc) hpos hB
@@ -558,7 +564,7 @@ theorem card_boundedGlobalCuts_edgeCutCapacity_le_pow
     (hB : 2 • B ≤ k • TauCeti.globalMinimumValue (G.edgeCutCapacity c)) :
     (TauCeti.boundedGlobalCuts (G.edgeCutCapacity c) B).card ≤ Fintype.card V(G) ^ k := by
   have hcut : TauCeti.pairCutCapacity (G.pairCapacity c) = G.edgeCutCapacity c :=
-    funext fun S ↦ G.pairCutCapacity_pairCapacity c S
+    G.pairCutCapacity_pairCapacity c
   rw [← hcut] at hpos hB ⊢
   exact TauCeti.card_boundedGlobalCuts_pairCutCapacity_le_pow hk
     (G.pairCapacity_nonneg_of_not_isDiag hc) hpos hB
@@ -574,7 +580,7 @@ theorem card_boundedGlobalCuts_edgeCutCapacity_real_le
         (αr * TauCeti.globalMinimumValue (G.edgeCutCapacity c))).card : ℝ) ≤
       ((2 ^ k - 2 : ℝ) / k.factorial) * (Fintype.card V(G) : ℝ) ^ k := by
   have hcut : TauCeti.pairCutCapacity (G.pairCapacity c) = G.edgeCutCapacity c :=
-    funext fun S ↦ G.pairCutCapacity_pairCapacity c S
+    G.pairCutCapacity_pairCapacity c
   rw [← hcut] at hpos ⊢
   exact TauCeti.card_boundedGlobalCuts_pairCutCapacity_real_le hk hα hkn
     (G.pairCapacity_nonneg_of_not_isDiag hc) hpos
@@ -595,7 +601,8 @@ theorem isEdgeConnected_iff_le_globalMinimumValue [Finite V(G)] [Fintype E(G)]
     obtain ⟨s, t, hst, heq⟩ := TauCeti.exists_ne_pairMinimumValue_eq_globalMinimumValue
       (G.edgeCutCapacity fun _ ↦ (1 : ℕ))
     rw [← heq]
-    exact (G.isEdgeReachable_iff_le_pairMinimumValue hst k).mp (hk.isEdgeReachable s.2 t.2)
+    exact (G.isEdgeReachable_iff_le_pairMinimumValue hst k).mp
+        (hk.isEdgeReachable s.property t.property)
   · intro hk
     rw [isEdgeConnected_def]
     intro x hx y hy
@@ -727,7 +734,7 @@ theorem exists_isApproxGlobalMinCut_and_not_fin_three :
     refine ⟨fun ⟨hS, _⟩ ↦ let ⟨hne, hnu⟩ := isGlobalCut_iff_nonempty_and_ne_univ.mp hS
         ⟨hnu, hne.ne_empty, mem_univ S⟩, fun ⟨hnu, hne, _⟩ ↦ ?_⟩
     have hS : IsGlobalCut S :=
-      isGlobalCut_iff_nonempty_and_ne_univ.mpr ⟨nonempty_iff_ne_empty.mpr hne, hnu⟩
+      isGlobalCut_iff_nonempty_and_ne_univ.mpr ⟨ne_empty_iff_nonempty.mp hne, hnu⟩
     exact ⟨hS, (pairCutCapacity_k3UnitPairWeight_eq_two hS).le⟩
   rw [hall, card_erase_of_mem (mem_erase.mpr ⟨Finset.univ_nonempty.ne_empty, mem_univ _⟩),
     card_erase_of_mem (mem_univ _), card_univ, Fintype.card_finset, Fintype.card_fin]
@@ -750,7 +757,7 @@ theorem card_boundedGlobalCuts_zero_fin_five_gt :
       (Finset.univ.erase (∅ : Finset (Fin 5))).erase Finset.univ := by
     ext S; rw [mem_boundedGlobalCuts_iff, mem_erase, mem_erase, hzero]
     simp only [Pi.zero_apply, le_refl, and_true, isGlobalCut_iff_nonempty_and_ne_univ,
-      nonempty_iff_ne_empty, mem_univ]
+      ← ne_empty_iff_nonempty, mem_univ]
     tauto
   have hcard : (boundedGlobalCuts (pairCutCapacity (0 : Sym2 (Fin 5) → ℤ)) 0).card = 30 := by
     rw [hall, card_erase_of_mem (mem_erase.mpr ⟨Finset.univ_nonempty.ne_empty, mem_univ _⟩),
@@ -802,7 +809,7 @@ theorem isEdgeConnected_two_complete_fin_three :
     rw [G.edgeCutCapacity_one]
     have himg : Subtype.val '' (({v} : Finset V(G)) : Set V(G)) =
         ({(v : Fin 3)} : Set (Fin 3)) := by ext a; simp
-    rw [himg, edgeCut_complete_fin_three_singleton_ncard v.1]
+    rw [himg, edgeCut_complete_fin_three_singleton_ncard v.val]
   rcases hcard with h1 | h2
   · obtain ⟨v, rfl⟩ := card_eq_one.mp h1
     exact (hsingle v).ge

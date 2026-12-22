@@ -52,6 +52,8 @@ Lean axioms.
   applications*, SIAM Rev. **10** (1968), 422–437.
 * V. I. Piterbarg, *Asymptotic Methods in the Theory of Gaussian Processes and Fields*,
   Translations of Mathematical Monographs, Vol. 148, Amer. Math. Soc., 1996, ISBN 0-8218-0423-5.
+* Krzysztof Bisewski, Grigori Jasnovidov, *On the speed of convergence of Piterbarg constants*,
+  arXiv:2209.13972 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -218,8 +220,8 @@ private lemma exists_locallyHolder_modification_real {Ω : Type*} {mΩ : Measura
     ∀ (t : ℝ) (ht : t ∈ Icc (-R k) (R k)), Yk k ⟨t, ht⟩ ω = Yk n ⟨t, hsub k n hkn ht⟩ ω
   have hcompat_all : ∀ᵐ ω ∂P, Coh ω :=
     ae_all_iff.mpr fun k ↦ ae_all_iff.mpr fun n ↦ ae_all_iff.mpr fun hkn ↦ by
-      let incl : Icc (-R k) (R k) → Icc (-R n) (R n) := fun t ↦ ⟨t.1, hsub k n hkn t.2⟩
-      have hincl_cont : Continuous incl := Continuous.subtype_mk continuous_subtype_val _
+      let incl : Icc (-R k) (R k) → Icc (-R n) (R n) := fun t ↦ ⟨t.val, hsub k n hkn t.property⟩
+      have hincl_cont : Continuous incl := Continuous.subtype_mk continuous_subtypeVal _
       have hmod_kn := (hYk_mod k).symm.trans ((hYk_mod n).reindex incl)
       filter_upwards [hmod_kn.indistinguishable_of_continuous (.of_forall (hYk_cont k))
         (.of_forall fun ω ↦ (hYk_cont n ω).comp hincl_cont)] with ω hω t ht using hω ⟨t, ht⟩
@@ -227,11 +229,11 @@ private lemma exists_locallyHolder_modification_real {Ω : Type*} {mΩ : Measura
     abs_le.mp ((Nat.le_ceil |t|).trans (by dsimp [R]; linarith))
   let Y : ℝ → Ω → ℝ := fun t ω ↦ if Coh ω then Yk ⌈|t|⌉₊ ⟨t, hmem_ceil t⟩ ω else 0
   have hY_eq_stage (ω : Ω) (hω : Coh ω) (N : ℕ) (t : Icc (-R N) (R N)) :
-      Y t.1 ω = Yk N t ω := by
+      Y t.val ω = Yk N t ω := by
     simp only [Y, ite_eq_left hω]
-    rcases le_total ⌈|t.1|⌉₊ N with hle | hge
-    · exact hω ⌈|t.1|⌉₊ N hle t.1 (hmem_ceil t.1)
-    · exact (hω N ⌈|t.1|⌉₊ hge t.1 t.2).symm
+    rcases le_total ⌈|t.val|⌉₊ N with hle | hge
+    · exact hω ⌈|t.val|⌉₊ N hle t.val (hmem_ceil t.val)
+    · exact (hω N ⌈|t.val|⌉₊ hge t.val t.property).symm
   -- Step 3: Verify local Hölder regularity, everywhere path continuity, and modification.
   have hY_hold (ω : Ω) (γ : ℝ≥0) (hγ₀ : 0 < (γ : ℝ)) (hγ : (γ : ℝ) < (q - 1) / p) (T : ℝ≥0) :
       MemHolderOn γ (Y · ω) (Icc (-(T : ℝ)) (T : ℝ)) := by

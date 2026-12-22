@@ -40,6 +40,11 @@ instantiating all hypotheses with $\ell \equiv 1$ and $c(x) = x$, under standard
   `ProbabilityTheory.tendstoInDistribution_cauchyTailIID_partialSum_unshifted`: concrete
   Cauchy-tail probability mass function $P(\xi = k) = \frac{1}{k(k+1)}$, infinite truncated-mean
   divergence, and explicit i.i.d. partial-sum distributional limit witnesses.
+
+## References
+
+* Laura Eslava, Sergio I. López, Marco L. Ortiz, *A degree-biased cutting process for random
+  recursive trees*, arXiv:2408.05168 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -719,7 +724,7 @@ private lemma tendsto_pow_exp_of_tendsto_mul_sub_one {z : ℕ → ℂ} {w : ℂ}
   filter_upwards [hz_norm.eventually (gt_mem_nhds (show (0 : ℝ) < 1 / 2 by norm_num))] with n hn
   have hzne : z n ≠ 0 := by intro h0; rw [h0, zero_sub, norm_neg, norm_one] at hn; linarith
   change Complex.exp ((n : ℂ) * Complex.log (z n)) = z n ^ n
-  rw [Complex.exp_nat_mul, Complex.exp_log hzne]
+  rw [Complex.exp_natCast_mul, Complex.exp_log hzne]
 
 private lemma charFun_map_natCast_re_im {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [IsProbabilityMeasure P] {X : Ω → ℕ} (hX : Measurable X) (u : ℝ) :

@@ -92,6 +92,12 @@ and develops closed and recursive tableau-counting formulas from the branching r
   `TauCeti.BoundedSSYT.card_one_eq`, `TauCeti.BoundedSSYT.card_of_colLen_le_one`,
   `TauCeti.BoundedSSYT.card_of_rowLen_le_one`, `TauCeti.BoundedSSYT.card_two_one_fin_two`,
   `TauCeti.BoundedSSYT.card_two_one_fin_three`, `TauCeti.BoundedSSYT.card_two_two_fin_three`
+
+## References
+
+* Frederic Matter, Tobias Fischer, Marius Pesavento, Marc E. Pfetsch, *Ambiguities in
+  Direction-of-Arrival Estimation with Linear Arrays*, arXiv:2110.10756 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -105,24 +111,24 @@ namespace YoungDiagram
 exponent vector appears in the generalized Vandermonde factorization
 `Matrix.det_genVandermonde_betaRev`. -/
 def betaRev (μ : YoungDiagram) (N : ℕ) (i : Fin N) : ℕ :=
-  μ.rowLen (N - 1 - i.1) + i.1
+  μ.rowLen (N - 1 - i.val) + i.val
 
 /-- Definitional characterization of `YoungDiagram.betaRev`. -/
 theorem betaRev_def (μ : YoungDiagram) (N : ℕ) :
-    μ.betaRev N = fun i : Fin N ↦ μ.rowLen (N - 1 - i.1) + i.1 := (rfl)
+    μ.betaRev N = fun i : Fin N ↦ μ.rowLen (N - 1 - i.val) + i.val := (rfl)
 
 /-- Evaluation of `YoungDiagram.betaRev` at `i : Fin N`. -/
 @[simp, grind =]
 theorem betaRev_apply (μ : YoungDiagram) (N : ℕ) (i : Fin N) :
-    μ.betaRev N i = μ.rowLen (N - 1 - i.1) + i.1 := (rfl)
+    μ.betaRev N i = μ.rowLen (N - 1 - i.val) + i.val := (rfl)
 
 /-- Reversed beta-numbers agree with `YoungDiagram.betaNumber` composed with `Fin.rev`. -/
 theorem betaRev_eq_betaNumber_rev (μ : YoungDiagram) (N : ℕ) (i : Fin N) :
     μ.betaRev N i = μ.betaNumber N (Fin.rev i) := by
   rw [betaRev_apply, betaNumber_def, Fin.val_rev]
-  have hi : i.1 < N := i.isLt
-  have h1 : N - (i.1 + 1) = N - 1 - i.1 := by omega
-  have h2 : N - 1 - (N - 1 - i.1) = i.1 := by omega
+  have hi : i.val < N := i.isLt
+  have h1 : N - (i.val + 1) = N - 1 - i.val := by omega
+  have h2 : N - 1 - (N - 1 - i.val) = i.val := by omega
   rw [h1, h2]
 
 /-- `YoungDiagram.betaNumber` composed with `Fin.rev` equals `YoungDiagram.betaRev`. -/
@@ -147,13 +153,13 @@ theorem injective_betaRev (μ : YoungDiagram) (N : ℕ) : Function.Injective (μ
   (μ.strictMono_betaRev N).injective
 
 /-- Every reversed beta-number dominates its index: `i ≤ μ.betaRev N i`. -/
-theorem le_betaRev (μ : YoungDiagram) (N : ℕ) (i : Fin N) : i.1 ≤ μ.betaRev N i := by
+theorem le_betaRev (μ : YoungDiagram) (N : ℕ) (i : Fin N) : i.val ≤ μ.betaRev N i := by
   rw [betaRev_apply]
   omega
 
 /-- Subtracting the index from `μ.betaRev N` yields a monotone function `Fin N → ℕ`. -/
 theorem monotone_betaRev_sub (μ : YoungDiagram) (N : ℕ) :
-    Monotone (fun i : Fin N ↦ μ.betaRev N i - i.1) := by
+    Monotone (fun i : Fin N ↦ μ.betaRev N i - i.val) := by
   intro i j hij
   simp only [betaRev_apply, Nat.add_sub_cancel]
   exact μ.rowLen_anti _ _ (Nat.sub_le_sub_left (Fin.le_def.mp hij) (N - 1))
@@ -163,14 +169,14 @@ antitone majorant of `i ↦ r i - i`. When `i ↦ r i - i` is monotone and `∀ 
 reversed beta-numbers of `diagramOfArray r` recover `r` exactly. -/
 def diagramOfArray {M : ℕ} (r : Fin M → ℕ) : YoungDiagram :=
   ofRowLensFin
-    (fun i : Fin M ↦ (Finset.Ici i).sup fun j ↦ r (Fin.rev j) - (Fin.rev j).1)
+    (fun i : Fin M ↦ (Finset.Ici i).sup fun j ↦ r (Fin.rev j) - (Fin.rev j).val)
     (fun ⦃_ _⦄ hij ↦ Finset.sup_mono (Finset.Ici_subset_Ici.mpr hij))
 
 /-- Definitional characterization of `YoungDiagram.diagramOfArray`. -/
 theorem diagramOfArray_def {M : ℕ} (r : Fin M → ℕ) :
     diagramOfArray r =
       ofRowLensFin
-        (fun i : Fin M ↦ (Finset.Ici i).sup fun j ↦ r (Fin.rev j) - (Fin.rev j).1)
+        (fun i : Fin M ↦ (Finset.Ici i).sup fun j ↦ r (Fin.rev j) - (Fin.rev j).val)
         (fun ⦃_ _⦄ hij ↦ Finset.sup_mono (Finset.Ici_subset_Ici.mpr hij)) := (rfl)
 
 /-- `YoungDiagram.diagramOfArray r` has at most `M` rows. -/
@@ -188,13 +194,13 @@ theorem rowLen_diagramOfArray_eq_zero_of_le {M : ℕ} (r : Fin M → ℕ) {i : �
 /-- Under monotonicity of `i ↦ r i - i`, row `i` of `YoungDiagram.diagramOfArray r` has length
 `r (Fin.rev i) - (Fin.rev i).1`. -/
 theorem rowLen_diagramOfArray_of_monotone {M : ℕ} {r : Fin M → ℕ}
-    (hr : Monotone (fun i : Fin M ↦ r i - i.1)) (i : Fin M) :
-    (diagramOfArray r).rowLen i.1 = r (Fin.rev i) - (Fin.rev i).1 := by
+    (hr : Monotone (fun i : Fin M ↦ r i - i.val)) (i : Fin M) :
+    (diagramOfArray r).rowLen i.val = r (Fin.rev i) - (Fin.rev i).val := by
   have h := rowLen_ofRowLensFin
-    (fun j : Fin M ↦ (Finset.Ici j).sup fun k ↦ r (Fin.rev k) - (Fin.rev k).1)
+    (fun j : Fin M ↦ (Finset.Ici j).sup fun k ↦ r (Fin.rev k) - (Fin.rev k).val)
     (fun ⦃_ _⦄ hij ↦ Finset.sup_mono (Finset.Ici_subset_Ici.mpr hij)) i
   rw [diagramOfArray_def, h]
-  refine le_antisymm ?_ (Finset.le_sup (f := fun j ↦ r (Fin.rev j) - (Fin.rev j).1)
+  refine le_antisymm ?_ (Finset.le_sup (f := fun j ↦ r (Fin.rev j) - (Fin.rev j).val)
     (Finset.mem_Ici.mpr le_rfl))
   refine Finset.sup_le fun j hj ↦ ?_
   exact hr (Fin.rev_le_rev.mpr (Finset.mem_Ici.mp hj))
@@ -202,31 +208,31 @@ theorem rowLen_diagramOfArray_of_monotone {M : ℕ} {r : Fin M → ℕ}
 /-- Under monotonicity of `i ↦ r i - i`, row `M - 1 - i` of `YoungDiagram.diagramOfArray r` has
 length `r i - i`. -/
 theorem rowLen_diagramOfArray_rev_of_monotone {M : ℕ} {r : Fin M → ℕ}
-    (hr : Monotone (fun i : Fin M ↦ r i - i.1)) (i : Fin M) :
-    (diagramOfArray r).rowLen (M - 1 - i.1) = r i - i.1 := by
-  have hi : i.1 < M := i.isLt
-  have h1 : M - 1 - i.1 = (Fin.rev i).1 := by rw [Fin.val_rev]; omega
+    (hr : Monotone (fun i : Fin M ↦ r i - i.val)) (i : Fin M) :
+    (diagramOfArray r).rowLen (M - 1 - i.val) = r i - i.val := by
+  have hi : i.val < M := i.isLt
+  have h1 : M - 1 - i.val = (Fin.rev i).val := by rw [Fin.val_rev]; omega
   rw [h1, rowLen_diagramOfArray_of_monotone hr (Fin.rev i), Fin.rev_rev]
 
 /-- Under `∀ i, i ≤ r i` and monotonicity of `i ↦ r i - i`, adding `i` to row `M - 1 - i` of
 `YoungDiagram.diagramOfArray r` recovers `r i`. -/
-theorem rowLen_diagramOfArray_add_eq {M : ℕ} {r : Fin M → ℕ} (hr_ge : ∀ i : Fin M, i.1 ≤ r i)
-    (hr : Monotone (fun i : Fin M ↦ r i - i.1)) (i : Fin M) :
-    (diagramOfArray r).rowLen (M - 1 - i.1) + i.1 = r i := by
+theorem rowLen_diagramOfArray_add_eq {M : ℕ} {r : Fin M → ℕ} (hr_ge : ∀ i : Fin M, i.val ≤ r i)
+    (hr : Monotone (fun i : Fin M ↦ r i - i.val)) (i : Fin M) :
+    (diagramOfArray r).rowLen (M - 1 - i.val) + i.val = r i := by
   rw [rowLen_diagramOfArray_rev_of_monotone hr i]
   exact Nat.sub_add_cancel (hr_ge i)
 
 /-- Under `∀ i, i ≤ r i` and monotonicity of `i ↦ r i - i`, the reversed beta-numbers of
 `YoungDiagram.diagramOfArray r` equal `r`. -/
-theorem betaRev_diagramOfArray {M : ℕ} {r : Fin M → ℕ} (hr_ge : ∀ i : Fin M, i.1 ≤ r i)
-    (hr : Monotone (fun i : Fin M ↦ r i - i.1)) (i : Fin M) :
+theorem betaRev_diagramOfArray {M : ℕ} {r : Fin M → ℕ} (hr_ge : ∀ i : Fin M, i.val ≤ r i)
+    (hr : Monotone (fun i : Fin M ↦ r i - i.val)) (i : Fin M) :
     (diagramOfArray r).betaRev M i = r i := by
   rw [betaRev_apply, rowLen_diagramOfArray_add_eq hr_ge hr i]
 
 /-- Under `∀ i, i ≤ r i` and monotonicity of `i ↦ r i - i`, the beta-numbers of
 `YoungDiagram.diagramOfArray r` at `Fin.rev i` equal `r i`. -/
-theorem betaNumber_rev_diagramOfArray {M : ℕ} {r : Fin M → ℕ} (hr_ge : ∀ i : Fin M, i.1 ≤ r i)
-    (hr : Monotone (fun i : Fin M ↦ r i - i.1)) (i : Fin M) :
+theorem betaNumber_rev_diagramOfArray {M : ℕ} {r : Fin M → ℕ} (hr_ge : ∀ i : Fin M, i.val ≤ r i)
+    (hr : Monotone (fun i : Fin M ↦ r i - i.val)) (i : Fin M) :
     (diagramOfArray r).betaNumber M (Fin.rev i) = r i := by
   rw [betaNumber_rev_eq_betaRev, betaRev_diagramOfArray hr_ge hr i]
 
@@ -237,12 +243,12 @@ theorem diagramOfArray_betaRev {M : ℕ} {μ : YoungDiagram} (hμ : μ.colLen 0 
   refine rowLen_injective (funext fun i ↦ ?_)
   rcases lt_or_ge i M with hi | hi
   · let j : Fin M := ⟨i, hi⟩
-    have hj : j.1 = i := rfl
+    have hj : j.val = i := rfl
     rw [← hj, rowLen_diagramOfArray_of_monotone (μ.monotone_betaRev_sub M)]
     rw [betaRev_apply, Fin.val_rev, Nat.add_sub_cancel]
     have hlt : M - 1 - (M - (i + 1)) = i := by omega
     rw [hj, hlt]
-  · rw [rowLen_diagramOfArray_eq_zero_of_le _ hi, rowLen_eq_zero_of_colLen_le (hμ.trans hi)]
+  · rw [rowLen_diagramOfArray_eq_zero_of_le _ hi, rowLen_eq_zero_iff.mpr (hμ.trans hi)]
 
 end YoungDiagram
 
@@ -256,15 +262,15 @@ private def revPerm (M : ℕ) : Equiv.Perm (Fin M) :=
 private lemma revPerm_apply (M : ℕ) (i : Fin M) : revPerm M i = Fin.rev i := (rfl)
 
 private lemma le_and_monotone_sub_of_strictMono {M : ℕ} {r : Fin M → ℕ} (hr : StrictMono r) :
-    (∀ i : Fin M, i.1 ≤ r i) ∧ Monotone (fun i : Fin M ↦ r i - i.1) := by
-  have hle : ∀ i : Fin M, i.1 ≤ r i := by
+    (∀ i : Fin M, i.val ≤ r i) ∧ Monotone (fun i : Fin M ↦ r i - i.val) := by
+  have hle : ∀ i : Fin M, i.val ≤ r i := by
     intro ⟨k, hk⟩
     induction k with
     | zero => exact Nat.zero_le _
     | succ k ih =>
       have hk' : k < M := Nat.lt_of_succ_lt hk
       have hlt : r ⟨k, hk'⟩ < r ⟨k + 1, hk⟩ := hr (Fin.lt_def.mpr (Nat.lt_succ_self k))
-      have hih : (⟨k, hk'⟩ : Fin M).1 ≤ r ⟨k, hk'⟩ := ih hk'
+      have hih : (⟨k, hk'⟩ : Fin M).val ≤ r ⟨k, hk'⟩ := ih hk'
       change k ≤ r ⟨k, hk'⟩ at hih
       change k + 1 ≤ r ⟨k + 1, hk⟩
       omega
@@ -275,7 +281,7 @@ private lemma le_and_monotone_sub_of_strictMono {M : ℕ} {r : Fin M → ℕ} (h
     refine Fin.monotone_iff_le_succ.mpr fun i ↦ ?_
     have hlt : r i.castSucc < r i.succ := hr (Fin.castSucc_lt_succ (i := i))
     have h1 := hle i.castSucc
-    have h2 : i.succ.1 = i.castSucc.1 + 1 := Fin.val_succ i
+    have h2 : i.succ.val = i.castSucc.val + 1 := Fin.val_succ i
     omega
 
 /-- Polynomial-level generalized Vandermonde bialternant identity in `MvPolynomial (Fin M) R`:
@@ -288,8 +294,8 @@ theorem det_genVandermonde_X_betaRev {R : Type*} [CommRing R] {M : ℕ} {μ : Yo
         (vandermonde (MvPolynomial.X : Fin M → MvPolynomial (Fin M) R)).det := by
   have hbialt := congrArg (fun p : MvPolynomial (Fin M) R ↦ Equiv.Perm.sign (revPerm M) • p)
     (TauCeti.diagramSchurPoly_mul_alternant (R := R) M μ hμ)
-  rw [← mul_smul_comm, ← TauCeti.alternant_comp_perm (revPerm M) (fun j : Fin M ↦ M - 1 - j.1),
-    ← TauCeti.alternant_comp_perm (revPerm M) (fun j : Fin M ↦ μ.betaNumber M j.1)] at hbialt
+  rw [← mul_smul_comm, ← TauCeti.alternant_comp_perm (revPerm M) (fun j : Fin M ↦ M - 1 - j.val),
+    ← TauCeti.alternant_comp_perm (revPerm M) (fun j : Fin M ↦ μ.betaNumber M j.val)] at hbialt
   have hcomp_van : (fun j : Fin M ↦ M - 1 - (j : ℕ)) ∘ revPerm M = fun j : Fin M ↦ (j : ℕ) := by
     funext j
     simp only [Function.comp_apply, revPerm_apply, Fin.val_rev]
@@ -360,8 +366,8 @@ theorem det_of_pow_betaNumber_rev {R : Type*} [CommRing R] {M : ℕ} {μ : Young
 `(genVandermonde z r).det` equals
 `eval z (diagramSchurPoly M R (diagramOfArray r)) * (vandermonde z).det`. -/
 theorem det_genVandermonde_eq_diagramSchurPoly_mul_vandermonde {R : Type*} [CommRing R] {M : ℕ}
-    {r : Fin M → ℕ} (hr_ge : ∀ i : Fin M, i.1 ≤ r i)
-    (hr : Monotone (fun i : Fin M ↦ r i - i.1)) (z : Fin M → R) :
+    {r : Fin M → ℕ} (hr_ge : ∀ i : Fin M, i.val ≤ r i)
+    (hr : Monotone (fun i : Fin M ↦ r i - i.val)) (z : Fin M → R) :
     (genVandermonde z r).det =
       MvPolynomial.eval z (TauCeti.diagramSchurPoly M R (YoungDiagram.diagramOfArray r)) *
         (vandermonde z).det := by
@@ -373,8 +379,8 @@ theorem det_genVandermonde_eq_diagramSchurPoly_mul_vandermonde {R : Type*} [Comm
 /-- Transpose form of `Matrix.det_genVandermonde_eq_diagramSchurPoly_mul_vandermonde` for the
 matrix `(z j ^ r i)`. -/
 theorem det_of_pow_eq_diagramSchurPoly_mul_vandermonde {R : Type*} [CommRing R] {M : ℕ}
-    {r : Fin M → ℕ} (hr_ge : ∀ i : Fin M, i.1 ≤ r i)
-    (hr : Monotone (fun i : Fin M ↦ r i - i.1)) (z : Fin M → R) :
+    {r : Fin M → ℕ} (hr_ge : ∀ i : Fin M, i.val ≤ r i)
+    (hr : Monotone (fun i : Fin M ↦ r i - i.val)) (z : Fin M → R) :
     (Matrix.of fun i j : Fin M ↦ z j ^ r i).det =
       MvPolynomial.eval z (TauCeti.diagramSchurPoly M R (YoungDiagram.diagramOfArray r)) *
         (vandermonde z).det := by
@@ -406,7 +412,7 @@ injective, `∀ i, i ≤ r i`, and `i ↦ r i - i` is monotone, then
 `eval z (diagramSchurPoly M K (diagramOfArray r))` equals
 `(genVandermonde z r).det / (vandermonde z).det`. -/
 theorem det_genVandermonde_div_det_vandermonde {K : Type*} [Field K] {M : ℕ} {r : Fin M → ℕ}
-    (hr_ge : ∀ i : Fin M, i.1 ≤ r i) (hr : Monotone (fun i : Fin M ↦ r i - i.1))
+    (hr_ge : ∀ i : Fin M, i.val ≤ r i) (hr : Monotone (fun i : Fin M ↦ r i - i.val))
     {z : Fin M → K} (hz : Function.Injective z) :
     (genVandermonde z r).det / (vandermonde z).det =
       MvPolynomial.eval z (TauCeti.diagramSchurPoly M K (YoungDiagram.diagramOfArray r)) := by
@@ -416,8 +422,8 @@ theorem det_genVandermonde_div_det_vandermonde {K : Type*} [Field K] {M : ℕ} {
 /-- Vanishing of the Schur polynomial evaluation implies vanishing of the generalized Vandermonde
 determinant. -/
 theorem det_genVandermonde_eq_zero_of_eval_diagramSchurPoly_eq_zero {R : Type*} [CommRing R]
-    {M : ℕ} {r : Fin M → ℕ} (hr_ge : ∀ i : Fin M, i.1 ≤ r i)
-    (hr : Monotone (fun i : Fin M ↦ r i - i.1)) {z : Fin M → R}
+    {M : ℕ} {r : Fin M → ℕ} (hr_ge : ∀ i : Fin M, i.val ≤ r i)
+    (hr : Monotone (fun i : Fin M ↦ r i - i.val)) {z : Fin M → R}
     (hschur :
       MvPolynomial.eval z (TauCeti.diagramSchurPoly M R (YoungDiagram.diagramOfArray r)) = 0) :
     (genVandermonde z r).det = 0 := by
@@ -427,8 +433,8 @@ theorem det_genVandermonde_eq_zero_of_eval_diagramSchurPoly_eq_zero {R : Type*} 
 Vandermonde determinant vanishes if and only if the Schur polynomial of `diagramOfArray r`
 vanishes at `z`. -/
 theorem det_genVandermonde_eq_zero_iff_eval_diagramSchurPoly_eq_zero {R : Type*} [CommRing R]
-    [IsDomain R] {M : ℕ} {r : Fin M → ℕ} (hr_ge : ∀ i : Fin M, i.1 ≤ r i)
-    (hr : Monotone (fun i : Fin M ↦ r i - i.1)) {z : Fin M → R}
+    [IsDomain R] {M : ℕ} {r : Fin M → ℕ} (hr_ge : ∀ i : Fin M, i.val ≤ r i)
+    (hr : Monotone (fun i : Fin M ↦ r i - i.val)) {z : Fin M → R}
     (hz : Function.Injective z) :
     (genVandermonde z r).det = 0 ↔
       MvPolynomial.eval z (TauCeti.diagramSchurPoly M R (YoungDiagram.diagramOfArray r)) = 0 := by
@@ -657,7 +663,7 @@ theorem card_one_eq (μ : YoungDiagram) :
           refine Subtype.ext (SemistandardYoungTableau.ext fun i j ↦ ?_)
           by_cases hc : (i, j) ∈ μ
           · exact Nat.lt_one_iff.mp (T.entry_lt hc)
-          · exact T.1.zeros hc }
+          · exact T.val.zeros hc }
     exact Fintype.card_unique
   · exact card_eq_zero_of_lt_colLen (Nat.lt_of_not_ge h)
 
@@ -683,7 +689,7 @@ private lemma rowLen_zero_interlacingShapes_of_colLen_le_one {n : ℕ} {μ : You
       simp
     · rintro rfl
       refine ⟨⊥, ⟨fun i ↦ ?_, rfl⟩, YoungDiagram.rowLen_bot 0⟩
-      rw [YoungDiagram.rowLen_bot, YoungDiagram.rowLen_eq_zero_of_colLen_le (hμ.trans (by omega))]
+      rw [YoungDiagram.rowLen_bot, YoungDiagram.rowLen_eq_zero_iff.mpr (hμ.trans (by omega))]
       exact ⟨le_rfl, Nat.zero_le _⟩
   · have hn_pos : 1 ≤ n := Nat.pos_of_ne_zero hn
     simp only [Finset.mem_range, Nat.lt_succ_iff]
@@ -698,13 +704,13 @@ private lemma rowLen_zero_interlacingShapes_of_colLen_le_one {n : ℕ} {μ : You
         | zero =>
           have h0 : (YoungDiagram.ofRowLensFin f hf).rowLen 0 = m :=
             YoungDiagram.rowLen_ofRowLensFin f hf 0
-          rw [YoungDiagram.rowLen_eq_zero_of_colLen_le hμ, h0]
+          rw [YoungDiagram.rowLen_eq_zero_iff.mpr hμ, h0]
           exact ⟨Nat.zero_le _, hm⟩
         | succ k =>
           have hzero := YoungDiagram.rowLen_ofRowLensFin_eq_zero_of_le f hf
             (Nat.succ_le_succ (Nat.zero_le k))
-          rw [hzero, YoungDiagram.rowLen_eq_zero_of_colLen_le (hμ.trans (Nat.le_add_left 1 _)),
-            YoungDiagram.rowLen_eq_zero_of_colLen_le (hμ.trans (Nat.le_add_left 1 _))]
+          rw [hzero, YoungDiagram.rowLen_eq_zero_iff.mpr (hμ.trans (Nat.le_add_left 1 _)),
+            YoungDiagram.rowLen_eq_zero_iff.mpr (hμ.trans (Nat.le_add_left 1 _))]
           exact ⟨le_rfl, le_rfl⟩
       · exact (YoungDiagram.colLen_zero_ofRowLensFin_le f hf).trans hn_pos
       · exact YoungDiagram.rowLen_ofRowLensFin f hf 0
@@ -744,7 +750,7 @@ theorem card_of_colLen_le_one (N : ℕ) {μ : YoungDiagram} (hμ : μ.colLen 0 �
         · rintro rfl
           refine ⟨YoungDiagram.interlacedBy_iff.mpr fun i ↦ ?_, rfl⟩
           rw [YoungDiagram.rowLen_bot,
-            YoungDiagram.rowLen_eq_zero_of_colLen_le (hμ.trans (by omega))]
+            YoungDiagram.rowLen_eq_zero_iff.mpr (hμ.trans (by omega))]
           exact ⟨le_rfl, Nat.zero_le _⟩
       rw [hshapes, Finset.sum_singleton, card_bot, Nat.multichoose_one]
     · have hinj :
@@ -761,8 +767,8 @@ theorem card_of_colLen_le_one (N : ℕ) {μ : YoungDiagram} (hμ : μ.colLen 0 �
         cases i with
         | zero => exact heq
         | succ k =>
-          rw [YoungDiagram.rowLen_eq_zero_of_colLen_le (hc₁.trans (Nat.le_add_left 1 _)),
-            YoungDiagram.rowLen_eq_zero_of_colLen_le (hc₂.trans (Nat.le_add_left 1 _))]
+          rw [YoungDiagram.rowLen_eq_zero_iff.mpr (hc₁.trans (Nat.le_add_left 1 _)),
+            YoungDiagram.rowLen_eq_zero_iff.mpr (hc₂.trans (Nat.le_add_left 1 _))]
       have hcol : ∀ ν ∈ YoungDiagram.interlacingShapes n μ, ν.colLen 0 ≤ 1 := fun ν hν ↦
         (YoungDiagram.colLen_le_of_le (YoungDiagram.mem_interlacingShapes.mp hν).1.le 0).trans hμ
       calc
@@ -805,7 +811,7 @@ private lemma eq_oneCol_of_rowLen_le_one {μ : YoungDiagram} (hμ : μ.rowLen 0 
     have hpos := YoungDiagram.mem_iff_lt_rowLen.mp hmem
     have hle := (μ.rowLen_anti 0 i (Nat.zero_le i)).trans hμ
     omega
-  · exact YoungDiagram.rowLen_eq_zero_of_colLen_le (Nat.not_lt.mp hi)
+  · exact YoungDiagram.rowLen_eq_zero_iff.mpr (Nat.not_lt.mp hi)
 
 private lemma interlacedBy_oneCol_iff {m : ℕ} {ν : YoungDiagram} :
     (YoungDiagram.ofRowLensFin (fun _ : Fin (m + 1) ↦ 1) antitone_const).InterlacedBy ν ↔
@@ -828,7 +834,7 @@ private lemma interlacedBy_oneCol_iff {m : ℕ} {ν : YoungDiagram} :
         have hc : ν.colLen 0 ≤ m - 1 := by omega
         have h1 := hint.rowLen_succ_le (m - 1)
         rw [rowLen_oneCol, ite_eq_left (by omega : m - 1 + 1 < m + 1),
-          YoungDiagram.rowLen_eq_zero_of_colLen_le hc] at h1
+          YoungDiagram.rowLen_eq_zero_iff.mpr hc] at h1
         omega
     rw [eq_oneCol_of_rowLen_le_one hν_le]
     rcases Nat.eq_or_lt_of_le hcol_le with htop | hlt
@@ -937,21 +943,21 @@ private lemma card_ofRowLensFin_eq_gtCard :
     have hL :
         ∑ ν ∈ YoungDiagram.interlacingShapes n μ, Fintype.card (BoundedSSYT n ν) =
           ∑ ν ∈ YoungDiagram.interlacingShapes n μ,
-            if hr : Antitone (fun j : Fin n ↦ ν.rowLen j.1) then
+            if hr : Antitone (fun j : Fin n ↦ ν.rowLen j.val) then
               Fintype.card
-                (BoundedSSYT n (YoungDiagram.ofRowLensFin (fun j : Fin n ↦ ν.rowLen j.1) hr))
+                (BoundedSSYT n (YoungDiagram.ofRowLensFin (fun j : Fin n ↦ ν.rowLen j.val) hr))
             else 0 := by
       refine Finset.sum_congr rfl fun ν hν ↦ ?_
-      have hanti : Antitone (fun j : Fin n ↦ ν.rowLen j.1) := fun _ _ h ↦ ν.rowLen_anti _ _ h
+      have hanti : Antitone (fun j : Fin n ↦ ν.rowLen j.val) := fun _ _ h ↦ ν.rowLen_anti _ _ h
       split_ifs
       rw [YoungDiagram.ofRowLensFin_rowLen ν (YoungDiagram.mem_interlacingShapes.mp hν).2]
     have hIcc :
-        (fun j : Fin n ↦ Finset.Icc (μ.rowLen (j.1 + 1)) (μ.rowLen j.1)) =
+        (fun j : Fin n ↦ Finset.Icc (μ.rowLen (j.val + 1)) (μ.rowLen j.val)) =
           (fun j : Fin n ↦ Finset.Icc (f j.succ) (f j.castSucc)) := by
       funext j
       dsimp only [μ]
-      change Finset.Icc ((YoungDiagram.ofRowLensFin f hf).rowLen j.succ.1)
-          ((YoungDiagram.ofRowLensFin f hf).rowLen j.castSucc.1) =
+      change Finset.Icc ((YoungDiagram.ofRowLensFin f hf).rowLen j.succ.val)
+          ((YoungDiagram.ofRowLensFin f hf).rowLen j.castSucc.val) =
         Finset.Icc (f j.succ) (f j.castSucc)
       rw [YoungDiagram.rowLen_ofRowLensFin f hf j.castSucc,
         YoungDiagram.rowLen_ofRowLensFin f hf j.succ]
@@ -982,7 +988,7 @@ private lemma ofRowLens_two_one_eq_two :
       have h1 := YoungDiagram.rowLen_ofRowLensFin ![2, 1]
         (Fin.antitone_iff_succ_le.mpr (by decide)) 1
       simpa using h0.trans h1.symm
-  · rw [YoungDiagram.rowLen_eq_zero_of_colLen_le ?_,
+  · rw [YoungDiagram.rowLen_eq_zero_iff.mpr ?_,
       YoungDiagram.rowLen_ofRowLensFin_eq_zero_of_le _ _ hi]
     have hle : (YoungDiagram.ofRowLens [2, 1] (by decide)).colLen 0 ≤ 2 := by
       rw [← YoungDiagram.length_rowLens, YoungDiagram.rowLens_length_ofRowLens (by decide)]
@@ -1004,13 +1010,13 @@ private lemma ofRowLens_two_one_eq_three :
         (Fin.antitone_iff_succ_le.mpr (by decide)) 1
       simpa using h0.trans h1.symm
     · have h0 : (YoungDiagram.ofRowLens [2, 1] (by decide)).rowLen 2 = 0 :=
-        YoungDiagram.rowLen_eq_zero_of_colLen_le (by
+        YoungDiagram.rowLen_eq_zero_iff.mpr (by
           rw [← YoungDiagram.length_rowLens, YoungDiagram.rowLens_length_ofRowLens (by decide)]
           decide)
       have h1 := YoungDiagram.rowLen_ofRowLensFin ![2, 1, 0]
         (Fin.antitone_iff_succ_le.mpr (by decide)) 2
       simpa using h0.trans h1.symm
-  · rw [YoungDiagram.rowLen_eq_zero_of_colLen_le ?_,
+  · rw [YoungDiagram.rowLen_eq_zero_iff.mpr ?_,
       YoungDiagram.rowLen_ofRowLensFin_eq_zero_of_le _ _ hi]
     have hle : (YoungDiagram.ofRowLens [2, 1] (by decide)).colLen 0 ≤ 3 := by
       rw [← YoungDiagram.length_rowLens, YoungDiagram.rowLens_length_ofRowLens (by decide)]
@@ -1032,13 +1038,13 @@ private lemma ofRowLens_two_two_eq_three :
         (Fin.antitone_iff_succ_le.mpr (by decide)) 1
       simpa using h0.trans h1.symm
     · have h0 : (YoungDiagram.ofRowLens [2, 2] (by decide)).rowLen 2 = 0 :=
-        YoungDiagram.rowLen_eq_zero_of_colLen_le (by
+        YoungDiagram.rowLen_eq_zero_iff.mpr (by
           rw [← YoungDiagram.length_rowLens, YoungDiagram.rowLens_length_ofRowLens (by decide)]
           decide)
       have h1 := YoungDiagram.rowLen_ofRowLensFin ![2, 2, 0]
         (Fin.antitone_iff_succ_le.mpr (by decide)) 2
       simpa using h0.trans h1.symm
-  · rw [YoungDiagram.rowLen_eq_zero_of_colLen_le ?_,
+  · rw [YoungDiagram.rowLen_eq_zero_iff.mpr ?_,
       YoungDiagram.rowLen_ofRowLensFin_eq_zero_of_le _ _ hi]
     have hle : (YoungDiagram.ofRowLens [2, 2] (by decide)).colLen 0 ≤ 3 := by
       rw [← YoungDiagram.length_rowLens, YoungDiagram.rowLens_length_ofRowLens (by decide)]

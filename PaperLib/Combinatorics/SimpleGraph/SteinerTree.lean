@@ -60,6 +60,11 @@ This module bridges `PaperLib.SimpleGraph.steinerDist`
   `SimpleGraph.not_isTree_cycleGraph_three_witness`,
   `SimpleGraph.exists_two_minimal_connected_subgraphs_cycleGraph_three`,
   `SimpleGraph.exists_two_min_card_connected_subgraphs_cycleGraph_three`.
+
+## References
+
+* Joshua Cooper, Zhibin Du, *Determinants of Steiner Distance Hypermatrices*, arXiv:2505.10501
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,16 +113,16 @@ private lemma finite_verts_of_connected_of_finite_edgeSet {G : SimpleGraph V}
     intro v hv
     obtain ⟨w⟩ := hH ⟨r, hr⟩ ⟨v, hv⟩
     suffices key : ∀ {a b : H.verts}, H.coe.Walk a b →
-        a.1 ∈ insert r (⋃ e ∈ H.edgeSet, (e : Set V)) →
-        b.1 ∈ insert r (⋃ e ∈ H.edgeSet, (e : Set V)) from
+        a.val ∈ insert r (⋃ e ∈ H.edgeSet, (e : Set V)) →
+        b.val ∈ insert r (⋃ e ∈ H.edgeSet, (e : Set V)) from
       key w (Or.inl rfl)
     intro a b q
     induction q with
     | nil => exact id
     | @cons x y _z hadj _ ih =>
       intro _
-      exact ih (Or.inr (Set.mem_biUnion (hadj : s(x.1, y.1) ∈ H.edgeSet)
-        (Sym2.mem_mk_right x.1 y.1)))
+      exact ih (Or.inr (Set.mem_biUnion (hadj : s(x.val, y.val) ∈ H.edgeSet)
+        (Sym2.mem_mk_right x.val y.val)))
   refine ((hfin.biUnion fun e _ ↦ ?_).insert r).subset hsub
   induction e using Sym2.ind with | _ a b =>
   have hpair : (s(a, b) : Set V) = {a, b} := by
@@ -145,7 +150,7 @@ theorem IsTree.eq_subtreeHull_of_connected_of_ncard_eq {T : SimpleGraph V} (hT :
     have hrS : r ∈ (T.subtreeHull U).verts := T.subset_verts_subtreeHull U hrU
     obtain ⟨w⟩ := hH ⟨r, hUH hrU⟩ ⟨v, hv⟩
     suffices key : ∀ {a b : H.verts},
-        H.coe.Walk a b → a.1 ∈ (T.subtreeHull U).verts → b.1 ∈ (T.subtreeHull U).verts from
+        H.coe.Walk a b → a.val ∈ (T.subtreeHull U).verts → b.val ∈ (T.subtreeHull U).verts from
       key w hrS
     intro a b q
     induction q with
@@ -153,7 +158,7 @@ theorem IsTree.eq_subtreeHull_of_connected_of_ncard_eq {T : SimpleGraph V} (hT :
     | @cons x y _z hadj _ ih =>
       intro _hx
       apply ih
-      have hadjH : s(x.1, y.1) ∈ H.edgeSet := hadj
+      have hadjH : s(x.val, y.val) ∈ H.edgeSet := hadj
       rw [← hedge, Subgraph.mem_edgeSet] at hadjH
       exact (T.subtreeHull U).edge_vert hadjH.symm
   ext u v
@@ -449,7 +454,7 @@ theorem exists_two_minimal_connected_subgraphs_cycleGraph_three :
     rcases w with _ | ⟨hxy, _⟩
     rename_i y _
     have hy : y = ⟨1, hsub (by simp)⟩ := by
-      have hyH1 : y.1 ∈ H₁.verts := hle.1 y.2
+      have hyH1 : y.val ∈ H₁.verts := hle.1 y.property
       simp only [H₁, subgraphOfAdj_verts, Set.mem_insert_iff, Set.mem_singleton_iff] at hyH1
       rcases hyH1 with hy0 | hy1
       · exact absurd (Subtype.ext hy0.symm) hxy.ne

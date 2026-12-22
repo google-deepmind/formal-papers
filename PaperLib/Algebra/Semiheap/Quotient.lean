@@ -56,6 +56,11 @@ All declarations are proved under standard Lean axioms.
   `Subsemiheap.Quotient.lift`, `Subsemiheap.Quotient.liftEquiv`.
 - `Subsemiheap.intEvenSubheap`, `Subsemiheap.dihedralTransSubheap`,
   `Subsemiheap.dihedralReflSubheap`, `Subsemiheap.exists_not_isNormal`.
+
+## References
+
+* Tarik Anowar, Ripan Saha, Sayan Thokdar, *Nilpotency and Engel-Type Theorems for Lie
+  Affgebras*, arXiv:2608.15190 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -598,21 +603,21 @@ def Quotient.liftEquiv {K : Type*} [Ternar K] (B : Subsemiheap H)
     (hB : (B : Set H).Nonempty) [B.IsNormal] :
     { f : TernarHom H K // ∀ ⦃a₁ a₂ : H⦄, B.rel a₁ a₂ → f a₁ = f a₂ } ≃
       TernarHom (B.Quotient hB) K where
-  toFun p := Quotient.lift B hB p.1 p.2
+  toFun p := Quotient.lift B hB p.val p.property
   invFun g := ⟨g.comp (Quotient.mkHom B hB), fun _ _ h ↦ congrArg g (Quotient.sound h)⟩
-  left_inv p := Subtype.ext (Quotient.lift_comp_mkHom B hB p.1 p.2)
+  left_inv p := Subtype.ext (Quotient.lift_comp_mkHom B hB p.val p.property)
   right_inv g := (Quotient.lift_unique B hB _ _ g rfl).symm
 
 @[simp]
 theorem Quotient.liftEquiv_apply {K : Type*} [Ternar K] (B : Subsemiheap H)
     (hB : (B : Set H).Nonempty) [B.IsNormal]
     (p : { f : TernarHom H K // ∀ ⦃a₁ a₂ : H⦄, B.rel a₁ a₂ → f a₁ = f a₂ }) :
-    Quotient.liftEquiv B hB p = Quotient.lift B hB p.1 p.2 := by rfl
+    Quotient.liftEquiv B hB p = Quotient.lift B hB p.val p.property := by rfl
 
 @[simp]
 theorem Quotient.liftEquiv_symm_apply_coe {K : Type*} [Ternar K] (B : Subsemiheap H)
     (hB : (B : Set H).Nonempty) [B.IsNormal] (g : TernarHom (B.Quotient hB) K) :
-    (Quotient.liftEquiv B hB |>.symm g).1 = g.comp (Quotient.mkHom B hB) := by rfl
+    (Quotient.liftEquiv B hB |>.symm g).val = g.comp (Quotient.mkHom B hB) := by rfl
 
 end QuotientAPI
 

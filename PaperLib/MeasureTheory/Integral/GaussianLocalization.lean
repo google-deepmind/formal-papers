@@ -76,6 +76,9 @@ results are proved unconditionally under standard Lean axioms (`propext`, `Class
   Philadelphia, PA, 2001, `doi:10.1137/1.9780898719260`, `ISBN 978-0-89871-497-5`.
 * G. B. Folland, *Real Analysis: Modern Techniques and Their Applications*, John Wiley & Sons,
   New York, 1984.
+* Gabriel Matos, Bruno Mera, José M. Mourão, Paulo D. Mourão, João P. Nunes, *Laughlin States
+  Change Under Large Geometry Deformations and Imaginary Time Hamiltonian Dynamics*,
+  arXiv:2107.11360 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 

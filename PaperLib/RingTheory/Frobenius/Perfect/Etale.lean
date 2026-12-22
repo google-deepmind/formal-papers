@@ -188,19 +188,19 @@ namespace PerfectRing
 
 private noncomputable def iteratePowRingEquiv (R : Type*) [CommRing R] (p : ℕ) [Fact p.Prime]
     (hR : (p : R) = 0) [PerfectRing R p] (m : ℕ) : R ≃+* R :=
-  RingEquiv.ofBijective (TauCeti.ColimitPerfection.transition R p hR 0 m (Nat.zero_le m)) <| by
-    have hfun : ⇑(TauCeti.ColimitPerfection.transition R p hR 0 m (Nat.zero_le m)) =
-        (fun x : R ↦ x ^ p)^[m] := by
+  RingEquiv.ofBijective ((TauCeti.powRingHom R p hR) ^ m) <| by
+    have hfun : ⇑((TauCeti.powRingHom R p hR) ^ m) = (fun x : R ↦ x ^ p)^[m] := by
       ext x
-      rw [TauCeti.ColimitPerfection.transition_apply, Nat.sub_zero]
+      rw [RingHom.coe_pow, TauCeti.iterate_powRingHom]
       exact (congrFun (pow_iterate p m) x).symm
     rw [hfun]
     exact (PerfectRing.bijective_frobenius (R := R) (p := p)).iterate m
 
 private theorem iteratePowRingEquiv_apply {R : Type*} [CommRing R] {p : ℕ} [Fact p.Prime]
     (hR : (p : R) = 0) [PerfectRing R p] (m : ℕ) (x : R) :
-    iteratePowRingEquiv R p hR m x = x ^ p ^ m :=
-  TauCeti.ColimitPerfection.transition_apply R p hR (Nat.zero_le m) x
+    iteratePowRingEquiv R p hR m x = x ^ p ^ m := by
+  change ((TauCeti.powRingHom R p hR) ^ m) x = x ^ p ^ m
+  rw [RingHom.coe_pow, TauCeti.iterate_powRingHom]
 
 private theorem iteratePowRingEquiv_symm_pow {R : Type*} [CommRing R] {p : ℕ} [Fact p.Prime]
     (hR : (p : R) = 0) [PerfectRing R p] (m : ℕ) (x : R) :
@@ -215,8 +215,8 @@ private theorem iteratePowRingEquiv_symm_pow_self {R : Type*} [CommRing R] {p : 
 private theorem transition_eq_zero_of_mem_nilpotent {C : Type*} [CommRing C] {p : ℕ}
     [hp : Fact p.Prime] (hC : (p : C) = 0) {I : Ideal C} {m : ℕ} (hm : I ^ m = ⊥) {c : C}
     (hc : c ∈ I) :
-    TauCeti.ColimitPerfection.transition C p hC 0 m (Nat.zero_le m) c = 0 := by
-  rw [TauCeti.ColimitPerfection.transition_apply, Nat.sub_zero]
+    ((TauCeti.powRingHom C p hC) ^ m) c = 0 := by
+  rw [RingHom.coe_pow, TauCeti.iterate_powRingHom]
   have hcm : c ^ m = 0 := Ideal.mem_bot.mp (hm ▸ Ideal.pow_mem_pow hc m)
   exact pow_eq_zero_of_le (Nat.lt_pow_self hp.out.one_lt).le hcm
 
@@ -225,7 +225,7 @@ private noncomputable def algHomQuotientInv (p : ℕ) [Fact p.Prime] (hA : (p : 
     (hC : (p : C) = 0) {I : Ideal C} (m : ℕ) (hm : I ^ m = ⊥) (g : B →ₐ[A] C ⧸ I) : B →ₐ[A] C where
   toRingHom :=
     ((Ideal.Quotient.lift I
-        (TauCeti.ColimitPerfection.transition C p hC 0 m (Nat.zero_le m))
+        ((TauCeti.powRingHom C p hC) ^ m)
         fun c hc ↦ transition_eq_zero_of_mem_nilpotent hC hm (c := c) hc).comp
       g.toRingHom).comp
       (iteratePowRingEquiv B p hB m).symm.toRingHom
@@ -241,7 +241,7 @@ private noncomputable def algHomQuotientInv (p : ℕ) [Fact p.Prime] (hA : (p : 
         Ideal.Quotient.algebraMap_eq]
     simp only [RingHom.toFun_eq_coe, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
       RingHom.coe_coe]
-    rw [heB, hg, Ideal.Quotient.lift_mk, TauCeti.ColimitPerfection.transition_apply, Nat.sub_zero,
+    rw [heB, hg, Ideal.Quotient.lift_mk, RingHom.coe_pow, TauCeti.iterate_powRingHom,
       ← map_pow, ha₀]
 
 private theorem algHomQuotientInv_apply (p : ℕ) [Fact p.Prime] (hA : (p : A) = 0)
@@ -249,7 +249,7 @@ private theorem algHomQuotientInv_apply (p : ℕ) [Fact p.Prime] (hA : (p : A) =
     (hC : (p : C) = 0) {I : Ideal C} (m : ℕ) (hm : I ^ m = ⊥) (g : B →ₐ[A] C ⧸ I) (b : B) :
     algHomQuotientInv p hA hB hC m hm g b =
       Ideal.Quotient.lift I
-        (TauCeti.ColimitPerfection.transition C p hC 0 m (Nat.zero_le m))
+        ((TauCeti.powRingHom C p hC) ^ m)
         (fun c hc ↦ transition_eq_zero_of_mem_nilpotent hC hm (c := c) hc)
         (g ((iteratePowRingEquiv B p hB m).symm b)) :=
   rfl
@@ -274,9 +274,9 @@ noncomputable def algHomQuotientEquiv (p : ℕ) [Fact p.Prime] (hA : (p : A) = 0
       change algHomQuotientInv p hA hB hC m hm ((Ideal.Quotient.mkₐ A I).comp f) b = f b
       rw [algHomQuotientInv_apply]
       change Ideal.Quotient.lift I
-          (TauCeti.ColimitPerfection.transition C p hC 0 m (Nat.zero_le m)) _
+          ((TauCeti.powRingHom C p hC) ^ m) _
           (Ideal.Quotient.mk I (f b₀)) = f b
-      rw [Ideal.Quotient.lift_mk, TauCeti.ColimitPerfection.transition_apply, Nat.sub_zero,
+      rw [Ideal.Quotient.lift_mk, RingHom.coe_pow, TauCeti.iterate_powRingHom,
         ← map_pow, hb₀]
     right_inv g := by
       ext b
@@ -289,8 +289,8 @@ noncomputable def algHomQuotientEquiv (p : ℕ) [Fact p.Prime] (hA : (p : A) = 0
       rw [algHomQuotientInv_apply]
       change Ideal.Quotient.mk I
           (Ideal.Quotient.lift I
-            (TauCeti.ColimitPerfection.transition C p hC 0 m (Nat.zero_le m)) _ (g b₀)) = g b
-      rw [← hc, Ideal.Quotient.lift_mk, TauCeti.ColimitPerfection.transition_apply, Nat.sub_zero,
+            ((TauCeti.powRingHom C p hC) ^ m) _ (g b₀)) = g b
+      rw [← hc, Ideal.Quotient.lift_mk, RingHom.coe_pow, TauCeti.iterate_powRingHom,
         map_pow, hc, ← map_pow, hb₀] }
 
 /-- Explicit underlying function of `PerfectRing.algHomQuotientEquiv` as postcomposition with
@@ -410,8 +410,9 @@ theorem IsPRadical.bijective_of_etale {R S : Type*} [CommRing R] [CommRing S] {f
         rw [Algebra.TensorProduct.lmul'_apply_tmul, sub_mul, Algebra.TensorProduct.tmul_mul_tmul,
           Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one, mul_one, mul_comm y x]
       have hδ : (((1 : S) ⊗ₜ[R] y) - (y ⊗ₜ[R] (1 : S))) ^ p ^ n = 0 := by
-        have htr := TauCeti.ColimitPerfection.transition_apply (S ⊗[R] S) p hT_zero (Nat.zero_le n)
-        simp only [Nat.sub_zero] at htr
+        have htr (z : S ⊗[R] S) :
+            ((TauCeti.powRingHom (S ⊗[R] S) p hT_zero) ^ n) z = z ^ p ^ n := by
+          rw [RingHom.coe_pow, TauCeti.iterate_powRingHom]
         rw [← htr, map_sub, htr, htr, Algebra.TensorProduct.tmul_pow,
           Algebra.TensorProduct.tmul_pow, one_pow, ← hr, ← halg,
           Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul, sub_self]

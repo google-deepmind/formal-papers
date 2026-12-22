@@ -3,7 +3,10 @@ module
 public import PaperLib.Optimization.MonotoneOperator.QuasiNonexpansive
 public import PaperLib.Optimization.TrustRegion.ProjectedGradient
 
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Cutters, Strongly Quasi-Nonexpansive Closure, and Maingé's Maximum-Index Sequence
@@ -72,6 +75,12 @@ Unless prefixed by a root namespace, declarations live in namespace `MonotoneOpe
   `exists_lipschitzWith_one_isDemiclosedAtZero_and_not_isCutter`,
   `exists_isCutter_disjoint_fixedPoints_comp_and_sum_smul_ne`,
   `exists_not_monotone_and_maingeIndex_tendsto_atTop`
+
+## References
+
+* Mootta Prangprakhon, Nimit Nimana, *Subgradient Splitting Methods for Nonsmooth Fractional
+  Programming with Fixed-Point Constraints*, arXiv:2509.01151 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

@@ -1,19 +1,18 @@
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Probability.CDF
 public import Mathlib.Probability.Distributions.Gaussian.Real
-public import Mathlib.Tactic
 public import PaperLib.Probability.CentralLimitTheorem.PrawitzSmoothing
-public import PaperLib.Probability.CentralLimitTheorem.FejerEsseen.Smoothing
 public import PaperLib.Probability.CentralLimitTheorem.BerryEsseen.PrawitzKernel
 
-@[expose] public section
+import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.MeasureTheory.Integral.Prod
+import PaperLib.Probability.CentralLimitTheorem.FejerEsseen.Smoothing
+
+public section
 /-!
 # Esseen and Prawitz Characteristic-Function Smoothing Inequalities
 

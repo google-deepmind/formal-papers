@@ -95,6 +95,8 @@ dimension $n = 3$.
 - V. Sonneville, A. Cardona, and O. Brüls, *Geometrically exact beam finite element formulated on
   the special Euclidean group*, Comput. Methods Appl. Mech. Engrg. **268** (2014), 451–474,
   `doi:10.1016/j.cma.2013.10.008`.
+* A. Sanand Amita Dilip, Chirayu D. Athalye, *Structural Controllability of Bilinear Systems on
+  $\mathbb{SE(n)}$*, arXiv:2310.00589 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -306,23 +308,23 @@ theorem bracket_affineLieMatrix (A₁ A₂ : _root_.Matrix (Fin n) (Fin n) ℝ) 
 `so (Fin n) ℝ × (Fin n → ℝ)`. -/
 def seLinearEquiv (n : ℕ) :
     se n ≃ₗ[ℝ] _root_.LieAlgebra.Orthogonal.so (Fin n) ℝ × (Fin n → ℝ) where
-  toFun X := (⟨seRotBlock X.1, X.2.1⟩, seTransVec X.1)
-  invFun p := ⟨affineLieMatrix p.1.1 p.2, affineLieMatrix_mem_se p.1.2 p.2⟩
-  left_inv X := Subtype.ext ((eq_affineLieMatrix_iff X.1).mpr X.2.2).symm
+  toFun X := (⟨seRotBlock X.val, X.property.1⟩, seTransVec X.val)
+  invFun p := ⟨affineLieMatrix p.1.val p.2, affineLieMatrix_mem_se p.1.property p.2⟩
+  left_inv X := Subtype.ext ((eq_affineLieMatrix_iff X.val).mpr X.property.2).symm
   right_inv p := by ext <;> simp
   map_add' X Y := by ext <;> simp
   map_smul' c X := by ext <;> simp
 
 @[simp]
 theorem seLinearEquiv_apply (X : se n) :
-    seLinearEquiv n X = (⟨seRotBlock X.1, X.2.1⟩, seTransVec X.1) := by
+    seLinearEquiv n X = (⟨seRotBlock X.val, X.property.1⟩, seTransVec X.val) := by
   rfl
 
 @[simp]
 theorem seLinearEquiv_symm_apply
     (p : _root_.LieAlgebra.Orthogonal.so (Fin n) ℝ × (Fin n → ℝ)) :
     ((seLinearEquiv n).symm p : _root_.Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) =
-      affineLieMatrix p.1.1 p.2 := by
+      affineLieMatrix p.1.val p.2 := by
   rfl
 
 /-- Linear isomorphism identifying `LieAlgebra.Orthogonal.so (Fin n) ℝ` with
@@ -330,10 +332,10 @@ theorem seLinearEquiv_symm_apply
 def soLinearEquivSkewAdjoint (n : ℕ) :
     _root_.LieAlgebra.Orthogonal.so (Fin n) ℝ ≃ₗ[ℝ]
       skewAdjoint (_root_.Matrix (Fin n) (Fin n) ℝ) where
-  toFun A := ⟨A.1, _root_.Matrix.mem_skewAdjoint_matrix_iff.mpr
-    ((_root_.LieAlgebra.Orthogonal.mem_so (Fin n) ℝ A.1).mp A.2)⟩
-  invFun A := ⟨A.1, (_root_.LieAlgebra.Orthogonal.mem_so (Fin n) ℝ A.1).mpr
-    (_root_.Matrix.mem_skewAdjoint_matrix_iff.mp A.2)⟩
+  toFun A := ⟨A.val, _root_.Matrix.mem_skewAdjoint_matrix_iff.mpr
+    ((_root_.LieAlgebra.Orthogonal.mem_so (Fin n) ℝ A.val).mp A.property)⟩
+  invFun A := ⟨A.val, (_root_.LieAlgebra.Orthogonal.mem_so (Fin n) ℝ A.val).mpr
+    (_root_.Matrix.mem_skewAdjoint_matrix_iff.mp A.property)⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -342,13 +344,13 @@ def soLinearEquivSkewAdjoint (n : ℕ) :
 @[simp]
 theorem soLinearEquivSkewAdjoint_apply (A : _root_.LieAlgebra.Orthogonal.so (Fin n) ℝ) :
     ((soLinearEquivSkewAdjoint n A : skewAdjoint (_root_.Matrix (Fin n) (Fin n) ℝ)) :
-      _root_.Matrix (Fin n) (Fin n) ℝ) = A.1 := by
+      _root_.Matrix (Fin n) (Fin n) ℝ) = A.val := by
   rfl
 
 @[simp]
 theorem soLinearEquivSkewAdjoint_symm_apply (A : skewAdjoint (_root_.Matrix (Fin n) (Fin n) ℝ)) :
     (((soLinearEquivSkewAdjoint n).symm A : _root_.LieAlgebra.Orthogonal.so (Fin n) ℝ) :
-      _root_.Matrix (Fin n) (Fin n) ℝ) = A.1 := by
+      _root_.Matrix (Fin n) (Fin n) ℝ) = A.val := by
   rfl
 
 /-- The real Lie algebra `se n` has dimension $\binom{n}{2} + n$. -/
@@ -384,13 +386,13 @@ given by matrix-vector multiplication, defining the semidirect sum `(Fin n → �
 def seDerivation (n : ℕ) :
     _root_.LieAlgebra.Orthogonal.so (Fin n) ℝ →ₗ⁅ℝ⁆ LieDerivation ℝ (Fin n → ℝ) (Fin n → ℝ) where
   toFun A :=
-    { toLinearMap := _root_.Matrix.mulVecLin A.1
+    { toLinearMap := _root_.Matrix.mulVecLin A.val
       leibniz' := fun u v ↦ by
         have huv : ⁅u, v⁆ = 0 := by
           simp [LieRing.of_associative_ring_bracket, mul_comm]
-        have hu : ⁅u, A.1 *ᵥ v⁆ = 0 := by
+        have hu : ⁅u, A.val *ᵥ v⁆ = 0 := by
           simp [LieRing.of_associative_ring_bracket, mul_comm]
-        have hv : ⁅v, A.1 *ᵥ u⁆ = 0 := by
+        have hv : ⁅v, A.val *ᵥ u⁆ = 0 := by
           simp [LieRing.of_associative_ring_bracket, mul_comm]
         simp [huv, hu, hv] }
   map_add' A B := by
@@ -405,53 +407,53 @@ def seDerivation (n : ℕ) :
 
 @[simp]
 theorem seDerivation_apply (A : _root_.LieAlgebra.Orthogonal.so (Fin n) ℝ) (w : Fin n → ℝ) :
-    seDerivation n A w = A.1 *ᵥ w := by
+    seDerivation n A w = A.val *ᵥ w := by
   rfl
 
 /-- Canonical Lie algebra isomorphism identifying `PaperLib.LieAlgebra.SpecialEuclidean.se n` with
 the semidirect sum `(Fin n → ℝ) ⋊⁅seDerivation n⁆ LieAlgebra.Orthogonal.so (Fin n) ℝ`. -/
 def seSemiDirectLieEquiv (n : ℕ) :
     se n ≃ₗ⁅ℝ⁆ (Fin n → ℝ) ⋊⁅seDerivation n⁆ _root_.LieAlgebra.Orthogonal.so (Fin n) ℝ where
-  toFun X := ⟨seTransVec X.1, ⟨seRotBlock X.1, X.2.1⟩⟩
-  invFun p := ⟨affineLieMatrix p.right.1 p.left, affineLieMatrix_mem_se p.right.2 p.left⟩
-  left_inv X := Subtype.ext ((eq_affineLieMatrix_iff X.1).mpr X.2.2).symm
+  toFun X := ⟨seTransVec X.val, ⟨seRotBlock X.val, X.property.1⟩⟩
+  invFun p := ⟨affineLieMatrix p.right.val p.left, affineLieMatrix_mem_se p.right.property p.left⟩
+  left_inv X := Subtype.ext ((eq_affineLieMatrix_iff X.val).mpr X.property.2).symm
   right_inv p := by ext <;> simp
   map_add' X Y := by ext <;> simp
   map_smul' c X := by ext <;> simp
   map_lie' {X Y} := by
-    have hX : X.1 = affineLieMatrix (seRotBlock X.1) (seTransVec X.1) :=
-      (eq_affineLieMatrix_iff X.1).mpr X.2.2
-    have hY : Y.1 = affineLieMatrix (seRotBlock Y.1) (seTransVec Y.1) :=
-      (eq_affineLieMatrix_iff Y.1).mpr Y.2.2
-    have hbracket : ⁅X.1, Y.1⁆ = affineLieMatrix ⁅seRotBlock X.1, seRotBlock Y.1⁆
-        (seRotBlock X.1 *ᵥ seTransVec Y.1 - seRotBlock Y.1 *ᵥ seTransVec X.1) := by
+    have hX : X.val = affineLieMatrix (seRotBlock X.val) (seTransVec X.val) :=
+      (eq_affineLieMatrix_iff X.val).mpr X.property.2
+    have hY : Y.val = affineLieMatrix (seRotBlock Y.val) (seTransVec Y.val) :=
+      (eq_affineLieMatrix_iff Y.val).mpr Y.property.2
+    have hbracket : ⁅X.val, Y.val⁆ = affineLieMatrix ⁅seRotBlock X.val, seRotBlock Y.val⁆
+        (seRotBlock X.val *ᵥ seTransVec Y.val - seRotBlock Y.val *ᵥ seTransVec X.val) := by
       conv_lhs => rw [hX, hY]
       simp
-    have hL : seTransVec ⁅X.1, Y.1⁆ =
-        seRotBlock X.1 *ᵥ seTransVec Y.1 - seRotBlock Y.1 *ᵥ seTransVec X.1 := by
+    have hL : seTransVec ⁅X.val, Y.val⁆ =
+        seRotBlock X.val *ᵥ seTransVec Y.val - seRotBlock Y.val *ᵥ seTransVec X.val := by
       rw [hbracket, seTransVec_affineLieMatrix]
-    have hR : seRotBlock ⁅X.1, Y.1⁆ = ⁅seRotBlock X.1, seRotBlock Y.1⁆ := by
+    have hR : seRotBlock ⁅X.val, Y.val⁆ = ⁅seRotBlock X.val, seRotBlock Y.val⁆ := by
       rw [hbracket, seRotBlock_affineLieMatrix]
-    have hcomm : ⁅seTransVec X.1, seTransVec Y.1⁆ = 0 := by
+    have hcomm : ⁅seTransVec X.val, seTransVec Y.val⁆ = 0 := by
       simp [LieRing.of_associative_ring_bracket, mul_comm]
     ext : 1
-    · change seTransVec ⁅X.1, Y.1⁆ =
-        ⁅seTransVec X.1, seTransVec Y.1⁆ +
-          seRotBlock X.1 *ᵥ seTransVec Y.1 - seRotBlock Y.1 *ᵥ seTransVec X.1
+    · change seTransVec ⁅X.val, Y.val⁆ =
+        ⁅seTransVec X.val, seTransVec Y.val⁆ +
+          seRotBlock X.val *ᵥ seTransVec Y.val - seRotBlock Y.val *ᵥ seTransVec X.val
       rw [hcomm, zero_add, hL]
     · ext1
       exact hR
 
 @[simp]
 theorem seSemiDirectLieEquiv_apply (X : se n) :
-    seSemiDirectLieEquiv n X = ⟨seTransVec X.1, ⟨seRotBlock X.1, X.2.1⟩⟩ := by
+    seSemiDirectLieEquiv n X = ⟨seTransVec X.val, ⟨seRotBlock X.val, X.property.1⟩⟩ := by
   rfl
 
 @[simp]
 theorem seSemiDirectLieEquiv_symm_apply
     (p : (Fin n → ℝ) ⋊⁅seDerivation n⁆ _root_.LieAlgebra.Orthogonal.so (Fin n) ℝ) :
     ((seSemiDirectLieEquiv n).symm p : _root_.Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) =
-      affineLieMatrix p.right.1 p.left := by
+      affineLieMatrix p.right.val p.left := by
   rfl
 
 end PaperLib.LieAlgebra.SpecialEuclidean
@@ -847,12 +849,12 @@ $\mathbf{ad}_{[\mathbf{X}, \mathbf{Y}]} =
 \mathbf{ad}_{\mathbf{Y}}\mathbf{ad}_{\mathbf{X}}$. -/
 theorem adMatrix_lie (X Y : _root_.EuclideanGeometry.Screw R) :
     adMatrix R ⁅X, Y⁆ = adMatrix R X * adMatrix R Y - adMatrix R Y * adMatrix R X := by
-  refine _root_.Matrix.toLin'.injective (LinearMap.ext fun z ↦ ?_)
+  refine _root_.Matrix.mulVecLin_injective (LinearMap.ext fun z ↦ ?_)
   set Z := ofVec z
   have hz : z = Z.toVec := (toVec_ofVec z).symm
   rw [hz]
-  simp only [_root_.Matrix.toLin'_apply, _root_.Matrix.sub_mulVec, ← _root_.Matrix.mulVec_mulVec,
-    ← toVec_lie]
+  simp only [_root_.Matrix.mulVecLin_apply, _root_.Matrix.sub_mulVec,
+    ← _root_.Matrix.mulVec_mulVec, ← toVec_lie]
   rw [← toVec_sub]
   congr 1
   rw [leibniz_lie, add_sub_cancel_right]
@@ -975,12 +977,12 @@ lemma adjointLieEquiv_apply (C : _root_.EuclideanGeometry.SpecialEuclidean R)
 theorem AdMatrix_mul_adMatrix_mul_inv (C : _root_.EuclideanGeometry.SpecialEuclidean R)
     (X : _root_.EuclideanGeometry.Screw R) :
     C.AdMatrix * Screw.adMatrix R X * C⁻¹.AdMatrix = Screw.adMatrix R (C.adjoint X) := by
-  refine _root_.Matrix.toLin'.injective (LinearMap.ext fun y ↦ ?_)
+  refine _root_.Matrix.mulVecLin_injective (LinearMap.ext fun y ↦ ?_)
   set Y := _root_.EuclideanGeometry.Screw.ofVec y
   have hy : y = Y.toVec := (_root_.EuclideanGeometry.Screw.toVec_ofVec y).symm
-  rw [hy, _root_.Matrix.toLin'_apply, _root_.Matrix.toLin'_apply, ← _root_.Matrix.mulVec_mulVec,
-    ← _root_.Matrix.mulVec_mulVec, ← toVec_adjoint, ← Screw.toVec_lie, ← toVec_adjoint,
-    adjoint_lie, adjoint_adjoint_inv, Screw.toVec_lie]
+  rw [hy, _root_.Matrix.mulVecLin_apply, _root_.Matrix.mulVecLin_apply,
+    ← _root_.Matrix.mulVec_mulVec, ← _root_.Matrix.mulVec_mulVec, ← toVec_adjoint,
+    ← Screw.toVec_lie, ← toVec_adjoint, adjoint_lie, adjoint_adjoint_inv, Screw.toVec_lie]
 
 /-- Inverse conjugation $\mathbf{Ad}_{C^{-1}} \mathbf{ad}_{\mathbf{X}} \mathbf{Ad}_C =
 \mathbf{ad}_{\mathrm{Ad}_{C^{-1}} \mathbf{X}}$. -/
@@ -1016,7 +1018,7 @@ def screwLieEquivSe3 : _root_.EuclideanGeometry.Screw ℝ ≃ₗ⁅ℝ⁆ se 3 w
     ⟨affineLieMatrix (TauCeti.crossProductMatrix ℝ X.ang) X.lin,
       affineLieMatrix_mem_se (crossProductMatrix_mem_so X.ang) X.lin⟩
   invFun M :=
-    ⟨![seRotBlock M.1 2 1, seRotBlock M.1 0 2, seRotBlock M.1 1 0], seTransVec M.1⟩
+    ⟨![seRotBlock M.val 2 1, seRotBlock M.val 0 2, seRotBlock M.val 1 0], seTransVec M.val⟩
   left_inv X := by
     ext i
     · change ![seRotBlock (affineLieMatrix (TauCeti.crossProductMatrix ℝ X.ang) X.lin) 2 1,
@@ -1027,13 +1029,13 @@ def screwLieEquivSe3 : _root_.EuclideanGeometry.Screw ℝ ≃ₗ⁅ℝ⁆ se 3 w
     · exact congrFun (seTransVec_affineLieMatrix (TauCeti.crossProductMatrix ℝ X.ang) X.lin) i
   right_inv M := by
     apply Subtype.ext
-    have hM := (eq_affineLieMatrix_iff M.1).mpr M.2.2
-    set A := seRotBlock M.1
-    have hskew : Aᵀ = -A := (_root_.LieAlgebra.Orthogonal.mem_so (Fin 3) ℝ A).mp M.2.1
+    have hM := (eq_affineLieMatrix_iff M.val).mpr M.property.2
+    set A := seRotBlock M.val
+    have hskew : Aᵀ = -A := (_root_.LieAlgebra.Orthogonal.mem_so (Fin 3) ℝ A).mp M.property.1
     have hentry : ∀ r s : Fin 3, A s r = -A r s := fun r s ↦ by
       simpa using congr_fun (congr_fun hskew r) s
     conv_rhs => rw [hM]
-    refine congrArg (fun B ↦ affineLieMatrix B (seTransVec M.1)) ?_
+    refine congrArg (fun B ↦ affineLieMatrix B (seTransVec M.val)) ?_
     change TauCeti.crossProductMatrix ℝ ![A 2 1, A 0 2, A 1 0] = A
     ext i j
     fin_cases i <;> fin_cases j <;>
@@ -1067,13 +1069,13 @@ theorem coe_screwLieEquivSe3_apply (X : _root_.EuclideanGeometry.Screw ℝ) :
 @[simp, grind =]
 theorem screwLieEquivSe3_symm_ang (M : se 3) :
     (screwLieEquivSe3.symm M).ang =
-      ![seRotBlock M.1 2 1, seRotBlock M.1 0 2, seRotBlock M.1 1 0] := by
+      ![seRotBlock M.val 2 1, seRotBlock M.val 0 2, seRotBlock M.val 1 0] := by
   rfl
 
 /-- Linear component of `screwLieEquivSe3.symm M`. -/
 @[simp, grind =]
 theorem screwLieEquivSe3_symm_lin (M : se 3) :
-    (screwLieEquivSe3.symm M).lin = seTransVec M.1 := by
+    (screwLieEquivSe3.symm M).lin = seTransVec M.val := by
   rfl
 
 end ScrewEquivalence

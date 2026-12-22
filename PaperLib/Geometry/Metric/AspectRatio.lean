@@ -71,6 +71,11 @@ dimension reduction for finite metric geometry under standard Lean axioms:
   `Metric.exists_linearMap_euclidean_isometry_of_fintype`, `Metric.johnson_lindenstrauss`,
   `Metric.exists_jl_isBiLipschitzDistortion_of_le`: relative-error rescaling, Euclidean
   zero-padding, and general Hilbert-space Johnson–Lindenstrauss flattening.
+
+## References
+
+* Vishesh Jain, Duan Tu, *On graphically local versions of metric embeddings*, arXiv:2608.15779
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -904,7 +909,7 @@ theorem two_sided_eps_div_two_add_eps {δ : ℝ} (hδ₀ : 0 < δ) (hδ₁ : δ 
 
 private lemma sum_sq_zero_pad {m₀ : ℕ} (v : EuclideanSpace ℝ (Fin m₀)) :
     ∀ {m : ℕ} (_ : m₀ ≤ m),
-      (∑ j : Fin m, (if h : j.1 < m₀ then v ⟨j.1, h⟩ else (0 : ℝ)) ^ 2) =
+      (∑ j : Fin m, (if h : j.val < m₀ then v ⟨j.val, h⟩ else (0 : ℝ)) ^ 2) =
         ∑ i : Fin m₀, (v i) ^ 2 := by
   intro m hle
   induction m, hle using Nat.le_induction with
@@ -912,10 +917,10 @@ private lemma sum_sq_zero_pad {m₀ : ℕ} (v : EuclideanSpace ℝ (Fin m₀)) :
     exact Finset.sum_congr rfl fun j _ ↦ by simp only [j.isLt, ↓reduceDIte]
   | succ m hle ih =>
     rw [Fin.sum_univ_castSucc]
-    have hlast : ¬ (Fin.last m).1 < m₀ := by simp [Fin.last, Nat.not_lt.mpr hle]
+    have hlast : ¬ (Fin.last m).val < m₀ := by simp [Fin.last, Nat.not_lt.mpr hle]
     have hcast :
-        (∑ i : Fin m, (if h : (i.castSucc).1 < m₀ then v ⟨(i.castSucc).1, h⟩ else 0) ^ 2) =
-          ∑ i : Fin m, (if h : i.1 < m₀ then v ⟨i.1, h⟩ else 0) ^ 2 := rfl
+        (∑ i : Fin m, (if h : (i.castSucc).val < m₀ then v ⟨(i.castSucc).val, h⟩ else 0) ^ 2) =
+          ∑ i : Fin m, (if h : i.val < m₀ then v ⟨i.val, h⟩ else 0) ^ 2 := rfl
     simp only [hcast, ih, hlast, ↓reduceDIte]
     ring
 
@@ -924,17 +929,17 @@ private lemma sum_sq_zero_pad {m₀ : ℕ} (v : EuclideanSpace ℝ (Fin m₀)) :
 `ℝ^{m₀}` by zeros in coordinates `m₀ ≤ j < m`. -/
 noncomputable def euclideanZeroPad {m₀ m : ℕ} (hle : m₀ ≤ m) :
     EuclideanSpace ℝ (Fin m₀) →ₗᵢ[ℝ] EuclideanSpace ℝ (Fin m) where
-  toFun v := WithLp.toLp 2 fun j ↦ if h : j.1 < m₀ then v ⟨j.1, h⟩ else 0
+  toFun v := WithLp.toLp 2 fun j ↦ if h : j.val < m₀ then v ⟨j.val, h⟩ else 0
   map_add' u v := by
     ext j
-    change (if h : j.1 < m₀ then (u + v) ⟨j.1, h⟩ else 0) =
-      (if h : j.1 < m₀ then u ⟨j.1, h⟩ else 0) +
-      (if h : j.1 < m₀ then v ⟨j.1, h⟩ else 0)
+    change (if h : j.val < m₀ then (u + v) ⟨j.val, h⟩ else 0) =
+      (if h : j.val < m₀ then u ⟨j.val, h⟩ else 0) +
+      (if h : j.val < m₀ then v ⟨j.val, h⟩ else 0)
     split_ifs with h <;> simp
   map_smul' c v := by
     ext j
-    change (if h : j.1 < m₀ then (c • v) ⟨j.1, h⟩ else 0) =
-      c * (if h : j.1 < m₀ then v ⟨j.1, h⟩ else 0)
+    change (if h : j.val < m₀ then (c • v) ⟨j.val, h⟩ else 0) =
+      c * (if h : j.val < m₀ then v ⟨j.val, h⟩ else 0)
     split_ifs with h <;> simp
   norm_map' v := by
     rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq]
@@ -945,7 +950,7 @@ noncomputable def euclideanZeroPad {m₀ m : ℕ} (hle : m₀ ≤ m) :
 @[simp, grind =]
 theorem euclideanZeroPad_apply {m₀ m : ℕ} (hle : m₀ ≤ m)
     (v : EuclideanSpace ℝ (Fin m₀)) (j : Fin m) :
-    euclideanZeroPad hle v j = if h : j.1 < m₀ then v ⟨j.1, h⟩ else 0 := by
+    euclideanZeroPad hle v j = if h : j.val < m₀ then v ⟨j.val, h⟩ else 0 := by
   rfl
 
 end RelativeErrorAndPadding

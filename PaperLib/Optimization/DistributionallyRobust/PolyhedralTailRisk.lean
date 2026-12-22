@@ -35,6 +35,12 @@ duality and concrete `Fin 2` positive and negative witnesses:
   `ChanceConstrained.unitBoxMatrix`,
   `ChanceConstrained.isDRCVaRFeasible_box_fin2_witness`,
   `ChanceConstrained.not_isDRCVaRFeasible_box_fin2_witness`.
+
+## References
+
+* Kehan Long, Yinzhuang Yi, Jorge Cortes, Nikolay Atanasov, *Safe and Stable Control Synthesis
+  for Uncertain System Models via Distributionally Robust Optimization*, arXiv:2210.01341 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -230,8 +236,8 @@ theorem exists_shared_cvar_threshold_polyhedron {k N : ℕ} (p qNorm : ℝ≥0�
     · let m : ℕ := u.card
       have hm_pos : 0 < m := Finset.card_pos.mpr hu_ne
       let e : Fin m ≃ u := (Fintype.equivFinOfCardEq (Fintype.card_coe u)).symm
-      let Pvec : Fin m → Measure ΞSpace := fun j ↦ (e j).1
-      have hPvec : ∀ j, Pvec j ∈ D := fun j ↦ hu (e j).2
+      let Pvec : Fin m → Measure ΞSpace := fun j ↦ (e j).val
+      have hPvec : ∀ j, Pvec j ∈ D := fun j ↦ hu (e j).property
       let Y : Set (Fin m → ℝ) := Optimization.probSimplex m
       let f : ℝ → (Fin m → ℝ) → ℝ := fun t lam ↦
         ∑ j : Fin m, lam j * ((∫ ζ, max (Q ζ + t) 0 ∂Pvec j) - t * ε)
@@ -306,15 +312,15 @@ theorem exists_shared_cvar_threshold_polyhedron {k N : ℕ} (p qNorm : ℝ≥0�
         · intro hj0; exact (hj0 (Finset.mem_univ j)).elim
       rw [hsingle] at hfj
       exact ⟨ht₀X, by linarith⟩
-  have hnonempty : (X ∩ ⋂ P : D, Kset P.1).Nonempty := by
-    refine hX_comp.inter_iInter_nonempty (fun P : D ↦ Kset P.1) (fun P ↦ hK_closed P.1 P.2)
-      fun u ↦ ?_
+  have hnonempty : (X ∩ ⋂ P : D, Kset P.val).Nonempty := by
+    refine hX_comp.inter_iInter_nonempty (fun P : D ↦ Kset P.val)
+      (fun P ↦ hK_closed P.val P.property) fun u ↦ ?_
     classical
     obtain ⟨t, htX, ht_inter⟩ := hK_fin_inter (u.image Subtype.val) fun P hP ↦ by
       obtain ⟨⟨P', hP'⟩, _, rfl⟩ := Finset.mem_image.mp hP
       exact hP'
     exact ⟨t, htX, Set.mem_iInter₂.mpr fun P hPu ↦
-      Set.mem_iInter₂.mp ht_inter P.1 (Finset.mem_image.mpr ⟨P, hPu, rfl⟩)⟩
+      Set.mem_iInter₂.mp ht_inter P.val (Finset.mem_image.mpr ⟨P, hPu, rfl⟩)⟩
   obtain ⟨tStar, _, htStar_all⟩ := hnonempty
   exact ⟨tStar, fun P hP ↦ (Set.mem_iInter.mp htStar_all ⟨P, hP⟩).2⟩
 
@@ -392,8 +398,8 @@ theorem exists_kantorovich_beta_compact {Ξ : Type*} [MetricSpace Ξ]
   have hV_pos : 0 < V := Finset.card_pos.mpr hFset_ne
   have : Nonempty (Fin V) := Fin.pos_iff_nonempty.mp hV_pos
   let eF : Fin V ≃ Fset := (Fintype.equivFinOfCardEq (Fintype.card_coe Fset)).symm
-  let xF : Fin V → Ξ := fun v ↦ (eF v).1
-  have hxF_mem : ∀ v : Fin V, xF v ∈ S := fun v ↦ hFset_sub (eF v).2
+  let xF : Fin V → Ξ := fun v ↦ (eF v).val
+  have hxF_mem : ∀ v : Fin V, xF v ∈ S := fun v ↦ hFset_sub (eF v).property
   let dF : Fin V → Fin V → ℝ := fun u v ↦ dist (xF u) (xF v)
   have hdF_diag : ∀ v : Fin V, dF v v = 0 := fun v ↦ dist_self _
   let idxOf : Fin N → Fin V := fun i ↦

@@ -44,6 +44,11 @@ characterizations of binary matroids:
   `Matroid.exists_isCircuit_symmDiff_isCircuit_unif_one_three`,
   `Matroid.exists_isCircuit_symmDiff_indep_unif_two_four`:
   positive and negative witnesses on `unif 2 3`, `unif 1 3`, and `unif 2 4`.
+
+## References
+
+* Ethan Partida, *Shifted and Threshold Matroids*, arXiv:2408.07810 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

@@ -37,6 +37,11 @@ standard Lean axioms.
 - `ProbabilityTheory.measureReal_smeDiameter_gt_cap_le` and
   `ProbabilityTheory.measureReal_smeDiameter_gt_le`: non-asymptotic excitation-cap and
   boundary-visiting tail bounds for the Frobenius diameter of `smeUncertaintySet`.
+
+## References
+
+* Negin Musavi, Ziyao Guo, Geir E. Dullerud, Yingying Li, *Finite Sample Identification of
+  Analytic Nonlinear Systems*, arXiv:2608.29908 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -368,7 +373,7 @@ private lemma sqrt_quad_smul_one {nx : ℕ} {v : EuclideanSpace ℝ (Fin nx)} {s
 private lemma exp_nat_lt_two_pow {n : ℕ} (hn : n ≠ 0) : Real.exp n < (2.72 : ℝ) ^ n := by
   have he1 : Real.exp 1 < 2.72 := lt_trans Real.exp_one_lt_d9 (by norm_num)
   have hpow := pow_lt_pow_left₀ he1 (Real.exp_pos 1).le hn
-  rwa [← Real.exp_nat_mul, mul_one] at hpow
+  rwa [← exp_natCast_mul, mul_one] at hpow
 
 private lemma a2_gt_64_and_log {nx : ℕ} (hnx : 0 < nx) {s_x p_x x_max : ℝ}
     (hs : 0 < s_x) (hs_le : s_x ≤ x_max) (hp0 : 0 < p_x) (hp1 : p_x < 1) :

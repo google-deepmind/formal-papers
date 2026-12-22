@@ -241,18 +241,18 @@ theorem IsErgodicLatticeShift.ae_const_of_shiftInvariant {ν : Measure ((Fin d �
   let c : ℝ := sSup S
   have h_le : ∀ᵐ f ∂ν, g f ≤ c := by
     rw [ae_iff]; refine measure_mono_null (fun f hf ↦ ?_) (measure_iUnion_null fun r :
-      {q : ℚ // c < (q : ℝ)} ↦ (hA_01 r.1).resolve_right fun h1 ↦
-        r.2.not_ge (le_csSup hS_bdd ⟨r.1, rfl, h1⟩))
+      {q : ℚ // c < (q : ℝ)} ↦ (hA_01 r.val).resolve_right fun h1 ↦
+        r.property.not_ge (le_csSup hS_bdd ⟨r.val, rfl, h1⟩))
     obtain ⟨q, hcq, hqf⟩ := exists_rat_btwn (by simpa [not_le] using hf)
     exact Set.mem_iUnion.mpr ⟨⟨q, hcq⟩, hqf.le⟩
   have h_ge : ∀ᵐ f ∂ν, c ≤ g f := by
     rw [ae_iff]; refine measure_mono_null (fun f hf ↦ ?_) (measure_iUnion_null fun r :
       {q : ℚ // (q : ℝ) < c} ↦ by
-        obtain ⟨_, ⟨q, rfl, hq⟩, hrx⟩ := exists_lt_of_lt_csSup hS_ne r.2
+        obtain ⟨_, ⟨q, rfl, hq⟩, hrx⟩ := exists_lt_of_lt_csSup hS_ne r.property
         have hle := hA_anti hrx.le; rw [hq] at hle
-        have hr1 : ν (A r.1) = 1 := (hA_01 r.1).resolve_left fun h0 ↦ by
+        have hr1 : ν (A r.val) = 1 := (hA_01 r.val).resolve_left fun h0 ↦ by
           rw [h0] at hle; exact one_ne_zero (le_antisymm hle zero_le)
-        rw [measure_compl (hA_m r.1) (measure_ne_top ν _), hr1, measure_univ, tsub_self])
+        rw [measure_compl (hA_m r.val) (measure_ne_top ν _), hr1, measure_univ, tsub_self])
     obtain ⟨q, hfq, hqc⟩ := exists_rat_btwn (by simpa [not_le] using hf)
     exact Set.mem_iUnion.mpr ⟨⟨q, hqc⟩, by simpa [A] using hfq⟩
   exact ⟨c, (h_le.and h_ge).mono fun _ ⟨h1, h2⟩ ↦ le_antisymm h1 h2⟩
@@ -385,7 +385,7 @@ private lemma cylinder_disjoint_integral_mul_eq_zero {d : ℕ} {β : Type*} [Mea
     have h_res : @Measurable _ (K → β) (TauCeti.Probability.blockSigma Z S) _
         (fun g ↦ K.restrict (latticeShift h g)) :=
       (@measurable_pi_iff _ _ _ (TauCeti.Probability.blockSigma Z S) _ _).mpr fun x ↦
-        TauCeti.Probability.measurable_blockSigma_of_mem (Z := Z) (hsub x.1 x.2)
+        TauCeti.Probability.measurable_blockSigma_of_mem (Z := Z) (hsub x.val x.property)
     rw [show (fun g ↦ η (latticeShift h g)) =
         (fun y : K → β ↦ B₀.indicator (fun _ ↦ (1 : ℝ)) y - μ.real B) ∘
           (fun g ↦ K.restrict (latticeShift h g)) by

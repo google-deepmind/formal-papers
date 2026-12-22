@@ -2,8 +2,7 @@ module
 
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Localization.Ideal
-
-import TauCeti.Algebra.Module.LocalizedModule.Submodule
+public import TauCeti.Algebra.Module.LocalizedModule.Submodule
 
 /-!
 # Fraction Membership and Colon Ideals under Module Localization
@@ -21,9 +20,8 @@ the localizing submonoid, and concrete non-vacuity witnesses on `ℤ` localized 
 - `Submodule.localized'_radical_eq`: localizing `I.radical` along `Algebra.linearMap R S` commutes
   with `Ideal.radical`.
 - `Submodule.mk'_mem_localized'_of_mem`, `Submodule.apply_mem_localized'_of_mem`,
-  `Submodule.mk'_mem_localized'_iff`, `Submodule.apply_mem_localized'_iff`,
-  `Submodule.localized'_eq_top_iff`: fraction membership, image membership, and `⊤`-characterization
-  for `P.localized' S U f`.
+  `Submodule.apply_mem_localized'_iff`, `Submodule.localized'_eq_top_iff`: fraction membership,
+  image membership, and `⊤`-characterization for `P.localized' S U f`.
 - `Submodule.localized'_colon_univ_le`, `Submodule.colon_univ_localized'`,
   `Submodule.localized'_radical_colon_univ_le`, `Submodule.radical_colon_univ_localized'`:
   comparison and `[Module.Finite R M]` commutation of `(P.colon Set.univ)` and its radical with
@@ -39,6 +37,12 @@ the localizing submonoid, and concrete non-vacuity witnesses on `ℤ` localized 
 - `Submodule.localized_span_two_powers_three_ne_top`,
   `Submodule.localized_span_three_powers_three_eq_top`: concrete `ℤ`-witnesses localized at
   `Submonoid.powers (3 : ℤ)`.
+
+## References
+
+* Sabri Najafi, Shaban Ghalandarzadeh, Arezou Ranjbar Nejad Esfahani, Fateme Olia,
+  *$\phi$-$\delta$-$S$-primary submodule*, arXiv:2307.16175 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -86,25 +90,11 @@ theorem apply_mem_localized'_of_mem {P : Submodule R M} {x : M} (hx : x ∈ P) :
   rw [← IsLocalizedModule.mk'_one U f x]
   exact mk'_mem_localized'_of_mem hx 1
 
-/-- A fraction `IsLocalizedModule.mk' f x u` belongs to `P.localized' S U f` if and only if some
-element `v : U` carries `x` into `P` via `(v : R) • x ∈ P`. -/
-theorem mk'_mem_localized'_iff {P : Submodule R M} {x : M} {u : U} :
-    IsLocalizedModule.mk' f x u ∈ P.localized' S U f ↔ ∃ v : U, (v : R) • x ∈ P := by
-  rw [mem_localized']
-  refine ⟨?_, fun ⟨v, hv⟩ ↦ ?_⟩
-  · rintro ⟨m, hm, s, hms⟩
-    obtain ⟨c, hc⟩ := (IsLocalizedModule.mk'_eq_mk'_iff f m x s u).mp hms
-    refine ⟨c * s, ?_⟩
-    have hmem : (c : R) • (u : R) • m ∈ P := P.smul_mem (c : R) (P.smul_mem (u : R) hm)
-    simpa only [Submonoid.smul_def, Submonoid.coe_mul, mul_smul] using hc ▸ hmem
-  · refine ⟨(v : R) • x, hv, v * u, ?_⟩
-    simpa only [Submonoid.smul_def] using IsLocalizedModule.mk'_cancel_left f x v u
-
 /-- The image `f x` of `x : M` under a module localization map `f` belongs to `P.localized' S U f`
 if and only if `(v : R) • x ∈ P` for some `v : U`. -/
 theorem apply_mem_localized'_iff {P : Submodule R M} {x : M} :
     f x ∈ P.localized' S U f ↔ ∃ v : U, (v : R) • x ∈ P := by
-  rw [← IsLocalizedModule.mk'_one U f x, mk'_mem_localized'_iff]
+  simpa only [Submonoid.smul_def] using map_mem_localized'_iff S P U f x
 
 /-- The localized submodule `P.localized' S U f` equals `⊤` if and only if for every `x : M` there
 exists `v : U` with `(v : R) • x ∈ P`. -/
@@ -113,7 +103,7 @@ theorem localized'_eq_top_iff {P : Submodule R M} :
   rw [eq_top_iff]
   refine ⟨fun h x ↦ apply_mem_localized'_iff.mp (h trivial), fun h y _ ↦ ?_⟩
   obtain ⟨⟨x, u⟩, rfl⟩ := IsLocalizedModule.mk'_surjective U f y
-  exact mk'_mem_localized'_iff.mpr (h x)
+  exact (mk'_mem_localized'_iff S P U f x u).mpr (by simpa only [Submonoid.smul_def] using h x)
 
 /-- Localizing the colon ideal `P.colon Set.univ` along `Algebra.linearMap R S` is contained in the
 colon ideal `(P.localized' S U f).colon Set.univ` of the localized submodule. -/
@@ -174,7 +164,7 @@ theorem colon_univ_localized' [Module.Finite R M] (P : Submodule R M) :
   have hvr : (v : R) * r ∈ P.colon Set.univ :=
     mem_colon.mpr fun x _ ↦ hv x trivial
   rw [Ideal.localized'_eq_map S U, IsLocalization.mk'_mem_map_algebraMap_iff U]
-  exact ⟨v, v.2, hvr⟩
+  exact ⟨v, v.property, hvr⟩
 
 /-- Localizing the radical `(P.colon Set.univ).radical` is always contained in the radical
 `((P.localized' S U f).colon Set.univ).radical`. -/

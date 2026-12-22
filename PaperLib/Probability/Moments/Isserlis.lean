@@ -33,6 +33,11 @@ realization for Hermitian complex Gaussian mode families on any additive commuta
   `IsHermitianGaussianModes.integral_prod_eq_card_compatible_isPairing`,
   `exists_isHermitianGaussianModes`, `exists_isHermitianGaussianModes_int`,
   `not_isHermitianGaussianModes_const_one`, `integral_pow_four_rademacher_ne_isserlis_pairing`.
+
+## References
+
+* Joren Brunekreef, Luca Lionni, Johannes Thürigen, *One-matrix differential reformulation of
+  two-matrix models*, arXiv:2108.00540 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -119,7 +124,7 @@ private lemma sum_isPairing_pairBlockWeight_equiv_card {α β 𝕂 : Type*}
     ∀ (n : ℕ) (s : Finset α) (t : Finset β), #s = n → ∀ (e : s ≃ t)
       (K₁ : α → α → 𝕂) (K₂ : β → β → 𝕂),
       (∀ u v, K₁ u v = K₁ v u) → (∀ x y, K₂ x y = K₂ y x) →
-      (∀ u v : s, (u : α) ≠ v → K₁ u.1 v.1 = K₂ (e u).1 (e v).1) →
+      (∀ u v : s, (u : α) ≠ v → K₁ u.val v.val = K₂ (e u).val (e v).val) →
       (∑ P ∈ Finset.univ.filter (fun P : Finpartition s ↦ P.IsPairing),
           ∏ B ∈ P.parts, pairBlockWeight K₁ B) =
         ∑ Q ∈ Finset.univ.filter (fun Q : Finpartition t ↦ Q.IsPairing),
@@ -137,47 +142,47 @@ private lemma sum_isPairing_pairBlockWeight_equiv_card {α β 𝕂 : Type*}
   | n + 2, s, t, hs, e, K₁, K₂, hsym₁, hsym₂, hK => by
     have hne : s.Nonempty := Finset.card_pos.mp (by omega)
     let x : α := hne.choose; have hx : x ∈ s := hne.choose_spec
-    let x' : β := (e ⟨x, hx⟩).1; have hx' : x' ∈ t := (e ⟨x, hx⟩).2
+    let x' : β := (e ⟨x, hx⟩).val; have hx' : x' ∈ t := (e ⟨x, hx⟩).property
     rw [Finpartition.sum_filter_isPairing_eq_sum_erase hx (pairBlockWeight K₁),
       Finpartition.sum_filter_isPairing_eq_sum_erase hx' (pairBlockWeight K₂)]
-    refine Finset.sum_bij (fun y hy ↦ (e ⟨y, mem_of_mem_erase hy⟩).1) ?_ ?_ ?_ ?_
+    refine Finset.sum_bij (fun y hy ↦ (e ⟨y, mem_of_mem_erase hy⟩).val) ?_ ?_ ?_ ?_
     · exact fun y hy ↦ mem_erase.mpr ⟨fun hEq ↦ (mem_erase.mp hy).1
         (congrArg Subtype.val (e.injective (Subtype.ext hEq))),
-        (e ⟨y, mem_of_mem_erase hy⟩).2⟩
+        (e ⟨y, mem_of_mem_erase hy⟩).property⟩
     · exact fun _ _ _ _ hEq ↦ congrArg Subtype.val (e.injective (Subtype.ext hEq))
     · intro z hz
-      refine ⟨(e.symm ⟨z, mem_of_mem_erase hz⟩).1, mem_erase.mpr ⟨fun hEq ↦ ?_,
-        (e.symm ⟨z, mem_of_mem_erase hz⟩).2⟩, by simp⟩
-      have h2 := congrArg (fun u ↦ (e u).1)
+      refine ⟨(e.symm ⟨z, mem_of_mem_erase hz⟩).val, mem_erase.mpr ⟨fun hEq ↦ ?_,
+        (e.symm ⟨z, mem_of_mem_erase hz⟩).property⟩, by simp⟩
+      have h2 := congrArg (fun u ↦ (e u).val)
         (Subtype.ext hEq : e.symm ⟨z, mem_of_mem_erase hz⟩ = ⟨x, hx⟩)
       exact (mem_erase.mp hz).1 (by simpa using h2)
     · intro y hy
       have hy_ne_x : x ≠ y := (mem_erase.mp hy).1.symm
-      have hy'_ne_x' : x' ≠ (e ⟨y, mem_of_mem_erase hy⟩).1 := fun h ↦
+      have hy'_ne_x' : x' ≠ (e ⟨y, mem_of_mem_erase hy⟩).val := fun h ↦
         hy_ne_x (congrArg Subtype.val (e.injective (Subtype.ext h)))
       rw [pairBlockWeight_pair hy_ne_x (hsym₁ x y), pairBlockWeight_pair hy'_ne_x' (hsym₂ _ _),
         hK ⟨x, hx⟩ ⟨y, mem_of_mem_erase hy⟩ hy_ne_x]
       congr 1
-      let e' : ((s.erase x).erase y) ≃ ((t.erase x').erase (e ⟨y, mem_of_mem_erase hy⟩).1) :=
-        { toFun u := ⟨(e ⟨u.1, mem_of_mem_erase (mem_of_mem_erase u.2)⟩).1,
-            mem_erase.mpr ⟨fun h ↦ (mem_erase.mp u.2).1
+      let e' : ((s.erase x).erase y) ≃ ((t.erase x').erase (e ⟨y, mem_of_mem_erase hy⟩).val) :=
+        { toFun u := ⟨(e ⟨u.val, mem_of_mem_erase (mem_of_mem_erase u.property)⟩).val,
+            mem_erase.mpr ⟨fun h ↦ (mem_erase.mp u.property).1
               (congrArg Subtype.val (e.injective (Subtype.ext h))),
-            mem_erase.mpr ⟨fun h ↦ (mem_erase.mp (mem_of_mem_erase u.2)).1
-              (congrArg Subtype.val (e.injective (Subtype.ext h))), (e ⟨u.1, _⟩).2⟩⟩⟩
-          invFun v := ⟨(e.symm ⟨v.1, mem_of_mem_erase (mem_of_mem_erase v.2)⟩).1,
-            mem_erase.mpr ⟨fun h ↦ (mem_erase.mp v.2).1 (by
-              simpa using congrArg (fun w ↦ (e w).1)
-                (Subtype.ext h : e.symm ⟨v.1, _⟩ = ⟨y, mem_of_mem_erase hy⟩)),
-            mem_erase.mpr ⟨fun h ↦ (mem_erase.mp (mem_of_mem_erase v.2)).1 (by
-              simpa using congrArg (fun w ↦ (e w).1)
-                (Subtype.ext h : e.symm ⟨v.1, _⟩ = ⟨x, hx⟩)),
-              (e.symm ⟨v.1, _⟩).2⟩⟩⟩
+            mem_erase.mpr ⟨fun h ↦ (mem_erase.mp (mem_of_mem_erase u.property)).1
+              (congrArg Subtype.val (e.injective (Subtype.ext h))), (e ⟨u.val, _⟩).property⟩⟩⟩
+          invFun v := ⟨(e.symm ⟨v.val, mem_of_mem_erase (mem_of_mem_erase v.property)⟩).val,
+            mem_erase.mpr ⟨fun h ↦ (mem_erase.mp v.property).1 (by
+              simpa using congrArg (fun w ↦ (e w).val)
+                (Subtype.ext h : e.symm ⟨v.val, _⟩ = ⟨y, mem_of_mem_erase hy⟩)),
+            mem_erase.mpr ⟨fun h ↦ (mem_erase.mp (mem_of_mem_erase v.property)).1 (by
+              simpa using congrArg (fun w ↦ (e w).val)
+                (Subtype.ext h : e.symm ⟨v.val, _⟩ = ⟨x, hx⟩)),
+              (e.symm ⟨v.val, _⟩).property⟩⟩⟩
           left_inv _ := Subtype.ext (by simp)
           right_inv _ := Subtype.ext (by simp) }
       exact sum_isPairing_pairBlockWeight_equiv_card n _ _
         (by rw [card_erase_of_mem hy, card_erase_of_mem hx, hs]; omega) e' K₁ K₂ hsym₁ hsym₂
-        fun u v huv ↦ hK ⟨u.1, mem_of_mem_erase (mem_of_mem_erase u.2)⟩
-          ⟨v.1, mem_of_mem_erase (mem_of_mem_erase v.2)⟩ huv
+        fun u v huv ↦ hK ⟨u.val, mem_of_mem_erase (mem_of_mem_erase u.property)⟩
+          ⟨v.val, mem_of_mem_erase (mem_of_mem_erase v.property)⟩ huv
 
 /-- Reindexing equivalence for pair-partition sums of `pairBlockWeight`: if `e : s ≃ t` is a
 bijection between two finsets and `K₁`, `K₂` are symmetric kernels agreeing under `e` off the
@@ -187,7 +192,7 @@ theorem sum_isPairing_pairBlockWeight_equiv {α β 𝕂 : Type*}
     {s : Finset α} {t : Finset β} (e : s ≃ t) {K₁ : α → α → 𝕂}
     {K₂ : β → β → 𝕂} (hsym₁ : ∀ u v : α, K₁ u v = K₁ v u)
     (hsym₂ : ∀ x y : β, K₂ x y = K₂ y x)
-    (hK : ∀ u v : s, (u : α) ≠ v → K₁ u.1 v.1 = K₂ (e u).1 (e v).1) :
+    (hK : ∀ u v : s, (u : α) ≠ v → K₁ u.val v.val = K₂ (e u).val (e v).val) :
     (∑ P ∈ Finset.univ.filter (fun P : Finpartition s ↦ P.IsPairing),
         ∏ B ∈ P.parts, pairBlockWeight K₁ B) =
       ∑ Q ∈ Finset.univ.filter (fun Q : Finpartition t ↦ Q.IsPairing),
@@ -202,7 +207,7 @@ theorem integrable_prod_finset_linForm_stdRealGaussianPi {α : Type*} {r : ℕ}
       (stdRealGaussianPi r) := by
   classical
   let e : Fin #s ≃ s := (Finset.equivFin s).symm
-  refine (integrable_prod_linForm_stdRealGaussianPi (fun k : Fin #s ↦ c (e k).1)).congr
+  refine (integrable_prod_linForm_stdRealGaussianPi (fun k : Fin #s ↦ c (e k).val)).congr
     (ae_of_all _ fun g ↦ ?_)
   simp only [linForm_apply]
   rw [← Finset.prod_attach s (fun u ↦ ∑ b : Fin r, c u b * (g b : ℂ))]
@@ -219,7 +224,7 @@ theorem integral_prod_finset_linForm_stdRealGaussianPi {α : Type*} [DecidableEq
       ∑ P ∈ Finset.univ.filter (fun P : Finpartition s ↦ P.IsPairing),
         ∏ B ∈ P.parts, pairBlockWeight (pairCov c) B := by
   let e : Fin #s ≃ s := (Finset.equivFin s).symm
-  let cFin : Fin #s → Fin r → ℂ := fun k ↦ c (e k).1
+  let cFin : Fin #s → Fin r → ℂ := fun k ↦ c (e k).val
   have hlhs : ∫ g : Fin r → ℝ,
         (∏ u ∈ s, ∑ b : Fin r, c u b * (g b : ℂ)) ∂(stdRealGaussianPi r) =
       ∫ g : Fin r → ℝ, (∏ k : Fin #s, linForm cFin k g) ∂(stdRealGaussianPi r) :=
@@ -499,11 +504,11 @@ theorem IsGaussian.integral_prod_sub_dual {E α : Type*} [NormedAddCommGroup E] 
     ∫ x, (∏ u ∈ s, (L u x - μ[L u])) ∂μ =
       ∑ P ∈ Finset.univ.filter (fun P : Finpartition s ↦ P.IsPairing),
         ∏ B ∈ P.parts, pairBlockWeight (fun u v ↦ cov[L u, L v; μ]) B := by
-  let Y : s → E → ℝ := fun w x ↦ L w.1 x - μ[L w.1]
+  let Y : s → E → ℝ := fun w x ↦ L w.val x - μ[L w.val]
   let T : E →L[ℝ] EuclideanSpace ℝ s :=
     (EuclideanSpace.equiv s ℝ).symm.toContinuousLinearMap.comp
       (ContinuousLinearMap.pi fun u : s ↦ L u)
-  let m : EuclideanSpace ℝ s := toLp 2 (fun u : s ↦ μ[L u.1])
+  let m : EuclideanSpace ℝ s := toLp 2 (fun u : s ↦ μ[L u.val])
   let Φ : E → EuclideanSpace ℝ s := fun x ↦ T x - m
   have hΦ_gauss : IsGaussian (μ.map Φ) := by
     change IsGaussian (μ.map ((fun y : EuclideanSpace ℝ s ↦ y - m) ∘ T))
@@ -512,9 +517,9 @@ theorem IsGaussian.integral_prod_sub_dual {E α : Type*} [NormedAddCommGroup E] 
     ext u
     rw [eval_integral_piLp (fun v ↦ IsGaussian.integrable_dual (μ.map Φ)
       (EuclideanSpace.proj v)), integral_map (by fun_prop) (by fun_prop),
-      show (fun x : E ↦ (T x - m) u) = fun x ↦ L u.1 x - μ[L u.1] by
+      show (fun x : E ↦ (T x - m) u) = fun x ↦ L u.val x - μ[L u.val] by
         ext x; simp [T, m, EuclideanSpace.equiv],
-      integral_sub (IsGaussian.integrable_dual μ (L u.1)) (integrable_const _)]
+      integral_sub (IsGaussian.integrable_dual μ (L u.val)) (integrable_const _)]
     simp
   let S : Matrix s s ℝ := TauCeti.covMatrix (μ.map Φ)
   have hS_psd : S.PosSemidef := TauCeti.posSemidef_covMatrix (μ.map Φ) IsGaussian.memLp_two_id
@@ -583,7 +588,8 @@ theorem isHermitianGaussianModes_iff {G Ω : Type*} [AddCommGroup G] [Measurable
         ∃ (r : ℕ) (g : Ω → Fin r → ℝ) (c : Fin m → Fin r → ℂ),
           HasLaw g (stdRealGaussianPi r) P ∧
             ∀ j : Fin m, η (k j) =ᵐ[P] fun ω ↦ linForm c j (g ω)) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, fun a b _ ↦ h.4 a b, h.5⟩,
+  ⟨fun h ↦ ⟨h.isProbabilityMeasure, h.aemeasurable, h.conj_eq_neg, fun a b _ ↦ h.cov_eq a b,
+      h.exists_linForm_stdRealGaussianPi⟩,
     fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, fun a b _ ↦ h4 a b, h5⟩⟩
 
 /-- Pointwise Hermitian symmetry `starRingEnd ℂ (η k ω) = η (-k) ω`. -/
@@ -607,7 +613,7 @@ theorem IsHermitianGaussianModes.integrable_prod {α : Type*} (s : Finset α) (f
   classical
   let e : Fin #s ≃ s := (Finset.equivFin s).symm
   obtain ⟨r, g, c, hg, hc⟩ := IsHermitianGaussianModes.exists_linForm_stdRealGaussianPi
-    (P := P) (η := η) (fun j : Fin #s ↦ freq (e j).1)
+    (P := P) (η := η) (fun j : Fin #s ↦ freq (e j).val)
   have hcomp : Integrable (fun ω ↦ ∏ j : Fin #s, linForm c j (g ω)) P := by
     simpa [Function.comp_def] using
       hg.integrable_comp (integrable_prod_linForm_stdRealGaussianPi c)
@@ -665,7 +671,7 @@ theorem IsHermitianGaussianModes.integral_prod_eq_sum_isPairing {α : Type*}
           pairBlockWeight (fun u v ↦ if freq u + freq v = 0 then (1 : ℂ) else 0) B := by
   let e : Fin #s ≃ s := (Finset.equivFin s).symm
   obtain ⟨r, g, c, hg, hc⟩ := IsHermitianGaussianModes.exists_linForm_stdRealGaussianPi
-    (P := P) (η := η) (fun j : Fin #s ↦ freq (e j).1)
+    (P := P) (η := η) (fun j : Fin #s ↦ freq (e j).val)
   have hae : (fun ω ↦ ∏ u ∈ s, η (freq u) ω) =ᵐ[P]
       fun ω ↦ ∏ j ∈ (Finset.univ : Finset (Fin #s)),
         ∑ a : Fin r, c j a * (g ω a : ℂ) := by
@@ -681,10 +687,10 @@ theorem IsHermitianGaussianModes.integral_prod_eq_sum_isPairing {α : Type*}
     hg.integral_comp hcont_prod.aestronglyMeasurable
   rw [integral_congr_ae hae, hcomp_prod, integral_prod_finset_linForm_stdRealGaussianPi]
   have hcov (i j : Fin #s) :
-      pairCov c i j = if freq (e i).1 + freq (e j).1 = 0 then (1 : ℂ) else 0 := by
+      pairCov c i j = if freq (e i).val + freq (e j).val = 0 then (1 : ℂ) else 0 := by
     have hcont2 : Continuous (fun x : Fin r → ℝ ↦ linForm c i x * linForm c j x) := by
       simp only [linForm_def]; fun_prop
-    have hae2 : (fun ω ↦ η (freq (e i).1) ω * η (freq (e j).1) ω) =ᵐ[P]
+    have hae2 : (fun ω ↦ η (freq (e i).val) ω * η (freq (e j).val) ω) =ᵐ[P]
         fun ω ↦ linForm c i (g ω) * linForm c j (g ω) := by
       filter_upwards [hc i, hc j] with ω hi hj; rw [hi, hj]
     have hcomp2 : ∫ ω, linForm c i (g ω) * linForm c j (g ω) ∂P =
@@ -695,7 +701,7 @@ theorem IsHermitianGaussianModes.integral_prod_eq_sum_isPairing {α : Type*}
       integral_mul_linForm_stdRealGaussianPi] at hpai
     exact hpai.symm
   exact sum_isPairing_pairBlockWeight_equiv ((finsetUnivEquiv (Fin #s)).trans e) (pairCov_comm c)
-    (fun u v ↦ by rw [add_comm (freq u) (freq v)]) fun u v _ ↦ hcov u.1 v.1
+    (fun u v ↦ by rw [add_comm (freq u) (freq v)]) fun u v _ ↦ hcov u.val v.val
 
 /-- **Wick's Theorem for Hermitian Complex Gaussian Modes (Compatible-Pairing Count Form)**:
 the expectation `∫ ω, (∏ u ∈ s, η (freq u) ω) ∂P` equals the natural-number count of
@@ -760,12 +766,12 @@ instance instIsProbabilityMeasureHermitianGaussianSpaceMeasure (G : Type*) :
 private lemma hasLaw_flat_stdRealGaussianPi_of_finset {G : Type*}
     (S : Finset G) (eS : Fin #S ≃ S) :
     HasLaw (fun (ω : G → Fin 2 → ℝ) (p : Fin (#S * 2)) ↦
-      ω (eS (finProdFinEquiv.symm p).1).1 (finProdFinEquiv.symm p).2)
+      ω (eS (finProdFinEquiv.symm p).1).val (finProdFinEquiv.symm p).2)
       (stdRealGaussianPi (#S * 2)) (hermitianGaussianSpaceMeasure G) := by
   have hg_meas : Measurable (fun (ω : G → Fin 2 → ℝ) (p : Fin (#S * 2)) ↦
-      ω (eS (finProdFinEquiv.symm p).1).1 (finProdFinEquiv.symm p).2) :=
+      ω (eS (finProdFinEquiv.symm p).1).val (finProdFinEquiv.symm p).2) :=
     measurable_pi_iff.mpr fun p ↦ (measurable_pi_apply (finProdFinEquiv.symm p).2).comp
-      (measurable_pi_apply (eS (finProdFinEquiv.symm p).1).1)
+      (measurable_pi_apply (eS (finProdFinEquiv.symm p).1).val)
   refine ⟨hg_meas.aemeasurable, ?_⟩
   let projFin : (S → Fin 2 → ℝ) → (Fin #S → Fin 2 → ℝ) :=
     MeasurableEquiv.piCongrLeft (fun _ : Fin #S ↦ Fin 2 → ℝ) eS.symm
@@ -776,7 +782,7 @@ private lemma hasLaw_flat_stdRealGaussianPi_of_finset {G : Type*}
     (measurable_pi_apply (finProdFinEquiv.symm p).2).comp
       (measurable_pi_apply (finProdFinEquiv.symm p).1)
   rw [show (fun (ω : G → Fin 2 → ℝ) (p : Fin (#S * 2)) ↦
-        ω (eS (finProdFinEquiv.symm p).1).1 (finProdFinEquiv.symm p).2) =
+        ω (eS (finProdFinEquiv.symm p).1).val (finProdFinEquiv.symm p).2) =
       (flat ∘ projFin) ∘ S.restrict by
       ext ω p; simp [flat, projFin, MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft,
         Finset.restrict],
@@ -885,18 +891,18 @@ private lemma canonicalHermitianMode_hasLaw {G : Type*} [AddCommGroup G] (lo : L
   let S : Finset G := Finset.univ.image fun j : Fin m ↦ hermitianRep lo (k j)
   let eS : Fin #S ≃ S := (Finset.equivFin S).symm
   let c : Fin m → Fin (#S * 2) → ℂ := fun j p ↦
-    if (eS (finProdFinEquiv.symm p).1).1 = hermitianRep lo (k j) then
+    if (eS (finProdFinEquiv.symm p).1).val = hermitianRep lo (k j) then
       hermitianCoeff lo (k j) (finProdFinEquiv.symm p).2 else 0
   refine ⟨#S * 2, _, c, hasLaw_flat_stdRealGaussianPi_of_finset S eS, fun j ω ↦ ?_⟩
   rw [linForm_apply]; dsimp only [c, canonicalHermitianMode]
   let i₀ : Fin #S := eS.symm ⟨hermitianRep lo (k j), mem_image.mpr ⟨j, mem_univ j, rfl⟩⟩
-  have hi₀ : (eS i₀).1 = hermitianRep lo (k j) := by simp [i₀]
+  have hi₀ : (eS i₀).val = hermitianRep lo (k j) := by simp [i₀]
   rw [← Fintype.sum_equiv finProdFinEquiv (fun ab : Fin #S × Fin 2 ↦
-      (if (eS ab.1).1 = hermitianRep lo (k j) then hermitianCoeff lo (k j) ab.2 else 0) *
-        (ω (eS ab.1).1 ab.2 : ℂ))
+      (if (eS ab.1).val = hermitianRep lo (k j) then hermitianCoeff lo (k j) ab.2 else 0) *
+        (ω (eS ab.1).val ab.2 : ℂ))
     _ (fun ab ↦ by simp), Fintype.sum_prod_type, Finset.sum_eq_single i₀, Fin.sum_univ_two]
   · simp [hi₀]
-  · intro i _ hne; simp [show (eS i).1 ≠ hermitianRep lo (k j) from fun hEq ↦
+  · intro i _ hne; simp [show (eS i).val ≠ hermitianRep lo (k j) from fun hEq ↦
       hne (eS.injective (Subtype.ext (hEq.trans hi₀.symm)))]
   · exact fun h ↦ (h (mem_univ i₀)).elim
 

@@ -33,6 +33,11 @@ description of `CatCenter C`.
 * `TauCeti.isField_center_end_simpleRepr`, `TauCeti.bijective_pi_evalCenterRingHom`,
   `TauCeti.catCenterEquivProdSimpleEndCenter`, `TauCeti.simpleScalarsToCatCenter_injective`,
   `TauCeti.simpleScalarsCatCenterAlgEquiv`.
+
+## References
+
+* Sebastian Burciu, *On some Frobenius type divisibility results in a premodular category*,
+  arXiv:2209.12530 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -539,7 +544,7 @@ theorem simpleMultiplicities_isotypicObj (S : SimpleClasses C) (X : C) :
     exact hv ((cancel_mono κ).mp (by rw [h1, h2, zero_comp]))
   ext U; by_cases hUS : U = S
   · subst hUS
-    simpa only [Finsupp.add_apply, hKS, add_zero, Finsupp.single_eq_same] using
+    simpa only [add_apply, hKS, add_zero, Finsupp.single_eq_same] using
       (DFunLike.congr_fun hmul U).symm
   · rw [hIsoU hUS, Finsupp.single_eq_of_ne hUS]
 
@@ -661,7 +666,7 @@ theorem isotypicIndexedBiproductIso_inv {ι : Type*} [Fintype ι] (X : C)
 /-- Canonical biproduct decomposition of `X` over its finite multiplicity support
 `(simpleMultiplicities X).support`, requiring no finiteness assumption on `SimpleClasses C`. -/
 def isotypicSupportBiproductIso (X : C) :
-    (⨁ fun S : (simpleMultiplicities X).support ↦ isotypicObj S.1 X) ≅ X :=
+    (⨁ fun S : (simpleMultiplicities X).support ↦ isotypicObj S.val X) ≅ X :=
   isotypicIndexedBiproductIso X Subtype.val Subtype.val_injective
     fun S hS ↦ ⟨⟨S, hS⟩, rfl⟩
 
@@ -676,8 +681,8 @@ theorem isotypicSupportBiproductIso_def (X : C) :
 @[simp, grind =]
 theorem isotypicSupportBiproductIso_hom (X : C) :
     (isotypicSupportBiproductIso X).hom =
-      biproduct.desc (f := fun S : (simpleMultiplicities X).support ↦ isotypicObj S.1 X)
-        fun S ↦ isotypicι S.1 X := by
+      biproduct.desc (f := fun S : (simpleMultiplicities X).support ↦ isotypicObj S.val X)
+        fun S ↦ isotypicι S.val X := by
   rw [isotypicSupportBiproductIso_def]
   exact isotypicIndexedBiproductIso_hom X Subtype.val Subtype.val_injective _
 
@@ -686,8 +691,8 @@ theorem isotypicSupportBiproductIso_hom (X : C) :
 @[simp, grind =]
 theorem isotypicSupportBiproductIso_inv (X : C) :
     (isotypicSupportBiproductIso X).inv =
-      biproduct.lift (f := fun S : (simpleMultiplicities X).support ↦ isotypicObj S.1 X)
-        fun S ↦ isotypicπ S.1 X := by
+      biproduct.lift (f := fun S : (simpleMultiplicities X).support ↦ isotypicObj S.val X)
+        fun S ↦ isotypicπ S.val X := by
   rw [isotypicSupportBiproductIso_def]
   exact isotypicIndexedBiproductIso_inv X Subtype.val Subtype.val_injective _
 
@@ -733,8 +738,8 @@ theorem isField_center_end_simpleRepr {C : Type u} [Category.{v} C] [Preadditive
 private theorem eqToIso_conj_simpleEndCenter {C : Type u} [Category.{v} C] [Preadditive C]
     (c : ∀ S : SimpleClasses C, Subring.center (End S.repr))
     {S₁ S₂ : SimpleClasses C} (h : S₁ = S₂) :
-    (eqToIso (congrArg SimpleClasses.repr h)).hom ≫ (c S₂).1.asHom ≫
-      (eqToIso (congrArg SimpleClasses.repr h)).inv = (c S₁).1.asHom := by subst h; simp
+    (eqToIso (congrArg SimpleClasses.repr h)).hom ≫ (c S₂).val.asHom ≫
+      (eqToIso (congrArg SimpleClasses.repr h)).inv = (c S₁).val.asHom := by subst h; simp
 
 end CenterField
 
@@ -746,17 +751,17 @@ private theorem exists_end_of_simpleEndCenter
     (c : ∀ S : SimpleClasses C, Subring.center (End S.repr)) (X : C) :
     ∃ a : X ⟶ X, ∀ (T : C) [Simple T] (s : T ⟶ X),
       s ≫ a =
-        ((SimpleClasses.classOfReprIso T).inv ≫ (c (SimpleClasses.classOf T)).1.asHom ≫
+        ((SimpleClasses.classOfReprIso T).inv ≫ (c (SimpleClasses.classOf T)).val.asHom ≫
           (SimpleClasses.classOfReprIso T).hom) ≫ s := by
   let _ : HasFiniteBiproducts C := Abelian.hasFiniteBiproducts
   obtain ⟨ι, hι, b, hb, hbb, ⟨d⟩⟩ := IsFiniteSemisimpleCategory.exists_biproduct_simples X
   let _ := hι; let _ := hb; let _ := hbb
   let diag (i : ι) : b i ⟶ b i :=
     (SimpleClasses.classOfReprIso (b i)).inv ≫
-      (c (SimpleClasses.classOf (b i))).1.asHom ≫ (SimpleClasses.classOfReprIso (b i)).hom
+      (c (SimpleClasses.classOf (b i))).val.asHom ≫ (SimpleClasses.classOfReprIso (b i)).hom
   refine ⟨d.hom ≫ biproduct.map diag ≫ d.inv, fun T _ s ↦ ?_⟩
   have h : s ≫ d.hom ≫ biproduct.map diag =
-      ((SimpleClasses.classOfReprIso T).inv ≫ (c (SimpleClasses.classOf T)).1.asHom ≫
+      ((SimpleClasses.classOfReprIso T).inv ≫ (c (SimpleClasses.classOf T)).val.asHom ≫
         (SimpleClasses.classOfReprIso T).hom) ≫ s ≫ d.hom := by
     refine biproduct.hom_ext _ _ fun i ↦ ?_
     simp only [Category.assoc, biproduct.map_π]
@@ -770,21 +775,21 @@ private theorem exists_end_of_simpleEndCenter
       let s_i : T ⟶ b i := s ≫ d.hom ≫ biproduct.π b i
       let f : (SimpleClasses.classOf T).repr ⟶ (SimpleClasses.classOf T).repr :=
         eT.hom ≫ s_i ≫ ei.inv ≫ u.inv
-      have hcomm : f ≫ (c (SimpleClasses.classOf T)).1.asHom =
-          (c (SimpleClasses.classOf T)).1.asHom ≫ f :=
+      have hcomm : f ≫ (c (SimpleClasses.classOf T)).val.asHom =
+          (c (SimpleClasses.classOf T)).val.asHom ≫ f :=
         (congrArg End.asHom
-          ((Subring.mem_center_iff.mp (c (SimpleClasses.classOf T)).2) (End.of f))).symm
+          ((Subring.mem_center_iff.mp (c (SimpleClasses.classOf T)).property) (End.of f))).symm
       calc
         s ≫ d.hom ≫ biproduct.π b i ≫ diag i
           = s_i ≫ ei.inv ≫ u.inv ≫
-              (u.hom ≫ (c (SimpleClasses.classOf (b i))).1.asHom ≫ u.inv) ≫
+              (u.hom ≫ (c (SimpleClasses.classOf (b i))).val.asHom ≫ u.inv) ≫
               u.hom ≫ ei.hom := by simp only [s_i, diag, ei, Category.assoc, Iso.inv_hom_id_assoc]
-        _ = eT.inv ≫ (f ≫ (c (SimpleClasses.classOf T)).1.asHom) ≫ u.hom ≫ ei.hom := by
+        _ = eT.inv ≫ (f ≫ (c (SimpleClasses.classOf T)).val.asHom) ≫ u.hom ≫ ei.hom := by
               rw [eqToIso_conj_simpleEndCenter c hEq]
               simp only [f, eT, Category.assoc, Iso.inv_hom_id_assoc]
-        _ = eT.inv ≫ ((c (SimpleClasses.classOf T)).1.asHom ≫ f) ≫ u.hom ≫ ei.hom := by
+        _ = eT.inv ≫ ((c (SimpleClasses.classOf T)).val.asHom ≫ f) ≫ u.hom ≫ ei.hom := by
               rw [hcomm]
-        _ = eT.inv ≫ (c (SimpleClasses.classOf T)).1.asHom ≫ eT.hom ≫
+        _ = eT.inv ≫ (c (SimpleClasses.classOf T)).val.asHom ≫ eT.hom ≫
               s ≫ d.hom ≫ biproduct.π b i := by
               simp only [f, s_i, Category.assoc, Iso.inv_hom_id_assoc, Iso.inv_hom_id,
                 Category.comp_id]
@@ -803,7 +808,7 @@ theorem bijective_pi_evalCenterRingHom :
     let e := SimpleClasses.classOfReprIso T
     have hrepr :
         z₁.app (SimpleClasses.classOf T).repr = z₂.app (SimpleClasses.classOf T).repr :=
-      congrArg (fun x : Subring.center (End (SimpleClasses.classOf T).repr) ↦ x.1.asHom)
+      congrArg (fun x : Subring.center (End (SimpleClasses.classOf T).repr) ↦ x.val.asHom)
         (congrFun h (SimpleClasses.classOf T))
     change z₁.app T = z₂.app T
     calc
@@ -819,24 +824,24 @@ theorem bijective_pi_evalCenterRingHom :
           have hY := (exists_end_of_simpleEndCenter c Y).choose_spec T (s ≫ f)
           rw [← Category.assoc, hY, ← Category.assoc s, hX]; simp only [Category.assoc] }, ?_⟩
     ext S : 1; apply Subtype.ext; apply End.ext
-    change (exists_end_of_simpleEndCenter c S.repr).choose = (c S).1.asHom
+    change (exists_end_of_simpleEndCenter c S.repr).choose = (c S).val.asHom
     have hspec := (exists_end_of_simpleEndCenter c S.repr).choose_spec S.repr (𝟙 S.repr)
     rw [Category.id_comp, Category.comp_id] at hspec; rw [hspec]
     have hcls : S = SimpleClasses.classOf S.repr := (SimpleClasses.classOf_repr S).symm
     let u := eqToIso (congrArg SimpleClasses.repr hcls)
     let eS := SimpleClasses.classOfReprIso S.repr
     let g : S.repr ⟶ S.repr := eS.inv ≫ u.inv
-    have hcomm : g ≫ (c S).1.asHom = (c S).1.asHom ≫ g :=
-      (congrArg End.asHom ((Subring.mem_center_iff.mp (c S).2) (End.of g))).symm
+    have hcomm : g ≫ (c S).val.asHom = (c S).val.asHom ≫ g :=
+      (congrArg End.asHom ((Subring.mem_center_iff.mp (c S).property) (End.of g))).symm
     calc
-      eS.inv ≫ (c (SimpleClasses.classOf S.repr)).1.asHom ≫ eS.hom
-        = g ≫ (u.hom ≫ (c (SimpleClasses.classOf S.repr)).1.asHom ≫ u.inv) ≫
+      eS.inv ≫ (c (SimpleClasses.classOf S.repr)).val.asHom ≫ eS.hom
+        = g ≫ (u.hom ≫ (c (SimpleClasses.classOf S.repr)).val.asHom ≫ u.inv) ≫
             u.hom ≫ eS.hom := by
             simp only [g, Category.assoc, Iso.inv_hom_id_assoc]
-      _ = (c S).1.asHom ≫ (g ≫ u.hom ≫ eS.hom) := by
+      _ = (c S).val.asHom ≫ (g ≫ u.hom ≫ eS.hom) := by
             rw [eqToIso_conj_simpleEndCenter c hcls, ← Category.assoc g, hcomm]
             simp only [Category.assoc]
-      _ = (c S).1.asHom := by simp [g, Category.assoc]
+      _ = (c S).val.asHom := by simp [g, Category.assoc]
 
 variable (C) in
 /-- Canonical ring isomorphism identifying the categorical center `CatCenter C` of a finite
@@ -859,11 +864,11 @@ underlying `c S`. -/
 @[simp, grind =]
 theorem catCenterEquivProdSimpleEndCenter_symm_app_repr
     (c : ∀ S : SimpleClasses C, Subring.center (End S.repr)) (S : SimpleClasses C) :
-    ((catCenterEquivProdSimpleEndCenter C).symm c).app S.repr = (c S).1.asHom := by
+    ((catCenterEquivProdSimpleEndCenter C).symm c).app S.repr = (c S).val.asHom := by
   have h := congrFun ((catCenterEquivProdSimpleEndCenter C).apply_symm_apply c) S
   simpa only [catCenterEquivProdSimpleEndCenter_apply,
     CatCenter.evalCenterRingHom_apply_coe_asHom] using
-    congrArg (fun x : Subring.center (End S.repr) ↦ x.1.asHom) h
+    congrArg (fun x : Subring.center (End S.repr) ↦ x.val.asHom) h
 
 end General
 
@@ -922,13 +927,16 @@ def simpleScalarsCatCenterAlgEquiv : (SimpleClasses C → k) ≃ₐ[k] CatCenter
             rw [Linear.smul_comp, Linear.comp_smul, Category.id_comp, e.inv_hom_id]
   map_mul' := (simpleScalarsToCatCenter k C).map_mul
   map_add' := (simpleScalarsToCatCenter k C).map_add
-  commutes' r := by
-    symm; rw [CatCenter.eq_simpleScalarsToCatCenter_iff]; intro X _
-    change ((algebraMap k (End (𝟭 C)) r).asHom).app X =
-      (algebraMap k (SimpleClasses C → k) r) (SimpleClasses.classOf X) • 𝟙 X
-    rw [End.algebraMap_asHom, NatTrans.app_smul, NatTrans.id_app, Pi.algebraMap_apply,
-      Algebra.algebraMap_self, RingHom.id_apply]
-    rfl
+  map_smul' r c := by
+    have hcomm : simpleScalarsToCatCenter k C (algebraMap k (SimpleClasses C → k) r) =
+        algebraMap k (CatCenter C) r := by
+      symm; rw [CatCenter.eq_simpleScalarsToCatCenter_iff]; intro X _
+      change ((algebraMap k (End (𝟭 C)) r).asHom).app X =
+        (algebraMap k (SimpleClasses C → k) r) (SimpleClasses.classOf X) • 𝟙 X
+      rw [End.algebraMap_asHom, NatTrans.app_smul, NatTrans.id_app, Pi.algebraMap_apply,
+        Algebra.algebraMap_self, RingHom.id_apply]
+      rfl
+    rw [Algebra.smul_def, Algebra.smul_def, map_mul, hcomm]
 
 variable {k C}
 

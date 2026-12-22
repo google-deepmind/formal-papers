@@ -34,6 +34,8 @@ axioms:
 - Gérard Duchamp, Florent Hivert, and Jean-Yves Thibon, *Noncommutative symmetric functions VI:
   free quasi-symmetric functions and related algebras*, Internat. J. Algebra Comput. 12 (2002),
   671–717.
+* Darij Grinberg, *Dual immaculate creation operators and a dendriform algebra structure on the
+  quasisymmetric functions*, arXiv:1410.0079 (2014) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -96,10 +98,10 @@ noncomputable def wqsymSubalgebra (R : Type*) [CommSemiring R] :
     refine Finset.sum_equiv (finCongr (congrArg (· + 1) hlen)) (fun _ ↦ by simp) fun i _ ↦ ?_
     exact congrArg₂ (· * ·)
       (hf.2 _ _ (by
-        change packWord (u.toList.take i.1) = packWord (v.toList.take i.1)
+        change packWord (u.toList.take i.val) = packWord (v.toList.take i.val)
         rw [← packWord_take, h, packWord_take]))
       (hg.2 _ _ (by
-        change packWord (u.toList.drop i.1) = packWord (v.toList.drop i.1)
+        change packWord (u.toList.drop i.val) = packWord (v.toList.drop i.val)
         rw [← packWord_drop, h, packWord_drop]))⟩
 
 @[simp, grind =] theorem mem_wqsymSubalgebra_iff {R : Type*} [CommSemiring R]
@@ -110,14 +112,14 @@ noncomputable def wqsymSubalgebra (R : Type*) [CommSemiring R] :
 abbrev WQSym (R : Type*) [CommSemiring R] := ↥(wqsymSubalgebra R)
 
 private lemma wqsym_ext {R : Type*} [CommSemiring R] {f g : WQSym R}
-    (h : ∀ w : FreeMonoid ℕ+, TauCeti.WordSeries.coeff w f.1 = TauCeti.WordSeries.coeff w g.1) :
+    (h : ∀ w : FreeMonoid ℕ+, TauCeti.WordSeries.coeff w f.val = TauCeti.WordSeries.coeff w g.val) :
     f = g := Subtype.ext (TauCeti.WordSeries.ext h)
 
 /-- Monomial basis element $\mathbf{M}_u \in \mathrm{WQSym}(R)$ indexed by `u : PackedWord`,
 summing formally over all words `w` with `packWord w.toList = u`. -/
 noncomputable def wqsymMonomial (R : Type*) [CommSemiring R] (u : PackedWord) : WQSym R :=
-  ⟨TauCeti.WordSeries.mk fun w ↦ if packWord w.toList = u.1 then 1 else 0,
-    mem_bddSubalgebra_iff.mpr ⟨u.1.length, fun w hw ↦ by
+  ⟨TauCeti.WordSeries.mk fun w ↦ if packWord w.toList = u.val then 1 else 0,
+    mem_bddSubalgebra_iff.mpr ⟨u.val.length, fun w hw ↦ by
       rw [TauCeti.WordSeries.coeff_mk]
       exact ite_eq_right_iff.mpr fun h ↦ by
         have hlen := congrArg List.length h; rw [length_packWord] at hlen; omega⟩,
@@ -126,12 +128,12 @@ noncomputable def wqsymMonomial (R : Type*) [CommSemiring R] (u : PackedWord) : 
 /-- Definitional unfolding of `wqsymMonomial`. -/
 theorem wqsymMonomial_def (R : Type*) [CommSemiring R] (u : PackedWord) :
     (wqsymMonomial R u : TauCeti.WordSeries ℕ+ R) =
-      TauCeti.WordSeries.mk fun w ↦ if packWord w.toList = u.1 then 1 else 0 := by rfl
+      TauCeti.WordSeries.mk fun w ↦ if packWord w.toList = u.val then 1 else 0 := by rfl
 
 @[simp, grind =] theorem coeff_wqsymMonomial (R : Type*) [CommSemiring R] (u : PackedWord)
     (w : FreeMonoid ℕ+) :
     TauCeti.WordSeries.coeff w (wqsymMonomial R u : TauCeti.WordSeries ℕ+ R) =
-      if packWord w.toList = u.1 then 1 else 0 := by
+      if packWord w.toList = u.val then 1 else 0 := by
   rw [wqsymMonomial_def, TauCeti.WordSeries.coeff_mk]
 
 @[simp] theorem wqsymMonomial_nil (R : Type*) [CommSemiring R] :
@@ -147,39 +149,39 @@ theorem wqsymMonomial_def (R : Type*) [CommSemiring R] (u : PackedWord) :
 /-- Finite set of all packed words of length `n`. -/
 def packedWordsOfLength (n : ℕ) : Finset PackedWord :=
   ((Finset.univ : Finset (Fin n → Fin n)).image
-    fun g ↦ List.ofFn fun i ↦ Nat.succPNat (g i).1).subtype IsPackedWord
+    fun g ↦ List.ofFn fun i ↦ Nat.succPNat (g i).val).subtype IsPackedWord
 
 /-- Definitional unfolding of `packedWordsOfLength`. -/
 theorem packedWordsOfLength_def (n : ℕ) :
     packedWordsOfLength n = ((Finset.univ : Finset (Fin n → Fin n)).image
-      fun g ↦ List.ofFn fun i ↦ Nat.succPNat (g i).1).subtype IsPackedWord := by rfl
+      fun g ↦ List.ofFn fun i ↦ Nat.succPNat (g i).val).subtype IsPackedWord := by rfl
 
 @[simp, grind =] theorem mem_packedWordsOfLength_iff {n : ℕ} {u : PackedWord} :
-    u ∈ packedWordsOfLength n ↔ u.1.length = n := by
+    u ∈ packedWordsOfLength n ↔ u.val.length = n := by
   rw [packedWordsOfLength_def, Finset.mem_subtype, Finset.mem_image]
   refine ⟨fun ⟨g, _, hg⟩ ↦ by rw [← hg, List.length_ofFn], fun hlen ↦ ?_⟩
-  have hlt (i : Fin n) : (u.1[i.1]'(hlen ▸ i.2)).val - 1 < n := by
-    have hiu : i.1 < u.1.length := hlen ▸ i.2
-    have hle := le_card_wordSupport_of_isPackedWord u.2 (List.getElem_mem hiu)
-    have hcard : (wordSupport u.1).card ≤ u.1.length := by
-      rw [wordSupport_def]; exact List.toFinset_card_le u.1
-    have hpos := (u.1[i.1]'hiu).pos; omega
-  refine ⟨fun i ↦ ⟨(u.1[i.1]'(hlen ▸ i.2)).val - 1, hlt i⟩, Finset.mem_univ _,
+  have hlt (i : Fin n) : (u.val[i.val]'(hlen ▸ i.isLt)).val - 1 < n := by
+    have hiu : i.val < u.val.length := hlen ▸ i.isLt
+    have hle := le_card_wordSupport_of_isPackedWord u.property (List.getElem_mem hiu)
+    have hcard : (wordSupport u.val).card ≤ u.val.length := by
+      rw [wordSupport_def]; exact List.toFinset_card_le u.val
+    have hpos := (u.val[i.val]'hiu).pos; omega
+  refine ⟨fun i ↦ ⟨(u.val[i.val]'(hlen ▸ i.isLt)).val - 1, hlt i⟩, Finset.mem_univ _,
     List.ext_getElem (by simp [hlen]) fun k hk₁ hk₂ ↦ PNat.coe_inj.mp ?_⟩
-  simp only [List.getElem_ofFn, Nat.succPNat_coe]; exact Nat.sub_add_cancel (u.1[k]'hk₂).pos
+  simp only [List.getElem_ofFn, Nat.succPNat_coe]; exact Nat.sub_add_cancel (u.val[k]'hk₂).pos
 
 private lemma exists_length_bound_wqsym {R : Type*} [CommSemiring R] (f : WQSym R) :
-    ∃ N : ℕ, ∀ w : FreeMonoid ℕ+, N < w.toList.length → TauCeti.WordSeries.coeff w f.1 = 0 :=
-  mem_bddSubalgebra_iff.mp f.2.1
+    ∃ N : ℕ, ∀ w : FreeMonoid ℕ+, N < w.toList.length → TauCeti.WordSeries.coeff w f.val = 0 :=
+  mem_bddSubalgebra_iff.mp f.property.1
 
 private noncomputable def wqsymToFinsupp (R : Type*) [CommSemiring R] (f : WQSym R) :
     PackedWord →₀ R :=
   Finsupp.onFinset ((Finset.range ((exists_length_bound_wqsym f).choose + 1)).biUnion
       packedWordsOfLength)
-    (fun u ↦ TauCeti.WordSeries.coeff (FreeMonoid.ofList u.1) f.1) fun u hu ↦
-      Finset.mem_biUnion.mpr ⟨u.1.length, Finset.mem_range.mpr (by
+    (fun u ↦ TauCeti.WordSeries.coeff (FreeMonoid.ofList u.val) f.val) fun u hu ↦
+      Finset.mem_biUnion.mpr ⟨u.val.length, Finset.mem_range.mpr (by
         by_contra hge
-        exact hu ((exists_length_bound_wqsym f).choose_spec (FreeMonoid.ofList u.1) (by
+        exact hu ((exists_length_bound_wqsym f).choose_spec (FreeMonoid.ofList u.val) (by
           rw [FreeMonoid.toList_ofList]; omega))),
         mem_packedWordsOfLength_iff.mpr rfl⟩
 
@@ -206,26 +208,26 @@ private lemma sum_cuts_indicator {R : Type*} [CommSemiring R] {ι : Type*}
     (len : ι → ℕ) (f : ι → List ℕ+ → Prop) [∀ a w, Decidable (f a w)] (a b : ι) (z : List ℕ+)
     (hlen : ∀ {c : ι} {w : List ℕ+}, f c w → w.length = len c) :
     (∑ i : Fin (z.length + 1),
-        (if f a (z.take i.1) then (1 : R) else 0) * (if f b (z.drop i.1) then 1 else 0)) =
+        (if f a (z.take i.val) then (1 : R) else 0) * (if f b (z.drop i.val) then 1 else 0)) =
       if z.length = len a + len b ∧ f a (z.take (len a)) ∧ f b (z.drop (len a)) then 1
       else 0 := by
   by_cases hcond : z.length = len a + len b ∧ f a (z.take (len a)) ∧ f b (z.drop (len a))
   · rw [ite_eq_left_iff.mpr fun h ↦ absurd hcond h, Finset.sum_eq_single ⟨len a, by omega⟩]
     · simp [hcond.2.1, hcond.2.2]
     · intro i _ hne
-      by_cases hta : f a (z.take i.1)
+      by_cases hta : f a (z.take i.val)
       · have h1 := hlen hta; rw [List.length_take] at h1
-        have hi : i.1 < z.length + 1 := i.2; have hz := hcond.1
-        refine absurd (Fin.ext ?_) hne; change i.1 = len a; omega
+        have hi : i.val < z.length + 1 := i.isLt; have hz := hcond.1
+        refine absurd (Fin.ext ?_) hne; change i.val = len a; omega
       · simp [hta]
     · intro h; exact absurd (Finset.mem_univ _) h
   · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hcond]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
-    by_cases hta : f a (z.take i.1)
-    · by_cases hdb : f b (z.drop i.1)
+    by_cases hta : f a (z.take i.val)
+    · by_cases hdb : f b (z.drop i.val)
       · have h1 := hlen hta; have h2 := hlen hdb
         rw [List.length_take] at h1; rw [List.length_drop] at h2
-        have hi_lt := i.2; have hi : i.1 = len a := by omega
+        have hi_lt := i.isLt; have hi : i.val = len a := by omega
         exact absurd ⟨by omega, hi ▸ hta, hi ▸ hdb⟩ hcond
       · simp [hdb]
     · simp [hta]
@@ -240,19 +242,19 @@ private noncomputable def wqsymEquivFinsupp (R : Type*) [CommSemiring R] :
     simp_rw [Subalgebra.coe_smul, TauCeti.WordSeries.coeff_smul, coeff_wqsymMonomial, smul_eq_mul]
     let u : PackedWord := ⟨packWord w.toList, isPackedWord_packWord w.toList⟩
     have hsum : (∑ v ∈ (wqsymToFinsupp R f).support,
-        wqsymToFinsupp R f v * (if packWord w.toList = v.1 then (1 : R) else 0)) =
+        wqsymToFinsupp R f v * (if packWord w.toList = v.val then (1 : R) else 0)) =
         wqsymToFinsupp R f u := by
       rw [← sum_finsupp_single_eval (wqsymToFinsupp R f) u]
       exact Finset.sum_congr rfl fun v _ ↦ congrArg (wqsymToFinsupp R f v * ·)
         (if_congr ⟨fun h ↦ Subtype.ext h, congrArg Subtype.val⟩ rfl rfl)
     rw [hsum]; simp only [wqsymToFinsupp, Finsupp.onFinset_apply]
-    exact f.2.2 (FreeMonoid.ofList (packWord w.toList)) w
+    exact f.property.2 (FreeMonoid.ofList (packWord w.toList)) w
       (by simp [packWord_packWord])
   right_inv g := by
     ext u; simp only [wqsymToFinsupp, Finsupp.onFinset_apply, Finsupp.linearCombination_apply,
       Finsupp.sum, AddSubmonoidClass.coe_finsetSum, wordSeries_coeff_sum, Subalgebra.coe_smul,
       TauCeti.WordSeries.coeff_smul, coeff_wqsymMonomial, smul_eq_mul,
-      packWord_eq_self_of_isPackedWord u.2]
+      packWord_eq_self_of_isPackedWord u.property]
     rw [← sum_finsupp_single_eval g u]
     exact Finset.sum_congr rfl fun v _ ↦ congrArg (g v * ·)
       (if_congr ⟨fun h ↦ Subtype.ext h, congrArg Subtype.val⟩ rfl rfl)
@@ -273,39 +275,40 @@ noncomputable def basisWQSymMonomial (R : Type*) [CommSemiring R] :
 @[simp] theorem basisWQSymMonomial_repr_apply (R : Type*) [CommSemiring R] (f : WQSym R)
     (u : PackedWord) :
     (basisWQSymMonomial R).repr f u =
-      TauCeti.WordSeries.coeff (FreeMonoid.ofList u.1) f.1 := by
+      TauCeti.WordSeries.coeff (FreeMonoid.ofList u.val) f.val := by
   change wqsymToFinsupp R f u = _; simp [wqsymToFinsupp]
 
 /-- Multiplication formula in the monomial basis of `WQSym R` (Malvenuto–Reutenauer /
 Novelli–Thibon): $\mathbf{M}_u \mathbf{M}_v$ sums $\mathbf{M}_w$ over all packed words `w` of
-length `u.1.length + v.1.length` whose prefix of length `u.1.length` packs to `u` and whose
+length `u.val.length + v.val.length` whose prefix of length `u.val.length` packs to `u` and whose
 suffix packs to `v`. -/
 theorem wqsymMonomial_mul (R : Type*) [CommSemiring R] (u v : PackedWord) :
     wqsymMonomial R u * wqsymMonomial R v =
-      ∑ w ∈ (packedWordsOfLength (u.1.length + v.1.length)).filter
-        (fun w ↦ packWord (w.1.take u.1.length) = u.1 ∧
-          packWord (w.1.drop u.1.length) = v.1),
+      ∑ w ∈ (packedWordsOfLength (u.val.length + v.val.length)).filter
+        (fun w ↦ packWord (w.val.take u.val.length) = u.val ∧
+          packWord (w.val.drop u.val.length) = v.val),
         wqsymMonomial R w := by
   refine wqsym_ext fun z ↦ ?_
   rw [Subalgebra.coe_mul, TauCeti.WordSeries.coeff_mul_eq_sum_fin,
     AddSubmonoidClass.coe_finsetSum, wordSeries_coeff_sum]
   simp_rw [coeff_wqsymMonomial]
-  set S := (packedWordsOfLength (u.1.length + v.1.length)).filter
-    fun w ↦ packWord (w.1.take u.1.length) = u.1 ∧ packWord (w.1.drop u.1.length) = v.1
+  set S := (packedWordsOfLength (u.val.length + v.val.length)).filter
+    fun w ↦ packWord (w.val.take u.val.length) = u.val ∧ packWord (w.val.drop u.val.length) = v.val
   let pz : PackedWord := ⟨packWord z.toList, isPackedWord_packWord z.toList⟩
-  have hrhs : (∑ w ∈ S, if packWord z.toList = w.1 then (1 : R) else 0) =
+  have hrhs : (∑ w ∈ S, if packWord z.toList = w.val then (1 : R) else 0) =
       if pz ∈ S then 1 else 0 :=
     (Finset.sum_congr rfl fun w _ ↦
       if_congr ⟨fun h ↦ Subtype.ext h, congrArg Subtype.val⟩ rfl rfl).trans
         (sum_ite_eq_one_zero S pz)
   have hpz_iff : pz ∈ S ↔
-      z.toList.length = u.1.length + v.1.length ∧
-        packWord (z.toList.take u.1.length) = u.1 ∧ packWord (z.toList.drop u.1.length) = v.1 := by
+      z.toList.length = u.val.length + v.val.length ∧
+        packWord (z.toList.take u.val.length) = u.val ∧
+        packWord (z.toList.drop u.val.length) = v.val := by
     simp only [S, Finset.mem_filter, mem_packedWordsOfLength_iff, pz, length_packWord,
       packWord_take, packWord_drop]
   rw [hrhs, if_congr hpz_iff rfl rfl]
-  exact sum_cuts_indicator (fun w : PackedWord ↦ w.1.length)
-    (fun w x ↦ packWord x = w.1) u v z.toList fun h ↦ by
+  exact sum_cuts_indicator (fun w : PackedWord ↦ w.val.length)
+    (fun w x ↦ packWord x = w.val) u v z.toList fun h ↦ by
       simpa [length_packWord] using congrArg List.length h
 
 /-- Over any nontrivial commutative semiring `R`, `WQSym R` is noncommutative, witnessed by
@@ -317,7 +320,7 @@ theorem wqsymMonomial_noncomm (R : Type*) [CommSemiring R] [Nontrivial R] :
         wqsymMonomial R ⟨[1], isPackedWord_singleton_one⟩ := by
   intro heq
   have hc := congrArg
-    (fun x : WQSym R ↦ TauCeti.WordSeries.coeff (FreeMonoid.ofList [1, 1, 2]) x.1) heq
+    (fun x : WQSym R ↦ TauCeti.WordSeries.coeff (FreeMonoid.ofList [1, 1, 2]) x.val) heq
   rw [Subalgebra.coe_mul, Subalgebra.coe_mul, TauCeti.WordSeries.coeff_mul_ofList,
     TauCeti.WordSeries.coeff_mul_ofList] at hc
   change (∑ i : Fin 4, _) = ∑ i : Fin 4, _ at hc
@@ -337,43 +340,43 @@ theorem wqsymMonomial_noncomm (R : Type*) [CommSemiring R] [Nontrivial R] :
 
 private lemma map_mem_wordsWithAbelianVector_of_orderIso {m₁ m₂ : ℕ+ →₀ ℕ}
     (e : ↥m₁.support ≃o ↥m₂.support) (he : ∀ x : ↥m₁.support, m₂ (e x) = m₁ x)
-    (φ : ℕ+ → ℕ+) (hφ : ∀ {x : ℕ+} (hx : x ∈ m₁.support), φ x = (e ⟨x, hx⟩).1)
+    (φ : ℕ+ → ℕ+) (hφ : ∀ {x : ℕ+} (hx : x ∈ m₁.support), φ x = (e ⟨x, hx⟩).val)
     {w : List ℕ+} (hw : w ∈ wordsWithAbelianVector m₁) :
     w.map φ ∈ wordsWithAbelianVector m₂ := by
   rw [mem_wordsWithAbelianVector] at hw ⊢
   ext y; rw [List.abelianVector_apply]
   by_cases hy : y ∈ m₂.support
   · obtain ⟨x, hx⟩ := e.surjective ⟨y, hy⟩
-    have hy_eq : y = φ x.1 := by rw [hφ x.2, hx]
+    have hy_eq : y = φ x.val := by rw [hφ x.property, hx]
     have hcm := Multiset.count_map_eq_count φ (w : Multiset ℕ+) (by
       intro a ha b hb hab
       have ha' : a ∈ m₁.support :=
         hw ▸ List.support_abelianVector w ▸ List.mem_toFinset.mpr (Multiset.mem_coe.mp ha)
       have hb' : b ∈ m₁.support :=
         hw ▸ List.support_abelianVector w ▸ List.mem_toFinset.mpr (Multiset.mem_coe.mp hb)
-      rw [hφ ha', hφ hb'] at hab; exact congrArg Subtype.val (e.injective (Subtype.ext hab))) x.1
-      (by simpa [← hw, List.support_abelianVector] using x.2)
-    have hcount : w.count x.1 = m₂ y := by rw [← List.abelianVector_apply, hw, ← he x, hx]
+      rw [hφ ha', hφ hb'] at hab; exact congrArg Subtype.val (e.injective (Subtype.ext hab))) x.val
+      (by simpa [← hw, List.support_abelianVector] using x.property)
+    have hcount : w.count x.val = m₂ y := by rw [← List.abelianVector_apply, hw, ← he x, hx]
     rw [← hy_eq] at hcm; simpa [Multiset.coe_count, hcount] using hcm
   · rw [Finsupp.notMem_support_iff.mp hy, List.count_eq_zero]
     rintro hmem; rcases List.mem_map.mp hmem with ⟨a, ha, rfl⟩
     have ha' : a ∈ m₁.support := hw ▸ List.support_abelianVector w ▸ List.mem_toFinset.mpr ha
-    rw [hφ ha'] at hy; exact hy (e ⟨a, ha'⟩).2
+    rw [hφ ha'] at hy; exact hy (e ⟨a, ha'⟩).property
 
 private lemma abelianize_wqsym_mem (R : Type*) [CommSemiring R] (f : WQSym R) :
-    abelianize R f.1 ∈ NSym.qsymSeriesSubalgebra R := by
+    abelianize R f.val ∈ NSym.qsymSeriesSubalgebra R := by
   refine NSym.mem_qsymSeriesSubalgebra_iff.mpr ⟨?_, NSym.isQuasisymmetricSeries_iff.mpr ?_⟩
-  · obtain ⟨N, hN⟩ := mem_bddSubalgebra_iff.mp f.2.1
+  · obtain ⟨N, hN⟩ := mem_bddSubalgebra_iff.mp f.property.1
     exact NSym.mem_bddPowerSeriesSubalgebra_iff.mpr
       ⟨N, fun m hdeg ↦ coeff_abelianize_eq_zero_of_length_bound hN
-        (by rwa [← NSym.monomialDeg_def])⟩
+        (by rw [Finsupp.sum, ← Finsupp.degree_apply]; exact hdeg)⟩
   · intro m₁ m₂ hm
     obtain ⟨e, he⟩ := (NSym.parikhComp_eq_iff_exists_orderIso m₁ m₂).mp hm
-    let φ : ℕ+ → ℕ+ := fun x ↦ if hx : x ∈ m₁.support then (e ⟨x, hx⟩).1 else 1
-    let ψ : ℕ+ → ℕ+ := fun y ↦ if hy : y ∈ m₂.support then (e.symm ⟨y, hy⟩).1 else 1
-    have hφ {x : ℕ+} (hx : x ∈ m₁.support) : φ x = (e ⟨x, hx⟩).1 := by
+    let φ : ℕ+ → ℕ+ := fun x ↦ if hx : x ∈ m₁.support then (e ⟨x, hx⟩).val else 1
+    let ψ : ℕ+ → ℕ+ := fun y ↦ if hy : y ∈ m₂.support then (e.symm ⟨y, hy⟩).val else 1
+    have hφ {x : ℕ+} (hx : x ∈ m₁.support) : φ x = (e ⟨x, hx⟩).val := by
       dsimp only [φ]; split_ifs; rfl
-    have hψ {y : ℕ+} (hy : y ∈ m₂.support) : ψ y = (e.symm ⟨y, hy⟩).1 := by
+    have hψ {y : ℕ+} (hy : y ∈ m₂.support) : ψ y = (e.symm ⟨y, hy⟩).val := by
       dsimp only [ψ]; split_ifs; rfl
     have he' : ∀ y : ↥m₂.support, m₁ (e.symm y) = m₂ y :=
       fun y ↦ by simpa using (he (e.symm y)).symm
@@ -384,13 +387,13 @@ private lemma abelianize_wqsym_mem (R : Type*) [CommSemiring R] (f : WQSym R) :
     · intro w hw; rw [mem_wordsWithAbelianVector] at hw
       rw [List.map_map]; refine (List.map_congr_left fun a ha ↦ ?_).trans (List.map_id w)
       have ha' : a ∈ m₁.support := hw ▸ List.support_abelianVector w ▸ List.mem_toFinset.mpr ha
-      dsimp only [Function.comp_apply]; rw [hφ ha', hψ (e ⟨a, ha'⟩).2]; simp
+      dsimp only [Function.comp_apply]; rw [hφ ha', hψ (e ⟨a, ha'⟩).property]; simp
     · intro w hw; rw [mem_wordsWithAbelianVector] at hw
       rw [List.map_map]; refine (List.map_congr_left fun a ha ↦ ?_).trans (List.map_id w)
       have ha' : a ∈ m₂.support := hw ▸ List.support_abelianVector w ▸ List.mem_toFinset.mpr ha
-      dsimp only [Function.comp_apply]; rw [hψ ha', hφ (e.symm ⟨a, ha'⟩).2]; simp
+      dsimp only [Function.comp_apply]; rw [hψ ha', hφ (e.symm ⟨a, ha'⟩).property]; simp
     · intro w hw; rw [mem_wordsWithAbelianVector] at hw
-      refine f.2.2 (FreeMonoid.ofList w) (FreeMonoid.ofList (w.map φ)) ?_
+      refine f.property.2 (FreeMonoid.ofList w) (FreeMonoid.ofList (w.map φ)) ?_
       change packWord w = packWord (w.map φ)
       refine (packWord_map_of_strictMonoOn fun a ha b hb hab ↦ ?_).symm
       have ha' : a ∈ m₁.support := hw ▸ List.support_abelianVector w ▸ List.mem_toFinset.mpr ha
@@ -400,7 +403,7 @@ private lemma abelianize_wqsym_mem (R : Type*) [CommSemiring R] (f : WQSym R) :
 /-- Abelianization `R`-algebra homomorphism `WQSym R →ₐ[R] NSym.QSymSeries R`. -/
 noncomputable def abelianizeWQSym (R : Type*) [CommSemiring R] :
     WQSym R →ₐ[R] NSym.QSymSeries R where
-  toFun f := ⟨abelianize R f.1, abelianize_wqsym_mem R f⟩
+  toFun f := ⟨abelianize R f.val, abelianize_wqsym_mem R f⟩
   map_one' := Subtype.ext (by simp)
   map_mul' _ _ := Subtype.ext (by simp)
   map_zero' := Subtype.ext (by simp)
@@ -408,17 +411,17 @@ noncomputable def abelianizeWQSym (R : Type*) [CommSemiring R] :
   commutes' r := Subtype.ext ((abelianize R).commutes r)
 
 @[simp, grind =] theorem coe_abelianizeWQSym (R : Type*) [CommSemiring R] (f : WQSym R) :
-    (abelianizeWQSym R f : MvPowerSeries ℕ+ R) = abelianize R f.1 := by rfl
+    (abelianizeWQSym R f : MvPowerSeries ℕ+ R) = abelianize R f.val := by rfl
 
 /-- Underlying coefficient-evaluation form of `abelianizeWQSym`. -/
 theorem abelianizeWQSym_apply (R : Type*) [CommSemiring R] (f : WQSym R) (m : ℕ+ →₀ ℕ) :
     MvPowerSeries.coeff (R := R) m (abelianizeWQSym R f : MvPowerSeries ℕ+ R) =
-      ∑ w ∈ wordsWithAbelianVector m, TauCeti.WordSeries.coeff (FreeMonoid.ofList w) f.1 := by
+      ∑ w ∈ wordsWithAbelianVector m, TauCeti.WordSeries.coeff (FreeMonoid.ofList w) f.val := by
   rw [coe_abelianizeWQSym, coeff_abelianize]
 
 private lemma card_filter_lt_orderEmbOfFin {α : Type*} [LinearOrder α] (s : Finset α)
     {l : ℕ} (hs : s.card = l) (k : Fin l) :
-    (s.filter (· < s.orderEmbOfFin hs k)).card = k.1 := by
+    (s.filter (· < s.orderEmbOfFin hs k)).card = k.val := by
   let g := s.orderEmbOfFin hs
   have hflt : s.filter (· < g k) = (Finset.univ.filter fun j : Fin l ↦ j < k).image g := by
     ext x; simp only [Finset.mem_filter, Finset.mem_image, Finset.mem_univ, true_and]
@@ -426,107 +429,115 @@ private lemma card_filter_lt_orderEmbOfFin {α : Type*} [LinearOrder α] (s : Fi
       ⟨s.orderEmbOfFin_mem hs j, g.strictMono hj⟩⟩
     obtain ⟨j, rfl⟩ : x ∈ Set.range g := by rw [Finset.range_orderEmbOfFin]; exact hx
     exact ⟨j, g.lt_iff_lt.mp hlt, rfl⟩
-  have hcard : (Finset.univ.filter fun j : Fin l ↦ j < k).image Fin.val = Finset.range k.1 := by
+  have hcard : (Finset.univ.filter fun j : Fin l ↦ j < k).image Fin.val = Finset.range k.val := by
     ext m; simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and,
       Finset.mem_range]
-    exact ⟨fun ⟨j, hj, hjm⟩ ↦ hjm ▸ hj, fun hm ↦ ⟨⟨m, hm.trans k.2⟩, hm, rfl⟩⟩
+    exact ⟨fun ⟨j, hj, hjm⟩ ↦ hjm ▸ hj, fun hm ↦ ⟨⟨m, hm.trans k.isLt⟩, hm, rfl⟩⟩
   rw [hflt, Finset.card_image_of_injective _ g.injective,
     ← Finset.card_image_of_injective _ Fin.val_injective, hcard, Finset.card_range]
 
 private lemma orderEmbOfFin_packed_apply {u : List ℕ+} (hu : IsPackedWord u)
     (k : Fin (wordSupport u).card) :
-    (wordSupport u).orderEmbOfFin rfl k = Nat.succPNat k.1 := by
+    (wordSupport u).orderEmbOfFin rfl k = Nat.succPNat k.val := by
   let f : Fin (wordSupport u).card ↪o ℕ+ :=
-    ⟨⟨fun j ↦ Nat.succPNat j.1, fun _ _ h ↦ Fin.ext (Nat.succPNat_injective h)⟩,
-      fun {a b} ↦ by change a.1.succPNat ≤ b.1.succPNat ↔ a ≤ b; rw [Nat.succPNat_le_succPNat]; rfl⟩
+    ⟨⟨fun j ↦ Nat.succPNat j.val, fun _ _ h ↦ Fin.ext (Nat.succPNat_injective h)⟩,
+      fun {a b} ↦ by
+        change a.val.succPNat ≤ b.val.succPNat ↔ a ≤ b; rw [Nat.succPNat_le_succPNat]; rfl⟩
   have heq : (wordSupport u).orderEmbOfFin rfl = f :=
     (Finset.orderEmbOfFin_unique' rfl fun j ↦
       ((isPackedWord_card_iff u).mp hu _).mpr (by
-        change (Nat.succPNat j.1).val ≤ _; rw [Nat.succPNat_coe]; exact j.2)).symm
+        change (Nat.succPNat j.val).val ≤ _; rw [Nat.succPNat_coe]; exact j.isLt)).symm
   rw [heq]; rfl
 
 /-- Abelianization sends each monomial basis element $\mathbf{M}_u$ ($u \in \mathrm{PackedWord}$)
 to the quasisymmetric monomial $M_{\pi(u)}$ for $\pi(u) = \mathrm{parikhComp}(\mathrm{ab}(u))$. -/
 theorem abelianize_wqsymMonomial (R : Type*) [CommSemiring R] (u : PackedWord) :
     abelianizeWQSym R (wqsymMonomial R u) =
-      NSym.qsymMonomial R (NSym.parikhComp u.1.abelianVector) := by
+      NSym.qsymMonomial R (NSym.parikhComp u.val.abelianVector) := by
   ext m; rw [abelianizeWQSym_apply, NSym.coeff_qsymMonomial]
   simp_rw [coeff_wqsymMonomial]
-  by_cases hm : NSym.parikhComp m = NSym.parikhComp u.1.abelianVector
+  by_cases hm : NSym.parikhComp m = NSym.parikhComp u.val.abelianVector
   · rw [ite_eq_left_iff.mpr fun h ↦ absurd hm h]
-    have hcard : m.support.card = (wordSupport u.1).card := by
+    have hcard : m.support.card = (wordSupport u.val).card := by
       have hlen := congrArg List.length hm
       rwa [NSym.length_parikhComp, length_parikhComp_abelianVector] at hlen
-    let g : Fin (wordSupport u.1).card ↪o ℕ+ := m.support.orderEmbOfFin hcard
-    let φ : ℕ+ → ℕ+ := fun a ↦ if ha : a.1 - 1 < (wordSupport u.1).card then g ⟨a.1 - 1, ha⟩ else 1
-    have hlt_u {a : ℕ+} (ha : a ∈ u.1) : a.1 - 1 < (wordSupport u.1).card := by
-      have hle : a.1 ≤ (wordSupport u.1).card := le_card_wordSupport_of_isPackedWord u.2 ha
-      have hpos : 0 < a.1 := a.pos; omega
-    have hφ {a : ℕ+} (ha : a ∈ u.1) : φ a = g ⟨a.1 - 1, hlt_u ha⟩ := by simp [φ, hlt_u ha]
-    have hφ_succ (i : Fin (wordSupport u.1).card) : φ (Nat.succPNat i.1) = g i := by
-      have hmem_u : Nat.succPNat i.1 ∈ u.1 := mem_wordSupport_iff.mp
-        (((isPackedWord_card_iff u.1).mp u.2 _).mpr (by rw [Nat.succPNat_coe]; exact i.2))
+    let g : Fin (wordSupport u.val).card ↪o ℕ+ := m.support.orderEmbOfFin hcard
+    let φ : ℕ+ → ℕ+ := fun a ↦
+      if ha : a.val - 1 < (wordSupport u.val).card then g ⟨a.val - 1, ha⟩ else 1
+    have hlt_u {a : ℕ+} (ha : a ∈ u.val) : a.val - 1 < (wordSupport u.val).card := by
+      have hle : a.val ≤ (wordSupport u.val).card :=
+        le_card_wordSupport_of_isPackedWord u.property ha
+      have hpos : 0 < a.val := a.pos; omega
+    have hφ {a : ℕ+} (ha : a ∈ u.val) : φ a = g ⟨a.val - 1, hlt_u ha⟩ := by simp [φ, hlt_u ha]
+    have hφ_succ (i : Fin (wordSupport u.val).card) : φ (Nat.succPNat i.val) = g i := by
+      have hmem_u : Nat.succPNat i.val ∈ u.val := mem_wordSupport_iff.mp
+        (((isPackedWord_card_iff u.val).mp u.property _).mpr
+          (by rw [Nat.succPNat_coe]; exact i.isLt))
       rw [hφ hmem_u]; congr 1
-    have hmono : ∀ a ∈ u.1, ∀ b ∈ u.1, a < b → φ a < φ b := fun a ha b hb hab ↦ by
+    have hmono : ∀ a ∈ u.val, ∀ b ∈ u.val, a < b → φ a < φ b := fun a ha b hb hab ↦ by
       rw [hφ ha, hφ hb]; apply g.strictMono
-      have hpos : 0 < a.1 := a.pos; have hab' : a.1 < b.1 := hab; change a.1 - 1 < b.1 - 1; omega
-    have hinj : Set.InjOn φ {x | x ∈ (u.1 : Multiset ℕ+)} := fun a ha b hb heq ↦ by
+      have hpos : 0 < a.val := a.pos; have hab' : a.val < b.val := hab
+      change a.val - 1 < b.val - 1; omega
+    have hinj : Set.InjOn φ {x | x ∈ (u.val : Multiset ℕ+)} := fun a ha b hb heq ↦ by
       rw [Set.mem_ofPred_eq, Multiset.mem_coe] at ha hb
       rcases lt_trichotomy a b with h | rfl | h
       · exact absurd heq (hmono a ha b hb h).ne
       · rfl
       · exact absurd heq.symm (hmono b hb a ha h).ne
-    have hcount_eq (i : Fin (wordSupport u.1).card) : m (g i) = u.1.count (Nat.succPNat i.1) := by
-      have hq := congrArg (fun l : List ℕ ↦ l[i.1]?) (congrArg (List.map PNat.val) hm)
-      have hl : ((NSym.parikhComp m).map PNat.val)[i.1]? = some (m (g i)) := by
+    have hcount_eq (i : Fin (wordSupport u.val).card) :
+        m (g i) = u.val.count (Nat.succPNat i.val) := by
+      have hq := congrArg (fun l : List ℕ ↦ l[i.val]?) (congrArg (List.map PNat.val) hm)
+      have hl : ((NSym.parikhComp m).map PNat.val)[i.val]? = some (m (g i)) := by
         rw [NSym.parikhComp_def, List.getElem?_map,
-          List.getElem?_eq_getElem (by rw [Finset.length_sort, hcard]; exact i.2)]
+          List.getElem?_eq_getElem (by rw [Finset.length_sort, hcard]; exact i.isLt)]
         simp [g, Finset.orderEmbOfFin_apply]
-      have hr : ((NSym.parikhComp u.1.abelianVector).map PNat.val)[i.1]? =
-          some (u.1.count (Nat.succPNat i.1)) := by
+      have hr : ((NSym.parikhComp u.val.abelianVector).map PNat.val)[i.val]? =
+          some (u.val.count (Nat.succPNat i.val)) := by
         rw [parikhComp_abelianVector, List.getElem?_map,
-          List.getElem?_eq_getElem (by rw [Finset.length_sort]; exact i.2)]
-        have heq : ((wordSupport u.1).sort (· ≤ ·))[i.1]'(by rw [Finset.length_sort]; exact i.2) =
-            Nat.succPNat i.1 := by
-          have ho := orderEmbOfFin_packed_apply u.2 i; rwa [Finset.orderEmbOfFin_apply] at ho
+          List.getElem?_eq_getElem (by rw [Finset.length_sort]; exact i.isLt)]
+        have heq : ((wordSupport u.val).sort (· ≤ ·))[i.val]'(by
+            rw [Finset.length_sort]; exact i.isLt) = Nat.succPNat i.val := by
+          have ho := orderEmbOfFin_packed_apply u.property i; rwa [Finset.orderEmbOfFin_apply] at ho
         simp [heq]
       rw [hl, hr, Option.some.injEq] at hq; exact hq
-    let w₀ : List ℕ+ := u.1.map φ
+    let w₀ : List ℕ+ := u.val.map φ
     have hw₀_ab : w₀.abelianVector = m := by
       ext y; rw [List.abelianVector_apply]
       by_cases hy : y ∈ m.support
       · obtain ⟨i, hi⟩ : y ∈ Set.range g := by rw [Finset.range_orderEmbOfFin]; exact hy
-        have hmem_u : Nat.succPNat i.1 ∈ u.1 := mem_wordSupport_iff.mp
-          (((isPackedWord_card_iff u.1).mp u.2 _).mpr (by rw [Nat.succPNat_coe]; exact i.2))
-        have hcm := Multiset.count_map_eq_count φ (u.1 : Multiset ℕ+) hinj (Nat.succPNat i.1)
+        have hmem_u : Nat.succPNat i.val ∈ u.val := mem_wordSupport_iff.mp
+          (((isPackedWord_card_iff u.val).mp u.property _).mpr
+            (by rw [Nat.succPNat_coe]; exact i.isLt))
+        have hcm := Multiset.count_map_eq_count φ (u.val : Multiset ℕ+) hinj (Nat.succPNat i.val)
           (by simpa using hmem_u)
-        have hcount : w₀.count y = u.1.count (Nat.succPNat i.1) := by
+        have hcount : w₀.count y = u.val.count (Nat.succPNat i.val) := by
           rw [← hi, ← hφ_succ i]; simpa [w₀, Multiset.coe_count] using hcm
         rw [hcount, ← hi, hcount_eq i]
       · rw [Finsupp.notMem_support_iff.mp hy, List.count_eq_zero]
         rintro hmem; rcases List.mem_map.mp hmem with ⟨a, ha, rfl⟩
         rw [hφ ha] at hy; exact hy (m.support.orderEmbOfFin_mem hcard _)
-    have hw₀_pack : packWord w₀ = u.1 :=
-      (packWord_map_of_strictMonoOn hmono).trans (packWord_eq_self_of_isPackedWord u.2)
-    have huniq : ∀ w ∈ wordsWithAbelianVector m, packWord w = u.1 → w = w₀ := by
+    have hw₀_pack : packWord w₀ = u.val :=
+      (packWord_map_of_strictMonoOn hmono).trans (packWord_eq_self_of_isPackedWord u.property)
+    have huniq : ∀ w ∈ wordsWithAbelianVector m, packWord w = u.val → w = w₀ := by
       intro w hw hpw; rw [mem_wordsWithAbelianVector] at hw
-      have hlen : w.length = u.1.length := by simpa [length_packWord] using congrArg List.length hpw
+      have hlen : w.length = u.val.length := by
+        simpa [length_packWord] using congrArg List.length hpw
       refine List.ext_getElem (by simpa [w₀] using hlen) fun k hk₁ hk₂ ↦ ?_
-      have hku : k < u.1.length := by simpa [w₀] using hk₂
+      have hku : k < u.val.length := by simpa [w₀] using hk₂
       have hkw : k < w.length := hlen ▸ hku
       have hmem_m : w[k] ∈ m.support :=
         hw ▸ List.support_abelianVector w ▸ List.mem_toFinset.mpr (List.getElem_mem hkw)
       obtain ⟨i, hi⟩ : w[k] ∈ Set.range g := by rw [Finset.range_orderEmbOfFin]; exact hmem_m
       have hsm : w.toFinset = m.support := hw ▸ (List.support_abelianVector w).symm
-      have hpr : Nat.succPNat (w.toFinset.filter (· < w[k])).card = Nat.succPNat i.1 := by
+      have hpr : Nat.succPNat (w.toFinset.filter (· < w[k])).card = Nat.succPNat i.val := by
         rw [hsm, ← hi, card_filter_lt_orderEmbOfFin m.support hcard i]
-      have hget_u : u.1[k] = Nat.succPNat i.1 := by
+      have hget_u : u.val[k] = Nat.succPNat i.val := by
         have hq := congrArg (fun l : List ℕ+ ↦ l[k]?) hpw
         rw [packWord_def, List.getElem?_map,
           List.getElem?_eq_getElem hkw, List.getElem?_eq_getElem hku,
           Option.map_some, Option.some.injEq] at hq
         exact hq.symm.trans hpr
-      have hw₀_k : w₀[k]'hk₂ = φ (u.1[k]'hku) := List.getElem_map φ
+      have hw₀_k : w₀[k]'hk₂ = φ (u.val[k]'hku) := List.getElem_map φ
       rw [hw₀_k, hget_u, hφ_succ i, hi]
     rw [Finset.sum_eq_single w₀
       (fun w hw hne ↦ ite_eq_right_iff.mpr fun h ↦ absurd (huniq w hw h) hne)
@@ -565,26 +576,26 @@ private lemma isPackedWord_compToPackedWord (α : List ℕ+) : IsPackedWord (com
 
 private lemma count_compToPackedWord (α : List ℕ+) (x : ℕ+) :
     (compToPackedWord α).count x =
-      (∑ k : Fin α.length, Finsupp.single (Nat.succPNat k.1) α[k.1].val) x := by
+      (∑ k : Fin α.length, Finsupp.single (Nat.succPNat k.val) α[k.val].val) x := by
   induction α generalizing x with
   | nil => simp [compToPackedWord]
   | cons a α ih =>
     have hsum : (∑ k : Fin (a :: α).length,
-        Finsupp.single (Nat.succPNat k.1) (a :: α)[k.1].val) x =
+        Finsupp.single (Nat.succPNat k.val) (a :: α)[k.val].val) x =
         Finsupp.single 1 a.val x +
-          ∑ i : Fin α.length, Finsupp.single (Nat.succPNat (i.1 + 1)) α[i.1].val x := by
-      rw [Finsupp.finsetSum_apply]
+          ∑ i : Fin α.length, Finsupp.single (Nat.succPNat (i.val + 1)) α[i.val].val x := by
+      rw [sum_apply]
       exact Fin.sum_univ_succ fun k : Fin (α.length + 1) ↦
-        Finsupp.single (Nat.succPNat k.1) (a :: α)[k.1].val x
+        Finsupp.single (Nat.succPNat k.val) (a :: α)[k.val].val x
     rw [compToPackedWord, List.count_append, List.count_replicate, hsum]
     by_cases hx1 : x = 1
     · subst hx1
       have hc0 : ((compToPackedWord α).map (· + 1)).count 1 = 0 := by
         rw [List.count_eq_zero, List.mem_map]; rintro ⟨b, _, hb1⟩
-        have hb1' : b.1 + 1 = 1 := by
+        have hb1' : b.val + 1 = 1 := by
           simpa [PNat.add_coe, PNat.one_coe] using congrArg PNat.val hb1
-        have hbz : 0 < b.1 := b.pos; omega
-      have hs0 : ∑ i : Fin α.length, Finsupp.single (Nat.succPNat (i.1 + 1)) α[i.1].val 1 = 0 :=
+        have hbz : 0 < b.val := b.pos; omega
+      have hs0 : ∑ i : Fin α.length, Finsupp.single (Nat.succPNat (i.val + 1)) α[i.val].val 1 = 0 :=
         Finset.sum_eq_zero fun i _ ↦ Finsupp.single_eq_of_ne (fun h ↦
           Nat.succ_ne_zero _ (Nat.succPNat_injective h.symm))
       simp [hc0, hs0]
@@ -595,24 +606,26 @@ private lemma count_compToPackedWord (α : List ℕ+) (x : ℕ+) :
       have hinj : Function.Injective (fun b : ℕ+ ↦ b + 1) := fun b₁ b₂ h ↦
         PNat.eq (Nat.succ_inj.mp (congrArg PNat.val h))
       have hxy : y + 1 = x :=
-        PNat.coe_inj.mp (by change x.1 - 1 + 1 = x.1; exact Nat.sub_add_cancel x.pos)
+        PNat.coe_inj.mp (by change x.val - 1 + 1 = x.val; exact Nat.sub_add_cancel x.pos)
       have hcm : ((compToPackedWord α).map (· + 1)).count x = (compToPackedWord α).count y := by
         simpa [hxy] using List.count_map_of_injective (compToPackedWord α) (· + 1) hinj y
       have hbeq : (1 == x) = false := beq_false_of_ne (Ne.symm hx1)
-      rw [hbeq, ite_eq_right_iff.mpr (by simp), zero_add, hcm, ih y, Finsupp.finsetSum_apply,
+      rw [hbeq, ite_eq_right_iff.mpr (by simp), zero_add, hcm, ih y, sum_apply,
         Finsupp.single_eq_of_ne hx1, zero_add]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [Finsupp.single_apply, Finsupp.single_apply]
-      have hiff : Nat.succPNat (i.1 + 1) = x ↔ Nat.succPNat i.1 = y := by
+      have hiff : y = Nat.succPNat i.val ↔ x = Nat.succPNat (i.val + 1) := by
         rw [← PNat.coe_inj, ← PNat.coe_inj, Nat.succPNat_coe, Nat.succPNat_coe]
-        have hxpos : 0 < x.1 := x.pos; change i.1 + 1 + 1 = x.1 ↔ i.1 + 1 = x.1 - 1; omega
-      rw [if_congr hiff rfl rfl]
+        have hxpos : 0 < x.val := x.pos
+        change x.val - 1 = i.val + 1 ↔ x.val = i.val + 1 + 1; omega
+      exact if_congr hiff rfl rfl
 
 private lemma parikhComp_compToPackedWord (α : List ℕ+) :
     NSym.parikhComp (compToPackedWord α).abelianVector = α := by
   let f : Fin α.length ↪o ℕ+ :=
-    ⟨⟨fun k ↦ Nat.succPNat k.1, fun _ _ h ↦ Fin.ext (Nat.succPNat_injective h)⟩,
-      fun {a b} ↦ by change a.1.succPNat ≤ b.1.succPNat ↔ a ≤ b; rw [Nat.succPNat_le_succPNat]; rfl⟩
+    ⟨⟨fun k ↦ Nat.succPNat k.val, fun _ _ h ↦ Fin.ext (Nat.succPNat_injective h)⟩,
+      fun {a b} ↦ by
+        change a.val.succPNat ≤ b.val.succPNat ↔ a ≤ b; rw [Nat.succPNat_le_succPNat]; rfl⟩
   refine (NSym.parikhComp_eq_iff (compToPackedWord α).abelianVector α).mpr ⟨f, ?_⟩
   ext x; rw [List.abelianVector_apply]; exact count_compToPackedWord α x
 
@@ -647,24 +660,24 @@ def permToPackedWord (σ : Σ n : ℕ, Equiv.Perm (Fin n)) : PackedWord :=
   ⟨List.ofFn fun i : Fin σ.1 ↦ Nat.succPNat (σ.2 i).val,
     (isPackedWord_def _).mpr ⟨σ.1, fun a ↦ by
       rw [mem_wordSupport_iff, List.mem_ofFn]
-      refine ⟨fun ⟨i, hi⟩ ↦ hi ▸ (by rw [Nat.succPNat_coe]; exact (σ.2 i).2), fun ha ↦ ?_⟩
+      refine ⟨fun ⟨i, hi⟩ ↦ hi ▸ (by rw [Nat.succPNat_coe]; exact (σ.2 i).isLt), fun ha ↦ ?_⟩
       refine ⟨σ.2.symm ⟨a.val - 1, by have := a.pos; omega⟩, PNat.coe_inj.mp ?_⟩
       rw [Equiv.apply_symm_apply, Nat.succPNat_coe]; exact Nat.sub_add_cancel a.pos⟩⟩
 
 /-- Definitional unfolding of `permToPackedWord`. -/
 theorem permToPackedWord_def (σ : Σ n : ℕ, Equiv.Perm (Fin n)) :
-    (permToPackedWord σ).1 = List.ofFn fun i : Fin σ.1 ↦ Nat.succPNat (σ.2 i).val := by rfl
+    (permToPackedWord σ).val = List.ofFn fun i : Fin σ.1 ↦ Nat.succPNat (σ.2 i).val := by rfl
 
 @[simp, grind =] theorem length_permToPackedWord (σ : Σ n : ℕ, Equiv.Perm (Fin n)) :
-    (permToPackedWord σ).1.length = σ.1 := by rw [permToPackedWord_def, List.length_ofFn]
+    (permToPackedWord σ).val.length = σ.1 := by rw [permToPackedWord_def, List.length_ofFn]
 
 private lemma getElem_permToPackedWord (σ : Σ n : ℕ, Equiv.Perm (Fin n)) (k : ℕ)
-    (hk : k < (permToPackedWord σ).1.length) :
-    (permToPackedWord σ).1[k] = Nat.succPNat (σ.2 ⟨k, length_permToPackedWord σ ▸ hk⟩).val := by
+    (hk : k < (permToPackedWord σ).val.length) :
+    (permToPackedWord σ).val[k] = Nat.succPNat (σ.2 ⟨k, length_permToPackedWord σ ▸ hk⟩).val := by
   simp [permToPackedWord_def]
 
 @[simp] theorem nodup_permToPackedWord (σ : Σ n : ℕ, Equiv.Perm (Fin n)) :
-    (permToPackedWord σ).1.Nodup := by
+    (permToPackedWord σ).val.Nodup := by
   rw [permToPackedWord_def, List.nodup_ofFn]
   intro i j hij; exact σ.2.injective (Fin.ext (Nat.succPNat_injective hij))
 
@@ -674,32 +687,32 @@ theorem permToPackedWord_injective : Function.Injective permToPackedWord := by
   have hval := congrArg Subtype.val heq
   have hlen : n₁ = n₂ := by simpa [length_permToPackedWord] using congrArg List.length hval
   subst hlen; refine Sigma.ext rfl (heq_of_eq (Equiv.ext fun i ↦ Fin.ext ?_))
-  have hget := congrArg (fun l : List ℕ+ ↦ l[i.1]?) hval
+  have hget := congrArg (fun l : List ℕ+ ↦ l[i.val]?) hval
   rw [permToPackedWord_def, permToPackedWord_def, List.getElem?_ofFn, List.getElem?_ofFn] at hget
-  simp only [i.2, ↓reduceDIte, Option.some.injEq] at hget; exact Nat.succPNat_injective hget
+  simp only [i.isLt, ↓reduceDIte, Option.some.injEq] at hget; exact Nat.succPNat_injective hget
 
 /-- A packed word lies in the range of `permToPackedWord` iff it has no duplicate letters. -/
 theorem mem_range_permToPackedWord_iff {w : PackedWord} :
-    w ∈ Set.range permToPackedWord ↔ w.1.Nodup := by
+    w ∈ Set.range permToPackedWord ↔ w.val.Nodup := by
   refine ⟨fun ⟨σ, hσ⟩ ↦ hσ ▸ nodup_permToPackedWord σ, fun hnd ↦ ?_⟩
-  let n := w.1.length
-  have hcard : (wordSupport w.1).card = n := by
+  let n := w.val.length
+  have hcard : (wordSupport w.val).card = n := by
     rw [wordSupport_def]; exact List.toFinset_card_of_nodup hnd
-  have hlt (i : Fin n) : (w.1[i.1]'i.2).val - 1 < n := by
-    have hle := le_card_wordSupport_of_isPackedWord w.2 (List.getElem_mem i.2)
-    have hpos := (w.1[i.1]'i.2).pos; omega
-  let f : Fin n → Fin n := fun i ↦ ⟨(w.1[i.1]'i.2).val - 1, hlt i⟩
+  have hlt (i : Fin n) : (w.val[i.val]'i.isLt).val - 1 < n := by
+    have hle := le_card_wordSupport_of_isPackedWord w.property (List.getElem_mem i.isLt)
+    have hpos := (w.val[i.val]'i.isLt).pos; omega
+  let f : Fin n → Fin n := fun i ↦ ⟨(w.val[i.val]'i.isLt).val - 1, hlt i⟩
   have hinj : Function.Injective f := fun i j hij ↦ by
-    have hget : w.1.get i = w.1.get j := PNat.coe_inj.mp (by
-      have hi := (w.1[i.1]'i.2).pos; have hj := (w.1[j.1]'j.2).pos
+    have hget : w.val.get i = w.val.get j := PNat.coe_inj.mp (by
+      have hi := (w.val[i.val]'i.isLt).pos; have hj := (w.val[j.val]'j.isLt).pos
       have hv := congrArg Fin.val hij
-      change (w.1[i.1]'i.2).val - 1 = (w.1[j.1]'j.2).val - 1 at hv
+      change (w.val[i.val]'i.isLt).val - 1 = (w.val[j.val]'j.isLt).val - 1 at hv
       rw [List.get_eq_getElem, List.get_eq_getElem]; omega)
     exact (List.nodup_iff_injective_get.mp hnd) hget
   let σ : Equiv.Perm (Fin n) := Equiv.ofBijective f (Finite.injective_iff_bijective.mp hinj)
   refine ⟨⟨n, σ⟩, Subtype.ext (List.ext_getElem (by simp [n]) fun k hk₁ hk₂ ↦ PNat.coe_inj.mp ?_)⟩
   rw [getElem_permToPackedWord]; simp only [Nat.succPNat_coe, Equiv.ofBijective_apply, σ, f]
-  exact Nat.sub_add_cancel (w.1[k]'hk₂).pos
+  exact Nat.sub_add_cancel (w.val[k]'hk₂).pos
 
 /-- Standardization word `stdWord w` in `List ℕ+` corresponding to `w.stdPerm`. -/
 def stdWord (w : List ℕ+) : List ℕ+ :=
@@ -715,9 +728,9 @@ def stdPermSigma (w : List ℕ+) : Σ n : ℕ, Equiv.Perm (Fin n) := ⟨w.length
 /-- Definitional unfolding of `stdPermSigma`. -/
 theorem stdPermSigma_def (w : List ℕ+) : stdPermSigma w = ⟨w.length, w.stdPerm⟩ := by rfl
 
-/-- `stdWord w` equals `(permToPackedWord (stdPermSigma w)).1`. -/
+/-- `stdWord w` equals `(permToPackedWord (stdPermSigma w)).val`. -/
 theorem stdWord_eq_permToPackedWord (w : List ℕ+) :
-    stdWord w = (permToPackedWord (stdPermSigma w)).1 := by rfl
+    stdWord w = (permToPackedWord (stdPermSigma w)).val := by rfl
 
 @[simp, grind =] theorem length_stdWord (w : List ℕ+) : (stdWord w).length = w.length := by
   rw [stdWord_def, List.length_ofFn]
@@ -734,7 +747,7 @@ private lemma getElem_stdWord (w : List ℕ+) (k : ℕ) (hk : k < (stdWord w).le
   rw [stdWord_def, List.ofFn_succ, List.ofFn_zero, hv]; rfl
 
 @[simp] theorem isPackedWord_stdWord (w : List ℕ+) : IsPackedWord (stdWord w) := by
-  rw [stdWord_eq_permToPackedWord]; exact (permToPackedWord (stdPermSigma w)).2
+  rw [stdWord_eq_permToPackedWord]; exact (permToPackedWord (stdPermSigma w)).property
 
 @[simp] theorem nodup_stdWord (w : List ℕ+) : (stdWord w).Nodup := by
   rw [stdWord_eq_permToPackedWord]; exact nodup_permToPackedWord (stdPermSigma w)
@@ -751,22 +764,22 @@ private lemma sigma_permCongr_eq {m n : ℕ} (h : m = n) (π : Equiv.Perm (Fin n
 
 /-- Standardizing the word representation of a permutation recovers the permutation. -/
 @[simp] theorem stdPermSigma_permToPackedWord (σ : Σ n : ℕ, Equiv.Perm (Fin n)) :
-    stdPermSigma (permToPackedWord σ).1 = σ := by
+    stdPermSigma (permToPackedWord σ).val = σ := by
   rcases σ with ⟨n, π⟩
-  have hlen : (permToPackedWord ⟨n, π⟩).1.length = n := length_permToPackedWord ⟨n, π⟩
-  have hperm : (permToPackedWord ⟨n, π⟩).1.stdPerm = (finCongr hlen.symm).permCongr π := by
+  have hlen : (permToPackedWord ⟨n, π⟩).val.length = n := length_permToPackedWord ⟨n, π⟩
+  have hperm : (permToPackedWord ⟨n, π⟩).val.stdPerm = (finCongr hlen.symm).permCongr π := by
     symm; rw [List.eq_stdPerm_iff]; intro i j
     simp only [Equiv.permCongr_apply, finCongr_apply, List.get_eq_getElem,
       getElem_permToPackedWord, Nat.succPNat_lt_succPNat]
     refine ⟨Or.inl, fun h ↦ h.elim id fun ⟨heq, hij⟩ ↦ ?_⟩
     have hij' : i.cast hlen = j.cast hlen := π.injective (Fin.ext (Nat.succPNat_injective heq))
-    have hij_val : i.1 = j.1 := by simpa using congrArg Fin.val hij'
+    have hij_val : i.val = j.val := by simpa using congrArg Fin.val hij'
     exact absurd (Fin.ext hij_val) hij.ne
   rw [stdPermSigma_def, hperm]; exact sigma_permCongr_eq hlen π
 
-/-- `stdWord` fixes every permutation word `(permToPackedWord σ).1`. -/
+/-- `stdWord` fixes every permutation word `(permToPackedWord σ).val`. -/
 @[simp] theorem stdWord_permToPackedWord (σ : Σ n : ℕ, Equiv.Perm (Fin n)) :
-    stdWord (permToPackedWord σ).1 = (permToPackedWord σ).1 := by
+    stdWord (permToPackedWord σ).val = (permToPackedWord σ).val := by
   rw [stdWord_eq_permToPackedWord, stdPermSigma_permToPackedWord]
 
 /-- Packing preserves `stdWord`: `stdWord (packWord w) = stdWord w`. -/
@@ -811,15 +824,15 @@ private lemma stdWord_eq_of_lt_equiv {u v : List ℕ+} (hnd : u.Nodup) (hlen : u
     stdWord ((stdWord w).take ℓ) = stdWord (w.take ℓ) := by
   refine stdWord_eq_of_lt_equiv ((nodup_stdWord w).sublist (List.take_sublist _ _)) (by simp)
     fun i j ↦ ?_
-  have hi : i.1 < w.length :=
-    lt_of_lt_of_le (by simpa [length_stdWord] using i.2) (Nat.min_le_right _ _)
-  have hj : j.1 < w.length :=
-    lt_of_lt_of_le (by simpa [length_stdWord] using j.2) (Nat.min_le_right _ _)
-  have hgi : ((stdWord w).take ℓ).get i = (stdWord w).get ⟨i.1, length_stdWord w ▸ hi⟩ := by
+  have hi : i.val < w.length :=
+    lt_of_lt_of_le (by simpa [length_stdWord] using i.isLt) (Nat.min_le_right _ _)
+  have hj : j.val < w.length :=
+    lt_of_lt_of_le (by simpa [length_stdWord] using j.isLt) (Nat.min_le_right _ _)
+  have hgi : ((stdWord w).take ℓ).get i = (stdWord w).get ⟨i.val, length_stdWord w ▸ hi⟩ := by
     simp [List.get_eq_getElem]
-  have hgj : ((stdWord w).take ℓ).get j = (stdWord w).get ⟨j.1, length_stdWord w ▸ hj⟩ := by
+  have hgj : ((stdWord w).take ℓ).get j = (stdWord w).get ⟨j.val, length_stdWord w ▸ hj⟩ := by
     simp [List.get_eq_getElem]
-  rw [hgi, hgj, stdWord_get_lt_iff]; change w.stdPerm ⟨i.1, hi⟩ < w.stdPerm ⟨j.1, hj⟩ ↔ _
+  rw [hgi, hgj, stdWord_get_lt_iff]; change w.stdPerm ⟨i.val, hi⟩ < w.stdPerm ⟨j.val, hj⟩ ↔ _
   rw [List.stdPerm_lt_iff]; simp only [List.get_eq_getElem, List.getElem_take]; rfl
 
 /-- `stdWord` of a suffix of `stdWord w` equals `stdWord` of the corresponding suffix of `w`. -/
@@ -827,20 +840,20 @@ private lemma stdWord_eq_of_lt_equiv {u v : List ℕ+} (hnd : u.Nodup) (hlen : u
     stdWord ((stdWord w).drop ℓ) = stdWord (w.drop ℓ) := by
   refine stdWord_eq_of_lt_equiv ((nodup_stdWord w).sublist (List.drop_sublist _ _)) (by simp)
     fun i j ↦ ?_
-  have hi : ℓ + i.1 < w.length := by
-    have hi' : (i : ℕ) < (stdWord w).length - ℓ := lt_of_lt_of_eq i.2 List.length_drop
+  have hi : ℓ + i.val < w.length := by
+    have hi' : (i : ℕ) < (stdWord w).length - ℓ := lt_of_lt_of_eq i.isLt List.length_drop
     rw [length_stdWord] at hi'; omega
-  have hj : ℓ + j.1 < w.length := by
-    have hj' : (j : ℕ) < (stdWord w).length - ℓ := lt_of_lt_of_eq j.2 List.length_drop
+  have hj : ℓ + j.val < w.length := by
+    have hj' : (j : ℕ) < (stdWord w).length - ℓ := lt_of_lt_of_eq j.isLt List.length_drop
     rw [length_stdWord] at hj'; omega
-  have hgi : ((stdWord w).drop ℓ).get i = (stdWord w).get ⟨ℓ + i.1, length_stdWord w ▸ hi⟩ := by
+  have hgi : ((stdWord w).drop ℓ).get i = (stdWord w).get ⟨ℓ + i.val, length_stdWord w ▸ hi⟩ := by
     simp [List.get_eq_getElem]
-  have hgj : ((stdWord w).drop ℓ).get j = (stdWord w).get ⟨ℓ + j.1, length_stdWord w ▸ hj⟩ := by
+  have hgj : ((stdWord w).drop ℓ).get j = (stdWord w).get ⟨ℓ + j.val, length_stdWord w ▸ hj⟩ := by
     simp [List.get_eq_getElem]
   rw [hgi, hgj, stdWord_get_lt_iff]
-  change w.stdPerm ⟨ℓ + i.1, hi⟩ < w.stdPerm ⟨ℓ + j.1, hj⟩ ↔ _
+  change w.stdPerm ⟨ℓ + i.val, hi⟩ < w.stdPerm ⟨ℓ + j.val, hj⟩ ↔ _
   rw [List.stdPerm_lt_iff]; simp only [List.get_eq_getElem, List.getElem_drop]
-  change _ ↔ _ ∨ _ ∧ i.1 < j.1; simp only [Fin.mk_lt_mk, Nat.add_lt_add_iff_left]; rfl
+  change _ ↔ _ ∨ _ ∧ i.val < j.val; simp only [Fin.mk_lt_mk, Nat.add_lt_add_iff_left]; rfl
 
 private lemma stdPermSigma_take_stdWord (w : List ℕ+) (ℓ : ℕ) :
     stdPermSigma ((stdWord w).take ℓ) = stdPermSigma (w.take ℓ) :=
@@ -854,7 +867,7 @@ private lemma stdPermSigma_drop_stdWord (w : List ℕ+) (ℓ : ℕ) :
 quasisymmetric series whose coefficients depend only on `stdWord w.toList`. -/
 noncomputable def fqsymSubalgebra (R : Type*) [CommSemiring R] : Subalgebra R (WQSym R) where
   carrier := {f : WQSym R | ∀ u v : FreeMonoid ℕ+, stdWord u.toList = stdWord v.toList →
-    TauCeti.WordSeries.coeff u f.1 = TauCeti.WordSeries.coeff v f.1}
+    TauCeti.WordSeries.coeff u f.val = TauCeti.WordSeries.coeff v f.val}
   algebraMap_mem' r u v huv := by
     have hlen : u.toList.length = v.toList.length := by
       simpa [length_stdWord] using congrArg List.length huv
@@ -873,32 +886,32 @@ noncomputable def fqsymSubalgebra (R : Type*) [CommSemiring R] : Subalgebra R (W
     simp only [TauCeti.WordSeries.coeff_algebraMap]
     exact if_congr hone rfl rfl
   add_mem' {f g} hf hg u v huv := by
-    change TauCeti.WordSeries.coeff u (f.1 + g.1) = TauCeti.WordSeries.coeff v (f.1 + g.1)
+    change TauCeti.WordSeries.coeff u (f.val + g.val) = TauCeti.WordSeries.coeff v (f.val + g.val)
     rw [TauCeti.WordSeries.coeff_add, TauCeti.WordSeries.coeff_add, hf u v huv, hg u v huv]
   mul_mem' {f g} hf hg u v huv := by
     have hlen : u.toList.length = v.toList.length := by
       simpa [length_stdWord] using congrArg List.length huv
-    change TauCeti.WordSeries.coeff u (f.1 * g.1) = TauCeti.WordSeries.coeff v (f.1 * g.1)
+    change TauCeti.WordSeries.coeff u (f.val * g.val) = TauCeti.WordSeries.coeff v (f.val * g.val)
     rw [TauCeti.WordSeries.coeff_mul_eq_sum_fin, TauCeti.WordSeries.coeff_mul_eq_sum_fin]
     refine Finset.sum_equiv (finCongr (congrArg (· + 1) hlen)) (fun _ ↦ by simp) fun i _ ↦ ?_
     exact congrArg₂ (· * ·)
       (hf _ _ (by
-        change stdWord (u.toList.take i.1) = stdWord (v.toList.take i.1)
+        change stdWord (u.toList.take i.val) = stdWord (v.toList.take i.val)
         rw [← stdWord_take, huv, stdWord_take]))
       (hg _ _ (by
-        change stdWord (u.toList.drop i.1) = stdWord (v.toList.drop i.1)
+        change stdWord (u.toList.drop i.val) = stdWord (v.toList.drop i.val)
         rw [← stdWord_drop, huv, stdWord_drop]))
 
 @[simp, grind =] theorem mem_fqsymSubalgebra_iff {R : Type*} [CommSemiring R] {f : WQSym R} :
     f ∈ fqsymSubalgebra R ↔ ∀ u v : FreeMonoid ℕ+, stdWord u.toList = stdWord v.toList →
-      TauCeti.WordSeries.coeff u f.1 = TauCeti.WordSeries.coeff v f.1 := Iff.rfl
+      TauCeti.WordSeries.coeff u f.val = TauCeti.WordSeries.coeff v f.val := Iff.rfl
 
 /-- The Malvenuto–Reutenauer `R`-algebra `FQSym R` of free quasisymmetric functions. -/
 abbrev FQSym (R : Type*) [CommSemiring R] := ↥(fqsymSubalgebra R)
 
 private lemma fqsym_ext {R : Type*} [CommSemiring R] {f g : FQSym R}
     (h : ∀ w : FreeMonoid ℕ+,
-      TauCeti.WordSeries.coeff w f.1.1 = TauCeti.WordSeries.coeff w g.1.1) :
+      TauCeti.WordSeries.coeff w f.val.val = TauCeti.WordSeries.coeff w g.val.val) :
     f = g := Subtype.ext (wqsym_ext h)
 
 /-- Fundamental-type basis element $\mathbf{G}_\sigma \in \mathrm{FQSym}(R)$ indexed by a finite
@@ -906,7 +919,7 @@ permutation $\sigma \in \mathfrak{S}_n$, summing over all words `w` with
 `stdPermSigma w.toList = σ`. -/
 noncomputable def fqsymG (R : Type*) [CommSemiring R] (σ : Σ n : ℕ, Equiv.Perm (Fin n)) :
     FQSym R :=
-  ⟨⟨TauCeti.WordSeries.mk fun w ↦ if stdWord w.toList = (permToPackedWord σ).1 then 1 else 0,
+  ⟨⟨TauCeti.WordSeries.mk fun w ↦ if stdWord w.toList = (permToPackedWord σ).val then 1 else 0,
     mem_bddSubalgebra_iff.mpr ⟨σ.1, fun w hw ↦ by
       rw [TauCeti.WordSeries.coeff_mk]
       exact ite_eq_right_iff.mpr fun h ↦ by
@@ -921,12 +934,12 @@ noncomputable def fqsymG (R : Type*) [CommSemiring R] (σ : Σ n : ℕ, Equiv.Pe
 theorem fqsymG_def (R : Type*) [CommSemiring R] (σ : Σ n : ℕ, Equiv.Perm (Fin n)) :
     ((fqsymG R σ : WQSym R) : TauCeti.WordSeries ℕ+ R) =
       TauCeti.WordSeries.mk fun w ↦
-        if stdWord w.toList = (permToPackedWord σ).1 then 1 else 0 := by rfl
+        if stdWord w.toList = (permToPackedWord σ).val then 1 else 0 := by rfl
 
 @[simp, grind =] theorem coeff_fqsymG (R : Type*) [CommSemiring R]
     (σ : Σ n : ℕ, Equiv.Perm (Fin n)) (w : FreeMonoid ℕ+) :
     TauCeti.WordSeries.coeff w ((fqsymG R σ : WQSym R) : TauCeti.WordSeries ℕ+ R) =
-      if stdWord w.toList = (permToPackedWord σ).1 then 1 else 0 := by
+      if stdWord w.toList = (permToPackedWord σ).val then 1 else 0 := by
   rw [fqsymG_def, TauCeti.WordSeries.coeff_mk]
 
 /-- Coefficient of `fqsymG R σ` expressed directly via `stdPermSigma w.toList = σ`. -/
@@ -953,19 +966,19 @@ theorem coeff_fqsymG_stdPermSigma (R : Type*) [CommSemiring R]
 theorem fqsymG_eq_sum_wqsymMonomial (R : Type*) [CommSemiring R]
     (σ : Σ n : ℕ, Equiv.Perm (Fin n)) :
     (fqsymG R σ : WQSym R) =
-      ∑ u ∈ (packedWordsOfLength σ.1).filter (fun u ↦ stdWord u.1 = (permToPackedWord σ).1),
+      ∑ u ∈ (packedWordsOfLength σ.1).filter (fun u ↦ stdWord u.val = (permToPackedWord σ).val),
         wqsymMonomial R u := by
   refine wqsym_ext fun w ↦ ?_
   rw [coeff_fqsymG, AddSubmonoidClass.coe_finsetSum, wordSeries_coeff_sum]
   simp_rw [coeff_wqsymMonomial]
-  set S := (packedWordsOfLength σ.1).filter fun u ↦ stdWord u.1 = (permToPackedWord σ).1
+  set S := (packedWordsOfLength σ.1).filter fun u ↦ stdWord u.val = (permToPackedWord σ).val
   let pw : PackedWord := ⟨packWord w.toList, isPackedWord_packWord w.toList⟩
-  have hrhs : (∑ u ∈ S, if packWord w.toList = u.1 then (1 : R) else 0) =
+  have hrhs : (∑ u ∈ S, if packWord w.toList = u.val then (1 : R) else 0) =
       if pw ∈ S then 1 else 0 :=
     (Finset.sum_congr rfl fun u _ ↦
       if_congr ⟨fun h ↦ Subtype.ext h, congrArg Subtype.val⟩ rfl rfl).trans
         (sum_ite_eq_one_zero S pw)
-  have hiff : pw ∈ S ↔ stdWord w.toList = (permToPackedWord σ).1 := by
+  have hiff : pw ∈ S ↔ stdWord w.toList = (permToPackedWord σ).val := by
     simp only [S, Finset.mem_filter, mem_packedWordsOfLength_iff, pw, length_packWord,
       stdWord_packWord]
     exact ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨by
@@ -989,13 +1002,13 @@ private noncomputable def fqsymToFinsupp (R : Type*) [CommSemiring R] (f : FQSym
     (Σ n : ℕ, Equiv.Perm (Fin n)) →₀ R := by
   classical
   exact Finsupp.onFinset
-    ((Finset.range ((exists_length_bound_wqsym f.1).choose + 1)).biUnion permsOfLength)
-    (fun σ ↦ TauCeti.WordSeries.coeff (FreeMonoid.ofList (permToPackedWord σ).1) f.1.1)
+    ((Finset.range ((exists_length_bound_wqsym f.val).choose + 1)).biUnion permsOfLength)
+    (fun σ ↦ TauCeti.WordSeries.coeff (FreeMonoid.ofList (permToPackedWord σ).val) f.val.val)
     fun σ hσ ↦
       Finset.mem_biUnion.mpr ⟨σ.1, Finset.mem_range.mpr (by
         by_contra hge
-        exact hσ ((exists_length_bound_wqsym f.1).choose_spec
-          (FreeMonoid.ofList (permToPackedWord σ).1) (by
+        exact hσ ((exists_length_bound_wqsym f.val).choose_spec
+          (FreeMonoid.ofList (permToPackedWord σ).val) (by
             rw [FreeMonoid.toList_ofList, length_permToPackedWord]; omega))),
         mem_permsOfLength_iff.mpr rfl⟩
 
@@ -1010,7 +1023,7 @@ private noncomputable def fqsymEquivFinsupp (R : Type*) [CommSemiring R] :
       TauCeti.WordSeries.coeff_smul, coeff_fqsymG_stdPermSigma, smul_eq_mul]
     rw [sum_finsupp_single_eval (fqsymToFinsupp R f) (stdPermSigma w.toList)]
     simp only [fqsymToFinsupp, Finsupp.onFinset_apply]
-    exact f.2 (FreeMonoid.ofList (permToPackedWord (stdPermSigma w.toList)).1) w
+    exact f.property (FreeMonoid.ofList (permToPackedWord (stdPermSigma w.toList)).val) w
       (stdWord_eq_permToPackedWord w.toList ▸ stdWord_stdWord w.toList)
   right_inv g := by
     ext σ; classical
@@ -1036,7 +1049,7 @@ noncomputable def basisFQSymG (R : Type*) [CommSemiring R] :
 @[simp] theorem basisFQSymG_repr_apply (R : Type*) [CommSemiring R] (f : FQSym R)
     (σ : Σ n : ℕ, Equiv.Perm (Fin n)) :
     (basisFQSymG R).repr f σ =
-      TauCeti.WordSeries.coeff (FreeMonoid.ofList (permToPackedWord σ).1) f.1.1 := by
+      TauCeti.WordSeries.coeff (FreeMonoid.ofList (permToPackedWord σ).val) f.val.val := by
   change fqsymToFinsupp R f σ = _; simp [fqsymToFinsupp]
 
 /-- Shifted-shuffle product formula in the $\mathbf{G}$-basis of `FQSym R`:
@@ -1046,8 +1059,8 @@ $\mathbf{G}_\sigma \mathbf{G}_\tau$ sums $\mathbf{G}_\rho$ over all permutations
 theorem fqsymG_mul (R : Type*) [CommSemiring R] (σ τ : Σ n : ℕ, Equiv.Perm (Fin n)) :
     fqsymG R σ * fqsymG R τ =
       ∑ ρ ∈ (permsOfLength (σ.1 + τ.1)).filter
-        (fun ρ ↦ stdPermSigma ((permToPackedWord ρ).1.take σ.1) = σ ∧
-          stdPermSigma ((permToPackedWord ρ).1.drop σ.1) = τ),
+        (fun ρ ↦ stdPermSigma ((permToPackedWord ρ).val.take σ.1) = σ ∧
+          stdPermSigma ((permToPackedWord ρ).val.drop σ.1) = τ),
         fqsymG R ρ := by
   classical
   refine fqsym_ext fun z ↦ ?_
@@ -1055,8 +1068,8 @@ theorem fqsymG_mul (R : Type*) [CommSemiring R] (σ τ : Σ n : ℕ, Equiv.Perm 
     AddSubmonoidClass.coe_finsetSum, AddSubmonoidClass.coe_finsetSum, wordSeries_coeff_sum]
   simp_rw [coeff_fqsymG_stdPermSigma]
   set S := (permsOfLength (σ.1 + τ.1)).filter
-    fun ρ ↦ stdPermSigma ((permToPackedWord ρ).1.take σ.1) = σ ∧
-      stdPermSigma ((permToPackedWord ρ).1.drop σ.1) = τ
+    fun ρ ↦ stdPermSigma ((permToPackedWord ρ).val.take σ.1) = σ ∧
+      stdPermSigma ((permToPackedWord ρ).val.drop σ.1) = τ
   have hρz_iff : stdPermSigma z.toList ∈ S ↔
       z.toList.length = σ.1 + τ.1 ∧ stdPermSigma (z.toList.take σ.1) = σ ∧
         stdPermSigma (z.toList.drop σ.1) = τ := by
@@ -1112,7 +1125,7 @@ theorem fqsymG_noncomm (R : Type*) [CommSemiring R] [Nontrivial R] :
       fqsymG R (stdPermSigma [1, 2]) * fqsymG R (stdPermSigma [1]) := by
   intro heq
   have hc := congrArg
-    (fun x : FQSym R ↦ TauCeti.WordSeries.coeff (FreeMonoid.ofList [2, 1, 3]) x.1.1) heq
+    (fun x : FQSym R ↦ TauCeti.WordSeries.coeff (FreeMonoid.ofList [2, 1, 3]) x.val.val) heq
   rw [Subalgebra.coe_mul, Subalgebra.coe_mul, Subalgebra.coe_mul, Subalgebra.coe_mul,
     TauCeti.WordSeries.coeff_mul_ofList, TauCeti.WordSeries.coeff_mul_ofList] at hc
   change (∑ i : Fin 4, _) = ∑ i : Fin 4, _ at hc

@@ -45,6 +45,11 @@ upper bound `2 * p - 1`.
   `SimpleGraph.outlierSharpnessGraph`, `SimpleGraph.not_exists_isMatching_outlierSharpnessGraph`:
   concrete `Fin 6` realization at `p = 2` (`2 * p - 1 = 3`) and `Fin 7` sharpness witness showing
   `2 * p = 4` fails.
+
+## References
+
+* Jiangdong Ai, Stefanie Gerke, Gregory Gutin, *Kings in Multipartite Hypertournaments*,
+  arXiv:2011.05878 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

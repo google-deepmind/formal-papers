@@ -7,6 +7,7 @@ public import PaperLib.RepresentationTheory.Quiver.RepresentationSpace
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.RingTheory.LaurentSeries
 public import Mathlib.SetTheory.Cardinal.Finite
+public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import TauCeti.RepresentationTheory.Quiver.EulerForm
 
 import Mathlib.Algebra.Field.ZMod
@@ -56,7 +57,7 @@ quiver representations:
 - `Quiver.qBinom_alternating_sum`, `Quiver.qBinom_mul_qBinom_comm`, `Quiver.nullconeSummand`,
   `Quiver.nullconeCountingPoly`, `Quiver.nullconeCountingPoly_eq_sum_orderedDimDecomps`,
   `Quiver.nullconeCountingPoly_zero`, `Quiver.nullconeCountingPoly_recurrence`.
-- `Quiver.card_nilpotentRepSpace_eq_eval_nullconeCountingPoly`, `Quiver.qPochhammer`,
+- `Quiver.card_nilpotentRepSpace_eq_eval_nullconeCountingPoly`,
   `Quiver.gaugeGroupLaurentSeries`, `Quiver.nullconeLaurentSeries`,
   `Quiver.nullconeCountingPoly_twisted_inverse`.
 - `Quiver.oneLoopNilpotentWitness`, `Quiver.isNilpotent_oneLoopNilpotentWitness`,
@@ -70,6 +71,11 @@ quiver representations:
   Trans. Amer. Math. Soc. **353**, 411--426; T. Bozec, O. Schiffmann, and E. Vasserot (2020),
   Ann. Sci. Éc. Norm. Supér. **53**, 1501--1544; L. Gösmann and M. Reineke (2026),
   *Motives of nullcones of quiver representations*, SIGMA **22**, 020.
+
+## References
+
+* Lydia Gösmann, *A nilpotent version of the first Kac conjecture*, arXiv:2610.37207 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -204,7 +210,7 @@ theorem exists_ne_zero_forall_apply_eq_zero_of_isNilpotent
     ∃ v : M, v ≠ 0 ∧ ∀ s ∈ S, s v = 0 := by
   let Inv : Submodule k M → Prop := fun W ↦ W ≠ ⊥ ∧ ∀ s ∈ S, W.map s ≤ W
   obtain ⟨_, ⟨⟨W, hW_ne, hW_inv⟩, rfl⟩, hW_min⟩ := Nat.lt_wfRel.wf.has_min
-    (Set.range fun p : { W : Submodule k M // Inv W } ↦ Module.finrank k p.1)
+    (Set.range fun p : { W : Submodule k M // Inv W } ↦ Module.finrank k p.val)
     ⟨Module.finrank k (⊤ : Submodule k M), ⟨⟨⊤, top_ne_bot, fun _ _ ↦ le_top⟩, rfl⟩⟩
   by_cases hAll : ∀ s ∈ S, W.map s = ⊥
   · obtain ⟨v, hvW, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hW_ne
@@ -213,26 +219,27 @@ theorem exists_ne_zero_forall_apply_eq_zero_of_isNilpotent
       rwa [hAll s hs, Submodule.mem_bot] at hmem⟩
   · push Not at hAll; obtain ⟨a₀, ha₀S, ha₀⟩ := hAll
     obtain ⟨_, ⟨⟨⟨a, haS⟩, ha_ne⟩, rfl⟩, ha_min⟩ := Nat.lt_wfRel.wf.has_min
-      (Set.range fun q : { a : S // W.map a.1 ≠ ⊥ } ↦ Module.finrank k (W.map q.1.1))
+      (Set.range fun q : { a : S // W.map a.val ≠ ⊥ } ↦ Module.finrank k (W.map q.val.val))
       ⟨Module.finrank k (W.map a₀), ⟨⟨⟨a₀, ha₀S⟩, ha₀⟩, rfl⟩⟩
     let U : Submodule k M := W.map a; have hUW : U ≤ W := hW_inv a haS
-    let W₁ : Submodule k M := ⨆ s : S, U.map s.1
+    let W₁ : Submodule k M := ⨆ s : S, U.map s.val
     by_cases hW₁_bot : W₁ = ⊥
     · obtain ⟨u, huU, hu0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot ha_ne
       exact ⟨u, hu0, fun s hs ↦ by
         have hmem : s u ∈ W₁ :=
-          le_iSup (fun x : S ↦ U.map x.1) ⟨s, hs⟩ (Submodule.mem_map_of_mem huU)
+          le_iSup (fun x : S ↦ U.map x.val) ⟨s, hs⟩ (Submodule.mem_map_of_mem huU)
         rwa [hW₁_bot, Submodule.mem_bot] at hmem⟩
     · have hW₁_eq : W₁ = W := Submodule.eq_of_le_of_finrank_le
-        (iSup_le fun s ↦ (Submodule.map_mono hUW).trans (hW_inv s.1 s.2))
+        (iSup_le fun s ↦ (Submodule.map_mono hUW).trans (hW_inv s.val s.property))
         (Nat.not_lt.mp (hW_min (Module.finrank k W₁) ⟨⟨W₁, hW₁_bot, fun t ht ↦ by
           rw [Submodule.map_iSup]; exact iSup_le fun s ↦ by
             rw [← Submodule.map_comp]
-            exact le_iSup (fun x : S ↦ U.map x.1) ⟨t.comp s.1, hmul t ht s.1 s.2⟩⟩, rfl⟩))
+            exact le_iSup (fun x : S ↦ U.map x.val) ⟨t.comp s.val, hmul t ht s.val s.property⟩⟩,
+                rfl⟩))
       obtain ⟨s, hsS, has_ne⟩ : ∃ s ∈ S, U.map (a.comp s) ≠ ⊥ := by
         by_contra hnone; push Not at hnone; apply ha_ne; change U = ⊥
         dsimp [U]; rw [← hW₁_eq]; dsimp [W₁]; rw [Submodule.map_iSup]
-        exact iSup_eq_bot.mpr fun s ↦ by rw [← Submodule.map_comp]; exact hnone s.1 s.2
+        exact iSup_eq_bot.mpr fun s ↦ by rw [← Submodule.map_comp]; exact hnone s.val s.property
       let b : M →ₗ[k] M := a.comp s; have hbS : b ∈ S := hmul a haS s hsS
       have hbW_le : W.map b ≤ U := by
         dsimp [b, U]; rw [Submodule.map_comp]; exact Submodule.map_mono (hW_inv s hsS)
@@ -792,9 +799,10 @@ private lemma subspaceProdSplitEquiv_mem_iff {Fq V : Type*} [Field Fq] [AddCommG
   set eC := LinearEquiv.ofFinrankEq C (Fin (n - m) → Fq) (by rw [hfinC, Module.finrank_fin_fun])
   set p := e0.symm v; have hp_eq : v = (p.1 : V) + (p.2 : V) := (e0.apply_symm_apply v).symm
   change v ∈ W ↔ eC p.2 = 0; rw [eC.map_eq_zero_iff]
-  refine ⟨fun hv ↦ ?_, fun hp2 ↦ by rw [hp_eq, hp2, Submodule.coe_zero, add_zero]; exact p.1.2⟩
+  refine ⟨fun hv ↦ ?_, fun hp2 ↦ by rw [hp_eq, hp2, Submodule.coe_zero, add_zero]; exact
+      p.1.property⟩
   have hp2W' : (p.2 : V) ∈ (⊥ : Submodule Fq V) := hcompl.inf_eq_bot ▸ Submodule.mem_inf.mpr
-    ⟨(show v - (p.1 : V) = (p.2 : V) by rw [hp_eq]; abel) ▸ sub_mem hv p.1.2, p.2.2⟩
+    ⟨(show v - (p.1 : V) = (p.2 : V) by rw [hp_eq]; abel) ▸ sub_mem hv p.1.property, p.2.property⟩
   rw [Submodule.mem_bot] at hp2W'; exact Subtype.ext hp2W'
 
 private lemma evalPath_split_aux {Fq Q : Type*} [Field Fq] [Quiver Q]
@@ -1001,7 +1009,7 @@ private lemma sum_annihilating_submodules_eq_zero (Fq Q : Type*) [Field Fq] [Fin
       have h0 := congrFun h ⟨0, Nat.pos_of_ne_zero hi₀⟩
       rw [Pi.single_eq_same, Pi.zero_apply] at h0; exact one_ne_zero h0⟩⟩
   obtain ⟨v, hv_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
-    (TauCeti.RepSpace.arrowSocle_ne_bot_of_isNilpotent x.val x.2 hnt_V)
+    (TauCeti.RepSpace.arrowSocle_ne_bot_of_isNilpotent x.val x.property hnt_V)
   obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hv_ne.2
   have hS_pos : 0 < Module.finrank Fq (S i₀) := Nat.pos_of_ne_zero fun h0 ↦ by
     have hvS' : v i₀ ∈ (⊥ : Submodule Fq (V i₀)) := Submodule.finrank_eq_zero.mp h0 ▸
@@ -1063,8 +1071,9 @@ private lemma card_nilpotentRepSpace_step (Fq Q : Type*) [Field Fq] [Fintype Fq]
         let eqv1 : (Finset.univ.filter fun x ↦ ann x W) ≃
             { x : TauCeti.dimensionRepSpace Fq Q d //
               x.IsNilpotent ∧ ∀ (i j : Q) (a : i ⟶ j) (w : V i), w ∈ W i → x i j a w = 0 } :=
-          { toFun := fun x ↦ ⟨x.1.val, x.1.2, (Finset.mem_filter.mp x.2).2⟩
-            invFun := fun x ↦ ⟨⟨x.1, x.2.1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2.2⟩⟩
+          { toFun := fun x ↦ ⟨x.val.val, x.val.property, (Finset.mem_filter.mp x.property).2⟩
+            invFun := fun x ↦ ⟨⟨x.val, x.property.1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+                x.property.2⟩⟩
             left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl, right_inv := fun ⟨_, _, _⟩ ↦ rfl }
         rw [Fintype.card_congr (eqv1.trans (repSpaceAnnihilatingSplitEquiv d e W hWe)),
           Fintype.card_prod, card_arrowHom_eq_pow]]
@@ -1076,9 +1085,9 @@ private lemma card_nilpotentRepSpace_step (Fq Q : Type*) [Field Fq] [Fintype Fq]
       let eqvW : (Finset.univ.filter (fun W : (∀ i : Q, Submodule Fq (V i)) ↦
           (fun i ↦ Module.finrank Fq (W i)) = e)) ≃
           ∀ i : Q, { U : Submodule Fq (V i) // Module.finrank Fq U = e i } :=
-        { toFun := fun W i ↦ ⟨W.1 i, congrFun (Finset.mem_filter.mp W.2).2 i⟩
-          invFun := fun f ↦ ⟨fun i ↦ (f i).1,
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, funext fun i ↦ (f i).2⟩⟩
+        { toFun := fun W i ↦ ⟨W.val i, congrFun (Finset.mem_filter.mp W.property).2 i⟩
+          invFun := fun f ↦ ⟨fun i ↦ (f i).val,
+            Finset.mem_filter.mpr ⟨Finset.mem_univ _, funext fun i ↦ (f i).property⟩⟩
           left_inv := fun ⟨_, _⟩ ↦ rfl, right_inv := fun _ ↦ rfl }
       rw [← Fintype.card_coe, Fintype.card_congr eqvW, Fintype.card_pi, Nat.cast_prod]
       refine Finset.prod_congr rfl fun i _ ↦ ?_
@@ -1138,10 +1147,6 @@ theorem card_nilpotentRepSpace_eq_eval_nullconeCountingPoly
   rw [Nat.card_eq_fintype_card]
   exact card_nilpotentRepSpace_aux Fq Q (∑ i : Q, d i) d rfl
 
-/-- Finite $q$-Pochhammer symbol $(X)_n = \prod_{r=1}^n (1 - X^r)$ in `LaurentSeries ℚ`. -/
-noncomputable def qPochhammer (n : ℕ) : LaurentSeries ℚ :=
-  ∏ r ∈ Finset.range n, (1 - HahnSeries.single (r + 1 : ℤ) (1 : ℚ))
-
 /-- Gauge-group volume factor
 $[G_d](X) = (-1)^{\sum_i d_i} X^{\sum_i \binom{d_i}{2}} \prod_{i \in Q_0} (X)_{d_i}$
 in `LaurentSeries ℚ`. -/
@@ -1149,7 +1154,9 @@ noncomputable def gaugeGroupLaurentSeries (Q : Type*) [Fintype Q] (d : Q → ℕ
     LaurentSeries ℚ :=
   (-1 : LaurentSeries ℚ) ^ (∑ i : Q, d i) *
     HahnSeries.single (∑ i : Q, ((d i).choose 2 : ℤ)) (1 : ℚ) *
-    ∏ i : Q, qPochhammer (d i)
+    ∏ i : Q,
+      TauCeti.qPochhammer (HahnSeries.single (1 : ℤ) (1 : ℚ))
+        (HahnSeries.single (1 : ℤ) (1 : ℚ)) (d i)
 
 /-- Image of `Quiver.nullconeCountingPoly Q d` in `LaurentSeries ℚ` under $X \mapsto X$. -/
 noncomputable def nullconeLaurentSeries (Q : Type*) [Quiver Q] [Fintype Q]
@@ -1157,22 +1164,17 @@ noncomputable def nullconeLaurentSeries (Q : Type*) [Quiver Q] [Fintype Q]
   Polynomial.eval₂ (Int.castRingHom (LaurentSeries ℚ))
     (HahnSeries.single (1 : ℤ) (1 : ℚ)) (nullconeCountingPoly Q d)
 
-theorem qPochhammer_def (n : ℕ) :
-    qPochhammer n = ∏ r ∈ Finset.range n, (1 - HahnSeries.single (r + 1 : ℤ) (1 : ℚ)) := rfl
-
-@[simp]
-theorem qPochhammer_zero : qPochhammer 0 = 1 := by
-  rw [qPochhammer_def, Finset.range_zero, Finset.prod_empty]
-
-theorem qPochhammer_succ (n : ℕ) :
-    qPochhammer (n + 1) = qPochhammer n * (1 - HahnSeries.single (n + 1 : ℤ) (1 : ℚ)) := by
-  rw [qPochhammer_def, Finset.prod_range_succ, ← qPochhammer_def]
-
 private lemma single_zero_one_laurent : HahnSeries.single (0 : ℤ) (1 : ℚ) = 1 := by
   ext k; by_cases hk : k = 0 <;> simp [hk]
 
-private lemma qPochhammer_ne_zero (n : ℕ) : qPochhammer n ≠ 0 := by
-  rw [qPochhammer, Finset.prod_ne_zero_iff]; intro r _ h
+private lemma qPochhammer_ne_zero (n : ℕ) :
+    TauCeti.qPochhammer (HahnSeries.single (1 : ℤ) (1 : ℚ))
+      (HahnSeries.single (1 : ℤ) (1 : ℚ)) n ≠ 0 := by
+  rw [TauCeti.qPochhammer_self, Finset.prod_ne_zero_iff]; intro r _ h
+  have hpow : (HahnSeries.single (1 : ℤ) (1 : ℚ)) ^ (r + 1) =
+      HahnSeries.single (r + 1 : ℤ) (1 : ℚ) := by
+    simp [show ((r + 1 : ℕ) : ℤ) = (r : ℤ) + 1 by push_cast; ring]
+  rw [hpow] at h
   have h0 := congrArg (fun f : LaurentSeries ℚ ↦ f.coeff 0) h
   rw [HahnSeries.coeff_sub, ← single_zero_one_laurent, HahnSeries.coeff_single_same,
     HahnSeries.coeff_single_of_ne (by omega)] at h0
@@ -1180,10 +1182,22 @@ private lemma qPochhammer_ne_zero (n : ℕ) : qPochhammer n ≠ 0 := by
 
 private lemma qBinom_mul_qPochhammer (n k : ℕ) (hk : k ≤ n) :
     qBinom (HahnSeries.single (1 : ℤ) (1 : ℚ)) n k *
-        (qPochhammer k * qPochhammer (n - k)) = qPochhammer n := by
+        (TauCeti.qPochhammer (HahnSeries.single (1 : ℤ) (1 : ℚ))
+            (HahnSeries.single (1 : ℤ) (1 : ℚ)) k *
+          TauCeti.qPochhammer (HahnSeries.single (1 : ℤ) (1 : ℚ))
+            (HahnSeries.single (1 : ℤ) (1 : ℚ)) (n - k)) =
+      TauCeti.qPochhammer (HahnSeries.single (1 : ℤ) (1 : ℚ))
+        (HahnSeries.single (1 : ℤ) (1 : ℚ)) n := by
   let qX : LaurentSeries ℚ := HahnSeries.single (1 : ℤ) (1 : ℚ)
+  change qBinom qX n k *
+      (TauCeti.qPochhammer qX qX k * TauCeti.qPochhammer qX qX (n - k)) =
+    TauCeti.qPochhammer qX qX n
+  have hsucc : ∀ m : ℕ,
+      TauCeti.qPochhammer qX qX (m + 1) =
+        TauCeti.qPochhammer qX qX m * (1 - qX ^ (m + 1)) := fun m ↦ by
+    rw [TauCeti.qPochhammer_succ, ← pow_succ']
   induction k with
-  | zero => simp [qPochhammer_zero]
+  | zero => simp [TauCeti.qPochhammer_zero]
   | succ k ih =>
     have hstep : qBinom qX n (k + 1) * (1 - qX ^ (k + 1)) = qBinom qX n k * (1 - qX ^ (n - k)) := by
       have hring := qBinom_mul_pow_sub_one_ring qX n k
@@ -1191,17 +1205,17 @@ private lemma qBinom_mul_qPochhammer (n k : ℕ) (hk : k ≤ n) :
           = - (qBinom qX n (k + 1) * (qX ^ (k + 1) - 1)) := by ring
         _ = - (qBinom qX n k * (qX ^ (n - k) - 1)) := by rw [hring]
         _ = qBinom qX n k * (1 - qX ^ (n - k)) := by ring
-    have hc1 : qX ^ (k + 1) = HahnSeries.single (k + 1 : ℤ) (1 : ℚ) := by
-      simp [qX, show ((k + 1 : ℕ) : ℤ) = (k : ℤ) + 1 by push_cast; ring]
-    have hc2 : qX ^ (n - k) = HahnSeries.single ((n - (k + 1) : ℕ) + 1 : ℤ) (1 : ℚ) := by
-      simp [qX, show ((n - k : ℕ) : ℤ) = ((n - (k + 1) : ℕ) : ℤ) + 1 by omega]
-    rw [qPochhammer_succ k, ← hc1, show qBinom qX n (k + 1) *
-        (qPochhammer k * (1 - qX ^ (k + 1)) * qPochhammer (n - (k + 1))) =
-      (qBinom qX n (k + 1) * (1 - qX ^ (k + 1))) * (qPochhammer k * qPochhammer (n - (k + 1))) by
+    rw [hsucc k, show qBinom qX n (k + 1) *
+        (TauCeti.qPochhammer qX qX k * (1 - qX ^ (k + 1)) *
+          TauCeti.qPochhammer qX qX (n - (k + 1))) =
+      (qBinom qX n (k + 1) * (1 - qX ^ (k + 1))) *
+        (TauCeti.qPochhammer qX qX k * TauCeti.qPochhammer qX qX (n - (k + 1))) by
       ring, hstep, show qBinom qX n k * (1 - qX ^ (n - k)) *
-        (qPochhammer k * qPochhammer (n - (k + 1))) =
-      qBinom qX n k * (qPochhammer k * (qPochhammer (n - (k + 1)) * (1 - qX ^ (n - k)))) by ring,
-      hc2, ← qPochhammer_succ (n - (k + 1)), show n - (k + 1) + 1 = n - k by omega]
+        (TauCeti.qPochhammer qX qX k * TauCeti.qPochhammer qX qX (n - (k + 1))) =
+      qBinom qX n k * (TauCeti.qPochhammer qX qX k *
+        (TauCeti.qPochhammer qX qX (n - (k + 1)) * (1 - qX ^ (n - k)))) by ring,
+      show n - k = n - (k + 1) + 1 by omega, ← hsucc (n - (k + 1)),
+      show n - (k + 1) + 1 = n - k by omega]
     exact ih (Nat.le_of_succ_le hk)
 
 private lemma gaugeGroupLaurentSeries_ne_zero (Q : Type*) [Fintype Q] (d : Q → ℕ) :
@@ -1229,7 +1243,8 @@ private lemma laurent_euler_exponent_eq (Q : Type*) [Quiver Q] [Fintype Q]
 private lemma nullconeLaurent_mul_gaugeGroup (Q : Type*) [Quiver Q] [Fintype Q]
     [∀ a b : Q, Fintype (a ⟶ b)] {d e : Q → ℕ} (hle : ∀ i : Q, e i ≤ d i) :
     ((nullconeLaurentSeries Q (d - e) / gaugeGroupLaurentSeries Q (d - e)) *
-      (∏ i : Q, qPochhammer (e i))⁻¹ *
+      (∏ i : Q, TauCeti.qPochhammer (HahnSeries.single (1 : ℤ) (1 : ℚ))
+        (HahnSeries.single (1 : ℤ) (1 : ℚ)) (e i))⁻¹ *
       HahnSeries.single
         (-TauCeti.eulerForm Q (fun i ↦ ((d - e) i : ℤ)) (fun i ↦ (e i : ℤ))) (1 : ℚ)) *
       gaugeGroupLaurentSeries Q d =
@@ -1252,12 +1267,17 @@ private lemma nullconeLaurent_mul_gaugeGroup (Q : Type*) [Quiver Q] [Fintype Q]
   have hd_sum : (∑ i : Q, d i) = (∑ i : Q, e i) + (∑ i : Q, (d - e) i) := by
     rw [← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun i _ ↦ (Nat.add_sub_of_le (hle i)).symm
-  have hpoch : (∏ i : Q, qPochhammer (d i)) = (∏ i : Q, qBinom qX (d i) (e i)) *
-      ((∏ i : Q, qPochhammer ((d - e) i)) * (∏ i : Q, qPochhammer (e i))) := by
+  have hpoch : (∏ i : Q, TauCeti.qPochhammer qX qX (d i)) =
+      (∏ i : Q, qBinom qX (d i) (e i)) *
+        ((∏ i : Q, TauCeti.qPochhammer qX qX ((d - e) i)) *
+          (∏ i : Q, TauCeti.qPochhammer qX qX (e i))) := by
     rw [← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun i _ ↦ ?_
-    change qPochhammer (d i) = qBinom qX (d i) (e i) * (qPochhammer (d i - e i) * qPochhammer (e i))
-    rw [mul_comm (qPochhammer (d i - e i))]; exact (qBinom_mul_qPochhammer (d i) (e i) (hle i)).symm
+    change TauCeti.qPochhammer qX qX (d i) =
+      qBinom qX (d i) (e i) *
+        (TauCeti.qPochhammer qX qX (d i - e i) * TauCeti.qPochhammer qX qX (e i))
+    rw [mul_comm (TauCeti.qPochhammer qX qX (d i - e i))]
+    exact (qBinom_mul_qPochhammer (d i) (e i) (hle i)).symm
   have hXexp' : HahnSeries.single (∑ i : Q, ((d i).choose 2 : ℤ)) (1 : ℚ) =
       Spos * (HahnSeries.single (∑ i : Q, (((d - e) i).choose 2 : ℤ)) (1 : ℚ) * qX ^ expE) := by
     rw [show qX ^ expE = HahnSeries.single (expE : ℤ) (1 : ℚ) by simp [qX, expE],
@@ -1266,17 +1286,18 @@ private lemma nullconeLaurent_mul_gaugeGroup (Q : Type*) [Quiver Q] [Fintype Q]
     change _ = Spos * (Sneg * HahnSeries.single (∑ i : Q, ((d i).choose 2 : ℤ)) (1 : ℚ))
     rw [← mul_assoc, mul_comm Spos Sneg, hS1, one_mul]
   have hG : gaugeGroupLaurentSeries Q d =
-      gaugeGroupLaurentSeries Q (d - e) * (∏ i : Q, qPochhammer (e i)) * Spos *
+      gaugeGroupLaurentSeries Q (d - e) * (∏ i : Q, TauCeti.qPochhammer qX qX (e i)) * Spos *
         ((-1 : LaurentSeries ℚ) ^ (∑ i : Q, e i) * qX ^ expE * ∏ i : Q, qBinom qX (d i) (e i)) := by
     conv_lhs => dsimp [gaugeGroupLaurentSeries]; rw [hd_sum, pow_add, hXexp', hpoch]
     dsimp [gaugeGroupLaurentSeries]; ring
   rw [hG, show ((nullconeLaurentSeries Q (d - e) / gaugeGroupLaurentSeries Q (d - e)) *
-      (∏ i : Q, qPochhammer (e i))⁻¹ * Sneg) *
-      (gaugeGroupLaurentSeries Q (d - e) * (∏ i : Q, qPochhammer (e i)) * Spos *
+      (∏ i : Q, TauCeti.qPochhammer qX qX (e i))⁻¹ * Sneg) *
+      (gaugeGroupLaurentSeries Q (d - e) * (∏ i : Q, TauCeti.qPochhammer qX qX (e i)) * Spos *
         ((-1 : LaurentSeries ℚ) ^ (∑ i : Q, e i) * qX ^ expE * ∏ i : Q, qBinom qX (d i) (e i))) =
       (nullconeLaurentSeries Q (d - e) / gaugeGroupLaurentSeries Q (d - e) *
         gaugeGroupLaurentSeries Q (d - e)) *
-        ((∏ i : Q, qPochhammer (e i))⁻¹ * (∏ i : Q, qPochhammer (e i))) * (Sneg * Spos) *
+        ((∏ i : Q, TauCeti.qPochhammer qX qX (e i))⁻¹ *
+          (∏ i : Q, TauCeti.qPochhammer qX qX (e i))) * (Sneg * Spos) *
         ((-1 : LaurentSeries ℚ) ^ (∑ i : Q, e i) * qX ^ expE *
           ∏ i : Q, qBinom qX (d i) (e i)) by ring,
     div_mul_cancel₀ _ (gaugeGroupLaurentSeries_ne_zero Q (d - e)),
@@ -1292,7 +1313,8 @@ theorem nullconeCountingPoly_twisted_inverse
     (d : Q → ℕ) :
     (∑ e ∈ Fintype.piFinset (fun i : Q ↦ Finset.Iic (d i)),
       (nullconeLaurentSeries Q (d - e) / gaugeGroupLaurentSeries Q (d - e)) *
-        (∏ i : Q, qPochhammer (e i))⁻¹ *
+        (∏ i : Q, TauCeti.qPochhammer (HahnSeries.single (1 : ℤ) (1 : ℚ))
+          (HahnSeries.single (1 : ℤ) (1 : ℚ)) (e i))⁻¹ *
         HahnSeries.single
           (-TauCeti.eulerForm Q (fun i ↦ ((d - e) i : ℤ)) (fun i ↦ (e i : ℤ)))
           (1 : ℚ)) =
@@ -1301,7 +1323,7 @@ theorem nullconeCountingPoly_twisted_inverse
   let box := Fintype.piFinset fun i : Q ↦ Finset.Iic (d i)
   let g : (Q → ℕ) → LaurentSeries ℚ := fun e ↦
     (nullconeLaurentSeries Q (d - e) / gaugeGroupLaurentSeries Q (d - e)) *
-      (∏ i : Q, qPochhammer (e i))⁻¹ * HahnSeries.single
+      (∏ i : Q, TauCeti.qPochhammer qX qX (e i))⁻¹ * HahnSeries.single
         (-TauCeti.eulerForm Q (fun i ↦ ((d - e) i : ℤ)) (fun i ↦ (e i : ℤ))) (1 : ℚ)
   change (∑ e ∈ box, g e) = if d = 0 then 1 else 0
   suffices hmul : (∑ e ∈ box, g e) * gaugeGroupLaurentSeries Q d =
@@ -1320,7 +1342,7 @@ theorem nullconeCountingPoly_twisted_inverse
         ext e; simp only [Fintype.mem_piFinset, Finset.mem_Iic, Pi.zero_apply, Nat.le_zero,
           Finset.mem_singleton]; exact ⟨fun h ↦ funext h, fun h i ↦ h ▸ rfl⟩,
       Finset.sum_singleton]
-    simp [nullconeLaurentSeries, gaugeGroupLaurentSeries, qPochhammer,
+    simp [nullconeLaurentSeries, gaugeGroupLaurentSeries, TauCeti.qPochhammer_zero,
       show (0 : Q → ℕ) - 0 = 0 from funext fun _ ↦ Nat.sub_zero 0]
   · rw [ite_eq_right hd, zero_mul]
     let φ : Polynomial ℤ →+* LaurentSeries ℚ :=
@@ -1361,10 +1383,12 @@ private lemma evalPath_oneLoopNilpotentWitness :
 theorem isNilpotent_oneLoopNilpotentWitness : oneLoopNilpotentWitness.IsNilpotent := by
   intro i p hp; cases i; rw [evalPath_oneLoopNilpotentWitness p]
   have hsq : (Matrix.toLin' !![0, (1 : ℚ); 0, 0]) ^ 2 = 0 := by
-    rw [sq]; change (Matrix.toLin' !![0, (1 : ℚ); 0, 0]).comp
-      (Matrix.toLin' !![0, (1 : ℚ); 0, 0]) = 0
-    rw [← Matrix.toLin'_mul, show (!![0, (1 : ℚ); 0, 0] : Matrix (Fin 2) (Fin 2) ℚ) *
-      !![0, 1; 0, 0] = 0 from by ext a b; fin_cases a <;> fin_cases b <;> simp, map_zero]
+    rw [sq]; change (Matrix.mulVecLin !![0, (1 : ℚ); 0, 0]).comp
+      (Matrix.mulVecLin !![0, (1 : ℚ); 0, 0]) = 0
+    rw [← Matrix.mulVecLin_mul,
+      show (!![0, (1 : ℚ); 0, 0] : Matrix (Fin 2) (Fin 2) ℚ) * !![0, 1; 0, 0] = 0 from by
+        ext a b; fin_cases a <;> fin_cases b <;> simp,
+      Matrix.mulVecLin_zero]
   obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hp)
   exact ⟨2, by rw [hm, ← pow_mul, (by omega : (m + 1) * 2 = 2 + 2 * m), pow_add, hsq, zero_mul]⟩
 

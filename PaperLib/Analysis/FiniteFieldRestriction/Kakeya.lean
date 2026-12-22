@@ -42,6 +42,11 @@ $\mathbb{F}_3$.
   `FiniteFieldRestriction.not_bddAbove_kakeyaBestConst_of_gt_dim`,
   `FiniteFieldRestriction.not_bddAbove_kakeyaBestConst_of_gt_line_exp`: sharpness lower bounds
   and prime-field unboundedness obstructions.
+
+## References
+
+* Doowon Koh, *Restriction estimates for the flat disks over finite fields*, arXiv:2208.07784
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

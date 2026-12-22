@@ -41,6 +41,11 @@ finite-dimensional real Hilbert spaces under standard Lean axioms:
 - `Optimization.one_div_le_of_planar_wedge_infDist_bound`,
   `Optimization.one_div_le_hoffmanConst_planar_wedge`,
   `Optimization.halfspaceInter_inconsistent_planar_eq_empty`.
+
+## References
+
+* Angelia Nedich, Tatiana Tatarenko, *Huber Loss-Based Penalty Approach to Problems with Linear
+  Constraints*, arXiv:2311.00874 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -186,7 +191,7 @@ private lemma exists_linIndep_conic_comb {E : Type*} [AddCommGroup E] [Module �
           ⟨j₀, Finset.mem_filter.mpr ⟨Finset.mem_univ j₀, hw_j₀⟩⟩
         have hw_min : 0 < w j_min := (Finset.mem_filter.mp hj_min_P).2
         let t : ℝ := ν j_min / w j_min
-        have ht_pos : 0 < t := div_pos (hν_pos j_min j_min.2) hw_min
+        have ht_pos : 0 < t := div_pos (hν_pos j_min j_min.property) hw_min
         let ν' : ι → ℝ := fun i ↦ if hi : i ∈ T then ν i - t * w ⟨i, hi⟩ else 0
         have hν'_nonneg : ∀ i ∈ T, 0 ≤ ν' i := by
           intro i hi; simp only [ν', hi, ↓reduceDIte]; let j : T := ⟨i, hi⟩
@@ -195,24 +200,25 @@ private lemma exists_linIndep_conic_comb {E : Type*} [AddCommGroup E] [Module �
               (hj_min_le j (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hwj⟩)); linarith
           · have := mul_nonpos_of_nonneg_of_nonpos (le_of_lt ht_pos) (not_lt.mp hwj)
             have := hν_pos i hi; linarith
-        have hν'_min : ν' j_min.1 = 0 := by
-          simp only [ν', j_min.2, ↓reduceDIte, Subtype.eta, t]
+        have hν'_min : ν' j_min.val = 0 := by
+          simp only [ν', j_min.property, ↓reduceDIte, Subtype.eta, t]
           rw [div_mul_cancel₀ _ (ne_of_gt hw_min), sub_self]
         have hyT_ν' : y = ∑ i ∈ T, ν' i • a i := by
           have hattach : ∑ i ∈ T, ν' i • a i = ∑ j : T, (ν j - t * w j) • a j := by
-            rw [← Finset.sum_attach T]; exact Finset.sum_congr rfl fun j _ ↦ by simp [ν', j.2]
+            rw [← Finset.sum_attach T]; exact Finset.sum_congr rfl fun j _ ↦ by simp [ν',
+                j.property]
           have hsplit : ∑ j : T, (ν j - t * w j) • a j =
               (∑ j : T, ν j • a j) - t • ∑ j : T, w j • a j := by
             simp only [sub_smul, mul_smul, Finset.sum_sub_distrib, ← Finset.smul_sum]
           rw [hattach, hsplit, hw_sum, smul_zero, sub_zero, Finset.univ_eq_attach,
             Finset.sum_attach T fun i ↦ ν i • a i, hyT]
-        let T₁ : Finset ι := T.erase j_min.1
-        have hT₁_sub : T₁ ⊆ T := Finset.erase_subset j_min.1 T
+        let T₁ : Finset ι := T.erase j_min.val
+        have hT₁_sub : T₁ ⊆ T := Finset.erase_subset j_min.val T
         have hyT₁ : y = ∑ i ∈ T₁, ν' i • a i := by
-          rw [hyT_ν', ← Finset.insert_erase j_min.2,
-            Finset.sum_insert (Finset.notMem_erase j_min.1 T), hν'_min, zero_smul, zero_add]
+          rw [hyT_ν', ← Finset.insert_erase j_min.property,
+            Finset.sum_insert (Finset.notMem_erase j_min.val T), hν'_min, zero_smul, zero_add]
         obtain ⟨J, lam, hJT₁, hliJ, hposJ, hyJ⟩ := ih T₁.card
-          (hcard ▸ Finset.card_erase_lt_of_mem j_min.2) T₁ ν' rfl
+          (hcard ▸ Finset.card_erase_lt_of_mem j_min.property) T₁ ν' rfl
           (fun i hi ↦ hν'_nonneg i (hT₁_sub hi)) hyT₁
         exact ⟨J, lam, hJT₁.trans hT₁_sub, hliJ, hposJ, hyJ⟩
 
@@ -336,7 +342,7 @@ private lemma sub_metricProj_mem_active_cone
   let μ : ι → ℝ := fun i ↦ if hi : i ∈ I then u ⟨i, hi⟩ else 0
   refine ⟨I, μ, hI_eq, fun i hi ↦ by simp only [μ, hi, ↓reduceDIte]; exact hu_nonneg ⟨i, hi⟩, ?_⟩
   have hsum_eq : ∑ i ∈ I, μ i • a i = ∑ j : I, u j • a j := by
-    rw [← Finset.sum_attach I]; exact Finset.sum_congr rfl fun j _ ↦ by simp [μ, j.2]
+    rw [← Finset.sum_attach I]; exact Finset.sum_congr rfl fun j _ ↦ by simp [μ, j.property]
   rw [hsum_eq]; symm
   have hpair_eq : ∀ v : Fin (Module.finrank ℝ E) → ℝ,
       ⟪∑ j : I, u j • a j, dv v⟫_ℝ = ⟪x - p, dv v⟫_ℝ := fun v ↦ calc

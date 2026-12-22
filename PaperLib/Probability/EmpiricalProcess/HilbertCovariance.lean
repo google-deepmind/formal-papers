@@ -8,7 +8,9 @@ import PaperLib.Probability.EmpiricalProcess.Chaining
 import PaperLib.Statistics.HighDimensional.SubgaussianProcess
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.Probability.Independence.Integration
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
+import TauCeti.Analysis.Normed.Module.RademacherSum.Basic
 import TauCeti.Probability.McDiarmid.Basic
 
 /-!
@@ -20,8 +22,7 @@ and Hilbert-space Gini--Vapnik--Chervonenkis symmetrization.
 
 ## Main declarations
 
-- `ProbabilityTheory.integral_real_inner_eq_inner_integral_of_indepFun`,
-  `ProbabilityTheory.integral_norm_sq_sum_indepFun`,
+- `ProbabilityTheory.integral_norm_sq_sum_indepFun`,
   `ProbabilityTheory.integral_norm_sq_empiricalMean_sub_eq`,
   `ProbabilityTheory.integral_norm_sq_empiricalMean_sub_le`,
   `ProbabilityTheory.isTightFamily_sqrt_mul_empiricalMean_sub`.
@@ -30,11 +31,16 @@ and Hilbert-space Gini--Vapnik--Chervonenkis symmetrization.
   `ProbabilityTheory.integral_opNorm_sq_empiricalRankOne_sub_le`,
   `ProbabilityTheory.isTightFamily_sqrt_mul_empiricalRankOne_sub`,
   `ProbabilityTheory.isTightFamily_sqrt_mul_centeredEmpiricalCov_sub`.
-- `ProbabilityTheory.expect_norm_sq_rademacherSum`,
-  `ProbabilityTheory.expect_norm_rademacherSum_le`,
+- `ProbabilityTheory.expect_norm_rademacherSum_le`,
   `ProbabilityTheory.expect_sup'_norm_rademacherSum_le`,
   `ProbabilityTheory.integrable_sup'_of_finset`,
   `ProbabilityTheory.integral_sup'_norm_empiricalProcess_le_two_mul_rademacher`.
+
+## References
+
+* Satarupa Bhattacharjee, Bing Li, Lingzhou Xue, *Nonlinear global Fréchet regression for random
+  objects via weak conditional expectation*, arXiv:2310.07817 (2023) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -86,31 +92,9 @@ theorem aemeasurable_enorm_of_separableSpace {E F : Type*} [NormedAddCommGroup E
             gcongr; exact le_iSup (fun d : D ↦ ‖S ω d‖ₑ / ‖(d : E)‖ₑ) (u k)
   simp_rw [heq]; exact AEMeasurable.iSup fun d ↦ (hS d).div_const ‖(d : E)‖ₑ
 
-private lemma countable_hilbertBasis_of_separableSpace {K ι : Type*}
-    [NormedAddCommGroup K] [InnerProductSpace ℝ K] [SeparableSpace K]
-    (b : HilbertBasis ι ℝ K) : Countable ι := by
-  have hdisj : Pairwise (Function.onFun Disjoint fun i : ι ↦ Metric.ball (b i) (1 / 2)) :=
-    fun i j hij ↦ Set.disjoint_left.mpr fun x hxi hxj ↦ by
-      have h1 := dist_triangle (b i) x (b j); rw [dist_comm (b i) x] at h1
-      have hdist : dist (b i) (b j) < 1 := by
-        linarith [Metric.mem_ball.mp hxi, Metric.mem_ball.mp hxj]
-      have hsq : dist (b i) (b j) ^ 2 = 2 := by
-        rw [dist_eq_norm, norm_sub_sq_real, b.orthonormal.1 i, b.orthonormal.1 j,
-          b.orthonormal.2 hij]; norm_num
-      nlinarith [dist_nonneg (x := b i) (y := b j)]
-  exact hdisj.countable_of_isOpen_disjoint (fun _ ↦ Metric.isOpen_ball)
-    (fun i ↦ ⟨b i, Metric.mem_ball_self (by norm_num)⟩)
-
 section CompleteBorel
 variable [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
   [MeasurableSpace H] [BorelSpace H]
-
-/-- For independent integrable Hilbert-space random vectors $A, B : \Omega \to H$,
-$\mathbb{E}[\langle A, B \rangle] = \langle \mathbb{E}[A], \mathbb{E}[B] \rangle$. -/
-theorem integral_real_inner_eq_inner_integral_of_indepFun
-    {A B : Ω → H} (hAB : A ⟂ᵢ[P] B) (hA : Integrable A P) (hB : Integrable B P) :
-    ∫ ω, ⟪A ω, B ω⟫_ℝ ∂P = ⟪∫ ω, A ω ∂P, ∫ ω, B ω ∂P⟫_ℝ :=
-  hAB.integral_bilin hA hB (innerSL ℝ)
 
 /-- Hilbert-space Pythagorean identity: for pairwise independent centered square-integrable
 random vectors $Z_i : \Omega \to H$ on a finite measure space,
@@ -135,9 +119,12 @@ theorem integral_norm_sq_sum_indepFun [IsFiniteMeasure P] {κ : Type*} [Fintype 
   rw [integral_finsetSum Finset.univ fun j _ ↦ hinner_int i j, Finset.sum_eq_single i]
   · simp_rw [real_inner_self_eq_norm_sq]
   · intro j _ hji
-    rw [integral_real_inner_eq_inner_integral_of_indepFun (hindep hji.symm)
-      ((hZ i).integrable one_le_two) ((hZ j).integrable one_le_two), hmean i, hmean j,
-      inner_zero_left]
+    have hbil := (hindep hji.symm).integral_bilin
+      ((hZ i).integrable one_le_two) ((hZ j).integrable one_le_two) (innerSL ℝ)
+    have hinner : ∀ x y : H, (innerSL ℝ : H →L[ℝ] H →L[ℝ] ℝ) x y = ⟪x, y⟫_ℝ :=
+      innerSL_apply_apply ℝ
+    simp only [hinner, hmean i, inner_zero_left] at hbil
+    exact hbil
   · simp
 
 /-- Exact $L^2$ error of the Hilbert-space empirical mean for pairwise independent, identically
@@ -250,7 +237,7 @@ theorem integral_opNorm_sq_empiricalRankOne_sub_le [IsProbabilityMeasure P] {Φ 
   have hΦall_mem : ∀ᵐ ω ∂P, ∀ i : Fin n, Φ i ω ∈ K :=
     ae_all_iff.mpr fun i ↦ (hident i).symm.ae_mem_snd hK_closed.measurableSet hΦ0_mem
   obtain ⟨ι, b, -⟩ := exists_hilbertBasis ℝ K
-  have : Countable ι := countable_hilbertBasis_of_separableSpace b
+  have : Countable ι := b.separableSpace_iff_countable.mp inferInstance
   let cov₀ : H →L[ℝ] H := ∫ ω', InnerProductSpace.rankOne ℝ (Φ 0 ω') (Φ 0 ω') ∂P
   let S : Ω → H →L[ℝ] H := fun ω ↦
     (n : ℝ)⁻¹ • ∑ i : Fin n, InnerProductSpace.rankOne ℝ (Φ i ω) (Φ i ω) - cov₀
@@ -352,7 +339,7 @@ theorem integral_opNorm_sq_empiricalRankOne_sub_le [IsProbabilityMeasure P] {Φ 
         congr 1; refine lintegral_congr_ae (hΦ0_mem.mono fun ω hω ↦ ?_)
         dsimp only; rw [ENNReal.tsum_mul_right]
         have h1 : ∑' j : ι, ‖⟪(b j : H), Φ 0 ω⟫_ℝ‖ₑ ^ 2 = ‖Φ 0 ω‖ₑ ^ 2 :=
-          b.tsum_enorm_sq_inner (⟨Φ 0 ω, hω⟩ : K)
+          b.tsum_eNorm_inner_sq (⟨Φ 0 ω, hω⟩ : K)
         have hparseval : ∑' j : ι, ‖⟪Φ 0 ω, (b j : H)⟫_ℝ‖ₑ ^ 2 = ‖Φ 0 ω‖ₑ ^ 2 := by
           simpa only [real_inner_comm] using h1
         rw [hparseval, show (4 : ℕ) = 2 + 2 from rfl, pow_add]
@@ -514,49 +501,21 @@ end HilbertMeanCov
 section HilbertRademacher
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
-private lemma expect_sign_mul_sign_eq_zero {n : ℕ} {i j : Fin n} (hij : i ≠ j) :
-    (𝔼 ε : Fin n → ℤˣ, ((ε i : ℤ) : ℝ) * ((ε j : ℤ) : ℝ)) = 0 := by
-  let flip : (Fin n → ℤˣ) ≃ (Fin n → ℤˣ) :=
-    Equiv.piCongrRight fun k ↦ if k = i then Equiv.neg ℤˣ else Equiv.refl ℤˣ
-  have hneg : (𝔼 ε : Fin n → ℤˣ, ((ε i : ℤ) : ℝ) * ((ε j : ℤ) : ℝ)) =
-      -𝔼 ε : Fin n → ℤˣ, ((ε i : ℤ) : ℝ) * ((ε j : ℤ) : ℝ) := by
-    rw [← Finset.expect_neg_distrib]
-    exact Fintype.expect_equiv flip _ _ fun ε ↦ by simp [flip, hij.symm]
-  linarith
-
-/-- Exact Hilbert-space Rademacher second-moment identity:
-$\mathbb{E}_\varepsilon \bigl[\|\sum_{i < n} \varepsilon_i v_i\|^2\bigr] =
-\sum_{i < n} \|v_i\|^2$. -/
-theorem expect_norm_sq_rademacherSum {n : ℕ} (v : Fin n → H) :
-    (𝔼 ε : Fin n → ℤˣ, ‖∑ i, ((ε i : ℤ) : ℝ) • v i‖ ^ 2) = ∑ i, ‖v i‖ ^ 2 := by
-  have hexpand : ∀ ε : Fin n → ℤˣ, ‖∑ i, ((ε i : ℤ) : ℝ) • v i‖ ^ 2 =
-      ∑ i, ∑ j, (((ε i : ℤ) : ℝ) * ((ε j : ℤ) : ℝ)) * ⟪v i, v j⟫_ℝ := fun ε ↦ by
-    rw [← real_inner_self_eq_norm_sq, sum_inner]; refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [inner_sum]; exact Finset.sum_congr rfl fun j _ ↦ by
-      rw [inner_smul_left, inner_smul_right, RCLike.conj_to_real]; ring
-  simp_rw [hexpand, Finset.expect_sum_comm, ← Finset.expect_mul]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_; rw [Finset.sum_eq_single i]
-  · have hone : ∀ ε : Fin n → ℤˣ, ((ε i : ℤ) : ℝ) * ((ε i : ℤ) : ℝ) = 1 := fun ε ↦ by
-      rcases Int.units_eq_one_or (ε i) with h | h <;> simp [h]
-    simp_rw [hone, Finset.expect_const Finset.univ_nonempty, one_mul, real_inner_self_eq_norm_sq]
-  · intro j _ hji; rw [expect_sign_mul_sign_eq_zero hji.symm, zero_mul]
-  · simp
-
 /-- Hilbert-space Khintchine/Cauchy--Schwarz Rademacher first-moment bound:
 $\mathbb{E}_\varepsilon \bigl[\|\sum_{i < n} \varepsilon_i v_i\|\bigr] \le
 \sqrt{\sum_{i < n} \|v_i\|^2}$. -/
 theorem expect_norm_rademacherSum_le {n : ℕ} (v : Fin n → H) :
     (𝔼 ε : Fin n → ℤˣ, ‖∑ i, ((ε i : ℤ) : ℝ) • v i‖) ≤ √(∑ i, ‖v i‖ ^ 2) := by
-  let f : (Fin n → ℤˣ) → ℝ := fun ε ↦ ‖∑ i, ((ε i : ℤ) : ℝ) • v i‖
-  let m : ℝ := 𝔼 ε : Fin n → ℤˣ, f ε
-  have hvar : 0 ≤ 𝔼 ε : Fin n → ℤˣ, (f ε - m) ^ 2 := Finset.expect_nonneg fun _ _ ↦ sq_nonneg _
-  have hexpand : (𝔼 ε : Fin n → ℤˣ, (f ε - m) ^ 2) = (𝔼 ε, f ε ^ 2) - m ^ 2 := by
-    have hpt : ∀ ε, (f ε - m) ^ 2 = f ε ^ 2 - 2 * m * f ε + m ^ 2 := fun _ ↦ by ring
-    simp_rw [hpt, Finset.expect_add_distrib, Finset.expect_sub_distrib, ← Finset.mul_expect,
-      Finset.expect_const Finset.univ_nonempty]; dsimp only [m]; ring
-  have hsq : m ^ 2 ≤ ∑ i, ‖v i‖ ^ 2 := by rw [← expect_norm_sq_rademacherSum v]; linarith
-  calc m = √(m ^ 2) := (Real.sqrt_sq (Finset.expect_nonneg fun _ _ ↦ norm_nonneg _)).symm
-    _ ≤ √(∑ i, ‖v i‖ ^ 2) := Real.sqrt_le_sqrt hsq
+  have hsmul : ∀ (ε : Fin n → ℤˣ) (i : Fin n), ((ε i : ℤ) : ℝ) • v i = ε i • v i :=
+    fun ε i ↦ by rw [Units.smul_def, Int.cast_smul_eq_zsmul ℝ]
+  simp_rw [hsmul]
+  calc (𝔼 ε : Fin n → ℤˣ, ‖∑ i, ε i • v i‖)
+    _ = TauCeti.rademacherMoment 1 v := (TauCeti.rademacherMoment_one v).symm
+    _ ≤ TauCeti.rademacherMoment 2 v :=
+        TauCeti.rademacherMoment_mono_exponent zero_lt_one one_le_two v
+    _ = TauCeti.rademacherSecondMoment v := TauCeti.rademacherMoment_two v
+    _ = √(∑ i, ‖v i‖ ^ 2) := by
+        rw [TauCeti.rademacherSecondMoment_def, TauCeti.expect_norm_sum_units_smul_sq ℝ v]
 
 private lemma measurable_sup'_of_finset {β ι : Type*} [MeasurableSpace β] {s : Finset ι}
     (hs : s.Nonempty) {g : ι → β → ℝ} (hg : ∀ j ∈ s, Measurable (g j)) :

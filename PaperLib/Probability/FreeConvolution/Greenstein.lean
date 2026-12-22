@@ -3,6 +3,8 @@ module
 public import PaperLib.Probability.FreeProbability.BooleanConvolution.Basic
 
 import PaperLib.Probability.FreeConvolution.VoiculescuTransform
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Calculus.DSlope
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 
 /-!
@@ -31,6 +33,11 @@ real-analytic Lebesgue density `p` (`AnalyticOnNhd ℝ p (Ioo a b)`).
 * `ProbabilityTheory.greenstein_cauchyTransform_iff`: `cauchyTransform ν` extends
   analytically across `(a, b)` into `ℂ⁻` iff `ν.restrict (Ioo a b)` has a real-analytic
   Lebesgue density on `(a, b)`.
+
+## References
+
+* Hao-Wei Huang, Jiun-Chau Wang, *Regularity results for free L\'{e}vy processes*,
+  arXiv:2203.00421 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,7 +61,7 @@ private lemma measurable_indicator_of_continuousOn {U : Set ℝ} (hU : IsOpen U)
     ext x; by_cases hx : x ∈ U <;> by_cases h0 : (0 : ℝ) ∈ V <;> simp [hx, h0, Set.mem_image]
   rw [hpre]
   refine MeasurableSet.union
-    ((MeasurableEmbedding.subtype_coe hU.measurableSet).measurableSet_image.mpr
+    ((MeasurableEmbedding.subtypeVal hU.measurableSet).measurableSet_image.mpr
       (hV.preimage (continuousOn_iff_continuous_domRestrict.mp hp).measurable)) ?_
   split_ifs
   · exact hU.measurableSet.compl
@@ -600,14 +607,14 @@ private lemma analyticOnNhd_intervalIntegral_dslope {p_ext : ℂ → ℂ} {x₀ 
       · rw [ae_restrict_iff' measurableSet_Ioc]
         refine ae_of_all _ fun t ht ↦ ?_
         rw [norm_inv]
-        exact inv_anti₀ (sub_pos.mpr hR₁) (hdist_st ζ.1 ζ.2 t (Ioc_subset_Icc_self ht))
+        exact inv_anti₀ (sub_pos.mpr hR₁) (hdist_st ζ.val ζ.property t (Ioc_subset_Icc_self ht))
       · refine ae_restrict_of_forall_mem measurableSet_Ioc fun t ht ↦
           continuous_iff_continuousAt.mpr fun ζ ↦ ?_
-        have hne : ζ.1 - (t : ℂ) ≠ 0 := fun h0 ↦ by
-          have := hdist_st ζ.1 ζ.2 t (Ioc_subset_Icc_self ht)
+        have hne : ζ.val - (t : ℂ) ≠ 0 := fun h0 ↦ by
+          have := hdist_st ζ.val ζ.property t (Ioc_subset_Icc_self ht)
           rw [h0, norm_zero] at this
           linarith
-        exact (continuous_subtype_val.sub continuous_const).continuousAt.inv₀ hne
+        exact (continuous_subtypeVal.sub continuous_const).continuousAt.inv₀ hne
     exact ((continuousOn_const.mul (hdiff.continuousOn.mono Metric.sphere_subset_closedBall)).mul
       hcont_int)
   refine DifferentiableOn.analyticOnNhd ?_ Metric.isOpen_ball

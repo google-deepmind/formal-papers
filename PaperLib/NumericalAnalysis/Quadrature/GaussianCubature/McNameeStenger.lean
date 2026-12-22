@@ -62,6 +62,9 @@ $\gamma_{n, \sigma} = \mathcal{N}(0, \sigma^2 I_n)$ on $\mathbb{R}^n$:
   DOI `10.1016/c2013-0-10566-1`.
 * C. F. Dunkl and Y. Xu, *Orthogonal Polynomials of Several Variables*, Cambridge University
   Press, 2014, DOI `10.1017/cbo9781107786134`.
+* Martin Bubel, Jochen Schmid, Maximilian Carmesin, Volodymyr Kozachynskyi, Erik Esche, et al.,
+  *Cubature-based uncertainty estimation for nonlinear regression models*, arXiv:2409.08756
+  (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -90,8 +93,8 @@ abbrev McNameeStengerIdx (n : ℕ) : Type :=
 
 private def pairSwapEquiv (n : ℕ) :
     { p : Fin n × Fin n // p.2 < p.1 } ≃ { p : Fin n × Fin n // p.1 < p.2 } where
-  toFun p := ⟨(p.1.2, p.1.1), p.2⟩
-  invFun p := ⟨(p.1.2, p.1.1), p.2⟩
+  toFun p := ⟨(p.val.2, p.val.1), p.property⟩
+  invFun p := ⟨(p.val.2, p.val.1), p.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -103,8 +106,8 @@ private def pairPartitionEquiv (n : ℕ) :
     else if hgt : p.1 < p.2 then Sum.inl (Sum.inr ⟨p, hgt⟩)
     else Sum.inr p.1
   invFun
-    | Sum.inl (Sum.inl p) => p.1
-    | Sum.inl (Sum.inr p) => p.1
+    | Sum.inl (Sum.inl p) => p.val
+    | Sum.inl (Sum.inr p) => p.val
     | Sum.inr i => (i, i)
   left_inv p := by
     dsimp only
@@ -137,22 +140,22 @@ theorem card_mcNameeStengerIdx (n : ℕ) :
   nlinarith
 
 private lemma sum_lt_pair_add (n : ℕ) (f : Fin n → ℝ) :
-    ∑ p : { p : Fin n × Fin n // p.2 < p.1 }, (f p.1.1 + f p.1.2) =
+    ∑ p : { p : Fin n × Fin n // p.2 < p.1 }, (f p.val.1 + f p.val.2) =
       ((n : ℝ) - 1) * ∑ i : Fin n, f i := by
   have hpart := Fintype.sum_equiv (pairPartitionEquiv n) (fun p : Fin n × Fin n ↦ f p.1)
     (fun x ↦ match x with
-      | Sum.inl (Sum.inl p) => f p.1.1
-      | Sum.inl (Sum.inr p) => f p.1.1
+      | Sum.inl (Sum.inl p) => f p.val.1
+      | Sum.inl (Sum.inr p) => f p.val.1
       | Sum.inr i => f i)
     (fun p ↦ by
       dsimp only [pairPartitionEquiv, Equiv.coe_fn_mk]
       split_ifs <;> rfl)
   simp only [Fintype.sum_sum_type] at hpart
-  have hswap : ∑ p : { p : Fin n × Fin n // p.1 < p.2 }, f p.1.1 =
-      ∑ p : { p : Fin n × Fin n // p.2 < p.1 }, f p.1.2 :=
+  have hswap : ∑ p : { p : Fin n × Fin n // p.1 < p.2 }, f p.val.1 =
+      ∑ p : { p : Fin n × Fin n // p.2 < p.1 }, f p.val.2 :=
     (Fintype.sum_equiv (pairSwapEquiv n)
-      (fun p : { p : Fin n × Fin n // p.2 < p.1 } ↦ f p.1.2)
-      (fun p : { p : Fin n × Fin n // p.1 < p.2 } ↦ f p.1.1)
+      (fun p : { p : Fin n × Fin n // p.2 < p.1 } ↦ f p.val.2)
+      (fun p : { p : Fin n × Fin n // p.1 < p.2 } ↦ f p.val.1)
       (fun _ ↦ rfl)).symm
   have hprod : ∑ p : Fin n × Fin n, f p.1 = (n : ℝ) * ∑ i : Fin n, f i := by
     rw [Fintype.sum_prod_type]
@@ -162,12 +165,12 @@ private lemma sum_lt_pair_add (n : ℕ) (f : Fin n → ℝ) :
   linarith
 
 private lemma two_mul_sum_lt_pair_mul (n : ℕ) (f : Fin n → ℝ) :
-    2 * ∑ p : { p : Fin n × Fin n // p.2 < p.1 }, f p.1.1 * f p.1.2 =
+    2 * ∑ p : { p : Fin n × Fin n // p.2 < p.1 }, f p.val.1 * f p.val.2 =
       (∑ i : Fin n, f i) ^ 2 - ∑ i : Fin n, f i ^ 2 := by
   have hpart := Fintype.sum_equiv (pairPartitionEquiv n) (fun p : Fin n × Fin n ↦ f p.1 * f p.2)
     (fun x ↦ match x with
-      | Sum.inl (Sum.inl p) => f p.1.1 * f p.1.2
-      | Sum.inl (Sum.inr p) => f p.1.1 * f p.1.2
+      | Sum.inl (Sum.inl p) => f p.val.1 * f p.val.2
+      | Sum.inl (Sum.inr p) => f p.val.1 * f p.val.2
       | Sum.inr i => f i * f i)
     (fun p ↦ by
       dsimp only [pairPartitionEquiv, Equiv.coe_fn_mk]
@@ -177,11 +180,11 @@ private lemma two_mul_sum_lt_pair_mul (n : ℕ) (f : Fin n → ℝ) :
       · dsimp only
         rw [le_antisymm (not_lt.mp hlt) (not_lt.mp hgt)])
   simp only [Fintype.sum_sum_type] at hpart
-  have hswap : ∑ p : { p : Fin n × Fin n // p.1 < p.2 }, f p.1.1 * f p.1.2 =
-      ∑ p : { p : Fin n × Fin n // p.2 < p.1 }, f p.1.1 * f p.1.2 :=
+  have hswap : ∑ p : { p : Fin n × Fin n // p.1 < p.2 }, f p.val.1 * f p.val.2 =
+      ∑ p : { p : Fin n × Fin n // p.2 < p.1 }, f p.val.1 * f p.val.2 :=
     (Fintype.sum_equiv (pairSwapEquiv n)
-      (fun p : { p : Fin n × Fin n // p.2 < p.1 } ↦ f p.1.1 * f p.1.2)
-      (fun p : { p : Fin n × Fin n // p.1 < p.2 } ↦ f p.1.1 * f p.1.2)
+      (fun p : { p : Fin n × Fin n // p.2 < p.1 } ↦ f p.val.1 * f p.val.2)
+      (fun p : { p : Fin n × Fin n // p.1 < p.2 } ↦ f p.val.1 * f p.val.2)
       (fun _ ↦ mul_comm _ _)).symm
   have hprod : ∑ p : Fin n × Fin n, f p.1 * f p.2 = (∑ i : Fin n, f i) ^ 2 := by
     rw [Fintype.sum_prod_type, sq, Finset.sum_mul]
@@ -288,8 +291,8 @@ def mcNameeStengerRule (n : ℕ) (σ : ℝ) : CubatureRule (Fin n) (McNameeSteng
         (if b then 1 else -1) • (mcNameeStengerDelta σ • EuclideanSpace.single i 1)
     | some (Sum.inr (p, b₁, b₂)) =>
         mcNameeStengerDelta σ •
-          ((if b₁ then 1 else -1) • EuclideanSpace.single p.1.1 1 +
-           (if b₂ then 1 else -1) • EuclideanSpace.single p.1.2 1)
+          ((if b₁ then 1 else -1) • EuclideanSpace.single p.val.1 1 +
+           (if b₂ then 1 else -1) • EuclideanSpace.single p.val.2 1)
   weights
     | none => mcNameeStengerWeight0 n
     | some (Sum.inl _) => mcNameeStengerWeight1 n
@@ -304,8 +307,8 @@ theorem mcNameeStengerRule_def (n : ℕ) (σ : ℝ) :
               (if b then 1 else -1) • (mcNameeStengerDelta σ • EuclideanSpace.single i 1)
           | some (Sum.inr (p, b₁, b₂)) =>
               mcNameeStengerDelta σ •
-                ((if b₁ then 1 else -1) • EuclideanSpace.single p.1.1 1 +
-                 (if b₂ then 1 else -1) • EuclideanSpace.single p.1.2 1)
+                ((if b₁ then 1 else -1) • EuclideanSpace.single p.val.1 1 +
+                 (if b₂ then 1 else -1) • EuclideanSpace.single p.val.2 1)
         weights := fun
           | none => mcNameeStengerWeight0 n
           | some (Sum.inl _) => mcNameeStengerWeight1 n
@@ -332,8 +335,8 @@ theorem mcNameeStengerRule_nodes_inr (n : ℕ) (σ : ℝ)
     (p : { p : Fin n × Fin n // p.2 < p.1 }) (b₁ b₂ : Bool) :
     (mcNameeStengerRule n σ).nodes (some (Sum.inr (p, b₁, b₂))) =
       mcNameeStengerDelta σ •
-        ((if b₁ then 1 else -1) • EuclideanSpace.single p.1.1 1 +
-         (if b₂ then 1 else -1) • EuclideanSpace.single p.1.2 1) := by
+        ((if b₁ then 1 else -1) • EuclideanSpace.single p.val.1 1 +
+         (if b₂ then 1 else -1) • EuclideanSpace.single p.val.2 1) := by
   rfl
 
 /-- The center weight of `PaperLib.Quadrature.mcNameeStengerRule` is `mcNameeStengerWeight0 n`. -/
@@ -414,7 +417,7 @@ private lemma inner_mcNameeStenger_inr {n : ℕ} (σ : ℝ)
     (u : EuclideanSpace ℝ (Fin n)) :
     ⟪(mcNameeStengerRule n σ).nodes (some (Sum.inr (p, b₁, b₂))), u⟫_ℝ =
       mcNameeStengerDelta σ *
-        ((if b₁ then 1 else -1) * u p.1.1 + (if b₂ then 1 else -1) * u p.1.2) := by
+        ((if b₁ then 1 else -1) * u p.val.1 + (if b₂ then 1 else -1) * u p.val.2) := by
   cases b₁ <;> cases b₂ <;>
     (simp [mcNameeStengerRule_nodes_inr, inner_smul_left, inner_add_left,
       EuclideanSpace.inner_single_left]; ring)
@@ -429,15 +432,15 @@ private lemma mcNameeStengerRule_eval_inner_sq (n : ℕ) (σ : ℝ)
     ring
   have h2 : ∀ p : { p : Fin n × Fin n // p.2 < p.1 },
       mcNameeStengerWeight2 *
-          (mcNameeStengerDelta σ * ((1 : ℝ) * u p.1.1 + (1 : ℝ) * u p.1.2)) ^ 2 +
+          (mcNameeStengerDelta σ * ((1 : ℝ) * u p.val.1 + (1 : ℝ) * u p.val.2)) ^ 2 +
         mcNameeStengerWeight2 *
-          (mcNameeStengerDelta σ * ((1 : ℝ) * u p.1.1 + (-1 : ℝ) * u p.1.2)) ^ 2 +
+          (mcNameeStengerDelta σ * ((1 : ℝ) * u p.val.1 + (-1 : ℝ) * u p.val.2)) ^ 2 +
         (mcNameeStengerWeight2 *
-            (mcNameeStengerDelta σ * ((-1 : ℝ) * u p.1.1 + (1 : ℝ) * u p.1.2)) ^ 2 +
+            (mcNameeStengerDelta σ * ((-1 : ℝ) * u p.val.1 + (1 : ℝ) * u p.val.2)) ^ 2 +
           mcNameeStengerWeight2 *
-            (mcNameeStengerDelta σ * ((-1 : ℝ) * u p.1.1 + (-1 : ℝ) * u p.1.2)) ^ 2) =
+            (mcNameeStengerDelta σ * ((-1 : ℝ) * u p.val.1 + (-1 : ℝ) * u p.val.2)) ^ 2) =
         (4 * mcNameeStengerWeight2 * mcNameeStengerDelta σ ^ 2) *
-          (u p.1.1 ^ 2 + u p.1.2 ^ 2) := fun _ ↦ by
+          (u p.val.1 ^ 2 + u p.val.2 ^ 2) := fun _ ↦ by
     ring
   rw [CubatureRule.eval_apply, Fintype.sum_option, Fintype.sum_sum_type, Fintype.sum_prod_type]
   simp_rw [Fintype.sum_bool, Fintype.sum_prod_type, Fintype.sum_bool]
@@ -460,15 +463,16 @@ private lemma mcNameeStengerRule_eval_inner_pow_four (n : ℕ) (σ : ℝ)
     ring
   have h2 : ∀ p : { p : Fin n × Fin n // p.2 < p.1 },
       mcNameeStengerWeight2 *
-          (mcNameeStengerDelta σ * ((1 : ℝ) * u p.1.1 + (1 : ℝ) * u p.1.2)) ^ 4 +
+          (mcNameeStengerDelta σ * ((1 : ℝ) * u p.val.1 + (1 : ℝ) * u p.val.2)) ^ 4 +
         mcNameeStengerWeight2 *
-          (mcNameeStengerDelta σ * ((1 : ℝ) * u p.1.1 + (-1 : ℝ) * u p.1.2)) ^ 4 +
+          (mcNameeStengerDelta σ * ((1 : ℝ) * u p.val.1 + (-1 : ℝ) * u p.val.2)) ^ 4 +
         (mcNameeStengerWeight2 *
-            (mcNameeStengerDelta σ * ((-1 : ℝ) * u p.1.1 + (1 : ℝ) * u p.1.2)) ^ 4 +
+            (mcNameeStengerDelta σ * ((-1 : ℝ) * u p.val.1 + (1 : ℝ) * u p.val.2)) ^ 4 +
           mcNameeStengerWeight2 *
-            (mcNameeStengerDelta σ * ((-1 : ℝ) * u p.1.1 + (-1 : ℝ) * u p.1.2)) ^ 4) =
+            (mcNameeStengerDelta σ * ((-1 : ℝ) * u p.val.1 + (-1 : ℝ) * u p.val.2)) ^ 4) =
         (4 * mcNameeStengerWeight2 * mcNameeStengerDelta σ ^ 4) *
-          ((u p.1.1 ^ 4 + u p.1.2 ^ 4) + 3 * (2 * (u p.1.1 ^ 2 * u p.1.2 ^ 2))) := fun _ ↦ by
+          ((u p.val.1 ^ 4 + u p.val.2 ^ 4) + 3 * (2 * (u p.val.1 ^ 2 * u p.val.2 ^ 2))) :=
+            fun _ ↦ by
     ring
   rw [CubatureRule.eval_apply, Fintype.sum_option, Fintype.sum_sum_type, Fintype.sum_prod_type]
   simp_rw [Fintype.sum_bool, Fintype.sum_prod_type, Fintype.sum_bool]
@@ -512,7 +516,7 @@ theorem not_isExactOfDegree_six_mcNameeStengerRule :
     rw [CubatureRule.eval_apply, Fintype.sum_option, Fintype.sum_sum_type,
       Fintype.sum_prod_type (f := fun x : { p : Fin 1 × Fin 1 // p.2 < p.1 } × Bool × Bool ↦ _),
       Finset.sum_eq_zero (fun (p : { p : Fin 1 × Fin 1 // p.2 < p.1 }) _ ↦
-        absurd (Subsingleton.elim p.1.1 0 ▸ p.2) (Fin.not_lt_zero _)),
+        absurd (Subsingleton.elim p.val.1 0 ▸ p.property) (Fin.not_lt_zero _)),
       add_zero, Fintype.sum_prod_type]
     simp_rw [Fintype.sum_bool]
     simp only [P, map_pow, MvPolynomial.eval_X, mcNameeStengerRule_weights_none,

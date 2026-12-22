@@ -159,15 +159,15 @@ theorem surfaceMeasure_lt_top (hn : 2 ≤ n) {Ω : Set (EuclideanSpace ℝ (Fin 
           Metric.isBounded_ball.measure_lt_top)
     simpa only [hfin] using hlt_fin
   choose U hU_open hxU hU_fin using hloc
-  obtain ⟨t, ht⟩ := hfr_cpt.elim_finite_subcover (fun x : frontier Ω ↦ U x.1 x.2)
-    (fun x ↦ hU_open x.1 x.2) fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, hxU x hx⟩
-  have hsub : frontier Ω ⊆ ⋃ x ∈ t, (frontier Ω ∩ U x.1 x.2) := by
+  obtain ⟨t, ht⟩ := hfr_cpt.elim_finite_subcover (fun x : frontier Ω ↦ U x.val x.property)
+    (fun x ↦ hU_open x.val x.property) fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, hxU x hx⟩
+  have hsub : frontier Ω ⊆ ⋃ x ∈ t, (frontier Ω ∩ U x.val x.property) := by
     intro x hx
     obtain ⟨y, hyt, hxy⟩ := mem_iUnion₂.mp (ht hx)
     exact mem_iUnion₂.mpr ⟨y, hyt, hx, hxy⟩
   rw [surfaceMeasure, Measure.restrict_apply_univ]
   exact (measure_mono hsub).trans_lt <| (measure_biUnion_finset_le t _).trans_lt <|
-    ENNReal.sum_lt_top.mpr fun y _ ↦ hU_fin y.1 y.2
+    ENNReal.sum_lt_top.mpr fun y _ ↦ hU_fin y.val y.property
 
 /-- Surface measure on a smooth bounded domain in `ℝⁿ` (`n ≥ 2`) is a finite measure. -/
 theorem isFiniteMeasure_surfaceMeasure (hn : 2 ≤ n) {Ω : Set (EuclideanSpace ℝ (Fin n))}
@@ -1171,21 +1171,24 @@ theorem gaussGreen_smoothDomain (hn : 2 ≤ n) {Ω : Set (EuclideanSpace ℝ (Fi
       ha, hb, hg_cd, hmem_Ω, hmem_fr⟩
   choose e g a b hx_cyl ha hb hg_cd hmem_Ω hmem_fr using hchart_at
   obtain ⟨t, ht⟩ := hfr_cpt.elim_finite_subcover
-    (fun x : frontier Ω ↦ (e x.1 x.2).symm '' normalCylinder (a x.1 x.2) (b x.1 x.2))
-    (fun x ↦ (e x.1 x.2).symm.toHomeomorph.isOpenMap _ (isOpen_normalCylinder _ _))
+    (fun x : frontier Ω ↦ (e x.val x.property).symm '' normalCylinder (a x.val x.property)
+        (b x.val x.property))
+    (fun x ↦ (e x.val x.property).symm.toHomeomorph.isOpenMap _ (isOpen_normalCylinder _ _))
     (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, hx_cyl x hx⟩)
   -- Subordinate smooth partition of unity on `closure Ω`: `none` = `Ω`, `some i` = chart `i`.
   let U : Option t → Set (EuclideanSpace ℝ (Fin n)) := fun
     | none => Ω
-    | some i => (e i.1.1 i.1.2).symm '' normalCylinder (a i.1.1 i.1.2) (b i.1.1 i.1.2)
+    | some i => (e i.val.val i.val.property).symm '' normalCylinder (a i.val.val i.val.property)
+        (b i.val.val i.val.property)
   have hU_open : ∀ i : Option t, IsOpen (U i) := by
     rintro (_ | i)
     · exact hΩ.isOpen
-    · exact (e i.1.1 i.1.2).symm.toHomeomorph.isOpenMap _ (isOpen_normalCylinder _ _)
+    · exact (e i.val.val i.val.property).symm.toHomeomorph.isOpenMap _ (isOpen_normalCylinder _ _)
   have hU_bdd : ∀ i : Option t, Bornology.IsBounded (U i) := by
     rintro (_ | i)
     · exact hΩ.isBounded
-    · exact (e i.1.1 i.1.2).symm.lipschitzWith.isBounded_image (isBounded_normalCylinder _ _)
+    · exact (e i.val.val i.val.property).symm.lipschitzWith.isBounded_image
+        (isBounded_normalCylinder _ _)
   have hU_cov : closure Ω ⊆ ⋃ i : Option t, U i := by
     intro x hx
     by_cases hxΩ : x ∈ Ω
@@ -1227,7 +1230,8 @@ theorem gaussGreen_smoothDomain (hn : 2 ≤ n) {Ω : Set (EuclideanSpace ℝ (Fi
       rw [hlhs, hrhs, neg_zero]
     · -- Boundary chart piece.
       exact gaussGreen_local_chart hΩ.isOpen hρ_cd hρ_pos hρ_zero hρ_norm
-        (hg_cd i.1.1 i.1.2) (hmem_Ω i.1.1 i.1.2) (hmem_fr i.1.1 i.1.2)
+        (hg_cd i.val.val i.val.property) (hmem_Ω i.val.val i.val.property)
+            (hmem_fr i.val.val i.val.property)
         (hFi_cd (some i)) (hFi_cs (some i))
         ((tsupport_smul_subset_left _ _).trans (hχ (some i)))
   -- Sum over all pieces using `∑ i, χ i = 1` on `closure Ω` (hence on `Ω` and `frontier Ω`).

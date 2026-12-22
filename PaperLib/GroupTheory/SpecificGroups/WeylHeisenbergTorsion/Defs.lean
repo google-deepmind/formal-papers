@@ -34,6 +34,11 @@ lemma.
 - `WeylHeisenberg.pow_prime_eq_one_iff`, `WeylHeisenberg.pow_prime_eq_one_of_shift_zero_iff`,
   `WeylHeisenberg.factor_pow_prime_eq_one_of_shift_ne_zero`,
   `WeylHeisenberg.commute_factor_pow_prime_eq_one`.
+
+## References
+
+* Ho Yiu Chung, Cihan Okay, Igor Sikora, *Simplicial techniques for operator solutions of linear
+  constraint systems*, arXiv:2305.07974 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -298,10 +303,10 @@ theorem factorMatrix_mem_specialUnitaryGroup {p m n : ℕ} [NeZero p] (hp : Odd 
     have hcard : ∀ r : ZMod p,
         (Finset.univ.filter (fun q : Fin n → ZMod p ↦ q i = r)).card = p ^ (n - 1) := fun r ↦ by
       let e : {q : Fin n → ZMod p // q i = r} ≃ ({j : Fin n // j ≠ i} → ZMod p) :=
-        { toFun := fun q j ↦ q.1 j.1
+        { toFun := fun q j ↦ q.val j.val
           invFun := fun f ↦ ⟨fun j ↦ if h : j = i then r else f ⟨j, h⟩, by simp⟩
-          left_inv := fun q ↦ by ext j; by_cases h : j = i <;> simp [h, q.2]
-          right_inv := fun f ↦ by ext j; simp [j.2] }
+          left_inv := fun q ↦ by ext j; by_cases h : j = i <;> simp [h, q.property]
+          right_inv := fun f ↦ by ext j; simp [j.property] }
       rw [← Fintype.card_subtype, Fintype.card_congr e, Fintype.card_fun, ZMod.card p,
         Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_unique]
     have hrew : ∀ r : ZMod p, ∑ q ∈ Finset.univ.filter (fun q : Fin n → ZMod p ↦ q i = r),
@@ -393,7 +398,7 @@ noncomputable def mkMod {p m n : ℕ} [NeZero p] (hp : Odd p)
 theorem exists_mkMod {p m n : ℕ} [NeZero p] {hp : Odd p} (M : WeylHeisenbergMod p m n hp) :
     ∃ (A : Fin n → ZMod p → ZMod (p ^ m)) (hA : ∀ i, ∑ q : ZMod p, A i q = 0)
       (b : Fin n → ZMod p), M = mkMod hp A hA b := by
-  obtain ⟨A, hA, b, hM⟩ := M.2
+  obtain ⟨A, hA, b, hM⟩ := M.property
   exact ⟨A, hA, b, Subtype.ext hM⟩
 
 theorem mkMod_eq_iff {p m n : ℕ} [NeZero p] (hp : Odd p)
@@ -516,7 +521,7 @@ noncomputable def mkPlus {p n : ℕ} [NeZero p] (hp : Odd p) (hn : 1 ≤ n)
 theorem exists_mkPlus {p n : ℕ} [NeZero p] {hp : Odd p} {hn : 1 ≤ n}
     (M : WeylHeisenbergPlus p n hp hn) :
     ∃ (c : ZMod p) (d b : Fin n → ZMod p), M = mkPlus hp hn c d b := by
-  obtain ⟨c, d, b, hM⟩ := M.2
+  obtain ⟨c, d, b, hM⟩ := M.property
   exact ⟨c, d, b, Subtype.ext hM⟩
 
 theorem mkPlus_eq_iff {p n : ℕ} [NeZero p] (hp : Odd p) (hn : 1 ≤ n)
@@ -660,7 +665,7 @@ theorem factor_orbit_sum_eq_zero_of_shift_ne_zero {p m : ℕ} [Fact (Nat.Prime p
       invFun := fun q ↦ ⟨((r - q) * b⁻¹).val, ZMod.val_lt _⟩
       left_inv := fun t ↦ Fin.ext <| by
         dsimp only
-        rw [sub_sub_cancel, mul_inv_cancel_right₀ hb, ZMod.val_natCast, Nat.mod_eq_of_lt t.2]
+        rw [sub_sub_cancel, mul_inv_cancel_right₀ hb, ZMod.val_natCast, Nat.mod_eq_of_lt t.isLt]
       right_inv := fun q ↦ by
         dsimp only; rw [ZMod.natCast_zmod_val, inv_mul_cancel_right₀ hb, sub_sub_cancel] }
   rw [← Fin.sum_univ_eq_sum_range (fun t ↦ A (r - (t : ZMod p) * b))]

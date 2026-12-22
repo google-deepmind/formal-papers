@@ -77,6 +77,12 @@ operation $\odot_p$, and the homogeneous weight $\mathrm{wt}^*$ and distance $d^
   `Coding.hammingDist_mixedGrayMap_mem_sub`, `Coding.hammingMinDist_image_mixedGrayMap`,
   `Coding.carletGrayMap_two_witness`, `Coding.carletGrayMap_three_witness`,
   `Coding.mixedGrayMap_two_one_one_witness`.
+
+## References
+
+* Dipak K. Bhunia, Cristina Fernández-Córdoba, Mercè Villanueva, *Construction and Linearity of
+  Z_pZ_{p^2}-Linear Generalized Hadamard Codes*, arXiv:2203.15657 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -904,8 +910,8 @@ theorem hammingDist_mixedGrayMap {p α₁ α₂ : ℕ} [Fact p.Prime]
 private lemma hammingDist_mixedGrayMap_coe_sub {p α₁ α₂ : ℕ} [Fact p.Prime]
     (C : AddSubgroup ((Fin α₁ → ZMod p) × (Fin α₂ → ZMod (p ^ 2))))
     (u v : C) :
-    hammingDist (mixedGrayMap p α₁ α₂ u.1) (mixedGrayMap p α₁ α₂ v.1) =
-      hammingNorm (mixedGrayMap p α₁ α₂ (u - v).1) := by
+    hammingDist (mixedGrayMap p α₁ α₂ u.val) (mixedGrayMap p α₁ α₂ v.val) =
+      hammingNorm (mixedGrayMap p α₁ α₂ (u - v).val) := by
   rw [AddSubgroup.coe_sub, hammingDist_mixedGrayMap,
     mixedHomogeneousDist_eq_mixedHomogeneousWeight_sub, hammingNorm_mixedGrayMap]
 

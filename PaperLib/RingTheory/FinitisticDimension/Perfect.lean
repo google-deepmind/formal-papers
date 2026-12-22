@@ -194,19 +194,19 @@ theorem IsTNilpotent.nakayama {I : Ideal R} (hI : I.IsTNilpotent)
         rw [LinearMap.mem_ker, LinearMap.lsmul_apply, ← mul_smul]; exact hall a ha y
     exact hrx (LinearMap.mem_ker.mp ((hM ▸ hkill) Submodule.mem_top))
   let step : ∀ (_ : ℕ) (p : {p : R × M // p.1 • p.2 ≠ 0}),
-      Σ' (a : R) (_ : a ∈ I) (y : M), (p.1.1 * a) • y ≠ 0 := fun _ p ↦
-    let h := hstep p.1.1 p.1.2 p.2
+      Σ' (a : R) (_ : a ∈ I) (y : M), (p.val.1 * a) • y ≠ 0 := fun _ p ↦
+    let h := hstep p.val.1 p.val.2 p.property
     ⟨h.choose, h.choose_spec.1, h.choose_spec.2.choose, h.choose_spec.2.choose_spec⟩
   let recSeq : ℕ → {p : R × M // p.1 • p.2 ≠ 0} :=
     Nat.rec ⟨(1, m₀), by simpa using hm₀⟩ fun n prev ↦
-      let s := step n prev; ⟨(prev.1.1 * s.1, s.2.2.1), s.2.2.2⟩
+      let s := step n prev; ⟨(prev.val.1 * s.1, s.2.2.1), s.2.2.2⟩
   let a : ℕ → R := fun n ↦ (step n (recSeq n)).1
-  have hprod (n : ℕ) : (recSeq n).1.1 = (Finset.range n).prod a := by
+  have hprod (n : ℕ) : (recSeq n).val.1 = (Finset.range n).prod a := by
     induction n with
     | zero => rfl
     | succ n ih => rw [Finset.prod_range_succ]; exact congrArg (· * a n) ih
   obtain ⟨N, hN⟩ := hI a fun n ↦ (step n (recSeq n)).2.1
-  have hne := (recSeq N).2; rw [hprod N, hN, zero_smul] at hne; exact hne rfl
+  have hne := (recSeq N).property; rw [hprod N, hN, zero_smul] at hne; exact hne rfl
 
 /-- If `I` is T-nilpotent, then `I • ⊤` is superfluous in every `R`-module `M`. -/
 theorem IsTNilpotent.isSuperfluous {I : Ideal R} (hI : I.IsTNilpotent)
@@ -232,16 +232,16 @@ theorem IsTNilpotent.exists_annihilator_ne_zero {I : Ideal R} (hI : I.IsTNilpote
   by_contra hno; push Not at hno
   obtain ⟨m₀, hm₀⟩ := exists_ne (0 : M)
   let recSeq : ℕ → {x : M // x ≠ 0} := Nat.rec ⟨m₀, hm₀⟩ fun _ prev ↦
-    let h := hno prev.1 prev.2; ⟨h.choose • prev.1, h.choose_spec.2⟩
-  let a : ℕ → R := fun n ↦ (hno (recSeq n).1 (recSeq n).2).choose
-  have hval (n : ℕ) : (recSeq n).1 = ((Finset.range n).prod a) • m₀ := by
+    let h := hno prev.val prev.property; ⟨h.choose • prev.val, h.choose_spec.2⟩
+  let a : ℕ → R := fun n ↦ (hno (recSeq n).val (recSeq n).property).choose
+  have hval (n : ℕ) : (recSeq n).val = ((Finset.range n).prod a) • m₀ := by
     induction n with
     | zero => simp [recSeq]
     | succ n ih =>
-      change a n • (recSeq n).1 = ((Finset.range (n + 1)).prod a) • m₀
+      change a n • (recSeq n).val = ((Finset.range (n + 1)).prod a) • m₀
       rw [ih, smul_smul, Finset.prod_range_succ, mul_comm]
-  obtain ⟨N, hN⟩ := hI a fun n ↦ (hno (recSeq n).1 (recSeq n).2).choose_spec.1
-  have hne := (recSeq N).2; rw [hval N, hN, zero_smul] at hne; exact hne rfl
+  obtain ⟨N, hN⟩ := hI a fun n ↦ (hno (recSeq n).val (recSeq n).property).choose_spec.1
+  have hne := (recSeq N).property; rw [hval N, hN, zero_smul] at hne; exact hne rfl
 
 end TNilpotent
 
@@ -271,14 +271,14 @@ theorem Projective.subsingleton_of_maximalIdeal_smul_eq_top
     have hsp : s p ∈ IsLocalRing.maximalIdeal R • Submodule.map s ⊤ := by
       rw [← Submodule.map_smul'']; exact ⟨p, hp, rfl⟩
     have hle : IsLocalRing.maximalIdeal R • Submodule.map s ⊤ ≤
-        LinearMap.ker ((IsLocalRing.maximalIdeal R).mkQ ∘ₗ Finsupp.lapply q) :=
+        LinearMap.ker ((IsLocalRing.maximalIdeal R).mkQ ∘ₗ FunLike.evalLinearMap R (P →₀ R) q) :=
       Submodule.smul_le.mpr fun r hr y _ ↦ by
-        rw [LinearMap.mem_ker, LinearMap.comp_apply, Finsupp.lapply_apply, Finsupp.smul_apply,
+        rw [LinearMap.mem_ker, LinearMap.comp_apply, FunLike.evalLinearMap_apply, smul_apply,
           smul_eq_mul, Submodule.mkQ_apply, Ideal.Quotient.mk_eq_mk,
           Ideal.Quotient.eq_zero_iff_mem]
         exact Ideal.mul_mem_right _ _ hr
     have hk := LinearMap.mem_ker.mp (hle hsp)
-    rwa [LinearMap.comp_apply, Finsupp.lapply_apply, Submodule.mkQ_apply,
+    rwa [LinearMap.comp_apply, FunLike.evalLinearMap_apply, Submodule.mkQ_apply,
       Ideal.Quotient.mk_eq_mk, Ideal.Quotient.eq_zero_iff_mem] at hk
   let J : Ideal R := Ideal.span ((fun p ↦ s x p) '' (S : Set P))
   have hx_eq : ∑ p ∈ S, s x p • p = x := by
@@ -290,8 +290,8 @@ theorem Projective.subsingleton_of_maximalIdeal_smul_eq_top
         calc s x = s (∑ p ∈ S, s x p • p) := congrArg s hx_eq.symm
           _ = ∑ p ∈ S, s x p • s p := by rw [map_sum]; simp_rw [map_smul]
       nth_rw 1 [h1]; change (∑ p ∈ S, s x p • s p) q = _
-      rw [Finset.sum_apply']
-      exact Finset.sum_congr rfl fun p _ ↦ by rw [Finsupp.smul_apply, smul_eq_mul, mul_comm]
+      rw [sum_apply]
+      exact Finset.sum_congr rfl fun p _ ↦ by rw [smul_apply, smul_eq_mul, mul_comm]
     change (s x) q ∈ (IsLocalRing.maximalIdeal R • J : Submodule R R)
     rw [hq_eq]
     exact Submodule.sum_mem _ fun p hp ↦
@@ -409,26 +409,27 @@ private lemma exists_isProjectiveCover_of_pi_local_isTNilpotent
   have he_sum : ∑ i : Fin n, e i = 1 := by
     ext j; rw [Finset.sum_apply, Pi.one_apply]; simp [e]
   let Mcomp (i : Fin n) : Submodule R M := LinearMap.range (LinearMap.lsmul R M (e i))
-  have hMi_fix (i : Fin n) (x : Mcomp i) : e i • x.1 = x.1 := by
-    obtain ⟨m, hm⟩ := x.2; rw [← hm, LinearMap.lsmul_apply, ← mul_smul, he_idem]
-  have hMi_ortho {i j : Fin n} (hij : i ≠ j) (x : Mcomp i) : e j • x.1 = 0 := by
-    obtain ⟨m, hm⟩ := x.2
+  have hMi_fix (i : Fin n) (x : Mcomp i) : e i • x.val = x.val := by
+    obtain ⟨m, hm⟩ := x.property; rw [← hm, LinearMap.lsmul_apply, ← mul_smul, he_idem]
+  have hMi_ortho {i j : Fin n} (hij : i ≠ j) (x : Mcomp i) : e j • x.val = 0 := by
+    obtain ⟨m, hm⟩ := x.property
     rw [← hm, LinearMap.lsmul_apply, ← mul_smul, he_ortho hij.symm, zero_smul]
   let instModSi (i : Fin n) : Module (S i) (Mcomp i) :=
-    { smul := fun s x ↦ ⟨(Pi.single i s : R) • x.1, ⟨(Pi.single i s : R) • x.1, by
+    { smul := fun s x ↦ ⟨(Pi.single i s : R) • x.val, ⟨(Pi.single i s : R) • x.val, by
         rw [LinearMap.lsmul_apply, ← mul_smul,
           show e i * Pi.single i s = Pi.single i s by rw [← hsingle_mul, one_mul]]⟩⟩
       one_smul := fun x ↦ Subtype.ext (hMi_fix i x)
       mul_smul := fun s t x ↦ Subtype.ext (by
-        change (Pi.single i (s * t) : R) • x.1 = (Pi.single i s : R) • ((Pi.single i t : R) • x.1)
+        change (Pi.single i (s * t) : R) • x.val =
+          (Pi.single i s : R) • ((Pi.single i t : R) • x.val)
         rw [hsingle_mul, mul_smul])
       smul_zero := fun _ ↦ Subtype.ext (smul_zero _)
       smul_add := fun _ _ _ ↦ Subtype.ext (smul_add _ _ _)
       add_smul := fun s t x ↦ Subtype.ext (by
-        change (Pi.single i (s + t) : R) • x.1 =
-          (Pi.single i s : R) • x.1 + (Pi.single i t : R) • x.1
+        change (Pi.single i (s + t) : R) • x.val =
+          (Pi.single i s : R) • x.val + (Pi.single i t : R) • x.val
         rw [Pi.single_add, add_smul])
-      zero_smul := fun x ↦ Subtype.ext (by change (Pi.single i (0 : S i) : R) • x.1 = 0; simp) }
+      zero_smul := fun x ↦ Subtype.ext (by change (Pi.single i (0 : S i) : R) • x.val = 0; simp) }
   have hcov (i : Fin n) :
       ∃ (ι : Type v) (f : @LinearMap (S i) (S i) _ _ (RingHom.id (S i)) (ι →₀ S i) (Mcomp i)
           _ _ inferInstance (instModSi i)),
@@ -456,7 +457,7 @@ private lemma exists_isProjectiveCover_of_pi_local_isTNilpotent
     { toFun := f i, map_add' := map_add (f i)
       map_smul' := fun r x ↦ by
         change f i (r i • x) = r • f i x; rw [LinearMap.map_smul]; apply Subtype.ext
-        change (Pi.single i (r i) : R) • (f i x).1 = r • (f i x).1
+        change (Pi.single i (r i) : R) • (f i x).val = r • (f i x).val
         rw [hsingle_proj, mul_smul, hMi_fix] }
   have hfR (i : Fin n) : @TauCeti.IsProjectiveCover R (Mcomp i) (P_i i) _ _ inferInstance
       _ (instModPi i) (fR i) := by
@@ -478,12 +479,12 @@ private lemma exists_isProjectiveCover_of_pi_local_isTNilpotent
   let _ : Module R P_all := Pi.module (Fin n) P_i R
   let _ : Module R (∀ i : Fin n, Mcomp i) := Pi.module (Fin n) (fun i ↦ Mcomp i) R
   let eM : (∀ i : Fin n, Mcomp i) ≃ₗ[R] M :=
-    { toFun := fun x ↦ ∑ i : Fin n, (x i).1
+    { toFun := fun x ↦ ∑ i : Fin n, (x i).val
       map_add' := fun _ _ ↦ by simp [Finset.sum_add_distrib]
       map_smul' := fun _ _ ↦ by simp [Finset.smul_sum]
       invFun := fun m i ↦ ⟨e i • m, ⟨m, rfl⟩⟩
       left_inv := fun x ↦ funext fun j ↦ Subtype.ext <| by
-        change e j • ∑ i : Fin n, (x i).1 = (x j).1
+        change e j • ∑ i : Fin n, (x i).val = (x j).val
         rw [Finset.smul_sum, Finset.sum_eq_single j]
         · exact hMi_fix j (x j)
         · exact fun i _ hij ↦ hMi_ortho hij (x i)
@@ -534,8 +535,8 @@ private lemma projective_of_flat_of_isProjectiveCover {R : Type u} [CommRing R]
     obtain ⟨s, hs⟩ := Module.projective_def.mp hf.projective
     classical
     let S : Finset P := (s x).support
-    let incl : (S →₀ R) →ₗ[R] P := Finsupp.linearCombination R fun q : S ↦ q.1
-    let sx_S : S →₀ R := ∑ q ∈ S.attach, Finsupp.single q (s x q.1)
+    let incl : (S →₀ R) →ₗ[R] P := Finsupp.linearCombination R fun q : S ↦ q.val
+    let sx_S : S →₀ R := ∑ q ∈ S.attach, Finsupp.single q (s x q.val)
     have hincl_sx : incl sx_S = x := by
       simp only [incl, sx_S, map_sum, Finsupp.linearCombination_single]
       rw [Finset.sum_attach S (fun p ↦ s x p • p)]
@@ -561,8 +562,8 @@ private lemma projective_of_flat_of_isProjectiveCover {R : Type u} [CommRing R]
     have hφx : (ψ ∘ₗ s) x = 0 := by
       change ψ (s x) = 0; rw [← (s x).sum_single, Finsupp.sum, map_sum]
       calc ∑ q ∈ S, ψ (Finsupp.single q (s x q))
-          = ∑ q ∈ S.attach, s x q.1 • u (a (Finsupp.single q 1)) := by
-            rw [← Finset.sum_attach S]; exact Finset.sum_congr rfl fun q _ ↦ by simp [ψ, q.2]
+          = ∑ q ∈ S.attach, s x q.val • u (a (Finsupp.single q 1)) := by
+            rw [← Finset.sum_attach S]; exact Finset.sum_congr rfl fun q _ ↦ by simp [ψ, q.property]
         _ = u (a sx_S) := by
             simp only [sx_S, map_sum]; refine Finset.sum_congr rfl fun q _ ↦ ?_
             rw [← map_smul, ← map_smul, Finsupp.smul_single, smul_eq_mul, mul_one]
@@ -705,7 +706,7 @@ private lemma dcc_principal_of_flat_pd1_projective {R : Type u} [CommRing R]
     · intro k _ hkN
       rw [map_smul, smul_eq_mul, show evalN (e_n k) = 0 by
         change (DirectSum.lof R ℕ (fun k ↦ ↑(F.obj k)) k (oneF k)) N = (0 : R)
-        rw [DirectSum.lof_eq_of, DirectSum.of_eq_of_ne _ _ _ hkN.symm]; rfl, mul_zero]
+        rw [DirectSum.lof_eq_of, DirectSum.of_eq_of_ne _ _ _ hkN.symm], mul_zero]
     · exact fun hmem ↦ absurd (Finset.mem_range.mpr (Nat.lt_succ_self N)) hmem
   rw [hlhs, hrhs] at hcoord
   refine ⟨N, le_antisymm (hdesc N) (Ideal.span_singleton_le_span_singleton.mpr
@@ -800,7 +801,7 @@ private lemma isLeftPerfect_of_dcc_principal_step {R : Type u} [CommRing R]
     have hnext : ∀ (e : Rbar), IsIdempotentElem e → e ∈ I →
         ∃ e' : Rbar, IsIdempotentElem e' ∧ e' ∈ I ∧
           Ideal.span {1 - e'} < Ideal.span {1 - e} := fun e he heI ↦ by
-      obtain ⟨x, hxI, hxnot⟩ := IsConcreteLE.exists_of_lt <| lt_of_le_of_ne
+      obtain ⟨x, hxI, hxnot⟩ := exists_mem_notMem_of_lt <| lt_of_le_of_ne
         ((Ideal.span_singleton_le_iff_mem I).mpr heI) fun heq ↦
           hnot (heq ▸ Submodule.fg_span_singleton e)
       obtain ⟨e', he', he'span⟩ := hidem_of_fg (Ideal.span ({e, x} : Set Rbar)) ⟨{e, x}, by simp⟩
@@ -829,10 +830,11 @@ private lemma isLeftPerfect_of_dcc_principal_step {R : Type u} [CommRing R]
       exact hxnot (he'_eq ▸ (he'span ▸ Ideal.subset_span (Set.mem_insert_of_mem e rfl)))
     let seq : ℕ → {e : Rbar // IsIdempotentElem e ∧ e ∈ I} :=
       Nat.rec ⟨0, IsIdempotentElem.zero, I.zero_mem⟩ fun _ p ↦
-        let h := hnext p.1 p.2.1 p.2.2; ⟨h.choose, h.choose_spec.1, h.choose_spec.2.1⟩
-    have hstrict (n : ℕ) : Ideal.span {1 - (seq (n + 1)).1} < Ideal.span {1 - (seq n).1} :=
-      (hnext (seq n).1 (seq n).2.1 (seq n).2.2).choose_spec.2.2
-    obtain ⟨N, hN⟩ := hdcc_bar (fun n ↦ 1 - (seq n).1) fun n ↦ (hstrict n).le
+        let h := hnext p.val p.property.1 p.property.2
+        ⟨h.choose, h.choose_spec.1, h.choose_spec.2.1⟩
+    have hstrict (n : ℕ) : Ideal.span {1 - (seq (n + 1)).val} < Ideal.span {1 - (seq n).val} :=
+      (hnext (seq n).val (seq n).property.1 (seq n).property.2).choose_spec.2.2
+    obtain ⟨N, hN⟩ := hdcc_bar (fun n ↦ 1 - (seq n).val) fun n ↦ (hstrict n).le
     exact (hstrict N).ne hN
   have : ComplementedLattice (Ideal Rbar) := ⟨fun I ↦ by
     obtain ⟨e, he, rfl⟩ := hidem_of_fg I (hfg_all I)
@@ -867,7 +869,7 @@ private lemma exists_ringEquiv_pi_local_isTNilpotent_of_semisimple_isTNilpotent
   have hS_tnil (i : Fin n) : (IsLocalRing.maximalIdeal (S i)).IsTNilpotent := by
     let φ : R →+* S i :=
       { toFun := (he.idem i).compress
-        map_one' := Subtype.ext (by simp [IsIdempotentElem.val_compress, (he.idem i).eq])
+        map_one' := Subtype.ext (by simp)
         map_mul' := fun x y ↦ Subtype.ext (by
           rw [IsIdempotentElem.Corner.val_mul, IsIdempotentElem.val_compress,
             IsIdempotentElem.val_compress, IsIdempotentElem.val_compress]
@@ -875,30 +877,30 @@ private lemma exists_ringEquiv_pi_local_isTNilpotent_of_semisimple_isTNilpotent
                 rw [(he.idem i).eq]; ring
             _ = (e i * x * e i) * (e i * y * e i) := by ring)
         map_zero' := (he.idem i).compress_zero, map_add' := (he.idem i).compress_add }
-    have hφ_surj : Function.Surjective φ := fun x ↦ ⟨x.1, (he.idem i).compress_val x⟩
+    have hφ_surj : Function.Surjective φ := fun x ↦ ⟨x.val, (he.idem i).compress_val x⟩
     refine (hJ.map hφ_surj).of_le fun x hx ↦ (Ideal.mem_map_iff_of_surjective φ hφ_surj).mpr
-      ⟨x.1, ?_, (he.idem i).compress_val x⟩
+      ⟨x.val, ?_, (he.idem i).compress_val x⟩
     rw [Ideal.jacobson_bot, Ring.mem_jacobson_iff]
     intro y; rw [← isUnit_ringEquiv_iff he.ringEquivOfComm, Pi.isUnit_iff]; intro j
-    rw [show he.ringEquivOfComm (x.1 * y + 1) j = (he.idem j).compress (x.1 * y + 1) from
+    rw [show he.ringEquivOfComm (x.val * y + 1) j = (he.idem j).compress (x.val * y + 1) from
       Subtype.ext (IsIdempotentElem.val_compress _ _).symm]
     by_cases hji : j = i
     · subst hji
-      have hcomp : (he.idem j).compress (x.1 * y + 1) = x * φ y + 1 := Subtype.ext <| by
-        change ((he.idem j).compress (x.1 * y + 1)).1 = (x * φ y + 1).1
+      have hcomp : (he.idem j).compress (x.val * y + 1) = x * φ y + 1 := Subtype.ext <| by
+        change ((he.idem j).compress (x.val * y + 1)).val = (x * φ y + 1).val
         rw [IsIdempotentElem.val_compress, IsIdempotentElem.Corner.val_add,
           IsIdempotentElem.Corner.val_mul, IsIdempotentElem.Corner.val_one]
-        change e j * (x.1 * y + 1) * e j = x.1 * ((he.idem j).compress y).1 + e j
+        change e j * (x.val * y + 1) * e j = x.val * ((he.idem j).compress y).val + e j
         rw [IsIdempotentElem.val_compress]
-        calc e j * (x.1 * y + 1) * e j = (e j * x.1) * y * e j + e j * e j := by ring
-          _ = (x.1 * e j) * y * e j + e j := by
+        calc e j * (x.val * y + 1) * e j = (e j * x.val) * y * e j + e j * e j := by ring
+          _ = (x.val * e j) * y * e j + e j := by
                 rw [(he.idem j).mul_corner_val, (he.idem j).corner_val_mul, (he.idem j).eq]
-          _ = x.1 * (e j * y * e j) + e j := by ring
+          _ = x.val * (e j * y * e j) + e j := by ring
       rw [hcomp]; exact Ring.mem_jacobson_iff.mp
         (Ideal.jacobson_bot (R := S j) ▸ IsLocalRing.maximalIdeal_le_jacobson ⊥ hx) (φ y)
-    · rw [show (he.idem j).compress (x.1 * y + 1) = 1 from Subtype.ext <| by
+    · rw [show (he.idem j).compress (x.val * y + 1) = 1 from Subtype.ext <| by
         rw [IsIdempotentElem.val_compress, IsIdempotentElem.Corner.val_one]
-        calc e j * (x.1 * y + 1) * e j = ((e j * e i) * x.1) * y * e j + e j * e j := by
+        calc e j * (x.val * y + 1) * e j = ((e j * e i) * x.val) * y * e j + e j * e j := by
               rw [mul_assoc (e j) (e i), (he.idem i).mul_corner_val x]; ring
           _ = e j := by rw [he.ortho hji, zero_mul, zero_mul, zero_mul, zero_add, (he.idem j).eq]]
       exact isUnit_one
@@ -965,7 +967,7 @@ private lemma projective_of_hasProjectiveDimensionLE_one_of_ringEquiv_pi_local
     have hle : Ring.jacobson R • (⊤ : Submodule R P) ≤ LinearMap.ker (LinearMap.lsmul R P tR) :=
       Submodule.smul_le.mpr fun r hr p _ ↦ by
         rw [LinearMap.mem_ker, LinearMap.lsmul_apply, ← mul_smul, htR_ann r hr, zero_smul]
-    exact LinearMap.mem_ker.mp (hle (hker_le_J k.2))
+    exact LinearMap.mem_ker.mp (hle (hker_le_J k.property))
   have hmem_J_of_kill (r : R) (hr : tR * r = 0) : r ∈ Ring.jacobson R :=
     (hmemJ_iff r).mpr fun i ↦ by
       by_contra hnot
@@ -980,7 +982,7 @@ private lemma projective_of_hasProjectiveDimensionLE_one_of_ringEquiv_pi_local
       refine Submodule.sum_mem _ fun q _ ↦ Submodule.smul_mem_smul (hmem_J_of_kill (s k q) ?_)
         Submodule.mem_top
       have h0 : tR • s k = 0 := by rw [← map_smul, htR_ker k, map_zero]
-      simpa [Finsupp.smul_apply, smul_eq_mul] using congrArg (fun g : LinearMap.ker f →₀ R ↦ g q) h0
+      simpa [smul_apply, smul_eq_mul] using congrArg (fun g : LinearMap.ker f →₀ R ↦ g q) h0
   have hJ_tnil : (Ring.jacobson R).IsTNilpotent := fun a ha ↦ by
     choose N hN using fun i ↦ (hS i) (fun k ↦ e (a k) i) fun k ↦ (hmemJ_iff (a k)).mp (ha k) i
     refine ⟨Finset.univ.sup N, e.injective ?_⟩

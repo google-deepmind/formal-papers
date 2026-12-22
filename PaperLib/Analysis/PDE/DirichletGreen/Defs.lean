@@ -49,6 +49,12 @@ basic weak-gradient identities and sharpness obstructions under standard Lean ax
   operator `a = 0` on a nonempty open set admits no Dirichlet Green kernel.
 * `PDE.not_isDirichletGreenKernel_ballGreenKernel_two`: dimension-`2` obstruction showing
   `TauCeti.ballGreenKernel 2` fails to be a Dirichlet Green kernel.
+
+## References
+
+* Grigori Rozenblum, Nikolai Shirokov, *Approximation of functions on a compact set by solutions
+  of elliptic equations. Quantitative results*, arXiv:2307.11219 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

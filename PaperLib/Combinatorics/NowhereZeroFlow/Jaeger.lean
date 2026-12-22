@@ -52,6 +52,11 @@ multigraphs together with sharpness witnesses on `B_4`, `B_1`, and `K_4`.
   `Graph.not_exists_isIntKFlow_eight_banana_one`,
   `Graph.completeFour_bridgeless_not_isIntKFlow_three_and_isIntKFlow_four`: concrete non-vacuity
   and sharpness witnesses on `B_4`, `B_1`, and `K_4`.
+
+## References
+
+* Jim Geelen, *OpenAI's proof of the Cycle Double Cover Theorem*, arXiv:2607.15399 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,31 +78,31 @@ namespace Orientation
 
 private theorem sum_filter_vertex_eq_sum_ite [Fintype V(G)] [Fintype E(G)] [AddCommGroup A]
     (P : α → Prop) [DecidablePred P] (endpt : E(G) → V(G)) [DecidableEq V(G)] (f : E(G) → A) :
-    (∑ v : V(G) with P v.1, ∑ e : E(G) with endpt e = v, f e) =
-      ∑ e : E(G), if P (endpt e).1 then f e else 0 := by
+    (∑ v : V(G) with P v.val, ∑ e : E(G) with endpt e = v, f e) =
+      ∑ e : E(G), if P (endpt e).val then f e else 0 := by
   calc
-    (∑ v : V(G) with P v.1, ∑ e : E(G) with endpt e = v, f e) =
-        ∑ v : V(G), ∑ e : E(G), if P v.1 ∧ endpt e = v then f e else 0 := by
+    (∑ v : V(G) with P v.val, ∑ e : E(G) with endpt e = v, f e) =
+        ∑ v : V(G), ∑ e : E(G), if P v.val ∧ endpt e = v then f e else 0 := by
       simp_rw [Finset.sum_filter]
       refine Finset.sum_congr rfl fun v _ ↦ ?_
-      by_cases hp : P v.1 <;> simp [hp]
+      by_cases hp : P v.val <;> simp [hp]
     _ = ∑ e : E(G), ∑ v : V(G),
-          if v = endpt e then (if P (endpt e).1 then f e else 0) else 0 := by
+          if v = endpt e then (if P (endpt e).val then f e else 0) else 0 := by
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun e _ ↦ Finset.sum_congr rfl fun v _ ↦ ?_
       by_cases hv : v = endpt e
       · subst hv; simp
       · have hv' : endpt e ≠ v := Ne.symm hv
         simp [hv, hv']
-    _ = ∑ e : E(G), if P (endpt e).1 then f e else 0 := by simp
+    _ = ∑ e : E(G), if P (endpt e).val then f e else 0 := by simp
 
 /-- Summing `o.boundary f` over the vertices of `G` lying in `S` yields the net inflow across
 `G.edgeCut S` minus the net outflow across `G.edgeCut S`. -/
 theorem sum_boundary_filter_mem [Fintype V(G)] [Fintype E(G)] {S : Set α}
     [DecidablePred (· ∈ S)] [AddCommGroup A] (o : G.Orientation) (f : E(G) → A) :
-    (∑ v : V(G) with v.1 ∈ S, o.boundary f v) =
-      (∑ e : E(G) with (o.head e).1 ∈ S ∧ (o.tail e).1 ∉ S, f e) -
-        ∑ e : E(G) with (o.tail e).1 ∈ S ∧ (o.head e).1 ∉ S, f e := by
+    (∑ v : V(G) with v.val ∈ S, o.boundary f v) =
+      (∑ e : E(G) with (o.head e).val ∈ S ∧ (o.tail e).val ∉ S, f e) -
+        ∑ e : E(G) with (o.tail e).val ∈ S ∧ (o.head e).val ∉ S, f e := by
   classical
   have hb : ∀ v : V(G), o.boundary f v =
       (∑ e : E(G) with o.head e = v, f e) - ∑ e : E(G) with o.tail e = v, f e :=
@@ -107,7 +112,7 @@ theorem sum_boundary_filter_mem [Fintype V(G)] [Fintype E(G)] {S : Set α}
     sum_filter_vertex_eq_sum_ite (· ∈ S) o.tail f, ← Finset.sum_sub_distrib]
   simp_rw [Finset.sum_filter, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun e _ ↦ ?_
-  by_cases hh : (o.head e).1 ∈ S <;> by_cases ht : (o.tail e).1 ∈ S <;> simp [hh, ht]
+  by_cases hh : (o.head e).val ∈ S <;> by_cases ht : (o.tail e).val ∈ S <;> simp [hh, ht]
 
 end Orientation
 
@@ -120,27 +125,27 @@ theorem IsBridge.flow_eq_zero [Finite V(G)] [Finite E(G)] [AddCommGroup A]
   have hsum := o.sum_boundary_filter_mem (S := S) f
   rw [Finset.sum_eq_zero fun v _ ↦ (o.isFlow_def f).mp hf v] at hsum
   let e₀ : E(G) := ⟨e, hb.mem_edgeSet⟩
-  have he₀_cut : e₀.1 ∈ G.edgeCut S := hS ▸ mem_singleton e
-  have hnot : ∀ d : E(G), d ≠ e₀ → d.1 ∉ G.edgeCut S := fun d hd hm ↦
+  have he₀_cut : e₀.val ∈ G.edgeCut S := hS ▸ mem_singleton e
+  have hnot : ∀ d : E(G), d ≠ e₀ → d.val ∉ G.edgeCut S := fun d hd hm ↦
     hd (Subtype.ext (mem_singleton_iff.mp (hS ▸ hm)))
   rcases (o.isLink e₀).mem_edgeCut_iff.mp he₀_cut with ⟨htS, hhS⟩ | ⟨hhS, htS⟩
-  · have h1 : (∑ d : E(G) with (o.head d).1 ∈ S ∧ (o.tail d).1 ∉ S, f d) = 0 :=
+  · have h1 : (∑ d : E(G) with (o.head d).val ∈ S ∧ (o.tail d).val ∉ S, f d) = 0 :=
       Finset.sum_eq_zero fun d hd ↦ by
         obtain ⟨_, hd⟩ := Finset.mem_filter.mp hd
         exact (if h : d = e₀ then hhS (h ▸ hd.1)
           else hnot d h ((o.isLink d).mem_edgeCut_iff.mpr (.inr hd))).elim
-    have h2 : (∑ d : E(G) with (o.tail d).1 ∈ S ∧ (o.head d).1 ∉ S, f d) = f e₀ :=
+    have h2 : (∑ d : E(G) with (o.tail d).val ∈ S ∧ (o.head d).val ∉ S, f d) = f e₀ :=
       Finset.sum_eq_single e₀
         (fun d hd hde ↦ (hnot d hde ((o.isLink d).mem_edgeCut_iff.mpr
           (.inl (Finset.mem_filter.mp hd).2))).elim)
         fun hn ↦ (hn (Finset.mem_filter.mpr ⟨Finset.mem_univ e₀, htS, hhS⟩)).elim
     rw [h1, h2, zero_sub, eq_neg_iff_add_eq_zero, zero_add] at hsum; exact hsum
-  · have h1 : (∑ d : E(G) with (o.head d).1 ∈ S ∧ (o.tail d).1 ∉ S, f d) = f e₀ :=
+  · have h1 : (∑ d : E(G) with (o.head d).val ∈ S ∧ (o.tail d).val ∉ S, f d) = f e₀ :=
       Finset.sum_eq_single e₀
         (fun d hd hde ↦ (hnot d hde ((o.isLink d).mem_edgeCut_iff.mpr
           (.inr (Finset.mem_filter.mp hd).2))).elim)
         fun hn ↦ (hn (Finset.mem_filter.mpr ⟨Finset.mem_univ e₀, hhS, htS⟩)).elim
-    have h2 : (∑ d : E(G) with (o.tail d).1 ∈ S ∧ (o.head d).1 ∉ S, f d) = 0 :=
+    have h2 : (∑ d : E(G) with (o.tail d).val ∈ S ∧ (o.head d).val ∉ S, f d) = 0 :=
       Finset.sum_eq_zero fun d hd ↦ by
         obtain ⟨_, hd⟩ := Finset.mem_filter.mp hd
         exact (if h : d = e₀ then htS (h ▸ hd.1)
@@ -179,32 +184,32 @@ private theorem add_self_eq_zero_of_module_zmod2 [AddCommGroup A] [Module (ZMod 
 theorem boundary_eq_sum_isNonloopAt_of_add_self_eq_zero [Fintype E(G)]
     [DecidableRel G.IsNonloopAt] [AddCommGroup A] (o : G.Orientation)
     (hchar : ∀ a : A, a + a = 0) (f : E(G) → A) (v : V(G)) :
-    o.boundary f v = ∑ e : E(G) with G.IsNonloopAt e.1 v.1, f e := by
+    o.boundary f v = ∑ e : E(G) with G.IsNonloopAt e.val v.val, f e := by
   classical
   rw [o.boundary_eq_sum f v, sub_eq_add_neg, ← Finset.sum_neg_distrib]
   simp_rw [Finset.sum_filter, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun e _ ↦ ?_
   rw [neg_eq_self_of_add_self_eq_zero hchar (f e)]
   by_cases hh : o.head e = v <;> by_cases ht : o.tail e = v
-  · have hl : G.IsLoopAt e.1 v.1 := by
+  · have hl : G.IsLoopAt e.val v.val := by
       have hlink := o.isLink e
       rwa [ht, hh, isLink_self_iff] at hlink
-    simp [hh, ht, hchar (f e), hl.not_isNonloopAt v.1]
-  · have hnl : G.IsNonloopAt e.1 v.1 := by
-      refine ⟨(o.tail e).1, fun htv ↦ ht (Subtype.ext htv), ?_⟩
+    simp [hh, ht, hchar (f e), hl.not_isNonloopAt v.val]
+  · have hnl : G.IsNonloopAt e.val v.val := by
+      refine ⟨(o.tail e).val, fun htv ↦ ht (Subtype.ext htv), ?_⟩
       have hlink := (o.isLink e).symm
       rwa [hh] at hlink
     simp [hh, ht, hnl]
-  · have hnl : G.IsNonloopAt e.1 v.1 := by
-      refine ⟨(o.head e).1, fun hhv ↦ hh (Subtype.ext hhv), ?_⟩
+  · have hnl : G.IsNonloopAt e.val v.val := by
+      refine ⟨(o.head e).val, fun hhv ↦ hh (Subtype.ext hhv), ?_⟩
       have hlink := o.isLink e
       rwa [ht] at hlink
     simp [hh, ht, hnl]
-  · have hnotinc : ¬ G.Inc e.1 v.1 := fun hinc ↦ by
+  · have hnotinc : ¬ G.Inc e.val v.val := fun hinc ↦ by
       rcases hinc.eq_or_eq_of_isLink (o.isLink e) with hv | hv
       · exact ht (Subtype.ext hv.symm)
       · exact hh (Subtype.ext hv.symm)
-    have hnnl : ¬ G.IsNonloopAt e.1 v.1 := fun hnl ↦ hnotinc hnl.inc
+    have hnnl : ¬ G.IsNonloopAt e.val v.val := fun hnl ↦ hnotinc hnl.inc
     simp [hh, ht, hnnl]
 
 /-- On a loopless multigraph, in any additive commutative group `A` of exponent dividing `2`,
@@ -212,7 +217,7 @@ theorem boundary_eq_sum_isNonloopAt_of_add_self_eq_zero [Fintype E(G)]
 theorem boundary_eq_sum_inc_of_loopless_of_add_self_eq_zero [G.Loopless] [Fintype E(G)]
     [DecidableRel G.Inc] [AddCommGroup A] (o : G.Orientation) (hchar : ∀ a : A, a + a = 0)
     (f : E(G) → A) (v : V(G)) :
-    o.boundary f v = ∑ e : E(G) with G.Inc e.1 v.1, f e := by
+    o.boundary f v = ∑ e : E(G) with G.Inc e.val v.val, f e := by
   let _ : DecidableRel G.IsNonloopAt := fun e x ↦
     decidable_of_iff (G.Inc e x) ⟨Inc.isNonloopAt, IsNonloopAt.inc⟩
   rw [o.boundary_eq_sum_isNonloopAt_of_add_self_eq_zero hchar f v]
@@ -227,7 +232,7 @@ vertex. -/
 theorem isFlow_iff_forall_sum_inc_eq_zero_of_loopless [G.Loopless] [Fintype E(G)]
     [DecidableRel G.Inc] [AddCommGroup A] [Module (ZMod 2) A] (o : G.Orientation)
     (f : E(G) → A) :
-    o.IsFlow f ↔ ∀ v : V(G), (∑ e : E(G) with G.Inc e.1 v.1, f e) = 0 := by
+    o.IsFlow f ↔ ∀ v : V(G), (∑ e : E(G) with G.Inc e.val v.val, f e) = 0 := by
   rw [o.isFlow_def]
   exact forall_congr' fun v ↦ by
     rw [o.boundary_eq_sum_inc_of_loopless_of_add_self_eq_zero add_self_eq_zero_of_module_zmod2 f v]
@@ -238,20 +243,20 @@ and the incident sum vanishes at every vertex. -/
 theorem isNowhereZeroFlow_iff_of_loopless [G.Loopless] [Fintype E(G)] [DecidableRel G.Inc]
     [AddCommGroup A] [Module (ZMod 2) A] (o : G.Orientation) (f : E(G) → A) :
     o.IsNowhereZeroFlow f ↔
-      (∀ e : E(G), f e ≠ 0) ∧ ∀ v : V(G), (∑ e : E(G) with G.Inc e.1 v.1, f e) = 0 := by
+      (∀ e : E(G), f e ≠ 0) ∧ ∀ v : V(G), (∑ e : E(G) with G.Inc e.val v.val, f e) = 0 := by
   rw [o.isNowhereZeroFlow_def, o.isFlow_iff_forall_sum_inc_eq_zero_of_loopless, and_comm]
 
 private theorem sum_boundary_filter_mem_eq_sum_edgeCut_of_add_self_eq_zero [Fintype V(G)]
     [Fintype E(G)] {S : Set α} [DecidablePred (· ∈ S)] [DecidablePred (· ∈ G.edgeCut S)]
     [AddCommGroup A] (o : G.Orientation) (hchar : ∀ a : A, a + a = 0) (f : E(G) → A) :
-    (∑ v : V(G) with v.1 ∈ S, o.boundary f v) =
-      ∑ e : E(G) with e.1 ∈ G.edgeCut S, f e := by
+    (∑ v : V(G) with v.val ∈ S, o.boundary f v) =
+      ∑ e : E(G) with e.val ∈ G.edgeCut S, f e := by
   rw [o.sum_boundary_filter_mem (S := S) f, sub_eq_add_neg, ← Finset.sum_neg_distrib]
   simp_rw [Finset.sum_filter, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun e _ ↦ ?_
   rw [neg_eq_self_of_add_self_eq_zero hchar (f e)]
   have hmem := (o.isLink e).mem_edgeCut_iff (S := S)
-  by_cases hh : (o.head e).1 ∈ S <;> by_cases ht : (o.tail e).1 ∈ S <;> simp [hh, ht, hmem]
+  by_cases hh : (o.head e).val ∈ S <;> by_cases ht : (o.tail e).val ∈ S <;> simp [hh, ht, hmem]
 
 /-- **Characteristic-`2` Cut-Sum Flow Characterization**: when `A` has exponent dividing `2`,
 `f : E(G) → A` is a flow if and only if its sum across `G.edgeCut S` vanishes for every
@@ -259,7 +264,7 @@ private theorem sum_boundary_filter_mem_eq_sum_edgeCut_of_add_self_eq_zero [Fint
 theorem isFlow_iff_forall_sum_edgeCut_eq_zero_of_add_self_eq_zero [Finite V(G)] [Fintype E(G)]
     [∀ S : Set α, DecidablePred (· ∈ G.edgeCut S)] [AddCommGroup A] (o : G.Orientation)
     (hchar : ∀ a : A, a + a = 0) (f : E(G) → A) :
-    o.IsFlow f ↔ ∀ S : Set α, (∑ e : E(G) with e.1 ∈ G.edgeCut S, f e) = 0 := by
+    o.IsFlow f ↔ ∀ S : Set α, (∑ e : E(G) with e.val ∈ G.edgeCut S, f e) = 0 := by
   let _ := Fintype.ofFinite V(G)
   classical
   rw [o.isFlow_def]
@@ -267,13 +272,13 @@ theorem isFlow_iff_forall_sum_edgeCut_eq_zero_of_add_self_eq_zero [Finite V(G)] 
   · have h := o.sum_boundary_filter_mem_eq_sum_edgeCut_of_add_self_eq_zero (S := S) hchar f
     rw [Finset.sum_eq_zero fun w _ ↦ hf w] at h
     exact (Finset.sum_congr (by ext e; simp only [Finset.mem_filter]) fun _ _ ↦ rfl).trans h.symm
-  · have h := o.sum_boundary_filter_mem_eq_sum_edgeCut_of_add_self_eq_zero (S := {v.1}) hchar f
-    have hfilt : (Finset.univ.filter fun w : V(G) ↦ w.1 ∈ ({v.1} : Set α)) = {v} := by
+  · have h := o.sum_boundary_filter_mem_eq_sum_edgeCut_of_add_self_eq_zero (S := {v.val}) hchar f
+    have hfilt : (Finset.univ.filter fun w : V(G) ↦ w.val ∈ ({v.val} : Set α)) = {v} := by
       ext w; simp [Subtype.ext_iff]
     rw [hfilt, Finset.sum_singleton] at h
     exact h.trans
       ((Finset.sum_congr (by ext e; simp only [Finset.mem_filter]) fun _ _ ↦ rfl).trans
-        (hcut {v.1}))
+        (hcut {v.val}))
 
 /-- **Characteristic-`2` Even-Subgraph Flow Characterization**: on a finite multigraph `G`, an
 assignment `f : E(G) → ZMod 2` is a flow if and only if its support spanning subgraph
@@ -289,9 +294,9 @@ theorem isFlow_zmod2_iff_isEven_restrict [Finite V(G)] [Finite E(G)] (o : G.Orie
   rw [o.isFlow_iff_forall_sum_edgeCut_eq_zero_of_add_self_eq_zero hchar f,
     H.isEven_iff_forall_even_ncard_edgeCut]
   refine forall_congr' fun S ↦ ?_
-  let F : Finset E(G) := Finset.univ.filter fun e : E(G) ↦ e.1 ∈ G.edgeCut S ∧ f e ≠ 0
-  have hsum_eq : (∑ e : E(G) with e.1 ∈ G.edgeCut S, f e) = (F.card : ZMod 2) := by
-    have hsplit : (∑ e : E(G) with e.1 ∈ G.edgeCut S, f e) = ∑ e ∈ F, (1 : ZMod 2) := by
+  let F : Finset E(G) := Finset.univ.filter fun e : E(G) ↦ e.val ∈ G.edgeCut S ∧ f e ≠ 0
+  have hsum_eq : (∑ e : E(G) with e.val ∈ G.edgeCut S, f e) = (F.card : ZMod 2) := by
+    have hsplit : (∑ e : E(G) with e.val ∈ G.edgeCut S, f e) = ∑ e ∈ F, (1 : ZMod 2) := by
       simp_rw [F, Finset.sum_filter]
       refine Finset.sum_congr rfl fun e _ ↦ ?_
       by_cases h0 : f e = 0
@@ -305,14 +310,15 @@ theorem isFlow_zmod2_iff_isEven_restrict [Finite V(G)] [Finite E(G)] (o : G.Orie
     rw [hsplit, Finset.sum_const, nsmul_eq_mul, mul_one]
   have hcard_eq : F.card = (H.edgeCut S).ncard := by
     have hsub : H.edgeCut S ⊆ E(G) := H.edgeCut_subset_edgeSet.trans restrict_le.edgeSet_mono
-    have hnc : {e : E(G) | e.1 ∈ H.edgeCut S}.ncard = (H.edgeCut S).ncard :=
+    have hnc : {e : E(G) | e.val ∈ H.edgeCut S}.ncard = (H.edgeCut S).ncard :=
       (Set.ncard_subtype (· ∈ E(G)) (H.edgeCut S)).trans
         (congrArg Set.ncard (inter_eq_left.mpr hsub))
     rw [← hnc, ← Set.ncard_coe_finset]
     refine congrArg Set.ncard (Set.ext fun e ↦ ?_)
     simp only [Finset.mem_coe, F, Finset.mem_filter, Finset.mem_univ, true_and, mem_ofPred_eq,
       H, restrict_le.edgeCut_eq_inter, edgeSet_restrict, mem_inter_iff]
-    exact ⟨fun ⟨hcut, hnz⟩ ↦ ⟨⟨e.2, e.2, hnz⟩, hcut⟩, fun ⟨⟨_, _, hnz⟩, hcut⟩ ↦ ⟨hcut, hnz⟩⟩
+    exact ⟨fun ⟨hcut, hnz⟩ ↦ ⟨⟨e.property, e.property, hnz⟩, hcut⟩, fun ⟨⟨_, _, hnz⟩, hcut⟩ ↦
+        ⟨hcut, hnz⟩⟩
   rw [hsum_eq, hcard_eq, ZMod.natCast_eq_zero_iff_even]
 
 end Orientation
@@ -358,13 +364,13 @@ multigraph `G` and any co-tree edge subset `U ⊆ E(G) \ S`, there exists a `ZMo
 `φ : E(G) → ZMod 2` taking value `1` on `U` and `0` on `(E(G) \ S) \ U`. -/
 theorem exists_isFlow_zmod2_of_isSpanningTree [Finite E(G)] (o : G.Orientation)
     {S U : Set β} (hT : (G.restrict S).IsSpanningTree G) (hU : U ⊆ E(G) \ S) :
-    ∃ φ : E(G) → ZMod 2, o.IsFlow φ ∧ ∀ e : E(G), e.1 ∉ S → (φ e = 1 ↔ e.1 ∈ U) := by
+    ∃ φ : E(G) → ZMod 2, o.IsFlow φ ∧ ∀ e : E(G), e.val ∉ S → (φ e = 1 ↔ e.val ∈ U) := by
   let _ := Fintype.ofFinite E(G)
   classical
-  let Usub := {e : E(G) // e.1 ∈ U}
+  let Usub := {e : E(G) // e.val ∈ U}
   have hQ : ∀ u : Usub, ∃ Q : G.DirectedCycle,
-      u.1.1 ∈ Q.walk.edges ∧ ∀ f ∈ Q.walk.edges, f ≠ u.1.1 → f ∈ S :=
-    fun u ↦ exists_fundamental_directedCycle hT u.1.2 (hU u.2).2
+      u.val.val ∈ Q.walk.edges ∧ ∀ f ∈ Q.walk.edges, f ≠ u.val.val → f ∈ S :=
+    fun u ↦ exists_fundamental_directedCycle hT u.val.property (hU u.property).2
   choose Q hQ_mem hQ_other using hQ
   let ψ : Usub → E(G) → ZMod 2 := fun u e ↦ ((Q u).indicator o e : ZMod 2)
   have hψ_flow : ∀ u : Usub, o.IsFlow (ψ u) := fun u ↦
@@ -376,30 +382,30 @@ theorem exists_isFlow_zmod2_of_isSpanningTree [Finite E(G)] (o : G.Orientation)
       ext d; simp [φ]
     rw [← hfn, hsum]
     exact Finset.sum_eq_zero fun u _ ↦ (o.isFlow_def (ψ u)).mp (hψ_flow u) v
-  · have hterm : ∀ u : Usub, ψ u e = if e = u.1 then 1 else 0 := fun u ↦ by
-      by_cases heu : e = u.1
+  · have hterm : ∀ u : Usub, ψ u e = if e = u.val then 1 else 0 := fun u ↦ by
+      by_cases heu : e = u.val
       · subst heu
         rcases (Q u).indicator_eq_one_or_neg_one o (hQ_mem u) with h1 | hm1
         · simp [ψ, h1]
         · simp [ψ, hm1]
-      · have hnot : e.1 ∉ (Q u).walk.edges := fun hm ↦
-          heS (hQ_other u e.1 hm fun hval ↦ heu (Subtype.ext hval))
+      · have hnot : e.val ∉ (Q u).walk.edges := fun hm ↦
+          heS (hQ_other u e.val hm fun hval ↦ heu (Subtype.ext hval))
         simp [ψ, heu, (Q u).indicator_eq_zero_of_notMem o hnot]
-    have hφe : φ e = ∑ u : Usub, if e = u.1 then (1 : ZMod 2) else 0 :=
+    have hφe : φ e = ∑ u : Usub, if e = u.val then (1 : ZMod 2) else 0 :=
       Finset.sum_congr rfl fun u _ ↦ hterm u
     rw [hφe]
-    by_cases heU : e.1 ∈ U
+    by_cases heU : e.val ∈ U
     · refine ⟨fun _ ↦ heU, fun _ ↦ ?_⟩
       rw [Finset.sum_eq_single ⟨e, heU⟩]
       · simp
       · intro u _ hne
-        have heu : e ≠ u.1 := fun h ↦ hne (Subtype.ext h.symm)
+        have heu : e ≠ u.val := fun h ↦ hne (Subtype.ext h.symm)
         simp [heu]
       · intro hnot; exact (hnot (Finset.mem_univ _)).elim
     · refine ⟨fun h1 ↦ ?_, fun h ↦ (heU h).elim⟩
-      have h0 : (∑ u : Usub, if e = u.1 then (1 : ZMod 2) else 0) = 0 := by
+      have h0 : (∑ u : Usub, if e = u.val then (1 : ZMod 2) else 0) = 0 := by
         refine Finset.sum_eq_zero fun u _ ↦ ?_
-        have heu : e ≠ u.1 := fun h ↦ heU (h ▸ u.2)
+        have heu : e ≠ u.val := fun h ↦ heU (h ▸ u.property)
         simp [heu]
       rw [h0] at h1
       exact absurd h1 (by decide)
@@ -407,30 +413,30 @@ theorem exists_isFlow_zmod2_of_isSpanningTree [Finite E(G)] (o : G.Orientation)
 private theorem sum_head_extendSubgraph {A : Type w} [AddCommGroup A] {H : Graph α β} [Fintype E(G)]
     [Fintype E(H)] [DecidableEq V(G)] [DecidableEq V(H)] [DecidablePred (· ∈ V(H))]
     (o : G.Orientation) (hHG : H ≤ G) (g : E(H) → A) [DecidablePred (· ∈ E(H))] (v : V(G)) :
-    (∑ e : E(G) with o.head e = v, if he : e.1 ∈ E(H) then g ⟨e.1, he⟩ else 0) =
-      if hv : v.1 ∈ V(H) then
-        ∑ eH : E(H) with (o.restrict hHG).head eH = ⟨v.1, hv⟩, g eH
+    (∑ e : E(G) with o.head e = v, if he : e.val ∈ E(H) then g ⟨e.val, he⟩ else 0) =
+      if hv : v.val ∈ V(H) then
+        ∑ eH : E(H) with (o.restrict hHG).head eH = ⟨v.val, hv⟩, g eH
       else 0 := by
   split_ifs with hv
-  · let vH : V(H) := ⟨v.1, hv⟩
-    rw [← Finset.sum_filter_of_ne (p := fun e : E(G) ↦ e.1 ∈ E(H))
+  · let vH : V(H) := ⟨v.val, hv⟩
+    rw [← Finset.sum_filter_of_ne (p := fun e : E(G) ↦ e.val ∈ E(H))
       (fun e _ hnz ↦ by by_contra hnot; exact hnz (by simp [hnot]))]
-    refine Finset.sum_bij (fun e he ↦ ⟨e.1, (Finset.mem_filter.mp he).2⟩)
+    refine Finset.sum_bij (fun e he ↦ ⟨e.val, (Finset.mem_filter.mp he).2⟩)
       (fun e he ↦ ?_) (fun _ _ _ _ heq ↦ Subtype.ext (Subtype.mk.inj heq))
       (fun eH heH ↦ ?_) (fun e he ↦ by simp [(Finset.mem_filter.mp he).2])
     · obtain ⟨he1, _⟩ := Finset.mem_filter.mp he
       rw [Finset.mem_filter] at he1 ⊢
       exact ⟨Finset.mem_univ _, Subtype.ext (by simpa [vH] using congrArg Subtype.val he1.2)⟩
     · rw [Finset.mem_filter] at heH
-      exact ⟨⟨eH.1, hHG.edgeSet_mono eH.2⟩, Finset.mem_filter.mpr
+      exact ⟨⟨eH.val, hHG.edgeSet_mono eH.property⟩, Finset.mem_filter.mpr
         ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-          Subtype.ext (by simpa [vH] using congrArg Subtype.val heH.2)⟩, eH.2⟩, rfl⟩
+          Subtype.ext (by simpa [vH] using congrArg Subtype.val heH.2)⟩, eH.property⟩, rfl⟩
   · refine Finset.sum_eq_zero fun e he ↦ ?_
     rw [Finset.mem_filter] at he
-    have henot : e.1 ∉ E(H) := fun heH ↦ by
-      have hmem := ((o.restrict hHG).head ⟨e.1, heH⟩).2
+    have henot : e.val ∉ E(H) := fun heH ↦ by
+      have hmem := ((o.restrict hHG).head ⟨e.val, heH⟩).property
       rw [coe_restrict_head] at hmem
-      have hsub : Set.inclusion hHG.edgeSet_mono ⟨e.1, heH⟩ = e := Subtype.ext rfl
+      have hsub : Set.inclusion hHG.edgeSet_mono ⟨e.val, heH⟩ = e := Subtype.ext rfl
       rw [hsub, he.2] at hmem
       exact hv hmem
     simp [henot]
@@ -438,7 +444,7 @@ private theorem sum_head_extendSubgraph {A : Type w} [AddCommGroup A] {H : Graph
 private theorem isFlow_extendSubgraph {A : Type w} [AddCommGroup A] {H : Graph α β} [Finite E(G)]
     [Finite E(H)] (o : G.Orientation) (hHG : H ≤ G) {g : E(H) → A}
     (hg : (o.restrict hHG).IsFlow g) [DecidablePred (· ∈ E(H))] :
-    o.IsFlow (fun e : E(G) ↦ if he : e.1 ∈ E(H) then g ⟨e.1, he⟩ else 0) := by
+    o.IsFlow (fun e : E(G) ↦ if he : e.val ∈ E(H) then g ⟨e.val, he⟩ else 0) := by
   let _ := Fintype.ofFinite E(G); let _ := Fintype.ofFinite E(H); classical
   refine (o.isFlow_def _).mpr fun v ↦ ?_
   rw [o.boundary_eq_sum]
@@ -449,8 +455,8 @@ private theorem isFlow_extendSubgraph {A : Type w} [AddCommGroup A] {H : Graph �
   simp only [reverse_head, hrh] at htail
   rw [hhead, htail]
   split_ifs with hv
-  · rw [← (o.restrict hHG).boundary_eq_sum g ⟨v.1, hv⟩]
-    exact ((o.restrict hHG).isFlow_def g).mp hg ⟨v.1, hv⟩
+  · rw [← (o.restrict hHG).boundary_eq_sum g ⟨v.val, hv⟩]
+    exact ((o.restrict hHG).isFlow_def g).mp hg ⟨v.val, hv⟩
   · exact sub_self 0
 
 /-- Every `ZMod 2`-flow `φ : E(G) → ZMod 2` on a finite multigraph lifts to a `{-1, 0, 1}`-valued
@@ -469,20 +475,20 @@ theorem exists_isFlow_int_sign_of_isFlow_zmod2 [Finite V(G)] [Finite E(G)] {o : 
   let gH : E(H) → ℤ := oH.transportFlow oRes (fun _ ↦ (1 : ℤ))
   have hgH_flow : oRes.IsFlow gH :=
     (oH.isFlow_transportFlow_iff oRes _).mpr ((oH.isEulerian_def).mp hoH)
-  let F : E(G) → ℤ := fun e ↦ if he : e.1 ∈ E(H) then gH ⟨e.1, he⟩ else 0
+  let F : E(G) → ℤ := fun e ↦ if he : e.val ∈ E(H) then gH ⟨e.val, he⟩ else 0
   refine ⟨F, isFlow_extendSubgraph o restrict_le hgH_flow, fun e ↦ ?_, fun e ↦ ?_⟩
-  · by_cases he : e.1 ∈ E(H)
-    · have hgH_eq : gH ⟨e.1, he⟩ = oH.relSign oRes ⟨e.1, he⟩ := by
+  · by_cases he : e.val ∈ E(H)
+    · have hgH_eq : gH ⟨e.val, he⟩ = oH.relSign oRes ⟨e.val, he⟩ := by
         simp [gH, oH.transportFlow_def]
-      rcases oH.relSign_eq_one_or_neg_one oRes ⟨e.1, he⟩ with h1 | hm1
+      rcases oH.relSign_eq_one_or_neg_one oRes ⟨e.val, he⟩ with h1 | hm1
       · simp [F, he, hgH_eq, h1]
       · simp [F, he, hgH_eq, hm1]
     · simp [F, he]
-  · have hmemH : e.1 ∈ E(H) ↔ φ e ≠ 0 := by simp [H, edgeSet_restrict, e.2]
-    by_cases he : e.1 ∈ E(H)
-    · have hgH_eq : gH ⟨e.1, he⟩ = oH.relSign oRes ⟨e.1, he⟩ := by
+  · have hmemH : e.val ∈ E(H) ↔ φ e ≠ 0 := by simp [H, edgeSet_restrict, e.property]
+    by_cases he : e.val ∈ E(H)
+    · have hgH_eq : gH ⟨e.val, he⟩ = oH.relSign oRes ⟨e.val, he⟩ := by
         simp [gH, oH.transportFlow_def]
-      rcases oH.relSign_eq_one_or_neg_one oRes ⟨e.1, he⟩ with h1 | hm1
+      rcases oH.relSign_eq_one_or_neg_one oRes ⟨e.val, he⟩ with h1 | hm1
       · simp [F, he, hgH_eq, h1, hmemH.mp he]
       · simp [F, he, hgH_eq, hm1, hmemH.mp he]
     · simp [F, he, hmemH.not.mp he]
@@ -584,41 +590,41 @@ private theorem two_mul_ncard_crossPartitionEdgeSet_eq_sum_ncard_edgeCut [Finite
   classical
   let Pfin : Finset (Set α) := hP.finite.toFinset
   have hnc_sub : ∀ T : Set β, T ⊆ E(G) →
-      T.ncard = (Finset.univ.filter fun e : E(G) ↦ e.1 ∈ T).card := fun T hT ↦ by
-      have h1 : {e : E(G) | e.1 ∈ T}.ncard = T.ncard :=
+      T.ncard = (Finset.univ.filter fun e : E(G) ↦ e.val ∈ T).card := fun T hT ↦ by
+      have h1 : {e : E(G) | e.val ∈ T}.ncard = T.ncard :=
         (Set.ncard_subtype (· ∈ E(G)) T).trans (congrArg Set.ncard (inter_eq_left.mpr hT))
       rw [← h1, ← Set.ncard_coe_finset]
       exact congrArg Set.ncard (Set.ext fun _ ↦ by simp)
   rw [hnc_sub _ (G.crossPartitionEdgeSet_subset_edgeSet P)]
   have hrhs : (∑ S ∈ Pfin, (G.edgeCut S).ncard) =
-      ∑ e : E(G), (Pfin.filter fun S ↦ e.1 ∈ G.edgeCut S).card := by
+      ∑ e : E(G), (Pfin.filter fun S ↦ e.val ∈ G.edgeCut S).card := by
     have hstep : ∀ S ∈ Pfin,
-        (G.edgeCut S).ncard = ∑ e : E(G), if e.1 ∈ G.edgeCut S then 1 else 0 := fun S _ ↦ by
+        (G.edgeCut S).ncard = ∑ e : E(G), if e.val ∈ G.edgeCut S then 1 else 0 := fun S _ ↦ by
       rw [hnc_sub _ G.edgeCut_subset_edgeSet, Finset.card_eq_sum_ones, Finset.sum_filter]
     rw [Finset.sum_congr rfl hstep, Finset.sum_comm]
     refine Finset.sum_congr rfl fun e _ ↦ ?_
     rw [Finset.card_eq_sum_ones, Finset.sum_filter]
   rw [hrhs, Finset.card_eq_sum_ones, Finset.sum_filter, Finset.mul_sum]
   refine Finset.sum_congr rfl fun e _ ↦ ?_
-  obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet e.2
+  obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet e.property
   obtain ⟨Sx, hSxP, hxSx⟩ := hP.exists_mem hxy.left_mem
   obtain ⟨Sy, hSyP, hySy⟩ := hP.exists_mem hxy.right_mem
   have hx_iff : ∀ S ∈ P, x ∈ S ↔ S = Sx := fun S hSP ↦
     ⟨fun hxS ↦ hP.eq_of_mem hSP hSxP hxS hxSx, fun hEq ↦ hEq ▸ hxSx⟩
   have hy_iff : ∀ S ∈ P, y ∈ S ↔ S = Sy := fun S hSP ↦
     ⟨fun hyS ↦ hP.eq_of_mem hSP hSyP hyS hySy, fun hEq ↦ hEq ▸ hySy⟩
-  have hcross_iff : e.1 ∈ G.crossPartitionEdgeSet P ↔ Sx ≠ Sy := by
+  have hcross_iff : e.val ∈ G.crossPartitionEdgeSet P ↔ Sx ≠ Sy := by
     rw [G.mem_crossPartitionEdgeSet_iff_of_isLink hxy]
     exact ⟨fun h hEq ↦ h Sx hSxP ⟨hxSx, hEq ▸ hySy⟩,
       fun hne S hSP ⟨hxS, hyS⟩ ↦ hne ((hx_iff S hSP).mp hxS |>.symm.trans ((hy_iff S hSP).mp hyS))⟩
   by_cases hne : Sx = Sy
-  · have hemp : (Pfin.filter fun S ↦ e.1 ∈ G.edgeCut S) = ∅ := by
+  · have hemp : (Pfin.filter fun S ↦ e.val ∈ G.edgeCut S) = ∅ := by
       refine Finset.filter_eq_empty_iff.mpr fun S hSPfin hcut ↦ ?_
       have hSP : S ∈ P := hP.finite.mem_toFinset.mp hSPfin
       rw [hxy.mem_edgeCut_iff, hx_iff S hSP, hy_iff S hSP, hne] at hcut
       rcases hcut with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> exact h2 h1
     simp [hcross_iff, hne, hemp]
-  · have hpair : (Pfin.filter fun S ↦ e.1 ∈ G.edgeCut S) = {Sx, Sy} := by
+  · have hpair : (Pfin.filter fun S ↦ e.val ∈ G.edgeCut S) = {Sx, Sy} := by
       ext S
       simp only [Finset.mem_filter, Pfin, Set.Finite.mem_toFinset, Finset.mem_insert,
         Finset.mem_singleton]
@@ -701,7 +707,7 @@ private theorem isNowhereZeroFlow_const_of_ncard_vertexSet_le_one [Finite V(G)] 
   refine (o.isNowhereZeroFlow_def _).mpr ⟨(o.isFlow_def _).mpr fun v ↦ ?_, fun _ ↦ hc⟩
   rw [o.boundary_eq_sum]
   have hht : ∀ e : E(G), o.head e = o.tail e := fun e ↦
-    Subtype.ext (hsub (o.head e).2 (o.tail e).2)
+    Subtype.ext (hsub (o.head e).property (o.tail e).property)
   have hfilt : (Finset.univ.filter fun e : E(G) ↦ o.head e = v) =
       Finset.univ.filter fun e : E(G) ↦ o.tail e = v := by
     ext e; simp [hht e]
@@ -736,13 +742,13 @@ theorem exists_isNowhereZeroFlow_fin2_zmod2 [Finite V(G)] [Finite E(G)] (o : G.O
     intro e hf0
     have h0 : φ₀ e = 0 := by simpa [g] using congrFun hf0 0
     have h1 : φ₁ e = 0 := by simpa [g] using congrFun hf0 1
-    have heT₀ : e.1 ∈ T₀ := by
+    have heT₀ : e.val ∈ T₀ := by
       by_contra hnotT₀
-      have hφ₀1 : φ₀ e = 1 := (hφ₀_out e hnotT₀).mpr ⟨e.2, hnotT₀⟩
+      have hφ₀1 : φ₀ e = 1 := (hφ₀_out e hnotT₀).mpr ⟨e.property, hnotT₀⟩
       rw [h0] at hφ₀1
       exact absurd hφ₀1 (by decide)
-    have he_not_T₁ : e.1 ∉ T₁ := disjoint_left.mp hdisj01 heT₀
-    have heU₁ : e.1 ∈ U₁ := ⟨⟨e.2, he_not_T₁⟩, e.2, h0⟩
+    have he_not_T₁ : e.val ∉ T₁ := disjoint_left.mp hdisj01 heT₀
+    have heU₁ : e.val ∈ U₁ := ⟨⟨e.property, he_not_T₁⟩, e.property, h0⟩
     have hφ₁1 : φ₁ e = 1 := (hφ₁_out e he_not_T₁).mpr heU₁
     rw [h1] at hφ₁1
     exact absurd hφ₁1 (by decide)
@@ -914,7 +920,7 @@ private theorem exists_isNowhereZeroFlow_fin3_zmod2_aux :
       · obtain ⟨S, hSne, hSssub, hcut0⟩ := hdisc
         have hSV : S ⊆ V(G) := hSssub.subset
         let S' : Set α := V(G) \ S
-        have hS'ne : S'.Nonempty := nonempty_iff_ne_empty.mpr fun hemp ↦
+        have hS'ne : S'.Nonempty := ne_empty_iff_nonempty.mp fun hemp ↦
           hSssub.ne (Subset.antisymm hSV fun x hxV ↦
             by_contra fun hxS ↦ notMem_empty x (hemp ▸ ⟨hxV, hxS⟩))
         let H₁ := G.induce S
@@ -948,8 +954,8 @@ private theorem exists_isNowhereZeroFlow_fin3_zmod2_aux :
         obtain ⟨f₁, hf₁⟩ := ih _ hlt₁ H₁ (o.restrict (induce_le hSV)) rfl hb₁
         obtain ⟨f₂, hf₂⟩ := ih _ hlt₂ H₂ (o.restrict (induce_le sdiff_subset)) rfl hb₂
         classical
-        let g₁ : E(G) → Fin 3 → ZMod 2 := fun e ↦ if he : e.1 ∈ E(H₁) then f₁ ⟨e.1, he⟩ else 0
-        let g₂ : E(G) → Fin 3 → ZMod 2 := fun e ↦ if he : e.1 ∈ E(H₂) then f₂ ⟨e.1, he⟩ else 0
+        let g₁ : E(G) → Fin 3 → ZMod 2 := fun e ↦ if he : e.val ∈ E(H₁) then f₁ ⟨e.val, he⟩ else 0
+        let g₂ : E(G) → Fin 3 → ZMod 2 := fun e ↦ if he : e.val ∈ E(H₂) then f₂ ⟨e.val, he⟩ else 0
         have hg₁_flow : o.IsFlow g₁ :=
           Orientation.isFlow_extendSubgraph o (induce_le hSV)
             (((o.restrict (induce_le hSV)).isNowhereZeroFlow_def f₁).mp hf₁).1
@@ -957,31 +963,32 @@ private theorem exists_isNowhereZeroFlow_fin3_zmod2_aux :
           Orientation.isFlow_extendSubgraph o (induce_le sdiff_subset)
             (((o.restrict (induce_le sdiff_subset)).isNowhereZeroFlow_def f₂).mp hf₂).1
         refine ⟨g₁ + g₂, (o.isNowhereZeroFlow_def _).mpr ⟨hg₁_flow.add hg₂_flow, fun e ↦ ?_⟩⟩
-        obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet e.2
-        have hnot_cut : e.1 ∉ G.edgeCut S := by simp [hcut0]
+        obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet e.property
+        have hnot_cut : e.val ∉ G.edgeCut S := by simp [hcut0]
         rw [hxy.mem_edgeCut_iff] at hnot_cut
         by_cases hxS : x ∈ S
         · have hyS : y ∈ S := by_contra fun hyS ↦ hnot_cut (.inl ⟨hxS, hyS⟩)
-          have he₁ : e.1 ∈ E(H₁) := ⟨x, y, hxy, hxS, hyS⟩
-          have he₂ : e.1 ∉ E(H₂) := by
+          have he₁ : e.val ∈ E(H₁) := ⟨x, y, hxy, hxS, hyS⟩
+          have he₂ : e.val ∉ E(H₂) := by
             rintro ⟨x', y', hx'y', ⟨_, hx'nS⟩, ⟨_, hy'nS⟩⟩
             rcases hxy.eq_and_eq_or_eq_and_eq hx'y' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
             · exact hx'nS hxS
             · exact hy'nS hxS
           simp [g₁, g₂, he₁, he₂,
-            (((o.restrict (induce_le hSV)).isNowhereZeroFlow_def f₁).mp hf₁).2 ⟨e.1, he₁⟩]
+            (((o.restrict (induce_le hSV)).isNowhereZeroFlow_def f₁).mp hf₁).2 ⟨e.val, he₁⟩]
         · have hy_notS : y ∉ S := fun hyS ↦ hnot_cut (.inr ⟨hyS, hxS⟩)
-          have he₂ : e.1 ∈ E(H₂) := ⟨x, y, hxy, ⟨hxy.left_mem, hxS⟩, ⟨hxy.right_mem, hy_notS⟩⟩
-          have he₁ : e.1 ∉ E(H₁) := by
+          have he₂ : e.val ∈ E(H₂) := ⟨x, y, hxy, ⟨hxy.left_mem, hxS⟩, ⟨hxy.right_mem, hy_notS⟩⟩
+          have he₁ : e.val ∉ E(H₁) := by
             rintro ⟨x', y', hx'y', hx'S, hy'S⟩
             rcases hxy.eq_and_eq_or_eq_and_eq hx'y' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
             · exact hxS hx'S
             · exact hxS hy'S
           simp [g₁, g₂, he₁, he₂,
-            (((o.restrict (induce_le sdiff_subset)).isNowhereZeroFlow_def f₂).mp hf₂).2 ⟨e.1, he₂⟩]
+            (((o.restrict (induce_le sdiff_subset)).isNowhereZeroFlow_def f₂).mp hf₂).2 ⟨e.val,
+                he₂⟩]
       · have hcut_ge_two : ∀ S : Set α, S.Nonempty → S ⊂ V(G) → 2 ≤ (G.edgeCut S).ncard := by
           intro S hSne hSssub
-          have hne_empty : (G.edgeCut S).Nonempty := nonempty_iff_ne_empty.mpr fun h0 ↦
+          have hne_empty : (G.edgeCut S).Nonempty := ne_empty_iff_nonempty.mp fun h0 ↦
             hdisc ⟨S, hSne, hSssub, h0⟩
           have hfin_cut : (G.edgeCut S).Finite :=
             (Set.toFinite E(G)).subset G.edgeCut_subset_edgeSet
@@ -1021,33 +1028,33 @@ private theorem exists_isNowhereZeroFlow_fin3_zmod2_aux :
             Orientation.add_self_eq_zero_of_module_zmod2
           let e₁' : E(G') := ⟨e₁, by rw [edgeSet_contractEdges]; exact ⟨he₁E, he₁₂⟩⟩
           let f : E(G) → Fin 3 → ZMod 2 := fun e ↦
-            if he : e.1 = e₂ then f' e₁'
-            else f' ⟨e.1, by rw [edgeSet_contractEdges]; exact ⟨e.2, he⟩⟩
+            if he : e.val = e₂ then f' e₁'
+            else f' ⟨e.val, by rw [edgeSet_contractEdges]; exact ⟨e.property, he⟩⟩
           have hf_nz : ∀ e : E(G), f e ≠ 0 := fun e ↦ by
-            by_cases he : e.1 = e₂ <;> simp [f, he, hf'_nz]
+            by_cases he : e.val = e₂ <;> simp [f, he, hf'_nz]
           have hf_cut_avoid : ∀ T : Set α, e₂ ∉ G.edgeCut T →
-              (∑ e : E(G) with e.1 ∈ G.edgeCut T, f e) = 0 := by
+              (∑ e : E(G) with e.val ∈ G.edgeCut T, f e) = 0 := by
             intro T he₂T
             obtain ⟨U, hU⟩ := exists_edgeCut_contractEdges_of_disjoint G (C := {e₂})
               (disjoint_singleton_left.mpr he₂T)
             have hsum' := (o'.isFlow_iff_forall_sum_edgeCut_eq_zero_of_add_self_eq_zero hchar f').mp
               hf'_flow U
             rw [← hsum']
-            refine Finset.sum_bij (fun e he ↦ ⟨e.1, by
+            refine Finset.sum_bij (fun e he ↦ ⟨e.val, by
                 rw [edgeSet_contractEdges]
-                exact ⟨e.2, fun h2 ↦ he₂T (h2 ▸ (Finset.mem_filter.mp he).2)⟩⟩)
+                exact ⟨e.property, fun h2 ↦ he₂T (h2 ▸ (Finset.mem_filter.mp he).2)⟩⟩)
               (fun e he ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
               (fun e' he' ↦ ?_) (fun e he ↦ ?_)
             · rw [Finset.mem_filter] at he ⊢
               exact ⟨Finset.mem_univ _, by rw [hU]; exact he.2⟩
             · rw [Finset.mem_filter] at he'
               have hsub : E(G') ⊆ E(G) := by rw [edgeSet_contractEdges]; exact sdiff_subset
-              refine ⟨⟨e'.1, hsub e'.2⟩, Finset.mem_filter.mpr
+              refine ⟨⟨e'.val, hsub e'.property⟩, Finset.mem_filter.mpr
                 ⟨Finset.mem_univ _, by rw [← hU]; exact he'.2⟩, rfl⟩
-            · have he_ne : e.1 ≠ e₂ := fun h2 ↦ he₂T (h2 ▸ (Finset.mem_filter.mp he).2)
+            · have he_ne : e.val ≠ e₂ := fun h2 ↦ he₂T (h2 ▸ (Finset.mem_filter.mp he).2)
               simp [f, he_ne]
-          have hf_cut_S : (∑ e : E(G) with e.1 ∈ G.edgeCut S, f e) = 0 := by
-            have hfilt : (Finset.univ.filter fun e : E(G) ↦ e.1 ∈ G.edgeCut S) =
+          have hf_cut_S : (∑ e : E(G) with e.val ∈ G.edgeCut S, f e) = 0 := by
+            have hfilt : (Finset.univ.filter fun e : E(G) ↦ e.val ∈ G.edgeCut S) =
                 {⟨e₁, he₁E⟩, ⟨e₂, he₂E⟩} := by
               ext e
               simp [hS_eq, Subtype.ext_iff]
@@ -1065,9 +1072,9 @@ private theorem exists_isNowhereZeroFlow_fin3_zmod2_aux :
               rw [G.edgeCut_symmDiff, hS_eq]
               simp [Set.mem_symmDiff, he₂T]
             have hTS0 := hf_cut_avoid (T ∆ S) he₂TS
-            have hsymm_eq : (∑ e : E(G) with e.1 ∈ G.edgeCut (T ∆ S), f e) =
-                (∑ e : E(G) with e.1 ∈ G.edgeCut T, f e) +
-                  ∑ e : E(G) with e.1 ∈ G.edgeCut S, f e := by
+            have hsymm_eq : (∑ e : E(G) with e.val ∈ G.edgeCut (T ∆ S), f e) =
+                (∑ e : E(G) with e.val ∈ G.edgeCut T, f e) +
+                  ∑ e : E(G) with e.val ∈ G.edgeCut S, f e := by
               rw [G.edgeCut_symmDiff]
               exact sum_symmDiff_eq_add_of_add_self_eq_zero hchar f Subtype.val
                 (G.edgeCut T) (G.edgeCut S)
@@ -1124,14 +1131,16 @@ private theorem exists_isNowhereZeroFlow_fin3_zmod2_aux :
           have h0 : φ₀ e = 0 := by simpa [g] using congrFun hf0 0
           have h1 : φ₁ e = 0 := by simpa [g] using congrFun hf0 1
           have h2 : φ₂ e = 0 := by simpa [g] using congrFun hf0 2
-          have heS₀ : e.1 ∈ S_tree 0 := by
+          have heS₀ : e.val ∈ S_tree 0 := by
             by_contra hnot₀
-            exact absurd (h0 ▸ (hφ₀_out e hnot₀).mpr ⟨e.2, hnot₀⟩) (by decide)
-          have heS₁ : e.1 ∈ S_tree 1 := by
+            exact absurd (h0 ▸ (hφ₀_out e hnot₀).mpr ⟨e.property, hnot₀⟩) (by decide)
+          have heS₁ : e.val ∈ S_tree 1 := by
             by_contra hnot₁
-            exact absurd (h1 ▸ (hφ₁_out e hnot₁).mpr ⟨⟨e.2, hnot₁⟩, e.2, h0⟩) (by decide)
-          have he_not_S₂ : e.1 ∉ S_tree 2 := fun heS₂ ↦ hno_triple e.1 ⟨heS₀, heS₁, heS₂⟩
-          exact absurd (h2 ▸ (hφ₂_out e he_not_S₂).mpr ⟨⟨e.2, he_not_S₂⟩, e.2, h0, h1⟩)
+            exact absurd (h1 ▸ (hφ₁_out e hnot₁).mpr ⟨⟨e.property, hnot₁⟩, e.property, h0⟩)
+                (by decide)
+          have he_not_S₂ : e.val ∉ S_tree 2 := fun heS₂ ↦ hno_triple e.val ⟨heS₀, heS₁, heS₂⟩
+          exact absurd (h2 ▸ (hφ₂_out e he_not_S₂).mpr ⟨⟨e.property, he_not_S₂⟩, e.property, h0,
+              h1⟩)
             (by decide)
 
 namespace Orientation
@@ -1254,7 +1263,7 @@ private theorem zmod3_eq_zero_of_neg_cycle :
 private theorem sum_inc_completeFour {M : Type*} [AddCommMonoid M]
     (G : Graph (Fin 4) (Sym2 (Fin 4))) (hG : G = Graph.ofSimpleGraph ⊤)
     [Fintype E(G)] [DecidableRel G.Inc] (v : Fin 4) (g : E(G) → M) :
-    (∑ e : E(G) with G.Inc e.1 v, g e) =
+    (∑ e : E(G) with G.Inc e.val v, g e) =
       ∑ j : Fin 3,
         g ⟨s(v, completeFourNbrs v j), by subst hG; simp [(completeFourNbrs_ne v j).symm]⟩ := by
   subst hG
@@ -1353,10 +1362,10 @@ theorem completeFour_bridgeless_not_isIntKFlow_three_and_isIntKFlow_four :
         valSym s(v, completeFourNbrs v 2) i = 0 := by decide
   refine ⟨hnb, hcut0, fun o ↦ ⟨?_, o.exists_isIntKFlow_eight hnb, ?_⟩⟩
   · let _ := Fintype.ofFinite E(G); classical
-    let f : E(G) → Fin 2 → ZMod 2 := fun e ↦ valSym e.1
+    let f : E(G) → Fin 2 → ZMod 2 := fun e ↦ valSym e.val
     have hf : o.IsNowhereZeroFlow f := by
       rw [o.isNowhereZeroFlow_iff_of_loopless]
-      refine ⟨fun e ↦ hval_nz e.1, fun ⟨v, _⟩ ↦ ?_⟩
+      refine ⟨fun e ↦ hval_nz e.val, fun ⟨v, _⟩ ↦ ?_⟩
       rw [sum_inc_completeFour G rfl v f, Fin.sum_univ_three]
       ext i
       simpa only [Pi.add_apply, Pi.zero_apply] using hval_sum v i
@@ -1375,7 +1384,7 @@ theorem completeFour_bridgeless_not_isIntKFlow_three_and_isIntKFlow_four :
         ⟨s(v, completeFourNbrs v j), by simp [G, (completeFourNbrs_ne v j).symm]⟩
       let outv : Fin 3 → ZMod 3 := fun j ↦ o.outwardVal f ⟨v, trivial⟩ (ej j)
       have hout_nz : ∀ j : Fin 3, outv j ≠ 0 := fun j ↦ by
-        have hinc : G.Inc (ej j).1 v :=
+        have hinc : G.Inc (ej j).val v :=
           ⟨completeFourNbrs v j, by simp [G, ej, (completeFourNbrs_ne v j).symm]⟩
         exact (o.outwardVal_ne_zero_iff f (v := ⟨v, trivial⟩) hinc).mpr (hf_nz (ej j))
       have hk := hkirch ⟨v, trivial⟩
@@ -1394,7 +1403,7 @@ theorem completeFour_bridgeless_not_isIntKFlow_three_and_isIntKFlow_four :
       intro u w huw
       let e : E(G) := ⟨s(u, w), by simp [G, huw]⟩
       have he_swap : e = ⟨s(w, u), by simp [G, huw.symm]⟩ := Subtype.ext Sym2.eq_swap
-      have hlink_e : G.IsLink e.1 u w := by simp [G, e, huw]
+      have hlink_e : G.IsLink e.val u w := by simp [G, e, huw]
       have hcol_u : col u = o.outwardVal f ⟨u, trivial⟩ e := (hcol u w huw.symm).symm
       have hcol_w : col w = o.outwardVal f ⟨w, trivial⟩ e := by
         rw [he_swap]; exact (hcol w u huw).symm

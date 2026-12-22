@@ -3,6 +3,7 @@ module
 public import Mathlib.GroupTheory.Focal
 public import TauCeti.GroupTheory.Abelianization.Basic
 public import TauCeti.GroupTheory.Abelianization.Conjugation
+public import TauCeti.GroupTheory.Abelianization.Transfer
 public import TauCeti.GroupTheory.Perm.FinThree.Basic
 public import TauCeti.GroupTheory.Transfer.Basic
 
@@ -11,25 +12,21 @@ import Mathlib.GroupTheory.Abelianization.Finite
 /-!
 # The Abelianized Transfer (Verlagerung) and Coprime-Index Splitting
 
-For a subgroup `H ≤ G` of finite index, applying the group-theoretic transfer construction
-`MonoidHom.transfer` to the canonical abelianization projection `Abelianization.of : H →* Hᵃᵇ`
-into the commutative group `Abelianization H` yields a homomorphism `G →* Abelianization H`, which
-factors uniquely through `Abelianization G` to define the classical *Verlagerung* (abelianized
-transfer) `Abelianization.transfer H : Abelianization G →* Abelianization H`.
+For a subgroup `H ≤ G` of finite index, `Group.Abelianization.transfer H : Group.Abelianization G
+→* Group.Abelianization H` (from `TauCeti.GroupTheory.Abelianization.Transfer`) is the classical
+*Verlagerung* (abelianized transfer).
 
-This module develops the functoriality, tower transitivity, orbit-product and central-power
-evaluations, and invertible-index direct-product splittings of `Abelianization.transfer`:
+This module develops additional functoriality, orbit-product and central-power evaluations, and
+invertible-index direct-product splittings of `Group.Abelianization.transfer`:
 
 ## Main declarations
 
-- `Abelianization.transfer`, `Abelianization.transfer_def`, `Abelianization.transfer_of`,
-  `Abelianization.transfer_comp_of`: the abelianized transfer `Gᵃᵇ →* Hᵃᵇ` for a finite-index
-  subgroup `H ≤ G`.
+- `Abelianization.transfer_comp_of`: precomposing `Group.Abelianization.transfer H` with
+  `Group.Abelianization.of`.
 - `Abelianization.map_top_subtype_comp_transfer`, `Abelianization.transfer_comp_map_top_subtype`,
   `Abelianization.topSubtypeMulEquiv`, `Abelianization.map_equivMapOfInjective_comp_transfer`,
-  `Abelianization.transfer_map_of_mulEquiv`, `Abelianization.map_subgroupOfEquivOfLe_comp_transfer`:
-  self-transfer on `⊤`, compatibility with ambient group isomorphisms `e : G ≃* G'`, and
-  transitivity along finite-index subgroup towers `K ≤ H ≤ G`.
+  `Abelianization.transfer_map_of_mulEquiv`: self-transfer on `⊤` and compatibility with ambient
+  group isomorphisms `e : G ≃* G'`.
 - `Abelianization.transfer_of_coe_eq_prod_smul`,
   `Abelianization.transfer_map_subtype_eq_pow_of_fixed`,
   `Abelianization.pow_index_mem_of_mem_center`, `Abelianization.transfer_of_mem_center`,
@@ -65,43 +62,26 @@ open scoped commutatorElement
 
 namespace Abelianization
 
-/-! ### 1. Definition and Basic API of the Abelianized Transfer -/
+open Group.Abelianization (transfer transfer_of)
+
+/-! ### 1. Basic Composition Identity -/
 
 section Defs
 
 variable {G : Type*} [Group G] (H : Subgroup G)
 
-/-- The **abelianized transfer** (or *Verlagerung*) `Gᵃᵇ →* Hᵃᵇ` associated to a subgroup `H ≤ G`
-of finite index, obtained by descending the transfer of `Abelianization.of : H →* Abelianization H`
-across `Abelianization.of : G →* Abelianization G`. -/
-noncomputable def transfer [H.FiniteIndex] : Group.Abelianization G →* Group.Abelianization H :=
-  Group.Abelianization.lift (Group.Abelianization.of : H →* Group.Abelianization H).transfer
-
-/-- Definitional unfolding of `Abelianization.transfer`. -/
-theorem transfer_def [H.FiniteIndex] :
-    transfer H =
-      Group.Abelianization.lift (Group.Abelianization.of : H →* Group.Abelianization H).transfer :=
-  rfl
-
-/-- Evaluating `Abelianization.transfer H` on a class `of g` recovers
-`(of : H →* Abelianization H).transfer g`. -/
-@[simp, grind =]
-theorem transfer_of [H.FiniteIndex] (g : G) :
-    transfer H (Group.Abelianization.of g)
-      = (Group.Abelianization.of : H →* Group.Abelianization H).transfer g :=
-  rfl
-
-/-- Precomposing `Abelianization.transfer H` with `Abelianization.of` yields
+/-- Precomposing `Group.Abelianization.transfer H` with `Group.Abelianization.of` yields
 `(of : H →* Abelianization H).transfer`. -/
 @[simp]
 theorem transfer_comp_of [H.FiniteIndex] :
     (transfer H).comp (Group.Abelianization.of : G →* Group.Abelianization G) =
-      (Group.Abelianization.of : H →* Group.Abelianization H).transfer :=
-  rfl
+      (Group.Abelianization.of : H →* Group.Abelianization H).transfer := by
+  ext g
+  exact transfer_of H g
 
 end Defs
 
-/-! ### 2. Self-Transfer, Isomorphism Invariance, and Tower Transitivity -/
+/-! ### 2. Self-Transfer and Isomorphism Invariance -/
 
 section FunctorialityAndTower
 
@@ -133,8 +113,9 @@ theorem topSubtypeMulEquiv_symm_of (g : G) :
       Subgroup.mem_top g⟩ :=
   rfl
 
-/-- On the improper subgroup `⊤ ≤ G`, `Abelianization.transfer ⊤` followed by the inclusion map
-`Abelianization.map (⊤ : Subgroup G).subtype` is the identity on `Abelianization G`. -/
+/-- On the improper subgroup `⊤ ≤ G`, `Group.Abelianization.transfer ⊤` followed by the inclusion
+map `Group.Abelianization.map (⊤ : Subgroup G).subtype` is the identity on
+`Group.Abelianization G`. -/
 theorem map_top_subtype_comp_transfer :
     (Group.Abelianization.map (⊤ : Subgroup G).subtype).comp (transfer (⊤ : Subgroup G)) =
       MonoidHom.id (Group.Abelianization G) := by
@@ -151,9 +132,9 @@ theorem map_top_subtype_comp_transfer :
   rw [transfer_of, h1]
   simp
 
-/-- On the improper subgroup `⊤ ≤ G`, precomposing `Abelianization.transfer ⊤` with
-`Abelianization.map (⊤ : Subgroup G).subtype` is the identity on
-`Abelianization (⊤ : Subgroup G)`. -/
+/-- On the improper subgroup `⊤ ≤ G`, precomposing `Group.Abelianization.transfer ⊤` with
+`Group.Abelianization.map (⊤ : Subgroup G).subtype` is the identity on
+`Group.Abelianization (⊤ : Subgroup G)`. -/
 @[simp]
 theorem transfer_comp_map_top_subtype :
     (transfer (⊤ : Subgroup G)).comp (Group.Abelianization.map (⊤ : Subgroup G).subtype) =
@@ -170,14 +151,14 @@ theorem transfer_comp_map_top_subtype :
 abelianized transfer commutes with the induced isomorphisms on `Gᵃᵇ` and `Hᵃᵇ`. -/
 theorem map_equivMapOfInjective_comp_transfer (H : Subgroup G) [H.FiniteIndex]
     {G' : Type*} [Group G'] (e : G ≃* G') :
-    have := H.finiteIndex_of_map_eq (e : G →* G') e.surjective rfl
+    have := Subgroup.FiniteIndex.map_of_surjective (f := (e : G →* G')) H e.surjective
     (Group.Abelianization.map (H.equivMapOfInjective (e : G →* G')
       e.injective).toMonoidHom).comp (transfer H) =
       (transfer (H.map (e : G →* G'))).comp (Group.Abelianization.map (e : G →* G')) := by
-  have := H.finiteIndex_of_map_eq (e : G →* G') e.surjective rfl
+  have := Subgroup.FiniteIndex.map_of_surjective (f := (e : G →* G')) H e.surjective
   apply Group.Abelianization.hom_ext
   ext g
-  simp only [MonoidHom.comp_apply, transfer_of]
+  simp only [MonoidHom.comp_apply, Group.Abelianization.map_of, transfer_of]
   let eH : H ≃* H.map (e : G →* G') := H.equivMapOfInjective (e : G →* G') e.injective
   have heq := MonoidHom.transfer_apply_of_mulEquiv
     ((Group.Abelianization.map eH.toMonoidHom).comp
@@ -191,7 +172,8 @@ theorem map_equivMapOfInjective_comp_transfer (H : Subgroup G) [H.FiniteIndex]
 isomorphism `e : G ≃* G'` carrying `H` onto `H'`. -/
 theorem transfer_map_of_mulEquiv {H : Subgroup G} [H.FiniteIndex] {G' : Type*} [Group G']
     (e : G ≃* G') {H' : Subgroup G'} (he : H.map (e : G →* G') = H') (x : Group.Abelianization G) :
-    have := H.finiteIndex_of_map_eq (e : G →* G') e.surjective he
+    have : H'.FiniteIndex :=
+      he ▸ Subgroup.FiniteIndex.map_of_surjective (f := (e : G →* G')) H e.surjective
     transfer H' (Group.Abelianization.map (e : G →* G') x) =
       Group.Abelianization.map ((H.equivMapOfInjective (e : G →* G') e.injective).trans
         (MulEquiv.subgroupCongr he)).toMonoidHom (transfer H x) := by
@@ -204,35 +186,6 @@ theorem transfer_map_of_mulEquiv {H : Subgroup G} [H.FiniteIndex] {G' : Type*} [
     rfl
   rw [hcongr]
   exact h
-
-/-- **Tower transitivity of the abelianized transfer**: for subgroups `K ≤ H ≤ G` with `K` of
-finite index in `G`, `H` has finite index in `G`, `K.subgroupOf H` has finite index in `H`, and
-composing `V_{G, H}` with `V_{H, K.subgroupOf H}` and the canonical isomorphism
-`K.subgroupOf H ≃* K` recovers `V_{G, K}`. -/
-theorem map_subgroupOfEquivOfLe_comp_transfer {H K : Subgroup G} (hKH : K ≤ H) [K.FiniteIndex] :
-    have := Subgroup.finiteIndex_of_le hKH
-    (Group.Abelianization.map (Subgroup.subgroupOfEquivOfLe hKH).toMonoidHom).comp
-        ((transfer (K.subgroupOf H)).comp (transfer H)) =
-      transfer K := by
-  have := Subgroup.finiteIndex_of_le hKH
-  apply Group.Abelianization.hom_ext
-  ext g
-  simp only [MonoidHom.comp_apply]
-  let iKH : K.subgroupOf H →* K := (Subgroup.subgroupOfEquivOfLe hKH : K.subgroupOf H →* K)
-  have htr : MonoidHom.transfer
-      (MonoidHom.transfer ((Group.Abelianization.of : K →* Group.Abelianization K).comp iKH)) =
-      (Group.Abelianization.of : K →* Group.Abelianization K).transfer :=
-    MonoidHom.transfer_transfer hKH _
-  have hcomp : (Group.Abelianization.of : K →* Group.Abelianization K).comp iKH =
-    (Group.Abelianization.map iKH).comp Group.Abelianization.of := by ext x; rfl
-  rw [transfer_of K g, ← DFunLike.congr_fun htr g, hcomp, MonoidHom.transfer_comp]
-  have hinner :
-      (Group.Abelianization.of :
-        K.subgroupOf H →* Group.Abelianization (K.subgroupOf H)).transfer =
-      (transfer (K.subgroupOf H)).comp
-        (Group.Abelianization.of : H →* Group.Abelianization H) := by ext x; rfl
-  rw [hinner, ← MonoidHom.comp_assoc, MonoidHom.transfer_comp]
-  rfl
 
 end FunctorialityAndTower
 
@@ -252,9 +205,8 @@ theorem transfer_of_coe_eq_prod_smul (N : Subgroup G) [N.Normal] [N.FiniteIndex]
     (fun q : G ⧸ N ↦ q.out)
     ⟨fun q₁ q₂ hq ↦ by simpa using hq, fun q ↦ ⟨q, QuotientGroup.out_eq' q⟩⟩
     (n : G) id (fun q ↦ by
-      simp [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff (n : G)).mpr n.2])
-  change (Group.Abelianization.of : N →* Group.Abelianization N).transfer (n : G) = _
-  rw [h1]
+      simp [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff (n : G)).mpr n.property])
+  rw [transfer_of, h1]
   refine Fintype.prod_equiv (Equiv.inv (G ⧸ N)) _
     (fun q : G ⧸ N ↦ q • Group.Abelianization.of n) fun q ↦ ?_
   have hq : (q⁻¹ : G ⧸ N) = QuotientGroup.mk (q.out)⁻¹ := by simp
@@ -286,7 +238,7 @@ theorem transfer_of_mem_center (H : Subgroup G) [H.FiniteIndex] {g : G}
     (hg : g ∈ Subgroup.center G) :
     transfer H (Group.Abelianization.of g) =
       Group.Abelianization.of ⟨g ^ H.index, pow_index_mem_of_mem_center H hg⟩ := by
-  change (Group.Abelianization.of : H →* Group.Abelianization H).transfer g = _
+  rw [transfer_of]
   exact (Group.Abelianization.of : H →* Group.Abelianization H).transfer_eq_pow g fun k g₀ _ ↦ by
     rw [mul_assoc, ← Subgroup.mem_center_iff.mp (Subgroup.pow_mem _ hg k) g₀, inv_mul_cancel_left]
 
@@ -304,7 +256,7 @@ theorem transfer_map_subtype_of_le_center {H : Subgroup G} [H.FiniteIndex]
     transfer H (Group.Abelianization.map H.subtype u) = u ^ H.index := by
   obtain ⟨h, rfl⟩ : ∃ h : H, Group.Abelianization.of h = u := QuotientGroup.mk'_surjective _ u
   rw [Group.Abelianization.map_of, Subgroup.coe_subtype]
-  exact transfer_of_coe_of_mem_center H (hH h.2)
+  exact transfer_of_coe_of_mem_center H (hH h.property)
 
 /-- Whenever `H.focalSubgroup ≤ ⁅H, H⁆` (for instance when `H ⊓ commutator G ≤ ⁅H, H⁆`), the
 abelianized transfer acts on `Hᵃᵇ` as the `H.index`-th power map `u ↦ u ^ H.index`. -/
@@ -346,7 +298,7 @@ theorem transfer_comp_map_subtype_of_comm {G : Type*} [CommGroup G] (H : Subgrou
   apply Group.Abelianization.hom_ext
   ext h
   simp only [MonoidHom.comp_apply, powMonoidHom_apply]
-  exact transfer_of_coe_of_mem_center H (Subgroup.mem_center_iff.mpr fun g ↦ mul_comm g h.1)
+  exact transfer_of_coe_of_mem_center H (Subgroup.mem_center_iff.mpr fun g ↦ mul_comm g h.val)
 
 /-- **Commutative restriction-transfer formula**: when `G` is a commutative group and `H ≤ G` has
 finite index, `(map H.subtype).comp (transfer H)` is the `H.index`-th power endomorphism
@@ -500,7 +452,7 @@ noncomputable def transferSplittingMulEquiv (H : Subgroup G) [H.FiniteIndex]
   toFun x := (transferRetraction H hbij x,
     ⟨x * (Group.Abelianization.map H.subtype (transferRetraction H hbij x))⁻¹,
       mul_inv_map_subtype_transferRetraction_mem_ker H hpow hbij x⟩)
-  invFun uk := Group.Abelianization.map H.subtype uk.1 * uk.2.1
+  invFun uk := Group.Abelianization.map H.subtype uk.1 * uk.2.val
   left_inv x := by
     dsimp only
     rw [mul_comm (Group.Abelianization.map H.subtype _), inv_mul_cancel_right]
@@ -579,7 +531,7 @@ theorem transferSplittingMulEquiv_symm_apply (H : Subgroup G) [H.FiniteIndex]
       (powMonoidHom H.index : Group.Abelianization H →* Group.Abelianization H))
     (u : Group.Abelianization H) (k : ↥(transfer H).ker) :
     (transferSplittingMulEquiv H hpow hbij).symm (u, k) = Group.Abelianization.map H.subtype u *
-      k.1 :=
+      k.val :=
   rfl
 
 /-- Specialization of `Abelianization.transferSplittingMulEquiv` to a central finite-index subgroup

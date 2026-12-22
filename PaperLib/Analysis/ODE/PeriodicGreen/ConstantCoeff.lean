@@ -44,6 +44,11 @@ with sharpness witnesses at `ξ = π / ω` and `ξ = 2π / ω`.
   `ODE.not_isPeriodicNonresonant_const_zero_two_pi_div`,
   `ODE.not_isPeriodicNonresonant_const_zero_two_mul_pi_div`: sharpness witnesses at `ξ = π / ω`,
   sign change on `(π / ω, 2π / ω)`, and periodic resonances at `ξ = 2kπ / ω` (`1 ≤ k`).
+
+## References
+
+* Xiaoxiao Cui, Yonghui Xia, *Second-order differential equation with indefinite and repulsive
+  singularities*, arXiv:2204.03908 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

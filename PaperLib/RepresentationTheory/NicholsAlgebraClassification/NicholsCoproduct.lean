@@ -898,7 +898,7 @@ private theorem tensor_eq_zero_of_separating {M : Type*} [Ring M] [Algebra K M]
       simpa [map_sum, map_smul, TensorProduct.map_tmul, TensorProduct.lid_tmul, smul_eq_mul,
         mul_comm] using hfg
     exact Fintype.linearIndependent_iff.mp (b.linearIndependent.comp Subtype.val
-      Subtype.val_injective) (fun a : s₁ ↦ g (y a.1))
+      Subtype.val_injective) (fun a : s₁ ↦ g (y a.val))
       (by simpa only [Function.comp_apply] using
         (Finset.sum_coe_sort s₁ (fun a ↦ g (y a) • b a)).trans hxg) ⟨i', hi'⟩
   by_cases hi : i ∈ s₁
@@ -909,9 +909,9 @@ private theorem tensor_eq_zero_of_separating {M : Type*} [Ring M] [Algebra K M]
         (f : Module.Basis.ofVectorSpaceIndex K M → (Module.Basis.ofVectorSpaceIndex K M →₀ K)),
         (∑ a ∈ s, f a) j = ∑ a ∈ s, f a j := fun s f ↦ by
       induction s using Finset.cons_induction <;> simp [*]
-    rw [map_sum, hfs, map_zero, Finsupp.zero_apply] at hcoeff
-    simp only [map_smul, b.repr_self, Finsupp.smul_apply, smul_eq_mul, Finsupp.single_apply,
-      mul_ite, mul_one, mul_zero, Finset.sum_ite_eq'] at hcoeff
+    rw [map_sum, hfs, map_zero, zero_apply] at hcoeff
+    simp only [map_smul, b.repr_self, smul_apply, smul_eq_mul, Finsupp.single_apply,
+      mul_ite, mul_one, mul_zero, Finset.sum_ite_eq] at hcoeff
     by_cases hj : j ∈ s₂
     · simp only [hj, ↓reduceIte] at hcoeff; exact hcoeff
     · exact Finsupp.notMem_support_iff.mp fun hmem ↦ hj (Finset.mem_image_of_mem Prod.snd hmem)

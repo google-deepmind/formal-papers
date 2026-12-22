@@ -70,6 +70,11 @@ integer and rational singleton witnesses on $\mathbb{R}$.
   `TopologicalSpace.isSigmaDiscreteSetFamily_singleton_rat_real`,
   `TopologicalSpace.not_isDiscreteSetFamily_singleton_rat_real`: concrete discrete and
   non-discrete $\sigma$-discrete singleton collections on $\mathbb{R}$.
+
+## References
+
+* Eva Kopecká, Luděk Zajíček, *The Fréchet derivative is in the first Baire class*,
+  arXiv:2608.02233 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,13 +94,13 @@ variable {X : Type*} [TopologicalSpace X]
 if the index type `ι` decomposes into countably many subsets `B n` (`n : ℕ`) on each of which the
 restricted family `fun i : B n ↦ A i.1` is discrete in $X$. -/
 def IsSigmaDiscreteFamily {ι : Type*} (A : ι → Set X) : Prop :=
-  ∃ B : ℕ → Set ι, (⋃ n : ℕ, B n) = Set.univ ∧ ∀ n : ℕ, IsDiscreteFamily (fun i : B n ↦ A i.1)
+  ∃ B : ℕ → Set ι, (⋃ n : ℕ, B n) = Set.univ ∧ ∀ n : ℕ, IsDiscreteFamily (fun i : B n ↦ A i.val)
 
 /-- Definitional unfolding of `TopologicalSpace.IsSigmaDiscreteFamily`. -/
 theorem isSigmaDiscreteFamily_def {ι : Type*} (A : ι → Set X) :
     IsSigmaDiscreteFamily A =
       (∃ B : ℕ → Set ι, (⋃ n : ℕ, B n) = Set.univ ∧
-        ∀ n : ℕ, IsDiscreteFamily (fun i : B n ↦ A i.1)) := by
+        ∀ n : ℕ, IsDiscreteFamily (fun i : B n ↦ A i.val)) := by
   rfl
 
 /-- Characterization of `TopologicalSpace.IsSigmaDiscreteFamily`. -/
@@ -103,7 +108,7 @@ theorem isSigmaDiscreteFamily_def {ι : Type*} (A : ι → Set X) :
 theorem isSigmaDiscreteFamily_iff {ι : Type*} {A : ι → Set X} :
     IsSigmaDiscreteFamily A ↔
       ∃ B : ℕ → Set ι, (⋃ n : ℕ, B n) = Set.univ ∧
-        ∀ n : ℕ, IsDiscreteFamily (fun i : B n ↦ A i.1) := by
+        ∀ n : ℕ, IsDiscreteFamily (fun i : B n ↦ A i.val) := by
   rfl
 
 /-- Every discrete indexed family is $\sigma$-discrete. -/
@@ -116,7 +121,7 @@ theorem IsDiscreteFamily.isSigmaDiscreteFamily {ι : Type*} {A : ι → Set X}
 theorem IsSigmaDiscreteFamily.mono {ι : Type*} {A A' : ι → Set X}
     (hAA' : ∀ i, A' i ⊆ A i) (hA : IsSigmaDiscreteFamily A) : IsSigmaDiscreteFamily A' := by
   obtain ⟨B, hcov, hdisc⟩ := hA
-  exact ⟨B, hcov, fun n ↦ (hdisc n).mono fun i ↦ hAA' i.1⟩
+  exact ⟨B, hcov, fun n ↦ (hdisc n).mono fun i ↦ hAA' i.val⟩
 
 /-- A collection `ℱ : Set (Set X)` of subsets of a topological space $X$ is *discrete* if every
 point $x \in X$ has an open neighborhood `V` meeting at most one member of `ℱ`. -/
@@ -142,7 +147,7 @@ theorem isDiscreteSetFamily_iff_isDiscreteFamily_coe {ℱ : Set (Set X)} :
     IsDiscreteSetFamily ℱ ↔ IsDiscreteFamily ((↑) : ℱ → Set X) := by
   refine ⟨fun h x ↦ ?_, fun h x ↦ ?_⟩
   · obtain ⟨V, hVo, hxV, hsub⟩ := h x
-    exact ⟨V, hVo, hxV, fun i hi j hj ↦ Subtype.ext (hsub ⟨i.2, hi⟩ ⟨j.2, hj⟩)⟩
+    exact ⟨V, hVo, hxV, fun i hi j hj ↦ Subtype.ext (hsub ⟨i.property, hi⟩ ⟨j.property, hj⟩)⟩
   · obtain ⟨V, hVo, hxV, hsub⟩ := h x
     exact ⟨V, hVo, hxV, fun F₁ h₁ F₂ h₂ ↦
       congrArg Subtype.val (@hsub ⟨F₁, h₁.1⟩ h₁.2 ⟨F₂, h₂.1⟩ h₂.2)⟩
@@ -186,7 +191,7 @@ theorem IsDiscreteSetFamily.pairwiseDisjoint {ℱ : Set (Set X)} (hℱ : IsDiscr
 theorem IsDiscreteSetFamily.image_closure {ℱ : Set (Set X)} (hℱ : IsDiscreteSetFamily ℱ) :
     IsDiscreteSetFamily (_root_.closure '' ℱ) := by
   have hcoe := (isDiscreteSetFamily_iff_isDiscreteFamily_coe.mp hℱ).closure
-  have hrange : _root_.closure '' ℱ = Set.range (fun F : ℱ ↦ _root_.closure F.1) := by
+  have hrange : _root_.closure '' ℱ = Set.range (fun F : ℱ ↦ _root_.closure F.val) := by
     ext A
     simp only [mem_image, mem_range, Subtype.exists, exists_prop]
   rw [hrange]
@@ -206,11 +211,11 @@ a discrete collection in the subspace `M`. -/
 theorem IsDiscreteSetFamily.image_preimage_subtypeVal {ℱ : Set (Set X)}
     (hℱ : IsDiscreteSetFamily ℱ) (M : Set X) :
     IsDiscreteSetFamily (((Subtype.val : M → X) ⁻¹' ·) '' ℱ) := fun x ↦ by
-  obtain ⟨V, hVo, hxV, hsub⟩ := hℱ x.1
-  refine ⟨Subtype.val ⁻¹' V, hVo.preimage continuous_subtype_val, hxV, ?_⟩
+  obtain ⟨V, hVo, hxV, hsub⟩ := hℱ x.val
+  refine ⟨Subtype.val ⁻¹' V, hVo.preimage continuous_subtypeVal, hxV, ?_⟩
   rintro _ ⟨⟨F₁, hF₁, rfl⟩, y₁, hy₁V, hy₁F⟩ _ ⟨⟨F₂, hF₂, rfl⟩, y₂, hy₂V, hy₂F⟩
   exact congrArg ((Subtype.val : M → X) ⁻¹' ·)
-    (hsub ⟨hF₁, y₁.1, hy₁V, hy₁F⟩ ⟨hF₂, y₂.1, hy₂V, hy₂F⟩)
+    (hsub ⟨hF₁, y₁.val, hy₁V, hy₁F⟩ ⟨hF₂, y₂.val, hy₂V, hy₂F⟩)
 
 /-- Removing a subset `S : Set X` from every member of a discrete collection preserves
 `TopologicalSpace.IsDiscreteSetFamily`. -/
@@ -225,7 +230,8 @@ theorem IsDiscreteSetFamily.image_diff {ℱ : Set (Set X)} (hℱ : IsDiscreteSet
 theorem IsDiscreteSetFamily.isClosed_sUnion {ℱ : Set (Set X)} (hℱ : IsDiscreteSetFamily ℱ)
     (hc : ∀ F ∈ ℱ, IsClosed F) : IsClosed (⋃₀ ℱ) := by
   rw [sUnion_eq_iUnion]
-  exact (isDiscreteSetFamily_iff_isDiscreteFamily_coe.mp hℱ).isClosed_iUnion fun F ↦ hc F.1 F.2
+  exact (isDiscreteSetFamily_iff_isDiscreteFamily_coe.mp hℱ).isClosed_iUnion fun F ↦ hc F.val
+      F.property
 
 /-- A collection `ℱ : Set (Set X)` of subsets of a topological space $X$ is *$\sigma$-discrete* if
 it is a countable union `⋃ n : ℕ, B n` of discrete collections `B n` in $X$. -/
@@ -255,7 +261,7 @@ $\sigma$-discrete collection in $X$. -/
 theorem IsSigmaDiscreteFamily.isSigmaDiscreteSetFamily_range {ι : Type*} {A : ι → Set X}
     (hA : IsSigmaDiscreteFamily A) : IsSigmaDiscreteSetFamily (Set.range A) := by
   obtain ⟨B, hcov, hdisc⟩ := hA
-  refine ⟨fun n ↦ Set.range (fun i : B n ↦ A i.1), ?_,
+  refine ⟨fun n ↦ Set.range (fun i : B n ↦ A i.val), ?_,
     fun n ↦ (hdisc n).isDiscreteSetFamily_range⟩
   ext F
   simp only [mem_range, mem_iUnion, Subtype.exists]
@@ -385,8 +391,8 @@ theorem IsDiscreteSetFamily.isBoldfaceSigma0_two_sUnion {X : Type*} [Topological
     {ℱ : Set (Set X)} (hℱ : IsDiscreteSetFamily ℱ)
     (hF : ∀ F ∈ ℱ, PaperLib.Descriptive.IsBoldfaceSigma0 2 F) :
     PaperLib.Descriptive.IsBoldfaceSigma0 2 (⋃₀ ℱ) := by
-  have hF' : ∀ F : ℱ, ∃ C : ℕ → Set X, (∀ k : ℕ, IsClosed (C k)) ∧ F.1 = ⋃ k : ℕ, C k :=
-    fun F ↦ PaperLib.Descriptive.isBoldfaceSigma0_two_iff_exists_isClosed.mp (hF F.1 F.2)
+  have hF' : ∀ F : ℱ, ∃ C : ℕ → Set X, (∀ k : ℕ, IsClosed (C k)) ∧ F.val = ⋃ k : ℕ, C k :=
+    fun F ↦ PaperLib.Descriptive.isBoldfaceSigma0_two_iff_exists_isClosed.mp (hF F.val F.property)
   choose C hC_closed hC_eq using hF'
   have hℱ_coe : IsDiscreteFamily ((↑) : ℱ → Set X) :=
     isDiscreteSetFamily_iff_isDiscreteFamily_coe.mp hℱ
@@ -430,21 +436,21 @@ theorem IsDiscreteSetFamily.isGδ_sUnion {X : Type*} [TopologicalSpace X] [Pseud
   classical
   have hℱ_coe : IsDiscreteFamily ((↑) : ℱ → Set X) :=
     isDiscreteSetFamily_iff_isDiscreteFamily_coe.mp hℱ
-  have hcl : IsDiscreteFamily (fun F : ℱ ↦ _root_.closure F.1) := hℱ_coe.closure
-  have hcl_disj : Pairwise (Disjoint on (fun F : ℱ ↦ _root_.closure F.1)) := hcl.pairwise_disjoint
-  let K : Set X := ⋃ F : ℱ, _root_.closure F.1
+  have hcl : IsDiscreteFamily (fun F : ℱ ↦ _root_.closure F.val) := hℱ_coe.closure
+  have hcl_disj : Pairwise (Disjoint on (fun F : ℱ ↦ _root_.closure F.val)) := hcl.pairwise_disjoint
+  let K : Set X := ⋃ F : ℱ, _root_.closure F.val
   have hK_closed : IsClosed K := hcl.isClosed_iUnion fun _ ↦ isClosed_closure
-  let R : ℱ → Set X := fun F ↦ ⋃ G : {G : ℱ // G ≠ F}, _root_.closure G.1.1
+  let R : ℱ → Set X := fun F ↦ ⋃ G : {G : ℱ // G ≠ F}, _root_.closure G.val.val
   have hR_closed : ∀ F : ℱ, IsClosed (R F) := fun F ↦
     (hcl.comp_injective Subtype.val_injective).isClosed_iUnion fun _ ↦ isClosed_closure
-  have hR_disj : ∀ F : ℱ, Disjoint (_root_.closure F.1) (R F) := by
+  have hR_disj : ∀ F : ℱ, Disjoint (_root_.closure F.val) (R F) := by
     intro F
     rw [Set.disjoint_left]
     intro x hxF hxR
     obtain ⟨⟨G, hGF⟩, hxG⟩ := mem_iUnion.mp hxR
     exact Set.disjoint_left.mp (hcl_disj hGF.symm) hxF hxG
-  have hU_ex : ∀ F : ℱ, ∃ U : ℕ → Set X, (∀ n, IsOpen (U n)) ∧ F.1 = ⋂ n, U n :=
-    fun F ↦ (hG F.1 F.2).eq_iInter_nat
+  have hU_ex : ∀ F : ℱ, ∃ U : ℕ → Set X, (∀ n, IsOpen (U n)) ∧ F.val = ⋂ n, U n :=
+    fun F ↦ (hG F.val F.property).eq_iInter_nat
   choose U hU_open hU_eq using hU_ex
   let W : ℱ → ℕ → Set X := fun F n ↦ U F n \ R F
   have hW_open : ∀ F n, IsOpen (W F n) := fun F n ↦ (hU_open F n).sdiff (hR_closed F)
@@ -567,10 +573,11 @@ theorem exists_isSigmaDiscreteSetFamily_isOpen_refinement {X : Type*} [PseudoEMe
       (∀ V ∈ 𝒱, IsOpen V) ∧
       (∀ V ∈ 𝒱, ∃ U ∈ 𝒰, V ⊆ U) ∧
       ⋃₀ 𝒱 = Set.univ := by
-  have hcov' : (⋃ u : 𝒰, u.1) = Set.univ := by
+  have hcov' : (⋃ u : 𝒰, u.val) = Set.univ := by
     rwa [← sUnion_eq_iUnion]
   obtain ⟨D, hD_open, hD_sub, hD_cov, hD_disc⟩ :=
-    exists_isSigmaDiscreteFamily_isOpen_refinement (fun u : 𝒰 ↦ u.1) (fun u ↦ ho u.1 u.2) hcov'
+    exists_isSigmaDiscreteFamily_isOpen_refinement (fun u : 𝒰 ↦ u.val)
+        (fun u ↦ ho u.val u.property) hcov'
   refine ⟨⋃ n : ℕ, Set.range (D n),
     ⟨fun n ↦ Set.range (D n), rfl, fun n ↦ (hD_disc n).isDiscreteSetFamily_range⟩, ?_, ?_, ?_⟩
   · rintro _ hp
@@ -578,7 +585,7 @@ theorem exists_isSigmaDiscreteSetFamily_isOpen_refinement {X : Type*} [PseudoEMe
     exact hD_open n u
   · rintro _ hp
     obtain ⟨n, u, rfl⟩ := mem_iUnion.mp hp
-    exact ⟨u.1, u.2, hD_sub n u⟩
+    exact ⟨u.val, u.property, hD_sub n u⟩
   · rw [sUnion_iUnion]
     simpa only [sUnion_range] using hD_cov
 
@@ -816,11 +823,11 @@ theorem exists_isSigmaDiscreteSetFamily_isBoldfaceSigma0_two_partition_refinemen
       (∀ E ∈ ℰ, ∃ U ∈ 𝒰, E ⊆ U) ∧
       ℰ.PairwiseDisjoint id ∧
       ⋃₀ ℰ = Set.univ := by
-  have hcov' : (⋃ u : 𝒰, u.1) = Set.univ := by
+  have hcov' : (⋃ u : 𝒰, u.val) = Set.univ := by
     rwa [← sUnion_eq_iUnion]
   obtain ⟨E, hsub, hFσ, hdisc, hdisj, hEcov⟩ :=
     exists_isDiscreteFamily_isBoldfaceSigma0_two_partition_refinement
-      (fun u : 𝒰 ↦ u.1) (fun u ↦ ho u.1 u.2) hcov'
+      (fun u : 𝒰 ↦ u.val) (fun u ↦ ho u.val u.property) hcov'
   let ℰ₀ : Set (Set X) := ⋃ k : ℕ, Set.range (E k)
   have hℰ₀_sd : IsSigmaDiscreteSetFamily ℰ₀ :=
     ⟨fun k ↦ Set.range (E k), rfl, fun k ↦ (hdisc k).isDiscreteSetFamily_range⟩
@@ -831,7 +838,7 @@ theorem exists_isSigmaDiscreteSetFamily_isBoldfaceSigma0_two_partition_refinemen
     exact hFσ k u
   · rintro _ ⟨hA, -⟩
     obtain ⟨k, u, rfl⟩ := mem_iUnion.mp hA
-    exact ⟨u.1, u.2, hsub k u⟩
+    exact ⟨u.val, u.property, hsub k u⟩
   · rintro A₁ ⟨hA₁, -⟩ A₂ ⟨hA₂, -⟩ hne
     obtain ⟨k₁, u₁, rfl⟩ := mem_iUnion.mp hA₁
     obtain ⟨k₂, u₂, rfl⟩ := mem_iUnion.mp hA₂

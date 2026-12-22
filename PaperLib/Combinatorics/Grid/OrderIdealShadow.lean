@@ -40,6 +40,11 @@ wide-orientation failure of simplicial initial-segment optimality on $G_{3,4}$.
   `Combinatorics.Grid.slowestChainConjectureFor_two_two`,
   `Combinatorics.Grid.exists_orderIdeal_shadow_lt_simplicialInitialSegment_three_four`,
   `Combinatorics.Grid.orderIdealShadowMin_lt_simplicialInitialSegment_three_four`.
+
+## References
+
+* Chakshu Gupta, *Height functions on the $m \times n$ Miura-ori flip graph: degree sequence and
+  diameter*, arXiv:2606.22614 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -683,7 +688,7 @@ private lemma card_filter_fst_lt {m s : ℕ} (hs : s ≤ m) :
     (fun i hi ↦ (⟨i, lt_of_lt_of_le hi hs⟩, (0 : Fin 1))) ?_ (fun i hi ↦ by simp [hi]) ?_
   · rintro ⟨i, j⟩ hq
     rw [Finset.mem_filter] at hq
-    exact ⟨i.1, hq.2, Prod.ext rfl (Fin.ext (by omega))⟩
+    exact ⟨i.val, hq.2, Prod.ext rfl (Fin.ext (by omega))⟩
   · intro i j _ _ hij
     exact congrArg (fun p : Fin m × Fin 1 ↦ (p.1 : ℕ)) hij
 

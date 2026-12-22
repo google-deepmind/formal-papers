@@ -56,6 +56,11 @@ one-state homogeneous Poisson witness:
 * `ProbabilityTheory.poissonArrivalRep`, `ProbabilityTheory.isMarkovianArrival_poissonArrivalRep`,
   `ProbabilityTheory.isConservativeArrival_poissonArrivalRep`,
   `ProbabilityTheory.hasStrictlyPositiveDensities_poissonArrivalRep`.
+
+## References
+
+* Oscar Peralta, *Rational arrival processes with strictly positive densities need not be
+  Markovian*, arXiv:2603.28047 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

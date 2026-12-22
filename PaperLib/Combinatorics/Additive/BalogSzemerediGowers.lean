@@ -51,6 +51,11 @@ Following Gowers and Sudakov–Szemerédi–Vu, this module develops:
 * Polynomial Balog–Szemerédi–Gowers theorems:
   `Finset.balog_szemeredi_gowers_div_and_mul`, `Finset.balog_szemeredi_gowers_sub_and_add`,
   `Finset.balog_szemeredi_gowers_self`, and `Finset.balog_szemeredi_gowers_self_add`.
+
+## References
+
+* Terence Tao, Van Vu, *Sum-avoiding sets in groups*, arXiv:1603.03068 (2016) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

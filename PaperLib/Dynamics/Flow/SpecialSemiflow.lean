@@ -47,6 +47,11 @@ joint Borel measurability:
   `Dynamics.specialSemiflow_iterate_mul`
 - `Dynamics.measurable_lapCount`, `Dynamics.measurable_specialSemiflow_uncurry`,
   `Dynamics.measurable_specialSemiflow`, `Dynamics.measurable_specialSemiflowRestrict`
+
+## References
+
+* I. V. Podvigin, V. V. Ryzhikov, *The full diapason of convergence rates of Birkhoff averages
+  for ergodic flows*, arXiv:2601.21404 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -467,20 +472,20 @@ theorem specialSemiflow_mem_specialPhaseSpace (T : X → X) {f : X → ℝ} {ε 
 noncomputable def specialSemiflowRestrict (T : X → X) {f : X → ℝ} {ε : ℝ} (hε : 0 < ε)
     (hf : ∀ y, ε ≤ f y) {t : ℝ} (ht : 0 ≤ t) (p : SpecialPhaseSubtype f) :
     SpecialPhaseSubtype f :=
-  ⟨specialSemiflow T f t p.1, specialSemiflow_mem_specialPhaseSpace T hε hf ht p.2⟩
+  ⟨specialSemiflow T f t p.val, specialSemiflow_mem_specialPhaseSpace T hε hf ht p.property⟩
 
 /-- Definitional unfolding of `Dynamics.specialSemiflowRestrict`. -/
 theorem specialSemiflowRestrict_def (T : X → X) {f : X → ℝ} {ε : ℝ} (hε : 0 < ε)
     (hf : ∀ y, ε ≤ f y) {t : ℝ} (ht : 0 ≤ t) (p : SpecialPhaseSubtype f) :
     specialSemiflowRestrict T hε hf ht p =
-      ⟨specialSemiflow T f t p.1, specialSemiflow_mem_specialPhaseSpace T hε hf ht p.2⟩ :=
+      ⟨specialSemiflow T f t p.val, specialSemiflow_mem_specialPhaseSpace T hε hf ht p.property⟩ :=
   rfl
 
 /-- Coercion to `X × ℝ` of `Dynamics.specialSemiflowRestrict`. -/
 @[simp, grind =]
 theorem coe_specialSemiflowRestrict (T : X → X) {f : X → ℝ} {ε : ℝ} (hε : 0 < ε)
     (hf : ∀ y, ε ≤ f y) {t : ℝ} (ht : 0 ≤ t) (p : SpecialPhaseSubtype f) :
-    (specialSemiflowRestrict T hε hf ht p : X × ℝ) = specialSemiflow T f t p.1 :=
+    (specialSemiflowRestrict T hε hf ht p : X × ℝ) = specialSemiflow T f t p.val :=
   rfl
 
 /-- At `t = 0`, `Dynamics.specialSemiflowRestrict` acts as the identity on
@@ -489,7 +494,7 @@ theorem coe_specialSemiflowRestrict (T : X → X) {f : X → ℝ} {ε : ℝ} (h�
 theorem specialSemiflowRestrict_zero (T : X → X) {f : X → ℝ} {ε : ℝ} (hε : 0 < ε)
     (hf : ∀ y, ε ≤ f y) (p : SpecialPhaseSubtype f) :
     specialSemiflowRestrict T hε hf le_rfl p = p :=
-  Subtype.ext (specialSemiflow_zero_of_mem T p.2)
+  Subtype.ext (specialSemiflow_zero_of_mem T p.property)
 
 private lemma lapCount_add_of_mem (T : X → X) {f : X → ℝ} {ε : ℝ} (hε : 0 < ε)
     (hf : ∀ y, ε ≤ f y) {t₁ t₂ : ℝ} (ht₁ : 0 ≤ t₁) (ht₂ : 0 ≤ t₂) {p : X × ℝ}
@@ -539,7 +544,7 @@ theorem specialSemiflowRestrict_add (T : X → X) {f : X → ℝ} {ε : ℝ} (h�
     (p : SpecialPhaseSubtype f) :
     specialSemiflowRestrict T hε hf (add_nonneg ht₁ ht₂) p =
       specialSemiflowRestrict T hε hf ht₂ (specialSemiflowRestrict T hε hf ht₁ p) :=
-  Subtype.ext (specialSemiflow_add_of_mem T hε hf ht₁ ht₂ p.2)
+  Subtype.ext (specialSemiflow_add_of_mem T hε hf ht₁ ht₂ p.property)
 
 /-- Base return identity at Birkhoff-sum times: when `0 < f y` for all `y : X`, flowing from
 `(x, 0)` for time `birkhoffSum T f n x` lands at `(T^[n] x, 0)`. -/
@@ -646,7 +651,7 @@ theorem measurable_specialSemiflow {T : X → X} (hT : Measurable T) {f : X → 
 theorem measurable_specialSemiflowRestrict {T : X → X} (hT : Measurable T) {f : X → ℝ}
     (hf : Measurable f) {ε : ℝ} (hε : 0 < ε) (hf_lo : ∀ y, ε ≤ f y) {t : ℝ} (ht : 0 ≤ t) :
     Measurable (specialSemiflowRestrict T hε hf_lo ht) :=
-  ((measurable_specialSemiflow hT hf hε hf_lo t).comp measurable_subtype_coe).subtype_mk
+  ((measurable_specialSemiflow hT hf hε hf_lo t).comp measurable_subtypeVal).subtype_mk
 
 end SpecialSemiflowMeasurable
 

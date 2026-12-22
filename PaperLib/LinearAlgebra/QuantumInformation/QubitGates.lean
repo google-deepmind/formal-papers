@@ -1,11 +1,10 @@
 module
 
-public import CslibFrontier.Computability.Circuit.Quantum.Basic
-public import CslibFrontier.Foundations.LinearAlgebra.Tensor.Basic
-public import CslibFrontier.Foundations.Quantum.Clifford
-public import CslibFrontier.Foundations.Quantum.Pauli
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.UnitaryGroup
 
 import Mathlib.Data.Fin.Tuple.Basic
@@ -18,16 +17,13 @@ import Mathlib.Tactic.Ring
 # Multi-Qubit Quantum Gate Matrices and Pauli Strings
 
 This module develops single-qubit and multi-qubit quantum gate matrices on
-`Matrix Bool Bool ℂ` and `Matrix (Fin n → Bool) (Fin n → Bool) ℂ` under standard Lean axioms,
-building on `Cslib.Quantum.Qubits`, `Cslib.Quantum.ket`, `Cslib.Tensor.piKronecker`, and
-single-qubit matrices from `CslibFrontier`:
+`Matrix Bool Bool ℂ` and `Matrix (Fin n → Bool) (Fin n → Bool) ℂ` under standard Lean axioms:
 
 1. Multi-qubit Hilbert space `QubitSpace`, computational basis kets `ket`, normalization predicate
    `IsNormalizedState`, single-bit flip `bitFlip`, finite Kronecker products `piKronecker`, and
    canonical equivalences `boolEquivFinTwo` and `splitBitEquiv`.
 2. Single-qubit gate matrices (`pauliSingleMat`, `hadamardBoolMat`, `phaseSMat`, `tGateMat`) with
-   bridges to `Cslib.Quantum.pauliX`, `Cslib.Quantum.pauliY`, `Cslib.Quantum.pauliZ`, and
-   `Cslib.Quantum.Gate.hadamardMatrix`, Hermiticity, involution, and unitarity.
+   Hermiticity, involution, and unitarity.
 3. Multi-qubit site embeddings and tensor operations (`qubitEmbedMat`, `pauliStringMat`,
    `tensorMat`), two-qubit and multi-qubit controlled gates (`cnotMat`, `czMat`, `multiCtrlZMat`,
    `toffoliMat`), algebraic relations, and unitarity.
@@ -79,18 +75,16 @@ namespace QuantumInformation
 
 section BasicQubits
 
-/-- The $n$-qubit computational-basis Hilbert space $\ell^2(\{0, 1\}^n, \mathbb{C})$, reusing
-`Cslib.Quantum.Qubits`. -/
-abbrev QubitSpace (n : ℕ) := Cslib.Quantum.Qubits n
+/-- The $n$-qubit computational-basis Hilbert space $\ell^2(\{0, 1\}^n, \mathbb{C})$. -/
+abbrev QubitSpace (n : ℕ) := EuclideanSpace ℂ (Fin n → Bool)
 
-/-- Computational basis vector $|x\rangle \in \mathrm{QubitSpace}(n)$, reusing
-`Cslib.Quantum.ket`. -/
-noncomputable abbrev ket {n : ℕ} (x : Fin n → Bool) : QubitSpace n := Cslib.Quantum.ket x
+/-- Computational basis vector $|x\rangle \in \mathrm{QubitSpace}(n)$. -/
+noncomputable abbrev ket {n : ℕ} (x : Fin n → Bool) : QubitSpace n := EuclideanSpace.single x 1
 
 /-- Coordinate evaluation of a computational basis state `ket x`. -/
 lemma ket_apply {n : ℕ} (x y : Fin n → Bool) :
-    (ket x).ofLp y = if y = x then 1 else 0 :=
-  Cslib.Quantum.ket_apply x y
+    (ket x).ofLp y = if y = x then 1 else 0 := by
+  simp [ket]
 
 /-- Predicate asserting that an $n$-qubit state vector $\psi \in \mathrm{QubitSpace}(n)$ has unit
 Euclidean norm. -/
@@ -121,11 +115,10 @@ lemma bitFlip_bitFlip {n : ℕ} (i : Fin n) (x : Fin n → Bool) :
   ext j
   by_cases hj : j = i <;> simp [bitFlip, hj]
 
-/-- Finite tensor (Kronecker) product of a family of matrices indexed by function types, reusing
-`Cslib.Tensor.piKronecker`. -/
+/-- Finite tensor (Kronecker) product of a family of matrices indexed by function types. -/
 def piKronecker {ι X' X R : Type*} [Fintype ι] [CommSemiring R]
     (A : ι → Matrix X' X R) : Matrix (ι → X') (ι → X) R :=
-  Cslib.Tensor.piKronecker A
+  Matrix.of fun x' x ↦ ∏ i, A i (x' i) (x i)
 
 @[simp, grind =]
 lemma piKronecker_apply {ι X' X R : Type*} [Fintype ι] [CommSemiring R]
@@ -269,18 +262,6 @@ lemma pauliSingleMat_two_true_false : pauliSingleMat 2 true false = Complex.I :=
 
 @[simp, grind =] lemma pauliSingleMat_three_true_true : pauliSingleMat 3 true true = -1 := by rfl
 
-/-- Bridge identifying `pauliSingleMat 1` with `Cslib.Quantum.pauliX`. -/
-theorem pauliSingleMat_one_eq_pauliX : pauliSingleMat 1 = Cslib.Quantum.pauliX := by
-  ext b c; cases b <;> cases c <;> simp
-
-/-- Bridge identifying `pauliSingleMat 2` with `Cslib.Quantum.pauliY`. -/
-theorem pauliSingleMat_two_eq_pauliY : pauliSingleMat 2 = Cslib.Quantum.pauliY := by
-  ext b c; cases b <;> cases c <;> simp
-
-/-- Bridge identifying `pauliSingleMat 3` with `Cslib.Quantum.pauliZ`. -/
-theorem pauliSingleMat_three_eq_pauliZ : pauliSingleMat 3 = Cslib.Quantum.pauliZ := by
-  ext b c; cases b <;> cases c <;> simp
-
 /-- Every single-qubit Pauli matrix `pauliSingleMat a` is Hermitian. -/
 theorem pauliSingleMat_isHermitian (a : Fin 4) : (pauliSingleMat a).IsHermitian := by
   fin_cases a
@@ -303,30 +284,42 @@ theorem pauliSingleMat_mem_unitaryGroup (a : Fin 4) :
   rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose, pauliSingleMat_conjTranspose,
     pauliSingleMat_mul_self]
 
-/-- Single-qubit Hadamard matrix on `Bool`, reusing `Cslib.Quantum.Gate.hadamardMatrix`. -/
+/-- Single-qubit Hadamard matrix on `Bool`. -/
 noncomputable def hadamardBoolMat : Matrix Bool Bool ℂ :=
-  Cslib.Quantum.Gate.hadamardMatrix
+  Matrix.of fun b c ↦
+    if b = true ∧ c = true then -((Real.sqrt 2 : ℝ) : ℂ)⁻¹ else ((Real.sqrt 2 : ℝ) : ℂ)⁻¹
 
-/-- Definitional bridge `hadamardBoolMat = Cslib.Quantum.Gate.hadamardMatrix`. -/
-lemma hadamardBoolMat_def : hadamardBoolMat = Cslib.Quantum.Gate.hadamardMatrix := by rfl
+/-- Definitional expansion of `hadamardBoolMat`. -/
+lemma hadamardBoolMat_def :
+    hadamardBoolMat =
+      Matrix.of fun b c ↦
+        if b = true ∧ c = true then -((Real.sqrt 2 : ℝ) : ℂ)⁻¹ else ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by
+  rfl
 
 @[simp, grind =]
 lemma hadamardBoolMat_apply (b c : Bool) :
     hadamardBoolMat b c =
       if b = true ∧ c = true then -((Real.sqrt 2 : ℝ) : ℂ)⁻¹ else ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by
-  cases b <;> cases c <;> simp [hadamardBoolMat, Cslib.Quantum.Gate.hadamardMatrix]
+  rfl
 
 /-- `hadamardBoolMat` is Hermitian. -/
-theorem hadamardBoolMat_isHermitian : hadamardBoolMat.IsHermitian :=
-  Cslib.Quantum.Gate.star_hadamardMatrix
+theorem hadamardBoolMat_isHermitian : hadamardBoolMat.IsHermitian := by
+  ext b c
+  cases b <;> cases c <;> simp [hadamardBoolMat_apply]
 
 @[simp]
 lemma hadamardBoolMat_conjTranspose : hadamardBoolMatᴴ = hadamardBoolMat :=
   hadamardBoolMat_isHermitian.eq
 
 /-- `hadamardBoolMat` belongs to `Matrix.unitaryGroup Bool ℂ`. -/
-theorem hadamardBoolMat_mem_unitaryGroup : hadamardBoolMat ∈ Matrix.unitaryGroup Bool ℂ :=
-  Cslib.Quantum.Gate.hadamardMatrix_mem_unitaryGroup
+theorem hadamardBoolMat_mem_unitaryGroup : hadamardBoolMat ∈ Matrix.unitaryGroup Bool ℂ := by
+  have h2 : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 1 / 2 := by
+    rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
+    norm_num
+  rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose, hadamardBoolMat_conjTranspose]
+  ext b c
+  cases b <;> cases c <;> simp [Matrix.mul_apply, hadamardBoolMat_apply, h2]
+  ring
 
 /-- `hadamardBoolMat` is an involution: `hadamardBoolMat * hadamardBoolMat = 1`. -/
 @[simp]
@@ -596,13 +589,16 @@ theorem pauliStringMat_single {n : ℕ} (i : Fin n) (a : Fin 4) :
     Function.update_self]
   split_ifs with h
   · have hprod : (∏ j : {j : Fin n // j ≠ i},
-        pauliSingleMat (Function.update (0 : Fin n → Fin 4) i a j.1) (x j.1) (y j.1)) = 1 :=
-      Finset.prod_eq_one fun j _ ↦ by simp [Function.update_of_ne j.2, h j.1 j.2]
+        pauliSingleMat (Function.update (0 : Fin n → Fin 4) i a j.val)
+          (x j.val) (y j.val)) = 1 :=
+      Finset.prod_eq_one fun j _ ↦ by
+        simp [Function.update_of_ne j.property, h j.val j.property]
     rw [hprod, mul_one]
   · push Not at h
     obtain ⟨j, hj, hne⟩ := h
     have hprod : (∏ k : {k : Fin n // k ≠ i},
-        pauliSingleMat (Function.update (0 : Fin n → Fin 4) i a k.1) (x k.1) (y k.1)) = 0 :=
+        pauliSingleMat (Function.update (0 : Fin n → Fin 4) i a k.val)
+          (x k.val) (y k.val)) = 0 :=
       Finset.prod_eq_zero (Finset.mem_univ (⟨j, hj⟩ : {k : Fin n // k ≠ i})) <| by
         simp [Function.update_of_ne hj, hne]
     rw [hprod, mul_zero]

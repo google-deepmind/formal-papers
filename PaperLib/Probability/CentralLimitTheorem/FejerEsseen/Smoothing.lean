@@ -35,6 +35,11 @@ non-vacuity witness for the Gaussian smoothing bound.
   `ProbabilityTheory.abs_cdf_sub_cdf_gaussianReal_zero_one_le_interval`, and
   `ProbabilityTheory.active_witness_esseen_gaussianReal`: Esseen's two-measure, Gaussian, and
   standard normal smoothing inequalities and active non-vacuity witness.
+
+## References
+
+* Marcus Michelen, Julian Sahasrabudhe, *Anti-concentration of random variables from zero-free
+  regions*, arXiv:2102.07699 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -27,6 +27,11 @@ and arbitrary (possibly infinite) simple graphs over universe-polymorphic vertex
   isolated/universal vertices; exact values (`completeGraph`, `⊥`, `completeBipartiteGraph`);
   small-order bounds (`card ≤ 4`, `≤ 5`); verified `Fin` checker (`Trigraph.contractFin`,
   `Trigraph.checkFinSeq`); and witnesses (`cycleGraph 4`, `pathGraph 4`, `cycleGraph 5`).
+
+## References
+
+* Kajal Das, *On Ahn-Hendrey-Kim-Oum question for twin-width of graphs with 6 vertices*,
+  arXiv:2309.05297 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -197,9 +202,9 @@ def comap (T : Trigraph V) (f : W → V) : Trigraph W where
 /-- Induced subtrigraph on `s : Set V`. -/
 def induce (T : Trigraph V) (s : Set V) : Trigraph s := T.comap Subtype.val
 @[simp, grind =] theorem induce_adj (T : Trigraph V) (s : Set V) (x y : s) :
-    (T.induce s).Adj x y ↔ T.Adj x.1 y.1 := Iff.rfl
+    (T.induce s).Adj x y ↔ T.Adj x.val y.val := Iff.rfl
 @[simp, grind =] theorem induce_red (T : Trigraph V) (s : Set V) (x y : s) :
-    (T.induce s).Red x y ↔ T.Red x.1 y.1 := Iff.rfl
+    (T.induce s).Red x y ↔ T.Red x.val y.val := Iff.rfl
 
 /-- Disjoint union of two trigraphs on `V ⊕ W`. -/
 def sum (T₁ : Trigraph V) (T₂ : Trigraph W) : Trigraph (V ⊕ W) where
@@ -370,11 +375,11 @@ theorem Iso.isRedDegBounded_iff {T₁ : Trigraph V} {T₂ : Trigraph W} (e : T�
 /-- Induced subtrigraphs preserve red-degree bounds. -/
 theorem IsRedDegBounded.induce (s : Set V) (h : T.IsRedDegBounded d) :
     (T.induce s).IsRedDegBounded d := fun v ↦ by
-  have hsub : Subtype.val '' (T.induce s).redNeighborSet v ⊆ T.redNeighborSet v.1 := by
+  have hsub : Subtype.val '' (T.induce s).redNeighborSet v ⊆ T.redNeighborSet v.val := by
     rintro _ ⟨w, hw, rfl⟩; exact hw
-  refine ⟨((h v.1).1.subset hsub).of_finite_image Subtype.val_injective.injOn, ?_⟩
+  refine ⟨((h v.val).1.subset hsub).of_finite_image Subtype.val_injective.injOn, ?_⟩
   rw [← Set.ncard_image_of_injective _ Subtype.val_injective]
-  exact (Set.ncard_le_ncard hsub (h v.1).1).trans (h v.1).2
+  exact (Set.ncard_le_ncard hsub (h v.val).1).trans (h v.val).2
 
 /-- Disjoint union of trigraphs preserves red-degree bounds. -/
 theorem IsRedDegBounded.sum {T₁ : Trigraph V} {T₂ : Trigraph W}
@@ -399,27 +404,29 @@ variable {V W : Type*}
 using `⟨u, huv⟩` as the contracted representative. -/
 def contract (T : Trigraph V) {u v : V} (_huv : u ≠ v) : Trigraph {x : V // x ≠ v} where
   Adj x y :=
-    (x.1 = u ∧ y.1 ≠ u ∧ T.Adj u y.1 ∧ T.Adj v y.1) ∨
-    (y.1 = u ∧ x.1 ≠ u ∧ T.Adj u x.1 ∧ T.Adj v x.1) ∨
-    (x.1 ≠ u ∧ y.1 ≠ u ∧ T.Adj x.1 y.1)
+    (x.val = u ∧ y.val ≠ u ∧ T.Adj u y.val ∧ T.Adj v y.val) ∨
+    (y.val = u ∧ x.val ≠ u ∧ T.Adj u x.val ∧ T.Adj v x.val) ∨
+    (x.val ≠ u ∧ y.val ≠ u ∧ T.Adj x.val y.val)
   Red x y :=
-    (x.1 = u ∧ y.1 ≠ u ∧ (T.Union u y.1 ∨ T.Union v y.1) ∧ ¬ (T.Adj u y.1 ∧ T.Adj v y.1)) ∨
-    (y.1 = u ∧ x.1 ≠ u ∧ (T.Union u x.1 ∨ T.Union v x.1) ∧ ¬ (T.Adj u x.1 ∧ T.Adj v x.1)) ∨
-    (x.1 ≠ u ∧ y.1 ≠ u ∧ T.Red x.1 y.1)
+    (x.val = u ∧ y.val ≠ u ∧ (T.Union u y.val ∨ T.Union v y.val) ∧ ¬ (T.Adj u y.val ∧
+        T.Adj v y.val)) ∨
+    (y.val = u ∧ x.val ≠ u ∧ (T.Union u x.val ∨ T.Union v x.val) ∧ ¬ (T.Adj u x.val ∧
+        T.Adj v x.val)) ∨
+    (x.val ≠ u ∧ y.val ≠ u ∧ T.Red x.val y.val)
   symm_adj := ⟨fun _ _ ↦ by
     rintro (h | h | h)
     · exact .inr (.inl h)
     · exact .inl h
     · exact .inr (.inr ⟨h.2.1, h.1, T.symm_adj.symm _ _ h.2.2⟩)⟩
   loopless_adj := ⟨fun x ↦ by
-    rintro (h | h | h) <;> first | exact h.2.1 h.1 | exact T.adj_irrefl x.1 h.2.2⟩
+    rintro (h | h | h) <;> first | exact h.2.1 h.1 | exact T.adj_irrefl x.val h.2.2⟩
   symm_red := ⟨fun _ _ ↦ by
     rintro (h | h | h)
     · exact .inr (.inl h)
     · exact .inl h
     · exact .inr (.inr ⟨h.2.1, h.1, T.symm_red.symm _ _ h.2.2⟩)⟩
   loopless_red := ⟨fun x ↦ by
-    rintro (h | h | h) <;> first | exact h.2.1 h.1 | exact T.red_irrefl x.1 h.2.2⟩
+    rintro (h | h | h) <;> first | exact h.2.1 h.1 | exact T.red_irrefl x.val h.2.2⟩
   disjoint x y := by
     rintro ⟨ha, hr⟩
     rcases ha with ⟨hx, hy, ha⟩ | ⟨hy, hx, ha⟩ | ⟨hx, hy, ha⟩ <;>
@@ -431,59 +438,61 @@ section ContractLemmas
 
 variable {T : Trigraph V} {u v : V} (huv : u ≠ v)
 
-@[simp] theorem contract_adj_left {x y : {z : V // z ≠ v}} (hx : x.1 = u) (hy : y.1 ≠ u) :
-    (T.contract huv).Adj x y ↔ T.Adj u y.1 ∧ T.Adj v y.1 := by simp [contract, hx, hy]
-@[simp] theorem contract_adj_right {x y : {z : V // z ≠ v}} (hx : x.1 ≠ u) (hy : y.1 = u) :
-    (T.contract huv).Adj x y ↔ T.Adj u x.1 ∧ T.Adj v x.1 := by simp [contract, hx, hy]
-@[simp] theorem contract_adj_other {x y : {z : V // z ≠ v}} (hx : x.1 ≠ u) (hy : y.1 ≠ u) :
-    (T.contract huv).Adj x y ↔ T.Adj x.1 y.1 := by simp [contract, hx, hy]
-@[simp] theorem contract_red_left {x y : {z : V // z ≠ v}} (hx : x.1 = u) (hy : y.1 ≠ u) :
+@[simp] theorem contract_adj_left {x y : {z : V // z ≠ v}} (hx : x.val = u) (hy : y.val ≠ u) :
+    (T.contract huv).Adj x y ↔ T.Adj u y.val ∧ T.Adj v y.val := by simp [contract, hx, hy]
+@[simp] theorem contract_adj_right {x y : {z : V // z ≠ v}} (hx : x.val ≠ u) (hy : y.val = u) :
+    (T.contract huv).Adj x y ↔ T.Adj u x.val ∧ T.Adj v x.val := by simp [contract, hx, hy]
+@[simp] theorem contract_adj_other {x y : {z : V // z ≠ v}} (hx : x.val ≠ u) (hy : y.val ≠ u) :
+    (T.contract huv).Adj x y ↔ T.Adj x.val y.val := by simp [contract, hx, hy]
+@[simp] theorem contract_red_left {x y : {z : V // z ≠ v}} (hx : x.val = u) (hy : y.val ≠ u) :
     (T.contract huv).Red x y ↔
-      (T.Union u y.1 ∨ T.Union v y.1) ∧ ¬ (T.Adj u y.1 ∧ T.Adj v y.1) := by
+      (T.Union u y.val ∨ T.Union v y.val) ∧ ¬ (T.Adj u y.val ∧ T.Adj v y.val) := by
   simp [contract, hx, hy]
-@[simp] theorem contract_red_right {x y : {z : V // z ≠ v}} (hx : x.1 ≠ u) (hy : y.1 = u) :
+@[simp] theorem contract_red_right {x y : {z : V // z ≠ v}} (hx : x.val ≠ u) (hy : y.val = u) :
     (T.contract huv).Red x y ↔
-      (T.Union u x.1 ∨ T.Union v x.1) ∧ ¬ (T.Adj u x.1 ∧ T.Adj v x.1) := by
+      (T.Union u x.val ∨ T.Union v x.val) ∧ ¬ (T.Adj u x.val ∧ T.Adj v x.val) := by
   simp [contract, hx, hy]
-@[simp] theorem contract_red_other {x y : {z : V // z ≠ v}} (hx : x.1 ≠ u) (hy : y.1 ≠ u) :
-    (T.contract huv).Red x y ↔ T.Red x.1 y.1 := by simp [contract, hx, hy]
+@[simp] theorem contract_red_other {x y : {z : V // z ≠ v}} (hx : x.val ≠ u) (hy : y.val ≠ u) :
+    (T.contract huv).Red x y ↔ T.Red x.val y.val := by simp [contract, hx, hy]
 
 /-- Union adjacency incident to the contracted vertex `u`. -/
-theorem contract_union_left {x y : {z : V // z ≠ v}} (hx : x.1 = u) (hy : y.1 ≠ u) :
-    (T.contract huv).Union x y ↔ T.Union u y.1 ∨ T.Union v y.1 := by
+theorem contract_union_left {x y : {z : V // z ≠ v}} (hx : x.val = u) (hy : y.val ≠ u) :
+    (T.contract huv).Union x y ↔ T.Union u y.val ∨ T.Union v y.val := by
   simp only [union_iff, contract_adj_left huv hx hy, contract_red_left huv hx hy]
   refine ⟨fun | .inl h => .inl (.inl h.1) | .inr h => h.1, fun hu ↦ ?_⟩
-  by_cases ha : T.Adj u y.1 ∧ T.Adj v y.1 <;> [exact .inl ha; exact .inr ⟨hu, ha⟩]
+  by_cases ha : T.Adj u y.val ∧ T.Adj v y.val <;> [exact .inl ha; exact .inr ⟨hu, ha⟩]
 
 /-- Decidable black adjacency for `T.contract huv`. -/
 instance instDecidableRelContractAdj [DecidableEq V] (T : Trigraph V)
     [DecidableRel T.Adj] {u v : V} (huv : u ≠ v) : DecidableRel (T.contract huv).Adj :=
   fun x y ↦ inferInstanceAs (Decidable
-    ((x.1 = u ∧ y.1 ≠ u ∧ T.Adj u y.1 ∧ T.Adj v y.1) ∨
-     (y.1 = u ∧ x.1 ≠ u ∧ T.Adj u x.1 ∧ T.Adj v x.1) ∨
-     (x.1 ≠ u ∧ y.1 ≠ u ∧ T.Adj x.1 y.1)))
+    ((x.val = u ∧ y.val ≠ u ∧ T.Adj u y.val ∧ T.Adj v y.val) ∨
+     (y.val = u ∧ x.val ≠ u ∧ T.Adj u x.val ∧ T.Adj v x.val) ∨
+     (x.val ≠ u ∧ y.val ≠ u ∧ T.Adj x.val y.val)))
 
 /-- Decidable red adjacency for `T.contract huv`. -/
 instance instDecidableRelContractRed [DecidableEq V] (T : Trigraph V)
     [DecidableRel T.Adj] [DecidableRel T.Red] {u v : V} (huv : u ≠ v) :
     DecidableRel (T.contract huv).Red :=
   fun x y ↦ inferInstanceAs (Decidable
-    ((x.1 = u ∧ y.1 ≠ u ∧ (T.Union u y.1 ∨ T.Union v y.1) ∧ ¬ (T.Adj u y.1 ∧ T.Adj v y.1)) ∨
-     (y.1 = u ∧ x.1 ≠ u ∧ (T.Union u x.1 ∨ T.Union v x.1) ∧ ¬ (T.Adj u x.1 ∧ T.Adj v x.1)) ∨
-     (x.1 ≠ u ∧ y.1 ≠ u ∧ T.Red x.1 y.1)))
+    ((x.val = u ∧ y.val ≠ u ∧ (T.Union u y.val ∨ T.Union v y.val) ∧ ¬ (T.Adj u y.val ∧
+        T.Adj v y.val)) ∨
+     (y.val = u ∧ x.val ≠ u ∧ (T.Union u x.val ∨ T.Union v x.val) ∧ ¬ (T.Adj u x.val ∧
+         T.Adj v x.val)) ∨
+     (x.val ≠ u ∧ y.val ≠ u ∧ T.Red x.val y.val)))
 
 /-- Complementation commutes with vertex contraction. -/
 theorem compl_contract (T : Trigraph V) {u v : V} (huv : u ≠ v) :
     (T.contract huv).compl = (T.compl).contract huv := by
-  have aux {x y : {z : V // z ≠ v}} (hx : x.1 = u) (hy : y.1 ≠ u) :
+  have aux {x y : {z : V // z ≠ v}} (hx : x.val = u) (hy : y.val ≠ u) :
       ((T.contract huv).compl.Adj x y ↔ (T.compl.contract huv).Adj x y) ∧
       ((T.contract huv).compl.Red x y ↔ (T.compl.contract huv).Red x y) := by
     have hxy : x ≠ y := fun h ↦ hy (hx ▸ congrArg Subtype.val h.symm)
-    have hd1 := T.disjoint u y.1; have hd2 := T.disjoint v y.1
+    have hd1 := T.disjoint u y.val; have hd2 := T.disjoint v y.val
     simp only [compl_adj, compl_red, contract_adj_left huv hx hy, contract_red_left huv hx hy,
-      union_iff, ne_eq, hxy, hy.symm, y.2.symm, not_false_eq_true, true_and]
+      union_iff, ne_eq, hxy, hy.symm, y.property.symm, not_false_eq_true, true_and]
     exact ⟨by tauto, by tauto⟩
-  ext x y <;> by_cases hx : x.1 = u <;> by_cases hy : y.1 = u
+  ext x y <;> by_cases hx : x.val = u <;> by_cases hy : y.val = u
   · have heq := Subtype.ext (hx.trans hy.symm); subst heq; simp
   · exact (aux hx hy).1
   · rw [adj_comm, (T.compl.contract huv).adj_comm]; exact (aux hy hx).1
@@ -498,17 +507,17 @@ noncomputable def contractSwap (T : Trigraph V) {u v : V} (huv : u ≠ v) :
     T.contract huv ≃ₜ T.contract huv.symm := by
   let _ := Classical.decEq V
   let f : {x : V // x ≠ v} → {x : V // x ≠ u} := fun x ↦
-    if hx : x.1 = u then ⟨v, huv.symm⟩ else ⟨x.1, hx⟩
+    if hx : x.val = u then ⟨v, huv.symm⟩ else ⟨x.val, hx⟩
   let g : {x : V // x ≠ u} → {x : V // x ≠ v} := fun y ↦
-    if hy : y.1 = v then ⟨u, huv⟩ else ⟨y.1, hy⟩
-  have hf (z : {x : V // x ≠ v}) : (f z).1 = if z.1 = u then v else z.1 := by
-    by_cases h : z.1 = u <;> simp [f, h]
+    if hy : y.val = v then ⟨u, huv⟩ else ⟨y.val, hy⟩
+  have hf (z : {x : V // x ≠ v}) : (f z).val = if z.val = u then v else z.val := by
+    by_cases h : z.val = u <;> simp [f, h]
   refine ⟨⟨f, g, fun ⟨x, hxv⟩ ↦ by dsimp [f, g]; by_cases hx : x = u <;> simp [hx, hxv],
     fun ⟨y, hyu⟩ ↦ by dsimp [f, g]; by_cases hy : y = v <;> simp [hy, hyu]⟩,
-    fun {x y} ↦ ?_, fun {x y} ↦ ?_⟩ <;> by_cases hx : x.1 = u <;> by_cases hy : y.1 = u
+    fun {x y} ↦ ?_, fun {x y} ↦ ?_⟩ <;> by_cases hx : x.val = u <;> by_cases hy : y.val = u
   all_goals first
     | (have heq := Subtype.ext (hx.trans hy.symm); subst heq; simp)
-    | simp [hf, hx, hy, x.2, y.2, and_comm, or_comm]
+    | simp [hf, hx, hy, x.property, y.property, and_comm, or_comm]
 
 /-- Isomorphic trigraphs have isomorphic contractions. -/
 def Iso.contract {T₁ : Trigraph V} {T₂ : Trigraph W} (e : T₁ ≃ₜ T₂) {u v : V} (huv : u ≠ v) :
@@ -519,11 +528,11 @@ def Iso.contract {T₁ : Trigraph V} {T₂ : Trigraph W} (e : T₁ ≃ₜ T₂) 
       fun ⟨x, _⟩ ↦ Subtype.ext (e.equiv.symm_apply_apply x),
       fun ⟨y, _⟩ ↦ Subtype.ext (e.equiv.apply_symm_apply y)⟩
   map_adj_iff' {x y} := by
-    by_cases hx : x.1 = u <;> by_cases hy : y.1 = u
+    by_cases hx : x.val = u <;> by_cases hy : y.val = u
     · have heq := Subtype.ext (hx.trans hy.symm); subst heq; simp
     all_goals simp [hx, hy, e.injective.ne_iff, e.map_adj_iff]
   map_red_iff' {x y} := by
-    by_cases hx : x.1 = u <;> by_cases hy : y.1 = u
+    by_cases hx : x.val = u <;> by_cases hy : y.val = u
     · have heq := Subtype.ext (hx.trans hy.symm); subst heq; simp
     all_goals simp [hx, hy, e.injective.ne_iff, e.map_red_iff, e.map_adj_iff]
 
@@ -591,7 +600,7 @@ theorem HasContractionSeq.finite_nonempty {V : Type u} {T : Trigraph V} {d : ℕ
   | @step V' _ _ _ u v _ _ ih =>
     let _ := ih.1; classical
     exact ⟨Finite.of_equiv (Option {x : V' // x ≠ v})
-      ⟨fun | none => v | some x => x.1,
+      ⟨fun | none => v | some x => x.val,
        fun z ↦ if hz : z = v then none else some ⟨z, hz⟩,
        fun | none => by simp | some ⟨x, hx⟩ => by simp [hx],
        fun z ↦ by by_cases hz : z = v <;> simp [hz]⟩, ⟨u⟩⟩
@@ -687,24 +696,24 @@ theorem IsRefinement.isRedDegBounded {V : Type*} {T₁ T₂ : Trigraph V} {d : �
 /-- Refinement is preserved under contracting the same pair of vertices. -/
 theorem IsRefinement.contract {V : Type*} {T₁ T₂ : Trigraph V} (h : T₁.IsRefinement T₂)
     {u v : V} (huv : u ≠ v) : (T₁.contract huv).IsRefinement (T₂.contract huv) := by
-  have aux : ∀ x y : {z : V // z ≠ v}, x.1 = u → y.1 ≠ u →
+  have aux : ∀ x y : {z : V // z ≠ v}, x.val = u → y.val ≠ u →
       ((T₂.contract huv).Adj x y → (T₁.contract huv).Adj x y) ∧
       (¬ (T₂.contract huv).Adj x y → ¬ (T₂.contract huv).Red x y →
         ¬ (T₁.contract huv).Adj x y ∧ ¬ (T₁.contract huv).Red x y) := by
     intro x y hx hy; refine ⟨fun ha ↦ ?_, fun hna hnr ↦ ?_⟩
-    · rw [contract_adj_left huv hx hy] at ha ⊢; exact ⟨(h u y.1).1 ha.1, (h v y.1).1 ha.2⟩
+    · rw [contract_adj_left huv hx hy] at ha ⊢; exact ⟨(h u y.val).1 ha.1, (h v y.val).1 ha.2⟩
     · have hnu : ¬ (T₂.contract huv).Union x y := fun hu ↦ hu.elim hna hnr
       rw [contract_union_left huv hx hy, not_or] at hnu
       rw [← not_or, ← union_iff, contract_union_left huv hx hy, not_or]
       exact ⟨fun hu ↦ hnu.1 (h.union_subset hu), fun hu ↦ hnu.2 (h.union_subset hu)⟩
-  intro x y; by_cases hx : x.1 = u <;> by_cases hy : y.1 = u
+  intro x y; by_cases hx : x.val = u <;> by_cases hy : y.val = u
   · have heq := Subtype.ext (hx.trans hy.symm); subst heq; simp
   · exact aux x y hx hy
   · have := aux y x hy hx
     exact ⟨fun ha ↦ (adj_comm _).mp (this.1 ((adj_comm _).mp ha)), fun hna hnr ↦ by
       have := this.2 (fun h' ↦ hna ((adj_comm _).mp h')) (fun h' ↦ hnr ((red_comm _).mp h'))
       exact ⟨fun h' ↦ this.1 ((adj_comm _).mp h'), fun h' ↦ this.2 ((red_comm _).mp h')⟩⟩
-  · simpa [hx, hy] using h x.1 y.1
+  · simpa [hx, hy] using h x.val y.val
 
 /-- Refinements inherit `d`-contraction sequences. -/
 theorem IsRefinement.hasContractionSeq {V : Type u} {T₁ T₂ : Trigraph V} {d : ℕ}
@@ -715,24 +724,24 @@ theorem IsRefinement.hasContractionSeq {V : Type u} {T₁ T₂ : Trigraph V} {d 
 
 private lemma induce_isRefinement_contract_comap {V : Type u} (T : Trigraph V) {u v : V}
     (huv : u ≠ v) (s : Set V) {s' : Set {x : V // x ≠ v}} (eqv : s ≃ s')
-    (h_left : ∀ a b : s, (eqv a).1.1 = u → (eqv b).1.1 ≠ u →
-      (T.Adj u (eqv b).1.1 ∧ T.Adj v (eqv b).1.1 → T.Adj a.1 b.1) ∧
-      (¬ T.Union u (eqv b).1.1 → ¬ T.Union v (eqv b).1.1 → ¬ T.Union a.1 b.1))
-    (h_other : ∀ a b : s, (eqv a).1.1 ≠ u → (eqv b).1.1 ≠ u →
-      (eqv a).1.1 = a.1 ∧ (eqv b).1.1 = b.1) :
+    (h_left : ∀ a b : s, (eqv a).val.val = u → (eqv b).val.val ≠ u →
+      (T.Adj u (eqv b).val.val ∧ T.Adj v (eqv b).val.val → T.Adj a.val b.val) ∧
+      (¬ T.Union u (eqv b).val.val → ¬ T.Union v (eqv b).val.val → ¬ T.Union a.val b.val))
+    (h_other : ∀ a b : s, (eqv a).val.val ≠ u → (eqv b).val.val ≠ u →
+      (eqv a).val.val = a.val ∧ (eqv b).val.val = b.val) :
     (T.induce s).IsRefinement (((T.contract huv).induce s').comap eqv) := by
-  have step_left : ∀ a b : s, (eqv a).1.1 = u → (eqv b).1.1 ≠ u →
+  have step_left : ∀ a b : s, (eqv a).val.val = u → (eqv b).val.val ≠ u →
       ((((T.contract huv).induce s').comap eqv).Adj a b → (T.induce s).Adj a b) ∧
       (¬ (((T.contract huv).induce s').comap eqv).Adj a b →
        ¬ (((T.contract huv).induce s').comap eqv).Red a b →
         ¬ (T.induce s).Adj a b ∧ ¬ (T.induce s).Red a b) := by
     intro a b ha hb; have hl := h_left a b ha hb
     refine ⟨fun hadj ↦ hl.1 ((contract_adj_left huv ha hb).mp hadj), fun hna hnr ↦ ?_⟩
-    have hnu : ¬ (T.Union u (eqv b).1.1 ∨ T.Union v (eqv b).1.1) := fun hu ↦
+    have hnu : ¬ (T.Union u (eqv b).val.val ∨ T.Union v (eqv b).val.val) := fun hu ↦
       by_cases (fun ha' ↦ hna ((contract_adj_left huv ha hb).mpr ha'))
         fun hna' ↦ hnr ((contract_red_left huv ha hb).mpr ⟨hu, hna'⟩)
     rw [not_or] at hnu; have := hl.2 hnu.1 hnu.2; rwa [union_iff, not_or] at this
-  intro a b; by_cases ha : (eqv a).1.1 = u <;> by_cases hb : (eqv b).1.1 = u
+  intro a b; by_cases ha : (eqv a).val.val = u <;> by_cases hb : (eqv b).val.val = u
   · have : a = b := eqv.injective (Subtype.ext (Subtype.ext (ha.trans hb.symm))); subst this; simp
   · exact step_left a b ha hb
   · have hl := step_left b a hb ha
@@ -753,25 +762,25 @@ theorem HasContractionSeq.induce {V : Type u} {T : Trigraph V} {d : ℕ}
     classical
     by_cases hvs : v ∈ s
     · by_cases hus : u ∈ s
-      · let s' : Set {x : V' // x ≠ v} := {x | x.1 ∈ s}
+      · let s' : Set {x : V' // x ≠ v} := {x | x.val ∈ s}
         have hu' : (⟨u, hus⟩ : s) ≠ ⟨v, hvs⟩ := fun h ↦ huv (congrArg Subtype.val h)
         let iso : (T'.induce s).contract hu' ≃ₜ (T'.contract huv).induce s' :=
           ⟨⟨fun ⟨⟨z, hzs⟩, hzv⟩ ↦ ⟨⟨z, fun h ↦ hzv (Subtype.ext h)⟩, hzs⟩,
             fun ⟨⟨z, hzv⟩, hzs⟩ ↦ ⟨⟨z, hzs⟩, fun h ↦ hzv (congrArg Subtype.val h)⟩,
             fun ⟨⟨_, _⟩, _⟩ ↦ rfl, fun ⟨⟨_, _⟩, _⟩ ↦ rfl⟩,
            fun {x y} ↦ by
-             by_cases hx : x.1.1 = u <;> by_cases hy : y.1.1 = u
+             by_cases hx : x.val.val = u <;> by_cases hy : y.val.val = u
              · have heq := Subtype.ext (Subtype.ext (hx.trans hy.symm)); subst heq; simp
              all_goals simp [Subtype.ext_iff, hx, hy],
            fun {x y} ↦ by
-             by_cases hx : x.1.1 = u <;> by_cases hy : y.1.1 = u
+             by_cases hx : x.val.val = u <;> by_cases hy : y.val.val = u
              · have heq := Subtype.ext (Subtype.ext (hx.trans hy.symm)); subst heq; simp
              all_goals simp [Subtype.ext_iff, hx, hy, union_iff]⟩
         exact .step (hT'.induce s) hu' (iso.hasContractionSeq_iff.mpr (ih s' ⟨⟨u, huv⟩, hus⟩))
-      · let s' : Set {x : V' // x ≠ v} := insert ⟨u, huv⟩ {x | x.1 ∈ s}
+      · let s' : Set {x : V' // x ≠ v} := insert ⟨u, huv⟩ {x | x.val ∈ s}
         let eqv : s ≃ s' :=
-          { toFun := fun x ↦ if hx : x.1 = v then ⟨⟨u, huv⟩, Set.mem_insert _ _⟩
-              else ⟨⟨x.1, hx⟩, Set.mem_insert_of_mem _ x.2⟩
+          { toFun := fun x ↦ if hx : x.val = v then ⟨⟨u, huv⟩, Set.mem_insert _ _⟩
+              else ⟨⟨x.val, hx⟩, Set.mem_insert_of_mem _ x.property⟩
             invFun := fun ⟨⟨z, _⟩, hz⟩ ↦ if hzu : z = u then ⟨v, hvs⟩
               else ⟨z, (Set.mem_insert_iff.mp hz).resolve_left fun h ↦
                 hzu (congrArg Subtype.val h)⟩
@@ -780,23 +789,23 @@ theorem HasContractionSeq.induce {V : Type u} {T : Trigraph V} {d : ℕ}
               by_cases h1 : x = v <;> simp [h1, h2]
             right_inv := fun ⟨⟨z, hzv⟩, hz⟩ ↦ by
               dsimp only; by_cases h1 : z = u <;> simp [h1, hzv] }
-        have hval (a : s) : (eqv a).1.1 = if a.1 = v then u else a.1 := by
+        have hval (a : s) : (eqv a).val.val = if a.val = v then u else a.val := by
           dsimp [eqv]; split_ifs <;> rfl
-        have hne (a : s) (h : (eqv a).1.1 ≠ u) : a.1 ≠ v ∧ (eqv a).1.1 = a.1 := by
-          by_cases ha : a.1 = v
+        have hne (a : s) (h : (eqv a).val.val ≠ u) : a.val ≠ v ∧ (eqv a).val.val = a.val := by
+          by_cases ha : a.val = v
           · simp [hval, ha] at h
           · exact ⟨ha, by simp [hval, ha]⟩
         have href := induce_isRefinement_contract_comap T' huv s eqv
           (fun a b ha hb ↦ by
-            have hav : a.1 = v := by_contra fun h ↦ by
-              simp only [hval, h, ite_false] at ha; exact hus (ha ▸ a.2)
+            have hav : a.val = v := by_contra fun h ↦ by
+              simp only [hval, h, ite_false] at ha; exact hus (ha ▸ a.property)
             obtain ⟨_, eb⟩ := hne b hb
             exact ⟨fun h ↦ hav ▸ eb ▸ h.2, fun _ h2 ↦ hav ▸ eb ▸ h2⟩)
           (fun a b ha hb ↦ ⟨(hne a ha).2, (hne b hb).2⟩)
         exact href.hasContractionSeq ((⟨eqv, Iff.rfl, Iff.rfl⟩ :
           ((T'.contract huv).induce s').comap eqv ≃ₜ _).hasContractionSeq_iff.mpr
           (ih s' ⟨⟨u, huv⟩, Set.mem_insert _ _⟩))
-    · let s' : Set {x : V' // x ≠ v} := {x | x.1 ∈ s}
+    · let s' : Set {x : V' // x ≠ v} := {x | x.val ∈ s}
       obtain ⟨z₀, hz₀⟩ := hs
       let eqv : s ≃ s' :=
         ⟨fun ⟨z, hzs⟩ ↦ ⟨⟨z, fun h ↦ hvs (h ▸ hzs)⟩, hzs⟩, fun ⟨⟨z, _⟩, hzs⟩ ↦ ⟨z, hzs⟩,
@@ -1016,7 +1025,7 @@ theorem HasBoundedTwinWidth.induce {G : SimpleGraph V} (s : Set V) {d : ℕ}
   have hmem (v : V) (hv : v ∈ (S' : Set V)) : ∃ hv' : v ∈ s, ⟨v, hv'⟩ ∈ S := by
     obtain ⟨⟨w, hws⟩, hwS, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hv); exact ⟨hws, hwS⟩
   let iso : (G.induce s).induce (S : Set s) ≃g G.induce (S' : Set V) :=
-    ⟨⟨fun ⟨x, hx⟩ ↦ ⟨x.1, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨x, hx, rfl⟩)⟩,
+    ⟨⟨fun ⟨x, hx⟩ ↦ ⟨x.val, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨x, hx, rfl⟩)⟩,
       fun ⟨v, hv⟩ ↦ ⟨⟨v, (hmem v hv).choose⟩, (hmem v hv).choose_spec⟩,
       fun ⟨⟨_, _⟩, _⟩ ↦ rfl, fun ⟨_, _⟩ ↦ rfl⟩, Iff.rfl⟩
   exact iso.hasTrigraphTwwLe_iff.mpr (h S' hS.map)
@@ -1162,7 +1171,7 @@ theorem HasBoundedTwinWidth.of_forall_connectedComponent {G : SimpleGraph V} {d 
     let CG : G.ConnectedComponent := G.connectedComponentMk v
     let S_sub : Finset CG := S.subtype (· ∈ CG.supp)
     have hS_sub : S_sub.Nonempty := ⟨⟨v, rfl⟩, Finset.mem_subtype.mpr hvS⟩
-    let subSet : Set S_sub := {x | ⟨x.1.1, Finset.mem_subtype.mp x.2⟩ ∈ C'.supp}
+    let subSet : Set S_sub := {x | ⟨x.val.val, Finset.mem_subtype.mp x.property⟩ ∈ C'.supp}
     have : Nonempty subSet := ⟨⟨⟨⟨v, rfl⟩, Finset.mem_subtype.mpr hvS⟩, hvC'⟩⟩
     have hiso : C'.toSimpleGraph ≃g (CG.toSimpleGraph.induce (S_sub : Set CG)).induce subSet :=
       ⟨⟨fun ⟨⟨w, hwS⟩, hwC'⟩ ↦
@@ -1182,7 +1191,7 @@ theorem HasTrigraphTwwLe.of_isolated {G : SimpleGraph V} {v : V} {d : ℕ}
   classical
   let iso : G ≃g (⊥ : SimpleGraph Unit) ⊕g G.induce ({v}ᶜ : Set V) :=
     ⟨⟨fun x ↦ if hx : x = v then .inl () else .inr ⟨x, hx⟩,
-      fun | .inl () => v | .inr x => x.1,
+      fun | .inl () => v | .inr x => x.val,
       fun x ↦ by by_cases hx : x = v <;> simp [hx],
       fun | .inl () => by simp | .inr ⟨x, hx⟩ => by simp [show x ≠ v from hx]⟩,
      fun {x y} ↦ by

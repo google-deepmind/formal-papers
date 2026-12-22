@@ -204,10 +204,10 @@ theorem finite_genSepSubtermClosure {Θ Ω : Set (L.Term α)} (hΘ : Θ.Finite) 
     intro θ
     have _ : Finite θ.vars := (finite_vars θ).to_subtype
     let extSubst : (θ.vars → setSubtermClosure Ω) → α → L.Term α :=
-      fun f p ↦ if hp : p ∈ θ.vars then (f ⟨p, hp⟩).1 else θ
+      fun f p ↦ if hp : p ∈ θ.vars then (f ⟨p, hp⟩).val else θ
     refine (Set.finite_range fun f : θ.vars → setSubtermClosure Ω ↦ θ.subst (extSubst f)).subset ?_
     rintro χ ⟨σ, hσ, rfl⟩
-    exact ⟨fun p ↦ ⟨σ p.1, hσ p.1 p.2⟩,
+    exact ⟨fun p ↦ ⟨σ p.val, hσ p.val p.property⟩,
       subst_congr_vars fun p hp ↦ by simp only [extSubst, hp, ↓reduceDIte]⟩
   refine hS.union ((hΘ.biUnion fun θ _ ↦ hinst θ).subset ?_)
   rintro χ ⟨θ, hθ, σ, hσ, rfl⟩
@@ -795,20 +795,20 @@ private theorem setSetProvableIn_of_flip {R : SetSetCalculus L P} (hfin : R.IsFi
   by_contra hnot
   let Pairs := {p : Set (L.Term P) × Set (L.Term P) //
     Δ ⊆ p.1 ∧ p.1 ⊆ S ∧ Γ ⊆ p.2 ∧ p.2 ⊆ S ∧ ¬ SetSetProvableIn R S p.1 p.2}
-  let rel : Pairs → Pairs → Prop := fun p q ↦ p.1.1 ⊆ q.1.1 ∧ p.1.2 ⊆ q.1.2
+  let rel : Pairs → Pairs → Prop := fun p q ↦ p.val.1 ⊆ q.val.1 ∧ p.val.2 ⊆ q.val.2
   have hrel_trans : ∀ {a b c : Pairs}, rel a b → rel b c → rel a c :=
     fun hab hbc ↦ ⟨hab.1.trans hbc.1, hab.2.trans hbc.2⟩
   have hchain : ∀ c : Set Pairs, IsChain rel c → ∃ ub : Pairs, ∀ p ∈ c, rel p ub := by
     intro c hc
     by_cases hne : c.Nonempty
-    · let T : Set (L.Term P) := ⋃ p ∈ c, p.1.1
-      let F : Set (L.Term P) := ⋃ p ∈ c, p.1.2
+    · let T : Set (L.Term P) := ⋃ p ∈ c, p.val.1
+      let F : Set (L.Term P) := ⋃ p ∈ c, p.val.2
       obtain ⟨p₀, hp₀⟩ := hne
-      have hΔT : Δ ⊆ T := p₀.2.1.trans (Set.subset_biUnion_of_mem (u := fun p ↦ p.1.1) hp₀)
-      have hTS : T ⊆ S := Set.iUnion₂_subset fun p _ ↦ p.2.2.1
+      have hΔT : Δ ⊆ T := p₀.property.1.trans (Set.subset_biUnion_of_mem (u := fun p ↦ p.val.1) hp₀)
+      have hTS : T ⊆ S := Set.iUnion₂_subset fun p _ ↦ p.property.2.1
       have hΓF : Γ ⊆ F :=
-        p₀.2.2.2.1.trans (Set.subset_biUnion_of_mem (u := fun p ↦ p.1.2) hp₀)
-      have hFS : F ⊆ S := Set.iUnion₂_subset fun p _ ↦ p.2.2.2.2.1
+        p₀.property.2.2.1.trans (Set.subset_biUnion_of_mem (u := fun p ↦ p.val.2) hp₀)
+      have hFS : F ⊆ S := Set.iUnion₂_subset fun p _ ↦ p.property.2.2.2.1
       have hTF : ¬ SetSetProvableIn R S T F := by
         intro hprov
         rw [setSetProvableIn_iff] at hprov
@@ -831,16 +831,16 @@ private theorem setSetProvableIn_of_flip {R : SetSetCalculus L P} (hfin : R.IsFi
                 Set.insert_subset haq₂ (hq₁sub.trans (hmono q₁ q₂ h12))⟩
             · exact ⟨q₁, hq₁c, Finset.coe_insert a s' ▸
                 Set.insert_subset (hmono q₂ q₁ h21 haq₂) hq₁sub⟩
-        obtain ⟨q₁, hq₁c, hq₁sub⟩ := hex_fin T₀ (fun p ↦ p.1.1) (fun _ _ hpq ↦ hpq.1) hT₀
-        obtain ⟨q₂, hq₂c, hq₂sub⟩ := hex_fin F₀ (fun p ↦ p.1.2) (fun _ _ hpq ↦ hpq.2) hF₀
+        obtain ⟨q₁, hq₁c, hq₁sub⟩ := hex_fin T₀ (fun p ↦ p.val.1) (fun _ _ hpq ↦ hpq.1) hT₀
+        obtain ⟨q₂, hq₂c, hq₂sub⟩ := hex_fin F₀ (fun p ↦ p.val.2) (fun _ _ hpq ↦ hpq.2) hF₀
         rcases hc.total hq₁c hq₂c with h12 | h21
-        · exact q₂.2.2.2.2.2 ((setSetProvableIn_iff R S _ _).mpr
+        · exact q₂.property.2.2.2.2 ((setSetProvableIn_iff R S _ _).mpr
             ⟨d₀.weaken Set.Subset.rfl (hq₁sub.trans h12.1) hq₂sub⟩)
-        · exact q₁.2.2.2.2.2 ((setSetProvableIn_iff R S _ _).mpr
+        · exact q₁.property.2.2.2.2 ((setSetProvableIn_iff R S _ _).mpr
             ⟨d₀.weaken Set.Subset.rfl hq₁sub (hq₂sub.trans h21.2)⟩)
       exact ⟨⟨(T, F), hΔT, hTS, hΓF, hFS, hTF⟩, fun p hp ↦
-        ⟨Set.subset_biUnion_of_mem (u := fun q ↦ q.1.1) hp,
-         Set.subset_biUnion_of_mem (u := fun q ↦ q.1.2) hp⟩⟩
+        ⟨Set.subset_biUnion_of_mem (u := fun q ↦ q.val.1) hp,
+         Set.subset_biUnion_of_mem (u := fun q ↦ q.val.2) hp⟩⟩
     · exact ⟨⟨(Δ, Γ), Set.Subset.rfl, hΔ, Set.Subset.rfl, hΓ, hnot⟩,
         fun p hp ↦ False.elim (hne ⟨p, hp⟩)⟩
   obtain ⟨⟨⟨T, F⟩, hΔT, hTS, hΓF, hFS, hnotTF⟩, hmax⟩ :=

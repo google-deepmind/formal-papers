@@ -55,6 +55,12 @@ constant-kernel sharpness witness.
   `MeasureTheory.not_isPositiveTypeKernel_neg_one`:
   standard exponential, exponential-sum, and fractional kernels, Laplace evaluation, and negative
   sharpness witness.
+
+## References
+
+* Petr N. Vabishchevich, *Approximate solution of the Cauchy problem for a first-order
+  integrodifferential equation with solution derivative memory*, arXiv:2111.05121 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -132,8 +138,8 @@ private def projExtend {E : Type*} (a b : ℝ) (hab : a ≤ b) (f : ℝ → E) (
 
 private lemma continuous_projExtend {E : Type*} [TopologicalSpace E] {a b : ℝ} (hab : a ≤ b)
     {f : ℝ → E} (hf : ContinuousOn f (Set.Icc a b)) : Continuous (projExtend a b hab f) :=
-  hf.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
-    fun t ↦ (Set.projIcc a b hab t).2
+  hf.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
+    fun t ↦ (Set.projIcc a b hab t).property
 
 private lemma projExtend_of_mem {E : Type*} {a b : ℝ} (hab : a ≤ b) (f : ℝ → E) {t : ℝ}
     (ht : t ∈ Set.Icc a b) : projExtend a b hab f t = f t := by
@@ -144,7 +150,7 @@ private lemma exists_bound_projExtend {E : Type*} [NormedAddCommGroup E] {a b : 
     ∃ M ≥ 0, ∀ t : ℝ, ‖projExtend a b hab f t‖ ≤ M := by
   obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hf
   exact ⟨M, (norm_nonneg _).trans (hM a ⟨le_rfl, hab⟩),
-    fun t ↦ hM (Set.projIcc a b hab t) (Set.projIcc a b hab t).2⟩
+    fun t ↦ hM (Set.projIcc a b hab t) (Set.projIcc a b hab t).property⟩
 
 private lemma continuousOn_intervalIntegral_Icc_param {a b c d : ℝ} (hcd : c ≤ d)
     {G : ℝ → ℝ → ℝ} (hG : ContinuousOn G.uncurry (Set.Icc a b ×ˢ Set.Icc c d)) :
@@ -183,10 +189,10 @@ private lemma continuousOn_integral_kernel_sub_smul_prod {E : Type*} [NormedAddC
   · let proj := Set.projIcc 0 T hT
     let Fext : ℝ × ℝ → E := fun p ↦ F.uncurry (proj p.1, proj p.2)
     have hproj_cont : Continuous (fun p : ℝ × ℝ ↦ ((proj p.1 : ℝ), (proj p.2 : ℝ))) :=
-      (continuous_subtype_val.comp continuous_projIcc).prodMap
-        (continuous_subtype_val.comp continuous_projIcc)
+      (continuous_subtypeVal.comp continuous_projIcc).prodMap
+        (continuous_subtypeVal.comp continuous_projIcc)
     have hFext_cont : Continuous Fext :=
-      hF.comp_continuous hproj_cont fun p ↦ ⟨(proj p.1).2, (proj p.2).2⟩
+      hF.comp_continuous hproj_cont fun p ↦ ⟨(proj p.1).property, (proj p.2).property⟩
     obtain ⟨M, hM_bound⟩ := (isCompact_Icc.prod isCompact_Icc).exists_bound_of_continuousOn hF
     have hM_nn : 0 ≤ M := (norm_nonneg _).trans (hM_bound (0, 0) ⟨⟨le_rfl, hT⟩, ⟨le_rfl, hT⟩⟩)
     let μ : Measure ℝ := volume.restrict (Set.Ioc 0 T)
@@ -204,7 +210,8 @@ private lemma continuousOn_integral_kernel_sub_smul_prod {E : Type*} [NormedAddC
         by_cases hut : u ∈ Set.Ioc 0 t
         · simp only [G, Set.indicator_of_mem hut, norm_smul, Real.norm_eq_abs]
           exact mul_le_mul_of_nonneg_left
-            (hM_bound (proj t, proj (t - u)) ⟨(proj t).2, (proj (t - u)).2⟩) (abs_nonneg _)
+            (hM_bound (proj t, proj (t - u)) ⟨(proj t).property, (proj (t -
+              u)).property⟩) (abs_nonneg _)
         · simp only [G, Set.indicator_of_notMem hut, norm_zero]
           exact mul_nonneg (norm_nonneg _) hM_nn
       · have hne : ∀ᵐ u ∂(volume : Measure ℝ), u ≠ t₀ := by rw [ae_iff]; simp

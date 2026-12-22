@@ -1,9 +1,10 @@
 module
 
 public import PaperLib.Optimization.MonotoneOperator.ResolventCalculus
-public import PaperLib.Optimization.MonotoneOperator.SmoothMonotone
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
+public import Mathlib.Order.SaddlePoint
 
+import PaperLib.Optimization.MonotoneOperator.SmoothMonotone
 import Mathlib.Topology.MetricSpace.Contracting
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Convex.FenchelMoreau
@@ -25,10 +26,12 @@ This module develops two Hilbert-space maximal monotonicity pillars extending
    extended-real bifunction $L : \mathcal{X} \to \mathcal{Y} \to \overline{\mathbb{R}}$ on real
    Hilbert spaces, the saddle subdifferential operator
    $T_L(x, y) := \partial_1 L(x, y) \times \partial_2(-L)(x, y)$ on `WithLp 2 (𝒳 × 𝒴)` is
-   monotone, its zero set coincides with the saddle points of $L$ (under properness or finite
-   value), and whenever $L$ is closed and proper (including all convex-concave continuous or
-   separately semicontinuous real saddle functions), $T_L$ is maximally monotone via Rockafellar's
-   parent convex conjugate $F(x, w) = \sup_y (\langle y, w \rangle + \mathrm{cl}_1 L(x, y))$.
+   monotone with closed convex values, its zero set coincides with the saddle points of $L$
+   (`MonotoneOperator.IsSaddlePoint`, specializing `Mathlib.Order.SaddlePoint.IsSaddlePointOn`)
+   under properness or finite value, and whenever $L$ is closed and proper (including all
+   convex-concave continuous or separately semicontinuous real saddle functions), $T_L$ is
+   maximally monotone via Rockafellar's parent convex conjugate
+   $F(x, w) = \sup_y (\langle y, w \rangle + \mathrm{cl}_1 L(x, y))$.
 3. **Non-vacuity and sharpness witnesses**: concrete `[Nontrivial]` positive witnesses alongside
    disproofs showing that swapped convex-concavity fails maximal monotonicity and that
    closedness of $L$ is not necessary for maximal monotonicity of $T_L$.
@@ -48,17 +51,21 @@ This module develops two Hilbert-space maximal monotonicity pillars extending
   `MonotoneOperator.IsClosedSaddle`, `MonotoneOperator.isClosedSaddle_def`,
   `MonotoneOperator.isClosedSaddle_iff`, `MonotoneOperator.saddleParent`,
   `MonotoneOperator.saddleParent_def`
-- `MonotoneOperator.isSetMonotone_saddleSubdiff`,
-  `MonotoneOperator.mem_zeroSet_saddleSubdiff_iff`,
+- `MonotoneOperator.isSetMonotone_saddleSubdiff`, `MonotoneOperator.convex_saddleSubdiff`,
+  `MonotoneOperator.isClosed_saddleSubdiff`, `MonotoneOperator.mem_zeroSet_saddleSubdiff_iff`,
   `MonotoneOperator.IsProperSaddle.mem_zeroSet_saddleSubdiff_iff`,
   `MonotoneOperator.isMaximalMonotone_saddleSubdiff`,
   `MonotoneOperator.isMaximalMonotone_saddleSubdiff_of_real`
-- `MonotoneOperator.saddleSubdiff_bilinear_witness`,
-  `MonotoneOperator.not_isMaximalMonotone_swapped_saddle`,
-  `MonotoneOperator.nonClosed_isMaximalMonotone_saddle_witness`
+- `MonotoneOperator.not_isMaximalMonotone_swapped_saddle`
+
+## References
+
+* Zheng Zhou, Bing Tan, Songxiao Li, *Several self-adaptive inertial projection algorithms for
+  solving split variational inclusion problems*, arXiv:2011.07937 (2020) (source licensed under
+  CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set Topology
 open scoped InnerProductSpace NNReal
@@ -171,24 +178,31 @@ section SaddleDefs
 variable {𝒳 𝒴 : Type*}
 
 /-- A pair $(x^*, y^*) \in \mathcal{X} \times \mathcal{Y}$ is a *saddle point* of
-$L : \mathcal{X} \to \mathcal{Y} \to \overline{\mathbb{R}}$ if
+$L : \mathcal{X} \to \mathcal{Y} \to \overline{\mathbb{R}}$ on $\mathcal{X} \times \mathcal{Y}$,
+defined via `Mathlib.Order.SaddlePoint.IsSaddlePointOn` on `Set.univ × Set.univ`:
 $L(x^*, y) \le L(x^*, y^*) \le L(x, y^*)$ for all $x \in \mathcal{X}$ and $y \in \mathcal{Y}$. -/
-def IsSaddlePoint (L : 𝒳 → 𝒴 → EReal) (x : 𝒳) (y : 𝒴) : Prop :=
-  (∀ y' : 𝒴, L x y' ≤ L x y) ∧ ∀ x' : 𝒳, L x y ≤ L x' y
+@[expose] def IsSaddlePoint (L : 𝒳 → 𝒴 → EReal) (x : 𝒳) (y : 𝒴) : Prop :=
+  IsSaddlePointOn Set.univ Set.univ L x y
 
 /-- Definitional unfolding of `MonotoneOperator.IsSaddlePoint`. -/
 theorem isSaddlePoint_def (L : 𝒳 → 𝒴 → EReal) (x : 𝒳) (y : 𝒴) :
-    IsSaddlePoint L x y = ((∀ y' : 𝒴, L x y' ≤ L x y) ∧ ∀ x' : 𝒳, L x y ≤ L x' y) := rfl
+    IsSaddlePoint L x y = ((∀ y' : 𝒴, L x y' ≤ L x y) ∧ ∀ x' : 𝒳, L x y ≤ L x' y) :=
+  propext ⟨fun h ↦ ⟨fun y' ↦ h x (Set.mem_univ x) y' (Set.mem_univ y'),
+      fun x' ↦ h x' (Set.mem_univ x') y (Set.mem_univ y)⟩,
+    fun ⟨hy, hx⟩ x' _ y' _ ↦ (hy y').trans (hx x')⟩
 
 /-- Characterization of `MonotoneOperator.IsSaddlePoint`. -/
-@[simp, grind =]
+@[grind =]
 theorem isSaddlePoint_iff {L : 𝒳 → 𝒴 → EReal} {x : 𝒳} {y : 𝒴} :
-    IsSaddlePoint L x y ↔ (∀ y' : 𝒴, L x y' ≤ L x y) ∧ ∀ x' : 𝒳, L x y ≤ L x' y := Iff.rfl
+    IsSaddlePoint L x y ↔ (∀ y' : 𝒴, L x y' ≤ L x y) ∧ ∀ x' : 𝒳, L x y ≤ L x' y :=
+  ⟨fun h ↦ ⟨fun y' ↦ h x (Set.mem_univ x) y' (Set.mem_univ y'),
+      fun x' ↦ h x' (Set.mem_univ x') y (Set.mem_univ y)⟩,
+    fun ⟨hy, hx⟩ x' _ y' _ ↦ (hy y').trans (hx x')⟩
 
 /-- Properness of an extended-real saddle bifunction $L$: there exist $x_0 \in \mathcal{X}$ with
 $L(x_0, y) < +\infty$ for all $y$ and $y_0 \in \mathcal{Y}$ with $L(x, y_0) > -\infty$ for all $x$.
 -/
-def IsProperSaddle (L : 𝒳 → 𝒴 → EReal) : Prop :=
+@[expose] def IsProperSaddle (L : 𝒳 → 𝒴 → EReal) : Prop :=
   (∃ x₀ : 𝒳, ∀ y : 𝒴, L x₀ y ≠ ⊤) ∧ ∃ y₀ : 𝒴, ∀ x : 𝒳, L x y₀ ≠ ⊥
 
 /-- Definitional unfolding of `MonotoneOperator.IsProperSaddle`. -/
@@ -197,7 +211,7 @@ theorem isProperSaddle_def (L : 𝒳 → 𝒴 → EReal) :
       ((∃ x₀ : 𝒳, ∀ y : 𝒴, L x₀ y ≠ ⊤) ∧ ∃ y₀ : 𝒴, ∀ x : 𝒳, L x y₀ ≠ ⊥) := rfl
 
 /-- Characterization of `MonotoneOperator.IsProperSaddle`. -/
-@[simp, grind =]
+@[grind =]
 theorem isProperSaddle_iff {L : 𝒳 → 𝒴 → EReal} :
     IsProperSaddle L ↔
       (∃ x₀ : 𝒳, ∀ y : 𝒴, L x₀ y ≠ ⊤) ∧ ∃ y₀ : 𝒴, ∀ x : 𝒳, L x y₀ ≠ ⊥ := Iff.rfl
@@ -209,7 +223,7 @@ variable [AddCommGroup 𝒳] [Module ℝ 𝒳] [AddCommGroup 𝒴] [Module ℝ �
 /-- A bifunction $L : \mathcal{X} \to \mathcal{Y} \to \overline{\mathbb{R}}$ is *convex-concave*
 if $x \mapsto L(x, y)$ has convex real epigraph for every $y \in \mathcal{Y}$ and
 $y \mapsto -L(x, y)$ has convex real epigraph for every $x \in \mathcal{X}$. -/
-def IsConvexConcave (L : 𝒳 → 𝒴 → EReal) : Prop :=
+@[expose] def IsConvexConcave (L : 𝒳 → 𝒴 → EReal) : Prop :=
   (∀ y : 𝒴, Convex ℝ {p : 𝒳 × ℝ | L p.1 y ≤ (p.2 : EReal)}) ∧
     ∀ x : 𝒳, Convex ℝ {p : 𝒴 × ℝ | -L x p.1 ≤ (p.2 : EReal)}
 
@@ -220,7 +234,7 @@ theorem isConvexConcave_def (L : 𝒳 → 𝒴 → EReal) :
         ∀ x : 𝒳, Convex ℝ {p : 𝒴 × ℝ | -L x p.1 ≤ (p.2 : EReal)}) := rfl
 
 /-- Characterization of `MonotoneOperator.IsConvexConcave`. -/
-@[simp, grind =]
+@[grind =]
 theorem isConvexConcave_iff {L : 𝒳 → 𝒴 → EReal} :
     IsConvexConcave L ↔
       (∀ y : 𝒴, Convex ℝ {p : 𝒳 × ℝ | L p.1 y ≤ (p.2 : EReal)}) ∧
@@ -233,7 +247,7 @@ section FstClosureDef
 variable [NormedAddCommGroup 𝒳] [InnerProductSpace ℝ 𝒳]
 
 /-- Lower closure $\mathrm{cl}_1 L$ of $L$ in its first argument via Fenchel biconjugation. -/
-noncomputable def saddleClosureFst (L : 𝒳 → 𝒴 → EReal) (x : 𝒳) (y : 𝒴) : EReal :=
+@[expose] noncomputable def saddleClosureFst (L : 𝒳 → 𝒴 → EReal) (x : 𝒳) (y : 𝒴) : EReal :=
   TauCeti.fenchelConjugate (innerₗ 𝒳)
     (TauCeti.fenchelConjugate (innerₗ 𝒳) (fun x' ↦ L x' y)) x
 
@@ -251,7 +265,7 @@ variable [NormedAddCommGroup 𝒴] [InnerProductSpace ℝ 𝒴]
 
 /-- Upper closure $\mathrm{cl}_2 L$ of $L$ in its second argument via Fenchel biconjugation of
 $-L(x, \cdot)$. -/
-noncomputable def saddleClosureSnd (L : 𝒳 → 𝒴 → EReal) (x : 𝒳) (y : 𝒴) : EReal :=
+@[expose] noncomputable def saddleClosureSnd (L : 𝒳 → 𝒴 → EReal) (x : 𝒳) (y : 𝒴) : EReal :=
   -TauCeti.fenchelConjugate (innerₗ 𝒴)
     (TauCeti.fenchelConjugate (innerₗ 𝒴) (fun y' ↦ -L x y')) y
 
@@ -270,7 +284,8 @@ variable [NormedAddCommGroup 𝒳] [InnerProductSpace ℝ 𝒳]
 
 /-- The Rockafellar saddle-point monotone operator
 $T_L(x, y) := \partial_1 L(x, y) \times \partial_2(-L)(x, y)$ on `WithLp 2 (𝒳 × 𝒴)`. -/
-def saddleSubdiff (L : 𝒳 → 𝒴 → EReal) (p : WithLp 2 (𝒳 × 𝒴)) : Set (WithLp 2 (𝒳 × 𝒴)) :=
+@[expose] def saddleSubdiff (L : 𝒳 → 𝒴 → EReal) (p : WithLp 2 (𝒳 × 𝒴)) :
+    Set (WithLp 2 (𝒳 × 𝒴)) :=
   {q | q.ofLp.1 ∈ TauCeti.subdifferential (innerₗ 𝒳) (fun x ↦ L x p.ofLp.2) p.ofLp.1 ∧
     q.ofLp.2 ∈ TauCeti.subdifferential (innerₗ 𝒴) (fun y ↦ -L p.ofLp.1 y) p.ofLp.2}
 
@@ -290,7 +305,7 @@ theorem mem_saddleSubdiff_iff {L : 𝒳 → 𝒴 → EReal} {p q : WithLp 2 (�
 /-- A bifunction $L$ is *closed* in Rockafellar's saddle sense when
 $\mathrm{cl}_2(\mathrm{cl}_1 L) = \mathrm{cl}_2 L$ and
 $\mathrm{cl}_1(\mathrm{cl}_2 L) = \mathrm{cl}_1 L$. -/
-def IsClosedSaddle (L : 𝒳 → 𝒴 → EReal) : Prop :=
+@[expose] def IsClosedSaddle (L : 𝒳 → 𝒴 → EReal) : Prop :=
   saddleClosureSnd (saddleClosureFst L) = saddleClosureSnd L ∧
     saddleClosureFst (saddleClosureSnd L) = saddleClosureFst L
 
@@ -301,7 +316,7 @@ theorem isClosedSaddle_def (L : 𝒳 → 𝒴 → EReal) :
         saddleClosureFst (saddleClosureSnd L) = saddleClosureFst L) := rfl
 
 /-- Characterization of `MonotoneOperator.IsClosedSaddle`. -/
-@[simp, grind =]
+@[grind =]
 theorem isClosedSaddle_iff {L : 𝒳 → 𝒴 → EReal} :
     IsClosedSaddle L ↔
       saddleClosureSnd (saddleClosureFst L) = saddleClosureSnd L ∧
@@ -309,7 +324,7 @@ theorem isClosedSaddle_iff {L : 𝒳 → 𝒴 → EReal} :
 
 /-- Rockafellar's parent convex function $F(x, w) := (-\mathrm{cl}_1 L(x, \cdot))^\star(w)$
 associated with a saddle bifunction $L$ on `WithLp 2 (𝒳 × 𝒴)`. -/
-noncomputable def saddleParent (L : 𝒳 → 𝒴 → EReal) (p : WithLp 2 (𝒳 × 𝒴)) : EReal :=
+@[expose] noncomputable def saddleParent (L : 𝒳 → 𝒴 → EReal) (p : WithLp 2 (𝒳 × 𝒴)) : EReal :=
   TauCeti.fenchelConjugate (innerₗ 𝒴) (fun y ↦ -saddleClosureFst L p.ofLp.1 y) p.ofLp.2
 
 /-- Definitional unfolding of `MonotoneOperator.saddleParent`. -/
@@ -366,6 +381,24 @@ theorem isSetMonotone_saddleSubdiff (L : 𝒳 → 𝒴 → EReal) :
   rw [inner_sub_right, inner_sub_right]
   linarith
 
+/-- At every point `p`, `saddleSubdiff L p` is a convex subset of `WithLp 2 (𝒳 × 𝒴)`. -/
+theorem convex_saddleSubdiff (L : 𝒳 → 𝒴 → EReal) (p : WithLp 2 (𝒳 × 𝒴)) :
+    Convex ℝ (saddleSubdiff L p) :=
+  ((TauCeti.convex_subdifferential (innerₗ 𝒳) (fun x ↦ L x p.ofLp.2) p.ofLp.1).linear_preimage
+    (WithLp.fstₗ 2 ℝ 𝒳 𝒴)).inter
+    ((TauCeti.convex_subdifferential (innerₗ 𝒴) (fun y ↦ -L p.ofLp.1 y) p.ofLp.2).linear_preimage
+      (WithLp.sndₗ 2 ℝ 𝒳 𝒴))
+
+/-- At every point `p`, `saddleSubdiff L p` is norm-closed in `WithLp 2 (𝒳 × 𝒴)`. -/
+theorem isClosed_saddleSubdiff (L : 𝒳 → 𝒴 → EReal) (p : WithLp 2 (𝒳 × 𝒴)) :
+    IsClosed (saddleSubdiff L p) :=
+  ((TauCeti.isClosed_subdifferential (B := innerₗ 𝒳)
+      (fun _ ↦ continuous_const.inner continuous_id)
+      (fun x ↦ L x p.ofLp.2) p.ofLp.1).preimage (WithLp.continuous_fst 2 𝒳 𝒴)).inter
+    ((TauCeti.isClosed_subdifferential (B := innerₗ 𝒴)
+      (fun _ ↦ continuous_const.inner continuous_id)
+      (fun y ↦ -L p.ofLp.1 y) p.ofLp.2).preimage (WithLp.continuous_snd 2 𝒳 𝒴))
+
 /-- A point $(x, y)$ is a zero of `saddleSubdiff L` if and only if $L(x, y)$ is finite and
 $(x, y)$ is a saddle point of $L$. -/
 theorem mem_zeroSet_saddleSubdiff_iff (L : 𝒳 → 𝒴 → EReal) (p : WithLp 2 (𝒳 × 𝒴)) :
@@ -391,10 +424,10 @@ theorem IsProperSaddle.mem_zeroSet_saddleSubdiff_iff {L : 𝒳 → 𝒴 → ERea
   refine ⟨fun h ↦ h.2.2, fun hsp ↦ ?_⟩
   obtain ⟨⟨x₀, hx₀⟩, ⟨y₀, hy₀⟩⟩ := hprop
   refine ⟨fun hbot ↦ hy₀ p.ofLp.1 ?_, fun htop ↦ hx₀ p.ofLp.2 ?_, hsp⟩
-  · have hle := hsp.1 y₀
+  · have hle := hsp p.ofLp.1 (Set.mem_univ _) y₀ (Set.mem_univ _)
     rw [hbot] at hle
     exact le_bot_iff.mp hle
-  · have hle := hsp.2 x₀
+  · have hle := hsp x₀ (Set.mem_univ _) p.ofLp.2 (Set.mem_univ _)
     rw [htop] at hle
     exact top_le_iff.mp hle
 
@@ -822,7 +855,7 @@ section Witnesses
 /-- Positive witness for Rockafellar's theorem: on any nontrivial real Hilbert space $H$, the
 separable quadratic saddle $L(x, y) = \frac{1}{2}\|x\|^2 - \frac{1}{2}\|y\|^2$ is closed, proper,
 convex-concave, and `saddleSubdiff L` is maximally monotone with unique zero $(0, 0)$. -/
-theorem saddleSubdiff_bilinear_witness (H : Type*) [NormedAddCommGroup H]
+private theorem saddleSubdiff_bilinear_witness (H : Type*) [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [CompleteSpace H] [Nontrivial H] :
     let L : H → H → ℝ := fun x y ↦ (1 / 2 : ℝ) * ‖x‖ ^ 2 - (1 / 2 : ℝ) * ‖y‖ ^ 2
     IsProperSaddle (fun x y ↦ (L x y : EReal)) ∧
@@ -859,7 +892,8 @@ theorem saddleSubdiff_bilinear_witness (H : Type*) [NormedAddCommGroup H]
   have husc : ∀ x : H, UpperSemicontinuous (fun y ↦ L x y) := fun _ ↦
     (continuous_const.sub ((continuous_norm.pow 2).const_mul (1 / 2 : ℝ))).upperSemicontinuous
   have hsp : IsSaddlePoint (fun x y ↦ (L x y : EReal)) 0 0 := by
-    refine ⟨fun y' ↦ EReal.coe_le_coe_iff.mpr ?_, fun x' ↦ EReal.coe_le_coe_iff.mpr ?_⟩
+    refine isSaddlePoint_iff.mpr
+      ⟨fun y' ↦ EReal.coe_le_coe_iff.mpr ?_, fun x' ↦ EReal.coe_le_coe_iff.mpr ?_⟩
     · dsimp only [L]; simp only [norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
         zero_pow, mul_zero, sub_self, zero_sub, Left.neg_nonpos_iff]; positivity
     · dsimp only [L]; simp only [norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
@@ -987,7 +1021,7 @@ private lemma convex_epigraph_nonClosedSqrtFun :
 $L(x, y) := f(x)$ where $f(x) = -\sqrt{x}$ for $x > 0$, $1$ for $x = 0$, and $+\infty$ for
 $x < 0$ yields a proper convex-concave bifunction that is neither closed nor lower semicontinuous in
 $x$, yet `saddleSubdiff L` is still maximally monotone on `WithLp 2 (ℝ × ℝ)`. -/
-theorem nonClosed_isMaximalMonotone_saddle_witness :
+private theorem nonClosed_isMaximalMonotone_saddle_witness :
     ∃ L : ℝ → ℝ → EReal,
       IsProperSaddle L ∧ IsConvexConcave L ∧ ¬ IsClosedSaddle L ∧
         IsMaximalMonotone (saddleSubdiff L) := by

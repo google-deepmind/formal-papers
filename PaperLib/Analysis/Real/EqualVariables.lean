@@ -37,6 +37,11 @@ strictly increasing in `x` along continuous curves `0 < x < y x < z x` preservin
   `Real.not_tendsto_atTop_of_convexOn_deriv_rpow`: upper boundedness near `0⁺` for `0 < k ≠ 1`.
 * `Real.equalVariables_pos_quartic_witness`, `Real.equalVariables_pos_neg_inv_atBot_witness`,
   `Real.equalVariables_zero_neg_inv_witness`, `Real.equalVariables_neg_rpow_witness`: witnesses.
+
+## References
+
+* Alvan Arulandu, *Resolving the Edge of a Quantum Pyramid*, arXiv:2606.14698 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -635,9 +640,9 @@ private lemma max_min_phiK_pos_pattern {d : ℕ} (hd : 3 ≤ d) {k : ℝ} (hk1 :
     let M : Set (Fin d → ℝ) :=
       {x | (∀ i, 0 < x i) ∧ Monotone x ∧ (∑ i, x i = S) ∧ ∑ i, phiK k (x i) = C}
     (∀ x ∈ M, (∀ y ∈ M, ∑ i, f (y i) ≤ ∑ i, f (x i)) →
-      ∀ i : Fin d, i.1 + 1 < d → x i = x ⟨0, by omega⟩) ∧
+      ∀ i : Fin d, i.val + 1 < d → x i = x ⟨0, by omega⟩) ∧
     (∀ x ∈ M, (∀ y ∈ M, ∑ i, f (x i) ≤ ∑ i, f (y i)) →
-      ∀ i : Fin d, 0 < i.1 → x i = x ⟨d - 1, by omega⟩) := by
+      ∀ i : Fin d, 0 < i.val → x i = x ⟨d - 1, by omega⟩) := by
   intro M; let i₀ : Fin d := ⟨0, by omega⟩; let i_last : Fin d := ⟨d - 1, by omega⟩
   refine ⟨fun x hx hmax i hi ↦ ?_, fun x hx hmin i hi ↦ ?_⟩
   · rcases eq_or_lt_of_le (show i₀ ≤ i from Fin.le_def.mpr (Nat.zero_le _)) with rfl | h0i; · rfl
@@ -737,7 +742,7 @@ theorem equalVariables_neg_max {d : ℕ} (hd : 3 ≤ d) {k : ℝ} (hk : k < 0) {
       {x | (∀ i, 0 < x i) ∧ Monotone x ∧ (∑ i, x i = ∑ i, a i) ∧ (∑ i, x i ^ k = ∑ i, a i ^ k)}
     (∃ x_star ∈ S, ∀ y ∈ S, ∑ i, f (y i) ≤ ∑ i, f (x_star i)) ∧
       ∀ x ∈ S, (∀ y ∈ S, ∑ i, f (y i) ≤ ∑ i, f (x i)) →
-        ∀ i : Fin d, i.1 + 1 < d → x i = x ⟨0, by omega⟩ := by
+        ∀ i : Fin d, i.val + 1 < d → x i = x ⟨0, by omega⟩ := by
   intro S
   obtain ⟨x_star, hx_mem, hx_max⟩ := (isCompact_neg_rpow_set hd hk ha).exists_isMaxOn
     ⟨_, sorted_mem_rpow_pos ha⟩ (continuousOn_sum_f_pos hf_diff fun _ hx ↦ hx.1)
@@ -756,7 +761,7 @@ theorem equalVariables_neg_min {d : ℕ} (hd : 3 ≤ d) {k : ℝ} (hk : k < 0) {
       {x | (∀ i, 0 < x i) ∧ Monotone x ∧ (∑ i, x i = ∑ i, a i) ∧ (∑ i, x i ^ k = ∑ i, a i ^ k)}
     (∃ x_star ∈ S, ∀ y ∈ S, ∑ i, f (x_star i) ≤ ∑ i, f (y i)) ∧
       ∀ x ∈ S, (∀ y ∈ S, ∑ i, f (x i) ≤ ∑ i, f (y i)) →
-        ∀ i : Fin d, 0 < i.1 → x i = x ⟨d - 1, by omega⟩ := by
+        ∀ i : Fin d, 0 < i.val → x i = x ⟨d - 1, by omega⟩ := by
   intro S
   obtain ⟨x_star, hx_mem, hx_min⟩ := (isCompact_neg_rpow_set hd hk ha).exists_isMinOn
     ⟨_, sorted_mem_rpow_pos ha⟩ (continuousOn_sum_f_pos hf_diff fun _ hx ↦ hx.1)
@@ -775,7 +780,7 @@ theorem equalVariables_zero_max {d : ℕ} (hd : 3 ≤ d) {f : ℝ → ℝ}
       {x | (∀ i, 0 < x i) ∧ Monotone x ∧ (∑ i, x i = ∑ i, a i) ∧ (∏ i, x i = ∏ i, a i)}
     (∃ x_star ∈ S₀, ∀ y ∈ S₀, ∑ i, f (y i) ≤ ∑ i, f (x_star i)) ∧
       ∀ x ∈ S₀, (∀ y ∈ S₀, ∑ i, f (y i) ≤ ∑ i, f (x i)) →
-        ∀ i : Fin d, i.1 + 1 < d → x i = x ⟨0, by omega⟩ := by
+        ∀ i : Fin d, i.val + 1 < d → x i = x ⟨0, by omega⟩ := by
   intro S₀
   obtain ⟨x_star, hx_mem, hx_max⟩ := (isCompact_zero_prod_set hd ha).exists_isMaxOn
     ⟨a ∘ Tuple.sort a, fun _ ↦ ha _, Tuple.monotone_sort a, Equiv.sum_comp (Tuple.sort a) a,
@@ -796,7 +801,7 @@ theorem equalVariables_zero_min {d : ℕ} (hd : 3 ≤ d) {f : ℝ → ℝ}
       {x | (∀ i, 0 < x i) ∧ Monotone x ∧ (∑ i, x i = ∑ i, a i) ∧ (∏ i, x i = ∏ i, a i)}
     (∃ x_star ∈ S₀, ∀ y ∈ S₀, ∑ i, f (x_star i) ≤ ∑ i, f (y i)) ∧
       ∀ x ∈ S₀, (∀ y ∈ S₀, ∑ i, f (x i) ≤ ∑ i, f (y i)) →
-        ∀ i : Fin d, 0 < i.1 → x i = x ⟨d - 1, by omega⟩ := by
+        ∀ i : Fin d, 0 < i.val → x i = x ⟨d - 1, by omega⟩ := by
   intro S₀
   obtain ⟨x_star, hx_mem, hx_min⟩ := (isCompact_zero_prod_set hd ha).exists_isMinOn
     ⟨a ∘ Tuple.sort a, fun _ ↦ ha _, Tuple.monotone_sort a, Equiv.sum_comp (Tuple.sort a) a,
@@ -836,7 +841,7 @@ theorem equalVariables_pos_max_of_continuousWithinAt {d : ℕ} (hd : 3 ≤ d) {k
       {x | (∀ i, 0 ≤ x i) ∧ Monotone x ∧ (∑ i, x i = ∑ i, a i) ∧ (∑ i, x i ^ k = ∑ i, a i ^ k)}
     (∃ x_star ∈ S, ∀ y ∈ S, ∑ i, f (y i) ≤ ∑ i, f (x_star i)) ∧
       ∀ x ∈ S, (∀ y ∈ S, ∑ i, f (y i) ≤ ∑ i, f (x i)) →
-        (∀ i : Fin d, i.1 + 1 < d → x i = x ⟨0, by omega⟩) ∧
+        (∀ i : Fin d, i.val + 1 < d → x i = x ⟨0, by omega⟩) ∧
           ((∃ i j : Fin d, i ≠ j ∧ 0 < a i ∧ 0 < a j) → 0 < x ⟨0, by omega⟩) := by
   intro S; have hf_Ici := continuousOn_Ici_of_diff_Ioi hf_diff hf0
   obtain ⟨x_star, hx_mem, hx_max⟩ := (isCompact_nonneg_rpow_set hk a).exists_isMaxOn
@@ -845,7 +850,7 @@ theorem equalVariables_pos_max_of_continuousWithinAt {d : ℕ} (hd : 3 ≤ d) {k
     (continuousOn_sum_fin fun i ↦ hf_Ici.comp (continuous_apply i).continuousOn fun x hx ↦ hx.1 i)
   refine ⟨⟨x_star, hx_mem, fun y hy ↦ hx_max hy⟩, fun x hx hmax ↦ ?_⟩
   let i₀ : Fin d := ⟨0, by omega⟩; let i_last : Fin d := ⟨d - 1, by omega⟩
-  have hpat : ∀ i : Fin d, i.1 + 1 < d → x i = x i₀ := fun i hi ↦ by
+  have hpat : ∀ i : Fin d, i.val + 1 < d → x i = x i₀ := fun i hi ↦ by
     rcases eq_or_lt_of_le (show i₀ ≤ i from Fin.le_def.mpr (Nat.zero_le _)) with rfl | h0i; · rfl
     by_contra hne_i; have hil : i < i_last := Fin.lt_def.mpr (by dsimp [i_last]; omega)
     obtain ⟨x', y', z', hx', hy', hz', hs', hp', hf'⟩ :=
@@ -859,7 +864,7 @@ theorem equalVariables_pos_max_of_continuousWithinAt {d : ℕ} (hd : 3 ≤ d) {k
   rcases eq_or_lt_of_le (hx.1 i₀) with hx0_zero | hx0_pos
   · exfalso
     have hzero_lt : ∀ i : Fin d, i ≠ i_last → x i = 0 := fun i hi ↦ by
-      have : i.1 ≠ d - 1 := fun h ↦ hi (Fin.ext h); rw [hpat i (by omega), ← hx0_zero]
+      have : i.val ≠ d - 1 := fun h ↦ hi (Fin.ext h); rw [hpat i (by omega), ← hx0_zero]
     have hA_eq : ∑ i, a i = x i_last := by
       rw [← hx.2.2.1, ← Finset.add_sum_erase _ _ (Finset.mem_univ i_last),
         Finset.sum_eq_zero fun i hi ↦ hzero_lt i (Finset.ne_of_mem_erase hi), add_zero]
@@ -949,7 +954,7 @@ theorem equalVariables_pos_max_of_tendsto_atBot {d : ℕ} (hd : 3 ≤ d) {k : �
       {x | (∀ i, 0 < x i) ∧ Monotone x ∧ (∑ i, x i = ∑ i, a i) ∧ (∑ i, x i ^ k = ∑ i, a i ^ k)}
     (∃ x_star ∈ S, ∀ y ∈ S, ∑ i, f (y i) ≤ ∑ i, f (x_star i)) ∧
       ∀ x ∈ S, (∀ y ∈ S, ∑ i, f (y i) ≤ ∑ i, f (x i)) →
-        ∀ i : Fin d, i.1 + 1 < d → x i = x ⟨0, by omega⟩ := by
+        ∀ i : Fin d, i.val + 1 < d → x i = x ⟨0, by omega⟩ := by
   intro S; let A := ∑ i, a i
   have hA_pos : 0 < A := Finset.sum_pos (fun i _ ↦ ha i) ⟨⟨0, by omega⟩, Finset.mem_univ _⟩
   obtain ⟨r₀, hr₀_pos, hr₀⟩ := exists_Ioc_of_eventually_Ioi (tendsto_atBot.mp hlim 0)

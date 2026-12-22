@@ -46,6 +46,11 @@ monotone multiplicative-affine rigidity, and the Fisher–Tippett–Gnedenko cla
   `ProbabilityTheory.eq_of_generalizedExtremeValueMeasure_eq`,
   `ProbabilityTheory.samePosAffineType_generalizedExtremeValueMeasure_iff`,
   `ProbabilityTheory.exists_unique_generalizedExtremeValueMeasure_of_inMaxDomainOfAttraction`.
+
+## References
+
+* Suchandan Kayal, *Failure extropy, dynamic failure extropy and their weighted versions*,
+  arXiv:2104.13705 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -137,7 +142,8 @@ private theorem cdf_map_max_pi (μ : Measure ℝ) [IsProbabilityMeasure μ] (n :
     cdf μ x ^ n := by
   have hi : iIndepFun (fun i (y : Fin n → ℝ) ↦ y i) (Measure.pi fun _ : Fin n ↦ μ) := iIndepFun_pi
     (X := fun _ ↦ (id : ℝ → ℝ)) fun _ ↦ aemeasurable_id
-  simpa using cdf_max_iid hi (fun i ↦ (measurePreserving_eval (fun _ : Fin n ↦ μ) i).hasLaw) x
+  simpa only [Fintype.card_fin] using
+    cdf_max_iid hi (fun i ↦ (measurePreserving_eval (fun _ : Fin n ↦ μ) i).hasLaw) x
 
 private theorem map_sub_div_eq_map_affine (μ : Measure ℝ) {a : ℝ} (ha : 0 < a) (b : ℝ) : μ.map (fun
     x ↦ (x - b) / a) = μ.map (fun x ↦ -b / a + a⁻¹ * x) := by
@@ -208,7 +214,7 @@ theorem isNonDegenerateLaw_iff_exists_cdf_mem_Ioo {μ : Measure ℝ} [hμ : IsPr
       x = 1) ↦ hx.symm.le
     have hc1 : cdf μ (sInf S) = 1 := le_antisymm (cdf_le_one μ _) <| by
       have hinf := le_ciInf fun r : Ioi (sInf S) ↦ by
-        obtain ⟨y, hy, hyr⟩ := exists_lt_of_csInf_lt hSne r.2
+        obtain ⟨y, hy, hyr⟩ := exists_lt_of_csInf_lt hSne r.property
         exact (hy : cdf μ y = 1).symm.le.trans (monotone_cdf μ hyr.le)
       rwa [StieltjesFunction.iInf_Ioi_eq] at hinf
     refine hnd (sInf S) (Measure.eq_of_cdf _ _ ?_); ext y; rw [cdf_dirac]; split_ifs with hcy
@@ -373,15 +379,15 @@ theorem tendsto_rightEndpointLeftFilter_of_tendsto_lt {ι : Type*} {l : Filter �
 /-- As `u ↑ 1`, `(μ.quantile u : EReal)` tends to `rightEndpoint μ` in `EReal`. -/
 theorem tendsto_quantile_nhdsLT_one_rightEndpoint (μ : Measure ℝ) [IsProbabilityMeasure μ] : Tendsto
     (fun u ↦ (μ.quantile u : EReal)) (𝓝[<] 1) (𝓝 (rightEndpoint μ)) := by
-  have hsup : (⨆ x : μ.support, (x.1 : EReal)) = rightEndpoint μ := by
+  have hsup : (⨆ x : μ.support, (x.val : EReal)) = rightEndpoint μ := by
     refine le_antisymm (iSup_le fun x ↦ ?_) (sSup_le ?_)
     · by_contra! hlt; obtain ⟨c, hrc, hcx⟩ := EReal.exists_between_coe_real hlt
       linarith [(rightEndpoint_le_coe_iff μ).mp hrc.le, Measure.cdf_lt_one_of_mem_support_of_lt μ
-        x.2 (EReal.coe_lt_coe_iff.mp hcx)]
+        x.property (EReal.coe_lt_coe_iff.mp hcx)]
     · rintro _ ⟨x, hx, rfl⟩; by_contra! hlt
       have hbound : ∀ᵐ y ∂μ, y ≤ x := by
         filter_upwards [μ.support_mem_ae] with y hy using EReal.coe_le_coe_iff.mp ((le_iSup (fun z :
-          μ.support ↦ (z.1 : EReal)) ⟨y, hy⟩).trans hlt.le)
+          μ.support ↦ (z.val : EReal)) ⟨y, hy⟩).trans hlt.le)
       linarith [Measure.cdf_eq_one_of_ae_le μ hbound, show cdf μ x < 1 from hx]
   exact hsup ▸ Measure.tendsto_quantile_nhdsLT_one μ
 
@@ -669,13 +675,13 @@ theorem tendsto_pow_zero_iff_tendsto_mul_one_sub_atTop {p : ℕ → ℝ} (hp : �
       exact (by nlinarith [hn.2] : 1 ≤ p n * (2 * (1 - p n) + 1)).trans
         (mul_le_mul_of_nonneg_left (add_one_le_exp _) hn.1)
     exact hpown.not_ge <| (exp_le_exp.mpr (by linarith : -2 * M ≤ (n : ℝ) * -(2 * (1 - p n)))).trans
-      (by rw [exp_nat_mul]; exact pow_le_pow_left₀ (exp_pos _).le hbound n)
+      (by rw [exp_natCast_mul]; exact pow_le_pow_left₀ (exp_pos _).le hbound n)
   · have hexp_zero : Tendsto (fun n : ℕ ↦ exp (-((n : ℝ) * (1 - p n)))) atTop (𝓝 0) :=
       tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp hmul)
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hexp_zero (hp.mono fun n hn
       ↦ pow_nonneg hn.1 n) (hp.mono fun n hn ↦ ?_)
     have hle : p n ≤ exp (-(1 - p n)) := by simpa using add_one_le_exp (-(1 - p n))
-    have hpow_le := pow_le_pow_left₀ hn.1 hle n; rwa [← exp_nat_mul, mul_neg] at hpow_le
+    have hpow_le := pow_le_pow_left₀ hn.1 hle n; rwa [← exp_natCast_mul, mul_neg] at hpow_le
 
 /-- Cumulative distribution Poisson-exponential equivalence when `0 < cdf ν x`. -/
 theorem tendsto_cdf_pow_iff_tendsto_mul_one_sub_cdf {μ ν : Measure ℝ} (a b : ℕ → ℝ) {x : ℝ} (hx : 0
@@ -1034,7 +1040,8 @@ theorem isMaxStable_iff_exists_generalizedExtremeValueMeasure {ν : Measure ℝ}
       Measure.quantile_le_iff _ (hφ_mem hs).1 (hφ_mem hs).2, cdf_map_affine_of_pos ha,
       ← hpow ((y - (maxStableNorm ν n).2) / (maxStableNorm ν n).1),
       mul_div_cancel₀ _ ha.ne', add_sub_cancel, show φ s = φ ((n : ℝ) * s) ^ n by
-        dsimp [φ]; rw [← exp_nat_mul]; congr 1; field_simp [Nat.cast_ne_zero.mpr hn.ne', hs.ne']]
+        dsimp [φ]; rw [← exp_natCast_mul]; congr 1; field_simp [Nat.cast_ne_zero.mpr hn.ne',
+          hs.ne']]
     exact ⟨fun h ↦ pow_le_pow_left₀ (hφ_mem hns).1.le h n,
       le_of_pow_le_pow_left₀ hn.ne' (cdf_nonneg ν y)⟩
   obtain ⟨A, B, hA_pos, hfe⟩ := mul_affine_ext_of_nat hψ_mono hψ_leftCont hψ_nonconst (fun _ hn ↦

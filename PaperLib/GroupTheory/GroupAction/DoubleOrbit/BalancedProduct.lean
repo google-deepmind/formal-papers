@@ -484,7 +484,7 @@ def subgroupUntwistEquiv : BalancedProduct P G X ≃ (G ⧸ P) × X where
       ext
       · dsimp
         rw [hpG, QuotientGroup.eq]
-        simp [p.2]
+        simp [p.property]
       · dsimp
         rw [hpG, mul_smul]
         change g₂⁻¹ • ((p : G)⁻¹ • ((p : G) • x₂)) = g₂⁻¹ • x₂
@@ -498,7 +498,7 @@ def subgroupUntwistEquiv : BalancedProduct P G X ≃ (G ⧸ P) × X where
       · change (g₁⁻¹ * g₂) • (g₂⁻¹ • q.2) = g₁⁻¹ • q.2
         rw [← mul_smul]
         simp [mul_assoc]
-  left_inv z := Quotient.inductionOn' z fun ⟨g, x⟩ ↦ by
+  left_inv z := Quotient.inductionOn z fun ⟨g, x⟩ ↦ by
     change mk P (g⁻¹)⁻¹ ((g⁻¹)⁻¹ • (g⁻¹ • x)) = mk P g x
     simp
   right_inv := fun ⟨q, y⟩ ↦ QuotientGroup.induction_on q fun g ↦ by

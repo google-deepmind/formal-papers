@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import PaperLib.Analysis.Convex.WeakStarEpigraph
+public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 public import PaperLib.Optimization.VariationalAnalysis.InfimalConvolution
 public import TauCeti.Analysis.Convex.Recession.Basic
 
@@ -23,10 +23,10 @@ axioms:
    characterizations, monotonicity in the reference set, invariance under homeomorphisms,
    translations, and negation in topological additive groups, a product-ray singleton reduction
    for $M \times [0, +\infty)$, and concrete `[Nontrivial]` non-closed witnesses on $\mathbb{R}$.
-2. **Barrier cones and polar-recession duality**: over a bilinear pairing $B : E \to F \to
-   \mathbb{R}$, we define the barrier cone $\mathrm{barr}_B(S) := \{y \in F \mid \sigma_{B, S}(y)
+2. **Barrier cones and polar-recession duality**: over a bilinear pairing $B: E \to F \to
+   \mathbb{R}$, we define the barrier cone $\mathrm{barr}_B(S):= \{y \in F \mid \sigma_{B, S}(y)
    \neq +\infty\}$ (`VariationalAnalysis.barrierCone`), prove that it is a convex cone containing
-   $0$, and over `(TauCeti.weakDualPairing ℝ E).flip` prove the polar-recession identity of
+   $0$, and over `(WeakDual.pairing ℝ E).flip` prove the polar-recession identity of
    Correa, Hantoute, and López (*Fundamentals of Convex Analysis and Optimization*, Springer, 2023)
    identifying the recession cone of any nonempty closed convex set $D \subseteq E$ with the
    nonpositive polar of $\mathrm{barr}(D)$.
@@ -46,8 +46,8 @@ Optimization*, Lecture Notes in Economics and Mathematical Systems 637, Springer
 R. Correa, A. Hantoute, and M. A. López, *Fundamentals of Convex Analysis and Optimization: A
 Supremum Function Approach*, Springer, 2023:
 
-- `\label{def:va-is-closed-regarding}`: `Set.IsClosedRegarding`, `Set.isClosedRegarding_def`.
-- `\label{prop:va-closedness-regarding-basic}`: `Set.isClosedRegarding_iff_subset`,
+- `Set.IsClosedRegarding`, `Set.isClosedRegarding_def`.
+- `Set.isClosedRegarding_iff_subset`,
   `Set.isClosedRegarding_iff`, `Set.isClosedRegarding_singleton_iff`,
   `Set.isClosedRegarding_singleton_iff_or`, `Set.isClosedRegarding_iff_forall_singleton`,
   `Set.isClosed_iff_isClosedRegarding_univ`, `Set.isClosedRegarding_univ_iff`,
@@ -62,15 +62,19 @@ Supremum Function Approach*, Springer, 2023:
   `VariationalAnalysis.not_isClosedRegarding_Ioo_zero_one_singleton_one`,
   `VariationalAnalysis.exists_nontrivial_isClosedRegarding_not_isClosed`,
   `VariationalAnalysis.exists_nontrivial_not_isClosedRegarding`.
-- `\label{def:va-barrier-cone}`:
-  `VariationalAnalysis.barrierCone`, `VariationalAnalysis.barrierCone_def`,
+- `VariationalAnalysis.barrierCone`, `VariationalAnalysis.barrierCone_def`,
   `VariationalAnalysis.mem_barrierCone_iff`,
   `VariationalAnalysis.supportFun_ne_bot_of_nonempty`,
   `VariationalAnalysis.zero_mem_barrierCone`, `VariationalAnalysis.add_mem_barrierCone`,
   `VariationalAnalysis.smul_mem_barrierCone`, `VariationalAnalysis.convex_barrierCone`.
-- `\label{thm:va-barrier-recession-polar}`:
-  `VariationalAnalysis.mem_recessionCone_iff_forall_barrierCone`,
+- `VariationalAnalysis.mem_recessionCone_iff_forall_barrierCone`,
   `VariationalAnalysis.iSup_barrierCone_eq_charIndicator_recessionCone`.
+
+## References
+
+* Nguyen Dinh, Miguel A. Goberna, Michel Volle, *Primal and Dual Characterizations for Farkas
+  type Lemmas in Terms of Closedness Criteria*, arXiv:2503.04226 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -313,15 +317,15 @@ barrier cone of $D$. -/
 theorem mem_recessionCone_iff_forall_barrierCone {D : Set E}
     (hDne : D.Nonempty) (hDconv : Convex ℝ D) (hDcl : IsClosed D) {z : E} :
     z ∈ Set.recessionCone ℝ D ↔
-      ∀ y ∈ barrierCone (TauCeti.weakDualPairing ℝ E).flip D, y z ≤ 0 := by
+      ∀ y ∈ barrierCone (WeakDual.pairing ℝ E).flip D, y z ≤ 0 := by
   constructor
   · intro hz y hy
     rcases hDne with ⟨w₀, hw₀⟩
     rw [mem_barrierCone_iff] at hy
-    have hbot : supportFun (TauCeti.weakDualPairing ℝ E).flip D y ≠ ⊥ :=
-      supportFun_ne_bot_of_nonempty (TauCeti.weakDualPairing ℝ E).flip ⟨w₀, hw₀⟩ y
-    set M : ℝ := (supportFun (TauCeti.weakDualPairing ℝ E).flip D y).toReal
-    have hM_eq : supportFun (TauCeti.weakDualPairing ℝ E).flip D y = (M : EReal) :=
+    have hbot : supportFun (WeakDual.pairing ℝ E).flip D y ≠ ⊥ :=
+      supportFun_ne_bot_of_nonempty (WeakDual.pairing ℝ E).flip ⟨w₀, hw₀⟩ y
+    set M : ℝ := (supportFun (WeakDual.pairing ℝ E).flip D y).toReal
+    have hM_eq : supportFun (WeakDual.pairing ℝ E).flip D y = (M : EReal) :=
       (EReal.coe_toReal hy hbot).symm
     by_contra hyz_not
     have hyz : 0 < y z := lt_of_not_ge hyz_not
@@ -329,8 +333,8 @@ theorem mem_recessionCone_iff_forall_barrierCone {D : Set E}
     have ht0 : 0 ≤ t := le_max_left _ _
     have hmem : w₀ + t • z ∈ D := Set.mem_recessionCone.mp hz w₀ hw₀ t ht0
     have hbd : ((y (w₀ + t • z) : ℝ) : EReal) ≤ (M : EReal) := by
-      simpa [hM_eq, TauCeti.weakDualPairing_flip_apply] using
-        le_supportFun (TauCeti.weakDualPairing ℝ E).flip hmem y
+      simpa [hM_eq, LinearMap.flip_apply, WeakDual.pairing_apply_apply] using
+        le_supportFun (WeakDual.pairing ℝ E).flip hmem y
     have hbd_real : y w₀ + t * y z ≤ M := by
       simpa [map_add, map_smul, smul_eq_mul] using EReal.coe_le_coe_iff.mp hbd
     have ht_ge : (M - y w₀) / y z + 1 ≤ t := le_max_right _ _
@@ -350,12 +354,12 @@ theorem mem_recessionCone_iff_forall_barrierCone {D : Set E}
       · exact hpos
     obtain ⟨ℓ, u, hD_lt, hu_lt⟩ := geometric_hahn_banach_closed_point hDconv hDcl hw_not
     let y : WeakDual ℝ E := StrongDual.toWeakDual ℓ
-    have hy_barr : y ∈ barrierCone (TauCeti.weakDualPairing ℝ E).flip D := by
+    have hy_barr : y ∈ barrierCone (WeakDual.pairing ℝ E).flip D := by
       rw [mem_barrierCone_iff]
-      have hle : supportFun (TauCeti.weakDualPairing ℝ E).flip D y ≤ (u : EReal) := by
+      have hle : supportFun (WeakDual.pairing ℝ E).flip D y ≤ (u : EReal) := by
         rw [supportFun_le_iff]
         intro d hd
-        rw [TauCeti.weakDualPairing_flip_apply]
+        rw [LinearMap.flip_apply, WeakDual.pairing_apply_apply]
         exact EReal.coe_le_coe_iff.mpr (hD_lt d hd).le
       exact ne_of_lt (hle.trans_lt (EReal.coe_lt_top u))
     have hw₀_lt : ℓ w₀ < u := hD_lt w₀ hw₀
@@ -370,17 +374,17 @@ characteristic indicator $\delta_{0^+ D}(z)$ of the recession cone of a nonempty
 $D \subseteq E$. -/
 theorem iSup_barrierCone_eq_charIndicator_recessionCone {D : Set E}
     (hDne : D.Nonempty) (hDconv : Convex ℝ D) (hDcl : IsClosed D) (z : E) :
-    (⨆ y ∈ barrierCone (TauCeti.weakDualPairing ℝ E).flip D, ((y z : ℝ) : EReal)) =
+    (⨆ y ∈ barrierCone (WeakDual.pairing ℝ E).flip D, ((y z : ℝ) : EReal)) =
       charIndicator (Set.recessionCone ℝ D : Set E) z := by
   by_cases hz : z ∈ (Set.recessionCone ℝ D : Set E)
   · rw [charIndicator_of_mem hz]
     have hz' : z ∈ Set.recessionCone ℝ D := hz
     refine le_antisymm (iSup₂_le fun y hy ↦ EReal.coe_nonpos.mpr
       ((mem_recessionCone_iff_forall_barrierCone hDne hDconv hDcl).mp hz' y hy)) ?_
-    have h0 : (0 : WeakDual ℝ E) ∈ barrierCone (TauCeti.weakDualPairing ℝ E).flip D :=
-      zero_mem_barrierCone (TauCeti.weakDualPairing ℝ E).flip D
+    have h0 : (0 : WeakDual ℝ E) ∈ barrierCone (WeakDual.pairing ℝ E).flip D :=
+      zero_mem_barrierCone (WeakDual.pairing ℝ E).flip D
     have hle : (((0 : WeakDual ℝ E) z : ℝ) : EReal) ≤
-        ⨆ y ∈ barrierCone (TauCeti.weakDualPairing ℝ E).flip D, ((y z : ℝ) : EReal) :=
+        ⨆ y ∈ barrierCone (WeakDual.pairing ℝ E).flip D, ((y z : ℝ) : EReal) :=
       le_biSup (fun y : WeakDual ℝ E ↦ ((y z : ℝ) : EReal)) h0
     have h0z : ((0 : WeakDual ℝ E) z : ℝ) = 0 := rfl
     simpa [h0z] using hle
@@ -393,7 +397,7 @@ theorem iSup_barrierCone_eq_charIndicator_recessionCone {D : Set E}
     intro r
     let k : ℝ := max 0 ((r + 1) / y₀ z)
     have hk0 : 0 ≤ k := le_max_left _ _
-    have hky₀ : k • y₀ ∈ barrierCone (TauCeti.weakDualPairing ℝ E).flip D :=
+    have hky₀ : k • y₀ ∈ barrierCone (WeakDual.pairing ℝ E).flip D :=
       smul_mem_barrierCone hk0 hy₀
     have hk_ge : (r + 1) / y₀ z ≤ k := le_max_right _ _
     have hmul : ((r + 1) / y₀ z) * y₀ z ≤ k * y₀ z :=

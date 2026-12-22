@@ -36,6 +36,11 @@ merging, parity sums, $+2$ insertion tolerance, edge-subdivision decimation, and
   `ProbabilityTheory.tsum_odd_pow_div_factorial_eq_sinh`,
   `ProbabilityTheory.currentPartition_zero_edge_le_div_cosh`,
   `ProbabilityTheory.currentPartition_subdivide_edge`.
+
+## References
+
+* Yacine Aoun, *Short proof of the sharpness of the phase transition for the random-cluster
+  model with $q=2$*, arXiv:2012.03276 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -123,13 +128,13 @@ private lemma tsum_pi_prod {ι : Type*} [Fintype ι] (f : ι → ℕ → ℝ)
 private def prodCurrentEquivSigma {E : Type*} :
     ((E → ℕ) × (E → ℕ)) ≃ Σ m : E → ℕ, (e : E) → Fin (m e + 1) :=
   ⟨fun p ↦ ⟨p.1 + p.2, fun e ↦ ⟨p.1 e, Nat.lt_succ_of_le (Nat.le_add_right _ _)⟩⟩,
-   fun q ↦ (fun e ↦ (q.2 e).1, fun e ↦ q.1 e - (q.2 e).1),
+   fun q ↦ (fun e ↦ (q.2 e).val, fun e ↦ q.1 e - (q.2 e).val),
    fun ⟨_, _⟩ ↦ Prod.ext rfl (funext fun _ ↦ by simp),
    fun ⟨m, n₁⟩ ↦ by
-     have hm : (fun e ↦ (n₁ e).1) + (fun e ↦ m e - (n₁ e).1) = m :=
-       funext fun e ↦ Nat.add_sub_of_le (Nat.lt_succ_iff.mp (n₁ e).2)
+     have hm : (fun e ↦ (n₁ e).val) + (fun e ↦ m e - (n₁ e).val) = m :=
+       funext fun e ↦ Nat.add_sub_of_le (Nat.lt_succ_iff.mp (n₁ e).isLt)
      have hpi : ∀ {m₁ m₂ : E → ℕ} {f₁ : (e : E) → Fin (m₁ e + 1)} {f₂ : (e : E) → Fin (m₂ e + 1)},
-         m₁ = m₂ → (∀ e, (f₁ e).1 = (f₂ e).1) →
+         m₁ = m₂ → (∀ e, (f₁ e).val = (f₂ e).val) →
          (⟨m₁, f₁⟩ : Σ m : E → ℕ, (e : E) → Fin (m e + 1)) = ⟨m₂, f₂⟩ := by
        rintro m₁ _ f₁ f₂ rfl hf; congr 1; funext e; exact Fin.ext (hf e)
      exact hpi hm fun _ ↦ rfl⟩
@@ -787,11 +792,11 @@ private lemma exists_subBit_iff_isEvenComponentIntersect [Fintype V] [Fintype E]
       | nil => exact ⟨_, by simpa using hzero⟩
       | @cons a b c hab w ih =>
         obtain ⟨c₂, hc₂⟩ := ih; obtain ⟨hne_ab, e₀, he, hpos⟩ := hab
-        let c₁ : (e : E) → Fin (m e) → Bool := fun e i ↦ decide (e = e₀ ∧ i.1 = 0)
+        let c₁ : (e : E) → Fin (m e) → Bool := fun e i ↦ decide (e = e₀ ∧ i.val = 0)
         have hcnt₁ : subCount c₁ = fun e ↦ if e = e₀ then 1 else 0 := by
           funext e; by_cases heq : e = e₀
           · subst heq; simp only [subCount, c₁, ↓reduceIte, true_and, decide_eq_true_eq]
-            rw [show (Finset.univ.filter fun i : Fin (m e) ↦ i.1 = 0) = {⟨0, hpos⟩} by
+            rw [show (Finset.univ.filter fun i : Fin (m e) ↦ i.val = 0) = {⟨0, hpos⟩} by
               ext i; simp [Fin.ext_iff], card_singleton]
           · simp [subCount, c₁, heq]
         have hsrc₁ : currentSources ends (subCount c₁) = {a, b} := by
@@ -849,8 +854,8 @@ private lemma exists_subBit_iff_isEvenComponentIntersect [Fintype V] [Fintype E]
 private lemma sum_choose_fin_eq_card_subBit [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E]
     (ends : E → Sym2 V) (m : E → ℕ) (A : Finset V) :
     ∑ n₁ : (e : E) → Fin (m e + 1),
-        (if currentSources ends (fun e ↦ (n₁ e).1) = A then
-          ∏ e : E, ((m e).choose (n₁ e).1 : ℝ) else 0) =
+        (if currentSources ends (fun e ↦ (n₁ e).val) = A then
+          ∏ e : E, ((m e).choose (n₁ e).val : ℝ) else 0) =
       ((Finset.univ.filter fun c : (e : E) → Fin (m e) → Bool ↦
         currentSources ends (subCount c) = A).card : ℝ) := by
   let countFin (c : (e : E) → Fin (m e) → Bool) : (e : E) → Fin (m e + 1) :=
@@ -858,28 +863,29 @@ private lemma sum_choose_fin_eq_card_subBit [Fintype V] [Fintype E] [DecidableEq
       simpa [subCount] using Finset.card_le_univ (Finset.univ.filter fun i ↦ c e i = true))⟩
   have hfiber : ∀ n₁ : (e : E) → Fin (m e + 1),
       (Finset.univ.filter fun c : (e : E) → Fin (m e) → Bool ↦ countFin c = n₁).card =
-        ∏ e : E, (m e).choose (n₁ e).1 := fun n₁ ↦ by
+        ∏ e : E, (m e).choose (n₁ e).val := fun n₁ ↦ by
     rw [← Fintype.card_subtype, Fintype.card_congr
-      (⟨fun c e ↦ ⟨Finset.univ.filter fun i ↦ c.1 e i = true,
-          Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, congrArg Fin.val (congrFun c.2 e)⟩⟩,
-        fun f ↦ ⟨fun e i ↦ decide (i ∈ (f e).1), funext fun e ↦ Fin.ext (by
+      (⟨fun c e ↦ ⟨Finset.univ.filter fun i ↦ c.val e i = true,
+          Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, congrArg Fin.val
+              (congrFun c.property e)⟩⟩,
+        fun f ↦ ⟨fun e i ↦ decide (i ∈ (f e).val), funext fun e ↦ Fin.ext (by
           simp only [countFin, subCount, decide_eq_true_eq]
-          rw [show (Finset.univ.filter fun i : Fin (m e) ↦ i ∈ (f e).1) = (f e).1 by ext; simp]
-          exact (Finset.mem_powersetCard.mp (f e).2).2)⟩,
-        fun c ↦ Subtype.ext (funext fun e ↦ funext fun i ↦ by cases h : c.1 e i <;> simp [h]),
+          rw [show (Finset.univ.filter fun i : Fin (m e) ↦ i ∈ (f e).val) = (f e).val by ext; simp]
+          exact (Finset.mem_powersetCard.mp (f e).property).2)⟩,
+        fun c ↦ Subtype.ext (funext fun e ↦ funext fun i ↦ by cases h : c.val e i <;> simp [h]),
         fun f ↦ funext fun e ↦ Subtype.ext (by ext; simp)⟩ :
         {c : (e : E) → Fin (m e) → Bool // countFin c = n₁} ≃
-          ((e : E) → {T // T ∈ Finset.powersetCard (n₁ e).1 (Finset.univ : Finset (Fin (m e)))})),
+          ((e : E) → {T // T ∈ Finset.powersetCard (n₁ e).val (Finset.univ : Finset (Fin (m e)))})),
       Fintype.card_pi]
     exact Finset.prod_congr rfl fun e _ ↦ by
       rw [Fintype.card_coe, Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]
   have hnat : (Finset.univ.filter fun c : (e : E) → Fin (m e) → Bool ↦
         currentSources ends (subCount c) = A).card =
       ∑ n₁ ∈ Finset.univ.filter (fun n₁ : (e : E) → Fin (m e + 1) ↦
-        currentSources ends (fun e ↦ (n₁ e).1) = A), ∏ e : E, (m e).choose (n₁ e).1 := by
+        currentSources ends (fun e ↦ (n₁ e).val) = A), ∏ e : E, (m e).choose (n₁ e).val := by
     refine (Finset.card_eq_sum_card_fiberwise (f := countFin)
       (t := Finset.univ.filter fun n₁ : (e : E) → Fin (m e + 1) ↦
-        currentSources ends (fun e ↦ (n₁ e).1) = A) (fun c hc ↦
+        currentSources ends (fun e ↦ (n₁ e).val) = A) (fun c hc ↦
       Finset.mem_filter.mpr ⟨mem_univ _, (Finset.mem_filter.mp hc).2⟩)).trans ?_
     refine Finset.sum_congr rfl fun n₁ hn₁ ↦ ?_; rw [← hfiber n₁]; congr 1; ext c
     simp only [mem_filter, mem_univ, true_and] at hn₁ ⊢
@@ -890,27 +896,30 @@ private lemma sum_choose_fin_eq_card_subBit [Fintype V] [Fintype E] [DecidableEq
 private lemma switching_fiber_identity [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E]
     (ends : E → Sym2 V) (J : E → ℝ) (A : Finset V) (m : E → ℕ) :
     ∑ n₁ : (e : E) → Fin (m e + 1),
-        (if currentSources ends (fun e ↦ (n₁ e).1) = A then
-          currentWeight J (fun e ↦ (n₁ e).1) * currentWeight J (fun e ↦ m e - (n₁ e).1) else 0) =
+        (if currentSources ends (fun e ↦ (n₁ e).val) = A then
+          currentWeight J (fun e ↦ (n₁ e).val) * currentWeight J (fun e ↦ m e -
+              (n₁ e).val) else 0) =
       @ite _ (IsEvenComponentIntersect (currentOpenGraph ends m) A) (Classical.dec _)
         (∑ n₁ : (e : E) → Fin (m e + 1),
-          if currentSources ends (fun e ↦ (n₁ e).1) = ∅ then
-            currentWeight J (fun e ↦ (n₁ e).1) * currentWeight J (fun e ↦ m e - (n₁ e).1) else 0)
+          if currentSources ends (fun e ↦ (n₁ e).val) = ∅ then
+            currentWeight J (fun e ↦ (n₁ e).val) * currentWeight J (fun e ↦ m e -
+                (n₁ e).val) else 0)
         0 := by
   have hrew : ∀ X : Finset V,
       ∑ n₁ : (e : E) → Fin (m e + 1),
-        (if currentSources ends (fun e ↦ (n₁ e).1) = X then
-          currentWeight J (fun e ↦ (n₁ e).1) * currentWeight J (fun e ↦ m e - (n₁ e).1) else 0) =
+        (if currentSources ends (fun e ↦ (n₁ e).val) = X then
+          currentWeight J (fun e ↦ (n₁ e).val) * currentWeight J (fun e ↦ m e -
+              (n₁ e).val) else 0) =
       (∑ n₁ : (e : E) → Fin (m e + 1),
-        (if currentSources ends (fun e ↦ (n₁ e).1) = X then
-          ∏ e : E, ((m e).choose (n₁ e).1 : ℝ) else 0)) * currentWeight J m := fun X ↦ by
+        (if currentSources ends (fun e ↦ (n₁ e).val) = X then
+          ∏ e : E, ((m e).choose (n₁ e).val : ℝ) else 0)) * currentWeight J m := fun X ↦ by
     rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun n₁ _ ↦ ?_
-    by_cases hsrc : currentSources ends (fun e ↦ (n₁ e).1) = X
+    by_cases hsrc : currentSources ends (fun e ↦ (n₁ e).val) = X
     · simp only [hsrc, ↓reduceIte]
-      have hpt : ∀ e, (n₁ e).1 + (m e - (n₁ e).1) = m e :=
-        fun e ↦ Nat.add_sub_of_le (Nat.lt_succ_iff.mp (n₁ e).2)
-      have hfac := choose_mul_currentWeight_factor J (fun e ↦ (n₁ e).1) (fun e ↦ m e - (n₁ e).1)
-      simp_rw [hpt] at hfac; rwa [show (fun e ↦ (n₁ e).1) + (fun e ↦ m e - (n₁ e).1) = m from
+      have hpt : ∀ e, (n₁ e).val + (m e - (n₁ e).val) = m e :=
+        fun e ↦ Nat.add_sub_of_le (Nat.lt_succ_iff.mp (n₁ e).isLt)
+      have hfac := choose_mul_currentWeight_factor J (fun e ↦ (n₁ e).val) (fun e ↦ m e - (n₁ e).val)
+      simp_rw [hpt] at hfac; rwa [show (fun e ↦ (n₁ e).val) + (fun e ↦ m e - (n₁ e).val) = m from
         funext hpt] at hfac
     · simp [hsrc]
   rw [hrew A, hrew ∅, sum_choose_fin_eq_card_subBit, sum_choose_fin_eq_card_subBit]
@@ -963,7 +972,7 @@ theorem switching_lemma [Fintype V] [Fintype E] [DecidableEq V]
   have hsigma : ∀ (g : (E → ℕ) × (E → ℕ) → ℝ),
       (∀ p, ‖g p‖ ≤ ‖currentWeight J p.1 * currentWeight J p.2‖) →
       ∑' p, g p = ∑' m : E → ℕ,
-        ∑ n₁ : (e : E) → Fin (m e + 1), g (fun e ↦ (n₁ e).1, fun e ↦ m e - (n₁ e).1) :=
+        ∑ n₁ : (e : E) → Fin (m e + 1), g (fun e ↦ (n₁ e).val, fun e ↦ m e - (n₁ e).val) :=
     fun g hg ↦ by
       have hs : Summable fun c : Σ m : E → ℕ, (e : E) → Fin (m e + 1) ↦
           g (prodCurrentEquivSigma.symm c) :=
@@ -976,56 +985,58 @@ theorem switching_lemma [Fintype V] [Fintype E] [DecidableEq V]
     hsigma fR (fun _ ↦ @norm_ite_zero_le _ (Classical.dec _) _)]
   refine tsum_congr fun m ↦ ?_
   have hsub_add : ∀ n₁ : (e : E) → Fin (m e + 1),
-      (fun e ↦ (n₁ e).1) + (fun e ↦ m e - (n₁ e).1) = m := fun n₁ ↦
-    funext fun e ↦ Nat.add_sub_of_le (Nat.lt_succ_iff.mp (n₁ e).2)
+      (fun e ↦ (n₁ e).val) + (fun e ↦ m e - (n₁ e).val) = m := fun n₁ ↦
+    funext fun e ↦ Nat.add_sub_of_le (Nat.lt_succ_iff.mp (n₁ e).isLt)
   by_cases hm : currentSources ends m = symmDiff A B
-  · have hL_eq : ∑ n₁ : (e : E) → Fin (m e + 1), fL (fun e ↦ (n₁ e).1, fun e ↦ m e - (n₁ e).1) =
-        ∑ n₁ : (e : E) → Fin (m e + 1), if currentSources ends (fun e ↦ (n₁ e).1) = A then
-          currentWeight J (fun e ↦ (n₁ e).1) * currentWeight J (fun e ↦ m e - (n₁ e).1) else 0 :=
+  · have hL_eq : ∑ n₁ : (e : E) → Fin (m e + 1), fL (fun e ↦ (n₁ e).val, fun e ↦ m e - (n₁ e).val) =
+        ∑ n₁ : (e : E) → Fin (m e + 1), if currentSources ends (fun e ↦ (n₁ e).val) = A then
+          currentWeight J (fun e ↦ (n₁ e).val) * currentWeight J (fun e ↦ m e -
+              (n₁ e).val) else 0 :=
       Finset.sum_congr rfl fun n₁ _ ↦ by
-        have hs := currentSources_add ends (fun e ↦ (n₁ e).1) (fun e ↦ m e - (n₁ e).1)
+        have hs := currentSources_add ends (fun e ↦ (n₁ e).val) (fun e ↦ m e - (n₁ e).val)
         rw [hsub_add n₁, hm] at hs; dsimp only [fL]
-        by_cases h1 : currentSources ends (fun e ↦ (n₁ e).1) = A
-        · simp [h1, show currentSources ends (fun e ↦ m e - (n₁ e).1) = B by
+        by_cases h1 : currentSources ends (fun e ↦ (n₁ e).val) = A
+        · simp [h1, show currentSources ends (fun e ↦ m e - (n₁ e).val) = B by
             simpa [h1, ← symmDiff_assoc] using (congrArg (symmDiff A) hs).symm]
         · simp [h1]
     let swap : ((e : E) → Fin (m e + 1)) ≃ ((e : E) → Fin (m e + 1)) :=
-      ⟨fun n₁ e ↦ ⟨m e - (n₁ e).1, Nat.lt_succ_of_le (Nat.sub_le _ _)⟩,
-       fun n₁ e ↦ ⟨m e - (n₁ e).1, Nat.lt_succ_of_le (Nat.sub_le _ _)⟩,
-       fun n₁ ↦ funext fun e ↦ Fin.ext (Nat.sub_sub_self (Nat.lt_succ_iff.mp (n₁ e).2)),
-       fun n₁ ↦ funext fun e ↦ Fin.ext (Nat.sub_sub_self (Nat.lt_succ_iff.mp (n₁ e).2))⟩
-    have hR_swap : ∑ n₁ : (e : E) → Fin (m e + 1), fR (fun e ↦ (n₁ e).1, fun e ↦ m e - (n₁ e).1) =
-        ∑ n₁ : (e : E) → Fin (m e + 1), fR (fun e ↦ m e - (n₁ e).1, fun e ↦ (n₁ e).1) := by
+      ⟨fun n₁ e ↦ ⟨m e - (n₁ e).val, Nat.lt_succ_of_le (Nat.sub_le _ _)⟩,
+       fun n₁ e ↦ ⟨m e - (n₁ e).val, Nat.lt_succ_of_le (Nat.sub_le _ _)⟩,
+       fun n₁ ↦ funext fun e ↦ Fin.ext (Nat.sub_sub_self (Nat.lt_succ_iff.mp (n₁ e).isLt)),
+       fun n₁ ↦ funext fun e ↦ Fin.ext (Nat.sub_sub_self (Nat.lt_succ_iff.mp (n₁ e).isLt))⟩
+    have hR_swap : ∑ n₁ : (e : E) →
+        Fin (m e + 1), fR (fun e ↦ (n₁ e).val, fun e ↦ m e - (n₁ e).val) =
+        ∑ n₁ : (e : E) → Fin (m e + 1), fR (fun e ↦ m e - (n₁ e).val, fun e ↦ (n₁ e).val) := by
       rw [← Equiv.sum_comp swap]; refine Finset.sum_congr rfl fun n₁ _ ↦ ?_
-      have hsub : (fun e ↦ m e - (m e - (n₁ e).1)) = fun e ↦ (n₁ e).1 :=
-        funext fun e ↦ Nat.sub_sub_self (Nat.lt_succ_iff.mp (n₁ e).2)
+      have hsub : (fun e ↦ m e - (m e - (n₁ e).val)) = fun e ↦ (n₁ e).val :=
+        funext fun e ↦ Nat.sub_sub_self (Nat.lt_succ_iff.mp (n₁ e).isLt)
       simp only [swap, Equiv.coe_fn_mk, hsub]
     rw [hL_eq, hR_swap, switching_fiber_identity]
     by_cases hF : IsEvenComponentIntersect (currentOpenGraph ends m) A
     · simp only [hF, ↓reduceIte]; refine Finset.sum_congr rfl fun n₁ _ ↦ ?_
-      have hadd : (fun e ↦ m e - (n₁ e).1) + (fun e ↦ (n₁ e).1) = m := by
+      have hadd : (fun e ↦ m e - (n₁ e).val) + (fun e ↦ (n₁ e).val) = m := by
         rw [add_comm]; exact hsub_add n₁
-      have hs := currentSources_add ends (fun e ↦ m e - (n₁ e).1) (fun e ↦ (n₁ e).1)
+      have hs := currentSources_add ends (fun e ↦ m e - (n₁ e).val) (fun e ↦ (n₁ e).val)
       rw [hadd, hm] at hs; dsimp only [fR]
-      by_cases h0 : currentSources ends (fun e ↦ (n₁ e).1) = ∅
-      · have hAB : currentSources ends (fun e ↦ m e - (n₁ e).1) = symmDiff A B := by
+      by_cases h0 : currentSources ends (fun e ↦ (n₁ e).val) = ∅
+      · have hAB : currentSources ends (fun e ↦ m e - (n₁ e).val) = symmDiff A B := by
           rw [h0, ← Finset.bot_eq_empty, symmDiff_bot] at hs; exact hs.symm
         have hF' : IsEvenComponentIntersect
-            (doubleCurrentOpenGraph ends (fun e ↦ m e - (n₁ e).1) (fun e ↦ (n₁ e).1)) A := by
+            (doubleCurrentOpenGraph ends (fun e ↦ m e - (n₁ e).val) (fun e ↦ (n₁ e).val)) A := by
           rwa [doubleCurrentOpenGraph_def, hadd]
         simp only [h0, hAB, hF', and_self, ↓reduceIte, mul_comm]
       · simp only [h0, false_and, and_false, ↓reduceIte]
     · rw [@ite_eq_zero_of_not _ (Classical.dec _) _ hF]; symm
       refine Finset.sum_eq_zero fun n₁ _ ↦ @ite_eq_zero_of_not _ (Classical.dec _) _ fun h ↦ hF ?_
-      have hadd : (fun e ↦ m e - (n₁ e).1) + (fun e ↦ (n₁ e).1) = m := by
+      have hadd : (fun e ↦ m e - (n₁ e).val) + (fun e ↦ (n₁ e).val) = m := by
         rw [add_comm]; exact hsub_add n₁
       simpa [doubleCurrentOpenGraph_def, hadd] using h.2.2
   · rw [Finset.sum_eq_zero fun n₁ _ ↦ ite_eq_zero_of_not fun ⟨hA, hB⟩ ↦ hm (by
-        have hs := currentSources_add ends (fun e ↦ (n₁ e).1) (fun e ↦ m e - (n₁ e).1)
+        have hs := currentSources_add ends (fun e ↦ (n₁ e).val) (fun e ↦ m e - (n₁ e).val)
         rwa [hsub_add n₁, hA, hB] at hs),
       Finset.sum_eq_zero fun n₁ _ ↦ @ite_eq_zero_of_not _ (Classical.dec _) _ fun ⟨hAB, h0, _⟩ ↦
         hm (by
-          have hs := currentSources_add ends (fun e ↦ (n₁ e).1) (fun e ↦ m e - (n₁ e).1)
+          have hs := currentSources_add ends (fun e ↦ (n₁ e).val) (fun e ↦ m e - (n₁ e).val)
           rw [hsub_add n₁, hAB, h0, ← Finset.bot_eq_empty, symmDiff_bot] at hs; exact hs)]
 
 /-- **Probabilistic switching identity**: for ferromagnetic couplings $J \ge 0$ and any

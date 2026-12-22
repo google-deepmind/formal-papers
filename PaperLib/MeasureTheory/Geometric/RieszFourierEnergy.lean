@@ -85,6 +85,11 @@ with `rieszFourierConst d s = π ^ (s - d / 2) * Γ((d - s) / 2) / Γ(s / 2)`.
 * P. Mattila, *Fourier Analysis and Hausdorff Dimension*, Cambridge Univ. Press (2015),
   §3.5–§3.6 (Theorem 3.10 & Corollary 3.11, pp. 38–40): `2π`-frequency Plancherel representation of
   Riesz `s`-energy and Fourier dimension inequalities.
+
+## References
+
+* Benjamin B. Bruce, Malabika Pramanik, *Two-point patterns determined by curves*,
+  arXiv:2304.02882 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

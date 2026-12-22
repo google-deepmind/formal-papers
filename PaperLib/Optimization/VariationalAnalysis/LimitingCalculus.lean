@@ -31,6 +31,12 @@ Finite-dimensional Mordukhovich limiting calculus in real Hilbert spaces, extend
 - `VariationalAnalysis.exists_nontrivial_limiting_sum_rule`,
   `VariationalAnalysis.exists_nontrivial_limiting_max_rule`,
   `VariationalAnalysis.exists_nontrivial_not_limiting_sum_rule_of_not_lipschitz`.
+
+## References
+
+* Nguyen Huy Hung, Hoang Ngoc Tuan, Nguyen Van Tuyen, *On approximate quasi Pareto solutions in
+  nonsmooth semi-infinite interval-valued vector optimization problems*, arXiv:2201.09000 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -115,7 +121,7 @@ theorem isLocallyLipschitzAt_sup' {H ι : Type*} [SeminormedAddCommGroup H]
   classical
   have hhex : ∀ l ∈ s, ∃ K : ℝ, 0 ≤ K ∧ ∃ U ∈ 𝓝 xBar, ∀ y ∈ U, ∀ z ∈ U,
       |φ l y - φ l z| ≤ K * ‖y - z‖ := fun l hl ↦ hφ l hl
-  choose K hK_nn U hU hlip using fun l : s ↦ hhex l.1 l.2
+  choose K hK_nn U hU hlip using fun l : s ↦ hhex l.val l.property
   let K₀ : ℝ := Finset.univ.sup' ⟨⟨hs.choose, hs.choose_spec⟩, Finset.mem_univ _⟩
     (fun l : s ↦ K l)
   have hK₀ : 0 ≤ K₀ := (hK_nn ⟨hs.choose, hs.choose_spec⟩).trans

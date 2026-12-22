@@ -75,25 +75,25 @@ standard Lean axioms:
 
 ## Source correspondence
 
-* `\label{def:sf_mms_nonneg_sums}`: `Finset.nonnegSumPowersetCard`,
+* `Finset.nonnegSumPowersetCard`,
   `Finset.nonnegSumPowersetCard_def`, `Finset.mem_nonnegSumPowersetCard`,
   `Finset.nonnegSumPowersetCard_subset_powersetCard`, `Finset.sized_nonnegSumPowersetCard`,
   `Finset.card_nonnegSumPowersetCard_le_choose`, `Finset.nonnegSumPowersetCard_smul_pos`,
   `Finset.nonnegSumPowersetCard_zero`, `Finset.card_nonnegSumPowersetCard_zero`,
   `Finset.card_nonnegSumPowersetCard_comp_equiv`.
-* `\label{conj:sf_mms}`: `Finset.ManickamMiklosSinghiAt`, `Finset.manickamMiklosSinghiAt_def`,
+* `Finset.ManickamMiklosSinghiAt`, `Finset.manickamMiklosSinghiAt_def`,
   `Finset.manickamMiklosSinghiAt_iff`, `Finset.ManickamMiklosSinghiAt.le_card_of_fintype`,
   `Finset.manickamMiklosSinghiAt_iff_fintype`, `Finset.ManickamMiklosSinghiConjecture`,
   `Finset.manickamMiklosSinghiConjecture_def`, `Finset.manickamMiklosSinghiConjecture_iff`,
   `Finset.ManickamMiklosSinghiConjecture.le_card_of_fintype`.
-* `\label{prop:sf_mms_base_and_star}`: `Finset.manickamMiklosSinghiAt_one_right`,
+* `Finset.manickamMiklosSinghiAt_one_right`,
   `Finset.manickamMiklosSinghiAt_self`, `Finset.manickamMiklosSinghiAt_of_lt`,
   `Finset.mmsStarVec`, `Finset.mmsStarVec_def`, `Finset.mmsStarVec_apply`,
   `Finset.sum_mmsStarVec_eq_zero`, `Finset.mem_nonnegSumPowersetCard_mmsStarVec`,
   `Finset.card_nonnegSumPowersetCard_mmsStarVec`.
-* `\label{thm:sf_bier_manickam_dvd}`: `Finset.manickamMiklosSinghiAt_of_dvd`,
+* `Finset.manickamMiklosSinghiAt_of_dvd`,
   `Finset.manickamMiklosSinghiAt_four_mul`.
-* `\label{thm:sf_bier_manickam_cubic}`: `Finset.bierManickamPoly`, `Finset.bierManickamPoly_def`,
+* `Finset.bierManickamPoly`, `Finset.bierManickamPoly_def`,
   `Finset.bierManickamPoly_apply`, `Finset.strictMonoOn_bierManickamPoly`,
   `Finset.bierManickamPoly_three_lt_zero`, `Finset.zero_lt_bierManickamPoly_of_ge`,
   `Finset.existsUnique_bierManickamAlpha`, `Finset.bierManickamAlpha`,
@@ -106,6 +106,11 @@ standard Lean axioms:
   `Finset.card_nonnegSumPowersetCard_bierManickamVec`,
   `Finset.choose_sub_three_lt_choose_pred_iff`, `Finset.not_manickamMiklosSinghiAt_ten_three`,
   `Finset.exists_not_manickamMiklosSinghiAt_of_rat_mem_Ioo`.
+
+## References
+
+* Aleksa Milojevic, Benny Sudakov, *On the Probability a Weighted Bernoulli Sum Exceeds Its
+  Mean*, arXiv:2606.30287 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -409,15 +414,15 @@ private lemma exists_perm_map_eq_of_card_eq {n : ℕ} {S₁ S₂ : Finset (Fin n
   simp only [mem_map, Equiv.coe_toEmbedding]
   refine ⟨?_, ?_⟩
   · rintro ⟨x, hx, rfl⟩
-    have hτx : τ x = (e₁ ⟨x, hx⟩).1 := by
+    have hτx : τ x = (e₁ ⟨x, hx⟩).val := by
       simp [τ, hx]
     rw [hτx]
-    exact (e₁ ⟨x, hx⟩).2
+    exact (e₁ ⟨x, hx⟩).property
   · intro hy
     let x := e₁.symm ⟨y, hy⟩
-    refine ⟨x.1, x.2, ?_⟩
-    have hτx : τ x.1 = (e₁ ⟨x.1, x.2⟩).1 := by
-      simp [τ, x.2]
+    refine ⟨x.val, x.property, ?_⟩
+    have hτx : τ x.val = (e₁ ⟨x.val, x.property⟩).val := by
+      simp [τ, x.property]
     simpa [x] using hτx
 
 private lemma card_perm_filter_map_eq_mul_choose {n k : ℕ} {A S : Finset (Fin n)}

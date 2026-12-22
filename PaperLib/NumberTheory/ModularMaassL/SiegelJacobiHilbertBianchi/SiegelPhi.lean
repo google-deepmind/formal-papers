@@ -29,6 +29,11 @@ $\Delta$ cusp witness `cuspDeltaSiegelFinOne`, proved under standard Lean axioms
 - `SiegelModular.spFinOneEquivSL2`, `SiegelModular.siegelFinOneEquivUpperHalfPlane`,
   `SiegelModular.scalarSiegelFinOneEquivModularForm`,
   `SiegelModular.scalarSiegelCuspFinOneEquivCuspForm`, `SiegelModular.cuspDeltaSiegelFinOne`
+
+## References
+
+* Tewodros Amdeberhan, George E. Andrews, Roberto Tauraso, *Further study on MacMahon-type sums
+  of divisors*, arXiv:2409.20400 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -391,7 +396,7 @@ def spLift {g : ℕ} (R : Type*) [CommRing R] :
       by rw [← (spLiftMat R).map_mul]; simp, by rw [← (spLiftMat R).map_mul]; simp⟩, by
       rw [TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup, SymplecticGroup.mem_iff]
       have hγ := SymplecticGroup.mem_iff.mp
-        (TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup.mp γ.2)
+        (TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup.mp γ.property)
       change spLiftMat R (γ : GL (Fin g ⊕ Fin g) R) * Matrix.J (Fin (g + 1)) R *
           (spLiftMat R (γ : GL (Fin g ⊕ Fin g) R))ᵀ = Matrix.J (Fin (g + 1)) R
       rw [← spLiftMat_J R]
@@ -722,7 +727,7 @@ def spFinOneEquivSL2 (R : Type*) [CommRing R] :
     ⟨((γ : GL (Fin 1 ⊕ Fin 1) R) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) R).submatrix
         sumFinOneEquivFinTwo.symm sumFinOneEquivFinTwo.symm, by
       have hγ := SymplecticGroup.mem_iff.mp
-        (TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup.mp γ.2)
+        (TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup.mp γ.property)
       have hentry := congrFun (congrFun hγ (.inl 0)) (.inr 0)
       rw [Matrix.mul_apply, Fintype.sum_sum_type] at hentry
       simp only [Matrix.mul_apply, Fintype.sum_sum_type, Fin.sum_univ_one, Matrix.transpose_apply,
@@ -749,8 +754,8 @@ def spFinOneEquivSL2 (R : Type*) [CommRing R] :
           simp [Matrix.submatrix_apply, Matrix.one_apply,
             sumFinOneEquivFinTwo.injective.eq_iff]⟩, by
       rw [TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup, SymplecticGroup.mem_iff]
-      have hdet : g.1 0 0 * g.1 1 1 - g.1 0 1 * g.1 1 0 = 1 := by
-        have hg := g.2; rw [Matrix.det_fin_two] at hg; exact hg
+      have hdet : g.val 0 0 * g.val 1 1 - g.val 0 1 * g.val 1 0 = 1 := by
+        have hg := g.property; rw [Matrix.det_fin_two] at hg; exact hg
       ext a b; rcases a with i | i <;> rcases b with j | j <;> fin_cases i <;> fin_cases j <;>
         simp only [Matrix.mul_apply, Fintype.sum_sum_type, Fin.sum_univ_one,
           Matrix.transpose_apply, Matrix.J, Matrix.fromBlocks_apply₁₁, Matrix.fromBlocks_apply₁₂,
@@ -936,7 +941,7 @@ theorem siegelScalarSlash_finOne_eq (k : ℤ) (γ : TauCeti.GLSymplectic (Fin 1)
   simp [mul_comm]
 
 private noncomputable def symmFinOneCLE : siegelSymmSubmodule (Fin 1) ≃L[ℂ] ℂ where
-  toFun M := M.1 0 0
+  toFun M := M.val 0 0
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun z := ⟨fun _ _ ↦ z, Matrix.ext fun i j ↦ by fin_cases i; fin_cases j; rfl⟩
@@ -965,7 +970,7 @@ private lemma mem_siegelOpenDomain_finOne_iff (M : siegelSymmSubmodule (Fin 1)) 
     have hx0 : x 0 ≠ 0 := fun h0 ↦ hx (funext fun i ↦ by fin_cases i; exact h0)
     simp only [dotProduct, mulVec, Fin.sum_univ_one, Matrix.map_apply, Matrix.of_apply,
       star_trivial]
-    have him : (M.1 0 0).im = (symmFinOneCLE M).im := rfl
+    have him : (M.val 0 0).im = (symmFinOneCLE M).im := rfl
     rw [him]; nlinarith [mul_self_pos.mpr hx0]
 
 /-- Genus-one holomorphicity equivalence between `ℍ_{Fin 1}` and `ℍ`. -/
@@ -1041,22 +1046,22 @@ private lemma isBoundedOnSiegelStrip_finOne_iff {f : UpperHalfPlane → ℂ}
   · intro h Y₀ hY₀
     let y₀ : ℝ := Y₀ 0 0; have hy₀ : 0 < y₀ := hY₀.diag_pos (i := 0)
     obtain ⟨C₁, A, hA⟩ := h; let A' := max A y₀
-    let S : Set {p : ℝ × ℝ // 0 < p.2} := {p | p.1.1 ∈ Set.Icc 0 1 ∧ p.1.2 ∈ Set.Icc y₀ A'}
+    let S : Set {p : ℝ × ℝ // 0 < p.2} := {p | p.val.1 ∈ Set.Icc 0 1 ∧ p.val.2 ∈ Set.Icc y₀ A'}
     have hS : IsCompact S := by
       let φ : {p : ℝ × ℝ // p ∈ Set.Icc (0 : ℝ) 1 ×ˢ Set.Icc y₀ A'} → {p : ℝ × ℝ // 0 < p.2} :=
-        fun p ↦ ⟨p.1, lt_of_lt_of_le hy₀ p.2.2.1⟩
+        fun p ↦ ⟨p.val, lt_of_lt_of_le hy₀ p.property.2.1⟩
       have : CompactSpace {p : ℝ × ℝ // p ∈ Set.Icc (0 : ℝ) 1 ×ˢ Set.Icc y₀ A'} :=
         isCompact_iff_compactSpace.mp (isCompact_Icc.prod isCompact_Icc)
       rw [show S = Set.range φ from by
-        ext p; exact ⟨fun hp ↦ ⟨⟨p.1, hp⟩, Subtype.ext rfl⟩, fun ⟨q, hq⟩ ↦ hq ▸ q.2⟩]
-      exact isCompact_range (continuous_subtype_val.subtype_mk _)
+        ext p; exact ⟨fun hp ↦ ⟨⟨p.val, hp⟩, Subtype.ext rfl⟩, fun ⟨q, hq⟩ ↦ hq ▸ q.property⟩]
+      exact isCompact_range (continuous_subtypeVal.subtype_mk _)
     let g : {p : ℝ × ℝ // 0 < p.2} → ℂ := fun p ↦
-      f (UpperHalfPlane.ofComplex (p.1.1 + Complex.I * p.1.2))
+      f (UpperHalfPlane.ofComplex (p.val.1 + Complex.I * p.val.2))
     have hg_cont : Continuous g := continuous_iff_continuousAt.mpr fun p ↦
       (hf_cont.continuousAt.comp (UpperHalfPlane.contMDiffAt_ofComplex (n := ⊤)
-        (by simpa using p.2)).continuousAt).comp
+        (by simpa using p.property)).continuousAt).comp
         (by fun_prop : ContinuousAt (fun q : {p : ℝ × ℝ // 0 < p.2} ↦
-          (q.1.1 : ℂ) + Complex.I * (q.1.2 : ℂ)) p)
+          (q.val.1 : ℂ) + Complex.I * (q.val.2 : ℂ)) p)
     obtain ⟨C₂, hC₂⟩ := (hS.image hg_cont.norm).bddAbove
     refine ⟨max C₁ C₂, fun τ hτ ↦ ?_⟩
     have hτ_im : y₀ ≤ (siegelFinOneEquivUpperHalfPlane τ).im := by
@@ -1401,7 +1406,7 @@ noncomputable def scalarSiegelCuspFinOneEquivCuspForm (k : ℤ) :
           have hqpow : Function.Periodic.qParam (1 : ℝ) (siegelFinOneEquivUpperHalfPlane τ) ^ n =
               Complex.exp (2 * Real.pi * Complex.I *
                 (((emb n).map (Rat.cast : ℚ → ℂ)) * τ.val).trace) := by
-            rw [htr, Function.Periodic.qParam, ← Complex.exp_nat_mul]; simp; congr 1; ring
+            rw [htr, Function.Periodic.qParam, ← exp_natCast_mul]; simp; congr 1; ring
           dsimp only [Function.comp_apply]
           rw [ha_n, hqpow, smul_eq_mul, smul_eq_mul, mul_comm] }
   left_inv F := by

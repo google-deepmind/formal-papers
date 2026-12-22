@@ -52,6 +52,11 @@ bounds:
   `QMC.exists_mlqmc_discrete_cost_exceeds_under_weak_alpha`
 - `QMC.mlmcRetainLevelZero_mlqmc_iff`, `QMC.mlmcRetainLevelZero_mlqmc_cost_iff`,
   `QMC.sqrt_variance_sub_ge_sub_sqrt_variance`
+
+## References
+
+* Joakim Beck, Yang Liu, Erik von Schwerin, Raúl Tempone, *Goal-Oriented Adaptive Finite Element
+  Multilevel Quasi-Monte Carlo*, arXiv:2508.02925 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

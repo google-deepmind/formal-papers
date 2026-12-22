@@ -11,7 +11,12 @@ import Mathlib.Data.Nat.Choose.Multinomial
 import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Algebra.Order.Antidiag.Moments
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Bargmann--Fischer Spherical Domination and Polynomial Differential Operators on `ℂᵈ`
@@ -44,6 +49,11 @@ This module continues `PaperLib.Analysis.SeveralComplexVariables.EntireOrder.Bas
   `Complex.holomorphicTaylorCoeff_multiPartialDeriv`, `Complex.holomorphicTaylorCoeff_finsetSum`,
   `Complex.holomorphicTaylorCoeff_const_smul`, `Complex.homogTaylorMvPoly_polyDiffOp`,
   `Complex.homogTaylorMvPoly_mul_eval`.
+
+## References
+
+* J. M. Aldaz, H. Render, *Fischer decompositions for entire functions of sufficiently low
+  order*, arXiv:2403.10419 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -431,7 +441,7 @@ private lemma sqrt_factorial_add_sub_one_le {d m : ℕ} (hd : 1 ≤ d) (hm : 1 �
     have h2 : Real.exp (1 / (12 * (m : ℝ))) ≤ Real.exp (1 / 12) := Real.exp_le_exp.mpr h1
     have h3 : Real.exp (1 / 12 : ℝ) < Real.sqrt 2 := by
       have hpow : Real.exp (1 / 12 : ℝ) ^ 12 = Real.exp 1 := by
-        rw [← Real.exp_nat_mul]; norm_num
+        rw [← Real.exp_natCast_mul]; norm_num
       have hsqrt_pow : Real.sqrt 2 ^ 12 = 64 := by
         rw [show (12 : ℕ) = 2 * 6 by rfl, pow_mul, Real.sq_sqrt (by norm_num)]; norm_num
       have hexp1 : Real.exp 1 < 64 := lt_trans Real.exp_one_lt_d9 (by norm_num)
@@ -594,7 +604,7 @@ theorem exists_pos_fischerNorm_homogTaylorMvPoly_le_stirling {d : ℕ} (hd : 1 �
       div_nonneg (MvPolynomial.fischerNorm_nonneg _) (hw_pos m (Finset.mem_Ico.mp hm).1).le
   refine ⟨A₀, by linarith, fun m hm ↦ ?_⟩
   have hexp_eq : Real.exp (-(m : ℝ) / 2) = (Real.exp (1 / 2) ^ m)⁻¹ := by
-    rw [← Real.exp_nat_mul, ← Real.exp_neg]
+    rw [← Real.exp_natCast_mul, ← Real.exp_neg]
     congr 1; ring
   by_cases hlt : m < m₀
   · have hmem : m ∈ Finset.Ico 1 m₀ := Finset.mem_Ico.mpr ⟨hm, hlt⟩
@@ -746,8 +756,8 @@ theorem homogTaylorMvPoly_polyDiffOp {d : ℕ} {Q : MvPolynomial (Fin d) ℂ} {k
     conv_lhs => rw [Q.as_sum, map_sum, LinearMap.sum_apply, MvPolynomial.coeff_sum]
     refine Finset.sum_congr rfl fun α _ ↦ ?_
     rw [MvPolynomial.diffOp_monomial, LinearMap.smul_apply, LinearMap.smul_apply,
-      MvPolynomial.coeff_smul, MvPolynomial.coeff_smul, smul_eq_mul, nsmul_eq_mul,
-      MvPolynomial.hasseDeriv_coeff, add_comm β α]
+      AddMonoidAlgebra.coeff_smul_apply, AddMonoidAlgebra.coeff_smul_apply,
+      smul_eq_mul, nsmul_eq_mul, MvPolynomial.hasseDeriv_coeff, add_comm β α]
     have hprod_eq : (α.prod fun j k ↦ (β j + k).choose k) =
         (α.prod fun j r ↦ (r + β j).choose r) :=
       Finset.prod_congr rfl fun j _ ↦ by dsimp only; rw [add_comm]
@@ -934,7 +944,7 @@ theorem homogTaylorMvPoly_mul_eval {d : ℕ} (P : MvPolynomial (Fin d) ℂ) {φ 
       rw [Finset.mem_antidiagonal]
       ext j
       have hle : β j ≤ ν j := (mem_multiIndexIic.mp hβ) j
-      simp only [Finsupp.add_apply, Finsupp.equivFunOnFinite_symm_apply_apply, Pi.sub_apply]
+      simp only [add_apply, Finsupp.equivFunOnFinite_symm_apply_apply, Pi.sub_apply]
       omega
     · intro β₁ _ β₂ _ heq
       have h1 := congrArg Prod.fst heq
@@ -943,13 +953,13 @@ theorem homogTaylorMvPoly_mul_eval {d : ℕ} (P : MvPolynomial (Fin d) ℂ) {φ 
       have hadd : α₁ + α₂ = ν := Finset.mem_antidiagonal.mp hx
       refine ⟨fun j ↦ α₁ j, mem_multiIndexIic.mpr fun j ↦ ?_, ?_⟩
       · have hj : α₁ j + α₂ j = ν j := by
-          simpa only [Finsupp.add_apply] using DFunLike.congr_fun hadd j
+          simpa only [add_apply] using DFunLike.congr_fun hadd j
         dsimp only
         omega
       · refine Prod.ext (by ext j; rfl) (by
           ext j
           have hj : α₁ j + α₂ j = ν j := by
-            simpa only [Finsupp.add_apply] using DFunLike.congr_fun hadd j
+            simpa only [add_apply] using DFunLike.congr_fun hadd j
           simp only [Finsupp.equivFunOnFinite_symm_apply_apply, Pi.sub_apply]
           omega)
     · intro β _

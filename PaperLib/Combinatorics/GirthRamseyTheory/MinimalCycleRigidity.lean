@@ -28,6 +28,11 @@ characterizes the spanning edge subgraphs `H[E] := SimpleGraph.fromEdgeSet (E : 
 - `SimpleGraph.nonAcyclicEdgeSubsets`, `SimpleGraph.nonAcyclicEdgeSubsets_def`,
   `SimpleGraph.mem_nonAcyclicEdgeSubsets`,
   `SimpleGraph.nonAcyclicEdgeSubsets_eq_image_cyclesOfLength`
+
+## References
+
+* Natalie Behague, Natasha Morrison, Jonathan A. Noel, *Common pairs of graphs*,
+  arXiv:2208.02045 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,8 +133,8 @@ private lemma cycleGraph_eq_of_isCycle_of_edges_eq {V : Type*} [Fintype V] [Deci
   have hinj : Function.Injective f := by
     intro i j hij
     have hval : w.getVert i.val = w.getVert j.val := congrArg Subtype.val hij
-    have hlen_gt_i : i.val ∈ {m : ℕ | m ≤ w.length - 1} := by simp [hlen]; omega
-    have hlen_gt_j : j.val ∈ {m : ℕ | m ≤ w.length - 1} := by simp [hlen]; omega
+    have hlen_gt_i : i.val ∈ Set.Iio w.length := hlen.symm ▸ i.isLt
+    have hlen_gt_j : j.val ∈ Set.Iio w.length := hlen.symm ▸ j.isLt
     exact Fin.ext (hw.getVert_injOn' hlen_gt_i hlen_gt_j hval)
   have hbij : Function.Bijective f := by
     refine (Fintype.bijective_iff_injective_and_card f).mpr ⟨hinj, ?_⟩
@@ -175,11 +180,11 @@ private lemma cycleGraph_eq_of_isCycle_of_edges_eq {V : Type*} [Fintype V] [Deci
   refine ⟨⟨eEquiv.symm, fun {u v} ↦ ?_⟩⟩
   suffices hfwd : ∀ i j : Fin k,
       (cycleGraph k).Adj i j ↔ F.Adj (w.getVert i.val) (w.getVert j.val) by
-    have hu : w.getVert (eEquiv.symm u).val = u.1 :=
+    have hu : w.getVert (eEquiv.symm u).val = u.val :=
       congrArg Subtype.val (eEquiv.apply_symm_apply u)
-    have hv : w.getVert (eEquiv.symm v).val = v.1 :=
+    have hv : w.getVert (eEquiv.symm v).val = v.val :=
       congrArg Subtype.val (eEquiv.apply_symm_apply v)
-    change (cycleGraph k).Adj (eEquiv.symm u) (eEquiv.symm v) ↔ F.Adj u.1 v.1
+    change (cycleGraph k).Adj (eEquiv.symm u) (eEquiv.symm v) ↔ F.Adj u.val v.val
     rw [← hu, ← hv]
     exact hfwd (eEquiv.symm u) (eEquiv.symm v)
   intro i j
@@ -234,7 +239,7 @@ theorem iso_cycleGraph_of_card_support_le_egirth {V : Type*} [Fintype V]
       _ = w.support.tail.toFinset.card := (List.toFinset_card_of_nodup hw.support_nodup).symm
       _ ≤ Fintype.card F.support := by
         have hinj : Function.Injective (fun x : w.support.tail.toFinset ↦
-            (⟨x.1, htail_sub x.1 x.2⟩ : F.support)) :=
+            (⟨x.val, htail_sub x.val x.property⟩ : F.support)) :=
           fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
         simpa only [Fintype.card_coe] using Fintype.card_le_of_injective _ hinj
   have hlen_ge : k ≤ w.length := Nat.cast_le.mp (hkF.trans hw.egirth_le_length)
@@ -418,7 +423,7 @@ theorem nonAcyclicEdgeSubsets_eq_image_cyclesOfLength
     have hwF_cyc : wF.IsCycle := Walk.IsCycle.of_map (f := ⟨id, fun {u v} h ↦ hFH h⟩)
       (by rwa [hmap_eq])
     have hnot_acyc : ¬ F.IsAcyclic := not_isAcyclic_iff_exists_isCycle.mpr ⟨a, wF, hwF_cyc⟩
-    have hsupp_sub : ∀ v : F.support, v.1 ∈ w.support.tail.toFinset := by
+    have hsupp_sub : ∀ v : F.support, v.val ∈ w.support.tail.toFinset := by
       rintro ⟨v, x, hvx⟩
       have hsubSet : (γ.edges : Set (Sym2 V)) ⊆ H.edgeSet := fun z hz ↦
         SimpleGraph.mem_edgeFinset.mp (hEsub hz)
@@ -438,7 +443,7 @@ theorem nonAcyclicEdgeSubsets_eq_image_cyclesOfLength
         · exact hq
     have hcard_supp : F.support.ncard ≤ k := by
       rw [← Nat.card_coe_set_eq, Nat.card_eq_fintype_card]
-      let f : F.support → w.support.tail.toFinset := fun v ↦ ⟨v.1, hsupp_sub v⟩
+      let f : F.support → w.support.tail.toFinset := fun v ↦ ⟨v.val, hsupp_sub v⟩
       have hinj : Function.Injective f := fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
       have hle := Fintype.card_le_of_injective f hinj
       rw [Fintype.card_coe, List.toFinset_card_of_nodup hw.support_nodup, List.length_tail,

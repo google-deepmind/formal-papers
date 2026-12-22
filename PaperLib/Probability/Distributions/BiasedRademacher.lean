@@ -96,6 +96,11 @@ Specifically:
   `ProbabilityTheory.not_isProbabilityMeasure_biasedRademacherMeasure_two`,
   `ProbabilityTheory.biasedRademacherMeasure_one_boundary_witness`,
   `ProbabilityTheory.map_sign_sub_gaussianReal_zero_var_witness`.
+
+## References
+
+* Elena Agliari, Alberto Fachechi, Domenico Luongo, *A spectral approach to Hebbian-like neural
+  networks*, arXiv:2401.16114 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

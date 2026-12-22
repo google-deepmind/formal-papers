@@ -4,7 +4,6 @@ public import PaperLib.Analysis.FoxWright.Wright
 public import PaperLib.Analysis.SpecialFunctions.IncompleteWright
 
 import TauCeti.Analysis.Analytic.OfScalars
-import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
 
 /-!
 # Generalized Wright (Fox–Wright) Series, Critical Disk Convergence, and Classical Reductions
@@ -17,7 +16,8 @@ holomorphy at $\Delta = -1$, divergence sharpness below $\Delta = -1$, and class
 - paired-parameter real Fox–Wright coefficients `Real.foxWrightCoeff`, series `Real.foxWright`,
   convergence index `Real.foxWrightIndex`, critical radius `Real.foxWrightRadius` and
   `Complex.foxWrightRadius`, real-to-complex coercion bridges, upper and lower permutation
-  invariance, and cancellation of identical non-pole parameter pairs;
+  invariance, cancellation of identical non-pole parameter pairs, complex conjugation symmetry,
+  and diagonal exponential reduction;
 - supercritical weighted norm-summability, formal power-series expansions, real analyticity,
   $C^\infty$ regularity, and termwise $n$-th derivatives when $\Delta > -1$;
 - critical-disk absolute convergence and holomorphy on $|z| < \rho$ when $\Delta = -1$, together
@@ -33,9 +33,11 @@ holomorphy at $\Delta = -1$, divergence sharpness below $\Delta = -1$, and class
 - `Complex.ofReal_foxWrightCoeff`, `Complex.ofReal_foxWright`, `Complex.re_foxWright_ofReal`,
   `Complex.foxWrightIndex_ofReal`, `Complex.foxWrightRadius_ofReal`: real-to-complex bridges.
 - `Complex.foxWright_comp_equiv_left`, `Complex.foxWright_comp_equiv_right`,
-  `Complex.foxWright_cons_cancel`, `Real.foxWright_comp_equiv_left`,
-  `Real.foxWright_comp_equiv_right`, `Real.foxWright_cons_cancel`: permutation symmetries and
-  identical non-pole pair cancellation.
+  `Complex.foxWright_cons_cancel`, `Complex.star_foxWrightCoeff`, `Complex.star_foxWright`,
+  `Complex.star_foxWright_ofReal`, `Complex.foxWright_self_eq_exp`,
+  `Real.foxWright_comp_equiv_left`, `Real.foxWright_comp_equiv_right`,
+  `Real.foxWright_cons_cancel`: permutation symmetries, identical non-pole pair cancellation,
+  conjugation symmetry, and diagonal exponential reduction.
 - `Complex.summable_norm_foxWrightCoeff_mul_pow`, `Complex.hasFPowerSeriesOnBall_foxWright`,
   `Complex.contDiff_foxWright_mul_ofReal`, `Real.summable_norm_foxWrightCoeff_mul_pow`,
   `Real.summable_norm_foxWrightTerm`, `Real.analyticOnNhd_foxWright`, `Real.contDiff_foxWright`,
@@ -53,6 +55,12 @@ holomorphy at $\Delta = -1$, divergence sharpness below $\Delta = -1$, and class
   `Real.foxWright_zero_one_eq_inv_Gamma_add_tsum`,
   `Real.foxWright_zero_one_zero_eq_wrightSeed`: classical reductions to Mittag-Leffler and Wright
   functions.
+
+## References
+
+* Ganbileg Bat-Ochir, Khongorzul Dorjgotov, Uuganbayar Zunderiya, *Solutions of time fractional
+  anomalous diffusion equations with coefficients depending on both time and space variables*,
+  arXiv:2405.07285 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -169,6 +177,44 @@ theorem foxWrightRadius_cons_cancel {p q : ℕ} (c₁ c₂ : ℂ) {γ : ℝ} (h�
       = (|γ| ^ (-γ) * |γ| ^ γ) *
           ((∏ i : Fin p, |(a i).2| ^ (-(a i).2)) * (∏ j : Fin q, |(b j).2| ^ (b j).2)) := by ring
     _ = foxWrightRadius a b := by rw [hmul, one_mul, foxWrightRadius_def]
+
+/-- Complex conjugation identity for `Complex.foxWrightCoeff`. -/
+theorem star_foxWrightCoeff {p q : ℕ} (a : Fin p → ℂ × ℝ) (b : Fin q → ℂ × ℝ) (n : ℕ) :
+    star (foxWrightCoeff a b n) =
+      foxWrightCoeff (fun i ↦ (star (a i).1, (a i).2))
+        (fun j ↦ (star (b j).1, (b j).2)) n := by
+  simp only [foxWrightCoeff_def, Complex.star_def, map_div₀, map_mul, map_natCast,
+    map_prod, ← Complex.Gamma_conj, map_add, Complex.conj_ofReal]
+
+/-- Complex conjugation identity for `Complex.foxWright`. -/
+theorem star_foxWright {p q : ℕ} (a : Fin p → ℂ × ℝ) (b : Fin q → ℂ × ℝ) (z : ℂ) :
+    star (foxWright a b z) =
+      foxWright (fun i ↦ (star (a i).1, (a i).2))
+        (fun j ↦ (star (b j).1, (b j).2)) (star z) := by
+  rw [foxWright_def, foxWright_def, Complex.star_def, Complex.conj_tsum]
+  refine tsum_congr fun n ↦ ?_
+  rw [map_mul, map_pow, ← Complex.star_def, star_foxWrightCoeff]
+
+/-- Schwarz reflection symmetry for `Complex.foxWright` with real parameters. -/
+theorem star_foxWright_ofReal {p q : ℕ} (a : Fin p → ℝ × ℝ) (b : Fin q → ℝ × ℝ) (z : ℂ) :
+    star (foxWright (fun i ↦ (((a i).1 : ℂ), (a i).2))
+        (fun j ↦ (((b j).1 : ℂ), (b j).2)) z) =
+      foxWright (fun i ↦ (((a i).1 : ℂ), (a i).2))
+        (fun j ↦ (((b j).1 : ℂ), (b j).2)) (star z) := by
+  rw [star_foxWright]
+  simp
+
+/-- Diagonal exponential reduction ${}_p\Psi_p[(a_i, \alpha_i); (a_i, \alpha_i) \mid z] = e^z$
+whenever $a_i + \alpha_i k$ avoids all nonpositive integers. -/
+theorem foxWright_self_eq_exp {p : ℕ} {a : Fin p → ℂ × ℝ}
+    (ha : ∀ i (k m : ℕ), (a i).1 + ((a i).2 : ℂ) * k ≠ -(m : ℂ)) (z : ℂ) :
+    foxWright a a z = Complex.exp z := by
+  rw [foxWright_def, Complex.exp_eq_exp_ℂ, NormedSpace.exp_eq_tsum_div]
+  refine tsum_congr fun k ↦ ?_
+  have hprod : (∏ i : Fin p, Complex.Gamma ((a i).1 + ((a i).2 : ℂ) * k)) ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr fun i _ ↦ Complex.Gamma_ne_zero (ha i k)
+  rw [foxWrightCoeff_def, div_mul_eq_div_div, div_self hprod, one_div, div_eq_mul_inv,
+    mul_comm]
 
 end Complex
 
@@ -416,7 +462,7 @@ theorem hasFPowerSeriesOnBall_foxWright {p q : ℕ}
   let S := FormalMultilinearSeries.ofScalars ℂ (foxWrightCoeff a b)
   have hrad : S.radius = ⊤ := by
     refine ENNReal.eq_top_of_forall_nnreal_le fun r ↦ S.le_radius_of_summable_norm ?_
-    refine (summable_norm_foxWrightCoeff_mul_pow a b ha hb hΔ r.2).congr fun k ↦ ?_
+    refine (summable_norm_foxWrightCoeff_mul_pow a b ha hb hΔ r.val_nonneg).congr fun k ↦ ?_
     dsimp [S]
     rw [FormalMultilinearSeries.ofScalars_norm]
   have h0 := S.hasFPowerSeriesOnBall (by simp [hrad])
@@ -438,19 +484,6 @@ theorem contDiff_foxWright_mul_ofReal {p q : ℕ}
   ((analyticOnNhd_foxWright a b ha hb hΔ).contDiff.restrict_scalars ℝ).comp
     (contDiff_const.mul Complex.ofRealCLM.contDiff)
 
-private lemma abs_log_div_le_of_dist_le {r t : ℝ} (ht0 : 0 ≤ t) (ht : t ≤ 1 / 2)
-    (hr1 : 1 - t ≤ r) (hr2 : r ≤ 1 + t) :
-    |Real.log r| ≤ 2 * t := by
-  have hr_pos : 0 < r := by linarith
-  have hup : Real.log r ≤ 2 * t :=
-    (Real.log_le_sub_one_of_pos hr_pos).trans (by linarith)
-  have hlow : -(2 * t) ≤ Real.log r := by
-    have hinv := Real.log_le_sub_one_of_pos (inv_pos.mpr hr_pos)
-    rw [Real.log_inv] at hinv
-    have hmul : 1 ≤ (1 + 2 * t) * r := by nlinarith
-    have hinv_le : r⁻¹ ≤ 1 + 2 * t := (inv_le_iff_one_le_mul₀ hr_pos).mpr hmul
-    linarith
-  exact abs_le.mpr ⟨hlow, hup⟩
 
 private lemma exists_abs_log_norm_Gamma_add_mul_nat_sub_le (u : ℂ) {γ : ℝ} (hγ : 0 < γ) :
     ∃ K₀ : ℕ, ∃ C : ℝ, 0 ≤ C ∧ ∀ k ≥ K₀,
@@ -458,101 +491,9 @@ private lemma exists_abs_log_norm_Gamma_add_mul_nat_sub_le (u : ℂ) {γ : ℝ} 
         |Real.log ‖Complex.Gamma (u + (γ : ℂ) * (k : ℂ))‖ -
           (γ * (k : ℝ) * Real.log (k : ℝ) + (γ * Real.log γ - γ) * (k : ℝ) +
             (u.re - 1 / 2) * Real.log (k : ℝ))| ≤ C := by
-  let B : ℝ := max 1 (max ((1 - u.re) / γ) ((2 * ‖u‖ + 1) / γ))
-  let K₀ : ℕ := ⌈B⌉₊ + 1
-  let C : ℝ := 2 * ‖u‖ + 2 * |u.re - 1 / 2| * ‖u‖ + |(u.re - 1 / 2) * Real.log γ| +
-    |u.im| * (π / 2) + |u.re| + |Real.log (2 * π) / 2| + 2
-  refine ⟨K₀, C, by positivity, fun k hk ↦ ?_⟩
-  have hk_pos : (1 : ℝ) ≤ (k : ℝ) := by
-    have : 1 ≤ K₀ := Nat.le_add_left 1 _
-    exact_mod_cast this.trans hk
-  have hk_gt0 : (0 : ℝ) < (k : ℝ) := by linarith
-  have hkB : B ≤ (k : ℝ) := by
-    have h1 : (⌈B⌉₊ : ℝ) ≤ (K₀ : ℝ) := by dsimp [K₀]; push_cast; linarith
-    have h2 : (K₀ : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
-    linarith [Nat.le_ceil B]
-  have hre1 : (1 - u.re) / γ ≤ (k : ℝ) := (le_max_of_le_right (le_max_left _ _)).trans hkB
-  have hu_bound : (2 * ‖u‖ + 1) / γ ≤ (k : ℝ) := (le_max_of_le_right (le_max_right _ _)).trans hkB
-  have hγk_ge : 2 * ‖u‖ + 1 ≤ γ * (k : ℝ) := by rw [div_le_iff₀ hγ] at hu_bound; linarith
-  have hγk_pos : 0 < γ * (k : ℝ) := mul_pos hγ hk_gt0
-  have hγk_one : 1 ≤ γ * (k : ℝ) := by linarith [norm_nonneg u]
-  let s : ℂ := u + (γ : ℂ) * (k : ℂ)
-  have hs_re : s.re = u.re + γ * (k : ℝ) := by simp [s]
-  have hs_im : s.im = u.im := by simp [s]
-  have hs_re_ge : 1 ≤ s.re := by
-    have : 1 - u.re ≤ γ * (k : ℝ) := by rwa [div_le_iff₀ hγ, mul_comm] at hre1
-    linarith
-  have hs_pos : 0 < s.re := by linarith
-  have hs_ne : s ≠ 0 := fun h ↦ by simp [h] at hs_pos
-  have hs_norm_ge : 1 ≤ ‖s‖ := hs_re_ge.trans (Complex.re_le_norm s)
-  have hG_pos : 0 < ‖Complex.Gamma s‖ :=
-    norm_pos_iff.mpr (Complex.Gamma_ne_zero_of_re_pos hs_pos)
-  refine ⟨hG_pos, ?_⟩
-  have harg_half : |s.arg| ≤ π / 2 :=
-    (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hs_pos)).le
-  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := π / 2)
-    (by positivity) (by linarith [Real.pi_pos]) (by linarith) hs_ne
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
-  have hst' : |Real.log ‖Complex.Gamma s‖ -
-      ((s.re - 1 / 2) * Real.log ‖s‖ - s.im * s.arg - s.re + Real.log (2 * π) / 2)| ≤ 2 :=
-    hst.trans (div_le_of_le_mul₀ (by positivity) (by positivity) (by linarith))
-  let t : ℝ := ‖u‖ / (γ * (k : ℝ))
-  have ht_half : t ≤ 1 / 2 := by dsimp [t]; rw [div_le_iff₀ hγk_pos]; linarith
-  have hnorm_γk : ‖(γ : ℂ) * (k : ℂ)‖ = γ * (k : ℝ) := by
-    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hγ.le, Complex.norm_natCast]
-  have hr_up : ‖s‖ / (γ * (k : ℝ)) ≤ 1 + t := by
-    have htri := norm_add_le u ((γ : ℂ) * (k : ℂ))
-    rw [hnorm_γk] at htri
-    calc ‖s‖ / (γ * (k : ℝ)) ≤ (‖u‖ + γ * (k : ℝ)) / (γ * (k : ℝ)) :=
-          div_le_div_of_nonneg_right htri hγk_pos.le
-      _ = 1 + t := by dsimp [t]; rw [add_div, div_self hγk_pos.ne', add_comm]
-  have hr_low : 1 - t ≤ ‖s‖ / (γ * (k : ℝ)) := by
-    have htri := norm_sub_norm_le ((γ : ℂ) * (k : ℂ)) (-u)
-    rw [sub_neg_eq_add, norm_neg, add_comm, hnorm_γk] at htri
-    calc 1 - t = (γ * (k : ℝ) - ‖u‖) / (γ * (k : ℝ)) := by
-          dsimp [t]; rw [sub_div, div_self hγk_pos.ne']
-      _ ≤ ‖s‖ / (γ * (k : ℝ)) := div_le_div_of_nonneg_right (by linarith) hγk_pos.le
-  have hlog_ratio : |Real.log ‖s‖ - (Real.log γ + Real.log (k : ℝ))| ≤ 2 * t := by
-    rw [← Real.log_mul hγ.ne' hk_gt0.ne', ← Real.log_div (by positivity) hγk_pos.ne']
-    exact abs_log_div_le_of_dist_le (by positivity) ht_half hr_low hr_up
-  let E₁ : ℝ := (s.re - 1 / 2) * (Real.log ‖s‖ - (Real.log γ + Real.log (k : ℝ)))
-  have hE₁ : |E₁| ≤ 2 * ‖u‖ + 2 * |u.re - 1 / 2| * ‖u‖ := by
-    dsimp [E₁]
-    rw [abs_mul, hs_re, show u.re + γ * (k : ℝ) - 1 / 2 = γ * (k : ℝ) + (u.re - 1 / 2) by ring]
-    calc |γ * (k : ℝ) + (u.re - 1 / 2)| * |Real.log ‖s‖ - (Real.log γ + Real.log (k : ℝ))|
-        ≤ (|γ * (k : ℝ)| + |u.re - 1 / 2|) * (2 * t) :=
-          mul_le_mul (abs_add_le _ _) hlog_ratio (abs_nonneg _) (by positivity)
-      _ = 2 * ‖u‖ + 2 * |u.re - 1 / 2| * ‖u‖ / (γ * (k : ℝ)) := by
-          rw [abs_of_pos hγk_pos]; dsimp [t]
-          rw [add_mul, mul_div_assoc', mul_div_assoc',
-            show γ * (k : ℝ) * (2 * ‖u‖) / (γ * (k : ℝ)) = 2 * ‖u‖ by
-              rw [mul_comm (γ * (k : ℝ)), mul_div_assoc, div_self hγk_pos.ne', mul_one]]
-          ring
-      _ ≤ 2 * ‖u‖ + 2 * |u.re - 1 / 2| * ‖u‖ := by
-          linarith [div_le_self (by positivity : 0 ≤ 2 * |u.re - 1 / 2| * ‖u‖) hγk_one]
-  have him_bound : |s.im * s.arg| ≤ |u.im| * (π / 2) := by
-    rw [abs_mul, hs_im]; exact mul_le_mul_of_nonneg_left harg_half (abs_nonneg _)
-  let D₁ : ℝ := Real.log ‖Complex.Gamma s‖ -
-    ((s.re - 1 / 2) * Real.log ‖s‖ - s.im * s.arg - s.re + Real.log (2 * π) / 2)
-  let D₂ : ℝ := ((s.re - 1 / 2) * Real.log ‖s‖ - s.im * s.arg - s.re + Real.log (2 * π) / 2) -
-    (γ * (k : ℝ) * Real.log (k : ℝ) + (γ * Real.log γ - γ) * (k : ℝ) +
-      (u.re - 1 / 2) * Real.log (k : ℝ))
-  have hD₂ : |D₂| ≤ 2 * ‖u‖ + 2 * |u.re - 1 / 2| * ‖u‖ + |(u.re - 1 / 2) * Real.log γ| +
-      |u.im| * (π / 2) + |u.re| + |Real.log (2 * π) / 2| := by
-    have hdecomp : D₂ = E₁ + (u.re - 1 / 2) * Real.log γ - s.im * s.arg - u.re +
-        Real.log (2 * π) / 2 := by dsimp [D₂, E₁]; rw [hs_re]; ring
-    rw [hdecomp]
-    have h1 := abs_add_le (E₁ + (u.re - 1 / 2) * Real.log γ - s.im * s.arg - u.re)
-      (Real.log (2 * π) / 2)
-    have h2 := abs_sub (E₁ + (u.re - 1 / 2) * Real.log γ - s.im * s.arg) u.re
-    have h3 := abs_sub (E₁ + (u.re - 1 / 2) * Real.log γ) (s.im * s.arg)
-    have h4 := abs_add_le E₁ ((u.re - 1 / 2) * Real.log γ)
-    linarith
-  have hsum_eq : Real.log ‖Complex.Gamma s‖ -
-      (γ * (k : ℝ) * Real.log (k : ℝ) + (γ * Real.log γ - γ) * (k : ℝ) +
-        (u.re - 1 / 2) * Real.log (k : ℝ)) = D₁ + D₂ := by dsimp [D₁, D₂]; ring
-  rw [hsum_eq]
-  exact (abs_add_le D₁ D₂).trans (by dsimp [C]; linarith [hst', hD₂])
+  obtain ⟨B, N, _, hN⟩ := exists_abs_log_norm_Gamma_shift_sub_le u hγ
+  have hB : 0 ≤ B := (abs_nonneg _).trans (hN N le_rfl).2.2
+  exact ⟨N, B, hB, fun k hk ↦ ⟨norm_pos_iff.mpr (hN k hk).2.1, (hN k hk).2.2⟩⟩
 
 private lemma log_foxWrightRadius_of_pos {p q : ℕ} {a : Fin p → ℂ × ℝ} {b : Fin q → ℂ × ℝ}
     (ha : ∀ i, 0 < (a i).2) (hb : ∀ j, 0 < (b j).2) :
@@ -754,7 +695,7 @@ theorem hasFPowerSeriesOnBall_foxWright_radius {p q : ℕ}
       rw [FormalMultilinearSeries.ofScalars_norm, norm_mul, norm_pow]
       congr 2
       rw [Complex.norm_real]
-      exact Real.norm_of_nonneg r'.2)
+      exact Real.norm_of_nonneg r'.val_nonneg)
     rw [← hr_eq]
     exact lt_of_lt_of_le (ENNReal.coe_lt_coe.mpr hr_lt_r') hle
   have h0 : HasFPowerSeriesOnBall S.sum S 0 (ENNReal.ofReal ρ) :=

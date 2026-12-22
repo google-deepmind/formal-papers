@@ -84,6 +84,12 @@ complete the module.
   `MeasureTheory.exists_smulInvariant_regular_prob_not_isPretransitive_fin_two`: finite
   singleton mass formula, positive non-abelian, non-principal, and infinite witnesses, and
   sharpness counterexamples.
+
+## References
+
+* Tyler Blom, Samuel A. Hokamp, Alejandro Jimenez, Jacob Laubacher, *Properties of reproducing
+  kernel Hilbert spaces of a group action*, arXiv:2504.10701 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

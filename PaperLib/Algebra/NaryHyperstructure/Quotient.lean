@@ -90,6 +90,8 @@ hyperideals `A : NaryHyperideal G m n` under standard Lean axioms:
   ISBN `9780201003611`.
 - R. Ameri and M. Norouzi, *Prime and primary hyperideals in Krasner $(m, n)$-hyperrings*,
   European J. Combin. **34** (2013), no. 2, 379–390, `doi:10.1016/j.ejc.2012.08.002`.
+* Mahdi Anbarloei, *Merging N-hyperideals and J-hyperideals in one frame*, arXiv:2405.01294
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -599,25 +601,26 @@ theorem mkHom_surjective (A : NaryHyperideal G m n) : Function.Surjective (mkHom
 `HyperQuotient A` correspond order-isomorphically to hyperideals of `G` containing `A`. -/
 @[expose] noncomputable def idealOrderIso (A : NaryHyperideal G m n) :
     {B : NaryHyperideal G m n // A ≤ B} ≃o NaryHyperideal (HyperQuotient A) m n where
-  toFun B := B.1.map (mkHom A) (mkHom_surjective A)
+  toFun B := B.val.map (mkHom A) (mkHom_surjective A)
   invFun C := ⟨C.comap (mkHom A), fun x hx ↦ by
     rw [NaryHyperideal.mem_comap, mkHom_apply, mk_eq_zero_iff.mpr hx]
     exact C.zero_mem⟩
   left_inv B := Subtype.ext (NaryHyperideal.comap_map_eq_of_ker_le (mkHom_surjective A)
-    (by rw [ker_mkHom]; exact B.2))
+    (by rw [ker_mkHom]; exact B.property))
   right_inv C := NaryHyperideal.map_comap_eq (mkHom A) (mkHom_surjective A) C
   map_rel_iff' {B₁ B₂} := by
     refine ⟨fun h ↦ ?_, fun h ↦ NaryHyperideal.map_mono (mkHom A) (mkHom_surjective A) h⟩
     have hcomap := NaryHyperideal.comap_mono (mkHom A) h
-    change (B₁.1.map (mkHom A) (mkHom_surjective A)).comap (mkHom A) ≤
-        (B₂.1.map (mkHom A) (mkHom_surjective A)).comap (mkHom A) at hcomap
-    rwa [NaryHyperideal.comap_map_eq_of_ker_le (mkHom_surjective A) (by rw [ker_mkHom]; exact B₁.2),
+    change (B₁.val.map (mkHom A) (mkHom_surjective A)).comap (mkHom A) ≤
+        (B₂.val.map (mkHom A) (mkHom_surjective A)).comap (mkHom A) at hcomap
+    rwa [NaryHyperideal.comap_map_eq_of_ker_le (mkHom_surjective A)
+        (by rw [ker_mkHom]; exact B₁.property),
       NaryHyperideal.comap_map_eq_of_ker_le (mkHom_surjective A)
-        (by rw [ker_mkHom]; exact B₂.2)] at hcomap
+        (by rw [ker_mkHom]; exact B₂.property)] at hcomap
 
 /-- Forward evaluation of `HyperQuotient.idealOrderIso`. -/
 theorem idealOrderIso_apply (A : NaryHyperideal G m n) (B : {B : NaryHyperideal G m n // A ≤ B}) :
-    idealOrderIso A B = B.1.map (mkHom A) (mkHom_surjective A) := rfl
+    idealOrderIso A B = B.val.map (mkHom A) (mkHom_surjective A) := rfl
 
 /-- Inverse evaluation of `HyperQuotient.idealOrderIso`. -/
 theorem idealOrderIso_symm_apply (A : NaryHyperideal G m n)
@@ -627,7 +630,7 @@ theorem idealOrderIso_symm_apply (A : NaryHyperideal G m n)
 /-- Membership characterization for `HyperQuotient.idealOrderIso`. -/
 @[simp] theorem mem_idealOrderIso {A : NaryHyperideal G m n}
     {B : {B : NaryHyperideal G m n // A ≤ B}} {y : HyperQuotient A} :
-    y ∈ idealOrderIso A B ↔ ∃ x ∈ B.1, mk A x = y :=
+    y ∈ idealOrderIso A B ↔ ∃ x ∈ B.val, mk A x = y :=
   Iff.rfl
 
 /-- Membership characterization for `(HyperQuotient.idealOrderIso A).symm`. -/
@@ -695,20 +698,20 @@ variable {G : Type*} {m n : ℕ} [CommKrasnerMnHyperring G m n]
 /-- `idealOrderIso A` preserves `n`-ary primality. -/
 theorem idealOrderIso_isPrime_iff {A : NaryHyperideal G m n}
     {B : {B : NaryHyperideal G m n // A ≤ B}} :
-    (idealOrderIso A B).IsPrime ↔ B.1.IsPrime := by
+    (idealOrderIso A B).IsPrime ↔ B.val.IsPrime := by
   constructor
   · intro hP
     have hc := NaryHyperideal.IsPrime.comap (ψ := mkHom A) hP
-    rwa [idealOrderIso_apply, NaryHyperideal.comap_mkHom_map_eq B.2] at hc
+    rwa [idealOrderIso_apply, NaryHyperideal.comap_mkHom_map_eq B.property] at hc
   · intro hB
     rw [NaryHyperideal.isPrime_iff_nmulBin]
-    refine ⟨(NaryHyperideal.map_mkHom_ne_top_iff B.2).mpr hB.ne_top, fun q₁ q₂ hq ↦ ?_⟩
+    refine ⟨(NaryHyperideal.map_mkHom_ne_top_iff B.property).mpr hB.ne_top, fun q₁ q₂ hq ↦ ?_⟩
     induction q₁ using HyperQuotient.ind with | _ x =>
     induction q₂ using HyperQuotient.ind with | _ y =>
     rw [nmulBin_mk, ← mkHom_apply] at hq
     have hxy : CommKrasnerMnHyperring.nmulBin (n := n) x y ∈
-        (B.1.map (mkHom A) (mkHom_surjective A)).comap (mkHom A) := hq
-    rw [NaryHyperideal.comap_mkHom_map_eq B.2] at hxy
+        (B.val.map (mkHom A) (mkHom_surjective A)).comap (mkHom A) := hq
+    rw [NaryHyperideal.comap_mkHom_map_eq B.property] at hxy
     rcases hB.mem_or_mem hxy with hx | hy
     · exact Or.inl (NaryHyperideal.mem_map_of_mem (mkHom_surjective A) hx)
     · exact Or.inr (NaryHyperideal.mem_map_of_mem (mkHom_surjective A) hy)
@@ -716,20 +719,20 @@ theorem idealOrderIso_isPrime_iff {A : NaryHyperideal G m n}
 /-- `idealOrderIso A` preserves maximality. -/
 theorem idealOrderIso_isMaximal_iff {A : NaryHyperideal G m n}
     {B : {B : NaryHyperideal G m n // A ≤ B}} :
-    (idealOrderIso A B).IsMaximal ↔ B.1.IsMaximal := by
+    (idealOrderIso A B).IsMaximal ↔ B.val.IsMaximal := by
   constructor
   · rintro ⟨hne, hmax⟩
-    refine ⟨(NaryHyperideal.map_mkHom_ne_top_iff B.2).mp hne, fun D hBD ↦ ?_⟩
-    rcases hmax (idealOrderIso A ⟨D, B.2.trans hBD⟩)
+    refine ⟨(NaryHyperideal.map_mkHom_ne_top_iff B.property).mp hne, fun D hBD ↦ ?_⟩
+    rcases hmax (idealOrderIso A ⟨D, B.property.trans hBD⟩)
         (NaryHyperideal.map_mono (mkHom A) (mkHom_surjective A) hBD) with h1 | h2
     · exact Or.inl (congrArg Subtype.val ((idealOrderIso A).injective h1))
     · exact Or.inr (congrArg Subtype.val
         ((idealOrderIso A).injective (h2.trans (idealOrderIso_top A).symm)))
   · rintro ⟨hne, hmax⟩
-    refine ⟨(NaryHyperideal.map_mkHom_ne_top_iff B.2).mpr hne, fun C hBC ↦ ?_⟩
-    have hBcomap : B.1 ≤ C.comap (mkHom A) := by
+    refine ⟨(NaryHyperideal.map_mkHom_ne_top_iff B.property).mpr hne, fun C hBC ↦ ?_⟩
+    have hBcomap : B.val ≤ C.comap (mkHom A) := by
       have h1 := NaryHyperideal.comap_mono (mkHom A) hBC
-      rwa [idealOrderIso_apply, NaryHyperideal.comap_mkHom_map_eq B.2] at h1
+      rwa [idealOrderIso_apply, NaryHyperideal.comap_mkHom_map_eq B.property] at h1
     rcases hmax (C.comap (mkHom A)) hBcomap with heq | heq
     · exact Or.inl (by
         rw [← NaryHyperideal.map_comap_eq (mkHom A) (mkHom_surjective A) C, heq]; rfl)

@@ -283,7 +283,7 @@ private lemma associatedPrimes_quotient_comap_of_surjective {R S : Type*} [CommR
     rw [Ideal.comap_radical, ← hcolon x] at hmap hker_le
     exact hmap ▸ Ideal.map_isPrime_of_surjective hφ hker_le
   · rintro ⟨_, ⟨_, y, rfl⟩, rfl⟩
-    exact ⟨Ideal.comap_isPrime φ _, qEquiv.symm y,
+    exact ⟨Ideal.comap_isPrime _ φ, qEquiv.symm y,
       by rw [hcolon (qEquiv.symm y), qEquiv.apply_symm_apply, Ideal.comap_radical]⟩
 
 namespace RingEquiv
@@ -293,26 +293,28 @@ section EquivInvariance
 variable {R S : Type*} [CommRing R] [CommRing S] (e : R ≃+* S)
 
 private lemma associatedPrimes_quotient_comap (J : Ideal S) :
-    associatedPrimes R (R ⧸ J.comap e) =
-      Ideal.comap (e : R →+* S) '' associatedPrimes S (S ⧸ J) := by
-  rw [← Ideal.comap_coe]
-  exact associatedPrimes_quotient_comap_of_surjective (φ := (e : R →+* S)) e.surjective J
+    associatedPrimes R (R ⧸ J.comap (e : R →+* S)) =
+      Ideal.comap (e : R →+* S) '' associatedPrimes S (S ⧸ J) :=
+  associatedPrimes_quotient_comap_of_surjective (φ := (e : R →+* S)) e.surjective J
 
 /-- Pulling back an ideal along a ring isomorphism preserves unmixedness. -/
-theorem isUnmixed_comap_iff (J : Ideal S) : (J.comap e).IsUnmixed ↔ J.IsUnmixed := by
-  have hmin : (J.comap e).minimalPrimes = Ideal.comap (e : R →+* S) '' J.minimalPrimes := by
-    rw [← Ideal.comap_coe, Ideal.comap_minimalPrimes_eq_of_surjective e.surjective]
+theorem isUnmixed_comap_iff (J : Ideal S) :
+    (J.comap (e : R →+* S)).IsUnmixed ↔ J.IsUnmixed := by
+  have hmin : (J.comap (e : R →+* S)).minimalPrimes =
+      Ideal.comap (e : R →+* S) '' J.minimalPrimes :=
+    Ideal.comap_minimalPrimes_eq_of_surjective e.surjective J
   have hinj : Function.Injective (Ideal.comap (e : R →+* S)) := e.idealComapOrderIso.injective
   rw [Ideal.isUnmixed_iff, Ideal.isUnmixed_iff, associatedPrimes_quotient_comap e J, hmin,
     hinj.image_injective.eq_iff]
 
 /-- Pushing forward an ideal along a ring isomorphism preserves unmixedness. -/
-theorem isUnmixed_map_iff (I : Ideal R) : (I.map e).IsUnmixed ↔ I.IsUnmixed := by
+theorem isUnmixed_map_iff (I : Ideal R) :
+    (I.map (e : R →+* S)).IsUnmixed ↔ I.IsUnmixed := by
   rw [← Ideal.comap_symm e, e.symm.isUnmixed_comap_iff]
 
 /-- Pulling back an ideal along a ring isomorphism preserves height-unmixedness. -/
 theorem isHeightUnmixed_comap_iff {k : ℕ} (J : Ideal S) :
-    (J.comap e).IsHeightUnmixed k ↔ J.IsHeightUnmixed k := by
+    (J.comap (e : R →+* S)).IsHeightUnmixed k ↔ J.IsHeightUnmixed k := by
   rw [Ideal.isHeightUnmixed_iff, Ideal.isHeightUnmixed_iff, e.isUnmixed_comap_iff,
     associatedPrimes_quotient_comap e J, Set.forall_mem_image]
   exact and_congr_right' (forall₂_congr fun q _ ↦ by
@@ -320,20 +322,22 @@ theorem isHeightUnmixed_comap_iff {k : ℕ} (J : Ideal S) :
 
 /-- Pushing forward an ideal along a ring isomorphism preserves height-unmixedness. -/
 theorem isHeightUnmixed_map_iff {k : ℕ} (I : Ideal R) :
-    (I.map e).IsHeightUnmixed k ↔ I.IsHeightUnmixed k := by
+    (I.map (e : R →+* S)).IsHeightUnmixed k ↔ I.IsHeightUnmixed k := by
   rw [← Ideal.comap_symm e, e.symm.isHeightUnmixed_comap_iff]
 
-private lemma map_eq_map_iff_of_ringEquiv (I J : Ideal R) : I.map e = J.map e ↔ I = J := by
+private lemma map_eq_map_iff_of_ringEquiv (I J : Ideal R) :
+    I.map (e : R →+* S) = J.map (e : R →+* S) ↔ I = J := by
   rw [← Ideal.comap_symm e, ← Ideal.comap_symm e]; exact e.symm.idealComapOrderIso.injective.eq_iff
 
-private lemma map_eq_top_iff_of_ringEquiv (I : Ideal R) : I.map e = ⊤ ↔ I = ⊤ := by
+private lemma map_eq_top_iff_of_ringEquiv (I : Ideal R) :
+    I.map (e : R →+* S) = ⊤ ↔ I = ⊤ := by
   rw [← Ideal.comap_symm e, ← e.symm.idealComapOrderIso.map_top]
   exact e.symm.idealComapOrderIso.injective.eq_iff
 
 /-- Mapping a list of elements along a ring isomorphism preserves the maximal-height property. -/
 theorem isMaximalHeightSeq_map_iff (rs : List R) :
     Ideal.IsMaximalHeightSeq (rs.map e) ↔ Ideal.IsMaximalHeightSeq rs := by
-  have hof : Ideal.ofList (rs.map ⇑e) = (Ideal.ofList rs).map e :=
+  have hof : Ideal.ofList (rs.map ⇑e) = (Ideal.ofList rs).map (e : R →+* S) :=
     (Ideal.map_ofList (e : R →+* S) rs).symm
   rw [Ideal.isMaximalHeightSeq_iff, Ideal.isMaximalHeightSeq_iff, hof, Ne, Ne,
     map_eq_top_iff_of_ringEquiv e, e.height_map, List.length_map]
@@ -341,8 +345,8 @@ theorem isMaximalHeightSeq_map_iff (rs : List R) :
 /-- Pushing forward an ideal and its generator list along a ring isomorphism preserves
 height-generation. -/
 theorem isHeightGenerated_map_iff (I : Ideal R) (rs : List R) :
-    (I.map e).IsHeightGenerated (rs.map e) ↔ I.IsHeightGenerated rs := by
-  have hof : Ideal.ofList (rs.map ⇑e) = (Ideal.ofList rs).map e :=
+    (I.map (e : R →+* S)).IsHeightGenerated (rs.map e) ↔ I.IsHeightGenerated rs := by
+  have hof : Ideal.ofList (rs.map ⇑e) = (Ideal.ofList rs).map (e : R →+* S) :=
     (Ideal.map_ofList (e : R →+* S) rs).symm
   rw [Ideal.isHeightGenerated_iff, Ideal.isHeightGenerated_iff, hof,
     map_eq_map_iff_of_ringEquiv e, Ne, Ne, map_eq_top_iff_of_ringEquiv e, e.height_map,

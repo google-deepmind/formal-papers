@@ -67,6 +67,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   Surveys **7**, American Mathematical Society, 1961, `doi:10.1090/surv/007.1`.
 * John M. Howie, *Fundamentals of Semigroup Theory*, Oxford University Press, 1995,
   ISBN `0-19-851194-9`, `doi:10.1093/oso/9780198511946.001.0001`.
+* Suhua Wang, Enhui Shi, Hui Xu, Zhiwen Xie, *Sensitive group actions on regular curves of
+  almost $\leq n$ order*, arXiv:2102.00401 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 

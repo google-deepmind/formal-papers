@@ -56,6 +56,12 @@ $A$ by $e^{-|\rho_n - \rho_m|}$, which agrees with $d_n / d_m$ whenever $d_n \le
   `lp.exists_forwardShift_conj_neg_weights_norm_ge_two`: non-diagonal sharpness witness attaining
   norm `1` under unbounded weights, together with counterexamples refuting `‖B‖ ≤ ‖A‖` when
   lower-triangularity, monotonicity, or positivity is dropped.
+
+## References
+
+* Pascal Lefèvre, Daniel Li, Hervé Queffélec, Luis Rodríguez-Piazza, *Characterization of
+  weighted Hardy spaces on which all composition operators are bounded*, arXiv:2312.03482 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -202,8 +208,7 @@ noncomputable def phaseIso (ρ : ℕ → ℝ) (t : ℝ) :
     lp (fun _ : ℕ ↦ ℂ) 2 ≃ₗᵢ[ℂ] lp (fun _ : ℕ ↦ ℂ) 2 where
   toFun x := ⟨fun n ↦ Complex.exp (Complex.I * (ρ n : ℂ) * (t : ℂ)) * x n, memℓp_exp_I_mul ρ t x⟩
   map_add' x y := lp.ext (funext fun n ↦ mul_add _ (x n) (y n))
-  map_smul' c x := lp.ext (funext fun n ↦ by
-    simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring)
+  map_smul' c x := lp.ext (funext fun n ↦ mul_left_comm _ c (x n))
   invFun x := ⟨fun n ↦ Complex.exp (Complex.I * (ρ n : ℂ) * ((-t : ℝ) : ℂ)) * x n,
     memℓp_exp_I_mul ρ (-t) x⟩
   left_inv x := lp.ext (funext fun n ↦ by
@@ -254,7 +259,7 @@ private lemma continuous_phaseIso_left (ρ : ℕ → ℝ) (x : lp (fun _ : ℕ �
   have h2 : (2 : ℝ≥0∞).toReal = (2 : ℕ) := by norm_num
   have hnorm_sq : ∀ t : ℝ, ‖phaseIso ρ t x - phaseIso ρ t₀ x‖ ^ 2 =
       ∑' n : ℕ, ‖phaseIso ρ t x n - phaseIso ρ t₀ x n‖ ^ 2 := fun t ↦ by
-    simpa only [h2, Real.rpow_natCast, lp.coeFn_sub, Pi.sub_apply] using
+    simpa only [h2, Real.rpow_natCast, FunLike.coe_sub, Pi.sub_apply] using
       (lp.hasSum_norm hp (phaseIso ρ t x - phaseIso ρ t₀ x)).tsum_eq.symm
   have hsum_x : Summable (fun n : ℕ ↦ 4 * ‖x n‖ ^ 2) := by
     have hx := (lp.memℓp x).summable hp
@@ -374,7 +379,7 @@ theorem norm_phaseAvgCLM_le : ‖phaseAvgCLM A ρ‖ ≤ ‖A‖ :=
         rw [phaseIso_single, mul_one, ← lp.single_smul, smul_eq_mul, mul_one]
       change (((Real.pi * (1 + t ^ 2))⁻¹ •
         phaseIso ρ (-t) (A (phaseIso ρ t (lp.single 2 n 1)))) m : ℂ) = _
-      rw [hsingle, map_smul, lp.coeFn_smul, Pi.smul_apply, phaseIso_apply, lp.coeFn_smul,
+      rw [hsingle, map_smul, FunLike.coe_smul, Pi.smul_apply, phaseIso_apply, FunLike.coe_smul,
         Pi.smul_apply, Complex.real_smul, smul_eq_mul, ← mul_assoc, ← mul_assoc]
       congr 1; rw [mul_assoc, ← Complex.exp_add]; congr 1
       · push_cast; rfl
@@ -489,8 +494,8 @@ theorem diagConjCLM_apply_of_summable
     rw [← lp.single_smul, smul_eq_mul, mul_one]
   change (diagConjCLM A d hd hA (lp.single 2 n (x n))) m =
     ((d m)⁻¹ : ℂ) * (A (lp.single 2 n ((d n : ℂ) * x n))) m
-  rw [hs1, hs2, map_smul, map_smul, lp.coeFn_smul, lp.coeFn_smul, Pi.smul_apply, Pi.smul_apply,
-    diagConjCLM_single_apply, smul_eq_mul, smul_eq_mul, Complex.ofReal_div]
+  rw [hs1, hs2, map_smul, map_smul, FunLike.coe_smul, FunLike.coe_smul, Pi.smul_apply,
+    Pi.smul_apply, diagConjCLM_single_apply, smul_eq_mul, smul_eq_mul, Complex.ofReal_div]
   have hdm : (d m : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (hd m).ne'
   field_simp
 
@@ -801,7 +806,7 @@ theorem upperRankOneCLM_def (x : lp (fun _ : ℕ ↦ ℂ) 2) :
 
 @[simp, grind =] theorem upperRankOneCLM_apply (x : lp (fun _ : ℕ ↦ ℂ) 2) (m : ℕ) :
     upperRankOneCLM x m = if m = 0 then x 1 else 0 := by
-  rw [upperRankOneCLM_def, lp.coeFn_smul, Pi.smul_apply, lp.single_apply, Pi.single_apply,
+  rw [upperRankOneCLM_def, FunLike.coe_smul, Pi.smul_apply, lp.single_apply, Pi.single_apply,
     smul_eq_mul]
   split_ifs with hm
   · exact mul_one (x 1)
@@ -816,7 +821,7 @@ theorem upperRankOneCLM_def (x : lp (fun _ : ℕ ↦ ℂ) 2) :
         Pi.single_apply])
   · rw [ite_eq_right hn]
     exact lp.ext (funext fun m ↦ by
-      rw [upperRankOneCLM_apply, lp.coeFn_zero, Pi.zero_apply, lp.single_apply,
+      rw [upperRankOneCLM_apply, FunLike.coe_zero, Pi.zero_apply, lp.single_apply,
         Pi.single_eq_of_ne (Ne.symm hn), ite_self])
 
 @[simp] theorem norm_upperRankOneCLM : ‖upperRankOneCLM‖ = 1 := by
@@ -862,8 +867,8 @@ theorem existsUnique_upperRankOneCLM_conj_norm_eq_two :
       ⟪lp.single 2 m (1 : ℂ), ((2 : ℂ) • upperRankOneCLM) (lp.single 2 n 1)⟫_ℂ =
         ((stepOneTwo n / stepOneTwo m : ℝ) : ℂ) *
           ⟪lp.single 2 m (1 : ℂ), upperRankOneCLM (lp.single 2 n 1)⟫_ℂ := fun m n ↦ by
-    simp only [inner_single_one_left_eq, smul_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
-      upperRankOneCLM_apply, lp.single_apply, Pi.single_apply]
+    simp only [inner_single_one_left_eq, smul_apply, smul_eq_mul, upperRankOneCLM_apply,
+      lp.single_apply, Pi.single_apply]
     split_ifs with hm hn
     · subst hm; have hn1 : 1 = n := hn; subst hn1; unfold stepOneTwo; norm_num
     · ring
@@ -909,7 +914,7 @@ theorem exists_forwardShift_conj_nonmonotone_norm_ge_two :
     have hR0 : (R0 (lp.single 2 n 1)) m = (lp.single (E := fun _ : ℕ ↦ ℂ) 2 n (1 : ℂ)) 0 *
         (lp.single (E := fun _ : ℕ ↦ ℂ) 2 1 (1 : ℂ)) m := by
       simp [R0, ContinuousLinearMap.smulRight_apply, lp.evalCLM]
-    rw [add_apply, lp.coeFn_add, Pi.add_apply, hR0]
+    rw [add_apply, FunLike.coe_add, Pi.add_apply, hR0]
     change (forwardShift (lp.single 2 n 1)) m + (lp.single (E := fun _ : ℕ ↦ ℂ) 2 n (1 : ℂ)) 0 *
       (lp.single (E := fun _ : ℕ ↦ ℂ) 2 1 (1 : ℂ)) m = _ * (forwardShift (lp.single 2 n 1)) m
     rw [forwardShift_single]; simp only [lp.single_apply, Pi.single_apply]

@@ -54,9 +54,14 @@ laws.
   `MeasureTheory.Measure.HasRegularlyVaryingTail.tendsto_convolutionPower_div_max`:
   subexponentiality and the $n$-fold single-big-jump principle for positive laws in
   $\mathrm{RV}(\alpha; 1, 0)$.
+
+## References
+
+* Tom Hadfield, *Patnaik-Pearson intrinsic dimension for internal representations of neural
+  networks*, arXiv:2606.19268 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory ProbabilityTheory Set
 open scoped Topology Asymptotics ENNReal
@@ -70,6 +75,7 @@ $\alpha > 0$ with tail balance $(p_+, p_-)$ if $\mu$ is a probability measure, $
 with $p_+ + p_- = 1$, $x \mapsto \mu(\{y : |y| > x\})$ is regularly varying of index $-\alpha$
 at $+\infty$, and $\mu((x, \infty)) / \mu(\{y : |y| > x\}) \to p_+$ and
 $\mu((-\infty, -x)) / \mu(\{y : |y| > x\}) \to p_-$ as $x \to +\infty$. -/
+@[expose]
 def HasRegularlyVaryingTail (μ : Measure ℝ) (α pPos pNeg : ℝ) : Prop :=
   IsProbabilityMeasure μ ∧ 0 < α ∧ 0 ≤ pPos ∧ 0 ≤ pNeg ∧ pPos + pNeg = 1 ∧
     Asymptotics.IsRegularlyVarying (fun x : ℝ ↦ μ.real {y : ℝ | x < |y|}) (-α) ∧
@@ -458,6 +464,7 @@ namespace ProbabilityTheory
 tail of index $\alpha > 0$ with tail balance $(p_+, p_-)$ if $X$ is a.e. measurable and its
 pushforward law $\mathbb{P} \circ X^{-1}$ satisfies `Measure.HasRegularlyVaryingTail α pPos pNeg`.
 -/
+@[expose]
 def HasRegularlyVaryingTail {Ω : Type*} [MeasurableSpace Ω] (X : Ω → ℝ) (P : Measure Ω)
     (α pPos pNeg : ℝ) : Prop :=
   AEMeasurable X P ∧ (P.map X).HasRegularlyVaryingTail α pPos pNeg

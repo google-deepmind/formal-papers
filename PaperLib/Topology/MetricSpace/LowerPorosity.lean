@@ -66,6 +66,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   `doi:10.1155/aaa.2005.509`.
 - L. Zajíček, *Sets of $\sigma$-porosity and sets of $\sigma$-porosity $(q)$*, Časopis pro
   pěstování matematiky (1976), `doi:10.21136/cpm.1976.117931`.
+* Daylen K. Thimm, *Most Iterations of Projections Converge*, arXiv:2311.04663 (2023) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

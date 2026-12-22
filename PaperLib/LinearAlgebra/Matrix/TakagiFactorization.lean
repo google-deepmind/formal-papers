@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.InnerProductSpace.SingularValues
 
 import Mathlib.Analysis.Matrix.PosDef
+import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Matrix.SingularValues
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
@@ -86,6 +87,8 @@ All results are proved unconditionally under standard Lean axioms
   doi:10.1017/s1446788700007588.
 * R. A. Horn and V. V. Sergeichuk, *Canonical forms for unitary congruence and \*congruence*,
   Linear Multilinear Algebra **57** (2008), 777–815, doi:10.1080/03081080802079309.
+* Soumyadip Dey, Rajeev Gupta, Surjit Kumar, *von Neumann Inequality for a class of Doubly
+  Contractive Weighted Shifts*, arXiv:2604.06978 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -108,7 +111,7 @@ antitone, and `A = U.1 * diagonal (fun i ↦ (σ i : ℂ)) * U.1ᵀ`. -/
 def IsTakagiFactorization {d : ℕ} (A : _root_.Matrix (Fin d) (Fin d) ℂ)
     (U : unitaryGroup (Fin d) ℂ) (σ : Fin d → ℝ) : Prop :=
   (∀ i, 0 ≤ σ i) ∧ Antitone σ ∧
-    A = U.1 * diagonal (fun i ↦ (σ i : ℂ)) * U.1ᵀ
+    A = U.val * diagonal (fun i ↦ (σ i : ℂ)) * U.valᵀ
 
 /-- Characterization of `PaperLib.Matrix.IsTakagiFactorization`. -/
 @[grind =]
@@ -116,7 +119,7 @@ theorem isTakagiFactorization_iff {d : ℕ} {A : _root_.Matrix (Fin d) (Fin d) �
     {U : unitaryGroup (Fin d) ℂ} {σ : Fin d → ℝ} :
     IsTakagiFactorization A U σ ↔
       (∀ i, 0 ≤ σ i) ∧ Antitone σ ∧
-        A = U.1 * diagonal (fun i ↦ (σ i : ℂ)) * U.1ᵀ :=
+        A = U.val * diagonal (fun i ↦ (σ i : ℂ)) * U.valᵀ :=
   Iff.rfl
 
 /-- Every singular value entry `σ i` in a Takagi factorization is nonnegative. -/
@@ -135,7 +138,7 @@ theorem IsTakagiFactorization.antitone {d : ℕ} {A : _root_.Matrix (Fin d) (Fin
 theorem IsTakagiFactorization.eq {d : ℕ} {A : _root_.Matrix (Fin d) (Fin d) ℂ}
     {U : unitaryGroup (Fin d) ℂ} {σ : Fin d → ℝ}
     (h : IsTakagiFactorization A U σ) :
-    A = U.1 * diagonal (fun i ↦ (σ i : ℂ)) * U.1ᵀ :=
+    A = U.val * diagonal (fun i ↦ (σ i : ℂ)) * U.valᵀ :=
   h.2.2
 
 /-- Every matrix admitting a Takagi factorization is complex symmetric (`Aᵀ = A`). -/
@@ -151,7 +154,7 @@ theorem IsTakagiFactorization.singularValues_eq {d : ℕ} {A : _root_.Matrix (Fi
     (h : IsTakagiFactorization A U σ) (i : Fin d) :
     (toEuclideanLin A).singularValues i = σ i :=
   singularValues_toEuclideanLin_of_unitary_mul_diagonal_mul_unitary
-    A σ h.nonneg h.antitone U ⟨U.1ᵀ, transpose_mem_unitaryGroup_iff.mpr U.2⟩ h.eq i
+    A σ h.nonneg h.antitone U ⟨U.valᵀ, transpose_mem_unitaryGroup_iff.mpr U.property⟩ h.eq i
 
 /-- The nonnegative antitone diagonal tuple `σ` in a Takagi factorization is unique. -/
 theorem IsTakagiFactorization.unique_singularValues {d : ℕ} {A : _root_.Matrix (Fin d) (Fin d) ℂ}
@@ -332,7 +335,7 @@ private noncomputable def posEigenspaceTakagiBasis {d : ℕ} {A : _root_.Matrix 
     rw [Module.End.mem_eigenspace_iff]
     have hv : toEuclideanLin (Aᴴ * A) (v : EuclideanSpace ℂ (Fin d)) =
         μ • (v : EuclideanSpace ℂ (Fin d)) :=
-      Module.End.mem_eigenspace_iff.mp v.2
+      Module.End.mem_eigenspace_iff.mp v.property
     rw [toEuclideanLin_conjEuclidOp hA, hv, conjEuclidOp_smul, ← hμ_real, Complex.star_def,
       Complex.conj_ofReal]
   let J : V →ₗ[ℝ] V :=
@@ -354,7 +357,7 @@ private noncomputable def posEigenspaceTakagiBasis {d : ℕ} {A : _root_.Matrix 
       conjEuclidOp_conjEuclidOp hA]
     have hv : toEuclideanLin (Aᴴ * A) (v : EuclideanSpace ℂ (Fin d)) =
         μ • (v : EuclideanSpace ℂ (Fin d)) :=
-      Module.End.mem_eigenspace_iff.mp v.2
+      Module.End.mem_eigenspace_iff.mp v.property
     rw [hv, Complex.star_def, hstar_inv, smul_smul, smul_smul, hinv_mul, one_smul]
   have hJ_c : ∀ (c : ℂ) (v : V), J (c • v) = star c • J v := by
     intro c v
@@ -369,7 +372,7 @@ private noncomputable def posEigenspaceTakagiBasis {d : ℕ} {A : _root_.Matrix 
       inner_conjEuclidOp]
     have hv : toEuclideanLin (Aᴴ * A) (v : EuclideanSpace ℂ (Fin d)) =
         μ • (v : EuclideanSpace ℂ (Fin d)) :=
-      Module.End.mem_eigenspace_iff.mp v.2
+      Module.End.mem_eigenspace_iff.mp v.property
     rw [hv, inner_smul_right, hstar_inv]
     calc (σ : ℂ)⁻¹ * ((σ : ℂ)⁻¹ * (μ * ⟪(w : EuclideanSpace ℂ (Fin d)), v⟫_ℂ))
         = (((σ : ℂ)⁻¹ * (σ : ℂ)⁻¹) * μ) * ⟪(w : EuclideanSpace ℂ (Fin d)), v⟫_ℂ := by ring
@@ -391,18 +394,18 @@ private noncomputable def posEigenspaceTakagiBasis {d : ℕ} {A : _root_.Matrix 
     · intro ⟨_, hxJ⟩
       exact Subtype.ext hxJ
     · intro hxJ
-      exact ⟨x.2, congrArg Subtype.val hxJ⟩
+      exact ⟨x.property, congrArg Subtype.val hxJ⟩
   let φ : (Vplus × Vplus) →ₗ[ℝ] V :=
-    { toFun := fun p ↦ ⟨p.1.1, p.1.2.1⟩ + Complex.I • ⟨p.2.1, p.2.2.1⟩
+    { toFun := fun p ↦ ⟨p.1.val, p.1.property.1⟩ + Complex.I • ⟨p.2.val, p.2.property.1⟩
       map_add' := fun p q ↦ by
         apply Subtype.ext
-        change (p.1.1 + q.1.1) + Complex.I • (p.2.1 + q.2.1) =
-          (p.1.1 + Complex.I • p.2.1) + (q.1.1 + Complex.I • q.2.1)
+        change (p.1.val + q.1.val) + Complex.I • (p.2.val + q.2.val) =
+          (p.1.val + Complex.I • p.2.val) + (q.1.val + Complex.I • q.2.val)
         module
       map_smul' := fun r p ↦ by
         apply Subtype.ext
-        change ((r : ℂ) • p.1.1 + Complex.I • ((r : ℂ) • p.2.1)) =
-          (r : ℂ) • (p.1.1 + Complex.I • p.2.1)
+        change ((r : ℂ) • p.1.val + Complex.I • ((r : ℂ) • p.2.val)) =
+          (r : ℂ) • (p.1.val + Complex.I • p.2.val)
         module }
   have hφ_inj : Function.Injective φ := by
     rw [← LinearMap.ker_eq_bot, eq_bot_iff]
@@ -445,18 +448,18 @@ private noncomputable def posEigenspaceTakagiBasis {d : ℕ} {A : _root_.Matrix 
       dsimp only [u₂]
       rw [hJ_c, hstar_c₂, map_sub, hJ_invol]
       module
-    refine ⟨⟨⟨u₁.1, hu₁⟩, ⟨u₂.1, hu₂⟩⟩, ?_⟩
+    refine ⟨⟨⟨u₁.val, hu₁⟩, ⟨u₂.val, hu₂⟩⟩, ?_⟩
     apply Subtype.ext
     dsimp only [φ, LinearMap.coe_mk, AddHom.coe_mk, u₁, u₂]
     simp only [Submodule.coe_add, Submodule.coe_smul, Submodule.coe_smul_of_tower]
-    change (2 : ℝ)⁻¹ • (v.1 + (J v).1) + Complex.I • (c₂ • (v.1 - (J v).1)) = v.1
-    calc (2 : ℝ)⁻¹ • (v.1 + (J v).1) + Complex.I • (c₂ • (v.1 - (J v).1))
-        = ((2 : ℝ)⁻¹ : ℂ) • (v.1 + (J v).1) +
-            (((2 : ℝ)⁻¹ : ℂ) * (-(Complex.I * Complex.I))) • (v.1 - (J v).1) := by
+    change (2 : ℝ)⁻¹ • (v.val + (J v).val) + Complex.I • (c₂ • (v.val - (J v).val)) = v.val
+    calc (2 : ℝ)⁻¹ • (v.val + (J v).val) + Complex.I • (c₂ • (v.val - (J v).val))
+        = ((2 : ℝ)⁻¹ : ℂ) • (v.val + (J v).val) +
+            (((2 : ℝ)⁻¹ : ℂ) * (-(Complex.I * Complex.I))) • (v.val - (J v).val) := by
           rw [← algebraMap_smul ℂ]
           dsimp only [c₂]
           module
-      _ = v.1 := by
+      _ = v.val := by
           rw [Complex.I_mul_I]
           norm_num
           module
@@ -471,8 +474,8 @@ private noncomputable def posEigenspaceTakagiBasis {d : ℕ} {A : _root_.Matrix 
     omega
   -- Step 3: Lift an `ℝ`-orthonormal basis `bR` of `Vplus` to a `ℂ`-orthonormal family `w` in `V`.
   let bR := (stdOrthonormalBasis ℝ Vplus).reindex (finCongr hfin_eq)
-  let w : Fin (Module.finrank ℂ V) → V := fun k ↦ ⟨(bR k).1, (bR k).2.1⟩
-  have hw_J : ∀ k, J (w k) = w k := fun k ↦ (hmem_Vplus (w k)).mp (bR k).2
+  let w : Fin (Module.finrank ℂ V) → V := fun k ↦ ⟨(bR k).val, (bR k).property.1⟩
+  have hw_J : ∀ k, J (w k) = w k := fun k ↦ (hmem_Vplus (w k)).mp (bR k).property
   have hw_orth : Orthonormal ℂ w := by
     rw [orthonormal_iff_ite]
     intro a b
@@ -526,23 +529,25 @@ private noncomputable def posEigenspaceTakagiBasis {d : ℕ} {A : _root_.Matrix 
 private noncomputable def eigenspaceTakagiData {d : ℕ} {A : _root_.Matrix (Fin d) (Fin d) ℂ}
     (hA : Aᵀ = A) (μ : Module.End.Eigenvalues (toEuclideanLin (Aᴴ * A))) :
     { p : ℝ × OrthonormalBasis
-        (Fin (Module.finrank ℂ (Module.End.eigenspace (toEuclideanLin (Aᴴ * A)) μ.1)))
-        ℂ (Module.End.eigenspace (toEuclideanLin (Aᴴ * A)) μ.1) //
+        (Fin (Module.finrank ℂ (Module.End.eigenspace (toEuclideanLin (Aᴴ * A)) μ.val)))
+        ℂ (Module.End.eigenspace (toEuclideanLin (Aᴴ * A)) μ.val) //
       0 ≤ p.1 ∧
-      ∀ k, A *ᵥ WithLp.ofLp ((p.2 k : Module.End.eigenspace (toEuclideanLin (Aᴴ * A)) μ.1) :
+      ∀ k, A *ᵥ WithLp.ofLp ((p.2 k : Module.End.eigenspace (toEuclideanLin (Aᴴ * A)) μ.val) :
           EuclideanSpace ℂ (Fin d)) =
         (p.1 : ℂ) •
-          star (WithLp.ofLp ((p.2 k : Module.End.eigenspace (toEuclideanLin (Aᴴ * A)) μ.1) :
+          star (WithLp.ofLp ((p.2 k : Module.End.eigenspace (toEuclideanLin (Aᴴ * A)) μ.val) :
             EuclideanSpace ℂ (Fin d))) } := by
-  let E := Module.End.eigenspace (toEuclideanLin (Aᴴ * A)) μ.1
-  have ⟨hnonneg, hreal⟩ := eigenvalue_conjTranspose_mul_self_nonneg A μ.2
-  by_cases hzero : μ.1.re = 0
+  let E := Module.End.eigenspace (toEuclideanLin (Aᴴ * A)) μ.val
+  have ⟨hnonneg, hreal⟩ :=
+    eigenvalue_conjTranspose_mul_self_nonneg A
+      (show Module.End.HasEigenvalue (toEuclideanLin (Aᴴ * A)) μ.val from μ.property)
+  by_cases hzero : μ.val.re = 0
   · refine ⟨⟨0, stdOrthonormalBasis ℂ E⟩, le_rfl, fun k ↦ ?_⟩
     simp only [Complex.ofReal_zero, zero_smul]
     let u : EuclideanSpace ℂ (Fin d) := (stdOrthonormalBasis ℂ E k : EuclideanSpace ℂ (Fin d))
-    have hu_eig : toEuclideanLin (Aᴴ * A) u = μ.1 • u :=
-      Module.End.mem_eigenspace_iff.mp (stdOrthonormalBasis ℂ E k).2
-    have hμ0 : μ.1 = 0 := by rw [← hreal, hzero, Complex.ofReal_zero]
+    have hu_eig : toEuclideanLin (Aᴴ * A) u = μ.val • u :=
+      Module.End.mem_eigenspace_iff.mp (stdOrthonormalBasis ℂ E k).property
+    have hμ0 : μ.val = 0 := by rw [← hreal, hzero, Complex.ofReal_zero]
     have hnorm_sq : ‖conjEuclidOp A u‖ ^ 2 = 0 := by
       have h1 : (‖conjEuclidOp A u‖ ^ 2 : ℂ) = ⟪conjEuclidOp A u, conjEuclidOp A u⟫_ℂ :=
         (inner_self_eq_norm_sq_to_K (𝕜 := ℂ) (conjEuclidOp A u)).symm
@@ -551,9 +556,9 @@ private noncomputable def eigenspaceTakagiData {d : ℕ} {A : _root_.Matrix (Fin
     have hconj0 : conjEuclidOp A u = 0 := norm_eq_zero.mp (sq_eq_zero_iff.mp hnorm_sq)
     have hstar0 : star (A *ᵥ WithLp.ofLp u) = 0 := congrArg WithLp.ofLp hconj0
     simpa using congrArg star hstar0
-  · have hpos : 0 < μ.1.re := lt_of_le_of_ne hnonneg (Ne.symm hzero)
-    let res := posEigenspaceTakagiBasis hA μ.1 hpos hreal
-    exact ⟨⟨Real.sqrt μ.1.re, res.1⟩, Real.sqrt_nonneg _, res.2⟩
+  · have hpos : 0 < μ.val.re := lt_of_le_of_ne hnonneg (Ne.symm hzero)
+    let res := posEigenspaceTakagiBasis hA μ.val hpos hreal
+    exact ⟨⟨Real.sqrt μ.val.re, res.val⟩, Real.sqrt_nonneg _, res.property⟩
 
 private lemma unitaryGroup_and_takagi_eq_of_takagiCols {d : ℕ}
     {A : _root_.Matrix (Fin d) (Fin d) ℂ}
@@ -622,7 +627,7 @@ theorem exists_takagiFactorization {d : ℕ} (A : _root_.Matrix (Fin d) (Fin d) 
   have hT : (toEuclideanLin (Aᴴ * A)).IsSymmetric :=
     isSymmetric_toEuclideanLin_iff.mpr (isHermitian_conjTranspose_mul_self A)
   let I := Σ μ : Module.End.Eigenvalues (toEuclideanLin (Aᴴ * A)),
-    Fin (Module.finrank ℂ (Module.End.eigenspace (toEuclideanLin (Aᴴ * A)) μ.1))
+    Fin (Module.finrank ℂ (Module.End.eigenspace (toEuclideanLin (Aᴴ * A)) μ.val))
   have hcard : Fintype.card I = d := by
     have hfin := hT.diagonalization.toLinearEquiv.finrank_eq
     rw [finrank_euclideanSpace, Fintype.card_fin, (WithLp.linearEquiv 2 ℂ _).finrank_eq,
@@ -633,16 +638,16 @@ theorem exists_takagiFactorization {d : ℕ} (A : _root_.Matrix (Fin d) (Fin d) 
   let e : Fin d ≃ I := (Fintype.equivFinOfCardEq hcard).symm
   -- Step 2: Concatenate Takagi orthonormal bases across eigenspaces and sort `σ` nonincreasingly.
   let u_raw : I → EuclideanSpace ℂ (Fin d) := fun p ↦
-    ((eigenspaceTakagiData hA p.1).1.2 p.2 : EuclideanSpace ℂ (Fin d))
-  let d_raw : I → ℝ := fun p ↦ (eigenspaceTakagiData hA p.1).1.1
+    ((eigenspaceTakagiData hA p.1).val.2 p.2 : EuclideanSpace ℂ (Fin d))
+  let d_raw : I → ℝ := fun p ↦ (eigenspaceTakagiData hA p.1).val.1
   have hu_raw_orth : Orthonormal ℂ u_raw := by
     rw [orthonormal_iff_ite]
     rintro ⟨μ₁, k₁⟩ ⟨μ₂, k₂⟩
     by_cases hμ : μ₁ = μ₂
     · subst hμ
-      change ⟪(eigenspaceTakagiData hA μ₁).1.2 k₁, (eigenspaceTakagiData hA μ₁).1.2 k₂⟫_ℂ =
+      change ⟪(eigenspaceTakagiData hA μ₁).val.2 k₁, (eigenspaceTakagiData hA μ₁).val.2 k₂⟫_ℂ =
         if (⟨μ₁, k₁⟩ : I) = ⟨μ₁, k₂⟩ then 1 else 0
-      rw [orthonormal_iff_ite.mp (eigenspaceTakagiData hA μ₁).1.2.orthonormal]
+      rw [orthonormal_iff_ite.mp (eigenspaceTakagiData hA μ₁).val.2.orthonormal]
       by_cases hk : k₁ = k₂
       · subst hk; simp only [↓reduceIte]
       · have hne : (⟨μ₁, k₁⟩ : I) ≠ ⟨μ₁, k₂⟩ :=
@@ -650,9 +655,9 @@ theorem exists_takagiFactorization {d : ℕ} (A : _root_.Matrix (Fin d) (Fin d) 
         rw [ite_eq_right_iff.mpr fun h ↦ absurd h hk,
           ite_eq_right_iff.mpr fun h ↦ absurd h hne]
     · have horth := hT.orthogonalFamily_eigenspaces' hμ
-        ((eigenspaceTakagiData hA μ₁).1.2 k₁) ((eigenspaceTakagiData hA μ₂).1.2 k₂)
-      change ⟪((eigenspaceTakagiData hA μ₁).1.2 k₁ : EuclideanSpace ℂ (Fin d)),
-        ((eigenspaceTakagiData hA μ₂).1.2 k₂ : EuclideanSpace ℂ (Fin d))⟫_ℂ =
+        ((eigenspaceTakagiData hA μ₁).val.2 k₁) ((eigenspaceTakagiData hA μ₂).val.2 k₂)
+      change ⟪((eigenspaceTakagiData hA μ₁).val.2 k₁ : EuclideanSpace ℂ (Fin d)),
+        ((eigenspaceTakagiData hA μ₂).val.2 k₂ : EuclideanSpace ℂ (Fin d))⟫_ℂ =
         if (⟨μ₁, k₁⟩ : I) = ⟨μ₂, k₂⟩ then 1 else 0
       have hne : (⟨μ₁, k₁⟩ : I) ≠ ⟨μ₂, k₂⟩ := fun h ↦ hμ (congrArg Sigma.fst h)
       rw [ite_eq_right_iff.mpr fun h ↦ absurd h hne]
@@ -663,10 +668,10 @@ theorem exists_takagiFactorization {d : ℕ} (A : _root_.Matrix (Fin d) (Fin d) 
   let σ : Fin d → ℝ := d₀ ∘ perm
   let u : Fin d → EuclideanSpace ℂ (Fin d) := fun j ↦ u₀ (perm j)
   have hu_orth : Orthonormal ℂ u := (hu_raw_orth.comp e e.injective).comp perm perm.injective
-  have hσ_nonneg : ∀ j, 0 ≤ σ j := fun j ↦ (eigenspaceTakagiData hA (e (perm j)).1).2.1
+  have hσ_nonneg : ∀ j, 0 ≤ σ j := fun j ↦ (eigenspaceTakagiData hA (e (perm j)).1).property.1
   have hσ_anti : Antitone σ := Tuple.antitone_sortDesc d₀
   have hu_mulVec : ∀ j, A *ᵥ WithLp.ofLp (u j) = (σ j : ℂ) • star (WithLp.ofLp (u j)) :=
-    fun j ↦ (eigenspaceTakagiData hA (e (perm j)).1).2.2 (e (perm j)).2
+    fun j ↦ (eigenspaceTakagiData hA (e (perm j)).1).property.2 (e (perm j)).2
   -- Step 3: Form the unitary matrix `U_mat` with columns `star (u j)` and verify the congruence.
   obtain ⟨hU_mem, hA_eq⟩ := unitaryGroup_and_takagi_eq_of_takagiCols hu_orth hu_mulVec
   exact ⟨⟨_, hU_mem⟩, σ, hσ_nonneg, hσ_anti, hA_eq⟩
@@ -716,7 +721,7 @@ theorem exists_unitary_mul_diagonal_mul_transpose_of_isSymm {ι : Type*} [Fintyp
   obtain ⟨U₀, s₀, hs₀, -, hA₀⟩ :=
     exists_unitary_mul_diagonal_mul_transpose_antitone_of_isSymm hA'
   let U : unitaryGroup ι ℂ :=
-    ⟨(U₀ : _root_.Matrix _ _ ℂ).submatrix e e, submatrix_equiv_mem_unitary.mpr U₀.2⟩
+    ⟨(U₀ : _root_.Matrix _ _ ℂ).submatrix e e, submatrix_equiv_mem_unitary.mpr U₀.property⟩
   refine ⟨U, fun i ↦ s₀ (e i), fun i ↦ hs₀ (e i), ?_⟩
   ext i j
   have hij := congrArg (fun M ↦ M (e i) (e j)) hA₀
@@ -778,7 +783,7 @@ theorem IsSymm.exists_unitary_mul_mul_transpose_iff_singularValues_eq {ι : Type
   constructor
   · rintro ⟨U, rfl⟩
     exact (exists_unitary_mul_mul_unitary_iff_singularValues_eq A _).mp
-      ⟨U, ⟨(U : _root_.Matrix ι ι ℂ)ᵀ, transpose_mem_unitaryGroup_iff.mpr U.2⟩, rfl⟩
+      ⟨U, ⟨(U : _root_.Matrix ι ι ℂ)ᵀ, transpose_mem_unitaryGroup_iff.mpr U.property⟩, rfl⟩
   · intro hσ
     let e : ι ≃ Fin (Fintype.card ι) := Fintype.equivFin ι
     let A' : _root_.Matrix (Fin (Fintype.card ι)) (Fin (Fintype.card ι)) ℂ :=
@@ -789,9 +794,11 @@ theorem IsSymm.exists_unitary_mul_mul_transpose_iff_singularValues_eq {ι : Type
     have hB' : B'.IsSymm := hB.submatrix e.symm
     obtain ⟨X, Y, hXY⟩ := (exists_unitary_mul_mul_unitary_iff_singularValues_eq A B).mpr hσ
     let X' : unitaryGroup (Fin (Fintype.card ι)) ℂ :=
-      ⟨(X : _root_.Matrix ι ι ℂ).submatrix e.symm e.symm, submatrix_equiv_mem_unitary.mpr X.2⟩
+      ⟨(X : _root_.Matrix ι ι ℂ).submatrix e.symm e.symm,
+        submatrix_equiv_mem_unitary.mpr X.property⟩
     let Y' : unitaryGroup (Fin (Fintype.card ι)) ℂ :=
-      ⟨(Y : _root_.Matrix ι ι ℂ).submatrix e.symm e.symm, submatrix_equiv_mem_unitary.mpr Y.2⟩
+      ⟨(Y : _root_.Matrix ι ι ℂ).submatrix e.symm e.symm,
+        submatrix_equiv_mem_unitary.mpr Y.property⟩
     have hB'_XY : B' = (X' : _root_.Matrix _ _ ℂ) * A' * (Y' : _root_.Matrix _ _ ℂ) := by
       simp only [A', B', X', Y', submatrix_mul_equiv, ← hXY]
     have hσ' : (toEuclideanLin A').singularValues = (toEuclideanLin B').singularValues :=
@@ -804,7 +811,7 @@ theorem IsSymm.exists_unitary_mul_mul_transpose_iff_singularValues_eq {ι : Type
       diagonal fun i : Fin m ↦ ((toEuclideanLin A').singularValues i : ℂ)
     have hUA_left :
         (UA : _root_.Matrix (Fin m) (Fin m) ℂ)ᴴ * (UA : _root_.Matrix (Fin m) (Fin m) ℂ) = 1 :=
-      mem_unitaryGroup_iff'.mp UA.2
+      mem_unitaryGroup_iff'.mp UA.property
     have hUAT_right :
         (UA : _root_.Matrix (Fin m) (Fin m) ℂ)ᵀ *
           ((UA : _root_.Matrix (Fin m) (Fin m) ℂ)ᴴ)ᵀ = 1 := by
@@ -846,7 +853,8 @@ theorem IsSymm.exists_unitary_mul_mul_transpose_iff_singularValues_eq {ι : Type
             rw [hW_coe, transpose_mul]
             simp only [_root_.Matrix.mul_assoc]
     let U : unitaryGroup ι ℂ :=
-      ⟨(W : _root_.Matrix (Fin m) (Fin m) ℂ).submatrix e e, submatrix_equiv_mem_unitary.mpr W.2⟩
+      ⟨(W : _root_.Matrix (Fin m) (Fin m) ℂ).submatrix e e,
+        submatrix_equiv_mem_unitary.mpr W.property⟩
     refine ⟨U, ?_⟩
     have hA_sub : A'.submatrix e e = A := by simp [A']
     have hB_sub : B'.submatrix e e = B := by simp [B']
@@ -879,7 +887,7 @@ theorem IsSymm.eq_sum_takagi_vecMulVec {n : ℕ} {A : _root_.Matrix (Fin n) (Fin
   · intro i j
     have hU_left :
         (U : _root_.Matrix (Fin n) (Fin n) ℂ)ᴴ * (U : _root_.Matrix (Fin n) (Fin n) ℂ) = 1 :=
-      mem_unitaryGroup_iff'.mp U.2
+      mem_unitaryGroup_iff'.mp U.property
     have hij := congrArg (fun M : _root_.Matrix (Fin n) (Fin n) ℂ ↦ M i j) hU_left
     simpa only [v, _root_.Matrix.mul_apply, conjTranspose_apply, _root_.Matrix.one_apply] using hij
   · ext r c
@@ -953,13 +961,14 @@ private lemma complexQuadFormBallSup_bddAbove {d : ℕ} (A : _root_.Matrix (Fin 
 private lemma quadForm_mul_diagonal_mul_transpose_col {d : ℕ}
     (U : unitaryGroup (Fin d) ℂ) (σ : Fin d → ℝ) (i₀ : Fin d) :
     (∑ i : Fin d, ∑ j : Fin d,
-      (U.1 * diagonal (fun k ↦ (σ k : ℂ)) * U.1ᵀ) i j *
-        star (U.1 i i₀) * star (U.1 j i₀)) = (σ i₀ : ℂ) := by
+      (U.val * diagonal (fun k ↦ (σ k : ℂ)) * U.valᵀ) i j *
+        star (U.val i i₀) * star (U.val j i₀)) = (σ i₀ : ℂ) := by
   simp only [_root_.Matrix.mul_apply, diagonal_apply, transpose_apply]
   have h1 : ∀ i j : Fin d,
-      (∑ x : Fin d, (∑ x_1 : Fin d, U.1 i x_1 * (if x_1 = x then (σ x_1 : ℂ) else 0)) *
-        U.1 j x) * star (U.1 i i₀) * star (U.1 j i₀) =
-      ∑ k : Fin d, (σ k : ℂ) * (star (U.1 i i₀) * U.1 i k) * (star (U.1 j i₀) * U.1 j k) := by
+      (∑ x : Fin d, (∑ x_1 : Fin d, U.val i x_1 * (if x_1 = x then (σ x_1 : ℂ) else 0)) *
+        U.val j x) * star (U.val i i₀) * star (U.val j i₀) =
+      ∑ k : Fin d, (σ k : ℂ) * (star (U.val i i₀) * U.val i k) * (star (U.val j i₀) * U.val j k)
+        := by
     intro i j
     rw [Finset.sum_mul, Finset.sum_mul]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -971,30 +980,30 @@ private lemma quadForm_mul_diagonal_mul_transpose_col {d : ℕ}
   rw [Finset.sum_comm]
   have h2 : ∀ k : Fin d,
       (∑ i : Fin d, ∑ j : Fin d,
-        (σ k : ℂ) * (star (U.1 i i₀) * U.1 i k) * (star (U.1 j i₀) * U.1 j k)) =
-      (σ k : ℂ) * ((U.1ᴴ * U.1) i₀ k) * ((U.1ᴴ * U.1) i₀ k) := by
+        (σ k : ℂ) * (star (U.val i i₀) * U.val i k) * (star (U.val j i₀) * U.val j k)) =
+      (σ k : ℂ) * ((U.valᴴ * U.val) i₀ k) * ((U.valᴴ * U.val) i₀ k) := by
     intro k
     simp only [_root_.Matrix.mul_apply, conjTranspose_apply, Finset.mul_sum, Finset.sum_mul]
     refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
     ring
   have h3 :
       (∑ y : Fin d, ∑ x : Fin d, ∑ k : Fin d,
-        (σ k : ℂ) * (star (U.1 x i₀) * U.1 x k) * (star (U.1 y i₀) * U.1 y k)) =
-      ∑ k : Fin d, (σ k : ℂ) * ((U.1ᴴ * U.1) i₀ k) * ((U.1ᴴ * U.1) i₀ k) := by
+        (σ k : ℂ) * (star (U.val x i₀) * U.val x k) * (star (U.val y i₀) * U.val y k)) =
+      ∑ k : Fin d, (σ k : ℂ) * ((U.valᴴ * U.val) i₀ k) * ((U.valᴴ * U.val) i₀ k) := by
     calc (∑ y : Fin d, ∑ x : Fin d, ∑ k : Fin d,
-          (σ k : ℂ) * (star (U.1 x i₀) * U.1 x k) * (star (U.1 y i₀) * U.1 y k))
+          (σ k : ℂ) * (star (U.val x i₀) * U.val x k) * (star (U.val y i₀) * U.val y k))
         = ∑ x : Fin d, ∑ y : Fin d, ∑ k : Fin d,
-            (σ k : ℂ) * (star (U.1 x i₀) * U.1 x k) * (star (U.1 y i₀) * U.1 y k) :=
+            (σ k : ℂ) * (star (U.val x i₀) * U.val x k) * (star (U.val y i₀) * U.val y k) :=
           Finset.sum_comm
       _ = ∑ x : Fin d, ∑ k : Fin d, ∑ y : Fin d,
-            (σ k : ℂ) * (star (U.1 x i₀) * U.1 x k) * (star (U.1 y i₀) * U.1 y k) :=
+            (σ k : ℂ) * (star (U.val x i₀) * U.val x k) * (star (U.val y i₀) * U.val y k) :=
           Finset.sum_congr rfl fun x _ ↦ Finset.sum_comm
       _ = ∑ k : Fin d, ∑ x : Fin d, ∑ y : Fin d,
-            (σ k : ℂ) * (star (U.1 x i₀) * U.1 x k) * (star (U.1 y i₀) * U.1 y k) :=
+            (σ k : ℂ) * (star (U.val x i₀) * U.val x k) * (star (U.val y i₀) * U.val y k) :=
           Finset.sum_comm
-      _ = ∑ k : Fin d, (σ k : ℂ) * ((U.1ᴴ * U.1) i₀ k) * ((U.1ᴴ * U.1) i₀ k) :=
+      _ = ∑ k : Fin d, (σ k : ℂ) * ((U.valᴴ * U.val) i₀ k) * ((U.valᴴ * U.val) i₀ k) :=
           Finset.sum_congr rfl fun k _ ↦ h2 k
-  rw [h3, ← star_eq_conjTranspose, Unitary.star_mul_self_of_mem U.2]
+  rw [h3, ← star_eq_conjTranspose, Unitary.star_mul_self_of_mem U.property]
   rw [Finset.sum_eq_single i₀]
   · rw [_root_.Matrix.one_apply_eq]
     simp only [mul_one]
@@ -1033,18 +1042,19 @@ theorem opNorm_toEuclideanLin_eq_complexQuadFormBallSup {d : ℕ}
   split_ifs with hd
   · -- Step 2: Test the quadratic form at the conjugated zeroth column `z₀` of `U`.
     let i₀ : Fin d := ⟨0, hd⟩
-    let z₀ : EuclideanSpace ℂ (Fin d) := WithLp.toLp 2 (fun i ↦ star (U.1 i i₀))
+    let z₀ : EuclideanSpace ℂ (Fin d) := WithLp.toLp 2 (fun i ↦ star (U.val i i₀))
     have hz₀_norm : ‖z₀‖ = 1 := by
       have hsq : ‖z₀‖ ^ 2 = 1 := by
         rw [EuclideanSpace.norm_sq_eq]
-        have hsum : ((∑ i : Fin d, ‖z₀ i‖ ^ 2 : ℝ) : ℂ) = (U.1ᴴ * U.1) i₀ i₀ := by
+        have hsum : ((∑ i : Fin d, ‖z₀ i‖ ^ 2 : ℝ) : ℂ) = (U.valᴴ * U.val) i₀ i₀ := by
           simp only [z₀, norm_star, _root_.Matrix.mul_apply, conjTranspose_apply,
             Complex.ofReal_sum, Complex.ofReal_pow]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           rw [mul_comm, ← Complex.mul_conj']
           rfl
-        have hunit : (U.1ᴴ * U.1) i₀ i₀ = 1 := by
-          rw [← star_eq_conjTranspose, Unitary.star_mul_self_of_mem U.2, _root_.Matrix.one_apply_eq]
+        have hunit : (U.valᴴ * U.val) i₀ i₀ = 1 := by
+          rw [← star_eq_conjTranspose, Unitary.star_mul_self_of_mem U.property,
+            _root_.Matrix.one_apply_eq]
         rw [hunit] at hsum
         exact_mod_cast hsum
       nlinarith [norm_nonneg z₀]

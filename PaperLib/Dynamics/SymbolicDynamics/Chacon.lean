@@ -720,11 +720,11 @@ theorem aperiodic_chaconSubshift (x : chaconSubshift) {p : ℕ} (hp : 0 < p) :
         ext k; change z (s + ((p : ℤ) + k)) = z (s + k)
         rw [show s + ((p : ℤ) + k) = (p : ℤ) + (s + k) by ring]
         exact congrFun hz.2 (s + k)⟩ }
-  have hxP : x.1 ∈ P := by
+  have hxP : x.val ∈ P := by
     have hval := congrArg Subtype.val hfix; rwa [Subshift.coe_restrictShift_iterate] at hval
   have hY_eq : Y = chaconSubshift :=
     ((Subshift.isMinimalSubset_restrictShift_iff_forall_subshift chaconSubshift).mp
-      isMinimalSubset_chaconSubshift).2 Y ⟨x.1, x.2, hxP⟩ (fun _ hz ↦ hz.1)
+      isMinimalSubset_chaconSubshift).2 Y ⟨x.val, x.property, hxP⟩ (fun _ hz ↦ hz.1)
   have hseqY : chaconSeq ∈ Y := hY_eq.symm ▸ chaconSeq_mem_chaconSubshift
   exact not_periodic_chaconSeq hp hseqY.2
 
@@ -879,7 +879,7 @@ theorem biComplexity_chaconSubshift_le (N : ℕ) :
       (if p.1 then chaconWord m ++ [true] else chaconWord m) ++
         (if p.2 then chaconWord m ++ [true] else chaconWord m)
     let Φ : (Bool × Bool) × Fin L → List Bool := fun q ↦
-      ((pairWord q.1).drop q.2.1).take N
+      ((pairWord q.1).drop q.2.val).take N
     have hsub : chaconSubshift.biLanguageOfLength N ⊆ Set.range Φ := by
       intro u hu
       rw [biLanguageOfLength_chaconSubshift] at hu
@@ -967,7 +967,7 @@ private lemma ncard_twoSidedWordSet_chaconSubshift_eq (n : ℕ) :
       rw [InfiniteWord.getElem_biSlice, zero_add]
       simpa [f] using hxw ⟨k, hk⟩
     · rintro ⟨x, hx, rfl⟩
-      refine ⟨fun k ↦ x (k.1 : ℤ), ⟨x, hx, fun _ ↦ rfl⟩,
+      refine ⟨fun k ↦ x (k.val : ℤ), ⟨x, hx, fun _ ↦ rfl⟩,
         List.ext_getElem (by simp [f]) fun k hk _ ↦ by simp [f, InfiniteWord.getElem_biSlice]⟩
   rw [Subshift.biComplexity_def, ← himg, Set.ncard_image_of_injective _ hinj]
 
@@ -1039,7 +1039,7 @@ theorem coverEntropy_twoSidedShift_chaconSubshift_eq_zero :
     rw [← expGrowthSup_const one_ne_zero ENNReal.one_ne_top]
     refine expGrowthSup_monotone fun n ↦ ?_
     have hne : (twoSidedWordSet (chaconSubshift : Set (ℤ → Bool)) n).Nonempty :=
-      ⟨fun k ↦ chaconSeq (k.1 : ℤ), chaconSeq, chaconSeq_mem_chaconSubshift, fun _ ↦ rfl⟩
+      ⟨fun k ↦ chaconSeq (k.val : ℤ), chaconSeq, chaconSeq_mem_chaconSubshift, fun _ ↦ rfl⟩
     exact_mod_cast hne.ncard_pos
   exact le_antisymm (hle.trans hpoly) hnonneg
 

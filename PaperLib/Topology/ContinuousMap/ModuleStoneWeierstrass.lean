@@ -62,6 +62,11 @@ is needed, as evaluation into $\mathbb{R}^{\mathcal{A}}$ factors $X$ onto a comp
   `ContinuousMap.one_le_norm_star_unitIntervalExpMap_sub`,
   `ContinuousMap.not_isSubalgebraModule_realPartSet_unitIntervalDiscExpSubalgebra`,
   `ContinuousMap.exists_isNormLocalizableBy_realPartSet_and_notMem_closure`.
+
+## References
+
+* Wei Miao, Gong Cheng, Jr-Shin Li, *On Uniform Ensemble Controllability of Diagonalizable
+  Linear Ensemble Systems*, arXiv:2112.14301 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -207,7 +212,7 @@ theorem equivMod_nonUnitalAdjoin_iff {R X E : Type*} [CommSemiring R]
   | zero => rfl
   | add g₁ g₂ _ _ hg₁ hg₂ => simp [hg₁, hg₂]
   | mul g₁ g₂ _ _ hg₁ hg₂ => simp [hg₁, hg₂]
-  | smul r g _ hg => simp [ContinuousMap.smul_apply, hg]
+  | smul r g _ hg => simp [hg]
 
 /-- Equivalence classes modulo `NonUnitalAlgebra.adjoin R S` coincide with those modulo `S`. -/
 theorem equivClassMod_nonUnitalAdjoin {R X E : Type*} [CommSemiring R]
@@ -322,7 +327,7 @@ theorem isSubalgebraModule_adjoin_iff {S : Set C(X, R)} {W : Submodule R C(X, V)
   | algebraMap r =>
     intro g hg
     have halg : (algebraMap R C(X, R) r) • g = r • g := by
-      ext x; simp [ContinuousMap.smul_apply', ContinuousMap.smul_apply]
+      ext x; simp [ContinuousMap.smul_apply']
     rw [halg]; exact W.smul_mem r hg
   | add a₁ a₂ _ _ h₁ h₂ => intro g hg; rw [add_smul]; exact W.add_mem (h₁ g hg) (h₂ g hg)
   | mul a₁ a₂ _ _ h₁ h₂ => intro g hg; rw [mul_smul]; exact h₁ (a₂ • g) (h₂ g hg)
@@ -504,7 +509,7 @@ theorem mem_closure_iff_seminorm {W : Set C(X, V)} {f : C(X, V)} :
       ((PolynormableSpace.hasBasis_zero_ball ℝ V).nhds_continuousMapConst (X := X)).mem_iff.mp hN₀
     obtain ⟨g, hgW, hg⟩ := h p hp 1 one_pos
     have hfg : f - g ∈ (fun k : C(X, V) ↦ f - k) ⁻¹' N := hKp fun x _ ↦ by
-      simpa only [Seminorm.mem_ball_zero, ContinuousMap.sub_apply] using hg x
+      simpa only [Seminorm.mem_ball_zero, sub_apply] using hg x
     exact ⟨g, by simpa only [Set.mem_preimage, sub_sub_cancel] using hfg, hgW⟩
 
 private theorem mem_closure_of_isLocalizableBy_subalgebra
@@ -532,11 +537,11 @@ private theorem mem_closure_of_isLocalizableBy_subalgebra
   let AY : Subalgebra ℝ C(Y, ℝ) := A.comap ψ
   have hAY_sep : AY.SeparatesPoints := by
     intro y₁ y₂ hy
-    have hne : ∃ a : A, y₁.1 a ≠ y₂.1 a := by
+    have hne : ∃ a : A, y₁.val a ≠ y₂.val a := by
       by_contra h_all; push Not at h_all; exact hy (Subtype.ext (funext h_all))
     obtain ⟨a, ha⟩ := hne
-    let πa : C(Y, ℝ) := ⟨fun y ↦ y.1 a, (continuous_apply a).comp continuous_subtype_val⟩
-    exact ⟨πa, ⟨πa, a.2, rfl⟩, ha⟩
+    let πa : C(Y, ℝ) := ⟨fun y ↦ y.val a, (continuous_apply a).comp continuous_subtypeVal⟩
+    exact ⟨πa, ⟨πa, a.property, rfl⟩, ha⟩
   have hhalf : 0 < ε / 2 := half_pos hε
   have hlocal : ∀ y : Y, ∃ g ∈ W, ∃ U : Set Y, IsOpen U ∧ y ∈ U ∧
       ∀ x : X, q x ∈ U → p (f x - g x) < ε / 2 := by
@@ -554,40 +559,41 @@ private theorem mem_closure_of_isLocalizableBy_subalgebra
   obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover U hU_open
     (fun y _ ↦ Set.mem_iUnion.mpr ⟨y, hyU y⟩)
   obtain ⟨ρ, hρ_sub, _⟩ := PartitionOfUnity.exists_isSubordinate_of_locallyFinite_t2space
-    isCompact_univ (fun i : s ↦ U i.1) (fun i ↦ hU_open i.1) (locallyFinite_of_finite _)
+    isCompact_univ (fun i : s ↦ U i.val) (fun i ↦ hU_open i.val) (locallyFinite_of_finite _)
     (fun y hy ↦ by
       obtain ⟨y₀, hy₀s, hyU₀⟩ := Set.mem_iUnion₂.mp (hs hy)
       exact Set.mem_iUnion.mpr ⟨⟨y₀, hy₀s⟩, hyU₀⟩)
-  have hPOU_est : ∀ x : X, p (f x - ∑ i : s, ρ i (q x) • gY i.1 x) < ε / 2 := by
+  have hPOU_est : ∀ x : X, p (f x - ∑ i : s, ρ i (q x) • gY i.val x) < ε / 2 := by
     intro x
     have hsum_one : ∑ i : s, ρ i (q x) = 1 := by
       simpa only [finsum_eq_sum_of_fintype] using ρ.sum_eq_one (Set.mem_univ (q x))
-    have hfx_eq : f x - ∑ i : s, ρ i (q x) • gY i.1 x =
-        ∑ i : s, ρ i (q x) • (f x - gY i.1 x) := by
+    have hfx_eq : f x - ∑ i : s, ρ i (q x) • gY i.val x =
+        ∑ i : s, ρ i (q x) • (f x - gY i.val x) := by
       have hf1 : ∑ i : s, ρ i (q x) • f x = f x := by rw [← Finset.sum_smul, hsum_one, one_smul]
       simp only [smul_sub, Finset.sum_sub_distrib, hf1]
     rw [hfx_eq]
     obtain ⟨i₀, hi₀_pos⟩ := ρ.exists_pos (Set.mem_univ (q x))
     calc
-      p (∑ i : s, ρ i (q x) • (f x - gY i.1 x))
-          ≤ ∑ i : s, p (ρ i (q x) • (f x - gY i.1 x)) := seminorm_sum_le p _ _
+      p (∑ i : s, ρ i (q x) • (f x - gY i.val x))
+          ≤ ∑ i : s, p (ρ i (q x) • (f x - gY i.val x)) := seminorm_sum_le p _ _
       _ < ∑ i : s, ρ i (q x) * (ε / 2) := by
           refine Finset.sum_lt_sum (fun i _ ↦ ?_) ⟨i₀, Finset.mem_univ i₀, ?_⟩
           · by_cases hi : ρ i (q x) = 0
             · simp [hi]
             · have hi_pos : 0 < ρ i (q x) := lt_of_le_of_ne (ρ.nonneg i (q x)) (Ne.symm hi)
               rw [map_smul_eq_mul, Real.norm_of_nonneg hi_pos.le]
-              exact (mul_lt_mul_of_pos_left (hU_est i.1 x (hρ_sub i (subset_closure hi))) hi_pos).le
+              exact (mul_lt_mul_of_pos_left (hU_est i.val x (hρ_sub i
+                (subset_closure hi))) hi_pos).le
           · rw [map_smul_eq_mul, Real.norm_of_nonneg hi₀_pos.le]
             exact mul_lt_mul_of_pos_left
-              (hU_est i₀.1 x (hρ_sub i₀ (subset_closure hi₀_pos.ne'))) hi₀_pos
+              (hU_est i₀.val x (hρ_sub i₀ (subset_closure hi₀_pos.ne'))) hi₀_pos
       _ = ε / 2 := by rw [← Finset.sum_mul, hsum_one, one_mul]
-  have hBound : ∀ i : s, ∃ B : ℝ, 0 < B ∧ ∀ x : X, p (gY i.1 x) ≤ B := by
+  have hBound : ∀ i : s, ∃ B : ℝ, 0 < B ∧ ∀ x : X, p (gY i.val x) ≤ B := by
     intro i
     obtain ⟨M, hM⟩ := isCompact_univ.exists_bound_of_continuousOn
-      (hp.comp (gY i.1).continuous).continuousOn
+      (hp.comp (gY i.val).continuous).continuousOn
     refine ⟨max M 0 + 1, by positivity, fun x ↦ ?_⟩
-    have hpx : p (gY i.1 x) ≤ M :=
+    have hpx : p (gY i.val x) ≤ M :=
       (le_abs_self _).trans (Real.norm_eq_abs _ ▸ hM x (Set.mem_univ x))
     linarith [le_max_left M 0]
   choose B hB_pos hB_le using hBound
@@ -598,27 +604,27 @@ private theorem mem_closure_of_isLocalizableBy_subalgebra
       have := hB_pos i; positivity
     obtain ⟨b, hb⟩ := exists_mem_subalgebra_near_continuous_of_separatesPoints
       AY hAY_sep (ρ i) (ρ i).continuous _ hδ
-    exact ⟨ψ b.1, b.2, fun x ↦ by
+    exact ⟨ψ b.val, b.property, fun x ↦ by
       simpa only [ψ, compRightAlgHom_apply, comp_apply, Real.norm_eq_abs] using hb (q x)⟩
   choose a haA ha_approx using hApprox
-  refine ⟨∑ i : s, a i • gY i.1,
-    Submodule.sum_mem W (fun i _ ↦ hAW (a i) (haA i) (gY i.1) (hgYW i.1)), fun x ↦ ?_⟩
-  have hsum_apply : (∑ i : s, a i • gY i.1) x = ∑ i : s, a i x • gY i.1 x := by
-    simp [ContinuousMap.coe_sum, Finset.sum_apply]
+  refine ⟨∑ i : s, a i • gY i.val,
+    Submodule.sum_mem W (fun i _ ↦ hAW (a i) (haA i) (gY i.val) (hgYW i.val)), fun x ↦ ?_⟩
+  have hsum_apply : (∑ i : s, a i • gY i.val) x = ∑ i : s, a i x • gY i.val x := by
+    simp
   rw [hsum_apply]
-  have hsplit : f x - ∑ i : s, a i x • gY i.1 x =
-      (f x - ∑ i : s, ρ i (q x) • gY i.1 x) +
-        ∑ i : s, (ρ i (q x) - a i x) • gY i.1 x := by
+  have hsplit : f x - ∑ i : s, a i x • gY i.val x =
+      (f x - ∑ i : s, ρ i (q x) • gY i.val x) +
+        ∑ i : s, (ρ i (q x) - a i x) • gY i.val x := by
     simp only [sub_smul, Finset.sum_sub_distrib, sub_add_sub_cancel]
   rw [hsplit]
-  have hrem : p (∑ i : s, (ρ i (q x) - a i x) • gY i.1 x) ≤ ε / 2 := by
+  have hrem : p (∑ i : s, (ρ i (q x) - a i x) • gY i.val x) ≤ ε / 2 := by
     calc
-      p (∑ i : s, (ρ i (q x) - a i x) • gY i.1 x)
-          ≤ ∑ i : s, p ((ρ i (q x) - a i x) • gY i.1 x) := seminorm_sum_le p _ _
+      p (∑ i : s, (ρ i (q x) - a i x) • gY i.val x)
+          ≤ ∑ i : s, p ((ρ i (q x) - a i x) • gY i.val x) := seminorm_sum_le p _ _
       _ ≤ ∑ _i : s, (ε / 2) / ((Fintype.card s : ℝ) + 1) := by
           refine Finset.sum_le_sum fun i _ ↦ ?_
           rw [map_smul_eq_mul, Real.norm_eq_abs, abs_sub_comm]
-          have h₁ : |a i x - ρ i (q x)| * p (gY i.1 x) ≤
+          have h₁ : |a i x - ρ i (q x)| * p (gY i.val x) ≤
               ((ε / 2) / (((Fintype.card s : ℝ) + 1) * B i)) * B i :=
             mul_le_mul (ha_approx i x).le (hB_le i x) (apply_nonneg p _)
               (by have := hB_pos i; positivity)
@@ -631,9 +637,9 @@ private theorem mem_closure_of_isLocalizableBy_subalgebra
           simp [Finset.sum_const, nsmul_eq_mul]
       _ ≤ ε / 2 := by rw [mul_div_assoc', div_le_iff₀ (by positivity)]; linarith
   calc
-    p ((f x - ∑ i : s, ρ i (q x) • gY i.1 x) + ∑ i : s, (ρ i (q x) - a i x) • gY i.1 x)
-        ≤ p (f x - ∑ i : s, ρ i (q x) • gY i.1 x) +
-            p (∑ i : s, (ρ i (q x) - a i x) • gY i.1 x) := map_add_le_add p _ _
+    p ((f x - ∑ i : s, ρ i (q x) • gY i.val x) + ∑ i : s, (ρ i (q x) - a i x) • gY i.val x)
+        ≤ p (f x - ∑ i : s, ρ i (q x) • gY i.val x) +
+            p (∑ i : s, (ρ i (q x) - a i x) • gY i.val x) := map_add_le_add p _ _
     _ < ε / 2 + ε / 2 := add_lt_add_of_lt_of_le (hPOU_est x) hrem
     _ = ε := add_halves ε
 
@@ -798,8 +804,8 @@ theorem mem_realPartSet_iff {A : Set C(X, ℂ)} {b : C(X, ℝ)} :
 theorem ofReal_reContinuousMap_eq (a : C(X, ℂ)) :
     ofRealContinuousMap (reContinuousMap a) = (1 / 2 : ℝ) • (a + star a) := by
   ext x
-  simp only [ofRealContinuousMap_apply, reContinuousMap_apply, ContinuousMap.smul_apply,
-    ContinuousMap.add_apply, ContinuousMap.star_apply, RCLike.star_def, Complex.add_conj]
+  simp only [ofRealContinuousMap_apply, reContinuousMap_apply, smul_apply,
+    add_apply, ContinuousMap.star_apply, RCLike.star_def, Complex.add_conj]
   rw [Complex.real_smul]; push_cast; ring
 
 /-- In any conjugation-invariant `ℝ`-submodule (or subalgebra) `A` of `C(X, ℂ)`, every
@@ -952,7 +958,7 @@ section ComplexModulePolynormable
 theorem polynormableSpace_real_of_complex {V : Type*} [AddCommGroup V] [TopologicalSpace V]
     [Module ℂ V] [PolynormableSpace ℂ V] : PolynormableSpace ℝ V := by
   have : IsTopologicalAddGroup V := PolynormableSpace.isTopologicalAddGroup ℂ V
-  let q : SeminormFamily ℝ V {p : Seminorm ℂ V // Continuous p} := fun p ↦ p.1.restrictScalars ℝ
+  let q : SeminormFamily ℝ V {p : Seminorm ℂ V // Continuous p} := fun p ↦ p.val.restrictScalars ℝ
   have hq : WithSeminorms q := by
     have hp := PolynormableSpace.withSeminorms ℂ V
     rw [SeminormFamily.withSeminorms_iff_nhds_eq_iInf] at hp ⊢
@@ -1052,21 +1058,21 @@ section Witnesses
 
 /-- Midpoint reflection `t ↦ 1 - t` on `Set.Icc (0 : ℝ) 1` as a bundled continuous map. -/
 def unitIntervalReflect : C(Set.Icc (0 : ℝ) 1, Set.Icc (0 : ℝ) 1) where
-  toFun t := ⟨1 - t.1, ⟨by linarith [t.2.2], by linarith [t.2.1]⟩⟩
-  continuous_toFun := (continuous_const.sub continuous_subtype_val).subtype_mk _
+  toFun t := ⟨1 - t.val, ⟨by linarith [t.property.2], by linarith [t.property.1]⟩⟩
+  continuous_toFun := (continuous_const.sub continuous_subtypeVal).subtype_mk _
 
 @[simp, grind =]
 theorem coe_unitIntervalReflect_apply (t : Set.Icc (0 : ℝ) 1) :
-    (unitIntervalReflect t : ℝ) = 1 - t.1 := rfl
+    (unitIntervalReflect t : ℝ) = 1 - t.val := rfl
 
 /-- The non-injective symmetric quadratic map `t ↦ (t - 1 / 2) ^ 2` on `[0, 1]`. -/
 def unitIntervalSymmQuad : C(Set.Icc (0 : ℝ) 1, ℝ) where
-  toFun t := (t.1 - 1 / 2) ^ 2
-  continuous_toFun := (continuous_subtype_val.sub continuous_const).pow 2
+  toFun t := (t.val - 1 / 2) ^ 2
+  continuous_toFun := (continuous_subtypeVal.sub continuous_const).pow 2
 
 @[simp, grind =]
 theorem unitIntervalSymmQuad_apply (t : Set.Icc (0 : ℝ) 1) :
-    unitIntervalSymmQuad t = (t.1 - 1 / 2) ^ 2 := rfl
+    unitIntervalSymmQuad t = (t.val - 1 / 2) ^ 2 := rfl
 
 /-- The unital `ℝ`-subalgebra of `C([0, 1], ℝ)` generated by `t ↦ (t - 1 / 2) ^ 2`. -/
 def unitIntervalSymmetricSubalgebra : Subalgebra ℝ C(Set.Icc (0 : ℝ) 1, ℝ) :=
@@ -1089,7 +1095,7 @@ theorem not_separatesPoints_unitIntervalSymmetricSubalgebra :
 `s = t` or `s + t = 1`. -/
 theorem equivMod_unitIntervalSymmetricSubalgebra_iff (s t : Set.Icc (0 : ℝ) 1) :
     EquivMod (unitIntervalSymmetricSubalgebra : Set C(Set.Icc (0 : ℝ) 1, ℝ)) s t ↔
-      (s.1 = t.1 ∨ s.1 + t.1 = 1) := by
+      (s.val = t.val ∨ s.val + t.val = 1) := by
   rw [unitIntervalSymmetricSubalgebra, equivMod_adjoin_iff, equivMod_iff]
   simp only [Set.mem_singleton_iff, forall_eq, unitIntervalSymmQuad_apply,
     sq_eq_sq_iff_eq_or_eq_neg]
@@ -1139,13 +1145,13 @@ theorem mem_closure_unitIntervalSymmetricSubalgebra_iff (f : C(Set.Icc (0 : ℝ)
 
 /-- Boundary-exponential generator `t ↦ exp (2 * π * I * t)` on `[0, 1]`. -/
 def unitIntervalExpMap : C(Set.Icc (0 : ℝ) 1, ℂ) where
-  toFun t := Complex.exp (2 * Real.pi * Complex.I * t.1)
+  toFun t := Complex.exp (2 * Real.pi * Complex.I * t.val)
   continuous_toFun := Complex.continuous_exp.comp
-    (continuous_const.mul (Complex.continuous_ofReal.comp continuous_subtype_val))
+    (continuous_const.mul (Complex.continuous_ofReal.comp continuous_subtypeVal))
 
 @[simp, grind =]
 theorem unitIntervalExpMap_apply (t : Set.Icc (0 : ℝ) 1) :
-    unitIntervalExpMap t = Complex.exp (2 * Real.pi * Complex.I * t.1) := rfl
+    unitIntervalExpMap t = Complex.exp (2 * Real.pi * Complex.I * t.val) := rfl
 
 /-- The non-self-adjoint unital `ℂ`-subalgebra of `C([0, 1], ℂ)` generated by
 `t ↦ exp (2 * π * I * t)`. -/
@@ -1184,11 +1190,11 @@ theorem one_le_norm_star_unitIntervalExpMap_sub {g : C(Set.Icc (0 : ℝ) 1, ℂ)
         (unitIntervalExpMap (tk k)) ^ m * unitIntervalExpMap (tk k) = z ^ k := by
       intro k hk
       rw [← pow_succ, unitIntervalExpMap_apply, htk_val k hk]
-      simp only [z, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
+      simp only [z, ← Complex.exp_natCast_mul]; congr 1; push_cast; ring
     rw [Finset.sum_congr rfl hterm]
     have hzN : z ^ N = 1 := by
       have hN_ne : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hN_pos.ne'
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have hexp : (N : ℂ) * (2 * ↑Real.pi * Complex.I * (↑(m + 1) / ↑N)) =
           ((m + 1 : ℕ) : ℂ) * (2 * ↑Real.pi * Complex.I) := by field_simp [hN_ne]
       exact hexp ▸ Complex.exp_nat_mul_two_pi_mul_I (m + 1)
@@ -1224,7 +1230,7 @@ theorem one_le_norm_star_unitIntervalExpMap_sub {g : C(Set.Icc (0 : ℝ) 1, ℂ)
           ∑ m ∈ Finset.range (P.natDegree + 1), P.coeff m * (unitIntervalExpMap x) ^ m := by
       intro x
       conv_lhs => rw [P.as_sum_range_C_mul_X_pow]
-      simp [map_sum, ContinuousMap.coe_sum, Finset.sum_apply]
+      simp [map_sum]
     simp_rw [hP_eval, Finset.sum_mul]
     rw [Finset.sum_comm]
     refine Finset.sum_eq_zero fun m hm ↦ ?_
@@ -1237,8 +1243,8 @@ theorem one_le_norm_star_unitIntervalExpMap_sub {g : C(Set.Icc (0 : ℝ) 1, ℂ)
     rw [hpull, hmono_zero m hm, mul_zero]
   have hnorm_exp : ∀ x : Set.Icc (0 : ℝ) 1, ‖unitIntervalExpMap x‖ = 1 := by
     intro x
-    have hexp : (2 : ℂ) * Real.pi * Complex.I * x.1 =
-        ((2 * Real.pi * x.1 : ℝ) : ℂ) * Complex.I := by push_cast; ring
+    have hexp : (2 : ℂ) * Real.pi * Complex.I * x.val =
+        ((2 * Real.pi * x.val : ℝ) : ℂ) * Complex.I := by push_cast; ring
     rw [unitIntervalExpMap_apply, hexp]
     exact Complex.norm_exp_ofReal_mul_I _
   have hstar_sum : ∑ k ∈ Finset.range N,
@@ -1261,7 +1267,7 @@ theorem one_le_norm_star_unitIntervalExpMap_sub {g : C(Set.Icc (0 : ℝ) 1, ℂ)
               unitIntervalExpMap (tk k)‖ := by
           rw [← Finset.sum_sub_distrib]
           exact congrArg norm (Finset.sum_congr rfl fun k _ ↦ by
-            rw [ContinuousMap.sub_apply, sub_mul])
+            rw [sub_apply, sub_mul])
       _ ≤ ∑ k ∈ Finset.range N,
             ‖((star unitIntervalExpMap - Polynomial.aeval unitIntervalExpMap P) (tk k)) *
               unitIntervalExpMap (tk k)‖ := norm_sum_le _ _
@@ -1310,7 +1316,7 @@ theorem not_isSubalgebraModule_realPartSet_unitIntervalDiscExpSubalgebra :
   have h2_eq : (2 : ℂ) • ((1 / 2 : ℝ) • (unitIntervalExpMap + star unitIntervalExpMap)) =
       unitIntervalExpMap + star unitIntervalExpMap := by
     ext x
-    simp only [ContinuousMap.smul_apply, ContinuousMap.add_apply, Complex.real_smul]
+    simp only [smul_apply, add_apply, Complex.real_smul]
     push_cast; ring
   have hsum : unitIntervalExpMap + star unitIntervalExpMap ∈ unitIntervalDiscExpSubalgebra :=
     h2_eq ▸ unitIntervalDiscExpSubalgebra.toSubmodule.smul_mem (2 : ℂ) hprod

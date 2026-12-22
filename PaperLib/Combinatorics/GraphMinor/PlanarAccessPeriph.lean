@@ -44,7 +44,7 @@ def vertexBoundaryMap (G : SimpleGraph V) [Fintype V] [DecidableEq V] [Decidable
 indicators. -/
 lemma vertexBoundaryMap_walkEdgeParity_apply {G : SimpleGraph V} [Fintype V] [DecidableEq V]
     [DecidableRel G.Adj] {a b : V} (p : G.Walk a b) (v : V) :
-    vertexBoundaryMap G (fun e ↦ walkEdgeParity p e.1) v =
+    vertexBoundaryMap G (fun e ↦ walkEdgeParity p e.val) v =
       (if v = a then (1 : ZMod 2) else 0) + (if v = b then 1 else 0) := by
   induction p with
   | nil =>
@@ -52,14 +52,14 @@ lemma vertexBoundaryMap_walkEdgeParity_apply {G : SimpleGraph V} [Fintype V] [De
       ite_self, Finset.sum_const_zero]
     split_ifs <;> decide
   | @cons a x b hadj q ih =>
-    have hstep : (fun e : G.edgeSet ↦ walkEdgeParity (Walk.cons hadj q) e.1) =
-        (fun e : G.edgeSet ↦ (if e.1 = s(a, x) then (1 : ZMod 2) else 0)) +
-          (fun e : G.edgeSet ↦ walkEdgeParity q e.1) := by
+    have hstep : (fun e : G.edgeSet ↦ walkEdgeParity (Walk.cons hadj q) e.val) =
+        (fun e : G.edgeSet ↦ (if e.val = s(a, x) then (1 : ZMod 2) else 0)) +
+          (fun e : G.edgeSet ↦ walkEdgeParity q e.val) := by
       ext ⟨e, he⟩
       simp only [Pi.add_apply, walkEdgeParity_cons]
       by_cases h : e = s(a, x) <;> simp [h]
     rw [hstep, map_add, Pi.add_apply, ih]
-    have hsingle : vertexBoundaryMap G (fun e : G.edgeSet ↦ if e.1 = s(a, x) then 1 else 0) v =
+    have hsingle : vertexBoundaryMap G (fun e : G.edgeSet ↦ if e.val = s(a, x) then 1 else 0) v =
         (if v = a then (1 : ZMod 2) else 0) + (if v = x then 1 else 0) := by
       simp only [vertexBoundaryMap, LinearMap.coe_mk, AddHom.coe_mk]
       rw [Finset.sum_eq_single ⟨s(a, x), hadj⟩]
@@ -71,7 +71,7 @@ lemma vertexBoundaryMap_walkEdgeParity_apply {G : SimpleGraph V} [Fintype V] [De
           · subst hvx; simp [hne.symm]
           · simp [hva, hvx]
       · intro e _ hne
-        have : e.1 ≠ s(a, x) := fun h ↦ hne (Subtype.ext h)
+        have : e.val ≠ s(a, x) := fun h ↦ hne (Subtype.ext h)
         simp [this]
       · intro h; exact (h (Finset.mem_univ _)).elim
     rw [hsingle]
@@ -87,7 +87,7 @@ lemma vertexBoundaryMap_walkEdgeParity_apply {G : SimpleGraph V} [Fintype V] [De
 /-- Every closed walk's $\mathbb{F}_2$ edge-parity vector lies in `ker (vertexBoundaryMap G)`. -/
 lemma vertexBoundaryMap_walkEdgeParity {G : SimpleGraph V} [Fintype V] [DecidableEq V]
     [DecidableRel G.Adj] {u : V} (w : G.Walk u u) :
-    vertexBoundaryMap G (fun e ↦ walkEdgeParity w e.1) = 0 := by
+    vertexBoundaryMap G (fun e ↦ walkEdgeParity w e.val) = 0 := by
   ext v
   rw [vertexBoundaryMap_walkEdgeParity_apply w v]
   simp only [Pi.zero_apply]
@@ -131,7 +131,7 @@ lemma finrank_ker_vertexBoundaryMap {G : SimpleGraph V} [Fintype V] [DecidableEq
           (if x = v₀ then 1 else 0)) ∈ LinearMap.range (vertexBoundaryMap G) := by
         intro v
         obtain ⟨p⟩ := hconn v v₀
-        exact ⟨fun e ↦ walkEdgeParity p e.1,
+        exact ⟨fun e ↦ walkEdgeParity p e.val,
           funext fun x ↦ vertexBoundaryMap_walkEdgeParity_apply p x⟩
       have hf_eq : f = ∑ v : V, f v • (fun x : V ↦ (if x = v then (1 : ZMod 2) else 0) +
           (if x = v₀ then 1 else 0)) := by
@@ -170,7 +170,7 @@ noncomputable def faceBoundaryMap {G : SimpleGraph V}
         by_cases h : G.Adj u v
         · simp only [h, h.symm, ↓reduceDIte, add_comm]
         · have h' : ¬ G.Adj v u := fun h' ↦ h h'.symm
-          simp only [h, h', ↓reduceDIte]⟩ e.1
+          simp only [h, h', ↓reduceDIte]⟩ e.val
   map_add' U₁ U₂ := by
     ext ⟨e, he⟩
     induction e using Sym2.ind with | _ u v =>
@@ -200,7 +200,7 @@ lemma vertexBoundaryMap_faceBoundaryMap {G : SimpleGraph V} [Fintype V] [Decidab
   ext v
   simp only [vertexBoundaryMap, LinearMap.coe_mk, AddHom.coe_mk, Pi.zero_apply]
   -- Rewrite sum over edges containing v as sum over neighbors w of v
-  let φ : G.neighborSet v → G.edgeSet := fun w ↦ ⟨s(v, w.1), w.2⟩
+  let φ : G.neighborSet v → G.edgeSet := fun w ↦ ⟨s(v, w.val), w.property⟩
   have hφ_inj : Function.Injective φ := by
     rintro ⟨w₁, hw₁⟩ ⟨w₂, hw₂⟩ h
     have hEq : s(v, w₁) = s(v, w₂) := congrArg Subtype.val h
@@ -225,31 +225,33 @@ lemma vertexBoundaryMap_faceBoundaryMap {G : SimpleGraph V} [Fintype V] [Decidab
   rw [hsum_eq]
   -- Split into outgoing darts (fst = v) and incoming darts (snd = v), then reindex via facePerm!
   have hsplit : ∑ w : G.neighborSet v, M.faceBoundaryMap U (φ w) =
-      (∑ d : {d : G.Dart // d.fst = v}, U (M.faceOf d.1)) +
-        (∑ d : {d : G.Dart // d.snd = v}, U (M.faceOf d.1)) := by
+      (∑ d : {d : G.Dart // d.fst = v}, U (M.faceOf d.val)) +
+        (∑ d : {d : G.Dart // d.snd = v}, U (M.faceOf d.val)) := by
     have h1 : ∀ w : G.neighborSet v,
         M.faceBoundaryMap U (φ w) =
-          U (M.faceOf ⟨(v, w.1), w.2⟩) + U (M.faceOf ⟨(w.1, v), w.2.symm⟩) := fun w ↦
-      M.faceBoundaryMap_apply_dart U ⟨(v, w.1), w.2⟩
+          U (M.faceOf ⟨(v, w.val), w.property⟩) + U (M.faceOf ⟨(w.val, v), w.property.symm⟩) :=
+              fun w ↦
+      M.faceBoundaryMap_apply_dart U ⟨(v, w.val), w.property⟩
     simp_rw [h1, Finset.sum_add_distrib]
     congr 1
-    · refine Finset.sum_nbij (fun w ↦ ⟨⟨(v, w.1), w.2⟩, rfl⟩)
+    · refine Finset.sum_nbij (fun w ↦ ⟨⟨(v, w.val), w.property⟩, rfl⟩)
         (fun _ _ ↦ Finset.mem_univ _)
-        (fun a b _ _ h ↦ Subtype.ext (congrArg (fun x : {d : G.Dart // d.fst = v} ↦ x.1.snd) h))
+        (fun a b _ _ h ↦ Subtype.ext (congrArg (fun x : {d : G.Dart // d.fst = v} ↦ x.val.snd) h))
         (fun ⟨d, hd⟩ _ ↦ ⟨⟨d.snd, hd ▸ d.adj⟩, Finset.mem_univ _,
           Subtype.ext (by ext <;> simp [hd])⟩)
         (fun _ _ ↦ rfl)
-    · refine Finset.sum_nbij (fun w ↦ ⟨⟨(w.1, v), w.2.symm⟩, rfl⟩)
+    · refine Finset.sum_nbij (fun w ↦ ⟨⟨(w.val, v), w.property.symm⟩, rfl⟩)
         (fun _ _ ↦ Finset.mem_univ _)
-        (fun a b _ _ h ↦ Subtype.ext (congrArg (fun x : {d : G.Dart // d.snd = v} ↦ x.1.fst) h))
+        (fun a b _ _ h ↦ Subtype.ext (congrArg (fun x : {d : G.Dart // d.snd = v} ↦ x.val.fst) h))
         (fun ⟨d, hd⟩ _ ↦ ⟨⟨d.fst, (hd ▸ d.adj).symm⟩, Finset.mem_univ _,
           Subtype.ext (by ext <;> simp [hd])⟩)
         (fun _ _ ↦ rfl)
   rw [hsplit]
-  have hbij : ∑ d : {d : G.Dart // d.snd = v}, U (M.faceOf d.1) =
-      ∑ d : {d : G.Dart // d.fst = v}, U (M.faceOf d.1) := by
+  have hbij : ∑ d : {d : G.Dart // d.snd = v}, U (M.faceOf d.val) =
+      ∑ d : {d : G.Dart // d.fst = v}, U (M.faceOf d.val) := by
     refine Finset.sum_nbij
-      (fun d : {d : G.Dart // d.snd = v} ↦ ⟨M.facePerm d.1, (M.fst_facePerm d.1).trans d.2⟩)
+      (fun d : {d : G.Dart // d.snd =
+          v} ↦ ⟨M.facePerm d.val, (M.fst_facePerm d.val).trans d.property⟩)
       (fun _ _ ↦ Finset.mem_univ _)
       (fun a b _ _ h ↦ Subtype.ext (M.facePerm.injective (congrArg Subtype.val h)))
       (fun ⟨d, hd⟩ _ ↦ ⟨⟨M.facePerm⁻¹ d, ?_⟩, Finset.mem_univ _, Subtype.ext (by simp)⟩)
@@ -259,9 +261,9 @@ lemma vertexBoundaryMap_faceBoundaryMap {G : SimpleGraph V} [Fintype V] [Decidab
     exact this.symm.trans hd
   rw [hbij]
   have h2 : (2 : ZMod 2) = 0 := by decide
-  calc (∑ d : {d : G.Dart // d.fst = v}, U (M.faceOf d.1)) +
-        (∑ d : {d : G.Dart // d.fst = v}, U (M.faceOf d.1))
-      = (2 : ZMod 2) * ∑ d : {d : G.Dart // d.fst = v}, U (M.faceOf d.1) := by ring
+  calc (∑ d : {d : G.Dart // d.fst = v}, U (M.faceOf d.val)) +
+        (∑ d : {d : G.Dart // d.fst = v}, U (M.faceOf d.val))
+      = (2 : ZMod 2) * ∑ d : {d : G.Dart // d.fst = v}, U (M.faceOf d.val) := by ring
     _ = 0 := by rw [h2, zero_mul]
 
 /-- For a connected rotation map, `ker (faceBoundaryMap M)` consists precisely of constant
@@ -649,10 +651,10 @@ theorem IsSpherical.isPeripheralCycle_faceCycle [Finite V] {M : RotationMap G}
     rw [Set.not_nonempty_iff_eq_empty] at hB
     apply hdisc
     refine ⟨fun x y ↦ ?_⟩
-    have hxA : x.1 ∈ A := by
-      by_contra hxn; exact Set.notMem_empty x.1 (hB ▸ ⟨x.2, hxn⟩)
-    have hyA : y.1 ∈ A := by
-      by_contra hyn; exact Set.notMem_empty y.1 (hB ▸ ⟨y.2, hyn⟩)
+    have hxA : x.val ∈ A := by
+      by_contra hxn; exact Set.notMem_empty x.val (hB ▸ ⟨x.property, hxn⟩)
+    have hyA : y.val ∈ A := by
+      by_contra hyn; exact Set.notMem_empty y.val (hB ▸ ⟨y.property, hyn⟩)
     obtain ⟨_, hrx⟩ := hxA
     obtain ⟨_, hry⟩ := hyA
     exact hrx.symm.trans hry
@@ -933,7 +935,7 @@ theorem IsSpherical.isPeripheralCycle_faceCycle [Finite V] {M : RotationMap G}
   let uA : M.Face → ZMod 2 := fun g ↦ if g ∈ FA then 1 else 0
   let cA : G.edgeSet → ZMod 2 := M.faceBoundaryMap uA
   have hcA_ker : vertexBoundaryMap G cA = 0 := M.vertexBoundaryMap_faceBoundaryMap uA
-  have hcA_supp : ∀ e : G.edgeSet, e.1 ∉ (M.faceCycle d).edges → cA e = 0 := by
+  have hcA_supp : ∀ e : G.edgeSet, e.val ∉ (M.faceCycle d).edges → cA e = 0 := by
     intro ⟨e, he⟩ hnot
     induction e using Sym2.ind with | _ x y =>
     let dxy : G.Dart := ⟨(x, y), he⟩
@@ -1040,7 +1042,7 @@ theorem IsSpherical.isPeripheralCycle_faceCycle [Finite V] {M : RotationMap G}
   · -- cA = 0 ⇒ uA ∈ ker β ⇒ uA is constant, contradicting FA nonempty and f ∉ FA!
     have hcA0 : cA = 0 := by
       ext e
-      by_cases he : e.1 ∈ (M.faceCycle d).edges
+      by_cases he : e.val ∈ (M.faceCycle d).edges
       · rw [Walk.edges, faceCycle_darts, List.map_map, List.mem_map] at he
         obtain ⟨k, _, hk⟩ := he
         have : e = ⟨((M.facePerm^[k]) d).edge, ((M.facePerm^[k]) d).edge_mem⟩ :=
@@ -1062,7 +1064,7 @@ theorem IsSpherical.isPeripheralCycle_faceCycle [Finite V] {M : RotationMap G}
       rw [map_add]
       ext e
       simp only [Pi.add_apply, Pi.zero_apply]
-      by_cases he : e.1 ∈ (M.faceCycle d).edges
+      by_cases he : e.val ∈ (M.faceCycle d).edges
       · rw [Walk.edges, faceCycle_darts, List.map_map, List.mem_map] at he
         obtain ⟨k, _, hk⟩ := he
         let dk := (M.facePerm^[k]) d
@@ -1118,7 +1120,7 @@ theorem IsSpherical.exists_face_eq_of_isPeripheralCycle [Finite V] {M : Rotation
   have _ : Nonempty G.Dart := by
     induction e₀ using Sym2.ind with | _ a b => exact ⟨⟨(a, b), Walk.adj_of_mem_edges c he₀⟩⟩
   -- Dual Cycle Separation on walkEdgeParity c
-  have hparity_eq : ∀ e : G.edgeSet, walkEdgeParity c e.1 = 1 ↔ e.1 ∈ c.edges := by
+  have hparity_eq : ∀ e : G.edgeSet, walkEdgeParity c e.val = 1 ↔ e.val ∈ c.edges := by
     have hnodup_val : ∀ {x y : V} (p : G.Walk x y), p.edges.Nodup →
         ∀ e : Sym2 V, walkEdgeParity p e = if e ∈ p.edges then 1 else 0 := by
       intro x y p
@@ -1132,8 +1134,8 @@ theorem IsSpherical.exists_face_eq_of_isPeripheralCycle [Finite V] {M : Rotation
         · subst h; simp [hnd.1]
         · simp [h]
     intro e
-    rw [hnodup_val c hcyc.edges_nodup e.1]
-    by_cases hmem : e.1 ∈ c.edges <;> simp [hmem]
+    rw [hnodup_val c hcyc.edges_nodup e.val]
+    by_cases hmem : e.val ∈ c.edges <;> simp [hmem]
   obtain ⟨U, hU⟩ := hM.exists_faceSet_boundary_eq hconn (vertexBoundaryMap_walkEdgeParity c)
   -- Darts outside c.support preserve U-membership under both paDartSymm and M.rot
   let S : Set V := {v : V | v ∉ c.support}
@@ -1171,15 +1173,15 @@ theorem IsSpherical.exists_face_eq_of_isPeripheralCycle [Finite V] {M : Rotation
     intro d₁ d₂ h1 h2
     obtain ⟨p⟩ := hSconn ⟨d₁.fst, h1⟩ ⟨d₂.fst, h2⟩
     suffices ∀ {x y : S} (q : (G.induce S).Walk x y) (a b : G.Dart),
-        a.fst = x.1 → b.fst = y.1 → (M.faceOf a ∈ U ↔ M.faceOf b ∈ U) from this p d₁ d₂ rfl rfl
+        a.fst = x.val → b.fst = y.val → (M.faceOf a ∈ U ↔ M.faceOf b ∈ U) from this p d₁ d₂ rfl rfl
     intro x y q
     induction q with
-    | @nil x => intro a b ha hb; exact hsame_fst a b (ha.symm ▸ x.2) (ha.trans hb.symm)
+    | @nil x => intro a b ha hb; exact hsame_fst a b (ha.symm ▸ x.property) (ha.trans hb.symm)
     | @cons x z y hadj q ih =>
       intro a b ha hb
-      let dxz : G.Dart := ⟨(x.1, z.1), hadj⟩
-      have h1' := hsame_fst a dxz (ha.symm ▸ x.2) ha
-      have h2' := hU_edge dxz (fun h ↦ x.2 (Walk.fst_mem_support_of_mem_edges c h))
+      let dxz : G.Dart := ⟨(x.val, z.val), hadj⟩
+      have h1' := hsame_fst a dxz (ha.symm ▸ x.property) ha
+      have h2' := hU_edge dxz (fun h ↦ x.property (Walk.fst_mem_support_of_mem_edges c h))
       have h3' := ih dxz.symm b rfl hb
       exact h1'.trans (h2'.trans h3')
   -- Pick a dart dS with dS.fst ∈ S; replace U by U or Uᶜ so that dS.faceOf ∉ U'!

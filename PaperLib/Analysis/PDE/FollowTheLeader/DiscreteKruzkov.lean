@@ -43,6 +43,11 @@ densities.
   `FollowTheLeader.hasDerivAt_snd_of_contDiff`, `FollowTheLeader.integrable_ftl_kruzkov_pair`.
 * `FollowTheLeader.ftlEulerianDensity_discrete_kruzkov_ineq`,
   `FollowTheLeader.ftlEulerianDensity_discrete_kruzkov_ineq_sSup`.
+
+## References
+
+* Nail Baloul, Amaury Hayat, Thibault Liard, Pierre Lissy, *Traffic Flow Reconstruction from
+  Limited Collected Data*, arXiv:2602.11336 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1130,7 +1135,7 @@ theorem ftlEulerianDensity_discrete_kruzkov_ineq {n : ℕ} (hn : 0 < n)
         (|ρ p.1 p.2 - k| * φt p + kruzkovFlux f k (ρ p.1 p.2) * φx p)
     simp only [fun p ↦ (h0 p).1, fun p ↦ (h0 p).2, mul_zero, add_zero, integral_zero, neg_nonpos]
     positivity
-  have hts_ne : (tsupport φ).Nonempty := nonempty_iff_ne_empty.mpr hts_empty
+  have hts_ne : (tsupport φ).Nonempty := ne_empty_iff_nonempty.mp hts_empty
   have hts_comp := hφ.isSmoothCompactTestOn.hasCompactSupport.isCompact
   obtain ⟨p_min, hp_min, hp_min_le⟩ := hts_comp.exists_isMinOn hts_ne continuous_fst.continuousOn
   obtain ⟨p_max, hp_max, hp_max_ge⟩ := hts_comp.exists_isMaxOn hts_ne continuous_fst.continuousOn

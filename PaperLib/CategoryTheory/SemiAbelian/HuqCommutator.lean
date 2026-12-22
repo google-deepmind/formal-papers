@@ -3,6 +3,7 @@ module
 public import PaperLib.CategoryTheory.RegularCategory.NormalSubobject
 
 import Mathlib.Algebra.Category.Grp.Zero
+import Mathlib.CategoryTheory.Category.GaloisConnection
 import Mathlib.GroupTheory.Perm.Fin
 
 /-!
@@ -465,11 +466,12 @@ lemma Subobject.pullback_exists_eq_sup_kernel [HasZeroMorphisms C] [HasZeroObjec
   have : Mono kM := mono_of_mono kM m
   have hM_se : IsShortExact kM (m ≫ Subobject.pullbackπ q U) :=
     ⟨hM_w, ⟨KernelFork.IsLimit.ofι _ _
-      (fun x hx ↦ (KernelFork.IsLimit.lift' hW.isLimitKernelFork (x ≫ m) (by rw [assoc, hx])).1)
+      (fun x hx ↦ (KernelFork.IsLimit.lift' hW.isLimitKernelFork (x ≫ m) (by rw [assoc, hx])).val)
       (fun x hx ↦ (cancel_mono m).mp
-        (by rw [assoc, hkMm]; exact (KernelFork.IsLimit.lift' _ _ _).2))
+        (by rw [assoc, hkMm]; exact (KernelFork.IsLimit.lift' _ _ _).property))
       (fun x hx l hl ↦ (cancel_mono kM).mp (hl.trans ((cancel_mono m).mp
-        (by rw [assoc, hkMm]; exact (KernelFork.IsLimit.lift' hW.isLimitKernelFork _ _).2)).symm))⟩,
+        (by rw [assoc, hkMm]; exact
+            (KernelFork.IsLimit.lift' hW.isLimitKernelFork _ _).property)).symm))⟩,
       isRegularEpi_of_strongEpi _⟩
   have : IsIso m := hM_se.isIso_mid_of_isProtomodular hP hW (𝟙 (kernel q)) m (𝟙 (U : C))
     (by rw [id_comp, hkMm]) (by rw [comp_id])

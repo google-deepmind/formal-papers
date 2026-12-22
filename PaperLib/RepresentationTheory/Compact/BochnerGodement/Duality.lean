@@ -196,7 +196,7 @@ private lemma continuousConv_mollifier_nonneg_and_integral {U : Set G} {k : C(G,
     rw [integral_congr_ae (Eventually.of_forall h_inner), hk.integral_eq_one]
 
 private lemma tendsto_fourierOp_mollifier (m : IrrepModel ℂ G)
-    (k : {U : Set G // U ∈ 𝓝 (1 : G)} → C(G, ℂ)) (hk : ∀ U, IsMollifier U.1 (k U)) :
+    (k : {U : Set G // U ∈ 𝓝 (1 : G)} → C(G, ℂ)) (hk : ∀ U, IsMollifier U.val (k U)) :
     Tendsto (fun U : {U : Set G // U ∈ 𝓝 (1 : G)} ↦ m.fourierOp (k U))
       atBot (𝓝 (ContinuousLinearMap.id ℂ (EuclideanSpace ℂ (Fin m.dim)))) := by
   rw [Metric.tendsto_nhds]; intro ε hε

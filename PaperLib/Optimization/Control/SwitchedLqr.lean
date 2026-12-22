@@ -64,6 +64,12 @@ discrete-time switched linear-quadratic regulation (LQR):
   `Matrix.quadMinMax_nonneg`, `Matrix.quadMinMax_smul`,
   `Matrix.switchedLqr_fin_two_witness`,
   `Matrix.not_posSemidef_lqrBellmanResidual_zero_smul_fin_two`.
+
+## References
+
+* Léa Ninite, Adrien Banse, Guillaume O. Berger, Raphaël M. Jungers, *Robust Optimal Control of
+  Arbitrarily Switched Systems: A Path-Complete Framework*, arXiv:2607.15055 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -722,7 +728,7 @@ def quadMinMax {S SH : Type*} (S_H : Finset SH) (hne : S_H.Nonempty)
     (nodes : SH → Finset S) (hnodes : ∀ A ∈ S_H, (nodes A).Nonempty)
     (P : S → Matrix n n ℝ) (x : n → ℝ) : ℝ :=
   S_H.attach.inf' hne.attach fun a ↦
-    (nodes a.1).sup' (hnodes a.1 a.2) fun α ↦ x ⬝ᵥ (P α *ᵥ x)
+    (nodes a.val).sup' (hnodes a.val a.property) fun α ↦ x ⬝ᵥ (P α *ᵥ x)
 
 /-- Definitional formula for `Matrix.quadMinMax`. -/
 theorem quadMinMax_def {S SH : Type*} (S_H : Finset SH) (hne : S_H.Nonempty)
@@ -730,7 +736,7 @@ theorem quadMinMax_def {S SH : Type*} (S_H : Finset SH) (hne : S_H.Nonempty)
     (P : S → Matrix n n ℝ) (x : n → ℝ) :
     quadMinMax S_H hne nodes hnodes P x =
       S_H.attach.inf' hne.attach fun a ↦
-        (nodes a.1).sup' (hnodes a.1 a.2) fun α ↦ x ⬝ᵥ (P α *ᵥ x) := rfl
+        (nodes a.val).sup' (hnodes a.val a.property) fun α ↦ x ⬝ᵥ (P α *ᵥ x) := rfl
 
 /-- Evaluation of `Matrix.quadMinMax` at the zero vector. -/
 @[simp, grind =]
@@ -740,9 +746,9 @@ lemma quadMinMax_zero {S SH : Type*} {S_H : Finset SH} {hne : S_H.Nonempty}
   rw [quadMinMax_def]
   simp only [mulVec_zero, dotProduct_zero]
   have hsup : ∀ a : { x // x ∈ S_H },
-      (nodes a.1).sup' (hnodes a.1 a.2) (fun _ ↦ (0 : ℝ)) = 0 := fun a ↦
+      (nodes a.val).sup' (hnodes a.val a.property) (fun _ ↦ (0 : ℝ)) = 0 := fun a ↦
     le_antisymm (Finset.sup'_le _ _ fun _ _ ↦ le_rfl)
-      (Finset.le_sup' (fun _ ↦ (0 : ℝ)) (hnodes a.1 a.2).choose_spec)
+      (Finset.le_sup' (fun _ ↦ (0 : ℝ)) (hnodes a.val a.property).choose_spec)
   simp_rw [hsup]
   exact le_antisymm (Finset.inf'_le (fun _ ↦ (0 : ℝ)) hne.attach.choose_spec)
     (Finset.le_inf' _ _ fun _ _ ↦ le_rfl)
@@ -754,7 +760,7 @@ theorem quadMinMax_nonneg {S SH : Type*} (S_H : Finset SH) (hne : S_H.Nonempty)
     0 ≤ quadMinMax S_H hne nodes hnodes P x := by
   rw [quadMinMax_def]
   refine Finset.le_inf' _ _ fun a _ ↦ ?_
-  obtain ⟨α, hα⟩ := hnodes a.1 a.2
+  obtain ⟨α, hα⟩ := hnodes a.val a.property
   refine le_trans ?_ (Finset.le_sup' (fun β ↦ x ⬝ᵥ (P β *ᵥ x)) hα)
   simpa only [star_trivial] using (hP α).dotProduct_mulVec_nonneg x
 
@@ -771,7 +777,7 @@ lemma quadMinMax_smul {S SH : Type*} {S_H : Finset SH} {hne : S_H.Nonempty}
   rw [quadMinMax_def, quadMinMax_def,
     Finset.apply_inf'_eq_inf'_comp hne.attach (fun r : ℝ ↦ t ^ 2 * r) hm.map_inf]
   congr 1; ext a; simp_rw [Function.comp_apply, hquad]
-  exact (Finset.apply_sup'_eq_sup'_comp (hnodes a.1 a.2) (fun r : ℝ ↦ t ^ 2 * r)
+  exact (Finset.apply_sup'_eq_sup'_comp (hnodes a.val a.property) (fun r : ℝ ↦ t ^ 2 * r)
     hm.map_sup).symm
 
 end QuadMinMax

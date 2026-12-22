@@ -5,8 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Logic.Arithmetic.NaturalDeduction
-
-import Mathlib.Tactic.Linarith
+public import PaperLib.ModelTheory.Arithmetic.EndExtension
+public import PaperLib.ModelTheory.Arithmetic.RobinsonSemiring
 
 /-!
 # Robinson Arithmetic `Q`, `Δ₀`-Completeness, and `Σ₁`-Completeness
@@ -51,6 +51,22 @@ for every theory extending `robinsonQ`.
   1991, ISBN 978-0-19-853213-2.
 - P. Hájek and P. Pudlák, *Metamathematics of First-Order Arithmetic*, Perspectives in Mathematical
   Logic, Springer-Verlag, Berlin, 1993, doi:10.1007/978-3-662-22156-3.
+* W. Ackermann (1937), Die Widerspruchsfreiheit der allgemeinen Mengenlehre, Math. Ann. 114,
+  305-315 — Ackermann bit-coding of hereditarily finite sets missing from
+  AckermannUniformEncoding.lean.
+* P. Elias (1975), Universal codeword sets and representations of the integers, IEEE Trans.
+  Inform. Theory 21(2), 194-203 — Elias gamma and delta prefix codes missing from
+  AckermannUniformEncoding.lean.
+* K. Gödel (1931), Über formal unentscheidbare Sätze der Principia Mathematica und verwandter
+  Systeme I, Monatsh. Math. Phys. 38, 173-198.
+* Related mechanization: Coq: R. O'Connor (2005), Essential Incompleteness of Arithmetic
+  Verified by Coq, TPHOLs 2005 (related formalization of representability and Gödel's first
+  incompleteness theorem)
+* Related mechanization: Isabelle/HOL: L. C. Paulson (2015), A Mechanised Proof of Gödel's
+  Incompleteness Theorems Using Nominal Isabelle, J. Autom. Reasoning 55 / AFP
+  HereditarilyFinite & Incompleteness.
+* Angshul Majumdar, *Universal NP-Hardness of Clustering under General Utilities*,
+  arXiv:2603.00210 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -170,43 +186,72 @@ theorem qLeSucc_mem_robinsonQ : qLeSucc ∈ robinsonQ := by
 theorem qDichotomy_mem_robinsonQ : qDichotomy ∈ robinsonQ := by
   simp [robinsonQ, robinsonQList]
 
-/-- Every axiom of Robinson arithmetic `Q` holds in the standard model `ℕ`. -/
-theorem robinsonQ_trueInNat : ∀ χ ∈ robinsonQ, χ.TrueInNat := by
+private lemma fin_snoc_default1 {α : Type*} (x : α) :
+    Fin.snoc (default : Fin 0 → α) x = ![x] := by
+  ext i; fin_cases i; rfl
+
+private lemma fin_snoc_single {α : Type*} (a b : α) : Fin.snoc ![a] b = ![a, b] := by
+  ext i; fin_cases i <;> rfl
+
+/-- Every model of `FirstOrder.Arithmetic.paMinusTheory` models the compiled Robinson
+arithmetic axioms `robinsonQ`. -/
+theorem models_toFirstOrder_robinsonQ (M : Type*)
+    [_root_.FirstOrder.Language.arithmetic.Structure M]
+    [M ⊨ _root_.FirstOrder.Arithmetic.paMinusTheory] :
+    ∀ χ ∈ robinsonQ, M ⊨ χ.toFirstOrder := by
+  let _ := _root_.FirstOrder.Arithmetic.commSemiringOfPaMinus M
+  let _ := _root_.FirstOrder.Arithmetic.linearOrderOfPaMinus M
+  let _ := _root_.FirstOrder.Arithmetic.compatibleArithmeticOfPaMinus M
+  have _ := _root_.FirstOrder.Arithmetic.isStrictOrderedRingOfPaMinus M
+  have _ := _root_.FirstOrder.Arithmetic.canonicallyOrderedAddOfPaMinus M
+  have _ := _root_.FirstOrder.Arithmetic.succAddOrderOfPaMinus M
   intro χ hχ
   dsimp only [robinsonQ] at hχ
   simp only [robinsonQList, List.mem_cons, List.not_mem_nil, or_false] at hχ
-  rcases hχ with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · rw [qSuccNeZero, ArithSentence.trueInNat_iff_holds, ArithFormula.holds_all]
-    intro x; simp
-  · rw [qSuccInj, ArithSentence.trueInNat_iff_holds, ArithFormula.holds_all]
-    intro x; rw [ArithFormula.holds_all]; intro y; simp
-  · rw [qPred, ArithSentence.trueInNat_iff_holds, ArithFormula.holds_all]
-    intro x
-    simp only [ArithFormula.holds_disj, ArithFormula.holds_ex, ArithFormula.holds_eq,
-      ArithTerm.eval_var, ArithTerm.eval_zero, ArithTerm.eval_succ, Fin.cases_zero]
-    rcases x with _ | y
-    · exact Or.inl rfl
-    · exact Or.inr ⟨y, rfl⟩
-  · rw [qAddZero, ArithSentence.trueInNat_iff_holds, ArithFormula.holds_all]
-    intro x; simp
-  · rw [qAddSucc, ArithSentence.trueInNat_iff_holds, ArithFormula.holds_all]
-    intro x; rw [ArithFormula.holds_all]; intro y; simp [Nat.add_assoc]
-  · rw [qMulZero, ArithSentence.trueInNat_iff_holds, ArithFormula.holds_all]
-    intro x; simp
-  · rw [qMulSucc, ArithSentence.trueInNat_iff_holds, ArithFormula.holds_all]
-    intro x; rw [ArithFormula.holds_all]; intro y; simp [Nat.mul_succ]
-  · rw [qLeZero, ArithSentence.trueInNat_iff_holds, ArithFormula.holds_all]
-    intro x; simp
-  · rw [qLeSucc, ArithSentence.trueInNat_iff_holds, ArithFormula.holds_all]
-    intro x; rw [ArithFormula.holds_all]; intro y
-    simp only [ArithFormula.holds_iff, ArithFormula.holds_disj, ArithFormula.holds_le,
-      ArithFormula.holds_eq, ArithTerm.eval_var, ArithTerm.eval_succ, Fin.cases_zero]
-    omega
-  · rw [qDichotomy, ArithSentence.trueInNat_iff_holds, ArithFormula.holds_all]
-    intro x; rw [ArithFormula.holds_all]; intro y
-    simp only [ArithFormula.holds_disj, ArithFormula.holds_le, ArithTerm.eval_var,
-      ArithTerm.eval_succ, Fin.cases_zero]
-    omega
+  rcases hχ with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    simp only [qSuccNeZero, qSuccInj, qPred, qAddZero, qAddSucc, qMulZero, qMulSucc, qLeZero,
+      qLeSucc, qDichotomy, ArithFormula.toFirstOrder_all, ArithFormula.toFirstOrder_neg,
+      ArithFormula.toFirstOrder_imp, ArithFormula.toFirstOrder_disj, ArithFormula.toFirstOrder_ex,
+      ArithFormula.toFirstOrder_eq, ArithFormula.toFirstOrder_le, ArithFormula.iff,
+      ArithFormula.toFirstOrder_conj, ArithTerm.toFirstOrder_var, ArithTerm.toFirstOrder_zero,
+      ArithTerm.toFirstOrder_succ, ArithTerm.toFirstOrder_add, ArithTerm.toFirstOrder_mul,
+      _root_.FirstOrder.Language.Sentence.Realize, _root_.FirstOrder.Language.Formula.Realize,
+      _root_.FirstOrder.Language.BoundedFormula.realize_all,
+      _root_.FirstOrder.Language.BoundedFormula.realize_not,
+      _root_.FirstOrder.Language.BoundedFormula.realize_imp,
+      _root_.FirstOrder.Language.BoundedFormula.realize_sup,
+      _root_.FirstOrder.Language.BoundedFormula.realize_inf,
+      _root_.FirstOrder.Language.BoundedFormula.realize_ex,
+      _root_.FirstOrder.Language.BoundedFormula.realize_bdEqual,
+      _root_.FirstOrder.Language.Term.realize_le, _root_.FirstOrder.Language.Term.realize_var,
+      _root_.FirstOrder.Arithmetic.realize_zero, _root_.FirstOrder.Arithmetic.realize_one,
+      _root_.FirstOrder.Arithmetic.realize_add, _root_.FirstOrder.Arithmetic.realize_mul,
+      fin_snoc_default1, fin_snoc_single, Fin.rev, Sum.elim_inr]
+  · exact fun x ↦ (add_pos_of_nonneg_of_pos zero_le zero_lt_one).ne'
+  · exact fun _ _ ↦ add_right_cancel
+  · intro x
+    by_cases hx : x = 0
+    · exact Or.inl hx
+    · obtain ⟨y, hy⟩ := exists_add_of_le (by
+        simpa only [zero_add] using Order.add_one_le_iff.mpr
+          (lt_of_le_of_ne (zero_le : (0 : M) ≤ x) (Ne.symm hx)))
+      exact Or.inr ⟨y, hy.trans (add_comm 1 y)⟩
+  · exact add_zero
+  · exact fun _ _ ↦ (add_assoc _ _ _).symm
+  · exact mul_zero
+  · exact fun x y ↦ by rw [mul_add, mul_one]
+  · exact fun x ↦ ⟨fun h ↦ le_antisymm h zero_le, fun h ↦ h ▸ le_rfl⟩
+  · exact fun x y ↦ ⟨fun h ↦ (eq_or_lt_of_le h).elim (fun h' ↦ Or.inr h')
+        (fun h' ↦ Or.inl (Order.lt_add_one_iff.mp h')),
+      fun h ↦ h.elim (fun h' ↦ le_trans h' (le_add_of_nonneg_right zero_le_one))
+        (fun h' ↦ h' ▸ le_rfl)⟩
+  · exact fun x y ↦ (le_total x y).elim Or.inl fun h ↦ (eq_or_lt_of_le h).elim
+      (fun h' ↦ Or.inl h'.symm.le) (fun h' ↦ Or.inr (Order.add_one_le_iff.mpr h'))
+
+/-- Every axiom of Robinson arithmetic `Q` holds in the standard model `ℕ`. -/
+theorem robinsonQ_trueInNat : ∀ χ ∈ robinsonQ, χ.TrueInNat := fun χ hχ ↦
+  (ArithSentence.realize_toFirstOrder_iff_trueInNat χ).mp
+    (models_toFirstOrder_robinsonQ ℕ χ hχ)
 
 /-- Robinson arithmetic `Q` is consistent. -/
 theorem consistent_robinsonQ : Consistent robinsonQ :=
@@ -590,6 +635,31 @@ theorem weaken {n : ℕ} {φ : ArithFormula n} (h : IsDelta0 φ) : IsDelta0 φ.w
 
 end IsDelta0
 
+/-- Compiling a bounded universal formula `ArithFormula.bAll` yields
+`FirstOrder.Language.BoundedFormula.bdAllLe`. -/
+@[simp]
+theorem ArithFormula.toFirstOrder_bAll {n : ℕ} (bound : ArithTerm n)
+    (φ : ArithFormula (n + 1)) :
+    (ArithFormula.bAll bound φ).toFirstOrder =
+      _root_.FirstOrder.Language.BoundedFormula.bdAllLe bound.toFirstOrder φ.toFirstOrder := by
+  rw [ArithFormula.bAll_eq_all_imp, ArithFormula.toFirstOrder_all, ArithFormula.toFirstOrder_imp,
+    ArithFormula.toFirstOrder_le, ArithTerm.toFirstOrder_var, Fin.rev_zero,
+    ArithTerm.toFirstOrder_weaken]
+  rfl
+
+/-- Compiling a syntactic `IsDelta0` formula produces a canonical `IsOrderDelta0` formula in
+`FirstOrder.Language.arithmetic`. -/
+theorem IsDelta0.toFirstOrder {n : ℕ} {φ : ArithFormula n} (h : IsDelta0 φ) :
+    φ.toFirstOrder.IsOrderDelta0 := by
+  induction h with
+  | eq t₁ t₂ => exact (_root_.FirstOrder.Language.BoundedFormula.IsAtomic.equal _ _).isOrderDelta0
+  | le t₁ t₂ => exact (_root_.FirstOrder.Language.BoundedFormula.IsAtomic.rel _ _).isOrderDelta0
+  | bot => exact .falsum
+  | imp _ _ ih₁ ih₂ => exact ih₁.imp ih₂
+  | bAll bound _ ih =>
+    rw [ArithFormula.toFirstOrder_bAll]
+    exact .bdAllLe _ ih
+
 private lemma substNumeral_term_zero {n : ℕ} (env : Fin n → ℕ) (t : ArithTerm n) :
     (t.substNumeral env).subst Fin.elim0 = t.substNumeral env := by
   have h : (Fin.elim0 : Fin 0 → ArithTerm 0) = ArithTerm.var := funext fun i ↦ Fin.elim0 i
@@ -780,6 +850,16 @@ theorem weaken {n : ℕ} {φ : ArithFormula n} (h : IsSigma1 φ) : IsSigma1 φ.w
   h.subst (fun i ↦ .var i.succ)
 
 end IsSigma1
+
+/-- Compiling a syntactic `IsSigma1` formula produces a canonical `IsOrderSigma1` formula in
+`FirstOrder.Language.arithmetic`. -/
+theorem IsSigma1.toFirstOrder {n : ℕ} {φ : ArithFormula n} (h : IsSigma1 φ) :
+    φ.toFirstOrder.IsOrderSigma1 := by
+  induction h with
+  | of_delta0 hd => exact .of_isOrderDelta0 hd.toFirstOrder
+  | conj _ _ ih₁ ih₂ => rw [ArithFormula.toFirstOrder_conj]; exact .inf ih₁ ih₂
+  | disj _ _ ih₁ ih₂ => rw [ArithFormula.toFirstOrder_disj]; exact .sup ih₁ ih₂
+  | ex _ ih => rw [ArithFormula.toFirstOrder_ex]; exact .ex ih
 
 /-- **`Σ₁`-Completeness of Robinson Arithmetic `Q`**: every true `Σ₁` formula is provable in every
 theory `T ⊇ robinsonQ`. -/

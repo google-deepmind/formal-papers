@@ -69,6 +69,11 @@ of unicyclic graphs.
   `SimpleGraph.not_isUnicyclic_completeGraph_fin_four`,
   `SimpleGraph.cyclomaticNumber_pathGraph_three`,
   `SimpleGraph.card_cycleSpace_pathGraph_three`.
+
+## References
+
+* Lei Zhang, Yaoping Hou, *Nodal domain theorem of signed hypergraphs*, arXiv:2207.02664 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -250,7 +255,7 @@ variable {V : Type*} [DecidableEq V]
 \mathbb{F}_2^V$ sending an edge vector $f$ to $v \mapsto \sum_{e \ni v} f(e)$. -/
 def modTwoBoundary (G : SimpleGraph V) [Fintype G.edgeSet] :
     (G.edgeFinset → ZMod 2) →ₗ[ZMod 2] (V → ZMod 2) where
-  toFun f v := ∑ e : G.edgeFinset, if v ∈ e.1 then f e else 0
+  toFun f v := ∑ e : G.edgeFinset, if v ∈ e.val then f e else 0
   map_add' f g := by
     ext v
     simp only [Pi.add_apply, apply_ite₂, ← Finset.sum_add_distrib]
@@ -264,12 +269,12 @@ def modTwoBoundary (G : SimpleGraph V) [Fintype G.edgeSet] :
 
 theorem modTwoBoundary_def (G : SimpleGraph V) [Fintype G.edgeSet]
     (f : G.edgeFinset → ZMod 2) :
-    G.modTwoBoundary f = fun v ↦ ∑ e : G.edgeFinset, if v ∈ e.1 then f e else 0 := rfl
+    G.modTwoBoundary f = fun v ↦ ∑ e : G.edgeFinset, if v ∈ e.val then f e else 0 := rfl
 
 @[simp, grind =]
 theorem modTwoBoundary_apply (G : SimpleGraph V) [Fintype G.edgeSet]
     (f : G.edgeFinset → ZMod 2) (v : V) :
-    G.modTwoBoundary f v = ∑ e : G.edgeFinset, if v ∈ e.1 then f e else 0 := rfl
+    G.modTwoBoundary f v = ∑ e : G.edgeFinset, if v ∈ e.val then f e else 0 := rfl
 
 /-- The binary cycle space $\mathcal{C}(G) := \ker \partial \le \mathbb{F}_2^{E(G)}$ of a finite
 simple graph `G`. -/
@@ -298,16 +303,16 @@ private lemma zmodTwo_eq_zero_or_one (x : ZMod 2) : x = 0 ∨ x = 1 := by
 vertex $v \in V$ is incident to an even number of edges in the support $\{e : f(e) = 1\}$. -/
 theorem mem_cycleSpace_iff {G : SimpleGraph V} [Fintype G.edgeSet] (f : G.edgeFinset → ZMod 2) :
     f ∈ G.cycleSpace ↔
-      ∀ v : V, Even (Finset.univ.filter fun e : G.edgeFinset ↦ v ∈ e.1 ∧ f e = 1).card := by
+      ∀ v : V, Even (Finset.univ.filter fun e : G.edgeFinset ↦ v ∈ e.val ∧ f e = 1).card := by
   rw [mem_cycleSpace_iff_modTwoBoundary, funext_iff]
   refine forall_congr' fun v ↦ ?_
   have hsum : G.modTwoBoundary f v =
-      ((Finset.univ.filter fun e : G.edgeFinset ↦ v ∈ e.1 ∧ f e = 1).card : ZMod 2) := by
+      ((Finset.univ.filter fun e : G.edgeFinset ↦ v ∈ e.val ∧ f e = 1).card : ZMod 2) := by
     rw [modTwoBoundary_apply, Finset.card_eq_sum_ones, Nat.cast_sum, Finset.sum_filter]
     refine Finset.sum_congr rfl fun e _ ↦ ?_
     rcases zmodTwo_eq_zero_or_one (f e) with h0 | h1
     · simp [h0]
-    · by_cases hv : v ∈ e.1 <;> simp [hv, h1]
+    · by_cases hv : v ∈ e.val <;> simp [hv, h1]
   rw [hsum, Pi.zero_apply, zmodTwo_natCast_eq_zero_iff_even]
 
 private lemma modTwoBoundary_single_edge {G : SimpleGraph V} [Fintype G.edgeSet]
@@ -317,7 +322,7 @@ private lemma modTwoBoundary_single_edge {G : SimpleGraph V} [Fintype G.edgeSet]
   ext v
   simp only [modTwoBoundary_apply, Pi.add_apply, Pi.single_apply]
   have hsum : (∑ e : G.edgeFinset,
-      if v ∈ e.1 then
+      if v ∈ e.val then
         (if e = ⟨s(a, b), mem_edgeFinset.mpr hab⟩ then (1 : ZMod 2) else 0) else 0) =
       if v ∈ s(a, b) then 1 else 0 := by
     rw [Finset.sum_eq_single ⟨s(a, b), mem_edgeFinset.mpr hab⟩]
@@ -434,9 +439,9 @@ private lemma range_modTwoBoundary_eq_ker_componentSum (G : SimpleGraph V) [Fint
     simp_rw [modTwoBoundary_apply]
     have hsplit : ∀ v : V,
         (if G.connectedComponentMk v = C then
-          ∑ e : G.edgeFinset, if v ∈ e.1 then f e else 0 else 0) =
+          ∑ e : G.edgeFinset, if v ∈ e.val then f e else 0 else 0) =
         ∑ e : G.edgeFinset,
-          if G.connectedComponentMk v = C ∧ v ∈ e.1 then f e else 0 := fun v ↦ by
+          if G.connectedComponentMk v = C ∧ v ∈ e.val then f e else 0 := fun v ↦ by
       by_cases hv : G.connectedComponentMk v = C <;> simp [hv]
     simp_rw [hsplit]
     rw [Finset.sum_comm]
@@ -547,29 +552,29 @@ variable {V : Type*} [DecidableEq V]
 summing the edge coordinates $f \mapsto \sum_{e \in E(G)} f(e)$. -/
 def cycleSpaceParity (G : SimpleGraph V) [Fintype G.edgeSet] :
     G.cycleSpace →ₗ[ZMod 2] ZMod 2 where
-  toFun f := ∑ e : G.edgeFinset, f.1 e
+  toFun f := ∑ e : G.edgeFinset, f.val e
   map_add' f g := by simp [Finset.sum_add_distrib]
   map_smul' c f := by simp [Finset.mul_sum]
 
 theorem cycleSpaceParity_def (G : SimpleGraph V) [Fintype G.edgeSet] (f : G.cycleSpace) :
-    G.cycleSpaceParity f = ∑ e : G.edgeFinset, f.1 e := rfl
+    G.cycleSpaceParity f = ∑ e : G.edgeFinset, f.val e := rfl
 
 @[simp, grind =]
 theorem cycleSpaceParity_apply (G : SimpleGraph V) [Fintype G.edgeSet] (f : G.cycleSpace) :
-    G.cycleSpaceParity f = ∑ e : G.edgeFinset, f.1 e := rfl
+    G.cycleSpaceParity f = ∑ e : G.edgeFinset, f.val e := rfl
 
 /-- The edge indicator of any unoriented simple cycle lies in `G.cycleSpace`. -/
 theorem SimpleCycle.indicator_mem_cycleSpace {G : SimpleGraph V} [Fintype G.edgeSet]
     (γ : SimpleCycle G) :
-    (fun e : G.edgeFinset ↦ if e.1 ∈ γ.edges then (1 : ZMod 2) else 0) ∈ G.cycleSpace := by
+    (fun e : G.edgeFinset ↦ if e.val ∈ γ.edges then (1 : ZMod 2) else 0) ∈ G.cycleSpace := by
   rw [mem_cycleSpace_iff]
   intro v
   by_cases hv : ∃ e ∈ γ.edges, v ∈ e
   · have hcard2 := γ.card_edges_incident_of_mem hv
     have hbij : (Finset.univ.filter fun e : G.edgeFinset ↦
-        v ∈ e.1 ∧ (if e.1 ∈ γ.edges then (1 : ZMod 2) else 0) = 1).card =
+        v ∈ e.val ∧ (if e.val ∈ γ.edges then (1 : ZMod 2) else 0) = 1).card =
         (γ.edges.filter fun e ↦ v ∈ e).card := by
-      refine Finset.card_bij (fun e _ ↦ e.1) (fun e he ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
+      refine Finset.card_bij (fun e _ ↦ e.val) (fun e he ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun e he ↦ ?_)
       · simp only [Finset.mem_filter, Finset.mem_univ, true_and, ite_eq_left_iff,
           zero_ne_one, imp_false, not_not] at he
@@ -580,10 +585,10 @@ theorem SimpleCycle.indicator_mem_cycleSpace {G : SimpleGraph V} [Fintype G.edge
     rw [hbij, hcard2]
     exact even_two
   · have hemp : (Finset.univ.filter fun e : G.edgeFinset ↦
-        v ∈ e.1 ∧ (if e.1 ∈ γ.edges then (1 : ZMod 2) else 0) = 1) = ∅ := by
+        v ∈ e.val ∧ (if e.val ∈ γ.edges then (1 : ZMod 2) else 0) = 1) = ∅ := by
       rw [Finset.filter_eq_empty_iff]
       intro e _ ⟨hve, h1⟩
-      exact hv ⟨e.1, by by_contra hnot; simp [hnot] at h1, hve⟩
+      exact hv ⟨e.val, by by_contra hnot; simp [hnot] at h1, hve⟩
     rw [hemp, Finset.card_empty]
     exact Even.zero
 
@@ -591,15 +596,15 @@ theorem SimpleCycle.indicator_mem_cycleSpace {G : SimpleGraph V} [Fintype G.edge
 unoriented simple cycle $\gamma$. -/
 def SimpleCycle.toCycleSpace {G : SimpleGraph V} [Fintype G.edgeSet] (γ : SimpleCycle G) :
     G.cycleSpace :=
-  ⟨fun e : G.edgeFinset ↦ if e.1 ∈ γ.edges then 1 else 0, γ.indicator_mem_cycleSpace⟩
+  ⟨fun e : G.edgeFinset ↦ if e.val ∈ γ.edges then 1 else 0, γ.indicator_mem_cycleSpace⟩
 
 theorem SimpleCycle.toCycleSpace_def {G : SimpleGraph V} [Fintype G.edgeSet] (γ : SimpleCycle G) :
-    (γ.toCycleSpace : G.edgeFinset → ZMod 2) = fun e ↦ if e.1 ∈ γ.edges then 1 else 0 := rfl
+    (γ.toCycleSpace : G.edgeFinset → ZMod 2) = fun e ↦ if e.val ∈ γ.edges then 1 else 0 := rfl
 
 @[simp, grind =]
 theorem SimpleCycle.toCycleSpace_apply {G : SimpleGraph V} [Fintype G.edgeSet] (γ : SimpleCycle G)
     (e : G.edgeFinset) :
-    (γ.toCycleSpace : G.edgeFinset → ZMod 2) e = if e.1 ∈ γ.edges then 1 else 0 := rfl
+    (γ.toCycleSpace : G.edgeFinset → ZMod 2) e = if e.val ∈ γ.edges then 1 else 0 := rfl
 
 /-- The cycle-space indicator map `SimpleCycle.toCycleSpace` is injective. -/
 theorem SimpleCycle.toCycleSpace_injective {G : SimpleGraph V} [Fintype G.edgeSet] :
@@ -634,8 +639,8 @@ theorem SimpleCycle.cycleSpaceParity_toCycleSpace {G : SimpleGraph V} [Fintype G
   simp_rw [toCycleSpace_apply]
   rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one, SimpleCycle.length_def]
   have hcard :
-      (Finset.univ.filter fun e : G.edgeFinset ↦ e.1 ∈ γ.edges).card = γ.edges.card := by
-    refine Finset.card_bij (fun e _ ↦ e.1) (fun _ he ↦ (Finset.mem_filter.mp he).2)
+      (Finset.univ.filter fun e : G.edgeFinset ↦ e.val ∈ γ.edges).card = γ.edges.card := by
+    refine Finset.card_bij (fun e _ ↦ e.val) (fun _ he ↦ (Finset.mem_filter.mp he).2)
       (fun _ _ _ _ heq ↦ Subtype.ext heq) fun e he ↦
       ⟨⟨e, mem_edgeFinset.mpr (γ.edges_subset_edgeSet he)⟩, by simp [he], rfl⟩
   rw [hcard]
@@ -702,18 +707,18 @@ theorem card_odd_simpleCycles_le {G : SimpleGraph V} [Fintype G.edgeSet]
     exact CharTwo.add_self_eq_zero _
   let oddSub := {f : G.cycleSpace // G.cycleSpaceParity f = 1}
   let shiftEquiv : oddSub ≃ LinearMap.ker G.cycleSpaceParity :=
-    { toFun := fun f ↦ ⟨f.1 + γ₀.toCycleSpace, by
-        rw [LinearMap.mem_ker, map_add, f.2, hpar0]
+    { toFun := fun f ↦ ⟨f.val + γ₀.toCycleSpace, by
+        rw [LinearMap.mem_ker, map_add, f.property, hpar0]
         exact CharTwo.add_self_eq_zero 1⟩
-      invFun := fun f ↦ ⟨f.1 + γ₀.toCycleSpace, by
-        rw [map_add, LinearMap.mem_ker.mp f.2, zero_add, hpar0]⟩
+      invFun := fun f ↦ ⟨f.val + γ₀.toCycleSpace, by
+        rw [map_add, LinearMap.mem_ker.mp f.property, zero_add, hpar0]⟩
       left_inv := fun f ↦ by
         apply Subtype.ext
-        change (f.1 + γ₀.toCycleSpace) + γ₀.toCycleSpace = f.1
+        change (f.val + γ₀.toCycleSpace) + γ₀.toCycleSpace = f.val
         rw [add_assoc, hself, add_zero]
       right_inv := fun f ↦ by
         apply Subtype.ext
-        change (f.1 + γ₀.toCycleSpace) + γ₀.toCycleSpace = f.1
+        change (f.val + γ₀.toCycleSpace) + γ₀.toCycleSpace = f.val
         rw [add_assoc, hself, add_zero] }
   have hsub_card : Fintype.card oddSub = 2 ^ (G.cyclomaticNumber - 1) := by
     rw [Fintype.card_congr shiftEquiv, hker_card]

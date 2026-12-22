@@ -61,6 +61,11 @@ Frankl–Füredi–Kalai partite shadow theorem on finite `r`-uniform hypergraph
   `TauCeti.UniformHypergraph.not_isKPartite_three_complete_three_fin4`,
   `TauCeti.UniformHypergraph.not_frankl_furedi_kalai_pow_complete_three_fin4`,
   `TauCeti.UniformHypergraph.not_isKPartite_zero_setLink_complete`
+
+## References
+
+* Xizhi Liu, Jie Ma, Tianhen Wang, Tianming Zhu, *Uniquely colorable hypergraphs*,
+  arXiv:2409.01654 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -415,10 +420,10 @@ private lemma exists_color_class_decomp {r k : ℕ} {V : Type*} [DecidableEq V]
   let D₀ : Finset (Finset V) := H.shadow.filter (fun A ↦ cLast ∉ A.image φ)
   let D₁ : Finset (Finset V) := H.shadow.filter (fun A ↦ cLast ∈ A.image φ)
   let φ' : V → Fin (k - 1) := fun v ↦
-    if hv : (φ v).1 < k - 1 then ⟨(φ v).1, hv⟩ else cZero
-  have hφ'_lt : ∀ {u : V}, φ u ≠ cLast → (φ u).1 < k - 1 := fun {u} hne ↦ by
-    have hlt : (φ u).1 < k := (φ u).2
-    have hval : (φ u).1 ≠ k - 1 := fun hEq ↦ hne (Fin.ext hEq)
+    if hv : (φ v).val < k - 1 then ⟨(φ v).val, hv⟩ else cZero
+  have hφ'_lt : ∀ {u : V}, φ u ≠ cLast → (φ u).val < k - 1 := fun {u} hne ↦ by
+    have hlt : (φ u).val < k := (φ u).isLt
+    have hval : (φ u).val ≠ k - 1 := fun hEq ↦ hne (Fin.ext hEq)
     omega
   have hφ'_inj_of_notMem : ∀ {S : Finset V}, cLast ∉ S.image φ → Set.InjOn φ S →
       Set.InjOn φ' S := by

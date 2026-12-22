@@ -89,6 +89,9 @@ monomial Vandermonde matrices. All results are proved unconditionally under stan
   Mathematics, 1997, doi:10.1137/1.9780898719574.
 * L. N. Trefethen, *Approximation Theory and Approximation Practice*, Society for Industrial and
   Applied Mathematics, 2013.
+* Stephan Mohr, Yuji Nakatsukasa, Carolina Urzúa-Torres, *Full operator preconditioning and the
+  accuracy of solving linear systems*, arXiv:2105.07963 (2021) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -225,9 +228,9 @@ theorem l2_opNorm_inv_eq_pi_norm_inv_sqrt_of_transpose_mul_self {A : Matrix ι �
         = (U : Matrix ι ι ℝ) * (D * Dinv) * ((star U : unitaryGroup ι ℝ) : Matrix ι ι ℝ) := by
           rw [hA]; simp only [Matrix.mul_assoc]
       _ = 1 := by
-          rw [hDDinv, Matrix.mul_one, Unitary.coe_star, Unitary.mul_star_self_of_mem U.2]
+          rw [hDDinv, Matrix.mul_one, Unitary.coe_star, Unitary.mul_star_self_of_mem U.property]
   rw [hAinv]
-  change ‖Dinv * ((⟨(star U : Matrix ι ι ℝ), (star U).2⟩ : unitary (Matrix ι ι ℝ)) :
+  change ‖Dinv * ((⟨(star U : Matrix ι ι ℝ), (star U).property⟩ : unitary (Matrix ι ι ℝ)) :
       Matrix ι ι ℝ)‖ = _
   rw [CStarRing.norm_mul_coe_unitary, l2_opNorm_diagonal]
 
@@ -790,7 +793,7 @@ theorem norm_chebyshev_coeff_le {n : ℕ} (hn : 1 ≤ n) (y : Fin n → ℝ) :
       Real.sqrt (2 / (n : ℝ)) * ‖WithLp.toLp 2 y‖ := by
   have hmul : ‖WithLp.toLp 2 ((chebyshevVandermonde n)⁻¹ *ᵥ y)‖ ≤
       ‖(chebyshevVandermonde n)⁻¹‖ * ‖WithLp.toLp 2 y‖ :=
-    (chebyshevVandermonde n)⁻¹.l2_opNorm_mulVec (WithLp.toLp 2 y)
+    (chebyshevVandermonde n)⁻¹.l2_opNorm_mulVec y
   have hinv_le : ‖(chebyshevVandermonde n)⁻¹‖ ≤ Real.sqrt (2 / (n : ℝ)) := by
     rcases eq_or_lt_of_le hn with rfl | hn2
     · rw [l2_opNorm_inv_chebyshevVandermonde_one]
@@ -919,11 +922,8 @@ private lemma norm_toLp_finThree (a b c : ℝ) :
 
 private lemma norm_toLp_le_opNorm_mul_of_mulVec {n : ℕ} {M : Matrix (Fin n) (Fin n) ℝ}
     {v w : Fin n → ℝ} (hMv : M *ᵥ v = w) :
-    ‖WithLp.toLp 2 w‖ ≤ ‖M‖ * ‖WithLp.toLp 2 v‖ := by
-  have hv := M.l2_opNorm_mulVec (WithLp.toLp 2 v)
-  have heq : (EuclideanSpace.equiv (Fin n) ℝ).symm (M *ᵥ v) = WithLp.toLp 2 w := by
-    rw [hMv]; rfl
-  rwa [heq] at hv
+    ‖WithLp.toLp 2 w‖ ≤ ‖M‖ * ‖WithLp.toLp 2 v‖ :=
+  hMv ▸ M.l2_opNorm_mulVec v
 
 /-- **Sharpness of `n ≥ 2` in `l2CondNumber_chebyshevVandermonde`**: at `n = 1`,
 `chebyshevVandermonde 1 = 1` and `(chebyshevVandermonde 1).l2CondNumber = 1 ≠ √2`. -/

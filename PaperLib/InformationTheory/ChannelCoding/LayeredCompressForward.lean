@@ -26,6 +26,11 @@ decodability region constraint is omitted — all proved under standard Lean axi
   `InformationTheory.cf_achievable_of_subsingleton_yhat`,
   `InformationTheory.exists_sharpness_drop_source_rate`,
   `InformationTheory.exists_sharpness_drop_partition_region`.
+
+## References
+
+* Jonathan Ponniah, *Compress-Forward Schemes for General Networks*, arXiv:2209.10017 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,8 +58,8 @@ theorem yassaee_aref_ordered_partition_cf_achievable
     [∀ i, Fintype (X i)] [∀ i, Fintype (Y i)] [∀ i, Fintype (Yhat i)]
     [Unique (X (destNode d hd))]
     (pX1 : PMF (X (sourceNode d hd)))
-    (pX : ∀ i : relayNodes d, PMF (X i.1))
-    (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.1 × Y i.1) (Yhat i.1))
+    (pX : ∀ i : relayNodes d, PMF (X i.val))
+    (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.val × Y i.val) (Yhat i.val))
     (W : DiscreteChannel (∀ i : Fin d, X i) (∀ i : Fin d, Y i))
     (P : OrderedRelayPartition d)
     (Rhat : relayNodes d → ℝ)
@@ -77,8 +82,8 @@ theorem yassaee_aref_ordered_partition_cf_achievable_max
     {d : ℕ} (hd : 3 ≤ d) {X Y Yhat : Fin d → Type*}
     [∀ i, Fintype (X i)] [∀ i, Fintype (Y i)] [∀ i, Fintype (Yhat i)]
     [Unique (X (destNode d hd))] (pX1 : PMF (X (sourceNode d hd)))
-    (pX : ∀ i : relayNodes d, PMF (X i.1))
-    (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.1 × Y i.1) (Yhat i.1))
+    (pX : ∀ i : relayNodes d, PMF (X i.val))
+    (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.val × Y i.val) (Yhat i.val))
     (W : DiscreteChannel (∀ i : Fin d, X i) (∀ i : Fin d, Y i))
     (P : OrderedRelayPartition d) (Rhat : relayNodes d → ℝ) {R : ℝ} (hR0 : 0 ≤ R)
     (hcov : ∀ i : relayNodes d, relayCondMI (cfJointPMF hd pX1 pX pYhat W) i < Rhat i)
@@ -92,7 +97,7 @@ theorem yassaee_aref_ordered_partition_cf_achievable_max
   have havg := yassaee_aref_ordered_partition_cf_achievable hd pX1 pX pYhat W P Rhat
     (R := (R + I) / 2) (by linarith) hcov hdec (by linarith)
   have hne0 : Nonempty (X (sourceNode d hd)) := ⟨pX1.support_nonempty.some⟩
-  have hneR : ∀ i : relayNodes d, Nonempty (X i.1) := fun i ↦ ⟨(pX i).support_nonempty.some⟩
+  have hneR : ∀ i : relayNodes d, Nonempty (X i.val) := fun i ↦ ⟨(pX i).support_nonempty.some⟩
   exact @IsAchievableRelayAvgRate.isAchievableRelayMaxRate_of_lt d hd X Y _ _ hne0 hneR W R
     ((R + I) / 2) havg hR0 (by linarith)
 
@@ -117,7 +122,7 @@ private lemma relayNodes_three : relayNodes 3 = {(1 : Fin 3)} := by
   ext i; fin_cases i <;> simp
 
 private lemma relayNodes_three_eq_single (r : relayNodes 3) : r = ⟨(1 : Fin 3), by simp⟩ :=
-  Subtype.ext (Finset.mem_singleton.mp (relayNodes_three ▸ r.2))
+  Subtype.ext (Finset.mem_singleton.mp (relayNodes_three ▸ r.property))
 
 private lemma subset_relayNodes_three_eq_of_nonempty {S : Finset (Fin 3)}
     (hS : S ⊆ relayNodes 3) (hne : S.Nonempty) : S = relayNodes 3 := by
@@ -145,64 +150,64 @@ private lemma pmf_pi_map_eval {ι : Type*} [Fintype ι] {α : ι → Type*}
     (PMF.pi f).map (fun yhat : ∀ j, α j ↦ yhat i) = f i := by
   classical
   ext u
-  let e₀ : (∀ j : {j : ι // j = i}, α j.1) ≃ α i :=
-    { toFun := fun g ↦ g ⟨i, rfl⟩, invFun := fun a j ↦ castCoordEquiv α j.2.symm a
+  let e₀ : (∀ j : {j : ι // j = i}, α j.val) ≃ α i :=
+    { toFun := fun g ↦ g ⟨i, rfl⟩, invFun := fun a j ↦ castCoordEquiv α j.property.symm a
       left_inv := fun g ↦ by ext ⟨j, rfl⟩; rfl
       right_inv := fun _ ↦ rfl }
-  let e : (∀ j : ι, α j) ≃ α i × (∀ j : {j : ι // j ≠ i}, α j.1) :=
+  let e : (∀ j : ι, α j) ≃ α i × (∀ j : {j : ι // j ≠ i}, α j.val) :=
     (piSubtypeSplitEquiv (α := α) (fun j ↦ j = i)).trans (Equiv.prodCongrLeft fun _ ↦ e₀)
-  have he_at (a : α i) (rest : ∀ j : {j : ι // j ≠ i}, α j.1) : e.symm (a, rest) i = a := by
+  have he_at (a : α i) (rest : ∀ j : {j : ι // j ≠ i}, α j.val) : e.symm (a, rest) i = a := by
     change (piSubtypeSplitEquiv (α := α) (fun j ↦ j = i)).symm (e₀.symm a, rest) i = a
     rw [piSubtypeSplitEquiv_symm_apply_pos (fun j ↦ j = i) (e₀.symm a, rest) rfl]; rfl
-  have he_ne (a : α i) (rest : ∀ j : {j : ι // j ≠ i}, α j.1) {j : ι} (hj : j ≠ i) :
+  have he_ne (a : α i) (rest : ∀ j : {j : ι // j ≠ i}, α j.val) {j : ι} (hj : j ≠ i) :
       e.symm (a, rest) j = rest ⟨j, hj⟩ :=
     piSubtypeSplitEquiv_symm_apply_neg (fun j ↦ j = i) (e₀.symm a, rest) hj
-  have hpi (a : α i) (rest : ∀ j : {j : ι // j ≠ i}, α j.1) :
-      PMF.pi f (e.symm (a, rest)) = f i a * PMF.pi (fun j : {j : ι // j ≠ i} ↦ f j.1) rest := by
+  have hpi (a : α i) (rest : ∀ j : {j : ι // j ≠ i}, α j.val) :
+      PMF.pi f (e.symm (a, rest)) = f i a * PMF.pi (fun j : {j : ι // j ≠ i} ↦ f j.val) rest := by
     rw [PMF.pi_apply, PMF.pi_apply,
       ← Finset.mul_prod_erase Finset.univ (fun j ↦ f j (e.symm (a, rest) j)) (Finset.mem_univ i),
       he_at]
     congr 1; rw [← Finset.prod_coe_sort (Finset.univ.erase i)]
     exact Fintype.prod_equiv
-      { toFun := fun j ↦ ⟨j.1, (Finset.mem_erase.mp j.2).1⟩
-        invFun := fun j ↦ ⟨j.1, Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩⟩
+      { toFun := fun j ↦ ⟨j.val, (Finset.mem_erase.mp j.property).1⟩
+        invFun := fun j ↦ ⟨j.val, Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ _⟩⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl } _ _
-      fun j ↦ congrArg (f j.1) (he_ne a rest (Finset.mem_erase.mp j.2).1)
+      fun j ↦ congrArg (f j.val) (he_ne a rest (Finset.mem_erase.mp j.property).1)
   rw [PMF.map_apply, ← e.symm.tsum_eq, tsum_prod']
   simp_rw [he_at]; rw [tsum_eq_single u]
   · simp only [↓reduceIte]; simp_rw [hpi, ENNReal.tsum_mul_left, PMF.tsum_coe, mul_one]
   · intro a ha
-    have hz : ∀ rest : ∀ j : {j : ι // j ≠ i}, α j.1,
+    have hz : ∀ rest : ∀ j : {j : ι // j ≠ i}, α j.val,
         (if u = a then PMF.pi f (e.symm (a, rest)) else 0) = 0 := fun _ ↦
       ite_eq_right_iff.mpr fun h ↦ False.elim (ha h.symm)
     simp_rw [hz, tsum_zero]
 
 private lemma cfJointPMF_map_yhat_coord {d : ℕ} (hd : 3 ≤ d) {X Y Yhat : Fin d → Type*}
     [Unique (X (destNode d hd))]
-    (pX1 : PMF (X (sourceNode d hd))) (pX : ∀ i : relayNodes d, PMF (X i.1))
-    (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.1 × Y i.1) (Yhat i.1))
+    (pX1 : PMF (X (sourceNode d hd))) (pX : ∀ i : relayNodes d, PMF (X i.val))
+    (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.val × Y i.val) (Yhat i.val))
     (W : DiscreteChannel (∀ i : Fin d, X i) (∀ i : Fin d, Y i))
     (i : relayNodes d) {β : Type*} (g : (∀ k : Fin d, X k) × (∀ k : Fin d, Y k) → β)
-    (u : Yhat i.1) (v : β) (z : X i.1 × Y i.1) :
+    (u : Yhat i.val) (v : β) (z : X i.val × Y i.val) :
     ((cfJointPMF hd pX1 pX pYhat W).map
-      fun ω ↦ (ω.2.2 i, g (ω.1, ω.2.1), (ω.1 i.1, ω.2.1 i.1))) (u, v, z) =
+      fun ω ↦ (ω.2.2 i, g (ω.1, ω.2.1), (ω.1 i.val, ω.2.1 i.val))) (u, v, z) =
     pYhat i z u * ((cfJointPMF hd pX1 pX pYhat W).map
-      fun ω ↦ (g (ω.1, ω.2.1), (ω.1 i.1, ω.2.1 i.1))) (v, z) := by
+      fun ω ↦ (g (ω.1, ω.2.1), (ω.1 i.val, ω.2.1 i.val))) (v, z) := by
   classical
   have hbind : (cfJointPMF hd pX1 pX pYhat W).map
-      (fun ω ↦ (ω.2.2 i, g (ω.1, ω.2.1), (ω.1 i.1, ω.2.1 i.1))) =
+      (fun ω ↦ (ω.2.2 i, g (ω.1, ω.2.1), (ω.1 i.val, ω.2.1 i.val))) =
       (channelJointPMF (cfInputPMF hd pX1 pX) W).bind fun xy ↦
-        (pYhat i (xy.1 i.1, xy.2 i.1)).map fun u' ↦ (u', g xy, (xy.1 i.1, xy.2 i.1)) := by
+        (pYhat i (xy.1 i.val, xy.2 i.val)).map fun u' ↦ (u', g xy, (xy.1 i.val, xy.2 i.val)) := by
     rw [cfJointPMF_def, PMF.map_bind]; congr 1; funext xy
-    rw [PMF.map_comp, ← pmf_pi_map_eval (fun j ↦ pYhat j (xy.1 j.1, xy.2 j.1)) i, PMF.map_comp]
+    rw [PMF.map_comp, ← pmf_pi_map_eval (fun j ↦ pYhat j (xy.1 j.val, xy.2 j.val)) i, PMF.map_comp]
     rfl
   have hxy_map : (cfJointPMF hd pX1 pX pYhat W).map
-      (fun ω ↦ (g (ω.1, ω.2.1), (ω.1 i.1, ω.2.1 i.1))) =
-      (channelJointPMF (cfInputPMF hd pX1 pX) W).map fun xy ↦ (g xy, (xy.1 i.1, xy.2 i.1)) := by
+      (fun ω ↦ (g (ω.1, ω.2.1), (ω.1 i.val, ω.2.1 i.val))) =
+      (channelJointPMF (cfInputPMF hd pX1 pX) W).map fun xy ↦ (g xy, (xy.1 i.val, xy.2 i.val)) := by
     rw [← cfJointPMF_map_xy hd pX1 pX pYhat W, PMF.map_comp]; rfl
   rw [hbind, hxy_map, PMF.bind_apply, PMF.map_apply, ← ENNReal.tsum_mul_left]
   refine tsum_congr fun xy ↦ ?_
-  by_cases hvz : (v, z) = (g xy, (xy.1 i.1, xy.2 i.1))
+  by_cases hvz : (v, z) = (g xy, (xy.1 i.val, xy.2 i.val))
   · obtain ⟨rfl, hz⟩ := Prod.mk.inj hvz
     rw [← hz]; simp only [↓reduceIte]; rw [PMF.map_apply, tsum_eq_single u]
     · simp only [↓reduceIte, mul_comm]
@@ -214,38 +219,38 @@ private lemma cfJointPMF_map_yhat_coord {d : ℕ} (hd : 3 ≤ d) {X Y Yhat : Fin
 private lemma condMutualInfoRVBits_yhat_coord_eq_zero {d : ℕ} (hd : 3 ≤ d)
     {X Y Yhat : Fin d → Type*} [∀ k, Fintype (X k)] [∀ k, Fintype (Y k)] [∀ k, Fintype (Yhat k)]
     [Unique (X (destNode d hd))]
-    (pX1 : PMF (X (sourceNode d hd))) (pX : ∀ i : relayNodes d, PMF (X i.1))
-    (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.1 × Y i.1) (Yhat i.1))
+    (pX1 : PMF (X (sourceNode d hd))) (pX : ∀ i : relayNodes d, PMF (X i.val))
+    (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.val × Y i.val) (Yhat i.val))
     (W : DiscreteChannel (∀ i : Fin d, X i) (∀ i : Fin d, Y i))
     (i : relayNodes d) {β : Type*} [Fintype β]
     (g : (∀ k : Fin d, X k) × (∀ k : Fin d, Y k) → β) :
     condMutualInfoRVBits (cfJointPMF hd pX1 pX pYhat W)
-      (fun ω ↦ ω.2.2 i) (fun ω ↦ g (ω.1, ω.2.1)) (fun ω ↦ (ω.1 i.1, ω.2.1 i.1)) = 0 := by
+      (fun ω ↦ ω.2.2 i) (fun ω ↦ g (ω.1, ω.2.1)) (fun ω ↦ (ω.1 i.val, ω.2.1 i.val)) = 0 := by
   set Q := cfJointPMF hd pX1 pX pYhat W
   rw [condMutualInfoRVBits_eq_zero_iff]; intro u v z
   have h1 := cfJointPMF_map_yhat_coord hd pX1 pX pYhat W i g u v z
   have h2 := cfJointPMF_map_yhat_coord hd pX1 pX pYhat W i (fun _ ↦ ()) u () z
-  have hU : (Q.map fun ω ↦ (ω.2.2 i, (ω.1 i.1, ω.2.1 i.1))) (u, z) =
-      (Q.map fun ω ↦ (ω.2.2 i, (), (ω.1 i.1, ω.2.1 i.1))) (u, (), z) := by
+  have hU : (Q.map fun ω ↦ (ω.2.2 i, (ω.1 i.val, ω.2.1 i.val))) (u, z) =
+      (Q.map fun ω ↦ (ω.2.2 i, (), (ω.1 i.val, ω.2.1 i.val))) (u, (), z) := by
     rw [PMF.map_apply, PMF.map_apply]; refine tsum_congr fun ω ↦ ?_
-    by_cases h : u = ω.2.2 i ∧ z = (ω.1 i.1, ω.2.1 i.1) <;> [simp [h.1, h.2]; simp [h]]
-  have hZ : (Q.map fun ω ↦ (ω.1 i.1, ω.2.1 i.1)) z =
-      (Q.map fun ω ↦ ((), (ω.1 i.1, ω.2.1 i.1))) ((), z) := by
+    by_cases h : u = ω.2.2 i ∧ z = (ω.1 i.val, ω.2.1 i.val) <;> [simp [h.1, h.2]; simp [h]]
+  have hZ : (Q.map fun ω ↦ (ω.1 i.val, ω.2.1 i.val)) z =
+      (Q.map fun ω ↦ ((), (ω.1 i.val, ω.2.1 i.val))) ((), z) := by
     rw [PMF.map_apply, PMF.map_apply]; refine tsum_congr fun ω ↦ ?_
-    by_cases h : z = (ω.1 i.1, ω.2.1 i.1) <;> simp [h]
+    by_cases h : z = (ω.1 i.val, ω.2.1 i.val) <;> simp [h]
   rw [h1, hU, h2, hZ]; ring
 
 @[instance_reducible]
 private def emptyXUnique {d : ℕ} (X : Fin d → Type*) :
-    Unique (∀ i : ↥(∅ : Finset (Fin d)), X i.1) where
-  default i := False.elim (Finset.notMem_empty _ i.2)
-  uniq _ := funext fun i ↦ False.elim (Finset.notMem_empty _ i.2)
+    Unique (∀ i : ↥(∅ : Finset (Fin d)), X i.val) where
+  default i := False.elim (Finset.notMem_empty _ i.property)
+  uniq _ := funext fun i ↦ False.elim (Finset.notMem_empty _ i.property)
 
 @[instance_reducible]
 private def emptyYhatUnique {d : ℕ} (Yhat : Fin d → Type*) :
-    Unique (∀ i : {i : relayNodes d // i.1 ∈ (∅ : Finset (Fin d))}, Yhat i.1.1) where
-  default i := False.elim (Finset.notMem_empty _ i.2)
-  uniq _ := funext fun i ↦ False.elim (Finset.notMem_empty _ i.2)
+    Unique (∀ i : {i : relayNodes d // i.val ∈ (∅ : Finset (Fin d))}, Yhat i.val.val) where
+  default i := False.elim (Finset.notMem_empty _ i.property)
+  uniq _ := funext fun i ↦ False.elim (Finset.notMem_empty _ i.property)
 
 private lemma activeSet_zero_three (P : OrderedRelayPartition 3) :
     P.activeSet (relayNodes 3) 0 = {(1 : Fin 3)} := by
@@ -266,7 +271,7 @@ private lemma condSet_zero_three (P : OrderedRelayPartition 3) :
 
 private lemma stageCondEntropy_singleRelay_zero
     {X Y Yhat : Fin 3 → Type*} [∀ i, Fintype (X i)] [∀ i, Fintype (Y i)] [∀ i, Fintype (Yhat i)]
-    (Q : PMF ((∀ i : Fin 3, X i) × (∀ i : Fin 3, Y i) × (∀ i : relayNodes 3, Yhat i.1)))
+    (Q : PMF ((∀ i : Fin 3, X i) × (∀ i : Fin 3, Y i) × (∀ i : relayNodes 3, Yhat i.val)))
     (P : OrderedRelayPartition 3) :
     stageCondEntropy P.three_le Q (P.activeSet (relayNodes 3)) (P.condSet (relayNodes 3)) 0 =
       condEntropyRVBits Q (fun ω ↦ ω.1 (1 : Fin 3)) (fun ω ↦ ω.2.1 (2 : Fin 3)) := by
@@ -294,7 +299,7 @@ private lemma stageCondEntropy_singleRelay_zero
 
 private lemma stageCondEntropy_singleRelay_one
     {X Y Yhat : Fin 3 → Type*} [∀ i, Fintype (X i)] [∀ i, Fintype (Y i)] [∀ i, Fintype (Yhat i)]
-    (Q : PMF ((∀ i : Fin 3, X i) × (∀ i : Fin 3, Y i) × (∀ i : relayNodes 3, Yhat i.1)))
+    (Q : PMF ((∀ i : Fin 3, X i) × (∀ i : Fin 3, Y i) × (∀ i : relayNodes 3, Yhat i.val)))
     (P : OrderedRelayPartition 3) :
     stageCondEntropy P.three_le Q (P.activeSet (relayNodes 3)) (P.condSet (relayNodes 3)) 1 =
       condEntropyRVBits Q (fun ω ↦ ω.2.2 ⟨(1 : Fin 3), by simp⟩)
@@ -329,7 +334,7 @@ private lemma stageCondEntropy_singleRelay_one
 
 private lemma singleRelay_source_mi_eq (hd : 3 ≤ 3)
     {X Y Yhat : Fin 3 → Type*} [∀ i, Fintype (X i)] [∀ i, Fintype (Y i)] [∀ i, Fintype (Yhat i)]
-    (Q : PMF ((∀ i : Fin 3, X i) × (∀ i : Fin 3, Y i) × (∀ i : relayNodes 3, Yhat i.1))) :
+    (Q : PMF ((∀ i : Fin 3, X i) × (∀ i : Fin 3, Y i) × (∀ i : relayNodes 3, Yhat i.val))) :
     condMutualInfoRVBits Q (fun ω ↦ ω.1 (sourceNode 3 hd))
       (fun ω ↦ (yhatSubRV (relayNodes 3) ω, yDestRV hd ω)) (xSubRV (relayNodes 3)) =
     condMutualInfoRVBits Q (fun ω ↦ ω.1 (0 : Fin 3))
@@ -340,14 +345,14 @@ private lemma singleRelay_source_mi_eq (hd : 3 ≤ 3)
   let eSnd := Equiv.prodCongr eYh (castCoordEquiv Y (destNode_three_eq hd))
   let eCond := (piFinsetCongr (α := X) relayNodes_three).trans
     (piFinsetSingletonEquiv (α := X) (1 : Fin 3))
-  have hL : (fun ω : (∀ i : Fin 3, X i) × (∀ i : Fin 3, Y i) × (∀ i : relayNodes 3, Yhat i.1) ↦
+  have hL : (fun ω : (∀ i : Fin 3, X i) × (∀ i : Fin 3, Y i) × (∀ i : relayNodes 3, Yhat i.val) ↦
       ω.1 (0 : Fin 3)) = eX0 ∘ (fun ω ↦ ω.1 (sourceNode 3 hd)) :=
     funext fun ω ↦ (castCoordEquiv_apply X (sourceNode_three_eq hd) ω.1).symm
-  have hM : (fun ω : (∀ i : Fin 3, X i) × (∀ i : Fin 3, Y i) × (∀ i : relayNodes 3, Yhat i.1) ↦
+  have hM : (fun ω : (∀ i : Fin 3, X i) × (∀ i : Fin 3, Y i) × (∀ i : relayNodes 3, Yhat i.val) ↦
       (ω.2.2 ⟨(1 : Fin 3), h1rel⟩, ω.2.1 (2 : Fin 3))) =
       eSnd ∘ (fun ω ↦ (yhatSubRV (relayNodes 3) ω, yDestRV hd ω)) := by
     funext ω; simp [eSnd, eYh, castCoordEquiv_apply]
-  have hR : (fun ω : (∀ i : Fin 3, X i) × (∀ i : Fin 3, Y i) × (∀ i : relayNodes 3, Yhat i.1) ↦
+  have hR : (fun ω : (∀ i : Fin 3, X i) × (∀ i : Fin 3, Y i) × (∀ i : relayNodes 3, Yhat i.val) ↦
       ω.1 (1 : Fin 3)) = eCond ∘ xSubRV (relayNodes 3) := by funext ω; simp [eCond]
   rw [hL, hM, hR, condMutualInfoRVBits_comp_equiv_left, condMutualInfoRVBits_comp_equiv_snd,
     condMutualInfoRVBits_comp_equiv_right]
@@ -360,8 +365,8 @@ destination) and any ordered relay partition `P : OrderedRelayPartition 3`, the 
 theorem orderedPartitionRateBound_singleRelay_sub_relayCondMI (hd : 3 ≤ 3 := by omega)
     {X Y Yhat : Fin 3 → Type*}
     [∀ i, Fintype (X i)] [∀ i, Fintype (Y i)] [∀ i, Fintype (Yhat i)] [Unique (X (destNode 3 hd))]
-    (pX1 : PMF (X (sourceNode 3 hd))) (pX : ∀ i : relayNodes 3, PMF (X i.1))
-    (pYhat : ∀ i : relayNodes 3, DiscreteChannel (X i.1 × Y i.1) (Yhat i.1))
+    (pX1 : PMF (X (sourceNode 3 hd))) (pX : ∀ i : relayNodes 3, PMF (X i.val))
+    (pYhat : ∀ i : relayNodes 3, DiscreteChannel (X i.val × Y i.val) (Yhat i.val))
     (W : DiscreteChannel (∀ i : Fin 3, X i) (∀ i : Fin 3, Y i))
     (P : OrderedRelayPartition 3) :
     orderedPartitionRateBound (cfJointPMF hd pX1 pX pYhat W) P (relayNodes 3) -
@@ -377,7 +382,7 @@ theorem orderedPartitionRateBound_singleRelay_sub_relayCondMI (hd : 3 ≤ 3 := b
       entropyRVBits Q (fun ω ↦ ω.1 (1 : Fin 3)) +
         condEntropyRVBits Q (fun ω ↦ ω.2.2 r₂) (fun ω ↦ ω.1 (1 : Fin 3)) := by
     rw [sumNodeJointEntropyBits_def, Fintype.sum_eq_single r₂]
-    · simp [r₂.2, nodeJointEntropyBits_def, entropyRVBits_prod_eq_left]; rfl
+    · simp [r₂.property, nodeJointEntropyBits_def, entropyRVBits_prod_eq_left]; rfl
     · intro j hj; exact False.elim (hj (relayNodes_three_eq_single j))
   have hIcc01 : Finset.Icc (0 : ℤ) (P.numStages : ℤ) = {0, 1} := by
     rw [P.numStages_eq_one_three]
@@ -427,8 +432,8 @@ Transactions on Information Theory* 25 (1979), no. 5, pp. 572–584, Theorem 6
 theorem cover_el_gamal_single_relay_cf_achievable (hd : 3 ≤ 3 := by omega)
     {X Y Yhat : Fin 3 → Type*}
     [∀ i, Fintype (X i)] [∀ i, Fintype (Y i)] [∀ i, Fintype (Yhat i)] [Unique (X (destNode 3 hd))]
-    (pX1 : PMF (X (sourceNode 3 hd))) (pX : ∀ i : relayNodes 3, PMF (X i.1))
-    (pYhat : ∀ i : relayNodes 3, DiscreteChannel (X i.1 × Y i.1) (Yhat i.1))
+    (pX1 : PMF (X (sourceNode 3 hd))) (pX : ∀ i : relayNodes 3, PMF (X i.val))
+    (pYhat : ∀ i : relayNodes 3, DiscreteChannel (X i.val × Y i.val) (Yhat i.val))
     (W : DiscreteChannel (∀ i : Fin 3, X i) (∀ i : Fin 3, Y i)) {R : ℝ} (hR0 : 0 ≤ R)
     (hlink : condMutualInfoRVBits (cfJointPMF hd pX1 pX pYhat W)
         (fun ω ↦ ω.2.2 ⟨(1 : Fin 3), by simp⟩) (fun ω ↦ ω.2.1 (1 : Fin 3))
@@ -471,8 +476,8 @@ theorem cf_achievable_of_subsingleton_yhat
     {d : ℕ} (hd : 3 ≤ d) {X Y Yhat : Fin d → Type*}
     [∀ i, Fintype (X i)] [∀ i, Fintype (Y i)] [∀ i, Fintype (Yhat i)]
     [∀ i, Subsingleton (Yhat i)] [Unique (X (destNode d hd))]
-    (pX1 : PMF (X (sourceNode d hd))) (pX : ∀ i : relayNodes d, PMF (X i.1))
-    (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.1 × Y i.1) (Yhat i.1))
+    (pX1 : PMF (X (sourceNode d hd))) (pX : ∀ i : relayNodes d, PMF (X i.val))
+    (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.val × Y i.val) (Yhat i.val))
     (W : DiscreteChannel (∀ i : Fin d, X i) (∀ i : Fin d, Y i)) {R : ℝ} (hR0 : 0 ≤ R)
     (hR : R < condMutualInfoRVBits (cfJointPMF hd pX1 pX pYhat W)
       (fun ω ↦ ω.1 (sourceNode d hd))
@@ -515,7 +520,7 @@ private lemma condEntropyRVBits_eq_zero_of_support_eq {Ω α β : Type*} [Fintyp
 private lemma cfInputPMF_uniform_three (hd : 3 ≤ 3) :
     let _ := instUniqueThreeNodeDest hd
     let pX1 : PMF (threeNodeInput (sourceNode 3 hd)) := PMF.uniformFintype _
-    let pX : ∀ i : relayNodes 3, PMF (threeNodeInput i.1) := fun _ ↦ PMF.uniformFintype _
+    let pX : ∀ i : relayNodes 3, PMF (threeNodeInput i.val) := fun _ ↦ PMF.uniformFintype _
     ((cfInputPMF hd pX1 pX).map (fun x ↦ x (0 : Fin 3)) = PMF.uniformFintype (Fin 2)) ∧
     ((cfInputPMF hd pX1 pX).map (fun x ↦ x (1 : Fin 3)) = PMF.uniformFintype (Fin 2)) ∧
     (∀ b₀ b₁ : Fin 2,
@@ -524,7 +529,7 @@ private lemma cfInputPMF_uniform_three (hd : 3 ≤ 3) :
   classical
   let _ := instUniqueThreeNodeDest hd
   let pX1 : PMF (threeNodeInput (sourceNode 3 hd)) := PMF.uniformFintype _
-  let pX : ∀ i : relayNodes 3, PMF (threeNodeInput i.1) := fun _ ↦ PMF.uniformFintype _
+  let pX : ∀ i : relayNodes 3, PMF (threeNodeInput i.val) := fun _ ↦ PMF.uniformFintype _
   let r₂ : relayNodes 3 := ⟨(1 : Fin 3), by simp⟩
   let eX : (∀ i : Fin 3, threeNodeInput i) ≃ Fin 2 × Fin 2 :=
     { toFun := fun x ↦ (x 0, x 1)
@@ -541,7 +546,7 @@ private lemma cfInputPMF_uniform_three (hd : 3 ≤ 3) :
     rw [cfInputPMF_apply, Fintype.prod_eq_single r₂
         (fun j hj ↦ False.elim (hj (relayNodes_three_eq_single j))), hp0]
     simp only [pX, PMF.uniformFintype_apply]
-    have hcard1 : Fintype.card (threeNodeInput r₂.1) = 2 := by simp [r₂, threeNodeInput]
+    have hcard1 : Fintype.card (threeNodeInput r₂.val) = 2 := by simp [r₂, threeNodeInput]
     rw [hcard1]; simp
   have hjoint (b₀ b₁ : Fin 2) :
       ((cfInputPMF hd pX1 pX).map (fun x ↦ (x (0 : Fin 3), x (1 : Fin 3)))) (b₀, b₁) =
@@ -584,8 +589,8 @@ theorem exists_sharpness_drop_source_rate (hd : 3 ≤ 3 := by omega) :
       (_ : ∀ i, Fintype (X i)) (_ : ∀ i, Fintype (Y i)) (_ : ∀ i, Fintype (Yhat i))
       (_ : Unique (X (destNode 3 hd)))
       (pX1 : PMF (X (sourceNode 3 hd)))
-      (pX : ∀ i : relayNodes 3, PMF (X i.1))
-      (pYhat : ∀ i : relayNodes 3, DiscreteChannel (X i.1 × Y i.1) (Yhat i.1))
+      (pX : ∀ i : relayNodes 3, PMF (X i.val))
+      (pYhat : ∀ i : relayNodes 3, DiscreteChannel (X i.val × Y i.val) (Yhat i.val))
       (W : DiscreteChannel (∀ i : Fin 3, X i) (∀ i : Fin 3, Y i))
       (P : OrderedRelayPartition 3) (Rhat : relayNodes 3 → ℝ) (R : ℝ),
       0 ≤ R ∧
@@ -597,8 +602,8 @@ theorem exists_sharpness_drop_source_rate (hd : 3 ≤ 3 := by omega) :
   let A : Fin 3 → Type := fun _ ↦ Fin 2
   let r₂ : relayNodes 3 := ⟨(1 : Fin 3), by simp⟩
   let pX1 : PMF (threeNodeInput (sourceNode 3 hd)) := PMF.uniformFintype _
-  let pX : ∀ i : relayNodes 3, PMF (threeNodeInput i.1) := fun _ ↦ PMF.uniformFintype _
-  let pYhat : ∀ i : relayNodes 3, DiscreteChannel (threeNodeInput i.1 × A i.1) (A i.1) :=
+  let pX : ∀ i : relayNodes 3, PMF (threeNodeInput i.val) := fun _ ↦ PMF.uniformFintype _
+  let pYhat : ∀ i : relayNodes 3, DiscreteChannel (threeNodeInput i.val × A i.val) (A i.val) :=
     fun _ xy ↦ PMF.pure xy.2
   let W : DiscreteChannel (∀ i : Fin 3, threeNodeInput i) (∀ i : Fin 3, A i) :=
     fun x ↦ PMF.pure (fun _ ↦ x (1 : Fin 3))
@@ -607,17 +612,17 @@ theorem exists_sharpness_drop_source_rate (hd : 3 ≤ 3 := by omega) :
   have hQ_x1 : Q.map (fun ω ↦ ω.1 (1 : Fin 3)) = PMF.uniformFintype (Fin 2) := by
     rw [← (cfInputPMF_uniform_three hd).2.1, ← cfJointPMF_map_x hd pX1 pX pYhat W, PMF.map_comp]
     rfl
-  have hsupp_y : ∀ ω, Q ω ≠ 0 → ω.2.1 = fun _ ↦ ω.1 r₂.1 := by
+  have hsupp_y : ∀ ω, Q ω ≠ 0 → ω.2.1 = fun _ ↦ ω.1 r₂.val := by
     rintro ⟨x, y, yhat⟩ hne; rw [cfJointPMF_apply] at hne
     have hW : W x y ≠ 0 := fun h0 ↦ hne (by simp [h0])
     by_contra hy; exact hW (by simp [W, hy, r₂])
   have hrel0 : relayCondMI Q r₂ = 0 := by
     apply le_antisymm _ (relayCondMI_nonneg Q r₂)
     rw [relayCondMI_def, condMutualInfoRVBits_comm, condMutualInfoRVBits_eq_cond_sub,
-      condEntropyRVBits_eq_zero_of_support_eq Q (fun ω ↦ ω.2.1 r₂.1) (fun ω ↦ ω.1 r₂.1) id
-        (fun ω hω ↦ congrFun (hsupp_y ω hω) r₂.1)]
-    linarith [condEntropyRVBits_nonneg Q (fun ω ↦ ω.2.1 r₂.1)
-      (fun ω ↦ (ω.2.2 r₂, ω.1 r₂.1))]
+      condEntropyRVBits_eq_zero_of_support_eq Q (fun ω ↦ ω.2.1 r₂.val) (fun ω ↦ ω.1 r₂.val) id
+        (fun ω hω ↦ congrFun (hsupp_y ω hω) r₂.val)]
+    linarith [condEntropyRVBits_nonneg Q (fun ω ↦ ω.2.1 r₂.val)
+      (fun ω ↦ (ω.2.2 r₂, ω.1 r₂.val))]
   have hcond_link0 : condMutualInfoRVBits Q (fun ω ↦ ω.2.2 r₂) (fun ω ↦ ω.2.1 (1 : Fin 3))
       (fun ω ↦ (ω.1 (1 : Fin 3), ω.2.1 (2 : Fin 3))) = 0 := by
     apply le_antisymm _ (condMutualInfoRVBits_nonneg _ _ _ _)
@@ -645,7 +650,7 @@ theorem exists_sharpness_drop_source_rate (hd : 3 ≤ 3 := by omega) :
   · rw [mem_orderedPartitionRateRegion_iff]; intro S hS hne
     rw [subset_relayNodes_three_eq_of_nonempty hS hne, hbound, rateSum_def,
       Fintype.sum_eq_single r₂ (fun j hj ↦ False.elim (hj (relayNodes_three_eq_single j)))]
-    simp only [r₂.2, ↓reduceIte]; norm_num
+    simp only [r₂.property, ↓reduceIte]; norm_num
   · refine not_isAchievableRelayAvgRate_of_source_indep (fun x x' hxx' ↦ ?_) (by norm_num)
     have h10 : (1 : Fin 3) ≠ sourceNode 3 hd := by rw [sourceNode_three_eq hd]; decide
     simp only [W, hxx' 1 h10]
@@ -660,8 +665,8 @@ theorem exists_sharpness_drop_partition_region (hd : 3 ≤ 3 := by omega) :
       (_ : ∀ i, Fintype (X i)) (_ : ∀ i, Fintype (Y i)) (_ : ∀ i, Fintype (Yhat i))
       (_ : Unique (X (destNode 3 hd)))
       (pX1 : PMF (X (sourceNode 3 hd)))
-      (pX : ∀ i : relayNodes 3, PMF (X i.1))
-      (pYhat : ∀ i : relayNodes 3, DiscreteChannel (X i.1 × Y i.1) (Yhat i.1))
+      (pX : ∀ i : relayNodes 3, PMF (X i.val))
+      (pYhat : ∀ i : relayNodes 3, DiscreteChannel (X i.val × Y i.val) (Yhat i.val))
       (W : DiscreteChannel (∀ i : Fin 3, X i) (∀ i : Fin 3, Y i))
       (Rhat : relayNodes 3 → ℝ) (R : ℝ),
       0 ≤ R ∧
@@ -676,8 +681,8 @@ theorem exists_sharpness_drop_partition_region (hd : 3 ≤ 3 := by omega) :
   let A : Fin 3 → Type := fun _ ↦ Fin 2
   let r₂ : relayNodes 3 := ⟨(1 : Fin 3), by simp⟩
   let pX1 : PMF (threeNodeInput (sourceNode 3 hd)) := PMF.uniformFintype _
-  let pX : ∀ i : relayNodes 3, PMF (threeNodeInput i.1) := fun _ ↦ PMF.uniformFintype _
-  let pYhat : ∀ i : relayNodes 3, DiscreteChannel (threeNodeInput i.1 × A i.1) (A i.1) :=
+  let pX : ∀ i : relayNodes 3, PMF (threeNodeInput i.val) := fun _ ↦ PMF.uniformFintype _
+  let pYhat : ∀ i : relayNodes 3, DiscreteChannel (threeNodeInput i.val × A i.val) (A i.val) :=
     fun _ xy ↦ PMF.pure xy.2
   let W : DiscreteChannel (∀ i : Fin 3, threeNodeInput i) (∀ i : Fin 3, A i) :=
     fun x ↦ PMF.pure (fun i ↦ if i = (1 : Fin 3) then x (0 : Fin 3) else 0)
@@ -699,7 +704,7 @@ theorem exists_sharpness_drop_partition_region (hd : 3 ≤ 3 := by omega) :
     have hW : W x y ≠ 0 := fun h0 ↦ hne (by simp [h0])
     have hy : y = fun i ↦ if i = (1 : Fin 3) then x (0 : Fin 3) else 0 := by
       by_contra hy'; exact hW (by simp [W, hy'])
-    have hprod : (∏ i : relayNodes 3, pYhat i (x i.1, y i.1) (yhat i)) =
+    have hprod : (∏ i : relayNodes 3, pYhat i (x i.val, y i.val) (yhat i)) =
         pYhat r₂ (x 1, y 1) (yhat r₂) :=
       Fintype.prod_eq_single r₂ (fun j hj ↦ False.elim (hj (relayNodes_three_eq_single j)))
     rw [hprod] at hne
@@ -717,9 +722,9 @@ theorem exists_sharpness_drop_partition_region (hd : 3 ≤ 3 := by omega) :
   have hcov_le : ∀ i : relayNodes 3, relayCondMI Q i ≤ 1 := fun i ↦ by
     rw [relayCondMI_def, condMutualInfoRVBits_eq_cond_sub]
     have hle := (condEntropyRVBits_le_entropyRVBits Q (fun ω ↦ ω.2.2 i)
-      (fun ω ↦ ω.1 i.1)).trans (entropyRVBits_le_logb_card Q (fun ω ↦ ω.2.2 i))
-    have hcard : Real.logb 2 (Fintype.card (A i.1)) = 1 := by dsimp [A]; simp
-    linarith [condEntropyRVBits_nonneg Q (fun ω ↦ ω.2.2 i) (fun ω ↦ (ω.2.1 i.1, ω.1 i.1))]
+      (fun ω ↦ ω.1 i.val)).trans (entropyRVBits_le_logb_card Q (fun ω ↦ ω.2.2 i))
+    have hcard : Real.logb 2 (Fintype.card (A i.val)) = 1 := by dsimp [A]; simp
+    linarith [condEntropyRVBits_nonneg Q (fun ω ↦ ω.2.2 i) (fun ω ↦ (ω.2.1 i.val, ω.1 i.val))]
   refine ⟨threeNodeInput, A, A, inferInstance, inferInstance, inferInstance, inferInstance,
     pX1, pX, pYhat, W, fun _ ↦ 2, 1 / 2, by norm_num,
     fun i ↦ (hcov_le i).trans_lt (by norm_num), ?_, ?_⟩

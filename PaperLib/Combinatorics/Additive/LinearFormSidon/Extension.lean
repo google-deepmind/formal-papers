@@ -65,6 +65,8 @@ property $N$ (`PaperLib.Finset.HasPropertyN`) over `ℤ`, each pair `J₁ ≠ J�
   `doi:10.1016/j.jnt.2021.11.011`.
 * C. Sándor, Q.-H. Yang, and G.-L. Zhou, *On Sidon sets for linear forms*, J. Number Theory
   244 (2023), 266–284 (`arXiv:2112.11906`).
+* Csaba Sándor, Quan-Hui Yang, Jun-Yu Zhou, *Note on a problem of Nathanson related to the
+  $\varphi$-Sidon set*, arXiv:2111.15485 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -144,7 +146,7 @@ theorem linearFormContractImage_empty (c : ι → R) (A : Set V) :
   · rintro ⟨x, _, rfl⟩
     exact PaperLib.Finset.linearFormEval_isEmpty (PaperLib.Finset.contractCoeff c ∅) x
   · rintro rfl
-    exact ⟨0, fun j ↦ (_root_.Finset.notMem_empty j.1 j.2).elim,
+    exact ⟨0, fun j ↦ (_root_.Finset.notMem_empty j.val j.property).elim,
       PaperLib.Finset.linearFormEval_isEmpty (PaperLib.Finset.contractCoeff c ∅) 0⟩
 
 /-- Over a `Fintype` index set `ι`, contracting along `Finset.univ` recovers
@@ -161,7 +163,7 @@ theorem linearFormContractImage_univ [Fintype ι] (c : ι → R) (A : Set V) :
     exact (PaperLib.Finset.linearFormEval_contractCoeff_comp c _root_.Finset.univ
       (fun i ↦ x ⟨i, _root_.Finset.mem_univ i⟩)).symm
   · rintro ⟨x, hx, rfl⟩
-    exact ⟨fun j ↦ x j.1, fun j ↦ hx j.1,
+    exact ⟨fun j ↦ x j.val, fun j ↦ hx j.val,
       PaperLib.Finset.linearFormEval_contractCoeff_comp c _ x⟩
 
 end ContractImage
@@ -180,7 +182,7 @@ private theorem linearFormEval_dite_mem [DecidableEq ι] (c : ι → R) (J : Fin
       PaperLib.Finset.linearFormEval (PaperLib.Finset.contractCoeff c J) x := by
     rw [PaperLib.Finset.linearFormEval_def, ← _root_.Finset.sum_attach J]
     refine _root_.Finset.sum_congr rfl fun j _ ↦ ?_
-    simp [j.2, PaperLib.Finset.contractCoeff_apply]
+    simp [j.property, PaperLib.Finset.contractCoeff_apply]
   have hJc : ∑ i ∈ Jᶜ, c i • (if hi : i ∈ J then x ⟨i, hi⟩ else b) =
       (∑ j ∈ Jᶜ, c j) • b := by
     rw [_root_.Finset.sum_smul]
@@ -197,7 +199,7 @@ theorem IsLinearFormSidon.contract {c : ι → R} {A : Set V}
   rw [isLinearFormSidon_iff]
   intro x y hx hy heq
   rcases J.eq_empty_or_nonempty with rfl | ⟨i₀, hi₀⟩
-  · exact funext fun j ↦ (_root_.Finset.notMem_empty j.1 j.2).elim
+  · exact funext fun j ↦ (_root_.Finset.notMem_empty j.val j.property).elim
   · classical
     let a₀ : V := x ⟨i₀, hi₀⟩
     have ha₀ : a₀ ∈ A := hx ⟨i₀, hi₀⟩
@@ -217,7 +219,7 @@ theorem IsLinearFormSidon.contract {c : ι → R} {A : Set V}
       rw [linearFormEval_dite_mem, linearFormEval_dite_mem, heq]
     have hxy' : x' = y' := isLinearFormSidon_iff.mp hA hx' hy' heq'
     funext j
-    simpa [x', y', j.2] using congr_fun hxy' j.1
+    simpa [x', y', j.property] using congr_fun hxy' j.val
 
 end ContractSidon
 
@@ -295,8 +297,8 @@ theorem linearFormImage_insert_eq_iUnion (c : ι → R) (A : Set V) (b : V) :
     let J : Finset ι := _root_.Finset.univ.filter fun i ↦ x i ≠ b
     refine ⟨J, mem_linearFormTranslate_iff.mpr ⟨fun j : J ↦ x j, ?_, ?_⟩⟩
     · intro j
-      have hne : x j.1 ≠ b := (_root_.Finset.mem_filter.mp j.2).2
-      exact (mem_insert_iff.mp (hx j.1)).resolve_left hne
+      have hne : x j.val ≠ b := (_root_.Finset.mem_filter.mp j.property).2
+      exact (mem_insert_iff.mp (hx j.val)).resolve_left hne
     · refine (linearFormEval_split_eq_b c x b J ?_).symm
       intro i hi
       have hnot : ¬ x i ≠ b := by
@@ -366,34 +368,34 @@ theorem isLinearFormSidon_insert_of_pairwise_disjoint {c : ι → R} {A : Set V}
   intro x y hx hy heq
   let J₁ : Finset ι := _root_.Finset.univ.filter fun i ↦ x i ≠ b
   let J₂ : Finset ι := _root_.Finset.univ.filter fun i ↦ y i ≠ b
-  have hxA : ∀ j : J₁, x j.1 ∈ A := fun j ↦
-    (mem_insert_iff.mp (hx j.1)).resolve_left (_root_.Finset.mem_filter.mp j.2).2
-  have hyA : ∀ j : J₂, y j.1 ∈ A := fun j ↦
-    (mem_insert_iff.mp (hy j.1)).resolve_left (_root_.Finset.mem_filter.mp j.2).2
+  have hxA : ∀ j : J₁, x j.val ∈ A := fun j ↦
+    (mem_insert_iff.mp (hx j.val)).resolve_left (_root_.Finset.mem_filter.mp j.property).2
+  have hyA : ∀ j : J₂, y j.val ∈ A := fun j ↦
+    (mem_insert_iff.mp (hy j.val)).resolve_left (_root_.Finset.mem_filter.mp j.property).2
   have hxJc : ∀ i ∈ J₁ᶜ, x i = b := fun i hi ↦
     Classical.not_not.mp (by simpa [J₁] using _root_.Finset.mem_compl.mp hi)
   have hyJc : ∀ i ∈ J₂ᶜ, y i = b := fun i hi ↦
     Classical.not_not.mp (by simpa [J₂] using _root_.Finset.mem_compl.mp hi)
   have hv₁ : PaperLib.Finset.linearFormEval c x ∈ linearFormTranslate c J₁ A b :=
     mem_linearFormTranslate_iff.mpr
-      ⟨fun j : J₁ ↦ x j.1, hxA, (linearFormEval_split_eq_b c x b J₁ hxJc).symm⟩
+      ⟨fun j : J₁ ↦ x j.val, hxA, (linearFormEval_split_eq_b c x b J₁ hxJc).symm⟩
   have hv₂ : PaperLib.Finset.linearFormEval c x ∈ linearFormTranslate c J₂ A b := by
     rw [heq]
     exact mem_linearFormTranslate_iff.mpr
-      ⟨fun j : J₂ ↦ y j.1, hyA, (linearFormEval_split_eq_b c y b J₂ hyJc).symm⟩
+      ⟨fun j : J₂ ↦ y j.val, hyA, (linearFormEval_split_eq_b c y b J₂ hyJc).symm⟩
   have hJ_eq : J₁ = J₂ := by
     by_contra hne
     exact disjoint_left.mp (hdisj hne) hv₁ hv₂
   have heq_split :
-      PaperLib.Finset.linearFormEval (PaperLib.Finset.contractCoeff c J₁) (fun j : J₁ ↦ x j.1) +
+      PaperLib.Finset.linearFormEval (PaperLib.Finset.contractCoeff c J₁) (fun j : J₁ ↦ x j.val) +
         (∑ j ∈ J₁ᶜ, c j) • b =
-      PaperLib.Finset.linearFormEval (PaperLib.Finset.contractCoeff c J₁) (fun j : J₁ ↦ y j.1) +
+      PaperLib.Finset.linearFormEval (PaperLib.Finset.contractCoeff c J₁) (fun j : J₁ ↦ y j.val) +
         (∑ j ∈ J₁ᶜ, c j) • b := by
     have hyJc' : ∀ i ∈ J₁ᶜ, y i = b := hJ_eq ▸ hyJc
     rw [← linearFormEval_split_eq_b c x b J₁ hxJc,
       ← linearFormEval_split_eq_b c y b J₁ hyJc', heq]
-  have hyA' : ∀ j : J₁, y j.1 ∈ A := fun j ↦ hyA ⟨j.1, hJ_eq ▸ j.2⟩
-  have hsub_eq : (fun j : J₁ ↦ x j.1) = (fun j : J₁ ↦ y j.1) :=
+  have hyA' : ∀ j : J₁, y j.val ∈ A := fun j ↦ hyA ⟨j.val, hJ_eq ▸ j.property⟩
+  have hsub_eq : (fun j : J₁ ↦ x j.val) = (fun j : J₁ ↦ y j.val) :=
     isLinearFormSidon_iff.mp (hA.contract J₁) hxA hyA' (add_right_cancel heq_split)
   funext i
   by_cases hi : i ∈ J₁

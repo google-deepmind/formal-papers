@@ -69,7 +69,7 @@ private theorem closure_eq_univ_of_topologicalKrullDim_eq {Y : Type*} [Topologic
   let mapC (C : TopologicalSpace.IrreducibleCloseds Z) :
       TopologicalSpace.IrreducibleCloseds Y :=
     ⟨Subtype.val '' C.carrier,
-      C.isIrreducible.image Subtype.val continuous_subtype_val.continuousOn,
+      C.isIrreducible.image Subtype.val continuous_subtypeVal.continuousOn,
       hZc.isClosedEmbedding_subtypeVal.isClosedMap _ C.isClosed⟩
   have hmap_strict : StrictMono mapC := by
     intro C₁ C₂ hlt
@@ -264,9 +264,9 @@ private theorem finrank_stabilizerCotangent_eq_finrank_ker {K H_X H_A : Type u} 
   let toKer : (mQ.Cotangent →ₗ[K] K) →ₗ[K] LinearMap.ker (counitDerivationPullback φ hε) :=
     toKerLin.codRestrict _ hmem_toKer
   let fromKerFun (d : LinearMap.ker (counitDerivationPullback φ hε)) : mQ.Cotangent →ₗ[K] K := by
-    have hdI : ∀ a ∈ I, d.1 a = 0 := by
+    have hdI : ∀ a ∈ I, d.val a = 0 := by
       intro a ha
-      refine Submodule.span_induction ?_ (map_zero d.1)
+      refine Submodule.span_induction ?_ (map_zero d.val)
         (fun x y _ _ hx hy ↦ by rw [map_add, hx, hy, add_zero])
         (fun r x hxI hx ↦ by
           rw [smul_eq_mul, Derivation.leibniz, hx, smul_zero, zero_add]
@@ -275,30 +275,30 @@ private theorem finrank_stabilizerCotangent_eq_finrank_ker {K H_X H_A : Type u} 
           rw [Bialgebra.CounitAlgebra.algEquivSelf_smul, hrx, map_zero, zero_mul, map_zero])
         ha
       rintro _ ⟨y, _, rfl⟩
-      have hker := Derivation.congr_fun (LinearMap.mem_ker.mp d.2) y
+      have hker := Derivation.congr_fun (LinearMap.mem_ker.mp d.property) y
       change (Bialgebra.CounitAlgebra.algEquivSelf K H_X K).symm
-        (Bialgebra.CounitAlgebra.algEquivSelf K H_A K (d.1 (φ y))) = 0 at hker
+        (Bialgebra.CounitAlgebra.algEquivSelf K H_A K (d.val (φ y))) = 0 at hker
       rw [← map_zero (Bialgebra.CounitAlgebra.algEquivSelf K H_X K).symm] at hker
-      have h0 : Bialgebra.CounitAlgebra.algEquivSelf K H_A K (d.1 (φ y)) = 0 :=
+      have h0 : Bialgebra.CounitAlgebra.algEquivSelf K H_A K (d.val (φ y)) = 0 :=
         (Bialgebra.CounitAlgebra.algEquivSelf K H_X K).symm.injective hker
       rw [← map_zero (Bialgebra.CounitAlgebra.algEquivSelf K H_A K)] at h0
       exact (Bialgebra.CounitAlgebra.algEquivSelf K H_A K).injective h0
     let fQ : (H_A ⧸ I) →ₗ[K] K :=
       Submodule.liftQ (I.restrictScalars K)
-        ((Bialgebra.CounitAlgebra.algEquivSelf K H_A K).toLinearMap.comp d.1.toLinearMap)
+        ((Bialgebra.CounitAlgebra.algEquivSelf K H_A K).toLinearMap.comp d.val.toLinearMap)
         (fun a ha ↦ by
-          change Bialgebra.CounitAlgebra.algEquivSelf K H_A K (d.1 a) = 0
+          change Bialgebra.CounitAlgebra.algEquivSelf K H_A K (d.val a) = 0
           rw [hdI a ha, map_zero])
     exact Ideal.Cotangent.lift (fQ.comp (mQ.restrictScalars K).subtype) fun x y ↦ by
-      obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective x.1
-      obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective y.1
+      obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective x.val
+      obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective y.val
       have ha0 : Coalgebra.counit (R := K) a = 0 := by
-        have hx := x.2; rw [← ha] at hx; exact hx
+        have hx := x.property; rw [← ha] at hx; exact hx
       have hb0 : Coalgebra.counit (R := K) b = 0 := by
-        have hy := y.2; rw [← hb] at hy; exact hy
-      change fQ (x.1 * y.1) = 0
+        have hy := y.property; rw [← hb] at hy; exact hy
+      change fQ (x.val * y.val) = 0
       rw [← ha, ← hb, ← map_mul]
-      change Bialgebra.CounitAlgebra.algEquivSelf K H_A K (d.1 (a * b)) = 0
+      change Bialgebra.CounitAlgebra.algEquivSelf K H_A K (d.val (a * b)) = 0
       rw [Derivation.leibniz, map_add, Bialgebra.CounitAlgebra.algEquivSelf_smul,
         Bialgebra.CounitAlgebra.algEquivSelf_smul, ha0, hb0]
       simp only [map_zero, zero_mul, add_zero]
@@ -323,7 +323,7 @@ private theorem finrank_stabilizerCotangent_eq_finrank_ker {K H_X H_A : Type u} 
         apply Subtype.ext; ext a
         apply (Bialgebra.CounitAlgebra.algEquivSelf K H_A K).injective
         change Bialgebra.CounitAlgebra.algEquivSelf K H_A K (toKerLin (fromKerFun d) a) =
-          Bialgebra.CounitAlgebra.algEquivSelf K H_A K (d.1 a)
+          Bialgebra.CounitAlgebra.algEquivSelf K H_A K (d.val a)
         have hval : Bialgebra.CounitAlgebra.algEquivSelf K H_A K
             (toKerLin (fromKerFun d) a) =
             fromKerFun d (πCot (TauCeti.Bialgebra.cotangentMap K H_A a)) :=
@@ -331,9 +331,9 @@ private theorem finrank_stabilizerCotangent_eq_finrank_ker {K H_X H_A : Type u} 
         rw [hval, TauCeti.Bialgebra.cotangentMap_apply]
         dsimp only [πCot]; rw [Ideal.mapCotangent_toCotangent]
         change Bialgebra.CounitAlgebra.algEquivSelf K H_A K
-          (d.1 (a - algebraMap K H_A (Coalgebra.counit (R := K) a))) =
-          Bialgebra.CounitAlgebra.algEquivSelf K H_A K (d.1 a)
-        rw [map_sub, d.1.map_algebraMap, sub_zero] }
+          (d.val (a - algebraMap K H_A (Coalgebra.counit (R := K) a))) =
+          Bialgebra.CounitAlgebra.algEquivSelf K H_A K (d.val a)
+        rw [map_sub, d.val.map_algebraMap, sub_zero] }
   rw [← Subspace.dual_finrank_eq (K := K) (V := mQ.Cotangent)]
   exact e.finrank_eq
 
@@ -406,7 +406,7 @@ private theorem smoothOfRelativeDimension_comp_ι_of_appLE {X Y : Scheme.{u}} (f
     SmoothOfRelativeDimension n (V.ι ≫ f) := by
   let _ : IsAffine V.toScheme := hV
   refine ⟨fun z ↦ ?_⟩
-  have e' : (⊤ : V.toScheme.Opens) ≤ (V.ι ≫ f) ⁻¹ᵁ U := fun w _ ↦ e w.2
+  have e' : (⊤ : V.toScheme.Opens) ≤ (V.ι ≫ f) ⁻¹ᵁ U := fun w _ ↦ e w.property
   refine ⟨U, hU, ⊤, isAffineOpen_top V.toScheme, trivial, e', ?_⟩
   have himg : V.ι ''ᵁ (⊤ : V.toScheme.Opens) = V := by
     rw [Scheme.Hom.image_top_eq_opensRange, Scheme.Opens.opensRange_ι]
@@ -798,7 +798,7 @@ private theorem counitDerivationPullback_conjFactor {K G A : Type u} [Field K]
             (Multiplicative.ofAdd (-(TauCeti.derivationComp (B := K) fP d)))).val
         have h2 : y ∈ TauCeti.tangentKer K G K :=
           (TauCeti.derivationMulEquivTangentKer K G K
-            (Multiplicative.ofAdd (-(TauCeti.derivationComp (B := K) fP d)))).2
+            (Multiplicative.ofAdd (-(TauCeti.derivationComp (B := K) fP d)))).property
         rwa [TauCeti.tangentKer_def, MonoidHom.mem_ker] at h2
       change TauCeti.dualNumberReduction K G K
         (AlgHom.mapValue (TrivSqZeroExt.inlAlgHom K C C) qG *
@@ -809,7 +809,8 @@ private theorem counitDerivationPullback_conjFactor {K G A : Type u} [Field K]
     apply WithConv.ofConv_injective; apply AlgHom.ext; intro x
     refine TrivSqZeroExt.ext ?_ ?_
     · rw [TauCeti.fst_apply_of_mem_tangentKer hmem x,
-        TauCeti.fst_apply_of_mem_tangentKer (TauCeti.derivationMulEquivTangentKer K G K _).2 x]
+        TauCeti.fst_apply_of_mem_tangentKer
+            (TauCeti.derivationMulEquivTangentKer K G K _).property x]
     · rw [Derivation.snd_conjugate_tangentPoint,
         TauCeti.derivationMulEquivTangentKer_apply_snd, toAdd_ofAdd]
   have hprod : AlgHom.mapValue ψ (toConv φ) =
@@ -1033,14 +1034,14 @@ private theorem matrixRep_coordTangentEquiv [IsAlgClosed K]
   let e3 := LieEquiv.ofEq (D.tangentLieSubalgebra K) (D.lieImage K)
     (congrArg SetLike.coe (D.tangentLieSubalgebra_eq_lieImage K))
   let e4 := (D.matrixRep K).equivRangeOfInjective (D.matrixRep_injective K)
-  have h4 : D.matrixRep K (e4.symm (e3 (e2 (e1 d)))) = (e3 (e2 (e1 d))).1 :=
+  have h4 : D.matrixRep K (e4.symm (e3 (e2 (e1 d)))) = (e3 (e2 (e1 d))).val :=
     congrArg Subtype.val (e4.apply_symm_apply (e3 (e2 (e1 d))))
   change D.matrixRep K (e4.symm (e3 (e2 (e1 d)))) = _
   rw [h4]
-  have h32 : (e3 (e2 (e1 d))).1 =
-      GeneralLinear.tangentLieEquivMatrix (R := K) (B := K) D.dim (e1 d).1 := rfl
+  have h32 : (e3 (e2 (e1 d))).val =
+      GeneralLinear.tangentLieEquivMatrix (R := K) (B := K) D.dim (e1 d).val := rfl
   rw [h32]
-  have h1 : (e1 d).1 = HopfIdeal.quotientLieHom (D.coordIdeal K) d :=
+  have h1 : (e1 d).val = HopfIdeal.quotientLieHom (D.coordIdeal K) d :=
     HopfIdeal.quotientLieEquiv_apply_coe (B := K) (D.coordIdeal K) d
   rw [h1, GeneralLinear.tangentLieEquivMatrix_apply]
 
@@ -1177,7 +1178,7 @@ private theorem mem_parabolicLieSubalgebra_iff_exists_derivation [IsAlgClosed K]
     refine ⟨d, D.matrixRep_injective K ?_⟩
     rw [D.matrixRep_coordTangentEquiv K, D.quotientLieHom_derivationComp_parabolicQuotientMap K J]
     have hq : HopfIdeal.quotientLieHom (D.parabolicIdeal K J) d = dGL := by
-      have hc : (HopfIdeal.quotientLieEquiv (B := K) (D.parabolicIdeal K J) d).1 =
+      have hc : (HopfIdeal.quotientLieEquiv (B := K) (D.parabolicIdeal K J) d).val =
           HopfIdeal.quotientLieHom (D.parabolicIdeal K J) d :=
         HopfIdeal.quotientLieEquiv_apply_coe (B := K) (D.parabolicIdeal K J) d
       rw [← hc, LieEquiv.apply_symm_apply]
@@ -1192,10 +1193,10 @@ private theorem mem_parabolicLieSubalgebra_iff_exists_derivation [IsAlgClosed K]
         (GeneralLinear.tangentLieEquivMatrix (R := K) (B := K) D.dim).toLieHom
         ((D.parabolicIdeal K J).lieSubalgebra (B := K)) _).mpr
         ⟨HopfIdeal.quotientLieHom (D.parabolicIdeal K J) d, ?_, ?_⟩
-      · have hc : (HopfIdeal.quotientLieEquiv (B := K) (D.parabolicIdeal K J) d).1 =
+      · have hc : (HopfIdeal.quotientLieEquiv (B := K) (D.parabolicIdeal K J) d).val =
             HopfIdeal.quotientLieHom (D.parabolicIdeal K J) d :=
           HopfIdeal.quotientLieEquiv_apply_coe (B := K) (D.parabolicIdeal K J) d
-        rw [← hc]; exact (HopfIdeal.quotientLieEquiv (B := K) (D.parabolicIdeal K J) d).2
+        rw [← hc]; exact (HopfIdeal.quotientLieEquiv (B := K) (D.parabolicIdeal K J) d).property
       · exact GeneralLinear.tangentLieEquivMatrix_apply (R := K) (B := K) D.dim _
     rw [D.parabolicTangentLieSubalgebra_eq K J] at hM
     obtain ⟨y', hy', heq⟩ := hM
@@ -1379,10 +1380,10 @@ theorem hasOpenBorelDoubleFlagOrbit_iff_isLieSphericalDoubleFlag [IsAlgClosed K]
         (t.parabolicLieSubalgebra ht K J).toSubmodule _ _).mp
         ((D.isOpen_doubleOrbit_iff_lie K J h₀ h₁).mp hopen)⟩
   · rintro ⟨φ₁, φ₂, hlie⟩
-    have h1 : φ₁.1 ∈ (D.adjointActionGL K).range := by
-      rw [D.range_adjointActionGL K]; exact φ₁.2
-    have h2 : φ₂.1 ∈ (D.adjointActionGL K).range := by
-      rw [D.range_adjointActionGL K]; exact φ₂.2
+    have h1 : φ₁.val ∈ (D.adjointActionGL K).range := by
+      rw [D.range_adjointActionGL K]; exact φ₁.property
+    have h2 : φ₂.val ∈ (D.adjointActionGL K).range := by
+      rw [D.range_adjointActionGL K]; exact φ₂.property
     obtain ⟨h₀, hh₀⟩ := h1
     obtain ⟨h₁, hh₁⟩ := h2
     have hopen : @IsOpen _ (D.doubleFlagTopology K J J)

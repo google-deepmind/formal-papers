@@ -52,6 +52,12 @@ witness.
   `MeasureTheory.mallatWaveletHilbertBasis`, `MeasureTheory.coe_mallatWaveletHilbertBasis`.
 * **Concrete non-vacuity witness**: `MeasureTheory.shannonMRA_isComplexDyadicMRA`,
   `MeasureTheory.shannonWaveletHilbertBasis`.
+
+## References
+
+* Vikash K. Sahu, Waseem Z. Lone, Amit K. Verma, *Special-Affine Wavelets: Multi-Resolution
+  Analysis and Function Approximation in L^2(R)*, arXiv:2510.09612 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -156,10 +162,10 @@ private lemma tsum_int_even_odd {E : Type*} [NormedAddCommGroup E] [CompleteSpac
     {f : ℤ → E} (hf : Summable f) :
     ∑' k : ℤ, f k = (∑' r : ℤ, f (2 * r)) + ∑' r : ℤ, f (2 * r + 1) := by
   let eE : ℤ ≃ {k : ℤ | k % 2 = 0} :=
-    ⟨fun r ↦ ⟨2 * r, by simp [Set.mem_ofPred_eq]⟩, fun k ↦ k.1 / 2, fun _ ↦ by dsimp; omega,
+    ⟨fun r ↦ ⟨2 * r, by simp [Set.mem_ofPred_eq]⟩, fun k ↦ k.val / 2, fun _ ↦ by dsimp; omega,
       fun ⟨_, hk⟩ ↦ Subtype.ext (by simp only [Set.mem_ofPred_eq] at hk; dsimp; omega)⟩
   let eO : ℤ ≃ {k : ℤ | k % 2 ≠ 0} :=
-    ⟨fun r ↦ ⟨2 * r + 1, by simp [Set.mem_ofPred_eq]⟩, fun k ↦ (k.1 - 1) / 2,
+    ⟨fun r ↦ ⟨2 * r + 1, by simp [Set.mem_ofPred_eq]⟩, fun k ↦ (k.val - 1) / 2,
       fun _ ↦ by dsimp; omega,
       fun ⟨_, hk⟩ ↦ Subtype.ext (by simp only [Set.mem_ofPred_eq] at hk; dsimp; omega)⟩
   have h1 : Summable (fun r : ℤ ↦ f (2 * r)) := hf.comp_injective fun a b hab ↦ by omega
@@ -324,17 +330,17 @@ theorem bochnerPlancherelEquiv_dilateLinearIsometryEquiv {c : ℝ} (hc : c ≠ 0
       (Di.continuous.comp (Lp.bochnerPlancherelEquiv ℝ ℂ).continuous)) fun ψ ↦ ?_
   dsimp only [SchwartzMap.toLpCLM_apply]
   have hψ1 : Integrable (ψ : ℝ → ℂ) volume := ψ.integrable
-  have hψ2 : MemLp (ψ : ℝ → ℂ) 2 volume := ψ.memLp 2 volume
+  have hψ2 : MemLp (ψ : ℝ → ℂ) 2 volume := ψ.memLp 2 two_ne_zero volume
   let s : ℝ := |c| ^ ((Module.finrank ℝ ℝ : ℝ) / 2)
   let g : ℝ → ℂ := fun x ↦ s • (ψ : ℝ → ℂ) (c • x)
   have hg1 : Integrable g volume := (hψ1.comp_smul hc).smul s
   have hg2 : MemLp g 2 volume := hψ2.unitaryDilate hc
   have hto : ψ.toLp 2 volume = hψ2.toLp (ψ : ℝ → ℂ) :=
-    Lp.ext ((ψ.coeFn_toLp 2 volume).trans hψ2.coeFn_toLp.symm)
+    Lp.ext ((ψ.coeFn_toLp (p := 2) two_ne_zero volume).trans hψ2.coeFn_toLp.symm)
   have hD : D (ψ.toLp 2 volume) = hg2.toLp g := Lp.ext <| by
     have hq := Measure.quasiMeasurePreserving_smul (volume : Measure ℝ) hc
     filter_upwards [Lp.coeFn_dilateLinearIsometryEquiv c hc (ψ.toLp 2 volume),
-      hq.ae_eq_comp (ψ.coeFn_toLp 2 volume), hg2.coeFn_toLp] with x h1 h2 h3
+      hq.ae_eq_comp (ψ.coeFn_toLp (p := 2) two_ne_zero volume), hg2.coeFn_toLp] with x h1 h2 h3
     exact h1.trans ((congrArg (s • ·) h2).trans h3.symm)
   rw [hD, hto]; apply Lp.ext
   have hq' := Measure.quasiMeasurePreserving_smul (volume : Measure ℝ) (inv_ne_zero hc)
@@ -461,7 +467,7 @@ theorem orthonormal_translateLp (hMRA : IsComplexDyadicMRA V φ) :
 theorem dyadicAtomLp_mem (hMRA : IsComplexDyadicMRA V φ) (k n : ℤ) :
     dyadicAtomLp φ k n ∈ V k := by
   obtain ⟨b, hb⟩ := hMRA.2.2.2.2.2
-  rw [dyadicAtomLp_def, ← hMRA.dilate_zpow_iff k, ← hb n]; exact (b n).2
+  rw [dyadicAtomLp_def, ← hMRA.dilate_zpow_iff k, ← hb n]; exact (b n).property
 
 /-- The scaling function `φ` belongs to `V 1`. -/
 theorem mem_V_one (hMRA : IsComplexDyadicMRA V φ) : φ ∈ V 1 :=
@@ -482,11 +488,11 @@ def hilbertBasisLevel (hMRA : IsComplexDyadicMRA V φ) (k : ℤ) : HilbertBasis 
     have hf0_mem : Dk.symm (f : Lp ℂ 2 (volume : Measure ℝ)) ∈ V 0 :=
       (hMRA.dilate_zpow_iff k _).mpr (by
         change Dk (Dk.symm (f : Lp ℂ 2 (volume : Measure ℝ))) ∈ V k
-        rw [Dk.apply_symm_apply]; exact f.2)
+        rw [Dk.apply_symm_apply]; exact f.property)
     let f0 : V 0 := ⟨Dk.symm (f : Lp ℂ 2 (volume : Measure ℝ)), hf0_mem⟩
     have hf0_zero : f0 = 0 := by
       apply b.repr.injective; rw [map_zero]; ext n
-      rw [HilbertBasis.repr_apply_apply, lp.coeFn_zero, Pi.zero_apply]
+      rw [HilbertBasis.repr_apply_apply, FunLike.coe_zero, Pi.zero_apply]
       have horth : ⟪v n, f⟫_ℂ = 0 :=
         (Submodule.mem_orthogonal _ f).mp hf (v n) (Submodule.subset_span ⟨n, rfl⟩)
       change ⟪(b n : Lp ℂ 2 (volume : Measure ℝ)), Dk.symm (f : Lp ℂ 2 (volume : Measure ℝ))⟫_ℂ = 0
@@ -511,10 +517,10 @@ theorem translateLp_mem_zero (hMRA : IsComplexDyadicMRA V φ) (m : ℤ)
       (Gabor.translateLp (m : ℝ) f) := by
     have h0 := (b0.hasSum_repr ⟨f, hf⟩).map
       ((Gabor.translateLp (m : ℝ)).toLinearMap.comp (V 0).subtype).toAddMonoidHom
-      ((Gabor.translateLp (m : ℝ)).continuous.comp continuous_subtype_val)
+      ((Gabor.translateLp (m : ℝ)).continuous.comp continuous_subtypeVal)
     refine h0.congr_fun fun n ↦ ?_
     simp only [Function.comp_apply, LinearMap.toAddMonoidHom_coe, LinearMap.coe_comp,
-      LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv, Submodule.coe_subtype,
+      LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv, Submodule.coe_subtype,
       Submodule.coe_smul_of_tower, map_smul,
       show (b0 n : Lp ℂ 2 volume) = dyadicAtomLp φ 0 n from hMRA.coe_hilbertBasisLevel 0 n,
       dyadicAtomLp_zero, ← Gabor.translateLp_add, Int.cast_add]
@@ -673,7 +679,7 @@ def mraWaveletHilbertBasisOfDetailBasis (hMRA : IsComplexDyadicMRA V φ)
     HilbertBasis (ℤ × ℤ) ℂ (Lp ℂ 2 (volume : Measure ℝ)) := by
   let v : ℤ × ℤ → Lp ℂ 2 (volume : Measure ℝ) := fun kn ↦ dyadicAtomLp ψ kn.1 kn.2
   have hv_mem : ∀ k n : ℤ, dyadicAtomLp ψ k n ∈ mraDetailSpace V k := fun k n ↦ by
-    rw [dyadicAtomLp_def, ← mraDetailSpace_dilate_zpow_iff hMRA k, ← hbW n]; exact (bW n).2
+    rw [dyadicAtomLp_def, ← mraDetailSpace_dilate_zpow_iff hMRA k, ← hbW n]; exact (bW n).property
   have hv_orth0 : Orthonormal ℂ (fun n : ℤ ↦ Gabor.translateLp (n : ℝ) ψ) := by
     rw [orthonormal_iff_ite]; intro m n
     rw [← hbW m, ← hbW n]; exact orthonormal_iff_ite.mp bW.orthonormal m n
@@ -704,13 +710,13 @@ def mraWaveletHilbertBasisOfDetailBasis (hMRA : IsComplexDyadicMRA V φ)
       have hsum_w : HasSum (fun n : ℤ ↦ bW.repr w0 n • dyadicAtomLp ψ k n) w := by
         have h1 := (bW.hasSum_repr w0).map
           (Dk.toLinearMap.comp (mraDetailSpace V 0).subtype).toAddMonoidHom
-          (Dk.continuous.comp continuous_subtype_val)
+          (Dk.continuous.comp continuous_subtypeVal)
         have hDw0 : (Dk.toLinearMap.comp (mraDetailSpace V 0).subtype).toAddMonoidHom w0 = w :=
           Dk.apply_symm_apply w
         rw [hDw0] at h1
         refine h1.congr_fun fun n ↦ ?_
         simp only [Function.comp_apply, LinearMap.toAddMonoidHom_coe, LinearMap.coe_comp,
-          LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv, Submodule.coe_subtype,
+          LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv, Submodule.coe_subtype,
           Submodule.coe_smul_of_tower, map_smul, hbW n, dyadicAtomLp_def, Dk]
       have hsum_in := hsum_w.map
         (AddMonoidHom.mk' (fun u ↦ ⟪u, f⟫_ℂ) fun u₁ u₂ ↦ inner_add_left u₁ u₂ f)
@@ -782,7 +788,7 @@ private def mraWaveletCoeffLp (hMRA : IsComplexDyadicMRA V φ) : lp (fun _ : ℤ
     rw [hMRA.coe_hilbertBasisLevel 1 n, mraScalingCoeff_apply]
   have hmem : Memℓp (mraWaveletCoeff φ) 2 := by
     rw [memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)]
-    have hc_sum := (memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)).mp c.2
+    have hc_sum := (memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)).mp c.memℓp
     refine ((Equiv.subLeft (1 : ℤ)).summable_iff.mpr hc_sum).congr fun k ↦ ?_
     change ‖c (1 - k)‖ ^ (2 : ℝ≥0∞).toReal = ‖mraWaveletCoeff φ k‖ ^ (2 : ℝ≥0∞).toReal
     rw [hc_val (1 - k), mraWaveletCoeff_apply, norm_mul, norm_zpow, norm_neg, norm_one, one_zpow,
@@ -797,7 +803,7 @@ def mallatMotherWavelet (hMRA : IsComplexDyadicMRA V φ) : Lp ℂ 2 (volume : Me
 /-- `mallatMotherWavelet hMRA` belongs to `V 1`. -/
 theorem mallatMotherWavelet_mem_V_one (hMRA : IsComplexDyadicMRA V φ) :
     mallatMotherWavelet hMRA ∈ V 1 :=
-  ((hMRA.hilbertBasisLevel 1).repr.symm (mraWaveletCoeffLp hMRA)).2
+  ((hMRA.hilbertBasisLevel 1).repr.symm (mraWaveletCoeffLp hMRA)).property
 
 /-- The level-1 coordinates of `mallatMotherWavelet hMRA` are `mraWaveletCoeff φ k`. -/
 theorem inner_dyadicAtomLp_one_mallatMotherWavelet (hMRA : IsComplexDyadicMRA V φ) (k : ℤ) :
@@ -814,7 +820,7 @@ theorem inner_dyadicAtomLp_one_mallatMotherWavelet (hMRA : IsComplexDyadicMRA V 
 theorem hasSum_mallatMotherWavelet (hMRA : IsComplexDyadicMRA V φ) :
     HasSum (fun k : ℤ ↦ mraWaveletCoeff φ k • dyadicAtomLp φ 1 k) (mallatMotherWavelet hMRA) := by
   have h := ((hMRA.hilbertBasisLevel 1).hasSum_repr_symm (mraWaveletCoeffLp hMRA)).map
-    (V 1).subtype.toAddMonoidHom continuous_subtype_val
+    (V 1).subtype.toAddMonoidHom continuous_subtypeVal
   refine h.congr_fun fun k ↦ ?_
   simp only [Function.comp_apply, LinearMap.toAddMonoidHom_coe, Submodule.coe_subtype,
     Submodule.coe_smul_of_tower, hMRA.coe_hilbertBasisLevel 1 k]
@@ -834,11 +840,11 @@ def mraLevelOneSymbol (hMRA : IsComplexDyadicMRA V φ) {f : Lp ℂ 2 (volume : M
   have hmem : Memℓp (fun m : ℤ ↦ (((Real.sqrt 2)⁻¹ : ℝ) : ℂ) * c (-m)) 2 := by
     rw [memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)]
     have hc_sum := (Equiv.neg ℤ).summable_iff.mpr
-      ((memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)).mp c.2)
+      ((memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)).mp c.memℓp)
     refine (hc_sum.mul_left (‖(((Real.sqrt 2)⁻¹ : ℝ) : ℂ)‖ ^ (2 : ℝ≥0∞).toReal)).congr fun m ↦ ?_
     change ‖(((Real.sqrt 2)⁻¹ : ℝ) : ℂ)‖ ^ (2 : ℝ≥0∞).toReal * ‖c (-m)‖ ^ (2 : ℝ≥0∞).toReal = _
     rw [norm_mul, Real.mul_rpow (norm_nonneg _) (norm_nonneg _)]
-  exact (fourierBasis (T := 2 * Real.pi)).repr.symm ⟨_, hmem⟩
+  exact (AddCircle.fourierBasis (T := 2 * Real.pi)).repr.symm ⟨_, hmem⟩
 
 /-- The `2π`-periodic lift of `mraLevelOneSymbol hMRA hf` to `ℝ → ℂ`. -/
 def mraLevelOneFilter (hMRA : IsComplexDyadicMRA V φ) {f : Lp ℂ 2 (volume : Measure ℝ)}
@@ -868,11 +874,11 @@ theorem mraLevelOneFilter_periodic (hMRA : IsComplexDyadicMRA V φ)
 
 private lemma fourierCoeff_mraLevelOneSymbol (hMRA : IsComplexDyadicMRA V φ)
     {f : Lp ℂ 2 (volume : Measure ℝ)} (hf : f ∈ V 1) (m : ℤ) :
-    @fourierCoeff (2 * Real.pi) ⟨by positivity⟩ ℂ _ _ (mraLevelOneSymbol hMRA hf) m =
+    @AddCircle.fourierCoeff (2 * Real.pi) ⟨by positivity⟩ ℂ _ _ (mraLevelOneSymbol hMRA hf) m =
       (((Real.sqrt 2)⁻¹ : ℝ) : ℂ) * ⟪dyadicAtomLp φ 1 (-m), f⟫_ℂ := by
   have hT : Fact ((0 : ℝ) < 2 * Real.pi) := ⟨by positivity⟩
-  rw [← fourierBasis_repr]
-  change ((fourierBasis (T := 2 * Real.pi)).repr (mraLevelOneSymbol hMRA hf)) m = _
+  rw [← AddCircle.fourierBasis_repr]
+  change ((AddCircle.fourierBasis (T := 2 * Real.pi)).repr (mraLevelOneSymbol hMRA hf)) m = _
   rw [mraLevelOneSymbol]; dsimp only; rw [LinearIsometryEquiv.apply_symm_apply]
   change (((Real.sqrt 2)⁻¹ : ℝ) : ℂ) * ((hMRA.hilbertBasisLevel 1).repr ⟨f, hf⟩ (-m)) = _
   rw [HilbertBasis.repr_apply_apply, Submodule.coe_inner, hMRA.coe_hilbertBasisLevel]
@@ -891,21 +897,21 @@ theorem ae_bochnerPlancherelEquiv_two_mul_of_mem_V_one (hMRA : IsComplexDyadicMR
     fun N ↦ ∑ k ∈ Finset.Icc (-(N : ℤ)) N, c k • dyadicAtomLp φ 1 k
   let MN : ℕ → Lp ℂ 2 (@AddCircle.haarAddCircle (2 * Real.pi) hT) :=
     fun N ↦ ∑ k ∈ Finset.Icc (-(N : ℤ)) N,
-      ((((Real.sqrt 2)⁻¹ : ℝ) : ℂ) * c k) • fourierBasis (T := 2 * Real.pi) (-k)
+      ((((Real.sqrt 2)⁻¹ : ℝ) : ℂ) * c k) • AddCircle.fourierBasis (T := 2 * Real.pi) (-k)
   have hf_hasSum : HasSum (fun k : ℤ ↦ c k • dyadicAtomLp φ 1 k) f := by
     have h := ((hMRA.hilbertBasisLevel 1).hasSum_repr ⟨f, hf⟩).map
-      (V 1).subtype.toAddMonoidHom continuous_subtype_val
+      (V 1).subtype.toAddMonoidHom continuous_subtypeVal
     refine h.congr_fun fun k ↦ ?_
     simp only [Function.comp_apply, LinearMap.toAddMonoidHom_coe, Submodule.coe_subtype,
       Submodule.coe_smul_of_tower, HilbertBasis.repr_apply_apply, Submodule.coe_inner,
       hMRA.coe_hilbertBasisLevel, c]
   have hM_hasSum : HasSum (fun k : ℤ ↦
-      ((((Real.sqrt 2)⁻¹ : ℝ) : ℂ) * c k) • fourierBasis (T := 2 * Real.pi) (-k))
+      ((((Real.sqrt 2)⁻¹ : ℝ) : ℂ) * c k) • AddCircle.fourierBasis (T := 2 * Real.pi) (-k))
       (mraLevelOneSymbol hMRA hf) := by
     have h1 := (Equiv.neg ℤ).hasSum_iff.mpr
-      ((fourierBasis (T := 2 * Real.pi)).hasSum_repr (mraLevelOneSymbol hMRA hf))
+      ((AddCircle.fourierBasis (T := 2 * Real.pi)).hasSum_repr (mraLevelOneSymbol hMRA hf))
     refine h1.congr_fun fun k ↦ ?_
-    simp only [Function.comp_apply, Equiv.neg_apply, fourierBasis_repr,
+    simp only [Function.comp_apply, Equiv.neg_apply, AddCircle.fourierBasis_repr,
       fourierCoeff_mraLevelOneSymbol, neg_neg, c]
   have hf_tend : Tendsto (fun N : ℕ ↦ Lp.bochnerPlancherelEquiv ℝ ℂ (fN N)) atTop
       (𝓝 (Lp.bochnerPlancherelEquiv ℝ ℂ f)) :=
@@ -956,23 +962,26 @@ theorem ae_bochnerPlancherelEquiv_two_mul_of_mem_V_one (hMRA : IsComplexDyadicMR
       have hcirc : ∀ᵐ z ∂(@AddCircle.haarAddCircle (2 * Real.pi) hT),
           (MN N : AddCircle (2 * Real.pi) → ℂ) z =
             ∑ k ∈ Finset.Icc (-(N : ℤ)) N,
-              (((Real.sqrt 2)⁻¹ : ℝ) : ℂ) * c k * fourier (T := 2 * Real.pi) (-k) z := by
+              (((Real.sqrt 2)⁻¹ : ℝ) : ℂ) * c k *
+                AddCircle.fourier (T := 2 * Real.pi) (-k) z := by
         have hsm : ∀ᵐ z ∂(@AddCircle.haarAddCircle (2 * Real.pi) hT),
             ∀ k ∈ Finset.Icc (-(N : ℤ)) N,
-              (((((Real.sqrt 2)⁻¹ : ℝ) : ℂ) * c k) • fourierBasis (T := 2 * Real.pi) (-k)) z =
-                (((Real.sqrt 2)⁻¹ : ℝ) : ℂ) * c k * fourier (T := 2 * Real.pi) (-k) z :=
+              (((((Real.sqrt 2)⁻¹ : ℝ) : ℂ) * c k) •
+                  AddCircle.fourierBasis (T := 2 * Real.pi) (-k)) z =
+                (((Real.sqrt 2)⁻¹ : ℝ) : ℂ) * c k *
+                  AddCircle.fourier (T := 2 * Real.pi) (-k) z :=
           (ae_ball_iff (Finset.Icc (-(N : ℤ)) N).countable_toSet).mpr fun k _ ↦ by
             filter_upwards [Lp.coeFn_smul ((((Real.sqrt 2)⁻¹ : ℝ) : ℂ) * c k)
-              (fourierBasis (T := 2 * Real.pi) (-k)),
-              coeFn_fourierLp (T := 2 * Real.pi) 2 (-k)] with z hz1 hz2
-            rw [hz1, Pi.smul_apply, smul_eq_mul, coe_fourierBasis, hz2]
+              (AddCircle.fourierBasis (T := 2 * Real.pi) (-k)),
+              AddCircle.coeFn_fourierLp (T := 2 * Real.pi) 2 (-k)] with z hz1 hz2
+            rw [hz1, Pi.smul_apply, smul_eq_mul, AddCircle.coe_fourierBasis, hz2]
         filter_upwards [Lp.coeFn_fun_finsetSum (Finset.Icc (-(N : ℤ)) N)
           (fun k ↦ ((((Real.sqrt 2)⁻¹ : ℝ) : ℂ) * c k) •
-            fourierBasis (T := 2 * Real.pi) (-k)), hsm] with z hz1 hz2
+            AddCircle.fourierBasis (T := 2 * Real.pi) (-k)), hsm] with z hz1 hz2
         rw [hz1]; exact Finset.sum_congr rfl fun k hk ↦ hz2 k hk
       filter_upwards [ae_of_ae_haarAddCircle_two_pi hcirc] with ξ hξ
       rw [hξ]; refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [fourier_coe_apply]; congr 2
+      rw [AddCircle.fourier_coe_apply]; congr 2
       have h2piC : (2 : ℂ) * (Real.pi : ℂ) ≠ 0 := by
         exact_mod_cast (show (2 * Real.pi : ℝ) ≠ 0 by positivity)
       push_cast; field_simp [h2piC]
@@ -1061,45 +1070,50 @@ theorem mraHighPassFilter_ae_eq_canonicalHighPass (hMRA : IsComplexDyadicMRA V �
   let M0 : Lp ℂ 2 μ := mraLevelOneSymbol hMRA hMRA.mem_V_one
   let M1 : Lp ℂ 2 μ := mraLevelOneSymbol hMRA (mallatMotherWavelet_mem_V_one hMRA)
   let πc : AddCircle (2 * Real.pi) := (Real.pi : ℝ)
-  let hfun : AddCircle (2 * Real.pi) → ℂ := fun z ↦ fourier (-1) z * star (M0 (z + πc))
+  let hfun : AddCircle (2 * Real.pi) → ℂ := fun z ↦ AddCircle.fourier (-1) z * star (M0 (z + πc))
   have hM0_shift : MemLp (fun z : AddCircle (2 * Real.pi) ↦ star (M0 (z + πc))) 2 μ :=
     ((Lp.memLp M0).comp_measurePreserving (measurePreserving_add_right μ πc)).star
   have hh_mem : MemLp hfun 2 μ :=
     hM0_shift.norm.mono'
-      (((fourier (-1)).continuous.aestronglyMeasurable).mul hM0_shift.aestronglyMeasurable)
-      (.of_forall fun z ↦ by rw [norm_mul, fourier_apply, Circle.norm_coe, one_mul])
+      (((AddCircle.fourier (-1)).continuous.aestronglyMeasurable).mul
+        hM0_shift.aestronglyMeasurable)
+      (.of_forall fun z ↦ by rw [norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul])
   have hH_eq_M1 : hh_mem.toLp hfun = M1 := by
-    apply (fourierBasis (T := 2 * Real.pi)).repr.injective; ext n
-    rw [fourierBasis_repr, fourierBasis_repr, fourierCoeff_congr_ae hh_mem.coeFn_toLp]
-    have hcoeff_H : fourierCoeff hfun n =
+    apply (AddCircle.fourierBasis (T := 2 * Real.pi)).repr.injective; ext n
+    rw [AddCircle.fourierBasis_repr, AddCircle.fourierBasis_repr,
+      AddCircle.fourierCoeff_congr_ae hh_mem.coeFn_toLp]
+    have hcoeff_H : AddCircle.fourierCoeff hfun n =
         (((Real.sqrt 2)⁻¹ : ℝ) : ℂ) * mraWaveletCoeff φ (-n) := by
-      rw [fourierCoeff, ← integral_add_right_eq_self (μ := μ)
-        (fun z ↦ fourier (-n) z • hfun z) (-πc)]
-      have hrew : (fun z : AddCircle (2 * Real.pi) ↦ fourier (-n) (z + -πc) • hfun (z + -πc)) =
-          fun z ↦ ((-1 : ℂ) ^ (n + 1)) * (fourier (-(n + 1)) z * star (M0 z)) := by
+      rw [AddCircle.fourierCoeff, ← integral_add_right_eq_self (μ := μ)
+        (fun z ↦ AddCircle.fourier (-n) z • hfun z) (-πc)]
+      have hrew : (fun z : AddCircle (2 * Real.pi) ↦
+            AddCircle.fourier (-n) (z + -πc) • hfun (z + -πc)) =
+          fun z ↦ ((-1 : ℂ) ^ (n + 1)) * (AddCircle.fourier (-(n + 1)) z * star (M0 z)) := by
         ext z; simp only [hfun, smul_eq_mul, add_assoc, neg_add_cancel, add_zero]
-        have hmul : fourier (-n) (z + -πc) * fourier (-1) (z + -πc) =
-            fourier (-(n + 1)) (z + -πc) := by
-          rw [← fourier_add, show (-n : ℤ) + (-1 : ℤ) = -(n + 1) by ring]
-        have hphase : fourier (-(n + 1)) (-πc) = (-1 : ℂ) ^ (n + 1) := by
+        have hmul : AddCircle.fourier (-n) (z + -πc) * AddCircle.fourier (-1) (z + -πc) =
+            AddCircle.fourier (-(n + 1)) (z + -πc) := by
+          rw [← AddCircle.fourier_add, show (-n : ℤ) + (-1 : ℤ) = -(n + 1) by ring]
+        have hphase : AddCircle.fourier (-(n + 1)) (-πc) = (-1 : ℂ) ^ (n + 1) := by
           have hcoe : (-πc : AddCircle (2 * Real.pi)) =
               ((-Real.pi : ℝ) : AddCircle (2 * Real.pi)) := by simp [πc]
-          rw [hcoe, fourier_coe_apply]
+          rw [hcoe, AddCircle.fourier_coe_apply]
           have h2piC : (2 : ℂ) * (Real.pi : ℂ) ≠ 0 := by
             exact_mod_cast (show (2 * Real.pi : ℝ) ≠ 0 by positivity)
           rw [show 2 * (Real.pi : ℂ) * Complex.I * (-(n + 1) : ℤ) * ((-Real.pi : ℝ) : ℂ) /
               ((2 * Real.pi : ℝ) : ℂ) = ((n + 1 : ℤ) : ℂ) * ((Real.pi : ℂ) * Complex.I) by
-            push_cast; field_simp [h2piC], Complex.exp_int_mul, Complex.exp_pi_mul_I]
+            push_cast; field_simp [h2piC], Complex.exp_intCast_mul, Complex.exp_pi_mul_I]
         rw [← mul_assoc, hmul,
-          show fourier (-(n + 1)) (z + -πc) = fourier (-(n + 1)) z * fourier (-(n + 1)) (-πc) by
-            rw [fourier_apply, smul_add, AddCircle.toCircle_add, Circle.coe_mul, ← fourier_apply,
-              ← fourier_apply], hphase]; ring
+          show AddCircle.fourier (-(n + 1)) (z + -πc) =
+              AddCircle.fourier (-(n + 1)) z * AddCircle.fourier (-(n + 1)) (-πc) by
+            rw [AddCircle.fourier_apply, smul_add, AddCircle.toCircle_add, Circle.coe_mul,
+              ← AddCircle.fourier_apply, ← AddCircle.fourier_apply], hphase]; ring
       rw [hrew, integral_const_mul]
-      have hconj_int : ∫ z : AddCircle (2 * Real.pi), fourier (-(n + 1)) z * star (M0 z) ∂μ =
-          star (fourierCoeff M0 (-(n + 1))) := by
-        rw [fourierCoeff, RCLike.star_def, ← integral_conj]
+      have hconj_int : ∫ z : AddCircle (2 * Real.pi),
+            AddCircle.fourier (-(n + 1)) z * star (M0 z) ∂μ =
+          star (AddCircle.fourierCoeff M0 (-(n + 1))) := by
+        rw [AddCircle.fourierCoeff, RCLike.star_def, ← integral_conj]
         refine integral_congr_ae (.of_forall fun z ↦ ?_); dsimp only
-        rw [smul_eq_mul, map_mul, ← _root_.fourier_neg, neg_neg, ← RCLike.star_def]
+        rw [smul_eq_mul, map_mul, ← AddCircle.fourier_neg, neg_neg, ← RCLike.star_def]
       rw [hconj_int, fourierCoeff_mraLevelOneSymbol, neg_neg, star_mul',
         show star (((Real.sqrt 2)⁻¹ : ℝ) : ℂ) = (((Real.sqrt 2)⁻¹ : ℝ) : ℂ) from
           Complex.conj_ofReal _, mraWaveletCoeff_apply, mraScalingCoeff_apply,
@@ -1110,7 +1124,8 @@ theorem mraHighPassFilter_ae_eq_canonicalHighPass (hMRA : IsComplexDyadicMRA V �
   rw [mraHighPassFilter_def, mraLevelOneFilter_apply, canonicalHighPass_apply,
     mraLowPassFilter_def, mraLevelOneFilter_apply]
   change (M1 : AddCircle (2 * Real.pi) → ℂ) (ξ : AddCircle (2 * Real.pi)) = _
-  rw [hξ]; simp only [hfun, πc, ← QuotientAddGroup.mk_add, fourier_coe_apply]; congr 2
+  rw [hξ]
+  simp only [hfun, πc, ← QuotientAddGroup.mk_add, AddCircle.fourier_coe_apply]; congr 2
   have h2piC : (2 : ℂ) * (Real.pi : ℂ) ≠ 0 := by
     exact_mod_cast (show (2 * Real.pi : ℝ) ≠ 0 by positivity)
   push_cast; field_simp [h2piC]
@@ -1155,7 +1170,7 @@ theorem translateLp_mallatMotherWavelet_mem_mraDetailSpace (hMRA : IsComplexDyad
   have hsum_u : HasSum (fun k : ℤ ↦ (hMRA.hilbertBasisLevel 0).repr ⟨u, hu⟩ k •
       Gabor.translateLp (k : ℝ) φ) u := by
     have h := ((hMRA.hilbertBasisLevel 0).hasSum_repr ⟨u, hu⟩).map
-      (V 0).subtype.toAddMonoidHom continuous_subtype_val
+      (V 0).subtype.toAddMonoidHom continuous_subtypeVal
     refine h.congr_fun fun k ↦ ?_
     simp only [Function.comp_apply, LinearMap.toAddMonoidHom_coe, Submodule.coe_subtype,
       Submodule.coe_smul_of_tower, hMRA.coe_hilbertBasisLevel, dyadicAtomLp_zero]
@@ -1181,12 +1196,12 @@ def mallatDetailHilbertBasis (hMRA : IsComplexDyadicMRA V φ) :
     exact orthonormal_iff_ite.mp (orthonormal_translateLp_mallatMotherWavelet hMRA) m n
   have hbot : (Submodule.span ℂ (Set.range v))ᗮ = ⊥ := by
     rw [Submodule.eq_bot_iff]; intro f hf
-    have hfV1 : (f : Lp ℂ 2 (volume : Measure ℝ)) ∈ V 1 := f.2.1
+    have hfV1 : (f : Lp ℂ 2 (volume : Measure ℝ)) ∈ V 1 := f.property.1
     have hf_orth_φ : ∀ n m : ℤ,
         ⟪Gabor.translateLp (n : ℝ) φ,
           Gabor.translateLp (m : ℝ) (f : Lp ℂ 2 (volume : Measure ℝ))⟫_ℂ = 0 := fun n m ↦ by
       rw [inner_translateLp_translateLp]
-      exact (Submodule.mem_orthogonal _ (f : Lp ℂ 2 (volume : Measure ℝ))).mp f.2.2 _
+      exact (Submodule.mem_orthogonal _ (f : Lp ℂ 2 (volume : Measure ℝ))).mp f.property.2 _
         (by simpa only [dyadicAtomLp_zero] using hMRA.dyadicAtomLp_mem 0 (n - m))
     have hf_orth_ψ : ∀ n m : ℤ,
         ⟪Gabor.translateLp (n : ℝ) ψ,

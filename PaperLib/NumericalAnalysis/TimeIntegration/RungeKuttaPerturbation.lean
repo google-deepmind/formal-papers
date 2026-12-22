@@ -27,6 +27,11 @@ variable-step discrete Grönwall global error propagation and sharpness witnesse
   `ButcherTableau.exists_perturbed_stage_zero_rhs_eq`,
   `ButcherTableau.exists_perturbed_stage_sharp`,
   `ButcherTableau.exists_grid_zero_init_sharp`.
+
+## References
+
+* Radoslaw Pytlak, Damian Suski, *Numerical procedure for optimal control of hybrid systems with
+  sliding modes, Part I*, arXiv:2101.05829 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

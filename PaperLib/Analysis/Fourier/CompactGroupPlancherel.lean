@@ -74,6 +74,11 @@ matrix-coefficient sequence spaces `CompactGroupHarmonic.SchattenSeq` of
   `CompactGroupHarmonic.memLp_and_eLpNorm_le_of_memSchattenSeq`: infinite-series inverse
   Hausdorff–Young synthesis and $L^q$ regularity for $\mathscr{S}_p(\mathrm{models}, E)$
   ($1 \le p \le 2$).
+
+## References
+
+* Yaogan Mensah, *Sobolev spaces of vector-valued functions on compact groups*, arXiv:2406.10191
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -594,12 +599,12 @@ section InverseHausdorffYoung
 private structure SynthIndex {G ι : Type*} [Group G] [TopologicalSpace G]
     (models : ι → IrrepModel ℂ G) (S : Finset ι) where
   i : ↥S
-  a : Fin (models i.1).dim
-  b : Fin (models i.1).dim
+  a : Fin (models i.val).dim
+  b : Fin (models i.val).dim
 
 private def synthIndexEquiv {G ι : Type*} [Group G] [TopologicalSpace G]
     (models : ι → IrrepModel ℂ G) (S : Finset ι) :
-    SynthIndex models S ≃ Σ i : ↥S, Fin (models i.1).dim × Fin (models i.1).dim where
+    SynthIndex models S ≃ Σ i : ↥S, Fin (models i.val).dim × Fin (models i.val).dim where
   toFun x := ⟨x.i, x.a, x.b⟩
   invFun x := ⟨x.1, x.2.1, x.2.2⟩
   left_inv x := by cases x; rfl
@@ -622,7 +627,7 @@ private instance instMeasurableSingletonClassSynthIndex {G ι : Type*}
 
 private noncomputable def synthMeasure {G ι : Type*} [Group G] [TopologicalSpace G]
     (models : ι → IrrepModel ℂ G) (S : Finset ι) : Measure (SynthIndex models S) :=
-  Measure.count.withDensity fun x ↦ ((models x.i.1).dim : ℝ≥0∞)
+  Measure.count.withDensity fun x ↦ ((models x.i.val).dim : ℝ≥0∞)
 
 private lemma eLpNorm_synthMeasure_eq {G ι : Type*} [Group G] [TopologicalSpace G]
     (models : ι → IrrepModel ℂ G) (S : Finset ι)
@@ -630,14 +635,14 @@ private lemma eLpNorm_synthMeasure_eq {G ι : Type*} [Group G] [TopologicalSpace
     {E : Type*} [NormedAddCommGroup E] (u : SynthIndex models S → E) :
     eLpNorm u r (synthMeasure models S) =
       ENNReal.ofReal
-        ((∑ i ∈ S.attach, ((models i.1).dim : ℝ) *
-          ∑ a : Fin (models i.1).dim, ∑ b : Fin (models i.1).dim,
+        ((∑ i ∈ S.attach, ((models i.val).dim : ℝ) *
+          ∑ a : Fin (models i.val).dim, ∑ b : Fin (models i.val).dim,
             ‖u ⟨i, a, b⟩‖ ^ r.toReal) ^ (1 / r.toReal)) := by
   have hr_pos : 0 < r.toReal := ENNReal.toReal_pos hr0 hrtop
   have hu_meas : AEStronglyMeasurable u (synthMeasure models S) :=
     (SimpleFunc.mk u (fun _ ↦ trivial)
       (Set.finite_range u)).stronglyMeasurable.aestronglyMeasurable
-  have hmeas_w : Measurable (fun x : SynthIndex models S ↦ ((models x.i.1).dim : ℝ≥0∞)) :=
+  have hmeas_w : Measurable (fun x : SynthIndex models S ↦ ((models x.i.val).dim : ℝ≥0∞)) :=
     fun _ _ ↦ trivial
   have hmeas_u : Measurable (fun x : SynthIndex models S ↦ ‖u x‖ₑ ^ r.toReal) :=
     fun _ _ ↦ trivial
@@ -646,13 +651,13 @@ private lemma eLpNorm_synthMeasure_eq {G ι : Type*} [Group G] [TopologicalSpace
   simp only [Measure.count_singleton, mul_one, Pi.mul_apply]
   have hsum_enn :
       (∑ x : SynthIndex models S,
-        ((models x.i.1).dim : ℝ≥0∞) * ‖u x‖ₑ ^ r.toReal) =
+        ((models x.i.val).dim : ℝ≥0∞) * ‖u x‖ₑ ^ r.toReal) =
       ENNReal.ofReal
-        (∑ i ∈ S.attach, ((models i.1).dim : ℝ) *
-          ∑ a : Fin (models i.1).dim, ∑ b : Fin (models i.1).dim,
+        (∑ i ∈ S.attach, ((models i.val).dim : ℝ) *
+          ∑ a : Fin (models i.val).dim, ∑ b : Fin (models i.val).dim,
             ‖u ⟨i, a, b⟩‖ ^ r.toReal) := by
     rw [Fintype.sum_equiv (synthIndexEquiv models S) _
-      (fun x ↦ ((models x.1.1).dim : ℝ≥0∞) * ‖u ⟨x.1, x.2.1, x.2.2⟩‖ₑ ^ r.toReal)
+      (fun x ↦ ((models x.1.val).dim : ℝ≥0∞) * ‖u ⟨x.1, x.2.1, x.2.2⟩‖ₑ ^ r.toReal)
       (fun x ↦ by cases x; rfl)]
     simp only [Fintype.sum_sigma, Fintype.sum_prod_type, Finset.univ_eq_attach]
     rw [ENNReal.ofReal_sum_of_nonneg fun i _ ↦ mul_nonneg (Nat.cast_nonneg _)
@@ -716,8 +721,8 @@ private lemma sesqOfSynth_of_sesq {G E ι : Type*} [Group G] [TopologicalSpace G
     [DecidableEq ι] [NormedAddCommGroup E] [NormedSpace ℂ E]
     (models : ι → IrrepModel ℂ G) (S : Finset ι) (φ : SchattenSesq models E)
     {i : ι} (hi : i ∈ S) :
-    sesqOfSynth models S (fun x ↦ φ x.i.1 ((models x.i.1).basis x.b)
-      ((models x.i.1).basis x.a)) i = φ i := by
+    sesqOfSynth models S (fun x ↦ φ x.i.val ((models x.i.val).basis x.b)
+      ((models x.i.val).basis x.a)) i = φ i := by
   ext ξ η
   rw [sesqOfSynth, dite_eq_left hi]
   exact (sesq_basis_reconstruct (models i).basis (φ i) ξ η).symm
@@ -879,7 +884,7 @@ theorem eLpNorm_vecFourierSynthesis_le {ι : Type*} {models : ι → IrrepModel 
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     congr 1
     refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
-    rw [sesqOfSynth_basis models S u i.2 a b]
+    rw [sesqOfSynth_basis models S u i.property a b]
   have hT_two : ∀ u : SimpleFunc (SynthIndex models S) E,
       eLpNorm (T u) 2 (haarProb G) ≤ M * eLpNorm u 2 μ := by
     intro u
@@ -894,11 +899,11 @@ theorem eLpNorm_vecFourierSynthesis_le {ι : Type*} {models : ι → IrrepModel 
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     congr 1
     refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
-    rw [sesqOfSynth_basis models S u i.2 a b, Real.rpow_two]
+    rw [sesqOfSynth_basis models S u i.property a b, Real.rpow_two]
   let uφ : SimpleFunc (SynthIndex models S) E :=
     SimpleFunc.mk
       (fun x : SynthIndex models S ↦
-        φ x.i.1 ((models x.i.1).basis x.b) ((models x.i.1).basis x.a))
+        φ x.i.val ((models x.i.val).basis x.b) ((models x.i.val).basis x.a))
       (fun _ ↦ trivial)
       (Set.finite_range _)
   have hinterp := eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_hilbert_of_ne_top
@@ -907,7 +912,7 @@ theorem eLpNorm_vecFourierSynthesis_le {ι : Type*} {models : ι → IrrepModel 
       vecFourierSynthesis models S φ := by
     change vecFourierSynthesis models S
       (sesqOfSynth models S fun x : SynthIndex models S ↦
-        φ x.i.1 ((models x.i.1).basis x.b) ((models x.i.1).basis x.a)) =
+        φ x.i.val ((models x.i.val).basis x.b) ((models x.i.val).basis x.a)) =
       vecFourierSynthesis models S φ
     ext x
     simp only [vecFourierSynthesis_apply]
@@ -1097,9 +1102,10 @@ theorem exists_lp_fourierSesq_eq_of_memSchattenSeq {ι : Type*} {models : ι →
     have hF₁_sub : ∀ i ∈ F₁, ∃ k : ℕ, i ∈ S k := fun i hi ↦
       Set.mem_iUnion.1 (hS_cover (Finset.mem_filter.1 hi).2)
     choose kOf hkOf using hF₁_sub
-    let N : ℕ := F₁.attach.sup fun i ↦ kOf i.1 i.2
+    let N : ℕ := F₁.attach.sup fun i ↦ kOf i.val i.property
     have hF₁_SN : F₁ ⊆ S N := fun i hi ↦
-      hS_mono (Finset.le_sup (f := fun x : ↥F₁ ↦ kOf x.1 x.2) (Finset.mem_attach F₁ ⟨i, hi⟩))
+      hS_mono (Finset.le_sup (f :=
+          fun x : ↥F₁ ↦ kOf x.val x.property) (Finset.mem_attach F₁ ⟨i, hi⟩))
         (hkOf i hi)
     have hdiff_bound : ∀ {m n : ℕ}, N ≤ m → m ≤ n → dist (gSeq m) (gSeq n) < ε := by
       intro m n hm hmn

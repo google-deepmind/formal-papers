@@ -48,6 +48,11 @@ Moore–Penrose effective resistances.
   `ElectricalNetwork.exists_voltage_bound_path_fin_three_witness`,
   `ElectricalNetwork.exists_effectiveResistance_triangle_fin_three_witness`,
   `ElectricalNetwork.exists_orthonormalBasis_mpEffectiveResistance_fin_two_witness`.
+
+## References
+
+* Dean Kraizberg, *Dynamic Averaging on Regular Graphs*, arXiv:2607.00966 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -56,6 +56,11 @@ Develops semi-normalized biorthogonal bases (`GreedyBasis.BiorthogonalBasis`) in
   `ZeroAtInftyContinuousMap.biorthogonalBasis_isQuasiGreedyProjWith_one`,
   `ZeroAtInftyContinuousMap.biorthogonalBasis_isSuppressionQuasiGreedyWith_one`,
   `ZeroAtInftyContinuousMap.biorthogonalBasis_isUnconditionalWith_one`
+
+## References
+
+* Hung Viet Chu, *Larger Greedy Sums for Reverse Partially Greedy Bases*, arXiv:2208.13291
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -134,7 +139,7 @@ theorem infiniteDimensional : ¬ FiniteDimensional 𝕜 X := fun hfin ↦ by
   have hmod : Module.Finite 𝕜 X := hfin
   have hle := LinearIndependent.fintype_card_le_finrank
     (LinearIndependent.comp b.linearIndependent
-      (fun i : Finset.range (Module.finrank 𝕜 X + 1) ↦ i.1) Subtype.val_injective)
+      (fun i : Finset.range (Module.finrank 𝕜 X + 1) ↦ i.val) Subtype.val_injective)
   rw [Fintype.card_coe, Finset.card_range] at hle; omega
 
 end BiorthogonalBasis

@@ -75,6 +75,9 @@ This module develops additive rainbow Schur theory on two-dimensional integer gr
   no. 17, 2566–2573, doi:10.1016/j.disc.2011.09.005.
 - A. Montejano and O. Serra, *Rainbow-free 3-colorings of Abelian Groups*, Electron. J. Combin. 19
   (2012), no. 1, doi:10.37236/2054.
+* Kean Fallon, Ethan Manhart, Joe Miller, Hunter Rehm, Nathan Warnberg, et al., *Rainbow numbers
+  of $[m] \times [n]$ for $x_1 + x_2 = x_3$*, arXiv:2301.10349 (2023) (source licensed under CC
+  BY 4.0).
 
 ## Tags
 

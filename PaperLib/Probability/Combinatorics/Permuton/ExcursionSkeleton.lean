@@ -224,16 +224,17 @@ theorem map_evalSignedTree_bernoulliSignMeasure (p : unitInterval) (t : BinaryTr
 private lemma excursionLeftArgmin_coe_eq_intervalArgmin (e : C(unitInterval, ℝ))
     {a b : unitInterval} (hab : a ≤ b) :
     excursionLeftArgmin e (a : ℝ) (b : ℝ) = (intervalArgmin e a b : ℝ) := by
-  have hmem := excursionLeftArgmin_mem_Icc e a.2.1 hab b.2.2
-  refine le_antisymm (excursionLeftArgmin_le_of_isMin_on_Icc e a.2.1 hab b.2.2
+  have hmem := excursionLeftArgmin_mem_Icc e a.property.1 hab b.property.2
+  refine le_antisymm (excursionLeftArgmin_le_of_isMin_on_Icc e a.property.1 hab b.property.2
       (intervalArgmin_mem_Icc e hab) fun w hw ↦ ?_) ?_
-  · rw [Set.projIcc_of_mem zero_le_one (intervalArgmin e a b).2,
-      Set.projIcc_of_mem zero_le_one ⟨a.2.1.trans hw.1, hw.2.trans b.2.2⟩]
+  · rw [Set.projIcc_of_mem zero_le_one (intervalArgmin e a b).property,
+      Set.projIcc_of_mem zero_le_one ⟨a.property.1.trans hw.1, hw.2.trans b.property.2⟩]
     exact apply_intervalArgmin_le e hab ⟨hw.1, hw.2⟩
   · exact intervalArgmin_le_of_eq_sInf e hab
       (t := ⟨excursionLeftArgmin e (a : ℝ) (b : ℝ), excursionLeftArgmin_mem_unitInterval e a b⟩)
       hmem (le_antisymm ((apply_intervalArgmin_eq_sInf e hab).symm ▸
-        excursionLeftArgmin_le_on_Icc e a.2.1 hab b.2.2 (intervalArgmin_mem_Icc e hab))
+        excursionLeftArgmin_le_on_Icc e a.property.1 hab b.property.2
+            (intervalArgmin_mem_Icc e hab))
       ((apply_intervalArgmin_eq_sInf e hab).symm ▸ apply_intervalArgmin_le e hab hmem))
 
 private lemma excursionLeftArgmin_eq_adjacent {m : ℕ} (e : C(unitInterval, ℝ))
@@ -253,11 +254,11 @@ private lemma excursionLeftArgmin_eq_adjacent {m : ℕ} (e : C(unitInterval, ℝ
       intro a b hd hab; by_cases hd0 : d = 0
       · exact ⟨⟨a.val, by omega⟩, le_rfl, by omega, congrArg₂ (excursionLeftArgmin e) rfl
           (congrArg (fun x : Fin (m + 1) ↦ (v x : ℝ)) (Fin.ext (by dsimp; omega)))⟩
-      · rcases excursionLeftArgmin_trichotomy e (v a).2.1
+      · rcases excursionLeftArgmin_trichotomy e (v a).property.1
             (hv.monotone (Fin.mk_le_mk.mpr (Nat.le_succ a.val) : a ≤ ⟨a.val + 1, by omega⟩))
             (hv.monotone (Fin.le_def.mpr (by dsimp; omega) : (⟨a.val + 1, by omega⟩ : Fin (m + 1)) ≤
               b))
-            (v b).2.2 with h1 | h2
+            (v b).property.2 with h1 | h2
         · exact ⟨⟨a.val, by omega⟩, le_rfl, by omega, h1⟩
         · obtain ⟨l, h1l, h2l, heql⟩ := ih ⟨a.val + 1, by omega⟩ b (by dsimp; omega)
             (Fin.mk_lt_mk.mpr (by omega))
@@ -277,9 +278,9 @@ private lemma excursionLeftArgmin_eq_adjacent {m : ℕ} (e : C(unitInterval, ℝ
         e ⟨excursionLeftArgmin e (v i : ℝ) (v j : ℝ),
           excursionLeftArgmin_mem_unitInterval _ _ _⟩ := congrArg e (Subtype.ext heql.symm)
     rw [← heval l, ← heval j₀, heq_e]
-    have hmem := excursionLeftArgmin_mem_Icc e (v ⟨j₀.val, by omega⟩).2.1
-      (hv.monotone (Fin.mk_le_mk.mpr (Nat.le_succ j₀.val))) (v ⟨j₀.val + 1, by omega⟩).2.2
-    exact excursionLeftArgmin_le_on_Icc e (v i).2.1 (hv.monotone hij.le) (v j).2.2
+    have hmem := excursionLeftArgmin_mem_Icc e (v ⟨j₀.val, by omega⟩).property.1
+      (hv.monotone (Fin.mk_le_mk.mpr (Nat.le_succ j₀.val))) (v ⟨j₀.val + 1, by omega⟩).property.2
+    exact excursionLeftArgmin_le_on_Icc e (v i).property.1 (hv.monotone hij.le) (v j).property.2
       ⟨(show (v i : ℝ) ≤ (v ⟨j₀.val, by omega⟩ : ℝ) from
           hv.monotone (Fin.le_def.mpr hlo)).trans hmem.1,
        hmem.2.trans (show (v ⟨j₀.val + 1, by omega⟩ : ℝ) ≤ (v j : ℝ) from
@@ -513,7 +514,7 @@ private lemma ae_excursion_good_fiber {m : ℕ} {u : Fin (m + 1) → ℝ}
       Function.Injective (fun j : Fin m ↦ excursionLeftArgmin e
         (v ⟨j.val, by omega⟩ : ℝ) (v ⟨j.val + 1, by omega⟩ : ℝ)) ∧
       ∀ j : Fin m, ∃ pq : RatUnitSubinterval,
-        excursionLeftArgmin e (pq.1.1 : ℝ) (pq.1.2 : ℝ) =
+        excursionLeftArgmin e (pq.val.1 : ℝ) (pq.val.2 : ℝ) =
           excursionLeftArgmin e (v ⟨j.val, by omega⟩ : ℝ) (v ⟨j.val + 1, by omega⟩ : ℝ) := by
   intro v
   have hv_coe : ∀ i, (v i : ℝ) = u (Tuple.sort u i) := fun i ↦ by
@@ -561,9 +562,9 @@ private lemma ae_excursion_good_fiber {m : ℕ} {u : Fin (m + 1) → ℝ}
     (intervalArgmin e (v ⟨j.val, by omega⟩) (v ⟨j.val + 1, by omega⟩) : ℝ) from (heU j).1.1)
   obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn (show (intervalArgmin e (v ⟨j.val, by omega⟩)
     (v ⟨j.val + 1, by omega⟩) : ℝ) < (v ⟨j.val + 1, by omega⟩ : ℝ) from (heU j).1.2)
-  have hp0 : (0 : ℚ) ≤ p := by exact_mod_cast ((v ⟨j.val, by omega⟩).2.1.trans hp1.le)
+  have hp0 : (0 : ℚ) ≤ p := by exact_mod_cast ((v ⟨j.val, by omega⟩).property.1.trans hp1.le)
   have hpq : p < q := by exact_mod_cast (hp2.trans hq1)
-  have hq1' : q ≤ 1 := by exact_mod_cast (hq2.le.trans (v ⟨j.val + 1, by omega⟩).2.2)
+  have hq1' : q ≤ 1 := by exact_mod_cast (hq2.le.trans (v ⟨j.val + 1, by omega⟩).property.2)
   let a' : unitInterval := ⟨(p : ℝ), ⟨by exact_mod_cast hp0, by exact_mod_cast (hpq.le.trans hq1')⟩⟩
   let b' : unitInterval := ⟨(q : ℝ), ⟨by exact_mod_cast (hp0.trans hpq.le), by exact_mod_cast hq1'⟩⟩
   have hab' : a' ≤ b' := Subtype.mk_le_mk.mpr (by exact_mod_cast hpq.le)
@@ -617,16 +618,16 @@ private lemma ae_good_sample_excursion {k : ℕ} (hk : 0 < k) :
       (sortedUnitTimes ue.1 ⟨j.val + 1, by omega⟩ : ℝ)
   have hm_tArg : Measurable tArg := measurable_pi_iff.mpr fun j ↦
     measurable_excursionLeftArgmin.comp (measurable_snd.prodMk
-      ((measurable_subtype_coe.comp ((measurable_pi_apply (⟨j.val, by omega⟩ : Fin (m + 1))).comp
+      ((measurable_subtypeVal.comp ((measurable_pi_apply (⟨j.val, by omega⟩ : Fin (m + 1))).comp
           ((measurable_sortedUnitTimes (m + 1)).comp measurable_fst))).prodMk
-        (measurable_subtype_coe.comp ((measurable_pi_apply (⟨j.val + 1, by omega⟩ : Fin (m +
+        (measurable_subtypeVal.comp ((measurable_pi_apply (⟨j.val + 1, by omega⟩ : Fin (m +
           1))).comp
           ((measurable_sortedUnitTimes (m + 1)).comp measurable_fst)))))
   let Good : Set ((Fin (m + 1) → ℝ) × C(unitInterval, ℝ)) :=
     (Prod.fst ⁻¹' Set.univ.pi fun _ ↦ Set.Ioo (0 : ℝ) 1) ∩
     (Prod.fst ⁻¹' {u | ¬ Function.Injective u})ᶜ ∩ (im ⁻¹' {r | ¬ Function.Injective r})ᶜ ∩
     (tArg ⁻¹' {r | ¬ Function.Injective r})ᶜ ∩ ⋂ j : Fin m, ⋃ pq : RatUnitSubinterval,
-      {ue | excursionLeftArgmin ue.2 (pq.1.1 : ℝ) (pq.1.2 : ℝ) = tArg ue j}
+      {ue | excursionLeftArgmin ue.2 (pq.val.1 : ℝ) (pq.val.2 : ℝ) = tArg ue j}
   have hGood_m : MeasurableSet Good :=
     ((((((MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioo).preimage measurable_fst).inter
       ((measurableSet_not_injective (m + 1)).preimage measurable_fst).compl).inter
@@ -634,7 +635,7 @@ private lemma ae_good_sample_excursion {k : ℕ} (hk : 0 < k) :
       ((measurableSet_not_injective m).preimage hm_tArg).compl).inter
       (MeasurableSet.iInter fun j ↦ MeasurableSet.iUnion fun pq ↦ measurableSet_eq_fun
         (measurable_excursionLeftArgmin.comp
-          (measurable_snd.prodMk (measurable_const (a := ((pq.1.1 : ℝ), (pq.1.2 : ℝ))))))
+          (measurable_snd.prodMk (measurable_const (a := ((pq.val.1 : ℝ), (pq.val.2 : ℝ))))))
         ((measurable_pi_apply j).comp hm_tArg)))
   have hGood_zero : (μU.prod μE) Goodᶜ = 0 := by
     rw [Measure.prod_apply hGood_m.compl]
@@ -676,9 +677,9 @@ theorem annealedSampledPermLaw_biasedBrownianSeparablePermutonLaw
   have hm_sgn : Measurable sgn := measurable_pi_iff.mpr fun j ↦
     measurable_excursionSign.comp (measurable_snd.prodMk (measurable_excursionLeftArgmin.comp
       ((measurable_fst.comp measurable_snd).prodMk
-        ((measurable_subtype_coe.comp ((measurable_pi_apply (⟨j.val, by omega⟩ : Fin k)).comp
+        ((measurable_subtypeVal.comp ((measurable_pi_apply (⟨j.val, by omega⟩ : Fin k)).comp
             ((measurable_sortedUnitTimes k).comp measurable_fst))).prodMk
-          (measurable_subtype_coe.comp ((measurable_pi_apply (⟨j.val + 1, by omega⟩ : Fin k)).comp
+          (measurable_subtypeVal.comp ((measurable_pi_apply (⟨j.val + 1, by omega⟩ : Fin k)).comp
             ((measurable_sortedUnitTimes k).comp measurable_fst)))))))
   let Ψ : (Fin k → ℝ) × C(unitInterval, ℝ) × (ℕ → Bool) → PatternPerm := fun q ↦
     evalSignedTree (cartesianTree (im (q.1, q.2.1)))

@@ -3,9 +3,9 @@ module
 public import PaperLib.Combinatorics.Enumerative.ColoredPartitionCongruence
 public import PaperLib.Combinatorics.Enumerative.FelPolynomial.RamanujanSeries
 public import PaperLib.NumberTheory.ModularForms.EtaPartition
+public import PaperLib.NumberTheory.ModularForms.RamanujanTau
 
 import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.NumberTheory.ModularForms.RamanujanFormula
 import TauCeti.NumberTheory.ModularForms.SturmBound
 import TauCeti.RingTheory.PowerSeries.Derivative
 
@@ -30,9 +30,7 @@ and $17$.
   `ModularForm.ramanujanTau_succ_eq_coeff_pentagonalSeries_pow`:
   bridge $\widetilde{\Delta}(q) = E_{\mathbb{C}}(q)^{24}$ and
   $\sum_{g=0}^{\infty} N_{\mathrm{YZ}}(g) q^g = P_{\mathbb{Q}}(q)^{24}$.
-- `ModularForm.eisensteinTwoSeries`, `ModularForm.eisensteinFourSeries`,
-  `ModularForm.eisensteinSixSeries`, `ModularForm.discriminantSeries`,
-  `ModularForm.discriminantSeries_complex_eq_X_mul_shifted`,
+- `ModularForm.discriminantSeries_complex_eq_X_mul_shifted`,
   `ModularForm.eisensteinTwoSeries_eq_eisensteinSeriesQ`,
   `ModularForm.eisensteinFourSeries_eq_eisensteinSeriesQ`,
   `ModularForm.eisensteinSixSeries_eq_eisensteinSeriesQ`,
@@ -41,15 +39,12 @@ and $17$.
   `ModularForm.qExpansion_E6_eq_eisensteinSeriesQ`,
   `PowerSeries.X_mul_derivative_eisensteinSeriesQ_one`,
   `PowerSeries.X_mul_derivative_eisensteinSeriesQ_two`,
-  `ModularForm.twelve_mul_X_mul_derivative_eisensteinTwoSeries`,
-  `ModularForm.three_mul_X_mul_derivative_eisensteinFourSeries`,
-  `ModularForm.two_mul_X_mul_derivative_eisensteinSixSeries`,
   `ModularForm.discriminantSeries_eq_X_mul_pentagonalSeries_pow`,
-  `ModularForm.mul_discriminantSeries_eq`,
   `ModularForm.eisensteinFourSeries_mul_eisensteinSixSeries`:
-  integral $q$-expansions of $E_2, E_4, E_6, \Delta$, bridges to
-  `PaperLib.PowerSeries.eisensteinSeriesQ` and `ModularForm.shiftedDiscriminantPowerSeries`, and
-  Ramanujan's differential identities.
+  bridges between the integral $q$-expansions of $E_2, E_4, E_6, \Delta$ (re-exported from
+  `PaperLib.NumberTheory.ModularForms.RamanujanTau`), `PaperLib.PowerSeries.eisensteinSeriesQ`,
+  `ModularForm.shiftedDiscriminantPowerSeries`, and `PowerSeries.pentagonalSeries`, together with
+  the weight-$10$ identity $Q_R R_R = 1 - 264\,S_{9, R}$.
 - `ModularForm.eisensteinFourSeries_mul_eisensteinSixSeries_mod_eleven`,
   `ModularForm.eisensteinTwoSeries_mod_eleven`,
   `ModularForm.discriminantSeries_pow_five_mod_eleven`,
@@ -67,6 +62,11 @@ and $17$.
   `Combinatorics.weightedPartitionCount_const_three_seventeen_mul_add_fifteen_mod_seventeen`:
   Ramanujan's congruence $p(11 N + 6) \equiv 0 \pmod{11}$ and the congruences
   $p_{-3}(11 N + 7) \equiv 0 \pmod{11}$ and $p_{-3}(17 N + 15) \equiv 0 \pmod{17}$.
+
+## References
+
+* James A. Sellers, Roberto Tauraso, *Arithmetic properties of MacMahon-type sums of divisors*,
+  arXiv:2411.11404 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -345,137 +345,6 @@ theorem ramanujanTau_succ_eq_coeff_pentagonalSeries_pow (n : ℕ) :
     ← PowerSeries.map_pentagonalSeries (Int.castRingHom ℂ), ← map_pow, PowerSeries.coeff_map,
     eq_intCast]
 
-/-- The integral $q$-expansion of the weight-$2$ Eisenstein series:
-$P_R(X) = 1 - 24 \sum_{n=1}^{\infty} \sigma_1(n) X^n \in R\llbracket X \rrbracket$. -/
-noncomputable def eisensteinTwoSeries (R : Type*) [CommRing R] : R⟦X⟧ :=
-  1 - 24 * TauCeti.divisorSumSeries (R := R) 1
-
-/-- Definitional unfolding of `ModularForm.eisensteinTwoSeries`. -/
-theorem eisensteinTwoSeries_def (R : Type*) [CommRing R] :
-    eisensteinTwoSeries R = 1 - 24 * TauCeti.divisorSumSeries (R := R) 1 := by
-  rw [eisensteinTwoSeries]
-
-@[simp, grind =]
-theorem coeff_eisensteinTwoSeries (R : Type*) [CommRing R] (n : ℕ) :
-    (eisensteinTwoSeries R).coeff n =
-      if n = 0 then 1 else -24 * (ArithmeticFunction.sigma 1 n : R) := by
-  rw [eisensteinTwoSeries_def]
-  rcases eq_or_ne n 0 with rfl | hn <;>
-    simp [*, PowerSeries.coeff_one, PowerSeries.coeff_ofNat_mul]
-
-@[simp, grind =]
-theorem constantCoeff_eisensteinTwoSeries (R : Type*) [CommRing R] :
-    PowerSeries.constantCoeff (eisensteinTwoSeries R) = 1 := by
-  simp [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
-
-@[simp]
-theorem map_eisensteinTwoSeries {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) :
-    PowerSeries.map φ (eisensteinTwoSeries R) = eisensteinTwoSeries S := by
-  simp [eisensteinTwoSeries_def, map_ofNat, PowerSeries.map_divisorSumSeries]
-
-/-- The integral $q$-expansion of the weight-$4$ Eisenstein series:
-$Q_R(X) = 1 + 240 \sum_{n=1}^{\infty} \sigma_3(n) X^n \in R\llbracket X \rrbracket$. -/
-noncomputable def eisensteinFourSeries (R : Type*) [CommRing R] : R⟦X⟧ :=
-  1 + 240 * TauCeti.divisorSumSeries (R := R) 3
-
-/-- Definitional unfolding of `ModularForm.eisensteinFourSeries`. -/
-theorem eisensteinFourSeries_def (R : Type*) [CommRing R] :
-    eisensteinFourSeries R = 1 + 240 * TauCeti.divisorSumSeries (R := R) 3 := by
-  rw [eisensteinFourSeries]
-
-@[simp, grind =]
-theorem coeff_eisensteinFourSeries (R : Type*) [CommRing R] (n : ℕ) :
-    (eisensteinFourSeries R).coeff n =
-      if n = 0 then 1 else 240 * (ArithmeticFunction.sigma 3 n : R) := by
-  rw [eisensteinFourSeries_def]
-  rcases eq_or_ne n 0 with rfl | hn <;>
-    simp [*, PowerSeries.coeff_one, PowerSeries.coeff_ofNat_mul]
-
-@[simp, grind =]
-theorem constantCoeff_eisensteinFourSeries (R : Type*) [CommRing R] :
-    PowerSeries.constantCoeff (eisensteinFourSeries R) = 1 := by
-  simp [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
-
-@[simp]
-theorem map_eisensteinFourSeries {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) :
-    PowerSeries.map φ (eisensteinFourSeries R) = eisensteinFourSeries S := by
-  simp [eisensteinFourSeries_def, map_ofNat, PowerSeries.map_divisorSumSeries]
-
-/-- The integral $q$-expansion of the weight-$6$ Eisenstein series:
-$R_R(X) = 1 - 504 \sum_{n=1}^{\infty} \sigma_5(n) X^n \in R\llbracket X \rrbracket$. -/
-noncomputable def eisensteinSixSeries (R : Type*) [CommRing R] : R⟦X⟧ :=
-  1 - 504 * TauCeti.divisorSumSeries (R := R) 5
-
-/-- Definitional unfolding of `ModularForm.eisensteinSixSeries`. -/
-theorem eisensteinSixSeries_def (R : Type*) [CommRing R] :
-    eisensteinSixSeries R = 1 - 504 * TauCeti.divisorSumSeries (R := R) 5 := by
-  rw [eisensteinSixSeries]
-
-@[simp, grind =]
-theorem coeff_eisensteinSixSeries (R : Type*) [CommRing R] (n : ℕ) :
-    (eisensteinSixSeries R).coeff n =
-      if n = 0 then 1 else -504 * (ArithmeticFunction.sigma 5 n : R) := by
-  rw [eisensteinSixSeries_def]
-  rcases eq_or_ne n 0 with rfl | hn <;>
-    simp [*, PowerSeries.coeff_one, PowerSeries.coeff_ofNat_mul]
-
-@[simp, grind =]
-theorem constantCoeff_eisensteinSixSeries (R : Type*) [CommRing R] :
-    PowerSeries.constantCoeff (eisensteinSixSeries R) = 1 := by
-  simp [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
-
-@[simp]
-theorem map_eisensteinSixSeries {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) :
-    PowerSeries.map φ (eisensteinSixSeries R) = eisensteinSixSeries S := by
-  simp [eisensteinSixSeries_def, map_ofNat, PowerSeries.map_divisorSumSeries]
-
-/-- The integral discriminant power series $\Delta_R(X) = \sum_{n=0}^{\infty} \tau(n) X^n$ over
-any commutative ring `R`. -/
-noncomputable def discriminantSeries (R : Type*) [CommRing R] : R⟦X⟧ :=
-  PowerSeries.mk fun n ↦ (ramanujanTau n : R)
-
-/-- Definitional unfolding of `ModularForm.discriminantSeries`. -/
-theorem discriminantSeries_def (R : Type*) [CommRing R] :
-    discriminantSeries R = PowerSeries.mk fun n ↦ (ramanujanTau n : R) := by
-  rw [discriminantSeries]
-
-@[simp, grind =]
-theorem coeff_discriminantSeries (R : Type*) [CommRing R] (n : ℕ) :
-    (discriminantSeries R).coeff n = (ramanujanTau n : R) :=
-  PowerSeries.coeff_mk n _
-
-@[simp, grind =]
-theorem constantCoeff_discriminantSeries (R : Type*) [CommRing R] :
-    PowerSeries.constantCoeff (discriminantSeries R) = 0 := by
-  simp [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
-
-@[simp]
-theorem map_discriminantSeries {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) :
-    PowerSeries.map φ (discriminantSeries R) = discriminantSeries S := by
-  ext n; simp
-
-/-- Over $\mathbb{C}$, `eisensteinTwoSeries ℂ` equals `qExpansion 1 EisensteinSeries.E2`. -/
-theorem eisensteinTwoSeries_complex_eq :
-    eisensteinTwoSeries ℂ = qExpansion 1 EisensteinSeries.E2 := by
-  rw [eisensteinTwoSeries_def, qExpansion_E2]
-
-/-- Over $\mathbb{C}$, `eisensteinFourSeries ℂ` equals `qExpansion 1 ModularForm.E₄`. -/
-theorem eisensteinFourSeries_complex_eq :
-    eisensteinFourSeries ℂ = qExpansion 1 E₄ := by
-  simp [TauCeti.ModularForm.qExpansion_E₄_eq, map_ofNat, PowerSeries.map_divisorSumSeries,
-    eisensteinFourSeries_def]
-
-/-- Over $\mathbb{C}$, `eisensteinSixSeries ℂ` equals `qExpansion 1 ModularForm.E₆`. -/
-theorem eisensteinSixSeries_complex_eq :
-    eisensteinSixSeries ℂ = qExpansion 1 E₆ := by
-  simp [TauCeti.ModularForm.qExpansion_E₆_eq, map_ofNat, PowerSeries.map_divisorSumSeries,
-    eisensteinSixSeries_def]
-
-/-- Over $\mathbb{C}$, `discriminantSeries ℂ` equals `qExpansion 1 ModularForm.discriminant`. -/
-theorem discriminantSeries_complex_eq :
-    discriminantSeries ℂ = qExpansion 1 discriminant := by
-  ext n; simp [coe_ramanujanTau]
-
 /-- Over $\mathbb{C}$, `discriminantSeries ℂ` equals
 `PowerSeries.X * shiftedDiscriminantPowerSeries`. -/
 theorem discriminantSeries_complex_eq_X_mul_shifted :
@@ -600,22 +469,6 @@ theorem discriminantSeries_eq_X_mul_pentagonalSeries_pow (R : Type*) [CommRing R
   rwa [map_discriminantSeries, map_mul, PowerSeries.map_X, map_pow,
     PowerSeries.map_pentagonalSeries] at hmap
 
-/-- Over every commutative ring `R`, $1728\,\Delta_R(X) = Q_R(X)^3 - R_R(X)^2$. -/
-theorem mul_discriminantSeries_eq (R : Type*) [CommRing R] :
-    1728 * discriminantSeries R = eisensteinFourSeries R ^ 3 - eisensteinSixSeries R ^ 2 := by
-  have hint :
-      1728 * discriminantSeries ℤ = eisensteinFourSeries ℤ ^ 3 - eisensteinSixSeries ℤ ^ 2 := by
-    have hm := congrArg ((1728 : ℂ) • ·)
-      TauCeti.ModularForm.qExpansion_discriminant_eq_E₄_cube_sub_E₆_sq
-    rw [← discriminantSeries_complex_eq, ← eisensteinFourSeries_complex_eq,
-      ← eisensteinSixSeries_complex_eq, smul_smul, mul_inv_cancel₀ (by norm_num), one_smul] at hm
-    refine intCast_eq_of_complex_qExpansion ?_
-    rw [map_mul, map_ofNat, map_sub, map_pow, map_pow, map_discriminantSeries,
-      map_eisensteinFourSeries, map_eisensteinSixSeries, ← hm, PowerSeries.smul_eq_C_mul,
-      map_ofNat]
-  simpa [map_mul, map_sub, map_pow, map_ofNat] using
-    congrArg (PowerSeries.map (Int.castRingHom R)) hint
-
 private lemma analyticAt_cuspFunction_E4 :
     AnalyticAt ℂ (UpperHalfPlane.cuspFunction 1 ⇑E₄) 0 :=
   ModularFormClass.analyticAt_cuspFunction_zero E₄ one_pos one_mem_strictPeriods_SL
@@ -646,111 +499,6 @@ theorem eisensteinFourSeries_mul_eisensteinSixSeries (R : Type*) [CommRing R] :
       simp [e4MulE6IntCoeff_def, *, PowerSeries.coeff_one, PowerSeries.coeff_ofNat_mul]
   simpa [map_mul, map_sub, map_one, map_ofNat, PowerSeries.map_divisorSumSeries] using
     congrArg (PowerSeries.map (Int.castRingHom R)) hint
-
-private lemma periodic_E2_comp_ofComplex :
-    Function.Periodic (EisensteinSeries.E2 ∘ UpperHalfPlane.ofComplex) 1 := by
-  refine UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ ?_
-  have hexp : Complex.exp (2 * Real.pi * Complex.I * ((1 : ℂ) + (τ : ℂ))) =
-      Complex.exp (2 * Real.pi * Complex.I * (τ : ℂ)) := by
-    rw [mul_add, mul_one, Complex.exp_add, Complex.exp_two_pi_mul_I, one_mul]
-  simp only [EisensteinSeries.E2_eq_tsum_cexp, UpperHalfPlane.coe_vadd, Complex.ofReal_one, hexp]
-
-private lemma analyticAt_cuspFunction_E2 :
-    AnalyticAt ℂ (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2) 0 :=
-  UpperHalfPlane.analyticAt_cuspFunction_zero one_pos periodic_E2_comp_ofComplex
-    E2_mdifferentiable EisensteinSeries.isBoundedAtImInfty_E2
-
-private lemma analyticAt_cuspFunction_sub {f g : ℍ → ℂ}
-    (hf : AnalyticAt ℂ (cuspFunction 1 f) 0) (hg : AnalyticAt ℂ (cuspFunction 1 g) 0) :
-    AnalyticAt ℂ (cuspFunction 1 (f - g)) 0 :=
-  (UpperHalfPlane.cuspFunction_sub hf.continuousAt hg.continuousAt).symm ▸ hf.sub hg
-
-private lemma analyticAt_cuspFunction_mul {f g : ℍ → ℂ}
-    (hf : AnalyticAt ℂ (cuspFunction 1 f) 0) (hg : AnalyticAt ℂ (cuspFunction 1 g) 0) :
-    AnalyticAt ℂ (cuspFunction 1 (f * g)) 0 :=
-  (UpperHalfPlane.cuspFunction_mul hf.continuousAt hg.continuousAt).symm ▸ hf.mul hg
-
-private lemma analyticAt_cuspFunction_sq {f : ℍ → ℂ}
-    (hf : AnalyticAt ℂ (cuspFunction 1 f) 0) :
-    AnalyticAt ℂ (cuspFunction 1 (f ^ 2)) 0 :=
-  pow_two f ▸ analyticAt_cuspFunction_mul hf hf
-
-private lemma qExpansion_nat_mul_smul_inv_sub (c : ℕ) (hc : (c : ℂ) ≠ 0) {g h : ℍ → ℂ}
-    (hg : AnalyticAt ℂ (cuspFunction 1 g) 0) (hh : AnalyticAt ℂ (cuspFunction 1 h) 0) :
-    (c : ℂ⟦X⟧) * qExpansion 1 (((c : ℂ)⁻¹) • (g - h)) = qExpansion 1 g - qExpansion 1 h := by
-  rw [UpperHalfPlane.qExpansion_smul (analyticAt_cuspFunction_sub hg hh) ((c : ℂ)⁻¹),
-    UpperHalfPlane.qExpansion_sub hg hh, PowerSeries.smul_eq_C_mul, ← mul_assoc,
-    ← map_natCast (PowerSeries.C (R := ℂ)) c, ← map_mul, mul_inv_cancel₀ hc, map_one, one_mul]
-
-/-- **Ramanujan's first differential identity**: over every commutative ring `R`,
-$12 X P_R'(X) = P_R(X)^2 - Q_R(X)$. -/
-theorem twelve_mul_X_mul_derivative_eisensteinTwoSeries (R : Type*) [CommRing R] :
-    12 * (PowerSeries.X * PowerSeries.derivative (eisensteinTwoSeries R)) =
-      eisensteinTwoSeries R ^ 2 - eisensteinFourSeries R := by
-  have hint : 12 * (PowerSeries.X * PowerSeries.derivative (eisensteinTwoSeries ℤ)) =
-      eisensteinTwoSeries ℤ ^ 2 - eisensteinFourSeries ℤ := by
-    refine intCast_eq_of_complex_qExpansion ?_
-    simp only [map_mul, map_sub, map_pow, map_ofNat, PowerSeries.map_X,
-      ← PowerSeries.derivative_map, map_eisensteinTwoSeries, map_eisensteinFourSeries,
-      eisensteinTwoSeries_complex_eq, eisensteinFourSeries_complex_eq,
-      ← qExpansion_normalizedDerivOfComplex periodic_E2_comp_ofComplex
-        E2_mdifferentiable EisensteinSeries.isBoundedAtImInfty_E2,
-      Derivative.normalizedDerivOfComplex_E₂]
-    have h := qExpansion_nat_mul_smul_inv_sub 12 (by norm_num)
-      (analyticAt_cuspFunction_sq analyticAt_cuspFunction_E2) analyticAt_cuspFunction_E4
-    simpa [pow_two, UpperHalfPlane.qExpansion_mul analyticAt_cuspFunction_E2
-      analyticAt_cuspFunction_E2] using h
-  simpa [map_mul, map_sub, map_pow, map_ofNat, PowerSeries.map_X,
-    ← PowerSeries.derivative_map] using congrArg (PowerSeries.map (Int.castRingHom R)) hint
-
-/-- **Ramanujan's second differential identity**: over every commutative ring `R`,
-$3 X Q_R'(X) = P_R(X) Q_R(X) - R_R(X)$. -/
-theorem three_mul_X_mul_derivative_eisensteinFourSeries (R : Type*) [CommRing R] :
-    3 * (PowerSeries.X * PowerSeries.derivative (eisensteinFourSeries R)) =
-      eisensteinTwoSeries R * eisensteinFourSeries R - eisensteinSixSeries R := by
-  have hint : 3 * (PowerSeries.X * PowerSeries.derivative (eisensteinFourSeries ℤ)) =
-      eisensteinTwoSeries ℤ * eisensteinFourSeries ℤ - eisensteinSixSeries ℤ := by
-    refine intCast_eq_of_complex_qExpansion ?_
-    simp only [map_mul, map_sub, map_ofNat, PowerSeries.map_X, ← PowerSeries.derivative_map,
-      map_eisensteinTwoSeries, map_eisensteinFourSeries, map_eisensteinSixSeries,
-      eisensteinTwoSeries_complex_eq, eisensteinFourSeries_complex_eq,
-      eisensteinSixSeries_complex_eq,
-      ← qExpansion_normalizedDerivOfComplex
-        (SlashInvariantFormClass.periodic_comp_ofComplex E₄ one_mem_strictPeriods_SL)
-        E₄.holo' (ModularFormClass.bdd_at_infty E₄),
-      Derivative.normalizedDerivOfComplex_E₄]
-    have h := qExpansion_nat_mul_smul_inv_sub 3 (by norm_num)
-      (analyticAt_cuspFunction_mul analyticAt_cuspFunction_E2 analyticAt_cuspFunction_E4)
-      analyticAt_cuspFunction_E6
-    simpa [UpperHalfPlane.qExpansion_mul analyticAt_cuspFunction_E2 analyticAt_cuspFunction_E4]
-      using h
-  simpa [map_mul, map_sub, map_ofNat, PowerSeries.map_X, ← PowerSeries.derivative_map] using
-    congrArg (PowerSeries.map (Int.castRingHom R)) hint
-
-/-- **Ramanujan's third differential identity**: over every commutative ring `R`,
-$2 X R_R'(X) = P_R(X) R_R(X) - Q_R(X)^2$. -/
-theorem two_mul_X_mul_derivative_eisensteinSixSeries (R : Type*) [CommRing R] :
-    2 * (PowerSeries.X * PowerSeries.derivative (eisensteinSixSeries R)) =
-      eisensteinTwoSeries R * eisensteinSixSeries R - eisensteinFourSeries R ^ 2 := by
-  have hint : 2 * (PowerSeries.X * PowerSeries.derivative (eisensteinSixSeries ℤ)) =
-      eisensteinTwoSeries ℤ * eisensteinSixSeries ℤ - eisensteinFourSeries ℤ ^ 2 := by
-    refine intCast_eq_of_complex_qExpansion ?_
-    simp only [map_mul, map_sub, map_pow, map_ofNat, PowerSeries.map_X,
-      ← PowerSeries.derivative_map, map_eisensteinTwoSeries, map_eisensteinFourSeries,
-      map_eisensteinSixSeries, eisensteinTwoSeries_complex_eq, eisensteinFourSeries_complex_eq,
-      eisensteinSixSeries_complex_eq,
-      ← qExpansion_normalizedDerivOfComplex
-        (SlashInvariantFormClass.periodic_comp_ofComplex E₆ one_mem_strictPeriods_SL)
-        E₆.holo' (ModularFormClass.bdd_at_infty E₆),
-      Derivative.normalizedDerivOfComplex_E₆]
-    have h := qExpansion_nat_mul_smul_inv_sub 2 (by norm_num)
-      (analyticAt_cuspFunction_mul analyticAt_cuspFunction_E2 analyticAt_cuspFunction_E6)
-      (analyticAt_cuspFunction_sq analyticAt_cuspFunction_E4)
-    simpa [pow_two, UpperHalfPlane.qExpansion_mul analyticAt_cuspFunction_E2
-      analyticAt_cuspFunction_E6, UpperHalfPlane.qExpansion_mul analyticAt_cuspFunction_E4
-      analyticAt_cuspFunction_E4] using h
-  simpa [map_mul, map_sub, map_pow, map_ofNat, PowerSeries.map_X,
-    ← PowerSeries.derivative_map] using congrArg (PowerSeries.map (Int.castRingHom R)) hint
 
 end ModularForm
 

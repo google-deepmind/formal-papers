@@ -27,6 +27,11 @@ hypotheses, plus a complete metric space (`lp (fun _ : ℕ ↦ ℝ) ⊤`) sharpn
   `Metric.not_tendsto_lpCounterexampleSeq`, `Metric.not_isCompact_closedBall_lp_top`.
 - **Witnesses on `ℝ`**: `Metric.tendsto_harmonic_via_isIsolatedClusterPt`,
   `Metric.even_zero_odd_one_step_sharpness_witness`.
+
+## References
+
+* Ren-Cang Li, Li Wang, Mei Yang, *An NPDo Approach for Tensor Block-Diagonalization*,
+  arXiv:2605.12932 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -341,7 +346,7 @@ theorem lpCounterexampleSeq_peak (k : ℕ) :
 theorem mapClusterPt_lpCounterexampleSeq_iff (z : lp (fun _ : ℕ ↦ ℝ) ⊤) :
     MapClusterPt z Filter.atTop lpCounterexampleSeq ↔ z = 0 := by
   constructor
-  · intro hz; ext m; rw [lp.coeFn_zero, Pi.zero_apply]; by_contra hne
+  · intro hz; ext m; rw [FunLike.coe_zero, Pi.zero_apply]; by_contra hne
     obtain ⟨i, _, hi_ball⟩ :=
       frequently_atTop.mp (hz.frequently (ball_mem_nhds z (abs_pos.mpr hne))) ((m + 1) * (m + 2))
     have hfst : m + 1 ≤ (cyclePos i).1 := by

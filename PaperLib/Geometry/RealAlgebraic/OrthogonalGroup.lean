@@ -12,7 +12,8 @@ import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.Normed.Group.Submodule
 import Mathlib.Analysis.Normed.Module.Basic
 import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Dimension.Manifold
-import TauCeti.LinearAlgebra.Matrix.Alternating
+import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
+import TauCeti.LinearAlgebra.Matrix.Alternating.ModIdeal
 
 /-!
 # Orthogonal Group Locus, Real Cayley Transform, and Semialgebraic Dimension
@@ -45,6 +46,11 @@ resulting exact semialgebraic dimension formula $\dim(\mathrm{O}(n)) = n(n - 1)/
   `RealAlgebraic.semialgebraicDim_orthogonalGroupLocus`: left-translated Cayley charts, manifold
   structure on `RealAlgebraic.orthogonalGroupLocus n`, and exact semialgebraic dimension
   `((n * (n - 1) / 2 : ℕ) : WithBot ℕ∞)`.
+
+## References
+
+* Ryan O'Loughlin, *Semialgebraic Dimension and Truncated Toeplitz Models for Complex Symmetric
+  Matrices*, arXiv:2607.14019 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -435,50 +441,51 @@ section AltBasisAndFinrank
 
 private lemma smul_altBasisMatrix_apply_of_lt {n : ℕ} (c : ℝ)
     (p q : {p : Fin n × Fin n // p.1 < p.2}) :
-    (c • (Matrix.altBasisMatrix (R := ℝ) p.1.1 p.1.2)) q.1.1 q.1.2 =
+    (c • (Matrix.altBasisMatrix (R := ℝ) p.val.1 p.val.2)) q.val.1 q.val.2 =
       if p = q then c else 0 := by
-  have hmat : c • Matrix.altBasisMatrix (R := ℝ) p.1.1 p.1.2 =
-      Matrix.single p.1.1 p.1.2 c - Matrix.single p.1.2 p.1.1 c := by
+  have hmat : c • Matrix.altBasisMatrix (R := ℝ) p.val.1 p.val.2 =
+      Matrix.single p.val.1 p.val.2 c - Matrix.single p.val.2 p.val.1 c := by
     rw [Matrix.altBasisMatrix_def, smul_sub, Matrix.smul_single, Matrix.smul_single, smul_eq_mul,
       mul_one]
   rw [hmat, Matrix.single_sub_single_apply_of_lt p q c]
 
 private lemma eq_sum_altBasisMatrixSubmodule {n : ℕ} (M : Matrix.altMatrixSubmodule (Fin n) ℝ) :
     M = ∑ p : {p : Fin n × Fin n // p.1 < p.2},
-      M.1 p.1.1 p.1.2 • Matrix.altBasisMatrixSubmodule p.1.1 p.1.2 := by
+      M.val p.val.1 p.val.2 • Matrix.altBasisMatrixSubmodule p.val.1 p.val.2 := by
   let S : Matrix.altMatrixSubmodule (Fin n) ℝ :=
     ∑ p : {p : Fin n × Fin n // p.1 < p.2},
-      M.1 p.1.1 p.1.2 • Matrix.altBasisMatrixSubmodule p.1.1 p.1.2
+      M.val p.val.1 p.val.2 • Matrix.altBasisMatrixSubmodule p.val.1 p.val.2
   change M = S
   apply Subtype.ext
-  refine Matrix.ext_of_lt_of_transpose_eq_neg M.2.1 S.2.1 M.2.2 S.2.2 fun i j hij ↦ ?_
+  refine Matrix.ext_of_lt_of_transpose_eq_neg M.property.1 S.property.1 M.property.2 S.property.2
+      fun i j hij ↦ ?_
   let q : {p : Fin n × Fin n // p.1 < p.2} := ⟨(i, j), hij⟩
   simp only [S, Submodule.coe_sum, SetLike.val_smul, Matrix.sum_apply,
     Matrix.coe_altBasisMatrixSubmodule]
-  calc M.1 i j
-      = ∑ p : {p : Fin n × Fin n // p.1 < p.2}, if p = q then M.1 p.1.1 p.1.2 else 0 := by
+  calc M.val i j
+      = ∑ p : {p : Fin n × Fin n // p.1 < p.2}, if p = q then M.val p.val.1 p.val.2 else 0 := by
           simp [q]
     _ = ∑ p : {p : Fin n × Fin n // p.1 < p.2},
-          (M.1 p.1.1 p.1.2 • Matrix.altBasisMatrix (R := ℝ) p.1.1 p.1.2) i j := by
+          (M.val p.val.1 p.val.2 • Matrix.altBasisMatrix (R := ℝ) p.val.1 p.val.2) i j := by
           refine Finset.sum_congr rfl fun p _ ↦ ?_
-          exact (smul_altBasisMatrix_apply_of_lt (M.1 p.1.1 p.1.2) p q).symm
+          exact (smul_altBasisMatrix_apply_of_lt (M.val p.val.1 p.val.2) p q).symm
 
 /-- Explicit linear basis of `Matrix.altMatrixSubmodule (Fin n) ℝ` indexed by strictly upper
 coordinate pairs `{p : Fin n × Fin n // p.1 < p.2}` using `Matrix.altBasisMatrixSubmodule`. -/
 noncomputable def altMatrixSubmoduleBasis (n : ℕ) :
     Module.Basis {p : Fin n × Fin n // p.1 < p.2} ℝ (Matrix.altMatrixSubmodule (Fin n) ℝ) := by
   let b : {p : Fin n × Fin n // p.1 < p.2} → Matrix.altMatrixSubmodule (Fin n) ℝ :=
-    fun p ↦ Matrix.altBasisMatrixSubmodule p.1.1 p.1.2
+    fun p ↦ Matrix.altBasisMatrixSubmodule p.val.1 p.val.2
   have hli : LinearIndependent ℝ b := by
     rw [Fintype.linearIndependent_iff]
     intro c hc q
-    have hq := congrFun (congrFun (congrArg Subtype.val hc) q.1.1) q.1.2
+    have hq := congrFun (congrFun (congrArg Subtype.val hc) q.val.1) q.val.2
     simp only [Submodule.coe_sum, SetLike.val_smul, Matrix.sum_apply, Matrix.smul_apply,
       ZeroMemClass.coe_zero, Matrix.zero_apply] at hq
     have hsum : (∑ p : {p : Fin n × Fin n // p.1 < p.2},
-        c p • Matrix.altBasisMatrix (R := ℝ) p.1.1 p.1.2 q.1.1 q.1.2) = c q := by
+        c p • Matrix.altBasisMatrix (R := ℝ) p.val.1 p.val.2 q.val.1 q.val.2) = c q := by
       calc (∑ p : {p : Fin n × Fin n // p.1 < p.2},
-              c p • Matrix.altBasisMatrix (R := ℝ) p.1.1 p.1.2 q.1.1 q.1.2)
+              c p • Matrix.altBasisMatrix (R := ℝ) p.val.1 p.val.2 q.val.1 q.val.2)
           = ∑ p : {p : Fin n × Fin n // p.1 < p.2}, if p = q then c p else 0 := by
               refine Finset.sum_congr rfl fun p _ ↦ ?_
               simpa [Matrix.smul_apply] using smul_altBasisMatrix_apply_of_lt (c p) p q
@@ -494,7 +501,7 @@ noncomputable def altMatrixSubmoduleBasis (n : ℕ) :
 /-- Basis vector evaluation for `RealAlgebraic.altMatrixSubmoduleBasis n`. -/
 @[simp, grind =]
 theorem altMatrixSubmoduleBasis_apply (n : ℕ) (p : {p : Fin n × Fin n // p.1 < p.2}) :
-    altMatrixSubmoduleBasis n p = Matrix.altBasisMatrixSubmodule p.1.1 p.1.2 := by
+    altMatrixSubmoduleBasis n p = Matrix.altBasisMatrixSubmodule p.val.1 p.val.2 := by
   simp [altMatrixSubmoduleBasis]
 
 /-- Coordinate representation of `M : Matrix.altMatrixSubmodule (Fin n) ℝ` in
@@ -502,9 +509,9 @@ theorem altMatrixSubmoduleBasis_apply (n : ℕ) (p : {p : Fin n × Fin n // p.1 
 @[simp, grind =]
 theorem altMatrixSubmoduleBasis_repr_apply (n : ℕ) (M : Matrix.altMatrixSubmodule (Fin n) ℝ)
     (p : {p : Fin n × Fin n // p.1 < p.2}) :
-    (altMatrixSubmoduleBasis n).repr M p = M.1 p.1.1 p.1.2 := by
+    (altMatrixSubmoduleBasis n).repr M p = M.val p.val.1 p.val.2 := by
   have hM : M = ∑ q : {q : Fin n × Fin n // q.1 < q.2},
-      M.1 q.1.1 q.1.2 • altMatrixSubmoduleBasis n q := by
+      M.val q.val.1 q.val.2 • altMatrixSubmoduleBasis n q := by
     simpa only [altMatrixSubmoduleBasis_apply] using eq_sum_altBasisMatrixSubmodule M
   conv_lhs => rw [hM]
   simp [-altMatrixSubmoduleBasis_apply, Finsupp.single_apply]
@@ -560,64 +567,64 @@ private lemma transpose_mem_orthogonalGroup_of_mem {n : ℕ} {Q : Matrix (Fin n)
 noncomputable def cayleyChart (n : ℕ) (Q : Matrix.orthogonalGroup (Fin n) ℝ) :
     OpenPartialHomeomorph (orthogonalGroupLocus n) (Matrix.altMatrixSubmodule (Fin n) ℝ) where
   toFun x :=
-    ⟨realCayley (Q.1ᵀ * (matrixRealCoords n).symm x.1),
+    ⟨realCayley (Q.valᵀ * (matrixRealCoords n).symm x.val),
       realCayley_mem_altMatrixSubmodule_of_mem_orthogonalGroup
-        (Submonoid.mul_mem _ (transpose_mem_orthogonalGroup_of_mem Q.2)
-          (mem_orthogonalGroupLocus_iff.mp x.2))⟩
+        (Submonoid.mul_mem _ (transpose_mem_orthogonalGroup_of_mem Q.property)
+          (mem_orthogonalGroupLocus_iff.mp x.property))⟩
   invFun A :=
-    ⟨matrixRealCoords n (Q.1 * realCayley A.1),
+    ⟨matrixRealCoords n (Q.val * realCayley A.val),
       matrixRealCoords_mem_orthogonalGroupLocus_iff.mpr
-        (Submonoid.mul_mem _ Q.2 (realCayley_mem_orthogonalGroup A.2.1))⟩
-  source := {x : orthogonalGroupLocus n | (1 + Q.1ᵀ * (matrixRealCoords n).symm x.1).det ≠ 0}
+        (Submonoid.mul_mem _ Q.property (realCayley_mem_orthogonalGroup A.property.1))⟩
+  source := {x : orthogonalGroupLocus n | (1 + Q.valᵀ * (matrixRealCoords n).symm x.val).det ≠ 0}
   target := Set.univ
   map_source' _ _ := Set.mem_univ _
   map_target' A _ := by
-    have hQQ : Q.1ᵀ * Q.1 = 1 := (Matrix.mem_orthogonalGroup_iff' (Fin n) ℝ).mp Q.2
+    have hQQ : Q.valᵀ * Q.val = 1 := (Matrix.mem_orthogonalGroup_iff' (Fin n) ℝ).mp Q.property
     simp only [mem_ofPred_eq, LinearEquiv.symm_apply_apply, ← Matrix.mul_assoc, hQQ,
       Matrix.one_mul]
-    exact (isUnit_det_one_add_realCayley A.2.1).ne_zero
+    exact (isUnit_det_one_add_realCayley A.property.1).ne_zero
   left_inv' x hx := by
-    have hQQ' : Q.1 * Q.1ᵀ = 1 := (Matrix.mem_orthogonalGroup_iff (Fin n) ℝ).mp Q.2
-    have hdet : IsUnit (1 + Q.1ᵀ * (matrixRealCoords n).symm x.1).det :=
+    have hQQ' : Q.val * Q.valᵀ = 1 := (Matrix.mem_orthogonalGroup_iff (Fin n) ℝ).mp Q.property
+    have hdet : IsUnit (1 + Q.valᵀ * (matrixRealCoords n).symm x.val).det :=
       isUnit_iff_ne_zero.mpr hx
     apply Subtype.ext
     dsimp only
     rw [realCayley_realCayley_eq hdet, ← Matrix.mul_assoc, hQQ', Matrix.one_mul,
       LinearEquiv.apply_symm_apply]
   right_inv' A _ := by
-    have hQQ : Q.1ᵀ * Q.1 = 1 := (Matrix.mem_orthogonalGroup_iff' (Fin n) ℝ).mp Q.2
+    have hQQ : Q.valᵀ * Q.val = 1 := (Matrix.mem_orthogonalGroup_iff' (Fin n) ℝ).mp Q.property
     apply Subtype.ext
     dsimp only
     rw [LinearEquiv.symm_apply_apply, ← Matrix.mul_assoc, hQQ, Matrix.one_mul,
-      realCayley_realCayley_of_transpose_eq_neg A.2.1]
+      realCayley_realCayley_of_transpose_eq_neg A.property.1]
   open_source := by
     have hcont : Continuous fun x : orthogonalGroupLocus n ↦
-        (1 + Q.1ᵀ * (matrixRealCoords n).symm x.1).det :=
+        (1 + Q.valᵀ * (matrixRealCoords n).symm x.val).det :=
       (continuous_const.add
         (continuous_const.matrix_mul
-          ((matrixRealCoordsCLE n).symm.continuous.comp continuous_subtype_val))).matrix_det
+          ((matrixRealCoordsCLE n).symm.continuous.comp continuous_subtypeVal))).matrix_det
     exact isOpen_ne.preimage hcont
   open_target := isOpen_univ
   continuousOn_toFun := by
     rw [Topology.IsInducing.subtypeVal.continuousOn_iff]
     have hmap : Continuous fun x : orthogonalGroupLocus n ↦
-        Q.1ᵀ * (matrixRealCoords n).symm x.1 :=
+        Q.valᵀ * (matrixRealCoords n).symm x.val :=
       continuous_const.matrix_mul
-        ((matrixRealCoordsCLE n).symm.continuous.comp continuous_subtype_val)
+        ((matrixRealCoordsCLE n).symm.continuous.comp continuous_subtypeVal)
     exact (continuousOn_realCayley n).comp hmap.continuousOn fun x hx ↦ hx
   continuousOn_invFun := by
     rw [Topology.IsInducing.subtypeVal.continuousOn_iff]
-    have hcay : Continuous fun A : Matrix.altMatrixSubmodule (Fin n) ℝ ↦ realCayley A.1 := by
+    have hcay : Continuous fun A : Matrix.altMatrixSubmodule (Fin n) ℝ ↦ realCayley A.val := by
       rw [← continuousOn_univ]
-      exact (continuousOn_realCayley n).comp continuous_subtype_val.continuousOn
-        fun A _ ↦ (isUnit_det_one_add_of_transpose_eq_neg A.2.1).ne_zero
+      exact (continuousOn_realCayley n).comp continuous_subtypeVal.continuousOn
+        fun A _ ↦ (isUnit_det_one_add_of_transpose_eq_neg A.property.1).ne_zero
     exact ((matrixRealCoordsCLE n).continuous.comp
       (continuous_const.matrix_mul hcay)).continuousOn
 
 /-- Source description of `RealAlgebraic.cayleyChart`. -/
 theorem cayleyChart_source_def (n : ℕ) (Q : Matrix.orthogonalGroup (Fin n) ℝ) :
     (cayleyChart n Q).source =
-      {x : orthogonalGroupLocus n | (1 + Q.1ᵀ * (matrixRealCoords n).symm x.1).det ≠ 0} := by
+      {x : orthogonalGroupLocus n | (1 + Q.valᵀ * (matrixRealCoords n).symm x.val).det ≠ 0} := by
   rfl
 
 /-- Target of `RealAlgebraic.cayleyChart` is `Set.univ`. -/
@@ -631,7 +638,7 @@ theorem cayleyChart_target_def (n : ℕ) (Q : Matrix.orthogonalGroup (Fin n) ℝ
 theorem cayleyChart_coe_apply (n : ℕ) (Q : Matrix.orthogonalGroup (Fin n) ℝ)
     (x : orthogonalGroupLocus n) :
     ((cayleyChart n Q x : Matrix.altMatrixSubmodule (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) =
-      realCayley (Q.1ᵀ * (matrixRealCoords n).symm x.1) := by
+      realCayley (Q.valᵀ * (matrixRealCoords n).symm x.val) := by
   rfl
 
 /-- Inverse evaluation of `RealAlgebraic.cayleyChart n Q`. -/
@@ -639,16 +646,16 @@ theorem cayleyChart_coe_apply (n : ℕ) (Q : Matrix.orthogonalGroup (Fin n) ℝ)
 theorem cayleyChart_symm_coe_apply (n : ℕ) (Q : Matrix.orthogonalGroup (Fin n) ℝ)
     (A : Matrix.altMatrixSubmodule (Fin n) ℝ) :
     (((cayleyChart n Q).symm A : orthogonalGroupLocus n) : Fin (n * n) → ℝ) =
-      matrixRealCoords n (Q.1 * realCayley A.1) := by
+      matrixRealCoords n (Q.val * realCayley A.val) := by
   rfl
 
 /-- Every point `x : orthogonalGroupLocus n` belongs to the source of the left-translated Cayley
 chart centered at `x` itself (mapping `x` to `0`). -/
 theorem mem_cayleyChart_source_self (n : ℕ) (x : orthogonalGroupLocus n) :
     x ∈ (cayleyChart n
-      ⟨(matrixRealCoords n).symm x.1, mem_orthogonalGroupLocus_iff.mp x.2⟩).source := by
-  have hQQ : ((matrixRealCoords n).symm x.1)ᵀ * (matrixRealCoords n).symm x.1 = 1 :=
-    (Matrix.mem_orthogonalGroup_iff' (Fin n) ℝ).mp (mem_orthogonalGroupLocus_iff.mp x.2)
+      ⟨(matrixRealCoords n).symm x.val, mem_orthogonalGroupLocus_iff.mp x.property⟩).source := by
+  have hQQ : ((matrixRealCoords n).symm x.val)ᵀ * (matrixRealCoords n).symm x.val = 1 :=
+    (Matrix.mem_orthogonalGroup_iff' (Fin n) ℝ).mp (mem_orthogonalGroupLocus_iff.mp x.property)
   rw [cayleyChart_source_def, Set.mem_ofPred_eq, hQQ]
   exact two_mul_one_det_ne_zero n
 
@@ -658,7 +665,7 @@ noncomputable instance instChartedSpaceOrthogonalGroupLocus (n : ℕ) :
     ChartedSpace (Matrix.altMatrixSubmodule (Fin n) ℝ) (orthogonalGroupLocus n) where
   atlas := Set.range (cayleyChart n)
   chartAt x :=
-    cayleyChart n ⟨(matrixRealCoords n).symm x.1, mem_orthogonalGroupLocus_iff.mp x.2⟩
+    cayleyChart n ⟨(matrixRealCoords n).symm x.val, mem_orthogonalGroupLocus_iff.mp x.property⟩
   mem_chart_source x := mem_cayleyChart_source_self n x
   chart_mem_atlas _ := ⟨_, rfl⟩
 

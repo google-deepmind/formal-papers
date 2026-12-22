@@ -25,6 +25,7 @@ import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Group.Integral
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
@@ -57,6 +58,12 @@ invariance for `TauCeti.PDE.torsionalRigidity`.
 * `TorsionalRigidity.torsionalRigidity_sdiff_singleton_finTwo`,
   `TorsionalRigidity.torsionalRigidity_sdiff_finset_finTwo`: invariance of planar torsional
   rigidity under removal of a point or finite set.
+
+## References
+
+* Michiel van den Berg, Andrea Malchiodi, *On some variational problems involving capacity,
+  torsional rigidity, perimeter and measure*, arXiv:2109.04915 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -655,15 +662,15 @@ private theorem quarter_torsionalRigidity_le_of_forall_testFunction
   let c1 : Lp ℝ 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin d)))) :=
     Lp.const 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin d)))) (1 : ℝ)
   let F : TauCeti.W1p volume Omega 2 → ℝ := fun u ↦
-    2 * ⟪c1, TauCeti.W1p.valueL u⟫_ℝ - ‖TauCeti.W1p.gradientL u‖ ^ 2
+    2 * ⟪c1, TauCeti.W1p.value u⟫_ℝ - ‖TauCeti.W1p.gradient u‖ ^ 2
   have hF_cont : Continuous F :=
-    ((continuous_const.inner TauCeti.W1p.valueL.continuous).const_mul 2).sub
-      (TauCeti.W1p.gradientL.continuous.norm.pow 2)
+    ((continuous_const.inner TauCeti.W1p.value.continuous).const_mul 2).sub
+      (TauCeti.W1p.gradient.continuous.norm.pow 2)
   let S : Set (TauCeti.W1p volume Omega 2) := {u | F u ≤ C}
   have hinner_eq : ∀ u : TauCeti.W1p volume Omega 2,
-      ⟪c1, TauCeti.W1p.valueL u⟫_ℝ =
+      ⟪c1, TauCeti.W1p.value u⟫_ℝ =
         ∫ x in (Omega : Set (EuclideanSpace ℝ (Fin d))), TauCeti.W1p.value u x := fun u ↦ by
-    rw [MeasureTheory.L2.inner_def, TauCeti.W1p.valueL_apply]
+    rw [MeasureTheory.L2.inner_def]
     refine integral_congr_ae ?_
     filter_upwards [Lp.coeFn_const 2
       (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin d)))) (1 : ℝ)] with x hx
@@ -671,14 +678,14 @@ private theorem quarter_torsionalRigidity_le_of_forall_testFunction
   have hS_test : ∀ φ : 𝓓(Omega, ℝ),
       TauCeti.W1p.ofTestFunctionₗ volume Omega 2 φ ∈ S := fun φ ↦ by
     let u := TauCeti.W1p.ofTestFunctionₗ volume Omega 2 φ
-    have hval : ⟪c1, TauCeti.W1p.valueL u⟫_ℝ =
+    have hval : ⟪c1, TauCeti.W1p.value u⟫_ℝ =
         ∫ x in (Omega : Set (EuclideanSpace ℝ (Fin d))), φ x := by
       rw [hinner_eq]
       exact integral_congr_ae (TauCeti.W1p.value_ofTestFunctionₗ_ae (mu := volume) (p := 2) φ)
-    have hgrad : ‖TauCeti.W1p.gradientL u‖ ^ 2 =
+    have hgrad : ‖TauCeti.W1p.gradient u‖ ^ 2 =
         ∫ x in (Omega : Set (EuclideanSpace ℝ (Fin d))),
           ‖∇ (φ : EuclideanSpace ℝ (Fin d) → ℝ) x‖ ^ 2 := by
-      rw [TauCeti.W1p.gradientL_apply, ← TauCeti.W1p.integral_norm_gradient_sq_eq_norm_gradient_sq]
+      rw [← TauCeti.W1p.integral_norm_gradient_sq_eq_norm_gradient_sq]
       refine integral_congr_ae ?_
       have hae := TauCeti.gradientTestFunctionLp_apply_ae (mu := volume) (Omega := Omega) 2 φ
       rw [TauCeti.W1p.gradient_ofTestFunctionₗ]
@@ -695,8 +702,7 @@ private theorem quarter_torsionalRigidity_le_of_forall_testFunction
     rintro _ ⟨ψ, rfl⟩
     have hmem : F (ψ : TauCeti.W1p volume Omega 2) ≤ C := hsub ψ.property
     dsimp only [F] at hmem
-    rw [hinner_eq, ← torsionPairing_def, TauCeti.W1p.gradientL_apply, ← dirichletEnergy_def,
-      ← torsionFunctional_def] at hmem
+    rw [hinner_eq, ← torsionPairing_def, ← dirichletEnergy_def, ← torsionFunctional_def] at hmem
     exact hmem
   rw [torsionalRigidity_def]
   linarith
@@ -826,7 +832,7 @@ theorem torsionalRigidity_le_slab_width [NeZero d]
     obtain ⟨x, hx, rfl⟩ := hy
     have hfx : g x 0 = ⟪x, u⟫_ℝ := by
       have h1 := hf x
-      rw [hu, one_mul, real_inner_comm] at h1
+      rw [hu, RCLike.ofReal_one, one_mul, real_inner_comm] at h1
       exact h1.symm
     rw [hfx]
     exact hwidth x hx
@@ -1076,23 +1082,11 @@ private theorem norm_gradient_radialLogCutoff_le (p : EuclideanSpace ℝ (Fin 2)
             dsimp only [s]; rw [hlog_eq]
             exact div_nonpos_of_nonpos_of_nonneg
               (by linarith [(Real.log_le_iff_le_exp hpos).2 hle]) hm.le
-          rcases hs0.eq_or_lt with h0 | h0
-          · have hmin : IsLocalMin Real.smoothTransition 0 :=
-              Filter.Eventually.of_forall fun τ ↦ by
-                simpa [Real.smoothTransition.zero_of_nonpos le_rfl] using
-                  Real.smoothTransition.nonneg τ
-            rw [h0]; exact hmin.deriv_eq_zero
-          · exact Real.smoothTransition.deriv_of_neg h0
+          exact Real.smoothTransition.deriv_of_nonpos hs0
         · have hs1 : 1 ≤ s x := by
             dsimp only [s]; rw [hlog_eq, one_le_div hm]
             linarith [(Real.le_log_iff_exp_le hpos).2 hge]
-          rcases hs1.eq_or_lt with h1 | h1
-          · have hmax : IsLocalMax Real.smoothTransition 1 :=
-              Filter.Eventually.of_forall fun τ ↦ by
-                simpa [Real.smoothTransition.one_of_one_le le_rfl] using
-                  Real.smoothTransition.le_one τ
-            rw [← h1]; exact hmax.deriv_eq_zero
-          · exact Real.smoothTransition.deriv_of_one_lt h1
+          exact Real.smoothTransition.deriv_of_one_le hs1
       simp [hgrad_eq, hderiv0]
 
 private theorem setIntegral_norm_gradient_radialLogCutoff_sq_le

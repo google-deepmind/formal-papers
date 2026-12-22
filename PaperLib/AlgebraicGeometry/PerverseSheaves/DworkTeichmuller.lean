@@ -94,8 +94,8 @@ scoped instance charP_resField (p : ℕ) [hp : Fact p.Prime] : CharP (ResField p
     rw [← map_natCast (resMap p), resMap_eq_zero_iff]
     change ‖(p : ℂ_[p])‖ < 1
     rw [norm_p_cp]
-    exact inv_lt_one_of_one_lt₀ (Nat.one_lt_cast.mpr hp.1.one_lt)
-  rcases (Nat.dvd_prime hp.1).mp ((ringChar.spec _ p).mp hp0) with h1 | heq
+    exact inv_lt_one_of_one_lt₀ (Nat.one_lt_cast.mpr hp.out.one_lt)
+  rcases (Nat.dvd_prime hp.out).mp ((ringChar.spec _ p).mp hp0) with h1 | heq
   · exact absurd h1 (CharP.ringChar_ne_one (R := ResField p))
   · have h := ringChar.charP (ResField p); rwa [heq] at h
 
@@ -141,7 +141,8 @@ scoped instance isAlgClosed_resField (p : ℕ) [Fact p.Prime] : IsAlgClosed (Res
       rw [← norm_pow, heval, norm_neg]
       refine norm_sum_le_of_forall_le_of_nonneg (by positivity) fun i hi ↦ ?_
       rw [mem_range] at hi; rw [norm_mul, norm_pow]
-      exact (mul_le_of_le_one_left (by positivity) (mem_padicComplexInt_iff.mp (lift i).2)).trans
+      exact (mul_le_of_le_one_left (by positivity)
+        (mem_padicComplexInt_iff.mp (lift i).property)).trans
         (pow_le_pow_right₀ hgt.le (by omega))
     linarith [pow_lt_pow_right₀ hgt (by omega : f.natDegree - 1 < f.natDegree)]
   let α' : 𝓞_ℂ_[p] := ⟨α, mem_padicComplexInt_iff.mpr hα_le1⟩
@@ -200,14 +201,14 @@ private lemma X_pow_sub_X_ne_zero {K : Type*} [Field K] {N : ℕ} (hN : 2 ≤ N)
 theorem mem_finFieldRoots_iff {p r : ℕ} [hp : Fact p.Prime] (hr : 1 ≤ r) (y : ResField p) :
     y ∈ finFieldRoots p r ↔ y ^ (p ^ r) = y := by
   classical
-  have hN : 2 ≤ p ^ r := hp.1.two_le.trans (Nat.le_self_pow (by omega) p)
+  have hN : 2 ≤ p ^ r := hp.out.two_le.trans (Nat.le_self_pow (by omega) p)
   simp [finFieldRoots, mem_roots (X_pow_sub_X_ne_zero hN), sub_eq_zero]
 
 /-- For `r ≥ 1`, membership in `finFieldUnits p r` is equivalent to `y ^ (p ^ r - 1) = 1`. -/
 theorem mem_finFieldUnits_iff {p r : ℕ} [hp : Fact p.Prime] (hr : 1 ≤ r) (y : ResField p) :
     y ∈ finFieldUnits p r ↔ y ^ (p ^ r - 1) = 1 := by
   classical
-  have hN : 2 ≤ p ^ r := hp.1.two_le.trans (Nat.le_self_pow (by omega) p)
+  have hN : 2 ≤ p ^ r := hp.out.two_le.trans (Nat.le_self_pow (by omega) p)
   rw [finFieldUnits, mem_erase, mem_finFieldRoots_iff hr,
     show y ^ (p ^ r) = y * y ^ (p ^ r - 1) by rw [← pow_succ', Nat.sub_add_cancel (by omega)]]
   refine ⟨fun ⟨h0, h⟩ ↦ mul_left_cancel₀ h0 (by rwa [mul_one]),
@@ -219,7 +220,7 @@ private lemma exists_teichLift_and_card {p r : ℕ} [hp : Fact p.Prime] (hr : 1 
     (finFieldRoots p r).card = p ^ r := by
   classical
   let N : ℕ := p ^ r
-  have hN : 2 ≤ N := hp.1.two_le.trans (Nat.le_self_pow (by omega) p)
+  have hN : 2 ≤ N := hp.out.two_le.trans (Nat.le_self_pow (by omega) p)
   let P : ℂ_[p][X] := X ^ N - X
   have hP_ne : P ≠ 0 := X_pow_sub_X_ne_zero hN
   have hP_sep : P.Separable := by
@@ -269,7 +270,7 @@ theorem card_finFieldUnits {p r : ℕ} [hp : Fact p.Prime] (hr : 1 ≤ r) :
     (finFieldUnits p r).card = p ^ r - 1 := by
   classical
   have h0 : (0 : ResField p) ∈ finFieldRoots p r := by
-    rw [mem_finFieldRoots_iff hr, zero_pow (pow_ne_zero r hp.1.ne_zero)]
+    rw [mem_finFieldRoots_iff hr, zero_pow (pow_ne_zero r hp.out.ne_zero)]
   rw [finFieldUnits, card_erase_of_mem h0, card_finFieldRoots hr]
 
 private lemma pow_pow_mul_eq_self {M : Type*} [Monoid M] {p r k : ℕ} (hk : 1 ≤ k) {t : M}
@@ -293,7 +294,7 @@ theorem finFieldRoots_subset_of_dvd {p r s : ℕ} [Fact p.Prime] (hr : 1 ≤ r) 
 /-- For `r ≥ 1`, `0` belongs to `finFieldRoots p r`. -/
 theorem zero_mem_finFieldRoots {p r : ℕ} [hp : Fact p.Prime] (hr : 1 ≤ r) :
     (0 : ResField p) ∈ finFieldRoots p r := by
-  rw [mem_finFieldRoots_iff hr, zero_pow (pow_ne_zero r hp.1.ne_zero)]
+  rw [mem_finFieldRoots_iff hr, zero_pow (pow_ne_zero r hp.out.ne_zero)]
 
 /-- For `r ≥ 1`, `1` belongs to `finFieldRoots p r`. -/
 theorem one_mem_finFieldRoots {p r : ℕ} [Fact p.Prime] (hr : 1 ≤ r) :
@@ -325,7 +326,7 @@ theorem neg_mem_finFieldRoots {p r : ℕ} [hp : Fact p.Prime] (hr : 1 ≤ r) {x 
     (hx : x ∈ finFieldRoots p r) : -x ∈ finFieldRoots p r := by
   rw [mem_finFieldRoots_iff hr] at hx ⊢
   have hsum := add_pow_char_pow x (-x) p r
-  rw [add_neg_cancel, zero_pow (pow_ne_zero r hp.1.ne_zero), hx] at hsum
+  rw [add_neg_cancel, zero_pow (pow_ne_zero r hp.out.ne_zero), hx] at hsum
   exact eq_neg_of_add_eq_zero_right hsum.symm
 
 /-- For `r ≥ 1`, `finFieldRoots p r` is closed under finite sums. -/
@@ -400,7 +401,7 @@ theorem resMap_teichLift {p r : ℕ} [Fact p.Prime] (hr : 1 ≤ r) {y : ResField
 @[simp, grind =]
 theorem teichLift_zero (p : ℕ) [hp : Fact p.Prime] : teichLift p 0 = 0 := by
   simpa using teichLift_eq_of_pow_eq (p := p) (r := 1) le_rfl (t := 0)
-    (by simp [zero_pow hp.1.ne_zero])
+    (by simp [zero_pow hp.out.ne_zero])
 
 /-- The Teichmüller lift of `1` is `1`. -/
 @[simp, grind =]
@@ -433,13 +434,13 @@ theorem teichLift_pow_sub_one_eq_one {p r : ℕ} [hp : Fact p.Prime] (hr : 1 ≤
     have ht : teichLift p y = 0 := Subtype.ext h0
     exact hy0 <| by simpa [ht] using (resMap_teichLift hr hy_root).symm
   refine mul_left_cancel₀ ht0 ?_
-  rw [← pow_succ', Nat.sub_add_cancel (Nat.one_le_pow r p hp.1.pos), mul_one]
+  rw [← pow_succ', Nat.sub_add_cancel (Nat.one_le_pow r p hp.out.pos), mul_one]
   exact congrArg Subtype.val (teichLift_pow_eq hr hy_root)
 
 /-- Every Teichmüller lift has `p`-adic norm at most `1` in `ℂ_[p]`. -/
 theorem norm_teichLift_le_one {p : ℕ} [Fact p.Prime] (y : ResField p) :
     ‖(teichLift p y : ℂ_[p])‖ ≤ 1 :=
-  mem_padicComplexInt_iff.mp (teichLift p y).2
+  mem_padicComplexInt_iff.mp (teichLift p y).property
 
 /-- The Frobenius trace sum `∑_{i < r} y ^ (p ^ i)` in `ResField p`. -/
 noncomputable def frobSum (p r : ℕ) [Fact p.Prime] (y : ResField p) : ResField p :=
@@ -447,7 +448,7 @@ noncomputable def frobSum (p r : ℕ) [Fact p.Prime] (y : ResField p) : ResField
 
 private lemma zmodCast_eq_val {p : ℕ} [hp : Fact p.Prime] (z : ZMod p) :
     ZMod.castHom (dvd_refl p) (ResField p) z = (z.val : ResField p) := by
-  let : NeZero p := ⟨hp.1.ne_zero⟩
+  let : NeZero p := ⟨hp.out.ne_zero⟩
   rw [← map_natCast (ZMod.castHom (dvd_refl p) (ResField p)), ZMod.natCast_zmod_val]
 
 /-- Trace from `finFieldRoots p r` to `ZMod p`. -/
@@ -490,7 +491,7 @@ theorem traceZMod_eq_of_cast {p r : ℕ} [hp : Fact p.Prime] (hr : 1 ≤ r) {y :
 theorem traceZMod_zero {p r : ℕ} [hp : Fact p.Prime] (hr : 1 ≤ r) :
     traceZMod p r 0 = 0 := by
   apply traceZMod_eq_of_cast hr (zero_mem_finFieldRoots hr)
-  simp [frobSum, zero_pow (pow_ne_zero _ hp.1.ne_zero)]
+  simp [frobSum, zero_pow (pow_ne_zero _ hp.out.ne_zero)]
 
 /-- The finite-field trace `traceZMod p r` is additive on `finFieldRoots p r` (`r ≥ 1`). -/
 theorem traceZMod_add {p r : ℕ} [hp : Fact p.Prime] (hr : 1 ≤ r) {x y : ResField p}
@@ -511,16 +512,16 @@ theorem exists_traceZMod_ne_zero {p r : ℕ} [hp : Fact p.Prime] (hr : 1 ≤ r) 
     have hc := congrArg (fun q : (ResField p)[X] ↦ q.coeff 1) h0
     simp only [Ptr, finsetSum_coeff, coeff_X_pow, coeff_zero] at hc
     rw [sum_eq_single 0 (fun i _ hi ↦ by
-      have : 1 < p ^ i := hp.1.one_lt.trans_le (Nat.le_self_pow hi p)
+      have : 1 < p ^ i := hp.out.one_lt.trans_le (Nat.le_self_pow hi p)
       simp [show 1 ≠ p ^ i by omega]) (by simp [show 0 < r by omega])] at hc
     simp at hc
   have hPtr_deg : Ptr.natDegree ≤ p ^ (r - 1) :=
     (natDegree_sum_le _ _).trans <| Finset.sup_le fun i hi ↦ by
       simp only [Function.comp_apply, natDegree_X_pow]
-      exact Nat.pow_le_pow_right hp.1.pos (Nat.le_sub_one_of_lt (mem_range.mp hi))
+      exact Nat.pow_le_pow_right hp.out.pos (Nat.le_sub_one_of_lt (mem_range.mp hi))
   have hlt : Ptr.roots.toFinset.card < (finFieldRoots p r).card :=
     ((Multiset.toFinset_card_le _).trans (card_roots' _)).trans hPtr_deg |>.trans_lt
-      (Nat.pow_lt_pow_right hp.1.one_lt (by omega)) |>.trans_eq (card_finFieldRoots hr).symm
+      (Nat.pow_lt_pow_right hp.out.one_lt (by omega)) |>.trans_eq (card_finFieldRoots hr).symm
   obtain ⟨y, hy_mem, hy_not⟩ := exists_mem_notMem_of_card_lt_card hlt
   refine ⟨y, hy_mem, fun htr0 ↦ hy_not ?_⟩
   rw [Multiset.mem_toFinset, mem_roots hPtr_ne, IsRoot, ← coe_evalRingHom]

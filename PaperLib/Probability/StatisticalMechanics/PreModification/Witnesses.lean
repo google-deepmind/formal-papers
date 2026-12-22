@@ -26,6 +26,11 @@ real-spin, and local-not-global separating witnesses on `ℕ → Bool`.
 * `ProbabilityTheory.exists_isCylinderLocalMarkov_not_isCylinderGlobalMarkov_witness`: locally
   finite hypergraph with finite edges and a measure on `ℕ → Bool` that satisfies
   `IsCylinderLocalMarkov` yet fails `IsCylinderGlobalMarkov`.
+
+## References
+
+* Dorota Kepa-Maksymowicz, Yuri Kozitsky, *Uniqueness of Markov random fields with higher-order
+  dependencies*, arXiv:2304.11369 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -110,18 +115,19 @@ private lemma preModDobrushinBound_block3Hypergraph_le
 private lemma isPreModWeights_block3_target {S : Type*} [MeasurableSpace S]
     (T : Set S) (hT : MeasurableSet T) :
     let h : ↥E(block3Hypergraph) → (ℕ → S) → ℝ≥0 := fun e σ ↦
-      @ite ℝ≥0 (∀ k ∈ e.1, σ k ∈ T) (Classical.propDecidable _) (5 / 4 : ℝ≥0) 1
+      @ite ℝ≥0 (∀ k ∈ e.val, σ k ∈ T) (Classical.propDecidable _) (5 / 4 : ℝ≥0) 1
     IsPreModWeights block3Hypergraph h (fun _ ↦ 1) (fun _ ↦ 5 / 4) := by
   intro h
   refine ⟨fun e ↦ ?_, fun _ ↦ zero_lt_one, fun e σ ↦ ?_⟩
-  · have hs : MeasurableSet[cylinderEvents (X := fun _ : ℕ ↦ S) e.1]
-        {σ : ℕ → S | ∀ k ∈ e.1, σ k ∈ T} := by
-      rw [show {σ : ℕ → S | ∀ k ∈ e.1, σ k ∈ T} =
-        ⋂ k ∈ e.1, (fun σ : ℕ → S ↦ σ k) ⁻¹' T by ext; simp]
-      exact MeasurableSet.biInter (finite_edges_block3Hypergraph e.1 e.2).countable fun k hk ↦
+  · have hs : MeasurableSet[cylinderEvents (X := fun _ : ℕ ↦ S) e.val]
+        {σ : ℕ → S | ∀ k ∈ e.val, σ k ∈ T} := by
+      rw [show {σ : ℕ → S | ∀ k ∈ e.val, σ k ∈ T} =
+        ⋂ k ∈ e.val, (fun σ : ℕ → S ↦ σ k) ⁻¹' T by ext; simp]
+      exact MeasurableSet.biInter
+          (finite_edges_block3Hypergraph e.val e.property).countable fun k hk ↦
         measurable_cylinderEvent_apply hk hT
-    rw [show h e = ({σ : ℕ → S | ∀ k ∈ e.1, σ k ∈ T}).indicator (fun _ ↦ (5 / 4 : ℝ≥0)) +
-        ({σ : ℕ → S | ∀ k ∈ e.1, σ k ∈ T}ᶜ).indicator (fun _ ↦ (1 : ℝ≥0)) from
+    rw [show h e = ({σ : ℕ → S | ∀ k ∈ e.val, σ k ∈ T}).indicator (fun _ ↦ (5 / 4 : ℝ≥0)) +
+        ({σ : ℕ → S | ∀ k ∈ e.val, σ k ∈ T}ᶜ).indicator (fun _ ↦ (1 : ℝ≥0)) from
       funext fun σ ↦ by
         dsimp only [h, Pi.add_apply]; split_ifs with hσ
         · rw [Set.indicator_of_mem hσ, Set.indicator_of_notMem (not_not.mpr hσ), add_zero]
@@ -173,7 +179,7 @@ theorem exists_nontrivial_preMod_existence_globalMarkov_witness :
   let χ : Measure Bool := twoStateMeasure true false
   have hχ : IsProbabilityMeasure χ := isProbabilityMeasure_twoStateMeasure true false
   let h : ↥E(block3Hypergraph) → (ℕ → Bool) → ℝ≥0 := fun e σ ↦
-    @ite ℝ≥0 (∀ k ∈ e.1, σ k ∈ ({true} : Set Bool)) (Classical.propDecidable _) (5 / 4 : ℝ≥0) 1
+    @ite ℝ≥0 (∀ k ∈ e.val, σ k ∈ ({true} : Set Bool)) (Classical.propDecidable _) (5 / 4 : ℝ≥0) 1
   let m : ↥E(block3Hypergraph) → ℝ≥0 := fun _ ↦ 1
   let M : ↥E(block3Hypergraph) → ℝ≥0 := fun _ ↦ 5 / 4
   have hw : IsPreModWeights block3Hypergraph h m M :=
@@ -226,7 +232,7 @@ theorem exists_nontrivial_uncountable_preMod_existence_witness :
     rw [Measure.restrict_apply MeasurableSet.univ, Set.univ_inter, Real.volume_Icc,
       sub_zero, ENNReal.ofReal_one]⟩
   let h : ↥E(block3Hypergraph) → (ℕ → ℝ) → ℝ≥0 := fun e σ ↦
-    @ite ℝ≥0 (∀ k ∈ e.1, σ k ∈ Set.Icc (0 : ℝ) (1 / 2)) (Classical.propDecidable _)
+    @ite ℝ≥0 (∀ k ∈ e.val, σ k ∈ Set.Icc (0 : ℝ) (1 / 2)) (Classical.propDecidable _)
       (5 / 4 : ℝ≥0) 1
   let m : ↥E(block3Hypergraph) → ℝ≥0 := fun _ ↦ 1
   let M : ↥E(block3Hypergraph) → ℝ≥0 := fun _ ↦ 5 / 4
@@ -264,10 +270,10 @@ private lemma indicator_one_eq_of_eqOn_cylinderEvents_set {V S : Type*} [Measura
     (heq : ∀ k ∈ Δ, η k = ζ k) :
     E.indicator (1 : (V → S) → ℝ) η = E.indicator (1 : (V → S) → ℝ) ζ := by
   have hE' : MeasurableSet[MeasurableSpace.comap
-      (fun (ξ : V → S) (k : Δ) ↦ ξ k.1) inferInstance] E :=
+      (fun (ξ : V → S) (k : Δ) ↦ ξ k.val) inferInstance] E :=
     cylinderEvents_eq_comap_restrict (Ξ := fun _ : V ↦ S) Δ ▸ hE
   obtain ⟨B, _, rfl⟩ := hE'
-  have hr : (fun k : Δ ↦ η k.1) = fun k : Δ ↦ ζ k.1 := funext fun k ↦ heq k.1 k.2
+  have hr : (fun k : Δ ↦ η k.val) = fun k : Δ ↦ ζ k.val := funext fun k ↦ heq k.val k.property
   exact indicator_const_eq_indicator_const (by simp [Set.mem_preimage, hr])
 
 /-- Separation witness under standard Lean axioms showing `IsCylinderLocalMarkov H μ` does not

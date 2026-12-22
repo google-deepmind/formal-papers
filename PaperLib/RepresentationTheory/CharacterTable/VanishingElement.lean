@@ -8,6 +8,7 @@ import Mathlib.NumberTheory.Cyclotomic.Basic
 import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent
 import TauCeti.RepresentationTheory.CharacterTable.Galois
 import TauCeti.RepresentationTheory.Symmetric.Four.Basic
+import TauCeti.RingTheory.RootsOfUnity.Endomorphism
 
 /-!
 # Vanishing Elements, Rational Elements, and Class-Sum Units
@@ -58,6 +59,11 @@ conjugate in $G$ to $x^i$ for every $i \in \mathbb{Z}$ coprime to $\mathrm{ord}(
   `CharacterTheory.isNonVanishingElement_doubleTransposition_perm_fin_four`,
   `CharacterTheory.isUnit_classSum_doubleTransposition_perm_fin_four`,
   `CharacterTheory.isVanishingElement_threeCycle_perm_fin_four`: separation witnesses in $S_4$.
+
+## References
+
+* Mahdi Ebrahimi, *Non-vanishing elements and complex group algebras*, arXiv:2410.11313 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -352,7 +358,8 @@ private theorem algEquiv_character_eq_character_pow {G : Type v} {V : Type w} [M
   have hμL : ∀ μ ∈ E, μ ∈ L := fun μ hμ ↦ hζ.mem_adjoin_of_pow_eq_one (hμ_pow μ hμ)
   have hsumL : (⟨ρ.character g, character_mem_adjoin_cyclotomic ρ hζ hg⟩ : L) =
       ∑ μ ∈ E.attach,
-        (Module.finrank ℂ (Module.End.eigenspace (ρ g) μ.1) : L) * ⟨μ.1, hμL μ.1 μ.2⟩ := by
+        (Module.finrank ℂ (Module.End.eigenspace
+            (ρ g) μ.val) : L) * ⟨μ.val, hμL μ.val μ.property⟩ := by
     apply Subtype.ext
     have htr := Module.End.trace_pow_eq_sum_eigenvalue_pow hnC hρgn 1
     simp only [pow_one] at htr; change ρ.character g = _; rw [Representation.character, htr]
@@ -360,14 +367,15 @@ private theorem algEquiv_character_eq_character_pow {G : Type v} {V : Type w} [M
     exact (Finset.sum_attach E fun μ ↦
       (Module.finrank ℂ (Module.End.eigenspace (ρ g) μ) : ℂ) * μ).symm
   have hσ_eig : ∀ μ : {x // x ∈ E},
-      σ ⟨μ.1, hμL μ.1 μ.2⟩ = (⟨μ.1, hμL μ.1 μ.2⟩ : L) ^ j := fun μ ↦
-    hζL.map_eq_pow σ hσζ (Subtype.ext (by push_cast; exact hμ_pow μ.1 μ.2))
+      σ ⟨μ.val, hμL μ.val μ.property⟩ = (⟨μ.val, hμL μ.val μ.property⟩ : L) ^ j := fun μ ↦
+    hζL.map_eq_pow σ hσζ (Subtype.ext (by push_cast; exact hμ_pow μ.val μ.property))
   apply Subtype.ext; rw [hsumL, map_sum]
   have htrj := Module.End.trace_pow_eq_sum_eigenvalue_pow hnC hρgn j
   have hterm : ∑ μ ∈ E.attach,
-      σ ((Module.finrank ℂ (Module.End.eigenspace (ρ g) μ.1) : L) * ⟨μ.1, hμL μ.1 μ.2⟩) =
-      ∑ μ ∈ E.attach, (Module.finrank ℂ (Module.End.eigenspace (ρ g) μ.1) : L) *
-        (⟨μ.1, hμL μ.1 μ.2⟩ : L) ^ j :=
+      σ ((Module.finrank ℂ (Module.End.eigenspace
+          (ρ g) μ.val) : L) * ⟨μ.val, hμL μ.val μ.property⟩) =
+      ∑ μ ∈ E.attach, (Module.finrank ℂ (Module.End.eigenspace (ρ g) μ.val) : L) *
+        (⟨μ.val, hμL μ.val μ.property⟩ : L) ^ j :=
     Finset.sum_congr rfl fun μ _ ↦ by rw [map_mul, map_natCast, hσ_eig μ]
   rw [hterm]; push_cast
   rw [Finset.sum_attach E fun μ ↦
@@ -562,7 +570,7 @@ private theorem isUnit_coe_center_iff {R A : Type*} [CommSemiring R] [Semiring A
     intro b
     have hbz : b * (u : A) = (u : A) * b := by
       rw [hu_val]
-      exact Subalgebra.mem_center_iff.mp z.2 b
+      exact Subalgebra.mem_center_iff.mp z.property b
     calc b * ((u⁻¹ : Aˣ) : A)
         = (((u⁻¹ : Aˣ) : A) * (u : A)) * (b * ((u⁻¹ : Aˣ) : A)) := by
           rw [Units.inv_mul, one_mul]

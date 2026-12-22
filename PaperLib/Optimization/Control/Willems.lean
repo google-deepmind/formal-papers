@@ -153,12 +153,13 @@ theorem rank_hankelMatrix_sumElim_eq_rank_ioHankelMatrix {K m p : Type*} [Field 
       LinearMap.range (hankelMatrix L hL (fun k ↦ Sum.elim (u k) (y k))).mulVecLin =
         Submodule.map L_eq.toLinearMap (LinearMap.range (ioHankelMatrix L hL u y).mulVecLin) := by
     ext w
-    simp only [LinearMap.mem_range, Submodule.mem_map, mulVecLin_apply, LinearEquiv.coe_coe]
+    simp only [LinearMap.mem_range, Submodule.mem_map, mulVecLin_apply, LinearEquiv.coe_toLinearMap]
     refine ⟨fun ⟨g, hg⟩ ↦ ⟨ioHankelMatrix L hL u y *ᵥ g, ⟨g, rfl⟩, ?_⟩,
       fun ⟨_, ⟨g, rfl⟩, hg⟩ ↦ ⟨g, ?_⟩⟩
     · rw [← hg, hsub]; ext q; rfl
     · rw [← hg, hsub]; ext q; rfl
-  rw [_root_.Matrix.rank, hmap, L_eq.finrank_map_eq, ← _root_.Matrix.rank]
+  rw [← _root_.Matrix.finrank_range_mulVecLin, hmap, L_eq.finrank_map_eq,
+    _root_.Matrix.finrank_range_mulVecLin]
 
 /-- Column span of the joint input–output Hankel data `(hankelMatrix L hL u, hankelMatrix L hL y)`
 inside `((Fin L × m) → R) × ((Fin L × p) → R)`. -/
@@ -194,7 +195,7 @@ theorem map_signalSumStackEquiv_range_hankelMatrix_sumElim {R m p : Type*} [Comm
         (LinearMap.range (hankelMatrix L hL (fun k ↦ Sum.elim (u k) (y k))).mulVecLin) =
       ioHankelSpan L hL u y := by
   ext ⟨u_s, y_s⟩
-  simp only [Submodule.mem_map, LinearMap.mem_range, mulVecLin_apply, LinearEquiv.coe_coe,
+  simp only [Submodule.mem_map, LinearMap.mem_range, mulVecLin_apply, LinearEquiv.coe_toLinearMap,
     mem_ioHankelSpan_iff]
   constructor
   · rintro ⟨w, ⟨g, rfl⟩, hw⟩
@@ -221,7 +222,7 @@ theorem finrank_ioHankelSpan {K m p : Type*} [Field K] {L T : ℕ} (hL : L ≤ T
         Submodule.map e.toLinearMap (LinearMap.range (ioHankelMatrix L hL u y).mulVecLin) := by
     ext ⟨u_s, y_s⟩
     simp only [mem_ioHankelSpan_iff, Submodule.mem_map, LinearMap.mem_range, mulVecLin_apply,
-      LinearEquiv.coe_coe]
+      LinearEquiv.coe_toLinearMap]
     constructor
     · rintro ⟨g, hgu, hgy⟩
       refine ⟨ioHankelMatrix L hL u y *ᵥ g, ⟨g, rfl⟩, Prod.ext ?_ ?_⟩
@@ -229,7 +230,7 @@ theorem finrank_ioHankelSpan {K m p : Type*} [Field K] {L T : ℕ} (hL : L ≤ T
       · rw [← hgy]; ext q; rfl
     · rintro ⟨_, ⟨g, rfl⟩, h⟩
       exact ⟨g, (congrArg Prod.fst h), (congrArg Prod.snd h)⟩
-  rw [hmap, e.finrank_map_eq, ← _root_.Matrix.rank]
+  rw [hmap, e.finrank_map_eq, _root_.Matrix.finrank_range_mulVecLin]
 
 /-- Shift-invariance of finite-horizon LTI behavior: any trajectory in `ltiBehavior A B C D T`
 generates an order-`L` Hankel span contained in `ltiBehavior A B C D L` for `L ≤ T`. -/
@@ -302,7 +303,7 @@ variable {K n m p : Type*} [Field K] [Fintype n] [DecidableEq n] [Fintype p]
 theorem finrank_autonomousBehavior_of_systemLag_le {A : _root_.Matrix n n K}
     {C : _root_.Matrix p n K} {L : ℕ} (hlag : systemLag A C ≤ L) :
     Module.finrank K (autonomousBehavior A C L) = minimalOrder A C := by
-  rw [autonomousBehavior_def, ← _root_.Matrix.rank,
+  rw [autonomousBehavior_def, _root_.Matrix.finrank_range_mulVecLin,
     (rank_observabilityMatrixUpTo_eq_minimalOrder_iff A C L).mpr hlag]
 
 omit [Fintype p] in
@@ -320,10 +321,10 @@ private lemma finrank_ltiBehavior_eq [Fintype m] (A : _root_.Matrix n n K)
       mem_ltiBehavior_iff.mpr ⟨0, by simp⟩⟩, rfl⟩
   let eKer : LinearMap.ker π ≃ₗ[K] autonomousBehavior A C L :=
     { toFun := fun ⟨w, hw⟩ ↦
-        ⟨w.1.2, (zero_pair_mem_ltiBehavior_iff_mem_autonomousBehavior A B C D L w.1.2).mp
+        ⟨w.val.2, (zero_pair_mem_ltiBehavior_iff_mem_autonomousBehavior A B C D L w.val.2).mp
           (by
-            have hfst : w.1.1 = 0 := by simpa [π] using hw
-            have hmem : (w.1.1, w.1.2) ∈ ltiBehavior A B C D L := w.2
+            have hfst : w.val.1 = 0 := by simpa [π] using hw
+            have hmem : (w.val.1, w.val.2) ∈ ltiBehavior A B C D L := w.property
             rwa [hfst] at hmem)⟩
       invFun := fun ⟨y_s, hy⟩ ↦
         ⟨⟨(0, y_s), (zero_pair_mem_ltiBehavior_iff_mem_autonomousBehavior A B C D L y_s).mpr hy⟩,
@@ -336,7 +337,7 @@ private lemma finrank_ltiBehavior_eq [Fintype m] (A : _root_.Matrix n n K)
       map_smul' := fun _ _ ↦ rfl }
   have hsum := π.finrank_range_add_finrank_ker
   rw [hrange, finrank_top, Module.finrank_fintype_fun_eq_card, Fintype.card_prod, Fintype.card_fin,
-    eKer.finrank_eq, autonomousBehavior_def, ← _root_.Matrix.rank] at hsum
+    eKer.finrank_eq, autonomousBehavior_def, _root_.Matrix.finrank_range_mulVecLin] at hsum
   exact hsum.symm
 
 /-- For any horizon `L ≥ systemLag A C`, `ltiBehavior A B C D L` has dimension
@@ -358,10 +359,10 @@ theorem markovsky_dorfler_autonomous_iff {A : _root_.Matrix n n K} {C : _root_.M
   have hle := range_hankelMatrix_le_autonomousBehavior hmem hL
   have hfin := finrank_autonomousBehavior_of_systemLag_le hlag
   constructor
-  · intro heq; rw [_root_.Matrix.rank, heq, hfin]
+  · intro heq; rw [← _root_.Matrix.finrank_range_mulVecLin, heq, hfin]
   · intro hrank
     refine Submodule.eq_of_le_of_finrank_eq hle ?_
-    rw [← _root_.Matrix.rank, hrank, hfin]
+    rw [_root_.Matrix.finrank_range_mulVecLin, hrank, hfin]
 
 /-- **Markovsky–Dörfler input–output rank identifiability.** If `(stackTraj u, stackTraj y) ∈
 ltiBehavior A B C D T`, `L ≤ T`, and `systemLag A C ≤ L`, then `ioHankelSpan L hL u y =
@@ -719,7 +720,7 @@ theorem surjective_stateInputMatrix_of_isControllable
     (M.rank_eq_card_iff_vecMul_injective).mpr hinj
   rw [← LinearMap.range_eq_top]
   refine Submodule.eq_top_of_finrank_eq ?_
-  rw [← _root_.Matrix.rank, hrank, Module.finrank_fintype_fun_eq_card]
+  rw [_root_.Matrix.finrank_range_mulVecLin, hrank, Module.finrank_fintype_fun_eq_card]
 
 /-- Full-row-rank form of `PaperLib.Matrix.surjective_stateInputMatrix_of_isControllable`. -/
 theorem rank_stateInputMatrix_of_isControllable
@@ -730,7 +731,7 @@ theorem rank_stateInputMatrix_of_isControllable
     (stateInputMatrix t ((Nat.le_add_right t (Fintype.card n)).trans hPE.le) A B x₀ u).rank =
       Fintype.card n + t * Fintype.card m := by
   have hsurj := surjective_stateInputMatrix_of_isControllable (x₀ := x₀) hctrl hPE
-  rw [_root_.Matrix.rank, LinearMap.range_eq_top.mpr hsurj, finrank_top,
+  rw [← _root_.Matrix.finrank_range_mulVecLin, LinearMap.range_eq_top.mpr hsurj, finrank_top,
     Module.finrank_fintype_fun_eq_card, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
 
 /-- **Willems' Fundamental Lemma (controllable state-space form).** If `(A, B)` is controllable,

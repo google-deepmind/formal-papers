@@ -9,7 +9,7 @@ public import PaperLib.Analysis.Real.CardanoCubic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 
-import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -51,6 +51,12 @@ optimal controller for depressed-cubic CLF structures:
   `Dynamics.depressedCubic_cardano_eq_zero_iff`,
   `Dynamics.cardanoCost_eq_add_excess`, `Dynamics.cardanoCost_minimal`,
   `Dynamics.cardanoCost_eq_iff_ae_eq`.
+
+## References
+
+* Mohamed Camil Belhadjoudja, Miroslav Krstic, Mohamed Maghenem, Emmanuel Witrant, *Inverse
+  Optimal Cardano-Lyapunov Feedback for PDEs with Convection*, arXiv:2404.00370 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

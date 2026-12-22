@@ -82,6 +82,12 @@ together with non-vacuity and hypothesis-sharpness witnesses:
 - `rootsOfUnity.exists_threeRowDet_ne_zero_two_three_five_complex`,
   `rootsOfUnity.exists_threeRowDet_eq_zero_noncoprime_complex`,
   `rootsOfUnity.exists_threeRowDet_eq_zero_zmod_thirtyOne`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Jifeng Chu, Kang Lyu, Chuan-Fu Yang, *Weak separability and partial Fermi isospectrality of
+  discrete periodic Schrödinger operators*, arXiv:2511.03940 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -528,7 +534,7 @@ section ComplexExponentialAndCofactor
 private lemma exp_two_pi_I_mul_div_eq_pow {q m : ℕ} :
     Complex.exp (2 * ↑Real.pi * Complex.I * (m : ℂ) / (q : ℂ)) =
       Complex.exp (2 * ↑Real.pi * Complex.I / (q : ℂ)) ^ m := by
-  rw [← Complex.exp_nat_mul]
+  rw [← Complex.exp_natCast_mul]
   congr 1
   ring
 

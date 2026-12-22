@@ -812,7 +812,7 @@ theorem addCayley_heat_indicator_ge (T : Finset G) (A : Finset G)
         Finset.sum_le_sum fun i _ ↦ hterm_ge i
   · have hnt : Nontrivial G := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
     have ha0 : Γ.algebraicConnectivity = 0 := le_antisymm
-      (not_lt.mp fun hp ↦ hconn ((algebraicConnectivity_pos_iff_connected Γ).mp hp))
+      (not_lt.mp fun hp ↦ hconn ((algebraicConnectivity_pos_iff_connected Γ (by omega)).mp hp))
       (algebraicConnectivity_nonneg Γ)
     rw [ha0, mul_zero, Real.exp_zero, sub_self, zero_mul, zero_div]
     refine Finset.sum_nonneg fun i _ ↦ mul_nonneg ?_ (sq_nonneg _)
@@ -840,7 +840,8 @@ open scoped Pointwise in
 /-- **Klartag–Kozma–Ralli–Tetali Buser Inequality**: for every finite abelian group `G` and every
 subset `S : Set G`, the algebraic connectivity of `SimpleGraph.addCayley S` is bounded above by
 `16` times the square of its unnormalized edge-isoperimetric number. -/
-theorem addCayley_algebraicConnectivity_le_sixteen_mul_edgeIsoperimetric_sq (S : Set G) :
+theorem addCayley_algebraicConnectivity_le_sixteen_mul_edgeIsoperimetric_sq [DecidableEq G]
+    (S : Set G) [DecidableRel (addCayley S).Adj] :
     (addCayley S).algebraicConnectivity ≤ 16 * (addCayley S).edgeIsoperimetric ^ 2 := by
   classical
   let T : Finset G := Finset.univ.filter fun s ↦ s ∈ S ∨ -s ∈ S
@@ -850,7 +851,10 @@ theorem addCayley_algebraicConnectivity_le_sixteen_mul_edgeIsoperimetric_sq (S :
   have hgraph : addCayley S = addCayley (T : Set G) := by
     have hcoe : (T : Set G) = S ∪ -S := by ext s; simp [T]
     rw [hcoe, addCayley_union, addCayley_neg, sup_idem]
-  rw [hgraph]
+  have hconn_eq : (addCayley S).algebraicConnectivity =
+      (addCayley (T : Set G)).algebraicConnectivity := by
+    congr 1
+  rw [hconn_eq, hgraph]
   let Γ := addCayley (T : Set G)
   by_cases hcard : 2 ≤ Fintype.card G
   · by_cases hpos : 0 < Γ.algebraicConnectivity
@@ -1113,7 +1117,8 @@ theorem addCayley_lapMatrix_mulVec_toCircle_im [DecidableEq G] {S : Set G}
   exact hlhs.symm.trans (hx.trans hrhs)
 
 /-- Every nontrivial character `χ ≠ 0` bounds `SimpleGraph.algebraicConnectivity` above. -/
-theorem addCayley_algebraicConnectivity_le_character {S : Set G}
+theorem addCayley_algebraicConnectivity_le_character [DecidableEq G] {S : Set G}
+    [DecidableRel (addCayley S).Adj]
     (hSsymm : ∀ s ∈ S, -s ∈ S) {χ : G →+ UnitAddCircle} (hχ : χ ≠ 0) :
     (addCayley S).algebraicConnectivity ≤ addCayleyCharEig S χ := by
   classical
@@ -1132,7 +1137,8 @@ theorem addCayley_algebraicConnectivity_le_character {S : Set G}
 
 /-- On any nontrivial finite abelian group `G`, the algebraic connectivity of `addCayley S` is
 attained by a nontrivial character `χ : G →+ UnitAddCircle`. -/
-theorem exists_nontrivial_character_algebraicConnectivity_eq [Nontrivial G] {S : Set G}
+theorem exists_nontrivial_character_algebraicConnectivity_eq [DecidableEq G] [Nontrivial G]
+    {S : Set G} [DecidableRel (addCayley S).Adj]
     (hSsymm : ∀ s ∈ S, -s ∈ S) :
     ∃ χ : G →+ UnitAddCircle, χ ≠ 0 ∧
       (addCayley S).algebraicConnectivity = addCayleyCharEig S χ := by
@@ -1216,8 +1222,8 @@ theorem exists_nontrivial_character_algebraicConnectivity_eq [Nontrivial G] {S :
 /-- **Fourier character formula for algebraic connectivity**: for every finite abelian group `G`
 and symmetric subset `S`, the algebraic connectivity of `addCayley S` equals the infimum of
 `addCayleyCharEig S χ` over nontrivial characters `χ ≠ 0`. -/
-theorem addCayley_algebraicConnectivity_eq_inf_character {S : Set G}
-    (hSsymm : ∀ s ∈ S, -s ∈ S) :
+theorem addCayley_algebraicConnectivity_eq_inf_character [DecidableEq G] {S : Set G}
+    [DecidableRel (addCayley S).Adj] (hSsymm : ∀ s ∈ S, -s ∈ S) :
     (addCayley S).algebraicConnectivity =
       sInf {r : ℝ | ∃ χ : G →+ UnitAddCircle, χ ≠ 0 ∧ r = addCayleyCharEig S χ} := by
   by_cases hsub : Subsingleton G

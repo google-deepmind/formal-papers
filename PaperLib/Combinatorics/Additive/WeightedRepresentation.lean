@@ -44,6 +44,11 @@ decompositions, and Qu's dilation-shift theorem:
   `Set.exists_strictMono_iUnion_Ico_of_infinite_of_infinite_compl`,
   `Set.exists_odd_shift_eq_mul_of_mem_equalWeightedRepSet`, `Set.block_add_mul_eq_pow_mul`,
   `Set.mem_iff_even_add_of_mem_pow_mul_block_Ico`.
+
+## References
+
+* Shi--Qiang Chen, Yuchen Ding, Xiaodong Lü, Yuhan Zhang, *Correct order on some certain
+  weighted representation functions*, arXiv:2306.16820 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

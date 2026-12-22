@@ -47,6 +47,11 @@ whenever `LieAlgebra.BCHConverges u v` holds.
 - `LieAlgebra.BCHConverges.lieExp_mul_lieExp_eq_bch`,
   `LieIntegration.eventually_lieLog_lieExp_eq_bch`, `LieIntegration.lieLocalBCH_eq_bch`,
   `LieIntegration.bch_heisenberg_eq`, `LieAlgebra.exists_not_bchConverges_matrix_fin_two`.
+
+## References
+
+* Mohamed Elhamdadi, Bryce Virgin, *Classifying Leibniz racks*, arXiv:2610.35534 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -1359,8 +1364,8 @@ theorem bchTerm_heisenberg_eq_zero (u v : heisenberg ℝ) {n : ℕ} (hn : 3 ≤ 
   LieAlgebra.bchTerm_eq_zero_of_step_two
     (fun x y z ↦ by rw [← lie_skew x ⁅y, z⁆, lie_lie_heisenberg_eq_zero, neg_zero]) u v hn
 private lemma continuousAdd_heisenberg : ContinuousAdd (heisenberg ℝ) :=
-  ⟨continuous_induced_rng.mpr ((continuous_subtype_val.comp continuous_fst).add
-    (continuous_subtype_val.comp continuous_snd))⟩
+  ⟨continuous_induced_rng.mpr ((continuous_subtypeVal.comp continuous_fst).add
+    (continuous_subtypeVal.comp continuous_snd))⟩
 /-- On `TauCeti.heisenberg ℝ`, `LieAlgebra.BCHConverges u v` holds globally for all `u, v`. -/
 theorem bchConverges_heisenberg (u v : heisenberg ℝ) : LieAlgebra.BCHConverges u v := by
   let _ := continuousAdd_heisenberg

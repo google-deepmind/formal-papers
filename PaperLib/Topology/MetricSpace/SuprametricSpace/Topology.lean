@@ -71,6 +71,8 @@ across strong $b$-suprametrics and interpolative metrics:
   ISBN: 3-88538-006-4.
 - W. A. Kirk and N. Shahzad, *Fixed Point Theory in Distance Spaces*, Springer, Cham (2014),
   DOI: 10.1007/978-3-319-10927-5.
+* Hassan Khandani, *Interpolative Metrics Are Not New: A Study of Generalized Contractions in
+  b-Suprametric Spaces*, arXiv:2506.11205 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

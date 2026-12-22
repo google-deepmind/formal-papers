@@ -16,19 +16,23 @@ import Mathlib.Tactic.Ring
 /-!
 # van Albada Slope Limiter
 
-Algebraic identities, symmetry, homogeneity, smoothness, global Lipschitz continuity, and sharp
-slope-ratio and adjacent-slope difference estimates for the regularized and simplified two-argument
-van Albada (1982) slope limiters
+Algebraic identities, symmetry, homogeneity, sign preservation, Sweby TVD bounds, smoothness,
+global Lipschitz continuity, and sharp slope-ratio and adjacent-slope difference estimates for the
+regularized two-argument, simplified two-argument, and ratio-form van Albada (1982) slope limiters
 $$\mathrm{VA}_\varepsilon(a, b)
   = \frac{(a^2 + \varepsilon^2) b + (b^2 + \varepsilon^2) a}{a^2 + b^2 + 2\varepsilon^2},
   \qquad
-  \mathrm{VA}(a, b) = \frac{a^2 b + a b^2}{a^2 + b^2}.$$
+  \mathrm{VA}(a, b) = \frac{a^2 b + a b^2}{a^2 + b^2},
+  \qquad
+  \phi_{\mathrm{VA}}(r) = \frac{r^2 + r}{r^2 + 1}.$$
+All results are proved under standard Lean axioms.
 
 ## Main declarations
 
 - `NumericalAnalysis.FiniteVolume`:
   - Regularized limiter: `vanAlbadaEps`, `vanAlbadaEps_def`, `vanAlbadaEps_eq_central_factor`,
-    `vanAlbadaEps_comm`, `vanAlbadaEps_neg`, `vanAlbadaEps_self`, `vanAlbadaEps_zero_eps`.
+    `vanAlbadaEps_comm`, `vanAlbadaEps_neg`, `vanAlbadaEps_self`, `vanAlbadaEps_nonneg_of_nonneg`,
+    `vanAlbadaEps_nonpos_of_nonpos`, `abs_vanAlbadaEps_le_max`, `vanAlbadaEps_zero_eps`.
   - Simplified limiter: `vanAlbada`, `vanAlbada_def`, `vanAlbada_eq_vanAlbadaEps_zero`,
     `vanAlbada_eq_central_factor`, `vanAlbada_comm`, `vanAlbada_neg`, `vanAlbada_zero_left`,
     `vanAlbada_zero_right`, `vanAlbada_self`, `vanAlbada_mul`, `vanAlbada_div`,
@@ -37,8 +41,30 @@ $$\mathrm{VA}_\varepsilon(a, b)
     `contDiff_vanAlbada_one`, `abs_vanAlbada_one_sub_le`, `abs_vanAlbada_sub_le`.
   - Sharp slope-ratio and adjacent-slope estimates: `abs_vanAlbada_sub_half_right_le`,
     `abs_vanAlbada_sub_half_left_le`, `vanAlbada_div_right_mem_Icc`, `vanAlbada_div_left_mem_Icc`,
-    `abs_vanAlbada_le_right`, `abs_vanAlbada_le_left`, `abs_vanAlbada_sub_vanAlbada_le`,
-    `vanAlbada_one_add_sqrt_two`, `vanAlbada_one_sub_sqrt_two`, `vanAlbada_diff_sharp`.
+    `abs_vanAlbada_le_right`, `abs_vanAlbada_le_left`, `abs_vanAlbada_le_min`,
+    `abs_vanAlbada_sub_vanAlbada_le`, `vanAlbada_one_add_sqrt_two`, `vanAlbada_one_sub_sqrt_two`,
+    `vanAlbada_diff_sharp`.
+  - Ratio-form limiter and Sweby TVD bounds: `vanAlbadaLimiter`,
+    `vanAlbadaLimiter_eq_vanAlbada_one`, `vanAlbadaLimiter_apply`, `vanAlbadaLimiter_zero`,
+    `vanAlbadaLimiter_one`, `vanAlbadaLimiter_neg_one`, `vanAlbadaLimiter_symm`,
+    `vanAlbada_eq_mul_vanAlbadaLimiter`, `vanAlbadaLimiter_nonneg_of_nonneg`,
+    `vanAlbadaLimiter_le_two`, `vanAlbadaLimiter_le_two_mul_of_nonneg`,
+    `vanAlbadaLimiter_sweby_bounds`, `vanAlbadaLimiter_le_one_add_sqrt_two_div_two`,
+    `vanAlbadaLimiter_one_add_sqrt_two`, `abs_vanAlbadaLimiter_le_one_add_sqrt_two_div_two`.
+
+## References
+
+- G. D. van Albada, B. van Leer, and W. W. Roberts, Jr., *A comparative study of computational
+  methods in cosmic gas dynamics*, Astronomy and Astrophysics **108** (1982), 76–84.
+- P. K. Sweby, *High resolution schemes using flux limiters for hyperbolic conservation laws*,
+  SIAM Journal on Numerical Analysis **21** (1984), no. 5, 995–1011,
+  DOI: `10.1137/0721062`.
+- R. J. LeVeque, *Finite Volume Methods for Hyperbolic Problems*, Cambridge University Press,
+  2002, DOI: `10.1017/cbo9780511791253`.
+- F. Bouchut, *Nonlinear Stability of Finite Volume Methods for Hyperbolic Conservation Laws*,
+  Birkhäuser Basel, 2004, DOI: `10.1007/b93802`.
+* Jingcheng Lu, Eitan Tadmor, *Revisting high-resolution schemes with van Albada slope limiter*,
+  arXiv:2304.00437 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,6 +107,42 @@ theorem vanAlbadaEps_self (ε a : ℝ) : vanAlbadaEps ε a a = a := by
     simp only [vanAlbadaEps_def]
     field_simp [hpos.ne']
     ring
+
+/-- Nonnegativity of `vanAlbadaEps` when both slope arguments are nonnegative. -/
+theorem vanAlbadaEps_nonneg_of_nonneg {ε a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    0 ≤ vanAlbadaEps ε a b := by
+  rw [vanAlbadaEps_def]
+  positivity
+
+/-- Nonpositivity of `vanAlbadaEps` when both slope arguments are nonpositive. -/
+theorem vanAlbadaEps_nonpos_of_nonpos {ε a b : ℝ} (ha : a ≤ 0) (hb : b ≤ 0) :
+    vanAlbadaEps ε a b ≤ 0 := by
+  have h : 0 ≤ vanAlbadaEps ε (-a) (-b) :=
+    vanAlbadaEps_nonneg_of_nonneg (neg_nonneg.mpr ha) (neg_nonneg.mpr hb)
+  rw [vanAlbadaEps_neg] at h
+  linarith
+
+/-- Convex-averaging bound `|vanAlbadaEps ε a b| ≤ max |a| |b|`. -/
+theorem abs_vanAlbadaEps_le_max (ε a b : ℝ) :
+    |vanAlbadaEps ε a b| ≤ max |a| |b| := by
+  rw [vanAlbadaEps_def]
+  set D : ℝ := a ^ 2 + b ^ 2 + 2 * ε ^ 2
+  rcases eq_or_lt_of_le (by positivity : 0 ≤ D) with hD | hD
+  · simp [← hD]
+  · rw [abs_div, abs_of_pos hD, div_le_iff₀ hD]
+    set M : ℝ := max |a| |b|
+    have haM : |a| ≤ M := le_max_left _ _
+    have hbM : |b| ≤ M := le_max_right _ _
+    have ha2 : 0 ≤ a ^ 2 + ε ^ 2 := by positivity
+    have hb2 : 0 ≤ b ^ 2 + ε ^ 2 := by positivity
+    calc
+      |(a ^ 2 + ε ^ 2) * b + (b ^ 2 + ε ^ 2) * a|
+          ≤ |(a ^ 2 + ε ^ 2) * b| + |(b ^ 2 + ε ^ 2) * a| := abs_add_le _ _
+      _ = (a ^ 2 + ε ^ 2) * |b| + (b ^ 2 + ε ^ 2) * |a| := by
+          rw [abs_mul, abs_mul, abs_of_nonneg ha2, abs_of_nonneg hb2]
+      _ ≤ (a ^ 2 + ε ^ 2) * M + (b ^ 2 + ε ^ 2) * M :=
+          add_le_add (mul_le_mul_of_nonneg_left hbM ha2) (mul_le_mul_of_nonneg_left haM hb2)
+      _ = M * D := by ring
 
 /-- Simplified two-argument van Albada slope limiter (`ε = 0`). -/
 noncomputable def vanAlbada (a b : ℝ) : ℝ :=
@@ -312,6 +374,15 @@ theorem abs_vanAlbada_le_left (a b : ℝ) :
   rw [vanAlbada_comm]
   exact abs_vanAlbada_le_right b a
 
+/-- Sharp TVD contraction bound `|vanAlbada a b| ≤ ((1 + √2) / 2) * min |a| |b|`. -/
+theorem abs_vanAlbada_le_min (a b : ℝ) :
+    |vanAlbada a b| ≤ ((1 + Real.sqrt 2) / 2) * min |a| |b| := by
+  rcases le_total |a| |b| with hle | hle
+  · rw [min_eq_left hle]
+    exact abs_vanAlbada_le_left a b
+  · rw [min_eq_right hle]
+    exact abs_vanAlbada_le_right a b
+
 private theorem abs_vanAlbada_sub_le_of_dom {a₁ b₁ a₂ b₂ : ℝ}
     (ha₂ : |a₂| ≤ |a₁|) (hb₂ : |b₂| ≤ |a₁|) :
     |vanAlbada a₁ b₁ - vanAlbada a₂ b₂| ≤
@@ -505,5 +576,92 @@ theorem vanAlbada_diff_sharp {C : ℝ} (hC : C < (5 + 3 * Real.sqrt 3) / 8) :
     rw [mul_comm t C] at hmul
     rwa [← mul_assoc, mul_inv_cancel₀ ht_pos'.ne', one_mul] at hmul
   exact lt_of_lt_of_le hlt (le_abs_self _)
+
+/-- Ratio-form van Albada slope limiter `φ(r) = (r^2 + r) / (r^2 + 1) = vanAlbada 1 r`. -/
+noncomputable def vanAlbadaLimiter (r : ℝ) : ℝ :=
+  vanAlbada 1 r
+
+/-- Identification of `vanAlbadaLimiter` with the normalized two-argument limiter `vanAlbada 1`. -/
+theorem vanAlbadaLimiter_eq_vanAlbada_one (r : ℝ) :
+    vanAlbadaLimiter r = vanAlbada 1 r := by
+  unfold vanAlbadaLimiter
+  rfl
+
+/-- Explicit rational formula `vanAlbadaLimiter r = (r ^ 2 + r) / (r ^ 2 + 1)`. -/
+theorem vanAlbadaLimiter_apply (r : ℝ) :
+    vanAlbadaLimiter r = (r ^ 2 + r) / (r ^ 2 + 1) := by
+  rw [vanAlbadaLimiter_eq_vanAlbada_one, vanAlbada_one_left]
+
+@[simp]
+theorem vanAlbadaLimiter_zero : vanAlbadaLimiter 0 = 0 := by
+  rw [vanAlbadaLimiter_eq_vanAlbada_one, vanAlbada_zero_right]
+
+@[simp]
+theorem vanAlbadaLimiter_one : vanAlbadaLimiter 1 = 1 := by
+  rw [vanAlbadaLimiter_eq_vanAlbada_one, vanAlbada_self]
+
+@[simp]
+theorem vanAlbadaLimiter_neg_one : vanAlbadaLimiter (-1) = 0 := by
+  rw [vanAlbadaLimiter_apply]
+  norm_num
+
+/-- Limiter symmetry `r * φ(1 / r) = φ(r)` for nonzero slope ratio `r`. -/
+theorem vanAlbadaLimiter_symm {r : ℝ} (hr : r ≠ 0) :
+    r * vanAlbadaLimiter (1 / r) = vanAlbadaLimiter r := by
+  rw [vanAlbadaLimiter_eq_vanAlbada_one, vanAlbadaLimiter_eq_vanAlbada_one, ← vanAlbada_mul,
+    mul_one, mul_one_div_cancel hr, vanAlbada_comm]
+
+/-- Compatibility between the unregularized two-argument form and the ratio form when `b ≠ 0`. -/
+theorem vanAlbada_eq_mul_vanAlbadaLimiter {a b : ℝ} (hb : b ≠ 0) :
+    vanAlbada a b = b * vanAlbadaLimiter (a / b) := by
+  rw [vanAlbadaLimiter_eq_vanAlbada_one, ← vanAlbada_mul, mul_one, mul_div_cancel₀ _ hb,
+    vanAlbada_comm]
+
+/-- Nonnegativity of `vanAlbadaLimiter` for `r ≥ 0`. -/
+theorem vanAlbadaLimiter_nonneg_of_nonneg {r : ℝ} (hr : 0 ≤ r) :
+    0 ≤ vanAlbadaLimiter r := by
+  rw [vanAlbadaLimiter_apply]
+  positivity
+
+/-- Global upper bound `vanAlbadaLimiter r ≤ 2` for all `r : ℝ`. -/
+theorem vanAlbadaLimiter_le_two (r : ℝ) :
+    vanAlbadaLimiter r ≤ 2 := by
+  rw [vanAlbadaLimiter_apply]
+  have hdenom : 0 < r ^ 2 + 1 := by positivity
+  rw [div_le_iff₀ hdenom]
+  nlinarith [sq_nonneg (r - 1)]
+
+/-- Upper bound `vanAlbadaLimiter r ≤ 2 * r` for `r ≥ 0`. -/
+theorem vanAlbadaLimiter_le_two_mul_of_nonneg {r : ℝ} (hr : 0 ≤ r) :
+    vanAlbadaLimiter r ≤ 2 * r := by
+  rw [vanAlbadaLimiter_apply]
+  have hdenom : 0 < r ^ 2 + 1 := by positivity
+  rw [div_le_iff₀ hdenom]
+  have hquad : 0 ≤ 2 * r ^ 2 - r + 1 := by nlinarith [sq_nonneg (2 * r - 1)]
+  have hmul : 0 ≤ r * (2 * r ^ 2 - r + 1) := mul_nonneg hr hquad
+  linarith
+
+/-- Sweby TVD diagram membership: for `r ≥ 0`, `0 ≤ φ(r) ≤ min 2 (2 * r)`. -/
+theorem vanAlbadaLimiter_sweby_bounds {r : ℝ} (hr : 0 ≤ r) :
+    0 ≤ vanAlbadaLimiter r ∧ vanAlbadaLimiter r ≤ min 2 (2 * r) :=
+  ⟨vanAlbadaLimiter_nonneg_of_nonneg hr,
+    le_min (vanAlbadaLimiter_le_two r) (vanAlbadaLimiter_le_two_mul_of_nonneg hr)⟩
+
+/-- Global magnitude bound `|vanAlbadaLimiter r| ≤ (1 + √2) / 2` for all `r : ℝ`. -/
+theorem abs_vanAlbadaLimiter_le_one_add_sqrt_two_div_two (r : ℝ) :
+    |vanAlbadaLimiter r| ≤ (1 + Real.sqrt 2) / 2 := by
+  rw [vanAlbadaLimiter_eq_vanAlbada_one]
+  simpa using abs_vanAlbada_le_left 1 r
+
+/-- Sharp global upper bound `vanAlbadaLimiter r ≤ (1 + √2) / 2` for all `r : ℝ`. -/
+theorem vanAlbadaLimiter_le_one_add_sqrt_two_div_two (r : ℝ) :
+    vanAlbadaLimiter r ≤ (1 + Real.sqrt 2) / 2 :=
+  (le_abs_self _).trans (abs_vanAlbadaLimiter_le_one_add_sqrt_two_div_two r)
+
+/-- Sharpness of the global upper bound: `vanAlbadaLimiter (1 + √2) = (1 + √2) / 2`. -/
+theorem vanAlbadaLimiter_one_add_sqrt_two :
+    vanAlbadaLimiter (1 + Real.sqrt 2) = (1 + Real.sqrt 2) / 2 := by
+  rw [vanAlbadaLimiter_eq_vanAlbada_one]
+  exact vanAlbada_one_add_sqrt_two
 
 end NumericalAnalysis.FiniteVolume

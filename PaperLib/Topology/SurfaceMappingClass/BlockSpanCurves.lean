@@ -243,7 +243,7 @@ private theorem diskChord_ne_vertex {g : ℕ} (hg : 2 ≤ g) {a b : ℝ}
         diskChord_mem_ball
           (fun h ↦ hab.ne (diskBoundaryPt_injective_on (by omega) ha0.le (lt_trans hab hbN)
             (le_trans ha0.le hab.le) hbN h))
-          (lt_of_le_of_ne u.2.1 (Ne.symm hu0)) (lt_of_le_of_ne u.2.2 hu1)
+          (lt_of_le_of_ne u.property.1 (Ne.symm hu0)) (lt_of_le_of_ne u.property.2 hu1)
       intro heq
       rw [heq, mem_ball_zero_iff, Homeomorph.MappingClassGroup.polygonArc_val] at hball
       change ‖Complex.exp (2 * ↑Real.pi * Complex.I * (↑↑k + ↑(0 : ℝ)) / ↑(4 * g : ℕ))‖ < 1
@@ -318,7 +318,7 @@ theorem handleCuffFootprint_pair_mem {g : ℕ} (hg : 2 ≤ g) (j : Fin g) :
             have := diskBoundaryPt_injective_on (by omega) (by positivity) (by linarith)
               (by positivity) hjN h
             linarith)
-          (lt_of_le_of_ne u.2.1 (Ne.symm hu0)) (lt_of_le_of_ne u.2.2 hu1)
+          (lt_of_le_of_ne u.property.1 (Ne.symm hu0)) (lt_of_le_of_ne u.property.2 hu1)
       rw [diskBoundaryPair_of_mem_ball hball]
       exact mem_range_self u
 
@@ -356,7 +356,7 @@ theorem disjoint_smul_handleCuffCurve {g : ℕ} (hg : 2 ≤ g) (j : Fin g)
             have := diskBoundaryPt_injective_on (by omega) (by positivity) (by linarith)
               (by positivity) hjN h
             linarith)
-          (lt_of_le_of_ne u.2.1 (Ne.symm hmid.1)) (lt_of_le_of_ne u.2.2 hmid.2)
+          (lt_of_le_of_ne u.property.1 (Ne.symm hmid.1)) (lt_of_le_of_ne u.property.2 hmid.2)
       rw [hx_arc, mem_ball_zero_iff, Homeomorph.MappingClassGroup.polygonArc_val] at hball
       rw [show (2 * (Real.pi : ℂ) * Complex.I * ((k : ℝ) + (t : ℝ)) / ((4 * g : ℕ) : ℝ)) =
           (((2 * Real.pi * ((k : ℝ) + (t : ℝ)) / (4 * g : ℕ)) : ℝ) : ℂ) * Complex.I by
@@ -938,7 +938,7 @@ theorem blockFootprint_pair_mem {g : ℕ} (hg : 2 ≤ g) {a b : ℕ} (hab : a < 
         have hball := diskChord_mem_ball
           (fun h ↦ hlt.ne (diskBoundaryPt_injective_on (by omega) (by positivity)
             (lt_trans hlt hbN) (by linarith) hbN h))
-          (lt_of_le_of_ne u.2.1 (Ne.symm hu0)) (lt_of_le_of_ne u.2.2 hu1)
+          (lt_of_le_of_ne u.property.1 (Ne.symm hu0)) (lt_of_le_of_ne u.property.2 hu1)
         rw [diskBoundaryPair_of_mem_ball hball]; exact Or.inl (mem_range_self u)
   · obtain ⟨v, hv⟩ := mem_iUnion.1 hcorn
     obtain ⟨hv1, hv'⟩ := mem_iUnion.1 hv
@@ -961,7 +961,7 @@ theorem blockFootprint_pair_mem {g : ℕ} (hg : 2 ≤ g) {a b : ℕ} (hab : a < 
         have hball := diskChord_mem_ball
           (fun h ↦ (show (v : ℝ) - ε < (v : ℝ) + ε by linarith).ne
             (diskBoundaryPt_injective_on (by omega) hv0.le (by linarith) (by linarith) hvN h))
-          (lt_of_le_of_ne u.2.1 (Ne.symm hu0)) (lt_of_le_of_ne u.2.2 hu1)
+          (lt_of_le_of_ne u.property.1 (Ne.symm hu0)) (lt_of_le_of_ne u.property.2 hu1)
         rw [diskBoundaryPair_of_mem_ball hball]
         exact Or.inr (mem_iUnion.2 ⟨v, mem_iUnion.2 ⟨hv1, mem_iUnion.2 ⟨hv2, mem_range_self u⟩⟩⟩)
 

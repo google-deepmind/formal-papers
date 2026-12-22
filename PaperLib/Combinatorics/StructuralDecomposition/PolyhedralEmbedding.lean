@@ -172,12 +172,12 @@ private theorem lift_polyhedralMap_of_split {V D : Type} [Fintype D]
     (ovM ov0 : Bool)
     (hA_iff : ∀ j : Fin (M'.degree (φ (contractProj s(x, y) x))),
       (∃ z : V, z ≠ x ∧ z ≠ y ∧ φ (contractProj s(x, y) z) =
-          M'.vertOf (M'.inv ((M'.rot ^ j.1) d₀)) ∧ G.Adj x z) ↔
-        j.1 < m ∨ (ovM = true ∧ j.1 = m))
+          M'.vertOf (M'.inv ((M'.rot ^ j.val) d₀)) ∧ G.Adj x z) ↔
+        j.val < m ∨ (ovM = true ∧ j.val = m))
     (hB_iff : ∀ j : Fin (M'.degree (φ (contractProj s(x, y) x))),
       (∃ z : V, z ≠ x ∧ z ≠ y ∧ φ (contractProj s(x, y) z) =
-          M'.vertOf (M'.inv ((M'.rot ^ j.1) d₀)) ∧ G.Adj y z) ↔
-        m ≤ j.1 ∨ (ov0 = true ∧ j.1 = 0)) :
+          M'.vertOf (M'.inv ((M'.rot ^ j.val) d₀)) ∧ G.Adj y z) ↔
+        m ≤ j.val ∨ (ov0 = true ∧ j.val = 0)) :
     ∃ (D' : Type) (_ : Fintype D') (M : PolyhedralMap D'), Nonempty (G ≃g M.graph) := by
   classical
   let π := contractProj s(x, y)
@@ -210,7 +210,7 @@ private theorem lift_polyhedralMap_of_split {V D : Type} [Fintype D]
     simpa only [a, b, d, hk_len] using hstruct.2.2.2.2.2
   have hd_v : ∀ j : ℕ, M'.vertOf (d j) = v₀ := fun j ↦ by
     dsimp only [v₀]; rw [← hd₀]; exact M'.vertOf_eq_iff.mpr (Perm.SameCycle.symm ⟨j, by simp [d]⟩)
-  have hd_idx : ∀ e : D, M'.vertOf e = v₀ → ∃ j : Fin k, d j.1 = e := by
+  have hd_idx : ∀ e : D, M'.vertOf e = v₀ → ∃ j : Fin k, d j.val = e := by
     intro e he
     have hsc : M'.rot.SameCycle d₀ e := M'.vertOf_eq_iff.mp (hd₀.trans he.symm)
     have hmem : e ∈ permCycleList M'.rot d₀ := (mem_permCycleList_iff M'.rot d₀ e).mpr hsc
@@ -392,12 +392,12 @@ private theorem lift_polyhedralMap_of_split {V D : Type} [Fintype D]
   let e₁ : V ≃ dartVert ρ₁ := Equiv.ofBijective toV₁ he₁_bij
   -- Identify the two potential overlap neighbors w_m and w_0 in V
   have hex_w : ∀ j : Fin k, ∃ z : V, z ≠ x ∧ z ≠ y ∧
-      φ (π z) = M'.vertOf (M'.inv (d j.1)) := fun j ↦ by
-    obtain ⟨z, hz⟩ := Quotient.exists_rep (φ.symm (M'.vertOf (M'.inv (d j.1))))
-    have hφz : φ (π z) = M'.vertOf (M'.inv (d j.1)) := by
+      φ (π z) = M'.vertOf (M'.inv (d j.val)) := fun j ↦ by
+    obtain ⟨z, hz⟩ := Quotient.exists_rep (φ.symm (M'.vertOf (M'.inv (d j.val))))
+    have hφz : φ (π z) = M'.vertOf (M'.inv (d j.val)) := by
       change φ (Quotient.mk _ z) = _; rw [hz, φ.apply_symm_apply]
-    have hne : M'.vertOf (M'.inv (d j.1)) ≠ v₀ := by
-      rw [← hd_v j.1]; exact M'.vertOf_inv_ne (d j.1)
+    have hne : M'.vertOf (M'.inv (d j.val)) ≠ v₀ := by
+      rw [← hd_v j.val]; exact M'.vertOf_inv_ne (d j.val)
     exact ⟨z, fun h ↦ hne (hφz.symm.trans (by rw [h])),
       fun h ↦ hne (hφz.symm.trans (by rw [h, ← hπ_xy])), hφz⟩
   obtain ⟨wm, hwm_x, hwm_y, hwm_φ⟩ := hex_w ⟨m, hmk⟩
@@ -429,8 +429,8 @@ private theorem lift_polyhedralMap_of_split {V D : Type} [Fintype D]
       · intro huv
         exact ⟨fun hEq ↦ huv.ne (hπ_inj_out u v hux huy hEq), u, v, huv, rfl, rfl⟩
     have hG_x : ∀ {v : V} {j : Fin k}, v ≠ x → v ≠ y →
-        φ (π v) = M'.vertOf (M'.inv (d j.1)) →
-        (G.Adj x v ↔ j.1 < m ∨ (ovM = true ∧ j.1 = m)) := by
+        φ (π v) = M'.vertOf (M'.inv (d j.val)) →
+        (G.Adj x v ↔ j.val < m ∨ (ovM = true ∧ j.val = m)) := by
       intro v j hvx hvy hvφ
       rw [← hA_iff j]
       constructor
@@ -439,8 +439,8 @@ private theorem lift_polyhedralMap_of_split {V D : Type} [Fintype D]
         have hzv : z = v := hπ_inj_out z v hzx hzy (φ.injective (hzφ.trans hvφ.symm))
         rwa [← hzv]
     have hG_y : ∀ {v : V} {j : Fin k}, v ≠ x → v ≠ y →
-        φ (π v) = M'.vertOf (M'.inv (d j.1)) →
-        (G.Adj y v ↔ m ≤ j.1 ∨ (ov0 = true ∧ j.1 = 0)) := by
+        φ (π v) = M'.vertOf (M'.inv (d j.val)) →
+        (G.Adj y v ↔ m ≤ j.val ∨ (ov0 = true ∧ j.val = 0)) := by
       intro v j hvx hvy hvφ
       rw [← hB_iff j]
       constructor
@@ -450,7 +450,7 @@ private theorem lift_polyhedralMap_of_split {V D : Type} [Fintype D]
         rwa [← hzv]
     have hR1_x : ∀ v : V, v ≠ x → v ≠ y →
         ((dartGraph ρ₁ α₁).Adj (e₁ x) (e₁ v) ↔
-          ∃ j : Fin k, j.1 < m ∧ φ (π v) = M'.vertOf (M'.inv (d j.1))) := by
+          ∃ j : Fin k, j.val < m ∧ φ (π v) = M'.vertOf (M'.inv (d j.val))) := by
       intro v hvx hvy
       rw [dartGraph_adj_iff R₁.inv_involutive]
       change (toV₁ x ≠ toV₁ v ∧ ∃ z : D ⊕ Bool,
@@ -464,9 +464,9 @@ private theorem lift_polyhedralMap_of_split {V D : Type} [Fintype D]
             have hnot : ¬ M'.rot.SameCycle e d₀ := fun h ↦ hne ((M'.vertOf_eq_iff.mpr h).trans hd₀)
             obtain ⟨_, hEq, _⟩ := (hout_sc e hnot (Sum.inr false)).mp hz1; cases hEq
           obtain ⟨j, hdj⟩ := hd_idx e he_v0
-          have hjm : j.1 < m := by
+          have hjm : j.val < m := by
             by_contra hge
-            have hB := hB_sc j.1 (by omega) j.2
+            have hB := hB_sc j.val (by omega) j.isLt
             rw [hdj] at hB
             exact hft_disj (hz1.symm.trans hB)
           refine ⟨j, hjm, ?_⟩
@@ -487,12 +487,12 @@ private theorem lift_polyhedralMap_of_split {V D : Type} [Fintype D]
             obtain ⟨_, hEq, _⟩ := (hout_sc _ hnot (Sum.inr true)).mp hz2.symm; cases hEq
           · rw [htoV₁_x, dartVertMk_eq_iff] at hz1; exact absurd hz1.symm hft_disj
       · rintro ⟨j, hjm, hvφ⟩
-        refine ⟨fun h ↦ hvx (e₁.injective h.symm), Sum.inl (d j.1), ?_, ?_⟩
-        · rw [htoV₁_x, dartVertMk_eq_iff]; exact hA_sc j.1 hjm
+        refine ⟨fun h ↦ hvx (e₁.injective h.symm), Sum.inl (d j.val), ?_, ?_⟩
+        · rw [htoV₁_x, dartVertMk_eq_iff]; exact hA_sc j.val hjm
         · rw [splitInv_inl, htoV₁_out hvx hvy hvφ.symm]
     have hR1_y : ∀ v : V, v ≠ x → v ≠ y →
         ((dartGraph ρ₁ α₁).Adj (e₁ y) (e₁ v) ↔
-          ∃ j : Fin k, m ≤ j.1 ∧ φ (π v) = M'.vertOf (M'.inv (d j.1))) := by
+          ∃ j : Fin k, m ≤ j.val ∧ φ (π v) = M'.vertOf (M'.inv (d j.val))) := by
       intro v hvx hvy
       rw [dartGraph_adj_iff R₁.inv_involutive]
       change (toV₁ y ≠ toV₁ v ∧ ∃ z : D ⊕ Bool,
@@ -506,9 +506,9 @@ private theorem lift_polyhedralMap_of_split {V D : Type} [Fintype D]
             have hnot : ¬ M'.rot.SameCycle e d₀ := fun h ↦ hne ((M'.vertOf_eq_iff.mpr h).trans hd₀)
             obtain ⟨_, hEq, _⟩ := (hout_sc e hnot (Sum.inr true)).mp hz1; cases hEq
           obtain ⟨j, hdj⟩ := hd_idx e he_v0
-          have hjm : m ≤ j.1 := by
+          have hjm : m ≤ j.val := by
             by_contra hlt
-            have hA := hA_sc j.1 (by omega)
+            have hA := hA_sc j.val (by omega)
             rw [hdj] at hA
             exact hft_disj (hA.symm.trans hz1)
           refine ⟨j, hjm, ?_⟩
@@ -529,8 +529,8 @@ private theorem lift_polyhedralMap_of_split {V D : Type} [Fintype D]
               hφ_ne v hvx hvy (hspec.symm.trans ((M'.vertOf_eq_iff.mpr h).trans hd₀))
             obtain ⟨_, hEq, _⟩ := (hout_sc _ hnot (Sum.inr false)).mp hz2.symm; cases hEq
       · rintro ⟨j, hjm, hvφ⟩
-        refine ⟨fun h ↦ hvy (e₁.injective h.symm), Sum.inl (d j.1), ?_, ?_⟩
-        · rw [htoV₁_y, dartVertMk_eq_iff]; exact hB_sc j.1 hjm j.2
+        refine ⟨fun h ↦ hvy (e₁.injective h.symm), Sum.inl (d j.val), ?_, ?_⟩
+        · rw [htoV₁_y, dartVertMk_eq_iff]; exact hB_sc j.val hjm j.isLt
         · rw [splitInv_inl, htoV₁_out hvx hvy hvφ.symm]
     have hR1_xy : (dartGraph ρ₁ α₁).Adj (e₁ x) (e₁ y) := by
       rw [dartGraph_adj_iff R₁.inv_involutive]
@@ -545,15 +545,15 @@ private theorem lift_polyhedralMap_of_split {V D : Type} [Fintype D]
       · rintro ⟨j, hjm, hvφ⟩
         have hxv : G.Adj x v := (hG_x hvx hvy hvφ).mpr (Or.inl hjm)
         refine ⟨hxv, fun ⟨_, hvm⟩ ↦ ?_⟩
-        have hEq : M'.vertOf (M'.inv (d j.1)) = M'.vertOf (M'.inv (d m)) :=
+        have hEq : M'.vertOf (M'.inv (d j.val)) = M'.vertOf (M'.inv (d m)) :=
           hvφ.symm.trans (hvm ▸ hwm_φ)
-        have hd_eq : d j.1 = d m := M'.no_parallel _ _
-          (M'.vertOf_eq_iff.mp ((hd_v j.1).trans (hd_v m).symm)) (M'.vertOf_eq_iff.mp hEq)
-        have hget : (permCycleList M'.rot d₀)[j.1]'(hk_len.symm ▸ j.2) =
+        have hd_eq : d j.val = d m := M'.no_parallel _ _
+          (M'.vertOf_eq_iff.mp ((hd_v j.val).trans (hd_v m).symm)) (M'.vertOf_eq_iff.mp hEq)
+        have hget : (permCycleList M'.rot d₀)[j.val]'(hk_len.symm ▸ j.isLt) =
             (permCycleList M'.rot d₀)[m]'hmk' := by simpa [d] using hd_eq
-        have hfin : (⟨j.1, hk_len.symm ▸ j.2⟩ : Fin (permCycleList M'.rot d₀).length) =
+        have hfin : (⟨j.val, hk_len.symm ▸ j.isLt⟩ : Fin (permCycleList M'.rot d₀).length) =
             ⟨m, hmk'⟩ := (List.nodup_iff_injective_getElem.mp (permCycleList_nodup M'.rot d₀)) hget
-        have : j.1 = m := congrArg Fin.val hfin
+        have : j.val = m := congrArg Fin.val hfin
         omega
       · rintro ⟨hxv, hnot_wm⟩
         have hM_adj : M'.graph.Adj v₀ (φ (π v)) := by
@@ -562,7 +562,7 @@ private theorem lift_polyhedralMap_of_split {V D : Type} [Fintype D]
           exact ⟨fun hEq ↦ hφ_ne v hvx hvy (congrArg φ hEq.symm), x, v, hxv, rfl, rfl⟩
         obtain ⟨_, e, he1, he2⟩ := M'.graph_adj_iff.mp hM_adj
         obtain ⟨j, hdj⟩ := hd_idx e he1
-        have hvφ : φ (π v) = M'.vertOf (M'.inv (d j.1)) := by rw [hdj]; exact he2.symm
+        have hvφ : φ (π v) = M'.vertOf (M'.inv (d j.val)) := by rw [hdj]; exact he2.symm
         rcases (hG_x hvx hvy hvφ).mp hxv with hjm | ⟨hov, hjeq⟩
         · exact ⟨j, hjm, hvφ⟩
         · exfalso
@@ -577,16 +577,16 @@ private theorem lift_polyhedralMap_of_split {V D : Type} [Fintype D]
       · rintro ⟨j, hjm, hvφ⟩
         have hyv : G.Adj y v := (hG_y hvx hvy hvφ).mpr (Or.inl hjm)
         refine ⟨hyv, fun ⟨_, hv0⟩ ↦ ?_⟩
-        have hEq : M'.vertOf (M'.inv (d j.1)) = M'.vertOf (M'.inv (d 0)) :=
+        have hEq : M'.vertOf (M'.inv (d j.val)) = M'.vertOf (M'.inv (d 0)) :=
           hvφ.symm.trans (hv0 ▸ hw0_φ)
-        have hd_eq : d j.1 = d 0 := M'.no_parallel _ _
-          (M'.vertOf_eq_iff.mp ((hd_v j.1).trans (hd_v 0).symm)) (M'.vertOf_eq_iff.mp hEq)
-        have hget : (permCycleList M'.rot d₀)[j.1]'(hk_len.symm ▸ j.2) =
+        have hd_eq : d j.val = d 0 := M'.no_parallel _ _
+          (M'.vertOf_eq_iff.mp ((hd_v j.val).trans (hd_v 0).symm)) (M'.vertOf_eq_iff.mp hEq)
+        have hget : (permCycleList M'.rot d₀)[j.val]'(hk_len.symm ▸ j.isLt) =
             (permCycleList M'.rot d₀)[0]'(by omega) := by simpa [d] using hd_eq
-        have hfin : (⟨j.1, hk_len.symm ▸ j.2⟩ : Fin (permCycleList M'.rot d₀).length) =
+        have hfin : (⟨j.val, hk_len.symm ▸ j.isLt⟩ : Fin (permCycleList M'.rot d₀).length) =
             ⟨0, by omega⟩ :=
           (List.nodup_iff_injective_getElem.mp (permCycleList_nodup M'.rot d₀)) hget
-        have : j.1 = 0 := congrArg Fin.val hfin
+        have : j.val = 0 := congrArg Fin.val hfin
         omega
       · rintro ⟨hyv, hnot_w0⟩
         have hM_adj : M'.graph.Adj v₀ (φ (π v)) := by
@@ -595,7 +595,7 @@ private theorem lift_polyhedralMap_of_split {V D : Type} [Fintype D]
           exact ⟨fun hEq ↦ hφ_ne v hvx hvy (congrArg φ hEq.symm), y, v, hyv, hπ_xy.symm, rfl⟩
         obtain ⟨_, e, he1, he2⟩ := M'.graph_adj_iff.mp hM_adj
         obtain ⟨j, hdj⟩ := hd_idx e he1
-        have hvφ : φ (π v) = M'.vertOf (M'.inv (d j.1)) := by rw [hdj]; exact he2.symm
+        have hvφ : φ (π v) = M'.vertOf (M'.inv (d j.val)) := by rw [hdj]; exact he2.symm
         rcases (hG_y hvx hvy hvφ).mp hyv with hjm | ⟨hov, hjeq⟩
         · exact ⟨j, hjm, hvφ⟩
         · exfalso
@@ -922,27 +922,27 @@ private theorem exists_polyhedralMap_of_fin :
         obtain ⟨u, huC, rfl⟩ := List.mem_map.mp hz
         exact hlift_ne u (hC_ne u huC)
       have hL_cyc : ∀ i : Fin L.length,
-          G.Adj L[i] (L[(i.1 + 1) % L.length]'(Nat.mod_lt _ (Nat.zero_lt_of_lt i.2))) := by
+          G.Adj L[i] (L[(i.val + 1) % L.length]'(Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt))) := by
         intro i
-        have hiC : i.1 < C.length := hL_len ▸ i.2
-        have hi2 : (i.1 + 1) % C.length < C.length := Nat.mod_lt _ (by omega)
-        have hadjM := hC_adj ⟨i.1, hiC⟩
-        have hG' : G'.Adj (π (lift C[i.1])) (π (lift C[(i.1 + 1) % C.length])) := by
+        have hiC : i.val < C.length := hL_len ▸ i.isLt
+        have hi2 : (i.val + 1) % C.length < C.length := Nat.mod_lt _ (by omega)
+        have hadjM := hC_adj ⟨i.val, hiC⟩
+        have hG' : G'.Adj (π (lift C[i.val])) (π (lift C[(i.val + 1) % C.length])) := by
           rw [← φ.map_rel_iff, hlift_φ, hlift_φ]; exact hadjM
         obtain ⟨_, p, q, hpq, hp, hq⟩ := contractEdge_adj_iff.mp hG'
-        have h1 := hlift_ne C[i.1] (hC_ne _ (List.getElem_mem hiC))
-        have h2 := hlift_ne C[(i.1 + 1) % C.length] (hC_ne _ (List.getElem_mem hi2))
+        have h1 := hlift_ne C[i.val] (hC_ne _ (List.getElem_mem hiC))
+        have h2 := hlift_ne C[(i.val + 1) % C.length] (hC_ne _ (List.getElem_mem hi2))
         have hp_eq := hπ_inj_out _ _ h1.1 h1.2 hp.symm
         have hq_eq := hπ_inj_out _ _ h2.1 h2.2 hq.symm
         simp only [L, Fin.getElem_fin, List.getElem_map, List.length_map]
         rw [hp_eq, hq_eq]
         exact hpq
       -- Define A, B : Finset (Fin k)
-      let w : Fin k → Fin n := fun j ↦ lift (M'.vertOf (M'.inv ((M'.rot ^ j.1) d₀)))
+      let w : Fin k → Fin n := fun j ↦ lift (M'.vertOf (M'.inv ((M'.rot ^ j.val) d₀)))
       have hw_ne : ∀ j : Fin k, w j ≠ x ∧ w j ≠ y := fun j ↦
         hlift_ne _ (by
-          have hdv : M'.vertOf ((M'.rot ^ j.1) d₀) = v₀ := by
-            rw [← hd₀]; exact M'.vertOf_eq_iff.mpr (Perm.SameCycle.symm ⟨j.1, by simp⟩)
+          have hdv : M'.vertOf ((M'.rot ^ j.val) d₀) = v₀ := by
+            rw [← hd₀]; exact M'.vertOf_eq_iff.mpr (Perm.SameCycle.symm ⟨j.val, by simp⟩)
           rw [← hdv]; exact M'.vertOf_inv_ne _)
       have hw_L : ∀ j : Fin k, ∃ hj : idx j < L.length, L[idx j]'hj = w j := fun j ↦ by
         obtain ⟨hjC, hEq⟩ := hidx_eq j
@@ -955,8 +955,8 @@ private theorem exists_polyhedralMap_of_fin :
         simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, iff_true, A, B]
         have hM_adj : M'.graph.Adj v₀ (φ (π (w j))) := by
           rw [hlift_φ]
-          have hdv : M'.vertOf ((M'.rot ^ j.1) d₀) = v₀ := by
-            rw [← hd₀]; exact M'.vertOf_eq_iff.mpr (Perm.SameCycle.symm ⟨j.1, by simp⟩)
+          have hdv : M'.vertOf ((M'.rot ^ j.val) d₀) = v₀ := by
+            rw [← hd₀]; exact M'.vertOf_eq_iff.mpr (Perm.SameCycle.symm ⟨j.val, by simp⟩)
           rw [← hdv]; exact M'.graph_adj_of_dart _
         obtain ⟨_, p, q, hpq, hp, hq⟩ := contractEdge_adj_iff.mp (φ.map_rel_iff.mp hM_adj)
         have hq_eq : q = w j := (hπ_inj_out _ _ (hw_ne j).1 (hw_ne j).2 hq.symm).symm
@@ -986,7 +986,7 @@ private theorem exists_polyhedralMap_of_fin :
           have hsc : M'.rot.SameCycle d₀ e := M'.vertOf_eq_iff.mp (hd₀.trans he1.symm)
           obtain ⟨i, hi, hget⟩ := List.getElem_of_mem ((mem_permCycleList_iff M'.rot d₀ e).mpr hsc)
           let j : Fin k := ⟨i, hk_len ▸ hi⟩
-          have hdj : (M'.rot ^ j.1) d₀ = e := by simpa using hget
+          have hdj : (M'.rot ^ j.val) d₀ = e := by simpa using hget
           have hwz : w j = z := by
             apply hπ_inj_out (w j) z (hw_ne j).1 (hw_ne j).2
             apply φ.injective
@@ -1015,7 +1015,7 @@ private theorem exists_polyhedralMap_of_fin :
           have hsc : M'.rot.SameCycle d₀ e := M'.vertOf_eq_iff.mp (hd₀.trans he1.symm)
           obtain ⟨i, hi, hget⟩ := List.getElem_of_mem ((mem_permCycleList_iff M'.rot d₀ e).mpr hsc)
           let j : Fin k := ⟨i, hk_len ▸ hi⟩
-          have hdj : (M'.rot ^ j.1) d₀ = e := by simpa using hget
+          have hdj : (M'.rot ^ j.val) d₀ = e := by simpa using hget
           have hwz : w j = z := by
             apply hπ_inj_out (w j) z (hw_ne j).1 (hw_ne j).2
             apply φ.injective
@@ -1068,7 +1068,7 @@ private theorem exists_polyhedralMap_of_fin :
       let d₀' := (M'.rot ^ r) d₀
       have hd₀' : M'.vertOf d₀' = v₀ := by
         rw [← hd₀]; exact M'.vertOf_eq_iff.mpr (Perm.SameCycle.symm ⟨r, by simp [d₀']⟩)
-      have hpow_rot : ∀ j : Fin k, (M'.rot ^ j.1) d₀' = (M'.rot ^ (rotFin hk0 r j).1) d₀ := by
+      have hpow_rot : ∀ j : Fin k, (M'.rot ^ j.val) d₀' = (M'.rot ^ (rotFin hk0 r j).val) d₀ := by
         intro j
         have hpow_k : (M'.rot ^ k) d₀ = d₀ := hk_len ▸ permCycleList_pow_length M'.rot d₀
         have hpow_mod : ∀ t : ℕ, (M'.rot ^ t) d₀ = (M'.rot ^ (t % k)) d₀ := fun t ↦ by
@@ -1080,8 +1080,8 @@ private theorem exists_polyhedralMap_of_fin :
             | succ q ihq =>
               rw [Nat.mul_succ, pow_add, Perm.mul_apply, hpow_k, ihq]
           conv_lhs => rw [hdiv, pow_add, Perm.mul_apply, hmul (t / k)]
-        change (M'.rot ^ j.1) ((M'.rot ^ r) d₀) = (M'.rot ^ ((j.1 + r) % k)) d₀
-        rw [← Perm.mul_apply, ← pow_add, hpow_mod (j.1 + r)]
+        change (M'.rot ^ j.val) ((M'.rot ^ r) d₀) = (M'.rot ^ ((j.val + r) % k)) d₀
+        rw [← Perm.mul_apply, ← pow_add, hpow_mod (j.val + r)]
       refine lift_polyhedralMap_of_split hconn hxy M' φ d₀' hd₀' hm1 hmk ovM ov0 ?_ ?_
       · intro j
         rw [← hA_sh j, mem_shiftFinset, Finset.mem_filter]

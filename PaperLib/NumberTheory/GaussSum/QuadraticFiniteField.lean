@@ -11,8 +11,8 @@ public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import PaperLib.NumberTheory.LegendreSymbol.GaussSum
 import Mathlib.FieldTheory.Finite.Trace
 import Mathlib.RingTheory.Trace.Basic
+import TauCeti.NumberTheory.ExponentialSum.Quadratic
 import TauCeti.NumberTheory.GaussSum.Basic
-import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.GaussSum
 
 /-!
@@ -38,8 +38,9 @@ additive, trace, norm, and multiplicative-character APIs:
    any finite field `F` of odd characteristic `p` and order `q = p ^ e`, including both
    congruence branches `p % 4 = 1` and `p % 4 = 3` and the exact square identities.
 3. **Quadratic polynomial additive character sums**:
-   in odd characteristic, completing the square and grouping by squares
-   (`TauCeti.sum_addChar_mul_sq` and `TauCeti.sum_comp_mul_sq`) evaluates
+   in odd characteristic, completing the square and evaluating the quadratic exponential sum
+   (`TauCeti.quadraticExpSum_eq_quadraticChar_mul_gaussSum` and
+   `TauCeti.quadraticExpSum_one_eq_gaussSum`) evaluates
    `∑ c : F, φ (a₂ * c ^ 2 + a₁ * c + a₀)` for any primitive additive character `φ : AddChar F ℂ`
    and `a₂ ≠ 0`, yielding the exact Weil norm `√|F|`. In characteristic `2`, Frobenius invariance
    of `AddChar.FiniteField.stdAddChar F` and orthogonality yield the exact dichotomy for
@@ -75,6 +76,11 @@ additive, trace, norm, and multiplicative-character APIs:
   `Polynomial.expSum_C_mul_X_sq_add_C_mul_X_add_C_of_odd`,
   `Polynomial.expSum_C_mul_X_sq_add_C_mul_X_add_C_of_charTwo`: quadratic polynomial additive
   character sums in odd and even characteristic.
+
+## References
+
+* Ziling Heng, Dexiang Li, Jiao Du, Fuling Chen, *A family of projective two-weight linear
+  codes*, arXiv:2103.13633 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -428,12 +434,7 @@ theorem sum_addChar_sq_eq_gaussSum {F R : Type*} [Field F] [Fintype F] [Decidabl
     [CommRing R] [IsDomain R] (hF : ringChar F ≠ 2) {φ : AddChar F R} (hφ : φ.IsPrimitive) :
     ∑ x : F, φ (x ^ 2) = gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom R)) φ := by
   have hne : φ ≠ 1 := fun h1 ↦ hφ one_ne_zero (by simp [h1])
-  have hsum : ∑ u : F, φ u = 0 := AddChar.sum_eq_zero_of_ne_one hne
-  have hcomp := TauCeti.sum_comp_mul_sq hF (one_ne_zero (α := F)) φ
-  simp only [one_mul, zsmul_eq_mul, Int.cast_add, Int.cast_one, add_mul, one_mul,
-    Finset.sum_add_distrib, hsum, zero_add] at hcomp
-  rw [hcomp, gaussSum]
-  rfl
+  rw [← TauCeti.quadraticExpSum_one, TauCeti.quadraticExpSum_one_eq_gaussSum hF hne]
 
 /-- **Quadratic polynomial additive character sum in odd characteristic (Lidl–Niederreiter
 Th. 5.33)**: over a finite field `F` of odd characteristic, for any primitive complex additive
@@ -461,7 +462,9 @@ theorem sum_addChar_quadratic_of_odd {F : Type*} [Field F] [Fintype F] [Decidabl
   simp_rw [hquad, AddChar.map_add_eq_mul, ← Finset.mul_sum]
   have hshift : ∑ c : F, φ (a₂ * (c + s) ^ 2) = ∑ x : F, φ (a₂ * x ^ 2) :=
     Equiv.sum_comp (Equiv.addRight s) (fun x ↦ φ (a₂ * x ^ 2))
-  rw [hshift, TauCeti.sum_addChar_mul_sq hF hφ ha₂, sum_addChar_sq_eq_gaussSum hF hφ, mul_assoc]
+  have hne : φ ≠ 1 := fun h1 ↦ hφ one_ne_zero (by simp [h1])
+  rw [hshift, ← TauCeti.quadraticExpSum_def,
+    TauCeti.quadraticExpSum_eq_quadraticChar_mul_gaussSum hF hne ha₂, mul_assoc]
 
 /-- Nontrivial-character variant of `FiniteField.sum_addChar_quadratic_of_odd` (using `φ ≠ 1`
 instead of `φ.IsPrimitive`). -/

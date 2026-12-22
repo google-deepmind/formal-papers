@@ -66,6 +66,12 @@ spaces:
   `PaperLib.NumericalAnalysis.HomotopyContinuation.circleArc`,
   `PaperLib.NumericalAnalysis.HomotopyContinuation.isUnitSpeedOn_circleArc`,
   `PaperLib.NumericalAnalysis.HomotopyContinuation.curveCurvature_circleArc`.
+
+## References
+
+* Peter von Schultzendorff, Jakub Wiktor Both, Jan Martin Nordbotten, Tor Harald Sandve,
+  *Efficient design of continuation methods for hyperbolic transport problems in porous media*,
+  arXiv:2603.10730 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

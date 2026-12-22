@@ -37,22 +37,14 @@ variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
 theorem integrable_norm_pow_of_le_pow [IsFiniteMeasure μ] {f : Ω → ℂ} {m q : ℕ}
     (hmq : m ≤ q) (hf : AEStronglyMeasurable f μ)
     (hq : Integrable (fun ω ↦ ‖f ω‖ ^ q) μ) :
-    Integrable (fun ω ↦ ‖f ω‖ ^ m) μ := by
-  have hsum : Integrable (fun ω ↦ (1 : ℝ) + ‖f ω‖ ^ q) μ := (integrable_const (1 : ℝ)).add hq
-  refine hsum.mono' (hf.norm.pow m) (.of_forall fun ω ↦ ?_)
-  rw [Real.norm_of_nonneg (pow_nonneg (norm_nonneg _) m)]
-  by_cases h1 : ‖f ω‖ ≤ 1
-  · have hpow : ‖f ω‖ ^ m ≤ 1 := pow_le_one₀ (norm_nonneg _) h1
-    linarith [pow_nonneg (norm_nonneg (f ω)) q]
-  · push Not at h1
-    have hpow : ‖f ω‖ ^ m ≤ ‖f ω‖ ^ q := pow_le_pow_right₀ h1.le hmq
-    linarith
+    Integrable (fun ω ↦ ‖f ω‖ ^ m) μ :=
+  integrable_norm_pow_of_le hf hmq hq
 
 /-- On a finite measure space, `L^m` integrability (`1 ≤ m`) implies Bochner integrability. -/
 theorem integrable_of_integrable_norm_pow [IsFiniteMeasure μ] {f : Ω → ℂ} {m : ℕ}
     (hm : 1 ≤ m) (hf : AEStronglyMeasurable f μ) (hmf : Integrable (fun ω ↦ ‖f ω‖ ^ m) μ) :
     Integrable f μ := by
-  have h1 := integrable_norm_pow_of_le_pow hm hf hmf
+  have h1 := integrable_norm_pow_of_le hf hm hmf
   simp only [pow_one] at h1
   exact h1.mono' hf (.of_forall fun _ ↦ le_rfl)
 
@@ -116,7 +108,7 @@ theorem integral_norm_sum_pow_le {ι : Type*} (s : Finset ι) {f : ι → Ω →
   by_cases hs : s = ∅
   · subst hs; simp [zero_pow (by omega : m ≠ 0)]
   · set S : ℝ := ∑ i ∈ s, B i
-    have hS_pos : 0 < S := Finset.sum_pos hB (Finset.nonempty_iff_ne_empty.mpr hs)
+    have hS_pos : 0 < S := Finset.sum_pos hB (Finset.ne_empty_iff_nonempty.mp hs)
     let w : ι → ℝ := fun i ↦ B i / S
     have hw_nn (i : ι) (hi : i ∈ s) : 0 ≤ w i := div_nonneg (hB i hi).le hS_pos.le
     have hw_sum : ∑ i ∈ s, w i = 1 := by
@@ -262,7 +254,7 @@ theorem integral_norm_pow_split_event [IsProbabilityMeasure μ] {E : Set Ω} (hE
     Integrable (fun ω ↦ ‖f ω‖ ^ m) μ ∧
       ∫ ω, ‖f ω‖ ^ m ∂μ ≤ b ^ m + M ^ m * Real.sqrt δ := by
   have hint : Integrable (fun ω ↦ ‖f ω‖ ^ m) μ :=
-    integrable_norm_pow_of_le_pow (by omega) hf h2m
+    integrable_norm_pow_of_le hf (by omega) h2m
   refine ⟨hint, ?_⟩
   rcases eq_or_lt_of_le hδ with rfl | hδ_pos
   · have hzero : μ Eᶜ = 0 := by
@@ -371,7 +363,7 @@ theorem measurable_replaceSet (S : Finset ι) :
 
 theorem IndepOf.mono {S₁ S₂ : Finset ι} (hsub : S₁ ⊆ S₂) {f : (ι → ℂ) → ℂ}
     (hf : IndepOf S₂ f) : IndepOf S₁ f := fun u v ↦ by
-  let w : {p // p ∈ S₂} → ℂ := fun q ↦ if h : q.1 ∈ S₁ then v ⟨q.1, h⟩ else u q.1
+  let w : {p // p ∈ S₂} → ℂ := fun q ↦ if h : q.val ∈ S₁ then v ⟨q.val, h⟩ else u q.val
   have heq : replaceSet S₁ u v = replaceSet S₂ u w := by
     ext p
     by_cases h1 : p ∈ S₁
@@ -459,7 +451,7 @@ theorem indepOf_partialExp (ν : ι → Measure ℂ) (S S' : Finset ι)
   dsimp only [partialExp]
   refine integral_congr_ae (.of_forall fun v ↦ ?_)
   dsimp only
-  let w' : {p // p ∈ S'} → ℂ := fun q ↦ if h : q.1 ∈ S then v ⟨q.1, h⟩ else w q
+  let w' : {p // p ∈ S'} → ℂ := fun q ↦ if h : q.val ∈ S then v ⟨q.val, h⟩ else w q
   have heq : replaceSet S (replaceSet S' u w) v = replaceSet S' (replaceSet S u v) w' := by
     ext p
     by_cases h1 : p ∈ S
@@ -489,8 +481,8 @@ private lemma replaceSet_piEquiv_symm (S : Finset ι)
   by_cases h : p ∈ S <;> simp [replaceSet, h]
 
 private lemma pi_subtype_fintype_eq [Fintype ι] (ν : ι → Measure ℂ) (S : Finset ι) :
-    @Measure.pi {p // p ∈ S} (fun _ ↦ ℂ) (Subtype.fintype (· ∈ S)) _ (fun p ↦ ν p.1) =
-      Measure.pi fun p : {p // p ∈ S} ↦ ν p.1 := by
+    @Measure.pi {p // p ∈ S} (fun _ ↦ ℂ) (Subtype.fintype (· ∈ S)) _ (fun p ↦ ν p.val) =
+      Measure.pi fun p : {p // p ∈ S} ↦ ν p.val := by
   congr 1; exact Subsingleton.elim _ _
 
 private lemma measurePreserving_split_finset [Fintype ι] (ν : ι → Measure ℂ)
@@ -711,7 +703,7 @@ theorem isHermitian_upperMatrix (u : IsoUIdx N → ℂ) : (upperMatrix u).IsHerm
 
 /-- For any Hermitian matrix `A`, `upperMatrix` recovers `A` identically from its upper triangle. -/
 theorem upperMatrix_of_isHermitian {A : Matrix (Fin N) (Fin N) ℂ} (hA : A.IsHermitian) :
-    upperMatrix (fun p : IsoUIdx N ↦ A p.1.1 p.1.2) = A := by
+    upperMatrix (fun p : IsoUIdx N ↦ A p.val.1 p.val.2) = A := by
   ext i j
   rcases lt_trichotomy i j with h | rfl | h
   · rw [upperMatrix_apply_of_lt _ h]
@@ -735,10 +727,10 @@ theorem measurable_upperMatrix_apply (i j : Fin N) :
 
 /-- Upper-triangular coordinates touching vertex `i`. -/
 def upperTouchSet (i : Fin N) : Finset (IsoUIdx N) :=
-  Finset.univ.filter fun p ↦ p.1.1 = i ∨ p.1.2 = i
+  Finset.univ.filter fun p ↦ p.val.1 = i ∨ p.val.2 = i
 
 theorem mem_upperTouchSet_iff (i : Fin N) (p : IsoUIdx N) :
-    p ∈ upperTouchSet i ↔ p.1.1 = i ∨ p.1.2 = i := by
+    p ∈ upperTouchSet i ↔ p.val.1 = i ∨ p.val.2 = i := by
   simp [upperTouchSet]
 
 theorem upperPair_mem_upperTouchSet_left (i j : Fin N) : isoUPair i j ∈ upperTouchSet i := by
@@ -771,20 +763,20 @@ theorem indepOf_minorResolvent_of_mem {T : Finset (Fin N)} {i : Fin N} (hi : i �
           minorSubmatrix (upperMatrix u) T := by
         ext x y
         rw [minorSubmatrix_apply, minorSubmatrix_apply]
-        have hx : x.1 ≠ i := fun h ↦ x.2 (h ▸ hi)
-        have hy : y.1 ≠ i := fun h ↦ y.2 (h ▸ hi)
-        rcases lt_trichotomy x.1 y.1 with hlt | heq | hgt
-        · have hnot : (⟨(x.1, y.1), hlt.le⟩ : IsoUIdx N) ∉ upperTouchSet i := by
+        have hx : x.val ≠ i := fun h ↦ x.property (h ▸ hi)
+        have hy : y.val ≠ i := fun h ↦ y.property (h ▸ hi)
+        rcases lt_trichotomy x.val y.val with hlt | heq | hgt
+        · have hnot : (⟨(x.val, y.val), hlt.le⟩ : IsoUIdx N) ∉ upperTouchSet i := by
             rw [mem_upperTouchSet_iff]; tauto
           rw [upperMatrix_apply_of_lt _ hlt, upperMatrix_apply_of_lt _ hlt,
             replaceSet_of_notMem _ _ _ hnot]
-        · have hnot : (⟨(x.1, x.1), le_rfl⟩ : IsoUIdx N) ∉ upperTouchSet i := by
+        · have hnot : (⟨(x.val, x.val), le_rfl⟩ : IsoUIdx N) ∉ upperTouchSet i := by
             rw [mem_upperTouchSet_iff]; tauto
           rw [heq, upperMatrix_apply_self, upperMatrix_apply_self]
-          have hnot' : (⟨(y.1, y.1), le_rfl⟩ : IsoUIdx N) ∉ upperTouchSet i := by
+          have hnot' : (⟨(y.val, y.val), le_rfl⟩ : IsoUIdx N) ∉ upperTouchSet i := by
             rw [mem_upperTouchSet_iff]; tauto
           rw [replaceSet_of_notMem _ _ _ hnot']
-        · have hnot : (⟨(y.1, x.1), hgt.le⟩ : IsoUIdx N) ∉ upperTouchSet i := by
+        · have hnot : (⟨(y.val, x.val), hgt.le⟩ : IsoUIdx N) ∉ upperTouchSet i := by
             rw [mem_upperTouchSet_iff]; tauto
           rw [upperMatrix_apply_of_gt _ hgt, upperMatrix_apply_of_gt _ hgt,
             replaceSet_of_notMem _ _ _ hnot]
@@ -801,7 +793,7 @@ theorem measurable_minorResolvent_upperMatrix (T : Finset (Fin N)) (z : ℂ) (a 
     Measurable fun u : IsoUIdx N → ℂ ↦ minorResolvent (upperMatrix u) T z a b := by
   have heq : (fun u : IsoUIdx N → ℂ ↦ minorResolvent (upperMatrix u) T z a b) =
       fun u ↦ minorResolventOfUpper T z
-        (fun p : {p : IsoUIdx N // p ∈ upperDisjointSet T} ↦ upperMatrix u p.1.1.1 p.1.1.2)
+        (fun p : {p : IsoUIdx N // p ∈ upperDisjointSet T} ↦ upperMatrix u p.val.val.1 p.val.val.2)
         a b := by
     funext u
     exact congr_fun (congr_fun
@@ -810,11 +802,11 @@ theorem measurable_minorResolvent_upperMatrix (T : Finset (Fin N)) (z : ℂ) (a 
   refine ((measurable_pi_apply b).comp ((measurable_pi_apply a).comp
     (measurable_minorResolventOfUpper T z))).comp ?_
   exact Measurable.of_eval fun p : {p : IsoUIdx N // p ∈ upperDisjointSet T} ↦
-    measurable_upperMatrix_apply p.1.1.1 p.1.1.2
+    measurable_upperMatrix_apply p.val.val.1 p.val.val.2
 
 /-- Extraction of upper-triangular entries `ω ↦ (p ↦ H ω p.1.1 p.1.2)`. -/
 def wignerUpper {Ω : Type*} (H : Ω → Matrix (Fin N) (Fin N) ℂ) (ω : Ω) : IsoUIdx N → ℂ :=
-  fun p ↦ H ω p.1.1 p.1.2
+  fun p ↦ H ω p.val.1 p.val.2
 
 theorem upperMatrix_wignerUpper {Ω : Type*} {H : Ω → Matrix (Fin N) (Fin N) ℂ} {ω : Ω}
     (hA : (H ω).IsHermitian) : upperMatrix (wignerUpper H ω) = H ω :=
@@ -823,7 +815,7 @@ theorem upperMatrix_wignerUpper {Ω : Type*} {H : Ω → Matrix (Fin N) (Fin N) 
 /-- Marginal laws of upper-triangular entries of `H` under `P`. -/
 @[expose] def wignerEntryMeasures {Ω : Type*} [MeasurableSpace Ω]
     (H : Ω → Matrix (Fin N) (Fin N) ℂ) (P : Measure Ω) : IsoUIdx N → Measure ℂ :=
-  fun p ↦ P.map (fun ω ↦ H ω p.1.1 p.1.2)
+  fun p ↦ P.map (fun ω ↦ H ω p.val.1 p.val.2)
 
 instance isProbabilityMeasure_wignerEntryMeasures {Ω : Type*} [MeasurableSpace Ω]
     (H : Ω → Matrix (Fin N) (Fin N) ℂ) (P : Measure Ω) [IsProbabilityMeasure P] (p : IsoUIdx N) :
@@ -836,7 +828,8 @@ theorem measurePreserving_wignerUpper {Ω : Type*} [MeasurableSpace Ω]
     {c₁ c₂ c₃ : ℝ} (hW : IsAsymptoticWignerMatrix H P c₁ c₂ c₃) :
     MeasurePreserving (wignerUpper H) P (Measure.pi (wignerEntryMeasures H P)) := by
   have hWd := (isAsymptoticWignerMatrix_def _ _ _ _ _).mp hW
-  have hmeas (p : IsoUIdx N) : Measurable fun ω ↦ H ω p.1.1 p.1.2 := hWd.2.2.2.2.1 p.1.1 p.1.2
+  have hmeas (p : IsoUIdx N) : Measurable fun ω ↦ H ω p.val.1 p.val.2 :=
+      hWd.2.2.2.2.1 p.val.1 p.val.2
   have hmap := (iIndepFun_iff_map_fun_eq_pi_map (fun p : IsoUIdx N ↦ (hmeas p).aemeasurable)).mp
     hWd.2.2.2.2.2.1
   exact ⟨Measurable.of_eval hmeas, hmap⟩
@@ -865,21 +858,21 @@ theorem integral_wignerEntryMeasures_id_eq_zero {Ω : Type*} [MeasurableSpace Ω
     {c₁ c₂ c₃ : ℝ} (hW : IsAsymptoticWignerMatrix H P c₁ c₂ c₃) (p : IsoUIdx N) :
     ∫ x, x ∂(wignerEntryMeasures H P p) = 0 := by
   have hWd := (isAsymptoticWignerMatrix_def _ _ _ _ _).mp hW
-  have hmeas : Measurable fun ω ↦ H ω p.1.1 p.1.2 := hWd.2.2.2.2.1 p.1.1 p.1.2
-  have hmap := integral_map (μ := P) (φ := fun ω ↦ H ω p.1.1 p.1.2) (f := fun x : ℂ ↦ x)
+  have hmeas : Measurable fun ω ↦ H ω p.val.1 p.val.2 := hWd.2.2.2.2.1 p.val.1 p.val.2
+  have hmap := integral_map (μ := P) (φ := fun ω ↦ H ω p.val.1 p.val.2) (f := fun x : ℂ ↦ x)
     hmeas.aemeasurable aestronglyMeasurable_id
-  change ∫ x, x ∂P.map (fun ω ↦ H ω p.1.1 p.1.2) = 0
+  change ∫ x, x ∂P.map (fun ω ↦ H ω p.val.1 p.val.2) = 0
   rw [hmap]
-  exact hWd.2.2.2.2.2.2.2.1 p.1.1 p.1.2
+  exact hWd.2.2.2.2.2.2.2.1 p.val.1 p.val.2
 
 theorem integrable_wignerEntryMeasures_id {Ω : Type*} [MeasurableSpace Ω]
     {H : Ω → Matrix (Fin N) (Fin N) ℂ} {P : Measure Ω} [IsProbabilityMeasure P]
     {c₁ c₂ c₃ : ℝ} (hW : IsAsymptoticWignerMatrix H P c₁ c₂ c₃) (p : IsoUIdx N) :
     Integrable (fun x : ℂ ↦ x) (wignerEntryMeasures H P p) := by
   have hWd := (isAsymptoticWignerMatrix_def _ _ _ _ _).mp hW
-  have hmeas : Measurable fun ω ↦ H ω p.1.1 p.1.2 := hWd.2.2.2.2.1 p.1.1 p.1.2
-  have hint : Integrable (fun ω ↦ H ω p.1.1 p.1.2) P :=
-    (hWd.2.2.2.2.2.2.1 p.1.1 p.1.2).integrable one_le_two
+  have hmeas : Measurable fun ω ↦ H ω p.val.1 p.val.2 := hWd.2.2.2.2.1 p.val.1 p.val.2
+  have hint : Integrable (fun ω ↦ H ω p.val.1 p.val.2) P :=
+    (hWd.2.2.2.2.2.2.1 p.val.1 p.val.2).integrable one_le_two
   exact (integrable_map_measure aestronglyMeasurable_id hmeas.aemeasurable).mpr hint
 
 theorem integrable_wignerEntryMeasures_norm_sq {Ω : Type*} [MeasurableSpace Ω]
@@ -887,10 +880,10 @@ theorem integrable_wignerEntryMeasures_norm_sq {Ω : Type*} [MeasurableSpace Ω]
     {c₁ c₂ c₃ : ℝ} (hW : IsAsymptoticWignerMatrix H P c₁ c₂ c₃) (p : IsoUIdx N) :
     Integrable (fun x : ℂ ↦ ((‖x‖ ^ 2 : ℝ) : ℂ)) (wignerEntryMeasures H P p) := by
   have hWd := (isAsymptoticWignerMatrix_def _ _ _ _ _).mp hW
-  have hmeas : Measurable fun ω ↦ H ω p.1.1 p.1.2 := hWd.2.2.2.2.1 p.1.1 p.1.2
-  have hsq : Integrable (fun ω ↦ ‖H ω p.1.1 p.1.2‖ ^ 2) P :=
-    (hWd.2.2.2.2.2.2.1 p.1.1 p.1.2).integrable_norm_pow (by norm_num)
-  have hof : Integrable (fun ω ↦ ((‖H ω p.1.1 p.1.2‖ ^ 2 : ℝ) : ℂ)) P := hsq.ofReal
+  have hmeas : Measurable fun ω ↦ H ω p.val.1 p.val.2 := hWd.2.2.2.2.1 p.val.1 p.val.2
+  have hsq : Integrable (fun ω ↦ ‖H ω p.val.1 p.val.2‖ ^ 2) P :=
+    (hWd.2.2.2.2.2.2.1 p.val.1 p.val.2).integrable_norm_pow (by norm_num)
+  have hof : Integrable (fun ω ↦ ((‖H ω p.val.1 p.val.2‖ ^ 2 : ℝ) : ℂ)) P := hsq.ofReal
   exact (integrable_map_measure
     (Complex.continuous_ofReal.comp (continuous_norm.pow 2)).aestronglyMeasurable
     hmeas.aemeasurable).mpr hof
@@ -949,13 +942,14 @@ private lemma integral_replaceSet_offDiag_pair {Ω : Type*} [MeasurableSpace Ω]
       rw [hmp.map_eq] at h1
       exact h1.symm
     rw [hcomp_eq]
-    have hmeas : Measurable fun ω ↦ H ω (isoUPair i a).1.1 (isoUPair i a).1.2 :=
+    have hmeas : Measurable fun ω ↦ H ω (isoUPair i a).val.1 (isoUPair i a).val.2 :=
       hWd.2.2.2.2.1 _ _
     have hmap2 := integral_map (μ := P)
-      (φ := fun ω ↦ H ω (isoUPair i a).1.1 (isoUPair i a).1.2)
+      (φ := fun ω ↦ H ω (isoUPair i a).val.1 (isoUPair i a).val.2)
       (f := fun x : ℂ ↦ ((‖x‖ ^ 2 : ℝ) : ℂ))
       hmeas.aemeasurable hcont.aestronglyMeasurable
-    change ∫ x, ((‖x‖ ^ 2 : ℝ) : ℂ) ∂P.map (fun ω ↦ H ω (isoUPair i a).1.1 (isoUPair i a).1.2) = _
+    change ∫ x, ((‖x‖ ^ 2 : ℝ) : ℂ) ∂P.map (fun ω ↦ H ω (isoUPair i a).val.1
+        (isoUPair i a).val.2) = _
     rw [hmap2, integral_complex_ofReal, wignerEntryVar_def]
     congr 1
     refine integral_congr_ae (.of_forall fun ω ↦ ?_)
@@ -970,13 +964,13 @@ private lemma integral_replaceSet_offDiag_pair {Ω : Type*} [MeasurableSpace Ω]
         ⟨isoUPair i b, upperPair_mem_upperTouchSet_left i b⟩ := by
       intro heq
       have hval_eq : isoUPair i a = isoUPair i b := congr_arg Subtype.val heq
-      have hset : ({(isoUPair i a).1.1, (isoUPair i a).1.2} : Finset (Fin N)) =
-          {(isoUPair i b).1.1, (isoUPair i b).1.2} := by rw [hval_eq]
-      have h1 : ({(isoUPair i a).1.1, (isoUPair i a).1.2} : Finset (Fin N)) = {i, a} := by
+      have hset : ({(isoUPair i a).val.1, (isoUPair i a).val.2} : Finset (Fin N)) =
+          {(isoUPair i b).val.1, (isoUPair i b).val.2} := by rw [hval_eq]
+      have h1 : ({(isoUPair i a).val.1, (isoUPair i a).val.2} : Finset (Fin N)) = {i, a} := by
         by_cases h : i ≤ a
         · simp [iso_upperPair_of_le h]
         · rw [iso_upperPair_of_lt (not_le.mp h)]; ext x; simp [or_comm]
-      have h2 : ({(isoUPair i b).1.1, (isoUPair i b).1.2} : Finset (Fin N)) = {i, b} := by
+      have h2 : ({(isoUPair i b).val.1, (isoUPair i b).val.2} : Finset (Fin N)) = {i, b} := by
         by_cases h : i ≤ b
         · simp [iso_upperPair_of_le h]
         · rw [iso_upperPair_of_lt (not_le.mp h)]; ext x; simp [or_comm]

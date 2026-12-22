@@ -1,19 +1,19 @@
 module
 
+public import PaperLib.Combinatorics.SetFamily.Snevily
 public import Mathlib.Combinatorics.SetFamily.Intersecting
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Data.Finset.Powerset
 public import Mathlib.Data.Nat.Choose.Basic
-import PaperLib.Combinatorics.SetFamily.LinearAlgebra
-import Mathlib.Logic.Equiv.Fin.Basic
 
 /-!
 # Snevily's $L$-Intersecting Set Family Conjecture
 
-This module states Snevily's open conjecture on the maximum cardinality of nonuniform
-$L$-intersecting set families whose member sizes all exceed $\max L$, together with equivalent
-reformulations, unconditional verification for consecutive initial segments
-$L = \{0, 1, \dots, s - 1\}$, and explicit sharpness and hypothesis-necessity witnesses.
+This module bridges Snevily's open conjecture `Finset.SnevilyIntersectingConjecture` to the
+canonical formulation `Finset.SnevilyConjecture` in `PaperLib.Combinatorics.SetFamily.Snevily`,
+providing equivalent reformulations, universe-polymorphic transfer, Snevily's initial-segment
+bound `Finset.card_le_choose_of_isIntersectingOf_range` factored onto
+`Finset.snevilyConjectureAt_range`, and explicit sharpness and hypothesis-necessity witnesses.
 
 ## Main declarations
 
@@ -24,6 +24,8 @@ $L = \{0, 1, \dots, s - 1\}$, and explicit sharpness and hypothesis-necessity wi
   definitional and logical-equivalence unfoldings.
 - `Finset.snevilyIntersectingConjecture_iff_forall_lt`: equivalence with the quantifier-simplified
   formulation requiring $l < #A$ for all $l \in L$ and $A \in \mathcal{A}$.
+- `Finset.snevilyIntersectingConjecture_iff_snevilyConjecture`: equivalence with
+  `Finset.SnevilyConjecture`.
 - `Finset.SnevilyIntersectingConjecture.card_le_choose`: universe-polymorphic specialization of
   `Finset.SnevilyIntersectingConjecture` to an arbitrary finite ground type $\alpha$.
 - `Finset.card_le_choose_of_isIntersectingOf_range`: Snevily's unconditional theorem establishing
@@ -33,11 +35,15 @@ $L = \{0, 1, \dots, s - 1\}$, and explicit sharpness and hypothesis-necessity wi
   `Finset.exists_snevily_lt_counterexample_fin_three`: general and concrete attainment and
   hypothesis-necessity witnesses.
 
-## Source correspondence
+## References
 
 - H. S. Snevily, "A Generalization of the Ray-Chaudhuri-Wilson Theorem", *Journal of Combinatorial
-  Designs* **3** (1995), 349--352: `\label{conj:sf_snevily_intersecting}`,
-  `\label{thm:sf_snevily_range}`, `\label{prop:sf_snevily_witnesses}`.
+  Designs* **3** (1995), 349--352.
+- H. S. Snevily, "A Sharp Bound for the Number of Sets that Pairwise Intersect at k Positive
+  Values", *Combinatorica* **23** (2003), 527--533.
+* Jiuqiang Liu, Guihai Yu, Lihua Feng, Yongjiang Wu, *Snevily's Conjecture about
+  $\mathcal{L}$-intersecting Families on Set Systems and its Analogue on Vector Spaces*,
+  arXiv:2403.04139 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,33 +121,40 @@ theorem snevilyIntersectingConjecture_iff_forall_lt :
   · exact hlt n L 𝒜 h𝒜 fun l hl A hA ↦
       (le_max' L l hl).trans_lt (hmax.trans_le (min'_le K #A (hAK A hA)))
 
+/-- `Finset.SnevilyIntersectingConjecture` is equivalent to the canonical
+`Finset.SnevilyConjecture`. -/
+theorem snevilyIntersectingConjecture_iff_snevilyConjecture :
+    SnevilyIntersectingConjecture ↔ SnevilyConjecture := by
+  rw [snevilyConjecture_iff]
+  simp_rw [snevilyConjectureAt_iff]
+  refine ⟨fun h n L K hKpos hLK ℱ hK hL ↦ ?_,
+    fun h n L K _ _ hKpos hmax 𝒜 h𝒜 hAK ↦ ?_⟩
+  · exact (snevilyIntersectingConjecture_iff_forall_lt.mp h) n L ℱ hL
+      fun l hl A hA ↦ hLK l hl #A (hK A hA)
+  · exact h n L K hKpos (fun l hl k hk ↦
+      (le_max' L l hl).trans_lt (hmax.trans_le (min'_le K k hk))) 𝒜 hAK h𝒜
+
 /-- Universe-polymorphic transport of `Finset.SnevilyIntersectingConjecture` to any finite ground
-type `α`. -/
+type `α`, factored through `Finset.SnevilyConjectureAt.card_le`. -/
 theorem SnevilyIntersectingConjecture.card_le_choose {α : Type*} [Fintype α] [DecidableEq α]
     (hconj : SnevilyIntersectingConjecture) {L : Finset ℕ} {𝒜 : Finset (Finset α)}
     (h𝒜 : Set.IsIntersectingOf (L : Set ℕ) (𝒜 : Set (Finset α)))
     (hlt : ∀ l ∈ L, ∀ A ∈ 𝒜, l < #A) :
     #𝒜 ≤ (Fintype.card α).choose #L := by
-  let e : α ≃ Fin (Fintype.card α) := Fintype.equivFin α
-  let 𝒜' : Finset (Finset (Fin (Fintype.card α))) := 𝒜.image (fun A ↦ A.map e.toEmbedding)
-  have h𝒜'_coe : (𝒜' : Set (Finset (Fin (Fintype.card α)))) =
-      (fun A : Finset α ↦ A.map e.toEmbedding) '' (𝒜 : Set (Finset α)) := by
-    simp [𝒜', coe_image]
-  have h𝒜' : Set.IsIntersectingOf (L : Set ℕ) (𝒜' : Set (Finset (Fin (Fintype.card α)))) := by
-    rw [h𝒜'_coe]
-    exact h𝒜.image_map e.toEmbedding
-  have hlt' : ∀ l ∈ L, ∀ A' ∈ 𝒜', l < #A' := by
-    intro l hl A' hA'
-    rcases mem_image.mp hA' with ⟨A, hA, rfl⟩
-    rw [card_map]
-    exact hlt l hl A hA
-  have hinj : Function.Injective (fun A : Finset α ↦ A.map e.toEmbedding) := by
-    intro A B hAB
-    ext x
-    simpa using Finset.ext_iff.mp hAB (e x)
-  have hbound := (snevilyIntersectingConjecture_iff_forall_lt.mp hconj) (Fintype.card α) L 𝒜'
-    h𝒜' hlt'
-  rwa [card_image_of_injective 𝒜 hinj] at hbound
+  rcases L.eq_empty_or_nonempty with rfl | ⟨l₀, hl₀⟩
+  · rw [card_empty, Nat.choose_zero_right, card_le_one]
+    intro A hA B hB
+    by_contra hne
+    simpa using h𝒜 hA hB hne
+  · exact (snevilyConjecture_iff.mp (snevilyIntersectingConjecture_iff_snevilyConjecture.mp hconj)
+      (Fintype.card α) L (𝒜.image card)).card_le rfl
+        (fun k hk ↦ by
+          rcases mem_image.mp hk with ⟨A, hA, rfl⟩
+          exact (Nat.zero_le l₀).trans_lt (hlt l₀ hl₀ A hA))
+        (fun l hl k hk ↦ by
+          rcases mem_image.mp hk with ⟨A, hA, rfl⟩
+          exact hlt l hl A hA)
+        (fun A hA ↦ mem_image_of_mem card hA) h𝒜
 
 end Conjecture
 
@@ -149,33 +162,28 @@ section UnconditionalRangeCase
 
 /-- **Snevily's Initial-Segment Intersection Theorem** (Snevily 1995): if `𝒜` is a
 `(Finset.range s)`-intersecting family of subsets of a finite ground type `α` and every member
-`A ∈ 𝒜` satisfies `s ≤ #A`, then `#𝒜 ≤ (Fintype.card α).choose s`. -/
+`A ∈ 𝒜` satisfies `s ≤ #A`, then `#𝒜 ≤ (Fintype.card α).choose s`. Factored onto
+`Finset.snevilyConjectureAt_range`. -/
 theorem card_le_choose_of_isIntersectingOf_range {α : Type*} [Fintype α] [DecidableEq α]
     {s : ℕ} {𝒜 : Finset (Finset α)}
     (h𝒜 : Set.IsIntersectingOf ((range s : Finset ℕ) : Set ℕ) (𝒜 : Set (Finset α)))
     (hs : ∀ A ∈ 𝒜, s ≤ #A) :
     #𝒜 ≤ (Fintype.card α).choose s := by
-  have hex : ∀ A ∈ 𝒜, ∃ S ∈ powersetCard s (univ : Finset α), S ⊆ A := by
-    intro A hA
-    obtain ⟨S, hSA, hScard⟩ := exists_subset_card_eq (hs A hA)
-    exact ⟨S, mem_powersetCard.mpr ⟨subset_univ S, hScard⟩, hSA⟩
-  let pick : ↥𝒜 → ↥(powersetCard s (univ : Finset α)) := fun A ↦
-    ⟨(hex A.1 A.2).choose, (hex A.1 A.2).choose_spec.1⟩
-  have hinj : Function.Injective pick := by
-    intro A B hAB
+  rcases Nat.eq_zero_or_pos s with rfl | hs_pos
+  · rw [Nat.choose_zero_right, card_le_one]
+    intro A hA B hB
     by_contra hne
-    have hSA : (pick A).1 ⊆ A.1 := (hex A.1 A.2).choose_spec.2
-    have hSB : (pick A).1 ⊆ B.1 := by
-      have heq : (pick A).1 = (pick B).1 := congrArg Subtype.val hAB
-      exact heq ▸ (hex B.1 B.2).choose_spec.2
-    have hScard : #(pick A).1 = s := (mem_powersetCard.mp (pick A).2).2
-    have hsub : (pick A).1 ⊆ A.1 ∩ B.1 := subset_inter hSA hSB
-    have hle : s ≤ #(A.1 ∩ B.1) := hScard ▸ card_le_card hsub
-    have hlt : #(A.1 ∩ B.1) < s :=
-      mem_range.mp (mem_coe.mp (h𝒜 A.2 B.2 fun h ↦ hne (Subtype.ext h)))
-    exact Nat.lt_irrefl s (hle.trans_lt hlt)
-  have hcard := Fintype.card_le_of_injective pick hinj
-  simpa [Fintype.card_coe, card_powersetCard, card_univ] using hcard
+    simpa using h𝒜 hA hB hne
+  · have hcard : #(range s) = s := card_range s
+    simpa [hcard] using
+      (snevilyConjectureAt_range (Fintype.card α) s (𝒜.image card)).card_le rfl
+        (fun k hk ↦ by
+          rcases mem_image.mp hk with ⟨A, hA, rfl⟩
+          exact hs_pos.trans_le (hs A hA))
+        (fun l hl k hk ↦ by
+          rcases mem_image.mp hk with ⟨A, hA, rfl⟩
+          exact (mem_range.mp hl).trans_le (hs A hA))
+        (fun A hA ↦ mem_image_of_mem card hA) h𝒜
 
 end UnconditionalRangeCase
 

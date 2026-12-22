@@ -47,6 +47,11 @@ conformal factor back to `M`, and transfers flatness via local Riemannian isomet
   Weyl–Schouten theorem in dimension `n ≥ 4`.
 - `isLocallyConformallyFlat_iff_cottonTensor_eq_zero_of_boundaryless`:
   Weyl–Schouten theorem in dimension `n = 3`.
+
+## References
+
+* Punam Gupta, *On Cosymplectic Conformal Connections*, arXiv:2105.09231 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -126,94 +131,94 @@ private theorem isLocalRiemannianIsometry_extChart_of_subset
       ⟨(g.restrictOpenTangentSpace V).toRiemannianMetric⟩
     let _ : RiemannianBundle (fun z : E ↦ TangentSpace 𝓘(ℝ, E) z) := ⟨gE.toRiemannianMetric⟩
     TauCeti.IsLocalRiemannianIsometry I 𝓘(ℝ, E)
-      (fun p : V ↦ extChartAt I x₀ p.1) := by
+      (fun p : V ↦ extChartAt I x₀ p.val) := by
   set e := extChartAt I x₀
   let V : Opens M := ⟨e.source ∩ e ⁻¹' W, isOpen_extChartAt_preimage' x₀ hW_open⟩
   let _ : RiemannianBundle (fun x : V ↦ TangentSpace I x) :=
     ⟨(g.restrictOpenTangentSpace V).toRiemannianMetric⟩
   let _ : RiemannianBundle (fun z : E ↦ TangentSpace 𝓘(ℝ, E) z) := ⟨gE.toRiemannianMetric⟩
-  have hV_cont : ContMDiff I 𝓘(ℝ, E) ∞ (fun p : V ↦ e p.1) := by
-    refine contMDiffOn_extChartAt.comp_contMDiff (contMDiff_subtype_val (n := ∞)) ?_
+  have hV_cont : ContMDiff I 𝓘(ℝ, E) ∞ (fun p : V ↦ e p.val) := by
+    refine contMDiffOn_extChartAt.comp_contMDiff (contMDiff_subtypeVal (n := ∞)) ?_
     intro p
-    simpa [e, extChartAt_source] using p.2.1
+    simpa [e, extChartAt_source] using p.property.1
   refine
     { contMDiff := hV_cont
       isInvertible_mfderiv := fun p ↦ ?_
       inner_mfderiv := fun p u v ↦ ?_ }
-  · have hp_src : (p : M) ∈ e.source := p.2.1
+  · have hp_src : (p : M) ∈ e.source := p.property.1
     have hp_chart : (p : M) ∈ (chartAt H x₀).source := by
       simpa [e, extChartAt_source] using hp_src
     have hm := mfderiv_comp p (mdifferentiableAt_extChartAt hp_chart)
-      ((contMDiff_subtype_val (I := I) (n := ∞)).mdifferentiableAt (by simp))
-    have hm_eq : mfderiv I 𝓘(ℝ, E) (fun q : V ↦ e q.1) p =
-        (mfderiv I 𝓘(ℝ, E) e p.1).comp (mfderiv I I (Subtype.val : V → M) p) :=
+      ((contMDiff_subtypeVal (I := I) (n := ∞)).mdifferentiableAt (by simp))
+    have hm_eq : mfderiv I 𝓘(ℝ, E) (fun q : V ↦ e q.val) p =
+        (mfderiv I 𝓘(ℝ, E) e p.val).comp (mfderiv I I (Subtype.val : V → M) p) :=
       hm
     rw [hm_eq]
-    have hinv1 := isInvertible_mfderiv_extChartAt (I := I) (x := x₀) (y := p.1) hp_src
+    have hinv1 := isInvertible_mfderiv_extChartAt (I := I) (x := x₀) (y := p.val) hp_src
     have hinv2 : (mfderiv I I (Subtype.val : V → M) p).IsInvertible :=
       ⟨TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) p,
         (TauCeti.Manifold.mfderiv_subtype_val p).symm⟩
     exact hinv1.comp hinv2
-  · have hp_src : (p : M) ∈ e.source := p.2.1
+  · have hp_src : (p : M) ∈ e.source := p.property.1
     have hp_chart : (p : M) ∈ (chartAt H x₀).source := by
       simpa [e, extChartAt_source] using hp_src
     have hm := mfderiv_comp_apply p (mdifferentiableAt_extChartAt hp_chart)
-      ((contMDiff_subtype_val (I := I) (n := ∞)).mdifferentiableAt (by simp))
+      ((contMDiff_subtypeVal (I := I) (n := ∞)).mdifferentiableAt (by simp))
     rw [inner_riemannianBundle gE, inner_riemannianBundle (g.restrictOpenTangentSpace V),
       g.restrictOpenTangentSpace_inner V p u v]
-    change _ = g.inner p.1 ((TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) p : _ →L[ℝ] _) u)
+    change _ = g.inner p.val ((TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) p : _ →L[ℝ] _) u)
       ((TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) p : _ →L[ℝ] _) v)
     rw [← TauCeti.Manifold.mfderiv_subtype_val (I := I) p]
-    have hcomp_deriv : mfderiv 𝓘(ℝ, E) I e.symm (e p.1) ∘L mfderiv I 𝓘(ℝ, E) e p.1 =
-        ContinuousLinearMap.id ℝ (TangentSpace I p.1) := by
+    have hcomp_deriv : mfderiv 𝓘(ℝ, E) I e.symm (e p.val) ∘L mfderiv I 𝓘(ℝ, E) e p.val =
+        ContinuousLinearMap.id ℝ (TangentSpace I p.val) := by
       have h1 := mfderivWithin_extChartAt_symm_comp_mfderiv_extChartAt' (I := I) hp_src
       rwa [ModelWithCorners.Boundaryless.range_eq_univ, mfderivWithin_univ] at h1
-    have h_eq' := h_eq (e p.1) p.2.2
-      (mfderiv I 𝓘(ℝ, E) (fun q : V ↦ e q.1) p u)
-      (mfderiv I 𝓘(ℝ, E) (fun q : V ↦ e q.1) p v)
-    have hinner_lhs : gE.inner (e p.1)
-        ((tangentSpaceCastModel 𝓘(ℝ, E) (e p.1)).symm
-          (mfderiv I 𝓘(ℝ, E) (fun q : V ↦ e q.1) p u))
-        ((tangentSpaceCastModel 𝓘(ℝ, E) (e p.1)).symm
-          (mfderiv I 𝓘(ℝ, E) (fun q : V ↦ e q.1) p v)) =
-        gE.inner (e p.1) (mfderiv I 𝓘(ℝ, E) (fun q : V ↦ e q.1) p u)
-          (mfderiv I 𝓘(ℝ, E) (fun q : V ↦ e q.1) p v) := rfl
-    have he_inv : e.symm (e p.1) = p.1 := e.left_inv hp_src
-    have hm_u : mfderiv I 𝓘(ℝ, E) (fun q : V ↦ e q.1) p u =
-        mfderiv I 𝓘(ℝ, E) e p.1 (mfderiv I I (Subtype.val : V → M) p u) := hm u
-    have hm_v : mfderiv I 𝓘(ℝ, E) (fun q : V ↦ e q.1) p v =
-        mfderiv I 𝓘(ℝ, E) e p.1 (mfderiv I I (Subtype.val : V → M) p v) := hm v
-    have hinner_rhs : g.inner (e.symm (e p.1))
-        (mfderiv 𝓘(ℝ, E) I e.symm (e p.1)
-          (mfderiv I 𝓘(ℝ, E) (fun q : V ↦ e q.1) p u))
-        (mfderiv 𝓘(ℝ, E) I e.symm (e p.1)
-          (mfderiv I 𝓘(ℝ, E) (fun q : V ↦ e q.1) p v)) =
-        g.inner p.1 (mfderiv I I (Subtype.val : V → M) p u)
+    have h_eq' := h_eq (e p.val) p.property.2
+      (mfderiv I 𝓘(ℝ, E) (fun q : V ↦ e q.val) p u)
+      (mfderiv I 𝓘(ℝ, E) (fun q : V ↦ e q.val) p v)
+    have hinner_lhs : gE.inner (e p.val)
+        ((tangentSpaceCastModel 𝓘(ℝ, E) (e p.val)).symm
+          (mfderiv I 𝓘(ℝ, E) (fun q : V ↦ e q.val) p u))
+        ((tangentSpaceCastModel 𝓘(ℝ, E) (e p.val)).symm
+          (mfderiv I 𝓘(ℝ, E) (fun q : V ↦ e q.val) p v)) =
+        gE.inner (e p.val) (mfderiv I 𝓘(ℝ, E) (fun q : V ↦ e q.val) p u)
+          (mfderiv I 𝓘(ℝ, E) (fun q : V ↦ e q.val) p v) := rfl
+    have he_inv : e.symm (e p.val) = p.val := e.left_inv hp_src
+    have hm_u : mfderiv I 𝓘(ℝ, E) (fun q : V ↦ e q.val) p u =
+        mfderiv I 𝓘(ℝ, E) e p.val (mfderiv I I (Subtype.val : V → M) p u) := hm u
+    have hm_v : mfderiv I 𝓘(ℝ, E) (fun q : V ↦ e q.val) p v =
+        mfderiv I 𝓘(ℝ, E) e p.val (mfderiv I I (Subtype.val : V → M) p v) := hm v
+    have hinner_rhs : g.inner (e.symm (e p.val))
+        (mfderiv 𝓘(ℝ, E) I e.symm (e p.val)
+          (mfderiv I 𝓘(ℝ, E) (fun q : V ↦ e q.val) p u))
+        (mfderiv 𝓘(ℝ, E) I e.symm (e p.val)
+          (mfderiv I 𝓘(ℝ, E) (fun q : V ↦ e q.val) p v)) =
+        g.inner p.val (mfderiv I I (Subtype.val : V → M) p u)
           (mfderiv I I (Subtype.val : V → M) p v) := by
       rw [hm_u, hm_v]
       set u0 := mfderiv I I (Subtype.val : V → M) p u
       set v0 := mfderiv I I (Subtype.val : V → M) p v
-      have hcomp_u : mfderiv 𝓘(ℝ, E) I e.symm (e p.1) (mfderiv I 𝓘(ℝ, E) e p.1 u0) =
+      have hcomp_u : mfderiv 𝓘(ℝ, E) I e.symm (e p.val) (mfderiv I 𝓘(ℝ, E) e p.val u0) =
           cast (congrArg (TangentSpace I) he_inv.symm) u0 := by
-        have h1 : mfderiv 𝓘(ℝ, E) I e.symm (e p.1) (mfderiv I 𝓘(ℝ, E) e p.1 u0) =
-            (ContinuousLinearMap.id ℝ (TangentSpace I p.1)) u0 :=
-          congrArg (fun L : TangentSpace I p.1 →L[ℝ] TangentSpace I p.1 ↦ L u0) hcomp_deriv
-        change mfderiv 𝓘(ℝ, E) I e.symm (e p.1) (mfderiv I 𝓘(ℝ, E) e p.1 u0) = u0 at h1
+        have h1 : mfderiv 𝓘(ℝ, E) I e.symm (e p.val) (mfderiv I 𝓘(ℝ, E) e p.val u0) =
+            (ContinuousLinearMap.id ℝ (TangentSpace I p.val)) u0 :=
+          congrArg (fun L : TangentSpace I p.val →L[ℝ] TangentSpace I p.val ↦ L u0) hcomp_deriv
+        change mfderiv 𝓘(ℝ, E) I e.symm (e p.val) (mfderiv I 𝓘(ℝ, E) e p.val u0) = u0 at h1
         exact eq_of_heq ((heq_of_eq h1).trans (cast_heq _ _).symm)
-      have hcomp_v : mfderiv 𝓘(ℝ, E) I e.symm (e p.1) (mfderiv I 𝓘(ℝ, E) e p.1 v0) =
+      have hcomp_v : mfderiv 𝓘(ℝ, E) I e.symm (e p.val) (mfderiv I 𝓘(ℝ, E) e p.val v0) =
           cast (congrArg (TangentSpace I) he_inv.symm) v0 := by
-        have h1 : mfderiv 𝓘(ℝ, E) I e.symm (e p.1) (mfderiv I 𝓘(ℝ, E) e p.1 v0) =
-            (ContinuousLinearMap.id ℝ (TangentSpace I p.1)) v0 :=
-          congrArg (fun L : TangentSpace I p.1 →L[ℝ] TangentSpace I p.1 ↦ L v0) hcomp_deriv
-        change mfderiv 𝓘(ℝ, E) I e.symm (e p.1) (mfderiv I 𝓘(ℝ, E) e p.1 v0) = v0 at h1
+        have h1 : mfderiv 𝓘(ℝ, E) I e.symm (e p.val) (mfderiv I 𝓘(ℝ, E) e p.val v0) =
+            (ContinuousLinearMap.id ℝ (TangentSpace I p.val)) v0 :=
+          congrArg (fun L : TangentSpace I p.val →L[ℝ] TangentSpace I p.val ↦ L v0) hcomp_deriv
+        change mfderiv 𝓘(ℝ, E) I e.symm (e p.val) (mfderiv I 𝓘(ℝ, E) e p.val v0) = v0 at h1
         exact eq_of_heq ((heq_of_eq h1).trans (cast_heq _ _).symm)
       rw [hcomp_u, hcomp_v]
-      have h_inner_cast : ∀ (y : M) (hy : y = p.1),
+      have h_inner_cast : ∀ (y : M) (hy : y = p.val),
           g.inner y (cast (congrArg (TangentSpace I) hy.symm) u0)
-            (cast (congrArg (TangentSpace I) hy.symm) v0) = g.inner p.1 u0 v0 := by
+            (cast (congrArg (TangentSpace I) hy.symm) v0) = g.inner p.val u0 v0 := by
         rintro y rfl
         rfl
-      exact h_inner_cast (e.symm (e p.1)) he_inv
+      exact h_inner_cast (e.symm (e p.val)) he_inv
     exact hinner_lhs.symm.trans (h_eq'.trans hinner_rhs)
 
 /-- On a boundaryless smooth manifold of dimension at least `3`, a smooth Riemannian metric is
@@ -350,7 +355,7 @@ theorem isLocallyConformallyFlat_iff_weylTensor_and_cottonTensor_eq_zero_of_boun
       let _ : RiemannianBundle (fun x : V ↦ TangentSpace I x) :=
         ⟨(g.restrictOpenTangentSpace V).toRiemannianMetric⟩
       let _ : RiemannianBundle (fun z : E ↦ TangentSpace 𝓘(ℝ, E) z) := ⟨gE.toRiemannianMetric⟩
-      TauCeti.IsLocalRiemannianIsometry I 𝓘(ℝ, E) (fun p : V ↦ e p.1) :=
+      TauCeti.IsLocalRiemannianIsometry I 𝓘(ℝ, E) (fun p : V ↦ e p.val) :=
     isLocalRiemannianIsometry_extChart_of_subset g gE x₀ hW_open h_gE_eq
   -- Step 4: Transport vanishing of Weyl and Cotton tensors from `M` to `(E, gE)` near `z₀`.
   have hgV_iso := g.isLocalRiemannianIsometry_restrictOpenTangentSpace V
@@ -360,7 +365,7 @@ theorem isLocallyConformallyFlat_iff_weylTensor_and_cottonTensor_eq_zero_of_boun
     intro z hz
     have hzs : e.symm z ∈ V := ⟨e.map_target hz.2, by simpa [e.right_inv hz.2] using hz⟩
     let q : V := ⟨e.symm z, hzs⟩
-    have hq_eq : e q.1 = z := e.right_inv hz.2
+    have hq_eq : e q.val = z := e.right_inv hz.2
     have hW_V :
         (let _ : RiemannianBundle (fun x : V ↦ TangentSpace I x) :=
           ⟨(g.restrictOpenTangentSpace V).toRiemannianMetric⟩;
@@ -368,7 +373,7 @@ theorem isLocallyConformallyFlat_iff_weylTensor_and_cottonTensor_eq_zero_of_boun
       let _ : RiemannianBundle (fun x : V ↦ TangentSpace I x) :=
         ⟨(g.restrictOpenTangentSpace V).toRiemannianMetric⟩
       let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-      exact (hgV_iso.weylTensor_eq_zero_iff q).1 (hW q.1)
+      exact (hgV_iso.weylTensor_eq_zero_iff q).1 (hW q.val)
     let _ : RiemannianBundle (fun x : V ↦ TangentSpace I x) :=
       ⟨(g.restrictOpenTangentSpace V).toRiemannianMetric⟩
     let _ : RiemannianBundle (fun w : E ↦ TangentSpace 𝓘(ℝ, E) w) := ⟨gE.toRiemannianMetric⟩
@@ -380,7 +385,7 @@ theorem isLocallyConformallyFlat_iff_weylTensor_and_cottonTensor_eq_zero_of_boun
     intro z hz
     have hzs : e.symm z ∈ V := ⟨e.map_target hz.2, by simpa [e.right_inv hz.2] using hz⟩
     let q : V := ⟨e.symm z, hzs⟩
-    have hq_eq : e q.1 = z := e.right_inv hz.2
+    have hq_eq : e q.val = z := e.right_inv hz.2
     have hC_V :
         (let _ : RiemannianBundle (fun x : V ↦ TangentSpace I x) :=
           ⟨(g.restrictOpenTangentSpace V).toRiemannianMetric⟩;
@@ -388,7 +393,7 @@ theorem isLocallyConformallyFlat_iff_weylTensor_and_cottonTensor_eq_zero_of_boun
       let _ : RiemannianBundle (fun x : V ↦ TangentSpace I x) :=
         ⟨(g.restrictOpenTangentSpace V).toRiemannianMetric⟩
       let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-      exact (hgV_iso.cottonTensor_eq_zero_iff q).1 (hC q.1)
+      exact (hgV_iso.cottonTensor_eq_zero_iff q).1 (hC q.val)
     let _ : RiemannianBundle (fun x : V ↦ TangentSpace I x) :=
       ⟨(g.restrictOpenTangentSpace V).toRiemannianMetric⟩
     let _ : RiemannianBundle (fun w : E ↦ TangentSpace 𝓘(ℝ, E) w) := ⟨gE.toRiemannianMetric⟩
@@ -448,15 +453,15 @@ theorem isLocallyConformallyFlat_iff_weylTensor_and_cottonTensor_eq_zero_of_boun
         ⟨(g_flat_M.restrictOpenTangentSpace V₁).toRiemannianMetric⟩
       let _ : RiemannianBundle (fun z : E ↦ TangentSpace 𝓘(ℝ, E) z) :=
         ⟨g_flat_E.toRiemannianMetric⟩
-      TauCeti.IsLocalRiemannianIsometry I 𝓘(ℝ, E) (fun p : V₁ ↦ e p.1) :=
+      TauCeti.IsLocalRiemannianIsometry I 𝓘(ℝ, E) (fun p : V₁ ↦ e p.val) :=
     isLocalRiemannianIsometry_extChart_of_subset g_flat_M g_flat_E x₀ hW₁_open h_flat_eq
   refine ⟨f_M, hf_M_diff, hf_M_pos, eventually_of_mem (V₁.isOpen.mem_nhds hx₀_V₁) fun x hx ↦ ?_⟩
   let q₁ : V₁ := ⟨x, hx⟩
   have hcurv_E :
       (let _ : RiemannianBundle (fun z : E ↦ TangentSpace 𝓘(ℝ, E) z) :=
         ⟨g_flat_E.toRiemannianMetric⟩;
-        (CovariantDerivative.leviCivitaConnection 𝓘(ℝ, E) E).curvatureTensor (e q₁.1)) = 0 :=
-    hU_E_sub (e q₁.1) hx.2.2
+        (CovariantDerivative.leviCivitaConnection 𝓘(ℝ, E) E).curvatureTensor (e q₁.val)) = 0 :=
+    hU_E_sub (e q₁.val) hx.2.2
   have hcurv_V₁ :
       (let _ : RiemannianBundle (fun y : V₁ ↦ TangentSpace I y) :=
         ⟨(g_flat_M.restrictOpenTangentSpace V₁).toRiemannianMetric⟩;

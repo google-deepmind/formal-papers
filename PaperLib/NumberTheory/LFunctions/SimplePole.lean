@@ -39,6 +39,11 @@ witnesses.
   `dirichletData_hasAtMostSimplePoleAtOne`, `dirichletData_residueAtOne`,
   `riemannZetaData_mul_dirichletData_residueAtOne`,
   `not_hasAtMostSimplePoleAtOne_riemannZetaData_mul_self`.
+
+## References
+
+* Laurent Clozel, Peter Sarnak, *A universal lower bound for certain quadratic integrals of
+  automorphic L-functions*, arXiv:2203.12475 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -817,7 +822,7 @@ theorem lFunction_mul_eventuallyEq {d₁ d₂ : AnalyticLFunctionData}
     have hpow : (((d₁ * d₂).conductor : ℕ) : ℂ) ^ (-z / 2) =
         ((d₁.conductor : ℕ) : ℂ) ^ (-z / 2) * ((d₂.conductor : ℕ) : ℂ) ^ (-z / 2) := by
       simp only [mul_conductor, PNat.mul_coe, Nat.cast_mul, ← Complex.ofReal_natCast]
-      exact Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _) _
+      exact Complex.ofReal_mul_cpow (Nat.cast_nonneg _) _ _
     dsimp [raw]; rw [hpow, invGammaFactor_mul, mul_completed_apply]; ring
   have hmero : Meromorphic (raw d₁ * raw d₂) := fun w ↦
     ((meromorphic_lFunction d₁ w).mul (meromorphic_lFunction d₂ w)).congr
@@ -979,7 +984,7 @@ theorem degree_powPos (d : AnalyticLFunctionData) {r : ℕ} (hr : 1 ≤ r) :
 private lemma polarOrder_powPos_support (d : AnalyticLFunctionData) (r : ℕ) :
     (d.powPos r).polarOrder.support = d.polarOrder.support :=
   powPos_closure (fun e ↦ e.polarOrder.support = d.polarOrder.support) rfl (fun {e} he ↦ by
-    ext p; simp only [mul_polarOrder, Finsupp.mem_support_iff, Finsupp.add_apply]
+    ext p; simp only [mul_polarOrder, Finsupp.mem_support_iff, add_apply]
     have hp : e.polarOrder p ≠ 0 ↔ d.polarOrder p ≠ 0 := by
       simpa only [Finsupp.mem_support_iff] using Finset.ext_iff.mp he p
     omega) r

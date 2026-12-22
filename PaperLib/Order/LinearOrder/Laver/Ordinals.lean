@@ -159,13 +159,13 @@ theorem exists_wellOrdered_cofinal (L : Type u) [LinearOrder L] :
     have : y ∉ {y : L | x ≤ y} := fun h ↦ hmin y h hy
     simp only [Set.mem_ofPred_eq, not_le] at this
     exact this.trans_le hm
-  · refine (Subrelation.wf ?_ (InvImage.wf (fun c : {x | ∀ y, r y x → y < x} ↦ c.1)
+  · refine (Subrelation.wf ?_ (InvImage.wf (fun c : {x | ∀ y, r y x → y < x} ↦ c.val)
       (WellOrderingRel.isWellOrder (α := L)).wf))
     intro a b hab
-    rcases trichotomous_of r a.1 b.1 with h | h | h
+    rcases trichotomous_of r a.val b.val with h | h | h
     · exact h
     · exact absurd (Subtype.ext h ▸ hab) (lt_irrefl _)
-    · exact absurd hab (not_lt.2 (a.2 b.1 h).le)
+    · exact absurd hab (not_lt.2 (a.property b.val h).le)
 
 /-- The shape of an ordinal: zero, a successor, a limit of smaller cofinality, or the initial
 ordinal of a regular cardinal. -/
@@ -182,7 +182,7 @@ private theorem ordinal_cases (o : Ordinal.{u}) :
 /-- A linear order is the lexicographic sum of the fibres of a monotone map. -/
 private noncomputable def isoSigmaFiber {W I : Type*} [LinearOrder W] [LinearOrder I] (p : W → I)
     (hp : Monotone p) : (Σₗ i, {w // p w = i}) ≃o W :=
-  StrictMono.orderIsoOfSurjective (fun x ↦ (ofLex x).2.1)
+  StrictMono.orderIsoOfSurjective (fun x ↦ (ofLex x).2.val)
     (by
       rintro ⟨i, a, ha⟩ ⟨j, b, hb⟩ h
       rcases h with ⟨_, _, h⟩ | ⟨_, _, h⟩
@@ -220,7 +220,7 @@ theorem toType_split_cof (o : Ordinal.{u}) (hlim : IsSuccLimit o) (_hcof : (o.co
   rw [cof_toType] at hSc
   have hcard : #(o.cof).ord.ToType = #S := by rw [mk_ord_toType, hSc]
   obtain ⟨e⟩ := Cardinal.eq.1 hcard
-  let g : (o.cof).ord.ToType → o.ToType := fun ξ ↦ (e ξ).1
+  let g : (o.cof).ord.ToType → o.ToType := fun ξ ↦ (e ξ).val
   have hg : ∀ a, ∃ ξ, a < g ξ := by
     intro a
     obtain ⟨b, hab⟩ := exists_gt a
@@ -238,8 +238,8 @@ theorem toType_split_cof (o : Ordinal.{u}) (hlim : IsSuccLimit o) (_hcof : (o.co
   refine ⟨fun ξ ↦ typeLT (F ξ), ?_, ?_⟩
   · intro ξ
     have h1 : typeLT (F ξ) ≤ typeLT (Set.Iio (g ξ)) :=
-      (OrderEmbedding.ofStrictMono (fun a : F ξ ↦ (⟨a.1, by
-          have := hpg a.1; rw [a.2] at this; exact this⟩ : Set.Iio (g ξ)))
+      (OrderEmbedding.ofStrictMono (fun a : F ξ ↦ (⟨a.val, by
+          have := hpg a.val; rw [a.property] at this; exact this⟩ : Set.Iio (g ξ)))
         (fun a b h ↦ h)).ltEmbedding.ordinal_type_le
     rw [type_Iio_lt] at h1
     exact h1.trans_lt (typein_lt_self _)
@@ -272,23 +272,23 @@ theorem typeLT_sigma_fin_regular (hκ : κ.IsRegular) (W : Type u) [LinearOrder 
         (add_lt_of_lt hκ.aleph0_le ?_ (one_lt_aleph0.trans_le hκ.aleph0_le))
       have := Cardinal.mk_Iio_lt (ofLex s).1 (by rw [hWc, hW])
       rwa [hWc] at this
-    let g : Set.Iio s → Σ y : Set.Iic (ofLex s).1, ULift.{u} (Fin (n y.1)) := fun p ↦
-      ⟨⟨(ofLex p.1).1, by
-        have hp := p.2
+    let g : Set.Iio s → Σ y : Set.Iic (ofLex s).1, ULift.{u} (Fin (n y.val)) := fun p ↦
+      ⟨⟨(ofLex p.val).1, by
+        have hp := p.property
         obtain ⟨a, b⟩ := s
         obtain ⟨⟨c, d⟩, _⟩ := p
         rcases hp with ⟨_, _, h⟩ | ⟨_, _, h⟩
         · exact h.le
-        · exact le_rfl⟩, (ofLex p.1).2⟩
+        · exact le_rfl⟩, (ofLex p.val).2⟩
     have hg : Function.Injective g := by
       intro p q h
-      have h1 : (ofLex p.1).1 = (ofLex q.1).1 := congrArg (fun z ↦ z.1.1) h
+      have h1 : (ofLex p.val).1 = (ofLex q.val).1 := congrArg (fun z ↦ z.1.val) h
       have h2 := (Sigma.mk.inj h).2
       apply Subtype.ext
-      exact (Sigma.ext h1 h2 : ofLex p.1 = ofLex q.1)
+      exact (Sigma.ext h1 h2 : ofLex p.val = ofLex q.val)
     refine (mk_le_of_injective hg).trans_lt ?_
     rw [mk_sigma]
-    exact sum_lt_of_isRegular hκ hIic (fun i ↦ (lt_aleph0_of_finite _).trans_le hκ.aleph0_le)
+    exact sum_lt_of_isRegular hκ hIic (fun i ↦ (mk_lt_aleph0 _).trans_le hκ.aleph0_le)
   · rw [← hW]
     exact (OrderEmbedding.ofStrictMono
       (fun x : W ↦ toLex (⟨x, ⟨⟨0, hn x⟩⟩⟩ : Σ x, ULift.{u} (Fin (n x))))
@@ -304,7 +304,7 @@ private theorem typeLT_prod_fin_lt {β : Cardinal.{u}} (hβ : ℵ₀ ≤ β) {o 
   rw [this]
   refine mul_lt_of_lt hβ ?_ ?_
   · rw [mk_toType]; exact lt_ord.1 ho
-  · exact (lt_aleph0_of_finite _).trans_le hβ
+  · exact (mk_lt_aleph0 _).trans_le hβ
 
 /-- A cofinal subset of a regular initial ordinal has full order type. -/
 private theorem typeLT_of_cofinal_aux (hκ : κ.IsRegular) (C : Set κ.ord.ToType) (hC : IsCofinal C) :
@@ -323,7 +323,7 @@ private theorem typeLT_of_cofinal_aux (hκ : κ.IsRegular) (C : Set κ.ord.ToTyp
 private theorem emb_of_subset_block {M : Type*} [LinearOrder M] {A : M → Type*}
     [∀ x, LinearOrder (A x)] (T : Set (Σₗ x, A x)) (x : M) (hT : ∀ z ∈ T, (ofLex z).1 = x) :
     Emb T (A x) := by
-  have hex : ∀ z : T, ∃ a : A x, blockEmb A x a = z.1 := by
+  have hex : ∀ z : T, ∃ a : A x, blockEmb A x a = z.val := by
     rintro ⟨⟨i, a⟩, hz⟩
     have := hT _ hz
     simp only [ofLex] at this
@@ -356,7 +356,7 @@ private theorem emb_regular_sigma (hκ : κ.IsRegular) {M : Type u} [LinearOrder
       rw [emb_iff_le_typeLT, typeLT_of_cofinal_aux hκ _ hx]
     refine h1.trans ?_
     have h2 : Emb {k | π k = x} (f '' {k | π k = x}) :=
-      Emb.ofStrictMono (fun k ↦ ⟨f k.1, k.1, k.2, rfl⟩) (fun a b hab ↦ f.strictMono hab)
+      Emb.ofStrictMono (fun k ↦ ⟨f k.val, k.val, k.property, rfl⟩) (fun a b hab ↦ f.strictMono hab)
     refine h2.trans (emb_of_subset_block _ x ?_)
     rintro _ ⟨k, hk, rfl⟩
     exact hk
@@ -370,7 +370,7 @@ private theorem emb_regular_sigma (hκ : κ.IsRegular) {M : Type u} [LinearOrder
       exact ⟨y, fun k hk ↦ hy k hk⟩
     choose b hbk using hb
     let R := Set.range π
-    have hne : ∀ m : R, {k | π k = m.1}.Nonempty := by
+    have hne : ∀ m : R, {k | π k = m.val}.Nonempty := by
       rintro ⟨m, k, rfl⟩
       exact ⟨k, rfl⟩
     let σ : R → κ.ord.ToType := fun m ↦ wellFounded_lt.min _ (hne m)
@@ -379,8 +379,8 @@ private theorem emb_regular_sigma (hκ : κ.IsRegular) {M : Type u} [LinearOrder
       by_contra hle
       rw [not_lt] at hle
       have := hπ hle
-      have e1 : π (σ m) = m.1 := wellFounded_lt.min_mem _ (hne m)
-      have e2 : π (σ m') = m'.1 := wellFounded_lt.min_mem _ (hne m')
+      have e1 : π (σ m) = m.val := wellFounded_lt.min_mem _ (hne m)
+      have e2 : π (σ m') = m'.val := wellFounded_lt.min_mem _ (hne m')
       rw [e1, e2] at this
       exact absurd hmm (not_lt.2 this)
     have : WellFoundedLT R :=
@@ -388,7 +388,7 @@ private theorem emb_regular_sigma (hκ : κ.IsRegular) {M : Type u} [LinearOrder
     have hR : κ ≤ #R := by
       by_contra hlt
       rw [not_le] at hlt
-      obtain ⟨y, hy⟩ := bounded_of_mk_lt hκ (Set.range fun m : R ↦ b m.1)
+      obtain ⟨y, hy⟩ := bounded_of_mk_lt hκ (Set.range fun m : R ↦ b m.val)
         (mk_range_le.trans_lt hlt)
       have h1 := hbk (π y) y rfl
       have h2 := hy (b (π y)) ⟨⟨π y, y, rfl⟩, rfl⟩
@@ -460,8 +460,8 @@ theorem Cls.dual : Cls α β L → Cls β α Lᵒᵈ := fun h ↦
 /-- Finite orders lie in `Cls α β` for infinite `α`, `β`. -/
 theorem cls_of_finite (hα : ℵ₀ ≤ α) (hβ : ℵ₀ ≤ β) [Finite L] : Cls α β L :=
   ⟨.of_isSigmaWellOrdered (.of_countable L),
-    (not_emb_ord_of_mk_lt L ((lt_aleph0_of_finite L).trans_le hα)).2,
-    (not_emb_ord_of_mk_lt L ((lt_aleph0_of_finite L).trans_le hβ)).1⟩
+    (not_emb_ord_of_mk_lt L ((mk_lt_aleph0 L).trans_le hα)).2,
+    (not_emb_ord_of_mk_lt L ((mk_lt_aleph0 L).trans_le hβ)).1⟩
 
 /-- Every σ-scattered order lies in `Cls κ κ` for the regular cardinal `κ = (max #L ℵ₀)⁺`. -/
 theorem cls_succ (L : Type u) [LinearOrder L] (h : IsSigmaScattered L) :

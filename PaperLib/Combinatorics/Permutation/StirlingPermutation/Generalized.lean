@@ -90,6 +90,8 @@ All results are proved under standard Lean axioms. We establish:
   Combin. Probab. Comput. 20 (2011), no. 6, 875–910. DOI: `10.1017/s0963548311000381`.
 * Shi-Mei Ma and Toufik Mansour, *The 1/k-Eulerian polynomials and k-Stirling permutations*,
   Discrete Math. 338 (2015), no. 8, 1468–1472. DOI: `10.1016/j.disc.2015.03.015`.
+* Jianxi Mao, *Eulerian triangle is totally positive of order 3*, arXiv:2608.29224 (2026)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -186,8 +188,8 @@ def subtypeEquiv (m n : ℕ) :
     GeneralizedStirlingPerm m n ≃
       { w : Fin (m * n) → Fin n // IsGeneralizedStirlingPerm m n w } where
   toFun w := ⟨w.toFun, (isGeneralizedStirlingPerm_iff m n).mpr ⟨w.count_eq', w.stirling'⟩⟩
-  invFun w := ⟨w.1, ((isGeneralizedStirlingPerm_iff m n).mp w.2).1,
-    ((isGeneralizedStirlingPerm_iff m n).mp w.2).2⟩
+  invFun w := ⟨w.val, ((isGeneralizedStirlingPerm_iff m n).mp w.property).1,
+    ((isGeneralizedStirlingPerm_iff m n).mp w.property).2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -271,27 +273,27 @@ section Descents
 /-- Index `i : Fin (m * n)` is a *descent* of `w : GeneralizedStirlingPerm m n` (under the
 Haglund–Visontai trailing-sentinel convention) if `i` is the last position or `w (i + 1) < w i`. -/
 def IsDescentAt {m n : ℕ} (w : GeneralizedStirlingPerm m n) (i : Fin (m * n)) : Prop :=
-  i.1 + 1 = m * n ∨ ∃ h : i.1 + 1 < m * n, w ⟨i.1 + 1, h⟩ < w i
+  i.val + 1 = m * n ∨ ∃ h : i.val + 1 < m * n, w ⟨i.val + 1, h⟩ < w i
 
 /-- Definitional unfolding of `PaperLib.Combinatorics.GeneralizedStirlingPerm.IsDescentAt`. -/
 theorem isDescentAt_def {m n : ℕ} (w : GeneralizedStirlingPerm m n) (i : Fin (m * n)) :
     w.IsDescentAt i ↔
-      i.1 + 1 = m * n ∨ ∃ h : i.1 + 1 < m * n, w ⟨i.1 + 1, h⟩ < w i := by
+      i.val + 1 = m * n ∨ ∃ h : i.val + 1 < m * n, w ⟨i.val + 1, h⟩ < w i := by
   rfl
 
 /-- Characterization of `PaperLib.Combinatorics.GeneralizedStirlingPerm.IsDescentAt`. -/
 theorem isDescentAt_iff {m n : ℕ} (w : GeneralizedStirlingPerm m n) (i : Fin (m * n)) :
     w.IsDescentAt i ↔
-      i.1 + 1 = m * n ∨ ∃ h : i.1 + 1 < m * n, w ⟨i.1 + 1, h⟩ < w i := by
+      i.val + 1 = m * n ∨ ∃ h : i.val + 1 < m * n, w ⟨i.val + 1, h⟩ < w i := by
   rfl
 
 /-- Decidability instance for `PaperLib.Combinatorics.GeneralizedStirlingPerm.IsDescentAt`. -/
 instance instDecidablePredIsDescentAt {m n : ℕ} (w : GeneralizedStirlingPerm m n) :
     DecidablePred w.IsDescentAt := fun i ↦
-  if hlast : i.1 + 1 = m * n then
+  if hlast : i.val + 1 = m * n then
     isTrue ((w.isDescentAt_iff i).mpr (Or.inl hlast))
-  else if hlt : i.1 + 1 < m * n then
-    if hdesc : w ⟨i.1 + 1, hlt⟩ < w i then
+  else if hlt : i.val + 1 < m * n then
+    if hdesc : w ⟨i.val + 1, hlt⟩ < w i then
       isTrue ((w.isDescentAt_iff i).mpr (Or.inr ⟨hlt, hdesc⟩))
     else
       isFalse (fun h ↦ ((w.isDescentAt_iff i).mp h).elim hlast fun ⟨_, hd⟩ ↦ hdesc hd)
@@ -347,17 +349,17 @@ private theorem le_of_mem_descentSet_of_eq {m n : ℕ} (w : GeneralizedStirlingP
   have hij : i < j := lt_of_not_ge hnot
   rw [mem_descentSet, isDescentAt_iff] at hi
   rcases hi with hlast | ⟨hlt, hdesc⟩
-  · have : i.1 < j.1 := hij
-    have : j.1 < m * n := j.isLt
+  · have : i.val < j.val := hij
+    have : j.val < m * n := j.isLt
     omega
-  · let i' : Fin (m * n) := ⟨i.1 + 1, hlt⟩
+  · let i' : Fin (m * n) := ⟨i.val + 1, hlt⟩
     have hi'_le : i' ≤ j := by
-      change i.1 + 1 ≤ j.1
+      change i.val + 1 ≤ j.val
       exact hij
     rcases eq_or_lt_of_le hi'_le with rfl | hi'_lt
     · exact lt_irrefl (w i) (heq ▸ hdesc)
     · have hi_lt : i < i' := by
-        change i.1 < i.1 + 1
+        change i.val < i.val + 1
         omega
       have hst := w.stirling hi_lt hi'_lt heq.symm
       exact not_lt_of_ge hst hdesc
@@ -385,10 +387,10 @@ section BlockInsertion
 
 private def blockGapMap {m n : ℕ} (k : Fin (m * n + 1)) (j : Fin (m * n)) :
     Fin (m * (n + 1)) :=
-  if j.1 < k.1 then
-    ⟨j.1, by have hmul : m * (n + 1) = m * n + m := Nat.mul_succ m n; omega⟩
+  if j.val < k.val then
+    ⟨j.val, by have hmul : m * (n + 1) = m * n + m := Nat.mul_succ m n; omega⟩
   else
-    ⟨j.1 + m, by have hmul : m * (n + 1) = m * n + m := Nat.mul_succ m n; omega⟩
+    ⟨j.val + m, by have hmul : m * (n + 1) = m * n + m := Nat.mul_succ m n; omega⟩
 
 private theorem blockGapMap_strictMono {m n : ℕ} (k : Fin (m * n + 1)) :
     StrictMono (blockGapMap k) := by
@@ -397,65 +399,65 @@ private theorem blockGapMap_strictMono {m n : ℕ} (k : Fin (m * n + 1)) :
   split_ifs <;> simp <;> omega
 
 private theorem blockGapMap_not_mem_block {m n : ℕ} (k : Fin (m * n + 1)) (j : Fin (m * n)) :
-    ¬ (k.1 ≤ (blockGapMap k j).1 ∧ (blockGapMap k j).1 < k.1 + m) := by
+    ¬ (k.val ≤ (blockGapMap k j).val ∧ (blockGapMap k j).val < k.val + m) := by
   simp only [blockGapMap]
   split_ifs <;> simp <;> omega
 
 private theorem blockGapMap_apply_lt {m n : ℕ} (k : Fin (m * n + 1)) {j : Fin (m * n)}
-    (h : j.1 < k.1) : (blockGapMap k j).1 = j.1 := by
+    (h : j.val < k.val) : (blockGapMap k j).val = j.val := by
   simp [blockGapMap, h]
 
 private theorem blockGapMap_apply_ge {m n : ℕ} (k : Fin (m * n + 1)) {j : Fin (m * n)}
-    (h : ¬ j.1 < k.1) : (blockGapMap k j).1 = j.1 + m := by
+    (h : ¬ j.val < k.val) : (blockGapMap k j).val = j.val + m := by
   simp [blockGapMap, h]
 
 private theorem eq_block_or_blockGapMap {m n : ℕ} (k : Fin (m * n + 1))
     (i : Fin (m * (n + 1))) :
-    (k.1 ≤ i.1 ∧ i.1 < k.1 + m) ∨ ∃ j : Fin (m * n), blockGapMap k j = i := by
+    (k.val ≤ i.val ∧ i.val < k.val + m) ∨ ∃ j : Fin (m * n), blockGapMap k j = i := by
   have hmul : m * (n + 1) = m * n + m := Nat.mul_succ m n
-  by_cases h1 : i.1 < k.1
-  · refine Or.inr ⟨⟨i.1, by omega⟩, ?_⟩
+  by_cases h1 : i.val < k.val
+  · refine Or.inr ⟨⟨i.val, by omega⟩, ?_⟩
     simp [blockGapMap, h1]
-  · by_cases h2 : i.1 < k.1 + m
+  · by_cases h2 : i.val < k.val + m
     · exact Or.inl ⟨by omega, h2⟩
-    · refine Or.inr ⟨⟨i.1 - m, by omega⟩, ?_⟩
-      have hlt : ¬ i.1 - m < k.1 := by omega
+    · refine Or.inr ⟨⟨i.val - m, by omega⟩, ?_⟩
+      have hlt : ¬ i.val - m < k.val := by omega
       simp [blockGapMap, hlt, Fin.ext_iff]
       omega
 
 private def insertBlockFun {m n : ℕ} (w : Fin (m * n) → Fin n) (k : Fin (m * n + 1))
     (i : Fin (m * (n + 1))) : Fin (n + 1) :=
-  if _ : i.1 < k.1 then
-    (w ⟨i.1, by omega⟩).castSucc
-  else if _ : i.1 < k.1 + m then
+  if _ : i.val < k.val then
+    (w ⟨i.val, by omega⟩).castSucc
+  else if _ : i.val < k.val + m then
     Fin.last n
   else
-    (w ⟨i.1 - m, by have hmul : m * (n + 1) = m * n + m := Nat.mul_succ m n; omega⟩).castSucc
+    (w ⟨i.val - m, by have hmul : m * (n + 1) = m * n + m := Nat.mul_succ m n; omega⟩).castSucc
 
 private theorem insertBlockFun_blockGapMap {m n : ℕ} (w : Fin (m * n) → Fin n)
     (k : Fin (m * n + 1)) (j : Fin (m * n)) :
     insertBlockFun w k (blockGapMap k j) = (w j).castSucc := by
   have hmul : m * (n + 1) = m * n + m := Nat.mul_succ m n
-  by_cases hjk : j.1 < k.1
-  · have hv : (blockGapMap k j).1 = j.1 := blockGapMap_apply_lt k hjk
-    have hlt : (blockGapMap k j).1 < k.1 := by omega
+  by_cases hjk : j.val < k.val
+  · have hv : (blockGapMap k j).val = j.val := blockGapMap_apply_lt k hjk
+    have hlt : (blockGapMap k j).val < k.val := by omega
     simp only [insertBlockFun]
     rw [dite_eq_left_of_eq_true (eq_true hlt)]
     exact congrArg Fin.castSucc (congrArg w (Fin.ext hv))
-  · have hv : (blockGapMap k j).1 = j.1 + m := blockGapMap_apply_ge k hjk
-    have hn1 : ¬ (blockGapMap k j).1 < k.1 := by omega
-    have hn2 : ¬ (blockGapMap k j).1 < k.1 + m := by omega
+  · have hv : (blockGapMap k j).val = j.val + m := blockGapMap_apply_ge k hjk
+    have hn1 : ¬ (blockGapMap k j).val < k.val := by omega
+    have hn2 : ¬ (blockGapMap k j).val < k.val + m := by omega
     simp only [insertBlockFun]
     rw [dite_eq_right_of_eq_false (eq_false hn1), dite_eq_right_of_eq_false (eq_false hn2)]
-    have hj_eq : (⟨(blockGapMap k j).1 - m, by
+    have hj_eq : (⟨(blockGapMap k j).val - m, by
         have := (blockGapMap k j).isLt
         omega⟩ : Fin (m * n)) = j := Fin.ext (by simp [hv])
     exact congrArg Fin.castSucc (congrArg w hj_eq)
 
 private theorem insertBlockFun_mem_block {m n : ℕ} (w : Fin (m * n) → Fin n)
-    (k : Fin (m * n + 1)) {i : Fin (m * (n + 1))} (h1 : k.1 ≤ i.1) (h2 : i.1 < k.1 + m) :
+    (k : Fin (m * n + 1)) {i : Fin (m * (n + 1))} (h1 : k.val ≤ i.val) (h2 : i.val < k.val + m) :
     insertBlockFun w k i = Fin.last n := by
-  have hnot : ¬ i.1 < k.1 := by omega
+  have hnot : ¬ i.val < k.val := by omega
   simp [insertBlockFun, hnot, h2]
 
 namespace GeneralizedStirlingPerm
@@ -471,15 +473,15 @@ def insertBlock {m n : ℕ} (w : GeneralizedStirlingPerm m n) (k : Fin (m * n + 
     | last =>
       have hcard : (Finset.univ : Finset (Fin m)).card = m := by simp
       refine Eq.trans (Finset.card_bij
-        (fun (r : Fin m) _ ↦ (⟨k.1 + r.1, by omega⟩ : Fin (m * (n + 1))))
+        (fun (r : Fin m) _ ↦ (⟨k.val + r.val, by omega⟩ : Fin (m * (n + 1))))
         (fun r _ ↦ ?_) (fun r₁ _ r₂ _ h ↦ ?_) (fun i hi ↦ ?_)).symm hcard
       · refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
         exact insertBlockFun_mem_block w k (by simp) (by simp [r.isLt])
-      · have hval : k.1 + r₁.1 = k.1 + r₂.1 := congrArg Fin.val h
+      · have hval : k.val + r₁.val = k.val + r₂.val := congrArg Fin.val h
         exact Fin.ext (by omega)
       · have hval : insertBlockFun w k i = Fin.last n := (Finset.mem_filter.mp hi).2
         rcases eq_block_or_blockGapMap k i with ⟨h1, h2⟩ | ⟨j, hj⟩
-        · refine ⟨⟨i.1 - k.1, by omega⟩, Finset.mem_univ _, Fin.ext ?_⟩
+        · refine ⟨⟨i.val - k.val, by omega⟩, Finset.mem_univ _, Fin.ext ?_⟩
           simp only
           omega
         · exfalso
@@ -504,8 +506,8 @@ def insertBlock {m n : ℕ} (w : GeneralizedStirlingPerm m n) (k : Fin (m * n + 
     rcases eq_block_or_blockGapMap k i₁ with ⟨h1a, h1b⟩ | ⟨j₁, rfl⟩
     · rw [insertBlockFun_mem_block w k h1a h1b] at h₁₃ ⊢
       rcases eq_block_or_blockGapMap k i₃ with ⟨_h3a, _h3b⟩ | ⟨j₃, rfl⟩
-      · have h2a : k.1 ≤ i₂.1 := by have : i₁.1 < i₂.1 := h₁₂; omega
-        have h2b : i₂.1 < k.1 + m := by have : i₂.1 < i₃.1 := h₂₃; omega
+      · have h2a : k.val ≤ i₂.val := by have : i₁.val < i₂.val := h₁₂; omega
+        have h2b : i₂.val < k.val + m := by have : i₂.val < i₃.val := h₂₃; omega
         rw [insertBlockFun_mem_block w k h2a h2b]
       · rw [insertBlockFun_blockGapMap] at h₁₃
         exact absurd h₁₃.symm (Fin.castSucc_lt_last _).ne
@@ -524,26 +526,26 @@ def insertBlock {m n : ℕ} (w : GeneralizedStirlingPerm m n) (k : Fin (m * n + 
 
 /-- Pointwise evaluation of `insertBlock` strictly before index `k`. -/
 theorem insertBlock_apply_lt {m n : ℕ} (w : GeneralizedStirlingPerm m n) (k : Fin (m * n + 1))
-    {i : Fin (m * (n + 1))} (hi : i.1 < k.1) :
-    w.insertBlock k i = (w ⟨i.1, by omega⟩).castSucc := by
+    {i : Fin (m * (n + 1))} (hi : i.val < k.val) :
+    w.insertBlock k i = (w ⟨i.val, by omega⟩).castSucc := by
   change insertBlockFun w k i = _
   simp [insertBlockFun, hi]
 
 /-- Pointwise evaluation of `insertBlock` inside the inserted block `[k, k + m)`. -/
 theorem insertBlock_apply_mem {m n : ℕ} (w : GeneralizedStirlingPerm m n) (k : Fin (m * n + 1))
-    {i : Fin (m * (n + 1))} (h1 : k.1 ≤ i.1) (h2 : i.1 < k.1 + m) :
+    {i : Fin (m * (n + 1))} (h1 : k.val ≤ i.val) (h2 : i.val < k.val + m) :
     w.insertBlock k i = Fin.last n :=
   insertBlockFun_mem_block w k h1 h2
 
 /-- Pointwise evaluation of `insertBlock` at or after `k + m`. -/
 theorem insertBlock_apply_ge {m n : ℕ} (w : GeneralizedStirlingPerm m n) (k : Fin (m * n + 1))
-    {i : Fin (m * (n + 1))} (hi : k.1 + m ≤ i.1) :
+    {i : Fin (m * (n + 1))} (hi : k.val + m ≤ i.val) :
     w.insertBlock k i =
-      (w ⟨i.1 - m,
+      (w ⟨i.val - m,
         by have hmul : m * (n + 1) = m * n + m := Nat.mul_succ m n; omega⟩).castSucc := by
   change insertBlockFun w k i = _
-  have h1 : ¬ i.1 < k.1 := by omega
-  have h2 : ¬ i.1 < k.1 + m := by omega
+  have h1 : ¬ i.val < k.val := by omega
+  have h2 : ¬ i.val < k.val + m := by omega
   simp [insertBlockFun, h1, h2]
 
 private theorem insertBlock_blockGapMap {m n : ℕ} (w : GeneralizedStirlingPerm m n)
@@ -586,24 +588,24 @@ private theorem lastFiber_eq_Icc {m n : ℕ} (hm : 1 ≤ m)
 private theorem lastFiber_max_val {m n : ℕ} (hm : 1 ≤ m)
     (z : GeneralizedStirlingPerm m (n + 1)) :
     let S := Finset.univ.filter fun i : Fin (m * (n + 1)) ↦ z i = Fin.last n
-    (S.max' (lastFiber_nonempty hm z)).1 + 1 = (S.min' (lastFiber_nonempty hm z)).1 + m := by
+    (S.max' (lastFiber_nonempty hm z)).val + 1 = (S.min' (lastFiber_nonempty hm z)).val + m := by
   intro S
   have hne := lastFiber_nonempty hm z
   let p := S.min' hne
   let q := S.max' hne
   have hpq : p ≤ q := Finset.min'_le S q (Finset.max'_mem S hne)
   have heq : S = Finset.Icc p q := lastFiber_eq_Icc hm z
-  have hcard : S.card = q.1 + 1 - p.1 := by rw [heq, Fin.card_Icc]
+  have hcard : S.card = q.val + 1 - p.val := by rw [heq, Fin.card_Icc]
   have hcnt : S.card = m := z.count_eq (Fin.last n)
-  have : p.1 ≤ q.1 := hpq
+  have : p.val ≤ q.val := hpq
   omega
 
 private def lastBlockStart {m n : ℕ} (hm : 1 ≤ m)
     (z : GeneralizedStirlingPerm m (n + 1)) : Fin (m * n + 1) :=
   let S := Finset.univ.filter fun i : Fin (m * (n + 1)) ↦ z i = Fin.last n
   have hne := lastFiber_nonempty hm z
-  have hmax : (S.max' hne).1 + 1 = (S.min' hne).1 + m := lastFiber_max_val hm z
-  ⟨(S.min' hne).1, by
+  have hmax : (S.max' hne).val + 1 = (S.min' hne).val + m := lastFiber_max_val hm z
+  ⟨(S.min' hne).val, by
     have hmul : m * (n + 1) = m * n + m := Nat.mul_succ m n
     have := (S.max' hne).isLt
     omega⟩
@@ -611,25 +613,25 @@ private def lastBlockStart {m n : ℕ} (hm : 1 ≤ m)
 private theorem apply_eq_last_iff_mem_block {m n : ℕ} (hm : 1 ≤ m)
     (z : GeneralizedStirlingPerm m (n + 1)) (i : Fin (m * (n + 1))) :
     z i = Fin.last n ↔
-      (lastBlockStart hm z).1 ≤ i.1 ∧ i.1 < (lastBlockStart hm z).1 + m := by
+      (lastBlockStart hm z).val ≤ i.val ∧ i.val < (lastBlockStart hm z).val + m := by
   let S := Finset.univ.filter fun j : Fin (m * (n + 1)) ↦ z j = Fin.last n
   have hne := lastFiber_nonempty hm z
   have heq : S = Finset.Icc (S.min' hne) (S.max' hne) := lastFiber_eq_Icc hm z
-  have hmax : (S.max' hne).1 + 1 = (S.min' hne).1 + m := lastFiber_max_val hm z
+  have hmax : (S.max' hne).val + 1 = (S.min' hne).val + m := lastFiber_max_val hm z
   have hmem : z i = Fin.last n ↔ i ∈ S := by simp [S]
   rw [hmem, heq, Finset.mem_Icc]
-  change (S.min' hne).1 ≤ i.1 ∧ i.1 ≤ (S.max' hne).1 ↔
-    (S.min' hne).1 ≤ i.1 ∧ i.1 < (S.min' hne).1 + m
+  change (S.min' hne).val ≤ i.val ∧ i.val ≤ (S.max' hne).val ↔
+    (S.min' hne).val ≤ i.val ∧ i.val < (S.min' hne).val + m
   omega
 
 private def deleteLastBlock {m n : ℕ} (hm : 1 ≤ m)
     (z : GeneralizedStirlingPerm m (n + 1)) : GeneralizedStirlingPerm m n :=
   let k := lastBlockStart hm z
-  have hlt : ∀ j : Fin (m * n), (z (blockGapMap k j)).1 < n := fun j ↦ by
+  have hlt : ∀ j : Fin (m * n), (z (blockGapMap k j)).val < n := fun j ↦ by
     refine lt_of_le_of_ne (Nat.lt_succ_iff.mp (z (blockGapMap k j)).isLt) fun h ↦ ?_
     have hlast : z (blockGapMap k j) = Fin.last n := Fin.ext h
     exact blockGapMap_not_mem_block k j ((apply_eq_last_iff_mem_block hm z _).mp hlast)
-  { toFun := fun j ↦ ⟨(z (blockGapMap k j)).1, hlt j⟩
+  { toFun := fun j ↦ ⟨(z (blockGapMap k j)).val, hlt j⟩
     count_eq' := fun v ↦ by
       have hcnt : (Finset.univ.filter fun i : Fin (m * (n + 1)) ↦ z i = v.castSucc).card = m :=
         z.count_eq v.castSucc
@@ -650,7 +652,7 @@ private def deleteLastBlock {m n : ℕ} (hm : 1 ≤ m)
           have hval' : z (blockGapMap k j) = v.castSucc := hj.symm ▸ hval
           exact congrArg (Fin.val : Fin (n + 1) → ℕ) hval'
     stirling' := fun j₁ j₂ j₃ h₁₂ h₂₃ h₁₃ ↦ by
-      have h13_val : (z (blockGapMap k j₁)).1 = (z (blockGapMap k j₃)).1 :=
+      have h13_val : (z (blockGapMap k j₁)).val = (z (blockGapMap k j₃)).val :=
         congrArg (Fin.val : Fin n → ℕ) h₁₃
       exact z.stirling (blockGapMap_strictMono k h₁₂) (blockGapMap_strictMono k h₂₃)
         (Fin.ext h13_val) }
@@ -661,13 +663,13 @@ private theorem lastBlockStart_insertBlock {m n : ℕ} (hm : 1 ≤ m)
   have hmul : m * (n + 1) = m * n + m := Nat.mul_succ m n
   let S := Finset.univ.filter fun i : Fin (m * (n + 1)) ↦ w.insertBlock k i = Fin.last n
   have hne := lastFiber_nonempty hm (w.insertBlock k)
-  let ik : Fin (m * (n + 1)) := ⟨k.1, by omega⟩
+  let ik : Fin (m * (n + 1)) := ⟨k.val, by omega⟩
   have hik : ik ∈ S := Finset.mem_filter.mpr
     ⟨Finset.mem_univ _, w.insertBlock_apply_mem k (by simp [ik]) (by simp [ik]; omega)⟩
-  have hle1 : (S.min' hne).1 ≤ k.1 := Finset.min'_le S ik hik
+  have hle1 : (S.min' hne).val ≤ k.val := Finset.min'_le S ik hik
   have hmem : w.insertBlock k (S.min' hne) = Fin.last n :=
     (Finset.mem_filter.mp (Finset.min'_mem S hne)).2
-  have hle2 : k.1 ≤ (S.min' hne).1 := by
+  have hle2 : k.val ≤ (S.min' hne).val := by
     rcases eq_block_or_blockGapMap k (S.min' hne) with ⟨h1, _⟩ | ⟨j, hj⟩
     · exact h1
     · exfalso
@@ -687,13 +689,13 @@ def insertBlockEquiv (m n : ℕ) (hm : 1 ≤ m) :
     have hk : lastBlockStart hm (w.insertBlock k) = k := lastBlockStart_insertBlock hm w k
     refine Prod.ext ?_ hk
     ext j
-    change ((w.insertBlock k) (blockGapMap (lastBlockStart hm (w.insertBlock k)) j)).1 = (w j).1
+    change ((w.insertBlock k) (blockGapMap (lastBlockStart hm (w.insertBlock k)) j)).val = (w j).val
     rw [hk, w.insertBlock_blockGapMap]
     rfl
   right_inv z := by
     ext i
     let k := lastBlockStart hm z
-    change ((deleteLastBlock hm z).insertBlock k i).1 = (z i).1
+    change ((deleteLastBlock hm z).insertBlock k i).val = (z i).val
     rcases eq_block_or_blockGapMap k i with ⟨h1, h2⟩ | ⟨j, rfl⟩
     · rw [(deleteLastBlock hm z).insertBlock_apply_mem k h1 h2,
         (apply_eq_last_iff_mem_block hm z i).mpr ⟨h1, h2⟩]
@@ -743,23 +745,23 @@ section DescentStep
 /-- Insertion slot `k : Fin (m * n + 1)` is a *descent slot* of `w : GeneralizedStirlingPerm m n`
 if `k > 0` and position `k - 1` is a descent of `w`. -/
 def IsDescentSlot {m n : ℕ} (w : GeneralizedStirlingPerm m n) (k : Fin (m * n + 1)) : Prop :=
-  ∃ h : 0 < k.1, w.IsDescentAt ⟨k.1 - 1, by omega⟩
+  ∃ h : 0 < k.val, w.IsDescentAt ⟨k.val - 1, by omega⟩
 
 /-- Definitional unfolding of `PaperLib.Combinatorics.GeneralizedStirlingPerm.IsDescentSlot`. -/
 theorem isDescentSlot_def {m n : ℕ} (w : GeneralizedStirlingPerm m n) (k : Fin (m * n + 1)) :
-    w.IsDescentSlot k ↔ ∃ h : 0 < k.1, w.IsDescentAt ⟨k.1 - 1, by omega⟩ := by
+    w.IsDescentSlot k ↔ ∃ h : 0 < k.val, w.IsDescentAt ⟨k.val - 1, by omega⟩ := by
   rfl
 
 /-- Characterization of `PaperLib.Combinatorics.GeneralizedStirlingPerm.IsDescentSlot`. -/
 theorem isDescentSlot_iff {m n : ℕ} (w : GeneralizedStirlingPerm m n) (k : Fin (m * n + 1)) :
-    w.IsDescentSlot k ↔ ∃ h : 0 < k.1, w.IsDescentAt ⟨k.1 - 1, by omega⟩ := by
+    w.IsDescentSlot k ↔ ∃ h : 0 < k.val, w.IsDescentAt ⟨k.val - 1, by omega⟩ := by
   rfl
 
 /-- Decidability instance for `PaperLib.Combinatorics.GeneralizedStirlingPerm.IsDescentSlot`. -/
 instance instDecidablePredIsDescentSlot {m n : ℕ} (w : GeneralizedStirlingPerm m n) :
     DecidablePred w.IsDescentSlot := fun k ↦
-  if hk : 0 < k.1 then
-    if hd : w.IsDescentAt ⟨k.1 - 1, by omega⟩ then
+  if hk : 0 < k.val then
+    if hd : w.IsDescentAt ⟨k.val - 1, by omega⟩ then
       isTrue ((w.isDescentSlot_iff k).mpr ⟨hk, hd⟩)
     else
       isFalse (fun h ↦ hd ((w.isDescentSlot_iff k).mp h).2)
@@ -770,28 +772,28 @@ instance instDecidablePredIsDescentSlot {m n : ℕ} (w : GeneralizedStirlingPerm
 theorem card_filter_isDescentSlot {m n : ℕ} (w : GeneralizedStirlingPerm m n) :
     (Finset.univ.filter w.IsDescentSlot).card = w.descentCount := by
   rw [descentCount_def]
-  refine (Finset.card_bij (fun (i : Fin (m * n)) _ ↦ (⟨i.1 + 1, by omega⟩ : Fin (m * n + 1)))
+  refine (Finset.card_bij (fun (i : Fin (m * n)) _ ↦ (⟨i.val + 1, by omega⟩ : Fin (m * n + 1)))
     (fun i hi ↦ ?_) (fun i₁ _ i₂ _ h ↦ ?_) (fun k hk ↦ ?_)).symm
   · refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, (w.isDescentSlot_iff _).mpr ?_⟩
-    exact ⟨Nat.succ_pos i.1, by simpa [mem_descentSet] using hi⟩
+    exact ⟨Nat.succ_pos i.val, by simpa [mem_descentSet] using hi⟩
   · exact Fin.ext (Nat.succ.inj (congrArg Fin.val h))
   · rcases (w.isDescentSlot_iff k).mp (Finset.mem_filter.mp hk).2 with ⟨hpos, hd⟩
-    refine ⟨⟨k.1 - 1, by omega⟩, (w.mem_descentSet _).mpr hd, Fin.ext ?_⟩
+    refine ⟨⟨k.val - 1, by omega⟩, (w.mem_descentSet _).mpr hd, Fin.ext ?_⟩
     dsimp only
     omega
 
 private theorem isDescentAt_insertBlock_blockEnd {m n : ℕ} (hm : 1 ≤ m)
     (w : GeneralizedStirlingPerm m n) (k : Fin (m * n + 1)) :
     (w.insertBlock k).IsDescentAt
-      ⟨k.1 + m - 1, by have hmul : m * (n + 1) = m * n + m := Nat.mul_succ m n; omega⟩ := by
+      ⟨k.val + m - 1, by have hmul : m * (n + 1) = m * n + m := Nat.mul_succ m n; omega⟩ := by
   have hmul : m * (n + 1) = m * n + m := Nat.mul_succ m n
   rw [isDescentAt_iff]
-  by_cases hlast : k.1 = m * n
+  by_cases hlast : k.val = m * n
   · left
     dsimp only
     omega
   · right
-    have hlt : k.1 + m - 1 + 1 < m * (n + 1) := by omega
+    have hlt : k.val + m - 1 + 1 < m * (n + 1) := by omega
     refine ⟨hlt, ?_⟩
     rw [w.insertBlock_apply_ge k (by dsimp only; omega),
       w.insertBlock_apply_mem k (by dsimp only; omega) (by dsimp only; omega)]
@@ -799,7 +801,7 @@ private theorem isDescentAt_insertBlock_blockEnd {m n : ℕ} (hm : 1 ≤ m)
 
 private theorem not_isDescentAt_insertBlock_blockInit {m n : ℕ}
     (w : GeneralizedStirlingPerm m n) (k : Fin (m * n + 1)) {i : Fin (m * (n + 1))}
-    (h1 : k.1 ≤ i.1) (h2 : i.1 + 1 < k.1 + m) :
+    (h1 : k.val ≤ i.val) (h2 : i.val + 1 < k.val + m) :
     ¬ (w.insertBlock k).IsDescentAt i := by
   have hmul : m * (n + 1) = m * n + m := Nat.mul_succ m n
   rw [isDescentAt_iff]
@@ -811,10 +813,10 @@ private theorem not_isDescentAt_insertBlock_blockInit {m n : ℕ}
 
 private theorem not_isDescentAt_insertBlock_pred {m n : ℕ} (hm : 1 ≤ m)
     (w : GeneralizedStirlingPerm m n) (k : Fin (m * n + 1)) {j : Fin (m * n)}
-    (hj : j.1 + 1 = k.1) :
+    (hj : j.val + 1 = k.val) :
     ¬ (w.insertBlock k).IsDescentAt (blockGapMap k j) := by
   have hmul : m * (n + 1) = m * n + m := Nat.mul_succ m n
-  have hval : (blockGapMap k j).1 = j.1 := blockGapMap_apply_lt k (by omega)
+  have hval : (blockGapMap k j).val = j.val := blockGapMap_apply_lt k (by omega)
   rw [isDescentAt_iff]
   rintro (hlast | ⟨hlt, hdesc⟩)
   · omega
@@ -824,13 +826,13 @@ private theorem not_isDescentAt_insertBlock_pred {m n : ℕ} (hm : 1 ≤ m)
 
 private theorem isDescentAt_insertBlock_blockGapMap_iff {m n : ℕ}
     (w : GeneralizedStirlingPerm m n) (k : Fin (m * n + 1)) {j : Fin (m * n)}
-    (hj : j.1 + 1 ≠ k.1) :
+    (hj : j.val + 1 ≠ k.val) :
     (w.insertBlock k).IsDescentAt (blockGapMap k j) ↔ w.IsDescentAt j := by
   have hmul : m * (n + 1) = m * n + m := Nat.mul_succ m n
-  by_cases hjk : j.1 < k.1
-  · have hlt1 : (blockGapMap k j).1 = j.1 := blockGapMap_apply_lt k hjk
-    have hlt_mn : j.1 + 1 < m * n := by omega
-    have hlt_mns : (blockGapMap k j).1 + 1 < m * (n + 1) := by omega
+  by_cases hjk : j.val < k.val
+  · have hlt1 : (blockGapMap k j).val = j.val := blockGapMap_apply_lt k hjk
+    have hlt_mn : j.val + 1 < m * n := by omega
+    have hlt_mns : (blockGapMap k j).val + 1 < m * (n + 1) := by omega
     rw [isDescentAt_iff, isDescentAt_iff]
     constructor
     · rintro (hlast | ⟨_, hdesc⟩)
@@ -838,7 +840,7 @@ private theorem isDescentAt_insertBlock_blockGapMap_iff {m n : ℕ}
       · right
         refine ⟨hlt_mn, ?_⟩
         rw [w.insertBlock_blockGapMap, w.insertBlock_apply_lt k (by dsimp only; omega)] at hdesc
-        have heq : (⟨(blockGapMap k j).1 + 1, by omega⟩ : Fin (m * n)) = ⟨j.1 + 1, hlt_mn⟩ :=
+        have heq : (⟨(blockGapMap k j).val + 1, by omega⟩ : Fin (m * n)) = ⟨j.val + 1, hlt_mn⟩ :=
           Fin.ext (by simp [hlt1])
         rw [heq] at hdesc
         exact Fin.castSucc_lt_castSucc_iff.mp hdesc
@@ -847,32 +849,32 @@ private theorem isDescentAt_insertBlock_blockGapMap_iff {m n : ℕ}
       · right
         refine ⟨hlt_mns, ?_⟩
         rw [w.insertBlock_blockGapMap, w.insertBlock_apply_lt k (by dsimp only; omega)]
-        have heq : (⟨(blockGapMap k j).1 + 1, by omega⟩ : Fin (m * n)) = ⟨j.1 + 1, hlt_mn⟩ :=
+        have heq : (⟨(blockGapMap k j).val + 1, by omega⟩ : Fin (m * n)) = ⟨j.val + 1, hlt_mn⟩ :=
           Fin.ext (by simp [hlt1])
         rw [heq]
         exact Fin.castSucc_lt_castSucc_iff.mpr hdesc
-  · have hge : (blockGapMap k j).1 = j.1 + m := blockGapMap_apply_ge k hjk
+  · have hge : (blockGapMap k j).val = j.val + m := blockGapMap_apply_ge k hjk
     rw [isDescentAt_iff, isDescentAt_iff]
     constructor
     · rintro (hlast | ⟨hlt, hdesc⟩)
       · exact Or.inl (by omega)
       · right
-        have hlt_mn : j.1 + 1 < m * n := by omega
+        have hlt_mn : j.val + 1 < m * n := by omega
         refine ⟨hlt_mn, ?_⟩
         rw [w.insertBlock_blockGapMap, w.insertBlock_apply_ge k (by dsimp only; omega)] at hdesc
         have heq :
-            (⟨(blockGapMap k j).1 + 1 - m, by omega⟩ : Fin (m * n)) = ⟨j.1 + 1, hlt_mn⟩ :=
+            (⟨(blockGapMap k j).val + 1 - m, by omega⟩ : Fin (m * n)) = ⟨j.val + 1, hlt_mn⟩ :=
           Fin.ext (by dsimp only; omega)
         rw [heq] at hdesc
         exact Fin.castSucc_lt_castSucc_iff.mp hdesc
     · rintro (hlast | ⟨hlt, hdesc⟩)
       · exact Or.inl (by omega)
       · right
-        have hlt_mns : (blockGapMap k j).1 + 1 < m * (n + 1) := by omega
+        have hlt_mns : (blockGapMap k j).val + 1 < m * (n + 1) := by omega
         refine ⟨hlt_mns, ?_⟩
         rw [w.insertBlock_blockGapMap, w.insertBlock_apply_ge k (by dsimp only; omega)]
         have heq :
-            (⟨(blockGapMap k j).1 + 1 - m, by omega⟩ : Fin (m * n)) = ⟨j.1 + 1, hlt⟩ :=
+            (⟨(blockGapMap k j).val + 1 - m, by omega⟩ : Fin (m * n)) = ⟨j.val + 1, hlt⟩ :=
           Fin.ext (by dsimp only; omega)
         rw [heq]
         exact Fin.castSucc_lt_castSucc_iff.mpr hdesc
@@ -887,16 +889,16 @@ theorem descentCount_insertBlock {m n : ℕ} (hm : 1 ≤ m)
     else
       (w.insertBlock k).descentCount = w.descentCount + 1 := by
   have hmul : m * (n + 1) = m * n + m := Nat.mul_succ m n
-  let b : Fin (m * (n + 1)) := ⟨k.1 + m - 1, by omega⟩
+  let b : Fin (m * (n + 1)) := ⟨k.val + m - 1, by omega⟩
   let f : Fin (m * n) ↪ Fin (m * (n + 1)) := ⟨blockGapMap k, (blockGapMap_strictMono k).injective⟩
-  have hb_block : k.1 ≤ b.1 ∧ b.1 < k.1 + m := ⟨by dsimp [b]; omega, by dsimp [b]; omega⟩
+  have hb_block : k.val ≤ b.val ∧ b.val < k.val + m := ⟨by dsimp [b]; omega, by dsimp [b]; omega⟩
   have hb_not_mem : ∀ s : Finset (Fin (m * n)), b ∉ s.map f := fun s hs ↦ by
     rcases Finset.mem_map.mp hs with ⟨j, _, hj⟩
     have hj' : blockGapMap k j = b := hj
     exact blockGapMap_not_mem_block k j (hj' ▸ hb_block)
   split_ifs with hslot
   · rcases (w.isDescentSlot_iff k).mp hslot with ⟨hk_pos, hd⟩
-    let j₀ : Fin (m * n) := ⟨k.1 - 1, by omega⟩
+    let j₀ : Fin (m * n) := ⟨k.val - 1, by omega⟩
     have hj₀_mem : j₀ ∈ w.descentSet := (w.mem_descentSet j₀).mpr hd
     have hset : (w.insertBlock k).descentSet = insert b ((w.descentSet.erase j₀).map f) := by
       ext i
@@ -905,8 +907,8 @@ theorem descentCount_insertBlock {m n : ℕ} (hm : 1 ≤ m)
       · by_cases hib : i = b
         · subst hib
           exact iff_of_true (isDescentAt_insertBlock_blockEnd hm w k) (Or.inl rfl)
-        · have hlt : i.1 + 1 < k.1 + m := by
-            have : i.1 ≠ k.1 + m - 1 := fun h ↦ hib (Fin.ext h)
+        · have hlt : i.val + 1 < k.val + m := by
+            have : i.val ≠ k.val + m - 1 := fun h ↦ hib (Fin.ext h)
             omega
           refine iff_of_false (not_isDescentAt_insertBlock_blockInit w k h1 hlt) ?_
           rintro (rfl | ⟨j, _, hj⟩)
@@ -916,7 +918,7 @@ theorem descentCount_insertBlock {m n : ℕ} (hm : 1 ≤ m)
       · have hne_b : blockGapMap k j ≠ b := fun h ↦
           blockGapMap_not_mem_block k j (h ▸ hb_block)
         simp only [hne_b, false_or]
-        by_cases hj : j.1 + 1 = k.1
+        by_cases hj : j.val + 1 = k.val
         · have hjeq : j = j₀ := Fin.ext (by dsimp [j₀]; omega)
           subst hjeq
           refine iff_of_false (not_isDescentAt_insertBlock_pred hm w k hj) ?_
@@ -938,8 +940,8 @@ theorem descentCount_insertBlock {m n : ℕ} (hm : 1 ≤ m)
       · by_cases hib : i = b
         · subst hib
           exact iff_of_true (isDescentAt_insertBlock_blockEnd hm w k) (Or.inl rfl)
-        · have hlt : i.1 + 1 < k.1 + m := by
-            have : i.1 ≠ k.1 + m - 1 := fun h ↦ hib (Fin.ext h)
+        · have hlt : i.val + 1 < k.val + m := by
+            have : i.val ≠ k.val + m - 1 := fun h ↦ hib (Fin.ext h)
             omega
           refine iff_of_false (not_isDescentAt_insertBlock_blockInit w k h1 hlt) ?_
           rintro (rfl | ⟨j, _, hj⟩)
@@ -949,10 +951,11 @@ theorem descentCount_insertBlock {m n : ℕ} (hm : 1 ≤ m)
       · have hne_b : blockGapMap k j ≠ b := fun h ↦
           blockGapMap_not_mem_block k j (h ▸ hb_block)
         simp only [hne_b, false_or]
-        by_cases hj : j.1 + 1 = k.1
+        by_cases hj : j.val + 1 = k.val
         · have hnd : ¬ w.IsDescentAt j := fun hd ↦ hslot ((w.isDescentSlot_iff k).mpr
             ⟨by omega, by
-              have hjeq : (⟨k.1 - 1, by omega⟩ : Fin (m * n)) = j := Fin.ext (by dsimp only; omega)
+              have hjeq : (⟨k.val - 1, by omega⟩ : Fin (m * n)) = j :=
+                  Fin.ext (by dsimp only; omega)
               rwa [hjeq]⟩)
           refine iff_of_false (not_isDescentAt_insertBlock_pred hm w k hj) ?_
           rintro ⟨j', hj', hfj⟩

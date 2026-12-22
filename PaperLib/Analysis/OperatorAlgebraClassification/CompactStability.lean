@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.Analysis.OperatorAlgebraClassification.CompactStabilization
-public import PaperLib.Analysis.OperatorAlgebraClassification.MatrixStability
+import PaperLib.Analysis.OperatorAlgebraClassification.MatrixStability
 import PaperLib.Analysis.OperatorAlgebraClassification.SplitExactness
 import PaperLib.Analysis.CStarAlgebra.ProjectionHomotopy
 import PaperLib.Analysis.CStarAlgebra.UnitaryComponent
@@ -27,7 +27,7 @@ Proves that for every (possibly non-unital) complex $C^*$-algebra $A$:
 - `NonUnitalK0.map_cornerToCompact_bijective`: compact stability for $K_0$.
 -/
 
-@[expose] public section
+public section
 
 open scoped CStarAlgebra ComplexOrder Matrix
 
@@ -36,30 +36,6 @@ namespace CStarAlgebra
 section CompactStabilityHelpers
 
 /-! ### Entrywise Matrix Homomorphisms and Non-Unital Matrix Stability -/
-
-private def cstarMatrixMapN {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
-    (k : ℕ) (φ : A →⋆ₙₐ[ℂ] B) :
-    CStarMatrix (Fin k) (Fin k) A →⋆ₙₐ[ℂ] CStarMatrix (Fin k) (Fin k) B where
-  toFun M := CStarMatrix.ofMatrix <| Matrix.of fun i j ↦ φ (M i j)
-  map_smul' c M := by ext i j; simp
-  map_zero' := by ext i j; simp
-  map_add' M N := by ext i j; simp
-  map_mul' M N := by
-    ext i j
-    simp only [CStarMatrix.mul_apply, CStarMatrix.ofMatrix_apply, Matrix.of_apply, map_sum, map_mul]
-  map_star' M := by
-    ext i j
-    simp only [CStarMatrix.star_apply, CStarMatrix.ofMatrix_apply, Matrix.of_apply, map_star]
-
-private lemma cstarMatrixMapN_apply {A B : Type*} [NonUnitalCStarAlgebra A]
-    [NonUnitalCStarAlgebra B] (k : ℕ) (φ : A →⋆ₙₐ[ℂ] B)
-    (M : CStarMatrix (Fin k) (Fin k) A) (i j : Fin k) :
-    cstarMatrixMapN k φ M i j = φ (M i j) := rfl
-
-private lemma cstarMatrixMapN_injective {A B : Type*} [NonUnitalCStarAlgebra A]
-    [NonUnitalCStarAlgebra B] (k : ℕ) {φ : A →⋆ₙₐ[ℂ] B} (hφ : Function.Injective φ) :
-    Function.Injective (cstarMatrixMapN k φ) := fun _ _ h ↦
-  CStarMatrix.ext fun i j ↦ hφ (congrFun (congrFun (congrArg CStarMatrix.ofMatrix.symm h) i) j)
 
 private def cstarMatrixMapU {D₁ D₂ : Type*} [CStarAlgebra D₁] [CStarAlgebra D₂]
     (k : ℕ) (φ : D₁ →⋆ₐ[ℂ] D₂) :
@@ -95,27 +71,6 @@ private lemma cstarMatrixMapU_injective {D₁ D₂ : Type*} [CStarAlgebra D₁] 
     Function.Injective (cstarMatrixMapU k φ) := fun _ _ h ↦
   CStarMatrix.ext fun i j ↦ hφ (congrFun (congrFun (congrArg CStarMatrix.ofMatrix.symm h) i) j)
 
-private lemma nonUnitalK0_map_zero_hom (A B : Type*) [NonUnitalCStarAlgebra A]
-    [NonUnitalCStarAlgebra B] (x : NonUnitalK0 A) :
-    NonUnitalK0.map (0 : A →⋆ₙₐ[ℂ] B) x = 0 := by
-  apply NonUnitalK0.ext
-  rw [NonUnitalK0.val_map, NonUnitalK0.val_zero, starMap_zero_eq]
-  have hcomp := orderedK0_map_comp_eq (unitizationInl B) (unitizationFst A)
-    ((unitizationInl B).comp (unitizationFst A)) (fun _ ↦ rfl)
-  rw [← DFunLike.congr_fun hcomp x.val, AddMonoidHom.comp_apply, x.val_mem, map_zero]
-
-private lemma nonUnitalK1_map_zero_hom (A B : Type*) [NonUnitalCStarAlgebra A]
-    [NonUnitalCStarAlgebra B] (x : NonUnitalK1 A) :
-    NonUnitalK1.map (0 : A →⋆ₙₐ[ℂ] B) x = 0 := by
-  let _ : PartialOrder (Unitization ℂ A) := CStarAlgebra.spectralOrder _
-  let _ : StarOrderedRing (Unitization ℂ A) := CStarAlgebra.spectralOrderedRing _
-  let _ : PartialOrder (Unitization ℂ B) := CStarAlgebra.spectralOrder _
-  let _ : StarOrderedRing (Unitization ℂ B) := CStarAlgebra.spectralOrderedRing _
-  let x' : K1Group (Unitization ℂ A) := x
-  change K1Group.map (Unitization.starMap (0 : A →⋆ₙₐ[ℂ] B)) x' = 0
-  rw [starMap_zero_eq, K1Group.map_comp, AddMonoidHom.comp_apply,
-    NonUnitalK1.k1Group_complex_eq_zero (K1Group.map (unitizationFst A) x'), map_zero]
-
 private lemma bijective_of_splitExact_comm
     {A₁ B₁ C₁ A₂ B₂ C₂ : Type*}
     [AddCommGroup A₁] [AddCommGroup B₁] [AddCommGroup C₁]
@@ -138,51 +93,60 @@ private lemma bijective_of_splitExact_comm
 
 private lemma unitization_splitExact_data (A : Type*) [NonUnitalCStarAlgebra A] :
     let j₁ := Unitization.inrNonUnitalStarAlgHom ℂ A
-    let q₁ := (unitizationFst A).toNonUnitalStarAlgHom
-    let s₁ := (unitizationInl A).toNonUnitalStarAlgHom
+    let q₁ := (Unitization.fstStarAlgHom ℂ A).toNonUnitalStarAlgHom
+    let s₁ := (StarAlgHom.ofId ℂ (Unitization ℂ A)).toNonUnitalStarAlgHom
     Function.Injective j₁ ∧ (∀ z, q₁ (s₁ z) = z) ∧
       ∀ x : Unitization ℂ A, q₁ x = 0 ↔ x ∈ Set.range j₁ := by
-  refine ⟨Unitization.inr_injective, fun c ↦ by simp, fun x ↦ ?_⟩
+  refine ⟨Unitization.inr_injective, fun c ↦ by
+      change (Unitization.fstStarAlgHom ℂ A) (algebraMap ℂ (Unitization ℂ A) c) = c
+      simp [Unitization.fstStarAlgHom_apply, Unitization.algebraMap_eq_inl], fun x ↦ ?_⟩
   constructor
   · intro h
     refine ⟨x.snd, ?_⟩
     change Unitization.inr x.snd = x
     have hx := (Unitization.inl_fst_add_inr_snd_eq x).symm
-    have hfst : x.fst = 0 := h
+    have hfst : x.fst = 0 := by simpa [Unitization.fstStarAlgHom_apply] using h
     rw [hfst, Unitization.inl_zero, zero_add] at hx
     exact hx.symm
   · rintro ⟨a, rfl⟩
-    change (Unitization.inr (R := ℂ) a).fst = 0
-    simp
+    change (Unitization.fstStarAlgHom ℂ A) (Unitization.inr a) = 0
+    simp [Unitization.fstStarAlgHom_apply]
 
 private lemma matrix_unitization_splitExact_data (A : Type*) [NonUnitalCStarAlgebra A] (k : ℕ) :
-    let j₂ := cstarMatrixMapN k (Unitization.inrNonUnitalStarAlgHom ℂ A)
-    let q₂ := cstarMatrixMapN k (unitizationFst A).toNonUnitalStarAlgHom
-    let s₂ := cstarMatrixMapN k (unitizationInl A).toNonUnitalStarAlgHom
+    let j₂ := CStarMatrix.mapₙₐ (n := Fin k) (Unitization.inrNonUnitalStarAlgHom ℂ A)
+    let q₂ := CStarMatrix.mapₙₐ (n := Fin k) (Unitization.fstStarAlgHom ℂ A).toNonUnitalStarAlgHom
+    let s₂ := CStarMatrix.mapₙₐ (n := Fin k)
+      (StarAlgHom.ofId ℂ (Unitization ℂ A)).toNonUnitalStarAlgHom
     Function.Injective j₂ ∧ (∀ z, q₂ (s₂ z) = z) ∧
       ∀ M : CStarMatrix (Fin k) (Fin k) (Unitization ℂ A), q₂ M = 0 ↔ M ∈ Set.range j₂ := by
-  refine ⟨cstarMatrixMapN_injective k Unitization.inr_injective,
-    fun M ↦ CStarMatrix.ext fun i j ↦ by simp [cstarMatrixMapN_apply],
+  refine ⟨fun _ _ h ↦ CStarMatrix.ext fun i j ↦
+      Unitization.inr_injective (congrFun (congrFun h i) j),
+    fun M ↦ CStarMatrix.ext fun i j ↦ by
+      change (Unitization.fstStarAlgHom ℂ A) (algebraMap ℂ (Unitization ℂ A) (M i j)) = M i j
+      simp [Unitization.fstStarAlgHom_apply, Unitization.algebraMap_eq_inl],
     fun M ↦ ?_⟩
   constructor
   · intro h
     refine ⟨CStarMatrix.ofMatrix (Matrix.of fun i j ↦ (M i j).snd), CStarMatrix.ext fun i j ↦ ?_⟩
-    have hij : (M i j).fst = 0 :=
-      congrFun (congrFun (congrArg CStarMatrix.ofMatrix.symm h) i) j
+    have hij : (M i j).fst = 0 := by
+      have h' := congrFun (congrFun h i) j
+      simpa [Unitization.fstStarAlgHom_apply] using h'
     have hx := (Unitization.inl_fst_add_inr_snd_eq (M i j)).symm
     rw [hij, Unitization.inl_zero, zero_add] at hx
     exact hx.symm
   · rintro ⟨N, rfl⟩
-    exact CStarMatrix.ext fun i j ↦ by simp [cstarMatrixMapN_apply]
+    exact CStarMatrix.ext fun i j ↦ by
+      change (Unitization.fstStarAlgHom ℂ A) (Unitization.inr (N i j)) = 0
+      simp [Unitization.fstStarAlgHom_apply]
 
 private lemma cornerInclusion_unitization_comm (A : Type*) [NonUnitalCStarAlgebra A]
     (k : ℕ) [NeZero k] :
     let _ : PartialOrder (Unitization ℂ A) := CStarAlgebra.spectralOrder _
     let _ : StarOrderedRing (Unitization ℂ A) := CStarAlgebra.spectralOrderedRing _
     let j₁ := Unitization.inrNonUnitalStarAlgHom ℂ A
-    let q₁ := (unitizationFst A).toNonUnitalStarAlgHom
-    let j₂ := cstarMatrixMapN k j₁
-    let q₂ := cstarMatrixMapN k q₁
+    let q₁ := (Unitization.fstStarAlgHom ℂ A).toNonUnitalStarAlgHom
+    let j₂ := CStarMatrix.mapₙₐ (n := Fin k) j₁
+    let q₂ := CStarMatrix.mapₙₐ (n := Fin k) q₁
     j₂.comp (cornerInclusion A k) = (cornerInclusion (Unitization ℂ A) k).comp j₁ ∧
       q₂.comp (cornerInclusion (Unitization ℂ A) k) = (cornerInclusion ℂ k).comp q₁ ∧
       q₂.comp j₂ = 0 := by
@@ -195,13 +159,13 @@ private lemma cornerInclusion_unitization_comm (A : Type*) [NonUnitalCStarAlgebr
     rw [cornerInclusion_apply, cornerInclusion_apply]
     split_ifs <;> simp
   · refine NonUnitalStarAlgHom.ext fun x ↦ CStarMatrix.ext fun i j ↦ ?_
-    change (cornerInclusion (Unitization ℂ A) k x i j).fst =
-      cornerInclusion ℂ k x.fst i j
+    change (Unitization.fstStarAlgHom ℂ A) (cornerInclusion (Unitization ℂ A) k x i j) =
+      cornerInclusion ℂ k (Unitization.fstStarAlgHom ℂ A x) i j
     rw [cornerInclusion_apply, cornerInclusion_apply]
     split_ifs <;> simp
   · refine NonUnitalStarAlgHom.ext fun M ↦ CStarMatrix.ext fun i j ↦ ?_
-    change (Unitization.inr (R := ℂ) (M i j)).fst = 0
-    simp
+    change (Unitization.fstStarAlgHom ℂ A) (Unitization.inr (M i j)) = 0
+    simp [Unitization.fstStarAlgHom_apply]
 
 /-- Non-unital matrix stability for $K_0$: the upper-left corner inclusion
 $A \hookrightarrow M_k(A)$ ($k \ge 1$) induces a bijection on `NonUnitalK0`. -/
@@ -218,8 +182,8 @@ theorem NonUnitalK0.map_cornerInclusion_bijective_nonunital (A : Type*) [NonUnit
     (NonUnitalK0.splitExact_injective hj₂ hqs₂ hex₂)
     (NonUnitalK0.splitExact_ker_eq_range hj₁ hqs₁ hex₁)
     (fun x ↦ by
-      rw [← AddMonoidHom.comp_apply, ← NonUnitalK0.map_comp, hqj₂]
-      exact nonUnitalK0_map_zero_hom _ _ x)
+      rw [← AddMonoidHom.comp_apply, ← NonUnitalK0.map_comp, hqj₂, NonUnitalK0.map_zero_hom,
+        AddMonoidHom.zero_apply])
     (fun x ↦ by
       rw [← AddMonoidHom.comp_apply, ← NonUnitalK0.map_comp, hcomm1, NonUnitalK0.map_comp,
         AddMonoidHom.comp_apply])
@@ -244,8 +208,8 @@ theorem NonUnitalK1.map_cornerInclusion_bijective_nonunital (A : Type*) [NonUnit
     (NonUnitalK1.splitExact_injective hj₂ hqs₂ hex₂)
     (NonUnitalK1.splitExact_ker_eq_range hj₁ hqs₁ hex₁)
     (fun x ↦ by
-      rw [← AddMonoidHom.comp_apply, ← NonUnitalK1.map_comp, hqj₂]
-      exact nonUnitalK1_map_zero_hom _ _ x)
+      rw [← AddMonoidHom.comp_apply, ← NonUnitalK1.map_comp, hqj₂, NonUnitalK1.map_zero_hom,
+        AddMonoidHom.zero_apply])
     (fun x ↦ by
       rw [← AddMonoidHom.comp_apply, ← NonUnitalK1.map_comp, hcomm1, NonUnitalK1.map_comp,
         AddMonoidHom.comp_apply])
@@ -256,13 +220,6 @@ theorem NonUnitalK1.map_cornerInclusion_bijective_nonunital (A : Type*) [NonUnit
     (NonUnitalK1.map_cornerInclusion_bijective ℂ k).1
 
 /-! ### Simultaneous Finite-Matrix Approximation -/
-
-private lemma norm_cstarMatrix_unitization_le_sum {B : Type*} [NonUnitalCStarAlgebra B] {p : ℕ}
-    (Z : CStarMatrix (Fin p) (Fin p) (Unitization ℂ B)) :
-    ‖Z‖ ≤ ∑ i : Fin p, ∑ j : Fin p, ‖Z i j‖ := by
-  let _ : PartialOrder (Unitization ℂ B) := CStarAlgebra.spectralOrder _
-  let _ : StarOrderedRing (Unitization ℂ B) := CStarAlgebra.spectralOrderedRing _
-  exact norm_cstarMatrix_le_sum Z
 
 private lemma cstarMatrixMapU_sub_entry_inr {B C : Type*} [NonUnitalCStarAlgebra B]
     [NonUnitalCStarAlgebra C] {p : ℕ} (φ : B →⋆ₙₐ[ℂ] C)
@@ -278,6 +235,8 @@ private lemma cstarMatrixMapU_sub_entry_inr {B C : Type*} [NonUnitalCStarAlgebra
 
 private lemma exists_common_cornerMat_approx {A : Type*} [NonUnitalCStarAlgebra A]
     [PartialOrder A] [StarOrderedRing A]
+    [PartialOrder (Unitization ℂ (CompactStabilization A))]
+    [StarOrderedRing (Unitization ℂ (CompactStabilization A))]
     {p m : ℕ} (X : Fin m → CStarMatrix (Fin p) (Fin p) (Unitization ℂ (CompactStabilization A)))
     {ε : ℝ} (hε : 0 < ε) :
     ∃ (N : ℕ) (_ : NeZero N)
@@ -304,7 +263,7 @@ private lemma exists_common_cornerMat_approx {A : Type*} [NonUnitalCStarAlgebra 
   let Z : CStarMatrix (Fin p) (Fin p) (Unitization ℂ (CompactStabilization A)) :=
     cstarMatrixMapU p (Unitization.starMap (CompactStabilization.cornerMat A N)) (Y k) - X k
   change ‖Z‖ < ε
-  refine (norm_cstarMatrix_unitization_le_sum Z).trans_lt ?_
+  refine (norm_cstarMatrix_le_sum Z).trans_lt ?_
   have hentry (i j : Fin p) : ‖Z i j‖ < δ := by
     have hbd : (F k i j).bound ≤ N :=
       (Finset.le_sup (f := fun q : Fin m × Fin p × Fin p ↦ (F q.1 q.2.1 q.2.2).bound)
@@ -336,7 +295,7 @@ private lemma norm_unitary_le_one {D : Type*} [CStarAlgebra D] (u : unitary D) :
   by_cases h : Nontrivial D
   · have h1 : ‖(1 : D)‖ = 1 := norm_one
     have hsq : ‖(u : D)‖ ^ 2 = 1 := by
-      rw [sq, ← CStarRing.norm_star_mul_self, u.2.1, h1]
+      rw [sq, ← CStarRing.norm_star_mul_self, u.property.1, h1]
     nlinarith [norm_nonneg (u : D)]
   · rw [not_nontrivial_iff_subsingleton] at h
     rw [Subsingleton.elim (u : D) 0, norm_zero]
@@ -456,7 +415,7 @@ private lemma nearUnitary_of_close_to_unitary {D E : Type*} [CStarAlgebra D] [CS
     rw [← hiso (star v * v - 1), map_sub, map_mul, map_star, map_one]
     have hid : star (φ v) * φ v - 1 =
         star (φ v - (u : E)) * φ v + star (u : E) * (φ v - (u : E)) := by
-      have hu1 : star (u : E) * (u : E) = 1 := u.2.1
+      have hu1 : star (u : E) * (u : E) = 1 := u.property.1
       rw [← hu1, star_sub, sub_mul, mul_sub]
       abel
     rw [hid]
@@ -473,7 +432,7 @@ private lemma nearUnitary_of_close_to_unitary {D E : Type*} [CStarAlgebra D] [CS
     rw [← hiso (v * star v - 1), map_sub, map_mul, map_star, map_one]
     have hid : φ v * star (φ v) - 1 =
         (φ v - (u : E)) * star (φ v) + (u : E) * star (φ v - (u : E)) := by
-      have hu2 : (u : E) * star (u : E) = 1 := u.2.2
+      have hu2 : (u : E) * star (u : E) = 1 := u.property.2
       rw [← hu2, star_sub, sub_mul, mul_sub]
       abel
     rw [hid]
@@ -535,15 +494,15 @@ theorem NonUnitalK1.map_cornerToCompact_bijective (A : Type*) [NonUnitalCStarAlg
     obtain ⟨γ⟩ := mem_pathComponent_iff.mp huK_mem
     let MqK := CStarMatrix (Fin q) (Fin q) (Unitization ℂ (CompactStabilization A))
     have huc : UniformContinuous fun t : unitInterval ↦ (γ t : MqK) :=
-      CompactSpace.uniformContinuous_of_continuous (continuous_subtype_val.comp γ.continuous)
+      CompactSpace.uniformContinuous_of_continuous (continuous_subtypeVal.comp γ.continuous)
     obtain ⟨δ, hδ_pos, hδ⟩ := Metric.uniformContinuous_iff.mp huc (1 / 16) (by norm_num)
     obtain ⟨M0, hM0⟩ := exists_nat_one_div_lt hδ_pos
     let M : ℕ := M0 + 1
     have hM_pos : (0 : ℝ) < (M : ℝ) := by positivity
     have hM_inv : 1 / (M : ℝ) < δ := by simpa [M] using hM0
     let ts : Fin (M + 1) → unitInterval := fun k ↦
-      ⟨(k.1 : ℝ) / (M : ℝ), div_nonneg (Nat.cast_nonneg _) hM_pos.le,
-        (div_le_one hM_pos).mpr (by exact_mod_cast Nat.le_of_lt_succ k.2)⟩
+      ⟨(k.val : ℝ) / (M : ℝ), div_nonneg (Nat.cast_nonneg _) hM_pos.le,
+        (div_le_one hM_pos).mpr (by exact_mod_cast Nat.le_of_lt_succ k.isLt)⟩
     have hts_zero : ts 0 = 0 := Subtype.ext (by simp [ts])
     have hts_last : ts (Fin.last M) = 1 :=
       Subtype.ext (by change (M : ℝ) / (M : ℝ) = 1; exact div_self hM_pos.ne')
@@ -660,6 +619,10 @@ theorem NonUnitalK1.map_cornerToCompact_bijective (A : Type*) [NonUnitalCStarAlg
       Unitary.joined _ u (by
         rw [norm_sub_rev]
         exact hw.trans (by norm_num))
+    let _ : PartialOrder (Unitization ℂ (CStarMatrix (Fin N) (Fin N) A)) :=
+      CStarAlgebra.spectralOrder _
+    let _ : StarOrderedRing (Unitization ℂ (CStarMatrix (Fin N) (Fin N) A)) :=
+      CStarAlgebra.spectralOrderedRing _
     have hK1_eq : NonUnitalK1.map (CompactStabilization.cornerMat A N) (k1OfUnitary w) =
         k1OfUnitary u := by
       change K1Group.map (Unitization.starMap (CompactStabilization.cornerMat A N))
@@ -707,25 +670,6 @@ private lemma map_nearProjection {D₁ D₂ : Type*} [CStarAlgebra D₁] [CStarA
   exact ψ.map_cfc ((Set.Ioi (1 / 2 : ℝ)).indicator (1 : ℝ → ℝ)) a hcont_ind (map_continuous ψ)
     ha (ha.map ψ)
 
-private lemma isStarProjection_ofMatrix_iff {D : Type*} [CStarAlgebra D] {p : ℕ}
-    (P : Matrix (Fin p) (Fin p) D) :
-    IsStarProjection (CStarMatrix.ofMatrix P) ↔ IsStarProjection P := by
-  constructor <;> intro h
-  · exact
-      { isIdempotentElem := by
-          change P * P = P
-          exact congrArg CStarMatrix.ofMatrix.symm h.isIdempotentElem.eq
-        isSelfAdjoint := by
-          change Pᴴ = P
-          exact congrArg CStarMatrix.ofMatrix.symm h.isSelfAdjoint.star_eq }
-  · exact
-      { isIdempotentElem := by
-          change CStarMatrix.ofMatrix P * CStarMatrix.ofMatrix P = CStarMatrix.ofMatrix P
-          exact congrArg CStarMatrix.ofMatrix h.isIdempotentElem.eq
-        isSelfAdjoint := by
-          change star (CStarMatrix.ofMatrix P) = CStarMatrix.ofMatrix P
-          exact congrArg CStarMatrix.ofMatrix h.isSelfAdjoint.star_eq }
-
 private lemma mvN_of_unitary_conj_mat {D : Type*} [Ring D] [StarRing D] {p : ℕ}
     {P Q U : Matrix (Fin p) (Fin p) D}
     (hP : IsStarProjection P) (hU1 : Uᴴ * U = 1) (hconj : U * P * Uᴴ = Q) :
@@ -761,7 +705,7 @@ private lemma exists_unitary_conj_of_hom_approx {D₁ D₂ : Type*}
         calc ((W : D₁) * S * star (W : D₁)) * ((W : D₁) * S * star (W : D₁))
             = (W : D₁) * S * (star (W : D₁) * (W : D₁)) * S * star (W : D₁) := by
               simp only [mul_assoc]
-          _ = (W : D₁) * (S * S) * star (W : D₁) := by simp only [W.2.1, mul_one, mul_assoc]
+          _ = (W : D₁) * (S * S) * star (W : D₁) := by simp only [W.property.1, mul_one, mul_assoc]
           _ = (W : D₁) * S * star (W : D₁) := by rw [hS.isIdempotentElem.eq]
       isSelfAdjoint := by
         rw [IsSelfAdjoint, star_mul, star_mul, star_star, hS.isSelfAdjoint.star_eq, mul_assoc] }
@@ -804,13 +748,6 @@ private lemma exists_unitary_conj_of_hom_approx {D₁ D₂ : Type*}
   refine ⟨Z * W, ?_⟩
   simpa only [Submonoid.coe_mul, star_mul, mul_assoc] using hZconj
 
-private lemma ofMatrix_symm_one {R : Type*} [CStarAlgebra R] {q : ℕ} :
-    CStarMatrix.ofMatrix.symm (1 : CStarMatrix (Fin q) (Fin q) R) =
-      (1 : Matrix (Fin q) (Fin q) R) :=
-  Matrix.ext fun i j ↦ by
-    change (1 : CStarMatrix (Fin q) (Fin q) R) i j = (1 : Matrix (Fin q) (Fin q) R) i j
-    simp only [CStarMatrix.one_apply, Matrix.one_apply]
-
 private lemma k0OfProj_eq_of_unitary_conj_mat {D : Type*} [Ring D] [StarRing D] {p : ℕ}
     {P Q U : Matrix (Fin p) (Fin p) D}
     (hP : IsStarProjection P) (hQ : IsStarProjection Q)
@@ -832,8 +769,9 @@ private lemma cstarMatrix_unitary_conj_to_k0 {R : Type*} [CStarAlgebra R] {q : �
     exact h'
   have hZW1 : (CStarMatrix.ofMatrix.symm (ZW : CStarMatrix (Fin q) (Fin q) R))ᴴ *
       (CStarMatrix.ofMatrix.symm (ZW : CStarMatrix (Fin q) (Fin q) R)) = 1 := by
-    have h' := congrArg CStarMatrix.ofMatrix.symm ZW.2.1
-    rw [CStarMatrix.ofMatrix_symm_mul, CStarMatrix.ofMatrix_symm_star, ofMatrix_symm_one] at h'
+    have h' := congrArg CStarMatrix.ofMatrix.symm ZW.property.1
+    rw [CStarMatrix.ofMatrix_symm_mul, CStarMatrix.ofMatrix_symm_star,
+      CStarMatrix.ofMatrix_symm_one] at h'
     exact h'
   exact (k0OfProj_eq_of_unitary_conj_mat hS hP hZW1 hZWconj).symm
 
@@ -850,12 +788,12 @@ private lemma k0OfProj_eq_of_matrix_unitary_approx {R₁ R₂ : Type*}
   have hU_M1 : star (CStarMatrix.ofMatrix U) * CStarMatrix.ofMatrix U = 1 :=
     CStarMatrix.ofMatrix.symm.injective (by
       rw [CStarMatrix.ofMatrix_symm_mul, CStarMatrix.ofMatrix_symm_star,
-        Equiv.symm_apply_apply, ofMatrix_symm_one]
+        Equiv.symm_apply_apply, CStarMatrix.ofMatrix_symm_one]
       exact hU1)
   have hU_M2 : CStarMatrix.ofMatrix U * star (CStarMatrix.ofMatrix U) = 1 :=
     CStarMatrix.ofMatrix.symm.injective (by
       rw [CStarMatrix.ofMatrix_symm_mul, CStarMatrix.ofMatrix_symm_star,
-        Equiv.symm_apply_apply, ofMatrix_symm_one]
+        Equiv.symm_apply_apply, CStarMatrix.ofMatrix_symm_one]
       exact hU2)
   have hφ_PS : cstarMatrixMapU q f (CStarMatrix.ofMatrix P) =
       CStarMatrix.ofMatrix U * cstarMatrixMapU q f (CStarMatrix.ofMatrix S) *
@@ -871,7 +809,8 @@ private lemma k0OfProj_eq_of_matrix_unitary_approx {R₁ R₂ : Type*}
     exact hUconj.symm
   obtain ⟨ZW, hZW_conj_M⟩ := exists_unitary_conj_of_hom_approx
     (cstarMatrixMapU q f) (cstarMatrixMapU_injective q hf)
-    ((isStarProjection_ofMatrix_iff P).mpr hP) ((isStarProjection_ofMatrix_iff S).mpr hS)
+    (CStarMatrix.isStarProjection_ofMatrix_iff.mpr hP)
+    (CStarMatrix.isStarProjection_ofMatrix_iff.mpr hS)
     hU_M1 hU_M2 hφ_PS hV
   exact cstarMatrix_unitary_conj_to_k0 hP hS hZW_conj_M
 
@@ -888,6 +827,9 @@ private lemma exists_cornerInclusion_k0_eq_of_compact_unitary_conj {A : Type*}
           (StarProjection.MatrixProjection.isStarProjection_map_matrix _ hP_A) =
         StarProjection.k0OfProj (S_A.map (Unitization.starMap (cornerInclusion A N)))
           (StarProjection.MatrixProjection.isStarProjection_map_matrix _ hS_A) := by
+  let _ : PartialOrder (Unitization ℂ (CompactStabilization A)) := CStarAlgebra.spectralOrder _
+  let _ : StarOrderedRing (Unitization ℂ (CompactStabilization A)) :=
+    CStarAlgebra.spectralOrderedRing _
   obtain ⟨N, hNne, V, hV, _⟩ := exists_common_cornerMat_approx (A := A)
     (fun _ : Fin 1 ↦ CStarMatrix.ofMatrix U) (by norm_num : (0 : ℝ) < 1 / 16)
   refine ⟨N, hNne, ?_⟩
@@ -907,9 +849,6 @@ private lemma exists_cornerInclusion_k0_eq_of_compact_unitary_conj {A : Type*}
     CStarAlgebra.spectralOrder _
   let _ : StarOrderedRing (Unitization ℂ (CStarMatrix (Fin N) (Fin N) A)) :=
     CStarAlgebra.spectralOrderedRing _
-  let _ : PartialOrder (Unitization ℂ (CompactStabilization A)) := CStarAlgebra.spectralOrder _
-  let _ : StarOrderedRing (Unitization ℂ (CompactStabilization A)) :=
-    CStarAlgebra.spectralOrderedRing _
   exact k0OfProj_eq_of_matrix_unitary_approx f hf_inj
     (StarProjection.MatrixProjection.isStarProjection_map_matrix ιN hP_A)
     (StarProjection.MatrixProjection.isStarProjection_map_matrix ιN hS_A)
@@ -922,15 +861,16 @@ private lemma NonUnitalK0.map_cornerToCompact_injective (A : Type*) [NonUnitalCS
   refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
   obtain ⟨p, r, hrp, P, hP, hPfst, hx_val⟩ := NonUnitalK0.exists_standard_rep x
   let srA : Matrix (Fin p) (Fin p) (Unitization ℂ A) :=
-    (scalarProjComplex p r).map (unitizationInl A)
+    (scalarProjComplex p r).map (StarAlgHom.ofId ℂ (Unitization ℂ A))
   let srK : Matrix (Fin p) (Fin p) (Unitization ℂ (CompactStabilization A)) :=
-    (scalarProjComplex p r).map (unitizationInl (CompactStabilization A))
+    (scalarProjComplex p r).map (StarAlgHom.ofId ℂ (Unitization ℂ (CompactStabilization A)))
   have hsrA : IsStarProjection srA :=
-    StarProjection.MatrixProjection.isStarProjection_map_matrix (unitizationInl A)
-      (isStarProjection_scalarProjComplex p r)
+    StarProjection.MatrixProjection.isStarProjection_map_matrix
+      (StarAlgHom.ofId ℂ (Unitization ℂ A)) (isStarProjection_scalarProjComplex p r)
   have hsrK : IsStarProjection srK :=
     StarProjection.MatrixProjection.isStarProjection_map_matrix
-      (unitizationInl (CompactStabilization A)) (isStarProjection_scalarProjComplex p r)
+      (StarAlgHom.ofId ℂ (Unitization ℂ (CompactStabilization A)))
+      (isStarProjection_scalarProjComplex p r)
   have hsr_map : srA.map (Unitization.starMap (CompactStabilization.cornerToCompact A)) = srK :=
     Matrix.ext fun i j ↦ by simp [srA, srK, Unitization.algebraMap_eq_inl]
   let PK : Matrix (Fin p) (Fin p) (Unitization ℂ (CompactStabilization A)) :=
@@ -1062,11 +1002,14 @@ private lemma NonUnitalK0.map_cornerToCompact_surjective (A : Type*) [NonUnitalC
     Function.Surjective (NonUnitalK0.map (CompactStabilization.cornerToCompact A)) := by
   let _ : PartialOrder A := CStarAlgebra.spectralOrder A
   let _ : StarOrderedRing A := CStarAlgebra.spectralOrderedRing A
+  let _ : PartialOrder (Unitization ℂ (CompactStabilization A)) := CStarAlgebra.spectralOrder _
+  let _ : StarOrderedRing (Unitization ℂ (CompactStabilization A)) :=
+    CStarAlgebra.spectralOrderedRing _
   intro x
   obtain ⟨p, r, hrp, P, hP, hPfst, hx_val⟩ := NonUnitalK0.exists_standard_rep x
   let P_M : CStarMatrix (Fin p) (Fin p) (Unitization ℂ (CompactStabilization A)) :=
     CStarMatrix.ofMatrix P
-  have hP_M : IsStarProjection P_M := (isStarProjection_ofMatrix_iff P).mpr hP
+  have hP_M : IsStarProjection P_M := CStarMatrix.isStarProjection_ofMatrix_iff.mpr hP
   obtain ⟨N, hNne, Y0, hY0, hY0_fst⟩ := exists_common_cornerMat_approx (A := A)
     (fun _ : Fin 1 ↦ P_M) (by norm_num : (0 : ℝ) < 1 / 64)
   let Y := Y0 0
@@ -1130,38 +1073,36 @@ private lemma NonUnitalK0.map_cornerToCompact_surjective (A : Type*) [NonUnitalC
       _ = ‖Q_M - Y_sa‖ + ‖φN Y_sa - P_M‖ := by
           rw [NonUnitalStarAlgHom.norm_map φN hφN_inj]
       _ < 1 := by linarith
-  have hY_sa_fst : cstarMatrixMapU p (unitizationFst (CStarMatrix (Fin N) (Fin N) A)) Y_sa =
-      CStarMatrix.ofMatrix (scalarProjComplex p r) := by
+  have hY_sa_fst : cstarMatrixMapU p (Unitization.fstStarAlgHom ℂ (CStarMatrix (Fin N) (Fin N) A))
+      Y_sa = CStarMatrix.ofMatrix (scalarProjComplex p r) := by
     refine CStarMatrix.ext fun i j ↦ ?_
     rw [cstarMatrixMapU_apply, CStarMatrix.ofMatrix_apply]
     have h1 : (Y i j).fst = (P i j).fst := hY0_fst 0 i j
     have h2 : (Y j i).fst = (P j i).fst := hY0_fst 0 j i
-    have hPij : (P i j).fst = scalarProjComplex p r i j :=
-      congrFun (congrFun hPfst i) j
-    have hPji : (P j i).fst = scalarProjComplex p r j i :=
-      congrFun (congrFun hPfst j) i
+    have hPij : (P i j).fst = scalarProjComplex p r i j := by
+      simpa [Unitization.fstStarAlgHom_apply] using congrFun (congrFun hPfst i) j
+    have hPji : (P j i).fst = scalarProjComplex p r j i := by
+      simpa [Unitization.fstStarAlgHom_apply] using congrFun (congrFun hPfst j) i
     have hsr_sa : star (scalarProjComplex p r j i) = scalarProjComplex p r i j :=
       congrFun (congrFun (isStarProjection_scalarProjComplex p r).isSelfAdjoint.star_eq i) j
     have hY_entry : (Y_sa i j).fst = (1 / 2 : ℂ) * ((Y i j).fst + star (Y j i).fst) := by
       simp only [Y_sa, CStarMatrix.smul_apply, CStarMatrix.add_apply, CStarMatrix.star_apply,
         Unitization.fst_smul, Unitization.fst_add, Unitization.fst_star, smul_eq_mul]
-    change (Y_sa i j).fst = scalarProjComplex p r i j
-    rw [hY_entry, h1, h2, hPij, hPji, hsr_sa]
+    rw [Unitization.fstStarAlgHom_apply, hY_entry, h1, h2, hPij, hPji, hsr_sa]
     ring
-  have hQ_fst_M : cstarMatrixMapU p (unitizationFst (CStarMatrix (Fin N) (Fin N) A)) Q_M =
-      CStarMatrix.ofMatrix (scalarProjComplex p r) := by
+  have hQ_fst_M : cstarMatrixMapU p (Unitization.fstStarAlgHom ℂ (CStarMatrix (Fin N) (Fin N) A))
+      Q_M = CStarMatrix.ofMatrix (scalarProjComplex p r) := by
     rw [show Q_M = CStarAlgebra.nearProjection Y_sa from rfl,
       map_nearProjection _ hY_sa (by linarith), hY_sa_fst]
     exact nearProjection_eq_self
-      ((isStarProjection_ofMatrix_iff _).mpr (isStarProjection_scalarProjComplex p r))
+      (CStarMatrix.isStarProjection_ofMatrix_iff.mpr (isStarProjection_scalarProjComplex p r))
   let Q := CStarMatrix.ofMatrix.symm Q_M
-  have hQ : IsStarProjection Q := (isStarProjection_ofMatrix_iff Q).mp (by simpa [Q] using hQ_M)
-  have hQ_fst : Q.map (unitizationFst (CStarMatrix (Fin N) (Fin N) A)) =
+  have hQ : IsStarProjection Q :=
+    CStarMatrix.isStarProjection_ofMatrix_symm_iff.mpr hQ_M
+  have hQ_fst : Q.map (Unitization.fstStarAlgHom ℂ (CStarMatrix (Fin N) (Fin N) A)) =
       scalarProjComplex p r :=
     Matrix.ext fun i j ↦ congrFun (congrFun (congrArg CStarMatrix.ofMatrix.symm hQ_fst_M) i) j
   let MpK := CStarMatrix (Fin p) (Fin p) (Unitization ℂ (CompactStabilization A))
-  let _ : PartialOrder MpK := CStarAlgebra.spectralOrder _
-  let _ : StarOrderedRing MpK := CStarAlgebra.spectralOrderedRing _
   have hφQ : IsStarProjection (φN Q_M) :=
     { isIdempotentElem := by
         change φN Q_M * φN Q_M = φN Q_M; rw [← map_mul, hQ_M.isIdempotentElem.eq]
@@ -1181,9 +1122,9 @@ private lemma NonUnitalK0.map_cornerToCompact_surjective (A : Type*) [NonUnitalC
     exact h'
   have hZ1 : (CStarMatrix.ofMatrix.symm (Z : MpK))ᴴ *
       (CStarMatrix.ofMatrix.symm (Z : MpK)) = 1 := by
-    have h' := congrArg CStarMatrix.ofMatrix.symm Z.2.1
+    have h' := congrArg CStarMatrix.ofMatrix.symm Z.property.1
     rw [CStarMatrix.ofMatrix_symm_mul, CStarMatrix.ofMatrix_symm_star,
-      show CStarMatrix.ofMatrix.symm (1 : MpK) = (1 : Matrix _ _ _) from rfl] at h'
+      CStarMatrix.ofMatrix_symm_one] at h'
     exact h'
   have hk0_QP : StarProjection.k0OfProj
         (Q.map (Unitization.starMap (CompactStabilization.cornerMat A N)))
@@ -1192,7 +1133,8 @@ private lemma NonUnitalK0.map_cornerToCompact_surjective (A : Type*) [NonUnitalC
     StarProjection.k0OfProj_eq_of_murrayVonNeumannEquiv
       (mvN_of_unitary_conj_mat
         (StarProjection.MatrixProjection.isStarProjection_map_matrix _ hQ) hZ1 hZconj)
-  let srN := (scalarProjComplex p r).map (unitizationInl (CStarMatrix (Fin N) (Fin N) A))
+  let srN := (scalarProjComplex p r).map
+    (StarAlgHom.ofId ℂ (Unitization ℂ (CStarMatrix (Fin N) (Fin N) A)))
   have hsrN : IsStarProjection srN :=
     StarProjection.MatrixProjection.isStarProjection_map_matrix _
       (isStarProjection_scalarProjComplex p r)
@@ -1200,13 +1142,14 @@ private lemma NonUnitalK0.map_cornerToCompact_surjective (A : Type*) [NonUnitalC
     ⟨StarProjection.k0OfProj Q hQ - StarProjection.k0OfProj srN hsrN, by
       rw [AddMonoidHom.mem_ker, map_sub, StarProjection.OrderedK0.map_k0OfProj,
         StarProjection.OrderedK0.map_k0OfProj]
-      have hsrN_fst : srN.map (unitizationFst _) = scalarProjComplex p r :=
-        Matrix.ext fun i j ↦ by simp [srN]
-      have h1 : StarProjection.k0OfProj (Q.map (unitizationFst _))
+      have hsrN_fst : srN.map (Unitization.fstStarAlgHom ℂ _) = scalarProjComplex p r :=
+        Matrix.ext fun i j ↦ by
+          simp [srN, Unitization.fstStarAlgHom_apply, Unitization.algebraMap_eq_inl]
+      have h1 : StarProjection.k0OfProj (Q.map (Unitization.fstStarAlgHom ℂ _))
             (StarProjection.MatrixProjection.isStarProjection_map_matrix _ hQ) =
           StarProjection.k0OfProj (scalarProjComplex p r)
             (isStarProjection_scalarProjComplex p r) := by simp only [hQ_fst]
-      have h2 : StarProjection.k0OfProj (srN.map (unitizationFst _))
+      have h2 : StarProjection.k0OfProj (srN.map (Unitization.fstStarAlgHom ℂ _))
             (StarProjection.MatrixProjection.isStarProjection_map_matrix _ hsrN) =
           StarProjection.k0OfProj (scalarProjComplex p r)
             (isStarProjection_scalarProjComplex p r) := by simp only [hsrN_fst]
@@ -1219,7 +1162,8 @@ private lemma NonUnitalK0.map_cornerToCompact_surjective (A : Type*) [NonUnitalC
     rw [hx_val, map_sub, StarProjection.OrderedK0.map_k0OfProj,
       StarProjection.OrderedK0.map_k0OfProj, hk0_QP]
     have hsr_eq : srN.map (Unitization.starMap (CompactStabilization.cornerMat A N)) =
-        (scalarProjComplex p r).map (unitizationInl (CompactStabilization A)) :=
+        (scalarProjComplex p r).map
+          (StarAlgHom.ofId ℂ (Unitization ℂ (CompactStabilization A))) :=
       Matrix.ext fun i j ↦ by simp [srN, Unitization.algebraMap_eq_inl]
     congr 1
     simp only [hsr_eq]

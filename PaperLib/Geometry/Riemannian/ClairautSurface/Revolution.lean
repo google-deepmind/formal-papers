@@ -51,6 +51,11 @@ conservation of $\rho \sin\theta$, and spherical geodesic and parallel-latitude 
   `PaperLib.ParametricSurface.isPseudoGeodesicCurveOn_sphereEquatorCurve`,
   `PaperLib.ParametricSurface.sphereLatitudeParallel`,
   `PaperLib.ParametricSurface.not_isPseudoGeodesicCurveOn_sphereLatitudeParallel`.
+
+## References
+
+* Fatma Almaz, *The physical approach on the surfaces of rotation in E24*, arXiv:2108.06064
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -406,7 +411,8 @@ private lemma revolutionDiagLagrangian_eq (f : ℝ → ℝ) (q v : Fin 2 → ℝ
 theorem revolutionMetric_speed_sq_const_on_Ioo {f : ℝ → ℝ} {u₁ u₂ : ℝ}
     {hf : ContDiffOn ℝ ∞ f (Set.Ioo u₁ u₂)} {hf_pos : ∀ u ∈ Set.Ioo u₁ u₂, 0 < f u}
     {γ : ℝ → revolutionDomain u₁ u₂} {a b s₁ s₂ : ℝ}
-    (hgeo : (revolutionMetric f u₁ u₂ hf hf_pos).IsPseudoGeodesicCurveOn γ (Set.Ioo a b))
+    (hgeo : (revolutionMetric f u₁ u₂ hf hf_pos).leviCivitaConnection.IsGeodesicOn γ
+      (Set.Ioo a b))
     (hs₁ : s₁ ∈ Set.Ioo a b) (hs₂ : s₂ ∈ Set.Ioo a b) :
     deriv (Subtype.val ∘ γ) s₁ 0 ^ 2 +
         f ((Subtype.val ∘ γ) s₁ 0) ^ 2 * deriv (Subtype.val ∘ γ) s₁ 1 ^ 2 =
@@ -421,7 +427,8 @@ constant on `Set.Ioo a b`. -/
 theorem clairaut_momentum_const_of_isPseudoGeodesicCurveOn {f : ℝ → ℝ} {u₁ u₂ : ℝ}
     {hf : ContDiffOn ℝ ∞ f (Set.Ioo u₁ u₂)} {hf_pos : ∀ u ∈ Set.Ioo u₁ u₂, 0 < f u}
     {γ : ℝ → revolutionDomain u₁ u₂} {a b s₁ s₂ : ℝ}
-    (hgeo : (revolutionMetric f u₁ u₂ hf hf_pos).IsPseudoGeodesicCurveOn γ (Set.Ioo a b))
+    (hgeo : (revolutionMetric f u₁ u₂ hf hf_pos).leviCivitaConnection.IsGeodesicOn γ
+      (Set.Ioo a b))
     (hs₁ : s₁ ∈ Set.Ioo a b) (hs₂ : s₂ ∈ Set.Ioo a b) :
     f ((Subtype.val ∘ γ) s₁ 0) ^ 2 * deriv (Subtype.val ∘ γ) s₁ 1 =
       f ((Subtype.val ∘ γ) s₂ 0) ^ 2 * deriv (Subtype.val ∘ γ) s₂ 1 := by
@@ -438,7 +445,8 @@ then the Clairaut product `s ↦ f(q s 0) * sin(θ s)` is constant on `Set.Ioo a
 theorem clairaut_const_of_isPseudoGeodesicCurveOn {f : ℝ → ℝ} {u₁ u₂ : ℝ}
     {hf : ContDiffOn ℝ ∞ f (Set.Ioo u₁ u₂)} {hf_pos : ∀ u ∈ Set.Ioo u₁ u₂, 0 < f u}
     {γ : ℝ → revolutionDomain u₁ u₂} {V : ℝ} {θ : ℝ → ℝ} {a b s₁ s₂ : ℝ}
-    (hgeo : (revolutionMetric f u₁ u₂ hf hf_pos).IsPseudoGeodesicCurveOn γ (Set.Ioo a b))
+    (hgeo : (revolutionMetric f u₁ u₂ hf hf_pos).leviCivitaConnection.IsGeodesicOn γ
+      (Set.Ioo a b))
     (hV : V ≠ 0) (hθ : ∀ s ∈ Set.Ioo a b, deriv (Subtype.val ∘ γ) s 0 = V * Real.cos (θ s) ∧
       f ((Subtype.val ∘ γ) s 0) * deriv (Subtype.val ∘ γ) s 1 = V * Real.sin (θ s))
     (hs₁ : s₁ ∈ Set.Ioo a b) (hs₂ : s₂ ∈ Set.Ioo a b) :
@@ -471,7 +479,7 @@ theorem isPseudoGeodesicCurveOn_of_momentum_and_speed_const {f : ℝ → ℝ} {u
           f ((Subtype.val ∘ γ) s₂ 0) ^ 2 * deriv (Subtype.val ∘ γ) s₂ 1 ^ 2)
     (hno_par : ∀ c d : ℝ, a < c → c < d → d < b →
       ¬ Set.EqOn (fun s ↦ (Subtype.val ∘ γ) s 0) (fun _ ↦ (Subtype.val ∘ γ) c 0) (Set.Ioo c d)) :
-    (revolutionMetric f u₁ u₂ hf hf_pos).IsPseudoGeodesicCurveOn γ (Set.Ioo a b) := by
+    (revolutionMetric f u₁ u₂ hf hf_pos).leviCivitaConnection.IsGeodesicOn γ (Set.Ioo a b) := by
   have hq : ContDiffOn ℝ 2 (Subtype.val ∘ γ) (Set.Ioo a b) := contMDiffOn_iff_contDiffOn.mp
     ((TauCeti.ContMDiffOn.subtypeVal_comp_iff (revolutionDomain u₁ u₂) γ (Set.Ioo a b)).mpr hγ)
   refine PaperLib.PseudoEuclidean.diagMetric_isPseudoGeodesicCurveOn_of_clairaut_on
@@ -498,7 +506,7 @@ theorem isPseudoGeodesicCurveOn_of_clairaut_const {f : ℝ → ℝ} {u₁ u₂ :
       f ((Subtype.val ∘ γ) s₁ 0) * Real.sin (θ s₁) = f ((Subtype.val ∘ γ) s₂ 0) * Real.sin (θ s₂))
     (hno_par : ∀ c d : ℝ, a < c → c < d → d < b →
       ¬ Set.EqOn (fun s ↦ (Subtype.val ∘ γ) s 0) (fun _ ↦ (Subtype.val ∘ γ) c 0) (Set.Ioo c d)) :
-    (revolutionMetric f u₁ u₂ hf hf_pos).IsPseudoGeodesicCurveOn γ (Set.Ioo a b) := by
+    (revolutionMetric f u₁ u₂ hf hf_pos).leviCivitaConnection.IsGeodesicOn γ (Set.Ioo a b) := by
   refine isPseudoGeodesicCurveOn_of_momentum_and_speed_const hγ ?_ ?_ hno_par
   · intro s₁ hs₁ s₂ hs₂
     calc f ((Subtype.val ∘ γ) s₁ 0) ^ 2 * deriv (Subtype.val ∘ γ) s₁ 1
@@ -526,7 +534,7 @@ theorem isPseudoGeodesicCurveOn_of_clairaut_const_unitSpeed {f : ℝ → ℝ} {u
       f ((Subtype.val ∘ γ) s₁ 0) * Real.sin (θ s₁) = f ((Subtype.val ∘ γ) s₂ 0) * Real.sin (θ s₂))
     (hno_par : ∀ c d : ℝ, a < c → c < d → d < b →
       ¬ Set.EqOn (fun s ↦ (Subtype.val ∘ γ) s 0) (fun _ ↦ (Subtype.val ∘ γ) c 0) (Set.Ioo c d)) :
-    (revolutionMetric f u₁ u₂ hf hf_pos).IsPseudoGeodesicCurveOn γ (Set.Ioo a b) :=
+    (revolutionMetric f u₁ u₂ hf hf_pos).leviCivitaConnection.IsGeodesicOn γ (Set.Ioo a b) :=
   isPseudoGeodesicCurveOn_of_clairaut_const (V := 1) hγ (by simpa using hθ) hclairaut hno_par
 
 /-- **Classical Clairaut's Theorem (combined iff for constant nonzero speed `V ≠ 0`)**: a `C²`
@@ -540,7 +548,7 @@ theorem isPseudoGeodesicCurveOn_iff_clairaut_const_of_speed {f : ℝ → ℝ} {u
       f ((Subtype.val ∘ γ) s 0) * deriv (Subtype.val ∘ γ) s 1 = V * Real.sin (θ s))
     (hno_par : ∀ c d : ℝ, a < c → c < d → d < b →
       ¬ Set.EqOn (fun s ↦ (Subtype.val ∘ γ) s 0) (fun _ ↦ (Subtype.val ∘ γ) c 0) (Set.Ioo c d)) :
-    (revolutionMetric f u₁ u₂ hf hf_pos).IsPseudoGeodesicCurveOn γ (Set.Ioo a b) ↔
+    (revolutionMetric f u₁ u₂ hf hf_pos).leviCivitaConnection.IsGeodesicOn γ (Set.Ioo a b) ↔
       ∀ s₁ ∈ Set.Ioo a b, ∀ s₂ ∈ Set.Ioo a b,
         f ((Subtype.val ∘ γ) s₁ 0) * Real.sin (θ s₁) =
           f ((Subtype.val ∘ γ) s₂ 0) * Real.sin (θ s₂) :=
@@ -559,7 +567,7 @@ theorem isPseudoGeodesicCurveOn_iff_clairaut_const {f : ℝ → ℝ} {u₁ u₂ 
       f ((Subtype.val ∘ γ) s 0) * deriv (Subtype.val ∘ γ) s 1 = Real.sin (θ s))
     (hno_par : ∀ c d : ℝ, a < c → c < d → d < b →
       ¬ Set.EqOn (fun s ↦ (Subtype.val ∘ γ) s 0) (fun _ ↦ (Subtype.val ∘ γ) c 0) (Set.Ioo c d)) :
-    (revolutionMetric f u₁ u₂ hf hf_pos).IsPseudoGeodesicCurveOn γ (Set.Ioo a b) ↔
+    (revolutionMetric f u₁ u₂ hf hf_pos).leviCivitaConnection.IsGeodesicOn γ (Set.Ioo a b) ↔
       ∀ s₁ ∈ Set.Ioo a b, ∀ s₂ ∈ Set.Ioo a b,
         f ((Subtype.val ∘ γ) s₁ 0) * Real.sin (θ s₁) =
           f ((Subtype.val ∘ γ) s₂ 0) * Real.sin (θ s₂) :=
@@ -641,7 +649,7 @@ private lemma deriv_sphereMeridianCurve {s : ℝ} (hs : s ∈ Set.Ioo (-(Real.pi
 unit-speed geodesic of `sphereRevolutionMetric` with meridian angle `0` and Clairaut constant `0`.
 -/
 theorem isPseudoGeodesicCurveOn_sphereMeridianCurve :
-    sphereRevolutionMetric.IsPseudoGeodesicCurveOn sphereMeridianCurve
+    sphereRevolutionMetric.leviCivitaConnection.IsGeodesicOn sphereMeridianCurve
         (Set.Ioo (-(Real.pi / 2)) (Real.pi / 2)) ∧
       (∀ s ∈ Set.Ioo (-(Real.pi / 2)) (Real.pi / 2),
         deriv (Subtype.val ∘ sphereMeridianCurve) s 0 ^ 2 +
@@ -686,7 +694,7 @@ private lemma deriv_sphereEquatorCurve (s : ℝ) :
 unit-speed geodesic of `sphereRevolutionMetric` (extremal parallel `f'(0) = 0`) with Clairaut
 constant `1`. -/
 theorem isPseudoGeodesicCurveOn_sphereEquatorCurve (a b : ℝ) :
-    sphereRevolutionMetric.IsPseudoGeodesicCurveOn sphereEquatorCurve (Set.Ioo a b) ∧
+    sphereRevolutionMetric.leviCivitaConnection.IsGeodesicOn sphereEquatorCurve (Set.Ioo a b) ∧
       (∀ s ∈ Set.Ioo a b, deriv (Subtype.val ∘ sphereEquatorCurve) s 0 ^ 2 +
         Real.cos ((Subtype.val ∘ sphereEquatorCurve) s 0) ^ 2 *
           deriv (Subtype.val ∘ sphereEquatorCurve) s 1 ^ 2 = 1) ∧
@@ -710,7 +718,7 @@ theorem isPseudoGeodesicCurveOn_sphereEquatorCurve (a b : ℝ) :
       (fun y ↦ revolutionDiagWeights Real.cos y j) ((Subtype.val ∘ sphereEquatorCurve) s) = 0 :=
     fun j ↦ PaperLib.PseudoEuclidean.coordPartialScalar_metric_eq_zero_of_oneDim
       (by decide : (1 : Fin 2) ≠ 0) (fun z _ i ↦ revolutionDiagWeights_oneDim Real.cos z i)
-      (sphereEquatorCurve s).2 j
+      (sphereEquatorCurve s).property j
   have hc00 : coordPartialScalar 0
       (fun y ↦ revolutionDiagWeights Real.cos y 0) ((Subtype.val ∘ sphereEquatorCurve) s) = 0 :=
     (hasDerivAt_const _ (1 : ℝ)).coordPartialScalar_eq
@@ -753,7 +761,8 @@ theorem not_isPseudoGeodesicCurveOn_sphereLatitudeParallel :
           Real.cos ((Subtype.val ∘ sphereLatitudeParallel) s 0) *
             deriv (Subtype.val ∘ sphereLatitudeParallel) s 1 = Real.sin (Real.pi / 2) ∧
           Real.cos ((Subtype.val ∘ sphereLatitudeParallel) s 0) * Real.sin (Real.pi / 2) = √2 / 2) ∧
-      ¬ sphereRevolutionMetric.IsPseudoGeodesicCurveOn sphereLatitudeParallel (Set.Ioo 0 1) := by
+      ¬ sphereRevolutionMetric.leviCivitaConnection.IsGeodesicOn sphereLatitudeParallel
+        (Set.Ioo 0 1) := by
   have hγ := contMDiffOn_sphere_lift (γ := sphereLatitudeParallel)
     (q := fun r ↦ ![Real.pi / 4, √2 * r]) (S := Set.Ioo 0 1) (fun _ _ ↦ rfl)
     contDiff_const (contDiff_const.mul contDiff_id)

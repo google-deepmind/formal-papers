@@ -108,11 +108,11 @@ private theorem sum_range_sub_antitone (r : ℕ → ℕ) (hanti : Antitone r) (t
 private theorem exists_boundedSSYT_of_dominates_aux :
     ∀ (k : ℕ) (μ ν : YoungDiagram),
       μ.card = ν.card → ν.colLen 0 = k → μ.Dominates ν →
-      ∃ T : BoundedSSYT k μ, ⇑(SemistandardYoungTableau.content T.1) = ν.rowLen
+      ∃ T : BoundedSSYT k μ, ⇑(SemistandardYoungTableau.content T.val) = ν.rowLen
   | 0, μ, ν, hcard, hk, _ => by
     have hνbot : ν = ⊥ := by
       refine YoungDiagram.rowLen_injective (funext fun i ↦ ?_)
-      rw [YoungDiagram.rowLen_bot, YoungDiagram.rowLen_eq_zero_of_colLen_le (by omega)]
+      rw [YoungDiagram.rowLen_bot, YoungDiagram.rowLen_eq_zero_iff.mpr (by omega)]
     have hμbot : μ = ⊥ := by
       have hμc : μ.cells.card = 0 := by
         change μ.card = 0
@@ -144,7 +144,7 @@ private theorem exists_boundedSSYT_of_dominates_aux :
       have hm_le_ν0 : m ≤ ν.rowLen 0 := ν.rowLen_anti 0 k' (Nat.zero_le k')
       have hd_le : d ≤ μ.rowLen 0 - μ.rowLen k' := by omega
       simp [r, min_eq_left hd_le]
-    let f : Fin k' → ℕ := fun i ↦ μ.rowLen i - (r i - r (i.1 + 1))
+    let f : Fin k' → ℕ := fun i ↦ μ.rowLen i - (r i - r (i.val + 1))
     have hstep_le : ∀ i : ℕ, i < k' → r i - r (i + 1) ≤ μ.rowLen i - μ.rowLen (i + 1) := by
       intro i hi
       have hri : r i = min d (μ.rowLen i - μ.rowLen k') := by simp [r, hi.le]
@@ -153,10 +153,10 @@ private theorem exists_boundedSSYT_of_dominates_aux :
       have hμ_k' : μ.rowLen k' ≤ μ.rowLen (i + 1) := μ.rowLen_anti (i + 1) k' hi
       rw [hri, hri1]
       omega
-    have hf_bounds : ∀ i : Fin k', μ.rowLen (i.1 + 1) ≤ f i ∧ f i ≤ μ.rowLen i := by
+    have hf_bounds : ∀ i : Fin k', μ.rowLen (i.val + 1) ≤ f i ∧ f i ≤ μ.rowLen i := by
       intro i
-      have hstep := hstep_le i.1 i.isLt
-      have hμ_i : μ.rowLen (i.1 + 1) ≤ μ.rowLen i.1 := μ.rowLen_anti _ _ (Nat.le_succ _)
+      have hstep := hstep_le i.val i.isLt
+      have hμ_i : μ.rowLen (i.val + 1) ≤ μ.rowLen i.val := μ.rowLen_anti _ _ (Nat.le_succ _)
       dsimp only [f]
       omega
     have hf_anti : Antitone f := by
@@ -178,7 +178,7 @@ private theorem exists_boundedSSYT_of_dominates_aux :
       split_ifs with hi
       · exact hf_bounds ⟨i, hi⟩
       · have hzero : μ.rowLen (i + 1) = 0 :=
-          YoungDiagram.rowLen_eq_zero_of_colLen_le (hμcol.trans (by omega))
+          YoungDiagram.rowLen_eq_zero_iff.mpr (hμcol.trans (by omega))
         rw [hzero]
         exact ⟨le_rfl, Nat.zero_le _⟩
     let g : Fin k' → ℕ := fun i ↦ ν.rowLen i
@@ -294,14 +294,14 @@ private theorem exists_boundedSSYT_of_dominates_aux :
         simpa [T] using (BoundedSSYT.fiberEquiv hinter).right_inv T'
       rw [← h1, h2, congrFun hT' i, hν'_row i, ite_eq_left hi]
     · subst hi
-      have hsum_T : ∑ j ∈ Finset.range (i + 1), SemistandardYoungTableau.content T.1 j = μ.card :=
+      have hsum_T : ∑ j ∈ Finset.range (i + 1), SemistandardYoungTableau.content T.val j = μ.card :=
         SemistandardYoungTableau.sum_content_eq_card fun c hc ↦
           BoundedSSYT.entry_lt T ((YoungDiagram.mem_cells _).mp hc)
-      have hsum_T' : ∑ j ∈ Finset.range i, SemistandardYoungTableau.content T'.1 j = μ'.card :=
+      have hsum_T' : ∑ j ∈ Finset.range i, SemistandardYoungTableau.content T'.val j = μ'.card :=
         SemistandardYoungTableau.sum_content_eq_card fun c hc ↦
           BoundedSSYT.entry_lt T' ((YoungDiagram.mem_cells _).mp hc)
-      have hsum_eq : ∑ j ∈ Finset.range i, SemistandardYoungTableau.content T.1 j =
-          ∑ j ∈ Finset.range i, SemistandardYoungTableau.content T'.1 j := by
+      have hsum_eq : ∑ j ∈ Finset.range i, SemistandardYoungTableau.content T.val j =
+          ∑ j ∈ Finset.range i, SemistandardYoungTableau.content T'.val j := by
         refine Finset.sum_congr rfl fun j hj ↦ ?_
         have hres : BoundedSSYT.restrictShape T = μ' := BoundedSSYT.restrictShape_extend hinter T'
         have h1 := BoundedSSYT.content_restrict T hres (Finset.mem_range.mp hj)
@@ -311,7 +311,7 @@ private theorem exists_boundedSSYT_of_dominates_aux :
       rw [Finset.sum_range_succ, hsum_eq, hsum_T'] at hsum_T
       omega
     · rw [BoundedSSYT.content_eq_zero T hi,
-        YoungDiagram.rowLen_eq_zero_of_colLen_le (by omega)]
+        YoungDiagram.rowLen_eq_zero_iff.mpr (by omega)]
 
 end DominanceKostkaHelpers
 
@@ -321,7 +321,7 @@ theorem diagramKostkaNumber_pos_of_dominates {μ ν : YoungDiagram} (hcard : μ.
     (hdom : μ.Dominates ν) : 0 < diagramKostkaNumber μ ν.rowLen := by
   refine Nat.pos_of_ne_zero (diagramKostkaNumber_ne_zero_iff.mpr ?_)
   obtain ⟨T, hT⟩ := exists_boundedSSYT_of_dominates_aux (ν.colLen 0) μ ν hcard rfl hdom
-  exact ⟨T.1, hT⟩
+  exact ⟨T.val, hT⟩
 
 /-- **Positivity of partition Kostka numbers under dominance.** If `μ, ν ⊢ n` satisfy
 `μ.Dominates ν`, then the Kostka number `K_{μ ν}` is strictly positive. -/
@@ -493,7 +493,7 @@ theorem dominates_twoRow_iff_exists {n r : ℕ} (hr : 2 * r ≤ n) {lam : n.Part
     · rw [rowLen_ofPartition_twoRow_zero]; omega
     · rw [rowLen_ofPartition_twoRow_one]
     · rw [rowLen_ofPartition_twoRow_add_two,
-        rowLen_eq_zero_of_colLen_le (hcol.trans (by omega))]
+        rowLen_eq_zero_iff.mpr (hcol.trans (by omega))]
   · rintro ⟨j, hj, rfl⟩
     exact (dominates_twoRow_iff (by omega) hr).mpr hj
 
@@ -529,7 +529,7 @@ theorem kostkaNumber_twoRow_of_le {n j r : ℕ} (hr : 2 * r ≤ n) (hj : j ≤ r
           exact Finset.card_pos.mpr ⟨x, Finset.mem_filter.mpr ⟨hx, rfl⟩⟩
         rw [congrFun hT (T x.1 x.2)] at hpos
         have hzero : ν.rowLen (T x.1 x.2) = 0 :=
-          YoungDiagram.rowLen_eq_zero_of_colLen_le
+          YoungDiagram.rowLen_eq_zero_iff.mpr
             ((YoungDiagram.colLen_zero_ofPartition_twoRow_le n r hr).trans (Nat.not_lt.mp hge))
         omega
       have hcard0 : (μ.cells.filter fun x ↦ T x.1 x.2 = 0).card = n - r := by
@@ -694,7 +694,7 @@ theorem exists_corner_dominates_and_content_le {α β : YoungDiagram} (hcard : �
     have hne : α.rowLen (r₀ + 1) ≠ u := by
       by_cases hlt : r₀ + 1 ≤ α.colLen 0
       · exact Nat.findGreatest_is_greatest (P := fun m ↦ α.rowLen m = u) (Nat.lt_succ_self r₀) hlt
-      · rw [rowLen_eq_zero_of_colLen_le (by omega)]
+      · rw [rowLen_eq_zero_iff.mpr (by omega)]
         omega
     omega
   set a : ℕ × ℕ := (r₀, u - 1)

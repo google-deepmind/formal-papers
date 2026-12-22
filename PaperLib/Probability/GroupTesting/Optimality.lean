@@ -49,6 +49,11 @@ Assumptions, on top of `PaperLib.Probability.GroupTesting.LowerBound`:
   `ProbabilityTheory.isPTA_of_integral_cost_eq`,
   `ProbabilityTheory.integral_cost_pta_optimal_iff_mem_Icc`,
   `ProbabilityTheory.integral_cost_pta_unique_optimal_iff_mem_Ioo`
+
+## References
+
+* Viktor Skorniakov, Ugnė Čižikovienė, *On the Optimal Pairwise Group Testing Algorithm*,
+  arXiv:2207.10331 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -429,11 +434,11 @@ theorem binomExpectedCost_tripleFin3 (p : ℝ) :
   let U : Finset (Fin 3) := Finset.univ
   let eqv : (U → Bool) ≃ Bool × Bool × Bool :=
     ⟨fun w ↦ (w ⟨0, Finset.mem_univ 0⟩, w ⟨1, Finset.mem_univ 1⟩, w ⟨2, Finset.mem_univ 2⟩),
-      fun b i ↦ match i.1 with | 0 => b.1 | 1 => b.2.1 | 2 => b.2.2,
+      fun b i ↦ match i.val with | 0 => b.1 | 1 => b.2.1 | 2 => b.2.2,
       fun w ↦ funext fun ⟨j, _⟩ ↦ by fin_cases j <;> rfl,
       fun ⟨_, _, _⟩ ↦ rfl⟩
   let eqvFin : Fin 3 ≃ U :=
-    ⟨fun i ↦ ⟨i, Finset.mem_univ i⟩, fun j ↦ j.1, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun i ↦ ⟨i, Finset.mem_univ i⟩, fun j ↦ j.val, fun _ ↦ rfl, fun _ ↦ rfl⟩
   have hwt : ∀ b : Bool × Bool × Bool,
       binomCostWeight U p (eqv.symm b) =
         (if b.1 then p else 1 - p) * (if b.2.1 then p else 1 - p) *

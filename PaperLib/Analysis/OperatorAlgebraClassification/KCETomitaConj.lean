@@ -61,7 +61,7 @@ lemma realOrthProj_mem (S : Submodule ℝ K) (hS : IsClosed (S : Set K)) (x : K)
     realOrthProj S hS x ∈ S := by
   let _ : InnerProductSpace ℝ K := InnerProductSpace.rclikeToReal ℂ K
   have _ : CompleteSpace S := hS.completeSpace_coe
-  exact (S.orthogonalProjectionOnto x).2
+  exact (S.orthogonalProjectionOnto x).property
 
 /-- The real orthogonal projection onto `S` fixes every vector `x ∈ S`. -/
 lemma realOrthProj_eq_self {S : Submodule ℝ K} (hS : IsClosed (S : Set K)) {x : K} (hx : x ∈ S) :
@@ -210,7 +210,7 @@ lemma blockProj_mem_commutant (M : VonNeumannAlgebra K)
       rwa [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_left] at h0
     ext1 v
     have hsplit : v = P v + (v - P v) := (add_sub_cancel _ _).symm
-    have h1 : diagProdCLM a (P v) ∈ L := hinv a ha (P v) (L.orthogonalProjectionOnto v).2
+    have h1 : diagProdCLM a (P v) ∈ L := hinv a ha (P v) (L.orthogonalProjectionOnto v).property
     have h2 : diagProdCLM a (v - P v) ∈ Lᗮ :=
       hinv_orth (v - P v) (L.sub_starProjection_mem_orthogonal v)
     change P (diagProdCLM a v) = diagProdCLM a (P v)
@@ -229,7 +229,7 @@ lemma blockProj_mem_commutant (M : VonNeumannAlgebra K)
   have hP_symm (u v : WithLp 2 (K × K)) : ⟪P u, v⟫_ℂ = ⟪u, P v⟫_ℂ :=
     L.inner_starProjection_left_eq_right u v
   have hP_idem (v : WithLp 2 (K × K)) : P (P v) = P v :=
-    L.starProjection_eq_self_iff.mpr (L.orthogonalProjectionOnto v).2
+    L.starProjection_eq_self_iff.mpr (L.orthogonalProjectionOnto v).property
   have he21_eq : e21 = star e12 := by
     ext1 x; apply ext_inner_left ℂ; intro y
     rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
@@ -508,7 +508,8 @@ theorem tomitaRealSubspace_commutant_iff (M : VonNeumannAlgebra K) (Ω : K)
   have hp_e11 : p * e11 = 0 := by
     have he11_p : e11 * p = 0 := by
       ext1 v
-      exact LinearMap.mem_ker.mp ((LinearMap.ker e11.toLinearMap).orthogonalProjectionOnto v).2
+      exact LinearMap.mem_ker.mp
+          ((LinearMap.ker e11.toLinearMap).orthogonalProjectionOnto v).property
     have hp_sa : IsSelfAdjoint p := by
       rw [IsSelfAdjoint, ContinuousLinearMap.star_eq_adjoint]
       ext1 u; apply ext_inner_left ℂ; intro v
@@ -1272,7 +1273,6 @@ def tomitaConjByJ (M : VonNeumannAlgebra K) (Ω : K) (hΩ_cyc : M.IsCyclicVector
       rw [map_smul, tomitaJ_involutive]
     map_star' := fun A ↦ by
       ext1 x; apply ext_inner_left ℂ; intro y
-      change ⟪y, mapCLM (star A) x⟫_ℂ = ⟪y, (star (mapCLM A)) x⟫_ℂ
       conv_rhs => rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
       change ⟪y, J ((star A) (J x))⟫_ℂ = ⟪J (A (J y)), x⟫_ℂ
       calc ⟪y, J ((star A) (J x))⟫_ℂ

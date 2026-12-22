@@ -48,6 +48,9 @@ exponent class $\mathcal{P}_{\gamma_d}^\infty(\mathbb{R}^d)$:
   Appl. 7 (2004), no. 2, 245–253.
 - E. Dalmasso and R. Scotto, *Riesz potentials on variable Lebesgue spaces with Gaussian
   measure*, Integral Transforms Spec. Funct. 28 (2017), no. 5, 403–414.
+* Eduard Navas, Ebner Pineda, Wilfredo O. Urbina, *Boundedness of the Gaussian Riesz Potentials
+  on Gaussian variable Lebesgue spaces*, arXiv:2208.11864 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

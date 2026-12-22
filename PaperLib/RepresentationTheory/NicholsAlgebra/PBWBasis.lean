@@ -47,6 +47,8 @@ multi-homogeneous braided Lie generators `(gen j)_{j : J}` with truncation heigh
 * I. Heckenberger, H.-J. Schneider, *Hopf Algebras and Root Systems*, Math. Surveys Monogr.
   **247**, Amer. Math. Soc., Providence, RI, 2020, Theorems 2.2.1, 13.3.1, and 13.5.3.
   DOI: `10.1090/surv/247`.
+* Zhengtang Tan, Shouchuan Zhang, *Classification of quasi-affine Generalized Dynkin Diagrams
+  with Rank 3 and Rank 2*, arXiv:2406.12867 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -288,7 +290,7 @@ megatheorem kharchenko_heckenberger_pbw_basis
         (NicholsAlgebra (valMatrix q))),
       (∀ j, (2 : ℕ∞) ≤ height j ∧ gen j ∈ nicholsBraidedLieAlgebra (valMatrix q) ∧
         gen j ∈ nicholsMultiDegSubmodule (valMatrix q) (deg j)) ∧
-      (∀ e, pbwBasis e = @pbwMonomial _ _ _ _ linOrd _ gen e.1) ∧
+      (∀ e, pbwBasis e = @pbwMonomial _ _ _ _ linOrd _ gen e.val) ∧
       ((∀ i : I, q i i ≠ 1) → (Finite J ↔ IsArithmeticBraiding q)) ∧
       (IsArithmeticBraiding q → ∀ j, natToIntFinsupp (deg j) ∈ weylRealRoots q ∧
         height j = quantumTruncOrder (bichar (valMatrix q) (deg j) (deg j)))
@@ -302,7 +304,7 @@ private lemma finite_pbwExponents {J : Type*} [Finite J] {height : J → ℕ∞}
     let ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp (hfin j); ⟨n, hn.symm⟩
   choose bound hbound using hex
   let φ : { e : J →₀ ℕ // ∀ j, (e j : ℕ∞) < height j } → (j : J) → Fin (bound j) :=
-    fun e j ↦ ⟨e.1 j, Nat.cast_lt.mp (by rw [← hbound j]; exact e.2 j)⟩
+    fun e j ↦ ⟨e.val j, Nat.cast_lt.mp (by rw [← hbound j]; exact e.property j)⟩
   have hφ : Function.Injective φ := fun e₁ e₂ h ↦ Subtype.ext <| Finsupp.ext fun j ↦ by
     have := congrArg Fin.val (congrFun h j)
     exact this
@@ -437,7 +439,7 @@ theorem finite_nicholsAlgebra_of_finite_nicholsBraidedLie_pbw
         · rw [Finsupp.single_eq_of_ne h]
           exact lt_of_lt_of_le (by decide : ((0 : ℕ) : ℕ∞) < 2) (hgen j').1⟩
     have hep : Function.Injective ep := fun m₁ m₂ h ↦ by
-      have hval := congrArg (fun x ↦ x.1 j) h
+      have hval := congrArg (fun x ↦ x.val j) h
       simp only [ep, Finsupp.single_eq_same] at hval
       omega
     let g : ℕ → nicholsBraidedLieAlgebra (valMatrix q) := fun m ↦ ⟨gen j ^ (m + 1), hpow_mem m⟩
@@ -468,7 +470,7 @@ theorem rankOne_kharchenko_heckenberger_pbw_basis {K : Type*} [Field K]
         (NicholsAlgebra (valMatrix q))),
       (∀ j, (2 : ℕ∞) ≤ height j ∧ gen j ∈ nicholsBraidedLieAlgebra (valMatrix q) ∧
         gen j ∈ nicholsMultiDegSubmodule (valMatrix q) (deg j)) ∧
-      (∀ e, pbwBasis e = @pbwMonomial _ _ _ _ linOrd _ gen e.1) ∧
+      (∀ e, pbwBasis e = @pbwMonomial _ _ _ _ linOrd _ gen e.val) ∧
       ((∀ i : Fin 1, q i i ≠ 1) → (Finite J ↔ IsArithmeticBraiding q)) ∧
       (IsArithmeticBraiding q → ∀ j, natToIntFinsupp (deg j) ∈ weylRealRoots q ∧
         height j = quantumTruncOrder (bichar (valMatrix q) (deg j) (deg j))) := by
@@ -480,7 +482,7 @@ theorem rankOne_kharchenko_heckenberger_pbw_basis {K : Type*} [Field K]
         { toFun := fun m ↦ ⟨Finsupp.single () m, fun _ ↦ by
             change (Finsupp.single () m () : ℕ∞) < quantumTruncOrder (q 0 0 : K)
             rw [htop]; exact ENat.natCast_lt_top _⟩
-          invFun := fun e ↦ e.1 ()
+          invFun := fun e ↦ e.val ()
           left_inv := fun m ↦ by simp
           right_inv := fun e ↦ Subtype.ext <| Finsupp.ext fun u ↦ by cases u; simp }
     else
@@ -488,27 +490,27 @@ theorem rankOne_kharchenko_heckenberger_pbw_basis {K : Type*} [Field K]
       have hN : quantumTruncOrder (q 0 0 : K) = (N : ℕ∞) :=
         (ENat.ne_top_iff_exists.mp htop).choose_spec.symm
       (rankOneTruncatedBasis (q := valMatrix q) hN).reindex
-        { toFun := fun k ↦ ⟨Finsupp.single () k.1, fun _ ↦ by
-            change (Finsupp.single () k.1 () : ℕ∞) < quantumTruncOrder (q 0 0 : K)
+        { toFun := fun k ↦ ⟨Finsupp.single () k.val, fun _ ↦ by
+            change (Finsupp.single () k.val () : ℕ∞) < quantumTruncOrder (q 0 0 : K)
             rw [Finsupp.single_eq_same, hN]
-            exact Nat.cast_lt.mpr k.2⟩
-          invFun := fun e ↦ ⟨e.1 (), Nat.cast_lt.mp (by rw [← hN]; exact e.2 ())⟩
+            exact Nat.cast_lt.mpr k.isLt⟩
+          invFun := fun e ↦ ⟨e.val (), Nat.cast_lt.mp (by rw [← hN]; exact e.property ())⟩
           left_inv := fun k ↦ Fin.ext (by simp)
           right_inv := fun e ↦ Subtype.ext <| Finsupp.ext fun u ↦ by cases u; simp }
   refine ⟨Unit, inferInstance, fun _ ↦ Finsupp.single 0 1, fun _ ↦ ι (valMatrix q) 0, h, b,
     fun _ ↦ ⟨two_le_quantumTruncOrder _, ι_mem_nicholsBraidedLieAlgebra (valMatrix q) 0,
       ι_mem_nicholsMultiDegSubmodule (valMatrix q) 0⟩, ?_, ?_, ?_⟩
   · intro e
-    have heq : e.1 = Finsupp.single () (e.1 ()) := Finsupp.ext fun u ↦ by cases u; simp
-    have hmon : pbwMonomial (fun _ : Unit ↦ ι (valMatrix q) 0) e.1 =
-        ι (valMatrix q) 0 ^ e.1 () := by
+    have heq : e.val = Finsupp.single () (e.val ()) := Finsupp.ext fun u ↦ by cases u; simp
+    have hmon : pbwMonomial (fun _ : Unit ↦ ι (valMatrix q) 0) e.val =
+        ι (valMatrix q) 0 ^ e.val () := by
       conv_lhs => rw [heq]
-      exact pbwMonomial_single _ () (e.1 ())
+      exact pbwMonomial_single _ () (e.val ())
     rw [hmon]
     dsimp only [b]
     split_ifs with htop
     · rw [Module.Basis.reindex_apply]
-      exact rankOnePolyBasis_apply (q := valMatrix q) htop (e.1 ())
+      exact rankOnePolyBasis_apply (q := valMatrix q) htop (e.val ())
     · rw [Module.Basis.reindex_apply]
       exact rankOneTruncatedBasis_apply (q := valMatrix q)
         (ENat.ne_top_iff_exists.mp htop).choose_spec.symm _
@@ -536,7 +538,7 @@ theorem rankOne_trivial_sharpness :
           (NicholsAlgebra (valMatrix q))),
         (∀ j, (2 : ℕ∞) ≤ height j ∧ gen j ∈ nicholsBraidedLieAlgebra (valMatrix q) ∧
           gen j ∈ nicholsMultiDegSubmodule (valMatrix q) (deg j)) ∧
-        (∀ e, pbwBasis e = @pbwMonomial _ _ _ _ linOrd _ gen e.1) ∧
+        (∀ e, pbwBasis e = @pbwMonomial _ _ _ _ linOrd _ gen e.val) ∧
         ((∀ i : Fin 1, q i i ≠ 1) → (Finite J ↔ IsArithmeticBraiding q)) ∧
         (IsArithmeticBraiding q → ∀ j, natToIntFinsupp (deg j) ∈ weylRealRoots q ∧
           height j = quantumTruncOrder (bichar (valMatrix q) (deg j) (deg j)))) ∧

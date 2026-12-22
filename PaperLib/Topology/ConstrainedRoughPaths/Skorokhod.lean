@@ -17,7 +17,7 @@ critical discontinuity in the homogeneous $\alpha$-Hölder rough-path topology.
 
 - `RoughPath.skorokhodRegulator`: running boundary regulator
   $\ell_t = \sup_{s \in [a, t]} \max(0, -x_s)$ associated with an unconstrained path
-  $x : \mathbb{R} \to \mathbb{R}$.
+  $x: \mathbb{R} \to \mathbb{R}$.
 - `RoughPath.skorokhodReflect`: Skorokhod reflected path $z_t = x_t + \ell_t$.
 - `RoughPath.IsSkorokhodSolutionOn`: predicate characterizing solutions $(z, \ell)$ to the
   one-dimensional Skorokhod reflection problem driven by $x$ on $[a, b]$.
@@ -45,7 +45,7 @@ critical discontinuity in the homogeneous $\alpha$-Hölder rough-path topology.
 
 ## Source correspondence
 
-- `\label{sec:skorokhod_reflection_topologies}`:
+-
   `RoughPath.skorokhodRegulator`,
   `RoughPath.skorokhodReflect`,
   `RoughPath.IsSkorokhodSolutionOn`,
@@ -54,7 +54,7 @@ critical discontinuity in the homogeneous $\alpha$-Hölder rough-path topology.
   `RoughPath.HolderOnWith.skorokhodReflect`,
   `RoughPath.holderOnWith_skorokhodReflect_sub_of_abs_sub_le`,
   `RoughPath.exists_const_shift_skorokhod_holder_lower_bound`
-- `\label{def:skorokhod_map_and_problem}`:
+-
   `RoughPath.skorokhodRegulator`,
   `RoughPath.skorokhodRegulator_def`,
   `RoughPath.skorokhodRegulator_self`,
@@ -66,7 +66,7 @@ critical discontinuity in the homogeneous $\alpha$-Hölder rough-path topology.
   `RoughPath.isSkorokhodSolutionOn_iff`,
   `RoughPath.exists_isSkorokhodSolutionOn`,
   `RoughPath.exists_not_isSkorokhodSolutionOn`
-- `\label{thm:skorokhod_minimality_existence_uniqueness}`:
+-
   `RoughPath.ContinuousOn.bddBelow_image_Icc`,
   `RoughPath.HolderOnWith.bddBelow_image_Icc`,
   `RoughPath.skorokhodRegulator_nonneg`,
@@ -80,7 +80,7 @@ critical discontinuity in the homogeneous $\alpha$-Hölder rough-path topology.
   `RoughPath.isSkorokhodSolutionOn_skorokhodReflect`,
   `RoughPath.IsSkorokhodSolutionOn.eq_skorokhodRegulator`,
   `RoughPath.IsSkorokhodSolutionOn.eq_skorokhodReflect`
-- `\label{thm:skorokhod_regularity_and_critical_discontinuity}`:
+-
   `RoughPath.abs_skorokhodRegulator_sub_le`,
   `RoughPath.abs_skorokhodReflect_sub_le`,
   `RoughPath.exists_skorokhodReflect_lip_two_sharp`,

@@ -38,14 +38,12 @@ import TauCeti.MeasureTheory.Integral.RpowLaplace
 
 /-!
 # Barnes Zeta Function via Hankel Contour Integral
-
 This module defines the multidimensional Barnes zeta function `BarnesZeta.barnesZeta` via the
 keyhole Hankel contour representation over a finite parameter index type `ι : Type*` with real
 frequencies `ω : ι → ℝ`, shift `a : ℂ`, and exponent `s : ℂ`, and establishes its core algebraic,
 analytic, and series properties.
 
 ## Main declarations
-
 - `BarnesZeta.barnesKeyholeRadius`, `BarnesZeta.barnesKeyholeRadius_pos`,
   `BarnesZeta.two_mul_barnesKeyholeRadius_pos`, `BarnesZeta.barnesKeyholeRadius_comp_equiv`,
   `BarnesZeta.barnesKeyholeRadius_sumElim_neg`, `BarnesZeta.barnesKeyholeRadius_optionElim_le`
@@ -66,12 +64,16 @@ analytic, and series properties.
   `BarnesZeta.differentiable_barnesHankelIntegral_barnesKernel`
 - `BarnesZeta.barnesZeta`, `BarnesZeta.barnesZeta_comp_equiv`, `BarnesZeta.barnesZeta_reversal`,
   `BarnesZeta.barnesZeta_reversal_ones`, `BarnesZeta.barnesZeta_optionElim_sub`,
-  `BarnesZeta.barnesZeta_unit_succ_sub`, `BarnesZeta.differentiableAt_barnesZeta`,
-  `BarnesZeta.differentiableOn_barnesZeta_lt_one`,
+  `BarnesZeta.barnesZeta_unit_succ_sub`, `BarnesZeta.isOpen_barnesZetaDomain`,
+  `BarnesZeta.differentiableAt_barnesZeta`, `BarnesZeta.differentiableOn_barnesZeta_lt_one`,
   `BarnesZeta.analyticOnNhd_barnesZeta_lt_one`, `BarnesZeta.analyticOnNhd_barnesZeta_of_ne_nat`,
-  `BarnesZeta.barnesZeta_isEmpty`, `BarnesZeta.hasSum_barnesZeta_of_pos`,
-  `BarnesZeta.barnesZeta_eq_tsum_of_pos`
--/
+  `BarnesZeta.barnesZeta_isEmpty`, `BarnesZeta.barnesZeta_eq_mellin_of_pos`,
+  `BarnesZeta.hasSum_barnesZeta_of_pos`, `BarnesZeta.barnesZeta_eq_tsum_of_pos`
+
+## References
+
+* J. S. Dowker, *A note on the functional determinant of higher-derivative scalar fields on
+  sphere products*, arXiv:2310.12027 (2023) (source licensed under CC BY 4.0). -/
 
 public section
 
@@ -950,7 +952,8 @@ theorem barnesZeta_unit_succ_sub (d : ℕ) {a : ℂ} (ha : 0 < a.re) (s : ℂ) :
     (by rwa [barnesEffectiveOffset_of_nonneg hnn])
     (by rwa [barnesEffectiveOffset_of_nonneg (fun _ ↦ zero_le_one)]) s
 
-private lemma isOpen_barnesZetaDomain :
+/-- The domain `{s : ℂ | ∀ n : ℕ, 1 ≤ n → s ≠ (n : ℂ)}` away from positive integers is open. -/
+theorem isOpen_barnesZetaDomain :
     IsOpen {s : ℂ | ∀ n : ℕ, 1 ≤ n → s ≠ (n : ℂ)} := by
   refine isOpen_iff_mem_nhds.mpr fun s hs ↦ ?_
   let N : ℕ := Nat.ceil ‖s‖ + 1
@@ -1286,13 +1289,13 @@ private lemma summable_barnes_real_rpow {ι : Type*} [Fintype ι] {ω : ι → �
     _ ≤ ∏ i : ι, g i (n i) :=
         Finset.prod_le_prod₀ (fun _ _ ↦ Real.rpow_nonneg hsum_pos.le _) fun i _ ↦ hterm i
 
-/-- Convergent multi-series representation of `barnesZeta ω a s` for positive frequencies `ω`
-when `(Fintype.card ι : ℝ) < s.re`. -/
-theorem hasSum_barnesZeta_of_pos {ι : Type*} [Fintype ι] {ω : ι → ℝ} (hω : ∀ i, 0 < ω i)
+/-- Mellin integral representation of `barnesZeta ω a s` for positive frequencies `ω` when
+`(Fintype.card ι : ℝ) < s.re` and `s ∉ ℤ_{\ge 1}`. -/
+theorem barnesZeta_eq_mellin_of_pos {ι : Type*} [Fintype ι] {ω : ι → ℝ} (hω : ∀ i, 0 < ω i)
     {a s : ℂ} (ha : 0 < a.re) (hsre : (Fintype.card ι : ℝ) < s.re)
     (hs : ∀ n : ℕ, 1 ≤ n → s ≠ (n : ℂ)) :
-    HasSum (fun n : ι → ℕ ↦ (a + ∑ i : ι, (n i : ℂ) * (ω i : ℂ)) ^ (-s))
-      (barnesZeta ω a s) := by
+    barnesZeta ω a s = (Complex.Gamma s)⁻¹ *
+      ∫ x : ℝ in Set.Ioi 0, (x : ℂ) ^ (s - 1) * barnesKernel ω a (x : ℂ) := by
   have hs_pos : 0 < s.re := lt_of_le_of_lt (Nat.cast_nonneg _) hsre
   obtain ⟨_, hhankel⟩ := barnesHankelIntegral_eq_ray_of_pos hω ha hsre
   have hsin_ne : Complex.sin ((Real.pi : ℂ) * s) ≠ 0 := fun h0 ↦ by
@@ -1313,9 +1316,18 @@ theorem hasSum_barnesZeta_of_pos {ι : Type*} [Fintype ι] {ω : ι → ℝ} (h�
     calc _ = -(Complex.I ^ 2) * (Complex.Gamma (1 - s) * Complex.sin (↑Real.pi * s)) /
           (Real.pi : ℂ) := by ring
       _ = (Complex.Gamma s)⁻¹ := by rw [Complex.I_sq, h1]; field_simp [hpi]
-  have hzeta_int : barnesZeta ω a s = (Complex.Gamma s)⁻¹ *
-      ∫ x : ℝ in Set.Ioi 0, (x : ℂ) ^ (s - 1) * barnesKernel ω a (x : ℂ) := by
-    rw [barnesZeta_def, hhankel, ← mul_assoc, hpref]
+  rw [barnesZeta_def, hhankel, ← mul_assoc, hpref]
+
+/-- Convergent multi-series representation of `barnesZeta ω a s` for positive frequencies `ω`
+when `(Fintype.card ι : ℝ) < s.re`. -/
+theorem hasSum_barnesZeta_of_pos {ι : Type*} [Fintype ι] {ω : ι → ℝ} (hω : ∀ i, 0 < ω i)
+    {a s : ℂ} (ha : 0 < a.re) (hsre : (Fintype.card ι : ℝ) < s.re)
+    (hs : ∀ n : ℕ, 1 ≤ n → s ≠ (n : ℂ)) :
+    HasSum (fun n : ι → ℕ ↦ (a + ∑ i : ι, (n i : ℂ) * (ω i : ℂ)) ^ (-s))
+      (barnesZeta ω a s) := by
+  have hs_pos : 0 < s.re := lt_of_le_of_lt (Nat.cast_nonneg _) hsre
+  have hGamma_ne : Complex.Gamma s ≠ 0 := Complex.Gamma_ne_zero_of_re_pos hs_pos
+  have hzeta_int := barnesZeta_eq_mellin_of_pos hω ha hsre hs
   let w : (ι → ℕ) → ℂ := fun n ↦ a + ∑ i : ι, (n i : ℂ) * (ω i : ℂ)
   have hw_re : ∀ n : ι → ℕ, (w n).re = a.re + ∑ i : ι, (n i : ℝ) * ω i := fun n ↦ by
     simp [w, Complex.re_sum]
@@ -1348,7 +1360,7 @@ theorem hasSum_barnesZeta_of_pos {ι : Type*} [Fintype ι] {ω : ι → ℝ} (h�
         (∏ i : ι, (Complex.exp (-(ω i : ℂ) * (x : ℂ))) ^ n i) = F n x := fun n ↦ by
       have hexp : ∏ i : ι, (Complex.exp (-(ω i : ℂ) * (x : ℂ))) ^ n i =
           Complex.exp (-(∑ i : ι, (n i : ℂ) * (ω i : ℂ)) * (x : ℂ)) := by
-        simp_rw [← Complex.exp_nat_mul]; rw [← Complex.exp_sum]
+        simp_rw [← Complex.exp_natCast_mul]; rw [← Complex.exp_sum]
         congr 1; simp only [← Finset.sum_neg_distrib, Finset.sum_mul]
         exact Finset.sum_congr rfl fun i _ ↦ by ring
       rw [hexp, mul_assoc, ← Complex.exp_add]; congr 2; simp only [w]; ring

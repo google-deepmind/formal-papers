@@ -43,6 +43,11 @@ hypergroup infrastructure in `PaperLib.Algebra.Hyperstructure.Basic`:
 - `exists_krasnerHyperring_not_comm`, `exists_commKrasnerHyperring_not_hyperfield`,
   `exists_krasnerHyperfield`: nontrivial witnesses across unital, commutative, and hyperfield
   layers.
+
+## References
+
+* Ziqi Liu, *Examples on the sharpness of an inequality about multiplicities over hyperfields*,
+  arXiv:2010.09492 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

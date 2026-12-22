@@ -37,6 +37,11 @@ GRS and alternant codes, and concrete non-vacuity witnesses on a `[8, 2]_2` bina
 * `InformationTheory.gf8_goppaPoly_ne_zero`, `InformationTheory.finrank_binaryGoppa_gf8_witness`,
   `InformationTheory.binaryGoppa_patterson_gf8_witness`: concrete non-vacuity and Patterson squaring
   witnesses on a `[8, 2]_2` binary Goppa code over `GF(8)`.
+
+## References
+
+* Rocco Mora, *On the matrix code of quadratic relationships for a Goppa code*, arXiv:2310.20497
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -179,12 +184,12 @@ theorem extendScalars_euclideanDual_alternantCode (F : Type*) [Field F] [Fintype
     {E ι : Type*} [Field E] [Finite E] [Algebra F E] [Fintype ι]
     (r : ℕ) (x : ι → E) (y : ι → Eˣ) :
     LinearCode.extendScalars E (alternantCode F r x y).euclideanDual =
-      ⨆ j : Fin (Module.finrank F E), LinearCode.frobeniusImage F j.1 (grsCode x y r) := by
+      ⨆ j : Fin (Module.finrank F E), LinearCode.frobeniusImage F j.val (grsCode x y r) := by
   let _ : Fintype E := Fintype.ofFinite E
   let m := Module.finrank F E
   have hm : 0 < m := Module.finrank_pos
   let G := grsCode x y r
-  let D : LinearCode E ι := ⨆ j : Fin m, LinearCode.frobeniusImage F j.1 G
+  let D : LinearCode E ι := ⨆ j : Fin m, LinearCode.frobeniusImage F j.val G
   have hpow : ∀ a : E, a ^ Fintype.card F ^ m = a := by
     intro a
     have hcard : Fintype.card E = Fintype.card F ^ m := by
@@ -206,19 +211,19 @@ theorem extendScalars_euclideanDual_alternantCode (F : Type*) [Field F] [Fintype
     rw [LinearCode.frobeniusImage_iSup]
     simp_rw [LinearCode.frobeniusImage_add]
     refine le_antisymm (iSup_le fun j ↦ ?_) (iSup_le fun k ↦ ?_)
-    · by_cases hj : 1 + j.1 < m
-      · exact le_iSup (fun t : Fin m ↦ LinearCode.frobeniusImage F t.1 G) ⟨1 + j.1, hj⟩
-      · have hjm : 1 + j.1 = m := by omega
+    · by_cases hj : 1 + j.val < m
+      · exact le_iSup (fun t : Fin m ↦ LinearCode.frobeniusImage F t.val G) ⟨1 + j.val, hj⟩
+      · have hjm : 1 + j.val = m := by omega
         rw [hjm, hcyc]
         exact le_iSup_of_le ⟨0, hm⟩ (by simp)
-    · by_cases hk : k.1 = 0
+    · by_cases hk : k.val = 0
       · have h0 : k = ⟨0, hm⟩ := Fin.ext hk
         subst h0
         have hm1 : 1 + (m - 1) = m := by omega
         refine le_iSup_of_le ⟨m - 1, by omega⟩ ?_
         rw [hm1, hcyc, LinearCode.frobeniusImage_zero]
-      · refine le_iSup_of_le ⟨k.1 - 1, by omega⟩ ?_
-        have hk1 : 1 + (k.1 - 1) = k.1 := by omega
+      · refine le_iSup_of_le ⟨k.val - 1, by omega⟩ ?_
+        have hk1 : 1 + (k.val - 1) = k.val := by omega
         rw [hk1]
   let U := D.euclideanDual
   have hU_frob : LinearCode.frobeniusImage F 1 U = U := by
@@ -232,8 +237,8 @@ theorem extendScalars_euclideanDual_alternantCode (F : Type*) [Field F] [Fintype
     simp only [Submodule.mem_euclideanDual]
     constructor
     · intro hc w hw
-      have hwD : w ∈ ⨆ j : Fin m, LinearCode.frobeniusImage F j.1 G :=
-        le_iSup (fun j : Fin m ↦ LinearCode.frobeniusImage F j.1 G) ⟨0, hm⟩
+      have hwD : w ∈ ⨆ j : Fin m, LinearCode.frobeniusImage F j.val G :=
+        le_iSup (fun j : Fin m ↦ LinearCode.frobeniusImage F j.val G) ⟨0, hm⟩
           (by simpa [G] using hw)
       exact hc w hwD
     · intro hc w hw
@@ -243,26 +248,26 @@ theorem extendScalars_euclideanDual_alternantCode (F : Type*) [Field F] [Fintype
         rcases Set.mem_iUnion.1 hz with ⟨j, hjz⟩
         rw [SetLike.mem_coe, LinearCode.mem_frobeniusImage_iff F] at hjz
         rcases hjz with ⟨g, hg, rfl⟩
-        have hfix : LinearCode.frobeniusWordMap (Fintype.card F ^ j.1) E ι
+        have hfix : LinearCode.frobeniusWordMap (Fintype.card F ^ j.val) E ι
             (LinearCode.embedCodeword F E ι c) = LinearCode.embedCodeword F E ι c := by
           ext i
           simp only [LinearCode.frobeniusWordMap_apply, LinearCode.embedCodeword_apply, ← map_pow]
           congr 1
-          induction j.1 with
+          induction j.val with
           | zero => simp
           | succ n ih => rw [pow_succ, pow_mul, FiniteField.pow_card, ih]
         have hcg : g ⬝ᵥ LinearCode.embedCodeword F E ι c = 0 := hc g hg
-        let φ := ((FiniteField.frobeniusAlgHom F E) ^ j.1).toRingHom
-        have hφ : ∀ a : E, φ a = a ^ Fintype.card F ^ j.1 := fun a ↦ by
-          change (FiniteField.frobeniusAlgHom F E ^ j.1) a = a ^ Fintype.card F ^ j.1
-          induction j.1 generalizing a with
+        let φ := ((FiniteField.frobeniusAlgHom F E) ^ j.val).toRingHom
+        have hφ : ∀ a : E, φ a = a ^ Fintype.card F ^ j.val := fun a ↦ by
+          change (FiniteField.frobeniusAlgHom F E ^ j.val) a = a ^ Fintype.card F ^ j.val
+          induction j.val generalizing a with
           | zero => simp
           | succ n ih =>
             rw [pow_succ', AlgHom.mul_apply, ih, FiniteField.frobeniusAlgHom_apply,
               ← pow_mul, ← pow_succ]
         have hpow_dot :
-            (∑ i : ι, g i ^ Fintype.card F ^ j.1 * LinearCode.embedCodeword F E ι c i) = 0 := by
-          calc (∑ i : ι, g i ^ Fintype.card F ^ j.1 * LinearCode.embedCodeword F E ι c i)
+            (∑ i : ι, g i ^ Fintype.card F ^ j.val * LinearCode.embedCodeword F E ι c i) = 0 := by
+          calc (∑ i : ι, g i ^ Fintype.card F ^ j.val * LinearCode.embedCodeword F E ι c i)
               = ∑ i : ι, φ (g i) * φ (LinearCode.embedCodeword F E ι c i) := by
                 refine Finset.sum_congr rfl fun i _ ↦ ?_
                 have hi := congrFun hfix i
@@ -289,9 +294,10 @@ theorem extendScalars_euclideanDual_alternantCode_eq_iSup_grsCode (F : Type*) [F
     (r : ℕ) (x : ι → E) (y : ι → Eˣ) :
     LinearCode.extendScalars E (alternantCode F r x y).euclideanDual =
       ⨆ j : Fin (Module.finrank F E),
-        grsCode (fun i ↦ x i ^ Fintype.card F ^ j.1) (fun i ↦ y i ^ Fintype.card F ^ j.1) r := by
+        grsCode (fun i ↦ x i ^ Fintype.card F ^ j.val)
+            (fun i ↦ y i ^ Fintype.card F ^ j.val) r := by
   rw [extendScalars_euclideanDual_alternantCode]
-  refine iSup_congr fun j ↦ LinearCode.frobeniusImage_grsCode F j.1 r x y
+  refine iSup_congr fun j ↦ LinearCode.frobeniusImage_grsCode F j.val r x y
 
 end AlternantCodes
 
@@ -442,11 +448,11 @@ theorem goppaCode_sq_eq_self_of_binary_squarefree (F : Type*) [Field F] [Fintype
         rw [hp, hΓ_eq]
         exact Ideal.mul_mem_left _ _ (Ideal.subset_span (Set.mem_singleton monicΓ))
     let quotMap : Polynomial.degreeLT E Γ.natDegree →ₗ[E] R :=
-      { toFun := fun f ↦ Ideal.Quotient.mk (Ideal.span {Γ}) f.1
+      { toFun := fun f ↦ Ideal.Quotient.mk (Ideal.span {Γ}) f.val
         map_add' := fun f g ↦ by simp
         map_smul' := fun r f ↦ by
-          change Ideal.Quotient.mk (Ideal.span {Γ}) (r • f.1) =
-            r • Ideal.Quotient.mk (Ideal.span {Γ}) f.1
+          change Ideal.Quotient.mk (Ideal.span {Γ}) (r • f.val) =
+            r • Ideal.Quotient.mk (Ideal.span {Γ}) f.val
           rw [Algebra.smul_def, Algebra.smul_def, map_mul]
           rfl }
     have hquot_surj : Function.Surjective quotMap := by
@@ -462,7 +468,7 @@ theorem goppaCode_sq_eq_self_of_binary_squarefree (F : Type*) [Field F] [Fintype
       exact Polynomial.dvd_modByMonic_sub g monicΓ
     have : Finite (Polynomial.degreeLT E Γ.natDegree) := by
       let iso : Polynomial.degreeLT E Γ.natDegree →ₗ[E] (Fin Γ.natDegree → E) :=
-        { toFun := fun f i ↦ f.1.coeff i.1
+        { toFun := fun f i ↦ f.val.coeff i.val
           map_add' := fun f g ↦ by ext i; simp
           map_smul' := fun r f ↦ by ext i; simp }
       have hinj : Function.Injective iso := by
@@ -470,8 +476,8 @@ theorem goppaCode_sq_eq_self_of_binary_squarefree (F : Type*) [Field F] [Fintype
         ext n
         by_cases hn : n < Γ.natDegree
         · exact congrFun hfg ⟨n, hn⟩
-        · have hf := Polynomial.mem_degreeLT.1 f.2
-          have hg := Polynomial.mem_degreeLT.1 g.2
+        · have hf := Polynomial.mem_degreeLT.1 f.property
+          have hg := Polynomial.mem_degreeLT.1 g.property
           rw [Polynomial.degree_lt_iff_coeff_zero] at hf hg
           rw [hf n (not_lt.1 hn), hg n (not_lt.1 hn)]
       exact Finite.of_injective iso hinj
@@ -988,8 +994,8 @@ theorem finrank_binaryGoppa_gf8_witness :
       · rw [h1]; simp
     have hdecomp : LinearCode.extendScalars E C.euclideanDual =
         ⨆ j : Fin (Module.finrank (ZMod 2) E),
-          grsCode (fun a : E ↦ a ^ 2 ^ j.1)
-            (fun a : E ↦ goppaUnit id Γ gf8_goppaPoly_ne_zero a ^ 2 ^ j.1) 2 := by
+          grsCode (fun a : E ↦ a ^ 2 ^ j.val)
+            (fun a : E ↦ goppaUnit id Γ gf8_goppaPoly_ne_zero a ^ 2 ^ j.val) 2 := by
       dsimp only [C]
       rw [goppaCode_def, hdegΓ]
       simpa [ZMod.card] using extendScalars_euclideanDual_alternantCode_eq_iSup_grsCode
@@ -997,18 +1003,18 @@ theorem finrank_binaryGoppa_gf8_witness :
     have hle : Module.finrank E (LinearCode.extendScalars E C.euclideanDual) ≤ 6 := by
       rw [hdecomp]
       let gen : Fin (Module.finrank (ZMod 2) E) × Fin 2 → E → E := fun p a ↦
-        (goppaUnit id Γ gf8_goppaPoly_ne_zero a : E) ^ 2 ^ p.1.1 * (a ^ 2 ^ p.1.1) ^ p.2.1
+        (goppaUnit id Γ gf8_goppaPoly_ne_zero a : E) ^ 2 ^ p.1.val * (a ^ 2 ^ p.1.val) ^ p.2.val
       have hspan : (⨆ j : Fin (Module.finrank (ZMod 2) E),
-          grsCode (fun a : E ↦ a ^ 2 ^ j.1)
-            (fun a : E ↦ goppaUnit id Γ gf8_goppaPoly_ne_zero a ^ 2 ^ j.1) 2) ≤
+          grsCode (fun a : E ↦ a ^ 2 ^ j.val)
+            (fun a : E ↦ goppaUnit id Γ gf8_goppaPoly_ne_zero a ^ 2 ^ j.val) 2) ≤
           Submodule.span E (Set.range gen) := by
         refine iSup_le fun j w hw ↦ ?_
         obtain ⟨P, hP, hPw⟩ := mem_grsCode.1 hw
         rw [Polynomial.mem_degreeLT] at hP
-        have hw_eq : w = ∑ k : Fin 2, P.coeff k.1 • gen (j, k) := by
+        have hw_eq : w = ∑ k : Fin 2, P.coeff k.val • gen (j, k) := by
           ext a
-          have hP_eval : P.eval (a ^ 2 ^ j.1) =
-              ∑ k ∈ Finset.range 2, P.coeff k * (a ^ 2 ^ j.1) ^ k := by
+          have hP_eval : P.eval (a ^ 2 ^ j.val) =
+              ∑ k ∈ Finset.range 2, P.coeff k * (a ^ 2 ^ j.val) ^ k := by
             by_cases hP0 : P = 0
             · subst hP0; simp
             · exact Polynomial.eval_eq_sum_range'
@@ -1096,7 +1102,7 @@ theorem finrank_binaryGoppa_gf8_witness :
         have hc₀ : c k₀ ≠ 0 := (Finset.mem_filter.1 hk₀).2
         let d := (ePoly k₀).natDegree
         have hcoeff0 : (∑ k : Fin 6, c k • ePoly k).coeff d = 0 := by
-          have h0 : (∑ k : Fin 6, c k • (⟨ePoly k, heLT k⟩ : Polynomial.degreeLT E 8)).1 = 0 :=
+          have h0 : (∑ k : Fin 6, c k • (⟨ePoly k, heLT k⟩ : Polynomial.degreeLT E 8)).val = 0 :=
             congrArg Subtype.val hc
           simpa using congrArg (fun p : E[X] ↦ p.coeff d) h0
         change (Polynomial.lcoeff E d) (∑ k : Fin 6, c k • ePoly k) = 0 at hcoeff0
@@ -1141,23 +1147,23 @@ theorem finrank_binaryGoppa_gf8_witness :
             LinearCode.extendScalars E C.euclideanDual := by
         rw [hdecomp]
         have hmem_grs : ∀ (j : Fin 3) (Q : E[X]), Q ∈ Polynomial.degreeLT E 2 →
-            (fun a : E ↦ (goppaUnit id Γ gf8_goppaPoly_ne_zero a : E) ^ 2 ^ j.1 *
-              Q.eval (a ^ 2 ^ j.1)) ∈
+            (fun a : E ↦ (goppaUnit id Γ gf8_goppaPoly_ne_zero a : E) ^ 2 ^ j.val *
+              Q.eval (a ^ 2 ^ j.val)) ∈
             ⨆ i : Fin 3,
-              grsCode (fun a : E ↦ a ^ 2 ^ i.1)
-                (fun a : E ↦ goppaUnit id Γ gf8_goppaPoly_ne_zero a ^ 2 ^ i.1) 2 := by
+              grsCode (fun a : E ↦ a ^ 2 ^ i.val)
+                (fun a : E ↦ goppaUnit id Γ gf8_goppaPoly_ne_zero a ^ 2 ^ i.val) 2 := by
           intro j Q hQ
           exact le_iSup (fun i : Fin 3 ↦
-            grsCode (fun a : E ↦ a ^ 2 ^ i.1)
-              (fun a : E ↦ goppaUnit id Γ gf8_goppaPoly_ne_zero a ^ 2 ^ i.1) 2) j
+            grsCode (fun a : E ↦ a ^ 2 ^ i.val)
+              (fun a : E ↦ goppaUnit id Γ gf8_goppaPoly_ne_zero a ^ 2 ^ i.val) 2) j
             (mem_grsCode.2 ⟨Q, hQ, fun _ ↦ rfl⟩)
         have h2 : (2 : E) = 0 := CharP.cast_eq_zero E 2
         have hadd_self : ∀ z : E, z + z = 0 := fun z ↦ by
           calc z + z = (2 : E) * z := by ring
             _ = 0 := by rw [h2, zero_mul]
         let target := ⨆ i : Fin 3,
-          grsCode (fun a : E ↦ a ^ 2 ^ i.1)
-            (fun a : E ↦ goppaUnit id Γ gf8_goppaPoly_ne_zero a ^ 2 ^ i.1) 2
+          grsCode (fun a : E ↦ a ^ 2 ^ i.val)
+            (fun a : E ↦ goppaUnit id Γ gf8_goppaPoly_ne_zero a ^ 2 ^ i.val) 2
         have hw0 : (fun a : E ↦ (v a : E) * 1) ∈ target := by
           simpa [target, hv_val, Γ] using hmem_grs ⟨2, by decide⟩ 1
             (Polynomial.mem_degreeLT.2 (by simp))
@@ -1297,16 +1303,16 @@ theorem finrank_binaryGoppa_gf8_witness :
           simp [grsEvalLinearMap_apply]
         rw [h_eq]
         have htarget : target = ⨆ i : Fin (Module.finrank (ZMod 2) E),
-            grsCode (fun a : E ↦ a ^ 2 ^ i.1)
-              (fun a : E ↦ goppaUnit id Γ gf8_goppaPoly_ne_zero a ^ 2 ^ i.1) 2 := by
+            grsCode (fun a : E ↦ a ^ 2 ^ i.val)
+              (fun a : E ↦ goppaUnit id Γ gf8_goppaPoly_ne_zero a ^ 2 ^ i.val) 2 := by
           refine le_antisymm (iSup_le fun i ↦ ?_) (iSup_le fun i ↦ ?_)
           · exact le_iSup (fun j : Fin (Module.finrank (ZMod 2) E) ↦
-              grsCode (fun a : E ↦ a ^ 2 ^ j.1)
-                (fun a : E ↦ goppaUnit id Γ gf8_goppaPoly_ne_zero a ^ 2 ^ j.1) 2)
+              grsCode (fun a : E ↦ a ^ 2 ^ j.val)
+                (fun a : E ↦ goppaUnit id Γ gf8_goppaPoly_ne_zero a ^ 2 ^ j.val) 2)
               (Fin.cast hm.symm i)
           · exact le_iSup (fun j : Fin 3 ↦
-              grsCode (fun a : E ↦ a ^ 2 ^ j.1)
-                (fun a : E ↦ goppaUnit id Γ gf8_goppaPoly_ne_zero a ^ 2 ^ j.1) 2)
+              grsCode (fun a : E ↦ a ^ 2 ^ j.val)
+                (fun a : E ↦ goppaUnit id Γ gf8_goppaPoly_ne_zero a ^ 2 ^ j.val) 2)
               (Fin.cast hm i)
         exact htarget ▸ hmem_target k
       have hspan_le : Submodule.span E

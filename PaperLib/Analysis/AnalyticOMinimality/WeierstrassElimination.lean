@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Analysis.AnalyticOMinimality.MonicRootTerm
-import TauCeti.Analysis.Analytic.Uniqueness
+import TauCeti.Analysis.Analytic.SingularDirection
 import TauCeti.Analysis.Analytic.Complexification.Weierstrass
 import TauCeti.Geometry.RealAlgebraic.CAD.Existence
 
@@ -393,21 +393,6 @@ private noncomputable def liftAppendCLE (m k : ℕ)
           _ ≤ max 1 ‖(E : ((Fin k → ℝ) × ℝ) →L[ℝ] (Fin (k + 1) → ℝ))‖ * ‖p‖ :=
               mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg p))
 
-private lemma isSemialgebraic_iInter_fin {p n : ℕ} {S : Fin n → Set (Fin p → ℝ)}
-    (hS : ∀ i, TauCeti.IsSemialgebraic (S i)) : TauCeti.IsSemialgebraic (⋂ i, S i) := by
-  induction n with
-  | zero =>
-    have huniv : (⋂ i : Fin 0, S i) =
-        {x : Fin p → ℝ | MvPolynomial.eval x (0 : MvPolynomial (Fin p) ℝ) = 0} := by
-      ext x; simp
-    rw [huniv]
-    exact TauCeti.isSemialgebraic_eval_eq_zero (0 : MvPolynomial (Fin p) ℝ)
-  | succ n ih =>
-    have hsplit : (⋂ i : Fin (n + 1), S i) = S 0 ∩ ⋂ i : Fin n, S i.succ := by
-      ext x; simp only [Set.mem_iInter, Set.mem_inter_iff, Fin.forall_fin_succ]
-    rw [hsplit]
-    exact (hS 0).inter (ih fun i ↦ hS i.succ)
-
 private lemma weierstrass_semiSet_properties {d s k : ℕ} (ρt t₀ : ℝ)
     (E : ((Fin k → ℝ) × ℝ) ≃L[ℝ] (Fin (k + 1) → ℝ))
     (ay by_ : Fin (k + 1) → ℝ) :
@@ -488,8 +473,8 @@ private lemma weierstrass_semiSet_properties {d s k : ℕ} (ρt t₀ : ℝ)
     refine (((TauCeti.isSemialgebraic_eval_eq_zero polyMonic).inter
       ((TauCeti.isSemialgebraic_eval_nonneg _).inter
         (TauCeti.isSemialgebraic_eval_nonneg _))).inter
-      (isSemialgebraic_iInter_fin fun j ↦ TauCeti.isSemialgebraic_eval_pos (polyRem j))).inter
-      (isSemialgebraic_iInter_fin fun i ↦
+      (TauCeti.IsSemialgebraic.iInter fun j ↦ TauCeti.isSemialgebraic_eval_pos (polyRem j))).inter
+      (TauCeti.IsSemialgebraic.iInter fun i ↦
         (TauCeti.isSemialgebraic_eval_nonneg _).inter (TauCeti.isSemialgebraic_eval_nonneg _))
   · intro wt
     let P : ℝ[X] := TauCeti.Polynomial.monicOfCoeff (fun a : Fin d ↦ wt (Fin.castAdd (s * d + k) a))

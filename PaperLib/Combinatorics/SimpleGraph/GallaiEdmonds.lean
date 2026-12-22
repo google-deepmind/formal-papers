@@ -408,21 +408,21 @@ private lemma inducedComps_props [DecidableEq W] (H : SimpleGraph W) (D : Finset
     have huK : u ∈ compOf H D u := mem_compOf.mpr ⟨huD, huD, huD, Reachable.refl _⟩
     have : Nonempty (compOf H D u : Set W) := ⟨⟨u, huK⟩⟩
     refine ⟨⟨u, huK⟩, fun v hv ↦ (mem_compOf.mp hv).1, Connected.mk fun x y ↦ ?_⟩
-    obtain ⟨_, huD', _, hux⟩ := mem_compOf.mp x.2
-    obtain ⟨_, _, _, huy⟩ := mem_compOf.mp y.2; obtain ⟨p⟩ := hux.symm.trans huy
+    obtain ⟨_, huD', _, hux⟩ := mem_compOf.mp x.property
+    obtain ⟨_, _, _, huy⟩ := mem_compOf.mp y.property; obtain ⟨p⟩ := hux.symm.trans huy
     have hlift : ∀ {a b : (D : Set W)} (q : (H.induce (D : Set W)).Walk a b)
-        (ha : a.1 ∈ compOf H D u) (hb : b.1 ∈ compOf H D u),
-        (H.induce (compOf H D u : Set W)).Reachable ⟨a.1, ha⟩ ⟨b.1, hb⟩ := by
+        (ha : a.val ∈ compOf H D u) (hb : b.val ∈ compOf H D u),
+        (H.induce (compOf H D u : Set W)).Reachable ⟨a.val, ha⟩ ⟨b.val, hb⟩ := by
       intro a b q; induction q with
       | nil => intro ha _; exact Reachable.refl _
       | @cons a b c hab q ih =>
         intro ha hc
-        have hb : b.1 ∈ compOf H D u := by
+        have hb : b.val ∈ compOf H D u := by
           obtain ⟨_, _, _, hua⟩ := mem_compOf.mp ha
-          exact mem_compOf.mpr ⟨b.2, huD', b.2, hua.trans (Adj.reachable hab)⟩
+          exact mem_compOf.mpr ⟨b.property, huD', b.property, hua.trans (Adj.reachable hab)⟩
         exact (Adj.reachable (show (H.induce (compOf H D u : Set W)).Adj
-          ⟨a.1, ha⟩ ⟨b.1, hb⟩ from hab)).trans (ih hb hc)
-    exact hlift p x.2 y.2
+          ⟨a.val, ha⟩ ⟨b.val, hb⟩ from hab)).trans (ih hb hc)
+    exact hlift p x.property y.property
   refine ⟨hbasic, fun K hK u hu v hv hadj ↦ ?_, fun K₁ hK₁ K₂ hK₂ hne ↦ ?_, ?_⟩
   · obtain ⟨r, hrD, rfl⟩ := mem_inducedComps.mp hK
     obtain ⟨_, _, _, hru⟩ := mem_compOf.mp hu
@@ -557,7 +557,7 @@ private lemma card_eq_maxMatchedOn_add_one {H : SimpleGraph W} {K : Finset W}
   refine le_antisymm ?_ hle1; by_contra hgt; push Not at hgt
   have hP : ∃ d : ℕ, ∃ (m : W → Option W) (u v : (K : Set W)),
       H.IsMatchOn K m ∧ matchedOn K m = H.maxMatchedOn K ∧ u ≠ v ∧
-      m u.1 = none ∧ m v.1 = none ∧ (H.induce (K : Set W)).dist u v = d := by
+      m u.val = none ∧ m v.val = none ∧ (H.induce (K : Set W)).dist u v = d := by
     have hunm : 1 < unmatchedOn K m₀ := by have := matchedOn_add_unmatchedOn K m₀; omega
     obtain ⟨u, hu, v, hv, huv⟩ := one_lt_card.mp hunm
     obtain ⟨huK, hmu⟩ := mem_filter.mp hu; obtain ⟨hvK, hmv⟩ := mem_filter.mp hv
@@ -566,8 +566,10 @@ private lemma card_eq_maxMatchedOn_add_one {H : SimpleGraph W} {K : Finset W}
   let d := Nat.find hP
   obtain ⟨m₁, u, v, hm₁, hm₁max, huv, hmu, hmv, hdist⟩ := Nat.find_spec hP
   have hnuv : ¬ (H.induce (K : Set W)).Adj u v := fun hadj ↦ by
-    have hle := matchedOn_le_maxMatchedOn (isMatchOn_addEdgeOn hm₁ u.2 v.2 hadj hmu hmv)
-    rw [matchedOn_addEdgeOn u.2 v.2 (fun h ↦ huv (Subtype.ext h)) hmu hmv] at hle; omega
+    have hle :=
+      matchedOn_le_maxMatchedOn (isMatchOn_addEdgeOn hm₁ u.property v.property hadj hmu hmv)
+    rw [matchedOn_addEdgeOn u.property v.property (fun h ↦
+      huv (Subtype.ext h)) hmu hmv] at hle; omega
   have hd_gt1 : 1 < d := by
     change 1 < Nat.find hP; rw [← hdist]; exact hconn.one_lt_dist_of_ne_of_not_adj huv hnuv
   obtain ⟨p, hp⟩ := hconn.exists_walk_length_eq_dist u v
@@ -577,22 +579,25 @@ private lemma card_eq_maxMatchedOn_add_one {H : SimpleGraph W} {K : Finset W}
     have hdwv_le : (H.induce (K : Set W)).dist w v ≤ d - 1 := by
       have : q.length = d - 1 := by simp only [Walk.length_cons] at hp; omega
       exact ((H.induce (K : Set W)).dist_le q).trans_eq this
-    have hmw : (m₁ w.1).isSome := by_contra fun hn ↦ by
+    have hmw : (m₁ w.val).isSome := by_contra fun hn ↦ by
       have hmwn := Option.not_isSome_iff_eq_none.mp hn
-      have hle := matchedOn_le_maxMatchedOn (isMatchOn_addEdgeOn hm₁ u.2 w.2 huw hmu hmwn)
-      rw [matchedOn_addEdgeOn u.2 w.2 (fun h ↦ huw.ne (Subtype.ext h)) hmu hmwn] at hle; omega
+      have hle :=
+        matchedOn_le_maxMatchedOn (isMatchOn_addEdgeOn hm₁ u.property w.property huw hmu hmwn)
+      rw [matchedOn_addEdgeOn u.property w.property (fun h ↦
+        huw.ne (Subtype.ext h)) hmu hmwn] at hle; omega
     have hwv : w ≠ v := fun h ↦ by rw [h, hmv] at hmw; simp at hmw
-    obtain ⟨m₂, hm₂, hm₂max, hm₂w⟩ := hfc w.1 w.2
+    obtain ⟨m₂, hm₂, hm₂max, hm₂w⟩ := hfc w.val w.property
     obtain ⟨z, _, m₁', _, hm₁', hm₁'c, hm₁'w, hpres, _, _, _⟩ :=
-      exists_altSwap_of_isMaxMatchOn hm₁ hm₂ hm₂max w.2 hm₂w
-    by_cases hzv : z = v.1
-    · have hm₁'u := hpres u.1 (fun h ↦ huv (Subtype.ext (h.trans hzv))) hmu
-      have hle := matchedOn_le_maxMatchedOn (isMatchOn_addEdgeOn hm₁' u.2 w.2 huw hm₁'u hm₁'w)
-      have hne_uw : u.1 ≠ w.1 := fun h ↦ huw.ne (Subtype.ext h)
-      rw [matchedOn_addEdgeOn u.2 w.2 hne_uw hm₁'u hm₁'w] at hle; omega
+      exists_altSwap_of_isMaxMatchOn hm₁ hm₂ hm₂max w.property hm₂w
+    by_cases hzv : z = v.val
+    · have hm₁'u := hpres u.val (fun h ↦ huv (Subtype.ext (h.trans hzv))) hmu
+      have hle :=
+        matchedOn_le_maxMatchedOn (isMatchOn_addEdgeOn hm₁' u.property w.property huw hm₁'u hm₁'w)
+      have hne_uw : u.val ≠ w.val := fun h ↦ huw.ne (Subtype.ext h)
+      rw [matchedOn_addEdgeOn u.property w.property hne_uw hm₁'u hm₁'w] at hle; omega
     · exact Nat.find_min hP (by omega : (H.induce (K : Set W)).dist w v < d)
         ⟨m₁', w, v, hm₁', hm₁'c.trans hm₁max, hwv, hm₁'w,
-          hpres v.1 (Ne.symm hzv) hmv, rfl⟩
+          hpres v.val (Ne.symm hzv) hmv, rfl⟩
 
 /-- Lovász's stability lemma: deleting `a ∈ H.gallaiEdmondsA S` drops `maxMatchedOn` by `2`
 and preserves `gallaiEdmondsD`. -/

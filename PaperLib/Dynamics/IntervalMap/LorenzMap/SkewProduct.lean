@@ -55,6 +55,12 @@ $X \times Y$ with uniform fiber contraction along invariant subsets $S \times K$
 - `PaperLib.Dynamics.affineSkewFiber`, `PaperLib.Dynamics.lipschitzWith_affineSkewFiber`,
   `PaperLib.Dynamics.mapsTo_Icc_neg_one_one_affineSkewFiber`: affine real fiber family and
   contraction/invariance criteria on `ℝ`.
+
+## References
+
+* Nikita V. Barabash, Daria A. Bakalina, Vladimir N. Belykh, *Analytically tractable
+  reconstruction of singular hyperbolic and quasi-strange attractors of Lorenz-type systems*,
+  arXiv:2505.08770 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -164,10 +170,10 @@ theorem minimalPeriod_skewProd_eq {f : X → X} {g : X → Y → Y} {S : Set X} 
     (hper : IsPeriodicPt (skewProd f g) (minimalPeriod f x₀) (x₀, y₀)) :
     minimalPeriod (skewProd f g) (x₀, y₀) = minimalPeriod f x₀ := by
   let p : ↥(S ×ˢ K) := ⟨(x₀, y₀), hx₀, hy₀⟩
-  have hp_per : IsPeriodicPt (skewProd f g) (minimalPeriod f p.1.1) p.1 := hper
+  have hp_per : IsPeriodicPt (skewProd f g) (minimalPeriod f p.val.1) p.val := hper
   exact le_antisymm (hp_per.minimalPeriod_le hpos)
     (Nat.le_of_dvd (hp_per.minimalPeriod_pos hpos)
-      (minimalPeriod_fst_dvd_minimalPeriod_skewProd f g p.1))
+      (minimalPeriod_fst_dvd_minimalPeriod_skewProd f g p.val))
 
 end Carrier
 
@@ -374,7 +380,7 @@ theorem tendsto_iterate_mul_skewProd_of_isPeriodicPt {f : X → X} {g : X → Y 
     let ySeq : ℕ → Y := fun k ↦ ((skewProd f g)^[k * n] (x, y)).2
     have hxSeq : ∀ k, xSeq k ∈ S := fun k ↦ hf.iterate (k * n) hx
     have hySeq : ∀ k, ySeq k ∈ K := fun k ↦ mapsTo_iterate_skewProd_snd hf hgK hx (k * n) hy
-    have hy₀_eq : ((skewProd f g)^[n] p₀.1).2 = p₀.1.2 := congrArg Prod.snd hper.eq
+    have hy₀_eq : ((skewProd f g)^[n] p₀.val).2 = p₀.val.2 := congrArg Prod.snd hper.eq
     have hstep : ∀ k, (skewProd f g)^[(k + 1) * n] (x, y) =
         (skewProd f g)^[n] (xSeq k, ySeq k) := by
       intro k
@@ -383,11 +389,11 @@ theorem tendsto_iterate_mul_skewProd_of_isPeriodicPt {f : X → X} {g : X → Y 
         Prod.ext (iterate_skewProd_fst f g (k * n) (x, y)) rfl
       rw [hpair]
     let δ : ℕ → ℝ := fun k ↦
-      dist (((skewProd f g)^[n] (xSeq k, p₀.1.2)).2) (((skewProd f g)^[n] p₀.1).2)
-    have hbase_nhdsWithin : Tendsto xSeq atTop (𝓝[S] p₀.1.1) :=
+      dist (((skewProd f g)^[n] (xSeq k, p₀.val.2)).2) (((skewProd f g)^[n] p₀.val).2)
+    have hbase_nhdsWithin : Tendsto xSeq atTop (𝓝[S] p₀.val.1) :=
       tendsto_nhdsWithin_iff.mpr ⟨hbase, Eventually.of_forall hxSeq⟩
-    have hcont' : Tendsto (fun z ↦ ((skewProd f g)^[n] (z, p₀.1.2)).2) (𝓝[S] p₀.1.1)
-        (𝓝 (((skewProd f g)^[n] p₀.1).2)) := by
+    have hcont' : Tendsto (fun z ↦ ((skewProd f g)^[n] (z, p₀.val.2)).2) (𝓝[S] p₀.val.1)
+        (𝓝 (((skewProd f g)^[n] p₀.val).2)) := by
       simpa only [hy₀_eq] using hcont
     have hδ : Tendsto δ atTop (𝓝 0) :=
       tendsto_iff_dist_tendsto_zero.mp (hcont'.comp hbase_nhdsWithin)
@@ -395,20 +401,20 @@ theorem tendsto_iterate_mul_skewProd_of_isPeriodicPt {f : X → X} {g : X → Y 
     have hρ₁ : ((q : ℝ) ^ n) < 1 := by
       exact_mod_cast pow_lt_one_of_lt_one hq_nn hn
     have hρ₀ : 0 ≤ (q : ℝ) ^ n := pow_nonneg (NNReal.coe_nonneg q) n
-    have hrec : ∀ k, dist (ySeq (k + 1)) p₀.1.2 ≤ (q : ℝ) ^ n * dist (ySeq k) p₀.1.2 + δ k := by
+    have hrec : ∀ k, dist (ySeq (k + 1)) p₀.val.2 ≤ (q : ℝ) ^ n * dist (ySeq k) p₀.val.2 + δ k := by
       intro k
       have hy_next : ySeq (k + 1) = ((skewProd f g)^[n] (xSeq k, ySeq k)).2 :=
         congrArg Prod.snd (hstep k)
       rw [hy_next]
       calc
-        dist (((skewProd f g)^[n] (xSeq k, ySeq k)).2) p₀.1.2
+        dist (((skewProd f g)^[n] (xSeq k, ySeq k)).2) p₀.val.2
           = dist (((skewProd f g)^[n] (xSeq k, ySeq k)).2)
-              (((skewProd f g)^[n] p₀.1).2) := by rw [hy₀_eq]
+              (((skewProd f g)^[n] p₀.val).2) := by rw [hy₀_eq]
         _ ≤ dist (((skewProd f g)^[n] (xSeq k, ySeq k)).2)
-              (((skewProd f g)^[n] (xSeq k, p₀.1.2)).2) + δ k := dist_triangle _ _ _
-        _ ≤ (q : ℝ) ^ n * dist (ySeq k) p₀.1.2 + δ k := by
+              (((skewProd f g)^[n] (xSeq k, p₀.val.2)).2) + δ k := dist_triangle _ _ _
+        _ ≤ (q : ℝ) ^ n * dist (ySeq k) p₀.val.2 + δ k := by
           gcongr
-          exact dist_iterate_skewProd_snd_le hf hgK hgL (hxSeq k) (hySeq k) p₀.2.2 n
+          exact dist_iterate_skewProd_snd_le hf hgK hgL (hxSeq k) (hySeq k) p₀.property.2 n
     exact tendsto_iff_dist_tendsto_zero.mpr
       (tendsto_zero_of_nonneg_le_mul_add (fun _ ↦ dist_nonneg) hρ₀ hρ₁ hrec hδ)
 

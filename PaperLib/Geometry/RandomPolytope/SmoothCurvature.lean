@@ -48,6 +48,12 @@ curvature, and the Dümbgen–Walther deterministic `δ`-net quadratic Hausdorff
   `ConvexBody.isC3Plus_closedBall_zero_one_fin_two`,
   `ConvexBody.gaussKroneckerCurvature_closedBall_zero_one_fin_two`,
   `ConvexBody.not_isC3Plus_unitSquareEuclideanFinTwo`.
+
+## References
+
+* Joscha Prochno, Carsten Schütt, Mathias Sonnleitner, Elisabeth M. Werner, *Random
+  approximation of convex bodies in Hausdorff metric*, arXiv:2404.02870 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -287,10 +293,11 @@ theorem IsC2Plus.exists_add_closedBall_eq {K : ConvexBody E} (hK : K.IsC2Plus)
         rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hv_pos.le),
           inv_mul_cancel₀ hv_pos.ne']
       have huw : ⟪(u : E), w⟫ = 0 := by
-        rw [real_inner_smul_right, Submodule.mem_orthogonal_singleton_iff_inner_right.mp v.2,
+        rw [real_inner_smul_right, Submodule.mem_orthogonal_singleton_iff_inner_right.mp v.property,
           mul_zero]
-      have hmin : φ p₀ ≤ φ (u.1, w) := isMinOn_iff.mp hp₀_min (u.1, w) ⟨⟨u.2, hw_sph⟩, huw⟩
-      have hscale : φ (u.1, w) * ‖(v : E)‖ ^ 2 =
+      have hmin : φ p₀ ≤ φ (u.val, w) :=
+          isMinOn_iff.mp hp₀_min (u.val, w) ⟨⟨u.property, hw_sph⟩, huw⟩
+      have hscale : φ (u.val, w) * ‖(v : E)‖ ^ 2 =
           ⟪fderiv ℝ (gradient K.innerSupportFun) (u : E) (v : E), (v : E)⟫ := by
         dsimp only [φ, w]; rw [map_smul, real_inner_smul_left, real_inner_smul_right]
         field_simp [hv_pos.ne']
@@ -334,14 +341,13 @@ theorem IsC2Plus.euclideanHausdorffMeasure_frontier_pos_and_lt_top [MeasurableSp
   obtain ⟨z₀, hz₀⟩ := hK.nonempty_interior hdim
   obtain ⟨r, hr, hball_sub⟩ := Metric.isOpen_iff.mp isOpen_interior z₀ hz₀
   obtain ⟨M, -, hsub_ball⟩ := K.isBounded.subset_ball_lt 0 z₀
-  refine ⟨?_, (K.convex.euclideanHausdorffMeasure_frontier_le_of_subset (convex_ball z₀ M)
-    ⟨z₀, hz₀⟩ isBounded_ball hsub_ball).trans_lt
-      ((convex_ball z₀ M).euclideanHausdorffMeasure_frontier_lt_top_of_isOpen isOpen_ball
-        isBounded_ball)⟩
+  refine ⟨?_, (K.convex.euclideanHausdorffMeasure_frontier_le hsub_ball isBounded_ball
+    (Module.finrank ℝ E - 1)).trans_lt
+      ((convex_ball z₀ M).euclideanHausdorffMeasure_frontier_lt_top isBounded_ball)⟩
   refine lt_of_lt_of_le ?_
-    ((convex_ball z₀ r).euclideanHausdorffMeasure_frontier_le_of_isOpen_of_subset
-      isOpen_ball K.convex K.isBounded (hball_sub.trans interior_subset))
-  rw [← (convex_ball z₀ r).perimeter_eq_euclideanHausdorffMeasure_frontier isOpen_ball,
+    ((convex_ball z₀ r).euclideanHausdorffMeasure_frontier_le (hball_sub.trans interior_subset)
+      K.isBounded (Module.finrank ℝ E - 1))
+  rw [← (convex_ball z₀ r).perimeter_eq_euclideanHausdorffMeasure_frontier_of_isOpen isOpen_ball,
     TauCeti.perimeter_ball hr, pos_iff_ne_zero]
   exact mul_ne_zero (mul_ne_zero (Nat.cast_ne_zero.mpr (by omega))
     (ENNReal.ofReal_pos.mpr (pow_pos hr _)).ne') (measure_ball_pos volume (0 : E) one_pos).ne'
@@ -465,18 +471,18 @@ noncomputable def IsC2Plus.homeomorphSphereFrontier {K : ConvexBody E} (hK : K.I
   toFun u := ⟨gradient K.innerSupportFun (u : E),
     hK.mem_frontier_gradient (norm_eq_of_mem_sphere u)⟩
   invFun x := ⟨K.outerNormal (hK.isSmooth hdim) (x : E),
-    mem_sphere_zero_iff_norm.mpr (K.norm_outerNormal (hK.isSmooth hdim) x.2)⟩
+    mem_sphere_zero_iff_norm.mpr (K.norm_outerNormal (hK.isSmooth hdim) x.property)⟩
   left_inv u := Subtype.ext (hK.outerNormal_gradient hdim (norm_eq_of_mem_sphere u))
-  right_inv x := Subtype.ext (hK.gradient_outerNormal hdim x.2)
+  right_inv x := Subtype.ext (hK.gradient_outerNormal hdim x.property)
   continuous_toFun := by
     have hcont : ContinuousOn (gradient K.innerSupportFun) ({0}ᶜ : Set E) := fun _ hu ↦
       (((isC2Plus_iff.mp hK).1.contDiffAt
         (isClosed_singleton.isOpen_compl.mem_nhds hu)).gradient_right
           (m := 1) le_rfl).continuousAt.continuousWithinAt
     exact Continuous.subtype_mk ((hcont.mono fun u hu ↦ sphere_val_ne_zero' ⟨u, hu⟩).comp_continuous
-      continuous_subtype_val fun u ↦ u.2) _
+      continuous_subtypeVal fun u ↦ u.property) _
   continuous_invFun := Continuous.subtype_mk ((K.continuousOn_outerNormal
-    (hK.isSmooth hdim)).comp_continuous continuous_subtype_val fun x ↦ x.2) _
+    (hK.isSmooth hdim)).comp_continuous continuous_subtypeVal fun x ↦ x.property) _
 
 /-- Definitional unfolding of `ConvexBody.IsC2Plus.homeomorphSphereFrontier`. -/
 theorem IsC2Plus.homeomorphSphereFrontier_def {K : ConvexBody E} (hK : K.IsC2Plus)
@@ -625,7 +631,7 @@ theorem IsC2Plus.exists_frontier_lower_ahlfors [MeasurableSpace E] [BorelSpace E
   have hsurj : Metric.closedBall (0 : H) ρ ⊆
       π '' (frontier (K : Set E) ∩ Metric.closedBall x r) := fun v hv ↦ by
     have hv_norm : ‖(v : E)‖ ≤ ρ := by simpa [mem_closedBall_zero_iff] using hv
-    have hvu : ⟪(v : E), u⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp v.2
+    have hvu : ⟪(v : E), u⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp v.property
     have hvn_sq : ‖(v : E)‖ ^ 2 ≤ (3 / 4 : ℝ) * r ^ 2 := by
       refine (pow_le_pow_left₀ (norm_nonneg _) hv_norm 2).trans_eq ?_
       dsimp only [ρ]; rw [mul_pow, div_pow, Real.sq_sqrt (by norm_num)]; ring
@@ -669,7 +675,7 @@ theorem IsC2Plus.exists_frontier_lower_ahlfors [MeasurableSpace E] [BorelSpace E
     refine ⟨γ t₀, ⟨hq_fr, hq_ball⟩, Subtype.ext ?_⟩
     change H.starProjection (γ t₀ - x) = (v : E)
     rw [show γ t₀ - x = (v : E) + t₀ • u by dsimp only [γ]; abel, map_add, map_smul,
-      H.starProjection_eq_self_iff.mpr v.2, H.starProjection_apply_eq_zero_iff.mpr
+      H.starProjection_eq_self_iff.mpr v.property, H.starProjection_apply_eq_zero_iff.mpr
         (Submodule.le_orthogonal_orthogonal (ℝ ∙ u) (Submodule.mem_span_singleton_self u)),
       smul_zero, add_zero]
   have hmeas_lip : μHE[k] (π '' (frontier (K : Set E) ∩ Metric.closedBall x r)) ≤
@@ -698,15 +704,15 @@ private lemma det_tangentialHessian_eq_det_ambient {h : E → ℝ}
   have hconj : (e : _ →ₗ[ℝ] E) ∘ₗ P ∘ₗ (e.symm : E →ₗ[ℝ] _) = A.toLinearMap :=
     LinearMap.ext fun x ↦ by
       obtain ⟨p, rfl⟩ := e.surjective x
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, e.symm_apply_apply]
-      obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp p.1.2
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, e.symm_apply_apply]
+      obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp p.1.property
       have hp1 : A (p.1 : E) = (p.1 : E) := by
         rw [← hc, map_smul]; congr 1; dsimp only [A]
         rw [add_apply, fderiv_gradient_self hh_diff hh_hom hu_ne, zero_add,
           smulRight_apply, innerSL_apply_apply, real_inner_self_eq_norm_sq, hu, one_pow, one_smul]
       have hp2 : A (p.2 : E) = ((tangentialHessian h u p.2 : (ℝ ∙ u)ᗮ) : E) := by
         dsimp only [A]; rw [add_apply, smulRight_apply, innerSL_apply_apply,
-          Submodule.mem_orthogonal_singleton_iff_inner_right.mp p.2.2, zero_smul, add_zero,
+          Submodule.mem_orthogonal_singleton_iff_inner_right.mp p.2.property, zero_smul, add_zero,
           coe_tangentialHessian_eq hh_diff hh_hom hu_ne p.2]
       change (p.1 : E) + ((tangentialHessian h u p.2 : (ℝ ∙ u)ᗮ) : E) = A ((p.1 : E) + (p.2 : E))
       rw [map_add, hp1, hp2]
@@ -724,9 +730,9 @@ theorem IsC2Plus.continuousOn_gaussKroneckerCurvature {K : ConvexBody E} (hK : K
   let F : E → ℝ := fun u ↦
     (fderiv ℝ (gradient K.innerSupportFun) u + (innerSL ℝ u).smulRight u).det
   have hproj_cont : Continuous (fun u : E ↦ (innerSL ℝ u).smulRight u) :=
-    (((ContinuousLinearMap.smulRightL ℝ E E).continuous.comp
+    (((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E).continuous.comp
       (innerSL ℝ (E := E)).continuous).clm_apply continuous_id :
-        Continuous fun u : E ↦ ContinuousLinearMap.smulRightL ℝ E E (innerSL ℝ u) u)
+        Continuous fun u : E ↦ ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E (innerSL ℝ u) u)
   have hF_cont : ContinuousOn F (Metric.sphere (0 : E) 1) :=
     ContinuousLinearMap.continuous_det.comp_continuousOn
       (((continuousOn_fderiv_gradient_two hKdiff).mono fun u hu ↦

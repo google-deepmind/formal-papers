@@ -12,7 +12,8 @@ public import TauCeti.Analysis.Matrix.Frobenius
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.RingTheory.Artinian.Module
-import TauCeti.RingTheory.Semisimple.Star
+import TauCeti.RingTheory.Semisimple.Star.Basic
+import TauCeti.RingTheory.Semisimple.Star.Isotypic
 
 /-!
 # Very Proper Star-Algebras, Nonnegative Cones, Loewner Order, and Adjoint Inner Products
@@ -156,7 +157,7 @@ theorem isVeryProperStar_iff_finset (R : Type*) [AddCommMonoid R] [Mul R] [Star 
   have hsum : ∑ k ∈ Finset.range n, star (f k) * f k = 0 := by
     rw [← ha, ← Fin.sum_univ_eq_sum_range (fun k ↦ star (f k) * f k) n]
     exact Finset.sum_congr rfl fun k _ ↦ by simp [f, k.isLt]
-  simpa [f, i.2] using h (Finset.range n) f hsum i.1 (Finset.mem_range.mpr i.2)
+  simpa [f, i.isLt] using h (Finset.range n) f hsum i.val (Finset.mem_range.mpr i.isLt)
 
 /-- Every very proper $*$-structure is proper (`IsProperStar`). -/
 theorem IsVeryProperStar.toIsProperStar (R : Type*) [AddCommMonoid R] [Mul R] [Star R]

@@ -411,7 +411,7 @@ theorem congr_map {M' : Type v} [AddCommGroup M'] [Module R M']
   congr 2; ext z; simp only [Function.comp_apply]
   induction z using TensorProduct.inductionOn with
   | tmul a m => simp
-  | add x y hx hy => simp only [map_add, LinearEquiv.coe_coe] at hx hy ⊢; rw [hx, hy]
+  | add x y hx hy => simp only [map_add, LinearEquiv.coe_toLinearMap] at hx hy ⊢; rw [hx, hy]
 
 /-- Surjective pullback along `π : M' →ₗ[R] M` identifies `G(k, M; R)` bijectively with the
 subtype of points `N' ∈ G(k, M'; R)` containing `LinearMap.ker π`, with inverse `N' ↦ N'.map π`. -/
@@ -422,21 +422,21 @@ noncomputable def comapEquivOfSurjective {M' : Type*} [AddCommGroup M'] [Module 
     rw [toSubmodule_comapOfSurjective, Submodule.mem_comap, LinearMap.mem_ker.mp hx]
     exact N.toSubmodule.zero_mem⟩
   invFun N' :=
-    have hcomap : (N'.1.toSubmodule.map π).comap π = N'.1.toSubmodule := by
-      rw [Submodule.comap_map_eq, sup_eq_left.mpr N'.2]
-    have eqv : (M' ⧸ N'.1.toSubmodule) ≃ₗ[R] (M ⧸ N'.1.toSubmodule.map π) :=
+    have hcomap : (N'.val.toSubmodule.map π).comap π = N'.val.toSubmodule := by
+      rw [Submodule.comap_map_eq, sup_eq_left.mpr N'.property]
+    have eqv : (M' ⧸ N'.val.toSubmodule) ≃ₗ[R] (M ⧸ N'.val.toSubmodule.map π) :=
       (Submodule.quotEquivOfEq _ _ (by rw [LinearMap.ker_comp, Submodule.ker_mkQ, hcomap])).trans
-        (((N'.1.toSubmodule.map π).mkQ ∘ₗ π).quotKerEquivOfSurjective
-          ((N'.1.toSubmodule.map π).mkQ_surjective.comp hπ))
-    { toSubmodule := N'.1.toSubmodule.map π
+        (((N'.val.toSubmodule.map π).mkQ ∘ₗ π).quotKerEquivOfSurjective
+          ((N'.val.toSubmodule.map π).mkQ_surjective.comp hπ))
+    { toSubmodule := N'.val.toSubmodule.map π
       finite_quotient := Module.Finite.equiv eqv
       projective_quotient := Module.Projective.of_equiv eqv
-      rankAtStalk_eq p := by rw [← rankAtStalk_eq_of_equiv eqv, N'.1.rankAtStalk_eq p] }
+      rankAtStalk_eq p := by rw [← rankAtStalk_eq_of_equiv eqv, N'.val.rankAtStalk_eq p] }
   left_inv N := ext <| Submodule.map_comap_eq_self
     ((le_top : N.toSubmodule ≤ ⊤).trans (LinearMap.range_eq_top.mpr hπ).ge)
   right_inv N' := Subtype.ext <| ext <| by
-    change (N'.1.toSubmodule.map π).comap π = N'.1.toSubmodule
-    rw [Submodule.comap_map_eq, sup_eq_left.mpr N'.2]
+    change (N'.val.toSubmodule.map π).comap π = N'.val.toSubmodule
+    rw [Submodule.comap_map_eq, sup_eq_left.mpr N'.property]
 
 /-- Applying `comapEquivOfSurjective π hπ` agrees with `comapOfSurjective π hπ` on underlying
 Grassmannian points. -/
@@ -451,7 +451,7 @@ theorem coe_comapEquivOfSurjective_apply {M' : Type*} [AddCommGroup M'] [Module 
 theorem toSubmodule_comapEquivOfSurjective_symm {M' : Type*} [AddCommGroup M'] [Module R M']
     (π : M' →ₗ[R] M) (hπ : Function.Surjective π)
     (N' : {N' : G(k, M'; R) // LinearMap.ker π ≤ N'.toSubmodule}) :
-    ((comapEquivOfSurjective π hπ).symm N').toSubmodule = N'.1.toSubmodule.map π := by rfl
+    ((comapEquivOfSurjective π hπ).symm N').toSubmodule = N'.val.toSubmodule.map π := by rfl
 
 /-- Surjective pullback `comapOfSurjective` commutes with Grassmannian base change `map f` along
 every `R`-algebra homomorphism `f : A →ₐ[R] B`. -/
@@ -576,28 +576,28 @@ noncomputable def directSummandEquiv [Module.Finite R M] [Module.Projective R M]
   toFun N := ⟨N.toSubmodule, exists_isCompl N, fun p ↦ by
     have h := (rankAtStalk_toSubmodule_add N p).trans (hM p); omega⟩
   invFun L :=
-    let C := L.2.1.choose
-    have hC : IsCompl L.1 C := L.2.1.choose_spec
-    let e : (L.1 × C) ≃ₗ[R] M := L.1.prodEquivOfIsCompl C hC
-    let eqv : (M ⧸ L.1) ≃ₗ[R] C := L.1.quotientEquivOfIsCompl C hC
-    have : Module.Finite R (L.1 × C) := Module.Finite.equiv e.symm
-    have : Module.Projective R (L.1 × C) := Module.Projective.of_equiv e.symm
-    have : Module.Finite R L.1 :=
-      Module.Finite.of_surjective (LinearMap.fst R L.1 C) Prod.fst_surjective
-    have : Module.Projective R L.1 :=
-      Module.Projective.of_split (LinearMap.inl R L.1 C) (LinearMap.fst R L.1 C) (by ext x; rfl)
+    let C := L.property.1.choose
+    have hC : IsCompl L.val C := L.property.1.choose_spec
+    let e : (L.val × C) ≃ₗ[R] M := L.val.prodEquivOfIsCompl C hC
+    let eqv : (M ⧸ L.val) ≃ₗ[R] C := L.val.quotientEquivOfIsCompl C hC
+    have : Module.Finite R (L.val × C) := Module.Finite.equiv e.symm
+    have : Module.Projective R (L.val × C) := Module.Projective.of_equiv e.symm
+    have : Module.Finite R L.val :=
+      Module.Finite.of_surjective (LinearMap.fst R L.val C) Prod.fst_surjective
+    have : Module.Projective R L.val :=
+      Module.Projective.of_split (LinearMap.inl R L.val C) (LinearMap.fst R L.val C) (by ext x; rfl)
     have : Module.Finite R C :=
-      Module.Finite.of_surjective (LinearMap.snd R L.1 C) Prod.snd_surjective
+      Module.Finite.of_surjective (LinearMap.snd R L.val C) Prod.snd_surjective
     have : Module.Projective R C :=
-      Module.Projective.of_split (LinearMap.inr R L.1 C) (LinearMap.snd R L.1 C) (by ext x; rfl)
-    { toSubmodule := L.1
+      Module.Projective.of_split (LinearMap.inr R L.val C) (LinearMap.snd R L.val C) (by ext x; rfl)
+    { toSubmodule := L.val
       finite_quotient := Module.Finite.equiv eqv.symm
       projective_quotient := Module.Projective.of_equiv eqv.symm
       rankAtStalk_eq p := by
-        have hsum : rankAtStalk (R := R) L.1 p + rankAtStalk (R := R) (M ⧸ L.1) p = k + l := by
+        have hsum : rankAtStalk (R := R) L.val p + rankAtStalk (R := R) (M ⧸ L.val) p = k + l := by
           rw [rankAtStalk_eq_of_equiv eqv, ← Pi.add_apply, ← rankAtStalk_prod,
             rankAtStalk_eq_of_equiv e, hM p]
-        have hL := L.2.2 p; omega }
+        have hL := L.property.2 p; omega }
   left_inv N := by ext x; rfl
   right_inv L := by ext x; rfl
 
@@ -613,7 +613,7 @@ theorem toSubmodule_directSummandEquiv_symm [Module.Finite R M] [Module.Projecti
     (hM : ∀ p, rankAtStalk (R := R) M p = k + l)
     (L : {L : Submodule R M // (∃ C : Submodule R M, IsCompl L C) ∧
       ∀ p, rankAtStalk (R := R) L p = l}) :
-    ((directSummandEquiv hM).symm L).toSubmodule = L.1 := by rfl
+    ((directSummandEquiv hM).symm L).toSubmodule = L.val := by rfl
 
 /-- For every `N ∈ G(k, M; R)`, the dual restriction map
 `N.toSubmodule.subtype.dualMap : Dual R M →ₗ[R] Dual R N.toSubmodule` is surjective. -/

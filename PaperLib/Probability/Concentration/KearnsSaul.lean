@@ -71,6 +71,8 @@ strict unimodality theorem for the cumulant ratio:
   Theory Probab. Math. Statist. 86 (2013), 33–49.
 - E. Schlemm, *The Kearns–Saul inequality for Bernoulli and Poisson-binomial distributions*,
   J. Theoret. Probab. 29 (2016), 48–62.
+* El Mahdi Khribch, Badr-Eddine Chérief-Abdellatif, *Convex Order Comparisons for Sub-Gamma
+  Random Variables*, arXiv:2609.02398 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -175,7 +177,7 @@ theorem bernoulliCenteredCgf_one_sub {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) 
 theorem mgf_sub_bernoulliMeasure (p : unitInterval) (s : ℝ) :
     mgf (fun x ↦ x - (p : ℝ)) (bernoulliMeasure (1 : ℝ) 0 p) s =
       Real.exp (bernoulliCenteredCgf p s) := by
-  have hden : 0 < bernoulliTiltDen (p : ℝ) s := bernoulliTiltDen_pos p.2 s
+  have hden : 0 < bernoulliTiltDen (p : ℝ) s := bernoulliTiltDen_pos p.property s
   rw [mgf, integral_bernoulliMeasure]
   simp only [smul_eq_mul]
   rw [bernoulliCenteredCgf_apply, Real.exp_add, ← bernoulliTiltDen_apply, Real.exp_log hden,
@@ -296,7 +298,7 @@ theorem bernoulliCenteredCgf_two_mul_bernoulliLogOdds {p : ℝ} (hp : p ∈ Set.
     bernoulliCenteredCgf p (2 * bernoulliLogOdds p) = (1 - 2 * p) * bernoulliLogOdds p := by
   have hexp : Real.exp (2 * bernoulliLogOdds p) = ((1 - p) / p) ^ 2 := by
     rw [show (2 : ℝ) * bernoulliLogOdds p = ((2 : ℕ) : ℝ) * bernoulliLogOdds p by norm_num,
-      Real.exp_nat_mul, exp_bernoulliLogOdds hp]
+      exp_natCast_mul, exp_bernoulliLogOdds hp]
   have hden : 1 - p + p * ((1 - p) / p) ^ 2 = (1 - p) / p := by
     field_simp [hp.1.ne']; ring
   rw [bernoulliCenteredCgf_apply, hexp, hden, ← bernoulliLogOdds_apply p]; ring
@@ -449,7 +451,7 @@ private lemma bernoulliCgfDeriv_two_mul_bernoulliLogOdds {p : ℝ} (hp : p ∈ S
     bernoulliCgfDeriv p (2 * bernoulliLogOdds p) = 1 - 2 * p := by
   have hexp : Real.exp (2 * bernoulliLogOdds p) = ((1 - p) / p) ^ 2 := by
     rw [show (2 : ℝ) * bernoulliLogOdds p = ((2 : ℕ) : ℝ) * bernoulliLogOdds p by norm_num,
-      Real.exp_nat_mul, exp_bernoulliLogOdds hp]
+      exp_natCast_mul, exp_bernoulliLogOdds hp]
   rw [bernoulliCgfDeriv, bernoulliTiltMass, bernoulliTiltDen, hexp]
   field_simp [hp.1.ne', (sub_pos.mpr hp.2).ne']; ring
 
@@ -796,7 +798,7 @@ theorem bernoulli_neg_mgf_eq_pos_iff {p : unitInterval} (hp0 : 0 < (p : ℝ))
     exact (bernoulli_neg_mgf_lt_pos hp0 (lt_of_le_of_ne hp1 hne) ht).ne heq
   · rw [mgf_sub_bernoulliMeasure, mgf_sub_bernoulliMeasure]
     have h1 : (1 - (p : ℝ)) = (p : ℝ) := by linarith
-    have hcgf := bernoulliCenteredCgf_one_sub p.2 t
+    have hcgf := bernoulliCenteredCgf_one_sub p.property t
     rw [h1] at hcgf
     rw [hcgf]
 
@@ -870,14 +872,14 @@ theorem kearnsSaulConst_le_of_forall_mgf_le {p : unitInterval} {A : ℝ}
   have hlog (t : ℝ) : bernoulliCenteredCgf p t ≤ A * t ^ 2 := by
     have ht := hA t
     rwa [mgf_sub_bernoulliMeasure, Real.exp_le_exp] at ht
-  rcases p.2.1.eq_or_lt with hp0 | hp0
+  rcases p.property.1.eq_or_lt with hp0 | hp0
   · have hk0 : kearnsSaulConst (p : ℝ) = 0 := by
       rw [← hp0, kearnsSaulConst_of_ne (by norm_num), bernoulliLogOdds_apply]; norm_num
     have h0 : bernoulliCenteredCgf 0 1 = 0 := by simp [bernoulliCenteredCgf_apply]
     rw [hk0]
     have h1 := hlog 1
     rwa [← hp0, h0, one_pow, mul_one] at h1
-  rcases p.2.2.eq_or_lt with hp1 | hp1
+  rcases p.property.2.eq_or_lt with hp1 | hp1
   · have hk1 : kearnsSaulConst (p : ℝ) = 0 := by
       rw [hp1, kearnsSaulConst_of_ne (by norm_num), bernoulliLogOdds_apply]; norm_num
     have h0 : bernoulliCenteredCgf 1 1 = 0 := by simp [bernoulliCenteredCgf_apply]
@@ -904,7 +906,7 @@ theorem kearnsSaulConst_le_of_forall_mgf_le {p : unitInterval} {A : ℝ}
     set t₀ := 2 * bernoulliLogOdds q
     have ht₀ : 0 < t₀ := mul_pos two_pos (bernoulliLogOdds_pos ⟨hq0, hqlt⟩)
     have hcgf : bernoulliCenteredCgf q t₀ ≤ A * t₀ ^ 2 := by
-      have hsub := bernoulliCenteredCgf_one_sub p.2 t₀
+      have hsub := bernoulliCenteredCgf_one_sub p.property t₀
       have h1 := hlog (-t₀)
       rw [← hsub] at h1
       simpa [q] using h1

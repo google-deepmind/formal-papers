@@ -18,7 +18,8 @@ import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.Morse.Linearization
 import TauCeti.Analysis.Convex.MongeAmpere.Linearization
-import TauCeti.Analysis.Holder.JetBounds
+import TauCeti.Analysis.Holder.Jet.Bounds
+import TauCeti.Analysis.Holder.Jet.Basic
 
 /-!
 # Interior Smoothness Bootstrap for Gradient-Dependent Exponential Monge–Ampère Equations
@@ -38,6 +39,8 @@ Under standard Lean axioms, this module proves:
   `C^{k,α}` map with a globally `C^∞` scalar function is locally `C^{k,α}`.
 - `PaperLib.MongeAmpere.contDiffOn_infty_of_mongeAmpere_exp_grad`: a locally `C^{2,α}` strictly
   convex solution of `det (D² u) = exp (W ∘ ∇ u - V)` with `V, W ∈ C^∞` is `C^∞` on `Ω`.
+- `PaperLib.MongeAmpere.contDiffOn_infty_of_mongeAmpere_exp_grad_sub_self`: a locally `C^{2,α}`
+  strictly convex solution of `det (D² u) = exp (W ∘ ∇ u - u)` with `W ∈ C^∞` is `C^∞` on `Ω`.
 
 ## References
 
@@ -826,10 +829,8 @@ private lemma mongeAmpere_boost_succ
       fderiv ℝ (fderiv ℝ (fun y ↦ fderiv ℝ u y (EuclideanSpace.single l 1))) x
         (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) =
       fderiv ℝ G x (EuclideanSpace.single l 1) * (G x)⁻¹ := fun x hx ↦ by
-    have hdet_ne : (fderiv ℝ (∇ u) x).det ≠ 0 := by
-      rw [hpde x hx]; exact (hG_pos x hx).ne'
     simpa only [A, b, EuclideanSpace.basisFun_apply, div_eq_mul_inv] using
-      b.sum_inv_hessian_directional_eq (hu3.contDiffAt (hΩ.mem_nhds hx)) hdet_ne
+      b.sum_inv_hessian_directional_eq (hu3.contDiffAt (hΩ.mem_nhds hx))
         (Filter.eventually_of_mem (hΩ.mem_nhds hx) hpde) (EuclideanSpace.single l 1)
   exact isLocHolderContDiff_of_sum_smul_fderiv_fderiv_eq hα hα1 hΩ ha_ell (k + 1) ha_reg
     (isLocHolderContDiff_mul hα1.le hΩ (isLocHolderContDiff_fderiv_apply hΩ hG _)
@@ -874,6 +875,51 @@ theorem contDiffOn_infty_of_mongeAmpere_exp_grad {n : ℕ} (hn : 1 ≤ n)
       TauCeti.isLocHolderContDiff_of_contDiffOn_infty hα1.le (k + 1) hΩ hV.contDiffOn
     have hdiff : TauCeti.IsLocHolderContDiff α (k + 1) (fun x ↦ W (∇ u x) - V x) Ω :=
       TauCeti.isLocHolderContDiff_sub hΩ hWgrad hV_reg
+    exact isLocHolderContDiff_comp_real hα1.le hΩ Real.contDiff_exp (k + 1) hdiff
+  have hall : ∀ k : ℕ, TauCeti.IsLocHolderContDiff α (k + 2) u Ω := by
+    intro k
+    induction k with
+    | zero => exact TauCeti.isLocHolderContDiff_iff.mpr ⟨hu, hu_hol⟩
+    | succ k ih =>
+      cases k with
+      | zero =>
+        exact mongeAmpere_boost_two_to_three hα hα1 hΩ ih (hG_of_u 0 ih) hpd hpde
+      | succ k =>
+        exact mongeAmpere_boost_succ hα hα1 hΩ ih (hG_of_u (k + 1) ih) hpd hpde
+  rw [contDiffOn_infty]
+  exact fun k ↦ (TauCeti.isLocHolderContDiff_iff.mp (hall k)).1.of_le
+    (by exact_mod_cast Nat.le_add_right k 2)
+
+/-- **Interior `C^∞` bootstrap for the self-coupled exponential Monge–Ampère equation.**
+Let `n ≥ 1`, let `Ω ⊆ EuclideanSpace ℝ (Fin n)` be open, and let `u` be locally `C^{2,α}` on
+`Ω` (`0 < α < 1`) with strictly positive-definite Hessian everywhere on `Ω`, solving
+`det (D² u x) = exp (W (∇ u x) - u x)` for a globally smooth function `W ∈ C^∞`.
+Then `u` is `C^∞` on `Ω`. -/
+theorem contDiffOn_infty_of_mongeAmpere_exp_grad_sub_self {n : ℕ} (hn : 1 ≤ n)
+    {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1)
+    {Ω : Set (EuclideanSpace ℝ (Fin n))} (hΩ : IsOpen Ω)
+    {u W : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : ContDiffOn ℝ 2 u Ω)
+    (hu_hol : ∀ x ∈ Ω, ∃ r > 0, Metric.closedBall x r ⊆ Ω ∧
+      ∃ K : ℝ≥0, HolderOnWith K α (iteratedFDeriv ℝ 2 u) (Metric.closedBall x r))
+    (hpd : ∀ x ∈ Ω, ∀ v : EuclideanSpace ℝ (Fin n), v ≠ 0 → 0 < ⟪fderiv ℝ (∇ u) x v, v⟫_ℝ)
+    (hW : ContDiff ℝ ∞ W)
+    (hpde : ∀ x ∈ Ω, (fderiv ℝ (∇ u) x).det = Real.exp (W (∇ u x) - u x)) :
+    ContDiffOn ℝ ∞ u Ω := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  let G : EuclideanSpace ℝ (Fin (m + 1)) → ℝ := fun x ↦ Real.exp (W (∇ u x) - u x)
+  have hG_of_u : ∀ k : ℕ, TauCeti.IsLocHolderContDiff α (k + 2) u Ω →
+      TauCeti.IsLocHolderContDiff α (k + 1) G Ω := fun k huk ↦ by
+    have hgrad : TauCeti.IsLocHolderContDiff α (k + 1) (∇ u) Ω :=
+      TauCeti.isLocHolderContDiff_comp_clm
+        (toDual ℝ (EuclideanSpace ℝ (Fin (m + 1)))).symm.toContinuousLinearMap hΩ
+        (TauCeti.isLocHolderContDiff_fderiv hΩ huk)
+    have hWgrad : TauCeti.IsLocHolderContDiff α (k + 1) (W ∘ ∇ u) Ω :=
+      isLocHolderContDiff_comp_contDiffOn hα1.le hΩ hW (k + 1) hgrad
+    have hu_reg : TauCeti.IsLocHolderContDiff α (k + 1) u Ω :=
+      TauCeti.isLocHolderContDiff_of_le hα1.le (Nat.le_succ (k + 1)) hΩ huk
+    have hdiff : TauCeti.IsLocHolderContDiff α (k + 1) (fun x ↦ W (∇ u x) - u x) Ω :=
+      TauCeti.isLocHolderContDiff_sub hΩ hWgrad hu_reg
     exact isLocHolderContDiff_comp_real hα1.le hΩ Real.contDiff_exp (k + 1) hdiff
   have hall : ∀ k : ℕ, TauCeti.IsLocHolderContDiff α (k + 2) u Ω := by
     intro k

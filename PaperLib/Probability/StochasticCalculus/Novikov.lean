@@ -60,99 +60,6 @@ noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Finset TauCeti TauCeti.Finance TauCeti.Probability
 open scoped NNReal ENNReal Topology
 
-/-! ### Energy-hitting localization and clamping helpers -/
-
-section PrivateHelpers
-
-private lemma accumulatedEnergy_finiteEnergyCutoff_le {Ω : Type*} (H : ℝ≥0 → Ω → ℝ)
-    (t : ℝ≥0) (ω : Ω) :
-    nnvolume.accumulatedEnergy (nnvolume.finiteEnergyCutoff H) t ω ≤
-      nnvolume.accumulatedEnergy H t ω := by
-  simp only [Measure.accumulatedEnergy_def]; refine lintegral_mono fun s ↦ ?_
-  by_cases hs : nnvolume.accumulatedEnergy H s ω < ∞
-  · rw [Measure.finiteEnergyCutoff_of_lt_top hs]
-  · rw [Measure.finiteEnergyCutoff_of_eq_top (top_le_iff.mp (le_of_not_gt hs))]; simp
-
-/-- The accumulated energy of `nnvolume.finiteEnergyCutoff H` is pathwise continuous in time. -/
-private lemma continuous_accumulatedEnergy_finiteEnergyCutoff {Ω : Type*} (H : ℝ≥0 → Ω → ℝ)
-    (ω : Ω) :
-    Continuous (fun t ↦ nnvolume.accumulatedEnergy (nnvolume.finiteEnergyCutoff H) t ω) := by
-  let E₁ : ℝ≥0 → ℝ≥0∞ := fun t ↦ nnvolume.accumulatedEnergy (nnvolume.finiteEnergyCutoff H) t ω
-  refine continuous_iff_continuousAt.mpr fun t ↦ continuousAt_iff_continuous_left_right.mpr
-    ⟨continuousWithinAt_Iio_iff_Iic.mp (nnvolume.isLeftContinuous_accumulatedEnergy _ ω t), ?_⟩
-  by_cases htop : E₁ t = ∞
-  · refine (tendsto_const_nhds (x := E₁ t)).congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with s (hs : t ≤ s)
-    exact htop.trans (top_le_iff.mp (htop ▸ nnvolume.monotone_accumulatedEnergy _ ω hs)).symm
-  · have hdisj {s : ℝ≥0} : Disjoint (Iic t) (Ioc t s) :=
-      disjoint_left.mpr fun _ h1 h2 ↦ h1.not_gt h2.1
-    by_cases hex : ∃ u > t, nnvolume.accumulatedEnergy H u ω < ∞
-    · obtain ⟨u, htu, hu_fin⟩ := hex
-      have hdom :
-          ∫⁻ r, ‖nnvolume.finiteEnergyCutoff H r ω‖ₑ ^ 2 ∂(nnvolume.restrict (Iic u)) ≠ ∞ := by
-        simpa only [Measure.accumulatedEnergy_def] using
-          ne_of_lt ((accumulatedEnergy_finiteEnergyCutoff_le H u ω).trans_lt hu_fin)
-      have hsub : Tendsto (fun s : ℝ≥0 ↦ ((s - t : ℝ≥0) : ℝ≥0∞)) (𝓝[≥] t) (𝓝 0) := by
-        have h : Continuous (fun s : ℝ≥0 ↦ ((s - t : ℝ≥0) : ℝ≥0∞)) :=
-          ENNReal.continuous_coe.comp (continuous_id.sub continuous_const)
-        simpa only [tsub_self, ENNReal.coe_zero] using (h.tendsto t).mono_left nhdsWithin_le_nhds
-      have hmeas_zero :
-          Tendsto ((nnvolume.restrict (Iic u)) ∘ fun s ↦ Ioc t s) (𝓝[≥] t) (𝓝 0) := by
-        refine hsub.congr' ?_
-        filter_upwards [nhdsWithin_le_nhds (Iio_mem_nhds htu)] with s (hsu : s < u)
-        dsimp only [Function.comp_apply]
-        rw [Measure.restrict_apply measurableSet_Ioc, Ioc_inter_Iic, min_eq_left hsu.le,
-          nnvolume_Ioc]
-      refine ((by simpa using tendsto_const_nhds.add (tendsto_setLIntegral_zero hdom hmeas_zero) :
-          Tendsto (fun s ↦ E₁ t + ∫⁻ r in Ioc t s,
-            ‖nnvolume.finiteEnergyCutoff H r ω‖ₑ ^ 2 ∂(nnvolume.restrict (Iic u)))
-            (𝓝[≥] t) (𝓝 (E₁ t)))).congr' ?_
-      filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Iio_mem_nhds htu)]
-        with s (hts : t ≤ s) (hsu : s < u)
-      dsimp only [E₁]; simp only [Measure.accumulatedEnergy_def]
-      rw [Measure.restrict_restrict measurableSet_Ioc, Ioc_inter_Iic, min_eq_left hsu.le,
-        ← lintegral_union measurableSet_Ioc hdisj, Iic_union_Ioc_eq_Iic hts]
-    · push Not at hex
-      refine (tendsto_const_nhds (x := E₁ t)).congr' ?_
-      filter_upwards [self_mem_nhdsWithin] with s (hts : t ≤ s)
-      dsimp only [E₁]; simp only [Measure.accumulatedEnergy_def]
-      rw [← Iic_union_Ioc_eq_Iic hts, lintegral_union measurableSet_Ioc hdisj,
-        setLIntegral_congr_fun measurableSet_Ioc (g := 0) fun r hr ↦ by
-          simp [Measure.finiteEnergyCutoff_of_eq_top (top_le_iff.mp (hex r hr.1))]]; simp
-
-/-- Pointwise rewriting of the cut-off `L²` energy integral on `(0, T]` as the stopped accumulated
-energy of `nnvolume.finiteEnergyCutoff H`. -/
-private lemma setLIntegral_ite_le_eq_stoppedProcess {Ω : Type*} {H : ℝ≥0 → Ω → ℝ}
-    {τ : Ω → WithTop ℝ≥0} {T : ℝ≥0} {ω : Ω}
-    (hfin : nnvolume.accumulatedEnergy H T ω < ∞) :
-    (∫⁻ s in Ioc 0 T, ‖if (s : WithTop ℝ≥0) ≤ τ ω then H s ω else 0‖ₑ ^ 2 ∂nnvolume) =
-      stoppedProcess (fun u ω' ↦ ∫⁻ s in Ioc 0 u,
-        ‖nnvolume.finiteEnergyCutoff H s ω'‖ₑ ^ 2 ∂nnvolume) τ T ω := by
-  by_cases hT : (T : WithTop ℝ≥0) ≤ τ ω
-  · rw [stoppedProcess_eq_of_le hT]
-    refine setLIntegral_congr_fun measurableSet_Ioc fun s hs ↦ ?_
-    simp only [(WithTop.coe_le_coe.mpr hs.2).trans hT, ↓reduceIte,
-      nnvolume.finiteEnergyCutoff_eqOn hfin hs.2]
-  · have hlt := lt_of_not_ge hT
-    cases hτ : τ ω with
-    | top => exact absurd (hτ ▸ le_top) hT
-    | coe u =>
-      have huT : u ≤ T := WithTop.coe_le_coe.mp (hτ ▸ hlt.le)
-      rw [stoppedProcess_eq_of_ge hlt.le, show (τ ω).untopA = u by rw [hτ]; rfl,
-        ← lintegral_indicator measurableSet_Ioc, ← lintegral_indicator measurableSet_Ioc]
-      refine lintegral_congr fun s ↦ ?_
-      by_cases hs : s ∈ Ioc 0 u
-      · rw [indicator_of_mem (show s ∈ Ioc 0 T from ⟨hs.1, hs.2.trans huT⟩), indicator_of_mem hs]
-        simp only [WithTop.coe_le_coe.mpr hs.2, ↓reduceIte,
-          nnvolume.finiteEnergyCutoff_eqOn hfin (hs.2.trans huT)]
-      · rw [indicator_of_notMem hs]
-        by_cases hsT : s ∈ Ioc 0 T
-        · rw [indicator_of_mem hsT,
-            ite_eq_right_iff.mpr fun h ↦ absurd ⟨hsT.1, WithTop.coe_le_coe.mp h⟩ hs]; simp
-        · rw [indicator_of_notMem hsT]
-
-end PrivateHelpers
-
 namespace ProbabilityTheory
 
 /-- Existence of a strictly positive monotone energy-hitting localizing sequence with uniformly
@@ -166,29 +73,30 @@ theorem exists_isLocalizingSequence_itoQuadVar_le {Ω : Type*} {mΩ : Measurable
         itoQuadVar (fun t ω' ↦ if (t : WithTop ℝ≥0) ≤ τ n ω' then H t ω' else 0) T ω ≤
           (n + 1 : ℝ) := by
   classical
-  have hcont_E := continuous_accumulatedEnergy_finiteEnergyCutoff H
+  have hcont_E := nnvolume.continuous_accumulatedEnergy_finiteEnergyCutoff H
   let birat : ℝ≥0 → Ω → ℝ := fun t ω ↦
     ENNReal.orderIsoUnitIntervalBirational
       (nnvolume.accumulatedEnergy (nnvolume.finiteEnergyCutoff H) t ω)
   have hcont_b (ω : Ω) : Continuous (fun t ↦ birat t ω) :=
-    (continuous_subtype_val.comp
+    (continuous_subtypeVal.comp
       ENNReal.orderIsoUnitIntervalBirational.toHomeomorph.continuous).comp (hcont_E ω)
-  let τ : ℕ → Ω → WithTop ℝ≥0 := fun n ↦
-    hittingAfter birat (Ici (ENNReal.orderIsoUnitIntervalBirational ((n + 1 : ℕ) : ℝ≥0∞) : ℝ)) 0
+  let τ : ℕ → Ω → WithTop ℝ≥0 := fun n ω ↦
+    Function.hittingAfter (birat · ω)
+      (Ici (ENNReal.orderIsoUnitIntervalBirational ((n + 1 : ℕ) : ℝ≥0∞) : ℝ)) 0
   have hτ_stop (n : ℕ) : IsStoppingTime ℱ (τ n) :=
     Adapted.isStoppingTime_hittingAfter_of_isClosed
-      (fun t ↦ (continuous_subtype_val.comp
+      (fun t ↦ (continuous_subtypeVal.comp
         ENNReal.orderIsoUnitIntervalBirational.toHomeomorph.continuous).measurable.comp
         ((((hH.isStronglyPredictable.finiteEnergyCutoff nnvolume).isStronglyProgressive
           |>.isStronglyPredictable_accumulatedEnergy nnvolume).stronglyAdapted.adapted) t))
       hcont_b isClosed_Ici 0
   have hτ_mono : Monotone τ := fun _ _ hmn ω ↦
-    hittingAfter_anti _ 0 (Set.Ici_subset_Ici.mpr <| by
-      rw [Subtype.coe_le_coe, OrderIso.le_iff_le]; exact_mod_cast Nat.succ_le_succ hmn) ω
+    Function.hittingAfter_set_antitone (birat · ω) 0 (Set.Ici_subset_Ici.mpr <| by
+      rw [Subtype.coe_le_coe, OrderIso.le_iff_le]; exact_mod_cast Nat.succ_le_succ hmn)
   have hτ_pos (n : ℕ) (ω : Ω) : (0 : WithTop ℝ≥0) < τ n ω := by
     by_contra hle
-    obtain ⟨u, hu, hmem⟩ :=
-      (isClosed_Ici.hittingAfter_le_iff (hcont_b ω)).mp (le_of_not_gt hle)
+    obtain ⟨u, hu, hmem⟩ := (isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous
+      (hcont_b ω).isRightContinuous).mp (show τ n ω ≤ (0 : ℝ≥0) from le_of_not_gt hle)
     change (ENNReal.orderIsoUnitIntervalBirational ((n + 1 : ℕ) : ℝ≥0∞) : ℝ) ≤ birat u ω at hmem
     rw [Subtype.coe_le_coe, OrderIso.le_iff_le] at hmem
     exact (hmem.trans (nnvolume.monotone_accumulatedEnergy _ ω hu.2)).not_gt (by simp)
@@ -201,12 +109,13 @@ theorem exists_isLocalizingSequence_itoQuadVar_le {Ω : Type*} {mΩ : Measurable
     refine hae_fin.mono fun ω hfin ↦ ?_
     let U (n : ℕ) : Set ℝ :=
       Iio (ENNReal.orderIsoUnitIntervalBirational ((n + 1 : ℕ) : ℝ≥0∞) : ℝ)
-    simp_rw [show ∀ n, τ n ω = hittingAfter birat (U n)ᶜ 0 ω from fun _ ↦ by rw [compl_Iio]]
+    simp_rw [show ∀ n, τ n ω = Function.hittingAfter (birat · ω) (U n)ᶜ 0 from
+      fun _ ↦ by rw [compl_Iio]]
     refine (hcont_b ω).tendsto_hittingAfter_compl (fun _ ↦ isOpen_Iio)
       (fun _ _ hmn ↦ Iio_subset_Iio (by
         rw [Subtype.coe_le_coe, OrderIso.le_iff_le]; exact_mod_cast Nat.succ_le_succ hmn))
       fun t ↦ ?_
-    have ht_fin := (accumulatedEnergy_finiteEnergyCutoff_le H t ω).trans_lt (hfin t)
+    have ht_fin := (nnvolume.accumulatedEnergy_finiteEnergyCutoff_le H t ω).trans_lt (hfin t)
     obtain ⟨n, hn⟩ :=
       exists_nat_gt (nnvolume.accumulatedEnergy (nnvolume.finiteEnergyCutoff H) t ω).toNNReal
     refine ⟨n, ?_⟩
@@ -233,22 +142,21 @@ theorem exists_isLocalizingSequence_itoQuadVar_le {Ω : Type*} {mΩ : Measurable
       rw [NNReal.dist_eq, hv_coe, show (u : ℝ) - m - u = -m by ring, abs_neg, abs_of_pos hm_pos]
       linarith [min_le_left (δ / 2) ((u : ℝ) / 2)]
     exact (WithTop.coe_lt_coe.mpr (by rw [← NNReal.coe_lt_coe, hv_coe]; linarith : v < u)).not_ge
-      (hu.trans (hittingAfter_le_of_mem bot_le (hball hv_dist).le))
+      (hu.trans (Function.hittingAfter_le_of_mem bot_le (hball hv_dist).le))
   have hlint_le : (∫⁻ s in Ioc 0 T,
       ‖if (s : WithTop ℝ≥0) ≤ τ n ω then H s ω else 0‖ₑ ^ 2 ∂nnvolume) ≤
       ((n + 1 : ℕ) : ℝ≥0∞) := by
-    rw [setLIntegral_ite_le_eq_stoppedProcess (hfin T)]
-    have hIoc_eq (u : ℝ≥0) :
-        (∫⁻ s in Ioc 0 u, ‖nnvolume.finiteEnergyCutoff H s ω‖ₑ ^ 2 ∂nnvolume) =
-          nnvolume.accumulatedEnergy (nnvolume.finiteEnergyCutoff H) u ω := by
-      rw [Measure.accumulatedEnergy_def]; dsimp only
-      rw [← Set.Icc_bot, ← restrict_Ioc_eq_restrict_Icc]; rfl
+    rw [nnvolume.setLIntegral_enorm_sq_ite_le_eq_stoppedProcess_accumulatedEnergy]
     by_cases hT : (T : WithTop ℝ≥0) ≤ τ n ω
-    · rw [stoppedProcess_eq_of_le hT, hIoc_eq]; exact hle_at_hit hT
+    · rw [stoppedProcess_eq_of_le hT, ← nnvolume.accumulatedEnergy_finiteEnergyCutoff_of_lt_top
+        (hfin T)]
+      exact hle_at_hit hT
     · have hlt := lt_of_not_ge hT
-      obtain ⟨u, hu_eq, _, _⟩ := isClosed_Ici.exists_hittingAfter_eq (hcont_b ω) hlt.ne_top
+      obtain ⟨u, hu_eq, _, _⟩ := isClosed_Ici.exists_hittingAfter_eq_of_isRightContinuous
+        (hcont_b ω).isRightContinuous hlt.ne_top
       have hu_eq' : τ n ω = u := hu_eq
-      rw [stoppedProcess_eq_of_ge hlt.le, show (τ n ω).untopA = u by rw [hu_eq']; rfl, hIoc_eq]
+      rw [stoppedProcess_eq_of_ge hlt.le, show (τ n ω).untopA = u by rw [hu_eq']; rfl,
+        ← nnvolume.accumulatedEnergy_finiteEnergyCutoff_of_lt_top (hfin u)]
       exact hle_at_hit hu_eq'.symm.le
   have hint_cut : IntegrableOn
       (fun s : ℝ≥0 ↦ (if (s : WithTop ℝ≥0) ≤ τ n ω then H s ω else 0) ^ 2) (Ioc 0 T) nnvolume :=
@@ -277,7 +185,8 @@ theorem brownianIntegrable_and_clamp_tendsto_of_itoQuadVar_le {Ω : Type*}
         (Function.uncurry (Hc k) - Function.uncurry H) 2 ((timeMeasure u).prod P)) atTop (𝓝 0) := by
   intro Hc
   have hH_bi : BrownianIntegrable ℱ P H := ⟨hH.isStronglyPredictable, fun T ↦ by
-    rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+    rw [show (0 : ℝ) = (0 : ℝ≥0).toReal from rfl,
+      Measure.comap_coe_nnreal_restrict_Ioc _ 0 T, ← nnvolume_def]
     have haesm := (hH.isStronglyPredictable.mono ℱ.predictable_le_prod).aestronglyMeasurable
       (μ := (nnvolume.restrict (Ioc 0 T)).prod P)
     refine (memLp_two_iff_integrable_sq haesm).mpr ⟨haesm.pow 2, hasFiniteIntegral_iff_eNorm.mpr ?_⟩
@@ -466,7 +375,7 @@ theorem martingale_stochasticExp_of_itoQuadVar_le (hW : IsFilteredPreBrownianRea
       exact (lintegral_congr fun ω ↦ by
         rw [Real.eNorm_eq_ofReal (hW.stochasticExp_nonneg _ _ _), ENNReal.rpow_two,
           ENNReal.ofReal_pow (hW.stochasticExp_nonneg _ _ _) 2]).trans_le ht_rpow
-  refine ⟨⟨hW.stronglyAdapted_stochasticExp hH.isStronglyPredictable, fun s t hst ↦ ?_⟩,
+  refine ⟨⟨hW.stronglyAdapted_stochasticExp hH.isStronglyPredictable, fun {s t} hst ↦ ?_⟩,
     fun t ↦ (hpair t t le_rfl).2.2.1, fun t ↦ (hpair t t le_rfl).2.2.2⟩
   refine (ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le s) (hpair t t le_rfl).1
     (fun A _ _ ↦ (hpair s s le_rfl).1.integrableOn)
@@ -536,11 +445,11 @@ theorem martingale_stochasticExp_min_iff_integral_eq_one (hW : IsFilteredPreBrow
     rw [← h0, integral_congr_ae (hW.stochasticExp_zero_time_ae_eq hc hH)]; simp
   · intro hT1
     refine ⟨fun t ↦ (hW.stronglyAdapted_stochasticExp hH.isStronglyPredictable (min t T)).mono
-      (ℱ.mono (min_le_left t T)), fun s t hst ↦ ?_⟩
+      (ℱ.mono (min_le_left t T)), fun {s t} hst ↦ ?_⟩
     have hce_le :
         P[hW.stochasticExp H (min t T) | ℱ s] ≤ᵐ[P] hW.stochasticExp H (min s T) := by
       rcases le_total s T with hsT | hTs
-      · simpa only [min_eq_left hsT] using hsup.2.1 (min s T) (min t T) (min_le_min_right T hst)
+      · simpa only [min_eq_left hsT] using hsup.condExp_ae_le (min_le_min_right T hst)
       · simp only [min_eq_right hTs, min_eq_right (hTs.trans hst)]
         exact (Filter.EventuallyEq.of_eq (condExp_of_stronglyMeasurable (ℱ.le s)
           ((hW.stronglyAdapted_stochasticExp hH.isStronglyPredictable T).mono (ℱ.mono hTs))
@@ -791,7 +700,7 @@ theorem martingale_stochasticExp_of_novikov (hW : IsFilteredPreBrownianReal ℱ 
     (hc : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω)) (hH : LocallyBrownianIntegrable ℱ P H)
     (hNov : ∀ T : ℝ≥0, Integrable (fun ω ↦ Real.exp ((1 / 2) * itoQuadVar H T ω)) P) :
     Martingale (hW.stochasticExp H) ℱ P := by
-  refine ⟨hW.stronglyAdapted_stochasticExp hH.isStronglyPredictable, fun s t hst ↦ ?_⟩
+  refine ⟨hW.stronglyAdapted_stochasticExp hH.isStronglyPredictable, fun {s t} hst ↦ ?_⟩
   have hm := (hW.martingale_stochasticExp_min_of_novikov hc hH (hNov t)).condExp_ae_eq hst
   simpa only [min_self, min_eq_left hst] using hm
 
@@ -823,9 +732,8 @@ theorem memLp_stochasticExp_of_itoQuadVar_le (hW : IsFilteredPreBrownianReal ℱ
       (hle_ae.mono fun ω hω ↦ by
         rw [Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg (hW.stochasticExp_nonneg _ _ _) _)]
         exact hω)
-  refine ⟨?_, ?_⟩
-  · change eLpNorm (hW.stochasticExp H T) (ENNReal.ofReal p) P < ∞
-    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp0).ne'
+  refine ⟨(memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hp0)).mpr ?_, ?_⟩
+  · rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp0).ne'
       ENNReal.ofReal_ne_top haesm, ENNReal.toReal_ofReal hp0.le]
     refine ENNReal.rpow_lt_top_of_nonneg (one_div_nonneg.mpr hp0.le) (ne_of_lt ?_)
     rw [lintegral_congr fun ω ↦ by

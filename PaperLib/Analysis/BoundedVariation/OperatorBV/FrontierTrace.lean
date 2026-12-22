@@ -47,6 +47,8 @@ strict smooth density theorem on bounded Lipschitz domains, we establish:
 * D. Breit, L. Diening, and F. Gmeineder, *On the trace operator for functions of bounded
   $\mathbb{A}$-variation*, *Analysis & PDE* **13** (2020), no. 2, 559–594, Theorem 1.1 and
   Theorem 4.10.
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -514,7 +516,7 @@ private lemma chartPatch_collarBound {d : ℕ} (hd : 0 < d) {V W : Type*}
           obtain ⟨_, _, _, hy'b, hnorm⟩ :=
             chartCone_geometry hd C hr₀ hM hh0 hh1 hC0 hlip hmatch hy' hzc
           rw [indicator_of_mem (show (y', z) ∈ Kset from ⟨hy', hzc⟩), indicator_of_mem hy'b]
-          refine mul_le_mul_right (ENNReal.inv_le_inv.mpr (pow_le_pow_left' ?_ (d - 1))) _
+          refine mul_le_mul_right (ENNReal.inv_le_inv.mpr (pow_le_pow_left ?_ (d - 1))) _
           rw [← ofReal_norm]; exact ENNReal.ofReal_le_ofReal hnorm
         · rw [indicator_of_notMem hp]; exact bot_le
       have hker_vol : (ENNReal.ofReal (s / 2) ^ (d - 1))⁻¹ * volume (ball w' s) =

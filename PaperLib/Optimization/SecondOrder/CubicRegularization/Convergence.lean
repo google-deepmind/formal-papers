@@ -70,6 +70,9 @@ real inner product and Hilbert spaces, supporting arbitrary quasi-Newton Hessian
   (2009), doi:10.1007/s10107-009-0286-5.
 - Yu. E. Nesterov and B. T. Polyak, *Cubic regularization of Newton method and its global
   performance*, Math. Program. (2006), doi:10.1007/s10107-006-0706-8.
+* Aditya Ranganath, Mukesh Singhal, Roummel Marcia, *Symmetric Rank-One Quasi-Newton Methods for
+  Deep Learning Using Cubic Regularization*, arXiv:2502.12298 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

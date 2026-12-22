@@ -30,6 +30,11 @@ Continuous-phase analytic tools for exponential sums in `CircleMethod` under sta
 - `CircleMethod.norm_sum_Ioc_int_stdExp_sub_sum_integral_le`
 - `CircleMethod.norm_sum_Ioc_stdExp_sub_sum_integral_le`
 - `CircleMethod.norm_sum_Ioc_stdExp_sub_sum_integral_le_of_neg`
+
+## References
+
+* Joshua Stucky, *Certain floor function sums over powers*, arXiv:2208.05589 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

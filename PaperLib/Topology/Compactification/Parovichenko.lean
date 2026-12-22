@@ -83,6 +83,11 @@ The proof proceeds in four self-contained stages over `Mathlib` and `PaperLib`:
   `TopologicalSpace.aleph_one_lt_topologicalWeight_set_cantor`,
   `TopologicalSpace.not_exists_nat_compactification_remainder_powerset_cantor`: positive and
   cardinal-sharpness witnesses.
+
+## References
+
+* István Juhász, Jan van Mill, Lajos Soukup, *Condensations with extra properties*,
+  arXiv:2511.13850 (2025) (source licensed under CC0 1.0).
 -/
 
 namespace TopologicalSpace
@@ -223,8 +228,8 @@ private lemma stoneCechClopen_eq_of_eq {T : Type*} [TopologicalSpace T] {K₁ K�
   rfl
 
 private lemma stoneCechClopen_iInter_finset {ι : Type*} (F : Finset ι) (T : ι → Set ℕ) :
-    stoneCechClopen (isClopen_discrete (⋂ i : F, T i.1)) =
-      ⋂ i : F, stoneCechClopen (isClopen_discrete (T i.1)) := by
+    stoneCechClopen (isClopen_discrete (⋂ i : F, T i.val)) =
+      ⋂ i : F, stoneCechClopen (isClopen_discrete (T i.val)) := by
   classical
   have hgen : ∀ (G : Finset ι),
       stoneCechClopen (isClopen_discrete (⋂ i ∈ G, T i)) =
@@ -247,8 +252,8 @@ private lemma stoneCechClopen_iInter_finset {ι : Type*} (F : Finset ι) (T : ι
           (stoneCechClopen_inter (isClopen_discrete (T a)) (isClopen_discrete (⋂ i ∈ s, T i)))
       rw [hstep, ih]
       simp [Finset.mem_insert, Set.iInter_iInter_eq_or_left]
-  have h1 : (⋂ i : F, T i.1) = ⋂ i ∈ F, T i := by ext x; simp
-  have h2 : (⋂ i : F, stoneCechClopen (isClopen_discrete (T i.1))) =
+  have h1 : (⋂ i : F, T i.val) = ⋂ i ∈ F, T i := by ext x; simp
+  have h2 : (⋂ i : F, stoneCechClopen (isClopen_discrete (T i.val))) =
       ⋂ i ∈ F, stoneCechClopen (isClopen_discrete (T i)) := by ext x; simp
   rw [stoneCechClopen_eq_of_eq _ (isClopen_discrete (⋂ i ∈ F, T i)) h1, h2]
   exact hgen F
@@ -256,18 +261,18 @@ private lemma stoneCechClopen_iInter_finset {ι : Type*} (F : Finset ι) (T : ι
 private abbrev OmegaOne : Type := (Cardinal.aleph.{0} 1).ord.ToType
 
 private lemma countable_Iio_omegaOne (α : OmegaOne) : Countable (Set.Iio α) := by
-  let o : Ordinal.{0} := (Ordinal.ToType.mk.symm α).1
+  let o : Ordinal.{0} := (Ordinal.ToType.mk.symm α).val
   have ho : o < Ordinal.omega 1 := by
-    simpa [Cardinal.ord_aleph] using (Ordinal.ToType.mk.symm α).2
+    simpa [Cardinal.ord_aleph] using (Ordinal.ToType.mk.symm α).property
   have hcnt : (Set.Iio o).Countable := Cardinal.countable_Iio_of_lt_omega_one ho
   have : Countable (Set.Iio o) := hcnt.to_subtype
   let f : Set.Iio α → Set.Iio o := fun β ↦
-    ⟨(Ordinal.ToType.mk.symm β.1).1, Ordinal.ToType.mk.symm.lt_iff_lt.mpr β.2⟩
+    ⟨(Ordinal.ToType.mk.symm β.val).val, Ordinal.ToType.mk.symm.lt_iff_lt.mpr β.property⟩
   have hf : Function.Injective f := fun β₁ β₂ h ↦ by
     apply Subtype.ext
     apply Ordinal.ToType.mk.symm.injective
-    have hval : (Ordinal.ToType.mk.symm β₁.1).1 = (Ordinal.ToType.mk.symm β₂.1).1 :=
-      congrArg (fun x : Set.Iio o ↦ x.1) h
+    have hval : (Ordinal.ToType.mk.symm β₁.val).val = (Ordinal.ToType.mk.symm β₂.val).val :=
+      congrArg (fun x : Set.Iio o ↦ x.val) h
     exact Subtype.ext hval
   exact Function.Injective.countable hf
 
@@ -277,26 +282,26 @@ private abbrev StageCode (α : OmegaOne) : Type :=
 private def InvPrev (Z : Set (OmegaOne → Bool)) (α : OmegaOne)
     (prev : ∀ β : OmegaOne, β < α → Set ℕ) : Prop :=
   ∀ (F : Finset (Set.Iio α)) (σ : F → Bool),
-    (⋂ p : F, boolSide (prev p.1.1 p.1.2) (σ p)).Infinite ↔
-      ∃ z ∈ Z, ∀ p : F, z p.1.1 = σ p
+    (⋂ p : F, boolSide (prev p.val.val p.val.property) (σ p)).Infinite ↔
+      ∃ z ∈ Z, ∀ p : F, z p.val.val = σ p
 
 private def InvIic (Z : Set (OmegaOne → Bool)) (α : OmegaOne)
     (prev : ∀ β : OmegaOne, β < α → Set ℕ) (A : Set ℕ) : Prop :=
   ∀ (c : StageCode α) (b : Bool),
-    ((⋂ p : c.1, boolSide (prev p.1.1 p.1.2) (c.2 p)) ∩ boolSide A b).Infinite ↔
-      ∃ z ∈ Z, (∀ p : c.1, z p.1.1 = c.2 p) ∧ z α = b
+    ((⋂ p : c.1, boolSide (prev p.val.val p.val.property) (c.2 p)) ∩ boolSide A b).Infinite ↔
+      ∃ z ∈ Z, (∀ p : c.1, z p.val.val = c.2 p) ∧ z α = b
 
 private def stageCyl {α : OmegaOne} (prev : ∀ β : OmegaOne, β < α → Set ℕ)
     (c : StageCode α) : Set ℕ :=
-  ⋂ p : c.1, boolSide (prev p.1.1 p.1.2) (c.2 p)
+  ⋂ p : c.1, boolSide (prev p.val.val p.val.property) (c.2 p)
 
 private def CanTrue (Z : Set (OmegaOne → Bool)) (α : OmegaOne)
     (c : StageCode α) : Prop :=
-  ∃ z ∈ Z, (∀ p : c.1, z p.1.1 = c.2 p) ∧ z α = true
+  ∃ z ∈ Z, (∀ p : c.1, z p.val.val = c.2 p) ∧ z α = true
 
 private def CanFalse (Z : Set (OmegaOne → Bool)) (α : OmegaOne)
     (c : StageCode α) : Prop :=
-  ∃ z ∈ Z, (∀ p : c.1, z p.1.1 = c.2 p) ∧ z α = false
+  ∃ z ∈ Z, (∀ p : c.1, z p.val.val = c.2 p) ∧ z α = false
 
 private lemma finite_inter_stageCyl_of_inL_inR {Z : Set (OmegaOne → Bool)} {α : OmegaOne}
     {prev : ∀ β : OmegaOne, β < α → Set ℕ} (hinv : InvPrev Z α prev)
@@ -304,14 +309,14 @@ private lemma finite_inter_stageCyl_of_inL_inR {Z : Set (OmegaOne → Bool)} {α
     (hc₂ : CanFalse Z α c₂ ∧ ¬ CanTrue Z α c₂) :
     (stageCyl prev c₁ ∩ stageCyl prev c₂).Finite := by
   classical
-  by_cases hcompat : ∃ (p₁ : c₁.1) (p₂ : c₂.1), p₁.1 = p₂.1 ∧ c₁.2 p₁ ≠ c₂.2 p₂
+  by_cases hcompat : ∃ (p₁ : c₁.1) (p₂ : c₂.1), p₁.val = p₂.val ∧ c₁.2 p₁ ≠ c₂.2 p₂
   · rcases hcompat with ⟨p₁, p₂, hp_eq, hne⟩
     have hemp : stageCyl prev c₁ ∩ stageCyl prev c₂ = ∅ := by
       rw [Set.eq_empty_iff_forall_notMem]
       intro x ⟨hx₁, hx₂⟩
-      have h1 : x ∈ boolSide (prev p₁.1.1 p₁.1.2) (c₁.2 p₁) := Set.mem_iInter.mp hx₁ p₁
-      have h2 : x ∈ boolSide (prev p₂.1.1 p₂.1.2) (c₂.2 p₂) := Set.mem_iInter.mp hx₂ p₂
-      have h2' : x ∈ boolSide (prev p₁.1.1 p₁.1.2) (c₂.2 p₂) := by
+      have h1 : x ∈ boolSide (prev p₁.val.val p₁.val.property) (c₁.2 p₁) := Set.mem_iInter.mp hx₁ p₁
+      have h2 : x ∈ boolSide (prev p₂.val.val p₂.val.property) (c₂.2 p₂) := Set.mem_iInter.mp hx₂ p₂
+      have h2' : x ∈ boolSide (prev p₁.val.val p₁.val.property) (c₂.2 p₂) := by
         simpa [hp_eq] using h2
       cases hb₁ : c₁.2 p₁ <;> cases hb₂ : c₂.2 p₂
       · exact hne (hb₁.trans hb₂.symm)
@@ -323,39 +328,39 @@ private lemma finite_inter_stageCyl_of_inL_inR {Z : Set (OmegaOne → Bool)} {α
   · push Not at hcompat
     let F : Finset (Set.Iio α) := c₁.1 ∪ c₂.1
     let σ : F → Bool := fun p ↦
-      if h : p.1 ∈ c₁.1 then c₁.2 ⟨p.1, h⟩
-      else c₂.2 ⟨p.1, (Finset.mem_union.mp p.2).resolve_left h⟩
+      if h : p.val ∈ c₁.1 then c₁.2 ⟨p.val, h⟩
+      else c₂.2 ⟨p.val, (Finset.mem_union.mp p.property).resolve_left h⟩
     have heq : stageCyl prev c₁ ∩ stageCyl prev c₂ =
-        ⋂ p : F, boolSide (prev p.1.1 p.1.2) (σ p) := by
+        ⋂ p : F, boolSide (prev p.val.val p.val.property) (σ p) := by
       ext x
       simp only [stageCyl, Set.mem_inter_iff, Set.mem_iInter]
       constructor
       · rintro ⟨hx₁, hx₂⟩ p
-        by_cases hq₁ : p.1 ∈ c₁.1
-        · simpa [σ, hq₁] using hx₁ ⟨p.1, hq₁⟩
-        · have hq₂ : p.1 ∈ c₂.1 := (Finset.mem_union.mp p.2).resolve_left hq₁
-          simpa [σ, hq₁] using hx₂ ⟨p.1, hq₂⟩
+        by_cases hq₁ : p.val ∈ c₁.1
+        · simpa [σ, hq₁] using hx₁ ⟨p.val, hq₁⟩
+        · have hq₂ : p.val ∈ c₂.1 := (Finset.mem_union.mp p.property).resolve_left hq₁
+          simpa [σ, hq₁] using hx₂ ⟨p.val, hq₂⟩
       · intro hx
         refine ⟨fun p ↦ ?_, fun p ↦ ?_⟩
-        · simpa [σ, p.2] using hx ⟨p.1, Finset.mem_union_left c₂.1 p.2⟩
-        · have hqF : p.1 ∈ F := Finset.mem_union_right c₁.1 p.2
-          by_cases hq₁ : p.1 ∈ c₁.1
-          · have hσ := hcompat ⟨p.1, hq₁⟩ p rfl
-            simpa [σ, hq₁, hσ] using hx ⟨p.1, hqF⟩
-          · simpa [σ, hq₁] using hx ⟨p.1, hqF⟩
+        · simpa [σ, p.property] using hx ⟨p.val, Finset.mem_union_left c₂.1 p.property⟩
+        · have hqF : p.val ∈ F := Finset.mem_union_right c₁.1 p.property
+          by_cases hq₁ : p.val ∈ c₁.1
+          · have hσ := hcompat ⟨p.val, hq₁⟩ p rfl
+            simpa [σ, hq₁, hσ] using hx ⟨p.val, hqF⟩
+          · simpa [σ, hq₁] using hx ⟨p.val, hqF⟩
     rw [heq]
     by_contra hinf
     rw [← Set.Infinite, hinv F σ] at hinf
     rcases hinf with ⟨z, hzZ, hz⟩
-    have hz₁ : ∀ p : c₁.1, z p.1.1 = c₁.2 p := fun p ↦ by
-      have hpF : p.1 ∈ F := Finset.mem_union_left c₂.1 p.2
-      simpa [σ, p.2] using hz ⟨p.1, hpF⟩
-    have hz₂ : ∀ p : c₂.1, z p.1.1 = c₂.2 p := fun p ↦ by
-      have hpF : p.1 ∈ F := Finset.mem_union_right c₁.1 p.2
-      by_cases hq₁ : p.1 ∈ c₁.1
-      · have hσ := hcompat ⟨p.1, hq₁⟩ p rfl
-        simpa [σ, hq₁, hσ] using hz ⟨p.1, hpF⟩
-      · simpa [σ, hq₁] using hz ⟨p.1, hpF⟩
+    have hz₁ : ∀ p : c₁.1, z p.val.val = c₁.2 p := fun p ↦ by
+      have hpF : p.val ∈ F := Finset.mem_union_left c₂.1 p.property
+      simpa [σ, p.property] using hz ⟨p.val, hpF⟩
+    have hz₂ : ∀ p : c₂.1, z p.val.val = c₂.2 p := fun p ↦ by
+      have hpF : p.val ∈ F := Finset.mem_union_right c₁.1 p.property
+      by_cases hq₁ : p.val ∈ c₁.1
+      · have hσ := hcompat ⟨p.val, hq₁⟩ p rfl
+        simpa [σ, hq₁, hσ] using hz ⟨p.val, hpF⟩
+      · simpa [σ, hq₁] using hz ⟨p.val, hpF⟩
     cases hza : z α
     · exact hc₁.2 ⟨z, hzZ, hz₁, hza⟩
     · exact hc₂.2 ⟨z, hzZ, hz₂, hza⟩
@@ -367,30 +372,30 @@ private lemma infinite_diff_biUnion_of_canTrue {Z : Set (OmegaOne → Bool)} {α
     (stageCyl prev c \ ⋃ r ∈ S_R, stageCyl prev r).Infinite := by
   classical
   rcases hc with ⟨z, hzZ, hzc, hza⟩
-  have hdiff : ∀ r ∈ S_R, ∃ q : r.1, z q.1.1 ≠ r.2 q := fun r hr ↦ by
+  have hdiff : ∀ r ∈ S_R, ∃ q : r.1, z q.val.val ≠ r.2 q := fun r hr ↦ by
     by_contra hall
     push Not at hall
     exact (hSR r hr).2 ⟨z, hzZ, hall, hza⟩
   choose q hq using hdiff
-  let F' : Finset (Set.Iio α) := c.1 ∪ S_R.attach.image (fun r ↦ (q r.1 r.2).1)
-  let σ' : F' → Bool := fun p ↦ z p.1.1
-  have hinf : (⋂ p : F', boolSide (prev p.1.1 p.1.2) (σ' p)).Infinite :=
+  let F' : Finset (Set.Iio α) := c.1 ∪ S_R.attach.image (fun r ↦ (q r.val r.property).val)
+  let σ' : F' → Bool := fun p ↦ z p.val.val
+  have hinf : (⋂ p : F', boolSide (prev p.val.val p.val.property) (σ' p)).Infinite :=
     (hinv F' σ').mpr ⟨z, hzZ, fun _ ↦ rfl⟩
   refine hinf.mono fun x hx ↦ ⟨Set.mem_iInter.mpr fun p ↦ ?_, ?_⟩
-  · have hpF' : p.1 ∈ F' := Finset.mem_union_left _ p.2
-    have hmem := Set.mem_iInter.mp hx ⟨p.1, hpF'⟩
+  · have hpF' : p.val ∈ F' := Finset.mem_union_left _ p.property
+    have hmem := Set.mem_iInter.mp hx ⟨p.val, hpF'⟩
     simpa [σ', hzc p] using hmem
   · simp only [Set.mem_iUnion, exists_prop, not_exists, not_and]
     intro r hr hxr
-    let p₀ : Set.Iio α := (q r hr).1
+    let p₀ : Set.Iio α := (q r hr).val
     have hp₀F' : p₀ ∈ F' :=
       Finset.mem_union_right _ (Finset.mem_image.mpr ⟨⟨r, hr⟩, Finset.mem_attach _ _, rfl⟩)
-    have hmem₁ : x ∈ boolSide (prev p₀.1 p₀.2) (z p₀.1) :=
+    have hmem₁ : x ∈ boolSide (prev p₀.val p₀.property) (z p₀.val) :=
       Set.mem_iInter.mp hx ⟨p₀, hp₀F'⟩
-    have hmem₂ : x ∈ boolSide (prev p₀.1 p₀.2) (r.2 (q r hr)) :=
+    have hmem₂ : x ∈ boolSide (prev p₀.val p₀.property) (r.2 (q r hr)) :=
       Set.mem_iInter.mp hxr (q r hr)
     have hne := hq r hr
-    cases hzp : z p₀.1 <;> cases hrp : r.2 (q r hr)
+    cases hzp : z p₀.val <;> cases hrp : r.2 (q r hr)
     · exact hne (hzp.trans hrp.symm)
     · rw [hzp] at hmem₁; rw [hrp] at hmem₂; exact hmem₁ hmem₂
     · rw [hzp] at hmem₁; rw [hrp] at hmem₂; exact hmem₂ hmem₁
@@ -403,30 +408,30 @@ private lemma infinite_diff_biUnion_of_canFalse {Z : Set (OmegaOne → Bool)} {�
     (stageCyl prev c \ ⋃ l ∈ S_L, stageCyl prev l).Infinite := by
   classical
   rcases hc with ⟨z, hzZ, hzc, hza⟩
-  have hdiff : ∀ l ∈ S_L, ∃ q : l.1, z q.1.1 ≠ l.2 q := fun l hl ↦ by
+  have hdiff : ∀ l ∈ S_L, ∃ q : l.1, z q.val.val ≠ l.2 q := fun l hl ↦ by
     by_contra hall
     push Not at hall
     exact (hSL l hl).2 ⟨z, hzZ, hall, hza⟩
   choose q hq using hdiff
-  let F' : Finset (Set.Iio α) := c.1 ∪ S_L.attach.image (fun l ↦ (q l.1 l.2).1)
-  let σ' : F' → Bool := fun p ↦ z p.1.1
-  have hinf : (⋂ p : F', boolSide (prev p.1.1 p.1.2) (σ' p)).Infinite :=
+  let F' : Finset (Set.Iio α) := c.1 ∪ S_L.attach.image (fun l ↦ (q l.val l.property).val)
+  let σ' : F' → Bool := fun p ↦ z p.val.val
+  have hinf : (⋂ p : F', boolSide (prev p.val.val p.val.property) (σ' p)).Infinite :=
     (hinv F' σ').mpr ⟨z, hzZ, fun _ ↦ rfl⟩
   refine hinf.mono fun x hx ↦ ⟨Set.mem_iInter.mpr fun p ↦ ?_, ?_⟩
-  · have hpF' : p.1 ∈ F' := Finset.mem_union_left _ p.2
-    have hmem := Set.mem_iInter.mp hx ⟨p.1, hpF'⟩
+  · have hpF' : p.val ∈ F' := Finset.mem_union_left _ p.property
+    have hmem := Set.mem_iInter.mp hx ⟨p.val, hpF'⟩
     simpa [σ', hzc p] using hmem
   · simp only [Set.mem_iUnion, exists_prop, not_exists, not_and]
     intro l hl hxl
-    let p₀ : Set.Iio α := (q l hl).1
+    let p₀ : Set.Iio α := (q l hl).val
     have hp₀F' : p₀ ∈ F' :=
       Finset.mem_union_right _ (Finset.mem_image.mpr ⟨⟨l, hl⟩, Finset.mem_attach _ _, rfl⟩)
-    have hmem₁ : x ∈ boolSide (prev p₀.1 p₀.2) (z p₀.1) :=
+    have hmem₁ : x ∈ boolSide (prev p₀.val p₀.property) (z p₀.val) :=
       Set.mem_iInter.mp hx ⟨p₀, hp₀F'⟩
-    have hmem₂ : x ∈ boolSide (prev p₀.1 p₀.2) (l.2 (q l hl)) :=
+    have hmem₂ : x ∈ boolSide (prev p₀.val p₀.property) (l.2 (q l hl)) :=
       Set.mem_iInter.mp hxl (q l hl)
     have hne := hq l hl
-    cases hzp : z p₀.1 <;> cases hlp : l.2 (q l hl)
+    cases hzp : z p₀.val <;> cases hlp : l.2 (q l hl)
     · exact hne (hzp.trans hlp.symm)
     · rw [hzp] at hmem₁; rw [hlp] at hmem₂; exact hmem₁ hmem₂
     · rw [hzp] at hmem₁; rw [hlp] at hmem₂; exact hmem₂ hmem₁
@@ -437,7 +442,7 @@ private lemma exists_extension_set_of_invPrev {Z : Set (OmegaOne → Bool)} {α 
     ∃ A : Set ℕ, InvIic Z α prev A := by
   classical
   have : Countable (Set.Iio α) := countable_Iio_omegaOne α
-  have : Nonempty (StageCode α) := ⟨⟨∅, fun p ↦ False.elim (Finset.notMem_empty _ p.2)⟩⟩
+  have : Nonempty (StageCode α) := ⟨⟨∅, fun p ↦ False.elim (Finset.notMem_empty _ p.property)⟩⟩
   obtain ⟨e, he⟩ := exists_surjective_nat (ℕ × StageCode α)
   let enum : ℕ → StageCode α := fun n ↦ (e n).2
   have henum_inf : ∀ c : StageCode α, {n : ℕ | enum n = c}.Infinite := fun c ↦ by
@@ -458,8 +463,8 @@ private lemma exists_extension_set_of_invPrev {Z : Set (OmegaOne → Bool)} {α 
     rcases Finset.mem_image.mp hl with ⟨k, hk, rfl⟩
     exact (Finset.mem_filter.mp hk).2
   let avoidFin : ∀ n : ℕ, (∀ k < n, ℕ × ℕ) → Finset ℕ := fun n prevTF ↦
-    (Finset.range n).attach.image (fun k ↦ (prevTF k.1 (Finset.mem_range.mp k.2)).1) ∪
-    (Finset.range n).attach.image (fun k ↦ (prevTF k.1 (Finset.mem_range.mp k.2)).2)
+    (Finset.range n).attach.image (fun k ↦ (prevTF k.val (Finset.mem_range.mp k.property)).1) ∪
+    (Finset.range n).attach.image (fun k ↦ (prevTF k.val (Finset.mem_range.mp k.property)).2)
   let pickT : ∀ n : ℕ, (∀ k < n, ℕ × ℕ) → ℕ := fun n prevTF ↦
     if h : CanTrue Z α (enum n) then
       ((infinite_diff_biUnion_of_canTrue hinv h (hRb n)).sdiff
@@ -669,71 +674,71 @@ private noncomputable def parovichenkoFamily (Z : Set (OmegaOne → Bool)) : Ome
 private lemma inv_at_max {Z : Set (OmegaOne → Bool)} {S : OmegaOne → Set ℕ}
     {F : Finset OmegaOne} (hF : F.Nonempty) (σ : F → Bool)
     (hIic : InvIic Z (F.max' hF) (fun β _ ↦ S β) (S (F.max' hF))) :
-    (⋂ i : F, boolSide (S i.1) (σ i)).Infinite ↔ ∃ z ∈ Z, ∀ i : F, z i.1 = σ i := by
+    (⋂ i : F, boolSide (S i.val) (σ i)).Infinite ↔ ∃ z ∈ Z, ∀ i : F, z i.val = σ i := by
   classical
   let α : OmegaOne := F.max' hF
   let F₀ : Finset (Set.Iio α) :=
     (F.erase α).attach.image fun p ↦
-      ⟨p.1, lt_of_le_of_ne (F.le_max' p.1 (Finset.mem_of_mem_erase p.2))
-        (Finset.ne_of_mem_erase p.2)⟩
-  let σ₀ : F₀ → Bool := fun p ↦ σ ⟨p.1.1, by
-    have hp := p.2
+      ⟨p.val, lt_of_le_of_ne (F.le_max' p.val (Finset.mem_of_mem_erase p.property))
+        (Finset.ne_of_mem_erase p.property)⟩
+  let σ₀ : F₀ → Bool := fun p ↦ σ ⟨p.val.val, by
+    have hp := p.property
     simp only [F₀, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists] at hp
     rcases hp with ⟨q, hq_erase, hq_eq⟩
     exact hq_eq ▸ Finset.mem_of_mem_erase hq_erase⟩
   let b : Bool := σ ⟨α, Finset.max'_mem F hF⟩
-  have heq_inter : (⋂ i : F, boolSide (S i.1) (σ i)) =
-      (⋂ p : F₀, boolSide (S p.1.1) (σ₀ p)) ∩ boolSide (S α) b := by
+  have heq_inter : (⋂ i : F, boolSide (S i.val) (σ i)) =
+      (⋂ p : F₀, boolSide (S p.val.val) (σ₀ p)) ∩ boolSide (S α) b := by
     ext x
     simp only [Set.mem_iInter, Set.mem_inter_iff]
     constructor
     · intro hx
       refine ⟨fun q ↦ ?_, hx ⟨α, Finset.max'_mem F hF⟩⟩
-      have hqF : q.1.1 ∈ F := by
-        have hq := q.2
+      have hqF : q.val.val ∈ F := by
+        have hq := q.property
         simp only [F₀, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists] at hq
         rcases hq with ⟨r, hr, hrq⟩
         exact hrq ▸ Finset.mem_of_mem_erase hr
-      exact hx ⟨q.1.1, hqF⟩
+      exact hx ⟨q.val.val, hqF⟩
     · rintro ⟨hx₀, hxα⟩ i
-      by_cases hqα : i.1 = α
+      by_cases hqα : i.val = α
       · have hi_eq : i = ⟨α, Finset.max'_mem F hF⟩ := Subtype.ext hqα
         rw [hi_eq]
         exact hxα
-      · have hqlt : i.1 < α := lt_of_le_of_ne (F.le_max' i.1 i.2) hqα
-        have hqF₀ : (⟨i.1, hqlt⟩ : Set.Iio α) ∈ F₀ :=
-          Finset.mem_image.mpr ⟨⟨i.1, Finset.mem_erase.mpr ⟨hqα, i.2⟩⟩,
+      · have hqlt : i.val < α := lt_of_le_of_ne (F.le_max' i.val i.property) hqα
+        have hqF₀ : (⟨i.val, hqlt⟩ : Set.Iio α) ∈ F₀ :=
+          Finset.mem_image.mpr ⟨⟨i.val, Finset.mem_erase.mpr ⟨hqα, i.property⟩⟩,
             Finset.mem_attach _ _, rfl⟩
-        exact hx₀ ⟨⟨i.1, hqlt⟩, hqF₀⟩
-  have heq_exists : (∃ z ∈ Z, ∀ i : F, z i.1 = σ i) ↔
-      ∃ z ∈ Z, (∀ p : F₀, z p.1.1 = σ₀ p) ∧ z α = b := by
+        exact hx₀ ⟨⟨i.val, hqlt⟩, hqF₀⟩
+  have heq_exists : (∃ z ∈ Z, ∀ i : F, z i.val = σ i) ↔
+      ∃ z ∈ Z, (∀ p : F₀, z p.val.val = σ₀ p) ∧ z α = b := by
     constructor
     · rintro ⟨z, hzZ, hz⟩
       refine ⟨z, hzZ, fun p ↦ ?_, hz ⟨α, Finset.max'_mem F hF⟩⟩
-      have hpF : p.1.1 ∈ F := by
-        have hp := p.2
+      have hpF : p.val.val ∈ F := by
+        have hp := p.property
         simp only [F₀, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists] at hp
         rcases hp with ⟨r, hr, hrp⟩
         exact hrp ▸ Finset.mem_of_mem_erase hr
-      exact hz ⟨p.1.1, hpF⟩
+      exact hz ⟨p.val.val, hpF⟩
     · rintro ⟨z, hzZ, hz₀, hzα⟩
       refine ⟨z, hzZ, fun p ↦ ?_⟩
-      by_cases hpα : p.1 = α
+      by_cases hpα : p.val = α
       · have hp_eq : p = ⟨α, Finset.max'_mem F hF⟩ := Subtype.ext hpα
         rw [hp_eq]
         exact hzα
-      · have hplt : p.1 < α := lt_of_le_of_ne (F.le_max' p.1 p.2) hpα
-        have hpF₀ : (⟨p.1, hplt⟩ : Set.Iio α) ∈ F₀ :=
-          Finset.mem_image.mpr ⟨⟨p.1, Finset.mem_erase.mpr ⟨hpα, p.2⟩⟩,
+      · have hplt : p.val < α := lt_of_le_of_ne (F.le_max' p.val p.property) hpα
+        have hpF₀ : (⟨p.val, hplt⟩ : Set.Iio α) ∈ F₀ :=
+          Finset.mem_image.mpr ⟨⟨p.val, Finset.mem_erase.mpr ⟨hpα, p.property⟩⟩,
             Finset.mem_attach _ _, rfl⟩
-        exact hz₀ ⟨⟨p.1, hplt⟩, hpF₀⟩
+        exact hz₀ ⟨⟨p.val, hplt⟩, hpF₀⟩
   rw [heq_inter, heq_exists]
   exact hIic ⟨F₀, σ₀⟩ b
 
 private lemma parovichenkoFamily_spec {Z : Set (OmegaOne → Bool)} (hZ_ne : Z.Nonempty) :
     ∀ (F : Finset OmegaOne) (σ : F → Bool),
-      (⋂ i : F, boolSide (parovichenkoFamily Z i.1) (σ i)).Infinite ↔
-        ∃ z ∈ Z, ∀ i : F, z i.1 = σ i := by
+      (⋂ i : F, boolSide (parovichenkoFamily Z i.val) (σ i)).Infinite ↔
+        ∃ z ∈ Z, ∀ i : F, z i.val = σ i := by
   classical
   let S : OmegaOne → Set ℕ := parovichenkoFamily Z
   let F_rec : ∀ α : OmegaOne, (∀ β : OmegaOne, β < α → Set ℕ) → Set ℕ := fun α prev ↦
@@ -758,45 +763,47 @@ private lemma parovichenkoFamily_spec {Z : Set (OmegaOne → Bool)} (hZ_ne : Z.N
         obtain ⟨m, _, hm_eq⟩ := Finset.mem_image.mp (Finset.max'_mem F' hF')
         dsimp only [α]
         rw [← hm_eq]
-        exact m.2
-      let σ' : F' → Bool := fun p ↦ σ ⟨⟨p.1, by
-        obtain ⟨m, _, hm_eq⟩ := Finset.mem_image.mp p.2
-        exact hm_eq ▸ m.2⟩, by
-        obtain ⟨m, hmF, hm_eq⟩ := Finset.mem_image.mp p.2
+        exact m.property
+      let σ' : F' → Bool := fun p ↦ σ ⟨⟨p.val, by
+        obtain ⟨m, _, hm_eq⟩ := Finset.mem_image.mp p.property
+        exact hm_eq ▸ m.property⟩, by
+        obtain ⟨m, hmF, hm_eq⟩ := Finset.mem_image.mp p.property
         convert hmF using 1
         exact Subtype.ext hm_eq.symm⟩
       have hσ'_eq : ∀ (m : Set.Iio γ) (hmF : m ∈ F),
-          σ' ⟨m.1, Finset.mem_image_of_mem Subtype.val hmF⟩ = σ ⟨m, hmF⟩ := fun _ _ ↦ rfl
-      have heq_inter : (⋂ p : F, boolSide (S p.1.1) (σ p)) =
-          ⋂ p : F', boolSide (S p.1) (σ' p) := by
+          σ' ⟨m.val, Finset.mem_image_of_mem Subtype.val hmF⟩ = σ ⟨m, hmF⟩ := fun _ _ ↦ rfl
+      have heq_inter : (⋂ p : F, boolSide (S p.val.val) (σ p)) =
+          ⋂ p : F', boolSide (S p.val) (σ' p) := by
         ext x
         simp only [Set.mem_iInter]
         constructor
         · intro hx p
-          obtain ⟨m, hmF, hm_eq⟩ := Finset.mem_image.mp p.2
-          have hp_eq : p = ⟨m.1, Finset.mem_image_of_mem Subtype.val hmF⟩ := Subtype.ext hm_eq.symm
+          obtain ⟨m, hmF, hm_eq⟩ := Finset.mem_image.mp p.property
+          have hp_eq : p = ⟨m.val, Finset.mem_image_of_mem Subtype.val hmF⟩ :=
+              Subtype.ext hm_eq.symm
           rw [hp_eq, hσ'_eq m hmF]
           exact hx ⟨m, hmF⟩
         · intro hx p
-          rw [← hσ'_eq p.1 p.2]
-          exact hx ⟨p.1.1, Finset.mem_image_of_mem Subtype.val p.2⟩
-      have heq_exists : (∃ z ∈ Z, ∀ p : F, z p.1.1 = σ p) ↔
-          ∃ z ∈ Z, ∀ p : F', z p.1 = σ' p := by
+          rw [← hσ'_eq p.val p.property]
+          exact hx ⟨p.val.val, Finset.mem_image_of_mem Subtype.val p.property⟩
+      have heq_exists : (∃ z ∈ Z, ∀ p : F, z p.val.val = σ p) ↔
+          ∃ z ∈ Z, ∀ p : F', z p.val = σ' p := by
         refine ⟨fun ⟨z, hzZ, hz⟩ ↦ ⟨z, hzZ, fun p ↦ ?_⟩,
           fun ⟨z, hzZ, hz⟩ ↦ ⟨z, hzZ, fun p ↦ ?_⟩⟩
-        · obtain ⟨m, hmF, hm_eq⟩ := Finset.mem_image.mp p.2
-          have hp_eq : p = ⟨m.1, Finset.mem_image_of_mem Subtype.val hmF⟩ := Subtype.ext hm_eq.symm
+        · obtain ⟨m, hmF, hm_eq⟩ := Finset.mem_image.mp p.property
+          have hp_eq : p = ⟨m.val, Finset.mem_image_of_mem Subtype.val hmF⟩ :=
+              Subtype.ext hm_eq.symm
           rw [hp_eq, hσ'_eq m hmF]
           exact hz ⟨m, hmF⟩
-        · rw [← hσ'_eq p.1 p.2]
-          exact hz ⟨p.1.1, Finset.mem_image_of_mem Subtype.val p.2⟩
+        · rw [← hσ'_eq p.val p.property]
+          exact hz ⟨p.val.val, Finset.mem_image_of_mem Subtype.val p.property⟩
       rw [heq_inter, heq_exists]
       exact inv_at_max hF' σ' (hS_iic α (ih α hαγ))
     · rw [Finset.not_nonempty_iff_eq_empty] at hF
       subst hF
-      have h1 : (⋂ p : (∅ : Finset (Set.Iio γ)), boolSide (S p.1.1) (σ p)) = Set.univ := by
+      have h1 : (⋂ p : (∅ : Finset (Set.Iio γ)), boolSide (S p.val.val) (σ p)) = Set.univ := by
         ext x; simp
-      have h2 : (∃ z ∈ Z, ∀ p : (∅ : Finset (Set.Iio γ)), z p.1.1 = σ p) ↔ Z.Nonempty := by
+      have h2 : (∃ z ∈ Z, ∀ p : (∅ : Finset (Set.Iio γ)), z p.val.val = σ p) ↔ Z.Nonempty := by
         simp [Set.Nonempty]
       rw [h1, h2]
       exact iff_of_true Set.infinite_univ hZ_ne
@@ -805,8 +812,8 @@ private lemma parovichenkoFamily_spec {Z : Set (OmegaOne → Bool)} (hZ_ne : Z.N
   · exact inv_at_max hF σ (hS_iic (F.max' hF) (hS_rec (F.max' hF)))
   · rw [Finset.not_nonempty_iff_eq_empty] at hF
     subst hF
-    have h1 : (⋂ i : (∅ : Finset OmegaOne), boolSide (S i.1) (σ i)) = Set.univ := by ext x; simp
-    have h2 : (∃ z ∈ Z, ∀ i : (∅ : Finset OmegaOne), z i.1 = σ i) ↔ Z.Nonempty := by
+    have h1 : (⋂ i : (∅ : Finset OmegaOne), boolSide (S i.val) (σ i)) = Set.univ := by ext x; simp
+    have h2 : (∃ z ∈ Z, ∀ i : (∅ : Finset OmegaOne), z i.val = σ i) ↔ Z.Nonempty := by
       simp [Set.Nonempty]
     rw [h1, h2]
     exact iff_of_true Set.infinite_univ hZ_ne
@@ -820,90 +827,90 @@ private theorem exists_continuous_map_range_eq_of_isClosed_omegaOne
   let cl : OmegaOne → Set (StoneCech ℕ) := fun i ↦
     stoneCechClopen (isClopen_discrete (S i))
   let g : NatStoneCechRemainder → (OmegaOne → Bool) := fun x i ↦
-    decide (x.1 ∈ cl i)
+    decide (x.val ∈ cl i)
   have hg_cont : Continuous g := by
     refine continuous_pi fun i ↦ continuous_discrete_rng.mpr fun b ↦ ?_
     cases b
-    · have hpre : (fun x : NatStoneCechRemainder ↦ decide (x.1 ∈ cl i)) ⁻¹' {false} =
+    · have hpre : (fun x : NatStoneCechRemainder ↦ decide (x.val ∈ cl i)) ⁻¹' {false} =
           Subtype.val ⁻¹' (cl i)ᶜ := by
         ext x; simp
       rw [hpre]
       exact (isClopen_stoneCechClopen (isClopen_discrete (S i))).compl.isOpen.preimage
-        continuous_subtype_val
-    · have hpre : (fun x : NatStoneCechRemainder ↦ decide (x.1 ∈ cl i)) ⁻¹' {true} =
+        continuous_subtypeVal
+    · have hpre : (fun x : NatStoneCechRemainder ↦ decide (x.val ∈ cl i)) ⁻¹' {true} =
           Subtype.val ⁻¹' cl i := by
         ext x; simp
       rw [hpre]
       exact (isClopen_stoneCechClopen (isClopen_discrete (S i))).isOpen.preimage
-        continuous_subtype_val
+        continuous_subtypeVal
   have hg_mem : ∀ x : NatStoneCechRemainder, g x ∈ Z := by
     intro x
     by_contra hxZ
     obtain ⟨F, U, hU, hUsub⟩ := isOpen_pi_iff.mp hZ_closed.isOpen_compl (g x) hxZ
-    let σ : F → Bool := fun i ↦ g x i.1
-    have hno : ¬ ∃ z ∈ Z, ∀ i : F, z i.1 = σ i := by
+    let σ : F → Bool := fun i ↦ g x i.val
+    have hno : ¬ ∃ z ∈ Z, ∀ i : F, z i.val = σ i := by
       rintro ⟨z, hzZ, hz⟩
       have hzin : z ∈ {y : OmegaOne → Bool | ∀ i ∈ F, y i ∈ U i} := fun i hi ↦ by
         rw [hz ⟨i, hi⟩]
         exact (hU i hi).2
       exact hUsub hzin hzZ
-    have hfin : (⋂ i : F, boolSide (S i.1) (σ i)).Finite := by
+    have hfin : (⋂ i : F, boolSide (S i.val) (σ i)).Finite := by
       rw [← Set.not_infinite]
       exact fun hinf ↦ hno ((hspec F σ).mp hinf)
-    let K : Set ℕ := ⋂ i : F, boolSide (S i.1) (σ i)
+    let K : Set ℕ := ⋂ i : F, boolSide (S i.val) (σ i)
     have hstep_K : stoneCechClopen (isClopen_discrete K) =
-        ⋂ i : F, stoneCechClopen (isClopen_discrete (boolSide (S i.1) (g x i.1))) :=
+        ⋂ i : F, stoneCechClopen (isClopen_discrete (boolSide (S i.val) (g x i.val))) :=
       (stoneCechClopen_eq_of_eq (isClopen_discrete K)
-        (isClopen_discrete (⋂ i : F, boolSide (S i.1) (g x i.1))) rfl).trans
+        (isClopen_discrete (⋂ i : F, boolSide (S i.val) (g x i.val))) rfl).trans
         (stoneCechClopen_iInter_finset F fun i ↦ boolSide (S i) (g x i))
-    have hxK : x.1 ∈ stoneCechClopen (isClopen_discrete K) := by
+    have hxK : x.val ∈ stoneCechClopen (isClopen_discrete K) := by
       rw [hstep_K]
       refine Set.mem_iInter.mpr fun i ↦ ?_
       rw [stoneCechClopen_boolSide]
-      cases hσ : g x i.1
-      · change x.1 ∈ (cl i.1)ᶜ
-        have hdec : decide (x.1 ∈ cl i.1) = false := hσ
+      cases hσ : g x i.val
+      · change x.val ∈ (cl i.val)ᶜ
+        have hdec : decide (x.val ∈ cl i.val) = false := hσ
         simpa using hdec
-      · change x.1 ∈ cl i.1
-        have hdec : decide (x.1 ∈ cl i.1) = true := hσ
+      · change x.val ∈ cl i.val
+        have hdec : decide (x.val ∈ cl i.val) = true := hσ
         simpa using hdec
     rw [stoneCechClopen_eq_closure_image,
       (hfin.isCompact.image continuous_stoneCechUnit).isClosed.closure_eq] at hxK
     rcases hxK with ⟨n, -, hn⟩
-    exact x.2 ⟨n, hn⟩
+    exact x.property ⟨n, hn⟩
   have hg_surj : ∀ z ∈ Z, ∃ x : NatStoneCechRemainder, g x = z := by
     intro z hzZ
     let B : OmegaOne → Set NatStoneCechRemainder := fun i ↦
       Subtype.val ⁻¹' stoneCechClopen (isClopen_discrete (boolSide (S i) (z i)))
     have hB_closed : ∀ i : OmegaOne, IsClosed (B i) := fun i ↦
       (isClopen_stoneCechClopen (isClopen_discrete (boolSide (S i) (z i)))).isClosed.preimage
-        continuous_subtype_val
+        continuous_subtypeVal
     have hB_fin : ∀ F : Finset OmegaOne, (Set.univ ∩ ⋂ i ∈ F, B i).Nonempty := by
       intro F
-      let σ : F → Bool := fun i ↦ z i.1
-      have hinf : (⋂ i : F, boolSide (S i.1) (σ i)).Infinite :=
+      let σ : F → Bool := fun i ↦ z i.val
+      have hinf : (⋂ i : F, boolSide (S i.val) (σ i)).Infinite :=
         (hspec F σ).mpr ⟨z, hzZ, fun _ ↦ rfl⟩
       obtain ⟨y, hy_cl, hy_rem⟩ := nonempty_inter_closure_stoneCechUnit_remainder_of_infinite hinf
       have hy_cl' : y ∈ stoneCechClopen
-          (isClopen_discrete (⋂ i : F, boolSide (S i.1) (z i.1))) := by
+          (isClopen_discrete (⋂ i : F, boolSide (S i.val) (z i.val))) := by
         simpa [stoneCechClopen_eq_closure_image] using hy_cl
-      have hstep_z : stoneCechClopen (isClopen_discrete (⋂ i : F, boolSide (S i.1) (z i.1))) =
-          ⋂ i : F, stoneCechClopen (isClopen_discrete (boolSide (S i.1) (z i.1))) :=
+      have hstep_z : stoneCechClopen (isClopen_discrete (⋂ i : F, boolSide (S i.val) (z i.val))) =
+          ⋂ i : F, stoneCechClopen (isClopen_discrete (boolSide (S i.val) (z i.val))) :=
         stoneCechClopen_iInter_finset F fun i ↦ boolSide (S i) (z i)
       rw [hstep_z] at hy_cl'
       refine ⟨⟨y, hy_rem⟩, Set.mem_univ _, Set.mem_iInter₂.mpr fun i hi ↦ ?_⟩
       exact Set.mem_iInter.mp hy_cl' ⟨i, hi⟩
     obtain ⟨x, -, hx_inter⟩ := isCompact_univ.inter_iInter_nonempty B hB_closed hB_fin
     refine ⟨x, funext fun i ↦ ?_⟩
-    have hxi : x.1 ∈ stoneCechClopen (isClopen_discrete (boolSide (S i) (z i))) :=
+    have hxi : x.val ∈ stoneCechClopen (isClopen_discrete (boolSide (S i) (z i))) :=
       Set.mem_iInter.mp hx_inter i
     rw [stoneCechClopen_boolSide] at hxi
     cases hzi : z i
     · rw [hzi] at hxi
-      change decide (x.1 ∈ cl i) = false
+      change decide (x.val ∈ cl i) = false
       simpa using hxi
     · rw [hzi] at hxi
-      change decide (x.1 ∈ cl i) = true
+      change decide (x.val ∈ cl i) = true
       simpa using hxi
   exact ⟨g, hg_cont, Set.ext fun z ↦ ⟨fun ⟨x, hx⟩ ↦ hx ▸ hg_mem x, hg_surj z⟩⟩
 
@@ -1017,8 +1024,8 @@ theorem exists_continuous_surjective_natStoneCechRemainder (X : Type u) [Topolog
       Cardinal.aleph0_ne_zero).le
   obtain ⟨g, hg_cont, hg_surj⟩ :=
     exists_continuous_surjective_natStoneCechRemainder_of_isClosed_pi_bool hIN_card hZ_closed hZ_ne
-  let qZ : Z → K := fun z ↦ ⟨q z.1, z.2⟩
-  have hqZ_cont : Continuous qZ := (hq_cont.comp continuous_subtype_val).subtype_mk _
+  let qZ : Z → K := fun z ↦ ⟨q z.val, z.property⟩
+  have hqZ_cont : Continuous qZ := (hq_cont.comp continuous_subtypeVal).subtype_mk _
   have hqZ_surj : Function.Surjective qZ := fun ⟨y, hy⟩ ↦ by
     obtain ⟨φ, rfl⟩ := hq_surj y
     exact ⟨⟨φ, hy⟩, rfl⟩
@@ -1042,14 +1049,14 @@ private lemma sum_coinduced_compactification {X : Type u} [TopologicalSpace X]
     have hex : stoneCechUnit n ∈ Set.range (stoneCechUnit : ℕ → StoneCech ℕ) := Set.mem_range_self n
     simp only [π, hex, ↓reduceDIte]
     exact congrArg Sum.inl (isEmbedding_stoneCechUnit.injective hex.choose_spec)
-  have hπ_rem : ∀ a : NatStoneCechRemainder, π a.1 = Sum.inr (f a) := fun a ↦ by
-    have hnot : ¬ (a.1 ∈ Set.range (stoneCechUnit : ℕ → StoneCech ℕ)) := a.2
+  have hπ_rem : ∀ a : NatStoneCechRemainder, π a.val = Sum.inr (f a) := fun a ↦ by
+    have hnot : ¬ (a.val ∈ Set.range (stoneCechUnit : ℕ → StoneCech ℕ)) := a.property
     simp only [π, hnot, ↓reduceDIte]
   have hπ_surj : Function.Surjective π := by
     rintro (n | x)
     · exact ⟨stoneCechUnit n, hπ_unit n⟩
     · obtain ⟨a, rfl⟩ := hf_surj x
-      exact ⟨a.1, hπ_rem a⟩
+      exact ⟨a.val, hπ_rem a⟩
   let tY : TopologicalSpace (ℕ ⊕ X) := TopologicalSpace.coinduced π inferInstance
   let _ : TopologicalSpace (ℕ ⊕ X) := tY
   have hπ_cont : Continuous π := continuous_coinduced_rng
@@ -1060,7 +1067,7 @@ private lemma sum_coinduced_compactification {X : Type u} [TopologicalSpace X]
     intro C hC
     rw [isClosed_coinduced]
     let A : Set NatStoneCechRemainder := Subtype.val ⁻¹' C
-    have hA_compact : IsCompact A := (hC.preimage continuous_subtype_val).isCompact
+    have hA_compact : IsCompact A := (hC.preimage continuous_subtypeVal).isCompact
     have hfA_closed : IsClosed (f '' A) := (hA_compact.image hf_cont).isClosed
     have hD_closed : IsClosed (Subtype.val '' (f ⁻¹' (f '' A))) :=
       isClosed_compactificationRemainder_stoneCechUnit_nat.isClosedEmbedding_subtypeVal.isClosedMap
@@ -1095,7 +1102,8 @@ private lemma sum_coinduced_compactification {X : Type u} [TopologicalSpace X]
       · rintro (haC | ⟨⟨a', ha'⟩, ha'pre, rfl⟩)
         · exact ⟨a, haC, rfl⟩
         · rcases ha'pre with ⟨c, hcC, hfc⟩
-          exact ⟨c.1, hcC, (hπ_rem c).trans (congrArg Sum.inr hfc |>.trans (hπ_rem ⟨a', ha'⟩).symm)⟩
+          exact ⟨c.val, hcC, (hπ_rem c).trans (congrArg Sum.inr hfc |>.trans
+              (hπ_rem ⟨a', ha'⟩).symm)⟩
     rw [hpre_eq]
     exact hC.union hD_closed
   have hpre_inl_singleton : ∀ n : ℕ, π ⁻¹' ({Sum.inl n} : Set (ℕ ⊕ X)) = {stoneCechUnit n} := by
@@ -1131,7 +1139,7 @@ private lemma sum_coinduced_compactification {X : Type u} [TopologicalSpace X]
           rw [hπ_rem ⟨a, ha_not⟩] at ha
           exact Sum.inr.inj ha
         · rintro ⟨a', ha', rfl⟩
-          change π a'.1 = Sum.inr x
+          change π a'.val = Sum.inr x
           rw [hπ_rem a']
           exact congrArg Sum.inr ha'
       rw [hpre]
@@ -1180,7 +1188,7 @@ private lemma sum_coinduced_compactification {X : Type u} [TopologicalSpace X]
     rw [hquot.continuous_iff]
     have hcomp : (Sum.inr : X → ℕ ⊕ X) ∘ f = π ∘ Subtype.val := funext fun a ↦ (hπ_rem a).symm
     rw [hcomp]
-    exact hπ_cont.comp continuous_subtype_val
+    exact hπ_cont.comp continuous_subtypeVal
   let toRem : X → compactificationRemainder (Sum.inl : ℕ → ℕ ⊕ X) := fun x ↦
     ⟨Sum.inr x, by simp⟩
   have htoRem_bij : Function.Bijective toRem := by

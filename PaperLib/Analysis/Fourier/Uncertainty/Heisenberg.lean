@@ -36,6 +36,12 @@ saturation in both directional and isotropic forms.
   `SchwartzMap.integral_norm_sq_mul_norm_fourier_gaussian_sq_pos`,
   `SchwartzMap.isotropic_heisenberg_eq_gaussian`: exact Gaussian derivatives, Fourier transform,
   second moments, strict positivity, and saturation of directional and isotropic uncertainty.
+
+## References
+
+* Won Sang Chung, Georg Junker, Luis M. Nieto, Hassan Hassanabadi, *A new time-dependent quantum
+  theory based on Tsallis' distribution*, arXiv:2505.05419 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -102,12 +108,12 @@ private theorem integral_norm_fourier_sq_eq (g : 𝓢(E, ℂ)) :
   have h1 : ∫ ξ : E, ‖𝓕 g ξ‖ ^ 2 = ‖(𝓕 g).toLp 2‖ ^ 2 := by
     rw [← Lp.integral_norm_sq_eq_norm_sq]
     refine integral_congr_ae ?_
-    filter_upwards [(𝓕 g).coeFn_toLp 2] with ξ hξ
+    filter_upwards [(𝓕 g).coeFn_toLp (p := 2) (by norm_num)] with ξ hξ
     rw [hξ]
   have h2 : ∫ x : E, ‖g x‖ ^ 2 = ‖g.toLp 2‖ ^ 2 := by
     rw [← Lp.integral_norm_sq_eq_norm_sq]
     refine integral_congr_ae ?_
-    filter_upwards [g.coeFn_toLp 2] with x hx
+    filter_upwards [g.coeFn_toLp (p := 2) (by norm_num)] with x hx
     rw [hx]
   rw [h1, h2, norm_fourier_toL2_eq]
 
@@ -303,11 +309,11 @@ private theorem directional_heisenberg_centered (g : 𝓢(E, ℂ)) {e : E} (he :
   have hmem_pos : MemLp (g_pos : E → ℂ) (ENNReal.ofReal 2) volume := by
     have h2 : ENNReal.ofReal 2 = 2 := by norm_num
     rw [h2]
-    exact g_pos.memLp 2
+    exact g_pos.memLp 2 (by norm_num)
   have hmem_der : MemLp (dg : E → ℂ) (ENNReal.ofReal 2) volume := by
     have h2 : ENNReal.ofReal 2 = 2 := by norm_num
     rw [h2]
-    exact dg.memLp 2
+    exact dg.memLp 2 (by norm_num)
   have hint_prod : Integrable (fun x : E ↦ |⟪x, e⟫| * ‖g x‖ * ‖∂_{e} g x‖) volume := by
     have hint1 : Integrable (fun x : E ↦ ⟪x, e⟫ ^ 2 * ‖g x‖ ^ 2) volume := by
       simpa using integrable_inner_sub_sq_mul_norm_sq g 0 e
@@ -607,7 +613,7 @@ theorem integral_norm_gaussian_sq {a : ℝ} (ha : 0 < a) :
   have hnorm (x : E) :
       ‖gaussian (V := E) (b := (a : ℂ)) (by simpa using ha) x‖ ^ 2 =
         Real.exp (-(2 * a) * ‖x‖ ^ 2) := by
-    rw [gaussian_apply, Complex.norm_exp, ← Real.exp_nat_mul]
+    rw [gaussian_apply, Complex.norm_exp, ← Real.exp_natCast_mul]
     congr 1
     simp [← Complex.ofReal_pow]
     ring

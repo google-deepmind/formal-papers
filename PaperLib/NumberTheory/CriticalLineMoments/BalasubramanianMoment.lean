@@ -38,6 +38,12 @@ short-shift increments.
   `RiemannZeta.zetaMeanSq_sub_hardyLittlewoodMain_isLittleO_sqrt`,
   `RiemannZeta.zetaMeanSq_add_sub_zetaMeanSq_isBigO`: analytic
   consequences.
+
+## References
+
+* Jan Moser, *Jacob's ladders and wander from Hardy-Littlewood integral (1918) to the
+  $ζ$-Platonic cube form of equivalent of the Fermat-Wiles theorem*, arXiv:2610.37723 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 open Asymptotics Complex Filter MeasureTheory Real Set Topology

@@ -36,6 +36,11 @@ proves continuity via bisection partitions of unity, and establishes the `NonUni
 * `CStarAlgebra.EtaleGroupoid.CompactlySupportedSection.instMul`
 * `CStarAlgebra.EtaleGroupoid.CompactlySupportedSection.instNonUnitalRing`
 * `CStarAlgebra.EtaleGroupoid.CompactlySupportedSection.instStarRing`
+
+## References
+
+* Adam H. Fuller, Pradyut Karmakar, *Fourier coefficients and rapid decay in reduced groupoid
+  C*-algebras*, arXiv:2412.05410 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -123,7 +128,8 @@ theorem LineFiber.fiberMul_assoc {E : Twist G} {α β γ : Quiver.Total G}
         congr 1
         · ring
         · apply Subtype.ext
-          exact E.mul_assoc σ.1 τ.1 ρ.1 (by rw [σ.2, τ.2]; exact h₁) (by rw [τ.2, ρ.2]; exact h₂)
+          exact E.mul_assoc σ.val τ.val ρ.val (by rw [σ.property, τ.property]; exact h₁)
+              (by rw [τ.property, ρ.property]; exact h₂)
 
 /-- Anti-multiplicativity `(u \cdot v)^* = v^* \cdot u^*` of fiberwise multiplication and
 involution. -/
@@ -140,7 +146,7 @@ theorem LineFiber.fiberStar_fiberMul {E : Twist G} {α β : Quiver.Total G}
       congr 1
       · rw [star_mul]
       · apply Subtype.ext
-        exact E.inv_mul σ.1 τ.1 (by rw [σ.2, τ.2]; exact h)
+        exact E.inv_mul σ.val τ.val (by rw [σ.property, τ.property]; exact h)
 
 end TwistAndFiberAlgebra
 
@@ -187,7 +193,7 @@ theorem IsCompact.gsetMul [T2Space (Quiver.Total G)] {K₁ K₂ : Set (Quiver.To
     (h₁.prod h₂).of_isClosed_subset hclosed fun p hp ↦ ⟨hp.1, hp.2.1⟩
   have : CompactSpace compPairs := isCompact_iff_compactSpace.mp hcomp_pairs
   have himg : CStarAlgebra.EtaleGroupoid.gsetMul K₁ K₂ =
-      (fun p : compPairs ↦ gmul p.1.1 p.1.2 p.2.2.2) '' Set.univ := by
+      (fun p : compPairs ↦ gmul p.val.1 p.val.2 p.property.2.2) '' Set.univ := by
     ext γ
     simp only [CStarAlgebra.EtaleGroupoid.mem_gsetMul_iff, Set.mem_image,
       Set.mem_univ, true_and, Subtype.exists]
@@ -198,8 +204,8 @@ theorem IsCompact.gsetMul [T2Space (Quiver.Total G)] {K₁ K₂ : Set (Quiver.To
       exact ⟨α, hα, β, hβ, hcomp_eq, rfl⟩
   rw [himg]
   exact isCompact_univ.image (IsEtaleGroupoid.continuous_gmul.comp
-    (((continuous_fst.comp continuous_subtype_val).prodMk
-      (continuous_snd.comp continuous_subtype_val)).subtype_mk fun p : compPairs ↦ p.2.2.2))
+    (((continuous_fst.comp continuous_subtypeVal).prodMk
+      (continuous_snd.comp continuous_subtypeVal)).subtype_mk fun p : compPairs ↦ p.property.2.2))
 
 namespace CompactlySupportedSection
 
@@ -277,13 +283,13 @@ noncomputable def sourceSupportFinset (f : CompactlySupportedSection E) (x : G) 
 
 @[simp] theorem mem_sourceSupportFinset_iff {f : CompactlySupportedSection E} {x : G}
     {η : SourceFiber G x} :
-    η ∈ sourceSupportFinset f x ↔ η.1 ∈ sectionSupport E f.toFun := by
+    η ∈ sourceSupportFinset f x ↔ η.val ∈ sectionSupport E f.toFun := by
   simp only [sourceSupportFinset, Finset.mem_preimage, Set.Finite.mem_toFinset,
     Set.mem_inter_iff, and_iff_left_iff_imp]
-  exact fun _ ↦ η.2
+  exact fun _ ↦ η.property
 
 theorem mem_sourceSupportFinset_of_apply_ne_zero {f : CompactlySupportedSection E} {x : G}
-    {η : SourceFiber G x} (hη : f η.1 ≠ 0) :
+    {η : SourceFiber G x} (hη : f η.val ≠ 0) :
     η ∈ sourceSupportFinset f x :=
   mem_sourceSupportFinset_iff.mpr (subset_closure hη)
 
@@ -303,41 +309,41 @@ noncomputable def rangeSupportFinset (f : CompactlySupportedSection E) (x : G) :
 
 @[simp] theorem mem_rangeSupportFinset_iff {f : CompactlySupportedSection E} {x : G}
     {α : RangeFiber G x} :
-    α ∈ rangeSupportFinset f x ↔ α.1 ∈ sectionSupport E f.toFun := by
+    α ∈ rangeSupportFinset f x ↔ α.val ∈ sectionSupport E f.toFun := by
   simp only [rangeSupportFinset, Finset.mem_preimage, Set.Finite.mem_toFinset,
     Set.mem_inter_iff, and_iff_left_iff_imp]
-  exact fun _ ↦ α.2
+  exact fun _ ↦ α.property
 
 theorem mem_rangeSupportFinset_of_apply_ne_zero {f : CompactlySupportedSection E} {x : G}
-    {α : RangeFiber G x} (hα : f α.1 ≠ 0) :
+    {α : RangeFiber G x} (hα : f α.val ≠ 0) :
     α ∈ rangeSupportFinset f x :=
   mem_rangeSupportFinset_iff.mpr (subset_closure hα)
 
 /-- Single summand `f(γ η⁻¹) g(η) ∈ L_γ` for `η ∈ G_{s(γ)}`. -/
 noncomputable def convTerm (f g : CompactlySupportedSection E) (γ : Quiver.Total G)
     (η : SourceFiber G γ.left) : LineFiber E γ :=
-  LineFiber.fiberCast (LineFiber.gmul_ginv_gmul_right η.2.symm)
+  LineFiber.fiberCast (LineFiber.gmul_ginv_gmul_right η.property.symm)
     (LineFiber.fiberMul (by simp)
-      (f (gmul γ (ginv η.1) (by rw [ginv_right]; exact η.2.symm))) (g η.1))
+      (f (gmul γ (ginv η.val) (by rw [ginv_right]; exact η.property.symm))) (g η.val))
 
 omit [IsEtaleGroupoid G] in
 /-- Definitional formula for `convTerm`. -/
 theorem convTerm_def (f g : CompactlySupportedSection E) (γ : Quiver.Total G)
     (η : SourceFiber G γ.left) :
-    convTerm f g γ η = LineFiber.fiberCast (LineFiber.gmul_ginv_gmul_right η.2.symm)
+    convTerm f g γ η = LineFiber.fiberCast (LineFiber.gmul_ginv_gmul_right η.property.symm)
       (LineFiber.fiberMul (by simp)
-        (f (gmul γ (ginv η.1) (by rw [ginv_right]; exact η.2.symm))) (g η.1)) := rfl
+        (f (gmul γ (ginv η.val) (by rw [ginv_right]; exact η.property.symm))) (g η.val)) := rfl
 
 omit [IsEtaleGroupoid G] in
 theorem convTerm_eq_zero_of_right_eq_zero (f g : CompactlySupportedSection E)
-    (γ : Quiver.Total G) {η : SourceFiber G γ.left} (hg : g η.1 = 0) :
+    (γ : Quiver.Total G) {η : SourceFiber G γ.left} (hg : g η.val = 0) :
     convTerm f g γ η = 0 := by
   simp [convTerm, hg]
 
 omit [IsEtaleGroupoid G] in
 theorem convTerm_eq_zero_of_left_eq_zero (f g : CompactlySupportedSection E)
     (γ : Quiver.Total G) {η : SourceFiber G γ.left}
-    (hf : f (gmul γ (ginv η.1) (by rw [ginv_right]; exact η.2.symm)) = 0) :
+    (hf : f (gmul γ (ginv η.val) (by rw [ginv_right]; exact η.property.symm)) = 0) :
     convTerm f g γ η = 0 := by
   simp [convTerm, hf]
 
@@ -362,17 +368,17 @@ theorem convFun_eq_sum_of_subset {f g : CompactlySupportedSection E} {γ : Quive
 /-- Range-fiber summand `f(α) g(α⁻¹ γ) ∈ L_γ` for `α ∈ G^{r(γ)}`. -/
 noncomputable def convRangeTerm (f g : CompactlySupportedSection E) (γ : Quiver.Total G)
     (α : RangeFiber G γ.right) : LineFiber E γ :=
-  LineFiber.fiberCast (gmul_gmul_ginv_left α.2)
+  LineFiber.fiberCast (gmul_gmul_ginv_left α.property)
     (LineFiber.fiberMul (by simp)
-      (f α.1) (g (gmul (ginv α.1) γ (by rw [ginv_left]; exact α.2))))
+      (f α.val) (g (gmul (ginv α.val) γ (by rw [ginv_left]; exact α.property))))
 
 omit [IsEtaleGroupoid G] in
 /-- Definitional formula for `convRangeTerm`. -/
 theorem convRangeTerm_def (f g : CompactlySupportedSection E) (γ : Quiver.Total G)
     (α : RangeFiber G γ.right) :
-    convRangeTerm f g γ α = LineFiber.fiberCast (gmul_gmul_ginv_left α.2)
+    convRangeTerm f g γ α = LineFiber.fiberCast (gmul_gmul_ginv_left α.property)
       (LineFiber.fiberMul (by simp)
-        (f α.1) (g (gmul (ginv α.1) γ (by rw [ginv_left]; exact α.2)))) := rfl
+        (f α.val) (g (gmul (ginv α.val) γ (by rw [ginv_left]; exact α.property)))) := rfl
 
 omit [IsEtaleGroupoid G] in
 theorem fiberCast_eq_of_eq {δ₁ δ₂ γ : Quiver.Total G}
@@ -408,10 +414,10 @@ theorem convTerm_eq_convRangeTerm (f g : CompactlySupportedSection E) (γ : Quiv
     (η : SourceFiber G γ.left) :
     convTerm f g γ η = convRangeTerm f g γ (sourceFiberEquivRangeFiberOfArrow γ η) := by
   dsimp [convTerm, convRangeTerm]
-  have harg : gmul (ginv (sourceFiberEquivRangeFiberOfArrow γ η).1) γ
-      (by rw [ginv_left]; exact (sourceFiberEquivRangeFiberOfArrow γ η).2) = η.1 :=
+  have harg : gmul (ginv (sourceFiberEquivRangeFiberOfArrow γ η).val) γ
+      (by rw [ginv_left]; exact (sourceFiberEquivRangeFiberOfArrow γ η).property) = η.val :=
     (gmul_congr (congrArg ginv (sourceFiberEquivRangeFiberOfArrow_apply γ η)) rfl _ _).trans
-      (LineFiber.gmul_ginv_gmul_left η.2.symm)
+      (LineFiber.gmul_ginv_gmul_left η.property.symm)
   refine fiberCast_eq_of_eq (gmul_congr rfl harg.symm _ _) _ _ _ _ ?_
   exact fiberMul_congr_right rfl harg.symm _ _ _ _ _ _ rfl (section_congr_apply g harg.symm)
 
@@ -433,7 +439,7 @@ theorem convFun_eq_sum_range_of_subset {f g : CompactlySupportedSection E} {γ :
     rw [Finset.mem_map]
     refine ⟨e.symm α, Finset.mem_union_right _ (Finset.mem_map.mpr ⟨α, hα, rfl⟩),
       e.apply_symm_apply α⟩
-  · have hf0 : f α.1 = 0 := by
+  · have hf0 : f α.val = 0 := by
       by_contra hfne
       exact hαF (hF (mem_rangeSupportFinset_of_apply_ne_zero hfne))
     simp [convRangeTerm, hf0]
@@ -448,12 +454,13 @@ theorem sectionSupport_convFun_subset [T2Space (Quiver.Total G)]
   intro γ hγ
   simp only [Set.mem_ofPred_eq, convFun, ne_eq] at hγ
   obtain ⟨η, _, hterm⟩ := Finset.exists_ne_zero_of_sum_ne_zero hγ
-  have hf_ne : f (gmul γ (ginv η.1) (by rw [ginv_right]; exact η.2.symm)) ≠ 0 := fun hf0 ↦
+  have hf_ne : f (gmul γ (ginv η.val) (by rw [ginv_right]; exact η.property.symm)) ≠ 0 := fun hf0 ↦
     hterm (convTerm_eq_zero_of_left_eq_zero f g γ hf0)
-  have hg_ne : g η.1 ≠ 0 := fun hg0 ↦
+  have hg_ne : g η.val ≠ 0 := fun hg0 ↦
     hterm (convTerm_eq_zero_of_right_eq_zero f g γ hg0)
-  exact ⟨gmul γ (ginv η.1) (by rw [ginv_right]; exact η.2.symm), subset_closure hf_ne, η.1,
-    subset_closure hg_ne, by simp, LineFiber.gmul_ginv_gmul_right η.2.symm⟩
+  exact ⟨gmul γ (ginv η.val)
+      (by rw [ginv_right]; exact η.property.symm), subset_closure hf_ne, η.val,
+    subset_closure hg_ne, by simp, LineFiber.gmul_ginv_gmul_right η.property.symm⟩
 
 theorem hasCompactSupport_convFun [T2Space (Quiver.Total G)]
     (f g : CompactlySupportedSection E) :
@@ -545,47 +552,48 @@ private lemma isContinuousSection_convFun_of_subset_bisection [T2Space (Quiver.T
   intro δ₀
   let K_r : Set G := Quiver.Total.right '' sectionSupport E f.toFun
   have hKr_closed : IsClosed K_r := (f.hasCompactSupport_toFun.image continuous_target).isClosed
-  by_cases hδ₀ : δ₀.1.right ∈ K_r
+  by_cases hδ₀ : δ₀.val.right ∈ K_r
   · obtain ⟨α₀, hα₀_supp, hα₀_r⟩ := hδ₀
     have hα₀B : α₀ ∈ B := hfB hα₀_supp
     let emb_r := hB.isOpenEmbedding_right
     let V_r : Set G := Set.range (B.domRestrict Quiver.Total.right)
     have hVr_open : IsOpen V_r := emb_r.isOpen_range
-    have hδ₀Vr : δ₀.1.right ∈ V_r := ⟨⟨α₀, hα₀B⟩, hα₀_r⟩
-    let U : Set B' := {δ : B' | δ.1.right ∈ V_r}
-    have hUo : IsOpen U := hVr_open.preimage (continuous_target.comp continuous_subtype_val)
+    have hδ₀Vr : δ₀.val.right ∈ V_r := ⟨⟨α₀, hα₀B⟩, hα₀_r⟩
+    let U : Set B' := {δ : B' | δ.val.right ∈ V_r}
+    have hUo : IsOpen U := hVr_open.preimage (continuous_target.comp continuous_subtypeVal)
     let rHomeo : B ≃ₜ V_r := emb_r.isEmbedding.toHomeomorph
-    let αMap : U → B := fun y ↦ rHomeo.symm ⟨y.1.1.right, y.2⟩
+    let αMap : U → B := fun y ↦ rHomeo.symm ⟨y.val.val.right, y.property⟩
     have hαMap_cont : Continuous αMap :=
       rHomeo.symm.continuous.comp
-        ((continuous_target.comp (continuous_subtype_val.comp continuous_subtype_val)).subtype_mk
-          fun y ↦ y.2)
-    have hαMap_r : ∀ y : U, (αMap y).1.right = y.1.1.right := fun y ↦
-      congrArg Subtype.val (rHomeo.apply_symm_apply ⟨y.1.1.right, y.2⟩)
-    let βMap : U → Quiver.Total G := fun y ↦ gmul (ginv (αMap y).1) y.1.1 (by simp [hαMap_r y])
+        ((continuous_target.comp (continuous_subtypeVal.comp continuous_subtypeVal)).subtype_mk
+          fun y ↦ y.property)
+    have hαMap_r : ∀ y : U, (αMap y).val.right = y.val.val.right := fun y ↦
+      congrArg Subtype.val (rHomeo.apply_symm_apply ⟨y.val.val.right, y.property⟩)
+    let βMap : U → Quiver.Total G :=
+        fun y ↦ gmul (ginv (αMap y).val) y.val.val (by simp [hαMap_r y])
     have hβMap_cont : Continuous βMap :=
       IsEtaleGroupoid.continuous_gmul.comp
-        (((continuous_ginv.comp (continuous_subtype_val.comp hαMap_cont)).prodMk
-          (continuous_subtype_val.comp continuous_subtype_val)).subtype_mk
+        (((continuous_ginv.comp (continuous_subtypeVal.comp hαMap_cont)).prodMk
+          (continuous_subtypeVal.comp continuous_subtypeVal)).subtype_mk
             fun y ↦ by simp [hαMap_r y])
     let y₀ : U := ⟨δ₀, hδ₀Vr⟩
-    obtain ⟨B₁, S₁, hB₁, hα₀B₁, hS₁, hproj₁⟩ := E.locallyTrivial (αMap y₀).1
+    obtain ⟨B₁, S₁, hB₁, hα₀B₁, hS₁, hproj₁⟩ := E.locallyTrivial (αMap y₀).val
     obtain ⟨B₂, S₂, hB₂, hβ₀B₂, hS₂, hproj₂⟩ := E.locallyTrivial (βMap y₀)
-    let W : Set U := {y : U | (αMap y).1 ∈ B₁ ∧ βMap y ∈ B₂}
+    let W : Set U := {y : U | (αMap y).val ∈ B₁ ∧ βMap y ∈ B₂}
     have hWo : IsOpen W :=
-      (hB₁.isOpen.preimage (continuous_subtype_val.comp hαMap_cont)).inter
+      (hB₁.isOpen.preimage (continuous_subtypeVal.comp hαMap_cont)).inter
         (hB₂.isOpen.preimage hβMap_cont)
     have hy₀W : y₀ ∈ W := ⟨hα₀B₁, hβ₀B₂⟩
-    let p₁ : W → B₁ := fun w ↦ ⟨(αMap w.1).1, w.2.1⟩
-    let p₂ : W → B₂ := fun w ↦ ⟨βMap w.1, w.2.2⟩
+    let p₁ : W → B₁ := fun w ↦ ⟨(αMap w.val).val, w.property.1⟩
+    let p₂ : W → B₂ := fun w ↦ ⟨βMap w.val, w.property.2⟩
     have hp₁_cont : Continuous p₁ :=
-      (continuous_subtype_val.comp (hαMap_cont.comp continuous_subtype_val)).subtype_mk _
+      (continuous_subtypeVal.comp (hαMap_cont.comp continuous_subtypeVal)).subtype_mk _
     have hp₂_cont : Continuous p₂ :=
-      (hβMap_cont.comp continuous_subtype_val).subtype_mk _
+      (hβMap_cont.comp continuous_subtypeVal).subtype_mk _
     let c₁ : W → ℂ := fun w ↦
-      LineFiber.coord ⟨S₁ (p₁ w), hproj₁ (p₁ w)⟩ (f (αMap w.1).1)
+      LineFiber.coord ⟨S₁ (p₁ w), hproj₁ (p₁ w)⟩ (f (αMap w.val).val)
     let c₂ : W → ℂ := fun w ↦
-      LineFiber.coord ⟨S₂ (p₂ w), hproj₂ (p₂ w)⟩ (g (βMap w.1))
+      LineFiber.coord ⟨S₂ (p₂ w), hproj₂ (p₂ w)⟩ (g (βMap w.val))
     have hc₁_cont : Continuous c₁ := (f.continuous_toFun B₁ S₁ hB₁ hS₁ hproj₁).comp hp₁_cont
     have hc₂_cont : Continuous c₂ := (g.continuous_toFun B₂ S₂ hB₂ hS₂ hproj₂).comp hp₂_cont
     have hcomp_S : ∀ w : W, (E.proj (S₁ (p₁ w))).left = (E.proj (S₂ (p₂ w))).right := fun w ↦ by
@@ -597,42 +605,42 @@ private lemma isContinuousSection_convFun_of_subset_bisection [T2Space (Quiver.T
     have hS_mul_cont : Continuous S_mul :=
       E.continuous_mul.comp
         (((hS₁.comp hp₁_cont).prodMk (hS₂.comp hp₂_cont)).subtype_mk hcomp_S)
-    have hS_mul_proj : ∀ w : W, E.proj (S_mul w) = w.1.1.1 := fun w ↦ by
+    have hS_mul_proj : ∀ w : W, E.proj (S_mul w) = w.val.val.val := fun w ↦ by
       dsimp [S_mul]
       rw [E.proj_mul]
       exact (gmul_congr (hproj₁ (p₁ w)) (hproj₂ (p₂ w)) _ _).trans
-        (gmul_gmul_ginv_left (hαMap_r w.1))
+        (gmul_gmul_ginv_left (hαMap_r w.val))
     obtain ⟨u, hu_cont, hu_spec⟩ :=
       E.exists_continuous_circle_of_proj_eq hS_mul_cont
-        (hS'.comp (continuous_subtype_val.comp continuous_subtype_val))
-        (fun w ↦ (hS_mul_proj w).trans (hproj' w.1.1).symm)
+        (hS'.comp (continuous_subtypeVal.comp continuous_subtypeVal))
+        (fun w ↦ (hS_mul_proj w).trans (hproj' w.val.val).symm)
     have heqW : ∀ w : W,
-        LineFiber.coord ⟨S' w.1.1, hproj' w.1.1⟩ (convFun f g w.1.1.1) =
+        LineFiber.coord ⟨S' w.val.val, hproj' w.val.val⟩ (convFun f g w.val.val.val) =
           (u w : ℂ) * (c₁ w * c₂ w) := by
       intro w
-      let α_w : RangeFiber G w.1.1.1.right := ⟨(αMap w.1).1, hαMap_r w.1⟩
-      have hsub : rangeSupportFinset f w.1.1.1.right ⊆ {α_w} := by
+      let α_w : RangeFiber G w.val.val.val.right := ⟨(αMap w.val).val, hαMap_r w.val⟩
+      have hsub : rangeSupportFinset f w.val.val.val.right ⊆ {α_w} := by
         intro α hα
         simp only [rangeSupportFinset, Finset.mem_preimage, Set.Finite.mem_toFinset,
           Set.mem_inter_iff] at hα
         rw [Finset.mem_singleton]
         apply Subtype.ext
-        exact hB.injOn_right (hfB hα.1) (αMap w.1).2 (hα.2.trans (hαMap_r w.1).symm)
+        exact hB.injOn_right (hfB hα.1) (αMap w.val).property (hα.2.trans (hαMap_r w.val).symm)
       rw [convFun_eq_sum_range_of_subset hsub, Finset.sum_singleton]
-      let σ₁ : E.Fiber (αMap w.1).1 := ⟨S₁ (p₁ w), hproj₁ (p₁ w)⟩
-      let σ₂ : E.Fiber (βMap w.1) := ⟨S₂ (p₂ w), hproj₂ (p₂ w)⟩
-      have hf_eq : f (αMap w.1).1 = LineFiber.mk (c₁ w) σ₁ := (LineFiber.mk_coord σ₁ _).symm
-      have hg_eq : g (βMap w.1) = LineFiber.mk (c₂ w) σ₂ := (LineFiber.mk_coord σ₂ _).symm
-      have hterm_eq : convRangeTerm f g w.1.1.1 α_w =
+      let σ₁ : E.Fiber (αMap w.val).val := ⟨S₁ (p₁ w), hproj₁ (p₁ w)⟩
+      let σ₂ : E.Fiber (βMap w.val) := ⟨S₂ (p₂ w), hproj₂ (p₂ w)⟩
+      have hf_eq : f (αMap w.val).val = LineFiber.mk (c₁ w) σ₁ := (LineFiber.mk_coord σ₁ _).symm
+      have hg_eq : g (βMap w.val) = LineFiber.mk (c₂ w) σ₂ := (LineFiber.mk_coord σ₂ _).symm
+      have hterm_eq : convRangeTerm f g w.val.val.val α_w =
           LineFiber.mk (c₁ w * c₂ w) ⟨S_mul w, hS_mul_proj w⟩ := by
         dsimp [convRangeTerm]
-        change LineFiber.fiberCast (gmul_gmul_ginv_left (hαMap_r w.1))
-            (LineFiber.fiberMul (by simp) (f (αMap w.1).1) (g (βMap w.1))) =
+        change LineFiber.fiberCast (gmul_gmul_ginv_left (hαMap_r w.val))
+            (LineFiber.fiberMul (by simp) (f (αMap w.val).val) (g (βMap w.val))) =
           LineFiber.mk (c₁ w * c₂ w) ⟨S_mul w, hS_mul_proj w⟩
         rw [hf_eq, hg_eq, LineFiber.fiberMul_mk, LineFiber.fiberCast_mk]
-      let σ' : E.Fiber w.1.1.1 := ⟨S' w.1.1, hproj' w.1.1⟩
-      have hlift : (⟨S_mul w, hS_mul_proj w⟩ : E.Fiber w.1.1.1) =
-          ⟨E.smulCircle (u w) σ'.1, (E.proj_smulCircle (u w) σ'.1).trans σ'.2⟩ :=
+      let σ' : E.Fiber w.val.val.val := ⟨S' w.val.val, hproj' w.val.val⟩
+      have hlift : (⟨S_mul w, hS_mul_proj w⟩ : E.Fiber w.val.val.val) =
+          ⟨E.smulCircle (u w) σ'.val, (E.proj_smulCircle (u w) σ'.val).trans σ'.property⟩ :=
         Subtype.ext (hu_spec w).symm
       let z : Circle := u w
       have hcircle : star (z : ℂ) * ((u w : ℂ) * (c₁ w * c₂ w)) = c₁ w * c₂ w := by
@@ -645,33 +653,33 @@ private lemma isContinuousSection_convFun_of_subset_bisection [T2Space (Quiver.T
       rw [hterm_eq, hlift]
       change LineFiber.coord σ'
           (LineFiber.mk (c₁ w * c₂ w)
-            ⟨E.smulCircle z σ'.1, (E.proj_smulCircle z σ'.1).trans σ'.2⟩) =
+            ⟨E.smulCircle z σ'.val, (E.proj_smulCircle z σ'.val).trans σ'.property⟩) =
         (u w : ℂ) * (c₁ w * c₂ w)
       conv_lhs => rw [← hcircle]
       rw [LineFiber.mk_smulCircle z ((u w : ℂ) * (c₁ w * c₂ w)) σ', LineFiber.coord_mk]
     have hcontW : Continuous (fun w : W ↦
-        LineFiber.coord ⟨S' w.1.1, hproj' w.1.1⟩ (convFun f g w.1.1.1)) := by
+        LineFiber.coord ⟨S' w.val.val, hproj' w.val.val⟩ (convFun f g w.val.val.val)) := by
       have hfun : (fun w : W ↦
-          LineFiber.coord ⟨S' w.1.1, hproj' w.1.1⟩ (convFun f g w.1.1.1)) =
+          LineFiber.coord ⟨S' w.val.val, hproj' w.val.val⟩ (convFun f g w.val.val.val)) =
           fun w : W ↦ (u w : ℂ) * (c₁ w * c₂ w) := funext heqW
       rw [hfun]
-      exact (continuous_subtype_val.comp hu_cont).mul (hc₁_cont.mul hc₂_cont)
+      exact (continuous_subtypeVal.comp hu_cont).mul (hc₁_cont.mul hc₂_cont)
     have hcontAtU : ContinuousAt
-        (fun y : U ↦ LineFiber.coord ⟨S' y.1, hproj' y.1⟩ (convFun f g y.1.1)) y₀ :=
+        (fun y : U ↦ LineFiber.coord ⟨S' y.val, hproj' y.val⟩ (convFun f g y.val.val)) y₀ :=
       (hWo.isOpenEmbedding_subtypeVal.continuousAt_iff (x := ⟨y₀, hy₀W⟩)).mp hcontW.continuousAt
     exact (hUo.isOpenEmbedding_subtypeVal.continuousAt_iff (x := y₀)).mp hcontAtU
-  · let U : Set B' := {δ : B' | δ.1.right ∉ K_r}
+  · let U : Set B' := {δ : B' | δ.val.right ∉ K_r}
     have hUo : IsOpen U :=
-      hKr_closed.isOpen_compl.preimage (continuous_target.comp continuous_subtype_val)
-    have hev : (fun δ : B' ↦ LineFiber.coord ⟨S' δ, hproj' δ⟩ (convFun f g δ.1)) =ᶠ[𝓝 δ₀]
+      hKr_closed.isOpen_compl.preimage (continuous_target.comp continuous_subtypeVal)
+    have hev : (fun δ : B' ↦ LineFiber.coord ⟨S' δ, hproj' δ⟩ (convFun f g δ.val)) =ᶠ[𝓝 δ₀]
         fun _ ↦ (0 : ℂ) := by
       filter_upwards [hUo.mem_nhds hδ₀] with δ hδU
-      have hempty : rangeSupportFinset f δ.1.right = ∅ := by
+      have hempty : rangeSupportFinset f δ.val.right = ∅ := by
         ext α
         simp only [rangeSupportFinset, Finset.mem_preimage, Set.Finite.mem_toFinset,
           Set.mem_inter_iff, Finset.notMem_empty, iff_false]
         rintro ⟨hα_supp, hα_r⟩
-        exact hδU ⟨α.1, hα_supp, hα_r⟩
+        exact hδU ⟨α.val, hα_supp, hα_r⟩
       rw [convFun_eq_sum_range_of_subset (f := f) (g := g) (F := ∅) (by rw [hempty]),
         Finset.sum_empty, LineFiber.coord_zero]
     exact continuousAt_const.congr hev.symm
@@ -683,14 +691,14 @@ theorem isContinuousSection_convFun [T2Space (Quiver.Total G)]
   let K := sectionSupport E f.toFun
   have hK : IsCompact K := f.hasCompactSupport_toFun
   choose B hB_bis hB_mem using fun γ : K ↦
-    exists_isOpenBisection_mem_subset isOpen_univ (Set.mem_univ γ.1)
+    exists_isOpenBisection_mem_subset isOpen_univ (Set.mem_univ γ.val)
   obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun γ : K ↦ B γ) (fun γ ↦ (hB_bis γ).isOpen)
     fun γ hγ ↦ Set.mem_iUnion.mpr ⟨⟨γ, hγ⟩, (hB_mem ⟨γ, hγ⟩).1⟩
-  have hKt : K ⊆ ⋃ i : t, B i.1 := fun γ hγ ↦ by
+  have hKt : K ⊆ ⋃ i : t, B i.val := fun γ hγ ↦ by
     obtain ⟨a, ha, hγa⟩ := Set.mem_iUnion₂.mp (ht hγ)
     exact Set.mem_iUnion.mpr ⟨⟨a, ha⟩, hγa⟩
   obtain ⟨χ, _, hχB, hχ_sum, _⟩ :=
-    exists_bisection_partitionOfUnity hK (fun i : t ↦ B i.1) (fun i : t ↦ hB_bis i.1) hKt
+    exists_bisection_partitionOfUnity hK (fun i : t ↦ B i.val) (fun i : t ↦ hB_bis i.val) hKt
   let fi : t → CompactlySupportedSection E := fun i ↦
     smulRealContinuousMap (χ i).toContinuousMap f
   have hf_decomp : f = ∑ i : t, fi i := by
@@ -722,7 +730,7 @@ theorem isContinuousSection_convFun [T2Space (Quiver.Total G)]
       exact Finset.sum_insert ha
     rw [hstep]
     refine IsContinuousSection.add ?_ ih
-    exact isContinuousSection_convFun_of_subset_bisection (hB_bis a.1)
+    exact isContinuousSection_convFun_of_subset_bisection (hB_bis a.val)
       ((sectionSupport_smulRealContinuousMap_subset _ f).trans
         (Set.inter_subset_left.trans (hχB a)))
 
@@ -744,14 +752,14 @@ noncomputable instance instMul : Mul (CompactlySupportedSection E) where
 omit [IsEtaleGroupoid G] [T2Space (Quiver.Total G)] [LocallyCompactSpace (Quiver.Total G)] in
 private lemma triple_term_assoc (f g h : CompactlySupportedSection E) (x y : G) (p : x ⟶ y)
     (α : RangeFiber G y) (η : SourceFiber G x) :
-    LineFiber.fiberCast (LineFiber.gmul_ginv_gmul_right η.2.symm)
+    LineFiber.fiberCast (LineFiber.gmul_ginv_gmul_right η.property.symm)
       (LineFiber.fiberMul (by simp)
-        (convRangeTerm f g (gmul ⟨x, y, p⟩ (ginv η.1) (by rw [ginv_right]; exact η.2.symm))
-          ⟨α.1, by rw [gmul_right]; exact α.2⟩) (h η.1)) =
-    LineFiber.fiberCast (gmul_gmul_ginv_left α.2)
+        (convRangeTerm f g (gmul ⟨x, y, p⟩ (ginv η.val) (by rw [ginv_right]; exact η.property.symm))
+          ⟨α.val, by rw [gmul_right]; exact α.property⟩) (h η.val)) =
+    LineFiber.fiberCast (gmul_gmul_ginv_left α.property)
       (LineFiber.fiberMul (by simp)
-        (f α.1) (convTerm g h (gmul (ginv α.1) ⟨x, y, p⟩ (by rw [ginv_left]; exact α.2))
-          ⟨η.1, by rw [gmul_left]; exact η.2⟩)) := by
+        (f α.val) (convTerm g h (gmul (ginv α.val) ⟨x, y, p⟩ (by rw [ginv_left]; exact α.property))
+          ⟨η.val, by rw [gmul_left]; exact η.property⟩)) := by
   obtain ⟨⟨a, b, q⟩, hα⟩ := α
   obtain ⟨⟨c, d, r⟩, hη⟩ := η
   dsimp at hα hη
@@ -784,8 +792,9 @@ private lemma triple_term_assoc (f g h : CompactlySupportedSection E) (x y : G) 
         congr 1
         · ring
         · apply Subtype.ext
-          exact E.mul_assoc σ₁.1 σ₂.1 σ₃.1
-            (by rw [σ₁.2, σ₂.2]; simp [β₂]) (by rw [σ₂.2, σ₃.2]; simp [β₂])
+          exact E.mul_assoc σ₁.val σ₂.val σ₃.val
+            (by rw [σ₁.property, σ₂.property]; simp [β₂])
+                (by rw [σ₂.property, σ₃.property]; simp [β₂])
 
 theorem mul_assoc_section (f g h : CompactlySupportedSection E) :
     (f * g) * h = f * (g * h) := by
@@ -798,24 +807,26 @@ theorem mul_assoc_section (f g h : CompactlySupportedSection E) :
   have hL : ∀ η ∈ F_h,
       convTerm (f * g) h ⟨x, y, p⟩ η =
         ∑ α ∈ F_f,
-          LineFiber.fiberCast (LineFiber.gmul_ginv_gmul_right η.2.symm)
+          LineFiber.fiberCast (LineFiber.gmul_ginv_gmul_right η.property.symm)
             (LineFiber.fiberMul (by simp)
-              (convRangeTerm f g (gmul ⟨x, y, p⟩ (ginv η.1) (by rw [ginv_right]; exact η.2.symm))
-                ⟨α.1, by rw [gmul_right]; exact α.2⟩) (h η.1)) := by
+              (convRangeTerm f g (gmul ⟨x, y, p⟩ (ginv η.val)
+                  (by rw [ginv_right]; exact η.property.symm))
+                ⟨α.val, by rw [gmul_right]; exact α.property⟩) (h η.val)) := by
     intro η _
     dsimp [convTerm, mul_apply]
     let emb : RangeFiber G y ↪
-        RangeFiber G (gmul ⟨x, y, p⟩ (ginv η.1) (by rw [ginv_right]; exact η.2.symm)).right :=
-      ⟨fun α ↦ ⟨α.1, by rw [gmul_right]; exact α.2⟩,
+        RangeFiber G (gmul ⟨x, y, p⟩ (ginv η.val)
+            (by rw [ginv_right]; exact η.property.symm)).right :=
+      ⟨fun α ↦ ⟨α.val, by rw [gmul_right]; exact α.property⟩,
        fun a₁ a₂ h ↦ by dsimp only at h; exact Subtype.ext (Subtype.mk.inj h)⟩
     have hsub : rangeSupportFinset f
-        (gmul ⟨x, y, p⟩ (ginv η.1) (by rw [ginv_right]; exact η.2.symm)).right ⊆
+        (gmul ⟨x, y, p⟩ (ginv η.val) (by rw [ginv_right]; exact η.property.symm)).right ⊆
         F_f.map emb := by
       intro α hα
       simp only [rangeSupportFinset, Finset.mem_preimage, Set.Finite.mem_toFinset,
         Set.mem_inter_iff] at hα
-      have hαy : α.1.right = y := hα.2.trans (gmul_right _ _ _)
-      exact Finset.mem_map.mpr ⟨⟨α.1, hαy⟩, by
+      have hαy : α.val.right = y := hα.2.trans (gmul_right _ _ _)
+      exact Finset.mem_map.mpr ⟨⟨α.val, hαy⟩, by
         simp only [F_f, rangeSupportFinset, Finset.mem_preimage, Set.Finite.mem_toFinset,
           Set.mem_inter_iff]
         exact ⟨hα.1, hαy⟩, Subtype.ext rfl⟩
@@ -825,24 +836,25 @@ theorem mul_assoc_section (f g h : CompactlySupportedSection E) :
   have hR : ∀ α ∈ F_f,
       convRangeTerm f (g * h) ⟨x, y, p⟩ α =
         ∑ η ∈ F_h,
-          LineFiber.fiberCast (gmul_gmul_ginv_left α.2)
+          LineFiber.fiberCast (gmul_gmul_ginv_left α.property)
             (LineFiber.fiberMul (by simp)
-              (f α.1) (convTerm g h (gmul (ginv α.1) ⟨x, y, p⟩ (by rw [ginv_left]; exact α.2))
-                ⟨η.1, by rw [gmul_left]; exact η.2⟩)) := by
+              (f α.val) (convTerm g h (gmul (ginv α.val) ⟨x, y, p⟩
+                  (by rw [ginv_left]; exact α.property))
+                ⟨η.val, by rw [gmul_left]; exact η.property⟩)) := by
     intro α _
     dsimp [convRangeTerm, mul_apply]
     let emb : SourceFiber G x ↪
-        SourceFiber G (gmul (ginv α.1) ⟨x, y, p⟩ (by rw [ginv_left]; exact α.2)).left :=
-      ⟨fun η ↦ ⟨η.1, by rw [gmul_left]; exact η.2⟩,
+        SourceFiber G (gmul (ginv α.val) ⟨x, y, p⟩ (by rw [ginv_left]; exact α.property)).left :=
+      ⟨fun η ↦ ⟨η.val, by rw [gmul_left]; exact η.property⟩,
        fun a₁ a₂ h ↦ by dsimp only at h; exact Subtype.ext (Subtype.mk.inj h)⟩
     have hsub : sourceSupportFinset h
-        (gmul (ginv α.1) ⟨x, y, p⟩ (by rw [ginv_left]; exact α.2)).left ⊆
+        (gmul (ginv α.val) ⟨x, y, p⟩ (by rw [ginv_left]; exact α.property)).left ⊆
         F_h.map emb := by
       intro η hη
       simp only [sourceSupportFinset, Finset.mem_preimage, Set.Finite.mem_toFinset,
         Set.mem_inter_iff] at hη
-      have hηx : η.1.left = x := hη.2.trans (gmul_left _ _ _)
-      exact Finset.mem_map.mpr ⟨⟨η.1, hηx⟩, by
+      have hηx : η.val.left = x := hη.2.trans (gmul_left _ _ _)
+      exact Finset.mem_map.mpr ⟨⟨η.val, hηx⟩, by
         simp only [F_h, sourceSupportFinset, Finset.mem_preimage, Set.Finite.mem_toFinset,
           Set.mem_inter_iff]
         exact ⟨hη.1, hηx⟩, Subtype.ext rfl⟩
@@ -872,7 +884,7 @@ omit [T2Space (Quiver.Total G)] [LocallyCompactSpace (Quiver.Total G)] in
 private lemma convFun_eq_sum_range_of_eq {f g : CompactlySupportedSection E}
     {γ : Quiver.Total G} {x : G} (hx : γ.right = x)
     (F : Finset (RangeFiber G x)) (hF : rangeSupportFinset f x ⊆ F) :
-    convFun f g γ = ∑ α ∈ F, convRangeTerm f g γ ⟨α.1, α.2.trans hx.symm⟩ := by
+    convFun f g γ = ∑ α ∈ F, convRangeTerm f g γ ⟨α.val, α.property.trans hx.symm⟩ := by
   subst hx
   exact convFun_eq_sum_range_of_subset hF
 
@@ -892,18 +904,18 @@ noncomputable instance instStarRing :
         Set.Finite.mem_toFinset, Set.mem_inter_iff, e]
       constructor
       · rintro ⟨hη_supp, hη_l⟩
-        have hη_r : (ginv η.1).right = x := by simpa using hη_l
-        refine ⟨⟨ginv η.1, hη_r⟩, ⟨?_, hη_r⟩, Subtype.ext (ginv_ginv η.1)⟩
+        have hη_r : (ginv η.val).right = x := by simpa using hη_l
+        refine ⟨⟨ginv η.val, hη_r⟩, ⟨?_, hη_r⟩, Subtype.ext (ginv_ginv η.val)⟩
         dsimp only
         rw [sectionSupport_star_eq] at hη_supp
         obtain ⟨α, hα_supp, hα_eq⟩ := hη_supp
-        have : ginv η.1 = α := by rw [← hα_eq, ginv_ginv]
+        have : ginv η.val = α := by rw [← hα_eq, ginv_ginv]
         rw [this]
         exact hα_supp
       · rintro ⟨α, ⟨hα_supp, _⟩, rfl⟩
-        refine ⟨?_, by simpa using α.2⟩
+        refine ⟨?_, by simpa using α.property⟩
         rw [sectionSupport_star_eq]
-        exact ⟨α.1, hα_supp, rfl⟩
+        exact ⟨α.val, hα_supp, rfl⟩
     rw [convFun_eq_sum_range_of_eq (ginv_right ⟨x, y, p⟩) (rangeSupportFinset f x)
         (Finset.Subset.refl _),
       fiberStar_sum, fiberCast_sum,
@@ -911,25 +923,26 @@ noncomputable instance instStarRing :
       hsupp_star, Finset.sum_map]
     refine Finset.sum_congr rfl fun α _ ↦ ?_
     dsimp [convRangeTerm, convTerm, star_apply]
-    have hf_arg : ginv (e.symm α).1 = α.1 := ginv_ginv α.1
+    have hf_arg : ginv (e.symm α).val = α.val := ginv_ginv α.val
     have hg_arg :
-        ginv (gmul ⟨x, y, p⟩ (ginv (e.symm α).1) (by rw [ginv_right]; exact (e.symm α).2.symm)) =
-        gmul (ginv α.1) (ginv ⟨x, y, p⟩)
-          (by rw [ginv_left]; exact α.2.trans (ginv_right ⟨x, y, p⟩).symm) :=
-      (ginv_gmul ⟨x, y, p⟩ (ginv (e.symm α).1) _).trans
-        (gmul_congr (congrArg ginv (ginv_ginv α.1)) rfl _ _)
-    have hf_congr : LineFiber.fiberCast hf_arg (f (ginv (e.symm α).1)) = f α.1 :=
+        ginv (gmul ⟨x, y, p⟩ (ginv (e.symm α).val) (by rw [ginv_right]; exact
+            (e.symm α).property.symm)) =
+        gmul (ginv α.val) (ginv ⟨x, y, p⟩)
+          (by rw [ginv_left]; exact α.property.trans (ginv_right ⟨x, y, p⟩).symm) :=
+      (ginv_gmul ⟨x, y, p⟩ (ginv (e.symm α).val) _).trans
+        (gmul_congr (congrArg ginv (ginv_ginv α.val)) rfl _ _)
+    have hf_congr : LineFiber.fiberCast hf_arg (f (ginv (e.symm α).val)) = f α.val :=
       section_congr_apply f hf_arg
     have hg_congr :
         LineFiber.fiberCast hg_arg
-          (g (ginv (gmul ⟨x, y, p⟩ (ginv (e.symm α).1)
-            (by rw [ginv_right]; exact (e.symm α).2.symm)))) =
-        g (gmul (ginv α.1) (ginv ⟨x, y, p⟩)
-          (by rw [ginv_left]; exact α.2.trans (ginv_right ⟨x, y, p⟩).symm)) :=
+          (g (ginv (gmul ⟨x, y, p⟩ (ginv (e.symm α).val)
+            (by rw [ginv_right]; exact (e.symm α).property.symm)))) =
+        g (gmul (ginv α.val) (ginv ⟨x, y, p⟩)
+          (by rw [ginv_left]; exact α.property.trans (ginv_right ⟨x, y, p⟩).symm)) :=
       section_congr_apply g hg_arg
-    let α₂ := ginv (e.symm α).1
-    let β₂ := ginv (gmul ⟨x, y, p⟩ (ginv (e.symm α).1)
-      (by rw [ginv_right]; exact (e.symm α).2.symm))
+    let α₂ := ginv (e.symm α).val
+    let β₂ := ginv (gmul ⟨x, y, p⟩ (ginv (e.symm α).val)
+      (by rw [ginv_right]; exact (e.symm α).property.symm))
     rw [← hf_congr, ← hg_congr]
     induction f α₂ using LineFiber.ind with
     | h z₁ σ₁ =>
@@ -939,7 +952,7 @@ noncomputable instance instStarRing :
         congr 1
         · rw [star_mul]
         · apply Subtype.ext
-          exact E.inv_mul σ₁.1 σ₂.1 (by rw [σ₁.2, σ₂.2]; simp [α₂, β₂])
+          exact E.inv_mul σ₁.val σ₂.val (by rw [σ₁.property, σ₂.property]; simp [α₂, β₂])
 
 end AlgebraInstances
 

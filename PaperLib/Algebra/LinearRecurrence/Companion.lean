@@ -5,7 +5,6 @@ public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Trace
 
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
-import TauCeti.Algebra.LinearRecurrence.ClosedForm
 
 /-!
 # Companion Endomorphism and Companion Matrix of a Linear Recurrence
@@ -55,6 +54,11 @@ deduce formulas for the determinant, trace, invertibility, and bijectivity of `t
   `LinearRecurrence.det_companionMatrix`, `LinearRecurrence.trace_tupleSucc`,
   `LinearRecurrence.trace_companionMatrix`, `LinearRecurrence.isUnit_tupleSucc_iff`,
   `LinearRecurrence.bijective_tupleSucc_iff`
+
+## References
+
+* Sergiy Koshkin, Daniel Rodriguez, *Linear recurrent cryptography: golden-like cryptography for
+  higher order linear recurrences*, arXiv:2206.11411 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,14 +89,14 @@ theorem tupleSucc_apply_of_not_lt (E : LinearRecurrence R) (x : Fin E.order → 
 /-- Applying `E.tupleSucc` to the initial window `E.toInit u` of a solution `u ∈ E.solSpace` shifts
 the window forward by one index. -/
 theorem tupleSucc_toInit (E : LinearRecurrence R) (u : E.solSpace) :
-    E.tupleSucc (E.toInit u) = fun i : Fin E.order ↦ u.1 ((i : ℕ) + 1) := by
+    E.tupleSucc (E.toInit u) = fun i : Fin E.order ↦ u.val ((i : ℕ) + 1) := by
   ext i
   by_cases hi : (i : ℕ) + 1 < E.order
   · rw [tupleSucc_apply_of_lt E _ hi]
     rfl
   · rw [tupleSucc_apply_of_not_lt E _ hi]
     have hi_eq : (i : ℕ) + 1 = E.order := Nat.le_antisymm i.isLt (Nat.not_lt.mp hi)
-    have h0 := u.2 0
+    have h0 := u.property 0
     simp only [zero_add] at h0
     rw [hi_eq, h0]
     rfl
@@ -142,13 +146,15 @@ theorem companionMatrix_def (E : LinearRecurrence R) :
 @[simp]
 theorem toLin'_companionMatrix (E : LinearRecurrence R) :
     Matrix.toLin' E.companionMatrix = E.tupleSucc :=
-  Matrix.toLin'_toMatrix' E.tupleSucc
+  LinearMap.mulVecLin_toMatrix' E.tupleSucc
 
 /-- Multiplying `E.companionMatrix` by a vector `x` computes `E.tupleSucc x`. -/
 @[simp, grind =]
 theorem mulVec_companionMatrix (E : LinearRecurrence R) (x : Fin E.order → R) :
     E.companionMatrix.mulVec x = E.tupleSucc x := by
-  rw [← Matrix.toLin'_apply, toLin'_companionMatrix]
+  rw [← Matrix.mulVecLin_apply]
+  change Matrix.toLin' E.companionMatrix x = _
+  rw [toLin'_companionMatrix]
 
 /-- Sub-top rows `(i : ℕ) + 1 < E.order` of `E.companionMatrix` equal the superdiagonal
 indicator. -/
@@ -185,15 +191,15 @@ private lemma funLeft_succ_pow_zero_apply (m : ℕ) (u : ℕ → R) :
 private lemma aeval_tupleSucc_toInit_zero (E : LinearRecurrence R) (h0 : 0 < E.order) (Q : R[X])
     (u : E.solSpace) :
     (aeval E.tupleSucc Q (E.toInit u)) ⟨0, h0⟩ =
-      (aeval (LinearMap.funLeft R R Nat.succ) Q u.1) 0 := by
+      (aeval (LinearMap.funLeft R R Nat.succ) Q u.val) 0 := by
   induction Q using Polynomial.induction_on' with
   | add p q hp hq =>
     simp only [map_add, LinearMap.add_apply, Pi.add_apply, hp, hq]
   | monomial m c =>
-    have hinit : E.toInit u = fun j : Fin E.order ↦ u.1 j := rfl
+    have hinit : E.toInit u = fun j : Fin E.order ↦ u.val j := rfl
     simp only [aeval_monomial, mul_apply_eq_comp, Module.algebraMap_end_apply, Pi.smul_apply,
       smul_eq_mul, funLeft_succ_pow_zero_apply]
-    rw [hinit, u.2.tupleSucc_pow_apply m ⟨0, h0⟩, add_zero]
+    rw [hinit, u.property.tupleSucc_pow_apply m ⟨0, h0⟩, add_zero]
 
 /-- The linear-algebraic characteristic polynomial of `E.tupleSucc` equals the recurrence
 characteristic polynomial `E.charPoly` over every commutative ring. -/
@@ -229,27 +235,32 @@ theorem charpoly_tupleSucc (E : LinearRecurrence R) :
     · rw [Finset.sum_eq_single ⟨m, hm⟩]
       · simp
       · intro i _ hne
-        rw [coeff_monomial, Finsupp.single_apply, ite_eq_right (fun hval ↦ hne (Fin.ext hval))]
+        rw [coeff_monomial, Finsupp.single_apply, ite_eq_right (fun hval ↦ hne (Fin.ext hval.symm))]
       · intro hmem
         exact False.elim (hmem (Finset.mem_univ _))
     · rw [hge (Nat.not_lt.mp hm), eq_comm]
       refine Finset.sum_eq_zero fun i _ ↦ ?_
       rw [coeff_monomial, Finsupp.single_apply,
-        ite_eq_right (fun hval : (i : ℕ) = m ↦ hm (hval ▸ i.isLt))]
+        ite_eq_right (fun hval : m = (i : ℕ) ↦ hm (hval ▸ i.isLt))]
   let u : E.solSpace := E.toInit.symm (Pi.single ⟨k, hk⟩ 1)
   have hu_init : E.toInit u = Pi.single ⟨k, hk⟩ 1 := E.toInit.apply_symm_apply _
-  have hann₁ : (aeval (LinearMap.funLeft R R Nat.succ) E.tupleSucc.charpoly u.1) 0 = 0 := by
+  have hann₁ : (aeval (LinearMap.funLeft R R Nat.succ) E.tupleSucc.charpoly u.val) 0 = 0 := by
     rw [← aeval_tupleSucc_toInit_zero E h0, LinearMap.aeval_self_charpoly, LinearMap.zero_apply,
       Pi.zero_apply]
-  have hann₂ : (aeval (LinearMap.funLeft R R Nat.succ) E.charPoly u.1) 0 = 0 := by
-    rw [(E.isSolution_iff_aeval_charPoly_apply).mp u.2, Pi.zero_apply]
-  have hannP : (aeval (LinearMap.funLeft R R Nat.succ) P u.1) 0 = 0 := by
+  have hann₂ : (aeval (LinearMap.funLeft R R Nat.succ) E.charPoly u.val) 0 = 0 := by
+    have h0 := u.property 0
+    simp only [zero_add] at h0
+    simp only [charPoly, map_sub, map_sum, aeval_monomial, LinearMap.sub_apply,
+      LinearMap.sum_apply, Finset.sum_apply, Pi.sub_apply, mul_apply_eq_comp,
+      Module.algebraMap_end_apply, Pi.smul_apply, smul_eq_mul, one_mul,
+      funLeft_succ_pow_zero_apply, h0, sub_self]
+  have hannP : (aeval (LinearMap.funLeft R R Nat.succ) P u.val) 0 = 0 := by
     simp only [P, map_sub, LinearMap.sub_apply, Pi.sub_apply, hann₁, hann₂, sub_self]
   rw [hP_sum] at hannP
   simp only [map_sum, aeval_monomial, LinearMap.sum_apply, Finset.sum_apply, mul_apply_eq_comp,
     Module.algebraMap_end_apply, Pi.smul_apply, smul_eq_mul,
     funLeft_succ_pow_zero_apply] at hannP
-  have hu_val (i : Fin E.order) : u.1 i = (Pi.single ⟨k, hk⟩ (1 : R) : Fin E.order → R) i := by
+  have hu_val (i : Fin E.order) : u.val i = (Pi.single ⟨k, hk⟩ (1 : R) : Fin E.order → R) i := by
     change E.toInit u i = _
     exact congrFun hu_init i
   simp_rw [hu_val] at hannP
@@ -265,7 +276,9 @@ over every commutative ring. -/
 @[simp]
 theorem charpoly_companionMatrix (E : LinearRecurrence R) :
     E.companionMatrix.charpoly = E.charPoly := by
-  rw [← Matrix.charpoly_toLin', toLin'_companionMatrix, charpoly_tupleSucc]
+  rw [← Matrix.charpoly_mulVecLin]
+  change (Matrix.toLin' E.companionMatrix).charpoly = _
+  rw [toLin'_companionMatrix, charpoly_tupleSucc]
 
 /-- The determinant of `E.companionMatrix` equals `(-1) ^ E.order * E.charPoly.coeff 0`. -/
 theorem det_companionMatrix (E : LinearRecurrence R) :
@@ -280,12 +293,12 @@ theorem det_tupleSucc (E : LinearRecurrence R) :
 private lemma charPoly_coeff_pred_order {E : LinearRecurrence R} (h : 0 < E.order) :
     E.charPoly.coeff (E.order - 1) = -E.coeffs ⟨E.order - 1, Nat.sub_lt h zero_lt_one⟩ := by
   have hk : E.order - 1 < E.order := Nat.sub_lt h zero_lt_one
-  rw [charPoly, coeff_sub, coeff_monomial, Finsupp.single_apply, ite_eq_right hk.ne', zero_sub,
+  rw [charPoly, coeff_sub, coeff_monomial, Finsupp.single_apply, ite_eq_right hk.ne, zero_sub,
     finsetSum_coeff]
   rw [Finset.sum_eq_single ⟨E.order - 1, hk⟩]
   · simp
   · intro i _ hne
-    rw [coeff_monomial, Finsupp.single_apply, ite_eq_right (fun hval ↦ hne (Fin.ext hval))]
+    rw [coeff_monomial, Finsupp.single_apply, ite_eq_right (fun hval ↦ hne (Fin.ext hval.symm))]
   · intro hmem
     exact False.elim (hmem (Finset.mem_univ _))
 
@@ -302,7 +315,9 @@ theorem trace_companionMatrix {E : LinearRecurrence R} (h : 0 < E.order) :
 theorem trace_tupleSucc {E : LinearRecurrence R} (h : 0 < E.order) :
     LinearMap.trace R (Fin E.order → R) E.tupleSucc =
       E.coeffs ⟨E.order - 1, Nat.sub_lt h zero_lt_one⟩ := by
-  rw [← toLin'_companionMatrix, Matrix.trace_toLin'_eq, trace_companionMatrix h]
+  rw [← toLin'_companionMatrix]
+  change (LinearMap.trace R (Fin E.order → R)) E.companionMatrix.mulVecLin = _
+  rw [Matrix.trace_mulVecLin_eq, trace_companionMatrix h]
 
 /-- The companion matrix `E.companionMatrix` is a unit if and only if `E.charPoly.coeff 0` is a
 unit in `R`. -/

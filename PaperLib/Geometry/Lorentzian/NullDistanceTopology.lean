@@ -42,6 +42,11 @@ spacetime witnesses:
   `TauCeti.Manifold.lorentzProd_snd_isHSteepTemporalFunction`,
   `TauCeti.Manifold.lorentzProd_exists_complete_isHSteepTemporalFunction`, and
   `TauCeti.Manifold.minkowski_exists_complete_isHSteepTemporalFunction`.
+
+## References
+
+* Annegret Burtscher, Leonardo García-Heveling, *Global Hyperbolicity through the Eyes of the
+  Null Distance*, arXiv:2209.15610 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -943,7 +948,9 @@ private theorem mvfderiv_prod_snd (p : M × ℝ) (v : TangentSpace (I.prod 𝓘(
     mvfderiv (I.prod 𝓘(ℝ, ℝ)) (Prod.snd : M × ℝ → ℝ) p v =
       NormedSpace.fromTangentSpace p.2
         (tangentSpaceProdEquiv (I := I) (J := 𝓘(ℝ, ℝ)) p v).2 := by
-  rw [mvfderiv_apply_eq_mfderiv_apply, mfderiv_snd, tangentSpaceProdEquiv_apply]; rfl
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, mfderiv_snd,
+    tangentSpaceProdEquiv_apply]
+  rfl
 
 /-- The coordinate projection `τ(x, t) = t` on a Lorentzian product spacetime
 `(M × ℝ, g_M ⊕ (-dt²), ∂_t)` is a smooth temporal function. -/

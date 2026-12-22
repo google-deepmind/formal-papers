@@ -58,6 +58,11 @@ without requiring entrywise nonnegativity or positive semidefiniteness of `W`.
   `Matrix.finThreeSignedWeightMatrix_perturbed_consensus`,
   `Matrix.finThreeIdentity_sharpness_witness`, `Matrix.finThreeSwapMatrix`,
   `Matrix.isHermitian_finThreeSwapMatrix`, `Matrix.finThreeSwapMatrix_sharpness_witness`.
+
+## References
+
+* Vyacheslav Kungurtsev, *Distributed Stochastic Nonsmooth Nonconvex Optimization*,
+  arXiv:1911.00844 (2019) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

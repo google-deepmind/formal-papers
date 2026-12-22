@@ -44,7 +44,7 @@ namespace Complex
 
 section DiskGreen
 
-local instance : Fact (Module.finrank ℝ ℂ = 1 + 1) :=
+local instance instFactFinrankRealComplex : Fact (Module.finrank ℝ ℂ = 1 + 1) :=
   ⟨by rw [Complex.finrank_real_complex]⟩
 
 private lemma exists_smooth_cutoff_ball {R : ℝ} (hR : 1 < R) :
@@ -207,11 +207,11 @@ public theorem green_unitDisk_of_contDiffOn {R : ℝ} (hR : 1 < R) {P Q : ℂ �
   have hloop_ae : ∀ t ∈ Ioo (0 : ℝ) 1,
       TauCeti.Green.circulationFun P' Q'
         (TauCeti.Green.unitDiskBoundaryLoop.map
-          (continuous_subtype_val.comp continuous_subtype_val)).extend t =
+          (continuous_subtypeVal.comp continuous_subtypeVal)).extend t =
         2 * Real.pi * g (Circle.exp (2 * Real.pi * t - Real.pi) : ℂ) := by
     intro t ht
     have hmap_ext : (TauCeti.Green.unitDiskBoundaryLoop.map
-        (continuous_subtype_val.comp continuous_subtype_val)).extend =
+        (continuous_subtypeVal.comp continuous_subtypeVal)).extend =
         fun s ↦ (TauCeti.Green.unitDiskBoundaryLoop.extend s).val.val := by
       ext s
       rfl
@@ -237,7 +237,7 @@ public theorem green_unitDisk_of_contDiffOn {R : ℝ} (hR : 1 < R) {P Q : ℂ �
   have hint_eq :
       (∫ t in (0 : ℝ)..1, TauCeti.Green.circulationFun P' Q'
         (TauCeti.Green.unitDiskBoundaryLoop.map
-          (continuous_subtype_val.comp continuous_subtype_val)).extend t) =
+          (continuous_subtypeVal.comp continuous_subtypeVal)).extend t) =
       ∫ t in (0 : ℝ)..1, 2 * Real.pi * g (Circle.exp (2 * Real.pi * t - Real.pi) : ℂ) := by
     refine intervalIntegral.integral_congr_ae ?_
     have hIoo : ∀ᵐ t ∂volume, t ∈ uIoc (0 : ℝ) 1 → t ∈ Ioo (0 : ℝ) 1 := by
@@ -727,7 +727,7 @@ public lemma integral_poissonKernel_unitAddCircle {w : ℂ} (hw : w ∈ ball (0 
   let f : UnitAddCircle → ℝ := fun t ↦ poissonKernel 0 w (AddCircle.toCircle t : ℂ)
   have hf_cont : Continuous f := by
     have htoC : Continuous (fun t : UnitAddCircle ↦ (AddCircle.toCircle t : ℂ)) :=
-      continuous_subtype_val.comp AddCircle.continuous_toCircle
+      continuous_subtypeVal.comp AddCircle.continuous_toCircle
     have hfeq : f = fun t ↦
         (‖(AddCircle.toCircle t : ℂ)‖ ^ 2 - ‖w‖ ^ 2) /
           ‖(AddCircle.toCircle t : ℂ) - w‖ ^ 2 := by
@@ -900,7 +900,7 @@ public theorem isDiskCarlesonWith_holomorphic_deriv_sq {R : ℝ} (hR : 1 < R) {M
           v (AddCircle.toCircle t : ℂ) * poissonKernel 0 w (AddCircle.toCircle t : ℂ)) ≤
       (M : ℝ) ^ 2 := by
     have htoC : Continuous (fun t : UnitAddCircle ↦ (AddCircle.toCircle t : ℂ)) :=
-      continuous_subtype_val.comp AddCircle.continuous_toCircle
+      continuous_subtypeVal.comp AddCircle.continuous_toCircle
     have hpk_cont : Continuous (fun t : UnitAddCircle ↦
         poissonKernel 0 w (AddCircle.toCircle t : ℂ)) := by
       simp_rw [poissonKernel_def, sub_zero]

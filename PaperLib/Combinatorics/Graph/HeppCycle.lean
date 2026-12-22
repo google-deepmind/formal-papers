@@ -23,6 +23,11 @@ This module defines the `n`-edge cycle multigraph `Graph.cyclicMultigraph n` for
 (`n ≥ 1`, including the `1`-edge tadpole loop) and proves connectivity, cyclomatic number `1`,
 spanning-tree edge deletion, and closed rational and real Hepp bound formulas
 `n / (n - X / 2)`.
+
+## References
+
+* Michael Borinsky, Jury Radkovski, Suriyah Rajalingam Kannagi, *Tropical QFT and the
+  sine-Gordon model*, arXiv:2610.12653 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

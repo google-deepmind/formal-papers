@@ -73,6 +73,11 @@ finite-dimensional Euclidean spaces $E_x = \mathbb{R}^m$ and $E_y = \mathbb{R}^n
   `GameTheory.IsLocalNashEq.isQuadNegSemidef_zeroSumJacobian`,
   `GameTheory.isStrictLocalNashEq_of_zeroSumVectorField_eq_zero_of_isQuadNegDef`.
 * `GameTheory.dampedBilinearPayoff`, `GameTheory.pureBilinearPayoff`.
+
+## References
+
+* Sachin Kumar Danisetty, Santhosh Reddy Mylaram, Pawan Kumar, *Adaptive Consensus Optimization
+  Method for GANs*, arXiv:2304.10317 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

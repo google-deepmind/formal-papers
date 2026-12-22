@@ -282,7 +282,7 @@ private lemma integrable_u_integral_cavityPolyMap (N m : ℕ) (β h L : ℝ) (Pz
   have hcont : Continuous (fun u : Fin N → ℝ ↦
       ∫ Q, cavityPolyMap (β ^ 2) (β ^ 2 / 2) h L Pz Py Q
         ∂(pertExtOverlapLawAt N m (skBaseEffTemp (N + m) β) h u : Measure OverlapArray)) :=
-    (ProbabilityMeasure.continuous_integral_boundedContinuousFunction
+    (ProbabilityMeasure.continuous_integral
       (cavityPolyMap (β ^ 2) (β ^ 2 / 2) h L Pz Py)).comp
       (continuous_pertExtOverlapLawAt N m (skBaseEffTemp (N + m) β) h)
   refine Integrable.of_bound hcont.aestronglyMeasurable (cavityPolyBound h L Pz Py)
@@ -503,16 +503,16 @@ section WeakStarSecondLevel
 
 /-- Finite-support extension of `σ : Equiv.Perm (Fin n)` to `Equiv.Perm ℕ`. -/
 private def extendPerm (n : ℕ) (σ : Equiv.Perm (Fin n)) : Equiv.Perm ℕ where
-  toFun k := if hk : k < n then (σ ⟨k, hk⟩).1 else k
-  invFun k := if hk : k < n then (σ.symm ⟨k, hk⟩).1 else k
+  toFun k := if hk : k < n then (σ ⟨k, hk⟩).val else k
+  invFun k := if hk : k < n then (σ.symm ⟨k, hk⟩).val else k
   left_inv k := by
     by_cases hk : k < n
-    · have hs : (σ ⟨k, hk⟩).1 < n := (σ ⟨k, hk⟩).2
+    · have hs : (σ ⟨k, hk⟩).val < n := (σ ⟨k, hk⟩).isLt
       simp [hk, hs]
     · simp [hk]
   right_inv k := by
     by_cases hk : k < n
-    · have hs : (σ.symm ⟨k, hk⟩).1 < n := (σ.symm ⟨k, hk⟩).2
+    · have hs : (σ.symm ⟨k, hk⟩).val < n := (σ.symm ⟨k, hk⟩).isLt
       simp [hk, hs]
     · simp [hk]
 
@@ -545,10 +545,10 @@ private lemma exists_extendPerm_eq {τ : Equiv.Perm ℕ} (hτ : {k | τ k ≠ k}
     rw [τ.apply_symm_apply] at hfix'
     omega
   let σ : Equiv.Perm (Fin n) :=
-    { toFun := fun i ↦ ⟨τ i.1, hlt i.1 i.2⟩
-      invFun := fun i ↦ ⟨τ.symm i.1, hsymm_lt i.1 i.2⟩
-      left_inv := fun i ↦ Fin.ext (τ.symm_apply_apply i.1)
-      right_inv := fun i ↦ Fin.ext (τ.apply_symm_apply i.1) }
+    { toFun := fun i ↦ ⟨τ i.val, hlt i.val i.isLt⟩
+      invFun := fun i ↦ ⟨τ.symm i.val, hsymm_lt i.val i.isLt⟩
+      left_inv := fun i ↦ Fin.ext (τ.symm_apply_apply i.val)
+      right_inv := fun i ↦ Fin.ext (τ.apply_symm_apply i.val) }
   refine ⟨n, σ, Equiv.ext fun k ↦ ?_⟩
   by_cases hk : k < n
   · simp [extendPerm, σ, hk]
@@ -1027,7 +1027,7 @@ private lemma empLaw_cavityPolyMap_le {β h L εz εy η : ℝ} {Pz Py : ℝ[X]}
   let F_cav : C(ProbabilityMeasure OverlapArray, ℝ) :=
     ⟨fun μ ↦
         ∫ Q, cavityPolyMap (β ^ 2) (β ^ 2 / 2) h L Pz Py Q ∂(μ : Measure OverlapArray),
-      ProbabilityMeasure.continuous_integral_boundedContinuousFunction
+      ProbabilityMeasure.continuous_integral
         (cavityPolyMap (β ^ 2) (β ^ 2 / 2) h L Pz Py)⟩
   let blk := cavBlocks N_s T
   let pairs := cavPairs blk
@@ -1283,7 +1283,7 @@ private lemma tendsto_empLaw_ghirlandaGuerra (β h : ℝ)
       (∫ u, F_gg (pertExtOverlapLawAt (pairsAt (φ k))[j].1 (pairsAt (φ k))[j].2
           (skBaseEffTemp ((pairsAt (φ k))[j].1 + (pairsAt (φ k))[j].2) β) h u)
         ∂pertParamMeasure (pairsAt (φ k))[j].1) < ε := by
-    have hspec := hmem_spec (φ k) _ (List.getElem_mem j.2)
+    have hspec := hmem_spec (φ k) _ (List.getElem_mem j.isLt)
     have hN₀_le : N₀ ≤ (pairsAt (φ k))[j].1 := le_trans (ht₀ _ (hk₀ k hk)) hspec.1
     exact hN₀ _ hN₀_le _ hspec.2 _ (skBaseEffTemp_sq_le _ β)
   have hlt : (∫ μ, F_gg μ
@@ -1420,7 +1420,7 @@ theorem talagrand_panchenko_parisi_formula_aux (β h : ℝ) :
   let F_cav : C(ProbabilityMeasure OverlapArray, ℝ) :=
     ⟨fun μ ↦
         ∫ Q, cavityPolyMap (β ^ 2) (β ^ 2 / 2) h L Pz Py Q ∂(μ : Measure OverlapArray),
-      ProbabilityMeasure.continuous_integral_boundedContinuousFunction
+      ProbabilityMeasure.continuous_integral
         (cavityPolyMap (β ^ 2) (β ^ 2 / 2) h L Pz Py)⟩
   let F_cav_b : ProbabilityMeasure OverlapArray →ᵇ ℝ := mkOfCompact F_cav
   have hΛs_bound (s : ℕ) :
@@ -1469,7 +1469,7 @@ theorem talagrand_panchenko_parisi_formula_aux (β h : ℝ) :
         (isClosed_prob_eq_one_of_isClosed isClosed_unitPsdOverlapCone).measurableSet
         fun j u ↦ pertExtOverlapLawAt_unitPsdOverlapCone_eq_one
           (hN₁ _ (le_trans (le_max_left _ _)
-            (hmem_spec (φ k) _ (List.getElem_mem j.2)).1)).1
+            (hmem_spec (φ k) _ (List.getElem_mem j.isLt)).1)).1
           (pairsAt (φ k))[j].2 _ h u
   have hN_start_shift : Tendsto (fun s ↦ N_start (s + s₀)) atTop atTop :=
     tendsto_atTop_atTop.mpr fun B ↦ by

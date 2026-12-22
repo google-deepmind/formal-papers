@@ -56,6 +56,11 @@ for every level of the subgroup closedness hierarchy:
   `Subgroup.not_isRetract_finitelySupportedPi_permFinThree`,
   `Subgroup.isInfAlgebraicallyClosed_finitelySupportedPi_zmodPowTwo`,
   `Subgroup.not_isRetract_finitelySupportedPi_zmodPowTwo`
+
+## References
+
+* Filipp D. Denissov, *Finite normal subgroups of strongly verbally closed groups*,
+  arXiv:2301.02752 (2023) (source licensed under CC BY 4.0).
 -/
 
 open TauCeti TauCeti.GroupAlgGeom
@@ -81,7 +86,7 @@ public theorem not_isVerballyClosed_zpowersZModFour : ¬ zpowersZModFour.IsVerba
   have h1sq : (Multiplicative.ofAdd (1 : ZMod 4)) ^ (2 : ℕ) = Multiplicative.ofAdd 2 := by decide
   obtain ⟨g', hg'⟩ := hvc.exists_pow_eq 2 (h := ⟨Multiplicative.ofAdd 2, hmem⟩)
     (g := Multiplicative.ofAdd 1) h1sq
-  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp g'.2
+  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp g'.property
   have hsq : ((g' : Multiplicative (ZMod 4)) ^ 2) = 1 := by
     rw [← hk, ← zpow_natCast, ← zpow_mul, mul_comm, zpow_mul, zpow_natCast]
     have h2 : (Multiplicative.ofAdd (2 : ZMod 4)) ^ (2 : ℕ) = 1 := by decide
@@ -102,7 +107,7 @@ public theorem not_isVerballyClosed_zpowers_two_int :
   obtain ⟨g', hg'⟩ := hvc.exists_pow_eq 2
     (h := ⟨Multiplicative.ofAdd 2, Subgroup.mem_zpowers _⟩)
     (g := Multiplicative.ofAdd 1) (by decide)
-  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp g'.2
+  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp g'.property
   have hk2 : ((g' : Multiplicative ℤ) ^ 2) = Multiplicative.ofAdd (2 : ℤ) :=
     congrArg Subtype.val hg'
   rw [← hk] at hk2
@@ -332,16 +337,16 @@ private lemma evalWord_mul_central {G : Type*} [Group G] {n : ℕ} (z : G)
   | one => simp
   | of i =>
     simp only [FreeGroup.evalWord_of, FreeGroup.exponentSum_of, toAdd_ofAdd,
-      Finsupp.single_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq,
+      Finsupp.single_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq',
       Finset.mem_univ, ↓reduceIte]
   | inv_of i =>
     simp only [FreeGroup.evalWord_inv, FreeGroup.evalWord_of, map_inv, FreeGroup.exponentSum_of,
-      toAdd_inv, toAdd_ofAdd, Finsupp.coe_neg, Pi.neg_apply, Finsupp.single_apply, neg_mul,
-      ite_mul, one_mul, zero_mul, Finset.sum_neg_distrib, Finset.sum_ite_eq, Finset.mem_univ,
+      toAdd_inv, toAdd_ofAdd, FunLike.coe_neg, Pi.neg_apply, Finsupp.single_apply, neg_mul,
+      ite_mul, one_mul, zero_mul, Finset.sum_neg_distrib, Finset.sum_ite_eq', Finset.mem_univ,
       ↓reduceIte, mul_inv_rev, zpow_neg]
     exact (((hz (a i)⁻¹).zpow_left (c i)).inv_left).eq
   | mul u v hu hv =>
-    simp only [FreeGroup.evalWord_mul, hu, hv, map_mul, toAdd_mul, Finsupp.coe_add, Pi.add_apply]
+    simp only [FreeGroup.evalWord_mul, hu, hv, map_mul, toAdd_mul, FunLike.coe_add, Pi.add_apply]
     have hsum :
         (∑ r : Fin n,
           (Multiplicative.toAdd (FreeGroup.exponentSum u) r +
@@ -555,7 +560,7 @@ public theorem isVerballyClosed_quaternionCentralSubgroup :
         exact heval_πQ q
       rcases hker_πQ _ hπq with hq1 | hqa2
       · have hh_a2 : h = quaternionCentralIncl (QuaternionGroup.a 2) := by
-          change (⟨h, hh⟩ : quaternionCentralSubgroup).1 = _
+          change (⟨h, hh⟩ : quaternionCentralSubgroup).val = _
           rw [← hg, hq1, map_one, one_mul, h2]
         have hnot_id : ∃ u : Fin n → QuaternionGroup 2, FreeGroup.evalWord w u ≠ 1 := by
           by_contra htriv
@@ -614,7 +619,7 @@ public theorem isVerballyClosed_quaternionCentralSubgroup :
       · have hh1 : h = 1 := by
           have ha2_mul : QuaternionGroup.a 2 * QuaternionGroup.a 2 = (1 : QuaternionGroup 2) := by
             decide
-          change (⟨h, hh⟩ : quaternionCentralSubgroup).1 = 1
+          change (⟨h, hh⟩ : quaternionCentralSubgroup).val = 1
           rw [← hg, hqa2, h2, ← map_mul, ha2_mul, map_one]
         refine ⟨fun _ ↦ 1, Subtype.ext ?_⟩
         change quaternionCentralSubgroup.subtype
@@ -676,7 +681,7 @@ public theorem not_isRelAlgebraicallyClosed_quaternionCentralSubgroup :
       rw [(hz_comm _).eq]
       group
   obtain ⟨v, hv⟩ := hrac 1 S hS_fin ⟨_, hz_sol⟩
-  obtain ⟨q, hq⟩ := (v 0).2
+  obtain ⟨q, hq⟩ := (v 0).property
   have h1 := mem_V.mp hv eq1 (by simp [S])
   have h2 := mem_V.mp hv eq2 (by simp [S])
   have h3 := mem_V.mp hv eq3 (by simp [S])
@@ -733,7 +738,7 @@ private lemma exists_finset_coeff_support_gx {A : ℕ → Type*} [∀ k, Group (
   classical
   induction s using Monoid.Coprod.induction_on with
   | inl h =>
-    refine ⟨(Iff.mp mem_finitelySupportedPi_iff h.2).toFinset, fun v' k hk _ ↦ ?_⟩
+    refine ⟨(Iff.mp mem_finitelySupportedPi_iff h.property).toFinset, fun v' k hk _ ↦ ?_⟩
     simpa [Set.Finite.mem_toFinset] using hk
   | inr w =>
     refine ⟨∅, fun v' k _ hvk ↦ ?_⟩
@@ -838,7 +843,7 @@ public theorem not_isInfAlgebraicallyClosed_finitelySupportedPi_permFinThree :
       simp [c]
     · simp [hjk]
   obtain ⟨v, hv⟩ := hinf 1 S ⟨_, hsol⟩
-  obtain ⟨k, hk⟩ := (Iff.mp mem_finitelySupportedPi_iff (v 0).2).exists_notMem
+  obtain ⟨k, hk⟩ := (Iff.mp mem_finitelySupportedPi_iff (v 0).property).exists_notMem
   have hvk : (v 0 : ℕ → Equiv.Perm (Fin 3)) k = 1 := by
     by_contra hne
     exact hk hne
@@ -876,7 +881,8 @@ public theorem not_isRetract_finitelySupportedPi_zmodPowTwo :
   let G := ∀ k : ℕ, A k
   let H := finitelySupportedPi A
   let w : G := fun k ↦ Multiplicative.ofAdd ((2 ^ (k / 2) : ℕ) : ZMod (2 ^ (k + 1)))
-  have hw_fin : { k : ℕ | (r w : G) k ≠ 1 }.Finite := Iff.mp mem_finitelySupportedPi_iff (r w).2
+  have hw_fin : { k : ℕ | (r w : G) k ≠ 1 }.Finite :=
+      Iff.mp mem_finitelySupportedPi_iff (r w).property
   let N : ℕ := hw_fin.toFinset.sup (fun k ↦ k + 1)
   have hrw_pow : (r w : G) ^ (2 ^ N) = 1 := by
     ext k

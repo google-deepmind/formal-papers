@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Analysis.Nevanlinna.Counting
+public import PaperLib.Analysis.Nevanlinna.Defs
 public import PaperLib.Analysis.Nevanlinna.TruncatedCounting
 public import Mathlib.Analysis.Complex.ValueDistribution.LogCounting.Truncated
 
@@ -9,10 +10,10 @@ import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
 
 /-!
 # Reduced Filtered Divisors, Truncated Counting, Deficiencies, and Weighted Sharing
-
 Foundational tools for reduced multiplicity-filtered divisors, `p`-truncated and shared-value
 Nevanlinna counting functions, truncated/ramification deficiencies, and Lahiri-style weighted
-value/set sharing on `ℂ`, building on `PaperLib.Analysis.Nevanlinna.TruncatedCounting`:
+value/set sharing on `ℂ`, building on `PaperLib.Analysis.Nevanlinna.TruncatedCounting` and
+`PaperLib.Analysis.Nevanlinna.Defs`:
 
 1. Multiplicity disjointness (`ValueDistribution.valueMultiplicity_eq_of_pos_of_pos`) and value
    divisor evaluation (`ValueDistribution.valueDivisor_apply`).
@@ -24,7 +25,8 @@ value/set sharing on `ℂ`, building on `PaperLib.Analysis.Nevanlinna.TruncatedC
    `ValueDistribution.sharedSimpleCounting`), layer-cake identities, and comparison bounds.
 4. Classical, truncated, and ramification deficiencies (`ValueDistribution.classicalDeficiency`,
    `ValueDistribution.truncatedDeficiency`, `ValueDistribution.ramificationDeficiency`),
-   `[0, 1]` bounds, comparison `δ ≤ δ_p ≤ δ_q ≤ δ_1 = Θ`, and asymptotic upper bounds.
+   unification with `ValueDistribution.nevanlinnaDeficiency`, `[0, 1]` bounds, comparison
+   `δ ≤ δ_p ≤ δ_q ≤ δ_1 = Θ`, and asymptotic upper bounds.
 5. Weighted preimages (`ValueDistribution.weightedPreimage`,
    `ValueDistribution.weightedSetPreimage`) and weighted sharing predicates
    (`ValueDistribution.ShareValueWithWeight`, `ValueDistribution.ShareSetWithWeight`).
@@ -41,16 +43,25 @@ value/set sharing on `ℂ`, building on `PaperLib.Analysis.Nevanlinna.TruncatedC
   `ValueDistribution.truncatedLogCounting_eq_filtered_le_one_add_reduced_ge_two`
 * `ValueDistribution.classicalDeficiency`, `ValueDistribution.truncatedDeficiency`,
   `ValueDistribution.ramificationDeficiency`,
+  `ValueDistribution.classicalDeficiency_eq_one_sub_toReal_limsup`,
+  `ValueDistribution.nevanlinnaDeficiency_eq_ofReal_classicalDeficiency`,
+  `ValueDistribution.classicalDeficiency_eq_toReal_nevanlinnaDeficiency`,
+  `ValueDistribution.nevanlinnaDeficiency_le_one`,
   `ValueDistribution.classicalDeficiency_le_truncatedDeficiency`,
   `ValueDistribution.truncatedDeficiency_antitone`,
   `ValueDistribution.kTruncatedLogCounting_le_one_sub_truncatedDeficiency_add`
 * `ValueDistribution.weightedPreimage`, `ValueDistribution.weightedSetPreimage`,
   `ValueDistribution.ShareValueWithWeight`, `ValueDistribution.ShareSetWithWeight`,
+  `ValueDistribution.shareValueWithWeight_iff`, `ValueDistribution.shareSetWithWeight_finset_iff`,
   `ValueDistribution.truncatedLogCounting_eq_of_shareValueWithWeight`,
   `ValueDistribution.sharedSimpleCounting_eq_filteredLogCounting_of_shareValueWithWeight`
--/
 
-@[expose] public section
+## References
+
+* Molla Basir Ahamed, *On uniqueness of two meromorphic functions sharing three sets with finite
+  weights*, arXiv:2005.05780 (2020) (source licensed under CC BY 4.0). -/
+
+public section
 
 open Filter MeromorphicOn Metric Real Set Topology
 open scoped ENNReal
@@ -174,7 +185,7 @@ section FilteredDivisors
 
 /-- Reduced restriction of `D : Function.locallyFinsupp ℂ ℤ` to points with `0 < D z` and
 `P (D z).toNat`, assigning multiplicity `1` there and `0` elsewhere. -/
-noncomputable def reducedFilterDivisor (D : Function.locallyFinsupp ℂ ℤ) (P : ℕ → Prop) :
+@[expose] noncomputable def reducedFilterDivisor (D : Function.locallyFinsupp ℂ ℤ) (P : ℕ → Prop) :
     Function.locallyFinsupp ℂ ℤ :=
   D.mapRange
     (fun n ↦ let _ := Classical.propDecidable (P n.toNat); if 0 < n ∧ P n.toNat then 1 else 0)
@@ -290,7 +301,7 @@ private lemma locallyFinsupp_nsmul_apply (D : Function.locallyFinsupp ℂ ℤ) (
 
 /-- Locally finite divisor of points where `f` and `g` both assume `a` with the same multiplicity
 at least `k + 1`, counted with multiplicity `1`. -/
-noncomputable def sharedSameMultDivisor (f g : ℂ → ℂ) (a : WithTop ℂ) (k : ℕ) :
+@[expose] noncomputable def sharedSameMultDivisor (f g : ℂ → ℂ) (a : WithTop ℂ) (k : ℕ) :
     Function.locallyFinsupp ℂ ℤ where
   toFun z :=
     if k + 1 ≤ valueMultiplicity f a z ∧ valueMultiplicity f a z = valueMultiplicity g a z
@@ -305,7 +316,7 @@ noncomputable def sharedSameMultDivisor (f g : ℂ → ℂ) (a : WithTop ℂ) (k
 
 /-- Locally finite divisor of common simple `a`-points of `f` and `g`, counted with multiplicity
 `1`. -/
-noncomputable def sharedSimpleDivisor (f g : ℂ → ℂ) (a : WithTop ℂ) :
+@[expose] noncomputable def sharedSimpleDivisor (f g : ℂ → ℂ) (a : WithTop ℂ) :
     Function.locallyFinsupp ℂ ℤ where
   toFun z := if valueMultiplicity f a z = 1 ∧ valueMultiplicity g a z = 1 then 1 else 0
   supportWithinDomain' _ _ := mem_univ _
@@ -329,28 +340,30 @@ theorem sharedSimpleDivisor_apply (f g : ℂ → ℂ) (a : WithTop ℂ) (z : ℂ
 
 /-- Filtered logarithmic counting function `N(r, a, f | P)` counting `a`-points of `f` whose
 positive multiplicity satisfies `P`, weighted by multiplicity. -/
-noncomputable def filteredLogCounting (f : ℂ → ℂ) (a : WithTop ℂ) (P : ℕ → Prop) (r : ℝ) : ℝ :=
+@[expose] noncomputable def filteredLogCounting (f : ℂ → ℂ) (a : WithTop ℂ) (P : ℕ → Prop)
+    (r : ℝ) : ℝ :=
   (filterDivisor (valueDivisor f a) (fun _ y ↦ 0 < y ∧ P y.toNat)).logCounting r
 
 /-- Reduced filtered logarithmic counting function `N̄(r, a, f | P)` counting distinct `a`-points
 of `f` whose positive multiplicity satisfies `P`, each with multiplicity `1`. -/
-noncomputable def reducedFilteredLogCounting (f : ℂ → ℂ) (a : WithTop ℂ) (P : ℕ → Prop)
+@[expose] noncomputable def reducedFilteredLogCounting (f : ℂ → ℂ) (a : WithTop ℂ) (P : ℕ → Prop)
     (r : ℝ) : ℝ :=
   (reducedFilterDivisor (valueDivisor f a) P).logCounting r
 
 /-- `p`-truncated logarithmic counting function `N_p(r, a, f)`, capping each `a`-point's
 multiplicity at `p`. -/
-noncomputable def kTruncatedLogCounting (f : ℂ → ℂ) (a : WithTop ℂ) (p : ℕ) (r : ℝ) : ℝ :=
+@[expose] noncomputable def kTruncatedLogCounting (f : ℂ → ℂ) (a : WithTop ℂ) (p : ℕ) (r : ℝ) :
+    ℝ :=
   ((valueDivisor f a).truncate (p : ℤ) (Int.natCast_nonneg p)).logCounting r
 
 /-- Reduced logarithmic counting function for points where `f` and `g` share `a` with equal
 multiplicity at least `k + 1`. -/
-noncomputable def sharedSameMultReducedCounting (f g : ℂ → ℂ) (a : WithTop ℂ) (k : ℕ)
+@[expose] noncomputable def sharedSameMultReducedCounting (f g : ℂ → ℂ) (a : WithTop ℂ) (k : ℕ)
     (r : ℝ) : ℝ :=
   (sharedSameMultDivisor f g a k).logCounting r
 
 /-- Reduced logarithmic counting function for common simple `a`-points of `f` and `g`. -/
-noncomputable def sharedSimpleCounting (f g : ℂ → ℂ) (a : WithTop ℂ) (r : ℝ) : ℝ :=
+@[expose] noncomputable def sharedSimpleCounting (f g : ℂ → ℂ) (a : WithTop ℂ) (r : ℝ) : ℝ :=
   (sharedSimpleDivisor f g a).logCounting r
 
 /-- Definitional formula for `ValueDistribution.filteredLogCounting`. -/
@@ -406,25 +419,23 @@ theorem sharedSimpleCounting_def (f g : ℂ → ℂ) (a : WithTop ℂ) (r : ℝ)
 
 @[simp] theorem sharedSameMultReducedCounting_const_left (c : ℂ) (g : ℂ → ℂ) (a : WithTop ℂ)
     (k : ℕ) (r : ℝ) : sharedSameMultReducedCounting (fun _ ↦ c) g a k r = 0 := by
-  have h0 : sharedSameMultDivisor (fun _ ↦ c) g a k = 0 := by
-    ext z; simp [sharedSameMultDivisor_apply]
-  simp [sharedSameMultReducedCounting, h0]
+  simp [sharedSameMultReducedCounting, show sharedSameMultDivisor (fun _ ↦ c) g a k = 0 from by
+    ext z; simp [sharedSameMultDivisor]]
 
 @[simp] theorem sharedSameMultReducedCounting_const_right (f : ℂ → ℂ) (c : ℂ) (a : WithTop ℂ)
     (k : ℕ) (r : ℝ) : sharedSameMultReducedCounting f (fun _ ↦ c) a k r = 0 := by
-  have h0 : sharedSameMultDivisor f (fun _ ↦ c) a k = 0 := by
-    ext z; simp [sharedSameMultDivisor_apply]; omega
-  simp [sharedSameMultReducedCounting, h0]
+  simp [sharedSameMultReducedCounting, show sharedSameMultDivisor f (fun _ ↦ c) a k = 0 from by
+    ext z; simp [sharedSameMultDivisor]; omega]
 
 @[simp] theorem sharedSimpleCounting_const_left (c : ℂ) (g : ℂ → ℂ) (a : WithTop ℂ) (r : ℝ) :
     sharedSimpleCounting (fun _ ↦ c) g a r = 0 := by
-  have h0 : sharedSimpleDivisor (fun _ ↦ c) g a = 0 := by ext z; simp [sharedSimpleDivisor_apply]
-  simp [sharedSimpleCounting, h0]
+  simp [sharedSimpleCounting, show sharedSimpleDivisor (fun _ ↦ c) g a = 0 from by
+    ext z; simp [sharedSimpleDivisor]]
 
 @[simp] theorem sharedSimpleCounting_const_right (f : ℂ → ℂ) (c : ℂ) (a : WithTop ℂ) (r : ℝ) :
     sharedSimpleCounting f (fun _ ↦ c) a r = 0 := by
-  have h0 : sharedSimpleDivisor f (fun _ ↦ c) a = 0 := by ext z; simp [sharedSimpleDivisor_apply]
-  simp [sharedSimpleCounting, h0]
+  simp [sharedSimpleCounting, show sharedSimpleDivisor f (fun _ ↦ c) a = 0 from by
+    ext z; simp [sharedSimpleDivisor]]
 
 /-- `filteredLogCounting` is an even function of `r`. -/
 theorem filteredLogCounting_even (f : ℂ → ℂ) (a : WithTop ℂ) (P : ℕ → Prop) :
@@ -448,12 +459,12 @@ theorem sharedSimpleCounting_even (f g : ℂ → ℂ) (a : WithTop ℂ) :
 
 private lemma sharedSameMultDivisor_nonneg (f g : ℂ → ℂ) (a : WithTop ℂ) (k : ℕ) :
     0 ≤ sharedSameMultDivisor f g a k := fun z ↦ by
-  rw [Function.locallyFinsuppWithin.coe_zero, Pi.zero_apply, sharedSameMultDivisor_apply]
+  simp only [Function.locallyFinsuppWithin.coe_zero, Pi.zero_apply, sharedSameMultDivisor_apply]
   split_ifs <;> norm_num
 
 private lemma sharedSimpleDivisor_nonneg (f g : ℂ → ℂ) (a : WithTop ℂ) :
     0 ≤ sharedSimpleDivisor f g a := fun z ↦ by
-  rw [Function.locallyFinsuppWithin.coe_zero, Pi.zero_apply, sharedSimpleDivisor_apply]
+  simp only [Function.locallyFinsuppWithin.coe_zero, Pi.zero_apply, sharedSimpleDivisor_apply]
   split_ifs <;> norm_num
 
 /-- For `1 ≤ r`, `filteredLogCounting f a P r` is nonnegative. -/
@@ -814,16 +825,16 @@ end CountingFunctions
 section Deficiencies
 
 /-- Classical Nevanlinna deficiency `δ(a, f) = 1 - limsup_{r → ∞} N(r, a, f) / T(r, f)`. -/
-noncomputable def classicalDeficiency (f : ℂ → ℂ) (a : WithTop ℂ) : ℝ :=
+@[expose] noncomputable def classicalDeficiency (f : ℂ → ℂ) (a : WithTop ℂ) : ℝ :=
   1 - Filter.limsup (fun r ↦ logCounting f a r / characteristic f ⊤ r) atTop
 
 /-- Truncated Nevanlinna deficiency of order `p`:
 `δ_p(a, f) = 1 - limsup_{r → ∞} N_p(r, a, f) / T(r, f)`. -/
-noncomputable def truncatedDeficiency (f : ℂ → ℂ) (a : WithTop ℂ) (p : ℕ) : ℝ :=
+@[expose] noncomputable def truncatedDeficiency (f : ℂ → ℂ) (a : WithTop ℂ) (p : ℕ) : ℝ :=
   1 - Filter.limsup (fun r ↦ kTruncatedLogCounting f a p r / characteristic f ⊤ r) atTop
 
 /-- Ramification deficiency `Θ(a, f) = 1 - limsup_{r → ∞} N̄(r, a, f) / T(r, f)`. -/
-noncomputable def ramificationDeficiency (f : ℂ → ℂ) (a : WithTop ℂ) : ℝ :=
+@[expose] noncomputable def ramificationDeficiency (f : ℂ → ℂ) (a : WithTop ℂ) : ℝ :=
   1 - Filter.limsup (fun r ↦ truncatedLogCounting f a r / characteristic f ⊤ r) atTop
 
 /-- Definitional formula for `ValueDistribution.classicalDeficiency`. -/
@@ -888,34 +899,47 @@ private lemma kTruncatedLogCounting_eq_zero_of_not_nonconst {f : ℂ → ℂ}
     rw [kTruncatedLogCounting_congr_codiscrete hw a p, kTruncatedLogCounting_const]
   · simp [kTruncatedLogCounting, valueDivisor_eq_zero_of_not_meromorphic hf a]
 
+private lemma exists_abs_proximity_add_logCounting_sub_characteristic_le {f : ℂ → ℂ}
+    (hf : Meromorphic f) (a : WithTop ℂ) :
+    ∃ C : ℝ, 0 ≤ C ∧
+      ∀ r : ℝ, |proximity f a r + logCounting f a r - characteristic f ⊤ r| ≤ C := by
+  cases a with
+  | top =>
+    exact ⟨0, le_rfl, fun r ↦ by
+      rw [show characteristic f ⊤ r = proximity f ⊤ r + logCounting f ⊤ r from rfl,
+        sub_self, abs_zero]⟩
+  | coe a₀ =>
+    let g : ℂ → ℂ := fun z ↦ f z - a₀
+    let C₁ : ℝ := max |Real.log ‖g 0‖| |Real.log ‖meromorphicTrailingCoeffAt g 0‖|
+    let C₂ : ℝ := Real.posLog ‖a₀‖ + Real.log 2
+    refine ⟨C₁ + C₂, add_nonneg ((abs_nonneg _).trans (le_max_left _ _))
+      (add_nonneg Real.posLog_nonneg (Real.log_nonneg (by norm_num))), fun r ↦ ?_⟩
+    have hinv := characteristic_sub_characteristic_inv_le (hf.fun_sub (Meromorphic.const a₀))
+      (R := r)
+    have hsh : |characteristic g ⊤ r - characteristic f ⊤ r| ≤ C₂ := by
+      simpa only [abs_sub_comm] using
+        abs_characteristic_sub_characteristic_shift_le (a₀ := a₀) (r := r) hf
+    have hsum : proximity f (a₀ : ℂ) r + logCounting f (a₀ : ℂ) r = characteristic g⁻¹ ⊤ r := by
+      rw [proximity_coe_eq_proximity_sub_const_zero, logCounting_coe_eq_logCounting_sub_const_zero]
+      change proximity g 0 r + logCounting g 0 r = characteristic g⁻¹ ⊤ r
+      rw [← proximity_inv, ← logCounting_inv]; rfl
+    rw [hsum]
+    calc |characteristic g⁻¹ ⊤ r - characteristic f ⊤ r|
+        ≤ |characteristic g⁻¹ ⊤ r - characteristic g ⊤ r| +
+            |characteristic g ⊤ r - characteristic f ⊤ r| := abs_sub_le _ _ _
+      _ = |characteristic g ⊤ r - characteristic g⁻¹ ⊤ r| +
+            |characteristic g ⊤ r - characteristic f ⊤ r| := by
+          rw [abs_sub_comm (characteristic g⁻¹ ⊤ r)]
+      _ ≤ C₁ + C₂ := add_le_add hinv hsh
+
 private lemma exists_logCounting_le_characteristic_add {f : ℂ → ℂ} (hf : Meromorphic f)
     (a : WithTop ℂ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ r : ℝ, 1 ≤ r → logCounting f a r ≤ characteristic f ⊤ r + C := by
-  cases a with
-  | top =>
-    refine ⟨0, le_rfl, fun r _ ↦ ?_⟩
-    have hm : 0 ≤ proximity f ⊤ r := proximity_nonneg (f := f) (a := ⊤) r
-    change logCounting f ⊤ r ≤ proximity f ⊤ r + logCounting f ⊤ r + 0
-    linarith
-  | coe a₀ =>
-    let g : ℂ → ℂ := fun z ↦ f z - a₀
-    have hg : Meromorphic g := hf.fun_sub (Meromorphic.const a₀)
-    let C₁ : ℝ := max |Real.log ‖g 0‖| |Real.log ‖meromorphicTrailingCoeffAt g 0‖|
-    let C₂ : ℝ := Real.posLog ‖a₀‖ + Real.log 2
-    have hC₁ : 0 ≤ C₁ := (abs_nonneg _).trans (le_max_left _ _)
-    have hC₂ : 0 ≤ C₂ := add_nonneg Real.posLog_nonneg (Real.log_nonneg (by norm_num))
-    refine ⟨C₁ + C₂, add_nonneg hC₁ hC₂, fun r _ ↦ ?_⟩
-    have hinv : characteristic g⁻¹ ⊤ r ≤ characteristic g ⊤ r + C₁ := by
-      linarith [(abs_le.mp (characteristic_sub_characteristic_inv_le hg (R := r))).1]
-    have hsh : characteristic g ⊤ r ≤ characteristic f ⊤ r + C₂ := by
-      linarith [(abs_le.mp (abs_characteristic_sub_characteristic_shift_le
-        (a₀ := a₀) (r := r) hf)).1]
-    have hm : 0 ≤ proximity g⁻¹ ⊤ r := proximity_nonneg (f := g⁻¹) (a := ⊤) r
-    have hN : logCounting f (a₀ : ℂ) r ≤ characteristic g⁻¹ ⊤ r := by
-      rw [logCounting_coe_eq_logCounting_sub_const_zero, ← logCounting_inv]
-      change logCounting g⁻¹ ⊤ r ≤ proximity g⁻¹ ⊤ r + logCounting g⁻¹ ⊤ r
-      linarith
-    linarith
+  obtain ⟨C, hC0, hC⟩ := exists_abs_proximity_add_logCounting_sub_characteristic_le hf a
+  refine ⟨C, hC0, fun r _ ↦ ?_⟩
+  have hm : 0 ≤ proximity f a r := proximity_nonneg (f := f) (a := a) r
+  have hab := (abs_le.mp (hC r)).2
+  linarith
 
 private lemma ratio_logCounting_isBoundedUnder (f : ℂ → ℂ) (a : WithTop ℂ) :
     IsBoundedUnder (· ≤ ·) atTop
@@ -988,26 +1012,11 @@ private lemma ratio_kTruncated_isCoboundedUnder (f : ℂ → ℂ) (a : WithTop �
 
 private lemma limsup_ratio_kTruncated_le_one (f : ℂ → ℂ) (a : WithTop ℂ) (p : ℕ) :
     Filter.limsup (fun r ↦ kTruncatedLogCounting f a p r / characteristic f ⊤ r) atTop ≤ 1 := by
-  rw [Filter.limsup_le_iff (ratio_kTruncated_isCoboundedUnder f a p)
-    (ratio_kTruncated_isBoundedUnder f a p)]
-  intro y hy
-  by_cases h : Meromorphic f ∧ ¬ ∃ w : ℂ, f =ᶠ[codiscrete ℂ] fun _ ↦ w
-  · obtain ⟨C, _, hC⟩ := exists_logCounting_le_characteristic_add h.1 a
-    have hε : 0 < y - 1 := sub_pos.mpr hy
-    have hT_atTop := tendsto_characteristic_top_atTop h.1 h.2
-    filter_upwards [eventually_ge_atTop (1 : ℝ), hT_atTop.eventually_gt_atTop 0,
-      hT_atTop.eventually_gt_atTop (max C 0 / (y - 1))] with r hr1 hTpos hTbig
-    have hN : kTruncatedLogCounting f a p r ≤ characteristic f ⊤ r + C :=
-      (kTruncatedLogCounting_le_logCounting f a p hr1).trans (hC r hr1)
-    have hC_lt : C < (y - 1) * characteristic f ⊤ r := by
-      have h1 : C / (y - 1) ≤ max C 0 / (y - 1) :=
-        div_le_div_of_nonneg_right (le_max_left C 0) hε.le
-      exact (div_lt_iff₀ hε).mp (h1.trans_lt hTbig) |>.trans_eq (mul_comm _ _)
-    rw [div_lt_iff₀ hTpos]
-    linarith
-  · filter_upwards [eventually_ge_atTop (1 : ℝ)] with r _
-    rw [kTruncatedLogCounting_eq_zero_of_not_nonconst h a p r, zero_div]
-    linarith
+  refine (Filter.limsup_le_limsup ?_ (ratio_kTruncated_isCoboundedUnder f a p)
+    (ratio_logCounting_isBoundedUnder f a)).trans (limsup_ratio_logCounting_le_one f a)
+  filter_upwards [eventually_ge_atTop (1 : ℝ)] with r hr
+  exact div_le_div_of_nonneg_right (kTruncatedLogCounting_le_logCounting f a p hr)
+    (characteristic_nonneg hr)
 
 /-- `classicalDeficiency f a` is always nonnegative. -/
 theorem classicalDeficiency_nonneg (f : ℂ → ℂ) (a : WithTop ℂ) :
@@ -1150,6 +1159,117 @@ theorem ramificationDeficiency_congr_codiscrete {f g : ℂ → ℂ} (hfg : f =�
   simp only [← truncatedDeficiency_one_eq_ramificationDeficiency]
   exact truncatedDeficiency_congr_codiscrete hfg a 1
 
+/-- Bridge between `classicalDeficiency` and the `ENNReal.ofReal` `limsup` representation used
+in `Defs` and `Clunie`. -/
+theorem classicalDeficiency_eq_one_sub_toReal_limsup (f : ℂ → ℂ) (a : WithTop ℂ) :
+    classicalDeficiency f a =
+      1 - (Filter.limsup (fun r : ℝ ↦
+        ENNReal.ofReal (logCounting f a r / characteristic f ⊤ r)) atTop).toReal := by
+  let u : ℝ → ℝ := fun r ↦ logCounting f a r / characteristic f ⊤ r
+  let L : ℝ := Filter.limsup u atTop
+  let E : ℝ≥0∞ := Filter.limsup (fun r : ℝ ↦ ENNReal.ofReal (u r)) atTop
+  have hL0 : 0 ≤ L := by linarith [classicalDeficiency_def f a, classicalDeficiency_le_one f a]
+  have hE_le : ∀ {ε : ℝ}, 0 < ε → E ≤ ENNReal.ofReal (L + ε) := fun {ε} hε ↦ by
+    refine Filter.limsup_le_of_le (by isBoundedDefault) ?_
+    filter_upwards [Filter.eventually_lt_add_pos_of_limsup_le
+      (ratio_logCounting_isBoundedUnder f a) le_rfl hε] with r hr
+    exact ENNReal.ofReal_le_ofReal hr.le
+  have hE_ne_top : E ≠ ⊤ := ((hE_le zero_lt_one).trans_lt ENNReal.ofReal_lt_top).ne
+  have hE_le_L : E.toReal ≤ L := le_of_forall_pos_le_add fun ε hε ↦
+    (ENNReal.toReal_mono ENNReal.ofReal_ne_top (hE_le hε)).trans_eq
+      (ENNReal.toReal_ofReal (by linarith))
+  have hL_le_E : L ≤ E.toReal := by
+    by_contra! hlt
+    let c : ℝ := (E.toReal + L) / 2
+    have hEc : E < ENNReal.ofReal c := by
+      rw [← ENNReal.ofReal_toReal hE_ne_top]
+      exact (ENNReal.ofReal_lt_ofReal_iff
+        (by dsimp only [c]; linarith [ENNReal.toReal_nonneg (a := E)])).mpr
+        (by dsimp only [c]; linarith)
+    have hev : ∀ᶠ r : ℝ in atTop, u r ≤ c := by
+      filter_upwards [Filter.eventually_lt_of_limsup_lt hEc] with r hr
+      by_contra! hcu
+      exact not_lt.mpr (ENNReal.ofReal_le_ofReal hcu.le) hr
+    have hLc : L ≤ c := Filter.limsup_le_of_le (ratio_logCounting_isCoboundedUnder f a) hev
+    dsimp only [c] at hLc; linarith
+  rw [classicalDeficiency_def, show E.toReal = L from le_antisymm hE_le_L hL_le_E]
+
+/-- Unification of `ValueDistribution.nevanlinnaDeficiency` (`Defs`) and
+`ValueDistribution.classicalDeficiency` (`WeightedDeficiency`): for any non-constant meromorphic
+function `f : ℂ → ℂ` and `a : WithTop ℂ`,
+`nevanlinnaDeficiency f a = ENNReal.ofReal (classicalDeficiency f a)`. -/
+theorem nevanlinnaDeficiency_eq_ofReal_classicalDeficiency {f : ℂ → ℂ} (hf : Meromorphic f)
+    (hne : ¬ ∃ w : ℂ, f =ᶠ[codiscrete ℂ] fun _ ↦ w) (a : WithTop ℂ) :
+    nevanlinnaDeficiency f a = ENNReal.ofReal (classicalDeficiency f a) := by
+  let u : ℝ → ℝ := fun r ↦ logCounting f a r / characteristic f ⊤ r
+  let v : ℝ → ℝ := fun r ↦ proximity f a r / characteristic f ⊤ r
+  let δ : ℝ := classicalDeficiency f a
+  have hδ0 : 0 ≤ δ := classicalDeficiency_nonneg f a
+  have hlimsup : Filter.limsup u atTop = 1 - δ := by
+    simp only [u, δ, classicalDeficiency_def]; ring
+  obtain ⟨C, _, hC⟩ := exists_abs_proximity_add_logCounting_sub_characteristic_le hf a
+  have hT_atTop := tendsto_characteristic_top_atTop hf hne
+  have hCT : Tendsto (fun r : ℝ ↦ C / characteristic f ⊤ r) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop hT_atTop
+  have hev_bound : ∀ {η : ℝ}, 0 < η →
+      ∀ᶠ r : ℝ in atTop, 1 - u r - η ≤ v r ∧ v r ≤ 1 - u r + η := fun {η} hη ↦ by
+    filter_upwards [hT_atTop.eventually_gt_atTop 0, hCT.eventually (Iio_mem_nhds hη)] with
+      r hTpos hCdiv
+    have hdiv : |v r - (1 - u r)| ≤ C / characteristic f ⊤ r := by
+      have heq : v r - (1 - u r) =
+          (proximity f a r + logCounting f a r - characteristic f ⊤ r) /
+            characteristic f ⊤ r := by
+        dsimp only [u, v]; field_simp [hTpos.ne']; ring
+      rw [heq, abs_div, abs_of_pos hTpos]
+      exact div_le_div_of_nonneg_right (hC r) hTpos.le
+    have hab := abs_le.mp (hdiv.trans (Set.mem_Iio.mp hCdiv).le)
+    exact ⟨by linarith, by linarith⟩
+  have hupper : nevanlinnaDeficiency f a ≤ ENNReal.ofReal δ := by
+    refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
+    have hε2 : (0 : ℝ) < (ε : ℝ) / 2 := half_pos (NNReal.coe_pos.mpr hε)
+    have hfreq_u : ∃ᶠ r : ℝ in atTop, 1 - δ - (ε : ℝ) / 2 < u r := by
+      by_contra! hnot
+      have hnot' : ∀ᶠ r : ℝ in atTop, u r ≤ 1 - δ - (ε : ℝ) / 2 := by
+        simpa only [not_lt] using hnot
+      have hle := Filter.limsup_le_of_le (ratio_logCounting_isCoboundedUnder f a) hnot'
+      rw [hlimsup] at hle; linarith
+    have hlim_le : nevanlinnaDeficiency f a ≤ ENNReal.ofReal (δ + ε) := by
+      rw [nevanlinnaDeficiency_def]
+      refine Filter.liminf_le_of_le (by isBoundedDefault) fun c hc ↦ ?_
+      obtain ⟨_, ⟨_, hv⟩, hcr⟩ :=
+        ((hfreq_u.and_eventually (hev_bound hε2)).and_eventually hc).exists
+      exact hcr.trans (ENNReal.ofReal_le_ofReal (by linarith [hv.2]))
+    rwa [ENNReal.ofReal_add hδ0 (NNReal.coe_nonneg ε), ENNReal.ofReal_coe_nnreal] at hlim_le
+  have hlower : ENNReal.ofReal δ ≤ nevanlinnaDeficiency f a := by
+    have hne_top : nevanlinnaDeficiency f a ≠ ⊤ := (hupper.trans_lt ENNReal.ofReal_lt_top).ne
+    rw [ENNReal.ofReal_le_iff_le_toReal hne_top]
+    refine le_of_forall_pos_le_add fun ε hε ↦ ?_
+    have hη : 0 < ε / 2 := half_pos hε
+    have hev_c : ∀ᶠ r : ℝ in atTop, ENNReal.ofReal (δ - ε) ≤ ENNReal.ofReal (v r) := by
+      filter_upwards [Filter.eventually_lt_add_pos_of_limsup_le
+        (ratio_logCounting_isBoundedUnder f a) hlimsup.le hη, hev_bound hη] with r hu hv
+      exact ENNReal.ofReal_le_ofReal (by linarith [hv.1])
+    have hcle : ENNReal.ofReal (δ - ε) ≤ nevanlinnaDeficiency f a := by
+      rw [nevanlinnaDeficiency_def]; exact Filter.le_liminf_of_le (by isBoundedDefault) hev_c
+    linarith [(ENNReal.ofReal_le_iff_le_toReal hne_top).mp hcle]
+  exact le_antisymm hupper hlower
+
+/-- For a non-constant meromorphic function `f : ℂ → ℂ` and `a : WithTop ℂ`,
+`classicalDeficiency f a = (nevanlinnaDeficiency f a).toReal`. -/
+theorem classicalDeficiency_eq_toReal_nevanlinnaDeficiency {f : ℂ → ℂ} (hf : Meromorphic f)
+    (hne : ¬ ∃ w : ℂ, f =ᶠ[codiscrete ℂ] fun _ ↦ w) (a : WithTop ℂ) :
+    classicalDeficiency f a = (nevanlinnaDeficiency f a).toReal := by
+  rw [nevanlinnaDeficiency_eq_ofReal_classicalDeficiency hf hne a,
+    ENNReal.toReal_ofReal (classicalDeficiency_nonneg f a)]
+
+/-- For a non-constant meromorphic function `f : ℂ → ℂ` and `a : WithTop ℂ`,
+`nevanlinnaDeficiency f a ≤ 1`. -/
+theorem nevanlinnaDeficiency_le_one {f : ℂ → ℂ} (hf : Meromorphic f)
+    (hne : ¬ ∃ w : ℂ, f =ᶠ[codiscrete ℂ] fun _ ↦ w) (a : WithTop ℂ) :
+    nevanlinnaDeficiency f a ≤ 1 := by
+  rw [nevanlinnaDeficiency_eq_ofReal_classicalDeficiency hf hne a]
+  exact ENNReal.ofReal_le_one.mpr (classicalDeficiency_le_one f a)
+
 end Deficiencies
 
 /-! ### Section 6: Weighted Value and Set Sharing -/
@@ -1158,19 +1278,19 @@ section WeightedSharing
 
 /-- Weighted `a`-point preimage `E_k(a, f)` of Lahiri (2001): pairs `(z, j)` with
 `1 ≤ j ≤ min (valueMultiplicity f a z) (k + 1)`. -/
-def weightedPreimage (f : ℂ → ℂ) (a : WithTop ℂ) (k : ℕ∞) : Set (ℂ × ℕ) :=
+@[expose] def weightedPreimage (f : ℂ → ℂ) (a : WithTop ℂ) (k : ℕ∞) : Set (ℂ × ℕ) :=
   {p : ℂ × ℕ | 1 ≤ p.2 ∧ (p.2 : ℕ∞) ≤ min (valueMultiplicity f a p.1 : ℕ∞) (k + 1)}
 
 /-- Weighted set preimage `E_k(S, f) = ⋃ a ∈ S, E_k(a, f)`. -/
-def weightedSetPreimage (f : ℂ → ℂ) (S : Set (WithTop ℂ)) (k : ℕ∞) : Set (ℂ × ℕ) :=
+@[expose] def weightedSetPreimage (f : ℂ → ℂ) (S : Set (WithTop ℂ)) (k : ℕ∞) : Set (ℂ × ℕ) :=
   ⋃ a ∈ S, weightedPreimage f a k
 
 /-- `f` and `g` share the value `a` with weight `k : ℕ∞` (`E_k(a, f) = E_k(a, g)`). -/
-def ShareValueWithWeight (f g : ℂ → ℂ) (a : WithTop ℂ) (k : ℕ∞) : Prop :=
+@[expose] def ShareValueWithWeight (f g : ℂ → ℂ) (a : WithTop ℂ) (k : ℕ∞) : Prop :=
   weightedPreimage f a k = weightedPreimage g a k
 
 /-- `f` and `g` share the set `S` with weight `k : ℕ∞` (`E_k(S, f) = E_k(S, g)`). -/
-def ShareSetWithWeight (f g : ℂ → ℂ) (S : Set (WithTop ℂ)) (k : ℕ∞) : Prop :=
+@[expose] def ShareSetWithWeight (f g : ℂ → ℂ) (S : Set (WithTop ℂ)) (k : ℕ∞) : Prop :=
   weightedSetPreimage f S k = weightedSetPreimage g S k
 
 /-- Definitional formula for `ValueDistribution.weightedPreimage`. -/
@@ -1200,6 +1320,21 @@ theorem mem_weightedSetPreimage {f : ℂ → ℂ} {S : Set (WithTop ℂ)} {k : �
     p ∈ weightedSetPreimage f S k ↔ ∃ a ∈ S, p ∈ weightedPreimage f a k := by
   simp [weightedSetPreimage_def]
 
+private lemma min_le_min_of_set_eq {k : ℕ∞} {s t : Set (ℂ × ℕ)} {M N : ℂ → ℕ} {z : ℂ}
+    (hs : ∀ {j : ℕ}, 1 ≤ j → ((z, j) ∈ s ↔ (j : ℕ∞) ≤ min (M z : ℕ∞) (k + 1)))
+    (ht : ∀ {j : ℕ}, 1 ≤ j → ((z, j) ∈ t ↔ (j : ℕ∞) ≤ min (N z : ℕ∞) (k + 1)))
+    (hst : s = t) : min (M z : ℕ∞) (k + 1) ≤ min (N z : ℕ∞) (k + 1) := by
+  let U : ℕ∞ := min (M z : ℕ∞) (k + 1)
+  have hU_ne : U ≠ ⊤ := ((min_le_left _ _).trans_lt (ENat.natCast_lt_top _)).ne
+  change U ≤ _
+  rcases eq_or_ne U.toNat 0 with hu0 | hupos
+  · have hU0 : U = 0 := by rw [← ENat.natCast_toNat hU_ne, hu0]; rfl
+    rw [hU0]; exact zero_le
+  · have hmem : (z, U.toNat) ∈ s :=
+      (hs (Nat.pos_of_ne_zero hupos)).mpr (by rw [ENat.natCast_toNat hU_ne])
+    rw [hst] at hmem
+    exact ENat.natCast_toNat hU_ne ▸ (ht (Nat.pos_of_ne_zero hupos)).mp hmem
+
 /-- Pointwise multiplicity characterization of `ShareValueWithWeight`: `f` and `g` share `a`
 with weight `k` iff `min (valueMultiplicity f a z) (k + 1) =
 min (valueMultiplicity g a z) (k + 1)` for all `z : ℂ`. -/
@@ -1208,28 +1343,69 @@ theorem shareValueWithWeight_iff {f g : ℂ → ℂ} {a : WithTop ℂ} {k : ℕ�
       ∀ z : ℂ, min (valueMultiplicity f a z : ℕ∞) (k + 1) =
         min (valueMultiplicity g a z : ℕ∞) (k + 1) := by
   constructor
-  · intro h z
-    have hle : ∀ u v : ℂ → ℂ, weightedPreimage u a k = weightedPreimage v a k →
-        min (valueMultiplicity u a z : ℕ∞) (k + 1) ≤
-          min (valueMultiplicity v a z : ℕ∞) (k + 1) := by
-      intro u v huv
-      let U : ℕ∞ := min (valueMultiplicity u a z : ℕ∞) (k + 1)
-      have hU_ne : U ≠ ⊤ := ((min_le_left _ _).trans_lt (ENat.natCast_lt_top _)).ne
-      change U ≤ _
-      rcases eq_or_ne U.toNat 0 with hu0 | hupos
-      · have hU0 : U = 0 := by rw [← ENat.natCast_toNat hU_ne, hu0]; rfl
-        rw [hU0]
-        exact zero_le
-      · have hmem : (z, U.toNat) ∈ weightedPreimage u a k := by
-          refine ⟨Nat.pos_of_ne_zero hupos, ?_⟩
-          rw [ENat.natCast_toNat hU_ne]
-        rw [huv] at hmem
-        exact ENat.natCast_toNat hU_ne ▸ hmem.2
-    exact le_antisymm (hle f g h) (hle g f h.symm)
-  · intro h
-    ext ⟨z, j⟩
-    simp only [weightedPreimage_def, Set.mem_ofPred_eq]
-    rw [h z]
+  · exact fun h z ↦ le_antisymm
+      (min_le_min_of_set_eq (fun hj ↦ by simp [mem_weightedPreimage, hj])
+        (fun hj ↦ by simp [mem_weightedPreimage, hj]) h)
+      (min_le_min_of_set_eq (fun hj ↦ by simp [mem_weightedPreimage, hj])
+        (fun hj ↦ by simp [mem_weightedPreimage, hj]) h.symm)
+  · intro h; ext ⟨z, j⟩; simp only [weightedPreimage_def, Set.mem_ofPred_eq]; rw [h z]
+
+/-- For a finite set `S : Finset (WithTop ℂ)`, membership of `(z, j)` (with `1 ≤ j`) in
+`weightedSetPreimage f S k` is equivalent to
+`(j : ℕ∞) ≤ min ((∑ a ∈ S, valueMultiplicity f a z : ℕ) : ℕ∞) (k + 1)`. -/
+theorem mem_weightedSetPreimage_finset {f : ℂ → ℂ} {S : Finset (WithTop ℂ)} {k : ℕ∞}
+    {z : ℂ} {j : ℕ} (hj : 1 ≤ j) :
+    (z, j) ∈ weightedSetPreimage f (S : Set (WithTop ℂ)) k ↔
+      (j : ℕ∞) ≤ min ((∑ a ∈ S, valueMultiplicity f a z : ℕ) : ℕ∞) (k + 1) := by
+  have hzero : (∀ a ∈ S, valueMultiplicity f a z = 0) →
+      ((z, j) ∈ weightedSetPreimage f (S : Set (WithTop ℂ)) k ↔
+        (j : ℕ∞) ≤ min ((∑ a ∈ S, valueMultiplicity f a z : ℕ) : ℕ∞) (k + 1)) := fun h0 ↦ by
+    rw [Finset.sum_eq_zero h0, Nat.cast_zero, min_eq_left zero_le]
+    have h0 : (z, j) ∉ weightedSetPreimage f (S : Set (WithTop ℂ)) k := fun hm ↦ by
+      rcases (mem_weightedSetPreimage.mp hm) with ⟨a, haS, _, hjle⟩
+      rw [h0 a (Finset.mem_coe.mp haS), Nat.cast_zero, min_eq_left zero_le] at hjle
+      exact absurd hjle (not_le_of_gt (by exact_mod_cast hj))
+    exact ⟨fun hm ↦ absurd hm h0, fun hjle ↦ absurd hjle (not_le_of_gt (by exact_mod_cast hj))⟩
+  by_cases hf : Meromorphic f
+  · by_cases hex : ∃ a ∈ S, 0 < valueMultiplicity f a z
+    · obtain ⟨a₀, ha₀S, ha₀pos⟩ := hex
+      have hother : ∀ a ∈ S, a ≠ a₀ → valueMultiplicity f a z = 0 := fun a _ hne ↦ by
+        by_contra hnz
+        exact hne (valueMultiplicity_eq_of_pos_of_pos hf (Nat.pos_of_ne_zero hnz) ha₀pos)
+      rw [Finset.sum_eq_single_of_mem a₀ ha₀S hother, mem_weightedSetPreimage]
+      refine ⟨?_, fun hjle ↦ ⟨a₀, Finset.mem_coe.mpr ha₀S, hj, hjle⟩⟩
+      rintro ⟨a, haS, _, hjle⟩
+      by_cases haa₀ : a = a₀
+      · subst haa₀; exact hjle
+      · rw [hother a (Finset.mem_coe.mp haS) haa₀, Nat.cast_zero, min_eq_left zero_le] at hjle
+        exact absurd hjle (not_le_of_gt (by exact_mod_cast hj))
+    · push Not at hex; exact hzero fun a ha ↦ Nat.eq_zero_of_le_zero (hex a ha)
+  · exact hzero fun a _ ↦ by
+      simp [valueMultiplicity_def, valueDivisor_eq_zero_of_not_meromorphic hf a]
+
+/-- Pointwise multiplicity characterization of `ShareSetWithWeight` for a finite set `S`:
+`f` and `g` share `(S : Set (WithTop ℂ))` with weight `k` iff
+`min (∑ a ∈ S, valueMultiplicity f a z) (k + 1) = min (∑ a ∈ S, valueMultiplicity g a z) (k + 1)`
+for all `z : ℂ`. -/
+theorem shareSetWithWeight_finset_iff {f g : ℂ → ℂ} {S : Finset (WithTop ℂ)} {k : ℕ∞} :
+    ShareSetWithWeight f g (S : Set (WithTop ℂ)) k ↔
+      ∀ z : ℂ, min ((∑ a ∈ S, valueMultiplicity f a z : ℕ) : ℕ∞) (k + 1) =
+        min ((∑ a ∈ S, valueMultiplicity g a z : ℕ) : ℕ∞) (k + 1) := by
+  constructor
+  · exact fun h z ↦ le_antisymm
+      (min_le_min_of_set_eq
+        (M := fun w ↦ ∑ a ∈ S, valueMultiplicity f a w)
+        (N := fun w ↦ ∑ a ∈ S, valueMultiplicity g a w)
+        mem_weightedSetPreimage_finset mem_weightedSetPreimage_finset h)
+      (min_le_min_of_set_eq
+        (M := fun w ↦ ∑ a ∈ S, valueMultiplicity g a w)
+        (N := fun w ↦ ∑ a ∈ S, valueMultiplicity f a w)
+        mem_weightedSetPreimage_finset mem_weightedSetPreimage_finset h.symm)
+  · intro h; ext ⟨z, j⟩
+    by_cases hj : 1 ≤ j
+    · simp only [mem_weightedSetPreimage_finset hj, h z]
+    · simp only [mem_weightedSetPreimage, mem_weightedPreimage]
+      exact ⟨fun ⟨_, _, h1, _⟩ ↦ absurd h1 hj, fun ⟨_, _, h1, _⟩ ↦ absurd h1 hj⟩
 
 /-- Sharing a singleton set `{a}` with weight `k` is equivalent to sharing `a` with weight `k`. -/
 theorem shareSetWithWeight_singleton (f g : ℂ → ℂ) (a : WithTop ℂ) (k : ℕ∞) :
@@ -1237,18 +1413,14 @@ theorem shareSetWithWeight_singleton (f g : ℂ → ℂ) (a : WithTop ℂ) (k : 
   simp [ShareSetWithWeight, ShareValueWithWeight, weightedSetPreimage]
 
 private lemma weightedSetPreimage_eq_inter_le (f : ℂ → ℂ) (S : Set (WithTop ℂ)) {k l : ℕ∞}
-    (hlk : l ≤ k) :
-    weightedSetPreimage f S l =
+    (hlk : l ≤ k) : weightedSetPreimage f S l =
       weightedSetPreimage f S k ∩ {p : ℂ × ℕ | (p.2 : ℕ∞) ≤ l + 1} := by
   ext ⟨z, j⟩
   simp only [mem_weightedSetPreimage, mem_weightedPreimage, mem_inter_iff, mem_ofPred_eq]
-  constructor
-  · rintro ⟨a, haS, hj1, hjmin⟩
-    have hj_l : (j : ℕ∞) ≤ l + 1 := hjmin.trans (min_le_right _ _)
-    have hlk1 : l + 1 ≤ k + 1 := by gcongr
-    exact ⟨⟨a, haS, hj1, le_min (hjmin.trans (min_le_left _ _)) (hj_l.trans hlk1)⟩, hj_l⟩
-  · rintro ⟨⟨a, haS, hj1, hjmin⟩, hj_l⟩
-    exact ⟨a, haS, hj1, le_min (hjmin.trans (min_le_left _ _)) hj_l⟩
+  refine ⟨fun ⟨a, haS, hj1, hjmin⟩ ↦ ?_, fun ⟨⟨a, haS, hj1, hjmin⟩, hj_l⟩ ↦
+    ⟨a, haS, hj1, le_min (hjmin.trans (min_le_left _ _)) hj_l⟩⟩
+  have hj_l : (j : ℕ∞) ≤ l + 1 := hjmin.trans (min_le_right _ _)
+  exact ⟨⟨a, haS, hj1, le_min (hjmin.trans (min_le_left _ _)) (hj_l.trans (by gcongr))⟩, hj_l⟩
 
 /-- Weight monotonicity for `ShareSetWithWeight`: sharing `S` with weight `k` implies sharing `S`
 with any smaller weight `l ≤ k`. -/
@@ -1282,12 +1454,10 @@ theorem truncatedLogCounting_eq_of_shareValueWithWeight {f g : ℂ → ℂ} {a :
       have h1 : ∀ u v : ℂ → ℂ,
           min (valueMultiplicity u a z : ℕ∞) (k + 1) =
             min (valueMultiplicity v a z : ℕ∞) (k + 1) →
-          0 < valueMultiplicity u a z → 0 < valueMultiplicity v a z := by
-        intro u v huv hu
+          0 < valueMultiplicity u a z → 0 < valueMultiplicity v a z := fun u v huv hu ↦ by
         have hpos_min : (1 : ℕ∞) ≤ min (valueMultiplicity u a z : ℕ∞) (k + 1) :=
           le_min (by exact_mod_cast hu) le_add_self
-        rw [huv] at hpos_min
-        exact_mod_cast hpos_min.trans (min_le_left _ _)
+        rw [huv] at hpos_min; exact_mod_cast hpos_min.trans (min_le_left _ _)
       exact ⟨h1 f g (hiff z), h1 g f (hiff z).symm⟩
     rcases Nat.eq_zero_or_pos (valueMultiplicity f a z) with hf0 | hfpos
     · have hg0 : valueMultiplicity g a z = 0 := by
@@ -1303,32 +1473,23 @@ theorem sharedSimpleCounting_eq_filteredLogCounting_of_shareValueWithWeight {f g
     {a : WithTop ℂ} {k : ℕ∞} (hk : 1 ≤ k) (h : ShareValueWithWeight f g a k) (r : ℝ) :
     sharedSimpleCounting f g a r = filteredLogCounting f a (· = 1) r := by
   have hiff := shareValueWithWeight_iff.mp h
-  have hk2 : (2 : ℕ∞) ≤ k + 1 := by
-    calc (2 : ℕ∞) = 1 + 1 := rfl
-      _ ≤ k + 1 := by gcongr
+  have hk2 : (2 : ℕ∞) ≤ k + 1 :=
+    (show (1 : ℕ∞) + 1 = 2 from rfl) ▸ add_le_add hk (le_refl 1)
   have hdiv : sharedSimpleDivisor f g a = reducedFilterDivisor (valueDivisor f a) (· = 1) := by
     ext z
     simp only [sharedSimpleDivisor_apply, reducedFilterDivisor_valueDivisor_apply]
-    have hsimple : valueMultiplicity f a z = 1 → valueMultiplicity g a z = 1 := by
-      intro hf1
-      have hmin1 : min (valueMultiplicity f a z : ℕ∞) (k + 1) = 1 := by
-        rw [hf1, Nat.cast_one]
-        exact min_eq_left (le_trans (by decide : (1 : ℕ∞) ≤ 2) hk2)
-      have hmin_eq : min (valueMultiplicity g a z : ℕ∞) (k + 1) = 1 := (hiff z).symm.trans hmin1
-      by_contra hne
+    have hsimple : valueMultiplicity f a z = 1 → valueMultiplicity g a z = 1 := fun hf1 ↦ by
+      have hmin_eq : min (valueMultiplicity g a z : ℕ∞) (k + 1) = 1 :=
+        (hiff z).symm.trans <| by
+          rw [hf1, Nat.cast_one]; exact min_eq_left (le_trans (by decide) hk2)
       rcases Nat.lt_trichotomy (valueMultiplicity g a z) 1 with hg0 | hg1 | hg2
-      · have hg0' : valueMultiplicity g a z = 0 := by omega
-        simp [hg0'] at hmin_eq
-      · exact hne hg1
+      · simp [show valueMultiplicity g a z = 0 by omega] at hmin_eq
+      · exact hg1
       · have hge2 : (2 : ℕ∞) ≤ min (valueMultiplicity g a z : ℕ∞) (k + 1) :=
           le_min (by exact_mod_cast hg2) hk2
-        rw [hmin_eq] at hge2
-        exact absurd hge2 (by decide)
-    split_ifs with h1 h2 h2
-    · rfl
-    · exact absurd ⟨by rw [h1.1]; exact Nat.zero_lt_one, h1.1⟩ h2
-    · exact absurd ⟨h2.2, hsimple h2.2⟩ h1
-    · rfl
+        rw [hmin_eq] at hge2; exact absurd hge2 (by decide)
+    split_ifs with h1 h2 h2 <;> first
+      | rfl | exact absurd ⟨by omega, h1.1⟩ h2 | exact absurd ⟨h2.2, hsimple h2.2⟩ h1
   rw [sharedSimpleCounting_def, hdiv, ← reducedFilteredLogCounting_def,
     ← filteredLogCounting_eq_one_eq_reduced]
 

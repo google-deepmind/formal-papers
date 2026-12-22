@@ -59,6 +59,11 @@ This module develops the foundational theory of real Hadamard matrices on top of
 - `Matrix.hadamardFourRegular`, `Matrix.isBushTypeHadamard_hadamardFourRegular`,
   `Matrix.hadamardSixteenRegular`, `Matrix.isRegularHadamard_hadamardSixteenRegular`,
   `Matrix.not_isRegularHadamard_sylvesterMatrix_two`: concrete witnesses.
+
+## References
+
+* Minjia Shi, Yaya Li, Wei Cheng, Dean Crnković, Denis Krotov, et al., *Self-dual Hadamard bent
+  sequences*, arXiv:2203.16439 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

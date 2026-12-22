@@ -36,6 +36,12 @@ bounds, and Bellman fixed-point bounds:
 * `ProbabilityTheory.measurable_tdIterates`, `ProbabilityTheory.abs_tdIterates_le`,
   `ProbabilityTheory.abs_tdIterates_succ_sub_le`, `ProbabilityTheory.abs_bellman_fixed_point_le`
 * `ProbabilityTheory.exists_nontrivial_tdIterates_bound_witness`
+
+## References
+
+* Donghao Ying, Yunkai Zhang, Yuhao Ding, Alec Koppel, Javad Lavaei, *Scalable Primal-Dual
+  Actor-Critic Method for Safe Multi-Agent RL with General Utilities*, arXiv:2305.17568 (2023)
+  (source licensed under CC0 1.0).
 -/
 
 public section

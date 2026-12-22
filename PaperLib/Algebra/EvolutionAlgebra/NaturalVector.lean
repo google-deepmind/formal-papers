@@ -79,6 +79,11 @@ Theory of natural vectors and complete evolution algebras (Boudi–Cabrera Casad
   (`Theorem 2.4` and complete evolution algebras / annihilator quotient reduction).
 - Extends `PaperLib.Algebra.EvolutionAlgebra.Basic` and
   `PaperLib.Algebra.EvolutionAlgebra.Support`.
+
+## References
+
+* Xabier García-Martínez, Andrés Pérez-Rodríguez, *A note on complete evolution algebras*,
+  arXiv:2512.12418 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -97,17 +102,17 @@ variable (K E) in
 /-- An element `u : E` is a *natural vector* over `K` if there exists a natural `K`-basis of `E`
 containing `u`. -/
 def IsNaturalVector (u : E) : Prop :=
-  ∃ (T : Set E) (b : Module.Basis T K E), IsNaturalBasis b ∧ (∀ x : T, b x = x.1) ∧ u ∈ T
+  ∃ (T : Set E) (b : Module.Basis T K E), IsNaturalBasis b ∧ (∀ x : T, b x = x.val) ∧ u ∈ T
 
 theorem isNaturalVector_def (u : E) :
     IsNaturalVector K E u =
       ∃ (T : Set E) (b : Module.Basis T K E),
-        IsNaturalBasis b ∧ (∀ x : T, b x = x.1) ∧ u ∈ T := rfl
+        IsNaturalBasis b ∧ (∀ x : T, b x = x.val) ∧ u ∈ T := rfl
 
 @[simp, grind =] theorem isNaturalVector_iff (u : E) :
     IsNaturalVector K E u ↔
       ∃ (T : Set E) (b : Module.Basis T K E),
-        IsNaturalBasis b ∧ (∀ x : T, b x = x.1) ∧ u ∈ T := Iff.rfl
+        IsNaturalBasis b ∧ (∀ x : T, b x = x.val) ∧ u ∈ T := Iff.rfl
 
 /-- Any element `b i₀` of a natural `K`-basis `b` of `E` is a natural vector. -/
 theorem IsNaturalVector.of_basis {ι : Type*} (b : Module.Basis ι K E) (hb : IsNaturalBasis b)
@@ -122,7 +127,7 @@ theorem IsNaturalVector.of_basis {ι : Type*} (b : Module.Basis ι K E) (hb : Is
   · rw [not_nontrivial_iff_subsingleton] at hK
     have hsubE : Subsingleton E := Module.subsingleton K E
     let T : Set E := {b i₀}
-    have hli : LinearIndependent K (fun x : T ↦ x.1) := by
+    have hli : LinearIndependent K (fun x : T ↦ x.val) := by
       intro l₁ l₂ _; exact Subsingleton.elim l₁ l₂
     let c : Module.Basis T K E :=
       Module.Basis.mk hli
@@ -136,7 +141,7 @@ theorem IsNaturalVector.of_basis {ι : Type*} (b : Module.Basis ι K E) (hb : Is
 /-- Extract a natural `K`-basis of `E` indexed by a subset `T : Set E` containing `u`. -/
 theorem IsNaturalVector.exists_basis {u : E} (hu : IsNaturalVector K E u) :
     ∃ (T : Set E) (b : Module.Basis T K E),
-      IsNaturalBasis b ∧ (∀ x : T, b x = x.1) ∧ u ∈ T := hu
+      IsNaturalBasis b ∧ (∀ x : T, b x = x.val) ∧ u ∈ T := hu
 
 /-- Any algebra possessing a natural vector is an evolution algebra. -/
 theorem IsNaturalVector.isEvolutionAlgebra {u : E} (hu : IsNaturalVector K E u) :
@@ -221,7 +226,7 @@ theorem card_support_le_one_of_isNaturalVector_of_linearIndependent (b : Module.
     (hb : IsNaturalBasis b) {u : E} (hu : IsNaturalVector K E u)
     (hli : LinearIndependent K (fun i : support b u ↦ b i * b i)) :
     (support b u).card ≤ 1 := by
-  have hrange : Set.range (fun i : support b u ↦ b i.1 * b i.1) =
+  have hrange : Set.range (fun i : support b u ↦ b i.val * b i.val) =
       (fun i ↦ b i * b i) '' (support b u : Set ι) := by
     ext z; simp
   have hfin : Module.finrank K
@@ -293,30 +298,31 @@ theorem isNaturalVector_iff_finrank_span_mul_self_eq_one_of_isNonzeroIdempotent
   have huV : u ∈ V := (mem_span_coe_finset_iff_support_subset b S u).mpr Finset.Subset.rfl
   let uV : V := ⟨u, huV⟩
   let B : LinearMap.BilinForm K V :=
-    LinearMap.mk₂ K (fun x y : V ↦ ∑ i : S, b.repr x.1 i.1 * b.repr y.1 i.1 * α i.1)
+    LinearMap.mk₂ K (fun x y : V ↦ ∑ i : S, b.repr x.val i.val * b.repr y.val i.val * α i.val)
       (fun x₁ x₂ y ↦ by
-        simp only [Submodule.coe_add, map_add, Finsupp.add_apply, add_mul, Finset.sum_add_distrib])
+        simp only [Submodule.coe_add, map_add, add_apply, add_mul, Finset.sum_add_distrib])
       (fun r x y ↦ by
-        simp only [SetLike.val_smul, map_smul, Finsupp.smul_apply, smul_eq_mul, Finset.mul_sum]
+        simp only [SetLike.val_smul, map_smul, smul_apply, smul_eq_mul, Finset.mul_sum]
         exact Finset.sum_congr rfl fun i _ ↦ by ring)
       (fun x y₁ y₂ ↦ by
-        simp only [Submodule.coe_add, map_add, Finsupp.add_apply, mul_add, add_mul,
+        simp only [Submodule.coe_add, map_add, add_apply, mul_add, add_mul,
           Finset.sum_add_distrib])
       (fun r x y ↦ by
-        simp only [SetLike.val_smul, map_smul, Finsupp.smul_apply, smul_eq_mul, Finset.mul_sum]
+        simp only [SetLike.val_smul, map_smul, smul_apply, smul_eq_mul, Finset.mul_sum]
         exact Finset.sum_congr rfl fun i _ ↦ by ring)
   have hB_symm : B.IsSymm := ⟨fun x y ↦ Finset.sum_congr rfl fun i _ ↦
-    mul_comm (b.repr x.1 i.1) (b.repr y.1 i.1) ▸ rfl⟩
-  have hmul_eq : ∀ x y : V, x.1 * y.1 = B x y • u := fun x y ↦ by
+    mul_comm (b.repr x.val i.val) (b.repr y.val i.val) ▸ rfl⟩
+  have hmul_eq : ∀ x y : V, x.val * y.val = B x y • u := fun x y ↦ by
     rw [hb.mul_eq_sum_support]
-    have hxS : support b x.1 ⊆ S := (mem_span_coe_finset_iff_support_subset b S x.1).mp x.2
+    have hxS : support b x.val ⊆ S :=
+        (mem_span_coe_finset_iff_support_subset b S x.val).mp x.property
     rw [Finset.sum_subset hxS (fun i _ hni ↦ by
-      simp [(not_not.mp (mem_support_iff.not.mp hni) : b.repr x.1 i = 0)])]
+      simp [(not_not.mp (mem_support_iff.not.mp hni) : b.repr x.val i = 0)])]
     rw [← Finset.sum_coe_sort S]
-    change ∑ i : S, (b.repr x.1 i.1 * b.repr y.1 i.1) • (b i.1 * b i.1) =
-      (∑ i : S, b.repr x.1 i.1 * b.repr y.1 i.1 * α i.1) • u
+    change ∑ i : S, (b.repr x.val i.val * b.repr y.val i.val) • (b i.val * b i.val) =
+      (∑ i : S, b.repr x.val i.val * b.repr y.val i.val * α i.val) • u
     rw [Finset.sum_smul]
-    exact Finset.sum_congr rfl fun i _ ↦ by rw [hα i.1 i.2, smul_smul]
+    exact Finset.sum_congr rfl fun i _ ↦ by rw [hα i.val i.property, smul_smul]
   have huB : B uV uV = 1 := by
     have h1 : B uV uV • u = (1 : K) • u := by rw [← hmul_eq uV uV, one_smul]; exact hu.2
     have h2 : (B uV uV - 1) • u = 0 := by rw [sub_smul, h1, sub_self]
@@ -341,7 +347,7 @@ theorem isNaturalVector_iff_finrank_span_mul_self_eq_one_of_isNonzeroIdempotent
         obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.mp hz
         rw [map_smul, LinearMap.smul_apply, map_add, map_smul, smul_eq_mul, smul_eq_mul,
           huB, mul_one, add_neg_cancel, mul_zero]⟩)
-  have hvV_ortho : ∀ p q : Fin (d + 1), p ≠ q → (vV p).1 * (vV q).1 = 0 := by
+  have hvV_ortho : ∀ p q : Fin (d + 1), p ≠ q → (vV p).val * (vV q).val = 0 := by
     intro p q hpq
     rw [hmul_eq]
     suffices hB0 : B (vV p) (vV q) = 0 by rw [hB0, zero_smul]
@@ -371,9 +377,9 @@ theorem isNaturalVector_iff_finrank_span_mul_self_eq_one_of_isNonzeroIdempotent
           (Submodule.subset_span ⟨i, (Finset.mem_filter.mp hi).2, rfl⟩)
       exact Submodule.mem_sup.mpr ⟨_, h1, _, h2, rfl⟩
   let bVc0 : Module.Basis {j : ι // j ∉ S} K
-      (Submodule.span K (Set.range fun j : {j : ι // j ∉ S} ↦ b j.1)) :=
+      (Submodule.span K (Set.range fun j : {j : ι // j ∉ S} ↦ b j.val)) :=
     Module.Basis.span (b.linearIndependent.comp Subtype.val Subtype.val_injective)
-  have hrangeVc : (Set.range fun j : {j : ι // j ∉ S} ↦ b j.1) = b '' {j : ι | j ∉ S} := by
+  have hrangeVc : (Set.range fun j : {j : ι // j ∉ S} ↦ b j.val) = b '' {j : ι | j ∉ S} := by
     ext z; simp
   let bVc : Module.Basis {j : ι // j ∉ S} K Vc :=
     bVc0.map (LinearEquiv.ofEq _ _ (congrArg (Submodule.span K) hrangeVc))
@@ -383,16 +389,18 @@ theorem isNaturalVector_iff_finrank_span_mul_self_eq_one_of_isNonzeroIdempotent
     rintro (p | i) (q | j) hne
     · have hpq : p ≠ q := fun h ↦ hne (congrArg Sum.inl h)
       simpa [ball] using hvV_ortho p q hpq
-    · have hdisj : Disjoint (support b (vV p).1) (support b (b j.1)) := by
-        rw [support_basis b j.1, Finset.disjoint_singleton_right]
-        exact fun hj ↦ j.2 ((mem_span_coe_finset_iff_support_subset b S (vV p).1).mp (vV p).2 hj)
+    · have hdisj : Disjoint (support b (vV p).val) (support b (b j.val)) := by
+        rw [support_basis b j.val, Finset.disjoint_singleton_right]
+        exact fun hj ↦ j.property ((mem_span_coe_finset_iff_support_subset b S (vV p).val).mp
+            (vV p).property hj)
       simpa [ball, bVc, bVc0] using hb.mul_eq_zero_of_disjoint_support hdisj
-    · have hdisj : Disjoint (support b (b i.1)) (support b (vV q).1) := by
-        rw [support_basis b i.1, Finset.disjoint_singleton_left]
-        exact fun hi ↦ i.2 ((mem_span_coe_finset_iff_support_subset b S (vV q).1).mp (vV q).2 hi)
+    · have hdisj : Disjoint (support b (b i.val)) (support b (vV q).val) := by
+        rw [support_basis b i.val, Finset.disjoint_singleton_left]
+        exact fun hi ↦ i.property ((mem_span_coe_finset_iff_support_subset b S (vV q).val).mp
+            (vV q).property hi)
       simpa [ball, bVc, bVc0] using hb.mul_eq_zero_of_disjoint_support hdisj
-    · have hij : i.1 ≠ j.1 := fun h ↦ hne (congrArg Sum.inr (Subtype.ext h))
-      simpa [ball, bVc, bVc0] using (isNaturalBasis_iff b).mp hb i.1 j.1 hij
+    · have hij : i.val ≠ j.val := fun h ↦ hne (congrArg Sum.inr (Subtype.ext h))
+      simpa [ball, bVc, bVc0] using (isNaturalBasis_iff b).mp hb i.val j.val hij
   have hball0 : ball (Sum.inl 0) = u := by
     simp [ball, vV]
     rfl
@@ -447,13 +455,13 @@ theorem IsComplete.exists_naturalBasis_extension (h : IsComplete K E)
 private def subalgebraEquivOfEquiv {B : Type w} [NonUnitalNonAssocSemiring B] [Module K B]
     (e : E ≃ₙₐ[K] B) (S : NonUnitalSubalgebra K B) :
     S.comap e.toNonUnitalAlgHom ≃ₙₐ[K] S where
-  toFun x := ⟨e x.1, x.2⟩
-  invFun y := ⟨e.symm y.1, by simp [e.apply_symm_apply, y.2]⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
-  map_add' x y := Subtype.ext (map_add e x.1 y.1)
-  map_mul' x y := Subtype.ext (map_mul e x.1 y.1)
-  map_smul' r x := Subtype.ext (map_smul e r x.1)
+  toFun x := ⟨e x.val, x.property⟩
+  invFun y := ⟨e.symm y.val, by simp [e.apply_symm_apply, y.property]⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
+  map_add' x y := Subtype.ext (map_add e x.val y.val)
+  map_mul' x y := Subtype.ext (map_mul e x.val y.val)
+  map_smul' r x := Subtype.ext (map_smul e r x.val)
 
 private theorem isComplete_of_equiv {B : Type w} [NonUnitalNonAssocSemiring B] [Module K B]
     (e : E ≃ₙₐ[K] B) (hE : IsComplete K E) : IsComplete K B := by
@@ -512,7 +520,7 @@ theorem IsComplete.isNaturalVector_of_mul_self_eq (hcomp : IsComplete K E)
       bS.repr.injective (Finsupp.ext fun x ↦ isEmptyElim x)
     exact huS hzero
   obtain ⟨x₀⟩ := hU_ne
-  have hx₀S : (bS x₀ : E) ∈ Submodule.span K {u} := (bS x₀).2
+  have hx₀S : (bS x₀ : E) ∈ Submodule.span K {u} := (bS x₀).property
   obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp hx₀S
   have ha0 : a ≠ 0 := fun h0 ↦ bS.ne_zero x₀ (Subtype.ext (by simp [← ha, h0]))
   let t₀ : T := f x₀
@@ -553,42 +561,42 @@ theorem IsComplete.mem_annihilator_of_mul_self_eq_zero (hcomp : IsComplete K E)
 `K`-linearly independent. -/
 theorem IsComplete.linearIndependent_mul_self_of_ne_zero [IsAlgClosed K]
     (hcomp : IsComplete K E) {ι : Type*} (b : Module.Basis ι K E) (hb : IsNaturalBasis b) :
-    LinearIndependent K (fun i : {i : ι // b i * b i ≠ 0} ↦ b i.1 * b i.1) := by
+    LinearIndependent K (fun i : {i : ι // b i * b i ≠ 0} ↦ b i.val * b i.val) := by
   rw [linearIndependent_iff']
   intro s c hsum i₀ hi₀
   by_contra hc₀
   have hsqrt : ∀ i : {i : ι // b i * b i ≠ 0}, ∃ e : K, e ^ 2 = c i :=
     fun i ↦ IsAlgClosed.exists_pow_nat_eq (c i) (by decide : 0 < 2)
   choose e he using hsqrt
-  let v : E := ∑ i ∈ s, e i • b i.1
+  let v : E := ∑ i ∈ s, e i • b i.val
   have hv_sq : v * v = 0 := by
     calc v * v
-        = (∑ i ∈ s, e i • b i.1) * (∑ j ∈ s, e j • b j.1) := rfl
-      _ = ∑ i ∈ s, e i • b i.1 * (∑ j ∈ s, e j • b j.1) := Finset.sum_mul _ _ _
-      _ = ∑ i ∈ s, c i • (b i.1 * b i.1) := by
+        = (∑ i ∈ s, e i • b i.val) * (∑ j ∈ s, e j • b j.val) := rfl
+      _ = ∑ i ∈ s, e i • b i.val * (∑ j ∈ s, e j • b j.val) := Finset.sum_mul _ _ _
+      _ = ∑ i ∈ s, c i • (b i.val * b i.val) := by
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [Finset.mul_sum, Finset.sum_eq_single i]
         · rw [smul_mul_assoc, mul_smul_comm, smul_smul, ← sq, he i]
         · intro j _ hji
           rw [smul_mul_assoc, mul_smul_comm, smul_smul,
-            (isNaturalBasis_iff b).mp hb i.1 j.1 (Subtype.coe_ne_coe.mpr hji.symm), smul_zero]
+            (isNaturalBasis_iff b).mp hb i.val j.val (Subtype.coe_ne_coe.mpr hji.symm), smul_zero]
         · intro hni; exact (hni ‹_›).elim
       _ = 0 := hsum
   have hv_ann : v ∈ NonAssocAlgebra.annihilator K E :=
     hcomp.mem_annihilator_of_mul_self_eq_zero hv_sq
-  have hmul_zero : v * b i₀.1 = 0 := (NonAssocAlgebra.mem_annihilator_iff.mp hv_ann (b i₀.1)).1
-  have hmul_eq : v * b i₀.1 = e i₀ • (b i₀.1 * b i₀.1) := by
+  have hmul_zero : v * b i₀.val = 0 := (NonAssocAlgebra.mem_annihilator_iff.mp hv_ann (b i₀.val)).1
+  have hmul_eq : v * b i₀.val = e i₀ • (b i₀.val * b i₀.val) := by
     rw [Finset.sum_mul, Finset.sum_eq_single i₀]
     · rw [smul_mul_assoc]
     · intro j _ hji
       rw [smul_mul_assoc,
-        (isNaturalBasis_iff b).mp hb j.1 i₀.1 (Subtype.coe_ne_coe.mpr hji), smul_zero]
+        (isNaturalBasis_iff b).mp hb j.val i₀.val (Subtype.coe_ne_coe.mpr hji), smul_zero]
     · intro hni; exact (hni hi₀).elim
   rw [hmul_eq] at hmul_zero
   have he₀ : e i₀ ≠ 0 := fun h ↦ hc₀ (by simpa [h] using (he i₀).symm)
-  have hbi₀ : b i₀.1 * b i₀.1 = 0 := by
+  have hbi₀ : b i₀.val * b i₀.val = 0 := by
     simpa [inv_smul_smul₀ he₀] using congrArg ((e i₀)⁻¹ • ·) hmul_zero
-  exact i₀.2 hbi₀
+  exact i₀.property hbi₀
 
 end CompleteField
 
@@ -602,68 +610,70 @@ variable {ι : Type*} {K : Type u} {E : Type v} [Field K]
 noncomputable def projAnnihilator (b : Module.Basis ι K E) (hb : IsNaturalBasis b)
     [Fintype {i : ι // b i * b i ≠ 0}] :
     E →ₙₐ[K] OfMatrix (Matrix.of fun i j : {i : ι // b i * b i ≠ 0} ↦
-      structureMatrix b i.1 j.1) where
+      structureMatrix b i.val j.val) where
   toFun x := (ofMatrixEquiv (Matrix.of fun i j : {i : ι // b i * b i ≠ 0} ↦
-    structureMatrix b i.1 j.1)).symm fun j ↦ b.repr x j.1
+    structureMatrix b i.val j.val)).symm fun j ↦ b.repr x j.val
   map_zero' := funext fun j ↦ by
-    rw [ofMatrixEquiv_symm_apply, ofMatrix_zero_apply, map_zero, Finsupp.zero_apply]
+    rw [ofMatrixEquiv_symm_apply, ofMatrix_zero_apply, map_zero, zero_apply]
   map_add' x y := funext fun j ↦ by simp; rfl
   map_smul' r x := funext fun j ↦ by simp; rfl
   map_mul' x y := funext fun j ↦ by
     classical
     rw [ofMatrix_mul_apply, hb.mul_eq_sum_support, map_sum]
-    change Finsupp.applyAddHom j.1
+    change FunLike.evalAddMonoidHom (ι →₀ K) j.val
         (∑ i ∈ support b x, b.repr ((b.repr x i * b.repr y i) • (b i * b i))) = _
     rw [map_sum,
       ← Finset.sum_filter_add_sum_filter_not (support b x) (fun i : ι ↦ b i * b i ≠ 0)]
     have hzero : ∑ i ∈ (support b x).filter (fun i : ι ↦ ¬ (b i * b i ≠ 0)),
-        Finsupp.applyAddHom j.1 (b.repr ((b.repr x i * b.repr y i) • (b i * b i))) = 0 := by
+        FunLike.evalAddMonoidHom (ι →₀ K) j.val
+          (b.repr ((b.repr x i * b.repr y i) • (b i * b i))) = 0 := by
       refine Finset.sum_eq_zero fun i hi ↦ ?_
       have hbi : b i * b i = 0 := not_not.mp (Finset.mem_filter.mp hi).2
       simp [hbi]
     rw [hzero, add_zero]
     let s₀ : Finset {i : ι // b i * b i ≠ 0} :=
-      Finset.univ.filter (fun i : {i : ι // b i * b i ≠ 0} ↦ i.1 ∈ support b x)
+      Finset.univ.filter (fun i : {i : ι // b i * b i ≠ 0} ↦ i.val ∈ support b x)
     have hbij : (∑ i ∈ (support b x).filter (fun i : ι ↦ b i * b i ≠ 0),
-        Finsupp.applyAddHom j.1 (b.repr ((b.repr x i * b.repr y i) • (b i * b i)))) =
-        ∑ i ∈ s₀, structureMatrix b i.1 j.1 * (b.repr x i.1 * b.repr y i.1) := by
+        FunLike.evalAddMonoidHom (ι →₀ K) j.val
+          (b.repr ((b.repr x i * b.repr y i) • (b i * b i)))) =
+        ∑ i ∈ s₀, structureMatrix b i.val j.val * (b.repr x i.val * b.repr y i.val) := by
       refine Finset.sum_bij (fun i hi ↦ ⟨i, (Finset.mem_filter.mp hi).2⟩)
         (fun i hi ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hi).1⟩)
         (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun i hi ↦ ⟨i.1, Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hi).2, i.2⟩,
+        (fun i hi ↦ ⟨i.val, Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hi).2, i.property⟩,
           Subtype.ext rfl⟩)
         (fun i _ ↦ ?_)
-      simp only [Finsupp.applyAddHom_apply, map_smul, Finsupp.smul_apply, smul_eq_mul,
+      simp only [FunLike.evalAddMonoidHom_apply, map_smul, smul_apply, smul_eq_mul,
         structureMatrix_apply]
       ring
     rw [hbij]
     refine Finset.sum_subset (Finset.filter_subset _ Finset.univ) fun i _ hni ↦ ?_
-    have hxi0 : b.repr x i.1 = 0 := by
+    have hxi0 : b.repr x i.val = 0 := by
       by_contra hne
       exact hni (Finset.mem_filter.mpr ⟨Finset.mem_univ _, mem_support_iff.mpr hne⟩)
     simp [hxi0]
 
 theorem projAnnihilator_def (b : Module.Basis ι K E) (hb : IsNaturalBasis b)
     [Fintype {i : ι // b i * b i ≠ 0}] :
-    ⇑(projAnnihilator b hb) = fun x (j : {i : ι // b i * b i ≠ 0}) ↦ b.repr x j.1 := rfl
+    ⇑(projAnnihilator b hb) = fun x (j : {i : ι // b i * b i ≠ 0}) ↦ b.repr x j.val := rfl
 
 theorem projAnnihilator_apply (b : Module.Basis ι K E) (hb : IsNaturalBasis b)
     [Fintype {i : ι // b i * b i ≠ 0}] (x : E) (j : {i : ι // b i * b i ≠ 0}) :
-    projAnnihilator b hb x j = b.repr x j.1 := rfl
+    projAnnihilator b hb x j = b.repr x j.val := rfl
 
 /-- `projAnnihilator b hb` is always surjective. -/
 theorem surjective_projAnnihilator (b : Module.Basis ι K E) (hb : IsNaturalBasis b)
     [Fintype {i : ι // b i * b i ≠ 0}] :
     Function.Surjective (projAnnihilator b hb) := by
   intro y
-  refine ⟨∑ i : {i : ι // b i * b i ≠ 0}, y i • b i.1, funext fun j ↦ ?_⟩
+  refine ⟨∑ i : {i : ι // b i * b i ≠ 0}, y i • b i.val, funext fun j ↦ ?_⟩
   rw [projAnnihilator_apply, map_sum]
-  change Finsupp.applyAddHom j.1
-      (∑ i : {i : ι // b i * b i ≠ 0}, b.repr (y i • b i.1)) = y j
+  change FunLike.evalAddMonoidHom (ι →₀ K) j.val
+      (∑ i : {i : ι // b i * b i ≠ 0}, b.repr (y i • b i.val)) = y j
   rw [map_sum, Finset.sum_eq_single j]
   · simp [b.repr_self]
   · intro i _ hij
-    simp only [Finsupp.applyAddHom_apply, map_smul, b.repr_self, Finsupp.smul_single,
+    simp only [FunLike.evalAddMonoidHom_apply, map_smul, b.repr_self, Finsupp.smul_single,
       smul_eq_mul, mul_one]
     exact Finsupp.single_eq_of_ne (Subtype.coe_ne_coe.mpr hij.symm)
   · intro hj; exact (hj (Finset.mem_univ j)).elim
@@ -674,7 +684,7 @@ theorem IsComplete.ker_projAnnihilator (hcomp : IsComplete K E) (b : Module.Basi
     (hb : IsNaturalBasis b) [Fintype {i : ι // b i * b i ≠ 0}] :
     LinearMap.ker (projAnnihilator b hb :
       E →ₗ[K] OfMatrix (Matrix.of fun i j : {i : ι // b i * b i ≠ 0} ↦
-        structureMatrix b i.1 j.1)) =
+        structureMatrix b i.val j.val)) =
       NonAssocAlgebra.annihilator K E := by
   ext x
   rw [LinearMap.mem_ker, NonAssocAlgebra.mem_annihilator_iff]
@@ -694,10 +704,10 @@ theorem IsComplete.ker_projAnnihilator (hcomp : IsComplete K E) (b : Module.Basi
     exact NonAssocAlgebra.mem_annihilator_iff.mp (hcomp.mem_annihilator_of_mul_self_eq_zero hsq)
   · intro hann
     funext j
-    change b.repr x j.1 = 0
-    have h0 : x * b j.1 = 0 := (hann (b j.1)).1
-    rw [hb.mul_basis_eq_smul_mul_self x j.1] at h0
-    exact (smul_eq_zero.mp h0).resolve_right j.2
+    change b.repr x j.val = 0
+    have h0 : x * b j.val = 0 := (hann (b j.val)).1
+    rw [hb.mul_basis_eq_smul_mul_self x j.val] at h0
+    exact (smul_eq_zero.mp h0).resolve_right j.property
 
 private noncomputable def basisOfSurjectiveKerEqAnnihilator
     {F : Type w} [NonUnitalNonAssocRing F] [Module K F]
@@ -705,20 +715,20 @@ private noncomputable def basisOfSurjectiveKerEqAnnihilator
     (hker : LinearMap.ker (π : E →ₗ[K] F) = NonAssocAlgebra.annihilator K E)
     {T : Type*} (c : Module.Basis T K E) (hc : IsNaturalBasis c) :
     Module.Basis {t : T // c t * c t ≠ 0} K F := by
-  refine Module.Basis.mk (v := fun t : {t : T // c t * c t ≠ 0} ↦ π (c t.1)) ?_ ?_
+  refine Module.Basis.mk (v := fun t : {t : T // c t * c t ≠ 0} ↦ π (c t.val)) ?_ ?_
   · rw [linearIndependent_iff']
     intro s g hsum t₀ ht₀
-    have hmem : (∑ t ∈ s, g t • c t.1) ∈ LinearMap.ker (π : E →ₗ[K] F) := by
+    have hmem : (∑ t ∈ s, g t • c t.val) ∈ LinearMap.ker (π : E →ₗ[K] F) := by
       rw [LinearMap.mem_ker]
-      change π (∑ t ∈ s, g t • c t.1) = 0
+      change π (∑ t ∈ s, g t • c t.val) = 0
       simpa [map_sum, map_smul] using hsum
     rw [hker, NonAssocAlgebra.mem_annihilator_iff] at hmem
-    have hmul := (hmem (c t₀.1)).1
+    have hmul := (hmem (c t₀.val)).1
     rw [Finset.sum_mul, Finset.sum_eq_single t₀] at hmul
     · rw [smul_mul_assoc] at hmul
-      exact (smul_eq_zero.mp hmul).resolve_right t₀.2
+      exact (smul_eq_zero.mp hmul).resolve_right t₀.property
     · intro t _ ht
-      rw [smul_mul_assoc, (isNaturalBasis_iff c).mp hc t.1 t₀.1 (Subtype.coe_ne_coe.mpr ht),
+      rw [smul_mul_assoc, (isNaturalBasis_iff c).mp hc t.val t₀.val (Subtype.coe_ne_coe.mpr ht),
         smul_zero]
     · intro hnt; exact (hnt ht₀).elim
   · intro y _
@@ -748,22 +758,23 @@ theorem isComplete_of_surjective_ker_eq_annihilator
   let bF_init := basisOfSurjectiveKerEqAnnihilator hcomp π hsurj hker b₀ hb₀
   have hbF_init : IsNaturalBasis bF_init := fun t₁ t₂ ht ↦ by
     simp only [bF_init, basisOfSurjectiveKerEqAnnihilator, Module.Basis.coe_mk, ← map_mul π]
-    rw [(isNaturalBasis_iff b₀).mp hb₀ t₁.1 t₂.1 (Subtype.coe_ne_coe.mpr ht), map_zero]
+    rw [(isNaturalBasis_iff b₀).mp hb₀ t₁.val t₂.val (Subtype.coe_ne_coe.mpr ht), map_zero]
   refine ⟨IsEvolutionAlgebra.of_basis bF_init hbF_init, fun Sbar ↦ ?_⟩
   let S : NonUnitalSubalgebra K E := Sbar.comap π
   obtain ⟨U, bS, hbS, T, c, f, hc, hf, hcompat⟩ := hcomp.exists_naturalBasis_extension S
   let bF₀ := basisOfSurjectiveKerEqAnnihilator hcomp π hsurj hker c hc
   have hbF₀ : IsNaturalBasis bF₀ := fun t₁ t₂ ht ↦ by
     simp only [bF₀, basisOfSurjectiveKerEqAnnihilator, Module.Basis.coe_mk, ← map_mul π]
-    rw [(isNaturalBasis_iff c).mp hc t₁.1 t₂.1 (Subtype.coe_ne_coe.mpr ht), map_zero]
+    rw [(isNaturalBasis_iff c).mp hc t₁.val t₂.val (Subtype.coe_ne_coe.mpr ht), map_zero]
   let U₀ := {u : U // (bS u : E) * (bS u : E) ≠ 0}
-  let f₀ : U₀ → {t : T // c t * c t ≠ 0} := fun u ↦ ⟨f u.1, by rw [← hcompat u.1]; exact u.2⟩
+  let f₀ : U₀ → {t : T // c t * c t ≠ 0} :=
+      fun u ↦ ⟨f u.val, by rw [← hcompat u.val]; exact u.property⟩
   have hf₀ : Function.Injective f₀ := fun u₁ u₂ h ↦ Subtype.ext (hf (congrArg Subtype.val h))
-  let ψ : U₀ → Sbar := fun u ↦ ⟨π (bS u.1 : E), (bS u.1).2⟩
+  let ψ : U₀ → Sbar := fun u ↦ ⟨π (bS u.val : E), (bS u.val).property⟩
   have hψ_li : LinearIndependent K ψ := by
     refine LinearIndependent.of_comp Sbar.toSubmodule.subtype ?_
     have hcomp_eq : (Sbar.toSubmodule.subtype ∘ ψ) = bF₀ ∘ f₀ := funext fun u ↦ by
-      simp [ψ, bF₀, basisOfSurjectiveKerEqAnnihilator, f₀, hcompat u.1]
+      simp [ψ, bF₀, basisOfSurjectiveKerEqAnnihilator, f₀, hcompat u.val]
     rw [hcomp_eq]
     exact bF₀.linearIndependent.comp f₀ hf₀
   have hψ_span : ⊤ ≤ Submodule.span K (Set.range ψ) := by
@@ -774,12 +785,12 @@ theorem isComplete_of_surjective_ker_eq_annihilator
     have hx_sum : x = ∑ u ∈ support bS xS, bS.repr xS u • (bS u : E) := by
       simpa using congrArg Subtype.val (sum_support_smul_basis bS xS).symm
     have hy_sum : (⟨y, hy⟩ : Sbar) =
-        ∑ u ∈ support bS xS, bS.repr xS u • (⟨π (bS u : E), (bS u).2⟩ : Sbar) := by
+        ∑ u ∈ support bS xS, bS.repr xS u • (⟨π (bS u : E), (bS u).property⟩ : Sbar) := by
       apply NonUnitalSubalgebraClass.subtype_injective Sbar
       rw [map_sum]
       change y = ∑ u ∈ support bS xS,
         ((NonUnitalSubalgebraClass.subtype Sbar)
-          (bS.repr xS u • (⟨π (bS u : E), (bS u).2⟩ : Sbar)))
+          (bS.repr xS u • (⟨π (bS u : E), (bS u).property⟩ : Sbar)))
       rw [← hx_eq, hx_sum, map_sum]
       exact Finset.sum_congr rfl fun u _ ↦ by
         rw [map_smul, map_smul]; rfl
@@ -790,7 +801,7 @@ theorem isComplete_of_surjective_ker_eq_annihilator
         hcomp.mem_annihilator_of_mul_self_eq_zero hu
       rw [← hker, LinearMap.mem_ker] at hu_ann
       change π (bS u : E) = 0 at hu_ann
-      have h0 : (⟨π (bS u : E), (bS u).2⟩ : Sbar) = 0 := Subtype.ext hu_ann
+      have h0 : (⟨π (bS u : E), (bS u).property⟩ : Sbar) = 0 := Subtype.ext hu_ann
       rw [h0, smul_zero]
       exact Submodule.zero_mem _
     · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨u, hu⟩, rfl⟩)
@@ -798,9 +809,9 @@ theorem isComplete_of_surjective_ker_eq_annihilator
   have hbS₀ : IsNaturalBasis bS₀ := fun u₁ u₂ hu ↦ by
     apply Subtype.ext
     simp only [MulMemClass.coe_mul, ZeroMemClass.coe_zero, bS₀, Module.Basis.coe_mk, ψ, ← map_mul π]
-    have hmul0 : (bS u₁.1 : E) * (bS u₂.1 : E) = 0 := by
+    have hmul0 : (bS u₁.val : E) * (bS u₂.val : E) = 0 := by
       simpa using congrArg Subtype.val
-        ((isNaturalBasis_iff bS).mp hbS u₁.1 u₂.1 (Subtype.coe_ne_coe.mpr hu))
+        ((isNaturalBasis_iff bS).mp hbS u₁.val u₂.val (Subtype.coe_ne_coe.mpr hu))
     rw [hmul0, map_zero]
   let eqU : U₀ ≃ Set.range bS₀ := Equiv.ofInjective bS₀ bS₀.injective
   let eqT : {t : T // c t * c t ≠ 0} ≃ Set.range bF₀ := Equiv.ofInjective bF₀ bF₀.injective
@@ -814,7 +825,7 @@ theorem isComplete_of_surjective_ker_eq_annihilator
   · simp only [cBar, Module.Basis.reindex_apply]
     exact (isNaturalBasis_iff bF₀).mp hbF₀ _ _ (eqT.symm.injective.ne hz)
   · simp only [bSbar, cBar, Module.Basis.reindex_apply, Equiv.symm_apply_apply]
-    simp [bS₀, bF₀, basisOfSurjectiveKerEqAnnihilator, ψ, f₀, hcompat (eqU.symm z).1]
+    simp [bS₀, bF₀, basisOfSurjectiveKerEqAnnihilator, ψ, f₀, hcompat (eqU.symm z).val]
 
 /-- **Quotient-by-annihilator theorem for complete evolution algebras**: for a complete evolution
 algebra `E` over a field `K` with natural basis `b : Module.Basis ι K E`, letting
@@ -825,7 +836,7 @@ algebra `E` over a field `K` with natural basis `b : Module.Basis ι K E`, letti
 theorem IsComplete.quotient_annihilator (hcomp : IsComplete K E) (b : Module.Basis ι K E)
     (hb : IsNaturalBasis b) [Fintype {i : ι // b i * b i ≠ 0}] :
     let I := {i : ι // b i * b i ≠ 0}
-    let ωBar : Matrix I I K := Matrix.of fun i j ↦ structureMatrix b i.1 j.1
+    let ωBar : Matrix I I K := Matrix.of fun i j ↦ structureMatrix b i.val j.val
     Function.Surjective (projAnnihilator b hb) ∧
       LinearMap.ker (projAnnihilator b hb : E →ₗ[K] OfMatrix ωBar) =
         NonAssocAlgebra.annihilator K E ∧
@@ -1166,17 +1177,18 @@ private theorem isComplete_real_witness_aux (ω : Matrix (Fin 2) (Fin 2) ℝ)
   · have hfin0 : Module.finrank ℝ S = 0 := by omega
     have hbot : S.toSubmodule = ⊥ := Submodule.finrank_eq_zero.mp hfin0
     let bS : Module.Basis (∅ : Set S) ℝ S :=
-      Module.Basis.mk (v := fun x : (∅ : Set S) ↦ x.1)
-        (by exact (fun l₁ l₂ _ ↦ Finsupp.ext fun x ↦ absurd x.2 (Set.notMem_empty _) :
-          Function.Injective (Finsupp.linearCombination ℝ (fun x : (∅ : Set S) ↦ x.1))))
+      Module.Basis.mk (v := fun x : (∅ : Set S) ↦ x.val)
+        (by exact (fun l₁ l₂ _ ↦ Finsupp.ext fun x ↦ absurd x.property (Set.notMem_empty _) :
+          Function.Injective (Finsupp.linearCombination ℝ (fun x : (∅ : Set S) ↦ x.val))))
         (fun y _ ↦ by
-          have hy0 : y = 0 := Subtype.ext ((Submodule.mem_bot ℝ).mp (hbot ▸ y.2))
+          have hy0 : y = 0 := Subtype.ext ((Submodule.mem_bot ℝ).mp (hbot ▸ y.property))
           rw [hy0]; exact Submodule.zero_mem _)
     let eqB : Fin 2 ≃ Set.range b := Equiv.ofInjective b b.injective
     let bE : Module.Basis (Set.range b) ℝ E := b.reindex eqB
-    refine ⟨∅, bS, fun x ↦ absurd x.2 (Set.notMem_empty _), Set.range b, bE,
-      fun x ↦ absurd x.2 (Set.notMem_empty _), fun x y hxy ↦ ?_,
-      fun x ↦ absurd x.2 (Set.notMem_empty _), fun x ↦ absurd x.2 (Set.notMem_empty _)⟩
+    refine ⟨∅, bS, fun x ↦ absurd x.property (Set.notMem_empty _), Set.range b, bE,
+      fun x ↦ absurd x.property (Set.notMem_empty _), fun x y hxy ↦ ?_,
+      fun x ↦ absurd x.property (Set.notMem_empty _), fun x ↦ absurd x.property
+          (Set.notMem_empty _)⟩
     simp only [bE, Module.Basis.reindex_apply]
     exact (isNaturalBasis_iff b).mp (isNaturalBasis_stdBasis ω) _ _ (eqB.symm.injective.ne hxy)
   · have hS_ne : S.toSubmodule ≠ ⊥ := by
@@ -1191,7 +1203,7 @@ private theorem isComplete_real_witness_aux (ω : Matrix (Fin 2) (Fin 2) ℝ)
       rw [finrank_span_singleton hvS0, h1]
     have hvS_span : ∀ w : S, ∃ c : ℝ, c • vS = w := fun w ↦
       Submodule.mem_span_singleton.mp (hvS_top ▸ Submodule.mem_top)
-    let v : E := vS.1
+    let v : E := vS.val
     have hv0 : v ≠ 0 := hv0_ne
     let x : ℝ := v 0
     let y : ℝ := v 1
@@ -1259,7 +1271,7 @@ private theorem isComplete_real_witness_aux (ω : Matrix (Fin 2) (Fin 2) ℝ)
     let eqT : Fin 2 ≃ Set.range c2 := Equiv.ofInjective c2 c2.injective
     let c : Module.Basis (Set.range c2) ℝ E := c2.reindex eqT
     let bS : Module.Basis ({vS} : Set S) ℝ S :=
-      Module.Basis.mk (v := fun z : ({vS} : Set S) ↦ z.1)
+      Module.Basis.mk (v := fun z : ({vS} : Set S) ↦ z.val)
         (by
           rw [Fintype.linearIndependent_iff]
           intro g hg ⟨z, hz⟩
@@ -1271,12 +1283,12 @@ private theorem isComplete_real_witness_aux (ω : Matrix (Fin 2) (Fin 2) ℝ)
           obtain ⟨r, rfl⟩ := hvS_span w
           exact Submodule.smul_mem _ r (Submodule.subset_span ⟨⟨vS, Set.mem_singleton vS⟩, rfl⟩))
     let vT : Set.range c2 := ⟨v, ⟨0, hc2_0⟩⟩
-    refine ⟨{vS}, bS, fun z₁ z₂ hz ↦ (hz (Subtype.ext (z₁.2.trans z₂.2.symm))).elim,
+    refine ⟨{vS}, bS, fun z₁ z₂ hz ↦ (hz (Subtype.ext (z₁.property.trans z₂.property.symm))).elim,
       Set.range c2, c, fun _ ↦ vT, fun z₁ z₂ hz ↦ ?_,
-      fun z₁ z₂ _ ↦ Subtype.ext (z₁.2.trans z₂.2.symm), fun z ↦ ?_⟩
+      fun z₁ z₂ _ ↦ Subtype.ext (z₁.property.trans z₂.property.symm), fun z ↦ ?_⟩
     · simp only [c, Module.Basis.reindex_apply]
       exact (isNaturalBasis_iff c2).mp hc2_nat _ _ (eqT.symm.injective.ne hz)
-    · have hz_eq : z = ⟨vS, Set.mem_singleton vS⟩ := Subtype.ext z.2
+    · have hz_eq : z = ⟨vS, Set.mem_singleton vS⟩ := Subtype.ext z.property
       subst hz_eq
       change (bS ⟨vS, Set.mem_singleton vS⟩ : E) = c vT
       have hbS_val : bS ⟨vS, Set.mem_singleton vS⟩ = vS := by dsimp [bS]; rw [Module.Basis.coe_mk]
@@ -1323,7 +1335,7 @@ private theorem not_linearIndependent_mul_self_real_aux (ω : Matrix (Fin 2) (Fi
     (hω : ω = Matrix.of fun _ j ↦ if j = 0 then 1 else 0) :
     ¬ LinearIndependent ℝ
       (fun i : {i : Fin 2 // stdBasis ω i * stdBasis ω i ≠ 0} ↦
-        stdBasis ω i.1 * stdBasis ω i.1) := by
+        stdBasis ω i.val * stdBasis ω i.val) := by
   classical
   let b := stdBasis ω
   have hsq : ∀ i : Fin 2, b i * b i = b 0 := fun i ↦ funext fun j ↦ by
@@ -1338,9 +1350,9 @@ private theorem not_linearIndependent_mul_self_real_aux (ω : Matrix (Fin 2) (Fi
     have h01 : (0 : Fin 2) = 1 := congrArg Subtype.val h
     exact absurd h01 (by decide)
   have hsum : ∑ i ∈ ({i₀, i₁} : Finset {i : Fin 2 // b i * b i ≠ 0}),
-      (if i = i₀ then (1 : ℝ) else -1) • (b i.1 * b i.1) = 0 := by
-    have hi₀ : i₀.1 = 0 := rfl
-    have hi₁ : i₁.1 = 1 := rfl
+      (if i = i₀ then (1 : ℝ) else -1) • (b i.val * b i.val) = 0 := by
+    have hi₀ : i₀.val = 0 := rfl
+    have hi₁ : i₁.val = 1 := rfl
     rw [Finset.sum_pair hi₀₁]
     simp [hi₀₁.symm, hi₀, hi₁, hsq 0, hsq 1]
   have hcoef := linearIndependent_iff'.mp hli {i₀, i₁}
@@ -1356,8 +1368,8 @@ theorem exists_isComplete_not_linearIndependent_mul_self_real :
         (fun i : {i : Fin 2 //
             stdBasis (Matrix.of fun (_ j : Fin 2) ↦ if j = 0 then (1 : ℝ) else 0) i *
             stdBasis (Matrix.of fun (_ j : Fin 2) ↦ if j = 0 then (1 : ℝ) else 0) i ≠ 0} ↦
-          stdBasis (Matrix.of fun (_ j : Fin 2) ↦ if j = 0 then (1 : ℝ) else 0) i.1 *
-          stdBasis (Matrix.of fun (_ j : Fin 2) ↦ if j = 0 then (1 : ℝ) else 0) i.1) :=
+          stdBasis (Matrix.of fun (_ j : Fin 2) ↦ if j = 0 then (1 : ℝ) else 0) i.val *
+          stdBasis (Matrix.of fun (_ j : Fin 2) ↦ if j = 0 then (1 : ℝ) else 0) i.val) :=
   ⟨isComplete_real_witness_aux _ rfl, not_linearIndependent_mul_self_real_aux _ rfl⟩
 
 /-- The 3-dimensional evolution algebra `OfMatrix (nonEvolutionSubalgMatrix ℚ)` is not complete

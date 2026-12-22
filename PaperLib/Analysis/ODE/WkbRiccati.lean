@@ -56,6 +56,12 @@ with a `𝕜`-linear derivation `D : Derivation 𝕜 F F`:
   `ODE.hasDerivAt_wkbWaveMinus`, `ODE.scalarWronskian_wkbWave`,
   `ODE.hasDerivAt_exp_two_mul_mul_s_odd`, `ODE.scalarWronskian_wkbWave_eq_neg_two_on`.
 * `ODE.harmonicWkbPotential`, `ODE.harmonicWkb_laurent_witness`.
+
+## References
+
+* Syo Kamata, Tatsuhiro Misumi, Naohisa Sueishi, Mithat Ünsal, *Exact-WKB analysis for SUSY and
+  quantum deformed potentials: Quantum mechanics with Grassmann fields and Wess-Zumino terms*,
+  arXiv:2111.05922 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,14 +85,14 @@ def wkbRiccatiCoeff (D : Derivation 𝕜 F F) (Q : ℕ → F) (s₀ s₀Inv : F)
   | j + 2 => (2 : 𝕜)⁻¹ • (s₀Inv * (Q (j + 2) -
       D (wkbRiccatiCoeff D Q s₀ s₀Inv (j + 1)) -
       ∑ p ∈ (antidiagonal j).attach,
-        wkbRiccatiCoeff D Q s₀ s₀Inv (p.1.1 + 1) *
-          wkbRiccatiCoeff D Q s₀ s₀Inv (p.1.2 + 1)))
+        wkbRiccatiCoeff D Q s₀ s₀Inv (p.val.1 + 1) *
+          wkbRiccatiCoeff D Q s₀ s₀Inv (p.val.2 + 1)))
 termination_by n => n
 decreasing_by
   · omega
-  · have hp := mem_antidiagonal.mp p.2
+  · have hp := mem_antidiagonal.mp p.property
     omega
-  · have hp := mem_antidiagonal.mp p.2
+  · have hp := mem_antidiagonal.mp p.property
     omega
 
 /-- Leading `ℏ⁻¹` coefficient of `ODE.wkbRiccatiCoeff`. -/
@@ -111,8 +117,8 @@ theorem wkbRiccatiCoeff_succ_succ (D : Derivation 𝕜 F F) (Q : ℕ → F) (s�
   rw [wkbRiccatiCoeff]
   have hsum :
       (∑ p ∈ (antidiagonal j).attach,
-        wkbRiccatiCoeff D Q s₀ s₀Inv (p.1.1 + 1) *
-          wkbRiccatiCoeff D Q s₀ s₀Inv (p.1.2 + 1)) =
+        wkbRiccatiCoeff D Q s₀ s₀Inv (p.val.1 + 1) *
+          wkbRiccatiCoeff D Q s₀ s₀Inv (p.val.2 + 1)) =
       ∑ p ∈ antidiagonal j,
         wkbRiccatiCoeff D Q s₀ s₀Inv (p.1 + 1) *
           wkbRiccatiCoeff D Q s₀ s₀Inv (p.2 + 1) :=

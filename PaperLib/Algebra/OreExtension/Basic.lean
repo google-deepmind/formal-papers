@@ -101,7 +101,7 @@ theorem lift_comp_CRingHom (g : OreExtension σ δ →+* S) :
 def liftRingHomEquiv :
     { fx : (R →+* S) × S // ∀ a, fx.2 * fx.1 a = fx.1 (σ a) * fx.2 + fx.1 (δ a) } ≃
       (OreExtension σ δ →+* S) where
-  toFun fx := lift fx.1.1 fx.1.2 fx.2
+  toFun fx := lift fx.val.1 fx.val.2 fx.property
   invFun g := ⟨(g.comp CRingHom, g X),
     fun a ↦ by simpa only [RingHom.comp_apply, CRingHom_eq_C] using oreRelation_of_ringHom g a⟩
   left_inv fx := Subtype.ext <| Prod.ext (RingHom.ext fun a ↦ by simp) (by simp)
@@ -112,14 +112,14 @@ pair. -/
 @[simp, grind =]
 theorem liftRingHomEquiv_apply
     (fx : { fx : (R →+* S) × S // ∀ a, fx.2 * fx.1 a = fx.1 (σ a) * fx.2 + fx.1 (δ a) }) :
-    liftRingHomEquiv fx = lift fx.1.1 fx.1.2 fx.2 :=
+    liftRingHomEquiv fx = lift fx.val.1 fx.val.2 fx.property :=
   rfl
 
 /-- The inverse map of `liftRingHomEquiv` extracts `(g.comp CRingHom, g X)` from a semiring
 homomorphism `g`. -/
 @[simp, grind =]
 theorem liftRingHomEquiv_symm_apply (g : OreExtension σ δ →+* S) :
-    (liftRingHomEquiv.symm g).1 = (g.comp CRingHom, g X) :=
+    (liftRingHomEquiv.symm g).val = (g.comp CRingHom, g X) :=
   rfl
 
 variable [Algebra k S]
@@ -139,7 +139,7 @@ theorem liftAlgHom_comp_CAlgHom (g : OreExtension σ δ →ₐ[k] S) :
 def liftAlgHomEquiv :
     { fx : (R →ₐ[k] S) × S // ∀ a, fx.2 * fx.1 a = fx.1 (σ a) * fx.2 + fx.1 (δ a) } ≃
       (OreExtension σ δ →ₐ[k] S) where
-  toFun fx := liftAlgHom fx.1.1 fx.1.2 fx.2
+  toFun fx := liftAlgHom fx.val.1 fx.val.2 fx.property
   invFun g := ⟨(g.comp CAlgHom, g X),
     fun a ↦ by
       simpa only [AlgHom.comp_apply, CAlgHom_eq_C, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
@@ -152,14 +152,14 @@ Ore-compatible pair. -/
 @[simp, grind =]
 theorem liftAlgHomEquiv_apply
     (fx : { fx : (R →ₐ[k] S) × S // ∀ a, fx.2 * fx.1 a = fx.1 (σ a) * fx.2 + fx.1 (δ a) }) :
-    liftAlgHomEquiv fx = liftAlgHom fx.1.1 fx.1.2 fx.2 :=
+    liftAlgHomEquiv fx = liftAlgHom fx.val.1 fx.val.2 fx.property :=
   rfl
 
 /-- The inverse map of `liftAlgHomEquiv` extracts `(g.comp CAlgHom, g X)` from a `k`-algebra
 homomorphism `g`. -/
 @[simp, grind =]
 theorem liftAlgHomEquiv_symm_apply (g : OreExtension σ δ →ₐ[k] S) :
-    (liftAlgHomEquiv.symm g).1 = (g.comp CAlgHom, g X) :=
+    (liftAlgHomEquiv.symm g).val = (g.comp CAlgHom, g X) :=
   rfl
 
 end SemiringTarget

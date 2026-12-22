@@ -54,6 +54,11 @@ relations `r : α → β → Prop` across universe levels:
   `Concept.orderIsoOfDenseMaps_apply_intent`, `Concept.orderIsoOfDenseMaps_apply_left`,
   `Concept.orderIsoOfDenseMaps_apply_right`, `Concept.orderIsoOfDenseMaps_symm_apply`,
   `Concept.orderIsoOfDenseMaps_symm_apply_eq_sInf`
+
+## References
+
+* Tein van der Lugt, *An order-theoretic circuit syntax and characterisation of the concept
+  lattice*, arXiv:2507.05428 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -115,30 +120,31 @@ theorem isClosed_intentClosure_iff_isIntent (t : Set β) :
 `(upperPolar r, lowerPolar r)`. -/
 def extentClosedsOrderIsoIntentClosedsDual :
     (extentClosure r).Closeds ≃o ((intentClosure r).Closeds)ᵒᵈ where
-  toFun s := OrderDual.toDual ⟨upperPolar r s.1, upperPolar_lowerPolar_upperPolar r s.1⟩
+  toFun s := OrderDual.toDual ⟨upperPolar r s.val, upperPolar_lowerPolar_upperPolar r s.val⟩
   invFun t :=
-    ⟨lowerPolar r (OrderDual.ofDual t).1, lowerPolar_upperPolar_lowerPolar r (OrderDual.ofDual t).1⟩
-  left_inv s := Subtype.ext s.2
+    ⟨lowerPolar r (OrderDual.ofDual t).val,
+      lowerPolar_upperPolar_lowerPolar r (OrderDual.ofDual t).val⟩
+  left_inv s := Subtype.ext s.property
   right_inv t := by
     apply OrderDual.ofDual.injective
-    exact Subtype.ext (OrderDual.ofDual t).2
+    exact Subtype.ext (OrderDual.ofDual t).property
   map_rel_iff' {s₁ s₂} := by
-    change upperPolar r s₂.1 ⊆ upperPolar r s₁.1 ↔ (s₁ : Set α) ⊆ s₂.1
+    change upperPolar r s₂.val ⊆ upperPolar r s₁.val ↔ (s₁ : Set α) ⊆ s₂.val
     rw [subset_upperPolar_iff_subset_lowerPolar]
-    have hs₂ : lowerPolar r (upperPolar r s₂.1) = s₂.1 := s₂.2
+    have hs₂ : lowerPolar r (upperPolar r s₂.val) = s₂.val := s₂.property
     rw [hs₂]
 
 @[simp, grind =]
 theorem extentClosedsOrderIsoIntentClosedsDual_apply (s : (extentClosure r).Closeds) :
     OrderDual.ofDual (extentClosedsOrderIsoIntentClosedsDual r s) =
-      ⟨upperPolar r s.1, upperPolar_lowerPolar_upperPolar r s.1⟩ := rfl
+      ⟨upperPolar r s.val, upperPolar_lowerPolar_upperPolar r s.val⟩ := rfl
 
 @[simp, grind =]
 theorem extentClosedsOrderIsoIntentClosedsDual_symm_apply
     (t : ((intentClosure r).Closeds)ᵒᵈ) :
     (extentClosedsOrderIsoIntentClosedsDual r).symm t =
-      ⟨lowerPolar r (OrderDual.ofDual t).1,
-        lowerPolar_upperPolar_lowerPolar r (OrderDual.ofDual t).1⟩ := rfl
+      ⟨lowerPolar r (OrderDual.ofDual t).val,
+        lowerPolar_upperPolar_lowerPolar r (OrderDual.ofDual t).val⟩ := rfl
 
 end ClosedSets
 
@@ -155,7 +161,7 @@ concept to its extent. -/
 def conceptOrderIsoExtentCloseds :
     Concept α β r ≃o (extentClosure r).Closeds where
   toFun c := ⟨c.extent, c.isExtent_extent.eq⟩
-  invFun s := Concept.ofIsExtent r s.1 (Order.isExtent_iff.2 s.2)
+  invFun s := Concept.ofIsExtent r s.val (Order.isExtent_iff.2 s.property)
   left_inv _ := Concept.ext rfl
   right_inv _ := Subtype.ext rfl
   map_rel_iff' := Iff.rfl
@@ -167,7 +173,7 @@ theorem conceptOrderIsoExtentCloseds_apply (c : Concept α β r) :
 @[simp, grind =]
 theorem conceptOrderIsoExtentCloseds_symm_apply (s : (extentClosure r).Closeds) :
     (conceptOrderIsoExtentCloseds r).symm s =
-      Concept.ofIsExtent r s.1 (Order.isExtent_iff.2 s.2) := rfl
+      Concept.ofIsExtent r s.val (Order.isExtent_iff.2 s.property) := rfl
 
 /-- Canonical order isomorphism `Concept α β r ≃o ((intentClosure r).Closeds)ᵒᵈ` projecting each
 concept to its intent in the dual order. -/
@@ -175,7 +181,8 @@ def conceptOrderIsoIntentClosedsDual :
     Concept α β r ≃o ((intentClosure r).Closeds)ᵒᵈ where
   toFun c := OrderDual.toDual ⟨c.intent, c.isIntent_intent.eq⟩
   invFun t :=
-    Concept.ofIsIntent r (OrderDual.ofDual t).1 (Order.isIntent_iff.2 (OrderDual.ofDual t).2)
+    Concept.ofIsIntent r (OrderDual.ofDual t).val (Order.isIntent_iff.2
+      (OrderDual.ofDual t).property)
   left_inv _ := Concept.ext' rfl
   right_inv _ := rfl
   map_rel_iff' {c₁ c₂} := by
@@ -190,8 +197,8 @@ theorem conceptOrderIsoIntentClosedsDual_apply (c : Concept α β r) :
 @[simp, grind =]
 theorem conceptOrderIsoIntentClosedsDual_symm_apply (t : ((intentClosure r).Closeds)ᵒᵈ) :
     (conceptOrderIsoIntentClosedsDual r).symm t =
-      Concept.ofIsIntent r (OrderDual.ofDual t).1
-        (Order.isIntent_iff.2 (OrderDual.ofDual t).2) := rfl
+      Concept.ofIsIntent r (OrderDual.ofDual t).val
+        (Order.isIntent_iff.2 (OrderDual.ofDual t).property) := rfl
 
 /-- Compatibility of the three concept lattice representations: composing
 `Concept.conceptOrderIsoExtentCloseds r` with `Order.extentClosedsOrderIsoIntentClosedsDual r`

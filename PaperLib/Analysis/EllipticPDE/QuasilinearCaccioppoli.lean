@@ -43,6 +43,11 @@ inequalities ($1 < p < \infty$):
   `EllipticPDE.caratheodory_negPow_caccioppoli`
 * `EllipticPDE.caratheodory_annular_caccioppoli`
 * `EllipticPDE.exists_caratheodory_annular_caccioppoli_witness`
+
+## References
+
+* A. A. Kon'kov, A. E. Shishkov, *On global solutions of quasilinear second-order elliptic
+  inequalities*, arXiv:2401.07095 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

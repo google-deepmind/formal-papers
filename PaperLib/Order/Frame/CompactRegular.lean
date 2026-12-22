@@ -27,6 +27,11 @@ regular frames, and the full subcategories and dual equivalences `Locale.SobCat 
   `Locale.sobEquivSFrmOp`, `Locale.kSobEquivKSFrmOp`, `Locale.compHausEquivKRFrmOp`:
   sober/compact-sober/compact-Hausdorff and spatial/compact-spatial/compact-regular frame dual
   equivalences.
+
+## References
+
+* Nick Bezhanishvili, Jim de Groot, Yde Venema, *Coalgebraic Geometric Logic: Basic Theory*,
+  arXiv:1903.08837 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -161,7 +166,7 @@ theorem isCompactFrame_iff_compactSpace {X : Type*} [TopologicalSpace X] :
     obtain ⟨F, hFS, hFtop⟩ := h S hS
     classical
     have hpre : ∀ V ∈ F, ∃ i : ι, (⟨U i, hUo i⟩ : Opens X) = V := fun V hV ↦ hFS hV
-    choose idx hidx using fun V : F ↦ hpre V.1 V.2
+    choose idx hidx using fun V : F ↦ hpre V.val V.property
     refine ⟨Finset.univ.image idx, fun x _ ↦ ?_⟩
     have hxF : x ∈ sSup (F : Set (Opens X)) := by
       rw [← Finset.sup_id_eq_sSup, hFtop]
@@ -172,18 +177,18 @@ theorem isCompactFrame_iff_compactSpace {X : Type*} [TopologicalSpace X] :
         change x ∈ (⟨U (idx ⟨V, hVF⟩), hUo (idx ⟨V, hVF⟩)⟩ : Opens X)
         rw [hidx ⟨V, hVF⟩]
         exact hxV⟩⟩
-  · have hS_open : ∀ V : S, IsOpen (V.1 : Set X) := fun V ↦ V.1.isOpen
-    have hS_cov : Set.univ ⊆ ⋃ V : S, (V.1 : Set X) := fun x _ ↦ by
+  · have hS_open : ∀ V : S, IsOpen (V.val : Set X) := fun V ↦ V.val.isOpen
+    have hS_cov : Set.univ ⊆ ⋃ V : S, (V.val : Set X) := fun x _ ↦ by
       have hx : x ∈ sSup S := hS ▸ Opens.mem_top x
       obtain ⟨V, hVS, hxV⟩ := Opens.mem_sSup.mp hx
       exact Set.mem_iUnion.mpr ⟨⟨V, hVS⟩, hxV⟩
-    obtain ⟨t, ht⟩ := h (fun V : S ↦ (V.1 : Set X)) hS_open hS_cov
+    obtain ⟨t, ht⟩ := h (fun V : S ↦ (V.val : Set X)) hS_open hS_cov
     classical
     refine ⟨t.image Subtype.val, ?_, eq_top_iff.mpr fun x _ ↦ ?_⟩
-    · rintro _ hmem; obtain ⟨V, _, rfl⟩ := Finset.mem_image.mp hmem; exact V.2
+    · rintro _ hmem; obtain ⟨V, _, rfl⟩ := Finset.mem_image.mp hmem; exact V.property
     · obtain ⟨V, hVt, hxV⟩ := Set.mem_iUnion₂.mp (ht (Set.mem_univ x))
       rw [Finset.sup_id_eq_sSup, Opens.mem_sSup]
-      exact ⟨V.1, Finset.mem_image_of_mem Subtype.val hVt, hxV⟩
+      exact ⟨V.val, Finset.mem_image_of_mem Subtype.val hVt, hxV⟩
 
 end TopologicalSpace.Opens
 
@@ -490,7 +495,7 @@ theorem compactSpace_of_isCompactFrame_of_isSpatial {L : Type*} [Order.Frame L]
   obtain ⟨F, hFS, hFtop⟩ := Order.isCompactFrame_iff_exists_finset_sup_eq_top.mp inferInstance
     (Set.range u) (by rw [sSup_range]; exact hcov_L)
   classical
-  have hpreF : ∀ x : F, ∃ i : ι, u i = x.1 := fun x ↦ hFS x.2
+  have hpreF : ∀ x : F, ∃ i : ι, u i = x.val := fun x ↦ hFS x.property
   choose idx hidx using hpreF
   refine ⟨Finset.univ.image idx, fun ξ _ ↦ ?_⟩
   have hξ_top : ξ (F.sup id) := by rw [hFtop, map_top]; trivial

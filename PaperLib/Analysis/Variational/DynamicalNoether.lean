@@ -17,6 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
@@ -58,6 +59,11 @@ sharpness counterexample for the potential compatibility factor of `2`.
   `Variational.quadraticCharge_energy_conservation`,
   `Variational.harmonic_oscillator_factor_two_sharpness`: energy conservation base case and
   factor-of-two sharpness witness.
+
+## References
+
+* Andronikos Paliathanasis, *New cosmological solutions in hybrid metric-Palatini gravity from
+  dynamical symmetries*, arXiv:2011.05615 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -527,7 +533,7 @@ private lemma covDerivBilin_comm_right {g K : E → E →L[ℝ] E →L[ℝ] ℝ}
     covDerivBilin g K q u v w = covDerivBilin g K q u w v := by
   have hc : ∀ᶠ y in 𝓝 q, ∀ a b, K y a b = K y b a := hK.mono fun _ h ↦ isSymm_toBilinForm_iff.1 h
   have hKq := isSymm_toBilinForm_iff.1 hK.self_of_nhds
-  simp only [covDerivBilin_apply, fderiv_apply_apply_comm hc u v w]
+  simp only [covDerivBilin_apply, fderiv_apply_apply_comm (hc.mono fun _ h ↦ h v w) u]
   rw [hKq (christoffelSecondKind g q u v) w, hKq v (christoffelSecondKind g q u w)]
   ring
 

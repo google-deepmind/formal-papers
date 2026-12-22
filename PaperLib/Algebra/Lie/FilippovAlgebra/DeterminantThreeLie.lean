@@ -46,6 +46,11 @@ Three classical families of `3`-Lie (ternary Filippov) algebras on a commutative
   `Algebra.FilippovAlgebra.commute_pderiv_toLinearMap`,
   `Algebra.FilippovAlgebra.exists_wronskian_mvPoly_ne_zero`,
   `Algebra.FilippovAlgebra.exists_jacobian_mvPoly_ne_zero`
+
+## References
+
+* Shuai Hou, Yunhe Sheng, *Reynolds $n$-Lie algebras and NS-$n$-Lie algebras*, arXiv:2108.04407
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -283,7 +288,7 @@ theorem traceDerivationBracket_eq_traceExtension (D : Derivation R A A) (f : A â
   simp only [LinearMap.comp_apply, Algebra.linearMap_apply, Derivation.coeFn_coe,
     LinearMap.id_apply, Fin.isValue, Fin.val_zero, pow_zero, one_smul, Fin.val_one, pow_one,
     neg_one_smul, Fin.val_two, Even.neg_one_pow (by decide : Even 2), DerivationLieAlgebra.val_add,
-    DerivationLieAlgebra.val_neg, DerivationLieAlgebra.val_smul, LinearEquiv.coe_coe,
+    DerivationLieAlgebra.val_neg, DerivationLieAlgebra.val_smul, LinearEquiv.coe_toLinearMap,
     DerivationLieAlgebra.linearEquiv_symm_apply, Function.comp_apply,
     DerivationLieAlgebra.val_bracket, Fin.removeNth, Fin.succAbove, Fin.lt_def, Fin.val_castSucc,
     derivationLieBracket_apply, Algebra.smul_def]

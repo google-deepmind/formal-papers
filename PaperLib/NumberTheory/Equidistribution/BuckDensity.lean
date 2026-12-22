@@ -61,6 +61,8 @@ standard Lean axioms.
   Mathematics 1651, Springer, 1997, doi:10.1007/bfb0093404.
 - G. Tenenbaum, *Introduction to Analytic and Probabilistic Number Theory*, 3rd ed., Graduate
   Studies in Mathematics 163, AMS, 2015, doi:10.1090/gsm/163.
+* Milan Pasteka, *On one type of ud-preserving mapping*, arXiv:2603.18121 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -703,18 +705,18 @@ private lemma exists_uniform_Ico_partition {ε : ℝ} (hε : 0 < ε) :
     rw [div_lt_iff₀ hs_pos]; have hm' : 1 < (m : ℝ) * ε := (div_lt_iff₀ hε).mp hm
     have hms : (m : ℝ) < (s : ℝ) := by exact_mod_cast Nat.lt_succ_self m
     nlinarith
-  let I : Fin s → Set ℝ := fun j ↦ Set.Ico ((j.1 : ℝ) / (s : ℝ)) (((j.1 : ℝ) + 1) / (s : ℝ))
+  let I : Fin s → Set ℝ := fun j ↦ Set.Ico ((j.val : ℝ) / (s : ℝ)) (((j.val : ℝ) + 1) / (s : ℝ))
   have hI_sub (j : Fin s) : I j ⊆ Set.Ico (0 : ℝ) 1 := fun x ⟨hx0, hx1⟩ ↦
     ⟨le_trans (by positivity) hx0,
-      hx1.trans_le ((div_le_one hs_pos).mpr (by exact_mod_cast j.2))⟩
+      hx1.trans_le ((div_le_one hs_pos).mpr (by exact_mod_cast j.isLt))⟩
   have hI_vol (j : Fin s) : volume.real (I j) = 1 / (s : ℝ) := by
     rw [volume_real_Ico_of_le (div_le_div_of_nonneg_right (by linarith) hs_pos.le)]; ring
   refine ⟨s, I, ?_, fun _ ↦ Set.ordConnected_Ico, ?_, hI_sub, fun j ↦ (hI_vol j).trans_lt hinv_lt⟩
   · intro j₁ j₂ hne; rw [Function.onFun, Set.disjoint_left]
     intro x ⟨hj₁_lo, hj₁_hi⟩ ⟨hj₂_lo, hj₂_hi⟩
-    have hn1 : j₁.1 < j₂.1 + 1 := by
+    have hn1 : j₁.val < j₂.val + 1 := by
       exact_mod_cast (div_lt_div_iff_of_pos_right hs_pos).mp (hj₁_lo.trans_lt hj₂_hi)
-    have hn2 : j₂.1 < j₁.1 + 1 := by
+    have hn2 : j₂.val < j₁.val + 1 := by
       exact_mod_cast (div_lt_div_iff_of_pos_right hs_pos).mp (hj₂_lo.trans_lt hj₁_hi)
     exact hne (Fin.ext (by omega))
   · refine Subset.antisymm (Set.iUnion_subset hI_sub) fun x ⟨hx0, hx1⟩ ↦ ?_

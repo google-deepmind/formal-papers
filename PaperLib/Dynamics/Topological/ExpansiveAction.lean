@@ -1,54 +1,81 @@
 module
 
+public import Mathlib.Algebra.Group.Action.Hom
+public import Mathlib.Data.Int.Cast.Lemmas
+public import Mathlib.Topology.Algebra.ConstMulAction
+public import Mathlib.Topology.UniformSpace.DiscreteUniformity
+public import Mathlib.Topology.UnitInterval
 public import PaperLib.Dynamics.Topological.Expansivity
 public import PaperLib.GroupTheory.GeometricGroupTheory.WordMetric
 
+import Mathlib.Topology.UniformSpace.HeineCantor
 import PaperLib.GroupTheory.Amenable.Growth
 import PaperLib.Topology.MetricSpace.GromovBoundary.VisualMetric
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
+import TauCeti.Topology.UniformSpace.DiscreteUniformity
 
 /-!
 # Expansive Group Actions and Meyerovitch–Tsukamoto Compatible Hyperbolic Metrics
 
-Continuous and expansive group actions on topological, uniform, and pseudometric spaces, Frink's
-metrization lemma for $2$-quasi-ultrametrics, and the Meyerovitch–Tsukamoto compatible hyperbolic
-metric theorem for expansive actions of finitely generated groups on compact metric spaces, with
-multiparameter full-shift positive realizations and non-discrete trivial-action negative witnesses.
+Continuous and expansive group actions on topological, uniform, and pseudometric spaces built on
+Mathlib's `MulAction.compHom`, `zpowersHom`, and `arrowAction`, Frink's metrization lemma for
+$2$-quasi-ultrametrics, and the Meyerovitch–Tsukamoto compatible hyperbolic metric theorem for
+expansive actions of finitely generated groups on compact metric spaces, with multiparameter
+full-shift positive realizations and non-discrete trivial-action negative witnesses.
+
+Note: `MulAction.IsUniformExpansive` matches `TauCeti.IsExpansiveAction`
+(`TauCeti.Dynamics.Expansive`), which is not yet hydrated in this shard's offline upstream artifact
+tree; it is kept in the exact signature of `TauCeti.IsExpansiveAction` for trivial replacement in
+the full-library deduplication pass.
 
 ## Main declarations
 
-- `MulAction.toHomeomorphHom`, `Homeomorph.mulActionOfHom`,
-  `Homeomorph.continuousConstSMul_of_hom`, `Homeomorph.zpowHom`: canonical bridge between
-  continuous group actions and homomorphisms `G →* (X ≃ₜ X)`, and the `ℤ`-action homomorphism.
-- `MulAction.IsExpansiveWith`, `MulAction.IsExpansive`, `Homeomorph.IsExpansiveActionWith`,
-  `Homeomorph.IsExpansiveAction`, `MulAction.IsUniformExpansiveWith`,
-  `MulAction.IsUniformExpansive`: metric, homomorphism-form, and uniform expansivity predicates,
-  with bounded/compact `sSup`/`iSup` characterizations and `Homeomorph.zpowHom` bridge.
-- `MulAction.isExpansive_iff_isUniformExpansive`,
-  `MulAction.isUniformExpansive_iff_of_uniformEquiv`,
-  `MulAction.isExpansive_iff_of_homeomorph_compactSpace`,
-  `MulAction.isExpansive_iff_of_metricSpace_eq_topologicalSpace`: metric-uniform equivalence,
-  equivariant conjugacy invariance, and compatible-metric invariance on compact spaces.
+- `MulAction.toHomeomorphHom`, `MulAction.continuousConstSMul_compHom`,
+  `Homeomorph.toHomeomorphHom_compHom`, `Homeomorph.compHom_toHomeomorphHom`: canonical bridge
+  between continuous group actions and homomorphisms `G →* (X ≃ₜ X)` via `MulAction.compHom`.
+- `MulAction.IsExpansiveWith`, `MulAction.IsUniformExpansive`,
+  `MulAction.isUniformExpansive_iff_exists_isExpansiveWith`,
+  `MulAction.isUniformExpansive_iff_exists_le`,
+  `Homeomorph.isExpansiveWith_compHom_zpowersHom_iff`,
+  `Homeomorph.isUniformExpansive_compHom_zpowersHom_iff`: metric expansivity constants, uniform
+  expansivity, bounded/compact `sSup`/`iSup` characterizations, and `zpowersHom` bridge.
+- `MulAction.isUniformExpansive_iff_of_uniformEquiv`,
+  `MulAction.isUniformExpansive_iff_of_homeomorph_compactSpace`,
+  `MulAction.isUniformExpansive_iff_of_uniformSpace_eq_topologicalSpace`,
+  `MulAction.isUniformExpansive_iff_of_pseudoMetricSpace_eq_topologicalSpace`,
+  `MulAction.isUniformExpansive_iff_of_metricSpace_eq_topologicalSpace`: equivariant conjugacy
+  invariance and compatible-uniformity/metric invariance on compact spaces.
 - `Metric.exists_dist_quarter_le_and_le_of_quasiUltrametric`: Frink's metrization lemma.
 - `MulAction.exists_wordLength_le_dist_ge_of_isExpansiveWith`, `MulAction.separationWordTime`,
   `MulAction.separationPremetric`: uniform finite-word-ball separation, minimal positive separation
   word-time $n(x, y)$, and separation premetric $\rho(x, y) = \alpha^{-n(x, y)}$.
-- `MulAction.exists_compatible_metricSpace_of_isExpansive`,
-  `MulAction.exists_compatible_metricSpace_le_sSup_of_isExpansive`,
-  `Homeomorph.exists_compatible_metricSpace_of_isExpansiveAction`,
-  `Homeomorph.exists_compatible_metricSpace_le_sSup_of_isExpansiveAction`: Meyerovitch–Tsukamoto
+- `MulAction.exists_compatible_metricSpace_of_isUniformExpansive`,
+  `MulAction.exists_compatible_metricSpace_le_sSup_of_isUniformExpansive`,
+  `Homeomorph.exists_compatible_metricSpace_of_isUniformExpansive`,
+  `Homeomorph.exists_compatible_metricSpace_le_sSup_of_isUniformExpansive`: Meyerovitch–Tsukamoto
   compatible hyperbolic metric theorem on compact metric spaces.
-- `Dynamics.fullShiftMulAction`, `Dynamics.continuousConstSMul_fullShift`,
-  `Dynamics.fullShiftMetricSpace`, `Dynamics.isExpansive_fullShift`,
-  `Dynamics.isExpansive_fullShift_fin_zpow_bool`,
-  `MulAction.not_isExpansive_of_forall_smul_eq_of_not_discreteTopology`,
-  `MulAction.not_isExpansive_of_forall_smul_eq_of_preconnectedSpace`,
-  `MulAction.not_isExpansive_trivial_unitInterval`,
-  `MulAction.isExpansive_of_forall_smul_eq_twoPoint`: shift and trivial-action witnesses.
+- `Dynamics.continuousConstSMul_arrowAction`, `Dynamics.isUniformExpansive_fullShift`,
+  `Dynamics.isUniformExpansive_fullShift_fin_zpow_bool`,
+  `Dynamics.isUniformExpansive_fullShift_fin_zpow_bool_of_metricSpace`,
+  `Dynamics.isUniformExpansive_compHom_toHomeomorphHom_fullShift_fin_zpow_bool`,
+  `MulAction.not_isUniformExpansive_of_forall_smul_eq_of_not_discreteTopology`,
+  `MulAction.not_isUniformExpansive_of_forall_smul_eq_of_preconnectedSpace`,
+  `MulAction.not_isUniformExpansive_trivial_unitInterval`,
+  `MulAction.isUniformExpansive_of_forall_smul_eq_twoPoint`,
+  `Homeomorph.not_isUniformExpansive_one_of_preconnectedSpace`,
+  `Homeomorph.not_isUniformExpansive_one_unitInterval`: shift and trivial-action witnesses.
+
+## References
+
+* Bingbing Liang, Enhui Shi, Zhiwen Xie, Hui Xu, *The nonexistence of expansive actions on
+  Suslinian continua by groups of subexponential growth*, arXiv:2104.06156 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
 
 open Filter Topology TopologicalSpace
+open scoped Uniformity
 
 /-! ### 1. Continuous Group Actions and `G →* (X ≃ₜ X)` Equivalence -/
 
@@ -72,58 +99,35 @@ theorem toHomeomorphHom_def (g : G) : toHomeomorphHom G X g = Homeomorph.smul g 
 @[simp, grind =] theorem toHomeomorphHom_symm_apply (g : G) (x : X) :
     (toHomeomorphHom G X g).symm x = g⁻¹ • x := rfl
 end ToHomeomorphHom
+
+/-- Pulling back a `ContinuousConstSMul` action along a monoid homomorphism `φ : G →* M` yields a
+`ContinuousConstSMul` action via `MulAction.compHom`. -/
+theorem continuousConstSMul_compHom {G M X : Type*} [Monoid G] [Monoid M] [TopologicalSpace X]
+    [MulAction M X] [ContinuousConstSMul M X] (φ : G →* M) :
+    @ContinuousConstSMul G X _ (MulAction.compHom X φ).toSMul :=
+  let _ : MulAction G X := MulAction.compHom X φ
+  ⟨fun g ↦ continuous_const_smul (φ g)⟩
 end MulAction
 
 namespace Homeomorph
 section MulActionBridge
 variable {G X : Type*} [Group G] [TopologicalSpace X]
 
-/-- The `MulAction G X` induced by `φ : G →* (X ≃ₜ X)`, acting by `g • x = φ g x`. -/
-@[instance_reducible]
-def mulActionOfHom (φ : G →* (X ≃ₜ X)) : MulAction G X where
-  smul g x := φ g x
-  one_smul x := by change (φ 1) x = x; rw [map_one, Homeomorph.one_apply]
-  mul_smul g h x := by change (φ (g * h)) x = (φ g) ((φ h) x); rw [map_mul, Homeomorph.mul_apply]
-
-theorem mulActionOfHom_smul (φ : G →* (X ≃ₜ X)) (g : G) (x : X) :
-    @SMul.smul G X (mulActionOfHom φ).toSMul g x = φ g x := rfl
-
-/-- Every group homomorphism `φ : G →* (X ≃ₜ X)` acts continuously on `X`. -/
-theorem continuousConstSMul_of_hom (φ : G →* (X ≃ₜ X)) :
-    @ContinuousConstSMul G X _ (mulActionOfHom φ).toSMul :=
-  let _ : MulAction G X := mulActionOfHom φ
-  ⟨fun g ↦ (φ g).continuous⟩
-
-@[simp] theorem toHomeomorphHom_mulActionOfHom (φ : G →* (X ≃ₜ X)) :
-    @MulAction.toHomeomorphHom G X _ _ (mulActionOfHom φ) (continuousConstSMul_of_hom φ) = φ := by
+@[simp] theorem toHomeomorphHom_compHom (φ : G →* (X ≃ₜ X)) :
+    @MulAction.toHomeomorphHom G X _ _ (MulAction.compHom X φ)
+      (MulAction.continuousConstSMul_compHom φ) = φ := by
   ext g x; rfl
 
-@[simp] theorem mulActionOfHom_toHomeomorphHom [MulAction G X] [ContinuousConstSMul G X] :
-    mulActionOfHom (MulAction.toHomeomorphHom G X) = ‹MulAction G X› := by ext g x; rfl
+@[simp] theorem compHom_toHomeomorphHom [MulAction G X] [ContinuousConstSMul G X] :
+    MulAction.compHom X (MulAction.toHomeomorphHom G X) = ‹MulAction G X› := by
+  ext g x; rfl
 end MulActionBridge
-
-section ZpowHom
-variable {X : Type*} [TopologicalSpace X]
-
-/-- Canonical group homomorphism `Multiplicative ℤ →* (X ≃ₜ X)` sending `g` to
-`f ^ Multiplicative.toAdd g`. -/
-def zpowHom (f : X ≃ₜ X) : Multiplicative ℤ →* (X ≃ₜ X) where
-  toFun g := f ^ Multiplicative.toAdd g
-  map_one' := by simp
-  map_mul' g h := by rw [toAdd_mul, zpow_add]
-
-theorem zpowHom_def (f : X ≃ₜ X) (g : Multiplicative ℤ) :
-    zpowHom f g = f ^ Multiplicative.toAdd g := rfl
-
-@[simp, grind =] theorem zpowHom_apply (f : X ≃ₜ X) (g : Multiplicative ℤ) :
-    zpowHom f g = f ^ Multiplicative.toAdd g := rfl
-end ZpowHom
 end Homeomorph
 
-/-! ### 2. Metric and Uniform Expansive Group Actions -/
+/-! ### 2. Metric Expansivity Constants, Uniform Expansivity, and Compact Invariance -/
 
 namespace MulAction
-section MetricExpansivity
+section MetricAndUniformExpansivity
 
 /-- Metric expansivity of an action of `G` on `X` with constant `c : ℝ`: `0 < c` and every pair of
 distinct points is separated strictly beyond `c` by some `g : G`. -/
@@ -152,19 +156,34 @@ theorem IsExpansiveWith.mono {G X : Type*} [PseudoMetricSpace X] [SMul G X] {c c
     IsExpansiveWith G (X := X) c' :=
   ⟨hc', fun _ _ hne ↦ let ⟨g, hg⟩ := h.2 hne; ⟨g, lt_of_le_of_lt hle hg⟩⟩
 
-/-- Metric expansivity of an action of `G` on `X`: existence of an expansivity constant `c > 0`. -/
-def IsExpansive (G X : Type*) [PseudoMetricSpace X] [SMul G X] : Prop :=
-  ∃ c : ℝ, IsExpansiveWith G (X := X) c
+/-- Uniform expansivity of an action of `G` on `X`: existence of an entourage `U ∈ 𝓤 X` separating
+orbits (matches `TauCeti.IsExpansiveAction`). -/
+def IsUniformExpansive (G X : Type*) [UniformSpace X] [SMul G X] : Prop :=
+  ∃ U ∈ 𝓤 X, ∀ x y : X, (∀ g : G, (g • x, g • y) ∈ U) → x = y
 
-theorem isExpansive_def (G X : Type*) [PseudoMetricSpace X] [SMul G X] :
-    IsExpansive G X = ∃ c : ℝ, IsExpansiveWith G (X := X) c := rfl
+theorem isUniformExpansive_def (G X : Type*) [UniformSpace X] [SMul G X] :
+    IsUniformExpansive G X =
+      (∃ U ∈ 𝓤 X, ∀ x y : X, (∀ g : G, (g • x, g • y) ∈ U) → x = y) := rfl
 
-@[simp, grind =] theorem isExpansive_iff {G X : Type*} [PseudoMetricSpace X] [SMul G X] :
-    IsExpansive G X ↔ ∃ c : ℝ, IsExpansiveWith G (X := X) c := Iff.rfl
+@[simp, grind =] theorem isUniformExpansive_iff {G X : Type*} [UniformSpace X] [SMul G X] :
+    IsUniformExpansive G X ↔
+      ∃ U ∈ 𝓤 X, ∀ x y : X, (∀ g : G, (g • x, g • y) ∈ U) → x = y := Iff.rfl
 
-/-- Non-strict separation characterization of `MulAction.IsExpansive`. -/
-theorem isExpansive_iff_exists_le {G X : Type*} [PseudoMetricSpace X] [SMul G X] :
-    IsExpansive G X ↔ ∃ c > 0, ∀ ⦃x y : X⦄, x ≠ y → ∃ g : G, c ≤ dist (g • x) (g • y) := by
+/-- On a pseudometric space, `MulAction.IsUniformExpansive G X` holds iff `G` acts expansively with
+some positive metric constant `c`. -/
+theorem isUniformExpansive_iff_exists_isExpansiveWith {G X : Type*} [PseudoMetricSpace X]
+    [SMul G X] :
+    IsUniformExpansive G X ↔ ∃ c : ℝ, IsExpansiveWith G (X := X) c := by
+  rw [isUniformExpansive_iff,
+    TauCeti.exists_separating_entourage_iff_exists_pos_dist (fun g : G ↦ (g • ·))]
+  exact exists_congr fun _ ↦ and_congr_right' Iff.rfl
+
+/-- Non-strict separation characterization of `MulAction.IsUniformExpansive` on a pseudometric
+space. -/
+theorem isUniformExpansive_iff_exists_le {G X : Type*} [PseudoMetricSpace X] [SMul G X] :
+    IsUniformExpansive G X ↔
+      ∃ c > 0, ∀ ⦃x y : X⦄, x ≠ y → ∃ g : G, c ≤ dist (g • x) (g • y) := by
+  rw [isUniformExpansive_iff_exists_isExpansiveWith]
   refine ⟨fun ⟨c, hc, hexp⟩ ↦ ⟨c, hc, fun _ _ hne ↦ let ⟨g, hg⟩ := hexp hne; ⟨g, hg.le⟩⟩,
     fun ⟨c, hc, hexp⟩ ↦ ⟨c / 2, half_pos hc, fun _ _ hne ↦ ?_⟩⟩
   obtain ⟨g, hg⟩ := hexp hne; exact ⟨g, lt_of_lt_of_le (half_lt_self hc) hg⟩
@@ -204,135 +223,47 @@ theorem isExpansiveWith_iff_lt_iSup_of_compactSpace {G X : Type*} [Nonempty G]
     IsExpansiveWith G (X := X) c ↔
       0 < c ∧ ∀ ⦃x y : X⦄, x ≠ y → c < ⨆ g : G, dist (g • x) (g • y) :=
   isExpansiveWith_iff_lt_iSup isCompact_univ.isBounded
-end MetricExpansivity
+end MetricAndUniformExpansivity
 end MulAction
 
 namespace Homeomorph
-section HomExpansivity
-variable {G X : Type*} [Group G] [PseudoMetricSpace X]
-
-/-- Metric expansivity with constant `c : ℝ` for `φ : G →* (X ≃ₜ X)`. -/
-def IsExpansiveActionWith (φ : G →* (X ≃ₜ X)) (c : ℝ) : Prop :=
-  0 < c ∧ ∀ ⦃x y : X⦄, x ≠ y → ∃ g : G, c < dist (φ g x) (φ g y)
-
-theorem isExpansiveActionWith_def (φ : G →* (X ≃ₜ X)) (c : ℝ) :
-    IsExpansiveActionWith φ c =
-      (0 < c ∧ ∀ ⦃x y : X⦄, x ≠ y → ∃ g : G, c < dist (φ g x) (φ g y)) := rfl
-
-@[simp, grind =] theorem isExpansiveActionWith_iff {φ : G →* (X ≃ₜ X)} {c : ℝ} :
-    IsExpansiveActionWith φ c ↔
-      0 < c ∧ ∀ ⦃x y : X⦄, x ≠ y → ∃ g : G, c < dist (φ g x) (φ g y) := Iff.rfl
-
-/-- Metric expansivity for a continuous group action `φ : G →* (X ≃ₜ X)`. -/
-def IsExpansiveAction (φ : G →* (X ≃ₜ X)) : Prop := ∃ c : ℝ, IsExpansiveActionWith φ c
-
-theorem isExpansiveAction_def (φ : G →* (X ≃ₜ X)) :
-    IsExpansiveAction φ = ∃ c : ℝ, IsExpansiveActionWith φ c := rfl
-
-@[simp, grind =] theorem isExpansiveAction_iff {φ : G →* (X ≃ₜ X)} :
-    IsExpansiveAction φ ↔ ∃ c : ℝ, IsExpansiveActionWith φ c := Iff.rfl
-
-/-- Equivalence between `MulAction.IsExpansiveWith` under `Homeomorph.mulActionOfHom φ` and
-`Homeomorph.IsExpansiveActionWith φ`. -/
-@[simp high] theorem isExpansiveWith_mulActionOfHom_iff (φ : G →* (X ≃ₜ X)) {c : ℝ} :
-    @MulAction.IsExpansiveWith G X _ (mulActionOfHom φ).toSMul c ↔ IsExpansiveActionWith φ c :=
-  Iff.rfl
-
-/-- Equivalence between `MulAction.IsExpansive` under `Homeomorph.mulActionOfHom φ` and
-`Homeomorph.IsExpansiveAction φ`. -/
-@[simp high] theorem isExpansive_mulActionOfHom_iff (φ : G →* (X ≃ₜ X)) :
-    @MulAction.IsExpansive G X _ (mulActionOfHom φ).toSMul ↔ IsExpansiveAction φ := Iff.rfl
-
-/-- Equivalence between `Homeomorph.IsExpansiveActionWith (MulAction.toHomeomorphHom G X)` and
-`MulAction.IsExpansiveWith`. -/
-@[simp high] theorem isExpansiveActionWith_toHomeomorphHom_iff [MulAction G X]
-    [ContinuousConstSMul G X] {c : ℝ} :
-    IsExpansiveActionWith (MulAction.toHomeomorphHom G X) c ↔
-      MulAction.IsExpansiveWith G (X := X) c := Iff.rfl
-
-/-- Equivalence between `Homeomorph.IsExpansiveAction (MulAction.toHomeomorphHom G X)` and
-`MulAction.IsExpansive`. -/
-@[simp high] theorem isExpansiveAction_toHomeomorphHom_iff [MulAction G X]
-    [ContinuousConstSMul G X] :
-    IsExpansiveAction (MulAction.toHomeomorphHom G X) ↔ MulAction.IsExpansive G X := Iff.rfl
-
-/-- Supremum (`sSup`) characterization of `Homeomorph.IsExpansiveActionWith` on compact spaces. -/
-theorem isExpansiveActionWith_iff_lt_sSup_of_compactSpace [CompactSpace X] (φ : G →* (X ≃ₜ X))
-    {c : ℝ} : IsExpansiveActionWith φ c ↔
-      0 < c ∧ ∀ ⦃x y : X⦄, x ≠ y → c < sSup (Set.range fun g : G ↦ dist (φ g x) (φ g y)) := by
-  let _ : MulAction G X := mulActionOfHom φ
-  exact MulAction.isExpansiveWith_iff_lt_sSup_of_compactSpace
-
-/-- Indexed supremum (`⨆`) characterization of `Homeomorph.IsExpansiveActionWith` on compact
-spaces. -/
-theorem isExpansiveActionWith_iff_lt_iSup_of_compactSpace [CompactSpace X] (φ : G →* (X ≃ₜ X))
-    {c : ℝ} : IsExpansiveActionWith φ c ↔
-      0 < c ∧ ∀ ⦃x y : X⦄, x ≠ y → c < ⨆ g : G, dist (φ g x) (φ g y) :=
-  isExpansiveActionWith_iff_lt_sSup_of_compactSpace φ
-end HomExpansivity
-
 section ZpowExpansivity
 variable {X : Type*} [PseudoMetricSpace X]
 
-/-- `Homeomorph.zpowHom f` is expansive with constant `c` iff `f` is two-sided expansive with `c`.
--/
-@[simp high] theorem isExpansiveActionWith_zpowHom_iff (f : X ≃ₜ X) {c : ℝ} :
-    IsExpansiveActionWith (zpowHom f) c ↔ Dynamics.IsTwoSidedExpansiveWith c f := by
-  rw [isExpansiveActionWith_iff, Dynamics.isTwoSidedExpansiveWith_iff_exists_gt]
+/-- The `Multiplicative ℤ`-action induced by `zpowersHom (X ≃ₜ X) f` is expansive with constant `c`
+iff `f` is two-sided expansive with constant `c`. -/
+@[simp high] theorem isExpansiveWith_compHom_zpowersHom_iff (f : X ≃ₜ X) {c : ℝ} :
+    @MulAction.IsExpansiveWith (Multiplicative ℤ) X _
+      (MulAction.compHom X (zpowersHom (X ≃ₜ X) f)).toSMul c ↔
+        Dynamics.IsTwoSidedExpansiveWith c f := by
+  let _ : MulAction (Multiplicative ℤ) X := MulAction.compHom X (zpowersHom (X ≃ₜ X) f)
+  rw [MulAction.isExpansiveWith_iff, Dynamics.isTwoSidedExpansiveWith_iff_exists_gt]
   refine and_congr_right' (forall₂_congr fun x y ↦ imp_congr_right fun _ ↦ ?_)
-  exact ⟨fun ⟨g, hg⟩ ↦ ⟨Multiplicative.toAdd g, by simpa only [zpowHom_apply] using hg⟩,
-    fun ⟨n, hn⟩ ↦ ⟨Multiplicative.ofAdd n, by simpa only [zpowHom_apply, toAdd_ofAdd] using hn⟩⟩
+  exact ⟨fun ⟨g, hg⟩ ↦ ⟨Multiplicative.toAdd g, by simpa [MulAction.compHom_smul_def] using hg⟩,
+    fun ⟨n, hn⟩ ↦ ⟨Multiplicative.ofAdd n, by simpa [MulAction.compHom_smul_def] using hn⟩⟩
 
-/-- `Homeomorph.zpowHom f` is expansive iff `f` is two-sided expansive. -/
-@[simp high] theorem isExpansiveAction_zpowHom_iff (f : X ≃ₜ X) :
-    IsExpansiveAction (zpowHom f) ↔ Dynamics.IsTwoSidedExpansive f :=
-  exists_congr fun _ ↦ isExpansiveActionWith_zpowHom_iff f
+/-- The `Multiplicative ℤ`-action induced by `zpowersHom (X ≃ₜ X) f` is uniformly expansive iff `f`
+is two-sided expansive. -/
+@[simp high] theorem isUniformExpansive_compHom_zpowersHom_iff (f : X ≃ₜ X) :
+    @MulAction.IsUniformExpansive (Multiplicative ℤ) X _
+      (MulAction.compHom X (zpowersHom (X ≃ₜ X) f)).toSMul ↔
+        Dynamics.IsTwoSidedExpansive f := by
+  let _ : MulAction (Multiplicative ℤ) X := MulAction.compHom X (zpowersHom (X ≃ₜ X) f)
+  rw [MulAction.isUniformExpansive_iff_exists_isExpansiveWith]
+  exact exists_congr fun _ ↦ isExpansiveWith_compHom_zpowersHom_iff f
 end ZpowExpansivity
 end Homeomorph
 
 namespace MulAction
-section UniformExpansivityAndInvariance
-
-/-- Uniform expansivity of an action of `G` on `X` with entourage `V ∈ uniformity X`. -/
-def IsUniformExpansiveWith (G : Type*) {X : Type*} [UniformSpace X] [SMul G X]
-    (V : Set (X × X)) : Prop :=
-  V ∈ uniformity X ∧ ∀ ⦃x y : X⦄, (∀ g : G, (g • x, g • y) ∈ V) → x = y
-
-theorem isUniformExpansiveWith_def (G : Type*) {X : Type*} [UniformSpace X] [SMul G X]
-    (V : Set (X × X)) : IsUniformExpansiveWith G (X := X) V =
-      (V ∈ uniformity X ∧ ∀ ⦃x y : X⦄, (∀ g : G, (g • x, g • y) ∈ V) → x = y) := rfl
-
-@[simp, grind =] theorem isUniformExpansiveWith_iff {G X : Type*} [UniformSpace X] [SMul G X]
-    {V : Set (X × X)} : IsUniformExpansiveWith G (X := X) V ↔
-      V ∈ uniformity X ∧ ∀ ⦃x y : X⦄, (∀ g : G, (g • x, g • y) ∈ V) → x = y := Iff.rfl
-
-/-- Uniform expansivity of an action of `G` on `X`: existence of an expansive entourage. -/
-def IsUniformExpansive (G X : Type*) [UniformSpace X] [SMul G X] : Prop :=
-  ∃ V : Set (X × X), IsUniformExpansiveWith G (X := X) V
-
-theorem isUniformExpansive_def (G X : Type*) [UniformSpace X] [SMul G X] :
-    IsUniformExpansive G X = ∃ V : Set (X × X), IsUniformExpansiveWith G (X := X) V := rfl
-
-@[simp, grind =] theorem isUniformExpansive_iff {G X : Type*} [UniformSpace X] [SMul G X] :
-    IsUniformExpansive G X ↔ ∃ V : Set (X × X), IsUniformExpansiveWith G (X := X) V := Iff.rfl
-
-/-- Metric expansivity on a pseudometric space is equivalent to uniform expansivity. -/
-theorem isExpansive_iff_isUniformExpansive {G X : Type*} [PseudoMetricSpace X] [SMul G X] :
-    IsExpansive G X ↔ IsUniformExpansive G X := by
-  refine ⟨fun ⟨c, hc⟩ ↦ ?_, fun ⟨V, hV, hexp⟩ ↦ ?_⟩
-  · obtain ⟨hc_pos, hforall⟩ := isExpansiveWith_iff_forall_le.mp hc
-    exact ⟨{p : X × X | dist p.1 p.2 ≤ c},
-      Metric.mem_uniformity_dist.mpr ⟨c, hc_pos, fun {_ _} hlt ↦ hlt.le⟩, fun _ _ hxy ↦ hforall hxy⟩
-  · obtain ⟨ε, hε, hsub⟩ := Metric.mem_uniformity_dist.mp hV
-    exact ⟨ε / 2, isExpansiveWith_iff_forall_le.mpr ⟨half_pos hε,
-      fun _ _ hle ↦ hexp fun g ↦ hsub (lt_of_le_of_lt (hle g) (half_lt_self hε))⟩⟩
+section UniformInvariance
 
 private lemma isUniformExpansive_of_uniformEquiv_right {G X Y : Type*}
     [UniformSpace X] [UniformSpace Y] [SMul G X] [SMul G Y] {e : X ≃ᵤ Y}
     (hequiv : ∀ (g : G) (x : X), e (g • x) = g • e x) (hY : IsUniformExpansive G Y) :
     IsUniformExpansive G X := by
   obtain ⟨W, hW, hexp⟩ := hY
-  refine ⟨Prod.map e e ⁻¹' W, e.uniformContinuous hW, fun x y hxy ↦ e.injective (hexp fun g ↦ ?_)⟩
+  refine ⟨Prod.map e e ⁻¹' W, e.uniformContinuous hW,
+    fun x y hxy ↦ e.injective (hexp _ _ fun g ↦ ?_)⟩
   have hg := hxy g; simp only [Set.mem_preimage, Prod.map_apply] at hg
   rwa [hequiv g x, hequiv g y] at hg
 
@@ -345,17 +276,16 @@ theorem isUniformExpansive_iff_of_uniformEquiv {G X Y : Type*}
     isUniformExpansive_of_uniformEquiv_right hequiv⟩
   rw [e.apply_symm_apply, hequiv, e.apply_symm_apply]
 
-/-- On compact pseudometric spaces, metric expansivity is invariant under `G`-equivariant
+/-- On compact uniform spaces, `MulAction.IsUniformExpansive` is invariant under `G`-equivariant
 homeomorphisms. -/
-theorem isExpansive_iff_of_homeomorph_compactSpace {G X Y : Type*}
-    [PseudoMetricSpace X] [CompactSpace X] [PseudoMetricSpace Y] [CompactSpace Y]
+theorem isUniformExpansive_iff_of_homeomorph_compactSpace {G X Y : Type*}
+    [UniformSpace X] [CompactSpace X] [UniformSpace Y] [CompactSpace Y]
     [SMul G X] [SMul G Y] (h : X ≃ₜ Y) (hequiv : ∀ (g : G) (x : X), h (g • x) = g • h x) :
-    IsExpansive G X ↔ IsExpansive G Y := by
+    IsUniformExpansive G X ↔ IsUniformExpansive G Y := by
   let uEquiv : X ≃ᵤ Y :=
     { toEquiv := h.toEquiv
       uniformContinuous_toFun := CompactSpace.uniformContinuous_of_continuous h.continuous
       uniformContinuous_invFun := CompactSpace.uniformContinuous_of_continuous h.symm.continuous }
-  rw [isExpansive_iff_isUniformExpansive, isExpansive_iff_isUniformExpansive]
   exact isUniformExpansive_iff_of_uniformEquiv uEquiv hequiv
 
 private lemma isUniformExpansive_of_uniformSpace_eq_topologicalSpace {G X : Type*} [SMul G X]
@@ -370,28 +300,33 @@ private lemma isUniformExpansive_of_uniformSpace_eq_topologicalSpace {G X : Type
     @CompactSpace.uniformContinuous_of_continuous X X u₂ u₁ hcomp id hcont₂₁
   exact ⟨V, huc₂₁ hV, hexp⟩
 
-/-- Compatible-pseudometric invariance of `MulAction.IsExpansive` on compact spaces. -/
-theorem isExpansive_iff_of_pseudoMetricSpace_eq_topologicalSpace {G X : Type*} [SMul G X]
+/-- Compatible-uniformity invariance of `MulAction.IsUniformExpansive` on compact spaces. -/
+theorem isUniformExpansive_iff_of_uniformSpace_eq_topologicalSpace {G X : Type*} [SMul G X]
+    (u₁ u₂ : UniformSpace X) (htop : u₁.toTopologicalSpace = u₂.toTopologicalSpace)
+    (hcomp : @CompactSpace X u₁.toTopologicalSpace) :
+    @IsUniformExpansive G X u₁ _ ↔ @IsUniformExpansive G X u₂ _ :=
+  ⟨isUniformExpansive_of_uniformSpace_eq_topologicalSpace u₁ u₂ htop (htop ▸ hcomp),
+    isUniformExpansive_of_uniformSpace_eq_topologicalSpace u₂ u₁ htop.symm hcomp⟩
+
+/-- Compatible-pseudometric invariance of `MulAction.IsUniformExpansive` on compact spaces. -/
+theorem isUniformExpansive_iff_of_pseudoMetricSpace_eq_topologicalSpace {G X : Type*} [SMul G X]
     (m₁ m₂ : PseudoMetricSpace X)
     (htop : m₁.toUniformSpace.toTopologicalSpace = m₂.toUniformSpace.toTopologicalSpace)
     (hcomp : @CompactSpace X m₁.toUniformSpace.toTopologicalSpace) :
-    @IsExpansive G X m₁ _ ↔ @IsExpansive G X m₂ _ := by
-  rw [@isExpansive_iff_isUniformExpansive G X m₁ _, @isExpansive_iff_isUniformExpansive G X m₂ _]
-  exact ⟨isUniformExpansive_of_uniformSpace_eq_topologicalSpace m₁.toUniformSpace
-      m₂.toUniformSpace htop (htop ▸ hcomp),
-    isUniformExpansive_of_uniformSpace_eq_topologicalSpace m₂.toUniformSpace
-      m₁.toUniformSpace htop.symm hcomp⟩
+    @IsUniformExpansive G X m₁.toUniformSpace _ ↔ @IsUniformExpansive G X m₂.toUniformSpace _ :=
+  isUniformExpansive_iff_of_uniformSpace_eq_topologicalSpace m₁.toUniformSpace
+    m₂.toUniformSpace htop hcomp
 
 /-- Compatible-metric invariance: if `m₁ m₂ : MetricSpace X` induce the same compact topology on
-`X`, then `MulAction.IsExpansive G X` holds for `m₁` if and only if it holds for `m₂`. -/
-theorem isExpansive_iff_of_metricSpace_eq_topologicalSpace {G X : Type*} [SMul G X]
+`X`, then `MulAction.IsUniformExpansive G X` holds for `m₁` iff it holds for `m₂`. -/
+theorem isUniformExpansive_iff_of_metricSpace_eq_topologicalSpace {G X : Type*} [SMul G X]
     (m₁ m₂ : MetricSpace X)
     (htop : m₁.toUniformSpace.toTopologicalSpace = m₂.toUniformSpace.toTopologicalSpace)
     (hcomp : @CompactSpace X m₁.toUniformSpace.toTopologicalSpace) :
-    @IsExpansive G X m₁.toPseudoMetricSpace _ ↔ @IsExpansive G X m₂.toPseudoMetricSpace _ :=
-  isExpansive_iff_of_pseudoMetricSpace_eq_topologicalSpace m₁.toPseudoMetricSpace
-    m₂.toPseudoMetricSpace htop hcomp
-end UniformExpansivityAndInvariance
+    @IsUniformExpansive G X m₁.toUniformSpace _ ↔ @IsUniformExpansive G X m₂.toUniformSpace _ :=
+  isUniformExpansive_iff_of_uniformSpace_eq_topologicalSpace m₁.toUniformSpace
+    m₂.toUniformSpace htop hcomp
+end UniformInvariance
 end MulAction
 
 /-! ### 3. Frink's Metrization Lemma and Meyerovitch–Tsukamoto's Compatible Hyperbolic Metric -/
@@ -773,14 +708,14 @@ theorem isTopologicalBasis_separationPremetric {S : Finset G}
     by simpa only [Set.mem_ofPred_eq, separationPremetric_self] using hr, hsub⟩
 
 /-- **Meyerovitch–Tsukamoto Compatible Hyperbolic Metric Theorem** (`MulAction` form). -/
-theorem exists_compatible_metricSpace_of_isExpansive {S : Finset G}
-    (hS : Subgroup.closure (S : Set G) = ⊤) (hexp : IsExpansive G X) :
+theorem exists_compatible_metricSpace_of_isUniformExpansive {S : Finset G}
+    (hS : Subgroup.closure (S : Set G) = ⊤) (hexp : IsUniformExpansive G X) :
     ∃ (α : ℝ) (mD : MetricSpace X), 1 < α ∧
       mD.toUniformSpace.toTopologicalSpace = m₀.toUniformSpace.toTopologicalSpace ∧
       ∀ ⦃n : ℕ⦄, 0 < n → ∀ ⦃x y : X⦄, α ^ (-(n : ℤ)) ≤ @dist X mD.toDist x y →
         ∃ g : G, Group.wordLength (S : Set G) g ≤ n ∧
           1 / (4 * α) ≤ @dist X mD.toDist (g • x) (g • y) := by
-  obtain ⟨c, hexpc⟩ := hexp
+  obtain ⟨c, hexpc⟩ := isUniformExpansive_iff_exists_isExpansiveWith.mp hexp
   obtain ⟨l, hl_pos, hl⟩ :=
     exists_wordLength_le_dist_ge_of_isExpansiveWith hS hexpc (half_pos hexpc.1)
   have hl_cast : (0 : ℝ) < l := Nat.cast_pos.mpr hl_pos
@@ -833,14 +768,14 @@ theorem exists_compatible_metricSpace_of_isExpansive {S : Finset G}
     (Metric.chainInfDist_triangle hnonneg) hD_open hD_eq, hα, rfl, hD_exp⟩
 
 /-- Finite-ball maximum (`sSup`) version of Meyerovitch–Tsukamoto's theorem (`MulAction` form). -/
-theorem exists_compatible_metricSpace_le_sSup_of_isExpansive {S : Finset G}
-    (hS : Subgroup.closure (S : Set G) = ⊤) (hexp : IsExpansive G X) :
+theorem exists_compatible_metricSpace_le_sSup_of_isUniformExpansive {S : Finset G}
+    (hS : Subgroup.closure (S : Set G) = ⊤) (hexp : IsUniformExpansive G X) :
     ∃ (α : ℝ) (mD : MetricSpace X), 1 < α ∧
       mD.toUniformSpace.toTopologicalSpace = m₀.toUniformSpace.toTopologicalSpace ∧
       ∀ ⦃n : ℕ⦄, 0 < n → ∀ ⦃x y : X⦄, α ^ (-(n : ℤ)) ≤ @dist X mD.toDist x y →
         1 / (4 * α) ≤ sSup ((fun g : G ↦ @dist X mD.toDist (g • x) (g • y)) ''
           {g : G | Group.wordLength (S : Set G) g ≤ n}) := by
-  obtain ⟨α, mD, hα, htop, hsep⟩ := exists_compatible_metricSpace_of_isExpansive hS hexp
+  obtain ⟨α, mD, hα, htop, hsep⟩ := exists_compatible_metricSpace_of_isUniformExpansive hS hexp
   refine ⟨α, mD, hα, htop, fun n hn x y hxy ↦ ?_⟩
   obtain ⟨g, hg_len, hg_dist⟩ := hsep hn hxy
   have hfin := Group.finite_setOf_wordLength_le hS S.finite_toSet n
@@ -852,29 +787,31 @@ namespace Homeomorph
 section MeyerovitchTsukamotoHom
 variable {G X : Type*} [Group G] [m₀ : MetricSpace X] [CompactSpace X]
 
-/-- **Meyerovitch–Tsukamoto Compatible Hyperbolic Metric Theorem** (`Homeomorph.IsExpansiveAction`
-form). -/
-theorem exists_compatible_metricSpace_of_isExpansiveAction {S : Finset G}
-    (hS : Subgroup.closure (S : Set G) = ⊤) {φ : G →* (X ≃ₜ X)} (hexp : IsExpansiveAction φ) :
+/-- **Meyerovitch–Tsukamoto Compatible Hyperbolic Metric Theorem** (`G →* (X ≃ₜ X)` form via
+`MulAction.compHom`). -/
+theorem exists_compatible_metricSpace_of_isUniformExpansive {S : Finset G}
+    (hS : Subgroup.closure (S : Set G) = ⊤) {φ : G →* (X ≃ₜ X)}
+    (hexp : @MulAction.IsUniformExpansive G X _ (MulAction.compHom X φ).toSMul) :
     ∃ (α : ℝ) (mD : MetricSpace X), 1 < α ∧
       mD.toUniformSpace.toTopologicalSpace = m₀.toUniformSpace.toTopologicalSpace ∧
       ∀ ⦃n : ℕ⦄, 0 < n → ∀ ⦃x y : X⦄, α ^ (-(n : ℤ)) ≤ @dist X mD.toDist x y →
         ∃ g : G, Group.wordLength (S : Set G) g ≤ n ∧
           1 / (4 * α) ≤ @dist X mD.toDist (φ g x) (φ g y) :=
-  @MulAction.exists_compatible_metricSpace_of_isExpansive G X _ m₀ _ (mulActionOfHom φ)
-    (continuousConstSMul_of_hom φ) S hS ((isExpansive_mulActionOfHom_iff φ).mpr hexp)
+  @MulAction.exists_compatible_metricSpace_of_isUniformExpansive G X _ m₀ _
+    (MulAction.compHom X φ) (MulAction.continuousConstSMul_compHom φ) S hS hexp
 
 /-- Finite-ball maximum (`sSup`) version of Meyerovitch–Tsukamoto's theorem for
-`Homeomorph.IsExpansiveAction φ`. -/
-theorem exists_compatible_metricSpace_le_sSup_of_isExpansiveAction {S : Finset G}
-    (hS : Subgroup.closure (S : Set G) = ⊤) {φ : G →* (X ≃ₜ X)} (hexp : IsExpansiveAction φ) :
+`φ : G →* (X ≃ₜ X)`. -/
+theorem exists_compatible_metricSpace_le_sSup_of_isUniformExpansive {S : Finset G}
+    (hS : Subgroup.closure (S : Set G) = ⊤) {φ : G →* (X ≃ₜ X)}
+    (hexp : @MulAction.IsUniformExpansive G X _ (MulAction.compHom X φ).toSMul) :
     ∃ (α : ℝ) (mD : MetricSpace X), 1 < α ∧
       mD.toUniformSpace.toTopologicalSpace = m₀.toUniformSpace.toTopologicalSpace ∧
       ∀ ⦃n : ℕ⦄, 0 < n → ∀ ⦃x y : X⦄, α ^ (-(n : ℤ)) ≤ @dist X mD.toDist x y →
         1 / (4 * α) ≤ sSup ((fun g : G ↦ @dist X mD.toDist (φ g x) (φ g y)) ''
           {g : G | Group.wordLength (S : Set G) g ≤ n}) :=
-  @MulAction.exists_compatible_metricSpace_le_sSup_of_isExpansive G X _ m₀ _ (mulActionOfHom φ)
-    (continuousConstSMul_of_hom φ) S hS ((isExpansive_mulActionOfHom_iff φ).mpr hexp)
+  @MulAction.exists_compatible_metricSpace_le_sSup_of_isUniformExpansive G X _ m₀ _
+    (MulAction.compHom X φ) (MulAction.continuousConstSMul_compHom φ) S hS hexp
 end MeyerovitchTsukamotoHom
 end Homeomorph
 
@@ -883,146 +820,56 @@ end Homeomorph
 namespace Dynamics
 section GroupFullShift
 
-/-- The right-translation shift action of `G` on `G → A`, given by `(g • u) h = u (h * g)`. -/
-@[instance_reducible]
-def fullShiftMulAction (G A : Type*) [Group G] : MulAction G (G → A) where
-  smul g u h := u (h * g)
-  one_smul u := funext fun h ↦ congrArg u (mul_one h)
-  mul_smul g₁ g₂ u := funext fun h ↦ congrArg u (mul_assoc h g₁ g₂).symm
+/-- For the product topology on `I → A`, Mathlib's Bernoulli shift `arrowAction` acts
+continuously. -/
+theorem continuousConstSMul_arrowAction (G I A : Type*) [Group G] [MulAction G I]
+    [TopologicalSpace A] :
+    @ContinuousConstSMul G (I → A) _ (arrowAction (G := G) (A := I) (B := A)).toSMul :=
+  let _ : MulAction G (I → A) := arrowAction
+  ⟨fun g ↦ continuous_pi fun i ↦ continuous_apply (g⁻¹ • i)⟩
 
-theorem fullShiftMulAction_smul {G A : Type*} [Group G] (g : G) (u : G → A) (h : G) :
-    @SMul.smul G (G → A) (fullShiftMulAction G A).toSMul g u h = u (h * g) := rfl
+/-- Over any group `G` and discrete uniform alphabet `A`, the full symbolic shift action
+`arrowAction` of `G` on `G → A` is uniformly expansive. -/
+theorem isUniformExpansive_fullShift (G A : Type*) [Group G]
+    [UniformSpace A] [DiscreteUniformity A] :
+    @MulAction.IsUniformExpansive G (G → A) _ (arrowAction (G := G) (A := G) (B := A)).toSMul := by
+  let _ : MulAction G (G → A) := arrowAction
+  refine ⟨{p : (G → A) × (G → A) | ∀ i ∈ ({1} : Set G), p.1 i = p.2 i},
+    Pi.hasBasis_uniformity_of_discreteUniformity.mem_of_mem (Set.finite_singleton 1),
+    fun u v huv ↦ funext fun g ↦ ?_⟩
+  have h : u ((g⁻¹)⁻¹ * 1) = v ((g⁻¹)⁻¹ * 1) := huv g⁻¹ 1 rfl
+  simpa only [inv_inv, mul_one] using h
 
-/-- For the product topology on `G → A`, `Dynamics.fullShiftMulAction G A` acts continuously. -/
-theorem continuousConstSMul_fullShift (G A : Type*) [Group G] [TopologicalSpace A] :
-    @ContinuousConstSMul G (G → A) _ (fullShiftMulAction G A).toSMul :=
-  let _ : MulAction G (G → A) := fullShiftMulAction G A
-  ⟨fun g ↦ continuous_pi fun h ↦ continuous_apply (h * g)⟩
+/-- Multiparameter positive witness: for every `d : ℕ`, the $\mathbb{Z}^d$-shift action
+(`arrowAction`) of `Fin d → Multiplicative ℤ` on `(Fin d → Multiplicative ℤ) → Bool` is uniformly
+expansive. -/
+theorem isUniformExpansive_fullShift_fin_zpow_bool (d : ℕ) :
+    @MulAction.IsUniformExpansive (Fin d → Multiplicative ℤ)
+      ((Fin d → Multiplicative ℤ) → Bool) _ arrowAction.toSMul :=
+  let _ : DiscreteUniformity Bool := ⟨rfl⟩
+  isUniformExpansive_fullShift (Fin d → Multiplicative ℤ) Bool
 
-/-- Bundled group homomorphism `G →* ((G → A) ≃ₜ (G → A))` of the full symbolic shift action. -/
-def fullShiftHomeomorphHom (G A : Type*) [Group G] [TopologicalSpace A] :
-    G →* ((G → A) ≃ₜ (G → A)) :=
-  @MulAction.toHomeomorphHom G (G → A) _ _ (fullShiftMulAction G A)
-    (continuousConstSMul_fullShift G A)
-
-@[simp, grind =] theorem fullShiftHomeomorphHom_apply {G A : Type*} [Group G] [TopologicalSpace A]
-    (g : G) (u : G → A) (h : G) : fullShiftHomeomorphHom G A g u h = u (h * g) := rfl
-
-/-- Selected injection `G → ℕ` witnessing countability of `G`. -/
-noncomputable def countableNatInj (G : Type*) [Countable G] : G → ℕ :=
-  Classical.choose (exists_injective_nat G)
-
-theorem countableNatInj_injective (G : Type*) [Countable G] :
-    Function.Injective (countableNatInj G) := Classical.choose_spec (exists_injective_nat G)
-
-/-- Canonical coordinate extension `(G → A) → (ℕ → A)` along `Dynamics.countableNatInj G`. -/
-noncomputable def fullShiftToPiNat (G A : Type*) [Countable G] [Nonempty A] (u : G → A) :
-    ℕ → A := fun n ↦ by
-  classical
-  exact if h : ∃ g : G, countableNatInj G g = n then u (Classical.choose h)
-    else Classical.arbitrary A
-
-theorem fullShiftToPiNat_apply_inj {G A : Type*} [Countable G] [Nonempty A] (u : G → A) (g : G) :
-    fullShiftToPiNat G A u (countableNatInj G g) = u g := by
-  classical
-  have hex : ∃ g' : G, countableNatInj G g' = countableNatInj G g := ⟨g, rfl⟩
-  dsimp only [fullShiftToPiNat]
-  rw [dite_eq_left hex, countableNatInj_injective G (Classical.choose_spec hex)]
-
-theorem isEmbedding_fullShiftToPiNat (G A : Type*) [Countable G] [Nonempty A]
-    [TopologicalSpace A] [DiscreteTopology A] : Topology.IsEmbedding (fullShiftToPiNat G A) := by
-  classical
-  have hcont : Continuous (fullShiftToPiNat G A) := continuous_pi fun n ↦ by
-    dsimp only [fullShiftToPiNat]
-    by_cases h : ∃ g : G, countableNatInj G g = n
-    · simp_rw [dite_eq_left h]; exact continuous_apply (Classical.choose h)
-    · simp_rw [dite_eq_right h]; exact continuous_const
-  have hinj : Function.Injective (fullShiftToPiNat G A) := fun u v huv ↦ funext fun g ↦ by
-    have hval := congrFun huv (countableNatInj G g)
-    rwa [fullShiftToPiNat_apply_inj, fullShiftToPiNat_apply_inj] at hval
-  refine ⟨Topology.isInducing_iff_nhds.mpr fun u ↦
-    le_antisymm (tendsto_iff_comap.mp hcont.continuousAt) ?_, hinj⟩
-  refine le_trans ?_ (le_of_eq (nhds_pi (a := u)).symm); rw [Filter.pi]
-  refine le_iInf fun g ↦ ?_
-  rw [nhds_discrete A, Filter.comap_pure]
-  have hmem : ((fun w : ℕ → A ↦ w (countableNatInj G g)) ⁻¹' {u g}) ∈
-      𝓝 (fullShiftToPiNat G A u) :=
-    ((isOpen_discrete _).preimage (continuous_apply (countableNatInj G g))).mem_nhds
-      (fullShiftToPiNat_apply_inj u g)
-  refine Filter.le_principal_iff.mpr
-    (Filter.mem_of_superset (Filter.mem_comap.mpr ⟨_, hmem, Set.Subset.rfl⟩) fun v hv ↦ ?_)
-  simp only [Set.mem_preimage, Set.mem_singleton_iff, fullShiftToPiNat_apply_inj] at hv
-  exact Set.mem_singleton_iff.mpr hv
-
-/-- Compatible combinatorial `MetricSpace` on `G → A` for countable `G` and nonempty discrete `A`,
-with underlying topology definitionally equal to `Pi.topologicalSpace`. -/
-@[instance_reducible]
-noncomputable def fullShiftMetricSpace (G A : Type*) [Countable G] [Nonempty A]
-    [TopologicalSpace A] [DiscreteTopology A] : MetricSpace (G → A) :=
-  let _ : MetricSpace (ℕ → A) := oneSidedShiftMetricSpace A
-  (isEmbedding_fullShiftToPiNat G A).comapMetricSpace (fullShiftToPiNat G A)
-
-section CountableFullShiftExpansive
-variable (G A : Type*) [Group G] [Countable G] [Nonempty A]
-  [TopologicalSpace A] [DiscreteTopology A]
-attribute [local instance] fullShiftMulAction fullShiftMetricSpace
-
-/-- Over any countable group `G` and nonempty discrete alphabet `A`, the full symbolic shift action
-`G ↷ (G → A)` is metrically expansive with respect to `Dynamics.fullShiftMetricSpace G A`. -/
-theorem isExpansive_fullShift : MulAction.IsExpansive G (G → A) := by
-  let N₀ : ℕ := countableNatInj G 1
-  refine ⟨(1 / 2 : ℝ) ^ (N₀ + 1), by positivity, fun u v huv ↦ ?_⟩
-  obtain ⟨g, hg⟩ : ∃ g : G, u g ≠ v g := by by_contra! hall; exact huv (funext hall)
-  refine ⟨g, ?_⟩
-  let _ : MetricSpace (ℕ → A) := oneSidedShiftMetricSpace A
-  let Φ := fullShiftToPiNat G A
-  have hΦ_ne_at : Φ (g • u) N₀ ≠ Φ (g • v) N₀ := by
-    dsimp only [Φ, N₀]; rw [fullShiftToPiNat_apply_inj, fullShiftToPiNat_apply_inj]
-    intro h1; change u (1 * g) = v (1 * g) at h1; rw [one_mul] at h1; exact hg h1
-  have hΦ_ne : Φ (g • u) ≠ Φ (g • v) := fun heq ↦ hΦ_ne_at (congrFun heq N₀)
-  have hfd_le : PiNat.firstDiff (Φ (g • u)) (Φ (g • v)) ≤ N₀ := by
-    by_contra! hlt; exact hΦ_ne_at (PiNat.apply_eq_of_lt_firstDiff hlt)
-  have hdist_eq : dist (g • u) (g • v) = (1 / 2 : ℝ) ^ PiNat.firstDiff (Φ (g • u)) (Φ (g • v)) :=
-    PiNat.dist_eq_of_ne hΦ_ne
-  rw [hdist_eq]
-  exact pow_lt_pow_right_of_lt_one₀ (by norm_num) (by norm_num) (Nat.lt_succ_of_le hfd_le)
-end CountableFullShiftExpansive
-
-section MultiparameterBoolShift
-/-- Compatible combinatorial `MetricSpace` on `(Fin d → Multiplicative ℤ) → A` over a nonempty
-discrete alphabet `A`, specializing `Dynamics.fullShiftMetricSpace`. -/
-@[instance_reducible]
-noncomputable def finZpowFullShiftMetricSpace (d : ℕ) (A : Type*) [Nonempty A]
-    [TopologicalSpace A] [DiscreteTopology A] : MetricSpace ((Fin d → Multiplicative ℤ) → A) :=
-  let _ : Countable (Multiplicative ℤ) := Countable.of_equiv ℤ Multiplicative.ofAdd
-  fullShiftMetricSpace (Fin d → Multiplicative ℤ) A
-
-attribute [local instance] fullShiftMulAction finZpowFullShiftMetricSpace
-
-/-- Multiparameter positive witness: for every `d : ℕ`, the $\mathbb{Z}^d$-shift action of
-`Fin d → Multiplicative ℤ` on `(Fin d → Multiplicative ℤ) → Bool` is expansive. -/
-theorem isExpansive_fullShift_fin_zpow_bool (d : ℕ) :
-    MulAction.IsExpansive (Fin d → Multiplicative ℤ) ((Fin d → Multiplicative ℤ) → Bool) :=
-  let _ : Countable (Multiplicative ℤ) := Countable.of_equiv ℤ Multiplicative.ofAdd
-  isExpansive_fullShift (Fin d → Multiplicative ℤ) Bool
-
-/-- Compatible-metric multiparameter positive witness on `(Fin d → Multiplicative ℤ) → Bool`. -/
-theorem isExpansive_fullShift_fin_zpow_bool_of_metricSpace (d : ℕ)
+/-- Compatible-metric multiparameter positive witness on `(Fin d → Multiplicative ℤ) → Bool`: every
+metric inducing the product topology makes the full $\mathbb{Z}^d$-shift expansive. -/
+theorem isUniformExpansive_fullShift_fin_zpow_bool_of_metricSpace (d : ℕ)
     (m : MetricSpace ((Fin d → Multiplicative ℤ) → Bool))
     (hm : m.toUniformSpace.toTopologicalSpace = Pi.topologicalSpace) :
-    @MulAction.IsExpansive (Fin d → Multiplicative ℤ) ((Fin d → Multiplicative ℤ) → Bool)
-      m.toPseudoMetricSpace (fullShiftMulAction (Fin d → Multiplicative ℤ) Bool).toSMul :=
-  (@MulAction.isExpansive_iff_of_metricSpace_eq_topologicalSpace
+    @MulAction.IsUniformExpansive (Fin d → Multiplicative ℤ)
+      ((Fin d → Multiplicative ℤ) → Bool) m.toUniformSpace arrowAction.toSMul :=
+  (@MulAction.isUniformExpansive_iff_of_uniformSpace_eq_topologicalSpace
     (Fin d → Multiplicative ℤ) ((Fin d → Multiplicative ℤ) → Bool)
-    (fullShiftMulAction (Fin d → Multiplicative ℤ) Bool).toSMul
-    (finZpowFullShiftMetricSpace d Bool) m hm.symm Pi.compactSpace).mp
-    (isExpansive_fullShift_fin_zpow_bool d)
+    arrowAction.toSMul (Pi.uniformSpace _) m.toUniformSpace hm.symm Pi.compactSpace).mp
+    (isUniformExpansive_fullShift_fin_zpow_bool d)
 
 /-- Homomorphism-form multiparameter positive witness on `(Fin d → Multiplicative ℤ) → Bool`. -/
-theorem isExpansiveAction_fullShiftHomeomorphHom_fin_zpow_bool (d : ℕ) :
-    Homeomorph.IsExpansiveAction (fullShiftHomeomorphHom (Fin d → Multiplicative ℤ) Bool) :=
-  isExpansive_fullShift_fin_zpow_bool d
-end MultiparameterBoolShift
+theorem isUniformExpansive_compHom_toHomeomorphHom_fullShift_fin_zpow_bool (d : ℕ) :
+    letI : MulAction (Fin d → Multiplicative ℤ) ((Fin d → Multiplicative ℤ) → Bool) := arrowAction
+    letI : ContinuousConstSMul (Fin d → Multiplicative ℤ) ((Fin d → Multiplicative ℤ) → Bool) :=
+      continuousConstSMul_arrowAction _ _ _
+    @MulAction.IsUniformExpansive (Fin d → Multiplicative ℤ) ((Fin d → Multiplicative ℤ) → Bool) _
+      (MulAction.compHom _ (MulAction.toHomeomorphHom
+        (Fin d → Multiplicative ℤ) ((Fin d → Multiplicative ℤ) → Bool))).toSMul :=
+  isUniformExpansive_fullShift_fin_zpow_bool d
 end GroupFullShift
 end Dynamics
 
@@ -1031,45 +878,46 @@ end Dynamics
 namespace MulAction
 section TrivialActionWitnesses
 
-/-- Negative witness on non-discrete spaces: no trivial action is expansive. -/
-theorem not_isExpansive_of_forall_smul_eq_of_not_discreteTopology {G X : Type*}
-    [PseudoMetricSpace X] [SMul G X] (hndisc : ¬ DiscreteTopology X)
-    (htriv : ∀ (g : G) (x : X), g • x = x) : ¬ IsExpansive G X := by
-  rintro ⟨c, hc, hexp⟩
-  refine hndisc (discreteTopology_iff_isOpen_singleton.mpr fun x ↦ ?_)
-  have hball : Metric.ball x c = {x} := Set.ext fun y ↦ by
-    rw [Metric.mem_ball, Set.mem_singleton_iff]
-    refine ⟨fun hlt ↦ by_contra fun hyx ↦ ?_, fun hyx ↦ hyx ▸ by simpa only [dist_self] using hc⟩
-    obtain ⟨g, hg⟩ := hexp hyx; rw [htriv g y, htriv g x] at hg; exact hlt.not_ge hg.le
-  exact hball ▸ Metric.isOpen_ball
+/-- Negative witness on non-discrete uniform spaces: no trivial action is expansive. -/
+theorem not_isUniformExpansive_of_forall_smul_eq_of_not_discreteTopology {G X : Type*}
+    [UniformSpace X] [SMul G X] (hndisc : ¬ DiscreteTopology X)
+    (htriv : ∀ (g : G) (x : X), g • x = x) : ¬ IsUniformExpansive G X := by
+  intro hexp
+  obtain ⟨U, hU, hsep⟩ := isUniformExpansive_iff.mp hexp
+  have hsub : U ⊆ SetRel.id := fun ⟨x, y⟩ hxy ↦ hsep x y fun g ↦ by
+    rwa [htriv g x, htriv g y]
+  have _ : DiscreteUniformity X :=
+    discreteUniformity_iff_setRelId_mem_uniformity.mpr (Filter.mem_of_superset hU hsub)
+  exact hndisc inferInstance
 
-/-- Negative witness on nontrivial preconnected spaces: no trivial action is expansive. -/
-theorem not_isExpansive_of_forall_smul_eq_of_preconnectedSpace {G X : Type*}
-    [PseudoMetricSpace X] [PreconnectedSpace X] [Nontrivial X] [SMul G X]
-    (htriv : ∀ (g : G) (x : X), g • x = x) : ¬ IsExpansive G X := by
-  refine not_isExpansive_of_forall_smul_eq_of_not_discreteTopology (fun hdisc ↦ ?_) htriv
+/-- Negative witness on nontrivial preconnected uniform spaces: no trivial action is expansive. -/
+theorem not_isUniformExpansive_of_forall_smul_eq_of_preconnectedSpace {G X : Type*}
+    [UniformSpace X] [PreconnectedSpace X] [Nontrivial X] [SMul G X]
+    (htriv : ∀ (g : G) (x : X), g • x = x) : ¬ IsUniformExpansive G X := by
+  refine not_isUniformExpansive_of_forall_smul_eq_of_not_discreteTopology (fun hdisc ↦ ?_) htriv
   obtain ⟨x, y, hxy⟩ := exists_pair_ne X
   have hclopen : IsClopen ({x} : Set X) := ⟨isClosed_discrete {x}, isOpen_discrete {x}⟩
   have _ : ConnectedSpace X := ⟨inferInstance⟩
   rcases isClopen_iff.mp hclopen with hempty | huniv
-  · exact Set.singleton_ne_empty x hempty
+  · exact (Set.singleton_nonempty x).ne_empty hempty
   · exact hxy (Set.mem_singleton_iff.mp (huniv ▸ Set.mem_univ y)).symm
 
 /-- Concrete negative witness: the trivial action of `G` on `unitInterval` is not expansive. -/
-theorem not_isExpansive_trivial_unitInterval (G : Type*) :
-    ¬ @IsExpansive G unitInterval _ ⟨fun _ x ↦ x⟩ :=
-  @not_isExpansive_of_forall_smul_eq_of_preconnectedSpace G unitInterval _ _ _
+theorem not_isUniformExpansive_trivial_unitInterval (G : Type*) :
+    ¬ @IsUniformExpansive G unitInterval _ ⟨fun _ x ↦ x⟩ :=
+  @not_isUniformExpansive_of_forall_smul_eq_of_preconnectedSpace G unitInterval _ _ _
     ⟨fun _ x ↦ x⟩ (fun _ _ ↦ rfl)
 
 /-- Sharpness benchmark on `{0, 1} ⊆ ℝ`: on a finite discrete space, the trivial action of any
 nonempty `G` is expansive. -/
-theorem isExpansive_of_forall_smul_eq_twoPoint {G : Type*} [Nonempty G]
+theorem isUniformExpansive_of_forall_smul_eq_twoPoint {G : Type*} [Nonempty G]
     [SMul G ↥({0, 1} : Set ℝ)] (htriv : ∀ (g : G) (x : ↥({0, 1} : Set ℝ)), g • x = x) :
-    IsExpansive G ↥({0, 1} : Set ℝ) := by
+    IsUniformExpansive G ↥({0, 1} : Set ℝ) := by
+  rw [isUniformExpansive_iff_exists_isExpansiveWith]
   obtain ⟨g₀⟩ := ‹Nonempty G›
   refine ⟨1 / 2, by norm_num, fun x y hxy ↦ ⟨g₀, ?_⟩⟩
   rw [htriv g₀ x, htriv g₀ y, Subtype.dist_eq, Real.dist_eq]
-  rcases x.2 with hx0 | hx1 <;> rcases y.2 with hy0 | hy1
+  rcases x.property with hx0 | hx1 <;> rcases y.property with hy0 | hy1
   · exact absurd (Subtype.ext (hx0.trans hy0.symm)) hxy
   · rw [hx0, Set.mem_singleton_iff.mp hy1]; norm_num
   · rw [Set.mem_singleton_iff.mp hx1, hy0]; norm_num
@@ -1081,17 +929,17 @@ end MulAction
 namespace Homeomorph
 section TrivialActionHomWitnesses
 
-/-- Homomorphism-form negative witness on nontrivial preconnected spaces. -/
-theorem not_isExpansiveAction_one_of_preconnectedSpace (G X : Type*) [Group G]
-    [PseudoMetricSpace X] [PreconnectedSpace X] [Nontrivial X] :
-    ¬ IsExpansiveAction (1 : G →* (X ≃ₜ X)) := by
-  rw [← isExpansive_mulActionOfHom_iff]
-  exact @MulAction.not_isExpansive_of_forall_smul_eq_of_preconnectedSpace G X _ _ _
-    (mulActionOfHom (1 : G →* (X ≃ₜ X))).toSMul fun _ _ ↦ rfl
+/-- Homomorphism-form negative witness on nontrivial preconnected uniform spaces. -/
+theorem not_isUniformExpansive_one_of_preconnectedSpace (G X : Type*) [Group G]
+    [UniformSpace X] [PreconnectedSpace X] [Nontrivial X] :
+    ¬ @MulAction.IsUniformExpansive G X _ (MulAction.compHom X (1 : G →* (X ≃ₜ X))).toSMul :=
+  @MulAction.not_isUniformExpansive_of_forall_smul_eq_of_preconnectedSpace G X _ _ _
+    (MulAction.compHom X (1 : G →* (X ≃ₜ X))).toSMul fun _ _ ↦ rfl
 
 /-- Homomorphism-form negative witness on `unitInterval`. -/
-theorem not_isExpansiveAction_one_unitInterval (G : Type*) [Group G] :
-    ¬ IsExpansiveAction (1 : G →* (unitInterval ≃ₜ unitInterval)) :=
-  not_isExpansiveAction_one_of_preconnectedSpace G unitInterval
+theorem not_isUniformExpansive_one_unitInterval (G : Type*) [Group G] :
+    ¬ @MulAction.IsUniformExpansive G unitInterval _
+      (MulAction.compHom unitInterval (1 : G →* (unitInterval ≃ₜ unitInterval))).toSMul :=
+  not_isUniformExpansive_one_of_preconnectedSpace G unitInterval
 end TrivialActionHomWitnesses
 end Homeomorph

@@ -26,6 +26,11 @@ laws of large numbers for the discrete-time bufferless status updating system ($
 - `ProbabilityTheory.ae_tendsto_cesaro_aoi_berGeo11PathLaw`,
   `ProbabilityTheory.tendsto_integral_abs_cesaro_aoi_berGeo11PathLaw`: almost-sure and $L^1$
   Cesàro ergodic theorems.
+
+## References
+
+* Jixiang Zhang, Yinfei Xu, *On Discrete Age of Information of Infinite Size Status Updating
+  System*, arXiv:2204.11532 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,7 +86,7 @@ lemma berGeo11Marginal_of_one_le (p γ : ℝ) {n : ℕ} (hn : 1 ≤ n) :
 /-- Slice summation identity: for every `n ≥ 1` and all `p, γ : ℝ`, summing
 `berGeo11Stationary p γ` over all service ages `0 ≤ m < n` equals `berGeo11Marginal p γ n`. -/
 theorem sum_fin_berGeo11Stationary_eq_berGeo11Marginal (p γ : ℝ) {n : ℕ} (hn : 1 ≤ n) :
-    (∑ m : Fin n, berGeo11Stationary p γ ⟨n, m.1, m.2⟩) = berGeo11Marginal p γ n := by
+    (∑ m : Fin n, berGeo11Stationary p γ ⟨n, m.val, m.isLt⟩) = berGeo11Marginal p γ n := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
   rw [Fin.sum_univ_succ]
   simp only [Fin.val_zero, Fin.val_succ]
@@ -90,10 +95,10 @@ theorem sum_fin_berGeo11Stationary_eq_berGeo11Marginal (p γ : ℝ) {n : ℕ} (h
   have hsub : k + 1 - 1 = k := by omega
   rw [hsub]
   congr 1
-  have hstep : (∑ m : Fin k, berGeo11Stationary p γ ⟨k + 1, m.1 + 1, by omega⟩) =
+  have hstep : (∑ m : Fin k, berGeo11Stationary p γ ⟨k + 1, m.val + 1, by omega⟩) =
       ∑ m : Fin k, (p * γ ^ 2 / (p + γ - p * γ)) * p *
-        ((∑ j ∈ Finset.range (k + 1 - (m.1 + 1)),
-          (1 - p) ^ j * (1 - γ) ^ (k + 1 - (m.1 + 1) - 1 - j)) * (1 - γ) ^ (m.1 + 1)) := by
+        ((∑ j ∈ Finset.range (k + 1 - (m.val + 1)),
+          (1 - p) ^ j * (1 - γ) ^ (k + 1 - (m.val + 1) - 1 - j)) * (1 - γ) ^ (m.val + 1)) := by
     refine Finset.sum_congr rfl fun m _ ↦ ?_
     rw [berGeo11Stationary_busy p γ (by omega) (by omega)]
     ring
@@ -183,7 +188,7 @@ theorem berGeo11Marginal_pos {p γ : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (hq0 : 0 <
     0 < berGeo11Marginal p γ n := by
   rw [← sum_fin_berGeo11Stationary_eq_berGeo11Marginal p γ hn]
   exact Finset.sum_pos
-    (fun m _ ↦ berGeo11Stationary_pos hp0 hp1 hq0 hq1 ⟨n, m.1, m.2⟩)
+    (fun m _ ↦ berGeo11Stationary_pos hp0 hp1 hq0 hq1 ⟨n, m.val, m.isLt⟩)
     ⟨⟨0, hn⟩, Finset.mem_univ _⟩
 
 /-- Nonnegativity of `berGeo11Marginal p γ n` for all `n : ℕ` when `0 < p < 1` and `0 < γ < 1`. -/
@@ -195,8 +200,8 @@ theorem berGeo11Marginal_nonneg {p γ : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (hq0 : 
   · exact (berGeo11Marginal_pos hp0 hp1 hq0 hq1 (Nat.pos_of_ne_zero hn0)).le
 
 private def discreteAoIFiberEquiv (n : ℕ) : Fin n ≃ { x : DiscreteAoIState // x.aoi = n } where
-  toFun m := ⟨⟨n, m.1, m.2⟩, rfl⟩
-  invFun x := ⟨x.1.serviceAge, by have h1 := x.1.serviceAge_lt_aoi; have h2 := x.2; omega⟩
+  toFun m := ⟨⟨n, m.val, m.isLt⟩, rfl⟩
+  invFun x := ⟨x.val.serviceAge, x.val.serviceAge_lt_aoi.trans_eq x.property⟩
   left_inv m := by ext; rfl
   right_inv x := by
     rcases x with ⟨⟨xa, xm, hxm⟩, rfl⟩
@@ -219,7 +224,7 @@ theorem map_aoi_berGeo11StationaryPMF_apply {p γ : ℝ}
     have hsupp : Function.support
         (fun x : DiscreteAoIState ↦
           if n = x.aoi then (berGeo11StationaryPMF hp0 hp1 hq0 hq1) x else 0) ⊆
-        Set.range (fun y : { x : DiscreteAoIState // x.aoi = n } ↦ y.1) := by
+        Set.range (fun y : { x : DiscreteAoIState // x.aoi = n } ↦ y.val) := by
       intro x hx
       rw [Function.mem_support, ne_eq, ite_eq_right_iff] at hx
       push Not at hx
@@ -227,10 +232,10 @@ theorem map_aoi_berGeo11StationaryPMF_apply {p γ : ℝ}
     have htsum : (∑' x : DiscreteAoIState,
           if n = x.aoi then (berGeo11StationaryPMF hp0 hp1 hq0 hq1) x else 0) =
         ∑' y : { x : DiscreteAoIState // x.aoi = n },
-          (berGeo11StationaryPMF hp0 hp1 hq0 hq1) y.1 := by
+          (berGeo11StationaryPMF hp0 hp1 hq0 hq1) y.val := by
       rw [← Subtype.coe_injective.tsum_eq hsupp]
       refine tsum_congr fun y ↦ ?_
-      simp [y.2]
+      simp [y.property]
     have hdec : (∑' a : DiscreteAoIState,
           @ite ℝ≥0∞ (n = a.aoi) (Classical.propDecidable (n = a.aoi))
             ((berGeo11StationaryPMF hp0 hp1 hq0 hq1) a) 0) =
@@ -240,8 +245,8 @@ theorem map_aoi_berGeo11StationaryPMF_apply {p γ : ℝ}
       split_ifs <;> rfl
     rw [hdec, htsum, ← (discreteAoIFiberEquiv n).tsum_eq, tsum_fintype]
     have hcongr :
-        (∑ m : Fin n, (berGeo11StationaryPMF hp0 hp1 hq0 hq1) (discreteAoIFiberEquiv n m).1) =
-        ∑ m : Fin n, ENNReal.ofReal (berGeo11Stationary p γ ⟨n, m.1, m.2⟩) := by
+        (∑ m : Fin n, (berGeo11StationaryPMF hp0 hp1 hq0 hq1) (discreteAoIFiberEquiv n m).val) =
+        ∑ m : Fin n, ENNReal.ofReal (berGeo11Stationary p γ ⟨n, m.val, m.isLt⟩) := by
       refine Finset.sum_congr rfl fun m _ ↦ ?_
       rw [berGeo11StationaryPMF_apply]
       rfl
@@ -426,7 +431,7 @@ private lemma add_sub_mul_pos_of_lt {p γ : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (hq
 
 private def antidiagSigmaEquiv' : (ℕ × ℕ) ≃ Σ k : ℕ, Fin (k + 1) where
   toFun p := ⟨p.1 + p.2, ⟨p.1, by omega⟩⟩
-  invFun s := ⟨s.2.1, s.1 - s.2.1⟩
+  invFun s := ⟨s.2.val, s.1 - s.2.val⟩
   left_inv p := by
     rcases p with ⟨j, i⟩
     simp only [Nat.add_sub_cancel_left]
@@ -503,7 +508,7 @@ private lemma hasSum_succ_mul_conv_one_sub {p γ : ℝ} (hp0 : 0 < p) (hp1 : p <
   dsimp only [Function.comp_apply, antidiagSigmaEquiv', Equiv.coe_fn_symm_mk]
   rw [Finset.mul_sum, ← Fin.sum_univ_eq_sum_range]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hjk : j.1 + (k - j.1) = k := by omega
+  have hjk : j.val + (k - j.val) = k := by omega
   rw [hjk]
   ring
 

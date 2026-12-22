@@ -27,6 +27,12 @@ properties, and proves the twin-swap obstruction for graphs of order at least `5
   vertices with a twin pair has at least two distinct Hamiltonian cycle edge sets.
 * `SimpleGraph.isUniquelyHamiltonian_top_fin_three`,
   `SimpleGraph.not_isUniquelyHamiltonian_top_fin_four`: concrete `K_3` and `K_4` witnesses.
+
+## References
+
+* Jorik Jooken, Carol T. Zamfirescu, *Counting Hamiltonian paths between prescribed vertices in
+  traceable graphs with a forbidden induced subgraph*, arXiv:2606.02279 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -254,12 +260,12 @@ theorem hamPathCount_eq_natCard {V : Type*} [Fintype V] [DecidableEq V]
     G.hamPathCount a b = Nat.card { p : G.Walk a b // p.IsHamiltonian } := by
   classical
   let φ : { p : G.Walk a b // p.IsHamiltonian } → G.hamPathEdgeSets a b :=
-    fun p ↦ ⟨p.1.edges.toFinset, mem_hamPathEdgeSets_iff_isHamiltonian.mpr
-      ⟨p.1, p.2, fun _ ↦ List.mem_toFinset⟩⟩
+    fun p ↦ ⟨p.val.edges.toFinset, mem_hamPathEdgeSets_iff_isHamiltonian.mpr
+      ⟨p.val, p.property, fun _ ↦ List.mem_toFinset⟩⟩
   have hbij : Function.Bijective φ := by
     refine ⟨fun p q hpq ↦ ?_, fun ⟨S, hS⟩ ↦ ?_⟩
-    · have hset : p.1.edges.toFinset = q.1.edges.toFinset := congrArg Subtype.val hpq
-      refine Subtype.ext (p.2.isPath.eq_of_mem_edges_iff q.2.isPath fun e ↦ ?_)
+    · have hset : p.val.edges.toFinset = q.val.edges.toFinset := congrArg Subtype.val hpq
+      refine Subtype.ext (p.property.isPath.eq_of_mem_edges_iff q.property.isPath fun e ↦ ?_)
       simpa [List.mem_toFinset] using Finset.ext_iff.mp hset e
     · obtain ⟨p, hp, hSp⟩ := mem_hamPathEdgeSets_iff_isHamiltonian.mp hS
       refine ⟨⟨p, hp⟩, Subtype.ext ?_⟩
@@ -532,8 +538,7 @@ private lemma cycle_adj_only_step {V : Type*} {G : SimpleGraph V} {u : V}
   have hpair : s(c.getVert k, c.getVert (k + 1)) = s(c.getVert i, c.getVert j) :=
     hdart.symm.trans hk
   have hinj : ∀ a b, a < c.length → b < c.length → c.getVert a = c.getVert b → a = b :=
-    fun a b ha hb hab ↦ hc.getVert_injOn' (by rw [Set.mem_ofPred_eq]; omega)
-      (by rw [Set.mem_ofPred_eq]; omega) hab
+    fun a b ha hb hab ↦ hc.getVert_injOn' (Set.mem_Iio.mpr ha) (Set.mem_Iio.mpr hb) hab
   have hkp1 : (k + 1) % c.length < c.length := Nat.mod_lt _ (by omega)
   have hvert_kp1 : c.getVert (k + 1) = c.getVert ((k + 1) % c.length) := by
     by_cases hlast : k + 1 = c.length
@@ -597,11 +602,11 @@ theorem HasTwinPair.not_isUniquelyHamiltonian {V : Type*} [Fintype V]
   have h1_lt : 1 < c.length := by omega
   have hm1_lt : c.length - 1 < c.length := by omega
   have hne_0_m1 : c.getVert (c.length - 1) ≠ u := fun heq0 ↦ by
-    have := hinj (by rw [Set.mem_ofPred_eq]) (by rw [Set.mem_ofPred_eq]; omega)
+    have := hinj (Set.mem_Iio.mpr hm1_lt) (Set.mem_Iio.mpr (by omega))
       (heq0.trans (Walk.getVert_zero c).symm)
     omega
   have hne_0_1 : c.getVert 1 ≠ u := fun heq0 ↦ by
-    have := hinj (by rw [Set.mem_ofPred_eq]; omega) (by rw [Set.mem_ofPred_eq]; omega)
+    have := hinj (Set.mem_Iio.mpr h1_lt) (Set.mem_Iio.mpr (by omega))
       (heq0.trans (Walk.getVert_zero c).symm)
     omega
   by_cases hk1 : k = 1
@@ -609,8 +614,7 @@ theorem HasTwinPair.not_isUniquelyHamiltonian {V : Type*} [Fintype V]
     have hφx2 : φ (c.getVert (c.length - 1)) = c.getVert (c.length - 1) := by
       simp only [φ, AreTwins.swapIso_apply]
       refine Equiv.swap_apply_of_ne_of_ne hne_0_m1 fun heqv ↦ ?_
-      have := hinj (by rw [Set.mem_ofPred_eq]) (by rw [Set.mem_ofPred_eq]; omega)
-        (heqv.trans hv_eq.symm)
+      have := hinj (Set.mem_Iio.mpr hm1_lt) (Set.mem_Iio.mpr h1_lt) (heqv.trans hv_eq.symm)
       omega
     rw [hφx2, ← hk] at hv2
     rcases cycle_adj_only_step hc.isCycle hk_lt hm1_lt hv2 with h | h
@@ -621,8 +625,7 @@ theorem HasTwinPair.not_isUniquelyHamiltonian {V : Type*} [Fintype V]
       have hφx1 : φ (c.getVert 1) = c.getVert 1 := by
         simp only [φ, AreTwins.swapIso_apply]
         refine Equiv.swap_apply_of_ne_of_ne hne_0_1 fun heqv ↦ ?_
-        have := hinj (by rw [Set.mem_ofPred_eq]; omega) (by rw [Set.mem_ofPred_eq])
-          (heqv.trans hv_eq.symm)
+        have := hinj (Set.mem_Iio.mpr h1_lt) (Set.mem_Iio.mpr hm1_lt) (heqv.trans hv_eq.symm)
         omega
       rw [hφx1, ← hk] at hv1
       rcases cycle_adj_only_step hc.isCycle hk_lt h1_lt hv1 with h | h
@@ -631,14 +634,12 @@ theorem HasTwinPair.not_isUniquelyHamiltonian {V : Type*} [Fintype V]
     · have hφx1 : φ (c.getVert 1) = c.getVert 1 := by
         simp only [φ, AreTwins.swapIso_apply]
         refine Equiv.swap_apply_of_ne_of_ne hne_0_1 fun heqv ↦ ?_
-        have := hinj (by rw [Set.mem_ofPred_eq]; omega) (by rw [Set.mem_ofPred_eq]; omega)
-          (heqv.trans hk.symm)
+        have := hinj (Set.mem_Iio.mpr h1_lt) (Set.mem_Iio.mpr hk_lt) (heqv.trans hk.symm)
         omega
       have hφx2 : φ (c.getVert (c.length - 1)) = c.getVert (c.length - 1) := by
         simp only [φ, AreTwins.swapIso_apply]
         refine Equiv.swap_apply_of_ne_of_ne hne_0_m1 fun heqv ↦ ?_
-        have := hinj (by rw [Set.mem_ofPred_eq]) (by rw [Set.mem_ofPred_eq]; omega)
-          (heqv.trans hk.symm)
+        have := hinj (Set.mem_Iio.mpr hm1_lt) (Set.mem_Iio.mpr hk_lt) (heqv.trans hk.symm)
         omega
       rw [hφx1, ← hk] at hv1
       rw [hφx2, ← hk] at hv2

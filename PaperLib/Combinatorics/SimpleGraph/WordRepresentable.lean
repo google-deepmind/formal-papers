@@ -53,6 +53,11 @@ conjecture for toroidal grid graphs $C_m \square C_n$.
 * `SimpleGraph.ToroidalGridWordRepConjecture`, `SimpleGraph.toroidalGridWordRepConjecture_def`:
   the open conjecture that $\mathcal{R}(C_m \square C_n) \ge 4$ for $m, n \ge 3$ with
   $m + n \ge 8$.
+
+## References
+
+* Nawaf Shafi Alshammari, Sergey Kitaev, Artem Pyatkin, *On the representation number of grid
+  graphs and cylindric grid graphs*, arXiv:2507.16469 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

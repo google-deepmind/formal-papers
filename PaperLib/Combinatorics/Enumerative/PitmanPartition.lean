@@ -46,6 +46,11 @@ weight on finite set partitions `Finpartition s`:
   `Finpartition.sum_card_parts_mul_pitmanWeight`
 - `Finpartition.card_filter_card_parts_fin_three_two`, `Finpartition.pitmanWeight_bot_neg`,
   `Finpartition.pitmanWeight_bot_fin_two_neg`
+
+## References
+
+* Yongjiang Wu, Lihua Feng, *Random partition for Tokushige's $r$-wise intersecting conjecture*,
+  arXiv:2606.31075 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -116,9 +121,9 @@ private lemma prod_Ico_one_succ (ℓ : ℕ) (t : ℝ) :
 
 private lemma pitmanWeight_extendBlockEquiv {s D : Finset α} (hDs : D ⊆ s) (hD : D.Nonempty)
     (t : ℝ) (Q : Finpartition (s \ D)) :
-    pitmanWeight t (extendBlockEquiv hDs hD Q).1 =
+    pitmanWeight t (extendBlockEquiv hDs hD Q).val =
       t ^ (D.card - 1) * ((1 - (#Q.parts : ℝ) * t) * pitmanWeight t Q) := by
-  rw [pitmanWeight_def t (extendBlockEquiv hDs hD Q).1, pitmanWeight_def t Q,
+  rw [pitmanWeight_def t (extendBlockEquiv hDs hD Q).val, pitmanWeight_def t Q,
     card_parts_extendBlockEquiv, prod_Ico_one_succ]
   have hD_pos : 1 ≤ D.card := Finset.card_pos.2 hD
   have hQ_le : #Q.parts ≤ (s \ D).card := Q.card_parts_le_card
@@ -163,13 +168,14 @@ private lemma sum_apply_card_parts_mul_pitmanWeight_insert {s : Finset α} {x : 
     ring
   have hright :
       (∑ Q : Finpartition s, ∑ C : Q.parts,
-          f #(insertIntoBlock hx Q C.1 C.2).parts * pitmanWeight t (insertIntoBlock hx Q C.1 C.2)) =
+          f #(insertIntoBlock hx Q C.val C.property).parts *
+            pitmanWeight t (insertIntoBlock hx Q C.val C.property)) =
         ∑ Q : Finpartition s, ((#Q.parts : ℝ) * t * f #Q.parts) * pitmanWeight t Q := by
     refine Finset.sum_congr rfl fun Q _ ↦ ?_
     have hinner :
         (∑ C : Q.parts,
-            f #(insertIntoBlock hx Q C.1 C.2).parts *
-              pitmanWeight t (insertIntoBlock hx Q C.1 C.2)) =
+            f #(insertIntoBlock hx Q C.val C.property).parts *
+              pitmanWeight t (insertIntoBlock hx Q C.val C.property)) =
           ∑ _C : Q.parts, (f #Q.parts * (t * pitmanWeight t Q)) := by
       refine Finset.sum_congr rfl fun ⟨C, hC⟩ _ ↦ ?_
       rw [card_parts_insertIntoBlock hx Q C hC, pitmanWeight_insertIntoBlock hx t Q C hC]
@@ -180,22 +186,22 @@ private lemma sum_apply_card_parts_mul_pitmanWeight_insert {s : Finset α} {x : 
   ring
 
 private lemma eq_indiscrete_singleton (a : α) (P : Finpartition ({a} : Finset α)) :
-    P = Finpartition.indiscrete (Finset.singleton_ne_empty a) := by
+    P = Finpartition.indiscrete (Finset.singleton_nonempty a).ne_empty := by
   ext B
   rw [indiscrete_parts, Finset.mem_singleton]
   refine ⟨fun hBP ↦ ?_, fun hEq ↦ ?_⟩
   · exact (Finset.subset_singleton_iff.1 (P.le hBP)).resolve_left (P.ne_empty hBP)
   · subst hEq
-    obtain ⟨C, hCP⟩ := P.parts_nonempty (Finset.singleton_ne_empty a)
+    obtain ⟨C, hCP⟩ := P.parts_nonempty (Finset.singleton_nonempty a).ne_empty
     have hCa : C = {a} := (Finset.subset_singleton_iff.1 (P.le hCP)).resolve_left (P.ne_empty hCP)
     exact hCa ▸ hCP
 
 private lemma sum_finpartition_singleton {β : Type*} [AddCommMonoid β] (a : α)
     (f : Finpartition ({a} : Finset α) → β) :
     (∑ P : Finpartition ({a} : Finset α), f P) =
-      f (Finpartition.indiscrete (Finset.singleton_ne_empty a)) := by
+      f (Finpartition.indiscrete (Finset.singleton_nonempty a).ne_empty) := by
   have huniv : (Finset.univ : Finset (Finpartition ({a} : Finset α))) =
-      {Finpartition.indiscrete (Finset.singleton_ne_empty a)} := by
+      {Finpartition.indiscrete (Finset.singleton_nonempty a).ne_empty} := by
     ext P
     simp [eq_indiscrete_singleton a P]
   rw [huniv, Finset.sum_singleton]
@@ -223,7 +229,7 @@ private lemma card_filter_card_parts_eq_stirlingSecond (s : Finset α) (k : ℕ)
     cases k with
     | zero =>
       rw [Nat.stirlingSecond_succ_zero, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-      exact fun P _ ↦ (P.parts_nonempty (Finset.insert_ne_empty x s)).ne_empty ∘
+      exact fun P _ ↦ (P.parts_nonempty (Finset.insert_nonempty x s).ne_empty).ne_empty ∘
         Finset.card_eq_zero.1
     | succ k =>
       rw [Nat.stirlingSecond_succ_succ, Finset.card_filter,
@@ -235,16 +241,16 @@ private lemma card_filter_card_parts_eq_stirlingSecond (s : Finset α) (k : ℕ)
         rw [← Finset.card_filter, ih k]
       have hright :
           (∑ Q : Finpartition s, ∑ C : Q.parts,
-              if #(insertIntoBlock hx Q C.1 C.2).parts = k + 1 then (1 : ℕ) else 0) =
+              if #(insertIntoBlock hx Q C.val C.property).parts = k + 1 then (1 : ℕ) else 0) =
             (k + 1) * (#s).stirlingSecond (k + 1) := by
         have hcongr :
             (∑ Q : Finpartition s, ∑ C : Q.parts,
-                if #(insertIntoBlock hx Q C.1 C.2).parts = k + 1 then (1 : ℕ) else 0) =
+                if #(insertIntoBlock hx Q C.val C.property).parts = k + 1 then (1 : ℕ) else 0) =
               ∑ Q : Finpartition s, if #Q.parts = k + 1 then k + 1 else 0 := by
           refine Finset.sum_congr rfl fun Q _ ↦ ?_
           have hinner :
               (∑ C : Q.parts,
-                  if #(insertIntoBlock hx Q C.1 C.2).parts = k + 1 then (1 : ℕ) else 0) =
+                  if #(insertIntoBlock hx Q C.val C.property).parts = k + 1 then (1 : ℕ) else 0) =
                 ∑ _C : Q.parts, if #Q.parts = k + 1 then (1 : ℕ) else 0 :=
             Finset.sum_congr rfl fun ⟨C, hC⟩ _ ↦ by rw [card_parts_insertIntoBlock hx Q C hC]
           rw [hinner, Finset.sum_const, Finset.card_univ, Fintype.card_coe, smul_eq_mul]
@@ -323,17 +329,17 @@ theorem sum_pitmanWeight_filter_mem_parts {s D : Finset α} (hDs : D ⊆ s) (hD 
       t ^ (#D - 1) * (1 - t) ^ (#s - #D) := by
   have hbij :
       (∑ P ∈ Finset.univ.filter (fun P : Finpartition s ↦ D ∈ P.parts), pitmanWeight t P) =
-        ∑ Q : Finpartition (s \ D), pitmanWeight t (extendBlockEquiv hDs hD Q).1 := by
+        ∑ Q : Finpartition (s \ D), pitmanWeight t (extendBlockEquiv hDs hD Q).val := by
     symm
-    refine Finset.sum_bij (fun Q _ ↦ (extendBlockEquiv hDs hD Q).1)
-      (fun Q _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, (extendBlockEquiv hDs hD Q).2⟩)
+    refine Finset.sum_bij (fun Q _ ↦ (extendBlockEquiv hDs hD Q).val)
+      (fun Q _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, (extendBlockEquiv hDs hD Q).property⟩)
       (fun Q₁ _ Q₂ _ h ↦ (extendBlockEquiv hDs hD).injective (Subtype.ext h))
       (fun P hP ↦ ⟨(extendBlockEquiv hDs hD).symm ⟨P, (Finset.mem_filter.1 hP).2⟩,
         Finset.mem_univ _,
         congrArg Subtype.val ((extendBlockEquiv hDs hD).apply_symm_apply _)⟩)
       (fun _ _ ↦ rfl)
   have hcongr :
-      (∑ Q : Finpartition (s \ D), pitmanWeight t (extendBlockEquiv hDs hD Q).1) =
+      (∑ Q : Finpartition (s \ D), pitmanWeight t (extendBlockEquiv hDs hD Q).val) =
         t ^ (#D - 1) * ∑ Q : Finpartition (s \ D), (1 - (#Q.parts : ℝ) * t) * pitmanWeight t Q := by
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun Q _ ↦ pitmanWeight_extendBlockEquiv hDs hD t Q

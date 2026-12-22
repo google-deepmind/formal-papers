@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import CslibFrontier.Foundations.LinearAlgebra.Matrix.PosSemidefTrace
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.Matrix.Order
@@ -626,7 +625,11 @@ variable {ι : Type*} [Fintype ι]
 order: if `A` is positive semidefinite and `B ≤ C`, then `(A * B).trace ≤ (A * C).trace`. -/
 theorem PosSemidef.trace_mul_le_trace_mul_of_le {A B C : Matrix ι ι ℝ}
     (hA : A.PosSemidef) (hBC : B ≤ C) : (A * B).trace ≤ (A * C).trace := by
-  have hsub : 0 ≤ (A * (C - B)).trace := hA.trace_mul_nonneg hBC
+  classical
+  have hsub : 0 ≤ (A * (C - B)).trace := by
+    obtain ⟨D, hD⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hBC.nonneg
+    rw [hD, ← Matrix.mul_assoc, Matrix.trace_mul_cycle, Matrix.star_eq_conjTranspose]
+    exact (hA.mul_mul_conjTranspose_same D).trace_nonneg
   rw [mul_sub, trace_sub] at hsub
   linarith
 

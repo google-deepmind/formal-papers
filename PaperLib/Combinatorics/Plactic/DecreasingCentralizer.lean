@@ -27,6 +27,8 @@ for studying permutation powers and staircase words:
 
 * B. E. Sagan and A. N. Wilson, *Centralizers in the plactic monoid*, Semigroup Forum 110(3)
   (2025), 724--744.
+* Bruce E. Sagan, Chenchen Zhao, *Properties of plactic monoid centralizers*, arXiv:2512.21401
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -218,31 +220,31 @@ private theorem step_chain_of_rowInsert {d : List α} {m b x : α} {r : ℕ}
         ∑ i ∈ Finset.range (r + 1), (V.getD i []).count b')
     {j : ℕ} (hj : j < d.length)
     (f : Fin (j + 1) → ℕ) (hf_mono : StrictMono f) (hf_lt : ∀ t, f t < r)
-    (hf_mem : ∀ t : Fin (j + 1), d[j - t.1] ∈ V.getD (f t) []) :
+    (hf_mem : ∀ t : Fin (j + 1), d[j - t.val] ∈ V.getD (f t) []) :
     ∃ f' : Fin (j + 1) → ℕ, StrictMono f' ∧ (∀ t, f' t < r) ∧
       (∀ t, f t ≤ f' t) ∧
-      (∀ t : Fin (j + 1), d[j - t.1] ∈ (rowInsert x V).getD (f' t) []) ∧
+      (∀ t : Fin (j + 1), d[j - t.val] ∈ (rowInsert x V).getD (f' t) []) ∧
       (∀ hj1 : j + 1 < d.length,
         f 0 = 0 → rowInsertTrace x V 0 = some d[j + 1] → 1 ≤ f' 0) := by
   let f' : Fin (j + 1) → ℕ := fun t ↦
-    if rowInsertTrace x V (f t + 1) = some d[j - t.1] then f t + 1 else f t
+    if rowInsertTrace x V (f t + 1) = some d[j - t.val] then f t + 1 else f t
   have hnot_m : rowInsertTrace x V r ≠ some m :=
     not_rowInsertTrace_m_of_count_eq hmb hbV hpres
   have hf'_lt : ∀ t, f' t < r := by
     intro t
     dsimp only [f']
     split_ifs with htr
-    · by_cases ht : t.1 < j
-      · have hlt : f t < f ⟨t.1 + 1, by omega⟩ := hf_mono (by simp [Fin.lt_def])
-        have hlt_r := hf_lt ⟨t.1 + 1, by omega⟩
+    · by_cases ht : t.val < j
+      · have hlt : f t < f ⟨t.val + 1, by omega⟩ := hf_mono (by simp [Fin.lt_def])
+        have hlt_r := hf_lt ⟨t.val + 1, by omega⟩
         omega
-      · have htj : t.1 = j := by omega
-        have hd0 : d[j - t.1] = m := by
+      · have htj : t.val = j := by omega
+        have hd0 : d[j - t.val] = m := by
           have hdne : d ≠ [] := List.ne_nil_of_length_pos (Nat.zero_lt_of_lt hj)
           have hhead := hd_head hdne
           obtain ⟨d0, ds, hdeq⟩ := List.exists_cons_of_ne_nil hdne
           simp only [hdeq, List.head?_cons, Option.some.injEq] at hhead
-          have hz : j - t.1 = 0 := by omega
+          have hz : j - t.val = 0 := by omega
           simp [hz, hdeq, hhead]
         by_contra hge
         have hreq : f t + 1 = r := by have := hf_lt t; omega
@@ -251,7 +253,7 @@ private theorem step_chain_of_rowInsert {d : List α} {m b x : α} {r : ℕ}
     · exact hf_lt t
   have hf'_ge : ∀ t, f t ≤ f' t := fun t ↦ by
     dsimp only [f']; split_ifs <;> omega
-  have hf'_mem : ∀ t : Fin (j + 1), d[j - t.1] ∈ (rowInsert x V).getD (f' t) [] := by
+  have hf'_mem : ∀ t : Fin (j + 1), d[j - t.val] ∈ (rowInsert x V).getD (f' t) [] := by
     intro t
     dsimp only [f']
     split_ifs with htr
@@ -268,19 +270,19 @@ private theorem step_chain_of_rowInsert {d : List α} {m b x : α} {r : ℕ}
       have h2 := hf'_ge t1
       omega
     · have heq : f t + 1 = f t1 := by omega
-      by_cases htr : rowInsertTrace x V (f t + 1) = some d[j - t.1]
-      · have hstep_j : (j - t1.1) + 1 < d.length := by
+      by_cases htr : rowInsertTrace x V (f t + 1) = some d[j - t.val]
+      · have hstep_j : (j - t1.val) + 1 < d.length := by
           have := i.isLt; dsimp [t1]; omega
-        have hcov := hd_step (j - t1.1) hstep_j
-        have hidx : (j - t1.1) + 1 = j - t.1 := by
+        have hcov := hd_step (j - t1.val) hstep_j
+        have hidx : (j - t1.val) + 1 = j - t.val := by
           have := i.isLt; dsimp [t, t1]; omega
-        have hd_eq : d[(j - t1.1) + 1]'hstep_j = d[j - t.1]'(by omega) := by
+        have hd_eq : d[(j - t1.val) + 1]'hstep_j = d[j - t.val]'(by omega) := by
           congr 1
         rw [hd_eq] at hcov
-        have htr_t1 : rowInsertTrace x V (f t1) = some d[j - t.1] := heq ▸ htr
+        have htr_t1 : rowInsertTrace x V (f t1) = some d[j - t.val] := heq ▸ htr
         have hbump := rowBump_snd_eq_some_of_cover (sortedLE_getD_of_isTableauRows hV (f t1))
           (hf_mem t1) hcov.1 hcov.2
-        have htr_succ : rowInsertTrace x V (f t1 + 1) = some d[j - t1.1] := by
+        have htr_succ : rowInsertTrace x V (f t1 + 1) = some d[j - t1.val] := by
           rw [rowInsertTrace_succ, htr_t1, Option.bind_some, hbump]
         have hf't : f' t = f t + 1 := by simp [f', htr]
         have hf't1 : f' t1 = f t1 + 1 := by simp [f', htr_succ]
@@ -332,7 +334,7 @@ private theorem exist_chain_along_sublist {d : List α} {m b : α} {r : ℕ}
     {j : ℕ} (hj : j < d.length) (hsub : (d.take (j + 1)).Sublist u') :
     ∃ f : Fin (j + 1) → ℕ, StrictMono f ∧ (∀ t, f t < r) ∧
       ∀ t : Fin (j + 1),
-        d[j - t.1] ∈ (u'.foldl (fun T x ↦ rowInsert x T) V).getD (f t) [] := by
+        d[j - t.val] ∈ (u'.foldl (fun T x ↦ rowInsert x T) V).getD (f t) [] := by
   induction u' using List.reverseRecOn generalizing j with
   | nil =>
     have hle := hsub.length_le
@@ -408,7 +410,7 @@ private theorem exist_chain_along_sublist {d : List α} {m b : α} {r : ℕ}
           | zero =>
             simpa using mem_getD_of_rowInsertTrace_eq_some (rowInsertTrace_zero d[j + 1] _)
           | succ t =>
-            have hidx : (j + 1) - (t.1 + 1) = j - t.1 := by omega
+            have hidx : (j + 1) - (t.val + 1) = j - t.val := by omega
             simpa [hidx] using hf'_mem t
 
 /-- **Sagan--Wilson row-bound condition (`[SW:cpm, Lemma 3.3]`)**:

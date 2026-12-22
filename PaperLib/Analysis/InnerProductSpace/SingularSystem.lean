@@ -82,6 +82,11 @@ Kluwer (1996), Sections 2.2 and 4.1:
 * `ContinuousLinearMap.isSingularSystem_diagonalCLM`,
   `ContinuousLinearMap.exists_mem_ker_orthogonal_not_solvable_diagonalCLM`: concrete `ℓ²`
   diagonal singular system and non-solvability witness inside `(ker T.adjoint)ᗮ`.
+
+## References
+
+* Long Li, Liang Ding, *SVD method for sparse recovery*, arXiv:2506.11379 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -149,7 +154,7 @@ private lemma summable_smul_of_orthonormal {v : ι → E} (hv : Orthonormal 𝕜
     (hc : Summable fun i ↦ ‖c i‖ ^ 2) :
     Summable fun i ↦ c i • v i := by
   let f : lp (fun _ : ι ↦ 𝕜) 2 := ⟨c, memℓp_two_of_summable_norm_sq hc⟩
-  simpa [LinearIsometry.toSpanSingleton_apply] using hv.orthogonalFamily.summable_of_lp f
+  simpa [f, LinearIsometry.toSpanSingleton_apply] using hv.orthogonalFamily.summable_of_lp f
 
 end PrivateOrthonormalHilbert
 
@@ -1050,6 +1055,7 @@ theorem exists_mem_ker_orthogonal_not_solvable_diagonalCLM :
       ext n
       have hinner : ⟪(lp.single 2 n (1 : ℝ) : ℓ^2(ℕ, ℝ)), y⟫_ℝ = d n := by
         rw [lp.inner_single_left, RCLike.inner_apply, RCLike.conj_to_real, mul_one, hd_eq]
+        rfl
       rw [hinner, Real.norm_eq_abs, sq_abs, div_self (pow_ne_zero 2 (hd_pos n).ne')]
     rw [hconst]
     exact mt Summable.tendsto_atTop_zero (by norm_num)
@@ -1163,40 +1169,40 @@ theorem exists_isSingularSystem {𝕜 : Type*} {E : Type u} {F : Type*} [RCLike 
         = ⟪b z₁, A (b z₂)⟫_𝕜 := (ContinuousLinearMap.adjoint_inner_right T (b z₁) (T (b z₂))).symm
       _ = 0 := by rw [hAb z₂, inner_smul_right, b.orthonormal.2 hz, mul_zero]
   let ι : Type u := {z : s // T (b z) ≠ 0}
-  let σ : ι → ℝ := fun i ↦ ‖T (b i.1)‖
-  let v : ι → E := fun i ↦ b i.1
-  let u : ι → F := fun i ↦ (((σ i)⁻¹ : ℝ) : 𝕜) • T (b i.1)
+  let σ : ι → ℝ := fun i ↦ ‖T (b i.val)‖
+  let v : ι → E := fun i ↦ b i.val
+  let u : ι → F := fun i ↦ (((σ i)⁻¹ : ℝ) : 𝕜) • T (b i.val)
   have hS : T.IsSingularSystem σ v u :=
-    ⟨fun i ↦ norm_pos_iff.mpr i.2,
+    ⟨fun i ↦ norm_pos_iff.mpr i.property,
       b.orthonormal.comp Subtype.val Subtype.val_injective,
       TauCeti.orthonormal_inv_norm_smul_of_pairwise_inner_eq_zero hpair,
       fun i ↦ by
         have hσ : (σ i : 𝕜) ≠ 0 :=
-          RCLike.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr i.2)
+          RCLike.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr i.property)
         simp only [v, u, smul_smul, RCLike.ofReal_inv, mul_inv_cancel₀ hσ, one_smul],
       fun i ↦ by
-        have hσ_ne : σ i ≠ 0 := norm_ne_zero_iff.mpr i.2
-        have hnu : nu i.1 = (((σ i) ^ 2 : ℝ) : 𝕜) := by
-          have h1 : ⟪b i.1, A (b i.1)⟫_𝕜 = nu i.1 := by
-            rw [hAb i.1, inner_smul_right, inner_self_eq_norm_sq_to_K,
-              b.orthonormal.norm_eq_one i.1, RCLike.ofReal_one, one_pow, mul_one]
-          have h2 : ⟪b i.1, A (b i.1)⟫_𝕜 = (((σ i) ^ 2 : ℝ) : 𝕜) := by
-            calc ⟪b i.1, A (b i.1)⟫_𝕜
-                = ⟪T (b i.1), T (b i.1)⟫_𝕜 :=
-                  ContinuousLinearMap.adjoint_inner_right T (b i.1) (T (b i.1))
+        have hσ_ne : σ i ≠ 0 := norm_ne_zero_iff.mpr i.property
+        have hnu : nu i.val = (((σ i) ^ 2 : ℝ) : 𝕜) := by
+          have h1 : ⟪b i.val, A (b i.val)⟫_𝕜 = nu i.val := by
+            rw [hAb i.val, inner_smul_right, inner_self_eq_norm_sq_to_K,
+              b.orthonormal.norm_eq_one i.val, RCLike.ofReal_one, one_pow, mul_one]
+          have h2 : ⟪b i.val, A (b i.val)⟫_𝕜 = (((σ i) ^ 2 : ℝ) : 𝕜) := by
+            calc ⟪b i.val, A (b i.val)⟫_𝕜
+                = ⟪T (b i.val), T (b i.val)⟫_𝕜 :=
+                  ContinuousLinearMap.adjoint_inner_right T (b i.val) (T (b i.val))
               _ = (((σ i) ^ 2 : ℝ) : 𝕜) := by
                   rw [inner_self_eq_norm_sq_to_K]
                   norm_cast
           exact h1.symm.trans h2
         calc T.adjoint (u i)
-            = (((σ i)⁻¹ : ℝ) : 𝕜) • A (b i.1) := by simp [u, A]
-          _ = (((σ i)⁻¹ : ℝ) : 𝕜) • (nu i.1 • v i) := by rw [hAb i.1]
+            = (((σ i)⁻¹ : ℝ) : 𝕜) • A (b i.val) := by simp [u, A]
+          _ = (((σ i)⁻¹ : ℝ) : 𝕜) • (nu i.val • v i) := by rw [hAb i.val]
           _ = (σ i : 𝕜) • v i := by
               rw [hnu, smul_smul, ← RCLike.ofReal_mul, sq, inv_mul_cancel_left₀ hσ_ne],
       fun x ↦ by
         have hfull : HasSum (fun z : s ↦ ⟪b z, x⟫_𝕜 • T (b z)) (T x) :=
           b.hasSum_inner_smul_apply T x
-        have hsub : HasSum (fun i : ι ↦ ⟪b i.1, x⟫_𝕜 • T (b i.1)) (T x) := by
+        have hsub : HasSum (fun i : ι ↦ ⟪b i.val, x⟫_𝕜 • T (b i.val)) (T x) := by
           refine (Function.Injective.hasSum_iff Subtype.val_injective ?_).mpr hfull
           intro z hz
           have hTz : T (b z) = 0 := by
@@ -1204,16 +1210,16 @@ theorem exists_isSingularSystem {𝕜 : Type*} {E : Type u} {F : Type*} [RCLike 
             exact hz ⟨⟨z, hne⟩, rfl⟩
           simp [hTz]
         have hfg :
-            (fun i : ι ↦ ⟪b i.1, x⟫_𝕜 • T (b i.1)) =
+            (fun i : ι ↦ ⟪b i.val, x⟫_𝕜 • T (b i.val)) =
               fun i : ι ↦ ((σ i : 𝕜) * ⟪v i, x⟫_𝕜) • u i := by
           ext i
           have hσ : (σ i : 𝕜) ≠ 0 :=
-            RCLike.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr i.2)
+            RCLike.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr i.property)
           simp only [v, u, smul_smul, RCLike.ofReal_inv]
           congr 1
-          calc ⟪b i.1, x⟫_𝕜 = ⟪b i.1, x⟫_𝕜 * ((σ i : 𝕜) * (σ i : 𝕜)⁻¹) := by
+          calc ⟪b i.val, x⟫_𝕜 = ⟪b i.val, x⟫_𝕜 * ((σ i : 𝕜) * (σ i : 𝕜)⁻¹) := by
                 rw [mul_inv_cancel₀ hσ, mul_one]
-            _ = ((σ i : 𝕜) * ⟪b i.1, x⟫_𝕜) * (σ i : 𝕜)⁻¹ := by ring
+            _ = ((σ i : 𝕜) * ⟪b i.val, x⟫_𝕜) * (σ i : 𝕜)⁻¹ := by ring
         rwa [hfg] at hsub⟩
   exact ⟨ι, hS.countable_of_isCompactOperator hT, σ, v, u, hS⟩
 

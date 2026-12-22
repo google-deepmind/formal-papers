@@ -436,7 +436,7 @@ theorem exists_fin_termFun_monic_roots :
           exact hbox.inter_right hcl
         have hloc : ∀ pt : K, ∃ (U : Set ((Fin (d - 1) → ℝ) × ℝ))
             (Rloc : ℕ) (σloc : Fin Rloc → (Fin (d - 1) → ℝ) → ℝ),
-            IsOpen U ∧ pt.1 ∈ U ∧
+            IsOpen U ∧ pt.val ∈ U ∧
             (∀ r, IsTermFun Real.anDivRootFamily (σloc r)) ∧
             ∀ q ∈ U, P q = 0 → ∃ r : Fin Rloc, σloc r q.1 = q.2 := by
           rintro ⟨⟨c'₀, u₀⟩, hc'₀, _, habs1, hroot₀⟩

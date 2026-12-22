@@ -79,6 +79,11 @@ law $\|x - x'\|^{2k - d}$ weighted by $\Gamma(d/2 - k)$. At $k = 1$, this bridge
   `InnerProductSpace.polyharmonicFundamental_three_one`,
   `InnerProductSpace.polyharmonicFundamental_two_two_half_neg`,
   `InnerProductSpace.polyharmonicFundamental_four_two_half_pos`.
+
+## References
+
+* Howard S. Cohl, *Fourier expansions for a logarithmic fundamental solution of the polyharmonic
+  equation*, arXiv:1202.1811 (2012) (source licensed under CC-PDDC).
 -/
 
 public section

@@ -4,6 +4,7 @@ public import PaperLib.Computability.Complexity.ConvexOracle
 
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Data.List.GetD
+import Mathlib.Data.Nat.Size
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -138,10 +139,10 @@ theorem dotRatList_cast_eq_inner {m : ℕ} {u v : List ℚ} (hu : u.length = m) 
   rw [dotRatList, sumRatList_eq_sum, PiLp.inner_apply]
   have hlen : (u.zip v).length = m := by simp [hu, hv]
   have hsum : ((((u.zip v).map fun p ↦ p.1 * p.2).sum : ℚ) : ℝ) =
-      ∑ i : Fin m, ((u.getD i.1 0 : ℚ) : ℝ) * ((v.getD i.1 0 : ℚ) : ℝ) := by
+      ∑ i : Fin m, ((u.getD i.val 0 : ℚ) : ℝ) * ((v.getD i.val 0 : ℚ) : ℝ) := by
     rw [Rat.cast_list_sum, List.map_map, ← List.sum_ofFn]
     have heq : (List.ofFn fun i : Fin m ↦
-          ((u.getD i.1 0 : ℚ) : ℝ) * ((v.getD i.1 0 : ℚ) : ℝ)) =
+          ((u.getD i.val 0 : ℚ) : ℝ) * ((v.getD i.val 0 : ℚ) : ℝ)) =
         (u.zip v).map (fun p : ℚ × ℚ ↦ ((p.1 * p.2 : ℚ) : ℝ)) := by
       apply List.ext_getElem
       · simp [hlen]
@@ -170,10 +171,10 @@ theorem norm_ratListToEuclid_le_sumNumAbs {m : ℕ} {c : List ℚ} (hc : c.lengt
     ‖ratListToEuclid m c‖ ≤ (sumNumAbs c : ℝ) := by
   have hsq : ‖ratListToEuclid m c‖ ^ 2 ≤ ((sumNumAbs c : ℝ)) ^ 2 := by
     rw [PiLp.norm_sq_eq_of_L2]
-    have hcoord : ∀ i : Fin m, ‖ratListToEuclid m c i‖ ≤ ((c.getD i.1 0).num.natAbs : ℝ) := by
+    have hcoord : ∀ i : Fin m, ‖ratListToEuclid m c i‖ ≤ ((c.getD i.val 0).num.natAbs : ℝ) := by
       intro i
       rw [ratListToEuclid_apply, Real.norm_eq_abs]
-      set q := c.getD i.1 0
+      set q := c.getD i.val 0
       have hq : (q : ℝ) = (q.num : ℝ) / (q.den : ℝ) := Rat.cast_def q
       have hden_pos : (0 : ℝ) < (q.den : ℝ) := by exact_mod_cast q.pos
       have hden1 : (1 : ℝ) ≤ (q.den : ℝ) := by exact_mod_cast q.pos
@@ -181,7 +182,7 @@ theorem norm_ratListToEuclid_le_sumNumAbs {m : ℕ} {c : List ℚ} (hc : c.lengt
         rw [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
       rw [hq, abs_div, abs_of_pos hden_pos, habs]
       exact div_le_self (by positivity) hden1
-    have hsum_eq : (sumNumAbs c : ℝ) = ∑ i : Fin m, ((c.getD i.1 0).num.natAbs : ℝ) := by
+    have hsum_eq : (sumNumAbs c : ℝ) = ∑ i : Fin m, ((c.getD i.val 0).num.natAbs : ℝ) := by
       dsimp only [sumNumAbs]
       rw [Nat.cast_list_sum, ← List.sum_ofFn]
       congr 1
@@ -191,9 +192,9 @@ theorem norm_ratListToEuclid_le_sumNumAbs {m : ℕ} {c : List ℚ} (hc : c.lengt
         have him : i < m := by simpa [hc] using hi1
         simp [List.getElem?_eq_getElem (hc ▸ him)]
     calc ∑ i : Fin m, ‖ratListToEuclid m c i‖ ^ 2
-        ≤ ∑ i : Fin m, ((c.getD i.1 0).num.natAbs : ℝ) ^ 2 :=
+        ≤ ∑ i : Fin m, ((c.getD i.val 0).num.natAbs : ℝ) ^ 2 :=
           Finset.sum_le_sum fun i _ ↦ pow_le_pow_left₀ (norm_nonneg _) (hcoord i) 2
-      _ ≤ (∑ i : Fin m, ((c.getD i.1 0).num.natAbs : ℝ)) ^ 2 :=
+      _ ≤ (∑ i : Fin m, ((c.getD i.val 0).num.natAbs : ℝ)) ^ 2 :=
           Finset.sum_sq_le_sq_sum_of_nonneg fun i _ ↦ by positivity
       _ = (sumNumAbs c : ℝ) ^ 2 := by rw [hsum_eq]
   nlinarith [norm_nonneg (ratListToEuclid m c), (Nat.cast_nonneg (α := ℝ) (sumNumAbs c))]
@@ -214,14 +215,14 @@ theorem getD_addAt {c : List ℚ} {r i : ℕ} (hi : i < c.length) (delta : ℚ) 
   simp [addAt, List.getElem_zipIdx]
 
 theorem ratListToEuclid_addAt {m : ℕ} {c : List ℚ} (hc : c.length = m) {r : Fin m} (delta : ℚ) :
-    ratListToEuclid m (addAt c r.1 delta) =
+    ratListToEuclid m (addAt c r.val delta) =
       ratListToEuclid m c + (delta : ℝ) • EuclideanSpace.single r (1 : ℝ) := by
   ext i
-  rw [ratListToEuclid_apply, getD_addAt (hc ▸ i.2)]
+  rw [ratListToEuclid_apply, getD_addAt (hc ▸ i.isLt)]
   simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, ratListToEuclid_apply]
   by_cases hir : i = r
   · subst hir; simp [EuclideanSpace.single]
-  · have hne : i.1 ≠ r.1 := fun h ↦ hir (Fin.ext h)
+  · have hne : i.val ≠ r.val := fun h ↦ hir (Fin.ext h)
     simp [EuclideanSpace.single, hir, hne]
 
 /-! ### Inner-Parallel Homothety and Normalized Convex Body `K₁` -/
@@ -767,7 +768,7 @@ theorem secantSearchLoop_spec {m : ℕ} {K : Set (EuclideanSpace ℝ (Fin m))}
       ValidWvalReply K w.coeffs w.rhs w.tol (oracle w))
     {c : List ℚ} (hc : c.length = m) (r : Fin m) (P g : ℕ) :
     let K_bs := g + 6
-    let res := secantSearchLoop oracle inp c r.1 P g
+    let res := secantSearchLoop oracle inp c r.val P g
     let aInt := res.1
     let sLInt := res.2
     let γ : ℝ := 1 / (2 : ℝ) ^ g
@@ -787,7 +788,7 @@ theorem secantSearchLoop_spec {m : ℕ} {K : Set (EuclideanSpace ℝ (Fin m))}
   set cE := ratListToEuclid m c
   set φ : ℝ → ℝ := fun t ↦ supNormBody K a₀ (inp.R : ℝ) (cE + t • EuclideanSpace.single r (1 : ℝ))
   obtain ⟨hmono, hslope_bd⟩ := secant_mono_of_supNormBody hbody cE r
-  set step := secantSearchStep oracle inp c r.1 P g
+  set step := secantSearchStep oracle inp c r.val P g
   set init : SecantState := ((0, 0), (-S_unit, S_unit))
   have hinv : ∀ j ≤ K_bs,
       let st := step^[j] init
@@ -832,8 +833,8 @@ theorem secantSearchLoop_spec {m : ℕ} {K : Set (EuclideanSpace ℝ (Fin m))}
       set m1Q : ℚ := Rat.divInt ((st.1.2 + qStep : ℕ) : ℤ) denT
       set m2Q : ℚ := Rat.divInt ((st.1.2 + 3 * qStep : ℕ) : ℤ) denT
       set E_r := P + 2 * K_bs + g + 4
-      set h1Int := approxSupLoop oracle inp (addAt c r.1 m1Q) E_r
-      set h2Int := approxSupLoop oracle inp (addAt c r.1 m2Q) E_r
+      set h1Int := approxSupLoop oracle inp (addAt c r.val m1Q) E_r
+      set h2Int := approxSupLoop oracle inp (addAt c r.val m2Q) E_r
       set shift : ℕ := 2 * (K_bs - j) - 1
       set sRoundInt : ℤ := (Rat.divInt (h2Int - h1Int) ((2 : ℤ) ^ shift)).floor
       set sClamped : ℤ := max st.2.1 (min st.2.2 sRoundInt)
@@ -841,9 +842,9 @@ theorem secantSearchLoop_spec {m : ℕ} {K : Set (EuclideanSpace ℝ (Fin m))}
         dsimp [m1Q, denT]; rw [Rat.divInt_eq_div]; push_cast; rfl
       have hm2R : (m2Q : ℝ) = ((st.1.2 + 3 * qStep : ℕ) : ℝ) / (2 : ℝ) ^ (P + 2 * K_bs) := by
         dsimp [m2Q, denT]; rw [Rat.divInt_eq_div]; push_cast; rfl
-      have h1spec := approxSupLoop_spec hm hbody horacle (c := addAt c r.1 m1Q)
+      have h1spec := approxSupLoop_spec hm hbody horacle (c := addAt c r.val m1Q)
         (by rw [length_addAt, hc]) E_r
-      have h2spec := approxSupLoop_spec hm hbody horacle (c := addAt c r.1 m2Q)
+      have h2spec := approxSupLoop_spec hm hbody horacle (c := addAt c r.val m2Q)
         (by rw [length_addAt, hc]) E_r
       rw [ratListToEuclid_addAt hc m1Q] at h1spec
       rw [ratListToEuclid_addAt hc m2Q] at h2spec
@@ -1110,7 +1111,7 @@ theorem coordLmoLoop_spec {m : ℕ} {K : Set (EuclideanSpace ℝ (Fin m))}
     let γ : ℝ := 1 / (2 : ℝ) ^ g
     sInt.length = m ∧ (∀ z ∈ sInt, z.natAbs ≤ 2 ^ (g + 5)) ∧
       ∃ s_star ∈ normBody K (ratListToEuclid m inp.center) (inp.R : ℝ),
-        (∀ r : Fin m, |s_star r - ((sInt.getD r.1 0 : ℤ) : ℝ) / (2 : ℝ) ^ (g + 5)| ≤ γ) ∧
+        (∀ r : Fin m, |s_star r - ((sInt.getD r.val 0 : ℤ) : ℝ) / (2 : ℝ) ^ (g + 5)| ≤ γ) ∧
         supNormBody K (ratListToEuclid m inp.center) (inp.R : ℝ) (ratListToEuclid m c) - γ ≤
           ⟪ratListToEuclid m c, s_star⟫ := by
   set a₀ := ratListToEuclid m inp.center
@@ -1137,17 +1138,17 @@ theorem coordLmoLoop_spec {m : ℕ} {K : Set (EuclideanSpace ℝ (Fin m))}
       · exact hsec.2.1
       · exact h4 z hmem
   let resAt (k : Fin m) : ℕ × ℤ :=
-    secantSearchLoop oracle inp (stAt k.1).1.2 k.1 (coordExp g k.1) g
+    secantSearchLoop oracle inp (stAt k.val).1.2 k.val (coordExp g k.val) g
   let tAt (k : Fin m) : ℚ :=
-    Rat.divInt ((2 * (resAt k).1 + 1 : ℕ) : ℤ) ((2 : ℤ) ^ (coordExp g k.1 + 2 * K_bs + 1))
+    Rat.divInt ((2 * (resAt k).1 + 1 : ℕ) : ℤ) ((2 : ℤ) ^ (coordExp g k.val + 2 * K_bs + 1))
   have htAt_bounds :
-      ∀ k : Fin m, 0 ≤ (tAt k : ℝ) ∧ (tAt k : ℝ) ≤ 1 / (2 : ℝ) ^ (coordExp g k.1) := by
+      ∀ k : Fin m, 0 ≤ (tAt k : ℝ) ∧ (tAt k : ℝ) ≤ 1 / (2 : ℝ) ^ (coordExp g k.val) := by
     intro k
-    have hk_len := (hst_basic k.1 k.2.le).2.1
-    have hsec := secantSearchLoop_spec hm hbody horacle hk_len k (coordExp g k.1) g
+    have hk_len := (hst_basic k.val k.isLt.le).2.1
+    have hsec := secantSearchLoop_spec hm hbody horacle hk_len k (coordExp g k.val) g
     have ha_lt : (resAt k).1 < 4 ^ K_bs := hsec.1
     have htR : (tAt k : ℝ) =
-        ((2 * (resAt k).1 + 1 : ℕ) : ℝ) / (2 : ℝ) ^ (coordExp g k.1 + 2 * K_bs + 1) := by
+        ((2 * (resAt k).1 + 1 : ℕ) : ℝ) / (2 : ℝ) ^ (coordExp g k.val + 2 * K_bs + 1) := by
       dsimp [tAt]; rw [Rat.divInt_eq_div]; push_cast; rfl
     rw [htR]
     refine ⟨by positivity, ?_⟩
@@ -1156,15 +1157,15 @@ theorem coordLmoLoop_spec {m : ℕ} {K : Set (EuclideanSpace ℝ (Fin m))}
       rw [h4] at ha_lt
       rw [pow_succ]; omega
     rw [div_le_div_iff₀ (by positivity) (by positivity), one_mul,
-      add_assoc (coordExp g k.1) (2 * K_bs) 1, pow_add]
+      add_assoc (coordExp g k.val) (2 * K_bs) 1, pow_add]
     have hnumR : ((2 * (resAt k).1 + 1 : ℕ) : ℝ) ≤ (2 : ℝ) ^ (2 * K_bs + 1) := by
       exact_mod_cast hnum_le
-    rw [mul_comm ((2 : ℝ) ^ (coordExp g k.1))]
+    rw [mul_comm ((2 : ℝ) ^ (coordExp g k.val))]
     exact mul_le_mul_of_nonneg_right hnumR (by positivity)
   have hst_euclid : ∀ k (hk : k ≤ m),
       ratListToEuclid m (stAt k).1.2 =
         ratListToEuclid m c +
-          ∑ j : Fin m, if j.1 < k then (tAt j : ℝ) • EuclideanSpace.single j (1 : ℝ) else 0 := by
+          ∑ j : Fin m, if j.val < k then (tAt j : ℝ) • EuclideanSpace.single j (1 : ℝ) else 0 := by
     intro k hk
     induction k with
     | zero => simp [stAt, init]
@@ -1178,27 +1179,27 @@ theorem coordLmoLoop_spec {m : ℕ} {K : Set (EuclideanSpace ℝ (Fin m))}
       have hadd := ratListToEuclid_addAt hk2 (r := kF) (tAt kF)
       rw [hadd, ih (by omega), add_assoc]
       congr 1
-      have hsplit : ∑ j : Fin m, (if j.1 < k + 1 then
+      have hsplit : ∑ j : Fin m, (if j.val < k + 1 then
             (tAt j : ℝ) • EuclideanSpace.single j (1 : ℝ) else 0) =
-          (∑ j : Fin m, if j.1 < k then
+          (∑ j : Fin m, if j.val < k then
             (tAt j : ℝ) • EuclideanSpace.single j (1 : ℝ) else 0) +
           (tAt kF : ℝ) • EuclideanSpace.single kF (1 : ℝ) := by
         rw [← Finset.add_sum_erase _ _ (Finset.mem_univ kF),
           ← Finset.add_sum_erase _ _ (Finset.mem_univ kF)]
-        have hk_not : ¬ kF.1 < k := by dsimp [kF]; omega
-        have hk_lt : kF.1 < k + 1 := by dsimp [kF]; omega
+        have hk_not : ¬ kF.val < k := by dsimp [kF]; omega
+        have hk_lt : kF.val < k + 1 := by dsimp [kF]; omega
         simp only [hk_lt, hk_not, ↓reduceIte, zero_add]
         rw [add_comm]
         congr 1
         refine Finset.sum_congr rfl fun j hj ↦ ?_
-        have hj_ne : j.1 ≠ k := fun h ↦ Finset.ne_of_mem_erase hj (Fin.ext h)
-        have hiff : j.1 < k + 1 ↔ j.1 < k := by omega
-        by_cases h : j.1 < k
+        have hj_ne : j.val ≠ k := fun h ↦ Finset.ne_of_mem_erase hj (Fin.ext h)
+        have hiff : j.val < k + 1 ↔ j.val < k := by omega
+        by_cases h : j.val < k
         · simp only [h, hiff.mpr h, ↓reduceIte]
         · simp only [h, mt hiff.mp h, ↓reduceIte]
       exact hsplit.symm
-  have hsInt_getD : ∀ k (hk : k ≤ m) (j : Fin m) (hjk : j.1 < k),
-      ((stAt k).2.reverse).getD j.1 0 = (resAt j).2 := by
+  have hsInt_getD : ∀ k (hk : k ≤ m) (j : Fin m) (hjk : j.val < k),
+      ((stAt k).2.reverse).getD j.val 0 = (resAt j).2 := by
     intro k hk
     induction k with
     | zero => intro j hjk; omega
@@ -1210,14 +1211,14 @@ theorem coordLmoLoop_spec {m : ℕ} {K : Set (EuclideanSpace ℝ (Fin m))}
       dsimp only [step, coordLmoStep]
       rw [hk1, List.reverse_cons]
       have hrev_len : (stAt k).2.reverse.length = k := by rw [List.length_reverse, hklen]
-      by_cases hlt : j.1 < k
-      · have hjlen : j.1 < (stAt k).2.reverse.length := by rwa [hrev_len]
-        have hjapp : j.1 < ((stAt k).2.reverse ++ [(resAt ⟨k, hk⟩).2]).length := by
+      by_cases hlt : j.val < k
+      · have hjlen : j.val < (stAt k).2.reverse.length := by rwa [hrev_len]
+        have hjapp : j.val < ((stAt k).2.reverse ++ [(resAt ⟨k, hk⟩).2]).length := by
           rw [List.length_append, hrev_len]; simp; omega
         rw [List.getD_eq_getElem _ _ hjapp, List.getElem_append_left hjlen,
           ← List.getD_eq_getElem _ _ hjlen]
         exact ih (by omega) j hlt
-      · have hj_eq : j.1 = k := by omega
+      · have hj_eq : j.val = k := by omega
         have hjeq : j = ⟨k, hk⟩ := Fin.ext hj_eq
         subst hjeq
         have hjapp : k < ((stAt k).2.reverse ++ [(resAt ⟨k, hk⟩).2]).length := by
@@ -1227,42 +1228,42 @@ theorem coordLmoLoop_spec {m : ℕ} {K : Set (EuclideanSpace ℝ (Fin m))}
   obtain ⟨s_star, hs_mem, _, hs_max⟩ :=
     exists_max_supNormBody hbody (ratListToEuclid m (stAt m).1.2)
   have htail_bound : ∀ (k : ℕ),
-      ∑ j : Fin m, (if k ≤ j.1 then (tAt j : ℝ) else 0) ≤ 2 / (2 : ℝ) ^ (coordExp g k) := by
+      ∑ j : Fin m, (if k ≤ j.val then (tAt j : ℝ) else 0) ≤ 2 / (2 : ℝ) ^ (coordExp g k) := by
     intro k
-    have hstep_le : ∀ j : Fin m, k ≤ j.1 →
-        (tAt j : ℝ) ≤ (1 / (2 : ℝ) ^ (coordExp g k)) * (1 / (2 : ℝ) ^ (j.1 - k)) := fun j hkj ↦ by
-      calc (tAt j : ℝ) ≤ 1 / (2 : ℝ) ^ (coordExp g j.1) := (htAt_bounds j).2
-        _ ≤ 1 / (2 : ℝ) ^ (coordExp g k + (j.1 - k)) := by
+    have hstep_le : ∀ j : Fin m, k ≤ j.val →
+        (tAt j : ℝ) ≤ (1 / (2 : ℝ) ^ (coordExp g k)) * (1 / (2 : ℝ) ^ (j.val - k)) := fun j hkj ↦ by
+      calc (tAt j : ℝ) ≤ 1 / (2 : ℝ) ^ (coordExp g j.val) := (htAt_bounds j).2
+        _ ≤ 1 / (2 : ℝ) ^ (coordExp g k + (j.val - k)) := by
             refine one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) ?_)
             dsimp [coordExp]
-            have hmul : (j.1 - k) * (3 * g + 16) ≥ j.1 - k :=
+            have hmul : (j.val - k) * (3 * g + 16) ≥ j.val - k :=
               Nat.le_mul_of_pos_right _ (by omega)
-            have hadd : k + (j.1 - k) = j.1 := by omega
-            have hdist : j.1 * (3 * g + 16) = k * (3 * g + 16) + (j.1 - k) * (3 * g + 16) := by
+            have hadd : k + (j.val - k) = j.val := by omega
+            have hdist : j.val * (3 * g + 16) = k * (3 * g + 16) + (j.val - k) * (3 * g + 16) := by
               rw [← Nat.add_mul, hadd]
             omega
-        _ = (1 / (2 : ℝ) ^ (coordExp g k)) * (1 / (2 : ℝ) ^ (j.1 - k)) := by
+        _ = (1 / (2 : ℝ) ^ (coordExp g k)) * (1 / (2 : ℝ) ^ (j.val - k)) := by
             rw [pow_add]; ring
-    calc ∑ j : Fin m, (if k ≤ j.1 then (tAt j : ℝ) else 0)
-        ≤ ∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ k ≤ j.1),
-            (1 / (2 : ℝ) ^ (coordExp g k)) * (1 / (2 : ℝ) ^ (j.1 - k)) := by
+    calc ∑ j : Fin m, (if k ≤ j.val then (tAt j : ℝ) else 0)
+        ≤ ∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ k ≤ j.val),
+            (1 / (2 : ℝ) ^ (coordExp g k)) * (1 / (2 : ℝ) ^ (j.val - k)) := by
           rw [← Finset.sum_filter]
           exact Finset.sum_le_sum fun j hj ↦ hstep_le j (Finset.mem_filter.mp hj).2
       _ = (1 / (2 : ℝ) ^ (coordExp g k)) *
-            ∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ k ≤ j.1),
-              (1 / (2 : ℝ) ^ (j.1 - k)) := by rw [← Finset.mul_sum]
+            ∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ k ≤ j.val),
+              (1 / (2 : ℝ) ^ (j.val - k)) := by rw [← Finset.mul_sum]
       _ ≤ (1 / (2 : ℝ) ^ (coordExp g k)) *
             ∑ i ∈ Finset.range m, (1 : ℝ) / (2 : ℝ) ^ i := by
           refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-          have hinj : Set.InjOn (fun j : Fin m ↦ j.1 - k)
-              (Finset.univ.filter (fun j : Fin m ↦ k ≤ j.1)) := by
+          have hinj : Set.InjOn (fun j : Fin m ↦ j.val - k)
+              (Finset.univ.filter (fun j : Fin m ↦ k ≤ j.val)) := by
             intro a ha b hb hab
             dsimp only at hab
-            have ha' : k ≤ a.1 := (Finset.mem_filter.mp ha).2
-            have hb' : k ≤ b.1 := (Finset.mem_filter.mp hb).2
+            have ha' : k ≤ a.val := (Finset.mem_filter.mp ha).2
+            have hb' : k ≤ b.val := (Finset.mem_filter.mp hb).2
             exact Fin.ext (by omega)
           have hsub :
-              (Finset.univ.filter (fun j : Fin m ↦ k ≤ j.1)).image (fun j : Fin m ↦ j.1 - k) ⊆
+              (Finset.univ.filter (fun j : Fin m ↦ k ≤ j.val)).image (fun j : Fin m ↦ j.val - k) ⊆
                 Finset.range m := by
             intro i hi
             obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hi
@@ -1279,22 +1280,22 @@ theorem coordLmoLoop_spec {m : ℕ} {K : Set (EuclideanSpace ℝ (Fin m))}
     fun z hz ↦ hmem_m z (List.mem_reverse.mp (hsInt_eq ▸ hz)),
     s_star, hs_mem, ?_, ?_⟩
   · intro r
-    rw [hsInt_eq, hsInt_getD m le_rfl r r.2]
+    rw [hsInt_eq, hsInt_getD m le_rfl r r.isLt]
     have hsec :=
-      secantSearchLoop_spec hm hbody horacle (hst_basic r.1 r.2.le).2.1 r (coordExp g r.1) g
-    set τ_r : ℝ := 1 / (2 : ℝ) ^ (coordExp g r.1 + 2 * K_bs + 1)
+      secantSearchLoop_spec hm hbody horacle (hst_basic r.val r.isLt.le).2.1 r (coordExp g r.val) g
+    set τ_r : ℝ := 1 / (2 : ℝ) ^ (coordExp g r.val + 2 * K_bs + 1)
     have hτ_pos : 0 < τ_r := by positivity
-    set c_r := ratListToEuclid m (stAt r.1).1.2
-    set c_rp1 := ratListToEuclid m (stAt (r.1 + 1)).1.2
+    set c_r := ratListToEuclid m (stAt r.val).1.2
+    set c_rp1 := ratListToEuclid m (stAt (r.val + 1)).1.2
     set c_m := ratListToEuclid m (stAt m).1.2
     have hc_rp1_eq : c_rp1 = c_r + (tAt r : ℝ) • EuclideanSpace.single r (1 : ℝ) := by
-      have hsucc : stAt (r.1 + 1) = step (stAt r.1) := Function.iterate_succ_apply' ..
+      have hsucc : stAt (r.val + 1) = step (stAt r.val) := Function.iterate_succ_apply' ..
       dsimp only [c_rp1]
       rw [hsucc]; dsimp only [step, coordLmoStep]
-      rw [(hst_basic r.1 r.2.le).1]
-      exact ratListToEuclid_addAt (hst_basic r.1 r.2.le).2.1 (r := r) (tAt r)
+      rw [(hst_basic r.val r.isLt.le).1]
+      exact ratListToEuclid_addAt (hst_basic r.val r.isLt.le).2.1 (r := r) (tAt r)
     have hdiff_tail : ∀ x ∈ normBody K a₀ (inp.R : ℝ),
-        |⟪c_m - c_rp1, x⟫| ≤ 2 / (2 : ℝ) ^ (coordExp g (r.1 + 1)) := fun x hx ↦ by
+        |⟪c_m - c_rp1, x⟫| ≤ 2 / (2 : ℝ) ^ (coordExp g (r.val + 1)) := fun x hx ↦ by
       have hx1 : ∀ j : Fin m, |x j| ≤ 1 := fun j ↦ by
         have h1 : ‖x‖ ≤ 1 := by
           simpa [Metric.mem_closedBall, dist_zero_right] using normBody_subset_unitBall hbody hx
@@ -1302,27 +1303,27 @@ theorem coordLmoLoop_spec {m : ℕ} {K : Set (EuclideanSpace ℝ (Fin m))}
           simpa [Real.norm_eq_abs] using PiLp.norm_apply_le x j
         exact h2.trans h1
       have hcm : c_m - c_rp1 = ∑ j : Fin m,
-          if r.1 + 1 ≤ j.1 then (tAt j : ℝ) • EuclideanSpace.single j (1 : ℝ) else 0 := by
+          if r.val + 1 ≤ j.val then (tAt j : ℝ) • EuclideanSpace.single j (1 : ℝ) else 0 := by
         dsimp only [c_m, c_rp1]
-        rw [hst_euclid m le_rfl, hst_euclid (r.1 + 1) r.2, add_sub_add_left_eq_sub,
+        rw [hst_euclid m le_rfl, hst_euclid (r.val + 1) r.isLt, add_sub_add_left_eq_sub,
           ← Finset.sum_sub_distrib]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        have hj : j.1 < m := j.2
+        have hj : j.val < m := j.isLt
         simp only [hj, ↓reduceIte]
-        by_cases hlt : j.1 < r.1 + 1
-        · have hnot : ¬ r.1 + 1 ≤ j.1 := by omega
+        by_cases hlt : j.val < r.val + 1
+        · have hnot : ¬ r.val + 1 ≤ j.val := by omega
           simp only [hlt, hnot, ↓reduceIte, sub_self]
-        · have hge : r.1 + 1 ≤ j.1 := by omega
+        · have hge : r.val + 1 ≤ j.val := by omega
           simp only [hlt, hge, ↓reduceIte, sub_zero]
       rw [hcm, sum_inner]
-      calc |∑ j : Fin m, ⟪if r.1 + 1 ≤ j.1 then
+      calc |∑ j : Fin m, ⟪if r.val + 1 ≤ j.val then
               (tAt j : ℝ) • EuclideanSpace.single j (1 : ℝ) else 0, x⟫|
-          ≤ ∑ j : Fin m, |⟪if r.1 + 1 ≤ j.1 then
+          ≤ ∑ j : Fin m, |⟪if r.val + 1 ≤ j.val then
               (tAt j : ℝ) • EuclideanSpace.single j (1 : ℝ) else 0, x⟫| :=
             Finset.abs_sum_le_sum_abs _ _
-        _ ≤ ∑ j : Fin m, (if r.1 + 1 ≤ j.1 then (tAt j : ℝ) else 0) := by
+        _ ≤ ∑ j : Fin m, (if r.val + 1 ≤ j.val then (tAt j : ℝ) else 0) := by
             refine Finset.sum_le_sum fun j _ ↦ ?_
-            by_cases hge : r.1 + 1 ≤ j.1
+            by_cases hge : r.val + 1 ≤ j.val
             · simp only [hge, ↓reduceIte, inner_smul_left, EuclideanSpace.inner_single_left,
                 starRingEnd_apply, star_trivial, one_mul, abs_mul,
                 abs_of_nonneg (htAt_bounds j).1]
@@ -1330,8 +1331,8 @@ theorem coordLmoLoop_spec {m : ℕ} {K : Set (EuclideanSpace ℝ (Fin m))}
                     mul_le_mul_of_nonneg_left (hx1 j) (htAt_bounds j).1
                 _ = (tAt j : ℝ) := mul_one _
             · simp only [hge, ↓reduceIte, inner_zero_left, abs_zero, le_refl]
-        _ ≤ 2 / (2 : ℝ) ^ (coordExp g (r.1 + 1)) := htail_bound (r.1 + 1)
-    set Δ_bd : ℝ := 2 / (2 : ℝ) ^ (coordExp g (r.1 + 1))
+        _ ≤ 2 / (2 : ℝ) ^ (coordExp g (r.val + 1)) := htail_bound (r.val + 1)
+    set Δ_bd : ℝ := 2 / (2 : ℝ) ^ (coordExp g (r.val + 1))
     have hs_near : supNormBody K a₀ (inp.R : ℝ) c_rp1 - 2 * Δ_bd ≤ ⟪c_rp1, s_star⟫ := by
       obtain ⟨z, hz, hze, _⟩ := exists_max_supNormBody hbody c_rp1
       have h1 := hs_max z hz
@@ -1342,23 +1343,23 @@ theorem coordLmoLoop_spec {m : ℕ} {K : Set (EuclideanSpace ℝ (Fin m))}
       linarith
     have h2Δ_div : 2 * Δ_bd / τ_r ≤ γ / 2 := by
       dsimp only [Δ_bd, τ_r, γ]
-      rw [div_div, one_div ((2 : ℝ) ^ (coordExp g r.1 + 2 * K_bs + 1)), div_inv_eq_mul,
+      rw [div_div, one_div ((2 : ℝ) ^ (coordExp g r.val + 2 * K_bs + 1)), div_inv_eq_mul,
         mul_div_assoc', div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) (by positivity),
         one_mul]
-      have hmul : 2 * 2 * (2 : ℝ) ^ (coordExp g r.1 + 2 * K_bs + 1) * ((2 : ℝ) ^ g * 2) =
-          (2 : ℝ) ^ (coordExp g r.1 + 2 * K_bs + 1 + g + 3) := by
-        have : 2 * 2 * (2 : ℝ) ^ (coordExp g r.1 + 2 * K_bs + 1) * ((2 : ℝ) ^ g * 2) =
-            (2 : ℝ) ^ (coordExp g r.1 + 2 * K_bs + 1) * (2 : ℝ) ^ g * (2 : ℝ) ^ 3 := by ring
+      have hmul : 2 * 2 * (2 : ℝ) ^ (coordExp g r.val + 2 * K_bs + 1) * ((2 : ℝ) ^ g * 2) =
+          (2 : ℝ) ^ (coordExp g r.val + 2 * K_bs + 1 + g + 3) := by
+        have : 2 * 2 * (2 : ℝ) ^ (coordExp g r.val + 2 * K_bs + 1) * ((2 : ℝ) ^ g * 2) =
+            (2 : ℝ) ^ (coordExp g r.val + 2 * K_bs + 1) * (2 : ℝ) ^ g * (2 : ℝ) ^ 3 := by ring
         rw [this, ← pow_add, ← pow_add]
-      have hle : (2 : ℝ) ^ (coordExp g r.1 + 2 * K_bs + 1 + g + 3) ≤
-          (2 : ℝ) ^ (coordExp g (r.1 + 1)) := by
+      have hle : (2 : ℝ) ^ (coordExp g r.val + 2 * K_bs + 1 + g + 3) ≤
+          (2 : ℝ) ^ (coordExp g (r.val + 1)) := by
         refine pow_le_pow_right₀ (by norm_num) ?_
         dsimp [coordExp, K_bs]; ring_nf; omega
       linarith
     set φ_r : ℝ → ℝ := fun t ↦
       supNormBody K a₀ (inp.R : ℝ) (c_r + t • EuclideanSpace.single r (1 : ℝ))
     have ht_eq : (tAt r : ℝ) =
-        ((2 * (resAt r).1 + 1 : ℕ) : ℝ) / (2 : ℝ) ^ (coordExp g r.1 + 2 * K_bs + 1) := by
+        ((2 * (resAt r).1 + 1 : ℕ) : ℝ) / (2 : ℝ) ^ (coordExp g r.val + 2 * K_bs + 1) := by
       dsimp [tAt]; rw [Rat.divInt_eq_div]; push_cast; rfl
     have hright_bound :
         s_star r ≤ (φ_r ((tAt r : ℝ) + τ_r) - φ_r (tAt r : ℝ)) / τ_r + 2 * Δ_bd / τ_r := by
@@ -1413,14 +1414,14 @@ theorem coordLmoLoop_spec {m : ℕ} {K : Set (EuclideanSpace ℝ (Fin m))}
           simpa [Real.norm_eq_abs] using PiLp.norm_apply_le x j
         exact h2.trans h1
       rw [hst_euclid m le_rfl, add_sub_cancel_left, sum_inner]
-      calc |∑ j : Fin m, ⟪if j.1 < m then
+      calc |∑ j : Fin m, ⟪if j.val < m then
               (tAt j : ℝ) • EuclideanSpace.single j (1 : ℝ) else 0, x⟫|
-          ≤ ∑ j : Fin m, |⟪if j.1 < m then
+          ≤ ∑ j : Fin m, |⟪if j.val < m then
               (tAt j : ℝ) • EuclideanSpace.single j (1 : ℝ) else 0, x⟫| :=
             Finset.abs_sum_le_sum_abs _ _
-        _ ≤ ∑ j : Fin m, (if 0 ≤ j.1 then (tAt j : ℝ) else 0) := by
+        _ ≤ ∑ j : Fin m, (if 0 ≤ j.val then (tAt j : ℝ) else 0) := by
             refine Finset.sum_le_sum fun j _ ↦ ?_
-            simp only [j.2, Nat.zero_le, ↓reduceIte, inner_smul_left,
+            simp only [j.isLt, Nat.zero_le, ↓reduceIte, inner_smul_left,
               EuclideanSpace.inner_single_left, starRingEnd_apply, star_trivial, one_mul, abs_mul,
               abs_of_nonneg (htAt_bounds j).1]
             calc (tAt j : ℝ) * |x j| ≤ (tAt j : ℝ) * 1 :=

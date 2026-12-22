@@ -22,6 +22,11 @@ backtracking (`Computability.twoWayPartitionDP`), canonical LSB-first binary enc
 (`Computability.encodeBinaryNat`, `Computability.encodeBinaryNatList`), unconditional `InNP`
 membership via unary-encoded column-carry verification, and mutual Karp reductions between
 `Computability.partitionLanguage` and `Computability.posPartitionLanguage`.
+
+## References
+
+* Rui Gong, Alejandro Toriello, *Dynamic Interval Scheduling with Random Start and End Times*,
+  arXiv:2602.07217 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -300,15 +305,15 @@ private lemma maskedSum_set_true (ds : List ℕ) (mask : List Bool) (i : ℕ)
 
 private lemma maskedSum_eq_sum_fin (ds : List ℕ) (mask : List Bool) (side : Bool)
     (h : mask.length = ds.length) : maskedSum ds mask side =
-      ∑ i : Fin ds.length, if mask.getD i.1 false = side then ds[i] else 0 := by
+      ∑ i : Fin ds.length, if mask.getD i.val false = side then ds[i] else 0 := by
   induction ds generalizing mask with | nil => simp | cons d ds ih =>
     cases mask with | nil => simp at h | cons b bs =>
       have hs : (∑ i : Fin (d :: ds).length,
-          if (b :: bs).getD i.1 false = side then (d :: ds)[i] else 0) =
+          if (b :: bs).getD i.val false = side then (d :: ds)[i] else 0) =
           (if b = side then d else 0) +
-            ∑ i : Fin ds.length, if bs.getD i.1 false = side then ds[i] else 0 :=
+            ∑ i : Fin ds.length, if bs.getD i.val false = side then ds[i] else 0 :=
         Fin.sum_univ_succ (n := ds.length) (fun i : Fin (ds.length + 1) ↦
-          if (b :: bs).getD i.1 false = side then (d :: ds)[i] else 0)
+          if (b :: bs).getD i.val false = side then (d :: ds)[i] else 0)
       rw [maskedSum_cons, hs, ih bs (by simpa using h)]
 
 private def dpPrefix (ds : List ℕ) (T : ℕ) : ℕ → List (Option ℕ)
@@ -342,7 +347,7 @@ def twoWayPartitionDP (ds : List ℕ) : ℕ × List Bool × ℕ × ℕ :=
 private lemma dpPrefix_props (ds : List ℕ) (T n : ℕ) : (dpPrefix ds T n).length = T + 1 ∧
     (dpPrefix ds T n).getD 0 none = some 0 ∧
     (∀ s ≤ T, ((dpPrefix ds T n).getD s none).isSome ↔
-      ∃ f : Fin n → Bool, (∑ j : Fin n, if f j then ds.getD j.1 0 else 0) = s) ∧
+      ∃ f : Fin n → Bool, (∑ j : Fin n, if f j then ds.getD j.val 0 else 0) = s) ∧
     (∀ s ≤ T, ∀ j, (dpPrefix ds T n).getD s none = some j → j ≤ n) ∧
     (∀ s ≤ T, (dpPrefix ds T n).getD s none = some 0 → s = 0) ∧
     (∀ s ≤ T, ∀ i, (dpPrefix ds T n).getD s none = some (i + 1) → i < n ∧ 0 < ds.getD i 0 ∧
@@ -464,8 +469,8 @@ theorem twoWayPartitionDP_spec (ds : List ℕ) : let res := twoWayPartitionDP ds
   change bt.1.length = ds.length at hbt_len
   change maskedSum ds bt.1 true = opt.1 at hbt_sum; change bt.2 ≤ opt.1 at hbt_steps
   have hsum_fin : (∑ i : Fin ds.length, ds[i]) = ds.sum := by simp [Fin.sum_univ_getElem]
-  have hget : ∀ j : Fin ds.length, ds.getD j.1 0 = ds[j] := fun j ↦ by
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem j.2]; rfl
+  have hget : ∀ j : Fin ds.length, ds.getD j.val 0 = ds[j] := fun j ↦ by
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem j.isLt]; rfl
   have hopt_eq : opt.1 = Finset.twoWayPartitionValNat (fun i : Fin ds.length ↦ ds[i]) := by
     refine le_antisymm ?_ (by
       rw [Finset.twoWayPartitionValNat_def]; refine Finset.sup'_le _ _ fun E _ ↦ ?_
@@ -597,7 +602,7 @@ theorem mem_partitionLanguage_iff_twoWayPartitionImb_eq_zero (ds : List ℕ) :
       Finset.twoWayPartitionImb (fun i : Fin ds.length ↦ (ds[i] : ℝ)) = 0 := by
   rw [Finset.twoWayPartitionImb_eq_zero_iff, mem_partitionLanguage_iff]
   refine ⟨fun ⟨mask, hlen, heq⟩ ↦ ?_, fun ⟨E, hE⟩ ↦ ?_⟩
-  · let E : Finset (Fin ds.length) := Finset.univ.filter fun i ↦ mask.getD i.1 false = true
+  · let E : Finset (Fin ds.length) := Finset.univ.filter fun i ↦ mask.getD i.val false = true
     have hT : maskedSum ds mask true = ∑ i ∈ E, ds[i] := by
       rw [maskedSum_eq_sum_fin ds mask true hlen, ← Finset.sum_filter]
     have hF : maskedSum ds mask false = ∑ i ∈ Eᶜ, ds[i] := by
@@ -605,14 +610,14 @@ theorem mem_partitionLanguage_iff_twoWayPartitionImb_eq_zero (ds : List ℕ) :
     exact ⟨E, by exact_mod_cast (by omega : ∑ i ∈ E, ds[i] = ∑ i ∈ Eᶜ, ds[i])⟩
   · have hEN : ∑ i ∈ E, ds[i] = ∑ i ∈ Eᶜ, ds[i] := by exact_mod_cast hE
     let mask : List Bool := (List.finRange ds.length).map fun i ↦ decide (i ∈ E)
-    have hget : ∀ i : Fin ds.length, mask.getD i.1 false = decide (i ∈ E) := fun i ↦ by
+    have hget : ∀ i : Fin ds.length, mask.getD i.val false = decide (i ∈ E) := fun i ↦ by
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp [mask])]; simp [mask]
     refine ⟨mask, by simp [mask], ?_⟩
     rw [maskedSum_eq_sum_fin ds mask true (by simp [mask]),
       maskedSum_eq_sum_fin ds mask false (by simp [mask]), ← Finset.sum_filter, ← Finset.sum_filter,
-      show Finset.univ.filter (fun i : Fin ds.length ↦ mask.getD i.1 false = true) = E by
+      show Finset.univ.filter (fun i : Fin ds.length ↦ mask.getD i.val false = true) = E by
         ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, hget, decide_eq_true_eq],
-      show Finset.univ.filter (fun i : Fin ds.length ↦ mask.getD i.1 false = false) = Eᶜ by
+      show Finset.univ.filter (fun i : Fin ds.length ↦ mask.getD i.val false = false) = Eᶜ by
         ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, hget,
           decide_eq_false_iff_not, Finset.mem_compl], hEN]
 

@@ -47,6 +47,11 @@ on compact Hausdorff second-countable Borel spaces `K₁` and `K₂` acting on a
   projections and diagonal measures on measurable rectangles `A ×ˢ B`.
 * `TauCeti.ProjValMeasure.compactProdPVM_integral_prod`: integration of `f.prod g` factors as
   `P.integral f * Q.integral g`.
+
+## References
+
+* Aleksei Aleksandrov, Vladimir Peller, *Analytic Schur multipliers*, arXiv:2506.15173 (2025)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -565,16 +570,16 @@ theorem sum_choose_integral_ofContinuousMap_eq (P : ProjValMeasure K₁ H) (Q : 
     {F : algProdSubalg K₁ K₂} {n : ℕ} (f : Fin n → C(K₁, ℂ)) (g : Fin n → C(K₂, ℂ))
     (hF : (F : C(K₁ × K₂, ℂ)) =
       ∑ i : Fin n, (f i).comp ContinuousMap.fst * (g i).comp ContinuousMap.snd) :
-    ∑ i : Fin (mem_algProdSubalg_iff.mp F.2).choose,
+    ∑ i : Fin (mem_algProdSubalg_iff.mp F.property).choose,
         P.integral (BoundedBorelFunction.ofContinuousMap
-          ((mem_algProdSubalg_iff.mp F.2).choose_spec.choose i)) *
+          ((mem_algProdSubalg_iff.mp F.property).choose_spec.choose i)) *
           Q.integral (BoundedBorelFunction.ofContinuousMap
-            ((mem_algProdSubalg_iff.mp F.2).choose_spec.choose_spec.choose i)) =
+            ((mem_algProdSubalg_iff.mp F.property).choose_spec.choose_spec.choose i)) =
       ∑ i : Fin n,
         P.integral (BoundedBorelFunction.ofContinuousMap (f i)) *
           Q.integral (BoundedBorelFunction.ofContinuousMap (g i)) :=
   sum_integral_ofContinuousMap_eq_of_eq P Q hcomm
-    ((mem_algProdSubalg_iff.mp F.2).choose_spec.choose_spec.choose_spec.symm.trans hF)
+    ((mem_algProdSubalg_iff.mp F.property).choose_spec.choose_spec.choose_spec.symm.trans hF)
 
 /-- The well-defined contractive unital star representation on the algebraic tensor subalgebra
 `algProdSubalg K₁ K₂` sending `(f.comp fst) * (g.comp snd)` to `P(f) * Q(g)`. -/
@@ -582,11 +587,11 @@ def algProdRep (P : ProjValMeasure K₁ H) (Q : ProjValMeasure K₂ H)
     (hcomm : ∀ (A : Set K₁) (hA : MeasurableSet A) (B : Set K₂) (hB : MeasurableSet B),
       Commute (P.proj A hA) (Q.proj B hB)) :
     algProdSubalg K₁ K₂ →⋆ₐ[ℂ] (H →L[ℂ] H) where
-  toFun F := ∑ i : Fin (mem_algProdSubalg_iff.mp F.2).choose,
+  toFun F := ∑ i : Fin (mem_algProdSubalg_iff.mp F.property).choose,
     P.integral (BoundedBorelFunction.ofContinuousMap
-      ((mem_algProdSubalg_iff.mp F.2).choose_spec.choose i)) *
+      ((mem_algProdSubalg_iff.mp F.property).choose_spec.choose i)) *
       Q.integral (BoundedBorelFunction.ofContinuousMap
-        ((mem_algProdSubalg_iff.mp F.2).choose_spec.choose_spec.choose i))
+        ((mem_algProdSubalg_iff.mp F.property).choose_spec.choose_spec.choose i))
   map_zero' := by
     refine (sum_choose_integral_ofContinuousMap_eq P Q hcomm (F := (0 : algProdSubalg K₁ K₂))
       Fin.elim0 Fin.elim0 ?_).trans (by simp)
@@ -599,8 +604,8 @@ def algProdRep (P : ProjValMeasure K₁ H) (Q : ProjValMeasure K₂ H)
       simp
     · simp
   map_add' F₁ F₂ := by
-    obtain ⟨n₁, f₁, g₁, hF₁⟩ := F₁.2
-    obtain ⟨n₂, f₂, g₂, hF₂⟩ := F₂.2
+    obtain ⟨n₁, f₁, g₁, hF₁⟩ := F₁.property
+    obtain ⟨n₂, f₂, g₂, hF₂⟩ := F₂.property
     let f : Fin (n₁ + n₂) → C(K₁, ℂ) := Fin.addCases f₁ f₂
     let g : Fin (n₁ + n₂) → C(K₂, ℂ) := Fin.addCases g₁ g₂
     have hsum : ((F₁ + F₂ : algProdSubalg K₁ K₂) : C(K₁ × K₂, ℂ)) =
@@ -613,8 +618,8 @@ def algProdRep (P : ProjValMeasure K₁ H) (Q : ProjValMeasure K₂ H)
     rw [sum_choose_integral_ofContinuousMap_eq P Q hcomm f₁ g₁ hF₁,
       sum_choose_integral_ofContinuousMap_eq P Q hcomm f₂ g₂ hF₂]
   map_mul' F₁ F₂ := by
-    obtain ⟨n₁, f₁, g₁, hF₁⟩ := F₁.2
-    obtain ⟨n₂, f₂, g₂, hF₂⟩ := F₂.2
+    obtain ⟨n₁, f₁, g₁, hF₁⟩ := F₁.property
+    obtain ⟨n₂, f₂, g₂, hF₂⟩ := F₂.property
     let f : Fin (n₁ * n₂) → C(K₁, ℂ) :=
       fun k ↦ f₁ (finProdFinEquiv.symm k).1 * f₂ (finProdFinEquiv.symm k).2
     let g : Fin (n₁ * n₂) → C(K₂, ℂ) :=
@@ -645,7 +650,7 @@ def algProdRep (P : ProjValMeasure K₁ H) (Q : ProjValMeasure K₂ H)
       (by ext ⟨x, y⟩; simp)).trans ?_
     simp [AlgHomClass.commutes]
   map_star' F := by
-    obtain ⟨n, f, g, hF⟩ := F.2
+    obtain ⟨n, f, g, hF⟩ := F.property
     let f' : Fin n → C(K₁, ℂ) := fun i ↦ star (f i)
     let g' : Fin n → C(K₂, ℂ) := fun i ↦ star (g i)
     have hstar : ((star F : algProdSubalg K₁ K₂) : C(K₁ × K₂, ℂ)) =
@@ -680,7 +685,7 @@ theorem norm_algProdRep_le (P : ProjValMeasure K₁ H) (Q : ProjValMeasure K₂ 
       Commute (P.proj A hA) (Q.proj B hB))
     (F : algProdSubalg K₁ K₂) :
     ‖algProdRep P Q hcomm F‖ ≤ ‖(F : C(K₁ × K₂, ℂ))‖ := by
-  obtain ⟨n, f, g, hF⟩ := F.2
+  obtain ⟨n, f, g, hF⟩ := F.property
   rw [algProdRep_eq_sum P Q hcomm f g hF, hF]
   exact norm_sum_integral_ofContinuousMap_le P Q hcomm f g
 

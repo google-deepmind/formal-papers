@@ -55,6 +55,11 @@ Bakry--Émery curvature tensor, and the Kronecker block metric.
   nonnegativity of the matrix-weighted variance for positive-semidefinite weights and the variance
   decomposition identity $\mathrm{Var}_M(f) = \int_\Omega f^{\mathsf{T}} M f -
   \bar{f}_M^{\mathsf{T}} \mathcal{Z}_M \bar{f}_M$.
+
+## References
+
+* Nikhil Bansal, Yunbum Kook, *A simpler proof of the Matrix Spencer Theorem*, arXiv:2609.16100
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

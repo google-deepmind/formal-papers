@@ -47,6 +47,11 @@ Reusable nonlinear evolution and `L¹` compactness foundations for degenerate pa
   `not_hasBoundedGeneratorAt_zeroResolvent`, `crandallTartar_translation_witness`,
   `translatingBump`, `translatingBump_no_L1_subseq`, `oscillatingBump`,
   `oscillatingBump_no_L1_subseq`
+
+## References
+
+* Louigi Addario-Berry, Erin Beckman, Jessica Lin, *Symmetric cooperative motion in one
+  dimension*, arXiv:2204.03689 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1041,7 +1046,7 @@ theorem exists_subseq_tendsto_L1_of_kolmogorovRiesz (f : ℕ → ℝ → ℝ)
     · exact ⟨∅, by simp⟩
     · obtain ⟨R, hR, hR_bound⟩ := htight ε.toReal (ENNReal.toReal_pos hε.ne' hε_top.ne)
       refine ⟨Metric.closedBall (0 : ℝ) R, measure_closedBall_lt_top.ne, fun i ↦ ?_⟩
-      obtain ⟨n, hn⟩ := i.2
+      obtain ⟨n, hn⟩ := i.property
       have hcompl : (Metric.closedBall (0 : ℝ) R)ᶜ = {x : ℝ | R < |x|} := by
         ext x; simp [Metric.mem_closedBall]
       have hind_ae : (Metric.closedBall (0 : ℝ) R)ᶜ.indicator (⇑(i : Lp ℝ 1 volume)) =ᵐ[volume]

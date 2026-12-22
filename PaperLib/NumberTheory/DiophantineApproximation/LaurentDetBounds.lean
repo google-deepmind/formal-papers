@@ -314,7 +314,7 @@ private lemma holder_diamond_bound {M q : ℕ} (hM : 1 ≤ M)
       2 / (15 * a₁ * a₂) * C * (T + (a₁ + a₂) / 2) ^ 6)
     (σ : Equiv.Perm (Fin (LaurentZero.liftedTriSet M q 0).card)) :
     ∑ i : Fin (LaurentZero.liftedTriSet M q 0).card,
-        |((idx i).1.2 : ℝ) - (M : ℝ)| * |f (pts (σ i))| ≤
+        |((idx i).val.2 : ℝ) - (M : ℝ)| * |f (pts (σ i))| ≤
       holderK4 M q a₁ a₂ T * C ^ ((1 : ℝ) / 4) := by
   classical
   let N := (LaurentZero.liftedTriSet M q 0).card
@@ -322,12 +322,12 @@ private lemma holder_diamond_bound {M q : ℕ} (hM : 1 ≤ M)
     6 / 7 * ((M : ℝ) + 1 / 2) ^ ((7 : ℝ) / 3)
   set R : ℝ := T + (a₁ + a₂) / 2
   have hholder := LaurentMoment.sum_abs_mul_le_holder_four_thirds
-    (fun i : Fin N ↦ ((idx i).1.2 : ℝ) - (M : ℝ)) (fun j : Fin N ↦ f (pts j)) σ
-  have hsum_u : ∑ i : Fin N, |((idx i).1.2 : ℝ) - (M : ℝ)| ^ ((4 : ℝ) / 3) ≤ L43 := by
-    have heq : ∑ i : Fin N, |((idx i).1.2 : ℝ) - (M : ℝ)| ^ ((4 : ℝ) / 3) =
+    (fun i : Fin N ↦ ((idx i).val.2 : ℝ) - (M : ℝ)) (fun j : Fin N ↦ f (pts j)) σ
+  have hsum_u : ∑ i : Fin N, |((idx i).val.2 : ℝ) - (M : ℝ)| ^ ((4 : ℝ) / 3) ≤ L43 := by
+    have heq : ∑ i : Fin N, |((idx i).val.2 : ℝ) - (M : ℝ)| ^ ((4 : ℝ) / 3) =
         ∑ p ∈ LaurentZero.liftedTriSet M q 0, |((p.2 : ℤ) - (M : ℤ) : ℝ)| ^ ((4 : ℝ) / 3) := by
       rw [Equiv.sum_comp idx (fun p : ↥(LaurentZero.liftedTriSet M q 0) ↦
-        |((p.1.2 : ℝ) - (M : ℝ))| ^ ((4 : ℝ) / 3))]
+        |((p.val.2 : ℝ) - (M : ℝ))| ^ ((4 : ℝ) / 3))]
       rw [Finset.sum_coe_sort (LaurentZero.liftedTriSet M q 0)
         (fun p : ℕ × ℕ ↦ |((p.2 : ℝ) - (M : ℝ))| ^ ((4 : ℝ) / 3))]
       refine Finset.sum_congr rfl fun p _ ↦ ?_
@@ -355,7 +355,7 @@ private lemma holder_diamond_bound {M q : ℕ} (hM : 1 ≤ M)
     simpa only [R, mul_assoc] using hf
   have hR_nn : 0 ≤ R := by simp only [R]; linarith only [hT, ha₁, ha₂]
   have hL43_nn : 0 ≤ L43 := by simp only [L43]; positivity
-  have h1 : (∑ i : Fin N, |((idx i).1.2 : ℝ) - (M : ℝ)| ^ ((4 : ℝ) / 3)) ^ ((3 : ℝ) / 4) ≤
+  have h1 : (∑ i : Fin N, |((idx i).val.2 : ℝ) - (M : ℝ)| ^ ((4 : ℝ) / 3)) ^ ((3 : ℝ) / 4) ≤
       L43 ^ ((3 : ℝ) / 4) :=
     Real.rpow_le_rpow (Finset.sum_nonneg fun _ _ ↦ by positivity) hsum_u (by norm_num)
   have h2 : (∑ j : Fin N, |f (pts j)| ^ (4 : ℕ)) ^ ((1 : ℝ) / 4) ≤
@@ -366,8 +366,8 @@ private lemma holder_diamond_bound {M q : ℕ} (hM : 1 ≤ M)
     rw [Real.mul_rpow (by positivity) (by positivity),
       Real.mul_rpow (by positivity) hC, ← Real.rpow_natCast R 6, ← Real.rpow_mul hR_nn]
     norm_num; ring
-  calc ∑ i : Fin N, |((idx i).1.2 : ℝ) - (M : ℝ)| * |f (pts (σ i))|
-      ≤ (∑ i : Fin N, |((idx i).1.2 : ℝ) - (M : ℝ)| ^ ((4 : ℝ) / 3)) ^ ((3 : ℝ) / 4) *
+  calc ∑ i : Fin N, |((idx i).val.2 : ℝ) - (M : ℝ)| * |f (pts (σ i))|
+      ≤ (∑ i : Fin N, |((idx i).val.2 : ℝ) - (M : ℝ)| ^ ((4 : ℝ) / 3)) ^ ((3 : ℝ) / 4) *
           (∑ j : Fin N, |f (pts j)| ^ (4 : ℕ)) ^ ((1 : ℝ) / 4) := hholder
     _ ≤ L43 ^ ((3 : ℝ) / 4) * (2 / (15 * (a₁ * a₂)) * C * R ^ 6) ^ ((1 : ℝ) / 4) :=
         mul_le_mul h1 h2 (by positivity) (by positivity)
@@ -382,7 +382,7 @@ private lemma holder_diamond_r_bound {M q : ℕ} (hM : 1 ≤ M)
     (hpts_mem : ∀ j, pts j ∈ LaurentZero.latticeDiamond a₁ a₂ T)
     (σ : Equiv.Perm (Fin (LaurentZero.liftedTriSet M q 0).card)) :
     ∑ i : Fin (LaurentZero.liftedTriSet M q 0).card,
-        |((idx i).1.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).1 : ℝ)| ≤ holderK4 M q a₁ a₂ T / a₁ := by
+        |((idx i).val.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).1 : ℝ)| ≤ holderK4 M q a₁ a₂ T / a₁ := by
   have h := holder_diamond_bound hM idx ha₁ ha₂ hT hpts_inj hpts_mem
     (fun p ↦ a₁ * (p.1 : ℝ)) zero_le_one
     (by simpa only [mul_one] using LaurentMoment.sum_fourth_r_latticeDiamond_le ha₁ ha₂ hT) σ
@@ -399,7 +399,7 @@ private lemma holder_diamond_s_bound {M q : ℕ} (hM : 1 ≤ M)
     (hpts_mem : ∀ j, pts j ∈ LaurentZero.latticeDiamond a₁ a₂ T)
     (σ : Equiv.Perm (Fin (LaurentZero.liftedTriSet M q 0).card)) :
     ∑ i : Fin (LaurentZero.liftedTriSet M q 0).card,
-        |((idx i).1.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).2 : ℝ)| ≤ holderK4 M q a₁ a₂ T / a₂ := by
+        |((idx i).val.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).2 : ℝ)| ≤ holderK4 M q a₁ a₂ T / a₂ := by
   have h := holder_diamond_bound hM idx ha₁ ha₂ hT hpts_inj hpts_mem
     (fun p ↦ a₂ * (p.2 : ℝ)) zero_le_one
     (by simpa only [mul_one] using LaurentMoment.sum_fourth_s_latticeDiamond_le ha₁ ha₂ hT) σ
@@ -454,9 +454,9 @@ theorem ultrametric_interp_det_bound {E : IntermediateField ℚ ℝ} [NumberFiel
     (hpts_inj : Function.Injective pts)
     (hpts_mem : ∀ j, pts j ∈ LaurentZero.latticeDiamond a₁ a₂ T)
     (hdet : (Matrix.of fun i j : Fin (LaurentZero.liftedTriSet M q 0).card ↦
-      ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map (algebraMap ℚ E)).eval
+      ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map (algebraMap ℚ E)).eval
           (((pts j).1 * b₂ + (pts j).2 * b₁ : ℤ) : E) *
-        (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).1.2 : ℤ) - (M : ℤ))).det ≠ 0)
+        (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).val.2 : ℤ) - (M : ℤ))).det ≠ 0)
     (v : IsDedekindDomain.HeightOneSpectrum (𝓞 E)) :
     let L43 : ℝ := 9 / 35 * (q : ℝ) * (M : ℝ) ^ ((10 : ℝ) / 3) +
       6 / 7 * ((M : ℝ) + 1 / 2) ^ ((7 : ℝ) / 3)
@@ -464,18 +464,18 @@ theorem ultrametric_interp_det_bound {E : IntermediateField ℚ ℝ} [NumberFiel
     let K4 : ℝ := L43 ^ ((3 : ℝ) / 4) * (2 / (15 * (a₁ * a₂))) ^ ((1 : ℝ) / 4) * R ^ ((3 : ℝ) / 2)
     Real.log (NumberField.HeightOneSpectrum.adicAbv E v
       (Matrix.of fun i j : Fin (LaurentZero.liftedTriSet M q 0).card ↦
-        ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map (algebraMap ℚ E)).eval
+        ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map (algebraMap ℚ E)).eval
             (((pts j).1 * b₂ + (pts j).2 * b₁ : ℤ) : E) *
-          (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).1.2 : ℤ) - (M : ℤ))).det) ≤
+          (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).val.2 : ℤ) - (M : ℤ))).det) ≤
       K4 / a₁ * |Real.log (NumberField.HeightOneSpectrum.adicAbv E v γ₁)| +
       K4 / a₂ * |Real.log (NumberField.HeightOneSpectrum.adicAbv E v γ₂)| := by
   intro L43 R K4
   let N := (LaurentZero.liftedTriSet M q 0).card
   let abv := NumberField.HeightOneSpectrum.adicAbv E v
   let mat : Matrix (Fin N) (Fin N) E := Matrix.of fun i j : Fin N ↦
-    ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map (algebraMap ℚ E)).eval
+    ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map (algebraMap ℚ E)).eval
         (((pts j).1 * b₂ + (pts j).2 * b₁ : ℤ) : E) *
-      (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).1.2 : ℤ) - (M : ℤ))
+      (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).val.2 : ℤ) - (M : ℤ))
   have hv₁ : 0 < abv γ₁ := abv.pos hγ₁
   have hv₂ : 0 < abv γ₂ := abv.pos hγ₂
   have hvΔ : 0 < abv mat.det := abv.pos hdet
@@ -492,24 +492,25 @@ theorem ultrametric_interp_det_bound {E : IntermediateField ℚ ℝ} [NumberFiel
     rw [hsmul]
     have hterm : ∀ i : Fin N,
         abv (mat i (σ i)) ≤
-        Real.exp (|((idx i).1.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).1 : ℝ)| * |Real.log (abv γ₁)|) *
-        Real.exp (|((idx i).1.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).2 : ℝ)| * |Real.log (abv γ₂)|) := by
+        Real.exp (|((idx i).val.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).1 : ℝ)| * |Real.log (abv γ₁)|) *
+        Real.exp (|((idx i).val.2 : ℝ) -
+            (M : ℝ)| * |((pts (σ i)).2 : ℝ)| * |Real.log (abv γ₂)|) := by
       intro i
       simp only [mat, Matrix.of_apply, map_mul]
-      have hm1 := adicAbv_multichoose_le_one (K := E) v (idx i).1.1
+      have hm1 := adicAbv_multichoose_le_one (K := E) v (idx i).val.1
         ((pts (σ i)).1 * b₂ + (pts (σ i)).2 * b₁)
-      have hm2 : abv ((γ₁ ^ (pts (σ i)).1 * γ₂ ^ (pts (σ i)).2) ^ (((idx i).1.2 : ℤ) - (M : ℤ))) =
-          (abv γ₁) ^ ((pts (σ i)).1 * (((idx i).1.2 : ℤ) - (M : ℤ))) *
-          (abv γ₂) ^ ((pts (σ i)).2 * (((idx i).1.2 : ℤ) - (M : ℤ))) := by
+      have hm2 : abv ((γ₁ ^ (pts (σ i)).1 * γ₂ ^ (pts (σ i)).2) ^ (((idx i).val.2 : ℤ) - (M : ℤ))) =
+          (abv γ₁) ^ ((pts (σ i)).1 * (((idx i).val.2 : ℤ) - (M : ℤ))) *
+          (abv γ₂) ^ ((pts (σ i)).2 * (((idx i).val.2 : ℤ) - (M : ℤ))) := by
         rw [map_zpow₀, map_mul, map_zpow₀, map_zpow₀, mul_zpow, ← zpow_mul, ← zpow_mul]
       rw [hm2]
-      have hp1 : (abv γ₁) ^ ((pts (σ i)).1 * (((idx i).1.2 : ℤ) - (M : ℤ))) ≤
-          Real.exp (|((idx i).1.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).1 : ℝ)| *
+      have hp1 : (abv γ₁) ^ ((pts (σ i)).1 * (((idx i).val.2 : ℤ) - (M : ℤ))) ≤
+          Real.exp (|((idx i).val.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).1 : ℝ)| *
             |Real.log (abv γ₁)|) := by
         refine (pos_zpow_le_exp_abs_log hv₁ _).trans_eq ?_
         congr 1; push_cast; rw [abs_mul]; ring
-      have hp2 : (abv γ₂) ^ ((pts (σ i)).2 * (((idx i).1.2 : ℤ) - (M : ℤ))) ≤
-          Real.exp (|((idx i).1.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).2 : ℝ)| *
+      have hp2 : (abv γ₂) ^ ((pts (σ i)).2 * (((idx i).val.2 : ℤ) - (M : ℤ))) ≤
+          Real.exp (|((idx i).val.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).2 : ℝ)| *
             |Real.log (abv γ₂)|) := by
         refine (pos_zpow_le_exp_abs_log hv₂ _).trans_eq ?_
         congr 1; push_cast; rw [abs_mul]; ring
@@ -520,14 +521,14 @@ theorem ultrametric_interp_det_bound {E : IntermediateField ℚ ℝ} [NumberFiel
               zero_le_one
         _ = _ := one_mul _
     calc ∏ i : Fin N, abv (mat i (σ i))
-        ≤ ∏ i : Fin N, (Real.exp (|((idx i).1.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).1 : ℝ)| *
+        ≤ ∏ i : Fin N, (Real.exp (|((idx i).val.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).1 : ℝ)| *
               |Real.log (abv γ₁)|) *
-            Real.exp (|((idx i).1.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).2 : ℝ)| *
+            Real.exp (|((idx i).val.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).2 : ℝ)| *
               |Real.log (abv γ₂)|)) :=
           Finset.prod_le_prod₀ (fun i _ ↦ abv.nonneg _) (fun i _ ↦ hterm i)
-      _ = Real.exp ((∑ i : Fin N, |((idx i).1.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).1 : ℝ)|) *
+      _ = Real.exp ((∑ i : Fin N, |((idx i).val.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).1 : ℝ)|) *
               |Real.log (abv γ₁)| +
-            (∑ i : Fin N, |((idx i).1.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).2 : ℝ)|) *
+            (∑ i : Fin N, |((idx i).val.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).2 : ℝ)|) *
               |Real.log (abv γ₂)|) := by
           rw [Finset.prod_mul_distrib, ← Real.exp_sum, ← Real.exp_sum, ← Real.exp_add,
             Finset.sum_mul, Finset.sum_mul]
@@ -550,7 +551,7 @@ private lemma log_factorial_mul_chebProd_le {M q : ℕ} (hM : 1 ≤ M) (hq : 1 �
     let N : ℕ := (LaurentZero.liftedTriSet M q 0).card
     let sum_k : ℝ := ∑ p ∈ LaurentZero.liftedTriSet M q 0, (p.1 : ℝ)
     Real.log ((N.factorial : ℝ) *
-      ∏ i : Fin N, (2 * (B_cheb / 2) ^ (idx i).1.1 / ((idx i).1.1.factorial : ℝ))) ≤
+      ∏ i : Fin N, (2 * (B_cheb / 2) ^ (idx i).val.1 / ((idx i).val.1.factorial : ℝ))) ≤
       sum_k * Real.log (B_cheb / 2) -
         (sum_k * (Real.log ((q : ℝ) * (M : ℝ)) - 3 / 2) -
           (q : ℝ) ^ 2 * (M : ℝ) ^ 3 / 9 - (q : ℝ) * (M : ℝ) ^ 2 / 4) +
@@ -562,34 +563,34 @@ private lemma log_factorial_mul_chebProd_le {M q : ℕ} (hM : 1 ≤ M) (hq : 1 �
     omega
   have hfac_pos : (0 : ℝ) < (N.factorial : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos N)
   have hterm_pos : ∀ i : Fin N,
-      0 < 2 * (B_cheb / 2) ^ (idx i).1.1 / ((idx i).1.1.factorial : ℝ) := fun i ↦ by
-    have : (0 : ℝ) < ((idx i).1.1.factorial : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos _)
+      0 < 2 * (B_cheb / 2) ^ (idx i).val.1 / ((idx i).val.1.factorial : ℝ) := fun i ↦ by
+    have : (0 : ℝ) < ((idx i).val.1.factorial : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos _)
     positivity
   have hprod_pos :
-      0 < ∏ i : Fin N, (2 * (B_cheb / 2) ^ (idx i).1.1 / ((idx i).1.1.factorial : ℝ)) :=
+      0 < ∏ i : Fin N, (2 * (B_cheb / 2) ^ (idx i).val.1 / ((idx i).val.1.factorial : ℝ)) :=
     Finset.prod_pos fun i _ ↦ hterm_pos i
   rw [Real.log_mul hfac_pos.ne' hprod_pos.ne',
     Real.log_prod fun i _ ↦ (hterm_pos i).ne']
   have hlog_term : ∀ i : Fin N,
-      Real.log (2 * (B_cheb / 2) ^ (idx i).1.1 / ((idx i).1.1.factorial : ℝ)) =
-        Real.log 2 + ((idx i).1.1 : ℝ) * Real.log (B_cheb / 2) -
-          Real.log ((idx i).1.1.factorial : ℝ) := fun i ↦ by
-    have hfi : (0 : ℝ) < ((idx i).1.1.factorial : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos _)
+      Real.log (2 * (B_cheb / 2) ^ (idx i).val.1 / ((idx i).val.1.factorial : ℝ)) =
+        Real.log 2 + ((idx i).val.1 : ℝ) * Real.log (B_cheb / 2) -
+          Real.log ((idx i).val.1.factorial : ℝ) := fun i ↦ by
+    have hfi : (0 : ℝ) < ((idx i).val.1.factorial : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos _)
     rw [Real.log_div (by positivity) hfi.ne', Real.log_mul (by norm_num) (by positivity),
       Real.log_pow]
   simp_rw [hlog_term, Finset.sum_sub_distrib, Finset.sum_add_distrib]
   have hsum2 : ∑ _i : Fin N, Real.log 2 = (N : ℝ) * Real.log 2 := by
     simp [Finset.sum_const, nsmul_eq_mul]
-  have hsumk : ∑ i : Fin N, ((idx i).1.1 : ℝ) * Real.log (B_cheb / 2) =
+  have hsumk : ∑ i : Fin N, ((idx i).val.1 : ℝ) * Real.log (B_cheb / 2) =
       sum_k * Real.log (B_cheb / 2) := by
     rw [← Finset.sum_mul]
     congr 1
-    rw [Equiv.sum_comp idx (fun p : ↥(LaurentZero.liftedTriSet M q 0) ↦ (p.1.1 : ℝ))]
+    rw [Equiv.sum_comp idx (fun p : ↥(LaurentZero.liftedTriSet M q 0) ↦ (p.val.1 : ℝ))]
     exact Finset.sum_coe_sort (LaurentZero.liftedTriSet M q 0) (fun p : ℕ × ℕ ↦ (p.1 : ℝ))
-  have hsumf : ∑ i : Fin N, Real.log ((idx i).1.1.factorial : ℝ) =
+  have hsumf : ∑ i : Fin N, Real.log ((idx i).val.1.factorial : ℝ) =
       ∑ p ∈ LaurentZero.liftedTriSet M q 0, Real.log ((p.1).factorial : ℝ) := by
     rw [Equiv.sum_comp idx
-      (fun p : ↥(LaurentZero.liftedTriSet M q 0) ↦ Real.log ((p.1.1).factorial : ℝ))]
+      (fun p : ↥(LaurentZero.liftedTriSet M q 0) ↦ Real.log ((p.val.1).factorial : ℝ))]
     exact Finset.sum_coe_sort (LaurentZero.liftedTriSet M q 0)
       (fun p : ℕ × ℕ ↦ Real.log ((p.1).factorial : ℝ))
   rw [hsum2, hsumk, hsumf]
@@ -603,13 +604,13 @@ private lemma ringHom_map_interp_det {E : IntermediateField ℚ ℝ}
     (γ₁ γ₂ : E) (b₁ b₂ : ℤ)
     (pts : Fin (LaurentZero.liftedTriSet M q 0).card → ℤ × ℤ) (φ : E →+* ℂ) :
     φ (Matrix.of fun i j : Fin (LaurentZero.liftedTriSet M q 0).card ↦
-        ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map (algebraMap ℚ E)).eval
+        ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map (algebraMap ℚ E)).eval
             (((pts j).1 * b₂ + (pts j).2 * b₁ : ℤ) : E) *
-          (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).1.2 : ℤ) - (M : ℤ))).det =
+          (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).val.2 : ℤ) - (M : ℤ))).det =
       (Matrix.of fun i j : Fin (LaurentZero.liftedTriSet M q 0).card ↦
-        ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map (algebraMap ℚ ℂ)).eval
+        ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map (algebraMap ℚ ℂ)).eval
             ((((pts j).1 * b₂ + (pts j).2 * b₁ : ℤ) : ℝ) : ℂ) *
-          (φ γ₁ ^ (pts j).1 * φ γ₂ ^ (pts j).2) ^ (((idx i).1.2 : ℤ) - (M : ℤ))).det := by
+          (φ γ₁ ^ (pts j).1 * φ γ₂ ^ (pts j).2) ^ (((idx i).val.2 : ℤ) - (M : ℤ))).det := by
   rw [RingHom.map_det]
   congr 1
   ext i j
@@ -643,9 +644,9 @@ theorem archimedean_interp_det_bound {E : IntermediateField ℚ ℝ}
     (hpts_mem : ∀ j, pts j ∈ LaurentZero.latticeDiamond a₁ a₂ T)
     (hx_le : ∀ j, |(((pts j).1 * b₂ + (pts j).2 * b₁ : ℤ) : ℝ)| ≤ B_cheb)
     (hdet : (Matrix.of fun i j : Fin (LaurentZero.liftedTriSet M q 0).card ↦
-      ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map (algebraMap ℚ E)).eval
+      ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map (algebraMap ℚ E)).eval
           (((pts j).1 * b₂ + (pts j).2 * b₁ : ℤ) : E) *
-        (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).1.2 : ℤ) - (M : ℤ))).det ≠ 0)
+        (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).val.2 : ℤ) - (M : ℤ))).det ≠ 0)
     (w : NumberField.InfinitePlace E) :
     let N : ℕ := (LaurentZero.liftedTriSet M q 0).card
     let sum_k : ℝ := ∑ p ∈ LaurentZero.liftedTriSet M q 0, (p.1 : ℝ)
@@ -654,9 +655,9 @@ theorem archimedean_interp_det_bound {E : IntermediateField ℚ ℝ}
     let R : ℝ := T + (a₁ + a₂) / 2
     let K4 : ℝ := L43 ^ ((3 : ℝ) / 4) * (2 / (15 * (a₁ * a₂))) ^ ((1 : ℝ) / 4) * R ^ ((3 : ℝ) / 2)
     Real.log (w (Matrix.of fun i j : Fin N ↦
-      ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map (algebraMap ℚ E)).eval
+      ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map (algebraMap ℚ E)).eval
           (((pts j).1 * b₂ + (pts j).2 * b₁ : ℤ) : E) *
-        (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).1.2 : ℤ) - (M : ℤ))).det) ≤
+        (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).val.2 : ℤ) - (M : ℤ))).det) ≤
       (sum_k * Real.log (B_cheb / 2) -
         (sum_k * (Real.log ((q : ℝ) * (M : ℝ)) - 3 / 2) -
           (q : ℝ) ^ 2 * (M : ℝ) ^ 3 / 9 - (q : ℝ) * (M : ℝ) ^ 2 / 4) +
@@ -665,32 +666,32 @@ theorem archimedean_interp_det_bound {E : IntermediateField ℚ ℝ}
   intro N sum_k L43 R K4
   set φ : E →+* ℂ := w.embedding
   set x : Fin N → ℝ := fun j ↦ (((pts j).1 * b₂ + (pts j).2 * b₁ : ℤ) : ℝ)
-  set P_cheb : ℝ := ∏ i : Fin N, (2 * (B_cheb / 2) ^ (idx i).1.1 / ((idx i).1.1.factorial : ℝ))
+  set P_cheb : ℝ := ∏ i : Fin N, (2 * (B_cheb / 2) ^ (idx i).val.1 / ((idx i).val.1.factorial : ℝ))
   have hw₁ : 0 < w γ₁ := NumberField.InfinitePlace.pos_iff.mpr hγ₁
   have hw₂ : 0 < w γ₂ := NumberField.InfinitePlace.pos_iff.mpr hγ₂
   have hwΔ : 0 < w (Matrix.of fun i j : Fin N ↦
-      ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map (algebraMap ℚ E)).eval
+      ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map (algebraMap ℚ E)).eval
           (((pts j).1 * b₂ + (pts j).2 * b₁ : ℤ) : E) *
-        (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).1.2 : ℤ) - (M : ℤ))).det :=
+        (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).val.2 : ℤ) - (M : ℤ))).det :=
     NumberField.InfinitePlace.pos_iff.mpr hdet
   have hP_pos : 0 < P_cheb := Finset.prod_pos fun i _ ↦ by
-    have : (0 : ℝ) < ((idx i).1.1.factorial : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos _)
+    have : (0 : ℝ) < ((idx i).val.1.factorial : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos _)
     positivity
   have hdet_eq : φ (Matrix.of fun i j : Fin N ↦
-        ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map (algebraMap ℚ E)).eval
+        ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map (algebraMap ℚ E)).eval
             (((pts j).1 * b₂ + (pts j).2 * b₁ : ℤ) : E) *
-          (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).1.2 : ℤ) - (M : ℤ))).det =
+          (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).val.2 : ℤ) - (M : ℤ))).det =
       (Matrix.of fun i j : Fin N ↦
-        ((LaurentAnalytic.chebyshevScaled B_cheb (idx i).1.1).map (algebraMap ℝ ℂ)).eval
+        ((LaurentAnalytic.chebyshevScaled B_cheb (idx i).val.1).map (algebraMap ℝ ℂ)).eval
             (x j : ℂ) *
-          (φ γ₁ ^ (pts j).1 * φ γ₂ ^ (pts j).2) ^ (((idx i).1.2 : ℤ) - (M : ℤ))).det := by
+          (φ γ₁ ^ (pts j).1 * φ γ₂ ^ (pts j).2) ^ (((idx i).val.2 : ℤ) - (M : ℤ))).det := by
     rw [ringHom_map_interp_det idx γ₁ γ₂ b₁ b₂ pts φ]
     exact LaurentAnalytic.det_multichoose_eq_det_chebyshev hB.ne' idx x
       (fun l j ↦ (φ γ₁ ^ (pts j).1 * φ γ₂ ^ (pts j).2) ^ ((l : ℤ) - (M : ℤ)))
   have hnorm_le : w (Matrix.of fun i j : Fin N ↦
-        ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map (algebraMap ℚ E)).eval
+        ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map (algebraMap ℚ E)).eval
             (((pts j).1 * b₂ + (pts j).2 * b₁ : ℤ) : E) *
-          (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).1.2 : ℤ) - (M : ℤ))).det ≤
+          (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).val.2 : ℤ) - (M : ℤ))).det ≤
       ((N.factorial : ℝ) * P_cheb) *
         Real.exp (K4 / a₁ * |Real.log (w γ₁)| + K4 / a₂ * |Real.log (w γ₂)|) := by
     rw [← NumberField.InfinitePlace.norm_embedding_eq w, hdet_eq,
@@ -698,36 +699,36 @@ theorem archimedean_interp_det_bound {E : IntermediateField ℚ ℝ}
     refine (norm_sum_le _ _).trans ?_
     have hperm_le : ∀ σ : Equiv.Perm (Fin N),
         ‖Equiv.Perm.sign σ • ∏ i : Fin N,
-          (((LaurentAnalytic.chebyshevScaled B_cheb (idx i).1.1).map (algebraMap ℝ ℂ)).eval
+          (((LaurentAnalytic.chebyshevScaled B_cheb (idx i).val.1).map (algebraMap ℝ ℂ)).eval
               (x (σ i) : ℂ) *
-            (φ γ₁ ^ (pts (σ i)).1 * φ γ₂ ^ (pts (σ i)).2) ^ (((idx i).1.2 : ℤ) - (M : ℤ)))‖ ≤
+            (φ γ₁ ^ (pts (σ i)).1 * φ γ₂ ^ (pts (σ i)).2) ^ (((idx i).val.2 : ℤ) - (M : ℤ)))‖ ≤
           P_cheb * Real.exp (K4 / a₁ * |Real.log (w γ₁)| + K4 / a₂ * |Real.log (w γ₂)|) := by
       intro σ
       have hsmul : ‖Equiv.Perm.sign σ • ∏ i : Fin N,
-            (((LaurentAnalytic.chebyshevScaled B_cheb (idx i).1.1).map (algebraMap ℝ ℂ)).eval
+            (((LaurentAnalytic.chebyshevScaled B_cheb (idx i).val.1).map (algebraMap ℝ ℂ)).eval
                 (x (σ i) : ℂ) *
-              (φ γ₁ ^ (pts (σ i)).1 * φ γ₂ ^ (pts (σ i)).2) ^ (((idx i).1.2 : ℤ) - (M : ℤ)))‖ =
+              (φ γ₁ ^ (pts (σ i)).1 * φ γ₂ ^ (pts (σ i)).2) ^ (((idx i).val.2 : ℤ) - (M : ℤ)))‖ =
           (∏ i : Fin N,
-            ‖((LaurentAnalytic.chebyshevScaled B_cheb (idx i).1.1).map (algebraMap ℝ ℂ)).eval
+            ‖((LaurentAnalytic.chebyshevScaled B_cheb (idx i).val.1).map (algebraMap ℝ ℂ)).eval
                 (x (σ i) : ℂ)‖) *
           (∏ i : Fin N,
-            ‖(φ γ₁ ^ (pts (σ i)).1 * φ γ₂ ^ (pts (σ i)).2) ^ (((idx i).1.2 : ℤ) - (M : ℤ))‖) := by
+            ‖(φ γ₁ ^ (pts (σ i)).1 * φ γ₂ ^ (pts (σ i)).2) ^ (((idx i).val.2 : ℤ) - (M : ℤ))‖) := by
         rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;>
           simp [h, norm_prod, Finset.prod_mul_distrib]
       rw [hsmul]
       have hcheb_le : ∏ i : Fin N,
-          ‖((LaurentAnalytic.chebyshevScaled B_cheb (idx i).1.1).map (algebraMap ℝ ℂ)).eval
+          ‖((LaurentAnalytic.chebyshevScaled B_cheb (idx i).val.1).map (algebraMap ℝ ℂ)).eval
               (x (σ i) : ℂ)‖ ≤ P_cheb :=
         Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦
-          norm_eval_chebyshevScaled_map_le hB (hx_le (σ i)) (idx i).1.1
+          norm_eval_chebyshevScaled_map_le hB (hx_le (σ i)) (idx i).val.1
       have hexp_le : ∏ i : Fin N,
-          ‖(φ γ₁ ^ (pts (σ i)).1 * φ γ₂ ^ (pts (σ i)).2) ^ (((idx i).1.2 : ℤ) - (M : ℤ))‖ ≤
+          ‖(φ γ₁ ^ (pts (σ i)).1 * φ γ₂ ^ (pts (σ i)).2) ^ (((idx i).val.2 : ℤ) - (M : ℤ))‖ ≤
           Real.exp (K4 / a₁ * |Real.log (w γ₁)| + K4 / a₂ * |Real.log (w γ₂)|) := by
         have hterm : ∀ i : Fin N,
-            ‖(φ γ₁ ^ (pts (σ i)).1 * φ γ₂ ^ (pts (σ i)).2) ^ (((idx i).1.2 : ℤ) - (M : ℤ))‖ ≤
-            Real.exp (|((idx i).1.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).1 : ℝ)| *
+            ‖(φ γ₁ ^ (pts (σ i)).1 * φ γ₂ ^ (pts (σ i)).2) ^ (((idx i).val.2 : ℤ) - (M : ℤ))‖ ≤
+            Real.exp (|((idx i).val.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).1 : ℝ)| *
                 |Real.log (w γ₁)|) *
-              Real.exp (|((idx i).1.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).2 : ℝ)| *
+              Real.exp (|((idx i).val.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).2 : ℝ)| *
                 |Real.log (w γ₂)|) := by
           intro i
           rw [norm_zpow, norm_mul, norm_zpow, norm_zpow,
@@ -740,15 +741,15 @@ theorem archimedean_interp_det_bound {E : IntermediateField ℚ ℝ}
           · refine (pos_zpow_le_exp_abs_log hw₂ _).trans_eq ?_
             congr 1; push_cast; rw [abs_mul]; ring
         calc ∏ i : Fin N,
-              ‖(φ γ₁ ^ (pts (σ i)).1 * φ γ₂ ^ (pts (σ i)).2) ^ (((idx i).1.2 : ℤ) - (M : ℤ))‖
-            ≤ ∏ i : Fin N, (Real.exp (|((idx i).1.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).1 : ℝ)| *
+              ‖(φ γ₁ ^ (pts (σ i)).1 * φ γ₂ ^ (pts (σ i)).2) ^ (((idx i).val.2 : ℤ) - (M : ℤ))‖
+            ≤ ∏ i : Fin N, (Real.exp (|((idx i).val.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).1 : ℝ)| *
                   |Real.log (w γ₁)|) *
-                Real.exp (|((idx i).1.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).2 : ℝ)| *
+                Real.exp (|((idx i).val.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).2 : ℝ)| *
                   |Real.log (w γ₂)|)) :=
               Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦ hterm i
-          _ = Real.exp ((∑ i : Fin N, |((idx i).1.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).1 : ℝ)|) *
+          _ = Real.exp ((∑ i : Fin N, |((idx i).val.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).1 : ℝ)|) *
                   |Real.log (w γ₁)| +
-                (∑ i : Fin N, |((idx i).1.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).2 : ℝ)|) *
+                (∑ i : Fin N, |((idx i).val.2 : ℝ) - (M : ℝ)| * |((pts (σ i)).2 : ℝ)|) *
                   |Real.log (w γ₂)|) := by
               rw [Finset.prod_mul_distrib, ← Real.exp_sum, ← Real.exp_sum, ← Real.exp_add,
                 Finset.sum_mul, Finset.sum_mul]
@@ -789,9 +790,9 @@ theorem distinguished_real_place_det_bound {E : IntermediateField ℚ ℝ}
     (hpts_mem : ∀ j, pts j ∈ LaurentZero.latticeDiamond A₁ A₂ (τ * Real.sqrt A))
     (hx_le : ∀ j, |(((pts j).1 * b₂ + (pts j).2 * b₁ : ℤ) : ℝ)| ≤ B_cheb)
     (hdet : (Matrix.of fun i j : Fin (LaurentZero.liftedTriSet M q 0).card ↦
-      ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map (algebraMap ℚ E)).eval
+      ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map (algebraMap ℚ E)).eval
           (((pts j).1 * b₂ + (pts j).2 * b₁ : ℤ) : E) *
-        (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).1.2 : ℤ) - (M : ℤ))).det ≠ 0)
+        (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).val.2 : ℤ) - (M : ℤ))).det ≠ 0)
     (hrem : (LaurentZero.liftedTriSet M q 0).card * (M : ℝ) *
         (3 + (6 : ℝ) ^ (c * ((LaurentZero.liftedTriSet M q 0).card : ℝ))) *
         |(b₁ : ℝ) * Real.log (γ₁ : ℝ) - (b₂ : ℝ) * Real.log (γ₂ : ℝ)| ≤ 1) :
@@ -807,9 +808,9 @@ theorem distinguished_real_place_det_bound {E : IntermediateField ℚ ℝ}
     let w₀ : NumberField.InfinitePlace E :=
       NumberField.InfinitePlace.mk (Complex.ofRealHom.comp E.val.toRingHom)
     Real.log (w₀ (Matrix.of fun i j : Fin N ↦
-      ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map (algebraMap ℚ E)).eval
+      ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map (algebraMap ℚ E)).eval
           (((pts j).1 * b₂ + (pts j).2 * b₁ : ℤ) : E) *
-        (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).1.2 : ℤ) - (M : ℤ))).det) ≤
+        (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).val.2 : ℤ) - (M : ℤ))).det) ≤
       (sum_k * Real.log (B_cheb / 2) -
         (sum_k * (Real.log ((q : ℝ) * (M : ℝ)) - 3 / 2) -
           (q : ℝ) ^ 2 * (M : ℝ) ^ 3 / 9 - (q : ℝ) * (M : ℝ) ^ 2 / 4) +
@@ -875,15 +876,15 @@ theorem distinguished_real_place_det_bound {E : IntermediateField ℚ ℝ}
   have hγ₁_pos : 0 < (γ₁ : ℝ) := by linarith only [hγ₁]
   have hγ₂_pos : 0 < (γ₂ : ℝ) := by linarith only [hγ₂]
   set P : Fin N → ℂ[X] := fun i ↦
-    (LaurentAnalytic.chebyshevScaled B_cheb (idx i).1.1).map (algebraMap ℝ ℂ)
-  set a_vec : Fin N → ℂ := fun i ↦ ((((idx i).1.2 : ℤ) - (M : ℤ) : ℝ) * lam₀ : ℂ)
-  set b_vec : Fin N → ℂ := fun i ↦ ((((idx i).1.2 : ℤ) - (M : ℤ) : ℝ) : ℂ)
+    (LaurentAnalytic.chebyshevScaled B_cheb (idx i).val.1).map (algebraMap ℝ ℂ)
+  set a_vec : Fin N → ℂ := fun i ↦ ((((idx i).val.2 : ℤ) - (M : ℤ) : ℝ) * lam₀ : ℂ)
+  set b_vec : Fin N → ℂ := fun i ↦ ((((idx i).val.2 : ℤ) - (M : ℤ) : ℝ) : ℂ)
   set x_vec : Fin N → ℂ := fun j ↦ (x_real j : ℂ)
   set δ_vec : Fin N → ℂ := fun j ↦ (δ_real j : ℂ)
   have hdet_eq : φ₀ (Matrix.of fun i j : Fin N ↦
-        ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map (algebraMap ℚ E)).eval
+        ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map (algebraMap ℚ E)).eval
             (((pts j).1 * b₂ + (pts j).2 * b₁ : ℤ) : E) *
-          (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).1.2 : ℤ) - (M : ℤ))).det =
+          (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).val.2 : ℤ) - (M : ℤ))).det =
       (Matrix.of fun i j : Fin N ↦
         (P i).eval (x_vec j) * Complex.exp (a_vec i * x_vec j + b_vec i * δ_vec j)).det := by
     rw [ringHom_map_interp_det idx γ₁ γ₂ b₁ b₂ pts φ₀]
@@ -892,33 +893,34 @@ theorem distinguished_real_place_det_bound {E : IntermediateField ℚ ℝ}
     congr 1; ext i j
     simp only [Matrix.of_apply, P, x_vec, a_vec, b_vec, δ_vec]
     congr 1
-    have hpow_real : ((γ₁ : ℝ) ^ (pts j).1 * (γ₂ : ℝ) ^ (pts j).2) ^ (((idx i).1.2 : ℤ) - (M : ℤ)) =
-        Real.exp ((((idx i).1.2 : ℤ) - (M : ℤ) : ℝ) *
+    have hpow_real : ((γ₁ : ℝ) ^ (pts j).1 * (γ₂ : ℝ) ^ (pts j).2) ^ (((idx i).val.2 : ℤ) -
+        (M : ℤ)) =
+        Real.exp ((((idx i).val.2 : ℤ) - (M : ℤ) : ℝ) *
           (((pts j).1 : ℝ) * Real.log (γ₁ : ℝ) + ((pts j).2 : ℝ) * Real.log (γ₂ : ℝ))) := by
       have h1 : Real.exp (((pts j).1 : ℝ) * Real.log (γ₁ : ℝ)) = (γ₁ : ℝ) ^ (pts j).1 := by
         rw [mul_comm, Real.exp_mul, Real.exp_log hγ₁_pos, Real.rpow_intCast]
       have h2 : Real.exp (((pts j).2 : ℝ) * Real.log (γ₂ : ℝ)) = (γ₂ : ℝ) ^ (pts j).2 := by
         rw [mul_comm, Real.exp_mul, Real.exp_log hγ₂_pos, Real.rpow_intCast]
-      rw [← Int.cast_sub ((idx i).1.2 : ℤ) (M : ℤ),
-        mul_comm (((((idx i).1.2 : ℤ) - (M : ℤ) : ℤ) : ℝ)),
+      rw [← Int.cast_sub ((idx i).val.2 : ℤ) (M : ℤ),
+        mul_comm (((((idx i).val.2 : ℤ) - (M : ℤ) : ℤ) : ℝ)),
         Real.exp_mul, Real.exp_add, h1, h2, Real.rpow_intCast]
-    have hφ_pow : (φ₀ γ₁ ^ (pts j).1 * φ₀ γ₂ ^ (pts j).2) ^ (((idx i).1.2 : ℤ) - (M : ℤ)) =
+    have hφ_pow : (φ₀ γ₁ ^ (pts j).1 * φ₀ γ₂ ^ (pts j).2) ^ (((idx i).val.2 : ℤ) - (M : ℤ)) =
         ((((γ₁ : ℝ) ^ (pts j).1 * (γ₂ : ℝ) ^ (pts j).2) ^
-          (((idx i).1.2 : ℤ) - (M : ℤ)) : ℝ) : ℂ) := by
+          (((idx i).val.2 : ℤ) - (M : ℤ)) : ℝ) : ℂ) := by
       simp only [φ₀, RingHom.coe_comp, Function.comp_apply, AlgHom.toRingHom_eq_coe,
         RingHom.coe_coe, IntermediateField.coe_val, Complex.ofRealHom_eq_coe,
         Complex.ofReal_zpow, Complex.ofReal_mul]
     rw [hφ_pow, hpow_real, Complex.ofReal_exp, ← hdecomp j]
     congr 1; push_cast; ring
-  set P_cheb : ℝ := ∏ i : Fin N, (2 * (B_cheb / 2) ^ (idx i).1.1 / ((idx i).1.1.factorial : ℝ))
+  set P_cheb : ℝ := ∏ i : Fin N, (2 * (B_cheb / 2) ^ (idx i).val.1 / ((idx i).val.1.factorial : ℝ))
   have hP_pos : 0 < P_cheb := Finset.prod_pos fun i _ ↦ by
-    have : (0 : ℝ) < ((idx i).1.1.factorial : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos _)
+    have : (0 : ℝ) < ((idx i).val.1.factorial : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos _)
     positivity
   set E_sup : ℝ := 6 * K4 * (x₁ ^ 4 + x₁ ^ 2 * x₂ ^ 2 + x₂ ^ 4) ^ ((1 : ℝ) / 4) +
     (N : ℝ) * (M : ℝ) * (3 + (6 : ℝ) ^ (c * (N : ℝ))) * |Γ|
   set M_sup : ℝ := ((N.factorial : ℝ) * P_cheb) * Real.exp E_sup
   have hM_sup_nn : 0 ≤ M_sup := by positivity
-  have hdeg : ∀ i : Fin N, (P i).natDegree ≤ (idx i).1.1 := fun i ↦ by
+  have hdeg : ∀ i : Fin N, (P i).natDegree ≤ (idx i).val.1 := fun i ↦ by
     simp only [P]
     rw [Polynomial.natDegree_map_eq_of_injective (algebraMap ℝ ℂ).injective,
       LaurentAnalytic.natDegree_chebyshevScaled hB.ne']
@@ -946,29 +948,29 @@ theorem distinguished_real_place_det_bound {E : IntermediateField ℚ ℝ}
       rw [hsmul]
       have hcheb_le : ∏ i : Fin N, ‖(P i).eval (x_vec (σ i))‖ ≤ P_cheb :=
         Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦
-          norm_eval_chebyshevScaled_map_le hB (hx_le (σ i)) (idx i).1.1
+          norm_eval_chebyshevScaled_map_le hB (hx_le (σ i)) (idx i).val.1
       have hexp_le : ∏ i : Fin N,
           ‖Complex.exp (a_vec i * x_vec (σ i) * z + b_vec i * δ_vec (σ i) * w)‖ ≤
           Real.exp E_sup := by
         have hterm : ∀ i : Fin N,
             ‖Complex.exp (a_vec i * x_vec (σ i) * z + b_vec i * δ_vec (σ i) * w)‖ ≤
-            Real.exp (6 * (|((idx i).1.2 : ℝ) - (M : ℝ)| *
+            Real.exp (6 * (|((idx i).val.2 : ℝ) - (M : ℝ)| *
                 |x₁ * (A₁ * ((pts (σ i)).1 : ℝ)) + x₂ * (A₂ * ((pts (σ i)).2 : ℝ))|) +
               (M : ℝ) * (3 + (6 : ℝ) ^ (c * (N : ℝ))) * |Γ|) := by
           intro i
           rw [Complex.norm_exp]
           refine Real.exp_le_exp.mpr ((Complex.re_le_norm _).trans ?_)
-          have hlM_le : |((idx i).1.2 : ℝ) - (M : ℝ)| ≤ (M : ℝ) := by
-            have hmem := (LaurentZero.mem_liftedTriSet.mp (idx i).2).1
-            have hl2M : ((idx i).1.2 : ℝ) ≤ 2 * (M : ℝ) := by exact_mod_cast hmem
-            have hl0 : (0 : ℝ) ≤ ((idx i).1.2 : ℝ) := Nat.cast_nonneg _
+          have hlM_le : |((idx i).val.2 : ℝ) - (M : ℝ)| ≤ (M : ℝ) := by
+            have hmem := (LaurentZero.mem_liftedTriSet.mp (idx i).property).1
+            have hl2M : ((idx i).val.2 : ℝ) ≤ 2 * (M : ℝ) := by exact_mod_cast hmem
+            have hl0 : (0 : ℝ) ≤ ((idx i).val.2 : ℝ) := Nat.cast_nonneg _
             rw [abs_le]; exact ⟨by linarith only [hl0], by linarith only [hl2M]⟩
           have ha_norm : ‖a_vec i * x_vec (σ i) * z‖ ≤
-              6 * (|((idx i).1.2 : ℝ) - (M : ℝ)| *
+              6 * (|((idx i).val.2 : ℝ) - (M : ℝ)| *
                 |x₁ * (A₁ * ((pts (σ i)).1 : ℝ)) + x₂ * (A₂ * ((pts (σ i)).2 : ℝ))|) +
               3 * (M : ℝ) * |Γ| := by
             have heq_ax : a_vec i * x_vec (σ i) =
-                (((((idx i).1.2 : ℝ) - (M : ℝ)) * (lam₀ * x_real (σ i)) : ℝ) : ℂ) := by
+                (((((idx i).val.2 : ℝ) - (M : ℝ)) * (lam₀ * x_real (σ i)) : ℝ) : ℂ) := by
               simp only [a_vec, x_vec]; push_cast; ring
             rw [norm_mul, heq_ax, Complex.norm_real, Real.norm_eq_abs, abs_mul]
             have h1 : |lam₀ * x_real (σ i)| ≤
@@ -976,19 +978,19 @@ theorem distinguished_real_place_det_bound {E : IntermediateField ℚ ℝ}
                   1 / 2 * |Γ| := by
               rw [hlamx_eq (σ i)]
               exact (abs_sub _ _).trans (add_le_add le_rfl (hδ_le (σ i)))
-            have h2 := mul_le_mul_of_nonneg_left h1 (abs_nonneg (((idx i).1.2 : ℝ) - (M : ℝ)))
+            have h2 := mul_le_mul_of_nonneg_left h1 (abs_nonneg (((idx i).val.2 : ℝ) - (M : ℝ)))
             have h3 := mul_le_mul h2 hz (norm_nonneg z) (by positivity)
-            have h4 : |((idx i).1.2 : ℝ) - (M : ℝ)| * (1 / 2 * |Γ|) * 6 ≤ 3 * (M : ℝ) * |Γ| := by
+            have h4 : |((idx i).val.2 : ℝ) - (M : ℝ)| * (1 / 2 * |Γ|) * 6 ≤ 3 * (M : ℝ) * |Γ| := by
               have := mul_le_mul_of_nonneg_right hlM_le (by positivity : 0 ≤ 3 * |Γ|)
               linarith only [this]
             linarith only [h3, h4]
           have hb_norm : ‖b_vec i * δ_vec (σ i) * w‖ ≤
               (M : ℝ) * (6 : ℝ) ^ (c * (N : ℝ)) * |Γ| := by
             have heq_bδ : b_vec i * δ_vec (σ i) =
-                (((((idx i).1.2 : ℝ) - (M : ℝ)) * δ_real (σ i) : ℝ) : ℂ) := by
+                (((((idx i).val.2 : ℝ) - (M : ℝ)) * δ_real (σ i) : ℝ) : ℂ) := by
               simp only [b_vec, δ_vec]; push_cast; ring
             rw [norm_mul, heq_bδ, Complex.norm_real, Real.norm_eq_abs, abs_mul]
-            have h1 : |((idx i).1.2 : ℝ) - (M : ℝ)| * |δ_real (σ i)| ≤
+            have h1 : |((idx i).val.2 : ℝ) - (M : ℝ)| * |δ_real (σ i)| ≤
                 (M : ℝ) * (1 / 2 * |Γ|) :=
               mul_le_mul hlM_le (hδ_le (σ i)) (abs_nonneg _) (Nat.cast_nonneg M)
             have h2 := mul_le_mul h1 hw (norm_nonneg w) (by positivity)
@@ -997,11 +999,11 @@ theorem distinguished_real_place_det_bound {E : IntermediateField ℚ ℝ}
               ≤ ‖a_vec i * x_vec (σ i) * z‖ + ‖b_vec i * δ_vec (σ i) * w‖ := norm_add_le _ _
             _ ≤ _ := by linarith only [ha_norm, hb_norm]
         calc ∏ i : Fin N, ‖Complex.exp (a_vec i * x_vec (σ i) * z + b_vec i * δ_vec (σ i) * w)‖
-            ≤ ∏ i : Fin N, Real.exp (6 * (|((idx i).1.2 : ℝ) - (M : ℝ)| *
+            ≤ ∏ i : Fin N, Real.exp (6 * (|((idx i).val.2 : ℝ) - (M : ℝ)| *
                   |x₁ * (A₁ * ((pts (σ i)).1 : ℝ)) + x₂ * (A₂ * ((pts (σ i)).2 : ℝ))|) +
                 (M : ℝ) * (3 + (6 : ℝ) ^ (c * (N : ℝ))) * |Γ|) :=
               Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦ hterm i
-          _ = Real.exp (6 * (∑ i : Fin N, |((idx i).1.2 : ℝ) - (M : ℝ)| *
+          _ = Real.exp (6 * (∑ i : Fin N, |((idx i).val.2 : ℝ) - (M : ℝ)| *
                   |x₁ * (A₁ * ((pts (σ i)).1 : ℝ)) + x₂ * (A₂ * ((pts (σ i)).2 : ℝ))|) +
                 (N : ℝ) * (M : ℝ) * (3 + (6 : ℝ) ^ (c * (N : ℝ))) * |Γ|) := by
               rw [← Real.exp_sum, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const,
@@ -1026,19 +1028,19 @@ theorem distinguished_real_place_det_bound {E : IntermediateField ℚ ℝ}
           simp only [M_sup]; ring
   have hschwarz := LaurentAnalytic.interp_det_schwarz_bound hdeg x_vec a_vec b_vec δ_vec
     (by norm_num : (1 : ℝ) < 6) hc hM_sup_nn hbound
-  have hsum_idx : ∑ i : Fin N, ((idx i).1.1 : ℝ) = sum_k := by
-    rw [Equiv.sum_comp idx (fun p : ↥(LaurentZero.liftedTriSet M q 0) ↦ (p.1.1 : ℝ))]
+  have hsum_idx : ∑ i : Fin N, ((idx i).val.1 : ℝ) = sum_k := by
+    rw [Equiv.sum_comp idx (fun p : ↥(LaurentZero.liftedTriSet M q 0) ↦ (p.val.1 : ℝ))]
     exact Finset.sum_coe_sort (LaurentZero.liftedTriSet M q 0) (fun p : ℕ × ℕ ↦ (p.1 : ℝ))
   rw [hsum_idx] at hschwarz
   have hw₀Δ : 0 < w₀ (Matrix.of fun i j : Fin N ↦
-      ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map (algebraMap ℚ E)).eval
+      ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map (algebraMap ℚ E)).eval
           (((pts j).1 * b₂ + (pts j).2 * b₁ : ℤ) : E) *
-        (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).1.2 : ℤ) - (M : ℤ))).det :=
+        (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).val.2 : ℤ) - (M : ℤ))).det :=
     NumberField.InfinitePlace.pos_iff.mpr hdet
   have hnorm_w₀ : w₀ (Matrix.of fun i j : Fin N ↦
-        ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map (algebraMap ℚ E)).eval
+        ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map (algebraMap ℚ E)).eval
             (((pts j).1 * b₂ + (pts j).2 * b₁ : ℤ) : E) *
-          (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).1.2 : ℤ) - (M : ℤ))).det ≤
+          (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).val.2 : ℤ) - (M : ℤ))).det ≤
       2 * M_sup * (6 : ℝ) ^ (-K_eff) := by
     rw [← NumberField.InfinitePlace.norm_embedding_eq w₀, hw₀_emb, hdet_eq]
     exact hschwarz

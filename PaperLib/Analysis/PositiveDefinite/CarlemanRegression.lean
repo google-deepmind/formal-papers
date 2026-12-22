@@ -78,6 +78,12 @@ non-tautology across all four components.
   `RKHS.exists_not_isExtendedCarleman_witness`,
   `ContinuousLinearMap.selfAdjointRangeInv_fstProjFinTwo_witness`,
   `ContinuousLinearMap.tikhonov_bias_fstProjFinTwo_witness`.
+
+## References
+
+* Satarupa Bhattacharjee, Bing Li, Lingzhou Xue, *Nonlinear global Fréchet regression for random
+  objects via weak conditional expectation*, arXiv:2310.07817 (2023) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -696,13 +702,13 @@ bounded self-adjoint operator `T : H →L[ℝ] H` on a real Hilbert space, mappi
 `y ∈ LinearMap.range T` to its unique preimage in `(LinearMap.range T).topologicalClosure`. -/
 def selfAdjointRangeInv (T : H →L[ℝ] H) (hT : IsSelfAdjoint T)
     (y : LinearMap.range (T : H →ₗ[ℝ] H)) : H :=
-  (existsUnique_mem_topologicalClosure_range_apply_eq hT y.2).choose
+  (existsUnique_mem_topologicalClosure_range_apply_eq hT y.property).choose
 
 /-- Definitional formula for `ContinuousLinearMap.selfAdjointRangeInv`. -/
 theorem selfAdjointRangeInv_def (T : H →L[ℝ] H) (hT : IsSelfAdjoint T)
     (y : LinearMap.range (T : H →ₗ[ℝ] H)) :
     selfAdjointRangeInv T hT y =
-      (existsUnique_mem_topologicalClosure_range_apply_eq hT y.2).choose := by rfl
+      (existsUnique_mem_topologicalClosure_range_apply_eq hT y.property).choose := by rfl
 
 /-- Unbundled extension `selfAdjointRangeInvFun T hT : H → H` equal to `selfAdjointRangeInv` on
 `LinearMap.range T` and `0` outside. -/
@@ -735,14 +741,14 @@ theorem selfAdjointRangeInvFun_of_not_mem (T : H →L[ℝ] H) (hT : IsSelfAdjoin
 theorem selfAdjointRangeInv_mem_closure (T : H →L[ℝ] H) (hT : IsSelfAdjoint T)
     (y : LinearMap.range (T : H →ₗ[ℝ] H)) :
     selfAdjointRangeInv T hT y ∈ (LinearMap.range (T : H →ₗ[ℝ] H)).topologicalClosure :=
-  (existsUnique_mem_topologicalClosure_range_apply_eq hT y.2).choose_spec.1.1
+  (existsUnique_mem_topologicalClosure_range_apply_eq hT y.property).choose_spec.1.1
 
 /-- Right-inverse identity: `T (selfAdjointRangeInv T hT y) = y`. -/
 @[simp, grind =]
 theorem apply_selfAdjointRangeInv (T : H →L[ℝ] H) (hT : IsSelfAdjoint T)
     (y : LinearMap.range (T : H →ₗ[ℝ] H)) :
     T (selfAdjointRangeInv T hT y) = y :=
-  (existsUnique_mem_topologicalClosure_range_apply_eq hT y.2).choose_spec.1.2
+  (existsUnique_mem_topologicalClosure_range_apply_eq hT y.property).choose_spec.1.2
 
 /-- Uniqueness characterization of `selfAdjointRangeInv`: any
 `x ∈ (LinearMap.range T).topologicalClosure` solving `T x = y` equals
@@ -751,7 +757,7 @@ theorem eq_selfAdjointRangeInv_of_mem_closure_of_apply_eq (T : H →L[ℝ] H) (h
     (y : LinearMap.range (T : H →ₗ[ℝ] H)) {x : H}
     (hx : x ∈ (LinearMap.range (T : H →ₗ[ℝ] H)).topologicalClosure) (hTx : T x = y) :
     x = selfAdjointRangeInv T hT y :=
-  (existsUnique_mem_topologicalClosure_range_apply_eq hT y.2).choose_spec.2 x ⟨hx, hTx⟩
+  (existsUnique_mem_topologicalClosure_range_apply_eq hT y.property).choose_spec.2 x ⟨hx, hTx⟩
 
 /-- Additivity of `selfAdjointRangeInv` on `LinearMap.range T`. -/
 @[simp, grind =]
@@ -896,7 +902,7 @@ theorem norm_tikhonov_bias_le_of_hilbertBasis {ι : Type*} (b : HilbertBasis ι 
   have hrepr_d : ∀ i : ι, b.repr d i = -(ε * (lam i) ^ β / (lam i + ε)) * b.repr w i := fun i ↦ by
     have hden : lam i + ε ≠ 0 := by linarith [hlam i]
     have hi := congrArg (fun u : H ↦ b.repr u i) hd_eq
-    simp only [map_add, map_smul, map_neg, lp.coeFn_add, lp.coeFn_smul, lp.coeFn_neg,
+    simp only [map_add, map_smul, map_neg, FunLike.coe_add, FunLike.coe_smul, FunLike.coe_neg,
       Pi.add_apply, Pi.smul_apply, Pi.neg_apply, smul_eq_mul, hrepr_A d i, hsrc i] at hi
     have hfac : (lam i + ε) * b.repr d i = -(ε * (lam i) ^ β * b.repr w i) := by linarith
     calc b.repr d i = (lam i + ε) * b.repr d i / (lam i + ε) := (mul_div_cancel_left₀ _ hden).symm
@@ -1020,8 +1026,8 @@ theorem exists_not_isExtendedCarleman_witness :
       have hev : (∑ j ∈ s, g j • lp.single 2 j (1 : ℝ)) i = 0 := by
         rw [hg]; rfl
       have hsn : (∑ j ∈ s, g j • lp.single 2 j (1 : ℝ)) i = g i := by
-        rw [lp.coeFn_sum, Finset.sum_apply]
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply, Pi.single_apply,
+        rw [FunLike.coe_sum, Finset.sum_apply]
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply, Pi.single_apply,
           mul_ite, mul_one, mul_zero]
         rw [Finset.sum_eq_single i]
         · simp

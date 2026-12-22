@@ -77,6 +77,8 @@ Reusable cyclotomic partial-fraction and root-of-unity evaluation infrastructure
 - S. Lang (2002), *Algebra*, Springer, DOI: 10.1007/978-1-4613-0041-0.
 - R. P. Stanley (1999), *Enumerative Combinatorics*, Cambridge University Press,
   DOI: 10.1017/cbo9780511609589.
+* You-Cheng Chou, Y. -P. Lee, *Quantum K-invariants and Gopakumar-Vafa invariants II. Calabi-Yau
+  threefolds at genus zero*, arXiv:2305.08480 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -61,6 +61,11 @@ Mathlib's `ProbabilityTheory.uniformOn`, `ProbabilityTheory.cond`, `ProbabilityT
   `PaperLib.ProbabilityTheory.uniformOn_personMatchEvent_eq_not_injective_of_card_eq_two`,
   `PaperLib.ProbabilityTheory.uniformOn_personMatchEvent_lt_not_injective`,
   `PaperLib.ProbabilityTheory.uniformOn_personMatchEvent_toReal_lt_not_injective`).
+
+## References
+
+* John Haslegrave, *Lonely passengers: a short proof*, arXiv:2503.05363 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -755,12 +760,12 @@ private noncomputable def complPersonMatchEquiv (i₀ : ι) :
   classical
   exact
     { toFun := fun ⟨f, hf⟩ ↦
-        ⟨f i₀, fun j ↦ ⟨f j.1, fun hEq ↦ hf ⟨j.1, j.2, hEq⟩⟩⟩
+        ⟨f i₀, fun j ↦ ⟨f j.val, fun hEq ↦ hf ⟨j.val, j.property, hEq⟩⟩⟩
       invFun := fun ⟨b, g⟩ ↦
-        ⟨fun j ↦ if hj : j = i₀ then b else (g ⟨j, hj⟩).1, by
+        ⟨fun j ↦ if hj : j = i₀ then b else (g ⟨j, hj⟩).val, by
           rintro ⟨j, hji, hEq⟩
           simp only [dite_eq_right hji, dite_true] at hEq
-          exact (g ⟨j, hji⟩).2 hEq⟩
+          exact (g ⟨j, hji⟩).property hEq⟩
       left_inv := fun ⟨f, _⟩ ↦ by
         apply Subtype.ext; funext j
         by_cases hj : j = i₀
@@ -768,10 +773,11 @@ private noncomputable def complPersonMatchEquiv (i₀ : ι) :
         · simp [dite_eq_right hj]
       right_inv := fun ⟨b, g⟩ ↦ by
         dsimp only
-        have h1 : (if hj : i₀ = i₀ then b else (g ⟨i₀, hj⟩).1) = b := dite_eq_left rfl
+        have h1 : (if hj : i₀ = i₀ then b else (g ⟨i₀, hj⟩).val) = b := dite_eq_left rfl
         refine Sigma.ext h1 (Function.hfunext rfl fun j₁ j₂ hj ↦ ?_)
         cases hj
-        exact (Subtype.heq_iff_coe_eq (fun _ ↦ by dsimp only; rw [h1])).mpr (dite_eq_right j₁.2) }
+        exact (Subtype.heq_iff_coe_eq (fun _ ↦
+          by dsimp only; rw [h1])).mpr (dite_eq_right j₁.property) }
 
 /-- Exact probability that no other coordinate matches the distinguished coordinate `i₀`. -/
 theorem uniformOn_compl_personMatchEvent_eq (i₀ : ι) :
@@ -943,7 +949,7 @@ theorem uniformOn_personMatchEvent_lt_not_injective {ι κ : Type*} [Fintype ι]
         rw [Fintype.card_subtype_compl]; simp
       omega
     obtain ⟨a, b, hab⟩ := Fintype.one_lt_card_iff.mp (by omega : 1 < Fintype.card {x : ι // x ≠ i₀})
-    exact ⟨a.1, b.1, a.2, b.2, fun h ↦ hab (Subtype.ext h)⟩
+    exact ⟨a.val, b.val, a.property, b.property, fun h ↦ hab (Subtype.ext h)⟩
   obtain ⟨j, k, hji, hki, hjk⟩ := hex
   obtain ⟨a, b, hab⟩ := Fintype.one_lt_card_iff.mp (by omega : 1 < Fintype.card κ)
   let f₀ : ι → κ := fun x ↦ if x = i₀ then a else b

@@ -109,7 +109,7 @@ instance instTopCoe (B : InfTopSubsemilattice A) : Top B where top := ⟨⊤, B.
 
 /-- Binary meet on a meet-subsemilattice with top. -/
 instance instInfCoe (B : InfTopSubsemilattice A) : Min B where
-  min x y := ⟨x ⊓ y, B.inf_mem x.2 y.2⟩
+  min x y := ⟨x ⊓ y, B.inf_mem x.property y.property⟩
 
 @[simp, norm_cast] lemma val_top (B : InfTopSubsemilattice A) : ((⊤ : B) : A) = ⊤ := rfl
 
@@ -297,7 +297,7 @@ theorem image_selected_subset {A B : Type u} [SemilatticeInf A] [OrderTop A]
 /-- Order isomorphisms preserve designated subsets. -/
 theorem image_mem_of_orderIso {A B : Type u} [SemilatticeInf A] [OrderTop A]
     [SemilatticeInf B] [OrderTop B] (e : A ≃o B) {G : Set A} (hG : G ∈ S.selected A) :
-    e '' G ∈ S.selected B := S.image_mem (e : InfTopHom A B) hG
+    e '' G ∈ S.selected B := S.image_mem (InfTopHom.ofClass e) hG
 
 /-- Order isomorphisms preserve and reflect designated subsets. -/
 theorem image_mem_iff_of_orderIso {A B : Type u} [SemilatticeInf A] [OrderTop A]
@@ -610,7 +610,7 @@ theorem map_isLUB (f : PartialFrameHom S L M) {B : Set L} {s : L}
     PartialFrameHom S L N where
   toBoundedLatticeHom := g.toBoundedLatticeHom.comp f.toBoundedLatticeHom
   map_isLUB' := fun {B} _ hB hs ↦ by
-    have hB' : f '' B ∈ S.selected M := S.image_mem (f : InfTopHom L M) hB
+    have hB' : f '' B ∈ S.selected M := S.image_mem (InfTopHom.ofClass f) hB
     simpa [Set.image_image] using g.map_isLUB hB' (f.map_isLUB hB hs)
 
 @[simp] lemma comp_apply (g : PartialFrameHom S M N) (f : PartialFrameHom S L M) (a : L) :
@@ -849,11 +849,11 @@ instance instBotCoe (T : SubPartialFrame S L) : Bot T where bot := ⟨⊥, T.bot
 
 /-- Binary join on a sub-partial frame. -/
 instance instSupCoe (T : SubPartialFrame S L) : Max T where
-  max a b := ⟨a ⊔ b, T.sup_mem a.2 b.2⟩
+  max a b := ⟨a ⊔ b, T.sup_mem a.property b.property⟩
 
 /-- Binary meet on a sub-partial frame. -/
 instance instInfCoe (T : SubPartialFrame S L) : Min T where
-  min a b := ⟨a ⊓ b, T.inf_mem a.2 b.2⟩
+  min a b := ⟨a ⊓ b, T.inf_mem a.property b.property⟩
 
 @[simp, norm_cast] lemma val_top (T : SubPartialFrame S L) : ((⊤ : T) : L) = ⊤ := rfl
 
@@ -932,24 +932,24 @@ end SubPartialFrame
 /-! ### The four canonical selection functions -/
 
 private lemma exists_range_lub_of_pair {A : Type u} [PartialOrder A] (G H : Set A) :
-    ∃ f : {p : G × H // ∃ z : A, IsLUB {p.1.1, p.2.1} z} → A,
+    ∃ f : {p : G × H // ∃ z : A, IsLUB {p.1.val, p.2.val} z} → A,
       {z : A | ∃ x ∈ G, ∃ y ∈ H, IsLUB {x, y} z} = Set.range f := by
-  refine ⟨fun p ↦ Classical.choose p.2, ?_⟩; ext z
+  refine ⟨fun p ↦ Classical.choose p.property, ?_⟩; ext z
   exact ⟨fun ⟨x, hx, y, hy, hz⟩ ↦ ⟨⟨(⟨x, hx⟩, ⟨y, hy⟩), ⟨z, hz⟩⟩,
       (Classical.choose_spec (⟨z, hz⟩ : ∃ w, IsLUB {x, y} w)).unique hz⟩,
     fun ⟨⟨⟨⟨x, hx⟩, ⟨y, hy⟩⟩, h⟩, hEq⟩ ↦ ⟨x, hx, y, hy, hEq ▸ Classical.choose_spec h⟩⟩
 
 private lemma exists_section_of_subset_range {A B : Type u} (f : A → B) {H : Set B}
     (hH : H ⊆ Set.range f) : ∃ g : H → A, f '' Set.range g = H := by
-  refine ⟨fun y ↦ Classical.choose (hH y.2), ?_⟩; ext b
-  exact ⟨by rintro ⟨_, ⟨y, rfl⟩, rfl⟩; rw [Classical.choose_spec (hH y.2)]; exact y.2,
+  refine ⟨fun y ↦ Classical.choose (hH y.property), ?_⟩; ext b
+  exact ⟨by rintro ⟨_, ⟨y, rfl⟩, rfl⟩; rw [Classical.choose_spec (hH y.property)]; exact y.property,
     fun hb ↦ ⟨Classical.choose (hH hb), ⟨⟨b, hb⟩, rfl⟩, Classical.choose_spec (hH hb)⟩⟩
 
 private lemma exists_refinement_range {A : Type u} [LE A] {X Y : Set A}
     (hXY : ∀ x ∈ X, ∃ y ∈ Y, x ≤ y) :
     ∃ g : X → A, Set.range g ⊆ Y ∧ ∀ x ∈ X, ∃ c ∈ Set.range g, x ≤ c :=
-  ⟨fun x ↦ Classical.choose (hXY x.1 x.2),
-    by rintro _ ⟨x, rfl⟩; exact (Classical.choose_spec (hXY x.1 x.2)).1,
+  ⟨fun x ↦ Classical.choose (hXY x.val x.property),
+    by rintro _ ⟨x, rfl⟩; exact (Classical.choose_spec (hXY x.val x.property)).1,
     fun x hx ↦ ⟨Classical.choose (hXY x hx), ⟨⟨x, hx⟩, rfl⟩,
       (Classical.choose_spec (hXY x hx)).2⟩⟩
 
@@ -1017,7 +1017,7 @@ def cardLt (κ : Cardinal.{u}) (hκ : Cardinal.aleph0 ≤ κ) (hreg : κ.IsRegul
   inf_mem {A _ _ G H} hG hH := by
     change Cardinal.mk {z : A | ∃ x ∈ G, ∃ y ∈ H, z = x ⊓ y} < κ
     have heq : {z : A | ∃ x ∈ G, ∃ y ∈ H, z = x ⊓ y} =
-        Set.range (fun p : G × H ↦ p.1.1 ⊓ p.2.1) := by ext z; simp [eq_comm]
+        Set.range (fun p : G × H ↦ p.1.val ⊓ p.2.val) := by ext z; simp [eq_comm]
     rw [heq]; refine Cardinal.mk_range_le.trans_lt ?_
     simpa [Cardinal.mk_prod, Cardinal.lift_id] using Cardinal.mul_lt_of_lt hκ hG hH
   sup_mem {A _ _ G H} hG hH := by
@@ -1034,7 +1034,7 @@ def cardLt (κ : Cardinal.{u}) (hκ : Cardinal.aleph0 ≤ κ) (hreg : κ.IsRegul
   sub_mem _ _ hG := by
     change Cardinal.mk _ < κ; change Cardinal.mk (Subtype.val '' _) < κ at hG
     rwa [Cardinal.mk_image_eq Subtype.val_injective] at hG
-  finite_mem hF := (Cardinal.lt_aleph0_iff_set_finite.mpr hF).trans_le hκ
+  finite_mem hF := (Cardinal.mk_set_lt_aleph0_iff.mpr hF).trans_le hκ
   subset_of_cover hGH hH _ := (Cardinal.mk_le_mk_of_subset hGH).trans_lt hH
   refinement hXY hX := by
     obtain ⟨g, hsub, href⟩ := exists_refinement_range hXY
@@ -1082,7 +1082,7 @@ theorem finite_selected_def (A : Type u) [SemilatticeInf A] [OrderTop A] :
 theorem finite_eq_cardLt_aleph0 :
     finite.{u} = cardLt Cardinal.aleph0 le_rfl Cardinal.isRegular_aleph0 := by
   ext A _ _ G
-  simp only [mem_finite_selected, mem_cardLt_selected, Cardinal.lt_aleph0_iff_set_finite]
+  simp only [mem_finite_selected, mem_cardLt_selected, Cardinal.mk_set_lt_aleph0_iff]
 
 end SelectionFunction
 

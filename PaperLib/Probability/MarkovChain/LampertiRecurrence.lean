@@ -50,6 +50,12 @@ localization framework of `PaperLib.Probability.MarkovChain.LyapunovLocalization
   `ProbabilityTheory.measureReal_tendsto_lampertiDriftProcess_atTop_eq_zero`,
   `ProbabilityTheory.ae_frequently_lampertiDriftProcess_const_le`.
 * `ProbabilityTheory.exists_recurrent_lampertiDriftProcess`.
+
+## References
+
+* Kyriakos Lotidis, Panayotis Mertikopoulos, Nicholas Bambos, Jose Blanchet, *Robust equilibria
+  in continuous games: From strategic to dynamic robustness*, arXiv:2512.08138 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

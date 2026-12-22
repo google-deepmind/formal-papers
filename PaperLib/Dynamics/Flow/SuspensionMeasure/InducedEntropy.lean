@@ -39,6 +39,11 @@ full-measure recurrent skyscraper domain, applies
 - `MeasureTheory.finThreeUniformMeasure`, `MeasureTheory.finThreeShiftEquiv`,
   `MeasureTheory.ergodic_finThreeShiftEquiv`, `MeasureTheory.finThreeShift_induced_witness`:
   non-constant return-time zero-entropy `Fin 3` cyclic-shift witness.
+
+## References
+
+* Slade Sanderson, *Superoptimal continued fractions*, arXiv:2508.19743 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -188,18 +193,18 @@ private lemma measurableEmbedding_iterate {X : Type*} [MeasurableSpace X] {f : X
 private lemma measurePreserving_restrict_subtype {X : Type*} [MeasurableSpace X]
     {μ : Measure X} {S : Set X} (hS : MeasurableSet S) (hS_full : μ Sᶜ = 0)
     {T : X → X} (hT : MeasurePreserving T μ μ) (hTS : ∀ x ∈ S, T x ∈ S) :
-    MeasurePreserving (fun p : S ↦ (⟨T p.1, hTS p.1 p.2⟩ : S))
+    MeasurePreserving (fun p : S ↦ (⟨T p.val, hTS p.val p.property⟩ : S))
       (μ.comap Subtype.val) (μ.comap Subtype.val) := by
   classical
-  let T_S : S → S := fun p ↦ ⟨T p.1, hTS p.1 p.2⟩
-  have hemb : MeasurableEmbedding (Subtype.val : S → X) := MeasurableEmbedding.subtype_coe hS
-  have hT_S_meas : Measurable T_S := (hT.measurable.comp measurable_subtype_coe).subtype_mk
+  let T_S : S → S := fun p ↦ ⟨T p.val, hTS p.val p.property⟩
+  have hemb : MeasurableEmbedding (Subtype.val : S → X) := MeasurableEmbedding.subtypeVal hS
+  have hT_S_meas : Measurable T_S := (hT.measurable.comp measurable_subtypeVal).subtype_mk
   refine ⟨hT_S_meas, Measure.ext fun E hE ↦ ?_⟩
   rw [Measure.map_apply hT_S_meas hE, hemb.comap_apply, hemb.comap_apply]
   have hE_img : MeasurableSet (Subtype.val '' E) := hemb.measurableSet_image.mpr hE
   have himg_eq : Subtype.val '' (T_S ⁻¹' E) = S ∩ T ⁻¹' (Subtype.val '' E) := by
     ext x
-    refine ⟨fun ⟨p, hp, hpx⟩ ↦ hpx ▸ ⟨p.2, T_S p, hp, rfl⟩,
+    refine ⟨fun ⟨p, hp, hpx⟩ ↦ hpx ▸ ⟨p.property, T_S p, hp, rfl⟩,
       fun ⟨hxS, q, hq, hqx⟩ ↦ ⟨⟨x, hxS⟩, ?_, rfl⟩⟩
     rwa [Set.mem_preimage, show T_S ⟨x, hxS⟩ = q from Subtype.ext hqx.symm]
   rw [himg_eq, ← hT.measure_preimage hE_img.nullMeasurableSet]
@@ -284,9 +289,9 @@ private noncomputable def skyscraperOrbitEquiv {X : Type*} [MeasurableSpace X] (
     (hψ_inj : Set.InjOn (fun p : X × ℕ ↦ (e : X → X)^[p.2] p.1) S_good) :
     S_good ≃ᵐ ((fun p : X × ℕ ↦ (e : X → X)^[p.2] p.1) '' S_good) :=
   let ψ : X × ℕ → X := fun p ↦ (e : X → X)^[p.2] p.1
-  let f : S_good → (ψ '' S_good) := fun p ↦ ⟨ψ p.1, Set.mem_image_of_mem ψ p.2⟩
+  let f : S_good → (ψ '' S_good) := fun p ↦ ⟨ψ p.val, Set.mem_image_of_mem ψ p.property⟩
   have hbij : Function.Bijective f :=
-    ⟨fun p₁ p₂ h ↦ Subtype.ext (hψ_inj p₁.2 p₂.2 (congrArg Subtype.val h)),
+    ⟨fun p₁ p₂ h ↦ Subtype.ext (hψ_inj p₁.property p₂.property (congrArg Subtype.val h)),
       fun ⟨_, p, hp, rfl⟩ ↦ ⟨⟨p, hp⟩, rfl⟩⟩
   let eqv : S_good ≃ (ψ '' S_good) := Equiv.ofBijective f hbij
   have hmeas : Measurable f := by
@@ -296,19 +301,19 @@ private noncomputable def skyscraperOrbitEquiv {X : Type*} [MeasurableSpace X] (
         ext ⟨x, j⟩; simp [ψ]]
       exact MeasurableSet.iUnion fun j ↦
         ((e.measurable.iterate j) hU).prod (measurableSet_singleton j)
-    exact hψ_meas.comp measurable_subtype_coe
+    exact hψ_meas.comp measurable_subtypeVal
   have hsymm_meas : Measurable eqv.symm := fun E hE ↦ by
     have hpre_eq : eqv.symm ⁻¹' E = Subtype.val ⁻¹' (ψ '' (Subtype.val '' E)) := by
       ext y
       simp only [Set.mem_preimage]
-      refine ⟨fun hy ↦ ⟨(eqv.symm y).1, ⟨eqv.symm y, hy, rfl⟩,
+      refine ⟨fun hy ↦ ⟨(eqv.symm y).val, ⟨eqv.symm y, hy, rfl⟩,
           congrArg Subtype.val (eqv.apply_symm_apply y)⟩,
         fun ⟨p, ⟨q, hqE, hpq⟩, hpy⟩ ↦ ?_⟩
       have hq_eq : eqv q = y := Subtype.ext (by simp [eqv, f, hpq, hpy])
       rwa [← hq_eq, Equiv.symm_apply_apply]
     rw [hpre_eq]
-    exact measurable_subtype_coe (skyscraperOrbit_image_measurableSet e
-      ((MeasurableEmbedding.subtype_coe hSgood_meas).measurableSet_image.mpr hE))
+    exact measurable_subtypeVal (skyscraperOrbit_image_measurableSet e
+      ((MeasurableEmbedding.subtypeVal hSgood_meas).measurableSet_image.mpr hE))
   ⟨eqv, hmeas, hsymm_meas⟩
 
 private lemma skyscraperOrbitEquiv_measurePreserving {X : Type*} [MeasurableSpace X]
@@ -323,22 +328,22 @@ private lemma skyscraperOrbitEquiv_measurePreserving {X : Type*} [MeasurableSpac
   let ψ : X × ℕ → X := fun p ↦ (e : X → X)^[p.2] p.1
   let Φ := skyscraperOrbitEquiv e hSgood_meas hψ_inj
   have hembS : MeasurableEmbedding (Subtype.val : S_good → X × ℕ) :=
-    MeasurableEmbedding.subtype_coe hSgood_meas
+    MeasurableEmbedding.subtypeVal hSgood_meas
   have hembY : MeasurableEmbedding (Subtype.val : (ψ '' S_good) → X) :=
-    MeasurableEmbedding.subtype_coe (skyscraperOrbit_image_measurableSet e hSgood_meas)
+    MeasurableEmbedding.subtypeVal (skyscraperOrbit_image_measurableSet e hSgood_meas)
   refine ⟨Φ.measurable, Measure.ext fun U hU ↦ ?_⟩
   rw [Measure.map_apply Φ.measurable hU, hembS.comap_apply, hembY.comap_apply]
   have himg : Subtype.val '' U = ψ '' (Subtype.val '' (Φ ⁻¹' U)) := by
     ext y
     simp only [Set.mem_image, Set.mem_preimage]
-    refine ⟨fun ⟨y', hy'U, hy'⟩ ↦ ⟨(Φ.symm y').1, ⟨Φ.symm y', by simpa using hy'U, rfl⟩,
+    refine ⟨fun ⟨y', hy'U, hy'⟩ ↦ ⟨(Φ.symm y').val, ⟨Φ.symm y', by simpa using hy'U, rfl⟩,
         hy' ▸ congrArg Subtype.val (Φ.apply_symm_apply y')⟩,
       fun ⟨p, ⟨q, hqU, hqp⟩, hpy⟩ ↦ ⟨Φ q, hqU, ?_⟩⟩
-    have : (Φ q).1 = ψ p := by rw [← hqp]; rfl
+    have : (Φ q).val = ψ p := by rw [← hqp]; rfl
     exact this.trans hpy
   rw [himg]
   exact (skyscraperOrbit_measure_eq he hA hμA hm_int hSgood_sub hSgood_A hψ_inj
-    (hembS.measurableSet_image.mpr (Φ.measurable hU)) (fun _ ⟨q, _, hq⟩ ↦ hq ▸ q.2)).symm
+    (hembS.measurableSet_image.mpr (Φ.measurable hU)) (fun _ ⟨q, _, hq⟩ ↦ hq ▸ q.property)).symm
 
 /-- **Abramov's induced-transformation entropy formula**: for an ergodic measurable equivalence
 `e : X ≃ᵐ X` preserving a probability measure `μ` and any measurable subset `A ⊆ X` with
@@ -470,7 +475,7 @@ theorem kolmogorovSinaiEntropy_inducedMap_cond {X : Type*} [MeasurableSpace X]
   have h_conj := (measurePreserving_restrict_subtype hSgood_meas hSgood_full hF_mp
     hSgood_inv).kolmogorovSinaiEntropy_congr_equiv
     (measurePreserving_restrict_subtype hYgood_meas hYgood_full he.toMeasurePreserving
-      hYgood_inv) hΦ_mp (fun p ↦ Subtype.ext (hψ_step p.1 p.2).symm)
+      hYgood_inv) hΦ_mp (fun p ↦ Subtype.ext (hψ_step p.val p.property).symm)
   have h_sub2 := Dynamics.kolmogorovSinaiEntropy_restrict_subtype
     hYgood_meas hYgood_full he.toMeasurePreserving hYgood_inv
   exact (ENNReal.eq_div_iff hμA (measure_ne_top μ A)).mpr
@@ -499,7 +504,7 @@ theorem kolmogorovSinaiEntropy_inducedMap_subtype {X : Type*} [MeasurableSpace X
     {e : X ≃ᵐ X} {μ : Measure X} [IsProbabilityMeasure μ] (he : Ergodic e μ)
     {A : Set X} (hA : MeasurableSet A) (hμA : μ A ≠ 0) :
     kolmogorovSinaiEntropy
-      (fun x : A ↦ (⟨inducedMap e A x.1, mapsTo_inducedMap (e : X → X) A x.2⟩ : A))
+      (fun x : A ↦ (⟨inducedMap e A x.val, mapsTo_inducedMap (e : X → X) A x.property⟩ : A))
       ((μ[|A]).comap Subtype.val) =
       kolmogorovSinaiEntropy e μ / μ A := by
   have hfull : (μ[|A]) Aᶜ = 0 := by

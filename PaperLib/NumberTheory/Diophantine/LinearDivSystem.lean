@@ -65,6 +65,12 @@ axioms:
   `FirstOrder.AddDvd.ConjDefinable.mul_of_sq`,
   `FirstOrder.AddDvd.ConjDefinable.mul_of_sq_of_isAddTorsionFree`,
   `FirstOrder.AddDvd.ConjDefinable.of_mvPolynomial_list`.
+
+## References
+
+* Natalia Hormazábal, Carlos Martínez-Ranero, *The Diophantine problem for addition and
+  divisibility for rings of $S$-integers of quadratic imaginary extensions of $\mathbb{Q}$*,
+  arXiv:2510.15758 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -132,50 +138,50 @@ private lemma le_varBound_of_mem_snd_snd {sys : LinearDivSystem}
 `sys.2`. -/
 @[expose] def IsSolvable (R : Type*) [Ring R] (sys : LinearDivSystem) : Prop :=
   ∃ x : ℕ → R,
-    (∀ eq ∈ sys.1, (∑ i : Fin eq.1.length, eq.1[i] • x i.1) + (eq.2 : R) = 0) ∧
+    (∀ eq ∈ sys.1, (∑ i : Fin eq.1.length, eq.1[i] • x i.val) + (eq.2 : R) = 0) ∧
     (∀ d ∈ sys.2,
-      ((∑ i : Fin d.1.1.length, d.1.1[i] • x i.1) + (d.1.2 : R)) ∣
-        ((∑ i : Fin d.2.1.length, d.2.1[i] • x i.1) + (d.2.2 : R)))
+      ((∑ i : Fin d.1.1.length, d.1.1[i] • x i.val) + (d.1.2 : R)) ∣
+        ((∑ i : Fin d.2.1.length, d.2.1[i] • x i.val) + (d.2.2 : R)))
 
 /-- Definitional equation for `LinearDivSystem.IsSolvable`. -/
 theorem isSolvable_def (R : Type*) [Ring R] (sys : LinearDivSystem) :
     IsSolvable R sys =
       (∃ x : ℕ → R,
-        (∀ eq ∈ sys.1, (∑ i : Fin eq.1.length, eq.1[i] • x i.1) + (eq.2 : R) = 0) ∧
+        (∀ eq ∈ sys.1, (∑ i : Fin eq.1.length, eq.1[i] • x i.val) + (eq.2 : R) = 0) ∧
         (∀ d ∈ sys.2,
-          ((∑ i : Fin d.1.1.length, d.1.1[i] • x i.1) + (d.1.2 : R)) ∣
-            ((∑ i : Fin d.2.1.length, d.2.1[i] • x i.1) + (d.2.2 : R)))) := rfl
+          ((∑ i : Fin d.1.1.length, d.1.1[i] • x i.val) + (d.1.2 : R)) ∣
+            ((∑ i : Fin d.2.1.length, d.2.1[i] • x i.val) + (d.2.2 : R)))) := rfl
 
 /-- Membership characterization of `LinearDivSystem.IsSolvable`. -/
 @[simp, grind =]
 theorem isSolvable_iff (R : Type*) [Ring R] (sys : LinearDivSystem) :
     IsSolvable R sys ↔
       ∃ x : ℕ → R,
-        (∀ eq ∈ sys.1, (∑ i : Fin eq.1.length, eq.1[i] • x i.1) + (eq.2 : R) = 0) ∧
+        (∀ eq ∈ sys.1, (∑ i : Fin eq.1.length, eq.1[i] • x i.val) + (eq.2 : R) = 0) ∧
         (∀ d ∈ sys.2,
-          ((∑ i : Fin d.1.1.length, d.1.1[i] • x i.1) + (d.1.2 : R)) ∣
-            ((∑ i : Fin d.2.1.length, d.2.1[i] • x i.1) + (d.2.2 : R))) := Iff.rfl
+          ((∑ i : Fin d.1.1.length, d.1.1[i] • x i.val) + (d.1.2 : R)) ∣
+            ((∑ i : Fin d.2.1.length, d.2.1[i] • x i.val) + (d.2.2 : R))) := Iff.rfl
 
 private lemma sum_getD_eq {R : Type*} [Ring R] (c : List ℤ) {n : ℕ} (hc : c.length ≤ n)
     (x : Fin n → R) :
-    (∑ j : Fin n, c.getD j.1 0 • x j) =
-      ∑ i : Fin c.length, c[i] • x ⟨i.1, Nat.lt_of_lt_of_le i.2 hc⟩ := by
+    (∑ j : Fin n, c.getD j.val 0 • x j) =
+      ∑ i : Fin c.length, c[i] • x ⟨i.val, Nat.lt_of_lt_of_le i.isLt hc⟩ := by
   let e : Fin (c.length + (n - c.length)) ≃ Fin n := finCongr (Nat.add_sub_of_le hc)
-  have h1 := Equiv.sum_comp e (fun j : Fin n ↦ c.getD j.1 0 • x j)
+  have h1 := Equiv.sum_comp e (fun j : Fin n ↦ c.getD j.val 0 • x j)
   rw [← h1, Fin.sum_univ_add]
-  have hL : (∑ i : Fin c.length, c.getD (e (Fin.castAdd (n - c.length) i)).1 0 •
+  have hL : (∑ i : Fin c.length, c.getD (e (Fin.castAdd (n - c.length) i)).val 0 •
       x (e (Fin.castAdd (n - c.length) i))) =
-      ∑ i : Fin c.length, c[i] • x ⟨i.1, Nat.lt_of_lt_of_le i.2 hc⟩ := by
+      ∑ i : Fin c.length, c[i] • x ⟨i.val, Nat.lt_of_lt_of_le i.isLt hc⟩ := by
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hi : (e (Fin.castAdd (n - c.length) i)).1 = i.1 := rfl
+    have hi : (e (Fin.castAdd (n - c.length) i)).val = i.val := rfl
     have hx : x (e (Fin.castAdd (n - c.length) i)) =
-        x ⟨i.1, Nat.lt_of_lt_of_le i.2 hc⟩ := congrArg x (Fin.ext rfl)
-    rw [hi, hx, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem i.2, Option.getD_some]
+        x ⟨i.val, Nat.lt_of_lt_of_le i.isLt hc⟩ := congrArg x (Fin.ext rfl)
+    rw [hi, hx, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem i.isLt, Option.getD_some]
     rfl
-  have hR : (∑ j : Fin (n - c.length), c.getD (e (Fin.natAdd c.length j)).1 0 •
+  have hR : (∑ j : Fin (n - c.length), c.getD (e (Fin.natAdd c.length j)).val 0 •
       x (e (Fin.natAdd c.length j))) = 0 := by
     refine Finset.sum_eq_zero fun j _ ↦ ?_
-    have hj : (e (Fin.natAdd c.length j)).1 = c.length + j.1 := rfl
+    have hj : (e (Fin.natAdd c.length j)).val = c.length + j.val := rfl
     rw [hj, List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega)]
     simp
   rw [hL, hR, add_zero]
@@ -186,13 +192,13 @@ theorem isSolvable_iff_fin {sys : LinearDivSystem} {n : ℕ} (hn : varBound sys 
     (R : Type*) [Ring R] :
     IsSolvable R sys ↔
       ∃ x : Fin n → R,
-        (∀ eq ∈ sys.1, ∑ j : Fin n, eq.1.getD j.1 0 • x j + (eq.2 : R) = 0) ∧
+        (∀ eq ∈ sys.1, ∑ j : Fin n, eq.1.getD j.val 0 • x j + (eq.2 : R) = 0) ∧
         (∀ d ∈ sys.2,
-          (∑ j : Fin n, d.1.1.getD j.1 0 • x j + (d.1.2 : R)) ∣
-            (∑ j : Fin n, d.2.1.getD j.1 0 • x j + (d.2.2 : R))) := by
+          (∑ j : Fin n, d.1.1.getD j.val 0 • x j + (d.1.2 : R)) ∣
+            (∑ j : Fin n, d.2.1.getD j.val 0 • x j + (d.2.2 : R))) := by
   constructor
   · rintro ⟨x, heq, hdvd⟩
-    refine ⟨fun j ↦ x j.1, fun eq hmem ↦ ?_, fun d hmem ↦ ?_⟩
+    refine ⟨fun j ↦ x j.val, fun eq hmem ↦ ?_, fun d hmem ↦ ?_⟩
     · rw [sum_getD_eq eq.1 ((le_varBound_of_mem_fst hmem).trans hn)]
       exact heq eq hmem
     · rw [sum_getD_eq d.1.1 ((le_varBound_of_mem_snd_fst hmem).trans hn),
@@ -202,27 +208,27 @@ theorem isSolvable_iff_fin {sys : LinearDivSystem} {n : ℕ} (hn : varBound sys 
     refine ⟨fun i ↦ if hi : i < n then x ⟨i, hi⟩ else 0, fun eq hmem ↦ ?_, fun d hmem ↦ ?_⟩
     · have hc : eq.1.length ≤ n := (le_varBound_of_mem_fst hmem).trans hn
       have hsub : (∑ i : Fin eq.1.length,
-          eq.1[i] • (if hi : i.1 < n then x ⟨i.1, hi⟩ else 0)) =
-          ∑ j : Fin n, eq.1.getD j.1 0 • x j := by
+          eq.1[i] • (if hi : i.val < n then x ⟨i.val, hi⟩ else 0)) =
+          ∑ j : Fin n, eq.1.getD j.val 0 • x j := by
         rw [sum_getD_eq eq.1 hc]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        simp [Nat.lt_of_lt_of_le i.2 hc]
+        simp [Nat.lt_of_lt_of_le i.isLt hc]
       rw [hsub]
       exact heq eq hmem
     · have hc1 : d.1.1.length ≤ n := (le_varBound_of_mem_snd_fst hmem).trans hn
       have hc2 : d.2.1.length ≤ n := (le_varBound_of_mem_snd_snd hmem).trans hn
       have h1 : (∑ i : Fin d.1.1.length,
-          d.1.1[i] • (if hi : i.1 < n then x ⟨i.1, hi⟩ else 0)) =
-          ∑ j : Fin n, d.1.1.getD j.1 0 • x j := by
+          d.1.1[i] • (if hi : i.val < n then x ⟨i.val, hi⟩ else 0)) =
+          ∑ j : Fin n, d.1.1.getD j.val 0 • x j := by
         rw [sum_getD_eq d.1.1 hc1]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        simp [Nat.lt_of_lt_of_le i.2 hc1]
+        simp [Nat.lt_of_lt_of_le i.isLt hc1]
       have h2 : (∑ i : Fin d.2.1.length,
-          d.2.1[i] • (if hi : i.1 < n then x ⟨i.1, hi⟩ else 0)) =
-          ∑ j : Fin n, d.2.1.getD j.1 0 • x j := by
+          d.2.1[i] • (if hi : i.val < n then x ⟨i.val, hi⟩ else 0)) =
+          ∑ j : Fin n, d.2.1.getD j.val 0 • x j := by
         rw [sum_getD_eq d.2.1 hc2]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        simp [Nat.lt_of_lt_of_le i.2 hc2]
+        simp [Nat.lt_of_lt_of_le i.isLt hc2]
       rw [h1, h2]
       exact hdvd d hmem
 
@@ -378,26 +384,26 @@ private lemma isPositiveExistential_dvdFormula {n : ℕ}
 private def toAddDvdBoundedFormula (sys : LinearDivSystem) (n : ℕ) :
     Language.addDvd.BoundedFormula Empty n :=
   let eqConj : Language.addDvd.BoundedFormula Empty n :=
-    sys.1.foldr (fun eq acc ↦ eqFormula (fun j : Fin n ↦ eq.1.getD j.1 0) eq.2 ⊓ acc) ⊤
+    sys.1.foldr (fun eq acc ↦ eqFormula (fun j : Fin n ↦ eq.1.getD j.val 0) eq.2 ⊓ acc) ⊤
   let dvdConj : Language.addDvd.BoundedFormula Empty n :=
     sys.2.foldr (fun d acc ↦
-      ((dvdFormula (fun j : Fin n ↦ d.1.1.getD j.1 0) d.1.2
-        (fun j : Fin n ↦ d.2.1.getD j.1 0) d.2.2).ex.ex) ⊓ acc) ⊤
+      ((dvdFormula (fun j : Fin n ↦ d.1.1.getD j.val 0) d.1.2
+        (fun j : Fin n ↦ d.2.1.getD j.val 0) d.2.2).ex.ex) ⊓ acc) ⊤
   eqConj ⊓ dvdConj
 
 private lemma isPositiveExistential_toAddDvdBoundedFormula (sys : LinearDivSystem) (n : ℕ) :
     (toAddDvdBoundedFormula sys n).IsPositiveExistential := by
   have heq : ∀ l : List (List ℤ × ℤ),
       (l.foldr (fun eq acc ↦
-        eqFormula (fun j : Fin n ↦ eq.1.getD j.1 0) eq.2 ⊓ acc) ⊤).IsPositiveExistential := by
+        eqFormula (fun j : Fin n ↦ eq.1.getD j.val 0) eq.2 ⊓ acc) ⊤).IsPositiveExistential := by
     intro l
     induction l with
     | nil => exact .top
     | cons eq l ih => exact (isPositiveExistential_eqFormula _ _).inf ih
   have hdvd : ∀ l : List ((List ℤ × ℤ) × (List ℤ × ℤ)),
       (l.foldr (fun d acc ↦
-        ((dvdFormula (fun j : Fin n ↦ d.1.1.getD j.1 0) d.1.2
-          (fun j : Fin n ↦ d.2.1.getD j.1 0) d.2.2).ex.ex) ⊓ acc)
+        ((dvdFormula (fun j : Fin n ↦ d.1.1.getD j.val 0) d.1.2
+          (fun j : Fin n ↦ d.2.1.getD j.val 0) d.2.2).ex.ex) ⊓ acc)
         ⊤).IsPositiveExistential := by
     intro l
     induction l with
@@ -408,14 +414,14 @@ private lemma isPositiveExistential_toAddDvdBoundedFormula (sys : LinearDivSyste
 private lemma realize_toAddDvdBoundedFormula_iff {R : Type*} [Ring R] (sys : LinearDivSystem)
     (n : ℕ) (x : Fin n → R) :
     (toAddDvdBoundedFormula sys n).Realize Empty.elim x ↔
-      (∀ eq ∈ sys.1, ∑ j : Fin n, eq.1.getD j.1 0 • x j + (eq.2 : R) = 0) ∧
+      (∀ eq ∈ sys.1, ∑ j : Fin n, eq.1.getD j.val 0 • x j + (eq.2 : R) = 0) ∧
       (∀ d ∈ sys.2,
-        (∑ j : Fin n, d.1.1.getD j.1 0 • x j + (d.1.2 : R)) ∣
-          (∑ j : Fin n, d.2.1.getD j.1 0 • x j + (d.2.2 : R))) := by
+        (∑ j : Fin n, d.1.1.getD j.val 0 • x j + (d.1.2 : R)) ∣
+          (∑ j : Fin n, d.2.1.getD j.val 0 • x j + (d.2.2 : R))) := by
   have heqFold : ∀ (l : List (List ℤ × ℤ)),
       (l.foldr (fun eq acc ↦
-        eqFormula (fun j : Fin n ↦ eq.1.getD j.1 0) eq.2 ⊓ acc) ⊤).Realize Empty.elim x ↔
-        ∀ eq ∈ l, ∑ j : Fin n, eq.1.getD j.1 0 • x j + (eq.2 : R) = 0 := by
+        eqFormula (fun j : Fin n ↦ eq.1.getD j.val 0) eq.2 ⊓ acc) ⊤).Realize Empty.elim x ↔
+        ∀ eq ∈ l, ∑ j : Fin n, eq.1.getD j.val 0 • x j + (eq.2 : R) = 0 := by
     intro l
     induction l with
     | nil => simp
@@ -495,11 +501,11 @@ private lemma realize_toAddDvdBoundedFormula_iff {R : Type*} [Ring R] (sys : Lin
         exact hdvd
   have hdvdFold : ∀ (l : List ((List ℤ × ℤ) × (List ℤ × ℤ))),
       (l.foldr (fun d acc ↦
-        ((dvdFormula (fun j : Fin n ↦ d.1.1.getD j.1 0) d.1.2
-          (fun j : Fin n ↦ d.2.1.getD j.1 0) d.2.2).ex.ex) ⊓ acc) ⊤).Realize Empty.elim x ↔
+        ((dvdFormula (fun j : Fin n ↦ d.1.1.getD j.val 0) d.1.2
+          (fun j : Fin n ↦ d.2.1.getD j.val 0) d.2.2).ex.ex) ⊓ acc) ⊤).Realize Empty.elim x ↔
         ∀ d ∈ l,
-          (∑ j : Fin n, d.1.1.getD j.1 0 • x j + (d.1.2 : R)) ∣
-            (∑ j : Fin n, d.2.1.getD j.1 0 • x j + (d.2.2 : R)) := by
+          (∑ j : Fin n, d.1.1.getD j.val 0 • x j + (d.1.2 : R)) ∣
+            (∑ j : Fin n, d.2.1.getD j.val 0 • x j + (d.2.2 : R)) := by
     intro l
     induction l with
     | nil => simp
@@ -544,16 +550,16 @@ with `x 0 = (e : R)`. -/
 theorem isSolvable_fixFirstVarNat_iff (sys : LinearDivSystem) (R : Type*) [Ring R] (e : ℕ) :
     IsSolvable R (fixFirstVarNat sys e) ↔
       ∃ x : ℕ → R, x 0 = (e : R) ∧
-        (∀ eq ∈ sys.1, (∑ i : Fin eq.1.length, eq.1[i] • x i.1) + (eq.2 : R) = 0) ∧
+        (∀ eq ∈ sys.1, (∑ i : Fin eq.1.length, eq.1[i] • x i.val) + (eq.2 : R) = 0) ∧
         (∀ d ∈ sys.2,
-          ((∑ i : Fin d.1.1.length, d.1.1[i] • x i.1) + (d.1.2 : R)) ∣
-            ((∑ i : Fin d.2.1.length, d.2.1[i] • x i.1) + (d.2.2 : R))) := by
+          ((∑ i : Fin d.1.1.length, d.1.1[i] • x i.val) + (d.1.2 : R)) ∣
+            ((∑ i : Fin d.2.1.length, d.2.1[i] • x i.val) + (d.2.2 : R))) := by
   simp only [isSolvable_iff, fixFirstVarNat, List.mem_cons, forall_eq_or_imp]
   refine exists_congr fun x ↦ ?_
   have h0 :
-      ((∑ i : Fin ([1] : List ℤ).length, ([1] : List ℤ)[i] • x i.1) +
+      ((∑ i : Fin ([1] : List ℤ).length, ([1] : List ℤ)[i] • x i.val) +
         (((-(e : ℤ) : ℤ) : R)) = 0) ↔ x 0 = (e : R) := by
-    have hsum : (∑ i : Fin ([1] : List ℤ).length, ([1] : List ℤ)[i] • x i.1) = x 0 := by
+    have hsum : (∑ i : Fin ([1] : List ℤ).length, ([1] : List ℤ)[i] • x i.val) = x 0 := by
       simp
     rw [hsum, Int.cast_neg, Int.cast_natCast, ← sub_eq_add_neg, sub_eq_zero]
   rw [h0, and_assoc]
@@ -578,7 +584,7 @@ theorem primrec_encodeSentence_toAddDvdSentence_fixFirstVarNat (sys : LinearDivS
     Primrec fun e : ℕ ↦
       encodeSentence (L := Language.addDvd) (toAddDvdSentence (fixFirstVarNat sys e)) := by
   let n : ℕ := max 1 (varBound sys)
-  let c0 : Fin n → ℤ := fun j ↦ ([1] : List ℤ).getD j.1 0
+  let c0 : Fin n → ℤ := fun j ↦ ([1] : List ℤ).getD j.val 0
   let posBase : Language.addDvd.Term (Empty ⊕ Fin n) :=
     (List.finRange n).map (fun j ↦
       if 0 ≤ c0 j then
@@ -666,11 +672,11 @@ theorem primrec_encodeSentence_toAddDvdSentence_fixFirstVarNat (sys : LinearDivS
     exact (primrec₂_equalCode.comp (Primrec.const (encodeTerm posBase)) hnegTerm).of_eq fun e ↦ by
       rw [eqFormula, encodeBoundedFormula_bdEqual, hposEq]
   let tailEq := sys.1.foldr
-    (fun eq acc ↦ eqFormula (fun j : Fin n ↦ eq.1.getD j.1 0) eq.2 ⊓ acc) ⊤
+    (fun eq acc ↦ eqFormula (fun j : Fin n ↦ eq.1.getD j.val 0) eq.2 ⊓ acc) ⊤
   let tailDvd := sys.2.foldr
     (fun d acc ↦
-      ((dvdFormula (fun j : Fin n ↦ d.1.1.getD j.1 0) d.1.2
-        (fun j : Fin n ↦ d.2.1.getD j.1 0) d.2.2).ex.ex) ⊓ acc) ⊤
+      ((dvdFormula (fun j : Fin n ↦ d.1.1.getD j.val 0) d.1.2
+        (fun j : Fin n ↦ d.2.1.getD j.val 0) d.2.2).ex.ex) ⊓ acc) ⊤
   have hbody : Primrec fun e : ℕ ↦
       encodeBoundedFormula (L := Language.addDvd) ((eqFormula c0 (-(e : ℤ)) ⊓ tailEq) ⊓ tailDvd) :=
     primrec₂_andCode.comp

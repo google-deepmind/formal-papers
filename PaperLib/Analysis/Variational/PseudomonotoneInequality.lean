@@ -6,7 +6,6 @@ module
 
 public import PaperLib.Analysis.Variational.MoscoConvergence
 
-import PaperLib.Analysis.Sobolev.WkpReflexive
 import PaperLib.Topology.FixedPoint.FanGlicksberg
 import PaperLib.Topology.FixedPoint.KyFanEquilibrium
 import Mathlib.Analysis.Convex.Approximation
@@ -14,11 +13,16 @@ import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.InnerProductSpace.l2Space
 import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.Baire.Lemmas
+import TauCeti.Analysis.Convex.Uniform.Basic
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.EberleinSmulian
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Sequential Pseudomonotone Operators and Mosco-Perturbed Variational Inequalities
@@ -64,6 +68,11 @@ axioms.
   `Variational.existsUnique_and_tendsto_isFirstKindVISol_of_setTendstoMosco`,
   `Variational.exists_lp_two_mosco_pseudomonotone_vi_witness`,
   `Variational.not_existsUnique_and_not_exists_isFirstKindVISol_lp_two_zero`.
+
+## References
+
+* S. Migorski, JC. Yao, SD. Zeng, *A class of elliptic quasi-variational-hemivariational
+  inequalities with applications*, arXiv:2309.04609 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,7 +130,9 @@ theorem SetTendstoMosco.comp_strictMono {S : ℕ → Set Y} {S₀ : Set Y}
 /-- Every norm-closed convex subset `S` satisfies constant set-level Mosco convergence. -/
 theorem setTendstoMosco_const {S : Set Y} (hclosed : IsClosed S) (hconv : Convex ℝ S) :
     SetTendstoMosco (fun _ : ℕ ↦ S) S :=
-  ⟨fun _ _ _ _ hz hlim ↦ isWeakSeqClosed_iff.1 (hclosed.isWeakSeqClosed_of_convex hconv) hz hlim,
+  ⟨fun _ _ _ _ hz hlim ↦
+      isSeqClosed_toWeakSpace_image_iff.1 (hconv.isClosed_toWeakSpace_image ℝ hclosed).isSeqClosed
+        hz hlim,
     fun z₀ hz₀ ↦ ⟨fun _ ↦ z₀, fun _ ↦ hz₀, tendsto_const_nhds⟩⟩
 
 /-- When each `S n` is nonempty, `SetTendstoMosco S S₀` is equivalent to functional Mosco
@@ -229,11 +240,11 @@ theorem tendsto_toWeakSpace_prod_iff {X Y : Type*}
 theorem isWeakSeqClosed_prod_iff {X Y : Type*}
     [SeminormedAddCommGroup X] [NormedSpace ℝ X] [SeminormedAddCommGroup Y] [NormedSpace ℝ Y]
     {G : Set (X × Y)} :
-    IsWeakSeqClosed G ↔
+    IsSeqClosed (toWeakSpace ℝ (X × Y) '' G) ↔
       ∀ ⦃u : ℕ → X⦄ ⦃v : ℕ → Y⦄ ⦃x : X⦄ ⦃y : Y⦄, (∀ n, (u n, v n) ∈ G) →
         Tendsto (fun n ↦ toWeakSpace ℝ X (u n)) atTop (𝓝 (toWeakSpace ℝ X x)) →
         Tendsto (fun n ↦ toWeakSpace ℝ Y (v n)) atTop (𝓝 (toWeakSpace ℝ Y y)) → (x, y) ∈ G := by
-  rw [isWeakSeqClosed_iff]
+  rw [isSeqClosed_toWeakSpace_image_iff]
   exact ⟨fun hG _ _ _ _ huv hu hv ↦ hG huv (tendsto_toWeakSpace_prod_iff.2 ⟨hu, hv⟩),
     fun hG _ _ hp hlim ↦ hG hp (tendsto_toWeakSpace_prod_iff.1 hlim).1
       (tendsto_toWeakSpace_prod_iff.1 hlim).2⟩
@@ -247,7 +258,7 @@ theorem exists_fixedPt_of_isWeakSeqClosed_graph
     {Λ : Y → Set Y} (hΛ_ne : ∀ x ∈ D, (Λ x).Nonempty)
     (hΛ_closed : ∀ x ∈ D, IsClosed (Λ x)) (hΛ_conv : ∀ x ∈ D, Convex ℝ (Λ x))
     (hΛ_sub : ∀ x ∈ D, Λ x ⊆ D)
-    (hG : IsWeakSeqClosed {p : Y × Y | p.1 ∈ D ∧ p.2 ∈ Λ p.1}) :
+    (hG : IsSeqClosed (toWeakSpace ℝ (Y × Y) '' {p : Y × Y | p.1 ∈ D ∧ p.2 ∈ Λ p.1})) :
     ∃ x ∈ D, x ∈ Λ x := by
   let X := WeakSpace ℝ Y
   let ιLin : X →ₗ[ℝ] (StrongDual ℝ Y → ℝ) :=
@@ -255,7 +266,7 @@ theorem exists_fixedPt_of_isWeakSeqClosed_graph
       map_add' := fun _ _ ↦ funext fun _ ↦ by simp
       map_smul' := fun _ _ ↦ funext fun _ ↦ by simp }
   have hι_cont : Continuous ιLin :=
-    continuous_pi fun f ↦ WeakBilin.eval_continuous (topDualPairing ℝ Y).flip f
+    continuous_pi fun f ↦ LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ Y) f
   have hι_inj : Injective ιLin := fun w₁ w₂ h ↦ (toWeakSpace ℝ Y).symm.injective <|
     (NormedSpace.inclusionInDoubleDualLi ℝ).injective <|
       ContinuousLinearMap.ext fun f ↦ congrFun h f
@@ -278,10 +289,25 @@ theorem exists_fixedPt_of_isWeakSeqClosed_graph
       (TauCeti.isCompact_toWeakSpace_of_isClosed_of_convex_of_isBounded hY
         (hΛ_closed x hxD) (hΛ_conv x hxD) (hD_bdd.subset (hΛ_sub x hxD))).isClosed
   let G : Set (Y × Y) := {p : Y × Y | p.1 ∈ D ∧ p.2 ∈ Λ p.1}
+  have hYY : Surjective (NormedSpace.inclusionInDoubleDual ℝ (Y × Y)) := fun Φ ↦ by
+    obtain ⟨x, hx⟩ := hY <| Φ.comp
+      ((ContinuousLinearMap.compL ℝ (Y × Y) Y ℝ).flip (ContinuousLinearMap.fst ℝ Y Y))
+    obtain ⟨y, hy⟩ := hY <| Φ.comp
+      ((ContinuousLinearMap.compL ℝ (Y × Y) Y ℝ).flip (ContinuousLinearMap.snd ℝ Y Y))
+    refine ⟨(x, y), ContinuousLinearMap.ext fun f ↦ ?_⟩
+    have hf : f = (f.comp (.inl ℝ Y Y)).comp (.fst ℝ Y Y) +
+        (f.comp (.inr ℝ Y Y)).comp (.snd ℝ Y Y) :=
+      ContinuousLinearMap.ext fun ⟨u, v⟩ ↦ by simp [← map_add]
+    have h1 := congrArg (fun Ψ ↦ Ψ (f.comp (.inl ℝ Y Y))) hx
+    have h2 := congrArg (fun Ψ ↦ Ψ (f.comp (.inr ℝ Y Y))) hy
+    simp only [NormedSpace.dual_def, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.flip_apply, ContinuousLinearMap.compL_apply,
+      ContinuousLinearMap.inl_apply, ContinuousLinearMap.inr_apply] at h1 h2
+    rw [NormedSpace.dual_def, hf, map_add, ← h1, ← h2]
+    simp [← map_add]
   have hDD_seq : IsSeqCompact (toWeakSpace ℝ (Y × Y) '' (D ×ˢ D)) :=
     (TauCeti.isCompact_toWeakSpace_iff_isSeqCompact (𝕜 := ℝ)).1
-      (TauCeti.isCompact_toWeakSpace_of_isClosed_of_convex_of_isBounded
-        (Prod.surjective_inclusionInDoubleDual hY hY)
+      (TauCeti.isCompact_toWeakSpace_of_isClosed_of_convex_of_isBounded hYY
         (hD_closed.prod hD_closed) (hD_conv.prod hD_conv) (hD_bdd.prod hD_bdd))
   have hG_seq : IsSeqCompact (toWeakSpace ℝ (Y × Y) '' G) := fun w hw ↦ by
     have hwDD : ∀ n, w n ∈ toWeakSpace ℝ (Y × Y) '' (D ×ˢ D) := fun n ↦ by
@@ -296,7 +322,7 @@ theorem exists_fixedPt_of_isWeakSeqClosed_graph
     have hp_lim : Tendsto (fun k ↦ toWeakSpace ℝ (Y × Y) (p k)) atTop
         (𝓝 (toWeakSpace ℝ (Y × Y) p₀)) := by
       simp only [p, p₀, LinearEquiv.apply_symm_apply]; exact hlim
-    have hp₀G : p₀ ∈ G := isWeakSeqClosed_iff.1 hG hpG hp_lim
+    have hp₀G : p₀ ∈ G := isSeqClosed_toWeakSpace_image_iff.1 hG hpG hp_lim
     have hw₀_eq : toWeakSpace ℝ (Y × Y) p₀ = w₀ := (toWeakSpace ℝ (Y × Y)).apply_symm_apply w₀
     exact ⟨w₀, hw₀_eq ▸ mem_image_of_mem _ hp₀G, φ, hφ, hlim⟩
   have hG_cpt : IsCompact (toWeakSpace ℝ (Y × Y) '' G) :=
@@ -320,7 +346,7 @@ theorem exists_fixedPt_of_isWeakSeqClosed_graph
   have hcg : HasClosedGraphOn K Φ := by
     rw [hasClosedGraphOn_iff, correspondenceSubspaceGraph_eq_preimage, ← himg_eq]
     exact (hG_cpt.image hpair_cont).isClosed.preimage
-      (continuous_subtype_val.prodMap continuous_subtype_val)
+      (continuous_subtypeVal.prodMap continuous_subtypeVal)
   obtain ⟨wStar, hwStar⟩ :=
     exists_isKakutaniFixedPtOn_of_upperHemicontinuousOn_of_continuousOn_injOn
       (hD_ne.image _) hK_cpt hι_cont.continuousOn hι_inj.injOn hK_conv
@@ -946,7 +972,7 @@ theorem existsUnique_isFirstKindVISol
       ext wu; simp only [F, ψ, ℓ, mem_ofPred_eq, EReal.coe_le_coe_iff, sub_apply, map_sub]
       constructor <;> intro h <;> linarith
     rw [hFz_eq]
-    exact (hψ_wlsc.isClosed_preimage ((φ z + ℓ z : ℝ) : EReal)).preimage continuous_subtype_val
+    exact (hψ_wlsc.isClosed_preimage ((φ z + ℓ z : ℝ) : EReal)).preimage continuous_subtypeVal
   obtain ⟨wuR, ⟨uR, huR_ER, rfl⟩, hwuR_all⟩ :=
     hF_kkm.exists_mem_forall_mem_of_isCompact Subset.rfl ⟨_, mem_image_of_mem _ hz₀_ER⟩ hK_cpt
       (hER_conv.linear_image (toWeakSpace ℝ Y).toLinearMap) hF_closed
@@ -997,9 +1023,9 @@ theorem tendsto_of_isFirstKindVISol_of_setTendstoMosco
     Tendsto u atTop (𝓝 u₀) := by
   have : CompleteSpace Y := TauCeti.completeSpace_of_surjective_inclusionInDoubleDual hY
   have hφ_cont : Continuous φ := continuous_of_convexOn_univ_of_lowerSemicontinuous hφ_conv hφ_lsc
-  have hφ_wlsc : IsWeakSeqLowerSemicontinuous (fun y : Y ↦ (φ y : EReal)) :=
-    isWeakSeqLowerSemicontinuousOn_univ.1
-      (hφ_conv.isWeakSeqLowerSemicontinuousOn_coe isClosed_univ (hφ_lsc.lowerSemicontinuousOn univ))
+  have hφ_wlsc : SeqLowerSemicontinuous (fun w : WeakSpace ℝ Y ↦ φ ((toWeakSpace ℝ Y).symm w)) :=
+    (hφ_conv.quasiconvexOn.lowerSemicontinuous_comp_toWeakSpace_symm (𝕜 := ℝ)
+      hφ_lsc).seqLowerSemicontinuous
   obtain ⟨c₁, c₂, hc₁, hminor⟩ := exists_linear_lower_bound_of_convexOn_univ hφ_conv hφ_lsc
   obtain ⟨w₀, hw₀_mem, hw₀_lim⟩ := hMosco.exists_tendsto hu₀.1
   have hw₀_bdd : IsBounded (range w₀) := hw₀_lim.cauchySeq.isBounded_range
@@ -1060,8 +1086,9 @@ theorem tendsto_of_isFirstKindVISol_of_setTendstoMosco
   let v : ℕ → Y := fun j ↦ u (ψ j)
   have hAv_bdd : IsBounded (range fun j ↦ A (v j)) :=
     hAu_bdd.subset (by rintro _ ⟨j, rfl⟩; exact mem_range_self _)
-  have hφ_inf : ((φ v₀ : ℝ) : EReal) ≤ liminf (fun j ↦ ((φ (v j) : ℝ) : EReal)) atTop :=
-    isWeakSeqLowerSemicontinuous_iff.1 hφ_wlsc hv_weak
+  have hφ_inf : ((φ v₀ : ℝ) : EReal) ≤ liminf (fun j ↦ ((φ (v j) : ℝ) : EReal)) atTop := by
+    simpa only [LinearEquiv.symm_apply_apply] using
+      seqLowerSemicontinuous_real_iff_le_liminf_ereal.1 hφ_wlsc (toWeakSpace ℝ Y v₀) hv_weak
   obtain ⟨η, hη_E, hη_lim⟩ := hMosco.exists_tendsto hv₀_E₀
   have hηψ_lim : Tendsto (fun j ↦ η (ψ j)) atTop (𝓝 v₀) := hη_lim.comp hψ.tendsto_atTop
   have hls_v₀ : limsup (fun j ↦ (((A (v j)) (v j - v₀) : ℝ) : EReal)) atTop ≤ 0 := by
@@ -1233,12 +1260,13 @@ theorem exists_lp_two_mosco_pseudomonotone_vi_witness :
         ((toWeakSpaceCLM ℝ H).continuous.tendsto 0).comp (hc_lim.comp hφs.tendsto_atTop)
       have hdiff_weak : Tendsto (fun k ↦ toWeakSpace ℝ H (z k - c (φs k))) atTop
           (𝓝 (toWeakSpace ℝ H z₀)) := by
-        simpa only [Function.comp_def, toWeakSpaceCLM_eq_toWeakSpace, map_sub, map_zero,
+        simpa only [Function.comp_def, toWeakSpaceCLM_apply, map_sub, map_zero,
           sub_zero] using hlim.sub hcφ_weak
       have hdiff_mem (k : ℕ) : z k - c (φs k) ∈ E₀ := by
         simpa only [E, E₀, mem_closedBall, dist_eq_norm, sub_zero] using hz k
-      exact isWeakSeqClosed_iff.1 (isClosed_closedBall.isWeakSeqClosed_of_convex
-        (convex_closedBall 0 1)) hdiff_mem hdiff_weak
+      exact isSeqClosed_toWeakSpace_image_iff.1
+        ((convex_closedBall (0 : H) 1).isClosed_toWeakSpace_image ℝ isClosed_closedBall).isSeqClosed
+        hdiff_mem hdiff_weak
     · simpa only [E, E₀, mem_closedBall, dist_eq_norm, add_sub_cancel_right, sub_zero] using hz₀
     · simpa only [add_zero] using tendsto_const_nhds.add hc_lim
   let A : H → StrongDual ℝ H := fun u ↦ InnerProductSpace.toDual ℝ H u

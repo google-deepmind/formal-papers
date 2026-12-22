@@ -50,6 +50,11 @@ pencils.
 - **Two-dimensional complex Hermitian witnesses (`HermitianLogDetWitnesses`)**:
   `Matrix.strictConcave_log_det_re_witness_finTwo`, `Matrix.sic_log_det_re_witness_finTwo`,
   `Matrix.timeSharing_log_det_re_witness_finTwo`.
+
+## References
+
+* Zhiguo Ding, H. Vincent Poor, *Advantages of NOMA for Multi-User BackCom Networks*,
+  arXiv:2105.14830 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

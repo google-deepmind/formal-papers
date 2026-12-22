@@ -64,6 +64,11 @@ $\psi$-functions governing scatter and covariance M-estimators, proved under sta
   `ProbabilityTheory.mul_huberScatterWeight_eq_tylerScatterWeight`,
   `ProbabilityTheory.tendsto_huberScatterLoss_nhdsGT_zero`,
   `ProbabilityTheory.scatterLoss_family_witness`.
+
+## References
+
+* Christoph F. Mecklenbräuker, Peter Gerstoft, Esa Ollila, Yongsung Park, *Robust and Sparse
+  M-Estimation of DOA*, arXiv:2301.06213 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

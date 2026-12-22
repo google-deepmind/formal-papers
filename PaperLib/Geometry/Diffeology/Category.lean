@@ -78,14 +78,6 @@ local macro:max "𝔼" noWs n:superscript(term) : term =>
 section OpenDomainAndDTopology
 variable {X : Type*} [DiffeologicalSpace X]
 
-/-- A map `p : 𝔼ⁿ → X` is a plot on a subset `U ⊆ 𝔼ⁿ` if and only if its restriction
-`U.domRestrict p` is diffeologically smooth for the subspace diffeology on `U`. -/
-theorem isPlotOn_iff_dSmooth_domRestrict {n : ℕ} {U : Set 𝔼ⁿ} {p : 𝔼ⁿ → X} :
-    IsPlotOn U p ↔ DSmooth (U.domRestrict p) := by
-  refine ⟨fun hp m q hq ↦ ?_, fun hp ↦ isPlotOn_iff.mpr fun {m} f hfu hf ↦ ?_⟩
-  · exact hp.isPlot_comp (fun z _ ↦ (q z).2) (isPlot_subtype_iff.mp hq).contDiff
-  · exact hp m (fun z ↦ ⟨f z, hfu (mem_univ z)⟩) (isPlot_subtype_iff.mpr hf.isPlot)
-
 /-- On an open subset `U ⊆ 𝔼ⁿ`, a map `f : 𝔼ⁿ → E` into a smooth-compatible real normed space `E`
 has diffeologically smooth restriction `U.domRestrict f` if and only if `f` is `C^∞` on `U`. -/
 theorem dSmooth_open_iff_contDiffOn {n : ℕ} {U : Set 𝔼ⁿ} (hU : IsOpen U) {E : Type*}
@@ -108,40 +100,40 @@ theorem dSmooth_open_iff_contDiffOn {n : ℕ} {U : Set 𝔼ⁿ} (hU : IsOpen U) 
       hcomp.congr fun y hy ↦ by simp only [Function.comp_apply, φ.right_inv (htarget ▸ hy)]
     exact ((hball_cd x (Metric.mem_ball_self hε)).contDiffAt
       (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self hε))).contDiffWithinAt
-  · exact (hf.comp_contDiff (isPlot_subtype_iff.mp hp).contDiff (fun z ↦ (p z).2)).isPlot
+  · exact (hf.comp_contDiff (isPlot_subtype_iff.mp hp).contDiff (fun z ↦ (p z).property)).isPlot
 
 /-- Precomposing a diffeologically smooth map `p : U → X` on `U ⊆ 𝔼ⁿ` with a `C^∞` map
 `f : V → U` on an open set `V ⊆ 𝔼ᵐ` yields a diffeologically smooth map `V → X`. -/
 theorem dSmooth_open_comp_contDiffOn {n m : ℕ} {U : Set 𝔼ⁿ} {V : Set 𝔼ᵐ} (hV : IsOpen V)
     {p : U → X} {f : 𝔼ᵐ → 𝔼ⁿ} (hp : DSmooth p) (hf : ContDiffOn ℝ ∞ f V)
     (hfu : MapsTo f V U) :
-    DSmooth (fun x : V ↦ p ⟨f x.1, hfu x.2⟩) :=
-  hp.comp (((dSmooth_open_iff_contDiffOn hV).mpr hf).subtype_mk fun x ↦ hfu x.2)
+    DSmooth (fun x : V ↦ p ⟨f x.val, hfu x.property⟩) :=
+  hp.comp (((dSmooth_open_iff_contDiffOn hV).mpr hf).subtype_mk fun x ↦ hfu x.property)
 
 /-- Open-cover locality for smooth maps on an open domain `U ⊆ 𝔼ⁿ`: `p : U → X` is smooth if and
 only if every point of `U` has an open neighborhood `V ⊆ U` on which the restriction of `p` is
 smooth. -/
 theorem dSmooth_open_iff_exists_open_cover {n : ℕ} {U : Set 𝔼ⁿ} (hU : IsOpen U) {p : U → X} :
-    DSmooth p ↔ ∀ x : U, ∃ V : Set 𝔼ⁿ, IsOpen V ∧ x.1 ∈ V ∧ ∃ hVU : V ⊆ U,
-      DSmooth (fun y : V ↦ p ⟨y.1, hVU y.2⟩) := by
+    DSmooth p ↔ ∀ x : U, ∃ V : Set 𝔼ⁿ, IsOpen V ∧ x.val ∈ V ∧ ∃ hVU : V ⊆ U,
+      DSmooth (fun y : V ↦ p ⟨y.val, hVU y.property⟩) := by
   refine ⟨fun hp _ ↦ ⟨U, hU, Subtype.coe_prop _, Subset.rfl, hp⟩, fun hp m q hq ↦ ?_⟩
   have hq_cd : ContDiff ℝ ∞ (Subtype.val ∘ q) := (isPlot_subtype_iff.mp hq).contDiff
   refine DiffeologicalSpace.locality fun z ↦ ?_
   obtain ⟨V, hV, hqzV, hVU, hpV⟩ := hp (q z)
   refine ⟨(Subtype.val ∘ q) ⁻¹' V, hV.preimage hq_cd.continuous, hqzV, fun {k g} hgv hg ↦ ?_⟩
-  exact hpV k (fun w ↦ ⟨(q (g w)).1, hgv w⟩) (isPlot_subtype_iff.mpr (hq_cd.comp hg).isPlot)
+  exact hpV k (fun w ↦ ⟨(q (g w)).val, hgv w⟩) (isPlot_subtype_iff.mpr (hq_cd.comp hg).isPlot)
 
 /-- Indexed open-cover locality: if `(V i)_{i : ι}` is an open cover of `U ⊆ 𝔼ⁿ`, then `p : U → X`
 is smooth if and only if its restriction to each `V i` is smooth. -/
 theorem dSmooth_open_iff_of_iUnion_eq {n : ℕ} {ι : Type*} {U : Set 𝔼ⁿ} {V : ι → Set 𝔼ⁿ}
     (hV : ∀ i, IsOpen (V i)) (hU : (⋃ i, V i) = U) {p : U → X} :
-    DSmooth p ↔ ∀ i, DSmooth (fun y : V i ↦ p ⟨y.1, hU ▸ mem_iUnion_of_mem i y.2⟩) := by
+    DSmooth p ↔ ∀ i, DSmooth (fun y : V i ↦ p ⟨y.val, hU ▸ mem_iUnion_of_mem i y.property⟩) := by
   have hU_open : IsOpen U := hU ▸ isOpen_iUnion hV
   refine ⟨fun hp i ↦ ?_, fun h ↦ ?_⟩
   · have hVU : V i ⊆ U := hU ▸ subset_iUnion V i
-    exact hp.comp (dSmooth_subtype_val.subtype_mk fun y ↦ hVU y.2)
+    exact hp.comp (dSmooth_subtype_val.subtype_mk fun y ↦ hVU y.property)
   · refine (dSmooth_open_iff_exists_open_cover hU_open).mpr fun x ↦ ?_
-    have hxU : x.1 ∈ ⋃ i, V i := by rw [hU]; exact x.2
+    have hxU : x.val ∈ ⋃ i, V i := by rw [hU]; exact x.property
     obtain ⟨i, hi⟩ := mem_iUnion.mp hxU
     exact ⟨V i, hV i, hi, hU ▸ subset_iUnion V i, h i⟩
 
@@ -259,14 +251,14 @@ theorem generateFromOpens_le_iff {X : Type*}
   refine ⟨fun h k W q hq m r hr ↦ ?_, fun h ↦ ?_⟩
   · refine DiffeologicalSpace.le_iff'.mp h m (q ∘ r) (isPlot_generateFromOpens_iff.mpr fun z ↦ ?_)
     exact ⟨univ, isOpen_univ, mem_univ z, Or.inr ⟨k, W, q, Subtype.val ∘ r, hq,
-      (isPlot_subtype_iff.mp hr).contDiff.contDiffOn, fun y _ ↦ (r y).2, fun _ _ ↦ rfl⟩⟩
+      (isPlot_subtype_iff.mp hr).contDiff.contDiffOn, fun y _ ↦ (r y).property, fun _ _ ↦ rfl⟩⟩
   · let : DiffeologicalSpace X := d
     refine DiffeologicalSpace.le_iff'.mpr fun n p hp ↦
       isPlotOn_univ_iff.mp (isPlotOn_of_locally fun z _ ↦ ?_)
     obtain ⟨v, hv, hzv, ⟨x, hx⟩ | ⟨k, W, q, f, hq, hf, hfw, hqf⟩⟩ :=
       isPlot_generateFromOpens_iff.mp hp z
-    · exact ⟨v, hv, hzv, (isPlotOn_const v x).congr hx.symm⟩
-    · refine ⟨v, hv, hzv, isPlotOn_iff.mpr fun {m} r hrv hr ↦ ?_⟩
+    · exact ⟨v, hv, hzv, (univ_inter v).symm ▸ (isPlotOn_const v x).congr hx.symm⟩
+    · refine ⟨v, hv, hzv, (univ_inter v).symm ▸ isPlotOn_iff.mpr fun {m} r hrv hr ↦ ?_⟩
       let s : 𝔼ᵐ → W := fun w ↦ ⟨f (r w), hfw (hrv (mem_univ w))⟩
       have hs : IsPlot s :=
         isPlot_subtype_iff.mpr (hf.comp_contDiff hr fun w ↦ hrv (mem_univ w)).isPlot
@@ -280,24 +272,24 @@ theorem dSmooth_open_generateFromOpens_iff {X : Type*}
     {g : Set ((k : ℕ) × (W : TopologicalSpace.Opens 𝔼ᵏ) × (W → X))}
     {n : ℕ} {U : Set 𝔼ⁿ} (hU : IsOpen U) {p : U → X} :
     @DSmooth U X _ (generateFromOpens g) p ↔
-      ∀ z : U, ∃ v : Set 𝔼ⁿ, IsOpen v ∧ z.1 ∈ v ∧ ∃ hvu : v ⊆ U,
+      ∀ z : U, ∃ v : Set 𝔼ⁿ, IsOpen v ∧ z.val ∈ v ∧ ∃ hvu : v ⊆ U,
         ((∃ x : X, ∀ y (hy : y ∈ v), p ⟨y, hvu hy⟩ = x) ∨
          ∃ (k : ℕ) (W : TopologicalSpace.Opens 𝔼ᵏ) (q : W → X) (f : 𝔼ⁿ → 𝔼ᵏ),
            ⟨k, W, q⟩ ∈ g ∧ ContDiffOn ℝ ∞ f v ∧ ∃ hfw : MapsTo f v W,
              ∀ y (hy : y ∈ v), q ⟨f y, hfw hy⟩ = p ⟨y, hvu hy⟩) := by
   let : DiffeologicalSpace X := generateFromOpens g
   refine ⟨fun hp z ↦ ?_, fun hp ↦ (dSmooth_open_iff_exists_open_cover hU).mpr fun z ↦ ?_⟩
-  · obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hU z.1 z.2
-    let φ := OpenPartialHomeomorph.univBall z.1 ε
-    have htarget : φ.target = Metric.ball z.1 ε := OpenPartialHomeomorph.univBall_target z.1 hε
+  · obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hU z.val z.property
+    let φ := OpenPartialHomeomorph.univBall z.val ε
+    have htarget : φ.target = Metric.ball z.val ε := OpenPartialHomeomorph.univBall_target z.val hε
     have hφU : ∀ y : 𝔼ⁿ, φ y ∈ U := fun y ↦
       hball (htarget ▸ φ.map_source (by simp [φ, OpenPartialHomeomorph.univBall_source]))
     let r : 𝔼ⁿ → U := fun y ↦ ⟨φ y, hφU y⟩
     have hr : IsPlot r := isPlot_subtype_iff.mpr OpenPartialHomeomorph.contDiff_univBall.isPlot
-    obtain ⟨v₀, hv₀, hz₀, hloc⟩ := isPlot_generateFromOpens_iff.mp (hp n r hr) (φ.symm z.1)
-    have hsymm_cd : ContDiffOn ℝ ∞ φ.symm (Metric.ball z.1 ε) :=
-      OpenPartialHomeomorph.contDiffOn_univBall_symm (c := z.1) (r := ε)
-    let v : Set 𝔼ⁿ := Metric.ball z.1 ε ∩ φ.symm ⁻¹' v₀
+    obtain ⟨v₀, hv₀, hz₀, hloc⟩ := isPlot_generateFromOpens_iff.mp (hp n r hr) (φ.symm z.val)
+    have hsymm_cd : ContDiffOn ℝ ∞ φ.symm (Metric.ball z.val ε) :=
+      OpenPartialHomeomorph.contDiffOn_univBall_symm (c := z.val) (r := ε)
+    let v : Set 𝔼ⁿ := Metric.ball z.val ε ∩ φ.symm ⁻¹' v₀
     have hv : IsOpen v := hsymm_cd.continuousOn.isOpen_inter_preimage Metric.isOpen_ball hv₀
     have hvu : v ⊆ U := inter_subset_left.trans hball
     have hpr : ∀ y (hy : y ∈ v), (p ∘ r) (φ.symm y) = p ⟨y, hvu hy⟩ := fun y hy ↦ by
@@ -311,23 +303,25 @@ theorem dSmooth_open_generateFromOpens_iff {X : Type*}
         fun y hy ↦ (hqf (φ.symm y) hy.2).trans (hpr y hy)⟩
   · obtain ⟨v, hv, hzv, hvu, ⟨x, hx⟩ | ⟨k, W, q, f, hq, hf, hfw, hqf⟩⟩ := hp z
     · refine ⟨v, hv, hzv, hvu, ?_⟩
-      have heq : (fun y : v ↦ p ⟨y.1, hvu y.2⟩) = fun _ ↦ x := funext fun y ↦ hx y.1 y.2
+      have heq : (fun y : v ↦ p ⟨y.val, hvu y.property⟩) = fun _ ↦ x :=
+          funext fun y ↦ hx y.val y.property
       rw [heq]; exact dSmooth_const
     · refine ⟨v, hv, hzv, hvu, ?_⟩
       have hq_smooth : DSmooth q :=
         (generateFromOpens_le_iff (g := g) (d := generateFromOpens g)).mp le_rfl k W q hq
       have hcomp := dSmooth_open_comp_contDiffOn hv hq_smooth hf hfw
-      have heq : (fun y : v ↦ q ⟨f y.1, hfw y.2⟩) = fun y : v ↦ p ⟨y.1, hvu y.2⟩ :=
-        funext fun y ↦ hqf y.1 y.2
+      have heq : (fun y : v ↦ q ⟨f y.val, hfw y.property⟩) =
+          fun y : v ↦ p ⟨y.val, hvu y.property⟩ :=
+        funext fun y ↦ hqf y.val y.property
       exact heq ▸ hcomp
 
 private lemma generateFrom_eq_generateFromOpens {X : Type*} (g : Set ((k : ℕ) × (𝔼ᵏ → X))) :
     DiffeologicalSpace.generateFrom g = generateFromOpens
-      { t | ∃ (k : ℕ) (q : 𝔼ᵏ → X), ⟨k, q⟩ ∈ g ∧ t = ⟨k, ⊤, fun y ↦ q y.1⟩ } := by
+      { t | ∃ (k : ℕ) (q : 𝔼ᵏ → X), ⟨k, q⟩ ∈ g ∧ t = ⟨k, ⊤, fun y ↦ q y.val⟩ } := by
   refine le_antisymm ?_ ?_
   · refine DiffeologicalSpace.generateFrom_le_iff.mpr fun k q hq ↦
       isPlot_generateFromOpens_iff.mpr fun z ↦
-        ⟨univ, isOpen_univ, mem_univ z, Or.inr ⟨k, ⊤, fun y ↦ q y.1, _root_.id,
+        ⟨univ, isOpen_univ, mem_univ z, Or.inr ⟨k, ⊤, fun y ↦ q y.val, _root_.id,
           ⟨k, q, hq, rfl⟩, contDiffOn_id, fun _ _ ↦ trivial, fun _ _ ↦ rfl⟩⟩
   · refine generateFromOpens_le_iff.mpr fun k W q hq ↦ ?_
     obtain ⟨k', q', hq', h⟩ := hq; cases h
@@ -352,7 +346,7 @@ theorem isPlot_generateFrom_iff {X : Type*} {g : Set ((k : ℕ) × (𝔼ᵏ → 
     · cases heq; exact ⟨v, hv, hzv, Or.inr ⟨k, q', f, hq', hf, fun y hy ↦ hqf y hy⟩⟩
   · obtain ⟨v, hv, hzv, h | ⟨k, q, f, hq, hf, hqf⟩⟩ := hp z
     · exact ⟨v, hv, hzv, Or.inl h⟩
-    · exact ⟨v, hv, hzv, Or.inr ⟨k, ⊤, fun y ↦ q y.1, f, ⟨k, q, hq, rfl⟩, hf,
+    · exact ⟨v, hv, hzv, Or.inr ⟨k, ⊤, fun y ↦ q y.val, f, ⟨k, q, hq, rfl⟩, hf,
         fun _ _ ↦ trivial, fun y hy ↦ hqf hy⟩⟩
 
 /-- For a covering generating family `g` on `X`, a map `p : 𝔼ⁿ → X` is a plot of
@@ -382,7 +376,7 @@ def atlasGeneratingFamily (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
     t = ⟨Module.finrank ℝ E,
       ⟨(toEuclidean (E := E)).symm ⁻¹' e.target,
         e.open_target.preimage (toEuclidean (E := E)).symm.continuous⟩,
-      fun y ↦ e.symm ((toEuclidean (E := E)).symm y.1)⟩ }
+      fun y ↦ e.symm ((toEuclidean (E := E)).symm y.val)⟩ }
 
 /-- The standard diffeology `TauCeti.manifoldDiffeology E M` of a finite-dimensional boundaryless
 smooth manifold is generated by the inverse charts of its atlas. -/
@@ -408,7 +402,7 @@ theorem manifoldDiffeology_eq_generateFrom_atlas (E : Type*) [NormedAddCommGroup
       change eE.symm (eE (e (p y))) ∈ e.target
       rw [eE.symm_apply_apply]; exact e.map_source hy
     refine ⟨v, e.open_source.preimage hp_md.continuous, mem_chart_source E (p z),
-      Or.inr ⟨Module.finrank ℝ E, W, fun y ↦ e.symm (eE.symm y.1), f,
+      Or.inr ⟨Module.finrank ℝ E, W, fun y ↦ e.symm (eE.symm y.val), f,
         ⟨e, chart_mem_atlas E (p z), rfl⟩, hf_cd, hfw, fun y hy ↦ ?_⟩⟩
     change e.symm (eE.symm (eE (e (p y)))) = p y
     rw [eE.symm_apply_apply, e.left_inv hy]
@@ -420,7 +414,7 @@ theorem manifoldDiffeology_eq_generateFrom_atlas (E : Type*) [NormedAddCommGroup
       eE.symm.contDiff.comp (isPlot_subtype_iff.mp hr).contDiff
     have he_symm : ContMDiffOn 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ e.symm e.target :=
       contMDiffOn_symm_of_mem_maximalAtlas (IsManifold.subset_maximalAtlas he_mem)
-    exact he_symm.comp_contMDiff hr_cd.contMDiff fun w ↦ (r w).2
+    exact he_symm.comp_contMDiff hr_cd.contMDiff fun w ↦ (r w).property
 end GeneratingFamilies
 
 /-! ### 3. Continuous diffeology -/

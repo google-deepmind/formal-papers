@@ -16,13 +16,17 @@ import Mathlib.Topology.MetricSpace.Sequences
 import TauCeti.Analysis.Fredholm.SmallPerturbation
 import TauCeti.Analysis.Fredholm.Transpose
 import TauCeti.Analysis.InnerProductSpace.Parseval
+import TauCeti.Analysis.LocallyConvex.Transpose
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Lp.Schur
 import TauCeti.Analysis.Normed.Module.Dual.Quotient
 import TauCeti.Analysis.Normed.Operator.ClosedRange
 import TauCeti.Analysis.Normed.Operator.NonlinearRightInverse
 import TauCeti.Analysis.Normed.Operator.Surjective
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # The Lebow--Schechter Lemma and Banach-Space Incomparability Notions
@@ -66,6 +70,12 @@ space is inessential, and develops total, essential, and projective incomparabil
   `NormedSpace.isEssentiallyIncomparable_prod_left_iff`,
   `NormedSpace.isEssentiallyIncomparable_prod_right_iff`,
   `NormedSpace.isTotallyIncomparable_l1_l2`, `NormedSpace.not_isProjectivelyIncomparable_l2_self`
+
+## References
+
+* Sanne ter Horst, Niels Jakob Laustsen, *Equivalence after extension and Schur coupling for
+  Fredholm operators on Banach spaces*, arXiv:2210.16926 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 open Filter Set Topology
@@ -92,11 +102,11 @@ private lemma exists_unit_norm_lt_of_not_isClosed_range {𝕜 E F : Type*} [RCLi
     by_cases hz0 : z = 0; · simp [hz0]
     have hz_pos : 0 < ‖(z : E)‖ := norm_pos_iff.mpr fun h ↦ hz0 (Subtype.ext h)
     let u : E := ((‖(z : E)‖⁻¹ : ℝ) : 𝕜) • (z : E)
-    have hLu : δ ≤ ‖(z : E)‖⁻¹ * ‖L z.1‖ := by
-      simpa [u, map_smul, norm_smul] using hno u (N.smul_mem _ z.2)
+    have hLu : δ ≤ ‖(z : E)‖⁻¹ * ‖L z.val‖ := by
+      simpa [u, map_smul, norm_smul] using hno u (N.smul_mem _ z.property)
         (by simp [u, norm_smul, inv_mul_cancel₀ hz_pos.ne'])
     have hbd : (δ / 2) * ‖z‖ ≤ ‖(L.domRestrict N) z‖ :=
-      calc (δ / 2) * ‖z‖ ≤ (‖(z : E)‖⁻¹ * ‖L z.1‖) * ‖(z : E)‖ :=
+      calc (δ / 2) * ‖z‖ ≤ (‖(z : E)‖⁻¹ * ‖L z.val‖) * ‖(z : E)‖ :=
             mul_le_mul_of_nonneg_right ((half_lt_self hδ).le.trans hLu) hz_pos.le
         _ = ‖(L.domRestrict N) z‖ := by field_simp [hz_pos.ne']; rfl
     calc ‖z‖ = (δ / 2)⁻¹ * ((δ / 2) * ‖z‖) := by
@@ -129,12 +139,12 @@ theorem exists_nuclear_norm_lt_not_cofg_closure (A : X →L[𝕜] Y)
   let Data (n : ℕ) :=
     { p : (Fin n → Y) × (Fin n → StrongDual 𝕜 Y) //
       (∀ i j : Fin n, p.2 i (p.1 j) = if i = j then 1 else 0) ∧
-      (∀ k : Fin n, ‖p.1 k‖ = 1) ∧ (∀ k : Fin n, ‖A' (p.2 k)‖ < ε / 2 ^ (k.1 + 3)) }
+      (∀ k : Fin n, ‖p.1 k‖ = 1) ∧ (∀ k : Fin n, ‖A' (p.2 k)‖ < ε / 2 ^ (k.val + 3)) }
   have hinit : Data 0 :=
     ⟨(Fin.elim0, Fin.elim0), fun i ↦ i.elim0, fun k ↦ k.elim0, fun k ↦ k.elim0⟩
   have hnext : ∀ n (d : Data n), ∃ d' : Data (n + 1),
-      (∀ i : Fin n, d'.1.1 i.castSucc = d.1.1 i) ∧
-      (∀ i : Fin n, d'.1.2 i.castSucc = d.1.2 i) := by
+      (∀ i : Fin n, d'.val.1 i.castSucc = d.val.1 i) ∧
+      (∀ i : Fin n, d'.val.2 i.castSucc = d.val.2 i) := by
     intro n ⟨⟨y, y'⟩, hbiorth, hy_norm, hy'_norm⟩
     let P : Y →L[𝕜] Y := ∑ j : Fin n, (y' j).smulRight (y j)
     let Q : Y →L[𝕜] Y := ContinuousLinearMap.id 𝕜 Y - P
@@ -217,24 +227,25 @@ theorem exists_nuclear_norm_lt_not_cofg_closure (A : X →L[𝕜] Y)
     · exact fun k ↦ Fin.lastCases (by simpa using hy'n_A') (fun k' ↦ by simpa using hy'_norm k') k
   let seq : ∀ n : ℕ, Data n := fun n ↦
     Nat.recOn n hinit fun k prev ↦ Classical.choose (hnext k prev)
-  let y : ℕ → Y := fun k ↦ (seq (k + 1)).1.1 (Fin.last k)
-  let y' : ℕ → StrongDual 𝕜 Y := fun k ↦ (seq (k + 1)).1.2 (Fin.last k)
-  have hy_agree : ∀ n (i : Fin n), (seq n).1.1 i = y i.1 := fun n ↦
+  let y : ℕ → Y := fun k ↦ (seq (k + 1)).val.1 (Fin.last k)
+  let y' : ℕ → StrongDual 𝕜 Y := fun k ↦ (seq (k + 1)).val.2 (Fin.last k)
+  have hy_agree : ∀ n (i : Fin n), (seq n).val.1 i = y i.val := fun n ↦
     Nat.recOn n (fun i ↦ i.elim0) fun k ih i ↦ Fin.lastCases rfl
       (fun j ↦ by rw [(Classical.choose_spec (hnext k (seq k))).1 j, ih j]; rfl) i
-  have hy'_agree : ∀ n (i : Fin n), (seq n).1.2 i = y' i.1 := fun n ↦
+  have hy'_agree : ∀ n (i : Fin n), (seq n).val.2 i = y' i.val := fun n ↦
     Nat.recOn n (fun i ↦ i.elim0) fun k ih i ↦ Fin.lastCases rfl
       (fun j ↦ by rw [(Classical.choose_spec (hnext k (seq k))).2 j, ih j]; rfl) i
   have hbiorth_nat : ∀ i j : ℕ, y' i (y j) = if i = j then 1 else 0 := fun i j ↦ by
     let m := max i j + 1
     have hi : i < m := Nat.lt_succ_of_le (le_max_left i j)
     have hj : j < m := Nat.lt_succ_of_le (le_max_right i j)
-    have h := (seq m).2.1 ⟨i, hi⟩ ⟨j, hj⟩
+    have h := (seq m).property.1 ⟨i, hi⟩ ⟨j, hj⟩
     rw [hy'_agree m ⟨i, hi⟩, hy_agree m ⟨j, hj⟩] at h; simpa [Fin.ext_iff] using h
   let f : ℕ → StrongDual 𝕜 X := fun k ↦ A' (y' k)
   have hcost : ∀ k : ℕ, ‖f k‖ * ‖y k‖ < (ε / 4) * (1 / 2 : ℝ) ^ k := fun k ↦ by
-    rw [(seq (k + 1)).2.2.1 (Fin.last k), mul_one]
-    have h1 : ‖A' (y' k)‖ < ε / 2 ^ (k + 3) := by simpa using (seq (k + 1)).2.2.2 (Fin.last k)
+    rw [(seq (k + 1)).property.2.1 (Fin.last k), mul_one]
+    have h1 : ‖A' (y' k)‖ < ε / 2 ^ (k + 3) := by
+        simpa using (seq (k + 1)).property.2.2 (Fin.last k)
     rw [show ε / 2 ^ (k + 3) = (ε / 8) * (1 / 2 : ℝ) ^ k by rw [pow_add, one_div, inv_pow]; ring]
       at h1
     linarith [show (0 : ℝ) < (ε / 8) * (1 / 2 : ℝ) ^ k by positivity]
@@ -297,7 +308,7 @@ private lemma isClosed_range_and_finite_ker_id_sub {𝕜 X : Type*} [RCLike 𝕜
   let A : X →L[𝕜] X := ContinuousLinearMap.id 𝕜 X - V
   have hker : FiniteDimensional 𝕜 A.ker := by
     by_contra hinf; exact hV A.ker A.isClosed_ker hinf ⟨1, zero_lt_one, fun x ↦ by
-      have hx : V x.1 = x.1 := (sub_eq_zero.mp x.2).symm; simp [hx]⟩
+      have hx : V x.val = x.val := (sub_eq_zero.mp x.property).symm; simp [hx]⟩
   refine ⟨?_, hker⟩; by_contra hnc
   obtain ⟨M, hM⟩ := (Submodule.ClosedComplemented.of_finiteDimensional A.ker).exists_isTopCompl
   have hM_closed : IsClosed (M : Set X) := hM.symm.closedComplemented.isClosed
@@ -326,8 +337,9 @@ private lemma isClosed_range_and_finite_ker_id_sub {𝕜 X : Type*} [RCLike 𝕜
     exists_closed_inf_norm_le_of_small_on_cofg hM_closed hsmall (ε := 1 / 2) (by norm_num)
   refine hV W hW_closed hW_inf ⟨1 / 2, by norm_num, fun x ↦ ?_⟩
   have hx_norm : ‖(x : X)‖ = ‖x‖ := rfl
-  have htri : ‖(x : X)‖ ≤ ‖V x.1‖ + ‖A x.1‖ := by simpa [A] using norm_add_le (V x.1) (x.1 - V x.1)
-  linarith [hAW x.1 x.2]
+  have htri : ‖(x : X)‖ ≤ ‖V x.val‖ + ‖A x.val‖ := by
+      simpa [A] using norm_add_le (V x.val) (x.val - V x.val)
+  linarith [hAW x.val x.property]
 
 private lemma exists_pos_not_finite_ker_of_surjective {𝕜 G H : Type*} [RCLike 𝕜]
     [NormedAddCommGroup G] [NormedSpace 𝕜 G] [CompleteSpace G] [NormedAddCommGroup H]
@@ -349,7 +361,7 @@ private lemma exists_pos_not_finite_ker_of_surjective {𝕜 G H : Type*} [RCLike
   have hlift (x : A₀.ker) : ∃ z : A.ker, ‖(x : G) - (z : G)‖ ≤ (1 / (8 * B)) * ‖(x : G)‖ := by
     let h := A (x : G)
     have hh : ‖h‖ ≤ ‖A - A₀‖ * ‖(x : G)‖ := by
-      rw [show h = (A - A₀) (x : G) by simp [h, show A₀ (x : G) = 0 from x.2]]
+      rw [show h = (A - A₀) (x : G) by simp [h, show A₀ (x : G) = 0 from x.property]]
       exact (A - A₀).le_opNorm _
     let ε := ‖h‖ / ((R.nnNorm : ℝ)⁻¹ - ‖A - A₀‖)
     have hmem : h ∈ Metric.closedBall (A 0) (((R.nnNorm : ℝ)⁻¹ - (‖A - A₀‖₊ : ℝ)) * ε) := by
@@ -402,9 +414,9 @@ private lemma exists_pos_not_cofg_of_closed_finite_ker {𝕜 X : Type*} [RCLike 
   have : CompleteSpace M := hM.symm.closedComplemented.isClosed.completeSpace_coe
   let T₀ : M →L[𝕜] X := T.comp M.subtypeL
   have hT₀_ker : T₀.ker = ⊥ := LinearMap.ker_eq_bot'.mpr fun m hm ↦ by
-    have hbot : (m : X) ∈ T.ker ⊓ M := ⟨hm, m.2⟩
+    have hbot : (m : X) ∈ T.ker ⊓ M := ⟨hm, m.property⟩
     rw [hM.isCompl.inf_eq_bot, Submodule.mem_bot] at hbot; exact Subtype.ext hbot
-  have hT₀_range : T₀.range = T.range := le_antisymm (by rintro _ ⟨m, rfl⟩; exact ⟨m.1, rfl⟩)
+  have hT₀_range : T₀.range = T.range := le_antisymm (by rintro _ ⟨m, rfl⟩; exact ⟨m.val, rfl⟩)
     (by rintro _ ⟨x, rfl⟩
         exact ⟨M.projectionOntoL T.ker hM.symm x, T.apply_projectionL_ker hM.symm x⟩)
   let A₀ : StrongDual 𝕜 X →L[𝕜] StrongDual 𝕜 M := precomp 𝕜 T₀
@@ -564,15 +576,15 @@ private theorem isTotallyIncomparable_congr_imp {𝕜 X₁ X₂ Y₁ Y₂ : Type
     IsTotallyIncomparable 𝕜 X₂ Y₂ := fun M hM_closed hM_inf ⟨f, hf⟩ ↦ by
   let M₁ : Submodule 𝕜 X₁ := M.comap eX.toLinearMap
   let eM : M₁ ≃L[𝕜] M :=
-    { toFun := fun x ↦ ⟨eX x.1, x.2⟩, invFun := fun y ↦ ⟨eX.symm y.1, by simp [M₁]⟩
-      map_add' := fun x y ↦ Subtype.ext (map_add eX x.1 y.1)
-      map_smul' := fun c x ↦ Subtype.ext (map_smul eX c x.1)
-      left_inv := fun x ↦ Subtype.ext (eX.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (eX.apply_symm_apply y.1)
+    { toFun := fun x ↦ ⟨eX x.val, x.property⟩, invFun := fun y ↦ ⟨eX.symm y.val, by simp [M₁]⟩
+      map_add' := fun x y ↦ Subtype.ext (map_add eX x.val y.val)
+      map_smul' := fun c x ↦ Subtype.ext (map_smul eX c x.val)
+      left_inv := fun x ↦ Subtype.ext (eX.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (eX.apply_symm_apply y.val)
       continuous_toFun := by
-        refine Continuous.subtype_mk (eX.continuous.comp continuous_subtype_val) _
+        refine Continuous.subtype_mk (eX.continuous.comp continuous_subtypeVal) _
       continuous_invFun := by
-        refine Continuous.subtype_mk (eX.symm.continuous.comp continuous_subtype_val) _ }
+        refine Continuous.subtype_mk (eX.symm.continuous.comp continuous_subtypeVal) _ }
   exact h M₁ (hM_closed.preimage eX.continuous)
     (fun _ ↦ hM_inf (Module.Finite.equiv eM.toLinearEquiv))
     ⟨(eY.symm : Y₂ →L[𝕜] Y₁).comp (f.comp (eM : M₁ →L[𝕜] M)),
@@ -649,18 +661,19 @@ theorem IsEssentiallyIncomparable.isProjectivelyIncomparable {𝕜 X Y : Type*}
 private def mapSubtypeEquiv {𝕜 E : Type*} [Semiring 𝕜]
     [AddCommMonoid E] [Module 𝕜 E] [TopologicalSpace E]
     (M : Submodule 𝕜 E) (K : Submodule 𝕜 M) : K ≃L[𝕜] K.map M.subtype where
-  toFun x := ⟨x.1.1, x.1, x.2, rfl⟩
-  invFun y := ⟨⟨y.1, by obtain ⟨z, _, hzy⟩ := y.2; exact hzy ▸ z.2⟩, by
-    obtain ⟨z, hz, hzy⟩ := y.2; have h1 : (⟨y.1, hzy ▸ z.2⟩ : M) = z := Subtype.ext hzy.symm
+  toFun x := ⟨x.val.val, x.val, x.property, rfl⟩
+  invFun y := ⟨⟨y.val, by obtain ⟨z, _, hzy⟩ := y.property; exact hzy ▸ z.property⟩, by
+    obtain ⟨z, hz, hzy⟩ := y.property; have h1 : (⟨y.val, hzy ▸ z.property⟩ : M) = z :=
+        Subtype.ext hzy.symm
     rwa [h1]⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
   right_inv _ := rfl
   continuous_toFun := by
-    refine Continuous.subtype_mk (M.subtypeL.continuous.comp continuous_subtype_val) _
+    refine Continuous.subtype_mk (M.subtypeL.continuous.comp continuous_subtypeVal) _
   continuous_invFun := by
-    refine Continuous.subtype_mk (Continuous.subtype_mk continuous_subtype_val _) _
+    refine Continuous.subtype_mk (Continuous.subtype_mk continuous_subtypeVal _) _
 
 private lemma closedComplemented_map_subtype {𝕜 E : Type*} [Ring 𝕜]
     [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] {M : Submodule 𝕜 E}
@@ -668,9 +681,10 @@ private lemma closedComplemented_map_subtype {𝕜 E : Type*} [Ring 𝕜]
     (K.map M.subtype).ClosedComplemented := by
   obtain ⟨PM, hPM⟩ := hM; obtain ⟨PK, hPK⟩ := hK
   refine ⟨(mapSubtypeEquiv M K : K →L[𝕜] K.map M.subtype).comp (PK.comp PM), fun y ↦ ?_⟩
-  obtain ⟨z, hz, hzy⟩ := y.2; have hyz : y.1 = z.1 := hzy.symm
-  have h1 : PM y.1 = z := hyz ▸ hPM z; have h2 : PK (PM y.1) = ⟨z, hz⟩ := h1 ▸ hPK ⟨z, hz⟩
-  apply Subtype.ext; change ((mapSubtypeEquiv M K) (PK (PM y.1))).1 = y.1; rw [h2]; exact hyz.symm
+  obtain ⟨z, hz, hzy⟩ := y.property; have hyz : y.val = z.val := hzy.symm
+  have h1 : PM y.val = z := hyz ▸ hPM z; have h2 : PK (PM y.val) = ⟨z, hz⟩ := h1 ▸ hPK ⟨z, hz⟩
+  apply Subtype.ext; change ((mapSubtypeEquiv M K) (PK (PM y.val))).val =
+      y.val; rw [h2]; exact hyz.symm
 
 /-- Symmetry of projective incomparability. -/
 theorem IsProjectivelyIncomparable.symm {𝕜 X Y : Type*} [Ring 𝕜]
@@ -715,7 +729,7 @@ theorem IsTotallyIncomparable.of_closedComplemented {𝕜 X Y : Type*} [Ring �
 private def topCLE (𝕜 M : Type*) [Semiring 𝕜] [AddCommMonoid M] [Module 𝕜 M] [TopologicalSpace M] :
     (⊤ : Submodule 𝕜 M) ≃L[𝕜] M where
   toLinearEquiv := Submodule.topEquiv
-  continuous_toFun := continuous_subtype_val
+  continuous_toFun := continuous_subtypeVal
   continuous_invFun := by refine Continuous.subtype_mk continuous_id _
 
 end TopologicalGeneral
@@ -773,11 +787,11 @@ theorem IsEssentiallyIncomparable.of_closedComplemented {M : Submodule 𝕜 X} {
   have hker_eq : A.ker.map M.subtype = B.ker := by
     ext x; constructor
     · rintro ⟨m, hm, rfl⟩; have hAm : m - S (T m) = 0 := hm
-      change m.1 - (S (T (PM m.1))).1 = 0; rw [hPM m]; exact congrArg Subtype.val hAm
-    · intro hx; have hBx : x - (S (T (PM x))).1 = 0 := hx
-      have hxM : x ∈ M := (sub_eq_zero.mp hBx) ▸ (S (T (PM x))).2
+      change m.val - (S (T (PM m.val))).val = 0; rw [hPM m]; exact congrArg Subtype.val hAm
+    · intro hx; have hBx : x - (S (T (PM x))).val = 0 := hx
+      have hxM : x ∈ M := (sub_eq_zero.mp hBx) ▸ (S (T (PM x))).property
       refine ⟨⟨x, hxM⟩, Subtype.ext ?_, rfl⟩
-      change x - (S (T ⟨x, hxM⟩)).1 = 0; simpa [hPM ⟨x, hxM⟩] using hBx
+      change x - (S (T ⟨x, hxM⟩)).val = 0; simpa [hPM ⟨x, hxM⟩] using hBx
   have : FiniteDimensional 𝕜 B.ker := hfred.finite_ker
   have hkerA : FiniteDimensional 𝕜 A.ker := by
     have : FiniteDimensional 𝕜 (A.ker.map M.subtype) := hker_eq ▸ inferInstance
@@ -787,16 +801,16 @@ theorem IsEssentiallyIncomparable.of_closedComplemented {M : Submodule 𝕜 X} {
       rintro _ ⟨m, rfl⟩
       rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
         Submodule.Quotient.mk_eq_zero]
-      exact ⟨m.1, by simp [A, B, hPM m]⟩)
+      exact ⟨m.val, by simp [A, B, hPM m]⟩)
   have hq_inj : Function.Injective qMap := by
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
     intro q hq; obtain ⟨m, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-    change B.range.mkQ m.1 = 0 at hq
+    change B.range.mkQ m.val = 0 at hq
     rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hq
-    obtain ⟨x, hx⟩ := hq; change B x = m.1 at hx
+    obtain ⟨x, hx⟩ := hq; change B x = m.val at hx
     rw [Submodule.Quotient.mk_eq_zero]; refine ⟨PM x, Subtype.ext ?_⟩
     have hBx : PM (B x) = PM x - S (T (PM x)) := by simp [B, map_sub, hPM (S (T (PM x)))]
-    change (A (PM x)).1 = m.1
+    change (A (PM x)).val = m.val
     exact congrArg Subtype.val (hBx.symm.trans ((congrArg PM hx).trans (hPM m)))
   have : FiniteDimensional 𝕜 (X ⧸ B.range) := hfred.finite_coker
   exact .of_finite_ker_coker A hkerA (Module.Finite.of_injective qMap hq_inj)
@@ -837,12 +851,12 @@ private theorem isTotallyIncomparable_fst_of_prod_left {𝕜 X₁ X₂ Y : Type*
     (h : IsTotallyIncomparable 𝕜 (X₁ × X₂) Y) : IsTotallyIncomparable 𝕜 X₁ Y := by
   let K : Submodule 𝕜 (X₁ × X₂) := (ContinuousLinearMap.snd 𝕜 X₁ X₂).ker
   let e1 : X₁ ≃L[𝕜] K :=
-    { toFun := fun x ↦ ⟨(x, 0), rfl⟩, invFun := fun p ↦ p.1.1
+    { toFun := fun x ↦ ⟨(x, 0), rfl⟩, invFun := fun p ↦ p.val.1
       map_add' := fun _ _ ↦ by ext <;> simp, map_smul' := fun _ _ ↦ by ext <;> simp
-      left_inv := fun _ ↦ rfl, right_inv := fun p ↦ Subtype.ext (Prod.ext rfl p.2.symm)
+      left_inv := fun _ ↦ rfl, right_inv := fun p ↦ Subtype.ext (Prod.ext rfl p.property.symm)
       continuous_toFun := by
         refine Continuous.subtype_mk (ContinuousLinearMap.inl 𝕜 X₁ X₂).continuous _
-      continuous_invFun := continuous_fst.comp continuous_subtype_val }
+      continuous_invFun := continuous_fst.comp continuous_subtypeVal }
   exact (isTotallyIncomparable_congr e1.symm (topCLE 𝕜 Y)).mp (h.of_isClosed
     (ContinuousLinearMap.snd 𝕜 X₁ X₂).isClosed_ker
     (isClosed_univ : IsClosed ((⊤ : Submodule 𝕜 Y) : Set Y)))
@@ -930,7 +944,7 @@ private lemma exists_seq_linearIndependent_of_infinite {𝕜 H : Type*} [Divisio
       ⟨Finset.univ.map ⟨Subtype.val, Subtype.val_injective⟩,
         by simpa using (by simpa using hspan : Submodule.span 𝕜 b = ⊤)⟩
     exact hinf (Module.Finite.equiv (Submodule.topEquiv (R := 𝕜) (M := H)))
-  exact ⟨fun n ↦ (Infinite.natEmbedding b n).1, hli.comp _ (Infinite.natEmbedding b).injective⟩
+  exact ⟨fun n ↦ (Infinite.natEmbedding b n).val, hli.comp _ (Infinite.natEmbedding b).injective⟩
 
 /-- **Total incomparability of `ℓ¹(ℕ, 𝕜)` and `ℓ²(ℕ, 𝕜)`**: by Bessel's inequality and Schur's
 theorem, `ℓ¹(ℕ, 𝕜)` and `ℓ²(ℕ, 𝕜)` are totally incomparable over `ℝ` or `ℂ`. -/

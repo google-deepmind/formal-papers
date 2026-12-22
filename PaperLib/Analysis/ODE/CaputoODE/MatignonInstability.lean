@@ -22,6 +22,12 @@ subsets $U \subseteq \mathbb{R}^n$:
 2. **Positive real eigenvalue corollary**
    (`PaperLib.ODE.not_isCaputoLyapunovStable_of_hasFDerivAt_pos_eigenvalue`): in particular, if $J$
    has a real eigenvalue $\lambda > 0$, then $x^*$ is not Lyapunov stable in $U$.
+
+## References
+
+* Shuvojit Mondal, Nandadulal Bairagi, *On the stability of fractional order Leslie-Gower type
+  model with non-monotone functional response of intermediate predator*, arXiv:2401.06734 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 open Filter MeasureTheory Set
@@ -804,7 +810,7 @@ private lemma exists_perron_growth_of_small_rem {n : ℕ} [NeZero n] {m γ : ℝ
       (mul_nonneg (mul_nonneg (pow_nonneg hC_P_pos.le 2) hη) hS_sum_nn)
     exact hmode_all i (fun s ↦ q s i) (g_coord i) (S i) G_i (hq_cont i) hg_meas
       (hq_cap i) (hq_growth i) hg_growth (hS_nn i) hGi_nn u hu
-  let w_back : Fin n → ℝ := fun i ↦ ρ_b ^ (n - 1 - i.1)
+  let w_back : Fin n → ℝ := fun i ↦ ρ_b ^ (n - 1 - i.val)
   have hw_pos : ∀ i : Fin n, 0 < w_back i := fun _ ↦ by dsimp [w_back]; positivity
   have hw_le1 : ∀ i : Fin n, w_back i ≤ 1 := fun _ ↦ pow_le_one₀ hρ_pos.le hρ_le1
   have hw_ge_pow : ∀ i : Fin n, ρ_b ^ n ≤ w_back i := fun _ ↦
@@ -836,7 +842,8 @@ private lemma exists_perron_growth_of_small_rem {n : ℕ} [NeZero n] {m γ : ℝ
             rw [Finset.mul_sum, Finset.mul_sum]; refine Finset.sum_le_sum fun j hj ↦ ?_
             have hij : i < j := (Finset.mem_filter.mp hj).2
             have hratio : w_back i / w_back j ≤ ρ_b := by
-              dsimp [w_back]; have hexp : n - 1 - i.1 = (n - 1 - j.1) + (j.1 - i.1) := by omega
+              dsimp [w_back]
+              have hexp : n - 1 - i.val = (n - 1 - j.val) + (j.val - i.val) := by omega
               rw [hexp, pow_add, mul_div_cancel_left₀ _ (pow_ne_zero _ hρ_pos.ne')]
               exact pow_le_of_le_one hρ_pos.le hρ_le1 (by omega)
             have hcoeff : w_back i * (B_diag * ‖T i j‖) ≤ (1 / (2 * (n : ℝ))) * w_back j := by

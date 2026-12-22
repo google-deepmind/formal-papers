@@ -14,7 +14,8 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.Complex.BranchLogRoot
 import TauCeti.Analysis.Complex.Conformal.LocalDegree
 import TauCeti.Analysis.Complex.ContinuousLog.Basic
-import TauCeti.Analysis.Complex.Herglotz
+import TauCeti.Analysis.Complex.Herglotz.Basic
+import TauCeti.Analysis.Complex.Herglotz.WeakConvergence
 
 /-!
 # Chord-Difference Herglotz Representation of $\log f'$

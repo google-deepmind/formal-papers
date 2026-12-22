@@ -10,6 +10,7 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Combinatorics.SetFamily.LYM
 import Mathlib.Data.Fintype.Perm
 import Mathlib.Data.NNRat.BigOperators
+import Mathlib.Data.Nat.Cast.Order.Ring
 
 /-!
 # Height Layers, KLYM Posets, and Sperner Posets
@@ -59,6 +60,11 @@ and strict separation witnesses (`IsKlymPoset ⊊ IsSpernerPoset ⊊ PartialOrde
   `Order.not_isKlymPoset_bool_sum_unit`, `Order.not_isSpernerPoset_withBot_sum_withTop_two`:
   automorphism-criterion witness and nontrivial separation witnesses for
   `IsKlymPoset ⊊ IsSpernerPoset ⊊ PartialOrder`.
+
+## References
+
+* Kada Williams, *The Width of a Ball in a Hypercube*, arXiv:2403.09943 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -652,11 +658,11 @@ private lemma card_le_antichainWidth_subtype_of_subset {P : Type*} [PartialOrder
     {t B : Finset P} (hBt : B ⊆ t) (hB : IsAntichain (· ≤ ·) (B : Set P)) :
     B.card ≤ antichainWidth ↥t := by
   classical
-  let Bt : Finset ↥t := t.attach.filter (fun x ↦ x.1 ∈ B)
+  let Bt : Finset ↥t := t.attach.filter (fun x ↦ x.val ∈ B)
   have hBt_anti : IsAntichain (· ≤ ·) (Bt : Set ↥t) := fun x hx y hy hne hle ↦
     hB (Finset.mem_filter.mp hx).2 (Finset.mem_filter.mp hy).2 (fun h ↦ hne (Subtype.ext h)) hle
   have hBt_card : Bt.card = B.card :=
-    Finset.card_bij (fun x _ ↦ x.1) (fun _ hx ↦ (Finset.mem_filter.mp hx).2)
+    Finset.card_bij (fun x _ ↦ x.val) (fun _ hx ↦ (Finset.mem_filter.mp hx).2)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun b hb ↦ ⟨⟨b, hBt hb⟩, Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, hb⟩, rfl⟩)
   rw [← hBt_card]
@@ -676,7 +682,7 @@ theorem antichainWidth_subtype_le_add {P : Type*} [PartialOrder P] [DecidableEq 
     exact hA hu hv (fun h ↦ hne (congrArg Subtype.val h)) hle
   have hA'_sub : A' ⊆ (A' ∩ t₁) ∪ (A' ∩ t₂) := fun x hx ↦ by
     obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp hx
-    rcases Finset.mem_union.mp (hs u.2) with h1 | h2
+    rcases Finset.mem_union.mp (hs u.property) with h1 | h2
     · exact Finset.mem_union_left _ (Finset.mem_inter.mpr ⟨hx, h1⟩)
     · exact Finset.mem_union_right _ (Finset.mem_inter.mpr ⟨hx, h2⟩)
   calc
@@ -705,7 +711,7 @@ theorem antichainWidth_subtype_le_sum_biUnion {P ι : Type*} [PartialOrder P] [D
     exact hA hu hv (fun h ↦ hne (congrArg Subtype.val h)) hle
   have hA'_sub : A' ⊆ I.biUnion (fun i ↦ A' ∩ f i) := fun x hx ↦ by
     obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp hx
-    obtain ⟨i, hi, huf⟩ := Finset.mem_biUnion.mp (hs u.2)
+    obtain ⟨i, hi, huf⟩ := Finset.mem_biUnion.mp (hs u.property)
     exact Finset.mem_biUnion.mpr ⟨i, hi, Finset.mem_inter.mpr ⟨hx, huf⟩⟩
   calc
     antichainWidth ↥s = A'.card := by

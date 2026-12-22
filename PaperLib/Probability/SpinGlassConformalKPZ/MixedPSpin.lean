@@ -450,18 +450,18 @@ private lemma hasLaw_linearComb_pSpinHamiltonian {N : ℕ} {Ω : Type*} [Measura
       HasLaw (fun ω ↦ a * pSpinPartialSum β g M σ₁ ω + b * pSpinPartialSum β g M σ₂ ω)
         (gaussianReal 0 (((N : ℝ) * ∑ k ∈ Finset.range M, (β (k + 2)) ^ 2 *
           (a ^ 2 + 2 * a * b * (pSpinOverlap σ₁ σ₂) ^ (k + 2) + b ^ 2)).toNNReal)) P := by
-    let c : (Σ k : Fin M, (Fin (k.1 + 2) → Fin N)) → ℝ := fun p ↦
-      (β (p.1.1 + 2) / (N : ℝ) ^ (((p.1.1 + 1 : ℕ) : ℝ) / 2)) *
-        (a * (∏ r : Fin (p.1.1 + 2), isingSpin (σ₁ (p.2 r))) +
-          b * (∏ r : Fin (p.1.1 + 2), isingSpin (σ₂ (p.2 r))))
+    let c : (Σ k : Fin M, (Fin (k.val + 2) → Fin N)) → ℝ := fun p ↦
+      (β (p.1.val + 2) / (N : ℝ) ^ (((p.1.val + 1 : ℕ) : ℝ) / 2)) *
+        (a * (∏ r : Fin (p.1.val + 2), isingSpin (σ₁ (p.2 r))) +
+          b * (∏ r : Fin (p.1.val + 2), isingSpin (σ₂ (p.2 r))))
     have hemb : Function.Injective
-        (fun p : Σ k : Fin M, (Fin (k.1 + 2) → Fin N) ↦
-          (⟨p.1.1, p.2⟩ : PSpinCouplingIndex N)) := by
+        (fun p : Σ k : Fin M, (Fin (k.val + 2) → Fin N) ↦
+          (⟨p.1.val, p.2⟩ : PSpinCouplingIndex N)) := by
       rintro ⟨⟨k₁, hk₁⟩, idx₁⟩ ⟨⟨k₂, hk₂⟩, idx₂⟩ h
       obtain ⟨rfl, hidx⟩ := Sigma.mk.inj h; obtain rfl := eq_of_heq hidx; rfl
     have hlaw := hasLaw_sum_mul_stdGaussian hemb hdis.2.2 hdis.2.1 c
     have hfun : (fun ω ↦ a * pSpinPartialSum β g M σ₁ ω + b * pSpinPartialSum β g M σ₂ ω) =
-        fun ω ↦ ∑ p, c p * g ⟨p.1.1, p.2⟩ ω := by
+        fun ω ↦ ∑ p, c p * g ⟨p.1.val, p.2⟩ ω := by
       ext ω; simp only [pSpinPartialSum_def, pSpinTerm_def, c, Fintype.sum_sigma,
         ← Fin.sum_univ_eq_sum_range, Finset.mul_sum, ← Finset.sum_add_distrib]
       congr 1; ext k; congr 1; ext idx; ring
@@ -974,7 +974,7 @@ theorem pSpinOverlapLaw_unitPsdOverlapCone_eq_one {N : ℕ} (hN : 1 ≤ N) {Ω :
   let S : Set (Metric.closedBall (0 : EuclideanSpace ℝ (Fin N)) 1) :=
     {u | ‖(u : EuclideanSpace ℝ (Fin N))‖ = 1}
   have hcl : IsClosed S :=
-    isClosed_eq (continuous_norm.comp continuous_subtype_val) continuous_const
+    isClosed_eq (continuous_norm.comp continuous_subtypeVal) continuous_const
   have hpre : pSpinUnitVec ⁻¹' S = Set.univ := Set.eq_univ_of_forall fun σ ↦ norm_pSpinUnitVec hN σ
   change (G ω).toMeasure S = 1
   rw [hω, Measure.map_apply (measurable_of_finite pSpinUnitVec) hcl.measurableSet, hpre,

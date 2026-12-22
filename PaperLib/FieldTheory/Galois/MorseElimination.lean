@@ -45,6 +45,11 @@ the asymptotic Riemann–Roch regime, this module constructs a $K$-rational sect
 - `TauCeti.IsFunctionField.exists_morse_element`: existence of a $K$-rational separating element
   $t \in F$ whose geometric base change $E / L(t)$ has ramification indices $\le 2$ and at most one
   ramified place per fiber over $L(t)$.
+
+## References
+
+* Sara Checcoli, Arno Fehm, *On Widmer's criteria for the Northcott property*, arXiv:2401.03730
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 open scoped Cardinal IntermediateField TensorProduct
@@ -94,7 +99,7 @@ private lemma exists_linear_mvPolynomial_of_ne_top {L : Type u} [Field L] {p : �
     have hc1 : H.coeff (Finsupp.single j₁ 1) = 0 := by rw [hH0]; rfl
     simp only [H, MvPolynomial.coeff_sum, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X,
       Finsupp.single_left_inj one_ne_zero, mul_ite, mul_one, mul_zero,
-      Finset.sum_ite_eq', Finset.mem_univ, ite_true] at hc1
+      Finset.sum_ite_eq, Finset.mem_univ, ite_true] at hc1
     exact hj₁ hc1
   · have hc_sum : c = ∑ j : Fin p, c j • Pi.single j (1 : L) := by
       ext i; simp [Pi.single_apply]
@@ -248,11 +253,11 @@ private lemma trdeg_fractionRing_tensorProduct_lt_three {L E : Type u} [Field L]
       exact IntermediateField.mem_adjoin_simple_self E y
     exact fun u hu ↦ hle ⟨u, hu, rfl⟩
   let ψ : L⟮x⟯ →+* K_y :=
-    { toFun := fun u ↦ ⟨φ₂ u.1, hx_map u.1 u.2⟩
+    { toFun := fun u ↦ ⟨φ₂ u.val, hx_map u.val u.property⟩
       map_one' := Subtype.ext φ₂.map_one
-      map_mul' := fun a b ↦ Subtype.ext (φ₂.map_mul a.1 b.1)
+      map_mul' := fun a b ↦ Subtype.ext (φ₂.map_mul a.val b.val)
       map_zero' := Subtype.ext φ₂.map_zero
-      map_add' := fun a b ↦ Subtype.ext (φ₂.map_add a.1 b.1) }
+      map_add' := fun a b ↦ Subtype.ext (φ₂.map_add a.val b.val) }
   have hint_φ₂ : ∀ z : E, IsIntegral K_y (φ₂ z) := fun z ↦ by
     let p := minpoly L⟮x⟯ z
     refine ⟨p.map ψ, (minpoly.monic (Algebra.IsIntegral.isIntegral z)).map ψ, ?_⟩
@@ -645,22 +650,22 @@ public theorem exists_morse_element
     intro D' hle
     let _ : FiniteDimensional L (riemannRochSpace D') := finiteDimensional_riemannRochSpace hFE D'
     let eqv : R_V D' ≃ₗ[L] riemannRochSpace D' :=
-      { toFun := fun x ↦ ⟨x.1.1, x.2⟩
+      { toFun := fun x ↦ ⟨x.val.val, x.property⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl
-        invFun := fun y ↦ ⟨⟨y.1, riemannRochSpace_mono hle y.2⟩, y.2⟩
+        invFun := fun y ↦ ⟨⟨y.val, riemannRochSpace_mono hle y.property⟩, y.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [eqv.finrank_eq, Divisor.dim_def]
   have hfr_comap_eV : ∀ U : Submodule L V,
       Module.finrank L (U.comap eV.toLinearMap) = Module.finrank L U := fun U ↦ by
     let eqv : U.comap eV.toLinearMap ≃ₗ[L] U :=
-      { toFun := fun x ↦ ⟨eV x.1, x.2⟩
-        map_add' := fun a b ↦ Subtype.ext (eV.map_add a.1 b.1)
-        map_smul' := fun r a ↦ Subtype.ext (eV.map_smul r a.1)
-        invFun := fun y ↦ ⟨eV.symm y.1, by simp [y.2]⟩
-        left_inv := fun x ↦ Subtype.ext (eV.symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (eV.apply_symm_apply y.1) }
+      { toFun := fun x ↦ ⟨eV x.val, x.property⟩
+        map_add' := fun a b ↦ Subtype.ext (eV.map_add a.val b.val)
+        map_smul' := fun r a ↦ Subtype.ext (eV.map_smul r a.val)
+        invFun := fun y ↦ ⟨eV.symm y.val, by simp [y.property]⟩
+        left_inv := fun x ↦ Subtype.ext (eV.symm_apply_apply x.val)
+        right_inv := fun y ↦ Subtype.ext (eV.apply_symm_apply y.val) }
     exact eqv.finrank_eq
   have hfr_L1_RV_le : ∀ {D' : Divisor L E}, D' ≤ D_L →
       Module.finrank L ((L1_V ⊔ R_V D').comap eV.toLinearMap) ≤ 1 + D'.dim := by
@@ -728,10 +733,10 @@ public theorem exists_morse_element
       (fun _ _ _ _ ha hb ↦ mul_mem ha hb) hu
     have hc : (algebraMap L Q.integers c : E) = algebraMap L E c := Q.coe_algebraMap_constants c
     rw [← hc]
-    exact (algebraMap L Q.integers c).2
+    exact (algebraMap L Q.integers c).property
   let evalAt : ∀ {Q : Place L E}, Q ∉ S_exc_init → R₁ →ₐ[L] L := fun {Q} hQ ↦
     (placeEvalAlgHom hFE Q).comp
-      { toFun := fun u ↦ ⟨u.1, hR₁_int hQ u.1 u.2⟩
+      { toFun := fun u ↦ ⟨u.val, hR₁_int hQ u.val u.property⟩
         map_one' := rfl
         map_mul' := fun _ _ ↦ rfl
         map_zero' := rfl
@@ -788,7 +793,8 @@ public theorem exists_morse_element
       let α : L := evalAt hQ zR
       have hz1 : (eV c : E) - algebraMap L E α ∈ Q.filtration 1 := by
         rw [← hz_eq]
-        exact sub_algebraMap_placeEvalAlgHom_mem_filtration_one hFE Q ⟨zR.1, hR₁_int hQ zR.1 zR.2⟩
+        exact sub_algebraMap_placeEvalAlgHom_mem_filtration_one hFE Q ⟨zR.val, hR₁_int hQ zR.val
+            zR.property⟩
       have hDz_eq : derivativeOfSeparating hx (eV c : E) =
           ((∑ j : Fin q, c j • g₁ j : R₁) : E) := by
         rw [heV_coe, map_sum, hcoe_sum]
@@ -800,7 +806,7 @@ public theorem exists_morse_element
       have hDz1 : derivativeOfSeparating hx (eV c : E) ∈ Q.filtration 1 := by
         rw [hDz_eq]
         refine (placeEvalAlgHom_eq_zero_iff hFE Q
-          ⟨_, hR₁_int hQ _ (∑ j : Fin q, c j • g₁ j).2⟩).mp ?_
+          ⟨_, hR₁_int hQ _ (∑ j : Fin q, c j • g₁ j).property⟩).mp ?_
         change evalAt hQ (∑ j : Fin q, c j • g₁ j) = 0
         rw [map_sum]
         refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans hc0
@@ -809,7 +815,7 @@ public theorem exists_morse_element
           derivativeOfSeparating hx (derivativeOfSeparating hx (eV c : E)) ∈ Q.filtration 1 := by
         rw [hD2z_eq]
         refine (placeEvalAlgHom_eq_zero_iff hFE Q
-          ⟨_, hR₁_int hQ _ (∑ j : Fin q, c j • g₂ j).2⟩).mp ?_
+          ⟨_, hR₁_int hQ _ (∑ j : Fin q, c j • g₂ j).property⟩).mp ?_
         change evalAt hQ (∑ j : Fin q, c j • g₂ j) = 0
         rw [map_sum]
         refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans hc1
@@ -837,7 +843,7 @@ public theorem exists_morse_element
             have h1 : algebraMap L E α ∈ riemannRochSpace D_L := by
               rw [Algebra.algebraMap_eq_smul_one]
               exact Submodule.smul_mem _ α (one_mem_riemannRochSpace_iff.mpr hD_L_nonneg)
-            exact (riemannRochSpace D_L).sub_mem (eV c).2 h1
+            exact (riemannRochSpace D_L).sub_mem (eV c).property h1
           exact (mem_riemannRochSpace_iff_neg_le_ord hsub0).mp hmem_DL P
     have hfr_ker : Module.finrank L (LinearMap.ker J₂) ≤ q - 2 := by
       have h1 := Submodule.finrank_mono hker_le
@@ -873,7 +879,7 @@ public theorem exists_morse_element
     have hQ_init : Q ∉ S_exc_init := fun hi ↦ hQ (Finset.mem_union_left _ hi)
     have hQ_z : Q ∉ S_zeros_Δ₂ := fun hz ↦ hQ (Finset.mem_union_right _ hz)
     have hmem1 : (Δ₂ : E) ∈ Q.filtration 1 :=
-      (placeEvalAlgHom_eq_zero_iff hFE Q ⟨Δ₂.1, hR₁_int hQ_init Δ₂.1 Δ₂.2⟩).mp h0
+      (placeEvalAlgHom_eq_zero_iff hFE Q ⟨Δ₂.val, hR₁_int hQ_init Δ₂.val Δ₂.property⟩).mp h0
     have hord1 : 1 ≤ Q.ord (Δ₂ : E) := (Q.mem_filtration_iff_le_ord hΔ₂_E_ne0).mp hmem1
     exact hQ_z ((Place.finite_setOf_ord_pos hFE (Δ₂ : E)).mem_toFinset.mpr
       (show 0 < Q.ord (Δ₂ : E) by omega))
@@ -975,11 +981,11 @@ public theorem exists_morse_element
       have hz1_Q₁ : (eV c : E) - algebraMap L E α₁ ∈ Q₁.filtration 1 := by
         rw [← hz_eq]
         exact sub_algebraMap_placeEvalAlgHom_mem_filtration_one hFE Q₁
-          ⟨zR.1, hR₁_int hQ₁ zR.1 zR.2⟩
+          ⟨zR.val, hR₁_int hQ₁ zR.val zR.property⟩
       have hz1_Q₂ : (eV c : E) - algebraMap L E α₁ ∈ Q₂.filtration 1 := by
         rw [hα_eq, ← hz_eq]
         exact sub_algebraMap_placeEvalAlgHom_mem_filtration_one hFE Q₂
-          ⟨zR.1, hR₁_int hQ₂ zR.1 zR.2⟩
+          ⟨zR.val, hR₁_int hQ₂ zR.val zR.property⟩
       have hDz_eq : derivativeOfSeparating hx (eV c : E) =
           ((∑ j : Fin q, c j • g₁ j : R₁) : E) := by
         rw [heV_coe, map_sum, hcoe_sum]
@@ -987,7 +993,7 @@ public theorem exists_morse_element
       have hDz_Q₁ : derivativeOfSeparating hx (eV c : E) ∈ Q₁.filtration 1 := by
         rw [hDz_eq]
         refine (placeEvalAlgHom_eq_zero_iff hFE Q₁
-          ⟨_, hR₁_int hQ₁ _ (∑ j : Fin q, c j • g₁ j).2⟩).mp ?_
+          ⟨_, hR₁_int hQ₁ _ (∑ j : Fin q, c j • g₁ j).property⟩).mp ?_
         change evalAt hQ₁ (∑ j : Fin q, c j • g₁ j) = 0
         rw [map_sum]
         refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans hc1
@@ -995,7 +1001,7 @@ public theorem exists_morse_element
       have hDz_Q₂ : derivativeOfSeparating hx (eV c : E) ∈ Q₂.filtration 1 := by
         rw [hDz_eq]
         refine (placeEvalAlgHom_eq_zero_iff hFE Q₂
-          ⟨_, hR₁_int hQ₂ _ (∑ j : Fin q, c j • g₁ j).2⟩).mp ?_
+          ⟨_, hR₁_int hQ₂ _ (∑ j : Fin q, c j • g₁ j).property⟩).mp ?_
         change evalAt hQ₂ (∑ j : Fin q, c j • g₁ j) = 0
         rw [map_sum]
         refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans hc2
@@ -1034,7 +1040,7 @@ public theorem exists_morse_element
               have h1 : algebraMap L E α₁ ∈ riemannRochSpace D_L := by
                 rw [Algebra.algebraMap_eq_smul_one]
                 exact Submodule.smul_mem _ α₁ (one_mem_riemannRochSpace_iff.mpr hD_L_nonneg)
-              exact (riemannRochSpace D_L).sub_mem (eV c).2 h1
+              exact (riemannRochSpace D_L).sub_mem (eV c).property h1
             exact (mem_riemannRochSpace_iff_neg_le_ord hsub0).mp hmem_DL P
     have hfr_ker : Module.finrank L (LinearMap.ker J₃) ≤ q - 3 := by
       have h1 := Submodule.finrank_mono hker_le
@@ -1166,7 +1172,7 @@ public theorem exists_morse_element
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [Algebra.smul_def, map_mul, ← IsScalarTower.algebraMap_apply K F E,
       IsScalarTower.algebraMap_apply K L E, ← Algebra.smul_def]
-  have htE_D : tE ∈ riemannRochSpace D_L := htE_eV ▸ (eV cL).2
+  have htE_D : tE ∈ riemannRochSpace D_L := htE_eV ▸ (eV cL).property
   have ht_poles : ∀ Q ∈ D_L.support, tE ∉ riemannRochSpace (D_L - WeilDivisor.ofPoint Q) := by
     intro Q hQ hmem
     rw [htE_eV] at hmem
@@ -1258,7 +1264,7 @@ public theorem exists_morse_element
             refine Finset.sum_congr rfl fun j _ ↦ Derivation.map_smul _ (cL j) (bE j)
           rw [hDt_eq] at hDt1
           have hev0 := (placeEvalAlgHom_eq_zero_iff hFE Q
-            ⟨_, hR₁_int hQ_init _ (∑ j : Fin q, cL j • g₁ j).2⟩).mpr hDt1
+            ⟨_, hR₁_int hQ_init _ (∑ j : Fin q, cL j • g₁ j).property⟩).mpr hDt1
           change evalAt hQ_init (∑ j : Fin q, cL j • g₁ j) = 0 at hev0
           rw [map_sum] at hev0
           refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans hev0
@@ -1273,7 +1279,7 @@ public theorem exists_morse_element
             refine Finset.sum_congr rfl fun j _ ↦ Derivation.map_smul _ (cL j) (f₁ j)
           rw [hD2t_eq] at hD2t1
           have hev0 := (placeEvalAlgHom_eq_zero_iff hFE Q
-            ⟨_, hR₁_int hQ_init _ (∑ j : Fin q, cL j • g₂ j).2⟩).mpr hD2t1
+            ⟨_, hR₁_int hQ_init _ (∑ j : Fin q, cL j • g₂ j).property⟩).mpr hD2t1
           change evalAt hQ_init (∑ j : Fin q, cL j • g₂ j) = 0 at hev0
           rw [map_sum] at hev0
           refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans hev0
@@ -1351,7 +1357,7 @@ public theorem exists_morse_element
         ring
       · rw [hDt_eq] at hDt_Q₁
         have hev0 := (placeEvalAlgHom_eq_zero_iff hFE Q₁
-          ⟨_, hR₁_int hQ₁_init _ (∑ j : Fin q, cL j • g₁ j).2⟩).mpr hDt_Q₁
+          ⟨_, hR₁_int hQ₁_init _ (∑ j : Fin q, cL j • g₁ j).property⟩).mpr hDt_Q₁
         change evalAt hQ₁_init (∑ j : Fin q, cL j • g₁ j) = 0 at hev0
         rw [map_sum] at hev0
         refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans hev0
@@ -1359,7 +1365,7 @@ public theorem exists_morse_element
         rw [hevalPair_M₃_1 hQ₁_init hQ₂_init j, AlgHom.map_smul_of_tower, smul_eq_mul, mul_comm]
       · rw [hDt_eq] at hDt_Q₂
         have hev0 := (placeEvalAlgHom_eq_zero_iff hFE Q₂
-          ⟨_, hR₁_int hQ₂_init _ (∑ j : Fin q, cL j • g₁ j).2⟩).mpr hDt_Q₂
+          ⟨_, hR₁_int hQ₂_init _ (∑ j : Fin q, cL j • g₁ j).property⟩).mpr hDt_Q₂
         change evalAt hQ₂_init (∑ j : Fin q, cL j • g₁ j) = 0 at hev0
         rw [map_sum] at hev0
         refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans hev0

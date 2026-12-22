@@ -893,7 +893,7 @@ theorem exists_isRegularOfDegree_and_le_egirth_of_fintype {V : Type*} [Fintype V
   · push Not at hex
     have hdegu_two := degree_add_two_le_of_unique_lt G heven hdegu_lt
       fun w hw ↦ le_antisymm (hdeg w) (hex w hw)
-    exact hswitch_contra u (by rw [Finset.union_idempotent]; omega)
+    exact hswitch_contra u (by rw [union_self]; omega)
       (fun _ ↦ hdegu_two) (fun h ↦ (h rfl).elim)
 
 /-- For integers `k ≥ 2`, `ℓ ≥ 3`, and `n ≥ erdosSachsBound k ℓ` with `Even (k * n)`, there exists

@@ -34,6 +34,12 @@ on continuous maps vanishing at infinity $C_0(X, E)$:
   `ZeroAtInftyContinuousMap.range_ofRealLI`,
   `ZeroAtInftyContinuousMap.range_ofRealLI_eq_setOf_star_eq`,
   `ZeroAtInftyContinuousMap.selfAdjointLinearIsometryEquiv`
+
+## References
+
+* Etienne Bernard, *Loskot-Rudnicki's inequality and General Relative Entropy inequality for
+  Cauchy problems preserving positivity*, arXiv:2206.12249 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

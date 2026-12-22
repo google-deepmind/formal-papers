@@ -53,6 +53,11 @@ the constant cyclic shift matrix `Matrix.shiftMat`, the constant `(0, 0)` matrix
   `M = A * B` with `B * A = 0` for any square-zero matrix `M * M = 0` over `ZMod 2`.
 * `Matrix.exists_three_involutions_mul_eq`: factorization `Z = J₁ * J₂ * J₃` of every invertible
   matrix `Z : Matrix (Fin r) (Fin r) (ZMod 2)` into three involutions (`J_k * J_k = 1`).
+
+## References
+
+* Sean Eberhard, Luca Sabatini, *Expanding groups with large diameter*, arXiv:2602.13582 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -687,7 +692,8 @@ theorem exists_mul_eq_and_mul_eq_zero_of_mul_self_eq_zero {r : ℕ}
   let A : Matrix (Fin r) (Fin r) (ZMod 2) :=
     Matrix.of fun u v ↦ if hv : (v : ℕ) < s then (b ⟨v, hv⟩ : Fin r → ZMod 2) u else 0
   let φ : Fin s → (Fin r → ZMod 2) →ₗ[ZMod 2] ZMod 2 :=
-    fun k ↦ (Finsupp.lapply k).comp (b.repr.toLinearMap.comp M.mulVecLin.rangeRestrict)
+    fun k ↦ (FunLike.evalLinearMap (ZMod 2) _ k).comp
+      (b.repr.toLinearMap.comp M.mulVecLin.rangeRestrict)
   let B : Matrix (Fin r) (Fin r) (ZMod 2) :=
     Matrix.of fun v w ↦ if hv : (v : ℕ) < s then φ ⟨v, hv⟩ (Pi.single w 1) else 0
   refine ⟨A, B, ?_, ?_⟩
@@ -735,7 +741,7 @@ theorem exists_mul_eq_and_mul_eq_zero_of_mul_self_eq_zero {r : ℕ}
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     change (b k : Fin r → ZMod 2) u * φ k (Pi.single w 1) =
       b.repr (M.mulVecLin.rangeRestrict (Pi.single w 1)) k * (b k : Fin r → ZMod 2) u
-    simp only [φ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply,
+    simp only [φ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply,
       mul_comm]
   · have hMA : ∀ q : Fin r, M.mulVec (fun w ↦ A w q) = 0 := by
       intro q
@@ -744,7 +750,7 @@ theorem exists_mul_eq_and_mul_eq_zero_of_mul_self_eq_zero {r : ℕ}
           ext w
           simp only [A, of_apply, hq, ↓reduceDIte]
         rw [hcol]
-        obtain ⟨x, hx⟩ := (b ⟨q, hq⟩).2
+        obtain ⟨x, hx⟩ := (b ⟨q, hq⟩).property
         change M.mulVec (b ⟨q, hq⟩ : Fin r → ZMod 2) = 0
         rw [← hx, mulVecLin_apply, Matrix.mulVec_mulVec, hM, Matrix.zero_mulVec]
       · have hcol : (fun w ↦ A w q) = 0 := by
@@ -1179,7 +1185,7 @@ theorem exists_three_involutions_mul_eq {r : ℕ} {Z : Matrix (Fin r) (Fin r) (Z
     rw [← ψ.map_smul, Module.AEval'.X_smul_of]
   rw [hprod_eq]
   change Z = LinearMap.toMatrix' Z.mulVecLin
-  rw [← Matrix.toLin'_apply', LinearMap.toMatrix'_toLin']
+  exact (Matrix.toMatrix'_mulVecLin Z).symm
 
 end Matrix
 

@@ -67,6 +67,11 @@ fields:
   `FiniteField.diagonalPointCount_diagPowerSum_fin_two_zero_zmod_five`,
   `FiniteField.isPermutation_diagPowerSum_fin_two_iff`: bivariate zero-fiber dichotomy, sharpness
   witness over $\mathbb{F}_5$, and complete bivariate permutation equivalence.
+
+## References
+
+* Neranga Fernando, Bhitali Kousik, *A further study of polynomial $g_{n,q}$ over finite
+  fields*, arXiv:2606.01037 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

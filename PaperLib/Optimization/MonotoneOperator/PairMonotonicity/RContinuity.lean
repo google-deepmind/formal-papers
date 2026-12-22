@@ -3,7 +3,10 @@ module
 public import PaperLib.Optimization.MonotoneOperator.ResolventCalculus
 
 import Mathlib.Analysis.InnerProductSpace.PiL2
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # $R$-Continuity, Sequentially Closed Graphs, and Local Compactness Criterion
@@ -47,6 +50,12 @@ real inner product spaces:
 - `PaperLib.MonotoneOperator.IsRContinuousAt.tendsto_infDist_zero`
 - `PaperLib.MonotoneOperator.isRContinuousAt_zero_of_isSeqClosedGraphAt_of_locallyCompact`
 - `PaperLib.MonotoneOperator.exists_isRContinuousAt_and_not_isRContinuousAt`
+
+## References
+
+* Ba Khiet Le, Zakaria Mazgouri, Michel Théra, *Splitting Algorithms Using Pairs Monotonicity to
+  Solve the Sum of Two Non-monotone Operators Problem*, arXiv:2609.27974 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

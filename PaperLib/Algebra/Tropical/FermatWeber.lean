@@ -36,6 +36,11 @@ and `Tropical.tropConvexHull S` (a generalized centroid for `ProbabilityTheory.I
   `Tropical.tropicalMedian_mem_tropConvexHull`, `Tropical.isGenCentroid_tropicalMedian`.
 - `Tropical.exists_fermatWeber_singleton_witness`,
   `Tropical.exists_fermatWeber_hexagon_witness`.
+
+## References
+
+* Fabian Lenzen, Lena Weis, *Tropical $k$-means clustering for phylogenetic trees*,
+  arXiv:2602.24095 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -497,36 +502,36 @@ private lemma colInfVec_mem_liftZero [Finite ι] {K : Set (TropicalTorus ι)} (h
 
 private lemma exists_exact_rep_tropConvexHull' {S : Set (TropicalTorus ι)} {x : ι → ℝ}
     (hx : TropicalTorus.mk x ∈ tropConvexHull S) :
-    ∃ (T : Finset (TropicalTorus ι)) (hT : T.Nonempty) (c : T → ℝ), (∀ t : T, t.1 ∈ S) ∧
+    ∃ (T : Finset (TropicalTorus ι)) (hT : T.Nonempty) (c : T → ℝ), (∀ t : T, t.val ∈ S) ∧
       ∀ i : ι, x i = Finset.univ.sup' (Finset.univ_nonempty_iff.mpr hT.to_subtype)
-        (fun t : T ↦ Classical.choose (TropicalTorus.exists_mk t.1) i + c t) := by
+        (fun t : T ↦ Classical.choose (TropicalTorus.exists_mk t.val) i + c t) := by
   obtain ⟨T, hT, rep, c, hrep, hxeq⟩ := mem_tropConvexHull_iff.mp hx
   have hδ : ∀ t : T, ∃ δ : ℝ, ∀ i : ι,
-      rep t i - Classical.choose (TropicalTorus.exists_mk t.1) i = δ := fun t ↦
+      rep t i - Classical.choose (TropicalTorus.exists_mk t.val) i = δ := fun t ↦
     TropicalTorus.mk_eq_mk_iff.mp
-      ((hrep t).2.trans (Classical.choose_spec (TropicalTorus.exists_mk t.1)).symm)
+      ((hrep t).2.trans (Classical.choose_spec (TropicalTorus.exists_mk t.val)).symm)
   let c' : T → ℝ := fun t ↦ c t + Classical.choose (hδ t)
   have hmk : TropicalTorus.mk x = TropicalTorus.mk (fun i ↦ Finset.univ.sup'
       (Finset.univ_nonempty_iff.mpr hT.to_subtype)
-      (fun t : T ↦ Classical.choose (TropicalTorus.exists_mk t.1) i + c' t)) := by
+      (fun t : T ↦ Classical.choose (TropicalTorus.exists_mk t.val) i + c' t)) := by
     rw [hxeq]; congr 1; ext i; refine congr_arg (Finset.univ.sup' _) (funext fun t ↦ ?_)
     dsimp only [c']; linarith [Classical.choose_spec (hδ t) i]
   obtain ⟨d, hd⟩ := TropicalTorus.mk_eq_mk_iff.mp hmk
   refine ⟨T, hT, fun t ↦ c' t + d, fun t ↦ (hrep t).1, fun i ↦ ?_⟩
   have hadd : Finset.univ.sup' (Finset.univ_nonempty_iff.mpr hT.to_subtype)
-      (fun t : T ↦ Classical.choose (TropicalTorus.exists_mk t.1) i + (c' t + d)) =
+      (fun t : T ↦ Classical.choose (TropicalTorus.exists_mk t.val) i + (c' t + d)) =
       Finset.univ.sup' (Finset.univ_nonempty_iff.mpr hT.to_subtype)
-        (fun t : T ↦ Classical.choose (TropicalTorus.exists_mk t.1) i + c' t) + d := by
+        (fun t : T ↦ Classical.choose (TropicalTorus.exists_mk t.val) i + c' t) + d := by
     refine le_antisymm (Finset.sup'_le _ _ fun t ht ↦ ?_) ?_
     · have hle := Finset.le_sup'
-        (fun u : T ↦ Classical.choose (TropicalTorus.exists_mk u.1) i + c' u) ht
+        (fun u : T ↦ Classical.choose (TropicalTorus.exists_mk u.val) i + c' u) ht
       linarith
     · obtain ⟨t₀, ht₀, hteq⟩ := Finset.exists_mem_eq_sup'
         (Finset.univ_nonempty_iff.mpr hT.to_subtype)
-        (fun t : T ↦ Classical.choose (TropicalTorus.exists_mk t.1) i + c' t)
+        (fun t : T ↦ Classical.choose (TropicalTorus.exists_mk t.val) i + c' t)
       rw [hteq]
       have hle := Finset.le_sup' (fun t : T ↦
-        (Classical.choose (TropicalTorus.exists_mk t.1) i + c' t) + d) ht₀
+        (Classical.choose (TropicalTorus.exists_mk t.val) i + c' t) + d) ht₀
       simpa only [add_assoc] using hle
   rw [hadd]; linarith [hd i]
 
@@ -545,55 +550,56 @@ private lemma mem_tropConvexHull_erase_of_mem_tropConvexHull_subset
     have hvA' : TropicalTorus.mk r_v ∈ tropConvexHull A := hrv.symm ▸ hvA
     obtain ⟨U, hU, cU, hUA, hrv_eq⟩ := exists_exact_rep_tropConvexHull' hvA'
     have huT : ∀ u : U, ∃ (Tu : Finset (TropicalTorus ι)) (hTu : Tu.Nonempty) (a : Tu → ℝ),
-        (∀ t : Tu, t.1 ∈ T) ∧ ∀ i : ι, rep₀ u.1 i = Finset.univ.sup'
-          (Finset.univ_nonempty_iff.mpr hTu.to_subtype) (fun t : Tu ↦ rep₀ t.1 i + a t) := by
+        (∀ t : Tu, t.val ∈ T) ∧ ∀ i : ι, rep₀ u.val i = Finset.univ.sup'
+          (Finset.univ_nonempty_iff.mpr hTu.to_subtype) (fun t : Tu ↦ rep₀ t.val i + a t) := by
       intro u
-      have hu_mem : TropicalTorus.mk (rep₀ u.1) ∈ tropConvexHull (T : Set _) := by
+      have hu_mem : TropicalTorus.mk (rep₀ u.val) ∈ tropConvexHull (T : Set _) := by
         rw [hrep₀]; exact hAT (hUA u)
       exact exists_exact_rep_tropConvexHull' hu_mem
     choose Tu hTu a hTuT hau using huT
-    have hr_le : ∀ (u : U) (t : Tu u) (i : ι), rep₀ t.1 i + (a u t + cU u) ≤ r_v i := by
+    have hr_le : ∀ (u : U) (t : Tu u) (i : ι), rep₀ t.val i + (a u t + cU u) ≤ r_v i := by
       intro u t i
-      have h1 : rep₀ t.1 i + a u t ≤ rep₀ u.1 i := by
-        rw [hau u i]; exact Finset.le_sup' (fun s : Tu u ↦ rep₀ s.1 i + a u s) (Finset.mem_univ t)
-      have h2 : rep₀ u.1 i + cU u ≤ r_v i := by
-        rw [hrv_eq i]; exact Finset.le_sup' (fun w : U ↦ rep₀ w.1 i + cU w) (Finset.mem_univ u)
+      have h1 : rep₀ t.val i + a u t ≤ rep₀ u.val i := by
+        rw [hau u i]; exact Finset.le_sup' (fun s : Tu u ↦ rep₀ s.val i + a u s) (Finset.mem_univ t)
+      have h2 : rep₀ u.val i + cU u ≤ r_v i := by
+        rw [hrv_eq i]; exact Finset.le_sup' (fun w : U ↦ rep₀ w.val i + cU w) (Finset.mem_univ u)
       linarith
-    have hneg_v : ∀ (u : U) (t : Tu u), t.1 = v → a u t + cU u < 0 := by
+    have hneg_v : ∀ (u : U) (t : Tu u), t.val = v → a u t + cU u < 0 := by
       intro u t htv
-      have hrep_eq : rep₀ t.1 = r_v := by rw [htv]
+      have hrep_eq : rep₀ t.val = r_v := by rw [htv]
       have hle0 : a u t + cU u ≤ 0 := by
         obtain ⟨i₀⟩ := hne
         have h := hr_le u t i₀; rw [hrep_eq] at h; linarith
       refine lt_of_le_of_ne hle0 fun hzero ↦ ?_
-      have heq_const : ∀ i : ι, rep₀ u.1 i - r_v i = -cU u := fun i ↦ by
-        have h1 : rep₀ t.1 i + a u t ≤ rep₀ u.1 i := by
-          rw [hau u i]; exact Finset.le_sup' (fun s : Tu u ↦ rep₀ s.1 i + a u s) (Finset.mem_univ t)
-        have h2 : rep₀ u.1 i + cU u ≤ r_v i := by
-          rw [hrv_eq i]; exact Finset.le_sup' (fun w : U ↦ rep₀ w.1 i + cU w) (Finset.mem_univ u)
+      have heq_const : ∀ i : ι, rep₀ u.val i - r_v i = -cU u := fun i ↦ by
+        have h1 : rep₀ t.val i + a u t ≤ rep₀ u.val i := by
+          rw [hau u i]
+          exact Finset.le_sup' (fun s : Tu u ↦ rep₀ s.val i + a u s) (Finset.mem_univ t)
+        have h2 : rep₀ u.val i + cU u ≤ r_v i := by
+          rw [hrv_eq i]; exact Finset.le_sup' (fun w : U ↦ rep₀ w.val i + cU w) (Finset.mem_univ u)
         rw [hrep_eq] at h1; linarith
-      have hu_eq_v : u.1 = v := by
-        rw [← hrep₀ u.1, ← hrv]; exact TropicalTorus.mk_eq_mk_iff.mpr ⟨-cU u, heq_const⟩
+      have hu_eq_v : u.val = v := by
+        rw [← hrep₀ u.val, ← hrv]; exact TropicalTorus.mk_eq_mk_iff.mpr ⟨-cU u, heq_const⟩
       exact hvNotA (hu_eq_v ▸ hUA u)
     let P : Type _ := Σ u : U, Tu u
-    let PFin : Finset P := Finset.univ.filter fun p : P ↦ p.2.1 ≠ v
-    have hPFin_att : ∀ i : ι, ∃ p ∈ PFin, rep₀ p.2.1 i + (a p.1 p.2 + cU p.1) = r_v i := by
+    let PFin : Finset P := Finset.univ.filter fun p : P ↦ p.2.val ≠ v
+    have hPFin_att : ∀ i : ι, ∃ p ∈ PFin, rep₀ p.2.val i + (a p.1 p.2 + cU p.1) = r_v i := by
       intro i
       obtain ⟨u₀, _, hu₀⟩ := Finset.exists_mem_eq_sup'
-        (Finset.univ_nonempty_iff.mpr hU.to_subtype) (fun u : U ↦ rep₀ u.1 i + cU u)
+        (Finset.univ_nonempty_iff.mpr hU.to_subtype) (fun u : U ↦ rep₀ u.val i + cU u)
       have hTu₀ : (Finset.univ : Finset (Tu u₀)).Nonempty :=
         Finset.univ_nonempty_iff.mpr (hTu u₀).to_subtype
-      obtain ⟨t₀, _, ht₀⟩ := Finset.exists_mem_eq_sup' hTu₀ (fun t : Tu u₀ ↦ rep₀ t.1 i + a u₀ t)
-      have hsum_eq : rep₀ t₀.1 i + (a u₀ t₀ + cU u₀) = r_v i := by
+      obtain ⟨t₀, _, ht₀⟩ := Finset.exists_mem_eq_sup' hTu₀ (fun t : Tu u₀ ↦ rep₀ t.val i + a u₀ t)
+      have hsum_eq : rep₀ t₀.val i + (a u₀ t₀ + cU u₀) = r_v i := by
         have hrv' := hrv_eq i; have hau' := hau u₀ i; linarith
-      have hne_v : t₀.1 ≠ v := fun htv ↦ by
+      have hne_v : t₀.val ≠ v := fun htv ↦ by
         have hlt := hneg_v u₀ t₀ htv
-        have hrep_eq : rep₀ t₀.1 = r_v := by rw [htv]
+        have hrep_eq : rep₀ t₀.val = r_v := by rw [htv]
         rw [hrep_eq] at hsum_eq; linarith
       exact ⟨⟨u₀, t₀⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hne_v⟩, hsum_eq⟩
     obtain ⟨i₀⟩ := hne
     obtain ⟨p₀, hp₀, _⟩ := hPFin_att i₀
-    let f : P → (ι → ℝ) := fun p i ↦ rep₀ p.2.1 i + (a p.1 p.2 + cU p.1)
+    let f : P → (ι → ℝ) := fun p i ↦ rep₀ p.2.val i + (a p.1 p.2 + cU p.1)
     let VSet : Finset (ι → ℝ) := PFin.image f
     have hVSet : VSet.Nonempty := ⟨f p₀, Finset.mem_image_of_mem f hp₀⟩
     have hsup_eq : (fun i : ι ↦ VSet.sup' hVSet fun g ↦ g i) = r_v := by
@@ -607,9 +613,9 @@ private lemma mem_tropConvexHull_erase_of_mem_tropConvexHull_subset
       refine sup'_mem_of_isMaxTropConvex'
         (isMaxTropConvex_tropConvexHull _) VSet hVSet fun g hg ↦ ?_
       obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hg
-      have hpne : p.2.1 ≠ v := (Finset.mem_filter.mp hp).2
-      have hmem_erase : p.2.1 ∈ T.erase v := Finset.mem_erase.mpr ⟨hpne, hTuT p.1 p.2⟩
-      change TropicalTorus.mk (fun i ↦ rep₀ p.2.1 i + (a p.1 p.2 + cU p.1)) ∈ _
+      have hpne : p.2.val ≠ v := (Finset.mem_filter.mp hp).2
+      have hmem_erase : p.2.val ∈ T.erase v := Finset.mem_erase.mpr ⟨hpne, hTuT p.1 p.2⟩
+      change TropicalTorus.mk (fun i ↦ rep₀ p.2.val i + (a p.1 p.2 + cU p.1)) ∈ _
       rw [TropicalTorus.mk_add_const, hrep₀]
       exact subset_tropConvexHull _ hmem_erase
     rwa [hsup_eq, hrv] at hmem_mk
@@ -1129,10 +1135,10 @@ theorem exists_fermatWeber_hexagon_witness :
     intro hm
     obtain ⟨T, hT, rep, c, hrep, heq⟩ := mem_tropConvexHull_iff.mp hm
     have hle_coord : ∀ t : T, rep t 0 ≤ rep t 1 ∨ rep t 0 ≤ rep t 2 := fun t ↦ by
-      have htS : t.1 ∈ S.erase e₀ := Finset.mem_coe.mp (hrep t).1
-      have hne0 : t.1 ≠ e₀ := (Finset.mem_erase.mp htS).1
+      have htS : t.val ∈ S.erase e₀ := Finset.mem_coe.mp (hrep t).1
+      have hne0 : t.val ≠ e₀ := (Finset.mem_erase.mp htS).1
       rcases (by simpa [S] using (Finset.mem_erase.mp htS).2 :
-          t.1 = e₀ ∨ t.1 = e₁ ∨ t.1 = e₂) with h | h | h
+          t.val = e₀ ∨ t.val = e₁ ∨ t.val = e₂) with h | h | h
       · exact absurd h hne0
       · have hc := fin3_mk_eq_coords' ((hrep t).2.trans h)
         norm_num at hc; exact Or.inl (by linarith)
@@ -1157,10 +1163,10 @@ theorem exists_fermatWeber_hexagon_witness :
     intro hm
     obtain ⟨T, hT, rep, c, hrep, heq⟩ := mem_tropConvexHull_iff.mp hm
     have hle_coord : ∀ t : T, rep t 1 ≤ rep t 0 ∨ rep t 1 ≤ rep t 2 := fun t ↦ by
-      have htS : t.1 ∈ S.erase e₁ := Finset.mem_coe.mp (hrep t).1
-      have hne1 : t.1 ≠ e₁ := (Finset.mem_erase.mp htS).1
+      have htS : t.val ∈ S.erase e₁ := Finset.mem_coe.mp (hrep t).1
+      have hne1 : t.val ≠ e₁ := (Finset.mem_erase.mp htS).1
       rcases (by simpa [S] using (Finset.mem_erase.mp htS).2 :
-          t.1 = e₀ ∨ t.1 = e₁ ∨ t.1 = e₂) with h | h | h
+          t.val = e₀ ∨ t.val = e₁ ∨ t.val = e₂) with h | h | h
       · have hc := fin3_mk_eq_coords' ((hrep t).2.trans h)
         norm_num at hc; exact Or.inl (by linarith)
       · exact absurd h hne1
@@ -1185,10 +1191,10 @@ theorem exists_fermatWeber_hexagon_witness :
     intro hm
     obtain ⟨T, hT, rep, c, hrep, heq⟩ := mem_tropConvexHull_iff.mp hm
     have hle_coord : ∀ t : T, rep t 2 ≤ rep t 0 ∨ rep t 2 ≤ rep t 1 := fun t ↦ by
-      have htS : t.1 ∈ S.erase e₂ := Finset.mem_coe.mp (hrep t).1
-      have hne2 : t.1 ≠ e₂ := (Finset.mem_erase.mp htS).1
+      have htS : t.val ∈ S.erase e₂ := Finset.mem_coe.mp (hrep t).1
+      have hne2 : t.val ≠ e₂ := (Finset.mem_erase.mp htS).1
       rcases (by simpa [S] using (Finset.mem_erase.mp htS).2 :
-          t.1 = e₀ ∨ t.1 = e₁ ∨ t.1 = e₂) with h | h | h
+          t.val = e₀ ∨ t.val = e₁ ∨ t.val = e₂) with h | h | h
       · have hc := fin3_mk_eq_coords' ((hrep t).2.trans h)
         norm_num at hc; exact Or.inl (by linarith)
       · have hc := fin3_mk_eq_coords' ((hrep t).2.trans h)

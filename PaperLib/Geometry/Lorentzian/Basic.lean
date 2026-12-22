@@ -14,7 +14,11 @@ import Mathlib.Geometry.Manifold.LocalDiffeomorph
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Geometry.Manifold.Instances.Sphere
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
-import TauCeti.Geometry.Manifold.Riemannian.Circle
+import TauCeti.Geometry.Manifold.Riemannian.Circle.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Circle.Length
+import TauCeti.Geometry.Manifold.Riemannian.Circle.Quotient
+import TauCeti.Geometry.Manifold.Riemannian.Circle.Spectrum
+import TauCeti.Geometry.Manifold.Riemannian.Circle.Volume
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
@@ -1418,7 +1422,7 @@ theorem exists_lorentzian_not_causal_witness :
     refine TotalSpace.ext ?_ ?_
     · change z = (curveVelocityLift (𝓡 1) Circle.exp t).proj
       rw [curveVelocityLift_proj, hzeq]
-    · change HEq (V z) (curveVelocityLift (𝓡 1) Circle.exp t).2
+    · change HEq (V z) (curveVelocityLift (𝓡 1) Circle.exp t).snd
       rw [curveVelocityLift_snd]
       have hcast : ∀ (w : Circle) (hw : Circle.exp t = w),
           HEq (V w) (curveVelocity (𝓡 1) Circle.exp t) := by

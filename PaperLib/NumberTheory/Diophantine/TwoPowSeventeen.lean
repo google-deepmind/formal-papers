@@ -41,6 +41,11 @@ the explicit two-logarithm lower bound of M. Laurent, M. Mignotte, and Yu. Neste
   $(n, x) \in \mathbb{N} \times \mathbb{Z}$ to $2^n + 17 = x^2$.
 - `Nat.two_pow_add_seventeen_eq_sq_iff`: complete classification of natural-number solutions
   $(n, x) \in \mathbb{N}^2$ to $2^n + 17 = x^2$.
+
+## References
+
+* Xuda Ye, *Classification of the Orbits of Three Quadratic Collatz-type Maps*, arXiv:2610.10660
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -183,8 +188,8 @@ private lemma sqrt_seventeen_bounds_of_sq {a b : ℝ} (ha0 : 0 ≤ a) (hb0 : 0 �
     by rw [← Real.sqrt_sq hb0]; exact Real.sqrt_lt_sqrt (by norm_num) hb⟩
 
 private lemma ring17_pell_grid :
-    ∀ (y : Fin 17) (x : Fin 67), x.1 ^ 2 = 17 * y.1 ^ 2 + 4 →
-      (y.1 = 0 ∧ x.1 = 2) ∨ (y.1 = 16 ∧ x.1 = 66) := by decide
+    ∀ (y : Fin 17) (x : Fin 67), x.val ^ 2 = 17 * y.val ^ 2 + 4 →
+      (y.val = 0 ∧ x.val = 2) ∨ (y.val = 16 ∧ x.val = 66) := by decide
 
 private lemma ring17_unit_pos {u : Ring17} (hu : u.norm = 1) (hpos : 0 < emb17 u) :
     ∃ k : ℤ, emb17 u = (4 + Real.sqrt 17) ^ (2 * k) := by
@@ -371,7 +376,7 @@ private lemma g1_g2_log_convergent_bounds :
 
 private lemma b4_small_odd_grid :
     ∀ k : Fin 26, ∃ p ∈ ([7, 11, 13, 19, 23, 41] : List ℕ),
-      0 < p ∧ isNonSqMod ((binPowNatMod 2 1 p 8 (2 * k.1 + 11) + 17) % p) p = true := by decide
+      0 < p ∧ isNonSqMod ((binPowNatMod 2 1 p 8 (2 * k.val + 11) + 17) % p) p = true := by decide
 
 private lemma two_pow_add_seventeen_linear_form {a z : ℕ} (ha_odd : Odd a) (ha63 : 63 ≤ a)
     (heq : z ^ 2 = 2 ^ a + 17) :

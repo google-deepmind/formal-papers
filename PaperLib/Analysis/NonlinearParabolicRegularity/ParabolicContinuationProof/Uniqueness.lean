@@ -6,6 +6,7 @@ public import TauCeti.Analysis.PDE.Parabolic.Holder.Operator
 
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.PDE.MaximumPrinciple.Parabolic.NonDivergence
 
 /-!
@@ -364,11 +365,11 @@ theorem linear_parabolicC2_dirichlet_unique
       0 ≤ (a x t).toQuadraticForm' ξ)
     (hc : ∀ x ∈ Q, ∀ t ∈ Ioc t₀ t₁, c x t ≤ M_c)
     (w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ ht)
-    (hpde : ∀ x ∈ Q, ∀ t : Icc t₀ t₁, t.1 ∈ Ioc t₀ t₁ →
+    (hpde : ∀ x ∈ Q, ∀ t : Icc t₀ t₁, t.val ∈ Ioc t₀ t₁ →
       timeDerivL w (slabMk x t) -
-        (∑ i, ∑ j, a x t.1 i j * spatialSecondFDerivL w (slabMk x t)
+        (∑ i, ∑ j, a x t.val i j * spatialSecondFDerivL w (slabMk x t)
           (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) -
-        spatialFDerivL w (slabMk x t) (b x t.1) - c x t.1 * w (slabMk x t) = 0)
+        spatialFDerivL w (slabMk x t) (b x t.val) - c x t.val * w (slabMk x t) = 0)
     (hinit : ∀ x ∈ closure Q, w (slabMk x ⟨t₀, left_mem_Icc.mpr ht.le⟩) = 0)
     (hlat : ∀ x ∈ frontier Q, ∀ t : Icc t₀ t₁, w (slabMk x t) = 0) :
     ∀ x ∈ closure Q, ∀ t : Icc t₀ t₁, w (slabMk x t) = 0 := by
@@ -377,7 +378,7 @@ theorem linear_parabolicC2_dirichlet_unique
   have hW_cont : ContinuousOn (uncurry W) (closure Q ×ˢ Icc t₀ t₁) := by
     have hcont := (continuous_timeExtension ht.le (valueL w).continuous).comp continuous_swap
     exact hcont.continuousOn
-  have hW_slice : ∀ t : Icc t₀ t₁, (fun y ↦ W y t.1) = fun y ↦ w (slabMk y t) := fun t ↦
+  have hW_slice : ∀ t : Icc t₀ t₁, (fun y ↦ W y t.val) = fun y ↦ w (slabMk y t) := fun t ↦
     funext fun y ↦ timeExtension_of_mem ht.le w y t
   have hbound := parabolic_dirichlet_abs_bound (w := W) (dt_w := dt_W) (M_bdy := 0) (M_rhs := 0)
     hQ_open hQ_bdd ha hc le_rfl le_rfl hW_cont
@@ -414,7 +415,7 @@ theorem linear_parabolicC2_dirichlet_unique
       simp_rw [hhess]
       rw [hdt_val, hgrad, hval, hpde x hx t' ht_mem, abs_zero])
   intro x hx t
-  have h0 := hbound x hx t.1 t.2
+  have h0 := hbound x hx t.val t.property
   rw [mul_zero, add_zero, mul_zero, abs_nonpos_iff] at h0
   dsimp only [W] at h0
   rwa [timeExtension_of_mem ht.le w x t] at h0
@@ -809,47 +810,50 @@ theorem smooth_nonlinear_parabolic_unique
   have hK₀_comp : IsCompact K₀ :=
     hQ_bdd.isCompact_closure.image_of_continuousOn
       (hJ₁_cont.comp (continuousOn_id.prodMk continuousOn_const) fun x hx ↦ ⟨hx, hT_mem⟩)
-  have hK₀_cov : K₀ ⊆ ⋃ x : closure Q, Metric.ball (jetMap u₁ (x.1, T_star)) (r_fn x.1 x.2) := by
+  have hK₀_cov : K₀ ⊆ ⋃ x : closure Q, Metric.ball (jetMap u₁ (x.val, T_star))
+      (r_fn x.val x.property) := by
     rintro _ ⟨x, hx, rfl⟩
     exact Set.mem_iUnion.mpr ⟨⟨x, hx⟩, Metric.mem_ball_self (hr_pos x hx)⟩
   obtain ⟨s_fin, hs_cov⟩ := hK₀_comp.elim_finite_subcover
-    (fun x : closure Q ↦ Metric.ball (jetMap u₁ (x.1, T_star)) (r_fn x.1 x.2))
+    (fun x : closure Q ↦ Metric.ball (jetMap u₁ (x.val, T_star)) (r_fn x.val x.property))
     (fun _ ↦ Metric.isOpen_ball) hK₀_cov
   have hs_nonempty : s_fin.Nonempty := by
     obtain ⟨x₀, hx₀⟩ := hQ_empty
     have hmem : jetMap u₁ (x₀, T_star) ∈ ⋃ x ∈ s_fin,
-        Metric.ball (jetMap u₁ (x.1, T_star)) (r_fn x.1 x.2) := hs_cov ⟨x₀, hx₀, rfl⟩
+        Metric.ball (jetMap u₁ (x.val, T_star)) (r_fn x.val x.property) := hs_cov ⟨x₀, hx₀, rfl⟩
     obtain ⟨x, hx_s, _⟩ := Set.mem_iUnion₂.mp hmem
     exact ⟨x, hx_s⟩
-  set r : ℝ := s_fin.inf' hs_nonempty (fun x ↦ r_fn x.1 x.2)
-  have hr_pos' : 0 < r := (Finset.lt_inf'_iff hs_nonempty).mpr fun x _ ↦ hr_pos x.1 x.2
+  set r : ℝ := s_fin.inf' hs_nonempty (fun x ↦ r_fn x.val x.property)
+  have hr_pos' : 0 < r := (Finset.lt_inf'_iff hs_nonempty).mpr fun x _ ↦ hr_pos x.val x.property
   let K_tube : Set (JetSpace n) :=
-    ⋃ x ∈ s_fin, Metric.closedBall (jetMap u₁ (x.1, T_star)) (2 * r_fn x.1 x.2)
+    ⋃ x ∈ s_fin, Metric.closedBall (jetMap u₁ (x.val, T_star)) (2 * r_fn x.val x.property)
   have hK_tube_comp : IsCompact K_tube :=
     s_fin.isCompact_biUnion fun x _ ↦ isCompact_closedBall _ _
   have hK_tube_sub : K_tube ⊆ Ω_jet := by
     intro q hq
     obtain ⟨x, _, hqx⟩ := Set.mem_iUnion₂.mp hq
-    exact hr_sub x.1 x.2 hqx
+    exact hr_sub x.val x.property hqx
   have hK_tube_psd : ∀ q ∈ K_tube, ∀ ξ : EuclideanSpace ℝ (Fin n),
       0 ≤ (A_mat q).toQuadraticForm' ξ := by
     intro q hq ξ
     obtain ⟨x, _, hqx⟩ := Set.mem_iUnion₂.mp hq
-    exact hr_psd x.1 x.2 q hqx ξ
+    exact hr_psd x.val x.property q hqx ξ
   have hball_sub_tube : ∀ x ∈ closure Q, Metric.closedBall (jetMap u₁ (x, T_star)) r ⊆ K_tube := by
     intro x hx q hq
     have hx_mem : jetMap u₁ (x, T_star) ∈ ⋃ y ∈ s_fin,
-        Metric.ball (jetMap u₁ (y.1, T_star)) (r_fn y.1 y.2) := hs_cov ⟨x, hx, rfl⟩
+        Metric.ball (jetMap u₁ (y.val, T_star)) (r_fn y.val y.property) := hs_cov ⟨x, hx, rfl⟩
     obtain ⟨y, hy_s, hxy⟩ := Set.mem_iUnion₂.mp hx_mem
     refine Set.mem_iUnion₂.mpr ⟨y, hy_s, Metric.mem_closedBall.mpr ?_⟩
-    have hr_le : r ≤ r_fn y.1 y.2 := Finset.inf'_le (fun z : closure Q ↦ r_fn z.1 z.2) hy_s
+    have hr_le : r ≤ r_fn y.val y.property :=
+        Finset.inf'_le (fun z : closure Q ↦ r_fn z.val z.property) hy_s
     calc
-      dist q (jetMap u₁ (y.1, T_star))
+      dist q (jetMap u₁ (y.val, T_star))
           ≤ dist q (jetMap u₁ (x, T_star)) +
-              dist (jetMap u₁ (x, T_star)) (jetMap u₁ (y.1, T_star)) :=
+              dist (jetMap u₁ (x, T_star)) (jetMap u₁ (y.val, T_star)) :=
         dist_triangle _ _ _
-      _ ≤ r + r_fn y.1 y.2 := add_le_add (Metric.mem_closedBall.mp hq) (Metric.mem_ball.mp hxy).le
-      _ ≤ 2 * r_fn y.1 y.2 := by linarith
+      _ ≤ r + r_fn y.val y.property :=
+          add_le_add (Metric.mem_closedBall.mp hq) (Metric.mem_ball.mp hxy).le
+      _ ≤ 2 * r_fn y.val y.property := by linarith
   -- Uniform bound on `|fderiv ℝ F_unc · (0, 1, 0, 0)|` on the compact tube `K_tube`.
   have hK_tube_nonempty : K_tube.Nonempty := by
     obtain ⟨x₀, hx₀⟩ := hQ_empty

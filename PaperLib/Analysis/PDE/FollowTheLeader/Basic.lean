@@ -61,6 +61,11 @@ $x_0(0) < x_1(0) < \dots < x_n(0)$.
   (`hasDerivAt_ftlDiscreteDensity`).
 * `FollowTheLeader.isFtLVelocity_one_sub`, `FollowTheLeader.ftlTraj_discrete_max_principle_witness`,
   and `FollowTheLeader.not_isFtLVelocity_id`: concrete active and negative witnesses.
+
+## References
+
+* Nail Baloul, Amaury Hayat, Thibault Liard, Pierre Lissy, *Traffic Flow Reconstruction from
+  Limited Collected Data*, arXiv:2602.11336 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -387,13 +392,13 @@ private lemma lower_barrier_of_deriv_nonneg_of_lt {f f' : ℝ → ℝ} {T δ : �
   have hS_bdd : BddAbove S := ⟨t, fun _ hs ↦ hs.1.2⟩
   have hS_closed : IsClosed S := by
     have hcont_t : ContinuousOn f (Set.Icc 0 t) := hf.mono (Set.Icc_subset_Icc_right ht.2)
-    have hsub : S = (Subtype.val : Set.Icc 0 t → ℝ) '' {p : Set.Icc 0 t | δ ≤ f p.1} := by
+    have hsub : S = (Subtype.val : Set.Icc 0 t → ℝ) '' {p : Set.Icc 0 t | δ ≤ f p.val} := by
       ext s
       simp only [S, Set.mem_ofPred_eq, Set.mem_image, Subtype.exists, exists_and_right,
         exists_eq_right]
       exact ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨hs, hfs⟩ ↦ ⟨hs, hfs⟩⟩
     rw [hsub]
-    have hcl_sub : IsClosed {p : Set.Icc 0 t | δ ≤ f p.1} :=
+    have hcl_sub : IsClosed {p : Set.Icc 0 t | δ ≤ f p.val} :=
       isClosed_Ici.preimage hcont_t.domRestrict
     exact isClosed_Icc.isClosedEmbedding_subtypeVal.isClosed_iff_image_isClosed.mp hcl_sub
   let s₀ : ℝ := sSup S

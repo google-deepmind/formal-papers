@@ -28,6 +28,11 @@ complex Hermitian Banach `⋆`-algebras **without** assuming `[ContinuousStar A]
    (`StarAlgebra.ptakRadius_eq_gelfandRadius_of_star_mul_sub_mul_star_mem_jacobson`,
    `StarAlgebra.ennreal_ofReal_ptakRadius_of_star_mul_sub_mul_star_mem_jacobson`): `ptakRadius x =
    gelfandRadius x` whenever `star x * x - x * star x ∈ Ring.jacobson A`.
+
+## References
+
+* Rudi Brits, Muhammad Hassen, Cheick Toure, *The Multiplicative Kowalski-Slodkowski Theorem for
+  Hermitian Algebras*, arXiv:2509.03663 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -92,7 +97,7 @@ theorem isClosed_bicommutant (S : Set A) : IsClosed (bicommutant S : Set A) := b
   have hinv_mem : (↑u⁻¹ : A) ∈ bicommutant S := by
     rw [mem_bicommutant_iff]
     intro g hg
-    have hgu : g * (u : A) = (u : A) * g := hu ▸ mem_bicommutant_iff.mp x.2 g hg
+    have hgu : g * (u : A) = (u : A) * g := hu ▸ mem_bicommutant_iff.mp x.property g hg
     calc g * (↑u⁻¹ : A) = (↑u⁻¹ : A) * ((u : A) * g) * (↑u⁻¹ : A) := by
           rw [← mul_assoc, Units.inv_mul, one_mul]
       _ = (↑u⁻¹ : A) * (g * (u : A)) * (↑u⁻¹ : A) := by rw [hgu]
@@ -339,13 +344,13 @@ private lemma spectralRadius_one_sub_inv_scale_smul_lt_one {H : A} (hH : H ∈ s
     have heval : (1 : ℂ) - (C : ℂ)⁻¹ * z = ((1 - C⁻¹ * z.re : ℝ) : ℂ) := by
       nth_rw 1 [hz_eq]
       rw [← Complex.ofReal_inv, ← Complex.ofReal_mul, ← Complex.ofReal_one, ← Complex.ofReal_sub]
-    rw [← NNReal.coe_lt_coe, NNReal.coe_one, coe_nnNorm, heval, Complex.norm_real,
+    rw [eNorm_lt_coe, ← NNReal.coe_lt_coe, NNReal.coe_one, coe_nnNorm, heval, Complex.norm_real,
       Real.norm_eq_abs, abs_lt]
     have hdiv_pos : 0 < C⁻¹ * z.re := mul_pos (inv_pos.mpr hC) hz_pos
     have hdiv_lt : C⁻¹ * z.re < 1 := (inv_mul_lt_one₀ hC).mpr (by linarith)
     constructor <;> linarith
   · rw [not_nontrivial_iff_subsingleton] at hnt
-    rw [Subsingleton.elim h 0, spectrum.spectralRadius_zero]
+    rw [Subsingleton.elim h 0, spectralRadius_zero]
     norm_num
 
 /-- Canonical positive self-adjoint square root `posSqrt H` of any strictly positive element

@@ -38,6 +38,11 @@ $K_x[\overline{K}_2]$.
   `SimpleGraph.HasCycleFactorization`,
   `SimpleGraph.HasCycleFactorization.exists_of_ncard_neighborSet`,
   `SimpleGraph.HasTwoCycleFactorization`, `SimpleGraph.HasTwoCycleFactorization.symm`.
+
+## References
+
+* Fatih Yetgin, Uğur Odabaşı, Sibel Özkan, *On the Directed Hamilton-Waterloo Problem with Two
+  Cycle Sizes*, arXiv:2209.14588 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -308,8 +313,8 @@ private def induceMapEquivIso {F : SimpleGraph V} (e : V ≃ V') (S : Set V) :
   map_rel_iff' {x y} := by
     rcases x with ⟨_, u, hu, rfl⟩
     rcases y with ⟨_, v, hv, rfl⟩
-    change F.Adj (((e.image S).symm ⟨e u, u, hu, rfl⟩).1)
-      (((e.image S).symm ⟨e v, v, hv, rfl⟩).1) ↔
+    change F.Adj (((e.image S).symm ⟨e u, u, hu, rfl⟩).val)
+      (((e.image S).symm ⟨e v, v, hv, rfl⟩).val) ↔
       (F.map e.toEmbedding).Adj (e u) (e v)
     rw [map_equiv_adj]
     simp
@@ -369,7 +374,7 @@ theorem isHFactor_disjointCopies (ι : Type*) [Nonempty ι] (G : SimpleGraph V) 
   · rintro _ ⟨i, rfl⟩
     refine ⟨{
       toEquiv := {
-        toFun := fun x ↦ x.1.2
+        toFun := fun x ↦ x.val.2
         invFun := fun v ↦ ⟨(i, v), rfl⟩
         left_inv := fun ⟨⟨j, v⟩, hj⟩ ↦ by cases hj; rfl
         right_inv := fun _ ↦ rfl
@@ -412,8 +417,8 @@ theorem IsHFactor.disjointCopies (ι : Type*) [Nonempty ι] {G : SimpleGraph V}
     rcases hiso S hS with ⟨φ⟩
     let ψ : (SimpleGraph.disjointCopies ι F).induce (({i} : Set ι) ×ˢ S) ≃g F.induce S := {
       toEquiv := {
-        toFun := fun x ↦ ⟨x.1.2, x.2.2⟩
-        invFun := fun y ↦ ⟨(i, y.1), ⟨rfl, y.2⟩⟩
+        toFun := fun x ↦ ⟨x.val.2, x.property.2⟩
+        invFun := fun y ↦ ⟨(i, y.val), ⟨rfl, y.property⟩⟩
         left_inv := fun ⟨⟨j, v⟩, ⟨hj, hv⟩⟩ ↦ by
           rw [Set.mem_singleton_iff] at hj; subst hj; rfl
         right_inv := fun ⟨v, hv⟩ ↦ rfl
@@ -455,8 +460,8 @@ theorem IsHFactor.lexProd_bot {G : SimpleGraph V} {H : SimpleGraph W} {F : Simpl
     rcases hiso S hS with ⟨φ⟩
     refine ⟨{
       toEquiv := {
-        toFun := fun x ↦ (φ ⟨x.1.1, x.2.1⟩, x.1.2)
-        invFun := fun y ↦ ⟨((φ.symm y.1).1, y.2), ⟨(φ.symm y.1).2, trivial⟩⟩
+        toFun := fun x ↦ (φ ⟨x.val.1, x.property.1⟩, x.val.2)
+        invFun := fun y ↦ ⟨((φ.symm y.1).val, y.2), ⟨(φ.symm y.1).property, trivial⟩⟩
         left_inv := fun ⟨⟨v, u⟩, ⟨hv, _⟩⟩ ↦ by simp
         right_inv := fun ⟨w, u⟩ ↦ by simp
       }
@@ -631,45 +636,46 @@ theorem peel_top_factor_lexProd_bot {x t r : ℕ} (ht : 1 ≤ t)
     exact Nat.eq_of_mul_eq_mul_right ht hmul
   let eQ : Fin x ≃ Q₀ :=
     (finCongr hQ₀_card.symm).trans Q₀.equivFin.symm
-  let φ : ∀ a : Fin x, (F 0).induce (eQ a).1 ≃g (⊤ : SimpleGraph (Fin t)) :=
-    fun a ↦ (hiso₀ (eQ a).1 (Set.mem_toFinset.mp (eQ a).2)).some
-  let raw : Fin x × Fin t → Fin (x * t) := fun p ↦ ((φ p.1).symm p.2).1
+  let φ : ∀ a : Fin x, (F 0).induce (eQ a).val ≃g (⊤ : SimpleGraph (Fin t)) :=
+    fun a ↦ (hiso₀ (eQ a).val (Set.mem_toFinset.mp (eQ a).property)).some
+  let raw : Fin x × Fin t → Fin (x * t) := fun p ↦ ((φ p.1).symm p.2).val
   have hraw_inj : Function.Injective raw := by
     rintro ⟨a₁, b₁⟩ ⟨a₂, b₂⟩ heq
     dsimp [raw] at heq
-    have hm₁ : ((φ a₁).symm b₁).1 ∈ (eQ a₁).1 := ((φ a₁).symm b₁).2
-    have hm₂ : ((φ a₁).symm b₁).1 ∈ (eQ a₂).1 := heq ▸ ((φ a₂).symm b₂).2
+    have hm₁ : ((φ a₁).symm b₁).val ∈ (eQ a₁).val := ((φ a₁).symm b₁).property
+    have hm₂ : ((φ a₁).symm b₁).val ∈ (eQ a₂).val := heq ▸ ((φ a₂).symm b₂).property
     have ha : a₁ = a₂ := by
       by_contra hne
-      have hSne : (eQ a₁).1 ≠ (eQ a₂).1 :=
+      have hSne : (eQ a₁).val ≠ (eQ a₂).val :=
         fun hS ↦ hne (eQ.injective (Subtype.ext hS))
       exact Set.disjoint_left.mp
-        (hdisj₀ (Set.mem_toFinset.mp (eQ a₁).2) (Set.mem_toFinset.mp (eQ a₂).2) hSne) hm₁ hm₂
+        (hdisj₀ (Set.mem_toFinset.mp (eQ a₁).property) (Set.mem_toFinset.mp
+            (eQ a₂).property) hSne) hm₁ hm₂
     subst ha
     have hsub : (φ a₁).symm b₁ = (φ a₁).symm b₂ := Subtype.ext heq
     exact Prod.ext rfl ((φ a₁).symm.injective hsub)
   have hraw_bij : Function.Bijective raw :=
     (Fintype.bijective_iff_injective_and_card raw).mpr ⟨hraw_inj, by simp⟩
   let ψ : Fin x × Fin t ≃ Fin (x * t) := Equiv.ofBijective raw hraw_bij
-  have hψ_apply : ∀ p : Fin x × Fin t, ψ p = ((φ p.1).symm p.2).1 := fun _ ↦ rfl
+  have hψ_apply : ∀ p : Fin x × Fin t, ψ p = ((φ p.1).symm p.2).val := fun _ ↦ rfl
   have hF0_adj : ∀ p q : Fin x × Fin t, (F 0).Adj (ψ p) (ψ q) ↔ p.1 = q.1 ∧ p.2 ≠ q.2 := by
     rintro ⟨a₁, b₁⟩ ⟨a₂, b₂⟩
     by_cases ha : a₁ = a₂
     · subst ha
       simp only [true_and, hψ_apply]
-      change ((F 0).induce (eQ a₁).1).Adj ((φ a₁).symm b₁) ((φ a₁).symm b₂) ↔ b₁ ≠ b₂
+      change ((F 0).induce (eQ a₁).val).Adj ((φ a₁).symm b₁) ((φ a₁).symm b₂) ↔ b₁ ≠ b₂
       rw [(φ a₁).symm.map_adj_iff, top_adj]
     · simp only [ha, false_and, iff_false]
       intro hadj
       rcases hedges₀ hadj with ⟨S, hS, hpS, hqS⟩
-      have hS₁ : (eQ a₁).1 = S := by
+      have hS₁ : (eQ a₁).val = S := by
         by_contra hne
         exact Set.disjoint_left.mp
-          (hdisj₀ (Set.mem_toFinset.mp (eQ a₁).2) hS hne) ((φ a₁).symm b₁).2 hpS
-      have hS₂ : (eQ a₂).1 = S := by
+          (hdisj₀ (Set.mem_toFinset.mp (eQ a₁).property) hS hne) ((φ a₁).symm b₁).property hpS
+      have hS₂ : (eQ a₂).val = S := by
         by_contra hne
         exact Set.disjoint_left.mp
-          (hdisj₀ (Set.mem_toFinset.mp (eQ a₂).2) hS hne) ((φ a₂).symm b₂).2 hqS
+          (hdisj₀ (Set.mem_toFinset.mp (eQ a₂).property) hS hne) ((φ a₂).symm b₂).property hqS
       exact ha (eQ.injective (Subtype.ext (hS₁.trans hS₂.symm)))
   let F' : Fin r → SimpleGraph (Fin x × Fin t) :=
     fun j ↦ (F j.succ).map ψ.symm.toEmbedding
@@ -824,15 +830,15 @@ theorem HasHFactorization.exists_isEdgeDecomposition [Finite V] {G : SimpleGraph
   let Q : Finset (SimpleGraph V) := S.toFinset
   have hQpos : 0 < Q.card := Finset.card_pos.mpr (Set.toFinset_nonempty.mpr hne)
   let e : Fin Q.card ≃ Q := Q.equivFin.symm
-  let F : Fin Q.card → SimpleGraph V := fun i ↦ (e i).1
-  refine ⟨Q.card, hQpos, F, ⟨?_, ?_⟩, fun i ↦ hfac _ (Set.mem_toFinset.mp (e i).2)⟩
+  let F : Fin Q.card → SimpleGraph V := fun i ↦ (e i).val
+  refine ⟨Q.card, hQpos, F, ⟨?_, ?_⟩, fun i ↦ hfac _ (Set.mem_toFinset.mp (e i).property)⟩
   · intro i j hij
     have hFij : F i ≠ F j := fun heq ↦ hij (e.injective (Subtype.ext heq))
-    exact hdisj (Set.mem_toFinset.mp (e i).2) (Set.mem_toFinset.mp (e j).2) hFij
+    exact hdisj (Set.mem_toFinset.mp (e i).property) (Set.mem_toFinset.mp (e j).property) hFij
   · ext u v
     simp only [F, iSup_adj]
     rw [← hsup, sSup_adj]
-    refine ⟨fun ⟨i, hi⟩ ↦ ⟨(e i).1, Set.mem_toFinset.mp (e i).2, hi⟩,
+    refine ⟨fun ⟨i, hi⟩ ↦ ⟨(e i).val, Set.mem_toFinset.mp (e i).property, hi⟩,
       fun ⟨K, hK, huv⟩ ↦ ⟨e.symm ⟨K, Set.mem_toFinset.mpr hK⟩, by simpa using huv⟩⟩
 
 end HFactorization

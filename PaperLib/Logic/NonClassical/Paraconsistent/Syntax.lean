@@ -43,6 +43,16 @@ including recursive extensions from arbitrary atomic assignments and standard pa
 - `Paraconsistent.FidelValuation`, `Paraconsistent.FidelValuation.ModelsTheory`,
   `Paraconsistent.FidelValuation.postcomp`, `Paraconsistent.FidelValuation.postcompOrderIso`,
   `Paraconsistent.FidelValuation.ofFun`, `Paraconsistent.FidelValuation.standard`.
+
+## References
+
+* Aldo Figallo-Orellano and Juan Sebastián Slagter (2022), Paraconsistent models of
+  Zermelo-Fraenkel set theory, arXiv:2210.08070 (originating paper omitted from all three
+  modules and JSONL annotations)
+* N. C. A. da Costa (1974), On the theory of inconsistent formal systems, Notre Dame J. Formal
+  Logic 15, 497-510 (omitted from Syntax.lean, Calculus.lean, and JSONL annotations)
+* M. M. Fidel (1977), The decidability of the calculi C_n, Rep. Math. Logic 8, 31-40 (omitted
+  from Syntax.lean, Calculus.lean, and JSONL annotations)
 -/
 
 universe u v w
@@ -914,33 +924,33 @@ private noncomputable def ofFunPair (S : FidelStructure A) (v₀ : P → A) :
     ComegaFormula P → {p : A × A // p.2 ∈ S.negSet p.1}
   | .var p => ⟨(v₀ p, (S.nonempty_negSet (v₀ p)).choose), (S.nonempty_negSet (v₀ p)).choose_spec⟩
   | .and φ ψ =>
-      let a := (ofFunPair S v₀ φ).1.1 ⊓ (ofFunPair S v₀ ψ).1.1
+      let a := (ofFunPair S v₀ φ).val.1 ⊓ (ofFunPair S v₀ ψ).val.1
       ⟨(a, (S.nonempty_negSet a).choose), (S.nonempty_negSet a).choose_spec⟩
   | .or φ ψ =>
-      let a := (ofFunPair S v₀ φ).1.1 ⊔ (ofFunPair S v₀ ψ).1.1
+      let a := (ofFunPair S v₀ φ).val.1 ⊔ (ofFunPair S v₀ ψ).val.1
       ⟨(a, (S.nonempty_negSet a).choose), (S.nonempty_negSet a).choose_spec⟩
   | .imp φ ψ =>
-      let a := (ofFunPair S v₀ φ).1.1 ⇨ (ofFunPair S v₀ ψ).1.1
+      let a := (ofFunPair S v₀ φ).val.1 ⇨ (ofFunPair S v₀ ψ).val.1
       ⟨(a, (S.nonempty_negSet a).choose), (S.nonempty_negSet a).choose_spec⟩
   | .neg φ =>
       let r := ofFunPair S v₀ φ
-      let w := S.exists_le_of_mem r.2
-      ⟨(r.1.2, Exists.choose w), (Exists.choose_spec w).1⟩
+      let w := S.exists_le_of_mem r.property
+      ⟨(r.val.2, Exists.choose w), (Exists.choose_spec w).1⟩
 
 /-- Extend any atomic assignment `v₀ : P → A` to a Fidel valuation into an arbitrary Fidel
 structure `S : FidelStructure A`. -/
 noncomputable def ofFun (S : FidelStructure A) (v₀ : P → A) : FidelValuation P S where
-  toFun φ := (ofFunPair S v₀ φ).1.1
+  toFun φ := (ofFunPair S v₀ φ).val.1
   map_and' _ _ := rfl
   map_or' _ _ := rfl
   map_imp' _ _ := rfl
-  map_neg_mem' φ := (ofFunPair S v₀ φ).2
-  map_neg_neg_le' φ := (Exists.choose_spec (S.exists_le_of_mem (ofFunPair S v₀ φ).2)).2
+  map_neg_mem' φ := (ofFunPair S v₀ φ).property
+  map_neg_neg_le' φ := (Exists.choose_spec (S.exists_le_of_mem (ofFunPair S v₀ φ).property)).2
 
 /-- `FidelValuation.ofFun S v₀` extends `v₀` on atomic variables. -/
 @[simp] theorem ofFun_var (S : FidelStructure A) (v₀ : P → A) (p : P) :
     ofFun S v₀ (.var p) = v₀ p := by
-  change (ofFunPair S v₀ (.var p)).1.1 = v₀ p
+  change (ofFunPair S v₀ (.var p)).val.1 = v₀ p
   rfl
 
 private def standardFun (v₀ : P → A) : ComegaFormula P → A

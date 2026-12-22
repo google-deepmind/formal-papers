@@ -106,6 +106,8 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
 * R. Engelking, *General Topology*, 2nd ed., Heldermann Verlag, Berlin, 1989, `ISBN 3-88538-006-4`.
 * J. Goubault-Larrecq, *Non-Hausdorff Topology and Domain Theory*, Cambridge University Press, 2013,
   `doi:10.1017/cbo9781139524438`.
+* Diego Mondéjar, *Hausdorff reflection preserves shape*, arXiv:2412.06942 (2024) (source
+  licensed under CC0 1.0).
 
 ## Tags
 
@@ -324,20 +326,20 @@ theorem mk_eq_mk_iff {S : Finset (Opens X)} {x y : X} :
 predicate $U \mapsto x \in U$. -/
 @[expose]
 def profile (S : Finset (Opens X)) : FiniteOpenApprox X S → (S → Prop) :=
-  SeparationQuotient.lift (fun x : WithFinsetOpens X S ↦ fun U : S ↦ x.toVal ∈ U.1) fun _ _ hxy ↦
-    funext fun U ↦ propext ((WithFinsetOpens.inseparable_iff.mp hxy) U.1 U.2)
+  SeparationQuotient.lift (fun x : WithFinsetOpens X S ↦ fun U : S ↦ x.toVal ∈ U.val) fun _ _ hxy ↦
+    funext fun U ↦ propext ((WithFinsetOpens.inseparable_iff.mp hxy) U.val U.property)
 
 /-- Definitional unfolding of `TopologicalSpace.FiniteOpenApprox.profile`. -/
 lemma profile_def (S : Finset (Opens X)) :
     profile (X := X) S =
-      SeparationQuotient.lift (fun x : WithFinsetOpens X S ↦ fun U : S ↦ x.toVal ∈ U.1)
+      SeparationQuotient.lift (fun x : WithFinsetOpens X S ↦ fun U : S ↦ x.toVal ∈ U.val)
         fun _ _ hxy ↦
-          funext fun U ↦ propext ((WithFinsetOpens.inseparable_iff.mp hxy) U.1 U.2) :=
+          funext fun U ↦ propext ((WithFinsetOpens.inseparable_iff.mp hxy) U.val U.property) :=
   rfl
 
 @[simp, grind =]
 lemma profile_mk (S : Finset (Opens X)) (x : X) (U : S) :
-    profile S (mk S x) U ↔ x ∈ U.1 :=
+    profile S (mk S x) U ↔ x ∈ U.val :=
   Iff.rfl
 
 /-- The membership-profile map `FiniteOpenApprox.profile S` is injective. -/
@@ -499,7 +501,7 @@ theorem ext {ξ₁ ξ₂ : FiniteOpenApproxLimit X}
 /-- Coherence of a thread $\xi \in L(X)$ along $S_1 \le S_2$. -/
 theorem bond (ξ : FiniteOpenApproxLimit X) {S₁ S₂ : Finset (Opens X)} (h : S₁ ≤ S₂) :
     FiniteOpenApprox.bond h (ξ S₂) = ξ S₁ :=
-  ξ.2 h
+  ξ.property h
 
 /-- Bundled continuous coordinate projection $L(X) \to X / {\sim_S}$. -/
 @[expose]
@@ -683,14 +685,14 @@ theorem existsUnique_limitPt (ξ : FiniteOpenApproxLimit X) :
       FiniteOpenApprox.evalMem {U} U (Finset.mem_singleton_self U) (ξ {U}) := by
   let Idx :=
     {U : Opens X // ¬ FiniteOpenApprox.evalMem {U} U (Finset.mem_singleton_self U) (ξ {U})}
-  let C : Idx → Set X := fun u ↦ (u.1 : Set X)ᶜ
-  have hC_closed : ∀ u : Idx, IsClosed (C u) := fun u ↦ u.1.isOpen.isClosed_compl
+  let C : Idx → Set X := fun u ↦ (u.val : Set X)ᶜ
+  have hC_closed : ∀ u : Idx, IsClosed (C u) := fun u ↦ u.val.isOpen.isClosed_compl
   have hC_fip : ∀ t : Finset Idx, ((Set.univ : Set X) ∩ ⋂ u ∈ t, C u).Nonempty := by
     intro t
     classical
     let S : Finset (Opens X) := t.image Subtype.val
     obtain ⟨z, hz⟩ := FiniteOpenApprox.surjective_mk S (ξ S)
-    refine ⟨z, Set.mem_univ z, Set.mem_iInter₂.mpr fun u hu hzu ↦ u.2 ?_⟩
+    refine ⟨z, Set.mem_univ z, Set.mem_iInter₂.mpr fun u hu hzu ↦ u.property ?_⟩
     rw [← mk_singleton_eq_of_mk_eq (Finset.mem_image_of_mem Subtype.val hu) hz]
     exact hzu
   obtain ⟨x, -, hx⟩ := isCompact_univ.inter_iInter_nonempty C hC_closed hC_fip
@@ -824,7 +826,7 @@ theorem specializes_sectionMap_retract (ξ : FiniteOpenApproxLimit X) :
   rw [specializes_iff_forall_open]
   intro N hN hsec
   obtain ⟨M, hM_open, rfl⟩ := Topology.DirectedInverseLimit.isInducing_val.isOpen_iff.mp hN
-  obtain ⟨I, O, hO, hIO_sub⟩ := isOpen_pi_iff.mp hM_open (sectionMap X (retract X ξ)).1 hsec
+  obtain ⟨I, O, hO, hIO_sub⟩ := isOpen_pi_iff.mp hM_open (sectionMap X (retract X ξ)).val hsec
   have hbasis :
       ∀ S ∈ I, ∃ T ⊆ S, (∀ U ∈ T, retract X ξ ∈ U) ∧
         ∀ y : X, (∀ U ∈ T, y ∈ U) → FiniteOpenApprox.mk S y ∈ O S := by
@@ -852,7 +854,7 @@ theorem specializes_sectionMap_retract (ξ : FiniteOpenApproxLimit X) :
   let S_big : Finset (Opens X) := insert B (I.biUnion id)
   obtain ⟨z, hz⟩ := FiniteOpenApprox.surjective_mk S_big (ξ S_big)
   have hzB : z ∈ B := mem_of_mk_eq_of_evalMem (Finset.mem_insert_self B _) hz hξB
-  change ξ.1 ∈ M
+  change ξ.val ∈ M
   apply hIO_sub
   intro S hSI
   have hleS : S ≤ S_big := fun U hU ↦
@@ -1092,7 +1094,7 @@ private lemma not_discreteTopology_unitInterval : ¬ DiscreteTopology unitInterv
   have hclopen : IsClopen ({(0 : unitInterval)} : Set unitInterval) :=
     ⟨isClosed_discrete _, isOpen_discrete _⟩
   rcases isClopen_iff.mp hclopen with hempty | huniv
-  · exact Set.singleton_ne_empty (0 : unitInterval) hempty
+  · exact (Set.singleton_nonempty (0 : unitInterval)).ne_empty hempty
   · have h1 : (1 : unitInterval) ∈ ({(0 : unitInterval)} : Set unitInterval) := by
       rw [huniv]
       exact Set.mem_univ _

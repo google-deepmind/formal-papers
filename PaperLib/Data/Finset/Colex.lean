@@ -52,6 +52,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 * [B. A. Davey and H. A. Priestley, *Introduction to lattices and order*][davey_priestley] (2002),
   Cambridge University Press, New York, doi:10.1017/cbo9780511809088, ISBN 0-521-78451-4, MR1902334.
 * T. Jech, *Set Theory* (2003), Springer-Verlag, Berlin, Ch. 2, ISBN 978-3-540-44085-7.
+* Ol'ga Sipacheva, *Extremally Disconnected Groups of Measurable Cardinality*, arXiv:2104.11822
+  (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -179,7 +181,7 @@ theorem toColex_lt_toColex_iff_cases :
         (X.max' hX = Y.max' hY ∧ toColex (X \ {X.max' hX}) < toColex (Y \ {X.max' hX})) := by
   rcases X.eq_empty_or_nonempty with rfl | hX
   · simp only [true_and, not_nonempty_empty, IsEmpty.exists_iff, or_false]
-    exact ⟨fun h ↦ nonempty_iff_ne_empty.2 fun hY ↦ lt_irrefl _ (hY ▸ h),
+    exact ⟨fun h ↦ ne_empty_iff_nonempty.1 fun hY ↦ lt_irrefl _ (hY ▸ h),
       toColex_empty_lt_of_nonempty⟩
   · rcases Y.eq_empty_or_nonempty with rfl | hY
     · simp [hX.ne_empty]
@@ -201,7 +203,7 @@ theorem toColex_lt_toColex_iff_of_ne (hXY : X ≠ Y) :
         X.max' hX < Y.max' hY ∨
         (X.max' hX = Y.max' hY ∧ toColex (X \ {X.max' hX}) < toColex (Y \ {X.max' hX})) := by
   rw [toColex_lt_toColex_iff_cases]
-  refine or_congr_left ⟨And.left, fun hX ↦ ⟨hX, nonempty_iff_ne_empty.2 ?_⟩⟩
+  refine or_congr_left ⟨And.left, fun hX ↦ ⟨hX, ne_empty_iff_nonempty.1 ?_⟩⟩
   rintro rfl
   exact hXY hX
 

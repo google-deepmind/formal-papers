@@ -89,6 +89,11 @@ covariance inequalities and variance sum identities:
   `QuantumInformation.variance_sub_eq_add_of_covariance_eq_zero`: variance identities for the sum
   and difference of two symmetric observables in a normalized state, including orthogonal variance
   additivity when $\mathrm{Cov}_\psi(A, B) = 0$.
+
+## References
+
+* A. D. Parks, J. E. Gray, *Variance Control in Weak Value Measurement Pointers*,
+  arXiv:1104.3639 (2011) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section

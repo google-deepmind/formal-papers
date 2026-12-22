@@ -68,6 +68,8 @@ proved under standard Lean axioms.
   SIAM Review 61 (2019), no. 4, 860–891, doi:10.1137/18M1165748.
 * M. Anthony and P. L. Bartlett, *Neural Network Learning: Theoretical Foundations*, Cambridge
   University Press, 2009, ISBN 978-0-521-11862-0.
+* Mee Seong Im, Venkat R. Dasari, *Computational complexity reduction of deep neural networks*,
+  arXiv:2207.14620 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

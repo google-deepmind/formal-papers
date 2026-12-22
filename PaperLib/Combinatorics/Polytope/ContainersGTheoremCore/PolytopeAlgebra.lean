@@ -17,7 +17,12 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.Algebra.MvPolynomial.HasseDeriv.Basic
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # McMullen's Volume Polynomial and Polytope Algebra
@@ -110,23 +115,6 @@ private lemma isHomogeneous_smul {N d : ℕ} (c : ℝ) {P : MvPolynomial (Fin N)
 private lemma degree_eq_of_isHomogeneous {N d : ℕ} {P : MvPolynomial (Fin N) ℝ}
     (hP : P.IsHomogeneous d) {α : Fin N →₀ ℕ} (hα : P.coeff α ≠ 0) : α.degree = d := by
   rw [Finsupp.degree_eq_weight_one]; exact hP hα
-
-private lemma eq_C_constantCoeff_of_isHomogeneous_zero {N : ℕ} {P : MvPolynomial (Fin N) ℝ}
-    (hP : P.IsHomogeneous 0) : P = MvPolynomial.C (MvPolynomial.constantCoeff P) := by
-  ext α
-  by_cases hα : α = 0
-  · subst hα; simp [MvPolynomial.constantCoeff_eq]
-  · rw [MvPolynomial.coeff_C, ite_eq_right_iff.mpr (fun h ↦ absurd h.symm hα)]
-    by_contra hne
-    have hdeg := degree_eq_of_isHomogeneous hP hne
-    apply hα; ext i
-    simp only [Finsupp.coe_zero, Pi.zero_apply]
-    have hle : α i ≤ α.degree := by
-      rw [Finsupp.degree_apply]
-      by_cases hi : i ∈ α.support
-      · exact Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hi
-      · simp [Finsupp.notMem_support_iff.mp hi]
-    omega
 
 private lemma eval_aeval_eq {M N : ℕ} (h : Fin N → ℝ) (f : Fin M → MvPolynomial (Fin N) ℝ)
     (Q : MvPolynomial (Fin M) ℝ) :
@@ -440,14 +428,14 @@ private lemma pderivPow_add {N : ℕ} (e₁ e₂ : Fin N →₀ ℕ) :
     refine Finset.prod_congr rfl fun i _ ↦ ?_
     have hc := Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right (e₁ i) (e₂ i))
     rw [Nat.add_sub_cancel_left] at hc
-    simp only [Finsupp.add_apply]; linarith
+    simp only [add_apply]; linarith
   rw [hnat]; push_cast; ring
 
 private lemma pderivPow_coeff {N : ℕ} (e m : Fin N →₀ ℕ) (Q : MvPolynomial (Fin N) ℝ) :
     (pderivPow e Q).coeff m =
       (multiFact e : ℝ) * ((e.prod fun j k ↦ (m j + k).choose k : ℕ) : ℝ) * Q.coeff (m + e) := by
-  simp only [pderivPow, LinearMap.smul_apply, MvPolynomial.coeff_smul, smul_eq_mul,
-    MvPolynomial.hasseDeriv_coeff, mul_assoc]
+  simp only [pderivPow, LinearMap.smul_apply, AddMonoidAlgebra.coeff_smul, smul_apply,
+    smul_eq_mul, MvPolynomial.hasseDeriv_coeff, mul_assoc]
 
 private lemma sum_support_pderivPow_add {N : ℕ} (R S : MvPolynomial (Fin N) ℝ) :
     (∑ e ∈ (R + S).support, (R + S).coeff e • pderivPow e) =
@@ -459,7 +447,7 @@ private lemma sum_support_pderivPow_add {N : ℕ} (R S : MvPolynomial (Fin N) �
   rw [hext MvPolynomial.support_add, hext Finset.subset_union_left, hext Finset.subset_union_right,
     ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun e _ ↦ by
-    simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, add_smul]
+    simp only [AddMonoidAlgebra.coeff_add, add_apply, add_smul]
 
 /-- The constant-coefficient differential operator action
 `MvPolynomial (Fin N) ℝ →ₐ[ℝ] Module.End ℝ (MvPolynomial (Fin N) ℝ)` sending `X i` to
@@ -533,7 +521,8 @@ theorem isHomogeneous_polyDiffOp {N k d : ℕ} {P Q : MvPolynomial (Fin N) ℝ}
   intro m hm
   rw [polyDiffOp_apply_eq, LinearMap.sum_apply, MvPolynomial.coeff_sum] at hm
   obtain ⟨e, he, hterm⟩ := Finset.exists_ne_zero_of_sum_ne_zero hm
-  rw [LinearMap.smul_apply, MvPolynomial.coeff_smul, smul_eq_mul, pderivPow_coeff] at hterm
+  rw [LinearMap.smul_apply, AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul,
+    pderivPow_coeff] at hterm
   have hQne : Q.coeff (m + e) ≠ 0 := fun h0 ↦ hterm (by simp [h0])
   have he_deg := degree_eq_of_isHomogeneous hP (MvPolynomial.mem_support_iff.mp he)
   have hme_deg := degree_eq_of_isHomogeneous hQ hQne
@@ -549,9 +538,10 @@ theorem polyDiffOp_eq_zero_of_lt {N k d : ℕ} {P Q : MvPolynomial (Fin N) ℝ}
     polyDiffOp P Q = 0 := by
   ext m
   rw [polyDiffOp_apply_eq, LinearMap.sum_apply, MvPolynomial.coeff_sum, AddMonoidAlgebra.coeff_zero,
-    Finsupp.zero_apply]
+    zero_apply]
   refine Finset.sum_eq_zero fun e he ↦ ?_
-  rw [LinearMap.smul_apply, MvPolynomial.coeff_smul, smul_eq_mul, pderivPow_coeff]
+  rw [LinearMap.smul_apply, AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul,
+    pderivPow_coeff]
   have hQ0 : Q.coeff (m + e) = 0 := by
     by_contra hne
     have he_deg := degree_eq_of_isHomogeneous hP (MvPolynomial.mem_support_iff.mp he)
@@ -567,7 +557,8 @@ theorem constantCoeff_polyDiffOp {N : ℕ} (P Q : MvPolynomial (Fin N) ℝ) :
   rw [MvPolynomial.constantCoeff_eq, polyDiffOp_apply_eq, LinearMap.sum_apply,
     MvPolynomial.coeff_sum]
   refine Finset.sum_congr rfl fun e _ ↦ ?_
-  rw [LinearMap.smul_apply, MvPolynomial.coeff_smul, smul_eq_mul, pderivPow_coeff, zero_add]
+  rw [LinearMap.smul_apply, AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul,
+    pderivPow_coeff, zero_add]
   have hch1 : (e.prod fun j k ↦ ((0 : Fin N →₀ ℕ) j + k).choose k) = 1 := by
     rw [Finsupp.prod]; exact Finset.prod_eq_one fun i _ ↦ by simp
   rw [hch1, Nat.cast_one, mul_one, multiFact_eq_univ_prod, Nat.cast_prod]; ring
@@ -627,11 +618,11 @@ theorem isHomogeneous_polytopeAnnIdeal {n N : ℕ} (T : SimplePolytopeType n N) 
   rw [hdec, mem_polytopeAnnIdeal_iff]
   by_cases hkn : k ≤ n
   · ext α
-    rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+    rw [AddMonoidAlgebra.coeff_zero, zero_apply]
     by_cases hdeg : α.degree = n - k
     · by_cases hk_range : k ∈ Finset.range (P.totalDegree + 1)
       · have h0 : (polyDiffOp P (volumePoly T)).coeff α = 0 := by
-          rw [(mem_polytopeAnnIdeal_iff T).mp hP, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+          rw [(mem_polytopeAnnIdeal_iff T).mp hP, AddMonoidAlgebra.coeff_zero, zero_apply]
         rw [← MvPolynomial.sum_homogeneousComponent P, map_sum, LinearMap.sum_apply,
           MvPolynomial.coeff_sum, Finset.sum_eq_single k] at h0
         · exact h0
@@ -644,7 +635,7 @@ theorem isHomogeneous_polytopeAnnIdeal {n N : ℕ} (T : SimplePolytopeType n N) 
             omega
           · rw [polyDiffOp_eq_zero_of_lt (MvPolynomial.homogeneousComponent_isHomogeneous j P)
               (isHomogeneous_volumePoly T) (by omega), AddMonoidAlgebra.coeff_zero,
-              Finsupp.zero_apply]
+              zero_apply]
         · intro hk; exact absurd hk_range hk
       · have hcomp0 : MvPolynomial.homogeneousComponent k P = 0 :=
           MvPolynomial.homogeneousComponent_eq_zero' k P fun d hd hdk ↦ by
@@ -652,7 +643,7 @@ theorem isHomogeneous_polytopeAnnIdeal {n N : ℕ} (T : SimplePolytopeType n N) 
               rw [MvPolynomial.totalDegree, Finsupp.degree_apply]
               exact Finset.le_sup (f := fun s : Fin N →₀ ℕ ↦ s.sum fun _ e ↦ e) hd
             simp only [Finset.mem_range, not_lt] at hk_range; omega
-        rw [hcomp0, map_zero, LinearMap.zero_apply, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+        rw [hcomp0, map_zero, LinearMap.zero_apply, AddMonoidAlgebra.coeff_zero, zero_apply]
     · by_contra hne
       exact hdeg (degree_eq_of_isHomogeneous (isHomogeneous_polyDiffOp
         (MvPolynomial.homogeneousComponent_isHomogeneous k P) (isHomogeneous_volumePoly T) hkn) hne)
@@ -777,7 +768,8 @@ theorem prod_X_mem_polytopeAnnIdeal_of_not_face :
               (MvPolynomial.aeval (fun k ↦ linearFormOfLM (T.facetHeightMap hn i) k) Q) =
               c • MvPolynomial.aeval (fun k ↦ linearFormOfLM (T.facetHeightMap hn i) k)
                 (polyDiffOp (∏ j ∈ A.attach,
-                  MvPolynomial.X ((T.neighborEquiv i).symm ⟨j.1, hA_nb j.1 j.2⟩)) Q) := by
+                  MvPolynomial.X ((T.neighborEquiv i).symm ⟨j.val, hA_nb j.val j.property⟩)) Q) :=
+                      by
         intro A; induction A using Finset.induction with
         | empty => intro _ _ Q; exact ⟨1, by simp⟩
         | @insert j A hjA ih =>
@@ -802,15 +794,17 @@ theorem prod_X_mem_polytopeAnnIdeal_of_not_face :
             if ha : a ∈ T.neighborFinset i then MvPolynomial.X ((T.neighborEquiv i).symm ⟨a, ha⟩)
             else 1
           have hattach : ∀ (B : Finset (Fin N)) (hB : ∀ a ∈ B, a ∈ T.neighborFinset i),
-              (∏ x ∈ B.attach, (MvPolynomial.X ((T.neighborEquiv i).symm ⟨x.1, hB x.1 x.2⟩) :
+              (∏ x ∈ B.attach, (MvPolynomial.X
+                  ((T.neighborEquiv i).symm ⟨x.val, hB x.val x.property⟩) :
                 MvPolynomial (Fin (T.neighborCount i)) ℝ)) = ∏ a ∈ B, g a := fun B hB ↦ by
             rw [← Finset.prod_attach B g]
-            exact Finset.prod_congr rfl fun x _ ↦ by simp [g, hB x.1 x.2]
+            exact Finset.prod_congr rfl fun x _ ↦ by simp [g, hB x.val x.property]
           have hprod_eq :
               (∏ x ∈ (insert j A).attach,
-                (MvPolynomial.X ((T.neighborEquiv i).symm ⟨x.1, hA_nb x.1 x.2⟩) :
+                (MvPolynomial.X ((T.neighborEquiv i).symm ⟨x.val, hA_nb x.val x.property⟩) :
                   MvPolynomial (Fin (T.neighborCount i)) ℝ)) =
-              (∏ x ∈ A.attach, MvPolynomial.X ((T.neighborEquiv i).symm ⟨x.1, hA_nb' x.1 x.2⟩)) *
+              (∏ x ∈ A.attach, MvPolynomial.X
+                  ((T.neighborEquiv i).symm ⟨x.val, hA_nb' x.val x.property⟩)) *
                 MvPolynomial.X k₀ := by
             rw [hattach _ hA_nb, hattach _ hA_nb', Finset.prod_insert hjA, mul_comm]
             simp [g, hj_nb, k₀]
@@ -819,10 +813,10 @@ theorem prod_X_mem_polytopeAnnIdeal_of_not_face :
         (volumePoly (T.facetType hn i))
       rw [hc]
       let K : Finset (Fin (T.neighborCount i)) :=
-        S'.attach.image (fun j ↦ (T.neighborEquiv i).symm ⟨j.1, hnb j.1 j.2⟩)
+        S'.attach.image (fun j ↦ (T.neighborEquiv i).symm ⟨j.val, hnb j.val j.property⟩)
       have hK_prod :
           (∏ j ∈ S'.attach,
-            (MvPolynomial.X ((T.neighborEquiv i).symm ⟨j.1, hnb j.1 j.2⟩) :
+            (MvPolynomial.X ((T.neighborEquiv i).symm ⟨j.val, hnb j.val j.property⟩) :
               MvPolynomial (Fin (T.neighborCount i)) ℝ)) = ∏ k ∈ K, MvPolynomial.X k := by
         symm
         refine Finset.prod_image fun a _ b _ hab ↦ Subtype.ext ?_
@@ -870,16 +864,16 @@ private lemma finiteDimensional_homogeneousSubmodule (m k : ℕ) :
     Module.Finite ℝ (MvPolynomial.homogeneousSubmodule (Fin (m + 1)) ℝ k) := by
   let S : Finset (Fin (m + 1) →₀ ℕ) :=
     (Finset.univ : Finset (Fin (m + 1) → Fin (k + 1))).image
-      (fun f ↦ Finsupp.equivFunOnFinite.symm (fun i ↦ (f i).1))
+      (fun f ↦ Finsupp.equivFunOnFinite.symm (fun i ↦ (f i).val))
   let F : Finset (MvPolynomial.homogeneousSubmodule (Fin (m + 1)) ℝ k) :=
     (S.filter (fun e ↦ e.degree = k)).attach.image fun ⟨e, he⟩ ↦
       ⟨MvPolynomial.monomial e 1, MvPolynomial.isHomogeneous_monomial 1 (Finset.mem_filter.mp he).2⟩
   refine Module.Finite.of_fg ((Submodule.fg_top _).mp ⟨F, eq_top_iff.mpr fun ⟨P, hP⟩ _ ↦ ?_⟩)
   have hP_sum : (⟨P, hP⟩ : MvPolynomial.homogeneousSubmodule (Fin (m + 1)) ℝ k) =
       ∑ e ∈ P.support.attach,
-        P.coeff e.1 • (⟨MvPolynomial.monomial e.1 1,
+        P.coeff e.val • (⟨MvPolynomial.monomial e.val 1,
           MvPolynomial.isHomogeneous_monomial 1
-            (degree_eq_of_isHomogeneous hP (MvPolynomial.mem_support_iff.mp e.2))⟩ :
+            (degree_eq_of_isHomogeneous hP (MvPolynomial.mem_support_iff.mp e.property))⟩ :
             MvPolynomial.homogeneousSubmodule (Fin (m + 1)) ℝ k) := by
     apply Subtype.ext; rw [Submodule.coe_sum]
     simp only [SetLike.val_smul, MvPolynomial.smul_monomial, smul_eq_mul, mul_one]
@@ -923,7 +917,7 @@ noncomputable def polytopePairing {n m : ℕ} (T : SimplePolytopeType n (m + 1))
   let raw : MvPolynomial.homogeneousSubmodule (Fin (m + 1)) ℝ k →ₗ[ℝ]
       MvPolynomial.homogeneousSubmodule (Fin (m + 1)) ℝ (n - k) →ₗ[ℝ] ℝ :=
     { toFun := fun P ↦
-        { toFun := fun Q ↦ MvPolynomial.constantCoeff (polyDiffOp (P.1 * Q.1) (volumePoly T))
+        { toFun := fun Q ↦ MvPolynomial.constantCoeff (polyDiffOp (P.val * Q.val) (volumePoly T))
           map_add' := fun Q₁ Q₂ ↦ by simp [mul_add]
           map_smul' := fun c Q ↦ by simp }
       map_add' := fun P₁ P₂ ↦ by ext Q; simp [add_mul]
@@ -932,8 +926,8 @@ noncomputable def polytopePairing {n m : ℕ} (T : SimplePolytopeType n (m + 1))
       homogeneousQuotient m (polytopeAnnIdeal T) (n - k) →ₗ[ℝ] ℝ :=
     { toFun := fun P ↦
         Submodule.liftQ _ (raw P) fun Q hQ ↦ by
-          change MvPolynomial.constantCoeff (polyDiffOp (P.1 * Q.1) (volumePoly T)) = 0
-          have hQ0 : polyDiffOp Q.1 (volumePoly T) = 0 := hQ
+          change MvPolynomial.constantCoeff (polyDiffOp (P.val * Q.val) (volumePoly T)) = 0
+          have hQ0 : polyDiffOp Q.val (volumePoly T) = 0 := hQ
           rw [map_mul, mul_apply_eq_comp, hQ0, map_zero, map_zero]
       map_add' := fun P₁ P₂ ↦ LinearMap.ext fun y ↦ Submodule.Quotient.induction_on _ y fun Q ↦ by
         change raw (P₁ + P₂) Q = raw P₁ Q + raw P₂ Q
@@ -943,8 +937,8 @@ noncomputable def polytopePairing {n m : ℕ} (T : SimplePolytopeType n (m + 1))
         rw [map_smul, LinearMap.smul_apply, smul_eq_mul] }
   exact Submodule.liftQ _ liftR fun P hP ↦ LinearMap.ext fun y ↦
     Submodule.Quotient.induction_on _ y fun Q ↦ by
-      change MvPolynomial.constantCoeff (polyDiffOp (P.1 * Q.1) (volumePoly T)) = 0
-      have hP0 : polyDiffOp P.1 (volumePoly T) = 0 := hP
+      change MvPolynomial.constantCoeff (polyDiffOp (P.val * Q.val) (volumePoly T)) = 0
+      have hP0 : polyDiffOp P.val (volumePoly T) = 0 := hP
       rw [mul_comm, map_mul, mul_apply_eq_comp, hP0, map_zero, map_zero]
 
 @[simp, grind =]
@@ -952,7 +946,7 @@ theorem polytopePairing_apply {n m : ℕ} (T : SimplePolytopeType n (m + 1)) (k 
     (P : MvPolynomial.homogeneousSubmodule (Fin (m + 1)) ℝ k)
     (Q : MvPolynomial.homogeneousSubmodule (Fin (m + 1)) ℝ (n - k)) :
     (polytopePairing T) k (Submodule.Quotient.mk P) (Submodule.Quotient.mk Q) =
-      MvPolynomial.constantCoeff (polyDiffOp (P.1 * Q.1) (volumePoly T)) := by rfl
+      MvPolynomial.constantCoeff (polyDiffOp (P.val * Q.val) (volumePoly T)) := by rfl
 
 /-- Left nondegeneracy of `T.polytopePairing k` for `k ≤ n`. -/
 theorem polytopePairing_injective_left {n m k : ℕ} (T : SimplePolytopeType n (m + 1))
@@ -961,10 +955,10 @@ theorem polytopePairing_injective_left {n m k : ℕ} (T : SimplePolytopeType n (
   intro x hx
   obtain ⟨P, rfl⟩ := Submodule.Quotient.mk_surjective _ x
   rw [Submodule.Quotient.mk_eq_zero]
-  change polyDiffOp P.1 (volumePoly T) = 0
-  let R : MvPolynomial (Fin (m + 1)) ℝ := polyDiffOp P.1 (volumePoly T)
+  change polyDiffOp P.val (volumePoly T) = 0
+  let R : MvPolynomial (Fin (m + 1)) ℝ := polyDiffOp P.val (volumePoly T)
   have hR_hom : R.IsHomogeneous (n - k) :=
-    isHomogeneous_polyDiffOp P.2 (isHomogeneous_volumePoly T) hk
+    isHomogeneous_polyDiffOp P.property (isHomogeneous_volumePoly T) hk
   have h0 : (polytopePairing T) k (Submodule.Quotient.mk P) (Submodule.Quotient.mk ⟨R, hR_hom⟩) =
     0 :=
     by rw [hx]; rfl
@@ -977,10 +971,10 @@ theorem polytopePairing_injective_right {n m k : ℕ} (T : SimplePolytopeType n 
     (hy : ∀ x, (polytopePairing T) k x y = 0) : y = 0 := by
   obtain ⟨Q, rfl⟩ := Submodule.Quotient.mk_surjective _ y
   rw [Submodule.Quotient.mk_eq_zero]
-  change polyDiffOp Q.1 (volumePoly T) = 0
-  let R : MvPolynomial (Fin (m + 1)) ℝ := polyDiffOp Q.1 (volumePoly T)
+  change polyDiffOp Q.val (volumePoly T) = 0
+  let R : MvPolynomial (Fin (m + 1)) ℝ := polyDiffOp Q.val (volumePoly T)
   have hR_hom : R.IsHomogeneous k := by
-    have h := isHomogeneous_polyDiffOp Q.2 (isHomogeneous_volumePoly T) (Nat.sub_le n k)
+    have h := isHomogeneous_polyDiffOp Q.property (isHomogeneous_volumePoly T) (Nat.sub_le n k)
     rwa [Nat.sub_sub_self hk] at h
   have h0 := hy (Submodule.Quotient.mk ⟨R, hR_hom⟩)
   rw [polytopePairing_apply, map_mul, mul_apply_eq_comp] at h0
@@ -1017,8 +1011,8 @@ theorem hilbertFun_polytopeAnnIdeal_eq_zero_of_gt {n m k : ℕ} (T : SimplePolyt
 
 private noncomputable def constantCoeffDegZeroLM (m : ℕ) :
     MvPolynomial.homogeneousSubmodule (Fin (m + 1)) ℝ 0 →ₗ[ℝ] ℝ where
-  toFun P := MvPolynomial.constantCoeff P.1
-  map_add' P Q := map_add MvPolynomial.constantCoeff P.1 Q.1
+  toFun P := MvPolynomial.constantCoeff P.val
+  map_add' P Q := map_add MvPolynomial.constantCoeff P.val Q.val
   map_smul' c P := by simp [MvPolynomial.smul_eq_C_mul]
 
 /-- Whenever `T.volumePoly ≠ 0`, the degree-`0` piece of McMullen's polytope algebra is
@@ -1029,7 +1023,7 @@ theorem hilbertFun_polytopeAnnIdeal_zero_eq_one {n m : ℕ} (T : SimplePolytopeT
       ((polytopeAnnIdeal T).restrictScalars ℝ).comap
         (MvPolynomial.homogeneousSubmodule (Fin (m + 1)) ℝ 0).subtype := by
     ext ⟨P, hP⟩
-    have hPC := eq_C_constantCoeff_of_isHomogeneous_zero hP
+    have hPC := hP.eq_C_constantCoeff
     simp only [constantCoeffDegZeroLM, LinearMap.mem_ker, LinearMap.coe_mk, AddHom.coe_mk,
       Submodule.mem_comap, Submodule.restrictScalars_mem, Submodule.coe_subtype,
       mem_polytopeAnnIdeal_iff]
@@ -1108,14 +1102,14 @@ noncomputable def lefschetzMulMap {n m : ℕ} (T : SimplePolytopeType n (m + 1))
   let raw : MvPolynomial.homogeneousSubmodule (Fin (m + 1)) ℝ k →ₗ[ℝ]
       homogeneousQuotient m (polytopeAnnIdeal T) (k + 1) :=
     { toFun := fun P ↦
-        Submodule.Quotient.mk ⟨L * P.1, by simpa [Nat.add_comm] using hL.mul P.2⟩
+        Submodule.Quotient.mk ⟨L * P.val, by simpa [Nat.add_comm] using hL.mul P.property⟩
       map_add' := fun P₁ P₂ ↦ by
         rw [← Submodule.Quotient.mk_add]; congr 1; apply Subtype.ext; simp [mul_add]
       map_smul' := fun c P ↦ by
         rw [← Submodule.Quotient.mk_smul]; congr 1; apply Subtype.ext; simp }
   refine Submodule.liftQ _ raw fun P hP ↦ ?_
   change Submodule.Quotient.mk
-    (⟨L * P.1, by simpa [Nat.add_comm] using hL.mul P.2⟩ :
+    (⟨L * P.val, by simpa [Nat.add_comm] using hL.mul P.property⟩ :
       MvPolynomial.homogeneousSubmodule (Fin (m + 1)) ℝ (k + 1)) = 0
   rw [Submodule.Quotient.mk_eq_zero]
   exact Ideal.mul_mem_left (polytopeAnnIdeal T) L hP
@@ -1125,8 +1119,8 @@ theorem lefschetzMulMap_apply {n m : ℕ} (T : SimplePolytopeType n (m + 1))
     (h : Fin (m + 1) → ℝ) (k : ℕ)
     (P : MvPolynomial.homogeneousSubmodule (Fin (m + 1)) ℝ k) :
     (lefschetzMulMap T) h k (Submodule.Quotient.mk P) =
-      Submodule.Quotient.mk ⟨supportLinearForm h * P.1,
-        by simpa [Nat.add_comm] using (isHomogeneous_supportLinearForm h).mul P.2⟩ := by rfl
+      Submodule.Quotient.mk ⟨supportLinearForm h * P.val,
+        by simpa [Nat.add_comm] using (isHomogeneous_supportLinearForm h).mul P.property⟩ := by rfl
 
 /-- Under Lefschetz injectivity of `T.lefschetzMulMap h k`, the degree-`(k + 1)` Hilbert function
 of the reduced polytope algebra equals the first difference `H(k + 1) - H(k)`. -/
@@ -1158,7 +1152,7 @@ theorem hilbertFun_reducedPolytopeIdeal_eq_sub_of_injective {n m k : ℕ}
     · intro hF
       obtain ⟨A, hA, B, hB, hAB⟩ := Submodule.mem_sup.mp hF
       obtain ⟨C, rfl⟩ := Ideal.mem_span_singleton.mp hB
-      change A + L * C = F.1 at hAB
+      change A + L * C = F.val at hAB
       have hcomp_A := MvPolynomial.homogeneousComponent_mem_of_mem
         (isHomogeneous_polytopeAnnIdeal T) hA (k + 1)
       have hcomp_LC : MvPolynomial.homogeneousComponent (k + 1) (L * C) =
@@ -1166,24 +1160,24 @@ theorem hilbertFun_reducedPolytopeIdeal_eq_sub_of_injective {n m k : ℕ}
         rw [mul_comm, hL.homogeneousComponent_mul_right C (k + 1),
           ite_eq_left_iff.mpr (fun h ↦ absurd (Nat.le_add_left 1 k) h), Nat.add_sub_cancel,
           mul_comm]
-      have hF_eq : F.1 = MvPolynomial.homogeneousComponent (k + 1) A +
+      have hF_eq : F.val = MvPolynomial.homogeneousComponent (k + 1) A +
           L * MvPolynomial.homogeneousComponent k C := by
-        rw [← MvPolynomial.homogeneousComponent_eq_self F.2, ← hAB, map_add, hcomp_LC]
+        rw [← MvPolynomial.homogeneousComponent_eq_self F.property, ← hAB, map_add, hcomp_LC]
       refine ⟨Submodule.Quotient.mk ⟨MvPolynomial.homogeneousComponent k C,
         MvPolynomial.homogeneousComponent_isHomogeneous k C⟩, ?_⟩
       rw [lefschetzMulMap_apply, Submodule.Quotient.eq]
-      change L * MvPolynomial.homogeneousComponent k C - F.1 ∈ (polytopeAnnIdeal T)
-      rw [show L * MvPolynomial.homogeneousComponent k C - F.1 =
+      change L * MvPolynomial.homogeneousComponent k C - F.val ∈ (polytopeAnnIdeal T)
+      rw [show L * MvPolynomial.homogeneousComponent k C - F.val =
         -MvPolynomial.homogeneousComponent (k + 1) A by rw [hF_eq]; ring]
       exact Submodule.neg_mem _ hcomp_A
     · rintro ⟨y, hy⟩
       obtain ⟨P, rfl⟩ := Submodule.Quotient.mk_surjective _ y
       rw [lefschetzMulMap_apply, Submodule.Quotient.eq] at hy
-      have hsub : L * P.1 - F.1 ∈ (polytopeAnnIdeal T) := hy
-      change F.1 ∈ (polytopeAnnIdeal T) ⊔ Ideal.span {L}
-      rw [show F.1 = L * P.1 - (L * P.1 - F.1) by ring]
+      have hsub : L * P.val - F.val ∈ (polytopeAnnIdeal T) := hy
+      change F.val ∈ (polytopeAnnIdeal T) ⊔ Ideal.span {L}
+      rw [show F.val = L * P.val - (L * P.val - F.val) by ring]
       exact Submodule.sub_mem _
-        (Ideal.mem_sup_right (Ideal.mem_span_singleton.mpr ⟨P.1, rfl⟩)) (Ideal.mem_sup_left hsub)
+        (Ideal.mem_sup_right (Ideal.mem_span_singleton.mpr ⟨P.val, rfl⟩)) (Ideal.mem_sup_left hsub)
   have := finiteDimensional_homogeneousQuotient m (polytopeAnnIdeal T) k
   have := finiteDimensional_homogeneousQuotient m (polytopeAnnIdeal T) (k + 1)
   have := finiteDimensional_homogeneousQuotient m ((reducedPolytopeIdeal T) h) (k + 1)
@@ -1339,40 +1333,6 @@ theorem hilbertFun_squareSimplePolytopeType_two :
     ((volumePoly_ne_zero squareSimplePolytopeType) (le_refl 2)
       ⟨fun _ ↦ 1, ones_mem_squareSimplePolytopeType_cone⟩)
 
-private lemma eq_linear_comb_of_isHomogeneous_one {m : ℕ} {P : MvPolynomial (Fin (m + 1)) ℝ}
-    (hP : P.IsHomogeneous 1) :
-    P = ∑ i : Fin (m + 1), P.coeff (Finsupp.single i 1) • MvPolynomial.X i := by
-  ext e; rw [MvPolynomial.coeff_sum]
-  by_cases h1 : e.degree = 1
-  · obtain ⟨i, hi⟩ : ∃ i : Fin (m + 1), e = Finsupp.single i 1 := by
-      have hne : e.support.Nonempty := by
-        by_contra h
-        rw [Finset.not_nonempty_iff_eq_empty, Finsupp.support_eq_empty] at h; simp [h] at h1
-      obtain ⟨i, hi⟩ := hne
-      have hi1 : e i = 1 := by
-        have := Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hi)
-        have := Finset.single_le_sum (f := fun k ↦ e k) (fun _ _ ↦ Nat.zero_le _) hi
-        rw [Finsupp.degree_apply] at h1; omega
-      refine ⟨i, Finsupp.ext fun j ↦ ?_⟩
-      by_cases hji : j = i
-      · subst hji; simp [hi1]
-      · rw [Finsupp.single_eq_of_ne hji]; by_contra hj0
-        have hj := Finsupp.mem_support_iff.mpr hj0
-        have hle := Finset.sum_le_sum_of_subset_of_nonneg (f := fun k ↦ e k)
-          (Finset.insert_subset_iff.mpr ⟨hi, Finset.singleton_subset_iff.mpr hj⟩)
-          (fun _ _ _ ↦ Nat.zero_le _)
-        rw [Finset.sum_pair (Ne.symm hji), ← Finsupp.degree_apply] at hle
-        have := Nat.one_le_iff_ne_zero.mpr hj0; omega
-    subst hi; rw [Finset.sum_eq_single i]
-    · simp [MvPolynomial.coeff_X]
-    · intro j _ hji; simp [MvPolynomial.coeff_X, Finsupp.single_eq_single_iff, hji]
-    · intro hi'; exact absurd (Finset.mem_univ i) hi'
-  · rw [show P.coeff e = 0 by by_contra hne; exact h1 (degree_eq_of_isHomogeneous hP hne)]
-    exact (Finset.sum_eq_zero fun i _ ↦ by
-      have hne : Finsupp.single i 1 ≠ e := fun heq ↦ by
-        rw [← heq] at h1; simp [Finsupp.degree_single] at h1
-      simp [MvPolynomial.coeff_X, hne]).symm
-
 private lemma polyDiffOp_linear_squareVol {P : MvPolynomial (Fin 4) ℝ} (hP : P.IsHomogeneous 1) :
     polyDiffOp P (volumePoly squareSimplePolytopeType) =
       (P.coeff (Finsupp.single 0 1) + P.coeff (Finsupp.single 1 1)) •
@@ -1380,7 +1340,9 @@ private lemma polyDiffOp_linear_squareVol {P : MvPolynomial (Fin 4) ℝ} (hP : P
       (P.coeff (Finsupp.single 2 1) + P.coeff (Finsupp.single 3 1)) •
         (MvPolynomial.X 0 + MvPolynomial.X 1) := by
   rw [squareSimplePolytopeType_volumePoly]
-  conv_lhs => rw [eq_linear_comb_of_isHomogeneous_one hP]
+  conv_lhs =>
+    rw [← MvPolynomial.homogeneousComponent_eq_self hP,
+      MvPolynomial.homogeneousComponent_one_eq_sum]
   rw [Fin.sum_univ_four]
   simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, polyDiffOp_X]
   change P.coeff (Finsupp.single 0 1) • MvPolynomial.pderiv 0 _ +
@@ -1396,8 +1358,8 @@ theorem hilbertFun_squareSimplePolytopeType_one :
     MvPolynomial.hilbertFun ℝ 3 (polytopeAnnIdeal squareSimplePolytopeType) 1 = 2 := by
   let H1 := MvPolynomial.homogeneousSubmodule (Fin 4) ℝ 1
   let φ : H1 →ₗ[ℝ] ℝ × ℝ :=
-    { toFun := fun P ↦ (P.1.coeff (Finsupp.single 0 1) + P.1.coeff (Finsupp.single 1 1),
-         P.1.coeff (Finsupp.single 2 1) + P.1.coeff (Finsupp.single 3 1))
+    { toFun := fun P ↦ (P.val.coeff (Finsupp.single 0 1) + P.val.coeff (Finsupp.single 1 1),
+         P.val.coeff (Finsupp.single 2 1) + P.val.coeff (Finsupp.single 3 1))
       map_add' := fun P Q ↦ by ext <;> simp <;> ring
       map_smul' := fun c P ↦ by ext <;> simp <;> ring }
   have hker : LinearMap.ker φ =
@@ -1432,7 +1394,7 @@ theorem hilbertFun_squareSimplePolytopeType_reduced_zero :
       (((reducedPolytopeIdeal squareSimplePolytopeType) (fun _ ↦ 1)).restrictScalars ℝ).comap
         (MvPolynomial.homogeneousSubmodule (Fin 4) ℝ 0).subtype := by
     ext ⟨P, hP⟩
-    have hPC := eq_C_constantCoeff_of_isHomogeneous_zero hP
+    have hPC := hP.eq_C_constantCoeff
     simp only [constantCoeffDegZeroLM, LinearMap.mem_ker, LinearMap.coe_mk,
       AddHom.coe_mk, Submodule.mem_comap, Submodule.restrictScalars_mem, Submodule.coe_subtype]
     refine ⟨fun h0 ↦ by rw [hPC, h0, map_zero]; exact Ideal.zero_mem _, fun hmem ↦ ?_⟩
@@ -1469,7 +1431,7 @@ theorem hilbertFun_squareSimplePolytopeType_reduced_one :
           (Finsupp.single i 1) = 1 := fun i ↦ by
       rw [supportLinearForm_def, MvPolynomial.coeff_sum, Finset.sum_eq_single i]
       · simp [MvPolynomial.coeff_X]
-      · intro j _ hji; simp [MvPolynomial.coeff_X, Finsupp.single_eq_single_iff, hji]
+      · intro j _ hji; simp [MvPolynomial.coeff_X, Finsupp.single_eq_single_iff, hji.symm]
       · intro hi; exact absurd (Finset.mem_univ i) hi
     simp only [hcoeff, map_add, MvPolynomial.smul_eq_C_mul, map_mul, MvPolynomial.eval_C,
       MvPolynomial.eval_X, map_zero] at hev
@@ -1479,12 +1441,12 @@ theorem hilbertFun_squareSimplePolytopeType_reduced_one :
     obtain ⟨P, rfl⟩ := Submodule.Quotient.mk_surjective _ x
     rw [lefschetzMulMap_apply, Submodule.Quotient.mk_eq_zero] at hx
     rw [Submodule.Quotient.mk_eq_zero]
-    have hPC := eq_C_constantCoeff_of_isHomogeneous_zero P.2
-    change polyDiffOp (supportLinearForm (fun _ ↦ 1) * P.1)
+    have hPC := MvPolynomial.IsHomogeneous.eq_C_constantCoeff P.property
+    change polyDiffOp (supportLinearForm (fun _ ↦ 1) * P.val)
       (volumePoly squareSimplePolytopeType) = 0 at hx
     rw [hPC, mul_comm, map_mul, mul_apply_eq_comp, polyDiffOp_C, LinearMap.smul_apply] at hx
-    have hc0 : MvPolynomial.constantCoeff P.1 = 0 := (smul_eq_zero_iff_left hL_ne).mp hx
-    change polyDiffOp P.1 (volumePoly squareSimplePolytopeType) = 0
+    have hc0 : MvPolynomial.constantCoeff P.val = 0 := (smul_eq_zero_iff_left hL_ne).mp hx
+    change polyDiffOp P.val (volumePoly squareSimplePolytopeType) = 0
     rw [hPC, hc0, map_zero, map_zero, LinearMap.zero_apply]
   rw [(hilbertFun_reducedPolytopeIdeal_eq_sub_of_injective squareSimplePolytopeType) _ hinj,
     hilbertFun_squareSimplePolytopeType_one, hilbertFun_squareSimplePolytopeType_zero]

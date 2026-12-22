@@ -119,12 +119,12 @@ private lemma homog_span_coeffs {σ : Type*} [Fintype σ] {A : Finset (ℙ K (Du
 
 private lemma sum_subtype_filter {ι M : Type*} [Fintype ι] [AddCommMonoid M]
     (p : ι → Prop) [DecidablePred p] (f : ι → M) :
-    ∑ i ∈ Finset.univ.filter p, f i = ∑ x : {i : ι // p i}, f x.1 :=
+    ∑ i ∈ Finset.univ.filter p, f i = ∑ x : {i : ι // p i}, f x.val :=
   Finset.sum_subtype (Finset.univ.filter p) (by simp) f
 
 private lemma sum_eq_sum_subtype {ι M : Type*} [Fintype ι] [AddCommMonoid M]
     (p : ι → Prop) [DecidablePred p] (f : ι → M) (h0 : ∀ i, ¬ p i → f i = 0) :
-    ∑ i, f i = ∑ x : {i : ι // p i}, f x.1 := by
+    ∑ i, f i = ∑ x : {i : ι // p i}, f x.val := by
   rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.filter p))
     (fun i _ hi ↦ h0 i fun h ↦ hi (Finset.mem_filter.mpr ⟨Finset.mem_univ i, h⟩)),
     sum_subtype_filter]
@@ -387,17 +387,17 @@ private lemma exists_pivot_of_isFreeCoord {n : ℕ}
       simp only [le_refl, ↓reduceIte] at h1
       change Fintype.card {i // deg'' i ≤ d} < Fintype.card {j // deg j ≤ d}
       omega
-    have hg0 : ∀ j : S, evalZeroAlgHom (θ j.1 (X 0)) = 0 := fun j ↦ by
+    have hg0 : ∀ j : S, evalZeroAlgHom (θ j.val (X 0)) = 0 := fun j ↦ by
       rw [hg_eq]
-      rcases lt_or_eq_of_le j.2 with h | h <;> simp [hg_zero, hall, h]
+      rcases lt_or_eq_of_le j.property with h | h <;> simp [hg_zero, hall, h]
     choose c hc_eq hc_zero _ using fun j : S ↦ homog_span_coeffs hφd hspan''
       (restrictDeriv_mem_logDerSubmodule hH0
-        (mem_logDerSubmodule_of_erase_of_evalZero_eq_zero (hθd j.1).1 (hg0 j)))
-      (isHomogeneousDeriv_restrictDeriv (hθd j.1).2)
+        (mem_logDerSubmodule_of_erase_of_evalZero_eq_zero (hθd j.val).1 (hg0 j)))
+      (isHomogeneousDeriv_restrictDeriv (hθd j.val).2)
     let K' := FractionRing (MvPolynomial (Fin n) K)
     let ι := algebraMap (MvPolynomial (Fin n) K) K'
     obtain ⟨x, hx, j₁, hj₁⟩ := Fintype.not_linearIndependent_iff.mp (show
-      ¬ LinearIndependent K' (fun (j : S) (i : T) ↦ ι (c j i.1)) from fun hli ↦ by
+      ¬ LinearIndependent K' (fun (j : S) (i : T) ↦ ι (c j i.val)) from fun hli ↦ by
         have hle := hli.fintype_card_le_finrank
         rw [Module.finrank_pi] at hle
         omega)
@@ -409,18 +409,18 @@ private lemma exists_pivot_of_isFreeCoord {n : ℕ}
         sum_eq_sum_subtype (fun j : Fin (n + 1) ↦ deg j ≤ d) _ fun j hj ↦ by simp [y, hj]]
       refine Fin.cases (Finset.sum_eq_zero fun j _ ↦ by simp [N, M, saitoMatrix_apply, hg0 j])
         (fun k ↦ ?_) r
-      calc ∑ j : S, N k.succ j.1 * y j.1
-          = ∑ j : S, x j * ∑ i : T, ι (c j i.1) * ι (φ i.1 (X k)) :=
+      calc ∑ j : S, N k.succ j.val * y j.val
+          = ∑ j : S, x j * ∑ i : T, ι (c j i.val) * ι (φ i.val (X k)) :=
             Finset.sum_congr rfl fun j _ ↦ by
-              simp only [y, j.2, ↓reduceDIte, N, M, Matrix.map_apply, saitoMatrix_apply]
+              simp only [y, j.property, ↓reduceDIte, N, M, Matrix.map_apply, saitoMatrix_apply]
               rw [mul_comm]
               congr 1
-              change ι (evalZeroAlgHom (θ j.1 (X k.succ))) = _
+              change ι (evalZeroAlgHom (θ j.val (X k.succ))) = _
               rw [← restrictDeriv_X, ← hc_eq j, deriv_sum_apply, map_sum,
                 sum_eq_sum_subtype (fun i : Fin n ↦ deg'' i ≤ d) _ fun i hi ↦ by
-                  have := j.2; simp [hc_zero j i (by omega)]]
+                  have := j.property; simp [hc_zero j i (by omega)]]
               exact Finset.sum_congr rfl fun _ _ ↦ by simp [map_mul]
-        _ = ∑ i : T, (∑ j : S, x j * ι (c j i.1)) * ι (φ i.1 (X k)) := by
+        _ = ∑ i : T, (∑ j : S, x j * ι (c j i.val)) * ι (φ i.val (X k)) := by
             simp_rw [Finset.mul_sum, ← mul_assoc]
             rw [Finset.sum_comm]
             exact Finset.sum_congr rfl fun _ _ ↦ (Finset.sum_mul ..).symm
@@ -435,7 +435,7 @@ private lemma exists_pivot_of_isFreeCoord {n : ℕ}
       obtain ⟨Ni, hNi⟩ := ((Matrix.isUnit_iff_isUnit_det N).mpr (Ne.isUnit hdet0)).exists_left_inv
       have h1 := congrArg Ni.mulVec hNy
       rw [Matrix.mulVec_mulVec, hNi, Matrix.one_mulVec, Matrix.mulVec_zero] at h1
-      simpa [y, j₁.2] using congrFun h1 j₁.1
+      simpa [y, j₁.property] using congrFun h1 j₁.val
     have h1 : Associated (evalZeroAlgHom.toRingHom (saitoMatrix θ).det)
         (evalZeroAlgHom (definingPoly B')) := hdet'.map evalZeroAlgHom.toRingHom.toMonoidHom
     rw [← ringHom_map_det_eq evalZeroAlgHom.toRingHom (saitoMatrix θ), hQ'_eq] at h1
@@ -524,7 +524,7 @@ section KrullPrimeAvoidance
 private noncomputable def evalFirstZero (K : Type*) [Field K] (n r : ℕ) :
     MvPolynomial (Fin n) K →+* MvPolynomial (Fin n) K :=
   (MvPolynomial.aeval fun i : Fin n ↦
-    if i.1 < r then (0 : MvPolynomial (Fin n) K) else X i).toRingHom
+    if i.val < r then (0 : MvPolynomial (Fin n) K) else X i).toRingHom
 
 private noncomputable def firstZeroPrime (K : Type*) [Field K] (n r : ℕ) :
     Ideal (MvPolynomial (Fin n) K) :=
@@ -538,7 +538,7 @@ private lemma firstZeroPrime_strictMono (K : Type*) [Field K] {n r : ℕ} (hr : 
     firstZeroPrime K n r < firstZeroPrime K n (r + 1) := by
   let stepHom : MvPolynomial (Fin n) K →+* MvPolynomial (Fin n) K :=
     (MvPolynomial.aeval fun i : Fin n ↦
-      if i.1 = r then (0 : MvPolynomial (Fin n) K) else X i).toRingHom
+      if i.val = r then (0 : MvPolynomial (Fin n) K) else X i).toRingHom
   have hcomp : stepHom.comp (evalFirstZero K n r) = evalFirstZero K n (r + 1) := by
     apply MvPolynomial.ringHom_ext
     · intro c
@@ -546,11 +546,11 @@ private lemma firstZeroPrime_strictMono (K : Type*) [Field K] {n r : ℕ} (hr : 
     · intro i
       simp only [RingHom.comp_apply, evalFirstZero, stepHom, AlgHom.toRingHom_eq_coe,
         RingHom.coe_coe, MvPolynomial.aeval_X]
-      by_cases hlt : i.1 < r
-      · simp [hlt, show i.1 < r + 1 by omega]
-      · by_cases heq : i.1 = r
+      by_cases hlt : i.val < r
+      · simp [hlt, show i.val < r + 1 by omega]
+      · by_cases heq : i.val = r
         · simp [heq]
-        · simp [hlt, heq, show ¬ i.1 < r + 1 by omega]
+        · simp [hlt, heq, show ¬ i.val < r + 1 by omega]
   have hle : firstZeroPrime K n r ≤ firstZeroPrime K n (r + 1) := fun f hf ↦ by
     change evalFirstZero K n (r + 1) f = 0
     rw [← hcomp, RingHom.comp_apply, show evalFirstZero K n r f = 0 from hf, map_zero]
@@ -605,14 +605,14 @@ private lemma firstZeroPrime_self_le_span_X (K : Type*) [Field K] (n : ℕ) :
     have hdecomp :
         f - C (f.coeff 0) = ∑ d ∈ f.support.erase 0, MvPolynomial.monomial d (f.coeff d) := by
       ext m
-      rw [MvPolynomial.coeff_sub, MvPolynomial.coeff_sum]
+      rw [AddMonoidAlgebra.coeff_sub, sub_apply, MvPolynomial.coeff_sum]
       simp only [MvPolynomial.coeff_monomial]
-      rw [Finset.sum_ite_eq' (f.support.erase 0) m]
+      rw [Finset.sum_ite_eq (f.support.erase 0) m]
       by_cases hm0 : m = 0
       · subst hm0
         simp
       · have hC0 : (C (f.coeff 0) : MvPolynomial (Fin n) K).coeff m = 0 := by
-          simp [MvPolynomial.coeff_C, Ne.symm hm0]
+          simp [MvPolynomial.coeff_C, hm0]
         by_cases hms : m ∈ f.support
         · rw [hC0, sub_zero]
           simp [Finset.mem_erase.mpr ⟨hm0, hms⟩]
@@ -630,7 +630,7 @@ private lemma firstZeroPrime_self_le_span_X (K : Type*) [Field K] (n : ℕ) :
       rw [MvPolynomial.X, MvPolynomial.monomial_mul_monomial, one_mul]
       congr 2
       ext j
-      rw [Finsupp.add_apply, Finsupp.tsub_apply]
+      rw [add_apply, Finsupp.tsub_apply]
       by_cases hj : j = i
       · subst hj
         have hpos : 1 ≤ d j := Nat.pos_of_ne_zero hi
@@ -748,14 +748,14 @@ private lemma exists_equiv_prod_restrict_erase_of_not_center_le {K V : Type*} [F
     { toFun := fun v ↦ (⟨v - (H.rep v / H.rep v₀) • v₀, by
         rw [mem_hyperplane_iff_rep, map_sub, map_smul, smul_eq_mul,
           div_mul_cancel₀ _ hrep0, sub_self]⟩, H.rep v / H.rep v₀)
-      invFun := fun p ↦ p.1.1 + p.2 • v₀
+      invFun := fun p ↦ p.1.val + p.2 • v₀
       map_add' := fun _ _ ↦ Prod.ext (Subtype.ext (by simp [add_div, add_smul]; abel))
         (by simp [add_div])
       map_smul' := fun _ _ ↦ Prod.ext (Subtype.ext (by simp [mul_div_assoc, mul_smul, smul_sub]))
         (by simp [mul_div_assoc])
       left_inv := fun _ ↦ by simp
       right_inv := fun p ↦
-        have hp : H.rep p.1.1 = 0 := mem_hyperplane_iff_rep.mp p.1.2
+        have hp : H.rep p.1.val = 0 := mem_hyperplane_iff_rep.mp p.1.property
         Prod.ext (Subtype.ext (by simp [hp, mul_div_cancel_right₀ _ hrep0]))
           (by simp [hp, mul_div_cancel_right₀ _ hrep0]) }
   have hhyp : ∀ {J : ℙ K (Dual K V)} (hJ : J ∈ A.erase H) (hne : J ≠ H),
@@ -766,7 +766,7 @@ private lemma exists_equiv_prod_restrict_erase_of_not_center_le {K V : Type*} [F
         hyperplane_restrictPoint, Submodule.mem_prod, Submodule.mem_top, and_true,
         Submodule.mem_comap, Submodule.coe_subtype]
       have hvJ := Submodule.smul_mem (hyperplane J) p.2 (center_le_hyperplane hJ hv₀c)
-      change p.1.1 + p.2 • v₀ ∈ hyperplane J ↔ p.1.1 ∈ hyperplane J
+      change p.1.val + p.2 • v₀ ∈ hyperplane J ↔ p.1.val ∈ hyperplane J
       exact ⟨fun h ↦ by simpa using (hyperplane J).sub_mem h hvJ,
         fun h ↦ (hyperplane J).add_mem h hvJ⟩
   refine ⟨e, ?_⟩
@@ -1043,8 +1043,8 @@ private lemma isFreeCoord_of_flatOrderIso_erase_step {K₁ K₂ : Type*} [Field 
       {B : Finset (ℙ K₂ (Dual K₂ (Fin m₂ → K₂)))}
       (φ : Flat A ≃o Flat B) (x : A),
       rank A = r → IsFreeCentral A →
-      IsFreeCentral (by classical exact A.erase x.1) →
-      IsFreeCentral (by classical exact B.erase (flatOrderIsoHyperplaneEquiv φ x).1) →
+      IsFreeCentral (by classical exact A.erase x.val) →
+      IsFreeCentral (by classical exact B.erase (flatOrderIsoHyperplaneEquiv φ x).val) →
       IsFreeCentral B := by
   intro r
   induction r using Nat.strong_induction_on with
@@ -1056,40 +1056,42 @@ private lemma isFreeCoord_of_flatOrderIso_erase_step {K₁ K₂ : Type*} [Field 
     by_cases hr2 : r ≤ 2
     · exact isFreeCentral_of_rank_le_two (hrB.le.trans hr2)
     push Not at hr2
-    have hmap_er : mapSubarrangement φ (A.erase x.1) = B.erase y.1 := by
-      rw [mapSubarrangement_erase φ x.2 A, mapSubarrangement_self]
-    by_cases hle : center (A.erase x.1) ≤ hyperplane x.1
+    have hmap_er : mapSubarrangement φ (A.erase x.val) = B.erase y.val := by
+      rw [mapSubarrangement_erase φ x.property A, mapSubarrangement_self]
+    by_cases hle : center (A.erase x.val) ≤ hyperplane x.val
     · set n : ℕ := r - 1
       have hr_eq : r = n + 1 := by omega
       have hn_ge2 : 2 ≤ n := by omega
-      have hleB : center (B.erase y.1) ≤ hyperplane y.1 := by
+      have hleB : center (B.erase y.val) ≤ hyperplane y.val := by
         rw [← hmap_er]
-        exact (center_mapSubarrangement_le_hyperplane_iff φ (Finset.erase_subset x.1 A) x.2).mpr hle
-      have hcentA : center (A.erase x.1) = center A := by
-        conv_rhs => rw [← Finset.insert_erase x.2, center_insert]
+        exact (center_mapSubarrangement_le_hyperplane_iff φ
+            (Finset.erase_subset x.val A) x.property).mpr hle
+      have hcentA : center (A.erase x.val) = center A := by
+        conv_rhs => rw [← Finset.insert_erase x.property, center_insert]
         exact (inf_eq_right.mpr hle).symm
-      have hcentB : center (B.erase y.1) = center B := by
-        conv_rhs => rw [← Finset.insert_erase y.2, center_insert]
+      have hcentB : center (B.erase y.val) = center B := by
+        conv_rhs => rw [← Finset.insert_erase y.property, center_insert]
         exact (inf_eq_right.mpr hleB).symm
       have hdim_essB : finrank K₂ ((Fin m₂ → K₂) ⧸ center B) = n + 1 := by
         rw [← rank_def, hrB, hr_eq]
-      let y_ess : ℙ K₂ (Dual K₂ ((Fin m₂ → K₂) ⧸ center B)) := essentializePoint B y.2
+      let y_ess : ℙ K₂ (Dual K₂ ((Fin m₂ → K₂) ⧸ center B)) := essentializePoint B y.property
       obtain ⟨e₂, he₂⟩ := exists_adaptedCoordEquiv hdim_essB y_ess
       let B₀ : Finset (ℙ K₂ (Dual K₂ (Fin (n + 1) → K₂))) := mapCentral e₂ (essentialize B)
       let H₀ : ℙ K₂ (Dual K₂ (Fin (n + 1) → K₂)) := projZeroHyperplane K₂ n
       have hH₀ : H₀ ∈ B₀ :=
-        (mem_mapCentral_iff_exists e₂).mpr ⟨y_ess, mem_essentialize_iff.mpr ⟨y.1, y.2, rfl⟩, he₂⟩
+        (mem_mapCentral_iff_exists e₂).mpr ⟨y_ess, mem_essentialize_iff.mpr ⟨y.val, y.property,
+            rfl⟩, he₂⟩
       let φ₀ : Flat A ≃o Flat B₀ :=
         φ.trans ((flatOrderIsoEssentialize B).trans (flatOrderIsoMapCentral e₂ (essentialize B)))
-      have hφ₀_x : (flatOrderIsoHyperplaneEquiv φ₀ x).1 = H₀ := by
+      have hφ₀_x : (flatOrderIsoHyperplaneEquiv φ₀ x).val = H₀ := by
         apply hyperplane_injective
         have h1 := congrArg Flat.subspace (flatOrderIsoHyperplaneEquiv_ofHyperplane φ₀ x)
         rw [Flat.subspace_ofHyperplane] at h1
-        have htot : φ₀ (Flat.ofHyperplane A x.2) = Flat.ofHyperplane B₀ hH₀ := by
+        have htot : φ₀ (Flat.ofHyperplane A x.property) = Flat.ofHyperplane B₀ hH₀ := by
           dsimp only [φ₀]
           rw [OrderIso.trans_apply, OrderIso.trans_apply,
             flatOrderIsoHyperplaneEquiv_ofHyperplane φ x,
-            flatOrderIsoEssentialize_ofHyperplane B y.2,
+            flatOrderIsoEssentialize_ofHyperplane B y.property,
             flatOrderIsoMapCentral_ofHyperplane e₂ (essentialize B)]
           apply Flat.ext
           rw [Flat.subspace_ofHyperplane, Flat.subspace_ofHyperplane, he₂]
@@ -1101,20 +1103,20 @@ private lemma isFreeCoord_of_flatOrderIso_erase_step {K₁ K₂ : Type*} [Field 
           Submodule.map_bot]
       set B₀' := B₀.erase H₀
       set B₀'' := restrictCoordZero K₂ B₀
-      let φ₀' : Flat (A.erase x.1) ≃o Flat B₀' :=
-        (flatOrderIsoSubarrangement φ₀ (Finset.erase_subset x.1 A)).trans
-          (by rw [mapSubarrangement_erase φ₀ x.2 A, mapSubarrangement_self, hφ₀_x])
+      let φ₀' : Flat (A.erase x.val) ≃o Flat B₀' :=
+        (flatOrderIsoSubarrangement φ₀ (Finset.erase_subset x.val A)).trans
+          (by rw [mapSubarrangement_erase φ₀ x.property A, mapSubarrangement_self, hφ₀_x])
       have hFB₀'_cent : IsFreeCentral B₀' := by
-        let qeq : ((Fin m₂ → K₂) ⧸ center (B.erase y.1)) ≃ₗ[K₂] ((Fin m₂ → K₂) ⧸ center B) :=
+        let qeq : ((Fin m₂ → K₂) ⧸ center (B.erase y.val)) ≃ₗ[K₂] ((Fin m₂ → K₂) ⧸ center B) :=
           Submodule.quotEquivOfEq _ _ hcentB
-        let e_er : ((Fin m₂ → K₂) ⧸ center (B.erase y.1)) ≃ₗ[K₂] (Fin (n + 1) → K₂) :=
+        let e_er : ((Fin m₂ → K₂) ⧸ center (B.erase y.val)) ≃ₗ[K₂] (Fin (n + 1) → K₂) :=
           qeq.trans e₂
         have hqeq_mk : ∀ v : Fin m₂ → K₂,
-            qeq ((center (B.erase y.1)).mkQ v) = (center B).mkQ v := fun v ↦
-          Submodule.quotEquivOfEq_mk (center (B.erase y.1)) (center B) hcentB v
-        have hpt_er : ∀ {J : ℙ K₂ (Dual K₂ (Fin m₂ → K₂))} (hJB' : J ∈ B.erase y.1)
+            qeq ((center (B.erase y.val)).mkQ v) = (center B).mkQ v := fun v ↦
+          Submodule.quotEquivOfEq_mk (center (B.erase y.val)) (center B) hcentB v
+        have hpt_er : ∀ {J : ℙ K₂ (Dual K₂ (Fin m₂ → K₂))} (hJB' : J ∈ B.erase y.val)
             (hJB : J ∈ B),
-            mapDual e_er (essentializePoint (B.erase y.1) hJB') =
+            mapDual e_er (essentializePoint (B.erase y.val) hJB') =
               mapDual e₂ (essentializePoint B hJB) := fun {J} hJB' hJB ↦ by
           apply hyperplane_injective
           rw [SetLike.ext_iff]
@@ -1131,11 +1133,11 @@ private lemma isFreeCoord_of_flatOrderIso_erase_step {K₁ K₂ : Type*} [Field 
           · rintro ⟨q, hq, rfl⟩
             rw [hyperplane_essentializePoint, Submodule.mem_map] at hq
             obtain ⟨v, hv, rfl⟩ := hq
-            refine ⟨(center (B.erase y.1)).mkQ v, ?_, ?_⟩
+            refine ⟨(center (B.erase y.val)).mkQ v, ?_, ?_⟩
             · rw [hyperplane_essentializePoint, Submodule.mem_map]
               exact ⟨v, hv, rfl⟩
             · exact congrArg e₂ (hqeq_mk v)
-        have hmap_ess_er : mapCentral e_er (essentialize (B.erase y.1)) = B₀' := by
+        have hmap_ess_er : mapCentral e_er (essentialize (B.erase y.val)) = B₀' := by
           ext J'
           rw [mem_mapCentral_iff_exists, Finset.mem_erase]
           constructor
@@ -1155,15 +1157,15 @@ private lemma isFreeCoord_of_flatOrderIso_erase_step {K₁ K₂ : Type*} [Field 
               have hmk : (center B).mkQ v ∈ hyperplane y_ess := by
                 rw [← h1, hyperplane_essentializePoint, Submodule.mem_map]
                 exact ⟨v, hv, rfl⟩
-              rw [show y_ess = essentializePoint B y.2 from rfl,
+              rw [show y_ess = essentializePoint B y.property from rfl,
                 hyperplane_essentializePoint, Submodule.mem_map] at hmk
               obtain ⟨u, hu, huv⟩ := hmk
               have hdiff : v - u ∈ center B := by
                 rw [← Submodule.ker_mkQ (center B), LinearMap.mem_ker, map_sub, huv, sub_self]
-              simpa using (hyperplane y.1).add_mem (center_le_hyperplane y.2 hdiff) hu
+              simpa using (hyperplane y.val).add_mem (center_le_hyperplane y.property hdiff) hu
             · intro hv
               have hmk : (center B).mkQ v ∈ hyperplane (essentializePoint B hJB) := by
-                rw [h1, show y_ess = essentializePoint B y.2 from rfl,
+                rw [h1, show y_ess = essentializePoint B y.property from rfl,
                   hyperplane_essentializePoint, Submodule.mem_map]
                 exact ⟨v, hv, rfl⟩
               rw [hyperplane_essentializePoint, Submodule.mem_map] at hmk
@@ -1174,9 +1176,9 @@ private lemma isFreeCoord_of_flatOrderIso_erase_step {K₁ K₂ : Type*} [Field 
           · rintro ⟨hne0, hJ'B₀⟩
             obtain ⟨L, hL, rfl⟩ := (mem_mapCentral_iff_exists e₂).mp hJ'B₀
             obtain ⟨J, hJB, rfl⟩ := mem_essentialize_iff.mp hL
-            have hJy : J ≠ y.1 := fun hEq ↦ hne0 (by subst hEq; exact he₂)
-            have hJB' : J ∈ B.erase y.1 := Finset.mem_erase.mpr ⟨hJy, hJB⟩
-            exact ⟨essentializePoint (B.erase y.1) hJB',
+            have hJy : J ≠ y.val := fun hEq ↦ hne0 (by subst hEq; exact he₂)
+            have hJB' : J ∈ B.erase y.val := Finset.mem_erase.mpr ⟨hJy, hJB⟩
+            exact ⟨essentializePoint (B.erase y.val) hJB',
               mem_essentialize_iff.mpr ⟨J, hJB', rfl⟩, hpt_er hJB' hJB⟩
         rw [← hmap_ess_er, isFreeCentral_mapCentral_iff, isFreeCentral_essentialize_iff]
         exact hFB'
@@ -1189,50 +1191,51 @@ private lemma isFreeCoord_of_flatOrderIso_erase_step {K₁ K₂ : Type*} [Field 
         rw [hrk', Module.finrank_fin_fun] at hsum
         exact Submodule.finrank_eq_zero.mp (by omega)
       set e := B₀'.card - B₀''.card
-      obtain ⟨hFA'', dA, _, hdA2⟩ := exists_exponents_add_of_isFreeCentral_of_erase x.2 hFA hFA'
+      obtain ⟨hFA'', dA, _, hdA2⟩ :=
+          exists_exponents_add_of_isFreeCentral_of_erase x.property hFA hFA'
       have hdA_eq : dA = e := by
         have hs1 := hFA'.sum_exponents
         have hs2 := hFA''.sum_exponents
         rw [hdA2, Multiset.sum_add, Multiset.sum_singleton, hs2] at hs1
-        have hc1 : (A.erase x.1).card = B₀'.card := flatOrderIso_card_eq φ₀'
-        have hc2 : (restrictCentral A x.1).card = B₀''.card := by
+        have hc1 : (A.erase x.val).card = B₀'.card := flatOrderIso_card_eq φ₀'
+        have hc2 : (restrictCentral A x.val).card = B₀''.card := by
           have hcR := card_restrictCentral_eq_of_flatOrderIso φ₀ x
           rw [hφ₀_x] at hcR
           rw [hcR, show B₀'' = restrictCoordZero K₂ B₀ from rfl, restrictCoordZero_def,
             card_mapCentral]
         omega
       have hexp_B₀' : coordExponents B₀' =
-          exponents (essentialize (restrictCentral A x.1)) + {e} := by
-        have hEssEq : exponents (essentialize (A.erase x.1)) = exponents (essentialize B₀') :=
+          exponents (essentialize (restrictCentral A x.val)) + {e} := by
+        have hEssEq : exponents (essentialize (A.erase x.val)) = exponents (essentialize B₀') :=
           exponents_essentialize_eq_of_flatOrderIso_of_isFreeCentral φ₀' hFA' hFB₀'_cent
         have hfc0 : finrank K₂ ↥(center B₀') = 0 :=
           Submodule.finrank_eq_zero.mpr ((isEssentialCentral_def B₀').mp hEssB₀')
         have hB₀'_ess : exponents B₀' = exponents (essentialize B₀') := by
           rw [exponents_eq_replicate_zero_add_essentialize hFB₀'_cent, hfc0,
             Multiset.replicate_zero, zero_add]
-        have hA'_ess : exponents (essentialize (A.erase x.1)) =
-            exponents (essentialize (restrictCentral A x.1)) + {dA} := by
+        have hA'_ess : exponents (essentialize (A.erase x.val)) =
+            exponents (essentialize (restrictCentral A x.val)) + {dA} := by
           have h1 := exponents_eq_replicate_zero_add_essentialize hFA'
           have h2 := exponents_eq_replicate_zero_add_essentialize hFA''
-          have hfc1 : finrank K₁ (center (A.erase x.1)) = finrank K₁ (center A) := by rw [hcentA]
-          have hfc2 : finrank K₁ (center (restrictCentral A x.1)) = finrank K₁ (center A) := by
-            have ha := rank_add_finrank_center (restrictCentral A x.1)
+          have hfc1 : finrank K₁ (center (A.erase x.val)) = finrank K₁ (center A) := by rw [hcentA]
+          have hfc2 : finrank K₁ (center (restrictCentral A x.val)) = finrank K₁ (center A) := by
+            have ha := rank_add_finrank_center (restrictCentral A x.val)
             have hb := rank_add_finrank_center A
-            have hc := rank_restrictCentral x.2
-            have hd := Submodule.finrank_quotient_add_finrank (hyperplane x.1)
-            rw [finrank_quotient_hyperplane x.1] at hd
+            have hc := rank_restrictCentral x.property
+            have hd := Submodule.finrank_quotient_add_finrank (hyperplane x.val)
+            rw [finrank_quotient_hyperplane x.val] at hd
             omega
           rw [hdA2, h2, hfc1, hfc2, add_assoc] at h1
           exact add_left_cancel h1.symm
         rw [← exponents_coord B₀', hB₀'_ess, ← hEssEq, hA'_ess, hdA_eq]
-      have h1_mem_res : 1 ∈ exponents (essentialize (restrictCentral A x.1)) := by
-        have hFreeRes : IsFreeCentral (essentialize (restrictCentral A x.1)) :=
+      have h1_mem_res : 1 ∈ exponents (essentialize (restrictCentral A x.val)) := by
+        have hFreeRes : IsFreeCentral (essentialize (restrictCentral A x.val)) :=
           (isFreeCentral_essentialize_iff _).mpr hFA''
         refine hFreeRes.one_mem_exponents_of_nonempty
-          (Finset.nonempty_iff_ne_empty.mpr fun hem ↦ ?_)
-        have hrkR := rank_restrictCentral x.2
-        have hrkEss : rank (essentialize (restrictCentral A x.1)) =
-            rank (restrictCentral A x.1) :=
+          (Finset.ne_empty_iff_nonempty.mp fun hem ↦ ?_)
+        have hrkR := rank_restrictCentral x.property
+        have hrkEss : rank (essentialize (restrictCentral A x.val)) =
+            rank (restrictCentral A x.val) :=
           (flatOrderIso_arrangement_rank_eq (flatOrderIsoEssentialize _)).symm
         rw [hem, rank_empty] at hrkEss
         omega
@@ -1240,7 +1243,7 @@ private lemma isFreeCoord_of_flatOrderIso_erase_step {K₁ K₂ : Type*} [Field 
         exists_saito_with_eulerDeriv hEssB₀' hFB₀'
       have hj₁_ex : ∃ j₁ : Fin (n + 1), j₁ ≠ k₀ ∧ deg j₁ = e := by
         have hmap_exp : Finset.univ.val.map deg =
-            exponents (essentialize (restrictCentral A x.1)) + {e} := by
+            exponents (essentialize (restrictCentral A x.val)) + {e} := by
           rw [← coordExponents_eq_of_saito hθd hdet, hexp_B₀']
         by_cases he1 : e = 1
         · rw [he1] at hmap_exp ⊢
@@ -1293,9 +1296,9 @@ private lemma isFreeCoord_of_flatOrderIso_erase_step {K₁ K₂ : Type*} [Field 
       have hrkX_lt : X.rank < r := by
         rw [← hrA, ← Flat.rank_top A]
         exact Flat.rank_lt_of_lt hXlt
-      have hx_loc : x.1 ∈ localize A X.subspace := by
+      have hx_loc : x.val ∈ localize A X.subspace := by
         rw [mem_localize_iff]
-        refine ⟨x.2, (Flat.ofHyperplane_le_iff x.2).mp ?_⟩
+        refine ⟨x.property, (Flat.ofHyperplane_le_iff x.property).mp ?_⟩
         rw [← φ₀.le_iff_le, flatOrderIsoHyperplaneEquiv_ofHyperplane φ₀ x]
         have hEqpt : flatOrderIsoHyperplaneEquiv φ₀ x = ⟨H₀, hH₀⟩ := Subtype.ext hφ₀_x
         rw [hEqpt, OrderIso.apply_symm_apply, Flat.ofHyperplane_le_iff hH₀]
@@ -1307,15 +1310,17 @@ private lemma isFreeCoord_of_flatOrderIso_erase_step {K₁ K₂ : Type*} [Field 
         constructor
         · rintro ⟨J, hJA, hJloc, rfl⟩
           have hleX := (Flat.ofHyperplane_le_iff hJA).mpr (mem_localize_iff.mp hJloc).2
-          have hleY : Flat.ofHyperplane B₀ (flatOrderIsoHyperplaneEquiv φ₀ ⟨J, hJA⟩).2 ≤ Y := by
+          have hleY : Flat.ofHyperplane B₀ (flatOrderIsoHyperplaneEquiv φ₀ ⟨J, hJA⟩).property ≤
+              Y := by
             rw [← flatOrderIsoHyperplaneEquiv_ofHyperplane φ₀ ⟨J, hJA⟩,
               show Y = φ₀ X from (φ₀.apply_symm_apply Y).symm]
             exact φ₀.le_iff_le.mpr hleX
-          exact ⟨(flatOrderIsoHyperplaneEquiv φ₀ ⟨J, hJA⟩).2,
+          exact ⟨(flatOrderIsoHyperplaneEquiv φ₀ ⟨J, hJA⟩).property,
             (Flat.ofHyperplane_le_iff _).mp hleY⟩
         · rintro ⟨hJ'B₀, hleY⟩
           let z := (flatOrderIsoHyperplaneEquiv φ₀).symm ⟨J', hJ'B₀⟩
-          refine ⟨z.1, z.2, mem_localize_iff.mpr ⟨z.2, (Flat.ofHyperplane_le_iff z.2).mp ?_⟩,
+          refine ⟨z.val, z.property, mem_localize_iff.mpr ⟨z.property,
+              (Flat.ofHyperplane_le_iff z.property).mp ?_⟩,
             congrArg Subtype.val ((flatOrderIsoHyperplaneEquiv φ₀).apply_symm_apply _)⟩
           rw [← φ₀.le_iff_le, flatOrderIsoHyperplaneEquiv_ofHyperplane φ₀ z,
             (flatOrderIsoHyperplaneEquiv φ₀).apply_symm_apply, OrderIso.apply_symm_apply]
@@ -1323,13 +1328,13 @@ private lemma isFreeCoord_of_flatOrderIso_erase_step {K₁ K₂ : Type*} [Field 
       let φ_loc : Flat (localize A X.subspace) ≃o Flat B_P :=
         (flatOrderIsoSubarrangement φ₀ (localize_subset A X.subspace)).trans
           (hmap_locX ▸ OrderIso.refl _)
-      let x_loc : ↥(localize A X.subspace) := ⟨x.1, hx_loc⟩
-      have hφ_loc_x : (flatOrderIsoHyperplaneEquiv φ_loc x_loc).1 = H₀ := by
+      let x_loc : ↥(localize A X.subspace) := ⟨x.val, hx_loc⟩
+      have hφ_loc_x : (flatOrderIsoHyperplaneEquiv φ_loc x_loc).val = H₀ := by
         apply hyperplane_injective
         have h1 := congrArg Flat.subspace (flatOrderIsoHyperplaneEquiv_ofHyperplane φ_loc x_loc)
         rw [Flat.subspace_ofHyperplane] at h1
         have hsub_eq : (φ_loc (Flat.ofHyperplane (localize A X.subspace) hx_loc)).subspace =
-            (φ₀ (Flat.ofHyperplane A x.2)).subspace := by
+            (φ₀ (Flat.ofHyperplane A x.property)).subspace := by
           have hcast : ∀ {S₁ S₂ : Finset (ℙ K₂ (Dual K₂ (Fin (n + 1) → K₂)))} (h : S₁ = S₂)
               (Z : Flat S₁), ((h ▸ OrderIso.refl (Flat S₁) : Flat S₁ ≃o Flat S₂) Z).subspace =
               Z.subspace := by
@@ -1345,12 +1350,12 @@ private lemma isFreeCoord_of_flatOrderIso_erase_step {K₁ K₂ : Type*} [Field 
         exact h1.symm
       have hFA_loc : IsFreeCentral (localize A X.subspace) :=
         hFA.localize_of_arbitrary X.subspace
-      have hFA'_loc : IsFreeCentral ((localize A X.subspace).erase x_loc.1) := by
-        have her : (localize A X.subspace).erase x.1 = localize (A.erase x.1) X.subspace := by
+      have hFA'_loc : IsFreeCentral ((localize A X.subspace).erase x_loc.val) := by
+        have her : (localize A X.subspace).erase x.val = localize (A.erase x.val) X.subspace := by
           ext J; simp only [Finset.mem_erase, mem_localize_iff]; tauto
         rw [her]
         exact hFA'.localize_of_arbitrary X.subspace
-      have hFB'_loc : IsFreeCentral (B_P.erase (flatOrderIsoHyperplaneEquiv φ_loc x_loc).1) := by
+      have hFB'_loc : IsFreeCentral (B_P.erase (flatOrderIsoHyperplaneEquiv φ_loc x_loc).val) := by
         rw [hφ_loc_x]
         have her : B_P.erase H₀ = localize B₀' Y.subspace := by
           rw [← hlocY]
@@ -1365,20 +1370,20 @@ private lemma isFreeCoord_of_flatOrderIso_erase_step {K₁ K₂ : Type*} [Field 
         exact hFB'_loc
       exact false_of_primeFlat_isFreeCoord (fun j ↦ (hθd j).1) hdet hq_ne hQ'_eq hp_prime
         hBP_mem hg hH₀_BP hFBP hFBP'
-    · have hnotB : ¬ center (B.erase y.1) ≤ hyperplane y.1 := by
+    · have hnotB : ¬ center (B.erase y.val) ≤ hyperplane y.val := by
         rw [← hmap_er]
         exact mt (center_mapSubarrangement_le_hyperplane_iff φ
-          (Finset.erase_subset x.1 A) x.2).mp hle
+          (Finset.erase_subset x.val A) x.property).mp hle
       obtain ⟨e_sp, he_sp⟩ := exists_equiv_prod_restrict_erase_of_not_center_le hnotB
-      have hFB'' : IsFreeCentral (restrictCentral B y.1) :=
+      have hFB'' : IsFreeCentral (restrictCentral B y.val) :=
         isFreeCentral_of_prodCentral_empty (V₂ := K₂)
-          (he_sp ▸ (isFreeCentral_mapCentral_iff e_sp (B.erase y.1)).mpr hFB')
-      have hExpB' : exponents (B.erase y.1) = exponents (restrictCentral B y.1) + {0} := by
-        rw [← exponents_mapCentral e_sp (B.erase y.1), he_sp,
+          (he_sp ▸ (isFreeCentral_mapCentral_iff e_sp (B.erase y.val)).mpr hFB')
+      have hExpB' : exponents (B.erase y.val) = exponents (restrictCentral B y.val) + {0} := by
+        rw [← exponents_mapCentral e_sp (B.erase y.val), he_sp,
           exponents_prodCentral hFB'' (isFreeCentral_empty (V := K₂)), exponents_empty,
           Module.finrank_self]
         rfl
-      exact isFreeCentral_of_erase_of_restrict y.2 hFB' hFB'' hExpB' rfl
+      exact isFreeCentral_of_erase_of_restrict y.property hFB' hFB'' hExpB' rfl
 
 end AbeStep
 
@@ -1395,8 +1400,8 @@ theorem isFreeCentral_of_flatOrderIso_of_isFreeCentral_erase
     [DecidableEq (ℙ K₁ (Dual K₁ V₁))] [DecidableEq (ℙ K₂ (Dual K₂ V₂))]
     {A : Finset (ℙ K₁ (Dual K₁ V₁))} {B : Finset (ℙ K₂ (Dual K₂ V₂))}
     (φ : Flat A ≃o Flat B) (x : A)
-    (hFA : IsFreeCentral A) (hFA' : IsFreeCentral (A.erase x.1))
-    (hFB' : IsFreeCentral (B.erase (flatOrderIsoHyperplaneEquiv φ x).1)) :
+    (hFA : IsFreeCentral A) (hFA' : IsFreeCentral (A.erase x.val))
+    (hFB' : IsFreeCentral (B.erase (flatOrderIsoHyperplaneEquiv φ x).val)) :
     IsFreeCentral B := by
   classical
   let e₁ := (Module.finBasis K₁ V₁).equivFun
@@ -1405,36 +1410,36 @@ theorem isFreeCentral_of_flatOrderIso_of_isFreeCentral_erase
   let B₀ := mapCentral e₂ B
   let ψ : Flat A₀ ≃o Flat B₀ :=
     (flatOrderIsoMapCentral e₁ A).symm.trans (φ.trans (flatOrderIsoMapCentral e₂ B))
-  let x₀ : A₀ := ⟨mapDual e₁ x.1, (mem_mapCentral_iff_exists e₁).mpr ⟨x.1, x.2, rfl⟩⟩
-  have hψ_x₀ : (flatOrderIsoHyperplaneEquiv ψ x₀).1 =
-      mapDual e₂ (flatOrderIsoHyperplaneEquiv φ x).1 := by
+  let x₀ : A₀ := ⟨mapDual e₁ x.val, (mem_mapCentral_iff_exists e₁).mpr ⟨x.val, x.property, rfl⟩⟩
+  have hψ_x₀ : (flatOrderIsoHyperplaneEquiv ψ x₀).val =
+      mapDual e₂ (flatOrderIsoHyperplaneEquiv φ x).val := by
     apply hyperplane_injective
     have h1 := congrArg Flat.subspace (flatOrderIsoHyperplaneEquiv_ofHyperplane ψ x₀)
     rw [Flat.subspace_ofHyperplane] at h1
-    have hs1 : (flatOrderIsoMapCentral e₁ A).symm (Flat.ofHyperplane A₀ x₀.2) =
-        Flat.ofHyperplane A x.2 := by
+    have hs1 : (flatOrderIsoMapCentral e₁ A).symm (Flat.ofHyperplane A₀ x₀.property) =
+        Flat.ofHyperplane A x.property := by
       apply (flatOrderIsoMapCentral e₁ A).injective
-      rw [OrderIso.apply_symm_apply, flatOrderIsoMapCentral_ofHyperplane e₁ A x.2]
-    have htot : ψ (Flat.ofHyperplane A₀ x₀.2) =
+      rw [OrderIso.apply_symm_apply, flatOrderIsoMapCentral_ofHyperplane e₁ A x.property]
+    have htot : ψ (Flat.ofHyperplane A₀ x₀.property) =
         Flat.ofHyperplane B₀
           ((mem_mapCentral_iff_exists e₂).mpr
-            ⟨_, (flatOrderIsoHyperplaneEquiv φ x).2, rfl⟩) := by
+            ⟨_, (flatOrderIsoHyperplaneEquiv φ x).property, rfl⟩) := by
       dsimp only [ψ]
       rw [OrderIso.trans_apply, OrderIso.trans_apply, hs1,
         flatOrderIsoHyperplaneEquiv_ofHyperplane φ x,
-        flatOrderIsoMapCentral_ofHyperplane e₂ B (flatOrderIsoHyperplaneEquiv φ x).2]
+        flatOrderIsoMapCentral_ofHyperplane e₂ B (flatOrderIsoHyperplaneEquiv φ x).property]
     rw [htot, Flat.subspace_ofHyperplane] at h1
     exact h1.symm
   have hFA₀ : IsFreeCentral A₀ := (isFreeCentral_mapCentral_iff e₁ A).mpr hFA
-  have hFA₀' : IsFreeCentral (A₀.erase x₀.1) := by
-    have her : A₀.erase x₀.1 = mapCentral e₁ (A.erase x.1) := by
-      simpa [A₀, x₀] using (mapCentral_erase e₁ A x.1).symm
+  have hFA₀' : IsFreeCentral (A₀.erase x₀.val) := by
+    have her : A₀.erase x₀.val = mapCentral e₁ (A.erase x.val) := by
+      simpa [A₀, x₀] using (mapCentral_erase e₁ A x.val).symm
     rw [her, isFreeCentral_mapCentral_iff]
     exact hFA'
-  have hFB₀' : IsFreeCentral (B₀.erase (flatOrderIsoHyperplaneEquiv ψ x₀).1) := by
-    have her : B₀.erase (mapDual e₂ (flatOrderIsoHyperplaneEquiv φ x).1) =
-        mapCentral e₂ (B.erase (flatOrderIsoHyperplaneEquiv φ x).1) := by
-      simpa [B₀] using (mapCentral_erase e₂ B (flatOrderIsoHyperplaneEquiv φ x).1).symm
+  have hFB₀' : IsFreeCentral (B₀.erase (flatOrderIsoHyperplaneEquiv ψ x₀).val) := by
+    have her : B₀.erase (mapDual e₂ (flatOrderIsoHyperplaneEquiv φ x).val) =
+        mapCentral e₂ (B.erase (flatOrderIsoHyperplaneEquiv φ x).val) := by
+      simpa [B₀] using (mapCentral_erase e₂ B (flatOrderIsoHyperplaneEquiv φ x).val).symm
     rw [hψ_x₀, her, isFreeCentral_mapCentral_iff]
     exact hFB'
   exact (isFreeCentral_mapCentral_iff e₂ B).mp

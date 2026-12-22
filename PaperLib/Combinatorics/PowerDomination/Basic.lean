@@ -48,6 +48,12 @@ building directly on `SimpleGraph.setClosedNeighborSet` and the zero forcing pro
   `SimpleGraph.powerForces_pathGraph_five_three_two`,
   `SimpleGraph.isPowerForcingChain_pathGraph_four`, `SimpleGraph.powerDomNumber_pathGraph_three`,
   `SimpleGraph.powerDomCount_pathGraph_three_one`.
+
+## References
+
+* Sviatlana Kniahnitskaya, Michele Ortiz, Olivia Ramirez, Katharine Shultis, Hays Whitlatch,
+  *Counting Power Domination Sets in Complete m-ary Trees*, arXiv:2201.09111 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -520,12 +526,12 @@ lemma Iso.powerDomNumber_eq {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g 
 @[simps!]
 def Iso.powerDominatingFinsetsEquiv [Fintype V] [Fintype W] {G : SimpleGraph V}
     {H : SimpleGraph W} (e : G ≃g H) : G.powerDominatingFinsets ≃ H.powerDominatingFinsets where
-  toFun S := ⟨S.1.map e.toEquiv.toEmbedding, by
-    simpa [Finset.coe_map] using (e.isPowerDominatingSet_image_iff (S.1 : Set V)).mpr
-      ((G.mem_powerDominatingFinsets S.1).mp S.2)⟩
-  invFun T := ⟨T.1.map e.symm.toEquiv.toEmbedding, by
-    simpa [Finset.coe_map] using (e.symm.isPowerDominatingSet_image_iff (T.1 : Set W)).mpr
-      ((H.mem_powerDominatingFinsets T.1).mp T.2)⟩
+  toFun S := ⟨S.val.map e.toEquiv.toEmbedding, by
+    simpa [Finset.coe_map] using (e.isPowerDominatingSet_image_iff (S.val : Set V)).mpr
+      ((G.mem_powerDominatingFinsets S.val).mp S.property)⟩
+  invFun T := ⟨T.val.map e.symm.toEquiv.toEmbedding, by
+    simpa [Finset.coe_map] using (e.symm.isPowerDominatingSet_image_iff (T.val : Set W)).mpr
+      ((H.mem_powerDominatingFinsets T.val).mp T.property)⟩
   left_inv S := Subtype.ext <| by dsimp only; rw [Finset.map_map]; ext x; simp
   right_inv T := Subtype.ext <| by dsimp only; rw [Finset.map_map]; ext y; simp
 
@@ -534,13 +540,13 @@ def Iso.powerDominatingFinsetsEquiv [Fintype V] [Fintype W] {G : SimpleGraph V}
 def Iso.powerDominatingSetsOfCardEquiv [Fintype V] [Fintype W] {G : SimpleGraph V}
     {H : SimpleGraph W} (e : G ≃g H) (k : ℕ) :
     G.powerDominatingSetsOfCard k ≃ H.powerDominatingSetsOfCard k where
-  toFun S := ⟨S.1.map e.toEquiv.toEmbedding, by
-    have hS := (G.mem_powerDominatingSetsOfCard k S.1).mp S.2
-    simpa [Finset.coe_map, hS.2] using (e.isPowerDominatingSet_image_iff (S.1 : Set V)).mpr hS.1⟩
-  invFun T := ⟨T.1.map e.symm.toEquiv.toEmbedding, by
-    have hT := (H.mem_powerDominatingSetsOfCard k T.1).mp T.2
+  toFun S := ⟨S.val.map e.toEquiv.toEmbedding, by
+    have hS := (G.mem_powerDominatingSetsOfCard k S.val).mp S.property
+    simpa [Finset.coe_map, hS.2] using (e.isPowerDominatingSet_image_iff (S.val : Set V)).mpr hS.1⟩
+  invFun T := ⟨T.val.map e.symm.toEquiv.toEmbedding, by
+    have hT := (H.mem_powerDominatingSetsOfCard k T.val).mp T.property
     simpa [Finset.coe_map, hT.2] using
-      (e.symm.isPowerDominatingSet_image_iff (T.1 : Set W)).mpr hT.1⟩
+      (e.symm.isPowerDominatingSet_image_iff (T.val : Set W)).mpr hT.1⟩
   left_inv S := Subtype.ext <| by dsimp only; rw [Finset.map_map]; ext x; simp
   right_inv T := Subtype.ext <| by dsimp only; rw [Finset.map_map]; ext y; simp
 
@@ -777,8 +783,8 @@ private def pathGraphRevIso (n : ℕ) : pathGraph n ≃g pathGraph n where
   toEquiv := Fin.revPerm
   map_rel_iff' {u v} := by
     simp only [Fin.revPerm_apply, pathGraph_adj, Fin.val_rev]
-    have hu : u.1 < n := u.2
-    have hv : v.1 < n := v.2
+    have hu : u.val < n := u.isLt
+    have hv : v.val < n := v.isLt
     omega
 
 private lemma mem_setClosedNeighborSet_pathGraph_three_zero (x : Fin 3) :

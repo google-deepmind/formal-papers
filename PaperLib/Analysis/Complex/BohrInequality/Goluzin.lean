@@ -7,6 +7,8 @@ module
 
 public import PaperLib.Analysis.Complex.BohrInequality.Basic
 
+import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Complex.Conformal.Moebius
 
@@ -33,6 +35,12 @@ subdisk area inequality on $0 \le r \le 1 / \sqrt{2}$, together with equality on
 * `Complex.tsum_mul_norm_taylorCoeffAtZero_sq_bohrExtremal`,
   `Complex.exists_isUnitDiscSelfMap_discSubdiskArea_div_pi_gt`: exact evaluation on
   `Complex.bohrExtremal` and sharpness of the $1 / \sqrt{2}$ threshold via $z \mapsto z^2$.
+
+## References
+
+* Molla Basir Ahamed, Sujoy Majumder, Nabadwip Sarkar, Ming-Sheng Liu, *Multidimensional
+  analogues of the improved Bohr's inequality*, arXiv:2512.06419 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -123,7 +131,7 @@ private lemma intervalIntegral_holomorphic_circle_eq_zero {F : ℂ → ℂ}
     have hterm : ∀ θ : ℝ, a n * ((ρ : ℂ) * Complex.exp ((θ : ℂ) * Complex.I)) ^ n =
         (a n * (ρ : ℂ) ^ n) *
           Complex.exp (((n : ℤ) : ℂ) * ((θ : ℂ) * Complex.I)) := fun θ ↦ by
-      rw [mul_pow, ← Complex.exp_nat_mul]; push_cast; ring
+      rw [mul_pow, ← exp_natCast_mul]; push_cast; ring
     simp_rw [hterm, intervalIntegral.integral_const_mul, intervalIntegral_exp_int_mul_I]
     rcases eq_or_ne n 0 with rfl | hn
     · simp [ha0]
@@ -156,8 +164,8 @@ private lemma intervalIntegral_norm_sq_partialSum (a : ℕ → ℂ) (r : ℝ) (N
         (r : ℂ) * Complex.exp (-((θ : ℂ) * Complex.I)) := by
       rw [map_mul, Complex.conj_ofReal, ← Complex.exp_conj, map_mul, Complex.conj_ofReal,
         Complex.conj_I, mul_neg]
-    rw [map_mul, map_pow, hconj_cm, mul_pow, mul_pow, ← Complex.exp_nat_mul,
-      ← Complex.exp_nat_mul]
+    rw [map_mul, map_pow, hconj_cm, mul_pow, mul_pow, ← exp_natCast_mul,
+      ← exp_natCast_mul]
     have hexp : Complex.exp ((n : ℂ) * ((θ : ℂ) * Complex.I)) *
         Complex.exp ((m : ℂ) * -((θ : ℂ) * Complex.I)) =
         Complex.exp ((((n : ℤ) - (m : ℤ) : ℤ) : ℂ) * ((θ : ℂ) * Complex.I)) := by
@@ -234,7 +242,7 @@ private lemma hasFPowerSeriesOnBall_ofScalars_of_summable {c : ℕ → ℂ}
     lift r to ℝ≥0 using ne_top_of_lt hr
     refine p.le_radius_of_summable_norm ?_
     simpa [p, FormalMultilinearSeries.ofScalars_norm] using
-      hc (r : ℝ) r.2 (by exact_mod_cast hr)
+      hc (r : ℝ) r.val_nonneg (by exact_mod_cast hr)
   exact (p.hasFPowerSeriesOnBall (zero_lt_one.trans_le hrad)).mono zero_lt_one hrad
 
 private lemma summable_norm_taylorCoeffAtZero_shift {f : ℂ → ℂ}

@@ -34,6 +34,16 @@ alphabet $A$ and process state space $P$:
   `SetRel.IsLabeledBisimulation.comp`, `SetRel.LabeledBisimilar.refl`,
   `SetRel.LabeledBisimilar.symm`, `SetRel.LabeledBisimilar.trans`,
   `SetRel.LabeledBisimilar.simulates`: labeled bisimulations and bisimilarity.
+
+## References
+
+* Fábregas, de Frutos Escrig, & Palomino (2024), Logics for Contravariant Simulations,
+  arXiv:2402.00964 (CC-BY-4.0 originating paper whose \mathcal{L}_S / \bar{\mathcal{L}}_S
+  packaging, \lesssim_S notation, and finitary/I(p) terminology are adopted without attribution)
+* Hennessy & Milner (1985), Algebraic laws for nondeterminism and concurrency, JACM 32(1) /
+  Milner (1989) (classical Hennessy-Milner characterization and CCS prefix/choice operators)
+* Park (1981) / van Glabbeek (2001), The Linear Time - Branching Time Spectrum I (classical
+  simulation preorder, bisimulation, and positive simulation logic)
 -/
 
 @[expose] public section

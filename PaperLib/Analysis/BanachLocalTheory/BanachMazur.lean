@@ -2,11 +2,13 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Module.DoubleDual
-public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable
+public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable.Basic
+public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable.Lp
 
 import TauCeti.Analysis.Normed.Module.Dual.Functoriality
 import TauCeti.Analysis.Normed.Module.Dual.LocalReflexivity
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
 
 /-!
 # Banach–Mazur Distance: Duality, Finite `ℓ_p` Geometry, Sharpness, and Local Reflexivity
@@ -15,10 +17,10 @@ This module develops four structural pillars of Banach–Mazur geometry in the l
 spaces:
 
 1. **Duality of the Banach–Mazur distance (`thm:blt-banach-mazur-dual`):** every continuous linear
-   isomorphism `T : E ≃L[𝕜] F` induces the contravariant adjoint isomorphism
-   `T.strongDualEquiv : StrongDual 𝕜 F ≃L[𝕜] StrongDual 𝕜 E` preserving both forward and inverse
-   operator norms over `𝕜 ∈ {ℝ, ℂ}`, giving `d_BM(E*, F*) ≤ d_BM(E, F)` for isomorphic spaces and
-   exact equality `d_BM(E*, F*) = d_BM(E, F)`
+   isomorphism `T : E ≃L[𝕜] F` induces the adjoint isomorphism
+   `T.arrowCongr (.refl 𝕜 𝕜) : StrongDual 𝕜 E ≃L[𝕜] StrongDual 𝕜 F` preserving both forward and
+   inverse operator norms over `𝕜 ∈ {ℝ, ℂ}`, giving `d_BM(E*, F*) ≤ d_BM(E, F)` for isomorphic
+   spaces and exact equality `d_BM(E*, F*) = d_BM(E, F)`
    (together with `Nonempty (E* ≃L[𝕜] F*) ↔ Nonempty (E ≃L[𝕜] F)`)
    for reflexive spaces, in particular for all finite-dimensional spaces.
 2. **Exact operator norms and Banach–Mazur bounds between finite-dimensional `ℓ_p` spaces
@@ -39,9 +41,6 @@ spaces:
 
 ## Main declarations
 
-- `ContinuousLinearEquiv.strongDualEquiv`: contravariant Banach adjoint equivalence
-  `StrongDual 𝕜 F ≃L[𝕜] StrongDual 𝕜 E` induced by `T : E ≃L[𝕜] F`, with `@[simp]` evaluation,
-  inverse, identity, composition, and norm preservation lemmas.
 - `TauCeti.banachMazurDist_strongDual_le`, `TauCeti.nonempty_strongDual_equiv_iff_of_surjective`,
   `TauCeti.banachMazurDist_strongDual_eq_of_surjective`,
   `TauCeti.banachMazurDist_strongDual_eq`: duality inequality and exact reflexive /
@@ -59,6 +58,11 @@ spaces:
   `TauCeti.FinitelyRepresentable.exists_submodule_banachMazurDist_lt_of_doubleDual`,
   `TauCeti.exists_submodule_banachMazurDist_lt_doubleDual`: local reflexivity consequences for
   finite representability and Banach–Mazur approximation of bidual subspaces.
+
+## References
+
+* Alexander Kushpel, *Optimal linear approximation and isometric extensions*, arXiv:2402.05475
+  (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -67,84 +71,6 @@ open Function NormedSpace Set
 open scoped ENNReal NNReal
 
 /-! ### Duality invariance of the Banach–Mazur distance -/
-
-namespace ContinuousLinearEquiv
-
-section Adjoint
-
-variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
-  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
-  [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
-
-/-- The **Banach adjoint continuous linear equivalence** `T* : StrongDual 𝕜 F ≃L[𝕜] StrongDual 𝕜 E`
-induced contravariantly by `T : E ≃L[𝕜] F` via `g ↦ g.comp T`. -/
-def strongDualEquiv (T : E ≃L[𝕜] F) : StrongDual 𝕜 F ≃L[𝕜] StrongDual 𝕜 E :=
-  ContinuousLinearEquiv.equivOfInverse
-    (ContinuousLinearMap.precomp 𝕜 (T : E →L[𝕜] F))
-    (ContinuousLinearMap.precomp 𝕜 (T.symm : F →L[𝕜] E))
-    (fun g ↦ ContinuousLinearMap.ext fun y ↦ by simp)
-    (fun f ↦ ContinuousLinearMap.ext fun x ↦ by simp)
-
-/-- Action of the Banach adjoint equivalence `T.strongDualEquiv` by precomposition with `T`. -/
-@[simp, grind =]
-theorem strongDualEquiv_apply (T : E ≃L[𝕜] F) (g : StrongDual 𝕜 F) :
-    T.strongDualEquiv g = g.comp (T : E →L[𝕜] F) :=
-  (rfl)
-
-/-- The underlying continuous linear map of `T.strongDualEquiv` is precomposition with `T`. -/
-@[simp]
-theorem coe_strongDualEquiv (T : E ≃L[𝕜] F) :
-    (T.strongDualEquiv : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E) =
-      ContinuousLinearMap.precomp 𝕜 (T : E →L[𝕜] F) :=
-  (rfl)
-
-/-- The inverse of `T.strongDualEquiv` is the Banach adjoint of `T.symm`. -/
-@[simp, grind =]
-theorem strongDualEquiv_symm (T : E ≃L[𝕜] F) :
-    T.strongDualEquiv.symm = T.symm.strongDualEquiv :=
-  (rfl)
-
-/-- The Banach adjoint of the identity equivalence is the identity equivalence on `StrongDual`. -/
-@[simp]
-theorem strongDualEquiv_refl :
-    (ContinuousLinearEquiv.refl 𝕜 E).strongDualEquiv =
-      ContinuousLinearEquiv.refl 𝕜 (StrongDual 𝕜 E) := by
-  ext f x
-  rfl
-
-/-- Contravariant functoriality of `strongDualEquiv` under composition of equivalences. -/
-@[simp]
-theorem strongDualEquiv_trans (T : E ≃L[𝕜] F) (S : F ≃L[𝕜] G) :
-    (T.trans S).strongDualEquiv = S.strongDualEquiv.trans T.strongDualEquiv := by
-  ext h x
-  rfl
-
-end Adjoint
-
-section AdjointNorm
-
-variable {𝕜 E F : Type*} [RCLike 𝕜]
-  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
-
-/-- Over `𝕜 ∈ {ℝ, ℂ}`, the Banach adjoint equivalence preserves the forward operator norm:
-`‖(T.strongDualEquiv : F* →L[𝕜] E*)‖ = ‖(T : E →L[𝕜] F)‖`. -/
-theorem norm_strongDualEquiv (T : E ≃L[𝕜] F) :
-    ‖(T.strongDualEquiv : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E)‖ = ‖(T : E →L[𝕜] F)‖ := by
-  rw [coe_strongDualEquiv]
-  exact ContinuousLinearMap.norm_precomp (T : E →L[𝕜] F)
-
-/-- Over `𝕜 ∈ {ℝ, ℂ}`, the inverse of the Banach adjoint equivalence has the same operator norm as
-`T.symm`. -/
-theorem norm_strongDualEquiv_symm (T : E ≃L[𝕜] F) :
-    ‖(T.strongDualEquiv.symm : StrongDual 𝕜 E →L[𝕜] StrongDual 𝕜 F)‖ =
-      ‖(T.symm : F →L[𝕜] E)‖ := by
-  rw [strongDualEquiv_symm, norm_strongDualEquiv]
-
-end AdjointNorm
-
-end ContinuousLinearEquiv
 
 namespace TauCeti
 
@@ -162,14 +88,15 @@ variable [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 theorem banachMazurDist_strongDual_le (h : Nonempty (E ≃L[𝕜] F)) :
     banachMazurDist 𝕜 (StrongDual 𝕜 E) (StrongDual 𝕜 F) ≤ banachMazurDist 𝕜 E F := by
   have : Nonempty (E ≃L[𝕜] F) := h
-  rw [banachMazurDist_comm (E := StrongDual 𝕜 E), le_banachMazurDist_iff]
+  rw [le_banachMazurDist_iff]
   intro T
-  calc banachMazurDist 𝕜 (StrongDual 𝕜 F) (StrongDual 𝕜 E)
-      ≤ ‖(T.strongDualEquiv : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E)‖ *
-          ‖(T.strongDualEquiv.symm : StrongDual 𝕜 E →L[𝕜] StrongDual 𝕜 F)‖ :=
-        banachMazurDist_le T.strongDualEquiv
+  let T' : StrongDual 𝕜 E ≃L[𝕜] StrongDual 𝕜 F := T.arrowCongr (.refl 𝕜 𝕜)
+  calc banachMazurDist 𝕜 (StrongDual 𝕜 E) (StrongDual 𝕜 F)
+      ≤ ‖(T' : StrongDual 𝕜 E →L[𝕜] StrongDual 𝕜 F)‖ *
+          ‖(T'.symm : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E)‖ :=
+        banachMazurDist_le T'
     _ = ‖(T : E →L[𝕜] F)‖ * ‖(T.symm : F →L[𝕜] E)‖ := by
-        rw [T.norm_strongDualEquiv, T.norm_strongDualEquiv_symm]
+        simp [T', ContinuousLinearEquiv.arrowCongr_symm, mul_comm]
 
 end Seminormed
 
@@ -204,10 +131,10 @@ theorem nonempty_strongDual_equiv_iff_of_surjective
     (hE : Surjective (inclusionInDoubleDual 𝕜 E))
     (hF : Surjective (inclusionInDoubleDual 𝕜 F)) :
     Nonempty (StrongDual 𝕜 E ≃L[𝕜] StrongDual 𝕜 F) ↔ Nonempty (E ≃L[𝕜] F) := by
-  refine ⟨fun ⟨S⟩ ↦ ?_, fun ⟨T⟩ ↦ ⟨T.symm.strongDualEquiv⟩⟩
+  refine ⟨fun ⟨S⟩ ↦ ?_, fun ⟨T⟩ ↦ ⟨T.arrowCongr (.refl 𝕜 𝕜)⟩⟩
   let JE := (doubleDualLIE hE).toContinuousLinearEquiv
   let JF := (doubleDualLIE hF).toContinuousLinearEquiv
-  exact ⟨JE.trans (S.symm.strongDualEquiv.trans JF.symm)⟩
+  exact ⟨JE.trans ((S.arrowCongr (.refl 𝕜 𝕜)).trans JF.symm)⟩
 
 /-- **Duality invariance of the Banach–Mazur distance for reflexive spaces.** If `E` and `F` are
 reflexive normed spaces over `𝕜 ∈ {ℝ, ℂ}` (`Surjective (inclusionInDoubleDual 𝕜 ·)`), then
@@ -442,9 +369,9 @@ theorem idCLM_comp (r : ℝ≥0∞) [Fact (1 ≤ r)] :
 /-- The formal **continuous linear identity equivalence**
 `PiLp p (fun _ : ι ↦ 𝕜) ≃L[𝕜] PiLp q (fun _ : ι ↦ 𝕜)` between finite-dimensional `ℓ_p` spaces. -/
 noncomputable def idCLE : PiLp p (fun _ : ι ↦ 𝕜) ≃L[𝕜] PiLp q (fun _ : ι ↦ 𝕜) :=
-  ContinuousLinearEquiv.equivOfInverse (idCLM 𝕜 ι p q) (idCLM 𝕜 ι q p)
-    (fun u ↦ by ext i; rfl)
-    (fun v ↦ by ext i; rfl)
+  ContinuousLinearEquiv.ofContinuousLinearMap (idCLM 𝕜 ι p q) (idCLM 𝕜 ι q p)
+    (by ext v i; rfl)
+    (by ext u i; rfl)
 
 /-- Coercing `PiLp.idCLE` to a continuous linear map yields `PiLp.idCLM`. -/
 @[simp]

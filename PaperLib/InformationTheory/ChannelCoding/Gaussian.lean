@@ -54,6 +54,11 @@ convexity/concavity profile of the standard Gaussian cumulative distribution fun
   `InformationTheory.strictConvexOn_cdf_gaussianReal_zero_one_Iic`,
   `InformationTheory.concaveOn_cdf_gaussianReal_zero_one_Ici`,
   `InformationTheory.strictConcaveOn_cdf_gaussianReal_zero_one_Ici`.
+
+## References
+
+* Adeel Mahmood, Aaron B. Wagner, *Channel Coding for Gaussian Channels With Mean and Variance
+  Constraints*, arXiv:2501.10953 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

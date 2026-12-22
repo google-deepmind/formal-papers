@@ -49,6 +49,12 @@ and `pairwiseIndepExt` for nonnegative monotone submodular set functions on fini
   `PaperLib.Optimization.thirdOrderDiffFinThree`, `PaperLib.Optimization.submodGenFinThree`,
   `PaperLib.Optimization.pairwiseIndepCorrelationGapConjectureAt_three`,
   `PaperLib.Optimization.not_pairwiseIndepCorrelationGapBoundAt_three_of_lt`
+
+## References
+
+* Arjun Ramachandra, Karthik Natarajan, *Counterexample to a conjecture on the pairwise
+  independent correlation gap using AI*, arXiv:2606.19663 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -349,7 +355,7 @@ theorem marginalDistSet_eq_singleton_indepProdDist_of_subsingleton {x : E → �
   refine ⟨fun hθ ↦ ?_, fun h ↦ h ▸ indepProdDist_mem_marginalDistSet hx⟩
   have hθ' := mem_marginalDistSet_iff.mp hθ
   have hne_eq : ∀ S : Finset E, S ≠ ∅ → θ S = indepProdDist x S := fun S hS ↦ by
-    obtain ⟨e, he⟩ := Finset.nonempty_iff_ne_empty.mpr hS
+    obtain ⟨e, he⟩ := Finset.ne_empty_iff_nonempty.mp hS
     have hsingle : ∀ φ : Finset E → ℝ, marginalProb φ e = φ S := fun φ ↦ by
       rw [marginalProb_eq_sum_ite]
       have hite : ∀ T : Finset E, (if e ∈ T then φ T else 0) = if T = S then φ T else 0 := by
@@ -672,12 +678,12 @@ theorem pairwiseIndepCorrelationGapConjectureAt_two :
   intro θ hθ
   let θ_ind := indepProdDist x
   have hθ_ind : θ_ind ∈ pairwiseIndepDistSet x := indepProdDist_mem_pairwiseIndepDistSet hx
-  let c : Fin 4 → ℝ := fun k ↦ match k.1 with
+  let c : Fin 4 → ℝ := fun k ↦ match k.val with
     | 0 => f ∅
     | 1 => f {0, 1} - f {1}
     | 2 => f {0, 1} - f {0}
     | _ => f {0} + f {1} - f {0, 1} - f ∅
-  let g : Fin 4 → Finset (Fin 2) → ℝ := fun k ↦ match k.1 with
+  let g : Fin 4 → Finset (Fin 2) → ℝ := fun k ↦ match k.val with
     | 0 => fun _ ↦ 1
     | 1 => elemInd 0
     | 2 => elemInd 1
@@ -982,7 +988,7 @@ theorem thirdOrderDiffFinThree_def (f : Finset (Fin 3) → ℝ) :
 (indexed $0, \dots, 7$ corresponding to $g_1, \dots, g_8$): the three coordinate indicators, the
 three $2$-element OR functions, $\min(1, |S|)$, and $\min(2, |S|)$. -/
 def submodGenFinThree (k : Fin 8) (S : Finset (Fin 3)) : ℝ :=
-  match k.1 with
+  match k.val with
   | 0 => if (0 : Fin 3) ∈ S then 1 else 0
   | 1 => if (1 : Fin 3) ∈ S then 1 else 0
   | 2 => if (2 : Fin 3) ∈ S then 1 else 0
@@ -996,7 +1002,7 @@ def submodGenFinThree (k : Fin 8) (S : Finset (Fin 3)) : ℝ :=
 indices. -/
 theorem submodGenFinThree_def (k : Fin 8) (S : Finset (Fin 3)) :
     submodGenFinThree k S =
-      match k.1 with
+      match k.val with
       | 0 => if (0 : Fin 3) ∈ S then 1 else 0
       | 1 => if (1 : Fin 3) ∈ S then 1 else 0
       | 2 => if (2 : Fin 3) ∈ S then 1 else 0
@@ -1014,7 +1020,7 @@ theorem conical_decomp_fin_three_of_nonneg {f : Finset (Fin 3) → ℝ} (hf0 : f
     (hd3 : 0 ≤ thirdOrderDiffFinThree f) :
     ∃ α : Fin 7 → ℝ, (∀ k, 0 ≤ α k) ∧
       ∀ S, f S = ∑ k : Fin 7, α k * submodGenFinThree k.castSucc S := by
-  let α : Fin 7 → ℝ := fun k ↦ match k.1 with
+  let α : Fin 7 → ℝ := fun k ↦ match k.val with
     | 0 => f {0, 1, 2} - f {1, 2}
     | 1 => f {0, 1, 2} - f {0, 2}
     | 2 => f {0, 1, 2} - f {0, 1}
@@ -1053,7 +1059,7 @@ theorem conical_decomp_fin_three_of_nonpos {f : Finset (Fin 3) → ℝ} (hf0 : f
     ∃ β : Fin 7 → ℝ, (∀ k, 0 ≤ β k) ∧
       ∀ S, f S = ∑ k : Fin 6, β k.castSucc * submodGenFinThree k.castSucc.castSucc S +
         β 6 * submodGenFinThree 7 S := by
-  let β : Fin 7 → ℝ := fun k ↦ match k.1 with
+  let β : Fin 7 → ℝ := fun k ↦ match k.val with
     | 0 => f {0, 1, 2} - f {1, 2}
     | 1 => f {0, 1, 2} - f {0, 2}
     | 2 => f {0, 1, 2} - f {0, 1}
@@ -1235,7 +1241,7 @@ theorem pairwiseIndepCorrelationGapConjectureAt_three :
       have hθ_min : θ_min ∈ pairwiseIndepDistSet x :=
         pairwiseDistFinThree_mem_pairwiseIndepDistSet_iff.mpr ⟨le_rfl, hle_ult⟩
       let ray : Fin 7 → Finset (Fin 3) → ℝ := fun k ↦
-        if k.1 = 6 then submodGenFinThree 7 else submodGenFinThree ⟨k.1, by omega⟩
+        if k.val = 6 then submodGenFinThree 7 else submodGenFinThree ⟨k.val, by omega⟩
       have hray_eq : ∀ S, f₀ S = ∑ k : Fin 7, β k * ray k S := fun S ↦ by
         dsimp only [f₀]; rw [hβ_eq S, Fin.sum_univ_six, Fin.sum_univ_seven]
         dsimp only [ray]; norm_num

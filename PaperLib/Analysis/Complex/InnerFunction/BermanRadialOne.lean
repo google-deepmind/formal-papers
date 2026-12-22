@@ -332,14 +332,14 @@ private lemma re_doubleAtomicHerglotz_nonneg {c : ℕ → ℝ} (hc_nonneg : ∀ 
 /-- Unimodular rotation factor $(1 - \overline{w}) / (1 - w) \in S^1$ normalizing a Frostman
 shift to fix $1$. -/
 private noncomputable def frostmanPhase (w : ball (0 : ℂ) 1) : Circle :=
-  ⟨(1 - starRingEnd ℂ w.1) / (1 - w.1), by
+  ⟨(1 - starRingEnd ℂ w.val) / (1 - w.val), by
     refine mem_sphere_zero_iff_norm.mpr ?_
-    have hw : ‖w.1‖ < 1 := mem_ball_zero_iff.mp w.2
-    have hne : 1 - w.1 ≠ 0 := by
-      intro h; have : w.1 = 1 := (sub_eq_zero.mp h).symm
+    have hw : ‖w.val‖ < 1 := mem_ball_zero_iff.mp w.property
+    have hne : 1 - w.val ≠ 0 := by
+      intro h; have : w.val = 1 := (sub_eq_zero.mp h).symm
       rw [this, norm_one] at hw; exact lt_irrefl 1 hw
     rw [norm_div]
-    have hconj : 1 - starRingEnd ℂ w.1 = starRingEnd ℂ (1 - w.1) := by
+    have hconj : 1 - starRingEnd ℂ w.val = starRingEnd ℂ (1 - w.val) := by
       simp only [map_sub, map_one]
     rw [hconj, Complex.norm_conj, div_self (norm_ne_zero_iff.mpr hne)]⟩
 
@@ -350,34 +350,34 @@ private lemma hasFiniteRadialLimitAt_one_rotated_frostmanShift_iff
     HasFiniteRadialLimitAt
         (bcfZeroExtend
           (algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) (frostmanPhase w : ℂ) *
-            frostmanShift w u hu).1) (ζ : ℂ) 1 ↔
-      HasFiniteRadialLimitAt (bcfZeroExtend u.1) (ζ : ℂ) 1 := by
+            frostmanShift w u hu).val) (ζ : ℂ) 1 ↔
+      HasFiniteRadialLimitAt (bcfZeroExtend u.val) (ζ : ℂ) 1 := by
   set B₁ : HInftyBanachAlg (ball (0 : ℂ) 1) :=
     algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) (frostmanPhase w : ℂ) *
       frostmanShift w u hu
   set phase : Circle := frostmanPhase w
-  have hw_lt : ‖w.1‖ < 1 := mem_ball_zero_iff.mp w.2
-  have h1w : 1 - w.1 ≠ 0 := by
-    intro h; have : w.1 = 1 := (sub_eq_zero.mp h).symm
+  have hw_lt : ‖w.val‖ < 1 := mem_ball_zero_iff.mp w.property
+  have h1w : 1 - w.val ≠ 0 := by
+    intro h; have : w.val = 1 := (sub_eq_zero.mp h).symm
     rw [this, norm_one] at hw_lt; exact lt_irrefl 1 hw_lt
-  have h1cw : 1 - starRingEnd ℂ w.1 ≠ 0 := by
-    have hconj : 1 - starRingEnd ℂ w.1 = starRingEnd ℂ (1 - w.1) := by simp
+  have h1cw : 1 - starRingEnd ℂ w.val ≠ 0 := by
+    have hconj : 1 - starRingEnd ℂ w.val = starRingEnd ℂ (1 - w.val) := by simp
     rw [hconj]; exact (map_ne_zero (starRingEnd ℂ)).mpr h1w
-  have h1ww : 1 - starRingEnd ℂ w.1 * w.1 ≠ 0 := by
+  have h1ww : 1 - starRingEnd ℂ w.val * w.val ≠ 0 := by
     intro h
-    have hmul : starRingEnd ℂ w.1 * w.1 = ((‖w.1‖ ^ 2 : ℝ) : ℂ) := by
+    have hmul : starRingEnd ℂ w.val * w.val = ((‖w.val‖ ^ 2 : ℝ) : ℂ) := by
       rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
     rw [hmul] at h
-    have hreal : (1 : ℝ) - ‖w.1‖ ^ 2 = 0 := by exact_mod_cast h
-    nlinarith [norm_nonneg w.1]
-  have hphase_coe : (phase : ℂ) = (1 - starRingEnd ℂ w.1) / (1 - w.1) := rfl
+    have hreal : (1 : ℝ) - ‖w.val‖ ^ 2 = 0 := by exact_mod_cast h
+    nlinarith [norm_nonneg w.val]
+  have hphase_coe : (phase : ℂ) = (1 - starRingEnd ℂ w.val) / (1 - w.val) := rfl
   have hphase_conj_mul : starRingEnd ℂ (phase : ℂ) * (phase : ℂ) = 1 := by
     rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq, Circle.norm_coe]
     norm_num
-  set φ : ℂ → ℂ := fun y ↦ (phase : ℂ) * ((y - w.1) / (1 - starRingEnd ℂ w.1 * y))
+  set φ : ℂ → ℂ := fun y ↦ (phase : ℂ) * ((y - w.val) / (1 - starRingEnd ℂ w.val * y))
   set ψ : ℂ → ℂ := fun z ↦
-    (starRingEnd ℂ (phase : ℂ) * z + w.1) /
-      (1 + starRingEnd ℂ w.1 * (starRingEnd ℂ (phase : ℂ) * z))
+    (starRingEnd ℂ (phase : ℂ) * z + w.val) /
+      (1 + starRingEnd ℂ w.val * (starRingEnd ℂ (phase : ℂ) * z))
   have hφ1 : φ 1 = 1 := by
     simp only [φ, hphase_coe, mul_one]
     field_simp [h1w, h1cw]
@@ -387,36 +387,36 @@ private lemma hasFiniteRadialLimitAt_one_rotated_frostmanShift_iff
     simpa only [id_eq, mul_one] using h1cw
   have hψφ : ∀ y : ℂ, ‖y‖ ≤ 1 → ψ (φ y) = y := by
     intro y hy
-    have hden : 1 - starRingEnd ℂ w.1 * y ≠ 0 := by
+    have hden : 1 - starRingEnd ℂ w.val * y ≠ 0 := by
       intro h
-      have h1 : ‖starRingEnd ℂ w.1 * y‖ = 1 := by
+      have h1 : ‖starRingEnd ℂ w.val * y‖ = 1 := by
         have := sub_eq_zero.mp h
         rw [← this, norm_one]
-      have h2 : ‖starRingEnd ℂ w.1 * y‖ < 1 := by
+      have h2 : ‖starRingEnd ℂ w.val * y‖ < 1 := by
         rw [norm_mul, Complex.norm_conj]
-        calc ‖w.1‖ * ‖y‖ ≤ ‖w.1‖ * 1 := mul_le_mul_of_nonneg_left hy (norm_nonneg _)
-          _ = ‖w.1‖ := mul_one _
+        calc ‖w.val‖ * ‖y‖ ≤ ‖w.val‖ * 1 := mul_le_mul_of_nonneg_left hy (norm_nonneg _)
+          _ = ‖w.val‖ := mul_one _
           _ < 1 := hw_lt
       linarith
-    have hmul : starRingEnd ℂ (phase : ℂ) * φ y = (y - w.1) / (1 - starRingEnd ℂ w.1 * y) := by
+    have hmul : starRingEnd ℂ (phase : ℂ) * φ y = (y - w.val) / (1 - starRingEnd ℂ w.val * y) := by
       simp only [φ, ← mul_assoc, hphase_conj_mul, one_mul]
-    have hnum_eq : (y - w.1) / (1 - starRingEnd ℂ w.1 * y) + w.1 =
-        y * (1 - starRingEnd ℂ w.1 * w.1) / (1 - starRingEnd ℂ w.1 * y) := by
+    have hnum_eq : (y - w.val) / (1 - starRingEnd ℂ w.val * y) + w.val =
+        y * (1 - starRingEnd ℂ w.val * w.val) / (1 - starRingEnd ℂ w.val * y) := by
       rw [div_add' _ _ _ hden]; congr 1; ring
-    have hden_eq : 1 + starRingEnd ℂ w.1 * ((y - w.1) / (1 - starRingEnd ℂ w.1 * y)) =
-        (1 - starRingEnd ℂ w.1 * w.1) / (1 - starRingEnd ℂ w.1 * y) := by
+    have hden_eq : 1 + starRingEnd ℂ w.val * ((y - w.val) / (1 - starRingEnd ℂ w.val * y)) =
+        (1 - starRingEnd ℂ w.val * w.val) / (1 - starRingEnd ℂ w.val * y) := by
       rw [mul_div_assoc', one_add_div hden]; congr 1; ring
     simp only [ψ, hmul, hnum_eq, hden_eq]
     rw [div_div_div_cancel_right₀ hden, mul_div_cancel_right₀ _ h1ww]
   have hψ1 : ψ 1 = 1 := by
     calc ψ 1 = ψ (φ 1) := by rw [hφ1]
       _ = 1 := hψφ 1 (by rw [norm_one])
-  have hψ_den1 : 1 + starRingEnd ℂ w.1 * (starRingEnd ℂ (phase : ℂ) * 1) ≠ 0 := by
-    have hmul : starRingEnd ℂ (phase : ℂ) * 1 = (1 - w.1) / (1 - starRingEnd ℂ w.1) := by
+  have hψ_den1 : 1 + starRingEnd ℂ w.val * (starRingEnd ℂ (phase : ℂ) * 1) ≠ 0 := by
+    have hmul : starRingEnd ℂ (phase : ℂ) * 1 = (1 - w.val) / (1 - starRingEnd ℂ w.val) := by
       rw [mul_one, hphase_coe, map_div₀, map_sub, map_sub, map_one, Complex.conj_conj]
     rw [hmul, mul_div_assoc', one_add_div h1cw]
-    have hnum : 1 - starRingEnd ℂ w.1 + starRingEnd ℂ w.1 * (1 - w.1) =
-        1 - starRingEnd ℂ w.1 * w.1 := by ring
+    have hnum : 1 - starRingEnd ℂ w.val + starRingEnd ℂ w.val * (1 - w.val) =
+        1 - starRingEnd ℂ w.val * w.val := by ring
     rw [hnum]
     exact div_ne_zero h1ww h1cw
   have hψ_cont : ContinuousAt ψ 1 := by
@@ -424,7 +424,7 @@ private lemma hasFiniteRadialLimitAt_one_rotated_frostmanShift_iff
       (continuousAt_const.add (continuousAt_const.mul (continuousAt_const.mul continuousAt_id))) ?_
     simpa only [id_eq] using hψ_den1
   have hEqB : ∀ r ∈ Ioo (0 : ℝ) 1,
-      bcfZeroExtend B₁.1 ((r : ℂ) * (ζ : ℂ)) = φ (bcfZeroExtend u.1 ((r : ℂ) * (ζ : ℂ))) := by
+      bcfZeroExtend B₁.val ((r : ℂ) * (ζ : ℂ)) = φ (bcfZeroExtend u.val ((r : ℂ) * (ζ : ℂ))) := by
     intro r hr
     have hmem := mul_circle_mem_ball ζ hr
     have hB₁_smul : B₁ = (phase : ℂ) • frostmanShift w u hu := (Algebra.smul_def _ _).symm
@@ -434,7 +434,7 @@ private lemma hasFiniteRadialLimitAt_one_rotated_frostmanShift_iff
   constructor
   · intro hB₁
     rw [hasFiniteRadialLimitAt_iff] at hB₁ ⊢
-    have hcomp : Tendsto (fun r : ℝ ↦ ψ (bcfZeroExtend B₁.1 ((r : ℂ) * (ζ : ℂ))))
+    have hcomp : Tendsto (fun r : ℝ ↦ ψ (bcfZeroExtend B₁.val ((r : ℂ) * (ζ : ℂ))))
         (𝓝[<] (1 : ℝ)) (𝓝 1) := by
       rw [← hψ1]; exact hψ_cont.tendsto.comp hB₁
     refine hcomp.congr' ?_
@@ -442,10 +442,10 @@ private lemma hasFiniteRadialLimitAt_one_rotated_frostmanShift_iff
     rw [hEqB r hr]
     refine hψφ _ ?_
     rw [bcfZeroExtend_of_mem _ (mul_circle_mem_ball ζ hr)]
-    exact (u.1.norm_coe_le_norm ⟨(r : ℂ) * (ζ : ℂ), mul_circle_mem_ball ζ hr⟩).trans hu
+    exact (u.val.norm_coe_le_norm ⟨(r : ℂ) * (ζ : ℂ), mul_circle_mem_ball ζ hr⟩).trans hu
   · intro hu_lim
     rw [hasFiniteRadialLimitAt_iff] at hu_lim ⊢
-    have hcomp : Tendsto (fun r : ℝ ↦ φ (bcfZeroExtend u.1 ((r : ℂ) * (ζ : ℂ))))
+    have hcomp : Tendsto (fun r : ℝ ↦ φ (bcfZeroExtend u.val ((r : ℂ) * (ζ : ℂ))))
         (𝓝[<] (1 : ℝ)) (𝓝 1) := by
       rw [← hφ1]; exact hφ_cont.tendsto.comp hu_lim
     refine hcomp.congr' ?_
@@ -460,10 +460,10 @@ $1$ at $\zeta$. -/
 private lemma hasFiniteRadialLimitAt_cayley_one {H : ℂ → ℂ}
     (hH_re : ∀ z ∈ ball (0 : ℂ) 1, 0 ≤ (H z).re)
     {u : HInftyBanachAlg (ball (0 : ℂ) 1)}
-    (hu : ∀ z : ball (0 : ℂ) 1, u.1 z = (H z.1 - 1) / (H z.1 + 1))
+    (hu : ∀ z : ball (0 : ℂ) 1, u.val z = (H z.val - 1) / (H z.val + 1))
     {ζ : Circle}
     (hdiv : ∀ M : ℝ, ∃ R ∈ Ioo (0 : ℝ) 1, ∀ r ∈ Ico R 1, M ≤ (H ((r : ℂ) * (ζ : ℂ))).re) :
-    HasFiniteRadialLimitAt (bcfZeroExtend u.1) (ζ : ℂ) 1 := by
+    HasFiniteRadialLimitAt (bcfZeroExtend u.val) (ζ : ℂ) 1 := by
   rw [hasFiniteRadialLimitAt_iff, Metric.tendsto_nhds]
   intro ε hε
   obtain ⟨R, hR, hR_bd⟩ := hdiv (2 / ε)
@@ -497,12 +497,12 @@ $|u(r \zeta)| \to 1$ as $r \to 1^-$. -/
 private lemma cayley_off_locus_of_bounds {H : ℂ → ℂ}
     (hH_re : ∀ z ∈ ball (0 : ℂ) 1, 0 ≤ (H z).re)
     {u : HInftyBanachAlg (ball (0 : ℂ) 1)}
-    (hu : ∀ z : ball (0 : ℂ) 1, u.1 z = (H z.1 - 1) / (H z.1 + 1))
+    (hu : ∀ z : ball (0 : ℂ) 1, u.val z = (H z.val - 1) / (H z.val + 1))
     {ζ : Circle} {M C : ℝ} (hM : 0 ≤ M)
     (hbd : ∀ r ∈ Ioo (0 : ℝ) 1, ‖H ((r : ℂ) * (ζ : ℂ))‖ ≤ M)
     (hre_bd : ∀ r ∈ Ioo (0 : ℝ) 1, (H ((r : ℂ) * (ζ : ℂ))).re ≤ C * (1 - r ^ 2)) :
-    ¬ HasFiniteRadialLimitAt (bcfZeroExtend u.1) (ζ : ℂ) 1 ∧
-    Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend u.1 ((r : ℂ) * (ζ : ℂ))‖) (𝓝[<] (1 : ℝ)) (𝓝 1) := by
+    ¬ HasFiniteRadialLimitAt (bcfZeroExtend u.val) (ζ : ℂ) 1 ∧
+    Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend u.val ((r : ℂ) * (ζ : ℂ))‖) (𝓝[<] (1 : ℝ)) (𝓝 1) := by
   have hne : ∀ r ∈ Ioo (0 : ℝ) 1, H ((r : ℂ) * (ζ : ℂ)) + 1 ≠ 0 := by
     intro r hr h0
     have hre := congr_arg Complex.re h0
@@ -531,7 +531,7 @@ private lemma cayley_off_locus_of_bounds {H : ℂ → ℂ}
         continuous_const.sub (continuous_const.mul (continuous_const.sub (continuous_pow 2)))
       simpa only [one_pow, sub_self, mul_zero, sub_zero] using
         (hcont.tendsto (1 : ℝ)).mono_left nhdsWithin_le_nhds
-    have hsq_tendsto : Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend u.1 ((r : ℂ) * (ζ : ℂ))‖ ^ 2)
+    have hsq_tendsto : Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend u.val ((r : ℂ) * (ζ : ℂ))‖ ^ 2)
         (𝓝[<] (1 : ℝ)) (𝓝 1) := by
       refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlim_low tendsto_const_nhds ?_ ?_
       · filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with r hr01
@@ -574,7 +574,7 @@ private lemma isInnerElement_of_null_radial_norm_one {E : Set Circle}
     (hE_null : unitCircleMeasure (((↑) : Circle → ℂ) '' E) = 0)
     {u : HInftyBanachAlg (ball (0 : ℂ) 1)} (hu_norm : ‖u‖ ≤ 1)
     (hmod : ∀ ζ ∉ E,
-      Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend u.1 ((r : ℂ) * (ζ : ℂ))‖) (𝓝[<] (1 : ℝ)) (𝓝 1)) :
+      Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend u.val ((r : ℂ) * (ζ : ℂ))‖) (𝓝[<] (1 : ℝ)) (𝓝 1)) :
     IsInnerElement u := by
   rw [isInnerElement_iff]
   refine ⟨hu_norm, ?_⟩
@@ -584,10 +584,10 @@ private lemma isInnerElement_of_null_radial_norm_one {E : Set Circle}
   have hae_t : ∀ᵐ t : UnitAddCircle ∂volume, AddCircle.toCircle t ∉ E := by
     filter_upwards [ae_unitCircleMeasure_iff_ae_unitAddCircle.mp hae_not_E] with t ht_not hmem
     exact ht_not ⟨AddCircle.toCircle t, hmem, rfl⟩
-  filter_upwards [fatouRadialLimitProperty_iff.mp fatouRadialLimitProperty u, hae_t] with
+  filter_upwards [fatouRadialLimitProperty u, hae_t] with
     t ⟨L, hL⟩ ht_not
   refine ⟨L, hL, ?_⟩
-  have hnormL : Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend u.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖)
+  have hnormL : Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend u.val ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖)
       (𝓝[<] (1 : ℝ)) (𝓝 ‖L‖) :=
     (continuous_norm.tendsto L).comp (hasRadialBoundaryLimitAt_iff.mp hL)
   exact tendsto_nhds_unique hnormL (hmod (AddCircle.toCircle t) ht_not)
@@ -715,7 +715,7 @@ private lemma exists_inner_radial_one_of_atomic_potentials {E : Set Circle}
           M ≤ ∑' j, m j * ((1 - r ^ 2) / ‖(ξ j : ℂ) - (r : ℂ) * (ζ : ℂ)‖ ^ 2)) :
     ∃ u : HInftyBanachAlg (ball (0 : ℂ) 1),
       IsInnerElement u ∧
-      ∀ ζ : Circle, HasFiniteRadialLimitAt (bcfZeroExtend u.1) (ζ : ℂ) 1 ↔ ζ ∈ E := by
+      ∀ ζ : Circle, HasFiniteRadialLimitAt (bcfZeroExtend u.val) (ζ : ℂ) 1 ↔ ζ ∈ E := by
   classical
   let ξ : ℕ → ℕ → Circle := fun n ↦
     if h : (F n).Nonempty then (hpot n h).choose else fun _ ↦ 1
@@ -770,15 +770,15 @@ private lemma exists_inner_radial_one_of_atomic_potentials {E : Set Circle}
       1, zero_le_one, fun z hz ↦ cayley_norm_le_one (hH_re_nonneg z hz)⟩
   let u : HInftyBanachAlg (ball (0 : ℂ) 1) := toHInftyBanachAlg hu_bh
   have hu_apply : ∀ z : ball (0 : ℂ) 1,
-      u.1 z = (doubleAtomicHerglotz c ξ m z.1 - 1) / (doubleAtomicHerglotz c ξ m z.1 + 1) :=
+      u.val z = (doubleAtomicHerglotz c ξ m z.val - 1) / (doubleAtomicHerglotz c ξ m z.val + 1) :=
     fun z ↦ coe_toHInftyBanachAlg_apply hu_bh z
   have hu_norm_le : ‖u‖ ≤ 1 := by
-    change ‖u.1‖ ≤ 1
+    change ‖u.val‖ ≤ 1
     rw [BoundedContinuousFunction.norm_le zero_le_one]
     intro z
     rw [hu_apply z]
-    exact cayley_norm_le_one (hH_re_nonneg z.1 z.2)
-  have hu_lim_of_mem : ∀ ζ ∈ E, HasFiniteRadialLimitAt (bcfZeroExtend u.1) (ζ : ℂ) 1 := by
+    exact cayley_norm_le_one (hH_re_nonneg z.val z.property)
+  have hu_lim_of_mem : ∀ ζ ∈ E, HasFiniteRadialLimitAt (bcfZeroExtend u.val) (ζ : ℂ) 1 := by
     intro ζ hζE
     rw [hE_eq_iUnion, mem_iUnion] at hζE
     obtain ⟨n, hζFn⟩ := hζE
@@ -806,8 +806,8 @@ private lemma exists_inner_radial_one_of_atomic_potentials {E : Set Circle}
       linarith [(div_le_iff₀ (hc_pos n)).mp h1]
     exact h3.trans h2
   have hu_off_E : ∀ ζ ∉ E,
-      ¬ HasFiniteRadialLimitAt (bcfZeroExtend u.1) (ζ : ℂ) 1 ∧
-      Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend u.1 ((r : ℂ) * (ζ : ℂ))‖) (𝓝[<] (1 : ℝ)) (𝓝 1) := by
+      ¬ HasFiniteRadialLimitAt (bcfZeroExtend u.val) (ζ : ℂ) 1 ∧
+      Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend u.val ((r : ℂ) * (ζ : ℂ))‖) (𝓝[<] (1 : ℝ)) (𝓝 1) := by
     intro ζ hζE
     obtain ⟨m₀, hm₀⟩ : ∃ m₀, ζ ∉ U m₀ := by
       rw [hE_eq_iInter, mem_iInter] at hζE; push Not at hζE; exact hζE
@@ -864,7 +864,7 @@ theorem exists_blaschke_radial_one_of_atomic_potentials {E : Set Circle}
           M ≤ ∑' j, m j * ((1 - r ^ 2) / ‖(ξ j : ℂ) - (r : ℂ) * (ζ : ℂ)‖ ^ 2)) :
     ∃ B₁ : HInftyBanachAlg (ball (0 : ℂ) 1),
       IsBlaschkeElement B₁ ∧
-      ∀ ζ : Circle, HasFiniteRadialLimitAt (bcfZeroExtend B₁.1) (ζ : ℂ) 1 ↔ ζ ∈ E := by
+      ∀ ζ : Circle, HasFiniteRadialLimitAt (bcfZeroExtend B₁.val) (ζ : ℂ) 1 ↔ ζ ∈ E := by
   obtain ⟨u, hu_inner, hu_iff⟩ :=
     exists_inner_radial_one_of_atomic_potentials hE_null hF_closed hE_eq_iUnion hU_anti
       hE_eq_iInter hδ_pos hδ_sep hpot

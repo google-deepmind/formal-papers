@@ -8,6 +8,7 @@ public import Mathlib.Data.Nat.Totient
 import Mathlib.Data.Int.NatPrime
 import Mathlib.Tactic.NormNum.Prime
 import TauCeti.NumberTheory.Chebotarev.PrimeCounting.PrimesCongruent
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 
 /-!
 # Admissible Linear Tuples and the Prime $k$-Tuples Conjectures
@@ -67,6 +68,12 @@ Every declaration in this module uses only standard Lean axioms (zero `megatheor
   `PaperLib.PrimeTuples.primeTupleCount_two_two_one_two_le_one`,
   `PaperLib.PrimeTuples.not_exists_primeTuple_asymptotic_fixed_divisor`: unconditional
   `k = 0, 1` asymptotics and sharpness witnesses.
+
+## References
+
+* Sridhar Tamilvanan, Subramani Muthukrishnan, *A new characterization for the Lucas-Carmichael
+  Integers and sums of base-$p$ digits*, arXiv:2311.08012 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -682,10 +689,10 @@ theorem PrimeKTuplesConjecture.dicksonConjecture (hPKT : PrimeKTuplesConjecture)
   let S : Finset (ℕ × ℤ) := Finset.univ.image (fun i : Fin k ↦ (a i, b i))
   let k' : ℕ := S.card
   let e : Fin k' ≃ S := S.equivFin.symm
-  let a' : Fin k' → ℕ := fun j ↦ (e j).1.1
-  let b' : Fin k' → ℤ := fun j ↦ (e j).1.2
+  let a' : Fin k' → ℕ := fun j ↦ (e j).val.1
+  let b' : Fin k' → ℤ := fun j ↦ (e j).val.2
   have hj_mem : ∀ j : Fin k', ∃ i : Fin k, (a i, b i) = (a' j, b' j) := fun j ↦ by
-    obtain ⟨i, -, hi⟩ := Finset.mem_image.mp (e j).2
+    obtain ⟨i, -, hi⟩ := Finset.mem_image.mp (e j).property
     exact ⟨i, hi⟩
   have hadm' : IsAdmissibleLinearTuple a' b' := by
     refine ⟨fun j ↦ ?_, fun j₁ j₂ hij ↦ ?_, ?_⟩
@@ -710,7 +717,7 @@ theorem PrimeKTuplesConjecture.dicksonConjecture (hPKT : PrimeKTuplesConjecture)
   refine ⟨hm1, fun i ↦ ?_⟩
   have hmem : (a i, b i) ∈ S := Finset.mem_image_of_mem _ (Finset.mem_univ i)
   let j : Fin k' := e.symm ⟨(a i, b i), hmem⟩
-  have hej : (e j).1 = (a i, b i) := by
+  have hej : (e j).val = (a i, b i) := by
     simp [j]
   have haj : a' j = a i := congrArg Prod.fst hej
   have hbj : b' j = b i := congrArg Prod.snd hej

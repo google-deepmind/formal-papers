@@ -30,6 +30,11 @@ block-extraction table construction (with binary and full-period specializations
 * `InformationTheory.Coding.necklaceTable`, `InformationTheory.Coding.selfDualBlockTable`:
   the `n × r` necklace-shift table, the `(m * n) × r` self-dual block table, their STGC and
   full-period theorems, unit-step lemmas, `m = 2, n = 2` witness, and coprimality sharpness.
+
+## References
+
+* Tuvi Etzion, *Optimal Non-Binary Single-Track Gray Code*, arXiv:2607.13588 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -43,22 +48,22 @@ section ShiftsAndBlocks
 /-- The `k`-step left cyclic shift on length-`n` words `Fin n → α`, sending `v` to
 `fun i ↦ v ⟨(i.1 + k) % n, _⟩` (and acting as the identity when `n = 0`). -/
 def leftCyclicShift {α : Type*} (n k : ℕ) (v : Fin n → α) : Fin n → α :=
-  fun i ↦ v ⟨(i.1 + k) % n, Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)⟩
+  fun i ↦ v ⟨(i.val + k) % n, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩
 
 /-- Defining equation for `leftCyclicShift`. -/
 theorem leftCyclicShift_def {α : Type*} (n k : ℕ) (v : Fin n → α) :
     leftCyclicShift n k v =
-      fun i ↦ v ⟨(i.1 + k) % n, Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)⟩ := by rfl
+      fun i ↦ v ⟨(i.val + k) % n, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩ := by rfl
 
 /-- Coordinate evaluation of `leftCyclicShift n k v`. -/
 @[simp, grind =]
 theorem leftCyclicShift_apply {α : Type*} (n k : ℕ) (v : Fin n → α) (i : Fin n) :
-    leftCyclicShift n k v i = v ⟨(i.1 + k) % n, Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)⟩ := by rfl
+    leftCyclicShift n k v i = v ⟨(i.val + k) % n, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩ := by rfl
 
 /-- Shifting a length-`n` word left by `0` steps returns the original word. -/
 @[simp]
 theorem leftCyclicShift_zero {α : Type*} (n : ℕ) (v : Fin n → α) :
-    leftCyclicShift n 0 v = v := by ext i; simp [Nat.mod_eq_of_lt i.2]
+    leftCyclicShift n 0 v = v := by ext i; simp [Nat.mod_eq_of_lt i.isLt]
 
 /-- Shifting left by `k₁ + k₂` steps equals shifting left by `k₂` steps followed by `k₁` steps. -/
 theorem leftCyclicShift_add {α : Type*} (n k₁ k₂ : ℕ) (v : Fin n → α) :
@@ -69,7 +74,7 @@ theorem leftCyclicShift_add {α : Type*} (n k₁ k₂ : ℕ) (v : Fin n → α) 
 /-- Shifting a length-`n` word left by `n` steps returns the original word. -/
 @[simp]
 theorem leftCyclicShift_self {α : Type*} (n : ℕ) (v : Fin n → α) :
-    leftCyclicShift n n v = v := by ext i; simp [Nat.mod_eq_of_lt i.2]
+    leftCyclicShift n n v = v := by ext i; simp [Nat.mod_eq_of_lt i.isLt]
 
 /-- Reducing the shift count modulo `n` leaves `leftCyclicShift` unchanged. -/
 theorem leftCyclicShift_mod {α : Type*} (n k : ℕ) (v : Fin n → α) :
@@ -82,9 +87,9 @@ private lemma leftCyclicShift_mul_self {α : Type*} (n q : ℕ) (v : Fin n → �
   rw [← leftCyclicShift_mod, Nat.mul_mod_right, leftCyclicShift_zero]
 
 private lemma cyclicShiftPerm_pow_val {n : ℕ} [NeZero n] (k : ℕ) (i : Fin n) :
-    (((TauCeti.cyclicShiftPerm n) ^ k) i : ℕ) = (i.1 + k) % n := by
+    (((TauCeti.cyclicShiftPerm n) ^ k) i : ℕ) = (i.val + k) % n := by
   induction k with
-  | zero => simp [Nat.mod_eq_of_lt i.2]
+  | zero => simp [Nat.mod_eq_of_lt i.isLt]
   | succ k ih =>
     rw [pow_succ', Equiv.Perm.mul_apply, TauCeti.cyclicShiftPerm_apply_val, ih, Nat.mod_add_mod,
       Nat.add_assoc]
@@ -99,8 +104,8 @@ theorem leftCyclicShift_eq_wordRotate {α : Type*} (n k : ℕ) (v : Fin n → α
     ext i; rw [leftCyclicShift_apply, wordRotate_apply]; congr 1
     apply ((TauCeti.cyclicShiftPerm n) ^ (n - k % n)).injective
     rw [Equiv.apply_symm_apply]; apply Fin.ext; rw [cyclicShiftPerm_pow_val]; dsimp only
-    rw [← Nat.add_mod_mod i.1 k n, Nat.mod_add_mod, Nat.add_assoc,
-      Nat.add_sub_of_le (Nat.mod_lt k hn).le, Nat.add_mod_right, Nat.mod_eq_of_lt i.2]
+    rw [← Nat.add_mod_mod i.val k n, Nat.mod_add_mod, Nat.add_assoc,
+      Nat.add_sub_of_le (Nat.mod_lt k hn).le, Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
 
 private lemma wordRotate_eq_leftCyclicShift {α : Type*} (n k : ℕ) (v : Fin n → α) :
     wordRotate n k v = leftCyclicShift n (n - k % n) v := by
@@ -156,16 +161,16 @@ private lemma hammingDist_leftCyclicShift {α : Type*} [DecidableEq α] (n k : �
 /-- Contiguous cyclic block extraction of length `n` starting at offset `j` modulo `N` (`N ≠ 0`)
 from a word `v : Fin N → α`. -/
 def blockExtract {α : Type*} {N : ℕ} [NeZero N] (n j : ℕ) (v : Fin N → α) : Fin n → α :=
-  fun t ↦ v ⟨(j + t.1) % N, Nat.mod_lt _ (NeZero.pos N)⟩
+  fun t ↦ v ⟨(j + t.val) % N, Nat.mod_lt _ (NeZero.pos N)⟩
 
 /-- Defining equation for `blockExtract`. -/
 theorem blockExtract_def {α : Type*} {N : ℕ} [NeZero N] (n j : ℕ) (v : Fin N → α) :
-    blockExtract n j v = fun t ↦ v ⟨(j + t.1) % N, Nat.mod_lt _ (NeZero.pos N)⟩ := by rfl
+    blockExtract n j v = fun t ↦ v ⟨(j + t.val) % N, Nat.mod_lt _ (NeZero.pos N)⟩ := by rfl
 
 /-- Coordinate evaluation of `blockExtract n j v`. -/
 @[simp, grind =]
 theorem blockExtract_apply {α : Type*} {N : ℕ} [NeZero N] (n j : ℕ) (v : Fin N → α) (t : Fin n) :
-    blockExtract n j v t = v ⟨(j + t.1) % N, Nat.mod_lt _ (NeZero.pos N)⟩ := by rfl
+    blockExtract n j v t = v ⟨(j + t.val) % N, Nat.mod_lt _ (NeZero.pos N)⟩ := by rfl
 
 /-- Extracting a length-`n` block at offset `j + k` equals extracting at offset `j` after a
 `k`-step left cyclic shift. -/
@@ -234,9 +239,9 @@ private lemma leftCyclicShift_gcd_eq_self {α : Type*} {n : ℕ} (hn : 0 < n) {k
   have hg_pos : 0 < g := Nat.gcd_pos_of_pos_left k hn
   have hg_dvd : g ∣ n := Nat.gcd_dvd_left n k
   have hper' : ∀ x : Fin n,
-      v x = v ⟨x.1 % g, Nat.lt_of_lt_of_le (Nat.mod_lt _ hg_pos) (Nat.le_of_dvd hn hg_dvd)⟩ :=
+      v x = v ⟨x.val % g, Nat.lt_of_lt_of_le (Nat.mod_lt _ hg_pos) (Nat.le_of_dvd hn hg_dvd)⟩ :=
     fun x ↦ by simpa only [hgcd_eq] using hper x
-  rw [hper' ⟨(i.1 + g) % n, Nat.mod_lt _ hn⟩, hper' i]
+  rw [hper' ⟨(i.val + g) % n, Nat.mod_lt _ hn⟩, hper' i]
   exact congrArg v (Fin.ext (by dsimp only; rw [Nat.mod_mod_of_dvd _ hg_dvd, Nat.add_mod_right]))
 
 /-- Proper-divisor characterization of `HasMinimalPeriod`: `v : Fin n → α` has minimal period `n`
@@ -273,7 +278,7 @@ def IsGrayCode {α : Type*} {P n : ℕ} (W : Fin P → Fin n → α) : Prop :=
   0 < P ∧ Function.Injective W ∧
     ∀ i : Fin P,
       @hammingDist (Fin n) (fun _ ↦ α) inferInstance (fun _ ↦ Classical.decEq α)
-        (W i) (W ⟨(i.1 + 1) % P, Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)⟩) = 1
+        (W i) (W ⟨(i.val + 1) % P, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩) = 1
 
 /-- Defining equation for `IsGrayCode`. -/
 theorem isGrayCode_def {α : Type*} {P n : ℕ} (W : Fin P → Fin n → α) :
@@ -281,14 +286,14 @@ theorem isGrayCode_def {α : Type*} {P n : ℕ} (W : Fin P → Fin n → α) :
       (0 < P ∧ Function.Injective W ∧
         ∀ i : Fin P,
           @hammingDist (Fin n) (fun _ ↦ α) inferInstance (fun _ ↦ Classical.decEq α)
-            (W i) (W ⟨(i.1 + 1) % P, Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)⟩) = 1) := by rfl
+            (W i) (W ⟨(i.val + 1) % P, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩) = 1) := by rfl
 
 /-- Unfolding equivalence for `IsGrayCode` using any `[DecidableEq α]` instance on `α`. -/
 theorem isGrayCode_iff {α : Type*} [DecidableEq α] {P n : ℕ} {W : Fin P → Fin n → α} :
     IsGrayCode W ↔
       0 < P ∧ Function.Injective W ∧
         ∀ i : Fin P,
-          hammingDist (W i) (W ⟨(i.1 + 1) % P, Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)⟩) = 1 := by
+          hammingDist (W i) (W ⟨(i.val + 1) % P, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩) = 1 := by
   rw [isGrayCode_def]
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ forall_congr' fun _ ↦ ?_
   congr!
@@ -298,25 +303,26 @@ theorem isGrayCode_iff {α : Type*} [DecidableEq α] {P n : ℕ} {W : Fin P → 
 def IsSingleTrackGrayCode {α : Type*} {P n : ℕ} (W : Fin P → Fin n → α) : Prop :=
   IsGrayCode W ∧
     ∀ t : Fin n, ∃ s : ℕ, ∀ i : Fin P,
-      W i t = W ⟨(i.1 + s) % P, Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)⟩ ⟨0, Nat.zero_lt_of_lt t.2⟩
+      W i t = W ⟨(i.val +
+          s) % P, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩ ⟨0, Nat.zero_lt_of_lt t.isLt⟩
 
 /-- Defining equation for `IsSingleTrackGrayCode`. -/
 theorem isSingleTrackGrayCode_def {α : Type*} {P n : ℕ} (W : Fin P → Fin n → α) :
     IsSingleTrackGrayCode W = (IsGrayCode W ∧ ∀ t : Fin n, ∃ s : ℕ, ∀ i : Fin P,
-      W i t = W ⟨(i.1 + s) % P, Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)⟩
-        ⟨0, Nat.zero_lt_of_lt t.2⟩) := by rfl
+      W i t = W ⟨(i.val + s) % P, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩
+        ⟨0, Nat.zero_lt_of_lt t.isLt⟩) := by rfl
 
 /-- Unfolding equivalence for `IsSingleTrackGrayCode`. -/
 theorem isSingleTrackGrayCode_iff {α : Type*} {P n : ℕ} {W : Fin P → Fin n → α} :
     IsSingleTrackGrayCode W ↔ IsGrayCode W ∧ ∀ t : Fin n, ∃ s : ℕ, ∀ i : Fin P,
-      W i t = W ⟨(i.1 + s) % P, Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)⟩
-        ⟨0, Nat.zero_lt_of_lt t.2⟩ := by rfl
+      W i t = W ⟨(i.val + s) % P, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩
+        ⟨0, Nat.zero_lt_of_lt t.isLt⟩ := by rfl
 
 /-- Necklace characterization of `IsSingleTrackGrayCode`: a cyclic Gray code `W` is single-track
 if and only if every column defines the same `P`-bead `Necklace` as column `0`. -/
 theorem isSingleTrackGrayCode_iff_necklace {α : Type*} {P n : ℕ} (W : Fin P → Fin n → α) :
     IsSingleTrackGrayCode W ↔ IsGrayCode W ∧ ∀ t : Fin n,
-      Necklace.mk (fun i ↦ W i t) = Necklace.mk (fun i ↦ W i ⟨0, Nat.zero_lt_of_lt t.2⟩) := by
+      Necklace.mk (fun i ↦ W i t) = Necklace.mk (fun i ↦ W i ⟨0, Nat.zero_lt_of_lt t.isLt⟩) := by
   rw [isSingleTrackGrayCode_iff]; refine and_congr_right fun _ ↦ forall_congr' fun _ ↦ ?_
   rw [eq_comm, necklace_mk_eq_mk_iff_leftCyclicShift]
   exact exists_congr fun _ ↦ by simp [funext_iff, eq_comm]
@@ -422,20 +428,22 @@ private lemma exists_pos_lt_mul_dvd_of_not_coprime {x M : ℕ} (hM : 0 < M)
 selects `leftCyclicShift n ((idx.1 / r) * ℓ) (S ⟨idx.1 % r, _⟩)`. -/
 def necklaceTable {α : Type*} {n r : ℕ} (S : Fin r → Fin n → α) (ℓ : ℕ) :
     Fin (n * r) → Fin n → α :=
-  fun idx ↦ leftCyclicShift n ((idx.1 / r) * ℓ)
-    (S ⟨idx.1 % r, Nat.mod_lt _ (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt idx.2))⟩)
+  fun idx ↦ leftCyclicShift n ((idx.val / r) * ℓ)
+    (S ⟨idx.val % r, Nat.mod_lt _ (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt idx.isLt))⟩)
 
 /-- Defining equation for `necklaceTable`. -/
 theorem necklaceTable_def {α : Type*} {n r : ℕ} (S : Fin r → Fin n → α) (ℓ : ℕ) :
-    necklaceTable S ℓ = fun idx ↦ leftCyclicShift n ((idx.1 / r) * ℓ)
-      (S ⟨idx.1 % r, Nat.mod_lt _ (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt idx.2))⟩) := by rfl
+    necklaceTable S ℓ = fun idx ↦ leftCyclicShift n ((idx.val / r) * ℓ)
+      (S ⟨idx.val % r, Nat.mod_lt _ (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt idx.isLt))⟩) :=
+          by rfl
 
 /-- Row-wise evaluation of `necklaceTable S ℓ`. -/
 @[simp, grind =]
 theorem necklaceTable_apply {α : Type*} {n r : ℕ} (S : Fin r → Fin n → α) (ℓ : ℕ)
     (idx : Fin (n * r)) :
-    necklaceTable S ℓ idx = leftCyclicShift n ((idx.1 / r) * ℓ)
-      (S ⟨idx.1 % r, Nat.mod_lt _ (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt idx.2))⟩) := by rfl
+    necklaceTable S ℓ idx = leftCyclicShift n ((idx.val / r) * ℓ)
+      (S ⟨idx.val % r, Nat.mod_lt _ (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt idx.isLt))⟩) :=
+          by rfl
 
 private lemma necklaceTable_injective {α : Type*} {N r : ℕ} {S : Fin r → Fin N → α} {ℓ : ℕ}
     (hr : 0 < r) (hper : ∀ i : Fin r, HasMinimalPeriod (S i))
@@ -452,19 +460,20 @@ private lemma necklaceTable_injective {α : Type*} {N r : ℕ} {S : Fin r → Fi
     have hzero := Nat.eq_zero_of_dvd_of_lt hdvd (Nat.lt_of_le_of_lt (Nat.sub_le b a) hb)
     omega
   intro idx₁ idx₂ heq; simp only [necklaceTable_apply] at heq
-  set i₁ : Fin r := ⟨idx₁.1 % r, Nat.mod_lt _ hr⟩
-  set i₂ : Fin r := ⟨idx₂.1 % r, Nat.mod_lt _ hr⟩
+  set i₁ : Fin r := ⟨idx₁.val % r, Nat.mod_lt _ hr⟩
+  set i₂ : Fin r := ⟨idx₂.val % r, Nat.mod_lt _ hr⟩
   have hneck : Necklace.mk (S i₁) = Necklace.mk (S i₂) := by
     simpa only [necklace_mk_leftCyclicShift] using congrArg Necklace.mk heq
   have hi_eq : i₁ = i₂ := by by_contra hne; exact hineq hne hneck
-  have hrem_eq : idx₁.1 % r = idx₂.1 % r := congrArg Fin.val hi_eq
-  have hshift : leftCyclicShift N ((idx₁.1 / r) * ℓ) (S i₁) =
-      leftCyclicShift N ((idx₂.1 / r) * ℓ) (S i₁) := by simpa only [hi_eq] using heq
-  have hdiv_eq : idx₁.1 / r = idx₂.1 / r :=
-    (le_total (idx₁.1 / r) (idx₂.1 / r)).elim
-      (fun h ↦ cancel_le h ((Nat.div_lt_iff_lt_mul hr).mpr idx₂.2) hshift)
-      (fun h ↦ (cancel_le h ((Nat.div_lt_iff_lt_mul hr).mpr idx₁.2) hshift.symm).symm)
-  exact Fin.ext (by rw [← Nat.div_add_mod idx₁.1 r, ← Nat.div_add_mod idx₂.1 r, hdiv_eq, hrem_eq])
+  have hrem_eq : idx₁.val % r = idx₂.val % r := congrArg Fin.val hi_eq
+  have hshift : leftCyclicShift N ((idx₁.val / r) * ℓ) (S i₁) =
+      leftCyclicShift N ((idx₂.val / r) * ℓ) (S i₁) := by simpa only [hi_eq] using heq
+  have hdiv_eq : idx₁.val / r = idx₂.val / r :=
+    (le_total (idx₁.val / r) (idx₂.val / r)).elim
+      (fun h ↦ cancel_le h ((Nat.div_lt_iff_lt_mul hr).mpr idx₂.isLt) hshift)
+      (fun h ↦ (cancel_le h ((Nat.div_lt_iff_lt_mul hr).mpr idx₁.isLt) hshift.symm).symm)
+  exact Fin.ext (by rw [← Nat.div_add_mod idx₁.val r, ← Nat.div_add_mod idx₂.val r, hdiv_eq,
+      hrem_eq])
 
 private lemma necklaceTable_hammingDist_succ {α : Type*} [DecidableEq α] {N r D : ℕ}
     {S : Fin r → Fin N → α} {ℓ : ℕ} (hN : 0 < N) (hr : 0 < r)
@@ -474,23 +483,23 @@ private lemma necklaceTable_hammingDist_succ {α : Type*} [DecidableEq α] {N r 
       (leftCyclicShift N ℓ (S ⟨0, hr⟩)) = D)
     (idx : Fin (N * r)) :
     hammingDist (necklaceTable S ℓ idx)
-      (necklaceTable S ℓ ⟨(idx.1 + 1) % (N * r), Nat.mod_lt _ (Nat.mul_pos hN hr)⟩) = D := by
+      (necklaceTable S ℓ ⟨(idx.val + 1) % (N * r), Nat.mod_lt _ (Nat.mul_pos hN hr)⟩) = D := by
   simp only [necklaceTable_apply]
-  by_cases hrem : idx.1 % r + 1 < r
-  · obtain ⟨hdiv, hmod⟩ := div_mod_succ_of_rem_lt hr idx.2 hrem
-    have hS : S ⟨((idx.1 + 1) % (N * r)) % r, Nat.mod_lt _ hr⟩ = S ⟨idx.1 % r + 1, hrem⟩ :=
+  by_cases hrem : idx.val % r + 1 < r
+  · obtain ⟨hdiv, hmod⟩ := div_mod_succ_of_rem_lt hr idx.isLt hrem
+    have hS : S ⟨((idx.val + 1) % (N * r)) % r, Nat.mod_lt _ hr⟩ = S ⟨idx.val % r + 1, hrem⟩ :=
       congrArg S (Fin.ext hmod)
-    rw [hS, hdiv, hammingDist_leftCyclicShift]; exact hadj (idx.1 % r) hrem
-  · obtain ⟨hdiv, hmod⟩ := div_mod_succ_of_rem_last hr idx.2 hrem
-    have hrem_lt : idx.1 % r < r := Nat.mod_lt idx.1 hr
-    have hS0 : S ⟨((idx.1 + 1) % (N * r)) % r, Nat.mod_lt _ hr⟩ = S ⟨0, hr⟩ :=
+    rw [hS, hdiv, hammingDist_leftCyclicShift]; exact hadj (idx.val % r) hrem
+  · obtain ⟨hdiv, hmod⟩ := div_mod_succ_of_rem_last hr idx.isLt hrem
+    have hrem_lt : idx.val % r < r := Nat.mod_lt idx.val hr
+    have hS0 : S ⟨((idx.val + 1) % (N * r)) % r, Nat.mod_lt _ hr⟩ = S ⟨0, hr⟩ :=
       congrArg S (Fin.ext hmod)
-    have hSlast : S ⟨idx.1 % r, hrem_lt⟩ = S ⟨r - 1, Nat.sub_lt hr Nat.one_pos⟩ :=
+    have hSlast : S ⟨idx.val % r, hrem_lt⟩ = S ⟨r - 1, Nat.sub_lt hr Nat.one_pos⟩ :=
       congrArg S (Fin.ext (by dsimp only; omega))
     have hshift_wrap :
-        leftCyclicShift N (((idx.1 / r + 1) % N) * ℓ) (S ⟨0, hr⟩) =
-          leftCyclicShift N ((idx.1 / r) * ℓ) (leftCyclicShift N ℓ (S ⟨0, hr⟩)) := by
-      rw [← leftCyclicShift_mod N (((idx.1 / r + 1) % N) * ℓ), Nat.mod_mul_mod,
+        leftCyclicShift N (((idx.val / r + 1) % N) * ℓ) (S ⟨0, hr⟩) =
+          leftCyclicShift N ((idx.val / r) * ℓ) (leftCyclicShift N ℓ (S ⟨0, hr⟩)) := by
+      rw [← leftCyclicShift_mod N (((idx.val / r + 1) % N) * ℓ), Nat.mod_mul_mod,
         leftCyclicShift_mod, Nat.add_mul, Nat.one_mul, leftCyclicShift_add]
     rw [hS0, hdiv, hshift_wrap, hSlast, hammingDist_leftCyclicShift]; exact hwrap
 
@@ -498,13 +507,13 @@ private lemma necklaceTable_singleTrack {α : Type*} {N r : ℕ} (S : Fin r → 
     (hN : 0 < N) (hr : 0 < r) (hcop : Nat.Coprime ℓ N) (t : Fin N) :
     ∃ s : ℕ, ∀ idx : Fin (N * r),
       necklaceTable S ℓ idx t =
-        necklaceTable S ℓ ⟨(idx.1 + s) % (N * r), Nat.mod_lt _ (Nat.mul_pos hN hr)⟩ ⟨0, hN⟩ := by
-  obtain ⟨u, hu⟩ := exists_mul_mod_eq hN hcop t.1
+        necklaceTable S ℓ ⟨(idx.val + s) % (N * r), Nat.mod_lt _ (Nat.mul_pos hN hr)⟩ ⟨0, hN⟩ := by
+  obtain ⟨u, hu⟩ := exists_mul_mod_eq hN hcop t.val
   refine ⟨u * r, fun idx ↦ ?_⟩
-  obtain ⟨hdiv, hrem⟩ := div_mod_add_mul_mod hN hr idx.1 u
+  obtain ⟨hdiv, hrem⟩ := div_mod_add_mul_mod hN hr idx.val u
   simp only [necklaceTable_apply, leftCyclicShift_apply]
-  have hS : S ⟨((idx.1 + u * r) % (N * r)) % r, Nat.mod_lt _ hr⟩ =
-      S ⟨idx.1 % r, Nat.mod_lt _ hr⟩ := congrArg S (Fin.ext hrem)
+  have hS : S ⟨((idx.val + u * r) % (N * r)) % r, Nat.mod_lt _ hr⟩ =
+      S ⟨idx.val % r, Nat.mod_lt _ hr⟩ := congrArg S (Fin.ext hrem)
   rw [hS]; congr 1; apply Fin.ext; dsimp only
   rw [hdiv, Nat.zero_add, Nat.mod_mul_mod, ← Nat.mod_add_mod, ← hu, Nat.mod_add_mod]
   congr 1; ring
@@ -558,26 +567,26 @@ the length-`n` block of `S (idx.1 % r)` starting at `((idx.1 / r) * ℓ) mod (m 
 def selfDualBlockTable {m n r : ℕ} (S : Fin r → Fin (m * n) → ZMod m) (ℓ : ℕ) :
     Fin (m * n * r) → Fin n → ZMod m :=
   fun idx ↦
-    let hpos : 0 < m * n * r := Nat.zero_lt_of_lt idx.2
-    @blockExtract (ZMod m) (m * n) ⟨(Nat.pos_of_mul_pos_right hpos).ne'⟩ n ((idx.1 / r) * ℓ)
-      (S ⟨idx.1 % r, Nat.mod_lt _ (Nat.pos_of_mul_pos_left hpos)⟩)
+    let hpos : 0 < m * n * r := Nat.zero_lt_of_lt idx.isLt
+    @blockExtract (ZMod m) (m * n) ⟨(Nat.pos_of_mul_pos_right hpos).ne'⟩ n ((idx.val / r) * ℓ)
+      (S ⟨idx.val % r, Nat.mod_lt _ (Nat.pos_of_mul_pos_left hpos)⟩)
 
 /-- Defining equation for `selfDualBlockTable`. -/
 theorem selfDualBlockTable_def {m n r : ℕ} (S : Fin r → Fin (m * n) → ZMod m) (ℓ : ℕ) :
     selfDualBlockTable S ℓ =
       fun idx ↦
-        let hpos : 0 < m * n * r := Nat.zero_lt_of_lt idx.2
-        @blockExtract (ZMod m) (m * n) ⟨(Nat.pos_of_mul_pos_right hpos).ne'⟩ n ((idx.1 / r) * ℓ)
-          (S ⟨idx.1 % r, Nat.mod_lt _ (Nat.pos_of_mul_pos_left hpos)⟩) := by rfl
+        let hpos : 0 < m * n * r := Nat.zero_lt_of_lt idx.isLt
+        @blockExtract (ZMod m) (m * n) ⟨(Nat.pos_of_mul_pos_right hpos).ne'⟩ n ((idx.val / r) * ℓ)
+          (S ⟨idx.val % r, Nat.mod_lt _ (Nat.pos_of_mul_pos_left hpos)⟩) := by rfl
 
 /-- Coordinate evaluation of `selfDualBlockTable S ℓ`. -/
 @[simp, grind =]
 theorem selfDualBlockTable_apply {m n r : ℕ} (S : Fin r → Fin (m * n) → ZMod m) (ℓ : ℕ)
     (idx : Fin (m * n * r)) (t : Fin n) :
     selfDualBlockTable S ℓ idx t =
-      S ⟨idx.1 % r, Nat.mod_lt _ (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt idx.2))⟩
-        ⟨((idx.1 / r) * ℓ + t.1) % (m * n),
-          Nat.mod_lt _ (Nat.pos_of_mul_pos_right (Nat.zero_lt_of_lt idx.2))⟩ := by rfl
+      S ⟨idx.val % r, Nat.mod_lt _ (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt idx.isLt))⟩
+        ⟨((idx.val / r) * ℓ + t.val) % (m * n),
+          Nat.mod_lt _ (Nat.pos_of_mul_pos_right (Nat.zero_lt_of_lt idx.isLt))⟩ := by rfl
 
 private lemma leftCyclicShift_mul_step_add {m n : ℕ} {v : Fin (m * n) → ZMod m} {c : ZMod m}
     (hstep : leftCyclicShift (m * n) n v = fun j ↦ v j + c) (k : ℕ) :
@@ -597,20 +606,21 @@ private lemma leftCyclicShift_preserves_step_add {m n : ℕ} {v : Fin (m * n) �
 
 private lemma step_add_coord {m n : ℕ} (hm : 0 < m) {v : Fin (m * n) → ZMod m} {c : ZMod m}
     (hv : leftCyclicShift (m * n) n v = fun x ↦ v x + c) (k : Fin m) (t : Fin n) :
-    v ⟨k.1 * n + t.1, by
-      calc k.1 * n + t.1 < (k.1 + 1) * n := by linarith [t.2]
-        _ ≤ m * n := Nat.mul_le_mul_right n (Nat.succ_le_of_lt k.2)⟩ =
-      v ⟨t.1, Nat.lt_of_lt_of_le t.2 (Nat.le_mul_of_pos_left n hm)⟩ + (k.1 : ZMod m) * c := by
-  have hmn : 0 < m * n := Nat.mul_pos hm (Nat.zero_lt_of_lt t.2)
-  have ht_mn : t.1 < m * n := Nat.lt_of_lt_of_le t.2 (Nat.le_mul_of_pos_left n hm)
-  have hlt : k.1 * n + t.1 < m * n := by
-    calc k.1 * n + t.1 < (k.1 + 1) * n := by linarith [t.2]
-      _ ≤ m * n := Nat.mul_le_mul_right n (Nat.succ_le_of_lt k.2)
-  have hk := congrFun (leftCyclicShift_mul_step_add hv k.1) ⟨t.1, ht_mn⟩
+    v ⟨k.val * n + t.val, by
+      calc k.val * n + t.val < (k.val + 1) * n := by linarith [t.isLt]
+        _ ≤ m * n := Nat.mul_le_mul_right n (Nat.succ_le_of_lt k.isLt)⟩ =
+      v ⟨t.val, Nat.lt_of_lt_of_le t.isLt (Nat.le_mul_of_pos_left n hm)⟩ +
+          (k.val : ZMod m) * c := by
+  have hmn : 0 < m * n := Nat.mul_pos hm (Nat.zero_lt_of_lt t.isLt)
+  have ht_mn : t.val < m * n := Nat.lt_of_lt_of_le t.isLt (Nat.le_mul_of_pos_left n hm)
+  have hlt : k.val * n + t.val < m * n := by
+    calc k.val * n + t.val < (k.val + 1) * n := by linarith [t.isLt]
+      _ ≤ m * n := Nat.mul_le_mul_right n (Nat.succ_le_of_lt k.isLt)
+  have hk := congrFun (leftCyclicShift_mul_step_add hv k.val) ⟨t.val, ht_mn⟩
   rw [leftCyclicShift_apply] at hk
-  have hidx : (⟨(t.1 + k.1 * n) % (m * n), Nat.mod_lt _ hmn⟩ : Fin (m * n)) =
-      ⟨k.1 * n + t.1, hlt⟩ :=
-    Fin.ext (by dsimp only; rw [Nat.add_comm t.1 (k.1 * n), Nat.mod_eq_of_lt hlt])
+  have hidx : (⟨(t.val + k.val * n) % (m * n), Nat.mod_lt _ hmn⟩ : Fin (m * n)) =
+      ⟨k.val * n + t.val, hlt⟩ :=
+    Fin.ext (by dsimp only; rw [Nat.add_comm t.val (k.val * n), Nat.mod_eq_of_lt hlt])
   rwa [hidx] at hk
 
 private lemma eq_of_blockExtract_zero_eq_of_step_add {m n : ℕ} (hm : 0 < m) (hn : 0 < n)
@@ -621,16 +631,17 @@ private lemma eq_of_blockExtract_zero_eq_of_step_add {m n : ℕ} (hm : 0 < m) (h
       @blockExtract (ZMod m) (m * n) ⟨(Nat.mul_pos hm hn).ne'⟩ n 0 v) :
     u = v := by
   ext x
-  let k : Fin m := ⟨x.1 / n, (Nat.div_lt_iff_lt_mul hn).mpr x.2⟩
-  let t : Fin n := ⟨x.1 % n, Nat.mod_lt x.1 hn⟩
-  have hx : x = ⟨k.1 * n + t.1, by
-      calc k.1 * n + t.1 < (k.1 + 1) * n := by linarith [t.2]
-        _ ≤ m * n := Nat.mul_le_mul_right n (Nat.succ_le_of_lt k.2)⟩ :=
-    Fin.ext (by have h := Nat.div_add_mod x.1 n; rw [Nat.mul_comm] at h; exact h.symm)
+  let k : Fin m := ⟨x.val / n, (Nat.div_lt_iff_lt_mul hn).mpr x.isLt⟩
+  let t : Fin n := ⟨x.val % n, Nat.mod_lt x.val hn⟩
+  have hx : x = ⟨k.val * n + t.val, by
+      calc k.val * n + t.val < (k.val + 1) * n := by linarith [t.isLt]
+        _ ≤ m * n := Nat.mul_le_mul_right n (Nat.succ_le_of_lt k.isLt)⟩ :=
+    Fin.ext (by have h := Nat.div_add_mod x.val n; rw [Nat.mul_comm] at h; exact h.symm)
   have ht := congrFun hblk t
   simp only [blockExtract_apply, Nat.zero_add] at ht
-  have ht_mn : t.1 < m * n := Nat.lt_of_lt_of_le t.2 (Nat.le_mul_of_pos_left n hm)
-  have hbase : u ⟨t.1, ht_mn⟩ = v ⟨t.1, ht_mn⟩ := by simpa only [Nat.mod_eq_of_lt ht_mn] using ht
+  have ht_mn : t.val < m * n := Nat.lt_of_lt_of_le t.isLt (Nat.le_mul_of_pos_left n hm)
+  have hbase : u ⟨t.val, ht_mn⟩ = v ⟨t.val, ht_mn⟩ := by
+      simpa only [Nat.mod_eq_of_lt ht_mn] using ht
   rw [hx, step_add_coord hm hu k t, step_add_coord hm hv k t, hbase]
 
 private lemma hammingDist_eq_mul_blockExtract_zero_of_step_add {m n : ℕ} (hm : 0 < m) (hn : 0 < n)
@@ -650,37 +661,37 @@ private lemma hammingDist_eq_mul_blockExtract_zero_of_step_add {m n : ℕ} (hm :
     rw [Finset.card_product, Finset.card_univ, Fintype.card_fin]]
   symm
   refine Finset.card_bij
-    (fun p _ ↦ ⟨p.1.1 * n + p.2.1, by
-      calc p.1.1 * n + p.2.1 < (p.1.1 + 1) * n := by linarith [p.2.2]
-        _ ≤ m * n := Nat.mul_le_mul_right n (Nat.succ_le_of_lt p.1.2)⟩) ?_ ?_ ?_
+    (fun p _ ↦ ⟨p.1.val * n + p.2.val, by
+      calc p.1.val * n + p.2.val < (p.1.val + 1) * n := by linarith [p.2.isLt]
+        _ ≤ m * n := Nat.mul_le_mul_right n (Nat.succ_le_of_lt p.1.isLt)⟩) ?_ ?_ ?_
   · rintro ⟨k, t⟩ hp
     simp only [Finset.mem_product, Finset.mem_univ, true_and, B, Finset.mem_filter,
       blockExtract_apply, Nat.zero_add] at hp
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     rw [step_add_coord hm hu k t, step_add_coord hm hv k t, ne_eq, add_left_inj]
-    simpa only [Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le t.2 (Nat.le_mul_of_pos_left n hm))] using hp
+    simpa only [Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le t.isLt (Nat.le_mul_of_pos_left n hm))] using hp
   · rintro ⟨k₁, t₁⟩ _ ⟨k₂, t₂⟩ _ heq
-    have hval : k₁.1 * n + t₁.1 = k₂.1 * n + t₂.1 := congrArg Fin.val heq
-    have hk_eq : k₁.1 = k₂.1 := by
-      have h1 : (n * k₁.1 + t₁.1) / n = k₁.1 := by
-        rw [Nat.mul_add_div hn, Nat.div_eq_of_lt t₁.2, Nat.add_zero]
-      have h2 : (n * k₂.1 + t₂.1) / n = k₂.1 := by
-        rw [Nat.mul_add_div hn, Nat.div_eq_of_lt t₂.2, Nat.add_zero]
+    have hval : k₁.val * n + t₁.val = k₂.val * n + t₂.val := congrArg Fin.val heq
+    have hk_eq : k₁.val = k₂.val := by
+      have h1 : (n * k₁.val + t₁.val) / n = k₁.val := by
+        rw [Nat.mul_add_div hn, Nat.div_eq_of_lt t₁.isLt, Nat.add_zero]
+      have h2 : (n * k₂.val + t₂.val) / n = k₂.val := by
+        rw [Nat.mul_add_div hn, Nat.div_eq_of_lt t₂.isLt, Nat.add_zero]
       rw [Nat.mul_comm] at h1 h2; rw [← h1, hval, h2]
     rw [hk_eq] at hval
     exact Prod.ext (Fin.ext hk_eq) (Fin.ext (Nat.add_left_cancel hval))
   · intro x hx
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
-    let k : Fin m := ⟨x.1 / n, (Nat.div_lt_iff_lt_mul hn).mpr x.2⟩
-    let t : Fin n := ⟨x.1 % n, Nat.mod_lt x.1 hn⟩
-    have hx_val : k.1 * n + t.1 = x.1 := by
-      have h := Nat.div_add_mod x.1 n; rwa [Nat.mul_comm] at h
+    let k : Fin m := ⟨x.val / n, (Nat.div_lt_iff_lt_mul hn).mpr x.isLt⟩
+    let t : Fin n := ⟨x.val % n, Nat.mod_lt x.val hn⟩
+    have hx_val : k.val * n + t.val = x.val := by
+      have h := Nat.div_add_mod x.val n; rwa [Nat.mul_comm] at h
     refine ⟨(k, t), ?_, Fin.ext hx_val⟩
     simp only [Finset.mem_product, Finset.mem_univ, true_and, B, Finset.mem_filter,
       blockExtract_apply, Nat.zero_add]
-    have hx_eq : x = ⟨k.1 * n + t.1, hx_val.symm ▸ x.2⟩ := Fin.ext hx_val.symm
+    have hx_eq : x = ⟨k.val * n + t.val, hx_val.symm ▸ x.isLt⟩ := Fin.ext hx_val.symm
     rw [hx_eq, step_add_coord hm hu k t, step_add_coord hm hv k t, ne_eq, add_left_inj] at hx
-    simpa only [Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le t.2 (Nat.le_mul_of_pos_left n hm))] using hx
+    simpa only [Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le t.isLt (Nat.le_mul_of_pos_left n hm))] using hx
 
 /-- If `v : Fin (m * n) → ZMod m` (`1 < m`, `0 < n`) has minimal period `m * n` and satisfies
 `leftCyclicShift (m * n) n v = fun j ↦ v j + c`, then the step constant `c` is a unit in `ZMod m`.
@@ -792,20 +803,20 @@ theorem isSingleTrackGrayCode_selfDualTable {m n r : ℕ} {S : Fin r → Fin (m 
     exact necklaceTable_injective hr hper hineq hcop
       (eq_of_blockExtract_zero_eq_of_step_add hm_pos hn (hstep_full idx₁) (hstep_full idx₂) heq)
   · intro idx
-    let next : Fin (m * n * r) := ⟨(idx.1 + 1) % (m * n * r), Nat.mod_lt _ hP⟩
+    let next : Fin (m * n * r) := ⟨(idx.val + 1) % (m * n * r), Nat.mod_lt _ hP⟩
     rw [hbridge idx, hbridge next]
     have hscale := hammingDist_eq_mul_blockExtract_zero_of_step_add hm_pos hn
       (hstep_full idx) (hstep_full next)
     rw [necklaceTable_hammingDist_succ hmn hr hadj hwrap idx] at hscale
     exact (Nat.eq_of_mul_eq_mul_left hm_pos (by rwa [Nat.mul_one] : m * 1 = _)).symm
   · intro t
-    have ht_mn : t.1 < m * n := Nat.lt_of_lt_of_le t.2 (Nat.le_mul_of_pos_left n hm_pos)
-    obtain ⟨s, hs⟩ := necklaceTable_singleTrack S hmn hr hcop ⟨t.1, ht_mn⟩
+    have ht_mn : t.val < m * n := Nat.lt_of_lt_of_le t.isLt (Nat.le_mul_of_pos_left n hm_pos)
+    obtain ⟨s, hs⟩ := necklaceTable_singleTrack S hmn hr hcop ⟨t.val, ht_mn⟩
     refine ⟨s, fun idx ↦ ?_⟩
-    let next : Fin (m * n * r) := ⟨(idx.1 + s) % (m * n * r), Nat.mod_lt _ hP⟩
+    let next : Fin (m * n * r) := ⟨(idx.val + s) % (m * n * r), Nat.mod_lt _ hP⟩
     rw [hbridge idx, hbridge next, blockExtract_apply, blockExtract_apply]
-    have h1 : necklaceTable S ℓ idx ⟨(0 + t.1) % (m * n), Nat.mod_lt _ hmn⟩ =
-        necklaceTable S ℓ idx ⟨t.1, ht_mn⟩ := congrArg (necklaceTable S ℓ idx)
+    have h1 : necklaceTable S ℓ idx ⟨(0 + t.val) % (m * n), Nat.mod_lt _ hmn⟩ =
+        necklaceTable S ℓ idx ⟨t.val, ht_mn⟩ := congrArg (necklaceTable S ℓ idx)
       (Fin.ext (by dsimp only; rw [Nat.zero_add, Nat.mod_eq_of_lt ht_mn]))
     have h2 : necklaceTable S ℓ next ⟨(0 + 0) % (m * n), Nat.mod_lt _ hmn⟩ =
         necklaceTable S ℓ next ⟨0, hmn⟩ := congrArg (necklaceTable S ℓ next) (Fin.ext (by simp))
@@ -860,7 +871,7 @@ single-track Gray code of length `2` and period `4` over `ZMod 2`, constructed v
 `selfDualBlockTable` from the single period-`4` binary self-dual sequence `(0, 0, 1, 1)`. -/
 theorem exists_fullPeriodSingleTrackGrayCode_zmod_two_two :
     ∃ W : Fin 4 → Fin 2 → ZMod 2, IsFullPeriodSingleTrackGrayCode W := by
-  let S : Fin 1 → Fin (2 * 2) → ZMod 2 := fun _ j ↦ if j.1 < 2 then 0 else 1
+  let S : Fin 1 → Fin (2 * 2) → ZMod 2 := fun _ j ↦ if j.val < 2 then 0 else 1
   have hstep : ∀ i : Fin 1, leftCyclicShift (2 * 2) 2 (S i) = fun j ↦ S i j + 1 := by
     intro i; ext j; fin_cases i; fin_cases j <;> decide
   have hper : ∀ i : Fin 1, HasMinimalPeriod (S i) := by

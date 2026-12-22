@@ -49,6 +49,11 @@ and derives spectral cutoff approximation and step contraction bounds.
   `ContinuousLinearMap.memSpectralScale_compactHarmonicDiagOp_basis`,
   `ContinuousLinearMap.not_memSpectralScale_two_harmonicInvLp`: concrete examples on
   `lp (fun _ : ℕ ↦ ℝ) 2`.
+
+## References
+
+* Michael Griebel, Peter Oswald, *Convergence analysis of online algorithms for vector-valued
+  kernel regression*, arXiv:2309.07779 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -124,7 +129,8 @@ private lemma sqrtDiagOp_apply_basis {ι : Type*} (b : HilbertBasis ι ℝ V) {T
     sqrtDiagOp b heig hTb (b i) = Real.sqrt (eigval i) • b i := by
   classical
   simp only [sqrtDiagOp, comp_apply, LinearIsometry.coe_toContinuousLinearMap,
-    LinearIsometryEquiv.coe_toLinearIsometry, HilbertBasis.repr_self, lp.diagonalCLM_single]
+    LinearIsometryEquiv.coe_toLinearIsometry, HilbertBasis.repr_self, lp.diagonalCLM_single,
+    lp.coe_mk]
   rw [← smul_eq_mul (Real.sqrt (eigval i)) (1 : ℝ), lp.single_smul, map_smul,
     HilbertBasis.repr_symm_single]
 
@@ -222,14 +228,15 @@ an operator `T : V →L[ℝ] V` at exponent `s : ℝ`: the eigenspace-projection
 `∑' μ > 0, μ ^ (-s) * ‖P_{ker(T - μ I)} u‖^2` converges. -/
 def MemSpectralScale (T : V →L[ℝ] V) (s : ℝ) (u : V) : Prop :=
   Summable fun μ : {μ : ℝ // 0 < μ} ↦
-    (μ.1) ^ (-s) * ‖(Module.End.eigenspace (T : V →ₗ[ℝ] V) μ.1).topologicalClosure.starProjection
-      u‖ ^ 2
+    (μ.val) ^ (-s) *
+      ‖(Module.End.eigenspace (T : V →ₗ[ℝ] V) μ.val).topologicalClosure.starProjection
+        u‖ ^ 2
 
 theorem memSpectralScale_def (T : V →L[ℝ] V) (s : ℝ) (u : V) :
     T.MemSpectralScale s u ↔
       Summable fun μ : {μ : ℝ // 0 < μ} ↦
-        (μ.1) ^ (-s) *
-          ‖(Module.End.eigenspace (T : V →ₗ[ℝ] V) μ.1).topologicalClosure.starProjection
+        (μ.val) ^ (-s) *
+          ‖(Module.End.eigenspace (T : V →ₗ[ℝ] V) μ.val).topologicalClosure.starProjection
             u‖ ^ 2 :=
   Iff.rfl
 
@@ -237,14 +244,14 @@ theorem memSpectralScale_def (T : V →L[ℝ] V) (s : ℝ) (u : V) :
 operator `T : V →L[ℝ] V` and real exponent `s : ℝ`. -/
 noncomputable def spectralScaleNorm (T : V →L[ℝ] V) (s : ℝ) (u : V) : ℝ :=
   Real.sqrt (∑' μ : {μ : ℝ // 0 < μ},
-    (μ.1) ^ (-s) *
-      ‖(Module.End.eigenspace (T : V →ₗ[ℝ] V) μ.1).topologicalClosure.starProjection u‖ ^ 2)
+    (μ.val) ^ (-s) *
+      ‖(Module.End.eigenspace (T : V →ₗ[ℝ] V) μ.val).topologicalClosure.starProjection u‖ ^ 2)
 
 theorem spectralScaleNorm_def (T : V →L[ℝ] V) (s : ℝ) (u : V) :
     T.spectralScaleNorm s u =
       Real.sqrt (∑' μ : {μ : ℝ // 0 < μ},
-        (μ.1) ^ (-s) *
-          ‖(Module.End.eigenspace (T : V →ₗ[ℝ] V) μ.1).topologicalClosure.starProjection
+        (μ.val) ^ (-s) *
+          ‖(Module.End.eigenspace (T : V →ₗ[ℝ] V) μ.val).topologicalClosure.starProjection
             u‖ ^ 2) := by
   rw [spectralScaleNorm]
 
@@ -257,10 +264,10 @@ theorem spectralScaleNorm_nonneg (T : V →L[ℝ] V) (s : ℝ) (u : V) :
 theorem spectralScaleNorm_sq (T : V →L[ℝ] V) (s : ℝ) (u : V) :
     (T.spectralScaleNorm s u) ^ 2 =
       ∑' μ : {μ : ℝ // 0 < μ},
-        (μ.1) ^ (-s) *
-          ‖(Module.End.eigenspace (T : V →ₗ[ℝ] V) μ.1).topologicalClosure.starProjection
+        (μ.val) ^ (-s) *
+          ‖(Module.End.eigenspace (T : V →ₗ[ℝ] V) μ.val).topologicalClosure.starProjection
             u‖ ^ 2 :=
-  Real.sq_sqrt (tsum_nonneg fun μ ↦ mul_nonneg (Real.rpow_nonneg μ.2.le _) (sq_nonneg _))
+  Real.sq_sqrt (tsum_nonneg fun μ ↦ mul_nonneg (Real.rpow_nonneg μ.property.le _) (sq_nonneg _))
 
 @[simp]
 theorem spectralScaleNorm_zero (T : V →L[ℝ] V) (s : ℝ) :
@@ -278,12 +285,12 @@ theorem spectralScaleNorm_smul (T : V →L[ℝ] V) (s a : ℝ) (u : V) :
   rw [spectralScaleNorm, spectralScaleNorm]
   have hterm :
       (fun μ : {μ : ℝ // 0 < μ} ↦
-        (μ.1) ^ (-s) *
-          ‖(Module.End.eigenspace (T : V →ₗ[ℝ] V) μ.1).topologicalClosure.starProjection
+        (μ.val) ^ (-s) *
+          ‖(Module.End.eigenspace (T : V →ₗ[ℝ] V) μ.val).topologicalClosure.starProjection
             (a • u)‖ ^ 2) =
       fun μ : {μ : ℝ // 0 < μ} ↦
-        a ^ 2 * ((μ.1) ^ (-s) *
-          ‖(Module.End.eigenspace (T : V →ₗ[ℝ] V) μ.1).topologicalClosure.starProjection
+        a ^ 2 * ((μ.val) ^ (-s) *
+          ‖(Module.End.eigenspace (T : V →ₗ[ℝ] V) μ.val).topologicalClosure.starProjection
             u‖ ^ 2) := by
     ext μ
     rw [map_smul, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
@@ -300,12 +307,12 @@ theorem memSpectralScale_smul (T : V →L[ℝ] V) (s a : ℝ) {u : V}
     (hu : T.MemSpectralScale s u) : T.MemSpectralScale s (a • u) := by
   have hterm :
       (fun μ : {μ : ℝ // 0 < μ} ↦
-        (μ.1) ^ (-s) *
-          ‖(Module.End.eigenspace (T : V →ₗ[ℝ] V) μ.1).topologicalClosure.starProjection
+        (μ.val) ^ (-s) *
+          ‖(Module.End.eigenspace (T : V →ₗ[ℝ] V) μ.val).topologicalClosure.starProjection
             (a • u)‖ ^ 2) =
       fun μ : {μ : ℝ // 0 < μ} ↦
-        a ^ 2 * ((μ.1) ^ (-s) *
-          ‖(Module.End.eigenspace (T : V →ₗ[ℝ] V) μ.1).topologicalClosure.starProjection
+        a ^ 2 * ((μ.val) ^ (-s) *
+          ‖(Module.End.eigenspace (T : V →ₗ[ℝ] V) μ.val).topologicalClosure.starProjection
             u‖ ^ 2) := by
     ext μ
     rw [map_smul, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
@@ -329,14 +336,14 @@ theorem memSpectralScale_add (T : V →L[ℝ] V) (s : ℝ) {u v : V}
     T.MemSpectralScale s (u + v) := by
   refine Summable.of_nonneg_of_le (fun μ ↦ ?_) (fun μ ↦ ?_)
     ((hu.mul_left 2).add (hv.mul_left 2))
-  · exact mul_nonneg (Real.rpow_nonneg μ.2.le _) (sq_nonneg _)
-  · set P := (Module.End.eigenspace (T : V →ₗ[ℝ] V) μ.1).topologicalClosure.starProjection
+  · exact mul_nonneg (Real.rpow_nonneg μ.property.le _) (sq_nonneg _)
+  · set P := (Module.End.eigenspace (T : V →ₗ[ℝ] V) μ.val).topologicalClosure.starProjection
     have hnorm : ‖P (u + v)‖ ^ 2 ≤ 2 * ‖P u‖ ^ 2 + 2 * ‖P v‖ ^ 2 := by
       rw [map_add]
       have htri : ‖P u + P v‖ ≤ ‖P u‖ + ‖P v‖ := norm_add_le _ _
       nlinarith [sq_nonneg (‖P u‖ - ‖P v‖), norm_nonneg (P u + P v), norm_nonneg (P u),
         norm_nonneg (P v)]
-    have hmul := mul_le_mul_of_nonneg_left hnorm (Real.rpow_nonneg μ.2.le (-s))
+    have hmul := mul_le_mul_of_nonneg_left hnorm (Real.rpow_nonneg μ.property.le (-s))
     linarith
 
 /-- Closure of `MemSpectralScale` under subtraction. -/
@@ -361,7 +368,7 @@ private lemma inv_rpow_two_mul_half {r : ℝ} (hr : 0 < r) (s : ℝ) :
 private lemma eigenspace_projection_norm_sq {T : V →L[ℝ] V}
     (hsymm : (T : V →ₗ[ℝ] V).IsSymmetric) {ι : Type*} (b : HilbertBasis ι ℝ V)
     {eigval : ι → ℝ} (hTb : ∀ i, T (b i) = eigval i • b i) (μ : ℝ) (u : V) :
-    HasSum (fun i : {i : ι // eigval i = μ} ↦ (b.repr u i.1) ^ 2)
+    HasSum (fun i : {i : ι // eigval i = μ} ↦ (b.repr u i.val) ^ 2)
       (‖(Module.End.eigenspace (T : V →ₗ[ℝ] V) μ).topologicalClosure.starProjection
         u‖ ^ 2) := by
   let E := Module.End.eigenspace (T : V →ₗ[ℝ] V) μ
@@ -396,12 +403,12 @@ private lemma eigenspace_projection_norm_sq {T : V →L[ℝ] V}
   let coord : ι → ℝ := fun i ↦ b.repr u i
   let gterm : ι → ℝ := fun i ↦ if eigval i = μ then (coord i) ^ 2 else 0
   have hparseval : HasSum gterm (‖P u‖ ^ 2) := by
-    have hp := b.hasSum_norm_sq_inner (P u)
+    have hp := b.hasSum_norm_inner_sq (P u)
     refine hp.congr_fun fun i ↦ ?_
     rw [← b.repr_apply_apply, hrepr i, Real.norm_eq_abs, sq_abs]
     dsimp only [gterm]
     split_ifs <;> simp [coord]
-  have hsub : HasSum (fun i : {i : ι // eigval i = μ} ↦ gterm i.1) (‖P u‖ ^ 2) := by
+  have hsub : HasSum (fun i : {i : ι // eigval i = μ} ↦ gterm i.val) (‖P u‖ ^ 2) := by
     refine (hasSum_subtype_iff_of_support_subset (f := gterm)
       (s := {i : ι | eigval i = μ}) ?_).mpr ?_
     · intro i hi
@@ -411,7 +418,7 @@ private lemma eigenspace_projection_norm_sq {T : V →L[ℝ] V}
     · exact hparseval
   exact hsub.congr_fun fun i ↦ by
     dsimp only [gterm, coord]
-    exact (ite_eq_left i.2).symm
+    exact (ite_eq_left i.property).symm
 
 /-- **Basis identification for `MemSpectralScale`.** For any positive eigenvector Hilbert basis
 `(b, eigval)` of a symmetric operator `T : V →L[ℝ] V`, `T.MemSpectralScale s u` coincides with
@@ -423,31 +430,31 @@ theorem memSpectralScale_iff_memHilbertScale {T : V →L[ℝ] V}
     T.MemSpectralScale s u ↔ b.MemHilbertScale (fun i ↦ (eigval i)⁻¹) (s / 2) u := by
   let fib : ι → {μ : ℝ // 0 < μ} := fun i ↦ ⟨eigval i, heig i⟩
   let f : ι → ℝ := fun i ↦ (eigval i) ^ (-s) * (b.repr u i) ^ 2
-  let g : (Σ μ : {μ : ℝ // 0 < μ}, {i : ι // fib i = μ}) → ℝ := fun p ↦ f p.2.1
+  let g : (Σ μ : {μ : ℝ // 0 < μ}, {i : ι // fib i = μ}) → ℝ := fun p ↦ f p.2.val
   have hf_eq : b.MemHilbertScale (fun i ↦ (eigval i)⁻¹) (s / 2) u ↔ Summable f := by
     rw [b.memHilbertScale_def]
     exact summable_congr fun i ↦ by rw [inv_rpow_two_mul_half (heig i) s]
   have heq_sigma : Summable f ↔ Summable g :=
     (Equiv.sigmaFiberEquiv fib).summable_iff.symm
   have hfib_hasSum : ∀ μ : {μ : ℝ // 0 < μ},
-      HasSum (fun j : {i : ι // fib i = μ} ↦ f j.1)
-        ((μ.1) ^ (-s) *
-          ‖(Module.End.eigenspace (T : V →ₗ[ℝ] V) μ.1).topologicalClosure.starProjection
+      HasSum (fun j : {i : ι // fib i = μ} ↦ f j.val)
+        ((μ.val) ^ (-s) *
+          ‖(Module.End.eigenspace (T : V →ₗ[ℝ] V) μ.val).topologicalClosure.starProjection
             u‖ ^ 2) := by
     intro μ
-    let eSub : {i : ι // fib i = μ} ≃ {i : ι // eigval i = μ.1} :=
-      { toFun := fun j ↦ ⟨j.1, congrArg Subtype.val j.2⟩
-        invFun := fun j ↦ ⟨j.1, Subtype.ext j.2⟩
+    let eSub : {i : ι // fib i = μ} ≃ {i : ι // eigval i = μ.val} :=
+      { toFun := fun j ↦ ⟨j.val, congrArg Subtype.val j.property⟩
+        invFun := fun j ↦ ⟨j.val, Subtype.ext j.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
-    have h1 := (eigenspace_projection_norm_sq hT_symm b hTb μ.1 u).mul_left ((μ.1) ^ (-s))
+    have h1 := (eigenspace_projection_norm_sq hT_symm b hTb μ.val u).mul_left ((μ.val) ^ (-s))
     exact (eSub.hasSum_iff.mpr h1).congr_fun fun j ↦ by
-      have hj : eigval j.1 = μ.1 := congrArg Subtype.val j.2
+      have hj : eigval j.val = μ.val := congrArg Subtype.val j.property
       simp only [f, eSub, Equiv.coe_fn_mk, Function.comp_apply, hj]
   have hsigma_iff : Summable g ↔ T.MemSpectralScale s u := by
     rw [memSpectralScale_def]
     have hnn : ∀ p : (Σ μ : {μ : ℝ // 0 < μ}, {i : ι // fib i = μ}), 0 ≤ g p := fun p ↦
-      mul_nonneg (Real.rpow_nonneg (heig p.2.1).le _) (sq_nonneg _)
+      mul_nonneg (Real.rpow_nonneg (heig p.2.val).le _) (sq_nonneg _)
     rw [summable_sigma_of_nonneg hnn]
     constructor
     · rintro ⟨h1, h2⟩
@@ -483,32 +490,32 @@ theorem spectralScaleNorm_eq_hilbertScaleNorm {T : V →L[ℝ] V}
   by_cases hu : T.MemSpectralScale s u
   · have hsf : Summable f :=
       (memSpectralScale_iff_summable_rpow hT_symm b heig hTb s u).mp hu
-    have hsg : Summable (fun p : (Σ μ : {μ : ℝ // 0 < μ}, {i : ι // fib i = μ}) ↦ f p.2.1) :=
+    have hsg : Summable (fun p : (Σ μ : {μ : ℝ // 0 < μ}, {i : ι // fib i = μ}) ↦ f p.2.val) :=
       (Equiv.sigmaFiberEquiv fib).summable_iff.mpr hsf
     have htsum_sig :
-        (∑' p : (Σ μ : {μ : ℝ // 0 < μ}, {i : ι // fib i = μ}), f p.2.1) = ∑' i : ι, f i :=
+        (∑' p : (Σ μ : {μ : ℝ // 0 < μ}, {i : ι // fib i = μ}), f p.2.val) = ∑' i : ι, f i :=
       (Equiv.sigmaFiberEquiv fib).tsum_eq f
     rw [← htsum_sig, hsg.tsum_sigma]
     refine tsum_congr fun μ ↦ ?_
-    let eSub : {i : ι // fib i = μ} ≃ {i : ι // eigval i = μ.1} :=
-      { toFun := fun j ↦ ⟨j.1, congrArg Subtype.val j.2⟩
-        invFun := fun j ↦ ⟨j.1, Subtype.ext j.2⟩
+    let eSub : {i : ι // fib i = μ} ≃ {i : ι // eigval i = μ.val} :=
+      { toFun := fun j ↦ ⟨j.val, congrArg Subtype.val j.property⟩
+        invFun := fun j ↦ ⟨j.val, Subtype.ext j.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
-    have h1 := (eigenspace_projection_norm_sq hT_symm b hTb μ.1 u).mul_left ((μ.1) ^ (-s))
-    have h2 : HasSum (fun j : {i : ι // fib i = μ} ↦ f j.1)
-        ((μ.1) ^ (-s) *
-          ‖(Module.End.eigenspace (T : V →ₗ[ℝ] V) μ.1).topologicalClosure.starProjection
+    have h1 := (eigenspace_projection_norm_sq hT_symm b hTb μ.val u).mul_left ((μ.val) ^ (-s))
+    have h2 : HasSum (fun j : {i : ι // fib i = μ} ↦ f j.val)
+        ((μ.val) ^ (-s) *
+          ‖(Module.End.eigenspace (T : V →ₗ[ℝ] V) μ.val).topologicalClosure.starProjection
             u‖ ^ 2) :=
       (eSub.hasSum_iff.mpr h1).congr_fun fun j ↦ by
-        have hj : eigval j.1 = μ.1 := congrArg Subtype.val j.2
+        have hj : eigval j.val = μ.val := congrArg Subtype.val j.property
         simp only [f, eSub, Equiv.coe_fn_mk, Function.comp_apply, hj]
     exact h2.tsum_eq.symm
   · have hns_i : ¬ Summable f :=
       mt (memSpectralScale_iff_summable_rpow hT_symm b heig hTb s u).mpr hu
     have hns_μ : ¬ Summable (fun μ : {μ : ℝ // 0 < μ} ↦
-        (μ.1) ^ (-s) *
-          ‖(Module.End.eigenspace (T : V →ₗ[ℝ] V) μ.1).topologicalClosure.starProjection
+        (μ.val) ^ (-s) *
+          ‖(Module.End.eigenspace (T : V →ₗ[ℝ] V) μ.val).topologicalClosure.starProjection
             u‖ ^ 2) :=
       mt (memSpectralScale_def T s u).mpr hu
     rw [tsum_eq_zero_of_not_summable hns_μ, tsum_eq_zero_of_not_summable hns_i]
@@ -595,7 +602,7 @@ theorem memSpectralScale_one_posSqrt {T : V →L[ℝ] V} (hcomp : IsCompactOpera
   have hsymm : (T : V →ₗ[ℝ] V).IsSymmetric :=
     isSelfAdjoint_iff_isSymmetric.mp (nonneg_iff_isPositive.mp hpos).isSelfAdjoint
   rw [memSpectralScale_iff_summable_rpow hsymm b heig hTb 1]
-  refine (b.summable_norm_sq_inner v).congr fun i ↦ ?_
+  refine (b.summable_norm_inner_sq v).congr fun i ↦ ?_
   rw [repr_posSqrt hpos b (fun j ↦ (heig j).le) hTb v i, ← b.repr_apply_apply,
     Real.norm_eq_abs, sq_abs, mul_pow, Real.sq_sqrt (heig i).le, ← mul_assoc,
     Real.rpow_neg (heig i).le, Real.rpow_one, inv_mul_cancel₀ (heig i).ne', one_mul]
@@ -609,7 +616,7 @@ theorem spectralScaleNorm_one_posSqrt {T : V →L[ℝ] V} (hcomp : IsCompactOper
   have hsymm : (T : V →ₗ[ℝ] V).IsSymmetric :=
     isSelfAdjoint_iff_isSymmetric.mp (nonneg_iff_isPositive.mp hpos).isSelfAdjoint
   have hsq : (T.spectralScaleNorm 1 (T.posSqrt v)) ^ 2 = ‖v‖ ^ 2 := by
-    rw [spectralScaleNorm_sq_eq_tsum_rpow hsymm b heig hTb 1, ← b.tsum_norm_sq_inner v]
+    rw [spectralScaleNorm_sq_eq_tsum_rpow hsymm b heig hTb 1, ← b.tsum_norm_inner_sq v]
     refine tsum_congr fun i ↦ ?_
     rw [repr_posSqrt hpos b (fun j ↦ (heig j).le) hTb v i, ← b.repr_apply_apply,
       Real.norm_eq_abs, sq_abs, mul_pow, Real.sq_sqrt (heig i).le, ← mul_assoc,
@@ -651,7 +658,7 @@ theorem memSpectralScale_two_apply {T : V →L[ℝ] V} (hcomp : IsCompactOperato
   have hsymm : (T : V →ₗ[ℝ] V).IsSymmetric :=
     isSelfAdjoint_iff_isSymmetric.mp (nonneg_iff_isPositive.mp hpos).isSelfAdjoint
   rw [memSpectralScale_iff_summable_rpow hsymm b heig hTb 2]
-  refine (b.summable_norm_sq_inner v).congr fun i ↦ ?_
+  refine (b.summable_norm_inner_sq v).congr fun i ↦ ?_
   have hrep : b.repr (T v) i = eigval i * b.repr v i := by
     have hinner : ⟪b i, T v⟫ = ⟪T (b i), v⟫ := (hsymm (b i) v).symm
     rw [b.repr_apply_apply, hinner, hTb i, inner_smul_left, RCLike.conj_to_real,
@@ -669,7 +676,7 @@ theorem spectralScaleNorm_two_apply {T : V →L[ℝ] V} (hcomp : IsCompactOperat
   have hsymm : (T : V →ₗ[ℝ] V).IsSymmetric :=
     isSelfAdjoint_iff_isSymmetric.mp (nonneg_iff_isPositive.mp hpos).isSelfAdjoint
   have hsq : (T.spectralScaleNorm 2 (T v)) ^ 2 = ‖v‖ ^ 2 := by
-    rw [spectralScaleNorm_sq_eq_tsum_rpow hsymm b heig hTb 2, ← b.tsum_norm_sq_inner v]
+    rw [spectralScaleNorm_sq_eq_tsum_rpow hsymm b heig hTb 2, ← b.tsum_norm_inner_sq v]
     refine tsum_congr fun i ↦ ?_
     have hrep : b.repr (T v) i = eigval i * b.repr v i := by
       have hinner : ⟪b i, T v⟫ = ⟪T (b i), v⟫ := (hsymm (b i) v).symm
@@ -761,7 +768,7 @@ theorem exists_posSqrt_cutoff_of_memSpectralScale {T : V →L[ℝ] V}
   · have hv_norm : ‖v‖ ^ 2 = ∑ i ∈ S, (eigval i)⁻¹ * (b.repr u i) ^ 2 := by
       have hv_sum : HasSum (fun j : ι ↦ (b.repr v j) ^ 2) (‖v‖ ^ 2) := by
         simpa only [← b.repr_apply_apply, Real.norm_eq_abs, sq_abs] using
-          b.hasSum_norm_sq_inner v
+          b.hasSum_norm_inner_sq v
       rw [← hv_sum.tsum_eq]
       have htsum_fin : ∑' j : ι, (b.repr v j) ^ 2 = ∑ i ∈ S, (b.repr v i) ^ 2 :=
         tsum_eq_sum fun j hj ↦ by rw [hv_repr j, ite_eq_right hj, zero_pow two_ne_zero]
@@ -799,14 +806,14 @@ theorem exists_posSqrt_cutoff_of_memSpectralScale {T : V →L[ℝ] V}
           mul_inv_cancel₀ (Real.sqrt_pos.mpr (heig i)).ne', one_mul, ite_eq_left hi]
       · rw [ite_eq_right hi, mul_zero, ite_eq_right hi]
     have hnorm_diff : ‖u - h‖ ^ 2 = ∑' i, (b.repr (u - h) i) ^ 2 := by
-      rw [← b.tsum_norm_sq_inner (u - h)]
+      rw [← b.tsum_norm_inner_sq (u - h)]
       exact tsum_congr fun i ↦ by rw [← b.repr_apply_apply, Real.norm_eq_abs, sq_abs]
     rw [hnorm_diff, hnorm_sq, ← tsum_mul_left]
     have hsum_diff : Summable fun i ↦ (b.repr (u - h) i) ^ 2 := by
       simpa only [← b.repr_apply_apply, Real.norm_eq_abs, sq_abs] using
-        b.summable_norm_sq_inner (u - h)
+        b.summable_norm_inner_sq (u - h)
     refine hsum_diff.tsum_le_tsum (fun i ↦ ?_) (hus.mul_left _)
-    rw [map_sub, lp.coeFn_sub, Pi.sub_apply, hh_repr i]
+    rw [map_sub, FunLike.coe_sub, Pi.sub_apply, hh_repr i]
     by_cases hi : i ∈ S
     · rw [ite_eq_left hi, sub_self, zero_pow two_ne_zero]
       exact mul_nonneg (Real.rpow_nonneg hτ.le _)
@@ -892,13 +899,13 @@ noncomputable def compactHarmonicDiagOp :
 @[simp, grind =]
 theorem compactHarmonicDiagOp_apply (x : lp (fun _ : ℕ ↦ ℝ) 2) (n : ℕ) :
     compactHarmonicDiagOp x n = ((n : ℝ) + 1)⁻¹ * x n := by
-  rw [compactHarmonicDiagOp, lp.diagonalCLM_apply]
+  rw [compactHarmonicDiagOp, lp.diagonalCLM_apply, lp.coe_mk]
 
 private lemma compactHarmonicDiagOp_stdL2Basis (k : ℕ) :
     compactHarmonicDiagOp (HilbertBasis.stdL2Basis k) =
       ((k : ℝ) + 1)⁻¹ • HilbertBasis.stdL2Basis k := by
   ext n
-  rw [compactHarmonicDiagOp_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+  rw [compactHarmonicDiagOp_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
   by_cases hn : n = k
   · subst hn
     rfl

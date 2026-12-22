@@ -32,6 +32,11 @@ isosceles acute-angle bound in $\mathrm{CAT}(0)$ metric spaces:
   sharp isosceles acute-angle bounds.
 - `Metric.catZeroAngle_eq_innerProduct_angle`: agreement with `InnerProductGeometry.angle` in real
   inner product spaces.
+
+## References
+
+* Alexander Lytchak, Koichi Nagano, Stephan Stadler, *CAT(0) 4-manifolds are Euclidean*,
+  arXiv:2109.09438 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -5,81 +5,98 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import Mathlib.Data.Fintype.Lattice
+public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.Coprime.Basic
 public import TauCeti.NumberTheory.Markoff.Coprime
 public import TauCeti.NumberTheory.Markoff.Tree
 
 import Mathlib.NumberTheory.SumTwoSquares
 import Mathlib.RingTheory.Int.Basic
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Markoff Numbers, Pairwise Coprimality, Quadratic Obstructions, and Frobenius's Conjecture
 
 This module builds directly on `TauCeti.NumberTheory.Markoff.{Basic,Coprime,Descent,Tree}` to
-develop the fundamental divisibility and congruence theory of positive Markoff triples and Markoff
-numbers, together with the canonical (under standard Lean axioms) formulation of Frobenius's
-Markoff uniqueness conjecture.
+develop the fundamental theory of Markoff numbers and positive Markoff triples, pairwise
+coprimality, singular vs. non-singular triples, quadratic residue obstructions, ordered
+characterizations, infinitude, small-bound classifications, and the canonical formulation (under
+standard Lean axioms) of Frobenius's Markoff uniqueness conjecture.
 
 Every declaration in this module uses only standard Lean axioms (zero `megatheorem`, zero
 `@[megatheorem_corollary]`, zero `sorry`, zero custom axioms).
 
 ## Main declarations
 
-- **Markoff numbers**: `TauCeti.IsMarkoffNumber`, `TauCeti.isMarkoffNumber_def`,
-  `TauCeti.isMarkoffNumber_iff`, `TauCeti.IsMarkoffNumber.pos`, `TauCeti.IsMarkoffNumber.one_le`,
-  `TauCeti.isMarkoffNumber_of_mem_positiveMarkoffTriples`,
-  `TauCeti.IsMarkoffNumber.exists_mem_positiveMarkoffTriples_max`,
-  `TauCeti.IsMarkoffNumber.exists_ordered_triple`, concrete positive witnesses (`1`, `2`, `5`,
-  `13`, `29`), and negative witnesses (`0`, `3`, `4`, `6`, `7`, `11`).
-- **Pairwise coprimality**: `TauCeti.isCoprime_of_mem_positiveMarkoffTriples`,
-  `TauCeti.not_three_dvd_of_mem_positiveMarkoffTriples`,
-  `TauCeti.not_three_dvd_of_isMarkoffNumber`, and `TauCeti.isCoprime_markoffVieta_self`.
-- **Singular vs. non-singular triples**: `TauCeti.IsSingularMarkoffTriple`,
-  `TauCeti.isSingularMarkoffTriple_def`, `TauCeti.isSingularMarkoffTriple_iff`,
-  `TauCeti.forall_le_two_iff_exists_eq_of_mem_positiveMarkoffTriples`,
-  `TauCeti.forall_le_two_iff_exists_ne_eq_of_mem_positiveMarkoffTriples`,
-  `TauCeti.isSingularMarkoffTriple_tfae`,
-  `TauCeti.injective_of_mem_positiveMarkoffTriples_of_not_isSingular`, and
-  `TauCeti.existsUnique_max_gt_two_of_not_isSingular`.
-- **Quadratic residue obstruction**: `TauCeti.exists_modEq_and_dvd_sq_add_one`,
-  `TauCeti.IsMarkoffNumber.exists_dvd_sq_add_one`,
-  `TauCeti.IsMarkoffNumber.isSquare_neg_one_zmod`,
-  `TauCeti.IsMarkoffNumber.mod_four_eq_one_of_prime_dvd`,
-  `TauCeti.IsMarkoffNumber.not_four_dvd`, `TauCeti.IsMarkoffNumber.mod_four_ne_three`,
-  `TauCeti.IsMarkoffNumber.mod_four_eq_one_or_two`, and
-  `TauCeti.IsMarkoffNumber.exists_eq_sq_add_sq`.
-- **Frobenius's Markoff uniqueness conjecture**: `TauCeti.MarkoffUniquenessAt`,
-  `TauCeti.markoffUniquenessAt_def`, `TauCeti.markoffUniquenessAt_iff`,
-  `TauCeti.MarkoffUniquenessConjecture`, `TauCeti.markoffUniquenessConjecture_def`,
-  `TauCeti.markoffUniquenessConjecture_iff`, `TauCeti.markoffUniquenessAt_iff_ordered`,
-  `TauCeti.markoffUniquenessConjecture_iff_ordered`, and unconditional base cases
-  `TauCeti.markoffUniquenessAt_one`, `TauCeti.markoffUniquenessAt_two`,
-  `TauCeti.markoffUniquenessAt_five`, `TauCeti.markoffUniquenessAt_thirteen`,
-  `TauCeti.markoffUniquenessAt_twenty_nine`.
+- **Markoff numbers and descent**: `PaperLib.NumberTheory.Markoff.IsMarkoffNumber`,
+  `PaperLib.NumberTheory.Markoff.markoffNumbers`, `isMarkoffNumber_iff_exists_sup'`,
+  `isMarkoffNumber_iff_exists_ordered`, `isMarkoffNumber_iff_exists_ordered_nat`,
+  `infinite_markoffNumbers`, concrete positive witnesses (`1`, `2`, `5`, `13`, `29`, `34`), and
+  negative witnesses (`≤ 0`, `3`, `4`, `6`, `7`, `11`).
+- **Pairwise coprimality**: `isCoprime_of_mem_positiveMarkoffTriples`,
+  `not_three_dvd_of_mem_positiveMarkoffTriples`, `not_three_dvd_of_isMarkoffNumber`,
+  `isCoprime_three_of_mem_positiveMarkoffTriples`, and `isCoprime_markoffVieta_self`.
+- **Singular vs. non-singular triples**: `IsSingularMarkoffTriple`,
+  `forall_le_two_iff_exists_eq_of_mem_positiveMarkoffTriples`, `isSingularMarkoffTriple_iff_eq`,
+  `forall_le_two_iff_exists_ne_eq_of_mem_positiveMarkoffTriples`, `isSingularMarkoffTriple_tfae`,
+  `injective_of_mem_positiveMarkoffTriples_of_not_isSingular`, and
+  `existsUnique_max_gt_two_of_not_isSingular`.
+- **Quadratic residue obstruction**: `exists_modEq_and_dvd_sq_add_one`,
+  `IsMarkoffNumber.exists_dvd_sq_add_one`, `IsMarkoffNumber.isSquare_neg_one_zmod`,
+  `IsMarkoffNumber.mod_four_eq_one_of_prime_dvd`, `IsMarkoffNumber.exists_eq_sq_add_sq`,
+  `IsMarkoffNumber.not_four_dvd`, `IsMarkoffNumber.mod_four_ne_three`, and
+  `IsMarkoffNumber.mod_four_eq_one_or_two`.
+- **Frobenius's Markoff uniqueness conjecture**: `MarkoffUniquenessAt`,
+  `MarkoffUniquenessConjecture`, `markoffUniquenessAt_iff_ordered`,
+  `markoffUniquenessAt_iff_subsingleton`, `markoffUniquenessAt_iff_perm`,
+  `markoffUniquenessConjecture_iff_ordered`, `markoffUniquenessConjecture_iff_existsUnique`,
+  `markoffUniquenessConjecture_iff_exists_perm`, `ordered_markoff_eq_of_le_six`,
+  `markoffUniquenessAt_of_le_five`, unconditional base cases (`1`, `2`, `5`, `13`, `29`), and
+  positivity/maximality sharpness witnesses (`exists_markoffSet_distinct_same_max`,
+  `exists_positiveMarkoffTriples_mem_not_perm`).
+
+## References
+
+* Boris Springborn, *The worst approximable rational numbers*, arXiv:2209.15542 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
-namespace TauCeti
+namespace PaperLib.NumberTheory.Markoff
 
-open Finset
+open Finset TauCeti
 
-/-! ### 1. Markoff numbers -/
+/-! ### 1. Markoff numbers and descent to maximal coordinates -/
 
 /-- An integer `q` is a *Markoff number* if it appears as a coordinate of some positive Markoff
 triple `x ∈ positiveMarkoffTriples`. -/
-def IsMarkoffNumber (q : ℤ) : Prop :=
+@[expose] def IsMarkoffNumber (q : ℤ) : Prop :=
   ∃ x ∈ positiveMarkoffTriples, ∃ i : Fin 3, x i = q
 
-/-- Definitional equality for `TauCeti.IsMarkoffNumber`. -/
+/-- Definitional equality for `PaperLib.NumberTheory.Markoff.IsMarkoffNumber`. -/
 lemma isMarkoffNumber_def (q : ℤ) :
     IsMarkoffNumber q = (∃ x ∈ positiveMarkoffTriples, ∃ i : Fin 3, x i = q) :=
   rfl
 
-/-- Unfolding characterization of `TauCeti.IsMarkoffNumber`. -/
-@[simp, grind =]
+/-- Unfolding characterization of `PaperLib.NumberTheory.Markoff.IsMarkoffNumber`. -/
 theorem isMarkoffNumber_iff {q : ℤ} :
     IsMarkoffNumber q ↔ ∃ x ∈ positiveMarkoffTriples, ∃ i : Fin 3, x i = q :=
+  Iff.rfl
+
+/-- The set `PaperLib.NumberTheory.Markoff.markoffNumbers` of all Markoff numbers. -/
+@[expose] def markoffNumbers : Set ℤ :=
+  {c | IsMarkoffNumber c}
+
+/-- Definitional equality for `PaperLib.NumberTheory.Markoff.markoffNumbers`. -/
+lemma markoffNumbers_def : markoffNumbers = {c | IsMarkoffNumber c} :=
+  rfl
+
+/-- Membership characterization for `PaperLib.NumberTheory.Markoff.markoffNumbers`. -/
+@[simp, grind =]
+theorem mem_markoffNumbers_iff {c : ℤ} : c ∈ markoffNumbers ↔ IsMarkoffNumber c :=
   Iff.rfl
 
 /-- Every coordinate of a positive Markoff triple is a Markoff number. -/
@@ -154,6 +171,24 @@ theorem IsMarkoffNumber.exists_mem_positiveMarkoffTriples_max {q : ℤ} (hq : Is
         exact ih _ hsum_lt _ hz' hz'1 rfl
   exact hdesc _ y hy hy1 rfl
 
+/-- Every Markoff number `c` appears as a largest coordinate of some positive Markoff triple. -/
+theorem IsMarkoffNumber.exists_positiveMarkoffTriple_forall_le {c : ℤ} (hc : IsMarkoffNumber c) :
+    ∃ x ∈ positiveMarkoffTriples, ∃ i, x i = c ∧ ∀ j, x j ≤ c := by
+  obtain ⟨x, hx, hx1, hmax⟩ := hc.exists_mem_positiveMarkoffTriples_max
+  exact ⟨x, hx, 1, hx1, hmax⟩
+
+/-- An integer `c` is a Markoff number if and only if it is the largest coordinate of some
+positive Markoff triple. -/
+theorem isMarkoffNumber_iff_exists_sup' {c : ℤ} :
+    IsMarkoffNumber c ↔ ∃ x ∈ positiveMarkoffTriples, univ.sup' univ_nonempty x = c := by
+  constructor
+  · intro hc
+    obtain ⟨x, hx, i, hi, hle⟩ := hc.exists_positiveMarkoffTriple_forall_le
+    exact ⟨x, hx, le_antisymm (sup'_le _ _ fun j _ ↦ hle j) (hi ▸ le_sup' x (mem_univ i))⟩
+  · rintro ⟨x, hx, rfl⟩
+    obtain ⟨i, -, hi⟩ := exists_mem_eq_sup' univ_nonempty x
+    exact ⟨x, hx, i, hi.symm⟩
+
 /-- Every Markoff number `q` belongs to an ordered positive Markoff triple `0 < a ≤ b ≤ q` with
 `a ^ 2 + b ^ 2 + q ^ 2 = 3 * a * b * q`. -/
 theorem IsMarkoffNumber.exists_ordered_triple {q : ℤ} (hq : IsMarkoffNumber q) :
@@ -168,6 +203,62 @@ theorem IsMarkoffNumber.exists_ordered_triple {q : ℤ} (hq : IsMarkoffNumber q)
     linear_combination hxset
   · rw [min_eq_right h20, max_eq_left h20, ← hx1]
     linear_combination hxset
+
+/-- An integer `c` is a Markoff number if and only if there exist integers `0 < a ≤ b ≤ c` solving
+`a ^ 2 + b ^ 2 + c ^ 2 = 3 * a * b * c`. -/
+theorem isMarkoffNumber_iff_exists_ordered {c : ℤ} :
+    IsMarkoffNumber c ↔
+      ∃ a b : ℤ, 0 < a ∧ a ≤ b ∧ b ≤ c ∧ a ^ 2 + b ^ 2 + c ^ 2 = 3 * a * b * c := by
+  constructor
+  · exact IsMarkoffNumber.exists_ordered_triple
+  · rintro ⟨a, b, ha, hab, hbc, heq⟩
+    refine ⟨![a, b, c], mem_positiveMarkoffTriples.mpr
+      ⟨mem_markoffSet.mpr (by simpa using heq), fun j ↦ by
+        fin_cases j <;> simp <;> omega⟩, 2, by simp⟩
+
+/-- A natural number `c` is a Markoff number if and only if there exist natural numbers
+`0 < a ≤ b ≤ c` solving `a ^ 2 + b ^ 2 + c ^ 2 = 3 * a * b * c`. -/
+theorem isMarkoffNumber_iff_exists_ordered_nat {c : ℕ} :
+    IsMarkoffNumber (c : ℤ) ↔
+      ∃ a b : ℕ, 0 < a ∧ a ≤ b ∧ b ≤ c ∧ a ^ 2 + b ^ 2 + c ^ 2 = 3 * a * b * c := by
+  rw [isMarkoffNumber_iff_exists_ordered]
+  constructor
+  · rintro ⟨a, b, ha, hab, hbc, heq⟩
+    obtain ⟨a₀, rfl⟩ := Int.eq_ofNat_of_zero_le ha.le
+    obtain ⟨b₀, rfl⟩ := Int.eq_ofNat_of_zero_le (ha.trans_le hab).le
+    exact ⟨a₀, b₀, by exact_mod_cast ha, by exact_mod_cast hab, by exact_mod_cast hbc,
+      by exact_mod_cast heq⟩
+  · rintro ⟨a, b, ha, hab, hbc, heq⟩
+    exact ⟨a, b, by exact_mod_cast ha, by exact_mod_cast hab, by exact_mod_cast hbc,
+      by exact_mod_cast heq⟩
+
+/-- Every Markoff number is strictly bounded above by another Markoff number (via Vieta ascent away
+from a largest coordinate). In particular, the set of Markoff numbers is infinite. -/
+theorem infinite_markoffNumbers : markoffNumbers.Infinite := by
+  refine Set.infinite_of_not_bddAbove fun ⟨M, hM⟩ ↦ ?_
+  have hnext : ∀ c ∈ markoffNumbers, ∃ c' ∈ markoffNumbers, c < c' := by
+    intro c hc
+    have hcm : IsMarkoffNumber c := mem_markoffNumbers_iff.mp hc
+    obtain ⟨x, hx, i, rfl, hle⟩ := hcm.exists_positiveMarkoffTriple_forall_le
+    have hij : i + 1 ≠ i := by fin_cases i <;> decide
+    have hlt := sup'_lt_sup'_markoffVieta (mem_positiveMarkoffTriples.mp hx).2 hle hij
+    have hy : markoffVieta (i + 1) x ∈ positiveMarkoffTriples :=
+      markoffVieta_mem_positiveMarkoffTriples hx (i + 1)
+    have hsup_le : x i ≤ univ.sup' univ_nonempty x := le_sup' x (mem_univ i)
+    refine ⟨univ.sup' univ_nonempty (markoffVieta (i + 1) x), ?_, hsup_le.trans_lt hlt⟩
+    exact mem_markoffNumbers_iff.mpr (isMarkoffNumber_iff_exists_sup'.mpr ⟨_, hy, rfl⟩)
+  have h1 : (1 : ℤ) ∈ markoffNumbers := ⟨1, one_mem_positiveMarkoffTriples, 0, rfl⟩
+  have hchain : ∀ n : ℕ, ∃ c ∈ markoffNumbers, (n : ℤ) ≤ c := by
+    intro n
+    induction n with
+    | zero => exact ⟨1, h1, by omega⟩
+    | succ n ih =>
+      obtain ⟨c₀, hc₀, hnc⟩ := ih
+      obtain ⟨c₁, hc₁, hlt₁⟩ := hnext c₀ hc₀
+      exact ⟨c₁, hc₁, by omega⟩
+  obtain ⟨c₀, hc₀, hMc⟩ := hchain (M.toNat + 1)
+  have := hM hc₀
+  omega
 
 /-- Helper proving membership of an explicit triple obtained from `(1, 1, 1)` by Vieta moves. -/
 private lemma foldr_eq_mem_positiveMarkoffTriples {l : List (Fin 3)} {x : Fin 3 → ℤ}
@@ -221,6 +312,11 @@ theorem isMarkoffNumber_thirteen : IsMarkoffNumber 13 :=
 /-- `29` is a Markoff number. -/
 theorem isMarkoffNumber_twenty_nine : IsMarkoffNumber 29 :=
   isMarkoffNumber_of_mem_positiveMarkoffTriples mem_positiveMarkoffTriples_two_five_twenty_nine 2
+
+/-- `34` is a Markoff number, via `(1, 13, 34)`. -/
+theorem isMarkoffNumber_thirty_four : IsMarkoffNumber 34 :=
+  isMarkoffNumber_iff_exists_ordered.mpr
+    ⟨1, 13, by omega, by omega, by omega, by norm_num⟩
 
 /-! ### 2. Pairwise coprimality of positive Markoff triples -/
 
@@ -279,21 +375,20 @@ theorem isCoprime_markoffVieta_self {x : Fin 3 → ℤ} (hx : x ∈ positiveMark
 
 /-- A triple `x : Fin 3 → ℤ` is a *singular Markoff triple* if it is a positive Markoff triple all
 of whose coordinates are at most `2`. -/
-def IsSingularMarkoffTriple (x : Fin 3 → ℤ) : Prop :=
+@[expose] def IsSingularMarkoffTriple (x : Fin 3 → ℤ) : Prop :=
   x ∈ positiveMarkoffTriples ∧ ∀ i, x i ≤ 2
 
-/-- Definitional equality for `TauCeti.IsSingularMarkoffTriple`. -/
+/-- Definitional equality for `PaperLib.NumberTheory.Markoff.IsSingularMarkoffTriple`. -/
 lemma isSingularMarkoffTriple_def (x : Fin 3 → ℤ) :
     IsSingularMarkoffTriple x = (x ∈ positiveMarkoffTriples ∧ ∀ i, x i ≤ 2) :=
   rfl
 
-/-- Unfolding characterization of `TauCeti.IsSingularMarkoffTriple`. -/
-@[simp, grind =]
+/-- Unfolding characterization of `PaperLib.NumberTheory.Markoff.IsSingularMarkoffTriple`. -/
 theorem isSingularMarkoffTriple_iff {x : Fin 3 → ℤ} :
     IsSingularMarkoffTriple x ↔ x ∈ positiveMarkoffTriples ∧ ∀ i, x i ≤ 2 :=
   Iff.rfl
 
-/-- `TauCeti.IsSingularMarkoffTriple` is invariant under coordinate permutations. -/
+/-- `IsSingularMarkoffTriple` is invariant under coordinate permutations. -/
 theorem comp_perm_isSingularMarkoffTriple_iff {x : Fin 3 → ℤ} {σ : Equiv.Perm (Fin 3)} :
     IsSingularMarkoffTriple (x ∘ σ) ↔ IsSingularMarkoffTriple x := by
   simp only [isSingularMarkoffTriple_iff, comp_perm_mem_positiveMarkoffTriples_iff,
@@ -564,12 +659,12 @@ theorem not_isMarkoffNumber_eleven : ¬ IsMarkoffNumber 11 :=
 /-- Object-wise Frobenius uniqueness predicate at `q : ℤ`: up to swapping the first and third
 coordinates, there is at most one positive Markoff triple having `q` as its middle (and largest)
 coordinate. -/
-def MarkoffUniquenessAt (q : ℤ) : Prop :=
+@[expose] def MarkoffUniquenessAt (q : ℤ) : Prop :=
   ∀ ⦃x y : Fin 3 → ℤ⦄, x ∈ positiveMarkoffTriples → y ∈ positiveMarkoffTriples →
     (∀ i, x i ≤ x 1) → (∀ i, y i ≤ y 1) → x 1 = q → y 1 = q →
     (x 0 = y 0 ∧ x 2 = y 2) ∨ (x 0 = y 2 ∧ x 2 = y 0)
 
-/-- Definitional equality for `TauCeti.MarkoffUniquenessAt`. -/
+/-- Definitional equality for `PaperLib.NumberTheory.Markoff.MarkoffUniquenessAt`. -/
 lemma markoffUniquenessAt_def (q : ℤ) :
     MarkoffUniquenessAt q =
       (∀ ⦃x y : Fin 3 → ℤ⦄, x ∈ positiveMarkoffTriples → y ∈ positiveMarkoffTriples →
@@ -577,8 +672,7 @@ lemma markoffUniquenessAt_def (q : ℤ) :
         (x 0 = y 0 ∧ x 2 = y 2) ∨ (x 0 = y 2 ∧ x 2 = y 0)) :=
   rfl
 
-/-- Unfolding characterization of `TauCeti.MarkoffUniquenessAt`. -/
-@[simp, grind =]
+/-- Unfolding characterization of `PaperLib.NumberTheory.Markoff.MarkoffUniquenessAt`. -/
 theorem markoffUniquenessAt_iff {q : ℤ} :
     MarkoffUniquenessAt q ↔
       ∀ ⦃x y : Fin 3 → ℤ⦄, x ∈ positiveMarkoffTriples → y ∈ positiveMarkoffTriples →
@@ -586,20 +680,18 @@ theorem markoffUniquenessAt_iff {q : ℤ} :
         (x 0 = y 0 ∧ x 2 = y 2) ∨ (x 0 = y 2 ∧ x 2 = y 0) :=
   Iff.rfl
 
-/-- **Frobenius's Markoff Uniqueness Conjecture (1913)**, stated as a canonical (Lean with standard
-axioms) `Prop`
-hypothesis following `PaperLib/CONJECTURES.md`: every Markoff number `q` occurs as the largest
-coordinate of a unique unordered positive Markoff triple. -/
-def MarkoffUniquenessConjecture : Prop :=
+/-- **Frobenius's Markoff Uniqueness Conjecture (1913)**, stated as a canonical (under standard
+Lean axioms) `Prop` statement: every Markoff number `q` occurs as the largest coordinate of a unique
+unordered positive Markoff triple. -/
+@[expose] def MarkoffUniquenessConjecture : Prop :=
   ∀ q : ℤ, MarkoffUniquenessAt q
 
-/-- Definitional equality for `TauCeti.MarkoffUniquenessConjecture`. -/
+/-- Definitional equality for `PaperLib.NumberTheory.Markoff.MarkoffUniquenessConjecture`. -/
 lemma markoffUniquenessConjecture_def :
     MarkoffUniquenessConjecture = (∀ q : ℤ, MarkoffUniquenessAt q) :=
   rfl
 
-/-- Unfolding characterization of `TauCeti.MarkoffUniquenessConjecture`. -/
-@[simp, grind =]
+/-- Unfolding characterization of `PaperLib.NumberTheory.Markoff.MarkoffUniquenessConjecture`. -/
 theorem markoffUniquenessConjecture_iff :
     MarkoffUniquenessConjecture ↔ ∀ q : ℤ, MarkoffUniquenessAt q :=
   Iff.rfl
@@ -615,8 +707,78 @@ private lemma ordered_triple_mem_positiveMarkoffTriples {a b q : ℤ}
   · fin_cases i <;> simp <;> linarith
   · fin_cases i <;> simp <;> linarith
 
-/-- Equivalence between `TauCeti.MarkoffUniquenessAt q` and uniqueness among ordered positive
-solutions `0 < a ≤ b ≤ q` of `a ^ 2 + b ^ 2 + q ^ 2 = 3 * a * b * q`. -/
+private lemma sup'_comp_perm (x : Fin 3 → ℤ) (σ : Equiv.Perm (Fin 3)) :
+    univ.sup' univ_nonempty (x ∘ σ) = univ.sup' univ_nonempty x := by
+  refine le_antisymm (sup'_le _ _ fun k _ ↦ le_sup' x (mem_univ (σ k))) ?_
+  refine sup'_le _ _ fun k _ ↦ ?_
+  calc
+    x k = (x ∘ σ) (σ.symm k) := by simp
+    _ ≤ univ.sup' univ_nonempty (x ∘ σ) := le_sup' (x ∘ σ) (mem_univ (σ.symm k))
+
+private lemma exists_perm_monotone (x : Fin 3 → ℤ) :
+    ∃ τ : Equiv.Perm (Fin 3), (x ∘ τ) 0 ≤ (x ∘ τ) 1 ∧ (x ∘ τ) 1 ≤ (x ∘ τ) 2 := by
+  rcases le_total (x 0) (x 1) with h01 | h10
+  · rcases le_total (x 1) (x 2) with h12 | h21
+    · exact ⟨1, h01, h12⟩
+    · rcases le_total (x 0) (x 2) with h02 | h20
+      · let τ : Equiv.Perm (Fin 3) := Equiv.swap 1 2
+        refine ⟨τ, ?_, ?_⟩
+        · rw [Function.comp_apply, Function.comp_apply,
+            show τ 0 = 0 by decide, show τ 1 = 2 by decide]; exact h02
+        · rw [Function.comp_apply, Function.comp_apply,
+            show τ 1 = 2 by decide, show τ 2 = 1 by decide]; exact h21
+      · let τ : Equiv.Perm (Fin 3) := Equiv.swap 0 1 * Equiv.swap 0 2
+        refine ⟨τ, ?_, ?_⟩
+        · rw [Function.comp_apply, Function.comp_apply,
+            show τ 0 = 2 by decide, show τ 1 = 0 by decide]; exact h20
+        · rw [Function.comp_apply, Function.comp_apply,
+            show τ 1 = 0 by decide, show τ 2 = 1 by decide]; exact h01
+  · rcases le_total (x 0) (x 2) with h02 | h20
+    · let τ : Equiv.Perm (Fin 3) := Equiv.swap 0 1
+      refine ⟨τ, ?_, ?_⟩
+      · rw [Function.comp_apply, Function.comp_apply,
+          show τ 0 = 1 by decide, show τ 1 = 0 by decide]; exact h10
+      · rw [Function.comp_apply, Function.comp_apply,
+          show τ 1 = 0 by decide, show τ 2 = 2 by decide]; exact h02
+    · rcases le_total (x 1) (x 2) with h12 | h21
+      · let τ : Equiv.Perm (Fin 3) := Equiv.swap 0 2 * Equiv.swap 0 1
+        refine ⟨τ, ?_, ?_⟩
+        · rw [Function.comp_apply, Function.comp_apply,
+            show τ 0 = 1 by decide, show τ 1 = 2 by decide]; exact h12
+        · rw [Function.comp_apply, Function.comp_apply,
+            show τ 1 = 2 by decide, show τ 2 = 0 by decide]; exact h20
+      · let τ : Equiv.Perm (Fin 3) := Equiv.swap 0 2
+        refine ⟨τ, ?_, ?_⟩
+        · rw [Function.comp_apply, Function.comp_apply,
+            show τ 0 = 2 by decide, show τ 1 = 1 by decide]; exact h21
+        · rw [Function.comp_apply, Function.comp_apply,
+            show τ 1 = 1 by decide, show τ 2 = 0 by decide]; exact h10
+
+private lemma eq_of_comp_perm_of_monotone {f g : Fin 3 → ℤ} (hf01 : f 0 ≤ f 1) (hf12 : f 1 ≤ f 2)
+    (hg01 : g 0 ≤ g 1) (hg12 : g 1 ≤ g 2) {σ : Equiv.Perm (Fin 3)} (hσ : f ∘ σ = g) :
+    f = g := by
+  have hfmin : ∀ k : Fin 3, f 0 ≤ f k := fun k ↦ by fin_cases k <;> simp <;> omega
+  have hfmax : ∀ k : Fin 3, f k ≤ f 2 := fun k ↦ by fin_cases k <;> simp <;> omega
+  have hgmin : ∀ k : Fin 3, g 0 ≤ g k := fun k ↦ by fin_cases k <;> simp <;> omega
+  have hgmax : ∀ k : Fin 3, g k ≤ g 2 := fun k ↦ by fin_cases k <;> simp <;> omega
+  have h0 : f 0 = g 0 := le_antisymm
+    (by simpa [← hσ] using hfmin (σ 0)) (by simpa [← hσ] using hgmin (σ.symm 0))
+  have h2 : f 2 = g 2 := le_antisymm
+    (by simpa [← hσ] using hgmax (σ.symm 2)) (by simpa [← hσ] using hfmax (σ 2))
+  have hsum : ∑ i, f i = ∑ i, g i := by
+    rw [← Equiv.sum_comp σ f]
+    exact Finset.sum_congr rfl fun i _ ↦ congrFun hσ i
+  simp only [Fin.sum_univ_three] at hsum
+  have h1 : f 1 = g 1 := by omega
+  ext i
+  fin_cases i <;> assumption
+
+private lemma sup'_eq_of_monotone {f : Fin 3 → ℤ} (hf01 : f 0 ≤ f 1) (hf12 : f 1 ≤ f 2) :
+    univ.sup' univ_nonempty f = f 2 :=
+  le_antisymm (sup'_le _ _ fun k _ ↦ by fin_cases k <;> simp <;> omega) (le_sup' f (mem_univ 2))
+
+/-- Equivalence between `PaperLib.NumberTheory.Markoff.MarkoffUniquenessAt q` and uniqueness among
+ordered positive solutions `0 < a ≤ b ≤ q` of `a ^ 2 + b ^ 2 + q ^ 2 = 3 * a * b * q`. -/
 theorem markoffUniquenessAt_iff_ordered {q : ℤ} :
     MarkoffUniquenessAt q ↔
       ∀ a₁ b₁ a₂ b₂ : ℤ, 0 < a₁ → a₁ ≤ b₁ → b₁ ≤ q → 0 < a₂ → a₂ ≤ b₂ → b₂ ≤ q →
@@ -667,8 +829,76 @@ theorem markoffUniquenessAt_iff_ordered {q : ℤ} :
       rw [max_eq_left hx20, max_eq_left hy20] at hmax
       exact ⟨hmax, hmin⟩
 
-/-- Equivalence between `TauCeti.MarkoffUniquenessConjecture` and uniqueness among all ordered
-positive solutions `0 < a ≤ b ≤ q` of `a ^ 2 + b ^ 2 + q ^ 2 = 3 * a * b * q`. -/
+/-- Set-subsingleton reformulation of `PaperLib.NumberTheory.Markoff.MarkoffUniquenessAt q`. -/
+theorem markoffUniquenessAt_iff_subsingleton {c : ℤ} :
+    MarkoffUniquenessAt c ↔
+      {p : ℤ × ℤ | 0 < p.1 ∧ p.1 ≤ p.2 ∧ p.2 ≤ c ∧
+        p.1 ^ 2 + p.2 ^ 2 + c ^ 2 = 3 * p.1 * p.2 * c}.Subsingleton := by
+  rw [markoffUniquenessAt_iff_ordered]
+  constructor
+  · rintro h ⟨a₁, b₁⟩ ⟨ha₁, hab₁, hbc₁, heq₁⟩ ⟨a₂, b₂⟩ ⟨ha₂, hab₂, hbc₂, heq₂⟩
+    obtain ⟨rfl, rfl⟩ := h a₁ b₁ a₂ b₂ ha₁ hab₁ hbc₁ ha₂ hab₂ hbc₂ heq₁ heq₂
+    rfl
+  · intro h a₁ b₁ a₂ b₂ ha₁ hab₁ hbc₁ ha₂ hab₂ hbc₂ heq₁ heq₂
+    have heq := h (x := (a₁, b₁)) ⟨ha₁, hab₁, hbc₁, heq₁⟩ (y := (a₂, b₂)) ⟨ha₂, hab₂, hbc₂, heq₂⟩
+    exact Prod.ext_iff.mp heq
+
+/-- Permutation characterization of `PaperLib.NumberTheory.Markoff.MarkoffUniquenessAt c`:
+any two positive Markoff triples whose largest coordinate equals `c` are coordinate permutations
+of each other. -/
+theorem markoffUniquenessAt_iff_perm {c : ℤ} :
+    MarkoffUniquenessAt c ↔
+      ∀ x ∈ positiveMarkoffTriples, ∀ y ∈ positiveMarkoffTriples,
+        univ.sup' univ_nonempty x = c → univ.sup' univ_nonempty y = c →
+        ∃ σ : Equiv.Perm (Fin 3), x ∘ σ = y := by
+  rw [markoffUniquenessAt_iff_ordered]
+  constructor
+  · intro h x hx y hy hxsup hysup
+    obtain ⟨τ₁, hτ₁01, hτ₁12⟩ := exists_perm_monotone x
+    obtain ⟨τ₂, hτ₂01, hτ₂12⟩ := exists_perm_monotone y
+    have hx' : x ∘ τ₁ ∈ positiveMarkoffTriples := comp_perm_mem_positiveMarkoffTriples_iff.mpr hx
+    have hy' : y ∘ τ₂ ∈ positiveMarkoffTriples := comp_perm_mem_positiveMarkoffTriples_iff.mpr hy
+    have hx2 : (x ∘ τ₁) 2 = c := by
+      rw [← sup'_eq_of_monotone hτ₁01 hτ₁12, sup'_comp_perm, hxsup]
+    have hy2 : (y ∘ τ₂) 2 = c := by
+      rw [← sup'_eq_of_monotone hτ₂01 hτ₂12, sup'_comp_perm, hysup]
+    have hxpos := (mem_positiveMarkoffTriples.mp hx').2
+    have hypos := (mem_positiveMarkoffTriples.mp hy').2
+    have hxeq := mem_markoffSet.mp (mem_positiveMarkoffTriples.mp hx').1
+    have hyeq := mem_markoffSet.mp (mem_positiveMarkoffTriples.mp hy').1
+    rw [hx2] at hxeq hτ₁12
+    rw [hy2] at hyeq hτ₂12
+    obtain ⟨h0, h1⟩ := h ((x ∘ τ₁) 0) ((x ∘ τ₁) 1) ((y ∘ τ₂) 0) ((y ∘ τ₂) 1)
+      (hxpos 0) hτ₁01 hτ₁12 (hypos 0) hτ₂01 hτ₂12 hxeq hyeq
+    have heq : x ∘ τ₁ = y ∘ τ₂ := by
+      ext j
+      fin_cases j
+      · exact h0
+      · exact h1
+      · exact hx2.trans hy2.symm
+    refine ⟨τ₁ * τ₂.symm, ?_⟩
+    ext j
+    simp only [Function.comp_apply, Equiv.Perm.mul_apply]
+    simpa [Function.comp_apply] using congrFun heq (τ₂.symm j)
+  · intro h a₁ b₁ a₂ b₂ ha₁ hab₁ hbc₁ ha₂ hab₂ hbc₂ heq₁ heq₂
+    let x : Fin 3 → ℤ := ![a₁, b₁, c]
+    let y : Fin 3 → ℤ := ![a₂, b₂, c]
+    have hx : x ∈ positiveMarkoffTriples := mem_positiveMarkoffTriples.mpr
+      ⟨mem_markoffSet.mpr (by simpa [x] using heq₁),
+        fun j ↦ by fin_cases j <;> simp [x] <;> omega⟩
+    have hy : y ∈ positiveMarkoffTriples := mem_positiveMarkoffTriples.mpr
+      ⟨mem_markoffSet.mpr (by simpa [y] using heq₂),
+        fun j ↦ by fin_cases j <;> simp [y] <;> omega⟩
+    have hxsup : univ.sup' univ_nonempty x = c :=
+      sup'_eq_of_monotone (by simpa [x] using hab₁) (by simpa [x] using hbc₁)
+    have hysup : univ.sup' univ_nonempty y = c :=
+      sup'_eq_of_monotone (by simpa [y] using hab₂) (by simpa [y] using hbc₂)
+    obtain ⟨σ, hσ⟩ := h x hx y hy hxsup hysup
+    have hxy := eq_of_comp_perm_of_monotone hab₁ hbc₁ hab₂ hbc₂ hσ
+    exact ⟨by simpa [x, y] using congrFun hxy 0, by simpa [x, y] using congrFun hxy 1⟩
+
+/-- Equivalence between `PaperLib.NumberTheory.Markoff.MarkoffUniquenessConjecture` and uniqueness
+among all ordered positive solutions `0 < a ≤ b ≤ q` of `a ^ 2 + b ^ 2 + q ^ 2 = 3 * a * b * q`. -/
 theorem markoffUniquenessConjecture_iff_ordered :
     MarkoffUniquenessConjecture ↔
       ∀ a₁ b₁ a₂ b₂ q : ℤ, 0 < a₁ → a₁ ≤ b₁ → b₁ ≤ q → 0 < a₂ → a₂ ≤ b₂ → b₂ ≤ q →
@@ -684,6 +914,50 @@ theorem markoffUniquenessAt_of_not_isMarkoffNumber {q : ℤ} (hq : ¬ IsMarkoffN
   intro x _ hx _ _ _ hx1 _
   exact absurd ⟨x, hx, 1, hx1⟩ hq
 
+/-- For a Markoff number `c`, `MarkoffUniquenessAt c` is equivalent to the unique existence of an
+ordered pair `(a, b)` with `0 < a ≤ b ≤ c` and `a ^ 2 + b ^ 2 + c ^ 2 = 3 * a * b * c`. -/
+theorem IsMarkoffNumber.markoffUniquenessAt_iff_existsUnique {c : ℤ} (hc : IsMarkoffNumber c) :
+    MarkoffUniquenessAt c ↔
+      ∃! p : ℤ × ℤ, 0 < p.1 ∧ p.1 ≤ p.2 ∧ p.2 ≤ c ∧
+        p.1 ^ 2 + p.2 ^ 2 + c ^ 2 = 3 * p.1 * p.2 * c := by
+  rw [markoffUniquenessAt_iff_subsingleton]
+  obtain ⟨a, b, ha, hab, hbc, heq⟩ := isMarkoffNumber_iff_exists_ordered.mp hc
+  constructor
+  · intro hsub
+    exact ⟨(a, b), ⟨ha, hab, hbc, heq⟩, fun p hp ↦ hsub hp ⟨ha, hab, hbc, heq⟩⟩
+  · rintro ⟨p, -, hp⟩ q₁ hq₁ q₂ hq₂
+    exact (hp q₁ hq₁).trans (hp q₂ hq₂).symm
+
+/-- Equivalent unique-existence formulation of `MarkoffUniquenessConjecture`: for every Markoff
+number `c`, there exists a unique ordered pair `(p.1, p.2)` with `0 < p.1 ≤ p.2 ≤ c` and
+`p.1 ^ 2 + p.2 ^ 2 + c ^ 2 = 3 * p.1 * p.2 * c`. -/
+theorem markoffUniquenessConjecture_iff_existsUnique :
+    MarkoffUniquenessConjecture ↔
+      ∀ c, IsMarkoffNumber c →
+        ∃! p : ℤ × ℤ, 0 < p.1 ∧ p.1 ≤ p.2 ∧ p.2 ≤ c ∧
+          p.1 ^ 2 + p.2 ^ 2 + c ^ 2 = 3 * p.1 * p.2 * c := by
+  constructor
+  · intro h c hc
+    exact hc.markoffUniquenessAt_iff_existsUnique.mp (h c)
+  · intro h c
+    by_cases hc : IsMarkoffNumber c
+    · exact hc.markoffUniquenessAt_iff_existsUnique.mpr (h c hc)
+    · exact markoffUniquenessAt_of_not_isMarkoffNumber hc
+
+/-- Equivalent permutation formulation of `MarkoffUniquenessConjecture`: any two positive Markoff
+triples with the same largest coordinate are coordinate permutations of each other. -/
+theorem markoffUniquenessConjecture_iff_exists_perm :
+    MarkoffUniquenessConjecture ↔
+      ∀ x ∈ positiveMarkoffTriples, ∀ y ∈ positiveMarkoffTriples,
+        univ.sup' univ_nonempty x = univ.sup' univ_nonempty y →
+        ∃ σ : Equiv.Perm (Fin 3), x ∘ σ = y := by
+  simp only [markoffUniquenessConjecture_iff, markoffUniquenessAt_iff_perm]
+  constructor
+  · intro h x hx y hy hxy
+    exact h (univ.sup' univ_nonempty x) x hx y hy rfl hxy.symm
+  · intro h c x hx y hy hxsup hysup
+    exact h x hx y hy (hxsup.trans hysup.symm)
+
 /-- Conditional consequence of Frobenius's conjecture: assuming `MarkoffUniquenessConjecture`, any
 two ordered positive Markoff triples with the same largest coordinate are equal. -/
 theorem MarkoffUniquenessConjecture.unique_of_ordered (hconj : MarkoffUniquenessConjecture)
@@ -694,6 +968,60 @@ theorem MarkoffUniquenessConjecture.unique_of_ordered (hconj : MarkoffUniqueness
     a₁ = a₂ ∧ b₁ = b₂ :=
   (markoffUniquenessConjecture_iff_ordered.mp hconj) a₁ b₁ a₂ b₂ q
     ha₁ hab₁ hbq₁ ha₂ hab₂ hbq₂ heq₁ heq₂
+
+/-- Conditional consequence: under `MarkoffUniquenessConjecture`, every Markoff number `c` admits a
+unique ordered pair `(p.1, p.2)` with `0 < p.1 ≤ p.2 ≤ c` and
+`p.1 ^ 2 + p.2 ^ 2 + c ^ 2 = 3 * p.1 * p.2 * c`. -/
+theorem MarkoffUniquenessConjecture.existsUnique (h : MarkoffUniquenessConjecture) {c : ℤ}
+    (hc : IsMarkoffNumber c) :
+    ∃! p : ℤ × ℤ, 0 < p.1 ∧ p.1 ≤ p.2 ∧ p.2 ≤ c ∧
+      p.1 ^ 2 + p.2 ^ 2 + c ^ 2 = 3 * p.1 * p.2 * c :=
+  markoffUniquenessConjecture_iff_existsUnique.mp h c hc
+
+/-- Conditional consequence: under `MarkoffUniquenessConjecture`, any two positive Markoff triples
+with equal largest coordinate are coordinate permutations of each other. -/
+theorem MarkoffUniquenessConjecture.exists_perm (h : MarkoffUniquenessConjecture)
+    {x y : Fin 3 → ℤ} (hx : x ∈ positiveMarkoffTriples) (hy : y ∈ positiveMarkoffTriples)
+    (hmax : univ.sup' univ_nonempty x = univ.sup' univ_nonempty y) :
+    ∃ σ : Equiv.Perm (Fin 3), x ∘ σ = y :=
+  markoffUniquenessConjecture_iff_exists_perm.mp h x hx y hy hmax
+
+/-- Complete classification of ordered positive Markoff triples `(a, b, c)` with `c ≤ 6`:
+the only solutions are `(1, 1, 1)`, `(1, 1, 2)`, and `(1, 2, 5)`. -/
+theorem ordered_markoff_eq_of_le_six {a b c : ℤ} (ha : 0 < a) (hab : a ≤ b) (hbc : b ≤ c)
+    (hc : c ≤ 6) (heq : a ^ 2 + b ^ 2 + c ^ 2 = 3 * a * b * c) :
+    (a = 1 ∧ b = 1 ∧ c = 1) ∨ (a = 1 ∧ b = 1 ∧ c = 2) ∨ (a = 1 ∧ b = 2 ∧ c = 5) := by
+  by_cases h1 : a = 1 ∧ b = 1 ∧ c = 1
+  · exact Or.inl h1
+  · have hlt := lt_of_markoff heq ha hab hbc h1
+    have hdesc := three_mul_mul_sub_le_of_markoff heq ha hab hbc h1
+    have hab_le : a * b ≤ 3 := by nlinarith
+    have ha_sq : a ^ 2 ≤ 3 := by nlinarith
+    have ha1 : a = 1 := by nlinarith
+    subst ha1
+    have hb_le : b ≤ 3 := by omega
+    have hb_cases : b = 1 ∨ b = 2 ∨ b = 3 := by omega
+    rcases hb_cases with rfl | rfl | rfl
+    · have hfac : (c - 1) * (c - 2) = 0 := by linear_combination heq
+      rcases mul_eq_zero.mp hfac with hc1 | hc2
+      · omega
+      · exact Or.inr (Or.inl ⟨rfl, rfl, by omega⟩)
+    · have hfac : (c - 1) * (c - 5) = 0 := by linear_combination heq
+      rcases mul_eq_zero.mp hfac with hc1 | hc5
+      · omega
+      · exact Or.inr (Or.inr ⟨rfl, rfl, by omega⟩)
+    · have hc_cases : c = 4 ∨ c = 5 ∨ c = 6 := by omega
+      rcases hc_cases with rfl | rfl | rfl <;> norm_num at heq
+
+/-- Base-case uniqueness: `MarkoffUniquenessAt c` holds unconditionally for every `c ≤ 5`. -/
+theorem markoffUniquenessAt_of_le_five {c : ℤ} (hc : c ≤ 5) : MarkoffUniquenessAt c := by
+  rw [markoffUniquenessAt_iff_ordered]
+  intro a₁ b₁ a₂ b₂ ha₁ hab₁ hbc₁ ha₂ hab₂ hbc₂ heq₁ heq₂
+  rcases ordered_markoff_eq_of_le_six ha₁ hab₁ hbc₁ (by omega) heq₁ with
+      ⟨rfl, rfl, hc1⟩ | ⟨rfl, rfl, hc2⟩ | ⟨rfl, rfl, hc5⟩ <;>
+    rcases ordered_markoff_eq_of_le_six ha₂ hab₂ hbc₂ (by omega) heq₂ with
+      ⟨rfl, rfl, h'⟩ | ⟨rfl, rfl, h'⟩ | ⟨rfl, rfl, h'⟩ <;>
+    omega
 
 /-- In any ordered positive Markoff triple `0 < a, b ≤ q`, the product `a * b` is at most `q`. -/
 private lemma mul_le_of_markoff {a b q : ℤ} (h : a ^ 2 + b ^ 2 + q ^ 2 = 3 * a * b * q)
@@ -715,28 +1043,15 @@ private lemma markoffUniquenessAt_of_ordered_eq {q a₀ b₀ : ℤ}
 
 /-- Unconditional base case: `1` satisfies Frobenius's Markoff uniqueness predicate. -/
 theorem markoffUniquenessAt_one : MarkoffUniquenessAt 1 :=
-  markoffUniquenessAt_of_ordered_eq (a₀ := 1) (b₀ := 1) fun a b ha hab hbq _ ↦ by
-    omega
+  markoffUniquenessAt_of_le_five (by norm_num)
 
 /-- Unconditional base case: `2` satisfies Frobenius's Markoff uniqueness predicate. -/
 theorem markoffUniquenessAt_two : MarkoffUniquenessAt 2 :=
-  markoffUniquenessAt_of_ordered_eq (a₀ := 1) (b₀ := 1) fun a b ha hab hbq heq ↦ by
-    have hmul := mul_le_of_markoff heq ha (ha.trans_le hab) (hab.trans hbq) hbq
-    have ha1 : a = 1 := by nlinarith
-    subst ha1
-    have hb1 : b = 1 := by nlinarith
-    exact ⟨rfl, hb1⟩
+  markoffUniquenessAt_of_le_five (by norm_num)
 
 /-- Unconditional base case: `5` satisfies Frobenius's Markoff uniqueness predicate. -/
 theorem markoffUniquenessAt_five : MarkoffUniquenessAt 5 :=
-  markoffUniquenessAt_of_ordered_eq (a₀ := 1) (b₀ := 2) fun a b ha hab hbq heq ↦ by
-    have hmul := mul_le_of_markoff heq ha (ha.trans_le hab) (hab.trans hbq) hbq
-    have ha_le : a ≤ 2 := by nlinarith
-    interval_cases a
-    · have hb2 : b = 2 := by nlinarith
-      exact ⟨rfl, hb2⟩
-    · exfalso
-      nlinarith
+  markoffUniquenessAt_of_le_five (by norm_num)
 
 /-- Unconditional base case: `13` satisfies Frobenius's Markoff uniqueness predicate. -/
 theorem markoffUniquenessAt_thirteen : MarkoffUniquenessAt 13 :=
@@ -774,5 +1089,399 @@ theorem markoffUniquenessAt_twenty_nine : MarkoffUniquenessAt 29 :=
       nlinarith
     · exfalso
       nlinarith
+
+/-- Sharpness witness for the positivity hypothesis in `MarkoffUniquenessConjecture`:
+on `markoffSet ℤ` without requiring positive coordinates, `(-1, -1, 1)` and `(1, 1, 1)` both
+lie on `markoffSet ℤ` and both have largest coordinate `1`, yet are not coordinate permutations of
+each other. -/
+theorem exists_markoffSet_distinct_same_max :
+    ∃ x ∈ markoffSet ℤ, ∃ y ∈ markoffSet ℤ,
+      univ.sup' univ_nonempty x = 1 ∧ univ.sup' univ_nonempty y = 1 ∧
+      ∀ σ : Equiv.Perm (Fin 3), x ∘ σ ≠ y := by
+  refine ⟨![(-1 : ℤ), -1, 1], ?_, ![(1 : ℤ), 1, 1], ?_, ?_, ?_, fun σ hσ ↦ ?_⟩
+  · rw [mem_markoffSet]
+    norm_num
+  · rw [mem_markoffSet]
+    norm_num
+  · refine le_antisymm (sup'_le _ _ fun j _ ↦ by fin_cases j <;> norm_num) ?_
+    exact le_trans (by norm_num) (le_sup' (![(-1 : ℤ), -1, 1]) (mem_univ (2 : Fin 3)))
+  · refine le_antisymm (sup'_le _ _ fun j _ ↦ by fin_cases j <;> norm_num) ?_
+    exact le_trans (by norm_num) (le_sup' (![(1 : ℤ), 1, 1]) (mem_univ (0 : Fin 3)))
+  · have h0 := congrFun hσ (σ.symm 0)
+    simp only [Function.comp_apply, Equiv.apply_symm_apply] at h0
+    have h1 : ![(1 : ℤ), 1, 1] (σ.symm 0) = 1 := by
+      generalize σ.symm 0 = k
+      fin_cases k <;> rfl
+    rw [h1] at h0
+    norm_num at h0
+
+/-- Sharpness witness for the maximal-coordinate hypothesis in `MarkoffUniquenessAt`:
+`(1, 1, 1)` and `(1, 1, 2)` are both positive Markoff triples containing `1`, yet are not
+coordinate permutations of each other. -/
+theorem exists_positiveMarkoffTriples_mem_not_perm :
+    ∃ x ∈ positiveMarkoffTriples, ∃ y ∈ positiveMarkoffTriples,
+      x 0 = 1 ∧ y 0 = 1 ∧ ∀ σ : Equiv.Perm (Fin 3), x ∘ σ ≠ y := by
+  refine ⟨![(1 : ℤ), 1, 1], ?_, ![(1 : ℤ), 1, 2], ?_, rfl, rfl, fun σ hσ ↦ ?_⟩
+  · exact mem_positiveMarkoffTriples.mpr
+      ⟨mem_markoffSet.mpr (by norm_num), fun j ↦ by fin_cases j <;> norm_num⟩
+  · exact mem_positiveMarkoffTriples.mpr
+      ⟨mem_markoffSet.mpr (by norm_num), fun j ↦ by fin_cases j <;> norm_num⟩
+  · have h2 := congrFun hσ 2
+    simp only [Function.comp_apply] at h2
+    have h1 : ![(1 : ℤ), 1, 1] (σ 2) = 1 := by
+      generalize σ 2 = k
+      fin_cases k <;> rfl
+    rw [h1] at h2
+    norm_num at h2
+
+end PaperLib.NumberTheory.Markoff
+
+/-! ### Compatibility aliases in `TauCeti` (preserving existing external signatures) -/
+
+namespace TauCeti
+
+open PaperLib.NumberTheory.Markoff
+
+/-- Compatibility alias for `PaperLib.NumberTheory.Markoff.IsMarkoffNumber`. -/
+abbrev IsMarkoffNumber : ℤ → Prop := PaperLib.NumberTheory.Markoff.IsMarkoffNumber
+
+/-- Definitional equality for `TauCeti.IsMarkoffNumber`. -/
+lemma isMarkoffNumber_def (q : ℤ) :
+    IsMarkoffNumber q = (∃ x ∈ positiveMarkoffTriples, ∃ i : Fin 3, x i = q) :=
+  PaperLib.NumberTheory.Markoff.isMarkoffNumber_def q
+
+/-- Unfolding characterization of `TauCeti.IsMarkoffNumber`. -/
+theorem isMarkoffNumber_iff {q : ℤ} :
+    IsMarkoffNumber q ↔ ∃ x ∈ positiveMarkoffTriples, ∃ i : Fin 3, x i = q :=
+  PaperLib.NumberTheory.Markoff.isMarkoffNumber_iff
+
+/-- Every coordinate of a positive Markoff triple is a Markoff number. -/
+theorem isMarkoffNumber_of_mem_positiveMarkoffTriples {x : Fin 3 → ℤ}
+    (hx : x ∈ positiveMarkoffTriples) (i : Fin 3) : IsMarkoffNumber (x i) :=
+  PaperLib.NumberTheory.Markoff.isMarkoffNumber_of_mem_positiveMarkoffTriples hx i
+
+/-- Every Markoff number is strictly positive. -/
+theorem IsMarkoffNumber.pos {q : ℤ} (hq : IsMarkoffNumber q) : 0 < q :=
+  PaperLib.NumberTheory.Markoff.IsMarkoffNumber.pos hq
+
+/-- Every Markoff number is at least `1`. -/
+theorem IsMarkoffNumber.one_le {q : ℤ} (hq : IsMarkoffNumber q) : 1 ≤ q :=
+  PaperLib.NumberTheory.Markoff.IsMarkoffNumber.one_le hq
+
+/-- Every Markoff number is nonzero. -/
+theorem IsMarkoffNumber.ne_zero {q : ℤ} (hq : IsMarkoffNumber q) : q ≠ 0 :=
+  PaperLib.NumberTheory.Markoff.IsMarkoffNumber.ne_zero hq
+
+/-- No nonpositive integer is a Markoff number. -/
+theorem not_isMarkoffNumber_of_nonpos {q : ℤ} (hq : q ≤ 0) : ¬ IsMarkoffNumber q :=
+  PaperLib.NumberTheory.Markoff.not_isMarkoffNumber_of_nonpos hq
+
+/-- `0` is not a Markoff number. -/
+theorem not_isMarkoffNumber_zero : ¬ IsMarkoffNumber 0 :=
+  PaperLib.NumberTheory.Markoff.not_isMarkoffNumber_zero
+
+/-- Any Markoff number `q` can be placed at any chosen coordinate index `i : Fin 3`. -/
+theorem IsMarkoffNumber.exists_mem_positiveMarkoffTriples_at {q : ℤ} (hq : IsMarkoffNumber q)
+    (i : Fin 3) : ∃ x ∈ positiveMarkoffTriples, x i = q :=
+  PaperLib.NumberTheory.Markoff.IsMarkoffNumber.exists_mem_positiveMarkoffTriples_at hq i
+
+/-- Every Markoff number `q` occurs as the middle (and largest) coordinate of some positive
+Markoff triple. -/
+theorem IsMarkoffNumber.exists_mem_positiveMarkoffTriples_max {q : ℤ} (hq : IsMarkoffNumber q) :
+    ∃ x ∈ positiveMarkoffTriples, x 1 = q ∧ ∀ i, x i ≤ q :=
+  PaperLib.NumberTheory.Markoff.IsMarkoffNumber.exists_mem_positiveMarkoffTriples_max hq
+
+/-- Every Markoff number `q` belongs to an ordered positive Markoff triple `0 < a ≤ b ≤ q`. -/
+theorem IsMarkoffNumber.exists_ordered_triple {q : ℤ} (hq : IsMarkoffNumber q) :
+    ∃ a b : ℤ, 0 < a ∧ a ≤ b ∧ b ≤ q ∧ a ^ 2 + b ^ 2 + q ^ 2 = 3 * a * b * q :=
+  PaperLib.NumberTheory.Markoff.IsMarkoffNumber.exists_ordered_triple hq
+
+/-- The triple `![1, 1, 2]` is a positive Markoff triple. -/
+theorem mem_positiveMarkoffTriples_one_one_two :
+    (![1, 1, 2] : Fin 3 → ℤ) ∈ positiveMarkoffTriples :=
+  PaperLib.NumberTheory.Markoff.mem_positiveMarkoffTriples_one_one_two
+
+/-- The triple `![1, 5, 2]` is a positive Markoff triple. -/
+theorem mem_positiveMarkoffTriples_one_five_two :
+    (![1, 5, 2] : Fin 3 → ℤ) ∈ positiveMarkoffTriples :=
+  PaperLib.NumberTheory.Markoff.mem_positiveMarkoffTriples_one_five_two
+
+/-- The triple `![1, 5, 13]` is a positive Markoff triple. -/
+theorem mem_positiveMarkoffTriples_one_five_thirteen :
+    (![1, 5, 13] : Fin 3 → ℤ) ∈ positiveMarkoffTriples :=
+  PaperLib.NumberTheory.Markoff.mem_positiveMarkoffTriples_one_five_thirteen
+
+/-- The triple `![2, 5, 29]` is a positive Markoff triple. -/
+theorem mem_positiveMarkoffTriples_two_five_twenty_nine :
+    (![2, 5, 29] : Fin 3 → ℤ) ∈ positiveMarkoffTriples :=
+  PaperLib.NumberTheory.Markoff.mem_positiveMarkoffTriples_two_five_twenty_nine
+
+/-- `1` is a Markoff number. -/
+theorem isMarkoffNumber_one : IsMarkoffNumber 1 :=
+  PaperLib.NumberTheory.Markoff.isMarkoffNumber_one
+
+/-- `2` is a Markoff number. -/
+theorem isMarkoffNumber_two : IsMarkoffNumber 2 :=
+  PaperLib.NumberTheory.Markoff.isMarkoffNumber_two
+
+/-- `5` is a Markoff number. -/
+theorem isMarkoffNumber_five : IsMarkoffNumber 5 :=
+  PaperLib.NumberTheory.Markoff.isMarkoffNumber_five
+
+/-- `13` is a Markoff number. -/
+theorem isMarkoffNumber_thirteen : IsMarkoffNumber 13 :=
+  PaperLib.NumberTheory.Markoff.isMarkoffNumber_thirteen
+
+/-- `29` is a Markoff number. -/
+theorem isMarkoffNumber_twenty_nine : IsMarkoffNumber 29 :=
+  PaperLib.NumberTheory.Markoff.isMarkoffNumber_twenty_nine
+
+/-- Any two distinct coordinates of a positive Markoff triple are coprime in `ℤ`. -/
+theorem isCoprime_of_mem_positiveMarkoffTriples {x : Fin 3 → ℤ}
+    (hx : x ∈ positiveMarkoffTriples) {i j : Fin 3} (hij : i ≠ j) :
+    IsCoprime (x i) (x j) :=
+  PaperLib.NumberTheory.Markoff.isCoprime_of_mem_positiveMarkoffTriples hx hij
+
+/-- No coordinate of a positive Markoff triple is divisible by `3`. -/
+theorem not_three_dvd_of_mem_positiveMarkoffTriples {x : Fin 3 → ℤ}
+    (hx : x ∈ positiveMarkoffTriples) (i : Fin 3) : ¬ (3 : ℤ) ∣ x i :=
+  PaperLib.NumberTheory.Markoff.not_three_dvd_of_mem_positiveMarkoffTriples hx i
+
+/-- No Markoff number is divisible by `3`. -/
+theorem not_three_dvd_of_isMarkoffNumber {q : ℤ} (hq : IsMarkoffNumber q) : ¬ (3 : ℤ) ∣ q :=
+  PaperLib.NumberTheory.Markoff.not_three_dvd_of_isMarkoffNumber hq
+
+/-- Every coordinate of a positive Markoff triple is coprime to `3`. -/
+theorem isCoprime_three_of_mem_positiveMarkoffTriples {x : Fin 3 → ℤ}
+    (hx : x ∈ positiveMarkoffTriples) (i : Fin 3) : IsCoprime (3 : ℤ) (x i) :=
+  PaperLib.NumberTheory.Markoff.isCoprime_three_of_mem_positiveMarkoffTriples hx i
+
+/-- Under a Vieta move on a positive Markoff triple, `markoffVieta i x i` is coprime to `x i`. -/
+theorem isCoprime_markoffVieta_self {x : Fin 3 → ℤ} (hx : x ∈ positiveMarkoffTriples)
+    (i : Fin 3) : IsCoprime (markoffVieta i x i) (x i) :=
+  PaperLib.NumberTheory.Markoff.isCoprime_markoffVieta_self hx i
+
+/-- Compatibility alias for `PaperLib.NumberTheory.Markoff.IsSingularMarkoffTriple`. -/
+abbrev IsSingularMarkoffTriple : (Fin 3 → ℤ) → Prop :=
+  PaperLib.NumberTheory.Markoff.IsSingularMarkoffTriple
+
+/-- Definitional equality for `TauCeti.IsSingularMarkoffTriple`. -/
+lemma isSingularMarkoffTriple_def (x : Fin 3 → ℤ) :
+    IsSingularMarkoffTriple x = (x ∈ positiveMarkoffTriples ∧ ∀ i, x i ≤ 2) :=
+  PaperLib.NumberTheory.Markoff.isSingularMarkoffTriple_def x
+
+/-- Unfolding characterization of `TauCeti.IsSingularMarkoffTriple`. -/
+theorem isSingularMarkoffTriple_iff {x : Fin 3 → ℤ} :
+    IsSingularMarkoffTriple x ↔ x ∈ positiveMarkoffTriples ∧ ∀ i, x i ≤ 2 :=
+  PaperLib.NumberTheory.Markoff.isSingularMarkoffTriple_iff
+
+/-- `TauCeti.IsSingularMarkoffTriple` is invariant under coordinate permutations. -/
+theorem comp_perm_isSingularMarkoffTriple_iff {x : Fin 3 → ℤ} {σ : Equiv.Perm (Fin 3)} :
+    IsSingularMarkoffTriple (x ∘ σ) ↔ IsSingularMarkoffTriple x :=
+  PaperLib.NumberTheory.Markoff.comp_perm_isSingularMarkoffTriple_iff
+
+/-- For a positive Markoff triple `x`, all coordinates are at most `2` iff `x` is `(1, 1, 1)` or
+a permutation of `(2, 1, 1)`. -/
+theorem forall_le_two_iff_exists_eq_of_mem_positiveMarkoffTriples {x : Fin 3 → ℤ}
+    (hx : x ∈ positiveMarkoffTriples) :
+    (∀ i, x i ≤ 2) ↔ x = 1 ∨ x = ![2, 1, 1] ∨ x = ![1, 2, 1] ∨ x = ![1, 1, 2] :=
+  PaperLib.NumberTheory.Markoff.forall_le_two_iff_exists_eq_of_mem_positiveMarkoffTriples hx
+
+/-- Unconditional classification of singular Markoff triples. -/
+theorem isSingularMarkoffTriple_iff_eq {x : Fin 3 → ℤ} :
+    IsSingularMarkoffTriple x ↔
+      x = 1 ∨ x = ![2, 1, 1] ∨ x = ![1, 2, 1] ∨ x = ![1, 1, 2] :=
+  PaperLib.NumberTheory.Markoff.isSingularMarkoffTriple_iff_eq
+
+/-- For a positive Markoff triple `x`, all coordinates are at most `2` iff `x` has two equal
+coordinates. -/
+theorem forall_le_two_iff_exists_ne_eq_of_mem_positiveMarkoffTriples {x : Fin 3 → ℤ}
+    (hx : x ∈ positiveMarkoffTriples) :
+    (∀ i, x i ≤ 2) ↔ ∃ i j : Fin 3, i ≠ j ∧ x i = x j :=
+  PaperLib.NumberTheory.Markoff.forall_le_two_iff_exists_ne_eq_of_mem_positiveMarkoffTriples hx
+
+/-- Three-way equivalence characterizing when a positive Markoff triple `x` is singular. -/
+theorem isSingularMarkoffTriple_tfae {x : Fin 3 → ℤ} (hx : x ∈ positiveMarkoffTriples) :
+    List.TFAE
+      [ IsSingularMarkoffTriple x,
+        x = 1 ∨ x = ![2, 1, 1] ∨ x = ![1, 2, 1] ∨ x = ![1, 1, 2],
+        ∃ i j : Fin 3, i ≠ j ∧ x i = x j ] :=
+  PaperLib.NumberTheory.Markoff.isSingularMarkoffTriple_tfae hx
+
+/-- `(1, 1, 1)` is a singular Markoff triple. -/
+theorem isSingularMarkoffTriple_one : IsSingularMarkoffTriple (1 : Fin 3 → ℤ) :=
+  PaperLib.NumberTheory.Markoff.isSingularMarkoffTriple_one
+
+/-- `![1, 1, 2]` is a singular Markoff triple. -/
+theorem isSingularMarkoffTriple_one_one_two : IsSingularMarkoffTriple ![1, 1, 2] :=
+  PaperLib.NumberTheory.Markoff.isSingularMarkoffTriple_one_one_two
+
+/-- `![1, 5, 2]` is a non-singular positive Markoff triple. -/
+theorem not_isSingularMarkoffTriple_one_five_two : ¬ IsSingularMarkoffTriple ![1, 5, 2] :=
+  PaperLib.NumberTheory.Markoff.not_isSingularMarkoffTriple_one_five_two
+
+/-- Every non-singular positive Markoff triple has pairwise distinct coordinates. -/
+theorem injective_of_mem_positiveMarkoffTriples_of_not_isSingular {x : Fin 3 → ℤ}
+    (hx : x ∈ positiveMarkoffTriples) (hns : ¬ IsSingularMarkoffTriple x) :
+    Function.Injective x :=
+  PaperLib.NumberTheory.Markoff.injective_of_mem_positiveMarkoffTriples_of_not_isSingular hx hns
+
+/-- Every non-singular positive Markoff triple has a unique maximum coordinate `> 2`. -/
+theorem existsUnique_max_gt_two_of_not_isSingular {x : Fin 3 → ℤ}
+    (hx : x ∈ positiveMarkoffTriples) (hns : ¬ IsSingularMarkoffTriple x) :
+    ∃! i : Fin 3, (∀ j, x j ≤ x i) ∧ 2 < x i :=
+  PaperLib.NumberTheory.Markoff.existsUnique_max_gt_two_of_not_isSingular hx hns
+
+/-- Quadratic residue witness for every positive Markoff triple coordinate. -/
+theorem exists_modEq_and_dvd_sq_add_one {x : Fin 3 → ℤ} (hx : x ∈ positiveMarkoffTriples)
+    (i : Fin 3) : ∃ p : ℤ, x (i + 1) * p ≡ x (i + 2) [ZMOD x i] ∧ x i ∣ p ^ 2 + 1 :=
+  PaperLib.NumberTheory.Markoff.exists_modEq_and_dvd_sq_add_one hx i
+
+/-- For every Markoff number `q`, there exists `p : ℤ` such that `q ∣ p ^ 2 + 1` and
+`IsCoprime p q`. -/
+theorem IsMarkoffNumber.exists_dvd_sq_add_one {q : ℤ} (hq : IsMarkoffNumber q) :
+    ∃ p : ℤ, q ∣ p ^ 2 + 1 ∧ IsCoprime p q :=
+  PaperLib.NumberTheory.Markoff.IsMarkoffNumber.exists_dvd_sq_add_one hq
+
+/-- For every Markoff number `q`, `-1` is a square modulo `q` (in `ZMod q.natAbs`). -/
+theorem IsMarkoffNumber.isSquare_neg_one_zmod {q : ℤ} (hq : IsMarkoffNumber q) :
+    IsSquare (-1 : ZMod q.natAbs) :=
+  PaperLib.NumberTheory.Markoff.IsMarkoffNumber.isSquare_neg_one_zmod hq
+
+/-- Every odd prime `p` dividing a Markoff number `q` satisfies `p % 4 = 1`. -/
+theorem IsMarkoffNumber.mod_four_eq_one_of_prime_dvd {q : ℤ} (hq : IsMarkoffNumber q)
+    {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hpd : (p : ℤ) ∣ q) : p % 4 = 1 :=
+  PaperLib.NumberTheory.Markoff.IsMarkoffNumber.mod_four_eq_one_of_prime_dvd hq hp hp2 hpd
+
+/-- Every Markoff number is a sum of two natural-number squares. -/
+theorem IsMarkoffNumber.exists_eq_sq_add_sq {q : ℤ} (hq : IsMarkoffNumber q) :
+    ∃ a b : ℕ, q.natAbs = a ^ 2 + b ^ 2 :=
+  PaperLib.NumberTheory.Markoff.IsMarkoffNumber.exists_eq_sq_add_sq hq
+
+/-- No Markoff number is divisible by `4`. -/
+theorem IsMarkoffNumber.not_four_dvd {q : ℤ} (hq : IsMarkoffNumber q) : ¬ (4 : ℤ) ∣ q :=
+  PaperLib.NumberTheory.Markoff.IsMarkoffNumber.not_four_dvd hq
+
+/-- No Markoff number is congruent to `3` modulo `4`. -/
+theorem IsMarkoffNumber.mod_four_ne_three {q : ℤ} (hq : IsMarkoffNumber q) : q % 4 ≠ 3 :=
+  PaperLib.NumberTheory.Markoff.IsMarkoffNumber.mod_four_ne_three hq
+
+/-- Every Markoff number satisfies `q % 4 = 1` or `q % 4 = 2`. -/
+theorem IsMarkoffNumber.mod_four_eq_one_or_two {q : ℤ} (hq : IsMarkoffNumber q) :
+    q % 4 = 1 ∨ q % 4 = 2 :=
+  PaperLib.NumberTheory.Markoff.IsMarkoffNumber.mod_four_eq_one_or_two hq
+
+/-- No integer congruent to `3` modulo `4` is a Markoff number. -/
+theorem not_isMarkoffNumber_of_mod_four_eq_three {q : ℤ} (hq : q % 4 = 3) :
+    ¬ IsMarkoffNumber q :=
+  PaperLib.NumberTheory.Markoff.not_isMarkoffNumber_of_mod_four_eq_three hq
+
+/-- `3` is not a Markoff number. -/
+theorem not_isMarkoffNumber_three : ¬ IsMarkoffNumber 3 :=
+  PaperLib.NumberTheory.Markoff.not_isMarkoffNumber_three
+
+/-- `4` is not a Markoff number. -/
+theorem not_isMarkoffNumber_four : ¬ IsMarkoffNumber 4 :=
+  PaperLib.NumberTheory.Markoff.not_isMarkoffNumber_four
+
+/-- `6` is not a Markoff number. -/
+theorem not_isMarkoffNumber_six : ¬ IsMarkoffNumber 6 :=
+  PaperLib.NumberTheory.Markoff.not_isMarkoffNumber_six
+
+/-- `7` is not a Markoff number. -/
+theorem not_isMarkoffNumber_seven : ¬ IsMarkoffNumber 7 :=
+  PaperLib.NumberTheory.Markoff.not_isMarkoffNumber_seven
+
+/-- `11` is not a Markoff number. -/
+theorem not_isMarkoffNumber_eleven : ¬ IsMarkoffNumber 11 :=
+  PaperLib.NumberTheory.Markoff.not_isMarkoffNumber_eleven
+
+/-- Compatibility alias for `PaperLib.NumberTheory.Markoff.MarkoffUniquenessAt`. -/
+abbrev MarkoffUniquenessAt : ℤ → Prop := PaperLib.NumberTheory.Markoff.MarkoffUniquenessAt
+
+/-- Definitional equality for `TauCeti.MarkoffUniquenessAt`. -/
+lemma markoffUniquenessAt_def (q : ℤ) :
+    MarkoffUniquenessAt q =
+      (∀ ⦃x y : Fin 3 → ℤ⦄, x ∈ positiveMarkoffTriples → y ∈ positiveMarkoffTriples →
+        (∀ i, x i ≤ x 1) → (∀ i, y i ≤ y 1) → x 1 = q → y 1 = q →
+        (x 0 = y 0 ∧ x 2 = y 2) ∨ (x 0 = y 2 ∧ x 2 = y 0)) :=
+  PaperLib.NumberTheory.Markoff.markoffUniquenessAt_def q
+
+/-- Unfolding characterization of `TauCeti.MarkoffUniquenessAt`. -/
+theorem markoffUniquenessAt_iff {q : ℤ} :
+    MarkoffUniquenessAt q ↔
+      ∀ ⦃x y : Fin 3 → ℤ⦄, x ∈ positiveMarkoffTriples → y ∈ positiveMarkoffTriples →
+        (∀ i, x i ≤ x 1) → (∀ i, y i ≤ y 1) → x 1 = q → y 1 = q →
+        (x 0 = y 0 ∧ x 2 = y 2) ∨ (x 0 = y 2 ∧ x 2 = y 0) :=
+  PaperLib.NumberTheory.Markoff.markoffUniquenessAt_iff
+
+/-- Compatibility alias for `PaperLib.NumberTheory.Markoff.MarkoffUniquenessConjecture`. -/
+abbrev MarkoffUniquenessConjecture : Prop :=
+  PaperLib.NumberTheory.Markoff.MarkoffUniquenessConjecture
+
+/-- Definitional equality for `TauCeti.MarkoffUniquenessConjecture`. -/
+lemma markoffUniquenessConjecture_def :
+    MarkoffUniquenessConjecture = (∀ q : ℤ, MarkoffUniquenessAt q) :=
+  PaperLib.NumberTheory.Markoff.markoffUniquenessConjecture_def
+
+/-- Unfolding characterization of `TauCeti.MarkoffUniquenessConjecture`. -/
+theorem markoffUniquenessConjecture_iff :
+    MarkoffUniquenessConjecture ↔ ∀ q : ℤ, MarkoffUniquenessAt q :=
+  PaperLib.NumberTheory.Markoff.markoffUniquenessConjecture_iff
+
+/-- Equivalence between `TauCeti.MarkoffUniquenessAt q` and uniqueness among ordered positive
+solutions `0 < a ≤ b ≤ q`. -/
+theorem markoffUniquenessAt_iff_ordered {q : ℤ} :
+    MarkoffUniquenessAt q ↔
+      ∀ a₁ b₁ a₂ b₂ : ℤ, 0 < a₁ → a₁ ≤ b₁ → b₁ ≤ q → 0 < a₂ → a₂ ≤ b₂ → b₂ ≤ q →
+        a₁ ^ 2 + b₁ ^ 2 + q ^ 2 = 3 * a₁ * b₁ * q →
+        a₂ ^ 2 + b₂ ^ 2 + q ^ 2 = 3 * a₂ * b₂ * q →
+        a₁ = a₂ ∧ b₁ = b₂ :=
+  PaperLib.NumberTheory.Markoff.markoffUniquenessAt_iff_ordered
+
+/-- Equivalence between `TauCeti.MarkoffUniquenessConjecture` and uniqueness among ordered positive
+solutions. -/
+theorem markoffUniquenessConjecture_iff_ordered :
+    MarkoffUniquenessConjecture ↔
+      ∀ a₁ b₁ a₂ b₂ q : ℤ, 0 < a₁ → a₁ ≤ b₁ → b₁ ≤ q → 0 < a₂ → a₂ ≤ b₂ → b₂ ≤ q →
+        a₁ ^ 2 + b₁ ^ 2 + q ^ 2 = 3 * a₁ * b₁ * q →
+        a₂ ^ 2 + b₂ ^ 2 + q ^ 2 = 3 * a₂ * b₂ * q →
+        a₁ = a₂ ∧ b₁ = b₂ :=
+  PaperLib.NumberTheory.Markoff.markoffUniquenessConjecture_iff_ordered
+
+/-- Any integer that is not a Markoff number satisfies `MarkoffUniquenessAt` vacuously. -/
+theorem markoffUniquenessAt_of_not_isMarkoffNumber {q : ℤ} (hq : ¬ IsMarkoffNumber q) :
+    MarkoffUniquenessAt q :=
+  PaperLib.NumberTheory.Markoff.markoffUniquenessAt_of_not_isMarkoffNumber hq
+
+/-- Conditional consequence of Frobenius's conjecture for ordered triples. -/
+theorem MarkoffUniquenessConjecture.unique_of_ordered (hconj : MarkoffUniquenessConjecture)
+    {a₁ b₁ a₂ b₂ q : ℤ} (ha₁ : 0 < a₁) (hab₁ : a₁ ≤ b₁) (hbq₁ : b₁ ≤ q)
+    (ha₂ : 0 < a₂) (hab₂ : a₂ ≤ b₂) (hbq₂ : b₂ ≤ q)
+    (heq₁ : a₁ ^ 2 + b₁ ^ 2 + q ^ 2 = 3 * a₁ * b₁ * q)
+    (heq₂ : a₂ ^ 2 + b₂ ^ 2 + q ^ 2 = 3 * a₂ * b₂ * q) :
+    a₁ = a₂ ∧ b₁ = b₂ :=
+  PaperLib.NumberTheory.Markoff.MarkoffUniquenessConjecture.unique_of_ordered
+    hconj ha₁ hab₁ hbq₁ ha₂ hab₂ hbq₂ heq₁ heq₂
+
+/-- Unconditional base case: `1` satisfies Frobenius's Markoff uniqueness predicate. -/
+theorem markoffUniquenessAt_one : MarkoffUniquenessAt 1 :=
+  PaperLib.NumberTheory.Markoff.markoffUniquenessAt_one
+
+/-- Unconditional base case: `2` satisfies Frobenius's Markoff uniqueness predicate. -/
+theorem markoffUniquenessAt_two : MarkoffUniquenessAt 2 :=
+  PaperLib.NumberTheory.Markoff.markoffUniquenessAt_two
+
+/-- Unconditional base case: `5` satisfies Frobenius's Markoff uniqueness predicate. -/
+theorem markoffUniquenessAt_five : MarkoffUniquenessAt 5 :=
+  PaperLib.NumberTheory.Markoff.markoffUniquenessAt_five
+
+/-- Unconditional base case: `13` satisfies Frobenius's Markoff uniqueness predicate. -/
+theorem markoffUniquenessAt_thirteen : MarkoffUniquenessAt 13 :=
+  PaperLib.NumberTheory.Markoff.markoffUniquenessAt_thirteen
+
+/-- Unconditional base case: `29` satisfies Frobenius's Markoff uniqueness predicate. -/
+theorem markoffUniquenessAt_twenty_nine : MarkoffUniquenessAt 29 :=
+  PaperLib.NumberTheory.Markoff.markoffUniquenessAt_twenty_nine
 
 end TauCeti

@@ -39,6 +39,12 @@ and shape--scale Gamma convolutions `ProbabilityTheory.finiteGammaConv`.
   `ProbabilityTheory.cdf_finiteGammaConv_isEquivalent_gammaScaleMeasure`: origin asymptotic
   matching between a finite independent Gamma convolution `finiteGammaConv N b c` and its
   asymptotically matched `gammaScaleMeasure B C` (`B = ∑ bᵢ`, `C^B = ∏ cᵢ^{bᵢ}`).
+
+## References
+
+* José David Vega-Sánchez, Arianna Estefanía López-Ramírez, Luis Urquiza-Aguiar, Diana Pamela
+  Moya Osorio, *Novel Expressions for the Outage Probability and Diversity Gains in Fluid
+  Antenna System*, arXiv:2309.08441 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -571,8 +577,8 @@ theorem iIndepFun.cdf_sum_isEquivalent_nhdsGT_zero {ι Ω : Type*} [MeasurableSp
       have ht0 : (P.map fun ω ↦ ∑ i ∈ t, X i ω) (Iio 0) = 0 := by
         rw [Measure.map_apply_of_aemeasurable ht_meas measurableSet_Iio]
         have hae_sum : ∀ᵐ ω ∂P, 0 ≤ ∑ i ∈ t, X i ω := by
-          have hae_sub : ∀ᵐ ω ∂P, ∀ i : t, 0 ≤ X i.1 ω :=
-            ae_all_iff.mpr fun i : t ↦ hnonneg i.1
+          have hae_sub : ∀ᵐ ω ∂P, ∀ i : t, 0 ≤ X i.val ω :=
+            ae_all_iff.mpr fun i : t ↦ hnonneg i.val
           filter_upwards [hae_sub] with ω hω
           exact Finset.sum_nonneg fun i hi ↦ hω ⟨i, hi⟩
         exact measure_mono_null (fun ω hω ↦ not_le.mpr hω) (ae_iff.mp hae_sum)

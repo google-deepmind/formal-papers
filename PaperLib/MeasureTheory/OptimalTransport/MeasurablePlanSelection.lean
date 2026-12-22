@@ -82,6 +82,11 @@ The proof proceeds in two stages:
   `MeasureTheory.not_lowerSemicontinuous_transportCost_indicator_diagonal`: Dirac–Dirac and
   deterministic graph-map base cases together with a sharpness counterexample when lower
   semicontinuity of the cost fails.
+
+## References
+
+* Gennaro Auricchio, *On the Pythagorean Structure of the Optimal Transport for Separable Cost
+  Functions*, arXiv:2105.07278 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -535,7 +540,7 @@ theorem exists_measurable_isOptimalCoupling_of_continuous_bounded
     fun q ↦ {π | TauCeti.IsOptimalCoupling c' π.toMeasure q.1.toMeasure q.2.toMeasure}
   have hΦ_ne : ∀ q, (Φ q).Nonempty := fun q ↦ by
     obtain ⟨π, hπ⟩ := TauCeti.exists_coupling_isOptimalCoupling q.1 q.2 hc'
-    exact ⟨π.1, hπ⟩
+    exact ⟨π.val, hπ⟩
   have hΦ_closed : ∀ q, IsClosed (Φ q) := fun q ↦
     (TauCeti.isCompact_setOfPred_isOptimalCoupling isTightMeasureSet_singleton
       isTightMeasureSet_singleton hc').isClosed
@@ -893,7 +898,7 @@ noncomputable def optimalCouplingKernel
     (measurableOptimalCoupling hc
       (κ₁.measurable_probabilityMeasure.prodMk κ₂.measurable_probabilityMeasure) ω :
         Measure (X × Y)),
-    measurable_subtype_coe.comp
+    measurable_subtypeVal.comp
       (measurableOptimalCoupling_measurable hc
         (κ₁.measurable_probabilityMeasure.prodMk κ₂.measurable_probabilityMeasure))⟩
 
@@ -917,7 +922,7 @@ instance isMarkovKernel_optimalCouplingKernel
     ProbabilityTheory.IsMarkovKernel (optimalCouplingKernel hc κ₁ κ₂) :=
   ⟨fun ω ↦
     (measurableOptimalCoupling hc
-      (κ₁.measurable_probabilityMeasure.prodMk κ₂.measurable_probabilityMeasure) ω).2⟩
+      (κ₁.measurable_probabilityMeasure.prodMk κ₂.measurable_probabilityMeasure) ω).property⟩
 
 /-- For every $\omega \in \Omega$, the fiber of `MeasureTheory.optimalCouplingKernel` at $\omega$
 is an optimal transport plan between $\kappa_1(\omega)$ and $\kappa_2(\omega)$. -/
@@ -981,7 +986,7 @@ noncomputable def optimalCouplingKernelOfContinuousNonneg
     ((exists_measurable_isOptimalCoupling_of_continuous_nonneg hc hnonneg
       (κ₁.measurable_probabilityMeasure.prodMk κ₂.measurable_probabilityMeasure)).choose ω :
         Measure (X × Y)),
-    measurable_subtype_coe.comp
+    measurable_subtypeVal.comp
       (exists_measurable_isOptimalCoupling_of_continuous_nonneg hc hnonneg
         (κ₁.measurable_probabilityMeasure.prodMk κ₂.measurable_probabilityMeasure)).choose_spec.1⟩
 
@@ -1006,7 +1011,8 @@ instance isMarkovKernel_optimalCouplingKernelOfContinuousNonneg
       (optimalCouplingKernelOfContinuousNonneg hc hnonneg κ₁ κ₂) :=
   ⟨fun ω ↦
     ((exists_measurable_isOptimalCoupling_of_continuous_nonneg hc hnonneg
-      (κ₁.measurable_probabilityMeasure.prodMk κ₂.measurable_probabilityMeasure)).choose ω).2⟩
+      (κ₁.measurable_probabilityMeasure.prodMk κ₂.measurable_probabilityMeasure)).choose
+          ω).property⟩
 
 /-- For every $\omega \in \Omega$, `MeasureTheory.optimalCouplingKernelOfContinuousNonneg`
 produces an optimal transport plan between $\kappa_1(\omega)$ and $\kappa_2(\omega)$ for both the

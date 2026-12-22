@@ -34,6 +34,11 @@ non-representability of higher exponential primitives including the complex erro
 * `Complex.not_isExpPoly_of_hasDerivAt_cexp_poly`,
   `Complex.not_isExpPoly_of_deriv_eq_erf_integrand`: non-representability of higher exponential
   primitives and the complex error function.
+
+## References
+
+* Janne Heittokangas, Katsuya Ishizaki, Kazuya Tohge, Zhi-Tao Wen, *Dual exponential polynomials
+  and a problem of Ozawa*, arXiv:2101.12473 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -139,12 +144,12 @@ theorem expPolyCanonRepr_deriv_apply {f : ℂ → ℂ} (hf : IsExpPoly f) (Q : �
   let R' : ℂ[X] →₀ ℂ[X] := ∑ T ∈ R.support,
     Finsupp.single T ((R T).derivative + R T * T.derivative)
   have hR'_apply : ∀ T : ℂ[X], R' T = (R T).derivative + R T * T.derivative := fun T ↦ by
-    simp only [R', Finsupp.finsetSum_apply, Finsupp.single_apply]
+    simp only [R', sum_apply, Finsupp.single_apply]
     by_cases hT : T ∈ R.support
-    · rw [Finset.sum_eq_single T (fun U _ hUT ↦ ite_eq_right hUT)
+    · rw [Finset.sum_eq_single T (fun U _ hUT ↦ ite_eq_right hUT.symm)
         (fun hnot ↦ absurd hT hnot), ite_eq_left rfl]
     · have hR0 : R T = 0 := Finsupp.notMem_support_iff.mp hT
-      rw [Finset.sum_eq_zero (fun U hU ↦ by simp [show U ≠ T from fun h ↦ hT (h ▸ hU)]), hR0]
+      rw [Finset.sum_eq_zero (fun U hU ↦ by simp [show T ≠ U from fun h ↦ hT (h.symm ▸ hU)]), hR0]
       simp
   have hR'_supp : R'.support ⊆ R.support := by
     intro T hT
@@ -240,14 +245,14 @@ theorem expPolyCanonRepr_comp_mul_zero_apply (f : ℂ → ℂ) {a : ℂ} (ha : a
     let σ : ℂ[X] → ℂ[X] := fun P ↦ P.comp (Polynomial.C a * Polynomial.X)
     let R' : ℂ[X] →₀ ℂ[X] := ∑ T ∈ R.support, Finsupp.single (σ T) (σ (R T))
     have hR'_apply : ∀ T : ℂ[X], R' (σ T) = σ (R T) := fun T ↦ by
-      simp only [R', Finsupp.finsetSum_apply, Finsupp.single_apply]
+      simp only [R', sum_apply, Finsupp.single_apply]
       by_cases hT : T ∈ R.support
       · rw [Finset.sum_eq_single T
-          (fun U _ hUT ↦ ite_eq_right (fun h ↦ hUT (comp_C_mul_X_injective ha h)))
+          (fun U _ hUT ↦ ite_eq_right (fun h ↦ hUT (comp_C_mul_X_injective ha h.symm)))
           (fun hnot ↦ absurd hT hnot), ite_eq_left rfl]
       · have hR0 : R T = 0 := Finsupp.notMem_support_iff.mp hT
         rw [Finset.sum_eq_zero (fun U hU ↦ by
-          simp [show σ U ≠ σ T from fun h ↦ hT ((comp_C_mul_X_injective ha h) ▸ hU)]), hR0]
+          simp [show σ T ≠ σ U from fun h ↦ hT ((comp_C_mul_X_injective ha h).symm ▸ hU)]), hR0]
         dsimp only [σ]
         rw [Polynomial.zero_comp]
     have hR'_supp : R'.support = R.support.image σ := by

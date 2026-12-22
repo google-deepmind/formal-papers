@@ -375,14 +375,14 @@ theorem natDegree_minpoly_le_rank_sub_smul_add_one {I K : Type*} [Fintype I] [De
     have hval := aeval_restrict_val hW q ⟨(aeval A.mulVecLin (X - C c)) v, hmem⟩
     rw [← hval, LinearMap.aeval_self_charpoly fW, LinearMap.zero_apply, ZeroMemClass.coe_zero]
   have hdvd : minpoly K A ∣ q * (X - C c) := by
-    rw [← Matrix.minpoly_toLin' A]; exact minpoly.dvd K A.toLin' hkill_lin
+    rw [← Matrix.minpoly_mulVecLin A]; exact minpoly.dvd K A.mulVecLin hkill_lin
   have hmon : (q * (X - C c)).Monic := fW.charpoly_monic.mul (monic_X_sub_C c)
   calc (minpoly K A).natDegree ≤ (q * (X - C c)).natDegree :=
         Polynomial.natDegree_le_of_dvd hdvd hmon.ne_zero
     _ = q.natDegree + (X - C c).natDegree :=
         Polynomial.natDegree_mul fW.charpoly_monic.ne_zero (monic_X_sub_C c).ne_zero
     _ = (A - c • (1 : Matrix I I K)).rank + 1 := by
-        rw [fW.charpoly_natDegree, natDegree_X_sub_C]; rfl
+        rw [fW.charpoly_natDegree, natDegree_X_sub_C, Matrix.finrank_range_mulVecLin]
 
 /-- Over any field $K$, the minimal polynomial of $A \in M_{I \times I}(K)$ satisfies
 $\deg(\mu_A) \le \mathrm{rank}(A - I) + 1$. -/
@@ -393,7 +393,7 @@ theorem natDegree_minpoly_le_rank_sub_one_add_one {I K : Type*} [Fintype I] [Dec
 /-- For an invertible matrix $A \in M_{I \times I}(K)$ over a field $K$, $\mu_A(0) \ne 0$. -/
 theorem eval_zero_minpoly_ne_zero_of_isUnit {I K : Type*} [Fintype I] [DecidableEq I] [Field K]
     {A : Matrix I I K} (hA : IsUnit A) : (minpoly K A).eval 0 ≠ 0 := by
-  rw [← coeff_zero_eq_eval_zero, ← Matrix.minpoly_toLin' A]
+  rw [← coeff_zero_eq_eval_zero, ← Matrix.minpoly_mulVecLin A]
   exact LinearMap.minpoly_coeff_zero_of_injective (mulVec_injective_iff_isUnit.mpr hA)
 
 section GMRESLowRank
@@ -777,8 +777,7 @@ theorem exists_restartedGmres_identity_perturbation_fin_two :
         ext i; fin_cases i <;> simp [S, Matrix.single]
     have hne : (Pi.single (0 : Fin 2) (1 : ℝ) : Fin 2 → ℝ) ≠ 0 := fun h ↦ by
       have h0 := congr_fun h 0; simp at h0
-    change Module.finrank ℝ (LinearMap.range S.mulVecLin) = 1
-    rw [hrange, finrank_span_singleton hne]
+    rw [← Matrix.finrank_range_mulVecLin, hrange, finrank_span_singleton hne]
   refine ⟨A, b, hnsym, hU, hnorm, hrank,
     sub_toEuclideanLin_gmresIterate_eq_zero_of_rank_sub_one_add_one_le hU b 0 (by omega),
     two_mul_sqrt_div_one_add_lt_one (by norm_num) (by norm_num), fun k ↦ ?_⟩

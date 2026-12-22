@@ -44,6 +44,11 @@ for each coordinate `i`).
   jointly.
 
 All proofs rely solely on standard Lean axioms.
+
+## References
+
+* Yunfan Zhao, *Concentration Inequalities for Sub-Weibull Random Tensors*, arXiv:2509.03439
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

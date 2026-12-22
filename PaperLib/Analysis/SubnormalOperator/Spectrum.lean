@@ -48,6 +48,11 @@ complex Hilbert spaces:
 - `ContinuousLinearMap.IsMinimalNormalExtension.spectrum_eq_of_isStarNormal`
 - `ContinuousLinearMap.reflection2Op_spectrum_witness`
 - `ContinuousLinearMap.exists_isMinimalNormalExtension_spectrum_ssubset`
+
+## References
+
+* A. R. Mirotin, *On the spectra of multidimensional normal discrete Hausdorff operators*,
+  arXiv:2307.03271 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -145,26 +150,23 @@ private lemma notMem_spectrum_zero_of_isMinimalNormalExtension
   have hM_nonneg : 0 ≤ M := norm_nonneg _
   have hδ_pos : 0 < δ := inv_pos.mpr (by linarith)
   let U : Set (spectrum ℂ N) := Subtype.val ⁻¹' Metric.ball (0 : ℂ) δ
-  have hU_open : IsOpen U := Metric.isOpen_ball.preimage continuous_subtype_val
+  have hU_open : IsOpen U := Metric.isOpen_ball.preimage continuous_subtypeVal
   let P : K →L[ℂ] K := N.spectralPVM.proj U hU_open.measurableSet
-  let idB : BoundedBorelFunction (spectrum ℂ N) :=
-    BoundedBorelFunction.ofContinuousMap ((ContinuousMap.id ℂ).restrict (spectrum ℂ N))
+  let idB : BoundedBorelFunction (spectrum ℂ N) := N.spectrumId
   let χU : BoundedBorelFunction (spectrum ℂ N) :=
     BoundedBorelFunction.indicator U hU_open.measurableSet 1
   have hNP_eq : ∀ n : ℕ, N ^ n * P = N.borelCalculus (idB ^ n * χU) := fun n ↦ by
-    rw [map_mul, map_pow, N.borelCalculus_restrict_id, N.borelCalculus_indicator]
+    rw [map_mul, map_pow, N.borelCalculus_spectrumId, N.borelCalculus_indicator]
   have hNP_norm : ∀ n : ℕ, ‖N ^ n * P‖ ≤ δ ^ n := fun n ↦ by
     rw [hNP_eq n]
     refine N.norm_borelCalculus_le (pow_nonneg hδ_pos.le n) fun x ↦ ?_
     change ‖(idB x) ^ n * χU x‖ ≤ δ ^ n
-    have hid : idB x = (x : ℂ) := by
-      simp only [idB, BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.restrict_apply,
-        ContinuousMap.coe_id, id_eq]
+    have hid : idB x = (x : ℂ) := N.spectrumId_apply x
     by_cases hx : x ∈ U
     · have hx_lt : ‖(x : ℂ)‖ < δ := by simpa [U, Metric.mem_ball, dist_zero_right] using hx
       have hχ : χU x = 1 := by
         simp only [χU, BoundedBorelFunction.indicator_apply, Set.indicator_of_mem hx,
-          BoundedBorelFunction.coe_one, Pi.one_apply]
+          IsOneApply.one_apply]
       rw [hχ, hid, mul_one, norm_pow]
       exact pow_le_pow_left₀ (norm_nonneg _) hx_lt.le n
     · have hχ : χU x = 0 := by
@@ -274,7 +276,7 @@ theorem IsMinimalNormalExtension.subset_or_disjoint_spectrum_of_isConnected [Com
     · exact Or.inr hzS
   have hdisj : Disjoint (interior (spectrum ℂ S)) (spectrum ℂ S)ᶜ :=
     Set.disjoint_compl_right_iff_subset.mpr interior_subset
-  rcases hU.isPreconnected.subset_or_subset isOpen_interior (spectrum.isClosed S).isOpen_compl
+  rcases hU.isPreconnected.subset_or_subset isOpen_interior (spectrum.isClosed ℂ S).isOpen_compl
       hdisj hsub with h1 | h2
   · exact Or.inl (h1.trans interior_subset)
   · exact Or.inr (Set.disjoint_left.mpr fun _ hzU hzS ↦ h2 hzU hzS)
@@ -293,7 +295,7 @@ theorem IsMinimalNormalExtension.spectrum_eq_union_holes [CompleteSpace H]
       ∀ U : Set ℂ,
         (∃ z ∈ (spectrum ℂ N)ᶜ, U = connectedComponentIn (spectrum ℂ N)ᶜ z) →
           U ⊆ spectrum ℂ S → Bornology.IsBounded U := by
-  refine ⟨Set.Subset.antisymm ?_ ?_, fun U _ hUS ↦ (spectrum.isBounded S).subset hUS⟩
+  refine ⟨Set.Subset.antisymm ?_ ?_, fun U _ hUS ↦ (spectrum.isBounded ℂ S).subset hUS⟩
   · intro z hzS
     by_cases hzN : z ∈ spectrum ℂ N
     · exact Or.inl hzN
@@ -430,9 +432,7 @@ theorem IsMinimalNormalExtension.spectrum_eq_of_isStarNormal {H : Type u} {K : T
       right_inv := fun B ↦ by ext y; simp [Uclm, Uinv]
       map_mul' := fun A B ↦ by ext y; simp [Uclm, Uinv]
       map_add' := fun A B ↦ by ext y; simp
-      commutes' := fun c ↦ by
-        ext y
-        simp [Algebra.algebraMap_eq_smul_one, Uclm, Uinv] }
+      map_smul' := fun c A ↦ by ext y; simp [Uclm, Uinv] }
   have heN : e N = S := by
     ext y
     change U (N (U.symm y)) = S y
@@ -639,12 +639,7 @@ private lemma spectrum_bilateralShift_symm :
   refine Set.Subset.antisymm ?_ ?_
   · intro z hz
     rw [Metric.mem_sphere, dist_zero_right]
-    have hle1 : ‖z‖ ≤ 1 := by
-      have h1 := spectrum.norm_le_norm_mul_of_mem hz
-      have h1_norm : ‖(1 : lp (fun _ : ℤ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℤ ↦ ℂ) 2)‖ ≤ 1 := by
-        refine opNorm_le_bound _ zero_le_one fun x ↦ ?_
-        simp
-      nlinarith [norm_nonneg N]
+    have hle1 : ‖z‖ ≤ 1 := (spectrum.norm_le_norm_of_mem hz).trans hN_norm
     refine le_antisymm hle1 ?_
     by_contra hlt
     push Not at hlt
@@ -780,10 +775,7 @@ private lemma spectrum_unilateralShift :
   have hsub : spectrum ℂ S ⊆ Metric.closedBall (0 : ℂ) 1 := by
     intro z hz
     rw [Metric.mem_closedBall, dist_zero_right]
-    have h1 := spectrum.norm_le_norm_mul_of_mem hz
-    have h1_norm : ‖(1 : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2)‖ ≤ 1 :=
-      opNorm_le_bound _ zero_le_one fun x ↦ by simp
-    nlinarith [norm_nonneg S]
+    exact (spectrum.norm_le_norm_of_mem hz).trans hS_norm
   have hball : Metric.ball (0 : ℂ) 1 ⊆ spectrum ℂ S := by
     intro z hz
     rw [Metric.mem_ball, dist_zero_right] at hz
@@ -813,7 +805,9 @@ private lemma spectrum_unilateralShift :
           · simp only [S, unilateralShift_apply_succ, lp.single_apply, Pi.single_apply]
             split_ifs <;> first | rfl | omega
         rw [hS_single, lp.inner_single_left, lp.inner_single_left]
-        simp only [v, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, pow_succ']
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
+        change ⟪(1 : ℂ), w ^ (n + 1)⟫_ℂ = ⟪(1 : ℂ), w * w ^ n⟫_ℂ
+        rw [pow_succ']
       rw [lp.inner_single_left, lp.inner_single_left] at hinner
       simpa using hinner
     by_contra hnot
@@ -831,7 +825,7 @@ private lemma spectrum_unilateralShift :
     exact hv_ne ((isUnit_iff_bijective.mp hadj_unit).1 (hzero.trans (map_zero _).symm))
   refine Set.Subset.antisymm hsub ?_
   rw [← closure_ball (0 : ℂ) one_ne_zero]
-  exact closure_minimal hball (spectrum.isClosed S)
+  exact closure_minimal hball (spectrum.isClosed ℂ S)
 
 /-- Concrete strict-inclusion witness: there exists a subnormal operator `S` (the unilateral shift
 on `ℓ²(ℕ)`) with minimal normal extension `(ι, N)` (the bilateral shift on `ℓ²(ℤ)`) such that

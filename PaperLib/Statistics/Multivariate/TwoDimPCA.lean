@@ -77,6 +77,12 @@ families of real matrices inside `namespace PaperLib.Matrix`:
   projected scatter bounds, Ky Fan optimality, reconstruction, and vectorization isometry.
 - `PaperLib.Matrix.exists_nontrivial_twoDimPCA_asymmetric_rankOne_separation`: asymmetric rank-1
   `Fin 2 × Fin 2` separation theorem.
+
+## References
+
+* Evans Kiptoo Korir, Zsolt Vizi, *Clusters of African countries based on the social contacts
+  and associated socioeconomic indicators relevant to the spread of the epidemic*,
+  arXiv:2303.17332 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,18 +108,18 @@ theorem isOrthonormalFrame_iff_orthonormal_cols {m k : ℕ} {U : Matrix (Fin m) 
 /-- Leading `k`-column submatrix extracted from a `p × p` matrix `U` for `k ≤ p`. -/
 @[expose] def topEigFrame {p k : ℕ} (U : Matrix (Fin p) (Fin p) ℝ) (hk : k ≤ p) :
     Matrix (Fin p) (Fin k) ℝ :=
-  Matrix.of fun i j ↦ U i ⟨j.1, lt_of_lt_of_le j.2 hk⟩
+  Matrix.of fun i j ↦ U i ⟨j.val, lt_of_lt_of_le j.isLt hk⟩
 
 /-- Definitional expansion of `Matrix.topEigFrame`. -/
 theorem topEigFrame_def {p k : ℕ} (U : Matrix (Fin p) (Fin p) ℝ) (hk : k ≤ p) :
-    topEigFrame U hk = Matrix.of fun i j ↦ U i ⟨j.1, lt_of_lt_of_le j.2 hk⟩ :=
+    topEigFrame U hk = Matrix.of fun i j ↦ U i ⟨j.val, lt_of_lt_of_le j.isLt hk⟩ :=
   rfl
 
 /-- Entrywise evaluation of `Matrix.topEigFrame`. -/
 @[simp, grind =]
 theorem topEigFrame_apply {p k : ℕ} (U : Matrix (Fin p) (Fin p) ℝ) (hk : k ≤ p)
     (i : Fin p) (j : Fin k) :
-    topEigFrame U hk i j = U i ⟨j.1, lt_of_lt_of_le j.2 hk⟩ :=
+    topEigFrame U hk i j = U i ⟨j.val, lt_of_lt_of_le j.isLt hk⟩ :=
   rfl
 
 /-- At `k = p`, `Matrix.topEigFrame U le_rfl` equals `U`. -/
@@ -133,7 +139,7 @@ theorem isOrthonormalFrame_topEigFrame {p k : ℕ} {U : Matrix (Fin p) (Fin p) �
   ext a b
   have hentry := congrArg
     (fun M : Matrix (Fin p) (Fin p) ℝ ↦
-      M ⟨a.1, lt_of_lt_of_le a.2 hk⟩ ⟨b.1, lt_of_lt_of_le b.2 hk⟩)
+      M ⟨a.val, lt_of_lt_of_le a.isLt hk⟩ ⟨b.val, lt_of_lt_of_le b.isLt hk⟩)
     hUtU
   simpa [Matrix.mul_apply, transpose_apply, topEigFrame_apply, Matrix.one_apply, Fin.ext_iff]
     using hentry
@@ -392,13 +398,13 @@ theorem frobInner_centerCols_mul_eq_trace {ι κ α : Type*} [Fintype ι] [Finty
     Matrix.mul_assoc Vᵀ, ← Matrix.mul_assoc (centerCols X)ᵀ (centerCols X) V, Matrix.mul_assoc Vᵀ]
 
 private lemma sum_filter_lt_eq_sum_fin {p k : ℕ} (hk : k ≤ p) (f : Fin p → ℝ) :
-    ∑ j ∈ Finset.univ.filter (fun j : Fin p ↦ j.1 < k), f j =
-      ∑ j : Fin k, f ⟨j.1, lt_of_lt_of_le j.2 hk⟩ := by
-  refine Finset.sum_bij (fun j hj ↦ ⟨j.1, (Finset.mem_filter.mp hj).2⟩)
+    ∑ j ∈ Finset.univ.filter (fun j : Fin p ↦ j.val < k), f j =
+      ∑ j : Fin k, f ⟨j.val, lt_of_lt_of_le j.isLt hk⟩ := by
+  refine Finset.sum_bij (fun j hj ↦ ⟨j.val, (Finset.mem_filter.mp hj).2⟩)
     (fun _ _ ↦ Finset.mem_univ _)
     (fun a _ b _ hab ↦ Fin.ext (congrArg (Fin.val : Fin k → ℕ) hab))
-    (fun b _ ↦ ⟨⟨b.1, lt_of_lt_of_le b.2 hk⟩,
-      Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.2⟩, Fin.ext rfl⟩)
+    (fun b _ ↦ ⟨⟨b.val, lt_of_lt_of_le b.isLt hk⟩,
+      Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.isLt⟩, Fin.ext rfl⟩)
     (fun _ _ ↦ rfl)
 
 /-- For any sorted eigendecomposition `IsSortedEigenDecomp S lam U`, the trace of `S` equals the
@@ -441,7 +447,7 @@ theorem IsSortedEigenDecomp.trace_frame_le_sum_top_eigenvalues {p k : ℕ}
     {S U : Matrix (Fin p) (Fin p) ℝ} {lam : Fin p → ℝ}
     (heig : IsSortedEigenDecomp S lam U) {V : Matrix (Fin p) (Fin k) ℝ}
     (hV : V.IsOrthonormalFrame) (hk : k ≤ p) :
-    (Vᵀ * S * V).trace ≤ ∑ j : Fin k, lam ⟨j.1, lt_of_lt_of_le j.2 hk⟩ := by
+    (Vᵀ * S * V).trace ≤ ∑ j : Fin k, lam ⟨j.val, lt_of_lt_of_le j.isLt hk⟩ := by
   have hVV : Vᵀ * (Vᵀ)ᴴ = 1 := by
     simpa only [conjTranspose_eq_transpose_of_trivial, transpose_transpose] using
       hV.transpose_mul_self
@@ -450,10 +456,11 @@ theorem IsSortedEigenDecomp.trace_frame_le_sum_top_eigenvalues {p k : ℕ}
   have hQ : Q ∈ orthogonalGroup (Fin p) ℝ := by
     rw [mem_orthogonalGroup_iff]
     simpa only [conjTranspose_eq_transpose_of_trivial] using hQ_orth
-  have hrow : ∀ (j : Fin k) (r : Fin p), Q ⟨j.1, lt_of_lt_of_le j.2 hk⟩ r = V r j := fun j r ↦ by
+  have hrow : ∀ (j : Fin k) (r : Fin p), Q ⟨j.val, lt_of_lt_of_le j.isLt hk⟩ r = V r j :=
+      fun j r ↦ by
     simpa [submatrix_apply, Fin.castLE] using congrFun (congrFun hQ_sub j) r
   have htrace : (Vᵀ * S * V).trace =
-      ∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.1 < k), pcaCompVec S Q i := by
+      ∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.val < k), pcaCompVec S Q i := by
     rw [sum_filter_lt_eq_sum_fin hk]
     simp only [Matrix.trace, Matrix.diag_apply]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -467,37 +474,38 @@ theorem IsSortedEigenDecomp.trace_topEigFrame_eq_sum_top_eigenvalues {p k : ℕ}
     {S U : Matrix (Fin p) (Fin p) ℝ} {lam : Fin p → ℝ}
     (heig : IsSortedEigenDecomp S lam U) (hk : k ≤ p) :
     ((topEigFrame U hk)ᵀ * S * topEigFrame U hk).trace =
-      ∑ j : Fin k, lam ⟨j.1, lt_of_lt_of_le j.2 hk⟩ := by
+      ∑ j : Fin k, lam ⟨j.val, lt_of_lt_of_le j.isLt hk⟩ := by
   have hU : U ∈ orthogonalGroup (Fin p) ℝ := (isSortedEigenDecomp_iff.mp heig).1
   have hUtU : Uᵀ * U = 1 := by rwa [mem_orthogonalGroup_iff'] at hU
   have hdiag : (topEigFrame U hk)ᵀ * S * topEigFrame U hk =
-      Matrix.diagonal (fun j : Fin k ↦ lam ⟨j.1, lt_of_lt_of_le j.2 hk⟩) := by
+      Matrix.diagonal (fun j : Fin k ↦ lam ⟨j.val, lt_of_lt_of_le j.isLt hk⟩) := by
     have hleft : (topEigFrame U hk)ᵀ * U =
-        Matrix.of fun (j : Fin k) (r : Fin p) ↦ if (⟨j.1, lt_of_lt_of_le j.2 hk⟩ : Fin p) = r
+        Matrix.of fun (j : Fin k) (r : Fin p) ↦ if (⟨j.val, lt_of_lt_of_le j.isLt hk⟩ : Fin p) = r
           then 1 else 0 := by
       ext j r
       have h := congrArg
-        (fun M : Matrix (Fin p) (Fin p) ℝ ↦ M ⟨j.1, lt_of_lt_of_le j.2 hk⟩ r) hUtU
+        (fun M : Matrix (Fin p) (Fin p) ℝ ↦ M ⟨j.val, lt_of_lt_of_le j.isLt hk⟩ r) hUtU
       simpa [Matrix.mul_apply, transpose_apply, topEigFrame_apply, Matrix.one_apply] using h
     have hright : Uᵀ * topEigFrame U hk =
-        Matrix.of fun (r : Fin p) (j : Fin k) ↦ if r = (⟨j.1, lt_of_lt_of_le j.2 hk⟩ : Fin p)
+        Matrix.of fun (r : Fin p) (j : Fin k) ↦ if r = (⟨j.val, lt_of_lt_of_le j.isLt hk⟩ : Fin p)
           then 1 else 0 := by
       ext r j
       have h := congrArg
-        (fun M : Matrix (Fin p) (Fin p) ℝ ↦ M r ⟨j.1, lt_of_lt_of_le j.2 hk⟩) hUtU
+        (fun M : Matrix (Fin p) (Fin p) ℝ ↦ M r ⟨j.val, lt_of_lt_of_le j.isLt hk⟩) hUtU
       simpa [Matrix.mul_apply, transpose_apply, topEigFrame_apply, Matrix.one_apply] using h
     rw [(isSortedEigenDecomp_iff.mp heig).2.2]
     calc (topEigFrame U hk)ᵀ * (U * Matrix.diagonal lam * Uᵀ) * topEigFrame U hk
       _ = ((topEigFrame U hk)ᵀ * U) * Matrix.diagonal lam * (Uᵀ * topEigFrame U hk) := by
         simp [Matrix.mul_assoc]
-      _ = Matrix.diagonal (fun j : Fin k ↦ lam ⟨j.1, lt_of_lt_of_le j.2 hk⟩) := by
+      _ = Matrix.diagonal (fun j : Fin k ↦ lam ⟨j.val, lt_of_lt_of_le j.isLt hk⟩) := by
         rw [hleft, hright]
         ext i j
         simp only [Matrix.mul_apply, of_apply, Matrix.diagonal_apply, ite_mul, one_mul, zero_mul,
           Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
         by_cases hij : i = j
         · simp [hij]
-        · have hne : (⟨i.1, lt_of_lt_of_le i.2 hk⟩ : Fin p) ≠ ⟨j.1, lt_of_lt_of_le j.2 hk⟩ :=
+        · have hne : (⟨i.val, lt_of_lt_of_le i.isLt hk⟩ : Fin p) ≠ ⟨j.val, lt_of_lt_of_le j.isLt
+            hk⟩ :=
             fun h ↦ hij (Fin.ext (congrArg (Fin.val : Fin p → ℕ) h))
           simp [hij, hne]
   rw [hdiag, Matrix.trace_diagonal]
@@ -509,7 +517,7 @@ theorem IsSortedEigenDecomp.frobInner_centerCols_mul_le {N p k : ℕ}
     (heig : IsSortedEigenDecomp (sampleScatterMatrix X) lam U)
     {V : Matrix (Fin p) (Fin k) ℝ} (hV : V.IsOrthonormalFrame) (hk : k ≤ p) :
     frobInner (centerCols X * V) (centerCols X * V) ≤
-      ∑ j : Fin k, lam ⟨j.1, lt_of_lt_of_le j.2 hk⟩ := by
+      ∑ j : Fin k, lam ⟨j.val, lt_of_lt_of_le j.isLt hk⟩ := by
   rw [frobInner_centerCols_mul_eq_trace]
   exact IsSortedEigenDecomp.trace_frame_le_sum_top_eigenvalues heig hV hk
 
@@ -519,7 +527,7 @@ theorem IsSortedEigenDecomp.frobInner_centerCols_mul_topEigFrame {N p k : ℕ}
     {X : Matrix (Fin N) (Fin p) ℝ} {lam : Fin p → ℝ} {U : Matrix (Fin p) (Fin p) ℝ}
     (heig : IsSortedEigenDecomp (sampleScatterMatrix X) lam U) (hk : k ≤ p) :
     frobInner (centerCols X * topEigFrame U hk) (centerCols X * topEigFrame U hk) =
-      ∑ j : Fin k, lam ⟨j.1, lt_of_lt_of_le j.2 hk⟩ := by
+      ∑ j : Fin k, lam ⟨j.val, lt_of_lt_of_le j.isLt hk⟩ := by
   rw [frobInner_centerCols_mul_eq_trace]
   exact IsSortedEigenDecomp.trace_topEigFrame_eq_sum_top_eigenvalues heig hk
 
@@ -547,21 +555,21 @@ to `0` when `S.trace = 0`. -/
 @[expose] noncomputable def explainedVarianceRatio {p : ℕ} (S : Matrix (Fin p) (Fin p) ℝ)
     (lam : Fin p → ℝ) (k : ℕ) : ℝ :=
   if S.trace = 0 then 0
-  else (∑ j ∈ Finset.univ.filter (fun j : Fin p ↦ j.1 < k), lam j) / S.trace
+  else (∑ j ∈ Finset.univ.filter (fun j : Fin p ↦ j.val < k), lam j) / S.trace
 
 /-- Definitional expansion of `PaperLib.Matrix.explainedVarianceRatio`. -/
 theorem explainedVarianceRatio_def {p : ℕ} (S : Matrix (Fin p) (Fin p) ℝ)
     (lam : Fin p → ℝ) (k : ℕ) :
     explainedVarianceRatio S lam k =
       if S.trace = 0 then 0
-      else (∑ j ∈ Finset.univ.filter (fun j : Fin p ↦ j.1 < k), lam j) / S.trace :=
+      else (∑ j ∈ Finset.univ.filter (fun j : Fin p ↦ j.val < k), lam j) / S.trace :=
   rfl
 
 /-- Ratio representation of `PaperLib.Matrix.explainedVarianceRatio` under totalized division. -/
 theorem explainedVarianceRatio_eq_div {p : ℕ} (S : Matrix (Fin p) (Fin p) ℝ)
     (lam : Fin p → ℝ) (k : ℕ) :
     explainedVarianceRatio S lam k =
-      (∑ j ∈ Finset.univ.filter (fun j : Fin p ↦ j.1 < k), lam j) / S.trace := by
+      (∑ j ∈ Finset.univ.filter (fun j : Fin p ↦ j.val < k), lam j) / S.trace := by
   by_cases h0 : S.trace = 0
   · simp [explainedVarianceRatio_def, h0]
   · simp [explainedVarianceRatio_def, h0]
@@ -584,9 +592,9 @@ theorem IsSortedEigenDecomp.explainedVarianceRatio_mem_Icc {p : ℕ}
   · have htr_pos : 0 < S.trace := lt_of_le_of_ne hS.trace_nonneg (Ne.symm h0)
     have hnn : ∀ j : Fin p, 0 ≤ lam j :=
       IsSortedEigenDecomp.eigenvalues_nonneg_of_posSemidef heig hS
-    have hnum_nn : 0 ≤ ∑ j ∈ Finset.univ.filter (fun j : Fin p ↦ j.1 < k), lam j :=
+    have hnum_nn : 0 ≤ ∑ j ∈ Finset.univ.filter (fun j : Fin p ↦ j.val < k), lam j :=
       Finset.sum_nonneg fun j _ ↦ hnn j
-    have hnum_le : ∑ j ∈ Finset.univ.filter (fun j : Fin p ↦ j.1 < k), lam j ≤ S.trace := by
+    have hnum_le : ∑ j ∈ Finset.univ.filter (fun j : Fin p ↦ j.val < k), lam j ≤ S.trace := by
       rw [IsSortedEigenDecomp.trace_eq_sum heig]
       exact Finset.sum_le_univ_sum_of_nonneg hnn
     rw [explainedVarianceRatio_eq_div]
@@ -604,8 +612,8 @@ theorem IsSortedEigenDecomp.explainedVarianceRatio_monotone {p : ℕ}
   · have htr_pos : 0 < S.trace := lt_of_le_of_ne hS.trace_nonneg (Ne.symm h0)
     have hnn : ∀ j : Fin p, 0 ≤ lam j :=
       IsSortedEigenDecomp.eigenvalues_nonneg_of_posSemidef heig hS
-    have hsub : Finset.univ.filter (fun j : Fin p ↦ j.1 < k₁) ⊆
-        Finset.univ.filter (fun j : Fin p ↦ j.1 < k₂) := by
+    have hsub : Finset.univ.filter (fun j : Fin p ↦ j.val < k₁) ⊆
+        Finset.univ.filter (fun j : Fin p ↦ j.val < k₂) := by
       intro j hj
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
       exact lt_of_lt_of_le hj hk
@@ -619,7 +627,7 @@ theorem IsSortedEigenDecomp.explainedVarianceRatio_self {p : ℕ}
     {S U : Matrix (Fin p) (Fin p) ℝ} {lam : Fin p → ℝ}
     (heig : IsSortedEigenDecomp S lam U) (h0 : S.trace ≠ 0) :
     explainedVarianceRatio S lam p = 1 := by
-  have hall : Finset.univ.filter (fun j : Fin p ↦ j.1 < p) = Finset.univ := by
+  have hall : Finset.univ.filter (fun j : Fin p ↦ j.val < p) = Finset.univ := by
     ext j; simp
   rw [explainedVarianceRatio_eq_div, hall, ← IsSortedEigenDecomp.trace_eq_sum heig, div_self h0]
 
@@ -955,10 +963,10 @@ theorem sum_frobInner_twoDimPCAProj_le_sum_top_eigenvalues {N m n d₁ d₂ : �
     {Y : Matrix (Fin n) (Fin d₂) ℝ} (hY : Y.IsOrthonormalFrame) (hd₂ : d₂ ≤ n) :
     ∑ c, frobInner (twoDimPCAProj Z Y (centeredMatrices A c))
         (twoDimPCAProj Z Y (centeredMatrices A c)) ≤
-      ∑ i : Fin d₁, lamCol ⟨i.1, lt_of_lt_of_le i.2 hd₁⟩ ∧
+      ∑ i : Fin d₁, lamCol ⟨i.val, lt_of_lt_of_le i.isLt hd₁⟩ ∧
     ∑ c, frobInner (twoDimPCAProj Z Y (centeredMatrices A c))
         (twoDimPCAProj Z Y (centeredMatrices A c)) ≤
-      ∑ j : Fin d₂, lamRow ⟨j.1, lt_of_lt_of_le j.2 hd₂⟩ := by
+      ∑ j : Fin d₂, lamRow ⟨j.val, lt_of_lt_of_le j.isLt hd₂⟩ := by
   exact ⟨(sum_frobInner_twoDimPCAProj_le_trace_colScatter A hZ hY).trans
       (IsSortedEigenDecomp.trace_frame_le_sum_top_eigenvalues heigCol hZ hd₁),
     (sum_frobInner_twoDimPCAProj_le_trace_rowScatter A hZ hY).trans
@@ -1222,7 +1230,7 @@ private theorem exists_nontrivial_rectPCA_variance_witness :
       (Vstdᵀ * sampleScatterMatrix X * Vstd).trace <
         (Voptᵀ * sampleScatterMatrix X * Vopt).trace := by
   let X : Matrix (Fin 4) (Fin 2) ℝ := Matrix.of fun i j ↦
-    match i.1, j.1 with
+    match i.val, j.val with
     | 0, 0 => 7 | 0, 1 => 10
     | 1, 0 => -5 | 1, 1 => -6
     | 2, 0 => -3 | 2, 1 => 5
@@ -1271,7 +1279,7 @@ private theorem exists_nontrivial_rectPCA_variance_witness :
   refine ⟨X, U, lam, posSemidef_sampleScatterMatrix X, by rw [hS]; norm_num, heig, hstrict, ?_, ?_,
     ?_⟩
   · rw [explainedVarianceRatio_eq_div, htr]
-    have hfilt : Finset.univ.filter (fun j : Fin 2 ↦ j.1 < 1) = {0} := by
+    have hfilt : Finset.univ.filter (fun j : Fin 2 ↦ j.val < 1) = {0} := by
       ext j; fin_cases j <;> simp
     rw [hfilt, Finset.sum_singleton]
     simp [lam]; norm_num

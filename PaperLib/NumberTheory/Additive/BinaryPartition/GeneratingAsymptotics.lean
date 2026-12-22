@@ -29,6 +29,11 @@ Using Cauchy integral estimates and elementary Taylor remainders, we establish r
 asymptotics, first and second derivative asymptotics, cubic Taylor remainder bounds, and sector
 difference bounds for `PaperLib.Nat.binaryPartitionLogGen`. All results are proved from standard
 Lean axioms.
+
+## References
+
+* Noah Lebowitz-Lockard, *On a theorem of Erdős and Loxton*, arXiv:2504.03446 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -239,7 +244,7 @@ private lemma nat_add_one_le_two_pow (k : ℕ) : (k + 1 : ℝ) ≤ (2 : ℝ) ^ k
 
 private lemma norm_exp_neg_two_pow_le_pow {δ : ℝ} (hδ : 0 < δ) {z : ℂ} (hz : δ ≤ z.re) (k : ℕ) :
     ‖Complex.exp (-((2 : ℂ) ^ k * z))‖ ≤ (Real.exp (-δ)) ^ (k + 1) := by
-  rw [norm_exp_neg_two_pow_mul, ← Real.exp_nat_mul]
+  rw [norm_exp_neg_two_pow_mul, ← Real.exp_natCast_mul]
   apply Real.exp_le_exp.mpr
   have hk := nat_add_one_le_two_pow k
   push_cast; nlinarith

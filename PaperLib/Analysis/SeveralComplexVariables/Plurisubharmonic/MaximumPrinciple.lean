@@ -5,6 +5,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 
 import Mathlib.Analysis.Complex.JensenFormula
 import Mathlib.Analysis.Convex.Integral
+import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import TauCeti.Topology.ConnectedComponents
 

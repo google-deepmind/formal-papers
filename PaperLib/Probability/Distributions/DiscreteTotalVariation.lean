@@ -56,6 +56,11 @@ random variables.
 - `ProbabilityTheory.unitShiftTvDist_convolutionPower_fairBernoulliMeasure`,
   `ProbabilityTheory.choose_half_mul_two_pow_eq_integral_cos`,
   `ProbabilityTheory.unitShiftTvDist_map_sum_le`.
+
+## References
+
+* Amit N. Kumar, *Bounds on Negative Binomial Approximation to Call Function*, arXiv:2105.07191
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -219,11 +224,11 @@ theorem unitShiftTvDist_conv_le_left (μ ν : Measure ℕ) [IsProbabilityMeasure
         rw [← Equiv.tsum_eq (Equiv.sigmaFiberEquiv fun p : ℕ × ℕ ↦ p.1 + p.2), tsum_sigma']
         congr 1; ext m
         let e : Finset.range (m + 1) ≃ { p : ℕ × ℕ // p.1 + p.2 = m } :=
-          { toFun := fun j ↦ ⟨(j.1, m - j.1), by have := Finset.mem_range.1 j.2; omega⟩
-            invFun := fun p ↦ ⟨p.1.1, Finset.mem_range.2 (by omega)⟩
+          { toFun := fun j ↦ ⟨(j.val, m - j.val), by have := Finset.mem_range.1 j.property; omega⟩
+            invFun := fun p ↦ ⟨p.val.1, Finset.mem_range.2 (by omega)⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun p ↦
-              Subtype.ext (Prod.ext rfl (by have := p.2; dsimp at this ⊢; omega)) }
+              Subtype.ext (Prod.ext rfl (by have := p.property; dsimp at this ⊢; omega)) }
         rw [← Finset.tsum_subtype', ← Equiv.tsum_eq e]
         rfl
       have hμ_enn : (∑' j : ℕ, ENNReal.ofReal (a j)) = ENNReal.ofReal (∑' j : ℕ, a j) :=
@@ -1119,7 +1124,7 @@ private lemma exists_twoPointMixture_finset_sum {ι Ω : Type*} [DecidableEq ι]
     let w : Finset ι → ℝ≥0∞ := fun u ↦
       (∏ j ∈ u, ENNReal.ofReal (δ j)) * (∏ j ∈ t \ u, ENNReal.ofReal (1 - δ j))
     let σ : Finset ι → Measure ℕ := fun u ↦ ρt u ∗ fairBernoulliMeasure.convolutionPower u.card
-    have hσ_sfinite : ∀ u : t.powerset, SFinite (w u.1 • σ u.1) := fun _ ↦ inferInstance
+    have hσ_sfinite : ∀ u : t.powerset, SFinite (w u.val • σ u.val) := fun _ ↦ inferInstance
     have hsmul_sum : ∀ (c : ℝ≥0∞) (f : t.powerset → Measure ℕ),
         c • Measure.sum f = Measure.sum fun u ↦ c • f u := by
       intro c f; ext A hA
@@ -1133,7 +1138,7 @@ private lemma exists_twoPointMixture_finset_sum {ι Ω : Type*} [DecidableEq ι]
                 ((ν ∗ ρt u) ∗ fairBernoulliMeasure.convolutionPower (insert a u).card) := by
       rw [hmap_add, hXa_eq, hdecomp, hρt_eq, Measure.add_conv]
       have hsum_coe :
-          (∑ u ∈ t.powerset, w u • σ u) = Measure.sum fun u : t.powerset ↦ w u.1 • σ u.1 := by
+          (∑ u ∈ t.powerset, w u • σ u) = Measure.sum fun u : t.powerset ↦ w u.val • σ u.val := by
         simpa [Measure.sum_fintype] using
           (Finset.sum_coe_sort t.powerset (fun u ↦ w u • σ u)).symm
       rw [hsum_coe, Measure.conv_smul_left, Measure.conv_smul_left,

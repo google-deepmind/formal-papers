@@ -95,6 +95,8 @@ All results are proved under standard Lean axioms.
 * Dirk Hausmann, Bernhard Korte, and Thomas A. Jenkyns, *Worst case analysis of greedy type
   algorithms for independence systems*, Mathematical Programming Studies 12 (1980), 120–131,
   DOI: 10.1007/bfb0120891.
+* Christopher Harshaw, Ehsan Kazemi, Moran Feldman, Amin Karbasi, *The Power of Subsampling in
+  Submodular Maximization*, arXiv:2104.02772 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -521,7 +523,8 @@ theorem IsPMatchoid.isExactPMatchoid_freeOnExtension {N : Finset E} {ℐ : Set (
           simp [hm, hj]
       rw [hcongr, ← Finset.card_filter]
       let f : Fin (p - c) ≃ {j : Fin p // j.val < p - c} :=
-        { toFun := fun k ↦ ⟨⟨k.val, by omega⟩, k.isLt⟩, invFun := fun j ↦ ⟨j.1.val, j.2⟩,
+        { toFun := fun k ↦ ⟨⟨k.val, by omega⟩, k.isLt⟩
+          invFun := fun j ↦ ⟨j.val.val, j.property⟩
           left_inv := fun _ ↦ Fin.ext rfl, right_inv := fun _ ↦ Subtype.ext (Fin.ext rfl) }
       rw [← Fintype.card_subtype (fun j : Fin p ↦ j.val < p - c), ← Fintype.card_congr f,
         Fintype.card_fin]
@@ -1205,7 +1208,7 @@ theorem exists_isMatroidIntersection_zero_not_isPMatchoid {E : Type*} [Nontrivia
   let N : Finset E := {a}; let M : Fin 0 → Matroid E := Fin.elim0
   exact ⟨N, M, Finset.singleton_nonempty a,
     ⟨fun i ↦ i.elim0, by ext S; simp [mem_matchoidIndepSet_iff]⟩,
-    fun h ↦ Finset.singleton_ne_empty a h.eq_empty_of_zero⟩
+    fun h ↦ (Finset.singleton_nonempty a).ne_empty h.eq_empty_of_zero⟩
 
 end Witnesses
 

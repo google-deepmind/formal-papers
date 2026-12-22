@@ -43,6 +43,12 @@ convolution, multiplier, and quadratic energy identities for finite Borel measur
   `CantorDyadicGroup.IsCosetConst.double_integral_sub_eq_sum_walsh`: Walsh–Fourier–Stieltjes
   coefficients of finite Borel measures and the pointwise convolution expansion, multiplier
   formula, and bilinear quadratic energy identity.
+
+## References
+
+* Valentin Skvortsov, *Analogues of $s$-potential and $s$-energy of mass distribution on Cantor
+  dyadic group and their relation to Hausdorff dimension*, arXiv:2509.12054 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -53,8 +59,8 @@ open scoped ENNReal NNReal
 namespace CantorDyadicGroup
 
 /-! ### 1. Binary Digits, Bitwise Exclusive-Or, and Paley–Walsh Characters
-(`\label{def:cdg-walsh-system}`, `\label{lem:cdg-xor-group}`,
-`\label{prop:cdg-walsh-character-coset}`) -/
+(
+ ) -/
 
 private theorem zmod2_eq_zero_or_one : ∀ a : ZMod 2, a = 0 ∨ a = 1
   | ⟨0, _⟩ => .inl rfl
@@ -274,7 +280,7 @@ theorem norm_walsh (k : ℕ) (x : CantorDyadicGroup) : ‖walsh k x‖ = 1 := by
   rw [Real.norm_eq_abs, abs_walsh]
 
 /-! ### 2. Coset Constancy, Regularity, and Dyadic Shell Sign Splitting
-(`\label{def:cdg-walsh-system}`, `\label{prop:cdg-walsh-character-coset}`) -/
+-/
 
 /-- Membership in `dyadicSubgroup n` is decidable, since it checks finitely many coordinates
 `i < n` in `ZMod 2`. -/
@@ -515,7 +521,7 @@ theorem setIntegral_dyadicCoset_walsh_eq_zero {n k : ℕ} (hn : 1 ≤ n)
     setIntegral_dyadicSubgroup_walsh_eq_zero hn hk_lo hk_hi, mul_zero]
 
 /-! ### 3. Orthonormality, Dyadic Dirichlet Kernel, and Finite Walsh Inversion
-(`\label{thm:cdg-walsh-orthogonality-dirichlet}`) -/
+-/
 
 private theorem integral_eq_sum_setIntegral_dyadicEnumCoset (m : ℕ)
     {f : CantorDyadicGroup → ℝ} (hf : Integrable f haar) :
@@ -751,7 +757,7 @@ theorem IsCosetConst.eq_sum_walshCoeff_mul_walsh {n : ℕ} {f : CantorDyadicGrou
       rw [haarReal_dyadicCoset, ← mul_assoc, inv_pow, inv_mul_cancel₀ (by positivity), one_mul]
 
 /-! ### 4. Walsh–Fourier–Stieltjes Coefficients and Measure Convolution
-(`\label{lem:cdg-convolution-coset-constant}`, `\label{thm:cdg-walsh-measure-convolution}`) -/
+-/
 
 /-- The `k`-th Walsh–Fourier–Stieltjes coefficient `∫ x, walsh k x ∂μ` of a Borel measure `μ` on
 `CantorDyadicGroup`. -/

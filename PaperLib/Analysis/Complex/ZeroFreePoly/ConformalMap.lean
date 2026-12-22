@@ -45,6 +45,11 @@ Given `δ > 0`, this module constructs an explicit rational univariate polynomia
   `Complex.intervalConformalScale_pos`, `Complex.intervalConformalDeg_le`,
   `Complex.intervalConformalScale_le`, `Complex.intervalConformalScale_ge`,
   `Complex.intervalConformalPoly_mapsTo`.
+
+## References
+
+* Alexander Barvinok, *Computing the probability of intersection*, arXiv:2507.10329 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,7 +81,7 @@ private lemma exp_six_div_effDelta_gt {δ : ℝ} (hδ : 0 < δ) :
     calc
       (4096 : ℝ) = 2 ^ 12 := by norm_num
       _ < Real.exp 1 ^ 12 := pow_lt_pow_left₀ Real.exp_one_gt_two (by norm_num) (by norm_num)
-  rw [← Real.exp_nat_mul, mul_one] at hpow
+  rw [← Real.exp_natCast_mul, mul_one] at hpow
   exact lt_of_lt_of_le hpow (Real.exp_le_exp.mpr h12)
 
 private lemma approxN_ge {δ : ℝ} (hδ : 0 < δ) : 4105 ≤ approxN δ := by
@@ -114,7 +119,7 @@ private lemma approxN_two_sq_le {δ : ℝ} (hδ : 0 < δ) :
     2 * ((approxN δ : ℝ) - 1) ^ 2 ≤ 2 * (2 * Real.exp (6 / effDelta δ)) ^ 2 := by gcongr
     _ = 8 * (Real.exp (6 / effDelta δ)) ^ 2 := by ring
     _ = 8 * Real.exp (12 / effDelta δ) := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       ring_nf
 
 private def approxC1 (N : ℕ) : ℚ := 1 / (2 * ((N : ℚ) - 1))
@@ -700,7 +705,7 @@ private lemma approxDegD_le {δ : ℝ} (hδ : 0 < δ) :
   have h130 : (130 : ℝ) < Real.exp 5 := by
     have : (130 : ℝ) < 2.7 ^ 5 := by norm_num
     have hpow : (2.7 : ℝ) ^ 5 < Real.exp 1 ^ 5 := pow_lt_pow_left₀ hexp1 (by norm_num) (by norm_num)
-    rw [← Real.exp_nat_mul, mul_one] at hpow
+    rw [← Real.exp_natCast_mul, mul_one] at hpow
     exact this.trans hpow
   have h5_le : (5 : ℝ) ≤ 3 / d := by rw [le_div_iff₀ hd_pos]; linarith
   have h130_exp : (130 : ℝ) ≤ Real.exp (3 / d) := h130.le.trans (Real.exp_le_exp.mpr h5_le)
@@ -879,7 +884,7 @@ private lemma approxS_sub_rawConformalPoly_norm_le {δ : ℝ} (hδ : 0 < δ) {w 
       (approxC2 N : ℝ) ^ D ≤ (Real.exp (-(1 - (approxC2 N : ℝ)))) ^ D :=
         pow_le_pow_left₀ (approxC2_pos hN).le hce _
       _ = Real.exp (-((D : ℝ) * (1 - (approxC2 N : ℝ)))) := by
-        rw [← Real.exp_nat_mul]; ring_nf
+        rw [← Real.exp_natCast_mul]; ring_nf
       _ ≤ Real.exp (-Real.log (16 * ((N : ℝ) - 1) ^ 2 / d)) :=
         Real.exp_le_exp.mpr (neg_le_neg hD_ge)
       _ = d / (16 * ((N : ℝ) - 1) ^ 2) := by

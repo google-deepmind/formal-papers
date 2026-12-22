@@ -35,6 +35,11 @@ and a concrete infinite-product Lebesgue probability space witness `unitPhasePro
   `ProbabilityTheory.isUniform_coord_unitPhaseProductMeasure`,
   `ProbabilityTheory.unitPhaseProductMeasure_witness`: canonical infinite-product Lebesgue measure
   on `ℕ → ℝ` with i.i.d. `Uniform[0, 2π]` coordinates and concrete CLT/moment witness.
+
+## References
+
+* Matteo Nerini, Gabriele Gradoni, Bruno Clerckx, *Physics-Compliant Modeling and Scaling Laws
+  of Multi-RIS Aided Systems*, arXiv:2410.13089 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,10 +83,10 @@ private lemma integral_cexp_four_eq_zero_of_notMem
     ((hf₁.measurable.comp (measurable_pi_apply _)).mul
       (hf₂.measurable.comp (measurable_pi_apply _))).mul
       (hf₃.measurable.comp (measurable_pi_apply _))
-  have hX_aem : AEMeasurable (fun ω (m : ({i} : Finset ℕ)) ↦ φ m.1 ω) P :=
-    aemeasurable_pi_iff.mpr fun m ↦ (hφ m.1).aemeasurable
-  have hY_aem : AEMeasurable (fun ω (m : s) ↦ φ m.1 ω) P :=
-    aemeasurable_pi_iff.mpr fun m ↦ (hφ m.1).aemeasurable
+  have hX_aem : AEMeasurable (fun ω (m : ({i} : Finset ℕ)) ↦ φ m.val ω) P :=
+    aemeasurable_pi_iff.mpr fun m ↦ (hφ m.val).aemeasurable
+  have hY_aem : AEMeasurable (fun ω (m : s) ↦ φ m.val ω) P :=
+    aemeasurable_pi_iff.mpr fun m ↦ (hφ m.val).aemeasurable
   rw [hind_set.integral_fun_comp_mul_comp hX_aem hY_aem
     hF_meas.aestronglyMeasurable hG_meas.aestronglyMeasurable]
   change (∫ ω, f₀ (φ i ω) ∂P) * (∫ ω, f₁ (φ j ω) * f₂ (φ k ω) * f₃ (φ l ω) ∂P) = 0

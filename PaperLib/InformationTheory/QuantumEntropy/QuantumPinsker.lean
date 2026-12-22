@@ -43,11 +43,16 @@ support-failure sharpness witnesses under standard Lean axioms.
   `Matrix.exists_relativeEntropy_top_witness_fin_two`.
 
 tex`,
-Section `\label{sec:it-qe-pinsker}` (`\label{thm:it-qe-pinsker-pinch-dpi}`,
-`\label{thm:it-qe-pinsker-binary-kl}`, `\label{thm:it-qe-pinsker-inequality}`,
-`\label{prop:it-qe-pinsker-witnesses}`). Classic references: F. Hiai, M. Ohya, and M. Tsukada,
+Section (
+
+ ). Classic references: F. Hiai, M. Ohya, and M. Tsukada,
 *Pacific J. Math.* 96 (1981), 99–109; M. Ohya and D. Petz, *Quantum Entropy and Its Use*,
 Springer, 1993.
+
+## References
+
+* Youle Wang, Guangxi Li, Xin Wang, *Variational quantum Gibbs state preparation with a
+  truncated Taylor series*, arXiv:2005.08797 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -145,7 +150,7 @@ private lemma pinch_relativeEntropy_posDef {P ρ σ : Matrix m m 𝕜} (hPh : P.
   have hjc := jointConvex_relativeEntropy_posDef hρ (posDef_unitary_conj (U := U) hρ) hσ
     (posDef_unitary_conj (U := U) hσ) (by norm_num : (0 : ℝ) ≤ 1 / 2)
     (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
-  rw [relativeEntropy_conj_of_unitary U.2 ρ σ] at hjc
+  rw [relativeEntropy_conj_of_unitary U.property ρ σ] at hjc
   refine hjc.trans_eq ?_
   rw [relativeEntropy_of_posDef hσ, ← EReal.coe_mul, ← EReal.coe_add]; congr 1; ring
 
@@ -566,11 +571,11 @@ theorem IsDensityMatrix.binaryKL_pinch_le_ofReal_toReal_relativeEntropy {ρ σ P
     have h := congrArg (fun M : Matrix m m 𝕜 ↦ RCLike.re M.trace)
       (show P * A + (1 - P) * A = A by rw [← add_mul, add_sub_cancel, Matrix.one_mul])
     rw [trace_add, map_add, htr] at h; linarith
-  rcases q.2.1.eq_or_lt with hq0 | hq0_pos
+  rcases q.property.1.eq_or_lt with hq0 | hq0_pos
   · have hpq : p = q := Subtype.ext ((hzero_block hPh hPidem hq0.symm).trans hq0)
     change InformationTheory.binaryKL p q ≤ _
     rw [hpq, InformationTheory.binaryKL_self]; exact bot_le
-  · rcases q.2.2.eq_or_lt with hq1 | hq1_lt
+  · rcases q.property.2.eq_or_lt with hq1 | hq1_lt
     · have h1p0 : RCLike.re ((1 - P) * ρ).trace = 0 := hzero_block h1Ph h1Pidem <| by
         rw [h1P_tr σ hσ.re_trace]; change 1 - (q : ℝ) = 0; linarith
       have hp1 : (p : ℝ) = 1 := by

@@ -36,6 +36,12 @@ integrality, complementary floor/ceiling partitioning, and integer budget redist
   `Optimization.exists_pooling_transfer_of_budget_shift`,
   `Optimization.exists_isPoolingFeasible_of_budget_shift`,
   `Optimization.exists_pooling_transfer_of_sharing_le`.
+
+## References
+
+* Arian Andam, Hossein Hashemi Doulabi, *Operating room planning with pooling downstream beds
+  among specialties: A stochastic programming approach*, arXiv:2602.15269 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

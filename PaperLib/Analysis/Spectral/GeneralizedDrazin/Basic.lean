@@ -43,6 +43,12 @@ invariant subspaces.
   `Module.End.exists_invariant_isCompl_of_aeval_surjective`.
 * Concrete witnesses: `ContinuousLinearMap.complexShear`, `ContinuousLinearMap.reciprocalDiag`,
   and identity/zero witnesses on `ℂ`.
+
+## References
+
+* Rounak Biswas, Falguni Roy, *Additive and multiplicative properties of Drazin inverse under
+  new weakly commutativity condition*, arXiv:2312.05002 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -279,7 +285,7 @@ private lemma exists_koliha_data_of_isTopCompl {T : X →L[𝕜] X} {M N : Submo
     rw [_root_.mul_apply_eq_comp, show T x = ((u : M →L[𝕜] M) x : X) by rw [hu]; rfl, hS_M]
     change ((((↑u⁻¹ : M →L[𝕜] M) * (u : M →L[𝕜] M)) x : M) : X) = x; rw [u.inv_mul]; rfl
   have hTS_N : ∀ y : N, (T * S) y = 0 := fun y ↦ by rw [_root_.mul_apply_eq_comp, hS_N y, map_zero]
-  have hST_N : ∀ y : N, (S * T) y = 0 := fun y ↦ hS_N ⟨T y, hN y.1 y.2⟩
+  have hST_N : ∀ y : N, (S * T) y = 0 := fun y ↦ hS_N ⟨T y, hN y.val y.property⟩
   set D : X →L[𝕜] X := T - T ^ 2 * S
   have hD_M : ∀ x : M, D x = 0 := fun x ↦ by
     simp only [D, sub_apply, sq, mul_assoc, _root_.mul_apply_eq_comp, hTS_M x, sub_self]
@@ -335,7 +341,7 @@ private lemma isTopCompl_isUnit_of_koliha_data {T S : X →L[𝕜] X}
     rw [pow_succ', pow_succ', _root_.mul_apply_eq_comp, _root_.mul_apply_eq_comp,
       coe_restrict_apply, ← ih y]
     have hz : (P : X →ₗ[𝕜] X) (((T.restrict hN) ^ n) y : X) = 0 :=
-      LinearMap.mem_ker.mp (((T.restrict hN) ^ n) y).2
+      LinearMap.mem_ker.mp (((T.restrict hN) ^ n) y).property
     simp only [sub_apply, sq, mul_assoc, _root_.mul_apply_eq_comp]
     change T _ = T _ - T ((P : X →ₗ[𝕜] X) _); rw [hz, map_zero, sub_zero]
 
@@ -455,7 +461,8 @@ theorem isDrazinInvertible_iff_toLinearMap {T : X →L[𝕜] X} :
           ext ⟨x, z⟩; simp only [Set.mem_preimage, SetLike.mem_coe, Set.mem_prod, Set.mem_univ,
             Set.mem_singleton_iff, true_and]
           have hTd : (T ^ d) x ∈ R := ⟨x, (pow_apply_eq_toLinearMap_pow T d x).symm⟩
-          exact ⟨fun hmem ↦ Subtype.ext (Submodule.disjoint_def.mp hcompl.disjoint (z : X) z.2
+          exact ⟨fun hmem ↦ Subtype.ext (Submodule.disjoint_def.mp hcompl.disjoint
+              (z : X) z.property
             (by simpa [Φ] using R.sub_mem hmem hTd)), fun hz ↦ by subst hz; simpa [Φ] using hTd⟩]
       exact isClosed_univ.prod isClosed_singleton
     have : CompleteSpace R := hR_closed.completeSpace_coe
@@ -479,7 +486,7 @@ theorem isDrazinInvertible_iff_toLinearMap {T : X →L[𝕜] X} :
              rw [← hα_eq]; exact congrArg Subtype.val (β.symm_apply_apply x)⟩, rfl⟩,
         ⟨d, by ext x; change (((T.restrict hK) ^ d) x : X) = 0
                rw [coe_pow_restrict_apply hK d x, pow_apply_eq_toLinearMap_pow]
-               exact LinearMap.mem_ker.mp x.2⟩⟩
+               exact LinearMap.mem_ker.mp x.property⟩⟩
 
 /-- On a Banach space $X$, $T \in \mathcal{B}(X)$ is Drazin invertible iff its underlying linear map
 has finite ascent and finite descent. -/
@@ -697,8 +704,8 @@ theorem hyperkernel_def (T : X →L[𝕜] X) :
 
 @[simp, grind =] theorem mem_hyperkernel_iff {T : X →L[𝕜] X} {x : X} :
     x ∈ T.hyperkernel ↔ ∃ n : ℕ, (T ^ n) x = 0 := by
-  have hmono : Monotone (fun n : ℕ ↦ LinearMap.ker (T.toLinearMap ^ n)) :=
-    monotone_nat_of_le_succ fun n ↦ LinearMap.ker_pow_le_succ T.toLinearMap n
+  have hmono : Monotone (fun n : ℕ ↦ LinearMap.ker (T.toLinearMap ^ n)) := by
+    simpa only [← LinearMap.iterateKer_coe] using T.toLinearMap.iterateKer.monotone
   rw [hyperkernel_def, Submodule.mem_iSup_of_directed _ hmono.directed_le]
   exact exists_congr fun n ↦ by rw [LinearMap.mem_ker, pow_apply_eq_toLinearMap_pow]
 
@@ -787,7 +794,7 @@ theorem exists_commuting_proj_of_aeval_surjective {T : Module.End K V} {N : Subm
       simp [hsub]
     · have hpI : p ∈ I := Submodule.IsPrincipal.generator_mem I
       obtain ⟨z, hzN, hz_eq⟩ := hsurj p hp0 _
-        ((Module.AEval.mem_mapSubmodule_apply K V T).mp (g ⟨p, hpI⟩).2)
+        ((Module.AEval.mem_mapSubmodule_apply K V T).mp (g ⟨p, hpI⟩).property)
       let z_T : N_T :=
         ⟨Module.AEval.of K V T z, (Module.AEval.mem_mapSubmodule_apply K V T).mpr hzN⟩
       have hpz : p • z_T = g ⟨p, hpI⟩ := Subtype.ext <| (Module.AEval.of K V T).symm.injective
@@ -806,7 +813,7 @@ theorem exists_commuting_proj_of_aeval_surjective {T : Module.End K V} {N : Subm
   refine ⟨P, by ext x; rw [_root_.mul_apply_eq_comp, hP_apply, hP_apply, e.apply_symm_apply,
       hπ_idem], ?_, ?_⟩
   · ext x
-    refine ⟨fun ⟨y, hy⟩ ↦ hy ▸ (Module.AEval.mem_mapSubmodule_apply K V T).mp (π (e y)).2,
+    refine ⟨fun ⟨y, hy⟩ ↦ hy ▸ (Module.AEval.mem_mapSubmodule_apply K V T).mp (π (e y)).property,
       fun hx ↦ ⟨x, ?_⟩⟩
     let x_T : N_T := ⟨e x, (Module.AEval.mem_mapSubmodule_apply K V T).mpr hx⟩
     change e.symm (π (x_T : Module.AEval' T) : Module.AEval' T) = x

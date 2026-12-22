@@ -17,6 +17,11 @@ Kushner–Yin invariance, limit-curve extraction, and internal chain transitivit
 - `ODE.tendsto_infDist_aptOmegaLimit_of_cesaro_perturbed`
 - `ODE.exists_subseq_tendstoUniformlyOn_shift_of_cesaro_perturbed`
 - `ODE.aptOmegaLimit_isDiffInclusionICT_of_cesaro_perturbed`
+
+## References
+
+* Vyacheslav Kungurtsev, *Distributed Stochastic Nonsmooth Nonconvex Optimization*,
+  arXiv:1911.00844 (2019) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

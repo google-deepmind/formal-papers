@@ -42,6 +42,11 @@ which `prefixHitCount ξ y m = k`.
   `m₀`-measurable random levels.
 * `ProbabilityTheory.exists_nontrivial_directionHitCount_witness`: non-vacuity witness on fair coin
   flips `ℕ → Bool` under `Measure.infinitePi`.
+
+## References
+
+* Yiping Hu, *Active Phase for Activated Random Walk on $\mathbb Z^2$*, arXiv:2203.14406 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -205,14 +210,14 @@ theorem tsum_choose_mul_pow_eq (k : ℕ) (r : ℝ≥0∞) :
         (∑' c : (n : ℕ) × {p : ℕ × ℕ // p ∈ Finset.antidiagonal n},
             (Nat.choose (k + (e c).2) k : ℝ≥0∞) * r ^ ((e c).1 + (e c).2)) =
           ∑' n : ℕ, ∑' x : {p : ℕ × ℕ // p ∈ Finset.antidiagonal n},
-            (Nat.choose (k + x.1.2) k : ℝ≥0∞) * r ^ (x.1.1 + x.1.2) :=
+            (Nat.choose (k + x.val.2) k : ℝ≥0∞) * r ^ (x.val.1 + x.val.2) :=
       tsum_sigma (f := fun (_ : ℕ) (x : {p : ℕ × ℕ // p ∈ Finset.antidiagonal _}) ↦
-        (Nat.choose (k + x.1.2) k : ℝ≥0∞) * r ^ (x.1.1 + x.1.2))
+        (Nat.choose (k + x.val.2) k : ℝ≥0∞) * r ^ (x.val.1 + x.val.2))
     rw [hsig]
     refine (tsum_congr fun n ↦ ?_).symm
     have hfib :
         (∑' x : {p : ℕ × ℕ // p ∈ Finset.antidiagonal n},
-            (Nat.choose (k + x.1.2) k : ℝ≥0∞) * r ^ (x.1.1 + x.1.2)) =
+            (Nat.choose (k + x.val.2) k : ℝ≥0∞) * r ^ (x.val.1 + x.val.2)) =
           ∑ p ∈ Finset.antidiagonal n, (Nat.choose (k + p.2) k : ℝ≥0∞) * r ^ (p.1 + p.2) := by
       rw [tsum_fintype]
       exact Finset.sum_coe_sort (Finset.antidiagonal n)
@@ -449,7 +454,7 @@ theorem lintegral_mul_prod_levelOccupation_eq
       (∏ i ∈ I, (p i)⁻¹) * ∫⁻ ω, f ω ∂μ := by
   classical
   have hξ_all : Measurable[mΩ] (fun ω (i : I) (m : ℕ) ↦ ξ i m ω) :=
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_iff.mpr (hξ i.1 i.2)
+    measurable_pi_iff.mpr fun i ↦ measurable_pi_iff.mpr (hξ i.val i.property)
   have hmξ : MeasurableSpace.comap (fun ω (i : I) (m : ℕ) ↦ ξ i m ω) inferInstance ≤ mΩ :=
     measurable_iff_comap_le.mp hξ_all
   let A : (I → ℕ) → Set Ω := fun k ↦ {ω | ∀ i : I, K i ω = k i}
@@ -459,7 +464,7 @@ theorem lintegral_mul_prod_levelOccupation_eq
   have hA_meas : ∀ k : I → ℕ, MeasurableSet[m₀] (A k) := fun k ↦ by
     have hEq : A k = ⋂ i : I, (K i) ⁻¹' {k i} := by ext ω; simp [A]
     rw [hEq]
-    exact MeasurableSet.iInter fun i ↦ (hK i.1 i.2) (measurableSet_singleton (k i))
+    exact MeasurableSet.iInter fun i ↦ (hK i.val i.property) (measurableSet_singleton (k i))
   have hF_meas₀ : ∀ k : I → ℕ, Measurable[m₀] (F k) := fun k ↦ hf.indicator (hA_meas k)
   have hG_measξ : ∀ k : I → ℕ,
       Measurable[MeasurableSpace.comap (fun ω (i : I) (m : ℕ) ↦ ξ i m ω) inferInstance] (G k) := by
@@ -490,7 +495,7 @@ theorem lintegral_mul_prod_levelOccupation_eq
         (fun i ↦ measurable_levelOccupation (y i) (k i))
     have hmeas_occ : ∀ i : I,
         Measurable[mΩ] (fun ω ↦ levelOccupation (fun m ↦ ξ i m ω) (y i) (k i)) := fun i ↦
-      (measurable_levelOccupation (y i) (k i)).comp (measurable_pi_iff.mpr (hξ i.1 i.2))
+      (measurable_levelOccupation (y i) (k i)).comp (measurable_pi_iff.mpr (hξ i.val i.property))
     calc
       ∫⁻ ω, G k ω ∂μ
           = ∏ i : I, ∫⁻ ω, levelOccupation (fun m ↦ ξ i m ω) (y i) (k i) ∂μ :=
@@ -498,8 +503,8 @@ theorem lintegral_mul_prod_levelOccupation_eq
               (fun (i : I) ω ↦ levelOccupation (fun m ↦ ξ i m ω) (y i) (k i))
               hind_occ hmeas_occ
       _ = ∏ i : I, (p i)⁻¹ := Finset.prod_congr rfl fun i _ ↦
-            lintegral_levelOccupation_eq_inv (hξ i.1 i.2) (hsingle i.1 i.2)
-              (hp i.1 i.2) (hp0 i.1 i.2) (k i)
+            lintegral_levelOccupation_eq_inv (hξ i.val i.property) (hsingle i.val i.property)
+              (hp i.val i.property) (hp0 i.val i.property) (k i)
       _ = ∏ i ∈ I, (p i)⁻¹ := Finset.prod_coe_sort I (fun i ↦ (p i)⁻¹)
   calc
     ∫⁻ ω, f ω * ∏ i ∈ I, levelOccupation (fun m ↦ ξ i m ω) (y i) (K i ω) ∂μ

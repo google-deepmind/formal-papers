@@ -45,6 +45,12 @@ axioms and extending `PaperLib.InformationTheory.Coding.QuasiTwisted.CRT`:
   `InformationTheory.mul_dvd_mul_iff_polyGcd_dvd_of_squarefree`.
 * `InformationTheory.ternaryIndexTwoQCCode`, `InformationTheory.finrank_ternaryIndexTwoQCCode`,
   `InformationTheory.isQuasiCyclicCode_ternaryIndexTwoQCCode`.
+
+## References
+
+* Kanat Abdukhalikov, Duy Ho, San Ling, Gyanendra K. Verma, *Linear Complementary Pairs of
+  Quasi-Cyclic and Quasi-Twisted Codes*, arXiv:2504.15231 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -515,17 +521,20 @@ private lemma finrank_submodule_indexTwo_pair_of_ne_zero {F : Type*} [Field F] {
       (Submodule.smul_mem _ _
         (Submodule.subset_span (Set.mem_insert_of_mem _ (Set.mem_singleton _))))
   let Θ : (Polynomial.degreeLT F k₁ × Polynomial.degreeLT F k₂) →ₗ[F] M.restrictScalars F :=
-    { toFun := fun q ↦ ⟨![mk (q.1.1 * g₁₁), mk (q.1.1 * g₁₂ + q.2.1 * g₂₂)], hΘ_mem q.1.1 q.2.1⟩
+    { toFun := fun q ↦
+        ⟨![mk (q.1.val * g₁₁), mk (q.1.val * g₁₂ + q.2.val * g₂₂)], hΘ_mem q.1.val q.2.val⟩
       map_add' := fun a b ↦ Subtype.ext (by
         ext i; fin_cases i <;> [simp [add_mul, map_add];
           exact (by change mk _ = mk _ + mk _; rw [← map_add]; congr 1; simp [add_mul]; ring)])
       map_smul' := fun c a ↦ Subtype.ext (by
         ext i; fin_cases i
-        · change mk ((c • a.1.1) * g₁₁) = c • mk (a.1.1 * g₁₁)
+        · change mk ((c • a.1.val) * g₁₁) = c • mk (a.1.val * g₁₁)
           rw [Polynomial.smul_eq_C_mul, mul_assoc, map_mul, Algebra.smul_def]; rfl
-        · change mk ((c • a.1.1) * g₁₂ + (c • a.2.1) * g₂₂) = c • mk (a.1.1 * g₁₂ + a.2.1 * g₂₂)
+        · change mk ((c • a.1.val) * g₁₂ + (c • a.2.val) * g₂₂) =
+            c • mk (a.1.val * g₁₂ + a.2.val * g₂₂)
           simp only [Polynomial.smul_eq_C_mul]
-          rw [show C c * a.1.1 * g₁₂ + C c * a.2.1 * g₂₂ = C c * (a.1.1 * g₁₂ + a.2.1 * g₂₂) by
+          rw [show C c * a.1.val * g₁₂ + C c * a.2.val * g₂₂ =
+              C c * (a.1.val * g₁₂ + a.2.val * g₂₂) by
             ring, map_mul, Algebra.smul_def]; rfl) }
   have hvan : ∀ {q g : F[X]}, g ≠ 0 → g.natDegree ≤ P.natDegree →
       q ∈ Polynomial.degreeLT F (P.natDegree - g.natDegree) → mk (q * g) = 0 → q = 0 :=

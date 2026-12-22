@@ -61,6 +61,11 @@ no boundedness hypotheses and have zero totalized junk values.
   strict separation `Continuous ⊊ Derivative ⊊ IsDarboux` via `x ↦ cos (1 / x)` extended by `c` at
   `0`, which is a global derivative if and only if `c = 0` and Darboux on `ℝ` if and only if
   `c ∈ [-1, 1]`.
+
+## References
+
+* Ziliang Lyu, Xiangru Xu, Yiguang Hong, *Small-Gain Theorem for Safety Verification of
+  Interconnected Systems*, arXiv:2011.09173 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

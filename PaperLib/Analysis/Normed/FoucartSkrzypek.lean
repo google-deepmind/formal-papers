@@ -36,6 +36,11 @@ standard Lean axioms.
 - `Matrix.parsevalGramAbsSum_one`, `NormedSpace.maxRelProjConstOf_complex_one_two_witness`,
   `NormedSpace.parsevalGramAbsSum_two_three_four_thirds_witness`: concrete evaluations and
   non-degenerate witnesses over `ℂ` and general `[RCLike 𝕜]`.
+
+## References
+
+* Beata Deregowska, Barbara Lewandowska, *From Sidelnikov-Welch bounds to projection constants*,
+  arXiv:2609.29422 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -190,7 +195,8 @@ private lemma exists_orthonormal_subspaceOfMatrixRCLike_eq {𝕜 : Type u} [RCLi
   rw [mem_subspaceOfMatrixRCLike_iff]
   constructor
   · rintro ⟨c, rfl⟩
-    rcases Submodule.sum_mem Y₂ (fun k _ ↦ Submodule.smul_mem Y₂ (c k) (b k).2) with ⟨z, hz, hz_eq⟩
+    rcases Submodule.sum_mem Y₂ (fun k _ ↦ Submodule.smul_mem Y₂ (c k)
+        (b k).property) with ⟨z, hz, hz_eq⟩
     have hez : e z = ∑ k : Fin m, c k • (b k : EuclideanSpace 𝕜 (Fin N)) := hz_eq
     have hz_val : z = WithLp.toLp ∞ (A *ᵥ c) := e.injective <| by
       rw [hez]; ext i
@@ -333,9 +339,9 @@ private lemma sum_filter_lt_eq_sum_fin_rclike {N m : ℕ} (hmN : m ≤ N) (f : F
     ∑ j ∈ Finset.univ.filter (fun j : Fin N ↦ (j : ℕ) < m), f j =
       ∑ i : Fin m, f (Fin.castLE hmN i) :=
   (Finset.sum_bij (fun (i : Fin m) _ ↦ Fin.castLE hmN i)
-    (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩)
+    (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩)
     (fun _ _ _ _ h ↦ Fin.castLE_injective hmN h)
-    (fun j hj ↦ ⟨⟨j.1, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, rfl⟩)
+    (fun j hj ↦ ⟨⟨j.val, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)).symm
 
 private lemma trace_row_orthonormal_mul_le_sum_eigenvalues₀ {𝕜 : Type u} [RCLike 𝕜] {m N : ℕ}

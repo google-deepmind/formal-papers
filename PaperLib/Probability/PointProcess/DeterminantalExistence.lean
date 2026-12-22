@@ -43,6 +43,11 @@ contraction-sharpness counterexample.
   `ProbabilityTheory.hermiteOneParticleLaw`,
   `ProbabilityTheory.hermiteOneParticleLaw_determinantal_spec`,
   `ProbabilityTheory.exists_not_determinantal_of_norm_gt_one`.
+
+## References
+
+* Tom Claeys, Guilherme L. F. Silva, *Deformations of biorthogonal ensembles and universality*,
+  arXiv:2411.15830 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -268,7 +273,7 @@ private lemma ae_pi_pair_of_ae_prod {X : Type u} [MeasurableSpace X] {μ : Measu
         (α := fun _ : Fin k ↦ X) (fun _ ↦ μ) (fun r : Fin k ↦ r = i ∨ r = j)
       let e₁ : ({r : Fin k // r = i ∨ r = j} → X) ≃ᵐ X × X :=
         { toFun := fun f ↦ (f ⟨i, Or.inl rfl⟩, f ⟨j, Or.inr rfl⟩)
-          invFun := fun p r ↦ if r.1 = i then p.1 else p.2
+          invFun := fun p r ↦ if r.val = i then p.1 else p.2
           left_inv := fun f ↦ by ext ⟨r, hr⟩; rcases hr with rfl | rfl <;> simp [Ne.symm hij]
           right_inv := fun ⟨a, b⟩ ↦ by simp [Ne.symm hij]
           measurable_toFun := (measurable_pi_apply _).prodMk (measurable_pi_apply _)
@@ -279,7 +284,7 @@ private lemma ae_pi_pair_of_ae_prod {X : Type u} [MeasurableSpace X] {μ : Measu
         refine ⟨e₁.measurable, (Measure.prod_eq fun A B hAm hBm ↦ ?_).symm⟩
         rw [Measure.map_apply e₁.measurable (hAm.prod hBm)]
         have hpre : e₁ ⁻¹' (A ×ˢ B) = Set.univ.pi fun r : {r : Fin k // r = i ∨ r = j} ↦
-            if r.1 = i then A else B := by
+            if r.val = i then A else B := by
           ext f; constructor
           · rintro ⟨hA, hB⟩ ⟨r, hr⟩ _; rcases hr with rfl | rfl <;> simpa [e₁, Ne.symm hij]
           · intro hf; exact ⟨by simpa [e₁] using hf ⟨i, Or.inl rfl⟩ (mem_univ _),
@@ -695,13 +700,13 @@ private lemma eq_of_simple_and_same_pgf
     have hf_int : Integrable (fun x ↦ f x) ω.toMeasure := by rw [hto]; exact f.integrable
     rw [← hto, ω.integral_toMeasure (f := fun x ↦ f x) f.continuous.measurable hf_int]
     have hfin := ω.finite_inter hts
-    have hsum : ∑' x : ω.pts, f x.1 = ∑ x ∈ hfin.toFinset, f x := by
+    have hsum : ∑' x : ω.pts, f x.val = ∑ x ∈ hfin.toFinset, f x := by
       rw [tsum_eq_sum (s := hfin.toFinset.preimage Subtype.val Subtype.val_injective.injOn)
         fun ⟨x, hx⟩ hnot ↦ by
           by_contra hfx
           exact hnot (Finset.mem_preimage.mpr ((Set.Finite.mem_toFinset _).mpr
             ⟨hx, subset_tsupport _ hfx⟩))]
-      refine Finset.sum_nbij (fun x : ω.pts ↦ x.1) (fun x hx ↦ Finset.mem_preimage.mp hx)
+      refine Finset.sum_nbij (fun x : ω.pts ↦ x.val) (fun x hx ↦ Finset.mem_preimage.mp hx)
         (fun _ _ _ _ h ↦ Subtype.ext h) (fun x hx ↦ ?_) (fun _ _ ↦ rfl)
       exact ⟨⟨x, ((Set.Finite.mem_toFinset _).mp hx).1⟩, Finset.mem_preimage.mpr hx, rfl⟩
     rw [hsum, ← Finset.sum_neg_distrib, Real.exp_sum,

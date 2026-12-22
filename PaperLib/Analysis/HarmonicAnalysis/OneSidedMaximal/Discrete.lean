@@ -41,6 +41,11 @@ $L^p$ and weak-$L^p$ evaluation identities.
   `MeasureTheory.eLpNorm_count_withDensity_finset`,
   `MeasureTheory.eLorentzNorm_count_withDensity_eq`,
   `MeasureTheory.eLorentzNorm_count_withDensity_finset`.
+
+## References
+
+* Dinghuai Wang, *On the Two-Weight Problem for One-Sided Maximal Operators in Higher
+  Dimensions*, arXiv:2609.08975 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

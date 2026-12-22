@@ -2,7 +2,6 @@ module
 
 public import PaperLib.GroupTheory.HyperbolicProjectionHierarchy.TightGeodesic.FineGraph
 import PaperLib.GroupTheory.HyperbolicProjectionHierarchy.TreeProductEmbedding
-public import PaperLib.Meta.Megatheorem
 public import PaperLib.Topology.MetricSpace.QuasiIsometry
 public import Mathlib.Combinatorics.SimpleGraph.Star
 public import TauCeti.Topology.MetricSpace.Length
@@ -56,9 +55,14 @@ together with its corollaries, base-case witnesses, and hypothesis-sharpness cou
   `SimpleGraph.not_admitsTreeProductEmbedding_one_addCayley_int_prod`: base-case witnesses
   (locally finite line tree, arbitrary and countable infinite-valence stars, planar integer grid)
   and rank/hypothesis sharpness obstructions.
+
+## References
+
+* Katrin Tent, *On universal‐homogeneous hyperbolic graphs and spaces and their isometry
+  groups*, arXiv:2502.14813 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Metric
 
@@ -72,7 +76,7 @@ class IsRealTree (T : Type*) [MetricSpace T] : Prop extends TauCeti.IsGeodesicSp
 @[simp, grind =]
 theorem isRealTree_iff (T : Type*) [MetricSpace T] :
     IsRealTree T ↔ TauCeti.IsGeodesicSpace T ∧ IsGromovHyperbolicWith 0 T :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩,
+  ⟨fun h ↦ ⟨h.toIsGeodesicSpace, h.isGromovHyperbolicWith_zero⟩,
     fun ⟨h₁, h₂⟩ ↦ { toIsGeodesicSpace := h₁, isGromovHyperbolicWith_zero := h₂ }⟩
 
 /-- Every metric tree is Gromov hyperbolic. -/
@@ -143,7 +147,8 @@ universe u
 /-- A pseudometric space $X$ in `Type u` admits a rank-$m$ $(L, C)$-quasi-isometric
 metric-tree-product embedding if it $(L, C)$-quasi-isometrically embeds into an $\ell^\infty$
 product $\prod_{j < m} T_j$ of nonempty metric trees in `Type u`. -/
-def AdmitsTreeProductEmbeddingWith (m : ℕ) (L C : ℝ) (X : Type u) [PseudoMetricSpace X] : Prop :=
+@[expose] def AdmitsTreeProductEmbeddingWith (m : ℕ) (L C : ℝ) (X : Type u)
+    [PseudoMetricSpace X] : Prop :=
   ∃ (T : Fin m → Type u) (instT : ∀ j, MetricSpace (T j)) (_ : ∀ j, Nonempty (T j))
     (_ : ∀ j, @IsRealTree (T j) (instT j)) (f : X → ∀ j : Fin m, T j),
     @IsQuasiIsometricEmbedding X (∀ j : Fin m, T j) _
@@ -151,7 +156,7 @@ def AdmitsTreeProductEmbeddingWith (m : ℕ) (L C : ℝ) (X : Type u) [PseudoMet
 
 /-- A pseudometric space $X$ admits a rank-$m$ metric-tree-product embedding if it admits a
 rank-$m$ $(L, C)$ metric-tree-product embedding for some $L, C \in \mathbb{R}$. -/
-def AdmitsTreeProductEmbedding (m : ℕ) (X : Type u) [PseudoMetricSpace X] : Prop :=
+@[expose] def AdmitsTreeProductEmbedding (m : ℕ) (X : Type u) [PseudoMetricSpace X] : Prop :=
   ∃ L C : ℝ, AdmitsTreeProductEmbeddingWith.{u} m L C X
 
 /-- Definitional unfolding of `Metric.AdmitsTreeProductEmbeddingWith`. -/
@@ -499,7 +504,7 @@ universe u
 
 /-- Canonical branching metric star tree with spokes indexed by `ι : Type u`, each of unit length
 `(0, 1]`, glued at a common root `none`. Lives in `Type u` with no universe lift. -/
-def StarTree (ι : Type u) : Type u := Option (ι × Set.Ioc (0 : ℝ) 1)
+@[expose] def StarTree (ι : Type u) : Type u := Option (ι × Set.Ioc (0 : ℝ) 1)
 
 /-- Definitional unfolding of `Metric.StarTree`. -/
 theorem starTree_def (ι : Type u) : StarTree ι = Option (ι × Set.Ioc (0 : ℝ) 1) := rfl
@@ -507,10 +512,10 @@ theorem starTree_def (ι : Type u) : StarTree ι = Option (ι × Set.Ioc (0 : �
 namespace StarTree
 
 /-- The central branch point (root) of `Metric.StarTree ι`. -/
-def center {ι : Type u} : StarTree ι := none
+@[expose] def center {ι : Type u} : StarTree ι := none
 
 /-- The point at radial distance `r.1 ∈ (0, 1]` along spoke `i` of `Metric.StarTree ι`. -/
-def spoke {ι : Type u} (i : ι) (r : Set.Ioc (0 : ℝ) 1) : StarTree ι := some (i, r)
+@[expose] def spoke {ι : Type u} (i : ι) (r : Set.Ioc (0 : ℝ) 1) : StarTree ι := some (i, r)
 
 /-- Definitional unfolding of `Metric.StarTree.center`. -/
 theorem center_def {ι : Type u} : (center : StarTree ι) = none := rfl
@@ -559,10 +564,10 @@ distance $|r - s|$, while points on distinct spokes meet through the center at d
 noncomputable instance instMetricSpaceStarTree (ι : Type u) : MetricSpace (StarTree ι) where
   dist
     | none, none => 0
-    | none, some (_, r) => r.1
-    | some (_, r), none => r.1
+    | none, some (_, r) => r.val
+    | some (_, r), none => r.val
     | some (i, r), some (j, s) =>
-      @ite _ (i = j) (Classical.propDecidable _) |r.1 - s.1| (r.1 + s.1)
+      @ite _ (i = j) (Classical.propDecidable _) |r.val - s.val| (r.val + s.val)
   dist_self x := by
     cases x with
     | none => rfl
@@ -580,71 +585,75 @@ noncomputable instance instMetricSpaceStarTree (ι : Type u) : MetricSpace (Star
     rcases x with _ | ⟨i, r⟩ <;> rcases y with _ | ⟨j, s⟩ <;> rcases z with _ | ⟨k, t⟩
     · simp
     · simp
-    · dsimp only; linarith [s.2.1]
+    · dsimp only; linarith [s.property.1]
     · dsimp only
       by_cases hjk : j = k
-      · simp only [hjk, ↓reduceIte]; linarith [neg_le_abs (s.1 - t.1)]
-      · simp only [hjk, ↓reduceIte]; linarith [s.2.1]
+      · simp only [hjk, ↓reduceIte]; linarith [neg_le_abs (s.val - t.val)]
+      · simp only [hjk, ↓reduceIte]; linarith [s.property.1]
     · simp
     · dsimp only
       by_cases hik : i = k
       · simp only [hik, ↓reduceIte]
-        exact abs_le.mpr ⟨by linarith [r.2.1, t.2.1], by linarith [r.2.1, t.2.1]⟩
+        exact abs_le.mpr ⟨by linarith [r.property.1, t.property.1], by linarith [r.property.1,
+            t.property.1]⟩
       · simp only [hik, ↓reduceIte]; exact le_rfl
     · dsimp only
       by_cases hij : i = j
-      · simp only [hij, ↓reduceIte]; linarith [le_abs_self (r.1 - s.1)]
-      · simp only [hij, ↓reduceIte]; linarith [s.2.1]
+      · simp only [hij, ↓reduceIte]; linarith [le_abs_self (r.val - s.val)]
+      · simp only [hij, ↓reduceIte]; linarith [s.property.1]
     · dsimp only
       by_cases hij : i = j <;> by_cases hjk : j = k
-      · subst hij; subst hjk; simp only [↓reduceIte]; exact abs_sub_le r.1 s.1 t.1
-      · subst hij; simp only [hjk, ↓reduceIte]; linarith [le_abs_self (r.1 - s.1)]
-      · subst hjk; simp only [hij, ↓reduceIte]; linarith [neg_le_abs (s.1 - t.1)]
+      · subst hij; subst hjk; simp only [↓reduceIte]; exact abs_sub_le r.val s.val t.val
+      · subst hij; simp only [hjk, ↓reduceIte]; linarith [le_abs_self (r.val - s.val)]
+      · subst hjk; simp only [hij, ↓reduceIte]; linarith [neg_le_abs (s.val - t.val)]
       · by_cases hik : i = k
         · subst hik
           simp only [hij, hjk, ↓reduceIte]
-          have habs : |r.1 - t.1| ≤ r.1 + t.1 :=
-            abs_le.mpr ⟨by linarith [r.2.1, t.2.1], by linarith [r.2.1, t.2.1]⟩
-          linarith [s.2.1]
-        · simp only [hik, hij, hjk, ↓reduceIte]; linarith [s.2.1]
+          have habs : |r.val - t.val| ≤ r.val + t.val :=
+            abs_le.mpr ⟨by linarith [r.property.1, t.property.1], by linarith [r.property.1,
+                t.property.1]⟩
+          linarith [s.property.1]
+        · simp only [hik, hij, hjk, ↓reduceIte]; linarith [s.property.1]
   eq_of_dist_eq_zero {x y} h := by
     rcases x with _ | ⟨i, r⟩ <;> rcases y with _ | ⟨j, s⟩
     · rfl
-    · dsimp only at h; linarith [s.2.1]
-    · dsimp only at h; linarith [r.2.1]
+    · dsimp only at h; linarith [s.property.1]
+    · dsimp only at h; linarith [r.property.1]
     · dsimp only at h
       by_cases hij : i = j
       · subst hij
         simp only [↓reduceIte] at h
         have hrs : r = s := Subtype.ext (sub_eq_zero.mp (abs_eq_zero.mp h))
         rw [hrs]
-      · simp only [hij, ↓reduceIte] at h; linarith [r.2.1, s.2.1]
+      · simp only [hij, ↓reduceIte] at h; linarith [r.property.1, s.property.1]
 
 namespace StarTree
 
 /-- Distance from `center` to `spoke i r` in `Metric.StarTree ι` equals `r.1`. -/
 @[simp]
 theorem dist_center_spoke {ι : Type u} (i : ι) (r : Set.Ioc (0 : ℝ) 1) :
-    dist (center : StarTree ι) (spoke i r) = r.1 := rfl
+    dist (center : StarTree ι) (spoke i r) = r.val := rfl
 
 /-- Distance from `spoke i r` to `center` in `Metric.StarTree ι` equals `r.1`. -/
 @[simp]
 theorem dist_spoke_center {ι : Type u} (i : ι) (r : Set.Ioc (0 : ℝ) 1) :
-    dist (spoke i r) (center : StarTree ι) = r.1 := rfl
+    dist (spoke i r) (center : StarTree ι) = r.val := rfl
 
 /-- Distance between two points on the same spoke of `Metric.StarTree ι` equals `|r.1 - s.1|`. -/
 @[simp]
 theorem dist_spoke_spoke_same {ι : Type u} (i : ι) (r s : Set.Ioc (0 : ℝ) 1) :
-    dist (spoke i r) (spoke i s) = |r.1 - s.1| := by
-  change (@ite _ (i = i) (Classical.propDecidable _) |r.1 - s.1| (r.1 + s.1)) = |r.1 - s.1|
+    dist (spoke i r) (spoke i s) = |r.val - s.val| := by
+  change (@ite _ (i = i) (Classical.propDecidable _) |r.val - s.val| (r.val +
+      s.val)) = |r.val - s.val|
   simp
 
 /-- Distance between two points on distinct spokes of `Metric.StarTree ι` equals `r.1 + s.1`. -/
 @[simp]
 theorem dist_spoke_spoke_ne {ι : Type u} {i j : ι} (hij : i ≠ j)
     (r s : Set.Ioc (0 : ℝ) 1) :
-    dist (spoke i r) (spoke j s) = r.1 + s.1 := by
-  change (@ite _ (i = j) (Classical.propDecidable _) |r.1 - s.1| (r.1 + s.1)) = r.1 + s.1
+    dist (spoke i r) (spoke j s) = r.val + s.val := by
+  change (@ite _ (i = j) (Classical.propDecidable _) |r.val - s.val| (r.val + s.val)) =
+      r.val + s.val
   simp [hij]
 
 end StarTree
@@ -657,9 +666,9 @@ private lemma starRay_zero {ι : Type u} (i : ι) : starRay i 0 = StarTree.cente
   simp [starRay]
 
 private lemma starRay_val {ι : Type u} (i : ι) (r : Set.Ioc (0 : ℝ) 1) :
-    starRay i r.1 = StarTree.spoke i r := by
-  simp only [starRay, r.2.1, ↓reduceDIte, StarTree.spoke_inj, true_and]
-  exact Subtype.ext (min_eq_left r.2.2)
+    starRay i r.val = StarTree.spoke i r := by
+  simp only [starRay, r.property.1, ↓reduceDIte, StarTree.spoke_inj, true_and]
+  exact Subtype.ext (min_eq_left r.property.2)
 
 private lemma dist_starRay {ι : Type u} (i : ι) {a b : ℝ}
     (ha : a ∈ Set.Icc (0 : ℝ) 1) (hb : b ∈ Set.Icc (0 : ℝ) 1) :
@@ -729,43 +738,44 @@ instance instIsGeodesicSpaceStarTree (ι : Type u) : TauCeti.IsGeodesicSpace (St
     rcases StarTree.eq_center_or_spoke x with rfl | ⟨i, r, rfl⟩ <;>
       rcases StarTree.eq_center_or_spoke y with rfl | ⟨j, s, rfl⟩
     · exact ⟨fun _ ↦ StarTree.center, TauCeti.isGeodesicSegment_const _⟩
-    · refine ⟨fun t ↦ starRay j ((1 - t) * 0 + t * s.1), ?_⟩
+    · refine ⟨fun t ↦ starRay j ((1 - t) * 0 + t * s.val), ?_⟩
       simpa only [starRay_zero, starRay_val] using
         isGeodesicSegment_of_isometryOn_Icc (φ := starRay j) (lo := 0) (hi := 1)
-          (a := 0) (b := s.1) ⟨le_rfl, zero_le_one⟩ ⟨s.2.1.le, s.2.2⟩
+          (a := 0) (b := s.val) ⟨le_rfl, zero_le_one⟩ ⟨s.property.1.le, s.property.2⟩
           fun _ hu _ hv ↦ dist_starRay j hu hv
-    · refine ⟨fun t ↦ starRay i ((1 - t) * r.1 + t * 0), ?_⟩
+    · refine ⟨fun t ↦ starRay i ((1 - t) * r.val + t * 0), ?_⟩
       simpa only [starRay_zero, starRay_val] using
         isGeodesicSegment_of_isometryOn_Icc (φ := starRay i) (lo := 0) (hi := 1)
-          (a := r.1) (b := 0) ⟨r.2.1.le, r.2.2⟩ ⟨le_rfl, zero_le_one⟩
+          (a := r.val) (b := 0) ⟨r.property.1.le, r.property.2⟩ ⟨le_rfl, zero_le_one⟩
           fun _ hu _ hv ↦ dist_starRay i hu hv
     · by_cases hij : i = j
       · subst hij
-        refine ⟨fun t ↦ starRay i ((1 - t) * r.1 + t * s.1), ?_⟩
+        refine ⟨fun t ↦ starRay i ((1 - t) * r.val + t * s.val), ?_⟩
         simpa only [starRay_val] using
           isGeodesicSegment_of_isometryOn_Icc (φ := starRay i) (lo := 0) (hi := 1)
-            (a := r.1) (b := s.1) ⟨r.2.1.le, r.2.2⟩ ⟨s.2.1.le, s.2.2⟩
+            (a := r.val) (b :=
+                s.val) ⟨r.property.1.le, r.property.2⟩ ⟨s.property.1.le, s.property.2⟩
             fun _ hu _ hv ↦ dist_starRay i hu hv
-      · refine ⟨fun t ↦ starBiRay i j ((1 - t) * (-r.1) + t * s.1), ?_⟩
-        have hnr : ¬ (0 : ℝ) ≤ -r.1 := by linarith [r.2.1]
-        have ha : starBiRay i j (-r.1) = StarTree.spoke i r := by
+      · refine ⟨fun t ↦ starBiRay i j ((1 - t) * (-r.val) + t * s.val), ?_⟩
+        have hnr : ¬ (0 : ℝ) ≤ -r.val := by linarith [r.property.1]
+        have ha : starBiRay i j (-r.val) = StarTree.spoke i r := by
           simp only [starBiRay, hnr, ↓reduceIte, neg_neg, starRay_val]
-        have hb : starBiRay i j s.1 = StarTree.spoke j s := by
-          simp only [starBiRay, s.2.1.le, ↓reduceIte, starRay_val]
+        have hb : starBiRay i j s.val = StarTree.spoke j s := by
+          simp only [starBiRay, s.property.1.le, ↓reduceIte, starRay_val]
         simpa only [ha, hb] using
           isGeodesicSegment_of_isometryOn_Icc (φ := starBiRay i j) (lo := -1) (hi := 1)
-            (a := -r.1) (b := s.1) ⟨by linarith [r.2.2], by linarith [r.2.1]⟩
-            ⟨by linarith [s.2.1], s.2.2⟩ fun _ hu _ hv ↦ dist_starBiRay hij hu hv
+            (a := -r.val) (b := s.val) ⟨by linarith [r.property.2], by linarith [r.property.1]⟩
+            ⟨by linarith [s.property.1], s.property.2⟩ fun _ hu _ hv ↦ dist_starBiRay hij hu hv
 
 private lemma gromovProduct_starTree_center_spoke_spoke {ι : Type u} (i j : ι)
     (r s : Set.Ioc (0 : ℝ) 1) :
     gromovProduct (StarTree.center : StarTree ι) (StarTree.spoke i r) (StarTree.spoke j s) =
-      @ite _ (i = j) (Classical.propDecidable _) (min r.1 s.1) 0 := by
+      @ite _ (i = j) (Classical.propDecidable _) (min r.val s.val) 0 := by
   rw [gromovProduct_eq, StarTree.dist_center_spoke, StarTree.dist_center_spoke]
   by_cases hij : i = j
   · subst hij
     simp only [↓reduceIte, StarTree.dist_spoke_spoke_same]
-    rcases le_total r.1 s.1 with h | h
+    rcases le_total r.val s.val with h | h
     · rw [abs_of_nonpos (sub_nonpos.mpr h), min_eq_left h]; ring
     · rw [abs_of_nonneg (sub_nonneg.mpr h), min_eq_right h]; ring
   · simp only [hij, ↓reduceIte, StarTree.dist_spoke_spoke_ne hij]; ring
@@ -800,7 +810,7 @@ instance instIsRealTreeStarTree (ι : Type u) : IsRealTree (StarTree ι) where
         · by_cases hik : i = k
           · subst hik
             simp only [hij, hjk, ↓reduceIte]
-            exact (min_le_left _ _).trans (le_min r.2.1.le t.2.1.le)
+            exact (min_le_left _ _).trans (le_min r.property.1.le t.property.1.le)
           · simp only [hij, hjk, hik, ↓reduceIte]; exact min_le_left _ _
 
 end StarTree

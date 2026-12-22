@@ -79,6 +79,9 @@ benchmark witnesses are in `PaperLib.Combinatorics.Polytope.NeighborlyBox.Conjec
   Springer, New York, 2002, `doi:10.1007/978-1-4613-0039-7`.
 - Branko Grünbaum, *Convex Polytopes*, 2nd ed., Graduate Texts in Mathematics, vol. 221, Springer,
   New York, 2003, `doi:10.1007/978-1-4613-0019-9`.
+* Jarosław Grytczuk, Andrzej P. Kisielewicz, Krzysztof Przesławski, *Neighborly boxes and
+  bipartite coverings; constructions and conjectures*, arXiv:2402.02199 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -1087,8 +1090,8 @@ theorem exists_inj_isKNeighborlyBox_iff (k d m : ℕ) :
   constructor
   · rintro ⟨ℬ, hℬ, hcard⟩
     let e : ℬ ≃ Fin m := ℬ.equivFinOfCardEq hcard
-    refine ⟨fun i ↦ (e.symm i).1, fun i j hij ↦ e.symm.injective (Subtype.ext hij),
-      fun i j hij ↦ hℬ (e.symm i).2 (e.symm j).2
+    refine ⟨fun i ↦ (e.symm i).val, fun i j hij ↦ e.symm.injective (Subtype.ext hij),
+      fun i j hij ↦ hℬ (e.symm i).property (e.symm j).property
         (fun heq ↦ hij (e.symm.injective (Subtype.ext heq)))⟩
   · rintro ⟨f, hinj, hf⟩
     refine ⟨Finset.univ.image f, ?_, ?_⟩

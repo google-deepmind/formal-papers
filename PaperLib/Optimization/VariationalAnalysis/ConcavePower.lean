@@ -50,6 +50,12 @@ together with scaled first-order stationarity characterizations:
   `VariationalAnalysis.neg_mem_limitingSubdiff_concavePowerPenalty_one_iff_scaled`,
   `VariationalAnalysis.neg_mem_limitingSubdiff_concavePowerPenalty_iff_of_lt_one`,
   `VariationalAnalysis.neg_mem_limitingSubdiff_concavePowerPenalty_one_iff`.
+
+## References
+
+* Jan Harold Alcantara, Chieu Thanh Nguyen, Takayuki Okuno, Akiko Takeda, Jein-Shan Chen,
+  *Unified Smoothing Approach for Best Hyperparameter Selection Problem Using a Bilevel
+  Optimization Strategy*, arXiv:2110.12630 (2021) (source licensed under CC0 1.0).
 -/
 
 public section

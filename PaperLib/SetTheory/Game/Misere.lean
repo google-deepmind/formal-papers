@@ -47,6 +47,11 @@ move on their turn wins) on `SetTheory.PGame.{u}`:
   `SetTheory.PGame.MisereEquivOn.neg`, `SetTheory.PGame.MisereEquivOn.add_left`,
   `SetTheory.PGame.MisereEquivOn.add_right`, `SetTheory.PGame.MisereEquivOn.add`,
   `SetTheory.PGame.MisereLEOn.mk_congr`, `SetTheory.PGame.MisereEquivOn.mk_congr`.
+
+## References
+
+* Richard J. Nowakowski, Ethan J. Saunders, *Mis\`ere Cricket Pitch*, arXiv:2411.17518 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

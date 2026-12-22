@@ -39,6 +39,11 @@ maps, and Zheng–Zhang–Huang's (2019) global error bound for `P`-tensor compl
   `Complementarity.not_isPTensor_fin_one_of_odd`, `Complementarity.swapTensor2`,
   `Complementarity.negIdTensor2`, `Complementarity.nonDiagPTensor4`,
   `Complementarity.isPTensor_nonDiagPTensor4`.
+
+## References
+
+* R. Deb, A. K. Das, *On the solution set of semi-infinite tensor complementarity problem*,
+  arXiv:2401.00189 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

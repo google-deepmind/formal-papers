@@ -184,7 +184,7 @@ noncomputable def homEquiv (Γ : SimpleGraph V) :
     (Γ.RightAngledArtinGroup →* H) ≃
       {f : V → H // ∀ ⦃u v : V⦄, Γ.Adj u v → Commute (f u) (f v)} where
   toFun φ := ⟨fun v ↦ φ (Γ.raagGen v), fun _ _ hadj ↦ (Γ.commute_raagGen_of_adj hadj).map φ⟩
-  invFun f := Γ.raagLift f.1 fun hadj ↦ f.2 hadj
+  invFun f := Γ.raagLift f.val fun hadj ↦ f.property hadj
   left_inv φ := Γ.raag_hom_ext fun v ↦ by simp
   right_inv f := Subtype.ext <| funext fun v ↦ by simp
 
@@ -197,21 +197,21 @@ theorem homEquiv_def (Γ : SimpleGraph V) (φ : Γ.RightAngledArtinGroup →* H)
 /-- Evaluating `SimpleGraph.RightAngledArtinGroup.homEquiv` at a vertex `v`. -/
 @[simp, grind =]
 theorem homEquiv_apply (Γ : SimpleGraph V) (φ : Γ.RightAngledArtinGroup →* H) (v : V) :
-    (homEquiv Γ φ).1 v = φ (Γ.raagGen v) := by
+    (homEquiv Γ φ).val v = φ (Γ.raagGen v) := by
   rfl
 
 /-- Evaluating the inverse of `SimpleGraph.RightAngledArtinGroup.homEquiv` yields
 `SimpleGraph.raagLift`. -/
 theorem homEquiv_symm_apply (Γ : SimpleGraph V)
     (f : {f : V → H // ∀ ⦃u v : V⦄, Γ.Adj u v → Commute (f u) (f v)}) :
-    (homEquiv Γ).symm f = Γ.raagLift f.1 (fun hadj ↦ f.2 hadj) := by
+    (homEquiv Γ).symm f = Γ.raagLift f.val (fun hadj ↦ f.property hadj) := by
   rfl
 
 /-- Evaluating `(homEquiv Γ).symm f` on a vertex generator `Γ.raagGen v`. -/
 @[simp, grind =]
 theorem homEquiv_symm_raagGen (Γ : SimpleGraph V)
     (f : {f : V → H // ∀ ⦃u v : V⦄, Γ.Adj u v → Commute (f u) (f v)}) (v : V) :
-    (homEquiv Γ).symm f (Γ.raagGen v) = f.1 v := by
+    (homEquiv Γ).symm f (Γ.raagGen v) = f.val v := by
   rw [homEquiv_symm_apply, Γ.raagLift_raagGen]
 
 /-- `SimpleGraph.RightAngledArtinGroup.homEquiv` sends the trivial homomorphism to the constant

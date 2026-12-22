@@ -818,7 +818,7 @@ private lemma dualKernelPoly_eq_sum_support_orig {m : ℕ}
     refine hμ (Finset.sum_eq_zero fun c hc ↦ ?_)
     have hne : proj c ≠ μ := fun heq ↦ hnot (heq ▸ Finset.mem_image_of_mem proj hc)
     rw [MvPolynomial.coeff_monomial]
-    exact ite_eq_right_iff.mpr fun h ↦ False.elim (hne h)
+    exact ite_eq_right_iff.mpr fun h ↦ False.elim (hne h.symm)
   unfold dualKernelPoly
   rw [Finset.sum_subset hsupp_sub]
   · have hcoeff_expand : ∀ μ ∈ S,
@@ -832,7 +832,8 @@ private lemma dualKernelPoly_eq_sum_support_orig {m : ℕ}
             (MvPolynomial.monomial (proj c) (P.coeff c * a ^ c (Sum.inl 0))).coeff μ) =
           ∑ c ∈ P.support with proj c = μ, P.coeff c * a ^ c (Sum.inl 0) := by
         rw [Finset.sum_filter]
-        exact Finset.sum_congr rfl fun c _ ↦ MvPolynomial.coeff_monomial _ _ _
+        exact Finset.sum_congr rfl fun c _ ↦
+          (MvPolynomial.coeff_monomial _ _ _).trans (if_congr eq_comm rfl rfl)
       rw [hfilter, Finset.sum_mul, map_sum, Finset.sum_mul]
       refine Finset.sum_congr rfl fun c hc ↦ ?_
       have heq_fun : (μ : Fin m → ℕ) = fun j ↦ c (Sum.inr j) := by
@@ -1391,10 +1392,10 @@ private lemma eval_dualKernelPoly_succShiftPoly (Q : ℤ) :
         (p + q).coeff μ = p.coeff μ + q.coeff μ := fun _ _ _ ↦ rfl
     have hc_e1 : (MvPolynomial.X 0 + 1 : MvPolynomial (Fin 1) ℤ).coeff e1 = 1 := by
       rw [hP_sum, hadd_coeff, MvPolynomial.coeff_monomial, MvPolynomial.coeff_monomial]
-      simp [he1_ne.symm]
+      simp [he1_ne]
     have hc_0 : (MvPolynomial.X 0 + 1 : MvPolynomial (Fin 1) ℤ).coeff 0 = 1 := by
       rw [hP_sum, hadd_coeff, MvPolynomial.coeff_monomial, MvPolynomial.coeff_monomial]
-      simp [he1_ne]
+      simp [he1_ne.symm]
     have hidx_e1 : kroneckerIndex 1 e1 = 1 := by simp [kroneckerIndex, e1, kroneckerWeight]
     have hidx_0 : kroneckerIndex 1 (0 : Fin 1 →₀ ℕ) = 0 := by simp [kroneckerIndex]
     have hcof_e1 : multinomCofactor 1 e1 = 1 := by simp [multinomCofactor, e1]

@@ -44,6 +44,12 @@ convergence, and separation witnesses.
   `ProbabilityTheory.IsVaguelyRegularlyVarying.tendsto_tail_ratio`: nullity of the infinite
   locus, induced Borel tail measure on $\mathbb{R}^d$, Portmanteau tail-scaling bounds, norm tail
   regular variation, fractional norm moments ($0 \le r < \alpha$), and coordinate tail domination.
+
+## References
+
+* Jiaqi Wang, Gennady Samorodnitsky, *Clustering of large deviations events in heavy-tailed
+  moving average processes: The catastrophe principle in the short-memory case*,
+  arXiv:2506.10256 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -234,7 +240,7 @@ theorem measurableSet_imageEuclidean {Γ : Set (EuclideanSpace ℝ (Fin d))}
     (hΓ : MeasurableSet Γ) : MeasurableSet (imageEuclidean Γ) := by
   rw [imageEuclidean_eq_image]
   exact isOpenEmbedding_ofEuclideanNE.measurableEmbedding.measurableSet_image.mpr
-    (measurable_subtype_coe hΓ)
+    (measurable_subtypeVal hΓ)
 
 /-- Frontier bridge: `frontier (imageEuclidean Γ) ⊆ imageEuclidean (frontier Γ) ∪ infiniteLocus`. -/
 theorem frontier_imageEuclidean_subset (Γ : Set (EuclideanSpace ℝ (Fin d))) :
@@ -250,11 +256,11 @@ theorem frontier_imageEuclidean_subset (Γ : Set (EuclideanSpace ℝ (Fin d))) :
         rwa [isOpenEmbedding_ofEuclideanNE.isEmbedding.closure_eq_preimage_closure_image,
           Set.mem_preimage]
       exact closure_mono (Set.image_preimage_subset Subtype.val Γ)
-        (image_closure_subset_closure_image continuous_subtype_val (Set.mem_image_of_mem _ hx_cl))
+        (image_closure_subset_closure_image continuous_subtypeVal (Set.mem_image_of_mem _ hx_cl))
     · rw [imageEuclidean_eq_image]
       exact interior_maximal (Set.image_mono (Set.preimage_mono interior_subset))
         (isOpenEmbedding_ofEuclideanNE.isOpenMap _
-          (isOpen_interior.preimage continuous_subtype_val)) (Set.mem_image_of_mem _ hx_int)
+          (isOpen_interior.preimage continuous_subtypeVal)) (Set.mem_image_of_mem _ hx_int)
 
 private lemma ereal_inv_mul_cancel {c : ℝ} (hc : 0 < c) (z : EReal) :
     ((c⁻¹ : ℝ) : EReal) * ((c : EReal) * z) = z := by
@@ -430,7 +436,7 @@ private lemma rescaledMap_apply (Z : Ω → EuclideanSpace ℝ (Fin d)) (P : Mea
   have hg : Continuous fun x : {x : EuclideanSpace ℝ (Fin d) // x ≠ 0} ↦
       ofEuclideanNE ⟨u⁻¹ • x.val, smul_ne_zero (inv_ne_zero hu.ne') x.prop⟩ :=
     isOpenEmbedding_ofEuclideanNE.continuous.comp
-      (((continuous_const_smul u⁻¹).comp continuous_subtype_val).subtype_mk _)
+      (((continuous_const_smul u⁻¹).comp continuous_subtypeVal).subtype_mk _)
   rw [Measure.map_apply hg.measurable hΦ,
     isOpenEmbedding_euclideanNEVal.measurableEmbedding.comap_apply]
   congr 1; ext x; simp only [Set.mem_image, Set.mem_preimage, Subtype.exists,
@@ -595,7 +601,7 @@ theorem tailMeasureEuclidean_def (ν : LocallyFiniteMeasure (PuncturedERealSpace
 theorem tailMeasureEuclidean_apply (ν : LocallyFiniteMeasure (PuncturedERealSpace d))
     {Γ : Set (EuclideanSpace ℝ (Fin d))} (hΓ : MeasurableSet Γ) :
     tailMeasureEuclidean ν Γ = (ν : Measure (PuncturedERealSpace d)) (imageEuclidean Γ) := by
-  rw [tailMeasureEuclidean_def, Measure.map_apply measurable_subtype_coe hΓ,
+  rw [tailMeasureEuclidean_def, Measure.map_apply measurable_subtypeVal hΓ,
     isOpenEmbedding_ofEuclideanNE.measurableEmbedding.comap_apply, imageEuclidean_eq_image]
 
 theorem tailMeasureEuclidean_singleton_zero (ν : LocallyFiniteMeasure (PuncturedERealSpace d)) :
@@ -692,7 +698,7 @@ lemma eventually_tail_ratio_le_closure_add {Z : Ω → EuclideanSpace ℝ (Fin d
       have hx_mem : x.val ∈ closure Γ := by
         simpa only [closure_closure] using closure_mono
           (Set.image_preimage_subset Subtype.val (closure Γ))
-          (image_closure_subset_closure_image continuous_subtype_val (Set.mem_image_of_mem _ hx_cl))
+          (image_closure_subset_closure_image continuous_subtypeVal (Set.mem_image_of_mem _ hx_cl))
       exact ⟨x.val, hx_mem, x.prop, rfl⟩
     calc (ν : Measure _) K
         ≤ (ν : Measure _) (imageEuclidean (closure Γ)) +
@@ -762,7 +768,7 @@ theorem IsVaguelyRegularlyVarying.le_liminf_tail_ratio {Z : Ω → EuclideanSpac
   have hUo : IsOpen U := by
     dsimp only [U]; rw [imageEuclidean_eq_image]
     exact isOpenEmbedding_ofEuclideanNE.isOpenMap _
-      (isOpen_interior.preimage continuous_subtype_val)
+      (isOpen_interior.preimage continuous_subtypeVal)
   have hU_eq : (ν : Measure _) U = tailMeasureEuclidean ν (interior Γ) :=
     (tailMeasureEuclidean_apply ν isOpen_interior.measurableSet).symm
   have hΓ_fin : tailMeasureEuclidean ν Γ < ∞ := by

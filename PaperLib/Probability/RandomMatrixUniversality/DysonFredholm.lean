@@ -392,7 +392,7 @@ private lemma integral_perturbedGUE_eq_unifBox {N : ℕ} (hN : 0 < N) {s R : ℝ
   have hv : v ≠ 0 := fun h0 ↦ (div_pos hs (Nat.cast_pos.mpr hN)).ne' (congr_arg NNReal.toReal h0)
   have h1d : (gaussianReal 0 1).map (Real.sqrt (s / N) * ·) = gaussianReal 0 v := by
     rw [gaussianReal_map_const_mul, mul_zero, mul_one]; congr 1
-    exact Subtype.ext (by simpa [v] using Real.sq_sqrt (div_nonneg hs.le (Nat.cast_nonneg N)))
+    exact NNReal.eq (Real.sq_sqrt (div_nonneg hs.le (Nat.cast_nonneg N)))
   have hmap : (gaussianMatrixMeasure N).map (fun g p ↦ Real.sqrt (s / N) * g p) =
       Measure.pi (fun _ : Fin N × Fin N ↦ gaussianReal 0 v) := by
     rw [gaussianMatrixMeasure_def N, Measure.pi_map_pi fun _ ↦ (by fun_prop)]; simp_rw [h1d]
@@ -1016,7 +1016,7 @@ private lemma norm_error_cutoffStep_coord_le {N : ℕ} (hN : 0 < N) {t : ℝ}
         mul_nonneg (abs_nonneg u) (gaussianHeatKernel_nonneg s N u))
     have hmap : (gaussianReal 0 1).map (Real.sqrt (s / N) * ·) = gaussianReal 0 v := by
       rw [gaussianReal_map_const_mul, mul_zero, mul_one]; congr 1
-      exact Subtype.ext (by simpa [v] using Real.sq_sqrt (div_nonneg hs0.le (Nat.cast_nonneg N)))
+      exact NNReal.eq (Real.sq_sqrt (div_nonneg hs0.le (Nat.cast_nonneg N)))
     have heq_int : ∫ u : ℝ, |u| * gaussianHeatKernel s N u =
         Real.sqrt (s / N) * ∫ w : ℝ, |w| ∂gaussianReal 0 1 := by
       rw [show (fun u : ℝ ↦ |u| * gaussianHeatKernel s N u) = fun u ↦ gaussianPDFReal 0 v u • |u|

@@ -78,7 +78,7 @@ theorem mem_carrier_near_of_sides (H : CompactConvexPolygon 6) (x : H.carrier)
   have hxU : (x : ℍ) ∈ U := by
     simp only [U, Set.mem_iInter]
     intro i hi
-    exact mem_leftHalfPlane_side_of_notMem_side H x.2 (hS i hi)
+    exact mem_leftHalfPlane_side_of_notMem_side H x.property (hS i hi)
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 hU_open x hxU
   refine ⟨r, hr, fun w hw ↦ ?_⟩
   constructor
@@ -798,9 +798,9 @@ theorem cuffAxisStar_subset_closure_leftHalfPlane (g_ref : Γ) (q : ι) (sq : Fi
   have hsub : (xu : ℍ) ∈ closure (leftHalfPlane (P.axis pu sq)) := by
     obtain ⟨h0, h1, h2⟩ := rightAngledHexagon_subset_closure_leftHalfPlane (P.isCCW pu)
     fin_cases sq <;> dsimp only
-    · simpa [hex_def, axis_def] using h0 (by simpa [hex_def] using xu.2)
-    · simpa [hex_def, axis_def] using h1 (by simpa [hex_def] using xu.2)
-    · simpa [hex_def, axis_def] using h2 (by simpa [hex_def] using xu.2)
+    · simpa [hex_def, axis_def] using h0 (by simpa [hex_def] using xu.property)
+    · simpa [hex_def, axis_def] using h1 (by simpa [hex_def] using xu.property)
+    · simpa [hex_def, axis_def] using h2 (by simpa [hex_def] using xu.property)
   cases bu
   · simp only [sourceMap_false, cuffBase_def, Bool.false_eq_true, and_false, ↓reduceIte,
       inv_one, mul_one, Subgroup.coe_mul, mul_smul]
@@ -828,7 +828,7 @@ theorem mem_cuffSide_of_cuffAxisStar_mem_axis (g_ref : Γ) (q : ι) (sq : Fin 3)
   have hrange_c : Set.range (geodesicLine (P.sideLine pv (cuffSide sq))) =
       Set.range (geodesicLine (P.axis pv sq)) := by
     rw [← frontier_leftHalfPlane, ← frontier_leftHalfPlane, P.leftHalfPlane_sideLine_cuffSide pv sq]
-  refine mem_side_of_mem_carrier_and_range (P.hex pv) (cuffSide sq) xv.2 ?_
+  refine mem_side_of_mem_carrier_and_range (P.hex pv) (cuffSide sq) xv.property ?_
   rw [← P.sideLine_def, hrange_c]
   cases bv
   · simp only [sourceMap_false, cuffBase_def, Bool.false_eq_true, and_false, ↓reduceIte,

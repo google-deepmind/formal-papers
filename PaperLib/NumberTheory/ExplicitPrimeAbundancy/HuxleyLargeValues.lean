@@ -641,7 +641,7 @@ private lemma sum_sep_exp_neg_quarter_sq_le {S : Finset ℝ}
     ∑ t₂ ∈ S, Real.exp (-((t₁ - t₂) ^ 2 / 4)) ≤ 10 := by
   by_cases hS : S = ∅
   · subst hS; norm_num
-  have hne : S.Nonempty := Finset.nonempty_iff_ne_empty.mpr hS
+  have hne : S.Nonempty := Finset.ne_empty_iff_nonempty.mp hS
   set A : ℝ := S.min' hne - 1
   set B : ℝ := S.max' hne + 1
   have hAB : A ≤ B := by
@@ -740,7 +740,7 @@ theorem exists_huxley_large_values_le :
   have hlogT_pos : 0 < Real.log T := by linarith
   by_cases hS0 : S = ∅
   · subst hS0; simp only [Finset.card_empty, Nat.cast_zero]; positivity
-  obtain ⟨t_w, ht_w⟩ := Finset.nonempty_iff_ne_empty.mpr hS0
+  obtain ⟨t_w, ht_w⟩ := Finset.ne_empty_iff_nonempty.mp hS0
   have hGN_ge : V ^ 2 ≤ G * (N : ℝ) := by
     have hD := hlarge t_w ht_w
     have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.Ioc N (2 * N))

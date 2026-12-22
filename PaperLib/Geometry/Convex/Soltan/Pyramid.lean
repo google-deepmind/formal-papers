@@ -900,15 +900,15 @@ theorem finite_isPyramidDirection_and_ncard_le {E : Type*} [NormedAddCommGroup E
     obtain ⟨T, hT_sub, hT_card⟩ := Set.Infinite.exists_subset_card_eq hinf (Module.finrank ℝ E + 2)
     let e : Fin (Module.finrank ℝ E + 2) ≃ T :=
       (Fintype.equivFinOfCardEq ((Fintype.card_coe T).trans hT_card)).symm
-    have hle := hcard_le (Module.finrank ℝ E + 2) (fun i ↦ (e i).1)
-      (Subtype.coe_injective.comp e.injective) fun i ↦ hT_sub (e i).2
+    have hle := hcard_le (Module.finrank ℝ E + 2) (fun i ↦ (e i).val)
+      (Subtype.coe_injective.comp e.injective) fun i ↦ hT_sub (e i).property
     omega
   refine ⟨hfin, ?_⟩
   rw [Set.ncard_eq_toFinset_card _ hfin]
   let e : Fin hfin.toFinset.card ≃ hfin.toFinset :=
     (Fintype.equivFinOfCardEq (Fintype.card_coe hfin.toFinset)).symm
-  exact hcard_le _ (fun i ↦ (e i).1) (Subtype.coe_injective.comp e.injective) fun i ↦
-    hfin.mem_toFinset.mp (e i).2
+  exact hcard_le _ (fun i ↦ (e i).val) (Subtype.coe_injective.comp e.injective) fun i ↦
+    hfin.mem_toFinset.mp (e i).property
 
 end AffineIndependenceStep4
 

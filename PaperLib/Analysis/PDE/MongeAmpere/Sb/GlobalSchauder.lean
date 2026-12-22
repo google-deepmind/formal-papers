@@ -265,8 +265,8 @@ private theorem exists_local_boundary_schauder {m : ℕ} {Ω : Set (Euc m)}
       ∀ (E : EllipticCoeffs m α Ω), lam ≤ E.lam → E.Lam ≤ Lam → E.M ≤ M →
         ∀ u : DomainCkHolderSpace.zeroBoundarySubmodule 2 α ⟨Ω, hΩ.isOpen⟩ ℝ,
           HolderOnWith
-            (C * (‖nonDivZeroCLM hΩ.isBounded hΩ.convex hα hα1.le E u‖₊ + c2Norm u.1)) α
-            (u2Fun u.1) (ball x₀ r ∩ closure Ω) := by
+            (C * (‖nonDivZeroCLM hΩ.isBounded hΩ.convex hα hα1.le E u‖₊ + c2Norm u.val)) α
+            (u2Fun u.val) (ball x₀ r ∩ closure Ω) := by
   obtain ⟨c⟩ := exists_graphBoundaryChart hΩ (by norm_num) (by simp) hx₀
   let R₀ : ℝ := c.R / 2
   have hR₀_pos : 0 < R₀ := half_pos c.R_pos
@@ -397,25 +397,25 @@ private theorem exists_local_boundary_schauder {m : ℕ} {Ω : Set (Euc m)}
   have hmaps_pos : MapsTo c.Φ S₁_pos Ω := fun z hz ↦
     (c.mem_Ω_iff z (hR₁_sub (ball_subset_closedBall hz.1))).2 hz.2
   -- Define flat-coordinate functions `v, v₁, v₂`.
-  let v : Euc m → ℝ := fun z ↦ u.1.toAmbientFun (c.Φ z)
-  let v₁ : Euc m → Euc m →L[ℝ] ℝ := fun z ↦ (u1Fun u.1 (c.Φ z)).comp (fderiv ℝ c.Φ z)
+  let v : Euc m → ℝ := fun z ↦ u.val.toAmbientFun (c.Φ z)
+  let v₁ : Euc m → Euc m →L[ℝ] ℝ := fun z ↦ (u1Fun u.val (c.Φ z)).comp (fderiv ℝ c.Φ z)
   let v₂ : Euc m → Euc m →L[ℝ] Euc m →L[ℝ] ℝ := fun z ↦
-    pullbackHess m (u1Fun u.1 (c.Φ z)) (u2Fun u.1 (c.Φ z))
+    pullbackHess m (u1Fun u.val (c.Φ z)) (u2Fun u.val (c.Φ z))
       (fderiv ℝ c.Φ z) (fderiv ℝ (fderiv ℝ c.Φ) z)
   -- Regularity, boundary vanishing, and derivative identities of `v, v₁, v₂`.
   have hv_c2 : ContDiffOn ℝ 2 v S₁_pos :=
-    u.1.contDiffOn.comp ((c.contDiffOn_Φ.of_le (by norm_num)).mono
+    u.val.contDiffOn.comp ((c.contDiffOn_Φ.of_le (by norm_num)).mono
       (inter_subset_left.trans (ball_subset_closedBall.trans hR₁_sub))) hmaps_pos
   have hΦ_cont_S₁ : ContinuousOn c.Φ S₁ :=
     c.contDiffOn_Φ.continuousOn.mono
       (inter_subset_left.trans (ball_subset_closedBall.trans hR₁_sub))
   have hmaps_S₁_open : MapsTo c.Φ S₁ (closure Ω) :=
     hmaps_S₁.mono_left (inter_subset_inter_left _ ball_subset_closedBall)
-  have hv_cont : ContinuousOn v S₁ := u.1.continuousOn_closure.comp hΦ_cont_S₁ hmaps_S₁_open
-  have hu1Φ_cont : ContinuousOn (fun z ↦ u1Fun u.1 (c.Φ z)) S₁ :=
-    (continuousOn_u1Fun u.1).comp hΦ_cont_S₁ hmaps_S₁_open
-  have hu2Φ_cont : ContinuousOn (fun z ↦ u2Fun u.1 (c.Φ z)) S₁ :=
-    (continuousOn_u2Fun u.1).comp hΦ_cont_S₁ hmaps_S₁_open
+  have hv_cont : ContinuousOn v S₁ := u.val.continuousOn_closure.comp hΦ_cont_S₁ hmaps_S₁_open
+  have hu1Φ_cont : ContinuousOn (fun z ↦ u1Fun u.val (c.Φ z)) S₁ :=
+    (continuousOn_u1Fun u.val).comp hΦ_cont_S₁ hmaps_S₁_open
+  have hu2Φ_cont : ContinuousOn (fun z ↦ u2Fun u.val (c.Φ z)) S₁ :=
+    (continuousOn_u2Fun u.val).comp hΦ_cont_S₁ hmaps_S₁_open
   have hDΦ_cont_S₁ : ContinuousOn (fderiv ℝ c.Φ) S₁ :=
     hDΦ_cd.continuousOn.mono (inter_subset_left.trans (ball_subset_closedBall.trans hR₁_sub))
   have hD2Φ_cont_S₁ : ContinuousOn (fderiv ℝ (fderiv ℝ c.Φ)) S₁ :=
@@ -428,23 +428,23 @@ private theorem exists_local_boundary_schauder {m : ℕ} {Ω : Set (Euc m)}
       (isOpen_lt continuous_const (EuclideanSpace.proj (0 : Fin (m + 1))).continuous)
   have hv₁_eq : ∀ z ∈ ball (0 : Euc m) R₁, 0 < z 0 → fderiv ℝ v z = v₁ z := fun z hz hpos ↦ by
     have hz_pos : z ∈ S₁_pos := ⟨hz, hpos⟩
-    have hgd := ((u.1.contDiffOn.of_le (by norm_num)).differentiableOn one_ne_zero (c.Φ z)
+    have hgd := ((u.val.contDiffOn.of_le (by norm_num)).differentiableOn one_ne_zero (c.Φ z)
       (hmaps_pos hz_pos)).differentiableAt (hΩ.isOpen.mem_nhds (hmaps_pos hz_pos))
     have hFd := ((c.contDiffOn_Φ.of_le (by norm_num)).differentiableOn one_ne_zero z
       (hR₁_sub (ball_subset_closedBall hz))).differentiableAt
       (isOpen_ball.mem_nhds (hR₁_sub (ball_subset_closedBall hz)))
-    change fderiv ℝ (u.1.toAmbientFun ∘ c.Φ) z = v₁ z
-    rw [(hgd.hasFDerivAt.comp z hFd.hasFDerivAt).fderiv, ← u1Fun_eq_fderiv u.1 (hmaps_pos hz_pos)]
+    change fderiv ℝ (u.val.toAmbientFun ∘ c.Φ) z = v₁ z
+    rw [(hgd.hasFDerivAt.comp z hFd.hasFDerivAt).fderiv, ← u1Fun_eq_fderiv u.val (hmaps_pos hz_pos)]
   have hv₂_eq : ∀ z ∈ ball (0 : Euc m) R₁, 0 < z 0 → fderiv ℝ (fderiv ℝ v) z = v₂ z :=
     fun z hz hpos ↦ by
       have hz_pos : z ∈ S₁_pos := ⟨hz, hpos⟩
-      have h := fderiv_fderiv_comp_eq_pullbackHess hS₁_pos_open hΩ.isOpen u.1.contDiffOn
+      have h := fderiv_fderiv_comp_eq_pullbackHess hS₁_pos_open hΩ.isOpen u.val.contDiffOn
         ((c.contDiffOn_Φ.of_le (by norm_num)).mono
           (inter_subset_left.trans (ball_subset_closedBall.trans hR₁_sub)))
         hmaps_pos hz_pos
-      change fderiv ℝ (fderiv ℝ (u.1.toAmbientFun ∘ c.Φ)) z = v₂ z
-      rw [h, ← u1Fun_eq_fderiv u.1 (hmaps_pos hz_pos),
-        ← u2Fun_eq_fderiv_fderiv u.1 (hmaps_pos hz_pos)]
+      change fderiv ℝ (fderiv ℝ (u.val.toAmbientFun ∘ c.Φ)) z = v₂ z
+      rw [h, ← u1Fun_eq_fderiv u.val (hmaps_pos hz_pos),
+        ← u2Fun_eq_fderiv_fderiv u.val (hmaps_pos hz_pos)]
   have hv_zero : ∀ z ∈ ball (0 : Euc m) R₁, z 0 = 0 → v z = 0 := fun z hz h0 ↦ by
     have hzR : z ∈ ball (0 : Euc m) c.R := hR₁_sub (ball_subset_closedBall hz)
     have hcl : c.Φ z ∈ closure Ω := (c.mem_closure_iff hzR).2 h0.ge
@@ -452,71 +452,73 @@ private theorem exists_local_boundary_schauder {m : ℕ} {Ω : Set (Euc m)}
       intro hmem
       exact h0.symm.not_lt ((c.mem_Ω_iff z hzR).1 hmem)
     have hfr : c.Φ z ∈ frontier Ω := ⟨hcl, by rwa [hΩ.isOpen.interior_eq]⟩
-    have hu0 := (DomainCkHolderSpace.mem_zeroBoundarySubmodule_iff.1 u.2) (c.Φ z) hfr
+    have hu0 := (DomainCkHolderSpace.mem_zeroBoundarySubmodule_iff.1 u.property) (c.Φ z) hfr
     dsimp only [v]
-    rw [u.1.toAmbientFun_of_mem hcl, DomainCkHolderSpace.toFun_eq_coe, hu0]
+    rw [u.val.toAmbientFun_of_mem hcl, DomainCkHolderSpace.toFun_eq_coe, hu0]
   -- `C²` bounds for `v, v₁, v₂` on `S₁` (using `C_N * c2Norm u.1`).
-  have hv_bdd : ∀ z ∈ S₁, |v z| ≤ (C_N * c2Norm u.1 : ℝ≥0) := fun z hz ↦ by
-    have h := abs_toAmbientFun_le_c2Norm u.1 (hmaps_S₁ ⟨ball_subset_closedBall hz.1, hz.2⟩)
+  have hv_bdd : ∀ z ∈ S₁, |v z| ≤ (C_N * c2Norm u.val : ℝ≥0) := fun z hz ↦ by
+    have h := abs_toAmbientFun_le_c2Norm u.val (hmaps_S₁ ⟨ball_subset_closedBall hz.1, hz.2⟩)
     have h1 : (1 : ℝ≥0) ≤ C_N := by simp [C_N, add_assoc]
     exact h.trans (by
-      simpa using mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.2 h1) (c2Norm u.1).coe_nonneg)
-  have hv₁_bdd_sharp : ∀ z ∈ S₁_cl, ‖v₁ z‖ ≤ (C_v1_M * c2Norm u.1 : ℝ≥0) := fun z hz ↦ by
-    have h := (u1Fun u.1 (c.Φ z)).opNorm_comp_le (fderiv ℝ c.Φ z)
-    have h1 := norm_u1Fun_le_c2Norm u.1 (hmaps_S₁ hz)
+      simpa using mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.2 h1) (c2Norm u.val).coe_nonneg)
+  have hv₁_bdd_sharp : ∀ z ∈ S₁_cl, ‖v₁ z‖ ≤ (C_v1_M * c2Norm u.val : ℝ≥0) := fun z hz ↦ by
+    have h := (u1Fun u.val (c.Φ z)).opNorm_comp_le (fderiv ℝ c.Φ z)
+    have h1 := norm_u1Fun_le_c2Norm u.val (hmaps_S₁ hz)
     have h2 := hBDΦ z hz.1
     push_cast [C_v1_M]
-    calc ‖(u1Fun u.1 (c.Φ z)).comp (fderiv ℝ c.Φ z)‖
-        ≤ ‖u1Fun u.1 (c.Φ z)‖ * ‖fderiv ℝ c.Φ z‖ := h
-      _ ≤ (c2Norm u.1 : ℝ) * (BDΦ : ℝ) :=
-          mul_le_mul h1 h2 (norm_nonneg _) (c2Norm u.1).coe_nonneg
-      _ = (BDΦ : ℝ) * (c2Norm u.1 : ℝ) := mul_comm _ _
-  have hv₁_bdd : ∀ z ∈ S₁, ‖v₁ z‖ ≤ (C_N * c2Norm u.1 : ℝ≥0) := fun z hz ↦ by
+    calc ‖(u1Fun u.val (c.Φ z)).comp (fderiv ℝ c.Φ z)‖
+        ≤ ‖u1Fun u.val (c.Φ z)‖ * ‖fderiv ℝ c.Φ z‖ := h
+      _ ≤ (c2Norm u.val : ℝ) * (BDΦ : ℝ) :=
+          mul_le_mul h1 h2 (norm_nonneg _) (c2Norm u.val).coe_nonneg
+      _ = (BDΦ : ℝ) * (c2Norm u.val : ℝ) := mul_comm _ _
+  have hv₁_bdd : ∀ z ∈ S₁, ‖v₁ z‖ ≤ (C_N * c2Norm u.val : ℝ≥0) := fun z hz ↦ by
     have h := hv₁_bdd_sharp z ⟨ball_subset_closedBall hz.1, hz.2⟩
     have hle : C_v1_M ≤ C_N := by
       dsimp only [C_v1_M, C_N]
       calc BDΦ ≤ 1 + BDΦ := le_add_self
         _ ≤ 1 + BDΦ + BD2Φ + BDΦ ^ 2 := by simp [add_assoc]
     exact h.trans (by exact_mod_cast mul_le_mul_of_nonneg_right hle zero_le)
-  have hv₂_bdd_cl : ∀ z ∈ S₁_cl, ‖v₂ z‖ ≤ (C_N * c2Norm u.1 : ℝ≥0) := fun z hz ↦ by
-    have h := norm_pullbackHess_le (u1Fun u.1 (c.Φ z)) (u2Fun u.1 (c.Φ z))
+  have hv₂_bdd_cl : ∀ z ∈ S₁_cl, ‖v₂ z‖ ≤ (C_N * c2Norm u.val : ℝ≥0) := fun z hz ↦ by
+    have h := norm_pullbackHess_le (u1Fun u.val (c.Φ z)) (u2Fun u.val (c.Φ z))
       (fderiv ℝ c.Φ z) (fderiv ℝ (fderiv ℝ c.Φ) z)
-    have h1 := norm_u1Fun_le_c2Norm u.1 (hmaps_S₁ hz)
-    have h2 := norm_u2Fun_le_c2Norm u.1 (hmaps_S₁ hz)
+    have h1 := norm_u1Fun_le_c2Norm u.val (hmaps_S₁ hz)
+    have h2 := norm_u2Fun_le_c2Norm u.val (hmaps_S₁ hz)
     have h3 := hBDΦ z hz.1
     have h4 := hBD2Φ z hz.1
     have hsq : ‖fderiv ℝ c.Φ z‖ ^ 2 ≤ (BDΦ : ℝ) ^ 2 := by
       nlinarith [norm_nonneg (fderiv ℝ c.Φ z)]
-    have hmul1 : ‖u1Fun u.1 (c.Φ z)‖ * ‖fderiv ℝ (fderiv ℝ c.Φ) z‖ ≤ (c2Norm u.1 : ℝ) * BD2Φ :=
-      mul_le_mul h1 h4 (norm_nonneg _) (c2Norm u.1).coe_nonneg
-    have hmul2 : ‖u2Fun u.1 (c.Φ z)‖ * ‖fderiv ℝ c.Φ z‖ ^ 2 ≤ (c2Norm u.1 : ℝ) * (BDΦ : ℝ) ^ 2 :=
-      mul_le_mul h2 hsq (sq_nonneg _) (c2Norm u.1).coe_nonneg
+    have hmul1 : ‖u1Fun u.val (c.Φ z)‖ * ‖fderiv ℝ (fderiv ℝ c.Φ) z‖ ≤ (c2Norm u.val : ℝ) * BD2Φ :=
+      mul_le_mul h1 h4 (norm_nonneg _) (c2Norm u.val).coe_nonneg
+    have hmul2 : ‖u2Fun u.val (c.Φ z)‖ * ‖fderiv ℝ c.Φ z‖ ^ 2 ≤
+        (c2Norm u.val : ℝ) * (BDΦ : ℝ) ^ 2 :=
+      mul_le_mul h2 hsq (sq_nonneg _) (c2Norm u.val).coe_nonneg
     push_cast [C_N]
-    nlinarith [(c2Norm u.1).coe_nonneg, BDΦ.coe_nonneg]
-  have hv₂_bdd : ∀ z ∈ S₁, ‖v₂ z‖ ≤ (C_N * c2Norm u.1 : ℝ≥0) := fun z hz ↦
+    nlinarith [(c2Norm u.val).coe_nonneg, BDΦ.coe_nonneg]
+  have hv₂_bdd : ∀ z ∈ S₁, ‖v₂ z‖ ≤ (C_N * c2Norm u.val : ℝ≥0) := fun z hz ↦
     hv₂_bdd_cl z ⟨ball_subset_closedBall hz.1, hz.2⟩
   -- `HolderOnWith` for `v₁` on `S₁_cl` and a priori qualitative `HolderOnWith` for `v₂`.
-  have hu1Φ_hol : HolderOnWith (c2Norm u.1 * D_Ω * L_Φα) α (fun z ↦ u1Fun u.1 (c.Φ z)) S₁_cl := by
+  have hu1Φ_hol : HolderOnWith (c2Norm u.val * D_Ω * L_Φα) α (fun z ↦ u1Fun u.val
+      (c.Φ z)) S₁_cl := by
     have hu1_hol := holderOnWith_of_lipschitzOnWith_bounded hΩ.isBounded.closure hα1.le
-      (lipschitzOnWith_u1Fun_c2Norm hΩ.convex u.1)
+      (lipschitzOnWith_u1Fun_c2Norm hΩ.convex u.val)
     have h := hu1_hol.comp ((hΦ_lip.mono inter_subset_left).holderOnWith) hmaps_S₁
     simpa [Function.comp_def, NNReal.coe_one, mul_one, D_Ω, L_Φα] using h
-  have hv₁_hol_cl : HolderOnWith (C_v1_K * c2Norm u.1) α v₁ S₁_cl := by
+  have hv₁_hol_cl : HolderOnWith (C_v1_K * c2Norm u.val) α v₁ S₁_cl := by
     have h := compB.holderOnWith_comp₂ hu1Φ_hol (hKDΦ.mono inter_subset_left)
-      (fun z hz ↦ norm_u1Fun_le_c2Norm u.1 (hmaps_S₁ hz))
+      (fun z hz ↦ norm_u1Fun_le_c2Norm u.val (hmaps_S₁ hz))
       (fun z hz ↦ hBDΦ z hz.1)
     refine h.mono_const (le_of_eq ?_)
     dsimp only [C_v1_K, compB]
     ring
   have hu2Φ_hol : HolderOnWith
-      (nnHolderNorm α (u.1.iteratedFDerivHolder : closure Ω → _) * L_Φα) α
-      (fun z ↦ u2Fun u.1 (c.Φ z)) S₁_cl := by
-    have h := (holderOnWith_u2Fun u.1).comp
+      (nnHolderNorm α (u.val.iteratedFDerivHolder : closure Ω → _) * L_Φα) α
+      (fun z ↦ u2Fun u.val (c.Φ z)) S₁_cl := by
+    have h := (holderOnWith_u2Fun u.val).comp
       ((hΦ_lip.mono inter_subset_left).holderOnWith) hmaps_S₁
     simpa [Function.comp_def, NNReal.coe_one, mul_one, L_Φα] using h
   have hv₂_hol_V := holderOnWith_pullbackHess hu1Φ_hol
-    (fun z hz ↦ norm_u1Fun_le_c2Norm u.1 (hmaps_S₁ hz))
-    hu2Φ_hol (fun z hz ↦ norm_u2Fun_le_c2Norm u.1 (hmaps_S₁ hz))
+    (fun z hz ↦ norm_u1Fun_le_c2Norm u.val (hmaps_S₁ hz))
+    hu2Φ_hol (fun z hz ↦ norm_u2Fun_le_c2Norm u.val (hmaps_S₁ hz))
     (hKDΦ.mono inter_subset_left) (fun z hz ↦ hBDΦ z hz.1)
     (hKD2Φ.mono inter_subset_left) (fun z hz ↦ hBD2Φ z hz.1)
   -- Pullback PDE identity on `S₁` via chain rule on `S₁_pos` + density extension.
@@ -526,7 +528,7 @@ private theorem exists_local_boundary_schauder {m : ℕ} {Ω : Set (Euc m)}
           v₂ z (EuclideanSpace.single p 1) (EuclideanSpace.single q 1))
       (fun z ↦
         (∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-          E.a (c.Φ z) i j • u2Fun u.1 (c.Φ z)
+          E.a (c.Φ z) i j • u2Fun u.val (c.Φ z)
             (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) -
         ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
           E.a (c.Φ z) i j * v₁ z (fderiv ℝ (fderiv ℝ c.Ψ) (c.Φ z)
@@ -549,19 +551,19 @@ private theorem exists_local_boundary_schauder {m : ℕ} {Ω : Set (Euc m)}
     have hRHS_cont : ContinuousOn
         (fun z ↦
           (∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-            E.a (c.Φ z) i j • u2Fun u.1 (c.Φ z)
+            E.a (c.Φ z) i j • u2Fun u.val (c.Φ z)
               (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) -
           ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
             E.a (c.Φ z) i j * v₁ z (fderiv ℝ (fderiv ℝ c.Ψ) (c.Φ z)
               (EuclideanSpace.single i 1) (EuclideanSpace.single j 1))) S₁ := by
       have h1 : ContinuousOn (fun z ↦ ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-          E.a (c.Φ z) i j • u2Fun u.1 (c.Φ z)
+          E.a (c.Φ z) i j • u2Fun u.val (c.Φ z)
             (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) S₁ := by
         refine continuousOn_finsetSum _ fun i _ ↦ continuousOn_finsetSum _ fun j _ ↦ ?_
         have ha_c : ContinuousOn (fun z ↦ E.a (c.Φ z) i j) S₁ :=
           (E.continuousOn_a hα i j).comp hΦ_cont_S₁ hmaps_S₁_open
         have hu2_ij : ContinuousOn
-            (fun z ↦ u2Fun u.1 (c.Φ z)
+            (fun z ↦ u2Fun u.val (c.Φ z)
               (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) S₁ :=
           ((ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single j 1)).continuous.comp
             (ContinuousLinearMap.apply ℝ (Euc m →L[ℝ] ℝ)
@@ -599,7 +601,7 @@ private theorem exists_local_boundary_schauder {m : ℕ} {Ω : Set (Euc m)}
       have hwR : w ∈ ball (0 : Euc m) c.R := hR₁_sub (ball_subset_closedBall hw)
       rw [c.leftInvOn hwR]
       exact ⟨hw, (c.mem_Ω_iff w hwR).1 hxΩ⟩
-    have huvΨ : EqOn u.1.toAmbientFun (v ∘ c.Ψ) (c.Φ '' ball (0 : Euc m) R₁ ∩ Ω) := by
+    have huvΨ : EqOn u.val.toAmbientFun (v ∘ c.Ψ) (c.Φ '' ball (0 : Euc m) R₁ ∩ Ω) := by
       rintro x ⟨⟨w, hw, rfl⟩, -⟩
       have hwR : w ∈ ball (0 : Euc m) c.R := hR₁_sub (ball_subset_closedBall hw)
       simp only [Function.comp_def, v, c.leftInvOn hwR]
@@ -608,16 +610,16 @@ private theorem exists_local_boundary_schauder {m : ℕ} {Ω : Set (Euc m)}
         rintro x ⟨⟨w, hw, rfl⟩, -⟩
         exact c.mapsTo_Φ (hR₁_sub (ball_subset_closedBall hw))))
       hΨ_maps hx_mem
-    have hev_u : Filter.EventuallyEq (𝓝 (c.Φ z)) u.1.toAmbientFun (v ∘ c.Ψ) :=
+    have hev_u : Filter.EventuallyEq (𝓝 (c.Φ z)) u.val.toAmbientFun (v ∘ c.Ψ) :=
       Filter.eventually_of_mem (hV₁_open.mem_nhds hx_mem) huvΨ
-    have hu2_eq : u2Fun u.1 (c.Φ z) =
+    have hu2_eq : u2Fun u.val (c.Φ z) =
         pullbackHess m (v₁ z) (v₂ z) (fderiv ℝ c.Ψ (c.Φ z)) (fderiv ℝ (fderiv ℝ c.Ψ) (c.Φ z)) := by
-      rw [u2Fun_eq_fderiv_fderiv u.1 (hmaps_pos hz), hev_u.fderiv.fderiv_eq, hchain,
+      rw [u2Fun_eq_fderiv_fderiv u.val (hmaps_pos hz), hev_u.fderiv.fderiv_eq, hchain,
         c.leftInvOn hz_R, hv₁_eq z hz_ball hz.2, hv₂_eq z hz_ball hz.2]
     rw [sum_pullbackMatrix_eq E.a c.Φ c.Ψ z (v₂ z)]
     have hsplit :
         ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-          E.a (c.Φ z) i j • u2Fun u.1 (c.Φ z)
+          E.a (c.Φ z) i j • u2Fun u.val (c.Φ z)
             (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) =
         ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
           E.a (c.Φ z) i j * v₁ z (fderiv ℝ (fderiv ℝ c.Ψ) (c.Φ z)
@@ -633,32 +635,32 @@ private theorem exists_local_boundary_schauder {m : ℕ} {Ω : Set (Euc m)}
     rw [hsplit]
     ring
   -- `HolderOnWith` bound for the flat-coordinate RHS on `S₁`.
-  let F_u : ℝ≥0 := ‖nonDivZeroCLM hΩ.isBounded hΩ.convex hα hα1.le E u‖₊ + c2Norm u.1
+  let F_u : ℝ≥0 := ‖nonDivZeroCLM hΩ.isBounded hΩ.convex hα hα1.le E u‖₊ + c2Norm u.val
   have hRHS_hol : HolderOnWith (C_K * F_u) α
       (fun z ↦ ∑ p : Fin (m + 1), ∑ q : Fin (m + 1),
         pullbackMatrix E.a c.Φ c.Ψ z p q •
           v₂ z (EuclideanSpace.single p 1) (EuclideanSpace.single q 1)) S₁ := by
     have hP_hol : HolderOnWith (K_amb * L_Φα * F_u) α
         (fun z ↦ ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-          E.a (c.Φ z) i j • u2Fun u.1 (c.Φ z)
+          E.a (c.Φ z) i j • u2Fun u.val (c.Φ z)
             (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) S₁ := by
-      have h := (hK_amb E hEM u.1).comp
+      have h := (hK_amb E hEM u.val).comp
         ((hΦ_lip.mono (inter_subset_left.trans ball_subset_closedBall)).holderOnWith)
         hmaps_S₁_open
       have h' : HolderOnWith (K_amb * F_u * L_Φα) α
           (fun z ↦ ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-            E.a (c.Φ z) i j • u2Fun u.1 (c.Φ z)
+            E.a (c.Φ z) i j • u2Fun u.val (c.Φ z)
               (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) S₁ := by
         simpa [Function.comp_def, NNReal.coe_one, mul_one, L_Φα, F_u, nonDivZeroCLM_apply] using h
       exact h'.mono_const (le_of_eq (by ring))
-    have hlow_sum : HolderOnWith (C_low * c2Norm u.1) α
+    have hlow_sum : HolderOnWith (C_low * c2Norm u.val) α
         (fun z ↦ ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
           E.a (c.Φ z) i j * v₁ z (fderiv ℝ (fderiv ℝ c.Ψ) (c.Φ z)
             (EuclideanSpace.single i 1) (EuclideanSpace.single j 1))) S₁ := by
       have h := holderOnWith_lower_order_pullback
         (aΦ := fun z ↦ E.a (c.Φ z)) (v₁ := v₁)
         (D2 := fun z ↦ fderiv ℝ (fderiv ℝ c.Ψ) (c.Φ z))
-        (M := M) (Ma := M * L_Φα) (Kv1 := C_v1_K * c2Norm u.1) (Mv1 := C_v1_M * c2Norm u.1)
+        (M := M) (Ma := M * L_Φα) (Kv1 := C_v1_K * c2Norm u.val) (Mv1 := C_v1_M * c2Norm u.val)
         (KD2 := KD2ΨΦ) (BD2 := BD2ΨΦ)
         (fun i j ↦ by
           have h1 := ((E.a_holder i j).mono_const hEM).comp
@@ -679,7 +681,7 @@ private theorem exists_local_boundary_schauder {m : ℕ} {Ω : Set (Euc m)}
       ring
     refine (holderOnWith_congr (hP_hol.sub hlow_sum) hPDE_eq).mono_const ?_
     dsimp only [C_K]
-    calc K_amb * L_Φα * F_u + C_low * c2Norm u.1
+    calc K_amb * L_Φα * F_u + C_low * c2Norm u.val
         ≤ K_amb * L_Φα * F_u + C_low * F_u := by gcongr; exact le_add_self
       _ = (K_amb * L_Φα + C_low) * F_u := by ring
   -- Apply `HalfSpaceSchauder.exists_holderOnWith_halfBall`!
@@ -709,7 +711,7 @@ private theorem exists_local_boundary_schauder {m : ℕ} {Ω : Set (Euc m)}
       hRHS_hol
     refine hres.mono_const ?_
     dsimp only [C_v2_K]
-    calc C_hb * (C_K * F_u + C_N * c2Norm u.1)
+    calc C_hb * (C_K * F_u + C_N * c2Norm u.val)
         ≤ C_hb * (C_K * F_u + C_N * F_u) := by gcongr; exact le_add_self
       _ = C_hb * (C_K + C_N) * F_u := by ring
   -- Push the `v₂` Hölder bound back to `u2Fun u.1` on `T := ball x₀ r ∩ closure Ω`.
@@ -722,23 +724,23 @@ private theorem exists_local_boundary_schauder {m : ℕ} {Ω : Set (Euc m)}
       hR₁_sub (ball_subset_closedBall (ball_subset_ball hρ₁_lt.le hzρ))
     rw [c.leftInvOn hzR]
     exact ⟨ball_subset_closedBall hzρ, (c.mem_closure_iff hzR).1 hx.2⟩
-  have hv₁Ψ_hol : HolderOnWith (C_v1_K * c2Norm u.1 * L_Ψα) α (fun x ↦ v₁ (c.Ψ x)) T := by
+  have hv₁Ψ_hol : HolderOnWith (C_v1_K * c2Norm u.val * L_Ψα) α (fun x ↦ v₁ (c.Ψ x)) T := by
     have hSρ_sub_S₁ : Sρ ⊆ S₁_cl :=
       inter_subset_inter_left _ (closedBall_subset_closedBall hρ₁_lt.le)
     have h := (hv₁_hol_cl.mono hSρ_sub_S₁).comp
       ((hΨ_lip.mono (inter_subset_left.trans ball_subset_closedBall)).holderOnWith) hΨ_maps_Sρ
     simpa [Function.comp_def, NNReal.coe_one, mul_one, L_Ψα] using h
-  have hv₁Ψ_bdd : ∀ x ∈ T, ‖v₁ (c.Ψ x)‖ ≤ (C_v1_M * c2Norm u.1 : ℝ≥0) := fun x hx ↦
+  have hv₁Ψ_bdd : ∀ x ∈ T, ‖v₁ (c.Ψ x)‖ ≤ (C_v1_M * c2Norm u.val : ℝ≥0) := fun x hx ↦
     hv₁_bdd_sharp (c.Ψ x)
       ⟨closedBall_subset_closedBall hρ₁_lt.le (hΨ_maps_Sρ hx).1, (hΨ_maps_Sρ hx).2⟩
   have hv₂Ψ_hol : HolderOnWith (C_v2_K * F_u * L_Ψα) α (fun x ↦ v₂ (c.Ψ x)) T := by
     have h := hv₂_halfBall.comp
       ((hΨ_lip.mono (inter_subset_left.trans ball_subset_closedBall)).holderOnWith) hΨ_maps_Sρ
     simpa [Function.comp_def, NNReal.coe_one, mul_one, L_Ψα] using h
-  have hv₂Ψ_bdd : ∀ x ∈ T, ‖v₂ (c.Ψ x)‖ ≤ (C_N * c2Norm u.1 : ℝ≥0) := fun x hx ↦
+  have hv₂Ψ_bdd : ∀ x ∈ T, ‖v₂ (c.Ψ x)‖ ≤ (C_N * c2Norm u.val : ℝ≥0) := fun x hx ↦
     hv₂_bdd_cl (c.Ψ x)
       ⟨closedBall_subset_closedBall hρ₁_lt.le (hΨ_maps_Sρ hx).1, (hΨ_maps_Sρ hx).2⟩
-  have hu2_eq_pb : EqOn (u2Fun u.1)
+  have hu2_eq_pb : EqOn (u2Fun u.val)
       (fun x ↦ pullbackHess m (v₁ (c.Ψ x)) (v₂ (c.Ψ x))
         (fderiv ℝ c.Ψ x) (fderiv ℝ (fderiv ℝ c.Ψ) x)) T := by
     have hΨ_cont_T : ContinuousOn c.Ψ T :=
@@ -747,7 +749,7 @@ private theorem exists_local_boundary_schauder {m : ℕ} {Ω : Set (Euc m)}
     have hmaps_S₁_T : MapsTo c.Ψ T S₁ := fun x hx ↦
       ⟨closedBall_subset_ball hρ₁_lt (hΨ_maps_Sρ hx).1, (hΨ_maps_Sρ hx).2⟩
     refine eqOn_closure_inter_of_eqOn_open isOpen_ball
-      ((continuousOn_u2Fun u.1).mono inter_subset_right)
+      ((continuousOn_u2Fun u.val).mono inter_subset_right)
       (continuousOn_pullbackHess (hv₁_cont.comp hΨ_cont_T hmaps_S₁_T)
         (hv₂_cont.comp hΨ_cont_T hmaps_S₁_T)
         (hDΨ_cd.continuousOn.mono
@@ -761,29 +763,29 @@ private theorem exists_local_boundary_schauder {m : ℕ} {Ω : Set (Euc m)}
       have hyR : c.Ψ y ∈ ball (0 : Euc m) c.R := hR₁_sub (ball_subset_closedBall hyS₁.1)
       have hyV : y ∈ c.V := hcl_r_V (ball_subset_closedBall hy.1)
       exact ⟨hyS₁.1, (c.mem_Ω_iff (c.Ψ y) hyR).1 (by rw [c.rightInvOn hyV]; exact hy.2)⟩
-    have huvΨ : EqOn u.1.toAmbientFun (v ∘ c.Ψ) (ball x₀ r ∩ Ω) := fun y hy ↦ by
+    have huvΨ : EqOn u.val.toAmbientFun (v ∘ c.Ψ) (ball x₀ r ∩ Ω) := fun y hy ↦ by
       simp only [Function.comp_def, v, c.rightInvOn (hcl_r_V (ball_subset_closedBall hy.1))]
     have hchain := fderiv_fderiv_comp_eq_pullbackHess hW_r_open hS₁_pos_open hv_c2
       ((c.contDiffOn_Ψ.of_le (by norm_num)).mono
         (inter_subset_left.trans (ball_subset_closedBall.trans hcl_r_V)))
       hmaps_pos_r hx
-    have hev : Filter.EventuallyEq (𝓝 x) u.1.toAmbientFun (v ∘ c.Ψ) :=
+    have hev : Filter.EventuallyEq (𝓝 x) u.val.toAmbientFun (v ∘ c.Ψ) :=
       Filter.eventually_of_mem (hW_r_open.mem_nhds hx) huvΨ
     have hΨx := hmaps_pos_r hx
-    rw [u2Fun_eq_fderiv_fderiv u.1 hx.2, hev.fderiv.fderiv_eq, hchain,
+    rw [u2Fun_eq_fderiv_fderiv u.val hx.2, hev.fderiv.fderiv_eq, hchain,
       hv₁_eq (c.Ψ x) hΨx.1 hΨx.2, hv₂_eq (c.Ψ x) hΨx.1 hΨx.2]
   have hv₁Ψ_hol' : HolderOnWith (C_v1_K * L_Ψα * F_u) α (fun x ↦ v₁ (c.Ψ x)) T :=
     hv₁Ψ_hol.mono_const (by
-      calc C_v1_K * c2Norm u.1 * L_Ψα = C_v1_K * L_Ψα * c2Norm u.1 := by ring
+      calc C_v1_K * c2Norm u.val * L_Ψα = C_v1_K * L_Ψα * c2Norm u.val := by ring
         _ ≤ C_v1_K * L_Ψα * F_u := mul_le_mul_of_nonneg_left le_add_self zero_le)
   have hv₁Ψ_bdd' : ∀ x ∈ T, ‖v₁ (c.Ψ x)‖ ≤ (C_v1_M * F_u : ℝ≥0) := fun x hx ↦
     (hv₁Ψ_bdd x hx).trans (by
-      exact_mod_cast mul_le_mul_of_nonneg_left (le_add_self (a := c2Norm u.1)) zero_le)
+      exact_mod_cast mul_le_mul_of_nonneg_left (le_add_self (a := c2Norm u.val)) zero_le)
   have hv₂Ψ_hol' : HolderOnWith (C_v2_K * L_Ψα * F_u) α (fun x ↦ v₂ (c.Ψ x)) T :=
     hv₂Ψ_hol.mono_const (le_of_eq (by ring))
   have hv₂Ψ_bdd' : ∀ x ∈ T, ‖v₂ (c.Ψ x)‖ ≤ (C_N * F_u : ℝ≥0) := fun x hx ↦
     (hv₂Ψ_bdd x hx).trans (by
-      exact_mod_cast mul_le_mul_of_nonneg_left (le_add_self (a := c2Norm u.1)) zero_le)
+      exact_mod_cast mul_le_mul_of_nonneg_left (le_add_self (a := c2Norm u.val)) zero_le)
   have hpb := holderOnWith_pullbackHess hv₁Ψ_hol' hv₁Ψ_bdd' hv₂Ψ_hol' hv₂Ψ_bdd'
     (hKDΨ.mono (inter_subset_left.trans ball_subset_closedBall))
     (fun x hx ↦ hBDΨ x (ball_subset_closedBall hx.1))
@@ -813,28 +815,28 @@ theorem exists_global_schauder_bound_zero {m : ℕ}
       ∀ (E : EllipticCoeffs m α Ω),
         lam ≤ E.lam → E.Lam ≤ Lam → E.M ≤ M →
         ∀ u : DomainCkHolderSpace.zeroBoundarySubmodule 2 α ⟨Ω, hΩ.isOpen⟩ ℝ,
-          ‖u.1‖ ≤ C * ‖nonDivZeroCLM hΩ.isBounded hΩ.convex hα hα1.le E u‖ := by
+          ‖u.val‖ ≤ C * ‖nonDivZeroCLM hΩ.isBounded hΩ.convex hα hα1.le E u‖ := by
   -- Step 1: Local Schauder estimate around every `x ∈ closure Ω = Ω ∪ frontier Ω`.
   have hloc : ∀ x ∈ closure Ω, ∃ r > 0, ∃ C_x : ℝ≥0,
       ∀ (E : EllipticCoeffs m α Ω), lam ≤ E.lam → E.Lam ≤ Lam → E.M ≤ M →
         ∀ u : DomainCkHolderSpace.zeroBoundarySubmodule 2 α ⟨Ω, hΩ.isOpen⟩ ℝ,
           HolderOnWith
-            (C_x * (‖nonDivZeroCLM hΩ.isBounded hΩ.convex hα hα1.le E u‖₊ + c2Norm u.1)) α
-            (u2Fun u.1) (ball x r ∩ closure Ω) := by
+            (C_x * (‖nonDivZeroCLM hΩ.isBounded hΩ.convex hα hα1.le E u‖₊ + c2Norm u.val)) α
+            (u2Fun u.val) (ball x r ∩ closure Ω) := by
     intro x hx
     by_cases hxΩ : x ∈ Ω
     · obtain ⟨r, hr, C_x, hCx⟩ := exists_local_interior_schauder hΩ hα hα1 hlam M hxΩ
       refine ⟨r, hr, C_x, fun E h1 h2 h3 u ↦ ?_⟩
-      simpa only [nonDivZeroCLM_apply] using hCx E h1 h2 h3 u.1
+      simpa only [nonDivZeroCLM_apply] using hCx E h1 h2 h3 u.val
     · have hxfr : x ∈ frontier Ω := ⟨hx, by rwa [hΩ.isOpen.interior_eq]⟩
       exact exists_local_boundary_schauder hΩ hα hα1 hlam M hxfr
   -- Step 2: Finite subcover of compact `closure Ω` + Lebesgue number patching.
-  choose rad hrad_pos C_pt hC_pt using fun x : closure Ω ↦ hloc x.1 x.2
-  have hcover : closure Ω ⊆ ⋃ x : closure Ω, ball x.1 (rad x) := fun x hx ↦
+  choose rad hrad_pos C_pt hC_pt using fun x : closure Ω ↦ hloc x.val x.property
+  have hcover : closure Ω ⊆ ⋃ x : closure Ω, ball x.val (rad x) := fun x hx ↦
     mem_iUnion.2 ⟨⟨x, hx⟩, mem_ball_self (hrad_pos ⟨x, hx⟩)⟩
   obtain ⟨S, hS_cov⟩ := hΩ.isBounded.isCompact_closure.elim_finite_subcover
-    (fun x : closure Ω ↦ ball x.1 (rad x)) (fun _ ↦ isOpen_ball) hcover
-  have hS_cov' : closure Ω ⊆ ⋃ x : S, ball x.1.1 (rad x.1) := by
+    (fun x : closure Ω ↦ ball x.val (rad x)) (fun _ ↦ isOpen_ball) hcover
+  have hS_cov' : closure Ω ⊆ ⋃ x : S, ball x.val.val (rad x.val) := by
     intro y hy
     obtain ⟨x, hxS, hyx⟩ := mem_iUnion₂.1 (hS_cov hy)
     exact mem_iUnion.2 ⟨⟨x, hxS⟩, hyx⟩
@@ -864,70 +866,71 @@ theorem exists_global_schauder_bound_zero {m : ℕ}
   have hF_nn : 0 ≤ F := norm_nonneg _
   -- Patch the local `u2Fun` Hölder bounds into a global `nnHolderNorm α` bound on `closure Ω`.
   have hH_glob : HolderOnWith
-      (C_loc * (Fnn + c2Norm u.1) + (2 * c2Norm u.1) * δnn ^ (-(α : ℝ))) α
-      (u2Fun u.1) (closure Ω) := by
+      (C_loc * (Fnn + c2Norm u.val) + (2 * c2Norm u.val) * δnn ^ (-(α : ℝ))) α
+      (u2Fun u.val) (closure Ω) := by
     refine HolderOnWith.of_dist_lt_of_dist_le hδnn_pos (fun x hx y hy hxy ↦ ?_)
       fun x hx y hy ↦ ?_
     · obtain ⟨⟨z, hzS⟩, hball_sub⟩ := hδ_leb x hx
-      have hx_in : x ∈ ball z.1 (rad z) ∩ closure Ω :=
+      have hx_in : x ∈ ball z.val (rad z) ∩ closure Ω :=
         ⟨hball_sub (mem_ball_self hδ_pos), hx⟩
-      have hy_in : y ∈ ball z.1 (rad z) ∩ closure Ω :=
+      have hy_in : y ∈ ball z.val (rad z) ∩ closure Ω :=
         ⟨hball_sub (mem_ball'.2 hxy), hy⟩
       have hdist := (hC_pt z E hElam hELam hEM u).dist_le hx_in hy_in
       have hCz_le : C_pt z ≤ C_loc := Finset.le_sup (f := C_pt) hzS
       exact hdist.trans (mul_le_mul_of_nonneg_right
         (by exact_mod_cast mul_le_mul_of_nonneg_right hCz_le zero_le)
         (Real.rpow_nonneg dist_nonneg _))
-    · have h1 := norm_u2Fun_le_c2Norm u.1 hx
-      have h2 := norm_u2Fun_le_c2Norm u.1 hy
-      have h3 := dist_le_norm_add_norm (u2Fun u.1 x) (u2Fun u.1 y)
+    · have h1 := norm_u2Fun_le_c2Norm u.val hx
+      have h2 := norm_u2Fun_le_c2Norm u.val hy
+      have h3 := dist_le_norm_add_norm (u2Fun u.val x) (u2Fun u.val y)
       push_cast
       linarith
-  let H : ℝ := (nnHolderNorm α (u.1.iteratedFDerivHolder : closure Ω → _) : ℝ)
+  let H : ℝ := (nnHolderNorm α (u.val.iteratedFDerivHolder : closure Ω → _) : ℝ)
   have hH_nn : 0 ≤ H := NNReal.coe_nonneg _
-  have hH_le_C₁ : H ≤ C₁ * F + C₁ * (‖u.1.iteratedFDeriv 1‖ + ‖u.1.iteratedFDeriv 2‖) +
-      C₁ * ‖u.1.iteratedFDeriv 0‖ := by
+  have hH_le_C₁ : H ≤ C₁ * F + C₁ * (‖u.val.iteratedFDeriv 1‖ + ‖u.val.iteratedFDeriv 2‖) +
+      C₁ * ‖u.val.iteratedFDeriv 0‖ := by
     have hH_holder : HolderWith
-        (C_loc * (Fnn + c2Norm u.1) + (2 * c2Norm u.1) * δnn ^ (-(α : ℝ))) α
-        (u.1.iteratedFDerivHolder : closure Ω → _) := by
+        (C_loc * (Fnn + c2Norm u.val) + (2 * c2Norm u.val) * δnn ^ (-(α : ℝ))) α
+        (u.val.iteratedFDerivHolder : closure Ω → _) := by
       refine holderOnWith_univ.1 (HolderOnWith.of_dist_le fun x _ y _ ↦ ?_)
-      have hfx : u.1.iteratedFDerivHolder x = u.1.iteratedFDeriv 2 x := by
-        change _ = u.1.iteratedFDeriv (Fin.last 2) x
-        rw [← u.1.toBoundedContinuousFunction_iteratedFDerivHolder,
+      have hfx : u.val.iteratedFDerivHolder x = u.val.iteratedFDeriv 2 x := by
+        change _ = u.val.iteratedFDeriv (Fin.last 2) x
+        rw [← u.val.toBoundedContinuousFunction_iteratedFDerivHolder,
           HolderSpace.toBoundedContinuousFunction_apply]
-      have hfy : u.1.iteratedFDerivHolder y = u.1.iteratedFDeriv 2 y := by
-        change _ = u.1.iteratedFDeriv (Fin.last 2) y
-        rw [← u.1.toBoundedContinuousFunction_iteratedFDerivHolder,
+      have hfy : u.val.iteratedFDerivHolder y = u.val.iteratedFDeriv 2 y := by
+        change _ = u.val.iteratedFDeriv (Fin.last 2) y
+        rw [← u.val.toBoundedContinuousFunction_iteratedFDerivHolder,
           HolderSpace.toBoundedContinuousFunction_apply]
       rw [hfx, hfy, ← (TauCeti.continuousMultilinearCurryFin2 ℝ (Euc m) ℝ).dist_map,
-        ← u2Fun_of_mem_closure u.1 x.2, ← u2Fun_of_mem_closure u.1 y.2, Subtype.dist_eq]
-      exact hH_glob.dist_le x.2 y.2
+        ← u2Fun_of_mem_closure u.val x.property, ← u2Fun_of_mem_closure u.val y.property,
+            Subtype.dist_eq]
+      exact hH_glob.dist_le x.property y.property
     have h1 : H ≤
-        ((C_loc * (Fnn + c2Norm u.1) + (2 * c2Norm u.1) * δnn ^ (-(α : ℝ)) : ℝ≥0) : ℝ) := by
+        ((C_loc * (Fnn + c2Norm u.val) + (2 * c2Norm u.val) * δnn ^ (-(α : ℝ)) : ℝ≥0) : ℝ) := by
       exact_mod_cast hH_holder.nnholderNorm_le
-    have h2 : ((C_loc * (Fnn + c2Norm u.1) + (2 * c2Norm u.1) * δnn ^ (-(α : ℝ)) : ℝ≥0) : ℝ) ≤
-        C₁ * F + C₁ * (c2Norm u.1 : ℝ) := by
+    have h2 : ((C_loc * (Fnn + c2Norm u.val) + (2 * c2Norm u.val) * δnn ^ (-(α : ℝ)) : ℝ≥0) : ℝ) ≤
+        C₁ * F + C₁ * (c2Norm u.val : ℝ) := by
       push_cast [C₁, Fnn, F]
       have hδ_pow_nn : 0 ≤ (δnn : ℝ) ^ (-(α : ℝ)) := Real.rpow_nonneg hδnn_pos.le _
       nlinarith
     rw [c2Norm_coe] at h2
     linarith
   -- Substitute interpolation into `hH_le_C₁` and absorb `(C₁ * η) * H ≤ (1 / 2) * H`.
-  have hint := hinterp u.1
+  have hint := hinterp u.val
   have hC₁η : C₁ * η ≤ 1 / 2 := by
     dsimp only [η]
     rw [mul_one_div, div_le_div_iff₀ (by positivity) two_pos]
     linarith
-  have hH_abs : H ≤ K_H * F + K_H0 * ‖u.1.iteratedFDeriv 0‖ := by
-    have hmul : C₁ * (‖u.1.iteratedFDeriv 1‖ + ‖u.1.iteratedFDeriv 2‖) ≤
-        (C₁ * η) * H + (C₁ * C_η) * ‖u.1.iteratedFDeriv 0‖ := by
+  have hH_abs : H ≤ K_H * F + K_H0 * ‖u.val.iteratedFDeriv 0‖ := by
+    have hmul : C₁ * (‖u.val.iteratedFDeriv 1‖ + ‖u.val.iteratedFDeriv 2‖) ≤
+        (C₁ * η) * H + (C₁ * C_η) * ‖u.val.iteratedFDeriv 0‖ := by
       have h := mul_le_mul_of_nonneg_left hint hC₁_nn
       linarith
     have hhalf : (C₁ * η) * H ≤ (1 / 2) * H := mul_le_mul_of_nonneg_right hC₁η hH_nn
     dsimp only [K_H, K_H0]
     linarith
   -- Apply the maximum-principle `C⁰` bound (`E.lam ≥ lam`, `E.M ≤ M`).
-  have hD0_le : ‖u.1.iteratedFDeriv 0‖ ≤ C_mp * F := by
+  have hD0_le : ‖u.val.iteratedFDeriv 0‖ ≤ C_mp * F := by
     have hmp := norm_iteratedFDeriv_zero_le_of_nonDivZeroCLM (U := ⟨Ω, hΩ.isOpen⟩)
       hΩ.nonempty hΩ.isBounded hΩ.convex hα hα1.le E u
     have hcoeff :
@@ -956,13 +959,13 @@ theorem exists_global_schauder_bound_zero {m : ℕ}
     have hK_H0_nn : 0 ≤ K_H0 := by positivity
     have h1 := mul_le_mul_of_nonneg_left hD0_le hK_H0_nn
     linarith
-  have hnorm_eq : ‖u.1‖ =
-      ‖u.1.iteratedFDeriv 0‖ + ‖u.1.iteratedFDeriv 1‖ + ‖u.1.iteratedFDeriv 2‖ + H := by
-    rw [u.1.norm_eq, Fin.sum_univ_three]
+  have hnorm_eq : ‖u.val‖ =
+      ‖u.val.iteratedFDeriv 0‖ + ‖u.val.iteratedFDeriv 1‖ + ‖u.val.iteratedFDeriv 2‖ + H := by
+    rw [u.val.norm_eq, Fin.sum_univ_three]
   rw [hnorm_eq]
   have hηH : η * H ≤ η * ((K_H + K_H0 * C_mp) * F) :=
     mul_le_mul_of_nonneg_left hH_F hη_pos.le
-  have hCη0 : C_η * ‖u.1.iteratedFDeriv 0‖ ≤ C_η * (C_mp * F) :=
+  have hCη0 : C_η * ‖u.val.iteratedFDeriv 0‖ ≤ C_η * (C_mp * F) :=
     mul_le_mul_of_nonneg_left hD0_le hC_η_pos.le
   dsimp only [C_tot]
   linarith
@@ -1019,13 +1022,13 @@ theorem exists_global_schauder_bound {m : ℕ}
       · exact le_rfl
     exact ((nonDivOpCLM (U := ⟨Ω, hΩ.isOpen⟩) hΩ.isBounded hΩ.convex hα hα1.le E).le_opNorm φ).trans
       (mul_le_mul_of_nonneg_right hE_le (norm_nonneg _))
-  have htri : ‖u‖ ≤ ‖w.1‖ + ‖φ‖ := by
+  have htri : ‖u‖ ≤ ‖w.val‖ + ‖φ‖ := by
     have h := norm_add_le (u - φ) φ
     simpa only [sub_add_cancel] using h
   have hLu_nn : 0 ≤ ‖nonDivOpCLM hΩ.isBounded hΩ.convex hα hα1.le E u‖ := norm_nonneg _
   have hφ_nn : 0 ≤ ‖φ‖ := norm_nonneg _
   calc ‖u‖
-      ≤ ‖w.1‖ + ‖φ‖ := htri
+      ≤ ‖w.val‖ + ‖φ‖ := htri
     _ ≤ C₀ * ‖nonDivZeroCLM hΩ.isBounded hΩ.convex hα hα1.le E w‖ + ‖φ‖ := by linarith [hw]
     _ ≤ C₀ * (‖nonDivOpCLM hΩ.isBounded hΩ.convex hα hα1.le E u‖ + B_op * ‖φ‖) + ‖φ‖ := by
         nlinarith [hLw, hLφ]
@@ -1073,10 +1076,10 @@ theorem existsUnique_nonDivOpCLM_dirichlet {m : ℕ}
         u ⟨x, frontier_subset_closure hx⟩ = φ ⟨x, frontier_subset_closure hx⟩ := by
   have hbij := bijective_nonDivZeroCLM hΩ hα hα1 E
   obtain ⟨w, hw⟩ := hbij.2 (f - nonDivOpCLM hΩ.isBounded hΩ.convex hα hα1.le E φ)
-  refine ⟨w.1 + φ, ⟨?_, ?_⟩, fun u ⟨hu_eq, hu_bdry⟩ ↦ ?_⟩
+  refine ⟨w.val + φ, ⟨?_, ?_⟩, fun u ⟨hu_eq, hu_bdry⟩ ↦ ?_⟩
   · rw [map_add, ← nonDivZeroCLM_apply, hw, sub_add_cancel]
   · intro x hx
-    have hw0 := (DomainCkHolderSpace.mem_zeroBoundarySubmodule_iff.1 w.2) x hx
+    have hw0 := (DomainCkHolderSpace.mem_zeroBoundarySubmodule_iff.1 w.property) x hx
     simp only [DomainCkHolderSpace.coe_add, Pi.add_apply, hw0, zero_add]
   · have hmem : u - φ ∈ DomainCkHolderSpace.zeroBoundarySubmodule 2 α ⟨Ω, hΩ.isOpen⟩ ℝ := by
       rw [DomainCkHolderSpace.mem_zeroBoundarySubmodule_iff]
@@ -1086,7 +1089,7 @@ theorem existsUnique_nonDivOpCLM_dirichlet {m : ℕ}
         (⟨u - φ, hmem⟩ : DomainCkHolderSpace.zeroBoundarySubmodule 2 α ⟨Ω, hΩ.isOpen⟩ ℝ) = w := by
       apply hbij.1
       rw [hw, nonDivZeroCLM_apply, map_sub, hu_eq]
-    have hsub : u - φ = w.1 := congrArg Subtype.val heq_w
+    have hsub : u - φ = w.val := congrArg Subtype.val heq_w
     exact eq_add_of_sub_eq hsub
 
 /-- **Continuous dependence / stability for inhomogeneous `C^{2,α}` Dirichlet solutions**:

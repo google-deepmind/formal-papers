@@ -25,7 +25,7 @@ with finite weight fibers over a field.
   `FreeLieAlgebra.iSup_weightedSubmodule_eq_top`, `FreeLieAlgebra.weightedSubmodule_gradedBracket`,
   `FreeLieAlgebra.weightedSubmodule_iSupIndep`, `FreeLieAlgebra.isInternal_weightedSubmodule`,
   `FreeLieAlgebra.weightedGradedLieAlgebra`: internal `M`-grading of `FreeLieAlgebra R G` for any
-  weight function `wt : G → M` into an additive commutative monoid `M`.
+  weight function `wt: G → M` into an additive commutative monoid `M`.
 - `FreeLieAlgebra.ad_pow_map_hom`, `FreeLieAlgebra.ad_pow_mem_weightedSubmodule`,
   `FreeLieAlgebra.weightedSubmodule_map_lift_equiv`: functoriality of iterated adjoint actions and
   weighted homogeneous pieces under Lie homomorphisms and weight-preserving bijections.
@@ -37,19 +37,24 @@ Following N. Bourbaki,
 *Lie Groups and Lie Algebras*, Chapter II, §2, and C. Reutenauer, *Free Lie Algebras*,
 Oxford University Press, 1993, Chapter 0:
 
-- `\label{def:lie_wfl_grading}`: `FreeLieAlgebra.wordWeight`, `FreeLieAlgebra.wordWeight_of`,
+- `FreeLieAlgebra.wordWeight`, `FreeLieAlgebra.wordWeight_of`,
   `FreeLieAlgebra.wordWeight_mul`, `FreeLieAlgebra.weightedSubmodule`,
   `FreeLieAlgebra.weightedSubmodule_def`.
-- `\label{thm:lie_wfl_internal_grading}`: `FreeLieAlgebra.word_mem_weightedSubmodule`,
+- `FreeLieAlgebra.word_mem_weightedSubmodule`,
   `FreeLieAlgebra.of_mem_weightedSubmodule`, `FreeLieAlgebra.iSup_weightedSubmodule_eq_top`,
   `FreeLieAlgebra.weightedSubmodule_gradedBracket`, `FreeLieAlgebra.weightedSubmodule_iSupIndep`,
   `FreeLieAlgebra.isInternal_weightedSubmodule`, `FreeLieAlgebra.weightedGradedLieAlgebra`.
-- `\label{prop:lie_wfl_functorial}`: `FreeLieAlgebra.ad_pow_map_hom`,
+- `FreeLieAlgebra.ad_pow_map_hom`,
   `FreeLieAlgebra.ad_pow_mem_weightedSubmodule`,
   `FreeLieAlgebra.weightedSubmodule_map_lift_equiv`.
-- `\label{thm:lie_wfl_fin_dim}`: `FreeLieAlgebra.wordWeight_ne_zero`,
+- `FreeLieAlgebra.wordWeight_ne_zero`,
   `FreeLieAlgebra.weightedSubmodule_zero_eq_bot`,
   `FreeLieAlgebra.finiteDimensional_weightedSubmodule`.
+
+## References
+
+* Lydia Gösmann, *A nilpotent version of the first Kac conjecture*, arXiv:2610.37207 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

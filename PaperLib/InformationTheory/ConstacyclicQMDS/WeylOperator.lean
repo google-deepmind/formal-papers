@@ -199,15 +199,15 @@ theorem sum_diag_opMat_weylOp (w : (ι → F) × (ι → F)) :
 theorem isSupportedOn_weylOp (w : (ι → F) × (ι → F)) {T : Finset ι}
     (hT : symplecticSupp w ⊆ T) :
     IsSupportedOn T (weylOp w) := by
-  refine ⟨fun u v ↦ if ∀ i : T, v i = u i + w.1 i.1 then
-      AddChar.FiniteField.stdAddChar F (∑ i : T, w.2 i.1 * u i) else 0, fun x y ↦ ?_⟩
+  refine ⟨fun u v ↦ if ∀ i : T, v i = u i + w.1 i.val then
+      AddChar.FiniteField.stdAddChar F (∑ i : T, w.2 i.val * u i) else 0, fun x y ↦ ?_⟩
   rw [weylOp, opMat_matOp]
   have hw_out : ∀ i ∉ T, w.1 i = 0 ∧ w.2 i = 0 := fun i hiT ↦ by
     have hnot : i ∉ symplecticSupp w := fun hs ↦ hiT (hT hs)
     simpa only [mem_symplecticSupp, not_or, not_ne_iff] using hnot
   by_cases hout : ∀ i ∉ T, x i = y i
   · simp only [eq_true hout, ↓reduceIte]
-    by_cases hin : ∀ i : T, y i.1 = x i.1 + w.1 i.1
+    by_cases hin : ∀ i : T, y i.val = x i.val + w.1 i.val
     · have hyx : y = x + w.1 := by
         ext i
         by_cases hiT : i ∈ T
@@ -218,7 +218,7 @@ theorem isSupportedOn_weylOp (w : (ι → F) × (ι → F)) {T : Finset ι}
       rw [dotProduct, ← Finset.sum_subset T.subset_univ, ← Finset.sum_coe_sort]
       intro i _ hiT
       simp [(hw_out i hiT).2]
-    · have hyx : y ≠ x + w.1 := fun h ↦ hin fun i ↦ congrFun h i.1
+    · have hyx : y ≠ x + w.1 := fun h ↦ hin fun i ↦ congrFun h i.val
       simp only [hyx, eq_false hin, ↓reduceIte]
   · simp only [eq_false hout, ↓reduceIte]
     have hyx : y ≠ x + w.1 := by
@@ -262,13 +262,13 @@ theorem localKetBra_eq_sum_weylOp (T : Finset ι) (u v : T → F) :
       have hterm : ∀ z : T → F,
           AddChar.FiniteField.stdAddChar F (-(∑ i : T, z i * u i)) *
               opMat (weylOp (extZeroOn T (fun i ↦ v i - u i), extZeroOn T z)) x y =
-            AddChar.FiniteField.stdAddChar F (∑ i : T, z i * (x i.1 - u i)) := fun z ↦ by
+            AddChar.FiniteField.stdAddChar F (∑ i : T, z i * (x i.val - u i)) := fun z ↦ by
         rw [weylOp, opMat_matOp]
         change AddChar.FiniteField.stdAddChar F (-(∑ i : T, z i * u i)) *
           (if y = x + x₀ then AddChar.FiniteField.stdAddChar F (extZeroOn T z ⬝ᵥ x) else 0) = _
         simp only [hy, ↓reduceIte, ← AddChar.map_add_eq_mul]
         congr 1
-        have hdot : extZeroOn T z ⬝ᵥ x = ∑ i : T, z i * x i.1 := by
+        have hdot : extZeroOn T z ⬝ᵥ x = ∑ i : T, z i * x i.val := by
           rw [dotProduct, ← Finset.sum_subset T.subset_univ,
             ← Finset.sum_coe_sort T (fun i ↦ extZeroOn T z i * x i)]
           · refine Finset.sum_congr rfl fun ⟨i, hi⟩ _ ↦ by simp [extZeroOn, hi]
@@ -276,18 +276,18 @@ theorem localKetBra_eq_sum_weylOp (T : Finset ι) (u v : T → F) :
         rw [hdot, ← Finset.sum_neg_distrib, ← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun i _ ↦ by ring
       simp_rw [hterm]
-      by_cases hxu : (fun i : T ↦ x i.1) = u
-      · have hyv : (fun i : T ↦ y i.1) = v := by
+      by_cases hxu : (fun i : T ↦ x i.val) = u
+      · have hyv : (fun i : T ↦ y i.val) = v := by
           ext ⟨i, hi⟩
           have h1 := congrFun hy i
           have h2 := congrFun hxu ⟨i, hi⟩
           dsimp only [Pi.add_apply, x₀, extZeroOn] at h1 h2 ⊢
           simp only [hi, ↓reduceDIte] at h1
           rw [h1, h2, add_sub_cancel]
-        have hall : (∀ i ∉ T, x i = y i) ∧ (fun i : T ↦ x i.1) = u ∧
-            (fun i : T ↦ y i.1) = v := ⟨hout, hxu, hyv⟩
+        have hall : (∀ i ∉ T, x i = y i) ∧ (fun i : T ↦ x i.val) = u ∧
+            (fun i : T ↦ y i.val) = v := ⟨hout, hxu, hyv⟩
         simp only [eq_true hall, ↓reduceIte]
-        have hzero : ∀ z : T → F, (∑ i : T, z i * (x i.1 - u i)) = 0 := fun z ↦ by
+        have hzero : ∀ z : T → F, (∑ i : T, z i * (x i.val - u i)) = 0 := fun z ↦ by
           refine Finset.sum_eq_zero fun i _ ↦ ?_
           rw [congrFun hxu i, sub_self, mul_zero]
         simp_rw [hzero, AddChar.map_zero_eq_one]
@@ -296,26 +296,26 @@ theorem localKetBra_eq_sum_weylOp (T : Finset ι) (u v : T → F) :
         have hq_nz : ((Fintype.card F : ℂ) ^ T.card) ≠ 0 :=
           pow_ne_zero _ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
         exact (inv_mul_cancel₀ hq_nz).symm
-      · have hnall : ¬ ((∀ i ∉ T, x i = y i) ∧ (fun i : T ↦ x i.1) = u ∧
-            (fun i : T ↦ y i.1) = v) := fun h ↦ hxu h.2.1
+      · have hnall : ¬ ((∀ i ∉ T, x i = y i) ∧ (fun i : T ↦ x i.val) = u ∧
+            (fun i : T ↦ y i.val) = v) := fun h ↦ hxu h.2.1
         simp only [eq_false hnall, ↓reduceIte]
-        have hex : ∃ i₀ : T, x i₀.1 - u i₀ ≠ 0 := by
+        have hex : ∃ i₀ : T, x i₀.val - u i₀ ≠ 0 := by
           by_contra hall
           push Not at hall
           exact hxu (funext fun i ↦ sub_eq_zero.mp (hall i))
         obtain ⟨i₀, hi₀⟩ := hex
         let ψ : AddChar (T → F) ℂ :=
-          { toFun := fun z ↦ AddChar.FiniteField.stdAddChar F (∑ i : T, z i * (x i.1 - u i))
+          { toFun := fun z ↦ AddChar.FiniteField.stdAddChar F (∑ i : T, z i * (x i.val - u i))
             map_zero_eq_one' := by simp
             map_add_eq_mul' := fun z₁ z₂ ↦ by
               simp only [Pi.add_apply, add_mul, Finset.sum_add_distrib, AddChar.map_add_eq_mul] }
         have hψ_ne : ψ ≠ 1 := by
           intro h1
-          have hshift : (AddChar.FiniteField.stdAddChar F).mulShift (x i₀.1 - u i₀) = 1 := by
+          have hshift : (AddChar.FiniteField.stdAddChar F).mulShift (x i₀.val - u i₀) = 1 := by
             ext a
             have heval := DFunLike.congr_fun h1 (Pi.single i₀ a)
-            have hsingle : (∑ i : T, (Pi.single i₀ a : T → F) i * (x i.1 - u i)) =
-                (x i₀.1 - u i₀) * a := by
+            have hsingle : (∑ i : T, (Pi.single i₀ a : T → F) i * (x i.val - u i)) =
+                (x i₀.val - u i₀) * a := by
               rw [Finset.sum_eq_single_of_mem i₀ (Finset.mem_univ i₀)]
               · simp [mul_comm]
               · intro i _ hne; simp [Pi.single_eq_of_ne hne]
@@ -324,8 +324,8 @@ theorem localKetBra_eq_sum_weylOp (T : Finset ι) (u v : T → F) :
         have hsum0 : (∑ z : T → F, ψ z) = 0 := AddChar.sum_eq_zero_of_ne_one hψ_ne
         change 0 = ((Fintype.card F : ℂ) ^ T.card)⁻¹ * ∑ z : T → F, ψ z
         rw [hsum0, mul_zero]
-    · have hnall : ¬ ((∀ i ∉ T, x i = y i) ∧ (fun i : T ↦ x i.1) = u ∧
-          (fun i : T ↦ y i.1) = v) := by
+    · have hnall : ¬ ((∀ i ∉ T, x i = y i) ∧ (fun i : T ↦ x i.val) = u ∧
+          (fun i : T ↦ y i.val) = v) := by
         rintro ⟨hout, hxu, hyv⟩
         apply hy
         ext i

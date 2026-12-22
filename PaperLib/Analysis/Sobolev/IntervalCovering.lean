@@ -16,6 +16,7 @@ import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Submodule
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -46,6 +47,12 @@ coordinate Parseval identities, reflexivity, and weak sequential compactness.
   `MeasureTheory.isClosed_w12BallInL2`, `MeasureTheory.isCompact_w12BallInL2`,
   `MeasureTheory.exists_nonconst_mem_w12BallInL2`,
   `MeasureTheory.exists_mem_closedBall_notMem_w12BallInL2`.
+
+## References
+
+* Olena Melnikov, Johannes Milz, *Convergence Rates for Ensemble-Based Solutions to Optimal
+  Control of Uncertain Dynamical Systems*, arXiv:2407.18182 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -741,8 +748,7 @@ theorem logb_coveringNumber_w1pValue_closedBall_unitInterval_le {ν : ℝ} (hν 
       (value '' Metric.closedBall (0 : W1p volume ⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ 2) 1)).toNat : ℝ) ≤
       (MeasureTheory.sobolevIntervalCoveringConst / 2) / ν := by
   set B₁ := value '' Metric.closedBall (0 : W1p volume ⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ 2) 1
-  have hv0 : value (0 : W1p volume ⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ 2) = 0 := by
-    rw [← valueL_apply, map_zero]
+  have hv0 : value (0 : W1p volume ⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ 2) = 0 := map_zero value
   have hpos_enat : 0 < Metric.coveringNumber (Real.toNNReal ν) B₁ :=
     Metric.coveringNumber_pos_iff.mpr ⟨0, 0, Metric.mem_closedBall_self zero_le_one, hv0⟩
   have hpos_nat : 0 < (Metric.coveringNumber (Real.toNNReal ν) B₁).toNat :=
@@ -918,7 +924,7 @@ private lemma isClosed_image_closedBall_of_reflexive {W V : Type*}
     have h1 : Tendsto (fun k ↦ ℓ (v (φ k))) atTop (𝓝 (ℓ v₀)) :=
       (ℓ.continuous.tendsto v₀).comp (hlim.comp hφ.tendsto_atTop)
     have hcont : Continuous (fun w : WeakSpace ℝ W ↦ (ℓ.comp T) ((toWeakSpace ℝ W).symm w)) :=
-      WeakBilin.eval_continuous (topDualPairing ℝ W).flip (ℓ.comp T)
+      LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ W) (ℓ.comp T)
     have h2 := (hcont.tendsto (toWeakSpace ℝ W u₀)).comp hu_weak
     simp only [Function.comp_def, LinearEquiv.symm_apply_apply, ContinuousLinearMap.comp_apply,
       huv] at h2
@@ -1330,14 +1336,14 @@ theorem exists_nonconst_mem_w12BallInL2 {m : ℕ} (hm : 1 ≤ m) {R : ℝ} (hR :
       have hcoord_i0 := hw_coord i₀; simp only [↓reduceIte] at hcoord_i0
       rwa [hcoord_i0] at hc0
     have hrep_id : TauCeti.W1p.intervalRepresentativeL zero_lt_one u₀ =
-        ⟨fun x : Icc (0 : ℝ) 1 ↦ x.val, continuous_subtype_val⟩ := by
+        ⟨fun x : Icc (0 : ℝ) 1 ↦ x.val, continuous_subtypeVal⟩ := by
       rw [TauCeti.W1p.intervalRepresentativeL_eq_iff]
       filter_upwards [hu₀_val, ae_restrict_mem measurableSet_Ioo] with t ht ht_mem
       rw [ht, ContinuousLinearMap.id_apply]
       exact (congrArg Subtype.val (projIcc_of_mem zero_le_one (Ioo_subset_Icc_self ht_mem))).symm
     have h0 := congrArg (fun f : C(Icc (0 : ℝ) 1, ℝ) ↦ f ⟨0, left_mem_Icc.mpr zero_le_one⟩) hrep_eq
     have h1 := congrArg (fun f : C(Icc (0 : ℝ) 1, ℝ) ↦ f ⟨1, right_mem_Icc.mpr zero_le_one⟩) hrep_eq
-    simp only [map_smul, ContinuousMap.smul_apply, smul_eq_mul, hrep_id, ContinuousMap.coe_mk,
+    simp only [map_smul, smul_apply, smul_eq_mul, hrep_id, ContinuousMap.coe_mk,
       ContinuousMap.const_apply, mul_zero, mul_one] at h0 h1
     linarith [half_pos hR]
 

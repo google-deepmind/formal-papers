@@ -6,6 +6,7 @@ public import PaperLib.Topology.ContinuousMap.LatticeIsomorphism.Basic
 public import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.MeasureTheory.VectorMeasure.Integral
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
+public import TauCeti.Topology.Order.Interval.LocallyCompact
 
 import PaperLib.MeasureTheory.Measure.VagueCompactness
 import Mathlib.MeasureTheory.Measure.RegularityCompacts
@@ -44,6 +45,12 @@ and concrete non-vacuity and sharpness witnesses on $(0, 1) \times \mathbb{R}^2$
 - `MeasureTheory.VectorMeasure.eq_sum_bvDirac_of_toC0Dual_eq_norm`
 - `MeasureTheory.VectorMeasure.exists_bvDirac_sum_extremal_witness_Ioo`,
   `MeasureTheory.VectorMeasure.tendstoWeakStar_bvDirac_inv_add_two_zero_Ioo`
+
+## References
+
+* Philip Trautmann, Daniel Walter, *A fast Primal-Dual-Active-Jump method for minimization in
+  $\operatorname{BV}((0,T);\mathbb{R}^d)$*, arXiv:2106.00633 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -320,10 +327,10 @@ private lemma norm_le_norm_toC0DualLinearMap (μ : boundedVariationSubmodule X E
   let ηₑ : ℝ≥0∞ := ENNReal.ofReal η
   have hηₑ : ηₑ ≠ 0 := (ENNReal.ofReal_pos.mpr hη).ne'
   choose K hKp hKc hKν using fun p : P ↦
-    (hP_meas p.1 p.2).exists_isCompact_sdiff_lt (measure_ne_top ν p.1) hηₑ
+    (hP_meas p.val p.property).exists_isCompact_sdiff_lt (measure_ne_top ν p.val) hηₑ
   obtain ⟨V, hV_open_sub, hV_disj⟩ := exists_pairwiseDisjoint_isOpen_of_isCompact P.attach K
     (fun p _ ↦ hKc p) fun p _ q _ hpq ↦
-      (hP_disj p.2 q.2 (Subtype.coe_ne_coe.mpr hpq)).mono (hKp p) (hKp q)
+      (hP_disj p.property q.property (Subtype.coe_ne_coe.mpr hpq)).mono (hKp p) (hKp q)
   choose O hKO hOo hOν using fun p : P ↦ (hKc p).exists_isOpen_lt_add (μ := ν) hηₑ
   let U : P → Set X := fun p ↦ V p ∩ O p
   have hU_open : ∀ p : P, IsOpen (U p) := fun p ↦
@@ -338,11 +345,11 @@ private lemma norm_le_norm_toC0DualLinearMap (μ : boundedVariationSubmodule X E
         (hKc p).measure_lt_top.ne (hOν p))
   choose χ hχK hχ_supp hχ_Icc using fun p : P ↦
     ZeroAtInftyContinuousMap.exists_eqOn_one_of_isCompact_subset_isOpen (hKc p) (hU_open p) (hKU p)
-  let u : P → E := fun p ↦ if m p.1 = 0 then 0 else ‖m p.1‖⁻¹ • m p.1
+  let u : P → E := fun p ↦ if m p.val = 0 then 0 else ‖m p.val‖⁻¹ • m p.val
   have hu_norm : ∀ p : P, ‖u p‖ ≤ 1 := fun p ↦ by
-    by_cases h0 : m p.1 = 0 <;> simp [u, h0, norm_smul]
-  have hu_inner : ∀ p : P, ⟪u p, m p.1⟫_ℝ = ‖m p.1‖ := fun p ↦ by
-    by_cases h0 : m p.1 = 0
+    by_cases h0 : m p.val = 0 <;> simp [u, h0, norm_smul]
+  have hu_inner : ∀ p : P, ⟪u p, m p.val⟫_ℝ = ‖m p.val‖ := fun p ↦ by
+    by_cases h0 : m p.val = 0
     · simp [u, h0]
     · dsimp only [u]; rw [ite_eq_right (fun h ↦ (h0 h).elim), inner_smul_left,
         RCLike.conj_to_real, real_inner_self_eq_norm_sq]; field_simp [norm_ne_zero_iff.mpr h0]
@@ -351,7 +358,7 @@ private lemma norm_le_norm_toC0DualLinearMap (μ : boundedVariationSubmodule X E
     by_cases hex : ∃ p : P, x ∈ U p
     · obtain ⟨p₀, hp₀⟩ := hex
       have hφx : φ x = χ p₀ x • u p₀ := by
-        simp only [φ, ZeroAtInftyContinuousMap.coe_sum, Finset.sum_apply, smulVecC0_apply]
+        simp only [φ, FunLike.coe_sum, Finset.sum_apply, smulVecC0_apply]
         rw [Finset.sum_eq_single p₀]
         · exact fun q _ hqp₀ ↦ by
             have hq_not : x ∉ U q := Disjoint.notMem_of_mem_right
@@ -363,11 +370,11 @@ private lemma norm_le_norm_toC0DualLinearMap (μ : boundedVariationSubmodule X E
         (one_mul 1)
     · push Not at hex
       have hφx : φ x = 0 := by
-        simp only [φ, ZeroAtInftyContinuousMap.coe_sum, Finset.sum_apply, smulVecC0_apply]
+        simp only [φ, FunLike.coe_sum, Finset.sum_apply, smulVecC0_apply]
         exact Finset.sum_eq_zero fun q _ ↦ by
           rw [Function.notMem_support.mp fun hm ↦ hex q (hχ_supp q hm), zero_smul]
       rw [hφx, norm_zero]; exact zero_le_one
-  have h_term : ∀ p : P, ‖m p.1‖ - 2 * η ≤ toC0DualLinearMap μ (smulVecC0 (u p) (χ p)) :=
+  have h_term : ∀ p : P, ‖m p.val‖ - 2 * η ≤ toC0DualLinearMap μ (smulVecC0 (u p) (χ p)) :=
       fun p ↦ by
     have hKm : MeasurableSet (K p) := (hKc p).isClosed.measurableSet
     have hUm : MeasurableSet (U p) := (hU_open p).measurableSet
@@ -400,16 +407,17 @@ private lemma norm_le_norm_toC0DualLinearMap (μ : boundedVariationSubmodule X E
         rw [measureReal_def]; exact ENNReal.toReal_le_of_le_ofReal hη.le (hU_sdiff p).le
       exact h_le.trans ((mul_le_mul_of_nonneg_right (mul_le_of_le_one_right zero_le_one
         (norm_innerSL_le ℝ)) measureReal_nonneg).trans (by simpa using h_nu))
-    have h_err2 : ‖m p.1‖ - ⟪u p, m (K p)⟫_ℝ ≤ η := by
-      rw [← hu_inner p, ← inner_sub_right, ← VectorMeasure.of_sdiff hKm (hP_meas p.1 p.2) (hKp p)]
-      have h_nu : ν.real (p.1 \ K p) ≤ η := by
+    have h_err2 : ‖m p.val‖ - ⟪u p, m (K p)⟫_ℝ ≤ η := by
+      rw [← hu_inner p, ← inner_sub_right,
+        ← VectorMeasure.of_sdiff hKm (hP_meas p.val p.property) (hKp p)]
+      have h_nu : ν.real (p.val \ K p) ≤ η := by
         rw [measureReal_def]; exact ENNReal.toReal_le_of_le_ofReal hη.le (hKν p).le
       exact (real_inner_le_norm _ _).trans ((mul_le_mul (hu_norm p)
         (VectorMeasure.norm_measure_le_variation (measure_ne_top ν _)) (norm_nonneg _)
         zero_le_one).trans (by simpa using h_nu))
     rw [h_eq_U, h_split]
     linarith [(abs_le.mp (Real.norm_eq_abs _ ▸ h_err1)).1]
-  have h_sum_real : ‖μ‖ ≤ (∑ p ∈ P.attach, ‖m p.1‖) + ε / 4 := by
+  have h_sum_real : ‖μ‖ ≤ (∑ p ∈ P.attach, ‖m p.val‖) + ε / 4 := by
     have h_toReal : (ν Set.univ).toReal ≤ (∑ p ∈ P, ‖m p‖ₑ + (ε₀ : ℝ≥0∞)).toReal :=
       ENNReal.toReal_mono (ENNReal.add_lt_top.mpr ⟨ENNReal.sum_lt_top.mpr (fun _ _ ↦ eNorm_lt_top),
         ENNReal.coe_lt_top⟩).ne hP_sum
@@ -418,8 +426,8 @@ private lemma norm_le_norm_toC0DualLinearMap (μ : boundedVariationSubmodule X E
       Real.coe_toNNReal (ε / 4) (by positivity)] at h_toReal
     rw [boundedVariationSubmodule.norm_def, measureReal_def, Finset.sum_attach P (fun p ↦ ‖m p‖)]
     simpa only [toReal_eNorm] using h_toReal
-  have h_dual_ge : (∑ p ∈ P.attach, ‖m p.1‖) - ε / 4 ≤ toC0DualLinearMap μ φ := by
-    have h_sum_ge : ∑ p ∈ P.attach, (‖m p.1‖ - 2 * η) ≤
+  have h_dual_ge : (∑ p ∈ P.attach, ‖m p.val‖) - ε / 4 ≤ toC0DualLinearMap μ φ := by
+    have h_sum_ge : ∑ p ∈ P.attach, (‖m p.val‖ - 2 * η) ≤
         ∑ p ∈ P.attach, toC0DualLinearMap μ (smulVecC0 (u p) (χ p)) :=
       Finset.sum_le_sum fun p _ ↦ h_term p
     rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_attach, nsmul_eq_mul,
@@ -580,7 +588,7 @@ theorem toC0Dual_surjective : Function.Surjective (toC0Dual (X := X) (E := E)) :
   let fc : Fin d → C_c(X, ℝ) := fun i ↦ coordCc (b i) f
   have hf_decomp : f.toC0 = ∑ i : Fin d, smulVecC0 (b i) (fc i).toC0 := by
     ext x
-    rw [CompactlySupportedContinuousMap.toC0_apply, ZeroAtInftyContinuousMap.coe_sum,
+    rw [CompactlySupportedContinuousMap.toC0_apply, FunLike.coe_sum,
       Finset.sum_apply]
     have h_rhs : ∑ i : Fin d, smulVecC0 (b i) (fc i).toC0 x = ∑ i : Fin d, ⟪f x, b i⟫_ℝ • b i :=
       Finset.sum_congr rfl fun i _ ↦ by
@@ -790,13 +798,12 @@ theorem exists_subseq_tendstoWeakStar_of_bounded [FiniteDimensional ℝ E]
     vectorRieszMarkovEquiv (WeakDual.toStrongDual (Λ₀ : WeakDual ℝ C₀(X, E)))
   have hq₀_norm : ‖q₀‖ ≤ M := by
     rw [← norm_toC0Dual q₀, toC0Dual_vectorRieszMarkovEquiv]
-    have hmem : (Λ₀ : WeakDual ℝ C₀(X, E)) ∈ B := Λ₀.2
+    have hmem : (Λ₀ : WeakDual ℝ C₀(X, E)) ∈ B := Λ₀.property
     simpa only [B, Set.mem_preimage, Metric.mem_closedBall, dist_zero_right] using hmem
   refine ⟨q₀, φ, hφ_mono, hq₀_norm, fun ψ ↦ ?_⟩
   have h_eval : Tendsto (fun k ↦ (b (φ k) : WeakDual ℝ C₀(X, E)) ψ) atTop
       (𝓝 ((Λ₀ : WeakDual ℝ C₀(X, E)) ψ)) :=
-    ((WeakDual.eval_continuous ψ).tendsto (Λ₀ : WeakDual ℝ C₀(X, E))).comp
-      ((continuous_subtype_val.tendsto Λ₀).comp hφ_lim)
+    ((WeakDual.continuous_eval continuous_subtypeVal ψ).tendsto Λ₀).comp hφ_lim
   have h_eq1 : (fun k ↦ (b (φ k) : WeakDual ℝ C₀(X, E)) ψ) = fun k ↦ toC0Dual (q (φ k)) ψ := rfl
   have h_eq2 : (Λ₀ : WeakDual ℝ C₀(X, E)) ψ = toC0Dual q₀ ψ := by
     change (WeakDual.toStrongDual (Λ₀ : WeakDual ℝ C₀(X, E))) ψ = toC0Dual q₀ ψ
@@ -823,7 +830,7 @@ theorem eq_sum_bvDirac_of_variation_compl_eq_zero {q : boundedVariationSubmodule
   refine Subtype.ext (VectorMeasure.ext fun A hA ↦ ?_)
   let μ : VectorMeasure X E := (q : VectorMeasure X E)
   have h_diff0 : μ (A \ (S : Set X)) = 0 := by
-    rw [← eNorm_eq_zero, ← le_zero_iff, ← h_compl]
+    rw [← eNorm_eq_zero, ← nonpos_iff_eq_zero, ← h_compl]
     exact (VectorMeasure.eNorm_measure_le_variation μ _).trans (measure_mono fun _ hx ↦ hx.2)
   have h_split : μ A = μ (A ∩ (S : Set X)) := by
     have h_eq := μ.of_add_of_sdiff (hA.inter S.finite_toSet.measurableSet) hA inter_subset_left
@@ -946,9 +953,6 @@ end ExtremalSupport
 
 section Witnesses
 
-local instance instLocallyCompactSpaceIoo01 : LocallyCompactSpace (Set.Ioo (0 : ℝ) 1) :=
-  isOpen_Ioo.locallyCompactSpace
-
 private noncomputable def hatBumpIoo (c : ℝ) (hc_lo : 1 / 6 < c) (hc_hi : c < 5 / 6) :
     C₀(Set.Ioo (0 : ℝ) 1, ℝ) where
   toFun x := max (1 - 6 * |(x : ℝ) - c|) 0
@@ -1028,8 +1032,8 @@ theorem exists_bvDirac_sum_extremal_witness_Ioo :
     simp only [η₁, hatBumpIoo_apply, max_eq_right_iff]; rw [abs_of_nonneg (by linarith)]; linarith
   have hη₂_0 : ∀ x : Set.Ioo (0 : ℝ) 1, (x : ℝ) ≤ 1 / 2 → η₂ x = 0 := fun x hx ↦ by
     simp only [η₂, hatBumpIoo_apply, max_eq_right_iff]; rw [abs_of_nonpos (by linarith)]; linarith
-  have hη₁_p := hatBumpIoo_props (1 / 3) (by norm_num) (by norm_num) x₁.2
-  have hη₂_p := hatBumpIoo_props (2 / 3) (by norm_num) (by norm_num) x₂.2
+  have hη₁_p := hatBumpIoo_props (1 / 3) (by norm_num) (by norm_num) x₁.property
+  have hη₂_p := hatBumpIoo_props (2 / 3) (by norm_num) (by norm_num) x₂.property
   have hφ_norm : ‖φ‖ ≤ 1 := (ZeroAtInftyContinuousMap.norm_le zero_le_one).mpr fun x ↦ by
     change ‖smulVecC0 e₀ η₁ x + smulVecC0 e₁ η₂ x‖ ≤ 1; rw [smulVecC0_apply, smulVecC0_apply]
     rcases le_total (x : ℝ) (1 / 2) with hx | hx
@@ -1090,9 +1094,9 @@ theorem tendstoWeakStar_bvDirac_inv_add_two_zero_Ioo :
     rcases K.eq_empty_or_nonempty with rfl | hKne
     · exact Eventually.of_forall fun k ↦ hKs (by simp)
     obtain ⟨a, ha_mem, ha_min⟩ :=
-      (hK.image continuous_subtype_val).exists_isMinOn (hKne.image Subtype.val) continuousOn_id
+      (hK.image continuous_subtypeVal).exists_isMinOn (hKne.image Subtype.val) continuousOn_id
     obtain ⟨x₀, _, rfl⟩ := ha_mem
-    obtain ⟨N, hN⟩ := exists_nat_one_div_lt x₀.2.1
+    obtain ⟨N, hN⟩ := exists_nat_one_div_lt x₀.property.1
     refine Filter.eventually_atTop.mpr ⟨N, fun k hk ↦ hKs fun hkK ↦ ?_⟩
     have hle : (x₀ : ℝ) ≤ 1 / ((k : ℝ) + 2) := ha_min (Set.mem_image_of_mem Subtype.val hkK)
     have h_lt : 1 / ((k : ℝ) + 2) < 1 / ((N : ℝ) + 1) :=

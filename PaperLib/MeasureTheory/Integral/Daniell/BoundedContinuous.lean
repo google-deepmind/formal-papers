@@ -91,6 +91,9 @@ order-continuous-from-above functionals:
   DOI: `10.1515/9781400873173`.
 - C. D. Aliprantis and K. C. Border, *Infinite Dimensional Analysis*, Springer-Verlag (2006),
   DOI: `10.1007/3-540-29587-9`.
+* Evangelia Dragazi, Shuaiqiang Liu, Antonis Papapantoleon, *Improved model-free bounds for
+  multi-asset options using option-implied information and deep learning*, arXiv:2404.02343
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,7 +155,7 @@ theorem isVectorSublattice_boundedContinuousSubmodule (X : Type*) [TopologicalSp
 def boundedContinuousEquiv (X : Type*) [TopologicalSpace X] :
     (X →ᵇ ℝ) ≃ₗ[ℝ] boundedContinuousSubmodule X where
   toFun f := ⟨f, f.continuous, f.bounded⟩
-  invFun f := ⟨⟨f.1, f.2.1⟩, f.2.2⟩
+  invFun f := ⟨⟨f.val, f.property.1⟩, f.property.2⟩
   left_inv f := by ext; rfl
   right_inv f := by ext; rfl
   map_add' f g := by ext; rfl
@@ -163,7 +166,7 @@ theorem boundedContinuousEquiv_apply (X : Type*) [TopologicalSpace X] (f : X →
 
 theorem boundedContinuousEquiv_symm_apply (X : Type*) [TopologicalSpace X]
     (f : boundedContinuousSubmodule X) :
-    (boundedContinuousEquiv X).symm f = ⟨⟨f.1, f.2.1⟩, f.2.2⟩ := by rfl
+    (boundedContinuousEquiv X).symm f = ⟨⟨f.val, f.property.1⟩, f.property.2⟩ := by rfl
 
 @[simp]
 theorem coe_boundedContinuousEquiv (X : Type*) [TopologicalSpace X] (f : X →ᵇ ℝ) :
@@ -179,7 +182,7 @@ theorem latticeGeneratedMeasurableSpace_boundedContinuousSubmodule (X : Type*)
     [PseudoMetricSpace X] :
     latticeGeneratedMeasurableSpace (boundedContinuousSubmodule X) = borel X := by
   refine le_antisymm (latticeGeneratedMeasurableSpace_le_iff.mpr fun f ↦ ?_) ?_
-  · exact (BorelSpace.measurable_eq (α := ℝ)).symm ▸ f.2.1.borel_measurable
+  · exact (BorelSpace.measurable_eq (α := ℝ)).symm ▸ f.property.1.borel_measurable
   · rw [borel_eq_generateFrom_isClosed]
     refine MeasurableSpace.generateFrom_le fun F (hF : IsClosed F) ↦ ?_
     rcases F.eq_empty_or_nonempty with rfl | hF_ne
@@ -369,7 +372,7 @@ section BartlCheriditoKupperTangpiDuality
 
 private noncomputable def dirDeriv {X : Type*} [TopologicalSpace X] (Ψ : (X →ᵇ ℝ) → ℝ)
     (f₀ h : X →ᵇ ℝ) : ℝ :=
-  sInf (Set.range fun t : {t : ℝ // 0 < t} ↦ (Ψ (f₀ + t.1 • h) - Ψ f₀) / t.1)
+  sInf (Set.range fun t : {t : ℝ // 0 < t} ↦ (Ψ (f₀ + t.val • h) - Ψ f₀) / t.val)
 
 private lemma convexOn_line {X : Type*} [TopologicalSpace X] {Ψ : (X →ᵇ ℝ) → ℝ}
     (hconv : ConvexOn ℝ Set.univ Ψ) (f₀ h : X →ᵇ ℝ) :
@@ -387,7 +390,7 @@ private lemma convexOn_line {X : Type*} [TopologicalSpace X] {Ψ : (X →ᵇ ℝ
 
 private lemma dirDeriv_bddBelow {X : Type*} [TopologicalSpace X] {Ψ : (X →ᵇ ℝ) → ℝ}
     (hconv : ConvexOn ℝ Set.univ Ψ) (f₀ h : X →ᵇ ℝ) :
-    BddBelow (Set.range fun t : {t : ℝ // 0 < t} ↦ (Ψ (f₀ + t.1 • h) - Ψ f₀) / t.1) := by
+    BddBelow (Set.range fun t : {t : ℝ // 0 < t} ↦ (Ψ (f₀ + t.val • h) - Ψ f₀) / t.val) := by
   refine ⟨Ψ f₀ - Ψ (f₀ - h), ?_⟩
   rintro _ ⟨⟨t, ht⟩, rfl⟩
   have hslope := (convexOn_line hconv f₀ h).slope_mono_adjacent
@@ -403,14 +406,14 @@ private lemma dirDeriv_le_sub {X : Type*} [TopologicalSpace X] {Ψ : (X →ᵇ �
     (hconv : ConvexOn ℝ Set.univ Ψ) (f₀ h : X →ᵇ ℝ) :
     dirDeriv Ψ f₀ h ≤ Ψ (f₀ + h) - Ψ f₀ := by
   have hmem : Ψ (f₀ + h) - Ψ f₀ ∈
-      Set.range fun t : {t : ℝ // 0 < t} ↦ (Ψ (f₀ + t.1 • h) - Ψ f₀) / t.1 :=
+      Set.range fun t : {t : ℝ // 0 < t} ↦ (Ψ (f₀ + t.val • h) - Ψ f₀) / t.val :=
     ⟨⟨1, zero_lt_one⟩, by simp⟩
   exact csInf_le (dirDeriv_bddBelow hconv f₀ h) hmem
 
 private lemma dirDeriv_zero {X : Type*} [TopologicalSpace X] (Ψ : (X →ᵇ ℝ) → ℝ)
     (f₀ : X →ᵇ ℝ) : dirDeriv Ψ f₀ 0 = 0 := by
   have hrange : (Set.range fun t : {t : ℝ // 0 < t} ↦
-      (Ψ (f₀ + t.1 • (0 : X →ᵇ ℝ)) - Ψ f₀) / t.1) = {0} := by
+      (Ψ (f₀ + t.val • (0 : X →ᵇ ℝ)) - Ψ f₀) / t.val) = {0} := by
     ext y
     simp only [smul_zero, add_zero, sub_self, zero_div, mem_range, mem_singleton_iff]
     exact ⟨fun ⟨_, hy⟩ ↦ hy.symm, fun hy ↦ ⟨⟨1, zero_lt_one⟩, hy.symm⟩⟩

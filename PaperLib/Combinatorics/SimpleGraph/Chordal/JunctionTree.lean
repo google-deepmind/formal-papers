@@ -42,6 +42,12 @@ separators, and the Buneman–Gavril–Blair–Peyton characterization of finite
   `SimpleGraph.IsJunctionTree.inter_nonempty_of_connected_of_adj`,
   `SimpleGraph.IsJunctionTree.subsingleton_inter_of_hasSingletonSeparators`,
   `SimpleGraph.IsJunctionTree.hasSingletonSeparators_iff_cliqueOverlapDefect_eq_zero`
+
+## References
+
+* Matthieu Latapy, Thi Ha Duong Phan, Christophe Crespelle, Thanh Qui Nguyen, *Termination of
+  Multipartite Graph Series Arising from Complex Network Modelling*, arXiv:2103.04447 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -451,7 +457,8 @@ theorem IsTreeDecomposition.isChordal_of_forall_isClique (hTD : G.IsTreeDecompos
     · rw [hc.getVert_injOn' (by simp; omega) (by simp; omega) hrk] at hr1
       by_cases hlast : k + 1 = c.length
       · rw [hlast, c.getVert_length] at hr1
-        have := hc.getVert_injOn' (by simp) (by simp; omega) (c.getVert_zero.trans hr1); omega
+        have := hc.getVert_injOn' (by simp; omega) (by simp; omega) (c.getVert_zero.trans hr1)
+        omega
       · have := hc.getVert_injOn' (by simp; omega) (by simp; omega) hr1; omega
 
 /-- Every simple graph admitting a junction tree is chordal. -/
@@ -461,19 +468,19 @@ theorem IsJunctionTree.isChordal (h : G.IsJunctionTree T bag) : G.IsChordal :=
 /-- Any junction tree of a finite graph `G` reindexes onto `G.maximalCliquesFinset`. -/
 theorem IsJunctionTree.exists_on_maximalCliques [Fintype V] (h : G.IsJunctionTree T bag) :
     ∃ T' : SimpleGraph {C : Finset V // C ∈ G.maximalCliquesFinset},
-      G.IsJunctionTree T' (fun C ↦ (C.1 : Set V)) := by
+      G.IsJunctionTree T' (fun C ↦ (C.val : Set V)) := by
   let toMax : I → {C : Finset V // C ∈ G.maximalCliquesFinset} := fun i ↦
     ⟨(Set.toFinite (bag i)).toFinset, mem_maximalCliquesFinset_iff.mpr
       ((Set.Finite.coe_toFinset _).symm ▸ h.bag_maximal_isClique i)⟩
   have hbij : Function.Bijective toMax :=
     ⟨fun i j hij ↦ h.bag_injective <| by
-        simpa [toMax] using congrArg (fun x ↦ (x.1 : Set V)) hij,
+        simpa [toMax] using congrArg (fun x ↦ (x.val : Set V)) hij,
       fun ⟨_, hC⟩ ↦ by
         obtain ⟨i, hi⟩ := h.exists_bag_eq_of_maximal_isClique (mem_maximalCliquesFinset_iff.mp hC)
         exact ⟨i, Subtype.ext (Finset.coe_injective ((Set.Finite.coe_toFinset _).trans hi))⟩⟩
   let e : {C : Finset V // C ∈ G.maximalCliquesFinset} ≃ I := (Equiv.ofBijective toMax hbij).symm
-  have hbag_eq : bag ∘ e = fun C ↦ (C.1 : Set V) := funext fun C ↦ by
-    have hval : (toMax (e C)).1 = C.1 :=
+  have hbag_eq : bag ∘ e = fun C ↦ (C.val : Set V) := funext fun C ↦ by
+    have hval : (toMax (e C)).val = C.val :=
       congrArg Subtype.val ((Equiv.ofBijective toMax hbij).apply_symm_apply C)
     exact (Set.Finite.coe_toFinset (Set.toFinite (bag (e C)))).symm.trans
       (congrArg ((↑) : Finset V → Set V) hval)
@@ -502,7 +509,7 @@ private lemma isTree_attachLeafTree {J : Type*} {T : SimpleGraph J} (hT : T.IsTr
     · have hsub : ∀ z ∈ c.support, z ∈ ({z : Option J | z.isSome} : Set _) := fun
         | none, hz => (hnone hz).elim | some _, _ => rfl
       let f : (attachLeafTree T t₀).induce {z | z.isSome} →g T :=
-        { toFun := fun z ↦ z.1.get z.2
+        { toFun := fun z ↦ z.val.get z.property
           map_rel' := fun {z₁ z₂} h ↦ by
             rcases z₁ with ⟨_ | _, h₁⟩ <;> rcases z₂ with ⟨_ | _, h₂⟩ <;>
               cases h₁ <;> cases h₂; exact h }
@@ -526,18 +533,18 @@ private lemma maximal_simplicial_closedNeighborhood {W : Type*} {H : SimpleGraph
 private lemma maximal_induce_compl_iff {W : Type*} {H : SimpleGraph W} {v : W}
     (hv : H.IsSimplicial v) {K' : Set ({v}ᶜ : Set W)}
     (hK' : Maximal (H.induce {v}ᶜ).IsClique K') :
-    Maximal H.IsClique (Subtype.val '' K') ↔ K' ≠ {u : ({v}ᶜ : Set W) | H.Adj v u.1} := by
-  let N' : Set ({v}ᶜ : Set W) := {u : ({v}ᶜ : Set W) | H.Adj v u.1}
+    Maximal H.IsClique (Subtype.val '' K') ↔ K' ≠ {u : ({v}ᶜ : Set W) | H.Adj v u.val} := by
+  let N' : Set ({v}ᶜ : Set W) := {u : ({v}ᶜ : Set W) | H.Adj v u.val}
   have hN'cl : (H.induce {v}ᶜ).IsClique N' := fun _ ha _ hb hne ↦
     hv ha hb (Subtype.coe_ne_coe.mpr hne)
   refine ⟨fun hMax hEq ↦ ?_, fun hne ↦ ⟨isClique_induce_iff.mp hK'.prop, fun T hT hKT ↦ ?_⟩⟩
   · subst hEq
     rcases hMax.le_of_ge (maximal_simplicial_closedNeighborhood hv).1.prop
       (fun _ ⟨_, hu, h⟩ ↦ h ▸ Set.mem_insert_of_mem _ hu) (Set.mem_insert _ _) with ⟨u, -, huv⟩
-    exact u.2 (Set.mem_singleton_iff.mpr huv)
+    exact u.property (Set.mem_singleton_iff.mpr huv)
   · by_cases hvT : v ∈ T
     · have hKsubN' : K' ⊆ N' := fun u hu ↦
-        hT hvT (hKT ⟨u, hu, rfl⟩) (Ne.symm (Set.mem_compl_singleton_iff.mp u.2))
+        hT hvT (hKT ⟨u, hu, rfl⟩) (Ne.symm (Set.mem_compl_singleton_iff.mp u.property))
       exact (hne (Set.Subset.antisymm hKsubN' (hK'.le_of_ge hN'cl hKsubN'))).elim
     · let T' : Set ({v}ᶜ : Set W) := Subtype.val ⁻¹' T
       have hT'sub : T' ⊆ K' := hK'.le_of_ge
@@ -549,16 +556,16 @@ private lemma isJunctionTree_of_simplicial_lift {W J K : Type*} {H : SimpleGraph
     (hJT' : (H.induce {v}ᶜ).IsJunctionTree T' bag') {T : SimpleGraph K} (hT : T.IsTree)
     {bag : K → Set W} {k₀ : K} (hbag₀ : bag k₀ = insert v (H.neighborSet v))
     (hother : ∀ k ≠ k₀, ∃ i : J, bag k = Subtype.val '' bag' i ∧
-      bag' i ≠ {u : ({v}ᶜ : Set W) | H.Adj v u.1})
-    (hcover : ∀ i : J, bag' i ≠ {u : ({v}ᶜ : Set W) | H.Adj v u.1} →
+      bag' i ≠ {u : ({v}ᶜ : Set W) | H.Adj v u.val})
+    (hcover : ∀ i : J, bag' i ≠ {u : ({v}ᶜ : Set W) | H.Adj v u.val} →
       ∃ k ≠ k₀, bag k = Subtype.val '' bag' i)
     (hinj : ∀ ⦃k₁ k₂ : K⦄, k₁ ≠ k₀ → k₂ ≠ k₀ → bag k₁ = bag k₂ → k₁ = k₂)
     (hfib : ∀ x : W, x ≠ v → (T.induce {k : K | x ∈ bag k}).Preconnected) :
     H.IsJunctionTree T bag := by
-  let N' : Set ({v}ᶜ : Set W) := {u : ({v}ᶜ : Set W) | H.Adj v u.1}
+  let N' : Set ({v}ᶜ : Set W) := {u : ({v}ᶜ : Set W) | H.Adj v u.val}
   have hNmax := maximal_simplicial_closedNeighborhood hv
   have hnot_v {k : K} (hk : k ≠ k₀) : v ∉ bag k := by
-    obtain ⟨i, hi, -⟩ := hother k hk; rw [hi]; rintro ⟨u, -, huv⟩; exact u.2 huv
+    obtain ⟨i, hi, -⟩ := hother k hk; rw [hi]; rintro ⟨u, -, huv⟩; exact u.property huv
   have lift_bag (i : J) : ∃ k : K, Subtype.val '' bag' i ⊆ bag k := by
     by_cases hEq : bag' i = N'
     · refine ⟨k₀, ?_⟩; rw [hbag₀, hEq]; rintro _ ⟨u, hu, rfl⟩; exact Set.mem_insert_of_mem _ hu
@@ -625,7 +632,7 @@ private lemma exists_isJunctionTree_aux :
         Fintype.card_lt_of_injective_of_notMem (b := v) (Subtype.val : ({v}ᶜ : Set W) → W)
           Subtype.coe_injective (by simp)
       obtain ⟨m, T', bag', hJT'⟩ := ih _ hcardU (H.induce {v}ᶜ) rfl (hH.induce {v}ᶜ)
-      let N' : Set ({v}ᶜ : Set W) := {u | H.Adj v u.1}
+      let N' : Set ({v}ᶜ : Set W) := {u | H.Adj v u.val}
       have hN'cl : (H.induce {v}ᶜ).IsClique N' := fun _ ha _ hb hne ↦
         hv ha hb (Subtype.coe_ne_coe.mpr hne)
       obtain ⟨C₀, hC₀mem, hN'subC₀⟩ := (H.induce {v}ᶜ).exists_mem_maximalCliquesFinset_of_isClique
@@ -673,7 +680,7 @@ private lemma exists_isJunctionTree_aux :
                 (T.induce {o | x ∈ bag o}).Reachable ⟨some i₁, hx₁⟩ ⟨some i₂, hx₂⟩ := by
               obtain ⟨p⟩ := hJT'.isTreeDecomposition.preconnected_fiber ⟨x, hxv⟩
                 ⟨i₁, (hmem i₁).mp hx₁⟩ ⟨i₂, (hmem i₂).mp hx₂⟩
-              exact ⟨p.map (⟨fun z ↦ ⟨some z.1, (hmem z.1).mpr z.2⟩, id⟩ :
+              exact ⟨p.map (⟨fun z ↦ ⟨some z.val, (hmem z.val).mpr z.property⟩, id⟩ :
                 T'.induce _ →g T.induce {o | x ∈ bag o})⟩
             by_cases hadj_vx : H.Adj v x
             · have hi₀_mem : x ∈ bag (some i₀) := (hmem i₀).mpr (hN'sub hadj_vx)
@@ -693,7 +700,7 @@ private lemma exists_isJunctionTree_aux :
 chordal graph admits a junction tree indexed by `{C : Finset V // C ∈ G.maximalCliquesFinset}`. -/
 theorem IsChordal.exists_isJunctionTree_on_maximalCliques [Fintype V] (hG : G.IsChordal) :
     ∃ T : SimpleGraph {C : Finset V // C ∈ G.maximalCliquesFinset},
-      G.IsJunctionTree T (fun C ↦ (C.1 : Set V)) := by
+      G.IsJunctionTree T (fun C ↦ (C.val : Set V)) := by
   obtain ⟨_, _, _, hJT⟩ := exists_isJunctionTree_aux (Fintype.card V) G rfl hG
   exact hJT.exists_on_maximalCliques
 
@@ -708,7 +715,7 @@ graph `G` is chordal iff it admits a junction tree indexed by its maximal clique
 theorem isChordal_iff_exists_isJunctionTree_on_maximalCliques [Fintype V] :
     G.IsChordal ↔
       ∃ T : SimpleGraph {C : Finset V // C ∈ G.maximalCliquesFinset},
-        G.IsJunctionTree T (fun C ↦ (C.1 : Set V)) :=
+        G.IsJunctionTree T (fun C ↦ (C.val : Set V)) :=
   ⟨IsChordal.exists_isJunctionTree_on_maximalCliques, fun ⟨_, hJT⟩ ↦ hJT.isChordal⟩
 
 /-- **Buneman–Gavril–Blair–Peyton Characterization**: a finite simple graph `G` is chordal if and
@@ -795,10 +802,10 @@ private lemma mem_inter_of_mem_sector_of_notMem_sector (hTD : G.IsTreeDecomposit
     z ∈ bag i ∩ bag j := by
   obtain ⟨p⟩ := hTD.preconnected_fiber z ⟨a, hza⟩ ⟨b, hzb⟩
   obtain ⟨x, y, hxy, hxS, hyS⟩ :=
-    exists_adj_mem_notMem_of_walk (S := {t : {t : I | z ∈ bag t} | t.1 ∈ hTD.isTree.sector i j})
+    exists_adj_mem_notMem_of_walk (S := {t : {t : I | z ∈ bag t} | t.val ∈ hTD.isTree.sector i j})
       p ha hb
   obtain ⟨hxj, hyi⟩ := eq_of_adj_sector_notMem hTD.isTree hij hxy hxS hyS
-  exact ⟨hyi ▸ y.2, hxj ▸ x.2⟩
+  exact ⟨hyi ▸ y.property, hxj ▸ x.property⟩
 
 /-- In a junction tree of a connected graph, every edge separator `bag i ∩ bag j` is nonempty. -/
 theorem IsJunctionTree.inter_nonempty_of_connected_of_adj (hconn : G.Connected)
@@ -892,7 +899,7 @@ theorem exists_isJunctionTree_hasSingletonSeparators_pathGraph_three :
     rw [Fintype.card_coe, maximalCliquesFinset_pathGraph_three]; decide
   let e : Fin 2 ≃ {C : Finset (Fin 3) // C ∈ (pathGraph 3).maximalCliquesFinset} :=
     (Fintype.equivFinOfCardEq hcard).symm
-  have hJT : (pathGraph 3).IsJunctionTree (T'.comap e) (fun i ↦ ((e i).1 : Set (Fin 3))) :=
+  have hJT : (pathGraph 3).IsJunctionTree (T'.comap e) (fun i ↦ ((e i).val : Set (Fin 3))) :=
     hJT'.comap_treeIso { toEquiv := e, map_rel_iff' := Iff.rfl }
   have h01 : (pathGraph 3).Adj 0 1 := by simp [pathGraph_adj]
   have h12 : (pathGraph 3).Adj 1 2 := by simp [pathGraph_adj]
@@ -901,7 +908,7 @@ theorem exists_isJunctionTree_hasSingletonSeparators_pathGraph_three :
     exacts [.refl _, h01.reachable, h01.reachable.trans h12.reachable, h01.symm.reachable, .refl _,
       h12.reachable, h12.symm.reachable.trans h01.symm.reachable, h12.symm.reachable, .refl _],
     ⟨0⟩⟩
-  exact ⟨T'.comap e, fun i ↦ ((e i).1 : Set (Fin 3)), hJT,
+  exact ⟨T'.comap e, fun i ↦ ((e i).val : Set (Fin 3)), hJT,
     hJT.hasSingletonSeparators_of_connected_of_cliqueOverlapDefect_eq_zero hconn
       cliqueOverlapDefect_pathGraph_three⟩
 

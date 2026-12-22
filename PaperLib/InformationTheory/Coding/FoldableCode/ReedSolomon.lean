@@ -5,15 +5,14 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import CslibFrontier.Crypto.Protocols.FRI.Folding
 public import Mathlib.Algebra.Polynomial.Expand
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import PaperLib.InformationTheory.Coding.BaseFoldIOP
 
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum.Prime
 
 /-!
@@ -21,13 +20,13 @@ import Mathlib.Tactic.NormNum.Prime
 
 Let `ω` be a primitive `(c * 2 ^ μ)`-th root of unity and `g ≠ 0` an offset in a field `F`. For
 `i ≤ μ`, the level-`i` evaluation domain is the multiplicative coset
-`D_i = {g ^ (2 ^ (μ - i)) * (ω ^ (2 ^ (μ - i))) ^ j | j < c * 2 ^ i}` (the FRI coset
-`Cslib.Crypto.Protocols.FRI.cosetPoint` of size `c * 2 ^ i`), so that squaring maps the first
+`D_i = {g ^ (2 ^ (μ - i)) * (ω ^ (2 ^ (μ - i))) ^ j | j < c * 2 ^ i}` (a smooth multiplicative
+coset of size `c * 2 ^ i`), so that squaring maps the first
 half of `D_{i + 1}` onto `D_i` and the second half of `D_{i + 1}` is the negation of the first.
 Taking the first half of `D_{i + 1}` as the level-`i` diagonal produces a foldable code
-(`PaperLib.Coding.FoldableCode`) whose level-`i` code is exactly the Reed–Solomon code
-`Cslib.Code.reedSolomon D_i (2 ^ i)` of dimension `2 ^ i` and block length `c * 2 ^ i`; messages
-are encoded in the bit-reversed monomial basis through the recursion
+(`PaperLib.Coding.FoldableCode`) whose level-`i` code is the Reed–Solomon code
+`PaperLib.Coding.reedSolomon D_i (2 ^ i)` of dimension `2 ^ i` and block length `c * 2 ^ i`;
+messages are encoded in the bit-reversed monomial basis through the recursion
 `P_{i + 1}(m_L ‖ m_R)(X) = P_i(m_L)(X ^ 2) + X * P_i(m_R)(X ^ 2)`.
 
 Consequently the BaseFold soundness theorems of `PaperLib.InformationTheory.Coding.BaseFoldIOP`
@@ -54,7 +53,7 @@ relative distance for `c ≥ 4`.
 * `PaperLib.Coding.encode_reedSolomonFoldableCode`: the level-`i` encoder evaluates
   `foldMsgPoly i m` on `D_i`.
 * `PaperLib.Coding.codeSubmodule_reedSolomonFoldableCode`: the level-`i` code equals
-  `Cslib.Code.reedSolomon (rsFoldDomain g ω c μ i) (2 ^ i)`.
+  `PaperLib.Coding.reedSolomon (rsFoldDomain g ω c μ i) (2 ^ i)`.
 * `PaperLib.Coding.le_hammingNorm_encode_reedSolomonFoldableCode`,
   `PaperLib.Coding.relDist_reedSolomonFoldableCode`,
   `PaperLib.Coding.three_fourths_reedSolomonFoldableCode`: weight and relative-distance bounds in
@@ -62,7 +61,7 @@ relative distance for `c ≥ 4`.
   `PaperLib.Coding.baseFold_soundness_three_fourths`.
 * `PaperLib.Coding.baseFold_soundness_reedSolomon`,
   `PaperLib.Coding.baseFold_soundness_reedSolomon_three_fourths`: BaseFold soundness for
-  Reed–Solomon codes, with the far-from-code hypothesis stated for `Cslib.Code.reedSolomon`.
+  Reed–Solomon codes, with the far-from-code hypothesis stated for `PaperLib.Coding.reedSolomon`.
 
 ## Non-vacuity
 
@@ -91,11 +90,55 @@ noncomputable section
 
 open Polynomial
 open scoped BigOperators ENNReal
-open Cslib.Probability
 
 namespace PaperLib.Coding
 
 universe u
+
+/-- Evaluation Reed–Solomon linear code on domain `α : ι → F` of degree bound `k`. -/
+def reedSolomon {F ι : Type*} [Field F] (α : ι → F) (k : ℕ) : Submodule F (ι → F) where
+  carrier := {w | ∃ p : F[X], p.degree < k ∧ (fun j ↦ p.eval (α j)) = w}
+  zero_mem' := ⟨0, by simp, by funext j; simp⟩
+  add_mem' := by
+    rintro _ _ ⟨p, hp, rfl⟩ ⟨q, hq, rfl⟩
+    exact ⟨p + q, (Polynomial.degree_add_le p q).trans_lt (max_lt hp hq), by funext j; simp⟩
+  smul_mem' := by
+    rintro c _ ⟨p, hp, rfl⟩
+    exact ⟨c • p, (Polynomial.degree_smul_le c p).trans_lt hp, by funext j; simp⟩
+
+private lemma mem_reedSolomon {F ι : Type*} [Field F] {α : ι → F} {k : ℕ} {w : ι → F} :
+    w ∈ reedSolomon α k ↔ ∃ p : F[X], p.degree < k ∧ (fun j ↦ p.eval (α j)) = w := Iff.rfl
+
+private lemma le_hammingNorm_of_mem_reedSolomon {F ι : Type*} [Field F] [Fintype ι]
+    [DecidableEq F] {α : ι → F} {k : ℕ} {w : ι → F}
+    (hinj : Function.Injective α) (hw : w ∈ reedSolomon α k) (hne : w ≠ 0) :
+    Fintype.card ι - k + 1 ≤ hammingNorm w := by
+  classical
+  rcases mem_reedSolomon.mp hw with ⟨p, hp, rfl⟩
+  have hp0 : p ≠ 0 := by
+    intro h0; subst h0; exact hne (by funext j; simp)
+  have hdeg : p.natDegree < k := by
+    rwa [Polynomial.degree_eq_natDegree hp0, Nat.cast_lt] at hp
+  let Z : Finset ι := Finset.univ.filter fun j ↦ p.eval (α j) = 0
+  have hZ_sub : Z.image α ⊆ p.roots.toFinset := by
+    intro x hx
+    rcases Finset.mem_image.mp hx with ⟨j, hj, rfl⟩
+    rw [Multiset.mem_toFinset, Polynomial.mem_roots hp0]
+    exact (Finset.mem_filter.mp hj).2
+  have hZ_le : Z.card ≤ p.natDegree := by
+    calc Z.card = (Z.image α).card := (Finset.card_image_of_injective Z hinj).symm
+      _ ≤ p.roots.toFinset.card := Finset.card_le_card hZ_sub
+      _ ≤ p.roots.card := Multiset.toFinset_card_le _
+      _ ≤ p.natDegree := Polynomial.card_roots' p
+  have hsum : hammingNorm (fun j ↦ p.eval (α j)) + Z.card = Fintype.card ι := by
+    rw [hammingNorm, ← Finset.card_union_of_disjoint]
+    · convert Finset.card_univ
+      ext j; by_cases hj : p.eval (α j) = 0 <;> simp [Z, hj]
+    · rw [Finset.disjoint_left]
+      intro j hj1 hj2
+      exact (Finset.mem_filter.mp hj1).2 (Finset.mem_filter.mp hj2).2
+  have hpos : 0 < hammingNorm (fun j ↦ p.eval (α j)) := hammingNorm_pos_iff.mpr hne
+  omega
 
 /-! ### 1. Smooth evaluation domains and folding multipliers -/
 
@@ -104,10 +147,9 @@ section Domain
 variable {F : Type u} [Field F]
 
 /-- Level-`i` evaluation domain `j ↦ g ^ (2 ^ (μ - i)) * (ω ^ (2 ^ (μ - i))) ^ j` of size
-`c * 2 ^ i`, i.e. the FRI coset `Cslib.Crypto.Protocols.FRI.cosetPoint` with offset
-`g ^ (2 ^ (μ - i))` and generator `ω ^ (2 ^ (μ - i))`. -/
+`c * 2 ^ i`. -/
 def rsFoldDomain (g ω : F) (c μ i : ℕ) : Fin (c * 2 ^ i) → F :=
-  Cslib.Crypto.Protocols.FRI.cosetPoint (g ^ 2 ^ (μ - i)) (ω ^ 2 ^ (μ - i)) (c * 2 ^ i)
+  fun j ↦ g ^ 2 ^ (μ - i) * (ω ^ 2 ^ (μ - i)) ^ (j : ℕ)
 
 /-- Coordinate formula for `rsFoldDomain`. -/
 theorem rsFoldDomain_apply (g ω : F) (c μ i : ℕ) (j : Fin (c * 2 ^ i)) :
@@ -115,41 +157,29 @@ theorem rsFoldDomain_apply (g ω : F) (c μ i : ℕ) (j : Fin (c * 2 ^ i)) :
 
 /-- Level-`i` folding multipliers: the first `c * 2 ^ i` points of the level-`(i + 1)` domain. -/
 def rsFoldDiag (g ω : F) (c μ i : ℕ) : Fin (c * 2 ^ i) → F :=
-  Cslib.Crypto.Protocols.FRI.cosetPoint (g ^ 2 ^ (μ - (i + 1))) (ω ^ 2 ^ (μ - (i + 1)))
-    (c * 2 ^ i)
+  fun j ↦ g ^ 2 ^ (μ - (i + 1)) * (ω ^ 2 ^ (μ - (i + 1))) ^ (j : ℕ)
 
 /-- Coordinate formula for `rsFoldDiag`. -/
 theorem rsFoldDiag_apply (g ω : F) (c μ i : ℕ) (j : Fin (c * 2 ^ i)) :
     rsFoldDiag g ω c μ i j = g ^ 2 ^ (μ - (i + 1)) * (ω ^ 2 ^ (μ - (i + 1))) ^ (j : ℕ) := (rfl)
 
-/-- A primitive `(c * 2 ^ μ)`-th root of unity with `c ≠ 0` is nonzero. -/
-private lemma ne_zero_of_isPrimitiveRoot {c μ : ℕ} [NeZero c] {ω : F}
-    (hω : IsPrimitiveRoot ω (c * 2 ^ μ)) : ω ≠ 0 :=
-  hω.ne_zero (mul_ne_zero (NeZero.ne c) (pow_ne_zero _ two_ne_zero))
-
 /-- For `i ≤ μ`, `ω ^ (2 ^ (μ - i))` is a primitive `(c * 2 ^ i)`-th root of unity. -/
 theorem isPrimitiveRoot_pow_rsFold {c μ i : ℕ} {ω : F} (hω : IsPrimitiveRoot ω (c * 2 ^ μ))
     (hi : i ≤ μ) : IsPrimitiveRoot (ω ^ 2 ^ (μ - i)) (c * 2 ^ i) := by
   have hcalc : c * 2 ^ μ = 2 ^ (μ - i) * (c * 2 ^ i) := by
-    conv_lhs => rw [← Nat.sub_add_cancel hi, pow_add]
-    ring
+    rw [mul_left_comm, ← pow_add, Nat.sub_add_cancel hi]
   have h := hω.pow_of_dvd (pow_ne_zero (μ - i) two_ne_zero) (Dvd.intro _ hcalc.symm)
   rwa [hcalc, Nat.mul_div_cancel_left _ (by positivity)] at h
 
 /-- For `i ≤ μ` and `g ≠ 0`, the level-`i` domain consists of `c * 2 ^ i` distinct points. -/
 theorem injective_rsFoldDomain {c μ i : ℕ} {g ω : F} (hg : g ≠ 0)
     (hω : IsPrimitiveRoot ω (c * 2 ^ μ)) (hi : i ≤ μ) :
-    Function.Injective (rsFoldDomain g ω c μ i) :=
-  Cslib.Crypto.Protocols.FRI.cosetPoint_injective (pow_ne_zero _ hg)
-    (isPrimitiveRoot_pow_rsFold hω hi)
-
-/-- A primitive `(2 * k)`-th root of unity with `0 < k` satisfies `ω ^ k = -1`. -/
-private lemma pow_eq_neg_one_of_isPrimitiveRoot_two_mul {ω : F} {k : ℕ} (hk : 0 < k)
-    (hω : IsPrimitiveRoot ω (2 * k)) : ω ^ k = -1 := by
-  have h1 : ω ^ k * ω ^ k = 1 := by rw [← pow_add, ← two_mul, hω.pow_eq_one]
-  rcases mul_self_eq_one_iff.mp h1 with h | h
-  · exact absurd h (hω.pow_ne_one_of_pos_of_lt hk.ne' (by omega))
-  · exact h
+    Function.Injective (rsFoldDomain g ω c μ i) := by
+  intro j₁ j₂ hEq
+  have hpow := mul_left_cancel₀ (pow_ne_zero (2 ^ (μ - i)) hg) hEq
+  exact Fin.ext ((isPrimitiveRoot_pow_rsFold hω hi).injOn_pow
+    (Finset.mem_coe.mpr (Finset.mem_range.mpr j₁.isLt))
+    (Finset.mem_coe.mpr (Finset.mem_range.mpr j₂.isLt)) hpow)
 
 /-- Squaring a first-half point of the level-`(i + 1)` domain gives the corresponding level-`i`
 point. -/
@@ -164,29 +194,15 @@ private lemma rsFold_sq {g ω : F} {μ i : ℕ} (hi : i + 1 ≤ μ) (k : ℕ) :
 /-- The second half of the level-`(i + 1)` domain is the negation of the first half. -/
 private lemma rsFold_neg {c μ i : ℕ} {ω : F} (hω : IsPrimitiveRoot ω (c * 2 ^ μ)) (hc : 0 < c)
     (hi : i + 1 ≤ μ) : (ω ^ 2 ^ (μ - (i + 1))) ^ (c * 2 ^ i) = -1 := by
-  have hN : c * 2 ^ μ = 2 * (c * 2 ^ (μ - 1)) := by
-    conv_lhs => rw [show μ = μ - 1 + 1 by omega, pow_succ]
-    ring
-  have hexp : 2 ^ (μ - (i + 1)) * (c * 2 ^ i) = c * 2 ^ (μ - 1) := by
-    rw [show μ - 1 = μ - (i + 1) + i by omega, pow_add]
-    ring
-  rw [← pow_mul, hexp]
-  exact pow_eq_neg_one_of_isPrimitiveRoot_two_mul (by positivity) (hN ▸ hω)
+  apply IsPrimitiveRoot.eq_neg_one_of_two_right
+  exact (isPrimitiveRoot_pow_rsFold hω hi).pow (by positivity) (by rw [pow_succ, mul_assoc])
 
 /-- A field containing a primitive `(c * 2 ^ μ)`-th root of unity with `c ≠ 0` and `1 ≤ μ` has
 characteristic different from `2`. -/
 theorem two_ne_zero_of_isPrimitiveRoot_mul_two_pow {c μ : ℕ} [NeZero c] {ω : F}
     (hω : IsPrimitiveRoot ω (c * 2 ^ μ)) (hμ : 1 ≤ μ) : (2 : F) ≠ 0 := by
   intro h2
-  have hN : c * 2 ^ μ = 2 * (c * 2 ^ (μ - 1)) := by
-    conv_lhs => rw [show μ = μ - 1 + 1 by omega, pow_succ]
-    ring
-  have hk : 0 < c * 2 ^ (μ - 1) :=
-    Nat.mul_pos (Nat.pos_of_ne_zero (NeZero.ne c)) (by positivity)
-  have hneg := pow_eq_neg_one_of_isPrimitiveRoot_two_mul hk (hN ▸ hω)
-  refine (hN ▸ hω).pow_ne_one_of_pos_of_lt hk.ne' (by omega) ?_
-  rw [hneg]
-  linear_combination -h2
+  exact hω.neZero'.out (by simp [h2, zero_pow (Nat.ne_of_gt hμ)])
 
 end Domain
 
@@ -321,8 +337,8 @@ def reedSolomonFoldableCode (c μ : ℕ) [NeZero c] {g ω : F} (hg : g ≠ 0)
   diag i := rsFoldDiag g ω c μ i
   diag_ne_zero i j := by
     rw [rsFoldDiag_apply]
-    exact mul_ne_zero (pow_ne_zero _ hg) (pow_ne_zero _ (pow_ne_zero _
-      (ne_zero_of_isPrimitiveRoot hω)))
+    have hω0 := hω.ne_zero (NeZero.ne _)
+    positivity
 
 /-- The multipliers of `reedSolomonFoldableCode`. -/
 @[simp]
@@ -400,9 +416,9 @@ is the Reed–Solomon code of dimension `2 ^ i` on the level-`i` domain. -/
 theorem codeSubmodule_reedSolomonFoldableCode {c μ : ℕ} [NeZero c] {g ω : F} (hg : g ≠ 0)
     (hω : IsPrimitiveRoot ω (c * 2 ^ μ)) (i : ℕ) (hi : i ≤ μ) :
     (reedSolomonFoldableCode c μ hg hω).codeSubmodule i hi =
-      Cslib.Code.reedSolomon (rsFoldDomain g ω c μ i) (2 ^ i) := by
+      reedSolomon (rsFoldDomain g ω c μ i) (2 ^ i) := by
   ext w
-  rw [FoldableCode.mem_codeSubmodule_iff, Cslib.Code.mem_reedSolomon]
+  rw [FoldableCode.mem_codeSubmodule_iff, mem_reedSolomon]
   constructor
   · rintro ⟨m, rfl⟩
     exact ⟨foldMsgPoly i m, mem_degreeLT.mp (foldMsgPoly_mem_degreeLT i m),
@@ -421,7 +437,7 @@ theorem le_hammingNorm_encode_reedSolomonFoldableCode [DecidableEq F] {c μ : �
     c * 2 ^ i - 2 ^ i + 1 ≤ hammingNorm ((reedSolomonFoldableCode c μ hg hω).encode i hi m) := by
   classical
   have hmem : (reedSolomonFoldableCode c μ hg hω).encode i hi m ∈
-      Cslib.Code.reedSolomon (rsFoldDomain g ω c μ i) (2 ^ i) := by
+      reedSolomon (rsFoldDomain g ω c μ i) (2 ^ i) := by
     rw [← codeSubmodule_reedSolomonFoldableCode hg hω i hi]
     exact (FoldableCode.mem_codeSubmodule_iff _ i hi _).mpr ⟨m, rfl⟩
   have hinj := injective_rsFoldDomain hg hω hi
@@ -436,7 +452,7 @@ theorem le_hammingNorm_encode_reedSolomonFoldableCode [DecidableEq F] {c μ : �
         have := congrFun h0 j
         rwa [encode_reedSolomonFoldableCode hg hω i hi m] at this
     exact hm ((injective_iff_map_eq_zero _).mp (foldMsgPoly_injective i) m hp0)
-  have h := Cslib.Code.le_hammingNorm_of_mem_reedSolomon hinj hmem hne
+  have h := le_hammingNorm_of_mem_reedSolomon hinj hmem hne
   rwa [Fintype.card_fin] at h
 
 /-- Relative-distance hypothesis of `PaperLib.Coding.baseFold_soundness` for
@@ -492,11 +508,11 @@ public theorem baseFold_soundness_reedSolomon {F : Type u} [Field F] [Fintype F]
     (H : (k : Fin μ) → (Fin k.val → F) → Fin 3 → F)
     (Pi : (k : Fin μ) → (Fin (k.val + 1) → F) → Fin (c * 2 ^ (μ - 1 - k.val)) → F)
     (hfalse : γ < relHammingDistSet πTop
-        (Cslib.Code.reedSolomon (rsFoldDomain g ω c μ μ) (2 ^ μ) : Set _) ∨
+        (reedSolomon (rsFoldDomain g ω c μ μ) (2 ^ μ) : Set _) ∨
       ∃ mStar : Fin (2 ^ μ) → F,
         finRelHammingDist πTop (fun j ↦ (foldMsgPoly μ mStar).eval (rsFoldDomain g ω c μ μ j))
           ≤ γ ∧ mleEval mStar z ≠ v) :
-    (PMF.uniformOfFintype
+    (uniformPMF
       ((Fin μ → F) × ((k : Fin μ) → Fin q →
         Fin (c * 2 ^ (μ - 1 - k.val))))).toOuterMeasure
       {p | baseFoldAccepts (Nat.pos_of_ne_zero (NeZero.ne c)) (reedSolomonFoldableCode c μ hg hω)
@@ -520,11 +536,11 @@ public theorem baseFold_soundness_reedSolomon_three_fourths {F : Type u} [Field 
     (H : (k : Fin μ) → (Fin k.val → F) → Fin 3 → F)
     (Pi : (k : Fin μ) → (Fin (k.val + 1) → F) → Fin (c * 2 ^ (μ - 1 - k.val)) → F)
     (hfalse : (1 : ℝ) / 8 < relHammingDistSet πTop
-        (Cslib.Code.reedSolomon (rsFoldDomain g ω c μ μ) (2 ^ μ) : Set _) ∨
+        (reedSolomon (rsFoldDomain g ω c μ μ) (2 ^ μ) : Set _) ∨
       ∃ mStar : Fin (2 ^ μ) → F,
         finRelHammingDist πTop (fun j ↦ (foldMsgPoly μ mStar).eval (rsFoldDomain g ω c μ μ j))
           ≤ (1 : ℝ) / 8 ∧ mleEval mStar z ≠ v) :
-    (PMF.uniformOfFintype
+    (uniformPMF
       ((Fin μ → F) × ((k : Fin μ) → Fin 64 → Fin (c * 2 ^ (μ - 1 - k.val))))).toOuterMeasure
       {p | baseFoldAccepts (by omega) (reedSolomonFoldableCode c μ hg hω) z v πTop H Pi p.1 p.2
           = true} ≤

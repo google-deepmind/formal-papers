@@ -23,6 +23,11 @@ cocycle `faceMap`, and the Descartes circle theorem.
   `faceMap`: tangent triples and `PSL(2, ℂ)` simple transitivity.
 * `SphericalPacking.descartes_circle_eq`, `descartes_ofBall_eq`,
   `descartes_upperHalfPlane_ofBall_eq`: Descartes circle theorem.
+
+## References
+
+* Kenneth Stephenson, *A discrete Schwarzian derivative via circle packing*, arXiv:2503.06334
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

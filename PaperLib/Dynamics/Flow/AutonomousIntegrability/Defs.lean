@@ -51,6 +51,8 @@ maps on real normed vector spaces and `Fin n → ℝ`.
 - **First integrals & complete integrability**:
   `PaperLib.Dynamics.isFirstIntegralOn_def`, `PaperLib.Dynamics.isFirstIntegralOn_iff`,
   `PaperLib.Dynamics.IsFirstIntegralOn.mono`, `PaperLib.Dynamics.IsFirstIntegralOn.of_le`,
+  `PaperLib.Dynamics.IsFirstIntegralOn.analyticOnNhd`,
+  `PaperLib.Dynamics.IsFirstIntegralOn.not_const`,
   `PaperLib.Dynamics.isLocallyFirstIntegralAt_def`,
   `PaperLib.Dynamics.isLocallyFirstIntegralAt_iff`,
   `PaperLib.Dynamics.IsLocallyFirstIntegralAt.of_le`,
@@ -116,6 +118,8 @@ maps on real normed vector spaces and `Fin n → ℝ`.
   *Trans. Amer. Math. Soc.* (1983), DOI `10.1090/s0002-9947-1983-0704611-x`.
 - S. L. Ziglin, "Branching of solutions and nonexistence of first integrals in Hamiltonian
   mechanics. I", *Funct. Anal. Appl.* (1982), DOI `10.1007/bf01081586`.
+* J. D. García-Saldaña, A. Gasull, S. Rebollo-Perdomo, *A new family of integrable differential
+  systems in arbitrary dimension*, arXiv:2501.17946 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -361,6 +365,20 @@ theorem IsFirstIntegralOn.of_le {k₁ k₂ : ℕ∞ω} {F : E → E} {H : E → 
     (h : IsFirstIntegralOn k₂ F H Ω) (hk₁ : 1 ≤ k₁) (hk : k₁ ≤ k₂) :
     IsFirstIntegralOn k₁ F H Ω :=
   ⟨hk₁, h.contDiffOn.of_le hk, h.isLocallyNonconstantOn, fun _ hx ↦ h.fderiv_eq_zero hx⟩
+
+/-- Every `C^ω` (`k = ⊤`) first integral on an open set `Ω` is real-analytic on neighborhoods of
+`Ω`. -/
+theorem IsFirstIntegralOn.analyticOnNhd {F : E → E} {H : E → ℝ} {Ω : Set E}
+    (h : IsFirstIntegralOn ⊤ F H Ω) (hΩ : IsOpen Ω) : AnalyticOnNhd ℝ H Ω :=
+  fun _ hx ↦ (h.contDiffOn.contDiffAt (hΩ.mem_nhds hx)).analyticAt
+
+/-- Every `C^k` first integral on a nonempty open set `Ω` is globally non-constant on `Ω`. -/
+theorem IsFirstIntegralOn.not_const {k : ℕ∞ω} {F : E → E} {H : E → ℝ} {Ω : Set E}
+    (h : IsFirstIntegralOn k F H Ω) (hΩ : IsOpen Ω) (hΩne : Ω.Nonempty) :
+    ¬ ∃ c : ℝ, ∀ x ∈ Ω, H x = c := by
+  rintro ⟨c, hc⟩
+  obtain ⟨x, hx, y, hy, hxy⟩ := h.isLocallyNonconstantOn Ω Subset.rfl hΩ hΩne
+  exact hxy ((hc x hx).trans (hc y hy).symm)
 
 /-- A function `H : E → ℝ` is a local `C^k` first integral of `F : E → E` at `p` if there exists
 an open neighborhood `Ω` of `p` on which `H` is a `C^k` first integral of `F`. -/

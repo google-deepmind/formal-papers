@@ -54,6 +54,11 @@ bijections `V ≃ V` that either preserve every arc (`D.Iso D`) or reverse every
   `Digraph.subsingleton_extendedAut_iff`
 - `Digraph.exists_extendedAut_notMem_autSubgroup_cycTournamentFinThree`,
   `Digraph.exists_fin_four_subsingleton_extendedAut`
+
+## References
+
+* Štefan Gyürki, *An infinite family of intransitive directed strongly regular graphs with rank
+  6 Weisfeiler--Leman closure*, arXiv:2609.25282 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -259,7 +264,7 @@ theorem mem_autSubgroup_iff {g : ExtendedAut D} :
 @[expose]
 def isoMulEquivAutSubgroup (D : Digraph V) : D.Iso D ≃* autSubgroup D where
   toFun φ := ⟨ofIso φ, fun _ _ ↦ φ.map_rel_iff⟩
-  invFun g := g.1.toIso (mem_autSubgroup_iff.mp g.2)
+  invFun g := g.val.toIso (mem_autSubgroup_iff.mp g.property)
   left_inv _ := RelIso.ext fun _ ↦ rfl
   right_inv _ := Subtype.ext (ExtendedAut.ext (Equiv.ext fun _ ↦ rfl))
   map_mul' _ _ := Subtype.ext (ExtendedAut.ext (Equiv.ext fun _ ↦ rfl))
@@ -272,7 +277,7 @@ theorem coe_isoMulEquivAutSubgroup_apply (φ : D.Iso D) (v : V) :
 /-- Evaluation of `(isoMulEquivAutSubgroup D).symm g` on vertices agrees with `g`. -/
 @[simp]
 theorem isoMulEquivAutSubgroup_symm_apply (g : autSubgroup D) (v : V) :
-    (isoMulEquivAutSubgroup D).symm g v = g.1 v := rfl
+    (isoMulEquivAutSubgroup D).symm g v = g.val v := rfl
 
 /-- Every extended automorphism outside `autSubgroup D` reverses every directed arc of `D`. -/
 theorem map_adj_iff_rev_of_notMem {g : ExtendedAut D} (hg : g ∉ autSubgroup D) (x y : V) :

@@ -36,6 +36,12 @@ tail concentration, and concrete Rademacher sharpness and non-centered counterex
   `ProbabilityTheory.measureReal_norm_ge_le_of_hasSubgaussianVectorMGF`.
 * `ProbabilityTheory.rademacher_orliczSubgaussianMGF_witness`,
   `ProbabilityTheory.exists_nontrivial_not_integral_exp_mul_le_exp_sq_of_memOrliczPsi_two`.
+
+## References
+
+* Mohammad Hossein Amani, Simone Bombari, Marco Mondelli, Rattana Pukdee, Stefano Rini, *Sharp
+  asymptotics on the compression of two-layer neural networks*, arXiv:2205.08199 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -209,7 +215,7 @@ private lemma exp_le_add_exp_sq (x : ℝ) : Real.exp x ≤ x + Real.exp (x ^ 2) 
   have hg''_nn : ∀ u : ℝ, 0 ≤ g'' u := fun u ↦ by
     have hexp14 : Real.exp (1 / 4 : ℝ) ≤ 2 := by
       have hpow4 : Real.exp (1 / 4 : ℝ) ^ 4 = Real.exp 1 := by
-        rw [← Real.exp_nat_mul]; norm_num
+        rw [← exp_natCast_mul]; norm_num
       by_contra! hgt
       have hpow_gt : (2 : ℝ) ^ 4 < Real.exp (1 / 4 : ℝ) ^ 4 :=
         pow_lt_pow_left₀ hgt zero_le_two (by decide)
@@ -387,7 +393,7 @@ theorem hasSubgaussianVectorMGF_of_psiOrliczNorm_inner {ι : Type*} [Fintype ι]
     refine ⟨by simp, fun t ↦ ?_⟩
     simp only [mgf, mul_zero, Real.exp_zero, integral_const, probReal_univ, one_smul,
       Real.one_le_exp_iff]
-    exact div_nonneg (mul_nonneg (Subtype.property _) (sq_nonneg _)) zero_le_two
+    exact div_nonneg (mul_nonneg (Nonneg.val_nonneg _) (sq_nonneg _)) zero_le_two
   · have hα_pos : 0 < ‖α‖ := norm_pos_iff.mpr hα
     let u : EuclideanSpace ℝ ι := ‖α‖⁻¹ • α
     have hu_norm : ‖u‖ = 1 := by
@@ -454,17 +460,14 @@ private lemma hasSubgaussianVectorMGF_unit_scale {ι : Type*} [Fintype ι] {μ :
     (hX : HasSubgaussianVectorMGF X 0 (Real.sqrt 2 * σ) μ) :
     HasSubgaussianVectorMGF (fun ω ↦ (Real.sqrt 2 * σ)⁻¹ • X ω) 0 1 μ := by
   have hc : 0 < Real.sqrt 2 * σ := mul_pos (Real.sqrt_pos.mpr zero_lt_two) hσ
-  refine ⟨zero_le_one, fun α ↦ ?_⟩
-  simp only [sub_zero, one_pow, mul_one]
-  have hα := hX.2 ((Real.sqrt 2 * σ)⁻¹ • α)
-  simp only [sub_zero] at hα
-  have hEq : (fun ω ↦ Real.exp (inner ℝ α ((Real.sqrt 2 * σ)⁻¹ • X ω))) =
-      fun ω ↦ Real.exp (inner ℝ ((Real.sqrt 2 * σ)⁻¹ • α) (X ω)) := by
-    ext ω; rw [real_inner_smul_right, real_inner_smul_left]
-  rw [hEq]
-  refine ⟨hα.1, hα.2.trans_eq ?_⟩
-  congr 1; rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hc), mul_pow]
-  field_simp [hc.ne']
+  have h1 : ‖(Real.sqrt 2 * σ)⁻¹‖₊ ^ 2 * NNReal.mk ((Real.sqrt 2 * σ) ^ 2) (sq_nonneg _) =
+      NNReal.mk ((1 : ℝ) ^ 2) (sq_nonneg 1) := by
+    ext
+    simp only [NNReal.coe_mul, NNReal.coe_pow, coe_nnNorm, Real.norm_eq_abs,
+      abs_of_pos (inv_pos.mpr hc), NNReal.coe_mk, one_pow]
+    field_simp [hc.ne']
+  exact ⟨zero_le_one,
+    (h1 ▸ hX.2.const_smul (Real.sqrt 2 * σ)⁻¹).congr (.of_forall fun ω ↦ by simp)⟩
 
 /-- **Jin et al. (2019) Lemma 1 (strict Euclidean norm tail bound)**: for a random vector
 $X : \Omega \to \mathrm{EuclideanSpace}\ \mathbb{R}\ \iota$ ($\dim \ge 1$) satisfying

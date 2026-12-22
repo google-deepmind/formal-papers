@@ -56,6 +56,11 @@ error upper and lower bounds, and explicit `Fin 2` non-vacuity and sharpness wit
   `Matrix.deimDetIndices_scale_invariance_witness_fin_two`,
   `Matrix.curMiddleMatrix_optimality_witness_fin_two`,
   `Matrix.deim_cur_spectral_bound_witness_fin_two`.
+
+## References
+
+* Perfect Y. Gidisu, Michiel E. Hochstenbach, *A Generalized CUR decomposition for matrix
+  pairs*, arXiv:2107.03126 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -105,7 +110,7 @@ theorem deimProj_eq_of_isOrthonormalCols_of_range_eq {U Q E : Matrix n m ℝ}
     IsUnit (Eᵀ * Q) ∧ deimProj U E = deimProj Q E := by
   let R : Matrix m m ℝ := Qᵀ * U
   have hUR : U = Q * R := by
-    refine Matrix.toLin'.injective (LinearMap.ext fun x ↦ ?_)
+    refine Matrix.mulVecLin_injective (LinearMap.ext fun x ↦ ?_)
     have hx : U *ᵥ x ∈ LinearMap.range Q.mulVecLin := by
       rw [← hrange]; exact ⟨x, rfl⟩
     obtain ⟨y, hy⟩ := hx
@@ -114,7 +119,7 @@ theorem deimProj_eq_of_isOrthonormalCols_of_range_eq {U Q E : Matrix n m ℝ}
         _ = Qᵀ *ᵥ (Q *ᵥ y) := (mulVec_mulVec y Qᵀ Q).symm
         _ = Qᵀ *ᵥ (U *ᵥ x) := by rw [mulVecLin_apply] at hy; rw [hy]
         _ = R *ᵥ x := mulVec_mulVec x Qᵀ U
-    simpa only [toLin'_apply, mulVecLin_apply, hy_eq, mulVec_mulVec] using hy.symm
+    simpa only [mulVecLin_apply, hy_eq, mulVec_mulVec] using hy.symm
   have hR_inj : Function.Injective R.mulVec := fun x y hxy ↦ hU <| by
     have hmul : Q *ᵥ (R *ᵥ x) = Q *ᵥ (R *ᵥ y) := congrArg (Q *ᵥ ·) hxy
     rwa [mulVec_mulVec, mulVec_mulVec, ← hUR] at hmul
@@ -728,7 +733,7 @@ private lemma norm_toEuclideanLin_svd_sq_split {m n k : ℕ} {A : Matrix (Fin m)
     ‖A.toEuclideanLin w‖ ^ 2 ≤
       A.singularValue k ^ 2 * ‖w‖ ^ 2 +
         ∑ j : Fin k, A.singularValue j ^ 2 *
-          ⟪WithLp.toLp 2 (fun i ↦ D.V i ⟨j.1, lt_of_lt_of_le j.2 hk⟩), w⟫_ℝ ^ 2 := by
+          ⟪WithLp.toLp 2 (fun i ↦ D.V i ⟨j.val, lt_of_lt_of_le j.isLt hk⟩), w⟫_ℝ ^ 2 := by
   have hU_iso : D.U.IsOrthonormalCols := hD.1.1
   have hV_orth : D.V.IsOrthonormalCols := hD.1.2.1
   have hA_eq : A = D.U * Matrix.diagonal D.s * D.Vᵀ := hD.1.2.2.2
@@ -750,15 +755,15 @@ private lemma norm_toEuclideanLin_svd_sq_split {m n k : ℕ} {A : Matrix (Fin m)
       exact Finset.sum_congr rfl fun _ _ ↦ by ring
     rw [Real.norm_eq_abs, sq_abs, hentry, mul_pow]
   rw [hnorm_U]
-  let S_lt := Finset.univ.filter fun i : Fin (min m n) ↦ i.1 < k
-  let S_ge := Finset.univ.filter fun i : Fin (min m n) ↦ k ≤ i.1
+  let S_lt := Finset.univ.filter fun i : Fin (min m n) ↦ i.val < k
+  let S_ge := Finset.univ.filter fun i : Fin (min m n) ↦ k ≤ i.val
   have hsplit : (∑ i : Fin (min m n),
         D.s i ^ 2 * ⟪WithLp.toLp 2 (fun l ↦ D.V l i), w⟫_ℝ ^ 2) =
       (∑ i ∈ S_ge, D.s i ^ 2 * ⟪WithLp.toLp 2 (fun l ↦ D.V l i), w⟫_ℝ ^ 2) +
         (∑ i ∈ S_lt, D.s i ^ 2 * ⟪WithLp.toLp 2 (fun l ↦ D.V l i), w⟫_ℝ ^ 2) := by
     rw [add_comm]
     exact (Finset.sum_filter_add_sum_filter_not Finset.univ
-      (fun i : Fin (min m n) ↦ i.1 < k) _).symm.trans (by
+      (fun i : Fin (min m n) ↦ i.val < k) _).symm.trans (by
         congr 1; refine Finset.sum_congr ?_ fun _ _ ↦ rfl; ext i; simp [S_ge])
   rw [hsplit]
   have hge : ∑ i ∈ S_ge, D.s i ^ 2 * ⟪WithLp.toLp 2 (fun l ↦ D.V l i), w⟫_ℝ ^ 2 ≤
@@ -767,8 +772,8 @@ private lemma norm_toEuclideanLin_svd_sq_split {m n k : ℕ} {A : Matrix (Fin m)
         D.s i ^ 2 * ⟪WithLp.toLp 2 (fun l ↦ D.V l i), w⟫_ℝ ^ 2 ≤
           A.singularValue k ^ 2 * ⟪WithLp.toLp 2 (fun l ↦ D.V l i), w⟫_ℝ ^ 2 := by
       intro i hi
-      have hik : k ≤ i.1 := (Finset.mem_filter.mp hi).2
-      have hk_lt : k < min m n := lt_of_le_of_lt hik i.2
+      have hik : k ≤ i.val := (Finset.mem_filter.mp hi).2
+      have hk_lt : k < min m n := lt_of_le_of_lt hik i.isLt
       have hs_le : D.s i ≤ A.singularValue k := by
         rw [singularValue_def, ← hD.singularValues_eq ⟨k, hk_lt⟩]
         exact hD.2 (show (⟨k, hk_lt⟩ : Fin (min m n)) ≤ i from hik)
@@ -794,13 +799,13 @@ private lemma norm_toEuclideanLin_svd_sq_split {m n k : ℕ} {A : Matrix (Fin m)
           exact pow_le_pow_left₀ (norm_nonneg _) hVw 2
   have hlt : ∑ i ∈ S_lt, D.s i ^ 2 * ⟪WithLp.toLp 2 (fun l ↦ D.V l i), w⟫_ℝ ^ 2 =
       ∑ j : Fin k, A.singularValue j ^ 2 *
-        ⟪WithLp.toLp 2 (fun l ↦ D.V l ⟨j.1, lt_of_lt_of_le j.2 hk⟩), w⟫_ℝ ^ 2 := by
+        ⟪WithLp.toLp 2 (fun l ↦ D.V l ⟨j.val, lt_of_lt_of_le j.isLt hk⟩), w⟫_ℝ ^ 2 := by
     symm
-    refine Finset.sum_bij (fun j _ ↦ ⟨j.1, lt_of_lt_of_le j.2 hk⟩)
-      (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩)
+    refine Finset.sum_bij (fun j _ ↦ ⟨j.val, lt_of_lt_of_le j.isLt hk⟩)
+      (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩)
       (fun a _ b _ h ↦ Fin.ext (congrArg (Fin.val : Fin (min m n) → ℕ) h))
-      (fun i hi ↦ ⟨⟨i.1, (Finset.mem_filter.mp hi).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
-      (fun j _ ↦ by rw [hD.singularValues_eq ⟨j.1, lt_of_lt_of_le j.2 hk⟩]; rfl)
+      (fun i hi ↦ ⟨⟨i.val, (Finset.mem_filter.mp hi).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+      (fun j _ ↦ by rw [hD.singularValues_eq ⟨j.val, lt_of_lt_of_le j.isLt hk⟩]; rfl)
   rw [hlt]
   exact add_le_add_left hge _
 
@@ -841,19 +846,19 @@ theorem spectralNorm_mul_one_sub_sq_le_add_sin_maxPrincipalAngle {m n k : ℕ}
     pow_le_pow_left₀ (norm_nonneg _) ((norm_toEuclideanLin_le_spectralNorm _ v).trans
       (mul_le_of_le_one_left (norm_nonneg v) hQ.spectralNorm_one_sub_mul_transpose_self_le_one)) 2
   have hsum_le : ∑ j : Fin k, A.singularValue j ^ 2 *
-        ⟪WithLp.toLp 2 (fun i ↦ D.V i ⟨j.1, lt_of_lt_of_le j.2 hk⟩), w⟫_ℝ ^ 2 ≤
+        ⟪WithLp.toLp 2 (fun i ↦ D.V i ⟨j.val, lt_of_lt_of_le j.isLt hk⟩), w⟫_ℝ ^ 2 ≤
       spectralNorm A ^ 2 * Real.sin (𝒵_k.maxPrincipalAngle 𝒬_k) ^ 2 * ‖v‖ ^ 2 := by
     have hterm : ∀ j : Fin k, A.singularValue j ^ 2 *
-          ⟪WithLp.toLp 2 (fun i ↦ D.V i ⟨j.1, lt_of_lt_of_le j.2 hk⟩), w⟫_ℝ ^ 2 ≤
+          ⟪WithLp.toLp 2 (fun i ↦ D.V i ⟨j.val, lt_of_lt_of_le j.isLt hk⟩), w⟫_ℝ ^ 2 ≤
         spectralNorm A ^ 2 *
-          ⟪WithLp.toLp 2 (fun i ↦ D.V i ⟨j.1, lt_of_lt_of_le j.2 hk⟩), w⟫_ℝ ^ 2 := fun j ↦ by
+          ⟪WithLp.toLp 2 (fun i ↦ D.V i ⟨j.val, lt_of_lt_of_le j.isLt hk⟩), w⟫_ℝ ^ 2 := fun j ↦ by
       refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
       rw [← singularValue_zero_eq_spectralNorm]
       exact pow_le_pow_left₀ (A.singularValue_nonneg j) (A.singularValue_antitone (Nat.zero_le _)) 2
     have hVk_sum : ∑ j : Fin k,
-          ⟪WithLp.toLp 2 (fun i ↦ D.V i ⟨j.1, lt_of_lt_of_le j.2 hk⟩), w⟫_ℝ ^ 2 =
+          ⟪WithLp.toLp 2 (fun i ↦ D.V i ⟨j.val, lt_of_lt_of_le j.isLt hk⟩), w⟫_ℝ ^ 2 =
         ‖(V_k * V_kᵀ).toEuclideanLin w‖ ^ 2 := by
-      have h1 : ∀ j : Fin k, (fun i ↦ D.V i ⟨j.1, lt_of_lt_of_le j.2 hk⟩) = fun i ↦ V_k i j :=
+      have h1 : ∀ j : Fin k, (fun i ↦ D.V i ⟨j.val, lt_of_lt_of_le j.isLt hk⟩) = fun i ↦ V_k i j :=
         fun j ↦ funext fun i ↦ (deimPrefixMatrix_apply D.V k hk i j).symm
       simp_rw [h1, sum_sq_col_inner_eq V_k w]
       have hmul : (V_k * V_kᵀ).toEuclideanLin w = V_k.toEuclideanLin (V_kᵀ.toEuclideanLin w) := by
@@ -881,12 +886,12 @@ theorem spectralNorm_mul_one_sub_sq_le_add_sin_maxPrincipalAngle {m n k : ℕ}
         (((𝒵_k.starProjection ∘L 𝒬_kᗮ.starProjection).le_opNorm v).trans
           (mul_le_mul_of_nonneg_right hcomp_norm (norm_nonneg v))) 2
     calc ∑ j : Fin k, A.singularValue j ^ 2 *
-            ⟪WithLp.toLp 2 (fun i ↦ D.V i ⟨j.1, lt_of_lt_of_le j.2 hk⟩), w⟫_ℝ ^ 2
+            ⟪WithLp.toLp 2 (fun i ↦ D.V i ⟨j.val, lt_of_lt_of_le j.isLt hk⟩), w⟫_ℝ ^ 2
         ≤ ∑ j : Fin k, spectralNorm A ^ 2 *
-            ⟪WithLp.toLp 2 (fun i ↦ D.V i ⟨j.1, lt_of_lt_of_le j.2 hk⟩), w⟫_ℝ ^ 2 :=
+            ⟪WithLp.toLp 2 (fun i ↦ D.V i ⟨j.val, lt_of_lt_of_le j.isLt hk⟩), w⟫_ℝ ^ 2 :=
           Finset.sum_le_sum fun j _ ↦ hterm j
       _ = spectralNorm A ^ 2 * ∑ j : Fin k,
-            ⟪WithLp.toLp 2 (fun i ↦ D.V i ⟨j.1, lt_of_lt_of_le j.2 hk⟩), w⟫_ℝ ^ 2 :=
+            ⟪WithLp.toLp 2 (fun i ↦ D.V i ⟨j.val, lt_of_lt_of_le j.isLt hk⟩), w⟫_ℝ ^ 2 :=
           (Finset.mul_sum ..).symm
       _ = spectralNorm A ^ 2 * ‖(V_k * V_kᵀ).toEuclideanLin w‖ ^ 2 := by rw [hVk_sum]
       _ ≤ spectralNorm A ^ 2 * (Real.sin (𝒵_k.maxPrincipalAngle 𝒬_k) ^ 2 * ‖v‖ ^ 2) :=
@@ -905,7 +910,7 @@ theorem spectralNorm_mul_one_sub_sq_le_add_sum_sin_principalAngles {m n k : ℕ}
     (hk : k ≤ min m n) {Q_k : Matrix (Fin n) (Fin k) ℝ} (hQ : Q_k.IsOrthonormalCols) :
     let 𝒬_k := LinearMap.range Q_k.toEuclideanLin
     let z : Fin k → EuclideanSpace ℝ (Fin n) :=
-      fun j ↦ WithLp.toLp 2 (fun i ↦ D.V i ⟨j.1, lt_of_lt_of_le j.2 hk⟩)
+      fun j ↦ WithLp.toLp 2 (fun i ↦ D.V i ⟨j.val, lt_of_lt_of_le j.isLt hk⟩)
     spectralNorm (A * (1 - Q_k * Q_kᵀ)) ^ 2 ≤
       A.singularValue k ^ 2 +
         ∑ j : Fin k, A.singularValue j ^ 2 *
@@ -925,8 +930,8 @@ theorem spectralNorm_mul_one_sub_sq_le_add_sum_sin_principalAngles {m n k : ℕ}
     intro j
     have hz_norm : ‖z j‖ = 1 := by
       refine (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp ?_
-      have hdot := hD.1.dotProduct_col_V ⟨j.1, lt_of_lt_of_le j.2 hk⟩
-        ⟨j.1, lt_of_lt_of_le j.2 hk⟩
+      have hdot := hD.1.dotProduct_col_V ⟨j.val, lt_of_lt_of_le j.isLt hk⟩
+        ⟨j.val, lt_of_lt_of_le j.isLt hk⟩
       simp only [↓reduceIte] at hdot
       rw [EuclideanSpace.norm_sq_eq]
       simp only [z, Real.norm_eq_abs, sq_abs]

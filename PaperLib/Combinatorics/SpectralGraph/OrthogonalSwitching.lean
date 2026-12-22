@@ -33,6 +33,11 @@ Matrix-theoretic and graph-theoretic foundations of orthogonal graph switching o
 5. **GM₄ and sharpness witnesses**: `Matrix.qGM4`, genuine generalized cospectral mate
    `SimpleGraph.gm4MateGraph` (`C₆ ⊔ K₁` → `S(K₁,₃)`), `Matrix.nonRegularOrth`, and
    `Matrix.qReg3x3` sharpness witnesses failing `IsDistinguishing` and `IsSwitchingDistinguishing`.
+
+## References
+
+* Aida Abiad, Nils van de Berg, Robin Simoens, *Counting cospectral graphs obtained via
+  switching*, arXiv:2503.08627 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -412,15 +417,15 @@ theorem IsBinaryVec.one_sub {v : V → ℝ} (hv : IsBinaryVec v) : IsBinaryVec (
 
 /-- Canonical equivalence between `{0, 1}`-valued real vectors on `V` and `V → Bool`. -/
 noncomputable def binaryVecEquivBool : {v : V → ℝ // IsBinaryVec v} ≃ (V → Bool) where
-  toFun v i := @ite Bool (v.1 i = 1) (Classical.propDecidable _) true false
+  toFun v i := @ite Bool (v.val i = 1) (Classical.propDecidable _) true false
   invFun b := ⟨fun i ↦ if b i then 1 else 0, fun i ↦ by cases b i <;> simp⟩
-  left_inv v := Subtype.ext (funext fun i ↦ by rcases v.2 i with h | h <;> simp [h])
+  left_inv v := Subtype.ext (funext fun i ↦ by rcases v.property i with h | h <;> simp [h])
   right_inv b := funext fun i ↦ by cases h : b i <;> simp [h]
 
 @[simp, grind =] lemma binaryVecEquivBool_apply (v : {v : V → ℝ // IsBinaryVec v}) (i : V) :
-    binaryVecEquivBool v i = @ite Bool (v.1 i = 1) (Classical.propDecidable _) true false := rfl
+    binaryVecEquivBool v i = @ite Bool (v.val i = 1) (Classical.propDecidable _) true false := rfl
 @[simp, grind =] lemma binaryVecEquivBool_symm_apply (b : V → Bool) (i : V) :
-    (binaryVecEquivBool.symm b).1 i = if b i then 1 else 0 := rfl
+    (binaryVecEquivBool.symm b).val i = if b i then 1 else 0 := rfl
 
 /-- A vector `v : V → ℝ` is **`Q`-respecting** if both `v` and `Qᵀ *ᵥ v` are binary. -/
 def IsRespectingVec [Fintype V] (Q : Matrix V V ℝ) (v : V → ℝ) : Prop :=
@@ -465,8 +470,8 @@ theorem sub_ones_mem_respectingVecs [Fintype V] [DecidableEq V] {Q : Matrix V V 
 instance instFiniteRespectingVecs [Fintype V] (Q : Matrix V V ℝ) : Finite Q.respectingVecs := by
   have : Finite {v : V → ℝ // IsBinaryVec v} := Finite.of_equiv _ binaryVecEquivBool.symm
   exact Finite.of_injective
-    (fun v : Q.respectingVecs ↦ (⟨v.1, v.2.1⟩ : {v : V → ℝ // IsBinaryVec v}))
-    fun _ _ h ↦ Subtype.ext (congrArg (fun x : {v : V → ℝ // IsBinaryVec v} ↦ x.1) h)
+    (fun v : Q.respectingVecs ↦ (⟨v.val, v.property.1⟩ : {v : V → ℝ // IsBinaryVec v}))
+    fun _ _ h ↦ Subtype.ext (congrArg (fun x : {v : V → ℝ // IsBinaryVec v} ↦ x.val) h)
 
 /-- Computable `Finset (V → Bool)` of respecting `Bool`-vectors for `Q : Matrix V V ℚ`. -/
 def ratRespectingBools [Fintype V] [DecidableEq V] (Q : Matrix V V ℚ) : Finset (V → Bool) :=
@@ -492,60 +497,65 @@ theorem card_respectingVecs_map_ratCast [Fintype V] [DecidableEq V] (Q : Matrix 
       Function.comp_apply]
     push_cast; exact Finset.sum_congr rfl fun i _ ↦ by cases b i <;> simp
   let e : (Q.map (Rat.castHom ℝ)).respectingVecs ≃ ratRespectingBools Q :=
-    { toFun := fun v ↦ ⟨binaryVecEquivBool ⟨v.1, v.2.1⟩, by
+    { toFun := fun v ↦ ⟨binaryVecEquivBool ⟨v.val, v.property.1⟩, by
         rw [mem_ratRespectingBools, ← isBinaryVec_ratCast_iff]
-        have hcoe : (fun i ↦ if binaryVecEquivBool ⟨v.1, v.2.1⟩ i then (1 : ℝ) else 0) = v.1 :=
-          congrArg (fun x : {x : V → ℝ // IsBinaryVec x} ↦ x.1)
-            (binaryVecEquivBool.symm_apply_apply ⟨v.1, v.2.1⟩)
-        have hv2 := v.2.2; rw [← hcoe, heq] at hv2; exact hv2⟩
+        have hcoe : (fun i ↦ if binaryVecEquivBool ⟨v.val, v.property.1⟩ i then
+            (1 : ℝ) else 0) = v.val :=
+          congrArg (fun x : {x : V → ℝ // IsBinaryVec x} ↦ x.val)
+            (binaryVecEquivBool.symm_apply_apply ⟨v.val, v.property.1⟩)
+        have hv2 := v.property.2; rw [← hcoe, heq] at hv2; exact hv2⟩
       invFun := fun b ↦
-        ⟨(binaryVecEquivBool.symm b.1).1, ⟨(binaryVecEquivBool.symm b.1).2, fun j ↦ by
-          have hcoe : (binaryVecEquivBool.symm b.1).1 = fun i ↦ if b.1 i then (1 : ℝ) else 0 := rfl
-          rw [hcoe, heq b.1]
-          rcases (mem_ratRespectingBools Q b.1).mp b.2 j with h0 | h1 <;>
+        ⟨(binaryVecEquivBool.symm b.val).val, ⟨(binaryVecEquivBool.symm b.val).property, fun j ↦ by
+          have hcoe : (binaryVecEquivBool.symm b.val).val =
+              fun i ↦ if b.val i then (1 : ℝ) else 0 := rfl
+          rw [hcoe, heq b.val]
+          rcases (mem_ratRespectingBools Q b.val).mp b.property j with h0 | h1 <;>
             [exact Or.inl (by simp [h0]); exact Or.inr (by simp [h1])]⟩⟩
-      left_inv := fun v ↦ Subtype.ext (congrArg (fun x : {x : V → ℝ // IsBinaryVec x} ↦ x.1)
-        (binaryVecEquivBool.symm_apply_apply ⟨v.1, v.2.1⟩))
-      right_inv := fun b ↦ Subtype.ext (binaryVecEquivBool.apply_symm_apply b.1) }
+      left_inv := fun v ↦ Subtype.ext (congrArg (fun x : {x : V → ℝ // IsBinaryVec x} ↦ x.val)
+        (binaryVecEquivBool.symm_apply_apply ⟨v.val, v.property.1⟩))
+      right_inv := fun b ↦ Subtype.ext (binaryVecEquivBool.apply_symm_apply b.val) }
   rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_coe]
 
 /-- Permutation equivalence `U = Pᵀ Q R` induces `Q.respectingVecs ≃ U.respectingVecs`. -/
 def respectingVecsEquivOfPerm [Fintype V] [DecidableEq V] {U Q : Matrix V V ℝ}
     {p r : Equiv.Perm V} (hU : U = (p.permMatrix ℝ)ᵀ * Q * r.permMatrix ℝ) :
     Q.respectingVecs ≃ U.respectingVecs where
-  toFun v := ⟨(p.permMatrix ℝ)ᵀ *ᵥ v.1, ⟨fun i ↦ by
-    simpa [Matrix.transpose_permMatrix, permMatrix_mulVec_apply] using v.2.1 (p⁻¹ i), fun i ↦ by
-    have hmul : Uᵀ *ᵥ ((p.permMatrix ℝ)ᵀ *ᵥ v.1) = (r.permMatrix ℝ)ᵀ *ᵥ (Qᵀ *ᵥ v.1) := by
+  toFun v := ⟨(p.permMatrix ℝ)ᵀ *ᵥ v.val, ⟨fun i ↦ by
+    simpa [Matrix.transpose_permMatrix, permMatrix_mulVec_apply] using v.property.1
+        (p⁻¹ i), fun i ↦ by
+    have hmul : Uᵀ *ᵥ ((p.permMatrix ℝ)ᵀ *ᵥ v.val) = (r.permMatrix ℝ)ᵀ *ᵥ (Qᵀ *ᵥ v.val) := by
       rw [hU, Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_transpose,
         Matrix.mulVec_mulVec]; simp only [Matrix.mul_assoc]
       rw [permMatrix_mul_transpose_permMatrix, Matrix.mul_one, ← Matrix.mulVec_mulVec]
-    rw [hmul]; simpa [Matrix.transpose_permMatrix, permMatrix_mulVec_apply] using v.2.2 (r⁻¹ i)⟩⟩
-  invFun w := ⟨p.permMatrix ℝ *ᵥ w.1, ⟨fun i ↦ by
-    simpa [permMatrix_mulVec_apply] using w.2.1 (p i), fun i ↦ by
+    rw [hmul]; simpa [Matrix.transpose_permMatrix, permMatrix_mulVec_apply] using v.property.2
+        (r⁻¹ i)⟩⟩
+  invFun w := ⟨p.permMatrix ℝ *ᵥ w.val, ⟨fun i ↦ by
+    simpa [permMatrix_mulVec_apply] using w.property.1 (p i), fun i ↦ by
     have hQ : Q = p.permMatrix ℝ * U * (r.permMatrix ℝ)ᵀ := by
       rw [hU]; simp only [Matrix.mul_assoc]
       rw [← Matrix.mul_assoc (p.permMatrix ℝ), permMatrix_mul_transpose_permMatrix,
         Matrix.one_mul, permMatrix_mul_transpose_permMatrix, Matrix.mul_one]
-    have hmul : Qᵀ *ᵥ (p.permMatrix ℝ *ᵥ w.1) = r.permMatrix ℝ *ᵥ (Uᵀ *ᵥ w.1) := by
+    have hmul : Qᵀ *ᵥ (p.permMatrix ℝ *ᵥ w.val) = r.permMatrix ℝ *ᵥ (Uᵀ *ᵥ w.val) := by
       rw [hQ, Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_transpose,
         Matrix.mulVec_mulVec]; simp only [Matrix.mul_assoc]
       rw [transpose_permMatrix_mul_permMatrix, Matrix.mul_one, ← Matrix.mulVec_mulVec]
-    rw [hmul]; simpa [permMatrix_mulVec_apply] using w.2.2 (r i)⟩⟩
+    rw [hmul]; simpa [permMatrix_mulVec_apply] using w.property.2 (r i)⟩⟩
   left_inv v := Subtype.ext (by
-    change p.permMatrix ℝ *ᵥ ((p.permMatrix ℝ)ᵀ *ᵥ v.1) = v.1
+    change p.permMatrix ℝ *ᵥ ((p.permMatrix ℝ)ᵀ *ᵥ v.val) = v.val
     rw [Matrix.mulVec_mulVec, permMatrix_mul_transpose_permMatrix, Matrix.one_mulVec])
   right_inv w := Subtype.ext (by
-    change (p.permMatrix ℝ)ᵀ *ᵥ (p.permMatrix ℝ *ᵥ w.1) = w.1
+    change (p.permMatrix ℝ)ᵀ *ᵥ (p.permMatrix ℝ *ᵥ w.val) = w.val
     rw [Matrix.mulVec_mulVec, transpose_permMatrix_mul_permMatrix, Matrix.one_mulVec])
 @[simp, grind =] lemma respectingVecsEquivOfPerm_apply [Fintype V] [DecidableEq V]
     {U Q : Matrix V V ℝ} {p r : Equiv.Perm V} (hU : U = (p.permMatrix ℝ)ᵀ * Q * r.permMatrix ℝ)
-    (v : Q.respectingVecs) (i : V) : (respectingVecsEquivOfPerm hU v).1 i = v.1 (p⁻¹ i) := by
-  change ((p.permMatrix ℝ)ᵀ *ᵥ v.1) i = v.1 (p⁻¹ i)
+    (v : Q.respectingVecs) (i : V) : (respectingVecsEquivOfPerm hU v).val i = v.val (p⁻¹ i) := by
+  change ((p.permMatrix ℝ)ᵀ *ᵥ v.val) i = v.val (p⁻¹ i)
   rw [Matrix.transpose_permMatrix, permMatrix_mulVec_apply]
 @[simp, grind =] lemma respectingVecsEquivOfPerm_symm_apply [Fintype V] [DecidableEq V]
     {U Q : Matrix V V ℝ} {p r : Equiv.Perm V} (hU : U = (p.permMatrix ℝ)ᵀ * Q * r.permMatrix ℝ)
-    (w : U.respectingVecs) (i : V) : ((respectingVecsEquivOfPerm hU).symm w).1 i = w.1 (p i) := by
-  change (p.permMatrix ℝ *ᵥ w.1) i = w.1 (p i); rw [permMatrix_mulVec_apply]
+    (w : U.respectingVecs) (i : V) : ((respectingVecsEquivOfPerm hU).symm w).val i =
+        w.val (p i) := by
+  change (p.permMatrix ℝ *ᵥ w.val) i = w.val (p i); rw [permMatrix_mulVec_apply]
 theorem card_respectingVecs_eq_of_areMatrixEquivalent [Fintype V] [DecidableEq V]
     {U Q : Matrix V V ℝ} (h : AreMatrixEquivalent U Q) :
     Nat.card U.respectingVecs = Nat.card Q.respectingVecs := by
@@ -702,12 +712,12 @@ noncomputable def splitEquiv (X : V ↪ W) : V ⊕ {w : W // w ∉ Set.range X} 
 omit [Fintype V] in @[simp] lemma splitEquiv_inl (X : V ↪ W) (i : V) :
     splitEquiv X (.inl i) = X i := rfl
 omit [Fintype V] in @[simp] lemma splitEquiv_inr (X : V ↪ W) (y : {w : W // w ∉ Set.range X}) :
-    splitEquiv X (.inr y) = y.1 := rfl
+    splitEquiv X (.inr y) = y.val := rfl
 omit [Fintype V] in private lemma splitEquiv_symm_inl (X : V ↪ W) (i : V) :
     (splitEquiv X).symm (X i) = .inl i := by
   rw [← splitEquiv_inl X i]; exact (splitEquiv X).symm_apply_apply (.inl i)
 omit [Fintype V] in private lemma splitEquiv_symm_inr (X : V ↪ W) (y : {w : W // w ∉ Set.range X}) :
-    (splitEquiv X).symm y.1 = .inr y := by
+    (splitEquiv X).symm y.val = .inr y := by
   rw [← splitEquiv_inr X y]; exact (splitEquiv X).symm_apply_apply (.inr y)
 
 omit [Fintype V] in
@@ -742,7 +752,7 @@ theorem switchingMatrix_isRegularOrthogonal [DecidableEq V] [Fintype W] [Decidab
   · have hw : w = X i := by simpa using congrArg (splitEquiv X) hsplit
     subst hw
     simp [switchingMatrix_def, Fintype.sum_sum_type, splitEquiv_symm_inl, hrow i]
-  · have hw : w = y.1 := by simpa using congrArg (splitEquiv X) hsplit
+  · have hw : w = y.val := by simpa using congrArg (splitEquiv X) hsplit
     subst hw
     simp [switchingMatrix_def, Fintype.sum_sum_type, splitEquiv_symm_inr, Matrix.one_apply]
 
@@ -752,11 +762,11 @@ private lemma reindex_adjMatrix_splitEquiv (G : SimpleGraph W) [DecidableRel G.A
     Matrix.reindex (splitEquiv X).symm (splitEquiv X).symm (G.adjMatrix ℝ) =
       Matrix.fromBlocks ((G.comap X).adjMatrix ℝ)
         (Matrix.of fun i (y : {w : W // w ∉ Set.range X}) ↦
-          if G.Adj (X i) y.1 then (1 : ℝ) else 0)
+          if G.Adj (X i) y.val then (1 : ℝ) else 0)
         (Matrix.of fun (y : {w : W // w ∉ Set.range X}) i ↦
-          if G.Adj y.1 (X i) then (1 : ℝ) else 0)
+          if G.Adj y.val (X i) then (1 : ℝ) else 0)
         (Matrix.of fun (y₁ y₂ : {w : W // w ∉ Set.range X}) ↦
-          if G.Adj y₁.1 y₂.1 then (1 : ℝ) else 0) := by
+          if G.Adj y₁.val y₂.val then (1 : ℝ) else 0) := by
   ext (i | y) (j | z) <;> simp [adjMatrix_apply]
 
 private lemma switchingMatrix_conj_adjMatrix_block [Fintype W] [DecidableEq W]
@@ -765,11 +775,11 @@ private lemma switchingMatrix_conj_adjMatrix_block [Fintype W] [DecidableEq W]
       ((switchingMatrix Q X)ᵀ * G.adjMatrix ℝ * switchingMatrix Q X) =
       Matrix.fromBlocks (Matrix.switchedAdjMatrix Q (G.comap X))
         (Qᵀ * Matrix.of fun i (y : {w : W // w ∉ Set.range X}) ↦
-          if G.Adj (X i) y.1 then (1 : ℝ) else 0)
+          if G.Adj (X i) y.val then (1 : ℝ) else 0)
         ((Matrix.of fun (y : {w : W // w ∉ Set.range X}) i ↦
-          if G.Adj y.1 (X i) then (1 : ℝ) else 0) * Q)
+          if G.Adj y.val (X i) then (1 : ℝ) else 0) * Q)
         (Matrix.of fun (y₁ y₂ : {w : W // w ∉ Set.range X}) ↦
-          if G.Adj y₁.1 y₂.1 then (1 : ℝ) else 0) := by
+          if G.Adj y₁.val y₂.val then (1 : ℝ) else 0) := by
   classical
   have hL : Matrix.reindex (splitEquiv X).symm (splitEquiv X).symm (switchingMatrix Q X)ᵀ =
       Matrix.fromBlocks Qᵀ 0 0 1 := by
@@ -838,8 +848,8 @@ theorem qSwitch_adj_outside (G : SimpleGraph W) [DecidableRel G.Adj] (Q : Matrix
         have := (splitEquiv X).symm_apply_eq.mp hsx
         subst heq; exact hz ⟨i, this.symm⟩
       simp [hne]
-    · have hxy : x = y.1 := by simpa using congrArg (splitEquiv X) hsx
-      subst hxy; by_cases hyz : y.1 = z <;> simp [hyz, Matrix.one_apply, Subtype.ext_iff]
+    · have hxy : x = y.val := by simpa using congrArg (splitEquiv X) hsx
+      subst hxy; by_cases hyz : y.val = z <;> simp [hyz, Matrix.one_apply, Subtype.ext_iff]
   have hmul : ((switchingMatrix Q X)ᵀ * G.adjMatrix ℝ * switchingMatrix Q X) u v =
       G.adjMatrix ℝ u v := by
     simp only [Matrix.mul_apply, Matrix.transpose_apply, hcol u hu, hcol v hv,
@@ -874,13 +884,14 @@ theorem adjMatrix_qSwitch {G : SimpleGraph W} [DecidableRel G.Adj] {Q : Matrix V
     rcases a with i | y <;> rcases b with j | z
     · simp only [Matrix.fromBlocks_apply₁₁]
       exact ⟨h.1.zero_or_one i j, fun heq ↦ by cases heq; exact h.1.apply_diag i⟩
-    · simp only [Matrix.fromBlocks_apply₁₂]; exact ⟨(h.2 z.1 z.2).2 i, fun heq ↦ by cases heq⟩
+    · simp only [Matrix.fromBlocks_apply₁₂]; exact ⟨(h.2 z.val z.property).2 i, fun heq ↦ by cases
+        heq⟩
     · simp only [Matrix.fromBlocks_apply₂₁]
       have hsym : ((Matrix.of fun (y' : {w : W // w ∉ Set.range X}) k ↦
-          if G.Adj y'.1 (X k) then (1 : ℝ) else 0) * Q) y j =
-          (Qᵀ *ᵥ fun k ↦ if G.Adj (X k) y.1 then 1 else 0) j := by
+          if G.Adj y'.val (X k) then (1 : ℝ) else 0) * Q) y j =
+          (Qᵀ *ᵥ fun k ↦ if G.Adj (X k) y.val then 1 else 0) j := by
         simp [Matrix.mul_apply, Matrix.mulVec, dotProduct, G.adj_comm, mul_comm]
-      exact ⟨hsym ▸ (h.2 y.1 y.2).2 j, fun heq ↦ by cases heq⟩
+      exact ⟨hsym ▸ (h.2 y.val y.property).2 j, fun heq ↦ by cases heq⟩
     · simp only [Matrix.fromBlocks_apply₂₂, Matrix.of_apply]
       exact ⟨by split_ifs <;> simp, fun heq ↦ by cases heq; simp⟩
   ext u v
@@ -956,9 +967,10 @@ theorem areRCospectral_qSwitch [DecidableEq V] {G : SimpleGraph W} [DecidableRel
         rw [switchingMatrix_conj_adjMatrix_block, switchingMatrix_conj_adjMatrix_block]
         congr 1
         · ext i j; simp [Matrix.switchedAdjMatrix_def]
-        · ext i y; have h0 : ∀ x, ¬ G.Adj (X x) y.1 := hzero_out y.1 y.2
+        · ext i y; have h0 : ∀ x, ¬ G.Adj (X x) y.val := hzero_out y.val y.property
           simp [Matrix.mul_apply, h0]
-        · ext y j; have h0 : ∀ x, ¬ G.Adj y.1 (X x) := fun x ha ↦ hzero_out y.1 y.2 x ha.symm
+        · ext y j; have h0 : ∀ x, ¬ G.Adj y.val (X x) :=
+            fun x ha ↦ hzero_out y.val y.property x ha.symm
           simp [Matrix.mul_apply, h0]
       exact areRCospectral_of_mul_eq_of_allOnes hU.mem_orthogonalGroup hA_eq
         hU.transpose_mul_allOnes_mul
@@ -1081,15 +1093,15 @@ lemma respectingVecs_inv_mem [Fintype V] (Q : Matrix V V ℝ) (σ : Equiv.Perm V
     (hσ : Set.MapsTo (permVecAct σ) Q.respectingVecs Q.respectingVecs) :
     Set.MapsTo (permVecAct σ⁻¹) Q.respectingVecs Q.respectingVecs := by
   intro v hv
-  let f : Q.respectingVecs → Q.respectingVecs := fun w ↦ ⟨permVecAct σ w.1, hσ w.2⟩
+  let f : Q.respectingVecs → Q.respectingVecs := fun w ↦ ⟨permVecAct σ w.val, hσ w.property⟩
   have hinj : Function.Injective f := fun w₁ w₂ h ↦ Subtype.ext <| by
-    have h' := congrArg (fun x : Q.respectingVecs ↦ permVecAct σ⁻¹ x.1) h
-    change permVecAct σ⁻¹ (permVecAct σ w₁.1) = permVecAct σ⁻¹ (permVecAct σ w₂.1) at h'
+    have h' := congrArg (fun x : Q.respectingVecs ↦ permVecAct σ⁻¹ x.val) h
+    change permVecAct σ⁻¹ (permVecAct σ w₁.val) = permVecAct σ⁻¹ (permVecAct σ w₂.val) at h'
     rw [permVecAct_inv_self, permVecAct_inv_self] at h'
     exact h'
   obtain ⟨w, hw⟩ := Finite.surjective_of_injective hinj ⟨v, hv⟩
-  have heq : permVecAct σ w.1 = v := congrArg (fun x : Q.respectingVecs ↦ x.1) hw
-  rw [← heq, permVecAct_inv_self]; exact w.2
+  have heq : permVecAct σ w.val = v := congrArg (fun x : Q.respectingVecs ↦ x.val) hw
+  rw [← heq, permVecAct_inv_self]; exact w.property
 
 /-- Subgroup of `Equiv.Perm V` stabilizing `Q.respectingVecs` setwise. -/
 def respectingVecsStab [Fintype V] (Q : Matrix V V ℝ) : Subgroup (Equiv.Perm V) where
@@ -1147,10 +1159,10 @@ theorem autQ_compl [Fintype V] (Q : Matrix V V ℝ) (Γ : SimpleGraph V) :
   rw [mem_autQ_iff_mapsTo] at hψ ⊢; exact hψ
 /-- Group isomorphism `Γ.autQ Q ≃* Γᶜ.autQ Q`. -/
 def autQComplEquiv [Fintype V] (Q : Matrix V V ℝ) (Γ : SimpleGraph V) : Γ.autQ Q ≃* Γᶜ.autQ Q where
-  toFun φ := ⟨complAutMulEquiv Γ φ.1, (mem_autQ_compl_iff Q Γ φ.1).mpr φ.2⟩
-  invFun ψ := ⟨(complAutMulEquiv Γ).symm ψ.1, by rw [mem_autQ_iff_mapsTo]; exact ψ.2⟩
-  left_inv φ := Subtype.ext ((complAutMulEquiv Γ).left_inv φ.1)
-  right_inv ψ := Subtype.ext ((complAutMulEquiv Γ).right_inv ψ.1)
+  toFun φ := ⟨complAutMulEquiv Γ φ.val, (mem_autQ_compl_iff Q Γ φ.val).mpr φ.property⟩
+  invFun ψ := ⟨(complAutMulEquiv Γ).symm ψ.val, by rw [mem_autQ_iff_mapsTo]; exact ψ.property⟩
+  left_inv φ := Subtype.ext ((complAutMulEquiv Γ).left_inv φ.val)
+  right_inv ψ := Subtype.ext ((complAutMulEquiv Γ).right_inv ψ.val)
   map_mul' _ _ := Subtype.ext (map_mul (complAutMulEquiv Γ) _ _)
 theorem card_autQ_compl [Fintype V] (Q : Matrix V V ℝ) (Γ : SimpleGraph V) :
     Nat.card (Γᶜ.autQ Q) = Nat.card (Γ.autQ Q) :=
@@ -1167,8 +1179,9 @@ def IsDistinguishing [Fintype V] (Q : Matrix V V ℝ) (Γ : SimpleGraph V) : Pro
 def autQActionHom [Fintype V] (Q : Matrix V V ℝ) (Γ : SimpleGraph V) :
     Γ.autQ Q →* Equiv.Perm Q.respectingVecs where
   toFun φ :=
-    { toFun := fun v ↦ ⟨permVecAct φ.1.toEquiv v.1, φ.2 v.2⟩
-      invFun := fun v ↦ ⟨permVecAct φ.1.toEquiv⁻¹ v.1, (Subgroup.inv_mem _ φ.2) v.2⟩
+    { toFun := fun v ↦ ⟨permVecAct φ.val.toEquiv v.val, φ.property v.property⟩
+      invFun := fun v ↦ ⟨permVecAct φ.val.toEquiv⁻¹ v.val,
+          (Subgroup.inv_mem _ φ.property) v.property⟩
       left_inv := fun v ↦ Subtype.ext (permVecAct_inv_self _ _)
       right_inv := fun v ↦ Subtype.ext (permVecAct_self_inv _ _) }
   map_one' := by ext v i; rfl
@@ -1177,7 +1190,7 @@ theorem isDistinguishing_iff_injective [Fintype V] (Q : Matrix V V ℝ) (Γ : Si
     IsDistinguishing Q Γ ↔ Function.Injective (autQActionHom Q Γ) := by
   rw [isDistinguishing_iff, injective_iff_map_eq_one]
   refine ⟨fun h ⟨φ, hφ⟩ hact ↦ Subtype.ext (h φ hφ fun v hv ↦
-    congrArg (fun g : Equiv.Perm Q.respectingVecs ↦ (g ⟨v, hv⟩).1) hact), fun h φ hφ hfix ↦ ?_⟩
+    congrArg (fun g : Equiv.Perm Q.respectingVecs ↦ (g ⟨v, hv⟩).val) hact), fun h φ hφ hfix ↦ ?_⟩
   exact congrArg Subtype.val (h ⟨φ, hφ⟩ (by ext ⟨v, hv⟩ i; exact congrFun (hfix v hv) i))
 
 /-- A `(Q, Γ)`-switching method is **switching-distinguishing** if no `φ : Equiv.Perm V`
@@ -1204,12 +1217,12 @@ theorem iso_qSwitch_of_not_isSwitchingDistinguishing [Fintype V] [DecidableEq V]
   let ψ : Equiv.Perm W :=
     ((splitEquiv X).symm.trans (Equiv.sumCongr φ (Equiv.refl _))).trans (splitEquiv X)
   have hψ_inl : ∀ i : V, ψ (X i) = X (φ i) := fun i ↦ by simp [ψ, splitEquiv_symm_inl]
-  have hψ_inr : ∀ y : {w : W // w ∉ Set.range X}, ψ y.1 = y.1 := fun y ↦ by
+  have hψ_inr : ∀ y : {w : W // w ∉ Set.range X}, ψ y.val = y.val := fun y ↦ by
     simp [ψ, splitEquiv_symm_inr]
   have hout : ∀ (i : V) (y : {w : W // w ∉ Set.range X}),
-      G.Adj (X i) y.1 ↔ (G.qSwitch Q X).Adj (X (φ i)) y.1 := fun i y ↦ by
-    rw [qSwitch_adj_tuple_outside G Q X (φ i) y.2, ← hvec _ (hGX.2.2 y.1 y.2) i]
-    by_cases hadj : G.Adj (X i) y.1 <;> simp [hadj]
+      G.Adj (X i) y.val ↔ (G.qSwitch Q X).Adj (X (φ i)) y.val := fun i y ↦ by
+    rw [qSwitch_adj_tuple_outside G Q X (φ i) y.property, ← hvec _ (hGX.2.2 y.val y.property) i]
+    by_cases hadj : G.Adj (X i) y.val <;> simp [hadj]
   refine ⟨⟨ψ, fun {u v} ↦ ?_⟩⟩
   obtain ⟨a, rfl⟩ := (splitEquiv X).surjective u; obtain ⟨b, rfl⟩ := (splitEquiv X).surjective v
   rcases a with i | y <;> rcases b with j | z
@@ -1228,7 +1241,7 @@ theorem iso_qSwitch_of_not_isSwitchingDistinguishing [Fintype V] [DecidableEq V]
   · simpa [splitEquiv_inl, splitEquiv_inr, hψ_inl, hψ_inr] using (hout i z).symm
   · simpa [splitEquiv_inl, splitEquiv_inr, hψ_inl, hψ_inr, adj_comm, (G.qSwitch Q X).adj_comm]
       using (hout j y).symm
-  · simpa [splitEquiv_inr, hψ_inr] using qSwitch_adj_outside G Q X y.2 z.2
+  · simpa [splitEquiv_inr, hψ_inr] using qSwitch_adj_outside G Q X y.property z.property
 
 theorem isSwitchingDistinguishing_of_exists_isEmpty_iso_qSwitch [Fintype V] [DecidableEq V]
     {Q : Matrix V V ℝ} {Γ : SimpleGraph V} [DecidableRel Γ.Adj] {W : Type*} [Fintype W]

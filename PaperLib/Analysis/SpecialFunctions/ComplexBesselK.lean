@@ -931,7 +931,7 @@ theorem re_exp_neg_I_mul_pi_div_four_pos :
     0 < (exp (-I * (Real.pi : ℂ) / 4)).re ∧ (exp (-I * (Real.pi : ℂ) / 4)) ^ 2 = -I :=
   ⟨by rw [show -I * (Real.pi : ℂ) / 4 = ((-(Real.pi / 4) : ℝ) : ℂ) * I by push_cast; ring,
         exp_ofReal_mul_I_re, Real.cos_neg, Real.cos_pi_div_four]; positivity,
-   by rw [← exp_nat_mul, show (2 : ℕ) * (-I * (Real.pi : ℂ) / 4) = -((Real.pi / 2 : ℂ) * I) by
+   by rw [← exp_natCast_mul, show (2 : ℕ) * (-I * (Real.pi : ℂ) / 4) = -((Real.pi / 2 : ℂ) * I) by
         push_cast; ring, exp_neg, exp_pi_div_two_mul_I, inv_I]⟩
 
 /-- Witness for `β₋ = exp (I * π / 4)`: `0 < β₋.re` and `β₋^2 = I`. -/
@@ -939,7 +939,7 @@ theorem re_exp_I_mul_pi_div_four_pos :
     0 < (exp (I * (Real.pi : ℂ) / 4)).re ∧ (exp (I * (Real.pi : ℂ) / 4)) ^ 2 = I :=
   ⟨by rw [show I * (Real.pi : ℂ) / 4 = ((Real.pi / 4 : ℝ) : ℂ) * I by push_cast; ring,
         exp_ofReal_mul_I_re, Real.cos_pi_div_four]; positivity,
-   by rw [← exp_nat_mul, show (2 : ℕ) * (I * (Real.pi : ℂ) / 4) = (Real.pi / 2 : ℂ) * I by
+   by rw [← exp_natCast_mul, show (2 : ℕ) * (I * (Real.pi : ℂ) / 4) = (Real.pi / 2 : ℂ) * I by
         push_cast; ring, exp_pi_div_two_mul_I]⟩
 
 /-- Positive weighted $L^2$ witness for complex `besselK` at `ν = 1 / 2`, `β = exp (-I * π / 4)`. -/

@@ -62,6 +62,11 @@ for continuous complex-valued solutions of linear-form functional equations on `
   `Real.linearFormPolynomial_sharpness_witness`,
   `Real.linearFormPolynomial_sharpness_witness_of_det_eq`: domain-authentic positive and negative
   witnesses.
+
+## References
+
+* Gennadiy Feldman, *On the Li--Zheng theorem*, arXiv:2404.10916 (2024) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section
@@ -362,8 +367,8 @@ theorem exists_polynomial_natDegree_le_of_isGeneralizedPolynomialOfDegLe {n : �
         rw [sum_eq_single j_top]
         · rw [(ha_symm j_top).fwdDiffList_ofFn_evalDiag h 0, nsmul_eq_mul]
         · intro j _ hne
-          have hilt : j.1 + 1 < d + 1 := by
-            have hne_val : j.1 ≠ d := fun heq ↦ hne (Fin.ext heq)
+          have hilt : j.val + 1 < d + 1 := by
+            have hne_val : j.val ≠ d := fun heq ↦ hne (Fin.ext heq)
             omega
           exact (a j).fwdDiffList_ofFn_evalDiag_eq_zero_of_lt hilt h 0
         · intro hjmem

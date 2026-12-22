@@ -48,6 +48,8 @@ $L^q_{w*}(\mu; E^*)$ spaces over arbitrary measure spaces `(α, μ)`:
 * N. Dinculeanu, *Vector Measures*, Pergamon Press, 1967.
 * O. Blasco, *Boundary values of vector-valued functions in $L^p(\mu)$*, Studia Math. 86
   (1987), 19–33.
+* Mohammad Daher, *Caracterisation of Frechet differentiability norm for dual complex Banach
+  spaces*, arXiv:2403.16213 (2024) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -138,7 +140,8 @@ theorem exists_separable_closed_submodule_mem [SeparableSpace 𝕜] {p : ℝ≥0
     Topology.IsEmbedding.subtypeVal.aestronglyMeasurable_comp_iff.mp
       ((Lp.aestronglyMeasurable y).congr hval_ae.symm)
   have hg_mem : MemLp g p μ := by
-    rw [memLp_iff, eLpNorm_congr_norm_ae hg_meas (Lp.aestronglyMeasurable y)
+    rw [memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le Fact.out),
+      eLpNorm_congr_norm_ae hg_meas (Lp.aestronglyMeasurable y)
       (hval_ae.mono fun ω hω ↦ by rw [← hω]; rfl)]
     exact Lp.eLpNorm_lt_top y
   refine ⟨hg_mem.toLp g, Lp.ext ?_⟩
@@ -378,7 +381,7 @@ def weakStarBochnerSetoid (𝕜 E : Type*) {α : Type*} [NontriviallyNormedField
     [MeasurableSpace α] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
     (q : ℝ≥0∞) (μ : Measure α) :
     Setoid {f : α → StrongDual 𝕜 E // MemWeakStarBochnerLp q μ f} where
-  r f g := f.1 =ᵐ[μ] g.1
+  r f g := f.val =ᵐ[μ] g.val
   iseqv := ⟨fun _ ↦ EventuallyEq.rfl, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
 
 /-- The weak-$*$ Bochner space $L^q_{w*}(\mu; E^*)$ (`VB^q(\mu, E^*)`): equivalence classes
@@ -400,7 +403,7 @@ variable {α 𝕜 E : Type*} [NontriviallyNormedField 𝕜] [MeasurableSpace α]
 `α → StrongDual 𝕜 E`. -/
 noncomputable instance instCoeFun :
     CoeFun (WeakStarBochnerLp 𝕜 E q μ) (fun _ ↦ α → StrongDual 𝕜 E) where
-  coe f := (Quotient.out f.toQuot).1
+  coe f := (Quotient.out f.toQuot).val
 
 /-- Construct an element of `WeakStarBochnerLp 𝕜 E q μ` from a representative function
 `f : α → StrongDual 𝕜 E` and a proof `hf : MemWeakStarBochnerLp q μ f`. -/
@@ -414,7 +417,7 @@ theorem coeFn_mk (f : α → StrongDual 𝕜 E) (hf : MemWeakStarBochnerLp q μ 
 
 /-- The representative of `f : WeakStarBochnerLp 𝕜 E q μ` satisfies `MemWeakStarBochnerLp`. -/
 theorem memWeakStarBochnerLp (f : WeakStarBochnerLp 𝕜 E q μ) :
-    MemWeakStarBochnerLp q μ f := (Quotient.out f.toQuot).2
+    MemWeakStarBochnerLp q μ f := (Quotient.out f.toQuot).property
 
 /-- The representative of `f : WeakStarBochnerLp 𝕜 E q μ` is weak-$*$ measurable. -/
 theorem isWeakStarMeasurable (f : WeakStarBochnerLp 𝕜 E q μ) :
@@ -687,7 +690,7 @@ noncomputable instance instNormedAddCommGroup [SeparableSpace E] [hq : Fact (1 �
           exact ENNReal.toReal_mono
             (ENNReal.add_ne_top.mpr ⟨f.eLpNorm_norm_ne_top, g.eLpNorm_norm_ne_top⟩) hle
         eq_zero_of_map_eq_zero' := fun _ h ↦
-          (norm_eq_zero_iff (zero_lt_one.trans_le hq.1)).mp h } with
+          (norm_eq_zero_iff (zero_lt_one.trans_le hq.out)).mp h } with
     edist := edist
     edist_dist := WeakStarBochnerLp.edist_dist }
 

@@ -42,6 +42,11 @@ Pollak's circular parking bijection on `ZMod (n + 1)`.
   `Combinatorics.not_gesselSeo_lucky_generating_function_zero`:
   Gessel–Seo generating function via circular linear probing on `ZMod (n + 1)`, polynomial
   evaluation, small-`n` specializations, and sharpness at `n = 0`.
+
+## References
+
+* Pamela E. Harris, Jan Kretschmann, J. Carlos Martínez Mori, *Lucky Cars and the Quicksort
+  Algorithm*, arXiv:2306.13065 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -156,8 +161,8 @@ theorem one_le_classicalLuckyCount {m n : ℕ} (x : Fin m → Fin n) (hm : 0 < m
 /-- If every car `< k` (`k ≤ m`) is classically lucky for `x`, then the occupied spots after `k`
 cars are precisely the preferred spots of cars `< k`. -/
 theorem classicalOccupiedPrefix_eq_image_of_forall_lt_lucky {m n : ℕ} (x : Fin m → Fin n)
-    {k : ℕ} (hk : k ≤ m) (hl : ∀ i : Fin m, i.1 < k → IsClassicalLuckyCar x i) :
-    classicalOccupiedPrefix x k = (Finset.univ.filter fun i : Fin m ↦ i.1 < k).image x := by
+    {k : ℕ} (hk : k ≤ m) (hl : ∀ i : Fin m, i.val < k → IsClassicalLuckyCar x i) :
+    classicalOccupiedPrefix x k = (Finset.univ.filter fun i : Fin m ↦ i.val < k).image x := by
   induction k with
   | zero =>
     simp [classicalOccupiedPrefix_zero]
@@ -168,8 +173,8 @@ theorem classicalOccupiedPrefix_eq_image_of_forall_lt_lucky {m n : ℕ} (x : Fin
     have hk_lucky : classicalOutcome x ⟨k, hkm⟩ = some (x ⟨k, hkm⟩) :=
       (isClassicalLuckyCar_def x ⟨k, hkm⟩).mp (hl ⟨k, hkm⟩ (Nat.lt_succ_self k))
     have hfilt :
-        (Finset.univ.filter fun i : Fin m ↦ i.1 < k + 1) =
-          insert ⟨k, hkm⟩ (Finset.univ.filter fun i : Fin m ↦ i.1 < k) := by
+        (Finset.univ.filter fun i : Fin m ↦ i.val < k + 1) =
+          insert ⟨k, hkm⟩ (Finset.univ.filter fun i : Fin m ↦ i.val < k) := by
       ext i
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert]
       constructor
@@ -238,22 +243,22 @@ end ClassicalLuckyCars
 section GesselSeo
 
 private def toZMod {n : ℕ} (s : Fin n) : ZMod (n + 1) :=
-  (s.1 : ZMod (n + 1))
+  (s.val : ZMod (n + 1))
 
 private theorem toZMod_injective {n : ℕ} : Function.Injective (@toZMod n) := by
   intro s₁ s₂ h
   have hv := congrArg ZMod.val h
-  rw [toZMod, toZMod, ZMod.val_natCast_of_lt (Nat.lt_succ_of_lt s₁.2),
-    ZMod.val_natCast_of_lt (Nat.lt_succ_of_lt s₂.2)] at hv
+  rw [toZMod, toZMod, ZMod.val_natCast_of_lt (Nat.lt_succ_of_lt s₁.isLt),
+    ZMod.val_natCast_of_lt (Nat.lt_succ_of_lt s₂.isLt)] at hv
   exact Fin.ext hv
 
 private theorem toZMod_ne_natCast {n : ℕ} (s : Fin n) :
     toZMod s ≠ (n : ZMod (n + 1)) := by
   intro h
   have hv := congrArg ZMod.val h
-  rw [toZMod, ZMod.val_natCast_of_lt (Nat.lt_succ_of_lt s.2),
+  rw [toZMod, ZMod.val_natCast_of_lt (Nat.lt_succ_of_lt s.isLt),
     ZMod.val_natCast_of_lt (Nat.lt_succ_self n)] at hv
-  exact Nat.ne_of_lt s.2 hv
+  exact Nat.ne_of_lt s.isLt hv
 
 private theorem val_lt_of_ne_natCast {n : ℕ} {x : ZMod (n + 1)} (hx : x ≠ (n : ZMod (n + 1))) :
     x.val < n := by
@@ -264,23 +269,23 @@ private theorem val_lt_of_ne_natCast {n : ℕ} {x : ZMod (n + 1)} (hx : x ≠ (n
 private def circParkSpot {n : ℕ} (occ : Finset (ZMod (n + 1))) (pref : ZMod (n + 1)) :
     ZMod (n + 1) :=
   match (List.finRange (n + 1)).find? fun d : Fin (n + 1) ↦
-      decide (pref + (d.1 : ZMod (n + 1)) ∉ occ) with
-  | some d => pref + (d.1 : ZMod (n + 1))
+      decide (pref + (d.val : ZMod (n + 1)) ∉ occ) with
+  | some d => pref + (d.val : ZMod (n + 1))
   | none => pref
 
 private theorem circParkSpot_add {n : ℕ} (occ : Finset (ZMod (n + 1))) (pref c : ZMod (n + 1)) :
     circParkSpot (occ.image (· + c)) (pref + c) = circParkSpot occ pref + c := by
   have hpred :
-      (fun d : Fin (n + 1) ↦ decide ((pref + c) + (d.1 : ZMod (n + 1)) ∉ occ.image (· + c))) =
-        (fun d : Fin (n + 1) ↦ decide (pref + (d.1 : ZMod (n + 1)) ∉ occ)) := by
+      (fun d : Fin (n + 1) ↦ decide ((pref + c) + (d.val : ZMod (n + 1)) ∉ occ.image (· + c))) =
+        (fun d : Fin (n + 1) ↦ decide (pref + (d.val : ZMod (n + 1)) ∉ occ)) := by
     funext d
-    have heq : (pref + c) + (d.1 : ZMod (n + 1)) = (pref + (d.1 : ZMod (n + 1))) + c := by ring
+    have heq : (pref + c) + (d.val : ZMod (n + 1)) = (pref + (d.val : ZMod (n + 1))) + c := by ring
     simp only [heq, Finset.mem_image, decide_eq_decide]
     exact ⟨fun hnot hm ↦ hnot ⟨_, hm, rfl⟩,
       fun hnot ⟨_, hx, hxc⟩ ↦ hnot ((add_left_injective c hxc) ▸ hx)⟩
   simp only [circParkSpot, hpred]
   cases (List.finRange (n + 1)).find?
-      fun d : Fin (n + 1) ↦ decide (pref + (d.1 : ZMod (n + 1)) ∉ occ) with
+      fun d : Fin (n + 1) ↦ decide (pref + (d.val : ZMod (n + 1)) ∉ occ) with
   | none => rfl
   | some d => dsimp only; ring
 
@@ -299,14 +304,14 @@ private theorem circParkSpot_notMem {n : ℕ} {occ : Finset (ZMod (n + 1))}
     circParkSpot occ pref ∉ occ := by
   obtain ⟨s, hs⟩ := exists_notMem_of_card_lt hocc
   let d₀ : Fin (n + 1) := ⟨(s - pref).val, ZMod.val_lt (s - pref)⟩
-  have hd₀ : pref + (d₀.1 : ZMod (n + 1)) ∉ occ := by
+  have hd₀ : pref + (d₀.val : ZMod (n + 1)) ∉ occ := by
     have hval : ((s - pref).val : ZMod (n + 1)) = s - pref := ZMod.natCast_zmod_val (s - pref)
     change pref + ((s - pref).val : ZMod (n + 1)) ∉ occ
     rw [hval, add_sub_cancel]
     exact hs
   have hsome :
       ((List.finRange (n + 1)).find?
-        fun d : Fin (n + 1) ↦ decide (pref + (d.1 : ZMod (n + 1)) ∉ occ)).isSome :=
+        fun d : Fin (n + 1) ↦ decide (pref + (d.val : ZMod (n + 1)) ∉ occ)).isSome :=
     List.find?_isSome.mpr ⟨d₀, List.mem_finRange d₀, decide_eq_true hd₀⟩
   rcases Option.isSome_iff_exists.mp hsome with ⟨d, hd⟩
   have hmem := List.find?_some hd
@@ -320,7 +325,7 @@ private theorem circParkSpot_eq_self_iff {n : ℕ} {occ : Finset (ZMod (n + 1))}
   refine ⟨fun h ↦ h ▸ circParkSpot_notMem hocc pref, fun hnot ↦ ?_⟩
   have hfind :
       ((List.finRange (n + 1)).find?
-        fun d : Fin (n + 1) ↦ decide (pref + (d.1 : ZMod (n + 1)) ∉ occ)) = some 0 := by
+        fun d : Fin (n + 1) ↦ decide (pref + (d.val : ZMod (n + 1)) ∉ occ)) = some 0 := by
     rw [List.find?_eq_some_iff_getElem]
     exact ⟨by simpa using hnot, 0, by simp, by simp, fun j hj ↦ absurd hj (Nat.not_lt_zero j)⟩
   rw [circParkSpot, hfind]
@@ -332,29 +337,29 @@ private theorem circParkSpot_image_toZMod_of_some {n : ℕ} {occ : Finset (Fin n
   obtain ⟨hps, hsnot, hprev⟩ := firstAvailableSpot_eq_some_iff.mp hs
   have hp_lt := p.isLt
   have hs_lt := s.isLt
-  have hps_nat : p.1 ≤ s.1 := hps
-  let d₀ : Fin (n + 1) := ⟨s.1 - p.1, by omega⟩
-  have hadd : p.1 + (s.1 - p.1) = s.1 := by omega
-  have hd₀_sum : toZMod p + (d₀.1 : ZMod (n + 1)) = toZMod s := by
+  have hps_nat : p.val ≤ s.val := hps
+  let d₀ : Fin (n + 1) := ⟨s.val - p.val, by omega⟩
+  have hadd : p.val + (s.val - p.val) = s.val := by omega
+  have hd₀_sum : toZMod p + (d₀.val : ZMod (n + 1)) = toZMod s := by
     rw [toZMod, toZMod]
     dsimp only [d₀]
     rw [← Nat.cast_add, hadd]
   have hfind :
       ((List.finRange (n + 1)).find?
-        fun d : Fin (n + 1) ↦ decide (toZMod p + (d.1 : ZMod (n + 1)) ∉ occ.image toZMod)) =
+        fun d : Fin (n + 1) ↦ decide (toZMod p + (d.val : ZMod (n + 1)) ∉ occ.image toZMod)) =
         some d₀ := by
     rw [List.find?_eq_some_iff_getElem]
-    refine ⟨?_, d₀.1, by simp [d₀.2], by simp [d₀], fun j hj ↦ ?_⟩
+    refine ⟨?_, d₀.val, by simp [d₀.isLt], by simp [d₀], fun j hj ↦ ?_⟩
     · simp only [decide_eq_true_eq, hd₀_sum, Finset.mem_image]
       rintro ⟨x, hx, heq⟩
       exact hsnot (toZMod_injective heq ▸ hx)
     · rw [List.getElem_finRange, Bool.not_eq_true', decide_eq_false_iff_not, not_not,
         Finset.mem_image]
-      have hjlt : p.1 + j < s.1 := by
-        have : j < d₀.1 := hj
+      have hjlt : p.val + j < s.val := by
+        have : j < d₀.val := hj
         dsimp only [d₀] at this
         omega
-      let t : Fin n := ⟨p.1 + j, hjlt.trans hs_lt⟩
+      let t : Fin n := ⟨p.val + j, hjlt.trans hs_lt⟩
       refine ⟨t, hprev t (Fin.le_def.mpr (Nat.le_add_right _ _)) (Fin.lt_def.mpr hjlt), ?_⟩
       simp only [toZMod, Fin.val_cast]
       dsimp only [t]
@@ -368,28 +373,28 @@ private theorem circParkSpot_image_toZMod_of_none {n : ℕ} {occ : Finset (Fin n
     circParkSpot (occ.image toZMod) (toZMod p) = (n : ZMod (n + 1)) := by
   have hall := firstAvailableSpot_eq_none_iff.mp hn
   have hp_lt := p.isLt
-  let d₀ : Fin (n + 1) := ⟨n - p.1, by omega⟩
-  have hadd : p.1 + (n - p.1) = n := by omega
-  have hd₀_sum : toZMod p + (d₀.1 : ZMod (n + 1)) = (n : ZMod (n + 1)) := by
+  let d₀ : Fin (n + 1) := ⟨n - p.val, by omega⟩
+  have hadd : p.val + (n - p.val) = n := by omega
+  have hd₀_sum : toZMod p + (d₀.val : ZMod (n + 1)) = (n : ZMod (n + 1)) := by
     rw [toZMod]
     dsimp only [d₀]
     rw [← Nat.cast_add, hadd]
   have hfind :
       ((List.finRange (n + 1)).find?
-        fun d : Fin (n + 1) ↦ decide (toZMod p + (d.1 : ZMod (n + 1)) ∉ occ.image toZMod)) =
+        fun d : Fin (n + 1) ↦ decide (toZMod p + (d.val : ZMod (n + 1)) ∉ occ.image toZMod)) =
         some d₀ := by
     rw [List.find?_eq_some_iff_getElem]
-    refine ⟨?_, d₀.1, by simp [d₀.2], by simp [d₀], fun j hj ↦ ?_⟩
+    refine ⟨?_, d₀.val, by simp [d₀.isLt], by simp [d₀], fun j hj ↦ ?_⟩
     · simp only [decide_eq_true_eq, hd₀_sum, Finset.mem_image]
       rintro ⟨x, _, heq⟩
       exact toZMod_ne_natCast x heq
     · rw [List.getElem_finRange, Bool.not_eq_true', decide_eq_false_iff_not, not_not,
         Finset.mem_image]
-      have hjlt : p.1 + j < n := by
-        have : j < d₀.1 := hj
+      have hjlt : p.val + j < n := by
+        have : j < d₀.val := hj
         dsimp only [d₀] at this
         omega
-      let t : Fin n := ⟨p.1 + j, hjlt⟩
+      let t : Fin n := ⟨p.val + j, hjlt⟩
       refine ⟨t, hall t (Fin.le_def.mpr (Nat.le_add_right _ _)), ?_⟩
       simp only [toZMod, Fin.val_cast]
       dsimp only [t]
@@ -425,7 +430,7 @@ private theorem circOcc_add {n k : ℕ} (γ : Fin k → ZMod (n + 1)) (c : ZMod 
   | succ k ih =>
     have hinit : Fin.init (fun i : Fin (k + 1) ↦ γ i + c) = fun i : Fin k ↦ Fin.init γ i + c :=
       rfl
-    conv_lhs => rw [circOcc, hinit, ih (Fin.init γ)]
+    conv_lhs => rw [circOcc, hinit, ih (Fin.init γ)]; dsimp only
     conv_rhs => rw [circOcc, Finset.image_insert]
     rw [circParkSpot_add]
 
@@ -496,7 +501,7 @@ private theorem sum_pow_circLucky {n k : ℕ} (hk : k ≤ n) :
 
 private def takePrefix {n k : ℕ} (hk : k ≤ n) (β : Fin n → ZMod (n + 1)) :
     Fin k → ZMod (n + 1) :=
-  fun j ↦ β ⟨j.1, lt_of_lt_of_le j.2 hk⟩
+  fun j ↦ β ⟨j.val, lt_of_lt_of_le j.isLt hk⟩
 
 private theorem circOcc_takePrefix_mono {n : ℕ} (β : Fin n → ZMod (n + 1)) {j k : ℕ}
     {hj : j ≤ n} {hk : k ≤ n} (hjk : j ≤ k) :
@@ -514,10 +519,10 @@ private theorem circOcc_takePrefix_mono {n : ℕ} (β : Fin n → ZMod (n + 1)) 
       exact (ih (hk := hk') (Nat.lt_succ_iff.mp hlt)).trans (Finset.subset_insert _ _)
 
 private theorem circOcc_takePrefix_of_some {n : ℕ} (α : Fin n → Fin n) {k : ℕ} (hk : k ≤ n)
-    (hsome : ∀ i : Fin n, i.1 < k → (classicalOutcome α i).isSome) :
+    (hsome : ∀ i : Fin n, i.val < k → (classicalOutcome α i).isSome) :
     circOcc (takePrefix hk (toZMod ∘ α)) = (classicalOccupiedPrefix α k).image toZMod ∧
       circLucky (takePrefix hk (toZMod ∘ α)) =
-        (Finset.univ.filter fun i : Fin n ↦ i.1 < k ∧ IsClassicalLuckyCar α i).card := by
+        (Finset.univ.filter fun i : Fin n ↦ i.val < k ∧ IsClassicalLuckyCar α i).card := by
   induction k with
   | zero => simp [circOcc, circLucky, classicalOccupiedPrefix_zero]
   | succ k ih =>
@@ -532,8 +537,9 @@ private theorem circOcc_takePrefix_of_some {n : ℕ} (α : Fin n → Fin n) {k :
         insert s (classicalOccupiedPrefix α k) := by
       rw [classicalOccupiedPrefix_succ_of_lt α hk, hs, Option.elim_some, Finset.union_singleton]
     refine ⟨?_, ?_⟩
-    · rw [circOcc, hinit, hlast, ih_occ, circParkSpot_image_toZMod_of_some hspot,
-        hstep, Finset.image_insert]
+    · rw [circOcc, hinit, hlast, ih_occ]
+      dsimp only
+      rw [circParkSpot_image_toZMod_of_some hspot, hstep, Finset.image_insert]
     · rw [circLucky, hinit, hlast, ih_occ, ih_luc]
       have hmem :
           toZMod (α ⟨k, hk⟩) ∉ (classicalOccupiedPrefix α k).image toZMod ↔
@@ -544,9 +550,9 @@ private theorem circOcc_takePrefix_of_some {n : ℕ} (α : Fin n → Fin n) {k :
       by_cases hl : IsClassicalLuckyCar α ⟨k, hk⟩
       · have hnot : toZMod (α ⟨k, hk⟩) ∉ (classicalOccupiedPrefix α k).image toZMod := hmem.mpr hl
         have hsplit :
-            (Finset.univ.filter fun i : Fin n ↦ i.1 < k + 1 ∧ IsClassicalLuckyCar α i) =
+            (Finset.univ.filter fun i : Fin n ↦ i.val < k + 1 ∧ IsClassicalLuckyCar α i) =
               insert ⟨k, hk⟩
-                (Finset.univ.filter fun i : Fin n ↦ i.1 < k ∧ IsClassicalLuckyCar α i) := by
+                (Finset.univ.filter fun i : Fin n ↦ i.val < k ∧ IsClassicalLuckyCar α i) := by
           ext i
           simp only [Finset.mem_insert, Finset.mem_filter, Finset.mem_univ, true_and]
           refine ⟨fun ⟨hi, hil⟩ ↦ ?_, ?_⟩
@@ -561,8 +567,8 @@ private theorem circOcc_takePrefix_of_some {n : ℕ} (α : Fin n → Fin n) {k :
       · have hin : toZMod (α ⟨k, hk⟩) ∈ (classicalOccupiedPrefix α k).image toZMod :=
           not_not.mp fun h ↦ hl (hmem.mp h)
         have hsplit :
-            (Finset.univ.filter fun i : Fin n ↦ i.1 < k + 1 ∧ IsClassicalLuckyCar α i) =
-              Finset.univ.filter fun i : Fin n ↦ i.1 < k ∧ IsClassicalLuckyCar α i := by
+            (Finset.univ.filter fun i : Fin n ↦ i.val < k + 1 ∧ IsClassicalLuckyCar α i) =
+              Finset.univ.filter fun i : Fin n ↦ i.val < k ∧ IsClassicalLuckyCar α i := by
           ext i
           simp only [Finset.mem_filter, Finset.mem_univ, true_and]
           refine ⟨fun ⟨hi, hil⟩ ↦ ?_, fun ⟨hlt, hil⟩ ↦ ⟨Nat.lt_succ_of_lt hlt, hil⟩⟩
@@ -573,18 +579,18 @@ private theorem circOcc_takePrefix_of_some {n : ℕ} (α : Fin n → Fin n) {k :
         simp [hin]
 
 private theorem natCast_mem_circOcc_of_none {n : ℕ} (α : Fin n → Fin n) {k : ℕ} (hk : k ≤ n)
-    (hnone : ∃ i : Fin n, i.1 < k ∧ classicalOutcome α i = none) :
+    (hnone : ∃ i : Fin n, i.val < k ∧ classicalOutcome α i = none) :
     (n : ZMod (n + 1)) ∈ circOcc (takePrefix hk (toZMod ∘ α)) := by
   induction k with
-  | zero => obtain ⟨i, hi, _⟩ := hnone; exact absurd hi (Nat.not_lt_zero i.1)
+  | zero => obtain ⟨i, hi, _⟩ := hnone; exact absurd hi (Nat.not_lt_zero i.val)
   | succ k ih =>
     have hk' : k ≤ n := Nat.le_of_succ_le hk
     have hinit : Fin.init (takePrefix hk (toZMod ∘ α)) = takePrefix hk' (toZMod ∘ α) := rfl
     have hlast : (takePrefix hk (toZMod ∘ α)) (Fin.last k) = toZMod (α ⟨k, hk⟩) := rfl
-    by_cases hprev : ∃ i : Fin n, i.1 < k ∧ classicalOutcome α i = none
+    by_cases hprev : ∃ i : Fin n, i.val < k ∧ classicalOutcome α i = none
     · rw [circOcc, hinit]
       exact Finset.mem_insert_of_mem (ih hk' hprev)
-    · have hsome : ∀ i : Fin n, i.1 < k → (classicalOutcome α i).isSome := fun i hi ↦ by
+    · have hsome : ∀ i : Fin n, i.val < k → (classicalOutcome α i).isSome := fun i hi ↦ by
         by_contra hnot
         exact hprev ⟨i, hi, Option.not_isSome_iff_eq_none.mp hnot⟩
       have hk_none : classicalOutcome α ⟨k, hk⟩ = none := by
@@ -594,8 +600,9 @@ private theorem natCast_mem_circOcc_of_none {n : ℕ} (α : Fin n → Fin n) {k 
         · exact (Fin.ext heq : i = ⟨k, hk⟩) ▸ hci
       have hspot : firstAvailableSpot (classicalOccupiedPrefix α k) (α ⟨k, hk⟩) = none := by
         rwa [classicalOutcome_eq_firstAvailableSpot, classicalOccupiedBefore_def] at hk_none
-      rw [circOcc, hinit, hlast, (circOcc_takePrefix_of_some α hk' hsome).1,
-        circParkSpot_image_toZMod_of_none hspot]
+      rw [circOcc, hinit, hlast, (circOcc_takePrefix_of_some α hk' hsome).1]
+      dsimp only
+      rw [circParkSpot_image_toZMod_of_none hspot]
       exact Finset.mem_insert_self _ _
 
 private theorem exists_notMem_circOcc {n : ℕ} (β : Fin n → ZMod (n + 1)) :
@@ -661,9 +668,12 @@ private theorem exists_pf_of_circEmpty_eq {n : ℕ} {β : Fin n → ZMod (n + 1)
       have hself := (circParkSpot_eq_self_iff hcard (β i)).mpr (hi ▸ hmem)
       have hinit : Fin.init (takePrefix (Nat.succ_le_of_lt i.isLt) β) =
           takePrefix i.isLt.le β := rfl
-      have hlast : (takePrefix (Nat.succ_le_of_lt i.isLt) β) (Fin.last i.1) = β i := rfl
+      have hlast : (takePrefix (Nat.succ_le_of_lt i.isLt) β) (Fin.last i.val) = β i := rfl
       have hmem2 : (n : ZMod (n + 1)) ∈ circOcc (takePrefix (Nat.succ_le_of_lt i.isLt) β) := by
-        rw [circOcc, hinit, hlast, hself, hi]; exact Finset.mem_insert_self _ _
+        rw [circOcc, hinit, hlast]
+        dsimp only
+        rw [hself, hi]
+        exact Finset.mem_insert_self _ _
       exact hnot_n (hsub2 hmem2)
   let α : Fin n → Fin n := fun i ↦ ⟨(β i).val, val_lt_of_ne_natCast (hne_n i)⟩
   have hβ_eq : β = toZMod ∘ α := by funext i; simp [α, toZMod]
@@ -739,7 +749,7 @@ theorem gesselSeo_lucky_generating_function {R : Type*} [CommSemiring R] {n : �
       have hterm :
           ∀ α : {α : Fin n → Fin n // α ∈ parkingFunctions n},
             (∑ c : ZMod (n + 1), (Polynomial.X : Polynomial ℕ) ^ circLucky (F (α, c))) =
-              Polynomial.C (n + 1) * (Polynomial.X : Polynomial ℕ) ^ classicalLuckyCount α.1 := by
+              Polynomial.C (n + 1) * (Polynomial.X : Polynomial ℕ) ^ classicalLuckyCount α.val := by
         rintro ⟨α, hα⟩
         have hluc : ∀ c : ZMod (n + 1),
             circLucky (F (⟨α, hα⟩, c)) = classicalLuckyCount α := fun c ↦ by

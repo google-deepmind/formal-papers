@@ -38,6 +38,11 @@ $\mathcal{P}_X = \{Y \in \mathcal{X} \mid Y \le X\}$.
   `MetricMeasure.MMClass.associatedPyramid`, `MetricMeasure.MMClass.mem_associatedPyramid_self`,
   `MetricMeasure.MMClass.isClosed_associatedPyramid`: metric and order structures on $\mathcal{X}$
   and closedness of associated pyramids.
+
+## References
+
+* Shigeaki Yokota, *Metrization of the Fell Topology and the Wijsman Topology for the Box Metric
+  on Closed Downward Families*, arXiv:2610.27795 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -209,7 +214,7 @@ theorem orientedBoxEDist_eq_zero_iff (X Y : FullProbMMSpace) :
     have hK_comp : IsCompact K :=
       TauCeti.isCompact_setOfPred_isCoupling_of_polishSpace X.probMeasure Y.probMeasure
     obtain ⟨π₀, hπ₀_mem, hπ₀_cl⟩ := hK_comp.exists_mapClusterPt_of_frequently
-      (f := fun n ↦ (πs n).1)
+      (f := fun n ↦ (πs n).val)
       (Filter.Frequently.of_forall (f := (atTop : Filter ℕ)) fun n ↦ (πs n).property)
     obtain ⟨U, hU_le, hU_tend⟩ := mapClusterPt_iff_ultrafilter.mp hπ₀_cl
     have : U.NeBot := U.neBot
@@ -273,7 +278,7 @@ theorem orientedBoxEDist_eq_zero_iff (X Y : FullProbMMSpace) :
         have hd : ENNReal.ofReal (dist y₁' y₂' - dist x₁' x₂') ≤ orientedSetDistortion (Ss n) := by
           rw [orientedSetDistortion_def]
           exact le_iSup₂ (f := fun (p : Ss n) (q : Ss n) ↦
-            ENNReal.ofReal (dist p.1.2 q.1.2 - dist p.1.1 q.1.1))
+            ENNReal.ofReal (dist p.val.2 q.val.2 - dist p.val.1 q.val.1))
             ⟨(x₁', y₁'), hS₁'⟩ ⟨(x₂', y₂'), hS₂'⟩
         exact hd.trans_lt (((le_max_left _ _).trans_lt (hSs_lt n)).trans
           (hn_inv.trans_le (min_le_right _ _)))
@@ -296,10 +301,10 @@ theorem orientedBoxEDist_eq_zero_iff (X Y : FullProbMMSpace) :
         rintro ⟨x, y⟩ ⟨hxU, _⟩ hPxy
         exact hdisj ⟨x, hxU, ⟨(x, y), hPxy, rfl⟩⟩
       exact hpos.ne' (measure_mono_null hsub hP_compl)
-    let f₀ : D → Y.carrier := fun x ↦ (Classical.choose x.2).2
-    have hf₀_mem : ∀ x : D, (x.1, f₀ x) ∈ P := fun x ↦ by
-      have hspec := Classical.choose_spec x.2
-      rw [show (x.1, f₀ x) = Classical.choose x.2 from Prod.ext hspec.2.symm rfl]
+    let f₀ : D → Y.carrier := fun x ↦ (Classical.choose x.property).2
+    have hf₀_mem : ∀ x : D, (x.val, f₀ x) ∈ P := fun x ↦ by
+      have hspec := Classical.choose_spec x.property
+      rw [show (x.val, f₀ x) = Classical.choose x.property from Prod.ext hspec.2.symm rfl]
       exact hspec.1
     have hf₀_lip : LipschitzWith 1 f₀ := by
       rw [lipschitzWith_iff_dist_le_mul]

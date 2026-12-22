@@ -43,6 +43,12 @@ $\sigma = \alpha / 2$ on an arbitrary strictly increasing temporal grid $t_0 < t
 - `NumericalAnalysis.l21QuadAvg`, `NumericalAnalysis.l21QuadMoment`,
   `NumericalAnalysis.l21QuadKernel`, `NumericalAnalysis.l21Kernel_eq_l21QuadKernel`:
   abstract $L2$-$1_\sigma$ quadrature-moment kernel induced by a general weight function $g$.
+
+## References
+
+* Bingyin Zhang, Hong Wang, Hongfei Fu, *High-order nonuniform time-stepping and MBP-preserving
+  linear schemes for the time-fractional Allen-Cahn equation*, arXiv:2508.19965 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

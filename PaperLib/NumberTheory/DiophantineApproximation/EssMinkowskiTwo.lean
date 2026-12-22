@@ -73,11 +73,11 @@ private theorem exists_linear_factors_of_splits {F : Type*} [Field F] {d : ℕ} 
   have hLlen : L.length = p.natDegree := by rw [Multiset.length_toList, hcard]
   let a : F := p.leadingCoeff
   let x : Fin d → Fin 2 → F := fun r ↦
-    if hr0 : r.1 = 0 then
+    if hr0 : r.val = 0 then
       if hk : 0 < p.natDegree then ![a * L.get ⟨0, by omega⟩, a]
       else ![-a, 0]
     else
-      if hk : r.1 < p.natDegree then ![L.get ⟨r.1, by omega⟩, 1]
+      if hk : r.val < p.natDegree then ![L.get ⟨r.val, by omega⟩, 1]
       else ![-1, 0]
   refine ⟨x, ?_, ?_⟩
   · intro r
@@ -101,19 +101,19 @@ private theorem exists_linear_factors_of_splits {F : Type*} [Field F] {d : ℕ} 
       exact one_ne_zero h0
   · have hprod_roots : p = C a * (p.roots.map fun α ↦ X - C α).prod := hsplits.eq_prod_roots
     have hmult_list : (p.roots.map fun α ↦ X - C α).prod =
-        ∏ j : Fin p.natDegree, (X - C (L.get ⟨j.1, by omega⟩)) := by
-      have hof : L = List.ofFn (fun j : Fin p.natDegree ↦ L.get ⟨j.1, by omega⟩) := by
+        ∏ j : Fin p.natDegree, (X - C (L.get ⟨j.val, by omega⟩)) := by
+      have hof : L = List.ofFn (fun j : Fin p.natDegree ↦ L.get ⟨j.val, by omega⟩) := by
         refine List.ext_get (by simp [hLlen]) fun i hi₁ hi₂ ↦ ?_
         simp
       calc (p.roots.map fun α ↦ X - C α).prod
           = (L.map fun α ↦ X - C α).prod := by
             rw [← Multiset.coe_toList p.roots, Multiset.map_coe, Multiset.prod_coe]
-        _ = ((List.ofFn fun j : Fin p.natDegree ↦ L.get ⟨j.1, by omega⟩).map
+        _ = ((List.ofFn fun j : Fin p.natDegree ↦ L.get ⟨j.val, by omega⟩).map
               fun α ↦ X - C α).prod := congrArg (fun l ↦ (l.map fun α ↦ X - C α).prod) hof
-        _ = ∏ j : Fin p.natDegree, (X - C (L.get ⟨j.1, by omega⟩)) := by
+        _ = ∏ j : Fin p.natDegree, (X - C (L.get ⟨j.val, by omega⟩)) := by
             rw [List.map_ofFn, List.prod_ofFn]; rfl
     have hfac_rhs : ∏ r : Fin d, (C (x r 1) * X - C (x r 0)) =
-        C a * ∏ j : Fin p.natDegree, (X - C (L.get ⟨j.1, by omega⟩)) := by
+        C a * ∏ j : Fin p.natDegree, (X - C (L.get ⟨j.val, by omega⟩)) := by
       let r0 : Fin d := ⟨0, hd⟩
       rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ r0)]
       rcases Nat.eq_zero_or_pos p.natDegree with hdeg0 | hdegpos
@@ -121,7 +121,7 @@ private theorem exists_linear_factors_of_splits {F : Type*} [Field F] {d : ℕ} 
           simp [x, r0, hdeg0]
         have hrest : ∏ r ∈ Finset.univ.erase r0, (C (x r 1) * X - C (x r 0)) = 1 := by
           refine Finset.prod_eq_one fun r hr ↦ ?_
-          have hrne : r.1 ≠ 0 := fun h ↦ (Finset.ne_of_mem_erase hr) (Fin.ext h)
+          have hrne : r.val ≠ 0 := fun h ↦ (Finset.ne_of_mem_erase hr) (Fin.ext h)
           simp [x, hrne, hdeg0]
         rw [h0, hrest, mul_one]
         have hemp : IsEmpty (Fin p.natDegree) := by rw [hdeg0]; infer_instance
@@ -134,32 +134,32 @@ private theorem exists_linear_factors_of_splits {F : Type*} [Field F] {d : ℕ} 
         rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ j0), ← mul_assoc, h0]
         congr 1
         refine Finset.prod_bij_ne_one
-          (fun r hr hne ↦ ⟨r.1, by
+          (fun r hr hne ↦ ⟨r.val, by
             by_contra hge
-            have hrne : r.1 ≠ 0 := fun h ↦ (Finset.ne_of_mem_erase hr) (Fin.ext h)
+            have hrne : r.val ≠ 0 := fun h ↦ (Finset.ne_of_mem_erase hr) (Fin.ext h)
             have h1 : C (x r 1) * X - C (x r 0) = 1 := by simp [x, hrne, hge]
             exact hne h1⟩)
           ?_ ?_ ?_ ?_
         · intro r hr hne
           refine Finset.mem_erase.mpr ⟨?_, Finset.mem_univ _⟩
           intro hEq
-          have hval : r.1 = r0.1 := congrArg (fun j : Fin p.natDegree ↦ j.1) hEq
+          have hval : r.val = r0.val := congrArg (fun j : Fin p.natDegree ↦ j.val) hEq
           exact (Finset.ne_of_mem_erase hr) (Fin.ext hval)
         · intro r₁ _ _ r₂ _ _ hEq
-          exact Fin.ext (congrArg (fun j : Fin p.natDegree ↦ j.1) hEq)
+          exact Fin.ext (congrArg (fun j : Fin p.natDegree ↦ j.val) hEq)
         · intro j hj _
-          have hjne : j.1 ≠ 0 := fun h ↦ (Finset.ne_of_mem_erase hj) (Fin.ext h)
-          have hjd : j.1 < d := lt_of_lt_of_le j.2 hdeg
-          refine ⟨⟨j.1, hjd⟩, Finset.mem_erase.mpr ⟨fun h ↦ hjne (congrArg Fin.val h),
+          have hjne : j.val ≠ 0 := fun h ↦ (Finset.ne_of_mem_erase hj) (Fin.ext h)
+          have hjd : j.val < d := lt_of_lt_of_le j.isLt hdeg
+          refine ⟨⟨j.val, hjd⟩, Finset.mem_erase.mpr ⟨fun h ↦ hjne (congrArg Fin.val h),
             Finset.mem_univ _⟩, ?_, Fin.ext rfl⟩
           intro h1
-          simp only [x, hjne, ↓reduceDIte, j.2, Matrix.cons_val_one, Matrix.cons_val_zero,
+          simp only [x, hjne, ↓reduceDIte, j.isLt, Matrix.cons_val_one, Matrix.cons_val_zero,
             C_1, one_mul] at h1
           have hdeg1 := congrArg Polynomial.natDegree h1
           simp at hdeg1
         · intro r hr hne
-          have hrne : r.1 ≠ 0 := fun h ↦ (Finset.ne_of_mem_erase hr) (Fin.ext h)
-          have hrlt : r.1 < p.natDegree := by
+          have hrne : r.val ≠ 0 := fun h ↦ (Finset.ne_of_mem_erase hr) (Fin.ext h)
+          have hrlt : r.val < p.natDegree := by
             by_contra hge
             apply hne
             simp [x, hrne, hge]
@@ -261,9 +261,9 @@ private theorem prod_twistedHeight_le_two_pow_mul_symAdj {E : Type*} [Field E] [
       have hterm : ∀ i : Fin (d + 1),
           (normAbs (Sum.inl w) (symAdjForms d L (Sum.inl w) i ⬝ᵥ f) *
             Q ^ (-symWeights d c (Sum.inl w) i)) ^ D =
-            abv (P.coeff i.1) * s ^ i.1 * Q ^ (-(D : ℝ) * d * c0) := fun i ↦ by
-        have hcoeff : P.coeff i.1 = (symAdj d M *ᵥ f) i := by
-          simp [P, coeff_symToPoly, i.2]
+            abv (P.coeff i.val) * s ^ i.val * Q ^ (-(D : ℝ) * d * c0) := fun i ↦ by
+        have hcoeff : P.coeff i.val = (symAdj d M *ᵥ f) i := by
+          simp [P, coeff_symToPoly, i.isLt]
         rw [mul_pow, show D = Module.finrank ℚ E from rfl, normAbs_pow_finrank,
           normalizedAbsValue_inl, ← Real.rpow_natCast (Q ^ _),
           ← Real.rpow_mul hQ.le, hcoeff, mul_assoc,
@@ -272,7 +272,7 @@ private theorem prod_twistedHeight_le_two_pow_mul_symAdj {E : Type*} [Field E] [
           simp only [symAdjForms_def, mulVec, dotProduct, M]
         rw [hmv]
         congr 2
-        simp only [symWeights_def, Nat.cast_sub (Nat.lt_succ_iff.mp i.2)]
+        simp only [symWeights_def, Nat.cast_sub (Nat.lt_succ_iff.mp i.isLt)]
         ring
       simp_rw [hterm]
       apply le_antisymm
@@ -280,13 +280,13 @@ private theorem prod_twistedHeight_le_two_pow_mul_symAdj {E : Type*} [Field E] [
         rw [hk]
         by_cases hkd : k < d + 1
         · exact le_ciSup (f := fun i : Fin (d + 1) ↦
-            abv (P.coeff i.1) * s ^ i.1 * Q ^ (-(D : ℝ) * d * c0))
+            abv (P.coeff i.val) * s ^ i.val * Q ^ (-(D : ℝ) * d * c0))
             (Set.finite_range _).bddAbove ⟨k, hkd⟩
         · have hc0 : P.coeff k = 0 := by simp [P, coeff_symToPoly, hkd]
           rw [hc0, map_zero, zero_mul, zero_mul]
           exact Real.iSup_nonneg fun i ↦ by positivity
       · refine ciSup_le fun i ↦ ?_
-        exact mul_le_mul_of_nonneg_right (P.le_gaussNorm abv hs.le i.1)
+        exact mul_le_mul_of_nonneg_right (P.le_gaussNorm abv hs.le i.val)
           (Real.rpow_nonneg hQ.le _)
     have hpow_eq : (∏ r : Fin d, twistedLocalHeight L c Q (Sum.inl w) (x r)) ^ D =
         twistedLocalHeight (symAdjForms d L) (symWeights d c) Q (Sum.inl w) f ^ D := by
@@ -324,8 +324,8 @@ private theorem prod_twistedHeight_le_two_pow_mul_symAdj {E : Type*} [Field E] [
     let q : Fin d → ℂ[X] := fun r ↦
       C (σ (M 1 ⬝ᵥ x r) * (t1 : ℂ)) * X - C (σ (M 0 ⬝ᵥ x r) * (t0 : ℂ))
     have hprod_q : ∏ r : Fin d, q r =
-        ∑ j : Fin (d + 1), C (σ ((symAdj d M *ᵥ f) j) * ((t0 ^ (d - j.1) * t1 ^ j.1 : ℝ) : ℂ)) *
-          X ^ j.1 := by
+        ∑ j : Fin (d + 1), C (σ ((symAdj d M *ᵥ f) j) * ((t0 ^ (d - j.val) * t1 ^ j.val : ℝ) : ℂ)) *
+          X ^ j.val := by
       have hq_eq : ∀ r : Fin d,
           q r = C (t0 : ℂ) *
             ((C (M 1 ⬝ᵥ x r) * X - C (M 0 ⬝ᵥ x r)).map σ).comp (C ((t1 / t0 : ℝ) : ℂ) * X) := by
@@ -348,16 +348,17 @@ private theorem prod_twistedHeight_le_two_pow_mul_symAdj {E : Type*} [Field E] [
             rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
               ← map_pow, ← Polynomial.prod_comp, ← Polynomial.map_prod, ← hpoly]
         _ = ∑ j : Fin (d + 1),
-              C (σ ((symAdj d M *ᵥ f) j) * ((t0 ^ (d - j.1) * t1 ^ j.1 : ℝ) : ℂ)) * X ^ j.1 := by
+              C (σ ((symAdj d M *ᵥ f) j) * ((t0 ^ (d -
+                  j.val) * t1 ^ j.val : ℝ) : ℂ)) * X ^ j.val := by
             simp only [symToPoly_def, Polynomial.map_sum, Polynomial.map_mul, Polynomial.map_C,
               Polynomial.map_pow, Polynomial.map_X, Polynomial.sum_comp, Polynomial.mul_comp,
               Polynomial.C_comp, Polynomial.pow_comp, Polynomial.X_comp, Finset.mul_sum]
             refine Finset.sum_congr rfl fun j _ ↦ ?_
-            have hpow_eq : (t0 : ℂ) ^ d * (((t1 / t0 : ℝ) : ℂ) ^ j.1) =
-                ((t0 ^ (d - j.1) * t1 ^ j.1 : ℝ) : ℂ) := by
+            have hpow_eq : (t0 : ℂ) ^ d * (((t1 / t0 : ℝ) : ℂ) ^ j.val) =
+                ((t0 ^ (d - j.val) * t1 ^ j.val : ℝ) : ℂ) := by
               norm_cast
               rw [div_pow, mul_div_assoc', div_eq_iff (pow_ne_zero _ ht0.ne')]
-              rw [mul_right_comm, ← pow_add, Nat.sub_add_cancel (Nat.lt_succ_iff.mp j.2)]
+              rw [mul_right_comm, ← pow_add, Nat.sub_add_cancel (Nat.lt_succ_iff.mp j.isLt)]
             rw [mul_pow, ← map_pow, ← hpow_eq]
             simp only [map_mul]
             ring
@@ -419,7 +420,7 @@ private theorem prod_twistedHeight_le_two_pow_mul_symAdj {E : Type*} [Field E] [
       have hterm : ∀ j : Fin (d + 1),
           (normAbs (Sum.inr w) (symAdjForms d L (Sum.inr w) j ⬝ᵥ f) *
             Q ^ (-symWeights d c (Sum.inr w) j)) ^ α =
-            ‖σ ((symAdj d M *ᵥ f) j) * ((t0 ^ (d - j.1) * t1 ^ j.1 : ℝ) : ℂ)‖ := fun j ↦ by
+            ‖σ ((symAdj d M *ᵥ f) j) * ((t0 ^ (d - j.val) * t1 ^ j.val : ℝ) : ℂ)‖ := fun j ↦ by
         rw [Real.mul_rpow (normAbs_nonneg _ _) (Real.rpow_nonneg hQ.le _), normAbs_inr,
           ← Real.rpow_mul (apply_nonneg w _), ← Real.rpow_mul hQ.le]
         have h1 : ((w.mult : ℝ) / D) * α = 1 := by
@@ -437,7 +438,7 @@ private theorem prod_twistedHeight_le_two_pow_mul_symAdj {E : Type*} [Field E] [
         congr 1; ring
       simp_rw [hterm]
       set g : Fin (d + 1) → ℂ := fun j ↦
-        σ ((symAdj d M *ᵥ f) j) * ((t0 ^ (d - j.1) * t1 ^ j.1 : ℝ) : ℂ)
+        σ ((symAdj d M *ᵥ f) j) * ((t0 ^ (d - j.val) * t1 ^ j.val : ℝ) : ℂ)
       rw [← symToPoly_def (f := g)]
       apply le_antisymm
       · obtain ⟨k, hk⟩ := (symToPoly d g).exists_eq_supNorm
@@ -446,8 +447,8 @@ private theorem prod_twistedHeight_le_two_pow_mul_symAdj {E : Type*} [Field E] [
         · exact le_ciSup (f := fun j : Fin (d + 1) ↦ ‖g j‖) (Set.finite_range _).bddAbove ⟨k, hkd⟩
         · rw [norm_zero]; exact Real.iSup_nonneg fun _ ↦ norm_nonneg _
       · refine ciSup_le fun j ↦ ?_
-        have hle := (symToPoly d g).le_supNorm j.1
-        simpa only [coeff_symToPoly, j.2, ↓reduceDIte] using hle
+        have hle := (symToPoly d g).le_supNorm j.val
+        simpa only [coeff_symToPoly, j.isLt, ↓reduceDIte] using hle
     have hprod_rpow : ∀ (s : Finset (Fin d)) (g : Fin d → ℝ), (∀ r ∈ s, 0 ≤ g r) →
         (∏ r ∈ s, g r) ^ α = ∏ r ∈ s, (g r) ^ α := by
       intro s g hg
@@ -571,7 +572,7 @@ private theorem sum_multiplicity_le {F : Type*} [Field F] {d : ℕ}
     by_cases hv1 : v₀ 1 ≠ 0
     · let α : F := v₀ 0 / v₀ 1
       let φ : (Fin ((d - k) + 1) → F) →ₗ[F] (Fin (d + 1) → F) :=
-        { toFun := fun q i ↦ ((X - C α) ^ k * symToPoly (d - k) q).coeff i.1
+        { toFun := fun q i ↦ ((X - C α) ^ k * symToPoly (d - k) q).coeff i.val
           map_add' := fun q₁ q₂ ↦ by
             ext i
             have hadd : symToPoly (d - k) (q₁ + q₂) =
@@ -619,7 +620,7 @@ private theorem sum_multiplicity_le {F : Type*} [Field F] {d : ℕ}
             have hle := natDegree_symToPoly_le d (f l)
             rw [hqpoly, hdeg_mul] at hle
             omega
-        let qvec : Fin ((d - k) + 1) → F := fun j ↦ qpoly.coeff j.1
+        let qvec : Fin ((d - k) + 1) → F := fun j ↦ qpoly.coeff j.val
         have hqeq : symToPoly (d - k) qvec = qpoly := by
           ext j
           rw [coeff_symToPoly]
@@ -628,10 +629,10 @@ private theorem sum_multiplicity_le {F : Type*} [Field F] {d : ℕ}
           · exact (Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)).symm
         refine ⟨qvec, ?_⟩
         ext i
-        change ((X - C α) ^ k * symToPoly (d - k) qvec).coeff i.1 = f l i
+        change ((X - C α) ^ k * symToPoly (d - k) qvec).coeff i.val = f l i
         rw [hqeq, ← hqpoly, coeff_symToPoly]
-        simp [i.2]
-      let g : S → LinearMap.range φ := fun l ↦ ⟨f l.1, hmem l.1 l.2⟩
+        simp [i.isLt]
+      let g : S → LinearMap.range φ := fun l ↦ ⟨f l.val, hmem l.val l.property⟩
       have hgli : LinearIndependent F g :=
         LinearIndependent.of_comp (LinearMap.range φ).subtype
           (hf.comp Subtype.val Subtype.val_injective)
@@ -643,7 +644,7 @@ private theorem sum_multiplicity_le {F : Type*} [Field F] {d : ℕ}
       simpa [Fintype.card_coe] using hcard_le.trans hrange_le
     · push Not at hv1
       let φ : (Fin ((d - k) + 1) → F) →ₗ[F] (Fin (d + 1) → F) :=
-        { toFun := fun q i ↦ if h : i.1 < (d - k) + 1 then q ⟨i.1, h⟩ else 0
+        { toFun := fun q i ↦ if h : i.val < (d - k) + 1 then q ⟨i.val, h⟩ else 0
           map_add' := fun q₁ q₂ ↦ by ext i; dsimp; split_ifs <;> simp
           map_smul' := fun r q ↦ by ext i; dsimp; split_ifs <;> simp }
       have hmem : ∀ l ∈ S, f l ∈ LinearMap.range φ := by
@@ -675,15 +676,15 @@ private theorem sum_multiplicity_le {F : Type*} [Field F] {d : ℕ}
             have := Finset.card_compl T
             simpa [m, T, Fintype.card_fin] using this
           omega
-        refine ⟨fun j ↦ f l ⟨j.1, by omega⟩, ?_⟩
+        refine ⟨fun j ↦ f l ⟨j.val, by omega⟩, ?_⟩
         ext i
         dsimp only [φ, LinearMap.coe_mk, AddHom.coe_mk]
         split_ifs with hi
         · rfl
         · have hc0 := Polynomial.coeff_eq_zero_of_natDegree_lt
-            (lt_of_le_of_lt hdeg_f (show d - k < i.1 by omega))
-          simpa [coeff_symToPoly, i.2] using hc0.symm
-      let g : S → LinearMap.range φ := fun l ↦ ⟨f l.1, hmem l.1 l.2⟩
+            (lt_of_le_of_lt hdeg_f (show d - k < i.val by omega))
+          simpa [coeff_symToPoly, i.isLt] using hc0.symm
+      let g : S → LinearMap.range φ := fun l ↦ ⟨f l.val, hmem l.val l.property⟩
       have hgli : LinearIndependent F g :=
         LinearIndependent.of_comp (LinearMap.range φ).subtype
           (hf.comp Subtype.val Subtype.val_injective)
@@ -697,7 +698,7 @@ private theorem sum_multiplicity_le {F : Type*} [Field F] {d : ℕ}
   calc ∑ k ∈ Finset.Icc 1 d, (Finset.univ.filter fun l : Fin (d + 1) ↦ k ≤ m l).card
       ≤ ∑ k ∈ Finset.Icc 1 d, (d + 1 - k) := Finset.sum_le_sum hlayer
     _ = d * (d + 1) / 2 := by
-        have hbij : ∑ k ∈ Finset.Icc 1 d, (d + 1 - k) = ∑ i : Fin (d + 1), i.1 := by
+        have hbij : ∑ k ∈ Finset.Icc 1 d, (d + 1 - k) = ∑ i : Fin (d + 1), i.val := by
           rw [Fin.sum_univ_eq_sum_range (fun k ↦ k), Finset.sum_range_succ', add_zero]
           symm
           refine Finset.sum_bij (fun j _ ↦ d - j) ?_ ?_ ?_ ?_
@@ -710,12 +711,12 @@ private theorem sum_multiplicity_le {F : Type*} [Field F] {d : ℕ}
 
 private theorem exists_linearIndependent_over_base {K : Type*} [Field K] [NumberField K] {m : ℕ}
     {L : Place K → Fin m → Fin m → K} {c : Place K → Fin m → ℝ} {Q : ℝ}
-    {r : Fin m → ℝ} (hr : ∀ j : Fin m, rationalSuccessiveInfimum L c Q (j.1 + 1) < r j) :
+    {r : Fin m → ℝ} (hr : ∀ j : Fin m, rationalSuccessiveInfimum L c Q (j.val + 1) < r j) :
     ∃ x : Fin m → Fin m → K, LinearIndependent K x ∧
       ∀ j : Fin m, twistedHeight L c Q (x j) ≤ r j := by
   have hbuild : ∀ k : ℕ, (hkm : k ≤ m) →
       ∃ x : Fin k → Fin m → K, LinearIndependent K x ∧
-        ∀ j : Fin k, twistedHeight L c Q (x j) ≤ r ⟨j.1, lt_of_lt_of_le j.2 hkm⟩ := by
+        ∀ j : Fin k, twistedHeight L c Q (x j) ≤ r ⟨j.val, lt_of_lt_of_le j.isLt hkm⟩ := by
     intro k
     induction k with
     | zero =>
@@ -834,7 +835,7 @@ theorem absSuccessiveInf_two_mul_le
           · rw [map_mul]
             exact (mul_le_mul (hB 0 0) (hB 1 1) (apply_nonneg v _) zero_le_one).trans_eq
               (one_mul 1)
-          · rw [show v (-(B 0 1 * B 1 0)) = v (B 0 1 * B 1 0) from v.1.map_neg _, map_mul]
+          · rw [show v (-(B 0 1 * B 1 0)) = v (B 0 1 * B 1 0) from v.val.map_neg _, map_mul]
             exact (mul_le_mul (hB 0 1) (hB 1 0) (apply_nonneg v _) zero_le_one).trans_eq
               (one_mul 1)
         have h1 : v M.det ≤ 1 := hle M (hLS v hv)
@@ -855,11 +856,12 @@ theorem absSuccessiveInf_two_mul_le
     have hε : ∀ ε : ℝ, 0 < ε →
         (l₁ * l₂) ^ (d * (d + 1) / 2) ≤
           2 ^ (d * (d + 1)) * ∏ l : Fin (d + 1),
-            (rationalSuccessiveInfimum (symAdjForms d L) (symWeights d c) Q (l.1 + 1) + ε) := by
+            (rationalSuccessiveInfimum (symAdjForms d L) (symWeights d c) Q (l.val + 1) + ε) := by
       intro ε hε_pos
       obtain ⟨f, hfli, hfh⟩ := exists_linearIndependent_over_base
         (L := symAdjForms d L) (c := symWeights d c) (Q := Q)
-        (r := fun l ↦ rationalSuccessiveInfimum (symAdjForms d L) (symWeights d c) Q (l.1 + 1) + ε)
+        (r := fun l ↦ rationalSuccessiveInfimum (symAdjForms d L) (symWeights d c) Q (l.val +
+            1) + ε)
         (fun l ↦ lt_add_of_pos_right _ hε_pos)
       set bigP : K[X] := ∏ l : Fin (d + 1), symToPoly d (f l)
       have hbigP0 : bigP ≠ 0 := Finset.prod_ne_zero_iff.mpr fun l _ h0 ↦
@@ -961,7 +963,7 @@ theorem absSuccessiveInf_two_mul_le
       have hm_le_d : ∀ l, m l ≤ d := fun l ↦ (Finset.card_filter_le _ _).trans (by simp)
       have hfactor_l : ∀ l : Fin (d + 1),
           l₁ ^ m l * l₂ ^ (d - m l) ≤
-            2 ^ d * (rationalSuccessiveInfimum (symAdjForms d L) (symWeights d c) Q (l.1 + 1) +
+            2 ^ d * (rationalSuccessiveInfimum (symAdjForms d L) (symWeights d c) Q (l.val + 1) +
               ε) := by
         intro l
         let T : Finset (Fin d) :=
@@ -1026,29 +1028,29 @@ theorem absSuccessiveInf_two_mul_le
       calc (l₁ * l₂) ^ (d * (d + 1) / 2)
           ≤ ∏ l : Fin (d + 1), (l₁ ^ m l * l₂ ^ (d - m l)) := hprod_lhs
         _ ≤ ∏ l : Fin (d + 1), (2 ^ d *
-              (rationalSuccessiveInfimum (symAdjForms d L) (symWeights d c) Q (l.1 + 1) + ε)) :=
+              (rationalSuccessiveInfimum (symAdjForms d L) (symWeights d c) Q (l.val + 1) + ε)) :=
             Finset.prod_le_prod₀
               (fun _ _ ↦ mul_nonneg (pow_nonneg hl₁_pos.le _) (pow_nonneg hl₂_pos.le _))
               (fun l _ ↦ hfactor_l l)
         _ = 2 ^ (d * (d + 1)) * ∏ l : Fin (d + 1),
-              (rationalSuccessiveInfimum (symAdjForms d L) (symWeights d c) Q (l.1 + 1) + ε) := by
+              (rationalSuccessiveInfimum (symAdjForms d L) (symWeights d c) Q (l.val + 1) + ε) := by
             rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
               ← pow_mul]
     -- Send `ε → 0⁺`.
     have hlim : Filter.Tendsto
         (fun ε : ℝ ↦ 2 ^ (d * (d + 1)) * ∏ l : Fin (d + 1),
-          (rationalSuccessiveInfimum (symAdjForms d L) (symWeights d c) Q (l.1 + 1) + ε))
+          (rationalSuccessiveInfimum (symAdjForms d L) (symWeights d c) Q (l.val + 1) + ε))
         (nhdsWithin 0 (Set.Ioi 0))
         (nhds (2 ^ (d * (d + 1)) * ∏ l : Fin (d + 1),
-          rationalSuccessiveInfimum (symAdjForms d L) (symWeights d c) Q (l.1 + 1))) := by
+          rationalSuccessiveInfimum (symAdjForms d L) (symWeights d c) Q (l.val + 1))) := by
       have hcont : Continuous (fun ε : ℝ ↦ 2 ^ (d * (d + 1)) * ∏ l : Fin (d + 1),
-          (rationalSuccessiveInfimum (symAdjForms d L) (symWeights d c) Q (l.1 + 1) + ε)) := by
+          (rationalSuccessiveInfimum (symAdjForms d L) (symWeights d c) Q (l.val + 1) + ε)) := by
         fun_prop
       simpa only [add_zero] using
         (hcont.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ)))
     have hge : (l₁ * l₂) ^ (d * (d + 1) / 2) ≤
         2 ^ (d * (d + 1)) * ∏ l : Fin (d + 1),
-          rationalSuccessiveInfimum (symAdjForms d L) (symWeights d c) Q (l.1 + 1) :=
+          rationalSuccessiveInfimum (symAdjForms d L) (symWeights d c) Q (l.val + 1) :=
       ge_of_tendsto hlim (Filter.eventually_of_mem self_mem_nhdsWithin fun ε hε_pos ↦ hε ε hε_pos)
     refine hge.trans ?_
     have h2pow : (2 : ℝ) ^ (d * (d + 1)) = 4 ^ (d * (d + 1) / 2) := by
@@ -1057,7 +1059,7 @@ theorem absSuccessiveInf_two_mul_le
       rw [← h2k, pow_mul]
       norm_num
     calc (2 : ℝ) ^ (d * (d + 1)) * ∏ l : Fin (d + 1),
-            rationalSuccessiveInfimum (symAdjForms d L) (symWeights d c) Q (l.1 + 1)
+            rationalSuccessiveInfimum (symAdjForms d L) (symWeights d c) Q (l.val + 1)
         ≤ (2 : ℝ) ^ (d * (d + 1)) * (C₀ ^ (d + 1) * Δ ^ (d * (d + 1) / 2)) :=
           mul_le_mul_of_nonneg_left hmink (by positivity)
       _ = (4 * Δ) ^ (d * (d + 1) / 2) * C₀ ^ (d + 1) := by
@@ -1216,8 +1218,8 @@ theorem exists_approx_global_prod_le [DecidableEq (InfinitePlace K)]
   have hl2_le : absSuccessiveInf L 0 1 2 ≤ 4 := by
     have hpos2 := absSuccessiveInf_pos hL hLfin hc zero_lt_one (by omega) le_rfl
     nlinarith
-  have hlt5 : ∀ j : Fin 2, absSuccessiveInf L 0 1 (j.1 + 1) < (5 : ℝ) := fun j ↦ by
-    have hle := absSuccessiveInf_mono L 0 1 (show j.1 + 1 ≤ 2 by omega) le_rfl
+  have hlt5 : ∀ j : Fin 2, absSuccessiveInf L 0 1 (j.val + 1) < (5 : ℝ) := fun j ↦ by
+    have hle := absSuccessiveInf_mono L 0 1 (show j.val + 1 ≤ 2 by omega) le_rfl
     linarith
   obtain ⟨E, hfinE, x, hxli, hxh⟩ := exists_extension_basis_twistedHeight_le hL hLfin hc
     zero_lt_one hlt5

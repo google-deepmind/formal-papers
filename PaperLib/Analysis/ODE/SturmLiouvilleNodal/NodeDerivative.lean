@@ -53,6 +53,12 @@ witnesses:
   `ODE.hasFDerivAt_slDirichletNode_lp`, `ODE.slNodeFDeriv_ne_zero`.
 * `ODE.slNodeWeightLeft_zero_unit`, `ODE.slNodeWeightRight_zero_unit`,
   `ODE.not_continuousOn_slNodeStepH_zero_unit`, `ODE.slNodeFDeriv_two_zero_unit_ne_zero`.
+
+## References
+
+* Yuchao He, Mengda Wu, Yonghui Xia, Meirong Zhang, *A novel and application-oriented inverse
+  nodal problem for Sturm-Liouville operators*, arXiv:2505.19129 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

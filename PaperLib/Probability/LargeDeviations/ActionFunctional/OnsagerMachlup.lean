@@ -74,6 +74,9 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   Springer, 2012, doi:10.1007/978-3-642-25847-3.
 - Amir Dembo and Ofer Zeitouni, *Large Deviations Techniques and Applications*,
   Springer, 2009, doi:10.1007/978-3-642-03311-7.
+* Reyk Börner, Ryan Deeley, Raphael Römer, Tobias Grafke, Valerio Lucarini, et al., *Saddle
+  avoidance of noise-induced transitions in multiscale systems*, arXiv:2311.10231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -1315,14 +1318,14 @@ theorem ofReal_omQuasipotential_zero_sigma {T : ℝ} (hT : 0 < T) (b : Euc(d) �
 `{T : ℝ // 0 < T}`: `⨅ T > 0, omQuasipotential T 0 b Q xR xF = fwQuasipotential b Q xR xF`. -/
 theorem iInf_omQuasipotential_zero_sigma (b : Euc(d) → Euc(d)) {Q : Euc(d) → Mat(d)}
     (hb : ContDiff ℝ 1 b) (hQ : Continuous Q) (hQpos : ∀ x, (Q x).PosDef) (xR xF : Euc(d)) :
-    (⨅ T : {T : ℝ // 0 < T}, omQuasipotential T.1 0 b Q xR xF) = fwQuasipotential b Q xR xF := by
+    (⨅ T : {T : ℝ // 0 < T}, omQuasipotential T.val 0 b Q xR xF) = fwQuasipotential b Q xR xF := by
   have : Nonempty {T : ℝ // 0 < T} := ⟨⟨1, one_pos⟩⟩
-  have hnn_T (T : {T : ℝ // 0 < T}) : 0 ≤ omQuasipotential T.1 0 b Q xR xF :=
-    le_csInf (omQuasipotentialSet_nonempty T.2 0 b Q hb hQ hQpos xR xF)
+  have hnn_T (T : {T : ℝ // 0 < T}) : 0 ≤ omQuasipotential T.val 0 b Q xR xF :=
+    le_csInf (omQuasipotentialSet_nonempty T.property 0 b Q hb hQ hQpos xR xF)
       fun _ ⟨φ, u, _, _, _, _, _, hs⟩ ↦ by
       rw [hs, omActionWithDeriv_zero_sigma]
-      exact fwActionWithDeriv_nonneg b φ u T.2.le hQpos
-  have hbdd : BddBelow (range fun T : {T : ℝ // 0 < T} ↦ omQuasipotential T.1 0 b Q xR xF) :=
+      exact fwActionWithDeriv_nonneg b φ u T.property.le hQpos
+  have hbdd : BddBelow (range fun T : {T : ℝ // 0 < T} ↦ omQuasipotential T.val 0 b Q xR xF) :=
     ⟨0, by rintro _ ⟨T, rfl⟩; exact hnn_T T⟩
   refine le_antisymm ?_ ?_
   · rw [← ENNReal.ofReal_le_ofReal_iff (fwQuasipotential_nonneg b Q xR xF),
@@ -1333,8 +1336,9 @@ theorem iInf_omQuasipotential_zero_sigma (b : Euc(d) → Euc(d)) {Q : Euc(d) →
   · refine le_ciInf fun T ↦ ?_
     rw [← ENNReal.ofReal_le_ofReal_iff (hnn_T T),
       ofReal_fwQuasipotential b Q hb.continuous hQ hQpos,
-      ofReal_omQuasipotential_zero_sigma T.2 b hb hQ hQpos xR xF, fwQuasipotentialENNReal_apply]
-    exact iInf₂_le T.1 T.2
+      ofReal_omQuasipotential_zero_sigma T.property b hb hQ hQpos xR xF,
+      fwQuasipotentialENNReal_apply]
+    exact iInf₂_le T.val T.property
 
 /-- Set-infimum formulation of zero-noise Freidlin–Wentzell quasipotential recovery on `Ioi 0`. -/
 theorem sInf_omQuasipotential_zero_sigma (b : Euc(d) → Euc(d)) {Q : Euc(d) → Mat(d)}

@@ -46,6 +46,11 @@ sharpness/counterexample witnesses.
 * `SequenceSpace.diagonalConcentration_dirac_witness`,
   `SequenceSpace.diagonalConcentration_c_gt_one_counterexample`: positive and sharpness
   witnesses.
+
+## References
+
+* Ben Green, Aled Walker, *Extremal problems for GCDs*, arXiv:2012.02078 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -163,21 +168,21 @@ private lemma measureReal_set_eq_tsum (μ : Measure (ℤ × ℤ)) [IsProbability
   have hpart : (⋃ z ∈ S, ({z} : Set (ℤ × ℤ))) = S := by ext z; simp
   have hdisj : S.PairwiseDisjoint (fun z : ℤ × ℤ ↦ ({z} : Set (ℤ × ℤ))) :=
     fun a _ b _ hab ↦ Set.disjoint_singleton.mpr hab
-  have hmeas : μ S = ∑' z : S, μ {z.1} := by
+  have hmeas : μ S = ∑' z : S, μ {z.val} := by
     conv_lhs => rw [← hpart]
     exact measure_biUnion S.to_countable hdisj fun _ _ ↦ measurableSet_singleton _
-  have hsumm_sub : Summable (fun z : S ↦ μ.real {z.1}) :=
+  have hsumm_sub : Summable (fun z : S ↦ μ.real {z.val}) :=
     (hasSum_measureReal_singleton μ).summable.comp_injective Subtype.val_injective
-  have htoReal : μ.real S = ∑' z : S, μ.real {z.1} := by
+  have htoReal : μ.real S = ∑' z : S, μ.real {z.val} := by
     rw [measureReal_def, hmeas]
-    have hne : (∑' z : S, μ {z.1}) ≠ ⊤ := by rw [← hmeas]; exact measure_ne_top μ S
-    have h0 : Tendsto (fun F : Finset S ↦ ∑ z ∈ F, μ {z.1})
-        atTop (𝓝 (∑' z : S, μ {z.1})) := CompleteLattice.summable.hasSum
-    have h1 : Tendsto (fun F : Finset S ↦ ∑ z ∈ F, μ.real {z.1}) atTop
-        (𝓝 (∑' z : S, μ {z.1}).toReal) := by
+    have hne : (∑' z : S, μ {z.val}) ≠ ⊤ := by rw [← hmeas]; exact measure_ne_top μ S
+    have h0 : Tendsto (fun F : Finset S ↦ ∑ z ∈ F, μ {z.val})
+        atTop (𝓝 (∑' z : S, μ {z.val})) := CompleteLattice.summable.hasSum
+    have h1 : Tendsto (fun F : Finset S ↦ ∑ z ∈ F, μ.real {z.val}) atTop
+        (𝓝 (∑' z : S, μ {z.val}).toReal) := by
       refine ((ENNReal.continuousAt_toReal hne).tendsto.comp h0).congr fun F ↦ ?_
       simp only [Function.comp_apply, measureReal_def]
-      exact ENNReal.toReal_sum fun z _ ↦ measure_ne_top μ {z.1}
+      exact ENNReal.toReal_sum fun z _ ↦ measure_ne_top μ {z.val}
     exact hsumm_sub.hasSum.unique h1 |>.symm
   rw [htoReal, ← tsum_subtype (S : Set (ℤ × ℤ)) fun w ↦ μ.real {w}]
 

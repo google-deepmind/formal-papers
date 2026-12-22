@@ -57,11 +57,11 @@ private lemma exists_derivation_adjusted_lift {A R E₂ E₃ : Type u} [CommRing
   let ea : Fin t ≃ aFin := (Fintype.equivFin aFin).symm
   let a : Fin t → A := fun l ↦ (ea l : A)
   have ha_mem (l : Fin t) : a l ∈ I := by
-    rw [← haFin]; exact Ideal.subset_span (ea l).2
+    rw [← haFin]; exact Ideal.subset_span (ea l).property
   have ha_span : Ideal.span (Set.range a) = I := by
     rw [← haFin]
     congr 1; ext x
-    exact ⟨fun ⟨l, hl⟩ ↦ hl ▸ (ea l).2, fun hx ↦ ⟨ea.symm ⟨x, hx⟩, by simp [a]⟩⟩
+    exact ⟨fun ⟨l, hl⟩ ↦ hl ▸ (ea l).property, fun hx ↦ ⟨ea.symm ⟨x, hx⟩, by simp [a]⟩⟩
   -- View `I R` as an `E₂`-module via `k₂`. Since `(I R)^2 = 0`, `k₂ - k₃ ∘ ψ` is an `A`-derivation.
   let IR : Ideal R := I.map (algebraMap A R)
   have hIR_sq : IR ^ 2 = ⊥ := by
@@ -340,10 +340,10 @@ theorem hasSmoothFactorization_of_squareZero {A R : Type u} [CommRing A] [CommRi
   let t := Fintype.card aFin
   let ea : Fin t ≃ aFin := (Fintype.equivFin aFin).symm
   let a : Fin t → A := fun l ↦ (ea l : A)
-  have ha_mem (l : Fin t) : a l ∈ I := by rw [← haFin]; exact Ideal.subset_span (ea l).2
+  have ha_mem (l : Fin t) : a l ∈ I := by rw [← haFin]; exact Ideal.subset_span (ea l).property
   have ha_span : Ideal.span (Set.range a) = I := by
     rw [← haFin]; congr 1; ext x
-    exact ⟨fun ⟨l, hl⟩ ↦ hl ▸ (ea l).2, fun hx ↦ ⟨ea.symm ⟨x, hx⟩, by simp [a]⟩⟩
+    exact ⟨fun ⟨l, hl⟩ ↦ hl ▸ (ea l).property, fun hx ↦ ⟨ea.symm ⟨x, hx⟩, by simp [a]⟩⟩
   intro B _ _ _ f
   obtain ⟨n, m, h, ⟨eB⟩⟩ := exists_mvPolynomial_quotient_equiv (A := A) (B := B)
   let Bpres := MvPolynomial (Fin n) A ⧸ Ideal.span (Set.range h)
@@ -607,11 +607,11 @@ theorem hasSmoothFactorization_of_squareZero {A R : Type u} [CommRing A] [CommRi
         exact Ideal.Quotient.eq_zero_iff_mem.mpr
           ((le_sup_right : Ideal.span _ ≤ K₂) (Ideal.subset_span ⟨p, rfl⟩))
     have heq := Ideal.quotientKerAlgEquivOfSurjective hqD_surj
-    have hker_fg : (RingHom.ker qD).FG := by
-      change (RingHom.ker qD.toRingHom).FG
-      rw [hqD_ker]
+    have hker_fg : (RingHom.ker (qD : (A₀ ⊗[A] E₂) →+* D₀)).FG := by
+      rw [← AlgHom.toRingHom_eq_coe, hqD_ker]
       exact Submodule.fg_span (Set.finite_range _)
-    have : Algebra.FinitePresentation A₀ ((A₀ ⊗[A] E₂) ⧸ RingHom.ker qD) :=
+    have : Algebra.FinitePresentation A₀
+        ((A₀ ⊗[A] E₂) ⧸ RingHom.ker (qD : (A₀ ⊗[A] E₂) →+* D₀)) :=
       Algebra.FinitePresentation.quotient hker_fg
     exact Algebra.FinitePresentation.equiv heq
   let fD₀ : D₀ →ₐ[A₀] R₀ :=
@@ -768,20 +768,19 @@ theorem hasSmoothFactorization_of_isNilpotent {A R : Type u} [CommRing A] [CommR
         have : Algebra.FinitePresentation (A ⧸ (⊥ : Ideal A)) B' :=
           Algebra.FinitePresentation.quotient (Submodule.fg_span (Set.finite_range h'))
         let eqv : B' ≃ₐ[A ⧸ (⊥ : Ideal A)] B :=
-          { (Ideal.quotientEquiv (Ideal.span (Set.range h)) (Ideal.span (Set.range h')) ePoly
-              (by rw [Ideal.map_span, ← Set.range_comp]; rfl)).symm.trans eB.toRingEquiv with
-            commutes' := fun a₀ ↦ by
+          AlgEquiv.ofCommutes
+            ((Ideal.quotientEquiv (Ideal.span (Set.range h)) (Ideal.span (Set.range h')) ePoly
+              (by rw [Ideal.map_span, ← Set.range_comp]; rfl)).symm.trans eB.toRingEquiv)
+            fun a₀ ↦ by
               obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a₀
               have hC : ePoly.symm (MvPolynomial.C (Ideal.Quotient.mk ⊥ a)) =
                   MvPolynomial.C (eA.symm (Ideal.Quotient.mk ⊥ a)) := by
                 simp [ePoly]
-              simp only [RingEquiv.toEquiv_eq_coe, Equiv.toFun_as_coe, EquivLike.coe_coe,
-                RingEquiv.coe_trans, Function.comp_apply]
               change eB (Ideal.Quotient.mk _
                 (ePoly.symm (MvPolynomial.C (Ideal.Quotient.mk ⊥ a)))) =
                 algebraMap A B (eA.symm (Ideal.Quotient.mk ⊥ a))
               rw [hC]
-              exact eB.commutes _ }
+              exact eB.commutes _
         exact Algebra.FinitePresentation.equiv (A := B') eqv
       let f' : B →ₐ[A ⧸ (⊥ : Ideal A)] (R ⧸ (⊥ : Ideal A).map (algebraMap A R)) :=
         { (eR.toRingHom.comp f.toRingHom) with
@@ -913,17 +912,16 @@ theorem hasSmoothFactorization_of_isNilpotent {A R : Type u} [CommRing A] [CommR
         have : Algebra.FinitePresentation (A ⧸ I) B'' :=
           Algebra.FinitePresentation.quotient (Submodule.fg_span (Set.finite_range h'))
         let eqv : B'' ≃ₐ[A ⧸ I] B' :=
-          { (Ideal.quotientEquiv (Ideal.span (Set.range h)) (Ideal.span (Set.range h')) ePoly
-              (by rw [Ideal.map_span, ← Set.range_comp]; rfl)).symm.trans eB.toRingEquiv with
-            commutes' := fun a₀ ↦ by
+          AlgEquiv.ofCommutes
+            ((Ideal.quotientEquiv (Ideal.span (Set.range h)) (Ideal.span (Set.range h')) ePoly
+              (by rw [Ideal.map_span, ← Set.range_comp]; rfl)).symm.trans eB.toRingEquiv)
+            fun a₀ ↦ by
               have hC : ePoly.symm (MvPolynomial.C a₀) = MvPolynomial.C (eA'.symm a₀) := by
                 simp [ePoly]
-              simp only [RingEquiv.toEquiv_eq_coe, Equiv.toFun_as_coe, EquivLike.coe_coe,
-                RingEquiv.coe_trans, Function.comp_apply]
               change eB (Ideal.Quotient.mk _ (ePoly.symm (MvPolynomial.C a₀))) =
                 algebraMap (A' ⧸ I') B' (eA'.symm a₀)
               rw [hC]
-              exact eB.commutes _ }
+              exact eB.commutes _
         exact Algebra.FinitePresentation.equiv (A := B'') eqv
       have hcomm (x : A' ⧸ I') :
           eR' (algebraMap (A' ⧸ I') (R' ⧸ I'.map (algebraMap A' R')) x) =

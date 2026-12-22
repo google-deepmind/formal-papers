@@ -33,6 +33,11 @@ edge-shared clique joints, and book supersaturation above the Turán edge thresh
 For Kruskal–Katona clique upper bounds, joint-to-book double counting, clique supersaturation, and
 the Erdős–Bollobás–Nikiforov joint supersaturation theorem, see
 `PaperLib.Combinatorics.ExtremalGraphTheory.JointSupersaturation`.
+
+## References
+
+* Debarun Ghosh, Ervin Győri, Judit Nagy-György, Addisu Paulos, Chuanqi Xiao, et al., *Book free
+  3-uniform hypergraphs*, arXiv:2110.01184 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -110,8 +115,8 @@ theorem isChordal_genBookGraph (r k : ℕ) : (genBookGraph r k).IsChordal := by
   let σ : Fin (Fintype.card (Fin r ⊕ Fin k)) ≃ Fin r ⊕ Fin k :=
     eCard.trans (finSumFinEquiv.symm.trans (Equiv.sumComm (Fin k) (Fin r)))
   refine isChordal_iff_exists_isPerfectElimination.mpr ⟨σ, fun i j l hij hil hjl h₁ h₂ ↦ ?_⟩
-  have hge_inl : ∀ m, k ≤ m.1 → ∃ u : Fin r, σ m = .inl u := fun m hm ↦ by
-    let u : Fin r := ⟨m.1 - k, by have := (eCard m).2; simp [eCard] at this; omega⟩
+  have hge_inl : ∀ m, k ≤ m.val → ∃ u : Fin r, σ m = .inl u := fun m hm ↦ by
+    let u : Fin r := ⟨m.val - k, by have := (eCard m).isLt; simp [eCard] at this; omega⟩
     have h1 : finSumFinEquiv (Sum.inr u) = eCard m := by
       ext; simp [u, eCard, finSumFinEquiv_apply_right]; omega
     exact ⟨u, by simp [σ, ← h1]⟩
@@ -124,13 +129,13 @@ theorem isChordal_genBookGraph (r k : ℕ) : (genBookGraph r k).IsChordal := by
       | inr _ => rw [hσi, hσl] at h₂; exact False.elim h₂
       | inl c => exact genBookGraph_adj_inl.mpr fun hbc ↦ hjl (σ.injective (by rw [hσj, hσl, hbc]))
   | inl a =>
-    have hki : k ≤ i.1 := by
+    have hki : k ≤ i.val := by
       have h1 : finSumFinEquiv.symm (eCard i) = Sum.inr a := by
         simpa [σ, Equiv.trans_apply, Equiv.sumComm_apply] using
           congrArg (Equiv.sumComm (Fin r) (Fin k)) hσi
-      have h3 := congrArg (fun x ↦ (finSumFinEquiv x).1) h1
+      have h3 := congrArg (fun x ↦ (finSumFinEquiv x).val) h1
       rw [Equiv.apply_symm_apply] at h3
-      simpa [eCard, finSumFinEquiv_apply_right] using (Nat.le_add_right k a.1).trans_eq h3.symm
+      simpa [eCard, finSumFinEquiv_apply_right] using (Nat.le_add_right k a.val).trans_eq h3.symm
     obtain ⟨b, hb⟩ := hge_inl j (hki.trans hij.le)
     obtain ⟨c, hc⟩ := hge_inl l (hki.trans hil.le)
     rw [hb, hc, genBookGraph_adj_inl]; exact fun hbc ↦ hjl (σ.injective (by rw [hb, hc, hbc]))
@@ -174,15 +179,16 @@ theorem chromaticNumber_genBookGraph_deleteSpineEdge {r k : ℕ} (hr : 2 ≤ r) 
   refine le_antisymm ?_ ?_
   · rw [chromaticNumber_le_iff_colorable]
     let f : Fin r ⊕ Fin k → Fin r
-      | .inl u => if u.1 ≤ 1 then ⟨0, by omega⟩ else ⟨u.1 - 1, by omega⟩
+      | .inl u => if u.val ≤ 1 then ⟨0, by omega⟩ else ⟨u.val - 1, by omega⟩
       | .inr _ => ⟨r - 1, by omega⟩
     refine ⟨Coloring.mk f ?_⟩
     rintro (u | u) (v | v) hadj
     · obtain ⟨huv, hne_e⟩ := deleteEdges_adj.mp hadj
       have huv' : u ≠ v := huv; intro hcol; simp only [f] at hcol
       split_ifs at hcol with hu hv hv
-      · have : u.1 ≠ v.1 := fun h ↦ huv' (Fin.ext h)
-        rcases (by omega : (u.1 = 0 ∧ v.1 = 1) ∨ (u.1 = 1 ∧ v.1 = 0)) with ⟨h0, h1⟩ | ⟨h1, h0⟩
+      · have : u.val ≠ v.val := fun h ↦ huv' (Fin.ext h)
+        rcases (by omega : (u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧
+            v.val = 0)) with ⟨h0, h1⟩ | ⟨h1, h0⟩
         · exact hne_e (Set.mem_singleton_iff.mpr (by
             have hu' : u = ⟨0, by omega⟩ := Fin.ext h0
             have hv' : v = ⟨1, by omega⟩ := Fin.ext h1; simp [e₀, hu', hv']))
@@ -413,19 +419,20 @@ theorem le_genBookSize_iff_nonempty_copy [Fintype V] [DecidableEq V] {r k : ℕ}
       G.loopless.irrefl x ((mem_filter.mp (hSW hxS)).2 x hxK)
     let eK : Fin r ≃ {x // x ∈ K} := (Fintype.equivFinOfCardEq (by simp [hKcl.card_eq])).symm
     let eS : Fin k ≃ {x // x ∈ S} := (Fintype.equivFinOfCardEq (by simp [hScard])).symm
-    let f : Fin r ⊕ Fin k → V | .inl i => (eK i).1 | .inr j => (eS j).1
+    let f : Fin r ⊕ Fin k → V | .inl i => (eK i).val | .inr j => (eS j).val
     refine ⟨Copy.mk { toFun := f, map_rel' := ?_ } ?_⟩
     · rintro (i₁ | j₁) (i₂ | j₂) hadj
-      · exact hKcl.isClique (eK i₁).2 (eK i₂).2 fun h ↦ hadj (eK.injective (Subtype.ext h))
-      · exact (mem_filter.mp (hSW (eS j₂).2)).2 (eK i₁).1 (eK i₁).2
-      · exact ((mem_filter.mp (hSW (eS j₁).2)).2 (eK i₂).1 (eK i₂).2).symm
+      · exact hKcl.isClique (eK i₁).property (eK i₂).property fun h ↦ hadj (eK.injective
+          (Subtype.ext h))
+      · exact (mem_filter.mp (hSW (eS j₂).property)).2 (eK i₁).val (eK i₁).property
+      · exact ((mem_filter.mp (hSW (eS j₁).property)).2 (eK i₂).val (eK i₂).property).symm
       · exact False.elim hadj
     · rintro (i₁ | j₁) (i₂ | j₂) h
       · exact congrArg Sum.inl (eK.injective (Subtype.ext h))
-      · have heq : (eK i₁).1 = (eS j₂).1 := h
-        exact False.elim (Finset.disjoint_left.mp hdisj (eK i₁).2 (heq ▸ (eS j₂).2))
-      · have heq : (eS j₁).1 = (eK i₂).1 := h
-        exact False.elim (Finset.disjoint_left.mp hdisj (eK i₂).2 (heq ▸ (eS j₁).2))
+      · have heq : (eK i₁).val = (eS j₂).val := h
+        exact False.elim (Finset.disjoint_left.mp hdisj (eK i₁).property (heq ▸ (eS j₂).property))
+      · have heq : (eS j₁).val = (eK i₂).val := h
+        exact False.elim (Finset.disjoint_left.mp hdisj (eK i₂).property (heq ▸ (eS j₁).property))
       · exact congrArg Sum.inr (eS.injective (Subtype.ext h))
   · rintro ⟨f⟩
     let K : Finset V := Finset.univ.image fun i : Fin r ↦ f (.inl i)
@@ -472,7 +479,7 @@ theorem le_bookSize_iff_nonempty_copy_of_edgeFinset_nonempty [Fintype V] [Decida
     k ≤ G.bookSize ↔ Nonempty (Copy (bookGraph k) G) := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · simp only [Nat.zero_le, true_iff]
-    obtain ⟨e, he⟩ := hG; rw [mem_edgeFinset] at he; induction e with | h u v =>
+    obtain ⟨e, he⟩ := hG; rw [mem_edgeFinset] at he; induction e with | mk u v =>
     let f : Fin 2 ⊕ Fin 0 → V | .inl ⟨0, _⟩ => u | .inl ⟨1, _⟩ => v | .inr j => Fin.elim0 j
     refine ⟨Copy.mk { toFun := f, map_rel' := ?_ } ?_⟩
     · rintro (a | a) (b | b) hab
@@ -497,18 +504,18 @@ theorem card_pairCliqueFinset_eq_card_cliqueFinset_induce [Fintype V] [Decidable
   let S : Set V := G.neighborSet u ∩ G.neighborSet v
   let emb : S ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
   have hu_not : ∀ T : Finset S, u ∉ T.map emb := fun T h ↦ by
-    obtain ⟨x, -, hx⟩ := mem_map.mp h; exact G.loopless.irrefl u (hx ▸ x.2.1)
+    obtain ⟨x, -, hx⟩ := mem_map.mp h; exact G.loopless.irrefl u (hx ▸ x.property.1)
   have hv_not : ∀ T : Finset S, v ∉ T.map emb := fun T h ↦ by
-    obtain ⟨x, -, hx⟩ := mem_map.mp h; exact G.loopless.irrefl v (hx ▸ x.2.2)
+    obtain ⟨x, -, hx⟩ := mem_map.mp h; exact G.loopless.irrefl v (hx ▸ x.property.2)
   refine (card_nbij (fun T : Finset S ↦ insert u (insert v (T.map emb))) ?_ ?_ ?_).symm
   · intro T hT
     have h1 := isNClique_insert_of_adj
       (isNClique_map_induce (mem_cliqueFinset_iff.mp (mem_coe.mp hT))) fun x hx ↦ by
-        obtain ⟨a, -, rfl⟩ := mem_map.mp hx; exact a.2.2
+        obtain ⟨a, -, rfl⟩ := mem_map.mp hx; exact a.property.2
     have h2 := isNClique_insert_of_adj h1 fun x hx ↦ by
       rcases mem_insert.mp hx with rfl | hx
       · exact huv
-      · obtain ⟨a, -, rfl⟩ := mem_map.mp hx; exact a.2.1
+      · obtain ⟨a, -, rfl⟩ := mem_map.mp hx; exact a.property.1
     exact mem_coe.mpr (mem_pairCliqueFinset.mpr ⟨h2, mem_insert_self u _,
       mem_insert_of_mem (mem_insert_self v _)⟩)
   · intro T₁ _ T₂ _ heq; dsimp only at heq
@@ -518,7 +525,7 @@ theorem card_pairCliqueFinset_eq_card_cliqueFinset_induce [Fintype V] [Decidable
       (by rw [← erase_insert hu1, ← erase_insert hu2, heq])
   · intro C hC
     obtain ⟨hCcl, huC, hvC⟩ := mem_pairCliqueFinset.mp (mem_coe.mp hC)
-    let T : Finset S := Finset.univ.filter fun x : S ↦ x.1 ∈ C
+    let T : Finset S := Finset.univ.filter fun x : S ↦ x.val ∈ C
     have hT_map : insert u (insert v (T.map emb)) = C := by
       ext x; simp only [T, mem_insert, mem_map, mem_filter, mem_univ, true_and, emb,
         Function.Embedding.coeFn_mk]
@@ -882,25 +889,25 @@ section GeneralizedBookSupersaturation
 /-- The degree of a vertex `v` in `G.induce S` equals `#(G.neighborFinset v.1 ∩ S)`. -/
 theorem degree_induce_eq {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (S : Finset V) (v : (S : Set V)) :
-    (G.induce (S : Set V)).degree v = #(G.neighborFinset v.1 ∩ S) := by
+    (G.induce (S : Set V)).degree v = #(G.neighborFinset v.val ∩ S) := by
   rw [← card_neighborFinset_eq_degree]
   refine card_nbij Subtype.val (fun w hw ↦ by
     rw [mem_coe, mem_inter, mem_neighborFinset]
-    exact ⟨(mem_neighborFinset (G.induce (S : Set V)) v w).mp (mem_coe.mp hw), w.2⟩)
+    exact ⟨(mem_neighborFinset (G.induce (S : Set V)) v w).mp (mem_coe.mp hw), w.property⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h) (fun w hw ↦ by
       obtain ⟨hadj, hwS⟩ := mem_inter.mp (mem_coe.mp hw)
       exact ⟨⟨w, hwS⟩, mem_coe.mpr ((mem_neighborFinset (G.induce (S : Set V)) v ⟨w, hwS⟩).mpr
-        ((mem_neighborFinset G v.1 w).mp hadj)), rfl⟩)
+        ((mem_neighborFinset G v.val w).mp hadj)), rfl⟩)
 
 /-- Inducing a graph on `Finset.univ` preserves the number of edges. -/
 theorem card_edgeFinset_induce_univ {V : Type*} [Fintype V] (G : SimpleGraph V)
     [DecidableRel G.Adj] :
     #((G.induce ((Finset.univ : Finset V) : Set V)).edgeFinset) = #G.edgeFinset :=
   card_nbij (Sym2.map Subtype.val)
-    (fun e he ↦ by rw [mem_coe, mem_edgeFinset] at he ⊢; induction e with | h _ _ => exact he)
+    (fun e he ↦ by rw [mem_coe, mem_edgeFinset] at he ⊢; induction e with | mk _ _ => exact he)
     (fun _ _ _ _ h ↦ Sym2.map.injective Subtype.val_injective h)
     (fun e he ↦ by
-      rw [mem_coe, mem_edgeFinset] at he; induction e with | h a b =>
+      rw [mem_coe, mem_edgeFinset] at he; induction e with | mk a b =>
       exact ⟨s(⟨a, mem_univ a⟩, ⟨b, mem_univ b⟩), mem_coe.mpr (mem_edgeFinset.mpr he), rfl⟩)
 
 /-- Edge count of `G` is at most the induced edge count on `S` plus the degree sum outside `S`. -/
@@ -917,7 +924,7 @@ theorem card_edgeFinset_induce_compl_le {V : Type*} [Fintype V] [DecidableEq V]
   have hS_split : ∑ v ∈ S, G.degree v =
       ∑ v : (S : Set V), H.degree v + ∑ v ∈ S, #(G.neighborFinset v ∩ (Finset.univ \ S)) := by
     have hsumH : ∑ v : (S : Set V), H.degree v = ∑ v ∈ S, #(G.neighborFinset v ∩ S) := by
-      have : ∀ v : (S : Set V), H.degree v = #(G.neighborFinset v.1 ∩ S) := degree_induce_eq G S
+      have : ∀ v : (S : Set V), H.degree v = #(G.neighborFinset v.val ∩ S) := degree_induce_eq G S
       simp_rw [this]; exact Finset.sum_coe_sort S fun v ↦ #(G.neighborFinset v ∩ S)
     rw [hsumH, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun v _ ↦ ?_
@@ -1020,13 +1027,13 @@ theorem card_div_three_mul_lt_genBookSize {V : Type*} [Fintype V] [DecidableEq V
       let emb : (B : Set V) ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
       have hK'cl : G.IsNClique (r' + 1) (insert x (K.map emb)) :=
         isNClique_insert_of_adj (isNClique_map_induce (mem_cliqueFinset_iff.mp hK)) fun u hu ↦ by
-          obtain ⟨v, -, rfl⟩ := mem_map.mp hu; exact (mem_neighborFinset G x v.1).mp v.2
+          obtain ⟨v, -, rfl⟩ := mem_map.mp hu; exact (mem_neighborFinset G x v.val).mp v.property
       refine (Finset.card_le_card_of_injOn Subtype.val (fun w hw ↦ ?_)
         (fun _ _ _ _ h ↦ Subtype.ext h)).trans (card_commonNeighbors_le_genBookSize hK'cl)
       have hw_adj := (mem_filter.mp (mem_coe.mp hw)).2
       refine mem_coe.mpr (mem_filter.mpr ⟨mem_univ _, fun u hu ↦ ?_⟩)
       rcases mem_insert.mp hu with hux | hu
-      · rw [hux]; exact (mem_neighborFinset G x w.1).mp w.2
+      · rw [hux]; exact (mem_neighborFinset G x w.val).mp w.property
       · obtain ⟨v, hv, rfl⟩ := mem_map.mp hu; exact hw_adj v hv
     have hstep : (n : ℝ) / (3 * ((r' + 1 : ℕ) : ℝ)) < (D : ℝ) / (3 * (r' : ℝ)) := by
       have hr1 : (0 : ℝ) < ((r' + 1 : ℕ) : ℝ) := by positivity

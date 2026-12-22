@@ -52,6 +52,11 @@ together with minimal-ideal right spinor, left spinor, and corner blade-quarter 
   (`hyperbolicBladeQuarter_mul_hyperbolicBladeQuarter`,
   `hyperbolicLeftSpinor_mul_hyperbolicRightSpinor`,
   `hyperbolicPosGen_mul_reverse_hyperbolicRightSpinor`).
+
+## References
+
+* Gleb Rumyantsev, *Fast matrix representation for Clifford algebras*, arXiv:2410.06103 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,8 +92,8 @@ theorem isOrtho_splitHyperbolicForm_basis (R : Type*) [CommRing R] :
 /-- When `2` is invertible in `R`, `QuadraticMap.splitHyperbolicForm R` is nondegenerate. -/
 theorem splitHyperbolicForm_nondegenerate (R : Type*) [CommRing R] [Invertible (2 : R)] :
     (splitHyperbolicForm R).Nondegenerate := by
-  rw [splitHyperbolicForm_def]
-  refine nondegenerate_weightedSumSquares fun i : Fin 2 ↦ ?_
+  rw [splitHyperbolicForm_def, nondegenerate_weightedSumSquares_iff]
+  intro i
   fin_cases i
   · exact isRegular_one
   · exact (isUnit_one (M := R)).neg.isRegular

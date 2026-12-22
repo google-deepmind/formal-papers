@@ -129,28 +129,29 @@ $\mathbf{x} \mapsto (x_j, \hat{\mathbf{x}}_j)$. -/
 def splitParticleEquiv {N : ℕ} (j : Fin N) :
     Config N ≃ₗᵢ[ℝ] WithLp 2 (EuclideanSpace ℝ (Fin 3) ×
       PiLp 2 fun _ : {i : Fin N // i ≠ j} ↦ EuclideanSpace ℝ (Fin 3)) where
-  toFun x := WithLp.toLp 2 (x j, WithLp.toLp 2 fun i ↦ x i.1)
+  toFun x := WithLp.toLp 2 (x j, WithLp.toLp 2 fun i ↦ x i.val)
   invFun p := WithLp.toLp 2 fun i ↦ if h : i = j then p.fst else p.snd ⟨i, h⟩
   map_add' _ _ := WithLp.ofLp_injective _ (Prod.ext rfl rfl)
   map_smul' _ _ := WithLp.ofLp_injective _ (Prod.ext rfl rfl)
   left_inv x := by ext i a; by_cases h : i = j <;> simp [h]
-  right_inv p := WithLp.ofLp_injective _ (Prod.ext (by ext a; simp) (by ext i a; simp [i.2]))
+  right_inv p := WithLp.ofLp_injective _ (Prod.ext (by ext a; simp) (by ext i a; simp [i.property]))
   norm_map' x := by
     let p : WithLp 2 (EuclideanSpace ℝ (Fin 3) ×
         PiLp 2 fun _ : {i : Fin N // i ≠ j} ↦ EuclideanSpace ℝ (Fin 3)) :=
-      WithLp.toLp 2 (x j, WithLp.toLp 2 fun i ↦ x i.1)
+      WithLp.toLp 2 (x j, WithLp.toLp 2 fun i ↦ x i.val)
     have hsq : ‖p‖ ^ 2 = ‖x‖ ^ 2 := by
       rw [WithLp.prod_norm_sq_eq_of_L2 p, PiLp.norm_sq_eq_of_L2 _ p.snd, PiLp.norm_sq_eq_of_L2 _ x,
         ← Finset.add_sum_erase Finset.univ (fun i ↦ ‖x i‖ ^ 2) (Finset.mem_univ j)]
       congr 1
-      exact Finset.sum_bij (fun (i : {i : Fin N // i ≠ j}) _ ↦ i.1)
-        (fun i _ ↦ Finset.mem_erase.mpr ⟨i.2, Finset.mem_univ _⟩) (fun _ _ _ _ h ↦ Subtype.ext h)
+      exact Finset.sum_bij (fun (i : {i : Fin N // i ≠ j}) _ ↦ i.val)
+        (fun i _ ↦ Finset.mem_erase.mpr ⟨i.property,
+          Finset.mem_univ _⟩) (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun i hi ↦ ⟨⟨i, (Finset.mem_erase.mp hi).1⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
     change ‖p‖ = ‖x‖; nlinarith [norm_nonneg x, norm_nonneg p]
 @[simp] theorem splitParticleEquiv_apply_fst {N : ℕ} (j : Fin N) (x : Config N) :
     (splitParticleEquiv j x).fst = x j := by rw [splitParticleEquiv]; rfl
 @[simp] theorem splitParticleEquiv_apply_snd {N : ℕ} (j : Fin N) (x : Config N)
-    (i : {i : Fin N // i ≠ j}) : (splitParticleEquiv j x).snd i = x i.1 := by
+    (i : {i : Fin N // i ≠ j}) : (splitParticleEquiv j x).snd i = x i.val := by
   rw [splitParticleEquiv]; rfl
 @[simp] theorem splitParticleEquiv_symm_apply_self {N : ℕ} (j : Fin N)
     (p : WithLp 2 (EuclideanSpace ℝ (Fin 3) ×
@@ -1225,7 +1226,7 @@ theorem HasExpDecay.memLp {N : ℕ} {κ : ℝ} (hκ : 0 < κ) {ψ : Config N →
     have hpr : 0 < p.toReal := ENNReal.toReal_pos hp0 hp_top
     have hint := (TauCeti.integrable_exp_neg_mul_norm (μ := (volume : Measure (Config N)))
       (mul_pos hpr hκ)).const_mul (C ^ p.toReal)
-    rw [MemLp, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 hp_top hmeas]
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top hp0 hp_top hmeas]
     refine lt_of_le_of_lt (lintegral_mono fun x ↦ ?_) hint.2
     rw [Real.eNorm_of_nonneg (by positivity), ← ofReal_norm,
       ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hpr.le]

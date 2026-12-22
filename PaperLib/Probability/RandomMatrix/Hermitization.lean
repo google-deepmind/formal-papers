@@ -52,6 +52,12 @@ spectral properties of rectangular or non-Hermitian matrices to those of Hermiti
   `PaperLib.Matrix.tendsto_spectralMeasure_conjTranspose_mul_self_marchenkoPastur_one_of_hermitize`
   : spectral-measure and singular-value pushforwards, and weak-convergence transfer to the
   quarter-circle and aspect-ratio-one Marchenko–Pastur laws.
+
+## References
+
+* Neophytos Charalambides, Mert Pilanci, Alfred O. Hero III, *Approximate Matrix Multiplication
+  through Joint Leverage Score Sampling*, arXiv:2610.29466 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -556,6 +562,7 @@ theorem resolventTransform_spectralMeasure_hermitize [Nonempty m] [Nonempty n]
       (notMem_spectrum_mul_conjTranspose_self_sq_of_im_ne_zero A hz),
     resolventTransform_spectralMeasure _ _
       (notMem_spectrum_conjTranspose_mul_self_sq_of_im_ne_zero A hz),
+    normalizedResolventTrace_def, normalizedResolventTrace_def, normalizedResolventTrace_def,
     trace_inv_hermitize_sub_smul_one A hz, Fintype.card_sum]
   have hm : (Fintype.card m : ℂ) ≠ 0 := by exact_mod_cast (Fintype.card_pos (α := m)).ne'
   have hn : (Fintype.card n : ℂ) ≠ 0 := by exact_mod_cast (Fintype.card_pos (α := n)).ne'

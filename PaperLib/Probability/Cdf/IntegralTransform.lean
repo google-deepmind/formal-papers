@@ -62,6 +62,11 @@ interpolates linearly across every jump using an auxiliary variable `u ∈ [0, 1
   `ProbabilityTheory.hasLaw_cdfIntegralTransform_dirac`,
   `ProbabilityTheory.hasLaw_cdfIntegralTransform_dirac_prod`: Rüschendorf's uniformity theorem and
   purely atomic Dirac benchmarks.
+
+## References
+
+* Gleb Smirnov, Roman Vershynin, *Thinning to improve two-sample discrepancy*, arXiv:2506.20932
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

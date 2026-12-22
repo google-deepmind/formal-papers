@@ -31,7 +31,7 @@ This module extends `Mathlib.FieldTheory.IsAlgClosed.Basic`, `Mathlib.FieldTheor
 3. **Multiplicative divisibility, $\mathbb{Z}$-rootability, and roots of unity in all
    characteristics**:
    power surjectivity (`IsAlgClosed.pow_surjective`, `IsAlgClosed.units_powMonoidHom_surjective`,
-   `IsAlgClosed.unitsRootableByInt`, `IsAlgClosed.units_zpow_surjective`), cyclotomic root counts
+   `IsAlgClosed.units_zpow_surjective`), cyclotomic root counts
    when `(n : K) ≠ 0`, prime-characteristic `p`-power collapse (`rootsOfUnity_mul_charP_pow`,
    `rootsOfUnity_eq_ordCompl`), exact prime-characteristic count `ordCompl[p] n`
    (`IsAlgClosed.natCard_rootsOfUnity_charP`, `IsAlgClosed.natCard_rootsOfUnity_eq_iff_ne_zero`).
@@ -56,15 +56,15 @@ This module extends `Mathlib.FieldTheory.IsAlgClosed.Basic`, `Mathlib.FieldTheor
   `IsAlgClosed.finrank_eq_one_of_isIntegral`, `IsAlgClosed.instUniqueAlgHomOfIsIntegral`,
   `IsAlgClosed.mul_comm_of_isAlgebraic`
 - `IsAlgClosed.not_finite`, `IsAlgClosed.pow_surjective`,
-  `IsAlgClosed.units_powMonoidHom_surjective`, `IsAlgClosed.unitsRootableByInt`,
-  `IsAlgClosed.units_zpow_surjective`, `IsAlgClosed.separable_X_pow_sub_one`,
-  `IsAlgClosed.splits_X_pow_sub_one`, `IsAlgClosed.isCyclic_rootsOfUnity`,
-  `IsAlgClosed.natCard_rootsOfUnity`, `IsAlgClosed.exists_isPrimitiveRoot`,
-  `IsAlgClosed.exists_isPrimitiveRoot_iff_ne_zero`, `IsAlgClosed.card_primitiveRoots`,
-  `IsAlgClosed.natCard_isPrimitiveRoot`, `IsAlgClosed.pow_prime_pow_eq_one_iff`,
-  `IsAlgClosed.rootsOfUnity_prime_pow_eq_bot`, `IsAlgClosed.natCard_rootsOfUnity_prime_pow`,
-  `rootsOfUnity_mul_charP_pow`, `rootsOfUnity_eq_ordCompl`,
-  `IsAlgClosed.natCard_rootsOfUnity_charP`, `IsAlgClosed.natCard_rootsOfUnity_eq_iff_ne_zero`
+  `IsAlgClosed.units_powMonoidHom_surjective`, `IsAlgClosed.units_zpow_surjective`,
+  `IsAlgClosed.separable_X_pow_sub_one`, `IsAlgClosed.splits_X_pow_sub_one`,
+  `IsAlgClosed.isCyclic_rootsOfUnity`, `IsAlgClosed.natCard_rootsOfUnity`,
+  `IsAlgClosed.exists_isPrimitiveRoot`, `IsAlgClosed.exists_isPrimitiveRoot_iff_ne_zero`,
+  `IsAlgClosed.card_primitiveRoots`, `IsAlgClosed.natCard_isPrimitiveRoot`,
+  `IsAlgClosed.pow_prime_pow_eq_one_iff`, `IsAlgClosed.rootsOfUnity_prime_pow_eq_bot`,
+  `IsAlgClosed.natCard_rootsOfUnity_prime_pow`, `rootsOfUnity_mul_charP_pow`,
+  `rootsOfUnity_eq_ordCompl`, `IsAlgClosed.natCard_rootsOfUnity_charP`,
+  `IsAlgClosed.natCard_rootsOfUnity_eq_iff_ne_zero`
 - `IsAlgClosed.complex_isAlgClosed_and_perfectField_and_isSepClosed`,
   `IsAlgClosed.zmod_perfectField_and_not_isSepClosed_and_not_isAlgClosed`,
   `IsAlgClosed.rat_perfectField_and_not_isSepClosed_and_not_isAlgClosed`,
@@ -302,7 +302,7 @@ noncomputable def algEquivOfIsIntegral (K L : Type*) [Field K] [IsAlgClosed K]
     rw [map_neg, haeval.symm]
   map_mul' := map_mul (algebraMap K L)
   map_add' := map_add (algebraMap K L)
-  commutes' _ := rfl
+  map_smul' r x := by simp [Algebra.smul_def]
 
 /-- Underlying `K`-algebra homomorphism of `IsAlgClosed.algEquivOfIsIntegral K L`. -/
 theorem algEquivOfIsIntegral_def (K L : Type*) [Field K] [IsAlgClosed K]
@@ -452,18 +452,11 @@ theorem units_powMonoidHom_surjective [IsAlgClosed K] {n : ℕ} (hn : n ≠ 0) :
   rintro rfl
   exact u.ne_zero (by simpa [zero_pow hn] using hz.symm)
 
-variable (K) in
-/-- The unit group of an algebraically closed field is `ℤ`-rootable (equivalently, `Additive Kˣ`
-is a `ℤ`-divisible abelian group), extending `TauCeti.IsAlgClosed.unitsRootableByNat`. -/
-noncomputable instance unitsRootableByInt [IsAlgClosed K] :
-    RootableBy Kˣ ℤ :=
-  Group.rootableByIntOfRootableByNat Kˣ
-
 /-- On the unit group of an algebraically closed field, the integer power homomorphism
 `zpowGroupHom n` is surjective for every nonzero `n : ℤ`. -/
 theorem units_zpow_surjective [IsAlgClosed K] {n : ℤ} (hn : n ≠ 0) :
     Function.Surjective (zpowGroupHom n : Kˣ →* Kˣ) :=
-  RootableBy.surjective_pow Kˣ ℤ hn
+  IsRootableBy.surjective_pow Kˣ ℤ hn
 
 variable (K) in
 /-- In any field `K` in which `(n : K) ≠ 0`, the polynomial `X ^ n - 1 : K[X]` is separable. -/

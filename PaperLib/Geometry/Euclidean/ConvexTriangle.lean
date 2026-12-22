@@ -48,6 +48,11 @@ planar generic sets, all proved under standard Lean axioms.
   `EuclideanGeometry.isInPlanarConvexPosition_insert_iff_of_areaForm_iff`,
   `EuclideanGeometry.hasConvexNGon_insert_iff_of_isInPlanarConvexPosition_equiv`,
   `EuclideanGeometry.exists_perturbation_isPlanarGeneric_insert`.
+
+## References
+
+* Gábor Damásdi, Zichao Dong, Manfred Scheucher, Ji Zeng, *Saturation results around the
+  Erdős–Szekeres problem*, arXiv:2312.01223 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

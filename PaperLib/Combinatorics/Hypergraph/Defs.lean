@@ -105,7 +105,7 @@ theorem hasNonemptyEdges_iff_empty_notMem {H : Hypergraph V} :
   · intro h hemp
     exact (h ∅ hemp).ne_empty rfl
   · intro h e he
-    exact Set.nonempty_iff_ne_empty.mpr fun h0 ↦ h (h0 ▸ he)
+    exact Set.ne_empty_iff_nonempty.mp fun h0 ↦ h (h0 ▸ he)
 
 /-- A hypergraph `H` is *`r`-uniform* (`r : ℕ`) if every hyperedge `e ∈ E(H)` is finite of
 cardinality `e.ncard = r`. -/
@@ -203,7 +203,7 @@ theorem notMem_neighborSet_self (H : Hypergraph V) (v : V) : v ∉ H.neighborSet
 /-- Every neighbor of `v` in `H` belongs to the vertex set `V(H)`. -/
 theorem neighborSet_subset_vertexSet (H : Hypergraph V) (v : V) :
     H.neighborSet v ⊆ V(H) := by
-  rintro w ⟨-, e, he, -, hw⟩
+  rintro w ⟨-, -, e, he, -, hw⟩
   exact H.mem_vertexSet_of_mem_edgeSet he hw
 
 /-- The *incident-hyperedge set* at a vertex `v` in `H`: the set of hyperedges in `E(H)` containing
@@ -669,7 +669,7 @@ private lemma not_isCycle_length_four_of_isLinear {H : Hypergraph V} (hlin : H.I
         · have hene : (e₁ : Set V) ≠ (e₂ : Set V) :=
             Subtype.coe_ne_coe.mpr fun h ↦ hy₁₃ (congrArg Sum.inr h)
           have hv : (v₁ : V) = (v₂ : V) :=
-            hlin.inter_subsingleton e₁.2 e₂.2 hene ⟨ha, hd⟩ ⟨hb, hc⟩
+            hlin.inter_subsingleton e₁.property e₂.property hene ⟨ha, hd⟩ ⟨hb, hc⟩
           exact hy₂x (congrArg Sum.inl (Subtype.ext hv.symm))
       · exact hb
   · rcases y₁ with v₁ | _
@@ -679,7 +679,7 @@ private lemma not_isCycle_length_four_of_isLinear {H : Hypergraph V} (hlin : H.I
         · have hene : (e₁ : Set V) ≠ (e₂ : Set V) :=
             Subtype.coe_ne_coe.mpr fun h ↦ hy₂x (congrArg Sum.inr h.symm)
           have hv : (v₁ : V) = (v₂ : V) :=
-            hlin.inter_subsingleton e₁.2 e₂.2 hene ⟨ha, hb⟩ ⟨hd, hc⟩
+            hlin.inter_subsingleton e₁.property e₂.property hene ⟨ha, hb⟩ ⟨hd, hc⟩
           exact hy₁₃ (congrArg Sum.inl (Subtype.ext hv))
         · exact hc
     · exact ha
@@ -903,12 +903,12 @@ noncomputable def equivSpanningUniform [Fintype V] (r : ℕ) :
     UniformHypergraph r V ≃ {H : Hypergraph V // H.vertexSet = Set.univ ∧ H.IsUniform r} where
   toFun H := ⟨H.toHypergraph, H.toHypergraph_vertexSet, H.isUniform_toHypergraph⟩
   invFun H :=
-    { edges := @Finset.filter (Finset V) (fun e : Finset V ↦ (e : Set V) ∈ H.1.edgeSet)
+    { edges := @Finset.filter (Finset V) (fun e : Finset V ↦ (e : Set V) ∈ H.val.edgeSet)
         (Classical.decPred _) Finset.univ
       edge_card := fun e he ↦ by
-        have heH : (e : Set V) ∈ H.1.edgeSet :=
+        have heH : (e : Set V) ∈ H.val.edgeSet :=
           ((@Finset.mem_filter _ _ (Classical.decPred _) _ _).mp he).2
-        rw [← Set.ncard_coe_finset, H.2.2.ncard_eq heH] }
+        rw [← Set.ncard_coe_finset, H.property.2.ncard_eq heH] }
   left_inv H := by
     ext e
     simp only [@Finset.mem_filter _ _ (Classical.decPred _), Finset.mem_univ, true_and,
@@ -939,21 +939,21 @@ theorem equivSpanningUniform_apply_coe [Fintype V] (r : ℕ) (H : UniformHypergr
 @[simp, grind =]
 theorem mem_edges_equivSpanningUniform_symm_iff [Fintype V] {r : ℕ}
     {H : {H : Hypergraph V // H.vertexSet = Set.univ ∧ H.IsUniform r}} {e : Finset V} :
-    e ∈ ((equivSpanningUniform r).symm H).edges ↔ (e : Set V) ∈ H.1.edgeSet := by
+    e ∈ ((equivSpanningUniform r).symm H).edges ↔ (e : Set V) ∈ H.val.edgeSet := by
   simp [equivSpanningUniform, @Finset.mem_filter _ _ (Classical.decPred _)]
 
 /-- The inverse of `equivSpanningUniform` preserves hyperedge counts identically. -/
 @[simp]
 theorem card_edges_equivSpanningUniform_symm [Fintype V] {r : ℕ}
     (H : {H : Hypergraph V // H.vertexSet = Set.univ ∧ H.IsUniform r}) :
-    #((equivSpanningUniform r).symm H).edges = H.1.size := by
+    #((equivSpanningUniform r).symm H).edges = H.val.size := by
   rw [← toHypergraph_size, ← equivSpanningUniform_apply_coe r, Equiv.apply_symm_apply]
 
 /-- The inverse of `equivSpanningUniform` preserves vertex degrees identically. -/
 @[simp]
 theorem card_filter_edges_equivSpanningUniform_symm [Fintype V] [DecidableEq V] {r : ℕ}
     (H : {H : Hypergraph V // H.vertexSet = Set.univ ∧ H.IsUniform r}) (v : V) :
-    #(((equivSpanningUniform r).symm H).edges.filter (v ∈ ·)) = H.1.degree v := by
+    #(((equivSpanningUniform r).symm H).edges.filter (v ∈ ·)) = H.val.degree v := by
   rw [← toHypergraph_degree_eq_card_filter, ← equivSpanningUniform_apply_coe r,
     Equiv.apply_symm_apply]
 

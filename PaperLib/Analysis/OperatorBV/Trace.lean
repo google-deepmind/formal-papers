@@ -10,7 +10,7 @@ public import PaperLib.Analysis.OperatorBV.Hypersurface
 public import PaperLib.Analysis.OperatorBV.Symbol
 public import PaperLib.Analysis.OperatorBV.TraceBase
 public import PaperLib.Analysis.OperatorBV.VariationMeasure
-public import PaperLib.Geometry.MeasureTheory.ReducedBoundary.Measurability
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
 
 import PaperLib.Analysis.BoundedVariation.OperatorBV.FrontierTrace
 import PaperLib.Analysis.BoundedVariation.OperatorBV.StrictDensity
@@ -62,6 +62,11 @@ obstruction are proved in `PaperLib.Analysis.OperatorBV.TraceBase`.
   `OperatorBV.memBVA_top_indicator_bva`,
   `OperatorBV.aTotalVariationOn_top_indicator_bva`,
   `OperatorBV.aTotalVariationOn_top_indicator_bva_le_add_enorm_trace`
+
+## References
+
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,8 +75,7 @@ noncomputable section
 
 open Filter MeasureTheory Metric Set TopologicalSpace TauCeti TauCeti.PDE
 open PaperLib.Geometry.MeasureTheory
-open scoped BoundedContinuousFunction ContDiff Distributions ENNReal InnerProductSpace NNReal
-  Topology
+open scoped ContDiff Distributions ENNReal InnerProductSpace NNReal Topology
 
 namespace OperatorBV
 
@@ -103,19 +107,6 @@ private theorem frontier_restrict_eq_reducedBoundary_restrict {d : ℕ}
   simpa only [euclideanSurfaceMeasure_def] using
     hΩ.euclideanSurfaceMeasure_eq_restrict_reducedBoundary
 
-private theorem outerNormalBorel_ae_eq_outerNormal_frontier {d : ℕ}
-    {Ω : Opens (EuclideanSpace ℝ (Fin d))}
-    (hΩ : IsBoundedLipschitzDomain (Ω : Set (EuclideanSpace ℝ (Fin d)))) :
-    TauCeti.outerNormalBorel volume (⊤ : Opens (EuclideanSpace ℝ (Fin d)))
-      (Ω : Set (EuclideanSpace ℝ (Fin d))) =ᵐ[
-      (μHE[d - 1] : Measure (EuclideanSpace ℝ (Fin d))).restrict
-        (frontier (Ω : Set (EuclideanSpace ℝ (Fin d))))]
-    TauCeti.outerNormal volume (⊤ : Opens (EuclideanSpace ℝ (Fin d)))
-      (Ω : Set (EuclideanSpace ℝ (Fin d))) := by
-  rw [frontier_restrict_eq_reducedBoundary_restrict hΩ]
-  exact (ae_restrict_mem TauCeti.measurableSet_reducedBoundary_measurability).mono fun x hx ↦
-    TauCeti.outerNormalBorel_of_mem hx
-
 private theorem norm_outerNormal_ae_eq_one_frontier {d : ℕ}
     {Ω : Opens (EuclideanSpace ℝ (Fin d))}
     (hΩ : IsBoundedLipschitzDomain (Ω : Set (EuclideanSpace ℝ (Fin d)))) :
@@ -124,7 +115,7 @@ private theorem norm_outerNormal_ae_eq_one_frontier {d : ℕ}
       ‖TauCeti.outerNormal volume (⊤ : Opens (EuclideanSpace ℝ (Fin d)))
         (Ω : Set (EuclideanSpace ℝ (Fin d))) x‖ = 1 := by
   rw [frontier_restrict_eq_reducedBoundary_restrict hΩ]
-  exact (ae_restrict_mem TauCeti.measurableSet_reducedBoundary_measurability).mono fun x hx ↦
+  exact (ae_restrict_mem TauCeti.measurableSet_reducedBoundary).mono fun x hx ↦
     TauCeti.norm_outerNormal hx
 
 private theorem integrable_symbol_outerNormal_frontier {d : ℕ} {V W : Type*}
@@ -143,18 +134,14 @@ private theorem integrable_symbol_outerNormal_frontier {d : ℕ} {V W : Type*}
         (frontier (Ω : Set (EuclideanSpace ℝ (Fin d))))) := by
   let E := EuclideanSpace ℝ (Fin d)
   let σ : Measure E := (μHE[d - 1] : Measure E).restrict (frontier (Ω : Set E))
-  let νB : E → E := TauCeti.outerNormalBorel volume (⊤ : Opens E) (Ω : Set E)
   let ν : E → E := TauCeti.outerNormal volume (⊤ : Opens E) (Ω : Set E)
-  have hmeasB : AEStronglyMeasurable (fun x ↦ A (νB x) (g x)) σ := by
+  have hmeas : AEStronglyMeasurable (fun x ↦ A (ν x) (g x)) σ := by
     have hcont : Continuous (fun p : E × V ↦ A p.1 p.2) :=
       isBoundedBilinearMap_apply.continuous.comp ((A.continuous.comp continuous_fst).prodMk
         continuous_snd)
     exact hcont.comp_aestronglyMeasurable
-      (TauCeti.measurable_outerNormalBorel.aestronglyMeasurable.prodMk hg.aestronglyMeasurable)
-  have hae : (fun x ↦ A (νB x) (g x)) =ᵐ[σ] (fun x ↦ A (ν x) (g x)) :=
-    (outerNormalBorel_ae_eq_outerNormal_frontier hΩ).mono fun x hx ↦ by
-      dsimp only [νB, ν]; rw [hx]
-  refine (hg.norm.const_mul ‖A‖).mono' (hmeasB.congr hae) ?_
+      (TauCeti.measurable_outerNormal.aestronglyMeasurable.prodMk hg.aestronglyMeasurable)
+  refine (hg.norm.const_mul ‖A‖).mono' hmeas ?_
   filter_upwards [norm_outerNormal_ae_eq_one_frontier hΩ] with x hx
   calc ‖A (ν x) (g x)‖
       ≤ ‖A (ν x)‖ * ‖g x‖ := (A (ν x)).le_opNorm (g x)
@@ -194,8 +181,8 @@ theorem hasADerivMeasure_top_indicator_testFunction {d : ℕ} {V W : Type*}
     (hAψ_cont.integrable_of_hasCompactSupport
       (hasCompactSupport_firstOrderApply A ψ.hasCompactSupport)).integrableOn
   have hψ_σ : Integrable (ψ : E → V) σ :=
-    Integrable.of_bound ψ.continuous.aestronglyMeasurable ‖(ψ : E →ᵇ V)‖
-      (.of_forall fun x ↦ (ψ : E →ᵇ V).norm_coe_le_norm x)
+    Integrable.of_bound ψ.continuous.aestronglyMeasurable ‖ψ.toBoundedContinuousFunction‖
+      (.of_forall fun x ↦ ψ.toBoundedContinuousFunction.norm_coe_le_norm x)
   have hjump_int : Integrable (fun x ↦ A (ν x) (ψ x)) σ :=
     integrable_symbol_outerNormal_frontier A hΩ hψ_σ
   refine (hasADerivMeasure_iff_testFunction (A := A) (μ := volume) (Ω := ⊤)).mpr
@@ -275,12 +262,12 @@ theorem hasADerivMeasure_top_indicator_testFunction {d : ℕ} {V W : Type*}
     exact integral_congr_ae (.of_forall fun y ↦ (hΦ_ν y).trans (real_inner_comm _ _))
   have hlhs_int1 : IntegrableOn (fun x ↦ ⟪firstOrderApply A (ψ : E → V) x, φ x⟫_ℝ)
       (Ω : Set E) volume :=
-    (hAψ_int.norm.const_mul ‖(φ : E →ᵇ W)‖).mono'
+    (hAψ_int.norm.const_mul ‖φ.toBoundedContinuousFunction‖).mono'
       (continuous_inner.comp_aestronglyMeasurable₂ hAψ_int.aestronglyMeasurable
         φ.continuous.aestronglyMeasurable.restrict)
       (.of_forall fun x ↦ (norm_inner_le_norm _ _).trans
-        ((mul_le_mul_of_nonneg_left ((φ : E →ᵇ W).norm_coe_le_norm x) (norm_nonneg _)).trans_eq
-          (mul_comm _ _)))
+        ((mul_le_mul_of_nonneg_left (φ.toBoundedContinuousFunction.norm_coe_le_norm x)
+          (norm_nonneg _)).trans_eq (mul_comm _ _)))
   have hBφ_cont : Continuous (firstOrderApply (adjointSymbolCLM A) (φ : E → W)) := by
     have hfd := hφ_c1.continuous_fderiv one_ne_zero
     simp_rw [funext (firstOrderApply_def (adjointSymbolCLM A) (φ : E → W))]; fun_prop
@@ -313,10 +300,12 @@ theorem hasADerivMeasure_top_indicator_testFunction {d : ℕ} {V W : Type*}
   let m₂ : VectorMeasure E W := σ.withDensityᵥ (fun x ↦ A (ν x) (ψ x))
   have hφ_m₁ : m₁.Integrable (φ : E → W) :=
     VectorMeasure.integrable_withDensityᵥ_of_bound φ.continuous.aestronglyMeasurable
-      ‖(φ : E →ᵇ W)‖ (.of_forall fun x ↦ (φ : E →ᵇ W).norm_coe_le_norm x)
+      ‖φ.toBoundedContinuousFunction‖
+      (.of_forall fun x ↦ φ.toBoundedContinuousFunction.norm_coe_le_norm x)
   have hφ_m₂ : m₂.Integrable (φ : E → W) :=
     VectorMeasure.integrable_withDensityᵥ_of_bound φ.continuous.aestronglyMeasurable
-      ‖(φ : E →ᵇ W)‖ (.of_forall fun x ↦ (φ : E →ᵇ W).norm_coe_le_norm x)
+      ‖φ.toBoundedContinuousFunction‖
+      (.of_forall fun x ↦ φ.toBoundedContinuousFunction.norm_coe_le_norm x)
   rw [hind_eq, VectorMeasure.integral_sub_vectorMeasure hφ_m₁ hφ_m₂,
     VectorMeasure.integral_withDensityᵥ (innerSL ℝ) hAψ_int hφ_m₁,
     VectorMeasure.integral_withDensityᵥ (innerSL ℝ) hjump_int hφ_m₂]
@@ -356,10 +345,10 @@ theorem tendsto_integral_aDerivMeasure_of_strictTendsto {E V W : Type*}
     isFiniteMeasure_variation_of_finiteDimensional (m n)
   have _ : IsFiniteMeasure m₀.variation := isFiniteMeasure_variation_of_finiteDimensional m₀
   have _ : m₀.variation.Regular := Measure.Regular.of_sigmaCompactSpace_of_isLocallyFiniteMeasure _
-  let M : ℝ := ‖(φ : E →ᵇ W)‖ + 1
+  let M : ℝ := ‖φ.toBoundedContinuousFunction‖ + 1
   have hM_pos : 0 < M := lt_of_lt_of_le one_pos (le_add_of_nonneg_left (norm_nonneg _))
   have hφM (x : E) : ‖φ x‖ ≤ M :=
-    ((φ : E →ᵇ W).norm_coe_le_norm x).trans (by dsimp [M]; linarith)
+    (φ.toBoundedContinuousFunction.norm_coe_le_norm x).trans (by dsimp [M]; linarith)
   let δ : ℝ := ε₀ / (6 * M)
   have hδ : 0 < δ := div_pos hε₀ (by positivity)
   obtain ⟨K, hKΩ, hK, hKm₀⟩ := Ω.isOpen.measurableSet.exists_isCompact_sdiff_lt
@@ -851,19 +840,22 @@ theorem hasADerivMeasure_top_indicator_bva {d : ℕ} {V W : Type*}
       (𝓝 (∫ᵛ x, φ x ∂[innerSL ℝ; j_u])) := by
     have hφ_ju : j_u.Integrable (φ : E → W) :=
       VectorMeasure.integrable_withDensityᵥ_of_bound φ.continuous.aestronglyMeasurable
-        ‖(φ : E →ᵇ W)‖ (.of_forall fun x ↦ (φ : E →ᵇ W).norm_coe_le_norm x)
+        ‖φ.toBoundedContinuousFunction‖
+        (.of_forall fun x ↦ φ.toBoundedContinuousFunction.norm_coe_le_norm x)
     have heq_ju : ∫ᵛ x, φ x ∂[innerSL ℝ; j_u] =
         ∫ x, ⟪φ x, A (ν x) (bvaFrontierTraceCLM hA hΩ u x)⟫_ℝ ∂σ :=
       VectorMeasure.integral_withDensityᵥ (innerSL ℝ) hjump_int hφ_ju
     have heq_jn (n : ℕ) : ∫ᵛ x, φ x ∂[innerSL ℝ; j_n n] =
         ∫ x, ⟪φ x, A (ν x) (ψ n x)⟫_ℝ ∂σ := by
       have hψ_σ : Integrable (ψ n : E → V) σ :=
-        Integrable.of_bound (ψ n).continuous.aestronglyMeasurable ‖(ψ n : E →ᵇ V)‖
-          (.of_forall fun x ↦ (ψ n : E →ᵇ V).norm_coe_le_norm x)
+        Integrable.of_bound (ψ n).continuous.aestronglyMeasurable
+          ‖(ψ n).toBoundedContinuousFunction‖
+          (.of_forall fun x ↦ (ψ n).toBoundedContinuousFunction.norm_coe_le_norm x)
       have hjn_int := integrable_symbol_outerNormal_frontier A hΩ hψ_σ
       have hφ_jn : (j_n n).Integrable (φ : E → W) :=
         VectorMeasure.integrable_withDensityᵥ_of_bound φ.continuous.aestronglyMeasurable
-          ‖(φ : E →ᵇ W)‖ (.of_forall fun x ↦ (φ : E →ᵇ W).norm_coe_le_norm x)
+          ‖φ.toBoundedContinuousFunction‖
+          (.of_forall fun x ↦ φ.toBoundedContinuousFunction.norm_coe_le_norm x)
       exact VectorMeasure.integral_withDensityᵥ (innerSL ℝ) hjn_int hφ_jn
     rw [heq_ju]
     refine (tendsto_congr heq_jn).mpr ?_
@@ -871,26 +863,29 @@ theorem hasADerivMeasure_top_indicator_bva {d : ℕ} {V W : Type*}
     have htr_norm : Tendsto (fun n ↦ ‖bvaFrontierTraceCLM hA hΩ (u_n n) -
         bvaFrontierTraceCLM hA hΩ u‖) atTop (𝓝 0) :=
       tendsto_iff_norm_sub_tendsto_zero.mp htr_lim
-    let K_φA : ℝ := ‖(φ : E →ᵇ W)‖ * ‖A‖
+    let K_φA : ℝ := ‖φ.toBoundedContinuousFunction‖ * ‖A‖
     have hK_lim := htr_norm.const_mul K_φA
     rw [mul_zero] at hK_lim
     refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) hK_lim
     have hψ_σ : Integrable (ψ n : E → V) σ :=
-      Integrable.of_bound (ψ n).continuous.aestronglyMeasurable ‖(ψ n : E →ᵇ V)‖
-        (.of_forall fun x ↦ (ψ n : E →ᵇ V).norm_coe_le_norm x)
+      Integrable.of_bound (ψ n).continuous.aestronglyMeasurable
+        ‖(ψ n).toBoundedContinuousFunction‖
+        (.of_forall fun x ↦ (ψ n).toBoundedContinuousFunction.norm_coe_le_norm x)
     have hjn_int := integrable_symbol_outerNormal_frontier A hΩ hψ_σ
     have hint1 : Integrable (fun x ↦ ⟪φ x, A (ν x) (ψ n x)⟫_ℝ) σ :=
-      (hjn_int.norm.const_mul ‖(φ : E →ᵇ W)‖).mono'
+      (hjn_int.norm.const_mul ‖φ.toBoundedContinuousFunction‖).mono'
         (continuous_inner.comp_aestronglyMeasurable₂ φ.continuous.aestronglyMeasurable
           hjn_int.aestronglyMeasurable)
         (.of_forall fun x ↦ (norm_inner_le_norm _ _).trans
-          (mul_le_mul_of_nonneg_right ((φ : E →ᵇ W).norm_coe_le_norm x) (norm_nonneg _)))
+          (mul_le_mul_of_nonneg_right (φ.toBoundedContinuousFunction.norm_coe_le_norm x)
+            (norm_nonneg _)))
     have hint2 : Integrable (fun x ↦ ⟪φ x, A (ν x) (bvaFrontierTraceCLM hA hΩ u x)⟫_ℝ) σ :=
-      (hjump_int.norm.const_mul ‖(φ : E →ᵇ W)‖).mono'
+      (hjump_int.norm.const_mul ‖φ.toBoundedContinuousFunction‖).mono'
         (continuous_inner.comp_aestronglyMeasurable₂ φ.continuous.aestronglyMeasurable
           hjump_int.aestronglyMeasurable)
         (.of_forall fun x ↦ (norm_inner_le_norm _ _).trans
-          (mul_le_mul_of_nonneg_right ((φ : E →ᵇ W).norm_coe_le_norm x) (norm_nonneg _)))
+          (mul_le_mul_of_nonneg_right (φ.toBoundedContinuousFunction.norm_coe_le_norm x)
+            (norm_nonneg _)))
     rw [← integral_sub hint1 hint2]
     have htr_n_ae := bvaFrontierTraceCLM_ae_eq_of_continuousOn hA hΩ
       (ψ n).continuous.continuousOn (BVA.coeFn_ofFunction (ψ n) (hψ_mem n))
@@ -910,8 +905,8 @@ theorem hasADerivMeasure_top_indicator_bva {d : ℕ} {V W : Type*}
           rw [hsub_eq, Real.norm_eq_abs]
           calc |⟪φ x, A (ν x) (diff_tr x)⟫_ℝ|
               ≤ ‖φ x‖ * ‖A (ν x) (diff_tr x)‖ := abs_real_inner_le_norm _ _
-            _ ≤ ‖(φ : E →ᵇ W)‖ * ((‖A‖ * ‖ν x‖) * ‖diff_tr x‖) :=
-                mul_le_mul ((φ : E →ᵇ W).norm_coe_le_norm x)
+            _ ≤ ‖φ.toBoundedContinuousFunction‖ * ((‖A‖ * ‖ν x‖) * ‖diff_tr x‖) :=
+                mul_le_mul (φ.toBoundedContinuousFunction.norm_coe_le_norm x)
                   (((A (ν x)).le_opNorm _).trans
                     (mul_le_mul_of_nonneg_right (A.le_opNorm _) (norm_nonneg _)))
                   (norm_nonneg _) (norm_nonneg _)

@@ -39,6 +39,11 @@ Principle.
   `Dynamics.tendsto_inner_needle_variation_of_lebesguePoint`,
   `Dynamics.ae_forall_tendsto_inner_needle_variation`, `Dynamics.ae_tendsto_inner_needle_variation`.
 * `Dynamics.isRegularControlField_sin_add_control`, `Dynamics.not_isRegularControlField_state_id`.
+
+## References
+
+* Giovanni Fusco, Monica Motta, Richard Vinter, *Optimal impulsive control for time delay
+  systems*, arXiv:2402.11591 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -958,7 +963,7 @@ theorem isRegularControlField_sin_add_control :
         Real.cos x • ContinuousLinearMap.id ℝ ℝ := fun x u ↦ by
     have hd := (Real.hasDerivAt_sin x).add_const (u : ℝ); ext1; simp [hd.hasFDerivAt.fderiv]
   refine ⟨by norm_num, by norm_num,
-    (Real.continuous_sin.comp continuous_fst).add (continuous_subtype_val.comp continuous_snd),
+    (Real.continuous_sin.comp continuous_fst).add (continuous_subtypeVal.comp continuous_snd),
     fun _ ↦ by dsimp only; exact Real.contDiff_sin.add contDiff_const, ?_, ?_, ?_⟩
   · have heq : (fun p : ℝ × Icc (0 : ℝ) 1 ↦ fderiv ℝ (fun y : ℝ ↦ Real.sin y + (p.2 : ℝ)) p.1) =
         fun p ↦ Real.cos p.1 • ContinuousLinearMap.id ℝ ℝ := by ext p : 1; exact hfderiv p.1 p.2
@@ -966,7 +971,8 @@ theorem isRegularControlField_sin_add_control :
   · intro x u; rw [Real.norm_eq_abs]
     calc |Real.sin x + (u : ℝ)|
       _ ≤ |Real.sin x| + |(u : ℝ)| := abs_add_le _ _
-      _ ≤ 1 + 1 := add_le_add (Real.abs_sin_le_one x) (by rw [abs_of_nonneg u.2.1]; exact u.2.2)
+      _ ≤ 1 + 1 := add_le_add (Real.abs_sin_le_one x)
+          (by rw [abs_of_nonneg u.property.1]; exact u.property.2)
       _ = 2 := by norm_num
   · intro x u
     rw [hfderiv x u, norm_smul, Real.norm_eq_abs, ContinuousLinearMap.norm_id, mul_one]

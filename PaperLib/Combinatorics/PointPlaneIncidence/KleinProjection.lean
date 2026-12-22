@@ -57,10 +57,10 @@ variable {K : Type*} [Field K]
 /-- Two projective lines in `ℙ³(K)` meet if their underlying 2-dimensional subspaces have
 nontrivial intersection. -/
 def Meets (L₁ L₂ : ProjLine K) : Prop :=
-  (L₁.1 ⊓ L₂.1) ≠ ⊥
+  (L₁.val ⊓ L₂.val) ≠ ⊥
 
 lemma meets_iff_exists_ne_zero {L₁ L₂ : ProjLine K} :
-    L₁.Meets L₂ ↔ ∃ v : Fin 4 → K, v ≠ 0 ∧ v ∈ L₁.1 ∧ v ∈ L₂.1 := by
+    L₁.Meets L₂ ↔ ∃ v : Fin 4 → K, v ≠ 0 ∧ v ∈ L₁.val ∧ v ∈ L₂.val := by
   simp only [Meets, ne_eq, Submodule.eq_bot_iff, not_forall]
   constructor
   · rintro ⟨v, hv, hv0⟩; exact ⟨v, hv0, hv.1, hv.2⟩
@@ -73,8 +73,8 @@ lemma meets_comm {L₁ L₂ : ProjLine K} : L₁.Meets L₂ ↔ L₂.Meets L₁ 
 lemma meets_self (L : ProjLine K) : L.Meets L := by
   rw [Meets, inf_idem]
   intro hbot
-  have h0 : Module.finrank K L.1 = 0 := by rw [hbot]; exact finrank_bot K (Fin 4 → K)
-  have h2 := L.2
+  have h0 : Module.finrank K L.val = 0 := by rw [hbot]; exact finrank_bot K (Fin 4 → K)
+  have h2 := L.property
   omega
 
 lemma ne_of_not_meets {L₁ L₂ : ProjLine K} (h : ¬ L₁.Meets L₂) : L₁ ≠ L₂ :=
@@ -87,16 +87,16 @@ noncomputable def ofBasis {u v : Fin 4 → K} (h : LinearIndependent K ![u, v]) 
 
 @[simp]
 lemma mem_ofBasis_left {u v : Fin 4 → K} (h : LinearIndependent K ![u, v]) :
-    u ∈ (ofBasis h).1 :=
+    u ∈ (ofBasis h).val :=
   Submodule.subset_span ⟨0, rfl⟩
 
 @[simp]
 lemma mem_ofBasis_right {u v : Fin 4 → K} (h : LinearIndependent K ![u, v]) :
-    v ∈ (ofBasis h).1 :=
+    v ∈ (ofBasis h).val :=
   Submodule.subset_span ⟨1, rfl⟩
 
 lemma mem_ofBasis_iff {u v : Fin 4 → K} (h : LinearIndependent K ![u, v]) {x : Fin 4 → K} :
-    x ∈ (ofBasis h).1 ↔ ∃ s t : K, s • u + t • v = x := by
+    x ∈ (ofBasis h).val ↔ ∃ s t : K, s • u + t • v = x := by
   have hrange : Set.range ![u, v] = {u, v} := by
     ext z; simp [or_comm, eq_comm]
   change x ∈ Submodule.span K (Set.range ![u, v]) ↔ _
@@ -266,7 +266,7 @@ private lemma exists_linearEquiv_map_pair {v₁ v₂ : Fin 4 → K}
       exact Fin.zero_ne_one this
     let e2 : Fin 2 ≃ s :=
       { toFun := fun k ↦ ⟨![v₁, v₂] k, by fin_cases k <;> simp [s]⟩
-        invFun := fun x ↦ if x.1 = v₁ then 0 else 1
+        invFun := fun x ↦ if x.val = v₁ then 0 else 1
         left_inv := fun k ↦ by fin_cases k <;> simp [hvne.symm]
         right_inv := fun ⟨x, hx⟩ ↦ by
           rcases hx with rfl | rfl <;> simp [hvne.symm] }
@@ -281,6 +281,8 @@ private lemma exists_linearEquiv_map_pair {v₁ v₂ : Fin 4 → K}
   have hu_ne : u₁ ≠ u₂ := fun heq ↦ by
     have hv : v₁ = v₂ := congr_arg Subtype.val heq
     exact Fin.zero_ne_one (h.injective (by simpa using hv))
+  have : Finite extS := Cardinal.mk_lt_aleph0_iff.mp B.linearIndependent.lt_aleph0_of_finite
+  let : Fintype extS := Fintype.ofFinite extS
   have hcardB : Fintype.card extS = Fintype.card (Fin 4) := by
     have := Module.finrank_eq_card_basis B
     rw [Module.finrank_fin_fun] at this
@@ -958,7 +960,7 @@ private lemma isCollinear_of_map_algebraMap {F K : Type*} [Field F] [Field K] [A
         omega
       obtain ⟨f, hf⟩ := Function.Embedding.nonempty_of_card_le (by simpa using hcard_ge :
         Fintype.card (Fin 3) ≤ Fintype.card I)
-      refine ⟨fun i ↦ (f i).1, fun i ↦ hIG (f i).2, hIli.comp f hf⟩
+      refine ⟨fun i ↦ (f i).val, fun i ↦ hIG (f i).property, hIli.comp f hf⟩
     obtain ⟨v, hvS, hvli⟩ := hex3
     have hKli : LinearIndependent K (fun i : Fin 3 ↦ ι (v i)) := by
       let T : (Fin 3 → F) →ₗ[F] (Fin 4 → F) := Fintype.linearCombination F v

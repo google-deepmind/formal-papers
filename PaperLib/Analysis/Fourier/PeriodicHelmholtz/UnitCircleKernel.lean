@@ -54,6 +54,12 @@ $1$-periodic Helmholtz operator $\Lambda^2 = 1 - \partial_x^2$ on $\mathbb{R}/\m
 * `Fourier.unitHelmholtzConv_one`, `Fourier.unitHelmholtzConv_cos_two_pi`,
   `Fourier.witness_unitHelmholtzConv_pos`, `Fourier.witness_unitHelmholtzDeriv_jump`: exact
   evaluations and non-vacuity/jump witnesses.
+
+## References
+
+* Nilay Duruk Mutlubas, Igor Leite Freire, *The Cauchy problem and continuation of periodic
+  solutions for a generalized Camassa-Holm equation*, arXiv:2202.07110 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

@@ -294,7 +294,7 @@ private lemma hasFPowerSeriesAt_mul_deriv {w : ℝ → ℝ} {α : ℕ → ℝ}
       exact_mod_cast lt_of_le_of_lt (bot_le : (0 : ℝ≥0) ≤ ρ) (ENNReal.coe_lt_coe.mp hρ_lt)
     obtain ⟨C₁, _, hC₁⟩ := (FormalMultilinearSeries.ofScalars ℝ α).norm_mul_pow_le_of_lt_radius
       (hρ₁_lt.trans_le hwr.r_le)
-    obtain ⟨C₂, hC₂⟩ := (tendsto_self_mul_const_pow_of_lt_one (div_nonneg ρ.2 hr₁_pos.le)
+    obtain ⟨C₂, hC₂⟩ := (tendsto_self_mul_const_pow_of_lt_one (div_nonneg ρ.val_nonneg hr₁_pos.le)
       ((div_lt_one hr₁_pos).mpr (by exact_mod_cast ENNReal.coe_lt_coe.mp hρ_lt))).bddAbove_range
     refine FormalMultilinearSeries.le_radius_of_bound _ (C₂ * C₁) fun k ↦ ?_
     rw [FormalMultilinearSeries.ofScalars_norm, Real.norm_eq_abs, abs_mul,
@@ -354,7 +354,7 @@ private lemma apply_eq_sum_bivCoeff (p : FormalMultilinearSeries ℝ (ℝ × ℝ
     rw [Nat.add_sub_cancel_left]; simp only [bivCoeff, e₁, e₂]; ring
 
 private def tripleDegreeEquiv : (Σ n : ℕ, Fin (n + 1) × ℕ) ≃ (ℕ × ℕ) × ℕ where
-  toFun y := ((y.2.1.1, y.2.2), y.1 - y.2.1.1)
+  toFun y := ((y.2.1.val, y.2.2), y.1 - y.2.1.val)
   invFun x := ⟨x.1.1 + x.2, ⟨⟨x.1.1, Nat.lt_succ_of_le (Nat.le_add_right _ _)⟩, x.1.2⟩⟩
   left_inv := fun ⟨n, ⟨⟨r, hr⟩, s⟩⟩ ↦ by
     suffices ∀ m : ℕ, n = m → ∀ hm : r < m + 1,
@@ -365,7 +365,7 @@ private def tripleDegreeEquiv : (Σ n : ℕ, Fin (n + 1) × ℕ) ≃ (ℕ × ℕ
   right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ by simp
 
 private def pairDegreeEquiv : (Σ n : ℕ, Fin (n + 1)) ≃ ℕ × ℕ where
-  toFun y := (y.2.1, y.1 - y.2.1)
+  toFun y := (y.2.val, y.1 - y.2.val)
   invFun x := ⟨x.1 + x.2, ⟨x.1, Nat.lt_succ_of_le (Nat.le_add_right _ _)⟩⟩
   left_inv := fun ⟨n, ⟨r, hr⟩⟩ ↦ by
     suffices ∀ m : ℕ, n = m → ∀ hm : r < m + 1,
@@ -427,7 +427,8 @@ private lemma exists_bivariate_of_isBriotBouquetRHS {f : ℝ × ℝ → ℝ} (hf
         (∑' q : ℕ × ℕ, c q.1 q.2 * t ^ q.1 * w ^ q.2) :=
       (pairDegreeEquiv.hasSum_iff.mpr hq_summ.hasSum).sigma fun n ↦ by
         rw [apply_eq_sum_bivCoeff, ← Fin.sum_univ_eq_sum_range]
-        exact hasSum_fintype (fun r : Fin (n + 1) ↦ c r.1 (n - r.1) * t ^ r.1 * w ^ (n - r.1))
+        exact hasSum_fintype (fun r : Fin (n +
+          1) ↦ c r.val (n - r.val) * t ^ r.val * w ^ (n - r.val))
     exact (hf_sum.unique hsigma).symm ▸ hq_summ.hasSum
   have hc00 : c 0 0 = 0 := by
     rw [show c 0 0 = p 0 (fun _ ↦ (0 : ℝ × ℝ)) by
@@ -797,11 +798,11 @@ private lemma radius_bbCoeff_pos {lam : ℝ} (hlam : ∀ k : ℕ, 1 ≤ k → (k
               (abs_nonneg _) (hCmaj_nn 0 s)
         · rw [abs_mul]; exact mul_le_mul (by simpa [Cmaj, hr0] using hc r s)
             (abs_powCoeff_le hβ_nn fun k hk ↦ ih k (by omega)) (abs_nonneg _) (hCmaj_nn r s)
-  obtain ⟨r₀, hr₀_pos, hr₀_lt⟩ := exists_nnreal_pos_lt hβ_rad
-  exact lt_of_lt_of_le (ENNReal.coe_pos.mpr hr₀_pos)
-    (FormalMultilinearSeries.le_radius_of_norm_le_mul_pow
-      (p := FormalMultilinearSeries.ofScalars ℝ β) (c := 1) (r := r₀)
-      (fun n ↦ by simpa [abs_of_nonneg (hβ_nn n)] using hmaj n) (by simpa using hr₀_lt))
+  have hbigO : (fun n ↦ ‖(FormalMultilinearSeries.ofScalars ℝ (bbCoeff lam c)) n‖) =O[atTop]
+      fun n ↦ ((1 : ℝ≥0) : ℝ) ^ n * ‖(FormalMultilinearSeries.ofScalars ℝ β) n‖ :=
+    Asymptotics.IsBigO.of_bound 1 (Filter.Eventually.of_forall fun n ↦ by
+      simpa [abs_of_nonneg (hβ_nn n)] using hmaj n)
+  exact hβ_rad.trans_le (by simpa using FormalMultilinearSeries.div_le_radius_of_isBigO hbigO)
 
 end FormalHelpers
 

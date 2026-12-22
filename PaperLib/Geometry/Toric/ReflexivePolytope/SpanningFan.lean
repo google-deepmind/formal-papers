@@ -5,6 +5,7 @@ public import PaperLib.Geometry.Toric.SimplicialCone
 public import TauCeti.Geometry.Toric.Algebraic.Regular
 
 import TauCeti.Geometry.Convex.Cone.Face.Exposed
+import TauCeti.Geometry.Toric.Algebraic.Ray.Face
 
 /-!
 # Spanning (Face) Fans, Completeness, Normal Fan Duality, and Regularity
@@ -22,8 +23,7 @@ completeness and normal fan duality, and characterizes simpliciality and regular
    coincides with `spanningCone (dualFace (dualPolar Δ) F)` for every nonempty exposed face `F`
    of a reflexive polytope `Δ` (`faceNormalCone_eq_spanningCone`).
 4. **Simpliciality and Regularity Criteria**: `isSimplicial_spanningFan_iff`,
-   `isRegular_spanningFan_iff`, `isRegularCone_hull_basis_subset`, and
-   `isRegular_spanningFan_of_basis_generators`.
+   `isRegular_spanningFan_iff`, and `isRegular_spanningFan_of_basis_generators`.
 
 ## Main declarations
 
@@ -34,8 +34,12 @@ completeness and normal fan duality, and characterizes simpliciality and regular
 - `Toric.SpanningFan.faceNormalCone`, `Toric.SpanningFan.faceNormalCone_def`,
   `Toric.SpanningFan.mem_faceNormalCone`, `Toric.SpanningFan.faceNormalCone_eq_spanningCone`.
 - `Toric.SpanningFan.isSimplicial_spanningFan_iff`, `Toric.SpanningFan.isRegular_spanningFan_iff`,
-  `Toric.SpanningFan.isRegularCone_hull_basis_subset`,
   `Toric.SpanningFan.isRegular_spanningFan_of_basis_generators`.
+
+## References
+
+* Per Berglund, Yang-Hui He, Elli Heyes, Edward Hirst, Vishnu Jejjala, et al., *New Calabi-Yau
+  Manifolds from Genetic Algorithms*, arXiv:2306.06159 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -47,8 +51,7 @@ namespace Toric.SpanningFan
 
 open Toric.Duality
 open TauCeti.Toric hiding dualFace dualFace_empty primalFace isExposed_primalFace
-  dualFace_primalFace isExposed_convex finite_isExposed_latticePolytope
-  IsExposed.eq_latticePolytope_filter
+  dualFace_primalFace finite_isExposed_latticePolytope IsExposed.eq_latticePolytope_filter
 
 /-! ### 1. Spanning cones and pairwise intersection law -/
 
@@ -180,7 +183,7 @@ theorem isToricCone_spanningCone {P : Set V} (hP : IsPrimalReflexivePolytope hi 
         | smul c u _ hu =>
           change 0 ≤ l ((c : ℝ) • u) ∧ (l ((c : ℝ) • u) = 0 → (c : ℝ) • u = 0)
           rw [map_smul, smul_eq_mul]
-          refine ⟨mul_nonneg c.2 hu.1, fun h0 ↦ ?_⟩
+          refine ⟨mul_nonneg c.val_nonneg hu.1, fun h0 ↦ ?_⟩
           rcases mul_eq_zero.mp h0 with hc0 | hu0
           · simp [hc0]
           · simp [hu.2 hu0]
@@ -220,7 +223,7 @@ private theorem exists_barycenter_characterizing_face {P : Set V}
     · exfalso
       have hT0 : T_F = ∅ := Finset.image_eq_empty.mp hemp
       have hF0 : F = ∅ := by rw [hF_eq, hT0, latticePolytope_empty]
-      exact Set.nonempty_iff_ne_empty.mp hF_ne hF0
+      exact Set.ne_empty_iff_nonempty.mpr hF_ne hF0
     · exact hSne
   let x₁ : StrongDual ℝ V :=
     ((S_F.card : ℝ)⁻¹) • ∑ x ∈ S_F, x
@@ -289,11 +292,11 @@ private theorem span_cone_neg_one_bound {P : Set V} {G : Set V} (hGP : G ⊆ P)
     · rw [map_add]; linarith
   | smul c u _ hu =>
     obtain ⟨r₁, hr₁, hu1, hu2⟩ := hu
-    refine ⟨(c : ℝ) * r₁, mul_nonneg c.2 hr₁, ?_, ?_⟩
+    refine ⟨(c : ℝ) * r₁, mul_nonneg c.val_nonneg hr₁, ?_, ?_⟩
     · change x₁ ((c : ℝ) • u) = -((c : ℝ) * r₁)
       rw [map_smul, smul_eq_mul, hu1]; ring
     · change -((c : ℝ) * r₁) ≤ x₂ ((c : ℝ) • u)
-      rw [map_smul, smul_eq_mul]; nlinarith [c.2]
+      rw [map_smul, smul_eq_mul]; nlinarith [c.val_nonneg]
 
 private theorem hull_filter_ker_le {G : Set V} {P_sub : Set V} {φ : StrongDual ℝ V}
     (hφ_nonneg : ∀ v ∈ spanningCone G, 0 ≤ φ.toLinearMap v)
@@ -351,7 +354,7 @@ theorem spanningCone_inf {P : Set V} (hP : IsPrimalReflexivePolytope hi P)
     | add u w _ _ hu hw => rw [map_add]; exact add_nonneg hu hw
     | smul c u _ hu =>
       change 0 ≤ φ ((c : ℝ) • u)
-      rw [map_smul, smul_eq_mul]; exact mul_nonneg c.2 hu
+      rw [map_smul, smul_eq_mul]; exact mul_nonneg c.val_nonneg hu
   have hker_sub_inter := hull_filter_ker_le (P_sub := G₁ ∩ G₂) hφ_nonneg fun y hy h0 ↦ by
     have hdiff : x₂ y - x₁ y = 0 := h0
     exact ⟨hy, (hx₂_char y (hG₁.subset hy)).mpr (by linarith [(hx₁_char y (hG₁.subset hy)).mp hy])⟩
@@ -426,11 +429,11 @@ theorem isExposed_of_isFaceOf_spanningCone {P : Set V}
         have hnonneg : ∀ y ∈ c.support, 0 ≤ φ ((c y : ℝ) • y) := by
           intro y hy
           rw [map_smul, smul_eq_mul]
-          exact mul_nonneg (c y).2 (hφ_nonneg y (Submodule.subset_span (hc_supp hy)))
+          exact mul_nonneg (c y).val_nonneg (hφ_nonneg y (Submodule.subset_span (hc_supp hy)))
         have hall := (Finset.sum_eq_zero_iff_of_nonneg hnonneg).mp hφ_v₀ y₀ hy₀_supp
         rw [map_smul, smul_eq_mul] at hall
         have hc_pos : (c y₀ : ℝ) ≠ 0 :=
-          Subtype.coe_ne_coe.mpr (Finsupp.mem_support_iff.mp hy₀_supp)
+          fun h ↦ Finsupp.mem_support_iff.mp hy₀_supp (by ext; exact h)
         exact (mul_eq_zero.mp hall).resolve_left hc_pos
       obtain ⟨S, hS⟩ := hP.isLatticePolytope
       let S_out := S.filter (fun u ↦ i u ∉ G)
@@ -439,7 +442,7 @@ theorem isExposed_of_isFaceOf_spanningCone {P : Set V}
         · exfalso
           have hsub : P ⊆ G := by
             rw [hS, latticePolytope_def]
-            refine convexHull_min ?_ (isExposed_convex hP.convex hG)
+            refine convexHull_min ?_ (hG.convex hP.convex)
             rintro _ ⟨u, hu, rfl⟩
             by_contra huG
             have : u ∈ S_out := Finset.mem_filter.mpr ⟨hu, huG⟩
@@ -559,7 +562,7 @@ theorem isExposed_of_isFaceOf_spanningCone {P : Set V}
               rw [Finset.sum_subset hsub_img hw_zero, hw1]
             have hwy' : ∑ z ∈ S_G_img, w z • z = y := by
               rw [Finset.sum_subset hsub_img (fun z hz hz_not ↦ by simp [hw_zero z hz hz_not]), hwy]
-            have hconvG : Convex ℝ G := isExposed_convex hP.convex hG
+            have hconvG : Convex ℝ G := hG.convex hP.convex
             apply hy_not
             rw [← hwy']
             refine hconvG.sum_mem (fun z hz ↦ hw0 z (hsub_img hz)) hw1' fun z hz ↦ ?_
@@ -718,7 +721,7 @@ def faceNormalCone (Δ : Set (StrongDual ℝ V)) (F : Set (StrongDual ℝ V)) :
   smul_mem' c {y} hy x₀ hx₀ x hx := by
     change x₀ ((c : ℝ) • y) ≤ x ((c : ℝ) • y)
     simp only [map_smul, smul_eq_mul]
-    exact mul_le_mul_of_nonneg_left (hy x₀ hx₀ x hx) c.2
+    exact mul_le_mul_of_nonneg_left (hy x₀ hx₀ x hx) c.val_nonneg
 
 /-- Definitional carrier equation for `faceNormalCone`. -/
 theorem faceNormalCone_def (Δ : Set (StrongDual ℝ V)) (F : Set (StrongDual ℝ V)) :
@@ -808,73 +811,6 @@ theorem isRegular_spanningFan_iff {P : Set V} (hP : IsPrimalReflexivePolytope hi
   rintro h _ ⟨G, hG, hp, rfl⟩
   exact h G hG hp
 
-/-- Any cone generated by a subset of an integral basis of `N` is a regular toric cone. -/
-theorem isRegularCone_hull_basis_subset (hi : IsIntegralLattice i) {d r : ℕ}
-    (b : Module.Basis (Fin d) ℤ N) (f : Fin r ↪ Fin d) :
-    IsRegularCone i (PointedCone.hull ℝ (Set.range (fun k : Fin r ↦ i (b (f k))))) := by
-  classical
-  let σ : PointedCone ℝ V := PointedCone.hull ℝ (Set.range (fun k : Fin r ↦ i (b (f k))))
-  let S : Finset N := Finset.univ.image (fun k : Fin r ↦ b (f k))
-  have hset : Set.range (fun k : Fin r ↦ i (b (f k))) = i '' (S : Set N) := by
-    ext v; simp [S]
-  let c : Module.Basis (Fin d) ℝ V := hi.isBaseChange.basis b
-  have hc_apply : ∀ j : Fin d, c j = i (b j) := fun j ↦ by
-    simpa [c] using hi.isBaseChange.basis_apply b j
-  have hcoord_nn : ∀ v ∈ σ, ∀ j : Fin d, 0 ≤ c.repr v j := by
-    intro v hv
-    induction hv using Submodule.span_induction with
-    | mem y hy =>
-      obtain ⟨k, rfl⟩ := hy
-      intro j
-      dsimp only
-      rw [← hc_apply (f k), c.repr_self, Finsupp.single_apply]
-      split_ifs <;> norm_num
-    | zero => intro j; simp
-    | add u w _ _ hu hw => intro j; simp [add_nonneg (hu j) (hw j)]
-    | smul a u _ hu =>
-      intro j
-      change 0 ≤ (c.repr ((a : ℝ) • u)) j
-      rw [map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
-      exact mul_nonneg a.2 (hu j)
-  have hσ_sal : (σ : ConvexCone ℝ V).Salient := by
-    intro v hv hv_ne hneg
-    apply hv_ne
-    apply c.repr.injective
-    ext j
-    have h1 := hcoord_nn v hv j
-    have h2 := hcoord_nn (-v) hneg j
-    rw [map_neg, Finsupp.coe_neg, Pi.neg_apply] at h2
-    rw [map_zero, Finsupp.coe_zero, Pi.zero_apply]
-    linarith
-  have htor : IsToricCone i σ := ⟨isLatticeRational_iff.mpr ⟨S, by rw [← hset]⟩, hσ_sal⟩
-  have hex_k : ∀ ρ : ToricRay σ, ∃ k : Fin r, i (b (f k)) ∈ ρ := by
-    intro ρ
-    by_contra hall
-    push Not at hall
-    have hinter : Set.range (fun k : Fin r ↦ i (b (f k))) ∩ (ρ.toPointedCone : Set V) = ∅ := by
-      ext v
-      simp only [mem_inter_iff, mem_range, SetLike.mem_coe, mem_empty_iff_false, iff_false,
-        not_and, forall_exists_index]
-      rintro k rfl
-      exact hall k
-    have hbot := ρ.1.isFaceOf.eq_hull_inter_of_eq_hull rfl
-    rw [hinter] at hbot
-    exact ρ.toPointedCone_ne_bot (by simpa using hbot)
-  let k_of : ToricRay σ → Fin r := fun ρ ↦ (hex_k ρ).choose
-  have hinj : Function.Injective (fun ρ : ToricRay σ ↦ f (k_of ρ)) := by
-    intro ρ₁ ρ₂ heq
-    have hk_eq : k_of ρ₁ = k_of ρ₂ := f.injective heq
-    let k : Fin r := k_of ρ₁
-    have h1 : i (b (f k)) ∈ ρ₁ := (hex_k ρ₁).choose_spec
-    have h2 : i (b (f k)) ∈ ρ₂ := by dsimp [k]; rw [hk_eq]; exact (hex_k ρ₂).choose_spec
-    have hne : i (b (f k)) ≠ 0 := by simpa using hi.injective.ne (b.ne_zero (f k))
-    have hc1 := ρ₁.eq_hull_singleton (hσ_sal.anti ρ₁.1.isFaceOf.le) h1 hne
-    have hc2 := ρ₂.eq_hull_singleton (hσ_sal.anti ρ₂.1.isFaceOf.le) h2 hne
-    exact Subtype.ext (SetLike.coe_injective
-      (congrArg (fun C : PointedCone ℝ V ↦ (C : Set V)) (hc1.trans hc2.symm)))
-  refine ⟨htor, d, b, ⟨fun ρ ↦ f (k_of ρ), hinj⟩, ⟨fun ρ ↦ ?_⟩⟩
-  exact isPrimitiveGenerator_iff.mpr ⟨(hex_k ρ).choose_spec, b.isPrimitive (f (k_of ρ))⟩
-
 /-- If every proper exposed face of a primal reflexive polytope `P` is generated by a subset of
 some integral basis of `N`, then `spanningFan hP` is a regular (smooth) fan. -/
 theorem isRegular_spanningFan_of_basis_generators {P : Set V}
@@ -887,12 +823,11 @@ theorem isRegular_spanningFan_of_basis_generators {P : Set V}
   rw [isRegular_spanningFan_iff]
   intro G hG hp
   obtain ⟨d, r, b, f, hG_eq⟩ := hgen G hG hp
-  have hcone_eq :
-      spanningCone G = PointedCone.hull ℝ (Set.range (fun k : Fin r ↦ i (b (f k)))) := by
+  have hcone_eq : spanningCone G = PointedCone.hull ℝ (i '' (b '' Set.range f)) := by
     rw [hG_eq, spanningCone_latticePolytope]
     congr 1; ext v; simp; rfl
   rw [hcone_eq]
-  exact isRegularCone_hull_basis_subset hi b f
+  exact isRegularCone_hull_image_basis hi b (Set.range f)
 
 end NormalFanAndRegularity
 
@@ -1000,11 +935,6 @@ theorem isRegular_spanningFan_iff {P : Set V} (hP : IsPrimalReflexivePolytope hi
     (spanningFan hP).IsRegular ↔
       ∀ G : Set V, IsExposed ℝ P G → G ≠ P → IsRegularCone i (spanningCone G) :=
   Toric.SpanningFan.isRegular_spanningFan_iff hP
-
-theorem isRegularCone_hull_basis_subset (hi : IsIntegralLattice i) {d r : ℕ}
-    (b : Module.Basis (Fin d) ℤ N) (f : Fin r ↪ Fin d) :
-    IsRegularCone i (PointedCone.hull ℝ (Set.range (fun k : Fin r ↦ i (b (f k))))) :=
-  Toric.SpanningFan.isRegularCone_hull_basis_subset hi b f
 
 theorem isRegular_spanningFan_of_basis_generators {P : Set V}
     (hP : IsPrimalReflexivePolytope hi P)

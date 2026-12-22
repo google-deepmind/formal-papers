@@ -49,6 +49,8 @@ with the continuum periodic heat kernel `UnitAddTorus.torusHeatKernel d (2 * α 
   **9** (1996), 459–510, `DOI: 10.1007/bf02214660`.
 - P. Diaconis and L. Saloff-Coste, *Logarithmic Sobolev inequalities for finite Markov chains*,
   Ann. Appl. Probab. **6** (1996), 695–750, `DOI: 10.1214/aoap/1034968224`.
+* Florent Barret, Niccolo Torri, *Hydrodynamic limit of the Schelling model with spontaneous
+  Glauber and Kawasaki dynamics*, arXiv:2302.09866 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,7 +98,7 @@ private abbrev circleFloor (N : ℕ) (u : UnitAddCircle) : ZMod N :=
 
 private lemma measurable_circleFloor (N : ℕ) : Measurable (circleFloor N) :=
   (measurable_of_countable (Int.cast : ℤ → ZMod N)).comp <| Int.measurable_floor.comp <|
-    (measurable_const.mul measurable_subtype_coe).comp (AddCircle.measurableEquivIco 1 0).measurable
+    (measurable_const.mul measurable_subtypeVal).comp (AddCircle.measurableEquivIco 1 0).measurable
 
 /-- The lattice quantization `torusFloor N` maps the torus origin `0` to `0`. -/
 @[simp, grind =]
@@ -115,8 +117,8 @@ private lemma circleFloor_val_cast_int {N : ℕ} [NeZero N] (u : UnitAddCircle) 
     ((circleFloor N u).val : ℤ) = ⌊(N : ℝ) * (AddCircle.equivIco 1 0 u : ℝ)⌋ := by
   have hN_real : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr (NeZero.pos N)
   set r : ℝ := (AddCircle.equivIco 1 0 u : ℝ)
-  have hr0 : 0 ≤ r := (AddCircle.equivIco 1 0 u).2.1
-  have hr1 : r < 1 := by simpa using (AddCircle.equivIco 1 0 u).2.2
+  have hr0 : 0 ≤ r := (AddCircle.equivIco 1 0 u).property.1
+  have hr1 : r < 1 := by simpa using (AddCircle.equivIco 1 0 u).property.2
   set k : ℤ := ⌊(N : ℝ) * r⌋
   have hk0 : 0 ≤ k := Int.floor_nonneg.mpr (mul_nonneg hN_real.le hr0)
   have hkN : k < (N : ℤ) := Int.floor_lt.mpr (by simpa using mul_lt_of_lt_one_right hN_real hr1)
@@ -289,10 +291,11 @@ private lemma summable_and_tsum_exp_neg_abs_int :
         (fun n : ℕ ↦ Real.exp (-1) * (Real.exp (-1)) ^ n) := by
     ext (n | n)
     · change Real.exp (-|((n : ℤ) : ℝ)|) = (Real.exp (-1)) ^ n
-      rw [Int.cast_natCast, abs_of_nonneg (Nat.cast_nonneg _), ← Real.exp_nat_mul]; congr 1; ring
+      rw [Int.cast_natCast, abs_of_nonneg
+          (Nat.cast_nonneg _), ← Real.exp_natCast_mul]; congr 1; ring
     · change Real.exp (-|((Int.negSucc n) : ℝ)|) = Real.exp (-1) * (Real.exp (-1)) ^ n
       rw [Int.cast_negSucc, Nat.cast_add, Nat.cast_one, abs_neg, abs_of_nonneg (by positivity),
-        ← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring
+        ← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; ring
   have hsum : Summable (fun z : ℤ ↦ Real.exp (-|(z : ℝ)|)) := by
     rw [heq]; exact Summable.int_rec hpos.summable (hpos.summable.mul_left _)
   refine ⟨hsum, ?_⟩
@@ -729,8 +732,8 @@ private lemma exists_nat_circle_localCLT_l1_lt {α ε τ η : ℝ}
   have ht_pos : 0 < t := hε.trans_le ht.1
   have hs_pos : 0 < 2 * α * t := by positivity
   set a : ℝ := (AddCircle.equivIco 1 0 u : ℝ)
-  have ha0 : 0 ≤ a := (AddCircle.equivIco 1 0 u).2.1
-  have ha1 : a < 1 := by simpa using (AddCircle.equivIco 1 0 u).2.2
+  have ha0 : 0 ≤ a := (AddCircle.equivIco 1 0 u).property.1
+  have ha1 : a < 1 := by simpa using (AddCircle.equivIco 1 0 u).property.2
   let D_tail : ZMod N → ℝ := fun r ↦ ∑' z : ℤ,
     if z ∈ S then 0 else (N : ℝ) * discreteHeatKernel (4 * α) ((N : ℝ) ^ 2 * t)
       (((circleFloor N u).val : ℤ) - (r.val : ℤ) + (N : ℤ) * z)
@@ -746,8 +749,8 @@ private lemma exists_nat_circle_localCLT_l1_lt {α ε τ η : ℝ}
       (HasCompactSupport.of_compactSpace _)
   have hpt_bound (v : UnitAddCircle) : E v ≤ (2 * η / 3) + D_tail (circleFloor N v) := by
     set b : ℝ := (AddCircle.equivIco 1 0 v : ℝ)
-    have hb0 : 0 ≤ b := (AddCircle.equivIco 1 0 v).2.1
-    have hb1 : b < 1 := by simpa using (AddCircle.equivIco 1 0 v).2.2
+    have hb0 : 0 ≤ b := (AddCircle.equivIco 1 0 v).property.1
+    have hb1 : b < 1 := by simpa using (AddCircle.equivIco 1 0 v).property.2
     have huv : u - v = (((a - b : ℝ) : UnitAddCircle)) := by
       have hu_c : ((a : ℝ) : UnitAddCircle) = u := AddCircle.coe_equivIco (p := (1 : ℝ)) (a := 0)
       have hv_c : ((b : ℝ) : UnitAddCircle) = v := AddCircle.coe_equivIco (p := (1 : ℝ)) (a := 0)

@@ -67,6 +67,12 @@ and Euclidean norm-preservation invariants, causal masking, and smooth multi-hea
 - `NeuralNetwork.exists_multiHeadAttention_causalMask_invariant_and_fullMask_sensitive`:
   nontrivial `h = 2, d_model = 2, d_k = 2, d_v = 2, m = 2` causal invariance vs full-attention
   sensitivity witness.
+
+## References
+
+* Gage MacLin, Venanzio Cichella, Andrew Patterson, Irene Gregory, *Real-Time Optimal Control
+  via Transformer Networks and Bernstein Polynomials*, arXiv:2511.15588 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -336,7 +342,7 @@ private lemma contDiff_attentionWeights_apply_comp {E : Type*} [NormedAddCommGro
     refine ContDiff.div (Real.contDiff_exp.comp (hscore j hj))
       (ContDiff.sum fun k hk ↦ Real.contDiff_exp.comp (hscore k hk)) ?_
     intro x
-    exact (Finset.sum_exp_pos hi _).ne'
+    exact (Finset.sum_exp_pos (allowed i) hi _).ne'
   · have hfun : (fun x ↦ attentionWeights allowed (Q x) (K x) i j) = fun _ ↦ (0 : ℝ) := by
       ext x
       exact attentionWeights_of_notMem allowed (Q x) (K x) i hj

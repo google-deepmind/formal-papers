@@ -40,6 +40,8 @@ energy bound for the dual-transpose subordinated Rademacher martingale `heatWalk
 
 * R. Bañuelos and G. Wang, *Sharp inequalities for martingales with applications to the
   Beurling-Ahlfors and Riesz transforms*, Duke Math. J. 80 (1995), 575–600.
+* M. A. Perelmuter, *A short note on Meyers' theorem*, arXiv:2608.07030 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -166,7 +168,7 @@ theorem tendsto_heatWalkM_rpow_integral {d : ℕ}
   have htoReal : p.toReal = r := ENNReal.toReal_ofReal hr0.le
   obtain ⟨C, hC_nn, hC⟩ := eLpNorm_heatWalkAvgStepErr_le F hp1
   have hF_memLp : MemLp (F : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d × Fin d)) p
-      (volume : Measure (EuclideanSpace ℝ (Fin d))) := F.memLp p
+      (volume : Measure (EuclideanSpace ℝ (Fin d))) := F.memLp p hp0
   have hF_norm_eq : ∫ x : EuclideanSpace ℝ (Fin d), ‖F x‖ ^ r =
       ((eLpNorm (F : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d × Fin d)) p
         (volume : Measure (EuclideanSpace ℝ (Fin d)))).toReal) ^ r :=
@@ -440,7 +442,7 @@ private lemma fourier_heatExt_coe {d : ℕ}
     refine Continuous.smul (Complex.continuous_exp.comp (Continuous.neg ?_)) (𝓕 hℂ).continuous
     exact Complex.continuous_ofReal.comp (continuous_const.mul (continuous_norm.pow 2))
   rw [hcoe]
-  simpa [φ, smul_eq_mul] using hφ_int.fourier_fourierInv_eq hFφ_int hφ_cont
+  simpa [φ, hℂ, smul_eq_mul] using hφ_int.fourier_fourierInv_eq hFφ_int hφ_cont
 
 private lemma memLp_heatExt_coe {d : ℕ}
     (h : 𝓢(EuclideanSpace ℝ (Fin d), ℝ)) {t : ℝ} (ht : 0 ≤ t) :
@@ -972,7 +974,7 @@ theorem heatWalkN_L2_bound {d : ℕ}
     have hx_int : ∀ i l : Fin d,
         Integrable (fun x : EuclideanSpace ℝ (Fin d) ↦
           coordSchwartz F i l x * coordSchwartz F i l x) volume := fun i l ↦ by
-      simpa [sq] using ((coordSchwartz F i l).memLp 2).integrable_sq
+      simpa [sq] using ((coordSchwartz F i l).memLp 2 (by norm_num)).integrable_sq
     rw [integral_finsetSum Finset.univ fun i _ ↦ integrable_finsetSum Finset.univ fun l _ ↦
       hx_int i l]
     simp_rw [integral_finsetSum Finset.univ fun l _ ↦ hx_int _ l]
@@ -980,13 +982,13 @@ theorem heatWalkN_L2_bound {d : ℕ}
         ∫ x : EuclideanSpace ℝ (Fin d), coordSchwartz F i l x * coordSchwartz F i l x =
           ∫ ξ : EuclideanSpace ℝ (Fin d), ‖𝓕 (coordSchwartzℂ F i l : _ → ℂ) ξ‖ ^ 2 := by
       intro i l
-      let u := ((coordSchwartzℂ F i l).memLp 2).toLp ⇑(coordSchwartzℂ F i l)
+      let u := ((coordSchwartzℂ F i l).memLp 2 (by norm_num)).toLp ⇑(coordSchwartzℂ F i l)
       have h1 : ∫ x : EuclideanSpace ℝ (Fin d), coordSchwartz F i l x * coordSchwartz F i l x =
           (inner ℂ u u).re := by
         rw [MeasureTheory.L2.inner_def]
         have hae : (fun x ↦ inner ℂ (u x) (u x)) =ᵐ[volume]
             fun x ↦ ((coordSchwartz F i l x * coordSchwartz F i l x : ℝ) : ℂ) := by
-          filter_upwards [((coordSchwartzℂ F i l).memLp 2).coeFn_toLp] with x hx
+          filter_upwards [((coordSchwartzℂ F i l).memLp 2 (by norm_num)).coeFn_toLp] with x hx
           rw [hx, coordSchwartzℂ_apply, coordSchwartz_apply, RCLike.inner_apply]
           simp [Complex.conj_ofReal]
         change _ = RCLike.re (∫ a, inner ℂ (u a) (u a))
@@ -1001,7 +1003,7 @@ theorem heatWalkN_L2_bound {d : ℕ}
       have hae2 : (fun ξ ↦ inner ℂ (Fu ξ) (Fu ξ)) =ᵐ[volume]
           fun ξ ↦ (‖𝓕 (coordSchwartzℂ F i l : _ → ℂ) ξ‖ ^ 2 : ℂ) := by
         filter_upwards [(coordSchwartzℂ F i l).integrable.coeFn_fourier_toLp
-          ((coordSchwartzℂ F i l).memLp 2)] with ξ hξ
+          ((coordSchwartzℂ F i l).memLp 2 (by norm_num))] with ξ hξ
         dsimp only [Fu, u] at hξ ⊢
         rw [hξ, inner_self_eq_norm_sq_to_K]; norm_cast
       change RCLike.re (∫ ξ, inner ℂ (Fu ξ) (Fu ξ)) = _
@@ -1013,7 +1015,8 @@ theorem heatWalkN_L2_bound {d : ℕ}
         Integrable (fun ξ : EuclideanSpace ℝ (Fin d) ↦
           ‖𝓕 (coordSchwartzℂ F i l : _ → ℂ) ξ‖ ^ 2) volume := fun i l ↦ by
       let g := 𝓕 (coordSchwartzℂ F i l)
-      have hg : Integrable (fun ξ ↦ ‖g ξ‖ ^ 2) volume := (g.memLp 2).norm.integrable_sq
+      have hg : Integrable (fun ξ ↦ ‖g ξ‖ ^ 2) volume :=
+        (g.memLp 2 (by norm_num)).norm.integrable_sq
       exact hg
     have h1 : ∀ i : Fin d, ∑ l : Fin d, ∫ ξ : EuclideanSpace ℝ (Fin d),
           ‖𝓕 (coordSchwartzℂ F i l : _ → ℂ) ξ‖ ^ 2 =
@@ -1027,7 +1030,8 @@ theorem heatWalkN_L2_bound {d : ℕ}
       Integrable (fun ξ : EuclideanSpace ℝ (Fin d) ↦
         ‖𝓕 (coordSchwartzℂ F i l : _ → ℂ) ξ‖ ^ 2) volume := fun i l ↦ by
     let g := 𝓕 (coordSchwartzℂ F i l)
-    have hg : Integrable (fun ξ ↦ ‖g ξ‖ ^ 2) volume := (g.memLp 2).norm.integrable_sq
+    have hg : Integrable (fun ξ ↦ ‖g ξ‖ ^ 2) volume :=
+      (g.memLp 2 (by norm_num)).norm.integrable_sq
     exact hg
   refine integral_mono_of_nonneg (Filter.Eventually.of_forall fun _ ↦ Finset.sum_nonneg fun _ _ ↦
       by positivity)

@@ -73,7 +73,7 @@ private instance instIsSemisimpleRing_grade_zero (n : ℕ) :
     ext s; rw [MvPolynomial.coeff_C]
     split_ifs with hs
     · subst hs; exact (MvPolynomial.constantCoeff_eq a).symm
-    · refine ha.coeff_eq_zero fun hdeg ↦ hs (Finsupp.ext fun i ↦ ?_).symm
+    · refine ha.coeff_eq_zero fun hdeg ↦ hs (Finsupp.ext fun i ↦ ?_)
       by_contra hi
       exact hi ((Finset.sum_eq_zero_iff.mp hdeg) i (Finsupp.mem_support_iff.mpr hi))
   let e : K ≃+* mvPolynomialIntegerGrade K n 0 :=
@@ -81,9 +81,9 @@ private instance instIsSemisimpleRing_grade_zero (n : ℕ) :
         rw [← Nat.cast_zero, mvPolynomialIntegerGrade_natCast,
           MvPolynomial.mem_homogeneousSubmodule]
         exact MvPolynomial.isHomogeneous_C _ c⟩
-      invFun := fun a ↦ MvPolynomial.constantCoeff a.1
+      invFun := fun a ↦ MvPolynomial.constantCoeff a.val
       left_inv := fun c ↦ by simp
-      right_inv := fun a ↦ Subtype.ext (hC a.2).symm
+      right_inv := fun a ↦ Subtype.ext (hC a.property).symm
       map_mul' := fun a b ↦ Subtype.ext (map_mul MvPolynomial.C a b)
       map_add' := fun a b ↦ Subtype.ext (map_add MvPolynomial.C a b) }
   exact e.isSemisimpleRing
@@ -149,7 +149,7 @@ private theorem projective_modXZeroObj {n : ℕ}
     have hdiff : x - y = (MvPolynomial.X 0 : R) • z := hz.symm
     exact sub_eq_zero.mp (Finsupp.ext fun p ↦ by
       change mvPolynomialEvalZero K n (s x p) - mvPolynomialEvalZero K n (s y p) = 0
-      rw [← map_sub, ← Finsupp.sub_apply, ← map_sub, hdiff, map_smul, Finsupp.smul_apply,
+      rw [← map_sub, ← sub_apply, ← map_sub, hdiff, map_smul, smul_apply,
         smul_eq_mul, map_mul, mvPolynomialEvalZero_X_zero, zero_mul])
   let sbar : modXZeroObj P →ₗ[R'] (P →₀ R') :=
     { toFun := sbar_fun
@@ -165,7 +165,7 @@ private theorem projective_modXZeroObj {n : ℕ}
         exact Finsupp.ext fun p ↦ by
           change mvPolynomialEvalZero K n (s (MvPolynomial.rename Fin.succ b • x) p) =
             b * mvPolynomialEvalZero K n (s x p)
-          rw [map_smul, Finsupp.smul_apply, smul_eq_mul, map_mul,
+          rw [map_smul, smul_apply, smul_eq_mul, map_mul,
             mvPolynomialEvalZero_rename_succ] }
   let lbar : (P →₀ R') →ₗ[R'] modXZeroObj P :=
     Finsupp.linearCombination R' (fun p : P ↦ (Submodule.mkQ U p : modXZeroObj P))
@@ -437,14 +437,6 @@ section LinearCoordChange
 
 variable {K : Type u} [Field K] {n : ℕ}
 
-private theorem constantCoeff_linearSubst (A : Matrix (Fin n) (Fin n) K)
-    (a : MvPolynomial (Fin n) K) :
-    MvPolynomial.constantCoeff (MvPolynomial.linearSubst A a) = MvPolynomial.constantCoeff a := by
-  induction a using MvPolynomial.induction_on with
-  | C c => simp [MvPolynomial.linearSubst_eq_aeval]
-  | add p q hp hq => simp [hp, hq]
-  | mul_X p i hp => simp [hp, MvPolynomial.linearSubst_X]
-
 private theorem linearSubst_mem_grade (A : Matrix (Fin n) (Fin n) K) {p : ℤ}
     {a : MvPolynomial (Fin n) K} (ha : a ∈ mvPolynomialIntegerGrade K n p) :
     MvPolynomial.linearSubst A a ∈ mvPolynomialIntegerGrade K n p := by
@@ -455,26 +447,19 @@ private theorem linearSubst_mem_grade (A : Matrix (Fin n) (Fin n) K) {p : ℤ}
     rw [mvPolynomialIntegerGrade_natCast, MvPolynomial.mem_homogeneousSubmodule] at ha ⊢
     exact ha.linearSubst A
 
-private noncomputable def linearSubstAlgEquiv (A : Matrix (Fin n) (Fin n) K) (hA : IsUnit A.det) :
-    MvPolynomial (Fin n) K ≃ₐ[K] MvPolynomial (Fin n) K :=
-  AlgEquiv.ofAlgHom (MvPolynomial.linearSubst A) (MvPolynomial.linearSubst A⁻¹)
-    (by
-      rw [← MvPolynomial.linearSubst_mul, Matrix.nonsing_inv_mul _ hA,
-        MvPolynomial.linearSubst_one])
-    (by
-      rw [← MvPolynomial.linearSubst_mul, Matrix.mul_nonsing_inv _ hA,
-        MvPolynomial.linearSubst_one])
-
 private theorem linearSubstAlgEquiv_mem_grade_iff (A : Matrix (Fin n) (Fin n) K)
     (hA : IsUnit A.det) ⦃p : ℤ⦄ ⦃a : MvPolynomial (Fin n) K⦄ :
-    linearSubstAlgEquiv A hA a ∈ mvPolynomialIntegerGrade K n p ↔
+    MvPolynomial.linearSubstAlgEquiv (A.nonsingInvUnit hA) a ∈ mvPolynomialIntegerGrade K n p ↔
       a ∈ mvPolynomialIntegerGrade K n p :=
   ⟨fun h ↦ by
     have h' := linearSubst_mem_grade A⁻¹ h
+    rw [MvPolynomial.linearSubstAlgEquiv_apply] at h'
     change MvPolynomial.linearSubst A⁻¹ (MvPolynomial.linearSubst A a) ∈ _ at h'
     rwa [← MvPolynomial.linearSubst_mul_apply, Matrix.mul_nonsing_inv _ hA,
       MvPolynomial.linearSubst_one, AlgHom.id_apply] at h',
-   fun h ↦ linearSubst_mem_grade A h⟩
+   fun h ↦ by
+    rw [MvPolynomial.linearSubstAlgEquiv_apply]
+    exact linearSubst_mem_grade A h⟩
 
 /-- The image of a homogeneous ideal under `MvPolynomial.linearSubst A` is homogeneous. -/
 theorem isHomogeneous_map_linearSubst (A : Matrix (Fin n) (Fin n) K)
@@ -491,7 +476,7 @@ theorem isHomogeneous_map_linearSubst (A : Matrix (Fin n) (Fin n) K)
       rw [← DirectSum.sum_support_decompose (mvPolynomialIntegerGrade K n) a, Ideal.mem_comap,
         map_sum]
       exact Submodule.sum_mem _ fun p _ ↦ Ideal.subset_span
-        ⟨_, ⟨hI p ha, p, (DirectSum.decompose _ a p).2⟩, rfl⟩
+        ⟨_, ⟨hI p ha, p, (DirectSum.decompose _ a p).property⟩, rfl⟩
     · rintro _ ⟨a, ⟨ha, _⟩, rfl⟩; exact Ideal.mem_map_of_mem _ ha
   rw [hgen]
   refine Ideal.homogeneous_span (mvPolynomialIntegerGrade K n) _ ?_
@@ -502,10 +487,11 @@ private theorem castelnuovoMumfordReg_restrictScalarsObj_linearSubst
     (A : Matrix (Fin n) (Fin n) K) (hA : IsUnit A.det)
     (M : GradedModuleCat.{u} (mvPolynomialIntegerGrade K n)) :
     castelnuovoMumfordReg
-        (GradedModuleCat.restrictScalarsObj (linearSubstAlgEquiv A hA).toAlgHom
+        (GradedModuleCat.restrictScalarsObj
+          (MvPolynomial.linearSubstAlgEquiv (A.nonsingInvUnit hA)).toAlgHom
           (GradedModuleCat.map_mem_of_algEquiv (linearSubstAlgEquiv_mem_grade_iff A hA)) M) =
       castelnuovoMumfordReg M := by
-  let eA := linearSubstAlgEquiv A hA
+  let eA := MvPolynomial.linearSubstAlgEquiv (A.nonsingInvUnit hA)
   have heA := linearSubstAlgEquiv_mem_grade_iff A hA
   let E := GradedModuleCat.restrictScalarsEquivalenceOfAlgEquiv.{u} eA heA
   let hf := GradedModuleCat.map_mem_of_algEquiv heA
@@ -527,13 +513,19 @@ private theorem castelnuovoMumfordReg_restrictScalarsObj_linearSubst
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun a y ↦ by
           obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective (toRes y)
+          have heAa : eA.toAlgHom a = MvPolynomial.linearSubst A a :=
+            MvPolynomial.linearSubstAlgEquiv_apply (A.nonsingInvUnit hA) a
+          change eA.toAlgHom a •
+              Ideal.Quotient.mk (Ideal.span (Set.range (MvPolynomial.X : Fin n → _))) b =
+            a • Ideal.Quotient.mk (Ideal.span (Set.range (MvPolynomial.X : Fin n → _))) b
+          rw [heAa]
           change Ideal.Quotient.mk (Ideal.span (Set.range (MvPolynomial.X : Fin n → _)))
               (MvPolynomial.linearSubst A a * b) =
             Ideal.Quotient.mk (Ideal.span (Set.range (MvPolynomial.X : Fin n → _))) (a * b)
           rw [Ideal.Quotient.eq]
           have hker : MvPolynomial.linearSubst A a - a ∈ MvPolynomial.idealOfVars (Fin n) K := by
             rw [← MvPolynomial.ker_constantCoeff, RingHom.mem_ker, map_sub,
-              constantCoeff_linearSubst, sub_self]
+              MvPolynomial.constantCoeff_linearSubst, sub_self]
           simpa [sub_mul] using Ideal.mul_mem_right _ _ hker }
       (fun _ _ ↦ Iff.rfl)
   have : E.functor.Additive := E.functor.additive_of_preserves_binary_products
@@ -576,7 +568,7 @@ theorem castelnuovoMumfordReg_quotientObj_linearSubstMap
       castelnuovoMumfordReg (Ideal.quotientObj I hI) := by
   let R := MvPolynomial (Fin n) K
   let I' := I.map (MvPolynomial.linearSubst A).toRingHom
-  let eA := linearSubstAlgEquiv A hA
+  let eA := MvPolynomial.linearSubstAlgEquiv (A.nonsingInvUnit hA)
   have heA := linearSubstAlgEquiv_mem_grade_iff A hA
   let φ : R ⧸ I →+* R ⧸ I' := Ideal.Quotient.lift I
     ((Ideal.Quotient.mk I').comp (MvPolynomial.linearSubst A).toRingHom)
@@ -617,12 +609,13 @@ theorem castelnuovoMumfordReg_quotientObj_linearSubstMap
         map_add' := fun x y ↦ φ.map_add x y
         map_smul' := fun a q ↦ by
           obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective (q : R ⧸ I)
-          have hmul : φ (a • Ideal.Quotient.mk I b) =
-              MvPolynomial.linearSubst A a • φ (Ideal.Quotient.mk I b) := by
-            change Ideal.Quotient.mk I' (MvPolynomial.linearSubst A (a * b)) =
-              Ideal.Quotient.mk I' (MvPolynomial.linearSubst A a * MvPolynomial.linearSubst A b)
-            rw [map_mul]
-          exact hmul }
+          have heAa : eA.toAlgHom a = MvPolynomial.linearSubst A a :=
+            MvPolynomial.linearSubstAlgEquiv_apply (A.nonsingInvUnit hA) a
+          change φ (a • Ideal.Quotient.mk I b) = eA.toAlgHom a • φ (Ideal.Quotient.mk I b)
+          rw [heAa]
+          change Ideal.Quotient.mk I' (MvPolynomial.linearSubst A (a * b)) =
+            Ideal.Quotient.mk I' (MvPolynomial.linearSubst A a * MvPolynomial.linearSubst A b)
+          rw [map_mul] }
       fun p q ↦ by
         change q ∈ (Ideal.quotientObj I hI).grading.piece p ↔
           φ q ∈ (Ideal.quotientObj I' hIA).grading.piece p
@@ -712,7 +705,7 @@ theorem mem_annElemObj_piece_iff
     (M : GradedModuleCat.{u} (mvPolynomialIntegerGrade K n))
     (ℓ : MvPolynomial (Fin n) K) (hℓ : ℓ ∈ mvPolynomialIntegerGrade K n 1)
     {p : ℤ} {x : annElemObj M ℓ hℓ} :
-    x ∈ (annElemObj M ℓ hℓ).grading.piece p ↔ (x.1 : M) ∈ M.grading.piece p :=
+    x ∈ (annElemObj M ℓ hℓ).grading.piece p ↔ (x.val : M) ∈ M.grading.piece p :=
   InternalGrading.mem_submodule_piece ..
 
 /-- `ℓ` acts as `0` on `annElemObj M ℓ hℓ`. -/
@@ -722,7 +715,7 @@ theorem smul_annElemObj
     (ℓ : MvPolynomial (Fin n) K) (hℓ : ℓ ∈ mvPolynomialIntegerGrade K n 1)
     (x : annElemObj M ℓ hℓ) :
     ℓ • x = 0 :=
-  Subtype.ext x.2
+  Subtype.ext x.property
 
 /-- The graded quotient `M ⧸ ℓM` of a graded `MvPolynomial (Fin n) K`-module `M` by a homogeneous
 degree-1 element `ℓ`. -/
@@ -814,24 +807,27 @@ private theorem finite_piece_of_finite
   let F := GradedModuleCat.free (mvPolynomialIntegerGrade K n) d
   have hpiece_free : Module.Finite K (F.grading.piece p) := by
     let e : F.grading.piece p ≃ₗ[K] ∀ i : I, mvPolynomialIntegerGrade K n (p - d i) :=
-      { toFun := fun x i ↦ ⟨x.1 i, (GradedModuleCat.mem_free_piece_iff _ _ p x.1).mp x.2 i⟩
+      { toFun := fun x i ↦ ⟨x.val i,
+          (GradedModuleCat.mem_free_piece_iff _ _ p x.val).mp x.property i⟩
         invFun := fun g ↦
-          ⟨∑ i : I, DirectSum.of (fun _ : I ↦ MvPolynomial (Fin n) K) i (g i).1,
+          ⟨∑ i : I, DirectSum.of (fun _ : I ↦ MvPolynomial (Fin n) K) i (g i).val,
             (GradedModuleCat.mem_free_piece_iff _ _ p _).mpr fun i ↦ by
-              have hsum : (∑ j : I, DirectSum.of (fun _ : I ↦ MvPolynomial (Fin n) K) j (g j).1) i =
-                  (g i).1 := by
+              have hsum : (∑ j : I, DirectSum.of (fun _ : I ↦ MvPolynomial (Fin n) K) j
+                  (g j).val) i =
+                  (g i).val := by
                 rw [DirectSum.sum_apply, Finset.sum_eq_single i
                   (fun j _ hji ↦ DirectSum.of_eq_of_ne (β := fun _ : I ↦ _) j i _ (Ne.symm hji))
                   (fun hi ↦ absurd (Finset.mem_univ i) hi)]
                 simp
-              rw [hsum]; exact (g i).2⟩
+              rw [hsum]; exact (g i).property⟩
         left_inv := fun x ↦ Subtype.ext (DFinsupp.ext fun i ↦ by
           rw [DirectSum.sum_apply, Finset.sum_eq_single i
             (fun j _ hji ↦ DirectSum.of_eq_of_ne (β := fun _ : I ↦ _) j i _ (Ne.symm hji))
             (fun hi ↦ absurd (Finset.mem_univ i) hi)]
           simp)
         right_inv := fun g ↦ funext fun i ↦ Subtype.ext (by
-          change (∑ j : I, DirectSum.of (fun _ : I ↦ MvPolynomial (Fin n) K) j (g j).1) i = (g i).1
+          change (∑ j : I, DirectSum.of (fun _ : I ↦ MvPolynomial (Fin n) K) j (g j).val) i =
+              (g i).val
           rw [DirectSum.sum_apply, Finset.sum_eq_single i
             (fun j _ hji ↦ DirectSum.of_eq_of_ne (β := fun _ : I ↦ _) j i _ (Ne.symm hji))
             (fun hi ↦ absurd (Finset.mem_univ i) hi)]
@@ -850,7 +846,7 @@ private theorem finite_piece_of_finite
   have hfp_surj : Function.Surjective fp := fun ⟨y, hy⟩ ↦ by
     obtain ⟨x, hx⟩ := hf y
     let x' := DirectSum.decompose F.grading.piece x p
-    refine ⟨⟨x'.1, x'.2⟩, Subtype.ext ?_⟩
+    refine ⟨⟨x'.val, x'.property⟩, Subtype.ext ?_⟩
     have hdec := f.isHomogeneous.map_decompose p x
     rw [add_zero, hx, DirectSum.decompose_of_mem_same M.grading.piece hy] at hdec
     exact hdec
@@ -870,20 +866,20 @@ theorem isQuasiRegularElem_iff_finite_piece_ne_bot
   · have : Module.Finite K K₀ := hfin
     exact K₀.grading.finite_piece_ne_bot
   let S := hfin.toFinset
-  have hpiece_fin (p : S) : Module.Finite K (K₀.grading.piece p.1) := by
-    have : Module.Finite K (M.grading.piece p.1) := finite_piece_of_finite M p.1
+  have hpiece_fin (p : S) : Module.Finite K (K₀.grading.piece p.val) := by
+    have : Module.Finite K (M.grading.piece p.val) := finite_piece_of_finite M p.val
     refine Module.Finite.of_injective
-      ({ toFun := fun x ↦ ⟨x.1.1, (mem_annElemObj_piece_iff M ℓ hℓ).mp x.2⟩
+      ({ toFun := fun x ↦ ⟨x.val.val, (mem_annElemObj_piece_iff M ℓ hℓ).mp x.property⟩
          map_add' := fun _ _ ↦ rfl
-         map_smul' := fun _ _ ↦ rfl } : K₀.grading.piece p.1 →ₗ[K] M.grading.piece p.1)
-      fun x₁ x₂ h ↦ Subtype.ext (Subtype.ext (congrArg (fun z : M.grading.piece p.1 ↦ z.1) h))
-  let ψ : (∀ p : S, K₀.grading.piece p.1) →ₗ[K] K₀ :=
+         map_smul' := fun _ _ ↦ rfl } : K₀.grading.piece p.val →ₗ[K] M.grading.piece p.val)
+      fun x₁ x₂ h ↦ Subtype.ext (Subtype.ext (congrArg (fun z : M.grading.piece p.val ↦ z.val) h))
+  let ψ : (∀ p : S, K₀.grading.piece p.val) →ₗ[K] K₀ :=
     { toFun := fun g ↦ ∑ p : S, (g p : K₀)
       map_add' := fun _ _ ↦ by simp [Finset.sum_add_distrib]
       map_smul' := fun c g ↦ by simp [Finset.smul_sum] }
   have hψ_surj : Function.Surjective ψ := fun x ↦ by
-    refine ⟨fun p ↦ DirectSum.decompose K₀.grading.piece x p.1, ?_⟩
-    change ∑ p : S, (DirectSum.decompose K₀.grading.piece x p.1 : K₀) = x
+    refine ⟨fun p ↦ DirectSum.decompose K₀.grading.piece x p.val, ?_⟩
+    change ∑ p : S, (DirectSum.decompose K₀.grading.piece x p.val : K₀) = x
     rw [Finset.sum_coe_sort S (fun q ↦ (DirectSum.decompose K₀.grading.piece x q : K₀))]
     conv_rhs => rw [← DirectSum.sum_support_decompose K₀.grading.piece x]
     symm
@@ -891,7 +887,7 @@ theorem isQuasiRegularElem_iff_finite_piece_ne_bot
       (fun q _ hq ↦ by rw [DFinsupp.notMem_support_iff.mp hq]; rfl)
     apply DFinsupp.mem_support_iff.mp hq
     apply Subtype.ext
-    exact (Submodule.eq_bot_iff _).mp hbot _ (DirectSum.decompose K₀.grading.piece x q).2
+    exact (Submodule.eq_bot_iff _).mp hbot _ (DirectSum.decompose K₀.grading.piece x q).property
   exact Module.Finite.of_surjective ψ hψ_surj
 
 /-- **Eisenbud's regularity reduction theorem**: for a finitely generated graded
@@ -912,14 +908,14 @@ theorem castelnuovoMumfordReg_eq_max_quot_ann_of_isQuasiRegularElem
   let Q := quotByElemObj M ℓ hℓ
   let incK : K₀.shiftObj 1 ⟶ M.shiftObj 1 :=
     GradedModuleCat.ofHom (M := K₀.shiftObj 1) (N := M.shiftObj 1)
-      { toFun := fun (x : K₀.shiftObj 1) ↦ ((x : K₀).1 : M.shiftObj 1)
+      { toFun := fun (x : K₀.shiftObj 1) ↦ ((x : K₀).val : M.shiftObj 1)
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
       (LinearMap.isHomogeneous_def.mpr fun p x hx ↦ by
         rw [add_zero]
         have hx' : (x : K₀) ∈ K₀.grading.piece (p - 1) :=
           (GradedModuleCat.mem_shiftObj_piece_iff ..).mp hx
-        change (x : K₀).1 ∈ (M.shiftObj 1).grading.piece p
+        change (x : K₀).val ∈ (M.shiftObj 1).grading.piece p
         rw [GradedModuleCat.mem_shiftObj_piece_iff]
         exact (mem_annElemObj_piece_iff M ℓ hℓ).mp hx')
   let mulN : M.shiftObj 1 ⟶ N :=
@@ -938,7 +934,8 @@ theorem castelnuovoMumfordReg_eq_max_quot_ann_of_isQuasiRegularElem
           simpa [add_sub_cancel] using SetLike.GradedSMul.smul_mem hℓ hx'
         exact (InternalGrading.mem_submodule_piece ..).mpr hsmul)
   let S₁ : ShortComplex (GradedModuleCat.{u} (mvPolynomialIntegerGrade K n)) :=
-    ShortComplex.mk incK mulN (GradedModuleCat.hom_ext (LinearMap.ext fun x ↦ Subtype.ext x.2))
+    ShortComplex.mk incK mulN (GradedModuleCat.hom_ext
+        (LinearMap.ext fun x ↦ Subtype.ext x.property))
   have hS₁ : S₁.ShortExact :=
     { exact := GradedModuleCat.exact_iff.mpr fun x ↦ by
         constructor
@@ -947,7 +944,7 @@ theorem castelnuovoMumfordReg_eq_max_quot_ann_of_isQuasiRegularElem
           exact ⟨(⟨(x : M), hx0⟩ : K₀), rfl⟩
         · rintro ⟨y, hy⟩
           have h1 : mulN.hom x = mulN.hom (incK.hom y) := congrArg mulN.hom hy.symm
-          exact h1.trans (Subtype.ext y.2)
+          exact h1.trans (Subtype.ext y.property)
       mono_f := (GradedModuleCat.mono_iff_injective _).mpr Subtype.val_injective
       epi_g := (GradedModuleCat.epi_iff_surjective _).mpr fun y ↦ by
         rcases y with ⟨_, ⟨x, rfl⟩⟩
@@ -968,7 +965,7 @@ theorem castelnuovoMumfordReg_eq_max_quot_ann_of_isQuasiRegularElem
         exact (mem_quotByElemObj_piece_iff M ℓ hℓ).mpr ⟨x, hx, rfl⟩)
   let S₂ : ShortComplex (GradedModuleCat.{u} (mvPolynomialIntegerGrade K n)) :=
     ShortComplex.mk incN mkQ (GradedModuleCat.hom_ext (LinearMap.ext fun x ↦
-      (Submodule.Quotient.mk_eq_zero _).mpr x.2))
+      (Submodule.Quotient.mk_eq_zero _).mpr x.property))
   have hS₂ : S₂.ShortExact :=
     { exact := GradedModuleCat.exact_iff.mpr (LinearMap.exact_subtype_mkQ _)
       mono_f := (GradedModuleCat.mono_iff_injective _).mpr Subtype.val_injective
@@ -1052,7 +1049,7 @@ theorem castelnuovoMumfordReg_eq_max_quot_ann_of_isQuasiRegularElem
             (LinearMap.isHomogeneous_def.mpr fun _ x hx ↦ by
               rw [add_zero, InternalGrading.mem_quotient_piece_iff]; exact ⟨x, hx, rfl⟩))
           (GradedModuleCat.hom_ext (LinearMap.ext fun x ↦
-            (Submodule.Quotient.mk_eq_zero _).mpr x.2))
+            (Submodule.Quotient.mk_eq_zero _).mpr x.property))
       have hS₃ : S₃.ShortExact :=
         { exact := GradedModuleCat.exact_iff.mpr (LinearMap.exact_subtype_mkQ _)
           mono_f := (GradedModuleCat.mono_iff_injective _).mpr Subtype.val_injective
@@ -1199,8 +1196,8 @@ theorem castelnuovoMumfordReg_linearSubstMap
       let e : GradedModuleCat.ofIdeal (mvPolynomialIntegerGrade K n) L hL ≅
           GradedModuleCat.ofIdeal (mvPolynomialIntegerGrade K n) ⊥ hbot :=
         GradedModuleCat.isoMk
-          { toFun := fun x ↦ ⟨x.1, by rw [← hLb]; exact x.2⟩
-            invFun := fun x ↦ ⟨x.1, by rw [hLb]; exact x.2⟩
+          { toFun := fun x ↦ ⟨x.val, by rw [← hLb]; exact x.property⟩
+            invFun := fun x ↦ ⟨x.val, by rw [hLb]; exact x.property⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl
             map_add' := fun _ _ ↦ rfl

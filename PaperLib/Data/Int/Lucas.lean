@@ -41,6 +41,12 @@ together with negative-index benchmarks and sharpness of the odd-multiplier hypo
   `Int.fib_two_mul_mul_add_modEq_of_emod_four_eq_three`, `Int.fib_two_mul_mul_add_modEq_ite`:
   anti-periodicity of half-period `4 * k`, periodicity of period `8 * k`, and McDaniel's bilateral
   congruence modulo `lucas (2 * k)`.
+
+## References
+
+* Gérsica Freitas, Jean Lelis, Elaine Silva, *A Jacobi Symbol Criterion Involving $k$-Fibonacci
+  and $k$-Lucas numbers and Integer Points on Elliptic Curves*, arXiv:2203.11755 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

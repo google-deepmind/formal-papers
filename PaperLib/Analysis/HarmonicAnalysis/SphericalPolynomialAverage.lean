@@ -56,6 +56,8 @@ analytic and algebraic properties under standard Lean axioms.
   Cambridge University Press, 2014.
 * S. Axler, P. Bourdon, and W. Ramey, *Harmonic Function Theory*, 2nd ed.,
   Graduate Texts in Mathematics 137, Springer, 2001.
+* Yuan Xu, *Fourier orthogonal series on a paraboloid*, arXiv:2108.00247 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -101,13 +103,13 @@ theorem sphereAvg_zero (r : ℕ) : sphereAvg (0 : MvPolynomial (Fin r) ℝ) = 0 
 /-- Additivity of `sphereAvg`. -/
 theorem sphereAvg_add {r : ℕ} (P Q : MvPolynomial (Fin r) ℝ) :
     sphereAvg (P + Q) = sphereAvg P + sphereAvg Q := by
-  simp only [sphereAvg_def, map_add, ContinuousMap.add_apply]
+  simp only [sphereAvg_def, map_add, add_apply]
   exact average_add (integrable_sphereEval P) (integrable_sphereEval Q)
 
 /-- Scalar homogeneity of `sphereAvg`. -/
 theorem sphereAvg_smul {r : ℕ} (c : ℝ) (Q : MvPolynomial (Fin r) ℝ) :
     sphereAvg (c • Q) = c * sphereAvg Q := by
-  simp only [sphereAvg_def, map_smul, ContinuousMap.smul_apply, smul_eq_mul, average_const_mul]
+  simp only [sphereAvg_def, map_smul, smul_apply, smul_eq_mul, average_const_mul]
 
 /-- Finite-sum linearity of `sphereAvg`. -/
 theorem sphereAvg_sum {ι : Type*} {r : ℕ} (s : Finset ι) (f : ι → MvPolynomial (Fin r) ℝ) :
@@ -213,7 +215,7 @@ theorem sphereAvg_monomial {r : ℕ} (hr : 1 ≤ r) (α : Fin r →₀ ℕ) :
       exact Finsupp.sum_fintype α (fun _ e ↦ e) (fun _ ↦ rfl))
   have hgauss := integral_eval_mul_eval_mul_exp_neg_norm_sq (σ := Fin r) (P := 1)
     (Q := monomial α 1) (a := 0) (b := d) (isHomogeneous_one _ _) hhom
-  simp only [map_one, one_mul, ContinuousMap.one_apply, Fintype.card_fin, Nat.cast_zero,
+  simp only [map_one, one_mul, one_apply, Fintype.card_fin, Nat.cast_zero,
     add_zero] at hgauss
   have hlhs : (∫ x : EuclideanSpace ℝ (Fin r), eval x (monomial α 1) * Real.exp (-‖x‖ ^ 2)) =
       ∏ i : Fin r, ∫ t : ℝ, t ^ (α i) * Real.exp (-t ^ 2) := by
@@ -305,16 +307,7 @@ theorem sphereAvg_eq_zero_of_odd {r n : ℕ} (hn : Odd n)
 /-- Multiplying by a power of `MvPolynomial.normSq` does not change the spherical average. -/
 theorem sphereAvg_normSq_pow_mul {r : ℕ} (k : ℕ) (h : MvPolynomial (Fin r) ℝ) :
     sphereAvg (normSq (Fin r) ℝ ^ k * h) = sphereAvg h := by
-  simp only [sphereAvg_def, average_eq]
-  congr 1
-  refine integral_congr_ae (ae_of_all _ fun η ↦ ?_)
-  rw [sphereEval_apply, map_mul, map_pow, eval_normSq, sphereEval_apply]
-  have hsq : ∑ i : Fin r, ((η : EuclideanSpace ℝ (Fin r)).ofLp i) ^ 2 = 1 := by
-    have h1 := EuclideanSpace.norm_sq_eq (η : EuclideanSpace ℝ (Fin r))
-    have h2 : ‖(η : EuclideanSpace ℝ (Fin r))‖ = 1 := by simp
-    rw [h2, one_pow] at h1
-    simpa [Real.norm_eq_abs, sq_abs] using h1.symm
-  rw [hsq, one_pow, one_mul]
+  simp only [sphereAvg_def, map_mul, map_pow, sphereEval_normSq, one_pow, one_mul]
 
 /-- Pizzetti's identity relating the spherical average of `laplacian Q` to that of `Q` for any
 homogeneous polynomial `Q` of degree `n` in `ℝ^r`. -/

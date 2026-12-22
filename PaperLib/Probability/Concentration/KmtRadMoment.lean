@@ -334,7 +334,7 @@ private lemma rad_quantile_same_var_exp_moment {k : ℕ} {d : Fin k → ℝ}
           have hp : (2 * Real.exp (-(c₁ ^ 2 * V / 2))) *
               (2 * Real.exp (32 * lam ^ 2 * V)) =
               (2 * Real.exp ((32 * lam ^ 2 * V - c₁ ^ 2 * V / 2) / 2)) ^ 2 := by
-            rw [mul_pow, ← Real.exp_nat_mul]
+            rw [mul_pow, ← Real.exp_natCast_mul]
             ring_nf
             rw [← Real.exp_add]
           rw [hp, Real.sqrt_sq (by positivity)]
@@ -459,7 +459,7 @@ theorem rad_quantile_exp_moment {M : ℝ} (hM : 1 ≤ M) :
           have hprod : (2 * Real.exp (2 * lam ^ 2 * V)) *
               (2 * Real.exp (2 * lam ^ 2 * (v : ℝ))) =
               (2 * Real.exp (lam ^ 2 * (V + (v : ℝ)))) ^ 2 := by
-            rw [mul_pow, ← Real.exp_nat_mul]
+            rw [mul_pow, ← Real.exp_natCast_mul]
             ring_nf
             rw [← Real.exp_add]
           rw [hprod, Real.sqrt_sq (by positivity)]
@@ -634,7 +634,7 @@ theorem rad_quantile_exp_moment {M : ℝ} (hM : 1 ≤ M) :
               congr 1
               have he : Real.exp (2 * lam ^ 2 * (V - (v : ℝ)) ^ 2 / (v : ℝ)) =
                   (Real.exp (lam ^ 2 * (V - (v : ℝ)) ^ 2 / (v : ℝ))) ^ 2 := by
-                rw [← Real.exp_nat_mul]; congr 1; ring
+                rw [← Real.exp_natCast_mul]; congr 1; ring
               rw [he, Real.sqrt_sq (Real.exp_pos _).le]
             rw [hs2]; dsimp only [C_lg]; ring
         _ ≤ ENNReal.ofReal (C₀ * Real.exp (C₀ * lam ^ 2 * (V - (v : ℝ)) ^ 2 / (v : ℝ))) := by

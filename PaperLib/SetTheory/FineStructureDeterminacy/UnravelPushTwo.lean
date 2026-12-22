@@ -709,8 +709,8 @@ noncomputable def unravelPushTwo {T : PrunedTree} {S : Descriptive.tree T.Alpha}
 to a play `y` consistent with `τ` projecting to `x` via `unravelProj`. -/
 lemma unravelPushTwo_lift {T : PrunedTree} {S : Descriptive.tree T.Alpha} {k : ℕ}
     (τ : StrategyTwo (unravelTree T S k)) {x : ℕ → T.Alpha}
-    (hx : x ∈ Tree.body (unravelPushTwo τ).tree) :
-    ∃ y ∈ Tree.body τ.tree, unravelProj ∘ y = x := by
+    (hx : x ∈ PaperLib.SetTheory.Descriptive.body (unravelPushTwo τ).tree) :
+    ∃ y ∈ PaperLib.SetTheory.Descriptive.body τ.tree, unravelProj ∘ y = x := by
   have hinv (n : ℕ) : PushTwoInv τ (seqPrefix x n) := pushTwoInv_of_mem τ (hx n)
   let p := seqPrefix x (2 * k)
   let a₀ := x (2 * k)

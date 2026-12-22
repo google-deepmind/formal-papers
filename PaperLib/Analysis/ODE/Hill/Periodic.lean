@@ -74,6 +74,11 @@ Carathéodory Hill equation `-y'' + q(x) y = λ y` with `q ∈ L¹([0, 1])`:
   `ODE.hillPeriodicEig_zero_odd`, `ODE.hillPeriodicEig_zero_even`,
   `ODE.hillAntiperiodicEig_zero_even`, `ODE.hillAntiperiodicEig_zero_odd`,
   `ODE.hillGapLength_zero_potential`.
+
+## References
+
+* Alp Arslan Kıraç, *Some inverse problems associated with Hill operator*, arXiv:1504.06547
+  (2015) (source licensed under CC-PDDC).
 -/
 
 public section

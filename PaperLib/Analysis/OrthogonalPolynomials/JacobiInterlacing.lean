@@ -46,6 +46,11 @@ concrete benchmark and sharpness witnesses.
   `Polynomial.one_sub_jacobiLargestZero_le`, `Polynomial.tendsto_jacobiLargestZero_one`.
 * `Polynomial.normJacobiPoly_legendre_two_witness`,
   `Polynomial.one_sub_jacobiLargestZero_le_sharpness`.
+
+## References
+
+* K. Castillo, S. Sadigova, *The lower envelope of ultraspherical polynomials*, arXiv:2609.15473
+  (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -299,7 +304,7 @@ theorem neg_one_pow_sub_mul_eval_normJacobiPoly_pos {a b : ℝ} (ha : -1 < a) (h
       (fun j : Fin n ↦ j.val < k) (fun j : Fin n ↦ x - jacobiZero a b n j)).symm
   have hcardS₂ : S₂.card = n - k := by
     have hbij : S₂ = (Finset.Ico k n).attach.map
-        ⟨fun i ↦ ⟨i.1, (Finset.mem_Ico.mp i.2).2⟩,
+        ⟨fun i ↦ ⟨i.val, (Finset.mem_Ico.mp i.property).2⟩,
           fun i j hij ↦ Subtype.ext (Fin.mk.inj hij)⟩ := by
       ext j
       simp only [S₂, Finset.mem_filter, Finset.mem_univ, true_and, not_lt, Finset.mem_map,

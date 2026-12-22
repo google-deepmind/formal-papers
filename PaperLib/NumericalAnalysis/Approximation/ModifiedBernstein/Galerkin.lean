@@ -60,6 +60,9 @@ Dirichlet boundary shift, and $m = 0$ unit-interval and sharpness witnesses.
 - S. C. Brenner and L. R. Scott, *The Mathematical Theory of Finite Element Methods*, 3rd ed.,
   Texts in Applied Mathematics, vol. 15, Springer, New York, 2008,
   doi:10.1007/978-0-387-75934-0.
+* Hazrat Ali, Nilormy Gupta Trisha, Md. Shafiqul Islam, *Galerkin-Bernstein Approximations of
+  the System of Time Dependent Nonlinear Parabolic PDEs*, arXiv:2307.04581 (2023) (source
+  licensed under CC0 1.0).
 -/
 
 public section

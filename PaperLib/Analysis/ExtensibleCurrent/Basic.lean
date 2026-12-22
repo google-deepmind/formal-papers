@@ -453,17 +453,17 @@ theorem exists_not_isExtensibleCurrent :
   let S : 𝓓'((⊤ : Opens E), ℂ) :=
     (T'.restrictScalars ℝ).comp (TestFunction.postcompCLM (constZeroFormCLM E))
   let K : Compacts E := ⟨Metric.closedBall (0 : E) 2, isCompact_closedBall 0 2⟩
-  obtain ⟨N, C, hC, hbound⟩ :=
+  obtain ⟨N, C, _, hC, hbound⟩ :=
     Distribution.exists_norm_apply_le S (K := K) (Set.subset_univ _)
   -- Choose a fixed bump function at the origin and bound its derivatives up to order `N`.
   let ρ : ContDiffBump (0 : E) := ⟨1 / 4, 1 / 2, by norm_num, by norm_num⟩
   have hρ_bdd : ∃ B₀ : ℝ, 0 < B₀ ∧ ∀ i ≤ N, ∀ x : E, ‖iteratedFDeriv ℝ i ρ x‖ ≤ B₀ := by
-    have h_each : ∀ i : Fin (N + 1), ∃ M : ℝ, ∀ x : E, ‖iteratedFDeriv ℝ i.1 ρ x‖ ≤ M := by
+    have h_each : ∀ i : Fin (N + 1), ∃ M : ℝ, ∀ x : E, ‖iteratedFDeriv ℝ i.val ρ x‖ ≤ M := by
       intro i
-      have hcont : Continuous (fun x : E ↦ iteratedFDeriv ℝ i.1 ρ x) :=
+      have hcont : Continuous (fun x : E ↦ iteratedFDeriv ℝ i.val ρ x) :=
         ρ.contDiff.continuous_iteratedFDeriv (by exact_mod_cast le_top)
-      have hsupp : HasCompactSupport (fun x : E ↦ iteratedFDeriv ℝ i.1 ρ x) :=
-        ρ.hasCompactSupport.iteratedFDeriv i.1
+      have hsupp : HasCompactSupport (fun x : E ↦ iteratedFDeriv ℝ i.val ρ x) :=
+        ρ.hasCompactSupport.iteratedFDeriv i.val
       exact hcont.bounded_above_of_compact_support hsupp
     choose M hM using h_each
     refine ⟨max 1 (Finset.univ.sup' Finset.univ_nonempty M), by positivity, fun i hi x ↦ ?_⟩

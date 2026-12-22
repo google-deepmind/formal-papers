@@ -7,7 +7,10 @@ public import PaperLib.Analysis.Sobolev.Stampacchia.Lattice
 public import TauCeti.Analysis.InnerProductSpace.LaxMilgram
 
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Fractional Schrödinger Operators and NLS Carriers under Harmonic Trapping
@@ -38,6 +41,12 @@ carriers for `(-Δ)^s + ‖x‖²` and the focusing fractional nonlinear Schröd
 * `PaperLib.RealFracSobolev.ComplexHarmonicFracSobolev`, `IsHarmonicFracNLSSolutionOn`,
   `IsHarmonicOrbitallyStable`, `IsHarmonicOrbitallyUnstable`,
   `standingWave_isHarmonicFracNLSSolutionOn`, `not_isHarmonicFracNLSSolutionOn_jump_to_zero`.
+
+## References
+
+* Hichem Hajaiej, Linjie Song, *Comment on the Uniqueness of the Ground State Solutions of a
+  Fractional NLS with a Harmonic Potential*, arXiv:2209.05389 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

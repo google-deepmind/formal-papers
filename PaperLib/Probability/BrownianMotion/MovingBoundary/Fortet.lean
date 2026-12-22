@@ -270,15 +270,16 @@ section MovingBoundary
 variable {Ω : Type*}
 
 /-- **Moving-boundary first-passage time**: the first time `t ≥ 0` at which `x₀ + W t ω` reaches
-or crosses the boundary `F (t : ℝ)`, defined canonically via `hittingAfter` on `Set.Ici 0`. -/
+or crosses the boundary `F (t : ℝ)`, defined canonically via `Function.hittingAfter` on
+`Set.Ici 0`. -/
 def movingBoundaryPassageTime (x₀ : ℝ) (F : ℝ → ℝ) (W : ℝ≥0 → Ω → ℝ) (ω : Ω) :
     WithTop ℝ≥0 :=
-  hittingAfter (fun t ω ↦ x₀ + W t ω - F (t : ℝ)) (Set.Ici 0) 0 ω
+  Function.hittingAfter (fun t ↦ x₀ + W t ω - F (t : ℝ)) (Set.Ici 0) 0
 
 /-- Definitional expansion of `movingBoundaryPassageTime`. -/
 theorem movingBoundaryPassageTime_def (x₀ : ℝ) (F : ℝ → ℝ) (W : ℝ≥0 → Ω → ℝ) (ω : Ω) :
     movingBoundaryPassageTime x₀ F W ω =
-      hittingAfter (fun t ω ↦ x₀ + W t ω - F (t : ℝ)) (Set.Ici 0) 0 ω := rfl
+      Function.hittingAfter (fun t ↦ x₀ + W t ω - F (t : ℝ)) (Set.Ici 0) 0 := rfl
 
 /-- `movingBoundaryPassageTime x₀ F W` is an `ℱ`-stopping time whenever `W` is `ℱ`-adapted with
 everywhere-continuous paths and `F` is continuous. -/
@@ -305,14 +306,11 @@ first-passage time is strictly positive. -/
 theorem movingBoundaryPassageTime_pos_of_lt {x₀ : ℝ} {F : ℝ → ℝ} {W : ℝ≥0 → Ω → ℝ} {ω : Ω}
     (hcont : Continuous (W · ω)) (hF : Continuous F) (h0 : W 0 ω = 0) (hx₀ : x₀ < F 0) :
     0 < movingBoundaryPassageTime x₀ F W ω := by
-  refine pos_iff_ne_zero.mpr fun hzero ↦ ?_
-  have hX_cont : Continuous (fun t : ℝ≥0 ↦ x₀ + W t ω - F (t : ℝ)) :=
+  let X : ℝ≥0 → Ω → ℝ := fun t ω' ↦ x₀ + W t ω' - F (t : ℝ)
+  have hX_cont : Continuous (X · ω) :=
     (continuous_const.add hcont).sub (hF.comp NNReal.continuous_coe)
-  obtain ⟨u, hu_eq, _, hu_mem⟩ := isClosed_Ici.exists_hittingAfter_eq hX_cont
-    (by rw [← movingBoundaryPassageTime_def, hzero]; simp)
-  have hu0 : u = 0 := WithTop.coe_injective (hu_eq.symm.trans hzero)
-  rw [hu0, NNReal.coe_zero, h0, add_zero, mem_Ici] at hu_mem
-  linarith
+  exact isClosed_Ici.lt_hittingAfter_of_isRightContinuous hX_cont.isRightContinuous
+    (by simp only [X, NNReal.coe_zero, h0, add_zero, mem_Ici, not_le]; linarith)
 
 /-- On the finite-passage event `{τ < ⊤}`, a continuous path starting below or at `F 0` meets the
 boundary `x₀ + W τ ω = F τ` at `τ` and satisfies `x₀ + W s ω ≤ F s` for all `s ≤ τ`. -/
@@ -339,7 +337,7 @@ theorem movingBoundaryPassageTime_lt_of_gt {x₀ : ℝ} {F : ℝ → ℝ} {W : �
     {t : ℝ≥0} (hgt : F (t : ℝ) < x₀ + W t ω) :
     movingBoundaryPassageTime x₀ F W ω < (t : WithTop ℝ≥0) := by
   have hle : movingBoundaryPassageTime x₀ F W ω ≤ (t : WithTop ℝ≥0) :=
-    hittingAfter_le_of_mem (bot_le : (0 : ℝ≥0) ≤ t) (mem_Ici.mpr (sub_nonneg.mpr hgt.le))
+    Function.hittingAfter_le_of_mem (bot_le : (0 : ℝ≥0) ≤ t) (mem_Ici.mpr (sub_nonneg.mpr hgt.le))
   refine lt_of_le_of_ne hle fun heq ↦ ?_
   have hfin : movingBoundaryPassageTime x₀ F W ω < ⊤ := heq ▸ WithTop.coe_lt_top t
   have hspec := (movingBoundaryPassageTime_spec_of_lt_top hcont hF h0 hx₀.le hfin).1

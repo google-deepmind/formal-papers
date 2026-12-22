@@ -26,6 +26,11 @@ universal boundary sign characters `weylSignTriv` and `weylSignDet`.
   `WeylChamber.mem_weylGroup_fix_eq_iff_of_mem_weylFacetInterior`.
 * `WeylChamber.weylSignTriv`, `WeylChamber.weylSignDet`, and planar witnesses on
   `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Krzysztof Stempak, *Genuinely sharp estimates for heat kernels on some planar cones being Weyl
+  chambers*, arXiv:2401.03957 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -44,7 +49,7 @@ private theorem mem_span_nnreal_iff_exists_sum {S : Set E} (hS : S.Finite) {v : 
   refine ⟨fun hv ↦ ?_, fun ⟨c, hc, hv⟩ ↦ hv ▸ Submodule.sum_mem _ fun γ hγ ↦ ?_⟩
   · have hlhs : v ∈ Submodule.span ℝ≥0 (hS.toFinset : Set E) := by rwa [hS.coe_toFinset]
     rcases Submodule.mem_span_finset.mp hlhs with ⟨f, _, rfl⟩
-    exact ⟨fun γ ↦ (f γ : ℝ), fun γ _ ↦ (f γ).2,
+    exact ⟨fun γ ↦ (f γ : ℝ), fun γ _ ↦ (f γ).val_nonneg,
       Finset.sum_congr rfl fun _ _ ↦ (NNReal.smul_def _ _).symm⟩
   · have hγS := hS.mem_toFinset.mp hγ
     have hsmul : c γ • γ = (⟨c γ, hc γ hγS⟩ : ℝ≥0) • γ := (NNReal.smul_def ⟨c γ, hc γ hγS⟩ γ).symm
@@ -61,7 +66,7 @@ private theorem inner_nonneg_of_mem_span_nnreal {S : Set E} {y : E}
   | mem x hx => exact hy x hx
   | zero => simp
   | add _ _ _ _ ih₁ ih₂ => rw [inner_add_left]; exact add_nonneg ih₁ ih₂
-  | smul r _ _ ih => rw [NNReal.smul_def, real_inner_smul_left]; exact mul_nonneg r.2 ih
+  | smul r _ _ ih => rw [NNReal.smul_def, real_inner_smul_left]; exact mul_nonneg r.val_nonneg ih
 
 private theorem eq_zero_of_mem_span_nnreal_of_inner_eq_zero {S : Set E} (hS : S.Finite) {y : E}
     (hy : ∀ γ ∈ S, 0 < ⟪γ, y⟫_ℝ) {v : E} (hv : v ∈ Submodule.span ℝ≥0 S)
@@ -197,21 +202,21 @@ private theorem weylInversionSet_mul_weylReflection {R : Set E}
 `weylReflection '' weylSimpleRoots R x₀`. -/
 def weylWordLength (R : Set E) (x₀ : E) (g : weylGroup R) : ℕ :=
   sInf {k : ℕ | ∃ l : List E, (∀ α ∈ l, α ∈ weylSimpleRoots R x₀) ∧ l.length = k ∧
-    (l.map weylReflection).prod = g.1}
+    (l.map weylReflection).prod = g.val}
 
 theorem weylWordLength_def (R : Set E) (x₀ : E) (g : weylGroup R) :
     weylWordLength R x₀ g = sInf {k : ℕ | ∃ l : List E,
       (∀ α ∈ l, α ∈ weylSimpleRoots R x₀) ∧ l.length = k ∧
-        (l.map weylReflection).prod = g.1} := rfl
+        (l.map weylReflection).prod = g.val} := rfl
 
 private theorem exists_simple_word_of_mem_weylGroup {R : Set E}
     (hR : IsFiniteEuclideanRootSystem R) {x₀ : E} (hx₀ : x₀ ∉ weylWallUnion R) (g : weylGroup R) :
-    ∃ l : List E, (∀ α ∈ l, α ∈ weylSimpleRoots R x₀) ∧ (l.map weylReflection).prod = g.1 := by
-  have hg : g.1 ∈ Subgroup.closure (weylReflection '' weylSimpleRoots R x₀) := by
-    rw [closure_weylSimpleRoots_eq_weylGroup hR hx₀]; exact g.2
+    ∃ l : List E, (∀ α ∈ l, α ∈ weylSimpleRoots R x₀) ∧ (l.map weylReflection).prod = g.val := by
+  have hg : g.val ∈ Subgroup.closure (weylReflection '' weylSimpleRoots R x₀) := by
+    rw [closure_weylSimpleRoots_eq_weylGroup hR hx₀]; exact g.property
   suffices h : ∀ f : E ≃ₗᵢ[ℝ] E, f ∈ Subgroup.closure (weylReflection '' weylSimpleRoots R x₀) →
       ∃ l : List E, (∀ α ∈ l, α ∈ weylSimpleRoots R x₀) ∧ (l.map weylReflection).prod = f from
-    h g.1 hg
+    h g.val hg
   intro f hf; induction hf using Subgroup.closure_induction with
   | mem _ hf => rcases hf with ⟨α, hα, rfl⟩; exact ⟨[α], by simpa using hα, by simp⟩
   | one => exact ⟨[], by simp, by simp⟩
@@ -239,15 +244,15 @@ private theorem exists_simple_word_of_mem_weylGroup {R : Set E}
 private theorem exists_min_simple_word {R : Set E}
     (hR : IsFiniteEuclideanRootSystem R) {x₀ : E} (hx₀ : x₀ ∉ weylWallUnion R) (g : weylGroup R) :
     ∃ l : List E, (∀ α ∈ l, α ∈ weylSimpleRoots R x₀) ∧
-      l.length = weylWordLength R x₀ g ∧ (l.map weylReflection).prod = g.1 := by
+      l.length = weylWordLength R x₀ g ∧ (l.map weylReflection).prod = g.val := by
   rcases exists_simple_word_of_mem_weylGroup hR hx₀ g with ⟨l, hl, hprod⟩
   let S : Set ℕ := {k : ℕ | ∃ l : List E,
-    (∀ α ∈ l, α ∈ weylSimpleRoots R x₀) ∧ l.length = k ∧ (l.map weylReflection).prod = g.1}
+    (∀ α ∈ l, α ∈ weylSimpleRoots R x₀) ∧ l.length = k ∧ (l.map weylReflection).prod = g.val}
   exact Nat.sInf_mem (⟨l.length, l, hl, rfl, hprod⟩ : S.Nonempty)
 
 private theorem weylWordLength_le_length {R : Set E} {x₀ : E} {g : weylGroup R}
     {l : List E} (hl : ∀ α ∈ l, α ∈ weylSimpleRoots R x₀)
-    (hprod : (l.map weylReflection).prod = g.1) : weylWordLength R x₀ g ≤ l.length :=
+    (hprod : (l.map weylReflection).prod = g.val) : weylWordLength R x₀ g ≤ l.length :=
   Nat.sInf_le ⟨l, hl, rfl, hprod⟩
 
 @[simp] theorem weylWordLength_one (R : Set E) (x₀ : E) :
@@ -320,8 +325,8 @@ private theorem exists_simple_step_down {R : Set E}
     (hR : IsFiniteEuclideanRootSystem R) {x₀ : E} (hx₀ : x₀ ∉ weylWallUnion R)
     {g : weylGroup R} (hg : 0 < weylWordLength R x₀ g) :
     ∃ α ∈ weylSimpleRoots R x₀, ∃ g' : weylGroup R,
-      g.1 = g'.1 * weylReflection α ∧ weylWordLength R x₀ g' + 1 = weylWordLength R x₀ g ∧
-        g'.1 α ∈ posRoots R x₀ := by
+      g.val = g'.val * weylReflection α ∧ weylWordLength R x₀ g' + 1 = weylWordLength R x₀ g ∧
+        g'.val α ∈ posRoots R x₀ := by
   obtain ⟨l, hl, hlen, hprod⟩ := exists_min_simple_word hR hx₀ g
   have hl_ne : l ≠ [] := fun hnil ↦ by subst hnil; simp at hlen; omega
   let l₀ := l.dropLast; let α := l.getLast hl_ne
@@ -333,13 +338,14 @@ private theorem exists_simple_step_down {R : Set E}
     have := congr_arg List.length hl_eq
     simp only [List.length_append, List.length_singleton] at this; omega
   let g' : weylGroup R := ⟨(l₀.map weylReflection).prod, list_prod_mem_weylGroup hl₀⟩
-  have hg_eq : g.1 = g'.1 * weylReflection α := by
+  have hg_eq : g.val = g'.val * weylReflection α := by
     rw [← hprod, ← hl_eq, List.map_append, List.map_singleton, List.prod_append,
       List.prod_singleton]
-  have hg'_pos : g'.1 α ∈ posRoots R x₀ := by
+  have hg'_pos : g'.val α ∈ posRoots R x₀ := by
     by_contra hnot
     have hneg := (mem_posRoots_or_neg_mem_posRoots hR hx₀
-      (mapsTo_rootSystem_of_mem_weylGroup hR g'.2 (weylSimpleRoots_subset hα))).resolve_left hnot
+      (mapsTo_rootSystem_of_mem_weylGroup hR g'.property
+          (weylSimpleRoots_subset hα))).resolve_left hnot
     obtain ⟨lshort, hlshort, hlshort_prod, hlshort_len⟩ :=
       exists_shorter_word_of_neg hR hx₀ hl₀ hα hg_eq hneg
     have := weylWordLength_le_length hlshort hlshort_prod; omega
@@ -348,7 +354,7 @@ private theorem exists_simple_step_down {R : Set E}
     by_contra! hlt; obtain ⟨m, hm, hmlen, hmprod⟩ := exists_min_simple_word hR hx₀ g'
     have hm_all : ∀ β ∈ m ++ [α], β ∈ weylSimpleRoots R x₀ := fun β hβ ↦
       (List.mem_append.mp hβ).elim (hm β) fun h ↦ (List.mem_singleton.mp h) ▸ hα
-    have hm_prod : ((m ++ [α]).map weylReflection).prod = g.1 := by
+    have hm_prod : ((m ++ [α]).map weylReflection).prod = g.val := by
       rw [List.map_append, List.map_singleton, List.prod_append, List.prod_singleton, hmprod, hg_eq]
     have := weylWordLength_le_length hm_all hm_prod
     have hm_len : (m ++ [α]).length < weylWordLength R x₀ g := by
@@ -362,7 +368,7 @@ private theorem weylGroup_word_induction {R : Set E}
     (hR : IsFiniteEuclideanRootSystem R) {x₀ : E} (hx₀ : x₀ ∉ weylWallUnion R)
     {P : weylGroup R → Prop} (hone : P 1)
     (hstep : ∀ (w w' : weylGroup R) (α : E), α ∈ weylSimpleRoots R x₀ →
-      w.1 = w'.1 * weylReflection α → w'.1 α ∈ posRoots R x₀ →
+      w.val = w'.val * weylReflection α → w'.val α ∈ posRoots R x₀ →
       weylWordLength R x₀ w' + 1 = weylWordLength R x₀ w → P w' → P w)
     (g : weylGroup R) : P g := by
   suffices h : ∀ k : ℕ, ∀ w : weylGroup R, weylWordLength R x₀ w = k → P w from
@@ -380,13 +386,13 @@ private theorem weylGroup_word_induction {R : Set E}
 /-- Cardinality of the inversion set equals the word length `|(N(g))| = ℓ(g)`. -/
 theorem ncard_weylInversionSet_eq_weylWordLength {R : Set E}
     (hR : IsFiniteEuclideanRootSystem R) {x₀ : E} (hx₀ : x₀ ∉ weylWallUnion R) (g : weylGroup R) :
-    (weylInversionSet R x₀ g.1).ncard = weylWordLength R x₀ g := by
+    (weylInversionSet R x₀ g.val).ncard = weylWordLength R x₀ g := by
   refine weylGroup_word_induction hR hx₀
-    (P := fun w ↦ (weylInversionSet R x₀ w.1).ncard = weylWordLength R x₀ w) (by simp)
+    (P := fun w ↦ (weylInversionSet R x₀ w.val).ncard = weylWordLength R x₀ w) (by simp)
     (fun w w' α hα hw_eq hw'α hw'_len ih ↦ ?_) g
-  obtain ⟨hinv, hnot⟩ := (weylInversionSet_mul_weylReflection hR hx₀ w'.1 hα).1 hw'α
+  obtain ⟨hinv, hnot⟩ := (weylInversionSet_mul_weylReflection hR hx₀ w'.val hα).1 hw'α
   rw [hw_eq, hinv, Set.ncard_insert_of_notMem hnot
-    ((finite_weylInversionSet hR.finite x₀ w'.1).image (weylReflection α)),
+    ((finite_weylInversionSet hR.finite x₀ w'.val).image (weylReflection α)),
     Set.ncard_image_of_injective _ (weylReflection α).injective, ih, hw'_len]
 
 /-- Word length step formula: `ℓ(g * s_α) = ℓ(g) + 1` when `g α ∈ R₊`, and
@@ -394,27 +400,27 @@ theorem ncard_weylInversionSet_eq_weylWordLength {R : Set E}
 theorem weylWordLength_mul_weylReflection {R : Set E}
     (hR : IsFiniteEuclideanRootSystem R) {x₀ : E} (hx₀ : x₀ ∉ weylWallUnion R)
     (g : weylGroup R) {α : E} (hα : α ∈ weylSimpleRoots R x₀) :
-    (g.1 α ∈ posRoots R x₀ → weylWordLength R x₀
+    (g.val α ∈ posRoots R x₀ → weylWordLength R x₀
         (g * ⟨weylReflection α, weylReflection_mem_weylGroup (weylSimpleRoots_subset hα)⟩) =
       weylWordLength R x₀ g + 1) ∧
-    (-g.1 α ∈ posRoots R x₀ → weylWordLength R x₀
+    (-g.val α ∈ posRoots R x₀ → weylWordLength R x₀
         (g * ⟨weylReflection α, weylReflection_mem_weylGroup (weylSimpleRoots_subset hα)⟩) =
       weylWordLength R x₀ g - 1) := by
-  have hfin := finite_weylInversionSet hR.finite x₀ g.1
+  have hfin := finite_weylInversionSet hR.finite x₀ g.val
   have hlen1 := ncard_weylInversionSet_eq_weylWordLength hR hx₀
     (g * ⟨weylReflection α, weylReflection_mem_weylGroup (weylSimpleRoots_subset hα)⟩)
   have hlen2 := ncard_weylInversionSet_eq_weylWordLength hR hx₀ g
   refine ⟨fun hpos ↦ ?_, fun hneg ↦ ?_⟩
-  · obtain ⟨hinv, hnot⟩ := (weylInversionSet_mul_weylReflection hR hx₀ g.1 hα).1 hpos
+  · obtain ⟨hinv, hnot⟩ := (weylInversionSet_mul_weylReflection hR hx₀ g.val hα).1 hpos
     rw [← hlen1, ← hlen2]
-    change (weylInversionSet R x₀ (g.1 * weylReflection α)).ncard =
-      (weylInversionSet R x₀ g.1).ncard + 1
+    change (weylInversionSet R x₀ (g.val * weylReflection α)).ncard =
+      (weylInversionSet R x₀ g.val).ncard + 1
     rw [hinv, Set.ncard_insert_of_notMem hnot (hfin.image (weylReflection α)),
       Set.ncard_image_of_injective _ (weylReflection α).injective]
-  · obtain ⟨hinv, hmem⟩ := (weylInversionSet_mul_weylReflection hR hx₀ g.1 hα).2 hneg
+  · obtain ⟨hinv, hmem⟩ := (weylInversionSet_mul_weylReflection hR hx₀ g.val hα).2 hneg
     rw [← hlen1, ← hlen2]
-    change (weylInversionSet R x₀ (g.1 * weylReflection α)).ncard =
-      (weylInversionSet R x₀ g.1).ncard - 1
+    change (weylInversionSet R x₀ (g.val * weylReflection α)).ncard =
+      (weylInversionSet R x₀ g.val).ncard - 1
     rw [hinv, Set.ncard_image_of_injective _ (weylReflection α).injective]
     exact Set.ncard_sdiff_singleton_of_mem hmem
 
@@ -425,15 +431,15 @@ theorem sub_apply_mem_span_nnreal_weylSimpleRoots {R : Set E}
     {x : E} (hx : x ∈ closure (weylChamber R x₀)) {g : E ≃ₗᵢ[ℝ] E} (hg : g ∈ weylGroup R) :
     x - g x ∈ Submodule.span NNReal (weylSimpleRoots R x₀) := by
   refine weylGroup_word_induction hR hx₀ (P := fun w ↦
-    x - w.1 x ∈ Submodule.span NNReal (weylSimpleRoots R x₀)) (by simp)
+    x - w.val x ∈ Submodule.span NNReal (weylSimpleRoots R x₀)) (by simp)
     (fun w w' α hα hw_eq hw'α _ ih ↦ ?_) ⟨g, hg⟩
   have hx_nonneg := (mem_closure_weylChamber_iff_weylSimpleRoots hR hx₀).mp hx α hα
   let c : ℝ := 2 * ⟪α, x⟫_ℝ / ‖α‖ ^ 2
   have hc_nonneg : 0 ≤ c := by
     rw [real_inner_comm] at hx_nonneg
     exact div_nonneg (mul_nonneg (by norm_num) hx_nonneg) (sq_nonneg _)
-  have hstep_eq : x - w.1 x = (x - w'.1 x) + c • w'.1 α := by
-    rw [hw_eq]; change x - w'.1 (weylReflection α x) = (x - w'.1 x) + c • w'.1 α
+  have hstep_eq : x - w.val x = (x - w'.val x) + c • w'.val α := by
+    rw [hw_eq]; change x - w'.val (weylReflection α x) = (x - w'.val x) + c • w'.val α
     rw [weylReflection_apply, map_sub, map_smul]; dsimp only [c]; abel
   rw [hstep_eq]; exact Submodule.add_mem _ ih
     (nonneg_smul_mem_span_nnreal hc_nonneg
@@ -449,22 +455,22 @@ theorem sub_apply_ne_zero_of_mem_weylChamber {R : Set E}
     rw [Nat.eq_zero_of_le_zero hle] at hlen; have hlnil := List.length_eq_zero_iff.mp hlen
     subst hlnil; exact hg1 (by simpa using hprod.symm)
   obtain ⟨α, hα, w', hw_eq, _, hw'α⟩ := exists_simple_step_down hR hx₀ hlen_pos
-  have hsub_mem := sub_apply_mem_span_nnreal_weylSimpleRoots hR hx₀ (subset_closure hx) w'.2
+  have hsub_mem := sub_apply_mem_span_nnreal_weylSimpleRoots hR hx₀ (subset_closure hx) w'.property
   have hx_pos := (mem_weylChamber_iff_weylSimpleRoots hR hx₀).mp hx α hα
   let c : ℝ := 2 * ⟪α, x⟫_ℝ / ‖α‖ ^ 2
   have hc_pos : 0 < c := by
     rw [real_inner_comm] at hx_pos
     exact div_pos (mul_pos (by norm_num) hx_pos)
       (sq_pos_of_pos (norm_pos_iff.mpr (hR.ne_zero (weylSimpleRoots_subset hα))))
-  have hstep_eq : x - g x = (x - w'.1 x) + c • w'.1 α := by
-    change x - (⟨g, hg⟩ : weylGroup R).1 x = (x - w'.1 x) + c • w'.1 α
-    rw [hw_eq]; change x - w'.1 (weylReflection α x) = (x - w'.1 x) + c • w'.1 α
+  have hstep_eq : x - g x = (x - w'.val x) + c • w'.val α := by
+    change x - (⟨g, hg⟩ : weylGroup R).val x = (x - w'.val x) + c • w'.val α
+    rw [hw_eq]; change x - w'.val (weylReflection α x) = (x - w'.val x) + c • w'.val α
     rw [weylReflection_apply, map_sub, map_smul]; dsimp only [c]; abel
   have hpair_x₀ : 0 < ⟪x - g x, x₀⟫_ℝ := by
     rw [hstep_eq, inner_add_left, real_inner_smul_left]
     have h1 := inner_nonneg_of_mem_span_nnreal
       (fun γ hγ ↦ (weylSimpleRoots_subset_posRoots hγ).2.le) hsub_mem
-    have h2 : 0 < c * ⟪w'.1 α, x₀⟫_ℝ := mul_pos hc_pos hw'α.2; linarith
+    have h2 : 0 < c * ⟪w'.val α, x₀⟫_ℝ := mul_pos hc_pos hw'α.2; linarith
   exact fun hzero ↦ by rw [hzero, inner_zero_left] at hpair_x₀; exact lt_irrefl 0 hpair_x₀
 
 /-- Strict chamber separation (inner product form): `⟪g x, y⟫ < ⟪x, y⟫` for `x, y ∈ C₊`, `g ≠ 1`. -/
@@ -512,38 +518,38 @@ theorem norm_sub_le_norm_apply_sub_of_mem_closure_weylChamber {R : Set E}
 theorem pairwise_disjoint_weylChamber {R : Set E} (hR : IsFiniteEuclideanRootSystem R)
     {x₀ : E} (hx₀ : x₀ ∉ weylWallUnion R) :
     Pairwise fun g h : weylGroup R ↦
-      Disjoint (g.1 '' weylChamber R x₀) (h.1 '' weylChamber R x₀) := by
+      Disjoint (g.val '' weylChamber R x₀) (h.val '' weylChamber R x₀) := by
   intro g h hne; rw [Set.disjoint_left]; rintro z ⟨x, hx, rfl⟩ ⟨y, hy, hyz⟩
-  have hinv : (h⁻¹ * g).1 x = y := by
-    change h.1.symm (g.1 x) = y; rw [← hyz, h.1.symm_apply_apply]
-  have hne1 : (h⁻¹ * g).1 ≠ 1 := fun h1 ↦ hne (inv_mul_eq_one.mp (Subtype.ext h1)).symm
-  have hlt := norm_sub_lt_norm_apply_sub_of_mem_weylChamber hR hx₀ hx hy (h⁻¹ * g).2 hne1
+  have hinv : (h⁻¹ * g).val x = y := by
+    change h.val.symm (g.val x) = y; rw [← hyz, h.val.symm_apply_apply]
+  have hne1 : (h⁻¹ * g).val ≠ 1 := fun h1 ↦ hne (inv_mul_eq_one.mp (Subtype.ext h1)).symm
+  have hlt := norm_sub_lt_norm_apply_sub_of_mem_weylChamber hR hx₀ hx hy (h⁻¹ * g).property hne1
   rw [hinv, sub_self, norm_zero] at hlt; exact not_lt_of_ge (norm_nonneg _) hlt
 
 /-- Every `x : E` lies in `g.1 '' closure (weylChamber R x₀)` for some `g : weylGroup R`. -/
 theorem iUnion_image_closure_weylChamber {R : Set E} (hR : IsFiniteEuclideanRootSystem R)
     {x₀ : E} (hx₀ : x₀ ∉ weylWallUnion R) :
-    (⋃ g : weylGroup R, g.1 '' closure (weylChamber R x₀)) = Set.univ := by
+    (⋃ g : weylGroup R, g.val '' closure (weylChamber R x₀)) = Set.univ := by
   have : Finite ↥(weylGroup R) := hR.finite_weylGroup
   let _ : Fintype ↥(weylGroup R) := Fintype.ofFinite ↥(weylGroup R)
   ext x; simp only [Set.mem_iUnion, Set.mem_image, Set.mem_univ, iff_true]
   obtain ⟨g, _, hg_max⟩ := Finset.exists_max_image (Finset.univ : Finset (weylGroup R))
-    (fun g ↦ ⟪g.1.symm x, x₀⟫_ℝ) Finset.univ_nonempty
-  refine ⟨g, g.1.symm x, ?_, g.1.apply_symm_apply x⟩
+    (fun g ↦ ⟪g.val.symm x, x₀⟫_ℝ) Finset.univ_nonempty
+  refine ⟨g, g.val.symm x, ?_, g.val.apply_symm_apply x⟩
   rw [mem_closure_weylChamber_iff_weylSimpleRoots hR hx₀]; intro α hα
   let sα : weylGroup R :=
     ⟨weylReflection α, weylReflection_mem_weylGroup (weylSimpleRoots_subset hα)⟩
   have hle := hg_max (g * sα) (Finset.mem_univ _)
-  have hsymm : (g * sα).1.symm x = weylReflection α (g.1.symm x) := by
-    change (g.1 * weylReflection α).symm x = weylReflection α (g.1.symm x)
-    have heq : (g.1 * weylReflection α).symm = weylReflection α * g.1.symm := by
+  have hsymm : (g * sα).val.symm x = weylReflection α (g.val.symm x) := by
+    change (g.val * weylReflection α).symm x = weylReflection α (g.val.symm x)
+    have heq : (g.val * weylReflection α).symm = weylReflection α * g.val.symm := by
       rw [← LinearIsometryEquiv.inv_def, ← LinearIsometryEquiv.inv_def, mul_inv_rev,
         weylReflection_inv]
     rw [heq]; rfl
   rw [hsymm, weylReflection_apply, inner_sub_left, real_inner_smul_left] at hle
   have hnorm_pos := sq_pos_of_pos (norm_pos_iff.mpr (hR.ne_zero (weylSimpleRoots_subset hα)))
-  have hprod_nonneg : 0 ≤ (2 * ⟪α, g.1.symm x⟫_ℝ / ‖α‖ ^ 2) * ⟪α, x₀⟫_ℝ := by linarith
-  have hmul_nonneg : 0 ≤ 2 * ⟪α, g.1.symm x⟫_ℝ := by
+  have hprod_nonneg : 0 ≤ (2 * ⟪α, g.val.symm x⟫_ℝ / ‖α‖ ^ 2) * ⟪α, x₀⟫_ℝ := by linarith
+  have hmul_nonneg : 0 ≤ 2 * ⟪α, g.val.symm x⟫_ℝ := by
     have := mul_nonneg (nonneg_of_mul_nonneg_left hprod_nonneg hα.1.2) hnorm_pos.le
     rwa [div_mul_cancel₀ _ hnorm_pos.ne'] at this
   rw [real_inner_comm]; exact nonneg_of_mul_nonneg_right hmul_nonneg (by norm_num : (0 : ℝ) < 2)
@@ -551,17 +557,17 @@ theorem iUnion_image_closure_weylChamber {R : Set E} (hR : IsFiniteEuclideanRoot
 /-- Strict fundamental domain uniqueness on `closure (weylChamber R x₀)`. -/
 theorem eq_of_mem_closure_weylChamber {R : Set E} (hR : IsFiniteEuclideanRootSystem R)
     {x₀ : E} (hx₀ : x₀ ∉ weylWallUnion R) {y : E} (hy : y ∈ closure (weylChamber R x₀))
-    {g : weylGroup R} (hgy : g.1 y ∈ closure (weylChamber R x₀)) : g.1 y = y := by
-  have h1 := sub_apply_mem_span_nnreal_weylSimpleRoots hR hx₀ hy g.2
-  have h2 : g.1 y - y ∈ Submodule.span NNReal (weylSimpleRoots R x₀) := by
-    have hsub := sub_apply_mem_span_nnreal_weylSimpleRoots hR hx₀ hgy (g⁻¹).2
-    rwa [show (g⁻¹).1 (g.1 y) = y from g.1.symm_apply_apply y] at hsub
+    {g : weylGroup R} (hgy : g.val y ∈ closure (weylChamber R x₀)) : g.val y = y := by
+  have h1 := sub_apply_mem_span_nnreal_weylSimpleRoots hR hx₀ hy g.property
+  have h2 : g.val y - y ∈ Submodule.span NNReal (weylSimpleRoots R x₀) := by
+    have hsub := sub_apply_mem_span_nnreal_weylSimpleRoots hR hx₀ hgy (g⁻¹).property
+    rwa [show (g⁻¹).val (g.val y) = y from g.val.symm_apply_apply y] at hsub
   have hle1 := inner_nonneg_of_mem_span_nnreal
     (fun α hα ↦ (weylSimpleRoots_subset_posRoots hα).2.le) h1
   have hle2 := inner_nonneg_of_mem_span_nnreal
     (fun α hα ↦ (weylSimpleRoots_subset_posRoots hα).2.le) h2
-  have h0 : ⟪y - g.1 y, x₀⟫_ℝ = 0 := by
-    have hneg : ⟪g.1 y - y, x₀⟫_ℝ = -⟪y - g.1 y, x₀⟫_ℝ := by rw [← inner_neg_left, neg_sub]
+  have h0 : ⟪y - g.val y, x₀⟫_ℝ = 0 := by
+    have hneg : ⟪g.val y - y, x₀⟫_ℝ = -⟪y - g.val y, x₀⟫_ℝ := by rw [← inner_neg_left, neg_sub]
     linarith
   exact (sub_eq_zero.mp (eq_zero_of_mem_span_nnreal_of_inner_eq_zero
     (finite_weylSimpleRoots hR.finite x₀)
@@ -570,26 +576,26 @@ theorem eq_of_mem_closure_weylChamber {R : Set E} (hR : IsFiniteEuclideanRootSys
 /-- `(weylWallUnion R)ᶜ` is partitioned by the open Weyl chambers `g.1 '' weylChamber R x₀`. -/
 theorem compl_weylWallUnion_eq_iUnion_weylChamber {R : Set E}
     (hR : IsFiniteEuclideanRootSystem R) {x₀ : E} (hx₀ : x₀ ∉ weylWallUnion R) :
-    (weylWallUnion R)ᶜ = ⋃ g : weylGroup R, g.1 '' weylChamber R x₀ := by
+    (weylWallUnion R)ᶜ = ⋃ g : weylGroup R, g.val '' weylChamber R x₀ := by
   ext x; refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-  · have hx_univ : x ∈ ⋃ g : weylGroup R, g.1 '' closure (weylChamber R x₀) := by
+  · have hx_univ : x ∈ ⋃ g : weylGroup R, g.val '' closure (weylChamber R x₀) := by
       rw [iUnion_image_closure_weylChamber hR hx₀]; trivial
     rcases Set.mem_iUnion.mp hx_univ with ⟨g, y, hy_cl, rfl⟩
     refine Set.mem_iUnion.mpr ⟨g, y, fun α hα ↦ ?_, rfl⟩
     have hle : 0 ≤ ⟪y, α⟫_ℝ := by rw [closure_weylChamber_eq] at hy_cl; exact hy_cl α hα
     have hne : ⟪y, α⟫_ℝ ≠ 0 := fun h0 ↦ hx <| mem_weylWallUnion_iff.mpr
-      ⟨g.1 α, mapsTo_rootSystem_of_mem_weylGroup hR g.2 (posRoots_subset hα),
-        by rw [g.1.inner_map_map]; exact h0⟩
+      ⟨g.val α, mapsTo_rootSystem_of_mem_weylGroup hR g.property (posRoots_subset hα),
+        by rw [g.val.inner_map_map]; exact h0⟩
     exact lt_of_le_of_ne hle hne.symm
   · rcases Set.mem_iUnion.mp hx with ⟨g, y, hy, rfl⟩
     rw [Set.mem_compl_iff, mem_weylWallUnion_iff]; rintro ⟨β, hβ, hinner⟩
-    have hinner_y : ⟪y, g.1.symm β⟫_ℝ = 0 := calc
-      ⟪y, g.1.symm β⟫_ℝ = ⟪g.1 y, g.1 (g.1.symm β)⟫_ℝ := (g.1.inner_map_map _ _).symm
-      _ = 0 := by rw [g.1.apply_symm_apply, hinner]
+    have hinner_y : ⟪y, g.val.symm β⟫_ℝ = 0 := calc
+      ⟪y, g.val.symm β⟫_ℝ = ⟪g.val y, g.val (g.val.symm β)⟫_ℝ := (g.val.inner_map_map _ _).symm
+      _ = 0 := by rw [g.val.apply_symm_apply, hinner]
     rcases mem_posRoots_or_neg_mem_posRoots hR hx₀
-        (mapsTo_rootSystem_of_mem_weylGroup hR (g⁻¹).2 hβ) with hpos | hneg
+        (mapsTo_rootSystem_of_mem_weylGroup hR (g⁻¹).property hβ) with hpos | hneg
     · exact (hy _ hpos).ne' hinner_y
-    · have hpos_y := hy _ hneg; have hginv : (g⁻¹).1 = g.1.symm := rfl
+    · have hpos_y := hy _ hneg; have hginv : (g⁻¹).val = g.val.symm := rfl
       rw [inner_neg_right, hginv, hinner_y, neg_zero] at hpos_y; exact lt_irrefl 0 hpos_y
 end ChamberSeparation
 
@@ -601,53 +607,53 @@ simple reflections across walls containing `x`. -/
 theorem stabilizer_eq_closure_weylReflection_of_mem_closure_weylChamber {R : Set E}
     (hR : IsFiniteEuclideanRootSystem R) {x₀ : E} (hx₀ : x₀ ∉ weylWallUnion R)
     {x : E} (hx : x ∈ closure (weylChamber R x₀)) :
-    {g : weylGroup R | g.1 x = x} = (Subgroup.closure
-      {s : weylGroup R | ∃ α ∈ weylSimpleRoots R x₀, ⟪x, α⟫_ℝ = 0 ∧ s.1 = weylReflection α} :
+    {g : weylGroup R | g.val x = x} = (Subgroup.closure
+      {s : weylGroup R | ∃ α ∈ weylSimpleRoots R x₀, ⟪x, α⟫_ℝ = 0 ∧ s.val = weylReflection α} :
       Set (weylGroup R)) := by
   let S : Set (weylGroup R) :=
-    {s : weylGroup R | ∃ α ∈ weylSimpleRoots R x₀, ⟪x, α⟫_ℝ = 0 ∧ s.1 = weylReflection α}
+    {s : weylGroup R | ∃ α ∈ weylSimpleRoots R x₀, ⟪x, α⟫_ℝ = 0 ∧ s.val = weylReflection α}
   refine Subset.antisymm (fun g hgx ↦ weylGroup_word_induction hR hx₀
-    (P := fun g ↦ g.1 x = x → g ∈ Subgroup.closure S) (fun _ ↦ (Subgroup.closure S).one_mem)
+    (P := fun g ↦ g.val x = x → g ∈ Subgroup.closure S) (fun _ ↦ (Subgroup.closure S).one_mem)
     (fun w w' α hα hw_eq hw'α _ ih hwx ↦ ?_) g hgx) (fun g hg ↦ ?_)
-  · have hwα_neg : -w.1 α ∈ posRoots R x₀ := by
-      have hmul : w.1 α = -w'.1 α := by
-        rw [hw_eq]; change w'.1 (weylReflection α α) = -w'.1 α
+  · have hwα_neg : -w.val α ∈ posRoots R x₀ := by
+      have hmul : w.val α = -w'.val α := by
+        rw [hw_eq]; change w'.val (weylReflection α α) = -w'.val α
         rw [weylReflection_apply_self, map_neg]
       rwa [hmul, neg_neg]
     have hx_cl : ∀ γ ∈ posRoots R x₀, 0 ≤ ⟪x, γ⟫_ℝ := by rw [closure_weylChamber_eq] at hx; exact hx
     have hxα : ⟪x, α⟫_ℝ = 0 := le_antisymm (by
-      have h1 := hx_cl (-w.1 α) hwα_neg
-      rw [inner_neg_right, ← hwx, w.1.inner_map_map] at h1; linarith) (hx_cl α hα.1)
+      have h1 := hx_cl (-w.val α) hwα_neg
+      rw [inner_neg_right, ← hwx, w.val.inner_map_map] at h1; linarith) (hx_cl α hα.1)
     let sα : weylGroup R :=
       ⟨weylReflection α, weylReflection_mem_weylGroup (weylSimpleRoots_subset hα)⟩
-    have hsα_fix : sα.1 x = x := weylReflection_eq_self_iff.mpr hxα
-    have hw'_fix : w'.1 x = x := calc
-      w'.1 x = w'.1 (sα.1 x) := congr_arg w'.1 hsα_fix.symm
-      _ = (w'.1 * weylReflection α) x := rfl
+    have hsα_fix : sα.val x = x := weylReflection_eq_self_iff.mpr hxα
+    have hw'_fix : w'.val x = x := calc
+      w'.val x = w'.val (sα.val x) := congr_arg w'.val hsα_fix.symm
+      _ = (w'.val * weylReflection α) x := rfl
       _ = x := by rw [← hw_eq, hwx]
     have hw_mul : w = w' * sα := Subtype.ext hw_eq; rw [hw_mul]
     exact (Subgroup.closure S).mul_mem (ih hw'_fix) (Subgroup.subset_closure ⟨α, hα, hxα, rfl⟩)
-  · change g.1 x = x; induction hg using Subgroup.closure_induction with
+  · change g.val x = x; induction hg using Subgroup.closure_induction with
     | mem _ hs =>
       rcases hs with ⟨α, _, hxα, hs_eq⟩; rw [hs_eq, weylReflection_eq_self_iff]; exact hxα
     | one => rfl
-    | mul f₁ f₂ _ _ ih₁ ih₂ => change f₁.1 (f₂.1 x) = x; rw [ih₂, ih₁]
-    | inv f _ ih => change f.1.symm x = x; calc f.1.symm x = f.1.symm (f.1 x) := by rw [ih]
-      _ = x := f.1.symm_apply_apply x
+    | mul f₁ f₂ _ _ ih₁ ih₂ => change f₁.val (f₂.val x) = x; rw [ih₂, ih₁]
+    | inv f _ ih => change f.val.symm x = x; calc f.val.symm x = f.val.symm (f.val x) := by rw [ih]
+      _ = x := f.val.symm_apply_apply x
 
 /-- For `α ∈ weylSimpleRoots R x₀` and `x ∈ weylFacetInterior R x₀ α`, the stabilizer of `x`
 in `weylGroup R` is `{1, s_α}` with `weylReflection α ≠ 1`. -/
 theorem stabilizer_eq_pair_of_mem_weylFacetInterior {R : Set E}
     (hR : IsFiniteEuclideanRootSystem R) {x₀ : E} (hx₀ : x₀ ∉ weylWallUnion R)
     {α : E} (hα : α ∈ weylSimpleRoots R x₀) {x : E} (hx : x ∈ weylFacetInterior R x₀ α) :
-    {g : weylGroup R | g.1 x = x} =
+    {g : weylGroup R | g.val x = x} =
         {1, ⟨weylReflection α, weylReflection_mem_weylGroup (weylSimpleRoots_subset hα)⟩} ∧
       weylReflection α ≠ 1 := by
   let sα : weylGroup R :=
     ⟨weylReflection α, weylReflection_mem_weylGroup (weylSimpleRoots_subset hα)⟩
   have hx_int := mem_weylFacetInterior_iff.mp hx
   have hS_eq : {s : weylGroup R | ∃ β ∈ weylSimpleRoots R x₀, ⟪x, β⟫_ℝ = 0 ∧
-      s.1 = weylReflection β} = {sα} := by
+      s.val = weylReflection β} = {sα} := by
     ext s; refine ⟨fun ⟨β, hβ, hxβ, hs_eq⟩ ↦ ?_, fun hs ↦ ?_⟩
     · have hβα : β = α := by_contra fun hne ↦ (hx_int.2 β hβ hne).ne' hxβ
       subst hβα; exact Subtype.ext hs_eq
@@ -709,24 +715,24 @@ private theorem linearMap_det_isOneOrNegOne (g : E ≃ₗᵢ[ℝ] E) :
 
 /-- The determinant (Dirichlet) boundary sign character `weylSignDet R : weylGroup R →* ℤˣ`. -/
 def weylSignDet (R : Set E) : weylGroup R →* ℤˣ where
-  toFun g := if LinearMap.det g.1.toLinearEquiv.toLinearMap = 1 then 1 else -1
+  toFun g := if LinearMap.det g.val.toLinearEquiv.toLinearMap = 1 then 1 else -1
   map_one' := by
     change (if LinearMap.det (LinearMap.id : E →ₗ[ℝ] E) = 1 then (1 : ℤˣ) else -1) = 1; simp
   map_mul' g₁ g₂ := by
-    have hmul : LinearMap.det (g₁ * g₂).1.toLinearEquiv.toLinearMap =
-        LinearMap.det g₁.1.toLinearEquiv.toLinearMap *
-          LinearMap.det g₂.1.toLinearEquiv.toLinearMap :=
-      LinearMap.det_comp g₁.1.toLinearEquiv.toLinearMap g₂.1.toLinearEquiv.toLinearMap
-    rw [hmul]; rcases linearMap_det_isOneOrNegOne g₁.1 with h₁ | h₁ <;>
-      rcases linearMap_det_isOneOrNegOne g₂.1 with h₂ | h₂ <;> simp [h₁, h₂]
+    have hmul : LinearMap.det (g₁ * g₂).val.toLinearEquiv.toLinearMap =
+        LinearMap.det g₁.val.toLinearEquiv.toLinearMap *
+          LinearMap.det g₂.val.toLinearEquiv.toLinearMap :=
+      LinearMap.det_comp g₁.val.toLinearEquiv.toLinearMap g₂.val.toLinearEquiv.toLinearMap
+    rw [hmul]; rcases linearMap_det_isOneOrNegOne g₁.val with h₁ | h₁ <;>
+      rcases linearMap_det_isOneOrNegOne g₂.val with h₂ | h₂ <;> simp [h₁, h₂]
     norm_num
 
 theorem weylSignDet_def (R : Set E) (g : weylGroup R) :
-    weylSignDet R g = if LinearMap.det g.1.toLinearEquiv.toLinearMap = 1 then 1 else -1 := rfl
+    weylSignDet R g = if LinearMap.det g.val.toLinearEquiv.toLinearMap = 1 then 1 else -1 := rfl
 
 @[simp] theorem coe_weylSignDet (R : Set E) (g : weylGroup R) :
-    ((weylSignDet R g : ℤ) : ℝ) = LinearMap.det g.1.toLinearEquiv.toLinearMap := by
-  rcases linearMap_det_isOneOrNegOne g.1 with h | h <;> simp [weylSignDet_def, h]; norm_num
+    ((weylSignDet R g : ℤ) : ℝ) = LinearMap.det g.val.toLinearEquiv.toLinearMap := by
+  rcases linearMap_det_isOneOrNegOne g.val with h | h <;> simp [weylSignDet_def, h]; norm_num
 
 theorem weylSignDet_weylReflection {R : Set E} (hR : IsFiniteEuclideanRootSystem R)
     {α : E} (hα : α ∈ R) :

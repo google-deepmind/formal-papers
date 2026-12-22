@@ -8,7 +8,8 @@ module
 public import PaperLib.Analysis.NonlinearKineticDecoupling.BoltzmannCollision
 
 import PaperLib.Analysis.Real.CauchyFunctional
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 
 /-!
 # Pointwise and Almost-Everywhere Elastic Collision Invariants (Arkeryd–Cercignani)
@@ -444,7 +445,7 @@ theorem isCollisionInvariant_one_add_norm_sq (d : ℕ) :
 
 /-- Non-vacuity witness for `IsCollisionInvariant` with nonzero value at the origin. -/
 theorem exists_isCollisionInvariant (d : ℕ) :
-    ∃ φ : {φ : EuclideanSpace ℝ (Fin d) → ℝ // φ 0 ≠ 0}, IsCollisionInvariant φ.1 :=
+    ∃ φ : {φ : EuclideanSpace ℝ (Fin d) → ℝ // φ 0 ≠ 0}, IsCollisionInvariant φ.val :=
   ⟨⟨fun v ↦ 1 + ‖v‖ ^ 2, by simp⟩, isCollisionInvariant_one_add_norm_sq d⟩
 
 /-- Positive non-vacuity witness for `IsAeCollisionInvariant`: $v \mapsto 1 + \lVert v \rVert^2$

@@ -65,6 +65,8 @@ non-vacuity witnesses on `{x : Fin 1 → ℝ | x 0 ≠ 0}`.
   2012, `doi:10.1007/978-1-4471-2918-9`, ISBN `978-1-4471-2917-2`.
 * V. I. Arnold, *Geometrical Methods in the Theory of Ordinary Differential Equations*, 2nd ed.,
   Springer, 1988, `doi:10.1007/978-1-4612-1037-5`, ISBN `978-1-4612-6994-6`.
+* G. R. W. Quispel, D. I. McLaren, C. Evripidou, *Deducing properties of ODEs from their
+  discretization*, arXiv:2104.05951 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -160,16 +162,16 @@ theorem measurePreserving_restrict_invDensityMeasure {ϕ : (ι → ℝ) → (ι 
   have hf_meas : Measurable f := (hd_on.continuousOn.mapsToRestrict hmaps).measurable
   refine ⟨hf_meas, Measure.ext fun A hA ↦ ?_⟩
   have hsub_emb : MeasurableEmbedding (Subtype.val : U → ι → ℝ) :=
-    MeasurableEmbedding.subtype_coe hU
+    MeasurableEmbedding.subtypeVal hU
   rw [Measure.map_apply hf_meas hA, hsub_emb.comap_apply, hsub_emb.comap_apply]
   set s : Set (ι → ℝ) := Subtype.val '' (f ⁻¹' A)
   have hs_meas : MeasurableSet s := hsub_emb.measurableSet_image.mpr (hf_meas hA)
-  have hs_sub : s ⊆ U := by rintro _ ⟨x, -, rfl⟩; exact x.2
+  have hs_sub : s ⊆ U := by rintro _ ⟨x, -, rfl⟩; exact x.property
   have himg_eq : ϕ '' s = Subtype.val '' A := by
     ext y; constructor
     · rintro ⟨_, ⟨x, hxA, rfl⟩, rfl⟩; exact ⟨f x, hxA, rfl⟩
     · rintro ⟨z, hzA, rfl⟩
-      obtain ⟨x₀, hx₀U, hx₀⟩ := hsurj z.2
+      obtain ⟨x₀, hx₀U, hx₀⟩ := hsurj z.property
       refine ⟨x₀, ⟨⟨x₀, hx₀U⟩, ?_, rfl⟩, hx₀⟩
       have hfx : f ⟨x₀, hx₀U⟩ = z := Subtype.ext hx₀
       simpa only [Set.mem_preimage, hfx] using hzA
@@ -189,7 +191,7 @@ theorem map_restrict_invDensityMeasure_eq {ϕ : (ι → ℝ) → (ι → ℝ)} {
   have hmp_sub := measurePreserving_restrict_invDensityMeasure hU hmaps hinj hsurj hdiff hdarb hp hJ
   have hmp_coe : MeasurePreserving (Subtype.val : U → ι → ℝ)
       ((invDensityMeasure p).comap Subtype.val) ((invDensityMeasure p).restrict U) :=
-    measurePreserving_subtype_coe hU
+    measurePreserving_subtypeVal hU
   have hd_on : DifferentiableOn ℝ ϕ U := fun x hx ↦ (hdiff x hx).differentiableWithinAt
   have haem_map : AEMeasurable ϕ
       (Measure.map (Subtype.val : U → ι → ℝ) ((invDensityMeasure p).comap Subtype.val)) := by
@@ -200,12 +202,12 @@ theorem map_restrict_invDensityMeasure_eq {ϕ : (ι → ℝ) → (ι → ℝ)} {
           ((invDensityMeasure p).comap Subtype.val)) := by rw [hmp_coe.map_eq]
     _ = Measure.map (ϕ ∘ (Subtype.val : U → ι → ℝ))
           ((invDensityMeasure p).comap Subtype.val) :=
-        AEMeasurable.map_map_of_aemeasurable haem_map measurable_subtype_coe.aemeasurable
+        AEMeasurable.map_map_of_aemeasurable haem_map measurable_subtypeVal.aemeasurable
     _ = Measure.map ((Subtype.val : U → ι → ℝ) ∘ hmaps.restrict ϕ U U)
           ((invDensityMeasure p).comap Subtype.val) := rfl
     _ = Measure.map (Subtype.val : U → ι → ℝ)
           (Measure.map (hmaps.restrict ϕ U U) ((invDensityMeasure p).comap Subtype.val)) := by
-        rw [← Measure.map_map measurable_subtype_coe hmp_sub.measurable]
+        rw [← Measure.map_map measurable_subtypeVal hmp_sub.measurable]
     _ = (invDensityMeasure p).restrict U := by rw [hmp_sub.map_eq, hmp_coe.map_eq]
 
 /-- **Ambient `MeasurePreserving`** on `(invDensityMeasure p).restrict U` for measurable `ϕ`. -/

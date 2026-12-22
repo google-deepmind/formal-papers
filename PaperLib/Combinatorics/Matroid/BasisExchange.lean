@@ -40,6 +40,11 @@ direct-sum decompositions.
   `Matroid.partitionMatroid_one_eq_transversalMatroid`: finitary partition matroids, off-union
   loops, finite-rank bounds, uniform direct-sum identification, and unit-capacity agreement with
   `Matroid.transversalMatroid`.
+
+## References
+
+* Mateja Šajna, Andrew Wagner, *Covering hypergraphs are eulerian*, arXiv:2101.04561 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -158,7 +163,7 @@ theorem IsBase.exists_exchange_equiv (hB₁ : M.IsBase B₁) (hB₂ : M.IsBase B
     intro s
     let Xs : Set α := Subtype.val '' (s : Set ↑(B₁ \ B₂))
     let Ys : Set α := Subtype.val '' ((s.biUnion t : Set ↑(B₂ \ B₁)))
-    have hXs_sub : Xs ⊆ B₁ \ B₂ := by rintro _ ⟨x, -, rfl⟩; exact x.2
+    have hXs_sub : Xs ⊆ B₁ \ B₂ := by rintro _ ⟨x, -, rfl⟩; exact x.property
     have hcl : B₂ \ B₁ ⊆ N.closure (((B₁ \ B₂) \ Xs) ∪ Ys) := by
       intro b hb
       by_cases hbYs : b ∈ Ys
@@ -186,7 +191,7 @@ theorem IsBase.exists_exchange_equiv (hB₁ : M.IsBase B₁) (hB₂ : M.IsBase B
         simp only [mem_insert_iff, mem_sdiff, mem_singleton_iff, mem_union, mem_inter_iff]
         by_cases hzb : z = b
         · subst hzb; simp
-        · have hzx : z = (x : α) → z ∉ B₂ := by rintro rfl; exact x.2.2
+        · have hzx : z = (x : α) → z ∉ B₂ := by rintro rfl; exact x.property.2
           tauto
       apply hbYs
       refine ⟨⟨b, hb⟩, ?_, rfl⟩
@@ -287,9 +292,9 @@ theorem IsBase.exists_reverse_exchange_equiv (hB₁ : M.IsBase B₁) (hB₂ : M.
   rw [hcoe₁, ← hcoe₂] at hcompl
   convert hcompl using 1
   ext z
-  have hxE : (x : α) ∈ M.E := hB₁.subset_ground x.2.1
-  have hxB₂ : (x : α) ∉ B₂ := x.2.2
-  have hyB₂ : (ψ x : α) ∈ B₂ := (ψ x).2.1
+  have hxE : (x : α) ∈ M.E := hB₁.subset_ground x.property.1
+  have hxB₂ : (x : α) ∉ B₂ := x.property.2
+  have hyB₂ : (ψ x : α) ∈ B₂ := (ψ x).property.1
   have hyE : (ψ x : α) ∈ M.E := hB₂.subset_ground hyB₂
   have hzE : z ∈ B₂ → z ∈ M.E := fun hz ↦ hB₂.subset_ground hz
   simp only [mem_insert_iff, mem_sdiff, mem_singleton_iff] at hcompl ⊢
@@ -358,22 +363,22 @@ theorem isPartialTransversal_def (A : ι → Set α) (I : Set α) :
 
 /-- The empty set is a partial transversal of every indexed family. -/
 @[simp] theorem isPartialTransversal_empty (A : ι → Set α) : IsPartialTransversal A ∅ :=
-  ⟨IsEmpty.elim inferInstance, fun x ↦ x.2.elim, fun x ↦ x.2.elim⟩
+  ⟨IsEmpty.elim inferInstance, fun x ↦ x.property.elim, fun x ↦ x.property.elim⟩
 
 /-- Hereditary closure of partial transversals under taking subsets. -/
 theorem IsPartialTransversal.subset {A : ι → Set α} {I J : Set α}
     (hJ : IsPartialTransversal A J) (hIJ : I ⊆ J) : IsPartialTransversal A I := by
   obtain ⟨g, hg, hmem⟩ := hJ
-  exact ⟨fun x ↦ g ⟨x.1, hIJ x.2⟩, fun x y hxy ↦ Subtype.ext (Subtype.mk.inj (hg hxy)),
-    fun x ↦ hmem ⟨x.1, hIJ x.2⟩⟩
+  exact ⟨fun x ↦ g ⟨x.val, hIJ x.property⟩, fun x y hxy ↦ Subtype.ext (Subtype.mk.inj (hg hxy)),
+    fun x ↦ hmem ⟨x.val, hIJ x.property⟩⟩
 
 /-- A singleton `{x}` is a partial transversal of `A` iff `x` belongs to some member `A i`. -/
 @[simp, grind =] theorem isPartialTransversal_singleton_iff {A : ι → Set α} {x : α} :
     IsPartialTransversal A {x} ↔ ∃ i, x ∈ A i := by
   refine ⟨fun ⟨g, _, hmem⟩ ↦ ⟨g ⟨x, rfl⟩, hmem ⟨x, rfl⟩⟩, ?_⟩
   rintro ⟨i, hi⟩
-  refine ⟨fun _ ↦ i, fun a b _ ↦ Subtype.ext (a.2.trans b.2.symm), fun a ↦ ?_⟩
-  have hax : (a : α) = x := a.2
+  refine ⟨fun _ ↦ i, fun a b _ ↦ Subtype.ext (a.property.trans b.property.symm), fun a ↦ ?_⟩
+  have hax : (a : α) = x := a.property
   rwa [hax]
 
 /-- Non-vacuity witness: on any nontrivial carrier `α` and nonempty index type `ι`, there exist a
@@ -383,8 +388,8 @@ theorem exists_isPartialTransversal_nonempty [Nontrivial α] [_root_.Nonempty ι
   obtain ⟨a, b, _⟩ := exists_pair_ne α
   let i₀ : ι := Classical.arbitrary ι
   refine ⟨fun _ ↦ {a, b}, {a}, singleton_nonempty a, ?_⟩
-  exact ⟨fun _ ↦ i₀, fun x y _ ↦ Subtype.ext (x.2.trans y.2.symm),
-    fun x ↦ by rw [show (x : α) = a from x.2]; exact mem_insert a {b}⟩
+  exact ⟨fun _ ↦ i₀, fun x y _ ↦ Subtype.ext (x.property.trans y.property.symm),
+    fun x ↦ by rw [show (x : α) = a from x.property]; exact mem_insert a {b}⟩
 
 /-- Non-tautology witness: on any nontrivial carrier `α` and index type `ι`, there exist a family
 `A : ι → Set α` and a nonempty set `I : Set α` failing `IsPartialTransversal A I`. -/
@@ -478,34 +483,34 @@ private lemma isPartialTransversal_finset_augment [DecidableEq ι] [DecidableEq 
             exact Finset.mem_image.mpr ⟨⟨y₀, ha⟩, Finset.mem_univ _, h_eq⟩
           · simp only [transversalDisagree, Finset.mem_filter, not_and, not_forall,
               Decidable.not_not]
-            exact fun _ ↦ ⟨hy₀I, y₀.2, by simp [gI']⟩
+            exact fun _ ↦ ⟨hy₀I, y₀.property, by simp [gI']⟩
         · intro a ha
           simp only [transversalDisagree, Finset.mem_filter] at ha ⊢
           refine ⟨ha.1, fun haI haJ ↦ ?_⟩
           have hne_y₀ : a ≠ (y₀ : α) := fun h_eq ↦ by apply ha.2 haI haJ; simp [gI', h_eq]
           simpa [gI', hne_y₀] using ha.2 haI haJ
       exact ih _ (hn ▸ Finset.card_lt_card hssub) gI' hgI' hmemI' gJ hgJ hmemJ rfl
-    · refine ⟨y₀, y₀.2, hy₀I, ?_⟩
+    · refine ⟨y₀, y₀.property, hy₀I, ?_⟩
       let g' : ↑(insert (y₀ : α) (I : Set α)) → ι := fun z ↦
-        if hz : (z : α) ∈ I then gI ⟨z.1, hz⟩ else gJ y₀
+        if hz : (z : α) ∈ I then gI ⟨z.val, hz⟩ else gJ y₀
       refine ⟨g', ?_, ?_⟩
       · intro a b hab
         dsimp [g'] at hab
         split_ifs at hab with ha hb hb
         · exact Subtype.ext (Subtype.mk.inj (hgI hab))
-        · exact (hj₀SI (Finset.mem_image.mpr ⟨⟨a.1, ha⟩, Finset.mem_univ _, hab⟩)).elim
+        · exact (hj₀SI (Finset.mem_image.mpr ⟨⟨a.val, ha⟩, Finset.mem_univ _, hab⟩)).elim
         · exact (hj₀SI (Finset.mem_image.mpr
-            ⟨⟨b.1, hb⟩, Finset.mem_univ _, hab.symm⟩)).elim
+            ⟨⟨b.val, hb⟩, Finset.mem_univ _, hab.symm⟩)).elim
         · have ha_eq : (a : α) = y₀ :=
-            a.2.elim id fun haI ↦ (ha (Finset.mem_coe.mp haI)).elim
+            a.property.elim id fun haI ↦ (ha (Finset.mem_coe.mp haI)).elim
           have hb_eq : (b : α) = y₀ :=
-            b.2.elim id fun hbI ↦ (hb (Finset.mem_coe.mp hbI)).elim
+            b.property.elim id fun hbI ↦ (hb (Finset.mem_coe.mp hbI)).elim
           exact Subtype.ext (ha_eq.trans hb_eq.symm)
       · intro z; dsimp [g']
         split_ifs with hz
-        · exact hmemI ⟨z.1, hz⟩
+        · exact hmemI ⟨z.val, hz⟩
         · have hz_eq : (z : α) = y₀ :=
-            z.2.elim id fun hzI ↦ (hz (Finset.mem_coe.mp hzI)).elim
+            z.property.elim id fun hzI ↦ (hz (Finset.mem_coe.mp hzI)).elim
           rw [hz_eq]; exact hmemJ y₀
 
 /-- Augmentation property for partial transversals over a finite index type `ι`: if `I` and `J`
@@ -528,13 +533,13 @@ theorem IsPartialTransversal.augment [Finite ι] {A : ι → Set α} {I J : Set 
     exact hlt
   obtain ⟨gI, hgI, hmemI⟩ := hI
   obtain ⟨gJ, hgJ, hmemJ⟩ := hJ
-  let gIf : If → ι := fun x ↦ gI ⟨x.1, hIf_coe ▸ x.2⟩
-  let gJf : Jf → ι := fun y ↦ gJ ⟨y.1, hJf_coe ▸ y.2⟩
+  let gIf : If → ι := fun x ↦ gI ⟨x.val, hIf_coe ▸ x.property⟩
+  let gJf : Jf → ι := fun y ↦ gJ ⟨y.val, hJf_coe ▸ y.property⟩
   have hgIf : Injective gIf := fun a b hab ↦ Subtype.ext (Subtype.mk.inj (hgI hab))
   have hgJf : Injective gJf := fun a b hab ↦ Subtype.ext (Subtype.mk.inj (hgJ hab))
   obtain ⟨e, heJ, heI, hpt⟩ := isPartialTransversal_finset_augment A hcard _
-    gIf hgIf (fun x ↦ hmemI ⟨x.1, hIf_coe ▸ x.2⟩)
-    gJf hgJf (fun y ↦ hmemJ ⟨y.1, hJf_coe ▸ y.2⟩) rfl
+    gIf hgIf (fun x ↦ hmemI ⟨x.val, hIf_coe ▸ x.property⟩)
+    gJf hgJf (fun y ↦ hmemJ ⟨y.val, hJf_coe ▸ y.property⟩) rfl
   rw [hIf_coe] at hpt
   exact ⟨e, hJf_coe ▸ Finset.mem_coe.mpr heJ, fun h ↦ heI (hIfin.mem_toFinset.mpr h), hpt⟩
 
@@ -582,9 +587,9 @@ private lemma isPartialTransversal_of_partialInjective [DecidableEq α] {D : Fin
     IsPartialTransversal A ((Finset.univ.image f : Finset α) : Set α) := by
   let Ifin : Finset α := Finset.univ.image f
   have h_pre (x : (Ifin : Set α)) : ∃ j : D, f j = x := by
-    obtain ⟨j, -, hj⟩ := Finset.mem_image.mp (Finset.mem_coe.mp x.2)
+    obtain ⟨j, -, hj⟩ := Finset.mem_image.mp (Finset.mem_coe.mp x.property)
     exact ⟨j, hj⟩
-  refine ⟨fun x ↦ (Classical.choose (h_pre x)).1, fun x₁ x₂ hx12 ↦ ?_, fun x ↦ ?_⟩
+  refine ⟨fun x ↦ (Classical.choose (h_pre x)).val, fun x₁ x₂ hx12 ↦ ?_, fun x ↦ ?_⟩
   · have hj12 : Classical.choose (h_pre x₁) = Classical.choose (h_pre x₂) := Subtype.ext hx12
     apply Subtype.ext
     rw [← Classical.choose_spec (h_pre x₁), ← Classical.choose_spec (h_pre x₂), hj12]
@@ -608,8 +613,8 @@ theorem transversalMatroid_eRank_finset [Fintype ι] [DecidableEq α]
     let _ : Fintype I := Fintype.ofFinite I
     let D : Finset ι := Finset.univ.image g
     have hD_mem (j : D) : ∃ x : I, g x = j :=
-      (Finset.mem_image.mp j.2).imp fun _ hx ↦ hx.2
-    let f : D → α := fun j ↦ (Classical.choose (hD_mem j)).1
+      (Finset.mem_image.mp j.property).imp fun _ hx ↦ hx.2
+    let f : D → α := fun j ↦ (Classical.choose (hD_mem j)).val
     have hf_spec (j : D) : g (Classical.choose (hD_mem j)) = j :=
       Classical.choose_spec (hD_mem j)
     have hf_inj : Injective f := by
@@ -651,7 +656,7 @@ private lemma transversalMatroid_restrict_inter_eq [Finite ι] (E X : Set α) {A
   refine ext_indep rfl fun I (hIXE : I ⊆ X ∩ E) ↦ ?_
   simp only [restrict_indep_iff, transversalMatroid_indep_iff, isPartialTransversal_def, hB,
     mem_inter_iff]
-  exact ⟨fun ⟨⟨_, g, hg, hmem⟩, _⟩ ↦ ⟨hIXE, g, hg, fun x ↦ ⟨hmem x, hIXE x.2⟩⟩,
+  exact ⟨fun ⟨⟨_, g, hg, hmem⟩, _⟩ ↦ ⟨hIXE, g, hg, fun x ↦ ⟨hmem x, hIXE x.property⟩⟩,
     fun ⟨_, g, hg, hmem⟩ ↦ ⟨⟨hIXE.trans inter_subset_right, g, hg, fun x ↦ (hmem x).1⟩, hIXE⟩⟩
 
 /-- **Kőnig–Hall–Ore set-rank formula (deficiency form)**: for `t : ι → Finset α` and any
@@ -724,7 +729,8 @@ theorem transversalMatroid_eRk_le_finset [Fintype ι] (E : Set α) (A : ι → S
     exact mem_iUnion₂.mpr ⟨g ⟨x, hxI⟩, hxS, hmem ⟨x, hxI⟩, hIX hxI, hIE hxI⟩
   have hIC_le : IC.encard ≤ (Fintype.card ι - S.card : ℕ) := by
     let gC : IC → (Finset.univ \ S : Finset ι) := fun x ↦
-      ⟨g ⟨x.1, x.2.choose⟩, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, x.2.choose_spec⟩⟩
+      ⟨g ⟨x.val, x.property.choose⟩, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _,
+          x.property.choose_spec⟩⟩
     have hgC : Injective gC := fun a b hab ↦
       Subtype.ext (Subtype.mk.inj (hg (Subtype.mk.inj hab)))
     have : Finite IC := Finite.of_injective gC hgC
@@ -1039,14 +1045,14 @@ theorem partitionMatroid_one_eq_transversalMatroid [Finite ι]
   rw [partitionMatroid_indep_iff, transversalMatroid_indep_iff, and_iff_right hIE,
     and_iff_right hIE]
   refine ⟨fun ⟨hIU, hcard⟩ ↦ ?_, fun ⟨g, hg, hmem⟩ ↦ ?_⟩
-  · have hex (x : I) : ∃ i, (x : α) ∈ P i := mem_iUnion.mp (hIU x.2)
+  · have hex (x : I) : ∃ i, (x : α) ∈ P i := mem_iUnion.mp (hIU x.property)
     let g : I → ι := fun x ↦ Classical.choose (hex x)
     have hg_spec (x : I) : (x : α) ∈ P (g x) := Classical.choose_spec (hex x)
     refine ⟨g, fun a b hab ↦ ?_, hg_spec⟩
-    have haP : (a : α) ∈ I ∩ P (g a) := ⟨a.2, hg_spec a⟩
-    have hbP : (b : α) ∈ I ∩ P (g a) := ⟨b.2, hab ▸ hg_spec b⟩
+    have haP : (a : α) ∈ I ∩ P (g a) := ⟨a.property, hg_spec a⟩
+    have hbP : (b : α) ∈ I ∩ P (g a) := ⟨b.property, hab ▸ hg_spec b⟩
     have hle1 : (I ∩ P (g a)).encard ≤ 1 := by simpa using hcard (g a)
-    exact Subtype.ext (encard_le_one_iff.mp hle1 a.1 b.1 haP hbP)
+    exact Subtype.ext (encard_le_one_iff.mp hle1 a.val b.val haP hbP)
   · refine ⟨fun x hx ↦ mem_iUnion.mpr ⟨g ⟨x, hx⟩, hmem ⟨x, hx⟩⟩, fun i ↦ ?_⟩
     rw [Nat.cast_one, encard_le_one_iff]
     rintro a b ⟨haI, haP⟩ ⟨hbI, hbP⟩

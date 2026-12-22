@@ -51,6 +51,12 @@ $t = 0$ on real normed, Banach, and Hilbert spaces:
 - `ODE.isCaputoLyapunovStable_of_inner_nonpos`, `ODE.weightedEuclideanEquiv`,
   `ODE.isCaputoLyapunovStable_of_weighted_sq_lyapunov`: Euclidean and coordinate-weighted
   quadratic Lyapunov stability and Mittag-Leffler growth bounds.
+
+## References
+
+* Gheorghe Ivan, *A general method for stability controllability in the theory of
+  fractional-order differential systems*, arXiv:2210.12751 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

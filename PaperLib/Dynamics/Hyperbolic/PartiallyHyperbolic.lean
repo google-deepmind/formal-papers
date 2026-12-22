@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Projection
 import TauCeti.Geometry.Manifold.Instances.AddCircle.Torus
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Basic
 import TauCeti.Topology.VectorBundle.Riemannian.Basic
 
 /-!
@@ -47,6 +48,12 @@ constant), product permanence (`prodCongr`), and `[Nontrivial]` separation witne
   `Dynamics.IsPartiallyHyperbolicWith.prodCongr`.
 * `Dynamics.not_isPartiallyHyperbolicWith_refl`, `Dynamics.not_isPartiallyHyperbolic_refl`,
   `Dynamics.exists_nontrivial_isPartiallyHyperbolic_not_isAnosovDiffeo`.
+
+## References
+
+* Hangyue Zhang, *Notes on any given number of non-hyperbolic physical measures of some
+  partially hyperbolic diffeomorphism*, arXiv:2310.19363 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

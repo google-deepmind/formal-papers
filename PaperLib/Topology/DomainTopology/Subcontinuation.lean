@@ -504,7 +504,7 @@ theorem comap_smul (f : C(X, Y)) (c : NNReal) (h : LowerSemicontinuous Y) :
   rfl
 
 /-- Precomposition `LowerSemicontinuous.comap f` is Scott-continuous. -/
-theorem comap_scottContinuous (f : C(X, Y)) : ScottContinuous (comap f) := by
+theorem comap_scottContinuous (f : C(X, Y)) : UpperScottContinuous (comap f) := by
   intro d _ _ w hw
   have hweq : w = sSup d := hw.unique (isLUB_sSup d)
   refine ⟨fun _ ⟨h, hhd, heq⟩ ↦ heq ▸ comap_mono f (hw.1 hhd), fun b hb x ↦ ?_⟩
@@ -542,7 +542,7 @@ structure ContinuationFunctional (X : Type*) [TopologicalSpace X] where
   /-- Underlying assignment on lower semicontinuous functions on `X`. -/
   toFun : LowerSemicontinuous X → ENNReal
   /-- Scott continuity: `F` preserves directed suprema in `LowerSemicontinuous X`. -/
-  scottContinuous' : ScottContinuous toFun
+  scottContinuous' : UpperScottContinuous toFun
 
 namespace ContinuationFunctional
 
@@ -560,7 +560,7 @@ instance instFunLike :
 
 /-- Coercion of a `ContinuationFunctional` constructor reduces to its underlying function. -/
 @[simp, grind =]
-theorem coe_mk (f : LowerSemicontinuous X → ENNReal) (hscott : ScottContinuous f)
+theorem coe_mk (f : LowerSemicontinuous X → ENNReal) (hscott : UpperScottContinuous f)
     (h : LowerSemicontinuous X) :
     (⟨f, hscott⟩ : ContinuationFunctional X) h = f h :=
   rfl
@@ -572,7 +572,7 @@ theorem ext {F₁ F₂ : ContinuationFunctional X} (h : ∀ f : LowerSemicontinu
   DFunLike.ext F₁ F₂ h
 
 /-- Every continuation functional is Scott-continuous on `LowerSemicontinuous X`. -/
-theorem scottContinuous (F : ContinuationFunctional X) : ScottContinuous F :=
+theorem scottContinuous (F : ContinuationFunctional X) : UpperScottContinuous F :=
   F.scottContinuous'
 
 /-- Every continuation functional is monotone on `LowerSemicontinuous X`. -/
@@ -690,7 +690,7 @@ theorem top_apply (h : LowerSemicontinuous X) : (⊤ : ContinuationFunctional X)
   change (sSup (Set.univ : Set (ContinuationFunctional X))) h = ⊤
   rw [sSup_apply]
   refine le_antisymm le_top ?_
-  let Ftop : ContinuationFunctional X := ⟨fun _ ↦ ⊤, ScottContinuous.const ⊤⟩
+  let Ftop : ContinuationFunctional X := ⟨fun _ ↦ ⊤, UpperScottContinuous.const ⊤⟩
   exact le_iSup₂ (f := fun G (_ : G ∈ (Set.univ : Set (ContinuationFunctional X))) ↦ G h)
     Ftop (mem_univ Ftop)
 
@@ -814,7 +814,7 @@ $(K(f)(F))(h) = F(h \circ f)$. -/
 @[expose] def map (f : C(X, Y)) (F : ContinuationFunctional X) : ContinuationFunctional Y where
   toFun h := F (h.comap f)
   scottContinuous' :=
-    ScottContinuous.comp (LowerSemicontinuous.comap_scottContinuous f) F.scottContinuous
+    UpperScottContinuous.comp (LowerSemicontinuous.comap_scottContinuous f) F.scottContinuous
 
 /-- Definitional formula for `ContinuationFunctional.map`. -/
 theorem map_def (f : C(X, Y)) (F : ContinuationFunctional X) :
@@ -965,7 +965,7 @@ theorem ContinuationFunctional.nontrivial_bool : Nontrivial (ContinuationFunctio
 /-- Negative witness: an antitone functional on `LowerSemicontinuous Bool` (sending `h` to `1` when
 `h true = 0` and to `0` otherwise) is not Scott-continuous. -/
 theorem ContinuationFunctional.not_scottContinuous_antitone_bool :
-    ¬ ScottContinuous
+    ¬ UpperScottContinuous
       (fun h : LowerSemicontinuous Bool ↦ if h true = 0 then (1 : ENNReal) else 0) := by
   intro hscott
   have hmono : Monotone

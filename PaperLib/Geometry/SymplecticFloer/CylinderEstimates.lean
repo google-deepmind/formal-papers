@@ -475,7 +475,7 @@ private lemma modeCoeff_linkingDir_one {n N : ℕ} [NeZero n] (hN : 1 ≤ N)
     firstSq (modeCoeff n N 1 u) = s ^ 2 / (2 * Real.pi) ∧
       restSq (modeCoeff n N 1 u) = 0 ∧
       ‖modeCoeff n N 1 u‖ ^ 2 = s ^ 2 / (2 * Real.pi) := by
-  have h1_eq : (1 : ℤ) = ((⟨0, hN⟩ : Fin N).1 : ℤ) + 1 := by simp
+  have h1_eq : (1 : ℤ) = ((⟨0, hN⟩ : Fin N).val : ℤ) + 1 := by simp
   have hw1 : galerkinWeight 1 = 2 * Real.pi := by
     rw [galerkinWeight_of_ne_zero one_ne_zero]; simp
   have hcoord : ∀ j : Fin n,
@@ -506,7 +506,7 @@ private lemma modeCoeff_linkingDir_gt_one {n N : ℕ} [NeZero n] (hN : 1 ≤ N)
     modeCoeff n N k u = 0 := by
   by_cases hhi : k ≤ (N : ℤ)
   · let m : Fin N := ⟨(k - 1).toNat, by omega⟩
-    have hkm : (m.1 : ℤ) + 1 = k := by dsimp [m]; omega
+    have hkm : (m.val : ℤ) + 1 = k := by dsimp [m]; omega
     have hm0 : m ≠ ⟨0, hN⟩ := by
       intro h; have := congrArg Fin.val h; dsimp [m] at this; omega
     ext j
@@ -552,7 +552,7 @@ private lemma galerkinAction_ge_on_gamma {n N : ℕ} [NeZero n]
     ring
   have hloop_sub : ∀ t : ℝ,
       galerkinLoop z₀ u t - z₀ =
-        ∑ m : Fin N, fourierExp ((m.1 : ℤ) + 1) t • modeCoeff n N ((m.1 : ℤ) + 1) u := by
+        ∑ m : Fin N, fourierExp ((m.val : ℤ) + 1) t • modeCoeff n N ((m.val : ℤ) + 1) u := by
     intro t
     rw [galerkinLoop_def, add_sub_cancel_left]
     have hunion : Finset.Icc (-(N : ℤ)) (N : ℤ) =
@@ -566,7 +566,7 @@ private lemma galerkinAction_ge_on_gamma {n N : ℕ} [NeZero n]
         rw [modeCoeff_eq_zero_of_fst_zero hfst (Finset.mem_Icc.mp hk).2]; simp
     rw [hneg0, zero_add]
     symm
-    refine Finset.sum_bij (fun (m : Fin N) _ ↦ (m.1 : ℤ) + 1) ?_ ?_ ?_ ?_
+    refine Finset.sum_bij (fun (m : Fin N) _ ↦ (m.val : ℤ) + 1) ?_ ?_ ?_ ?_
     · intro m _; simp only [Finset.mem_Icc]; omega
     · intro m₁ _ m₂ _ h; ext; omega
     · intro k hk
@@ -583,17 +583,18 @@ private lemma galerkinAction_ge_on_gamma {n N : ℕ} [NeZero n]
         fun t _ ↦ d.hHbar_quartic_upper _
     have h2 : ∫ t in (0 : ℝ)..1, d.C₄ * ‖galerkinLoop z₀ u t - z₀‖ ^ 4 =
         d.C₄ * ∫ t in (0 : ℝ)..1,
-          ‖∑ m : Fin N, fourierExp ((m.1 : ℤ) + 1) t • modeCoeff n N ((m.1 : ℤ) + 1) u‖ ^ 4 := by
+          ‖∑ m : Fin N, fourierExp ((m.val : ℤ) + 1) t • modeCoeff n N ((m.val : ℤ) +
+              1) u‖ ^ 4 := by
       simp_rw [hloop_sub]
       exact intervalIntegral.integral_const_mul _ _
-    have h3 : ∑ m : Fin N, ((m.1 : ℝ) + 1) * ‖modeCoeff n N ((m.1 : ℤ) + 1) u‖ ^ 2 =
+    have h3 : ∑ m : Fin N, ((m.val : ℝ) + 1) * ‖modeCoeff n N ((m.val : ℤ) + 1) u‖ ^ 2 =
         ρ ^ 2 / (2 * Real.pi) := by
       have hz := norm_sq_galerkinZ_fin u
       rw [hsnd] at hz
       have hfactor :
-          ∑ m : Fin N, 2 * Real.pi * ((m.1 : ℝ) + 1) * ‖modeCoeff n N ((m.1 : ℤ) + 1) u‖ ^ 2 =
+          ∑ m : Fin N, 2 * Real.pi * ((m.val : ℝ) + 1) * ‖modeCoeff n N ((m.val : ℤ) + 1) u‖ ^ 2 =
             (2 * Real.pi) * ∑ m : Fin N,
-              ((m.1 : ℝ) + 1) * ‖modeCoeff n N ((m.1 : ℤ) + 1) u‖ ^ 2 := by
+              ((m.val : ℝ) + 1) * ‖modeCoeff n N ((m.val : ℤ) + 1) u‖ ^ 2 := by
         rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun m _ ↦ by ring
       rw [hfactor] at hz
@@ -604,13 +605,13 @@ private lemma galerkinAction_ge_on_gamma {n N : ℕ} [NeZero n]
       calc
         ∫ t in (0 : ℝ)..1, d.Hbar (galerkinLoop z₀ u t)
           ≤ d.C₄ * ∫ t in (0 : ℝ)..1,
-              ‖∑ m : Fin N, fourierExp ((m.1 : ℤ) + 1) t •
-                modeCoeff n N ((m.1 : ℤ) + 1) u‖ ^ 4 := by linarith
+              ‖∑ m : Fin N, fourierExp ((m.val : ℤ) + 1) t •
+                modeCoeff n N ((m.val : ℤ) + 1) u‖ ^ 4 := by linarith
         _ ≤ d.C₄ * (2 * (∑ m : Fin N,
-              ((m.1 : ℝ) + 1) * ‖modeCoeff n N ((m.1 : ℤ) + 1) u‖ ^ 2) ^ 2) := by
+              ((m.val : ℝ) + 1) * ‖modeCoeff n N ((m.val : ℤ) + 1) u‖ ^ 2) ^ 2) := by
             gcongr
             · exact d.hC₄_pos.le
-            · exact hHalf_l4_bound (fun m ↦ modeCoeff n N ((m.1 : ℤ) + 1) u)
+            · exact hHalf_l4_bound (fun m ↦ modeCoeff n N ((m.val : ℤ) + 1) u)
         _ = d.C₄ * (2 * (ρ ^ 2 / (2 * Real.pi)) ^ 2) := by rw [h3]
     have hC₄_pos : 0 < d.C₄ := d.hC₄_pos
     have hρ_le : ρ ≤ Real.pi / Real.sqrt (2 * d.C₄) := min_le_right _ _

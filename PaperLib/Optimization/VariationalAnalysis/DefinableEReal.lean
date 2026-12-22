@@ -15,30 +15,33 @@ import PaperLib.Analysis.AnalyticOMinimality.DefinableMap
 # O-Minimal Definable Extended-Real Functionals and Subdifferential Skolem Curves
 
 This module defines extended-real functionals definable in an arbitrary geometric o-minimal
-structure `D : Real.OMinimalStructure` (`VariationalAnalysis.IsDefinableEReal`), establishes their
-closure calculus, proves `D`-definability of the Fréchet subdifferential graph
-(`VariationalAnalysis.isDefinable_frechetSubdiff_graph`), and constructs definable Skolem
-level-fiber curves (`VariationalAnalysis.exists_skolem_subdiff_curve_of_isDefinableEReal`) used
+structure `D : Real.OMinimalStructure` (`VariationalAnalysis.OMinimalDefinable.IsDefinableEReal`),
+establishes their closure calculus, proves `D`-definability of the Fréchet subdifferential graph
+(`VariationalAnalysis.OMinimalDefinable.isDefinable_frechetSubdiff_graph`), and constructs
+definable Skolem level-fiber curves
+(`VariationalAnalysis.OMinimalDefinable.exists_skolem_subdiff_curve_of_isDefinableEReal`) used
 in the general and polynomially bounded o-minimal Kurdyka–Łojasiewicz theorems.
 
 ## Main declarations
 
-- `VariationalAnalysis.IsDefinableEReal`, `VariationalAnalysis.isDefinableEReal_def`,
-  `VariationalAnalysis.isDefinableEReal_iff`, `VariationalAnalysis.IsDefinableEReal.ne_bot`,
-  `VariationalAnalysis.IsDefinableEReal.definable_graph`,
-  `VariationalAnalysis.IsDefinableEReal.mono_structure`,
-  `VariationalAnalysis.isDefinableEReal_const`, `VariationalAnalysis.isDefinableEReal_coe`,
-  `VariationalAnalysis.isDefinableEReal_coeOn`, `VariationalAnalysis.isDefinableEReal_mvPolynomial`,
-  `VariationalAnalysis.isDefinableEReal_charIndicator`, `VariationalAnalysis.isDefinableEReal_add`,
-  `VariationalAnalysis.isDefinableEReal_comp_linearMap`,
-  `VariationalAnalysis.isDefinableEReal_comp_linearEquiv`,
-  `VariationalAnalysis.isDefinableEReal_preimage_coord`,
-  `VariationalAnalysis.isSemialgebraicEReal_iff_isDefinableEReal`.
-- `VariationalAnalysis.isDefinable_frechetSubdiff_graph`,
-  `VariationalAnalysis.exists_skolem_subdiff_curve_of_isDefinableEReal`.
+Inside `VariationalAnalysis.OMinimalDefinable`:
+
+- `IsDefinableEReal`, `isDefinableEReal_def`, `isDefinableEReal_iff`, `IsDefinableEReal.ne_bot`,
+  `IsDefinableEReal.definable_graph`, `IsDefinableEReal.mono_structure`, `isDefinableEReal_const`,
+  `isDefinableEReal_coe`, `isDefinableEReal_coeOn`, `isDefinableEReal_mvPolynomial`,
+  `isDefinableEReal_charIndicator`, `isDefinableEReal_add`, `isDefinableEReal_comp_linearMap`,
+  `isDefinableEReal_comp_linearEquiv`, `isDefinableEReal_preimage_coord`,
+  `isSemialgebraicEReal_iff_isDefinableEReal`.
+- `isDefinable_frechetSubdiff_graph`, `exists_skolem_subdiff_curve_of_isDefinableEReal`.
+
+## References
+
+* Fatih Selim Aktas, Christian Kroer, *Strongly Convex Maximization via the Frank-Wolfe
+  Algorithm with the Kurdyka-Łojasiewicz Inequality*, arXiv:2505.00221 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set MvPolynomial Real.OMinimalStructure VariationalAnalysis
 open scoped Topology NNReal
@@ -52,11 +55,12 @@ section DefinableEReal
 /-- An extended-real functional `φ : (Fin n → ℝ) → EReal` is *definable in `D`* if it never takes
 `-∞` and its real graph `{(x, t) ∈ ℝ^(n + 1) | φ x = t}` is definable in the geometric
 o-minimal structure `D`. -/
-def IsDefinableEReal (D : Real.OMinimalStructure) {n : ℕ} (φ : (Fin n → ℝ) → EReal) : Prop :=
+@[expose] def IsDefinableEReal (D : Real.OMinimalStructure) {n : ℕ}
+    (φ : (Fin n → ℝ) → EReal) : Prop :=
   (∀ x, φ x ≠ ⊥) ∧
     D.IsDefinable {z : Fin (n + 1) → ℝ | φ (Fin.init z) = (z (Fin.last n) : EReal)}
 
-/-- Definitional unfolding of `VariationalAnalysis.IsDefinableEReal`. -/
+/-- Definitional unfolding of `VariationalAnalysis.OMinimalDefinable.IsDefinableEReal`. -/
 theorem isDefinableEReal_def (D : Real.OMinimalStructure) {n : ℕ}
     (φ : (Fin n → ℝ) → EReal) :
     IsDefinableEReal D φ =
@@ -64,7 +68,7 @@ theorem isDefinableEReal_def (D : Real.OMinimalStructure) {n : ℕ}
         D.IsDefinable {z : Fin (n + 1) → ℝ | φ (Fin.init z) = (z (Fin.last n) : EReal)}) :=
   rfl
 
-/-- Simplification equivalence for `VariationalAnalysis.IsDefinableEReal`. -/
+/-- Simplification equivalence for `VariationalAnalysis.OMinimalDefinable.IsDefinableEReal`. -/
 @[simp, grind =]
 theorem isDefinableEReal_iff {D : Real.OMinimalStructure} {n : ℕ}
     {φ : (Fin n → ℝ) → EReal} :
@@ -228,7 +232,7 @@ theorem isDefinableEReal_preimage_coord {D : Real.OMinimalStructure} {m n : ℕ}
     { toFun := fun x ↦ x ∘ σ, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
 
 /-- Exact equivalence between `VariationalAnalysis.IsSemialgebraicEReal` and
-`VariationalAnalysis.IsDefinableEReal Real.semialgebraicOMinimalStructure`. -/
+`VariationalAnalysis.OMinimalDefinable.IsDefinableEReal Real.semialgebraicOMinimalStructure`. -/
 theorem isSemialgebraicEReal_iff_isDefinableEReal {n : ℕ} {φ : (Fin n → ℝ) → EReal} :
     IsSemialgebraicEReal φ ↔ IsDefinableEReal Real.semialgebraicOMinimalStructure φ := by
   simp [isSemialgebraicEReal_iff, isDefinableEReal_iff]

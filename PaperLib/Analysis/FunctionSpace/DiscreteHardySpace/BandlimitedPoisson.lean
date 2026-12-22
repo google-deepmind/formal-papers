@@ -42,8 +42,8 @@ noncomputable def discreteGrandMaximalENorm {n : ℕ} (N : ℕ) (f : (Fin n → 
     ⨆ φ : {φ : EuclideanSpace ℝ (Fin n) → ℝ // IsGrandMaxTestFunc n N φ},
       ⨆ t : {t : ℝ // 1 ≤ t},
         ‖∑' j : Fin n → ℤ,
-          ((t.1 ^ (-(n : ℝ)) *
-            φ.1 (t.1⁻¹ • MeasureTheory.latticeToEuclid (j₀ - j)) : ℝ) : ℂ) * f j‖ₑ
+          ((t.val ^ (-(n : ℝ)) *
+            φ.val (t.val⁻¹ • MeasureTheory.latticeToEuclid (j₀ - j)) : ℝ) : ℂ) * f j‖ₑ
 
 theorem bandlimitedExt_def {n : ℕ} (b : (Fin n → ℤ) → ℂ) (x : EuclideanSpace ℝ (Fin n)) :
     bandlimitedExt b x =
@@ -56,8 +56,8 @@ theorem discreteGrandMaximalENorm_def {n : ℕ} (N : ℕ) (f : (Fin n → ℤ) �
         ⨆ φ : {φ : EuclideanSpace ℝ (Fin n) → ℝ // IsGrandMaxTestFunc n N φ},
           ⨆ t : {t : ℝ // 1 ≤ t},
             ‖∑' j : Fin n → ℤ,
-              ((t.1 ^ (-(n : ℝ)) *
-                φ.1 (t.1⁻¹ • MeasureTheory.latticeToEuclid (j₀ - j)) : ℝ) : ℂ) * f j‖ₑ := by
+              ((t.val ^ (-(n : ℝ)) *
+                φ.val (t.val⁻¹ • MeasureTheory.latticeToEuclid (j₀ - j)) : ℝ) : ℂ) * f j‖ₑ := by
   unfold discreteGrandMaximalENorm; rfl
 
 theorem enorm_le_discreteGrandMaximalENorm {n : ℕ} (N : ℕ) (f : (Fin n → ℤ) → ℂ)
@@ -1071,24 +1071,25 @@ public theorem exists_lintegral_contPoissonMaximalENorm_bandlimitedExt_rpow_le (
             ‖etaCheck n (x - MeasureTheory.latticeToEuclid k)‖ₑ := by
       rw [contPoissonMaximalENorm_def]
       refine iSup_le fun t ↦ ?_
-      rw [contPoissonExt_bandlimitedExt_eq hb_l1 t.2 x]
+      rw [contPoissonExt_bandlimitedExt_eq hb_l1 t.property x]
       refine eNorm_tsum_le_tsum_eNorm.trans (tsum_le_tsum fun k ↦ ?_)
       rw [eNorm_mul]
       refine mul_le_mul_of_nonneg_right ?_ bot_le
       -- Compare ∑'_j b j * (P_t * θ̌)(k - j) with discretePoissonConv b t k
       let E_ker : (Fin n → ℤ) → ℂ := fun m ↦
         (∫ y : EuclideanSpace ℝ (Fin n),
-          (contPoissonKernel n t.1 (MeasureTheory.latticeToEuclid m - y) : ℂ) * thetaCheck n y) -
-        (MeasureTheory.discretePoissonKernel n t.1 m : ℂ)
+          (contPoissonKernel n t.val (MeasureTheory.latticeToEuclid m - y) : ℂ) *
+            thetaCheck n y) -
+        (MeasureTheory.discretePoissonKernel n t.val m : ℂ)
       have hsP : Summable (fun j : Fin n → ℤ ↦
-          (MeasureTheory.discretePoissonKernel n t.1 (k - j) : ℂ) * b j) :=
-        MeasureTheory.summable_discretePoissonConvWith_of_summable_norm _ hb_l1 t.2.le k
+          (MeasureTheory.discretePoissonKernel n t.val (k - j) : ℂ) * b j) :=
+        MeasureTheory.summable_discretePoissonConvWith_of_summable_norm _ hb_l1 t.property.le k
       have hsE : Summable (fun j : Fin n → ℤ ↦ b j * E_ker (k - j)) := by
         refine Summable.of_norm ?_
         refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun j ↦ ?_)
           (hb_l1.mul_right Cerr)
         rw [norm_mul]
-        have h1 := herr t.1 t.2 (k - j)
+        have h1 := herr t.val t.property (k - j)
         have h2 : (1 + MeasureTheory.latticeNorm (k - j)) ^ (-((n + L + 1 : ℕ) : ℝ)) ≤ 1 :=
           Real.rpow_le_one_of_one_le_of_nonpos
             (by linarith [MeasureTheory.latticeNorm_nonneg (k - j)])
@@ -1096,9 +1097,9 @@ public theorem exists_lintegral_contPoissonMaximalENorm_bandlimitedExt_rpow_le (
         exact mul_le_mul_of_nonneg_left (h1.trans (by nlinarith)) (norm_nonneg _)
       have hdecomp : (∑' j : Fin n → ℤ, b j *
             ∫ y : EuclideanSpace ℝ (Fin n),
-              (contPoissonKernel n t.1 (MeasureTheory.latticeToEuclid (k - j) - y) : ℂ) *
+              (contPoissonKernel n t.val (MeasureTheory.latticeToEuclid (k - j) - y) : ℂ) *
                 thetaCheck n y) =
-          MeasureTheory.discretePoissonConv b t.1 k +
+          MeasureTheory.discretePoissonConv b t.val k +
             ∑' j : Fin n → ℤ, b j * E_ker (k - j) := by
         rw [MeasureTheory.discretePoissonConv_def, ← hsP.tsum_add hsE]
         refine tsum_congr fun j ↦ ?_
@@ -1106,7 +1107,7 @@ public theorem exists_lintegral_contPoissonMaximalENorm_bandlimitedExt_rpow_le (
       rw [hdecomp]
       refine (eNorm_add_le _ _).trans (add_le_add ?_ ?_)
       · exact le_iSup (fun s : {t : ℝ // 0 < t} ↦
-          ‖MeasureTheory.discretePoissonConv b s.1 k‖ₑ) t
+          ‖MeasureTheory.discretePoissonConv b s.val k‖ₑ) t
       · calc
           ‖∑' j : Fin n → ℤ, b j * E_ker (k - j)‖ₑ
             ≤ ∑' j : Fin n → ℤ, ‖b j * E_ker (k - j)‖ₑ := eNorm_tsum_le_tsum_eNorm
@@ -1120,7 +1121,7 @@ public theorem exists_lintegral_contPoissonMaximalENorm_bandlimitedExt_rpow_le (
                 ‖b j‖ₑ * ENNReal.ofReal ‖E_ker (k - j)‖
                   ≤ ‖b j‖ₑ * ENNReal.ofReal (Cerr *
                       (1 + MeasureTheory.latticeNorm (k - j)) ^ (-((n + L + 1 : ℕ) : ℝ))) := by
-                    gcongr; exact herr t.1 t.2 (k - j)
+                    gcongr; exact herr t.val t.property (k - j)
                 _ = ENNReal.ofReal Cerr * (‖b j‖ₑ *
                       ENNReal.ofReal ((1 + MeasureTheory.latticeNorm (k - j)) ^
                         (-((n + L + 1 : ℕ) : ℝ)))) := by

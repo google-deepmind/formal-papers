@@ -24,6 +24,11 @@ This file develops the Fredholm (1903) determinant series expansion for trace-cl
 operators on finite measure spaces `(X, μ)`, Bornemann's (2010) Nyström determinant comparison
 formula, positive trace-class log-determinant formulas, and a mean-value Lipschitz bound for
 `Real.log`.
+
+## References
+
+* Zhongzhichao Wan, Jieao Zhu, Linglong Dai, *Can Continuous Aperture MIMO Achieve Much Better
+  Performance than Discrete MIMO?*, arXiv:2301.08411 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -172,7 +177,7 @@ noncomputable def cycleIntegral {X : Type*} [MeasurableSpace X] (K : X × X → 
   | 0 => 1
   | 1 => ∫ x, K (x, x) ∂μ
   | k + 2 => ∫ x : Fin (k + 2) → X,
-      ∏ i : Fin (k + 2), K (x i, x ⟨(i.1 + 1) % (k + 2), Nat.mod_lt _ (by omega)⟩)
+      ∏ i : Fin (k + 2), K (x i, x ⟨(i.val + 1) % (k + 2), Nat.mod_lt _ (by omega)⟩)
         ∂(Measure.pi fun _ ↦ μ)
 
 /-- Definitional characterization of `MeasureTheory.cycleIntegral`. -/
@@ -182,7 +187,7 @@ theorem cycleIntegral_def {X : Type*} [MeasurableSpace X] (K : X × X → ℂ) (
       | 0 => 1
       | 1 => ∫ x, K (x, x) ∂μ
       | k + 2 => ∫ x : Fin (k + 2) → X,
-          ∏ i : Fin (k + 2), K (x i, x ⟨(i.1 + 1) % (k + 2), Nat.mod_lt _ (by omega)⟩)
+          ∏ i : Fin (k + 2), K (x i, x ⟨(i.val + 1) % (k + 2), Nat.mod_lt _ (by omega)⟩)
             ∂(Measure.pi fun _ ↦ μ) := by
   cases n with
   | zero => rw [cycleIntegral]
@@ -203,18 +208,18 @@ theorem cycleIntegral_one {X : Type*} [MeasurableSpace X] (K : X × X → ℂ) (
 theorem cycleIntegral_succ_succ {X : Type*} [MeasurableSpace X] (K : X × X → ℂ) (μ : Measure X)
     (k : ℕ) :
     cycleIntegral K μ (k + 2) = ∫ x : Fin (k + 2) → X,
-      ∏ i : Fin (k + 2), K (x i, x ⟨(i.1 + 1) % (k + 2), Nat.mod_lt _ (by omega)⟩)
+      ∏ i : Fin (k + 2), K (x i, x ⟨(i.val + 1) % (k + 2), Nat.mod_lt _ (by omega)⟩)
         ∂(Measure.pi fun _ ↦ μ) := by
   rw [cycleIntegral]
 
 private lemma finRotate_apply_eq_mod (n : ℕ) (i : Fin (n + 1)) :
-    finRotate (n + 1) i = ⟨(i.1 + 1) % (n + 1), Nat.mod_lt _ (by omega)⟩ := by
+    finRotate (n + 1) i = ⟨(i.val + 1) % (n + 1), Nat.mod_lt _ (by omega)⟩ := by
   ext
   rw [coe_finRotate]
   split_ifs with h
-  · have hi : i.1 = n := congrArg Fin.val h
+  · have hi : i.val = n := congrArg Fin.val h
     simp [hi]
-  · have hi : i.1 < n := lt_of_le_of_ne (Nat.lt_succ_iff.1 i.isLt) fun heq ↦ h (Fin.ext heq)
+  · have hi : i.val < n := lt_of_le_of_ne (Nat.lt_succ_iff.1 i.isLt) fun heq ↦ h (Fin.ext heq)
     exact (Nat.mod_eq_of_lt (by omega)).symm
 
 private lemma cycleIntegral_succ_eq_finRotate {X : Type*} [MeasurableSpace X] (K : X × X → ℂ)
@@ -394,7 +399,7 @@ private lemma integral_swap_mul_iteratedKernelFun {X : Type*} [MeasurableSpace X
       have hr1 : finRotate (k + 3) 1 = z₂ := by
         ext; rw [finRotate_apply_eq_mod]; simp [z₂, Nat.mod_eq_of_lt (by omega : 2 < k + 3)]
       have hrj (j : Fin k) : finRotate (k + 3) j.castSucc.succ.succ = j.succ.succ.succ := by
-        ext; rw [finRotate_apply_eq_mod]; simp [Nat.mod_eq_of_lt (by omega : j.1 + 3 < k + 3)]
+        ext; rw [finRotate_apply_eq_mod]; simp [Nat.mod_eq_of_lt (by omega : j.val + 3 < k + 3)]
       have hrl : finRotate (k + 3) (Fin.last k).succ.succ = 0 := by
         have hl : (Fin.last k).succ.succ = Fin.last (k + 2) := by ext; simp
         rw [hl, finRotate_last]
@@ -594,8 +599,8 @@ private lemma integrable_perm_prod {X : Type*} [MeasurableSpace X] {μ : Measure
   calc (∏ i : Fin n, ‖K (x i, x (π i))‖) ≤ ∏ _i : Fin n, M := by gcongr; exact hM _
     _ = M ^ n := by simp
 
-private def cycleEmb {n : ℕ} (k : Fin (n + 1)) (c : Fin k.1 ↪ Fin n) :
-    Fin (k.1 + 1) ↪ Fin (n + 1) where
+private def cycleEmb {n : ℕ} (k : Fin (n + 1)) (c : Fin k.val ↪ Fin n) :
+    Fin (k.val + 1) ↪ Fin (n + 1) where
   toFun := Fin.cases 0 fun j ↦ (c j).succ
   inj' i₁ i₂ h := by
     induction i₁ using Fin.cases with
@@ -608,45 +613,45 @@ private def cycleEmb {n : ℕ} (k : Fin (n + 1)) (c : Fin k.1 ↪ Fin n) :
       | zero => exact absurd h (Fin.succ_ne_zero _)
       | succ j₂ => exact congrArg Fin.succ (c.injective (Fin.succ_injective _ h))
 
-private lemma card_compl_range_cycleEmb {n : ℕ} (k : Fin (n + 1)) (c : Fin k.1 ↪ Fin n) :
-    Fintype.card { i : Fin (n + 1) // i ∉ Set.range (cycleEmb k c) } = n - k.1 := by
+private lemma card_compl_range_cycleEmb {n : ℕ} (k : Fin (n + 1)) (c : Fin k.val ↪ Fin n) :
+    Fintype.card { i : Fin (n + 1) // i ∉ Set.range (cycleEmb k c) } = n - k.val := by
   classical
   have hsum := (Fintype.card_congr (Equiv.sumCompl (· ∈ Set.range (cycleEmb k c)))).symm
   rw [Fintype.card_sum, Fintype.card_fin,
     ← Fintype.card_congr (cycleEmb k c).toEquivRange, Fintype.card_fin] at hsum
   omega
 
-private noncomputable def permSplitEquiv {n : ℕ} (k : Fin (n + 1)) (c : Fin k.1 ↪ Fin n) :
-    (Fin (k.1 + 1) ⊕ Fin (n - k.1)) ≃ Fin (n + 1) :=
+private noncomputable def permSplitEquiv {n : ℕ} (k : Fin (n + 1)) (c : Fin k.val ↪ Fin n) :
+    (Fin (k.val + 1) ⊕ Fin (n - k.val)) ≃ Fin (n + 1) :=
   (Equiv.sumCongr (cycleEmb k c).toEquivRange
     (Fintype.equivFinOfCardEq (card_compl_range_cycleEmb k c)).symm).trans
     (Equiv.sumCompl (· ∈ Set.range (cycleEmb k c)))
 
-private lemma permSplitEquiv_inl_zero {n : ℕ} (k : Fin (n + 1)) (c : Fin k.1 ↪ Fin n) :
+private lemma permSplitEquiv_inl_zero {n : ℕ} (k : Fin (n + 1)) (c : Fin k.val ↪ Fin n) :
     permSplitEquiv k c (.inl 0) = 0 := rfl
 
-private lemma permSplitEquiv_inl_succ {n : ℕ} (k : Fin (n + 1)) (c : Fin k.1 ↪ Fin n)
-    (j : Fin k.1) : permSplitEquiv k c (.inl j.succ) = (c j).succ := rfl
+private lemma permSplitEquiv_inl_succ {n : ℕ} (k : Fin (n + 1)) (c : Fin k.val ↪ Fin n)
+    (j : Fin k.val) : permSplitEquiv k c (.inl j.succ) = (c j).succ := rfl
 
 private noncomputable def buildPerm {n : ℕ}
-    (d : Σ k : Fin (n + 1), (Fin k.1 ↪ Fin n) × Equiv.Perm (Fin (n - k.1))) :
+    (d : Σ k : Fin (n + 1), (Fin k.val ↪ Fin n) × Equiv.Perm (Fin (n - k.val))) :
     Equiv.Perm (Fin (n + 1)) :=
-  (permSplitEquiv d.1 d.2.1).permCongr (Equiv.Perm.sumCongr (finRotate (d.1.1 + 1)) d.2.2)
+  (permSplitEquiv d.1 d.2.1).permCongr (Equiv.Perm.sumCongr (finRotate (d.1.val + 1)) d.2.2)
 
-private lemma buildPerm_apply_inl {n : ℕ} (k : Fin (n + 1)) (c : Fin k.1 ↪ Fin n)
-    (σ : Equiv.Perm (Fin (n - k.1))) (j : Fin (k.1 + 1)) :
+private lemma buildPerm_apply_inl {n : ℕ} (k : Fin (n + 1)) (c : Fin k.val ↪ Fin n)
+    (σ : Equiv.Perm (Fin (n - k.val))) (j : Fin (k.val + 1)) :
     buildPerm ⟨k, c, σ⟩ (permSplitEquiv k c (.inl j)) =
-      permSplitEquiv k c (.inl (finRotate (k.1 + 1) j)) := by
+      permSplitEquiv k c (.inl (finRotate (k.val + 1) j)) := by
   simp [buildPerm]
 
-private lemma buildPerm_iterate_zero {n : ℕ} (k : Fin (n + 1)) (c : Fin k.1 ↪ Fin n)
-    (σ : Equiv.Perm (Fin (n - k.1))) :
+private lemma buildPerm_iterate_zero {n : ℕ} (k : Fin (n + 1)) (c : Fin k.val ↪ Fin n)
+    (σ : Equiv.Perm (Fin (n - k.val))) :
     ∀ m : ℕ, ((buildPerm ⟨k, c, σ⟩)^[m]) 0 =
-      permSplitEquiv k c (.inl ((finRotate (k.1 + 1))^[m] 0))
+      permSplitEquiv k c (.inl ((finRotate (k.val + 1))^[m] 0))
   | 0 => by simp [permSplitEquiv_inl_zero]
   | m + 1 => by
     rw [Function.iterate_succ_apply', buildPerm_iterate_zero k c σ m, buildPerm_apply_inl,
-      ← Function.iterate_succ_apply' (finRotate (k.1 + 1)) m 0]
+      ← Function.iterate_succ_apply' (finRotate (k.val + 1)) m 0]
 
 private lemma finRotate_iterate_zero {k : ℕ} :
     ∀ m : ℕ, m ≤ k → ((finRotate (k + 1))^[m] 0 : ℕ) = m
@@ -660,20 +665,20 @@ private lemma buildPerm_injective {n : ℕ} :
     Function.Injective (buildPerm (n := n)) := by
   rintro ⟨k₁, c₁, σ₁⟩ ⟨k₂, c₂, σ₂⟩ h
   have hk : k₁ = k₂ := by
-    have hlt_absurd : ∀ {a b : Fin (n + 1)} {ca : Fin a.1 ↪ Fin n} {cb : Fin b.1 ↪ Fin n}
-        {σa : Equiv.Perm (Fin (n - a.1))} {σb : Equiv.Perm (Fin (n - b.1))},
-        a.1 < b.1 → buildPerm ⟨a, ca, σa⟩ ≠ buildPerm ⟨b, cb, σb⟩ := by
+    have hlt_absurd : ∀ {a b : Fin (n + 1)} {ca : Fin a.val ↪ Fin n} {cb : Fin b.val ↪ Fin n}
+        {σa : Equiv.Perm (Fin (n - a.val))} {σb : Equiv.Perm (Fin (n - b.val))},
+        a.val < b.val → buildPerm ⟨a, ca, σa⟩ ≠ buildPerm ⟨b, cb, σb⟩ := by
       intro a b ca cb σa σb hlt heq
-      have h0 : ((buildPerm ⟨a, ca, σa⟩)^[a.1 + 1]) 0 = 0 := by
+      have h0 : ((buildPerm ⟨a, ca, σa⟩)^[a.val + 1]) 0 = 0 := by
         rw [buildPerm_iterate_zero, Function.iterate_succ_apply',
-          show (finRotate (a.1 + 1))^[a.1] 0 = Fin.last a.1 from
-            Fin.ext (finRotate_iterate_zero a.1 le_rfl),
+          show (finRotate (a.val + 1))^[a.val] 0 = Fin.last a.val from
+            Fin.ext (finRotate_iterate_zero a.val le_rfl),
           finRotate_last, permSplitEquiv_inl_zero]
-      have h1 : ((buildPerm ⟨b, cb, σb⟩)^[a.1 + 1]) 0 ≠ 0 := by
+      have h1 : ((buildPerm ⟨b, cb, σb⟩)^[a.val + 1]) 0 ≠ 0 := by
         rw [buildPerm_iterate_zero]
-        have hm : (finRotate (b.1 + 1))^[a.1 + 1] 0 =
-            (⟨a.1, hlt⟩ : Fin b.1).succ := by
-          ext; exact finRotate_iterate_zero (a.1 + 1) (by omega)
+        have hm : (finRotate (b.val + 1))^[a.val + 1] 0 =
+            (⟨a.val, hlt⟩ : Fin b.val).succ := by
+          ext; exact finRotate_iterate_zero (a.val + 1) (by omega)
         rw [hm, permSplitEquiv_inl_succ]
         exact Fin.succ_ne_zero _
       exact h1 (by rw [← heq, h0])
@@ -684,51 +689,51 @@ private lemma buildPerm_injective {n : ℕ} :
   subst hk
   have hc : c₁ = c₂ := by
     ext j
-    have hj := congrArg (fun π : Equiv.Perm (Fin (n + 1)) ↦ π^[j.1 + 1] 0) h
+    have hj := congrArg (fun π : Equiv.Perm (Fin (n + 1)) ↦ π^[j.val + 1] 0) h
     rw [buildPerm_iterate_zero, buildPerm_iterate_zero] at hj
-    have hrot : (finRotate (k₁.1 + 1))^[j.1 + 1] 0 = j.succ := by
-      ext; exact finRotate_iterate_zero (j.1 + 1) (by omega)
+    have hrot : (finRotate (k₁.val + 1))^[j.val + 1] 0 = j.succ := by
+      ext; exact finRotate_iterate_zero (j.val + 1) (by omega)
     rw [hrot, permSplitEquiv_inl_succ, permSplitEquiv_inl_succ] at hj
     exact congrArg Fin.val (Fin.succ_injective _ hj)
   subst hc
   have hσ : σ₁ = σ₂ := by
     have hsum := (permSplitEquiv k₁ c₁).permCongr.injective h
     ext j
-    have hj := congrArg (fun p : Equiv.Perm (Fin (k₁.1 + 1) ⊕ Fin (n - k₁.1)) ↦
+    have hj := congrArg (fun p : Equiv.Perm (Fin (k₁.val + 1) ⊕ Fin (n - k₁.val)) ↦
       p (.inr j)) hsum
     exact congrArg Fin.val (by simpa using hj)
   subst hσ; rfl
 
 private lemma card_cyclePermData (n : ℕ) :
-    Fintype.card (Σ k : Fin (n + 1), (Fin k.1 ↪ Fin n) × Equiv.Perm (Fin (n - k.1))) =
+    Fintype.card (Σ k : Fin (n + 1), (Fin k.val ↪ Fin n) × Equiv.Perm (Fin (n - k.val))) =
       Fintype.card (Equiv.Perm (Fin (n + 1))) := by
   classical
   rw [Fintype.card_sigma, Fintype.card_perm, Fintype.card_fin]
   have hterm (k : Fin (n + 1)) :
-      Fintype.card ((Fin k.1 ↪ Fin n) × Equiv.Perm (Fin (n - k.1))) = n.factorial := by
+      Fintype.card ((Fin k.val ↪ Fin n) × Equiv.Perm (Fin (n - k.val))) = n.factorial := by
     rw [Fintype.card_prod, Fintype.card_embedding_eq, Fintype.card_perm, Fintype.card_fin,
       Fintype.card_fin, Fintype.card_fin, mul_comm]
     exact Nat.factorial_mul_descFactorial (Nat.lt_succ_iff.1 k.isLt)
   simp_rw [hterm, Finset.sum_const, Finset.card_fin, smul_eq_mul, Nat.factorial_succ]
 
 private lemma integral_buildPerm_eq {X : Type*} [MeasurableSpace X] {μ : Measure X}
-    [IsFiniteMeasure μ] (K : X × X → ℂ) {n : ℕ} (k : Fin (n + 1)) (c : Fin k.1 ↪ Fin n)
-    (σ : Equiv.Perm (Fin (n - k.1))) :
+    [IsFiniteMeasure μ] (K : X × X → ℂ) {n : ℕ} (k : Fin (n + 1)) (c : Fin k.val ↪ Fin n)
+    (σ : Equiv.Perm (Fin (n - k.val))) :
     (∫ x : Fin (n + 1) → X, ∏ i : Fin (n + 1), K (x i, x (buildPerm ⟨k, c, σ⟩ i))
         ∂(Measure.pi fun _ ↦ μ)) =
-      cycleIntegral K μ (k.1 + 1) *
-        ∫ v : Fin (n - k.1) → X, ∏ j : Fin (n - k.1), K (v j, v (σ j))
+      cycleIntegral K μ (k.val + 1) *
+        ∫ v : Fin (n - k.val) → X, ∏ j : Fin (n - k.val), K (v j, v (σ j))
           ∂(Measure.pi fun _ ↦ μ) := by
   have hmp := (measurePreserving_piCongrLeft (fun _ : Fin (n + 1) ↦ μ)
     (permSplitEquiv k c)).integral_comp'
     (g := fun x : Fin (n + 1) → X ↦ ∏ i : Fin (n + 1), K (x i, x (buildPerm ⟨k, c, σ⟩ i)))
   rw [← hmp]
-  have heq (y : Fin (k.1 + 1) ⊕ Fin (n - k.1) → X) :
+  have heq (y : Fin (k.val + 1) ⊕ Fin (n - k.val) → X) :
       (∏ i : Fin (n + 1), K (MeasurableEquiv.piCongrLeft (fun _ ↦ X) (permSplitEquiv k c) y i,
           MeasurableEquiv.piCongrLeft (fun _ ↦ X) (permSplitEquiv k c) y
             (buildPerm ⟨k, c, σ⟩ i))) =
-        (∏ j : Fin (k.1 + 1), K (y (.inl j), y (.inl (finRotate (k.1 + 1) j)))) *
-          (∏ j : Fin (n - k.1), K (y (.inr j), y (.inr (σ j)))) := by
+        (∏ j : Fin (k.val + 1), K (y (.inl j), y (.inl (finRotate (k.val + 1) j)))) *
+          (∏ j : Fin (n - k.val), K (y (.inr j), y (.inr (σ j)))) := by
     rw [← (permSplitEquiv k c).prod_comp, Fintype.prod_sum_type, MeasurableEquiv.coe_piCongrLeft]
     refine congrArg₂ (· * ·) (Finset.prod_congr rfl fun j _ ↦ ?_)
       (Finset.prod_congr rfl fun j _ ↦ ?_)
@@ -738,8 +743,8 @@ private lemma integral_buildPerm_eq {X : Type*} [MeasurableSpace X] {μ : Measur
       rw [hrinr, Equiv.piCongrLeft_apply_apply, Equiv.piCongrLeft_apply_apply]
   simp_rw [heq]
   rw [TauCeti.integral_pi_sum_mul (fun _ ↦ μ)
-    (fun u : Fin (k.1 + 1) → X ↦ ∏ j : Fin (k.1 + 1), K (u j, u (finRotate (k.1 + 1) j)))
-    (fun v : Fin (n - k.1) → X ↦ ∏ j : Fin (n - k.1), K (v j, v (σ j)))]
+    (fun u : Fin (k.val + 1) → X ↦ ∏ j : Fin (k.val + 1), K (u j, u (finRotate (k.val + 1) j)))
+    (fun v : Fin (n - k.val) → X ↦ ∏ j : Fin (n - k.val), K (v j, v (σ j)))]
   rw [cycleIntegral_succ_eq_finRotate]
 
 private lemma kernelDetIntegral_recurrence {X : Type*} [MeasurableSpace X] {μ : Measure X}
@@ -749,13 +754,13 @@ private lemma kernelDetIntegral_recurrence {X : Type*} [MeasurableSpace X] {μ :
       ∑ k ∈ Finset.range (n + 1), (-1 : ℂ) ^ k * cycleIntegral K μ (k + 1) *
         (kernelDetIntegral K μ (n - k) / ((n - k).factorial : ℂ)) := by
   classical
-  let e : (Σ k : Fin (n + 1), (Fin k.1 ↪ Fin n) × Equiv.Perm (Fin (n - k.1))) ≃
+  let e : (Σ k : Fin (n + 1), (Fin k.val ↪ Fin n) × Equiv.Perm (Fin (n - k.val))) ≃
       Equiv.Perm (Fin (n + 1)) :=
     Equiv.ofBijective buildPerm ((Fintype.bijective_iff_injective_and_card buildPerm).2
       ⟨buildPerm_injective, card_cyclePermData n⟩)
   have hker : kernelDetIntegral K μ (n + 1) =
-      ∑ k : Fin (n + 1), (-1 : ℂ) ^ k.1 * (n.descFactorial k.1 : ℂ) *
-        cycleIntegral K μ (k.1 + 1) * kernelDetIntegral K μ (n - k.1) := by
+      ∑ k : Fin (n + 1), (-1 : ℂ) ^ k.val * (n.descFactorial k.val : ℂ) *
+        cycleIntegral K μ (k.val + 1) * kernelDetIntegral K μ (n - k.val) := by
     rw [kernelDetIntegral_def]
     simp_rw [det_kernel_eq_sum_perm]
     rw [integral_finsetSum _ fun π _ ↦ integrable_perm_prod hK hM π]
@@ -770,23 +775,23 @@ private lemma kernelDetIntegral_recurrence {X : Type*} [MeasurableSpace X] {μ :
     rw [hsum_e, Fintype.sum_sigma]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [Fintype.sum_prod_type]
-    have hinner (c : Fin k.1 ↪ Fin n) :
-        (∑ σ : Equiv.Perm (Fin (n - k.1)),
+    have hinner (c : Fin k.val ↪ Fin n) :
+        (∑ σ : Equiv.Perm (Fin (n - k.val)),
           (Equiv.Perm.sign (e ⟨k, c, σ⟩) : ℂ) *
             ∫ x : Fin (n + 1) → X, ∏ i : Fin (n + 1), K (x i, x (e ⟨k, c, σ⟩ i))
               ∂(Measure.pi fun _ ↦ μ)) =
-          (-1 : ℂ) ^ k.1 * cycleIntegral K μ (k.1 + 1) * kernelDetIntegral K μ (n - k.1) := by
-      have hterm (σ : Equiv.Perm (Fin (n - k.1))) :
+          (-1 : ℂ) ^ k.val * cycleIntegral K μ (k.val + 1) * kernelDetIntegral K μ (n - k.val) := by
+      have hterm (σ : Equiv.Perm (Fin (n - k.val))) :
           (Equiv.Perm.sign (e ⟨k, c, σ⟩) : ℂ) *
             ∫ x : Fin (n + 1) → X, ∏ i : Fin (n + 1), K (x i, x (e ⟨k, c, σ⟩ i))
               ∂(Measure.pi fun _ ↦ μ) =
-            ((-1 : ℂ) ^ k.1 * cycleIntegral K μ (k.1 + 1)) *
+            ((-1 : ℂ) ^ k.val * cycleIntegral K μ (k.val + 1)) *
               ((Equiv.Perm.sign σ : ℂ) *
-                ∫ v : Fin (n - k.1) → X, ∏ j : Fin (n - k.1), K (v j, v (σ j))
+                ∫ v : Fin (n - k.val) → X, ∏ j : Fin (n - k.val), K (v j, v (σ j))
                   ∂(Measure.pi fun _ ↦ μ)) := by
         have he_app : e ⟨k, c, σ⟩ = buildPerm ⟨k, c, σ⟩ := rfl
         have hsign : (Equiv.Perm.sign (e ⟨k, c, σ⟩) : ℂ) =
-            (-1 : ℂ) ^ k.1 * (Equiv.Perm.sign σ : ℂ) := by
+            (-1 : ℂ) ^ k.val * (Equiv.Perm.sign σ : ℂ) := by
           rw [he_app]; simp [buildPerm]
         rw [hsign, he_app, integral_buildPerm_eq K k c σ]
         ring
@@ -807,9 +812,9 @@ private lemma kernelDetIntegral_recurrence {X : Type*} [MeasurableSpace X] {μ :
     field_simp [hfact_n, h1]
   rw [hlhs, hker, Finset.sum_div, ← Fin.sum_univ_eq_sum_range]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have hdesc : (((n - k.1).factorial : ℂ) * (n.descFactorial k.1 : ℂ)) = (n.factorial : ℂ) := by
+  have hdesc : (((n - k.val).factorial : ℂ) * (n.descFactorial k.val : ℂ)) = (n.factorial : ℂ) := by
     exact_mod_cast Nat.factorial_mul_descFactorial (Nat.lt_succ_iff.1 k.isLt)
-  have hnk : ((n - k.1).factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
+  have hnk : ((n - k.val).factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
   field_simp [hfact_n, hnk]
   rw [← hdesc]; ring
 
@@ -873,7 +878,7 @@ private lemma summable_kernelDetSeries {X : Type*} [MeasurableSpace X] (μ : Mea
       rw [div_le_div_iff₀ hfac_pos (Real.rpow_pos_of_pos hn_pos _), hrpow_sq]
       exact (div_le_iff₀ hfac_pos).1 hpow_fac
     have hexp : Real.exp ((m + N : ℕ) : ℝ) = (Real.exp 1) ^ (m + N) := by
-      rw [← Real.exp_nat_mul, mul_one]
+      rw [← Real.exp_natCast_mul, mul_one]
     calc (‖kernelDetIntegral K μ (m + N)‖ / ((m + N).factorial : ℝ)) * R ^ (m + N)
         ≤ ((((m + N : ℕ) : ℝ) ^ (((m + N : ℕ) : ℝ) / 2) * B ^ (m + N)) /
             ((m + N).factorial : ℝ)) * R ^ (m + N) := by gcongr

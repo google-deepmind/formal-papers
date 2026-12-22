@@ -54,6 +54,12 @@ transmitter `u` traverses its own channel gain `g u` to the base station).
   `PaperLib.InformationTheory.NomaChannel.networkEnergyEfficiency_nonneg`,
   `PaperLib.InformationTheory.NomaChannel.networkEnergyEfficiency_le_of_power_ge`, and
   `PaperLib.InformationTheory.NomaChannel.sampleNomaPair_swappedSic_counterexample`.
+
+## References
+
+* Mubashar Sarfraz, Sheraz Alam, Sajjad A. Ghauri, Asad Mahmood, *Energy Efficiency Maximization
+  for CR-NOMA based Smart Grid Communication Network*, arXiv:2505.02530 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

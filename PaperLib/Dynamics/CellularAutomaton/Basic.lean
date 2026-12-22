@@ -46,16 +46,16 @@ section TwoSidedCA
 /-- The centered radius-`m` window of `x : ℤ → A` at site `i : ℤ`, indexed by `Fin (2 * m + 1)`
 so that `k` corresponds to coordinate `i - m + k`. -/
 def twoSidedWindow {A : Type*} (m : ℕ) (x : ℤ → A) (i : ℤ) (k : Fin (2 * m + 1)) : A :=
-  x (i - (m : ℤ) + (k.1 : ℤ))
+  x (i - (m : ℤ) + (k.val : ℤ))
 
 /-- Definitional expansion of `twoSidedWindow`. -/
 theorem twoSidedWindow_def {A : Type*} (m : ℕ) (x : ℤ → A) (i : ℤ) :
-    twoSidedWindow m x i = fun k ↦ x (i - (m : ℤ) + (k.1 : ℤ)) := rfl
+    twoSidedWindow m x i = fun k ↦ x (i - (m : ℤ) + (k.val : ℤ)) := rfl
 
 /-- Pointwise evaluation of `twoSidedWindow` at index `k : Fin (2 * m + 1)`. -/
 @[simp, grind =]
 theorem twoSidedWindow_apply {A : Type*} (m : ℕ) (x : ℤ → A) (i : ℤ) (k : Fin (2 * m + 1)) :
-    twoSidedWindow m x i k = x (i - (m : ℤ) + (k.1 : ℤ)) := rfl
+    twoSidedWindow m x i k = x (i - (m : ℤ) + (k.val : ℤ)) := rfl
 
 /-- Evaluating `twoSidedWindow` on a shifted configuration shifts the center site by `+1`. -/
 theorem twoSidedWindow_twoSidedShift {A : Type*} [TopologicalSpace A] (m : ℕ)
@@ -78,7 +78,7 @@ theorem twoSidedWindow_twoSidedShift_symm {A : Type*} [TopologicalSpace A] (m : 
 @[fun_prop]
 theorem continuous_twoSidedWindow {A : Type*} [TopologicalSpace A] (m : ℕ) (i : ℤ) :
     Continuous (fun x : ℤ → A ↦ twoSidedWindow m x i) :=
-  continuous_pi fun k ↦ continuous_apply (i - (m : ℤ) + (k.1 : ℤ))
+  continuous_pi fun k ↦ continuous_apply (i - (m : ℤ) + (k.val : ℤ))
 
 /-- Two-sided one-dimensional cellular automaton on `ℤ → A` induced by a local rule
 `τ : (Fin (2 * m + 1) → A) → B` of radius `m`. -/
@@ -109,7 +109,7 @@ theorem twoSidedCA_eq_slidingBlockCode {A B : Type*} (m : ℕ)
     (τ : (Fin (2 * m + 1) → A) → B) (x : ℤ → A) :
     twoSidedCA m τ x =
       SymbolicDynamics.FullShift.slidingBlockCode (Finset.Icc (-(m : ℤ)) (m : ℤ))
-        (fun w ↦ τ fun k ↦ w ⟨-(m : ℤ) + (k.1 : ℤ), Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩)
+        (fun w ↦ τ fun k ↦ w ⟨-(m : ℤ) + (k.val : ℤ), Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩)
         x := by
   funext i
   simp only [twoSidedCA_apply, SymbolicDynamics.FullShift.slidingBlockCode_apply]
@@ -238,9 +238,9 @@ theorem twoSidedCA_one_eq_memorylessTwoSidedCA {A B : Type*} (τ : A → A → B
       memorylessTwoSidedCA τ x := by
   funext i
   simp only [twoSidedCA_apply, twoSidedWindow_apply, memorylessTwoSidedCA_apply]
-  have h1 : i - (1 : ℕ) + ((1 : Fin (2 * 1 + 1)).1 : ℤ) = i := by
+  have h1 : i - (1 : ℕ) + ((1 : Fin (2 * 1 + 1)).val : ℤ) = i := by
     change i - 1 + 1 = i; omega
-  have h2 : i - (1 : ℕ) + ((2 : Fin (2 * 1 + 1)).1 : ℤ) = i + 1 := by
+  have h2 : i - (1 : ℕ) + ((2 : Fin (2 * 1 + 1)).val : ℤ) = i + 1 := by
     change i - 1 + 2 = i + 1; omega
   rw [h1, h2]
 

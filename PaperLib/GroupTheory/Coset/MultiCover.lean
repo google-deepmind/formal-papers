@@ -47,6 +47,11 @@ Finite `k`-fold left-coset coverings of arbitrary groups (`Subgroup`) and additi
   `AddSubgroup.two_le_ncard_puncturedTwoZCoverSet`,
   `AddSubgroup.not_isAddCoset_puncturedTwoZCoverSet_two`,
   `AddSubgroup.ncard_puncturedTwoZCoverSet_erase_four_zero`.
+
+## References
+
+* Anton A. Klyachko, Mikhail S. Terekhov, *Invariant systems of weighted representatives*,
+  arXiv:2306.11883 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

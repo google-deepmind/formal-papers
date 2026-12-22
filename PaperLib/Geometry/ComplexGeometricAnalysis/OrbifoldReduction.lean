@@ -491,11 +491,12 @@ theorem exists_generalPosition_forms
         (Finset.univ.filter fun i ↦ p.rep ⬝ᵥ ℓ i = 0).card = m q) ∧
       ∑ p ∈ pts, ((Finset.univ.filter fun i ↦ p.rep ⬝ᵥ ℓ i = 0).card : ℚ) ^ 2 =
         ∑ p ∈ S, (m p : ℚ) ^ 2 := by classical
-  have hdual : ∀ L : 𝒜, ∃ a : Fin 3 → ℂ, a ≠ 0 ∧ ∀ p : ℙ ℂ (Fin 3 → ℂ), p ∈ L.1 ↔ p.rep ⬝ᵥ a = 0 :=
-    fun L ↦ exists_dualVec_of_finrank_two (h𝒜 L.1 L.2)
+  have hdual : ∀ L : 𝒜, ∃ a : Fin 3 → ℂ, a ≠ 0 ∧ ∀ p : ℙ ℂ (Fin 3 → ℂ), p ∈ L.val ↔
+      p.rep ⬝ᵥ a = 0 :=
+    fun L ↦ exists_dualVec_of_finrank_two (h𝒜 L.val L.property)
   let aOf : 𝒜 → (Fin 3 → ℂ) := fun L ↦ (hdual L).choose
   have haOf_ne : ∀ L : 𝒜, aOf L ≠ 0 := fun L ↦ (hdual L).choose_spec.1
-  have haOf_iff : ∀ (L : 𝒜) (p : ℙ ℂ (Fin 3 → ℂ)), p ∈ L.1 ↔ p.rep ⬝ᵥ aOf L = 0 :=
+  have haOf_iff : ∀ (L : 𝒜) (p : ℙ ℂ (Fin 3 → ℂ)), p ∈ L.val ↔ p.rep ⬝ᵥ aOf L = 0 :=
     fun L ↦ (hdual L).choose_spec.2
   let B₁ : Set ℂ := ⋃ p ∈ S, {t : ℂ | p.rep 0 + p.rep 1 * t + p.rep 2 * t ^ 2 = 0}
   let B₂ : Set ℂ := ⋃ L : 𝒜, {t : ℂ | ∃ c : ℂ, c • aOf L = ![1, t, t ^ 2]}
@@ -518,9 +519,9 @@ theorem exists_generalPosition_forms
       (sub_ne_zero.mpr h21')
   have hM_unit : IsUnit M.det := isUnit_iff_ne_zero.mpr hdet
   let eM : (Fin 3 → ℂ) ≃ₗ[ℂ] (Fin 3 → ℂ) :=
-    LinearEquiv.ofLinearMap (Matrix.toLin' M) (Matrix.toLin' M⁻¹)
-      (by rw [← Matrix.toLin'_mul, Matrix.mul_nonsing_inv M hM_unit, Matrix.toLin'_one])
-      (by rw [← Matrix.toLin'_mul, Matrix.nonsing_inv_mul M hM_unit, Matrix.toLin'_one])
+    LinearEquiv.ofLinearMap (Matrix.mulVecLin M) (Matrix.mulVecLin M⁻¹)
+      (by rw [← Matrix.mulVecLin_mul, Matrix.mul_nonsing_inv M hM_unit, Matrix.mulVecLin_one])
+      (by rw [← Matrix.mulVecLin_mul, Matrix.nonsing_inv_mul M hM_unit, Matrix.mulVecLin_one])
   have heM_apply : ∀ v : Fin 3 → ℂ, eM v = M.mulVec v := fun _ ↦ rfl
   let φ : ℙ ℂ (Fin 3 → ℂ) ≃ ℙ ℂ (Fin 3 → ℂ) :=
     { toFun := map (eM : (Fin 3 → ℂ) →ₗ[ℂ] (Fin 3 → ℂ)) eM.injective,
@@ -550,16 +551,16 @@ theorem exists_generalPosition_forms
     refine ⟨c, ?_, hc.symm⟩
     intro hc0; subst hc0; exact (φ p).rep_ne_zero (by simpa using hc.symm)
   have hdot_rep : ∀ (p : ℙ ℂ (Fin 3 → ℂ)) (i : Fin 𝒜.card),
-      (φ p).rep ⬝ᵥ ℓ i = 0 ↔ p ∈ (idx i).1 := by
+      (φ p).rep ⬝ᵥ ℓ i = 0 ↔ p ∈ (idx i).val := by
     intro p i
     rcases hrep_map p with ⟨c, hc0, hceq⟩
     rw [hceq, smul_dotProduct, smul_eq_mul, mul_eq_zero, or_iff_right hc0, hdot, haOf_iff]
   have hcard_eq : ∀ p : ℙ ℂ (Fin 3 → ℂ),
       (Finset.univ.filter fun i ↦ (φ p).rep ⬝ᵥ ℓ i = 0).card = m p := by
     intro p; rw [hm p]
-    refine Finset.card_bij (fun i _ ↦ (idx i).1) ?_ ?_ ?_
+    refine Finset.card_bij (fun i _ ↦ (idx i).val) ?_ ?_ ?_
     · intro i hi; rw [Finset.mem_filter] at hi ⊢
-      exact ⟨(idx i).2, (hdot_rep p i).mp hi.2⟩
+      exact ⟨(idx i).property, (hdot_rep p i).mp hi.2⟩
     · intro i₁ _ i₂ _ h; exact idx.injective (Subtype.ext h)
     · intro L hL; rw [Finset.mem_filter] at hL
       refine ⟨idx.symm ⟨L, hL.1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
@@ -597,9 +598,9 @@ theorem exists_generalPosition_forms
       exact this
     have hc0 : c ≠ 0 := by
       intro hc0; subst hc0; exact haOf_ne (idx j) (by simpa using hmul.symm)
-    have hL_eq : (idx i).1 = (idx j).1 := by
+    have hL_eq : (idx i).val = (idx j).val := by
       apply Subspace.ext; ext p
-      change p ∈ (idx i).1 ↔ p ∈ (idx j).1
+      change p ∈ (idx i).val ↔ p ∈ (idx j).val
       rw [haOf_iff, haOf_iff, ← hmul, dotProduct_smul, smul_eq_mul, mul_eq_zero,
         or_iff_right hc0]
     exact hij (idx.injective (Subtype.ext hL_eq))

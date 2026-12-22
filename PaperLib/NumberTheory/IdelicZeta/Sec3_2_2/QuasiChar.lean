@@ -201,20 +201,20 @@ theorem isCompact_ideleClassInterval {a b : ℝ} (ha : 0 < a) :
   let e := normOneProdEquiv (K := K) w
   let S : Set ℝ≥0ˣ := {t | ((t : ℝ≥0) : ℝ) ∈ Set.Icc a b}
   have hS_compact : IsCompact S := by
-    have hIcc_pos : ∀ r : Set.Icc a b, 0 < (r : ℝ) := fun r ↦ lt_of_lt_of_le ha r.2.1
-    let g : Set.Icc a b → ℝ≥0ˣ := fun r ↦ posToNNRealUnits r.1 (hIcc_pos r)
+    have hIcc_pos : ∀ r : Set.Icc a b, 0 < (r : ℝ) := fun r ↦ lt_of_lt_of_le ha r.property.1
+    let g : Set.Icc a b → ℝ≥0ˣ := fun r ↦ posToNNRealUnits r.val (hIcc_pos r)
     have hg_val : Continuous fun r : Set.Icc a b ↦ (g r : ℝ≥0) :=
-      continuous_real_toNNReal.comp continuous_subtype_val
+      continuous_real_toNNReal.comp continuous_subtypeVal
     have hg_inv : Continuous fun r : Set.Icc a b ↦ (((g r)⁻¹ : ℝ≥0ˣ) : ℝ≥0) := by
       have h : (fun r : Set.Icc a b ↦ (((g r)⁻¹ : ℝ≥0ˣ) : ℝ≥0)) =
-          fun r : Set.Icc a b ↦ Real.toNNReal (r.1)⁻¹ := by
+          fun r : Set.Icc a b ↦ Real.toNNReal (r.val)⁻¹ := by
         funext r
         apply NNReal.eq
-        rw [show g r = posToNNRealUnits r.1 (hIcc_pos r) from rfl, inv_posToNNRealUnits,
+        rw [show g r = posToNNRealUnits r.val (hIcc_pos r) from rfl, inv_posToNNRealUnits,
           coe_posToNNRealUnits, Real.coe_toNNReal _ (inv_pos.mpr (hIcc_pos r)).le]
       rw [h]
       exact continuous_real_toNNReal.comp
-        (continuous_subtype_val.inv₀ fun r ↦ (hIcc_pos r).ne')
+        (continuous_subtypeVal.inv₀ fun r ↦ (hIcc_pos r).ne')
     have hg_cont : Continuous g := Units.continuous_iff.mpr ⟨hg_val, hg_inv⟩
     have hrange : Set.range g = S := by
       ext t
@@ -350,17 +350,17 @@ compact norm-one idele class group `C_K¹`. Because `|c(u)| = |u|_K^{c.shift} = 
 restriction takes values in `Circle`. -/
 def quasiCharNormOneRestriction (c : HeckeCharacter K) :
     PontryaginDual (IdeleClassGroup.normOne K) where
-  toFun u := ⟨(c u.1 : ℂ), mem_sphere_zero_iff_norm.mpr <| by
+  toFun u := ⟨(c u.val : ℂ), mem_sphere_zero_iff_norm.mpr <| by
     rw [HeckeCharacter.norm_apply_eq_rpow_shift,
-      IdeleClassGroup.mem_normOne_iff.mp u.2, Units.val_one, NNReal.coe_one, Real.one_rpow]⟩
+      IdeleClassGroup.mem_normOne_iff.mp u.property, Units.val_one, NNReal.coe_one, Real.one_rpow]⟩
   map_one' := Subtype.ext (by simp)
   map_mul' u v := Subtype.ext (by simp; rfl)
   continuous_toFun :=
-    (Units.continuous_val.comp (c.continuous.comp continuous_subtype_val)).subtype_mk _
+    (Units.continuous_val.comp (c.continuous.comp continuous_subtypeVal)).subtype_mk _
 
 @[simp, grind =]
 theorem coe_quasiCharNormOneRestriction (c : HeckeCharacter K) (u : IdeleClassGroup.normOne K) :
-    ((quasiCharNormOneRestriction c u : Circle) : ℂ) = (c u.1 : ℂ) := by rfl
+    ((quasiCharNormOneRestriction c u : Circle) : ℂ) = (c u.val : ℂ) := by rfl
 
 variable (K) in
 /-- The connected component $\Omega(C_K)(\omega)$ of a character $\omega \in \widehat{C_K^1}$,
@@ -382,7 +382,7 @@ def quasiCharOfSection (τ : IdeleNormSection K)
   let ωHom : IdeleClassGroup.normOne K →ₜ* ℂˣ :=
     { toMonoidHom := Circle.toUnits.comp ω.toMonoidHom
       continuous_toFun := Units.isEmbedding_val₀.continuous_iff.mpr <|
-        continuous_subtype_val.comp ω.continuous }
+        continuous_subtypeVal.comp ω.continuous }
   let splitHom : IdeleClassGroup (𝓞 K) K →ₜ* IdeleClassGroup.normOne K × ℝ≥0ˣ :=
     { toMonoidHom := τ.normOneProdEquiv.toMulEquiv.toMonoidHom
       continuous_toFun := τ.normOneProdEquiv.continuous }
@@ -399,10 +399,10 @@ theorem coe_quasiCharOfSection_apply (τ : IdeleNormSection K)
 
 theorem quasiCharOfSection_apply_normOne (τ : IdeleNormSection K)
     (ω : PontryaginDual (IdeleClassGroup.normOne K)) (s : ℂ) (u : IdeleClassGroup.normOne K) :
-    ((quasiCharOfSection τ ω s u.1 : ℂˣ) : ℂ) = ((ω u : Circle) : ℂ) := by
+    ((quasiCharOfSection τ ω s u.val : ℂˣ) : ℂ) = ((ω u : Circle) : ℂ) := by
   rw [coe_quasiCharOfSection_apply]
-  have h1 : ideleClassNorm u.1 = 1 := IdeleClassGroup.mem_normOne_iff.mp u.2
-  have hfst : (τ.normOneProdEquiv u.1).1 = u := by
+  have h1 : ideleClassNorm u.val = 1 := IdeleClassGroup.mem_normOne_iff.mp u.property
+  have hfst : (τ.normOneProdEquiv u.val).1 = u := by
     apply Subtype.ext
     rw [IdeleNormSection.coe_normOneProdEquiv_fst, h1, map_one, inv_one, mul_one]
   rw [hfst, ideleClassNormReal_def, h1, Units.val_one, NNReal.coe_one, Complex.ofReal_one,
@@ -580,7 +580,7 @@ private theorem exists_real_eq_exp_I_mul_of_circle_hom (φ : ℝ → Circle) (h�
     have hopen : IsOpen {x : ℝ | |x / 2 ^ n| < δ / 2} :=
       isOpen_lt (continuous_abs.comp (continuous_id.div_const _)) continuous_const
     have hinner : Continuous fun x : ℝ ↦ (φ (x / 2 ^ n) : ℂ) :=
-      continuous_subtype_val.comp (hφ_cont.comp (continuous_id.div_const _))
+      continuous_subtypeVal.comp (hφ_cont.comp (continuous_id.div_const _))
     have hslit : (φ (x₀ / 2 ^ n) : ℂ) ∈ Complex.slitPlane := by
       rw [Complex.mem_slitPlane_iff_not_le_zero]
       intro hle
@@ -622,7 +622,7 @@ private theorem exists_real_eq_exp_I_mul_of_circle_hom (φ : ℝ → Circle) (h�
       rw [h2, hφ_add, Circle.coe_mul, ih v, pow_succ, pow_mul, pow_two]
   have hu_eq : u = (2 : ℝ) ^ n * (u / 2 ^ n) := by field_simp
   conv_lhs => rw [hu_eq]
-  rw [hpow_φ n (u / 2 ^ n), hsmall, ← Complex.exp_nat_mul]
+  rw [hpow_φ n (u / 2 ^ n), hsmall, ← exp_natCast_mul]
   congr 1
   have hψu : ψ 1 * u = (2 : ℝ) ^ n * Complex.arg (φ (u / 2 ^ n) : ℂ) := by
     rw [← hψ_lin]
@@ -733,7 +733,7 @@ theorem coe_dualQuasiChar_apply (c : HeckeCharacter K) (x : IdeleClassGroup (�
   have hinv : ((c⁻¹ x : ℂˣ) : ℂ) = ((c x : ℂˣ) : ℂ)⁻¹ := by
     change (((c x)⁻¹ : ℂˣ) : ℂ) = ((c x : ℂˣ) : ℂ)⁻¹
     exact Units.val_inv_eq_inv_val (c x)
-  simp [dualQuasiChar, ideleClassNormReal, hinv]
+  simp [dualQuasiChar, ideleClassNormReal]
 
 @[simp, grind =]
 theorem dualQuasiChar_dualQuasiChar (c : HeckeCharacter K) :

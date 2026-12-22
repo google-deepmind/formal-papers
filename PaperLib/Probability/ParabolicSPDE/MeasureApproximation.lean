@@ -58,10 +58,10 @@ private lemma monotoneClass_finset_sum {ι : Type*} {P : (E → ℝ) → Prop}
       Finset.measurable_sum t fun i hi ↦ hmeas i (Finset.mem_insert_of_mem hi)
     have hB_t : ∃ C, ∀ x, |∑ i ∈ t, F i x| ≤ C := by
       choose C hC using fun i (hi : i ∈ t) ↦ hbdd i (Finset.mem_insert_of_mem hi)
-      refine ⟨∑ i ∈ t.attach, C i.1 i.2, fun x ↦ ?_⟩
+      refine ⟨∑ i ∈ t.attach, C i.val i.property, fun x ↦ ?_⟩
       calc |∑ i ∈ t, F i x| ≤ ∑ i ∈ t, |F i x| := Finset.abs_sum_le_sum_abs _ _
-        _ = ∑ i ∈ t.attach, |F i.1 x| := (Finset.sum_attach t (fun i ↦ |F i x|)).symm
-        _ ≤ ∑ i ∈ t.attach, C i.1 i.2 := Finset.sum_le_sum fun i _ ↦ hC i.1 i.2 x
+        _ = ∑ i ∈ t.attach, |F i.val x| := (Finset.sum_attach t (fun i ↦ |F i x|)).symm
+        _ ≤ ∑ i ∈ t.attach, C i.val i.property := Finset.sum_le_sum fun i _ ↦ hC i.val i.property x
     have hP_t : P (fun x ↦ ∑ i ∈ t, F i x) :=
       ih (fun i hi ↦ hmeas i (Finset.mem_insert_of_mem hi))
         (fun i hi ↦ hbdd i (Finset.mem_insert_of_mem hi))
@@ -81,7 +81,7 @@ private lemma monotoneClass_indicator_isOpen [BorelSpace E] {P : (E → ℝ) →
   · subst hUuniv
     simpa using hcont (fun _ ↦ 1) continuous_const ⟨1, fun _ ↦ by simp⟩
   have hne : Uᶜ.Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]
+    rw [← Set.ne_empty_iff_nonempty]
     intro hemp
     exact hUuniv (Set.compl_empty_iff.mp hemp)
   let fn : ℕ → E → ℝ := fun n x ↦ min (1 : ℝ) ((n : ℝ) * Metric.infDist x Uᶜ)

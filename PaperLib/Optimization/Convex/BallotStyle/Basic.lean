@@ -50,6 +50,12 @@ models.
 - `Optimization.BallotStyle.exists_nondegenerate`: concrete non-degenerate ballot-style witness
   with both competitive and noncompetitive contests, a valid ballot deck, and a detectable swap
   machine.
+
+## References
+
+* Braden L. Crimmins, J. Alex Halderman, Bradley Sturt, *Improving the Security of United States
+  Elections with Robust Optimization*, arXiv:2308.02306 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

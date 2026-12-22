@@ -127,6 +127,9 @@ All four core ring classes are `Prop`-valued, so plain `public section` suffices
   DOI `10.4153/cmb-1974-055-1`.
 - Y. Zhou, *Generalizations of perfect, semiperfect, and semiregular rings*, *Algebra Colloq.*
   **7** (2000), no. 3, 305–318, DOI `10.1007/s10011-000-0305-9`.
+* Peter Danchev, Arash Javan, Omid Hasanzadeh, Mina Doostalizadeh, Ahmad Moussavi, *Rings such
+  that, for each unit $u$, $u^n-1$ belongs to the $\Delta(R)$*, arXiv:2411.09416 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -195,7 +198,7 @@ attribute [instance] IsSemiRegular.isVonNeumannRegular_quotient
     IsSemiRegular R ↔ IsVonNeumannRegular (R ⧸ jacobson R) ∧
       ∀ e : R ⧸ jacobson R, IsIdempotentElem e →
         ∃ f : R, IsIdempotentElem f ∧ Ideal.Quotient.mk (jacobson R) f = e :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
+  ⟨fun h ↦ ⟨h.isVonNeumannRegular_quotient, h.exists_isIdempotentElem_eq⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
 end Defs
 
 /-! ### 2. Strongly Regular Rings: Forsythe–McCoy and Arens–Kaplansky Theory -/
@@ -466,21 +469,21 @@ instance instIsUnitRegularModuleEnd {K V : Type*} [DivisionRing K] [AddCommGroup
     have hinj : Function.Injective (f.domRestrict C₁) := by
       rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
       intro c hc
-      have hmem : (c : V) ∈ LinearMap.ker f ⊓ C₁ := ⟨hc, c.2⟩
+      have hmem : (c : V) ∈ LinearMap.ker f ⊓ C₁ := ⟨hc, c.property⟩
       rw [hC₁.disjoint.eq_bot, Submodule.mem_bot] at hmem
       exact Subtype.ext hmem
     have hsurj : Function.Surjective (LinearMap.codRestrict (LinearMap.range f) (f.domRestrict C₁)
-        fun c ↦ ⟨c.1, rfl⟩) := by
+        fun c ↦ ⟨c.val, rfl⟩) := by
       rintro ⟨_, v, rfl⟩
       let p := (Submodule.prodEquivOfIsCompl C₁ (LinearMap.ker f) hC₁.symm).symm v
       have hp : (p.1 : V) + (p.2 : V) = v :=
         (Submodule.prodEquivOfIsCompl C₁ (LinearMap.ker f) hC₁.symm).apply_symm_apply v
       refine ⟨p.1, Subtype.ext ?_⟩
       change f p.1 = f v
-      rw [← hp, map_add, p.2.2, add_zero]
+      rw [← hp, map_add, p.2.property, add_zero]
     let φ₁ : C₁ ≃ₗ[K] LinearMap.range f :=
       LinearEquiv.ofBijective
-        (LinearMap.codRestrict (LinearMap.range f) (f.domRestrict C₁) fun c ↦ ⟨c.1, rfl⟩)
+        (LinearMap.codRestrict (LinearMap.range f) (f.domRestrict C₁) fun c ↦ ⟨c.val, rfl⟩)
         ⟨fun a b hab ↦ hinj (congrArg Subtype.val hab), hsurj⟩
     have hfin : Module.finrank K C₂ = Module.finrank K (LinearMap.ker f) :=
       Nat.add_left_cancel
@@ -496,7 +499,7 @@ instance instIsUnitRegularModuleEnd {K V : Type*} [DivisionRing K] [AddCommGroup
     let p := (Submodule.prodEquivOfIsCompl C₁ (LinearMap.ker f) hC₁.symm).symm v
     have hp : (p.1 : V) + (p.2 : V) = v :=
       (Submodule.prodEquivOfIsCompl C₁ (LinearMap.ker f) hC₁.symm).apply_symm_apply v
-    have hfv : f v = f p.1 := by rw [← hp, map_add, p.2.2, add_zero]
+    have hfv : f v = f p.1 := by rw [← hp, map_add, p.2.property, add_zero]
     have hg_c : g (f p.1) = (p.1 : V) := by
       have h_im : (f p.1 : V) = (φ₁ p.1 : V) := rfl
       rw [h_im]; simp [g]
@@ -791,15 +794,15 @@ instance instIsUnitRegularPi {ι : Type*} {A : ι → Type*} [∀ i, Ring (A i)]
 end MulOppAndProdAndPiInstances
 
 private lemma corner_val_pow_of_pos {R : Type*} [Ring R] {e : R} (he : IsIdempotentElem e)
-    (c : he.Corner) : ∀ {n : ℕ}, 1 ≤ n → (c ^ n).1 = c.1 ^ n
+    (c : he.Corner) : ∀ {n : ℕ}, 1 ≤ n → (c ^ n).val = c.val ^ n
   | 0, hn => absurd hn (by decide)
   | 1, _ => by rw [pow_one, pow_one]
   | k + 2, _ => by
     have hk := corner_val_pow_of_pos he c (Nat.le_add_left 1 k)
     calc
-      (c ^ (k + 2)).1 = (c ^ (k + 1) * c).1 := by rw [pow_succ]
-      _ = (c ^ (k + 1)).1 * c.1 := rfl
-      _ = c.1 ^ (k + 2) := by rw [hk, ← pow_succ]
+      (c ^ (k + 2)).val = (c ^ (k + 1) * c).val := by rw [pow_succ]
+      _ = (c ^ (k + 1)).val * c.val := rfl
+      _ = c.val ^ (k + 2) := by rw [hk, ← pow_succ]
 
 end Ring
 
@@ -967,43 +970,43 @@ regular. -/
 instance isVonNeumannRegular_corner [Ring.IsVonNeumannRegular R] {e : R}
     (he : IsIdempotentElem e) : Ring.IsVonNeumannRegular he.Corner where
   exists_mul_self c := by
-    obtain ⟨x, hx⟩ := Ring.IsVonNeumannRegular.exists_mul_self c.1
+    obtain ⟨x, hx⟩ := Ring.IsVonNeumannRegular.exists_mul_self c.val
     refine ⟨he.compress x, Subtype.ext ?_⟩
     simp only [IsIdempotentElem.Corner.val_mul, IsIdempotentElem.val_compress]
     calc
-      c.1 * (e * x * e) * c.1 = (c.1 * e) * x * (e * c.1) := by simp only [mul_assoc]
-      _ = c.1 := by rw [he.corner_val_mul, he.mul_corner_val, hx]
+      c.val * (e * x * e) * c.val = (c.val * e) * x * (e * c.val) := by simp only [mul_assoc]
+      _ = c.val := by rw [he.corner_val_mul, he.mul_corner_val, hx]
 
 /-- Every idempotent corner `he.Corner` (`e R e`) of a strongly regular ring `R` is strongly
 regular. -/
 instance isStronglyRegular_corner [Ring.IsStronglyRegular R] {e : R}
     (he : IsIdempotentElem e) : Ring.IsStronglyRegular he.Corner where
   exists_sq_mul c := by
-    obtain ⟨x, hx⟩ := Ring.IsStronglyRegular.exists_sq_mul c.1
+    obtain ⟨x, hx⟩ := Ring.IsStronglyRegular.exists_sq_mul c.val
     refine ⟨he.compress x, Subtype.ext ?_⟩
     simp only [sq, IsIdempotentElem.Corner.val_mul, IsIdempotentElem.val_compress]
     calc
-      c.1 = c.1 * e := (he.corner_val_mul c).symm
-      _ = (c.1 ^ 2 * x) * e := by rw [← hx]
-      _ = c.1 * (c.1 * (x * e)) := by rw [sq]; simp only [mul_assoc]
-      _ = c.1 * ((c.1 * e) * (x * e)) := by rw [he.corner_val_mul]
-      _ = c.1 * c.1 * (e * x * e) := by simp only [mul_assoc]
+      c.val = c.val * e := (he.corner_val_mul c).symm
+      _ = (c.val ^ 2 * x) * e := by rw [← hx]
+      _ = c.val * (c.val * (x * e)) := by rw [sq]; simp only [mul_assoc]
+      _ = c.val * ((c.val * e) * (x * e)) := by rw [he.corner_val_mul]
+      _ = c.val * c.val * (e * x * e) := by simp only [mul_assoc]
 
 /-- Every idempotent corner `he.Corner` (`e R e`) of a $\pi$-regular ring `R` is $\pi$-regular. -/
 instance isPiRegular_corner [Ring.IsPiRegular R] {e : R}
     (he : IsIdempotentElem e) : Ring.IsPiRegular he.Corner where
   exists_pow_mul_self c := by
-    obtain ⟨n, hn, x, hx⟩ := Ring.IsPiRegular.exists_pow_mul_self c.1
+    obtain ⟨n, hn, x, hx⟩ := Ring.IsPiRegular.exists_pow_mul_self c.val
     refine ⟨n, hn, he.compress x, Subtype.ext ?_⟩
     simp only [IsIdempotentElem.Corner.val_mul, IsIdempotentElem.val_compress,
       Ring.corner_val_pow_of_pos he c hn]
-    have hc_pow : (c ^ n).1 = c.1 ^ n := Ring.corner_val_pow_of_pos he c hn
-    have hright : c.1 ^ n * e = c.1 ^ n := by rw [← hc_pow, he.corner_val_mul]
-    have hleft : e * c.1 ^ n = c.1 ^ n := by rw [← hc_pow, he.mul_corner_val]
+    have hc_pow : (c ^ n).val = c.val ^ n := Ring.corner_val_pow_of_pos he c hn
+    have hright : c.val ^ n * e = c.val ^ n := by rw [← hc_pow, he.corner_val_mul]
+    have hleft : e * c.val ^ n = c.val ^ n := by rw [← hc_pow, he.mul_corner_val]
     calc
-      c.1 ^ n * (e * x * e) * c.1 ^ n = (c.1 ^ n * e) * x * (e * c.1 ^ n) := by
+      c.val ^ n * (e * x * e) * c.val ^ n = (c.val ^ n * e) * x * (e * c.val ^ n) := by
         simp only [mul_assoc]
-      _ = c.1 ^ n := by rw [hright, hleft, hx]
+      _ = c.val ^ n := by rw [hright, hleft, hx]
 
 end IsIdempotentElem
 

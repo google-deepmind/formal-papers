@@ -83,6 +83,9 @@ This module develops the arithmetic and algebraic foundations of classical **bal
   of balancing numbers*, World Acad. Sci. Eng. Technol. 6 (2012), 164–166.
 * G. Everest, A. van der Poorten, I. Shparlinski, and T. Ward, *Recurrence Sequences*,
   Mathematical Surveys and Monographs 104, AMS, 2003, DOI: `10.1090/surv/104`.
+* Bijan Kumar Patel, Prashant Tiwari, *Diophantine Equation with Balancing-like Sequences
+  Associated to the Pillai-Tijdeman-type Problem*, arXiv:2105.15127 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

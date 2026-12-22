@@ -381,9 +381,9 @@ private lemma lineDerivOp_sq_comm_smulLeft {a : CoordinateSpace d → ℂ} (ha :
         SchwartzMap.smulLeftCLM ℂ
           (fun x ↦ fderiv ℝ (fun y ↦ fderiv ℝ a y v) x v) u := by
   have ha1 : (fun x ↦ fderiv ℝ a x v).HasTemperateGrowth := ha.fderiv_apply v
-  rw [SchwartzMap.lineDerivOp_smulLeftCLM ha u v, LineDeriv.lineDerivOp_add,
-    SchwartzMap.lineDerivOp_smulLeftCLM ha1 u v,
-    SchwartzMap.lineDerivOp_smulLeftCLM ha (∂_{v} u) v]
+  rw [SchwartzMap.lineDerivOp_smulLeftCLM u ha v, LineDeriv.lineDerivOp_add,
+    SchwartzMap.lineDerivOp_smulLeftCLM u ha1 v,
+    SchwartzMap.lineDerivOp_smulLeftCLM (∂_{v} u) ha v]
   rw [two_smul]
   abel
 
@@ -432,7 +432,7 @@ private lemma commP_eq_div {a : CoordinateSpace d → ℂ} (ha : a.HasTemperateG
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   have ha1 : (fun x ↦ fderiv ℝ a x (single j (1 : ℝ))).HasTemperateGrowth :=
     ha.fderiv_apply (single j (1 : ℝ))
-  rw [SchwartzMap.lineDerivOp_smulLeftCLM ha1 u (single j (1 : ℝ)), smul_add, two_smul, two_smul]
+  rw [SchwartzMap.lineDerivOp_smulLeftCLM u ha1 (single j (1 : ℝ)), smul_add, two_smul, two_smul]
   abel
 
 private lemma inner_toLp_eq_integral_fourier (f g : 𝓢(CoordinateSpace d, ℂ)) :
@@ -447,7 +447,8 @@ private lemma inner_toLp_eq_integral_fourier (f g : 𝓢(CoordinateSpace d, ℂ)
     SchwartzMap.toLp_fourier_eq g
   rw [← hiso, hf, hg, L2.inner_def]
   refine integral_congr_ae ?_
-  filter_upwards [(𝓕 f).coeFn_toLp 2 volume, (𝓕 g).coeFn_toLp 2 volume] with ξ hf' hg'
+  filter_upwards [(𝓕 f).coeFn_toLp (p := 2) (by norm_num) volume,
+    (𝓕 g).coeFn_toLp (p := 2) (by norm_num) volume] with ξ hf' hg'
   rw [hf', hg', RCLike.inner_apply, mul_comm, starRingEnd_apply]
 
 private lemma inner_rsmul_right (r : ℝ)
@@ -464,7 +465,8 @@ private lemma norm_toLp_sq_eq_integral_fourier (f : 𝓢(CoordinateSpace d, ℂ)
     change (((‖f.toLp 2 volume‖ : ℝ) : ℂ) ^ 2).re = ‖f.toLp 2 volume‖ ^ 2
     rw [← Complex.ofReal_pow, Complex.ofReal_re]
   have hint_norm : Integrable (fun ξ : CoordinateSpace d ↦ ‖𝓕 f ξ‖ ^ 2) volume :=
-    (((𝓕 f).memLp 2 volume).norm.integrable_mul ((𝓕 f).memLp 2 volume).norm).congr
+    (((𝓕 f).memLp 2 (by norm_num) volume).norm.integrable_mul
+      ((𝓕 f).memLp 2 (by norm_num) volume).norm).congr
       (.of_forall fun ξ ↦ (sq _).symm)
   have hint : (∫ ξ : CoordinateSpace d, star (𝓕 f ξ) * 𝓕 f ξ) =
       ((∫ ξ : CoordinateSpace d, ‖𝓕 f ξ‖ ^ 2 : ℝ) : ℂ) := by
@@ -540,8 +542,8 @@ private lemma inner_besselOp_two_mul_gamma_eq_integral {γ : ℝ} (hγ0 : 0 < γ
         Real.norm_of_nonneg (by positivity)]
       ring
     rw [hnorm_eq]
-    exact (((𝓕 (besselOp (2 * γ) v₁)).memLp 2 volume).norm.integrable_mul
-      ((𝓕 v₂).memLp 2 volume).norm).const_mul _
+    exact (((𝓕 (besselOp (2 * γ) v₁)).memLp 2 (by norm_num) volume).norm.integrable_mul
+      ((𝓕 v₂).memLp 2 (by norm_num) volume).norm).const_mul _
   have hK_prod : Integrable (Function.uncurry K)
       ((volume : Measure (CoordinateSpace d)).prod (volume.restrict (Ioi (0 : ℝ)))) :=
     (integrable_prod_iff hK_aestr).mpr ⟨.of_forall hK_int_t, hK_norm_int⟩
@@ -599,9 +601,10 @@ private lemma inner_besselOp_comm_frac_eq_integral {σ γ : ℝ} (hγ0 : 0 < γ)
         ⟪(SchwartzMap.smulLeftCLM ℂ (fun x ↦ star (a x)) f).toLp 2, g.toLp 2⟫_ℂ := fun f g ↦ by
     rw [L2.inner_def, L2.inner_def]
     refine integral_congr_ae ?_
-    filter_upwards [f.coeFn_toLp 2 volume, (SchwartzMap.smulLeftCLM ℂ a g).coeFn_toLp 2 volume,
-      (SchwartzMap.smulLeftCLM ℂ (fun x ↦ star (a x)) f).coeFn_toLp 2 volume,
-      g.coeFn_toLp 2 volume] with x hf hag hsf hg
+    filter_upwards [f.coeFn_toLp (p := 2) (by norm_num) volume,
+      (SchwartzMap.smulLeftCLM ℂ a g).coeFn_toLp (p := 2) (by norm_num) volume,
+      (SchwartzMap.smulLeftCLM ℂ (fun x ↦ star (a x)) f).coeFn_toLp (p := 2) (by norm_num) volume,
+      g.coeFn_toLp (p := 2) (by norm_num) volume] with x hf hag hsf hg
     rw [hf, hag, hsf, hg, SchwartzMap.smulLeftCLM_apply_apply ha,
       SchwartzMap.smulLeftCLM_apply_apply hstar_a, RCLike.inner_apply, RCLike.inner_apply]
     simp only [smul_eq_mul, map_mul, starRingEnd_apply, star_star]
@@ -667,7 +670,7 @@ private lemma integral_norm_besselOp_one_resOp_sq (w : 𝓢(CoordinateSpace d, �
         integral_Ioi_inv_add_sq (by positivity), ← mul_assoc,
         inv_mul_cancel₀ (by positivity : (1 + ‖ξ‖ ^ 2) ≠ 0), one_mul]
     rw [heq]
-    exact ((𝓕 w).memLp 2 volume).integrable_norm_pow two_ne_zero
+    exact ((𝓕 w).memLp 2 (by norm_num) volume).integrable_norm_pow two_ne_zero
   have hK_prod : Integrable (Function.uncurry K)
       ((volume : Measure (CoordinateSpace d)).prod (volume.restrict (Ioi (0 : ℝ)))) :=
     (integrable_prod_iff hK_aestr).mpr ⟨.of_forall hK_int_t, hK_norm_int⟩
@@ -743,7 +746,7 @@ private lemma integral_rpow_norm_besselOp_resOp_sq {σ γ : ℝ} (hγ0 : 0 < γ)
           (2 * γ - 1) + σ by push_cast; ring, Real.rpow_add hpos]
       ring
     rw [heq]
-    exact (((𝓕 (besselOp (σ + 2 * γ - 1) u)).memLp 2 volume).integrable_norm_pow
+    exact (((𝓕 (besselOp (σ + 2 * γ - 1) u)).memLp 2 (by norm_num) volume).integrable_norm_pow
       two_ne_zero).const_mul _
   have hK_prod : Integrable (Function.uncurry K)
       ((volume : Measure (CoordinateSpace d)).prod (volume.restrict (Ioi (0 : ℝ)))) :=
@@ -794,9 +797,11 @@ private lemma norm_toLp_lineDerivOp_le_besselOp_one (j : Fin d) (f : 𝓢(Coordi
       (2 * π * ‖(besselOp 1 f).toLp 2‖) ^ 2 := by
     rw [mul_pow, norm_toLp_sq_eq_integral_fourier, norm_toLp_sq_eq_integral_fourier,
       ← integral_const_mul]
-    refine integral_mono (((𝓕 (∂_{single j (1 : ℝ)} f)).memLp 2 volume).integrable_norm_pow
-        two_ne_zero)
-      ((((𝓕 (besselOp 1 f)).memLp 2 volume).integrable_norm_pow two_ne_zero).const_mul _)
+    refine integral_mono
+        (((𝓕 (∂_{single j (1 : ℝ)} f)).memLp 2 (by norm_num) volume).integrable_norm_pow
+          two_ne_zero)
+      ((((𝓕 (besselOp 1 f)).memLp 2 (by norm_num) volume).integrable_norm_pow
+        two_ne_zero).const_mul _)
       fun ξ ↦ ?_
     rw [SchwartzMap.fourier_lineDerivOp_apply, fourier_besselOp_apply, smul_eq_mul, norm_mul,
       norm_mul, norm_mul, mul_pow, mul_pow, mul_pow, mul_pow, norm_mul, mul_pow]
@@ -828,8 +833,9 @@ private lemma norm_toLp_le_besselOp_one (f : 𝓢(CoordinateSpace d, ℂ)) :
     ‖f.toLp 2‖ ≤ ‖(besselOp 1 f).toLp 2‖ := by
   have hsq : ‖f.toLp 2‖ ^ 2 ≤ ‖(besselOp 1 f).toLp 2‖ ^ 2 := by
     rw [norm_toLp_sq_eq_integral_fourier, norm_toLp_sq_eq_integral_fourier]
-    refine integral_mono (((𝓕 f).memLp 2 volume).integrable_norm_pow two_ne_zero)
-      (((𝓕 (besselOp 1 f)).memLp 2 volume).integrable_norm_pow two_ne_zero) fun ξ ↦ ?_
+    refine integral_mono (((𝓕 f).memLp 2 (by norm_num) volume).integrable_norm_pow two_ne_zero)
+      (((𝓕 (besselOp 1 f)).memLp 2 (by norm_num) volume).integrable_norm_pow two_ne_zero)
+      fun ξ ↦ ?_
     rw [fourier_besselOp_apply, norm_mul, mul_pow]
     have hpos : (0 : ℝ) < 1 + ‖ξ‖ ^ 2 := by positivity
     have hbs : ‖besselSym 1 ξ‖ ^ 2 = 1 + ‖ξ‖ ^ 2 := by

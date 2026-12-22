@@ -47,6 +47,11 @@ first-passage decompositions by induction on `k` yields the exact combinatorial 
   `ProbabilityTheory.measureReal_originReturnCount_one_ne`: product Bernoulli distribution of
   origin returns and visits at `(p : ℝ) = 1 / 2`, odd-horizon measure invariance, concrete `n = 4`
   probabilities `(3 / 8, 3 / 8, 1 / 4)`, and odd-horizon sharpness at `n = 1, k = 0`.
+
+## References
+
+* Siddhartha Banerjee, Alankrita Bhatt, Christina Lee Yu, *The SMART approach to
+  instance-optimal online learning*, arXiv:2402.17720 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -125,21 +130,21 @@ theorem originVisitCount_not {n : ℕ} (ε : Fin n → Bool) :
 number of upward (`true`) steps strictly before `j` minus `j`. -/
 theorem binaryWalkPos_zero_eq_two_mul_card_sub {n j : ℕ} (ε : Fin n → Bool) (hj : j ≤ n) :
     binaryWalkPos 0 ε j =
-      2 * ((Finset.univ.filter (fun i : Fin n ↦ i.1 < j ∧ ε i = true)).card : ℤ) - j := by
+      2 * ((Finset.univ.filter (fun i : Fin n ↦ i.val < j ∧ ε i = true)).card : ℤ) - j := by
   rw [binaryWalkPos_def, zero_add]
-  set S : Finset (Fin n) := {i : Fin n | i.1 < j}
+  set S : Finset (Fin n) := {i : Fin n | i.val < j}
   rw [← sum_filter_add_sum_filter_not S (fun i : Fin n ↦ ε i = true)]
   have hS_card : S.card = j := by
     rw [← card_range j]
-    refine card_bij (fun i hi ↦ i.1) (fun i hi ↦ mem_range.mpr (mem_filter.mp hi).2)
+    refine card_bij (fun i hi ↦ i.val) (fun i hi ↦ mem_range.mpr (mem_filter.mp hi).2)
       (fun _ _ _ _ h ↦ Fin.ext h) fun r hr ↦ ?_
     exact ⟨⟨r, lt_of_lt_of_le (mem_range.mp hr) hj⟩,
       mem_filter.mpr ⟨mem_univ _, mem_range.mp hr⟩, rfl⟩
   have ht_eq : S.filter (fun i : Fin n ↦ ε i = true) =
-      Finset.univ.filter (fun i : Fin n ↦ i.1 < j ∧ ε i = true) := by
+      Finset.univ.filter (fun i : Fin n ↦ i.val < j ∧ ε i = true) := by
     ext i; simp [S]
   have ht : ∑ i ∈ S with ε i = true, binaryStep (ε i) =
-      ((Finset.univ.filter (fun i : Fin n ↦ i.1 < j ∧ ε i = true)).card : ℤ) := by
+      ((Finset.univ.filter (fun i : Fin n ↦ i.val < j ∧ ε i = true)).card : ℤ) := by
     rw [sum_congr rfl fun i hi ↦ by rw [(mem_filter.mp hi).2, binaryStep_true], sum_const, ht_eq]
     simp
   have hf : ∑ i ∈ S with ε i ≠ true, binaryStep (ε i) =
@@ -147,7 +152,7 @@ theorem binaryWalkPos_zero_eq_two_mul_card_sub {n j : ℕ} (ε : Fin n → Bool)
     rw [sum_congr rfl fun i hi ↦ by
       rw [Bool.eq_false_iff.mpr (mem_filter.mp hi).2, binaryStep_false], sum_const]
     simp
-  have hc : (Finset.univ.filter (fun i : Fin n ↦ i.1 < j ∧ ε i = true)).card +
+  have hc : (Finset.univ.filter (fun i : Fin n ↦ i.val < j ∧ ε i = true)).card +
       (S.filter (fun i : Fin n ↦ ε i ≠ true)).card = j := by
     rw [← ht_eq, card_filter_add_card_filter_not, hS_card]
   rw [ht, hf]
@@ -158,7 +163,7 @@ even. -/
 theorem binaryWalkPos_zero_mod_two {n j : ℕ} {ε : Fin n → Bool} (hj : j ≤ n)
     (h0 : binaryWalkPos 0 ε j = 0) : Even j := by
   rw [binaryWalkPos_zero_eq_two_mul_card_sub ε hj] at h0
-  refine ⟨(Finset.univ.filter (fun i : Fin n ↦ i.1 < j ∧ ε i = true)).card, ?_⟩
+  refine ⟨(Finset.univ.filter (fun i : Fin n ↦ i.val < j ∧ ε i = true)).card, ?_⟩
   omega
 
 /-- A trajectory of length `n` can return to the origin at most `n / 2` positive times. -/
@@ -195,8 +200,8 @@ private lemma binaryWalkPos_castSucc_prefix {n : ℕ} (x : ℤ) (ε : Fin (n + 1
   · intro i hi
     exact mem_filter.mpr ⟨mem_univ _, by simpa using (mem_filter.mp hi).2⟩
   · intro i hi
-    have hij : i.1 < j := (mem_filter.mp hi).2
-    exact ⟨⟨i.1, lt_of_lt_of_le hij hj⟩, mem_filter.mpr ⟨mem_univ _, hij⟩, Fin.ext rfl⟩
+    have hij : i.val < j := (mem_filter.mp hi).2
+    exact ⟨⟨i.val, lt_of_lt_of_le hij hj⟩, mem_filter.mpr ⟨mem_univ _, hij⟩, Fin.ext rfl⟩
 
 /-- Because odd time `2 * m + 1` cannot be an origin visit, `originReturnCount` on
 `Fin (2 * m + 1) → Bool` depends only on the first `2 * m` steps. -/
@@ -226,7 +231,7 @@ times `j ∈ {1, …, n}` where twice the prefix upward-step count equals `j`. -
 theorem originReturnCount_eq_card_equal_prefix {n : ℕ} (ε : Fin n → Bool) :
     originReturnCount ε =
       ((Finset.Icc 1 n).filter fun j ↦
-        2 * (Finset.univ.filter (fun i : Fin n ↦ i.1 < j ∧ ε i = true)).card = j).card := by
+        2 * (Finset.univ.filter (fun i : Fin n ↦ i.val < j ∧ ε i = true)).card = j).card := by
   rw [originReturnCount_def]
   congr 1
   refine filter_congr fun j hj ↦ ?_
@@ -238,7 +243,7 @@ the prefix lengths `j` with equal numbers of `true` and `false` steps (`2 * #{tr
 theorem originVisitCount_eq_card_equal_prefix {n : ℕ} (ε : Fin n → Bool) :
     originVisitCount ε =
       ((Finset.range (n + 1)).filter fun j ↦
-        2 * (Finset.univ.filter (fun i : Fin n ↦ i.1 < j ∧ ε i = true)).card = j).card := by
+        2 * (Finset.univ.filter (fun i : Fin n ↦ i.val < j ∧ ε i = true)).card = j).card := by
   rw [originVisitCount_def]
   congr 1
   refine filter_congr fun j hj ↦ ?_
@@ -274,8 +279,8 @@ private lemma binaryWalkPos_cons {m : ℕ} (x : ℤ) (b : Bool) (η : Fin m → 
       binaryWalkPos (x + binaryStep b) η k := by
   simp only [binaryWalkPos_def, add_assoc]
   congr 1
-  have hsplit : ({j : Fin (m + 1) | j.1 < k + 1} : Finset (Fin (m + 1))) =
-      insert 0 (({i : Fin m | i.1 < k} : Finset (Fin m)).map
+  have hsplit : ({j : Fin (m + 1) | j.val < k + 1} : Finset (Fin (m + 1))) =
+      insert 0 (({i : Fin m | i.val < k} : Finset (Fin m)).map
         ⟨Fin.succ, Fin.succ_injective m⟩) := by
     ext j; refine Fin.cases (by simp) (fun _ ↦ by simp) j
   rw [hsplit, sum_insert (by simp), Fin.cons_zero, sum_map]
@@ -375,8 +380,8 @@ theorem card_originReturnCount_zero (m : ℕ) :
         rcases mem_filter.mp hη with ⟨hU, hhit⟩
         push Not at hhit
         have h2 : 2 ≤ binaryWalkPos 1 η N := (mem_filter.mp hU).2
-        have hτ : hittingAfter (fun k (ζ : Fin N → Bool) ↦ binaryWalkPos 1 ζ k) {0} 0 η ≤
-            (N : WithTop ℕ) := hittingAfter_binaryWalkPos_le_nat_iff.mpr hhit
+        have hτ : Function.hittingAfter (binaryWalkPos 1 η) {0} 0 ≤ (N : WithTop ℕ) :=
+          hittingAfter_binaryWalkPos_le_nat_iff.mpr hhit
         have hrefl := binaryWalkPos_reflectBinarySteps_of_ge hτ
         have hnot := binaryWalkPos_one_not (reflectBinarySteps 1 0 η) N
         have hge4 : 4 ≤ binaryWalkPos 1 (fun i ↦ !(reflectBinarySteps 1 0 η i)) N := by linarith
@@ -390,15 +395,13 @@ theorem card_originReturnCount_zero (m : ℕ) :
         set ζ : Fin N → Bool := fun i ↦ !ξ i
         have hζ_end : binaryWalkPos 1 ζ N ≤ -2 := by
           have hnot := binaryWalkPos_one_not ξ N; linarith
-        have hτ_ζ : hittingAfter (fun k (w : Fin N → Bool) ↦ binaryWalkPos 1 w k) {0} 0 ζ ≤
-            (N : WithTop ℕ) :=
+        have hτ_ζ : Function.hittingAfter (binaryWalkPos 1 ζ) {0} 0 ≤ (N : WithTop ℕ) :=
           hittingAfter_binaryWalkPos_le_nat_iff.mpr (exists_hit_zero_of_end_nonpos (by linarith))
         set η := reflectBinarySteps 1 0 ζ
         refine ⟨η, ?_, ?_⟩
         · have hη_end : 2 ≤ binaryWalkPos 1 η N := by
             have hrefl := binaryWalkPos_reflectBinarySteps_of_ge hτ_ζ; linarith
-          have hτ_η : hittingAfter (fun k (w : Fin N → Bool) ↦ binaryWalkPos 1 w k) {0} 0 η ≤
-              (N : WithTop ℕ) := by
+          have hτ_η : Function.hittingAfter (binaryWalkPos 1 η) {0} 0 ≤ (N : WithTop ℕ) := by
             rwa [hittingAfter_reflectBinarySteps]
           obtain ⟨t, htN, ht0⟩ := hittingAfter_binaryWalkPos_le_nat_iff.mp hτ_η
           exact mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _, hη_end⟩,
@@ -433,17 +436,17 @@ theorem card_originReturnCount_zero (m : ℕ) :
     omega
 
 private def appendWord {a b : ℕ} (u : Fin a → Bool) (v : Fin b → Bool) : Fin (a + b) → Bool :=
-  fun i ↦ if h : i.1 < a then u ⟨i.1, h⟩ else v ⟨i.1 - a, by omega⟩
+  fun i ↦ if h : i.val < a then u ⟨i.val, h⟩ else v ⟨i.val - a, by omega⟩
 
 private def prefixWord {a b : ℕ} (w : Fin (a + b) → Bool) : Fin a → Bool :=
-  fun i ↦ w ⟨i.1, by omega⟩
+  fun i ↦ w ⟨i.val, by omega⟩
 
 private def suffixWord {a b : ℕ} (w : Fin (a + b) → Bool) : Fin b → Bool :=
-  fun i ↦ w ⟨a + i.1, by omega⟩
+  fun i ↦ w ⟨a + i.val, by omega⟩
 
 private lemma prefixWord_appendWord {a b : ℕ} (u : Fin a → Bool) (v : Fin b → Bool) :
     prefixWord (appendWord u v) = u := by
-  ext i; simp [prefixWord, appendWord, i.2]
+  ext i; simp [prefixWord, appendWord, i.isLt]
 
 private lemma suffixWord_appendWord {a b : ℕ} (u : Fin a → Bool) (v : Fin b → Bool) :
     suffixWord (appendWord u v) = v := by
@@ -468,12 +471,12 @@ private lemma binaryWalkPos_appendWord_of_le {a b : ℕ} (x : ℤ) (u : Fin a �
     binaryWalkPos x (appendWord u v) j = binaryWalkPos x u j := by
   simp only [binaryWalkPos_def]
   congr 1
-  refine sum_bij (fun i hi ↦ ⟨i.1, lt_of_lt_of_le (mem_filter.mp hi).2 hj⟩)
+  refine sum_bij (fun i hi ↦ ⟨i.val, lt_of_lt_of_le (mem_filter.mp hi).2 hj⟩)
     (fun i hi ↦ mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hi).2⟩)
     (fun i₁ _ i₂ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-    (fun i hi ↦ ⟨⟨i.1, by omega⟩, mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hi).2⟩, rfl⟩) ?_
+    (fun i hi ↦ ⟨⟨i.val, by omega⟩, mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hi).2⟩, rfl⟩) ?_
   intro i hi
-  have hlt : i.1 < a := lt_of_lt_of_le (mem_filter.mp hi).2 hj
+  have hlt : i.val < a := lt_of_lt_of_le (mem_filter.mp hi).2 hj
   simp [appendWord, hlt]
 
 private lemma binaryWalkPos_appendWord_add {a b : ℕ} (x : ℤ) (u : Fin a → Bool)
@@ -481,20 +484,20 @@ private lemma binaryWalkPos_appendWord_add {a b : ℕ} (x : ℤ) (u : Fin a → 
     binaryWalkPos x (appendWord u v) (a + t) = binaryWalkPos (binaryWalkPos x u a) v t := by
   simp only [binaryWalkPos_def, add_assoc]
   congr 1
-  set S : Finset (Fin (a + b)) := {i : Fin (a + b) | i.1 < a + t}
-  rw [← sum_filter_add_sum_filter_not S (fun i ↦ i.1 < a)]
-  have hleft : ∑ i ∈ S with i.1 < a, binaryStep (appendWord u v i) =
-      ∑ i : Fin a with i.1 < a, binaryStep (u i) := by
-    refine sum_bij (fun i hi ↦ ⟨i.1, (mem_filter.mp hi).2⟩)
+  set S : Finset (Fin (a + b)) := {i : Fin (a + b) | i.val < a + t}
+  rw [← sum_filter_add_sum_filter_not S (fun i ↦ i.val < a)]
+  have hleft : ∑ i ∈ S with i.val < a, binaryStep (appendWord u v i) =
+      ∑ i : Fin a with i.val < a, binaryStep (u i) := by
+    refine sum_bij (fun i hi ↦ ⟨i.val, (mem_filter.mp hi).2⟩)
       (fun i hi ↦ mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hi).2⟩)
       (fun i₁ _ i₂ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-      (fun i _ ↦ ⟨⟨i.1, by omega⟩,
-        mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _, by dsimp; omega⟩, i.2⟩, rfl⟩) ?_
+      (fun i _ ↦ ⟨⟨i.val, by omega⟩,
+        mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _, by dsimp; omega⟩, i.isLt⟩, rfl⟩) ?_
     intro i hi
     simp [appendWord, (mem_filter.mp hi).2]
-  have hright : ∑ i ∈ S with ¬ i.1 < a, binaryStep (appendWord u v i) =
-      ∑ i : Fin b with i.1 < t, binaryStep (v i) := by
-    refine sum_bij (fun i hi ↦ ⟨i.1 - a, by
+  have hright : ∑ i ∈ S with ¬ i.val < a, binaryStep (appendWord u v i) =
+      ∑ i : Fin b with i.val < t, binaryStep (v i) := by
+    refine sum_bij (fun i hi ↦ ⟨i.val - a, by
         rcases mem_filter.mp hi with ⟨hiS, hge⟩
         have hlt := (mem_filter.mp hiS).2
         omega⟩)
@@ -505,11 +508,11 @@ private lemma binaryWalkPos_appendWord_add {a b : ℕ} (x : ℤ) (u : Fin a → 
       (fun i₁ hi₁ i₂ hi₂ h ↦ by
         have hge₁ := (mem_filter.mp hi₁).2
         have hge₂ := (mem_filter.mp hi₂).2
-        have hv : i₁.1 - a = i₂.1 - a := by simpa using congrArg Fin.val h
+        have hv : i₁.val - a = i₂.val - a := by simpa using congrArg Fin.val h
         exact Fin.ext (by omega))
       (fun j hj ↦ by
-        have hjt : j.1 < t := (mem_filter.mp hj).2
-        refine ⟨⟨a + j.1, by omega⟩,
+        have hjt : j.val < t := (mem_filter.mp hj).2
+        refine ⟨⟨a + j.val, by omega⟩,
           mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _, by dsimp; omega⟩, by simp⟩, ?_⟩
         exact Fin.ext (by dsimp; omega)) ?_
     intro i hi
@@ -519,11 +522,11 @@ private lemma binaryWalkPos_appendWord_add {a b : ℕ} (x : ℤ) (u : Fin a → 
 
 private abbrev firstReturnZeroWords (r : ℕ) : Finset (Fin (2 * r) → Bool) :=
   univ.filter fun u ↦
-    binaryWalkPos 0 u (2 * r) = 0 ∧ ∀ j : Fin (2 * r - 1), binaryWalkPos 0 u (j.1 + 1) ≠ 0
+    binaryWalkPos 0 u (2 * r) = 0 ∧ ∀ j : Fin (2 * r - 1), binaryWalkPos 0 u (j.val + 1) ≠ 0
 
 private abbrev firstHitOneWords (r : ℕ) : Finset (Fin (2 * r - 1) → Bool) :=
   univ.filter fun u ↦
-    binaryWalkPos 0 u (2 * r - 1) = 1 ∧ ∀ j : Fin (2 * r - 2), binaryWalkPos 0 u (j.1 + 1) ≠ 1
+    binaryWalkPos 0 u (2 * r - 1) = 1 ∧ ∀ j : Fin (2 * r - 2), binaryWalkPos 0 u (j.val + 1) ≠ 1
 
 private lemma card_firstReturnZeroWords_eq_two_mul {r : ℕ} (hr : 1 ≤ r) :
     (firstReturnZeroWords r).card = 2 * (firstHitOneWords r).card := by
@@ -532,7 +535,7 @@ private lemma card_firstReturnZeroWords_eq_two_mul {r : ℕ} (hr : 1 ≤ r) :
     Equiv.arrowCongr (finCongr hm) (Equiv.refl Bool)
   set F0 : Finset (Fin ((2 * r - 1) + 1) → Bool) :=
     univ.filter fun u ↦
-      binaryWalkPos 0 u (2 * r) = 0 ∧ ∀ j : Fin (2 * r - 1), binaryWalkPos 0 u (j.1 + 1) ≠ 0
+      binaryWalkPos 0 u (2 * r) = 0 ∧ ∀ j : Fin (2 * r - 1), binaryWalkPos 0 u (j.val + 1) ≠ 0
   have he_card : (firstReturnZeroWords r).card = F0.card := by
     refine card_bij (fun u _ ↦ e.symm u) ?_ (fun _ _ _ _ h ↦ e.symm.injective h) ?_
     · intro u hu
@@ -584,7 +587,7 @@ private lemma card_firstReturnZeroWords_eq_two_mul {r : ℕ} (hr : 1 ≤ r) :
       refine mem_filter.mpr ⟨mem_univ _, ?_, fun t h1 ↦ ?_⟩
       · have he := (congrArg (binaryWalkPos 0 w) hm).symm.trans (hstep (2 * r - 1))
         linarith
-      · exact havoid ⟨t.1 + 1, by omega⟩ (by rw [hstep]; linarith)
+      · exact havoid ⟨t.val + 1, by omega⟩ (by rw [hstep]; linarith)
     · intro w₁ hw₁ w₂ hw₂ htail
       rw [← Fin.cons_self_tail w₁, ← Fin.cons_self_tail w₂,
         (mem_filter.mp hw₁).2, (mem_filter.mp hw₂).2, htail]
@@ -597,14 +600,14 @@ private lemma card_firstReturnZeroWords_eq_two_mul {r : ℕ} (hr : 1 ≤ r) :
       · have he := (congrArg (binaryWalkPos 0 w) hm).symm.trans (hstep (2 * r - 1))
         linarith
       · intro j h0
-        rcases eq_or_lt_of_le (Nat.zero_le j.1) with h1 | hgt0
+        rcases eq_or_lt_of_le (Nat.zero_le j.val) with h1 | hgt0
         · have h1' := hstep 0
           rw [binaryWalkPos_zero] at h1'
           rw [← h1] at h0
           linarith
-        · have hj_eq : j.1 + 1 = (j.1 - 1 + 1) + 1 := by omega
+        · have hj_eq : j.val + 1 = (j.val - 1 + 1) + 1 := by omega
           rw [hj_eq, hstep] at h0
-          exact havoid ⟨j.1 - 1, by omega⟩ (by dsimp; linarith)
+          exact havoid ⟨j.val - 1, by omega⟩ (by dsimp; linarith)
   omega
 
 private def firstReturnHalf {n : ℕ} (ε : Fin n → Bool) : ℕ :=
@@ -749,12 +752,12 @@ private lemma card_originReturnCount_succ_recurrence (m k : ℕ) :
           rw [← hrec, binaryWalkPos_congr_fin hmr, binaryWalkPos_appendWord_of_le 0 u v le_rfl]
         rw [hpos, ← hmin_eq]
         exact h0
-      · have hpos : binaryWalkPos 0 ε (j.1 + 1) = binaryWalkPos 0 u (j.1 + 1) := by
+      · have hpos : binaryWalkPos 0 ε (j.val + 1) = binaryWalkPos 0 u (j.val + 1) := by
           rw [← hrec, binaryWalkPos_congr_fin hmr,
             binaryWalkPos_appendWord_of_le 0 u v (by omega)]
-        have hjR : j.1 + 1 ∈ R := mem_filter.mpr
+        have hjR : j.val + 1 ∈ R := mem_filter.mpr
           ⟨mem_Icc.mpr ⟨by omega, by rw [mem_Icc] at hr; omega⟩, hpos.trans hj0⟩
-        have hle := Finset.min'_le R (j.1 + 1) hjR
+        have hle := Finset.min'_le R (j.val + 1) hjR
         omega
     obtain ⟨hcnt_uv, _⟩ := append_firstReturnZero_props hr hu_mem v
     have hv_cnt : originReturnCount v = k := by
@@ -865,7 +868,7 @@ private lemma card_hitTargetWords_succ_recurrence (m k : ℕ) :
       have hτ_mem : τ ∈ H := min'_mem H hne
       rcases mem_filter.mp hτ_mem with ⟨hτI, hτ1⟩
       rw [mem_Icc] at hτI
-      have hτ_odd : 2 * (Finset.univ.filter (fun i : Fin L ↦ i.1 < τ ∧ w i = true)).card =
+      have hτ_odd : 2 * (Finset.univ.filter (fun i : Fin L ↦ i.val < τ ∧ w i = true)).card =
           τ + 1 := by
         have hp := binaryWalkPos_zero_eq_two_mul_card_sub w hτI.2
         omega
@@ -942,7 +945,7 @@ private lemma card_hitTargetWords_succ_recurrence (m k : ℕ) :
       have hne : H.Nonempty := ⟨j₀, mem_filter.mpr ⟨mem_Icc.mpr ⟨hj₀_pos, hj₀L⟩, hj₀1⟩⟩
       rcases mem_filter.mp (min'_mem H hne) with ⟨hτI, hτ1⟩
       have hτ_odd :
-          2 * (Finset.univ.filter (fun i : Fin L ↦ i.1 < H.min' hne ∧ w i = true)).card =
+          2 * (Finset.univ.filter (fun i : Fin L ↦ i.val < H.min' hne ∧ w i = true)).card =
             H.min' hne + 1 := by
         have hp := binaryWalkPos_zero_eq_two_mul_card_sub w (mem_Icc.mp hτI).2
         omega
@@ -961,12 +964,12 @@ private lemma card_hitTargetWords_succ_recurrence (m k : ℕ) :
               binaryWalkPos_appendWord_of_le 0 u v le_rfl]
           rw [hp, ← hmin_eq]
           exact hτ1
-        · have hp : binaryWalkPos 0 w (j.1 + 1) = binaryWalkPos 0 u (j.1 + 1) := by
+        · have hp : binaryWalkPos 0 w (j.val + 1) = binaryWalkPos 0 u (j.val + 1) := by
             rw [← hrec, binaryWalkPos_congr_fin hmr,
               binaryWalkPos_appendWord_of_le 0 u v (by omega)]
-          have hjH : j.1 + 1 ∈ H := mem_filter.mpr
+          have hjH : j.val + 1 ∈ H := mem_filter.mpr
             ⟨mem_Icc.mpr ⟨by omega, by rw [mem_Icc] at hr; omega⟩, hp.trans hj1⟩
-          have hle := Finset.min'_le H (j.1 + 1) hjH
+          have hle := Finset.min'_le H (j.val + 1) hjH
           omega
       obtain ⟨htiff, _⟩ := append_firstHitOne_props hr hu_mem v
       have hv_mem : v ∈ hitTargetWords (m - r) k := htiff.mp (by rwa [hrec])
@@ -1166,8 +1169,8 @@ private lemma measure_pi_castSucc_preimage {n : ℕ} (p : unitInterval)
   have hsub1 : n + 1 - (u + 1) = n - u := by omega
   have hsub2 : n + 1 - u = n - u + 1 := by omega
   rw [hsub1, hsub2]
-  have hp0 : 0 ≤ (p : ℝ) := p.2.1
-  have hp1 : 0 ≤ 1 - (p : ℝ) := sub_nonneg.mpr p.2.2
+  have hp0 : 0 ≤ (p : ℝ) := p.property.1
+  have hp1 : 0 ≤ 1 - (p : ℝ) := sub_nonneg.mpr p.property.2
   rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
   congr 1
   ring

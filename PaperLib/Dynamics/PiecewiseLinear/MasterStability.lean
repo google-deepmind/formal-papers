@@ -61,6 +61,12 @@ master stability function (MSF) analysis of coupled dynamical systems, including
   `Dynamics.outLaplacian_globalCouplingMatrix_mulVec_of_sum_eq_zero`,
   `Dynamics.outLaplacian_starCouplingMatrix_mulVec_alt`,
   `Dynamics.rowCirculant_mulVec_circulantEigvec`, `Dynamics.circulantEigval_real_of_symm`
+
+## References
+
+* Stephen Coombes, Mustafa Sayli, Rüdiger Thul, Rachel Nicks, Mason A Porter, et al.,
+  *Oscillatory networks: Insights from piecewise-linear modeling*, arXiv:2308.09655 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -697,7 +703,7 @@ theorem circulantEigval_eq_aeval_circulantPoly {N : ℕ} (w : Fin N → ℝ) (l 
 theorem circulantRoot_pow_eq_one {N : ℕ} (hN : N ≠ 0) (l : Fin N) :
     circulantRoot N l ^ N = 1 := by
   have hN' : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hN
-  rw [circulantRoot_def, ← Complex.exp_nat_mul]
+  rw [circulantRoot_def, ← Complex.exp_natCast_mul]
   have harg : (N : ℂ) * (2 * Real.pi * Complex.I * (l : ℕ) / N) =
       ((l : ℕ) : ℂ) * (2 * Real.pi * Complex.I) := by
     field_simp [hN']
@@ -720,7 +726,7 @@ private lemma star_circulantRoot_pow {N : ℕ} [NeZero N] (l j : Fin N) :
   have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
   rw [map_pow, circulantRoot_def, ← Complex.exp_conj]
   simp only [map_div₀, map_mul, map_ofNat, Complex.conj_ofReal, Complex.conj_I, map_natCast]
-  rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul]
+  rw [← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul]
   have hmul : Complex.exp ((j : ℕ) * (2 * Real.pi * -Complex.I * (l : ℕ) / N)) =
       Complex.exp (((-j : Fin N) : ℕ) * (2 * Real.pi * Complex.I * (l : ℕ) / N)) := by
     by_cases hj : (j : ℕ) = 0

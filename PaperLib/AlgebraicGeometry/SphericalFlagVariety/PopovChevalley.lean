@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.BaseC
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Scheme.ToralClosure.GeneralLinearBaseChange
 
 import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free
 import TauCeti.FieldTheory.IsAlgClosed.Units
 
 /-!
@@ -500,7 +501,7 @@ theorem points_eq_closure_simpleRootSubgroup :
       rw [← D.coe_chevalleyPointsMulEquiv K q]
       simp [q]
     rw [← h1]
-    refine Subgroup.mem_comap.mp (IsConcreteLE.le_iff.mp (iSup_le ?_) hq_mem)
+    refine Subgroup.mem_comap.mp (le_iff_mem_imp_mem.mp (iSup_le ?_) hq_mem)
     rintro (s | _)
     · rintro _ ⟨a, rfl⟩
       have hmat :=
@@ -700,8 +701,8 @@ noncomputable def parabolicGenMap (J : Set (Fin t.rank)) :
       (t.lieBasis ht).rootGenerator (t.lieBasis ht).h D.representation D.lattice
       D.representation_mem_lattice D.isNilpotent_representation_rootGenerator
       D.basis D.coordinateWeight K
-  | Sum.inr (Sum.inl γ) => D.rootSubgroupBaseChangeMap K γ.1
-  | Sum.inr (Sum.inr i) => D.rootSubgroupBaseChangeMap K (t.negSimpleIndex ht i.1)
+  | Sum.inr (Sum.inl γ) => D.rootSubgroupBaseChangeMap K γ.val
+  | Sum.inr (Sum.inr i) => D.rootSubgroupBaseChangeMap K (t.negSimpleIndex ht i.val)
 
 /-- Defining Hopf ideal of the standard parabolic subgroup `P_{D, J, K}` inside `O(G_{D, K})`. -/
 noncomputable def parabolicHopfIdeal (J : Set (Fin t.rank)) :
@@ -885,7 +886,7 @@ theorem chevalleyHopfIdeal_toIdeal_le_ker_rootSubgroup (s : Fin t.rank ⊕ Fin t
         (UniversalEnvelopingAlgebra.kostantRootSubgroupGeneralLinearBaseChangeCoordinateMap
           (t.lieBasis ht).rootGenerator (t.lieBasis ht).h D.representation D.lattice
           D.representation_mem_lattice s (D.isNilpotent_representation_rootGenerator s)
-          D.basis K).hom := by
+          D.basis K).hom.toAlgHom.toRingHom := by
   rw [chevalleyHopfIdeal,
     TauCeti.PopovProof.kostantToralBaseChangePresentationIdeal_eq_commonKernelHopfIdeal]
   exact CommHopfAlgCat.commonKernelHopfIdeal_toIdeal_le_ker _ (Sum.inl s)
@@ -917,7 +918,8 @@ omit [IsAlgClosed K] [CharZero K] in
 /-- `parabolicHopfIdeal` lies in the kernel of every parabolic generator coordinate morphism. -/
 theorem parabolicHopfIdeal_toIdeal_le_ker (J : Set (Fin t.rank))
     (idx : ParabolicGenIdx t ht J) :
-    (D.parabolicHopfIdeal K J).toIdeal ≤ RingHom.ker (D.parabolicGenMap K J idx).hom := by
+    (D.parabolicHopfIdeal K J).toIdeal ≤
+      RingHom.ker (D.parabolicGenMap K J idx).hom.toAlgHom.toRingHom := by
   exact CommHopfAlgCat.commonKernelHopfIdeal_toIdeal_le_ker _ idx
 
 omit [IsAlgClosed K] [CharZero K] in
@@ -936,7 +938,7 @@ omit [IsAlgClosed K] [CharZero K] in
 @[simp]
 theorem parabolicGenMap_inr_inl (J : Set (Fin t.rank))
     (γ : {γ : Fin t.numRoots // γ ∈ posRoots (t.rationalRootSystem ht) (t.rationalBase ht)}) :
-    D.parabolicGenMap K J (Sum.inr (Sum.inl γ)) = D.rootSubgroupBaseChangeMap K γ.1 := by
+    D.parabolicGenMap K J (Sum.inr (Sum.inl γ)) = D.rootSubgroupBaseChangeMap K γ.val := by
   rfl
 
 omit [IsAlgClosed K] [CharZero K] in
@@ -944,7 +946,7 @@ omit [IsAlgClosed K] [CharZero K] in
 @[simp]
 theorem parabolicGenMap_inr_inr (J : Set (Fin t.rank)) (i : {i : Fin t.rank // i ∈ J}) :
     D.parabolicGenMap K J (Sum.inr (Sum.inr i)) =
-      D.rootSubgroupBaseChangeMap K (t.negSimpleIndex ht i.1) := by
+      D.rootSubgroupBaseChangeMap K (t.negSimpleIndex ht i.val) := by
   rfl
 
 omit [IsAlgClosed K] [CharZero K] in

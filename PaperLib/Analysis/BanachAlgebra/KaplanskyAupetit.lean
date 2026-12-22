@@ -109,6 +109,11 @@ dual numbers:
   `jacobson_trivSqZeroExt_complex_ne_bot`,
   `dualNumberPerturbLinearEquiv`,
   `exists_bijective_isUnitalInvertibilityPreserving_not_map_sq_trivSqZeroExt`.
+
+## References
+
+* Catalin Badea, *The Gleason--Kahane--Zelazko theorem: a gentle introduction*, arXiv:2610.39769
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -587,7 +592,7 @@ units `u : A` is multiplicative. -/
 theorem gleason_kahane_zelazko {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
     {φ : A →ₗ[ℂ] ℂ} (h1 : φ 1 = 1) (hunit : ∀ u : A, IsUnit u → φ u ≠ 0) (a b : A) :
     φ (a * b) = φ a * φ b :=
-  map_mul_of_isBounded_spectrum h1 hunit (fun x ↦ spectrum.isBounded x) a b
+  map_mul_of_isBounded_spectrum h1 hunit (fun x ↦ spectrum.isBounded ℂ x) a b
 
 /-- Dot-notation multiplicativity of a unital invertibility-preserving complex-linear functional on
 a unital complex Banach algebra. -/

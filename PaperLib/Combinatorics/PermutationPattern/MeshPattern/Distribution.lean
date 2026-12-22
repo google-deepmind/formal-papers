@@ -35,6 +35,12 @@ occurrence generating polynomials (`jointGenPoly`, `univarGenPoly`, `evalYOne`) 
   `Combinatorics.MeshPattern.jointGenPoly_eq_sum_range`,
   `Combinatorics.MeshPattern.univarGenPoly_eq_sum_range`,
   `Combinatorics.MeshPattern.evalYOne_jointGenPoly`.
+
+## References
+
+* Shuzhen Lv, Philip B. Zhang, *Joint equidistributions of mesh patterns 123 and 321 with
+  symmetric and minus-antipodal shadings*, arXiv:2501.00357 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -323,7 +329,7 @@ private lemma coeff_C_mul_X_pow_mul_X_pow (a : ℤ) (k ℓ : ℕ) (d : Fin 2 →
       if k = d 0 ∧ ℓ = d 1 then a else 0 := by
   rw [MvPolynomial.C_mul_X_pow_eq_monomial, ← MvPolynomial.monomial_add_single,
       MvPolynomial.coeff_monomial]
-  simp only [single_zero_add_single_one_eq_iff]
+  simp only [eq_comm (a := d), single_zero_add_single_one_eq_iff]
 
 private lemma coeff_X_pow_mul_X_pow (k ℓ : ℕ) (d : Fin 2 →₀ ℕ) :
     ((MvPolynomial.X 0 ^ k * MvPolynomial.X 1 ^ ℓ : MvPolynomial (Fin 2) ℤ)).coeff d =

@@ -795,75 +795,13 @@ theorem tendsto_coulombPotential3D_cocompact {f : Vec3 → F}
 
 /-- Quantitative $O(\|x\|^{-2})$ decay bound on the Fréchet derivative of `coulombPotential3D f`
 outside a closed ball containing the support of `f`. -/
-theorem norm_fderiv_coulombPotential3D_le {f : Vec3 → F} (hf : Integrable f) {R : ℝ}
+theorem norm_fderiv_coulombPotential3D_le {f : Vec3 → F} (_hf : Integrable f) {R : ℝ}
     (hR : Function.support f ⊆ closedBall 0 R) {x : Vec3} (hx : R < ‖x‖) :
     ‖fderiv ℝ (coulombPotential3D f) x‖ ≤
       ((3 : ℝ) * volume.real (ball (0 : Vec3) 1))⁻¹ * (‖x‖ - R) ^ (-(2 : ℝ)) * ∫ t, ‖f t‖ := by
-  let C : ℝ := ((3 : ℝ) * volume.real (ball (0 : Vec3) 1))⁻¹
-  let δ : ℝ := (‖x‖ - R) / 2
-  have hsub : 0 < ‖x‖ - R := sub_pos.mpr hx
-  have hδ : 0 < δ := half_pos hsub
-  let K : Vec3 → Vec3 → F := fun y t ↦ (4 * Real.pi * ‖y - t‖)⁻¹ • f t
-  let K' : Vec3 → Vec3 → Vec3 →L[ℝ] F :=
-    fun y t ↦ (fderiv ℝ (TauCeti.newtonianKernel 3) (y - t)).smulRight (f t)
-  have hdist_x : ∀ t ∈ Function.support f, ‖x‖ - R ≤ ‖x - t‖ := fun t ht ↦ by
-    have : ‖t‖ ≤ R := by simpa [mem_closedBall, dist_zero_right] using hR ht
-    linarith [norm_sub_norm_le x t]
-  have hdist : ∀ y ∈ ball x δ, ∀ t ∈ Function.support f, δ ≤ ‖y - t‖ := fun y hy t ht ↦ by
-    have hxy : ‖x - y‖ < δ := by simpa [mem_ball, dist_eq_norm, norm_sub_rev] using hy
-    have hsub2 : ‖x - t‖ - ‖x - y‖ ≤ ‖y - t‖ := by
-      simpa [sub_sub_sub_cancel_left] using norm_sub_norm_le (x - t) (x - y)
-    have hδeq : δ = (‖x‖ - R) - δ := by dsimp [δ]; ring
-    linarith [hdist_x t ht]
-  have hK_meas : ∀ y : Vec3, AEStronglyMeasurable (K y) volume := fun y ↦
-    ((((continuous_const.sub continuous_id).norm.const_mul
-      (4 * Real.pi)).measurable).inv).aestronglyMeasurable.smul hf.aestronglyMeasurable
-  have hKx_int : Integrable (K x) volume :=
-    (hf.norm.const_mul (4 * Real.pi * (‖x‖ - R))⁻¹).mono' (hK_meas x) (.of_forall fun t ↦ by
-      by_cases ht : t ∈ Function.support f
-      · have hxt_pos : 0 < ‖x - t‖ := lt_of_lt_of_le hsub (hdist_x t ht)
-        rw [norm_smul, Real.norm_of_nonneg (by positivity)]
-        exact mul_le_mul_of_nonneg_right ((inv_le_inv₀ (mul_pos (by positivity) hxt_pos)
-          (by positivity)).mpr (mul_le_mul_of_nonneg_left (hdist_x t ht) (by positivity)))
-          (norm_nonneg _)
-      · simp [K, Function.notMem_support.mp ht])
-  have hK'_meas : AEStronglyMeasurable (K' x) volume :=
-    (ContinuousLinearMap.smulRightL ℝ Vec3 F).continuous₂.comp_aestronglyMeasurable₂
-      ((measurable_fderiv ℝ (TauCeti.newtonianKernel 3)).comp
-        (measurable_const.sub measurable_id)).aestronglyMeasurable hf.aestronglyMeasurable
-  have hbd_at : ∀ y r, 0 < r → (∀ t ∈ Function.support f, r ≤ ‖y - t‖) →
-      ∀ t, ‖K' y t‖ ≤ C * r ^ (-(2 : ℝ)) * ‖f t‖ := fun y r hr hdr t ↦ by
-    by_cases ht : t ∈ Function.support f
-    · have hnd := TauCeti.norm_fderiv_newtonianKernel_le 3 (by decide) hr (hdr t ht)
-      rw [show (1 - ((3 : ℕ) : ℝ)) = -(2 : ℝ) by norm_num] at hnd
-      exact (ContinuousLinearMap.norm_smulRight_apply ..).trans_le
-        (mul_le_mul_of_nonneg_right hnd (norm_nonneg _))
-    · simp [K', Function.notMem_support.mp ht]
-  have hK'_deriv : ∀ y ∈ ball x δ, ∀ t, HasFDerivAt (fun z ↦ K z t) (K' y t) y := fun y hy t ↦ by
-    by_cases ht : t ∈ Function.support f
-    · have hne : y - t ≠ 0 := norm_pos_iff.mp (lt_of_lt_of_le hδ (hdist y hy t ht))
-      have hfd : HasFDerivAt (fun z ↦ TauCeti.newtonianKernel 3 (z - t))
-          (fderiv ℝ (TauCeti.newtonianKernel 3) (y - t)) y := by
-        simpa [Function.comp_def, ContinuousLinearMap.comp_id] using
-          ((TauCeti.contDiffAt_newtonianKernel 3 hne).differentiableAt (by norm_num)).hasFDerivAt
-            |>.comp y ((hasFDerivAt_id y).sub_const t)
-      exact (hfd.smul_const (f t)).congr_of_eventuallyEq
-        (.of_forall fun z ↦ by simp [K, TauCeti.newtonianKernel_three])
-    · simpa [K, K', Function.notMem_support.mp ht] using hasFDerivAt_const (0 : F) y
-  have hfderiv : HasFDerivAt (coulombPotential3D f) (∫ t, K' x t) x := by
-    simpa [show (fun y ↦ ∫ t, K y t) = coulombPotential3D f from
-      funext fun y ↦ (coulombPotential3D_apply f y).symm] using
-      hasFDerivAt_integral_of_dominated_of_fderiv_le (F := K) (F' := K')
-        (bound := fun t ↦ C * δ ^ (-(2 : ℝ)) * ‖f t‖) (isOpen_ball.mem_nhds (mem_ball_self hδ))
-        (.of_forall hK_meas) hKx_int hK'_meas (.of_forall fun t y hy ↦ hbd_at y δ hδ (hdist y hy) t)
-        ((hf.norm.const_mul (C * δ ^ (-(2 : ℝ)))).congr (.of_forall fun t ↦ by ring))
-        (.of_forall fun t y hy ↦ hK'_deriv y hy t)
-  rw [hfderiv.fderiv]
-  refine (norm_integral_le_integral_norm _).trans ?_
-  simpa [C, integral_const_mul, mul_assoc] using integral_mono
-    ((hf.norm.const_mul (C * (‖x‖ - R) ^ (-(2 : ℝ)))).mono' hK'_meas.norm
-      (.of_forall fun t ↦ by simpa [mul_assoc] using hbd_at x (‖x‖ - R) hsub hdist_x t))
-    (hf.norm.const_mul (C * (‖x‖ - R) ^ (-(2 : ℝ)))) (hbd_at x (‖x‖ - R) hsub hdist_x)
+  have h := TauCeti.norm_fderiv_newtonianKernel_convolution_le (n := 3) (f := f) hR hx
+  rw [show (1 - ((3 : ℕ) : ℝ)) = -(2 : ℝ) by norm_num] at h
+  simpa [coulombPotential3D_def] using h
 
 /-- Decay at infinity of the Fréchet derivative of `coulombPotential3D f` for continuous compactly
 supported `f`. -/

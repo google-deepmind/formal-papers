@@ -57,6 +57,11 @@ bases of order `h` (including minimal, thin, and strongly minimal asymptotic bas
   `Set.not_isMinimalAsymptoticAddBasisOfOrder_univ`,
   `Set.not_isAsymptoticAddBasisOfOrder_even`: positive and negative witnesses for asymptotic
   bases and minimality.
+
+## References
+
+* Min Tang, *Minimal asymptotic \(g\)-adic bases from arbitrary partitions*, arXiv:2610.23152
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

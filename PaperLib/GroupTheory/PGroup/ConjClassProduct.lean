@@ -289,18 +289,18 @@ theorem mulInvClassCount_modEq_natCard_mulInvCarrier {p : ℕ} [Fact p.Prime] {G
     K.mulInvClassCount ≡ Nat.card K.mulInvCarrier [MOD p - 1] := by
   classical
   have : Fintype K.classesInMulInv := Fintype.ofFinite _
-  have : ∀ L : K.classesInMulInv, Fintype L.1.carrier := fun _ ↦ Fintype.ofFinite _
-  have hpart : (Σ L : K.classesInMulInv, L.1.carrier) ≃ K.mulInvCarrier :=
-    { toFun := fun ⟨L, g⟩ ↦ ⟨g.1, (mem_classesInMulInv_iff.mp L.2) g.2⟩
+  have : ∀ L : K.classesInMulInv, Fintype L.val.carrier := fun _ ↦ Fintype.ofFinite _
+  have hpart : (Σ L : K.classesInMulInv, L.val.carrier) ≃ K.mulInvCarrier :=
+    { toFun := fun ⟨L, g⟩ ↦ ⟨g.val, (mem_classesInMulInv_iff.mp L.property) g.property⟩
       invFun := fun g ↦
-        ⟨⟨ConjClasses.mk g.1, mk_mem_classesInMulInv_iff.mpr g.2⟩, ⟨g.1, mem_carrier_mk⟩⟩
+        ⟨⟨ConjClasses.mk g.val, mk_mem_classesInMulInv_iff.mpr g.property⟩, ⟨g.val, mem_carrier_mk⟩⟩
       left_inv := by
         rintro ⟨⟨L, hL⟩, ⟨g, hg⟩⟩
         have hmk : ConjClasses.mk g = L := mem_carrier_iff_mk_eq.mp hg
         subst hmk
         rfl
       right_inv := fun ⟨_, _⟩ ↦ rfl }
-  have hcard : Nat.card K.mulInvCarrier = ∑ L : K.classesInMulInv, Nat.card L.1.carrier := by
+  have hcard : Nat.card K.mulInvCarrier = ∑ L : K.classesInMulInv, Nat.card L.val.carrier := by
     rw [← Nat.card_congr hpart, Nat.card_eq_fintype_card, Fintype.card_sigma]
     simp only [Nat.card_eq_fintype_card]
   have hcount : K.mulInvClassCount = ∑ _L : K.classesInMulInv, (1 : ℕ) := by
@@ -310,8 +310,8 @@ theorem mulInvClassCount_modEq_natCard_mulInvCarrier {p : ℕ} [Fact p.Prime] {G
   push_cast
   refine Finset.sum_congr rfl fun L _ ↦ ?_
   simpa only [Nat.cast_one] using
-    (ZMod.natCast_eq_natCast_iff 1 (Nat.card L.1.carrier) (p - 1)).mpr
-      (hG.card_carrier_modEq_one L.1).symm
+    (ZMod.natCast_eq_natCast_iff 1 (Nat.card L.val.carrier) (p - 1)).mpr
+      (hG.card_carrier_modEq_one L.val).symm
 
 /-- `Set.ncard` version of `IsPGroup.mulInvClassCount_modEq_natCard_mulInvCarrier`. -/
 theorem mulInvClassCount_modEq_ncard_mulInvCarrier {p : ℕ} [Fact p.Prime] {G : Type*}
@@ -332,23 +332,23 @@ action $\varphi : H \to \mathrm{Aut}(A)$. -/
 @[expose] def orbitSetoid (φ : H →* MulAut A) (S : Set A)
     (hS : ∀ h : H, ∀ a ∈ S, φ h a ∈ S) : Setoid S :=
   @MulAction.orbitRel H S _
-    { smul := fun h x ↦ ⟨φ h x.1, hS h x.1 x.2⟩
+    { smul := fun h x ↦ ⟨φ h x.val, hS h x.val x.property⟩
       one_smul := fun x ↦ Subtype.ext (by
-        change φ 1 x.1 = x.1
+        change φ 1 x.val = x.val
         rw [map_one, MulAut.one_apply])
       mul_smul := fun h₁ h₂ x ↦ Subtype.ext (by
-        change φ (h₁ * h₂) x.1 = φ h₁ (φ h₂ x.1)
+        change φ (h₁ * h₂) x.val = φ h₁ (φ h₂ x.val)
         rw [map_mul, MulAut.mul_apply]) }
 
 /-- Characterization of the relation of `SemidirectProduct.orbitSetoid`. -/
 theorem orbitSetoid_rel_iff (φ : H →* MulAut A) (S : Set A)
     (hS : ∀ h : H, ∀ a ∈ S, φ h a ∈ S) (x y : S) :
-    (orbitSetoid φ S hS).r x y ↔ ∃ h : H, φ h x.1 = y.1 := by
-  change (∃ h : H, (⟨φ h y.1, hS h y.1 y.2⟩ : S) = x) ↔ ∃ h : H, φ h x.1 = y.1
+    (orbitSetoid φ S hS).r x y ↔ ∃ h : H, φ h x.val = y.val := by
+  change (∃ h : H, (⟨φ h y.val, hS h y.val y.property⟩ : S) = x) ↔ ∃ h : H, φ h x.val = y.val
   constructor
   · rintro ⟨h, hh⟩
     refine ⟨h⁻¹, ?_⟩
-    have hval : φ h y.1 = x.1 := congrArg Subtype.val hh
+    have hval : φ h y.val = x.val := congrArg Subtype.val hh
     rw [← hval, ← MulAut.mul_apply, ← map_mul, inv_mul_cancel, map_one, MulAut.one_apply]
   · rintro ⟨h, hh⟩
     refine ⟨h⁻¹, Subtype.ext ?_⟩
@@ -484,12 +484,12 @@ noncomputable def classesInMulInvMkInlEquiv (φ : H →* MulAut A) (a : A) :
     (ConjClasses.mk (inl a : A ⋊[φ] H)).classesInMulInv ≃
       Quotient (orbitSetoid φ {b | ∃ h₁ h₂ : H, φ h₁ a * (φ h₂ a)⁻¹ = b}
         (mulInvOrbitSet_invariant φ a)) where
-  toFun x := toOrbitQuotient φ a x.1
+  toFun x := toOrbitQuotient φ a x.val
   invFun q :=
     Quotient.lift (fun b : {b : A | ∃ h₁ h₂ : H, φ h₁ a * (φ h₂ a)⁻¹ = b} ↦
-      ⟨ConjClasses.mk (inl b.1), by
+      ⟨ConjClasses.mk (inl b.val), by
         rw [ConjClasses.mk_mem_classesInMulInv_iff, mulInvCarrier_mk_inl]
-        exact ⟨b.1, b.2, rfl⟩⟩) (fun b₁ b₂ hb ↦ by
+        exact ⟨b.val, b.property, rfl⟩⟩) (fun b₁ b₂ hb ↦ by
       have hb' : (orbitSetoid φ _ (mulInvOrbitSet_invariant φ a)).r b₁ b₂ := hb
       rw [orbitSetoid_rel_iff] at hb'
       exact Subtype.ext (ConjClasses.mk_eq_mk_iff_isConj.mpr (isConj_inl_iff.mpr hb'))) q
@@ -504,12 +504,12 @@ noncomputable def classesInMulInvMkInlEquiv (φ : H →* MulAut A) (a : A) :
     exact congrArg ConjClasses.mk (left_mem_of_mem_mulInvCarrier_inl φ a hg).2
   right_inv q := by
     refine Quotient.inductionOn q fun b ↦ ?_
-    have hb : (inl b.1 : A ⋊[φ] H) ∈ (ConjClasses.mk (inl a : A ⋊[φ] H)).mulInvCarrier := by
+    have hb : (inl b.val : A ⋊[φ] H) ∈ (ConjClasses.mk (inl a : A ⋊[φ] H)).mulInvCarrier := by
       rw [mulInvCarrier_mk_inl]
-      exact ⟨b.1, b.2, rfl⟩
+      exact ⟨b.val, b.property, rfl⟩
     dsimp only
     rw [Quotient.lift_mk, toOrbitQuotient_mk_of_mem φ a hb]
-    exact congrArg (Quotient.mk _) (Subtype.ext (left_inl (φ := φ) b.1))
+    exact congrArg (Quotient.mk _) (Subtype.ext (left_inl (φ := φ) b.val))
 
 /-- Evaluation of `classesInMulInvMkInlEquiv` on the class of $\mathrm{inl}(b)$. -/
 @[simp]
@@ -537,7 +537,7 @@ theorem classesInMulInvMkInlEquiv_symm_mk (φ : H →* MulAut A) (a : A)
     ((classesInMulInvMkInlEquiv φ a).symm
       (Quotient.mk (orbitSetoid φ {c | ∃ h₁ h₂ : H, φ h₁ a * (φ h₂ a)⁻¹ = c}
         (mulInvOrbitSet_invariant φ a)) b) : ConjClasses (A ⋊[φ] H)) =
-      ConjClasses.mk (inl b.1) := by
+      ConjClasses.mk (inl b.val) := by
   rw [classesInMulInvMkInlEquiv]
   rfl
 

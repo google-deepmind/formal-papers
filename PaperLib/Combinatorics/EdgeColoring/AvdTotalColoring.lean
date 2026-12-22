@@ -52,6 +52,12 @@ $P_3$, and $K_3$.
   `isAvdTotalType_top_fin_two_two`, `avdTotalChromaticNumber_pathGraph_three`,
   `isAvdTotalType_pathGraph_three_one`, `not_avdTotalColorable_top_fin_three_four`,
   `avdTotalChromaticNumber_top_fin_three`, `isAvdTotalType_top_fin_three_three`.
+
+## References
+
+* Amitayu Banerjee, Jayabalan Geetha, Kanagasabapathi Somasundaram, *Adjacent vertex
+  distinguishing total chromatic number of graph products*, arXiv:2609.03411 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -127,7 +133,7 @@ theorem finite_edgeColorSet (G : SimpleGraph V) (c : G.totalGraph.Coloring α) (
     [Finite (G.neighborSet v)] : (G.edgeColorSet c v).Finite := by
   have _ : Fintype (G.neighborSet v) := Fintype.ofFinite _
   have hsub : {e : G.edgeSet | v ∈ (e : Sym2 V)} ⊆ Subtype.val ⁻¹' G.incidenceSet v :=
-    fun e he ↦ ⟨e.2, he⟩
+    fun e he ↦ ⟨e.property, he⟩
   exact (((G.incidenceSet v).toFinite.preimage Subtype.val_injective.injOn).subset hsub).image _
 
 /-- At a locally finite vertex `v`, `G.totalColorSet c v` is finite. -/
@@ -157,13 +163,13 @@ theorem Iso.image_edgeColorSet {G : SimpleGraph V} {G' : SimpleGraph W} (f : G �
   ext a; simp only [mem_edgeColorSet_iff]; constructor
   · rintro ⟨e, he, hcol⟩
     refine ⟨f.lineGraph e, ?_, ?_⟩
-    · change f v ∈ Sym2.map f e.1; exact Sym2.mem_map.mpr ⟨v, he, rfl⟩
+    · change f v ∈ Sym2.map f e.val; exact Sym2.mem_map.mpr ⟨v, he, rfl⟩
     · simpa only [RelHom.comp_apply, RelEmbedding.coe_toRelHom, RelIso.coe_toRelEmbedding,
         Iso.totalGraph_apply_inr] using hcol
   · rintro ⟨e', he', hcol⟩
     refine ⟨f.lineGraph.symm e', ?_, ?_⟩
     · have hmem : f v ∈ (f.lineGraph (f.lineGraph.symm e') : Sym2 W) := by simpa using he'
-      change f v ∈ Sym2.map f (f.lineGraph.symm e').1 at hmem
+      change f v ∈ Sym2.map f (f.lineGraph.symm e').val at hmem
       obtain ⟨w, hw, hfw⟩ := Sym2.mem_map.mp hmem; exact f.injective hfw ▸ hw
     · change c (f.totalGraph (Sum.inr (f.lineGraph.symm e'))) = a
       simp only [Iso.totalGraph_apply_inr, RelIso.apply_symm_apply]; exact hcol
@@ -735,7 +741,7 @@ def topFinThreeAvdColoring : (⊤ : SimpleGraph (Fin 3)).totalGraph.Coloring (Fi
       | Sum.inl v => ⟨v.val, by omega⟩
       | Sum.inr e => Sym2.lift
         ⟨fun i j : Fin 3 ↦ if i.val + j.val = 1 then 2 else if i.val + j.val = 2 then 4 else 3,
-          fun i j ↦ by dsimp only; rw [add_comm i.val j.val]⟩ e.1)
+          fun i j ↦ by dsimp only; rw [add_comm i.val j.val]⟩ e.val)
     (by
       rintro (u | ⟨e₁, he₁⟩) (v | ⟨e₂, he₂⟩) hadj hcol
       · simp only [totalGraph_adj_inl_inl, top_adj] at hadj
@@ -757,7 +763,7 @@ theorem topFinThreeAvdColoring_inl (v : Fin 3) :
 theorem topFinThreeAvdColoring_inr (e : (⊤ : SimpleGraph (Fin 3)).edgeSet) :
     topFinThreeAvdColoring (Sum.inr e) = Sym2.lift
       ⟨fun i j : Fin 3 ↦ if i.val + j.val = 1 then 2 else if i.val + j.val = 2 then 4 else 3,
-        fun i j ↦ by dsimp only; rw [add_comm i.val j.val]⟩ e.1 := rfl
+        fun i j ↦ by dsimp only; rw [add_comm i.val j.val]⟩ e.val := rfl
 
 private lemma topFinThreeAvdColoring_notMem_of_lt_two {u v : Fin 3} (hu : u.val < 2)
     (huv : v ≠ u) :

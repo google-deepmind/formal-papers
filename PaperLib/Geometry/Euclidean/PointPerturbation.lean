@@ -47,6 +47,8 @@ planar point sets in convex position.
   Applications*, 3rd ed., Springer, 2008, ISBN 978-3-540-77973-5 (Chapters 1–2).
 * J. Matoušek, *Lectures on Discrete Geometry*, Graduate Texts in Mathematics **212**, Springer,
   2002, ISBN 978-0-387-95373-1 (Chapter 1).
+* Guilherme D. da Fonseca, Yan Gerard, Bastien Rivier, *On the Longest Flip Sequence to Untangle
+  Segments in the Plane*, arXiv:2210.12036 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -122,9 +124,9 @@ theorem exists_perturbation_radius_of_finite (P : Finset (EuclideanSpace ℝ (Fi
   obtain ⟨ε₁, hε₁_pos, hε₁_sep⟩ := hsep
   by_cases hQ4 : Q4.Nonempty
   · obtain ⟨t₀, _, hmin⟩ :=
-      Q4.attach.exists_min_image (fun x ↦ δf x.1 x.2) (Finset.attach_nonempty_iff.mpr hQ4)
-    let ε := min ε₁ (δf t₀.1 t₀.2)
-    have hε_pos : 0 < ε := lt_min hε₁_pos (hδ_pos t₀.1 t₀.2)
+      Q4.attach.exists_min_image (fun x ↦ δf x.val x.property) (Finset.attach_nonempty_iff.mpr hQ4)
+    let ε := min ε₁ (δf t₀.val t₀.property)
+    have hε_pos : 0 < ε := lt_min hε₁_pos (hδ_pos t₀.val t₀.property)
     refine ⟨ε, hε_pos, fun p hp q hq hpq x y hxp hyq ↦
       hε₁_sep p hp q hq hpq x y (hxp.trans_le (min_le_left _ _))
         (hyq.trans_le (min_le_left _ _)),

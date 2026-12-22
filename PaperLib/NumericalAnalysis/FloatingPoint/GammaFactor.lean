@@ -6,6 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.NumericalAnalysis.FloatingPoint.Basic
+public import PaperLib.NumericalAnalysis.FloatingPoint.ErrorConstant
 public import PaperLib.NumericalAnalysis.FloatingPoint.MatrixError
 public import PaperLib.Analysis.Matrix.Perturbation
 
@@ -50,6 +51,9 @@ numbers. All results are proved unconditionally under standard Lean axioms.
 * [N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd ed., SIAM, Philadelphia,
   PA, 2002, Chapter 3 and Section 6.2][higham2002], doi:10.1137/1.9780898718027,
   ISBN 978-0-89871-521-7.
+* Tomoya Miyashita, Shuhei Kudo, Yusaku Yamamoto, *Roundoff error analysis of the double
+  exponential formula-based method for the matrix sign function*, arXiv:2309.17228 (2023)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -66,123 +70,51 @@ namespace FloatingPoint
 section GammaFactor
 
 /-- Higham's cumulative relative rounding-error factor `γ_m(u) = (m * u) / (1 - m * u)`. -/
-@[expose] noncomputable def gammaFactor (m : ℕ) (u : ℝ) : ℝ :=
-  (m : ℝ) * u / (1 - (m : ℝ) * u)
+@[expose] noncomputable def gammaFactor (m : ℕ) (u : ℝ) : ℝ := gammaConst m u
 
 /-- Definitional expansion of `FloatingPoint.gammaFactor`. -/
 theorem gammaFactor_def (m : ℕ) (u : ℝ) :
     gammaFactor m u = (m : ℝ) * u / (1 - (m : ℝ) * u) := by rfl
 
 /-- At `m = 0`, `FloatingPoint.gammaFactor 0 u` vanishes. -/
-@[simp, grind =] theorem gammaFactor_zero_left (u : ℝ) : gammaFactor 0 u = 0 := by
-  simp [gammaFactor_def]
+@[simp, grind =] theorem gammaFactor_zero_left (u : ℝ) : gammaFactor 0 u = 0 := gammaConst_zero u
 
 /-- At `u = 0`, `FloatingPoint.gammaFactor m 0` vanishes. -/
-@[simp, grind =] theorem gammaFactor_zero_right (m : ℕ) : gammaFactor m 0 = 0 := by
-  simp [gammaFactor_def]
+@[simp, grind =] theorem gammaFactor_zero_right (m : ℕ) : gammaFactor m 0 = 0 :=
+  gammaConst_zero_right m
 
 /-- Nonnegativity of `FloatingPoint.gammaFactor m u` whenever `0 ≤ u` and `m * u < 1`. -/
 theorem gammaFactor_nonneg {m : ℕ} {u : ℝ} (hu : 0 ≤ u) (hmu : (m : ℝ) * u < 1) :
-    0 ≤ gammaFactor m u := by
-  rw [gammaFactor_def]
-  exact div_nonneg (mul_nonneg (Nat.cast_nonneg m) hu) (sub_pos.mpr hmu).le
+    0 ≤ gammaFactor m u := gammaConst_nonneg m hu hmu
 
 /-- Strict positivity of `FloatingPoint.gammaFactor m u` whenever `1 ≤ m`, `0 < u`, and
 `m * u < 1`. -/
 theorem gammaFactor_pos {m : ℕ} {u : ℝ} (hm : 1 ≤ m) (hu : 0 < u) (hmu : (m : ℝ) * u < 1) :
-    0 < gammaFactor m u := by
-  rw [gammaFactor_def]
-  have hm_pos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr (Nat.succ_le_iff.mp hm)
-  exact div_pos (mul_pos hm_pos hu) (sub_pos.mpr hmu)
+    0 < gammaFactor m u := gammaConst_pos hm hu hmu
 
 /-- Monotonicity of `FloatingPoint.gammaFactor` in the integer count `m` for `0 ≤ u` and
 `m₂ * u < 1`. -/
 theorem gammaFactor_mono_left {m₁ m₂ : ℕ} {u : ℝ} (hm : m₁ ≤ m₂) (hu : 0 ≤ u)
-    (hm₂u : (m₂ : ℝ) * u < 1) : gammaFactor m₁ u ≤ gammaFactor m₂ u := by
-  rw [gammaFactor_def, gammaFactor_def]
-  have hm_cast : (m₁ : ℝ) ≤ (m₂ : ℝ) := Nat.cast_le.mpr hm
-  have ha : (m₁ : ℝ) * u ≤ (m₂ : ℝ) * u := mul_le_mul_of_nonneg_right hm_cast hu
-  have hm₁u : (m₁ : ℝ) * u < 1 := lt_of_le_of_lt ha hm₂u
-  rw [div_le_div_iff₀ (sub_pos.mpr hm₁u) (sub_pos.mpr hm₂u)]
-  nlinarith
+    (hm₂u : (m₂ : ℝ) * u < 1) : gammaFactor m₁ u ≤ gammaFactor m₂ u :=
+  gammaConst_mono_left hm hu hm₂u
 
 /-- Monotonicity of `FloatingPoint.gammaFactor` in `u ≥ 0` when `m * u₂ < 1`. -/
 theorem gammaFactor_mono_right {m : ℕ} {u₁ u₂ : ℝ} (hu₁ : 0 ≤ u₁) (hu : u₁ ≤ u₂)
-    (hmu₂ : (m : ℝ) * u₂ < 1) : gammaFactor m u₁ ≤ gammaFactor m u₂ := by
-  rw [gammaFactor_def, gammaFactor_def]
-  have hu₂ : 0 ≤ u₂ := le_trans hu₁ hu
-  have ha : (m : ℝ) * u₁ ≤ (m : ℝ) * u₂ := mul_le_mul_of_nonneg_left hu (Nat.cast_nonneg m)
-  have hmu₁ : (m : ℝ) * u₁ < 1 := lt_of_le_of_lt ha hmu₂
-  rw [div_le_div_iff₀ (sub_pos.mpr hmu₁) (sub_pos.mpr hmu₂)]
-  nlinarith [mul_nonneg (Nat.cast_nonneg m) hu₂]
+    (hmu₂ : (m : ℝ) * u₂ < 1) : gammaFactor m u₁ ≤ gammaFactor m u₂ :=
+  gammaConst_mono_right m hu₁ hu hmu₂
 
 /-- Higham's exponential-to-rational bound `(1 + u) ^ m - 1 ≤ gammaFactor m u` for `0 ≤ u` and
 `m * u < 1`. -/
 theorem one_add_pow_sub_one_le_gammaFactor {m : ℕ} {u : ℝ} (hu : 0 ≤ u)
-    (hmu : (m : ℝ) * u < 1) : (1 + u) ^ m - 1 ≤ gammaFactor m u := by
-  induction m with
-  | zero => simp
-  | succ k ih =>
-    have hk_le : (k : ℝ) * u ≤ ((k + 1 : ℕ) : ℝ) * u := by
-      push_cast; nlinarith [Nat.cast_nonneg (α := ℝ) k]
-    have hku : (k : ℝ) * u < 1 := lt_of_le_of_lt hk_le hmu
-    have hden_k : 0 < 1 - (k : ℝ) * u := sub_pos.mpr hku
-    have hden_s : 0 < 1 - ((k + 1 : ℕ) : ℝ) * u := sub_pos.mpr hmu
-    have ih' := ih hku
-    rw [gammaFactor_def, le_div_iff₀ hden_k] at ih'
-    have hpow_k : (1 + u) ^ k * (1 - (k : ℝ) * u) ≤ 1 := by linarith
-    have hstep_fac : (1 + u) * (1 - ((k + 1 : ℕ) : ℝ) * u) ≤ 1 - (k : ℝ) * u := by
-      push_cast
-      nlinarith [sq_nonneg u, Nat.cast_nonneg (α := ℝ) k]
-    have hpow_s : (1 + u) ^ (k + 1) * (1 - ((k + 1 : ℕ) : ℝ) * u) ≤ 1 := by
-      calc
-        (1 + u) ^ (k + 1) * (1 - ((k + 1 : ℕ) : ℝ) * u)
-            = (1 + u) ^ k * ((1 + u) * (1 - ((k + 1 : ℕ) : ℝ) * u)) := by rw [pow_succ]; ring
-        _ ≤ (1 + u) ^ k * (1 - (k : ℝ) * u) :=
-            mul_le_mul_of_nonneg_left hstep_fac (pow_nonneg (by linarith) k)
-        _ ≤ 1 := hpow_k
-    rw [gammaFactor_def, le_div_iff₀ hden_s]
-    linarith
-
-private lemma one_add_gammaFactor {m : ℕ} {u : ℝ} (hden : 1 - (m : ℝ) * u ≠ 0) :
-    1 + gammaFactor m u = 1 / (1 - (m : ℝ) * u) := by
-  rw [gammaFactor_def]
-  field_simp
-  ring
+    (hmu : (m : ℝ) * u < 1) : (1 + u) ^ m - 1 ≤ gammaFactor m u :=
+  one_add_pow_sub_one_le_gammaConst m hu hmu
 
 /-- Higham's sub-composition inequality
 `γ_j(u) + γ_k(u) + γ_j(u) * γ_k(u) ≤ γ_{j + k}(u)` for `0 ≤ u` and `(j + k) * u < 1`. -/
 theorem gammaFactor_add_gammaFactor_add_mul_le {j k : ℕ} {u : ℝ} (hu : 0 ≤ u)
     (hjku : ((j + k : ℕ) : ℝ) * u < 1) :
     gammaFactor j u + gammaFactor k u + gammaFactor j u * gammaFactor k u ≤
-      gammaFactor (j + k) u := by
-  have hj_nonneg : (0 : ℝ) ≤ (j : ℝ) := Nat.cast_nonneg j
-  have hk_nonneg : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
-  have hju : (j : ℝ) * u < 1 := by push_cast at hjku; nlinarith
-  have hku : (k : ℝ) * u < 1 := by push_cast at hjku; nlinarith
-  have hden_j : 0 < 1 - (j : ℝ) * u := sub_pos.mpr hju
-  have hden_k : 0 < 1 - (k : ℝ) * u := sub_pos.mpr hku
-  have hden_jk : 0 < 1 - ((j + k : ℕ) : ℝ) * u := sub_pos.mpr hjku
-  have hone_j := one_add_gammaFactor hden_j.ne'
-  have hone_k := one_add_gammaFactor hden_k.ne'
-  have hone_jk := one_add_gammaFactor hden_jk.ne'
-  have hjk_u2 : 0 ≤ (j : ℝ) * (k : ℝ) * u ^ 2 :=
-    mul_nonneg (mul_nonneg hj_nonneg hk_nonneg) (sq_nonneg u)
-  have hprod_id :
-      (1 - (j : ℝ) * u) * (1 - (k : ℝ) * u) =
-        1 - ((j + k : ℕ) : ℝ) * u + (j : ℝ) * (k : ℝ) * u ^ 2 := by
-    push_cast; ring
-  have hprod_den :
-      1 - ((j + k : ℕ) : ℝ) * u ≤ (1 - (j : ℝ) * u) * (1 - (k : ℝ) * u) := by
-    linarith
-  have hrec :
-      1 / ((1 - (j : ℝ) * u) * (1 - (k : ℝ) * u)) ≤ 1 / (1 - ((j + k : ℕ) : ℝ) * u) :=
-    one_div_le_one_div_of_le hden_jk hprod_den
-  have hprod_eq :
-      (1 + gammaFactor j u) * (1 + gammaFactor k u) =
-        1 / ((1 - (j : ℝ) * u) * (1 - (k : ℝ) * u)) := by
-    rw [hone_j, hone_k, one_div_mul_one_div]
-  linarith
+      gammaFactor (j + k) u := gammaConst_add_mul_le hu hjku
 
 end GammaFactor
 

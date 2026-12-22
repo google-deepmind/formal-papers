@@ -29,6 +29,13 @@ balancing adhesion sets: every finite $K_h$-minor-free simple graph `G` on `n` v
   `SimpleGraph.treewidth_le_cycleGraph_four`,
   `SimpleGraph.exists_treewidth_le_mul_sqrt_of_isWagnerPlanar`, and
   `SimpleGraph.not_exists_treewidth_le_mul_sqrt_all`.
+
+## References
+
+* Nemanja Draganić, Marc Kaufmann, David Munhá Correia, Kalina Petrova, Raphael Steiner,
+  *Size‐Ramsey Numbers of Structurally Sparse Graphs* (`arXiv:2307.12028v1` header:
+  *\vspace{-0.85 cm} Size-Ramsey numbers of structurally sparse graphs*)*, arXiv:2307.12028
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,7 +71,7 @@ private lemma compFinset_subset [Finite V] {G : SimpleGraph V} {W : Finset V}
     compFinset D ⊆ W := by
   intro v hv
   rcases mem_compFinset_iff.mp hv with ⟨x, -, rfl⟩
-  exact x.2
+  exact x.property
 
 private lemma disjoint_compFinset [Finite V] {G : SimpleGraph V} {W : Set V}
     {D₁ D₂ : (G.induce W).ConnectedComponent} (hne : D₁ ≠ D₂) :
@@ -97,36 +104,36 @@ private lemma reachable_induce_of_walk_supp [Finite V] {G : SimpleGraph V}
     (hsub : compFinset F ⊆ W₂) {a b : (W₁ : Set V)}
     (p : (G.induce (W₁ : Set V)).Walk a b) :
     a ∈ F.supp →
-      ∃ (ha₂ : a.1 ∈ W₂) (hb₂ : b.1 ∈ W₂),
-        (G.induce (W₂ : Set V)).Reachable ⟨a.1, ha₂⟩ ⟨b.1, hb₂⟩ := by
+      ∃ (ha₂ : a.val ∈ W₂) (hb₂ : b.val ∈ W₂),
+        (G.induce (W₂ : Set V)).Reachable ⟨a.val, ha₂⟩ ⟨b.val, hb₂⟩ := by
   induction p with
   | nil =>
     rename_i u
     intro hu
-    have hu₂ : u.1 ∈ W₂ := hsub (mem_compFinset_iff.mpr ⟨u, hu, rfl⟩)
+    have hu₂ : u.val ∈ W₂ := hsub (mem_compFinset_iff.mpr ⟨u, hu, rfl⟩)
     exact ⟨hu₂, hu₂, .refl _⟩
   | cons hadj q ih =>
     rename_i u a' w
     intro hu
-    have hu₂ : u.1 ∈ W₂ := hsub (mem_compFinset_iff.mpr ⟨u, hu, rfl⟩)
+    have hu₂ : u.val ∈ W₂ := hsub (mem_compFinset_iff.mpr ⟨u, hu, rfl⟩)
     have ha' : a' ∈ F.supp := by
       rw [F.mem_supp_iff] at hu ⊢
       exact (ConnectedComponent.eq.mpr hadj.symm.reachable).trans hu
     obtain ⟨ha'₂, hw₂, hr⟩ := ih ha'
     exact ⟨hu₂, hw₂,
-      (show (G.induce (W₂ : Set V)).Adj ⟨u.1, hu₂⟩ ⟨a'.1, ha'₂⟩ from hadj).reachable.trans hr⟩
+      (show (G.induce (W₂ : Set V)).Adj ⟨u.val, hu₂⟩ ⟨a'.val, ha'₂⟩ from hadj).reachable.trans hr⟩
 
 private lemma exists_compFinset_subset [Finite V] {G : SimpleGraph V} {W₁ W₂ : Finset V}
     (F : (G.induce (W₁ : Set V)).ConnectedComponent) (hsub : compFinset F ⊆ W₂) :
     ∃ D : (G.induce (W₂ : Set V)).ConnectedComponent, compFinset F ⊆ compFinset D := by
   obtain ⟨x₀, hx₀⟩ := F.nonempty_supp
-  have hx₀₂ : x₀.1 ∈ W₂ := hsub (mem_compFinset_iff.mpr ⟨x₀, hx₀, rfl⟩)
-  refine ⟨(G.induce (W₂ : Set V)).connectedComponentMk ⟨x₀.1, hx₀₂⟩, fun v hv ↦ ?_⟩
+  have hx₀₂ : x₀.val ∈ W₂ := hsub (mem_compFinset_iff.mpr ⟨x₀, hx₀, rfl⟩)
+  refine ⟨(G.induce (W₂ : Set V)).connectedComponentMk ⟨x₀.val, hx₀₂⟩, fun v hv ↦ ?_⟩
   rcases mem_compFinset_iff.mp hv with ⟨y, hy, rfl⟩
   obtain ⟨p⟩ := ConnectedComponent.exact
     (((F.mem_supp_iff x₀).mp hx₀).trans ((F.mem_supp_iff y).mp hy).symm)
   obtain ⟨_, hy₂, hr⟩ := reachable_induce_of_walk_supp hsub p hx₀
-  exact mem_compFinset_iff.mpr ⟨⟨y.1, hy₂⟩,
+  exact mem_compFinset_iff.mpr ⟨⟨y.val, hy₂⟩,
     (ConnectedComponent.mem_supp_iff _ _).mpr (ConnectedComponent.eq.mpr hr.symm), rfl⟩
 
 private lemma exists_finset_subset_balanced [Finite V] [DecidableEq V] {G : SimpleGraph V} {h : ℕ}
@@ -146,13 +153,13 @@ private lemma exists_finset_subset_balanced [Finite V] [DecidableEq V] {G : Simp
   refine ⟨S, ?_, ?_, fun D ↦ ?_⟩
   · intro v hv
     rcases Finset.mem_map.mp hv with ⟨x, -, rfl⟩
-    exact x.2
+    exact x.property
   · simpa only [S, Finset.card_map] using hS'card
   · obtain ⟨x₀, hx₀⟩ := D.nonempty_supp
     let φ : G.induce ((A \ S : Finset V) : Set V) →g
         (G.induce (A : Set V)).induce ((S' : Set (A : Set V))ᶜ) :=
-      { toFun := fun x ↦ ⟨⟨x.1, (Finset.mem_sdiff.mp x.2).1⟩,
-          fun hxS' ↦ (Finset.mem_sdiff.mp x.2).2 (Finset.mem_map.mpr ⟨_, hxS', rfl⟩)⟩
+      { toFun := fun x ↦ ⟨⟨x.val, (Finset.mem_sdiff.mp x.property).1⟩,
+          fun hxS' ↦ (Finset.mem_sdiff.mp x.property).2 (Finset.mem_map.mpr ⟨_, hxS', rfl⟩)⟩
         map_rel' := fun hadj ↦ hadj }
     let D' :=
       ((G.induce (A : Set V)).induce ((S' : Set (A : Set V))ᶜ)).connectedComponentMk (φ x₀)
@@ -164,7 +171,7 @@ private lemma exists_finset_subset_balanced [Finite V] [DecidableEq V] {G : Simp
           (((D.mem_supp_iff x₀).mp hx₀).trans ((D.mem_supp_iff y).mp hy).symm)
       have hmem' : φ y ∈ D'.supp :=
         (D'.mem_supp_iff _).mpr (ConnectedComponent.eq.mpr (hreach.map φ).symm)
-      exact ⟨(φ y).1, ⟨φ y, hmem', rfl⟩, rfl⟩
+      exact ⟨(φ y).val, ⟨φ y, hmem', rfl⟩, rfl⟩
     have hncard : (compFinset D).card ≤ (Subtype.val '' D'.supp).ncard := by
       rw [← Set.ncard_coe_finset]
       exact (Set.ncard_le_ncard hsub_img (Set.toFinite _)).trans
@@ -195,7 +202,7 @@ private lemma exists_joint_balanced_separator_aux [Finite V] [DecidableEq V] {G 
         positivity
       · obtain ⟨x, -⟩ := D.nonempty_supp
         subst hA
-        exact False.elim (Finset.notMem_empty x.1 x.2)
+        exact False.elim (Finset.notMem_empty x.val x.property)
     · obtain ⟨S₁, hS₁_sub, hS₁_card, hS₁_bal⟩ := exists_finset_subset_balanced hfree A
       by_cases hall : ∀ D : (G.induce ((A \ S₁ : Finset V) : Set V)).ConnectedComponent,
           3 * (Z ∩ compFinset D).card ≤ 2 * Z.card
@@ -396,7 +403,8 @@ private lemma IsSubsetTreeDecomp.comap_equiv {I I' : Type*} {G : SimpleGraph V} 
     fun v hv ⟨i₁, hi₁⟩ ⟨i₂, hi₂⟩ ↦ ?_⟩
   obtain ⟨p⟩ := hfib v hv ⟨e i₁, hi₁⟩ ⟨e i₂, hi₂⟩
   let φ : T.induce {i : I | v ∈ X i} →g (T.comap e).induce {i' : I' | v ∈ (X ∘ e) i'} :=
-    { toFun := fun z ↦ ⟨e.symm z.1, by dsimp [Function.comp]; rw [e.apply_symm_apply]; exact z.2⟩
+    { toFun := fun z ↦ ⟨e.symm z.val, by dsimp [Function.comp]; rw [e.apply_symm_apply]; exact
+        z.property⟩
       map_rel' := fun hadj' ↦ by change T.Adj (e (e.symm _)) (e (e.symm _)); simpa using hadj' }
   exact ⟨(p.map φ).copy (Subtype.ext (e.symm_apply_apply i₁))
     (Subtype.ext (e.symm_apply_apply i₂))⟩
@@ -446,7 +454,7 @@ private lemma isSubsetTreeDecomp_starGlue [Finite V] [DecidableEq V] {G : Simple
       intro D hv t₁ t₂ ht₁ ht₂
       obtain ⟨p⟩ := (hTD D).2.2.2.2 v hv ⟨t₁, ht₁⟩ ⟨t₂, ht₂⟩
       let φ : (T D).induce {t | v ∈ X D t} →g (starGlueTree T r).induce {o | v ∈ X' o} :=
-        { toFun := fun z ↦ ⟨some ⟨D, z.1⟩, z.2⟩
+        { toFun := fun z ↦ ⟨some ⟨D, z.val⟩, z.property⟩
           map_rel' := fun hadj ↦ ⟨rfl, hadj⟩ }
       exact ⟨p.map φ⟩
     by_cases hv_root : v ∈ Z ∪ S
@@ -588,12 +596,12 @@ theorem exists_joint_balanced_separator_of_not_isMinor_completeGraph [Finite V]
       rw [← Set.coe_toFinset A, Set.ncard_coe_finset]
     simpa only [Set.ncard_coe_finset, hAcard] using hS'card
   · obtain ⟨x₀, hx₀⟩ := D.nonempty_supp
-    have hx₀' : x₀.1 ∈ ((A' \ S' : Finset V) : Set V) := by
-      rw [hAS_eq]; exact x₀.2
+    have hx₀' : x₀.val ∈ ((A' \ S' : Finset V) : Set V) := by
+      rw [hAS_eq]; exact x₀.property
     let φ : G.induce (A \ (S' : Set V)) →g G.induce ((A' \ S' : Finset V) : Set V) :=
-      { toFun := fun x ↦ ⟨x.1, by rw [hAS_eq]; exact x.2⟩
+      { toFun := fun x ↦ ⟨x.val, by rw [hAS_eq]; exact x.property⟩
         map_rel' := fun hadj ↦ hadj }
-    let D' := (G.induce ((A' \ S' : Finset V) : Set V)).connectedComponentMk ⟨x₀.1, hx₀'⟩
+    let D' := (G.induce ((A' \ S' : Finset V) : Set V)).connectedComponentMk ⟨x₀.val, hx₀'⟩
     have hsub : Subtype.val '' D.supp ⊆ (compFinset D' : Set V) := by
       rw [coe_compFinset]
       rintro v ⟨y, hy, rfl⟩

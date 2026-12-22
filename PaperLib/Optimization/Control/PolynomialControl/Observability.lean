@@ -287,20 +287,20 @@ whose `(r, i)`-component is $L_f^r (C x)_i (x)$. -/
 @[expose]
 noncomputable def nonlinearObsMapUpTo {n l : ℕ} (f : (Fin n → ℝ) → (Fin n → ℝ))
     (C : Matrix (Fin l) (Fin n) ℝ) (m : ℕ) (x : Fin n → ℝ) : Fin m × Fin l → ℝ :=
-  fun p ↦ iteratedLieDeriv f p.1.1 (fun y ↦ (C *ᵥ y) p.2) x
+  fun p ↦ iteratedLieDeriv f p.1.val (fun y ↦ (C *ᵥ y) p.2) x
 
 /-- Definitional unfolding of `PaperLib.Dynamics.nonlinearObsMapUpTo`. -/
 theorem nonlinearObsMapUpTo_def {n l : ℕ} (f : (Fin n → ℝ) → (Fin n → ℝ))
     (C : Matrix (Fin l) (Fin n) ℝ) (m : ℕ) (x : Fin n → ℝ) :
     nonlinearObsMapUpTo f C m x =
-      fun p ↦ iteratedLieDeriv f p.1.1 (fun y ↦ (C *ᵥ y) p.2) x := rfl
+      fun p ↦ iteratedLieDeriv f p.1.val (fun y ↦ (C *ᵥ y) p.2) x := rfl
 
 /-- Componentwise evaluation of `PaperLib.Dynamics.nonlinearObsMapUpTo`. -/
 @[simp, grind =]
 theorem nonlinearObsMapUpTo_apply {n l : ℕ} (f : (Fin n → ℝ) → (Fin n → ℝ))
     (C : Matrix (Fin l) (Fin n) ℝ) (m : ℕ) (x : Fin n → ℝ) (p : Fin m × Fin l) :
     nonlinearObsMapUpTo f C m x p =
-      iteratedLieDeriv f p.1.1 (fun y ↦ (C *ᵥ y) p.2) x := rfl
+      iteratedLieDeriv f p.1.val (fun y ↦ (C *ᵥ y) p.2) x := rfl
 
 /-- The nonlinear observability matrix up to order `m - 1`, whose `(p, j)`-entry is the directional
 derivative of $y \mapsto L_f^{p_1} (C y)_{p_2}(y)$ at `x` along the `j`-th standard basis vector
@@ -310,14 +310,14 @@ noncomputable def nonlinearObsMatrixUpTo {n l : ℕ} (f : (Fin n → ℝ) → (F
     (C : Matrix (Fin l) (Fin n) ℝ) (m : ℕ) (x : Fin n → ℝ) :
     Matrix (Fin m × Fin l) (Fin n) ℝ :=
   Matrix.of fun p j ↦
-    fderiv ℝ (fun y ↦ iteratedLieDeriv f p.1.1 (fun z ↦ (C *ᵥ z) p.2) y) x (Pi.single j 1)
+    fderiv ℝ (fun y ↦ iteratedLieDeriv f p.1.val (fun z ↦ (C *ᵥ z) p.2) y) x (Pi.single j 1)
 
 /-- Definitional unfolding of `PaperLib.Dynamics.nonlinearObsMatrixUpTo`. -/
 theorem nonlinearObsMatrixUpTo_def {n l : ℕ} (f : (Fin n → ℝ) → (Fin n → ℝ))
     (C : Matrix (Fin l) (Fin n) ℝ) (m : ℕ) (x : Fin n → ℝ) :
     nonlinearObsMatrixUpTo f C m x =
       Matrix.of fun p j ↦
-        fderiv ℝ (fun y ↦ iteratedLieDeriv f p.1.1 (fun z ↦ (C *ᵥ z) p.2) y) x
+        fderiv ℝ (fun y ↦ iteratedLieDeriv f p.1.val (fun z ↦ (C *ᵥ z) p.2) y) x
           (Pi.single j 1) := rfl
 
 /-- Entrywise evaluation of `PaperLib.Dynamics.nonlinearObsMatrixUpTo`. -/
@@ -326,7 +326,7 @@ theorem nonlinearObsMatrixUpTo_apply {n l : ℕ} (f : (Fin n → ℝ) → (Fin n
     (C : Matrix (Fin l) (Fin n) ℝ) (m : ℕ) (x : Fin n → ℝ)
     (p : Fin m × Fin l) (j : Fin n) :
     nonlinearObsMatrixUpTo f C m x p j =
-      fderiv ℝ (fun y ↦ iteratedLieDeriv f p.1.1 (fun z ↦ (C *ᵥ z) p.2) y) x
+      fderiv ℝ (fun y ↦ iteratedLieDeriv f p.1.val (fun z ↦ (C *ᵥ z) p.2) y) x
         (Pi.single j 1) := rfl
 
 /-- The Hermann--Krener **nonlinear observability matrix** stacking orders `0, 1, …, n - 1` at
@@ -346,7 +346,7 @@ theorem nonlinearObsMatrix_def {n l : ℕ} (f : (Fin n → ℝ) → (Fin n → �
 theorem nonlinearObsMatrix_apply {n l : ℕ} (f : (Fin n → ℝ) → (Fin n → ℝ))
     (C : Matrix (Fin l) (Fin n) ℝ) (x : Fin n → ℝ) (p : Fin n × Fin l) (j : Fin n) :
     nonlinearObsMatrix f C x p j =
-      fderiv ℝ (fun y ↦ iteratedLieDeriv f p.1.1 (fun z ↦ (C *ᵥ z) p.2) y) x
+      fderiv ℝ (fun y ↦ iteratedLieDeriv f p.1.val (fun z ↦ (C *ᵥ z) p.2) y) x
         (Pi.single j 1) := rfl
 
 /-- Smoothness of each linear readout coordinate `y ↦ (C *ᵥ y) i`. -/
@@ -372,14 +372,14 @@ theorem contDiff_iteratedLieDeriv_mulVec {n l : ℕ} {f : (Fin n → ℝ) → (F
 theorem contDiff_nonlinearObsMapUpTo {n l : ℕ} {f : (Fin n → ℝ) → (Fin n → ℝ)}
     (hf : ContDiff ℝ ⊤ f) (C : Matrix (Fin l) (Fin n) ℝ) (m : ℕ) :
     ContDiff ℝ ⊤ (nonlinearObsMapUpTo f C m) :=
-  contDiff_pi.2 fun p ↦ contDiff_iteratedLieDeriv_mulVec hf C p.1.1 p.2
+  contDiff_pi.2 fun p ↦ contDiff_iteratedLieDeriv_mulVec hf C p.1.val p.2
 
 /-- Smoothness of every entry `x ↦ nonlinearObsMatrixUpTo f C m x p j` when `ContDiff ℝ ⊤ f`. -/
 theorem contDiff_nonlinearObsMatrixUpTo_apply {n l : ℕ} {f : (Fin n → ℝ) → (Fin n → ℝ)}
     (hf : ContDiff ℝ ⊤ f) (C : Matrix (Fin l) (Fin n) ℝ) (m : ℕ)
     (p : Fin m × Fin l) (j : Fin n) :
     ContDiff ℝ ⊤ (fun x ↦ nonlinearObsMatrixUpTo f C m x p j) :=
-  ((contDiff_iteratedLieDeriv_mulVec hf C p.1.1 p.2).fderiv_right (m := ⊤) le_top).clm_apply
+  ((contDiff_iteratedLieDeriv_mulVec hf C p.1.val p.2).fderiv_right (m := ⊤) le_top).clm_apply
     contDiff_const
 
 /-- Continuity of the matrix-valued map `x ↦ nonlinearObsMatrixUpTo f C m x` when
@@ -408,12 +408,12 @@ theorem fderiv_nonlinearObsMapUpTo_apply {n l : ℕ} {f : (Fin n → ℝ) → (F
     (hf : ContDiff ℝ ⊤ f) (C : Matrix (Fin l) (Fin n) ℝ) (m : ℕ) (x v : Fin n → ℝ) :
     fderiv ℝ (nonlinearObsMapUpTo f C m) x v = nonlinearObsMatrixUpTo f C m x *ᵥ v := by
   have hdiff : ∀ p : Fin m × Fin l,
-      DifferentiableAt ℝ (fun y ↦ iteratedLieDeriv f p.1.1 (fun z ↦ (C *ᵥ z) p.2) y) x :=
-    fun p ↦ (contDiff_iteratedLieDeriv_mulVec hf C p.1.1 p.2).contDiffAt.differentiableAt
+      DifferentiableAt ℝ (fun y ↦ iteratedLieDeriv f p.1.val (fun z ↦ (C *ᵥ z) p.2) y) x :=
+    fun p ↦ (contDiff_iteratedLieDeriv_mulVec hf C p.1.val p.2).contDiffAt.differentiableAt
       (by simp)
   have hfderiv : fderiv ℝ (nonlinearObsMapUpTo f C m) x =
       ContinuousLinearMap.pi fun q : Fin m × Fin l ↦
-        fderiv ℝ (fun y ↦ iteratedLieDeriv f q.1.1 (fun z ↦ (C *ᵥ z) q.2) y) x :=
+        fderiv ℝ (fun y ↦ iteratedLieDeriv f q.1.val (fun z ↦ (C *ᵥ z) q.2) y) x :=
     fderiv_pi hdiff
   ext p
   rw [hfderiv, ContinuousLinearMap.pi_apply]
@@ -562,7 +562,7 @@ theorem isLocallyWeaklyObservableAt_of_rank_eq {n l : ℕ} {f : (Fin n → ℝ) 
     have hobs_eq : nonlinearObsMapUpTo f C n x₀ = nonlinearObsMapUpTo f C n x₁ := by
       ext p
       rw [← hγ₀0, ← hγ₁0]
-      exact iteratedLieDeriv_mulVec_eq_of_eqOn_Icc hf C hT hγ₀_deriv hγ₁_deriv hout_eq p.1.1 p.2
+      exact iteratedLieDeriv_mulVec_eq_of_eqOn_Icc hf C hT hγ₀_deriv hγ₁_deriv hout_eq p.1.val p.2
     have hΦ_eq : e x₀ = e x₁ := by
       change Φ x₀ = Φ x₁
       simp only [Φ, hobs_eq]
@@ -625,8 +625,9 @@ theorem isOpenDenseIn_iff {n : ℕ} {S M : Set (Fin n → ℝ)} :
 /-- Lower semicontinuity of matrix rank: if `A : E → Matrix α β ℝ` is continuous at `x₀`, then
 `A x₀`'s rank is a local lower bound on an open neighborhood of `x₀`. -/
 private lemma exists_isOpen_rank_ge_of_continuous {E α β : Type*} [TopologicalSpace E]
-    [Finite α] [Fintype β] {A : E → Matrix α β ℝ} (hA : Continuous A) (x₀ : E) :
+    [Finite α] [Finite β] {A : E → Matrix α β ℝ} (hA : Continuous A) (x₀ : E) :
     ∃ W : Set E, IsOpen W ∧ x₀ ∈ W ∧ ∀ x ∈ W, (A x₀).rank ≤ (A x).rank := by
+  have := Fintype.ofFinite β
   obtain ⟨r_emb, c_emb, hdet⟩ :=
     Matrix.le_rank_iff_exists_det_submatrix_ne_zero.1 (le_rfl : (A x₀).rank ≤ (A x₀).rank)
   let hsub : E → Matrix (Fin (A x₀).rank) (Fin (A x₀).rank) ℝ :=
@@ -640,10 +641,11 @@ private lemma exists_isOpen_rank_ge_of_continuous {E α β : Type*} [Topological
 /-- Every nonempty open set `W` contains a nonempty open subset `U ⊆ W` on which the integer-valued
 lower-semicontinuous rank `x ↦ (A x).rank` (bounded above by `Fintype.card β`) is constant. -/
 private lemma exists_nonempty_isOpen_const_rank {E α β : Type*} [TopologicalSpace E]
-    [Finite α] [Fintype β] {A : E → Matrix α β ℝ} (hA : Continuous A)
+    [Finite α] [Finite β] {A : E → Matrix α β ℝ} (hA : Continuous A)
     {W : Set E} (hWopen : IsOpen W) (hWne : W.Nonempty) :
     ∃ (U : Set E) (r : ℕ), U ⊆ W ∧ IsOpen U ∧ U.Nonempty ∧ ∀ x ∈ U, (A x).rank = r := by
   classical
+  have := Fintype.ofFinite β
   let S : Finset ℕ := Finset.filter (fun k ↦ ∃ x ∈ W, (A x).rank = k)
     (Finset.range (Fintype.card β + 1))
   have hSne : S.Nonempty := by
@@ -715,7 +717,8 @@ private lemma eq_zero_of_rank_nonlinearObsMatrixUpTo_one_eq_zero {n l : ℕ}
     (f : (Fin n → ℝ) → (Fin n → ℝ)) (C : Matrix (Fin l) (Fin n) ℝ) (x : Fin n → ℝ)
     (hr0 : (nonlinearObsMatrixUpTo f C 1 x).rank = 0) : C = 0 := by
   have hbot : LinearMap.range (nonlinearObsMatrixUpTo f C 1 x).mulVecLin = ⊥ :=
-    Submodule.finrank_eq_zero.1 hr0
+    Submodule.finrank_eq_zero.1
+      ((nonlinearObsMatrixUpTo f C 1 x).finrank_range_mulVecLin.trans hr0)
   ext i j
   have hmem : nonlinearObsMatrixUpTo f C 1 x *ᵥ Pi.single j (1 : ℝ) ∈
       LinearMap.range (nonlinearObsMatrixUpTo f C 1 x).mulVecLin := ⟨Pi.single j 1, rfl⟩
@@ -764,7 +767,7 @@ private lemma not_isLocallyWeaklyObservableAt_of_const_rank_step {n l m r : ℕ}
     Matrix.le_rank_iff_exists_det_submatrix_ne_zero.1 (hr_m x₀ hx₀U).ge
   let φ : (Fin n → ℝ) → (Fin r → ℝ) := fun x k ↦ nonlinearObsMapUpTo f C m x (row_emb k)
   have hφ_smooth : ContDiff ℝ ⊤ φ :=
-    contDiff_pi.2 fun k ↦ contDiff_iteratedLieDeriv_mulVec hf C (row_emb k).1.1 (row_emb k).2
+    contDiff_pi.2 fun k ↦ contDiff_iteratedLieDeriv_mulVec hf C (row_emb k).1.val (row_emb k).2
   let A_φ : (Fin n → ℝ) → Matrix (Fin r) (Fin n) ℝ :=
     fun x ↦ (nonlinearObsMatrixUpTo f C m x).submatrix row_emb id
   have hcont_Aφ : Continuous A_φ :=
@@ -775,7 +778,7 @@ private lemma not_isLocallyWeaklyObservableAt_of_const_rank_step {n l m r : ℕ}
     refine LinearMap.ext fun v ↦ ?_
     ext k
     have hdiff : ∀ q : Fin r, DifferentiableAt ℝ (fun y ↦ φ y q) x :=
-      fun q ↦ ((contDiff_iteratedLieDeriv_mulVec hf C (row_emb q).1.1
+      fun q ↦ ((contDiff_iteratedLieDeriv_mulVec hf C (row_emb q).1.val
         (row_emb q).2).contDiffAt).differentiableAt (by simp)
     change (fderiv ℝ φ x v) k = (A_φ x *ᵥ v) k
     rw [fderiv_pi hdiff, ContinuousLinearMap.pi_apply]
@@ -808,8 +811,8 @@ private lemma not_isLocallyWeaklyObservableAt_of_const_rank_step {n l m r : ℕ}
     refine (Submodule.eq_of_le_of_finrank_eq hker_le ?_).symm
     have hdim1 := (nonlinearObsMatrixUpTo f C (m + 1) x).mulVecLin.finrank_range_add_finrank_ker
     have hdim2 := (A_φ x).mulVecLin.finrank_range_add_finrank_ker
-    rw [← Matrix.rank, hr_succ x hxU] at hdim1
-    rw [← Matrix.rank, hrank_Aφ x hx_det] at hdim2
+    rw [Matrix.finrank_range_mulVecLin, hr_succ x hxU] at hdim1
+    rw [Matrix.finrank_range_mulVecLin, hrank_Aφ x hx_det] at hdim2
     omega
   let Dφ₀ : (Fin n → ℝ) →ₗ[ℝ] (Fin r → ℝ) := (fderiv ℝ φ x₀).toLinearMap
   have hsurj_Dφ₀ : Function.Surjective Dφ₀ := by
@@ -908,7 +911,7 @@ private lemma not_isLocallyWeaklyObservableAt_of_const_rank_step {n l m r : ℕ}
         nonlinearObsMapUpTo f C (m + 1) (e.symm (z, w₂)) p := by
     intro p z hz w₁ hw₁ w₂ hw₂
     let g : (Fin n → ℝ) → ℝ := fun x ↦ nonlinearObsMapUpTo f C (m + 1) x p
-    have hg_smooth : ContDiff ℝ ⊤ g := contDiff_iteratedLieDeriv_mulVec hf C p.1.1 p.2
+    have hg_smooth : ContDiff ℝ ⊤ g := contDiff_iteratedLieDeriv_mulVec hf C p.1.val p.2
     let h_w : (Fin (n - r) → ℝ) → ℝ := fun w ↦ g (e.symm (z, w))
     have hh_diff : DifferentiableOn ℝ h_w Bw := fun w hw ↦ by
       obtain ⟨_, _, _, hsymm_fd⟩ := hsymm_cd_fderiv (z, w) ⟨hz, hw⟩
@@ -955,12 +958,12 @@ private lemma not_isLocallyWeaklyObservableAt_of_const_rank_step {n l m r : ℕ}
       have hfderiv_p : fderiv ℝ g x v =
           (fderiv ℝ (nonlinearObsMapUpTo f C (m + 1)) x v) p := by
         have hdiff_all : ∀ q : Fin (m + 1) × Fin l,
-            DifferentiableAt ℝ (fun y ↦ iteratedLieDeriv f q.1.1 (fun z' ↦ (C *ᵥ z') q.2) y) x :=
-          fun q ↦ (contDiff_iteratedLieDeriv_mulVec hf C q.1.1 q.2).contDiffAt.differentiableAt
+            DifferentiableAt ℝ (fun y ↦ iteratedLieDeriv f q.1.val (fun z' ↦ (C *ᵥ z') q.2) y) x :=
+          fun q ↦ (contDiff_iteratedLieDeriv_mulVec hf C q.1.val q.2).contDiffAt.differentiableAt
             (by simp)
         have hfp : fderiv ℝ (nonlinearObsMapUpTo f C (m + 1)) x =
             ContinuousLinearMap.pi fun q ↦
-              fderiv ℝ (fun y ↦ iteratedLieDeriv f q.1.1 (fun z' ↦ (C *ᵥ z') q.2) y) x :=
+              fderiv ℝ (fun y ↦ iteratedLieDeriv f q.1.val (fun z' ↦ (C *ᵥ z') q.2) y) x :=
           fderiv_pi hdiff_all
         rw [hfp, ContinuousLinearMap.pi_apply]
         rfl
@@ -974,7 +977,7 @@ private lemma not_isLocallyWeaklyObservableAt_of_const_rank_step {n l m r : ℕ}
       lieDeriv f (fun y ↦ φ y k) (e.symm (z, w)) = F z k := by
     intro z hz w hw k
     let p_succ : Fin (m + 1) × Fin l :=
-      (⟨(row_emb k).1.1 + 1, Nat.add_lt_add_right (row_emb k).1.2 1⟩, (row_emb k).2)
+      (⟨(row_emb k).1.val + 1, Nat.add_lt_add_right (row_emb k).1.isLt 1⟩, (row_emb k).2)
     simpa [F, φ, p_succ, nonlinearObsMapUpTo_apply, iteratedLieDeriv_succ] using
       hconst_w p_succ z hz w hw w₀ hw₀_Bw
   have hC_eq : ∀ z ∈ Bz, ∀ w ∈ Bw, C *ᵥ e.symm (z, w) = C *ᵥ e.symm (z, w₀) := by
@@ -989,7 +992,7 @@ private lemma not_isLocallyWeaklyObservableAt_of_const_rank_step {n l m r : ℕ}
     intro k
     have hgk_cd : ContDiff ℝ ⊤ (fun y ↦ lieDeriv f (fun y' ↦ φ y' k) y) := by
       simpa [φ, nonlinearObsMapUpTo_apply, iteratedLieDeriv_succ] using
-        contDiff_iteratedLieDeriv_mulVec hf C ((row_emb k).1.1 + 1) (row_emb k).2
+        contDiff_iteratedLieDeriv_mulVec hf C ((row_emb k).1.val + 1) (row_emb k).2
     exact hgk_cd.contDiffAt.comp z₀
       (((hsymm_cd_fderiv (z₀, w₀) ⟨hz₀_Bz, hw₀_Bw⟩).1).comp z₀
         (contDiffAt_id.prodMk contDiffAt_const))
@@ -1042,7 +1045,7 @@ private lemma not_isLocallyWeaklyObservableAt_of_const_rank_step {n l m r : ℕ}
         s (hasDerivWithinAt_Ici_of_Icc hs (hγ s hs_Icc).2)
     refine hcomp_d.congr_deriv ?_
     have hdiff_k : ∀ k : Fin r, DifferentiableAt ℝ (fun y ↦ φ y k) (γ s) :=
-      fun k ↦ (contDiff_iteratedLieDeriv_mulVec hf C (row_emb k).1.1
+      fun k ↦ (contDiff_iteratedLieDeriv_mulVec hf C (row_emb k).1.val
         (row_emb k).2).contDiffAt.differentiableAt (by simp)
     ext k
     rw [fderiv_pi hdiff_k, ContinuousLinearMap.pi_apply]
@@ -1191,7 +1194,8 @@ theorem iteratedLieDeriv_mulVec_linear {n l : ℕ} (A : Matrix (Fin n) (Fin n) �
         (LinearMap.toContinuousLinearMap (C * A ^ r).mulVecLin)
     have hL : (fun y : Fin n → ℝ ↦ ((C * A ^ r) *ᵥ y) i) = L := rfl
     rw [hL, lieDeriv_clm]
-    simp [L, pow_succ, Matrix.mulVec_mulVec]
+    change ((C * A ^ r) *ᵥ (A *ᵥ x)) i = ((C * A ^ (r + 1)) *ᵥ x) i
+    rw [Matrix.mulVec_mulVec, Matrix.mul_assoc, ← pow_succ]
 
 /-- For a linear system `f x = A *ᵥ x`, the Hermann--Krener nonlinear observability matrix
 `nonlinearObsMatrix (fun y ↦ A *ᵥ y) C x` is constant in `x` and coincides identically with the
@@ -1202,17 +1206,18 @@ theorem nonlinearObsMatrix_mulVec {n l : ℕ} (A : Matrix (Fin n) (Fin n) ℝ)
       (Matrix.observabilityMatrix A C).submatrix
         (fun p : Fin n × Fin l ↦ (Fin.cast (Fintype.card_fin n).symm p.1, p.2)) id := by
   ext p j
-  have hfun : (fun y ↦ iteratedLieDeriv (fun z ↦ A *ᵥ z) p.1.1 (fun z ↦ (C *ᵥ z) p.2) y) =
-      fun y ↦ ((C * A ^ p.1.1) *ᵥ y) p.2 :=
-    funext (iteratedLieDeriv_mulVec_linear A C p.1.1 p.2)
+  have hfun : (fun y ↦ iteratedLieDeriv (fun z ↦ A *ᵥ z) p.1.val (fun z ↦ (C *ᵥ z) p.2) y) =
+      fun y ↦ ((C * A ^ p.1.val) *ᵥ y) p.2 :=
+    funext (iteratedLieDeriv_mulVec_linear A C p.1.val p.2)
   rw [nonlinearObsMatrix_apply, hfun]
   let L : (Fin n → ℝ) →L[ℝ] ℝ :=
     (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin l ↦ ℝ) p.2).comp
-      (LinearMap.toContinuousLinearMap (C * A ^ p.1.1).mulVecLin)
-  have hfderiv : fderiv ℝ (fun y : Fin n → ℝ ↦ ((C * A ^ p.1.1) *ᵥ y) p.2) x = L :=
+      (LinearMap.toContinuousLinearMap (C * A ^ p.1.val).mulVecLin)
+  have hfderiv : fderiv ℝ (fun y : Fin n → ℝ ↦ ((C * A ^ p.1.val) *ᵥ y) p.2) x = L :=
     L.hasFDerivAt.fderiv
   rw [hfderiv]
-  simp [L, Matrix.observabilityMatrix_apply, Matrix.mulVec, dotProduct, Matrix.mul_apply]
+  change ((C * A ^ p.1.val) *ᵥ Pi.single j 1) p.2 = _
+  simp [Matrix.observabilityMatrix_apply]
 
 /-- Rank equivalence between `nonlinearObsMatrix (fun y ↦ A *ᵥ y) C x` and Kalman observability
 `Matrix.IsObservable A C` at every state `x : Fin n → ℝ`. -/

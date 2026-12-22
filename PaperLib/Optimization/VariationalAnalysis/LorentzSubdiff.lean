@@ -63,6 +63,12 @@ projection `P(z) = (ProperCone.euclideanLorentz d).proj z` on `EuclideanSpace â„
   `VariationalAnalysis.clarkeJacobian_proj_neg_of_mem_boundaryPos`,
   `VariationalAnalysis.clarkeJacobian_proj_neg_of_mem_exterior`,
   `VariationalAnalysis.mem_clarkeJacobian_proj_neg_canonical`.
+
+## References
+
+* Ellen H. Fukuda, Kosuke Okabe, *A second-order sequential optimality condition for nonlinear
+  second-order cone programming problems*, arXiv:2310.01971 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

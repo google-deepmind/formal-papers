@@ -43,6 +43,11 @@ trees, the unital infinitesimal cocycle identities, and V-shaped trees.
   as free monoids.
 * `BinaryTree.vTree`, `BinaryTree.IsVTree`: V-shaped trees `(leftComb p) / (Y \ rightComb q)` and
   their bijective characterization.
+
+## References
+
+* Shalosh B. Ekhad, Doron Zeilberger, *Exploring Werner Krandick's Binary Tree Jump Statistics*,
+  arXiv:2407.12218 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

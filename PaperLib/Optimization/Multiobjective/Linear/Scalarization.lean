@@ -74,6 +74,8 @@ real polyhedra:
 - O. L. Mangasarian, *Nonlinear Programming*, SIAM, 1994, DOI: `10.1137/1.9781611971255`.
 - K. Miettinen, *Nonlinear Multiobjective Optimization*, Springer, 1998,
   DOI: `10.1007/978-1-4615-5563-6`.
+* Anas Mifrani, *Multiple objective linear programming over the probability simplex*,
+  arXiv:2412.19598 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

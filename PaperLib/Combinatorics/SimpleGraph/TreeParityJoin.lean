@@ -46,6 +46,11 @@ graphs:
 - `SimpleGraph.exists_parity_edgeSet_pathGraph_three`
 - `SimpleGraph.not_exists_parity_edgeSet_pathGraph_two_singleton`
 - `SimpleGraph.mem_uniquePath_pathGraph_four_witness`
+
+## References
+
+* Ralph Keusch, *A solution to the 1-2-3 conjecture*, arXiv:2303.02611 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -138,10 +143,10 @@ private lemma parity_edgeSet_unique [Finite V] {T : SimpleGraph V} (hT : T.IsTre
     let _ : Fintype (F.neighborSet v) := Fintype.ofFinite _
     have hH_deg : H.degree ⟨v, hv⟩ = F.degree v := by
       rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
-      refine Finset.card_bij (fun w _ ↦ w.1) (fun w hw ↦ ?_)
+      refine Finset.card_bij (fun w _ ↦ w.val) (fun w hw ↦ ?_)
         (fun _ _ _ _ h ↦ Subtype.ext h) (fun w hw ↦ ?_)
       · rw [mem_neighborFinset, induce_adj] at hw
-        exact (mem_neighborFinset F v w.1).mpr hw
+        exact (mem_neighborFinset F v w.val).mpr hw
       · rw [mem_neighborFinset] at hw
         exact ⟨⟨w, v, hw.symm⟩, (mem_neighborFinset H ⟨v, hv⟩ ⟨w, v, hw.symm⟩).mpr hw, rfl⟩
     have hF_deg_even : Even (F.degree v) := by

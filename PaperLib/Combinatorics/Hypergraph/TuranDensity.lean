@@ -41,6 +41,11 @@ General theory of Turán numbers and Turán densities for finite `r`-uniform hyp
 - `TauCeti.UniformHypergraph.singleTuranNumber_complete_two_two_three`,
   `singleTuranDensity_complete_two_two`, `one_half_le_singleTuranDensity_complete_two_three`,
   `three_fourths_le_singleTuranDensity_complete_three_five`
+
+## References
+
+* Jozsef Solymosi, *Wickets in 3-uniform Hypergraphs*, arXiv:2305.01193 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -534,15 +539,15 @@ theorem embeds_iff_activeCore_embeds_of_card_le [Fintype V] [Fintype W] [Decidab
   let h : ↥(Sᶜ : Finset V) → ↥(Tᶜ : Finset W) := fun x ↦ e₂.symm (Fin.castLE hcomp_le (e₁ x))
   have hhinj : Function.Injective h :=
     e₂.symm.injective.comp ((Fin.castLE_injective hcomp_le).comp e₁.injective)
-  let f : V → W := fun v ↦ if hv : v ∈ S then g ⟨v, hv⟩ else (h ⟨v, mem_compl.mpr hv⟩).1
+  let f : V → W := fun v ↦ if hv : v ∈ S then g ⟨v, hv⟩ else (h ⟨v, mem_compl.mpr hv⟩).val
   have hfinj : Function.Injective f := by
     intro v₁ v₂ hEq; dsimp only [f] at hEq
     by_cases hv₁ : v₁ ∈ S <;> by_cases hv₂ : v₂ ∈ S <;> simp only [hv₁, hv₂, ↓reduceDIte] at hEq
     · exact congrArg Subtype.val (hginj hEq)
     · exact absurd (hEq ▸ mem_image_of_mem g (mem_univ (⟨v₁, hv₁⟩ : ↥F.activeVertices)))
-        (mem_compl.mp (h _).2)
+        (mem_compl.mp (h _).property)
     · exact absurd (hEq.symm ▸ mem_image_of_mem g (mem_univ (⟨v₂, hv₂⟩ : ↥F.activeVertices)))
-        (mem_compl.mp (h _).2)
+        (mem_compl.mp (h _).property)
     · exact congrArg Subtype.val (hhinj (Subtype.ext hEq))
   refine embeds_iff.mpr ⟨f, isEmbed_iff.mpr ⟨hfinj, isHom_iff.mpr fun e he ↦ ?_⟩⟩
   have heS : e ⊆ S := fun v hv ↦ mem_activeVertices_iff.mpr ⟨e, he, hv⟩
@@ -729,15 +734,15 @@ private lemma singleTuranNumber_complete_self (r n : ℕ) :
   rw [mem_freeHypergraphs_iff, isFree_singletonFamily_iff] at hH
   suffices hzero : H.edges = ∅ by simp [hzero]
   by_contra hne
-  rcases Finset.nonempty_iff_ne_empty.mpr hne with ⟨e, he⟩
+  rcases Finset.ne_empty_iff_nonempty.mp hne with ⟨e, he⟩
   let eFin : Fin r ≃ ↥e := (e.equivFinOfCardEq (H.edge_card e he)).symm
-  let f : Fin r → Fin n := fun i ↦ (eFin i).1
+  let f : Fin r → Fin n := fun i ↦ (eFin i).val
   refine hH (embeds_iff.mpr ⟨f, isEmbed_iff.mpr ⟨Subtype.val_injective.comp eFin.injective,
     isHom_iff.mpr fun a ha ↦ ?_⟩⟩)
   have himg : a.image f = e := by
     rw [Finset.eq_univ_of_card a (by simpa using mem_edges_complete.mp ha)]
     ext x; simp only [mem_image, mem_univ, true_and]
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (eFin i).2, fun hx ↦ ⟨eFin.symm ⟨x, hx⟩, by simp [f]⟩⟩
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (eFin i).property, fun hx ↦ ⟨eFin.symm ⟨x, hx⟩, by simp [f]⟩⟩
   rwa [himg]
 
 /-- Non-vacuity witness: forbidding a single `2`-uniform edge on `Fin 3` forces `0` edges. -/

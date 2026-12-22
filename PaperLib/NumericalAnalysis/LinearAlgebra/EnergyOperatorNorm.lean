@@ -62,6 +62,9 @@ are proved under standard Lean axioms.
   doi:10.1017/cbo9781139020411.
 - R. S. Varga, *Matrix Iterative Analysis*, 2nd ed., Springer, 2000,
   doi:10.1007/978-3-642-05156-2.
+* Petr Vacek, Erin Carson, Kirk M. Soodhalter, *The Effect of Approximate Coarsest-Level Solves
+  on the Convergence of Multigrid V-Cycle Methods*, arXiv:2306.06182 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -577,10 +580,7 @@ theorem PosDef.spectrum_cfcSqrt_mul_mul_inv {A : Matrix I I 𝕜} (hA : A.PosDef
           _ = S * X * (S⁻¹ * S) * Y * S⁻¹ := by dsimp only [S]; rw [cfcSqrt_inv_mul_self hA]
           _ = (S * X * S⁻¹) * (S * Y * S⁻¹) := by simp only [Matrix.mul_assoc]
       map_add' := fun X Y ↦ by rw [Matrix.mul_add, Matrix.add_mul]
-      commutes' := fun r ↦ by
-        simp only [Algebra.algebraMap_eq_smul_one, Matrix.mul_smul, Matrix.smul_mul,
-          Matrix.mul_one, S]
-        rw [cfcSqrt_mul_inv_self hA] }
+      map_smul' := fun r X ↦ by simp only [Matrix.mul_smul, Matrix.smul_mul] }
   exact AlgEquiv.spectrum_eq e E
 
 private lemma isGreatest_norm_ofReal_eigenvalues [Nonempty I] {B : Matrix I I 𝕜}

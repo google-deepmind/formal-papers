@@ -71,6 +71,8 @@ This module establishes two classical exponential-sum and discretization estimat
   591–609, `doi:10.1112/s0024611503014485`.
 * J. Bourgain, *Decoupling, exponential sums and the Riemann zeta function*, J. Amer. Math. Soc.
   **30** (2017), 205–224, `doi:10.1090/jams/860`.
+* Seth Hardy, *Bounds for Exponential Sums With Random Multiplicative Coefficients*,
+  arXiv:2401.16256 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -281,8 +283,8 @@ end ReciprocalPhase
 section BernsteinDiscretization
 
 private lemma stdExp_nat_mul_eq_fourier (n : ℕ) (t : ℝ) :
-    stdExp ((n : ℝ) * t) = fourier (T := (1 : ℝ)) (n : ℤ) (t : AddCircle (1 : ℝ)) := by
-  rw [fourier_coe_apply, stdExp_def]
+    stdExp ((n : ℝ) * t) = AddCircle.fourier (T := (1 : ℝ)) (n : ℤ) (t : AddCircle (1 : ℝ)) := by
+  rw [AddCircle.fourier_coe_apply, stdExp_def]
   congr 1; push_cast; ring
 
 private lemma trigPoly_Icc_periodic (N : ℕ) (a : ℕ → ℂ) (t : ℝ) (m : ℤ) :
@@ -312,7 +314,7 @@ theorem norm_deriv_trigPoly_Icc_le (N : ℕ) (a : ℕ → ℂ) {M : ℝ}
   let _ : Fact (0 < (1 : ℝ)) := ⟨one_pos⟩
   have hM_nn : 0 ≤ M := (norm_nonneg _).trans (hM 0 ⟨le_rfl, zero_le_one⟩)
   set P : C(AddCircle (1 : ℝ), ℂ) :=
-    ∑ n ∈ Finset.Icc 1 N, a n • fourier (T := (1 : ℝ)) (n : ℤ)
+    ∑ n ∈ Finset.Icc 1 N, a n • AddCircle.fourier (T := (1 : ℝ)) (n : ℤ)
   have hP_mem : P ∈ AddCircle.trigPolySubspace (1 : ℝ) N :=
     Submodule.sum_mem _ fun n hn ↦ Submodule.smul_mem _ _ <|
       AddCircle.fourier_mem_trigPolySubspace <| by
@@ -321,7 +323,7 @@ theorem norm_deriv_trigPoly_Icc_le (N : ℕ) (a : ℕ → ℂ) {M : ℝ}
         exact_mod_cast hn.2
   have hP_coe : ∀ t : ℝ, P (t : AddCircle (1 : ℝ)) =
       ∑ n ∈ Finset.Icc 1 N, a n * stdExp ((n : ℝ) * t) := fun t ↦ by
-    simp only [P, ContinuousMap.coe_sum, ContinuousMap.coe_smul, Finset.sum_apply, Pi.smul_apply,
+    simp only [P, FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply,
       smul_eq_mul, stdExp_nat_mul_eq_fourier]
   have hP_norm : ‖P‖ ≤ M := by
     rw [ContinuousMap.norm_le _ hM_nn]
@@ -334,7 +336,7 @@ theorem norm_deriv_trigPoly_Icc_le (N : ℕ) (a : ℕ → ℂ) {M : ℝ}
       (AddCircle.trigPolyDeriv (T := (1 : ℝ)) N ⟨P, hP_mem⟩ : C(AddCircle (1 : ℝ), ℂ))
         (θ : AddCircle (1 : ℝ)) := by
     rw [show (fun t : ℝ ↦ ∑ n ∈ Finset.Icc 1 N, a n * stdExp ((n : ℝ) * t)) =
-      fun t : ℝ ↦ (⟨P, hP_mem⟩ : AddCircle.trigPolySubspace (1 : ℝ) N).1 (t : AddCircle (1 : ℝ))
+      fun t : ℝ ↦ (⟨P, hP_mem⟩ : AddCircle.trigPolySubspace (1 : ℝ) N).val (t : AddCircle (1 : ℝ))
       from funext fun t ↦ (hP_coe t).symm]
     exact AddCircle.deriv_coe_trigPoly (T := (1 : ℝ)) ⟨P, hP_mem⟩ θ
   rw [hderiv]

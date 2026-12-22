@@ -9,6 +9,7 @@ import TauCeti.RepresentationTheory.GrothendieckGroup.Artinian
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.PGroup
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.SymmetricThree.CharThree.Simple
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.SymmetricThree.CharTwo.Simple
+import TauCeti.RingTheory.Semisimple.Schur
 
 /-!
 # Principal-Block $p$-Nilpotency and Global Linear Brauer Degrees
@@ -49,7 +50,7 @@ universe u v w
 namespace MonoidAlgebra
 
 /-! ### 1. Principal-Block Kernel $O_{p', p}(G)$ and $p$-Nilpotency
-(`\label{thm:bb-pnilpotent-and-linear-degrees}`(a)) -/
+( (a)) -/
 
 section NormCornerAndPrincipalBlock
 
@@ -106,7 +107,7 @@ theorem brauerBlockKernel_principalBlockIdempotent :
   have hb₀ : Ring.IsBlockIdempotent b₀ := isBlockIdempotent_principalBlockIdempotent F G
   refine le_antisymm ?_ ?_
   · rw [Subgroup.le_upperPSeries_two_iff_of_normal]; intro q
-    obtain ⟨z, hz, hzq⟩ := Subgroup.mem_map.mp q.2
+    obtain ⟨z, hz, hzq⟩ := Subgroup.mem_map.mp q.property
     obtain ⟨m, hm⟩ :=
       exists_pow_p_mem_leftMulStabilizer_of_mem_brauerBlockKernel hb₀.mem_centralIdempotents hz
     refine ⟨m, Subtype.ext ?_⟩
@@ -245,7 +246,7 @@ theorem card_belongsToBlock_principalBlockIdempotent_eq_one_iff_isPNilpotent
 
 end MonoidAlgebra
 
-/-! ### 2. Global Linear Brauer Degrees (`\label{thm:bb-pnilpotent-and-linear-degrees}`(b)) -/
+/-! ### 2. Global Linear Brauer Degrees ( (b)) -/
 
 /-- In any group `G` at a prime `p`, `G` has a normal Sylow $p$-subgroup `P` with `G ⧸ P`
 commutative if and only if `G` has a normal $p$-subgroup `N` with `G ⧸ N` commutative. -/
@@ -262,14 +263,14 @@ theorem Sylow.exists_normal_isMulCommutative_quotient_iff_exists_isPGroup {p : �
   have hK_norm : K.Normal := hH_norm.comap _
   have hHp : IsPGroup p H := Q.isPGroup.map (QuotientGroup.mk' N)
   have hKp : IsPGroup p K := fun k ↦ by
-    obtain ⟨a, ha⟩ := hHp ⟨QuotientGroup.mk' N k.1, k.2⟩
-    have ha' : (QuotientGroup.mk' N k.1) ^ p ^ a = 1 := by
+    obtain ⟨a, ha⟩ := hHp ⟨QuotientGroup.mk' N k.val, k.property⟩
+    have ha' : (QuotientGroup.mk' N k.val) ^ p ^ a = 1 := by
       simpa only [Subgroup.coe_pow, Subgroup.coe_one] using congrArg Subtype.val ha
-    have hk_pow : (k.1) ^ p ^ a ∈ N := (QuotientGroup.eq_one_iff _).mp
+    have hk_pow : (k.val) ^ p ^ a ∈ N := (QuotientGroup.eq_one_iff _).mp
       (by rwa [← map_pow, QuotientGroup.mk'_apply] at ha')
-    obtain ⟨b, hb⟩ := hNp ⟨(k.1) ^ p ^ a, hk_pow⟩
+    obtain ⟨b, hb⟩ := hNp ⟨(k.val) ^ p ^ a, hk_pow⟩
     refine ⟨a + b, Subtype.ext ?_⟩
-    calc (k.1) ^ p ^ (a + b) = ((k.1) ^ p ^ a) ^ p ^ b := by rw [pow_add, pow_mul]
+    calc (k.val) ^ p ^ (a + b) = ((k.val) ^ p ^ a) ^ p ^ b := by rw [pow_add, pow_mul]
       _ = 1 := congrArg Subtype.val hb
   have hQ_eq_K : (Q : Subgroup G) = K := le_antisymm (fun x hx ↦ Subgroup.mem_map_of_mem _ hx) <|
     (Subgroup.le_pCore_of_normal_of_isPGroup hKp).trans

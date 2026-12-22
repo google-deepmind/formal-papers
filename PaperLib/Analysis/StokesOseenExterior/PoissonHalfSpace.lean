@@ -539,9 +539,9 @@ private lemma memLp_halfSpaceSliceConvRaw {α : ℝ} (hα : 0 < α) {K : ℝ →
     (u : Lp ℂ p (volume.restrict (normalHalfSpace (E := E) 0 : Set (WithLp 2 (ℝ × E))))) :
     MemLp (halfSpaceSliceConvRaw α K u) p
       (volume.restrict (normalHalfSpace (E := E) 0 : Set (WithLp 2 (ℝ × E)))) :=
-  (eLpNorm_halfSpaceSliceConvRaw_le hα hK_sm hC hK_L1 Fact.out hpt
-    (Lp.aestronglyMeasurable u)).trans_lt
-    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (Lp.eLpNorm_lt_top u))
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le Fact.out)).2 <|
+    (eLpNorm_halfSpaceSliceConvRaw_le hα hK_sm hC hK_L1 Fact.out hpt (Lp.aestronglyMeasurable u)
+      ).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (Lp.eLpNorm_lt_top u))
 
 /-- Bounded linear slicewise tangential convolution operator with normal dilation $\alpha > 0$
 on $L^p(H_E)$ ($1 \le p < \infty$). -/
@@ -744,8 +744,9 @@ theorem eLpNorm_poissonDerivOpRaw_le (a : Fin 3) {p : ℝ≥0∞} (hp : 1 ≤ p)
 private lemma memLp_poissonDerivOpRaw (a : Fin 3) {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (hpt : p ≠ ∞) (u : Lp ℂ p (volume.restrict halfSpaceSet)) :
     MemLp (poissonDerivOpRaw a u) p (volume.restrict halfSpaceSet) :=
-  (eLpNorm_poissonDerivOpRaw_le a Fact.out hpt (Lp.aestronglyMeasurable u)).trans_lt
-    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (Lp.eLpNorm_lt_top u))
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le Fact.out)).2 <|
+    (eLpNorm_poissonDerivOpRaw_le a Fact.out hpt (Lp.aestronglyMeasurable u)).trans_lt
+      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (Lp.eLpNorm_lt_top u))
 
 /-- Bounded linear half-height half-space Poisson derivative operator $K_a$ on $L^p(H)$
 ($1 \le p < \infty$). -/

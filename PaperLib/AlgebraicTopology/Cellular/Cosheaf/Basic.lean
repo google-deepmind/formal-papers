@@ -63,6 +63,8 @@ Kashiwara--Schapira (2006).
   Genus Graphic Statics* (2023), DOI:10.48550/arXiv.2311.12946.
 * M. Kashiwara, P. Schapira, *Categories and Sheaves*, Springer-Verlag, Berlin (2006),
   DOI:10.1007/3-540-27950-4.
+* Zoe Cooperband, Allan McRobie, Cameron Millar, Bernd Schulze, *Homology of Moment Frames*,
+  arXiv:2404.07184 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,7 +96,7 @@ structure CellularCosheaf where
   /-- `R`-module structure on each edge stalk. -/
   instModuleEdge : ∀ e : G.edgeSet, Module R (edgeStalk e) := by infer_instance
   /-- The linear incidence extension map `K_{e ▷ v} : K_e →ₗ[R] K_v` for `v ∈ e.1`. -/
-  extendMap : ∀ (e : G.edgeSet) (v : V), v ∈ e.1 → edgeStalk e →ₗ[R] vertexStalk v
+  extendMap : ∀ (e : G.edgeSet) (v : V), v ∈ e.val → edgeStalk e →ₗ[R] vertexStalk v
 
 attribute [instance] CellularCosheaf.instAddCommGroupVertex CellularCosheaf.instModuleVertex
   CellularCosheaf.instAddCommGroupEdge CellularCosheaf.instModuleEdge
@@ -116,7 +118,7 @@ structure Hom (K L : CellularCosheaf G R) where
   /-- Stalkwise linear map on vertices `φ_v : K_v →ₗ[R] L_v`. -/
   onVertex : ∀ v : V, K.vertexStalk v →ₗ[R] L.vertexStalk v
   /-- Compatibility with incidence extension maps: `L_{e ▷ v} ∘ φ_e = φ_v ∘ K_{e ▷ v}`. -/
-  comm_extend : ∀ (e : G.edgeSet) (v : V) (hv : v ∈ e.1) (x : K.edgeStalk e),
+  comm_extend : ∀ (e : G.edgeSet) (v : V) (hv : v ∈ e.val) (x : K.edgeStalk e),
     L.extendMap e v hv (onEdge e x) = onVertex v (K.extendMap e v hv x)
 
 namespace Hom
@@ -173,7 +175,7 @@ structure Iso (K L : CellularCosheaf G R) where
   /-- Stalkwise linear equivalence on vertices `K_v ≃ₗ[R] L_v`. -/
   vertexEquiv : ∀ v : V, K.vertexStalk v ≃ₗ[R] L.vertexStalk v
   /-- Compatibility with incidence extension maps. -/
-  comm_extend : ∀ (e : G.edgeSet) (v : V) (hv : v ∈ e.1) (x : K.edgeStalk e),
+  comm_extend : ∀ (e : G.edgeSet) (v : V) (hv : v ∈ e.val) (x : K.edgeStalk e),
     L.extendMap e v hv (edgeEquiv e x) = vertexEquiv v (K.extendMap e v hv x)
 
 namespace Iso
@@ -290,7 +292,7 @@ theorem edgeContribution_src (K : CellularCosheaf G R) (orient : G.EdgeOrientati
 
 @[simp]
 theorem edgeContribution_of_notMem (K : CellularCosheaf G R) (orient : G.EdgeOrientation)
-    {e : G.edgeSet} {v : V} (hv : v ∉ e.1) (x : K.edgeStalk e) :
+    {e : G.edgeSet} {v : V} (hv : v ∉ e.val) (x : K.edgeStalk e) :
     K.edgeContribution orient e x v = 0 := by
   have hdst : v ≠ orient.dst e := fun h ↦ hv (h ▸ orient.dst_mem e)
   have hsrc : v ≠ orient.src e := fun h ↦ hv (h ▸ orient.src_mem e)
@@ -326,7 +328,7 @@ theorem edgeContribution_reverse (K : CellularCosheaf G R) (orient : G.EdgeOrien
     · subst hsrc
       rw [edgeContribution_src, neg_neg]
       exact edgeContribution_dst K orient.reverse e x
-    · have hv : v ∉ e.1 := by
+    · have hv : v ∉ e.val := by
         rw [orient.mem_iff]
         push Not
         exact ⟨hsrc, hdst⟩
@@ -444,18 +446,18 @@ theorem Hom.boundary_comp_chain1Map {K L : CellularCosheaf G R} (φ : Hom K L)
 noncomputable def Hom.h1Map {K L : CellularCosheaf G R} (φ : Hom K L)
     (orient : G.EdgeOrientation) :
     K.H1 orient →ₗ[R] L.H1 orient where
-  toFun w := ⟨φ.chain1Map w.1, by
+  toFun w := ⟨φ.chain1Map w.val, by
     rw [L.mem_h1_iff]
-    have hcomm := LinearMap.congr_fun (φ.boundary_comp_chain1Map orient) w.1
-    simp only [LinearMap.comp_apply, (K.mem_h1_iff orient w.1).mp w.2, map_zero] at hcomm
+    have hcomm := LinearMap.congr_fun (φ.boundary_comp_chain1Map orient) w.val
+    simp only [LinearMap.comp_apply, (K.mem_h1_iff orient w.val).mp w.property, map_zero] at hcomm
     exact hcomm⟩
-  map_add' w₁ w₂ := Subtype.ext (map_add φ.chain1Map w₁.1 w₂.1)
-  map_smul' r w := Subtype.ext (map_smul φ.chain1Map r w.1)
+  map_add' w₁ w₂ := Subtype.ext (map_add φ.chain1Map w₁.val w₂.val)
+  map_smul' r w := Subtype.ext (map_smul φ.chain1Map r w.val)
 
 @[simp]
 theorem Hom.coe_h1Map_apply {K L : CellularCosheaf G R} (φ : Hom K L)
     (orient : G.EdgeOrientation) (w : K.H1 orient) :
-    ((φ.h1Map orient w : L.Chain1)) = φ.chain1Map w.1 := by rfl
+    ((φ.h1Map orient w : L.Chain1)) = φ.chain1Map w.val := by rfl
 
 /-- The induced map `φ_* : H_0(K) →ₗ[R] H_0(L)` on zeroth cosheaf homology. -/
 noncomputable def Hom.h0Map {K L : CellularCosheaf G R} (φ : Hom K L)
@@ -478,8 +480,8 @@ noncomputable def Iso.h1Equiv {K L : CellularCosheaf G R} (e : Iso K L)
     K.H1 orient ≃ₗ[R] L.H1 orient where
   toFun := e.toHom.h1Map orient
   invFun := e.invHom.h1Map orient
-  left_inv w := Subtype.ext (funext fun ed ↦ (e.edgeEquiv ed).symm_apply_apply (w.1 ed))
-  right_inv w := Subtype.ext (funext fun ed ↦ (e.edgeEquiv ed).apply_symm_apply (w.1 ed))
+  left_inv w := Subtype.ext (funext fun ed ↦ (e.edgeEquiv ed).symm_apply_apply (w.val ed))
+  right_inv w := Subtype.ext (funext fun ed ↦ (e.edgeEquiv ed).apply_symm_apply (w.val ed))
   map_add' := map_add _
   map_smul' := map_smul _
 
@@ -579,7 +581,7 @@ theorem constantCosheaf_edgeStalk (e : G.edgeSet) :
     (constantCosheaf G R W).edgeStalk e = W := rfl
 
 @[simp]
-theorem constantCosheaf_extendMap (e : G.edgeSet) (v : V) (hv : v ∈ e.1) (x : W) :
+theorem constantCosheaf_extendMap (e : G.edgeSet) (v : V) (hv : v ∈ e.val) (x : W) :
     (constantCosheaf G R W).extendMap e v hv x = x := rfl
 
 section ConstantHomology
@@ -623,8 +625,8 @@ private lemma single_sub_single_mem_range_constantCosheaf [DecidableEq V]
     rw [hsplit]
     refine Submodule.add_mem _ ih ?_
     let e : G.edgeSet := ⟨s(a, b), hadj⟩
-    have ha_mem : a ∈ e.1 := Sym2.mem_mk_left a b
-    have hb_mem : b ∈ e.1 := Sym2.mem_mk_right a b
+    have ha_mem : a ∈ e.val := Sym2.mem_mk_left a b
+    have hb_mem : b ∈ e.val := Sym2.mem_mk_right a b
     have hcases : (orient.src e = a ∧ orient.dst e = b) ∨
         (orient.src e = b ∧ orient.dst e = a) := by
       have hmk := orient.mk_eq e
@@ -643,7 +645,7 @@ private lemma single_sub_single_mem_range_constantCosheaf [DecidableEq V]
         · subst hza
           rw [← hsrc, CellularCosheaf.edgeContribution_src]
           simp [hsrc, hzb]
-        · have hz : z ∉ e.1 := by
+        · have hz : z ∉ e.val := by
             rw [orient.mem_iff, hsrc, hdst]
             tauto
           simp [CellularCosheaf.edgeContribution_of_notMem _ _ hz, hzb, hza]
@@ -659,7 +661,7 @@ private lemma single_sub_single_mem_range_constantCosheaf [DecidableEq V]
         · subst hza
           rw [← hdst, CellularCosheaf.edgeContribution_dst]
           simp [hdst, hzb]
-        · have hz : z ∉ e.1 := by
+        · have hz : z ∉ e.val := by
             rw [orient.mem_iff, hsrc, hdst]
             tauto
           simp [CellularCosheaf.edgeContribution_of_notMem _ _ hz, hzb, hza]

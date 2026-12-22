@@ -47,6 +47,11 @@ $X^2 + X + 1 = 0$.
 * `Polynomial.eval_thirdOrderJacobsthalPoly_eq_binet`,
   `Polynomial.cast_thirdOrderJacobsthal_eq_binet`: Binet formulas for evaluated third-order
   Jacobsthal polynomials and for cast third-order Jacobsthal numbers.
+
+## References
+
+* Gamaliel Cerda-Morales, *On Generalized Bihyperbolic Third-order Jacobsthal Polynomials*,
+  arXiv:2404.05738 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

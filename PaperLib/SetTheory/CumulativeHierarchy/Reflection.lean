@@ -108,6 +108,11 @@ equivalences `≃[Language.setTheory]`. We then establish:
   `ZFSet.exists_countable_transitive_elementaryEmbedding_of_mk_le_aleph0`,
   `ZFSet.exists_countable_transitive_elementaryEmbedding`,
   `ZFSet.exists_countable_transitive_elementarilyEquivalent`.
+
+## References
+
+* Samuele Maschio, *Implicative models of intuitionistic set theory*, arXiv:2301.11740 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -335,32 +340,36 @@ theorem stageSubstructure_zero : stageSubstructure (0 : Ordinal.{u}) = ⊥ := by
 noncomputable def classSubstructureEquivOfRelIso {A B : Set ZFSet.{u}}
     (e : Subrel (· ∈ ·) (· ∈ A) ≃r Subrel (· ∈ ·) (· ∈ B)) :
     classSubstructure A ≃[Language.setTheory] classSubstructure B where
-  toFun x := ⟨(e ⟨x.1, x.2⟩).1, (e ⟨x.1, x.2⟩).2⟩
-  invFun y := ⟨(e.symm ⟨y.1, y.2⟩).1, (e.symm ⟨y.1, y.2⟩).2⟩
-  left_inv x := Subtype.ext (congrArg Subtype.val (e.symm_apply_apply ⟨x.1, x.2⟩))
-  right_inv y := Subtype.ext (congrArg Subtype.val (e.apply_symm_apply ⟨y.1, y.2⟩))
+  toFun x := ⟨(e ⟨x.val, x.property⟩).val, (e ⟨x.val, x.property⟩).property⟩
+  invFun y := ⟨(e.symm ⟨y.val, y.property⟩).val, (e.symm ⟨y.val, y.property⟩).property⟩
+  left_inv x := Subtype.ext (congrArg Subtype.val (e.symm_apply_apply ⟨x.val, x.property⟩))
+  right_inv y := Subtype.ext (congrArg Subtype.val (e.apply_symm_apply ⟨y.val, y.property⟩))
   map_fun' {_} f _ := isEmptyElim f
   map_rel' {n} R xs :=
     match n, R with
-    | 2, .mem => e.map_rel_iff (a := ⟨(xs 0).1, (xs 0).2⟩) (b := ⟨(xs 1).1, (xs 1).2⟩)
+    | 2, .mem => e.map_rel_iff (a := ⟨(xs 0).val, (xs 0).property⟩) (b :=
+        ⟨(xs 1).val, (xs 1).property⟩)
 
 /-- Definitional characterization of `ZFSet.classSubstructureEquivOfRelIso`. -/
 theorem classSubstructureEquivOfRelIso_def {A B : Set ZFSet.{u}}
     (e : Subrel (· ∈ ·) (· ∈ A) ≃r Subrel (· ∈ ·) (· ∈ B)) :
     classSubstructureEquivOfRelIso e =
-      { toFun := fun x ↦ ⟨(e ⟨x.1, x.2⟩).1, (e ⟨x.1, x.2⟩).2⟩
-        invFun := fun y ↦ ⟨(e.symm ⟨y.1, y.2⟩).1, (e.symm ⟨y.1, y.2⟩).2⟩
-        left_inv := fun x ↦ Subtype.ext (congrArg Subtype.val (e.symm_apply_apply ⟨x.1, x.2⟩))
-        right_inv := fun y ↦ Subtype.ext (congrArg Subtype.val (e.apply_symm_apply ⟨y.1, y.2⟩))
+      { toFun := fun x ↦ ⟨(e ⟨x.val, x.property⟩).val, (e ⟨x.val, x.property⟩).property⟩
+        invFun := fun y ↦ ⟨(e.symm ⟨y.val, y.property⟩).val, (e.symm ⟨y.val, y.property⟩).property⟩
+        left_inv := fun x ↦ Subtype.ext (congrArg Subtype.val
+            (e.symm_apply_apply ⟨x.val, x.property⟩))
+        right_inv := fun y ↦ Subtype.ext (congrArg Subtype.val
+            (e.apply_symm_apply ⟨y.val, y.property⟩))
         map_fun' := fun {_} f _ ↦ isEmptyElim f
         map_rel' := fun {n} R xs ↦ match n, R with
-          | 2, .mem => e.map_rel_iff (a := ⟨(xs 0).1, (xs 0).2⟩) (b := ⟨(xs 1).1, (xs 1).2⟩) } :=
+          | 2, .mem => e.map_rel_iff (a := ⟨(xs 0).val, (xs 0).property⟩) (b :=
+              ⟨(xs 1).val, (xs 1).property⟩) } :=
   rfl
 
 @[simp]
 theorem classSubstructureEquivOfRelIso_apply_coe {A B : Set ZFSet.{u}}
     (e : Subrel (· ∈ ·) (· ∈ A) ≃r Subrel (· ∈ ·) (· ∈ B)) (x : classSubstructure A) :
-    (classSubstructureEquivOfRelIso e x : ZFSet.{u}) = (e ⟨x.1, x.2⟩ : ZFSet.{u}) := rfl
+    (classSubstructureEquivOfRelIso e x : ZFSet.{u}) = (e ⟨x.val, x.property⟩ : ZFSet.{u}) := rfl
 
 @[simp]
 theorem classSubstructureEquivOfRelIso_symm {A B : Set ZFSet.{u}}
@@ -370,7 +379,8 @@ theorem classSubstructureEquivOfRelIso_symm {A B : Set ZFSet.{u}}
 @[simp]
 theorem classSubstructureEquivOfRelIso_symm_apply_coe {A B : Set ZFSet.{u}}
     (e : Subrel (· ∈ ·) (· ∈ A) ≃r Subrel (· ∈ ·) (· ∈ B)) (y : classSubstructure B) :
-    ((classSubstructureEquivOfRelIso e).symm y : ZFSet.{u}) = (e.symm ⟨y.1, y.2⟩ : ZFSet.{u}) :=
+    ((classSubstructureEquivOfRelIso e).symm y : ZFSet.{u}) =
+        (e.symm ⟨y.val, y.property⟩ : ZFSet.{u}) :=
   rfl
 
 @[simp]
@@ -390,26 +400,30 @@ theorem classSubstructureEquivOfRelIso_trans {A B C : Set ZFSet.{u}}
 noncomputable def relIsoOfClassSubstructureEquiv {A B : Set ZFSet.{u}}
     (e : classSubstructure A ≃[Language.setTheory] classSubstructure B) :
     Subrel (· ∈ ·) (· ∈ A) ≃r Subrel (· ∈ ·) (· ∈ B) where
-  toFun x := ⟨(e ⟨x.1, x.2⟩).1, (e ⟨x.1, x.2⟩).2⟩
-  invFun y := ⟨(e.symm ⟨y.1, y.2⟩).1, (e.symm ⟨y.1, y.2⟩).2⟩
-  left_inv x := Subtype.ext (congrArg Subtype.val (e.symm_apply_apply ⟨x.1, x.2⟩))
-  right_inv y := Subtype.ext (congrArg Subtype.val (e.apply_symm_apply ⟨y.1, y.2⟩))
-  map_rel_iff' {a b} := e.map_rel setTheory.memSymb ![⟨a.1, a.2⟩, ⟨b.1, b.2⟩]
+  toFun x := ⟨(e ⟨x.val, x.property⟩).val, (e ⟨x.val, x.property⟩).property⟩
+  invFun y := ⟨(e.symm ⟨y.val, y.property⟩).val, (e.symm ⟨y.val, y.property⟩).property⟩
+  left_inv x := Subtype.ext (congrArg Subtype.val (e.symm_apply_apply ⟨x.val, x.property⟩))
+  right_inv y := Subtype.ext (congrArg Subtype.val (e.apply_symm_apply ⟨y.val, y.property⟩))
+  map_rel_iff' {a b} := e.map_rel setTheory.memSymb ![⟨a.val, a.property⟩, ⟨b.val, b.property⟩]
 
 /-- Definitional characterization of `ZFSet.relIsoOfClassSubstructureEquiv`. -/
 theorem relIsoOfClassSubstructureEquiv_def {A B : Set ZFSet.{u}}
     (e : classSubstructure A ≃[Language.setTheory] classSubstructure B) :
     relIsoOfClassSubstructureEquiv e =
-      { toFun := fun x ↦ ⟨(e ⟨x.1, x.2⟩).1, (e ⟨x.1, x.2⟩).2⟩
-        invFun := fun y ↦ ⟨(e.symm ⟨y.1, y.2⟩).1, (e.symm ⟨y.1, y.2⟩).2⟩
-        left_inv := fun x ↦ Subtype.ext (congrArg Subtype.val (e.symm_apply_apply ⟨x.1, x.2⟩))
-        right_inv := fun y ↦ Subtype.ext (congrArg Subtype.val (e.apply_symm_apply ⟨y.1, y.2⟩))
-        map_rel_iff' := fun {a b} ↦ e.map_rel setTheory.memSymb ![⟨a.1, a.2⟩, ⟨b.1, b.2⟩] } := rfl
+      { toFun := fun x ↦ ⟨(e ⟨x.val, x.property⟩).val, (e ⟨x.val, x.property⟩).property⟩
+        invFun := fun y ↦ ⟨(e.symm ⟨y.val, y.property⟩).val, (e.symm ⟨y.val, y.property⟩).property⟩
+        left_inv := fun x ↦ Subtype.ext (congrArg Subtype.val
+            (e.symm_apply_apply ⟨x.val, x.property⟩))
+        right_inv := fun y ↦ Subtype.ext (congrArg Subtype.val
+            (e.apply_symm_apply ⟨y.val, y.property⟩))
+        map_rel_iff' := fun {a b} ↦
+            e.map_rel setTheory.memSymb ![⟨a.val, a.property⟩, ⟨b.val, b.property⟩] } :=
+  rfl
 
 @[simp]
 theorem relIsoOfClassSubstructureEquiv_apply_coe {A B : Set ZFSet.{u}}
     (e : classSubstructure A ≃[Language.setTheory] classSubstructure B) (x : A) :
-    (relIsoOfClassSubstructureEquiv e x : ZFSet.{u}) = (e ⟨x.1, x.2⟩ : ZFSet.{u}) := rfl
+    (relIsoOfClassSubstructureEquiv e x : ZFSet.{u}) = (e ⟨x.val, x.property⟩ : ZFSet.{u}) := rfl
 
 @[simp]
 theorem relIsoOfClassSubstructureEquiv_symm {A B : Set ZFSet.{u}}
@@ -419,7 +433,8 @@ theorem relIsoOfClassSubstructureEquiv_symm {A B : Set ZFSet.{u}}
 @[simp]
 theorem relIsoOfClassSubstructureEquiv_symm_apply_coe {A B : Set ZFSet.{u}}
     (e : classSubstructure A ≃[Language.setTheory] classSubstructure B) (y : B) :
-    ((relIsoOfClassSubstructureEquiv e).symm y : ZFSet.{u}) = (e.symm ⟨y.1, y.2⟩ : ZFSet.{u}) :=
+    ((relIsoOfClassSubstructureEquiv e).symm y : ZFSet.{u}) =
+        (e.symm ⟨y.val, y.property⟩ : ZFSet.{u}) :=
   rfl
 
 /-- Canonical bijection between membership relation isomorphisms on `A, B : Set ZFSet.{u}` and
@@ -639,7 +654,8 @@ theorem relativized_isOrdinal_iff_isOrdinal {x : ZFSet.{u}} (hx : x ∈ M) :
       x.IsOrdinal := by
   rw [isOrdinal_iff_isTrans, forall_mem_imp_forall_mem_iff_isTransitive hx]
   refine and_congr_right fun _ ↦ ⟨fun h ↦ ⟨fun a b c hab hbc ↦ ?_⟩, ?_⟩
-  · exact h a.1 (mem_of_mem hx a.2) a.2 b.1 (mem_of_mem hx b.2) b.2 c.1 (mem_of_mem hx c.2) c.2
+  · exact h a.val (mem_of_mem hx a.property) a.property b.val
+      (mem_of_mem hx b.property) b.property c.val (mem_of_mem hx c.property) c.property
       hab hbc
   · rintro ⟨htr⟩ a _ hax b _ hbx c _ hcx hab hbc
     exact @htr ⟨a, hax⟩ ⟨b, hbx⟩ ⟨c, hcx⟩ hab hbc
@@ -727,18 +743,19 @@ theorem isElementary_stageSubstructure_sSup {T : Set Ordinal.{u}} (hT_ne : T.Non
   apply Substructure.isElementary_of_exists
   intro n φ x a hφ
   have hne : Nonempty T := hT_ne.to_subtype
-  have hex : ∀ i : Fin n, ∃ t : T, (x i : ZFSet.{u}).rank < t.1 := by
+  have hex : ∀ i : Fin n, ∃ t : T, (x i : ZFSet.{u}).rank < t.val := by
     intro i
     obtain ⟨α, hαT, hα⟩ := (lt_csSup_iff hT_bdd hT_ne).mp
-      (mem_vonNeumann.mp (mem_stageSubstructure_iff.mp (x i).2))
+      (mem_vonNeumann.mp (mem_stageSubstructure_iff.mp (x i).property))
     exact ⟨⟨α, hαT⟩, hα⟩
   choose t ht using hex
   obtain ⟨t_max, ht_max⟩ := exists_fin_upper_bound t
-  let α : Ordinal.{u} := t_max.1
-  have hα_le : α ≤ sSup T := le_csSup hT_bdd t_max.2
-  let E : Language.setTheory.ElementarySubstructure ZFSet.{u} := ⟨stageSubstructure α, hT α t_max.2⟩
+  let α : Ordinal.{u} := t_max.val
+  have hα_le : α ≤ sSup T := le_csSup hT_bdd t_max.property
+  let E : Language.setTheory.ElementarySubstructure ZFSet.{u} :=
+      ⟨stageSubstructure α, hT α t_max.property⟩
   let xE : Fin n → E := fun i ↦
-    ⟨(x i).1, mem_stageSubstructure_iff.mpr (mem_vonNeumann.mpr ((ht i).trans_le (ht_max i)))⟩
+    ⟨(x i).val, mem_stageSubstructure_iff.mpr (mem_vonNeumann.mpr ((ht i).trans_le (ht_max i)))⟩
   have hx_eq : E.subtype ∘ xE = ((↑) : stageSubstructure (sSup T) → ZFSet.{u}) ∘ x := rfl
   have hexM : φ.ex.Realize (E.subtype ∘ Empty.elim) (E.subtype ∘ xE) :=
     BoundedFormula.realize_ex.mpr ⟨a, hx_eq ▸ (realize_congr_empty φ _ _ _).mp hφ⟩
@@ -747,7 +764,7 @@ theorem isElementary_stageSubstructure_sSup {T : Set Ordinal.{u}} (hT_ne : T.Non
   have hcM : φ.Realize (E.subtype ∘ Empty.elim) (E.subtype ∘ Fin.snoc xE c) :=
     (E.subtype.map_boundedFormula φ Empty.elim (Fin.snoc xE c)).mpr hc
   rw [Fin.comp_snoc, hx_eq] at hcM
-  exact ⟨⟨c.1, stageSubstructure_mono hα_le c.2⟩, (realize_congr_empty φ _ _ _).mp hcM⟩
+  exact ⟨⟨c.val, stageSubstructure_mono hα_le c.property⟩, (realize_congr_empty φ _ _ _).mp hcM⟩
 
 /-- The collection `ZFSet.elementaryReflectingStages` is closed under nonempty bounded suprema. -/
 theorem sSup_mem_elementaryReflectingStages {T : Set Ordinal.{u}} (hT_ne : T.Nonempty)
@@ -777,7 +794,7 @@ private abbrev reflectingStepIndex (δ : Ordinal.{u}) : Type u :=
 private noncomputable def nextReflectingStep (δ : Ordinal.{u}) : Ordinal.{u} :=
   max (δ + 1)
     (⨆ q : reflectingStepIndex δ,
-      witnessRankBound q.1.down.2 fun i ↦ ((equivShrink.{u} (V_ δ)).symm (q.2 ⟨i⟩)).1)
+      witnessRankBound q.1.down.2 fun i ↦ ((equivShrink.{u} (V_ δ)).symm (q.2 ⟨i⟩)).val)
 
 private lemma lt_nextReflectingStep (δ : Ordinal.{u}) : δ < nextReflectingStep δ :=
   (Order.lt_add_one_iff.mpr le_rfl).trans_le (le_max_left _ _)
@@ -787,9 +804,9 @@ private lemma witnessRankBound_le_nextReflectingStep {δ : Ordinal.{u}} {n : ℕ
     witnessRankBound φ (((↑) : stageSubstructure δ → ZFSet.{u}) ∘ x) ≤ nextReflectingStep δ := by
   let q : reflectingStepIndex δ :=
     ⟨ULift.up ⟨n, φ⟩, fun j ↦
-      equivShrink.{u} (V_ δ) ⟨(x j.down).1, mem_stageSubstructure_iff.mp (x j.down).2⟩⟩
+      equivShrink.{u} (V_ δ) ⟨(x j.down).val, mem_stageSubstructure_iff.mp (x j.down).property⟩⟩
   have hfun :
-      (fun i : Fin n ↦ ((equivShrink.{u} (V_ δ)).symm (q.2 ⟨i⟩)).1) =
+      (fun i : Fin n ↦ ((equivShrink.{u} (V_ δ)).symm (q.2 ⟨i⟩)).val) =
         (((↑) : stageSubstructure δ → ZFSet.{u}) ∘ x) :=
     funext fun i ↦ congrArg Subtype.val ((equivShrink.{u} (V_ δ)).symm_apply_apply _)
   rw [← hfun]
@@ -823,12 +840,12 @@ theorem exists_gt_isSuccLimit_mem_elementaryReflectingStages (β : Ordinal.{u}) 
   have hex : ∀ i : Fin n, ∃ k : ℕ, (x i : ZFSet.{u}).rank < reflectingChain β k := by
     intro i
     obtain ⟨⟨k⟩, hk⟩ :=
-      (lt_ciSup_iff hbdd).mp (mem_vonNeumann.mp (mem_stageSubstructure_iff.mp (x i).2))
+      (lt_ciSup_iff hbdd).mp (mem_vonNeumann.mp (mem_stageSubstructure_iff.mp (x i).property))
     exact ⟨k, hk⟩
   choose ks hks using hex
   obtain ⟨k, hk⟩ := exists_fin_upper_bound ks
   let xk : Fin n → stageSubstructure (reflectingChain β k) := fun i ↦
-    ⟨(x i).1, mem_stageSubstructure_iff.mpr <| mem_vonNeumann.mpr <|
+    ⟨(x i).val, mem_stageSubstructure_iff.mpr <| mem_vonNeumann.mpr <|
       (hks i).trans_le ((reflectingChain_strictMono β).monotone (hk i))⟩
   obtain ⟨b, hb, hbrank⟩ :=
     exists_lt_witnessRankBound φ (((↑) : stageSubstructure α → ZFSet.{u}) ∘ x) hφ
@@ -920,7 +937,7 @@ theorem isExtensional_subrel_of_isElementary {S : Language.setTheory.Substructur
     BoundedFormula.realize_ex.mp ((E.subtype.map_boundedFormula ψ.ex Empty.elim x).mp hexM)
   have hcM := (E.subtype.map_boundedFormula ψ Empty.elim (Fin.snoc x c)).mpr hc
   rw [Fin.comp_snoc] at hcM
-  exact ((hψ_eval c.1).mp hcM) (hab ⟨c.1, c.2⟩)
+  exact ((hψ_eval c.val).mp hcM) (hab ⟨c.val, c.property⟩)
 
 /-- **Countable transitive reflection and Skolem's paradox (cardinal bound form)**: for any set
 `S : Set ZFSet.{u}` with `#S ≤ ℵ₀`, there exist a transitive ZFC set `M : ZFSet.{u}` and an

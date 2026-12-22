@@ -27,6 +27,8 @@ four key properties used in the Laurent / Voutier confluent Vandermonde interpol
   **74** (1996), no. 1, 81–95, `doi:10.4064/aa-74-1-81-95`.
 * M. Laurent, *Sur quelques résultats récents de transcendance*, *Astérisque* **198–200** (1991),
   209–230.
+* Richard Mandel, Alexander Ushakov, *The Diophantine problem for systems of algebraic equations
+  with exponents*, arXiv:2210.00086 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

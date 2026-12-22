@@ -8,6 +8,7 @@ import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.Spectrum
+public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Energy
 
 /-!
 # Graph Energy, Spectral Radius, Classical Energy Bounds, and Neighbor-Degree Spectral Bounds
@@ -28,8 +29,7 @@ graphs on top of `PaperLib.Combinatorics.SimpleGraph.Spectrum`,
   `SimpleGraph.sum_adjEigenvalues_sq_eq_two_mul_card_edgeFinset`,
   `SimpleGraph.rank_adjMatrix_eq_card_filter_adjEigenvalues_ne_zero`.
 - **Graph energy and spectral radius**:
-  `SimpleGraph.energy`, `SimpleGraph.energy_def`, `SimpleGraph.energy_nonneg`,
-  `SimpleGraph.energy_bot`, `SimpleGraph.energy_eq_zero_iff_card_edgeFinset_eq_zero`,
+  `SimpleGraph.energy_eq_zero_iff_card_edgeFinset_eq_zero`,
   `SimpleGraph.energy_eq_zero_iff_eq_bot`, `SimpleGraph.energy_pos_iff_card_edgeFinset_pos`,
   `SimpleGraph.Iso.energy_eq`, `SimpleGraph.spectralRadius`, `SimpleGraph.spectralRadius_def`,
   `SimpleGraph.spectralRadius_nonneg`, `SimpleGraph.abs_adjEigenvalues_le_spectralRadius`,
@@ -129,20 +129,6 @@ section EnergyAndSpectralRadius
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
-/-- The **graph energy** `E(G) = ∑ i, |λᵢ(G)|` of a finite simple graph `G`, defined as the sum of
-the absolute values of its real adjacency eigenvalues. -/
-noncomputable def energy (G : SimpleGraph V) [DecidableRel G.Adj] : ℝ :=
-  ∑ i : Fin (Fintype.card V), |G.adjEigenvalues i|
-
-/-- Definitional expansion of `SimpleGraph.energy`. -/
-theorem energy_def (G : SimpleGraph V) [DecidableRel G.Adj] :
-    G.energy = ∑ i : Fin (Fintype.card V), |G.adjEigenvalues i| :=
-  rfl
-
-/-- The graph energy of any finite simple graph is nonnegative. -/
-theorem energy_nonneg (G : SimpleGraph V) [DecidableRel G.Adj] : 0 ≤ G.energy :=
-  Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
-
 /-- The graph energy of a finite simple graph vanishes if and only if all its real adjacency
 eigenvalues vanish. -/
 private lemma energy_eq_zero_iff_forall_adjEigenvalues_eq_zero (G : SimpleGraph V)
@@ -164,16 +150,9 @@ theorem energy_eq_zero_iff_card_edgeFinset_eq_zero (G : SimpleGraph V) [Decidabl
   norm_num
 
 /-- The graph energy of a finite simple graph vanishes if and only if `G = ⊥`. -/
-@[simp]
 theorem energy_eq_zero_iff_eq_bot (G : SimpleGraph V) [DecidableRel G.Adj] :
     G.energy = 0 ↔ G = ⊥ := by
   rw [energy_eq_zero_iff_card_edgeFinset_eq_zero, Finset.card_eq_zero, edgeFinset_eq_empty]
-
-/-- The edgeless graph `⊥` has zero graph energy. -/
-@[simp]
-theorem energy_bot [DecidableRel (⊥ : SimpleGraph V).Adj] :
-    (⊥ : SimpleGraph V).energy = 0 :=
-  (energy_eq_zero_iff_eq_bot (⊥ : SimpleGraph V)).mpr rfl
 
 /-- The graph energy of a finite simple graph is strictly positive if and only if `G` has at least
 one edge. -/

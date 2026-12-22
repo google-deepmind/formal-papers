@@ -83,6 +83,10 @@ block-diagonalization and converse characterization of rectangular 1D block-circ
   and Information Theory **2** (2006), no. 3, 155–239, doi:10.1561/0100000006.
 * G. H. Golub and C. F. Van Loan, *Matrix Computations*, 4th ed., Johns Hopkins University Press,
   Baltimore, MD, 2012, doi:10.56021/9781421407944, ISBN 978-1-4214-0859-0.
+* Sreeram Venkat, Milinda Fernando, Stefan Henneking, Omar Ghattas, *Fast and Scalable FFT-Based
+  GPU-Accelerated Algorithms for Block-Triangular Toeplitz Matrices with Application to Linear
+  Inverse Problems Governed by Autonomous Dynamical Systems*, arXiv:2407.13066 (2024) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

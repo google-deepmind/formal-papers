@@ -77,6 +77,12 @@ standard Lean axioms:
   `Optimization.tendsto_unique_minimizer_of_tendsto_obj`.
 - **Counterexamples**: `Optimization.not_exists_isGeomLagrangeMultiplier_sq_real`,
   `Optimization.not_isCompact_sublevel_unbounded_minimizers_real`.
+
+## References
+
+* Xiao Tan, Changxin Liu, Karl H. Johansson, Dimos V. Dimarogonas, *A continuous-time
+  violation-free multi-agent optimization algorithm and its applications to safe distributed
+  control*, arXiv:2404.07571 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

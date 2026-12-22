@@ -7,7 +7,10 @@ import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.Orientation.Preserving
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.FinFour
 
@@ -28,6 +31,11 @@ $P = 1 - y^2$, $A = a_0 P - 2 n_0 y$, and $B = r^2 + a_0^2 + n_0^2$:
    explicit rational dual basis `dualBasis_kerrNUTRationalBasis`.
 3. **Orthonormal Lorentzian frame**: constructs the smooth positively-oriented orthonormal frame
    `kerrNUTLorentzFrame` (`kerrNUTLorentzBasis`) and proves `IsLorentzianMetric 3`.
+
+## References
+
+* A. García-Parrado, *An ideal conformally covariant characterization of the Kerr conformal
+  structure*, arXiv:2308.04783 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -147,14 +155,16 @@ theorem kerrNUTP_ne_zero {a₀ n₀ : ℝ} {z : E4} (hz : z ∈ kerrNUTDomain a�
     kerrNUTP z ≠ 0 := (kerrNUTP_pos hz).ne'
 
 private lemma sig_val_pos {a₀ n₀ : ℝ} (x : kerrNUTDomain a₀ n₀) :
-    0 < kerrNUTSigma a₀ n₀ x.1 := x.2.2.2
+    0 < kerrNUTSigma a₀ n₀ x.val := x.property.2.2
 
 private lemma sig_val_ne {a₀ n₀ : ℝ} (x : kerrNUTDomain a₀ n₀) :
-    kerrNUTSigma a₀ n₀ x.1 ≠ 0 := (sig_val_pos x).ne'
+    kerrNUTSigma a₀ n₀ x.val ≠ 0 := (sig_val_pos x).ne'
 
-private lemma P_val_pos {a₀ n₀ : ℝ} (x : kerrNUTDomain a₀ n₀) : 0 < kerrNUTP x.1 := kerrNUTP_pos x.2
+private lemma P_val_pos {a₀ n₀ : ℝ} (x : kerrNUTDomain a₀ n₀) : 0 < kerrNUTP x.val :=
+    kerrNUTP_pos x.property
 
-private lemma P_val_ne {a₀ n₀ : ℝ} (x : kerrNUTDomain a₀ n₀) : kerrNUTP x.1 ≠ 0 := (P_val_pos x).ne'
+private lemma P_val_ne {a₀ n₀ : ℝ} (x : kerrNUTDomain a₀ n₀) : kerrNUTP x.val ≠ 0 :=
+    (P_val_pos x).ne'
 
 /-! ### 2. Smooth Ingoing Kerr--NUT Metric and Rational Frame -/
 
@@ -178,7 +188,7 @@ private lemma kerrNUTAmbBilin_apply (M₀ a₀ n₀ : ℝ) (z u w : E4) :
     ContinuousLinearMap.smulRight_apply, proj4, EuclideanSpace.coe_proj, smul_eq_mul]; ring
 
 private def openToE4 {a₀ n₀ : ℝ} (x : kerrNUTDomain a₀ n₀) : TangentSpace 𝓘(ℝ, E4) x ≃L[ℝ] E4 :=
-  (tangentSpaceOpenEquiv (I := 𝓘(ℝ, E4)) x).trans (NormedSpace.fromTangentSpace (𝕜 := ℝ) x.1)
+  (tangentSpaceOpenEquiv (I := 𝓘(ℝ, E4)) x).trans (NormedSpace.fromTangentSpace (𝕜 := ℝ) x.val)
 
 private lemma openToE4_apply {a₀ n₀ : ℝ} (x : kerrNUTDomain a₀ n₀) (u : TangentSpace 𝓘(ℝ, E4) x) :
     openToE4 x u = mvfderiv 𝓘(ℝ, E4) (Subtype.val : kerrNUTDomain a₀ n₀ → E4) x u := by
@@ -189,12 +199,12 @@ private def kerrNUTBilinField (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain a₀ n�
     TangentSpace 𝓘(ℝ, E4) x →L[ℝ] TangentSpace 𝓘(ℝ, E4) x →L[ℝ] ℝ :=
   let e := openToE4 x
   e.symm.arrowCongr (e.symm.arrowCongr (ContinuousLinearEquiv.refl ℝ ℝ))
-    (kerrNUTAmbBilin M₀ a₀ n₀ x.1)
+    (kerrNUTAmbBilin M₀ a₀ n₀ x.val)
 
 private lemma kerrNUTBilinField_apply (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain a₀ n₀)
     (u w : TangentSpace 𝓘(ℝ, E4) x) :
     kerrNUTBilinField M₀ a₀ n₀ x u w =
-      kerrNUTAmbBilin M₀ a₀ n₀ x.1 (openToE4 x u) (openToE4 x w) := by
+      kerrNUTAmbBilin M₀ a₀ n₀ x.val (openToE4 x u) (openToE4 x w) := by
   simp only [kerrNUTBilinField, ContinuousLinearEquiv.arrowCongr_apply,
     ContinuousLinearEquiv.refl_apply, ContinuousLinearEquiv.symm_symm]
 
@@ -211,27 +221,27 @@ private lemma contMDiff_kerrNUTBilin (M₀ a₀ n₀ : ℝ) :
       (hZ : CMDiff ∞ (T% Z)) (i : Fin 4) :
       ContMDiff 𝓘(ℝ, E4) 𝓘(ℝ) ∞ (fun y : kerrNUTDomain a₀ n₀ ↦ openToE4 y (Z y) i) :=
     (proj4 i).contDiff.contMDiff.comp <| ((contMDiff_snd_tangentBundle_modelSpace E4 𝓘(ℝ, E4)).comp
-      ((contMDiff_subtype_val (I := 𝓘(ℝ, E4)) (U := kerrNUTDomain a₀ n₀)).contMDiff_tangentMap
+      ((contMDiff_subtypeVal (I := 𝓘(ℝ, E4)) (U := kerrNUTDomain a₀ n₀)).contMDiff_tangentMap
         le_rfl |>.comp hZ)).congr fun y ↦ by
       change _ = (tangentMap 𝓘(ℝ, E4) 𝓘(ℝ, E4) (Subtype.val : kerrNUTDomain a₀ n₀ → E4)
-        (T% Z y)).2
+        (T% Z y)).snd
       rw [TauCeti.Manifold.tangentMap_subtype_val]; rfl
-  have hx (i : Fin 4) : ContMDiff 𝓘(ℝ, E4) 𝓘(ℝ) ∞ (fun y : kerrNUTDomain a₀ n₀ ↦ y.1 i) :=
-    (proj4 i).contDiff.contMDiff.comp contMDiff_subtype_val
+  have hx (i : Fin 4) : ContMDiff 𝓘(ℝ, E4) 𝓘(ℝ) ∞ (fun y : kerrNUTDomain a₀ n₀ ↦ y.val i) :=
+    (proj4 i).contDiff.contMDiff.comp contMDiff_subtypeVal
   have hs : ContMDiff 𝓘(ℝ, E4) 𝓘(ℝ) ∞
-      (fun y : kerrNUTDomain a₀ n₀ ↦ kerrNUTSigma a₀ n₀ y.1) :=
+      (fun y : kerrNUTDomain a₀ n₀ ↦ kerrNUTSigma a₀ n₀ y.val) :=
     ((hx 1).pow 2).add
       (((contMDiff_const (c := n₀)).add ((contMDiff_const (c := a₀)).mul (hx 2))).pow 2)
   have hd : ContMDiff 𝓘(ℝ, E4) 𝓘(ℝ) ∞
-      (fun y : kerrNUTDomain a₀ n₀ ↦ kerrNUTDelta M₀ a₀ n₀ y.1) :=
+      (fun y : kerrNUTDomain a₀ n₀ ↦ kerrNUTDelta M₀ a₀ n₀ y.val) :=
     ((((hx 1).pow 2).sub ((contMDiff_const (c := 2 * M₀)).mul (hx 1))).add
       (contMDiff_const (c := a₀ ^ 2 - n₀ ^ 2))).congr fun y ↦ by
         simp only [kerrNUTDelta_def, Pi.add_apply, Pi.mul_apply]; ring
-  have hP : ContMDiff 𝓘(ℝ, E4) 𝓘(ℝ) ∞ (fun y : kerrNUTDomain a₀ n₀ ↦ kerrNUTP y.1) :=
+  have hP : ContMDiff 𝓘(ℝ, E4) 𝓘(ℝ) ∞ (fun y : kerrNUTDomain a₀ n₀ ↦ kerrNUTP y.val) :=
     (contMDiff_const (c := (1 : ℝ))).sub ((hx 2).pow 2)
-  have hA : ContMDiff 𝓘(ℝ, E4) 𝓘(ℝ) ∞ (fun y : kerrNUTDomain a₀ n₀ ↦ kerrNUTA a₀ n₀ y.1) :=
+  have hA : ContMDiff 𝓘(ℝ, E4) 𝓘(ℝ) ∞ (fun y : kerrNUTDomain a₀ n₀ ↦ kerrNUTA a₀ n₀ y.val) :=
     ((contMDiff_const (c := a₀)).mul hP).sub ((contMDiff_const (c := 2 * n₀)).mul (hx 2))
-  have hB : ContMDiff 𝓘(ℝ, E4) 𝓘(ℝ) ∞ (fun y : kerrNUTDomain a₀ n₀ ↦ kerrNUTB a₀ n₀ y.1) :=
+  have hB : ContMDiff 𝓘(ℝ, E4) 𝓘(ℝ) ∞ (fun y : kerrNUTDomain a₀ n₀ ↦ kerrNUTB a₀ n₀ y.val) :=
     (((hx 1).pow 2).add (contMDiff_const (c := a₀ ^ 2 + n₀ ^ 2))).congr fun y ↦ by
       simp only [kerrNUTB_def, Pi.add_apply]; ring
   have hαX := (hc hX 0).sub (hA.mul (hc hX 3)); have hαY := (hc hY 0).sub (hA.mul (hc hY 3))
@@ -256,17 +266,17 @@ private lemma kerrNUTBilin_isSymm (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain a₀
 
 private lemma kerrNUTBilin_nondegenerate (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain a₀ n₀) :
     (kerrNUTBilinField M₀ a₀ n₀ x).toBilinForm.Nondegenerate := by
-  have hs := sig_val_ne x; have hP := P_val_ne x; have hBA := kerrNUTB_sub_mul_kerrNUTA a₀ n₀ x.1
+  have hs := sig_val_ne x; have hP := P_val_ne x; have hBA := kerrNUTB_sub_mul_kerrNUTA a₀ n₀ x.val
   have hsep : ∀ u : TangentSpace 𝓘(ℝ, E4) x,
       (∀ w, (kerrNUTBilinField M₀ a₀ n₀ x).toBilinForm u w = 0) → u = 0 := by
     intro u hu; apply (openToE4 x).injective; rw [map_zero]; set u' := openToE4 x u
-    have ht (w' : E4) : kerrNUTAmbBilin M₀ a₀ n₀ x.1 u' w' = 0 := by
+    have ht (w' : E4) : kerrNUTAmbBilin M₀ a₀ n₀ x.val u' w' = 0 := by
       simpa only [ContinuousLinearMap.toBilinForm_apply, kerrNUTBilinField_apply,
         (openToE4 x).apply_symm_apply] using hu ((openToE4 x).symm w')
-    have h1 : u' 0 - kerrNUTA a₀ n₀ x.1 * u' 3 = 0 := by
+    have h1 : u' 0 - kerrNUTA a₀ n₀ x.val * u' 3 = 0 := by
       simpa [kerrNUTAmbBilin_apply, PiLp.single_apply] using ht (EuclideanSpace.single 1 1)
     have h0 : u' 1 = 0 := by
-      have hw := ht (kerrNUTB a₀ n₀ x.1 • EuclideanSpace.single 0 1 +
+      have hw := ht (kerrNUTB a₀ n₀ x.val • EuclideanSpace.single 0 1 +
         a₀ • EuclideanSpace.single 3 1)
       simp only [kerrNUTAmbBilin_apply, PiLp.add_apply, PiLp.smul_apply, PiLp.single_apply,
         smul_eq_mul, Fin.isValue, Fin.reduceEq, ↓reduceIte, mul_one, mul_zero, add_zero, zero_add,
@@ -277,18 +287,18 @@ private lemma kerrNUTBilin_nondegenerate (M₀ a₀ n₀ : ℝ) (x : kerrNUTDoma
       simp only [kerrNUTAmbBilin_apply, PiLp.single_apply, Fin.isValue, Fin.reduceEq, ↓reduceIte,
         mul_zero, sub_self, zero_mul, mul_one, add_zero, zero_add] at hw
       exact (mul_eq_zero.mp hw).resolve_left (div_ne_zero hs hP)
-    have hβ : a₀ * u' 0 - kerrNUTB a₀ n₀ x.1 * u' 3 = 0 := by
-      have hw := ht (kerrNUTA a₀ n₀ x.1 • EuclideanSpace.single 0 1 + EuclideanSpace.single 3 1)
+    have hβ : a₀ * u' 0 - kerrNUTB a₀ n₀ x.val * u' 3 = 0 := by
+      have hw := ht (kerrNUTA a₀ n₀ x.val • EuclideanSpace.single 0 1 + EuclideanSpace.single 3 1)
       simp only [kerrNUTAmbBilin_apply, PiLp.add_apply, PiLp.smul_apply, PiLp.single_apply,
         smul_eq_mul, Fin.isValue, Fin.reduceEq, ↓reduceIte, mul_one, mul_zero, add_zero, zero_add,
         h1, h0, h2, sub_self] at hw
-      rw [show a₀ * kerrNUTA a₀ n₀ x.1 - kerrNUTB a₀ n₀ x.1 = -kerrNUTSigma a₀ n₀ x.1 by
+      rw [show a₀ * kerrNUTA a₀ n₀ x.val - kerrNUTB a₀ n₀ x.val = -kerrNUTSigma a₀ n₀ x.val by
         linarith] at hw
       exact (mul_eq_zero.mp (by linear_combination hw)).resolve_left
         (mul_ne_zero (neg_ne_zero.mpr (div_ne_zero hP hs)) hs)
     have h3 : u' 3 = 0 :=
       (mul_eq_zero.mp (by rw [← hBA]; linear_combination a₀ * h1 - hβ)).resolve_left hs
-    have h0' : u' 0 = 0 := by linear_combination h1 + kerrNUTA a₀ n₀ x.1 * h3
+    have h0' : u' 0 = 0 := by linear_combination h1 + kerrNUTA a₀ n₀ x.val * h3
     ext i; rcases fin4_cases i with rfl | rfl | rfl | rfl <;> assumption
   exact ⟨hsep, fun v hv ↦ hsep v fun u ↦ by rw [(kerrNUTBilin_isSymm M₀ a₀ n₀ x).eq]; exact hv u⟩
 
@@ -302,40 +312,40 @@ def ingoingKerrNUTMetric (M₀ a₀ n₀ : ℝ) :
 theorem ingoingKerrNUTMetric_def (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain a₀ n₀)
     (u w : TangentSpace 𝓘(ℝ, E4) x) :
     ingoingKerrNUTMetric M₀ a₀ n₀ x u w =
-      -(kerrNUTDelta M₀ a₀ n₀ x.1 / kerrNUTSigma a₀ n₀ x.1) *
-        ((mvfderiv 𝓘(ℝ, E4) Subtype.val x u 0 - kerrNUTA a₀ n₀ x.1 *
+      -(kerrNUTDelta M₀ a₀ n₀ x.val / kerrNUTSigma a₀ n₀ x.val) *
+        ((mvfderiv 𝓘(ℝ, E4) Subtype.val x u 0 - kerrNUTA a₀ n₀ x.val *
           mvfderiv 𝓘(ℝ, E4) Subtype.val x u 3) * (mvfderiv 𝓘(ℝ, E4) Subtype.val x w 0 -
-            kerrNUTA a₀ n₀ x.1 * mvfderiv 𝓘(ℝ, E4) Subtype.val x w 3)) +
-        (mvfderiv 𝓘(ℝ, E4) Subtype.val x u 0 - kerrNUTA a₀ n₀ x.1 *
+            kerrNUTA a₀ n₀ x.val * mvfderiv 𝓘(ℝ, E4) Subtype.val x w 3)) +
+        (mvfderiv 𝓘(ℝ, E4) Subtype.val x u 0 - kerrNUTA a₀ n₀ x.val *
           mvfderiv 𝓘(ℝ, E4) Subtype.val x u 3) * mvfderiv 𝓘(ℝ, E4) Subtype.val x w 1 +
-        (mvfderiv 𝓘(ℝ, E4) Subtype.val x w 0 - kerrNUTA a₀ n₀ x.1 *
+        (mvfderiv 𝓘(ℝ, E4) Subtype.val x w 0 - kerrNUTA a₀ n₀ x.val *
           mvfderiv 𝓘(ℝ, E4) Subtype.val x w 3) * mvfderiv 𝓘(ℝ, E4) Subtype.val x u 1 +
-        (kerrNUTSigma a₀ n₀ x.1 / kerrNUTP x.1) *
+        (kerrNUTSigma a₀ n₀ x.val / kerrNUTP x.val) *
           (mvfderiv 𝓘(ℝ, E4) Subtype.val x u 2 * mvfderiv 𝓘(ℝ, E4) Subtype.val x w 2) +
-        (kerrNUTP x.1 / kerrNUTSigma a₀ n₀ x.1) *
-          ((a₀ * mvfderiv 𝓘(ℝ, E4) Subtype.val x u 0 - kerrNUTB a₀ n₀ x.1 *
+        (kerrNUTP x.val / kerrNUTSigma a₀ n₀ x.val) *
+          ((a₀ * mvfderiv 𝓘(ℝ, E4) Subtype.val x u 0 - kerrNUTB a₀ n₀ x.val *
             mvfderiv 𝓘(ℝ, E4) Subtype.val x u 3) * (a₀ * mvfderiv 𝓘(ℝ, E4) Subtype.val x w 0 -
-              kerrNUTB a₀ n₀ x.1 * mvfderiv 𝓘(ℝ, E4) Subtype.val x w 3)) := by
+              kerrNUTB a₀ n₀ x.val * mvfderiv 𝓘(ℝ, E4) Subtype.val x w 3)) := by
   change kerrNUTBilinField M₀ a₀ n₀ x u w = _
   rw [kerrNUTBilinField_apply, kerrNUTAmbBilin_apply, openToE4_apply, openToE4_apply]
 
 @[simp, grind =] theorem ingoingKerrNUTMetric_apply (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain a₀ n₀)
     (u w : TangentSpace 𝓘(ℝ, E4) x) :
     ingoingKerrNUTMetric M₀ a₀ n₀ x u w =
-      -(kerrNUTDelta M₀ a₀ n₀ x.1 / kerrNUTSigma a₀ n₀ x.1) *
-        ((mvfderiv 𝓘(ℝ, E4) Subtype.val x u 0 - kerrNUTA a₀ n₀ x.1 *
+      -(kerrNUTDelta M₀ a₀ n₀ x.val / kerrNUTSigma a₀ n₀ x.val) *
+        ((mvfderiv 𝓘(ℝ, E4) Subtype.val x u 0 - kerrNUTA a₀ n₀ x.val *
           mvfderiv 𝓘(ℝ, E4) Subtype.val x u 3) * (mvfderiv 𝓘(ℝ, E4) Subtype.val x w 0 -
-            kerrNUTA a₀ n₀ x.1 * mvfderiv 𝓘(ℝ, E4) Subtype.val x w 3)) +
-        (mvfderiv 𝓘(ℝ, E4) Subtype.val x u 0 - kerrNUTA a₀ n₀ x.1 *
+            kerrNUTA a₀ n₀ x.val * mvfderiv 𝓘(ℝ, E4) Subtype.val x w 3)) +
+        (mvfderiv 𝓘(ℝ, E4) Subtype.val x u 0 - kerrNUTA a₀ n₀ x.val *
           mvfderiv 𝓘(ℝ, E4) Subtype.val x u 3) * mvfderiv 𝓘(ℝ, E4) Subtype.val x w 1 +
-        (mvfderiv 𝓘(ℝ, E4) Subtype.val x w 0 - kerrNUTA a₀ n₀ x.1 *
+        (mvfderiv 𝓘(ℝ, E4) Subtype.val x w 0 - kerrNUTA a₀ n₀ x.val *
           mvfderiv 𝓘(ℝ, E4) Subtype.val x w 3) * mvfderiv 𝓘(ℝ, E4) Subtype.val x u 1 +
-        (kerrNUTSigma a₀ n₀ x.1 / kerrNUTP x.1) *
+        (kerrNUTSigma a₀ n₀ x.val / kerrNUTP x.val) *
           (mvfderiv 𝓘(ℝ, E4) Subtype.val x u 2 * mvfderiv 𝓘(ℝ, E4) Subtype.val x w 2) +
-        (kerrNUTP x.1 / kerrNUTSigma a₀ n₀ x.1) *
-          ((a₀ * mvfderiv 𝓘(ℝ, E4) Subtype.val x u 0 - kerrNUTB a₀ n₀ x.1 *
+        (kerrNUTP x.val / kerrNUTSigma a₀ n₀ x.val) *
+          ((a₀ * mvfderiv 𝓘(ℝ, E4) Subtype.val x u 0 - kerrNUTB a₀ n₀ x.val *
             mvfderiv 𝓘(ℝ, E4) Subtype.val x u 3) * (a₀ * mvfderiv 𝓘(ℝ, E4) Subtype.val x w 0 -
-              kerrNUTB a₀ n₀ x.1 * mvfderiv 𝓘(ℝ, E4) Subtype.val x w 3)) :=
+              kerrNUTB a₀ n₀ x.val * mvfderiv 𝓘(ℝ, E4) Subtype.val x w 3)) :=
   ingoingKerrNUTMetric_def M₀ a₀ n₀ x u w
 
 private def kerrNUTRationalFrameVec (a₀ n₀ : ℝ) (i : Fin 4) (z : E4) : E4 :=
@@ -350,15 +360,16 @@ private def ambRationalField (a₀ n₀ : ℝ) (i : Fin 4) : Π z : E4, TangentS
 /-- Smooth square-root-free rational frame `(U₀, U₁, U₂, U₃)` on `kerrNUTDomain a₀ n₀`. -/
 def kerrNUTRationalFrame (a₀ n₀ : ℝ) (i : Fin 4) (x : kerrNUTDomain a₀ n₀) :
     TangentSpace 𝓘(ℝ, E4) x :=
-  (openToE4 x).symm (kerrNUTRationalFrameVec a₀ n₀ i x.1)
+  (openToE4 x).symm (kerrNUTRationalFrameVec a₀ n₀ i x.val)
 
 theorem kerrNUTRationalFrame_def (a₀ n₀ : ℝ) (i : Fin 4) (x : kerrNUTDomain a₀ n₀) :
     kerrNUTRationalFrame a₀ n₀ i x =
       (tangentSpaceOpenEquiv (I := 𝓘(ℝ, E4)) x).symm
-        ((NormedSpace.fromTangentSpace (𝕜 := ℝ) x.1).symm (match i with
-          | 0 => kerrNUTB a₀ n₀ x.1 • EuclideanSpace.single 0 1 + a₀ • EuclideanSpace.single 3 1
+        ((NormedSpace.fromTangentSpace (𝕜 := ℝ) x.val).symm (match i with
+          | 0 => kerrNUTB a₀ n₀ x.val • EuclideanSpace.single 0 1 + a₀ • EuclideanSpace.single 3 1
           | 1 => EuclideanSpace.single 1 1 | 2 => EuclideanSpace.single 2 1
-          | 3 => kerrNUTA a₀ n₀ x.1 • EuclideanSpace.single 0 1 + EuclideanSpace.single 3 1)) := by
+          | 3 => kerrNUTA a₀ n₀ x.val • EuclideanSpace.single 0 1 +
+              EuclideanSpace.single 3 1)) := by
   rcases fin4_cases i with rfl | rfl | rfl | rfl <;> rfl
 
 /-- Coordinate image of `kerrNUTRationalFrame a₀ n₀ i x` under the open inclusion `Subtype.val`.
@@ -367,9 +378,9 @@ theorem mvfderiv_subtype_val_kerrNUTRationalFrame (a₀ n₀ : ℝ) (i : Fin 4)
     (x : kerrNUTDomain a₀ n₀) :
     mvfderiv 𝓘(ℝ, E4) Subtype.val x (kerrNUTRationalFrame a₀ n₀ i x) =
       match i with
-      | 0 => kerrNUTB a₀ n₀ x.1 • EuclideanSpace.single 0 1 + a₀ • EuclideanSpace.single 3 1
+      | 0 => kerrNUTB a₀ n₀ x.val • EuclideanSpace.single 0 1 + a₀ • EuclideanSpace.single 3 1
       | 1 => EuclideanSpace.single 1 1 | 2 => EuclideanSpace.single 2 1
-      | 3 => kerrNUTA a₀ n₀ x.1 • EuclideanSpace.single 0 1 + EuclideanSpace.single 3 1 := by
+      | 3 => kerrNUTA a₀ n₀ x.val • EuclideanSpace.single 0 1 + EuclideanSpace.single 3 1 := by
   rw [← openToE4_apply, kerrNUTRationalFrame, (openToE4 x).apply_symm_apply]
   rcases fin4_cases i with rfl | rfl | rfl | rfl <;> rfl
 
@@ -395,7 +406,7 @@ theorem contMDiff_kerrNUTRationalFrame (a₀ n₀ : ℝ) (i : Fin 4) :
     CMDiff ∞ (T% (kerrNUTRationalFrame a₀ n₀ i)) := by
   rw [← mpullback_kerrNUTRationalFrame]
   exact ((contMDiff_vectorSpace_iff_contDiff (n := ∞)).2
-    (contDiff_kerrNUTRationalFrameVec a₀ n₀ i)).mpullback_vectorField contMDiff_subtype_val
+    (contDiff_kerrNUTRationalFrameVec a₀ n₀ i)).mpullback_vectorField contMDiff_subtypeVal
     (fun x ↦ by
       rw [TauCeti.Manifold.mfderiv_subtype_val]; exact ContinuousLinearMap.isInvertible_equiv)
     le_rfl
@@ -406,13 +417,13 @@ theorem ingoingKerrNUTMetric_rationalFrame (M₀ a₀ n₀ : ℝ) (x : kerrNUTDo
     ingoingKerrNUTMetric M₀ a₀ n₀ x (kerrNUTRationalFrame a₀ n₀ i x)
         (kerrNUTRationalFrame a₀ n₀ j x) =
       match i, j with
-      | 0, 0 => -kerrNUTDelta M₀ a₀ n₀ x.1 * kerrNUTSigma a₀ n₀ x.1
-      | 0, 1 | 1, 0 => kerrNUTSigma a₀ n₀ x.1
-      | 2, 2 => kerrNUTSigma a₀ n₀ x.1 / kerrNUTP x.1
-      | 3, 3 => kerrNUTP x.1 * kerrNUTSigma a₀ n₀ x.1 | _, _ => 0 := by
+      | 0, 0 => -kerrNUTDelta M₀ a₀ n₀ x.val * kerrNUTSigma a₀ n₀ x.val
+      | 0, 1 | 1, 0 => kerrNUTSigma a₀ n₀ x.val
+      | 2, 2 => kerrNUTSigma a₀ n₀ x.val / kerrNUTP x.val
+      | 3, 3 => kerrNUTP x.val * kerrNUTSigma a₀ n₀ x.val | _, _ => 0 := by
   have hs_ne := sig_val_ne x
-  have hB_eq : kerrNUTB a₀ n₀ x.1 = kerrNUTSigma a₀ n₀ x.1 + a₀ * kerrNUTA a₀ n₀ x.1 := by
-    linarith [kerrNUTB_sub_mul_kerrNUTA a₀ n₀ x.1]
+  have hB_eq : kerrNUTB a₀ n₀ x.val = kerrNUTSigma a₀ n₀ x.val + a₀ * kerrNUTA a₀ n₀ x.val := by
+    linarith [kerrNUTB_sub_mul_kerrNUTA a₀ n₀ x.val]
   rw [ingoingKerrNUTMetric_apply]
   rcases fin4_cases i with rfl | rfl | rfl | rfl <;>
     rcases fin4_cases j with rfl | rfl | rfl | rfl <;>
@@ -461,8 +472,8 @@ theorem kerrNUTRationalBasis_def (a₀ n₀ : ℝ) (x : kerrNUTDomain a₀ n₀)
 theorem dualBasis_kerrNUTRationalBasis (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain a₀ n₀) (i : Fin 4) :
     ((ingoingKerrNUTMetric M₀ a₀ n₀ x).toBilinForm.dualBasis
         ((ingoingKerrNUTMetric M₀ a₀ n₀).nondegenerate x) (kerrNUTRationalBasis a₀ n₀ x)) i =
-      let sig := kerrNUTSigma a₀ n₀ x.1; let del := kerrNUTDelta M₀ a₀ n₀ x.1
-      let P := kerrNUTP x.1; let U := fun k ↦ kerrNUTRationalFrame a₀ n₀ k x
+      let sig := kerrNUTSigma a₀ n₀ x.val; let del := kerrNUTDelta M₀ a₀ n₀ x.val
+      let P := kerrNUTP x.val; let U := fun k ↦ kerrNUTRationalFrame a₀ n₀ k x
       match i with
       | 0 => sig⁻¹ • U 1
       | 1 => sig⁻¹ • U 0 + (del / sig) • U 1
@@ -472,12 +483,12 @@ theorem dualBasis_kerrNUTRationalBasis (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain
   refine congrFun (((ingoingKerrNUTMetric M₀ a₀ n₀ x).toBilinForm.dualBasis_eq_iff
     ((ingoingKerrNUTMetric M₀ a₀ n₀).nondegenerate x) (kerrNUTRationalBasis a₀ n₀ x)
     fun k ↦ match k with
-      | 0 => (kerrNUTSigma a₀ n₀ x.1)⁻¹ • kerrNUTRationalFrame a₀ n₀ 1 x
-      | 1 => (kerrNUTSigma a₀ n₀ x.1)⁻¹ • kerrNUTRationalFrame a₀ n₀ 0 x +
-          (kerrNUTDelta M₀ a₀ n₀ x.1 / kerrNUTSigma a₀ n₀ x.1) •
+      | 0 => (kerrNUTSigma a₀ n₀ x.val)⁻¹ • kerrNUTRationalFrame a₀ n₀ 1 x
+      | 1 => (kerrNUTSigma a₀ n₀ x.val)⁻¹ • kerrNUTRationalFrame a₀ n₀ 0 x +
+          (kerrNUTDelta M₀ a₀ n₀ x.val / kerrNUTSigma a₀ n₀ x.val) •
             kerrNUTRationalFrame a₀ n₀ 1 x
-      | 2 => (kerrNUTP x.1 / kerrNUTSigma a₀ n₀ x.1) • kerrNUTRationalFrame a₀ n₀ 2 x
-      | 3 => (kerrNUTP x.1 * kerrNUTSigma a₀ n₀ x.1)⁻¹ •
+      | 2 => (kerrNUTP x.val / kerrNUTSigma a₀ n₀ x.val) • kerrNUTRationalFrame a₀ n₀ 2 x
+      | 3 => (kerrNUTP x.val * kerrNUTSigma a₀ n₀ x.val)⁻¹ •
           kerrNUTRationalFrame a₀ n₀ 3 x).2 fun k j ↦ ?_) i
   rcases fin4_cases k with rfl | rfl | rfl | rfl <;>
     rcases fin4_cases j with rfl | rfl | rfl | rfl
@@ -494,7 +505,8 @@ theorem dualBasis_kerrNUTRationalBasis (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain
 def kerrNUTLorentzFrame (M₀ a₀ n₀ : ℝ) (i : Fin 4) (x : kerrNUTDomain a₀ n₀) :
     TangentSpace 𝓘(ℝ, E4) x :=
   let U := fun k ↦ kerrNUTRationalFrame a₀ n₀ k x
-  let sig := kerrNUTSigma a₀ n₀ x.1; let del := kerrNUTDelta M₀ a₀ n₀ x.1; let Px := kerrNUTP x.1
+  let sig := kerrNUTSigma a₀ n₀ x.val; let del := kerrNUTDelta M₀ a₀ n₀ x.val
+  let Px := kerrNUTP x.val
   match i with
   | 0 => (1 / Real.sqrt 2) • (sig⁻¹ • U 0 + (del / (2 * sig) - 1) • U 1)
   | 1 => (1 / Real.sqrt 2) • (sig⁻¹ • U 0 + (del / (2 * sig) + 1) • U 1)
@@ -502,48 +514,48 @@ def kerrNUTLorentzFrame (M₀ a₀ n₀ : ℝ) (i : Fin 4) (x : kerrNUTDomain a�
 
 theorem kerrNUTLorentzFrame_def (M₀ a₀ n₀ : ℝ) (i : Fin 4) (x : kerrNUTDomain a₀ n₀) :
     kerrNUTLorentzFrame M₀ a₀ n₀ i x = match i with
-      | 0 => (1 / Real.sqrt 2) • ((kerrNUTSigma a₀ n₀ x.1)⁻¹ • kerrNUTRationalFrame a₀ n₀ 0 x +
-          (kerrNUTDelta M₀ a₀ n₀ x.1 / (2 * kerrNUTSigma a₀ n₀ x.1) - 1) •
+      | 0 => (1 / Real.sqrt 2) • ((kerrNUTSigma a₀ n₀ x.val)⁻¹ • kerrNUTRationalFrame a₀ n₀ 0 x +
+          (kerrNUTDelta M₀ a₀ n₀ x.val / (2 * kerrNUTSigma a₀ n₀ x.val) - 1) •
             kerrNUTRationalFrame a₀ n₀ 1 x)
-      | 1 => (1 / Real.sqrt 2) • ((kerrNUTSigma a₀ n₀ x.1)⁻¹ • kerrNUTRationalFrame a₀ n₀ 0 x +
-          (kerrNUTDelta M₀ a₀ n₀ x.1 / (2 * kerrNUTSigma a₀ n₀ x.1) + 1) •
+      | 1 => (1 / Real.sqrt 2) • ((kerrNUTSigma a₀ n₀ x.val)⁻¹ • kerrNUTRationalFrame a₀ n₀ 0 x +
+          (kerrNUTDelta M₀ a₀ n₀ x.val / (2 * kerrNUTSigma a₀ n₀ x.val) + 1) •
             kerrNUTRationalFrame a₀ n₀ 1 x)
-      | 2 => Real.sqrt (kerrNUTP x.1 / kerrNUTSigma a₀ n₀ x.1) • kerrNUTRationalFrame a₀ n₀ 2 x
-      | 3 => (1 / Real.sqrt (kerrNUTP x.1 * kerrNUTSigma a₀ n₀ x.1)) •
+      | 2 => Real.sqrt (kerrNUTP x.val / kerrNUTSigma a₀ n₀ x.val) • kerrNUTRationalFrame a₀ n₀ 2 x
+      | 3 => (1 / Real.sqrt (kerrNUTP x.val * kerrNUTSigma a₀ n₀ x.val)) •
           kerrNUTRationalFrame a₀ n₀ 3 x := by
   rcases fin4_cases i with rfl | rfl | rfl | rfl <;> rfl
 
 /-- Each Lorentzian orthonormal frame field `kerrNUTLorentzFrame M₀ a₀ n₀ i` is `C^∞`. -/
 theorem contMDiff_kerrNUTLorentzFrame (M₀ a₀ n₀ : ℝ) (i : Fin 4) :
     CMDiff ∞ (T% (kerrNUTLorentzFrame M₀ a₀ n₀ i)) := by
-  have hx1 : ContMDiff 𝓘(ℝ, E4) 𝓘(ℝ) ∞ (fun x : kerrNUTDomain a₀ n₀ ↦ x.1 1) :=
-    (proj4 1).contDiff.contMDiff.comp contMDiff_subtype_val
-  have hx2 : ContMDiff 𝓘(ℝ, E4) 𝓘(ℝ) ∞ (fun x : kerrNUTDomain a₀ n₀ ↦ x.1 2) :=
-    (proj4 2).contDiff.contMDiff.comp contMDiff_subtype_val
+  have hx1 : ContMDiff 𝓘(ℝ, E4) 𝓘(ℝ) ∞ (fun x : kerrNUTDomain a₀ n₀ ↦ x.val 1) :=
+    (proj4 1).contDiff.contMDiff.comp contMDiff_subtypeVal
+  have hx2 : ContMDiff 𝓘(ℝ, E4) 𝓘(ℝ) ∞ (fun x : kerrNUTDomain a₀ n₀ ↦ x.val 2) :=
+    (proj4 2).contDiff.contMDiff.comp contMDiff_subtypeVal
   have hs : ContMDiff 𝓘(ℝ, E4) 𝓘(ℝ) ∞
-      (fun x : kerrNUTDomain a₀ n₀ ↦ kerrNUTSigma a₀ n₀ x.1) :=
+      (fun x : kerrNUTDomain a₀ n₀ ↦ kerrNUTSigma a₀ n₀ x.val) :=
     ((hx1.pow 2).add
       (((contMDiff_const (c := n₀)).add ((contMDiff_const (c := a₀)).mul hx2)).pow 2))
   have hd : ContMDiff 𝓘(ℝ, E4) 𝓘(ℝ) ∞
-      (fun x : kerrNUTDomain a₀ n₀ ↦ kerrNUTDelta M₀ a₀ n₀ x.1) :=
+      (fun x : kerrNUTDomain a₀ n₀ ↦ kerrNUTDelta M₀ a₀ n₀ x.val) :=
     ((((hx1.pow 2).sub ((contMDiff_const (c := 2 * M₀)).mul hx1)).add
       (contMDiff_const (c := a₀ ^ 2 - n₀ ^ 2))).congr fun y ↦ by
         simp only [kerrNUTDelta_def, Pi.add_apply, Pi.mul_apply]; ring)
-  have hP : ContMDiff 𝓘(ℝ, E4) 𝓘(ℝ) ∞ (fun x : kerrNUTDomain a₀ n₀ ↦ kerrNUTP x.1) :=
+  have hP : ContMDiff 𝓘(ℝ, E4) 𝓘(ℝ) ∞ (fun x : kerrNUTDomain a₀ n₀ ↦ kerrNUTP x.val) :=
     (contMDiff_const (c := (1 : ℝ))).sub (hx2.pow 2)
   have hs_inv : ContMDiff 𝓘(ℝ, E4) 𝓘(ℝ) ∞
-      (fun x : kerrNUTDomain a₀ n₀ ↦ (kerrNUTSigma a₀ n₀ x.1)⁻¹) := hs.inv₀ sig_val_ne
+      (fun x : kerrNUTDomain a₀ n₀ ↦ (kerrNUTSigma a₀ n₀ x.val)⁻¹) := hs.inv₀ sig_val_ne
   have hPS_div : ContMDiff 𝓘(ℝ, E4) 𝓘(ℝ) ∞
-      (fun x : kerrNUTDomain a₀ n₀ ↦ Real.sqrt (kerrNUTP x.1 / kerrNUTSigma a₀ n₀ x.1)) :=
+      (fun x : kerrNUTDomain a₀ n₀ ↦ Real.sqrt (kerrNUTP x.val / kerrNUTSigma a₀ n₀ x.val)) :=
     fun x ↦ (Real.contDiffAt_sqrt (div_pos (P_val_pos x) (sig_val_pos x)).ne').contMDiffAt.comp x
       ((hP x).mul (hs_inv x))
   have hPS_mul : ContMDiff 𝓘(ℝ, E4) 𝓘(ℝ) ∞
-      (fun x : kerrNUTDomain a₀ n₀ ↦ Real.sqrt (kerrNUTP x.1 * kerrNUTSigma a₀ n₀ x.1)) :=
+      (fun x : kerrNUTDomain a₀ n₀ ↦ Real.sqrt (kerrNUTP x.val * kerrNUTSigma a₀ n₀ x.val)) :=
     fun x ↦ (Real.contDiffAt_sqrt (mul_pos (P_val_pos x) (sig_val_pos x)).ne').contMDiffAt.comp x
       ((hP x).mul (hs x))
   have h01 (c : ℝ) : CMDiff ∞ (T% (fun x : kerrNUTDomain a₀ n₀ ↦
-      (1 / Real.sqrt 2) • ((kerrNUTSigma a₀ n₀ x.1)⁻¹ • kerrNUTRationalFrame a₀ n₀ 0 x +
-        (kerrNUTDelta M₀ a₀ n₀ x.1 / (2 * kerrNUTSigma a₀ n₀ x.1) + c) •
+      (1 / Real.sqrt 2) • ((kerrNUTSigma a₀ n₀ x.val)⁻¹ • kerrNUTRationalFrame a₀ n₀ 0 x +
+        (kerrNUTDelta M₀ a₀ n₀ x.val / (2 * kerrNUTSigma a₀ n₀ x.val) + c) •
           kerrNUTRationalFrame a₀ n₀ 1 x))) :=
     contMDiff_const.smul_section
       ((hs_inv.smul_section (contMDiff_kerrNUTRationalFrame a₀ n₀ 0)).add_section
@@ -574,10 +586,10 @@ theorem ingoingKerrNUTMetric_lorentzFrame (M₀ a₀ n₀ : ℝ) (x : kerrNUTDom
         (kerrNUTLorentzFrame M₀ a₀ n₀ j x) = if i = j then lorentzSign4 i else 0 := by
   have hs_pos := sig_val_pos x; have hP_pos := P_val_pos x
   have h2_sq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  have hPS_sq : Real.sqrt (kerrNUTP x.1 / kerrNUTSigma a₀ n₀ x.1) ^ 2 =
-      kerrNUTP x.1 / kerrNUTSigma a₀ n₀ x.1 := Real.sq_sqrt (div_pos hP_pos hs_pos).le
-  have hPmS_sq : Real.sqrt (kerrNUTP x.1 * kerrNUTSigma a₀ n₀ x.1) ^ 2 =
-      kerrNUTP x.1 * kerrNUTSigma a₀ n₀ x.1 := Real.sq_sqrt (mul_pos hP_pos hs_pos).le
+  have hPS_sq : Real.sqrt (kerrNUTP x.val / kerrNUTSigma a₀ n₀ x.val) ^ 2 =
+      kerrNUTP x.val / kerrNUTSigma a₀ n₀ x.val := Real.sq_sqrt (div_pos hP_pos hs_pos).le
+  have hPmS_sq : Real.sqrt (kerrNUTP x.val * kerrNUTSigma a₀ n₀ x.val) ^ 2 =
+      kerrNUTP x.val * kerrNUTSigma a₀ n₀ x.val := Real.sq_sqrt (mul_pos hP_pos hs_pos).le
   rcases fin4_cases i with rfl | rfl | rfl | rfl <;>
     rcases fin4_cases j with rfl | rfl | rfl | rfl <;>
     simp only [kerrNUTLorentzFrame_def, map_smul, map_add, _root_.smul_apply, _root_.add_apply,
@@ -639,27 +651,27 @@ theorem kerrNUTLorentzBasis_orientation (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomai
   rw [TauCeti.Manifold.Orientation.orientationAt_model]; change bE.orientation = bStd.orientation
   rw [eq_comm, bStd.orientation_eq_iff_det_pos bE, bStd.det_apply]
   have hs_pos := sig_val_pos x; have hP_pos := P_val_pos x
-  have hopen (k : Fin 4) : NormedSpace.fromTangentSpace (𝕜 := ℝ) x.1
+  have hopen (k : Fin 4) : NormedSpace.fromTangentSpace (𝕜 := ℝ) x.val
       (tangentSpaceOpenEquiv (I := 𝓘(ℝ, E4)) x (kerrNUTRationalFrame a₀ n₀ k x)) =
-      kerrNUTRationalFrameVec a₀ n₀ k x.1 := by
+      kerrNUTRationalFrameVec a₀ n₀ k x.val := by
     change openToE4 x _ = _; rw [openToE4_apply, mvfderiv_subtype_val_kerrNUTRationalFrame]
     rcases fin4_cases k with rfl | rfl | rfl | rfl <;> rfl
   have hcol (i j : Fin 4) : (bStd.toMatrix bE) i j =
-      (NormedSpace.fromTangentSpace (𝕜 := ℝ) x.1 (bE j)) i := by
+      (NormedSpace.fromTangentSpace (𝕜 := ℝ) x.val (bE j)) i := by
     rw [Module.Basis.toMatrix_apply]
     change ((EuclideanSpace.basisFun (Fin 4) ℝ).toBasis.repr
-      (NormedSpace.fromTangentSpace (𝕜 := ℝ) x.1 (bE j))) i = _
+      (NormedSpace.fromTangentSpace (𝕜 := ℝ) x.val (bE j))) i = _
     rw [OrthonormalBasis.coe_toBasis_repr_apply, EuclideanSpace.basisFun_repr]
-  have hdet_eq : (bStd.toMatrix bE).det = (kerrNUTSigma a₀ n₀ x.1)⁻¹ := by
+  have hdet_eq : (bStd.toMatrix bE).det = (kerrNUTSigma a₀ n₀ x.val)⁻¹ := by
     rw [Matrix.det_fin_four]
     simp only [hcol, bE, Module.Basis.map_apply, ContinuousLinearEquiv.coe_toLinearEquiv,
       kerrNUTLorentzBasis_apply, kerrNUTLorentzFrame_def, map_smul, map_add, hopen,
       kerrNUTRationalFrameVec, PiLp.add_apply, PiLp.smul_apply, PiLp.single_apply, smul_eq_mul,
       Fin.isValue, Fin.reduceEq, ↓reduceIte, mul_one, mul_zero, add_zero, zero_add]
-    calc _ = ((kerrNUTB a₀ n₀ x.1 - a₀ * kerrNUTA a₀ n₀ x.1) / kerrNUTSigma a₀ n₀ x.1) *
-          ((Real.sqrt 2 ^ 2)⁻¹ * 2) * (Real.sqrt (kerrNUTP x.1 / kerrNUTSigma a₀ n₀ x.1) /
-            Real.sqrt (kerrNUTP x.1 * kerrNUTSigma a₀ n₀ x.1)) := by ring
-      _ = (kerrNUTSigma a₀ n₀ x.1)⁻¹ := by
+    calc _ = ((kerrNUTB a₀ n₀ x.val - a₀ * kerrNUTA a₀ n₀ x.val) / kerrNUTSigma a₀ n₀ x.val) *
+          ((Real.sqrt 2 ^ 2)⁻¹ * 2) * (Real.sqrt (kerrNUTP x.val / kerrNUTSigma a₀ n₀ x.val) /
+            Real.sqrt (kerrNUTP x.val * kerrNUTSigma a₀ n₀ x.val)) := by ring
+      _ = (kerrNUTSigma a₀ n₀ x.val)⁻¹ := by
           rw [kerrNUTB_sub_mul_kerrNUTA, Real.sq_sqrt (by norm_num),
             sqrt_P_div_sqrt_PS hP_pos hs_pos]; field_simp [hs_pos.ne']
   rw [hdet_eq]; exact inv_pos.mpr hs_pos

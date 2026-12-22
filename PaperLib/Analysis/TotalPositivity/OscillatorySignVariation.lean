@@ -28,6 +28,9 @@ standard Lean axioms.
 * A. Pinkus, *Totally Positive Matrices*, Cambridge University Press, 2010.
 * S. M. Fallat and C. R. Johnson, *Totally Nonnegative Matrices*, Princeton University Press,
   2011.
+* Amílcar Branquinho, Ana Foulquié-Moreno, Manuel Mañas, *Spectral theory for Markov chains with
+  transition matrix admitting a stochastic bidiagonal factorization*, arXiv:2601.10890 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -44,13 +47,13 @@ section SignVariation
 /-- The number of strict adjacent sign changes in a finite real vector `y : Fin n → ℝ`. -/
 noncomputable def signVarStrict {n : ℕ} (y : Fin n → ℝ) : ℕ :=
   (@Finset.filter (Fin (n - 1))
-    (fun i : Fin (n - 1) ↦ y ⟨i.1, by omega⟩ * y ⟨i.1 + 1, by omega⟩ < 0)
+    (fun i : Fin (n - 1) ↦ y ⟨i.val, by omega⟩ * y ⟨i.val + 1, by omega⟩ < 0)
     (Classical.decPred _) Finset.univ).card
 
 /-- Definitional characterization of `signVarStrict`. -/
 theorem signVarStrict_def {n : ℕ} (y : Fin n → ℝ) :
     signVarStrict y = (@Finset.filter (Fin (n - 1))
-      (fun i : Fin (n - 1) ↦ y ⟨i.1, by omega⟩ * y ⟨i.1 + 1, by omega⟩ < 0)
+      (fun i : Fin (n - 1) ↦ y ⟨i.val, by omega⟩ * y ⟨i.val + 1, by omega⟩ < 0)
       (Classical.decPred _) Finset.univ).card := by rfl
 
 /-- A totally nonzero real vector `y` is a real sign completion of `u` if it agrees with `u` on
@@ -122,7 +125,8 @@ theorem signVarMin_le_signVarMax {n : ℕ} (u : Fin n → ℝ) : signVarMin u �
   hymin ▸ le_signVarMax_of_isRealSignCompletion hy
 
 private lemma altSignMatrix_mulVec_apply {n : ℕ} (y : Fin n → ℝ) (i : Fin n) :
-    (altSignMatrix n ℝ *ᵥ y) i = (-1 : ℝ) ^ i.1 * y i := by rw [altSignMatrix_def, mulVec_diagonal]
+    (altSignMatrix n ℝ *ᵥ y) i = (-1 : ℝ) ^ i.val * y i := by
+        rw [altSignMatrix_def, mulVec_diagonal]
 
 private lemma altSignMatrix_mulVec_involutive {n : ℕ} (y : Fin n → ℝ) :
     altSignMatrix n ℝ *ᵥ (altSignMatrix n ℝ *ᵥ y) = y := by
@@ -133,7 +137,7 @@ private lemma isRealSignCompletion_altSign_iff {n : ℕ} {u y : Fin n → ℝ} :
       IsRealSignCompletion u y := by
   simp only [isRealSignCompletion_iff, altSignMatrix_mulVec_apply]
   refine ⟨fun ⟨hy, huy⟩ ↦ ⟨fun i ↦ right_ne_zero_of_mul (hy i), fun i hi ↦
-    mul_left_cancel₀ (pow_ne_zero i.1 (by norm_num))
+    mul_left_cancel₀ (pow_ne_zero i.val (by norm_num))
       (huy i (mul_ne_zero (pow_ne_zero _ (by norm_num)) hi))⟩,
     fun ⟨hy, huy⟩ ↦ ⟨fun i ↦ mul_ne_zero (pow_ne_zero _ (by norm_num)) (hy i),
       fun i hi ↦ by rw [huy i (right_ne_zero_of_mul hi)]⟩⟩
@@ -146,20 +150,21 @@ theorem signVarStrict_add_altSign {n : ℕ} {y : Fin n → ℝ} (hy : ∀ i, y i
   rw [signVarStrict_def, signVarStrict_def]
   have hfilter :
       (Finset.univ.filter fun i : Fin (n - 1) ↦
-          (altSignMatrix n ℝ *ᵥ y) ⟨i.1, by omega⟩ *
-            (altSignMatrix n ℝ *ᵥ y) ⟨i.1 + 1, by omega⟩ < 0) =
+          (altSignMatrix n ℝ *ᵥ y) ⟨i.val, by omega⟩ *
+            (altSignMatrix n ℝ *ᵥ y) ⟨i.val + 1, by omega⟩ < 0) =
         Finset.univ.filter fun i : Fin (n - 1) ↦
-          ¬ (y ⟨i.1, by omega⟩ * y ⟨i.1 + 1, by omega⟩ < 0) := by
+          ¬ (y ⟨i.val, by omega⟩ * y ⟨i.val + 1, by omega⟩ < 0) := by
     ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, altSignMatrix_mulVec_apply]
-    have hsq : (-1 : ℝ) ^ i.1 * (-1 : ℝ) ^ i.1 = 1 := by rw [← mul_pow]; norm_num
+    have hsq : (-1 : ℝ) ^ i.val * (-1 : ℝ) ^ i.val = 1 := by rw [← mul_pow]; norm_num
     have hprod :
-        ((-1 : ℝ) ^ i.1 * y ⟨i.1, by omega⟩) * ((-1 : ℝ) ^ (i.1 + 1) * y ⟨i.1 + 1, by omega⟩) =
-        -(y ⟨i.1, by omega⟩ * y ⟨i.1 + 1, by omega⟩) := by
-      calc _ = -(((-1 : ℝ) ^ i.1 * (-1 : ℝ) ^ i.1) *
-              (y ⟨i.1, by omega⟩ * y ⟨i.1 + 1, by omega⟩)) := by rw [pow_succ]; ring
+        ((-1 : ℝ) ^ i.val * y ⟨i.val, by omega⟩) * ((-1 : ℝ) ^ (i.val + 1) * y ⟨i.val +
+            1, by omega⟩) =
+        -(y ⟨i.val, by omega⟩ * y ⟨i.val + 1, by omega⟩) := by
+      calc _ = -(((-1 : ℝ) ^ i.val * (-1 : ℝ) ^ i.val) *
+              (y ⟨i.val, by omega⟩ * y ⟨i.val + 1, by omega⟩)) := by rw [pow_succ]; ring
         _ = _ := by rw [hsq, one_mul]
     rw [hprod]
-    have hne : y ⟨i.1, by omega⟩ * y ⟨i.1 + 1, by omega⟩ ≠ 0 := mul_ne_zero (hy _) (hy _)
+    have hne : y ⟨i.val, by omega⟩ * y ⟨i.val + 1, by omega⟩ ≠ 0 := mul_ne_zero (hy _) (hy _)
     exact ⟨fun h1 h2 ↦ by linarith, fun h1 ↦ by
       have := lt_of_le_of_ne (not_lt.mp h1) hne.symm; linarith⟩
   rw [hfilter, Finset.card_filter_add_card_filter_not, Finset.card_univ, Fintype.card_fin]
@@ -187,8 +192,8 @@ theorem signVarStrict_smul_of_ne_zero {n : ℕ} {c : ℝ} (hc : c ≠ 0) (y : Fi
   rw [signVarStrict_def, signVarStrict_def]; congr 1; ext i
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, Pi.smul_apply, smul_eq_mul]
   have hsq : 0 < c * c := mul_self_pos.mpr hc
-  have hmul : (c * y ⟨i.1, by omega⟩) * (c * y ⟨i.1 + 1, by omega⟩) =
-      (c * c) * (y ⟨i.1, by omega⟩ * y ⟨i.1 + 1, by omega⟩) := by ring
+  have hmul : (c * y ⟨i.val, by omega⟩) * (c * y ⟨i.val + 1, by omega⟩) =
+      (c * c) * (y ⟨i.val, by omega⟩ * y ⟨i.val + 1, by omega⟩) := by ring
   rw [hmul, mul_neg_iff]
   exact ⟨fun h ↦ h.elim And.right fun ⟨h1, _⟩ ↦ by linarith, fun h ↦ Or.inl ⟨hsq, h⟩⟩
 
@@ -219,39 +224,39 @@ theorem signVarMax_smul_of_ne_zero {n : ℕ} {c : ℝ} (hc : c ≠ 0) (u : Fin n
   rw [mulVec_smul, signVarMin_smul_of_ne_zero hc] at h1; omega
 
 private lemma signVarStrict_ne_of_update_neg_at {n : ℕ} (hn : 2 ≤ n) {y : Fin n → ℝ}
-    (hy : ∀ i, y i ≠ 0) (i₀ : Fin n) (hbdry : i₀.1 = 0 ∨ i₀.1 = n - 1) :
+    (hy : ∀ i, y i ≠ 0) (i₀ : Fin n) (hbdry : i₀.val = 0 ∨ i₀.val = n - 1) :
     signVarStrict (Function.update y i₀ (-y i₀)) ≠ signVarStrict y := by
   classical
   let y' : Fin n → ℝ := Function.update y i₀ (-y i₀)
-  let P : Fin (n - 1) → Prop := fun i ↦ y ⟨i.1, by omega⟩ * y ⟨i.1 + 1, by omega⟩ < 0
-  let Q : Fin (n - 1) → Prop := fun i ↦ y' ⟨i.1, by omega⟩ * y' ⟨i.1 + 1, by omega⟩ < 0
-  let j₀ : Fin (n - 1) := if i₀.1 = 0 then ⟨0, by omega⟩ else ⟨n - 2, by omega⟩
+  let P : Fin (n - 1) → Prop := fun i ↦ y ⟨i.val, by omega⟩ * y ⟨i.val + 1, by omega⟩ < 0
+  let Q : Fin (n - 1) → Prop := fun i ↦ y' ⟨i.val, by omega⟩ * y' ⟨i.val + 1, by omega⟩ < 0
+  let j₀ : Fin (n - 1) := if i₀.val = 0 then ⟨0, by omega⟩ else ⟨n - 2, by omega⟩
   have hagree : ∀ j : Fin (n - 1), j ≠ j₀ → (Q j ↔ P j) := fun j hj ↦ by
-    have h1 : (⟨j.1, by omega⟩ : Fin n) ≠ i₀ := fun heq ↦ by
-      have hval : j.1 = i₀.1 := congrArg Fin.val heq
+    have h1 : (⟨j.val, by omega⟩ : Fin n) ≠ i₀ := fun heq ↦ by
+      have hval : j.val = i₀.val := congrArg Fin.val heq
       rcases hbdry with h0 | hlast
       · exact hj (Fin.ext (by simp [j₀, h0, hval]))
       · omega
-    have h2 : (⟨j.1 + 1, by omega⟩ : Fin n) ≠ i₀ := fun heq ↦ by
-      have hval : j.1 + 1 = i₀.1 := congrArg Fin.val heq
+    have h2 : (⟨j.val + 1, by omega⟩ : Fin n) ≠ i₀ := fun heq ↦ by
+      have hval : j.val + 1 = i₀.val := congrArg Fin.val heq
       rcases hbdry with h0 | hlast
       · omega
-      · exact hj (Fin.ext (by simp [j₀, show i₀.1 ≠ 0 by omega]; omega))
+      · exact hj (Fin.ext (by simp [j₀, show i₀.val ≠ 0 by omega]; omega))
     simp only [Q, P, y', Function.update_of_ne h1, Function.update_of_ne h2]
   have hflip : Q j₀ ↔ ¬ P j₀ := by
-    have hneg : y' ⟨j₀.1, by omega⟩ * y' ⟨j₀.1 + 1, by omega⟩ =
-        -(y ⟨j₀.1, by omega⟩ * y ⟨j₀.1 + 1, by omega⟩) := by
+    have hneg : y' ⟨j₀.val, by omega⟩ * y' ⟨j₀.val + 1, by omega⟩ =
+        -(y ⟨j₀.val, by omega⟩ * y ⟨j₀.val + 1, by omega⟩) := by
       rcases hbdry with h0 | hlast
-      · have hj0 : j₀.1 = 0 := by simp [j₀, h0]
-        simp only [y', show (⟨j₀.1, by omega⟩ : Fin n) = i₀ from Fin.ext (by dsimp; omega),
-          Function.update_self, Function.update_of_ne (show (⟨j₀.1 + 1, by omega⟩ : Fin n) ≠ i₀
+      · have hj0 : j₀.val = 0 := by simp [j₀, h0]
+        simp only [y', show (⟨j₀.val, by omega⟩ : Fin n) = i₀ from Fin.ext (by dsimp; omega),
+          Function.update_self, Function.update_of_ne (show (⟨j₀.val + 1, by omega⟩ : Fin n) ≠ i₀
             from fun h ↦ by have := congrArg Fin.val h; dsimp at this; omega)]; ring
-      · have hj0 : j₀.1 = n - 2 := by simp [j₀, show i₀.1 ≠ 0 by omega]
-        simp only [y', show (⟨j₀.1 + 1, by omega⟩ : Fin n) = i₀ from Fin.ext (by dsimp; omega),
-          Function.update_self, Function.update_of_ne (show (⟨j₀.1, by omega⟩ : Fin n) ≠ i₀
+      · have hj0 : j₀.val = n - 2 := by simp [j₀, show i₀.val ≠ 0 by omega]
+        simp only [y', show (⟨j₀.val + 1, by omega⟩ : Fin n) = i₀ from Fin.ext (by dsimp; omega),
+          Function.update_self, Function.update_of_ne (show (⟨j₀.val, by omega⟩ : Fin n) ≠ i₀
             from fun h ↦ by have := congrArg Fin.val h; dsimp at this; omega)]; ring
     simp only [Q, P, hneg]
-    have hne : y ⟨j₀.1, by omega⟩ * y ⟨j₀.1 + 1, by omega⟩ ≠ 0 := mul_ne_zero (hy _) (hy _)
+    have hne : y ⟨j₀.val, by omega⟩ * y ⟨j₀.val + 1, by omega⟩ ≠ 0 := mul_ne_zero (hy _) (hy _)
     exact ⟨fun h1 h2 ↦ by linarith, fun h1 ↦ by
       have := lt_of_le_of_ne (not_lt.mp h1) hne.symm; linarith⟩
   have hset_eq : (Finset.univ.filter Q).erase j₀ = (Finset.univ.filter P).erase j₀ := by
@@ -283,7 +288,7 @@ theorem ne_zero_boundary_of_signVarMin_eq_signVarMax {n : ℕ} (hn : 0 < n) {u :
       have := le_signVarMax_of_isRealSignCompletion hy
       have := signVarMin_le_of_isRealSignCompletion hy'
       have := le_signVarMax_of_isRealSignCompletion hy'; omega
-    have hbdry : ∀ i₀ : Fin n, (i₀.1 = 0 ∨ i₀.1 = n - 1) → u i₀ ≠ 0 := fun i₀ hi₀ hu0 ↦ by
+    have hbdry : ∀ i₀ : Fin n, (i₀.val = 0 ∨ i₀.val = n - 1) → u i₀ ≠ 0 := fun i₀ hi₀ hu0 ↦ by
       refine signVarStrict_ne_of_update_neg_at (by omega) hy.1 i₀ hi₀
         (hconst _ ⟨fun i ↦ ?_, fun i hi ↦ ?_⟩)
       · by_cases h : i = i₀
@@ -316,12 +321,12 @@ private lemma exists_alternating_subseq_aux {n k : ℕ} (hn : 0 < n) {y : Fin n 
     (hy : ∀ i, y i ≠ 0) (hk : signVarStrict y = k) :
     ∃ f : Fin (k + 1) ↪o Fin n, f ⟨k, Nat.lt_succ_self k⟩ = ⟨n - 1, by omega⟩ ∧
       0 < y ⟨0, hn⟩ * y (f 0) ∧
-      ∀ r : Fin (k + 1), 0 < (-1 : ℝ) ^ (k - r.1) * (y (f r) * y ⟨n - 1, by omega⟩) := by
+      ∀ r : Fin (k + 1), 0 < (-1 : ℝ) ^ (k - r.val) * (y (f r) * y ⟨n - 1, by omega⟩) := by
   classical
   let S : Finset (Fin (n - 1)) :=
-    Finset.univ.filter fun i : Fin (n - 1) ↦ y ⟨i.1, by omega⟩ * y ⟨i.1 + 1, by omega⟩ < 0
+    Finset.univ.filter fun i : Fin (n - 1) ↦ y ⟨i.val, by omega⟩ * y ⟨i.val + 1, by omega⟩ < 0
   have hScard : S.card = k := by rw [← signVarStrict_def]; exact hk
-  let lift : Fin (n - 1) → Fin n := fun i ↦ ⟨i.1, by omega⟩
+  let lift : Fin (n - 1) → Fin n := fun i ↦ ⟨i.val, by omega⟩
   let lastIdx : Fin n := ⟨n - 1, by omega⟩
   have hnotmem : lastIdx ∉ S.image lift := by
     simp only [Finset.mem_image]; rintro ⟨i, _, hi⟩
@@ -346,28 +351,28 @@ private lemma exists_alternating_subseq_aux {n k : ℕ} (hn : 0 < n) {y : Fin n 
     simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, not_lt] at hnot
     exact lt_of_le_of_ne hnot (mul_ne_zero (hy _) (hy _)).symm
   have h0_sign : 0 < y ⟨0, hn⟩ * y (f 0) :=
-    sign_const_of_no_change hy (Nat.zero_le _) (f 0).2 fun j _ hj ↦
-      hpos_notS j (by have := (f 0).2; omega) fun hjS ↦ by
-        obtain ⟨q, hq⟩ := hmem_range_S j (by have := (f 0).2; omega) hjS
+    sign_const_of_no_change hy (Nat.zero_le _) (f 0).isLt fun j _ hj ↦
+      hpos_notS j (by have := (f 0).isLt; omega) fun hjS ↦ by
+        obtain ⟨q, hq⟩ := hmem_range_S j (by have := (f 0).isLt; omega) hjS
         have hle := f.monotone (Fin.zero_le q); rw [hq] at hle; exact absurd hle (by simp; omega)
   have hadj : ∀ r : Fin k, y (f r.castSucc) * y (f r.succ) < 0 := fun r ↦ by
-    have hlt_f : (f r.castSucc).1 < (f r.succ).1 := f.strictMono Fin.castSucc_lt_succ
-    have hlt_last : (f r.castSucc).1 < n - 1 := by have := (f r.succ).2; omega
-    have hmemS : (⟨(f r.castSucc).1, hlt_last⟩ : Fin (n - 1)) ∈ S := by
+    have hlt_f : (f r.castSucc).val < (f r.succ).val := f.strictMono Fin.castSucc_lt_succ
+    have hlt_last : (f r.castSucc).val < n - 1 := by have := (f r.succ).isLt; omega
+    have hmemS : (⟨(f r.castSucc).val, hlt_last⟩ : Fin (n - 1)) ∈ S := by
       have hmemT : f r.castSucc ∈ T := Finset.orderEmbOfFin_mem T hTcard r.castSucc
       simp only [T, Finset.mem_insert, Finset.mem_image] at hmemT
       rcases hmemT with heq | ⟨i, hiS, hi⟩
       · exfalso; have := congrArg Fin.val heq; dsimp only [lastIdx] at this; omega
-      · exact (show i = ⟨(f r.castSucc).1, hlt_last⟩ from
+      · exact (show i = ⟨(f r.castSucc).val, hlt_last⟩ from
           Fin.ext (by simpa [lift] using congrArg Fin.val hi)) ▸ hiS
-    have hsame : 0 < y ⟨(f r.castSucc).1 + 1, by omega⟩ * y (f r.succ) :=
-      sign_const_of_no_change hy (by omega) (f r.succ).2 fun j hj1 hj2 ↦
-        hpos_notS j (by have := (f r.succ).2; omega) fun hjS ↦ by
-          obtain ⟨q, hq⟩ := hmem_range_S j (by have := (f r.succ).2; omega) hjS
-          have hq1 : r.1 < q.1 := by
+    have hsame : 0 < y ⟨(f r.castSucc).val + 1, by omega⟩ * y (f r.succ) :=
+      sign_const_of_no_change hy (by omega) (f r.succ).isLt fun j hj1 hj2 ↦
+        hpos_notS j (by have := (f r.succ).isLt; omega) fun hjS ↦ by
+          obtain ⟨q, hq⟩ := hmem_range_S j (by have := (f r.succ).isLt; omega) hjS
+          have hq1 : r.val < q.val := by
             by_contra hle; have h := f.monotone (show q ≤ r.castSucc by simp [Fin.le_def]; omega)
             rw [hq] at h; exact absurd h (by simp [Fin.le_def]; omega)
-          have hq2 : q.1 < r.1 + 1 := by
+          have hq2 : q.val < r.val + 1 := by
             by_contra hle; have h := f.monotone (show r.succ ≤ q by simp [Fin.le_def]; omega)
             rw [hq] at h; exact absurd h (by simp [Fin.le_def]; omega)
           omega
@@ -387,8 +392,8 @@ private lemma exists_alternating_subseq_aux {n k : ℕ} (hn : 0 < n) {y : Fin n 
         y (f ⟨k - d, by omega⟩) by linarith)
         (show 0 < y (f ⟨k - d, by omega⟩) * ((-1 : ℝ) ^ d * y lastIdx) by linarith [ih (by omega)])
       rw [pow_succ]; linarith
-  intro r; have h := hrev (k - r.1) (Nat.sub_le k r.1)
-  rwa [show (⟨k - (k - r.1), by omega⟩ : Fin (k + 1)) = r from Fin.ext (by dsimp; omega)] at h
+  intro r; have h := hrev (k - r.val) (Nat.sub_le k r.val)
+  rwa [show (⟨k - (k - r.val), by omega⟩ : Fin (k + 1)) = r from Fin.ext (by dsimp; omega)] at h
 
 /-- Any totally nonzero vector `y : Fin n → ℝ` (`n > 0`) with `signVarStrict y = k` admits a
 strictly increasing subsequence `f : Fin (k + 1) ↪o Fin n` ending at `n - 1` whose entries
@@ -396,7 +401,7 @@ strictly alternate signs relative to `y (n - 1)`. -/
 theorem exists_alternating_subseq_of_signVarStrict {n k : ℕ} (hn : 0 < n) {y : Fin n → ℝ}
     (hy : ∀ i, y i ≠ 0) (hk : signVarStrict y = k) :
     ∃ f : Fin (k + 1) ↪o Fin n, f ⟨k, Nat.lt_succ_self k⟩ = ⟨n - 1, by omega⟩ ∧
-      ∀ r : Fin (k + 1), 0 < (-1 : ℝ) ^ (k - r.1) * (y (f r) * y ⟨n - 1, by omega⟩) :=
+      ∀ r : Fin (k + 1), 0 < (-1 : ℝ) ^ (k - r.val) * (y (f r) * y ⟨n - 1, by omega⟩) :=
   let ⟨f, hlast, _, halt⟩ := exists_alternating_subseq_aux hn hy hk; ⟨f, hlast, halt⟩
 
 /-- If a nonzero real vector `u` of positive length satisfies `signVarMin u = k` and
@@ -431,7 +436,7 @@ private def pluckerOfStrictMono {n k : ℕ} {f : Fin k → Fin n} (hf : StrictMo
 private lemma pluckerOfStrictMono_emb {n k : ℕ} {f : Fin k → Fin n} (hf : StrictMono f) :
     (pluckerOfStrictMono hf).emb = f := by
   have heq : OrderEmbedding.ofStrictMono f hf = (pluckerOfStrictMono hf).emb :=
-    Finset.orderEmbOfFin_unique' (pluckerOfStrictMono hf).2 fun i ↦ by
+    Finset.orderEmbOfFin_unique' (pluckerOfStrictMono hf).property fun i ↦ by
       simp [pluckerOfStrictMono, OrderEmbedding.ofStrictMono]
   ext1 r; exact (congrFun (congrArg DFunLike.coe heq) r).symm
 
@@ -454,20 +459,20 @@ theorem signVarMax_le_of_pluckerVec_pos {n k : ℕ} (hkn : k < n)
   rw [← hymax]; by_contra hgt; push Not at hgt
   set m : ℕ := signVarStrict y
   obtain ⟨f, _, hf_alt⟩ := exists_alternating_subseq_of_signVarStrict (by omega) hy.1 rfl
-  let g : Fin (k + 2) → Fin n := fun r ↦ f ⟨r.1, by omega⟩
+  let g : Fin (k + 2) → Fin n := fun r ↦ f ⟨r.val, by omega⟩
   have hg_mono : StrictMono g := fun a b hab ↦ f.strictMono (Fin.mk_lt_mk.mpr hab)
   set s₀ : ℝ := (-1 : ℝ) ^ m * y ⟨n - 1, by omega⟩
   have hs₀_ne : s₀ ≠ 0 := mul_ne_zero (pow_ne_zero _ (by norm_num)) (hy.1 _)
-  have hsign_v : ∀ r : Fin (k + 2), 0 ≤ (-1 : ℝ) ^ r.1 * (s₀ * v (g r)) := fun r ↦ by
+  have hsign_v : ∀ r : Fin (k + 2), 0 ≤ (-1 : ℝ) ^ r.val * (s₀ * v (g r)) := fun r ↦ by
     by_cases hv0 : v (g r) = 0
     · simp [hv0]
     · rw [← hy.2 (g r) hv0]
-      have hpow : (-1 : ℝ) ^ r.1 * (-1 : ℝ) ^ m = (-1 : ℝ) ^ (m - r.1) := by
-        rw [← pow_add, show r.1 + m = (m - r.1) + 2 * r.1 by omega, pow_add,
-          (even_two_mul r.1).neg_one_pow, mul_one]
-      have h := hf_alt ⟨r.1, by omega⟩
-      have heq : (-1 : ℝ) ^ r.1 * (s₀ * y (g r)) =
-          (-1 : ℝ) ^ (m - r.1) * (y (g r) * y ⟨n - 1, by omega⟩) := by
+      have hpow : (-1 : ℝ) ^ r.val * (-1 : ℝ) ^ m = (-1 : ℝ) ^ (m - r.val) := by
+        rw [← pow_add, show r.val + m = (m - r.val) + 2 * r.val by omega, pow_add,
+          (even_two_mul r.val).neg_one_pow, mul_one]
+      have h := hf_alt ⟨r.val, by omega⟩
+      have heq : (-1 : ℝ) ^ r.val * (s₀ * y (g r)) =
+          (-1 : ℝ) ^ (m - r.val) * (y (g r) * y ⟨n - 1, by omega⟩) := by
         rw [← hpow]; dsimp only [s₀]; ring
       linarith
   let M : Matrix (Fin (k + 2)) (Fin (k + 2)) ℝ :=
@@ -489,7 +494,7 @@ theorem signVarMax_le_of_pluckerVec_pos {n k : ℕ} (hkn : k < n)
       (u_cols.submatrix (pluckerOfStrictMono (hg_mono.comp r.strictMono_succAbove)).emb id).det
     rw [pluckerOfStrictMono_emb]; rfl
   have hsum_zero :
-      ∑ r : Fin (k + 2), ((-1 : ℝ) ^ r.1 * (s₀ * v (g r))) *
+      ∑ r : Fin (k + 2), ((-1 : ℝ) ^ r.val * (s₀ * v (g r))) *
         pluckerVec u_cols (pluckerOfStrictMono (hg_mono.comp r.strictMono_succAbove)) = 0 := by
     have h0 : ∑ i : Fin (k + 2), s₀ * ((-1 : ℝ) ^ (i : ℕ) * M i 0 *
         (M.submatrix i.succAbove Fin.succ).det) = 0 := by
@@ -593,7 +598,7 @@ private lemma right_eigenvector_signVarMin_ge {n : ℕ} (hn : 0 < n)
     {lam : Fin n → ℝ} (hanti : StrictAnti lam)
     (hcp : A.charpoly = ∏ j : Fin n, (X - C (lam j)))
     {k : Fin n} {v : Fin n → ℝ} (hv : v ≠ 0) (hAv : A *ᵥ v = lam k • v) :
-    k.1 ≤ signVarMin v := by
+    k.val ≤ signVarMin v := by
   obtain ⟨lam', u, w, hanti', hlam_pos, hcp', _, hwA, hwu, _, _, _, _, hUW, hWU, hpow⟩ :=
     hA.exists_oriented_spectral_decomposition hn
   have hlam : lam = lam' := eq_of_strictAnti_prod_X_sub_C hanti hanti' (hcp.symm.trans hcp')
@@ -636,9 +641,9 @@ private lemma right_eigenvector_signVarMin_ge {n : ℕ} (hn : 0 < n)
       _ = ∏ j : Fin n, (X - C (((lam j) ^ m)⁻¹)) := charpoly_diagonal _
       _ = ∏ j : Fin n, (X - C (μ j)) :=
         (Fintype.prod_equiv Fin.revPerm _ _ fun j ↦ by simp [μ]).symm
-  let r' : ℕ := n - 1 - k.1
+  let r' : ℕ := n - 1 - k.val
   let V : Matrix (Fin n) (Fin (r' + 1)) ℝ :=
-    of fun i a ↦ (S *ᵥ u (⟨a.1, by omega⟩ : Fin n).rev) i
+    of fun i a ↦ (S *ᵥ u (⟨a.val, by omega⟩ : Fin n).rev) i
   have hBV_col : ∀ j : Fin n, B *ᵥ (S *ᵥ u j.rev) = μ j • (S *ᵥ u j.rev) := fun j ↦ by
     have hWu : W *ᵥ u j.rev = Pi.single j.rev 1 := by
       ext l; simpa [W, mulVec, dotProduct, Pi.single_apply, eq_comm] using hwu l j.rev
@@ -654,28 +659,28 @@ private lemma right_eigenvector_signVarMin_ge {n : ℕ} (hn : 0 < n)
       _ = S *ᵥ (U *ᵥ (Dinv *ᵥ (W *ᵥ u j.rev))) := by
           rw [hS2, Matrix.mul_one, hAm_inv, ← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec]
       _ = μ j • (S *ᵥ u j.rev) := by rw [hWu, hDinv_s, mulVec_smul, hUs, mulVec_smul]
-  have hBV : B * V = V * diagonal (fun a : Fin (r' + 1) ↦ μ ⟨a.1, by omega⟩) := by
+  have hBV : B * V = V * diagonal (fun a : Fin (r' + 1) ↦ μ ⟨a.val, by omega⟩) := by
     ext i a
-    rw [show (B * V) i a = (B *ᵥ (S *ᵥ u (⟨a.1, by omega⟩ : Fin n).rev)) i by
+    rw [show (B * V) i a = (B *ᵥ (S *ᵥ u (⟨a.val, by omega⟩ : Fin n).rev)) i by
       simp [V, Matrix.mul_apply, mulVec, dotProduct], hBV_col, Pi.smul_apply, smul_eq_mul]
     simp [V, Matrix.mul_diagonal, mul_comm]
   have hV_inj : Function.Injective V.mulVec := fun c₁ c₂ hceq ↦ by
     have hSdiff :
-        S *ᵥ (∑ a : Fin (r' + 1), (c₁ a - c₂ a) • u (⟨a.1, by omega⟩ : Fin n).rev) = 0 := by
+        S *ᵥ (∑ a : Fin (r' + 1), (c₁ a - c₂ a) • u (⟨a.val, by omega⟩ : Fin n).rev) = 0 := by
       rw [mulVec_sum, show (0 : Fin n → ℝ) = V *ᵥ (c₁ - c₂) by rw [mulVec_sub, hceq, sub_self]]
       ext i; simp only [Finset.sum_apply, mulVec_smul, Pi.smul_apply, smul_eq_mul, V, mulVec,
         dotProduct, of_apply, Pi.sub_apply]
       exact Finset.sum_congr rfl fun a _ ↦ mul_comm _ _
-    have hlin : ∑ a : Fin (r' + 1), (c₁ a - c₂ a) • u (⟨a.1, by omega⟩ : Fin n).rev = 0 := by
+    have hlin : ∑ a : Fin (r' + 1), (c₁ a - c₂ a) • u (⟨a.val, by omega⟩ : Fin n).rev = 0 := by
       have := congrArg (S *ᵥ ·) hSdiff; rwa [altSignMatrix_mulVec_involutive, mulVec_zero] at this
     ext a₀
-    have hdot := congrArg (w (⟨a₀.1, by omega⟩ : Fin n).rev ⬝ᵥ ·) hlin
+    have hdot := congrArg (w (⟨a₀.val, by omega⟩ : Fin n).rev ⬝ᵥ ·) hlin
     rw [dotProduct_zero, dotProduct_sum, Finset.sum_eq_single a₀] at hdot
     · rw [dotProduct_smul, smul_eq_mul, hwu, ite_eq_left_iff.mpr (fun h ↦ absurd rfl h),
         mul_one] at hdot
       exact sub_eq_zero.mp hdot
     · intro a _ ha
-      have hne : (⟨a₀.1, by omega⟩ : Fin n).rev ≠ (⟨a.1, by omega⟩ : Fin n).rev := fun heq ↦
+      have hne : (⟨a₀.val, by omega⟩ : Fin n).rev ≠ (⟨a.val, by omega⟩ : Fin n).rev := fun heq ↦
         ha (Fin.ext (congrArg Fin.val (Fin.rev_injective heq)).symm)
       rw [dotProduct_smul, smul_eq_mul, hwu, ite_eq_right_iff.mpr (fun h ↦ absurd h hne), mul_zero]
     · intro h; exact absurd (Finset.mem_univ a₀) h
@@ -685,7 +690,7 @@ private lemma right_eigenvector_signVarMin_ge {n : ℕ} (hn : 0 < n)
     ext i
     simp only [V, mulVec, dotProduct, of_apply, Pi.single_apply, mul_ite, mul_one, mul_zero,
       Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-    rw [show (⟨(Fin.last r').1, by omega⟩ : Fin n).rev = k by
+    rw [show (⟨(Fin.last r').val, by omega⟩ : Fin n).rev = k by
       ext; simp only [Fin.val_rev, Fin.val_last, r']; omega]
   have hSuk_ne : S *ᵥ u k ≠ 0 := fun h0 ↦ by
     have hu0 : u k = 0 := by
@@ -699,50 +704,50 @@ private lemma right_eigenvector_signVarMin_ge {n : ℕ} (hn : 0 < n)
 
 private lemma last_entry_pos_of_plucker_pos {n : ℕ} (hn : 0 < n)
     {u : Fin n → Fin n → ℝ}
-    (hu_plucker : ∀ (k : Fin n) (I : PluckerIdx n (k.1 + 1)),
-      0 < pluckerVec (of fun i (r : Fin (k.1 + 1)) ↦ u ⟨r.1, by omega⟩ i) I)
+    (hu_plucker : ∀ (k : Fin n) (I : PluckerIdx n (k.val + 1)),
+      0 < pluckerVec (of fun i (r : Fin (k.val + 1)) ↦ u ⟨r.val, by omega⟩ i) I)
     (k : Fin n) (huk_ne : u k ≠ 0)
-    (hmin : signVarMin (u k) = k.1) (hmax : signVarMax (u k) = k.1) :
+    (hmin : signVarMin (u k) = k.val) (hmax : signVarMax (u k) = k.val) :
     0 < u k ⟨n - 1, by omega⟩ := by
   have ⟨_, hlast_ne⟩ :=
     ne_zero_boundary_of_signVarMin_eq_signVarMax hn huk_ne (hmin.trans hmax.symm)
-  cases hk : k.1 with
+  cases hk : k.val with
   | zero =>
     have hk_eq : k = ⟨0, hn⟩ := Fin.ext hk; subst hk_eq
     let I0 : PluckerIdx n 1 :=
       pluckerOfStrictMono (f := fun _ : Fin 1 ↦ ⟨n - 1, by omega⟩) (fun a b hab ↦ by omega)
     have hpos := hu_plucker ⟨0, hn⟩ I0
-    change 0 < ((of fun i (r : Fin 1) ↦ u ⟨r.1, by omega⟩ i).submatrix I0.emb id).det at hpos
+    change 0 < ((of fun i (r : Fin 1) ↦ u ⟨r.val, by omega⟩ i).submatrix I0.emb id).det at hpos
     rw [det_fin_one, submatrix_apply, id_eq, of_apply] at hpos
     rwa [show I0.emb 0 = ⟨n - 1, by omega⟩ from congrFun (pluckerOfStrictMono_emb
       (f := fun _ : Fin 1 ↦ ⟨n - 1, by omega⟩) (fun a b hab ↦ by omega)) 0] at hpos
   | succ m =>
     obtain ⟨y, hy⟩ := exists_isRealSignCompletion (u k)
-    have hsy : signVarStrict y = k.1 := by
+    have hsy : signVarStrict y = k.val := by
       have := signVarMin_le_of_isRealSignCompletion hy
       have := le_signVarMax_of_isRealSignCompletion hy; omega
     obtain ⟨f, hf_last, hf_alt⟩ := exists_alternating_subseq_of_signVarStrict hn hy.1 hsy
-    let B : Matrix (Fin n) (Fin (k.1 + 1)) ℝ :=
-      of fun i (r : Fin (k.1 + 1)) ↦ u ⟨r.1, by omega⟩ i
-    let M : Matrix (Fin (k.1 + 1)) (Fin (k.1 + 1)) ℝ := B.submatrix f id
+    let B : Matrix (Fin n) (Fin (k.val + 1)) ℝ :=
+      of fun i (r : Fin (k.val + 1)) ↦ u ⟨r.val, by omega⟩ i
+    let M : Matrix (Fin (k.val + 1)) (Fin (k.val + 1)) ℝ := B.submatrix f id
     have hM_pos : 0 < M.det := by
       have hMeq : M.det = pluckerVec B (pluckerOfStrictMono f.strictMono) := by
         change (B.submatrix f id).det =
           (B.submatrix (pluckerOfStrictMono f.strictMono).emb id).det
         rw [pluckerOfStrictMono_emb]
       rw [hMeq]; exact hu_plucker k _
-    have hminor_pos : ∀ r : Fin (k.1 + 1),
-        0 < (M.submatrix r.succAbove (Fin.last k.1).succAbove).det := fun r ↦ by
+    have hminor_pos : ∀ r : Fin (k.val + 1),
+        0 < (M.submatrix r.succAbove (Fin.last k.val).succAbove).det := fun r ↦ by
       let kprev : Fin n := ⟨m, by omega⟩
-      have hkm : kprev.1 + 1 = k.1 := by dsimp [kprev]; omega
-      let g : Fin (kprev.1 + 1) → Fin n := fun a ↦ f (r.succAbove ⟨a.1, by omega⟩)
+      have hkm : kprev.val + 1 = k.val := by dsimp [kprev]; omega
+      let g : Fin (kprev.val + 1) → Fin n := fun a ↦ f (r.succAbove ⟨a.val, by omega⟩)
       have hg_mono : StrictMono g := fun _ _ hab ↦
         f.strictMono (r.strictMono_succAbove (Fin.mk_lt_mk.mpr hab))
       have hdet_eq :
-          (M.submatrix r.succAbove (Fin.last k.1).succAbove).det =
-            pluckerVec (of fun i (c : Fin (kprev.1 + 1)) ↦ u ⟨c.1, by omega⟩ i)
+          (M.submatrix r.succAbove (Fin.last k.val).succAbove).det =
+            pluckerVec (of fun i (c : Fin (kprev.val + 1)) ↦ u ⟨c.val, by omega⟩ i)
               (pluckerOfStrictMono hg_mono) := by
-        change _ = ((of fun i (c : Fin (kprev.1 + 1)) ↦ u ⟨c.1, by omega⟩ i).submatrix
+        change _ = ((of fun i (c : Fin (kprev.val + 1)) ↦ u ⟨c.val, by omega⟩ i).submatrix
           (pluckerOfStrictMono hg_mono).emb id).det
         rw [pluckerOfStrictMono_emb, ← det_reindex_self (finCongr hkm.symm)]
         congr 1; ext a b; simp only [reindex_apply, submatrix_apply, id_eq, M, B, g, of_apply,
@@ -751,30 +756,30 @@ private lemma last_entry_pos_of_plucker_pos {n : ℕ} (hn : 0 < n)
       rw [hdet_eq]; exact hu_plucker kprev _
     have hy_last : y ⟨n - 1, by omega⟩ = u k ⟨n - 1, by omega⟩ := hy.2 _ hlast_ne
     have hsum_pos : 0 < M.det * u k ⟨n - 1, by omega⟩ := by
-      rw [det_succ_column M (Fin.last k.1), Finset.sum_mul]
-      refine Finset.sum_pos' (fun r _ ↦ ?_) ⟨Fin.last k.1, Finset.mem_univ _, ?_⟩
-      · have hpow : (-1 : ℝ) ^ (r.1 + k.1) = (-1 : ℝ) ^ (k.1 - r.1) := by
-          rw [show r.1 + k.1 = (k.1 - r.1) + 2 * r.1 by omega, pow_add,
-            (even_two_mul r.1).neg_one_pow, mul_one]
-        have hterm_nn : 0 ≤ (-1 : ℝ) ^ (k.1 - r.1) * (u k (f r) * u k ⟨n - 1, by omega⟩) := by
+      rw [det_succ_column M (Fin.last k.val), Finset.sum_mul]
+      refine Finset.sum_pos' (fun r _ ↦ ?_) ⟨Fin.last k.val, Finset.mem_univ _, ?_⟩
+      · have hpow : (-1 : ℝ) ^ (r.val + k.val) = (-1 : ℝ) ^ (k.val - r.val) := by
+          rw [show r.val + k.val = (k.val - r.val) + 2 * r.val by omega, pow_add,
+            (even_two_mul r.val).neg_one_pow, mul_one]
+        have hterm_nn : 0 ≤ (-1 : ℝ) ^ (k.val - r.val) * (u k (f r) * u k ⟨n - 1, by omega⟩) := by
           by_cases h0 : u k (f r) = 0
           · simp [h0]
           · rw [← hy.2 (f r) h0, ← hy_last]; exact (hf_alt r).le
         have hrw :
-            (-1 : ℝ) ^ ((r : ℕ) + ((Fin.last k.1 : Fin (k.1 + 1)) : ℕ)) * M r (Fin.last k.1) *
-              (M.submatrix r.succAbove (Fin.last k.1).succAbove).det * u k ⟨n - 1, by omega⟩ =
-            ((-1 : ℝ) ^ (k.1 - r.1) * (u k (f r) * u k ⟨n - 1, by omega⟩)) *
-              (M.submatrix r.succAbove (Fin.last k.1).succAbove).det := by
+            (-1 : ℝ) ^ ((r : ℕ) + ((Fin.last k.val : Fin (k.val + 1)) : ℕ)) * M r (Fin.last k.val) *
+              (M.submatrix r.succAbove (Fin.last k.val).succAbove).det * u k ⟨n - 1, by omega⟩ =
+            ((-1 : ℝ) ^ (k.val - r.val) * (u k (f r) * u k ⟨n - 1, by omega⟩)) *
+              (M.submatrix r.succAbove (Fin.last k.val).succAbove).det := by
           simp only [M, B, submatrix_apply, id_eq, of_apply, Fin.val_last, hpow]; ring
         rw [hrw]; exact mul_nonneg hterm_nn (hminor_pos r).le
-      · have heven : (-1 : ℝ) ^ (((Fin.last k.1 : Fin (k.1 + 1)) : ℕ) +
-            ((Fin.last k.1 : Fin (k.1 + 1)) : ℕ)) = 1 := by
-          rw [Fin.val_last, ← two_mul]; exact (even_two_mul k.1).neg_one_pow
-        have hcol : M (Fin.last k.1) (Fin.last k.1) = u k ⟨n - 1, by omega⟩ := by
+      · have heven : (-1 : ℝ) ^ (((Fin.last k.val : Fin (k.val + 1)) : ℕ) +
+            ((Fin.last k.val : Fin (k.val + 1)) : ℕ)) = 1 := by
+          rw [Fin.val_last, ← two_mul]; exact (even_two_mul k.val).neg_one_pow
+        have hcol : M (Fin.last k.val) (Fin.last k.val) = u k ⟨n - 1, by omega⟩ := by
           simp only [M, B, submatrix_apply, id_eq, of_apply, Fin.val_last]
-          rw [show f (Fin.last k.1) = ⟨n - 1, by omega⟩ from hf_last]
+          rw [show f (Fin.last k.val) = ⟨n - 1, by omega⟩ from hf_last]
         rw [heven, one_mul, hcol]
-        have := mul_pos (mul_self_pos.mpr hlast_ne) (hminor_pos (Fin.last k.1)); linarith
+        have := mul_pos (mul_self_pos.mpr hlast_ne) (hminor_pos (Fin.last k.val)); linarith
     exact pos_of_mul_pos_right hsum_pos hM_pos.le
 
 /-- **Eigenvector Oscillation Theorem for oriented spectral decompositions**: for an `n × n`
@@ -789,15 +794,15 @@ theorem IsOscillatory.eigenvector_signVar_and_endpoints {n : ℕ} (hn : 0 < n)
     (hAu : ∀ k, A *ᵥ u k = lam k • u k)
     (hwA : ∀ k, w k ᵥ* A = lam k • w k)
     (hwu : ∀ k l, w k ⬝ᵥ u l = if k = l then 1 else 0)
-    (hu_plucker : ∀ (k : Fin n) (I : PluckerIdx n (k.1 + 1)),
-      0 < pluckerVec (of fun i (r : Fin (k.1 + 1)) ↦ u ⟨r.1, by omega⟩ i) I)
-    (hw_plucker : ∀ (k : Fin n) (I : PluckerIdx n (k.1 + 1)),
-      0 < pluckerVec (of fun i (r : Fin (k.1 + 1)) ↦ w ⟨r.1, by omega⟩ i) I)
+    (hu_plucker : ∀ (k : Fin n) (I : PluckerIdx n (k.val + 1)),
+      0 < pluckerVec (of fun i (r : Fin (k.val + 1)) ↦ u ⟨r.val, by omega⟩ i) I)
+    (hw_plucker : ∀ (k : Fin n) (I : PluckerIdx n (k.val + 1)),
+      0 < pluckerVec (of fun i (r : Fin (k.val + 1)) ↦ w ⟨r.val, by omega⟩ i) I)
     (k : Fin n) :
-    signVarMin (u k) = k.1 ∧ signVarMax (u k) = k.1 ∧
-    signVarMin (w k) = k.1 ∧ signVarMax (w k) = k.1 ∧
+    signVarMin (u k) = k.val ∧ signVarMax (u k) = k.val ∧
+    signVarMin (w k) = k.val ∧ signVarMax (w k) = k.val ∧
     0 < u k ⟨n - 1, by omega⟩ ∧ 0 < w k ⟨n - 1, by omega⟩ ∧
-    0 < (-1 : ℝ) ^ k.1 * u k ⟨0, hn⟩ ∧ 0 < (-1 : ℝ) ^ k.1 * w k ⟨0, hn⟩ := by
+    0 < (-1 : ℝ) ^ k.val * u k ⟨0, hn⟩ ∧ 0 < (-1 : ℝ) ^ k.val * w k ⟨0, hn⟩ := by
   have huk_ne : u k ≠ 0 := fun h0 ↦ by
     have h1 := hwu k k
     rw [ite_eq_left_iff.mpr (fun h ↦ absurd rfl h), h0, dotProduct_zero] at h1; norm_num at h1
@@ -805,30 +810,30 @@ theorem IsOscillatory.eigenvector_signVar_and_endpoints {n : ℕ} (hn : 0 < n)
     have h1 := hwu k k
     rw [ite_eq_left_iff.mpr (fun h ↦ absurd rfl h), h0, zero_dotProduct] at h1; norm_num at h1
   have hmax_of_pl : ∀ {v : Fin n → Fin n → ℝ},
-      (∀ (j : Fin n) (I : PluckerIdx n (j.1 + 1)),
-        0 < pluckerVec (of fun i (r : Fin (j.1 + 1)) ↦ v ⟨r.1, by omega⟩ i) I) →
-      v k ≠ 0 → signVarMax (v k) ≤ k.1 := fun {v} hpl hne ↦ by
-    let B : Matrix (Fin n) (Fin (k.1 + 1)) ℝ :=
-      of fun i (r : Fin (k.1 + 1)) ↦ v ⟨r.1, by omega⟩ i
-    have hBe : B *ᵥ Pi.single (Fin.last k.1) (1 : ℝ) = v k := by
+      (∀ (j : Fin n) (I : PluckerIdx n (j.val + 1)),
+        0 < pluckerVec (of fun i (r : Fin (j.val + 1)) ↦ v ⟨r.val, by omega⟩ i) I) →
+      v k ≠ 0 → signVarMax (v k) ≤ k.val := fun {v} hpl hne ↦ by
+    let B : Matrix (Fin n) (Fin (k.val + 1)) ℝ :=
+      of fun i (r : Fin (k.val + 1)) ↦ v ⟨r.val, by omega⟩ i
+    have hBe : B *ᵥ Pi.single (Fin.last k.val) (1 : ℝ) = v k := by
       ext i
       simp only [B, mulVec, dotProduct, of_apply, Pi.single_apply, mul_ite, mul_one, mul_zero,
         Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, Fin.val_last]
     rw [← hBe] at hne ⊢
-    exact signVarMax_le_of_pluckerVec_pos k.2 (hpl k) hne
+    exact signVarMax_le_of_pluckerVec_pos k.isLt (hpl k) hne
   have hu_max := hmax_of_pl hu_plucker huk_ne
   have hu_min := right_eigenvector_signVarMin_ge hn hA hanti hcp huk_ne (hAu k)
   have hu_le := signVarMin_le_signVarMax (u k)
-  have hu_min_eq : signVarMin (u k) = k.1 := by omega
-  have hu_max_eq : signVarMax (u k) = k.1 := by omega
+  have hu_min_eq : signVarMin (u k) = k.val := by omega
+  have hu_max_eq : signVarMax (u k) = k.val := by omega
   have hAt : Aᵀ.IsOscillatory := (isOscillatory_transpose_iff A).mpr hA
   have hcp_t : Aᵀ.charpoly = ∏ j : Fin n, (X - C (lam j)) := by rw [charpoly_transpose, hcp]
   have hw_max := hmax_of_pl hw_plucker hwk_ne
   have hw_min :=
     right_eigenvector_signVarMin_ge hn hAt hanti hcp_t hwk_ne (by rw [mulVec_transpose, hwA k])
   have hw_le := signVarMin_le_signVarMax (w k)
-  have hw_min_eq : signVarMin (w k) = k.1 := by omega
-  have hw_max_eq : signVarMax (w k) = k.1 := by omega
+  have hw_min_eq : signVarMin (w k) = k.val := by omega
+  have hw_max_eq : signVarMax (w k) = k.val := by omega
   have hu_last := last_entry_pos_of_plucker_pos hn hu_plucker k huk_ne hu_min_eq hu_max_eq
   have hw_last := last_entry_pos_of_plucker_pos hn hw_plucker k hwk_ne hw_min_eq hw_max_eq
   have hu_end := endpoint_sign_of_signVarMin_eq_signVarMax hn huk_ne hu_min_eq hu_max_eq
@@ -846,9 +851,9 @@ theorem IsOscillatory.eigenvector_boundary_sign {n : ℕ} (hn : 0 < n)
     {lam : Fin n → ℝ} (hanti : StrictAnti lam)
     (hcp : A.charpoly = ∏ j : Fin n, (X - C (lam j)))
     {k : Fin n} {v : Fin n → ℝ} (hv : v ≠ 0) (hAv : A *ᵥ v = lam k • v) :
-    signVarMin v = k.1 ∧ signVarMax v = k.1 ∧
+    signVarMin v = k.val ∧ signVarMax v = k.val ∧
     v ⟨0, hn⟩ ≠ 0 ∧ v ⟨n - 1, by omega⟩ ≠ 0 ∧
-    0 < (-1 : ℝ) ^ k.1 * (v ⟨0, hn⟩ * v ⟨n - 1, by omega⟩) := by
+    0 < (-1 : ℝ) ^ k.val * (v ⟨0, hn⟩ * v ⟨n - 1, by omega⟩) := by
   obtain ⟨lam', u, w, hanti', _, hcp', hAu, hwA, hwu, _, _, hu_pl, hw_pl, hUW, _, _⟩ :=
     hA.exists_oriented_spectral_decomposition hn
   have hlam : lam = lam' := eq_of_strictAnti_prod_X_sub_C hanti hanti' (hcp.symm.trans hcp')
@@ -856,8 +861,9 @@ theorem IsOscillatory.eigenvector_boundary_sign {n : ℕ} (hn : 0 < n)
   have hosc := hA.eigenvector_signVar_and_endpoints hn hanti hcp hAu hwA hwu hu_pl hw_pl k
   have hv_smul : v = (w k ⬝ᵥ v) • u k := exists_smul_of_eigenvector hanti hwA hUW hAv
   have hc_ne : w k ⬝ᵥ v ≠ 0 := fun h0 ↦ hv (by rw [hv_smul, h0, zero_smul])
-  have hmin : signVarMin v = k.1 := by rw [hv_smul, signVarMin_smul_of_ne_zero hc_ne]; exact hosc.1
-  have hmax : signVarMax v = k.1 := by
+  have hmin : signVarMin v = k.val := by
+      rw [hv_smul, signVarMin_smul_of_ne_zero hc_ne]; exact hosc.1
+  have hmax : signVarMax v = k.val := by
     rw [hv_smul, signVarMax_smul_of_ne_zero hc_ne]; exact hosc.2.1
   have ⟨h0, hlast⟩ :=
     ne_zero_boundary_of_signVarMin_eq_signVarMax hn hv (hmin.trans hmax.symm)
@@ -870,9 +876,9 @@ theorem IsOscillatory.left_eigenvector_boundary_sign {n : ℕ} (hn : 0 < n)
     {lam : Fin n → ℝ} (hanti : StrictAnti lam)
     (hcp : A.charpoly = ∏ j : Fin n, (X - C (lam j)))
     {k : Fin n} {z : Fin n → ℝ} (hz : z ≠ 0) (hzA : z ᵥ* A = lam k • z) :
-    signVarMin z = k.1 ∧ signVarMax z = k.1 ∧
+    signVarMin z = k.val ∧ signVarMax z = k.val ∧
     z ⟨0, hn⟩ ≠ 0 ∧ z ⟨n - 1, by omega⟩ ≠ 0 ∧
-    0 < (-1 : ℝ) ^ k.1 * (z ⟨0, hn⟩ * z ⟨n - 1, by omega⟩) :=
+    0 < (-1 : ℝ) ^ k.val * (z ⟨0, hn⟩ * z ⟨n - 1, by omega⟩) :=
   ((isOscillatory_transpose_iff A).mpr hA).eigenvector_boundary_sign hn hanti
     (by rw [charpoly_transpose, hcp]) hz (by rw [mulVec_transpose, hzA])
 
@@ -1045,7 +1051,7 @@ theorem IsOscillatory.eval_submatrix_succ_charpoly_eq {N : ℕ}
 
 private lemma deriv_sign_strictAnti {N : ℕ} {lam : Fin (N + 1) → ℝ} (hanti : StrictAnti lam)
     (k : Fin (N + 1)) :
-    0 < (-1 : ℝ) ^ k.1 * (∏ j : Fin (N + 1), (X - C (lam j))).derivative.eval (lam k) := by
+    0 < (-1 : ℝ) ^ k.val * (∏ j : Fin (N + 1), (X - C (lam j))).derivative.eval (lam k) := by
   rw [derivative_prod_X_sub_C_eval]
   let S_lt : Finset (Fin (N + 1)) := Finset.univ.filter (· < k)
   let S_gt : Finset (Fin (N + 1)) := Finset.univ.filter (k < ·)
@@ -1054,11 +1060,11 @@ private lemma deriv_sign_strictAnti {N : ℕ} {lam : Fin (N + 1) → ℝ} (hanti
   have hunion : S_lt ∪ S_gt = Finset.univ.erase k := by
     ext x; simp only [S_lt, S_gt, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and,
       Finset.mem_erase, and_true]; exact ne_iff_lt_or_gt.symm
-  have hcard_lt : S_lt.card = k.1 := by
-    let g : Fin k.1 → Fin (N + 1) := fun j ↦ ⟨j.1, by omega⟩
+  have hcard_lt : S_lt.card = k.val := by
+    let g : Fin k.val → Fin (N + 1) := fun j ↦ ⟨j.val, by omega⟩
     have hbij : S_lt = Finset.univ.image g := by
       ext x; simp only [S_lt, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-      exact ⟨fun hx ↦ ⟨⟨x.1, hx⟩, Fin.ext rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.2⟩
+      exact ⟨fun hx ↦ ⟨⟨x.val, hx⟩, Fin.ext rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
     rw [hbij, Finset.card_image_of_injective Finset.univ
       (fun _ _ h ↦ Fin.ext (by simpa [g] using congrArg Fin.val h)),
       Finset.card_univ, Fintype.card_fin]
@@ -1075,12 +1081,12 @@ private lemma submatrix_charpoly_sign_of_entry_prod_pos {N : ℕ}
     {P : ℝ[X]} {k : Fin (N + 1)} {c : ℝ} (hc : 0 < c)
     (heval : P.eval (lam k) = A.charpoly.derivative.eval (lam k) * c) :
     0 < P.eval (lam k) * A.charpoly.derivative.eval (lam k) ∧
-    0 < (-1 : ℝ) ^ k.1 * P.eval (lam k) ∧ P.eval (lam k) ≠ 0 := by
-  have hderiv_sign : 0 < (-1 : ℝ) ^ k.1 * A.charpoly.derivative.eval (lam k) := by
+    0 < (-1 : ℝ) ^ k.val * P.eval (lam k) ∧ P.eval (lam k) ≠ 0 := by
+  have hderiv_sign : 0 < (-1 : ℝ) ^ k.val * A.charpoly.derivative.eval (lam k) := by
     rw [hcp]; exact deriv_sign_strictAnti hanti k
   have hderiv_ne : A.charpoly.derivative.eval (lam k) ≠ 0 := fun h0 ↦ by
     rw [h0, mul_zero] at hderiv_sign; exact lt_irrefl 0 hderiv_sign
-  have h2 : 0 < (-1 : ℝ) ^ k.1 * P.eval (lam k) := by
+  have h2 : 0 < (-1 : ℝ) ^ k.val * P.eval (lam k) := by
     rw [heval]; have := mul_pos hderiv_sign hc; linarith
   exact ⟨by rw [heval]; have := mul_pos (mul_self_pos.mpr hderiv_ne) hc; linarith,
     h2, fun h0 ↦ by rw [h0, mul_zero] at h2; exact lt_irrefl 0 h2⟩
@@ -1101,11 +1107,11 @@ private lemma exists_boundary_eigenvector_pair {N : ℕ}
   have h0_eq : (⟨0, Nat.succ_pos N⟩ : Fin (N + 1)) = 0 := Fin.ext rfl
   refine ⟨u k, w k, hAu k, hwA k, by simpa using hwu k k,
     mul_pos (hlast_eq ▸ hosc.2.2.2.2.1) (hlast_eq ▸ hosc.2.2.2.2.2.1), ?_⟩
-  have hmul : 0 < ((-1 : ℝ) ^ k.1 * u k 0) * ((-1 : ℝ) ^ k.1 * w k 0) :=
+  have hmul : 0 < ((-1 : ℝ) ^ k.val * u k 0) * ((-1 : ℝ) ^ k.val * w k 0) :=
     mul_pos (h0_eq ▸ hosc.2.2.2.2.2.2.1) (h0_eq ▸ hosc.2.2.2.2.2.2.2)
-  have hsq : (-1 : ℝ) ^ k.1 * (-1 : ℝ) ^ k.1 = 1 := by rw [← mul_pow]; norm_num
-  have hrw : ((-1 : ℝ) ^ k.1 * u k 0) * ((-1 : ℝ) ^ k.1 * w k 0) = u k 0 * w k 0 := by
-    calc _ = ((-1 : ℝ) ^ k.1 * (-1 : ℝ) ^ k.1) * (u k 0 * w k 0) := by ring
+  have hsq : (-1 : ℝ) ^ k.val * (-1 : ℝ) ^ k.val = 1 := by rw [← mul_pow]; norm_num
+  have hrw : ((-1 : ℝ) ^ k.val * u k 0) * ((-1 : ℝ) ^ k.val * w k 0) = u k 0 * w k 0 := by
+    calc _ = ((-1 : ℝ) ^ k.val * (-1 : ℝ) ^ k.val) * (u k 0 * w k 0) := by ring
       _ = _ := by rw [hsq, one_mul]
   rwa [hrw] at hmul
 
@@ -1117,7 +1123,7 @@ theorem IsOscillatory.submatrix_charpoly_mul_derivative_pos {N : ℕ}
     (hcp : A.charpoly = ∏ j : Fin (N + 1), (X - C (lam j))) (k : Fin (N + 1)) :
     0 < (A.submatrix Fin.castSucc Fin.castSucc).charpoly.eval (lam k) *
         A.charpoly.derivative.eval (lam k) ∧
-    0 < (-1 : ℝ) ^ k.1 * (A.submatrix Fin.castSucc Fin.castSucc).charpoly.eval (lam k) ∧
+    0 < (-1 : ℝ) ^ k.val * (A.submatrix Fin.castSucc Fin.castSucc).charpoly.eval (lam k) ∧
     (A.submatrix Fin.castSucc Fin.castSucc).charpoly.eval (lam k) ≠ 0 := by
   obtain ⟨u, w, hu, hw, hwu, hlast, _⟩ := exists_boundary_eigenvector_pair hA hanti hcp k
   exact submatrix_charpoly_sign_of_entry_prod_pos hanti hcp hlast
@@ -1131,7 +1137,7 @@ theorem IsOscillatory.submatrix_succ_charpoly_mul_derivative_pos {N : ℕ}
     (hcp : A.charpoly = ∏ j : Fin (N + 1), (X - C (lam j))) (k : Fin (N + 1)) :
     0 < (A.submatrix Fin.succ Fin.succ).charpoly.eval (lam k) *
         A.charpoly.derivative.eval (lam k) ∧
-    0 < (-1 : ℝ) ^ k.1 * (A.submatrix Fin.succ Fin.succ).charpoly.eval (lam k) ∧
+    0 < (-1 : ℝ) ^ k.val * (A.submatrix Fin.succ Fin.succ).charpoly.eval (lam k) ∧
     (A.submatrix Fin.succ Fin.succ).charpoly.eval (lam k) ≠ 0 := by
   obtain ⟨u, w, hu, hw, hwu, _, h0⟩ := exists_boundary_eigenvector_pair hA hanti hcp k
   exact submatrix_charpoly_sign_of_entry_prod_pos hanti hcp h0
@@ -1140,7 +1146,7 @@ theorem IsOscillatory.submatrix_succ_charpoly_mul_derivative_pos {N : ℕ}
 private lemma exists_strict_interlacing_of_sign_alt {N : ℕ}
     {P : ℝ[X]} (hmonic : P.Monic) (hdeg : P.natDegree = N)
     {lam : Fin (N + 1) → ℝ} (hanti : StrictAnti lam)
-    (halt : ∀ k : Fin (N + 1), 0 < (-1 : ℝ) ^ k.1 * P.eval (lam k)) :
+    (halt : ∀ k : Fin (N + 1), 0 < (-1 : ℝ) ^ k.val * P.eval (lam k)) :
     ∃ mu : Fin N → ℝ, StrictAnti mu ∧ P = ∏ j : Fin N, (X - C (mu j)) ∧
       ∀ j : Fin N, lam j.succ < mu j ∧ mu j < lam j.castSucc := by
   have hex : ∀ j : Fin N, ∃ x : ℝ, lam j.succ < x ∧ x < lam j.castSucc ∧ P.eval x = 0 := fun j ↦ by
@@ -1148,12 +1154,12 @@ private lemma exists_strict_interlacing_of_sign_alt {N : ℕ}
     have h1 := halt j.castSucc; have h2 := halt j.succ
     have hcont : ContinuousOn (fun x ↦ P.eval x) (Set.Icc (lam j.succ) (lam j.castSucc)) :=
       P.continuous.continuousOn
-    rcases Nat.even_or_odd j.1 with heven | hodd
+    rcases Nat.even_or_odd j.val with heven | hodd
     · rw [Fin.val_castSucc, heven.neg_one_pow, one_mul] at h1
       rw [Fin.val_succ, pow_succ, heven.neg_one_pow] at h2
       obtain ⟨x, ⟨hx1, hx2⟩, hPx⟩ := intermediate_value_Ioo hlt.le hcont ⟨by linarith, h1⟩
       exact ⟨x, hx1, hx2, hPx⟩
-    · have heven' : Even j.succ.1 := by rw [Fin.val_succ]; exact hodd.add_one
+    · have heven' : Even j.succ.val := by rw [Fin.val_succ]; exact hodd.add_one
       rw [Fin.val_castSucc, hodd.neg_one_pow, neg_one_mul] at h1
       rw [heven'.neg_one_pow, one_mul] at h2
       obtain ⟨x, ⟨hx1, hx2⟩, hPx⟩ := intermediate_value_Ioo' hlt.le hcont ⟨by linarith, h2⟩

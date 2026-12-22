@@ -12,8 +12,11 @@ public import TauCeti.RingTheory.MvPolynomial.Jacobian.Basic
 import PaperLib.NumberTheory.DiophantineApproximation.HilbertBezout
 import Mathlib.Algebra.MvPolynomial.PDeriv
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
+import Mathlib.Topology.Algebra.MvPolynomial
 import Mathlib.Topology.Connected.PathConnected
+import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Analysis.Calculus.Sard.OutermostStratum
+import TauCeti.Analysis.MvPolynomial.Jacobian
 
 /-!
 # Effective Real Bézout Bound and Polynomial Sign-Pattern Theorems
@@ -99,94 +102,15 @@ end PublicDefs
 
 section SmoothEval
 
-private lemma contDiff_eval_real {k : ℕ} (p : MvPolynomial (Fin k) ℝ) :
-    ContDiff ℝ (⊤ : ℕ∞ω) (fun x : Fin k → ℝ ↦ MvPolynomial.eval x p) := by
-  induction p using MvPolynomial.induction_on with
-  | C a => simpa using (contDiff_const : ContDiff ℝ (⊤ : ℕ∞ω) fun _ : Fin k → ℝ ↦ a)
-  | add p q hp hq => simpa [map_add] using hp.add hq
-  | mul_X p i hp =>
-    simpa [map_mul, MvPolynomial.eval_X] using
-      hp.mul (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin k ↦ ℝ) i).contDiff
-
-private lemma contDiff_evalVec_real {m k : ℕ} (P : Fin m → MvPolynomial (Fin k) ℝ) :
-    ContDiff ℝ (⊤ : ℕ∞ω) (fun x : Fin k → ℝ ↦ fun i : Fin m ↦ MvPolynomial.eval x (P i)) :=
-  contDiff_pi.mpr fun i ↦ contDiff_eval_real (P i)
-
-private lemma hasFDerivAt_eval_real {k : ℕ} (p : MvPolynomial (Fin k) ℝ) (x : Fin k → ℝ) :
-    HasFDerivAt (fun y : Fin k → ℝ ↦ MvPolynomial.eval y p)
-      (∑ j : Fin k, (MvPolynomial.eval x (MvPolynomial.pderiv j p)) •
-        ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin k ↦ ℝ) j) x := by
-  induction p using MvPolynomial.induction_on with
-  | C a => simpa [MvPolynomial.pderiv_C] using hasFDerivAt_const a x
-  | add p q hp hq =>
-    have hsum : (∑ j : Fin k, (MvPolynomial.eval x (MvPolynomial.pderiv j (p + q))) •
-        ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin k ↦ ℝ) j) =
-        (∑ j : Fin k, (MvPolynomial.eval x (MvPolynomial.pderiv j p)) •
-          ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin k ↦ ℝ) j) +
-        (∑ j : Fin k, (MvPolynomial.eval x (MvPolynomial.pderiv j q)) •
-          ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin k ↦ ℝ) j) := by
-      rw [← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun j _ ↦ by simp [map_add, add_smul]
-    rw [hsum]; simpa only [map_add] using hp.fun_add hq
-  | mul_X p i hp =>
-    have hmul := hp.fun_mul
-      ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin k ↦ ℝ) i).hasFDerivAt (x := x))
-    rw [show (fun y : Fin k → ℝ ↦ MvPolynomial.eval y p *
-        (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin k ↦ ℝ) i) y) =
-        (fun y : Fin k → ℝ ↦ MvPolynomial.eval y (p * X i)) from funext fun _ ↦ by simp] at hmul
-    convert hmul using 1; ext v
-    simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
-      ContinuousLinearMap.proj_apply, smul_eq_mul, FunLike.coe_add, Pi.add_apply,
-      MvPolynomial.pderiv_mul, map_add, map_mul, MvPolynomial.eval_X, MvPolynomial.pderiv_X,
-      Pi.single_apply, apply_ite (MvPolynomial.eval x), map_one, map_zero]
-    have hsplit : ∑ j : Fin k, (MvPolynomial.eval x (MvPolynomial.pderiv j p) * x i +
-        MvPolynomial.eval x p * if i = j then (1 : ℝ) else 0) * v j =
-        (∑ j : Fin k, MvPolynomial.eval x (MvPolynomial.pderiv j p) * x i * v j) +
-        (∑ j : Fin k, MvPolynomial.eval x p * (if i = j then (1 : ℝ) else 0) * v j) := by
-      rw [← Finset.sum_add_distrib]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
-    have hsing : ∑ j : Fin k, MvPolynomial.eval x p * (if i = j then (1 : ℝ) else 0) * v j =
-        MvPolynomial.eval x p * v i := by
-      rw [Finset.sum_eq_single i (fun _ _ hji ↦ by simp [hji.symm])
-        (fun h ↦ absurd (Finset.mem_univ i) h)]; simp
-    rw [hsplit, hsing, Finset.mul_sum, add_comm]
-    exact congrArg (_ + ·) (Finset.sum_congr rfl fun _ _ ↦ by ring)
-
-private lemma toLinearMap_fderiv_evalVec {m k : ℕ} (P : Fin m → MvPolynomial (Fin k) ℝ)
-    (x : Fin k → ℝ) :
-    (fderiv ℝ (fun y : Fin k → ℝ ↦ fun i : Fin m ↦ MvPolynomial.eval y (P i)) x).toLinearMap =
-      Matrix.toLin' (TauCeti.jacobiMatrixAt P x) := by
-  ext v i; rw [(hasFDerivAt_pi.mpr fun i ↦ hasFDerivAt_eval_real (P i) x).fderiv]
-  simp [Matrix.mulVec, dotProduct]
-
 private lemma bijective_fderiv_evalVec_iff_det_ne_zero {N : ℕ}
     (g : Fin N → MvPolynomial (Fin N) ℝ) (x : Fin N → ℝ) :
     Function.Bijective
       (fderiv ℝ (fun y : Fin N → ℝ ↦ fun i : Fin N ↦ MvPolynomial.eval y (g i)) x) ↔
       (TauCeti.jacobiMatrixAt g x).det ≠ 0 := by
-  change Function.Bijective
-    (fderiv ℝ (fun y : Fin N → ℝ ↦ fun i : Fin N ↦ MvPolynomial.eval y (g i)) x).toLinearMap ↔ _
-  rw [toLinearMap_fderiv_evalVec g x, ← isUnit_iff_ne_zero, ← Matrix.isUnit_iff_isUnit_det]
-  refine ⟨fun hbij ↦ Matrix.mulVec_surjective_iff_isUnit.mp fun w ↦ ?_, fun hu ↦ ⟨fun u v huv ↦ ?_,
-    fun w ↦ ?_⟩⟩
-  · obtain ⟨v, hv⟩ := hbij.2 w; exact ⟨v, by simpa [Matrix.toLin'_apply] using hv⟩
-  · obtain ⟨B, hB⟩ := hu.exists_left_inv
-    have hmul : (B * TauCeti.jacobiMatrixAt g x).mulVec (u - v) = 0 := by
-      rw [← Matrix.mulVec_mulVec, Matrix.mulVec_sub,
-        sub_eq_zero.mpr (by simpa [Matrix.toLin'_apply] using huv), Matrix.mulVec_zero]
-    exact sub_eq_zero.mp (by simpa [hB] using hmul)
-  · obtain ⟨B, hB⟩ := hu.exists_right_inv
-    exact ⟨B.mulVec w, by simp [Matrix.toLin'_apply, Matrix.mulVec_mulVec, hB]⟩
-
-private lemma totalDegree_pderiv_le {σ R : Type*} [CommRing R] (i : σ) (p : MvPolynomial σ R) :
-    (MvPolynomial.pderiv i p).totalDegree ≤ p.totalDegree - 1 := by
-  classical
-  refine Finset.sup_le fun s hs ↦ ?_
-  rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_pderiv] at hs
-  have hne : p.coeff (s + Finsupp.single i 1) ≠ 0 := fun h0 ↦ hs (by simp [h0])
-  have hle := MvPolynomial.le_totalDegree (MvPolynomial.mem_support_iff.mpr hne)
-  have hsum : (s + Finsupp.single i 1).sum (fun _ e ↦ e) = s.sum (fun _ e ↦ e) + 1 := by
-    rw [Finsupp.sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl), Finsupp.sum_single_index rfl]
-  omega
+  rw [← isUnit_iff_ne_zero, ← Matrix.isUnit_iff_isUnit_det,
+    ← Matrix.mulVec_surjective_iff_isUnit, ← TauCeti.surjective_fderiv_eval_family_iff g x]
+  exact ⟨fun h ↦ h.2, fun h ↦ ⟨LinearMap.injective_iff_surjective.mpr
+    (show Function.Surjective (fderiv ℝ _ x).toLinearMap from h), h⟩⟩
 
 end SmoothEval
 
@@ -464,7 +388,7 @@ private lemma bezout_proj_card_le {N D : ℕ}
         obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hQinfo Q hQ
         exact ⟨h1, h2, h3, h4, h5, by rwa [Nat.sub_sub] at h6⟩
       choose QsetOf dQOf hQinfoOf hQsumOf hQcovOf using hdecomp
-      let Pset1 := Pset.attach.biUnion fun P ↦ QsetOf P.1 P.2
+      let Pset1 := Pset.attach.biUnion fun P ↦ QsetOf P.val P.property
       let degOf1 : Ideal (MvPolynomial (Fin (N + 1)) ℝ) → ℕ := fun Q ↦
         if h : ∃ d, HasHilbertDimDeg Q (N - (l + 1)) d then h.choose else 0
       have hQinfo1 : ∀ Q ∈ Pset1,
@@ -479,22 +403,23 @@ private lemma bezout_proj_card_le {N D : ℕ}
           (fun heq ↦ (Fin.ext heq : i = ⟨l, hl⟩) ▸ hGlQ),
           by simp only [degOf1, hex, ↓reduceDIte]; exact hex.choose_spec⟩
       have hbiUnion_le : (∑ Q ∈ Pset1, degOf1 Q) ≤
-          ∑ P ∈ Pset.attach, ∑ Q ∈ QsetOf P.1 P.2, degOf1 Q := by
-        change (∑ Q ∈ Pset.attach.biUnion (fun P ↦ QsetOf P.1 P.2), degOf1 Q) ≤ _
+          ∑ P ∈ Pset.attach, ∑ Q ∈ QsetOf P.val P.property, degOf1 Q := by
+        change (∑ Q ∈ Pset.attach.biUnion (fun P ↦ QsetOf P.val P.property), degOf1 Q) ≤ _
         induction Pset.attach using Finset.induction_on with
         | empty => simp
         | insert a s ha ih =>
           rw [Finset.biUnion_insert, Finset.sum_insert ha]
-          have hu := Finset.sum_union_inter (s₁ := QsetOf a.1 a.2)
-            (s₂ := s.biUnion fun P ↦ QsetOf P.1 P.2) (f := degOf1); omega
+          have hu := Finset.sum_union_inter (s₁ := QsetOf a.val a.property)
+            (s₂ := s.biUnion fun P ↦ QsetOf P.val P.property) (f := degOf1); omega
       have hsum1 : (∑ Q ∈ Pset1, degOf1 Q) ≤ (D + 1) ^ (l + 1) := calc
         ∑ Q ∈ Pset1, degOf1 Q
-          ≤ ∑ P ∈ Pset.attach, ∑ Q ∈ QsetOf P.1 P.2, degOf1 Q := hbiUnion_le
-        _ = ∑ P ∈ Pset.attach, ∑ Q ∈ QsetOf P.1 P.2, dQOf P.1 P.2 Q :=
+          ≤ ∑ P ∈ Pset.attach, ∑ Q ∈ QsetOf P.val P.property, degOf1 Q := hbiUnion_le
+        _ = ∑ P ∈ Pset.attach, ∑ Q ∈ QsetOf P.val P.property, dQOf P.val P.property Q :=
             Finset.sum_congr rfl fun P _ ↦ Finset.sum_congr rfl fun Q hQ ↦
               (hQinfo1 Q (Finset.mem_biUnion.mpr ⟨P, Finset.mem_attach _ _, hQ⟩)).2.2.2.2.deg_eq
-                (hQinfoOf P.1 P.2 Q hQ).2.2.2.2.2
-        _ ≤ ∑ P ∈ Pset.attach, degOf P.1 * (D + 1) := Finset.sum_le_sum fun P _ ↦ hQsumOf P.1 P.2
+                (hQinfoOf P.val P.property Q hQ).2.2.2.2.2
+        _ ≤ ∑ P ∈ Pset.attach, degOf P.val * (D + 1) :=
+            Finset.sum_le_sum fun P _ ↦ hQsumOf P.val P.property
         _ = (∑ P ∈ Pset, degOf P) * (D + 1) :=
             (Finset.sum_attach Pset (fun P ↦ degOf P * (D + 1))).trans (Finset.sum_mul _ _ _).symm
         _ ≤ (D + 1) ^ (l + 1) := (Nat.mul_le_mul_right _ hsum).trans_eq (pow_succ _ _).symm
@@ -505,12 +430,13 @@ private lemma bezout_proj_card_le {N D : ℕ}
   obtain ⟨Pset, degOf, hPinfo, hsum, hcover⟩ := hind N le_rfl
   choose pick hpickP hpickZ using fun p (hp : p ∈ Z) ↦ hcover p fun i _ ↦ hZ p hp i
   have hcard_le : Z.attach.card ≤ Pset.card := Finset.card_le_card_of_injOn
-    (fun p ↦ pick p.1 p.2) (fun p _ ↦ Finset.mem_coe.mpr (hpickP p.1 p.2))
+    (fun p ↦ pick p.val p.property) (fun p _ ↦ Finset.mem_coe.mpr (hpickP p.val p.property))
     fun p₁ _ p₂ _ heq ↦ Subtype.ext <| by
-      dsimp only at heq; obtain ⟨hHom, hPrime, hRel, -, hDim⟩ := hPinfo _ (hpickP p₁.1 p₁.2)
+      dsimp only at heq; obtain ⟨hHom, hPrime, hRel, -, hDim⟩ :=
+          hPinfo _ (hpickP p₁.val p₁.property)
       rw [Nat.sub_self] at hDim
       exact eq_of_mem_idealZeroLocus_of_hilbertDim_zero hHom hPrime hRel hDim
-        (hpickZ p₁.1 p₁.2) (heq ▸ hpickZ p₂.1 p₂.2)
+        (hpickZ p₁.val p₁.property) (heq ▸ hpickZ p₂.val p₂.property)
   rw [Finset.card_attach] at hcard_le
   exact hcard_le.trans <| (by simp : Pset.card = ∑ _P ∈ Pset, 1).trans_le <|
     (Finset.sum_le_sum fun P hP ↦ (hPinfo P hP).2.2.2.2.one_le_deg).trans hsum
@@ -527,7 +453,7 @@ private lemma exists_local_perturbed_zero {N D : ℕ}
   have hh_smooth : ContDiff ℝ (⊤ : ℕ∞ω) h := contDiff_pi.mpr fun i ↦
     ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin N ↦ ℝ) i).contDiff).pow (D + 1)
   have hF_smooth : ContDiff ℝ (⊤ : ℕ∞ω) F := contDiff_fst.prodMk
-    (((contDiff_evalVec_real g).comp contDiff_snd).add
+    ((((TauCeti.analyticOnNhd_eval_family g).contDiff).comp contDiff_snd).add
       (contDiff_fst.smul (hh_smooth.comp contDiff_snd)))
   let A : (Fin N → ℝ) ≃L[ℝ] (Fin N → ℝ) := (LinearEquiv.ofBijective (fderiv ℝ f p).toLinearMap
     ((bijective_fderiv_evalVec_iff_det_ne_zero g p).mpr hdet)).toContinuousLinearEquiv
@@ -545,7 +471,7 @@ private lemma exists_local_perturbed_zero {N D : ℕ}
     have hf' : HasFDerivAt (fun z : ℝ × (Fin N → ℝ) ↦ f z.2)
         ((fderiv ℝ f p).comp (ContinuousLinearMap.snd ℝ ℝ (Fin N → ℝ))) (0, p) := by
       simpa [Function.comp_def] using
-        ((contDiff_evalVec_real g).differentiable (by simp) p).hasFDerivAt.comp (0, p)
+        ((TauCeti.hasFDerivAt_eval_family g p).differentiableAt.hasFDerivAt).comp (0, p)
           (hasFDerivAt_snd (𝕜 := ℝ) (p := ((0 : ℝ), p)))
     have hh' : HasFDerivAt (fun z : ℝ × (Fin N → ℝ) ↦ h z.2)
         ((fderiv ℝ h p).comp (ContinuousLinearMap.snd ℝ ℝ (Fin N → ℝ))) (0, p) := by
@@ -620,24 +546,25 @@ theorem card_nonsingular_zeros_le {N D : ℕ}
         absurd ⟨(p₁, p₂), Finset.mem_offDiag.mpr ⟨hp₁, hp₂, hne'⟩⟩ hne⟩
   choose δOf hδ_pos hδ_spec using fun p (hp : p ∈ S) ↦
     exists_local_perturbed_zero (D := D) g (hS p hp).1 (hS p hp).2 hr₀_pos
-  let δs : Finset ℝ := S.attach.image fun p ↦ δOf p.1 p.2
+  let δs : Finset ℝ := S.attach.image fun p ↦ δOf p.val p.property
   have hδs_ne : δs.Nonempty := hSne.attach.image _
   set η : ℝ := δs.min' hδs_ne / 2 with hη_def
   have hη_pos : 0 < η := half_pos <| by
     obtain ⟨p, -, heq⟩ := Finset.mem_image.mp (Finset.min'_mem δs hδs_ne)
-    exact heq ▸ hδ_pos p.1 p.2
+    exact heq ▸ hδ_pos p.val p.property
   choose qOf hq_dist hq_zero using fun p (hp : p ∈ S) ↦ hδ_spec p hp η <| by
     have := Finset.min'_le δs (δOf p hp)
       (Finset.mem_image.mpr ⟨⟨p, hp⟩, Finset.mem_attach _ _, rfl⟩)
     rw [abs_of_pos hη_pos, hη_def]; linarith [hδ_pos p hp]
-  let Z : Finset (ℙ ℝ (Fin (N + 1) → ℝ)) := S.attach.image fun p ↦ toProjAffine (qOf p.1 p.2)
+  let Z : Finset (ℙ ℝ (Fin (N + 1) → ℝ)) :=
+      S.attach.image fun p ↦ toProjAffine (qOf p.val p.property)
   have hcard_eq : Z.card = S.card := by
     rw [← Finset.card_attach (s := S)]
     refine Finset.card_image_of_injOn fun p₁ _ p₂ _ heq ↦ Subtype.ext ?_
     by_contra hne
-    have h1 := hq_dist p₁.1 p₁.2; rw [toProjAffine_injective heq] at h1
-    linarith [hq_dist p₂.1 p₂.2, dist_triangle_left p₁.1 p₂.1 (qOf p₂.1 p₂.2),
-      hr₀_le p₁.1 p₁.2 p₂.1 p₂.2 hne]
+    have h1 := hq_dist p₁.val p₁.property; rw [toProjAffine_injective heq] at h1
+    linarith [hq_dist p₂.val p₂.property, dist_triangle_left p₁.val p₂.val (qOf p₂.val p₂.property),
+      hr₀_le p₁.val p₁.property p₂.val p₂.property hne]
   rw [← hcard_eq]
   refine bezout_proj_card_le hg hη_pos.ne' Z fun z hz i ↦ ?_
   obtain ⟨⟨p, hp⟩, -, rfl⟩ := Finset.mem_image.mp hz
@@ -653,24 +580,6 @@ end EffectiveRealBezout
 /-! ### Part 3: Polynomial Sign-Pattern Bounds (Milnor–Thom / Warren) -/
 
 section SignPatternBound
-
-private lemma totalDegree_prod_le {σ ι : Type*} (s : Finset ι) (f : ι → MvPolynomial σ ℝ) :
-    (∏ i ∈ s, f i).totalDegree ≤ ∑ i ∈ s, (f i).totalDegree := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha, Finset.sum_insert ha]
-    exact (MvPolynomial.totalDegree_mul _ _).trans (Nat.add_le_add_left ih _)
-
-private lemma totalDegree_finset_sum_le {σ ι : Type*} (s : Finset ι) (f : ι → MvPolynomial σ ℝ)
-    {D : ℕ} (h : ∀ i ∈ s, (f i).totalDegree ≤ D) : (∑ i ∈ s, f i).totalDegree ≤ D := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha]; exact (MvPolynomial.totalDegree_add _ _).trans
-      (max_le (h a (Finset.mem_insert_self a s)) (ih fun i hi ↦ h i (Finset.mem_insert_of_mem hi)))
 
 /-- **Milnor–Thom / Warren Polynomial Sign-Pattern Bound**: for any `P : Fin m → MvPolynomial
 (Fin k) ℝ` with `∀ i, (P i).totalDegree ≤ d`, the number of strict threshold sign patterns
@@ -692,8 +601,8 @@ theorem card_signPatterns_le_mul_pow {m k d : ℕ}
       MvPolynomial.eval (θOf γ hγ) (P i) ≠ ε ∧
         (0 < MvPolynomial.eval (θOf γ hγ) (P i) ↔ ε < MvPolynomial.eval (θOf γ hγ) (P i)) := by
     let posSet : Finset ℝ := ((signPatterns P).attach.product Finset.univ).biUnion fun p ↦
-      if 0 < MvPolynomial.eval (θOf p.1.1 p.1.2) (P p.2) then
-        {MvPolynomial.eval (θOf p.1.1 p.1.2) (P p.2)} else ∅
+      if 0 < MvPolynomial.eval (θOf p.1.val p.1.property) (P p.2) then
+        {MvPolynomial.eval (θOf p.1.val p.1.property) (P p.2)} else ∅
     by_cases hne : posSet.Nonempty
     · have hmin_pos : 0 < posSet.min' hne := by
         obtain ⟨p, -, hp⟩ := Finset.mem_biUnion.mp (Finset.min'_mem posSet hne)
@@ -712,7 +621,7 @@ theorem card_signPatterns_le_mul_pow {m k d : ℕ}
           Finset.mem_product.mpr ⟨Finset.mem_attach _ _, Finset.mem_univ _⟩, by simp [hpos]⟩⟩
       exact ⟨by linarith, ⟨fun h ↦ absurd h hn, fun h ↦ by linarith⟩⟩
   let distSq : (Fin k → ℝ) → ℝ := fun x ↦ ∑ l : Fin k, (x l) ^ 2
-  let radii : Finset ℝ := (signPatterns P).attach.image fun γ ↦ distSq (θOf γ.1 γ.2)
+  let radii : Finset ℝ := (signPatterns P).attach.image fun γ ↦ distSq (θOf γ.val γ.property)
   have hradii_ne : radii.Nonempty := (signPatterns_nonempty P).attach.image _
   let Rsq : ℝ := radii.max' hradii_ne + 1
   have hRsq_gt : ∀ γ (hγ : γ ∈ signPatterns P), distSq (θOf γ hγ) < Rsq := fun γ hγ ↦ by
@@ -724,21 +633,21 @@ theorem card_signPatterns_le_mul_pow {m k d : ℕ}
   let Q : MvPolynomial (Fin k) ℝ := (∏ i : Fin m, (P i - C ε)) ^ 2 * (C Rsq - ∑ l : Fin k, X l ^ 2)
   have hQ_deg : Q.totalDegree ≤ 2 * m * d + 2 := by
     have hprod : (∏ i : Fin m, (P i - C ε)).totalDegree ≤ m * d :=
-      (totalDegree_prod_le Finset.univ _).trans <| (Finset.sum_le_sum fun i _ ↦
+      (MvPolynomial.totalDegree_finsetProd Finset.univ _).trans <| (Finset.sum_le_sum fun i _ ↦
         (MvPolynomial.totalDegree_sub _ _).trans (max_le (hP i) (by simp))).trans_eq (by simp)
     have hsq : ((∏ i : Fin m, (P i - C ε)) ^ 2).totalDegree ≤ 2 * m * d := by
       rw [sq]; exact (MvPolynomial.totalDegree_mul _ _).trans
         ((Nat.add_le_add hprod hprod).trans_eq (by ring))
     exact (MvPolynomial.totalDegree_mul _ _).trans (Nat.add_le_add hsq <|
       (MvPolynomial.totalDegree_sub _ _).trans (max_le (by simp)
-        (totalDegree_finset_sum_le Finset.univ _ fun _ _ ↦ by simp)))
+        (MvPolynomial.totalDegree_finsetSum_le fun _ _ ↦ by simp)))
   have hQ_pos : ∀ γ (hγ : γ ∈ signPatterns P), 0 < MvPolynomial.eval (θOf γ hγ) Q := fun γ hγ ↦ by
     have hprod_ne : ∏ i : Fin m, (MvPolynomial.eval (θOf γ hγ) (P i) - ε) ≠ 0 :=
       Finset.prod_ne_zero_iff.mpr fun i _ ↦ sub_ne_zero.mpr (hε_sep γ hγ i).1
     simpa [Q, distSq, map_mul, map_pow, map_prod, map_sub, map_sum] using
       mul_pos (sq_pos_of_ne_zero hprod_ne) (sub_pos.mpr (hRsq_gt γ hγ))
   let U : Set (Fin k → ℝ) := {x | 0 < MvPolynomial.eval x Q}
-  have hU_open : IsOpen U := isOpen_lt continuous_const (contDiff_eval_real Q).continuous
+  have hU_open : IsOpen U := isOpen_lt continuous_const Q.continuous_eval
   have hU_sub : ∀ x ∈ U, distSq x < Rsq := fun x hx ↦ by
     by_contra! hle
     have hev : MvPolynomial.eval x Q =
@@ -747,19 +656,20 @@ theorem card_signPatterns_le_mul_pow {m k d : ℕ}
     exact not_lt_of_ge (hev ▸ mul_nonpos_of_nonneg_of_nonpos (sq_nonneg _) (sub_nonpos.mpr hle)) hx
   have hU_zero : ∀ x ∈ frontier U, MvPolynomial.eval x Q = 0 := fun x hx ↦
     le_antisymm (by by_contra! hpos; exact hx.2 (hU_open.interior_eq.symm ▸ hpos))
-      ((isClosed_le continuous_const (contDiff_eval_real Q).continuous).closure_subset_iff.mpr
+      ((isClosed_le continuous_const Q.continuous_eval).closure_subset_iff.mpr
         (fun _ hy ↦ le_of_lt hy) hx.1)
   have hU_ne_zero : ∀ x ∈ U, ∀ i : Fin m, MvPolynomial.eval x (P i) ≠ ε := fun x hx i heq ↦ by
     have hprod0 := Finset.prod_eq_zero (f := fun j ↦ MvPolynomial.eval x (P j) - ε)
       (Finset.mem_univ i) (sub_eq_zero.mpr heq)
     exact ne_of_gt (show 0 < MvPolynomial.eval x Q from hx)
       (by simp [Q, map_mul, map_pow, map_prod, map_sub, hprod0])
-  let qvals : Finset ℝ := (signPatterns P).attach.image fun γ ↦ MvPolynomial.eval (θOf γ.1 γ.2) Q
+  let qvals : Finset ℝ :=
+      (signPatterns P).attach.image fun γ ↦ MvPolynomial.eval (θOf γ.val γ.property) Q
   have hqvals_ne : qvals.Nonempty := (signPatterns_nonempty P).attach.image _
   set qmin : ℝ := qvals.min' hqvals_ne with hqmin_def
   have hqmin_pos : 0 < qmin := by
     obtain ⟨γ, -, heq⟩ := Finset.mem_image.mp (Finset.min'_mem qvals hqvals_ne)
-    rw [hqmin_def, ← heq]; exact hQ_pos γ.1 γ.2
+    rw [hqmin_def, ← heq]; exact hQ_pos γ.val γ.property
   have hqmin_le : ∀ γ (hγ : γ ∈ signPatterns P), qmin ≤ MvPolynomial.eval (θOf γ hγ) Q :=
     fun γ hγ ↦ Finset.min'_le qvals _ (Finset.mem_image.mpr ⟨⟨γ, hγ⟩, Finset.mem_attach _ _, rfl⟩)
   let δ : ℝ := qmin / (2 * (k : ℝ) * Real.sqrt Rsq + 1)
@@ -767,14 +677,15 @@ theorem card_signPatterns_le_mul_pow {m k d : ℕ}
   let negGradQ : (Fin k → ℝ) → (Fin k → ℝ) := fun x l ↦
     MvPolynomial.eval x (-MvPolynomial.pderiv l Q)
   obtain ⟨v, hv_reg, hv_ball⟩ := Metric.mem_closure_iff.mp
-    ((contDiff_evalVec_real (fun l ↦ -MvPolynomial.pderiv l Q)).dense_compl_image_criticalPoints
+    (((TauCeti.analyticOnNhd_eval_family (fun l ↦ -MvPolynomial.pderiv l Q)).contDiff
+      (n := (⊤ : ℕ∞ω))).dense_compl_image_criticalPoints
       (by simp) (0 : Fin k → ℝ)) δ hδ_pos
   rw [dist_zero_left] at hv_ball
   let g : Fin k → MvPolynomial (Fin k) ℝ := fun l ↦ -MvPolynomial.pderiv l Q - C (v l)
   have hg_deg : ∀ l : Fin k, (g l).totalDegree ≤ 2 * m * d + 2 := fun l ↦ by
     refine (MvPolynomial.totalDegree_sub _ _).trans (max_le ?_ (by simp))
     rw [MvPolynomial.totalDegree_neg]
-    exact (totalDegree_pderiv_le l Q).trans ((Nat.sub_le _ _).trans hQ_deg)
+    exact (MvPolynomial.totalDegree_pderiv_le l Q).trans ((Nat.sub_le _ _).trans hQ_deg)
   let C_of : (γ : Fin m → Bool) → γ ∈ signPatterns P → Set (Fin k → ℝ) :=
     fun γ hγ ↦ connectedComponentIn U (θOf γ hγ)
   have hmax_ex : ∀ γ (hγ : γ ∈ signPatterns P), ∃ p ∈ C_of γ hγ,
@@ -797,7 +708,7 @@ theorem card_signPatterns_le_mul_pow {m k d : ℕ}
       ∑ l : Fin k, (v l) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin k ↦ ℝ) l
     let Φ : (Fin k → ℝ) → ℝ := fun x ↦ MvPolynomial.eval x Q + Llin x
     obtain ⟨p, hpK, hp_max⟩ := hK_comp.exists_isMaxOn ⟨θOf γ hγ, hθK⟩
-      ((contDiff_eval_real Q).continuous.fun_add Llin.continuous).continuousOn
+      (Q.continuous_eval.fun_add Llin.continuous).continuousOn
     have hpC : p ∈ C_of γ hγ := by
       by_contra hp_not
       have hp_fr : p ∈ frontier U := ⟨closure_mono hC_sub hpK, fun hp_int ↦ hp_not <| by
@@ -826,7 +737,8 @@ theorem card_signPatterns_le_mul_pow {m k d : ℕ}
       linarith [hqmin_le γ hγ]
     have hzero_fd : fderiv ℝ Φ p = 0 := (hp_max.isLocalMax
       (Filter.mem_of_superset (hC_open.mem_nhds hpC) subset_closure)).fderiv_eq_zero
-    rw [((hasFDerivAt_eval_real Q p).fun_add (Llin.hasFDerivAt (x := p))).fderiv] at hzero_fd
+    rw [((MvPolynomial.hasFDerivAt_eval Q p).fun_add (Llin.hasFDerivAt (x := p))).fderiv]
+      at hzero_fd
     have hg0 : ∀ l : Fin k, MvPolynomial.eval p (g l) = 0 := fun l ↦ by
       have hl := ContinuousLinearMap.ext_iff.mp hzero_fd (Pi.single l 1)
       simp only [Llin, FunLike.coe_add, Pi.add_apply, FunLike.coe_sum, Finset.sum_apply,
@@ -851,33 +763,38 @@ theorem card_signPatterns_le_mul_pow {m k d : ℕ}
         (show Function.Surjective (fderiv ℝ negGradQ p).toLinearMap from hsurj), hsurj⟩
     exact ⟨p, hpC, hg0, (bijective_fderiv_evalVec_iff_det_ne_zero g p).mp hbij⟩
   choose pOf hpC hg0 hdet using hmax_ex
-  let S : Finset (Fin k → ℝ) := (signPatterns P).attach.image fun γ ↦ pOf γ.1 γ.2
+  let S : Finset (Fin k → ℝ) := (signPatterns P).attach.image fun γ ↦ pOf γ.val γ.property
   have hS_card : S.card = (signPatterns P).card := by
     rw [← Finset.card_attach (s := signPatterns P)]
-    refine Finset.card_image_of_injOn fun γ₁ _ γ₂ _ (heq : pOf γ₁.1 γ₁.2 = pOf γ₂.1 γ₂.2) ↦
+    refine Finset.card_image_of_injOn fun γ₁ _ γ₂ _ (heq : pOf γ₁.val γ₁.property =
+        pOf γ₂.val γ₂.property) ↦
       Subtype.ext ?_
-    have hsame_comp : C_of γ₁.1 γ₁.2 = C_of γ₂.1 γ₂.2 :=
-      (connectedComponentIn_eq (hpC γ₁.1 γ₁.2)).trans
-        (connectedComponentIn_eq (heq.symm ▸ hpC γ₂.1 γ₂.2 : pOf γ₁.1 γ₁.2 ∈ C_of γ₂.1 γ₂.2)).symm
-    funext i; rw [← hθOf γ₁.1 γ₁.2 i, ← hθOf γ₂.1 γ₂.2 i]
-    suffices (0 < MvPolynomial.eval (θOf γ₁.1 γ₁.2) (P i)) ↔
-        (0 < MvPolynomial.eval (θOf γ₂.1 γ₂.2) (P i)) by simp [this]
-    rw [(hε_sep γ₁.1 γ₁.2 i).2, (hε_sep γ₂.1 γ₂.2 i).2]
-    have hθ₁_mem : θOf γ₁.1 γ₁.2 ∈ C_of γ₁.1 γ₁.2 := mem_connectedComponentIn (hQ_pos γ₁.1 γ₁.2)
-    have hθ₂_mem : θOf γ₂.1 γ₂.2 ∈ C_of γ₁.1 γ₁.2 :=
-      hsame_comp ▸ mem_connectedComponentIn (hQ_pos γ₂.1 γ₂.2)
-    have himg : IsPreconnected ((fun x ↦ MvPolynomial.eval x (P i)) '' C_of γ₁.1 γ₁.2) :=
-      isPreconnected_connectedComponentIn.image _ (contDiff_eval_real (P i)).continuous.continuousOn
+    have hsame_comp : C_of γ₁.val γ₁.property = C_of γ₂.val γ₂.property :=
+      (connectedComponentIn_eq (hpC γ₁.val γ₁.property)).trans
+        (connectedComponentIn_eq
+            (heq.symm ▸ hpC γ₂.val γ₂.property : pOf γ₁.val γ₁.property ∈ C_of γ₂.val
+                γ₂.property)).symm
+    funext i; rw [← hθOf γ₁.val γ₁.property i, ← hθOf γ₂.val γ₂.property i]
+    suffices (0 < MvPolynomial.eval (θOf γ₁.val γ₁.property) (P i)) ↔
+        (0 < MvPolynomial.eval (θOf γ₂.val γ₂.property) (P i)) by simp [this]
+    rw [(hε_sep γ₁.val γ₁.property i).2, (hε_sep γ₂.val γ₂.property i).2]
+    have hθ₁_mem : θOf γ₁.val γ₁.property ∈ C_of γ₁.val γ₁.property :=
+        mem_connectedComponentIn (hQ_pos γ₁.val γ₁.property)
+    have hθ₂_mem : θOf γ₂.val γ₂.property ∈ C_of γ₁.val γ₁.property :=
+      hsame_comp ▸ mem_connectedComponentIn (hQ_pos γ₂.val γ₂.property)
+    have himg : IsPreconnected ((fun x ↦ MvPolynomial.eval x (P i)) '' C_of γ₁.val γ₁.property) :=
+      isPreconnected_connectedComponentIn.image _ (P i).continuous_eval.continuousOn
     constructor <;> intro hgt <;> by_contra! hle
     · obtain ⟨z, hzC, hzε⟩ := himg.ordConnected.out ⟨_, hθ₂_mem, rfl⟩ ⟨_, hθ₁_mem, rfl⟩
-        ⟨(lt_of_le_of_ne hle (hε_sep γ₂.1 γ₂.2 i).1).le, hgt.le⟩
+        ⟨(lt_of_le_of_ne hle (hε_sep γ₂.val γ₂.property i).1).le, hgt.le⟩
       exact hU_ne_zero z (connectedComponentIn_subset U _ hzC) i hzε
     · obtain ⟨z, hzC, hzε⟩ := himg.ordConnected.out ⟨_, hθ₁_mem, rfl⟩ ⟨_, hθ₂_mem, rfl⟩
-        ⟨(lt_of_le_of_ne hle (hε_sep γ₁.1 γ₁.2 i).1).le, hgt.le⟩
+        ⟨(lt_of_le_of_ne hle (hε_sep γ₁.val γ₁.property i).1).le, hgt.le⟩
       exact hU_ne_zero z (connectedComponentIn_subset U _ hzC) i hzε
   rw [← hS_card]
   simpa [Nat.add_assoc] using card_nonsingular_zeros_le g hg_deg S fun x hx ↦ by
-    obtain ⟨γ, -, rfl⟩ := Finset.mem_image.mp hx; exact ⟨hg0 γ.1 γ.2, hdet γ.1 γ.2⟩
+    obtain ⟨γ, -, rfl⟩ :=
+        Finset.mem_image.mp hx; exact ⟨hg0 γ.val γ.property, hdet γ.val γ.property⟩
 
 /-- Multiplicative form of `MvPolynomial.card_signPatterns_le_mul_pow`: when `1 ≤ m` and `1 ≤ d`,
 `(signPatterns P).card ≤ (5 * m * d) ^ k`. -/

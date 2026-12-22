@@ -55,6 +55,8 @@ Thompson's odd nilpotent maximal subgroup solvability theorem.
   Springer, 1967, `doi:10.1007/978-3-642-64981-3`.
 - J. J. Rotman, *An Introduction to the Theory of Groups*, 4th ed., Graduate Texts in Mathematics
   **148**, Springer, 1995, `doi:10.1007/978-1-4612-4176-8`.
+* Jiangtao Shi, Fanjie Xu, Na Li, *On an extension of Shlyk's theorem*, arXiv:2506.02885 (2025)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

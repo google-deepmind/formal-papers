@@ -7,12 +7,17 @@ public import TauCeti.NumberTheory.ModularForms.AtkinLehner.Operator
 
 import Mathlib.Analysis.Complex.UpperHalfPlane.FixedPoints
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Analysis.Complex.Fuchsian.Arithmetic
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Meromorphic
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.ModularInvariant
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.NielsenCore
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Conj
 import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
+import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 import TauCeti.Analysis.Complex.UpperHalfPlane.Stabilizer
 import TauCeti.GroupTheory.DoubleCoset.Orbits
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.NumberTheory.BinaryQuadraticForm.ConjugacyClass
 import TauCeti.NumberTheory.BinaryQuadraticForm.OfMatrix
@@ -80,18 +85,18 @@ private lemma mapGL_mem_glPos (γ : SL(2, ℤ)) :
   exact zero_lt_one
 
 private lemma glPosToPSL2R_mapGL (γ : SL(2, ℤ)) :
-    glPosToPSL2R ⟨mapGL ℝ γ, mapGL_mem_glPos γ⟩ = _root_.sl2zToPSL2R γ :=
-  eq_of_smul_eq_smul (α := ℍ) fun τ ↦ by rw [glPosToPSL2R_smul, sl2zToPSL2R_smul]; rfl
+    GLPos.toPSL ⟨mapGL ℝ γ, mapGL_mem_glPos γ⟩ = _root_.sl2zToPSL2R γ :=
+  eq_of_smul_eq_smul (α := ℍ) fun τ ↦ by rw [GLPos.toPSL_smul, sl2zToPSL2R_smul]; rfl
 
 private lemma glPosToPSL2R_scalar_eq_one {c : ℝ} (hc : 0 < c) :
-    glPosToPSL2R ⟨Matrix.GeneralLinearGroup.scalar (Fin 2) (Units.mk0 c hc.ne'), by
+    GLPos.toPSL ⟨Matrix.GeneralLinearGroup.scalar (Fin 2) (Units.mk0 c hc.ne'), by
       rw [Matrix.mem_glpos, Matrix.GeneralLinearGroup.val_det_apply,
         Matrix.GeneralLinearGroup.coe_scalar, Matrix.det_fin_two]
       simp only [Matrix.scalar_apply, Matrix.diagonal_apply, Fin.isValue, one_ne_zero, ↓reduceIte,
         mul_zero, sub_zero, Units.val_mk0]
       exact mul_self_pos.mpr hc.ne'⟩ = 1 :=
   eq_of_smul_eq_smul (α := ℍ) fun τ ↦ by
-    rw [glPosToPSL2R_smul]
+    rw [GLPos.toPSL_smul]
     change Matrix.GeneralLinearGroup.scalar (Fin 2) (Units.mk0 c hc.ne') • τ = 1 • τ
     rw [glScalar_smul, one_smul]
 
@@ -131,7 +136,7 @@ section AtkinLehnerInvolution
 /-- The `PSL(2, ℝ)` class of a given Atkin--Lehner matrix `M` for `d ∥ N`. -/
 def atkinLehnerMatrixPSL {N d : ℕ} (hd : d ∥ N) {M : Matrix (Fin 2) (Fin 2) ℤ}
     (hM : IsAtkinLehnerMatrix N d M) : PSL(2, ℝ) :=
-  glPosToPSL2R (atkinLehnerGLPos hd hM)
+  GLPos.toPSL (atkinLehnerGLPos hd hM)
 
 /-- The `PSL(2, ℝ)` class of an Atkin--Lehner matrix for an exact divisor `d ∥ N` ($N \ge 1$). -/
 def atkinLehnerPSL {N d : ℕ} (hd : d ∥ N) : PSL(2, ℝ) :=
@@ -141,7 +146,7 @@ def atkinLehnerPSL {N d : ℕ} (hd : d ∥ N) : PSL(2, ℝ) :=
 theorem atkinLehnerMatrixPSL_smul {N d : ℕ} (hd : d ∥ N) {M : Matrix (Fin 2) (Fin 2) ℤ}
     (hM : IsAtkinLehnerMatrix N d M) (τ : ℍ) :
     atkinLehnerMatrixPSL hd hM • τ = TauCeti.atkinLehnerGL hd.pos hM • τ := by
-  rw [atkinLehnerMatrixPSL, glPosToPSL2R_smul]
+  rw [atkinLehnerMatrixPSL, GLPos.toPSL_smul]
   rfl
 
 /-- Action of `atkinLehnerPSL hd` on `ℍ` coincides with `TauCeti.atkinLehnerGL`. -/
@@ -171,8 +176,8 @@ theorem conjAct_atkinLehnerPSL_smul_gamma0PSL {N d : ℕ} (hd : d ∥ N) :
   have hleft (γ : ↥(Gamma0 N)) :
       ∃ δ ∈ Gamma0 N, atkinLehnerPSL hd * _root_.sl2zToPSL2R (γ : SL(2, ℤ)) =
         _root_.sl2zToPSL2R δ * atkinLehnerPSL hd := by
-    obtain ⟨δ, hδ, hmul⟩ := exists_mem_Gamma0_atkinLehnerGL_mul_mapGL hd.pos hd.dvd hM γ.2
-    have hpsl := congrArg glPosToPSL2R (Subtype.ext hmul :
+    obtain ⟨δ, hδ, hmul⟩ := exists_mem_Gamma0_atkinLehnerGL_mul_mapGL hd.pos hd.dvd hM γ.property
+    have hpsl := congrArg GLPos.toPSL (Subtype.ext hmul :
       W * ⟨mapGL ℝ (γ : SL(2, ℤ)), mapGL_mem_glPos _⟩ =
         ⟨mapGL ℝ δ, mapGL_mem_glPos δ⟩ * W)
     rw [map_mul, map_mul, glPosToPSL2R_mapGL, glPosToPSL2R_mapGL] at hpsl
@@ -180,8 +185,8 @@ theorem conjAct_atkinLehnerPSL_smul_gamma0PSL {N d : ℕ} (hd : d ∥ N) :
   have hright (γ : ↥(Gamma0 N)) :
       ∃ δ ∈ Gamma0 N, _root_.sl2zToPSL2R (γ : SL(2, ℤ)) * atkinLehnerPSL hd =
         atkinLehnerPSL hd * _root_.sl2zToPSL2R δ := by
-    obtain ⟨δ, hδ, hmul⟩ := exists_mem_Gamma0_mapGL_mul_atkinLehnerGL hd.pos hd.dvd hM γ.2
-    have hpsl := congrArg glPosToPSL2R (Subtype.ext hmul :
+    obtain ⟨δ, hδ, hmul⟩ := exists_mem_Gamma0_mapGL_mul_atkinLehnerGL hd.pos hd.dvd hM γ.property
+    have hpsl := congrArg GLPos.toPSL (Subtype.ext hmul :
       ⟨mapGL ℝ (γ : SL(2, ℤ)), mapGL_mem_glPos _⟩ * W =
         W * ⟨mapGL ℝ δ, mapGL_mem_glPos δ⟩)
     rw [map_mul, map_mul, glPosToPSL2R_mapGL, glPosToPSL2R_mapGL] at hpsl
@@ -236,7 +241,7 @@ theorem atkinLehnerPSL_sq_mem_gamma0PSL {N d : ℕ} (hd : d ∥ N) :
       simp only [Matrix.scalar_apply, Matrix.diagonal_apply, Fin.isValue, one_ne_zero, ↓reduceIte,
         mul_zero, sub_zero, Units.val_mk0]
       exact mul_self_pos.mpr hdpos.ne'⟩
-  have hpsl := congrArg glPosToPSL2R (Subtype.ext hW : W * W = S * ⟨mapGL ℝ γ, mapGL_mem_glPos γ⟩)
+  have hpsl := congrArg GLPos.toPSL (Subtype.ext hW : W * W = S * ⟨mapGL ℝ γ, mapGL_mem_glPos γ⟩)
   rw [map_mul, map_mul, glPosToPSL2R_scalar_eq_one hdpos, one_mul, glPosToPSL2R_mapGL, ← sq] at hpsl
   exact hpsl ▸ Subgroup.mem_map_of_mem _ hγ
 
@@ -309,21 +314,22 @@ private lemma atkinLehnerPSL_smul_sl2z_infty {N d : ℕ} (hd : d ∥ N) (γ : SL
     rw [Matrix.det_fin_two_of]
     linear_combination hyx⟩
   let wGL : GL(2, ℝ)⁺ := atkinLehnerGLPos hd hM
-  let A : SL(2, ℝ) := glPosToSL2R wGL * Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ
+  let A : SL(2, ℝ) := GLPos.toSL wGL * Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ
   have hA_psl : (A : PSL(2, ℝ)) = atkinLehnerPSL hd * _root_.sl2zToPSL2R γ := by
-    have hmul : (A : PSL(2, ℝ)) = (↑(glPosToSL2R wGL) : PSL(2, ℝ)) *
+    have hmul : (A : PSL(2, ℝ)) = (↑(GLPos.toSL wGL) : PSL(2, ℝ)) *
         (↑(Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ) : PSL(2, ℝ)) :=
       QuotientGroup.mk_mul _ _ _
-    rw [hmul, ← glPosToPSL2R_apply wGL, ← sl2zToPSL2R_apply γ]
+    rw [hmul, ← GLPos.toPSL_apply wGL, ← sl2zToPSL2R_apply γ]
     rfl
   have hsqrt_pos : (0 : ℝ) < Real.sqrt (d : ℝ) := Real.sqrt_pos.mpr (Nat.cast_pos.mpr hd.pos)
-  have hsGL_coe : (glPosToSL2R wGL : Matrix (Fin 2) (Fin 2) ℝ) =
+  have hsGL_coe : (GLPos.toSL wGL : Matrix (Fin 2) (Fin 2) ℝ) =
       (Real.sqrt (d : ℝ))⁻¹ • M.map ((↑) : ℤ → ℝ) := by
     have hdetw : ((wGL : GL (Fin 2) ℝ).det : ℝ) = d := val_det_atkinLehnerGL hd.pos hM
-    rw [glPosToSL2R_coe_matrix, show ((wGL : GL (Fin 2) ℝ).det.val : ℝ) = d from hdetw,
+    rw [GLPos.toSL_coe_matrix, Fintype.card_fin, Nat.cast_ofNat, ← one_div (2 : ℝ),
+      ← Real.sqrt_eq_rpow, show ((wGL : GL (Fin 2) ℝ).det.val : ℝ) = d from hdetw,
       atkinLehnerGLPos_coe hd hM]
   have hA00 : A 0 0 = ((g : ℝ) / Real.sqrt (d : ℝ)) * (u0 : ℝ) := by
-    change (glPosToSL2R wGL * Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ :
+    change (GLPos.toSL wGL * Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ :
       Matrix (Fin 2) (Fin 2) ℝ) 0 0 = _
     rw [Matrix.mul_apply, Fin.sum_univ_two, hsGL_coe]
     simp only [Matrix.smul_apply, Matrix.map_apply, smul_eq_mul,
@@ -335,7 +341,7 @@ private lemma atkinLehnerPSL_smul_sl2z_infty {N d : ℕ} (hd : d ∥ N) (γ : SL
       rw [← hv0_r]; ring
     linear_combination hinv
   have hA10 : A 1 0 = ((g : ℝ) / Real.sqrt (d : ℝ)) * (u1 : ℝ) := by
-    change (glPosToSL2R wGL * Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ :
+    change (GLPos.toSL wGL * Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ :
       Matrix (Fin 2) (Fin 2) ℝ) 1 0 = _
     rw [Matrix.mul_apply, Fin.sum_univ_two, hsGL_coe]
     simp only [Matrix.smul_apply, Matrix.map_apply, smul_eq_mul,
@@ -547,7 +553,7 @@ private lemma atkinLehnerMatrixPSL_neg {N d : ℕ} (hd : d ∥ N) {M : Matrix (F
     (hM : IsAtkinLehnerMatrix N d M) :
     atkinLehnerMatrixPSL hd (isAtkinLehnerMatrix_neg hM) = atkinLehnerMatrixPSL hd hM := by
   refine eq_of_smul_eq_smul (α := ℍ) fun τ ↦ ?_
-  rw [atkinLehnerMatrixPSL, atkinLehnerMatrixPSL, glPosToPSL2R_smul, glPosToPSL2R_smul]
+  rw [atkinLehnerMatrixPSL, atkinLehnerMatrixPSL, GLPos.toPSL_smul, GLPos.toPSL_smul]
   refine UpperHalfPlane.smul_eq_smul_of_coe_eq_smul (c := -1) ?_ τ
   ext i j
   simp [atkinLehnerGLPos, coe_atkinLehnerGL]
@@ -611,7 +617,7 @@ private lemma quadratic_eq_zero_of_atkinLehnerMatrixPSL_smul_eq {N d : ℕ} (hd 
     (M 1 0 : ℂ) * ((z : ℂ) * z) + ((M 1 1 : ℂ) - M 0 0) * z - M 0 1 = 0 := by
   have hgl : atkinLehnerGL hd.pos hM • z = z := by
     have h := hz
-    rw [atkinLehnerMatrixPSL, glPosToPSL2R_smul] at h
+    rw [atkinLehnerMatrixPSL, GLPos.toPSL_smul] at h
     exact h
   have hq := (UpperHalfPlane.gl_smul_eq_self_iff_quadratic (val_det_atkinLehnerGL_pos hd.pos hM)).mp
     hgl
@@ -703,7 +709,7 @@ private lemma trace_cases_of_smul_eq {N d : ℕ} (hd : d ∥ N) (hd1 : d ≠ 1)
 def alZeroRoot {N d : ℕ} (hd : d ∥ N) (M : ALZeroMatrix hd.dvd) : ℍ :=
   let _ : NeZero d := ⟨hd.pos.ne'⟩
   let _ : NeZero (4 * d) := ⟨Nat.mul_ne_zero (by decide) hd.pos.ne'⟩
-  BinaryQuadraticForm.root (alZeroMatrixEquivPosDef hd.dvd M).1
+  BinaryQuadraticForm.root (alZeroMatrixEquivPosDef hd.dvd M).val
 
 /-- A trace-zero Atkin--Lehner matrix fixes `alZeroRoot hd M` in `PSL(2, ℝ)`. -/
 theorem atkinLehnerMatrixPSL_smul_alZeroRoot {N d : ℕ} (hd : d ∥ N)
@@ -711,11 +717,11 @@ theorem atkinLehnerMatrixPSL_smul_alZeroRoot {N d : ℕ} (hd : d ∥ N)
     atkinLehnerMatrixPSL hd M.isAtkinLehner • alZeroRoot hd M = alZeroRoot hd M := by
   have hd_inst : NeZero d := ⟨hd.pos.ne'⟩
   have h4d_inst : NeZero (4 * d) := ⟨Nat.mul_ne_zero (by decide) hd.pos.ne'⟩
-  rw [atkinLehnerMatrixPSL, glPosToPSL2R_smul]
+  rw [atkinLehnerMatrixPSL, GLPos.toPSL_smul]
   change atkinLehnerGL hd.pos M.isAtkinLehner • alZeroRoot hd M = alZeroRoot hd M
   rw [UpperHalfPlane.gl_smul_eq_self_iff_quadratic
     (val_det_atkinLehnerGL_pos hd.pos M.isAtkinLehner)]
-  have hroot := (BinaryQuadraticForm.eq_root_iff (alZeroMatrixEquivPosDef hd.dvd M).1
+  have hroot := (BinaryQuadraticForm.eq_root_iff (alZeroMatrixEquivPosDef hd.dvd M).val
     (alZeroRoot hd M)).mp rfl
   rw [coe_alZeroMatrixEquivPosDef, BinaryQuadraticForm.ofMatrix_a,
     BinaryQuadraticForm.ofMatrix_b, BinaryQuadraticForm.ofMatrix_c] at hroot
@@ -730,7 +736,7 @@ theorem alZeroRoot_eq_of_trace_eq_zero {N d : ℕ} (hd : d ∥ N) {M : ALMatrix 
   have hd_inst : NeZero d := ⟨hd.pos.ne'⟩
   have h4d_inst : NeZero (4 * d) := ⟨Nat.mul_ne_zero (by decide) hd.pos.ne'⟩
   let M0 : ALZeroMatrix hd.dvd := ⟨M.val, M.isAtkinLehner, htr, M.zero_lt_apply_one_zero⟩
-  refine (BinaryQuadraticForm.eq_root_iff (alZeroMatrixEquivPosDef hd.dvd M0).1 z).mpr ?_
+  refine (BinaryQuadraticForm.eq_root_iff (alZeroMatrixEquivPosDef hd.dvd M0).val z).mpr ?_
   rw [coe_alZeroMatrixEquivPosDef, BinaryQuadraticForm.ofMatrix_a,
     BinaryQuadraticForm.ofMatrix_b, BinaryQuadraticForm.ofMatrix_c]
   have hq := quadratic_eq_zero_of_atkinLehnerMatrixPSL_smul_eq hd M.isAtkinLehner hz
@@ -758,7 +764,7 @@ theorem alZeroRoot_smul {N d : ℕ} (hd : d ∥ N) (g : ConjAct ↥(Gamma0 N))
   dsimp only [alZeroRoot]
   rw [alZeroMatrixEquivPosDef_smul]
   exact BinaryQuadraticForm.root_smul ((ConjAct.ofConjAct g : ↥(Gamma0 N)) : SL(2, ℤ))
-    (alZeroMatrixEquivPosDef hd.dvd M).1
+    (alZeroMatrixEquivPosDef hd.dvd M).val
 
 private lemma card_stabilizer_gamma0_eq_two_mul {N : ℕ} (z : ℍ) :
     Nat.card (stabilizer ↥(Gamma0 N) z) =
@@ -787,16 +793,16 @@ theorem card_stabilizer_alZeroMatrix {N d : ℕ} (hd : d ∥ N) (M : ALZeroMatri
   dsimp only
   have he : stabilizer (ConjAct ↥(Gamma0 N)) M ≃ stabilizer ↥(Gamma0 N) (alZeroRoot hd M) :=
     Equiv.ofBijective
-      (fun g ↦ ⟨ConjAct.ofConjAct g.1, by
-        rw [MulAction.mem_stabilizer_iff, Subgroup.smul_def, ← alZeroRoot_smul hd g.1 M,
-          MulAction.mem_stabilizer_iff.mp g.2]⟩)
+      (fun g ↦ ⟨ConjAct.ofConjAct g.val, by
+        rw [MulAction.mem_stabilizer_iff, Subgroup.smul_def, ← alZeroRoot_smul hd g.val M,
+          MulAction.mem_stabilizer_iff.mp g.property]⟩)
       ⟨fun g₁ g₂ h ↦ Subtype.ext (ConjAct.ofConjAct.injective (Subtype.mk.inj h)),
-       fun γ ↦ ⟨⟨ConjAct.toConjAct γ.1, by
+       fun γ ↦ ⟨⟨ConjAct.toConjAct γ.val, by
           rw [MulAction.mem_stabilizer_iff]
           apply alZeroRoot_injective hd
           rw [alZeroRoot_smul hd, ConjAct.ofConjAct_toConjAct]
-          exact MulAction.mem_stabilizer_iff.mp γ.2⟩,
-        Subtype.ext (ConjAct.ofConjAct_toConjAct γ.1)⟩⟩
+          exact MulAction.mem_stabilizer_iff.mp γ.property⟩,
+        Subtype.ext (ConjAct.ofConjAct_toConjAct γ.val)⟩⟩
   rw [Nat.card_congr he, card_stabilizer_gamma0_eq_two_mul]
 
 /-- The `Γ₀(N)/±1` stabilizer order at `alZeroRoot hd M` is `1`, `2`, or `3`. -/
@@ -844,8 +850,8 @@ theorem cardStabilizer_ne_one_of_atkinLehner_trace_ne_zero {N d : ℕ} (hd : d �
     rcases hc with rfl | rfl <;> simp at hδ_tr_01
   have hδ_psl : _root_.sl2zToPSL2R δ = (atkinLehnerMatrixPSL hd hM) ^ 2 := by
     refine eq_of_smul_eq_smul (α := ℍ) fun w ↦ ?_
-    rw [sl2zToPSL2R_smul, sq, mul_smul, atkinLehnerMatrixPSL, glPosToPSL2R_smul,
-      glPosToPSL2R_smul, ← mul_smul]
+    rw [sl2zToPSL2R_smul, sq, mul_smul, atkinLehnerMatrixPSL, GLPos.toPSL_smul,
+      GLPos.toPSL_smul, ← mul_smul]
     symm
     refine UpperHalfPlane.smul_eq_smul_of_coe_eq_smul (c := (d : ℝ)) ?_ w
     ext i j
@@ -909,9 +915,10 @@ private lemma conjAtkinLehnerGL_smul_eq_iff {N d : ℕ} (hd : d ∥ N) {M : Matr
     conjAtkinLehnerGL hd hM α • w = w ↔ atkinLehnerMatrixPSL hd hM • (α • w) = α • w := by
   have hgl : atkinLehnerMatrixPSL hd hM • (α • w) = α • w ↔
       atkinLehnerGL hd.pos hM • (α • w) = α • w := by
-    rw [atkinLehnerMatrixPSL, glPosToPSL2R_smul]
+    rw [atkinLehnerMatrixPSL, GLPos.toPSL_smul]
     rfl
-  rw [hgl, conjAtkinLehnerGL, mul_smul, mul_smul, mapGL_smul, inv_smul_eq_iff, ← mapGL_smul]
+  rw [hgl, conjAtkinLehnerGL, mul_smul, mul_smul, SpecialLinearGroup.mapGL_smul, inv_smul_eq_iff,
+    ← SpecialLinearGroup.mapGL_smul]
 
 private lemma sl2z_conj_mul_trace (α K : SL(2, ℤ)) (M : Matrix (Fin 2) (Fin 2) ℤ) :
     (((α * K * α⁻¹ : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) * M).trace =
@@ -956,11 +963,11 @@ private lemma atkinLehner_conj_fix {N d : ℕ} (hd : d ∥ N) {M : Matrix (Fin 2
 
 private lemma matrix_eq_of_smul_I_eq_I {N d : ℕ} (hd : d ∥ N) {M : Matrix (Fin 2) (Fin 2) ℤ}
     (hM : IsAtkinLehnerMatrix N d M) (α : SL(2, ℤ))
-    (hz : atkinLehnerMatrixPSL hd hM • (α • I) = α • I) :
+    (hz : atkinLehnerMatrixPSL hd hM • (α • UpperHalfPlane.I) = α • UpperHalfPlane.I) :
     let M' : Matrix (Fin 2) (Fin 2) ℤ := ((α⁻¹ : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) * M * α
     M' 0 0 = M' 1 1 ∧ M' 0 1 = -M' 1 0 := by
   intro M'
-  have hfix := (conjAtkinLehnerGL_smul_eq_iff hd hM α I).mpr hz
+  have hfix := (conjAtkinLehnerGL_smul_eq_iff hd hM α UpperHalfPlane.I).mpr hz
   have hdet : 0 < (conjAtkinLehnerGL hd hM α).det.val := by
     rw [Matrix.GeneralLinearGroup.val_det_apply]
     exact conjAtkinLehnerGL_det_pos hd hM α
@@ -977,7 +984,7 @@ private lemma rho_sq_add_rho_add_one : (ρ : ℂ) * ρ + ρ + 1 = 0 := by
     have h := (Matrix.mem_glpos _).mp (mapGL_mem_glPos K)
     rwa [Matrix.GeneralLinearGroup.val_det_apply] at h
   have hq := (UpperHalfPlane.gl_smul_eq_self_iff_quadratic hdet).mp
-    (by rw [mapGL_smul]; exact hρ_fix)
+    (by rw [SpecialLinearGroup.mapGL_smul]; exact hρ_fix)
   simp only [mapGL_coe_matrix, Matrix.SpecialLinearGroup.map_apply_coe, Matrix.map_apply,
     algebraMap_int_eq, Int.coe_castRingHom, Complex.ofReal_intCast] at hq
   have h01 : (K : Matrix (Fin 2) (Fin 2) ℤ) 0 1 = -1 := by decide
@@ -1026,8 +1033,9 @@ theorem atkinLehner_orderTwo_fixed_iff {N d : ℕ} (hd : d ∥ N) (hd1 : d ≠ 1
       · exact hm
       · omega
     let δ : SL(2, ℤ) := α * ModularGroup.S * α⁻¹
-    have hS_fix : ModularGroup.S • I = I := ModularGroup.stabilizer_I.mpr (by simp)
-    have hδ_fix_I : δ • (α • I) = α • I := by
+    have hS_fix : ModularGroup.S • UpperHalfPlane.I = UpperHalfPlane.I :=
+      ModularGroup.stabilizer_I.mpr (by simp)
+    have hδ_fix_I : δ • (α • UpperHalfPlane.I) = α • UpperHalfPlane.I := by
       simp only [δ, mul_smul, inv_smul_smul, hS_fix]
     have hδ_trace : ∀ M : Matrix (Fin 2) (Fin 2) ℤ,
         let M' := ((α⁻¹ : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) * M * α
@@ -1044,9 +1052,10 @@ theorem atkinLehner_orderTwo_fixed_iff {N d : ℕ} (hd : d ∥ N) (hd1 : d ≠ 1
       dsimp only [M'] at *
       rw [← h1, h2]
       ring
-    have hnot_al0 : ¬ ∃ M : ALZeroMatrix hd.dvd, alZeroRoot hd M = α • I := by
+    have hnot_al0 : ¬ ∃ M : ALZeroMatrix hd.dvd, alZeroRoot hd M = α • UpperHalfPlane.I := by
       rintro ⟨M, hM⟩
-      have hfix : atkinLehnerMatrixPSL hd M.isAtkinLehner • (α • I) = α • I :=
+      have hfix : atkinLehnerMatrixPSL hd M.isAtkinLehner • (α • UpperHalfPlane.I) =
+          α • UpperHalfPlane.I :=
         hM ▸ atkinLehnerMatrixPSL_smul_alZeroRoot hd M
       have hM' := matrix_eq_of_smul_I_eq_I hd M.isAtkinLehner α hfix
       set M' : Matrix (Fin 2) (Fin 2) ℤ :=
@@ -1076,7 +1085,8 @@ theorem atkinLehner_orderTwo_fixed_iff {N d : ℕ} (hd : d ∥ N) (hd1 : d ≠ 1
         change -2 * M' 1 0 = 3 ∨ -2 * M' 1 0 = -3 at htr3
         omega
     refine ⟨⟨fun hfix ↦ ?_, ?_⟩, hnot_al0⟩
-    · obtain ⟨M, hfixM⟩ := (atkinLehnerBiholomorph_ofQuotient_eq_self_iff hd hd1 (α • I)).mp hfix
+    · obtain ⟨M, hfixM⟩ :=
+        (atkinLehnerBiholomorph_ofQuotient_eq_self_iff hd hd1 (α • UpperHalfPlane.I)).mp hfix
       have hM' := matrix_eq_of_smul_I_eq_I hd M.isAtkinLehner α hfixM
       set M' : Matrix (Fin 2) (Fin 2) ℤ :=
         ((α⁻¹ : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) * M.val * α
@@ -1175,7 +1185,8 @@ theorem atkinLehner_orderTwo_fixed_iff {N d : ℕ} (hd : d ∥ N) (hd1 : d ≠ 1
         simp only [one_smul] at h
         rw [h]
         ext i j; fin_cases i <;> fin_cases j <;> simp
-      have hfix : atkinLehnerMatrixPSL hd hAL • (α • I) = α • I := by
+      have hfix : atkinLehnerMatrixPSL hd hAL • (α • UpperHalfPlane.I) =
+          α • UpperHalfPlane.I := by
         rw [← conjAtkinLehnerGL_smul_eq_iff]
         refine (UpperHalfPlane.gl_smul_I_eq_I_iff_of_pos (by
           rw [Matrix.GeneralLinearGroup.val_det_apply]

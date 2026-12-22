@@ -46,6 +46,11 @@ $V = F^n \times F^n$ for $n \ge 2$ over any field $F$ (characteristic-free, incl
   `PolarSpace.hyperbolicQuadric_hasHyperbolicOrder`
 - `PolarSpace.symplecticPolar_zmod2_two_isFinitePolarSpace`,
   `PolarSpace.hyperbolicQuadric_zmod2_two_isFinitePolarSpace`
+
+## References
+
+* Antonio Pasini, *Computations regarding certain graphs associated to finite polar spaces*,
+  arXiv:2105.12616 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,29 +99,29 @@ private lemma exists_three_proj_points_of_finrank_two {F V : Type*} [Field F] [A
     ∃ p₁ p₂ p₃ : ℙ F V, p₁.submodule ≤ U ∧ p₂.submodule ≤ U ∧ p₃.submodule ≤ U ∧
       p₁ ≠ p₂ ∧ p₁ ≠ p₃ ∧ p₂ ≠ p₃ := by
   let b := (Module.finBasis F U).reindex (Fintype.equivFinOfCardEq (n := 2) (by simp [hrk]))
-  have hv₁ : (b 0).1 ≠ 0 := Subtype.coe_injective.ne (b.ne_zero 0)
-  have hv₂ : (b 1).1 ≠ 0 := Subtype.coe_injective.ne (b.ne_zero 1)
-  have hv₃ : (b 0 + b 1).1 ≠ 0 := fun h ↦ by
+  have hv₁ : (b 0).val ≠ 0 := Subtype.coe_injective.ne (b.ne_zero 0)
+  have hv₂ : (b 1).val ≠ 0 := Subtype.coe_injective.ne (b.ne_zero 1)
+  have hv₃ : (b 0 + b 1).val ≠ 0 := fun h ↦ by
     simpa using congrArg (fun v ↦ b.repr v 0) (Subtype.ext h : b 0 + b 1 = 0)
-  have hneq : ∀ {x y : U} (hx : x.1 ≠ 0) (hy : y.1 ≠ 0),
+  have hneq : ∀ {x y : U} (hx : x.val ≠ 0) (hy : y.val ≠ 0),
       b.repr x 0 * b.repr y 1 ≠ b.repr x 1 * b.repr y 0 →
-      Projectivization.mk F x.1 hx ≠ Projectivization.mk F y.1 hy := fun {x y} _ _ h hm ↦ by
+      Projectivization.mk F x.val hx ≠ Projectivization.mk F y.val hy := fun {x y} _ _ h hm ↦ by
     rw [Projectivization.mk_eq_mk_iff'] at hm; obtain ⟨a, ha⟩ := hm
-    apply h; rw [← (Subtype.ext ha : a • y = x), map_smul, Finsupp.smul_apply,
-      Finsupp.smul_apply, smul_eq_mul, smul_eq_mul]; ring
+    apply h; rw [← (Subtype.ext ha : a • y = x), map_smul, smul_apply,
+      smul_apply, smul_eq_mul, smul_eq_mul]; ring
   exact ⟨Projectivization.mk F _ hv₁, Projectivization.mk F _ hv₂, Projectivization.mk F _ hv₃,
-    (mk_submodule_le_iff hv₁).mpr (b 0).2, (mk_submodule_le_iff hv₂).mpr (b 1).2,
-    (mk_submodule_le_iff hv₃).mpr (b 0 + b 1).2,
+    (mk_submodule_le_iff hv₁).mpr (b 0).property, (mk_submodule_le_iff hv₂).mpr (b 1).property,
+    (mk_submodule_le_iff hv₃).mpr (b 0 + b 1).property,
     hneq hv₁ hv₂ (by simp), hneq hv₁ hv₃ (by simp), hneq hv₂ hv₃ (by simp)⟩
 
 private noncomputable def projSubtypeEquivSubmodule {F V : Type*} [Field F] [AddCommGroup V]
     [Module F V] (S : Submodule F V) :
     { p : ℙ F V // p.submodule ≤ S } ≃ { H : Submodule F V // H ≤ S ∧ Module.finrank F H = 1 }
     where
-  toFun p := ⟨p.1.submodule, p.2, p.1.finrank_submodule⟩
-  invFun H := ⟨Projectivization.mk'' H.1 H.2.2, by simp [H.2.1]⟩
-  left_inv p := Subtype.ext (Projectivization.mk''_submodule p.1)
-  right_inv H := Subtype.ext (Projectivization.submodule_mk'' H.1 H.2.2)
+  toFun p := ⟨p.val.submodule, p.property, p.val.finrank_submodule⟩
+  invFun H := ⟨Projectivization.mk'' H.val H.property.2, by simp [H.property.1]⟩
+  left_inv p := Subtype.ext (Projectivization.mk''_submodule p.val)
+  right_inv H := Subtype.ext (Projectivization.submodule_mk'' H.val H.property.2)
 
 private lemma qBinom_two_one (q : ℕ) : qBinom q 2 1 = q + 1 := by
   rw [qBinom_one_right, Finset.sum_range_succ, Finset.sum_range_one, pow_zero, pow_one, add_comm]
@@ -130,7 +135,7 @@ private lemma line_card_eq_succ_of_proj {P F V : Type*} [Field F] [Finite F] [Ad
 private lemma index_le_finrank_of_strictMono {F V : Type*} [Field F] [AddCommGroup V]
     [Module F V] [FiniteDimensional F V] {k : ℕ} (f : Fin (k + 1) → Submodule F V)
     (hf : ∀ i : Fin k, f i.castSucc < f i.succ) (i : Fin (k + 1)) :
-    i.1 ≤ Module.finrank F (f i) :=
+    i.val ≤ Module.finrank F (f i) :=
   Fin.induction (Nat.zero_le _) (fun m ih ↦ by
     have := Submodule.finrank_lt_finrank_of_lt (hf m)
     simp only [Fin.val_succ, Fin.val_castSucc] at *; omega) i
@@ -140,28 +145,28 @@ private lemma rank_eq_finrank_of_orderIso {P L F V : Type*} [Membership P L] {n 
     [FiniteDimensional F V] {P_iso : Submodule F V → Prop}
     (hdown : ∀ {U W : Submodule F V}, U ≤ W → P_iso W → P_iso U)
     (e : SingularSubspace P L ≃o { U : Submodule F V // P_iso U }) (X : SingularSubspace P L) :
-    X.rank = Module.finrank F (e X).1 := by
+    X.rank = Module.finrank F (e X).val := by
   classical
-  let m : ℕ := Module.finrank F (e X).1
+  let m : ℕ := Module.finrank F (e X).val
   refine le_antisymm ?_ ?_
   · obtain ⟨s, hs_head, hs_last⟩ :=
       SingularSubspace.exists_compositionSeries_Icc (M := X) (A := ⊥) (B := ⊤) bot_le
     have hr := SingularSubspace.length_compositionSeries_eq s
     rw [hs_head, hs_last, SingularSubspace.Sub.val_bot, SingularSubspace.Sub.val_top,
       SingularSubspace.rank_bot, Nat.add_zero] at hr
-    have hlast := index_le_finrank_of_strictMono (fun i ↦ (e (s i).val).1)
+    have hlast := index_le_finrank_of_strictMono (fun i ↦ (e (s i).val).val)
       (fun i ↦ e.strictMono (SingularSubspace.Sub.covBy_iff_val_covBy.mp (s.step i)).lt)
       (Fin.last s.length)
     rwa [show (s (Fin.last s.length)).val = X from by
       change s.last.val = X; rw [hs_last, SingularSubspace.Sub.val_top],
       Fin.val_last, hr] at hlast
-  · let b := Module.finBasis F (e X).1
-    let v : Fin m → V := fun j ↦ (b j).1
+  · let b := Module.finBasis F (e X).val
+    let v : Fin m → V := fun j ↦ (b j).val
     have hv_li : LinearIndependent F v :=
-      b.linearIndependent.map' (e X).1.subtype (Submodule.ker_subtype _)
+      b.linearIndependent.map' (e X).val.subtype (Submodule.ker_subtype _)
     let U : ∀ k ≤ m, Submodule F V := fun k hk ↦ Submodule.span F (Set.range (v ∘ Fin.castLE hk))
-    have hU_le : ∀ {k} (hk : k ≤ m), U k hk ≤ (e X).1 := fun _ ↦
-      Submodule.span_le.mpr (by rintro _ ⟨j, rfl⟩; exact (b _).2)
+    have hU_le : ∀ {k} (hk : k ≤ m), U k hk ≤ (e X).val := fun _ ↦
+      Submodule.span_le.mpr (by rintro _ ⟨j, rfl⟩; exact (b _).property)
     have hU_rk : ∀ {k} (hk : k ≤ m), Module.finrank F (U k hk) = k := fun hk ↦ by
       rw [finrank_span_eq_card (hv_li.comp (Fin.castLE hk) (Fin.castLE_injective hk)),
         Fintype.card_fin]
@@ -169,14 +174,14 @@ private lemma rank_eq_finrank_of_orderIso {P L F V : Type*} [Membership P L] {n 
       lt_of_le_of_ne (Submodule.span_mono (by rintro _ ⟨j, rfl⟩; exact ⟨j.castSucc, rfl⟩))
         fun heq ↦ by have h1 := hU_rk (Nat.le_of_lt hk); rw [heq] at h1
                      exact absurd (h1.symm.trans (hU_rk hk)) (by simp)
-    have hc_rk : ∀ k (hk : k ≤ m), k ≤ (e.symm ⟨U k hk, hdown (hU_le hk) (e X).2⟩).rank :=
+    have hc_rk : ∀ k (hk : k ≤ m), k ≤ (e.symm ⟨U k hk, hdown (hU_le hk) (e X).property⟩).rank :=
       Nat.rec (fun _ ↦ Nat.zero_le _) fun k ih hk ↦ Nat.lt_of_le_of_lt (ih (Nat.le_of_lt hk))
         (SingularSubspace.rank_lt_rank_of_lt (e.symm.strictMono (hU_strict hk)))
     exact (hc_rk m le_rfl).trans (SingularSubspace.rank_mono (e.symm_apply_le.mpr (hU_le le_rfl)))
 
 private def stdIsoSubmodule (F : Type*) [Field F] (n k : ℕ) :
     Submodule F ((Fin n → F) × (Fin n → F)) where
-  carrier := { v | (∀ j : Fin n, k ≤ j.1 → v.1 j = 0) ∧ v.2 = 0 }
+  carrier := { v | (∀ j : Fin n, k ≤ j.val → v.1 j = 0) ∧ v.2 = 0 }
   add_mem' ha hb := ⟨fun j hj ↦ by simp [ha.1 j hj, hb.1 j hj], by simp [ha.2, hb.2]⟩
   zero_mem' := ⟨fun _ _ ↦ rfl, rfl⟩
   smul_mem' c _ ha := ⟨fun j hj ↦ by simp [ha.1 j hj], by simp [ha.2]⟩
@@ -184,16 +189,17 @@ private def stdIsoSubmodule (F : Type*) [Field F] (n k : ℕ) :
 private lemma finrank_stdIsoSubmodule {F : Type*} [Field F] {n k : ℕ} (hk : k ≤ n) :
     Module.finrank F (stdIsoSubmodule F n k) = k := by
   let φ : (Fin k → F) ≃ₗ[F] stdIsoSubmodule F n k :=
-    { toFun := fun f ↦ ⟨(fun j ↦ if h : j.1 < k then f ⟨j.1, h⟩ else 0, 0),
+    { toFun := fun f ↦ ⟨(fun j ↦ if h : j.val < k then f ⟨j.val, h⟩ else 0, 0),
         ⟨fun j hj ↦ by simp [Nat.not_lt_of_le hj], rfl⟩⟩
-      invFun := fun v i ↦ v.1.1 ⟨i.1, lt_of_lt_of_le i.2 hk⟩
+      invFun := fun v i ↦ v.val.1 ⟨i.val, lt_of_lt_of_le i.isLt hk⟩
       map_add' := fun _ _ ↦ Subtype.ext (Prod.ext (funext fun j ↦ by
-        by_cases h : j.1 < k <;> simp [h]) (add_zero 0).symm)
+        by_cases h : j.val < k <;> simp [h]) (add_zero 0).symm)
       map_smul' := fun _ _ ↦ Subtype.ext (Prod.ext (funext fun j ↦ by
-        by_cases h : j.1 < k <;> simp [h]) (smul_zero _).symm)
-      left_inv := fun _ ↦ funext fun i ↦ by simp [i.2]
+        by_cases h : j.val < k <;> simp [h]) (smul_zero _).symm)
+      left_inv := fun _ ↦ funext fun i ↦ by simp [i.isLt]
       right_inv := fun v ↦ Subtype.ext (Prod.ext (funext fun j ↦ by
-        by_cases h : j.1 < k <;> simp [h, fun hn ↦ v.2.1 j (Nat.le_of_not_lt hn)]) v.2.2.symm) }
+        by_cases h : j.val < k <;> simp [h, fun hn ↦ v.property.1 j
+            (Nat.le_of_not_lt hn)]) v.property.2.symm) }
   rw [← φ.finrank_eq, Module.finrank_fin_fun]
 
 private lemma stdIsoSubmodule_lt_succ {F : Type*} [Field F] {n k : ℕ} (hk : k < n) :
@@ -202,7 +208,7 @@ private lemma stdIsoSubmodule_lt_succ {F : Type*} [Field F] {n k : ℕ} (hk : k 
     fun h ↦ ?_
   have hmem : (Pi.single (⟨k, hk⟩ : Fin n) (1 : F), (0 : Fin n → F)) ∈
       stdIsoSubmodule F n (k + 1) := ⟨fun j _ ↦ by
-    have hne : j ≠ ⟨k, hk⟩ := fun heq ↦ by have : j.1 = k := congrArg Fin.val heq; omega
+    have hne : j ≠ ⟨k, hk⟩ := fun heq ↦ by have : j.val = k := congrArg Fin.val heq; omega
     simp [Pi.single_eq_of_ne hne], rfl⟩
   rw [← h] at hmem; have h0 := hmem.1 ⟨k, hk⟩ le_rfl; simp at h0
 
@@ -235,7 +241,7 @@ private lemma mem_pairingPerp_iff {F V : Type*} [Field F] [AddCommGroup V] [Modu
     (Φ : V →ₗ[F] (V →ₗ[F] F)) {U : Submodule F V} {v : V} :
     v ∈ pairingPerp Φ U ↔ ∀ u ∈ U, Φ v u = 0 :=
   ⟨fun hv u hu ↦ LinearMap.congr_fun (LinearMap.mem_ker.mp hv) ⟨u, hu⟩,
-   fun h ↦ LinearMap.mem_ker.mpr (LinearMap.ext fun u ↦ h u.1 u.2)⟩
+   fun h ↦ LinearMap.mem_ker.mpr (LinearMap.ext fun u ↦ h u.val u.property)⟩
 
 private lemma finrank_pairingPerp {F V : Type*} [Field F] [AddCommGroup V] [Module F V]
     [FiniteDimensional F V] (Φ : V →ₗ[F] (V →ₗ[F] F)) (hΦ : Function.Injective Φ)
@@ -364,8 +370,8 @@ private lemma mkIsProjectivePolarSpace {P L F V : Type*} [Membership P L] [IsPol
       exact ⟨q, lac, lbd, halac, hclac, hblbd, hdlbd, hqlac,
         (hmem q lbd).mpr (by rw [hq_eq, mk_submodule_le_iff hw0, hlbd_eq]; exact hw_bd)⟩⟩
   exact ⟨fun c ↦ (Fin.val_last c.length ▸ index_le_finrank_of_strictMono
-    (fun i ↦ (e (c i)).1) (fun i ↦ e.strictMono (c.step i)) (Fin.last c.length)).trans
-    (hmax (e (c (Fin.last c.length))).2), hchain⟩
+    (fun i ↦ (e (c i)).val) (fun i ↦ e.strictMono (c.step i)) (Fin.last c.length)).trans
+    (hmax (e (c (Fin.last c.length))).property), hchain⟩
 
 private lemma span_pair_isCompl_ker_pairingMap {F V : Type*} [Field F] [AddCommGroup V]
     [Module F V] [FiniteDimensional F V] (Φ : V →ₗ[F] (V →ₗ[F] F))
@@ -462,19 +468,19 @@ private noncomputable def mkSubspaceOrderIso {P L F V : Type*} [Membership P L]
           ((mk_submodule_le_iff hv0).mpr hvp) ((Projectivization.finrank_submodule _).trans
             (Projectivization.finrank_submodule _).symm)).symm⟩)
       (fun p q hp hq ↦ X.collinear (mem_subOf.mp hp) (mem_subOf.mp hq))⟩
-    invFun := fun U ↦ ⟨⟨{ p : P | (toProj p).submodule ≤ U.1 },
+    invFun := fun U ↦ ⟨⟨{ p : P | (toProj p).submodule ≤ U.val },
       fun {p q l} hpq hp hq hpl hql r hr ↦ le_trans ((hmem r l).mp hr) (by
         rw [← span_rep_pair_eq_of_finrank_two (fun h ↦ hpq (injP h)) ((hmem p l).mp hpl)
           ((hmem q l).mp hql) (hrk2 l), Submodule.span_le, Set.insert_subset_iff,
           Set.singleton_subset_iff]
         exact ⟨submodule_le_iff_rep_mem.mp hp, submodule_le_iff_rep_mem.mp hq⟩)⟩,
-      fun p q hp hq ↦ hIso_to_col U.2 p q hp hq⟩
+      fun p q hp hq ↦ hIso_to_col U.property p q hp hq⟩
     left_inv := fun X ↦ by ext p; exact mem_subOf
     right_inv := fun U ↦ Subtype.ext (Submodule.ext fun v ↦
-      ⟨fun hv ↦ hv.elim (fun h ↦ h ▸ U.1.zero_mem) fun ⟨_, hp, hvp⟩ ↦ hp hvp,
+      ⟨fun hv ↦ hv.elim (fun h ↦ h ▸ U.val.zero_mem) fun ⟨_, hp, hvp⟩ ↦ hp hvp,
       fun hv ↦ (eq_or_ne v 0).elim Or.inl fun hv0 ↦ by
-        obtain ⟨p, hp_eq⟩ := hmk_pt U.2 v hv0 hv
-        exact Or.inr ⟨p, (hp_eq ▸ (mk_submodule_le_iff hv0).mpr hv : (toProj p).submodule ≤ U.1),
+        obtain ⟨p, hp_eq⟩ := hmk_pt U.property v hv0 hv
+        exact Or.inr ⟨p, (hp_eq ▸ (mk_submodule_le_iff hv0).mpr hv : (toProj p).submodule ≤ U.val),
           hp_eq ▸ (mk_submodule_le_iff hv0).mp le_rfl⟩⟩)
     map_rel_iff' := fun {X₁ X₂} ↦ ⟨fun h p hpX₁ ↦ mem_subOf.mp (le_trans (mem_subOf.mpr hpX₁) h),
       fun h _ hv ↦ hv.elim Or.inl fun ⟨p, hp, hvp⟩ ↦ Or.inr ⟨p, h hp, hvp⟩⟩ }
@@ -668,10 +674,10 @@ theorem symplecticPolar_isPolarSpace {F : Type*} [Field F] {n : ℕ} (hn : 2 ≤
     (fun _ q _ ↦ ⟨⟨q⟩, rfl⟩)
     (fun p ↦ by obtain ⟨l, hl, _⟩ := (symplecticPolar_collinear_iff hn p p).mpr
                   (symplecticPolarForm_self p.val.rep); exact ⟨l, hl⟩)
-    (fun p _ ↦ { toFun := fun v ↦ symplecticPolarForm p.val.rep v.1
+    (fun p _ ↦ { toFun := fun v ↦ symplecticPolarForm p.val.rep v.val
                  map_add' := fun _ _ ↦ symp_add_r ..
                  map_smul' := fun c v ↦ by
-                   change symplecticPolarForm p.val.rep (c • v.1) = _
+                   change symplecticPolarForm p.val.rep (c • v.val) = _
                    rw [symp_smul_r, smul_eq_mul, RingHom.id_apply] })
     (fun p _ q _ ↦ (symplecticPolar_collinear_iff hn p q).symm)
     (fun p ↦ by
@@ -719,7 +725,7 @@ theorem symplecticPolar_isProjectivePolarSpace {F : Type*} [Field F] {n : ℕ} (
     (fun l v hv hvl ↦ ⟨SymplecticPolarPoint.mkPoint v hv, SymplecticPolarPoint.val_mkPoint _ _,
       mem_symplecticPolarLine_iff.mpr ((mk_submodule_le_iff hv).mpr hvl)⟩)
     e (fun hU ↦ by simpa [Fintype.card_fin] using finrank_le_of_isSymplecticIsotropic hU)
-    ⟨⟨n, fun i ↦ e.symm ⟨stdIsoSubmodule F n i.1, hiso i.1⟩,
+    ⟨⟨n, fun i ↦ e.symm ⟨stdIsoSubmodule F n i.val, hiso i.val⟩,
       fun i ↦ e.symm.strictMono (stdIsoSubmodule_lt_succ i.isLt)⟩, rfl⟩
 
 /-- Over a finite field $F$, $W(2n - 1, F)$ ($n \ge 2$) is a finite polar space of rank $n$ and
@@ -732,19 +738,21 @@ theorem symplecticPolar_isFinitePolarSpace {F : Type*} [Field F] [Finite F] {n :
   have := symplecticPolar_isProjectivePolarSpace (F := F) hn
   refine ⟨Finite.one_lt_card, Nat.le_of_lt Finite.one_lt_card, fun l ↦
     line_card_eq_succ_of_proj l.finrank_eq
-      ⟨fun p ↦ ⟨p.1.val, mem_symplecticPolarLine_iff.mp p.2⟩, fun p ↦ ⟨⟨p.1⟩, p.2⟩,
+      ⟨fun p ↦ ⟨p.val.val, mem_symplecticPolarLine_iff.mp p.property⟩, fun p ↦ ⟨⟨p.val⟩,
+          p.property⟩,
        fun _ ↦ rfl, fun _ ↦ rfl⟩, fun K hK ↦ ?_⟩
   let iso := symplecticSubspaceOrderIso (F := F) hn
-  have hrk_iso : ∀ X, X.rank = Module.finrank F (iso X).1 :=
+  have hrk_iso : ∀ X, X.rank = Module.finrank F (iso X).val :=
     rank_eq_finrank_of_orderIso (fun hUW hW v₁ hv₁ v₂ hv₂ ↦ hW v₁ (hUW hv₁) v₂ (hUW hv₂)) iso
-  let U := (iso K).1; let Uperp := sympPerp U
+  let U := (iso K).val; let Uperp := sympPerp U
   have hUrk : Module.finrank F U = n - 1 := by have := hrk_iso K; dsimp [U] at *; omega
   have hUperp_rk : Module.finrank F Uperp = n + 1 := by
     rw [finrank_pairingPerp_prod _ symplecticΦ_injective, hUrk]; omega
-  have hU_le_perp : U ≤ Uperp := fun _ hv ↦ mem_sympPerp_iff.mpr fun _ hu ↦ (iso K).2 _ hu _ hv
+  have hU_le_perp : U ≤ Uperp :=
+      fun _ hv ↦ mem_sympPerp_iff.mpr fun _ hu ↦ (iso K).property _ hu _ hv
   have hiso_eq : ∀ M, U ≤ M → M ≤ Uperp → Module.finrank F M = Module.finrank F U + 1 →
       IsSymplecticIsotropic M := fun M hUM hMUperp hMrk ↦ by
-    obtain ⟨v, hvM, hvU⟩ := IsConcreteLE.exists_of_lt
+    obtain ⟨v, hvM, hvU⟩ := exists_mem_notMem_of_lt
       (lt_of_le_of_ne hUM fun heq ↦ by rw [heq] at hMrk; omega)
     have hv_perp := mem_sympPerp_iff.mp (hMUperp hvM)
     rw [← Submodule.sup_span_singleton_eq_of_le_of_finrank_eq hUM hvM hvU hMrk,
@@ -754,19 +762,20 @@ theorem symplecticPolar_isFinitePolarSpace {F : Type*} [Field F] [Finite F] {n :
     obtain ⟨u₂, hu₂, _, hz₂, rfl⟩ := Submodule.mem_sup.mp hx₂
     obtain ⟨c₁, rfl⟩ := Submodule.mem_span_singleton.mp hz₁
     obtain ⟨c₂, rfl⟩ := Submodule.mem_span_singleton.mp hz₂
-    simp only [symp_add_l, symp_add_r, symp_smul_l, symp_smul_r, (iso K).2 u₁ hu₁ u₂ hu₂,
+    simp only [symp_add_l, symp_add_r, symp_smul_l, symp_smul_r, (iso K).property u₁ hu₁ u₂ hu₂,
       hv_perp u₁ hu₁, symplecticPolarForm_self, mul_zero, add_zero, zero_add]
     rw [symplecticPolarForm_swap, hv_perp u₂ hu₂, neg_zero, mul_zero]
   let eM : { M // K ≤ M ∧ IsMax M } ≃
       { M // U ≤ M ∧ M ≤ Uperp ∧ Module.finrank F M = Module.finrank F U + 1 } :=
-    { toFun := fun M ↦ ⟨(iso M.1).1, iso.monotone M.2.1,
-        fun _ hv ↦ mem_sympPerp_iff.mpr fun _ hu ↦ (iso M.1).2 _ (iso.monotone M.2.1 hu) _ hv,
-        by have hm := SingularSubspace.isMax_iff_rank_eq.mp M.2.2; rw [hrk_iso M.1] at hm
-           change Module.finrank F (iso M.1).1 = Module.finrank F U + 1; omega⟩
-      invFun := fun M ↦ ⟨iso.symm ⟨M.1, hiso_eq M.1 M.2.1 M.2.2.1 M.2.2.2⟩,
-        iso.le_symm_apply.mpr M.2.1, SingularSubspace.isMax_iff_rank_eq.mpr (by
-          rw [hrk_iso, congrArg Subtype.val (iso.apply_symm_apply _), M.2.2.2, hUrk]; omega)⟩
-      left_inv := fun M ↦ Subtype.ext (iso.symm_apply_apply M.1)
+    { toFun := fun M ↦ ⟨(iso M.val).val, iso.monotone M.property.1,
+        fun _ hv ↦ mem_sympPerp_iff.mpr fun _ hu ↦ (iso M.val).property _
+            (iso.monotone M.property.1 hu) _ hv,
+        by have hm := SingularSubspace.isMax_iff_rank_eq.mp M.property.2; rw [hrk_iso M.val] at hm
+           change Module.finrank F (iso M.val).val = Module.finrank F U + 1; omega⟩
+      invFun := fun M ↦ ⟨iso.symm ⟨M.val, hiso_eq M.val M.property.1 M.property.2.1 M.property.2.2⟩,
+        iso.le_symm_apply.mpr M.property.1, SingularSubspace.isMax_iff_rank_eq.mpr (by
+          rw [hrk_iso, congrArg Subtype.val (iso.apply_symm_apply _), M.property.2.2, hUrk]; omega)⟩
+      left_inv := fun M ↦ Subtype.ext (iso.symm_apply_apply M.val)
       right_inv := fun _ ↦ by
         apply Subtype.ext; dsimp; exact congrArg Subtype.val (iso.apply_symm_apply _) }
   rw [Nat.card_congr eM, Submodule.natCard_le_and_le_and_finrank_eq hU_le_perp 1,
@@ -807,7 +816,8 @@ theorem symplecticPolar_hasHyperbolicOrder {F : Type*} [Field F] [Finite F] {n :
       rw [← hab, symp_add_l, symp_smul_l, symp_smul_l, hpw, hqw, mul_zero, mul_zero, add_zero]
   exact line_card_eq_succ_of_proj (finrank_span_pair_of_ne fun h ↦
       hpq (SymplecticPolarPoint.ext h))
-    ⟨fun r ↦ ⟨r.1.val, (hmem_iff r.1).mp r.2⟩, fun r ↦ ⟨⟨r.1⟩, (hmem_iff ⟨r.1⟩).mpr r.2⟩,
+    ⟨fun r ↦ ⟨r.val.val, (hmem_iff r.val).mp r.property⟩, fun r ↦ ⟨⟨r.val⟩,
+        (hmem_iff ⟨r.val⟩).mpr r.property⟩,
      fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 end SymplecticPolarSpace
@@ -1014,7 +1024,7 @@ private lemma exists_sing_perp_not_mem {F : Type*} [Field F] {n : ℕ}
   have hgr := Submodule.finrank_sup_add_finrank_inf_eq (hqPerp U) Mstd
   rw [finrank_pairingPerp_prod _ hqΦ_injective] at h1 hgr
   have hI_le := (Submodule.finrank_mono (inf_le_right : U ⊓ Mstd ≤ Mstd)).trans hMstd_rk.le
-  obtain ⟨v, hv, hvI⟩ := IsConcreteLE.exists_of_lt (lt_of_le_of_ne (inf_le_inf_right Mstd
+  obtain ⟨v, hv, hvI⟩ := exists_mem_notMem_of_lt (lt_of_le_of_ne (inf_le_inf_right Mstd
     (fun _ hv ↦ mem_hqPerp_iff.mpr fun _ hu ↦ polar_eq_zero_of_totallySingular hU_sing hu hv))
     fun h ↦ by rw [← h, hMstd_rk] at hgr; omega)
   exact ⟨v, hv.1, fun hvU ↦ hvI ⟨hvU, hv.2⟩, hMstd_sing v hv.2⟩
@@ -1060,10 +1070,10 @@ theorem hyperbolicQuadric_isPolarSpace {F : Type*} [Field F] {n : ℕ} (hn : 2 �
     (fun l q hq ↦ ⟨⟨q, l.totallySingular q.rep (submodule_le_iff_rep_mem.mp hq)⟩, rfl⟩)
     (fun p ↦ by obtain ⟨l, hl, _⟩ := (hyperbolicQuadric_collinear_iff hn p p).mpr
                   (polar_self_of_eq_zero p.isotropic); exact ⟨l, hl⟩)
-    (fun p _ ↦ { toFun := fun v ↦ QuadraticMap.polar (hyperbolicQuadForm F n) p.val.rep v.1
+    (fun p _ ↦ { toFun := fun v ↦ QuadraticMap.polar (hyperbolicQuadForm F n) p.val.rep v.val
                  map_add' := fun _ _ ↦ QuadraticMap.polar_add_right _ _ _ _
                  map_smul' := fun c v ↦ by
-                   change QuadraticMap.polar _ _ (c • v.1) = _
+                   change QuadraticMap.polar _ _ (c • v.val) = _
                    rw [QuadraticMap.polar_smul_right, RingHom.id_apply] })
     (fun p _ q _ ↦ (hyperbolicQuadric_collinear_iff hn p q).symm)
     (fun p ↦ by
@@ -1124,7 +1134,7 @@ theorem hyperbolicQuadric_isProjectivePolarSpace {F : Type*} [Field F] {n : ℕ}
       have h1 := Submodule.finrank_mono (show U ≤ hqPerp U from fun _ hv ↦
         mem_hqPerp_iff.mpr fun _ hu ↦ polar_eq_zero_of_totallySingular hU hu hv)
       rw [finrank_pairingPerp_prod _ hqΦ_injective] at h1; omega)
-    ⟨⟨n, fun i ↦ e.symm ⟨stdIsoSubmodule F n i.1, hiso i.1⟩,
+    ⟨⟨n, fun i ↦ e.symm ⟨stdIsoSubmodule F n i.val, hiso i.val⟩,
       fun i ↦ e.symm.strictMono (stdIsoSubmodule_lt_succ i.isLt)⟩, rfl⟩
 
 /-- Over any field $F$ (including characteristic $2$) and any $n \ge 2$, the finite hyperbolic
@@ -1137,24 +1147,26 @@ theorem hyperbolicQuadric_isFinitePolarSpace {F : Type*} [Field F] [Finite F] {n
   have := hyperbolicQuadric_isPolarSpace (F := F) hn
   have := hyperbolicQuadric_isProjectivePolarSpace (F := F) hn
   refine ⟨Finite.one_lt_card, le_rfl, fun l ↦ line_card_eq_succ_of_proj l.finrank_eq
-    ⟨fun p ↦ ⟨p.1.val, mem_hyperbolicQuadricLine_iff.mp p.2⟩,
-     fun p ↦ ⟨⟨p.1, l.totallySingular p.1.rep (submodule_le_iff_rep_mem.mp p.2)⟩, p.2⟩,
+    ⟨fun p ↦ ⟨p.val.val, mem_hyperbolicQuadricLine_iff.mp p.property⟩,
+     fun p ↦ ⟨⟨p.val, l.totallySingular p.val.rep
+         (submodule_le_iff_rep_mem.mp p.property)⟩, p.property⟩,
      fun _ ↦ rfl, fun _ ↦ rfl⟩, fun K hK ↦ ?_⟩
   let iso := hyperbolicSubspaceOrderIso (F := F) hn
-  have hrk_iso : ∀ X, X.rank = Module.finrank F (iso X).1 :=
+  have hrk_iso : ∀ X, X.rank = Module.finrank F (iso X).val :=
     rank_eq_finrank_of_orderIso (fun hUW hW v hv ↦ hW v (hUW hv)) iso
-  let U := (iso K).1; let Uperp := hqPerp U
+  let U := (iso K).val; let Uperp := hqPerp U
   have hUrk : Module.finrank F U = n - 1 := by have := hrk_iso K; dsimp [U] at *; omega
   have hUperp_rk : Module.finrank F Uperp = n + 1 := by
     rw [finrank_pairingPerp_prod _ hqΦ_injective, hUrk]; omega
   have hU_le_perp : U ≤ Uperp := fun _ hv ↦ mem_hqPerp_iff.mpr fun _ hu ↦
-    polar_eq_zero_of_totallySingular (iso K).2 hu hv
-  obtain ⟨v₁, hv₁_perp, hv₁_U, hv₁_Q⟩ := exists_sing_perp_not_mem (U := U) (iso K).2 (by omega)
+    polar_eq_zero_of_totallySingular (iso K).property hu hv
+  obtain ⟨v₁, hv₁_perp, hv₁_U, hv₁_Q⟩ := exists_sing_perp_not_mem (U :=
+      U) (iso K).property (by omega)
   have hsup_sing : ∀ {v}, v ∈ Uperp → hyperbolicQuadForm F n v = 0 →
       ∀ x ∈ U ⊔ F ∙ v, hyperbolicQuadForm F n x = 0 := fun hv_p hv_Q _ hx ↦ by
     obtain ⟨u, huU, _, hz, rfl⟩ := Submodule.mem_sup.mp hx
     obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hz
-    rw [hq_add, hq_smul, (iso K).2 u huU, hv_Q, mul_zero, zero_add,
+    rw [hq_add, hq_smul, (iso K).property u huU, hv_Q, mul_zero, zero_add,
       QuadraticMap.polar_smul_right, mem_hqPerp_iff.mp hv_p u huU, smul_zero, add_zero]
   let M₁ := U ⊔ F ∙ v₁
   have hM₁_rk : Module.finrank F ↥(U ⊔ F ∙ v₁) = n := by
@@ -1162,7 +1174,7 @@ theorem hyperbolicQuadric_isFinitePolarSpace {F : Type*} [Field F] [Finite F] {n
   have hM₁_sing := hsup_sing hv₁_perp hv₁_Q
   obtain ⟨v₂, hv₂_perp, hv₂_M₁, hv₂_Q, hpol12⟩ : ∃ v₂, v₂ ∈ Uperp ∧ v₂ ∉ M₁ ∧
       hyperbolicQuadForm F n v₂ = 0 ∧ QuadraticMap.polar (hyperbolicQuadForm F n) v₁ v₂ ≠ 0 := by
-    obtain ⟨w, hwperp, hwM₁⟩ := IsConcreteLE.exists_of_lt (lt_of_le_of_ne (sup_le hU_le_perp
+    obtain ⟨w, hwperp, hwM₁⟩ := exists_mem_notMem_of_lt (lt_of_le_of_ne (sup_le hU_le_perp
       ((Submodule.span_singleton_le_iff_mem ..).mpr hv₁_perp)) fun h ↦ by
         rw [h, hUperp_rk] at hM₁_rk; omega)
     have hM₁_eq : M₁ = hqPerp M₁ := Submodule.eq_of_le_of_finrank_eq
@@ -1193,7 +1205,7 @@ theorem hyperbolicQuadric_isFinitePolarSpace {F : Type*} [Field F] [Finite F] {n
         hM₂_rk, hUperp_rk])
   have hclassify : ∀ W, U ≤ W → (∀ v ∈ W, hyperbolicQuadForm F n v = 0) →
       Module.finrank F W = n → W = M₁ ∨ W = M₂ := fun W hUW hWsing hWrk ↦ by
-    obtain ⟨x, hxW, hxU⟩ := IsConcreteLE.exists_of_lt
+    obtain ⟨x, hxW, hxU⟩ := exists_mem_notMem_of_lt
       (lt_of_le_of_ne hUW fun h ↦ by rw [h, hWrk] at hUrk; omega)
     have hxP : x ∈ Uperp := mem_hqPerp_iff.mpr fun _ hu ↦
       polar_eq_zero_of_totallySingular hWsing (hUW hu) hxW
@@ -1218,7 +1230,7 @@ theorem hyperbolicQuadric_isFinitePolarSpace {F : Type*} [Field F] [Finite F] {n
     rcases mul_eq_zero.mp ((mul_eq_zero.mp hxQ).resolve_right hpol12) with rfl | rfl
     · right; simp only [zero_smul, add_zero] at hxW hxU; exact h_step hM₂_rk hxW hxU
     · left; simp only [zero_smul, add_zero] at hxW hxU; exact h_step hM₁_rk hxW hxU
-  have h_rt : ∀ W hW, (iso (iso.symm ⟨W, hW⟩)).1 = W :=
+  have h_rt : ∀ W hW, (iso (iso.symm ⟨W, hW⟩)).val = W :=
     fun W hW ↦ congrArg Subtype.val (iso.apply_symm_apply ⟨W, hW⟩)
   let mkM (M : Submodule F _) (hM : ∀ v ∈ M, hyperbolicQuadForm F n v = 0)
       (hMrk : Module.finrank F M = n) (hUM : U ≤ M) : { X // K ≤ X ∧ IsMax X } :=
@@ -1226,9 +1238,10 @@ theorem hyperbolicQuadric_isFinitePolarSpace {F : Type*} [Field F] [Finite F] {n
       SingularSubspace.isMax_iff_rank_eq.mpr (by rw [hrk_iso, h_rt, hMrk])⟩
   refine card_eq_two_of_eq_or (a := mkM M₁ hM₁_sing hM₁_rk le_sup_left)
     (b := mkM M₂ hM₂_sing hM₂_rk le_sup_left) (fun h ↦ hM_ne ((h_rt M₁ hM₁_sing).symm.trans
-      ((congrArg (fun M ↦ (iso M.1).1) h).trans (h_rt M₂ hM₂_sing)))) fun M ↦ ?_
-  have hm := SingularSubspace.isMax_iff_rank_eq.mp M.2.2; rw [hrk_iso M.1] at hm
-  rcases hclassify (iso M.1).1 (iso.monotone M.2.1) (iso M.1).2 hm with h | h <;>
+      ((congrArg (fun M ↦ (iso M.val).val) h).trans (h_rt M₂ hM₂_sing)))) fun M ↦ ?_
+  have hm := SingularSubspace.isMax_iff_rank_eq.mp M.property.2; rw [hrk_iso M.val] at hm
+  rcases hclassify (iso M.val).val (iso.monotone M.property.1)
+      (iso M.val).property hm with h | h <;>
     [left; right] <;> exact Subtype.ext (iso.injective (Subtype.ext (h.trans (h_rt _ _).symm)))
 
 /-- Over any field $F$ (including characteristic $2$), $Q^+(2n - 1, F)$ ($n \ge 2$) has

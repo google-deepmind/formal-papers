@@ -64,6 +64,11 @@ This module develops:
   `StructurableAlgebra.not_associative_cayleyDicksonQuaternionRat`,
   `StructurableAlgebra.not_isConicAlternative_matrixRat2`,
   `StructurableAlgebra.not_isCompositionAlgebra_matrixRat2`
+
+## References
+
+* Ivan Kaygorodov, Elizaveta Okhapkina, *$δ$-derivations of semisimple finite-dimensional
+  structurable algebras*, arXiv:1212.0618 (2012) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

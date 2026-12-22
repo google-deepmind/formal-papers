@@ -63,6 +63,12 @@ zero-variance non-differentiability).
   `ProbabilityTheory.not_differentiableAt_finMeanStdRisk_zero`,
   `ProbabilityTheory.hasDerivAt_finMeanStdRiskSmooth_zero_variance`:
   concrete `Fin 2` positive and zero-variance boundary witnesses.
+
+## References
+
+* Pierre Clavier, Stéphanie Allassonière, Erwan Le Pennec, *Robust Reinforcement Learning with
+  Distributional Risk-averse formulation*, arXiv:2206.06841 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

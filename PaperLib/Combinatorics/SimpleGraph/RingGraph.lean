@@ -55,6 +55,8 @@ ring graphs, and establishes their fundamental structural properties.
   Discrete Math. 310 (2010), 430–441, Definition 2.6.
 * U. Nagel, S. Petrović, *Properties of cut ideals associated to ring graphs*, J. Commut. Algebra
   1 (2009), 547–565, Definition 6.1.
+* Hidefumi Ohsugi, *Quadratic Gröbner bases for cut ideals of cycles and ring graphs*,
+  arXiv:2609.11512 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -92,8 +94,8 @@ private def gluingIsoOfEquiv {V₁ V₂ W₁ W₂ : Type*}
     (φ : G₁.induce S₁ ≃g G₂.induce S₂) (ψ : H₁.induce T₁ ≃g H₂.induce T₂)
     (e₁ : G₁ ≃g H₁) (e₂ : G₂ ≃g H₂)
     (hT₁ : e₁ '' S₁ = T₁) (hT₂ : e₂ '' S₂ = T₂)
-    (hcomm : ∀ (a : S₁) (ha' : e₁ a.1 ∈ T₁) (hb' : e₂ (φ a).1 ∈ T₂),
-      ψ ⟨e₁ a.1, ha'⟩ = ⟨e₂ (φ a).1, hb'⟩) :
+    (hcomm : ∀ (a : S₁) (ha' : e₁ a.val ∈ T₁) (hb' : e₂ (φ a).val ∈ T₂),
+      ψ ⟨e₁ a.val, ha'⟩ = ⟨e₂ (φ a).val, hb'⟩) :
     SimpleGraph.glue φ ≃g SimpleGraph.glue ψ := by
   let toF : GluingVertex φ → GluingVertex ψ :=
     Quotient.lift
@@ -107,13 +109,13 @@ private def gluingIsoOfEquiv {V₁ V₂ W₁ W₂ : Type*}
           have ha' : e₁ a₁ ∈ T₁ := hT₁ ▸ Set.mem_image_of_mem e₁ ha
           have hb' : e₂ b₂ ∈ T₂ := hT₂ ▸ Set.mem_image_of_mem e₂ hb
           refine (gluingInl_eq_gluingInr_iff ψ).mpr ⟨ha', hb', ?_⟩
-          have hc := hcomm ⟨a₁, ha⟩ ha' (hT₂ ▸ Set.mem_image_of_mem e₂ (φ ⟨a₁, ha⟩).2)
+          have hc := hcomm ⟨a₁, ha⟩ ha' (hT₂ ▸ Set.mem_image_of_mem e₂ (φ ⟨a₁, ha⟩).property)
           rw [hφ] at hc; exact hc
         · obtain ⟨ha, hb, hφ⟩ := h
           have ha' : e₁ a₂ ∈ T₁ := hT₁ ▸ Set.mem_image_of_mem e₁ ha
           have hb' : e₂ b₁ ∈ T₂ := hT₂ ▸ Set.mem_image_of_mem e₂ hb
           refine (gluingInr_eq_gluingInl_iff ψ).mpr ⟨ha', hb', ?_⟩
-          have hc := hcomm ⟨a₂, ha⟩ ha' (hT₂ ▸ Set.mem_image_of_mem e₂ (φ ⟨a₂, ha⟩).2)
+          have hc := hcomm ⟨a₂, ha⟩ ha' (hT₂ ▸ Set.mem_image_of_mem e₂ (φ ⟨a₂, ha⟩).property)
           rw [hφ] at hc; exact hc
         · simp only [gluingSetoid_inr_inr] at h; rw [h])
   let invF : GluingVertex ψ → GluingVertex φ :=
@@ -128,7 +130,7 @@ private def gluingIsoOfEquiv {V₁ V₂ W₁ W₂ : Type*}
           obtain ⟨a, ha, rfl⟩ := hT₁ ▸ hc
           obtain ⟨b, hb, rfl⟩ := hT₂ ▸ hd
           have hφ : φ ⟨a, ha⟩ = ⟨b, hb⟩ := by
-            have hb' : e₂ (φ ⟨a, ha⟩).1 ∈ T₂ := hT₂ ▸ Set.mem_image_of_mem e₂ (φ ⟨a, ha⟩).2
+            have hb' : e₂ (φ ⟨a, ha⟩).val ∈ T₂ := hT₂ ▸ Set.mem_image_of_mem e₂ (φ ⟨a, ha⟩).property
             have hc' := hcomm ⟨a, ha⟩ hc hb'
             rw [hψ] at hc'
             exact Subtype.ext (e₂.injective (congrArg Subtype.val hc'.symm))
@@ -137,7 +139,7 @@ private def gluingIsoOfEquiv {V₁ V₂ W₁ W₂ : Type*}
           obtain ⟨a, ha, rfl⟩ := hT₁ ▸ hc
           obtain ⟨b, hb, rfl⟩ := hT₂ ▸ hd
           have hφ : φ ⟨a, ha⟩ = ⟨b, hb⟩ := by
-            have hb' : e₂ (φ ⟨a, ha⟩).1 ∈ T₂ := hT₂ ▸ Set.mem_image_of_mem e₂ (φ ⟨a, ha⟩).2
+            have hb' : e₂ (φ ⟨a, ha⟩).val ∈ T₂ := hT₂ ▸ Set.mem_image_of_mem e₂ (φ ⟨a, ha⟩).property
             have hc' := hcomm ⟨a, ha⟩ hc hb'
             rw [hψ] at hc'
             exact Subtype.ext (e₂.injective (congrArg Subtype.val hc'.symm))
@@ -209,25 +211,27 @@ theorem isConnectedRingGraph_iso {V : Type u} {V' : Type*} [Fintype V] [Fintype 
     have hadj₂ : ∀ x y : V₂, H₂.Adj (e₂ x) (e₂ y) ↔ G₂.Adj x y := fun x y ↦ iso₂.map_adj_iff
     let ψ : H₁.induce T₁ ≃g H₂.induce T₂ :=
       { toFun := fun c ↦
-          let a : S₁ := ⟨e₁.symm c.1, by
-            obtain ⟨a₀, ha₀, hc⟩ := c.2; rw [← hc, Equiv.symm_apply_apply]; exact ha₀⟩
-          ⟨e₂ (φ a).1, Set.mem_image_of_mem e₂ (φ a).2⟩
+          let a : S₁ := ⟨e₁.symm c.val, by
+            obtain ⟨a₀, ha₀, hc⟩ := c.property; rw [← hc, Equiv.symm_apply_apply]; exact ha₀⟩
+          ⟨e₂ (φ a).val, Set.mem_image_of_mem e₂ (φ a).property⟩
         invFun := fun d ↦
-          let b : S₂ := ⟨e₂.symm d.1, by
-            obtain ⟨b₀, hb₀, hd⟩ := d.2; rw [← hd, Equiv.symm_apply_apply]; exact hb₀⟩
-          ⟨e₁ (φ.symm b).1, Set.mem_image_of_mem e₁ (φ.symm b).2⟩
+          let b : S₂ := ⟨e₂.symm d.val, by
+            obtain ⟨b₀, hb₀, hd⟩ := d.property; rw [← hd, Equiv.symm_apply_apply]; exact hb₀⟩
+          ⟨e₁ (φ.symm b).val, Set.mem_image_of_mem e₁ (φ.symm b).property⟩
         left_inv := fun c ↦ Subtype.ext (by simp)
         right_inv := fun d ↦ Subtype.ext (by simp)
         map_rel_iff' := fun {c₁ c₂} ↦ by
-          have hrel : H₂.Adj (e₂ (φ ⟨e₁.symm c₁.1, by
-              obtain ⟨a₀, ha₀, hc⟩ := c₁.2; rw [← hc, Equiv.symm_apply_apply]; exact ha₀⟩).1)
-            (e₂ (φ ⟨e₁.symm c₂.1, by
-              obtain ⟨a₀, ha₀, hc⟩ := c₂.2; rw [← hc, Equiv.symm_apply_apply]; exact ha₀⟩).1) ↔
-              H₁.Adj c₁.1 c₂.1 := by
+          have hrel : H₂.Adj (e₂ (φ ⟨e₁.symm c₁.val, by
+              obtain ⟨a₀, ha₀, hc⟩ :=
+                  c₁.property; rw [← hc, Equiv.symm_apply_apply]; exact ha₀⟩).val)
+            (e₂ (φ ⟨e₁.symm c₂.val, by
+              obtain ⟨a₀, ha₀, hc⟩ :=
+                  c₂.property; rw [← hc, Equiv.symm_apply_apply]; exact ha₀⟩).val) ↔
+              H₁.Adj c₁.val c₂.val := by
             rw [hadj₂]
-            change (G₂.induce S₂).Adj (φ _) (φ _) ↔ H₁.Adj c₁.1 c₂.1
+            change (G₂.induce S₂).Adj (φ _) (φ _) ↔ H₁.Adj c₁.val c₂.val
             rw [φ.map_rel_iff]
-            change G₁.Adj (e₁.symm c₁.1) (e₁.symm c₂.1) ↔ H₁.Adj c₁.1 c₂.1
+            change G₁.Adj (e₁.symm c₁.val) (e₁.symm c₂.val) ↔ H₁.Adj c₁.val c₂.val
             rw [← hadj₁, e₁.apply_symm_apply, e₁.apply_symm_apply]
           exact hrel }
     have hclique' : H₁.IsClique T₁ := hclique.map (f := e₁.toEmbedding)
@@ -332,13 +336,13 @@ theorem isConnectedRingGraph_of_isTree {V : Type u} [Fintype V] {G : SimpleGraph
           left_inv := fun ⟨x, hx⟩ ↦ Subtype.ext (Set.mem_singleton_iff.mp hx).symm
           right_inv := fun ⟨y, hy⟩ ↦ Subtype.ext (Set.mem_singleton_iff.mp hy).symm
           map_rel_iff' := fun {a b} ↦ by
-            have ha : a = ⟨u', rfl⟩ := Subtype.ext (Set.mem_singleton_iff.mp a.2)
-            have hb : b = ⟨u', rfl⟩ := Subtype.ext (Set.mem_singleton_iff.mp b.2)
+            have ha : a = ⟨u', rfl⟩ := Subtype.ext (Set.mem_singleton_iff.mp a.property)
+            have hb : b = ⟨u', rfl⟩ := Subtype.ext (Set.mem_singleton_iff.mp b.property)
             subst ha; subst hb; simp }
       let iso : SimpleGraph.glue φ ≃g G :=
         { toFun := Quotient.lift
             (fun x ↦ match x with
-              | .inl a => a.1
+              | .inl a => a.val
               | .inr ⟨0⟩ => u
               | .inr ⟨1⟩ => v)
             (by
@@ -358,9 +362,9 @@ theorem isConnectedRingGraph_of_isTree {V : Type u} [Fintype V] {G : SimpleGraph
           left_inv := fun z ↦ Quotient.inductionOn z fun x ↦ by
             rcases x with a | ⟨⟨_ | _ | m, hm⟩⟩
             · rw [Quotient.lift_mk]
-              change (if hy : a.1 = v then gluingInr φ ⟨1⟩ else gluingInl φ ⟨a.1, hy⟩) =
+              change (if hy : a.val = v then gluingInr φ ⟨1⟩ else gluingInl φ ⟨a.val, hy⟩) =
                 gluingInl φ a
-              rw [dite_eq_right (fun h ↦ absurd h a.2)]
+              rw [dite_eq_right (fun h ↦ absurd h a.property)]
             · rw [Quotient.lift_mk]
               change (if hy : u = v then gluingInr φ ⟨1⟩ else gluingInl φ ⟨u, hy⟩) =
                 gluingInr φ ⟨0⟩
@@ -383,20 +387,20 @@ theorem isConnectedRingGraph_of_isTree {V : Type u} [Fintype V] {G : SimpleGraph
           map_rel_iff' := fun {z₁ z₂} ↦ by
             refine Quotient.inductionOn₂ z₁ z₂ fun x₁ x₂ ↦ ?_
             rcases x₁ with a₁ | ⟨i₁⟩ <;> rcases x₂ with a₂ | ⟨i₂⟩
-            · change G.Adj a₁.1 a₂.1 ↔
+            · change G.Adj a₁.val a₂.val ↔
                 (SimpleGraph.glue φ).Adj (gluingInl φ a₁) (gluingInl φ a₂)
               exact (glue_adj_inl_inl φ a₁ a₂).symm
             · fin_cases i₂
               · have heq : gluingInr φ ⟨0⟩ = gluingInl φ u' :=
                   gluingInr_apply_eq_gluingInl φ ⟨⟨0⟩, rfl⟩
-                change G.Adj a₁.1 u ↔
+                change G.Adj a₁.val u ↔
                   (SimpleGraph.glue φ).Adj (gluingInl φ a₁) (gluingInr φ ⟨0⟩)
                 rw [heq, glue_adj_inl_inl]; rfl
-              · change G.Adj a₁.1 v ↔
+              · change G.Adj a₁.val v ↔
                   (SimpleGraph.glue φ).Adj (gluingInl φ a₁) (gluingInr φ ⟨1⟩)
                 constructor
                 · intro hadj
-                  have ha₁u : a₁.1 = u := hu_uniq a₁.1 hadj.symm
+                  have ha₁u : a₁.val = u := hu_uniq a₁.val hadj.symm
                   have ha₁_eq : a₁ = u' := Subtype.ext ha₁u
                   have heq : gluingInr φ ⟨0⟩ = gluingInl φ u' :=
                     gluingInr_apply_eq_gluingInl φ ⟨⟨0⟩, rfl⟩
@@ -412,14 +416,14 @@ theorem isConnectedRingGraph_of_isTree {V : Type u} [Fintype V] {G : SimpleGraph
             · fin_cases i₁
               · have heq : gluingInr φ ⟨0⟩ = gluingInl φ u' :=
                   gluingInr_apply_eq_gluingInl φ ⟨⟨0⟩, rfl⟩
-                change G.Adj u a₂.1 ↔
+                change G.Adj u a₂.val ↔
                   (SimpleGraph.glue φ).Adj (gluingInr φ ⟨0⟩) (gluingInl φ a₂)
                 rw [heq, glue_adj_inl_inl]; rfl
-              · change G.Adj v a₂.1 ↔
+              · change G.Adj v a₂.val ↔
                   (SimpleGraph.glue φ).Adj (gluingInr φ ⟨1⟩) (gluingInl φ a₂)
                 constructor
                 · intro hadj
-                  have ha₂u : a₂.1 = u := hu_uniq a₂.1 hadj
+                  have ha₂u : a₂.val = u := hu_uniq a₂.val hadj
                   have ha₂_eq : a₂ = u' := Subtype.ext ha₂u
                   have heq : gluingInr φ ⟨0⟩ = gluingInl φ u' :=
                     gluingInr_apply_eq_gluingInl φ ⟨⟨0⟩, rfl⟩
@@ -463,10 +467,10 @@ theorem Connected.glue {V₁ V₂ : Type*} {A : SimpleGraph V₁} {B : SimpleGra
     Quotient.inductionOn z fun x ↦ by
       rcases x with a | b
       · exact (hA.preconnected s₁ a).map (gluingInlEmb φ).toHom
-      · have hm' : m = gluingInr φ (φ ⟨s₁, hs₁⟩).1 :=
+      · have hm' : m = gluingInr φ (φ ⟨s₁, hs₁⟩).val :=
           gluingInl_apply_eq_gluingInr φ ⟨s₁, hs₁⟩
         rw [hm']
-        exact (hB.preconnected (φ ⟨s₁, hs₁⟩).1 b).map (gluingInrEmb φ).toHom
+        exact (hB.preconnected (φ ⟨s₁, hs₁⟩).val b).map (gluingInrEmb φ).toHom
   exact { preconnected := fun x y ↦ (hm_reach x).symm.trans (hm_reach y), nonempty := ⟨m⟩ }
 
 private theorem cycleGraph_connected_aux {n : ℕ} (hn : 3 ≤ n) :
@@ -488,7 +492,7 @@ private theorem cycleGraph_connected_aux {n : ℕ} (hn : 3 ≤ n) :
         Nat.mod_eq_of_lt (by omega : 1 + m < k + 2)]
       omega
   exact
-    { preconnected := fun x y ↦ (hreach0 x.1 x.2).symm.trans (hreach0 y.1 y.2)
+    { preconnected := fun x y ↦ (hreach0 x.val x.isLt).symm.trans (hreach0 y.val y.isLt)
       nonempty := ⟨⟨0, by omega⟩⟩ }
 
 /-- Every connected ring graph is connected. -/
@@ -522,7 +526,7 @@ theorem CliqueFree.glue {V₁ V₂ : Type*} {A : SimpleGraph V₁} {B : SimpleGr
   classical
   intro t ht
   by_cases hL : ∀ u ∈ t, u ∈ Set.range (gluingInl φ)
-  · choose f hf using fun u : t ↦ hL u.1 u.2
+  · choose f hf using fun u : t ↦ hL u.val u.property
     let t₁ : Finset V₁ := Finset.univ.image f
     have hfinj : Function.Injective f := fun u₁ u₂ heq ↦ Subtype.ext <| by
       rw [← hf u₁, ← hf u₂, heq]
@@ -531,29 +535,29 @@ theorem CliqueFree.glue {V₁ V₂ : Type*} {A : SimpleGraph V₁} {B : SimpleGr
       · intro a ha b hb hab
         obtain ⟨u₁, -, rfl⟩ := Finset.mem_image.mp ha
         obtain ⟨u₂, -, rfl⟩ := Finset.mem_image.mp hb
-        have hu : u₁.1 ≠ u₂.1 := fun h ↦ hab (congrArg f (Subtype.ext h))
+        have hu : u₁.val ≠ u₂.val := fun h ↦ hab (congrArg f (Subtype.ext h))
         have hadj : (SimpleGraph.glue φ).Adj (gluingInl φ (f u₁)) (gluingInl φ (f u₂)) := by
-          rw [hf u₁, hf u₂]; exact ht.1 u₁.2 u₂.2 hu
+          rw [hf u₁, hf u₂]; exact ht.isClique u₁.property u₂.property hu
         exact (glue_adj_inl_inl φ _ _).mp hadj
-      · rw [Finset.card_image_of_injective _ hfinj, Finset.card_univ, Fintype.card_coe, ht.2]
+      · rw [Finset.card_image_of_injective _ hfinj, Finset.card_univ, Fintype.card_coe, ht.card_eq]
     exact hA t₁ ht₁
   · push Not at hL
     obtain ⟨u₀, hu₀t, hu₀_notL⟩ := hL
     obtain ⟨a₀, ha₀⟩ | ⟨b₀, rfl⟩ := gluingVertex_eq_inl_or_inr φ u₀
     · exact absurd ⟨a₀, ha₀⟩ hu₀_notL
     have hb₀_notS₂ : b₀ ∉ S₂ := fun hb₀S₂ ↦
-      hu₀_notL ⟨(φ.symm ⟨b₀, hb₀S₂⟩).1, (gluingInr_apply_eq_gluingInl φ ⟨b₀, hb₀S₂⟩).symm⟩
+      hu₀_notL ⟨(φ.symm ⟨b₀, hb₀S₂⟩).val, (gluingInr_apply_eq_gluingInl φ ⟨b₀, hb₀S₂⟩).symm⟩
     have hR : ∀ u ∈ t, u ∈ Set.range (gluingInr φ) := by
       intro u hut
       obtain ⟨a, rfl⟩ | ⟨b, rfl⟩ := gluingVertex_eq_inl_or_inr φ u
       · by_cases haS₁ : a ∈ S₁
-        · exact ⟨(φ ⟨a, haS₁⟩).1, (gluingInl_apply_eq_gluingInr φ ⟨a, haS₁⟩).symm⟩
+        · exact ⟨(φ ⟨a, haS₁⟩).val, (gluingInl_apply_eq_gluingInr φ ⟨a, haS₁⟩).symm⟩
         · have hne : gluingInl φ a ≠ gluingInr φ b₀ := fun heq ↦ by
             obtain ⟨ha', _, _⟩ := (gluingInl_eq_gluingInr_iff φ).mp heq
             exact haS₁ ha'
-          exact absurd (ht.1 hut hu₀t hne) (not_glue_adj_inl_inr φ haS₁ hb₀_notS₂)
+          exact absurd (ht.isClique hut hu₀t hne) (not_glue_adj_inl_inr φ haS₁ hb₀_notS₂)
       · exact ⟨b, rfl⟩
-    choose g hg using fun u : t ↦ hR u.1 u.2
+    choose g hg using fun u : t ↦ hR u.val u.property
     let t₂ : Finset V₂ := Finset.univ.image g
     have hginj : Function.Injective g := fun u₁ u₂ heq ↦ Subtype.ext <| by
       rw [← hg u₁, ← hg u₂, heq]
@@ -562,11 +566,11 @@ theorem CliqueFree.glue {V₁ V₂ : Type*} {A : SimpleGraph V₁} {B : SimpleGr
       · intro a ha b hb hab
         obtain ⟨u₁, -, rfl⟩ := Finset.mem_image.mp ha
         obtain ⟨u₂, -, rfl⟩ := Finset.mem_image.mp hb
-        have hu : u₁.1 ≠ u₂.1 := fun h ↦ hab (congrArg g (Subtype.ext h))
+        have hu : u₁.val ≠ u₂.val := fun h ↦ hab (congrArg g (Subtype.ext h))
         have hadj : (SimpleGraph.glue φ).Adj (gluingInr φ (g u₁)) (gluingInr φ (g u₂)) := by
-          rw [hg u₁, hg u₂]; exact ht.1 u₁.2 u₂.2 hu
+          rw [hg u₁, hg u₂]; exact ht.isClique u₁.property u₂.property hu
         exact (glue_adj_inr_inr φ _ _).mp hadj
-      · rw [Finset.card_image_of_injective _ hginj, Finset.card_univ, Fintype.card_coe, ht.2]
+      · rw [Finset.card_image_of_injective _ hginj, Finset.card_univ, Fintype.card_coe, ht.card_eq]
     exact hB t₂ ht₂
 
 private theorem cliqueFree_four_cycleGraph {n : ℕ} (hn : 3 ≤ n) :
@@ -574,13 +578,13 @@ private theorem cliqueFree_four_cycleGraph {n : ℕ} (hn : 3 ≤ n) :
   classical
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
   intro t ht
-  have ht4 := ht.2
+  have ht4 := ht.card_eq
   obtain ⟨a, ha⟩ := Finset.card_pos.mp (by omega : 0 < t.card)
   let N : Finset (Fin (k + 2)) := {a + 1, a - 1}
   have hsub : t.erase a ⊆ N := by
     intro b hb
     rw [Finset.mem_erase] at hb
-    have hadj : (SimpleGraph.cycleGraph (k + 2)).Adj a b := ht.1 ha hb.2 (Ne.symm hb.1)
+    have hadj : (SimpleGraph.cycleGraph (k + 2)).Adj a b := ht.isClique ha hb.2 (Ne.symm hb.1)
     rw [cycleGraph_adj] at hadj
     simp only [N, Finset.mem_insert, Finset.mem_singleton]
     rcases hadj with h1 | h2
@@ -598,17 +602,17 @@ private theorem iso_cliqueFree_iff {V V' : Type*} {G : SimpleGraph V} {G' : Simp
   classical
   constructor
   · intro h t ht
-    refine h (t.map iso.symm.toEquiv.toEmbedding) ⟨?_, by simp [ht.2]⟩
+    refine h (t.map iso.symm.toEquiv.toEmbedding) ⟨?_, by simp [ht.card_eq]⟩
     intro a ha b hb hab
     rcases Finset.mem_map.mp ha with ⟨a', ha', rfl⟩
     rcases Finset.mem_map.mp hb with ⟨b', hb', rfl⟩
-    exact iso.symm.map_adj_iff.mpr (ht.1 ha' hb' (fun h' ↦ hab (congrArg iso.symm h')))
+    exact iso.symm.map_adj_iff.mpr (ht.isClique ha' hb' (fun h' ↦ hab (congrArg iso.symm h')))
   · intro h t ht
-    refine h (t.map iso.toEquiv.toEmbedding) ⟨?_, by simp [ht.2]⟩
+    refine h (t.map iso.toEquiv.toEmbedding) ⟨?_, by simp [ht.card_eq]⟩
     intro a ha b hb hab
     rcases Finset.mem_map.mp ha with ⟨a', ha', rfl⟩
     rcases Finset.mem_map.mp hb with ⟨b', hb', rfl⟩
-    exact iso.map_adj_iff.mpr (ht.1 ha' hb' (fun h' ↦ hab (congrArg iso h')))
+    exact iso.map_adj_iff.mpr (ht.isClique ha' hb' (fun h' ↦ hab (congrArg iso h')))
 
 /-- Every connected ring graph is $K_4$-free (contains no $4$-clique). -/
 theorem IsConnectedRingGraph.cliqueFree_four {V : Type u} [Fintype V] {G : SimpleGraph V}
@@ -617,12 +621,12 @@ theorem IsConnectedRingGraph.cliqueFree_four {V : Type u} [Fintype V] {G : Simpl
   | @singleVertex V₀ _ G₀ hcard =>
     intro t ht
     have hle : t.card ≤ Fintype.card V₀ := Finset.card_le_univ t
-    have h4 := ht.2
+    have h4 := ht.card_eq
     omega
   | @singleEdge V₀ _ G₀ hcard _ =>
     intro t ht
     have hle : t.card ≤ Fintype.card V₀ := Finset.card_le_univ t
-    have h4 := ht.2
+    have h4 := ht.card_eq
     omega
   | @cycle V₀ _ G₀ n hn iso =>
     exact (iso_cliqueFree_iff iso 4).mpr (cliqueFree_four_cycleGraph hn)
@@ -762,11 +766,11 @@ private lemma isConnectedRingGraph_induce_sum_inl {V₁ V₂ : Type*} [Fintype V
   have hinr : ∀ w : V₂, (.inr w : V₁ ⊕ V₂) ∉ c.supp := fun w hw ↦
     not_reachable_sum_inl_inr v₁ w (ConnectedComponent.exact hw).symm
   let ψ : G₁.induce c₁.supp ≃g (G₁ ⊕g G₂).induce c.supp :=
-    { toFun := fun x ↦ ⟨.inl x.1, (hinl x.1).mpr x.2⟩
+    { toFun := fun x ↦ ⟨.inl x.val, (hinl x.val).mpr x.property⟩
       invFun := fun y ↦
-        match hy : y.1 with
-        | .inl u => ⟨u, (hinl u).mp (hy ▸ y.2)⟩
-        | .inr w => False.elim (hinr w (hy ▸ y.2))
+        match hy : y.val with
+        | .inl u => ⟨u, (hinl u).mp (hy ▸ y.property)⟩
+        | .inr w => False.elim (hinr w (hy ▸ y.property))
       left_inv := fun ⟨_, _⟩ ↦ rfl
       right_inv := fun ⟨z, hz⟩ ↦ by
         rcases z with u | w
@@ -811,15 +815,15 @@ theorem IsRingGraph.cliqueFree_four {V : Type u} [Fintype V] {G : SimpleGraph V}
   have hmem : ∀ v ∈ t, v ∈ c.supp := fun v hv ↦ by
     by_cases hvv₀ : v = v₀
     · subst hvv₀; rfl
-    · exact ConnectedComponent.sound (ht.1 hv hv₀ hvv₀).reachable
+    · exact ConnectedComponent.sound (ht.isClique hv hv₀ hvv₀).reachable
   let f : {x // x ∈ t} ↪ c.supp :=
-    ⟨fun x ↦ ⟨x.1, hmem x.1 x.2⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
+    ⟨fun x ↦ ⟨x.val, hmem x.val x.property⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
   let t' : Finset c.supp := t.attach.map f
   refine (hG c).cliqueFree_four t' ⟨?_, ?_⟩
   · intro a ha b hb hab
     rcases Finset.mem_map.mp ha with ⟨a₀, -, rfl⟩
     rcases Finset.mem_map.mp hb with ⟨b₀, -, rfl⟩
-    exact ht.1 a₀.2 b₀.2 (fun h ↦ hab (Subtype.ext h))
+    exact ht.isClique a₀.property b₀.property (fun h ↦ hab (Subtype.ext h))
   · simp [t', ht4]
 
 /-! ### 5. Concrete Witnesses: Diamond Graph, $K_4$, and Disconnected Ring Graphs -/

@@ -36,6 +36,11 @@ polynomial rings $R[X]$ along `Polynomial.C`:
   `Polynomial.upperToBotEquivHeightOneSpectrum`, `Polynomial.upperToBotEquivMaximalIdeal`,
   `Polynomial.upperToBotEquivMonicIrreducible`, `Ideal.IsUpperTo.eq_of_le`,
   `Ideal.comap_C_lt_of_lt_of_lt`
+
+## References
+
+* Violeta Leoreanu-Fotea, Ece Yetkin Celikel, Tarik Arabaci, Unsal Tekir, *Quasi sdf-absorbing
+  ideals in commutative rings*, arXiv:2605.05279 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -140,7 +145,7 @@ theorem map_C_sInf (S : Set (Ideal R)) :
 /-- Extension $I \mapsto I R[X]$ commutes with binary sums of ideals. -/
 theorem map_C_sup (I I' : Ideal R) :
     (I ⊔ I').map (C : R →+* R[X]) = I.map (C : R →+* R[X]) ⊔ I'.map (C : R →+* R[X]) :=
-  map_sup (C : R →+* R[X]) I I'
+  map_sup I I' (C : R →+* R[X])
 
 /-- Extension $I \mapsto I R[X]$ commutes with arbitrary indexed suprema of ideals. -/
 theorem map_C_iSup {ι : Sort*} (I : ι → Ideal R) :
@@ -570,7 +575,7 @@ $D$ has bottom element $(0)$. -/
 instance instOrderBotGenericFiber (D : Type*) [CommRing D] [IsDomain D] :
     OrderBot {P : PrimeSpectrum D[X] // P.asIdeal.comap (C : D →+* D[X]) = ⊥} where
   bot := ⟨⊥, Ideal.comap_bot_of_injective (C : D →+* D[X]) C_injective⟩
-  bot_le P := bot_le (a := P.1)
+  bot_le P := bot_le (a := P.val)
 
 /-- The bottom element of the generic fiber coerces to `⊥` in `PrimeSpectrum D[X]`. -/
 @[simp] theorem coe_bot_genericFiber (D : Type*) [CommRing D] [IsDomain D] :
@@ -613,12 +618,13 @@ $\{P \in \mathrm{Spec}(D[X]) \mid P \cap D = (0)\}$ and $\mathrm{Spec}(K[X])$. -
 def genericFiberOrderIso :
     {P : PrimeSpectrum D[X] // P.asIdeal.comap (C : D →+* D[X]) = ⊥} ≃o PrimeSpectrum K[X] where
   toFun P :=
-    ⟨P.1.asIdeal.map (Polynomial.mapRingHom (algebraMap D K)),
-      isPrime_map_of_comap_C_eq_bot D K P.1.isPrime P.2⟩
+    ⟨P.val.asIdeal.map (Polynomial.mapRingHom (algebraMap D K)),
+      isPrime_map_of_comap_C_eq_bot D K P.val.isPrime P.property⟩
   invFun Q :=
     ⟨PrimeSpectrum.comap (Polynomial.mapRingHom (algebraMap D K)) Q,
       comap_C_comap_mapRingHom_eq_bot (IsFractionRing.injective D K) Q.asIdeal Q.isPrime.ne_top⟩
-  left_inv P := Subtype.ext <| PrimeSpectrum.ext <| comap_map_genericFiber D K P.1.isPrime P.2
+  left_inv P :=
+    Subtype.ext <| PrimeSpectrum.ext <| comap_map_genericFiber D K P.val.isPrime P.property
   right_inv Q := by
     let _ : Algebra D[X] K[X] := Polynomial.algebra D K
     have _ : IsLocalization (nonZeroConstantSubmonoid D) K[X] :=
@@ -626,23 +632,23 @@ def genericFiberOrderIso :
     exact PrimeSpectrum.ext (IsLocalization.map_under (nonZeroConstantSubmonoid D) K[X] Q.asIdeal)
   map_rel_iff' {P₁ P₂} :=
     ⟨fun h ↦ by
-      change P₁.1.asIdeal ≤ P₂.1.asIdeal
-      rw [← comap_map_genericFiber D K P₁.1.isPrime P₁.2,
-        ← comap_map_genericFiber D K P₂.1.isPrime P₂.2]
+      change P₁.val.asIdeal ≤ P₂.val.asIdeal
+      rw [← comap_map_genericFiber D K P₁.val.isPrime P₁.property,
+        ← comap_map_genericFiber D K P₂.val.isPrime P₂.property]
       exact Ideal.comap_mono h, fun h ↦ Ideal.map_mono h⟩
 
 /-- Definitional characterization of `Polynomial.genericFiberOrderIso`. -/
 theorem genericFiberOrderIso_def
     (P : {P : PrimeSpectrum D[X] // P.asIdeal.comap (C : D →+* D[X]) = ⊥}) :
     genericFiberOrderIso D K P =
-      ⟨P.1.asIdeal.map (Polynomial.mapRingHom (algebraMap D K)),
-        isPrime_map_of_comap_C_eq_bot D K P.1.isPrime P.2⟩ := by rfl
+      ⟨P.val.asIdeal.map (Polynomial.mapRingHom (algebraMap D K)),
+        isPrime_map_of_comap_C_eq_bot D K P.val.isPrime P.property⟩ := by rfl
 
 /-- Underlying ideal of `Polynomial.genericFiberOrderIso D K P`. -/
 @[simp, grind =] theorem genericFiberOrderIso_apply_asIdeal
     (P : {P : PrimeSpectrum D[X] // P.asIdeal.comap (C : D →+* D[X]) = ⊥}) :
     (genericFiberOrderIso D K P).asIdeal =
-      P.1.asIdeal.map (Polynomial.mapRingHom (algebraMap D K)) := by rfl
+      P.val.asIdeal.map (Polynomial.mapRingHom (algebraMap D K)) := by rfl
 
 /-- Underlying prime point of `(Polynomial.genericFiberOrderIso D K).symm Q`. -/
 @[simp, grind =] theorem coe_genericFiberOrderIso_symm_apply (Q : PrimeSpectrum K[X]) :
@@ -651,7 +657,7 @@ theorem genericFiberOrderIso_def
 
 /-- Contraction description of `(Polynomial.genericFiberOrderIso D K).symm` on ideals. -/
 theorem genericFiberOrderIso_symm_apply_asIdeal (Q : PrimeSpectrum K[X]) :
-    ((genericFiberOrderIso D K).symm Q).1.asIdeal =
+    ((genericFiberOrderIso D K).symm Q).val.asIdeal =
       Q.asIdeal.comap (Polynomial.mapRingHom (algebraMap D K)) := by rfl
 
 /-- `Polynomial.genericFiberOrderIso` maps $(0) \subseteq D[X]$ to $(0) \subseteq K[X]$. -/
@@ -669,7 +675,7 @@ private theorem map_ne_bot_of_isUpperTo_bot {P : Ideal D[X]} (hP : P.IsUpperTo (
   intro hbot
   have heq : genericFiberOrderIso D K ⟨⟨P, hPrime⟩, hcomap⟩ = genericFiberOrderIso D K ⊥ :=
     (genericFiberOrderIso_bot D K).symm ▸ PrimeSpectrum.ext hbot
-  exact hne (congrArg (fun x ↦ x.1.asIdeal) ((genericFiberOrderIso D K).injective heq))
+  exact hne (congrArg (fun x ↦ x.val.asIdeal) ((genericFiberOrderIso D K).injective heq))
 
 private theorem isUpperTo_bot_comap_of_ne_bot {Q : Ideal K[X]} (hQ : Q.IsPrime) (hne : Q ≠ ⊥) :
     (Q.comap (Polynomial.mapRingHom (algebraMap D K))).IsUpperTo (⊥ : Ideal D) := by
@@ -683,13 +689,13 @@ private theorem isUpperTo_bot_comap_of_ne_bot {Q : Ideal K[X]} (hQ : Q.IsPrime) 
 /-- Bijection matching uppers to $(0)$ in $D[X]$ with height-one primes of $K[X]$. -/
 def upperToBotEquivHeightOneSpectrum :
     {P : Ideal D[X] // P.IsUpperTo (⊥ : Ideal D)} ≃ IsDedekindDomain.HeightOneSpectrum K[X] where
-  toFun P := ⟨P.1.map (Polynomial.mapRingHom (algebraMap D K)),
-    isPrime_map_of_comap_C_eq_bot D K P.2.isPrime P.2.comap_C_eq,
-    map_ne_bot_of_isUpperTo_bot D K P.2⟩
+  toFun P := ⟨P.val.map (Polynomial.mapRingHom (algebraMap D K)),
+    isPrime_map_of_comap_C_eq_bot D K P.property.isPrime P.property.comap_C_eq,
+    map_ne_bot_of_isUpperTo_bot D K P.property⟩
   invFun Q := ⟨Q.asIdeal.comap (Polynomial.mapRingHom (algebraMap D K)),
     isUpperTo_bot_comap_of_ne_bot D K Q.isPrime Q.ne_bot⟩
-  left_inv P := Subtype.ext <| congrArg (fun x ↦ x.1.asIdeal) <|
-    (genericFiberOrderIso D K).left_inv ⟨⟨P.1, P.2.isPrime⟩, P.2.comap_C_eq⟩
+  left_inv P := Subtype.ext <| congrArg (fun x ↦ x.val.asIdeal) <|
+    (genericFiberOrderIso D K).left_inv ⟨⟨P.val, P.property.isPrime⟩, P.property.comap_C_eq⟩
   right_inv Q := IsDedekindDomain.HeightOneSpectrum.ext <| congrArg PrimeSpectrum.asIdeal <|
     (genericFiberOrderIso D K).right_inv ⟨Q.asIdeal, Q.isPrime⟩
 
@@ -697,7 +703,7 @@ def upperToBotEquivHeightOneSpectrum :
 @[simp, grind =] theorem upperToBotEquivHeightOneSpectrum_apply_asIdeal
     (P : {P : Ideal D[X] // P.IsUpperTo (⊥ : Ideal D)}) :
     (upperToBotEquivHeightOneSpectrum D K P).asIdeal =
-      P.1.map (Polynomial.mapRingHom (algebraMap D K)) := by rfl
+      P.val.map (Polynomial.mapRingHom (algebraMap D K)) := by rfl
 
 /-- Contraction description of `(Polynomial.upperToBotEquivHeightOneSpectrum D K).symm` on
 ideals. -/
@@ -712,7 +718,8 @@ def upperToBotEquivMaximalIdeal :
   (upperToBotEquivHeightOneSpectrum D K).trans
     { toFun := fun Q ↦ ⟨Q.asIdeal, Q.isPrime.isMaximal Q.ne_bot⟩
       invFun := fun M ↦
-        ⟨M.1, M.2.isPrime, Ring.ne_bot_of_isMaximal_of_not_isField M.2 (Polynomial.not_isField K)⟩
+        ⟨M.val, M.property.isPrime,
+          Ring.ne_bot_of_isMaximal_of_not_isField M.property (Polynomial.not_isField K)⟩
       left_inv := fun _ ↦ by ext1; rfl
       right_inv := fun _ ↦ by ext1; rfl }
 
@@ -720,13 +727,13 @@ def upperToBotEquivMaximalIdeal :
 @[simp, grind =]
 theorem upperToBotEquivMaximalIdeal_apply_coe (P : {P : Ideal D[X] // P.IsUpperTo (⊥ : Ideal D)}) :
     (upperToBotEquivMaximalIdeal D K P : Ideal K[X]) =
-      P.1.map (Polynomial.mapRingHom (algebraMap D K)) := by rfl
+      P.val.map (Polynomial.mapRingHom (algebraMap D K)) := by rfl
 
 /-- Contraction description of `(Polynomial.upperToBotEquivMaximalIdeal D K).symm` on ideals. -/
 @[simp, grind =]
 theorem upperToBotEquivMaximalIdeal_symm_apply_coe (M : {M : Ideal K[X] // M.IsMaximal}) :
     ((upperToBotEquivMaximalIdeal D K).symm M : Ideal D[X]) =
-      M.1.comap (Polynomial.mapRingHom (algebraMap D K)) := by rfl
+      M.val.comap (Polynomial.mapRingHom (algebraMap D K)) := by rfl
 
 /-- Bijection matching uppers to $(0)$ in $D[X]$ with monic irreducible polynomials in $K[X]$. -/
 def upperToBotEquivMonicIrreducible :
@@ -745,7 +752,7 @@ $P K[X]$. -/
 @[simp] theorem span_upperToBotEquivMonicIrreducible_apply
     (P : {P : Ideal D[X] // P.IsUpperTo (⊥ : Ideal D)}) :
     Ideal.span {(upperToBotEquivMonicIrreducible D K P : K[X])} =
-      P.1.map (Polynomial.mapRingHom (algebraMap D K)) := by
+      P.val.map (Polynomial.mapRingHom (algebraMap D K)) := by
   rw [upperToBotEquivMonicIrreducible_def, Equiv.trans_apply,
     IsDedekindDomain.HeightOneSpectrum.span_monicIrreducibleEquiv_symm,
     upperToBotEquivHeightOneSpectrum_apply_asIdeal]
@@ -800,7 +807,7 @@ theorem IsUpperTo.eq_of_le {P₁ P₂ : Ideal R[X]} {p : Ideal R} (h₁ : P₁.I
     Ideal.isUpperTo_bot_iff.mpr ⟨hQ₁_prime, hQ₁_bot, hQ₁_ne_bot⟩
   let K := FractionRing (R ⧸ p)
   have hmax_inst : ((P₁.map π).map (Polynomial.mapRingHom (algebraMap (R ⧸ p) K))).IsMaximal :=
-    (Polynomial.upperToBotEquivMaximalIdeal (R ⧸ p) K ⟨P₁.map π, hU⟩).2
+    (Polynomial.upperToBotEquivMaximalIdeal (R ⧸ p) K ⟨P₁.map π, hU⟩).property
   let S₁ : {Q : PrimeSpectrum (R ⧸ p)[X] // Q.asIdeal.comap C = ⊥} :=
     ⟨⟨P₁.map π, hQ₁_prime⟩, hQ₁_bot⟩
   let S₂ : {Q : PrimeSpectrum (R ⧸ p)[X] // Q.asIdeal.comap C = ⊥} :=
@@ -811,7 +818,7 @@ theorem IsUpperTo.eq_of_le {P₁ P₂ : Ideal R[X]} {p : Ideal R} (h₁ : P₁.I
       (Polynomial.genericFiberOrderIso (R ⧸ p) K S₂).isPrime.ne_top
       (Ideal.map_mono (Ideal.map_mono hle))
   have hS_eq : P₁.map π = P₂.map π :=
-    congrArg (fun x ↦ x.1.asIdeal) ((Polynomial.genericFiberOrderIso (R ⧸ p) K).injective hK_eq)
+    congrArg (fun x ↦ x.val.asIdeal) ((Polynomial.genericFiberOrderIso (R ⧸ p) K).injective hK_eq)
   rw [← hcomap_π₁, hS_eq, hcomap_π₂]
 
 /-- **Kaplansky's three-prime theorem**: for any chain $P_1 \subsetneq P_2 \subsetneq P_3$ of

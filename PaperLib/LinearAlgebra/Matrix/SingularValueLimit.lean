@@ -8,10 +8,14 @@ import PaperLib.Analysis.Matrix.SchurTriangular
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.InnerProductSpace.NormDet
 import Mathlib.Analysis.Normed.Algebra.GelfandFormula
+import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Symmetric
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.ValuationSubring
 
 /-!
 # Archimedean Singular-Value Limits, Compound Norms, and Benoist's Limit Formula
@@ -63,6 +67,11 @@ gap criterion for proximality:
   `Matrix.tendsto_singularValues_pow_root_real`,
   `Matrix.isComplexProximal_of_exp_singularValue_gap`,
   `Matrix.isRealProximal_of_exp_singularValue_gap`.
+
+## References
+
+* Reza Rastegar, *Lyapunov Exponents for Sparsely Coupled Linear Cocycles*, arXiv:2602.08147
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -157,8 +166,8 @@ theorem singularValues_inv (g : GL (Fin n) 𝕜) (i : Fin n) :
       _ = (U : Matrix (Fin n) (Fin n) 𝕜) *
             (diagonal (fun j ↦ (σ j : 𝕜)) * diagonal (fun j ↦ (((σ j)⁻¹ : ℝ) : 𝕜))) *
             (star U : Matrix (Fin n) (Fin n) 𝕜) := by
-          rw [Unitary.mul_star_self_of_mem V.2, Matrix.mul_one]; simp only [Matrix.mul_assoc]
-      _ = 1 := by rw [hdiag, Matrix.mul_one, Unitary.mul_star_self_of_mem U.2]
+          rw [Unitary.mul_star_self_of_mem V.property, Matrix.mul_one]; simp only [Matrix.mul_assoc]
+      _ = 1 := by rw [hdiag, Matrix.mul_one, Unitary.mul_star_self_of_mem U.property]
   have hinv : ((g⁻¹ : GL (Fin n) 𝕜) : Matrix (Fin n) (Fin n) 𝕜) =
       (star V : Matrix (Fin n) (Fin n) 𝕜) * diagonal (fun j ↦ (((σ j)⁻¹ : ℝ) : 𝕜)) *
         (star U : Matrix (Fin n) (Fin n) 𝕜) := by
@@ -209,8 +218,10 @@ theorem singularValues_map_real_complex (A : Matrix (Fin n) (Fin n) ℝ) :
     (toEuclideanLin (A.map Complex.ofReal)).singularValues =
       (toEuclideanLin A).singularValues := by
   obtain ⟨U, V, hA⟩ := exists_unitary_mul_diagonal_mul_unitary A
-  let Uc : unitaryGroup (Fin n) ℂ := ⟨U.1.map Complex.ofReal, map_ofReal_mem_unitaryGroup U.2⟩
-  let Vc : unitaryGroup (Fin n) ℂ := ⟨V.1.map Complex.ofReal, map_ofReal_mem_unitaryGroup V.2⟩
+  let Uc : unitaryGroup (Fin n) ℂ :=
+      ⟨U.val.map Complex.ofReal, map_ofReal_mem_unitaryGroup U.property⟩
+  let Vc : unitaryGroup (Fin n) ℂ :=
+      ⟨V.val.map Complex.ofReal, map_ofReal_mem_unitaryGroup V.property⟩
   have hAc : A.map Complex.ofReal = (Uc : Matrix (Fin n) (Fin n) ℂ) *
       diagonal (fun j : Fin n ↦ (((toEuclideanLin A).singularValues j : ℝ) : ℂ)) * Vc := by
     have hmap := congrArg (RingHom.mapMatrix Complex.ofRealHom) hA
@@ -266,7 +277,7 @@ theorem pluckerCompoundMatrix_mem_unitaryGroup (k : ℕ) {U : Matrix (Fin n) (Fi
     ← compoundMatrix_mul, hU, compoundMatrix_one]
 
 private lemma image_pluckerEmb {n k : ℕ} (I : PluckerIdx n k) :
-    Finset.univ.image I.emb = I.1 := by
+    Finset.univ.image I.emb = I.val := by
   ext x
   simp only [Finset.mem_image, Finset.mem_univ, true_and]
   rw [← Set.mem_range, PluckerIdx.range_emb, Finset.mem_coe]
@@ -287,7 +298,7 @@ private lemma castLE_le_pluckerEmb {n k : ℕ} (hk : k ≤ n) (I : PluckerIdx n 
 
 private lemma prod_plucker_le_top {n k : ℕ} (hk : k ≤ n) {f : Fin n → ℝ}
     (hf_nonneg : ∀ i, 0 ≤ f i) (hf_anti : Antitone f) (I : PluckerIdx n k) :
-    ∏ x ∈ I.1, f x ≤ ∏ j : Fin k, f (Fin.castLE hk j) := by
+    ∏ x ∈ I.val, f x ≤ ∏ j : Fin k, f (Fin.castLE hk j) := by
   rw [← image_pluckerEmb I, Finset.prod_image (fun _ _ _ _ h ↦ I.emb.injective h)]
   gcongr with r _
   · exact fun r _ ↦ hf_nonneg _
@@ -299,7 +310,7 @@ private def topPluckerIdx {n k : ℕ} (hk : k ≤ n) : PluckerIdx n k :=
 
 private lemma prod_topPluckerIdx {α : Type*} [CommMonoid α] {n k : ℕ} (hk : k ≤ n)
     (f : Fin n → α) :
-    ∏ x ∈ (topPluckerIdx hk).1, f x = ∏ j : Fin k, f (Fin.castLE hk j) :=
+    ∏ x ∈ (topPluckerIdx hk).val, f x = ∏ j : Fin k, f (Fin.castLE hk j) :=
   Finset.prod_image (fun _ _ _ _ h ↦ Fin.castLE_injective hk h)
 
 /-- The Euclidean `ℓ²` operator norm of `compoundMatrix k A` equals the product of the top `k`
@@ -311,17 +322,17 @@ theorem l2OpNorm_compoundMatrix {k : ℕ} (hk : k ≤ n) (A : Matrix (Fin n) (Fi
   obtain ⟨U, V, hA⟩ := exists_unitary_mul_diagonal_mul_unitary A
   set σ : Fin n → ℝ := fun i ↦ (toEuclideanLin A).singularValues i
   let Uk : unitaryGroup (PluckerIdx n k) 𝕜 :=
-    ⟨compoundMatrix k U, pluckerCompoundMatrix_mem_unitaryGroup k U.2⟩
+    ⟨compoundMatrix k U, pluckerCompoundMatrix_mem_unitaryGroup k U.property⟩
   let Vk : unitaryGroup (PluckerIdx n k) 𝕜 :=
-    ⟨compoundMatrix k V, pluckerCompoundMatrix_mem_unitaryGroup k V.2⟩
+    ⟨compoundMatrix k V, pluckerCompoundMatrix_mem_unitaryGroup k V.property⟩
   have hcomp : compoundMatrix k A =
       (Uk : Matrix (PluckerIdx n k) (PluckerIdx n k) 𝕜) *
-        diagonal (fun I : PluckerIdx n k ↦ ∏ x ∈ I.1, (σ x : 𝕜)) * Vk := by
+        diagonal (fun I : PluckerIdx n k ↦ ∏ x ∈ I.val, (σ x : 𝕜)) * Vk := by
     rw [hA, compoundMatrix_mul, compoundMatrix_mul, compoundMatrix_diagonal]
   rw [← singularValues_zero_eq_l2OpNorm, hcomp, singularValues_toEuclideanLin_mul_unitary,
     singularValues_toEuclideanLin_unitary_mul, singularValues_zero_eq_l2OpNorm,
     l2_opNorm_toEuclideanCLM, l2_opNorm_diagonal]
-  have hnorm (I : PluckerIdx n k) : ‖∏ x ∈ I.1, (σ x : 𝕜)‖ = ∏ x ∈ I.1, σ x := by
+  have hnorm (I : PluckerIdx n k) : ‖∏ x ∈ I.val, (σ x : 𝕜)‖ = ∏ x ∈ I.val, σ x := by
     rw [norm_prod]
     exact Finset.prod_congr rfl fun x _ ↦
       RCLike.norm_of_nonneg ((toEuclideanLin A).singularValues_nonneg x)
@@ -332,7 +343,7 @@ theorem l2OpNorm_compoundMatrix {k : ℕ} (hk : k ≤ n) (A : Matrix (Fin n) (Fi
     exact prod_plucker_le_top hk (fun x ↦ (toEuclideanLin A).singularValues_nonneg x)
       (fun _ _ hab ↦ (toEuclideanLin A).singularValues_antitone hab) I
   · rw [← prod_topPluckerIdx hk σ, ← hnorm (topPluckerIdx hk)]
-    exact norm_le_pi_norm (fun I : PluckerIdx n k ↦ ∏ x ∈ I.1, (σ x : 𝕜)) (topPluckerIdx hk)
+    exact norm_le_pi_norm (fun I : PluckerIdx n k ↦ ∏ x ∈ I.val, (σ x : 𝕜)) (topPluckerIdx hk)
 
 /-- In exterior degree `0`, `compoundMatrix 0 A` has Euclidean `ℓ²` operator norm `1`. -/
 @[simp]
@@ -652,8 +663,8 @@ theorem maxEigenModulus_eq_eigenModuli_zero {n : ℕ} (hn : 0 < n) (A : Matrix (
 
 private lemma compoundMatrix_entry_eq_zero_of_isUpperTriangular {n k : ℕ}
     {T : Matrix (Fin n) (Fin n) ℂ} (hT : T.IsUpperTriangular) {I J : PluckerIdx n k}
-    (h : (∑ x ∈ J.1, (x : ℕ)) < ∑ x ∈ I.1, (x : ℕ) ∨
-      ((∑ x ∈ J.1, (x : ℕ)) = ∑ x ∈ I.1, (x : ℕ) ∧ I ≠ J)) :
+    (h : (∑ x ∈ J.val, (x : ℕ)) < ∑ x ∈ I.val, (x : ℕ) ∨
+      ((∑ x ∈ J.val, (x : ℕ)) = ∑ x ∈ I.val, (x : ℕ) ∧ I ≠ J)) :
     compoundMatrix k T I J = 0 := by
   change (T.submatrix I.emb J.emb).det = 0
   rw [det_apply]
@@ -663,10 +674,10 @@ private lemma compoundMatrix_entry_eq_zero_of_isUpperTriangular {n k : ℕ}
   have hle : ∀ r : Fin k, (I.emb (σ r) : ℕ) ≤ (J.emb r : ℕ) := fun r ↦ by
     by_contra hlt; push Not at hlt
     exact hprod (Finset.prod_eq_zero (Finset.mem_univ r) (hT (Fin.lt_def.mpr hlt)))
-  have hsumI : ∑ r : Fin k, (I.emb (σ r) : ℕ) = ∑ x ∈ I.1, (x : ℕ) := by
+  have hsumI : ∑ r : Fin k, (I.emb (σ r) : ℕ) = ∑ x ∈ I.val, (x : ℕ) := by
     rw [Equiv.sum_comp σ (fun r ↦ (I.emb r : ℕ)), ← image_pluckerEmb I,
       Finset.sum_image (fun _ _ _ _ heq ↦ I.emb.injective heq)]
-  have hsumJ : ∑ r : Fin k, (J.emb r : ℕ) = ∑ x ∈ J.1, (x : ℕ) := by
+  have hsumJ : ∑ r : Fin k, (J.emb r : ℕ) = ∑ x ∈ J.val, (x : ℕ) := by
     rw [← image_pluckerEmb J, Finset.sum_image (fun _ _ _ _ heq ↦ J.emb.injective heq)]
   have hsum_le : ∑ r : Fin k, (I.emb (σ r) : ℕ) ≤ ∑ r : Fin k, (J.emb r : ℕ) :=
     Finset.sum_le_sum fun r _ ↦ hle r
@@ -681,8 +692,8 @@ private lemma compoundMatrix_entry_eq_zero_of_isUpperTriangular {n k : ℕ}
 
 private lemma compoundMatrix_diag_of_isUpperTriangular {n k : ℕ}
     {T : Matrix (Fin n) (Fin n) ℂ} (hT : T.IsUpperTriangular) (I : PluckerIdx n k) :
-    compoundMatrix k T I I = ∏ x ∈ I.1, T x x := by
-  change (T.submatrix I.emb I.emb).det = ∏ x ∈ I.1, T x x
+    compoundMatrix k T I I = ∏ x ∈ I.val, T x x := by
+  change (T.submatrix I.emb I.emb).det = ∏ x ∈ I.val, T x x
   have hup : (T.submatrix I.emb I.emb).IsUpperTriangular :=
     fun _ _ hij ↦ hT (I.emb.strictMono hij)
   rw [det_of_isUpperTriangular hup, ← image_pluckerEmb I,
@@ -695,27 +706,27 @@ subsets `I`. -/
 theorem charpoly_compoundMatrix_of_isUpperTriangular {n k : ℕ}
     {T : Matrix (Fin n) (Fin n) ℂ} (hT : T.IsUpperTriangular) :
     (compoundMatrix k T).charpoly =
-      ∏ I : PluckerIdx n k, (X - C (∏ x ∈ I.1, T x x)) := by
-  let b : PluckerIdx n k → ℕ := fun I ↦ ∑ x ∈ I.1, (x : ℕ)
+      ∏ I : PluckerIdx n k, (X - C (∏ x ∈ I.val, T x x)) := by
+  let b : PluckerIdx n k → ℕ := fun I ↦ ∑ x ∈ I.val, (x : ℕ)
   have hBT : (compoundMatrix k T).BlockTriangular b := fun I J hIJ ↦
     compoundMatrix_entry_eq_zero_of_isUpperTriangular hT (Or.inl hIJ)
-  rw [hBT.charpoly]
+  rw [hBT.charpoly_eq]
   have hblocks : ∀ a ∈ Finset.univ.image b,
       ((compoundMatrix k T).toSquareBlock b a).charpoly =
         ∏ I ∈ Finset.univ.filter (fun I : PluckerIdx n k ↦ b I = a),
-          (X - C (∏ x ∈ I.1, T x x)) := fun a _ ↦ by
+          (X - C (∏ x ∈ I.val, T x x)) := fun a _ ↦ by
     have hdiag : (compoundMatrix k T).toSquareBlock b a =
-        diagonal (fun u : {I : PluckerIdx n k // b I = a} ↦ ∏ x ∈ u.1.1, T x x) := by
+        diagonal (fun u : {I : PluckerIdx n k // b I = a} ↦ ∏ x ∈ u.val.val, T x x) := by
       ext u v
       by_cases huv : u = v
       · subst huv; simp only [toSquareBlock_def, diagonal_apply_eq]
-        exact compoundMatrix_diag_of_isUpperTriangular hT u.1
+        exact compoundMatrix_diag_of_isUpperTriangular hT u.val
       · simp only [toSquareBlock_def, diagonal_apply_ne _ huv]
         exact compoundMatrix_entry_eq_zero_of_isUpperTriangular hT
-          (Or.inr ⟨v.2.trans u.2.symm, fun h ↦ huv (Subtype.ext h)⟩)
+          (Or.inr ⟨v.property.trans u.property.symm, fun h ↦ huv (Subtype.ext h)⟩)
     rw [hdiag, charpoly_diagonal]
     exact (Finset.prod_subtype (Finset.univ.filter (fun I : PluckerIdx n k ↦ b I = a))
-      (fun I ↦ by simp) (fun I ↦ X - C (∏ x ∈ I.1, T x x))).symm
+      (fun I ↦ by simp) (fun I ↦ X - C (∏ x ∈ I.val, T x x))).symm
   rw [Finset.prod_congr rfl hblocks, ← Finset.prod_fiberwise_of_maps_to
     (fun I _ ↦ Finset.mem_image_of_mem b (Finset.mem_univ I))]
 
@@ -750,7 +761,7 @@ theorem maxEigenModulus_compoundMatrix {n k : ℕ} (hk : k ≤ n) (A : Matrix (F
   have hUk : compoundMatrix k U ∈ unitaryGroup (PluckerIdx n k) ℂ :=
     pluckerCompoundMatrix_mem_unitaryGroup k hU
   have hcp : (compoundMatrix k A).charpoly =
-      ∏ I : PluckerIdx n k, (X - C (∏ x ∈ I.1, T x x)) := by
+      ∏ I : PluckerIdx n k, (X - C (∏ x ∈ I.val, T x x)) := by
     have hcompT : compoundMatrix k T =
         star (compoundMatrix k U) * compoundMatrix k A * compoundMatrix k U := by
       simp only [T, compoundMatrix_mul, star_eq_conjTranspose,
@@ -760,7 +771,7 @@ theorem maxEigenModulus_compoundMatrix {n k : ℕ} (hk : k ≤ n) (A : Matrix (F
         Unitary.mul_star_self_of_mem hUk, Matrix.one_mul]
     rw [← hconj, charpoly_compoundMatrix_of_isUpperTriangular hT]
   have hroots : (compoundMatrix k A).charpoly.roots =
-      Finset.univ.val.map (fun I : PluckerIdx n k ↦ ∏ x ∈ I.1, T x x) := by
+      Finset.univ.val.map (fun I : PluckerIdx n k ↦ ∏ x ∈ I.val, T x x) := by
     rw [hcp]; exact roots_prod_X_sub_C_univ _
   obtain ⟨σ, hσ⟩ := exists_perm_comp_eq_of_map_eq (show
       Finset.univ.val.map (fun i : Fin n ↦ ‖T i i‖) = Finset.univ.val.map (eigenModuli A) by
@@ -772,10 +783,10 @@ theorem maxEigenModulus_compoundMatrix {n k : ℕ} (hk : k ≤ n) (A : Matrix (F
     exact_mod_cast (Finset.sup_le fun z hz ↦ by
       rw [Multiset.mem_toFinset, hroots] at hz
       obtain ⟨I, -, rfl⟩ := Multiset.mem_map.mp hz
-      change ‖∏ x ∈ I.1, T x x‖ ≤ ∏ j : Fin k, eigenModuli A (Fin.castLE hk j)
-      let I' : PluckerIdx n k := ⟨I.1.image σ.symm, by
-        rw [Finset.card_image_of_injective _ σ.symm.injective, I.2]⟩
-      have hprod_eq : ∏ x ∈ I.1, ‖T x x‖ = ∏ y ∈ I'.1, eigenModuli A y := by
+      change ‖∏ x ∈ I.val, T x x‖ ≤ ∏ j : Fin k, eigenModuli A (Fin.castLE hk j)
+      let I' : PluckerIdx n k := ⟨I.val.image σ.symm, by
+        rw [Finset.card_image_of_injective _ σ.symm.injective, I.property]⟩
+      have hprod_eq : ∏ x ∈ I.val, ‖T x x‖ = ∏ y ∈ I'.val, eigenModuli A y := by
         simp only [I']; rw [Finset.prod_image (fun _ _ _ _ h ↦ σ.symm.injective h)]
         exact Finset.prod_congr rfl fun x _ ↦ by rw [← hσ (σ.symm x), σ.apply_symm_apply]
       rw [norm_prod, hprod_eq]
@@ -783,11 +794,11 @@ theorem maxEigenModulus_compoundMatrix {n k : ℕ} (hk : k ≤ n) (A : Matrix (F
       (compoundMatrix k A).charpoly.roots.toFinset.sup (fun z : ℂ ↦ ‖z‖₊) ≤
         ⟨∏ j : Fin k, eigenModuli A (Fin.castLE hk j),
           Finset.prod_nonneg fun j _ ↦ eigenModuli_nonneg A _⟩)
-  · let I₀ : PluckerIdx n k := ⟨(topPluckerIdx hk).1.image σ, by
-      rw [Finset.card_image_of_injective _ σ.injective, (topPluckerIdx hk).2]⟩
-    have hmem : (∏ x ∈ I₀.1, T x x) ∈ (compoundMatrix k A).charpoly.roots.toFinset := by
+  · let I₀ : PluckerIdx n k := ⟨(topPluckerIdx hk).val.image σ, by
+      rw [Finset.card_image_of_injective _ σ.injective, (topPluckerIdx hk).property]⟩
+    have hmem : (∏ x ∈ I₀.val, T x x) ∈ (compoundMatrix k A).charpoly.roots.toFinset := by
       rw [Multiset.mem_toFinset, hroots]; exact Multiset.mem_map_of_mem _ (Finset.mem_univ I₀)
-    have hnorm : ‖∏ x ∈ I₀.1, T x x‖ = ∏ j : Fin k, eigenModuli A (Fin.castLE hk j) := by
+    have hnorm : ‖∏ x ∈ I₀.val, T x x‖ = ∏ j : Fin k, eigenModuli A (Fin.castLE hk j) := by
       rw [norm_prod]; simp only [I₀]
       rw [Finset.prod_image (fun _ _ _ _ h ↦ σ.injective h),
         Finset.prod_congr rfl fun x _ ↦ hσ x, prod_topPluckerIdx hk]

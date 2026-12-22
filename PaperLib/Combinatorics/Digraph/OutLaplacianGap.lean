@@ -54,6 +54,12 @@ Spectral theory of the directed out-Laplacian `A.outLaplacian` and its symmetric
 - `Matrix.directedCycle3_outLaplacianSymGap_eq`, `Matrix.directedCycle3_outLaplacianSymGap_pos`,
   `Matrix.unbalancedArcFin2`, `Matrix.unbalancedArcFin2_apply`,
   `Matrix.unbalancedArcFin2_properties`
+
+## References
+
+* Gehui Xu, Guanpu Chen, Hongsheng Qi, Yiguang Hong, *Efficient algorithm for approximating Nash
+  equilibrium of distributed aggregative games*, arXiv:2108.12142 (2021) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section
@@ -120,34 +126,35 @@ theorem rootMultiplicity_zero_charpoly_outLaplacian [Nonempty V] {A : Matrix V V
     simp [N, sub_mulVec, smul_mulVec, one_mulVec, outLaplacian_mulVec_const]
   have hNmult : N.charpoly.rootMultiplicity α = 1 :=
     hNirr.rootMultiplicity_charpoly_eq_one (fun _ ↦ zero_lt_one) hN1
-  have hrel : N.toLin' - α • 1 = -(A.outLaplacian.toLin') := by
+  have hrel : N.mulVecLin - α • 1 = -(A.outLaplacian.mulVecLin) := by
     ext x i
     simp [N]
   have hgen_eq :
-      Module.End.maxGenEigenspace N.toLin' α =
-        Module.End.maxGenEigenspace A.outLaplacian.toLin' 0 := by
+      Module.End.maxGenEigenspace N.mulVecLin α =
+        Module.End.maxGenEigenspace A.outLaplacian.mulVecLin 0 := by
     ext x
     simp only [Module.End.mem_maxGenEigenspace, hrel, zero_smul, sub_zero]
-    have hpow : ∀ k : ℕ, ((-A.outLaplacian.toLin') ^ k) x =
-        (-1 : ℝ) ^ k • (A.outLaplacian.toLin' ^ k) x := fun k ↦ by
+    have hpow : ∀ k : ℕ, ((-A.outLaplacian.mulVecLin) ^ k) x =
+        (-1 : ℝ) ^ k • (A.outLaplacian.mulVecLin ^ k) x := fun k ↦ by
       induction k with
       | zero => simp
       | succ k ih =>
-        calc ((-A.outLaplacian.toLin') ^ (k + 1)) x
-            = (-A.outLaplacian.toLin') (((-A.outLaplacian.toLin') ^ k) x) := by
+        calc ((-A.outLaplacian.mulVecLin) ^ (k + 1)) x
+            = (-A.outLaplacian.mulVecLin) (((-A.outLaplacian.mulVecLin) ^ k) x) := by
                 rw [pow_succ', mul_apply_eq_comp]
-          _ = (-A.outLaplacian.toLin') ((-1 : ℝ) ^ k • (A.outLaplacian.toLin' ^ k) x) := by
+          _ = (-A.outLaplacian.mulVecLin)
+                ((-1 : ℝ) ^ k • (A.outLaplacian.mulVecLin ^ k) x) := by
                 rw [ih]
-          _ = (-1 : ℝ) ^ (k + 1) • (A.outLaplacian.toLin' ^ (k + 1)) x := by
+          _ = (-1 : ℝ) ^ (k + 1) • (A.outLaplacian.mulVecLin ^ (k + 1)) x := by
                 rw [LinearMap.neg_apply, map_smul, pow_succ', neg_one_mul, neg_smul,
-                  ← mul_apply_eq_comp (A.outLaplacian.toLin') (A.outLaplacian.toLin' ^ k),
+                  ← mul_apply_eq_comp A.outLaplacian.mulVecLin (A.outLaplacian.mulVecLin ^ k),
                   ← pow_succ']
     constructor <;> rintro ⟨k, hk⟩ <;> refine ⟨k, ?_⟩
     · rw [hpow k, smul_eq_zero] at hk
       exact hk.resolve_left (pow_ne_zero k (by norm_num))
     · rw [hpow k, hk, smul_zero]
-  rw [← charpoly_toLin', ← LinearMap.finrank_maxGenEigenspace_eq, ← hgen_eq,
-    LinearMap.finrank_maxGenEigenspace_eq, charpoly_toLin']
+  rw [← charpoly_mulVecLin, ← LinearMap.finrank_maxGenEigenspace_eq, ← hgen_eq,
+    LinearMap.finrank_maxGenEigenspace_eq, charpoly_mulVecLin]
   exact hNmult
 
 /-- For a strongly connected nonnegative weight matrix `A : Matrix V V ℝ` on a nonempty finite
@@ -167,7 +174,7 @@ theorem ker_sq_toLin'_outLaplacian_eq [Nonempty V] {A : Matrix V V ℝ}
     exact ⟨2, by simpa [LinearMap.mem_ker] using hx⟩
   have hfin_max :
       Module.finrank ℝ (Module.End.maxGenEigenspace A.outLaplacian.toLin' 0) = 1 := by
-    rw [LinearMap.finrank_maxGenEigenspace_eq, charpoly_toLin']
+    rw [LinearMap.finrank_maxGenEigenspace_eq, toLin'_apply', charpoly_mulVecLin]
     exact rootMultiplicity_zero_charpoly_outLaplacian hA hconn
   have hfin_ker : Module.finrank ℝ (LinearMap.ker A.outLaplacian.toLin') = 1 :=
     finrank_ker_toLin'_outLaplacian_eq_one hA hconn
@@ -199,7 +206,7 @@ private lemma isStronglyConnected_of_finrank_ker_outLaplacian_eq_one [Nonempty V
     exact (Finset.sum_eq_zero_iff_of_nonneg fun b _ ↦ hA i b).mp hi0 j hj
   let χ : V → ℝ := fun i ↦ if i ∈ sf then 1 else 0
   have hχ_ker : χ ∈ LinearMap.ker A.outLaplacian.toLin' := by
-    rw [LinearMap.mem_ker, toLin'_apply]
+    rw [LinearMap.mem_ker, toLin'_apply', mulVecLin_apply]
     ext i
     rw [outLaplacian_mulVec_apply, Pi.zero_apply]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
@@ -212,7 +219,7 @@ private lemma isStronglyConnected_of_finrank_ker_outLaplacian_eq_one [Nonempty V
     · simp [χ, hi, hj]
   let ones : V → ℝ := fun _ ↦ (1 : ℝ)
   have hones_ker : ones ∈ LinearMap.ker A.outLaplacian.toLin' := by
-    rw [LinearMap.mem_ker, toLin'_apply]; exact outLaplacian_mulVec_const A 1
+    rw [LinearMap.mem_ker, toLin'_apply', mulVecLin_apply]; exact outLaplacian_mulVec_const A 1
   have hspan_le : ℝ ∙ ones ≤ LinearMap.ker A.outLaplacian.toLin' :=
     (Submodule.span_singleton_le_iff_mem _ _).mpr hones_ker
   have hones_ne : ones ≠ 0 := fun h0 ↦
@@ -256,10 +263,10 @@ theorem isStronglyConnected_iff_rootMultiplicity_zero_outLaplacian [Nonempty V]
   rw [isStronglyConnected_iff_finrank_ker_outLaplacian_eq_one hA hbal]
   have hle : Module.finrank ℝ (LinearMap.ker A.outLaplacian.toLin') ≤ 1 := by
     have h := LinearMap.finrank_eigenspace_le A.outLaplacian.toLin' 0
-    rw [Module.End.eigenspace_zero, charpoly_toLin', hmult] at h
+    rw [Module.End.eigenspace_zero, toLin'_apply', charpoly_mulVecLin, hmult] at h
     exact h
   have hones_ker : (fun _ : V ↦ (1 : ℝ)) ∈ LinearMap.ker A.outLaplacian.toLin' := by
-    rw [LinearMap.mem_ker, toLin'_apply]; exact outLaplacian_mulVec_const A 1
+    rw [LinearMap.mem_ker, toLin'_apply', mulVecLin_apply]; exact outLaplacian_mulVec_const A 1
   have hones_ne : (fun _ : V ↦ (1 : ℝ)) ≠ 0 := fun h0 ↦
     one_ne_zero (congrFun h0 (Classical.arbitrary V))
   have hge : 1 ≤ Module.finrank ℝ (LinearMap.ker A.outLaplacian.toLin') := by
@@ -509,11 +516,11 @@ theorem outLaplacianSymGap_mul_sum_sq_le_dotProduct_outLaplacian {A : Matrix V V
         simpa [hij] using orthonormal_iff_ite.mp bW.orthonormal ⟨i.val, hi⟩ ⟨j.val, hj⟩
       · have hne : i ≠ j := fun h ↦ hj (h ▸ hi)
         simp only [Bvec, hi, hj, ↓reduceDIte, hne, ↓reduceIte, inner_smul_right,
-          Submodule.mem_orthogonal_singleton_iff_inner_left.mp (bW ⟨i.val, hi⟩).2, mul_zero]
+          Submodule.mem_orthogonal_singleton_iff_inner_left.mp (bW ⟨i.val, hi⟩).property, mul_zero]
       · have hne : i ≠ j := fun h ↦ hi (h.symm ▸ hj)
         have horth : ⟪ones, (bW ⟨j.val, hj⟩ : EuclideanSpace ℝ V)⟫_ℝ = 0 := by
           rw [real_inner_comm]
-          exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp (bW ⟨j.val, hj⟩).2
+          exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp (bW ⟨j.val, hj⟩).property
         simp only [Bvec, hi, hj, ↓reduceDIte, hne, ↓reduceIte, inner_smul_left, starRingEnd_apply,
           star_trivial, horth, mul_zero]
       · have heq : i = j := Fin.ext (by omega)

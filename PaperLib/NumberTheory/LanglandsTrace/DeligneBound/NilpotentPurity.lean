@@ -292,7 +292,7 @@ section Sl2Purity
 /-- Standard lower-shift nilpotent Jordan block $G_0 \in M_n(K)$ with
 $(G_0)_{i, j} = \delta_{i, j+1}$. -/
 def jordanShiftMatrix (K : Type*) [Semiring K] (n : ℕ) : Matrix (Fin n) (Fin n) K :=
-  fun i j => if i.1 = j.1 + 1 then 1 else 0
+  fun i j => if i.val = j.val + 1 then 1 else 0
 
 /-- $m$-fold tensor sum
 $G_{0, m} = \sum_{r=0}^{m-1} I \otimes \dots \otimes G_0 \otimes \dots \otimes I$. -/
@@ -302,29 +302,29 @@ def tensorJordanOp (K : Type*) [CommRing K] (n m : ℕ) :
 
 /-- Total weight $w(\alpha) = \sum_{r = 0}^{m - 1} \alpha(r) \in \mathbb{N}$ of a multi-index. -/
 def tupleWeight {n m : ℕ} (α : Fin m → Fin n) : ℕ :=
-  ∑ r : Fin m, (α r).1
+  ∑ r : Fin m, (α r).val
 
 @[simp]
 lemma jordanShiftMatrix_apply (K : Type*) [Semiring K] (n : ℕ) (i j : Fin n) :
-    jordanShiftMatrix K n i j = if i.1 = j.1 + 1 then 1 else 0 := rfl
+    jordanShiftMatrix K n i j = if i.val = j.val + 1 then 1 else 0 := rfl
 
 @[simp]
 lemma tupleWeight_le {n m : ℕ} (α : Fin m → Fin n) :
     tupleWeight α ≤ m * (n - 1) := by
-  have h : ∀ r : Fin m, (α r).1 ≤ n - 1 := fun r => Nat.le_sub_one_of_lt (α r).2
+  have h : ∀ r : Fin m, (α r).val ≤ n - 1 := fun r => Nat.le_sub_one_of_lt (α r).isLt
   calc
-    tupleWeight α = ∑ r : Fin m, (α r).1 := rfl
+    tupleWeight α = ∑ r : Fin m, (α r).val := rfl
     _ ≤ ∑ _ : Fin m, (n - 1) := Finset.sum_le_sum fun r _ => h r
     _ = m * (n - 1) := by simp
 
 /-- Raising partner $Y_0$ of `jordanShiftMatrix K n` in the standard $\mathfrak{sl}_2$-triple
 $(X_0, H_0, Y_0)$ on $K^n$: $(Y_0)_{i, j} = j (n - j) \delta_{i + 1, j}$. -/
 private def jordanPartnerMatrix (K : Type*) [CommRing K] (n : ℕ) : Matrix (Fin n) (Fin n) K :=
-  fun i j => if i.1 + 1 = j.1 then ((j.1 * (n - j.1) : ℕ) : K) else 0
+  fun i j => if i.val + 1 = j.val then ((j.val * (n - j.val) : ℕ) : K) else 0
 
 /-- Cartan matrix $H_0 = \mathrm{diag}(2 j - (n - 1))$ on $K^n$. -/
 private def jordanCartanMatrix (K : Type*) [CommRing K] (n : ℕ) : Matrix (Fin n) (Fin n) K :=
-  fun i j => if i = j then (2 * (j.1 : K) - ((n - 1 : ℕ) : K)) else 0
+  fun i j => if i = j then (2 * (j.val : K) - ((n - 1 : ℕ) : K)) else 0
 
 private lemma jordan_sl2_comm_XY (K : Type*) [CommRing K] (n : ℕ) :
     jordanShiftMatrix K n * jordanPartnerMatrix K n -
@@ -332,52 +332,52 @@ private lemma jordan_sl2_comm_XY (K : Type*) [CommRing K] (n : ℕ) :
   ext i j
   simp only [Matrix.sub_apply, Matrix.mul_apply, jordanShiftMatrix, jordanPartnerMatrix,
     jordanCartanMatrix]
-  have h1 : (∑ k : Fin n, (if i.1 = k.1 + 1 then (1 : K) else 0) *
-      (if k.1 + 1 = j.1 then ((j.1 * (n - j.1) : ℕ) : K) else 0)) =
-      if i = j then ((j.1 * (n - j.1) : ℕ) : K) else 0 := by
+  have h1 : (∑ k : Fin n, (if i.val = k.val + 1 then (1 : K) else 0) *
+      (if k.val + 1 = j.val then ((j.val * (n - j.val) : ℕ) : K) else 0)) =
+      if i = j then ((j.val * (n - j.val) : ℕ) : K) else 0 := by
     by_cases hij : i = j
     · subst hij
       rw [ite_eq_left rfl]
-      by_cases hi0 : i.1 = 0
+      by_cases hi0 : i.val = 0
       · rw [hi0, zero_mul, Nat.cast_zero]
         refine Finset.sum_eq_zero fun k _ => by simp
-      · let k0 : Fin n := ⟨i.1 - 1, by omega⟩
+      · let k0 : Fin n := ⟨i.val - 1, by omega⟩
         rw [Finset.sum_eq_single k0]
-        · have hk0 : i.1 = k0.1 + 1 := by simp [k0]; omega
+        · have hk0 : i.val = k0.val + 1 := by simp [k0]; omega
           rw [ite_eq_left hk0, ite_eq_left hk0.symm, one_mul]
         · intro k _ hk
-          have hne : i.1 ≠ k.1 + 1 := by
+          have hne : i.val ≠ k.val + 1 := by
             intro heq; apply hk; ext; simp [k0]; omega
           simp [hne]
         · intro hmem; exact absurd (Finset.mem_univ k0) hmem
     · rw [ite_eq_right hij]
       refine Finset.sum_eq_zero fun k _ => ?_
-      by_cases h : i.1 = k.1 + 1
-      · have hne : k.1 + 1 ≠ j.1 := fun heq => hij (Fin.ext (h.trans heq))
+      by_cases h : i.val = k.val + 1
+      · have hne : k.val + 1 ≠ j.val := fun heq => hij (Fin.ext (h.trans heq))
         simp [h, hne]
       · simp [h]
-  have h2 : (∑ k : Fin n, (if i.1 + 1 = k.1 then ((k.1 * (n - k.1) : ℕ) : K) else 0) *
-      (if k.1 = j.1 + 1 then (1 : K) else 0)) =
-      if i = j then (((j.1 + 1) * (n - (j.1 + 1)) : ℕ) : K) else 0 := by
+  have h2 : (∑ k : Fin n, (if i.val + 1 = k.val then ((k.val * (n - k.val) : ℕ) : K) else 0) *
+      (if k.val = j.val + 1 then (1 : K) else 0)) =
+      if i = j then (((j.val + 1) * (n - (j.val + 1)) : ℕ) : K) else 0 := by
     by_cases hij : i = j
     · subst hij
       rw [ite_eq_left rfl]
-      by_cases hilast : i.1 + 1 = n
+      by_cases hilast : i.val + 1 = n
       · rw [hilast, Nat.sub_self, mul_zero, Nat.cast_zero]
         refine Finset.sum_eq_zero fun k _ => ?_
-        have hne : n ≠ k.1 := by have := k.2; omega
+        have hne : n ≠ k.val := by have := k.isLt; omega
         rw [ite_eq_right hne, zero_mul]
-      · let k0 : Fin n := ⟨i.1 + 1, by have := i.2; omega⟩
+      · let k0 : Fin n := ⟨i.val + 1, by have := i.isLt; omega⟩
         rw [Finset.sum_eq_single k0]
         · simp [k0]
         · intro k _ hk
-          have hne : i.1 + 1 ≠ k.1 := fun heq => hk (Fin.ext (by simp [k0, heq.symm]))
+          have hne : i.val + 1 ≠ k.val := fun heq => hk (Fin.ext (by simp [k0, heq.symm]))
           simp [hne]
         · intro hmem; exact absurd (Finset.mem_univ k0) hmem
     · rw [ite_eq_right hij]
       refine Finset.sum_eq_zero fun k _ => ?_
-      by_cases h : i.1 + 1 = k.1
-      · have hne : k.1 ≠ j.1 + 1 := by
+      by_cases h : i.val + 1 = k.val
+      · have hne : k.val ≠ j.val + 1 := by
           intro heq; apply hij; ext; omega
         simp [h, hne]
       · simp [h]
@@ -385,9 +385,9 @@ private lemma jordan_sl2_comm_XY (K : Type*) [CommRing K] (n : ℕ) :
   by_cases hij : i = j
   · subst hij
     rw [ite_eq_left rfl, ite_eq_left rfl, ite_eq_left rfl]
-    have hin : i.1 + 1 ≤ n := i.2
-    have hsub1 : ((n - i.1 : ℕ) : K) = (n : K) - (i.1 : K) := Nat.cast_sub (by omega)
-    have hsub2 : ((n - (i.1 + 1) : ℕ) : K) = (n : K) - (i.1 : K) - 1 := by
+    have hin : i.val + 1 ≤ n := i.isLt
+    have hsub1 : ((n - i.val : ℕ) : K) = (n : K) - (i.val : K) := Nat.cast_sub (by omega)
+    have hsub2 : ((n - (i.val + 1) : ℕ) : K) = (n : K) - (i.val : K) - 1 := by
       rw [Nat.cast_sub hin, Nat.cast_add, Nat.cast_one]; ring
     have hn1 : ((n - 1 : ℕ) : K) = (n : K) - 1 := by
       rw [Nat.cast_sub (by omega), Nat.cast_one]
@@ -408,9 +408,9 @@ private lemma jordan_sl2_comm_HY (K : Type*) [CommRing K] (n : ℕ) :
     Finset.sum_eq_single j (fun k _ hk => by simp [hk])
       (fun h => absurd (Finset.mem_univ j) h)]
   simp only [↓reduceIte]
-  by_cases h : i.1 + 1 = j.1
+  by_cases h : i.val + 1 = j.val
   · rw [ite_eq_left h]
-    have hcast : (j.1 : K) = (i.1 : K) + 1 := by rw [← h, Nat.cast_add, Nat.cast_one]
+    have hcast : (j.val : K) = (i.val : K) + 1 := by rw [← h, Nat.cast_add, Nat.cast_one]
     rw [hcast]
     ring
   · simp [h]
@@ -617,7 +617,7 @@ theorem ker_tensorJordanOp_support_weight {K : Type*} [Field K] [CharZero K]
     intro w α
     simp only [H, Matrix.mulVec, dotProduct, tensorMatrixSum_apply, jordanCartanMatrix]
     have hdiag : ∀ β : Fin m → Fin n,
-        (∑ r : Fin m, (if α r = β r then 2 * ((β r).1 : K) - ((n - 1 : ℕ) : K) else 0) *
+        (∑ r : Fin m, (if α r = β r then 2 * ((β r).val : K) - ((n - 1 : ℕ) : K) else 0) *
           ∏ s ∈ Finset.univ.erase r, if α s = β s then (1 : K) else 0) =
         if α = β then 2 * (tupleWeight α : K) - ((m * (n - 1) : ℕ) : K) else 0 := by
       intro β
@@ -655,19 +655,19 @@ theorem ker_tensorJordanOp_support_weight {K : Type*} [Field K] [CharZero K]
     by_cases hw0 : w α = 0
     · simp [hw0]
     · have hwa : tupleWeight α = d := hw α hw0
-      suffices h0 : (∑ r : Fin m, (if (β r).1 = (α r).1 + 1 then (1 : K) else 0) *
+      suffices h0 : (∑ r : Fin m, (if (β r).val = (α r).val + 1 then (1 : K) else 0) *
           ∏ s ∈ Finset.univ.erase r, if β s = α s then (1 : K) else 0) = 0 by
         rw [h0, zero_mul]
       refine Finset.sum_eq_zero fun r _ => ?_
-      by_cases hr : (β r).1 = (α r).1 + 1
+      by_cases hr : (β r).val = (α r).val + 1
       · by_cases hrest : ∀ s ∈ Finset.univ.erase r, β s = α s
         · exfalso; apply hne
           have hwt : tupleWeight β = tupleWeight α + 1 := by
             simp only [tupleWeight]
             rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ r),
               ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ r), hr]
-            have hsum : (∑ s ∈ Finset.univ.erase r, (β s).1) =
-                ∑ s ∈ Finset.univ.erase r, (α s).1 :=
+            have hsum : (∑ s ∈ Finset.univ.erase r, (β s).val) =
+                ∑ s ∈ Finset.univ.erase r, (α s).val :=
               Finset.sum_congr rfl fun s hs => by rw [hrest s hs]
             rw [hsum]; omega
           omega
@@ -811,19 +811,19 @@ theorem ker_tensorJordanOp_support_weight {K : Type*} [Field K] [CharZero K]
     · simp [hw0]
     · have hwγ := hw γ hw0
       suffices h0 : (∑ r : Fin m,
-          (if (β r).1 + 1 = (γ r).1 then (((γ r).1 * (n - (γ r).1) : ℕ) : K) else 0) *
+          (if (β r).val + 1 = (γ r).val then (((γ r).val * (n - (γ r).val) : ℕ) : K) else 0) *
           ∏ s ∈ Finset.univ.erase r, if β s = γ s then (1 : K) else 0) = 0 by
         rw [h0, zero_mul]
       refine Finset.sum_eq_zero fun r _ => ?_
-      by_cases hr : (β r).1 + 1 = (γ r).1
+      by_cases hr : (β r).val + 1 = (γ r).val
       · by_cases hrest : ∀ s ∈ Finset.univ.erase r, β s = γ s
         · exfalso; apply hgt
           have hwt : tupleWeight β + 1 = tupleWeight γ := by
             simp only [tupleWeight]
             rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ r),
               ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ r)]
-            have hsum : (∑ s ∈ Finset.univ.erase r, (β s).1) =
-                ∑ s ∈ Finset.univ.erase r, (γ s).1 :=
+            have hsum : (∑ s ∈ Finset.univ.erase r, (β s).val) =
+                ∑ s ∈ Finset.univ.erase r, (γ s).val :=
               Finset.sum_congr rfl fun s hs => by rw [hrest s hs]
             rw [hsum]; omega
           omega
@@ -889,7 +889,7 @@ theorem ker_tensorJordanOp_transpose_support_weight {K : Type*} [Field K] [CharZ
     (hφ : (tensorJordanOp K n m)ᵀ *ᵥ φ = 0) :
     ∀ α : Fin m → Fin n, φ α ≠ 0 → 2 * tupleWeight α ≤ m * (n - 1) := by
   -- Reverse coordinates i ↦ n - 1 - i: conjugates G₀ᵀ to G₀ and sends weight w to m(n-1) - w!
-  let revFin : Fin n → Fin n := fun i => ⟨n - 1 - i.1, by omega⟩
+  let revFin : Fin n → Fin n := fun i => ⟨n - 1 - i.val, by omega⟩
   have hrev_inv : ∀ i : Fin n, revFin (revFin i) = i := by
     intro i; ext; simp only [revFin]; omega
   let revTuple : (Fin m → Fin n) → (Fin m → Fin n) := fun α r => revFin (α r)
@@ -909,9 +909,9 @@ theorem ker_tensorJordanOp_transpose_support_weight {K : Type*} [Field K] [CharZ
     congr 1
     refine Finset.sum_congr rfl fun r _ => ?_
     congr 1
-    · have hiff : (β r).1 = (α r).1 + 1 ↔ (revFin (α r)).1 = (revFin (β r)).1 + 1 := by
-        simp only [revFin]; have h1 := (α r).2; have h2 := (β r).2; omega
-      by_cases h : (β r).1 = (α r).1 + 1
+    · have hiff : (β r).val = (α r).val + 1 ↔ (revFin (α r)).val = (revFin (β r)).val + 1 := by
+        simp only [revFin]; have h1 := (α r).isLt; have h2 := (β r).isLt; omega
+      by_cases h : (β r).val = (α r).val + 1
       · rw [ite_eq_left h, ite_eq_left (hiff.mp h)]
       · rw [ite_eq_right h, ite_eq_right (fun h' => h (hiff.mpr h'))]
     · refine Finset.prod_congr rfl fun s _ => ?_
@@ -929,8 +929,8 @@ theorem ker_tensorJordanOp_transpose_support_weight {K : Type*} [Field K] [CharZ
   have hwt : tupleWeight (revTuple α) + tupleWeight α = m * (n - 1) := by
     simp only [tupleWeight, revTuple, revFin]
     rw [← Finset.sum_add_distrib]
-    have hterm : ∀ r : Fin m, (n - 1 - (α r).1) + (α r).1 = n - 1 := fun r => by
-      have := (α r).2; omega
+    have hterm : ∀ r : Fin m, (n - 1 - (α r).val) + (α r).val = n - 1 := fun r => by
+      have := (α r).isLt; omega
     simp [hterm]
   omega
 
@@ -939,8 +939,8 @@ preserving total weight $\ge w$ and scaling the leading graded piece by $q^w$. -
 theorem eigenvalue_tensorJordan_ker {K : Type*} [Field K] [CharZero K]
     {n k : ℕ} {q μ : K}
     (A : Fin (2 * k) → Matrix (Fin n) (Fin n) K)
-    (hlower : ∀ (r : Fin (2 * k)) (i j : Fin n), i.1 < j.1 → A r i j = 0)
-    (hdiag : ∀ (r : Fin (2 * k)) (j : Fin n), A r j j = q ^ j.1)
+    (hlower : ∀ (r : Fin (2 * k)) (i j : Fin n), i.val < j.val → A r i j = 0)
+    (hdiag : ∀ (r : Fin (2 * k)) (j : Fin n), A r j j = q ^ j.val)
     {v : (Fin (2 * k) → Fin n) → K} (hv_ne : v ≠ 0)
     (hv_ker : tensorJordanOp K n (2 * k) *ᵥ v = 0)
     (hv_eig : tensorMatrixProd A *ᵥ v = μ • v) :
@@ -971,14 +971,14 @@ theorem eigenvalue_tensorJordan_ker {K : Type*} [Field K] [CharZero K]
       · simp [hβ0]
       · have hwt_le : tupleWeight α0 ≤ tupleWeight β :=
           hα0_min β (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hβ0⟩)
-        have hex : ∃ r : Fin (2 * k), (α0 r).1 < (β r).1 := by
+        have hex : ∃ r : Fin (2 * k), (α0 r).val < (β r).val := by
           by_contra hall
           push Not at hall
-          have hall_eq : ∀ r : Fin (2 * k), (β r).1 = (α0 r).1 := by
+          have hall_eq : ∀ r : Fin (2 * k), (β r).val = (α0 r).val := by
             by_contra hne_all
             push Not at hne_all
             obtain ⟨r0, hr0⟩ := hne_all
-            have hlt_r0 : (β r0).1 < (α0 r0).1 := lt_of_le_of_ne (hall r0) hr0
+            have hlt_r0 : (β r0).val < (α0 r0).val := lt_of_le_of_ne (hall r0) hr0
             have hsum_lt : tupleWeight β < tupleWeight α0 :=
               Finset.sum_lt_sum (fun r _ => hall r) ⟨r0, Finset.mem_univ r0, hlt_r0⟩
             omega
@@ -994,8 +994,8 @@ kernel eigenvalues satisfying `ν * q^{k(n-1)} = q^{s'}` for some `s' : ℕ`. -/
 theorem eigenvalue_tensorJordan_dual_ker {K : Type*} [Field K] [CharZero K]
     {n k : ℕ} {q ν : K} (hq : q ≠ 0)
     (B : Fin (2 * k) → Matrix (Fin n) (Fin n) K)
-    (hlower : ∀ (r : Fin (2 * k)) (i j : Fin n), i.1 < j.1 → B r i j = 0)
-    (hdiag : ∀ (r : Fin (2 * k)) (j : Fin n), B r j j = (q ^ j.1)⁻¹)
+    (hlower : ∀ (r : Fin (2 * k)) (i j : Fin n), i.val < j.val → B r i j = 0)
+    (hdiag : ∀ (r : Fin (2 * k)) (j : Fin n), B r j j = (q ^ j.val)⁻¹)
     {φ : (Fin (2 * k) → Fin n) → K} (hφ_ne : φ ≠ 0)
     (hφ_ker : (tensorJordanOp K n (2 * k))ᵀ *ᵥ φ = 0)
     (hφ_eig : (tensorMatrixProd B)ᵀ *ᵥ φ = ν • φ) :
@@ -1026,14 +1026,14 @@ theorem eigenvalue_tensorJordan_dual_ker {K : Type*} [Field K] [CharZero K]
       · simp [hβ0]
       · have hwt_ge : tupleWeight β ≤ tupleWeight α0 :=
           hα0_max β (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hβ0⟩)
-        have hex : ∃ r : Fin (2 * k), (β r).1 < (α0 r).1 := by
+        have hex : ∃ r : Fin (2 * k), (β r).val < (α0 r).val := by
           by_contra hall
           push Not at hall
-          have hall_eq : ∀ r : Fin (2 * k), (α0 r).1 = (β r).1 := by
+          have hall_eq : ∀ r : Fin (2 * k), (α0 r).val = (β r).val := by
             by_contra hne_all
             push Not at hne_all
             obtain ⟨r0, hr0⟩ := hne_all
-            have hlt_r0 : (α0 r0).1 < (β r0).1 := lt_of_le_of_ne (hall r0) hr0
+            have hlt_r0 : (α0 r0).val < (β r0).val := lt_of_le_of_ne (hall r0) hr0
             have hsum_lt : tupleWeight α0 < tupleWeight β :=
               Finset.sum_lt_sum (fun r _ => hall r) ⟨r0, Finset.mem_univ r0, hlt_r0⟩
             omega
@@ -1052,14 +1052,14 @@ theorem eigenvalue_tensorJordan_dual_ker {K : Type*} [Field K] [CharZero K]
 diagonal `d⁻¹`. -/
 lemma inv_lowerTriangular_diag {K : Type*} [Field K] {n : ℕ}
     (A B : Matrix (Fin n) (Fin n) K) (d : Fin n → K) (hd : ∀ j, d j ≠ 0)
-    (hlower : ∀ i j : Fin n, i.1 < j.1 → A i j = 0)
+    (hlower : ∀ i j : Fin n, i.val < j.val → A i j = 0)
     (hdiag : ∀ j : Fin n, A j j = d j)
     (hBA : B * A = 1) :
-    (∀ i j : Fin n, i.1 < j.1 → B i j = 0) ∧ (∀ j : Fin n, B j j = (d j)⁻¹) := by
-  have hBlower : ∀ i j : Fin n, i.1 < j.1 → B i j = 0 := by
+    (∀ i j : Fin n, i.val < j.val → B i j = 0) ∧ (∀ j : Fin n, B j j = (d j)⁻¹) := by
+  have hBlower : ∀ i j : Fin n, i.val < j.val → B i j = 0 := by
     intro i j hij
     -- Strong induction downwards on j (i.e. on n - 1 - j.1)
-    induction hdiff : n - 1 - j.1 using Nat.strong_induction_on generalizing j with
+    induction hdiff : n - 1 - j.val using Nat.strong_induction_on generalizing j with
     | ind t ih =>
       have h0 : (B * A) i j = 0 := by
         rw [hBA, Matrix.one_apply, ite_eq_right (fun heq => by omega)]
@@ -1068,12 +1068,12 @@ lemma inv_lowerTriangular_diag {K : Type*} [Field K] {n : ℕ}
         rw [Finset.sum_eq_single j]
         · rw [hdiag]
         · intro k _ hkj
-          by_cases hlt : k.1 < j.1
+          by_cases hlt : k.val < j.val
           · rw [hlower k j hlt, mul_zero]
-          · have hgt : j.1 < k.1 := by omega
-            have hik : i.1 < k.1 := by omega
-            have hlt_t : n - 1 - k.1 < t := by have := k.2; omega
-            rw [ih (n - 1 - k.1) hlt_t k hik rfl, zero_mul]
+          · have hgt : j.val < k.val := by omega
+            have hik : i.val < k.val := by omega
+            have hlt_t : n - 1 - k.val < t := by have := k.isLt; omega
+            rw [ih (n - 1 - k.val) hlt_t k hik rfl, zero_mul]
         · intro hmem; exact absurd (Finset.mem_univ j) hmem
       rw [hsing] at h0
       exact (mul_eq_zero.mp h0).resolve_right (hd j)
@@ -1084,9 +1084,9 @@ lemma inv_lowerTriangular_diag {K : Type*} [Field K] {n : ℕ}
     rw [Finset.sum_eq_single j]
     · rw [hdiag]
     · intro k _ hkj
-      by_cases hlt : k.1 < j.1
+      by_cases hlt : k.val < j.val
       · rw [hlower k j hlt, mul_zero]
-      · have hgt : j.1 < k.1 := by omega
+      · have hgt : j.val < k.val := by omega
         rw [hBlower j k hgt, zero_mul]
     · intro hmem; exact absurd (Finset.mem_univ j) hmem
   rw [hsing] at h1

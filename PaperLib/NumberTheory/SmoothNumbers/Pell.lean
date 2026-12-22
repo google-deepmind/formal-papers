@@ -5,7 +5,11 @@ public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import Mathlib.NumberTheory.SmoothNumbers
 
 import PaperLib.NumberTheory.SmoothNumbers.Basic
-import TauCeti.NumberTheory.SmoothNumbers
+import TauCeti.NumberTheory.SmoothNumbers.Basic
+import TauCeti.NumberTheory.SmoothNumbers.Count
+import TauCeti.NumberTheory.SmoothNumbers.FactoredNumbers
+import TauCeti.NumberTheory.SmoothNumbers.MaxPrimeFac
+import TauCeti.NumberTheory.SmoothNumbers.Rankin
 
 /-!
 # `B`-Smooth Rationals, Squarefree Cores, and Smooth Pell Reductions
@@ -280,14 +284,14 @@ theorem eq_squarefreeCore_and_squareRootPart_of_mul_sq_eq {n d c : ℕ}
   have hsrp_pos := squareRootPart_pos (Nat.pos_of_ne_zero hn)
   have hfac_n : ∀ p, n.factorization p = d.factorization p + 2 * c.factorization p := by
     intro p
-    rw [← h, Nat.factorization_mul hd0 (pow_ne_zero 2 hc0), Finsupp.add_apply,
-      Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul]
+    rw [← h, Nat.factorization_mul hd0 (pow_ne_zero 2 hc0), add_apply,
+      Nat.factorization_pow, smul_apply, smul_eq_mul]
   have hfac_core : ∀ p, n.factorization p =
       (squarefreeCore n).factorization p + 2 * (squareRootPart n).factorization p := by
     intro p
     conv_lhs => rw [← squarefreeCore_mul_sq_squareRootPart n]
-    rw [Nat.factorization_mul hsfc_pos.ne' (pow_ne_zero 2 hsrp_pos.ne'), Finsupp.add_apply,
-      Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul]
+    rw [Nat.factorization_mul hsfc_pos.ne' (pow_ne_zero 2 hsrp_pos.ne'), add_apply,
+      Nat.factorization_pow, smul_apply, smul_eq_mul]
   refine ⟨Nat.eq_of_factorization_eq hd0 hsfc_pos.ne' fun p ↦ ?_,
     Nat.eq_of_factorization_eq hc0 hsrp_pos.ne' fun p ↦ ?_⟩
   · have h1 := hfac_n p
@@ -427,20 +431,21 @@ theorem mem_squarefreeSmoothFinset_iff {B D : ℕ} :
 and `(Nat.primesLE B).powerset`, sending `D` to `D.primeFactors` and `S` to `∏ p ∈ S, p`. -/
 def squarefreeSmoothEquivPowerset (B : ℕ) :
     {D : ℕ // Squarefree D ∧ D ∈ Nat.smoothNumbers (B + 1)} ≃ (Nat.primesLE B).powerset where
-  toFun D := ⟨D.1.primeFactors, by
-    exact Finset.mem_powerset.mpr (mem_smoothNumbers_succ_iff_primeFactors_subset.mp D.2.2).2⟩
-  invFun S := ⟨∏ p ∈ S.1, p, by
-    have hS : S.1 ⊆ Nat.primesLE B := Finset.mem_powerset.mp S.2
-    have hprime : ∀ p ∈ S.1, p.Prime := fun p hp ↦ Nat.prime_of_mem_primesLE (hS hp)
-    have hsq : Squarefree (∏ p ∈ S.1, p) := squarefree_prod_of_prime hprime
+  toFun D := ⟨D.val.primeFactors, by
+    exact Finset.mem_powerset.mpr
+      (mem_smoothNumbers_succ_iff_primeFactors_subset.mp D.property.2).2⟩
+  invFun S := ⟨∏ p ∈ S.val, p, by
+    have hS : S.val ⊆ Nat.primesLE B := Finset.mem_powerset.mp S.property
+    have hprime : ∀ p ∈ S.val, p.Prime := fun p hp ↦ Nat.prime_of_mem_primesLE (hS hp)
+    have hsq : Squarefree (∏ p ∈ S.val, p) := squarefree_prod_of_prime hprime
     refine ⟨hsq, mem_smoothNumbers_succ_iff_primeFactors_subset.mpr ?_⟩
     rw [Nat.primeFactors_prod hprime]
     exact ⟨hsq.ne_zero, hS⟩⟩
-  left_inv D := by exact Subtype.ext (Nat.prod_primeFactors_of_squarefree D.2.1)
+  left_inv D := by exact Subtype.ext (Nat.prod_primeFactors_of_squarefree D.property.1)
   right_inv S := by
     ext p
-    have hS : S.1 ⊆ Nat.primesLE B := Finset.mem_powerset.mp S.2
-    have hprime : ∀ q ∈ S.1, q.Prime := fun q hq ↦ Nat.prime_of_mem_primesLE (hS hq)
+    have hS : S.val ⊆ Nat.primesLE B := Finset.mem_powerset.mp S.property
+    have hprime : ∀ q ∈ S.val, q.Prime := fun q hq ↦ Nat.prime_of_mem_primesLE (hS hq)
     simp [Nat.primeFactors_prod hprime]
 
 /-- Forward evaluation of `Nat.squarefreeSmoothEquivPowerset B`: it sends a squarefree `B`-smooth
@@ -449,7 +454,7 @@ positive integer `D` to its finite set of prime factors `D.1.primeFactors`. -/
 theorem squarefreeSmoothEquivPowerset_apply (B : ℕ)
     (D : {D : ℕ // Squarefree D ∧ D ∈ Nat.smoothNumbers (B + 1)}) :
     ((squarefreeSmoothEquivPowerset B D : (Nat.primesLE B).powerset) : Finset ℕ) =
-      D.1.primeFactors :=
+      D.val.primeFactors :=
   rfl
 
 /-- Inverse evaluation of `Nat.squarefreeSmoothEquivPowerset B`: it sends a subset `S` of
@@ -457,7 +462,7 @@ theorem squarefreeSmoothEquivPowerset_apply (B : ℕ)
 @[simp, grind =]
 theorem squarefreeSmoothEquivPowerset_symm_apply (B : ℕ)
     (S : (Nat.primesLE B).powerset) :
-    ((squarefreeSmoothEquivPowerset B).symm S : ℕ) = ∏ p ∈ S.1, p :=
+    ((squarefreeSmoothEquivPowerset B).symm S : ℕ) = ∏ p ∈ S.val, p :=
   rfl
 
 /-- The number of squarefree `B`-smooth positive integers equals `2 ^ Nat.primeCounting B`. -/

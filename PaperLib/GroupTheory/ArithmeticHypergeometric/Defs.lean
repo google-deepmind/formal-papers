@@ -402,21 +402,21 @@ theorem submatrix_companionInv_rev {d : ℕ} {p : R[X]} {u : Rˣ} (hp : p.coeff 
       companion (d + 1) (C (↑u⁻¹ : R) * p.reflect (d + 1)) := by
   ext i j
   rw [submatrix_apply, companionInv_apply, companion_apply]
-  by_cases hj : j.1 + 1 < d + 1
-  · have hjrev : j.rev.1 ≠ 0 := by rw [Fin.val_rev]; omega
+  by_cases hj : j.val + 1 < d + 1
+  · have hjrev : j.rev.val ≠ 0 := by rw [Fin.val_rev]; omega
     rw [ite_eq_right hjrev, ite_eq_left hj]
-    have hcond : (i.rev.1 + 1 = j.rev.1) = (i.1 = j.1 + 1) :=
+    have hcond : (i.rev.val + 1 = j.rev.val) = (i.val = j.val + 1) :=
       propext (by rw [Fin.val_rev, Fin.val_rev]; omega)
     exact ite_congr hcond (fun _ ↦ rfl) (fun _ ↦ rfl)
-  · have hjrev : j.rev.1 = 0 := by rw [Fin.val_rev]; omega
+  · have hjrev : j.rev.val = 0 := by rw [Fin.val_rev]; omega
     rw [ite_eq_left hjrev, ite_eq_right hj, coeff_C_mul, coeff_reflect]
-    have hirev : i.rev.1 < d ↔ 0 < i.1 := by rw [Fin.val_rev]; omega
-    by_cases hi : i.rev.1 < d
-    · rw [ite_eq_left hi, revAt_le (Nat.le_of_lt i.2)]
-      have hsub : d + 1 - i.1 = i.rev.1 + 1 := by rw [Fin.val_rev]; omega
+    have hirev : i.rev.val < d ↔ 0 < i.val := by rw [Fin.val_rev]; omega
+    by_cases hi : i.rev.val < d
+    · rw [ite_eq_left hi, revAt_le (Nat.le_of_lt i.isLt)]
+      have hsub : d + 1 - i.val = i.rev.val + 1 := by rw [Fin.val_rev]; omega
       rw [hsub]
       ring
-    · have hi0 : i.1 = 0 := by
+    · have hi0 : i.val = 0 := by
         have := hirev.not.mp hi
         omega
       rw [ite_eq_right hi, hi0, revAt_le (Nat.zero_le _), Nat.sub_zero, hp, mul_one]

@@ -39,6 +39,11 @@ composite constraint Wald tests:
   `ProbabilityTheory.tendstoInDistribution_wilksLRStat_chiSquared`.
 * `ProbabilityTheory.tendstoInDistribution_compositeWaldStat_noncentralChiSquared`,
   `ProbabilityTheory.tendstoInDistribution_compositeWaldStat_chiSquared`.
+
+## References
+
+* Richard Clare, *A universal robust bound for the intrinsic Bayes factor*, arXiv:2402.06112
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section

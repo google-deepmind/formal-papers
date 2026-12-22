@@ -5,6 +5,7 @@ import PaperLib.Probability.FunctionalLimit.ContinuousMapping
 import PaperLib.Probability.FunctionalLimit.MaximalInequality
 import PaperLib.Probability.SkorokhodSpace.Cylindrical
 import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
+import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.InfinitePi
 
@@ -371,7 +372,7 @@ theorem measureReal_skorokhodModulus3_flatRightInterpD01_le
       have hij : i ≤ j := Nat.floor_mono (mul_le_mul_of_nonneg_left h1 (Nat.cast_nonneg m))
       have hjk : j ≤ k := Nat.floor_mono (mul_le_mul_of_nonneg_left h2 (Nat.cast_nonneg m))
       have hki : k ≤ i + 1 := Nat.lt_succ_iff.mp
-        ((Nat.floor_lt (mul_nonneg (Nat.cast_nonneg m) t₂.2.1)).mpr (by
+        ((Nat.floor_lt (mul_nonneg (Nat.cast_nonneg m) t₂.property.1)).mpr (by
           have hi := Nat.lt_floor_add_one ((m : ℝ) * (t₁ : ℝ))
           have := mul_le_mul_of_nonneg_left h12 (Nat.cast_nonneg m); push_cast; nlinarith))
       change min |S ω j - S ω i| |S ω k - S ω j| ≤ 0
@@ -403,10 +404,10 @@ theorem measureReal_skorokhodModulus3_flatRightInterpD01_le
           have hij : i ≤ j := Nat.floor_mono (mul_le_mul_of_nonneg_left h1 (Nat.cast_nonneg m))
           have hjk : j ≤ k := Nat.floor_mono (mul_le_mul_of_nonneg_left h2 (Nat.cast_nonneg m))
           have hkm : k ≤ m := Nat.floor_le_of_le
-            (by simpa using mul_le_mul_of_nonneg_left t₂.2.2 (Nat.cast_nonneg m))
+            (by simpa using mul_le_mul_of_nonneg_left t₂.property.2 (Nat.cast_nonneg m))
           have hki : k - i ≤ 2 * h := by
             have hk_lt_nat : k < i + (h + 2) := by
-              have := Nat.floor_le (mul_nonneg (Nat.cast_nonneg m) t₂.2.1)
+              have := Nat.floor_le (mul_nonneg (Nat.cast_nonneg m) t₂.property.1)
               have := Nat.lt_floor_add_one ((m : ℝ) * (t₁ : ℝ))
               have := Nat.lt_floor_add_one ((m : ℝ) * η)
               have := mul_le_mul_of_nonneg_left h12 (Nat.cast_nonneg m)
@@ -513,15 +514,15 @@ theorem isTightMeasureSet_flatRightInterpD01_of_tail_bound
       exact fun _ _ ↦ ⟨∅, isCompact_empty, by simp⟩
     | succ N ih =>
       have hsing : IsTightMeasureSet {μ N} := by
-        let V : Ω N → Fin (m N + 1) → ℝ := fun ω i ↦ ∑ j ∈ Finset.range i.1, X N j ω
+        let V : Ω N → Fin (m N + 1) → ℝ := fun ω i ↦ ∑ j ∈ Finset.range i.val, X N j ω
         have hV : AEMeasurable V (P N) := AEMeasurable.of_eval fun i ↦
           Finset.aemeasurable_fun_sum _ fun j hj ↦
-            hX N j ((Finset.mem_range.mp hj).trans_le (Nat.le_of_lt_succ i.2))
+            hX N j ((Finset.mem_range.mp hj).trans_le (Nat.le_of_lt_succ i.isLt))
         have hcomp : W N = (fun v : Fin (m N + 1) → ℝ ↦
             flatRightInterpD01 (fun k ↦ if hk : k < m N + 1 then v ⟨k, hk⟩ else 0) (m N)) ∘ V := by
           ext ω t
           have hlt : ⌊(m N : ℝ) * (t : ℝ)⌋₊ < m N + 1 := Nat.lt_succ_of_le (Nat.floor_le_of_le
-            (by simpa using mul_le_mul_of_nonneg_left t.2.2 (Nat.cast_nonneg (m N))))
+            (by simpa using mul_le_mul_of_nonneg_left t.property.2 (Nat.cast_nonneg (m N))))
           simp only [Function.comp_apply, W, V, flatRightInterpD01_apply, hlt, ↓reduceDIte]
         dsimp only [μ]
         rw [hcomp, ← AEMeasurable.map_map_of_aemeasurable
@@ -602,7 +603,7 @@ theorem isTightMeasureSet_flatRightInterpD01_of_tail_bound
           (fun s hs ↦ by
             by_contra! hgt; apply h2
             refine ⟨⌊(m n : ℝ) * (s : ℝ)⌋₊, Nat.zero_le _, le_min (Nat.floor_le_of_le
-              (by simpa using mul_le_mul_of_nonneg_left s.2.2 hm_n.le))
+              (by simpa using mul_le_mul_of_nonneg_left s.property.2 hm_n.le))
               (Nat.floor_mono (mul_le_mul_of_nonneg_left hs.le hm_n.le)), ?_⟩
             have h0 : W n ω 0 = 0 := by simp [W, flatRightInterpD01_apply]
             rw [h0, sub_zero] at hgt
@@ -611,7 +612,7 @@ theorem isTightMeasureSet_flatRightInterpD01_of_tail_bound
           (fun s hs1 hs2 ↦ by
             by_contra! hgt; apply h3; let k := ⌊(m n : ℝ) * (s : ℝ)⌋₊
             have ha₀_le_k : a₀ ≤ k := Nat.floor_mono (mul_le_mul_of_nonneg_left hs1 hm_n.le)
-            have hk_lt : k < m n := (Nat.floor_lt (mul_nonneg hm_n.le s.2.1)).mpr
+            have hk_lt : k < m n := (Nat.floor_lt (mul_nonneg hm_n.le s.property.1)).mpr
               (by simpa using mul_lt_mul_of_pos_left (show (s : ℝ) < 1 from hs2) hm_n)
             refine ⟨k, ha₀_le_k, Nat.le_sub_one_of_lt hk_lt, ?_⟩
             simp only [W, flatRightInterpD01_apply] at hgt
@@ -677,14 +678,14 @@ private lemma exists_mem_Ico_of_partition {k : ℕ} {s : Fin (k + 2) → ℝ}
   have hm_le : s m ≤ x := (Finset.mem_filter.mp (Finset.max'_mem S hne)).2
   have hm_lt : m < Fin.last (k + 1) := by
     by_contra! hge; rw [le_antisymm (Fin.le_last m) hge, hs1] at hm_le; linarith
-  let j : Fin (k + 1) := ⟨m.1, hm_lt⟩; have hcs : j.castSucc = m := Fin.ext rfl
+  let j : Fin (k + 1) := ⟨m.val, hm_lt⟩; have hcs : j.castSucc = m := Fin.ext rfl
   refine ⟨j, hcs.symm ▸ hm_le, ?_⟩; by_contra! hle
   exact not_lt_of_ge (Finset.le_max' S j.succ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hle⟩))
     (show m < j.succ from hcs ▸ j.castSucc_lt_succ)
 
 private noncomputable def leftApprox (t : I) (k : ℕ) : I :=
   ⟨max 0 ((t : ℝ) - 1 / ((k : ℝ) + 1)), le_max_left _ _,
-    max_le zero_le_one (by linarith [t.2.2, show (0 : ℝ) < 1 / ((k : ℝ) + 1) by positivity])⟩
+    max_le zero_le_one (by linarith [t.property.2, show (0 : ℝ) < 1 / ((k : ℝ) + 1) by positivity])⟩
 
 private noncomputable def jumpSize (f : SkorokhodD01) (t : I) : ℝ :=
   limUnder atTop fun k : ℕ ↦ |f t - f (leftApprox t k)|
@@ -695,7 +696,7 @@ private lemma tendsto_leftApprox {t : I} (ht : 0 < t) : Tendsto (leftApprox t) a
   refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ (tendsto_subtype_rng.mpr ?_) ?_
   · have hmax := (tendsto_const_nhds (x := (0 : ℝ))).max
       ((tendsto_const_nhds (x := (t : ℝ))).sub hinv)
-    simpa [leftApprox, max_eq_right t.2.1] using hmax
+    simpa [leftApprox, max_eq_right t.property.1] using hmax
   · filter_upwards [hinv.eventually (Iio_mem_nhds (show (0 : ℝ) < (t : ℝ) from ht))] with k _
     change max 0 ((t : ℝ) - 1 / ((k : ℝ) + 1)) < (t : ℝ)
     exact max_lt ht (by linarith [show (0 : ℝ) < 1 / ((k : ℝ) + 1) by positivity])
@@ -710,7 +711,7 @@ private lemma tendsto_jumpSize (f : SkorokhodD01) {t : I} (ht : 0 < t) :
   exact ⟨L, hL, habs, habs.limUnder_eq⟩
 
 private lemma measurable_jumpSize (t : I) : Measurable (fun f : SkorokhodD01 ↦ jumpSize f t) := by
-  rcases eq_or_lt_of_le (show (0 : I) ≤ t from t.2.1) with rfl | ht
+  rcases eq_or_lt_of_le (show (0 : I) ≤ t from t.property.1) with rfl | ht
   · rw [show (fun f : SkorokhodD01 ↦ jumpSize f 0) = fun _ ↦ 0 by
       ext f; rw [jumpSize, show (fun k : ℕ ↦ |f 0 - f (leftApprox 0 k)|) = fun _ ↦ 0 by
         ext k; have hlk : leftApprox 0 k = 0 := Subtype.ext (max_eq_left (by
@@ -734,8 +735,8 @@ private lemma continuousAt_iff_jumpSize_eq_zero (f : SkorokhodD01) {t : I} (ht :
       exact tendsto_nhds_unique (hc.tendsto.mono_left nhdsWithin_le_nhds) hL,
     fun hEq ↦ Metric.continuousAt_iff.mpr fun ε hε ↦ ?_⟩
   rw [← hEq] at hL; rcases Metric.tendsto_nhdsWithin_nhds.mp hL ε hε with ⟨δ₁, hδ₁, h1⟩
-  rcases eq_or_lt_of_le (show t ≤ 1 from t.2.2) with rfl | ht1
-  · exact ⟨δ₁, hδ₁, fun s hs ↦ (eq_or_lt_of_le (show s ≤ 1 from s.2.2)).elim
+  rcases eq_or_lt_of_le (show t ≤ 1 from t.property.2) with rfl | ht1
+  · exact ⟨δ₁, hδ₁, fun s hs ↦ (eq_or_lt_of_le (show s ≤ 1 from s.property.2)).elim
       (fun h ↦ by subst h; simpa using hε) (fun hlt ↦ h1 hlt hs)⟩
   · rcases Metric.tendsto_nhdsWithin_nhds.mp (f.isCadlag.tendsto_nhdsGT ht1) ε hε with
       ⟨δ₂, hδ₂, h2⟩
@@ -749,10 +750,10 @@ private lemma finite_jumpSize_ge (f : SkorokhodD01) {ε : ℝ} (hε : 0 < ε) :
     {t : I | 0 < t ∧ ε ≤ jumpSize f t}.Finite := by
   rcases SkorokhodD01.exists_osc_partition f (half_pos hε) with ⟨k, s, hs0, hs1, _, hosc⟩
   refine (Set.finite_range s).subset fun t ⟨ht0, htε⟩ ↦ ?_; by_contra hnot
-  have ht1 : (t : ℝ) < 1 := lt_of_le_of_ne t.2.2 fun h ↦
+  have ht1 : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 fun h ↦
     hnot ⟨Fin.last (k + 1), Subtype.ext (by simp [hs1, h])⟩
   rcases exists_mem_Ico_of_partition (s := fun i ↦ (s i : ℝ)) (congrArg Subtype.val hs0)
-    (congrArg Subtype.val hs1) t.2.1 ht1 with ⟨j, hj1, hj2⟩
+    (congrArg Subtype.val hs1) t.property.1 ht1 with ⟨j, hj1, hj2⟩
   have hj1_lt : s j.castSucc < t := lt_of_le_of_ne hj1 fun h ↦ hnot ⟨j.castSucc, h⟩
   rcases tendsto_jumpSize f ht0 with ⟨L, _, habs, heq⟩
   have hle : |f t - L| ≤ ε / 2 := le_of_tendsto habs <| by
@@ -769,12 +770,12 @@ theorem countable_not_ae_continuousAt_eval (ν : Measure SkorokhodD01) [IsFinite
       1 / ((r : ℝ) + 1) ≤ ν.real {f : SkorokhodD01 | 1 / ((m : ℝ) + 1) ≤ jumpSize f t}}
   have hsub : {t : I | ¬ ∀ᵐ (f : SkorokhodD01) ∂ν, ContinuousAt (f : I → ℝ) t} ⊆
       ⋃ m : ℕ, ⋃ r : ℕ, T m r := fun t ht ↦ by
-    have ht0 : 0 < t := lt_of_le_of_ne t.2.1 fun h0 ↦ by
+    have ht0 : 0 < t := lt_of_le_of_ne t.property.1 fun h0 ↦ by
       have ht_eq : t = 0 := h0.symm; subst ht_eq
       refine ht (Eventually.of_forall fun f ↦ Metric.continuousAt_iff.mpr fun ε hε ↦ ?_)
       rcases Metric.tendsto_nhdsWithin_nhds.mp (f.isCadlag.tendsto_nhdsGT
           (by norm_num : (0 : I) < 1)) ε hε with ⟨δ, hδ, hδ_lt⟩
-      exact ⟨δ, hδ, fun s hs ↦ (eq_or_lt_of_le (show (0 : I) ≤ s from s.2.1)).elim
+      exact ⟨δ, hδ, fun s hs ↦ (eq_or_lt_of_le (show (0 : I) ≤ s from s.property.1)).elim
         (fun h ↦ by subst h; simpa using hε) (fun hpos ↦ hδ_lt hpos hs)⟩
     have hneq : ν (⋃ m : ℕ, {f : SkorokhodD01 | 1 / ((m : ℝ) + 1) ≤ jumpSize f t}) ≠ 0 := by
       have hunion : (⋃ m : ℕ, {f : SkorokhodD01 | 1 / ((m : ℝ) + 1) ≤ jumpSize f t}) =
@@ -795,7 +796,7 @@ theorem countable_not_ae_continuousAt_eval (ν : Measure SkorokhodD01) [IsFinite
     Set.Finite.countable ?_).mono hsub
   by_contra hinf
   have : Infinite (T m r) := Set.infinite_coe_iff.mpr hinf
-  let emb : ℕ ↪ T m r := Infinite.natEmbedding (T m r); let seq (k : ℕ) : I := (emb k).1
+  let emb : ℕ ↪ T m r := Infinite.natEmbedding (T m r); let seq (k : ℕ) : I := (emb k).val
   let A (k : ℕ) : Set SkorokhodD01 := {f | 1 / ((m : ℝ) + 1) ≤ jumpSize f (seq k)}
   let B (N : ℕ) : Set SkorokhodD01 := ⋃ k : ℕ, ⋃ (_ : N ≤ k), A k
   have hB_meas : ∀ N, NullMeasurableSet (B N) ν := fun N ↦
@@ -806,7 +807,7 @@ theorem countable_not_ae_continuousAt_eval (ν : Measure SkorokhodD01) [IsFinite
     exact mem_iUnion.mpr ⟨k, mem_iUnion.mpr ⟨hNM.trans hkM, hfk⟩⟩
   have hlb : ∀ N, ENNReal.ofReal (1 / ((r : ℝ) + 1)) ≤ ν (B N) := fun N ↦ by
     have hsubN : A N ⊆ B N := fun f hf ↦ mem_iUnion.mpr ⟨N, mem_iUnion.mpr ⟨le_rfl, hf⟩⟩
-    exact (ENNReal.ofReal_le_ofReal (emb N).2.2).trans
+    exact (ENNReal.ofReal_le_ofReal (emb N).property.2).trans
       (by rw [MeasureTheory.ofReal_measureReal]; exact measure_mono hsubN)
   have hinter_pos : 0 < ν (⋂ N, B N) := lt_of_lt_of_le (ENNReal.ofReal_pos.mpr (by positivity))
     (ge_of_tendsto (tendsto_measure_iInter_atTop hB_meas hB_anti ⟨0, measure_ne_top ν _⟩)
@@ -818,7 +819,7 @@ theorem countable_not_ae_continuousAt_eval (ν : Measure SkorokhodD01) [IsFinite
   have hseq_inj : Function.Injective seq := fun _ _ h ↦ emb.injective (Subtype.ext h)
   exact (hinf_k.image hseq_inj.injOn)
     ((finite_jumpSize_ge f (by positivity : (0 : ℝ) < 1 / ((m : ℝ) + 1))).subset
-      (by rintro _ ⟨k, hfk, rfl⟩; exact ⟨(emb k).2.1, hfk⟩))
+      (by rintro _ ⟨k, hfk, rfl⟩; exact ⟨(emb k).property.1, hfk⟩))
 
 private lemma dense_of_countable_compl_I {S : Set I} (hS : Sᶜ.Countable) : Dense S := by
   rw [show S = ⋂ x ∈ Sᶜ, ({x} : Set I)ᶜ by
@@ -840,16 +841,16 @@ theorem measure_eq_of_map_eval_dense {μ ν : Measure SkorokhodD01}
   refine SkorokhodD01.measure_eq_of_map_eval fun k t ↦ ?_
   have hex : ∀ (n : ℕ) (i : Fin k), ∃ s : I, s ∈ T ∧ t i ≤ s ∧ (t i = 1 → s = 1) ∧
       (t i < 1 → t i < s ∧ (s : ℝ) < (t i : ℝ) + 1 / ((n : ℝ) + 1)) := fun n i ↦ by
-    rcases eq_or_lt_of_le (show t i ≤ 1 from (t i).2.2) with h1 | hlt
+    rcases eq_or_lt_of_le (show t i ≤ 1 from (t i).property.2) with h1 | hlt
     · exact ⟨1, hT_one, h1.le, fun _ ↦ rfl, fun h ↦ absurd h1 h.ne⟩
     · let b : I := ⟨min 1 ((t i : ℝ) + 1 / ((n : ℝ) + 1)),
         le_min zero_le_one
-          (by linarith [(t i).2.1, show (0 : ℝ) < 1 / ((n : ℝ) + 1) by positivity]),
+          (by linarith [(t i).property.1, show (0 : ℝ) < 1 / ((n : ℝ) + 1) by positivity]),
         min_le_left _ _⟩
       have htb : (t i : ℝ) < (b : ℝ) := lt_min (show (t i : ℝ) < 1 from hlt)
         (by linarith [show (0 : ℝ) < 1 / ((n : ℝ) + 1) by positivity])
       have hne : (Set.Ioo (t i) b).Nonempty := ⟨⟨((t i : ℝ) + (b : ℝ)) / 2,
-        by linarith [(t i).2.1, b.2.1], by linarith [(t i).2.2, b.2.2]⟩,
+        by linarith [(t i).property.1, b.property.1], by linarith [(t i).property.2, b.property.2]⟩,
         by change (t i : ℝ) < ((t i : ℝ) + (b : ℝ)) / 2; linarith,
         by change ((t i : ℝ) + (b : ℝ)) / 2 < (b : ℝ); linarith⟩
       rcases hT_dense.inter_open_nonempty (Set.Ioo (t i) b) isOpen_Ioo hne with ⟨s, hsIoo, hsT⟩
@@ -858,7 +859,7 @@ theorem measure_eq_of_map_eval_dense {μ ν : Measure SkorokhodD01}
   choose s hsT _ hs1 hs_lt using hex
   have hpoint : ∀ (f : SkorokhodD01), Tendsto (fun n i ↦ f (s n i)) atTop (𝓝 (fun i ↦ f (t i))) :=
     fun f ↦ tendsto_pi_nhds.mpr fun i ↦ by
-      rcases eq_or_lt_of_le (show t i ≤ 1 from (t i).2.2) with h1 | hlt
+      rcases eq_or_lt_of_le (show t i ≤ 1 from (t i).property.2) with h1 | hlt
       · simp only [hs1 _ i h1, h1]; exact tendsto_const_nhds
       · refine (f.isCadlag.tendsto_nhdsGT hlt).comp
           (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ (tendsto_subtype_rng.mpr ?_)
@@ -878,9 +879,8 @@ theorem measure_eq_of_map_eval_dense {μ ν : Measure SkorokhodD01}
     hmt.aemeasurable (Eventually.of_forall hpoint)).tendsto
   have hν := (tendstoInDistribution_of_ae_tendsto (μ' := ν) (fun n ↦ (hms n).aemeasurable)
     hmt.aemeasurable (Eventually.of_forall hpoint)).tendsto
-  rw [show (fun n ↦
-      (⟨μ.map (fun f i ↦ f (s n i)), inferInstance⟩ : ProbabilityMeasure (Fin k → ℝ))) =
-      fun n ↦ ⟨ν.map (fun f i ↦ f (s n i)), inferInstance⟩ by
+  rw [show (fun n ↦ (μ.map (fun f i ↦ f (s n i))).toProbabilityMeasure) =
+      fun n ↦ (ν.map (fun f i ↦ f (s n i))).toProbabilityMeasure by
     ext n : 1; exact ProbabilityMeasure.toMeasure_injective (h k (s n) (hsT n))] at hμ
   exact congrArg ProbabilityMeasure.toMeasure (tendsto_nhds_unique hμ hν)
 

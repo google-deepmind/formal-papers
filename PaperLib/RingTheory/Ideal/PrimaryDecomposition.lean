@@ -306,7 +306,7 @@ theorem IsPPrimary.colon_set_of_not_le {Q P J : Ideal R} (hQ : Q.IsPPrimary P) (
     (Q.colon (J : Set R)).IsPPrimary P := by
   have hrad : (Q.colon (J : Set R)).radical = P := by
     refine le_antisymm ?_ (hQ.radical_eq ▸ radical_mono le_colon)
-    obtain ⟨j, hjJ, hjQ⟩ := IsConcreteLE.not_le_iff_exists.mp hJ
+    obtain ⟨j, hjJ, hjQ⟩ := not_le_iff_exists_mem_notMem.mp hJ
     intro r hr
     obtain ⟨n, hrn⟩ := mem_radical_iff.mp hr
     have hjr : j * r ^ n ∈ Q := mul_comm (r ^ n) j ▸ mem_colon_set_iff.mp hrn j hjJ
@@ -326,7 +326,7 @@ is `P`-primary and `¬ J ≤ P`, then `Q.colon (J : Set R) = Q`. -/
 theorem IsPPrimary.colon_set_eq_self_of_not_le_radical {Q P J : Ideal R} (hQ : Q.IsPPrimary P)
     (hJ : ¬ J ≤ P) : Q.colon (J : Set R) = Q := by
   refine le_antisymm ?_ le_colon
-  obtain ⟨j, hjJ, hjP⟩ := IsConcreteLE.not_le_iff_exists.mp hJ
+  obtain ⟨j, hjJ, hjP⟩ := not_le_iff_exists_mem_notMem.mp hJ
   exact fun _ hr ↦ (hQ.mem_or_mem (mem_colon_set_iff.mp hr j hjJ)).resolve_right hjP
 
 /-- If `Q` is `P`-primary and `¬ J ≤ P`, then `Q.idealSaturation J = Q`. -/
@@ -426,14 +426,14 @@ theorem eq_saturationBy_primeCompl_of_mem_minimalPrimes {I Q p : Ideal R} [p.IsP
   have hIQ : I ≤ Q := ht.inf_eq.symm.trans_le (Finset.inf_le hQt)
   refine le_antisymm ?_ ((Submodule.saturationBy_le_iff hQp.isSaturatedBy_primeCompl).mpr hIQ)
   classical
-  have hwitness (g : t.erase Q) : ∃ s ∈ p.primeCompl, s ∈ g.1 := by
-    obtain ⟨hgne, hgt⟩ := Finset.mem_erase.mp g.2
-    have hgrad_ne : g.1.radical ≠ p := fun heq ↦
+  have hwitness (g : t.erase Q) : ∃ s ∈ p.primeCompl, s ∈ g.val := by
+    obtain ⟨hgne, hgt⟩ := Finset.mem_erase.mp g.property
+    have hgrad_ne : g.val.radical ≠ p := fun heq ↦
       hgne (injOn_radical_of_isMinimalPrimaryDecomposition ht hgt hQt (heq.trans hQrad.symm))
-    have hnotle : ¬ g.1.radical ≤ p := fun hle ↦
+    have hnotle : ¬ g.val.radical ≤ p := fun hle ↦
       hgrad_ne (le_antisymm hle (hp.2 ⟨isPrime_radical (ht.primary hgt),
         (ht.inf_eq.symm.trans_le (Finset.inf_le hgt)).trans le_radical⟩ hle))
-    obtain ⟨x, hxg, hxp⟩ := IsConcreteLE.not_le_iff_exists.mp hnotle
+    obtain ⟨x, hxg, hxp⟩ := not_le_iff_exists_mem_notMem.mp hnotle
     obtain ⟨n, hxn⟩ := mem_radical_iff.mp hxg
     exact ⟨x ^ n, p.primeCompl.pow_mem hxp n, hxn⟩
   choose s hsP hsQ' using hwitness

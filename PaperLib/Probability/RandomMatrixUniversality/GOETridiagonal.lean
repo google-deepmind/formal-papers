@@ -230,7 +230,7 @@ private def upperToSymm (N : ℕ) :
 private def symmToUpper (N : ℕ) :
     Matrix (Fin N) (Fin N) ℝ →ₗ[ℝ] EuclideanSpace ℝ (GoeUpTri N) where
   toFun A := WithLp.toLp 2 fun p : GoeUpTri N ↦
-    if p.1.1 = p.1.2 then A p.1.1 p.1.1 else Real.sqrt 2 * A p.1.1 p.1.2
+    if p.val.1 = p.val.2 then A p.val.1 p.val.1 else Real.sqrt 2 * A p.val.1 p.val.2
   map_add' A B := by
     ext p; simp only [PiLp.add_apply, Matrix.add_apply]
     split_ifs <;> ring
@@ -314,8 +314,8 @@ private lemma norm_sq_symmToUpper {N : ℕ} {A : Matrix (Fin N) (Fin N) ℝ} (hA
   have hlhs : ∑ p : GoeUpTri N, (symmToUpper N A p) ^ 2 =
       ∑ p ∈ Finset.univ.filter (fun p : Fin N × Fin N ↦ p.1 ≤ p.2),
         (if p.1 = p.2 then f p else 2 * f p) := by
-    refine Finset.sum_bij (fun p _ ↦ p.1)
-      (fun p _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, p.2⟩)
+    refine Finset.sum_bij (fun p _ ↦ p.val)
+      (fun p _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, p.property⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun p hp ↦ ⟨⟨p, (Finset.mem_filter.mp hp).2⟩, Finset.mem_univ _, rfl⟩)
       (fun p _ ↦ ?_)
@@ -407,18 +407,18 @@ private def conjUpperLinearIsometryEquiv {N : ℕ} {Q : Matrix (Fin N) (Fin N) �
 
 private lemma map_projUpper_gaussianMatrixMeasure (N : ℕ) :
     (gaussianMatrixMeasure N).map
-        (fun g : Fin N × Fin N → ℝ ↦ WithLp.toLp 2 (fun p : GoeUpTri N ↦ g p.1)) =
+        (fun g : Fin N × Fin N → ℝ ↦ WithLp.toLp 2 (fun p : GoeUpTri N ↦ g p.val)) =
       stdGaussian (EuclideanSpace ℝ (GoeUpTri N)) := by
-  have hpi : HasLaw (fun g : Fin N × Fin N → ℝ ↦ fun p : GoeUpTri N ↦ g p.1)
+  have hpi : HasLaw (fun g : Fin N × Fin N → ℝ ↦ fun p : GoeUpTri N ↦ g p.val)
       (Measure.pi fun _ : GoeUpTri N ↦ gaussianReal 0 1) (gaussianMatrixMeasure N) :=
     ((iIndepFun_eval_gaussianMatrixMeasure N).precomp Subtype.val_injective).hasLaw_pi
-      fun p ↦ hasLaw_eval_gaussianMatrixMeasure N p.1
+      fun p ↦ hasLaw_eval_gaussianMatrixMeasure N p.val
   rw [← map_pi_eq_stdGaussian, ← hpi.map_eq,
     Measure.map_map (PiLp.continuous_toLp 2 _).measurable (by fun_prop)]
   rfl
 
 private lemma goeRealMatrix_eq_upperToSymm (N : ℕ) (g : Fin N × Fin N → ℝ) :
-    goeRealMatrix N g = upperToSymm N (WithLp.toLp 2 fun p : GoeUpTri N ↦ g p.1) := by
+    goeRealMatrix N g = upperToSymm N (WithLp.toLp 2 fun p : GoeUpTri N ↦ g p.val) := by
   ext i j
   simp only [upperToSymm, LinearMap.coe_mk, AddHom.coe_mk, Matrix.of_apply]
   rcases lt_trichotomy i j with hij | rfl | hji
@@ -440,18 +440,18 @@ theorem map_conj_goeRealMatrix (N : ℕ) {Q : Matrix (Fin N) (Fin N) ℝ}
         upperToSymm_transpose, Matrix.mul_assoc]
     exact upperToSymm_symmToUpper hQAQ
   have hfun1 : (fun g : Fin N × Fin N → ℝ ↦ Q * goeRealMatrix N g * Qᵀ) =
-      (upperToSymm N) ∘ (⇑U) ∘ (fun g ↦ WithLp.toLp 2 fun p : GoeUpTri N ↦ g p.1) := by
+      (upperToSymm N) ∘ (⇑U) ∘ (fun g ↦ WithLp.toLp 2 fun p : GoeUpTri N ↦ g p.val) := by
     funext g
     simp only [Function.comp_apply, hU_apply, ← goeRealMatrix_eq_upperToSymm]
   have hfun2 : goeRealMatrix N =
-      (upperToSymm N) ∘ (fun g ↦ WithLp.toLp 2 fun p : GoeUpTri N ↦ g p.1) := by
+      (upperToSymm N) ∘ (fun g ↦ WithLp.toLp 2 fun p : GoeUpTri N ↦ g p.val) := by
     funext g; exact goeRealMatrix_eq_upperToSymm N g
   have hmeas_upper : Measurable (upperToSymm N) :=
     (upperToSymm N).continuous_of_finiteDimensional.measurable
   have hmeas_proj : Measurable (fun g : Fin N × Fin N → ℝ ↦
-      WithLp.toLp 2 (fun p : GoeUpTri N ↦ g p.1)) :=
+      WithLp.toLp 2 (fun p : GoeUpTri N ↦ g p.val)) :=
     (PiLp.continuous_toLp 2 _).measurable.comp
-      (Measurable.of_eval fun p ↦ measurable_pi_apply p.1)
+      (Measurable.of_eval fun p ↦ measurable_pi_apply p.val)
   rw [hfun1, hfun2, ← Measure.map_map hmeas_upper (U.continuous.measurable.comp hmeas_proj),
     ← Measure.map_map U.continuous.measurable hmeas_proj,
     map_projUpper_gaussianMatrixMeasure, stdGaussian_map U,

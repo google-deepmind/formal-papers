@@ -138,23 +138,23 @@ end TauCeti.UniformHypergraph
 
 section SzemerediTheorem
 
-private def kapWeightSum (d : ℕ) : ℕ := ∑ i : Fin d, (i.1 + 1)
+private def kapWeightSum (d : ℕ) : ℕ := ∑ i : Fin d, (i.val + 1)
 
 private def kapTuples (d M : ℕ) (B : Finset ℕ) : Finset (Fin d → ℕ) :=
   (Fintype.piFinset fun _ : Fin d ↦ Icc 1 ((kapWeightSum d + 1) * M)).filter fun y ↦
-    ∃ b ∈ B, ∑ i : Fin d, (i.1 + 1) * y i = b + kapWeightSum d * M
+    ∃ b ∈ B, ∑ i : Fin d, (i.val + 1) * y i = b + kapWeightSum d * M
 
 private lemma mem_kapTuples {d M : ℕ} {B : Finset ℕ} {y : Fin d → ℕ} :
     y ∈ kapTuples d M B ↔
       (∀ i, 1 ≤ y i ∧ y i ≤ (kapWeightSum d + 1) * M) ∧
-        ∃ b ∈ B, ∑ i : Fin d, (i.1 + 1) * y i = b + kapWeightSum d * M := by
+        ∃ b ∈ B, ∑ i : Fin d, (i.val + 1) * y i = b + kapWeightSum d * M := by
   simp [kapTuples, Fintype.mem_piFinset]
 
 private def kapSimplex (d : ℕ) (y : Fin d → ℕ) : Finset (ℕ × ℕ) :=
-  insert (∑ i : Fin d, y i, d) (univ.image fun i : Fin d ↦ (y i, i.1))
+  insert (∑ i : Fin d, y i, d) (univ.image fun i : Fin d ↦ (y i, i.val))
 
 private lemma mem_kapSimplex {d : ℕ} {y : Fin d → ℕ} {v : ℕ × ℕ} :
-    v ∈ kapSimplex d y ↔ v = (∑ i : Fin d, y i, d) ∨ ∃ i : Fin d, (y i, i.1) = v := by
+    v ∈ kapSimplex d y ↔ v = (∑ i : Fin d, y i, d) ∨ ∃ i : Fin d, (y i, i.val) = v := by
   simp [kapSimplex]
 
 private lemma card_kapSimplex (d : ℕ) (y : Fin d → ℕ) : #(kapSimplex d y) = d + 1 := by
@@ -205,17 +205,17 @@ private def kapHypergraph (d M : ℕ) (B : Finset ℕ) :
 
 private lemma card_kapTuples_ge (m M : ℕ) {B : Finset ℕ} (hB : B ⊆ Icc 1 M) :
     #B * M ^ m ≤ #(kapTuples (m + 1) M B) := by
-  let tailSum (z : Fin m → ℕ) : ℕ := ∑ i : Fin m, (i.1 + 2) * z i
+  let tailSum (z : Fin m → ℕ) : ℕ := ∑ i : Fin m, (i.val + 2) * z i
   let embed : ℕ × (Fin m → ℕ) → (Fin (m + 1) → ℕ) := fun p ↦
     Fin.cons (p.1 + kapWeightSum (m + 1) * M - tailSum p.2) p.2
   let dom := B ×ˢ Fintype.piFinset (fun _ : Fin m ↦ Icc 1 M)
-  have hQ : kapWeightSum (m + 1) = 1 + ∑ i : Fin m, (i.1 + 2) := by
+  have hQ : kapWeightSum (m + 1) = 1 + ∑ i : Fin m, (i.val + 2) := by
     rw [kapWeightSum, Fin.sum_univ_succ]; simp [add_assoc]
   have htail_le : ∀ z ∈ Fintype.piFinset (fun _ : Fin m ↦ Icc 1 M),
-      tailSum z ≤ (∑ i : Fin m, (i.1 + 2)) * M := fun z hz ↦ by
+      tailSum z ≤ (∑ i : Fin m, (i.val + 2)) * M := fun z hz ↦ by
     rw [Finset.sum_mul]
     exact sum_le_sum fun i _ ↦ Nat.mul_le_mul_left _ (mem_Icc.mp (Fintype.mem_piFinset.mp hz i)).2
-  have hQM : kapWeightSum (m + 1) * M = M + (∑ i : Fin m, (i.1 + 2)) * M := by
+  have hQM : kapWeightSum (m + 1) * M = M + (∑ i : Fin m, (i.val + 2)) * M := by
     rw [hQ, add_mul, one_mul]
   have hsub : dom.image embed ⊆ kapTuples (m + 1) M B := by
     intro y hy
@@ -233,7 +233,7 @@ private lemma card_kapTuples_ge (m M : ℕ) {B : Finset ℕ} (hB : B ⊆ Icc 1 M
       exact ⟨hj1, hjM.trans (Nat.le_mul_of_pos_left M (Nat.succ_pos _))⟩
     · simp only [embed, Fin.sum_univ_succ, Fin.val_zero, zero_add, one_mul, Fin.val_succ,
         Fin.cons_zero, Fin.cons_succ, add_assoc]
-      have hts : (∑ x : Fin m, (x.1 + (1 + 1)) * z x) = tailSum z := rfl
+      have hts : (∑ x : Fin m, (x.val + (1 + 1)) * z x) = tailSum z := rfl
       omega
   have hinj : Set.InjOn embed (dom : Set _) := by
     rintro ⟨b₁, z₁⟩ h₁ ⟨b₂, z₂⟩ _ heq
@@ -255,7 +255,7 @@ private lemma snd_inj_on_kapSimplex {d : ℕ} {y : Fin d → ℕ} {u v : ℕ × 
   · rfl
   · exact absurd h.symm j.isLt.ne
   · exact absurd h i.isLt.ne
-  · exact congrArg (fun k : Fin d ↦ (y k, k.1)) (Fin.ext h)
+  · exact congrArg (fun k : Fin d ↦ (y k, k.val)) (Fin.ext h)
 
 private lemma disjoint_powersetCard_kapSimplex {d : ℕ} {y y' : Fin d → ℕ} (hne : y ≠ y') :
     Disjoint ((kapSimplex d y).powersetCard d) ((kapSimplex d y').powersetCard d) := by
@@ -271,7 +271,7 @@ private lemma disjoint_powersetCard_kapSimplex {d : ℕ} {y y' : Fin d → ℕ} 
     by_contra hve
     have hvs : v ∈ kapSimplex d y \ e := mem_sdiff.mpr ⟨hv, hve⟩
     rw [hw, mem_singleton] at hvs; exact hvw hvs
-  have coord_eq : ∀ i : Fin d, (y i, i.1) ≠ w → y i = y' i := fun i hiw ↦
+  have coord_eq : ∀ i : Fin d, (y i, i.val) ≠ w → y i = y' i := fun i hiw ↦
     (Prod.mk.inj (snd_inj_on_kapSimplex
       (hsub' (hmem_other _ (mem_kapSimplex.mpr (Or.inr ⟨i, rfl⟩)) hiw))
       (mem_kapSimplex.mpr (Or.inr ⟨i, rfl⟩)) rfl)).1
@@ -345,10 +345,11 @@ private lemma clique_eq_kapSimplex_of_no_arithProg {d M : ℕ} {B : Finset ℕ} 
     (hTedges : T.powersetCard d ⊆ kapEdges d M B) :
     ∃ y ∈ kapTuples d M B, T = kapSimplex d y := by
   choose v hvT hvsnd using exists_part_vertex_of_clique hd hTV hTcard hTedges
-  let y : Fin d → ℕ := fun i ↦ (v i.1 (Nat.lt_succ_of_lt i.isLt)).1
+  let y : Fin d → ℕ := fun i ↦ (v i.val (Nat.lt_succ_of_lt i.isLt)).1
   let s : ℕ := (v d (Nat.lt_succ_self d)).1
-  have hyT : ∀ i : Fin d, (y i, i.1) ∈ T := fun i ↦
-    Prod.ext (x := v i.1 _) (y := (y i, i.1)) rfl (hvsnd i.1 _) ▸ hvT i.1 (Nat.lt_succ_of_lt i.isLt)
+  have hyT : ∀ i : Fin d, (y i, i.val) ∈ T := fun i ↦
+    Prod.ext (x := v i.val _) (y :=
+        (y i, i.val)) rfl (hvsnd i.val _) ▸ hvT i.val (Nat.lt_succ_of_lt i.isLt)
   have hsT : (s, d) ∈ T := hvsnd d _ ▸ Prod.mk.eta (p := v d _) ▸ hvT d d.lt_succ_self
   rcases mem_kapEdges.mp (hTedges (mem_powersetCard.mpr ⟨image_subset_iff.mpr fun i _ ↦ hyT i,
     by rw [card_image_of_injective _ fun i j h ↦ Fin.ext (Prod.mk.inj h).2, card_fin]⟩)) with
@@ -361,8 +362,8 @@ private lemma clique_eq_kapSimplex_of_no_arithProg {d M : ℕ} {B : Finset ℕ} 
     rcases eq_zero_or_pos t with rfl | htpos
     · exact ⟨b₀, hb₀B, by simp⟩
     let j : Fin d := ⟨t - 1, by omega⟩
-    have hj_val : ((j.1 : ℤ) + 1) = (t : ℤ) := by exact_mod_cast Nat.sub_add_cancel htpos
-    rcases mem_kapEdges.mp (hTedges (mem_powersetCard.mpr ⟨erase_subset (y j, j.1) T,
+    have hj_val : ((j.val : ℤ) + 1) = (t : ℤ) := by exact_mod_cast Nat.sub_add_cancel htpos
+    rcases mem_kapEdges.mp (hTedges (mem_powersetCard.mpr ⟨erase_subset (y j, j.val) T,
       by simp [card_erase_of_mem (hyT j), hTcard]⟩)) with ⟨zj, hzjA, hzj_sub', _⟩
     have hsum_zj : ∑ i : Fin d, zj i = s := (Prod.mk.inj (snd_inj_on_kapSimplex
       (hzj_sub' (mem_erase.mpr ⟨fun hc ↦ j.isLt.ne (Prod.mk.inj hc).2.symm, hsT⟩))
@@ -372,12 +373,12 @@ private lemma clique_eq_kapSimplex_of_no_arithProg {d M : ℕ} {B : Finset ℕ} 
       (mem_kapSimplex.mpr (Or.inr ⟨i, rfl⟩)) rfl)).1.symm
     have hdiff1 := sum_sub_eq_of_eq_on_erase (fun i ↦ (zj i : ℤ)) (fun i ↦ (y i : ℤ)) j
       fun i hi ↦ by exact_mod_cast hcoord i hi
-    have hdiff2 := sum_sub_eq_of_eq_on_erase (fun i : Fin d ↦ ((i.1 : ℤ) + 1) * (zj i : ℤ))
-      (fun i : Fin d ↦ ((i.1 : ℤ) + 1) * (y i : ℤ)) j fun i hi ↦ by rw [hcoord i hi]
+    have hdiff2 := sum_sub_eq_of_eq_on_erase (fun i : Fin d ↦ ((i.val : ℤ) + 1) * (zj i : ℤ))
+      (fun i : Fin d ↦ ((i.val : ℤ) + 1) * (y i : ℤ)) j fun i hi ↦ by rw [hcoord i hi]
     rcases (mem_kapTuples.mp hzjA).2 with ⟨bt, hbtB, hbt_sum⟩
     exact ⟨bt, hbtB, by nlinarith [hdiff1, hdiff2, hj_val, (by exact_mod_cast hb₀_sum :
-      (∑ i : Fin d, ((i.1 : ℤ) + 1) * (y i : ℤ)) = (b₀ : ℤ) + (kapWeightSum d : ℤ) * (M : ℤ)),
-      (by exact_mod_cast hbt_sum : (∑ i : Fin d, ((i.1 : ℤ) + 1) * (zj i : ℤ)) =
+      (∑ i : Fin d, ((i.val : ℤ) + 1) * (y i : ℤ)) = (b₀ : ℤ) + (kapWeightSum d : ℤ) * (M : ℤ)),
+      (by exact_mod_cast hbt_sum : (∑ i : Fin d, ((i.val : ℤ) + 1) * (zj i : ℤ)) =
         (bt : ℤ) + (kapWeightSum d : ℤ) * (M : ℤ)),
       (by exact_mod_cast hsum_zj : (∑ i : Fin d, (zj i : ℤ)) = (s : ℤ))]⟩
   have hs_eq : s = ∑ i : Fin d, y i := by
@@ -415,7 +416,7 @@ private lemma injHomCount_kapHypergraph_le {d M : ℕ} {B : Finset ℕ} (hd : 2 
       (d + 1) ^ (d + 1) * (kapWeightSum d + 1) ^ d * M ^ d := by
   classical
   rw [TauCeti.UniformHypergraph.injHomCount_def]
-  let Φ : (Fin (d + 1) ↪ kapVertexSet d M) → (Fin (d + 1) → ℕ × ℕ) := fun f x ↦ (f x).1
+  let Φ : (Fin (d + 1) ↪ kapVertexSet d M) → (Fin (d + 1) → ℕ × ℕ) := fun f x ↦ (f x).val
   have hΦ_inj' : Function.Injective Φ := fun f g h ↦
     DFunLike.ext f g fun x ↦ Subtype.ext (congrFun h x)
   have hΦ_maps : ∀ f ∈ ({f : Fin (d + 1) ↪ kapVertexSet d M |
@@ -425,7 +426,7 @@ private lemma injHomCount_kapHypergraph_le {d M : ℕ} {B : Finset ℕ} (hd : 2 
     intro f hf
     have hhom := (mem_filter.mp hf).2
     let T : Finset (ℕ × ℕ) := univ.image (Φ f)
-    have hTV : T ⊆ kapVertexSet d M := image_subset_iff.mpr fun x _ ↦ (f x).2
+    have hTV : T ⊆ kapVertexSet d M := image_subset_iff.mpr fun x _ ↦ (f x).property
     have hfinj : Function.Injective (Φ f) := Subtype.val_injective.comp f.injective
     have hTcard : #T = d + 1 := by
       rw [card_image_of_injective _ hfinj, card_univ, Fintype.card_fin]
@@ -490,12 +491,12 @@ private lemma card_kapTuples_le_sdiff_of_not_embeds {d M : ℕ} {B : Finset ℕ}
     intro y hy hsub
     have hVsub := kapSimplex_subset_kapVertexSet hy
     let g : Fin (d + 1) → ℕ × ℕ := fun x ↦
-      if hx : x.1 < d then (y ⟨x.1, hx⟩, x.1) else (∑ i : Fin d, y i, d)
-    have hg_snd : ∀ x : Fin (d + 1), (g x).2 = x.1 := fun x ↦ by
+      if hx : x.val < d then (y ⟨x.val, hx⟩, x.val) else (∑ i : Fin d, y i, d)
+    have hg_snd : ∀ x : Fin (d + 1), (g x).2 = x.val := fun x ↦ by
       dsimp only [g]; split_ifs with hx <;> [rfl; omega]
     have hg_mem : ∀ x : Fin (d + 1), g x ∈ kapSimplex d y := fun x ↦ by
       dsimp only [g]; split_ifs with hx
-      · exact mem_kapSimplex.mpr (Or.inr ⟨⟨x.1, hx⟩, rfl⟩)
+      · exact mem_kapSimplex.mpr (Or.inr ⟨⟨x.val, hx⟩, rfl⟩)
       · exact mem_kapSimplex.mpr (Or.inl rfl)
     let f : Fin (d + 1) → kapVertexSet d M := fun x ↦ ⟨g x, hVsub (hg_mem x)⟩
     have hginj : Function.Injective g := fun x₁ x₂ h ↦ Fin.ext (by rw [← hg_snd x₁, ← hg_snd x₂, h])
@@ -677,13 +678,13 @@ lemma induceSubtype_mapEquiv_isIso {V W : Type*} [DecidableEq V] [DecidableEq W]
     (H : UniformHypergraph r V) (U : Finset V) (φ : V ≃ W) :
     (H.induceSubtype U).IsIso ((H.mapEquiv φ).induceSubtype (U.map φ.toEmbedding)) := by
   let ψ : U ≃ U.map φ.toEmbedding :=
-    { toFun := fun x ↦ ⟨φ x.1, mem_map_of_mem φ.toEmbedding x.2⟩
-      invFun := fun y ↦ ⟨φ.symm y.1, by
-        rcases mem_map.mp y.2 with ⟨v, hv, hvy⟩
-        have : φ.symm y.1 = v := by rw [← hvy, Equiv.coe_toEmbedding, φ.symm_apply_apply]
+    { toFun := fun x ↦ ⟨φ x.val, mem_map_of_mem φ.toEmbedding x.property⟩
+      invFun := fun y ↦ ⟨φ.symm y.val, by
+        rcases mem_map.mp y.property with ⟨v, hv, hvy⟩
+        have : φ.symm y.val = v := by rw [← hvy, Equiv.coe_toEmbedding, φ.symm_apply_apply]
         exact this ▸ hv⟩
-      left_inv := fun x ↦ Subtype.ext (φ.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (φ.apply_symm_apply y.1) }
+      left_inv := fun x ↦ Subtype.ext (φ.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (φ.apply_symm_apply y.val) }
   refine isIso_iff.mpr ⟨⟨ψ, fun e _ ↦ ?_⟩⟩
   rw [mem_edges_induceSubtype_iff, mem_edges_induceSubtype_iff, mem_mapEquiv_edges_iff]
   have hmap :
@@ -691,10 +692,10 @@ lemma induceSubtype_mapEquiv_isIso {V W : Type*} [DecidableEq V] [DecidableEq W]
         e.map (Function.Embedding.subtype _) := by
     ext v; simp only [mem_map, Equiv.coe_toEmbedding, Function.Embedding.coe_subtype, ψ]
     constructor
-    · rintro ⟨_, ⟨_, ⟨x, hx, rfl⟩, rfl⟩, rfl⟩; exact ⟨x, hx, (φ.symm_apply_apply x.1).symm⟩
+    · rintro ⟨_, ⟨_, ⟨x, hx, rfl⟩, rfl⟩, rfl⟩; exact ⟨x, hx, (φ.symm_apply_apply x.val).symm⟩
     · rintro ⟨x, hx, rfl⟩
-      exact ⟨φ x.1, ⟨⟨φ x.1, mem_map_of_mem φ.toEmbedding x.2⟩, ⟨x, hx, rfl⟩, rfl⟩,
-        φ.symm_apply_apply x.1⟩
+      exact ⟨φ x.val, ⟨⟨φ x.val, mem_map_of_mem φ.toEmbedding x.property⟩, ⟨x, hx, rfl⟩, rfl⟩,
+        φ.symm_apply_apply x.val⟩
   rw [hmap]
 
 /-- Membership of an `r`-uniform hypergraph `H` on a finite vertex type `V` in a class
@@ -757,7 +758,7 @@ theorem InClass.of_isIso {P : ∀ n : ℕ, UniformHypergraph r (Fin n) → Prop}
   have hmap : H₂.mapEquiv e₂ = (H₁.mapEquiv e₁).mapEquiv (finCongr hcard) := by
     rw [← φ.mapEquiv_eq, mapEquiv_trans, mapEquiv_trans]
     congr 1; ext v
-    change (e₁ (φ.toEquiv.symm (φ.toEquiv v))).1 = (e₁ v).1
+    change (e₁ (φ.toEquiv.symm (φ.toEquiv v))).val = (e₁ v).val
     rw [Equiv.symm_apply_apply]
   rw [hmap]
   have htr : ∀ (m : ℕ) (hm : Fintype.card V = m),
@@ -953,9 +954,9 @@ private lemma induceSubtype_isIso_induceEmb {r a b : ℕ}
   classical
   let ψ : Fin a ≃ (univ.map f : Finset (Fin b)) :=
     { toFun := fun i ↦ ⟨f i, mem_map_of_mem f (mem_univ i)⟩
-      invFun := fun y ↦ (mem_map.mp y.2).choose
+      invFun := fun y ↦ (mem_map.mp y.property).choose
       left_inv := fun i ↦ f.injective (mem_map.mp (mem_map_of_mem f (mem_univ i))).choose_spec.2
-      right_inv := fun y ↦ Subtype.ext (mem_map.mp y.2).choose_spec.2 }
+      right_inv := fun y ↦ Subtype.ext (mem_map.mp y.property).choose_spec.2 }
   refine (isIso_iff.mpr ⟨⟨ψ, fun e _ ↦ ?_⟩⟩).symm
   rw [InducedRemoval.mem_induceEmb_edges, mem_edges_induceSubtype_iff]
   have hmap : (e.map ψ.toEmbedding).map (Function.Embedding.subtype _) = e.map f := by
@@ -1384,10 +1385,10 @@ theorem not_induced_hypergraph_removal_zero_eps {r : ℕ} (hr : 1 ≤ r)
   have hMn : M ≤ n := le_max_left _ _
   have hrn : r ≤ n := hrM.trans hMn
   have hM1 : 1 ≤ M := hr.trans hrM
-  let e₀ : Finset (Fin n) := univ.filter fun i : Fin n ↦ i.1 < r
+  let e₀ : Finset (Fin n) := univ.filter fun i : Fin n ↦ i.val < r
   have he₀_card : #e₀ = r := by
     have hbij : #e₀ = #(range r) :=
-      card_bij (fun i _ ↦ i.1) (fun i hi ↦ mem_range.mpr (mem_filter.mp hi).2)
+      card_bij (fun i _ ↦ i.val) (fun i hi ↦ mem_range.mpr (mem_filter.mp hi).2)
         (fun _ _ _ _ h ↦ Fin.ext h) fun k hk ↦
           ⟨⟨k, (mem_range.mp hk).trans_le hrn⟩, mem_filter.mpr ⟨mem_univ _, mem_range.mp hk⟩, rfl⟩
     rw [hbij, card_range]

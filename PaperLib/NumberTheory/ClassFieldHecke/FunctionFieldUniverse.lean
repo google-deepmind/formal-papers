@@ -14,11 +14,15 @@ import Mathlib.Basic.Countable.Small
 import Mathlib.Data.Finsupp.Encodable
 import Mathlib.FieldTheory.Normal.Defs
 import Mathlib.FieldTheory.Separable
+import Mathlib.RingTheory.Algebraic.Basic
+import Mathlib.RingTheory.Finiteness.Basic
+import Mathlib.RingTheory.Valuation.RamificationGroup
+import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.FieldTheory.FunctionField.Place.Equiv
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Equiv
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Inertia
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Unramified
-import TauCeti.RingTheory.Valuation.RamificationGroup
+import TauCeti.RingTheory.Valuation.Ramification.Group
 import TauCeti.Topology.Algebra.RestrictedProduct.ContinuousRng
 import TauCeti.Topology.Algebra.Valued.WithVal
 
@@ -83,7 +87,7 @@ private theorem countable_of_isFunctionField {Fq : Type u₁} [Field Fq] [Finite
   have hle : Fq⟮x⟯ ≤ S :=
     IntermediateField.adjoin_simple_le_iff.2 ⟨X, 1, by simp, by simp⟩
   let f : {pq : Fq[X] × Fq[X] // aeval x pq.2 ≠ 0} → S :=
-    fun pq ↦ ⟨aeval x pq.1.1 / aeval x pq.1.2, ⟨pq.1.1, pq.1.2, pq.2, rfl⟩⟩
+    fun pq ↦ ⟨aeval x pq.val.1 / aeval x pq.val.2, ⟨pq.val.1, pq.val.2, pq.property, rfl⟩⟩
   have hf : Function.Surjective f := by
     rintro ⟨_, p, q, hq, rfl⟩
     exact ⟨⟨(p, q), hq⟩, rfl⟩
@@ -116,40 +120,6 @@ section AdeleTransport
 variable {k₁ : Type u₁} {k₂ : Type u₂} {F₁ : Type v₁} {F₂ : Type v₂}
   [Field k₁] [Field k₂] [Field F₁] [Field F₂] [Algebra k₁ F₁] [Algebra k₂ F₂]
 
-private theorem eval₂_eq_of_ringEquiv (eK : k₁ ≃+* k₂) (eF : F₁ ≃+* F₂)
-    (hcomm : ∀ c, eF (algebraMap k₁ F₁ c) = algebraMap k₂ F₂ (eK c))
-    (p : k₁[X]) (x : F₁) :
-    eF (aeval x p) = aeval (eF x) (p.map eK.toRingHom) := by
-  rw [aeval_def, aeval_def, eval₂_map]
-  change eF.toRingHom (eval₂ (algebraMap k₁ F₁) x p) = _
-  rw [hom_eval₂]
-  congr 1
-  ext c
-  exact hcomm c
-
-private theorem finiteDimensional_of_ringEquiv {A₁ : Type*} {A₂ : Type*} {B₁ : Type*} {B₂ : Type*}
-    [Field A₁] [Field A₂] [Field B₁] [Field B₂] [Algebra A₁ B₁] [Algebra A₂ B₂]
-    [FiniteDimensional A₁ B₁] (eA : A₁ ≃+* A₂) (eB : B₁ ≃+* B₂)
-    (hAB : ∀ a, eB (algebraMap A₁ B₁ a) = algebraMap A₂ B₂ (eA a)) :
-    FiniteDimensional A₂ B₂ := by
-  classical
-  obtain ⟨s, hs⟩ := (inferInstance : Module.Finite A₁ B₁).fg_top
-  refine Module.Finite.of_fg_top ⟨s.image eB, ?_⟩
-  rw [eq_top_iff]
-  intro y _
-  have hy : eB.symm y ∈ Submodule.span A₁ (s : Set B₁) := by rw [hs]; trivial
-  refine Submodule.span_induction (p := fun z _ ↦ eB z ∈ Submodule.span A₂ (s.image eB : Set B₂))
-    ?_ ?_ ?_ ?_ hy |> fun h ↦ by simpa using h
-  · intro x hx
-    exact Submodule.subset_span (Finset.mem_coe.2 (Finset.mem_image_of_mem eB hx))
-  · simp
-  · intro x₁ x₂ _ _ h₁ h₂
-    rw [map_add]
-    exact Submodule.add_mem _ h₁ h₂
-  · intro a x _ hx
-    rw [Algebra.smul_def, map_mul, hAB, ← Algebra.smul_def]
-    exact Submodule.smul_mem _ _ hx
-
 private theorem isFunctionField_of_ringEquiv (eK : k₁ ≃+* k₂) (eF : F₁ ≃+* F₂)
     (hcomm : ∀ c, eF (algebraMap k₁ F₁ c) = algebraMap k₂ F₂ (eK c))
     (hF₁ : IsFunctionField k₁ F₁) : IsFunctionField k₂ F₂ := by
@@ -157,17 +127,9 @@ private theorem isFunctionField_of_ringEquiv (eK : k₁ ≃+* k₂) (eF : F₁ �
   have _ : FiniteDimensional k₁⟮x⟯ F₁ := hF₁.finiteDimensional_adjoin hx
   have hcomm_symm : ∀ c, eF.symm (algebraMap k₂ F₂ c) = algebraMap k₁ F₁ (eK.symm c) := fun c ↦
     eF.injective (by simp [hcomm])
-  have hx₂ : Transcendental k₂ (eF x) := by
-    intro halg
-    obtain ⟨p, hp0, hpeval⟩ := halg
-    have hq0 : p.map eK.symm.toRingHom ≠ 0 := by
-      intro h0
-      exact hp0 ((Polynomial.map_eq_zero_iff eK.symm.injective).1 h0)
-    have hqeval : aeval x (p.map eK.symm.toRingHom) = 0 := by
-      have h1 := eval₂_eq_of_ringEquiv eK.symm eF.symm hcomm_symm p (eF x)
-      rw [hpeval, map_zero, eF.symm_apply_apply] at h1
-      exact h1.symm
-    exact hx ⟨p.map eK.symm.toRingHom, hq0, hqeval⟩
+  have hx₂ : Transcendental k₂ (eF x) := fun halg ↦
+    hx (halg.of_ringHom_of_comp_eq (f := eK) (g := eF) eK.surjective eF.injective
+      (RingHom.ext fun c ↦ (hcomm c).symm))
   have hmem₁ : ∀ z : k₁⟮x⟯, eF z ∈ k₂⟮eF x⟯ := by
     let S₁ : IntermediateField k₁ F₁ :=
       { carrier := {z | eF z ∈ k₂⟮eF x⟯}
@@ -177,7 +139,7 @@ private theorem isFunctionField_of_ringEquiv (eK : k₁ ≃+* k₂) (eF : F₁ �
         inv_mem' := fun {_} ha ↦ by rw [Set.mem_ofPred_eq, map_inv₀]; exact k₂⟮eF x⟯.inv_mem ha }
     have hle : k₁⟮x⟯ ≤ S₁ :=
       IntermediateField.adjoin_simple_le_iff.2 (IntermediateField.mem_adjoin_simple_self k₂ (eF x))
-    exact fun z ↦ hle z.2
+    exact fun z ↦ hle z.property
   have hmem₂ : ∀ z : k₂⟮eF x⟯, eF.symm z ∈ k₁⟮x⟯ := by
     let S₂ : IntermediateField k₂ F₂ :=
       { carrier := {z | eF.symm z ∈ k₁⟮x⟯}
@@ -189,7 +151,7 @@ private theorem isFunctionField_of_ringEquiv (eK : k₁ ≃+* k₂) (eF : F₁ �
     have hle : k₂⟮eF x⟯ ≤ S₂ :=
       IntermediateField.adjoin_simple_le_iff.2 (show eF.symm (eF x) ∈ k₁⟮x⟯ by
         rw [eF.symm_apply_apply]; exact IntermediateField.mem_adjoin_simple_self k₁ x)
-    exact fun z ↦ hle z.2
+    exact fun z ↦ hle z.property
   let eAdj : k₁⟮x⟯ ≃+* k₂⟮eF x⟯ :=
     { toFun := fun z ↦ ⟨eF z, hmem₁ z⟩
       invFun := fun z ↦ ⟨eF.symm z, hmem₂ z⟩
@@ -198,7 +160,7 @@ private theorem isFunctionField_of_ringEquiv (eK : k₁ ≃+* k₂) (eF : F₁ �
       map_mul' := fun _ _ ↦ Subtype.ext (map_mul eF _ _)
       map_add' := fun _ _ ↦ Subtype.ext (map_add eF _ _) }
   have _ : FiniteDimensional k₂⟮eF x⟯ F₂ :=
-    finiteDimensional_of_ringEquiv eAdj eF (fun _ ↦ rfl)
+    Module.Finite.of_equiv_equiv eAdj eF (RingHom.ext fun _ ↦ rfl)
   exact IsFunctionField.of_finiteDimensional_adjoin hx₂
 
 private def completionEquivOfRingEquiv (eK : k₁ ≃+* k₂) (eF : F₁ ≃+* F₂)
@@ -262,7 +224,7 @@ private def adeleRingEquivHom (eK : k₁ ≃+* k₂) (eF : F₁ ≃+* F₂)
     ⟨fun Q ↦ completionEquivAt eK eF hcomm Q (a ((Place.equivOfRingEquiv eK eF hcomm).symm Q)), by
       rw [Filter.eventually_cofinite]
       have hS : {P : Place k₁ F₁ | a P ∉ P.completionPlace.integers}.Finite :=
-        Filter.eventually_cofinite.mp a.2
+        Filter.eventually_cofinite.mp a.property
       refine (hS.image (Place.equivOfRingEquiv eK eF hcomm)).subset fun Q hQ ↦ ?_
       refine ⟨(Place.equivOfRingEquiv eK eF hcomm).symm Q, ?_,
         (Place.equivOfRingEquiv eK eF hcomm).apply_symm_apply Q⟩
@@ -285,7 +247,7 @@ private theorem continuous_adeleRingEquivHom (eK : k₁ ≃+* k₂) (eF : F₁ �
   refine (TauCeti.continuous_restrictedProduct_iff_of_forall_mem hT ?_).mpr ?_
   · intro x Q hQ
     exact (completionEquivAt_mem_integers_iff eK eF hcomm Q _).2
-      (Filter.eventually_principal.mp x.2 (eP.symm Q) hQ)
+      (Filter.eventually_principal.mp x.property (eP.symm Q) hQ)
   · refine continuous_pi fun Q ↦ ?_
     change Continuous fun x : RestrictedProduct (fun P : Place k₁ F₁ ↦ P.Completion)
         (fun P ↦ (P.completionPlace.integers : Set P.Completion)) (Filter.principal S) ↦
@@ -456,56 +418,26 @@ variable {Fq₁ : Type u₁} {Fq₂ : Type u₂} {K₁ : Type v₁} {K₂ : Type
   [Algebra Fq₁ K₁] [Algebra Fq₂ K₂] [Algebra Fq₁ L₁] [Algebra Fq₂ L₂]
   [Algebra K₁ L₁] [Algebra K₂ L₂] [IsScalarTower Fq₁ K₁ L₁] [IsScalarTower Fq₂ K₂ L₂]
 
-private def galMulEquiv (eK : K₁ ≃+* K₂) (eL : L₁ ≃+* L₂)
-    (hKL : ∀ x, eL (algebraMap K₁ L₁ x) = algebraMap K₂ L₂ (eK x)) :
-    (L₁ ≃ₐ[K₁] L₁) ≃* (L₂ ≃ₐ[K₂] L₂) where
-  toFun σ :=
-    { toEquiv := eL.symm.toEquiv.trans (σ.toEquiv.trans eL.toEquiv)
-      map_mul' := fun x y ↦ by simp
-      map_add' := fun x y ↦ by simp
-      commutes' := fun x ↦ by
-        change eL (σ (eL.symm (algebraMap K₂ L₂ x))) = algebraMap K₂ L₂ x
-        have hx : eL.symm (algebraMap K₂ L₂ x) = algebraMap K₁ L₁ (eK.symm x) :=
-          eL.injective (by simp [hKL])
-        rw [hx, σ.commutes, hKL, eK.apply_symm_apply] }
-  invFun τ :=
-    { toEquiv := eL.toEquiv.trans (τ.toEquiv.trans eL.symm.toEquiv)
-      map_mul' := fun x y ↦ by simp
-      map_add' := fun x y ↦ by simp
-      commutes' := fun x ↦ by
-        change eL.symm (τ (eL (algebraMap K₁ L₁ x))) = algebraMap K₁ L₁ x
-        rw [hKL, τ.commutes, eL.symm_apply_eq, hKL] }
-  left_inv σ := AlgEquiv.ext fun x ↦ by simp
-  right_inv τ := AlgEquiv.ext fun x ↦ by simp
-  map_mul' σ₁ σ₂ := AlgEquiv.ext fun x ↦ by simp
-
-private theorem galMulEquiv_apply (eK : K₁ ≃+* K₂) (eL : L₁ ≃+* L₂)
-    (hKL : ∀ x, eL (algebraMap K₁ L₁ x) = algebraMap K₂ L₂ (eK x))
-    (σ : L₁ ≃ₐ[K₁] L₁) (y : L₂) :
-    galMulEquiv eK eL hKL σ y = eL (σ (eL.symm y)) := rfl
-
-omit [Fintype Fq₁] [Fintype Fq₂] in
-private theorem isAlgebraic_of_ringEquiv (eFq : Fq₁ ≃+* Fq₂) (eL : L₁ ≃+* L₂)
-    (hFqL : ∀ c, eL (algebraMap Fq₁ L₁ c) = algebraMap Fq₂ L₂ (eFq c))
-    {x : L₁} (hx : IsAlgebraic Fq₁ x) : IsAlgebraic Fq₂ (eL x) := by
-  obtain ⟨p, hp0, hpeval⟩ := hx
-  refine ⟨p.map eFq.toRingHom, ?_, ?_⟩
-  · intro h0
-    exact hp0 ((Polynomial.map_eq_zero_iff eFq.injective).1 h0)
-  · rw [← eval₂_eq_of_ringEquiv eFq eL hFqL p x, hpeval, map_zero]
-
 omit [Fintype Fq₁] [Fintype Fq₂] in
 private def constFieldRingEquiv (eFq : Fq₁ ≃+* Fq₂) (eL : L₁ ≃+* L₂)
     (hFqL : ∀ c, eL (algebraMap Fq₁ L₁ c) = algebraMap Fq₂ L₂ (eFq c)) :
     algebraicClosure Fq₁ L₁ ≃+* algebraicClosure Fq₂ L₂ :=
-  have hFqL' : ∀ c, eL.symm (algebraMap Fq₂ L₂ c) = algebraMap Fq₁ L₁ (eFq.symm c) := fun c ↦
-    eL.injective (by simp [hFqL])
-  { toFun := fun c ↦ ⟨eL c.1, mem_algebraicClosure_iff.2
-      (isAlgebraic_of_ringEquiv eFq eL hFqL (mem_algebraicClosure_iff.1 c.2))⟩
-    invFun := fun c ↦ ⟨eL.symm c.1, mem_algebraicClosure_iff.2
-      (isAlgebraic_of_ringEquiv eFq.symm eL.symm hFqL' (mem_algebraicClosure_iff.1 c.2))⟩
-    left_inv := fun c ↦ Subtype.ext (eL.symm_apply_apply c.1)
-    right_inv := fun c ↦ Subtype.ext (eL.apply_symm_apply c.1)
+  have hcomp : (algebraMap Fq₂ L₂).comp (eFq : Fq₁ →+* Fq₂) =
+      (eL : L₁ →+* L₂).comp (algebraMap Fq₁ L₁) :=
+    RingHom.ext fun c ↦ (hFqL c).symm
+  have hcomp' : (algebraMap Fq₁ L₁).comp (eFq.symm : Fq₂ →+* Fq₁) =
+      (eL.symm : L₂ →+* L₁).comp (algebraMap Fq₂ L₂) :=
+    RingHom.ext fun c ↦ eL.injective (by simp [hFqL])
+  { toFun := fun c ↦ ⟨eL c.val, mem_algebraicClosure_iff.2 <|
+      IsAlgebraic.of_ringHom_of_comp_eq (f := eFq.symm) (g := eL.symm)
+        (by simpa using mem_algebraicClosure_iff.1 c.property)
+        eFq.symm.surjective eL.symm.injective hcomp'⟩
+    invFun := fun c ↦ ⟨eL.symm c.val, mem_algebraicClosure_iff.2 <|
+      IsAlgebraic.of_ringHom_of_comp_eq (f := eFq) (g := eL)
+        (by simpa using mem_algebraicClosure_iff.1 c.property)
+        eFq.surjective eL.injective hcomp⟩
+    left_inv := fun c ↦ Subtype.ext (eL.symm_apply_apply c.val)
+    right_inv := fun c ↦ Subtype.ext (eL.apply_symm_apply c.val)
     map_mul' := fun _ _ ↦ Subtype.ext (map_mul eL _ _)
     map_add' := fun _ _ ↦ Subtype.ext (map_add eL _ _) }
 
@@ -514,7 +446,7 @@ private theorem isFrobeniusCompatibleAtDeg_transfer (eFq : Fq₁ ≃+* Fq₂) (e
     (hKL : ∀ x, eL (algebraMap K₁ L₁ x) = algebraMap K₂ L₂ (eK x))
     {σ : L₁ ≃ₐ[K₁] L₁} {n : ℤ}
     (hσ : IsFrobeniusCompatibleAtDeg Fq₁ K₁ L₁ σ n) :
-    IsFrobeniusCompatibleAtDeg Fq₂ K₂ L₂ (galMulEquiv eK eL hKL σ) n := by
+    IsFrobeniusCompatibleAtDeg Fq₂ K₂ L₂ (RingEquiv.algAutCongr eK eL hKL σ) n := by
   let eC := constFieldRingEquiv eFq eL hFqL
   have hcard : Fintype.card Fq₂ = Fintype.card Fq₁ := Fintype.card_congr eFq.toEquiv.symm
   have hfrob : ∀ c : algebraicClosure Fq₁ L₁,
@@ -542,8 +474,8 @@ private theorem isFrobeniusCompatibleAtDeg_transfer (eFq : Fq₁ ≃+* Fq₂) (e
   obtain ⟨c₁, rfl⟩ := eC.surjective c
   rw [← hfrob_zpow n c₁, ← hσ]
   apply Subtype.ext
-  change eL (σ (eL.symm (eL c₁.1))) = eL (σ c₁.1)
-  rw [eL.symm_apply_apply]
+  change RingEquiv.algAutCongr eK eL hKL σ (eL c₁.val) = eL (σ c₁.val)
+  rw [RingEquiv.algAutCongr_apply, eL.symm_apply_apply]
 
 omit [Fintype Fq₁] [Fintype Fq₂] in
 private theorem isUnramified_transfer [Algebra.IsIntegral K₁ L₁] [Algebra.IsIntegral K₂ L₂]
@@ -581,9 +513,8 @@ private theorem isUnramified_transfer [Algebra.IsIntegral K₁ L₁] [Algebra.Is
         (IsLocalRing.ResidueField.mapEquiv iK) (IsLocalRing.ResidueField.mapEquiv iL) ?_
       ext x
       obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective x
-      simp only [RingHom.comp_apply, RingEquiv.coe_toRingHom,
-        IsLocalRing.ResidueField.mapEquiv_apply, IsLocalRing.ResidueField.map_residue,
-        IsLocalRing.ResidueField.algebraMap_residue]
+      simp only [RingHom.comp_apply, RingHom.coe_coe, IsLocalRing.ResidueField.mapEquiv_apply,
+        IsLocalRing.ResidueField.map_residue, IsLocalRing.ResidueField.algebraMap_residue]
       congr 1
       ext
       change algebraMap K₂ L₂
@@ -602,17 +533,17 @@ private theorem hasUnramifiedPlaceArtinSymbol_transfer
     {P₁ : Place Fq₁ K₁} {σ : L₁ ≃ₐ[K₁] L₁}
     (h : HasUnramifiedPlaceArtinSymbol Fq₁ K₁ L₁ P₁ σ) :
     HasUnramifiedPlaceArtinSymbol Fq₂ K₂ L₂
-      (Place.equivOfRingEquiv eFq eK hFqK P₁) (galMulEquiv eK eL hKL σ) := by
+      (Place.equivOfRingEquiv eFq eK hFqK P₁) (RingEquiv.algAutCongr eK eL hKL σ) := by
   let ePK := Place.equivOfRingEquiv eFq eK hFqK
   let ePL := Place.equivOfRingEquiv eFq eL hFqL
   obtain ⟨hunram₁, Q₁, hQ₁, hσ₁, hfrob₁⟩ := h
   refine ⟨isUnramified_transfer eFq eK eL hFqK hFqL hKL hunram₁, ePL Q₁, ?_, ?_⟩
   · rw [Place.restrict_equivOfRingEquiv eFq eL hFqL eK hKL hFqK Q₁, hQ₁]
-  · have hσ₂ : galMulEquiv eK eL hKL σ ∈ (ePL Q₁).integers.decompositionSubgroup K₂ := by
+  · have hσ₂ : RingEquiv.algAutCongr eK eL hKL σ ∈ (ePL Q₁).integers.decompositionSubgroup K₂ := by
       rw [ValuationSubring.mem_decompositionSubgroup_iff]
       intro y
       rw [Place.mem_integers_iff, Place.mem_integers_iff, Place.valuation_equivOfRingEquiv,
-        Place.valuation_equivOfRingEquiv, galMulEquiv_apply, eL.symm_apply_apply]
+        Place.valuation_equivOfRingEquiv, RingEquiv.algAutCongr_apply, eL.symm_apply_apply]
       have h1 := (ValuationSubring.mem_decompositionSubgroup_iff Q₁.integers σ).1 hσ₁ (eL.symm y)
       simpa only [Place.mem_integers_iff] using h1
     refine ⟨hσ₂, fun x ↦ ?_⟩
@@ -622,13 +553,13 @@ private theorem hasUnramifiedPlaceArtinSymbol_transfer
     obtain ⟨a, rfl⟩ := IsLocalRing.residue_surjective z
     have hcard : Fintype.card Fq₂ = Fintype.card Fq₁ := Fintype.card_congr eFq.toEquiv.symm
     have hdeg : (ePK P₁).degree = P₁.degree := Place.degree_equivOfRingEquiv eFq eK hFqK P₁
-    have hact : (⟨galMulEquiv eK eL hKL σ, hσ₂⟩ :
+    have hact : (⟨RingEquiv.algAutCongr eK eL hKL σ, hσ₂⟩ :
         (ePL Q₁).integers.decompositionSubgroup K₂) • iL a =
         iL ((⟨σ, hσ₁⟩ : Q₁.integers.decompositionSubgroup K₁) • a) := by
       apply Subtype.ext
       rw [ValuationSubring.coe_decompositionSubgroup_smul, Place.coe_integersEquivOfRingEquiv,
         Place.coe_integersEquivOfRingEquiv, ValuationSubring.coe_decompositionSubgroup_smul,
-        galMulEquiv_apply, eL.symm_apply_apply]
+        RingEquiv.algAutCongr_apply, eL.symm_apply_apply]
     have heRes_res : ∀ b : Q₁.integers,
         eRes (IsLocalRing.residue Q₁.integers b) =
           IsLocalRing.residue (ePL Q₁).integers (iL b) := fun _ ↦ rfl
@@ -744,14 +675,14 @@ theorem functionField_global_classFieldTheory.{u, v}
   have _ : IsScalarTower Fq K L := IsScalarTower.of_algebraMap_eq fun c ↦ by
     change eL (algebraMap Fq₀ L₀ (eFq c)) = eL (algebraMap K₀ L₀ (eK (algebraMap Fq K c)))
     rw [hFqK, IsScalarTower.algebraMap_apply Fq₀ K₀ L₀]
-  have _ : FiniteDimensional K L := finiteDimensional_of_ringEquiv eK.symm eL hKL
   have hcompKL : (algebraMap K L).comp (eK.symm : K₀ →+* K) =
       (eL : L₀ →+* L).comp (algebraMap K₀ L₀) :=
     RingHom.ext fun x ↦ (hKL x).symm
+  have _ : FiniteDimensional K L := Module.Finite.of_equiv_equiv eK.symm eL hcompKL
   have _ : Algebra.IsSeparable K L := Algebra.IsSeparable.of_equiv_equiv eK.symm eL hcompKL
   have _ : Normal K L := Normal.of_equiv_equiv (f := eK.symm) (g := eL) hcompKL
   have _ : IsGalois K L := ⟨⟩
-  let eGal := galMulEquiv eK.symm eL hKL
+  let eGal := RingEquiv.algAutCongr eK.symm eL hKL
   have _ : IsMulCommutative (L ≃ₐ[K] L) :=
     ⟨⟨fun a b ↦ by
       obtain ⟨a₀, rfl⟩ := eGal.surjective a
@@ -790,7 +721,7 @@ theorem functionField_global_classFieldTheory.{u, v}
     have hPeq : Place.equivOfRingEquiv eFq.symm eK.symm hFqK' P₀ = P :=
       Place.ext (Valuation.ext fun z ↦ by simp [P₀])
     have hθeq : θ (ofPlaceCompletionUnits P u) =
-        galMulEquiv eK.symm eL hKL (θ₀ (ofPlaceCompletionUnits P₀ u₀)) := by
+        RingEquiv.algAutCongr eK.symm eL hKL (θ₀ (ofPlaceCompletionUnits P₀ u₀)) := by
       change eGal (θ₀ (eId (ofPlaceCompletionUnits P u))) = eGal (θ₀ (ofPlaceCompletionUnits P₀ u₀))
       rw [ideleGroupEquiv_ofPlaceCompletionUnits]
     rw [hθeq, ← hPeq]

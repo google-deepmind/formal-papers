@@ -43,6 +43,11 @@ Gribinski–Marcus theorem for nonnegative real-rootedness under rectangular add
   `MvPolynomial.elimPairLast`, `MvPolynomial.elimBlock`,
   `MvPolynomial.elimBlock_rectPolarization`.
 - `Polynomial.isNonnegRealRooted_rectAddConv`, `Polynomial.IsNonnegRealRooted.rectAddConv`.
+
+## References
+
+* Jianxi Mao, Lijie Wang, *The Narayana transformation*, arXiv:2607.01572 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

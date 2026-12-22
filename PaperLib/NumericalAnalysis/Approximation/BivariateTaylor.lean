@@ -44,6 +44,11 @@ Lean axioms.
 - `NumericalAnalysis.partialDeriv2D_sq_mul_witness`,
   `NumericalAnalysis.partialDeriv2D_cubic_poly_vanish_witness`,
   `NumericalAnalysis.taylorPoly2D_quad_exact_witness`.
+
+## References
+
+* Bingwei Zhang, Thomas Chen, Kai Hormann, Chee Yap, *Bivariate range functions with superior
+  convergence order*, arXiv:2604.14400 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

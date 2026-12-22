@@ -39,6 +39,11 @@ and dyadic period-halving, and unary eventual periodicity with base-`k` repunits
   `Nat.digits_baseRepunit`, `TauCeti.exists_not_isKAutomaticWordMap`,
   `TauCeti.exists_not_isKAutomaticSeq`, `TauCeti.exists_not_isAutomatic`: unary eventual periodicity
   of finite-state automata, base-`k` repunits, and non-automatic word maps and sequences.
+
+## References
+
+* Zhi-Xiong Wen, Wen Wu, Jie-Meng Zhang, *On the regular sum-free sets*, arXiv:1405.6493 (2014)
+  (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

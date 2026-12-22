@@ -40,7 +40,7 @@ open scoped Manifold ContDiff
 private theorem natCard_subgroup_eq_two {G : Type*} [Group G] (H : Subgroup G) {a : G}
     (ha : a ≠ 1) (hmem : ∀ x, x ∈ H ↔ x = 1 ∨ x = a) : Nat.card H = 2 := by
   classical
-  refine (Nat.card_congr ⟨fun x ↦ decide (x.1 = a),
+  refine (Nat.card_congr ⟨fun x ↦ decide (x.val = a),
     fun b ↦ if b then ⟨a, (hmem a).mpr (Or.inr rfl)⟩ else ⟨1, H.one_mem⟩,
     fun ⟨x, hx⟩ ↦ by rcases (hmem x).mp hx with rfl | rfl <;> simp [ha.symm],
     fun b ↦ by cases b <;> simp [ha.symm]⟩).trans (by simp)

@@ -2,9 +2,11 @@ module
 
 public import PaperLib.Geometry.MeanCurvatureBernstein.PerimeterMinimizer
 
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import PaperLib.Geometry.MeasureTheory.ReducedBoundary.Equivariance
 import TauCeti.Analysis.BoundedVariation.Ball
-import TauCeti.Analysis.BoundedVariation.Isoperimetric
+import TauCeti.Analysis.BoundedVariation.Isoperimetric.Basic
+import TauCeti.Analysis.BoundedVariation.Isoperimetric.Frontier
 import TauCeti.Analysis.BoundedVariation.Translation
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
@@ -44,6 +46,11 @@ Foundational theory of perimeter `ω`-quasiminimizers (Tamanini 1984 / Maggi Ch.
   `TauCeti.IsC3BoundedDomain.hasLocallyFinitePerimeterOn`,
   `TauCeti.IsC3BoundedDomain.isC2BoundedDomain`, `TauCeti.isC3BoundedDomain_ball`,
   `TauCeti.not_isC3BoundedDomain_univ`: bounded `C³` domains and positive/negative witnesses.
+
+## References
+
+* Nicola Fusco, Domenico Angelo La Manna, *Some weighted isoperimetric inequalities in
+  quantitative form*, arXiv:2207.06250 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -439,16 +446,6 @@ private lemma hasLocallyFinitePerimeterOn_ball_aux (c : E) {r : ℝ} (hr : 0 < r
     exact ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) ENNReal.ofReal_ne_top)
       measure_ball_lt_top.ne
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-private lemma hasFDerivAt_norm_sq_aux (y : E) :
-    HasFDerivAt (fun z : E ↦ ‖z‖ ^ 2) ((2 : ℝ) • innerSL ℝ y) y := by
-  rw [show (fun z : E ↦ ‖z‖ ^ 2) = fun z : E ↦ ⟪z, z⟫ by
-    ext z; exact (real_inner_self_eq_norm_sq z).symm]
-  exact (show fderivInnerCLM ℝ (y, y) ∘L (ContinuousLinearMap.id ℝ E).prod
-    (ContinuousLinearMap.id ℝ E) = (2 : ℝ) • innerSL ℝ y by
-      ext v; simp [fderivInnerCLM_apply, real_inner_comm, two_mul]) ▸
-    ((hasFDerivAt_id y).inner ℝ (hasFDerivAt_id y))
-
 private lemma isPerimeterQuasiminimizerOn_ball_zero (h1 : 1 ≤ Module.finrank ℝ E)
     {r : ℝ} (hr : 0 < r) :
     IsPerimeterQuasiminimizerOn
@@ -578,7 +575,7 @@ private lemma isPerimeterQuasiminimizerOn_ball_zero (h1 : 1 ≤ Module.finrank �
     rw [perimeter_def, ← variationMeasure_univ hu.locallyIntegrableOn
       (fun _ ↦ hu.exists_opens_totalVariationOn_ne_top),
       ← measure_add_measure_compl (s := Subtype.val ⁻¹' (B : Set E))
-        (isOpen_ball.measurableSet.preimage measurable_subtype_coe), hB]
+        (isOpen_ball.measurableSet.preimage measurable_subtypeVal), hB]
     rfl
   let W : Opens E := ⟨Kᶜ, hK.isClosed.isOpen_compl⟩
   have hst_W : s.indicator (1 : E → ℝ) =ᵐ[volume.restrict W] t.indicator (1 : E → ℝ) := by
@@ -602,7 +599,7 @@ private lemma isPerimeterQuasiminimizerOn_ball_zero (h1 : 1 ≤ Module.finrank �
     have hsub : (Subtype.val ⁻¹' (ball x ρ)ᶜ : Set (⊤ : Opens E)) ⊆ Subtype.val ⁻¹' (W : Set E) :=
       fun y hy hyK ↦ hy (hKB hyK)
     have hmeas : MeasurableSet (Subtype.val ⁻¹' (ball x ρ)ᶜ : Set (⊤ : Opens E)) :=
-      isOpen_ball.isClosed_compl.measurableSet.preimage measurable_subtype_coe
+      isOpen_ball.isClosed_compl.measurableSet.preimage measurable_subtypeVal
     have hval := congrArg (fun ν : Measure (⊤ : Opens E) ↦ ν (Subtype.val ⁻¹' (ball x ρ)ᶜ)) hmap
     rw [Measure.restrict_apply hmeas, Measure.restrict_apply hmeas, inter_eq_left.mpr hsub] at hval
     exact hval
@@ -689,14 +686,13 @@ theorem isC2BoundedDomain_ball (c : E) {r : ℝ} (hr : 0 < r) :
     (((contDiff_norm_sq ℝ).comp (contDiff_id.sub contDiff_const)).sub contDiff_const).of_le le_top,
     ?_, ?_, ?_⟩
   · have hfd :
-        HasFDerivAt (fun x : E ↦ ‖x - c‖ ^ 2 - r ^ 2) ((2 : ℝ) • innerSL ℝ (x₀ - c)) x₀ := by
-      have h1 := (hasFDerivAt_norm_sq_aux (x₀ - c)).comp x₀ ((hasFDerivAt_id x₀).sub_const c)
-      rw [ContinuousLinearMap.comp_id] at h1
-      have h2 := h1.sub (hasFDerivAt_const (r ^ 2) x₀); rwa [sub_zero] at h2
+        HasFDerivAt (fun x : E ↦ ‖x - c‖ ^ 2 - r ^ 2) (2 • innerSL ℝ (x₀ - c)) x₀ := by
+      simpa using (((hasFDerivAt_id x₀).sub_const c).norm_sq).sub_const (r ^ 2)
     rw [hfd.fderiv]; intro hzero
     have hval := congrArg (fun L : E →L[ℝ] ℝ ↦ L (x₀ - c)) hzero
-    simp only [smul_apply, innerSL_apply_apply, real_inner_self_eq_norm_sq, smul_eq_mul,
-      zero_apply, show ‖x₀ - c‖ = r by simpa [mem_sphere, dist_eq_norm] using hx₀] at hval
+    simp only [smul_apply, innerSL_apply_apply, real_inner_self_eq_norm_sq, nsmul_eq_mul,
+      Nat.cast_ofNat, zero_apply,
+      show ‖x₀ - c‖ = r by simpa [mem_sphere, dist_eq_norm] using hx₀] at hval
     nlinarith
   · ext x; simp only [Opens.coe_top, inter_univ, mem_ball, dist_eq_norm, mem_ofPred_eq, mem_univ,
       true_and, sub_neg]; constructor <;> intro h <;> nlinarith [norm_nonneg (x - c)]
@@ -777,14 +773,13 @@ theorem isC3BoundedDomain_ball (c : E) {r : ℝ} (hr : 0 < r) :
     (((contDiff_norm_sq ℝ).comp (contDiff_id.sub contDiff_const)).sub contDiff_const).of_le le_top,
     ?_, ?_, ?_⟩
   · have hfd :
-        HasFDerivAt (fun x : E ↦ ‖x - c‖ ^ 2 - r ^ 2) ((2 : ℝ) • innerSL ℝ (x₀ - c)) x₀ := by
-      have h1 := (hasFDerivAt_norm_sq_aux (x₀ - c)).comp x₀ ((hasFDerivAt_id x₀).sub_const c)
-      rw [ContinuousLinearMap.comp_id] at h1
-      have h2 := h1.sub (hasFDerivAt_const (r ^ 2) x₀); rwa [sub_zero] at h2
+        HasFDerivAt (fun x : E ↦ ‖x - c‖ ^ 2 - r ^ 2) (2 • innerSL ℝ (x₀ - c)) x₀ := by
+      simpa using (((hasFDerivAt_id x₀).sub_const c).norm_sq).sub_const (r ^ 2)
     rw [hfd.fderiv]; intro hzero
     have hval := congrArg (fun L : E →L[ℝ] ℝ ↦ L (x₀ - c)) hzero
-    simp only [smul_apply, innerSL_apply_apply, real_inner_self_eq_norm_sq, smul_eq_mul,
-      zero_apply, show ‖x₀ - c‖ = r by simpa [mem_sphere, dist_eq_norm] using hx₀] at hval
+    simp only [smul_apply, innerSL_apply_apply, real_inner_self_eq_norm_sq, nsmul_eq_mul,
+      Nat.cast_ofNat, zero_apply,
+      show ‖x₀ - c‖ = r by simpa [mem_sphere, dist_eq_norm] using hx₀] at hval
     nlinarith
   · ext x; simp only [Opens.coe_top, inter_univ, mem_ball, dist_eq_norm, mem_ofPred_eq, mem_univ,
       true_and, sub_neg]; constructor <;> intro h <;> nlinarith [norm_nonneg (x - c)]

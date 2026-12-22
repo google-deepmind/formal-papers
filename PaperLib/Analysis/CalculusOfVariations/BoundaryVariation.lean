@@ -16,7 +16,10 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
-import TauCeti.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
+import TauCeti.Analysis.InnerProductSpace.NormDet.Compression
+import TauCeti.Analysis.InnerProductSpace.NormDet.Derivative
+import TauCeti.Analysis.InnerProductSpace.NormDet.Hyperplane
 import TauCeti.MeasureTheory.Function.AreaFormula.Integral
 
 /-!
@@ -47,6 +50,12 @@ shape differentiation on `EuclideanSpace ℝ (Fin d)`:
   `PaperLib.Calculus.tangentialDivergence_fin_two_eq_inner`.
 * `PaperLib.Calculus.hasDerivAt_normDet_id_add_smul_comp_zero`,
   `PaperLib.Calculus.hasDerivAt_hypersurfacePatchIntegral_identityPerturb_zero`.
+
+## References
+
+* Shafeequdheen P, Jyotiranjan Nayak, Vijayakrishna Rowthu, *Shape Gradient Based Non-Parametric
+  Mumford-Shah Segmentation Without Level Sets*, arXiv:2505.01791 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -142,9 +151,9 @@ private def extendTangentOrthonormalBasis {ι : Type*} [Fintype ι]
     rw [orthonormal_iff_ite]; intro o₁ o₂; cases o₁ <;> cases o₂
     · simp [v, hν]
     · simp only [v, reduceCtorEq, ↓reduceIte]; rw [real_inner_comm]
-      exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp (b _).2
+      exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp (b _).property
     · simp only [v, reduceCtorEq, ↓reduceIte]
-      exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp (b _).2
+      exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp (b _).property
     · simp only [v, Option.some.injEq]
       simpa [Submodule.coe_inner] using orthonormal_iff_ite.mp b.orthonormal _ _
   refine OrthonormalBasis.mk hon (top_le_iff.mpr ?_)

@@ -36,6 +36,12 @@ multiplicative `IsMFree` and additive `IsGFree` elements under standard Lean axi
   `PaperLib.FiniteField.gFreeIndicator`, `PaperLib.FiniteField.gFreeIndicator_def`,
   `PaperLib.FiniteField.gFreeIndicator_eq_indicator`:
   polynomial Möbius function and Cohen--Huczynska additive characteristic indicator for `IsGFree`.
+
+## References
+
+* Shikhamoni Nath, Arpan Chandra Mazumder, Dhiren Kumar Basnet, *Primitive normal pairs with
+  prescribed traces over finite fields*, arXiv:2405.19068 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -309,7 +315,7 @@ private lemma sum_powerset_neg_one_eq_ite {α : Type*} [DecidableEq α] (S : Fin
   rw [Finset.sum_congr rfl fun T _ ↦ Finset.prod_const (-1 : ℂ)] at h
   by_cases hS : S = ∅
   · simp [hS]
-  · obtain ⟨a, ha⟩ := Finset.nonempty_iff_ne_empty.mpr hS
+  · obtain ⟨a, ha⟩ := Finset.ne_empty_iff_nonempty.mp hS
     rw [ite_eq_right hS, ← h]; exact Finset.prod_eq_zero ha (by ring)
 
 private lemma sum_powerset_double_cancel {α : Type*} [DecidableEq α]
@@ -351,7 +357,7 @@ private lemma sum_powerset_double_cancel {α : Type*} [DecidableEq α]
   by_cases hIc0 : Ic = ∅
   · rw [ite_eq_left hIc0]
     exact Finset.prod_eq_one fun p _ ↦ ite_eq_right (hIc0 ▸ Finset.notMem_empty p)
-  · rw [ite_eq_right hIc0]; obtain ⟨p, hp⟩ := Finset.nonempty_iff_ne_empty.mpr hIc0
+  · rw [ite_eq_right hIc0]; obtain ⟨p, hp⟩ := Finset.ne_empty_iff_nonempty.mp hIc0
     exact Finset.prod_eq_zero (hIc hp) (ite_eq_left hp)
 
 private lemma nat_totient_prod_primes {T : Finset ℕ} (hT : ∀ p ∈ T, Nat.Prime p) :
@@ -967,10 +973,10 @@ private lemma sum_gFree_mul_sum_monicDivisors {F : Type*} {E : Type*} [Field F] 
       Equiv.subtypeEquivRight fun _ ↦ by simp [Sψ_dvd]
     have hsum_char : F_sum m = ∑ χ : AddChar (E ⧸ charOrderSubgroup F m) ℂ,
         χ (QuotientAddGroup.mk' (charOrderSubgroup F m) x) := by
-      have h1 : F_sum m = ∑ ψ : {ψ : AddChar E ℂ // charFqOrder F ψ ∣ m}, ψ.1 x := by
+      have h1 : F_sum m = ∑ ψ : {ψ : AddChar E ℂ // charFqOrder F ψ ∣ m}, ψ.val x := by
         dsimp only [F_sum]
         rw [← Finset.sum_coe_sort Sψ_dvd]
-        exact (Fintype.sum_equiv heqv_sub (fun ψ ↦ ψ.1 x) (fun ψ ↦ ψ.1 x) fun ⟨_, _⟩ ↦ rfl).symm
+        exact (Fintype.sum_equiv heqv_sub (fun ψ ↦ ψ.val x) (fun ψ ↦ ψ.val x) fun ⟨_, _⟩ ↦ rfl).symm
       rw [h1]; exact Fintype.sum_equiv heqv _ _ fun ⟨ψ, _⟩ ↦ by simp [heqv, charOrderDvdEquiv]
     let _ : Fintype (E ⧸ charOrderSubgroup F m) := Fintype.ofFinite _
     rw [hsum_char, AddChar.sum_apply_eq_ite]

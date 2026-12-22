@@ -22,6 +22,11 @@ the symmetric integer interval $\{-n, \dots, n\} \subseteq \mathbb{Z}$.
   signed finite set partitions.
 - `Finpartition.posZeroBlock_subset_Icc`: inclusion of the positive zero-block of a partition of
   `Finset.signedIcc n` into $\{1, \dots, n\}$.
+
+## References
+
+* Hasan Arslan, Nazmiye Alemdar, Mariam Zaarour, Hüseyin Altındiş, *On Bell numbers of type
+  $D$*, arXiv:2504.16522 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

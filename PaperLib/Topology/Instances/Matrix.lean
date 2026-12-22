@@ -4,9 +4,9 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.Topology.Connected.PathConnected
 public import Mathlib.Topology.Instances.TrivSqZeroExt
 public import Mathlib.Topology.LocallyConstant.Basic
+public import TauCeti.LinearAlgebra.Trace.Idempotent
 public import TauCeti.Topology.Instances.Matrix
 
-import Mathlib.LinearAlgebra.Trace
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 
 /-!
@@ -34,13 +34,12 @@ structural results in entrywise matrix topology and infinitesimal ring extension
      `A ^ Fintype.card n = 0`, `A.charpoly = X ^ Fintype.card n`, and vanishing of lower
      characteristic coefficients are equivalent (`Matrix.isNilpotent_tfae`), making the nilpotent
      cone closed over Hausdorff topological semirings (`Matrix.isClosed_isNilpotent`).
-   - Over any field `K`, an idempotent matrix satisfies `P.trace = (P.rank : K)`
-     (`Matrix.IsIdempotentElem.trace_eq_rank`). When `K` is a `T₁` topological field with
-     continuous addition, `P ↦ P.val.trace` is locally constant on `{P // IsIdempotentElem P}`
-     (`Matrix.isLocallyConstant_idempotent_trace`), and when `[CharZero K]` also holds,
-     `P ↦ P.val.rank` is locally constant (`Matrix.isLocallyConstant_idempotent_rank`), hence
-     constant on connected components and along continuous paths, illustrated on
-     `Matrix (Fin 2) (Fin 2) ℝ` (`Matrix.shearIdempotent`,
+   - Using `Matrix.IsIdempotentElem.trace_eq_rank` (from `TauCeti.LinearAlgebra.Trace.Idempotent`),
+     when `K` is a `T₁` topological field with continuous addition, `P ↦ P.val.trace` is locally
+     constant on `{P // IsIdempotentElem P}` (`Matrix.isLocallyConstant_idempotent_trace`), and
+     when `[CharZero K]` also holds, `P ↦ P.val.rank` is locally constant
+     (`Matrix.isLocallyConstant_idempotent_rank`), hence constant on connected components and along
+     continuous paths, illustrated on `Matrix (Fin 2) (Fin 2) ℝ` (`Matrix.shearIdempotent`,
      `Matrix.exists_idempotent_fin_two_real_ranks_zero_one_two`).
 3. **Generic scalar-shift invertibility, density of `GL_n(K)`, and `T₁` sharpness**:
    - Over an integral domain, `{t | (A + t • 1).det = 0}` is finite of cardinality at most
@@ -72,8 +71,7 @@ structural results in entrywise matrix topology and infinitesimal ring extension
   `Matrix.isNilpotent_tfae`, `Matrix.isNilpotent_iff_pow_card_eq_zero`,
   `Matrix.isNilpotent_iff_charpoly_eq_X_pow`, `Matrix.isNilpotent_iff_charpoly_coeff_eq_zero`,
   `Matrix.isClosed_isNilpotent`
-- `Matrix.IsIdempotentElem.trace_eq_rank`,
-  `Matrix.IsIdempotentElem.exists_le_card_trace_eq_natCast`,
+- `Matrix.IsIdempotentElem.exists_le_card_trace_eq_natCast`,
   `Matrix.isLocallyConstant_idempotent_trace`, `Matrix.isLocallyConstant_idempotent_rank`,
   `Matrix.idempotent_trace_eq_of_connectedComponent_eq`,
   `Matrix.idempotent_rank_eq_of_connectedComponent_eq`,
@@ -99,6 +97,11 @@ structural results in entrywise matrix topology and infinitesimal ring extension
   `TrivSqZeroExt.snd_coe_units_inv`, `TrivSqZeroExt.fst_coe_units_inv_eq_ringInverse`,
   `TrivSqZeroExt.snd_coe_units_inv_eq_ringInverse`, `TrivSqZeroExt.instIsOpenUnits`,
   `TrivSqZeroExt.isOpen_isUnit_and_witness_real`
+
+## References
+
+* Jun Lu, *Revisit the Fundamental Theorem of Linear Algebra*, arXiv:2108.04432 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -317,15 +320,6 @@ section IdempotentTraceRank
 
 variable {n K : Type*} [Fintype n] [Field K]
 
-/-- Over any field `K`, the trace of an idempotent matrix `P : Matrix n n K` equals its rank cast
-into `K`. -/
-theorem IsIdempotentElem.trace_eq_rank {P : Matrix n n K} (hP : IsIdempotentElem P) :
-    P.trace = (P.rank : K) := by
-  classical
-  have hlin : IsIdempotentElem P.toLin' := hP.map Matrix.toLinAlgEquiv'
-  rw [← P.trace_toLin'_eq, (LinearMap.IsIdempotentElem.isProj_range P.toLin' hlin).trace]
-  rfl
-
 /-- Every idempotent matrix `P : Matrix n n K` over a field has trace `(m : K)` for a natural
 number `m ≤ Fintype.card n` (namely `m = P.rank`). -/
 theorem IsIdempotentElem.exists_le_card_trace_eq_natCast {P : Matrix n n K}
@@ -347,7 +341,7 @@ theorem isLocallyConstant_idempotent_trace :
   let g : {P : Matrix n n K // IsIdempotentElem P} → ↥F := fun P ↦
     ⟨P.val.trace, P.val.rank, P.val.rank_le_card_width,
       (IsIdempotentElem.trace_eq_rank P.prop).symm⟩
-  have hg : Continuous g := (continuous_subtype_val.matrix_trace).subtype_mk _
+  have hg : Continuous g := (continuous_subtypeVal.matrix_trace).subtype_mk _
   exact ((IsLocallyConstant.iff_continuous g).mpr hg).comp Subtype.val
 
 /-- Over a `T₁` topological field `K` with continuous addition, idempotent matrices in the same

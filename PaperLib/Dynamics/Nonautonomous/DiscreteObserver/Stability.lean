@@ -75,6 +75,9 @@ This module develops:
 - S. L. Campbell and C. D. Meyer, *Generalized Inverses of Linear Transformations*,
   Classics in Applied Mathematics, Society for Industrial and Applied Mathematics, 2009,
   DOI `10.1137/1.9780898719048`.
+* Alireza Mohammadi, Mehdi Rahmati, Hafiz Malik, *Location-aware Beamforming for MIMO-enabled
+  UAV Communications: An Unknown Input Observer Approach*, arXiv:2111.10665 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

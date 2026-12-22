@@ -60,8 +60,8 @@ private lemma associatedPrimes_quotient_comap_of_surjective {R S : Type*} [CommR
       Ideal.ker_le_comap φ
     rw [Ideal.comap_radical, ← hcolon x] at hmap hker_le
     exact hmap ▸ Ideal.map_isPrime_of_surjective hφ hker_le
-  · rintro ⟨_, ⟨_, y, rfl⟩, rfl⟩
-    exact ⟨Ideal.comap_isPrime φ _, qEquiv.symm y,
+  · rintro ⟨_, ⟨hprime, y, rfl⟩, rfl⟩
+    exact ⟨Ideal.IsPrime.comap φ (hK := hprime), qEquiv.symm y,
       by rw [hcolon (qEquiv.symm y), qEquiv.apply_symm_apply, Ideal.comap_radical]⟩
 
 /-! ### Concrete unmixed and embedded-component polynomial witnesses -/
@@ -300,23 +300,36 @@ private noncomputable def quotThreeToPolyTwoEquiv :
       Ideal.span ({X (0 : Fin 3)} : Set (MvPolynomial (Fin 3) ℚ))) ≃+* MvPolynomial (Fin 2) ℚ :=
   let φ : MvPolynomial (Fin 3) ℚ →ₐ[ℚ] MvPolynomial (Fin 2) ℚ := aeval (![0, X 0, X 1])
   let ψ : MvPolynomial (Fin 2) ℚ →ₐ[ℚ] MvPolynomial (Fin 3) ℚ := aeval (![X 1, X 2])
-  have hrinv : Function.RightInverse ψ φ := fun f ↦ by
-    have hcomp : φ.comp ψ = AlgHom.id ℚ _ := by
-      apply algHom_ext; intro i; fin_cases i <;> simp [φ, ψ]
-    simpa using AlgHom.congr_fun hcomp f
-  have hker : RingHom.ker φ = Ideal.span ({X (0 : Fin 3)} : Set (MvPolynomial (Fin 3) ℚ)) := by
-    classical
-    have hspan := span_X_image_eq_ker_aeval_ite_mem (R := ℚ) ({0} : Set (Fin 3))
-    rw [Set.image_singleton] at hspan
-    let χ : MvPolynomial (Fin 3) ℚ →ₐ[ℚ] MvPolynomial (Fin 3) ℚ :=
-      aeval fun x : Fin 3 ↦ if x ∈ ({0} : Set (Fin 3))ᶜ then X x else 0
-    have hψφ : ψ.comp φ = χ := by apply algHom_ext; intro i; fin_cases i <;> simp [φ, ψ, χ]
-    have hφχ : φ.comp χ = φ := by apply algHom_ext; intro i; fin_cases i <;> simp [φ, χ]
-    ext f; rw [hspan]; change φ f = 0 ↔ χ f = 0
-    exact ⟨fun hf ↦ by simpa [hf] using (AlgHom.congr_fun hψφ f).symm,
-      fun hf ↦ by simpa [hf] using (AlgHom.congr_fun hφχ f).symm⟩
-  ((Ideal.quotientEquivAlgOfEq ℚ hker.symm).trans
-    (Ideal.quotientKerAlgEquivOfRightInverse hrinv)).toRingEquiv
+  let I : Ideal (MvPolynomial (Fin 3) ℚ) := Ideal.span ({X (0 : Fin 3)} : Set _)
+  have hle : ∀ a ∈ I, φ.toRingHom a = 0 := fun a ha ↦ by
+    obtain ⟨q, rfl⟩ := Ideal.mem_span_singleton.mp ha
+    simp [φ]
+  RingEquiv.ofRingHom (Ideal.Quotient.lift I φ.toRingHom hle)
+    ((Ideal.Quotient.mk I).comp ψ.toRingHom)
+    (by
+      apply MvPolynomial.ringHom_ext
+      · intro c; simp [φ, ψ]
+      · intro i; fin_cases i <;> simp [φ, ψ])
+    (by
+      apply Ideal.Quotient.ringHom_ext
+      apply MvPolynomial.ringHom_ext
+      · intro c
+        change Ideal.Quotient.mk I (ψ (Ideal.Quotient.lift I φ.toRingHom hle
+          (Ideal.Quotient.mk I (C c)))) = Ideal.Quotient.mk I (C c)
+        rw [Ideal.Quotient.lift_mk]
+        simp [φ, ψ]
+      · intro i
+        change Ideal.Quotient.mk I (ψ (Ideal.Quotient.lift I φ.toRingHom hle
+          (Ideal.Quotient.mk I (X i)))) = Ideal.Quotient.mk I (X i)
+        rw [Ideal.Quotient.lift_mk]
+        fin_cases i
+        · change Ideal.Quotient.mk I (ψ (φ (X 0))) = Ideal.Quotient.mk I (X 0)
+          simp only [φ, aeval_X, Matrix.cons_val_zero, map_zero]
+          exact (Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self _)).symm
+        · change Ideal.Quotient.mk I (ψ (φ (X 1))) = Ideal.Quotient.mk I (X 1)
+          simp [φ, ψ]
+        · change Ideal.Quotient.mk I (ψ (φ (X 2))) = Ideal.Quotient.mk I (X 2)
+          simp [φ, ψ])
 
 private lemma quotThreeToPolyTwoEquiv_mk_X_two :
     quotThreeToPolyTwoEquiv

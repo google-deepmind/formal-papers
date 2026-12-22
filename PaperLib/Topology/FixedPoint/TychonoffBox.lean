@@ -29,6 +29,11 @@ compact coordinate boxes by finite-dimensional Brouwer approximation and compact
   `FixedPoint.not_exists_fixedPt_coordBox_without_continuousOn`,
   `FixedPoint.not_exists_fixedPt_pi_Ici_shift`: non-vacuity witness on `ℕ → ℝ` and sharpness
   counterexamples for self-mapping, continuity, and boundedness hypotheses.
+
+## References
+
+* Florent Renac, *Maximum principle preserving time implicit DGSEM for nonlinear scalar
+  conservation laws*, arXiv:2406.14317 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -120,8 +125,8 @@ theorem exists_finset_fixedPt_coordBox {ι : Type*} {a b : ι → ℝ} (hab : �
     (hf_maps : Set.MapsTo f (coordBox a b) (coordBox a b)) :
     ∃ x ∈ coordBox a b, ∀ i ∈ S, f x i = x i := by
   classical
-  let aS : ↥S → ℝ := fun i ↦ a i.1
-  let bS : ↥S → ℝ := fun i ↦ b i.1
+  let aS : ↥S → ℝ := fun i ↦ a i.val
+  let bS : ↥S → ℝ := fun i ↦ b i.val
   let BS : Set (↥S → ℝ) := coordBox aS bS
   let extS : (↥S → ℝ) → (ι → ℝ) := fun y i ↦ if h : i ∈ S then y ⟨i, h⟩ else a i
   have hext_cont : Continuous extS := by
@@ -142,23 +147,23 @@ theorem exists_finset_fixedPt_coordBox {ι : Type*} {a b : ι → ℝ} (hab : �
     by_cases hi : i ∈ S
     · simpa [extS, hi] using hy ⟨i, hi⟩
     · simpa [extS, hi] using Set.left_mem_Icc.mpr (hab i)
-  let TS : (↥S → ℝ) → (↥S → ℝ) := fun y i ↦ f (extS y) i.1
+  let TS : (↥S → ℝ) → (↥S → ℝ) := fun y i ↦ f (extS y) i.val
   have hTS_cont : ContinuousOn TS BS :=
     continuousOn_pi.mpr fun i ↦
-      (continuous_apply i.1).comp_continuousOn (hf_cont.comp hext_cont.continuousOn hext_maps)
+      (continuous_apply i.val).comp_continuousOn (hf_cont.comp hext_cont.continuousOn hext_maps)
   have hTS_maps : Set.MapsTo TS BS BS := by
     intro y hy
     rw [mem_coordBox_iff]
     intro i
     have hfx : f (extS y) ∈ coordBox a b := hf_maps (hext_maps hy)
-    exact (mem_coordBox_iff.mp hfx) i.1
+    exact (mem_coordBox_iff.mp hfx) i.val
   have hBS_comp : IsCompact BS := isCompact_coordBox aS bS
   have hBS_conv : Convex ℝ BS := convex_coordBox aS bS
-  have hBS_ne : BS.Nonempty := coordBox_nonempty fun i ↦ hab i.1
+  have hBS_ne : BS.Nonempty := coordBox_nonempty fun i ↦ hab i.val
   let g : C(BS, BS) := ⟨hTS_maps.restrict TS BS BS, hTS_cont.mapsToRestrict hTS_maps⟩
   obtain ⟨y, hy_fix⟩ := TauCeti.brouwerFixedPoint_compactConvex hBS_comp hBS_conv hBS_ne g
-  refine ⟨extS y.1, hext_maps y.2, fun i hi ↦ ?_⟩
-  have hyi := congrArg (fun z : BS ↦ z.1 ⟨i, hi⟩) hy_fix
+  refine ⟨extS y.val, hext_maps y.property, fun i hi ↦ ?_⟩
+  have hyi := congrArg (fun z : BS ↦ z.val ⟨i, hi⟩) hy_fix
   simpa [g, TS, extS, hi] using hyi
 
 /-- **Tychonoff–Brouwer fixed point theorem for coordinate boxes**: every continuous self-map of

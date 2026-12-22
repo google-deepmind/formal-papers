@@ -311,9 +311,9 @@ domains `X : Fin k → Type*` and output codomain `Z`. At each round `t < c`, th
 computed from `hist` together with all players' inputs except their own. -/
 @[ext] structure NOFProtocol {k : ℕ} (X : Fin k → Type*) (Z : Type*) (c : ℕ) where
   /-- Speaker selection at round `t` as a function of the prior transcript `hist`. -/
-  speaker : ∀ t : Fin c, (Fin t.1 → Bool) → Fin k
+  speaker : ∀ t : Fin c, (Fin t.val → Bool) → Fin k
   /-- Next-bit function for player `i` at round `t`, seeing all inputs `x j` with `j ≠ i`. -/
-  sendBit : ∀ (t : Fin c) (i : Fin k), (∀ j : Fin k, j ≠ i → X j) → (Fin t.1 → Bool) → Bool
+  sendBit : ∀ (t : Fin c) (i : Fin k), (∀ j : Fin k, j ≠ i → X j) → (Fin t.val → Bool) → Bool
   /-- Output decoding map from the complete $c$-bit transcript to `Z`. -/
   out : (Fin c → Bool) → Z
 
@@ -322,13 +322,13 @@ variable {k c : ℕ} {X : Fin k → Type*} {Z : Type*}
 /-- Single-round broadcast bit of a NOF protocol `P` at round `t` given full input profile `x` and
 prior transcript `hist`. -/
 def NOFProtocol.stepBit (P : NOFProtocol X Z c) (x : ∀ j : Fin k, X j)
-    (t : Fin c) (hist : Fin t.1 → Bool) : Bool :=
+    (t : Fin c) (hist : Fin t.val → Bool) : Bool :=
   let i := P.speaker t hist
   P.sendBit t i (fun j _ ↦ x j) hist
 
 /-- Definitional unfolding of `NOFProtocol.stepBit`. -/
 @[simp, grind =] lemma NOFProtocol.stepBit_eq (P : NOFProtocol X Z c) (x : ∀ j : Fin k, X j)
-    (t : Fin c) (hist : Fin t.1 → Bool) :
+    (t : Fin c) (hist : Fin t.val → Bool) :
     P.stepBit x t hist = P.sendBit t (P.speaker t hist) (fun j _ ↦ x j) hist := rfl
 
 /-- Partial transcript of length `m ≤ c` generated recursively by a NOF protocol `P` on `x`. -/
@@ -338,7 +338,7 @@ def NOFProtocol.partialTranscript (P : NOFProtocol X Z c) (x : ∀ j : Fin k, X 
   | m + 1, hm =>
     let prev := P.partialTranscript x m (Nat.le_of_succ_le hm)
     let nextBit := P.stepBit x ⟨m, hm⟩ prev
-    fun i ↦ if hi : i.1 < m then prev ⟨i.1, hi⟩ else nextBit
+    fun i ↦ if hi : i.val < m then prev ⟨i.val, hi⟩ else nextBit
 
 @[simp] lemma NOFProtocol.partialTranscript_zero (P : NOFProtocol X Z c) (x : ∀ j : Fin k, X j)
     (h0 : 0 ≤ c) : P.partialTranscript x 0 h0 = Fin.elim0 := rfl
@@ -346,13 +346,13 @@ def NOFProtocol.partialTranscript (P : NOFProtocol X Z c) (x : ∀ j : Fin k, X 
 lemma NOFProtocol.partialTranscript_succ (P : NOFProtocol X Z c) (x : ∀ j : Fin k, X j)
     (m : ℕ) (hm : m + 1 ≤ c) (i : Fin (m + 1)) :
     P.partialTranscript x (m + 1) hm i =
-      if hi : i.1 < m then P.partialTranscript x m (Nat.le_of_succ_le hm) ⟨i.1, hi⟩
+      if hi : i.val < m then P.partialTranscript x m (Nat.le_of_succ_le hm) ⟨i.val, hi⟩
       else P.stepBit x ⟨m, hm⟩ (P.partialTranscript x m (Nat.le_of_succ_le hm)) := rfl
 
 @[simp] lemma NOFProtocol.partialTranscript_succ_lt (P : NOFProtocol X Z c) (x : ∀ j : Fin k, X j)
-    (m : ℕ) (hm : m + 1 ≤ c) {i : Fin (m + 1)} (hi : i.1 < m) :
+    (m : ℕ) (hm : m + 1 ≤ c) {i : Fin (m + 1)} (hi : i.val < m) :
     P.partialTranscript x (m + 1) hm i =
-      P.partialTranscript x m (Nat.le_of_succ_le hm) ⟨i.1, hi⟩ := by
+      P.partialTranscript x m (Nat.le_of_succ_le hm) ⟨i.val, hi⟩ := by
   simp [NOFProtocol.partialTranscript_succ, hi]
 
 @[simp] lemma NOFProtocol.partialTranscript_succ_self (P : NOFProtocol X Z c)
@@ -433,9 +433,10 @@ theorem NOFProtocol.isCylinderIntersection_partialTranscript_eq (P : NOFProtocol
       · intro h
         have hprev : P.partialTranscript x m (Nat.le_of_succ_le hm) = τ_prev := by
           funext j
-          have hj := congrFun h ⟨j.1, Nat.lt_succ_of_lt j.2⟩
-          rw [NOFProtocol.partialTranscript_succ_lt P x m hm (i := ⟨j.1, Nat.lt_succ_of_lt j.2⟩)
-            j.2] at hj
+          have hj := congrFun h ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩
+          rw [NOFProtocol.partialTranscript_succ_lt P x m hm (i :=
+              ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩)
+            j.isLt] at hj
           exact hj
         refine ⟨hprev, ?_⟩
         have hlast := congrFun h ⟨m, Nat.lt_succ_self m⟩
@@ -443,7 +444,7 @@ theorem NOFProtocol.isCylinderIntersection_partialTranscript_eq (P : NOFProtocol
         exact hlast
       · rintro ⟨hprev, hstep⟩
         funext j
-        by_cases hj : j.1 < m
+        by_cases hj : j.val < m
         · rw [NOFProtocol.partialTranscript_succ_lt P x m hm hj, hprev]
           rfl
         · have hjm : j = ⟨m, Nat.lt_succ_self m⟩ :=
@@ -663,9 +664,9 @@ theorem nofComplexity_xorMajority_zero_eq_zero : nofComplexity (xorMajority 0) =
 /-- Helper embedding a $3$-bit tuple `(a, b, c)` into coordinate `0` of `Fin 3 → Fin n → Bool`
 (setting all remaining coordinates to `false`). -/
 private def embedFirstBit {n : ℕ} (a b c : Bool) : Fin 3 → Fin n → Bool
-  | ⟨0, _⟩, i => if i.1 = 0 then a else false
-  | ⟨1, _⟩, i => if i.1 = 0 then b else false
-  | ⟨2, _⟩, i => if i.1 = 0 then c else false
+  | ⟨0, _⟩, i => if i.val = 0 then a else false
+  | ⟨1, _⟩, i => if i.val = 0 then b else false
+  | ⟨2, _⟩, i => if i.val = 0 then c else false
 
 private lemma xorMajority_embedFirstBit {n : ℕ} (hn : 1 ≤ n) (a b c : Bool) :
     xorMajority n (embedFirstBit a b c) =
@@ -675,7 +676,7 @@ private lemma xorMajority_embedFirstBit {n : ℕ} (hn : 1 ≤ n) (a b c : Bool) 
       (if 2 ≤ (embedFirstBit a b c 0 i).toNat + (embedFirstBit a b c 1 i).toNat +
           (embedFirstBit a b c 2 i).toNat then (1 : ZMod 2) else 0) = 0 := by
     intro i hi
-    have hi0 : i.1 ≠ 0 := fun h ↦ hi (Fin.ext h)
+    have hi0 : i.val ≠ 0 := fun h ↦ hi (Fin.ext h)
     simp [embedFirstBit, hi0]
   rw [Finset.sum_eq_single ⟨0, hn⟩ (fun i _ hi ↦ hzero i hi) (by simp)]
   simp [embedFirstBit]
@@ -740,7 +741,7 @@ theorem two_le_nofComplexity_xorMajority {n : ℕ} (hn : 1 ≤ n) :
   (when `y ≠ z`, `Maj(x, y, z) = x`).
 - Output: the second broadcast bit. -/
 def majorityOneNOFProtocol : NOFProtocol (fun _ : Fin 3 ↦ Fin 1 → Bool) (ZMod 2) 2 where
-  speaker t _ := if t.1 = 0 then 0 else 1
+  speaker t _ := if t.val = 0 then 0 else 1
   sendBit t i others hist :=
     match t with
     | ⟨0, _⟩ =>
@@ -758,7 +759,7 @@ def majorityOneNOFProtocol : NOFProtocol (fun _ : Fin 3 ↦ Fin 1 → Bool) (ZMo
 /-- Definitional equality unfolding `majorityOneNOFProtocol`. -/
 lemma majorityOneNOFProtocol_def :
     majorityOneNOFProtocol =
-      { speaker := fun t _ ↦ if t.1 = 0 then 0 else 1
+      { speaker := fun t _ ↦ if t.val = 0 then 0 else 1
         sendBit := fun t i others hist ↦
           match t with
           | ⟨0, _⟩ =>

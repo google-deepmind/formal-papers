@@ -40,6 +40,11 @@ axioms.
   `PaperLib.Fuchsian.TeichmullerSpace.discreteTopology_earthquakeRep_range`, and
   `PaperLib.Fuchsian.TeichmullerSpace.compactSpace_quotient_earthquakeRep`: injectivity,
   discreteness, and cocompactness of `earthquakeRep`.
+
+## References
+
+* Greg McShane, *Geodesic intersections and isoxial Fuchsian groups*, arXiv:1709.08958 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -220,7 +225,7 @@ private lemma isPreconnected_ball_uhp (z : ℍ) (ρ : ℝ) :
   refine ⟨{
     toFun := fun τ ↦ geodesicLine (geodesicBetween z y) ((τ : ℝ) * dist z y)
     continuous_toFun := (isometry_geodesicLine _).continuous.comp
-      (continuous_subtype_val.mul continuous_const)
+      (continuous_subtypeVal.mul continuous_const)
     source' := by simp [geodesicLine_geodesicBetween_zero]
     target' := by simp [geodesicLine_geodesicBetween_dist]
   }, fun τ ↦ ?_⟩
@@ -229,8 +234,8 @@ private lemma isPreconnected_ball_uhp (z : ℍ) (ρ : ℝ) :
       = dist (geodesicLine (geodesicBetween z y) ((τ : ℝ) * dist z y))
           (geodesicLine (geodesicBetween z y) 0) := by rw [geodesicLine_geodesicBetween_zero]
     _ = (τ : ℝ) * dist z y := by
-        rw [dist_geodesicLine, sub_zero, abs_of_nonneg (mul_nonneg τ.2.1 dist_nonneg)]
-    _ ≤ 1 * dist z y := mul_le_mul_of_nonneg_right τ.2.2 dist_nonneg
+        rw [dist_geodesicLine, sub_zero, abs_of_nonneg (mul_nonneg τ.property.1 dist_nonneg)]
+    _ ≤ 1 * dist z y := mul_le_mul_of_nonneg_right τ.property.2 dist_nonneg
     _ = dist y z := by rw [one_mul, dist_comm]
     _ < ρ := Metric.mem_ball.mp hy
 
@@ -241,7 +246,7 @@ private lemma isLocalHomeomorph_of_agree_open {f : ℍ → ℍ}
   intro z
   obtain ⟨U, e, hU, hzU, hfe⟩ := h z
   refine ⟨U, hU.mem_nhds hzU, ?_⟩
-  have heq : U.domRestrict f = e ∘ ((↑) : U → ℍ) := funext fun y ↦ hfe y.1 y.2
+  have heq : U.domRestrict f = e ∘ ((↑) : U → ℍ) := funext fun y ↦ hfe y.val y.property
   rw [heq]
   exact e.isOpenEmbedding.comp hU.isOpenEmbedding_subtypeVal
 
@@ -366,11 +371,11 @@ private lemma notMem_liftAxesSet_of_ge_infDist (ha : IsSimpleElt hg a) {z : ℍ}
   linarith [collarRadius_pos r ha.ne_one]
 
 private lemma smul_notMem_liftAxesSet (b : Orientable g 0) {x : ℍ} (hx : x ∉ liftAxesSet r a) :
-    r.1 b • x ∉ liftAxesSet r a := by
+    r.val b • x ∉ liftAxesSet r a := by
   intro hmem
   obtain ⟨L, hL, hbx⟩ := mem_liftAxesSet_iff_exists_isLiftAxis.mp hmem
-  refine hx (mem_liftAxesSet_iff_exists_isLiftAxis.mpr ⟨r.1 b⁻¹ • L, hL.smul b⁻¹, ?_⟩)
-  rw [map_inv]; exact ⟨r.1 b • x, hbx, inv_smul_smul (r.1 b) x⟩
+  refine hx (mem_liftAxesSet_iff_exists_isLiftAxis.mpr ⟨r.val b⁻¹ • L, hL.smul b⁻¹, ?_⟩)
+  rw [map_inv]; exact ⟨r.val b • x, hbx, inv_smul_smul (r.val b) x⟩
 
 /-! ### 1. Collar-smoothed earthquake map `earthquakeMap` -/
 
@@ -522,7 +527,7 @@ theorem dist_earthquakeMap_raw_le (ha : IsSimpleElt hg a) {x₀ : ℍ} (hx₀ : 
 private lemma earthquakeCocycle_smul_mul (ha : IsSimpleElt hg a) {x₀ : ℍ}
     (hx₀ : x₀ ∉ liftAxesSet r a) (t : ℝ) (b : Orientable g 0) {y : ℍ}
     (hy : y ∉ liftAxesSet r a) :
-    earthquakeCocycle r ha t x₀ (r.1 b • y) * r.1 b =
+    earthquakeCocycle r ha t x₀ (r.val b • y) * r.val b =
       earthquakeRep r ha hx₀ t b * earthquakeCocycle r ha t x₀ y := by
   rw [earthquakeRep_apply,
     ← earthquakeCocycle_mul r ha t hx₀ (smul_notMem_liftAxesSet r b hx₀)
@@ -533,7 +538,7 @@ private lemma earthquakeCocycle_smul_mul (ha : IsSimpleElt hg a) {x₀ : ℍ}
 /-- The collar-smoothed earthquake map is `(r, earthquakeRep)`-equivariant. -/
 theorem earthquakeMap_smul (ha : IsSimpleElt hg a) {x₀ : ℍ} (hx₀ : x₀ ∉ liftAxesSet r a) (t : ℝ)
     (b : Orientable g 0) (z : ℍ) :
-    earthquakeMap r ha hx₀ t (r.1 b • z) =
+    earthquakeMap r ha hx₀ t (r.val b • z) =
       earthquakeRep r ha hx₀ t b • earthquakeMap r ha hx₀ t z := by
   have hw : 0 < collarRadius r a := collarRadius_pos r ha.ne_one
   have hε : 0 < collarRadius r a / 2 := half_pos hw
@@ -541,23 +546,23 @@ theorem earthquakeMap_smul (ha : IsSimpleElt hg a) {x₀ : ℍ} (hx₀ : x₀ �
   · obtain ⟨L, hL, hzL⟩ := hex
     obtain ⟨h, hLg, hx₀L⟩ := exists_oriented_of_isLiftAxis r hx₀ hL
     have hL_h : IsLiftAxis r a (Set.range (geodesicLine h)) := hLg ▸ hL
-    have hLb : IsLiftAxis r a (r.1 b • L) := hL.smul b
-    have hLb_g : Set.range (geodesicLine (r.1 b * h)) = r.1 b • L := by
+    have hLb : IsLiftAxis r a (r.val b • L) := hL.smul b
+    have hLb_g : Set.range (geodesicLine (r.val b * h)) = r.val b • L := by
       rw [← smul_range_geodesicLine, hLg]
-    have hzbL : Metric.infDist (r.1 b • z) (r.1 b • L) < collarRadius r a := by
+    have hzbL : Metric.infDist (r.val b • z) (r.val b • L) < collarRadius r a := by
       rwa [infDist_smul_set]
     obtain ⟨hzp, hzm⟩ := fermiCoord_halfCollar_notMem r ha hL_h
     rw [earthquakeMap_eq_of_mem_collar r ha hx₀ t hL hLg hx₀L hzL]
-    rcases halfPlane_partition (r.1 b * h) x₀ with hx₀R | hx₀G | hx₀L'
-    · set h' := r.1 b * h * TauCeti.pslS
+    rcases halfPlane_partition (r.val b * h) x₀ with hx₀R | hx₀G | hx₀L'
+    · set h' := r.val b * h * TauCeti.pslS
       rw [earthquakeMap_eq_of_mem_collar r ha hx₀ t hLb
         (by rw [range_geodesicLine_mul_pslS, hLb_g]) (by rw [leftHalfPlane_mul_pslS]; exact hx₀R)
         hzbL]
       have hcoord : fermiCoord h' (0, collarRadius r a / 2) =
-          r.1 b • fermiCoord h (0, -(collarRadius r a / 2)) := by
+          r.val b • fermiCoord h (0, -(collarRadius r a / 2)) := by
         rw [UpperHalfPlane.fermiCoord_mul_pslS, neg_zero, fermiCoord_mul_left_aux]
-      have hshear : UpperHalfPlane.fermiCollarShear h' (collarRadius r a / 2) t (r.1 b • z) =
-          (r.1 b * twistShear h (-t)) •
+      have hshear : UpperHalfPlane.fermiCollarShear h' (collarRadius r a / 2) t (r.val b • z) =
+          (r.val b * twistShear h (-t)) •
             UpperHalfPlane.fermiCollarShear h (collarRadius r a / 2) t z := by
         rw [UpperHalfPlane.fermiCollarShear_mul_pslS _ hε,
           ← UpperHalfPlane.fermiCollarShear_mul_left, ← twistShear_mul_left, ← mul_smul]
@@ -567,16 +572,16 @@ theorem earthquakeMap_smul (ha : IsSimpleElt hg a) {x₀ : ℍ} (hx₀ : x₀ �
         earthquakeCocycle_halfCollar_cross r ha hx₀ t hL_h]
       congr 1
       rw [mul_assoc, mul_assoc, ← twistShear_add, add_neg_cancel, twistShear_zero, mul_one]
-    · exact absurd (mem_liftAxesSet_iff_exists_isLiftAxis.mpr ⟨r.1 b • L, hLb, hLb_g ▸ hx₀G⟩) hx₀
+    · exact absurd (mem_liftAxesSet_iff_exists_isLiftAxis.mpr ⟨r.val b • L, hLb, hLb_g ▸ hx₀G⟩) hx₀
     · rw [earthquakeMap_eq_of_mem_collar r ha hx₀ t hLb hLb_g hx₀L' hzbL,
         fermiCoord_mul_left_aux, ← UpperHalfPlane.fermiCollarShear_mul_left, ← mul_smul, ← mul_smul,
         earthquakeCocycle_smul_mul r ha hx₀ t b hzp]
   · push Not at hex
     have hex' : ∀ L' : Set ℍ, IsLiftAxis r a L' →
-      collarRadius r a ≤ Metric.infDist (r.1 b • z) L' := by
+      collarRadius r a ≤ Metric.infDist (r.val b • z) L' := by
       intro L' hL'
-      have hEq : Metric.infDist (r.1 b • z) L' = Metric.infDist z (r.1 b⁻¹ • L') := by
-        rw [← infDist_smul_set (r.1 b⁻¹), map_inv, inv_smul_smul]
+      have hEq : Metric.infDist (r.val b • z) L' = Metric.infDist z (r.val b⁻¹ • L') := by
+        rw [← infDist_smul_set (r.val b⁻¹), map_inv, inv_smul_smul]
       rw [hEq]; exact hex _ (hL'.smul b⁻¹)
     have hz_notMem : z ∉ liftAxesSet r a :=
       notMem_liftAxesSet_of_ge_infDist r ha fun L hL ↦ by linarith [hex L hL]
@@ -997,34 +1002,34 @@ private lemma dist_le_coercive_of_notMem (ha : IsSimpleElt hg a) {x₀ : ℍ}
       mul_nonneg (div_nonneg (abs_nonneg t) (by linarith)) dist_nonneg
     linarith [abs_nonneg t]
   · have hk_pos : 0 < k := Nat.pos_of_ne_zero hk
-    have hsep_i : ∀ i : Fin k, ls[i.1] ∈ separatingLifts r a x₀ z := fun i ↦
-      (mem_separatingLiftsList_iff r ha x₀ z _).mp (List.getElem_mem i.2)
-    have hsep_i' : ∀ i : Fin k, IsLiftAxis r a ls[i.1] ∧
-        ∃ h : PSL(2, ℝ), Set.range (geodesicLine h) = ls[i.1] ∧
+    have hsep_i : ∀ i : Fin k, ls[i.val] ∈ separatingLifts r a x₀ z := fun i ↦
+      (mem_separatingLiftsList_iff r ha x₀ z _).mp (List.getElem_mem i.isLt)
+    have hsep_i' : ∀ i : Fin k, IsLiftAxis r a ls[i.val] ∧
+        ∃ h : PSL(2, ℝ), Set.range (geodesicLine h) = ls[i.val] ∧
           x₀ ∈ leftHalfPlane h ∧ z ∈ rightHalfPlane h := fun i ↦ by
       have h := hsep_i i; rw [separatingLifts_def] at h; exact h
     have hpw : ls.Pairwise (liftBefore x₀) := pairwise_liftBefore_separatingLiftsList r ha x₀ z
     let hi : Fin k → PSL(2, ℝ) := fun i ↦ (hsep_i' i).2.choose
-    have hi_spec : ∀ i : Fin k, Set.range (geodesicLine (hi i)) = ls[i.1] ∧
+    have hi_spec : ∀ i : Fin k, Set.range (geodesicLine (hi i)) = ls[i.val] ∧
         x₀ ∈ leftHalfPlane (hi i) ∧ z ∈ rightHalfPlane (hi i) :=
       fun i ↦ (hsep_i' i).2.choose_spec
     let gi : Fin (k + 1) → PSL(2, ℝ) := fun i ↦
-      ((ls.take i.1).map (fun L ↦ liftShear r a L x₀ t)).prod
+      ((ls.take i.val).map (fun L ↦ liftShear r a L x₀ t)).prod
     have hgi_zero : gi ⟨0, by omega⟩ = 1 := by simp [gi]
     have hgi_last : gi ⟨k, by omega⟩ = earthquakeCocycle r ha t x₀ z := by
       rw [earthquakeCocycle_def]; dsimp only [gi]; rw [List.take_length]
     have hgi_succ : ∀ i : Fin k,
-        gi ⟨i.1 + 1, by omega⟩ = gi ⟨i.1, by omega⟩ * twistShear (hi i) t := fun i ↦ by
-      simp only [gi, List.take_succ_eq_append_getElem i.2, List.map_append, List.prod_append,
+        gi ⟨i.val + 1, by omega⟩ = gi ⟨i.val, by omega⟩ * twistShear (hi i) t := fun i ↦ by
+      simp only [gi, List.take_succ_eq_append_getElem i.isLt, List.map_append, List.prod_append,
         List.map_singleton, List.prod_singleton]
       rw [liftShear_eq_twistShear r (hsep_i' i).1 (hi_spec i).1 (hi_spec i).2.1 t]
     have hgi_eq_cocycle : ∀ i : Fin k,
-        gi ⟨i.1, by omega⟩ = earthquakeCocycle r ha t x₀ (fermiCoord (hi i) (0, w / 2)) :=
+        gi ⟨i.val, by omega⟩ = earthquakeCocycle r ha t x₀ (fermiCoord (hi i) (0, w / 2)) :=
           fun i ↦ by
       have hsplit : separatingLiftsList r ha x₀ z =
-        ls.take i.1 ++ ls[i.1] :: ls.drop (i.1 + 1) := by
+        ls.take i.val ++ ls[i.val] :: ls.drop (i.val + 1) := by
         change ls = _
-        have hdrop : ls[i.1] :: ls.drop (i.1 + 1) = ls.drop i.1 := by
+        have hdrop : ls[i.val] :: ls.drop (i.val + 1) = ls.drop i.val := by
           refine List.ext_getElem (by simp) fun j hj₁ hj₂ ↦ ?_
           cases j with
           | zero => simp
@@ -1033,14 +1038,14 @@ private lemma dist_le_coercive_of_notMem (ha : IsSimpleElt hg a) {x₀ : ℍ}
       rw [earthquakeCocycle_def,
         separatingLiftsList_prefix_eq r ha hsplit (hi_spec i).1 (hi_spec i).2.1 (hi_spec i).2.2]
     have hsep_map : ∀ i : Fin k,
-        x₀ ∈ leftHalfPlane (gi ⟨i.1, by omega⟩ * hi i) ∧
-        y_sm ∈ rightHalfPlane (gi ⟨i.1, by omega⟩ * hi i) := fun i ↦ by
+        x₀ ∈ leftHalfPlane (gi ⟨i.val, by omega⟩ * hi i) ∧
+        y_sm ∈ rightHalfPlane (gi ⟨i.val, by omega⟩ * hi i) := fun i ↦ by
       have h3 := earthquakeMap_mem_rightHalfPlane_of_mem_separating r ha hx₀ t hz
         (hsep_i i) (hi_spec i).1 (hi_spec i).2.1 (hi_spec i).2.2
       rw [← hgi_eq_cocycle i] at h3; exact ⟨h3.1, h3.2.2⟩
     set γ_g := geodesicBetween x₀ y_sm
     have hcross_ex : ∀ i : Fin k, ∃ s ∈ Set.Icc 0 D,
-        geodesicLine γ_g s ∈ Set.range (geodesicLine (gi ⟨i.1, by omega⟩ * hi i)) := fun i ↦
+        geodesicLine γ_g s ∈ Set.range (geodesicLine (gi ⟨i.val, by omega⟩ * hi i)) := fun i ↦
       exists_inter_path_of_opposite_sides dist_nonneg
         (isometry_geodesicLine γ_g).continuous.continuousOn
         (by rw [geodesicLine_geodesicBetween_zero]; exact (hsep_map i).1)
@@ -1048,7 +1053,7 @@ private lemma dist_le_coercive_of_notMem (ha : IsSimpleElt hg a) {x₀ : ℍ}
     let si : Fin k → ℝ := fun i ↦ (hcross_ex i).choose
     have hsi_Icc : ∀ i : Fin k, si i ∈ Set.Icc 0 D := fun i ↦ (hcross_ex i).choose_spec.1
     have hsi_mem : ∀ i : Fin k,
-        geodesicLine γ_g (si i) ∈ Set.range (geodesicLine (gi ⟨i.1, by omega⟩ * hi i)) :=
+        geodesicLine γ_g (si i) ∈ Set.range (geodesicLine (gi ⟨i.val, by omega⟩ * hi i)) :=
       fun i ↦ (hcross_ex i).choose_spec.2
     have hstep_ge : ∀ i : ℕ, (hi_lt : i + 1 < k) →
         2 * w ≤ si ⟨i + 1, hi_lt⟩ - si ⟨i, by omega⟩ := by
@@ -1249,7 +1254,7 @@ theorem earthquakeHomeomorph_apply (ha : IsSimpleElt hg a) {x₀ : ℍ} (hx₀ :
 /-- `(r, earthquakeRep)`-equivariance of `earthquakeHomeomorph`. -/
 theorem earthquakeHomeomorph_smul (ha : IsSimpleElt hg a) {x₀ : ℍ} (hx₀ : x₀ ∉ liftAxesSet r a)
     (t : ℝ) (b : Orientable g 0) (z : ℍ) :
-    earthquakeHomeomorph r ha hx₀ t (r.1 b • z) =
+    earthquakeHomeomorph r ha hx₀ t (r.val b • z) =
       earthquakeRep r ha hx₀ t b • earthquakeHomeomorph r ha hx₀ t z := by
   simp only [earthquakeHomeomorph_apply]; exact earthquakeMap_smul r ha hx₀ t b z
 
@@ -1356,28 +1361,29 @@ theorem injective_earthquakeRep (ha : IsSimpleElt hg a) {x₀ : ℍ} (hx₀ : x�
     (t : ℝ) : Function.Injective (earthquakeRep r ha hx₀ t) := by
   intro b₁ b₂ heq
   set F := earthquakeHomeomorph r ha hx₀ t
-  have hF : F (r.1 b₁ • x₀) = F (r.1 b₂ • x₀) := by
+  have hF : F (r.val b₁ • x₀) = F (r.val b₂ • x₀) := by
     rw [earthquakeHomeomorph_smul, earthquakeHomeomorph_smul, heq]
-  have hsmul : (⟨r.1 b₁, ⟨b₁, rfl⟩⟩ : r.1.range) • x₀ = (⟨r.1 b₂, ⟨b₂, rfl⟩⟩ : r.1.range) • x₀ :=
+  have hsmul : (⟨r.val b₁, ⟨b₁, rfl⟩⟩ : r.val.range) • x₀ =
+      (⟨r.val b₂, ⟨b₂, rfl⟩⟩ : r.val.range) • x₀ :=
     F.injective hF
-  have : IsCancelSMul r.1.range ℍ := r.2.isCancelSMul
-  exact ((isFuchsianSurfaceRep_def hg r.1).mp r.2).2.1
+  have : IsCancelSMul r.val.range ℍ := r.property.isCancelSMul
+  exact ((isFuchsianSurfaceRep_def hg r.val).mp r.property).2.1
     (congrArg Subtype.val (IsCancelSMul.right_cancel _ _ x₀ hsmul))
 
 /-- The image `(earthquakeRep r ha hx₀ t).range` is a discrete subgroup of `PSL(2, ℝ)`. -/
 theorem discreteTopology_earthquakeRep_range (ha : IsSimpleElt hg a) {x₀ : ℍ}
     (hx₀ : x₀ ∉ liftAxesSet r a) (t : ℝ) :
     DiscreteTopology (earthquakeRep r ha hx₀ t).range := by
-  have : DiscreteTopology r.1.range := ((isFuchsianSurfaceRep_def hg r.1).mp r.2).1
-  have : IsCancelSMul r.1.range ℍ := r.2.isCancelSMul
-  have hfin_pd : {γ : r.1.range |
+  have : DiscreteTopology r.val.range := ((isFuchsianSurfaceRep_def hg r.val).mp r.property).1
+  have : IsCancelSMul r.val.range ℍ := r.property.isCancelSMul
+  have hfin_pd : {γ : r.val.range |
       ((γ • ·) '' Metric.closedBall x₀ 1 ∩ Metric.closedBall x₀ 1).Nonempty}.Finite :=
     ProperlyDiscontinuousSMul.finite_disjoint_inter_image
       (isCompact_closedBall x₀ 1) (isCompact_closedBall x₀ 1)
-  let T : Set r.1.range := {γ : r.1.range | γ ≠ 1 ∧ dist (γ • x₀) x₀ ≤ 1}
+  let T : Set r.val.range := {γ : r.val.range | γ ≠ 1 ∧ dist (γ • x₀) x₀ ≤ 1}
   have hT_fin : T.Finite := hfin_pd.subset fun γ ⟨_, hle⟩ ↦
     ⟨γ • x₀, ⟨x₀, Metric.mem_closedBall_self zero_le_one, rfl⟩, Metric.mem_closedBall.mpr hle⟩
-  have hδ_ex : ∃ δ : ℝ, 0 < δ ∧ ∀ γ : r.1.range, γ ≠ 1 → δ ≤ dist (γ • x₀) x₀ := by
+  have hδ_ex : ∃ δ : ℝ, 0 < δ ∧ ∀ γ : r.val.range, γ ≠ 1 → δ ≤ dist (γ • x₀) x₀ := by
     by_cases hT : T.Nonempty
     · have hT' : hT_fin.toFinset.Nonempty := by
         obtain ⟨γ, hγ⟩ := hT; exact ⟨γ, (Set.Finite.mem_toFinset _).mpr hγ⟩
@@ -1411,22 +1417,22 @@ theorem discreteTopology_earthquakeRep_range (ha : IsSimpleElt hg a) {x₀ : ℍ
   have hopen : IsOpen {u : (earthquakeRep r ha hx₀ t).range |
       dist ((u : PSL(2, ℝ)) • y₀) y₀ < η} :=
     isOpen_lt
-      ((continuous_subtype_val.smul continuous_const).dist continuous_const) continuous_const
+      ((continuous_subtypeVal.smul continuous_const).dist continuous_const) continuous_const
   have hsing : {u : (earthquakeRep r ha hx₀ t).range |
       dist ((u : PSL(2, ℝ)) • y₀) y₀ < η} = {1} := by
     ext u; simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff]
     constructor
     · intro hlt
-      obtain ⟨b, hb⟩ := u.2
+      obtain ⟨b, hb⟩ := u.property
       by_contra hne
       have hb_ne : b ≠ 1 := fun h1 ↦ hne (Subtype.ext (by rw [← hb, h1, map_one]; rfl))
-      have hγ_ne : (⟨r.1 b, ⟨b, rfl⟩⟩ : r.1.range) ≠ 1 := fun h1 ↦
-        hb_ne (((isFuchsianSurfaceRep_def hg r.1).mp r.2).2.1
+      have hγ_ne : (⟨r.val b, ⟨b, rfl⟩⟩ : r.val.range) ≠ 1 := fun h1 ↦
+        hb_ne (((isFuchsianSurfaceRep_def hg r.val).mp r.property).2.1
           (by simpa using congrArg Subtype.val h1))
-      have hdist_x₀ : δ ≤ dist (r.1 b • x₀) x₀ := hδ ⟨r.1 b, ⟨b, rfl⟩⟩ hγ_ne
+      have hdist_x₀ : δ ≤ dist (r.val b • x₀) x₀ := hδ ⟨r.val b, ⟨b, rfl⟩⟩ hγ_ne
       have hlip := dist_earthquakeHomeomorph_symm_le r ha hx₀ t ((u : PSL(2, ℝ)) • y₀) y₀
       have hsymm_u : (earthquakeHomeomorph r ha hx₀ t).symm ((u : PSL(2, ℝ)) • y₀) =
-        r.1 b • x₀ := by
+        r.val b • x₀ := by
         rw [← hb, ← earthquakeHomeomorph_smul, Homeomorph.symm_apply_apply]
       rw [hsymm_u, Homeomorph.symm_apply_apply] at hlip
       have hlt' := mul_lt_mul_of_pos_left hlt hK_pos
@@ -1440,19 +1446,19 @@ theorem discreteTopology_earthquakeRep_range (ha : IsSimpleElt hg a) {x₀ : ℍ
 theorem compactSpace_quotient_earthquakeRep (ha : IsSimpleElt hg a) {x₀ : ℍ}
     (hx₀ : x₀ ∉ liftAxesSet r a) (t : ℝ) :
     CompactSpace (MulAction.orbitRel.Quotient (earthquakeRep r ha hx₀ t).range ℍ) := by
-  have : CompactSpace (MulAction.orbitRel.Quotient r.1.range ℍ) :=
-    ((isFuchsianSurfaceRep_def hg r.1).mp r.2).2.2.1
+  have : CompactSpace (MulAction.orbitRel.Quotient r.val.range ℍ) :=
+    ((isFuchsianSurfaceRep_def hg r.val).mp r.property).2.2.1
   set F := earthquakeHomeomorph r ha hx₀ t
-  let q : MulAction.orbitRel.Quotient r.1.range ℍ →
+  let q : MulAction.orbitRel.Quotient r.val.range ℍ →
       MulAction.orbitRel.Quotient (earthquakeRep r ha hx₀ t).range ℍ :=
     Quotient.lift
       (fun z ↦ Quotient.mk (MulAction.orbitRel (earthquakeRep r ha hx₀ t).range ℍ) (F z))
       fun z₁ z₂ hz ↦ Quotient.sound (by
-        change (MulAction.orbitRel r.1.range ℍ) z₁ z₂ at hz
+        change (MulAction.orbitRel r.val.range ℍ) z₁ z₂ at hz
         change (MulAction.orbitRel (earthquakeRep r ha hx₀ t).range ℍ) (F z₁) (F z₂)
         rw [MulAction.orbitRel_apply] at hz ⊢
         obtain ⟨⟨_, b, rfl⟩, hb⟩ := hz
-        change r.1 b • z₂ = z₁ at hb
+        change r.val b • z₂ = z₁ at hb
         refine ⟨⟨earthquakeRep r ha hx₀ t b, ⟨b, rfl⟩⟩, ?_⟩
         change earthquakeRep r ha hx₀ t b • F z₂ = F z₁
         rw [← earthquakeHomeomorph_smul, hb])

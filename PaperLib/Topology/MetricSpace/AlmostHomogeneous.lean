@@ -29,10 +29,16 @@ $\mathbb{N} \to_b \mathbb{R}$.
 
 ## Main declarations
 
-* `Metric.openCoveringNumber`, `Metric.openCoveringNumber_le_card_of_cover`,
+* `Metric.openCoveringNumber`, `Metric.openCoveringNumber_eq_iInf_encard`,
+  `Metric.openCoveringNumber_le_encard`, `Metric.openCoveringNumber_le_card_of_cover`,
   `Metric.exists_finset_ball_cover_of_openCoveringNumber_le`,
   `Metric.exists_finset_ball_cover_of_openCoveringNumber_le_ofReal`,
-  `Metric.openCoveringNumber_mono_set`, `Metric.openCoveringNumber_anti_radius`,
+  `Metric.exists_finset_ball_cover_of_openCoveringNumber_lt_top`,
+  `Metric.exists_set_encard_eq_openCoveringNumber`, `Metric.openCoveringNumber_pos_iff`,
+  `Metric.openCoveringNumber_eq_zero`, `Metric.openCoveringNumber_le_encard_self`,
+  `Metric.openCoveringNumber_le_card_of_finite`, `Metric.openCoveringNumber_union_le`,
+  `Metric.openCoveringNumber_biUnion_le`, `Metric.openCoveringNumber_mono_set`,
+  `Metric.openCoveringNumber_anti_radius`,
   `Metric.finset_card_le_openCoveringNumber_of_isSeparatedBy`: open-ball covering number API.
 * `Metric.logGauge`, `Metric.one_le_logGauge`, `Metric.logGauge_mul_le`,
   `Metric.logGauge_div_three_le`, `Metric.continuousOn_logGauge`, `Metric.symLog`,
@@ -68,7 +74,7 @@ $\mathbb{N} \to_b \mathbb{R}$.
   `Metric.not_isAlmostBiLipschitz_const_real`: concrete positive and negative witnesses.
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory Set
 open scoped BoundedContinuousFunction ENNReal NNReal Topology
@@ -84,6 +90,7 @@ variable {X : Type*} [PseudoMetricSpace X]
 /-- The open-ball covering number of a subset `A` of a pseudometric space `X` at radius `ρ`:
 the infimum in `ℕ∞` of the cardinalities of finite sets `s : Finset X` whose open `ρ`-balls cover
 `A` (equal to `⊤` when no finite cover exists). -/
+@[expose]
 noncomputable def openCoveringNumber (A : Set X) (ρ : ℝ) : ℕ∞ :=
   ⨅ (s : Finset X) (_ : A ⊆ ⋃ x ∈ s, ball x ρ), (s.card : ℕ∞)
 
@@ -101,6 +108,27 @@ lemma openCoveringNumber_empty (ρ : ℝ) : openCoveringNumber (∅ : Set X) ρ 
 lemma openCoveringNumber_le_card_of_cover {A : Set X} {ρ : ℝ} {s : Finset X}
     (hcov : A ⊆ ⋃ x ∈ s, ball x ρ) : openCoveringNumber A ρ ≤ s.card :=
   iInf₂_le s hcov
+
+/-- Equivalent formulation of `Metric.openCoveringNumber` as an infimum of `D.encard` over all
+sets `D : Set X` whose open `ρ`-balls cover `A`. -/
+theorem openCoveringNumber_eq_iInf_encard (A : Set X) (ρ : ℝ) :
+    openCoveringNumber A ρ = ⨅ (D : Set X) (_ : A ⊆ ⋃ x ∈ D, ball x ρ), D.encard := by
+  refine le_antisymm ?_ ?_
+  · refine le_iInf₂ fun D hD ↦ ?_
+    by_cases hfin : D.Finite
+    · refine (openCoveringNumber_le_card_of_cover ?_).trans_eq
+        hfin.encard_eq_coe_toFinset_card.symm
+      simpa [hfin.coe_toFinset] using hD
+    · rw [Set.Infinite.encard_eq hfin]
+      exact le_top
+  · refine le_iInf₂ fun s hs ↦ ?_
+    exact (iInf₂_le (s : Set X) (by simpa using hs)).trans_eq (Set.encard_coe_eq_coe_finsetCard s)
+
+/-- Any open-ball `ρ`-cover `D : Set X` of `A` bounds `Metric.openCoveringNumber A ρ` by
+`D.encard`. -/
+lemma openCoveringNumber_le_encard {A D : Set X} {ρ : ℝ} (hD : A ⊆ ⋃ x ∈ D, ball x ρ) :
+    openCoveringNumber A ρ ≤ D.encard :=
+  (openCoveringNumber_eq_iInf_encard A ρ).symm ▸ iInf₂_le D hD
 
 /-- If `openCoveringNumber A ρ ≤ n` for `n : ℕ`, then `A` is covered by at most `n` open
 `ρ`-balls with centers in `X`. -/
@@ -142,7 +170,81 @@ theorem exists_finset_ball_cover_of_openCoveringNumber_lt_top {A : Set X} {ρ : 
   exact ⟨s, le_antisymm (Nat.cast_le.mpr hs_card) (hn ▸ openCoveringNumber_le_card_of_cover hs_cov),
     hs_cov⟩
 
+/-- If `openCoveringNumber A ρ ≠ ⊤`, there exists a finite open-ball `ρ`-cover `D : Set X` of `A`
+achieving the exact infimum. -/
+theorem exists_set_encard_eq_openCoveringNumber {A : Set X} {ρ : ℝ}
+    (h : openCoveringNumber A ρ ≠ ⊤) :
+    ∃ D : Set X, D.Finite ∧ (A ⊆ ⋃ x ∈ D, ball x ρ) ∧ D.encard = openCoveringNumber A ρ := by
+  obtain ⟨s, hcard, hcov⟩ :=
+    exists_finset_ball_cover_of_openCoveringNumber_lt_top (lt_top_iff_ne_top.mpr h)
+  exact ⟨(s : Set X), s.finite_toSet, by simpa using hcov,
+    (Set.encard_coe_eq_coe_finsetCard s).trans hcard⟩
+
+/-- The open-ball covering number of `A` is positive if and only if `A` is nonempty. -/
+theorem openCoveringNumber_pos_iff {A : Set X} {ρ : ℝ} :
+    0 < openCoveringNumber A ρ ↔ A.Nonempty := by
+  constructor
+  · intro h
+    by_contra hempty
+    rw [not_nonempty_iff_eq_empty] at hempty
+    simp [hempty] at h
+  · rintro ⟨x, hx⟩
+    suffices (1 : ℕ∞) ≤ openCoveringNumber A ρ from lt_of_lt_of_le zero_lt_one this
+    refine le_iInf₂ fun s hs ↦ ?_
+    rcases mem_iUnion₂.mp (hs hx) with ⟨y, hy, _⟩
+    exact Nat.cast_le.mpr (Finset.card_pos.mpr ⟨y, hy⟩)
+
+/-- `openCoveringNumber A ρ = 0` if and only if `A = ∅`. -/
+theorem openCoveringNumber_eq_zero {A : Set X} {ρ : ℝ} :
+    openCoveringNumber A ρ = 0 ↔ A = ∅ := by
+  rw [← not_ne_iff, ← pos_iff_ne_zero, openCoveringNumber_pos_iff, not_nonempty_iff_eq_empty]
+
+/-- For `0 < ρ`, covering `A` by open `ρ`-balls centered at its own points gives
+`openCoveringNumber A ρ ≤ A.encard`. -/
+theorem openCoveringNumber_le_encard_self {ρ : ℝ} (hρ : 0 < ρ) (A : Set X) :
+    openCoveringNumber A ρ ≤ A.encard :=
+  openCoveringNumber_le_encard fun x hx ↦ mem_iUnion₂.mpr ⟨x, hx, mem_ball_self hρ⟩
+
+/-- For a finite set `A` and `0 < ρ`, `openCoveringNumber A ρ ≤ hA.toFinset.card`. -/
+theorem openCoveringNumber_le_card_of_finite {ρ : ℝ} (hρ : 0 < ρ) {A : Set X} (hA : A.Finite) :
+    openCoveringNumber A ρ ≤ hA.toFinset.card :=
+  (openCoveringNumber_le_encard_self hρ A).trans_eq hA.encard_eq_coe_toFinset_card
+
+/-- Finite subadditivity of `Metric.openCoveringNumber` under binary union. -/
+theorem openCoveringNumber_union_le (A B : Set X) (ρ : ℝ) :
+    openCoveringNumber (A ∪ B) ρ ≤ openCoveringNumber A ρ + openCoveringNumber B ρ := by
+  classical
+  by_cases hA : openCoveringNumber A ρ = ⊤
+  · simp [hA]
+  by_cases hB : openCoveringNumber B ρ = ⊤
+  · simp [hB]
+  obtain ⟨s₁, hc₁, hs₁⟩ :=
+    exists_finset_ball_cover_of_openCoveringNumber_lt_top (lt_top_iff_ne_top.mpr hA)
+  obtain ⟨s₂, hc₂, hs₂⟩ :=
+    exists_finset_ball_cover_of_openCoveringNumber_lt_top (lt_top_iff_ne_top.mpr hB)
+  have hcov : A ∪ B ⊆ ⋃ x ∈ s₁ ∪ s₂, ball x ρ := by
+    rintro x (hx | hx)
+    · rcases mem_iUnion₂.mp (hs₁ hx) with ⟨y, hy, hxy⟩
+      exact mem_iUnion₂.mpr ⟨y, Finset.mem_union_left s₂ hy, hxy⟩
+    · rcases mem_iUnion₂.mp (hs₂ hx) with ⟨y, hy, hxy⟩
+      exact mem_iUnion₂.mpr ⟨y, Finset.mem_union_right s₁ hy, hxy⟩
+  refine (openCoveringNumber_le_card_of_cover hcov).trans ?_
+  calc ((s₁ ∪ s₂).card : ℕ∞)
+    _ ≤ ((s₁.card + s₂.card : ℕ) : ℕ∞) := Nat.cast_le.mpr (Finset.card_union_le s₁ s₂)
+    _ = openCoveringNumber A ρ + openCoveringNumber B ρ := by rw [Nat.cast_add, hc₁, hc₂]
+
+/-- Finite subadditivity of `Metric.openCoveringNumber` over a `Finset`. -/
+theorem openCoveringNumber_biUnion_le {ι : Type*} (F : Finset ι) (S : ι → Set X) (ρ : ℝ) :
+    openCoveringNumber (⋃ i ∈ F, S i) ρ ≤ ∑ i ∈ F, openCoveringNumber (S i) ρ := by
+  classical
+  induction F using Finset.induction_on with
+  | empty => simp
+  | @insert a F ha ih =>
+    rw [Finset.set_biUnion_insert, Finset.sum_insert ha]
+    exact (openCoveringNumber_union_le _ _ ρ).trans (add_le_add le_rfl ih)
+
 /-- Set monotonicity of `Metric.openCoveringNumber`. -/
+@[gcongr]
 lemma openCoveringNumber_mono_set {A B : Set X} {ρ : ℝ} (hAB : A ⊆ B) :
     openCoveringNumber A ρ ≤ openCoveringNumber B ρ :=
   le_iInf₂ fun _ hs ↦ openCoveringNumber_le_card_of_cover (hAB.trans hs)
@@ -161,11 +263,12 @@ theorem finset_card_le_openCoveringNumber_of_isSeparatedBy {A : Set X} {T : Fins
     (T.card : ℕ∞) ≤ openCoveringNumber A r := by
   refine le_iInf₂ fun s hs ↦ ?_
   have hmem : ∀ u : T, ∃ c : s, (u : X) ∈ ball (c : X) r := fun u ↦ by
-    rcases mem_iUnion₂.mp (hs (hTA u.2)) with ⟨c, hc, huc⟩
+    rcases mem_iUnion₂.mp (hs (hTA u.property)) with ⟨c, hc, huc⟩
     exact ⟨⟨c, hc⟩, huc⟩
   choose f hf using hmem
   have hinj : Function.Injective f := fun u₁ u₂ hfeq ↦ Subtype.ext <|
-    hsep.eq_of_mem_ball u₁.2 u₂.2 (mem_ball_comm.mp (hf u₁)) (hfeq ▸ mem_ball_comm.mp (hf u₂)) hr
+    hsep.eq_of_mem_ball u₁.property u₂.property (mem_ball_comm.mp (hf u₁))
+        (hfeq ▸ mem_ball_comm.mp (hf u₂)) hr
   exact Nat.cast_le.mpr (by simpa only [Fintype.card_coe] using Fintype.card_le_of_injective f hinj)
 
 end CoveringNumber
@@ -173,6 +276,7 @@ end CoveringNumber
 section LogGauge
 
 /-- The logarithmic gauge $\Lambda(t) = 1 + |\log t|$ on `ℝ`. -/
+@[expose]
 noncomputable def logGauge (t : ℝ) : ℝ :=
   1 + |Real.log t|
 
@@ -214,6 +318,7 @@ lemma continuousOn_logGauge : ContinuousOn logGauge (Ioi (0 : ℝ)) :=
   continuousOn_const.add (Real.continuousOn_log.mono fun _ ht ↦ ne_of_gt ht).abs
 
 /-- The symmetric logarithm $\mathrm{slog}(t) = \log(t + t^{-1})$ on `ℝ`. -/
+@[expose]
 noncomputable def symLog (t : ℝ) : ℝ :=
   Real.log (t + t⁻¹)
 
@@ -266,6 +371,7 @@ section HomogeneityPredicates
 /-- A pseudometric space `X` is *`(M, s, α, β)`-almost homogeneous* if `1 ≤ M`, `0 ≤ s, α, β`,
 and for every center `x : X` and radii `0 < ρ < R`,
 `openCoveringNumber (ball x R) ρ ≤ M * (R / ρ) ^ s * logGauge R ^ α * logGauge ρ ^ β`. -/
+@[expose]
 def IsAlmostHomogeneousWith (M s α β : ℝ) (X : Type*) [PseudoMetricSpace X] : Prop :=
   1 ≤ M ∧ 0 ≤ s ∧ 0 ≤ α ∧ 0 ≤ β ∧
     ∀ (x : X) {ρ R : ℝ}, 0 < ρ → ρ < R →
@@ -282,6 +388,7 @@ lemma isAlmostHomogeneousWith_def (M s α β : ℝ) (X : Type*) [PseudoMetricSpa
 
 /-- A pseudometric space `X` is *almost homogeneous* if it is `(M, s, α, β)`-almost homogeneous
 for some real parameters `M, s, α, β`. -/
+@[expose]
 def IsAlmostHomogeneous (X : Type*) [PseudoMetricSpace X] : Prop :=
   ∃ M s α β : ℝ, IsAlmostHomogeneousWith M s α β X
 
@@ -291,6 +398,7 @@ lemma isAlmostHomogeneous_def (X : Type*) [PseudoMetricSpace X] :
 
 /-- A pseudometric space `X` is *open-ball `K`-doubling* (`1 ≤ K`) if every open ball `ball x R`
 of positive radius `R > 0` has open-ball covering number at radius `R / 2` bounded by `K`. -/
+@[expose]
 def IsOpenDoublingWith (K : ℝ) (X : Type*) [PseudoMetricSpace X] : Prop :=
   1 ≤ K ∧ ∀ (x : X) {R : ℝ}, 0 < R →
     (openCoveringNumber (ball x R) (R / 2) : ℝ≥0∞) ≤ ENNReal.ofReal K
@@ -398,6 +506,7 @@ variable {X Y : Type*} [MetricSpace X] [PseudoMetricSpace Y]
 /-- A map `F : X → Y` from a metric space `X` to a pseudometric space `Y` is
 *`(γ, c, C)`-almost bi-Lipschitz* if `0 ≤ γ`, `0 < c`, `0 < C`, and for all `x ≠ y`,
 `c * (dist x y / logGauge (dist x y) ^ γ) ≤ dist (F x) (F y) ≤ C * dist x y`. -/
+@[expose]
 def IsAlmostBiLipschitzWith (γ c C : ℝ) (F : X → Y) : Prop :=
   0 ≤ γ ∧ 0 < c ∧ 0 < C ∧
     ∀ x y : X, x ≠ y →
@@ -423,6 +532,7 @@ lemma isAlmostBiLipschitzWith_iff {γ c C : ℝ} {F : X → Y} :
 
 /-- A map `F : X → Y` is *`γ`-almost bi-Lipschitz* if it is `(γ, c, C)`-almost bi-Lipschitz for
 some positive real constants `c, C > 0`. -/
+@[expose]
 def IsAlmostBiLipschitz (γ : ℝ) (F : X → Y) : Prop :=
   ∃ c C : ℝ, IsAlmostBiLipschitzWith γ c C F
 
@@ -921,6 +1031,7 @@ theorem IsAlmostBiLipschitzWith.isEmbedding {X Y : Type*} [MetricSpace X] [Pseud
 
 /-- Every `(γ, c, C)`-almost bi-Lipschitz map `F : X → Y` induces a homeomorphism from `X` onto
 `Set.range F`. -/
+@[expose]
 noncomputable def IsAlmostBiLipschitzWith.homeomorphRange {X Y : Type*} [MetricSpace X]
     [PseudoMetricSpace Y] {γ c C : ℝ} {F : X → Y} (hF : IsAlmostBiLipschitzWith γ c C F) :
     X ≃ₜ Set.range F :=

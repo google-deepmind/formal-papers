@@ -46,6 +46,11 @@ submodular optimization over a finite ground type `E`:
   `Optimization.intervalIntegral_thresholdSet_eq_lovaszExtension_add_empty`,
   `Optimization.integral_uniformIcc_thresholdSet_eq_lovaszExtension_add_empty`,
   `Optimization.integral_uniformIcc_thresholdSet_eq_lovaszExtension`.
+
+## References
+
+* Antoine Lesage-Landry, Julien Pallage, *Online Dynamic Submodular Optimization*,
+  arXiv:2306.10835 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

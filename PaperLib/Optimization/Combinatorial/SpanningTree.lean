@@ -1,5 +1,7 @@
 module
 
+
+public import TauCeti.Combinatorics.SimpleGraph.SpanningForest
 public import PaperLib.Optimization.Combinatorial.Greedy
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.EdgeSide
 public import TauCeti.Data.Sym.Crosses
@@ -29,8 +31,9 @@ Kruskal's greedy algorithm on `SimpleGraph V`:
 ## Main declarations
 
 * `SimpleGraph.graphicMatroid`, `SimpleGraph.instFinitaryGraphicMatroid`,
-  `SimpleGraph.IsSpanningForest`, `PaperLib.SimpleGraph.IsSpanningTree`,
-  `SimpleGraph.graphicMatroid_isBase_iff`, `SimpleGraph.Connected.graphicMatroid_isBase_iff`.
+  `PaperLib.SimpleGraph.IsSpanningTree`, `SimpleGraph.graphicMatroid_isBase_iff`,
+  `SimpleGraph.graphicMatroid_isBase_iff_isSpanningForest`,
+  `SimpleGraph.Connected.graphicMatroid_isBase_iff`.
 * `SimpleGraph.card_add_card_connectedComponent_fromEdgeSet`,
   `SimpleGraph.finsetRk_graphicMatroid_add_card_connectedComponent`,
   `SimpleGraph.card_add_card_connectedComponent_of_graphicMatroid_isBase`,
@@ -207,20 +210,6 @@ theorem graphicMatroid_indep_iff_forall_finset (G : SimpleGraph V) {F : Set (Sym
   exact ⟨fun h A hAF ↦ h A hAF A.finite_toSet, fun h J hJF hJfin ↦ by
     simpa only [hJfin.coe_toFinset] using h hJfin.toFinset (by simpa using hJF)⟩
 
-/-- `T` is a *maximal spanning forest* of `G` if `T ⊆ G.edgeSet`, `fromEdgeSet T` is acyclic, and
-`(fromEdgeSet T).Reachable = G.Reachable`. -/
-def IsSpanningForest (G : SimpleGraph V) (T : Set (Sym2 V)) : Prop :=
-  T ⊆ G.edgeSet ∧ (fromEdgeSet T).IsAcyclic ∧ (fromEdgeSet T).Reachable = G.Reachable
-
-/-- Definitional equality for `SimpleGraph.IsSpanningForest`. -/
-theorem isSpanningForest_def (G : SimpleGraph V) (T : Set (Sym2 V)) : G.IsSpanningForest T =
-    (T ⊆ G.edgeSet ∧ (fromEdgeSet T).IsAcyclic ∧ (fromEdgeSet T).Reachable = G.Reachable) := rfl
-
-/-- Characterization of `G.IsSpanningForest T` via edge inclusion, acyclicity, and reachability. -/
-@[simp, grind =] theorem isSpanningForest_iff {G : SimpleGraph V} {T : Set (Sym2 V)} :
-    G.IsSpanningForest T ↔
-      T ⊆ G.edgeSet ∧ (fromEdgeSet T).IsAcyclic ∧ (fromEdgeSet T).Reachable = G.Reachable := Iff.rfl
-
 /-- Definitional equality for `PaperLib.SimpleGraph.IsSpanningTree`. -/
 theorem isSpanningTree_def (G : SimpleGraph V) (T : Set (Sym2 V)) :
     IsSpanningTree G T = (T ⊆ G.edgeSet ∧ (fromEdgeSet T).IsTree) := rfl
@@ -242,10 +231,10 @@ theorem IsSpanningTree.connected_graph {V : Type*} {G : _root_.SimpleGraph V} {T
     (hT : IsSpanningTree G T) : G.Connected :=
   hT.2.connected.mono (fromEdgeSet_le_of_subset hT.1)
 
-/-- Every spanning tree of `G` is a maximal spanning forest of `G`. -/
+/-- Every spanning tree of `G` generates a spanning forest of `G`. -/
 theorem IsSpanningTree.isSpanningForest {V : Type*} {G : _root_.SimpleGraph V} {T : Set (Sym2 V)}
-    (hT : IsSpanningTree G T) : G.IsSpanningForest T := by
-  refine ⟨hT.1, hT.2.isAcyclic, ?_⟩
+    (hT : IsSpanningTree G T) : (fromEdgeSet T).IsSpanningForest G := by
+  refine ⟨fromEdgeSet_le_of_subset hT.1, hT.2.isAcyclic, ?_⟩
   rw [(preconnected_iff_reachable_eq_top _).mp hT.2.connected.preconnected,
     (preconnected_iff_reachable_eq_top G).mp hT.connected_graph.preconnected]
 
@@ -264,10 +253,13 @@ variable {V : Type*}
       T ⊆ G.edgeSet ∧ (fromEdgeSet T).IsAcyclic ∧ (fromEdgeSet T).Reachable = G.Reachable :=
   maximal_subset_edgeSet_isAcyclic_iff_reachable_eq
 
-/-- `T` is a basis of `G.graphicMatroid` iff `G.IsSpanningForest T`. -/
+/-- `T` is a basis of `G.graphicMatroid` iff `T ⊆ G.edgeSet` and `fromEdgeSet T` is a spanning
+forest of `G`. -/
 theorem graphicMatroid_isBase_iff_isSpanningForest (G : SimpleGraph V) {T : Set (Sym2 V)} :
-    G.graphicMatroid.IsBase T ↔ G.IsSpanningForest T :=
-  (graphicMatroid_isBase_iff G).trans isSpanningForest_iff.symm
+    G.graphicMatroid.IsBase T ↔ T ⊆ G.edgeSet ∧ (fromEdgeSet T).IsSpanningForest G := by
+  rw [graphicMatroid_isBase_iff]
+  exact ⟨fun ⟨hTG, hA, hr⟩ ↦ ⟨hTG, ⟨fromEdgeSet_le_of_subset hTG, hA, hr⟩⟩,
+    fun ⟨hTG, hF⟩ ↦ ⟨hTG, hF.isAcyclic, hF.reachable_eq⟩⟩
 
 /-- Endpoint-reachability characterization of bases of `G.graphicMatroid`. -/
 theorem graphicMatroid_isBase_iff_forall_adj_reachable (G : SimpleGraph V) {T : Set (Sym2 V)} :
@@ -298,13 +290,13 @@ theorem graphicMatroid_isBase_iff_forall_adj_existsUnique_path (G : SimpleGraph 
     have h3 := hc.three_le_length; have htl := c.length_tail_add_one hc.not_nil
     simp only [Walk.length_cons, Walk.length_nil] at hlen; omega
 
-/-- When `G` is connected, maximal spanning forests of `G` coincide with spanning trees of `G`. -/
+/-- When `G` is connected, spanning forests of `G` with edge sets in `G.edgeSet` coincide with
+spanning trees of `G`. -/
 theorem Connected.isSpanningForest_iff_isSpanningTree {G : SimpleGraph V} (hG : G.Connected)
-    {T : Set (Sym2 V)} : G.IsSpanningForest T ↔ IsSpanningTree G T := by
-  have := hG.nonempty
-  refine ⟨fun ⟨hTG, hA, hr⟩ ↦ ⟨hTG, ⟨Connected.mk ?_, hA⟩⟩, IsSpanningTree.isSpanningForest⟩
-  rw [preconnected_iff_reachable_eq_top, hr, ← preconnected_iff_reachable_eq_top]
-  exact hG.preconnected
+    {T : Set (Sym2 V)} :
+    (T ⊆ G.edgeSet ∧ (fromEdgeSet T).IsSpanningForest G) ↔ IsSpanningTree G T := by
+  rw [isSpanningTree_iff, hG.isSpanningForest_iff_le_and_isTree]
+  exact ⟨fun ⟨hTG, _, hT⟩ ↦ ⟨hTG, hT⟩, fun ⟨hTG, hT⟩ ↦ ⟨hTG, fromEdgeSet_le_of_subset hTG, hT⟩⟩
 
 /-- When `G` is connected, bases of `G.graphicMatroid` are precisely spanning trees of `G`. -/
 theorem Connected.graphicMatroid_isBase_iff_isSpanningTree {G : SimpleGraph V} (hG : G.Connected)
@@ -842,15 +834,21 @@ theorem isBase_graphicMatroid_kruskalFinset (G : SimpleGraph V) [Fintype G.edgeS
     (σ : Fin m ≃ ↥G.edgeFinset) : G.graphicMatroid.IsBase (G.kruskalFinset σ) := by
   rw [kruskalFinset_eq_greedyFinsetOn]; exact Matroid.isBase_greedyFinsetOn (by simp) σ
 
-/-- Kruskal's output `G.kruskalFinset σ` is a maximal spanning forest of `G`. -/
+/-- Every edge selected by Kruskal's algorithm belongs to `G.edgeSet`. -/
+theorem kruskalFinset_subset_edgeSet (G : SimpleGraph V) [Fintype G.edgeSet]
+    (σ : Fin m ≃ ↥G.edgeFinset) : (G.kruskalFinset σ : Set (Sym2 V)) ⊆ G.edgeSet :=
+  (G.graphicMatroid_isBase_iff.mp (G.isBase_graphicMatroid_kruskalFinset σ)).1
+
+/-- Kruskal's output `G.kruskalFinset σ` generates a spanning forest of `G`. -/
 theorem isSpanningForest_kruskalFinset (G : SimpleGraph V) [Fintype G.edgeSet]
-    (σ : Fin m ≃ ↥G.edgeFinset) : G.IsSpanningForest (G.kruskalFinset σ) :=
-  G.graphicMatroid_isBase_iff_isSpanningForest.mp (G.isBase_graphicMatroid_kruskalFinset σ)
+    (σ : Fin m ≃ ↥G.edgeFinset) :
+    (fromEdgeSet (G.kruskalFinset σ : Set (Sym2 V))).IsSpanningForest G :=
+  (G.graphicMatroid_isBase_iff_isSpanningForest.mp (G.isBase_graphicMatroid_kruskalFinset σ)).2
 
 /-- When `G` is connected, `G.kruskalFinset τ` is a spanning tree of `G`. -/
 theorem Connected.isSpanningTree_kruskalFinset {G : SimpleGraph V} [Fintype G.edgeSet]
     (hG : G.Connected) (τ : Fin m ≃ ↥G.edgeFinset) : IsSpanningTree G (G.kruskalFinset τ) :=
-  hG.isSpanningForest_iff_isSpanningTree.mp (G.isSpanningForest_kruskalFinset τ)
+  hG.graphicMatroid_isBase_iff_isSpanningTree.mp (G.isBase_graphicMatroid_kruskalFinset τ)
 
 /-- When `G` is connected on `[Fintype V]`, `(G.kruskalFinset τ).card + 1 = Fintype.card V`. -/
 theorem Connected.card_kruskalFinset_add_one [Fintype V] {G : SimpleGraph V} [Fintype G.edgeSet]
@@ -875,13 +873,14 @@ theorem sum_le_sum_kruskalFinset_of_graphicMatroid_isBase (G : SimpleGraph V) [F
   rw [kruskalFinset_eq_greedyFinsetOn]
   exact Matroid.sum_le_sum_greedyFinsetOn_of_isBase (by simp) hwσ hF'
 
-/-- **Kruskal's Maximum-Weight Spanning Forest Theorem** over maximal spanning forests of `G`. -/
+/-- **Kruskal's Maximum-Weight Spanning Forest Theorem** over spanning forests of `G`. -/
 theorem sum_le_sum_kruskalFinset_of_isSpanningForest (G : SimpleGraph V) [Fintype G.edgeSet]
     {w : Sym2 V → K} {σ : Fin m ≃ ↥G.edgeFinset} (hwσ : Antitone (fun i ↦ w (σ i)))
-    {F' : Finset (Sym2 V)} (hF' : G.IsSpanningForest F') :
+    {F' : Finset (Sym2 V)} (hF'G : (F' : Set (Sym2 V)) ⊆ G.edgeSet)
+    (hF' : (fromEdgeSet (F' : Set (Sym2 V))).IsSpanningForest G) :
     ∑ e ∈ F', w e ≤ ∑ e ∈ G.kruskalFinset σ, w e :=
   G.sum_le_sum_kruskalFinset_of_graphicMatroid_isBase hwσ
-    (G.graphicMatroid_isBase_iff_isSpanningForest.mpr hF')
+    (G.graphicMatroid_isBase_iff_isSpanningForest.mpr ⟨hF'G, hF'⟩)
 
 /-- **Kruskal's Nonnegative-Weight Forest Optimality** over all forests `A` in `G`. -/
 theorem sum_le_sum_kruskalFinset_of_isAcyclic (G : SimpleGraph V) [Fintype G.edgeSet]
@@ -900,13 +899,14 @@ theorem sum_kruskalFinset_le_sum_of_graphicMatroid_isBase (G : SimpleGraph V) [F
   rw [kruskalFinset_eq_greedyFinsetOn]
   exact Matroid.sum_greedyFinsetOn_le_sum_of_isBase (by simp) hcτ hF'
 
-/-- **Kruskal's Minimum-Cost Spanning Forest Theorem** over maximal spanning forests of `G`. -/
+/-- **Kruskal's Minimum-Cost Spanning Forest Theorem** over spanning forests of `G`. -/
 theorem sum_kruskalFinset_le_sum_of_isSpanningForest (G : SimpleGraph V) [Fintype G.edgeSet]
     {c : Sym2 V → K} {τ : Fin m ≃ ↥G.edgeFinset} (hcτ : Monotone (fun i ↦ c (τ i)))
-    {F' : Finset (Sym2 V)} (hF' : G.IsSpanningForest F') :
+    {F' : Finset (Sym2 V)} (hF'G : (F' : Set (Sym2 V)) ⊆ G.edgeSet)
+    (hF' : (fromEdgeSet (F' : Set (Sym2 V))).IsSpanningForest G) :
     ∑ e ∈ G.kruskalFinset τ, c e ≤ ∑ e ∈ F', c e :=
   G.sum_kruskalFinset_le_sum_of_graphicMatroid_isBase hcτ
-    (G.graphicMatroid_isBase_iff_isSpanningForest.mpr hF')
+    (G.graphicMatroid_isBase_iff_isSpanningForest.mpr ⟨hF'G, hF'⟩)
 
 /-- When `G` is connected and `τ` orders `c` nondecreasingly, `G.kruskalFinset τ` minimizes
 `∑ e ∈ T', c e` over all spanning trees `T'` of `G`. -/
@@ -914,8 +914,8 @@ theorem Connected.sum_kruskalFinset_le_sum_of_isSpanningTree {G : SimpleGraph V}
     [Fintype G.edgeSet] (hG : G.Connected) {c : Sym2 V → K} {τ : Fin m ≃ ↥G.edgeFinset}
     (hcτ : Monotone (fun i ↦ c (τ i))) {T' : Finset (Sym2 V)} (hT' : IsSpanningTree G T') :
     ∑ e ∈ G.kruskalFinset τ, c e ≤ ∑ e ∈ T', c e :=
-  G.sum_kruskalFinset_le_sum_of_isSpanningForest hcτ
-    (hG.isSpanningForest_iff_isSpanningTree.mpr hT')
+  have h := hG.isSpanningForest_iff_isSpanningTree.mpr hT'
+  G.sum_kruskalFinset_le_sum_of_isSpanningForest hcτ h.1 h.2
 
 /-- **Kruskal's Minimum Spanning Tree Theorem** on a finite connected graph `G`. -/
 theorem Connected.kruskal_minimum_spanning_tree [Fintype V] {G : SimpleGraph V} [Fintype G.edgeSet]
@@ -981,10 +981,12 @@ theorem not_graphicMatroid_indep_edgeFinset_top_fin_three :
   rw [graphicMatroid_indep_iff, coe_edgeFinset, fromEdgeSet_edgeSet]
   exact fun h ↦ not_isAcyclic_top_fin_three h.2
 
-/-- The full `3`-edge set of $K_3$ is not a maximal spanning forest of $K_3$. -/
+/-- The full `3`-edge set of $K_3$ does not generate a spanning forest of $K_3$. -/
 theorem not_isSpanningForest_edgeFinset_top_fin_three :
-    ¬ (⊤ : SimpleGraph (Fin 3)).IsSpanningForest (⊤ : SimpleGraph (Fin 3)).edgeFinset :=
-  fun h ↦ not_graphicMatroid_indep_edgeFinset_top_fin_three ⟨h.1, h.2.1⟩
+    ¬ (fromEdgeSet ((⊤ : SimpleGraph (Fin 3)).edgeFinset : Set (Sym2 (Fin 3)))).IsSpanningForest
+      (⊤ : SimpleGraph (Fin 3)) := by
+  rw [coe_edgeFinset, fromEdgeSet_edgeSet]
+  exact fun h ↦ not_isAcyclic_top_fin_three h.isAcyclic
 
 /-- The `1`-edge forest `{s(0, 1)}` on `Fin 3` is not a spanning tree of $K_3$. -/
 theorem not_isSpanningTree_singleton_top_fin_three :
@@ -1012,10 +1014,11 @@ theorem isSpanningTree_optSpanningTreeFinThree :
   fin_cases v <;> [exact absurd rfl hv; exact ⟨0, by decide, by simp [fromEdgeSet_adj]⟩;
     exact ⟨1, by decide, by simp [fromEdgeSet_adj]⟩]
 
-/-- Positive non-vacuity witness: `optSpanningTreeFinThree` is a maximal spanning forest of
+/-- Positive non-vacuity witness: `optSpanningTreeFinThree` generates a spanning forest of
 `⊤ : SimpleGraph (Fin 3)` ($K_3$). -/
 theorem isSpanningForest_optSpanningTreeFinThree :
-    (⊤ : SimpleGraph (Fin 3)).IsSpanningForest optSpanningTreeFinThree :=
+    (fromEdgeSet (optSpanningTreeFinThree : Set (Sym2 (Fin 3)))).IsSpanningForest
+      (⊤ : SimpleGraph (Fin 3)) :=
   isSpanningTree_optSpanningTreeFinThree.isSpanningForest
 
 /-- `suboptSpanningTreeFinThree` is a `2`-edge spanning tree of `⊤ : SimpleGraph (Fin 3)`. -/

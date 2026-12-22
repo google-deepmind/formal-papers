@@ -57,6 +57,12 @@ criterion index type `ι`:
   `Multiobjective.isEfficient_of_isMaxOn_finsetTopsisScore`,
   `Multiobjective.exists_isMaxOn_and_isEfficient_finsetTopsisScore`,
   `Multiobjective.topsisKneeWitness`, `Multiobjective.topsisScore_topsisKneeWitness_one`.
+
+## References
+
+* Mingshi Cui, Kunting Qi, Byran Smucker, Durai Sundarmoorthi, *A Multi-Objective
+  Capacity-Constrained Optimization of Corn Planting Scheduling*, arXiv:2503.20517 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -695,19 +701,19 @@ variable {U ι : Type*} [Fintype ι]
 nonempty finite candidate set `S : Finset U`. -/
 noncomputable def finsetTopsisScore (S : Finset U) (hS : S.Nonempty) (J : U → ι → ℝ)
     (w : ι → ℝ) (u : S) : ℝ :=
-  @topsisScore S ι _ hS.coe_sort _ (fun x : S ↦ J x.1) w u
+  @topsisScore S ι _ hS.coe_sort _ (fun x : S ↦ J x.val) w u
 
 /-- Definitional equality for `Multiobjective.finsetTopsisScore`. -/
 theorem finsetTopsisScore_def (S : Finset U) (hS : S.Nonempty) (J : U → ι → ℝ) (w : ι → ℝ) :
     finsetTopsisScore S hS J w =
-      fun u ↦ @topsisScore S ι _ hS.coe_sort _ (fun x : S ↦ J x.1) w u := rfl
+      fun u ↦ @topsisScore S ι _ hS.coe_sort _ (fun x : S ↦ J x.val) w u := rfl
 
 /-- Evaluation formula reducing `finsetTopsisScore` to `topsisScore` on the subtype `S`. -/
 @[simp, grind =]
 theorem finsetTopsisScore_apply (S : Finset U) (hS : S.Nonempty) (J : U → ι → ℝ) (w : ι → ℝ)
     (u : S) :
     finsetTopsisScore S hS J w u =
-      @topsisScore S ι _ hS.coe_sort _ (fun x : S ↦ J x.1) w u := rfl
+      @topsisScore S ι _ hS.coe_sort _ (fun x : S ↦ J x.val) w u := rfl
 
 /-- Positive per-criterion scale invariance of `finsetTopsisScore`. -/
 theorem finsetTopsisScore_scale_pos (S : Finset U) (hS : S.Nonempty) (J : U → ι → ℝ)
@@ -726,7 +732,7 @@ theorem finsetTopsisScore_const_weight_pos (S : Finset U) (hS : S.Nonempty) (J :
 /-- Strict Pareto monotonicity of `finsetTopsisScore` on `S` under positive weights `∀ i, 0 < w i`.
 -/
 theorem finsetTopsisScore_lt_of_lt {S : Finset U} (hS : S.Nonempty) {J : U → ι → ℝ} {w : ι → ℝ}
-    (hw : ∀ i, 0 < w i) {u₁ u₂ : S} (hlt : J u₁.1 < J u₂.1) :
+    (hw : ∀ i, 0 < w i) {u₁ u₂ : S} (hlt : J u₁.val < J u₂.val) :
     finsetTopsisScore S hS J w u₂ < finsetTopsisScore S hS J w u₁ := by
   let _ : Nonempty S := hS.coe_sort
   exact topsisScore_lt_of_lt hw hlt
@@ -736,11 +742,11 @@ efficient on `(S : Set U)` for `J`. -/
 theorem isEfficient_of_isMaxOn_finsetTopsisScore {S : Finset U} (hS : S.Nonempty)
     {J : U → ι → ℝ} {w : ι → ℝ} (hw : ∀ i, 0 < w i) {uStar : S}
     (hmax : IsMaxOn (finsetTopsisScore S hS J w) Set.univ uStar) :
-    IsEfficient (S : Set U) J uStar.1 := by
+    IsEfficient (S : Set U) J uStar.val := by
   let _ : Nonempty S := hS.coe_sort
-  have heff : IsEfficient Set.univ (fun x : S ↦ J x.1) uStar :=
+  have heff : IsEfficient Set.univ (fun x : S ↦ J x.val) uStar :=
     isEfficient_of_isMaxOn_topsisScore (Set.mem_univ uStar) hw hmax
-  exact ⟨uStar.2, fun u hu hlt ↦ heff.not_lt (u := ⟨u, hu⟩) (Set.mem_univ _) hlt⟩
+  exact ⟨uStar.property, fun u hu hlt ↦ heff.not_lt (u := ⟨u, hu⟩) (Set.mem_univ _) hlt⟩
 
 /-- For every nonempty `S : Finset U` and positive weight vector `∀ i, 0 < w i`, there exists an
 element `uStar : S` maximizing `finsetTopsisScore S hS J w` that is Pareto efficient on
@@ -749,10 +755,10 @@ theorem exists_isMaxOn_and_isEfficient_finsetTopsisScore {S : Finset U} (hS : S.
     (J : U → ι → ℝ) {w : ι → ℝ} (hw : ∀ i, 0 < w i) :
     ∃ uStar : S,
       IsMaxOn (finsetTopsisScore S hS J w) Set.univ uStar ∧
-        IsEfficient (S : Set U) J uStar.1 := by
+        IsEfficient (S : Set U) J uStar.val := by
   let _ : Nonempty S := hS.coe_sort
   obtain ⟨uStar, hmax, _⟩ :=
-    exists_isMaxOn_and_isEfficient_topsisScore (fun x : S ↦ J x.1) hw
+    exists_isMaxOn_and_isEfficient_topsisScore (fun x : S ↦ J x.val) hw
   exact ⟨uStar, hmax, isEfficient_of_isMaxOn_finsetTopsisScore hS hw hmax⟩
 
 end FinsetWrapper

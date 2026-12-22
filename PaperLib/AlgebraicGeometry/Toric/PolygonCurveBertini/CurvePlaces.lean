@@ -256,10 +256,10 @@ lemma mul_hom_extremes_mem_support (φ : (Fin 2 → ℤ) →+ ℤ)
 lemma eq_smul_of_dvd_of_support_subset {S L : Finset (Fin 2 → ℤ)}
     (D : PlanarLatticePolygon S L) {c : L → ℂ} (hc_vert : ∀ i : Fin D.r, c ⟨D.z i, D.hz_mem i⟩ ≠ 0)
     {g : AddMonoidAlgebra ℂ (Fin 2 → ℤ)}
-    (hdvd : (∑ m : L, AddMonoidAlgebra.single m.1 (c m)) ∣ g)
-    (hsupp : g.coeff.support ⊆ (∑ m : L, AddMonoidAlgebra.single m.1 (c m)).coeff.support) :
-    ∃ a : ℂ, g = a • (∑ m : L, AddMonoidAlgebra.single m.1 (c m)) := by
-  let f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) := ∑ m : L, AddMonoidAlgebra.single m.1 (c m)
+    (hdvd : (∑ m : L, AddMonoidAlgebra.single m.val (c m)) ∣ g)
+    (hsupp : g.coeff.support ⊆ (∑ m : L, AddMonoidAlgebra.single m.val (c m)).coeff.support) :
+    ∃ a : ℂ, g = a • (∑ m : L, AddMonoidAlgebra.single m.val (c m)) := by
+  let f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) := ∑ m : L, AddMonoidAlgebra.single m.val (c m)
   obtain ⟨q, hq⟩ := hdvd
   by_cases hq0 : q = 0
   · exact ⟨0, by rw [hq, hq0, mul_zero, zero_smul]⟩
@@ -268,14 +268,14 @@ lemma eq_smul_of_dvd_of_support_subset {S L : Finset (Fin 2 → ℤ)}
       have hi0 : Fin D.r := ⟨0, by have := D.hr; omega⟩
       have hcoeff := congrArg (fun p : AddMonoidAlgebra ℂ (Fin 2 → ℤ) ↦ p.coeff (D.z hi0)) h0
       rw [AddMonoidAlgebra.coeff_sum, finsupp_finset_sum_apply, AddMonoidAlgebra.coeff_zero,
-        Finsupp.zero_apply] at hcoeff
-      have hsum : (∑ m : L, (AddMonoidAlgebra.single m.1 (c m)).coeff (D.z hi0)) =
+        zero_apply] at hcoeff
+      have hsum : (∑ m : L, (AddMonoidAlgebra.single m.val (c m)).coeff (D.z hi0)) =
           c ⟨D.z hi0, D.hz_mem hi0⟩ := by
         rw [Finset.sum_eq_single ⟨D.z hi0, D.hz_mem hi0⟩]
         · simp [AddMonoidAlgebra.coeff_single]
         · intro m _ hm
           simp [AddMonoidAlgebra.coeff_single,
-            show m.1 ≠ D.z hi0 from fun h ↦ hm (Subtype.ext h)]
+            show m.val ≠ D.z hi0 from fun h ↦ hm (Subtype.ext h)]
         · intro h; exact absurd (Finset.mem_univ _) h
       exact hc_vert hi0 (hsum.symm.trans hcoeff)
     obtain ⟨mf, mq, nf, nq, _, hmq, _, hnq, hmf_max, hmq_max, hnf_min, hnq_min, hmax_mem,
@@ -296,7 +296,7 @@ lemma eq_smul_of_dvd_of_support_subset {S L : Finset (Fin 2 → ℤ)}
         AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
       by_cases hv : v = 0
       · subst hv; simp
-      · simp only [Ne.symm hv, ↓reduceIte, mul_zero]
+      · simp only [hv, ↓reduceIte, mul_zero]
         by_contra hne
         exact hv (hq_supp v (Finsupp.mem_support_iff.mpr hne))
     conv_lhs => rw [hq, hq_eq, mul_smul_comm, mul_one]
@@ -306,8 +306,8 @@ lemma not_dvd_of_support_on_line {S L : Finset (Fin 2 → ℤ)}
     (D : PlanarLatticePolygon S L) {c : L → ℂ} (hc_vert : ∀ i : Fin D.r, c ⟨D.z i, D.hz_mem i⟩ ≠ 0)
     {u : Fin 2 → ℤ} (hu : u ≠ 0) {g : AddMonoidAlgebra ℂ (Fin 2 → ℤ)} (hg : g ≠ 0)
     (hline : ∀ m ∈ g.coeff.support, planarDot m (planarPerp u) = 0) :
-    ¬ ((∑ m : L, AddMonoidAlgebra.single m.1 (c m)) ∣ g) := by
-  let f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) := ∑ m : L, AddMonoidAlgebra.single m.1 (c m)
+    ¬ ((∑ m : L, AddMonoidAlgebra.single m.val (c m)) ∣ g) := by
+  let f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) := ∑ m : L, AddMonoidAlgebra.single m.val (c m)
   rintro ⟨q, hq⟩
   have hq0 : q ≠ 0 := by intro h0; rw [h0, mul_zero] at hq; exact hg hq
   have hf_coeff (k : Fin D.r) : f.coeff (D.z k) = c ⟨D.z k, D.hz_mem k⟩ := by
@@ -316,7 +316,7 @@ lemma not_dvd_of_support_on_line {S L : Finset (Fin 2 → ℤ)}
     · simp [AddMonoidAlgebra.coeff_single]
     · intro m _ hm
       simp [AddMonoidAlgebra.coeff_single,
-        show m.1 ≠ D.z k from fun h ↦ hm (Subtype.ext h)]
+        show m.val ≠ D.z k from fun h ↦ hm (Subtype.ext h)]
     · intro h; exact absurd (Finset.mem_univ _) h
   have hvert_supp (k : Fin D.r) : D.z k ∈ f.coeff.support := by
     rw [Finsupp.mem_support_iff, hf_coeff k]; exact hc_vert k
@@ -397,16 +397,16 @@ lemma smooth_point_place {F : Type*} [Field F] [Algebra ℂ F]
   have hm_max : m.IsMaximal := RingHom.ker_isMaximal_of_surjective ev.toRingHom hm_surj
   have _ : m.IsPrime := hm_max.isPrime
   have hmem_m (r : R) : r ∈ m ↔ ev r = 0 := Iff.rfl
-  have hunit : ∀ s : m.primeCompl, IsUnit (ι.toRingHom s.1) := fun s ↦ by
+  have hunit : ∀ s : m.primeCompl, IsUnit (ι.toRingHom s.val) := fun s ↦ by
     have hs0 : (s : R) ≠ 0 := by
-      intro h0; exact s.2 (by rw [h0]; exact Ideal.zero_mem m)
+      intro h0; exact s.property (by rw [h0]; exact Ideal.zero_mem m)
     exact isUnit_iff_ne_zero.mpr fun h ↦ hs0 (hι_inj (h.trans (map_zero ι).symm))
   let locToF : Localization.AtPrime m →+* F :=
     IsLocalization.lift (M := m.primeCompl) (g := ι.toRingHom) hunit
-  have hloc_mk (r : R) (s : m.primeCompl) : locToF (Localization.mk r s) * ι s.1 = ι r := by
-    change locToF (Localization.mk r s) * ι.toRingHom s.1 = ι.toRingHom r
+  have hloc_mk (r : R) (s : m.primeCompl) : locToF (Localization.mk r s) * ι s.val = ι r := by
+    change locToF (Localization.mk r s) * ι.toRingHom s.val = ι.toRingHom r
     rw [Localization.mk_eq_mk', ← IsLocalization.lift_eq (S := Localization.AtPrime m)
-      (M := m.primeCompl) (g := ι.toRingHom) (hg := hunit) s.1, ← map_mul,
+      (M := m.primeCompl) (g := ι.toRingHom) (hg := hunit) s.val, ← map_mul,
       IsLocalization.mk'_spec, IsLocalization.lift_eq]
   have hloc_inj : Function.Injective locToF := by
     intro a₁ a₂ h
@@ -431,9 +431,9 @@ lemma smooth_point_place {F : Type*} [Field F] [Algebra ℂ F]
     · rintro ⟨w, rfl⟩
       induction w using Localization.induction_on with
       | H p =>
-        refine ⟨p.1, p.2.1, p.2.2, ?_⟩
-        have hs0 : ι p.2.1 ≠ 0 := fun h ↦ p.2.2 (by
-          have : p.2.1 = 0 := hι_inj (h.trans (map_zero ι).symm)
+        refine ⟨p.1, p.2.val, p.2.property, ?_⟩
+        have hs0 : ι p.2.val ≠ 0 := fun h ↦ p.2.property (by
+          have : p.2.val = 0 := hι_inj (h.trans (map_zero ι).symm)
           rw [this]; exact Ideal.zero_mem m)
         exact eq_div_of_mul_eq hs0 (hloc_mk p.1 p.2)
     · rintro ⟨r, s, hs, rfl⟩
@@ -451,10 +451,10 @@ lemma smooth_point_place {F : Type*} [Field F] [Algebra ℂ F]
   have hA_unit (z : A) : IsUnit z ↔ ∃ r s : R, ev r ≠ 0 ∧ ev s ≠ 0 ∧ (z : F) = ι r / ι s := by
     constructor
     · rintro ⟨u, hu⟩
-      obtain ⟨r₁, s₁, hs₁, h1⟩ := (hA_mem z.1).mp z.2
+      obtain ⟨r₁, s₁, hs₁, h1⟩ := (hA_mem z.val).mp z.property
       let uinv : A := ↑(u⁻¹)
-      obtain ⟨r₂, s₂, hs₂, h2⟩ := (hA_mem uinv.1).mp uinv.2
-      have hmul : (z : F) * uinv.1 = 1 := by
+      obtain ⟨r₂, s₂, hs₂, h2⟩ := (hA_mem uinv.val).mp uinv.property
+      have hmul : (z : F) * uinv.val = 1 := by
         have := congrArg (fun t : A ↦ (t : F)) u.mul_inv
         simpa [hu, uinv] using this
       have hs₁0 : ι s₁ ≠ 0 := fun h ↦ hs₁ (by
@@ -493,7 +493,7 @@ lemma smooth_point_place {F : Type*} [Field F] [Algebra ℂ F]
     apply le_antisymm
     · intro z hz
       rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff] at hz
-      obtain ⟨r, s, hs, hzs⟩ := (hA_mem z.1).mp z.2
+      obtain ⟨r, s, hs, hzs⟩ := (hA_mem z.val).mp z.property
       have hr0 : ev r = 0 := by
         by_contra hr
         exact hz ((hA_unit z).mpr ⟨r, s, hr, hs, hzs⟩)
@@ -539,7 +539,7 @@ lemma smooth_point_place {F : Type*} [Field F] [Algebra ℂ F]
         · left
           have hqF : ι r = ι s * (q : F) := congrArg Subtype.val hq
           have : ι r / ι s = (q : F) := by rw [hqF, mul_div_cancel_left₀ _ hιs0]
-          rw [this]; exact q.2
+          rw [this]; exact q.property
         · by_cases hr0 : r = 0
           · left; simp [hr0, A.zero_mem]
           · right
@@ -547,7 +547,7 @@ lemma smooth_point_place {F : Type*} [Field F] [Algebra ℂ F]
             have hqF : ι s = ι r * (q : F) := congrArg Subtype.val hq
             have : (ι r / ι s)⁻¹ = (q : F) := by
               rw [inv_div, hqF, mul_div_cancel_left₀ _ hιr0]
-            rw [this]; exact q.2 }
+            rw [this]; exact q.property }
   have hk : ∀ c : ℂ, algebraMap ℂ F c ∈ V := fun c ↦
     (hA_mem _).mpr ⟨algebraMap ℂ R c, 1, by simp, by simp [ι.commutes]⟩
   have hV_ne_top : V ≠ ⊤ := by
@@ -568,9 +568,9 @@ lemma smooth_point_place {F : Type*} [Field F] [Algebra ℂ F]
     change P.valuation (z : F) < 1
     rw [← P.mem_maximalIdeal_iff_valuation_lt_one, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
     intro hu
-    have hzu : IsUnit (⟨(z : F), (hP_mem _).mp z.2⟩ : A) := by
+    have hzu : IsUnit (⟨(z : F), (hP_mem _).mp z.property⟩ : A) := by
       rcases isUnit_iff_exists_inv.mp hu with ⟨v, hv⟩
-      exact isUnit_iff_exists_inv.mpr ⟨⟨v.1, (hP_mem _).mp v.2⟩,
+      exact isUnit_iff_exists_inv.mpr ⟨⟨v.val, (hP_mem _).mp v.property⟩,
         Subtype.ext (by simpa using congrArg Subtype.val hv)⟩
     obtain ⟨r', s', hr', hs', heq⟩ := (hA_unit _).mp hzu
     have hs'0 : ι s' ≠ 0 := fun h ↦ hs' (by
@@ -590,7 +590,7 @@ lemma smooth_point_place {F : Type*} [Field F] [Algebra ℂ F]
       intro hu
       have huP : IsUnit (⟨t, ht_mem⟩ : P.integers) := by
         rcases isUnit_iff_exists_inv.mp hu with ⟨v, hv⟩
-        exact isUnit_iff_exists_inv.mpr ⟨⟨v.1, (hP_mem _).mpr v.2⟩,
+        exact isUnit_iff_exists_inv.mpr ⟨⟨v.val, (hP_mem _).mpr v.property⟩,
           Subtype.ext (by simpa using congrArg Subtype.val hv)⟩
       have h0 : P.ord t = 0 := (P.isUnit_iff_ord_eq_zero (x := ⟨t, ht_mem⟩) ht0).mp huP
       omega
@@ -599,15 +599,15 @@ lemma smooth_point_place {F : Type*} [Field F] [Algebra ℂ F]
     have hqF : t = (ι x - algebraMap ℂ F a) * (q : F) := congrArg Subtype.val hq
     have hπ0 : ι x - algebraMap ℂ F a ≠ 0 := sub_ne_zero.mpr hx_ne
     have hq0 : (q : F) ≠ 0 := fun h ↦ ht0 (by rw [hqF, h, mul_zero])
-    have hq_nn : 0 ≤ P.ord (q : F) := P.mem_integers_iff_ord_nonneg.mp ((hP_mem _).mpr q.2)
+    have hq_nn : 0 ≤ P.ord (q : F) := P.mem_integers_iff_ord_nonneg.mp ((hP_mem _).mpr q.property)
     have hπ_pos : 0 < P.ord (ι x - algebraMap ℂ F a) := by
       rw [← P.valuation_lt_one_iff_ord_pos hπ0]
-      have hπ_mem : ι x - algebraMap ℂ F a ∈ P.integers := (hP_mem _).mpr πA.2
+      have hπ_mem : ι x - algebraMap ℂ F a ∈ P.integers := (hP_mem _).mpr πA.property
       rw [← P.mem_maximalIdeal_iff_valuation_lt_one (f := ⟨_, hπ_mem⟩),
         IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
       intro hu
       rcases isUnit_iff_exists_inv.mp hu with ⟨v, hv⟩
-      exact hπA_nonunit (isUnit_iff_exists_inv.mpr ⟨⟨v.1, (hP_mem _).mp v.2⟩,
+      exact hπA_nonunit (isUnit_iff_exists_inv.mpr ⟨⟨v.val, (hP_mem _).mp v.property⟩,
         Subtype.ext (by simpa using congrArg Subtype.val hv)⟩)
     rw [hqF, P.ord_mul hπ0 hq0] at ht_ord
     omega
@@ -748,8 +748,9 @@ lemma min_dot_of_vertices_genus {S L : Finset (Fin 2 → ℤ)}
 noncomputable def edgePoly {S L : Finset (Fin 2 → ℤ)} (D : PlanarLatticePolygon S L)
     (c : L → ℂ) (i : Fin D.r) : Polynomial ℂ :=
   ∑ k : Fin (D.ℓ i + 1),
-    Polynomial.C (c ⟨D.z i + (k.1 : ℤ) • D.w i, D.h_seg_mem i k.1 (Nat.lt_succ_iff.mp k.2)⟩) *
-      Polynomial.X ^ k.1
+    Polynomial.C (c ⟨D.z i +
+        (k.val : ℤ) • D.w i, D.h_seg_mem i k.val (Nat.lt_succ_iff.mp k.isLt)⟩) *
+      Polynomial.X ^ k.val
 
 /-- `edgePoly D c i` evaluated at `0` equals the vertex coefficient `c (D.z i)`. -/
 private lemma edgePoly_eval_zero {S L : Finset (Fin 2 → ℤ)} (D : PlanarLatticePolygon S L)
@@ -760,7 +761,7 @@ private lemma edgePoly_eval_zero {S L : Finset (Fin 2 → ℤ)} (D : PlanarLatti
   rw [Finset.sum_eq_single (⟨0, Nat.zero_lt_succ _⟩ : Fin (D.ℓ i + 1))]
   · simp [zero_smul]
   · intro k _ hk
-    have hk0 : k.1 ≠ 0 := fun h ↦ hk (Fin.ext h)
+    have hk0 : k.val ≠ 0 := fun h ↦ hk (Fin.ext h)
     simp [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, zero_pow hk0]
   · intro h; exact absurd (Finset.mem_univ _) h
 
@@ -774,7 +775,7 @@ private lemma edgePoly_natDegree {S L : Finset (Fin 2 → ℤ)} (D : PlanarLatti
     refine (Polynomial.natDegree_sum_le _ _).trans (Finset.sup_le fun k _ ↦ ?_)
     refine (Polynomial.natDegree_C_mul_le _ _).trans ?_
     rw [Polynomial.natDegree_X_pow]
-    exact Nat.lt_succ_iff.mp k.2
+    exact Nat.lt_succ_iff.mp k.isLt
   have hcoeff : (edgePoly D c i).coeff (D.ℓ i) ≠ 0 := by
     change Polynomial.lcoeff ℂ (D.ℓ i) (edgePoly D c i) ≠ 0
     rw [edgePoly, map_sum]
@@ -785,7 +786,7 @@ private lemma edgePoly_natDegree {S L : Finset (Fin 2 → ℤ)} (D : PlanarLatti
         apply Subtype.ext; dsimp only; rw [← D.hzw i]; abel
       rw [hz_eq]; exact hc_end
     · intro k _ hk
-      have hkne : D.ℓ i ≠ k.1 := fun h ↦ hk (Fin.ext h.symm)
+      have hkne : D.ℓ i ≠ k.val := fun h ↦ hk (Fin.ext h.symm)
       simp [Polynomial.lcoeff_apply, hkne]
     · intro h; exact absurd (Finset.mem_univ _) h
   exact le_antisymm hle (Polynomial.le_natDegree_of_ne_zero hcoeff)
@@ -797,53 +798,54 @@ lemma aeval_zero_X_rayChartPoly {S L : Finset (Fin 2 → ℤ)} (D : PlanarLattic
     aeval ![(0 : Polynomial ℂ), Polynomial.X] (rayChartPoly D c i) =
       Polynomial.X ^ (rayChartShift D i) * edgePoly D c i := by
   rw [rayChartPoly_def, map_sum, edgePoly, Finset.mul_sum]
-  let S_edge : Finset L := Finset.univ.filter fun m : L ↦ planarDot (m.1 - D.z i) (D.n i) = 0
+  let S_edge : Finset L := Finset.univ.filter fun m : L ↦ planarDot (m.val - D.z i) (D.n i) = 0
   have hsum_filter :
       ∑ m : L, aeval ![(0 : Polynomial ℂ), Polynomial.X]
-          (C (c m) * X 0 ^ (planarDot (m.1 - D.z i) (D.n i)).toNat *
-            X 1 ^ (finTwoDet (m.1 - D.z i) (D.rayBasisVec i) + (rayChartShift D i : ℤ)).toNat) =
+          (C (c m) * X 0 ^ (planarDot (m.val - D.z i) (D.n i)).toNat *
+            X 1 ^ (finTwoDet (m.val - D.z i) (D.rayBasisVec i) + (rayChartShift D i : ℤ)).toNat) =
       ∑ m ∈ S_edge,
         Polynomial.C (c m) *
-          Polynomial.X ^ (finTwoDet (m.1 - D.z i) (D.rayBasisVec i) +
+          Polynomial.X ^ (finTwoDet (m.val - D.z i) (D.rayBasisVec i) +
             (rayChartShift D i : ℤ)).toNat := by
     rw [← Finset.sum_subset (Finset.subset_univ S_edge)]
     · refine Finset.sum_congr rfl fun m hm ↦ ?_
-      have hdot0 : planarDot (m.1 - D.z i) (D.n i) = 0 := (Finset.mem_filter.mp hm).2
+      have hdot0 : planarDot (m.val - D.z i) (D.n i) = 0 := (Finset.mem_filter.mp hm).2
       simp [map_mul, map_pow, aeval_X, hdot0]
     · intro m _ hm
-      have hdot_nn : 0 ≤ planarDot (m.1 - D.z i) (D.n i) := by
-        rw [planarDot_sub_left, ← D.hmin_def i]; linarith [D.h_le_dot i m.1 m.2]
-      have hdot_ne : planarDot (m.1 - D.z i) (D.n i) ≠ 0 :=
+      have hdot_nn : 0 ≤ planarDot (m.val - D.z i) (D.n i) := by
+        rw [planarDot_sub_left, ← D.hmin_def i]; linarith [D.h_le_dot i m.val m.property]
+      have hdot_ne : planarDot (m.val - D.z i) (D.n i) ≠ 0 :=
         fun h0 ↦ hm (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h0⟩)
-      have htn_ne : (planarDot (m.1 - D.z i) (D.n i)).toNat ≠ 0 := by omega
+      have htn_ne : (planarDot (m.val - D.z i) (D.n i)).toNat ≠ 0 := by omega
       simp only [map_mul, map_pow, aeval_X, Matrix.cons_val_zero, zero_pow htn_ne, mul_zero,
         zero_mul]
   rw [hsum_filter]
   symm
   refine Finset.sum_nbij (fun k : Fin (D.ℓ i + 1) ↦
-      (⟨D.z i + (k.1 : ℤ) • D.w i, D.h_seg_mem i k.1 (Nat.lt_succ_iff.mp k.2)⟩ : L))
+      (⟨D.z i + (k.val : ℤ) • D.w i, D.h_seg_mem i k.val (Nat.lt_succ_iff.mp k.isLt)⟩ : L))
     ?_ ?_ ?_ ?_
   · intro k _
     refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
     rw [add_sub_cancel_left, planarDot_smul_left, planarDot_comm, D.hn_def i,
       planarDot_planarPerp_self, mul_zero]
   · intro k₁ _ k₂ _ heq
-    have h1 : (k₁.1 : ℤ) • D.w i = (k₂.1 : ℤ) • D.w i := by
+    have h1 : (k₁.val : ℤ) • D.w i = (k₂.val : ℤ) • D.w i := by
       have := congrArg Subtype.val heq; dsimp only at this; exact add_left_cancel this
     have hdet := congrArg (fun v ↦ finTwoDet v (D.rayBasisVec i)) h1
     simp only [finTwoDet_smul_left, D.finTwoDet_w_rayBasisVec, mul_one] at hdet
     exact Fin.ext (by omega)
   · intro m hm
-    have hdot0 : planarDot (m.1 - D.z i) (D.n i) = 0 := (Finset.mem_filter.mp hm).2
-    have hdot_eq : planarDot m.1 (D.n i) = D.hmin i := by
+    have hdot0 : planarDot (m.val - D.z i) (D.n i) = 0 := (Finset.mem_filter.mp hm).2
+    have hdot_eq : planarDot m.val (D.n i) = D.hmin i := by
       rw [planarDot_sub_left, ← D.hmin_def i] at hdot0; linarith
-    obtain ⟨k, hk_le, hm_eq⟩ := (D.h_eq_dot i m.1 m.2).mp hdot_eq
+    obtain ⟨k, hk_le, hm_eq⟩ := (D.h_eq_dot i m.val m.property).mp hdot_eq
     exact ⟨⟨k, Nat.lt_succ_iff.mpr hk_le⟩, Finset.mem_univ _, Subtype.ext hm_eq.symm⟩
   · intro k _
-    have hdet : finTwoDet ((D.z i + (k.1 : ℤ) • D.w i) - D.z i) (D.rayBasisVec i) = (k.1 : ℤ) := by
+    have hdet : finTwoDet ((D.z i + (k.val : ℤ) • D.w i) - D.z i) (D.rayBasisVec i) =
+        (k.val : ℤ) := by
       rw [add_sub_cancel_left, finTwoDet_smul_left, D.finTwoDet_w_rayBasisVec, mul_one]
     rw [hdet]
-    have htn : ((k.1 : ℤ) + (rayChartShift D i : ℤ)).toNat = k.1 + rayChartShift D i := by omega
+    have htn : ((k.val : ℤ) + (rayChartShift D i : ℤ)).toNat = k.val + rayChartShift D i := by omega
     rw [htn, pow_add]
     ring
 

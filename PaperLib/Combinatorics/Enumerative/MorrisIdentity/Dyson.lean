@@ -57,6 +57,8 @@ Good's identity and the recursion
   Springer, 1974. DOI: 10.1007/978-94-010-2196-8.
 - G. Gasper and M. Rahman, *Basic Hypergeometric Series*,
   Cambridge University Press, 2004. DOI: 10.1017/cbo9780511526251.
+* Alexander Varchenko, *Notes on $2D$ $\mathbb F_p$-Selberg integrals*, arXiv:2409.08442 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -154,7 +156,7 @@ private theorem mem_support_X_nonpos_of_ne {σ : Type*} (i : σ) {j : σ} (hji :
   have hw0 := Finsupp.support_single_subset hw
   rw [Finset.mem_singleton] at hw0
   subst hw0
-  rw [Finsupp.single_apply, ite_eq_right hji]
+  rw [Finsupp.single_apply, ite_eq_right hji.symm]
 
 private theorem mem_support_XInv_nonpos {σ : Type*} (i k : σ)
     {w : σ →₀ ℤ} (hw : w ∈ (XInv k : MvLaurentPolynomial σ ℤ).coeff.support) : w i ≤ 0 := by
@@ -172,7 +174,7 @@ private theorem one_sub_X_mul_XInv_nonpos_of_ne {σ : Type*} (i : σ) {j : σ} (
   classical
   rcases mem_support_one_sub_X_mul_XInv j k hu with rfl | rfl
   · simp
-  · rw [Finsupp.add_apply, Finsupp.single_apply, ite_eq_right hji, zero_add,
+  · rw [add_apply, Finsupp.single_apply, ite_eq_right hji.symm, zero_add,
       Finsupp.single_apply]
     split_ifs <;> omega
 
@@ -191,9 +193,9 @@ private theorem killVar_dysonPoly_of_eq_zero {m : ℕ} (i : Fin (m + 1)) (a : Fi
         MvLaurentPolynomial (Fin (m + 1)) ℤ).coeff.support, u i ≤ 0 := by
     intro j u hu
     refine mem_support_prod_of_forall (fun v ↦ v i ≤ 0) (by simp)
-      (fun x y hx hy ↦ by rw [Finsupp.add_apply]; omega) _ _ (fun k _ v hv ↦ ?_) hu
+      (fun x y hx hy ↦ by rw [add_apply]; omega) _ _ (fun k _ v hv ↦ ?_) hu
     exact mem_support_pow_of_forall (fun v ↦ v i ≤ 0) (by simp)
-      (fun x y hx hy ↦ by rw [Finsupp.add_apply]; omega)
+      (fun x y hx hy ↦ by rw [add_apply]; omega)
       (fun w hw ↦ one_sub_X_mul_XInv_nonpos_of_ne i (Fin.succAbove_ne i j) k hw)
       (a (i.succAbove j)) hv
   rw [killVar_prod_of_nonpos i Finset.univ _ (fun j _ ↦ hnonpos j),
@@ -202,7 +204,7 @@ private theorem killVar_dysonPoly_of_eq_zero {m : ℕ} (i : Fin (m + 1)) (a : Fi
   intro j _
   rw [killVar_prod_of_nonpos i _ _ (fun k _ u hu ↦
     mem_support_pow_of_forall (fun v ↦ v i ≤ 0) (by simp)
-      (fun x y hx hy ↦ by rw [Finsupp.add_apply]; omega)
+      (fun x y hx hy ↦ by rw [add_apply]; omega)
       (fun w hw ↦ one_sub_X_mul_XInv_nonpos_of_ne i (Fin.succAbove_ne i j) k hw)
       (a (i.succAbove j)) hu)]
   have hfilt : Finset.univ.filter (· ≠ i.succAbove j) =
@@ -272,8 +274,8 @@ private theorem one_sub_X_mul_XInv_ne_zero {n : ℕ} {i k : Fin n} (hki : k ≠ 
   have hne0 : Finsupp.single i (1 : ℤ) + Finsupp.single k (-1) ≠ 0 := by
     intro heq
     have hval := DFunLike.congr_fun heq i
-    rw [Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.single_apply, ite_eq_right hki,
-      add_zero, Finsupp.zero_apply] at hval
+    rw [add_apply, Finsupp.single_eq_same, Finsupp.single_apply, ite_eq_right hki.symm,
+      add_zero, zero_apply] at hval
     exact one_ne_zero hval
   rw [ite_eq_right hne0, sub_zero] at hct
   exact one_ne_zero hct

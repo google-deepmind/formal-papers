@@ -4,6 +4,7 @@ public import PaperLib.Dynamics.Complex.MandelbrotSet
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 
 import PaperLib.Dynamics.LocalHolomorphicDynamics.AbelFatou
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Schwarz
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
@@ -51,6 +52,11 @@ $\mathcal{B}_2$), parabolic cycle uniqueness, and concrete parameter witnesses.
   `Complex.not_isParabolicQuadratic_of_mem_periodTwoBulb`,
   `Complex.eq_iterate_of_isParabolicPeriodicPt_quadraticMap`: Fatou's parabolic critical-orbit
   theorem, Mandelbrot containment, hyperbolic exclusion, and parabolic cycle uniqueness.
+
+## References
+
+* Xavier Buff, Sarah Koch, *Totally real points in the Mandelbrot set*, arXiv:2211.15725 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -469,7 +475,7 @@ private lemma exists_petalNumber_of_tangent_ne_id {g : ℂ → ℂ} {z₀ : ℂ}
 private lemma cexp_neg_div_nat_log_pow {w : ℂ} (hw : w ≠ 0) {ν : ℕ} (hν : 1 ≤ ν) :
     (exp (-(log w / (ν : ℂ)))) ^ ν = w⁻¹ := by
   have hν_ne : (ν : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  rw [← exp_nat_mul, show (ν : ℂ) * -(log w / (ν : ℂ)) = -log w by field_simp [hν_ne],
+  rw [← exp_natCast_mul, show (ν : ℂ) * -(log w / (ν : ℂ)) = -log w by field_simp [hν_ne],
     exp_neg, exp_log hw]
 
 private lemma norm_cexp_neg_div_nat_log {w : ℂ} (hw : w ≠ 0) (ν : ℕ) :
@@ -573,7 +579,7 @@ private lemma wMap_exp_mul_of_pow_inv_eq {W FW Q : ℂ} {ν : ℕ} (hν : 1 ≤ 
   have h1α : (ν : ℂ) * α = -log W + (ν : ℂ) * log Q := by dsimp only [α]; field_simp [hν_ne]
   have h2β : (ν : ℂ) * β = -log FW := by dsimp only [β]; field_simp [hν_ne]
   have hexp_να : exp ((ν : ℂ) * α) = exp ((ν : ℂ) * β) := by
-    rw [h1α, h2β, exp_add, exp_neg, exp_log hW_ne, exp_nat_mul, hQ_exp, exp_neg, exp_log hFW_ne,
+    rw [h1α, h2β, exp_add, exp_neg, exp_log hW_ne, exp_natCast_mul, hQ_exp, exp_neg, exp_log hFW_ne,
       hFW_eq, inv_inv, cexp_neg_div_nat_log_pow hW_ne hν]
   obtain ⟨k, hk⟩ := exp_eq_exp_iff_exists_int.mp hexp_να
   have hW_arg : |W.arg| < π / 2 := abs_lt.mpr
@@ -715,15 +721,15 @@ private lemma tendsto_iterate_of_tendsto_iterate_mul {g : ℂ → ℂ} {z z₀ :
     (htend : Tendsto (fun s : ℕ ↦ (g^[r])^[s] z) atTop (𝓝 z₀)) :
     Tendsto (fun n : ℕ ↦ g^[n] z) atTop (𝓝 z₀) := by
   rw [Filter.tendsto_def]; intro U hU
-  have hpre : ∀ t : Fin r, (g^[t.1]) ⁻¹' U ∈ 𝓝 z₀ := fun t ↦ by
-    have hU' : U ∈ 𝓝 (g^[t.1] z₀) := by rwa [(hfix.iterate t.1).eq]
-    exact (hg.iterate t.1).continuousAt.preimage_mem_nhds hU'
+  have hpre : ∀ t : Fin r, (g^[t.val]) ⁻¹' U ∈ 𝓝 z₀ := fun t ↦ by
+    have hU' : U ∈ 𝓝 (g^[t.val] z₀) := by rwa [(hfix.iterate t.val).eq]
+    exact (hg.iterate t.val).continuousAt.preimage_mem_nhds hU'
   obtain ⟨S, hS⟩ := Filter.mem_atTop_sets.mp (htend (Filter.iInter_mem.mpr hpre))
   refine Filter.mem_atTop_sets.mpr ⟨r * S, fun n hn ↦ ?_⟩
   let t : Fin r := ⟨n % r, Nat.mod_lt n hr⟩
   have hs_ge : S ≤ n / r := (Nat.mul_div_right S hr).symm.le.trans (Nat.div_le_div_right hn)
   have hmem := Set.mem_iInter.mp (hS (n / r) hs_ge) t
-  change g^[t.1] ((g^[r])^[n / r] z) ∈ U at hmem
+  change g^[t.val] ((g^[r])^[n / r] z) ∈ U at hmem
   rwa [← Function.iterate_mul, ← Function.iterate_add_apply, Nat.mod_add_div] at hmem
 
 private lemma norm_deriv_iterate_le_three_of_abelFatou {R : ℝ} {F Φ : ℂ → ℂ}

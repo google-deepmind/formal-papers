@@ -37,6 +37,12 @@ $D > D_{\min}(p, d)$, and the explicit symmetric binary rate-distortion formula 
   `InformationTheory.exists_pmf_rdDual_sub_mul_eq_rateDistortion`,
   `InformationTheory.blahutArimoto_kkt_of_optimal`,
   `InformationTheory.rateDistortion_fin2_uniform_symmetric`.
+
+## References
+
+* Photios A. Stavrou, Yanina Shkel, Marios Kountouris, *Indirect Rate Distortion Functions with
+  $f$-Separable Distortion Criterion*, arXiv:2305.10549 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -655,7 +661,7 @@ theorem exists_pmf_rdDual_eq_iInf_rdLagrangian [Nonempty Y] (p : PMF X) (d : X �
     have hnonneg_t : ∀ t ∈ Icc (0 : ℝ) 1, φ 0 ≤ φ t := fun t ht ↦ by
       let a : ℝ≥0 := ⟨1 - t, sub_nonneg.mpr ht.2⟩
       let b : ℝ≥0 := ⟨t, ht.1⟩
-      have hab : a + b = 1 := Subtype.ext (by change (1 - t) + t = 1; ring)
+      have hab : a + b = 1 := NNReal.eq (by change (1 - t) + t = 1; ring)
       have ha_coe : (a : ℝ) = 1 - t := rfl
       have hb_coe : (b : ℝ) = t := rfl
       let qt : PMF Y := qopt.mix hab (PMF.pure y)

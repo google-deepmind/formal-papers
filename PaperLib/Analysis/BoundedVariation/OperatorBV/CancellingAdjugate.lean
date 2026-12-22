@@ -50,6 +50,8 @@ axioms:
 
 * J. Van Schaftingen, *Limiting Sobolev inequalities for vector fields and canceling linear
   differential operators*, J. Eur. Math. Soc. (JEMS) 15 (2013), no. 3, 877–921.
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -120,11 +122,11 @@ theorem exists_cancelling_adjoint_decomp {A : E →L[ℝ] (V →L[ℝ] W)} (hA :
   let L : ℕ := Fintype.card Idx
   let ev : Idx ≃ Fin L := Fintype.equivFin Idx
   let w : Fin L → W := fun l ↦ (g (ev.symm l).1 (ev.symm l).2 : W)
-  let ν : Fin L → E := fun l ↦ Classical.choose (g (ev.symm l).1 (ev.symm l).2).2
+  let ν : Fin L → E := fun l ↦ Classical.choose (g (ev.symm l).1 (ev.symm l).2).property
   let θ : Fin L → (W →L[ℝ] ℝ) := fun l ↦
     c (ev.symm l).1 (ev.symm l).2 • innerSL ℝ (bW (ev.symm l).1)
-  refine ⟨L, ν, w, θ, fun l ↦ (Classical.choose_spec (g (ev.symm l).1 (ev.symm l).2).2).1,
-    fun l ↦ (Classical.choose_spec (g (ev.symm l).1 (ev.symm l).2).2).2, fun y ↦ ?_⟩
+  refine ⟨L, ν, w, θ, fun l ↦ (Classical.choose_spec (g (ev.symm l).1 (ev.symm l).2).property).1,
+    fun l ↦ (Classical.choose_spec (g (ev.symm l).1 (ev.symm l).2).property).2, fun y ↦ ?_⟩
   have hterm_idx (p : Idx) :
       θ (ev p) y • w (ev p) = (c p.1 p.2 * ⟪bW p.1, y⟫_ℝ) • (g p.1 p.2 : W) := by
     dsimp only [θ, w]
@@ -181,7 +183,7 @@ theorem exists_hyperplane_linearIsometryEquiv {E : Type*}
     set x' : H := (WithLp.ofLp p).2
     have horth : ⟪t • ν, (isoK x' : E)⟫_ℝ = 0 := by
       rw [real_inner_smul_left, real_inner_comm,
-        Submodule.mem_orthogonal_singleton_iff_inner_left.mp (isoK x').2, mul_zero]
+        Submodule.mem_orthogonal_singleton_iff_inner_left.mp (isoK x').property, mul_zero]
     have hsq1 : ‖t • ν + (isoK x' : E)‖ ^ 2 = ‖t‖ ^ 2 + ‖x'‖ ^ 2 := by
       rw [norm_add_sq_real, horth, mul_zero, add_zero, norm_smul, hν, mul_one,
         Submodule.norm_coe, isoK.norm_map]
@@ -446,18 +448,18 @@ private theorem iterate_normal_lineDeriv_eq_iteratedDeriv {H : Type*}
     [NormedAddCommGroup H] [InnerProductSpace ℝ H]
     (D₀ : Module.End ℝ (smoothSub (WithLp 2 (ℝ × H))))
     (hD₀ : ∀ g : smoothSub (WithLp 2 (ℝ × H)),
-      (D₀ g).1 = fun p ↦ lineDeriv ℝ g.1 p (WithLp.toLp 2 ((1 : ℝ), (0 : H))))
+      (D₀ g).val = fun p ↦ lineDeriv ℝ g.val p (WithLp.toLp 2 ((1 : ℝ), (0 : H))))
     (k : ℕ) (g : smoothSub (WithLp 2 (ℝ × H))) (t : ℝ) (x' : H) :
-    ((D₀ ^ k) g).1 (WithLp.toLp 2 (t, x')) =
-      iteratedDeriv k (fun s ↦ g.1 (WithLp.toLp 2 (s, x'))) t := by
+    ((D₀ ^ k) g).val (WithLp.toLp 2 (t, x')) =
+      iteratedDeriv k (fun s ↦ g.val (WithLp.toLp 2 (s, x'))) t := by
   induction k generalizing t with
   | zero => simp
   | succ k ih =>
     rw [pow_succ', mul_apply_eq_comp, hD₀]
     dsimp only [lineDeriv]
-    have hfun : (fun r : ℝ ↦ ((D₀ ^ k) g).1
+    have hfun : (fun r : ℝ ↦ ((D₀ ^ k) g).val
         (WithLp.toLp 2 (t, x') + r • WithLp.toLp 2 ((1 : ℝ), (0 : H)))) =
-        fun r : ℝ ↦ iteratedDeriv k (fun s ↦ g.1 (WithLp.toLp 2 (s, x'))) (t + r) := by
+        fun r : ℝ ↦ iteratedDeriv k (fun s ↦ g.val (WithLp.toLp 2 (s, x'))) (t + r) := by
       ext r
       have hp : WithLp.toLp 2 (t, x') + r • WithLp.toLp 2 ((1 : ℝ), (0 : H)) =
           WithLp.toLp 2 (t + r, x') := by
@@ -470,18 +472,18 @@ private theorem prod_tangential_act_eq_iteratedCoordDerivFun {H : Type*}
     (S : Subalgebra ℝ (Module.End ℝ (smoothSub (WithLp 2 (ℝ × H)))))
     (ev : MvPolynomial (Fin (Module.finrank ℝ H + 1)) ℝ →+* S)
     (hX : ∀ (l : Fin (Module.finrank ℝ H)) (g : smoothSub (WithLp 2 (ℝ × H))),
-      (S.val (ev (MvPolynomial.X l.succ)) g).1 =
-        fun p ↦ lineDeriv ℝ g.1 p (WithLp.toLp 2 (0, stdOrthonormalBasis ℝ H l)))
+      (S.val (ev (MvPolynomial.X l.succ)) g).val =
+        fun p ↦ lineDeriv ℝ g.val p (WithLp.toLp 2 (0, stdOrthonormalBasis ℝ H l)))
     (β : Fin (Module.finrank ℝ H) → ℕ) (h : smoothSub (WithLp 2 (ℝ × H)))
     (t₀ : ℝ) (x₀ : H) :
-    (S.val (ev (∏ l : Fin (Module.finrank ℝ H), (MvPolynomial.X l.succ) ^ (β l))) h).1
+    (S.val (ev (∏ l : Fin (Module.finrank ℝ H), (MvPolynomial.X l.succ) ^ (β l))) h).val
       (WithLp.toLp 2 (t₀, x₀)) =
-      iteratedCoordDerivFun β (fun x' ↦ h.1 (WithLp.toLp 2 (t₀, x'))) x₀ := by
+      iteratedCoordDerivFun β (fun x' ↦ h.val (WithLp.toLp 2 (t₀, x'))) x₀ := by
   classical
   let n := Module.finrank ℝ H
   suffices ∀ (m : ℕ) (γ : Fin n → ℕ), (∑ l, γ l = m) → ∀ z : H,
-      (S.val (ev (∏ l : Fin n, (MvPolynomial.X l.succ) ^ (γ l))) h).1 (WithLp.toLp 2 (t₀, z)) =
-        iteratedCoordDerivFun γ (fun x' ↦ h.1 (WithLp.toLp 2 (t₀, x'))) z from
+      (S.val (ev (∏ l : Fin n, (MvPolynomial.X l.succ) ^ (γ l))) h).val (WithLp.toLp 2 (t₀, z)) =
+        iteratedCoordDerivFun γ (fun x' ↦ h.val (WithLp.toLp 2 (t₀, x'))) z from
     this (∑ l, β l) β rfl x₀
   intro m; induction m with
   | zero =>
@@ -519,11 +521,11 @@ private theorem prod_tangential_act_eq_iteratedCoordDerivFun {H : Type*}
           (Finset.mem_univ l₀),
         Pi.add_apply, Pi.single_eq_same, pow_succ', heq_erase]
       ring
-    have hh_slice : ContDiff ℝ ∞ (fun x' : H ↦ h.1 (WithLp.toLp 2 (t₀, x'))) := by
+    have hh_slice : ContDiff ℝ ∞ (fun x' : H ↦ h.val (WithLp.toLp 2 (t₀, x'))) := by
       have haff : ContDiff ℝ ∞ (fun x' : H ↦ WithLp.toLp 2 (t₀, x')) :=
         (WithLp.prodContinuousLinearEquiv 2 ℝ ℝ H).symm.contDiff.comp
           (contDiff_const.prodMk contDiff_id)
-      exact (mem_smoothSub_iff.mp h.2).comp haff
+      exact (mem_smoothSub_iff.mp h.property).comp haff
     rw [hprod, RingHom.map_mul, map_mul S.val, mul_apply_eq_comp, hX l₀, hγ_eq,
       iteratedCoordDerivFun_add_single γ' l₀ hh_slice]
     dsimp only [lineDeriv]
@@ -552,9 +554,9 @@ theorem exists_cancelling_normal_tangential_pde {H V W : Type*}
           iteratedDeriv (2 * Module.finrank ℝ V)
               (fun t ↦ ⟪firstOrderApply A₀ u (WithLp.toLp 2 (t, x₀)), w⟫_ℝ) t₀ =
             ∑ k : Fin (2 * Module.finrank ℝ V),
-              ∑ β ∈ multiIndicesEq (Module.finrank ℝ H) (2 * Module.finrank ℝ V - k.1),
+              ∑ β ∈ multiIndicesEq (Module.finrank ℝ H) (2 * Module.finrank ℝ V - k.val),
                 iteratedCoordDerivFun β
-                  (fun x' ↦ iteratedDeriv k.1
+                  (fun x' ↦ iteratedDeriv k.val
                     (fun t ↦ R k β (firstOrderApply A₀ u (WithLp.toLp 2 (t, x')))) t₀) x₀ := by
   classical
   let n := Module.finrank ℝ H
@@ -662,32 +664,32 @@ theorem exists_cancelling_normal_tangential_pde {H V W : Type*}
     exact hv_ne ((injective_iff_map_eq_zero (A₀ (bE 0))).mp
       ((isEllipticSymbol_iff A₀).mp hA₀ (bE 0) hbE0_ne) v hAv0)
   let R : Fin (2 * m) → (Fin n → ℕ) → (W →L[ℝ] ℝ) := fun k β ↦
-    let α : Fin (n + 1) → ℕ := Fin.cons k.1 β
+    let α : Fin (n + 1) → ℕ := Fin.cons k.val β
     c₀⁻¹ • ((∑ s : Fin p,
         ((T_mv s).coeff (Finsupp.equivFunOnFinite.symm α)) • innerSL ℝ (bW s)) -
       (P_mv.coeff (Finsupp.equivFunOnFinite.symm α)) • innerSL ℝ w)
   refine ⟨R, fun u hu t₀ x₀ ↦ ?_⟩
   let D : Fin (n + 1) → Module.End ℝ (smoothSub E₀) := fun i ↦
-    { toFun := fun f ↦ ⟨fun y ↦ lineDeriv ℝ f.1 y (bE i),
-        mem_smoothSub_iff.mpr (contDiff_lineDeriv_smooth (mem_smoothSub_iff.mp f.2) (bE i))⟩
+    { toFun := fun f ↦ ⟨fun y ↦ lineDeriv ℝ f.val y (bE i),
+        mem_smoothSub_iff.mpr (contDiff_lineDeriv_smooth (mem_smoothSub_iff.mp f.property) (bE i))⟩
       map_add' := fun f g ↦ Subtype.ext <| funext fun y ↦ by
-        have hf' : ContDiff ℝ ∞ f.1 := mem_smoothSub_iff.mp f.2
-        have hg' : ContDiff ℝ ∞ g.1 := mem_smoothSub_iff.mp g.2
-        change lineDeriv ℝ (fun z ↦ f.1 z + g.1 z) y (bE i) =
-          lineDeriv ℝ f.1 y (bE i) + lineDeriv ℝ g.1 y (bE i)
+        have hf' : ContDiff ℝ ∞ f.val := mem_smoothSub_iff.mp f.property
+        have hg' : ContDiff ℝ ∞ g.val := mem_smoothSub_iff.mp g.property
+        change lineDeriv ℝ (fun z ↦ f.val z + g.val z) y (bE i) =
+          lineDeriv ℝ f.val y (bE i) + lineDeriv ℝ g.val y (bE i)
         rw [((hf'.add hg').differentiable (by simp) y).lineDeriv_eq_fderiv,
           fderiv_fun_add (hf'.differentiable (by simp) y) (hg'.differentiable (by simp) y),
           add_apply, (hf'.differentiable (by simp) y).lineDeriv_eq_fderiv,
           (hg'.differentiable (by simp) y).lineDeriv_eq_fderiv]
       map_smul' := fun c f ↦ Subtype.ext <| funext fun y ↦ by
-        have hf' : ContDiff ℝ ∞ f.1 := mem_smoothSub_iff.mp f.2
-        change lineDeriv ℝ (fun z ↦ c • f.1 z) y (bE i) = c • lineDeriv ℝ f.1 y (bE i)
+        have hf' : ContDiff ℝ ∞ f.val := mem_smoothSub_iff.mp f.property
+        change lineDeriv ℝ (fun z ↦ c • f.val z) y (bE i) = c • lineDeriv ℝ f.val y (bE i)
         rw [((hf'.const_smul c).differentiable (by simp) y).lineDeriv_eq_fderiv,
           fderiv_fun_const_smul (hf'.differentiable (by simp) y), smul_apply,
           (hf'.differentiable (by simp) y).lineDeriv_eq_fderiv] }
   have hcomm : (Set.range D).Pairwise Commute := by
     rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ _; ext f y
-    exact lineDeriv_comm_smooth (mem_smoothSub_iff.mp f.2) (bE i) (bE j) y
+    exact lineDeriv_comm_smooth (mem_smoothSub_iff.mp f.property) (bE i) (bE j) y
   let S := Algebra.adjoin ℝ (Set.range D)
   let _ : IsMulCommutative S := Algebra.isMulCommutative_adjoin ℝ hcomm
   let _ : CommRing S := { mul_comm := mul_comm }
@@ -704,7 +706,7 @@ theorem exists_cancelling_normal_tangential_pde {H V W : Type*}
     ⟨fun y ↦ ⟪f y, w⟫_ℝ, mem_smoothSub_iff.mpr ((innerSLFlip ℝ w).contDiff.comp hf_cd)⟩
   have hM_act (r : Fin p) : ∑ j : Fin m, S.val (evS (M_e r j)) (u_vec j) = f_vec r := by
     apply Subtype.ext; funext y
-    have hterm (j : Fin m) : (S.val (evS (M_e r j)) (u_vec j)).1 y =
+    have hterm (j : Fin m) : (S.val (evS (M_e r j)) (u_vec j)).val y =
         ∑ i : Fin (n + 1), ⟪bW r, A₀ (bE i) (bV j)⟫_ℝ * ⟪bV j, fderiv ℝ u y (bE i)⟫_ℝ := by
       have hM : evS (M_e r j) = ∑ i : Fin (n + 1),
           ⟨D i, Algebra.subset_adjoin (Set.mem_range_self i)⟩ *
@@ -824,17 +826,17 @@ theorem exists_cancelling_normal_tangential_pde {H V W : Type*}
           simp only [LinearMap.sum_apply]
       _ = S.val (evS (T_mv s)) (f_vec s) := by rw [hend_eq]
   have hmon_eval (α : Fin (n + 1) → ℕ) (g : smoothSub E₀) :
-      (S.val (evS (∏ i : Fin (n + 1), (MvPolynomial.X i) ^ (α i))) g).1
+      (S.val (evS (∏ i : Fin (n + 1), (MvPolynomial.X i) ^ (α i))) g).val
         (WithLp.toLp 2 (t₀, x₀)) =
       iteratedCoordDerivFun (fun l : Fin n ↦ α l.succ)
-        (fun x' ↦ iteratedDeriv (α 0) (fun t ↦ g.1 (WithLp.toLp 2 (t, x'))) t₀) x₀ := by
+        (fun x' ↦ iteratedDeriv (α 0) (fun t ↦ g.val (WithLp.toLp 2 (t, x'))) t₀) x₀ := by
     rw [Fin.prod_univ_succ, mul_comm, map_mul evS, map_mul S.val, mul_apply_eq_comp]
     have hX_succ (l : Fin n) (h : smoothSub E₀) :
-        (S.val (evS (MvPolynomial.X l.succ)) h).1 =
-          fun q ↦ lineDeriv ℝ h.1 q (WithLp.toLp 2 (0, stdOrthonormalBasis ℝ H l)) := by
+        (S.val (evS (MvPolynomial.X l.succ)) h).val =
+          fun q ↦ lineDeriv ℝ h.val q (WithLp.toLp 2 (0, stdOrthonormalBasis ℝ H l)) := by
       have h1 : S.val (evS (MvPolynomial.X l.succ)) = D l.succ := by
         dsimp only [evS]; simp
-      rw [h1]; ext q; change lineDeriv ℝ h.1 q (bE l.succ) = _
+      rw [h1]; ext q; change lineDeriv ℝ h.val q (bE l.succ) = _
       rw [modelBasis_succ]
     rw [prod_tangential_act_eq_iteratedCoordDerivFun S evS hX_succ (fun l ↦ α l.succ) _ t₀ x₀]
     congr 1; funext x'
@@ -843,25 +845,25 @@ theorem exists_cancelling_normal_tangential_pde {H V W : Type*}
       congr 1; dsimp only [evS]; simp
     rw [hX0]
     exact iterate_normal_lineDeriv_eq_iteratedDeriv (D 0)
-      (fun h ↦ by ext q; change lineDeriv ℝ h.1 q (bE 0) = _; rw [modelBasis_zero])
+      (fun h ↦ by ext q; change lineDeriv ℝ h.val q (bE 0) = _; rw [modelBasis_zero])
       (α 0) g t₀ x'
   have hpoly_eval (q : MvPolynomial (Fin (n + 1)) ℝ) (hq : q.IsHomogeneous (2 * m))
       (g : smoothSub E₀) :
-      (S.val (evS q) g).1 (WithLp.toLp 2 (t₀, x₀)) =
+      (S.val (evS q) g).val (WithLp.toLp 2 (t₀, x₀)) =
         q.coeff (Finsupp.equivFunOnFinite.symm (Pi.single 0 (2 * m))) *
-            iteratedDeriv (2 * m) (fun t ↦ g.1 (WithLp.toLp 2 (t, x₀))) t₀ +
-          ∑ k : Fin (2 * m), ∑ β ∈ multiIndicesEq n (2 * m - k.1),
-            q.coeff (Finsupp.equivFunOnFinite.symm (Fin.cons k.1 β)) *
+            iteratedDeriv (2 * m) (fun t ↦ g.val (WithLp.toLp 2 (t, x₀))) t₀ +
+          ∑ k : Fin (2 * m), ∑ β ∈ multiIndicesEq n (2 * m - k.val),
+            q.coeff (Finsupp.equivFunOnFinite.symm (Fin.cons k.val β)) *
               iteratedCoordDerivFun β
-                (fun x' ↦ iteratedDeriv k.1 (fun t ↦ g.1 (WithLp.toLp 2 (t, x'))) t₀) x₀ := by
+                (fun x' ↦ iteratedDeriv k.val (fun t ↦ g.val (WithLp.toLp 2 (t, x'))) t₀) x₀ := by
     conv_lhs => rw [isHomogeneous_eq_sum_multiIndices hq]
     simp only [map_sum, LinearMap.sum_apply, Submodule.coe_sum, Finset.sum_apply]
     have hterm (α : Fin (n + 1) → ℕ) :
         (S.val (evS (MvPolynomial.C (q.coeff (Finsupp.equivFunOnFinite.symm α)) *
-            ∏ i : Fin (n + 1), (MvPolynomial.X i) ^ (α i))) g).1 (WithLp.toLp 2 (t₀, x₀)) =
+            ∏ i : Fin (n + 1), (MvPolynomial.X i) ^ (α i))) g).val (WithLp.toLp 2 (t₀, x₀)) =
           q.coeff (Finsupp.equivFunOnFinite.symm α) *
             iteratedCoordDerivFun (fun l : Fin n ↦ α l.succ)
-              (fun x' ↦ iteratedDeriv (α 0) (fun t ↦ g.1 (WithLp.toLp 2 (t, x'))) t₀) x₀ := by
+              (fun x' ↦ iteratedDeriv (α 0) (fun t ↦ g.val (WithLp.toLp 2 (t, x'))) t₀) x₀ := by
       rw [map_mul evS, map_mul S.val, mul_apply_eq_comp]
       have hC : S.val (evS (MvPolynomial.C (q.coeff (Finsupp.equivFunOnFinite.symm α)))) =
           algebraMap ℝ (Module.End ℝ (smoothSub E₀))
@@ -878,10 +880,10 @@ theorem exists_cancelling_normal_tangential_pde {H V W : Type*}
       rw [htail0, iteratedCoordDerivFun_zero]
       simp [α₀]
     · rw [← Finset.sum_sigma Finset.univ
-        (fun k : Fin (2 * m) ↦ multiIndicesEq n (2 * m - k.1))
-        (fun p ↦ q.coeff (Finsupp.equivFunOnFinite.symm (Fin.cons p.1.1 p.2)) *
+        (fun k : Fin (2 * m) ↦ multiIndicesEq n (2 * m - k.val))
+        (fun p ↦ q.coeff (Finsupp.equivFunOnFinite.symm (Fin.cons p.1.val p.2)) *
           iteratedCoordDerivFun p.2
-            (fun x' ↦ iteratedDeriv p.1.1 (fun t ↦ g.1 (WithLp.toLp 2 (t, x'))) t₀) x₀)]
+            (fun x' ↦ iteratedDeriv p.1.val (fun t ↦ g.val (WithLp.toLp 2 (t, x'))) t₀) x₀)]
       refine Finset.sum_bij (fun α hα ↦
           ⟨⟨α 0, by
             have hsum : ∑ i, α i = 2 * m := mem_multiIndicesEq.mp (Finset.mem_of_mem_erase hα)
@@ -902,34 +904,34 @@ theorem exists_cancelling_normal_tangential_pde {H V W : Type*}
         dsimp only
         have hsum : ∑ i, α i = 2 * m := mem_multiIndicesEq.mp (Finset.mem_of_mem_erase hα)
         rw [Fin.sum_univ_succ] at hsum; omega
-      · have hk : α₁ 0 = α₂ 0 := congrArg (fun x : Σ _ : Fin (2 * m), (Fin n → ℕ) ↦ x.1.1) h
+      · have hk : α₁ 0 = α₂ 0 := congrArg (fun x : Σ _ : Fin (2 * m), (Fin n → ℕ) ↦ x.1.val) h
         have hβ : (fun l : Fin n ↦ α₁ l.succ) = (fun l : Fin n ↦ α₂ l.succ) :=
           congrArg Sigma.snd h
         ext i; refine Fin.cases hk (fun l ↦ congrFun hβ l) i
       · rw [Finset.mem_sigma] at hmem
-        have hβ : ∑ l : Fin n, β l = 2 * m - k.1 := mem_multiIndicesEq.mp hmem.2
-        refine ⟨Fin.cons k.1 β, Finset.mem_erase.mpr ⟨fun h0 ↦ ?_, mem_multiIndicesEq.mpr ?_⟩, ?_⟩
-        · have hk0 : k.1 = 2 * m := by simpa [α₀] using congrFun h0 0
-          exact absurd hk0 k.2.ne
+        have hβ : ∑ l : Fin n, β l = 2 * m - k.val := mem_multiIndicesEq.mp hmem.2
+        refine ⟨Fin.cons k.val β, Finset.mem_erase.mpr ⟨fun h0 ↦ ?_, mem_multiIndicesEq.mpr ?_⟩, ?_⟩
+        · have hk0 : k.val = 2 * m := by simpa [α₀] using congrFun h0 0
+          exact absurd hk0 k.isLt.ne
         · rw [Fin.sum_univ_succ, Fin.cons_zero]
           simp only [Fin.cons_succ]
-          have := k.2; omega
+          have := k.isLt; omega
         · ext <;> simp
       · have hcons : Fin.cons (α 0) (fun l : Fin n ↦ α l.succ) = α := by
           ext i; refine Fin.cases rfl (fun _ ↦ rfl) i
         simp [hcons]
-  have hval := congrArg (fun h : smoothSub E₀ ↦ h.1 (WithLp.toLp 2 (t₀, x₀))) hPT_act
+  have hval := congrArg (fun h : smoothSub E₀ ↦ h.val (WithLp.toLp 2 (t₀, x₀))) hPT_act
   rw [hpoly_eval P_mv hP_hom fw_sub, Submodule.coe_sum, Finset.sum_apply] at hval
-  have hRHS_sum : ∑ s : Fin p, (S.val (evS (T_mv s)) (f_vec s)).1 (WithLp.toLp 2 (t₀, x₀)) =
-      ∑ k : Fin (2 * m), ∑ β ∈ multiIndicesEq n (2 * m - k.1),
-        ∑ s : Fin p, (T_mv s).coeff (Finsupp.equivFunOnFinite.symm (Fin.cons k.1 β)) *
+  have hRHS_sum : ∑ s : Fin p, (S.val (evS (T_mv s)) (f_vec s)).val (WithLp.toLp 2 (t₀, x₀)) =
+      ∑ k : Fin (2 * m), ∑ β ∈ multiIndicesEq n (2 * m - k.val),
+        ∑ s : Fin p, (T_mv s).coeff (Finsupp.equivFunOnFinite.symm (Fin.cons k.val β)) *
           iteratedCoordDerivFun β
-            (fun x' ↦ iteratedDeriv k.1 (fun t ↦ ⟪bW s, f (WithLp.toLp 2 (t, x'))⟫_ℝ) t₀) x₀ := by
-    have hs (s : Fin p) : (S.val (evS (T_mv s)) (f_vec s)).1 (WithLp.toLp 2 (t₀, x₀)) =
-        ∑ k : Fin (2 * m), ∑ β ∈ multiIndicesEq n (2 * m - k.1),
-          (T_mv s).coeff (Finsupp.equivFunOnFinite.symm (Fin.cons k.1 β)) *
+            (fun x' ↦ iteratedDeriv k.val (fun t ↦ ⟪bW s, f (WithLp.toLp 2 (t, x'))⟫_ℝ) t₀) x₀ := by
+    have hs (s : Fin p) : (S.val (evS (T_mv s)) (f_vec s)).val (WithLp.toLp 2 (t₀, x₀)) =
+        ∑ k : Fin (2 * m), ∑ β ∈ multiIndicesEq n (2 * m - k.val),
+          (T_mv s).coeff (Finsupp.equivFunOnFinite.symm (Fin.cons k.val β)) *
             iteratedCoordDerivFun β
-              (fun x' ↦ iteratedDeriv k.1
+              (fun x' ↦ iteratedDeriv k.val
                 (fun t ↦ ⟪bW s, f (WithLp.toLp 2 (t, x'))⟫_ℝ) t₀) x₀ := by
       rw [hpoly_eval (T_mv s) (hT_hom s) (f_vec s), hT_top s, zero_mul, zero_add]
     simp_rw [hs]
@@ -938,26 +940,26 @@ theorem exists_cancelling_normal_tangential_pde {H V W : Type*}
   rw [hRHS_sum] at hval
   have hlin_term (k : Fin (2 * m)) (β : Fin n → ℕ) :
       iteratedCoordDerivFun β
-          (fun x' ↦ iteratedDeriv k.1 (fun t ↦ R k β (f (WithLp.toLp 2 (t, x')))) t₀) x₀ =
-        c₀⁻¹ * ((∑ s : Fin p, (T_mv s).coeff (Finsupp.equivFunOnFinite.symm (Fin.cons k.1 β)) *
+          (fun x' ↦ iteratedDeriv k.val (fun t ↦ R k β (f (WithLp.toLp 2 (t, x')))) t₀) x₀ =
+        c₀⁻¹ * ((∑ s : Fin p, (T_mv s).coeff (Finsupp.equivFunOnFinite.symm (Fin.cons k.val β)) *
             iteratedCoordDerivFun β
-              (fun x' ↦ iteratedDeriv k.1
+              (fun x' ↦ iteratedDeriv k.val
                 (fun t ↦ ⟪bW s, f (WithLp.toLp 2 (t, x'))⟫_ℝ) t₀) x₀) -
-          P_mv.coeff (Finsupp.equivFunOnFinite.symm (Fin.cons k.1 β)) *
+          P_mv.coeff (Finsupp.equivFunOnFinite.symm (Fin.cons k.val β)) *
             iteratedCoordDerivFun β
-              (fun x' ↦ iteratedDeriv k.1 (fun t ↦ ⟪f (WithLp.toLp 2 (t, x')), w⟫_ℝ) t₀) x₀) := by
+              (fun x' ↦ iteratedDeriv k.val (fun t ↦ ⟪f (WithLp.toLp 2 (t, x')), w⟫_ℝ) t₀) x₀) := by
     let L_op : W →L[ℝ] ℝ := R k β
-    have h1 (x' : H) : iteratedDeriv k.1 (fun t ↦ L_op (f (WithLp.toLp 2 (t, x')))) t₀ =
-        L_op (iteratedDeriv k.1 (fun t ↦ f (WithLp.toLp 2 (t, x'))) t₀) := by
+    have h1 (x' : H) : iteratedDeriv k.val (fun t ↦ L_op (f (WithLp.toLp 2 (t, x')))) t₀ =
+        L_op (iteratedDeriv k.val (fun t ↦ f (WithLp.toLp 2 (t, x'))) t₀) := by
       have hpath : ContDiff ℝ ∞ (fun t : ℝ ↦ f (WithLp.toLp 2 (t, x'))) :=
         hf_cd.comp ((WithLp.prodContinuousLinearEquiv 2 ℝ ℝ H).symm.contDiff.comp
           (contDiff_id.prodMk contDiff_const))
-      exact clm_iteratedDeriv_comp L_op hpath k.1 t₀
+      exact clm_iteratedDeriv_comp L_op hpath k.val t₀
     have hslice_cd : ContDiff ℝ ∞
-        (fun x' : H ↦ iteratedDeriv k.1 (fun t ↦ f (WithLp.toLp 2 (t, x'))) t₀) :=
-      contDiff_iteratedDeriv_normal_slice hf_cd k.1 t₀
-    rw [show (fun x' : H ↦ iteratedDeriv k.1 (fun t ↦ R k β (f (WithLp.toLp 2 (t, x')))) t₀) =
-        fun x' : H ↦ L_op (iteratedDeriv k.1 (fun t ↦ f (WithLp.toLp 2 (t, x'))) t₀) from
+        (fun x' : H ↦ iteratedDeriv k.val (fun t ↦ f (WithLp.toLp 2 (t, x'))) t₀) :=
+      contDiff_iteratedDeriv_normal_slice hf_cd k.val t₀
+    rw [show (fun x' : H ↦ iteratedDeriv k.val (fun t ↦ R k β (f (WithLp.toLp 2 (t, x')))) t₀) =
+        fun x' : H ↦ L_op (iteratedDeriv k.val (fun t ↦ f (WithLp.toLp 2 (t, x'))) t₀) from
       funext h1]
     rw [congrFun (iteratedCoordDerivFun_comp_clm L_op β hslice_cd) x₀]
     dsimp only [L_op, R]
@@ -969,35 +971,35 @@ theorem exists_cancelling_normal_tangential_pde {H V W : Type*}
       have hpath : ContDiff ℝ ∞ (fun t : ℝ ↦ f (WithLp.toLp 2 (t, x'))) :=
         hf_cd.comp ((WithLp.prodContinuousLinearEquiv 2 ℝ ℝ H).symm.contDiff.comp
           (contDiff_id.prodMk contDiff_const))
-      exact (clm_iteratedDeriv_comp (innerSL ℝ (bW s)) hpath k.1 t₀).symm
+      exact (clm_iteratedDeriv_comp (innerSL ℝ (bW s)) hpath k.val t₀).symm
     · have h2 := (congrFun (iteratedCoordDerivFun_comp_clm (innerSLFlip ℝ w) β hslice_cd) x₀).symm
       have hw_symm : ⟪w, iteratedCoordDerivFun β
-          (fun x' ↦ iteratedDeriv k.1 (fun t ↦ f (WithLp.toLp 2 (t, x'))) t₀) x₀⟫_ℝ =
+          (fun x' ↦ iteratedDeriv k.val (fun t ↦ f (WithLp.toLp 2 (t, x'))) t₀) x₀⟫_ℝ =
           (innerSLFlip ℝ w) (iteratedCoordDerivFun β
-            (fun x' ↦ iteratedDeriv k.1 (fun t ↦ f (WithLp.toLp 2 (t, x'))) t₀) x₀) :=
+            (fun x' ↦ iteratedDeriv k.val (fun t ↦ f (WithLp.toLp 2 (t, x'))) t₀) x₀) :=
         real_inner_comm _ _
       rw [hw_symm]
       refine h2.trans (congrFun (congrArg (iteratedCoordDerivFun β) (funext fun x' ↦ ?_)) x₀)
       have hpath : ContDiff ℝ ∞ (fun t : ℝ ↦ f (WithLp.toLp 2 (t, x'))) :=
         hf_cd.comp ((WithLp.prodContinuousLinearEquiv 2 ℝ ℝ H).symm.contDiff.comp
           (contDiff_id.prodMk contDiff_const))
-      exact (clm_iteratedDeriv_comp (innerSLFlip ℝ w) hpath k.1 t₀).symm
+      exact (clm_iteratedDeriv_comp (innerSLFlip ℝ w) hpath k.val t₀).symm
   change iteratedDeriv (2 * m) (fun t ↦ ⟪f (WithLp.toLp 2 (t, x₀)), w⟫_ℝ) t₀ =
-    ∑ k : Fin (2 * m), ∑ β ∈ multiIndicesEq n (2 * m - k.1),
+    ∑ k : Fin (2 * m), ∑ β ∈ multiIndicesEq n (2 * m - k.val),
       iteratedCoordDerivFun β
-        (fun x' ↦ iteratedDeriv k.1 (fun t ↦ R k β (f (WithLp.toLp 2 (t, x')))) t₀) x₀
+        (fun x' ↦ iteratedDeriv k.val (fun t ↦ R k β (f (WithLp.toLp 2 (t, x')))) t₀) x₀
   simp_rw [hlin_term]
   simp_rw [← Finset.mul_sum, Finset.sum_sub_distrib]
-  have hsub_eq : (∑ k : Fin (2 * m), ∑ β ∈ multiIndicesEq n (2 * m - k.1),
-        ∑ s : Fin p, (T_mv s).coeff (Finsupp.equivFunOnFinite.symm (Fin.cons k.1 β)) *
+  have hsub_eq : (∑ k : Fin (2 * m), ∑ β ∈ multiIndicesEq n (2 * m - k.val),
+        ∑ s : Fin p, (T_mv s).coeff (Finsupp.equivFunOnFinite.symm (Fin.cons k.val β)) *
           iteratedCoordDerivFun β
-            (fun x' ↦ iteratedDeriv k.1 (fun t ↦ ⟪bW s, f (WithLp.toLp 2 (t, x'))⟫_ℝ) t₀) x₀) -
-      (∑ k : Fin (2 * m), ∑ β ∈ multiIndicesEq n (2 * m - k.1),
-        P_mv.coeff (Finsupp.equivFunOnFinite.symm (Fin.cons k.1 β)) *
+            (fun x' ↦ iteratedDeriv k.val (fun t ↦ ⟪bW s, f (WithLp.toLp 2 (t, x'))⟫_ℝ) t₀) x₀) -
+      (∑ k : Fin (2 * m), ∑ β ∈ multiIndicesEq n (2 * m - k.val),
+        P_mv.coeff (Finsupp.equivFunOnFinite.symm (Fin.cons k.val β)) *
           iteratedCoordDerivFun β
-            (fun x' ↦ iteratedDeriv k.1 (fun t ↦ ⟪f (WithLp.toLp 2 (t, x')), w⟫_ℝ) t₀) x₀) =
+            (fun x' ↦ iteratedDeriv k.val (fun t ↦ ⟪f (WithLp.toLp 2 (t, x')), w⟫_ℝ) t₀) x₀) =
       c₀ * iteratedDeriv (2 * m) (fun t ↦ ⟪f (WithLp.toLp 2 (t, x₀)), w⟫_ℝ) t₀ := by
-    change _ - _ = c₀ * iteratedDeriv (2 * m) (fun t ↦ fw_sub.1 (WithLp.toLp 2 (t, x₀))) t₀
+    change _ - _ = c₀ * iteratedDeriv (2 * m) (fun t ↦ fw_sub.val (WithLp.toLp 2 (t, x₀))) t₀
     linarith [hval]
   rw [hsub_eq, inv_mul_cancel_left₀ hc₀_ne]
 

@@ -348,8 +348,8 @@ theorem setLIntegral_le_lintegral_decreasingRearrangement (f : α → ℝ≥0∞
     ∫⁻ x in B, f x ∂μ ≤ ∫⁻ s in Ioo 0 r, μ.decreasingRearrangement f s := by
   have hmeas_case : ∀ {g : α → ℝ≥0∞}, Measurable g →
       ∫⁻ x in B, g x ∂μ ≤ ∫⁻ s in Ioo 0 r, μ.decreasingRearrangement g s := fun {g} hg ↦ by
-    rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc,
-      μ.lintegral_decreasingRearrangement_eq_iInf_lintegral_sub hg.aemeasurable r]
+    rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc, ← μ.integratedDecreasingRearrangement_apply,
+      μ.integratedDecreasingRearrangement_eq_iInf_lintegral_sub hg.aemeasurable r]
     refine le_iInf fun c ↦ ?_
     calc ∫⁻ x in B, g x ∂μ
         ≤ ∫⁻ x in B, (g x - c + c) ∂μ := lintegral_mono fun _ ↦ le_tsub_add

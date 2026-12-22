@@ -102,7 +102,7 @@ private lemma ae_pi_pair_of_ae_prod_mf {X : Type u} [MeasurableSpace X] {μ : Me
       rw [Measure.map_apply ((measurable_pi_apply i).prodMk (measurable_pi_apply j)) hsm]
       let e₁ : ({r : Fin k // r = i ∨ r = j} → X) ≃ᵐ X × X :=
         { toFun := fun f ↦ (f ⟨i, Or.inl rfl⟩, f ⟨j, Or.inr rfl⟩)
-          invFun := fun p r ↦ if r.1 = i then p.1 else p.2
+          invFun := fun p r ↦ if r.val = i then p.1 else p.2
           left_inv := fun f ↦ by ext ⟨r, hr⟩; rcases hr with rfl | rfl <;> simp [Ne.symm hij]
           right_inv := fun ⟨a, b⟩ ↦ by simp [Ne.symm hij]
           measurable_toFun := (measurable_pi_apply _).prodMk (measurable_pi_apply _)
@@ -113,7 +113,7 @@ private lemma ae_pi_pair_of_ae_prod_mf {X : Type u} [MeasurableSpace X] {μ : Me
         refine ⟨e₁.measurable, (Measure.prod_eq fun A B hAm hBm ↦ ?_).symm⟩
         rw [Measure.map_apply e₁.measurable (hAm.prod hBm)]
         have hpre : e₁ ⁻¹' (A ×ˢ B) = Set.univ.pi fun r : {r : Fin k // r = i ∨ r = j} ↦
-            if r.1 = i then A else B := by
+            if r.val = i then A else B := by
           ext f; constructor
           · rintro ⟨hA, hB⟩ ⟨r, hr⟩ _; rcases hr with rfl | rfl <;> simpa [e₁, Ne.symm hij]
           · intro hf; exact ⟨by simpa [e₁] using hf ⟨i, Or.inl rfl⟩ (mem_univ _),
@@ -210,16 +210,16 @@ theorem mercer_fredholmDet_eq_measureFredholmDetC_proof
       exact (integrable_conj_mul_of_memLp_mf (he_L2 j) (he_L2 i)).const_mul _
     rw [measureFredholmDetC_finset_sum_rankOne (F n) hab]
     have hmat : (1 - Matrix.of fun i j : F n ↦
-        ∫ u, ((lam i.1 : ℂ) * e i.1 u) * starRingEnd ℂ (e j.1 u) ∂μ) =
-        Matrix.diagonal (fun i : F n ↦ 1 - (lam i.1 : ℂ)) := by
+        ∫ u, ((lam i.val : ℂ) * e i.val u) * starRingEnd ℂ (e j.val u) ∂μ) =
+        Matrix.diagonal (fun i : F n ↦ 1 - (lam i.val : ℂ)) := by
       ext i j
       simp only [Matrix.sub_apply, Matrix.one_apply, Matrix.of_apply, Matrix.diagonal_apply]
-      rw [show (fun u ↦ ((lam i.1 : ℂ) * e i.1 u) * starRingEnd ℂ (e j.1 u)) =
-        fun u ↦ (lam i.1 : ℂ) * (starRingEnd ℂ (e j.1 u) * e i.1 u) by ext u; ring,
-        integral_const_mul, hortho j.1 i.1]
+      rw [show (fun u ↦ ((lam i.val : ℂ) * e i.val u) * starRingEnd ℂ (e j.val u)) =
+        fun u ↦ (lam i.val : ℂ) * (starRingEnd ℂ (e j.val u) * e i.val u) by ext u; ring,
+        integral_const_mul, hortho j.val i.val]
       by_cases hij : i = j
       · subst hij; simp
-      · simp [hij, show j.1 ≠ i.1 from fun h ↦ hij (Subtype.ext h.symm)]
+      · simp [hij, show j.val ≠ i.val from fun h ↦ hij (Subtype.ext h.symm)]
     rw [hmat, Matrix.det_diagonal, Finset.prod_coe_sort (F n) (fun i ↦ 1 - (lam i : ℂ))]
   have hLHS_lim : Tendsto (fun n ↦ measureFredholmDetC μ (L_seq n)) atTop
       (𝓝 (-(l2BoundedRealMul μ (fun x ↦ Real.sqrt (φ x)) ∘L mercerKernelOp hK ∘L
@@ -460,7 +460,7 @@ private lemma integral_pgf_finiteRankMercerDppLaw_det
         ∏ x ∈ ((PointConfig.ofMeasure (η : Measure X)).finite_inter hbdd).toFinset, (1 - g x)
       ∂(finiteRankMercerDppLaw μ F lam e) : ℝ) : ℂ) =
       (1 - Matrix.of fun i j : F ↦
-        (lam i.1 : ℂ) * ∫ u, (g u : ℂ) * starRingEnd ℂ (e i.1 u) * e j.1 u ∂μ).det := by
+        (lam i.val : ℂ) * ∫ u, (g u : ℂ) * starRingEnd ℂ (e i.val u) * e j.val u ∂μ).det := by
   let pgf (η : LocallyFiniteMeasure X) : ℝ :=
     ∏ x ∈ ((PointConfig.ofMeasure (η : Measure X)).finite_inter hbdd).toFinset, (1 - g x)
   have hint_S (S : Finset ι) (hS : S ∈ F.powerset) :
@@ -478,7 +478,7 @@ private lemma integral_pgf_finiteRankMercerDppLaw_det
           complexProjDppLawFinset μ S e) : ℝ) : ℂ) =
       ((∏ i ∈ S, (lam i : ℂ)) * (∏ i ∈ F \ S, (1 - (lam i : ℂ)))) *
         (1 - Matrix.of fun i j : S ↦
-          ∫ u, (g u : ℂ) * starRingEnd ℂ (e i.1 u) * e j.1 u ∂μ).det := by
+          ∫ u, (g u : ℂ) * starRingEnd ℂ (e i.val u) * e j.val u ∂μ).det := by
     have hSF : S ⊆ F := Finset.mem_powerset.mp hS
     rw [integral_smul_measure, ENNReal.toReal_ofReal (bernoulli_weight_nonneg hlam hSF),
       smul_eq_mul, Complex.ofReal_mul,
@@ -531,8 +531,8 @@ theorem integral_pgf_finiteRankMercerDppLaw
   rw [measureFredholmDetC_finset_sum_rankOne F hab, ← Matrix.det_transpose]
   congr 1; ext i j
   simp only [Matrix.transpose_apply, Matrix.sub_apply, Matrix.one_apply, Matrix.of_apply]
-  rw [show (fun u ↦ ((g u : ℂ) * e i.1 u) * ((lam j.1 : ℂ) * starRingEnd ℂ (e j.1 u))) =
-      fun u ↦ (lam j.1 : ℂ) * ((g u : ℂ) * starRingEnd ℂ (e j.1 u) * e i.1 u) by ext u; ring,
+  rw [show (fun u ↦ ((g u : ℂ) * e i.val u) * ((lam j.val : ℂ) * starRingEnd ℂ (e j.val u))) =
+      fun u ↦ (lam j.val : ℂ) * ((g u : ℂ) * starRingEnd ℂ (e j.val u) * e i.val u) by ext u; ring,
     integral_const_mul]
   by_cases hij : i = j <;> simp [hij, eq_comm]
 
@@ -601,7 +601,7 @@ private lemma integral_choose_card_eq_sum_minors
           ℝ) ∂(finiteRankMercerDppLaw μ F lam e) : ℝ) : ℂ) =
       ∑ S ∈ (Finset.univ : Finset F).powersetCard k,
         ((Matrix.of fun i j : F ↦
-            (lam i.1 : ℂ) * ∫ u in A, starRingEnd ℂ (e i.1 u) * e j.1 u ∂μ).submatrix
+            (lam i.val : ℂ) * ∫ u in A, starRingEnd ℂ (e i.val u) * e j.val u ∂μ).submatrix
           (Subtype.val : S → F) (Subtype.val : S → F)).det := by
   let P := finiteRankMercerDppLaw μ F lam e
   have _ : IsProbabilityMeasure P :=
@@ -618,7 +618,7 @@ private lemma integral_choose_card_eq_sum_minors
       (hN_ae_le.mono fun _ hη ↦ by
         rw [Real.norm_of_nonneg (Nat.cast_nonneg _)]; exact_mod_cast Nat.choose_le_choose j hη)
   let H : Matrix F F ℂ := Matrix.of fun i j : F ↦
-    (lam i.1 : ℂ) * ∫ u in A, starRingEnd ℂ (e i.1 u) * e j.1 u ∂μ
+    (lam i.val : ℂ) * ∫ u in A, starRingEnd ℂ (e i.val u) * e j.val u ∂μ
   let lhsC : ℕ → ℂ := fun j ↦ ((∫ η, (Nat.choose (N η) j : ℝ) ∂P : ℝ) : ℂ)
   let rhsC : ℕ → ℂ := fun j ↦ ∑ S ∈ (Finset.univ : Finset F).powersetCard j,
     (H.submatrix (Subtype.val : S → F) (Subtype.val : S → F)).det
@@ -659,13 +659,13 @@ private lemma integral_choose_card_eq_sum_minors
       rw [Nat.choose_eq_zero_of_lt (Nat.lt_of_succ_le hj), Nat.cast_zero, zero_mul]
     have hrhs_t : Polynomial.eval (t : ℂ) (mkPoly rhsC) =
         (1 - Matrix.of fun i j : F ↦
-          (lam i.1 : ℂ) * ∫ u, (g_t u : ℂ) * starRingEnd ℂ (e i.1 u) * e j.1 u ∂μ).det := by
+          (lam i.val : ℂ) * ∫ u, (g_t u : ℂ) * starRingEnd ℂ (e i.val u) * e j.val u ∂μ).det := by
       have hmat_t : (Matrix.of fun i j : F ↦
-          (lam i.1 : ℂ) * ∫ u, (g_t u : ℂ) * starRingEnd ℂ (e i.1 u) * e j.1 u ∂μ) =
+          (lam i.val : ℂ) * ∫ u, (g_t u : ℂ) * starRingEnd ℂ (e i.val u) * e j.val u ∂μ) =
           (t : ℂ) • H := by
         ext i j; simp only [Matrix.of_apply, Matrix.smul_apply, smul_eq_mul, H]
-        rw [show (fun u ↦ (g_t u : ℂ) * starRingEnd ℂ (e i.1 u) * e j.1 u) =
-            A.indicator (fun u ↦ (t : ℂ) * (starRingEnd ℂ (e i.1 u) * e j.1 u)) by
+        rw [show (fun u ↦ (g_t u : ℂ) * starRingEnd ℂ (e i.val u) * e j.val u) =
+            A.indicator (fun u ↦ (t : ℂ) * (starRingEnd ℂ (e i.val u) * e j.val u)) by
           ext u; dsimp only [g_t]; by_cases hu : u ∈ A <;> simp [hu, mul_assoc],
           integral_indicator hA_meas, integral_const_mul]; ring
       have hpart : (Finset.univ : Finset (Finset F)) =
@@ -739,7 +739,7 @@ theorem lintegral_measure_eq_finiteRankMercerDppLaw
     have hN0 : (fun η : LocallyFiniteMeasure X ↦ ENNReal.ofReal (N η : ℝ)) =ᵐ[P] fun _ ↦ 0 :=
       hN_ae_le.mono fun _ hη ↦ by simp [Nat.eq_zero_of_le_zero hη]
     rw [lintegral_congr_ae hN0, lintegral_zero]; simp
-  · have hF_pos : 1 ≤ F.card := Finset.one_le_card.mpr (Finset.nonempty_iff_ne_empty.mpr hF)
+  · have hF_pos : 1 ≤ F.card := Finset.one_le_card.mpr (Finset.ne_empty_iff_nonempty.mp hF)
     have _ : IsProbabilityMeasure P :=
       isProbabilityMeasure_finiteRankMercerDppLaw F hlam he_L2 hortho
     have hint_N : Integrable (fun η ↦ (N η : ℝ)) P :=
@@ -756,7 +756,7 @@ theorem lintegral_measure_eq_finiteRankMercerDppLaw
     simp only [Nat.choose_one_right] at h1
     rw [h1]
     let H : Matrix F F ℂ := Matrix.of fun i j : F ↦
-      (lam i.1 : ℂ) * ∫ u in A, starRingEnd ℂ (e i.1 u) * e j.1 u ∂μ
+      (lam i.val : ℂ) * ∫ u in A, starRingEnd ℂ (e i.val u) * e j.val u ∂μ
     have hsum1 : ∑ S ∈ (Finset.univ : Finset F).powersetCard 1,
         (H.submatrix (Subtype.val : S → F) (Subtype.val : S → F)).det = ∑ i : F, H i i := by
       rw [Finset.powersetCard_one, Finset.sum_map]
@@ -872,7 +872,7 @@ theorem measure_one_lt_le_second_factorial_finiteRankMercerDppLaw
       funext hK_expand]
     exact integrable_finsetSum F fun i hi ↦ integrable_finsetSum F fun j hj ↦ hint_pair i hi j hj
   let H : Matrix F F ℂ := Matrix.of fun i j : F ↦
-    (lam i.1 : ℂ) * ∫ u in U, starRingEnd ℂ (e i.1 u) * e j.1 u ∂μ
+    (lam i.val : ℂ) * ∫ u in U, starRingEnd ℂ (e i.val u) * e j.val u ∂μ
   have hsum_prod :
       ∫ p in U ×ˢ U, (K_F p.1 p.1 * K_F p.2 p.2 - K_F p.1 p.2 * K_F p.2 p.1) ∂(μ.prod μ) =
         ∑ i : F, ∑ j : F, (H i i * H j j - H i j * H j i) := by
@@ -881,23 +881,25 @@ theorem measure_one_lt_le_second_factorial_finiteRankMercerDppLaw
       integral_finsetSum F fun i hi ↦ integrable_finsetSum F fun j hj ↦ hint_pair i hi j hj,
       ← Finset.sum_coe_sort F]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [integral_finsetSum F fun j hj ↦ hint_pair i.1 i.2 j hj, ← Finset.sum_coe_sort F]
+    rw [integral_finsetSum F fun j hj ↦ hint_pair i.val i.property j hj, ← Finset.sum_coe_sort F]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [integral_sub
-        (integrableOn_prod_rankOne_mf (he_L2 i.1 i.2) (he_L2 i.1 i.2) (he_L2 j.1 j.2)
-          (he_L2 j.1 j.2))
-        (integrableOn_prod_rankOne_mf (he_L2 i.1 i.2) (he_L2 j.1 j.2) (he_L2 j.1 j.2)
-          (he_L2 i.1 i.2)),
-      setIntegral_prod_mul (fun u ↦ (lam i.1 : ℂ) * e i.1 u * starRingEnd ℂ (e i.1 u))
-        (fun v ↦ (lam j.1 : ℂ) * e j.1 v * starRingEnd ℂ (e j.1 v)) U U,
-      setIntegral_prod_mul (fun u ↦ (lam i.1 : ℂ) * e i.1 u * starRingEnd ℂ (e j.1 u))
-        (fun v ↦ (lam j.1 : ℂ) * e j.1 v * starRingEnd ℂ (e i.1 v)) U U]
+        (integrableOn_prod_rankOne_mf (he_L2 i.val i.property) (he_L2 i.val i.property)
+            (he_L2 j.val j.property)
+          (he_L2 j.val j.property))
+        (integrableOn_prod_rankOne_mf (he_L2 i.val i.property) (he_L2 j.val j.property)
+            (he_L2 j.val j.property)
+          (he_L2 i.val i.property)),
+      setIntegral_prod_mul (fun u ↦ (lam i.val : ℂ) * e i.val u * starRingEnd ℂ (e i.val u))
+        (fun v ↦ (lam j.val : ℂ) * e j.val v * starRingEnd ℂ (e j.val v)) U U,
+      setIntegral_prod_mul (fun u ↦ (lam i.val : ℂ) * e i.val u * starRingEnd ℂ (e j.val u))
+        (fun v ↦ (lam j.val : ℂ) * e j.val v * starRingEnd ℂ (e i.val v)) U U]
     simp only [H, Matrix.of_apply]
     have hmul (a b : ι) (c : ℂ) : ∫ u in U, c * e a u * starRingEnd ℂ (e b u) ∂μ =
         c * ∫ u in U, starRingEnd ℂ (e b u) * e a u ∂μ := by
       rw [← integral_const_mul]; exact setIntegral_congr_fun hU_meas fun _ _ ↦ by ring
-    rw [hmul i.1 i.1 (lam i.1 : ℂ), hmul j.1 j.1 (lam j.1 : ℂ),
-      hmul i.1 j.1 (lam i.1 : ℂ), hmul j.1 i.1 (lam j.1 : ℂ)]; ring
+    rw [hmul i.val i.val (lam i.val : ℂ), hmul j.val j.val (lam j.val : ℂ),
+      hmul i.val j.val (lam i.val : ℂ), hmul j.val i.val (lam j.val : ℂ)]; ring
   have h2minors : 2 * ∑ S ∈ (Finset.univ : Finset F).powersetCard 2,
         (H.submatrix (Subtype.val : S → F) (Subtype.val : S → F)).det =
       ∑ i : F, ∑ j : F, (H i i * H j j - H i j * H j i) := by
@@ -932,7 +934,7 @@ theorem measure_one_lt_le_second_factorial_finiteRankMercerDppLaw
     let e2 : Fin 2 ≃ ({a, b} : Finset F) :=
       { toFun := fun k ↦ if k = 0 then ⟨a, Finset.mem_insert_self a {b}⟩
           else ⟨b, Finset.mem_insert_of_mem (Finset.mem_singleton_self b)⟩
-        invFun := fun x ↦ if x.1 = a then 0 else 1
+        invFun := fun x ↦ if x.val = a then 0 else 1
         left_inv := fun k ↦ by fin_cases k <;> simp [hab.symm]
         right_inv := fun ⟨x, hx⟩ ↦ by
           rcases Finset.mem_insert.mp hx with rfl | hx'
@@ -1038,13 +1040,13 @@ theorem lintegral_exp_integral_le_finiteRankMercerDppLaw
       (by rw [hto]; exact f.continuous.integrable_of_hasCompactSupport f.hasCompactSupport)]
     let S_η : Finset X := (ω.finite_inter hbdd).toFinset
     let emb : S_η ↪ ω.pts :=
-      ⟨fun x : S_η ↦ ⟨x.1, ((Set.Finite.mem_toFinset (ω.finite_inter hbdd)).mp x.2).1⟩,
+      ⟨fun x : S_η ↦ ⟨x.val, ((Set.Finite.mem_toFinset (ω.finite_inter hbdd)).mp x.property).1⟩,
         fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : ω.pts → X) h)⟩
-    have htsum : (∑' x : ω.pts, f x.1) = ∑ x ∈ S_η, f x := by
+    have htsum : (∑' x : ω.pts, f x.val) = ∑ x ∈ S_η, f x := by
       rw [tsum_eq_sum (s := S_η.attach.map emb) fun x hx ↦ by
         by_contra hfx; apply hx
-        exact Finset.mem_map.mpr ⟨⟨x.1, (Set.Finite.mem_toFinset (ω.finite_inter hbdd)).mpr
-          ⟨x.2, hsupp_eq ▸ hfx⟩⟩, Finset.mem_attach _ _, Subtype.ext rfl⟩, Finset.sum_map]
+        exact Finset.mem_map.mpr ⟨⟨x.val, (Set.Finite.mem_toFinset (ω.finite_inter hbdd)).mpr
+          ⟨x.property, hsupp_eq ▸ hfx⟩⟩, Finset.mem_attach _ _, Subtype.ext rfl⟩, Finset.sum_map]
       exact (Finset.sum_congr rfl fun _ _ ↦ rfl).trans (Finset.sum_attach S_η fun x ↦ f x)
     rw [htsum, Real.exp_sum]
     exact Finset.prod_congr (by ext x; simp [S_η, ω]) fun x _ ↦ by simp [g, w]
@@ -1055,32 +1057,35 @@ theorem lintegral_exp_integral_le_finiteRankMercerDppLaw
       rw [show 1 - g x = Real.exp (f x) by simp [g, w]]; exact (Real.exp_pos _).le)]
   refine ENNReal.ofReal_le_ofReal ?_
   let H : Matrix F F ℂ := Matrix.of fun i j : F ↦
-    ∫ u, (w u : ℂ) * starRingEnd ℂ (e i.1 u) * e j.1 u ∂μ
-  let D : Matrix F F ℂ := Matrix.diagonal fun i : F ↦ (lam i.1 : ℂ)
-  let D_s : Matrix F F ℂ := Matrix.diagonal fun i : F ↦ (Real.sqrt (lam i.1) : ℂ)
+    ∫ u, (w u : ℂ) * starRingEnd ℂ (e i.val u) * e j.val u ∂μ
+  let D : Matrix F F ℂ := Matrix.diagonal fun i : F ↦ (lam i.val : ℂ)
+  let D_s : Matrix F F ℂ := Matrix.diagonal fun i : F ↦ (Real.sqrt (lam i.val) : ℂ)
   let M : Matrix F F ℂ := D_s * H * D_s
   have hdet_M : ((∫ η : LocallyFiniteMeasure X,
       ∏ x ∈ ((PointConfig.ofMeasure (η : Measure X)).finite_inter hbdd).toFinset, (1 - g x)
       ∂P : ℝ) : ℂ) = (1 + M).det := by
     have h1sub : (1 - Matrix.of fun i j : F ↦
-        (lam i.1 : ℂ) * ∫ u, (g u : ℂ) * starRingEnd ℂ (e i.1 u) * e j.1 u ∂μ) = 1 + D * H := by
+        (lam i.val : ℂ) * ∫ u, (g u : ℂ) * starRingEnd ℂ (e i.val u) * e j.val u ∂μ) =
+            1 + D * H := by
       ext i j
       simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.one_apply, Matrix.of_apply,
         Matrix.diagonal_mul, D, H]
-      rw [show ∫ u, (g u : ℂ) * starRingEnd ℂ (e i.1 u) * e j.1 u ∂μ =
-        -(∫ u, (w u : ℂ) * starRingEnd ℂ (e i.1 u) * e j.1 u ∂μ) by
+      rw [show ∫ u, (g u : ℂ) * starRingEnd ℂ (e i.val u) * e j.val u ∂μ =
+        -(∫ u, (w u : ℂ) * starRingEnd ℂ (e i.val u) * e j.val u ∂μ) by
           rw [← integral_neg]; congr 1; ext u; simp [g]]; ring
     have hD_sq : D = D_s * D_s := by
       ext i j; by_cases hij : i = j
       · subst hij; simp only [D, D_s, Matrix.diagonal_mul_diagonal, Matrix.diagonal_apply_eq,
-          ← Complex.ofReal_mul, Real.mul_self_sqrt (hlam i.1 i.2).1]
+          ← Complex.ofReal_mul, Real.mul_self_sqrt (hlam i.val i.property).1]
       · simp [D, D_s, hij]
     rw [hdet_pgf, h1sub, hD_sq, Matrix.mul_assoc, Matrix.det_one_add_mul_comm D_s (D_s * H)]
   obtain ⟨C, hC⟩ := hg_bdd
-  have hint_w (i j : F) : Integrable (fun u ↦ (w u : ℂ) * starRingEnd ℂ (e i.1 u) * e j.1 u) μ := by
-    rw [show (fun u ↦ (w u : ℂ) * starRingEnd ℂ (e i.1 u) * e j.1 u) =
-      fun u ↦ (w u : ℂ) * (starRingEnd ℂ (e i.1 u) * e j.1 u) by ext u; ring]
-    exact (integrable_conj_mul_of_memLp_mf (he_L2 i.1 i.2) (he_L2 j.1 j.2)).bdd_mul
+  have hint_w (i j : F) : Integrable (fun u ↦ (w u : ℂ) * starRingEnd ℂ
+      (e i.val u) * e j.val u) μ := by
+    rw [show (fun u ↦ (w u : ℂ) * starRingEnd ℂ (e i.val u) * e j.val u) =
+      fun u ↦ (w u : ℂ) * (starRingEnd ℂ (e i.val u) * e j.val u) by ext u; ring]
+    exact (integrable_conj_mul_of_memLp_mf (he_L2 i.val i.property)
+        (he_L2 j.val j.property)).bdd_mul
       (Complex.continuous_ofReal.measurable.comp hw_cont.measurable).aestronglyMeasurable
       (Eventually.of_forall fun u ↦ by
         rw [Complex.norm_real, Real.norm_eq_abs, ← abs_neg]; exact hC u)
@@ -1090,29 +1095,31 @@ theorem lintegral_exp_integral_le_finiteRankMercerDppLaw
     · ext i j
       simp only [Matrix.conjTranspose_apply, M, D_s, H, Matrix.diagonal_mul, Matrix.mul_diagonal,
         Matrix.of_apply, Complex.star_def, map_mul, Complex.conj_ofReal]
-      rw [← integral_conj, show ∫ x, starRingEnd ℂ ((w x : ℂ) * starRingEnd ℂ (e j.1 x) * e i.1 x)
-          ∂μ = ∫ u, (w u : ℂ) * starRingEnd ℂ (e i.1 u) * e j.1 u ∂μ by
+      rw [← integral_conj, show ∫ x, starRingEnd ℂ ((w x : ℂ) * starRingEnd ℂ
+          (e j.val x) * e i.val x)
+          ∂μ = ∫ u, (w u : ℂ) * starRingEnd ℂ (e i.val u) * e j.val u ∂μ by
         congr 1; ext u
         simp only [map_mul, Complex.conj_ofReal, RingHomCompTriple.comp_apply, RingHom.id_apply]
         ring]; ring
     · have hquad : star v ⬝ᵥ M *ᵥ v =
-          ∫ u, ((w u * ‖∑ j : F, (Real.sqrt (lam j.1) : ℂ) * e j.1 u * v j‖ ^ 2 : ℝ) : ℂ) ∂μ := by
+          ∫ u, ((w u * ‖∑ j : F, (Real.sqrt
+              (lam j.val) : ℂ) * e j.val u * v j‖ ^ 2 : ℝ) : ℂ) ∂μ := by
         simp only [dotProduct, Matrix.mulVec, M, D_s, H, Matrix.diagonal_mul, Matrix.mul_diagonal,
           Matrix.of_apply, Pi.star_apply, Finset.mul_sum]
         have hterm (i j : F) :
-            star (v i) * ((Real.sqrt (lam i.1) : ℂ) *
-              (∫ u, (w u : ℂ) * starRingEnd ℂ (e i.1 u) * e j.1 u ∂μ) *
-              (Real.sqrt (lam j.1) : ℂ) * v j) =
-            ∫ u, (star (v i) * (Real.sqrt (lam i.1) : ℂ) * (Real.sqrt (lam j.1) : ℂ) * v j) *
-              ((w u : ℂ) * starRingEnd ℂ (e i.1 u) * e j.1 u) ∂μ := by
+            star (v i) * ((Real.sqrt (lam i.val) : ℂ) *
+              (∫ u, (w u : ℂ) * starRingEnd ℂ (e i.val u) * e j.val u ∂μ) *
+              (Real.sqrt (lam j.val) : ℂ) * v j) =
+            ∫ u, (star (v i) * (Real.sqrt (lam i.val) : ℂ) * (Real.sqrt (lam j.val) : ℂ) * v j) *
+              ((w u : ℂ) * starRingEnd ℂ (e i.val u) * e j.val u) ∂μ := by
           rw [integral_const_mul]; ring
         simp_rw [hterm]
-        simp_rw [show ∀ i : F, (∑ j : F, ∫ u, (star (v i) * (Real.sqrt (lam i.1) : ℂ) *
-              (Real.sqrt (lam j.1) : ℂ) * v j) *
-              ((w u : ℂ) * starRingEnd ℂ (e i.1 u) * e j.1 u) ∂μ) =
-            ∫ u, ∑ j : F, (star (v i) * (Real.sqrt (lam i.1) : ℂ) *
-              (Real.sqrt (lam j.1) : ℂ) * v j) *
-              ((w u : ℂ) * starRingEnd ℂ (e i.1 u) * e j.1 u) ∂μ from
+        simp_rw [show ∀ i : F, (∑ j : F, ∫ u, (star (v i) * (Real.sqrt (lam i.val) : ℂ) *
+              (Real.sqrt (lam j.val) : ℂ) * v j) *
+              ((w u : ℂ) * starRingEnd ℂ (e i.val u) * e j.val u) ∂μ) =
+            ∫ u, ∑ j : F, (star (v i) * (Real.sqrt (lam i.val) : ℂ) *
+              (Real.sqrt (lam j.val) : ℂ) * v j) *
+              ((w u : ℂ) * starRingEnd ℂ (e i.val u) * e j.val u) ∂μ from
           fun i ↦ (integral_finsetSum Finset.univ fun j _ ↦ (hint_w i j).const_mul _).symm]
         rw [← integral_finsetSum Finset.univ fun i _ ↦
           integrable_finsetSum Finset.univ fun j _ ↦ (hint_w i j).const_mul _]
@@ -1124,10 +1131,11 @@ theorem lintegral_exp_integral_le_finiteRankMercerDppLaw
         refine Finset.sum_congr rfl fun _ _ ↦ ?_
         rw [Finset.mul_sum]
         exact Finset.sum_congr rfl fun _ _ ↦ by simp only [Complex.star_def]; ring
-      rw [hquad, show (∫ u, ((w u * ‖∑ j : F, (Real.sqrt (lam j.1) : ℂ) * e j.1 u * v j‖ ^ 2 :
-          ℝ) : ℂ) ∂μ) = ((∫ u, w u * ‖∑ j : F, (Real.sqrt (lam j.1) : ℂ) * e j.1 u * v j‖ ^ 2 ∂μ :
+      rw [hquad, show (∫ u, ((w u * ‖∑ j : F, (Real.sqrt (lam j.val) : ℂ) * e j.val u * v j‖ ^ 2 :
+          ℝ) : ℂ) ∂μ) = ((∫ u, w u * ‖∑ j : F, (Real.sqrt
+              (lam j.val) : ℂ) * e j.val u * v j‖ ^ 2 ∂μ :
           ℝ) : ℂ) from integral_ofReal (𝕜 := ℂ)]
-      have hnn : 0 ≤ ∫ u, w u * ‖∑ j : F, (Real.sqrt (lam j.1) : ℂ) * e j.1 u * v j‖ ^ 2 ∂μ :=
+      have hnn : 0 ≤ ∫ u, w u * ‖∑ j : F, (Real.sqrt (lam j.val) : ℂ) * e j.val u * v j‖ ^ 2 ∂μ :=
         integral_nonneg fun u ↦ mul_nonneg (hw_nn u) (sq_nonneg _)
       exact Complex.le_def.mpr ⟨by simpa using hnn, by simp⟩
   rw [← Complex.ofReal_re (∫ η : LocallyFiniteMeasure X,
@@ -1137,16 +1145,17 @@ theorem lintegral_exp_integral_le_finiteRankMercerDppLaw
   congr 1
   have htr_eq : M.trace = ((∫ x, w x * (∑ i ∈ F, lam i * ‖e i x‖ ^ 2) ∂μ : ℝ) : ℂ) := by
     rw [Matrix.trace]; simp_rw [Matrix.diag_apply]
-    have hfn (i : F) : (fun x ↦ ((w x * (lam i.1 * ‖e i.1 x‖ ^ 2) : ℝ) : ℂ)) =
-        fun x ↦ (lam i.1 : ℂ) * ((w x : ℂ) * starRingEnd ℂ (e i.1 x) * e i.1 x) := funext fun x ↦ by
+    have hfn (i : F) : (fun x ↦ ((w x * (lam i.val * ‖e i.val x‖ ^ 2) : ℝ) : ℂ)) =
+        fun x ↦ (lam i.val : ℂ) * ((w x : ℂ) * starRingEnd ℂ (e i.val x) * e i.val x) :=
+            funext fun x ↦ by
       rw [Complex.ofReal_mul, Complex.ofReal_mul, Complex.ofReal_pow, ← Complex.mul_conj']; ring
-    have hdiag (i : F) : M i i = ∫ x, ((w x * (lam i.1 * ‖e i.1 x‖ ^ 2) : ℝ) : ℂ) ∂μ := by
+    have hdiag (i : F) : M i i = ∫ x, ((w x * (lam i.val * ‖e i.val x‖ ^ 2) : ℝ) : ℂ) ∂μ := by
       simp only [M, D_s, H, Matrix.diagonal_mul, Matrix.mul_diagonal, Matrix.of_apply]
-      rw [mul_right_comm, ← Complex.ofReal_mul, Real.mul_self_sqrt (hlam i.1 i.2).1,
+      rw [mul_right_comm, ← Complex.ofReal_mul, Real.mul_self_sqrt (hlam i.val i.property).1,
         ← integral_const_mul, hfn i]
     simp_rw [hdiag]
     rw [← integral_finsetSum Finset.univ fun i _ ↦ by rw [hfn i]; exact (hint_w i i).const_mul _,
-      show (fun x : X ↦ ∑ i : F, ((w x * (lam i.1 * ‖e i.1 x‖ ^ 2) : ℝ) : ℂ)) =
+      show (fun x : X ↦ ∑ i : F, ((w x * (lam i.val * ‖e i.val x‖ ^ 2) : ℝ) : ℂ)) =
         fun x ↦ ((w x * ∑ i ∈ F, lam i * ‖e i x‖ ^ 2 : ℝ) : ℂ) from funext fun x ↦ by
           rw [Finset.sum_coe_sort F (fun i ↦ ((w x * (lam i * ‖e i x‖ ^ 2) : ℝ) : ℂ)),
             Complex.ofReal_mul, Complex.ofReal_sum, Finset.mul_sum]

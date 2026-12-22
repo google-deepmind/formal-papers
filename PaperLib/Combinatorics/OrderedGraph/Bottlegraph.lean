@@ -54,6 +54,11 @@ canonical `SimpleGraph` carriers:
 * J. Balogh, L. Li, and A. Treglown, *Tilings in vertex ordered graphs*, J. Combin. Theory Ser. B
   **155** (2022), 171–201 (bottlegraphs, simple bottlegraphs, and ordered critical chromatic
   number).
+
+## References
+
+* Andrea Freschi, Andrew Treglown, *Dirac-type results for tilings and coverings in ordered
+  graphs*, arXiv:2112.02909 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -139,15 +144,15 @@ private lemma hasPerfectOrderedTiling_orderedCompleteMultipartite_add {h k : ℕ
   set s : Fin k → ℕ := fun i ↦ s₁ i + s₂ i
   let emb₁ : Fin (∑ i, s₁ i) → Fin (∑ i, s i) := fun u ↦
     let p := (intervalSigmaEquiv s₁).symm u
-    intervalSigmaEquiv s ⟨p.1, ⟨p.2.1, lt_of_lt_of_le p.2.isLt (Nat.le_add_right _ _)⟩⟩
+    intervalSigmaEquiv s ⟨p.1, ⟨p.2.val, lt_of_lt_of_le p.2.isLt (Nat.le_add_right _ _)⟩⟩
   let emb₂ : Fin (∑ i, s₂ i) → Fin (∑ i, s i) := fun u ↦
     let p := (intervalSigmaEquiv s₂).symm u
-    intervalSigmaEquiv s ⟨p.1, ⟨s₁ p.1 + p.2.1, Nat.add_lt_add_left p.2.isLt _⟩⟩
+    intervalSigmaEquiv s ⟨p.1, ⟨s₁ p.1 + p.2.val, Nat.add_lt_add_left p.2.isLt _⟩⟩
   have hmono_aux : ∀ (s' : Fin k → ℕ) (off : Fin k → ℕ)
       (hbound : ∀ i a, a < s' i → off i + a < s i),
       StrictMono (fun u : Fin (∑ i, s' i) ↦
         let p := (intervalSigmaEquiv s').symm u
-        intervalSigmaEquiv s ⟨p.1, ⟨off p.1 + p.2.1, hbound p.1 p.2.1 p.2.isLt⟩⟩) := by
+        intervalSigmaEquiv s ⟨p.1, ⟨off p.1 + p.2.val, hbound p.1 p.2.val p.2.isLt⟩⟩) := by
     intro s' off hbound u v huv
     have hpu := (intervalPart_eq_iff s' u (intervalPart s' u)).mp rfl
     have hpv := (intervalPart_eq_iff s' v (intervalPart s' v)).mp rfl
@@ -155,9 +160,9 @@ private lemma hasPerfectOrderedTiling_orderedCompleteMultipartite_add {h k : ℕ
     · rw [Fin.lt_def]; simp only [intervalSigmaEquiv_apply_val, intervalSigmaEquiv_symm_fst]
       have hu' : (u : ℕ) < (v : ℕ) := huv
       change intervalPrefixSum s (intervalPart s' u) +
-          (off (intervalPart s' u) + (u.1 - intervalPrefixSum s' (intervalPart s' u))) <
+          (off (intervalPart s' u) + (u.val - intervalPrefixSum s' (intervalPart s' u))) <
         intervalPrefixSum s (intervalPart s' v) +
-          (off (intervalPart s' v) + (v.1 - intervalPrefixSum s' (intervalPart s' v)))
+          (off (intervalPart s' v) + (v.val - intervalPrefixSum s' (intervalPart s' v)))
       rw [hpart] at hpu ⊢; omega
     · exact lt_of_mem_intervalBlock s hpart
         ((mem_intervalBlock s _ _).mpr (intervalPart_intervalSigmaEquiv s _))
@@ -174,23 +179,23 @@ private lemma hasPerfectOrderedTiling_orderedCompleteMultipartite_add {h k : ℕ
     simp only [emb₁, emb₂, intervalSigmaEquiv_apply_val, intervalSigmaEquiv_symm_fst, hfst] at hval
     have hpu := (intervalPart_eq_iff s₁ u (intervalPart s₁ u)).mp rfl
     change intervalPrefixSum s (intervalPart s₁ u) +
-        (s₁ (intervalPart s₁ u) + (v.1 - intervalPrefixSum s₂ (intervalPart s₂ v))) =
-      intervalPrefixSum s (intervalPart s₁ u) + (u.1 - intervalPrefixSum s₁ (intervalPart s₁ u))
+        (s₁ (intervalPart s₁ u) + (v.val - intervalPrefixSum s₂ (intervalPart s₂ v))) =
+      intervalPrefixSum s (intervalPart s₁ u) + (u.val - intervalPrefixSum s₁ (intervalPart s₁ u))
       at hval
     omega
   have hunion : Finset.univ.image emb₁ ∪ Finset.univ.image emb₂ = Finset.univ := by
     ext w; simp only [mem_union, mem_univ, iff_true, mem_image, true_and]
     set p := (intervalSigmaEquiv s).symm w
-    by_cases hlt : p.2.1 < s₁ p.1
-    · left; refine ⟨intervalSigmaEquiv s₁ ⟨p.1, ⟨p.2.1, hlt⟩⟩, ?_⟩
+    by_cases hlt : p.2.val < s₁ p.1
+    · left; refine ⟨intervalSigmaEquiv s₁ ⟨p.1, ⟨p.2.val, hlt⟩⟩, ?_⟩
       dsimp only [emb₁]; rw [Equiv.symm_apply_apply]
       exact (intervalSigmaEquiv s).apply_symm_apply w
     · right
-      have hsub : p.2.1 - s₁ p.1 < s₂ p.1 := by have hp := p.2.isLt; dsimp only [s] at hp; omega
-      refine ⟨intervalSigmaEquiv s₂ ⟨p.1, ⟨p.2.1 - s₁ p.1, hsub⟩⟩, ?_⟩
+      have hsub : p.2.val - s₁ p.1 < s₂ p.1 := by have hp := p.2.isLt; dsimp only [s] at hp; omega
+      refine ⟨intervalSigmaEquiv s₂ ⟨p.1, ⟨p.2.val - s₁ p.1, hsub⟩⟩, ?_⟩
       dsimp only [emb₂]; rw [Equiv.symm_apply_apply]
-      have hge : s₁ p.1 ≤ p.2.1 := not_lt.mp hlt
-      rw [show (⟨p.1, ⟨s₁ p.1 + (p.2.1 - s₁ p.1), Nat.add_lt_add_left hsub _⟩⟩ :
+      have hge : s₁ p.1 ≤ p.2.val := not_lt.mp hlt
+      rw [show (⟨p.1, ⟨s₁ p.1 + (p.2.val - s₁ p.1), Nat.add_lt_add_left hsub _⟩⟩ :
           Σ i, Fin (s i)) = p from
         Sigma.ext rfl (heq_of_eq (Fin.ext (Nat.add_sub_of_le hge)))]
       exact (intervalSigmaEquiv s).apply_symm_apply w
@@ -365,19 +370,19 @@ theorem orderedBlowup_isIntervalLabelling_orderIso {k : ℕ} (sizes : Fin k → 
     (fun i : Fin k ↦ sizes (σ.symm i)) t
   have hsum : ∑ i : Fin k, sizes i = ∑ i : Fin k, sizes (σ.symm i) :=
     Fintype.sum_equiv σ _ _ (fun i ↦ by simp)
-  have he₁_val : ∀ w, (e₁ w : ℕ) = w.1 := fun w ↦ by
+  have he₁_val : ∀ w, (e₁ w : ℕ) = w.val := fun w ↦ by
     have hEq : e₁ = Fin.castOrderIso hsum := Subsingleton.elim _ _; rw [hEq]; rfl
   let e₀ : Fin ((∑ i : Fin k, sizes i) * t) ≃o Fin ((∑ i : Fin k, sizes (σ.symm i)) * t) :=
     Fin.castOrderIso (congrArg (· * t) hsum)
   refine ⟨e₀.trans e₂, fun u v ↦ ?_⟩
   rcases Nat.eq_zero_or_pos t with rfl | ht
-  · have hu : u.1 < 0 := by simpa only [mul_zero] using u.isLt
+  · have hu : u.val < 0 := by simpa only [mul_zero] using u.isLt
     omega
   · dsimp only [OrderIso.trans_apply]
     rw [orderedBlowup_adj_of_pos _ ht, he₁, ← he₂, orderedBlowup_adj_of_pos _ ht]
     have hdiv : ∀ w : Fin ((∑ i : Fin k, sizes i) * t),
-        e₁ ⟨w.1 / t, Nat.div_lt_of_lt_mul (mul_comm _ t ▸ w.isLt)⟩ =
-          ⟨(e₀ w).1 / t, Nat.div_lt_of_lt_mul (mul_comm _ t ▸ (e₀ w).isLt)⟩ :=
+        e₁ ⟨w.val / t, Nat.div_lt_of_lt_mul (mul_comm _ t ▸ w.isLt)⟩ =
+          ⟨(e₀ w).val / t, Nat.div_lt_of_lt_mul (mul_comm _ t ▸ (e₀ w).isLt)⟩ :=
       fun w ↦ Fin.ext (by rw [he₁_val]; rfl)
     rw [hdiv u, hdiv v]
 

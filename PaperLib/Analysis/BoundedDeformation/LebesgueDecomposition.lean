@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.VectorMeasure.Decomposition.Lebesgue
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 
 import Mathlib.Analysis.Convex.Integral
+import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.MeasureTheory.Covering.DensityTheorem
@@ -47,7 +48,7 @@ strain decomposition, and develops symmetric-matrix variational relaxation and J
   `TauCeti.symmMatFunctional_linear_le_of_mem_dirichletSymmClass`,
   `TauCeti.linear_mem_generalizedSymmMinima`, `TauCeti.isBDSymmMinimizer_linear`.
 * `TauCeti.IsPosDefSymmHessianAt`, `TauCeti.HasZeroBDExcessAt`, `TauCeti.ae_hasZeroBDExcessAt`,
-  `TauCeti.bmoOnSeminorm`, `TauCeti.MemBMOLoc`, `TauCeti.MemW1pLoc`.
+  `TauCeti.bmoOnSeminorm`, `TauCeti.MemBMOLoc`.
 -/
 
 public section
@@ -162,7 +163,7 @@ theorem adjoint_symmMatToCLM (n : ℕ) (S : SymmMat n) :
   simp only [map_sum, map_smul, sum_inner, inner_sum, real_inner_smul_left, real_inner_smul_right]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   rw [ContinuousLinearMap.adjoint_inner_left, real_inner_comm]
-  simp only [b, EuclideanSpace.basisFun_apply, inner_symmMatToCLM_single]; rw [S.2 j i]
+  simp only [b, EuclideanSpace.basisFun_apply, inner_symmMatToCLM_single]; rw [S.property j i]
 
 @[simp]
 theorem symmPartToSymmMat_symmMatToCLM (n : ℕ) (S : SymmMat n) :
@@ -358,10 +359,10 @@ private lemma exists_signedMeasure_of_bounded_testFunction_linear
   let S : Submodule ℝ (Ω →ᵇ ℝ) := LinearMap.range (testFunctionToBCF (Ω := Ω))
   let e : 𝓓(Ω, ℝ) ≃ₗ[ℝ] S := LinearEquiv.ofInjective _ testFunctionToBCF_injective
   let T₀ : S →L[ℝ] ℝ := LinearMap.mkContinuous (T.comp e.symm.toLinearMap) M fun y ↦ by
-    have hy : testFunctionToBCF (e.symm y) = y.1 := congr_arg Subtype.val (e.apply_symm_apply y)
+    have hy : testFunctionToBCF (e.symm y) = y.val := congr_arg Subtype.val (e.apply_symm_apply y)
     simpa [hy] using hT (e.symm y)
   have hT₀_norm : ‖T₀‖ ≤ M := T₀.opNorm_le_bound hM fun y ↦ by
-    have hy : testFunctionToBCF (e.symm y) = y.1 := congr_arg Subtype.val (e.apply_symm_apply y)
+    have hy : testFunctionToBCF (e.symm y) = y.val := congr_arg Subtype.val (e.apply_symm_apply y)
     simpa [T₀, hy] using hT (e.symm y)
   obtain ⟨G, hG_ext, hG_norm⟩ := exists_extension_norm_eq S T₀
   let ccToBCF : C_c(Ω, ℝ) →ₗ[ℝ] (Ω →ᵇ ℝ) :=
@@ -583,13 +584,13 @@ private lemma memBD_volume_of_memBD {u : EuclideanSpace ℝ (Fin n) → Euclidea
   have hφ_symm : ∀ j k : Fin n, φ k j = φ j k := fun j k ↦ by
     ext x; change ⟪b k, Φ x (b j)⟫_ℝ = ⟪b j, Φ x (b k)⟫_ℝ
     rw [← ContinuousLinearMap.adjoint_inner_left, hΦs x, real_inner_comm]
-  have hφ_le : ∀ j k : Fin n, ∀ x : Ω, ‖φ j k x.1‖ ≤ 1 := fun j k x ↦ by
-    change |⟪b j, Φ x.1 (b k)⟫_ℝ| ≤ 1
-    calc |⟪b j, Φ x.1 (b k)⟫_ℝ| ≤ ‖b j‖ * ‖Φ x.1 (b k)‖ := abs_real_inner_le_norm _ _
-      _ ≤ ‖b j‖ * (‖Φ x.1‖ * ‖b k‖) := by gcongr; exact ContinuousLinearMap.le_opNorm _ _
-      _ = ‖Φ x.1‖ := by simp [b.orthonormal.1]
-      _ ≤ hsNorm (Φ x.1) := opNorm_le_hsNorm _
-      _ ≤ 1 := hΦn x.1
+  have hφ_le : ∀ j k : Fin n, ∀ x : Ω, ‖φ j k x.val‖ ≤ 1 := fun j k x ↦ by
+    change |⟪b j, Φ x.val (b k)⟫_ℝ| ≤ 1
+    calc |⟪b j, Φ x.val (b k)⟫_ℝ| ≤ ‖b j‖ * ‖Φ x.val (b k)‖ := abs_real_inner_le_norm _ _
+      _ ≤ ‖b j‖ * (‖Φ x.val‖ * ‖b k‖) := by gcongr; exact ContinuousLinearMap.le_opNorm _ _
+      _ = ‖Φ x.val‖ := by simp [b.orthonormal.1]
+      _ ≤ hsNorm (Φ x.val) := opNorm_le_hsNorm _
+      _ ≤ 1 := hΦn x.val
   let g (j k : Fin n) (x : EuclideanSpace ℝ (Fin n)) : ℝ :=
     (1 / 2 : ℝ) * (u x j * lineDeriv ℝ (⇑(φ j k)) x (EuclideanSpace.single k 1) +
       u x k * lineDeriv ℝ (⇑(φ j k)) x (EuclideanSpace.single j 1))
@@ -670,12 +671,12 @@ theorem volumeΩ_def (Ω : Opens (EuclideanSpace ℝ (Fin n))) :
 
 private lemma measurableEmbedding_opens_coe (Ω : Opens (EuclideanSpace ℝ (Fin n))) :
     MeasurableEmbedding (Subtype.val : Ω → EuclideanSpace ℝ (Fin n)) :=
-  MeasurableEmbedding.subtype_coe Ω.isOpen.measurableSet
+  MeasurableEmbedding.subtypeVal Ω.isOpen.measurableSet
 
 @[simp]
 theorem map_subtype_val_volumeΩ (Ω : Opens (EuclideanSpace ℝ (Fin n))) :
     (volumeΩ Ω).map Subtype.val = volume.restrict Ω :=
-  map_comap_subtype_coe Ω.isOpen.measurableSet volume
+  map_comap_subtypeVal Ω.isOpen.measurableSet volume
 
 /-- `volumeΩ Ω` is `σ`-finite, enabling Radon–Nikodym and Lebesgue decomposition on `Ω`. -/
 instance instSigmaFiniteVolumeΩ (Ω : Opens (EuclideanSpace ℝ (Fin n))) :
@@ -686,7 +687,7 @@ instance instSigmaFiniteVolumeΩ (Ω : Opens (EuclideanSpace ℝ (Fin n))) :
         rw [volumeΩ_def, (measurableEmbedding_opens_coe Ω).comap_apply]
         exact (measure_mono (Set.image_preimage_subset _ _)).trans_lt measure_ball_lt_top
       spanning := Set.eq_univ_iff_forall.2 fun x ↦ Set.mem_iUnion.2
-        ⟨⌊‖x.1‖⌋₊, by simpa [Metric.mem_ball] using Nat.lt_floor_add_one ‖x.1‖⟩ }⟩⟩
+        ⟨⌊‖x.val‖⌋₊, by simpa [Metric.mem_ball] using Nat.lt_floor_add_one ‖x.val‖⟩ }⟩⟩
 
 private lemma symmDeriv_matrixEntry_comm (Ω : Opens (EuclideanSpace ℝ (Fin n)))
     (u : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) (j k : Fin n) :
@@ -727,9 +728,9 @@ theorem symmDerivDensity_of_notMem (Ω : Opens (EuclideanSpace ℝ (Fin n)))
 
 theorem symmMatToMatrix_symmDerivDensity_coe (Ω : Opens (EuclideanSpace ℝ (Fin n)))
     (u : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) (x : Ω) (j k : Fin n) :
-    TauCeti.symmMatToMatrix n (symmDerivDensity Ω u x.1) j k =
+    TauCeti.symmMatToMatrix n (symmDerivDensity Ω u x.val) j k =
       ((symmDeriv Ω u).matrixEntry j k).rnDeriv (volumeΩ Ω) x := by
-  have hmem : x.1 ∈ Ω := x.2
+  have hmem : x.val ∈ Ω := x.property
   classical rw [symmDerivDensity_def]; dsimp only
   rw [dite_eq_left_of_eq_true (eq_true hmem), TauCeti.symmMatToMatrix_apply,
     TauCeti.matrixSymmToSymmMat_apply, Matrix.of_apply, Matrix.of_apply,
@@ -774,13 +775,13 @@ theorem symmDerivSingularVar_def (Ω : Opens (EuclideanSpace ℝ (Fin n)))
 
 private lemma integrable_opens_comap_iff_integrableOn {E : Type*} [NormedAddCommGroup E]
     {Ω : Opens (EuclideanSpace ℝ (Fin n))} {f : EuclideanSpace ℝ (Fin n) → E} :
-    Integrable (fun x : Ω ↦ f x.1) (volumeΩ Ω) ↔ IntegrableOn f Ω volume := by
+    Integrable (fun x : Ω ↦ f x.val) (volumeΩ Ω) ↔ IntegrableOn f Ω volume := by
   rw [IntegrableOn, ← map_subtype_val_volumeΩ Ω,
     (measurableEmbedding_opens_coe Ω).integrable_map_iff]; rfl
 
 private lemma integrable_symmDerivDensity_volumeΩ (Ω : Opens (EuclideanSpace ℝ (Fin n)))
     (u : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) :
-    Integrable (fun x : Ω ↦ symmDerivDensity Ω u x.1) (volumeΩ Ω) := by
+    Integrable (fun x : Ω ↦ symmDerivDensity Ω u x.val) (volumeΩ Ω) := by
   let M : Ω → Matrix (Fin n) (Fin n) ℝ := fun x ↦ ∑ j : Fin n, ∑ k : Fin n,
     VectorMeasure.singleMatrixCLM j k (((symmDeriv Ω u).matrixEntry j k).rnDeriv (volumeΩ Ω) x)
   have hM_int : Integrable M (volumeΩ Ω) :=
@@ -799,8 +800,8 @@ private lemma integrable_symmDerivDensity_volumeΩ (Ω : Opens (EuclideanSpace �
     { toFun := TauCeti.matrixSymmToSymmMat n
       map_add' := fun _ _ ↦ by ext ⟨_, _⟩; simp; ring
       map_smul' := fun _ _ ↦ by ext ⟨_, _⟩; simp; ring }
-  have hfun : (fun x : Ω ↦ symmDerivDensity Ω u x.1) = fun x : Ω ↦ L (M x) := by
-    funext x; classical simp [symmDerivDensity_def, x.2, L, hM_eq x]
+  have hfun : (fun x : Ω ↦ symmDerivDensity Ω u x.val) = fun x : Ω ↦ L (M x) := by
+    funext x; classical simp [symmDerivDensity_def, x.property, L, hM_eq x]
   exact hfun ▸ L.integrable_comp hM_int
 
 /-- The Radon–Nikodym strain density `symmDerivDensity Ω u` is integrable on `Ω`. -/
@@ -882,8 +883,8 @@ theorem symmDeriv_eq_symmDerivSingular_add_withDensityᵥ (Ω : Opens (Euclidean
       symmDerivSingular Ω u +
         show VectorMeasure Ω (Matrix (Fin n) (Fin n) ℝ) from
           (volumeΩ Ω).withDensityᵥ
-            (fun x : Ω ↦ TauCeti.symmMatToMatrix n (symmDerivDensity Ω u x.1)) := by
-  have hint : Integrable (fun x : Ω ↦ TauCeti.symmMatToMatrix n (symmDerivDensity Ω u x.1))
+            (fun x : Ω ↦ TauCeti.symmMatToMatrix n (symmDerivDensity Ω u x.val)) := by
+  have hint : Integrable (fun x : Ω ↦ TauCeti.symmMatToMatrix n (symmDerivDensity Ω u x.val))
       (volumeΩ Ω) :=
     ((TauCeti.symmMatToMatrixCLM n).integrable_comp
       (integrable_symmDerivDensity_volumeΩ Ω u)).congr (Eventually.of_forall fun _ ↦ rfl)
@@ -896,7 +897,7 @@ theorem symmDeriv_eq_symmDerivSingular_add_withDensityᵥ (Ω : Opens (Euclidean
 private lemma integrable_ldMatrixDensity {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     {u : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)} (hu : TauCeti.MemLD volume Ω u) :
     Integrable (fun x : Ω ↦ TauCeti.symmMatToMatrix n
-      (TauCeti.symmPartToSymmMat n (TauCeti.weakSymmGrad volume Ω u x.1))) (volumeΩ Ω) :=
+      (TauCeti.symmPartToSymmMat n (TauCeti.weakSymmGrad volume Ω u x.val))) (volumeΩ Ω) :=
   (integrable_opens_comap_iff_integrableOn
     (f := fun x ↦ TauCeti.symmMatToMatrix n
       (TauCeti.symmPartToSymmMat n (TauCeti.weakSymmGrad volume Ω u x)))).2
@@ -909,12 +910,12 @@ theorem hasSymmDeriv_of_memLD {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     {u : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)} (hu : TauCeti.MemLD volume Ω u) :
     HasSymmDeriv Ω u ((volumeΩ Ω).withDensityᵥ (fun x : Ω ↦
       TauCeti.symmMatToMatrix n
-        (TauCeti.symmPartToSymmMat n (TauCeti.weakSymmGrad volume Ω u x.1)))) := by
+        (TauCeti.symmPartToSymmMat n (TauCeti.weakSymmGrad volume Ω u x.val)))) := by
   let b := EuclideanSpace.basisFun (Fin n) ℝ
   let G := TauCeti.weakSymmGrad volume Ω u
   have hG_weak := TauCeti.hasWeakSymmGradOn_iff.1 (TauCeti.hasWeakSymmGradOn_weakSymmGrad hu)
   let H : Ω → Matrix (Fin n) (Fin n) ℝ :=
-    fun x ↦ TauCeti.symmMatToMatrix n (TauCeti.symmPartToSymmMat n (G x.1))
+    fun x ↦ TauCeti.symmMatToMatrix n (TauCeti.symmPartToSymmMat n (G x.val))
   have hH_int : Integrable H (volumeΩ Ω) := integrable_ldMatrixDensity hu
   refine hasSymmDeriv_of_forall_testFunction hu.integrableOn fun φ j k ↦ ?_
   let ej : EuclideanSpace ℝ (Fin n) := EuclideanSpace.single j 1
@@ -950,7 +951,7 @@ theorem symmDerivSingular_eq_zero_of_memLD {Ω : Opens (EuclideanSpace ℝ (Fin 
     {u : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)} (hu : TauCeti.MemLD volume Ω u) :
     symmDerivSingular Ω u = 0 := by
   let H : Ω → Matrix (Fin n) (Fin n) ℝ := fun x ↦
-    TauCeti.symmMatToMatrix n (TauCeti.symmPartToSymmMat n (TauCeti.weakSymmGrad volume Ω u x.1))
+    TauCeti.symmMatToMatrix n (TauCeti.symmPartToSymmMat n (TauCeti.weakSymmGrad volume Ω u x.val))
   have hH_int : Integrable H (volumeΩ Ω) := integrable_ldMatrixDensity hu
   have hEu : symmDeriv Ω u = (volumeΩ Ω).withDensityᵥ H := symmDeriv_eq (hasSymmDeriv_of_memLD hu)
   refine VectorMeasure.ext_matrixEntry fun j k ↦ ?_
@@ -973,7 +974,7 @@ theorem symmDerivDensity_ae_eq_of_memLD {Ω : Opens (EuclideanSpace ℝ (Fin n))
     symmDerivDensity Ω u =ᵐ[volume.restrict Ω]
       fun x ↦ TauCeti.symmPartToSymmMat n (TauCeti.weakSymmGrad volume Ω u x) := by
   let H : Ω → Matrix (Fin n) (Fin n) ℝ := fun x ↦
-    TauCeti.symmMatToMatrix n (TauCeti.symmPartToSymmMat n (TauCeti.weakSymmGrad volume Ω u x.1))
+    TauCeti.symmMatToMatrix n (TauCeti.symmPartToSymmMat n (TauCeti.weakSymmGrad volume Ω u x.val))
   have hH_int : Integrable H (volumeΩ Ω) := integrable_ldMatrixDensity hu
   have hEu : symmDeriv Ω u = (volumeΩ Ω).withDensityᵥ H := symmDeriv_eq (hasSymmDeriv_of_memLD hu)
   have hentry : ∀ j k : Fin n,
@@ -1364,7 +1365,7 @@ theorem ae_hasZeroBDExcessAt {n : ℕ} (hn : 1 ≤ n) (Ω : Opens (EuclideanSpac
     exact ENNReal.div_le_div_right (measure_mono Metric.ball_subset_closedBall) _
   simpa only [add_zero] using h1.add h2
 
-section LocalBMOAndW1p
+section LocalBMO
 
 variable {E F : Type*} [NormedAddCommGroup E] [MeasurableSpace E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -1406,34 +1407,7 @@ theorem memBMOLoc_of_memBMO {μ : Measure E} {Ω : Opens E} {u : E → F} (hu : 
   ⟨hu.locallyIntegrable.locallyIntegrableOn Ω, fun K _ _ ↦
     (bmoOnSeminorm_le_bmoSeminorm μ K u).trans_lt hu.bmoSeminorm_lt_top⟩
 
-/-- Membership in the local Sobolev space `W^{1,p}_loc(Ω; F)`: `u` possesses a weak Fréchet
-derivative `U` on `Ω` such that both `u` and `U` lie in `L^p(K)` for every compact `K ⊆ Ω`. -/
-def MemW1pLoc [NormedSpace ℝ E] (μ : Measure E) (Ω : Opens E) (p : ℝ≥0∞) (u : E → F) : Prop :=
-  ∃ U : E → E →L[ℝ] F, HasWeakFDerivOn μ Ω u U ∧
-    ∀ K : Set E, IsCompact K → K ⊆ Ω → MemLp u p (μ.restrict K) ∧ MemLp U p (μ.restrict K)
-
-theorem memW1pLoc_def [NormedSpace ℝ E] (μ : Measure E) (Ω : Opens E) (p : ℝ≥0∞) (u : E → F) :
-    MemW1pLoc μ Ω p u = (∃ U : E → E →L[ℝ] F, HasWeakFDerivOn μ Ω u U ∧
-      ∀ K : Set E, IsCompact K → K ⊆ Ω →
-        MemLp u p (μ.restrict K) ∧ MemLp U p (μ.restrict K)) := by rfl
-
-@[simp, grind =]
-theorem memW1pLoc_iff [NormedSpace ℝ E] (μ : Measure E) (Ω : Opens E) (p : ℝ≥0∞) (u : E → F) :
-    MemW1pLoc μ Ω p u ↔ ∃ U : E → E →L[ℝ] F, HasWeakFDerivOn μ Ω u U ∧
-      ∀ K : Set E, IsCompact K → K ⊆ Ω →
-        MemLp u p (μ.restrict K) ∧ MemLp U p (μ.restrict K) := Iff.rfl
-
-/-- Local Sobolev membership is antitone in the integrability exponent `p` for measures finite on
-compact sets. -/
-theorem MemW1pLoc.mono_exponent [NormedSpace ℝ E] {μ : Measure E} [IsFiniteMeasureOnCompacts μ]
-    {Ω : Opens E} {p q : ℝ≥0∞} {u : E → F} (hu : MemW1pLoc μ Ω p u) (hqp : q ≤ p) :
-    MemW1pLoc μ Ω q u := by
-  obtain ⟨U, hU, hLp⟩ := hu; refine ⟨U, hU, fun K hK hKΩ ↦ ?_⟩
-  have : IsFiniteMeasure (μ.restrict K) :=
-    ⟨by rw [Measure.restrict_apply_univ]; exact hK.measure_lt_top⟩
-  exact ⟨(hLp K hK hKΩ).1.mono_exponent hqp, (hLp K hK hKΩ).2.mono_exponent hqp⟩
-
-end LocalBMOAndW1p
+end LocalBMO
 
 end ExcessAndLocalSpaces
 

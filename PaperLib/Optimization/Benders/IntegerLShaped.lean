@@ -92,7 +92,7 @@ theorem binaryHammingDist_self_of_isBinaryVec {w₀ : ι → ℝ} (hw₀ : IsBin
   refine Finset.sum_eq_zero fun i _ ↦ ?_
   split_ifs with h
   · rw [h, sub_self]
-  · exact (hw₀ i).eq_zero_of_ne_one h
+  · exact (isBinaryVec_iff.mp hw₀ i).eq_zero_of_ne_one h
 
 /-- On the unit hypercube `[0, 1]^ι`, `binaryHammingDist w₀ w` is nonnegative for any
 `w₀ : ι → ℝ`. -/
@@ -115,7 +115,7 @@ theorem binaryHammingDist_eq_zero_iff {w₀ w : ι → ℝ}
     have hi := hZero i (Finset.mem_univ i)
     split_ifs at hi with h1
     · linarith
-    · rw [(hw₀ i).eq_zero_of_ne_one h1]
+    · rw [(isBinaryVec_iff.mp hw₀ i).eq_zero_of_ne_one h1]
       exact hi
   · intro i _
     split_ifs
@@ -140,13 +140,13 @@ theorem one_le_binaryHammingDist_iff {w₀ w : ι → ℝ}
         @ite ℝ (w₀ i = 1) (Classical.propDecidable _) (1 - w i) (w i))
       (fun i _ ↦ by
         split_ifs
-        · linarith [(hw i).le_one]
-        · exact (hw i).nonneg) (Finset.mem_univ i₀))
+        · linarith [(isBinaryVec_iff.mp hw i).le_one]
+        · exact (isBinaryVec_iff.mp hw i).nonneg) (Finset.mem_univ i₀))
     split_ifs with h1
-    · have hw0 : w i₀ = 0 := (hw i₀).eq_zero_of_ne_one (h1 ▸ hi₀)
+    · have hw0 : w i₀ = 0 := (isBinaryVec_iff.mp hw i₀).eq_zero_of_ne_one (h1 ▸ hi₀)
       rw [hw0, sub_zero]
-    · have hw₀0 : w₀ i₀ = 0 := (hw₀ i₀).eq_zero_of_ne_one h1
-      have hw1 : w i₀ = 1 := (hw i₀).eq_one_of_ne_zero (hw₀0 ▸ hi₀)
+    · have hw₀0 : w₀ i₀ = 0 := (isBinaryVec_iff.mp hw₀ i₀).eq_zero_of_ne_one h1
+      have hw1 : w i₀ = 1 := (isBinaryVec_iff.mp hw i₀).eq_one_of_ne_zero (hw₀0 ▸ hi₀)
       rw [hw1]
 
 /-- The binary upper-exclusion sum `∑ i, (if w₀ i = 1 then 1 - w i else 0)`. -/
@@ -180,7 +180,7 @@ theorem one_le_binaryUpperExclusionSum_iff {w₀ w : ι → ℝ}
       rw [binaryUpperExclusionSum_apply]
       refine Finset.sum_eq_zero fun i _ ↦ ?_
       split_ifs with h1
-      · have hwi : w i = 1 := le_antisymm (hw i).le_one (h1 ▸ hLe i)
+      · have hwi : w i = 1 := le_antisymm (isBinaryVec_iff.mp hw i).le_one (h1 ▸ hLe i)
         rw [hwi, sub_self]
       · rfl
     linarith
@@ -194,11 +194,12 @@ theorem one_le_binaryUpperExclusionSum_iff {w₀ w : ι → ℝ}
         @ite ℝ (w₀ i = 1) (Classical.propDecidable _) (1 - w i) 0)
       (fun i _ ↦ by
         split_ifs
-        · linarith [(hw i).le_one]
+        · linarith [(isBinaryVec_iff.mp hw i).le_one]
         · exact le_rfl) (Finset.mem_univ i₀))
-    have h1 : w₀ i₀ = 1 := (hw₀ i₀).eq_one_of_ne_zero fun h0 ↦ by
-      linarith [(hw i₀).nonneg]
-    have hw0 : w i₀ = 0 := (hw i₀).eq_zero_of_ne_one fun h1' ↦ by linarith [h1, h1']
+    have h1 : w₀ i₀ = 1 := (isBinaryVec_iff.mp hw₀ i₀).eq_one_of_ne_zero fun h0 ↦ by
+      linarith [(isBinaryVec_iff.mp hw i₀).nonneg]
+    have hw0 : w i₀ = 0 :=
+      (isBinaryVec_iff.mp hw i₀).eq_zero_of_ne_one fun h1' ↦ by linarith [h1, h1']
     split_ifs
     · rw [hw0, sub_zero]
 
@@ -247,7 +248,8 @@ theorem one_le_binaryLowerExclusionSum_iff {w₀ w : ι → ℝ}
     (hw₀ : IsBinaryVec w₀) (hw : IsBinaryVec w) :
     1 ≤ binaryLowerExclusionSum w₀ w ↔ ¬ (w ≤ w₀) := by
   refine ⟨fun hGe hLe ↦ ?_, fun hNotLe ↦ ?_⟩
-  · rw [binaryLowerExclusionSum_eq_zero_of_le (fun i ↦ (hw i).nonneg) hLe] at hGe
+  · rw [binaryLowerExclusionSum_eq_zero_of_le
+      (fun i ↦ (isBinaryVec_iff.mp hw i).nonneg) hLe] at hGe
     linarith
   · have hEx : ∃ i : ι, w₀ i < w i := by
       by_contra hAll
@@ -259,11 +261,12 @@ theorem one_le_binaryLowerExclusionSum_iff {w₀ w : ι → ℝ}
         @ite ℝ (w₀ i = 0) (Classical.propDecidable _) (w i) 0)
       (fun i _ ↦ by
         split_ifs
-        · exact (hw i).nonneg
+        · exact (isBinaryVec_iff.mp hw i).nonneg
         · exact le_rfl) (Finset.mem_univ i₀))
-    have h0 : w₀ i₀ = 0 := (hw₀ i₀).eq_zero_of_ne_one fun h1 ↦ by
-      linarith [(hw i₀).le_one]
-    have hw1 : w i₀ = 1 := (hw i₀).eq_one_of_ne_zero fun h0' ↦ by linarith [h0, h0']
+    have h0 : w₀ i₀ = 0 := (isBinaryVec_iff.mp hw₀ i₀).eq_zero_of_ne_one fun h1 ↦ by
+      linarith [(isBinaryVec_iff.mp hw i₀).le_one]
+    have hw1 : w i₀ = 1 :=
+      (isBinaryVec_iff.mp hw i₀).eq_one_of_ne_zero fun h0' ↦ by linarith [h0, h0']
     split_ifs
     · rw [hw1]
 
@@ -384,7 +387,7 @@ theorem isBendersCut_monotoneOptimalityCut {W : Set (ι → ℝ)} {Φ : (ι → 
   have hwBin : IsBinaryVec w := hW hw
   by_cases hle : w ≤ w₀
   · have hZero : binaryLowerExclusionSum w₀ w = 0 :=
-      binaryLowerExclusionSum_eq_zero_of_le (fun i ↦ (hwBin i).nonneg) hle
+      binaryLowerExclusionSum_eq_zero_of_le (fun i ↦ (isBinaryVec_iff.mp hwBin i).nonneg) hle
     rw [monotoneOptimalityCut_apply, hZero, mul_zero, sub_zero]
     exact hAnti w hw hle
   · have hGe : 1 ≤ binaryLowerExclusionSum w₀ w :=
@@ -422,9 +425,9 @@ theorem ncard_isBinaryVec_le (ι : Type*) [Fintype ι] :
     by_cases h1 : w₁ i = 1
     · have h2 : w₂ i = 1 := by simpa [h1] using hi
       rw [h1, h2]
-    · have hw₁0 : w₁ i = 0 := (hw₁ i).eq_zero_of_ne_one h1
+    · have hw₁0 : w₁ i = 0 := (isBinaryVec_iff.mp hw₁ i).eq_zero_of_ne_one h1
       have h2 : w₂ i ≠ 1 := by simpa [h1] using hi
-      have hw₂0 : w₂ i = 0 := (hw₂ i).eq_zero_of_ne_one h2
+      have hw₂0 : w₂ i = 0 := (isBinaryVec_iff.mp hw₂ i).eq_zero_of_ne_one h2
       rw [hw₁0, hw₂0]
   have hCard : (Set.univ : Set (ι → Bool)).ncard = 2 ^ Fintype.card ι := by
     rw [Set.ncard_univ, Nat.card_eq_fintype_card, Fintype.card_fun, Fintype.card_bool]
@@ -592,8 +595,8 @@ theorem exists_nontrivial_one_le_binaryHammingDist_pos_neg :
       ¬ (1 ≤ binaryHammingDist w₀ w)) := by
   let w₀ : Fin 2 → ℝ := ![0, 1]
   let w₁ : Fin 2 → ℝ := ![1, 1]
-  have hw₀ : IsBinaryVec w₀ := fun i ↦ by fin_cases i <;> simp [w₀, isBinary_iff]
-  have hw₁ : IsBinaryVec w₁ := fun i ↦ by fin_cases i <;> simp [w₁, isBinary_iff]
+  have hw₀ : IsBinaryVec w₀ := fun i ↦ by fin_cases i <;> simp [w₀]
+  have hw₁ : IsBinaryVec w₁ := fun i ↦ by fin_cases i <;> simp [w₁]
   have hNe : w₁ ≠ w₀ := by
     intro hEq
     have h0 := congrFun hEq 0
@@ -613,9 +616,9 @@ theorem exists_nontrivial_one_le_binaryUpperExclusionSum_pos_neg :
   let w₀ : Fin 2 → ℝ := ![1, 0]
   let wLo : Fin 2 → ℝ := ![0, 0]
   let wHi : Fin 2 → ℝ := ![1, 1]
-  have hw₀ : IsBinaryVec w₀ := fun i ↦ by fin_cases i <;> simp [w₀, isBinary_iff]
-  have hwLo : IsBinaryVec wLo := fun i ↦ by fin_cases i <;> simp [wLo, isBinary_iff]
-  have hwHi : IsBinaryVec wHi := fun i ↦ by fin_cases i <;> simp [wHi, isBinary_iff]
+  have hw₀ : IsBinaryVec w₀ := fun i ↦ by fin_cases i <;> simp [w₀]
+  have hwLo : IsBinaryVec wLo := fun i ↦ by fin_cases i <;> simp [wLo]
+  have hwHi : IsBinaryVec wHi := fun i ↦ by fin_cases i <;> simp [wHi]
   have hNotLe : ¬ (w₀ ≤ wLo) := fun hLe ↦ by
     have h0 : w₀ 0 ≤ wLo 0 := hLe 0
     norm_num [w₀, wLo] at h0
@@ -634,8 +637,8 @@ theorem exists_nontrivial_integerOptimalityCut_lt_monotoneOptimalityCut :
       integerOptimalityCut w₀ Φ₀ L w < monotoneOptimalityCut w₀ Φ₀ L w := by
   let w₀ : Fin 2 → ℝ := ![1, 1]
   let w : Fin 2 → ℝ := ![1, 0]
-  have hw₀ : IsBinaryVec w₀ := fun i ↦ by fin_cases i <;> simp [w₀, isBinary_iff]
-  have hw : IsBinaryVec w := fun i ↦ by fin_cases i <;> simp [w, isBinary_iff]
+  have hw₀ : IsBinaryVec w₀ := fun i ↦ by fin_cases i <;> simp [w₀]
+  have hw : IsBinaryVec w := fun i ↦ by fin_cases i <;> simp [w]
   have hLe : w ≤ w₀ := fun i ↦ by fin_cases i <;> norm_num [w₀, w]
   have hNe : w ≠ w₀ := fun hEq ↦ by
     have h1 := congrFun hEq 1

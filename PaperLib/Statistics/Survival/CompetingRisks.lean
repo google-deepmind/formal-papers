@@ -3,8 +3,10 @@ module
 public import PaperLib.Statistics.Survival.Defs
 
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Cdf.Density
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
 
 /-!
 # Independent Right Censoring, Nonparametric Identifiability, and Competing Risks
@@ -293,7 +295,7 @@ theorem uncensoredSubdist_eq_integral_Iic {Ω : Type*} [MeasurableSpace Ω]
       convert integral_zero ℝ ℝ using 2 with c
       simp [A, hu]
   simp_rw [hinner]
-  rw [hμT, TauCeti.Probability.integral_withDensity_ofReal hfT_meas hfT_nn,
+  rw [hμT, TauCeti.MeasureTheory.integral_withDensity_ofReal hfT_meas hfT_nn,
     ← integral_indicator measurableSet_Iic]
   refine integral_congr_ae (ae_of_all _ fun u ↦ ?_)
   by_cases hu : u ∈ Set.Iic t <;> simp [hu]
@@ -333,7 +335,7 @@ private theorem integrable_density_mul_survivalFun {μT : Measure ℝ} [IsProbab
     (hfT_meas : AEMeasurable fT) (hfT_nn : 0 ≤ᵐ[volume] fT) (μC : Measure ℝ) :
     Integrable (fun u ↦ fT u * survivalFun μC u) volume := by
   have hint : Integrable fT volume :=
-    TauCeti.Probability.integrable_of_eq_withDensity hμT hfT_meas hfT_nn
+    TauCeti.MeasureTheory.integrable_of_eq_withDensity hμT hfT_meas hfT_nn
   refine hint.norm.mono'
     (hfT_meas.aestronglyMeasurable.mul (measurable_survivalFun μC).aestronglyMeasurable) ?_
   filter_upwards with u

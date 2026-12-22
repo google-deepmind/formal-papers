@@ -38,6 +38,11 @@ Inhomogeneous independent-edge random graphs on `SimpleGraph V` over arbitrary v
   `SimpleGraph.inhomogRandom_real_singleton`, `SimpleGraph.inhomogRandom_real_adj`,
   `SimpleGraph.inhomogRandom_indicator_dist_le`,
   `SimpleGraph.inhomogRandom_eq_inhomogeneousRandomMeasure`.
+
+## References
+
+* O. K. Kazemi, S. M. Taheri, *Entropy of spatial network with applications to non-extensive
+  statistical mechanics*, arXiv:2502.13225 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -54,7 +59,7 @@ simple graphs on `V`. -/
 noncomputable def topBondOpenGraphEquiv (V : Type*) :
     ((⊤ : SimpleGraph V).edgeSet → Bool) ≃ SimpleGraph V where
   toFun := (⊤ : SimpleGraph V).bondOpenGraph
-  invFun G e := @decide (e.1 ∈ G.edgeSet) (Classical.propDecidable _)
+  invFun G e := @decide (e.val ∈ G.edgeSet) (Classical.propDecidable _)
   left_inv ω := by
     ext ⟨e, he⟩
     induction e using Sym2.ind with
@@ -77,13 +82,13 @@ theorem topBondOpenGraphEquiv_apply (V : Type*) (ω : (⊤ : SimpleGraph V).edge
 theorem topBondOpenGraphEquiv_symm_apply (V : Type*) (G : SimpleGraph V)
     (e : (⊤ : SimpleGraph V).edgeSet) :
     (topBondOpenGraphEquiv V).symm G e =
-      @decide (e.1 ∈ G.edgeSet) (Classical.propDecidable _) := rfl
+      @decide (e.val ∈ G.edgeSet) (Classical.propDecidable _) := rfl
 
 /-- Characterization of when `(topBondOpenGraphEquiv V).symm G e` is `true`. -/
 @[grind =]
 theorem topBondOpenGraphEquiv_symm_apply_eq_true (V : Type*) (G : SimpleGraph V)
     (e : (⊤ : SimpleGraph V).edgeSet) :
-    (topBondOpenGraphEquiv V).symm G e = true ↔ e.1 ∈ G.edgeSet := by
+    (topBondOpenGraphEquiv V).symm G e = true ↔ e.val ∈ G.edgeSet := by
   simp
 
 /-- Forming the open bond subgraph `G.bondOpenGraph` is measurable on `G.edgeSet → Bool`. -/
@@ -123,13 +128,13 @@ theorem measurableSet_singleton {V : Type*} [Countable V] (G : SimpleGraph V) :
 `p : Sym2 V → unitInterval`. -/
 noncomputable def inhomogRandom (V : Type*) (p : Sym2 V → unitInterval) :
     Measure (SimpleGraph V) :=
-  (bernoulliProdMeasure (fun e : (⊤ : SimpleGraph V).edgeSet ↦ p e.1)).map
+  (bernoulliProdMeasure (fun e : (⊤ : SimpleGraph V).edgeSet ↦ p e.val)).map
     (⊤ : SimpleGraph V).bondOpenGraph
 
 /-- Definitional expansion of `SimpleGraph.inhomogRandom`. -/
 theorem inhomogRandom_def (V : Type*) (p : Sym2 V → unitInterval) :
     inhomogRandom V p =
-      (bernoulliProdMeasure (fun e : (⊤ : SimpleGraph V).edgeSet ↦ p e.1)).map
+      (bernoulliProdMeasure (fun e : (⊤ : SimpleGraph V).edgeSet ↦ p e.val)).map
         (⊤ : SimpleGraph V).bondOpenGraph := rfl
 
 /-- Every inhomogeneous random graph law is a probability measure. -/
@@ -150,7 +155,7 @@ theorem inhomogRandom_const (V : Type*) [Countable V] (q : unitInterval) :
 @[simp]
 theorem inhomogRandom_zero (V : Type*) : inhomogRandom V 0 = Measure.dirac ⊥ := by
   rw [inhomogRandom_def]
-  have h0 : (fun e : (⊤ : SimpleGraph V).edgeSet ↦ (0 : Sym2 V → unitInterval) e.1) = 0 := rfl
+  have h0 : (fun e : (⊤ : SimpleGraph V).edgeSet ↦ (0 : Sym2 V → unitInterval) e.val) = 0 := rfl
   rw [h0, bernoulliProdMeasure_zero, Measure.map_dirac' (measurable_bondOpenGraph ⊤),
     bondOpenGraph_false]
 
@@ -159,7 +164,7 @@ theorem inhomogRandom_zero (V : Type*) : inhomogRandom V 0 = Measure.dirac ⊥ :
 @[simp]
 theorem inhomogRandom_one (V : Type*) : inhomogRandom V 1 = Measure.dirac ⊤ := by
   rw [inhomogRandom_def]
-  have h1 : (fun e : (⊤ : SimpleGraph V).edgeSet ↦ (1 : Sym2 V → unitInterval) e.1) = 1 := rfl
+  have h1 : (fun e : (⊤ : SimpleGraph V).edgeSet ↦ (1 : Sym2 V → unitInterval) e.val) = 1 := rfl
   rw [h1, bernoulliProdMeasure_one, Measure.map_dirac' (measurable_bondOpenGraph ⊤),
     bondOpenGraph_true]
 
@@ -169,7 +174,7 @@ theorem inhomogRandom_real_singleton {V : Type*} [Fintype V] [DecidableEq V]
     (p : Sym2 V → unitInterval) (G : SimpleGraph V) :
     (inhomogRandom V p).real {G} =
       ∏ e : (⊤ : SimpleGraph V).edgeSet,
-        by classical exact if e.1 ∈ G.edgeSet then (p e.1 : ℝ) else 1 - (p e.1 : ℝ) := by
+        by classical exact if e.val ∈ G.edgeSet then (p e.val : ℝ) else 1 - (p e.val : ℝ) := by
   rw [inhomogRandom_def,
     map_measureReal_apply (measurable_bondOpenGraph ⊤) (measurableSet_singleton G)]
   have hpre : (⊤ : SimpleGraph V).bondOpenGraph ⁻¹' {G} =
@@ -219,7 +224,7 @@ theorem inhomogRandom_indicator_dist_le {V X : Type*} [PseudoMetricSpace X]
     inhomogRandom V p = Measure.dirac (SimpleGraph.geometricGraph Ψ r) := by
   let ω₀ : (⊤ : SimpleGraph V).edgeSet → Bool :=
     (topBondOpenGraphEquiv V).symm (SimpleGraph.geometricGraph Ψ r)
-  have hq : ∀ e : (⊤ : SimpleGraph V).edgeSet, (p e.1 : ℝ) = if ω₀ e then 1 else 0 := by
+  have hq : ∀ e : (⊤ : SimpleGraph V).edgeSet, (p e.val : ℝ) = if ω₀ e then 1 else 0 := by
     rintro ⟨e, he⟩
     induction e using Sym2.ind with
     | _ u v =>
@@ -258,9 +263,9 @@ theorem inhomogRandom_eq_inhomogeneousRandomMeasure {V : Type*} [Fintype V]
   rw [inhomogRandom_real_singleton, inhomogeneousRandomMeasure_real_singleton,
     inhomogeneousWeight_def]
   let eEquiv : (⊤ : SimpleGraph V).edgeSet ≃ nonDiagSym2Finset V :=
-    { toFun := fun e ↦ ⟨e.1, mem_nonDiagSym2Finset_iff.mpr
-        ((⊤ : SimpleGraph V).not_isDiag_of_mem_edgeSet e.2)⟩
-      invFun := fun e ↦ ⟨e.1, by
+    { toFun := fun e ↦ ⟨e.val, mem_nonDiagSym2Finset_iff.mpr
+        ((⊤ : SimpleGraph V).not_isDiag_of_mem_edgeSet e.property)⟩
+      invFun := fun e ↦ ⟨e.val, by
         rcases e with ⟨e, he⟩
         have hnd := mem_nonDiagSym2Finset_iff.mp he
         induction e using Sym2.ind with | _ u v =>
@@ -269,13 +274,13 @@ theorem inhomogRandom_eq_inhomogeneousRandomMeasure {V : Type*} [Fintype V]
       right_inv := fun ⟨_, _⟩ ↦ rfl }
   let w : Sym2 V → ℝ := fun e ↦ if e ∈ G.edgeSet then (p e : ℝ) else 1 - (p e : ℝ)
   have h1 : (∏ e : (⊤ : SimpleGraph V).edgeSet,
-        by classical exact if e.1 ∈ G.edgeSet then (p e.1 : ℝ) else 1 - (p e.1 : ℝ)) =
-      ∏ e : (⊤ : SimpleGraph V).edgeSet, w e.1 := rfl
+        by classical exact if e.val ∈ G.edgeSet then (p e.val : ℝ) else 1 - (p e.val : ℝ)) =
+      ∏ e : (⊤ : SimpleGraph V).edgeSet, w e.val := rfl
   have h2 : (∏ e ∈ nonDiagSym2Finset V,
         if e ∈ G.edgeSet then (p e : ℝ) else 1 - (p e : ℝ)) =
       ∏ e ∈ nonDiagSym2Finset V, w e := rfl
   rw [h1, h2]
-  exact (Fintype.prod_equiv eEquiv _ (fun e : nonDiagSym2Finset V ↦ w e.1) fun _ ↦ rfl).trans
+  exact (Fintype.prod_equiv eEquiv _ (fun e : nonDiagSym2Finset V ↦ w e.val) fun _ ↦ rfl).trans
     (Finset.prod_coe_sort (nonDiagSym2Finset V) w)
 
 end InhomogRandom

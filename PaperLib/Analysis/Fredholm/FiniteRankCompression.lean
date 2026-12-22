@@ -49,6 +49,8 @@ projections:
 * K. D. Elworthy and A. J. Tromba, *Differential structures and Fredholm maps on Banach manifolds*,
   Proc. Sympos. Pure Math. XV, Amer. Math. Soc. (1970), 45–94.
 * R. S. Palais, *On the homotopy type of certain groups of operators*, Topology 3 (1965), 271–279.
+* Ahmad Reza Haj Saeedi Sadegh, Jody Trout, *Fredholm $Δ$-Filtrations of Fredholm Groups*,
+  arXiv:2608.15823 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -133,8 +135,9 @@ private lemma smul_mem_openUnitOffset_of_norm_lt_half [CompleteSpace E]
   have hlt : ‖-P.inclL (((t : ℝ) : 𝕜) • S)‖ < 1 := by
     rw [norm_neg, NormedPerturbationClass.inclL_apply,
       NormedPerturbationClass.Carrier.toCLM_smul, norm_smul, RCLike.norm_ofReal,
-      abs_of_nonneg t.2.1]
-    calc (t : ℝ) * ‖S.toCLM‖ ≤ 1 * ‖S.toCLM‖ := mul_le_mul_of_nonneg_right t.2.2 (norm_nonneg _)
+      abs_of_nonneg t.property.1]
+    calc (t : ℝ) * ‖S.toCLM‖ ≤ 1 * ‖S.toCLM‖ :=
+        mul_le_mul_of_nonneg_right t.property.2 (norm_nonneg _)
       _ = ‖S.toCLM‖ := one_mul _
       _ < 1 / 2 := hS
       _ < 1 := by norm_num
@@ -146,7 +149,7 @@ private def smallConjugatorPath [CompleteSpace E] (P : NormedPerturbationClass �
     ⟨((t : ℝ) : 𝕜) • S, smul_mem_openUnitOffset_of_norm_lt_half hS t⟩
   continuous_toFun := continuous_fredholmGroup_ofOffset P
     (Continuous.smul (f := fun t : I ↦ ((t : ℝ) : 𝕜)) (g := fun _ : I ↦ S)
-      (RCLike.continuous_ofReal.comp continuous_subtype_val) continuous_const)
+      (RCLike.continuous_ofReal.comp continuous_subtypeVal) continuous_const)
     (smul_mem_openUnitOffset_of_norm_lt_half hS)
 
 private lemma smallConjugatorPath_zero [CompleteSpace E] (P : NormedPerturbationClass 𝕜 E)
@@ -209,11 +212,11 @@ private lemma continuous_smallConjugatorPath_inv [CompleteSpace E]
     rw [hval]
     exact Continuous.add continuous_const
       (Continuous.smul (f := fun t : I ↦ ((t : ℝ) : 𝕜)) (g := fun _ : I ↦ S.toCLM)
-        (RCLike.continuous_ofReal.comp continuous_subtype_val) continuous_const)
+        (RCLike.continuous_ofReal.comp continuous_subtypeVal) continuous_const)
   have hUnitInv : Continuous (fun t : I ↦ (((u t).toUnit⁻¹ : (E →L[𝕜] E)ˣ) : E →L[𝕜] E)) :=
     Units.continuous_val.comp (continuous_inv.comp hUnit)
   have ht : Continuous (fun t : I ↦ ((t : ℝ) : 𝕜)) :=
-    RCLike.continuous_ofReal.comp continuous_subtype_val
+    RCLike.continuous_ofReal.comp continuous_subtypeVal
   exact (ht.smul ((continuous_compLeftL_const P S).comp hUnitInv)).neg
 
 end ContinuityHelpers
@@ -241,7 +244,7 @@ private lemma exists_hahnBanach_perturbation
   let r : ℕ := Module.finrank 𝕜 Z₀
   let b : Module.Basis (Fin r) 𝕜 Z₀ := Module.finBasis 𝕜 Z₀
   let z : Fin r → E := fun j ↦ (b j : E)
-  have hz_compl : ∀ j : Fin r, z j ∈ F.compl N₀ := fun j ↦ hZ₀_compl (b j).2
+  have hz_compl : ∀ j : Fin r, z j ∈ F.compl N₀ := fun j ↦ hZ₀_compl (b j).property
   have hφ_ex : ∀ i : Fin r, ∃ φ : StrongDual 𝕜 E,
       (∀ x ∈ F.subspace N₀, φ x = 0) ∧
       (∀ j : Fin r, φ (z j) = if i = j then 1 else 0) := by
@@ -555,9 +558,9 @@ private lemma stepB_isUnit_shear [CompleteSpace E] {Δ : ℕ+ → ℕ}
               rw [hcomb]
               rfl
   let A : F.subspace N →ₗ[𝕜] F.subspace N :=
-    { toFun := fun x ↦ ⟨(1 + K) x.1, (F.subspace N).add_mem x.2 (hK_mem x.1)⟩
-      map_add' := fun x y ↦ Subtype.ext (map_add (1 + K) x.1 y.1)
-      map_smul' := fun c x ↦ Subtype.ext (map_smul (1 + K) c x.1) }
+    { toFun := fun x ↦ ⟨(1 + K) x.val, (F.subspace N).add_mem x.property (hK_mem x.val)⟩
+      map_add' := fun x y ↦ Subtype.ext (map_add (1 + K) x.val y.val)
+      map_smul' := fun c x ↦ Subtype.ext (map_smul (1 + K) c x.val) }
   have hA_inj : Function.Injective A := fun x y hxy ↦
     Subtype.ext (h1K_bij.1 (congrArg Subtype.val hxy))
   have hA_surj : Function.Surjective A := LinearMap.injective_iff_surjective.1 hA_inj
@@ -590,10 +593,10 @@ private lemma stepB_isUnit_shear [CompleteSpace E] {Δ : ℕ+ → ℕ}
     have hrhs_sub : rhs ∈ F.subspace N :=
       (F.subspace N).sub_mem (F.proj_mem_subspace N y) ((F.subspace N).smul_mem _ (hK_mem _))
     obtain ⟨x₁, hx₁⟩ := hA_surj ⟨rhs, hrhs_sub⟩
-    have hx₁_val : (1 + K) x₁.1 = rhs := congrArg Subtype.val hx₁
-    let v : E := x₁.1 + (y - F.proj N y)
-    have hPv : F.proj N v = x₁.1 := by
-      rw [map_add, F.proj_apply_mem N x₁.2, F.proj_apply_compl N (F.sub_proj_mem_compl N y),
+    have hx₁_val : (1 + K) x₁.val = rhs := congrArg Subtype.val hx₁
+    let v : E := x₁.val + (y - F.proj N y)
+    have hPv : F.proj N v = x₁.val := by
+      rw [map_add, F.proj_apply_mem N x₁.property, F.proj_apply_compl N (F.sub_proj_mem_compl N y),
         add_zero]
     have hv_sub : v - F.proj N v = y - F.proj N y := by
       rw [hPv]
@@ -619,7 +622,7 @@ private lemma stepB_homotopy [CompleteSpace E]
     (1 - ((x.1 : ℝ) : 𝕜)) • K₁ x.2 + ((x.1 : ℝ) : 𝕜) • (P.compRightL (F.proj N) (K₁ x.2))
   have hK₂_cont : Continuous K₂ := by
     have ha : Continuous (fun x : I × (Fin n → I) ↦ ((x.1 : ℝ) : 𝕜)) :=
-      RCLike.continuous_ofReal.comp (continuous_subtype_val.comp continuous_fst)
+      RCLike.continuous_ofReal.comp (continuous_subtypeVal.comp continuous_fst)
     have hK₁_snd : Continuous (fun x : I × (Fin n → I) ↦ K₁ x.2) := hK₁_cont.comp continuous_snd
     have hKR_snd : Continuous (fun x : I × (Fin n → I) ↦ P.compRightL (F.proj N) (K₁ x.2)) :=
       (P.compRightL (F.proj N)).continuous.comp hK₁_snd
@@ -810,17 +813,17 @@ private theorem exists_compress_finiteRank_cube_rel_boundary_realL2_witness :
       _ = 1 := one_mul 1
   let wt : (Fin 1 → I) → ℝ := fun t ↦ (t 0 : ℝ) * (1 - (t 0 : ℝ))
   have hwt_cont : Continuous wt :=
-    (continuous_subtype_val.comp (continuous_apply 0)).mul
-      (continuous_const.sub (continuous_subtype_val.comp (continuous_apply 0)))
+    (continuous_subtypeVal.comp (continuous_apply 0)).mul
+      (continuous_const.sub (continuous_subtypeVal.comp (continuous_apply 0)))
   have hwt_mem : ∀ t : Fin 1 → I, wt t • K₀_P ∈ P.openUnitOffset := fun t ↦ by
     rw [NormedPerturbationClass.mem_openUnitOffset_iff, NormedPerturbationClass.inclL_apply,
       NormedPerturbationClass.Carrier.toCLM_smul]
     have hlt : ‖-(wt t • K₀)‖ < 1 := by
       rw [norm_neg, norm_smul, Real.norm_eq_abs]
-      have hnonneg : 0 ≤ wt t := mul_nonneg (t 0).2.1 (sub_nonneg.2 (t 0).2.2)
+      have hnonneg : 0 ≤ wt t := mul_nonneg (t 0).property.1 (sub_nonneg.2 (t 0).property.2)
       have hle1 : wt t ≤ 1 := by
-        have ht0 : (t 0 : ℝ) ≤ 1 := (t 0).2.2
-        have ht1 : 1 - (t 0 : ℝ) ≤ 1 := sub_le_self 1 (t 0).2.1
+        have ht0 : (t 0 : ℝ) ≤ 1 := (t 0).property.2
+        have ht1 : 1 - (t 0 : ℝ) ≤ 1 := sub_le_self 1 (t 0).property.1
         nlinarith
       rw [abs_of_nonneg hnonneg]
       calc wt t * ‖K₀‖ ≤ 1 * ‖K₀‖ := mul_le_mul_of_nonneg_right hle1 (norm_nonneg _)
@@ -903,9 +906,9 @@ private theorem exists_compress_finiteRank_cube_rel_boundary_realL2_witness :
           ∑ i ∈ Finset.range (m : ℕ),
             b.toSchauderBasis.coord i geomHalfL2 * (b i) (m : ℕ) := by
         dsimp only [E]
-        rw [lp.coeFn_sum, Finset.sum_apply]
+        rw [FunLike.coe_sum, Finset.sum_apply]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+        rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
         rfl
       rw [hsum]
       refine Finset.sum_eq_zero fun i hi ↦ ?_

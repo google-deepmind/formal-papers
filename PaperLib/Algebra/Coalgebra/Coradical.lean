@@ -88,12 +88,12 @@ theorem finiteDimensional_of_isAtom {S : TauCeti.Subcoalgebra K C} (hS : IsAtom 
 
 /-- Every simple subcoalgebra is finite-dimensional as a `K`-vector space. -/
 instance SimpleSubcoalgebra.instFiniteDimensional (S : SimpleSubcoalgebra K C) :
-    FiniteDimensional K S.1 :=
-  finiteDimensional_of_isAtom S.2
+    FiniteDimensional K S.val :=
+  finiteDimensional_of_isAtom S.property
 
 /-- Every simple subcoalgebra is nontrivial. -/
-instance SimpleSubcoalgebra.instNontrivial (S : SimpleSubcoalgebra K C) : Nontrivial S.1 := by
-  have hne : S.1.toSubmodule ≠ ⊥ := fun h ↦ S.2.1 (by
+instance SimpleSubcoalgebra.instNontrivial (S : SimpleSubcoalgebra K C) : Nontrivial S.val := by
+  have hne : S.val.toSubmodule ≠ ⊥ := fun h ↦ S.property.1 (by
     ext x; rw [← TauCeti.Subcoalgebra.mem_toSubmodule, h, Submodule.mem_bot,
       TauCeti.Subcoalgebra.mem_bot])
   obtain ⟨x, hxS, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
@@ -101,7 +101,7 @@ instance SimpleSubcoalgebra.instNontrivial (S : SimpleSubcoalgebra K C) : Nontri
 
 /-- Every nonzero subcoalgebra `D` contains a simple subcoalgebra `S ≤ D`. -/
 theorem exists_simpleSubcoalgebra_le {D : TauCeti.Subcoalgebra K C} (hD : D ≠ ⊥) :
-    ∃ S : SimpleSubcoalgebra K C, S.1 ≤ D := by
+    ∃ S : SimpleSubcoalgebra K C, S.val ≤ D := by
   classical
   have hDsub : D.toSubmodule ≠ ⊥ := fun h ↦ hD (by
     ext x; rw [← TauCeti.Subcoalgebra.mem_toSubmodule, h, Submodule.mem_bot,
@@ -137,7 +137,8 @@ private lemma rightComodEndOfDual_mem_subcoalgebra (h : TauCeti.ConvolutionDual 
   rw [rightComodEndOfDual_apply, ← ht]
   clear ht
   induction t using _root_.TensorProduct.inductionOn with
-  | tmul a b => simpa [_root_.TensorProduct.map_tmul] using SMulMemClass.smul_mem (h.ofConv a.1) b.2
+  | tmul a b =>
+    simpa [_root_.TensorProduct.map_tmul] using SMulMemClass.smul_mem (h.ofConv a.val) b.property
   | add _ _ h₁ h₂ => simpa only [map_add] using add_mem h₁ h₂
 
 private lemma rightComodEndOfDual_eq_zero_of_vanish_subcoalgebra (h : TauCeti.ConvolutionDual K C)
@@ -147,19 +148,19 @@ private lemma rightComodEndOfDual_eq_zero_of_vanish_subcoalgebra (h : TauCeti.Co
   rw [rightComodEndOfDual_apply, ← ht]
   clear ht
   induction t using _root_.TensorProduct.inductionOn with
-  | tmul a b => simp [hvan a.1 a.2]
+  | tmul a b => simp [hvan a.val a.property]
   | add _ _ h₁ h₂ => simp only [map_add, h₁, h₂, add_zero]
 
 /-- The family of all simple subcoalgebras of a `K`-coalgebra `C` is linearly independent
 (`iSupIndep`). -/
 theorem iSupIndep_simpleSubcoalgebra :
-    iSupIndep (fun S : SimpleSubcoalgebra K C ↦ S.1.toSubmodule) := by
+    iSupIndep (fun S : SimpleSubcoalgebra K C ↦ S.val.toSubmodule) := by
   classical
   rw [iSupIndep_iff_supIndep]
   by_contra hnot
   have hex : ∃ n : ℕ, ∃ (S₀ : SimpleSubcoalgebra K C) (F : Finset (SimpleSubcoalgebra K C)),
       F.card = n ∧ S₀ ∉ F ∧
-        S₀.1.toSubmodule ⊓ F.sup (fun S ↦ S.1.toSubmodule) ≠ ⊥ := by
+        S₀.val.toSubmodule ⊓ F.sup (fun S ↦ S.val.toSubmodule) ≠ ⊥ := by
     push Not at hnot
     obtain ⟨s, hs⟩ := hnot
     rw [Finset.supIndep_iff_disjoint_erase] at hs
@@ -178,26 +179,26 @@ theorem iSupIndep_simpleSubcoalgebra :
   let F' : Finset (SimpleSubcoalgebra K C) := F.erase S₁
   have hF'card : F'.card < n₀ := by
     rw [show n₀ = F.card from hFcard.symm]; exact Finset.card_erase_lt_of_mem hS₁F
-  have hS₀_disj : S₀.1.toSubmodule ⊓ F'.sup (fun S ↦ S.1.toSubmodule) = ⊥ := by
+  have hS₀_disj : S₀.val.toSubmodule ⊓ F'.sup (fun S ↦ S.val.toSubmodule) = ⊥ := by
     by_contra h
     exact Nat.find_min hex hF'card ⟨S₀, F', rfl, fun hmem ↦ hS₀F (Finset.mem_of_mem_erase hmem), h⟩
-  have hS₁_disj : S₁.1.toSubmodule ⊓ F'.sup (fun S ↦ S.1.toSubmodule) = ⊥ := by
+  have hS₁_disj : S₁.val.toSubmodule ⊓ F'.sup (fun S ↦ S.val.toSubmodule) = ⊥ := by
     by_contra h
     exact Nat.find_min hex hF'card ⟨S₁, F', rfl, Finset.notMem_erase S₁ F, h⟩
   obtain ⟨x, ⟨hxS₀, hxF⟩, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
-  have hFsup : F.sup (fun S ↦ S.1.toSubmodule) =
-      S₁.1.toSubmodule ⊔ F'.sup (fun S ↦ S.1.toSubmodule) := by
+  have hFsup : F.sup (fun S ↦ S.val.toSubmodule) =
+      S₁.val.toSubmodule ⊔ F'.sup (fun S ↦ S.val.toSubmodule) := by
     rw [← Finset.insert_erase hS₁F, Finset.sup_insert]
   rw [SetLike.mem_coe, hFsup, Submodule.mem_sup] at hxF
   obtain ⟨x₁, hx₁S₁, y, hyF', hxy⟩ := hxF
   have hx₁0 : x₁ ≠ 0 := fun h0 ↦ hx0 <| by
-    have hxF' : x ∈ F'.sup (fun S ↦ S.1.toSubmodule) := by rwa [← hxy, h0, zero_add]
-    have hmem : x ∈ S₀.1.toSubmodule ⊓ F'.sup (fun S ↦ S.1.toSubmodule) := ⟨hxS₀, hxF'⟩
+    have hxF' : x ∈ F'.sup (fun S ↦ S.val.toSubmodule) := by rwa [← hxy, h0, zero_add]
+    have hmem : x ∈ S₀.val.toSubmodule ⊓ F'.sup (fun S ↦ S.val.toSubmodule) := ⟨hxS₀, hxF'⟩
     exact (Submodule.mem_bot K).mp (hS₀_disj ▸ hmem)
-  have hx₁nmem : x₁ ∉ F'.sup (fun S ↦ S.1.toSubmodule) := fun hm ↦ by
-    have hmem : x₁ ∈ S₁.1.toSubmodule ⊓ F'.sup (fun S ↦ S.1.toSubmodule) := ⟨hx₁S₁, hm⟩
+  have hx₁nmem : x₁ ∉ F'.sup (fun S ↦ S.val.toSubmodule) := fun hm ↦ by
+    have hmem : x₁ ∈ S₁.val.toSubmodule ⊓ F'.sup (fun S ↦ S.val.toSubmodule) := ⟨hx₁S₁, hm⟩
     exact hx₁0 ((Submodule.mem_bot K).mp (hS₁_disj ▸ hmem))
-  let W : Submodule K C := F'.sup (fun S ↦ S.1.toSubmodule)
+  let W : Submodule K C := F'.sup (fun S ↦ S.val.toSubmodule)
   have hqne : W.mkQ x₁ ≠ 0 := fun h0 ↦ hx₁nmem ((Submodule.Quotient.mk_eq_zero W).mp h0)
   have hφex : ∃ φ : Module.Dual K (C ⧸ W), φ (W.mkQ x₁) ≠ 0 := by
     by_contra hall; push Not at hall
@@ -207,62 +208,62 @@ theorem iSupIndep_simpleSubcoalgebra :
   have hfW : ∀ z ∈ W, f.ofConv z = 0 := fun z hz ↦ by
     change φ (W.mkQ z) = 0
     rw [Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero W).mpr hz, map_zero]
-  let D' : TauCeti.Subcoalgebra K C := F'.sup (fun S ↦ S.1)
-  have hD'sub : D'.toSubmodule = W := TauCeti.Subcoalgebra.finset_sup_toSubmodule F' (fun S ↦ S.1)
+  let D' : TauCeti.Subcoalgebra K C := F'.sup (fun S ↦ S.val)
+  have hD'sub : D'.toSubmodule = W := TauCeti.Subcoalgebra.finset_sup_toSubmodule F' (fun S ↦ S.val)
   have hyD' : y ∈ D' := by rwa [← TauCeti.Subcoalgebra.mem_toSubmodule, hD'sub]
   have hfy : rightComodEndOfDual f y = 0 :=
     rightComodEndOfDual_eq_zero_of_vanish_subcoalgebra f D'
       (fun z hz ↦ hfW z (hD'sub ▸ hz)) hyD'
   have hfx_eq : rightComodEndOfDual f x = rightComodEndOfDual f x₁ := by
     rw [← hxy, map_add, hfy, add_zero]
-  have hfx_S₀ : rightComodEndOfDual f x₁ ∈ S₀.1 := hfx_eq ▸
-    rightComodEndOfDual_mem_subcoalgebra f S₀.1 hxS₀
-  have hfx_S₁ : rightComodEndOfDual f x₁ ∈ S₁.1 :=
-    rightComodEndOfDual_mem_subcoalgebra f S₁.1 hx₁S₁
+  have hfx_S₀ : rightComodEndOfDual f x₁ ∈ S₀.val := hfx_eq ▸
+    rightComodEndOfDual_mem_subcoalgebra f S₀.val hxS₀
+  have hfx_S₁ : rightComodEndOfDual f x₁ ∈ S₁.val :=
+    rightComodEndOfDual_mem_subcoalgebra f S₁.val hx₁S₁
   have hfx_ne : rightComodEndOfDual f x₁ ≠ 0 := fun h0 ↦ by
     have hc : Coalgebra.counit (R := K) (rightComodEndOfDual f x₁) = 0 := by rw [h0, map_zero]
     rw [counit_rightComodEndOfDual] at hc
     exact hφ hc
   have hS₀_ne_S₁ : S₀ ≠ S₁ := fun h ↦ hS₀F (h ▸ hS₁F)
-  have hinf_bot : S₀.1 ⊓ S₁.1 = ⊥ :=
-    (S₀.2.disjoint_of_ne S₁.2 (fun h ↦ hS₀_ne_S₁ (Subtype.ext h))).eq_bot
-  have hfx_inf : rightComodEndOfDual f x₁ ∈ S₀.1 ⊓ S₁.1 := ⟨hfx_S₀, hfx_S₁⟩
+  have hinf_bot : S₀.val ⊓ S₁.val = ⊥ :=
+    (S₀.property.disjoint_of_ne S₁.property (fun h ↦ hS₀_ne_S₁ (Subtype.ext h))).eq_bot
+  have hfx_inf : rightComodEndOfDual f x₁ ∈ S₀.val ⊓ S₁.val := ⟨hfx_S₀, hfx_S₁⟩
   exact hfx_ne (TauCeti.Subcoalgebra.mem_bot.mp (hinf_bot ▸ hfx_inf))
 
 /-- The convolution dual `TauCeti.ConvolutionDual K S.1` of any simple subcoalgebra `S` is a
 simple ring. -/
 instance SimpleSubcoalgebra.instIsSimpleRingConvDual (S : SimpleSubcoalgebra K C) :
-    IsSimpleRing (TauCeti.ConvolutionDual K S.1) := by
+    IsSimpleRing (TauCeti.ConvolutionDual K S.val) := by
   rw [isSimpleRing_iff_isTwoSided_imp]
   refine ⟨?_, fun I hI ↦ ?_⟩
-  · obtain ⟨x, hx⟩ := exists_ne (0 : S.1)
-    have hex : ∃ φ : Module.Dual K S.1, φ x ≠ 0 := by
+  · obtain ⟨x, hx⟩ := exists_ne (0 : S.val)
+    have hex : ∃ φ : Module.Dual K S.val, φ x ≠ 0 := by
       by_contra hall; push Not at hall
       exact hx ((Module.forall_dual_apply_eq_zero_iff K x).mp hall)
     obtain ⟨φ, hφ⟩ := hex
     exact ⟨⟨WithConv.toConv φ, 0, fun h ↦ hφ (DFunLike.congr_fun (congrArg WithConv.ofConv h) x)⟩⟩
-  · let D : TauCeti.Subcoalgebra K S.1 := subcoalgebraOfTwoSidedIdeal I
-    have hle : D.map (PaperLib.Subcoalgebra.subtypeCoalgHom S.1) ≤ S.1 :=
+  · let D : TauCeti.Subcoalgebra K S.val := subcoalgebraOfTwoSidedIdeal I
+    have hle : D.map (PaperLib.Subcoalgebra.subtypeCoalgHom S.val) ≤ S.val :=
       TauCeti.Subcoalgebra.map_le_iff.mpr fun x _ ↦ by
-        rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply]; exact x.2
+        rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply]; exact x.property
     have hD : D = ⊥ ∨ D = ⊤ := by
-      rcases S.2.le_iff.mp hle with hbot | htop
+      rcases S.property.le_iff.mp hle with hbot | htop
       · left; ext x
         rw [TauCeti.Subcoalgebra.mem_bot]
         refine ⟨fun hx ↦ Subtype.ext ?_, fun hx ↦ hx ▸ zero_mem D⟩
         have hmem :=
-          TauCeti.Subcoalgebra.mem_map_of_mem (PaperLib.Subcoalgebra.subtypeCoalgHom S.1) hx
+          TauCeti.Subcoalgebra.mem_map_of_mem (PaperLib.Subcoalgebra.subtypeCoalgHom S.val) hx
         rw [hbot, TauCeti.Subcoalgebra.mem_bot,
           PaperLib.Subcoalgebra.subtypeCoalgHom_apply] at hmem
         exact hmem
       · right; ext x
         simp only [TauCeti.Subcoalgebra.mem_top, iff_true]
-        have hxmap : (x : C) ∈ D.map (PaperLib.Subcoalgebra.subtypeCoalgHom S.1) :=
-          htop.symm ▸ x.2
+        have hxmap : (x : C) ∈ D.map (PaperLib.Subcoalgebra.subtypeCoalgHom S.val) :=
+          htop.symm ▸ x.property
         obtain ⟨y, hyD, hyx⟩ := TauCeti.Subcoalgebra.mem_map.mp hxmap
         rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply] at hyx
         exact (Subtype.ext hyx) ▸ hyD
-    have hIeq : I.restrictScalars K = convAnnihilator (R := K) (D : Set S.1) := by
+    have hIeq : I.restrictScalars K = convAnnihilator (R := K) (D : Set S.val) := by
       rw [← convAnnihilator_convCoannihilator_eq (I.restrictScalars K)]
       congr 1; ext x
       simp only [SetLike.mem_coe, mem_subcoalgebraOfTwoSidedIdeal, mem_convCoannihilator,
@@ -284,13 +285,13 @@ instance SimpleSubcoalgebra.instIsSimpleRingConvDual (S : SimpleSubcoalgebra K C
 /-- The convolution dual `TauCeti.ConvolutionDual K S.1` of any simple subcoalgebra `S` is a
 finite-dimensional Artinian ring. -/
 instance SimpleSubcoalgebra.instIsArtinianRingConvDual (S : SimpleSubcoalgebra K C) :
-    IsArtinianRing (TauCeti.ConvolutionDual K S.1) :=
-  IsArtinianRing.of_finite K (TauCeti.ConvolutionDual K S.1)
+    IsArtinianRing (TauCeti.ConvolutionDual K S.val) :=
+  IsArtinianRing.of_finite K (TauCeti.ConvolutionDual K S.val)
 
 /-- The convolution dual `TauCeti.ConvolutionDual K S.1` of any simple subcoalgebra `S` is a
 semisimple ring. -/
 instance SimpleSubcoalgebra.instIsSemisimpleRingConvDual (S : SimpleSubcoalgebra K C) :
-    IsSemisimpleRing (TauCeti.ConvolutionDual K S.1) :=
+    IsSemisimpleRing (TauCeti.ConvolutionDual K S.val) :=
   (IsSimpleRing.isSemisimpleRing_iff_isArtinianRing).mpr inferInstance
 
 end SimpleSubcoalgebra
@@ -311,14 +312,14 @@ theorem coradical_def : coradical K C = sSup {S : TauCeti.Subcoalgebra K C | IsA
 
 /-- The coradical equals the indexed supremum over `SimpleSubcoalgebra K C`. -/
 theorem coradical_eq_iSup_simpleSubcoalgebra :
-    coradical K C = ⨆ S : SimpleSubcoalgebra K C, S.1 := by
+    coradical K C = ⨆ S : SimpleSubcoalgebra K C, S.val := by
   rw [coradical_def, sSup_eq_iSup']
   rfl
 
 variable {K C} in
 /-- Every simple subcoalgebra is contained in the coradical. -/
-theorem SimpleSubcoalgebra.le_coradical (S : SimpleSubcoalgebra K C) : S.1 ≤ coradical K C :=
-  le_sSup S.2
+theorem SimpleSubcoalgebra.le_coradical (S : SimpleSubcoalgebra K C) : S.val ≤ coradical K C :=
+  le_sSup S.property
 
 /-- The coradical vanishes if and only if `C` is a subsingleton. -/
 theorem coradical_eq_bot_iff_subsingleton : coradical K C = ⊥ ↔ Subsingleton C := by
@@ -329,7 +330,7 @@ theorem coradical_eq_bot_iff_subsingleton : coradical K C = ⊥ ↔ Subsingleton
     have htop_ne : (⊤ : TauCeti.Subcoalgebra K C) ≠ ⊥ := fun h ↦
       hc0 (TauCeti.Subcoalgebra.mem_bot.mp (h ▸ TauCeti.Subcoalgebra.mem_top c))
     obtain ⟨S, _⟩ := exists_simpleSubcoalgebra_le htop_ne
-    exact S.2.1 (le_bot_iff.mp (hbot ▸ S.le_coradical))
+    exact S.property.1 (le_bot_iff.mp (hbot ▸ S.le_coradical))
   · intro hsub
     ext c
     simp only [TauCeti.Subcoalgebra.mem_bot, Subsingleton.elim c 0, iff_true]
@@ -338,64 +339,64 @@ theorem coradical_eq_bot_iff_subsingleton : coradical K C = ⊥ ↔ Subsingleton
 /-- Canonical `K`-linear isomorphism `(⨁ S : SimpleSubcoalgebra K C, S.1) ≃ₗ[K] (coradical K C)`
 realizing the coradical as the internal direct sum of all simple subcoalgebras of `C`. -/
 noncomputable def directSumSimpleSubcoalgebraLinearEquivCoradical :
-    (⨁ S : SimpleSubcoalgebra K C, S.1) ≃ₗ[K] (coradical K C) := by
+    (⨁ S : SimpleSubcoalgebra K C, S.val) ≃ₗ[K] (coradical K C) := by
   classical
-  let e₁ : (⨁ S : SimpleSubcoalgebra K C, S.1) ≃ₗ[K]
-      (⨁ S : SimpleSubcoalgebra K C, S.1.toSubmodule) :=
-    DFinsupp.mapRange.linearEquiv fun S ↦ (PaperLib.Subcoalgebra.toSubmoduleLinearEquiv S.1).symm
-  let f : (⨁ S : SimpleSubcoalgebra K C, S.1.toSubmodule) →ₗ[K] C :=
-    DirectSum.coeLinearMap (fun S : SimpleSubcoalgebra K C ↦ S.1.toSubmodule)
+  let e₁ : (⨁ S : SimpleSubcoalgebra K C, S.val) ≃ₗ[K]
+      (⨁ S : SimpleSubcoalgebra K C, S.val.toSubmodule) :=
+    DFinsupp.mapRange.linearEquiv fun S ↦ (PaperLib.Subcoalgebra.toSubmoduleLinearEquiv S.val).symm
+  let f : (⨁ S : SimpleSubcoalgebra K C, S.val.toSubmodule) →ₗ[K] C :=
+    DirectSum.coeLinearMap (fun S : SimpleSubcoalgebra K C ↦ S.val.toSubmodule)
   have hrange : LinearMap.range f = (coradical K C).toSubmodule := by
     rw [DirectSum.range_coeLinearMap, coradical_eq_iSup_simpleSubcoalgebra,
       TauCeti.Subcoalgebra.iSup_toSubmodule]
   have hinj : Function.Injective f := iSupIndep_simpleSubcoalgebra.dfinsupp_lsum_injective
-  let e₂ : (⨁ S : SimpleSubcoalgebra K C, S.1.toSubmodule) ≃ₗ[K] (coradical K C).toSubmodule :=
+  let e₂ : (⨁ S : SimpleSubcoalgebra K C, S.val.toSubmodule) ≃ₗ[K] (coradical K C).toSubmodule :=
     (LinearEquiv.ofInjective f hinj).trans (LinearEquiv.ofEq _ _ hrange)
   exact (e₁.trans e₂).trans (PaperLib.Subcoalgebra.toSubmoduleLinearEquiv (coradical K C))
 
 @[simp, grind =] theorem coe_directSumSimpleSubcoalgebraLinearEquivCoradical_of
-    [DecidableEq (SimpleSubcoalgebra K C)] (S : SimpleSubcoalgebra K C) (x : S.1) :
+    [DecidableEq (SimpleSubcoalgebra K C)] (S : SimpleSubcoalgebra K C) (x : S.val) :
     (directSumSimpleSubcoalgebraLinearEquivCoradical K C
-      (DirectSum.of (fun T : SimpleSubcoalgebra K C ↦ T.1) S x) : C) = x.1 := by
+      (DirectSum.of (fun T : SimpleSubcoalgebra K C ↦ T.val) S x) : C) = x.val := by
   have hof : DFinsupp.mapRange.linearEquiv (fun T : SimpleSubcoalgebra K C ↦
-      (PaperLib.Subcoalgebra.toSubmoduleLinearEquiv T.1).symm)
-      (DirectSum.of (fun T : SimpleSubcoalgebra K C ↦ T.1) S x) =
-      DirectSum.of (fun T : SimpleSubcoalgebra K C ↦ T.1.toSubmodule) S
-        ((PaperLib.Subcoalgebra.toSubmoduleLinearEquiv S.1).symm x) := by
+      (PaperLib.Subcoalgebra.toSubmoduleLinearEquiv T.val).symm)
+      (DirectSum.of (fun T : SimpleSubcoalgebra K C ↦ T.val) S x) =
+      DirectSum.of (fun T : SimpleSubcoalgebra K C ↦ T.val.toSubmodule) S
+        ((PaperLib.Subcoalgebra.toSubmoduleLinearEquiv S.val).symm x) := by
     ext T
     by_cases h : T = S
     · subst h; simp [DirectSum.of_eq_same]
     · simp [DirectSum.of_eq_of_ne _ _ _ h]
-  have hcoe : ∀ z : ⨁ T : SimpleSubcoalgebra K C, T.1,
+  have hcoe : ∀ z : ⨁ T : SimpleSubcoalgebra K C, T.val,
       (directSumSimpleSubcoalgebraLinearEquivCoradical K C z : C) =
-        DirectSum.coeLinearMap (fun T : SimpleSubcoalgebra K C ↦ T.1.toSubmodule)
+        DirectSum.coeLinearMap (fun T : SimpleSubcoalgebra K C ↦ T.val.toSubmodule)
           (DFinsupp.mapRange.linearEquiv (fun T : SimpleSubcoalgebra K C ↦
-            (PaperLib.Subcoalgebra.toSubmoduleLinearEquiv T.1).symm) z) := fun z ↦ by
+            (PaperLib.Subcoalgebra.toSubmoduleLinearEquiv T.val).symm) z) := fun z ↦ by
     unfold directSumSimpleSubcoalgebraLinearEquivCoradical
     simp only [LinearEquiv.trans_apply, PaperLib.Subcoalgebra.toSubmoduleLinearEquiv_def,
       LinearEquiv.coe_ofEq_apply]
     change (@DirectSum.coeLinearMap K _ (SimpleSubcoalgebra K C)
         (fun a b ↦ @Subtype.instDecidableEq _ _ (Classical.decEq _) a b) C _ _
-        (fun T : SimpleSubcoalgebra K C ↦ T.1.toSubmodule)) _ = _
+        (fun T : SimpleSubcoalgebra K C ↦ T.val.toSubmodule)) _ = _
     congr 2
     exact Subsingleton.elim _ _
   rw [hcoe, hof, DirectSum.coeLinearMap_of]
-  exact (PaperLib.Subcoalgebra.toSubmoduleLinearEquiv_def S.1
-      ((PaperLib.Subcoalgebra.toSubmoduleLinearEquiv S.1).symm x)).symm.trans
-    (congrArg Subtype.val ((PaperLib.Subcoalgebra.toSubmoduleLinearEquiv S.1).apply_symm_apply x))
+  exact (PaperLib.Subcoalgebra.toSubmoduleLinearEquiv_def S.val
+      ((PaperLib.Subcoalgebra.toSubmoduleLinearEquiv S.val).symm x)).symm.trans
+    (congrArg Subtype.val ((PaperLib.Subcoalgebra.toSubmoduleLinearEquiv S.val).apply_symm_apply x))
 
 variable {K C} in
 /-- Canonical coalgebra inclusion of a simple subcoalgebra `S` into `coradical K C`. -/
 noncomputable def SimpleSubcoalgebra.toCoradicalCoalgHom (S : SimpleSubcoalgebra K C) :
-    S.1 →ₗc[K] coradical K C :=
-  PaperLib.CoalgHom.codRestrict (PaperLib.Subcoalgebra.subtypeCoalgHom S.1) (coradical K C)
+    S.val →ₗc[K] coradical K C :=
+  PaperLib.CoalgHom.codRestrict (PaperLib.Subcoalgebra.subtypeCoalgHom S.val) (coradical K C)
     fun x ↦ by
       rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply]
-      exact S.le_coradical x.2
+      exact S.le_coradical x.property
 
 variable {K C} in
 @[simp, grind =] theorem SimpleSubcoalgebra.coe_toCoradicalCoalgHom_apply
-    (S : SimpleSubcoalgebra K C) (x : S.1) :
+    (S : SimpleSubcoalgebra K C) (x : S.val) :
     (S.toCoradicalCoalgHom x : C) = (x : C) := by
   rw [toCoradicalCoalgHom, PaperLib.CoalgHom.coe_codRestrict_apply,
     PaperLib.Subcoalgebra.subtypeCoalgHom_apply]
@@ -405,10 +406,10 @@ variable {K C} in
 restricting a linear functional on `Corad(C)` to each simple subcoalgebra `S`. -/
 noncomputable def coradicalDualAlgEquivPi :
     TauCeti.ConvolutionDual K (coradical K C) ≃ₐ[K]
-      (∀ S : SimpleSubcoalgebra K C, TauCeti.ConvolutionDual K S.1) := by
+      (∀ S : SimpleSubcoalgebra K C, TauCeti.ConvolutionDual K S.val) := by
   classical
   let φ : TauCeti.ConvolutionDual K (coradical K C) →ₐ[K]
-      (∀ S : SimpleSubcoalgebra K C, TauCeti.ConvolutionDual K S.1) :=
+      (∀ S : SimpleSubcoalgebra K C, TauCeti.ConvolutionDual K S.val) :=
     AlgHom.pi fun S ↦ S.toCoradicalCoalgHom.convPrecomp
   have hbij : Function.Bijective φ := by
     constructor
@@ -442,11 +443,11 @@ noncomputable def coradicalDualAlgEquivPi :
         Subtype.ext <| (S.coe_toCoradicalCoalgHom_apply x).trans
           (coe_directSumSimpleSubcoalgebraLinearEquivCoradical_of K C S x).symm
       rw [heq, LinearEquiv.symm_apply_apply]
-      exact DirectSum.toModule_lof K S (M := fun T : SimpleSubcoalgebra K C ↦ T.1) x
+      exact DirectSum.toModule_lof K S (M := fun T : SimpleSubcoalgebra K C ↦ T.val) x
   exact AlgEquiv.ofBijective φ hbij
 
 @[simp, grind =] theorem coradicalDualAlgEquivPi_apply
-    (f : TauCeti.ConvolutionDual K (coradical K C)) (S : SimpleSubcoalgebra K C) (x : S.1) :
+    (f : TauCeti.ConvolutionDual K (coradical K C)) (S : SimpleSubcoalgebra K C) (x : S.val) :
     (coradicalDualAlgEquivPi K C f S).ofConv x = f.ofConv (S.toCoradicalCoalgHom x) := (rfl)
 
 /-- For any predicate `P : SimpleSubcoalgebra K C → Prop`, there exists a functional
@@ -454,14 +455,14 @@ noncomputable def coradicalDualAlgEquivPi :
 as `0` on all other simple subcoalgebras. -/
 theorem exists_convDual_restrict_ite (P : SimpleSubcoalgebra K C → Prop) [DecidablePred P] :
     ∃ e : TauCeti.ConvolutionDual K C,
-      ∀ (S : SimpleSubcoalgebra K C) (x : S.1),
-        e.ofConv x.1 = if P S then Coalgebra.counit (R := K) x.1 else 0 := by
-  let g : ∀ S : SimpleSubcoalgebra K C, TauCeti.ConvolutionDual K S.1 :=
+      ∀ (S : SimpleSubcoalgebra K C) (x : S.val),
+        e.ofConv x.val = if P S then Coalgebra.counit (R := K) x.val else 0 := by
+  let g : ∀ S : SimpleSubcoalgebra K C, TauCeti.ConvolutionDual K S.val :=
     fun S ↦ if P S then 1 else 0
   let f₀ : TauCeti.ConvolutionDual K (coradical K C) := (coradicalDualAlgEquivPi K C).symm g
   obtain ⟨e, he⟩ := (coradical K C).dualRestrictAlgHom_surjective f₀
   refine ⟨e, fun S x ↦ ?_⟩
-  have h1 : e.ofConv x.1 = f₀.ofConv (S.toCoradicalCoalgHom x) := by
+  have h1 : e.ofConv x.val = f₀.ofConv (S.toCoradicalCoalgHom x) := by
     rw [← S.coe_toCoradicalCoalgHom_apply x,
       ← TauCeti.Subcoalgebra.dualRestrictAlgHom_apply (coradical K C) e (S.toCoradicalCoalgHom x),
       he]
@@ -481,10 +482,10 @@ private noncomputable def subcoalgebraComapSubtype (D E : TauCeti.Subcoalgebra K
       exact hd)
     let ι' : E.carrier →ₗ[K]
         E.toSubmodule.comap (PaperLib.Subcoalgebra.subtypeCoalgHom D).toLinearMap :=
-      { toFun := fun x ↦ ⟨⟨x.1, hED x.2⟩, by
+      { toFun := fun x ↦ ⟨⟨x.val, hED x.property⟩, by
           rw [Submodule.mem_comap, CoalgHom.toLinearMap_eq_ofClass, CoalgHom.coe_linearMapOfClass,
             PaperLib.Subcoalgebra.subtypeCoalgHom_apply]
-          exact x.2⟩
+          exact x.property⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     refine ⟨_root_.TensorProduct.map ι' ι' t, ?_⟩
@@ -510,21 +511,21 @@ theorem coradical_inf_eq (D : TauCeti.Subcoalgebra K C) :
     (coradical K D).map (PaperLib.Subcoalgebra.subtypeCoalgHom D) = D ⊓ coradical K C := by
   classical
   have hatom_map : ∀ T : SimpleSubcoalgebra K D,
-      IsAtom (T.1.map (PaperLib.Subcoalgebra.subtypeCoalgHom D)) := fun T ↦ by
-    refine ⟨fun hbot ↦ T.2.1 ?_, fun E hET ↦ ?_⟩
+      IsAtom (T.val.map (PaperLib.Subcoalgebra.subtypeCoalgHom D)) := fun T ↦ by
+    refine ⟨fun hbot ↦ T.property.1 ?_, fun E hET ↦ ?_⟩
     · ext x; rw [TauCeti.Subcoalgebra.mem_bot]
-      refine ⟨fun hx ↦ Subtype.ext ?_, fun hx ↦ hx ▸ zero_mem T.1⟩
+      refine ⟨fun hx ↦ Subtype.ext ?_, fun hx ↦ hx ▸ zero_mem T.val⟩
       have hmem :=
         TauCeti.Subcoalgebra.mem_map_of_mem (PaperLib.Subcoalgebra.subtypeCoalgHom D) hx
       rw [hbot, TauCeti.Subcoalgebra.mem_bot, PaperLib.Subcoalgebra.subtypeCoalgHom_apply] at hmem
       exact hmem
     · have hED : E ≤ D := hET.le.trans (TauCeti.Subcoalgebra.map_le_iff.mpr fun x _ ↦ by
-        rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply]; exact x.2)
+        rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply]; exact x.property)
       let E' := subcoalgebraComapSubtype K C D E hED
       have hE'mem : ∀ x : D, x ∈ E' ↔ (x : C) ∈ E := fun x ↦ by
         change PaperLib.Subcoalgebra.subtypeCoalgHom D x ∈ E.toSubmodule ↔ _
         rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply, TauCeti.Subcoalgebra.mem_toSubmodule]
-      have hE'T : E' < T.1 := by
+      have hE'T : E' < T.val := by
         refine lt_of_le_of_ne (fun x hx ↦ ?_) (fun hEq ↦ hET.ne ?_)
         · obtain ⟨y, hyT, hyx⟩ := TauCeti.Subcoalgebra.mem_map.mp (hET.le ((hE'mem x).mp hx))
           rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply] at hyx
@@ -534,7 +535,7 @@ theorem coradical_inf_eq (D : TauCeti.Subcoalgebra K C) :
           · intro hc; obtain ⟨y, hyT, rfl⟩ := TauCeti.Subcoalgebra.mem_map.mp hc
             rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply]
             exact (hE'mem y).mp (hEq.symm ▸ hyT)
-      have hE'bot : E' = ⊥ := T.2.2 E' hE'T
+      have hE'bot : E' = ⊥ := T.property.2 E' hE'T
       ext c; rw [TauCeti.Subcoalgebra.mem_bot]
       refine ⟨fun hc ↦ ?_, fun hc ↦ hc ▸ zero_mem E⟩
       have hmem : (⟨c, hED hc⟩ : D) ∈ E' := (hE'mem ⟨c, hED hc⟩).mpr hc
@@ -543,10 +544,10 @@ theorem coradical_inf_eq (D : TauCeti.Subcoalgebra K C) :
   refine le_antisymm ?_ ?_
   · rw [coradical_eq_iSup_simpleSubcoalgebra, TauCeti.Subcoalgebra.map_iSup]
     refine iSup_le fun T ↦ le_inf (TauCeti.Subcoalgebra.map_le_iff.mpr fun x _ ↦ by
-      rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply]; exact x.2) (le_sSup (hatom_map T))
+      rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply]; exact x.property) (le_sSup (hatom_map T))
   · intro c ⟨hcD, hcCorad⟩
     have hcD' : c ∈ D := hcD
-    have hcCorad' : c ∈ ⨆ S : SimpleSubcoalgebra K C, S.1 := by
+    have hcCorad' : c ∈ ⨆ S : SimpleSubcoalgebra K C, S.val := by
       rw [← coradical_eq_iSup_simpleSubcoalgebra]; exact hcCorad
     rw [TauCeti.Subcoalgebra.mem_iSup] at hcCorad'
     obtain ⟨f, hfS, hfsum⟩ := hcCorad'
@@ -554,23 +555,23 @@ theorem coradical_inf_eq (D : TauCeti.Subcoalgebra K C) :
     refine sum_mem fun S hS ↦ ?_
     have hfx0 : f S ≠ 0 := Finsupp.mem_support_iff.mp hS
     obtain ⟨e, he⟩ := exists_convDual_restrict_ite K C (· = S)
-    have hact : ∀ T : SimpleSubcoalgebra K C, ∀ x ∈ T.1,
+    have hact : ∀ T : SimpleSubcoalgebra K C, ∀ x ∈ T.val,
         rightComodEndOfDual e x = if T = S then x else 0 := fun T x hx ↦ by
       by_cases hTS : T = S
-      · obtain ⟨t, ht⟩ := T.1.comul_mem hx
-        have hcomp : e.ofConv ∘ₗ T.1.carrier.subtype =
-            Coalgebra.counit (R := K) (A := C) ∘ₗ T.1.carrier.subtype :=
-          LinearMap.ext fun y ↦ by simpa [hTS] using he T ⟨y.1, y.2⟩
+      · obtain ⟨t, ht⟩ := T.val.comul_mem hx
+        have hcomp : e.ofConv ∘ₗ T.val.carrier.subtype =
+            Coalgebra.counit (R := K) (A := C) ∘ₗ T.val.carrier.subtype :=
+          LinearMap.ext fun y ↦ by simpa [hTS] using he T ⟨y.val, y.property⟩
         rw [ite_eq_left_of_eq_true _ _ (eq_true hTS), rightComodEndOfDual_apply, ← ht]
         have h1 : e.ofConv.rTensor C
-              (_root_.TensorProduct.map T.1.carrier.subtype T.1.carrier.subtype t) =
+              (_root_.TensorProduct.map T.val.carrier.subtype T.val.carrier.subtype t) =
             (Coalgebra.counit (R := K) (A := C)).rTensor C
-              (_root_.TensorProduct.map T.1.carrier.subtype T.1.carrier.subtype t) := by
+              (_root_.TensorProduct.map T.val.carrier.subtype T.val.carrier.subtype t) := by
           rw [LinearMap.rTensor_def, LinearMap.rTensor_def, _root_.TensorProduct.map_map,
             _root_.TensorProduct.map_map, hcomp]
         rw [h1, ht, Coalgebra.rTensor_counit_comul, _root_.TensorProduct.lid_tmul, one_smul]
       · rw [ite_eq_right_of_eq_false _ _ (eq_false hTS)]
-        exact rightComodEndOfDual_eq_zero_of_vanish_subcoalgebra e T.1
+        exact rightComodEndOfDual_eq_zero_of_vanish_subcoalgebra e T.val
           (fun y hy ↦ by simpa [hTS] using he T ⟨y, hy⟩) hx
     have hfS_mem_D : f S ∈ D := by
       have hc' : rightComodEndOfDual e c ∈ D := rightComodEndOfDual_mem_subcoalgebra e D hcD'
@@ -581,23 +582,23 @@ theorem coradical_inf_eq (D : TauCeti.Subcoalgebra K C) :
         · intro T _ hTS; simpa [hTS] using hact T (f T) (hfS T)
         · intro hnot; exact absurd hS hnot
       rwa [hsum] at hc'
-    have hSleD : S.1 ≤ D := by
-      have hinf_ne : S.1 ⊓ D ≠ ⊥ := fun h ↦ by
-        have hmem : f S ∈ S.1 ⊓ D := ⟨hfS S, hfS_mem_D⟩
+    have hSleD : S.val ≤ D := by
+      have hinf_ne : S.val ⊓ D ≠ ⊥ := fun h ↦ by
+        have hmem : f S ∈ S.val ⊓ D := ⟨hfS S, hfS_mem_D⟩
         exact hfx0 (TauCeti.Subcoalgebra.mem_bot.mp (h ▸ hmem))
-      exact ((S.2.le_iff_eq hinf_ne).mp inf_le_left) ▸ inf_le_right
-    let S' := subcoalgebraComapSubtype K C D S.1 hSleD
-    have hS'mem : ∀ x : D, x ∈ S' ↔ (x : C) ∈ S.1 := fun x ↦ by
-      change PaperLib.Subcoalgebra.subtypeCoalgHom D x ∈ S.1.toSubmodule ↔ _
+      exact ((S.property.le_iff_eq hinf_ne).mp inf_le_left) ▸ inf_le_right
+    let S' := subcoalgebraComapSubtype K C D S.val hSleD
+    have hS'mem : ∀ x : D, x ∈ S' ↔ (x : C) ∈ S.val := fun x ↦ by
+      change PaperLib.Subcoalgebra.subtypeCoalgHom D x ∈ S.val.toSubmodule ↔ _
       rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply, TauCeti.Subcoalgebra.mem_toSubmodule]
-    have hS'atom : IsAtom S' := ⟨fun hbot ↦ S.2.1 <| by
+    have hS'atom : IsAtom S' := ⟨fun hbot ↦ S.property.1 <| by
         ext x; rw [TauCeti.Subcoalgebra.mem_bot]
-        refine ⟨fun hx ↦ ?_, fun hx ↦ hx ▸ zero_mem S.1⟩
+        refine ⟨fun hx ↦ ?_, fun hx ↦ hx ▸ zero_mem S.val⟩
         have hmem : (⟨x, hSleD hx⟩ : D) ∈ S' := (hS'mem ⟨x, hSleD hx⟩).mpr hx
         rw [hbot, TauCeti.Subcoalgebra.mem_bot] at hmem
         exact congrArg Subtype.val hmem,
       fun T hTS' ↦ by
-        have hTmap : T.map (PaperLib.Subcoalgebra.subtypeCoalgHom D) < S.1 := by
+        have hTmap : T.map (PaperLib.Subcoalgebra.subtypeCoalgHom D) < S.val := by
           refine lt_of_le_of_ne (TauCeti.Subcoalgebra.map_le_iff.mpr fun x hx ↦ by
             rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply]; exact (hS'mem x).mp (hTS'.le hx))
             fun hEq ↦ hTS'.ne <| by
@@ -608,7 +609,7 @@ theorem coradical_inf_eq (D : TauCeti.Subcoalgebra K C) :
                   TauCeti.Subcoalgebra.mem_map.mp (hEq.symm ▸ (hS'mem x).mp hx)
                 rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply] at hyx
                 exact (Subtype.ext hyx) ▸ hyT
-        have hTbot : T.map (PaperLib.Subcoalgebra.subtypeCoalgHom D) = ⊥ := S.2.2 _ hTmap
+        have hTbot : T.map (PaperLib.Subcoalgebra.subtypeCoalgHom D) = ⊥ := S.property.2 _ hTmap
         ext x; rw [TauCeti.Subcoalgebra.mem_bot]
         refine ⟨fun hx ↦ Subtype.ext ?_, fun hx ↦ hx ▸ zero_mem T⟩
         have hmem :=
@@ -630,12 +631,12 @@ private lemma jacobson_le_convAnnihilator_coradical :
   obtain ⟨g, hgS, rfl⟩ := hc
   rw [Finsupp.sum, map_sum]
   refine Finset.sum_eq_zero fun S _ ↦ ?_
-  have _ : RingHomSurjective S.1.dualRestrictAlgHom.toRingHom :=
-    ⟨S.1.dualRestrictAlgHom_surjective⟩
-  have hmem := Ring.le_comap_jacobson S.1.dualRestrictAlgHom.toRingHom hf
+  have _ : RingHomSurjective S.val.dualRestrictAlgHom.toRingHom :=
+    ⟨S.val.dualRestrictAlgHom_surjective⟩
+  have hmem := Ring.le_comap_jacobson S.val.dualRestrictAlgHom.toRingHom hf
   rw [IsSemisimpleRing.jacobson_eq_bot, Ideal.mem_comap, Submodule.mem_bot] at hmem
-  have h0 : (S.1.dualRestrictAlgHom f).ofConv ⟨g S, hgS S⟩ = 0 := by
-    rw [show S.1.dualRestrictAlgHom f = 0 from hmem]; rfl
+  have h0 : (S.val.dualRestrictAlgHom f).ofConv ⟨g S, hgS S⟩ = 0 := by
+    rw [show S.val.dualRestrictAlgHom f = 0 from hmem]; rfl
   rwa [TauCeti.Subcoalgebra.dualRestrictAlgHom_apply] at h0
 
 private lemma convAnnihilator_coradical_le_jacobson_of_finiteDimensional [FiniteDimensional K C] :
@@ -775,7 +776,7 @@ theorem jacobson_convDual_eq_convAnnihilator_coradical :
         simpa [PaperLib.Subcoalgebra.subtypeCoalgHom_apply] using
           TauCeti.Subcoalgebra.mem_map_of_mem (PaperLib.Subcoalgebra.subtypeCoalgHom D) hd
       rw [coradical_inf_eq] at hdC
-      exact TauCeti.Subcoalgebra.mem_convAnnihilatorIdeal.mp hh d.1 hdC.2
+      exact TauCeti.Subcoalgebra.mem_convAnnihilatorIdeal.mp hh d.val hdC.2
     have hJ : D.dualRestrictAlgHom h ∈ Ring.jacobson (TauCeti.ConvolutionDual K D) :=
       convAnnihilator_coradical_le_jacobson_of_finiteDimensional K D hhD
     simpa [u, map_add, map_one] using
@@ -787,7 +788,7 @@ theorem jacobson_convDual_eq_convAnnihilator_coradical :
     intro D₁ D₂ h₁ h₂ hle c hc
     let ι : D₁ →ₗc[K] D₂ :=
       PaperLib.CoalgHom.codRestrict (PaperLib.Subcoalgebra.subtypeCoalgHom D₁) D₂ fun x ↦ by
-        rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply]; exact hle x.2
+        rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply]; exact hle x.property
     let r : TauCeti.ConvolutionDual K D₂ →ₐ[K] TauCeti.ConvolutionDual K D₁ := ι.convPrecomp
     have hr_u : r (D₂.dualRestrictAlgHom u) = D₁.dualRestrictAlgHom u :=
       WithConv.ext <| LinearMap.ext fun x ↦ by
@@ -864,7 +865,7 @@ theorem jacobson_convDual_eq_convAnnihilator_coradical :
       D.dualRestrictAlgHom v = (↑((hunit_fin D hD).unit⁻¹) : TauCeti.ConvolutionDual K D) :=
     fun D hD ↦ WithConv.ext <| LinearMap.ext fun x ↦ by
       rw [TauCeti.Subcoalgebra.dualRestrictAlgHom_apply]
-      exact hv_eq D hD x.1 x.2
+      exact hv_eq D hD x.val x.property
   have hvu : v * u = 1 := WithConv.ext <| LinearMap.ext fun c ↦ by
     obtain ⟨D, hD, hc⟩ := TauCeti.Subcoalgebra.exists_finiteDimensional_subcoalgebra_mem (k := K) c
     have hmul : D.dualRestrictAlgHom (v * u) = 1 := by
@@ -900,15 +901,15 @@ theorem convCoannihilator_jacobson_convDual :
 `TauCeti.ConvolutionDual K C` as the direct product of the simple Artinian duals `S*`. -/
 noncomputable def quotientJacobsonDualAlgEquivPi :
     (TauCeti.ConvolutionDual K C ⧸ Ring.jacobson (TauCeti.ConvolutionDual K C)) ≃ₐ[K]
-      (∀ S : SimpleSubcoalgebra K C, TauCeti.ConvolutionDual K S.1) :=
+      (∀ S : SimpleSubcoalgebra K C, TauCeti.ConvolutionDual K S.val) :=
   (Ideal.quotientEquivAlgOfEq K (jacobson_convDual_eq_convAnnihilator_coradical K C)).trans
     ((coradical K C).quotientConvAnnihilatorAlgEquiv.trans (coradicalDualAlgEquivPi K C))
 
 @[simp, grind =] theorem quotientJacobsonDualAlgEquivPi_apply
-    (f : TauCeti.ConvolutionDual K C) (S : SimpleSubcoalgebra K C) (x : S.1) :
+    (f : TauCeti.ConvolutionDual K C) (S : SimpleSubcoalgebra K C) (x : S.val) :
     (quotientJacobsonDualAlgEquivPi K C
       (Ideal.Quotient.mk (Ring.jacobson (TauCeti.ConvolutionDual K C)) f) S).ofConv x =
-      f.ofConv x.1 := by
+      f.ofConv x.val := by
   simp only [quotientJacobsonDualAlgEquivPi, AlgEquiv.trans_apply,
     Ideal.quotientEquivAlgOfEq_mk, coradicalDualAlgEquivPi_apply,
     TauCeti.Subcoalgebra.quotientConvAnnihilatorAlgEquiv_mk,

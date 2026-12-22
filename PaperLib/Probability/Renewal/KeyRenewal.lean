@@ -60,6 +60,11 @@ tail convolution identities for i.i.d. increment-mark pairs $(T_n, W_n)$:
 - `MeasureTheory.Measure.tendsto_renewalConv_nnrealExpMeasure_one_exp_neg`
 - `MeasureTheory.Measure.tendsto_renewalConv_dirac_one_exp_neg`
 - `MeasureTheory.Measure.not_tendsto_renewalConv_dirac_one_exp_neg`
+
+## References
+
+* Svante Janson, *On a central limit theorem in renewal theory*, arXiv:2305.13229 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1131,14 +1136,14 @@ theorem tendsto_renewalConv_dirac_one_exp_neg :
   have hg_meas : Measurable (fun s : ℝ≥0 ↦ Real.exp (-(s : ℝ))) :=
     (Real.continuous_exp.comp (continuous_neg.comp NNReal.continuous_coe)).measurable
   have hgeom_eq (k : ℕ) : |Real.exp (-(((k : ℝ≥0) * 1 : ℝ≥0) : ℝ))| = (Real.exp (-1)) ^ k := by
-    rw [abs_of_nonneg (Real.exp_pos _).le, mul_one, NNReal.coe_natCast, ← Real.exp_nat_mul]
+    rw [abs_of_nonneg (Real.exp_pos _).le, mul_one, NNReal.coe_natCast, ← Real.exp_natCast_mul]
     congr 1; ring
   have hsum_abs : Summable (fun k : ℕ ↦ |Real.exp (-(((k : ℝ≥0) * 1 : ℝ≥0) : ℝ))|) := by
     simp_rw [hgeom_eq]
     exact summable_geometric_of_lt_one (Real.exp_pos _).le (Real.exp_lt_one_iff.mpr (by norm_num))
   have htsum_val : (∑' k : ℕ, Real.exp (-((k : ℝ)))) = (1 - Real.exp (-1))⁻¹ := by
     have h2 : (fun k : ℕ ↦ Real.exp (-((k : ℝ)))) = fun k : ℕ ↦ (Real.exp (-1)) ^ k := by
-      ext k; rw [← Real.exp_nat_mul]; congr 1; ring
+      ext k; rw [← Real.exp_natCast_mul]; congr 1; ring
     rw [h2, tsum_geometric_of_lt_one (Real.exp_pos _).le (Real.exp_lt_one_iff.mpr (by norm_num))]
   have hmean : (∫⁻ u, (u : ℝ≥0∞) ∂Measure.dirac (1 : ℝ≥0)) = 1 := by
     rw [lintegral_dirac' _ measurable_coe_nnreal_ennreal]; simp

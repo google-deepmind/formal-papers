@@ -712,7 +712,7 @@ portrayal $\pi'$ of $G$ on $S'$ that is simpler than $\pi$. -/
         · refine csSup_le hset_ne ?_
           rintro p ⟨d, hd, hdΦ, rfl⟩
           exact hcellWarp_le d hd (hdΦ.mono (inter_subset_inter_right d hΦ_bd))
-        · rw [not_nonempty_iff_eq_empty.mp hset_ne, csSup_empty]
+        · rw [not_nonempty_iff_eq_empty.mp hset_ne, sSup_empty]
           exact Nat.zero_le _
       unfold Portrayal.warp
       rw [ite_eq_left hne']

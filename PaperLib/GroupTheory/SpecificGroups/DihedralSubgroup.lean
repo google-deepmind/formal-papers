@@ -73,6 +73,11 @@ prove the cyclic--dihedral subgroup dichotomy across all $n \in \mathbb{N}$ (inc
   `DihedralGroup.isCyclic_or_nonempty_mulEquiv_dihedralGroup`: explicit group isomorphism on
   `dihedralSubgroup n d j` and cyclic--dihedral subgroup dichotomy for finite and infinite dihedral
   groups.
+
+## References
+
+* Sunday Adesina Adebisi, Mike. Ogiugo, Michael Enioluwafe, *The fuzzy subgroups results
+  involving multiple sums*, arXiv:2212.09484 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -321,15 +326,15 @@ theorem subgroup_closure_r_sr {n : ℕ} (hn : 0 < n) {H : Subgroup (DihedralGrou
 `dihedralSubgroup n d.1 (j₀.val : ZMod n)`. -/
 noncomputable def nonRotationSubgroupEquiv {n : ℕ} (hn : 0 < n) :
     { H : Subgroup (DihedralGroup n) // ¬ H ≤ TauCeti.dihedralRotations n } ≃
-      (d : n.divisors) × ZMod (n / d.1) where
+      (d : n.divisors) × ZMod (n / d.val) where
   toFun H :=
-    let hspec := subgroup_closure_r_sr hn H.2
-    let d : n.divisors := ⟨Nat.card ↥(H.1 ⊓ TauCeti.dihedralRotations n),
+    let hspec := subgroup_closure_r_sr hn H.property
+    let d : n.divisors := ⟨Nat.card ↥(H.val ⊓ TauCeti.dihedralRotations n),
       Nat.mem_divisors.mpr ⟨hspec.1, hn.ne'⟩⟩
-    ⟨d, ZMod.castHom (Nat.div_dvd_of_dvd hspec.1) (ZMod (n / d.1)) hspec.2.choose⟩
+    ⟨d, ZMod.castHom (Nat.div_dvd_of_dvd hspec.1) (ZMod (n / d.val)) hspec.2.choose⟩
   invFun p :=
-    ⟨dihedralSubgroup n p.1.1 (p.2.val : ZMod n),
-      dihedralSubgroup_not_le_rotations n p.1.1 (p.2.val : ZMod n)⟩
+    ⟨dihedralSubgroup n p.1.val (p.2.val : ZMod n),
+      dihedralSubgroup_not_le_rotations n p.1.val (p.2.val : ZMod n)⟩
   left_inv := by
     rintro ⟨H, hH⟩
     apply Subtype.ext
@@ -380,9 +385,9 @@ noncomputable def nonRotationSubgroupEquiv {n : ℕ} (hn : 0 < n) :
 `dihedralSubgroup n d.1 (j₀.val : ZMod n)`. -/
 @[simp]
 theorem nonRotationSubgroupEquiv_symm_apply {n : ℕ} (hn : 0 < n)
-    (p : (d : n.divisors) × ZMod (n / d.1)) :
+    (p : (d : n.divisors) × ZMod (n / d.val)) :
     ((nonRotationSubgroupEquiv hn).symm p : Subgroup (DihedralGroup n)) =
-      dihedralSubgroup n p.1.1 (p.2.val : ZMod n) :=
+      dihedralSubgroup n p.1.val (p.2.val : ZMod n) :=
   rfl
 
 /-- Evaluating `DihedralGroup.nonRotationSubgroupEquiv` on `dihedralSubgroup n d j` recovers
@@ -411,10 +416,10 @@ theorem nonRotationSubgroupEquiv_dihedralSubgroup {n d : ℕ} (hn : 0 < n) (hd :
 theorem natCard_nonRotationSubgroups {n : ℕ} (hn : 0 < n) :
     Nat.card { H : Subgroup (DihedralGroup n) // ¬ H ≤ TauCeti.dihedralRotations n } =
       ArithmeticFunction.sigma 1 n := by
-  have hfin : ∀ d : n.divisors, Finite (ZMod (n / d.1)) := fun d ↦ by
-    have hd : d.1 ∣ n := (Nat.mem_divisors.mp d.2).1
-    have hpos : 0 < n / d.1 := Nat.div_pos (Nat.le_of_dvd hn hd) (Nat.pos_of_dvd_of_pos hd hn)
-    have : NeZero (n / d.1) := ⟨hpos.ne'⟩
+  have hfin : ∀ d : n.divisors, Finite (ZMod (n / d.val)) := fun d ↦ by
+    have hd : d.val ∣ n := (Nat.mem_divisors.mp d.property).1
+    have hpos : 0 < n / d.val := Nat.div_pos (Nat.le_of_dvd hn hd) (Nat.pos_of_dvd_of_pos hd hn)
+    have : NeZero (n / d.val) := ⟨hpos.ne'⟩
     infer_instance
   rw [Nat.card_congr (nonRotationSubgroupEquiv hn), Nat.card_sigma]
   simp only [Nat.card_zmod]
@@ -526,7 +531,7 @@ def dihedralSubgroupMulEquiv {n d : ℕ} (hn : 0 < n) (hd : d ∣ n) (j : ZMod n
         | sr k => ⟨sr (j + ((n / d : ℕ) : ZMod n) * (ZMod.cast k : ZMod n)),
             mem_dihedralSubgroup_sr_add_mul_cast hn hd j k⟩
       invFun := fun g ↦
-        match g.1 with
+        match g.val with
         | r i => r ((i.val / (n / d) : ℕ) : ZMod d)
         | sr i => sr (((i - j).val / (n / d) : ℕ) : ZMod d)
       left_inv := by
@@ -660,7 +665,7 @@ theorem isCyclic_or_nonempty_mulEquiv_dihedralGroup_zero (H : Subgroup (Dihedral
       calc K = (⊤ : Subgroup K).map K.subtype := by ext x; simp
         _ = (Subgroup.zpowers g₀).map K.subtype := by rw [← hg₀]
         _ = Subgroup.zpowers (g₀ : DihedralGroup 0) := MonoidHom.map_zpowers K.subtype g₀
-    obtain ⟨z, hz⟩ := TauCeti.mem_dihedralRotations_iff.mp g₀.2.2
+    obtain ⟨z, hz⟩ := TauCeti.mem_dihedralRotations_iff.mp g₀.property.2
     rw [hz] at hK_zpow
     let zInt : ℤ := z
     let m : ℕ := zInt.natAbs

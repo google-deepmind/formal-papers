@@ -42,6 +42,11 @@ $T((\mathbb{R}^d))$ are developed in
   `ExtendedTensorAlgebra.truncateLE_comp_truncateAlgHom`,
   `ExtendedTensorAlgebra.ext_iff_forall_truncateAlgHom`,
   `ExtendedTensorAlgebra.eq_one_iff_forall_truncateAlgHom_ge_one`.
+
+## References
+
+* Walter Schachermayer, Josef Teichmann, Valentin Tissot-Daguette, *An Elementary Proof of the
+  Hambly-Lyons Uniqueness Theorem*, arXiv:2609.12283 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

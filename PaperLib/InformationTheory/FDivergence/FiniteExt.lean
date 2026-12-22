@@ -30,6 +30,11 @@ distributions on finite alphabets whenever $\mathsf{D}_m(f) > 0$.
   finiteness for continuous convex generators on $[0, \infty)$.
 * `InformationTheory.fDiv_lt_fDivMax_of_pos`: strict inequality
   $D_f(\mu \Vert \nu) < \mathsf{D}_m(f)$ on finite alphabets whenever $\mathsf{D}_m(f) > 0$.
+
+## References
+
+* Hamidreza Abin, Amin Gohari, *On the Subadditivity of Mutual f-Information*, arXiv:2610.21231
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

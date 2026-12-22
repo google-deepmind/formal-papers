@@ -55,6 +55,11 @@ non-vacuity witnesses on `2`-dimensional Minkowski space:
   `TauCeti.Manifold.minkowski_snd_isAdmissibleTimeFunction`,
   `TauCeti.Manifold.minkowski_snd_abs_sub_le_nullDist`,
   `TauCeti.Manifold.minkowski_zero_not_isTimeFunction`
+
+## References
+
+* Annegret Burtscher, Leonardo García-Heveling, *Global Hyperbolicity through the Eyes of the
+  Null Distance*, arXiv:2209.15610 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -190,10 +195,13 @@ theorem pathELength_ne_top_of_lipschitzOnWith [T2Space X] [PreconnectedSpace X]
     let ℓE : E →L[ℝ] ℝ := ℓ
     let φ : ℝ → ℝ := fun s ↦ ℓE (extChartAt I (α t) (α s) - extChartAt I (α t) (α t))
     have hφ_deriv : HasDerivAt φ (‖v‖ ^ 2) t := by
-      have h1 := hasDerivAt_comp_curve (mdifferentiableAt_extChartAt (mem_chart_source H (α t)))
-        (hasMFDerivAt_curveVelocity hα_md)
-      rw [mvfderiv_apply_eq_mfderiv_apply, mfderiv_extChartAt_self] at h1
-      change HasDerivAt (extChartAt I (α t) ∘ α) (curveVelocity I α t) t at h1
+      have h1 : HasDerivAt (extChartAt I (α t) ∘ α) (curveVelocity I α t) t := by
+        refine (hasDerivAt_comp_curve (mdifferentiableAt_extChartAt (mem_chart_source H (α t)))
+          (hasMFDerivAt_curveVelocity hα_md)).congr_deriv ?_
+        rw [_root_.mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+          NormedSpace.fromTangentSpace_apply]
+        exact DFunLike.congr_fun (mfderiv_extChartAt_self (I := I) (x := α t))
+          (curveVelocity I α t)
       have heq : ℓE (curveVelocity I α t) = ‖v‖ ^ 2 := by
         change ℓ v = ‖v‖ ^ 2
         simp [ℓ, innerSL_apply_apply]

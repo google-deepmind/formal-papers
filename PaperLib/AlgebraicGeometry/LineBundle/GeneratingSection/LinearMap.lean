@@ -175,8 +175,8 @@ theorem IsGeneratingLinearMap.module_hom_ext {L₁ : InvertibleSheaf X}
     ← TopCat.Presheaf.germ_res_apply N.presheaf i x ⟨hx, hxm⟩]
   exact congrArg _ heq
 
-/-- Any two morphisms $\varphi, \psi : \mathcal{L}_1 \to \mathcal{L}_2$ of invertible sheaves
-agreeing on $v_1(m)$ for all $m \in M$ are equal (`\label{lem:lb-generating-iso-unique}`,
+/-- Any two morphisms $\varphi, \psi: \mathcal{L}_1 \to \mathcal{L}_2$ of invertible sheaves
+agreeing on $v_1(m)$ for all $m \in M$ are equal (
 part (a)). -/
 theorem IsGeneratingLinearMap.hom_ext {L₁ L₂ : InvertibleSheaf X}
     {v₁ : M →ₗ[R] Γ(L₁.obj, ⊤)} (hv₁ : L₁.IsGeneratingLinearMap R v₁)
@@ -223,11 +223,11 @@ variable {X : Scheme.{u}} [Scheme.Over X (Spec (.of R))]
 
 /-- Extract the underlying $R$-linear map $M \to_R \Gamma(\mathcal{L}.\mathrm{obj}, \top)$. -/
 def linearMap (P : GeneratingLinearPair R M X) : M →ₗ[R] Γ(P.lineBundle.obj, ⊤) :=
-  P.generatingMap.1
+  P.generatingMap.val
 
 /-- The linear map of a `GeneratingLinearPair` is basepoint-free. -/
 theorem isGeneratingLinearMap (P : GeneratingLinearPair R M X) :
-    P.lineBundle.IsGeneratingLinearMap R P.linearMap := P.generatingMap.2
+    P.lineBundle.IsGeneratingLinearMap R P.linearMap := P.generatingMap.property
 
 variable (R) in
 /-- Constructor for `GeneratingLinearPair` from `(L, v, hv)`. -/

@@ -67,6 +67,11 @@ import PaperLib.Combinatorics.VertexSpan.Metric
   `isEdgeGeodesicPartition_completeBipartiteGraph_two_witness`,
   `not_isEdgeGeodesicCover_completeBipartiteGraph_two_singleton`,
   `not_isEdgeGeodesicPartition_completeBipartiteGraph_two_overlap`.
+
+## References
+
+* Paul Manuel, Sandi Klavzar, R. Prabha, Andrew Arokiaraj, *The geodesic cover problem for
+  butterfly networks*, arXiv:2210.12675 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -603,7 +608,8 @@ private lemma edgeSingletonWalk_spec (G : SimpleGraph V) (e : Sym2 V) (he : e �
 
 private noncomputable def edgeSingletonFinset (G : SimpleGraph V) [Fintype G.edgeSet] :
     Finset (Σ u v : V, G.Walk u v) := by
-  classical exact G.edgeFinset.attach.image fun e ↦ edgeSingletonWalk G e.1 (mem_edgeFinset.mp e.2)
+  classical
+  exact G.edgeFinset.attach.image fun e ↦ edgeSingletonWalk G e.val (mem_edgeFinset.mp e.property)
 
 private lemma isEdgeGeodesicPartition_edgeSingletonFinset (G : SimpleGraph V)
     [Fintype G.edgeSet] : G.IsEdgeGeodesicPartition (edgeSingletonFinset G : Set _) := by
@@ -611,7 +617,7 @@ private lemma isEdgeGeodesicPartition_edgeSingletonFinset (G : SimpleGraph V)
   refine ⟨?_, ?_, ?_⟩
   · intro p hp; rw [Finset.mem_coe, edgeSingletonFinset, Finset.mem_image] at hp
     obtain ⟨e, -, rfl⟩ := hp
-    obtain ⟨hgeo, hlen, -⟩ := edgeSingletonWalk_spec G e.1 (mem_edgeFinset.mp e.2)
+    obtain ⟨hgeo, hlen, -⟩ := edgeSingletonWalk_spec G e.val (mem_edgeFinset.mp e.property)
     exact ⟨hgeo, by omega⟩
   · intro e he
     refine ⟨edgeSingletonWalk G e he, Finset.mem_coe.mpr (Finset.mem_image.mpr
@@ -620,8 +626,9 @@ private lemma isEdgeGeodesicPartition_edgeSingletonFinset (G : SimpleGraph V)
   · intro p₁ hp₁ p₂ hp₂ hne
     rw [Finset.mem_coe, edgeSingletonFinset, Finset.mem_image] at hp₁ hp₂
     obtain ⟨e₁, -, rfl⟩ := hp₁; obtain ⟨e₂, -, rfl⟩ := hp₂
-    have hene : e₁.1 ≠ e₂.1 := fun h ↦ by have : e₁ = e₂ := Subtype.ext h; subst this; exact hne rfl
-    rw [(edgeSingletonWalk_spec G e₁.1 _).2.2, (edgeSingletonWalk_spec G e₂.1 _).2.2]
+    have hene : e₁.val ≠ e₂.val := fun h ↦ by
+      have : e₁ = e₂ := Subtype.ext h; subst this; exact hne rfl
+    rw [(edgeSingletonWalk_spec G e₁.val _).2.2, (edgeSingletonWalk_spec G e₂.val _).2.2]
     simpa [List.disjoint_singleton] using hene.symm
 
 /-- `G.eEdgeGeodesicCoverNum ≠ ⊤` iff `G` admits a finite edge geodesic cover. -/
@@ -852,12 +859,13 @@ theorem edgeGeodesicPartitionNum_le_two_mul_of_finset_cycle_partition
     (hdisj : (S : Set (Σ u : V, G.Walk u u)).Pairwise fun x y ↦ Disjoint x.2.edgeSet y.2.edgeSet)
     (hcov : G.edgeSet ⊆ ⋃ x ∈ S, x.2.edgeSet) : G.edgeGeodesicPartitionNum ≤ 2 * S.card := by
   let e : Fin S.card ≃ S := S.equivFin.symm
-  refine edgeGeodesicPartitionNum_le_two_mul_of_cycle_partition (fun i ↦ (e i).1.1)
-    (fun i ↦ (e i).1.2) (fun i ↦ (hS _ (e i).2).1) (fun i ↦ (hS _ (e i).2).2)
-    (fun i j hij ↦ hdisj (e i).2 (e j).2 (fun h ↦ hij (e.injective (Subtype.ext h)))) ?_
+  refine edgeGeodesicPartitionNum_le_two_mul_of_cycle_partition (fun i ↦ (e i).val.1)
+    (fun i ↦ (e i).val.2) (fun i ↦ (hS _ (e i).property).1) (fun i ↦ (hS _ (e i).property).2)
+    (fun i j hij ↦ hdisj (e i).property (e j).property
+      (fun h ↦ hij (e.injective (Subtype.ext h)))) ?_
   intro ed hed; obtain ⟨x, hxS, hex⟩ := Set.mem_iUnion₂.mp (hcov hed)
   exact Set.mem_iUnion.mpr ⟨e.symm ⟨x, hxS⟩,
-    (congrArg (fun z : S ↦ z.1.2.edgeSet) (e.apply_symm_apply ⟨x, hxS⟩)).symm ▸ hex⟩
+    (congrArg (fun z : S ↦ z.val.2.edgeSet) (e.apply_symm_apply ⟨x, hxS⟩)).symm ▸ hex⟩
 end IsometricCycleSplitting
 
 /-! ### 5. Complete Bipartite Graph Geodesic Cover Number -/
@@ -936,13 +944,13 @@ private lemma krrRLRWalk_isGeodesic {r : ℕ} {b₁ b₂ a : Fin r} (h : b₁ �
 
 private def krrBlockL {r : ℕ} (k : Fin (r / 3)) :
     Σ u v : Fin r ⊕ Fin r, (completeBipartiteGraph (Fin r) (Fin r)).Walk u v :=
-  ⟨.inl ⟨3 * k.1, by omega⟩, .inl ⟨3 * k.1 + 1, by omega⟩,
-    krrLRLWalk ⟨3 * k.1, by omega⟩ ⟨3 * k.1 + 1, by omega⟩ ⟨3 * k.1, by omega⟩⟩
+  ⟨.inl ⟨3 * k.val, by omega⟩, .inl ⟨3 * k.val + 1, by omega⟩,
+    krrLRLWalk ⟨3 * k.val, by omega⟩ ⟨3 * k.val + 1, by omega⟩ ⟨3 * k.val, by omega⟩⟩
 
 private def krrBlockR {r : ℕ} (k : Fin (r / 3)) :
     Σ u v : Fin r ⊕ Fin r, (completeBipartiteGraph (Fin r) (Fin r)).Walk u v :=
-  ⟨.inr ⟨3 * k.1 + 1, by omega⟩, .inr ⟨3 * k.1 + 2, by omega⟩,
-    krrRLRWalk ⟨3 * k.1 + 1, by omega⟩ ⟨3 * k.1 + 2, by omega⟩ ⟨3 * k.1 + 2, by omega⟩⟩
+  ⟨.inr ⟨3 * k.val + 1, by omega⟩, .inr ⟨3 * k.val + 2, by omega⟩,
+    krrRLRWalk ⟨3 * k.val + 1, by omega⟩ ⟨3 * k.val + 2, by omega⟩ ⟨3 * k.val + 2, by omega⟩⟩
 
 private lemma krrBlock_covers_lt {r : ℕ} (v : Fin r ⊕ Fin r)
     (hv : Sum.elim Fin.val Fin.val v < 3 * (r / 3)) :
@@ -953,28 +961,28 @@ private lemma krrBlock_covers_lt {r : ℕ} (v : Fin r ⊕ Fin r)
   classical
   rcases v with x | y
   · dsimp only [Sum.elim_inl] at hv
-    let k : Fin (r / 3) := ⟨x.1 / 3, Nat.div_lt_of_lt_mul (by omega)⟩
-    rcases (by omega : x.1 % 3 = 0 ∨ x.1 % 3 = 1 ∨ x.1 % 3 = 2) with h0 | h1 | h2
+    let k : Fin (r / 3) := ⟨x.val / 3, Nat.div_lt_of_lt_mul (by omega)⟩
+    rcases (by omega : x.val % 3 = 0 ∨ x.val % 3 = 1 ∨ x.val % 3 = 2) with h0 | h1 | h2
     · exact ⟨krrBlockL k, Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_univ k)),
-        (Fin.ext (by dsimp [k]; omega) : x = ⟨3 * k.1, by omega⟩) ▸
+        (Fin.ext (by dsimp [k]; omega) : x = ⟨3 * k.val, by omega⟩) ▸
           by simp [krrBlockL, krrLRLWalk]⟩
     · exact ⟨krrBlockL k, Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_univ k)),
-        (Fin.ext (by dsimp [k]; omega) : x = ⟨3 * k.1 + 1, by omega⟩) ▸
+        (Fin.ext (by dsimp [k]; omega) : x = ⟨3 * k.val + 1, by omega⟩) ▸
           by simp [krrBlockL, krrLRLWalk]⟩
     · exact ⟨krrBlockR k, Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ k)),
-        (Fin.ext (by dsimp [k]; omega) : x = ⟨3 * k.1 + 2, by omega⟩) ▸
+        (Fin.ext (by dsimp [k]; omega) : x = ⟨3 * k.val + 2, by omega⟩) ▸
           by simp [krrBlockR, krrRLRWalk]⟩
   · dsimp only [Sum.elim_inr] at hv
-    let k : Fin (r / 3) := ⟨y.1 / 3, Nat.div_lt_of_lt_mul (by omega)⟩
-    rcases (by omega : y.1 % 3 = 0 ∨ y.1 % 3 = 1 ∨ y.1 % 3 = 2) with h0 | h1 | h2
+    let k : Fin (r / 3) := ⟨y.val / 3, Nat.div_lt_of_lt_mul (by omega)⟩
+    rcases (by omega : y.val % 3 = 0 ∨ y.val % 3 = 1 ∨ y.val % 3 = 2) with h0 | h1 | h2
     · exact ⟨krrBlockL k, Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_univ k)),
-        (Fin.ext (by dsimp [k]; omega) : y = ⟨3 * k.1, by omega⟩) ▸
+        (Fin.ext (by dsimp [k]; omega) : y = ⟨3 * k.val, by omega⟩) ▸
           by simp [krrBlockL, krrLRLWalk]⟩
     · exact ⟨krrBlockR k, Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ k)),
-        (Fin.ext (by dsimp [k]; omega) : y = ⟨3 * k.1 + 1, by omega⟩) ▸
+        (Fin.ext (by dsimp [k]; omega) : y = ⟨3 * k.val + 1, by omega⟩) ▸
           by simp [krrBlockR, krrRLRWalk]⟩
     · exact ⟨krrBlockR k, Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ k)),
-        (Fin.ext (by dsimp [k]; omega) : y = ⟨3 * k.1 + 2, by omega⟩) ▸
+        (Fin.ext (by dsimp [k]; omega) : y = ⟨3 * k.val + 2, by omega⟩) ▸
           by simp [krrBlockR, krrRLRWalk]⟩
 
 /-- Exact geodesic cover number of the balanced complete bipartite graph `K_{r, r}` (`r ≥ 2`):
@@ -1040,14 +1048,14 @@ theorem geodesicCoverNum_completeBipartiteGraph_fin (r : ℕ) (hr : 2 ≤ r) :
             | inl x =>
               dsimp only [Sum.elim_inl] at hv
               refine ⟨wL, Finset.mem_coe.mpr (Finset.mem_insert_self _ _), ?_⟩
-              rcases (by omega : x.1 = 3 * (r / 3) ∨ x.1 = 3 * (r / 3) + 1) with hx | hx
+              rcases (by omega : x.val = 3 * (r / 3) ∨ x.val = 3 * (r / 3) + 1) with hx | hx
               · exact (Fin.ext hx : x = a₀) ▸ by simp [wL, krrLRLWalk]
               · exact (Fin.ext hx : x = a₁) ▸ by simp [wL, krrLRLWalk]
             | inr y =>
               dsimp only [Sum.elim_inr] at hv
               refine ⟨wR, Finset.mem_coe.mpr
                 (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)), ?_⟩
-              rcases (by omega : y.1 = 3 * (r / 3) ∨ y.1 = 3 * (r / 3) + 1) with hy | hy
+              rcases (by omega : y.val = 3 * (r / 3) ∨ y.val = 3 * (r / 3) + 1) with hy | hy
               · exact (Fin.ext hy : y = a₀) ▸ by simp [wR, krrRLRWalk]
               · exact (Fin.ext hy : y = a₁) ▸ by simp [wR, krrRLRWalk]
       have h1 := Finset.card_insert_le wL (insert wR 𝒞₀)

@@ -19,6 +19,12 @@ no infinite stars), possess a unique rooted ray, and are one-ended.
 
 - `PaperLib.ProbabilityTheory.map_cmjChronParent_pureBirthLaw`
 - `PaperLib.ProbabilityTheory.iyer_preferential_attachment_no_infinite_stars_unique_ray`
+
+## References
+
+* Oleksii Galganov, Andrii Ilienko, *Explosion and non-explosion in pure birth
+  Crump--Mode--Jagers branching processes*, arXiv:2601.06850 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -31,26 +37,26 @@ namespace PaperLib.ProbabilityTheory
 
 /-! ### 3. Pittel Poissonization Equivalence -/
 
-private def anchorStep {N : ℕ} (m : ∀ n : Fin N, Fin (n.1 + 1)) (n : Fin N) : Fin (N + 1) :=
-  let r := recursivePrefixOutDegree m n.1 (m n).1
-  if r = 0 then ⟨(m n).1, by have := (m n).2; omega⟩
+private def anchorStep {N : ℕ} (m : ∀ n : Fin N, Fin (n.val + 1)) (n : Fin N) : Fin (N + 1) :=
+  let r := recursivePrefixOutDegree m n.val (m n).val
+  if r = 0 then ⟨(m n).val, by have := (m n).isLt; omega⟩
   else
-    let idxSet := Finset.univ.filter fun k : Fin N ↦ (m k).1 = (m n).1
+    let idxSet := Finset.univ.filter fun k : Fin N ↦ (m k).val = (m n).val
     have hr_lt : r - 1 < idxSet.card :=
       Nat.lt_of_le_of_lt (Nat.sub_le r 1) (recursivePrefixOutDegree_lt_card_filter m n)
     (idxSet.orderEmbOfFin rfl ⟨r - 1, hr_lt⟩).succ
 
-private lemma anchorStep_le {N : ℕ} (m : ∀ n : Fin N, Fin (n.1 + 1)) (n : Fin N) :
-    (anchorStep m n).1 ≤ n.1 := by
+private lemma anchorStep_le {N : ℕ} (m : ∀ n : Fin N, Fin (n.val + 1)) (n : Fin N) :
+    (anchorStep m n).val ≤ n.val := by
   dsimp only [anchorStep]; split_ifs with hr
-  · dsimp only; have := (m n).2; omega
-  · let idxSet := Finset.univ.filter fun k : Fin N ↦ (m k).1 = (m n).1
-    have hr_lt : recursivePrefixOutDegree m n.1 (m n).1 - 1 < idxSet.card :=
+  · dsimp only; have := (m n).isLt; omega
+  · let idxSet := Finset.univ.filter fun k : Fin N ↦ (m k).val = (m n).val
+    have hr_lt : recursivePrefixOutDegree m n.val (m n).val - 1 < idxSet.card :=
       Nat.lt_of_le_of_lt (Nat.sub_le _ 1) (recursivePrefixOutDegree_lt_card_filter m n)
-    let k := idxSet.orderEmbOfFin rfl ⟨recursivePrefixOutDegree m n.1 (m n).1 - 1, hr_lt⟩
-    suffices hkn : k < n by change k.1 + 1 ≤ n.1; omega
+    let k := idxSet.orderEmbOfFin rfl ⟨recursivePrefixOutDegree m n.val (m n).val - 1, hr_lt⟩
+    suffices hkn : k < n by change k.val + 1 ≤ n.val; omega
     by_contra hnk
-    have hle : recursivePrefixOutDegree m n.1 (m n).1 ≤
+    have hle : recursivePrefixOutDegree m n.val (m n).val ≤
         (idxSet.filter fun s : Fin N ↦ s < k).card := by
       simp only [recursivePrefixOutDegree_def]
       refine Finset.card_le_card fun s hs ↦ ?_
@@ -60,61 +66,62 @@ private lemma anchorStep_le {N : ℕ} (m : ∀ n : Fin N, Fin (n.1 + 1)) (n : Fi
 
 private lemma IsRegularCMJConfig.clusterBirthTime_recursivePrefixWord_succ
     {ω : List ℕ → Measure ℝ≥0} (hreg : IsRegularCMJConfig ω) {N : ℕ}
-    (m : ∀ n : Fin N, Fin (n.1 + 1)) (n : Fin N) :
+    (m : ∀ n : Fin N, Fin (n.val + 1)) (n : Fin N) :
     clusterBirthTime ω (recursivePrefixWord m n.succ) =
       clusterBirthTime ω (recursivePrefixWord m (anchorStep m n)) +
-        ((pureBirthInterarrival (ω (recursivePrefixWord m ⟨(m n).1, by have := (m n).2; omega⟩))
-          (recursivePrefixOutDegree m n.1 (m n).1) : ℝ≥0) : ℝ≥0∞) := by
+        ((pureBirthInterarrival
+          (ω (recursivePrefixWord m ⟨(m n).val, by have := (m n).isLt; omega⟩))
+          (recursivePrefixOutDegree m n.val (m n).val) : ℝ≥0) : ℝ≥0∞) := by
   have hreg1 := ((isRegularCMJConfig_def ω).mp hreg).1
   dsimp only [anchorStep]; split_ifs with hr
   · rw [recursivePrefixWord_succ, hr, clusterBirthTime_cons, (hreg1 _ _).2]; simp
-  · let idxSet := Finset.univ.filter fun k : Fin N ↦ (m k).1 = (m n).1
-    let r := recursivePrefixOutDegree m n.1 (m n).1
+  · let idxSet := Finset.univ.filter fun k : Fin N ↦ (m k).val = (m n).val
+    let r := recursivePrefixOutDegree m n.val (m n).val
     have hr_lt : r - 1 < idxSet.card :=
       Nat.lt_of_le_of_lt (Nat.sub_le r 1) (recursivePrefixOutDegree_lt_card_filter m n)
     let k := idxSet.orderEmbOfFin rfl ⟨r - 1, hr_lt⟩
-    have hkm : (m k).1 = (m n).1 :=
+    have hkm : (m k).val = (m n).val :=
       (Finset.mem_filter.mp (Finset.orderEmbOfFin_mem idxSet rfl ⟨r - 1, hr_lt⟩)).2
-    have hr_succ : recursivePrefixOutDegree m n.1 (m n).1 = (r - 1) + 1 :=
+    have hr_succ : recursivePrefixOutDegree m n.val (m n).val = (r - 1) + 1 :=
       (Nat.sub_add_cancel (Nat.pos_of_ne_zero hr)).symm
     rw [recursivePrefixWord_succ m n, recursivePrefixWord_succ m k,
-      show recursivePrefixWord m ⟨(m k).1, by have := (m k).2; omega⟩ =
-        recursivePrefixWord m ⟨(m n).1, by have := (m n).2; omega⟩ from
+      show recursivePrefixWord m ⟨(m k).val, by have := (m k).isLt; omega⟩ =
+        recursivePrefixWord m ⟨(m n).val, by have := (m n).isLt; omega⟩ from
           congrArg (recursivePrefixWord m) (Fin.ext hkm),
-      hkm, recursivePrefixOutDegree_orderEmbOfFin m (m n).1 ⟨r - 1, hr_lt⟩, hr_succ]
+      hkm, recursivePrefixOutDegree_orderEmbOfFin m (m n).val ⟨r - 1, hr_lt⟩, hr_succ]
     simp only [clusterBirthTime_cons, (hreg1 _ _).2]
     rw [Finset.sum_range_succ (n := (r - 1) + 1), ENNReal.coe_add, add_assoc]
 
-private def boundaryAnchor {N : ℕ} (m : ∀ n : Fin N, Fin (n.1 + 1)) (j : Fin (N + 1)) :
+private def boundaryAnchor {N : ℕ} (m : ∀ n : Fin N, Fin (n.val + 1)) (j : Fin (N + 1)) :
     Fin (N + 1) :=
-  let idxSet := Finset.univ.filter fun k : Fin N ↦ (m k).1 = j.1
+  let idxSet := Finset.univ.filter fun k : Fin N ↦ (m k).val = j.val
   if hq : idxSet.card = 0 then j
   else (idxSet.orderEmbOfFin rfl ⟨idxSet.card - 1, by omega⟩).succ
 
 private lemma IsRegularCMJConfig.clusterBirthTime_boundary_child
     {ω : List ℕ → Measure ℝ≥0} (hreg : IsRegularCMJConfig ω) {N : ℕ}
-    (m : ∀ n : Fin N, Fin (n.1 + 1)) (j : Fin (N + 1)) :
-    clusterBirthTime ω (recursivePrefixOutDegree m N j.1 :: recursivePrefixWord m j) =
+    (m : ∀ n : Fin N, Fin (n.val + 1)) (j : Fin (N + 1)) :
+    clusterBirthTime ω (recursivePrefixOutDegree m N j.val :: recursivePrefixWord m j) =
       clusterBirthTime ω (recursivePrefixWord m (boundaryAnchor m j)) +
         ((pureBirthInterarrival (ω (recursivePrefixWord m j))
-          (recursivePrefixOutDegree m N j.1) : ℝ≥0) : ℝ≥0∞) := by
-  let idxSet := Finset.univ.filter fun k : Fin N ↦ (m k).1 = j.1
-  have hcard : idxSet.card = recursivePrefixOutDegree m N j.1 := by
+          (recursivePrefixOutDegree m N j.val) : ℝ≥0) : ℝ≥0∞) := by
+  let idxSet := Finset.univ.filter fun k : Fin N ↦ (m k).val = j.val
+  have hcard : idxSet.card = recursivePrefixOutDegree m N j.val := by
     simp [idxSet, recursivePrefixOutDegree_def]
   have hreg1 := ((isRegularCMJConfig_def ω).mp hreg).1
   dsimp only [boundaryAnchor]; split_ifs with hq
-  · rw [show recursivePrefixOutDegree m N j.1 = 0 from hcard ▸ hq,
+  · rw [show recursivePrefixOutDegree m N j.val = 0 from hcard ▸ hq,
       clusterBirthTime_cons, (hreg1 _ _).2]; simp
   · have hq_lt : idxSet.card - 1 < idxSet.card := Nat.sub_lt (Nat.pos_of_ne_zero hq) zero_lt_one
     let k := idxSet.orderEmbOfFin rfl ⟨idxSet.card - 1, hq_lt⟩
-    have hkm : (m k).1 = j.1 :=
+    have hkm : (m k).val = j.val :=
       (Finset.mem_filter.mp (Finset.orderEmbOfFin_mem idxSet rfl ⟨idxSet.card - 1, hq_lt⟩)).2
-    have hq_succ : recursivePrefixOutDegree m N j.1 = (idxSet.card - 1) + 1 := by
+    have hq_succ : recursivePrefixOutDegree m N j.val = (idxSet.card - 1) + 1 := by
       rw [← hcard]; exact (Nat.sub_add_cancel (Nat.pos_of_ne_zero hq)).symm
     rw [recursivePrefixWord_succ m k,
-      show recursivePrefixWord m ⟨(m k).1, by have := (m k).2; omega⟩ =
+      show recursivePrefixWord m ⟨(m k).val, by have := (m k).isLt; omega⟩ =
         recursivePrefixWord m j from congrArg (recursivePrefixWord m) (Fin.ext hkm),
-      hkm, recursivePrefixOutDegree_orderEmbOfFin m j.1 ⟨idxSet.card - 1, hq_lt⟩, hq_succ]
+      hkm, recursivePrefixOutDegree_orderEmbOfFin m j.val ⟨idxSet.card - 1, hq_lt⟩, hq_succ]
     dsimp only [idxSet]; simp only [clusterBirthTime_cons, (hreg1 _ _).2]
     rw [Finset.sum_range_succ (n := (idxSet.card - 1) + 1), ENNReal.coe_add, add_assoc]
 
@@ -229,24 +236,24 @@ private lemma map_pair_real_interarrival_cmjLaw {f : ℕ → ℝ} (hf : ∀ k, 0
       ((fun (y : κ₂ → ℝ≥0) (b : κ₂) ↦ (y b : ℝ)) ⁻¹' t) by ext ⟨x, y⟩; simp [pm],
     Measure.prod_prod]
 
-private def simplexBirthTimeAux {N : ℕ} (m : ∀ n : Fin N, Fin (n.1 + 1)) :
+private def simplexBirthTimeAux {N : ℕ} (m : ∀ n : Fin N, Fin (n.val + 1)) :
     ℕ → (Fin N → ℝ) → ℝ
   | 0, _ => 0
   | n + 1, x =>
-    if hn : n < N then simplexBirthTimeAux m (anchorStep m ⟨n, hn⟩).1 x + x ⟨n, hn⟩ else 0
+    if hn : n < N then simplexBirthTimeAux m (anchorStep m ⟨n, hn⟩).val x + x ⟨n, hn⟩ else 0
 termination_by i => i
 decreasing_by have hle := anchorStep_le m ⟨n, hn⟩; dsimp only at hle; omega
 
-private def simplexBirthTime {N : ℕ} (m : ∀ n : Fin N, Fin (n.1 + 1)) (x : Fin N → ℝ)
-    (i : Fin (N + 1)) : ℝ := simplexBirthTimeAux m i.1 x
+private def simplexBirthTime {N : ℕ} (m : ∀ n : Fin N, Fin (n.val + 1)) (x : Fin N → ℝ)
+    (i : Fin (N + 1)) : ℝ := simplexBirthTimeAux m i.val x
 
-private lemma simplexBirthTime_zero {N : ℕ} (m : ∀ n : Fin N, Fin (n.1 + 1)) (x : Fin N → ℝ) :
+private lemma simplexBirthTime_zero {N : ℕ} (m : ∀ n : Fin N, Fin (n.val + 1)) (x : Fin N → ℝ) :
     simplexBirthTime m x 0 = 0 := by simp [simplexBirthTime, simplexBirthTimeAux.eq_1]
 
-private lemma simplexBirthTime_succ {N : ℕ} (m : ∀ n : Fin N, Fin (n.1 + 1)) (x : Fin N → ℝ)
+private lemma simplexBirthTime_succ {N : ℕ} (m : ∀ n : Fin N, Fin (n.val + 1)) (x : Fin N → ℝ)
     (n : Fin N) :
     simplexBirthTime m x n.succ = simplexBirthTime m x (anchorStep m n) + x n := by
-  simp [simplexBirthTime, simplexBirthTimeAux.eq_2, n.2]
+  simp [simplexBirthTime, simplexBirthTimeAux.eq_2, n.isLt]
 
 private lemma volume_measurePreserving_update_add {M : ℕ} (n : Fin (M + 1))
     (g : (Fin (M + 1) → ℝ) → ℝ) (hg : Measurable g)
@@ -294,14 +301,14 @@ private lemma volume_measurePreserving_triangular {M : ℕ}
     (hg_meas : ∀ k, Measurable (g k))
     (hg_indep : ∀ k x z, g k (Function.update x k z) = g k x)
     (hf_step : ∀ (k : Fin (M + 1)) (x y : Fin (M + 1) → ℝ),
-      (∀ i : Fin (M + 1), i.1 < k.1 → y i = f x i) → y k = x k → y k + g k y = f x k) :
+      (∀ i : Fin (M + 1), i.val < k.val → y i = f x i) → y k = x k → y k + g k y = f x k) :
     MeasurePreserving f volume volume := by
   suffices hrec : ∀ (k : ℕ), k ≤ M + 1 →
       ∃ φ : (Fin (M + 1) → ℝ) → (Fin (M + 1) → ℝ),
         MeasurePreserving φ volume volume ∧
-        ∀ x (i : Fin (M + 1)), φ x i = if i.1 < k then f x i else x i by
+        ∀ x (i : Fin (M + 1)), φ x i = if i.val < k then f x i else x i by
     obtain ⟨φ, hφ_mp, hφ_eq⟩ := hrec (M + 1) le_rfl
-    have hφ_f : φ = f := funext fun x ↦ funext fun i ↦ by rw [hφ_eq x i]; exact ite_eq_left i.2
+    have hφ_f : φ = f := funext fun x ↦ funext fun i ↦ by rw [hφ_eq x i]; exact ite_eq_left i.isLt
     exact hφ_f ▸ hφ_mp
   intro k hk; induction k with
   | zero => exact ⟨id, MeasurePreserving.id volume, fun x i ↦ by simp⟩
@@ -316,16 +323,16 @@ private lemma volume_measurePreserving_triangular {M : ℕ}
     · simp only [↓reduceIte]; rw [ite_eq_left (Nat.lt_succ_self k)]
       exact hf_step kf x (φ x) (fun j hj ↦ by rw [hφ_eq x j, ite_eq_left hj])
         (by rw [hφ_eq x kf, ite_eq_right (lt_irrefl _)])
-    · have hne : i.1 ≠ k := Fin.val_ne_of_ne hik
+    · have hne : i.val ≠ k := Fin.val_ne_of_ne hik
       rw [ite_eq_right hik, hφ_eq x i]
-      by_cases hilt : i.1 < k
+      by_cases hilt : i.val < k
       · rw [ite_eq_left (Nat.lt_succ_of_lt hilt), ite_eq_left hilt]
       · rw [ite_eq_right hilt, ite_eq_right (by omega)]
 
 @[fun_prop] private lemma measurable_simplexBirthTime {N : ℕ}
-    (m : ∀ n : Fin N, Fin (n.1 + 1)) (i : Fin (N + 1)) :
+    (m : ∀ n : Fin N, Fin (n.val + 1)) (i : Fin (N + 1)) :
     Measurable fun x : Fin N → ℝ ↦ simplexBirthTime m x i := by
-  suffices h : ∀ k : ℕ, Measurable fun x : Fin N → ℝ ↦ simplexBirthTimeAux m k x from h i.1
+  suffices h : ∀ k : ℕ, Measurable fun x : Fin N → ℝ ↦ simplexBirthTimeAux m k x from h i.val
   intro k; induction k using Nat.strong_induction_on with
   | ind k ih =>
     cases k with
@@ -337,10 +344,10 @@ private lemma volume_measurePreserving_triangular {M : ℕ}
 
 private lemma IsRegularCMJConfig.clusterBirthTime_recursivePrefixWord_eq_ofReal
     {ω : List ℕ → Measure ℝ≥0} (hreg : IsRegularCMJConfig ω) {N : ℕ}
-    (m : ∀ n : Fin N, Fin (n.1 + 1)) (i : Fin (N + 1)) :
+    (m : ∀ n : Fin N, Fin (n.val + 1)) (i : Fin (N + 1)) :
     let x : Fin N → ℝ := fun n ↦
-      (pureBirthInterarrival (ω (recursivePrefixWord m ⟨(m n).1, by have := (m n).2; omega⟩))
-        (recursivePrefixOutDegree m n.1 (m n).1) : ℝ)
+      (pureBirthInterarrival (ω (recursivePrefixWord m ⟨(m n).val, by have := (m n).isLt; omega⟩))
+        (recursivePrefixOutDegree m n.val (m n).val) : ℝ)
     0 ≤ simplexBirthTime m x i ∧
       clusterBirthTime ω (recursivePrefixWord m i) = ENNReal.ofReal (simplexBirthTime m x i) := by
   intro x; rcases i with ⟨i, hi⟩
@@ -350,8 +357,8 @@ private lemma IsRegularCMJConfig.clusterBirthTime_recursivePrefixWord_eq_ofReal
     | zero => simp [simplexBirthTime_zero m x]
     | succ n =>
       let nf : Fin N := ⟨n, by omega⟩
-      have hanc := ih (anchorStep m nf).1 (Nat.lt_succ_of_le (anchorStep_le m nf))
-        (anchorStep m nf).2
+      have hanc := ih (anchorStep m nf).val (Nat.lt_succ_of_le (anchorStep_le m nf))
+        (anchorStep m nf).isLt
       have hs : simplexBirthTime m x ⟨n + 1, hi⟩ =
           simplexBirthTime m x (anchorStep m nf) + x nf := simplexBirthTime_succ m x nf
       refine ⟨hs ▸ add_nonneg hanc.1 (NNReal.coe_nonneg _), ?_⟩
@@ -360,25 +367,25 @@ private lemma IsRegularCMJConfig.clusterBirthTime_recursivePrefixWord_eq_ofReal
         hreg.clusterBirthTime_recursivePrefixWord_succ m nf]
       simp [nf, ENNReal.ofReal_coe_nnreal]
 
-private def simplexBirthTimeMap {M : ℕ} (m : ∀ n : Fin (M + 1), Fin (n.1 + 1))
+private def simplexBirthTimeMap {M : ℕ} (m : ∀ n : Fin (M + 1), Fin (n.val + 1))
     (x : Fin (M + 1) → ℝ) : Fin (M + 1) → ℝ := fun n ↦ simplexBirthTime m x n.succ
 
-private def simplexBirthTimeInv {M : ℕ} (m : ∀ n : Fin (M + 1), Fin (n.1 + 1))
+private def simplexBirthTimeInv {M : ℕ} (m : ∀ n : Fin (M + 1), Fin (n.val + 1))
     (t : Fin (M + 1) → ℝ) : Fin (M + 1) → ℝ :=
-  fun n ↦ t n - if h0 : (anchorStep m n).1 = 0 then 0
-    else t ⟨(anchorStep m n).1 - 1, by have := anchorStep_le m n; omega⟩
+  fun n ↦ t n - if h0 : (anchorStep m n).val = 0 then 0
+    else t ⟨(anchorStep m n).val - 1, by have := anchorStep_le m n; omega⟩
 
-private lemma simplexBirthTimeMap_left_inv {M : ℕ} (m : ∀ n : Fin (M + 1), Fin (n.1 + 1))
+private lemma simplexBirthTimeMap_left_inv {M : ℕ} (m : ∀ n : Fin (M + 1), Fin (n.val + 1))
     (x : Fin (M + 1) → ℝ) : simplexBirthTimeInv m (simplexBirthTimeMap m x) = x := by
   ext n; simp only [simplexBirthTimeInv, simplexBirthTimeMap, simplexBirthTime_succ]
   split_ifs with h0
   · rw [show anchorStep m n = 0 from Fin.ext h0, simplexBirthTime_zero]; ring
-  · let k₀ : Fin (M + 1) := ⟨(anchorStep m n).1 - 1, by have := anchorStep_le m n; omega⟩
+  · let k₀ : Fin (M + 1) := ⟨(anchorStep m n).val - 1, by have := anchorStep_le m n; omega⟩
     rw [show simplexBirthTime m x (anchorStep m n) = simplexBirthTime m x k₀.succ from
       congrArg _ (Fin.ext (Nat.sub_add_cancel (Nat.pos_of_ne_zero h0)).symm), simplexBirthTime_succ]
     dsimp only [k₀]; ring
 
-private lemma simplexBirthTimeMap_right_inv {M : ℕ} (m : ∀ n : Fin (M + 1), Fin (n.1 + 1))
+private lemma simplexBirthTimeMap_right_inv {M : ℕ} (m : ∀ n : Fin (M + 1), Fin (n.val + 1))
     (t : Fin (M + 1) → ℝ) : simplexBirthTimeMap m (simplexBirthTimeInv m t) = t := by
   ext ⟨n, hn⟩; induction n using Nat.strong_induction_on with
   | ind n ih =>
@@ -386,22 +393,22 @@ private lemma simplexBirthTimeMap_right_inv {M : ℕ} (m : ∀ n : Fin (M + 1), 
     change simplexBirthTime m (simplexBirthTimeInv m t) nf.succ = t nf
     rw [simplexBirthTime_succ]; simp only [simplexBirthTimeInv]; split_ifs with h0
     · rw [show anchorStep m nf = 0 from Fin.ext h0, simplexBirthTime_zero]; ring
-    · have hle : (anchorStep m nf).1 ≤ n := anchorStep_le m ⟨n, hn⟩
+    · have hle : (anchorStep m nf).val ≤ n := anchorStep_le m ⟨n, hn⟩
       let k₀ : Fin (M + 1) :=
-        ⟨(anchorStep m nf).1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ 1) (Nat.lt_of_le_of_lt hle hn)⟩
+        ⟨(anchorStep m nf).val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ 1) (Nat.lt_of_le_of_lt hle hn)⟩
       have hih : simplexBirthTimeMap m (simplexBirthTimeInv m t) k₀ = t k₀ :=
-        ih k₀.1 (Nat.lt_of_lt_of_le (Nat.sub_lt (Nat.pos_of_ne_zero h0) zero_lt_one) hle) k₀.2
+        ih k₀.val (Nat.lt_of_lt_of_le (Nat.sub_lt (Nat.pos_of_ne_zero h0) zero_lt_one) hle) k₀.isLt
       rw [show simplexBirthTime m (simplexBirthTimeInv m t) (anchorStep m nf) =
           simplexBirthTimeMap m (simplexBirthTimeInv m t) k₀ from
             congrArg _ (Fin.ext (Nat.sub_add_cancel (Nat.pos_of_ne_zero h0)).symm), hih]
       dsimp only [k₀]; ring
 
 private lemma volume_measurePreserving_simplexBirthTimeMap {M : ℕ}
-    (m : ∀ n : Fin (M + 1), Fin (n.1 + 1)) :
+    (m : ∀ n : Fin (M + 1), Fin (n.val + 1)) :
     MeasurePreserving (simplexBirthTimeMap m) volume volume := by
   refine volume_measurePreserving_triangular (simplexBirthTimeMap m)
-    (fun k y ↦ if (anchorStep m k).1 = 0 then 0
-      else y ⟨(anchorStep m k).1 - 1, by have := anchorStep_le m k; omega⟩)
+    (fun k y ↦ if (anchorStep m k).val = 0 then 0
+      else y ⟨(anchorStep m k).val - 1, by have := anchorStep_le m k; omega⟩)
     (fun k ↦ by split_ifs; exacts [measurable_const, measurable_pi_apply _])
     (fun k x z ↦ by
       split_ifs with h0
@@ -411,7 +418,7 @@ private lemma volume_measurePreserving_simplexBirthTimeMap {M : ℕ}
     (fun k x y hy_lt hy_eq ↦ ?_)
   rw [hy_eq]; simp only [simplexBirthTimeMap, simplexBirthTime_succ]; split_ifs with h0
   · rw [show anchorStep m k = 0 from Fin.ext h0, simplexBirthTime_zero]; ring
-  · let k₀ : Fin (M + 1) := ⟨(anchorStep m k).1 - 1, by have := anchorStep_le m k; omega⟩
+  · let k₀ : Fin (M + 1) := ⟨(anchorStep m k).val - 1, by have := anchorStep_le m k; omega⟩
     have hsub : y k₀ = simplexBirthTimeMap m x k₀ :=
       hy_lt k₀ (by have := anchorStep_le m k; dsimp only [k₀]; omega)
     rw [show simplexBirthTime m x (anchorStep m k) = simplexBirthTimeMap m x k₀ from
@@ -431,7 +438,7 @@ private def gapSumMap {M : ℕ} (s : Fin (M + 1) → ℝ) : Fin (M + 1) → ℝ 
   fun n ↦ ∑ i ∈ Finset.Iic n, s i
 
 private def gapSumInv {M : ℕ} (t : Fin (M + 1) → ℝ) : Fin (M + 1) → ℝ :=
-  fun n ↦ if n.1 = 0 then t n else t n - t ⟨n.1 - 1, by omega⟩
+  fun n ↦ if n.val = 0 then t n else t n - t ⟨n.val - 1, by omega⟩
 
 private lemma gapSumMap_left_inv {M : ℕ} (s : Fin (M + 1) → ℝ) :
     gapSumInv (gapSumMap s) = s := by
@@ -451,7 +458,7 @@ private lemma gapSumMap_right_inv {M : ℕ} (t : Fin (M + 1) → ℝ) :
 private lemma volume_measurePreserving_gapSumMap (M : ℕ) :
     MeasurePreserving (gapSumMap (M := M)) volume volume := by
   refine volume_measurePreserving_triangular gapSumMap
-    (fun k y ↦ if k.1 = 0 then 0 else y ⟨k.1 - 1, by omega⟩)
+    (fun k y ↦ if k.val = 0 then 0 else y ⟨k.val - 1, by omega⟩)
     (fun k ↦ by split_ifs; exacts [measurable_const, measurable_pi_apply _])
     (fun k x z ↦ by
       split_ifs with h0
@@ -463,17 +470,17 @@ private lemma volume_measurePreserving_gapSumMap (M : ℕ) :
   · rcases k with ⟨k, hk⟩; obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero h0
     have hsub := hy_lt ⟨m, Nat.lt_of_succ_lt hk⟩ (by dsimp only; omega)
     obtain ⟨hIic, hnot⟩ := fin_Iic_succ m hk
-    rw [show y ⟨(⟨m + 1, hk⟩ : Fin (M + 1)).1 - 1, by omega⟩ =
+    rw [show y ⟨(⟨m + 1, hk⟩ : Fin (M + 1)).val - 1, by omega⟩ =
       y ⟨m, Nat.lt_of_succ_lt hk⟩ from rfl, hIic, Finset.sum_insert hnot, hsub]; rfl
 
 private lemma orderEmbOfFin_val_eq_of_castSucc {K : ℕ}
     (s₁ : Finset (Fin (K + 1))) (s₂ : Finset (Fin K))
     (hs : ∀ k : Fin K, k.castSucc ∈ s₁ ↔ k ∈ s₂)
     {r : ℕ} (hr₁ : r < s₁.card) (hr₂ : r < s₂.card) :
-    (s₁.orderEmbOfFin rfl ⟨r, hr₁⟩).1 = (s₂.orderEmbOfFin rfl ⟨r, hr₂⟩).1 := by
+    (s₁.orderEmbOfFin rfl ⟨r, hr₁⟩).val = (s₂.orderEmbOfFin rfl ⟨r, hr₂⟩).val := by
   let k₁ := s₁.orderEmbOfFin rfl ⟨r, hr₁⟩
   let k₂ := s₂.orderEmbOfFin rfl ⟨r, hr₂⟩
-  have hltK : k₁.1 < K := by
+  have hltK : k₁.val < K := by
     by_contra hge
     have hk₁_last : k₁ = Fin.last K := Fin.ext (by dsimp only [k₁] at hge; simp; omega)
     have hle : s₂.card ≤ (s₁.filter fun x : Fin (K + 1) ↦ x < k₁).card :=
@@ -481,7 +488,7 @@ private lemma orderEmbOfFin_val_eq_of_castSucc {K : ℕ}
         (fun x hx ↦ Finset.mem_filter.mpr ⟨(hs x).mpr hx, hk₁_last.symm ▸ Fin.castSucc_lt_last x⟩)
         (fun _ _ _ _ h ↦ Fin.castSucc_inj.mp h)
     rw [card_filter_lt_orderEmbOfFin] at hle; dsimp only at hle; omega
-  let k₁' : Fin K := ⟨k₁.1, hltK⟩
+  let k₁' : Fin K := ⟨k₁.val, hltK⟩
   have hk₁'_mem : k₁' ∈ s₂ := (hs k₁').mp (Finset.orderEmbOfFin_mem s₁ rfl ⟨r, hr₁⟩)
   have hcard_lt : (s₂.filter fun x : Fin K ↦ x < k₁').card =
       (s₂.filter fun x : Fin K ↦ x < k₂).card := by
@@ -491,8 +498,8 @@ private lemma orderEmbOfFin_val_eq_of_castSucc {K : ℕ}
         ⟨(hs x).mpr (Finset.mem_filter.mp hx).1, (Finset.mem_filter.mp hx).2⟩)
       (fun _ _ _ _ h ↦ Fin.castSucc_inj.mp h) fun x hx ↦ ?_
     obtain ⟨hxs, hxk⟩ := Finset.mem_filter.mp hx
-    exact ⟨⟨x.1, lt_trans hxk hltK⟩,
-      Finset.mem_filter.mpr ⟨(hs ⟨x.1, lt_trans hxk hltK⟩).mp hxs, hxk⟩, Fin.ext rfl⟩
+    exact ⟨⟨x.val, lt_trans hxk hltK⟩,
+      Finset.mem_filter.mpr ⟨(hs ⟨x.val, lt_trans hxk hltK⟩).mp hxs, hxk⟩, Fin.ext rfl⟩
   have hk_eq : k₁' = k₂ := by
     by_contra hne; rcases lt_or_gt_of_ne hne with hlt | hgt
     · have hsub : insert k₁' (s₂.filter fun x : Fin K ↦ x < k₁') ⊆
@@ -514,34 +521,34 @@ private lemma orderEmbOfFin_val_eq_of_castSucc {K : ℕ}
   exact congrArg Fin.val hk_eq
 
 private lemma telescoping_simplex_exponent (f : ℕ → ℝ) (N : ℕ)
-    (m : ∀ n : Fin N, Fin (n.1 + 1)) (tBar : Fin (N + 1) → ℝ) :
-    ∑ n : Fin N, f (recursivePrefixOutDegree m n.1 (m n).1) *
+    (m : ∀ n : Fin N, Fin (n.val + 1)) (tBar : Fin (N + 1) → ℝ) :
+    ∑ n : Fin N, f (recursivePrefixOutDegree m n.val (m n).val) *
         (tBar n.succ - tBar (anchorStep m n)) +
-      ∑ j : Fin (N + 1), f (recursivePrefixOutDegree m N j.1) *
+      ∑ j : Fin (N + 1), f (recursivePrefixOutDegree m N j.val) *
         (tBar (Fin.last N) - tBar (boundaryAnchor m j)) =
-      ∑ k : Fin N, (∑ j ∈ Finset.range (k.1 + 1), f (recursivePrefixOutDegree m k.1 j)) *
+      ∑ k : Fin N, (∑ j ∈ Finset.range (k.val + 1), f (recursivePrefixOutDegree m k.val j)) *
         (tBar k.succ - tBar k.castSucc) := by
   induction N with
   | zero => simp [show boundaryAnchor m 0 = 0 from Fin.ext (by simp [boundaryAnchor])]
   | succ K ih =>
-    let m' : ∀ n : Fin K, Fin (n.1 + 1) := fun n ↦ m n.castSucc
+    let m' : ∀ n : Fin K, Fin (n.val + 1) := fun n ↦ m n.castSucc
     let tBar' : Fin (K + 1) → ℝ := fun i ↦ tBar i.castSucc
-    have hanc_cast : ∀ n : Fin K, (anchorStep m n.castSucc).1 = (anchorStep m' n).1 := by
+    have hanc_cast : ∀ n : Fin K, (anchorStep m n.castSucc).val = (anchorStep m' n).val := by
       intro n
-      have hdeg : recursivePrefixOutDegree m n.1 (m n.castSucc).1 =
-          recursivePrefixOutDegree m' n.1 (m' n).1 :=
-        (recursivePrefixOutDegree_castSucc' m (Nat.le_of_lt n.2) _).symm
+      have hdeg : recursivePrefixOutDegree m n.val (m n.castSucc).val =
+          recursivePrefixOutDegree m' n.val (m' n).val :=
+        (recursivePrefixOutDegree_castSucc' m (Nat.le_of_lt n.isLt) _).symm
       dsimp only [anchorStep]; simp only [Fin.val_castSucc, hdeg]; split_ifs with hr
       · rfl
       · simp only [Fin.val_succ, Nat.add_right_cancel_iff]
         exact orderEmbOfFin_val_eq_of_castSucc _ _ (fun _ ↦ by simp [m']) _ _
-    let j₀ : Fin (K + 1) := ⟨(m (Fin.last K)).1, (m (Fin.last K)).2⟩
+    let j₀ : Fin (K + 1) := ⟨(m (Fin.last K)).val, (m (Fin.last K)).isLt⟩
     have hb_last : boundaryAnchor m (Fin.last (K + 1)) = Fin.last (K + 1) := by
-      have hemp : (Finset.univ.filter fun k : Fin (K + 1) ↦ (m k).1 = (K + 1)).card = 0 := by
-        rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]; intro k _; have := (m k).2; omega
+      have hemp : (Finset.univ.filter fun k : Fin (K + 1) ↦ (m k).val = (K + 1)).card = 0 := by
+        rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]; intro k _; have := (m k).isLt; omega
       simp [boundaryAnchor, hemp]
     have hb_j₀ : boundaryAnchor m j₀.castSucc = Fin.last (K + 1) := by
-      let idxSet := Finset.univ.filter fun k : Fin (K + 1) ↦ (m k).1 = j₀.castSucc.1
+      let idxSet := Finset.univ.filter fun k : Fin (K + 1) ↦ (m k).val = j₀.castSucc.val
       have hlast_mem : Fin.last K ∈ idxSet := Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩
       have hne : idxSet.card ≠ 0 := Finset.card_ne_zero.mpr ⟨Fin.last K, hlast_mem⟩
       dsimp only [boundaryAnchor]; split_ifs with hq
@@ -551,84 +558,84 @@ private lemma telescoping_simplex_exponent (f : ℕ → ℝ) (N : ℕ)
         set lastEl := idxSet.orderEmbOfFin rfl
           ⟨idxSet.card - 1, Nat.sub_lt (Nat.pos_of_ne_zero hne) zero_lt_one⟩
         have hlast_eq : idxSet.orderEmbOfFin rfl idx₀ = Fin.last K := congrArg Subtype.val hidx₀
-        have h1 : (Fin.last K).1 ≤ lastEl.1 := by
+        have h1 : (Fin.last K).val ≤ lastEl.val := by
           rw [← hlast_eq]
-          exact (idxSet.orderEmbOfFin rfl).monotone (Nat.le_sub_one_of_lt idx₀.2)
-        have hval_eq : lastEl.1 = K :=
-          Nat.le_antisymm (Nat.lt_succ_iff.mp lastEl.2) (by simpa using h1)
-        exact Fin.ext (by change lastEl.1 + 1 = K + 1; omega)
-    have hanc_last : (anchorStep m (Fin.last K)).1 = (boundaryAnchor m' j₀).1 := by
-      have hdeg_eq : recursivePrefixOutDegree m K j₀.1 =
-          (Finset.univ.filter fun k : Fin K ↦ (m' k).1 = j₀.1).card := by
+          exact (idxSet.orderEmbOfFin rfl).monotone (Nat.le_sub_one_of_lt idx₀.isLt)
+        have hval_eq : lastEl.val = K :=
+          Nat.le_antisymm (Nat.lt_succ_iff.mp lastEl.isLt) (by simpa using h1)
+        exact Fin.ext (by change lastEl.val + 1 = K + 1; omega)
+    have hanc_last : (anchorStep m (Fin.last K)).val = (boundaryAnchor m' j₀).val := by
+      have hdeg_eq : recursivePrefixOutDegree m K j₀.val =
+          (Finset.univ.filter fun k : Fin K ↦ (m' k).val = j₀.val).card := by
         rw [← recursivePrefixOutDegree_castSucc' m le_rfl _]
         simp [recursivePrefixOutDegree_def, m']
-      have hcard_le : (Finset.univ.filter fun k : Fin K ↦ (m' k).1 = (m (Fin.last K)).1).card ≤
-          (Finset.univ.filter fun k : Fin (K + 1) ↦ (m k).1 = (m (Fin.last K)).1).card :=
+      have hcard_le : (Finset.univ.filter fun k : Fin K ↦ (m' k).val = (m (Fin.last K)).val).card ≤
+          (Finset.univ.filter fun k : Fin (K + 1) ↦ (m k).val = (m (Fin.last K)).val).card :=
         Finset.card_le_card_of_injOn (fun k ↦ k.castSucc)
           (fun k hk ↦ by simpa [m'] using hk) (fun _ _ _ _ h ↦ Fin.castSucc_inj.mp h)
       dsimp only [anchorStep, boundaryAnchor]
-      change ((if hr : recursivePrefixOutDegree m K j₀.1 = 0 then
-        (⟨j₀.1, by omega⟩ : Fin (K + 2)) else _).1) = _
+      change ((if hr : recursivePrefixOutDegree m K j₀.val = 0 then
+        (⟨j₀.val, by omega⟩ : Fin (K + 2)) else _).val) = _
       simp only [hdeg_eq, j₀, Fin.val_last]; split_ifs with hq
       · rfl
       · simp only [Fin.val_succ, Nat.add_right_cancel_iff]
         exact orderEmbOfFin_val_eq_of_castSucc _ _ (fun _ ↦ by simp [m'])
-          (r := (Finset.univ.filter fun k : Fin K ↦ (m' k).1 = (m (Fin.last K)).1).card - 1)
+          (r := (Finset.univ.filter fun k : Fin K ↦ (m' k).val = (m (Fin.last K)).val).card - 1)
           (by omega) (by omega)
     have hb_other : ∀ j : Fin (K + 1), j ≠ j₀ →
-        recursivePrefixOutDegree m (K + 1) j.1 = recursivePrefixOutDegree m' K j.1 ∧
-        (boundaryAnchor m j.castSucc).1 = (boundaryAnchor m' j).1 := by
+        recursivePrefixOutDegree m (K + 1) j.val = recursivePrefixOutDegree m' K j.val ∧
+        (boundaryAnchor m j.castSucc).val = (boundaryAnchor m' j).val := by
       intro j hj
-      have hjne : j.1 ≠ (m (Fin.last K)).1 := fun h ↦ hj (Fin.ext h)
-      have hcard : (Finset.univ.filter fun k : Fin (K + 1) ↦ (m k).1 = j.1).card =
-          (Finset.univ.filter fun k : Fin K ↦ (m' k).1 = j.1).card := by
-        refine Finset.card_bij (fun k hk ↦ ⟨k.1, ?_⟩)
+      have hjne : j.val ≠ (m (Fin.last K)).val := fun h ↦ hj (Fin.ext h)
+      have hcard : (Finset.univ.filter fun k : Fin (K + 1) ↦ (m k).val = j.val).card =
+          (Finset.univ.filter fun k : Fin K ↦ (m' k).val = j.val).card := by
+        refine Finset.card_bij (fun k hk ↦ ⟨k.val, ?_⟩)
           (fun k hk ↦ by simpa [m'] using (Finset.mem_filter.mp hk).2)
           (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
           (fun k hk ↦ ⟨k.castSucc, by simpa [m'] using hk, Fin.ext rfl⟩)
         rcases Fin.eq_castSucc_or_eq_last k with ⟨r, rfl⟩ | rfl
-        · exact r.2
+        · exact r.isLt
         · exact absurd (Finset.mem_filter.mp hk).2 hjne.symm
       refine ⟨?_, ?_⟩
-      · simpa [recursivePrefixOutDegree_def, m', fun k : Fin (K + 1) ↦ k.2] using hcard
+      · simpa [recursivePrefixOutDegree_def, m', fun k : Fin (K + 1) ↦ k.isLt] using hcard
       · dsimp only [boundaryAnchor]; simp only [Fin.val_castSucc, hcard]; split_ifs with hq
         · rfl
         · simp only [Fin.val_succ, Nat.add_right_cancel_iff]
           exact orderEmbOfFin_val_eq_of_castSucc _ _ (fun _ ↦ by simp [m']) _ _
-    have hdeg_last : recursivePrefixOutDegree m (Fin.last K).1 (m (Fin.last K)).1 =
-        recursivePrefixOutDegree m' K j₀.1 := by
+    have hdeg_last : recursivePrefixOutDegree m (Fin.last K).val (m (Fin.last K)).val =
+        recursivePrefixOutDegree m' K j₀.val := by
       simpa [recursivePrefixOutDegree_def, m', j₀] using
-        (recursivePrefixOutDegree_castSucc' m le_rfl j₀.1).symm
-    have h_step_last : f (recursivePrefixOutDegree m (Fin.last K).1 (m (Fin.last K)).1) *
+        (recursivePrefixOutDegree_castSucc' m le_rfl j₀.val).symm
+    have h_step_last : f (recursivePrefixOutDegree m (Fin.last K).val (m (Fin.last K)).val) *
         (tBar (Fin.last K).succ - tBar (anchorStep m (Fin.last K))) =
-        f (recursivePrefixOutDegree m' K j₀.1) *
+        f (recursivePrefixOutDegree m' K j₀.val) *
           (tBar (Fin.last K).succ - tBar (Fin.last K).castSucc) +
-        f (recursivePrefixOutDegree m' K j₀.1) *
+        f (recursivePrefixOutDegree m' K j₀.val) *
           (tBar' (Fin.last K) - tBar' (boundaryAnchor m' j₀)) := by
       rw [hdeg_last, show tBar (anchorStep m (Fin.last K)) = tBar' (boundaryAnchor m' j₀) from
         congrArg tBar (Fin.ext hanc_last)]; simp only [tBar']; ring
-    have h_bdry_sum : ∑ j : Fin (K + 1), f (recursivePrefixOutDegree m (K + 1) j.1) *
+    have h_bdry_sum : ∑ j : Fin (K + 1), f (recursivePrefixOutDegree m (K + 1) j.val) *
         (tBar (Fin.last (K + 1)) - tBar (boundaryAnchor m j.castSucc)) =
-        (∑ j : Fin (K + 1), f (recursivePrefixOutDegree m' K j.1)) *
+        (∑ j : Fin (K + 1), f (recursivePrefixOutDegree m' K j.val)) *
           (tBar (Fin.last K).succ - tBar (Fin.last K).castSucc) -
-        f (recursivePrefixOutDegree m' K j₀.1) *
+        f (recursivePrefixOutDegree m' K j₀.val) *
           (tBar (Fin.last K).succ - tBar (Fin.last K).castSucc) +
-        ∑ j : Fin (K + 1), f (recursivePrefixOutDegree m' K j.1) *
+        ∑ j : Fin (K + 1), f (recursivePrefixOutDegree m' K j.val) *
           (tBar' (Fin.last K) - tBar' (boundaryAnchor m' j)) -
-        f (recursivePrefixOutDegree m' K j₀.1) *
+        f (recursivePrefixOutDegree m' K j₀.val) *
           (tBar' (Fin.last K) - tBar' (boundaryAnchor m' j₀)) := by
       rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ j₀),
         ← Finset.add_sum_erase Finset.univ
-          (fun j : Fin (K + 1) ↦ f (recursivePrefixOutDegree m' K j.1)) (Finset.mem_univ j₀),
+          (fun j : Fin (K + 1) ↦ f (recursivePrefixOutDegree m' K j.val)) (Finset.mem_univ j₀),
         ← Finset.add_sum_erase Finset.univ
-          (fun j : Fin (K + 1) ↦ f (recursivePrefixOutDegree m' K j.1) *
+          (fun j : Fin (K + 1) ↦ f (recursivePrefixOutDegree m' K j.val) *
             (tBar' (Fin.last K) - tBar' (boundaryAnchor m' j))) (Finset.mem_univ j₀)]
       simp only [hb_j₀, sub_self, mul_zero, zero_add]
-      have h_er : ∑ j ∈ Finset.univ.erase j₀, f (recursivePrefixOutDegree m (K + 1) j.1) *
+      have h_er : ∑ j ∈ Finset.univ.erase j₀, f (recursivePrefixOutDegree m (K + 1) j.val) *
           (tBar (Fin.last (K + 1)) - tBar (boundaryAnchor m j.castSucc)) =
-          (∑ j ∈ Finset.univ.erase j₀, f (recursivePrefixOutDegree m' K j.1)) *
+          (∑ j ∈ Finset.univ.erase j₀, f (recursivePrefixOutDegree m' K j.val)) *
             (tBar (Fin.last K).succ - tBar (Fin.last K).castSucc) +
-          ∑ j ∈ Finset.univ.erase j₀, f (recursivePrefixOutDegree m' K j.1) *
+          ∑ j ∈ Finset.univ.erase j₀, f (recursivePrefixOutDegree m' K j.val) *
             (tBar' (Fin.last K) - tBar' (boundaryAnchor m' j)) := by
         rw [Finset.sum_mul, ← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun j hj ↦ ?_
@@ -636,37 +643,37 @@ private lemma telescoping_simplex_exponent (f : ℕ → ℝ) (N : ℕ)
         rw [hdj, show tBar (boundaryAnchor m j.castSucc) = tBar' (boundaryAnchor m' j) from
           congrArg tBar (Fin.ext hbj), Fin.succ_last]; simp only [tBar']; ring
       rw [h_er]; ring
-    have h_prefix : ∑ n : Fin K, f (recursivePrefixOutDegree m n.castSucc.1 (m n.castSucc).1) *
+    have h_prefix : ∑ n : Fin K, f (recursivePrefixOutDegree m n.castSucc.val (m n.castSucc).val) *
         (tBar n.castSucc.succ - tBar (anchorStep m n.castSucc)) =
-        ∑ n : Fin K, f (recursivePrefixOutDegree m' n.1 (m' n).1) *
+        ∑ n : Fin K, f (recursivePrefixOutDegree m' n.val (m' n).val) *
           (tBar' n.succ - tBar' (anchorStep m' n)) :=
       Finset.sum_congr rfl fun n _ ↦ by
-        rw [show recursivePrefixOutDegree m n.castSucc.1 (m n.castSucc).1 =
-              recursivePrefixOutDegree m' n.1 (m' n).1 from
-            (recursivePrefixOutDegree_castSucc' m (Nat.le_of_lt n.2) _).symm,
+        rw [show recursivePrefixOutDegree m n.castSucc.val (m n.castSucc).val =
+              recursivePrefixOutDegree m' n.val (m' n).val from
+            (recursivePrefixOutDegree_castSucc' m (Nat.le_of_lt n.isLt) _).symm,
           show tBar (anchorStep m n.castSucc) = tBar' (anchorStep m' n) from
             congrArg tBar (Fin.ext (hanc_cast n))]; rfl
     have h_rhs_prefix : ∑ k : Fin K,
-        (∑ j ∈ Finset.range (k.castSucc.1 + 1), f (recursivePrefixOutDegree m k.castSucc.1 j)) *
+        (∑ j ∈ Finset.range (k.castSucc.val + 1), f (recursivePrefixOutDegree m k.castSucc.val j)) *
           (tBar k.castSucc.succ - tBar k.castSucc.castSucc) =
-        ∑ k : Fin K, (∑ j ∈ Finset.range (k.1 + 1), f (recursivePrefixOutDegree m' k.1 j)) *
+        ∑ k : Fin K, (∑ j ∈ Finset.range (k.val + 1), f (recursivePrefixOutDegree m' k.val j)) *
           (tBar' k.succ - tBar' k.castSucc) :=
       Finset.sum_congr rfl fun k _ ↦ by
         simp only [Fin.val_castSucc]
         rw [Finset.sum_congr rfl fun j _ ↦
-          congrArg f (recursivePrefixOutDegree_castSucc' m (Nat.le_of_lt k.2) j).symm]; rfl
+          congrArg f (recursivePrefixOutDegree_castSucc' m (Nat.le_of_lt k.isLt) j).symm]; rfl
     conv_lhs => arg 1; rw [Fin.sum_univ_castSucc]
     conv_lhs => arg 2; rw [Fin.sum_univ_castSucc]
     conv_rhs => rw [Fin.sum_univ_castSucc]
     simp only [hb_last, sub_self, mul_zero, add_zero]
     rw [h_prefix, h_step_last, h_rhs_prefix, ← ih m' tBar']
-    have h_sum_eq : ∑ j : Fin (K + 1), f (recursivePrefixOutDegree m' K j.1) =
+    have h_sum_eq : ∑ j : Fin (K + 1), f (recursivePrefixOutDegree m' K j.val) =
         ∑ x ∈ Finset.range (1 + K), f (recursivePrefixOutDegree m K x) := by
       rw [show Finset.range (1 + K) = Finset.range (K + 1) by rw [Nat.add_comm],
         ← Fin.sum_univ_eq_sum_range]
       exact Finset.sum_congr rfl fun j _ ↦
-        congrArg f (recursivePrefixOutDegree_castSucc' m le_rfl j.1)
-    change _ + _ + ∑ j : Fin (K + 1), f (recursivePrefixOutDegree m (K + 1) j.1) *
+        congrArg f (recursivePrefixOutDegree_castSucc' m le_rfl j.val)
+    change _ + _ + ∑ j : Fin (K + 1), f (recursivePrefixOutDegree m (K + 1) j.val) *
       (tBar (Fin.last (K + 1)) - tBar (boundaryAnchor m j.castSucc)) = _
     rw [h_bdry_sum, h_sum_eq]; simp only [Fin.val_last, Nat.add_comm 1 K]; ring
 
@@ -715,19 +722,19 @@ theorem map_cmjChronParent_pureBirthLaw {f : ℕ → ℝ} (hf : ∀ k, 0 < f k) 
   rw [Measure.map_apply measurable_cmjChronParent (measurableSet_recursiveCylinder m)]
   cases N with
   | zero =>
-    rw [show cmjChronParent ⁻¹' {ρ : RecursiveParentSeq | ∀ n : Fin 0, ρ n.1 = m n} = Set.univ by
+    rw [show cmjChronParent ⁻¹' {ρ : RecursiveParentSeq | ∀ n : Fin 0, ρ n.val = m n} = Set.univ by
       ext; simp, measure_univ]; simp
   | succ M =>
     let N := M + 1
     let e : Fin N → List ℕ × ℕ := fun n ↦
-      (recursivePrefixWord m ⟨(m n).1, by have := (m n).2; omega⟩,
-       recursivePrefixOutDegree m n.1 (m n).1)
+      (recursivePrefixWord m ⟨(m n).val, by have := (m n).isLt; omega⟩,
+       recursivePrefixOutDegree m n.val (m n).val)
     let g : Fin (N + 1) → List ℕ × ℕ := fun j ↦
-      (recursivePrefixWord m j, recursivePrefixOutDegree m N j.1)
+      (recursivePrefixWord m j, recursivePrefixOutDegree m N j.val)
     have he_inj : Function.Injective e := by
       intro a b hab; obtain ⟨hw, hd⟩ := Prod.mk.inj hab
-      have hm_eq : (m a).1 = (m b).1 := congrArg Fin.val (recursivePrefixWord_injective m hw)
-      rcases lt_trichotomy a.1 b.1 with hlt | heq | hgt
+      have hm_eq : (m a).val = (m b).val := congrArg Fin.val (recursivePrefixWord_injective m hw)
+      rcases lt_trichotomy a.val b.val with hlt | heq | hgt
       · exact absurd (hm_eq ▸ hd) (recursivePrefixOutDegree_lt_of_eq m hlt hm_eq).ne
       · exact Fin.ext heq
       · exact absurd (hm_eq ▸ hd.symm) (recursivePrefixOutDegree_lt_of_eq m hgt hm_eq.symm).ne
@@ -735,8 +742,8 @@ theorem map_cmjChronParent_pureBirthLaw {f : ℕ → ℝ} (hf : ∀ k, 0 < f k) 
       recursivePrefixWord_injective m (Prod.mk.inj hab).1
     have heg_disj : Disjoint (Set.range e) (Set.range g) := by
       rw [Set.disjoint_left]; rintro _ ⟨n, rfl⟩ ⟨j, hgj⟩; obtain ⟨hw, hd⟩ := Prod.mk.inj hgj
-      have hm_eq : j.1 = (m n).1 := congrArg Fin.val (recursivePrefixWord_injective m hw)
-      exact absurd (hm_eq ▸ hd.symm) (recursivePrefixOutDegree_lt_of_eq m n.2 hm_eq.symm).ne
+      have hm_eq : j.val = (m n).val := congrArg Fin.val (recursivePrefixWord_injective m hw)
+      exact absurd (hm_eq ▸ hd.symm) (recursivePrefixOutDegree_lt_of_eq m n.isLt hm_eq.symm).ne
     let Ψ : (List ℕ → Measure ℝ≥0) → (Fin N → ℝ) × (Fin (N + 1) → ℝ) := fun ω ↦
       (fun n : Fin N ↦ (pureBirthInterarrival (ω (e n).1) (e n).2 : ℝ),
        fun j : Fin (N + 1) ↦ (pureBirthInterarrival (ω (g j).1) (g j).2 : ℝ))
@@ -760,7 +767,7 @@ theorem map_cmjChronParent_pureBirthLaw {f : ℕ → ℝ} (hf : ∀ k, 0 < f k) 
           (((measurable_simplexBirthTime m (Fin.last N)).comp measurable_fst).sub
             ((measurable_simplexBirthTime m (boundaryAnchor m j)).comp measurable_fst))
           ((measurable_pi_apply (X := fun _ : Fin (N + 1) ↦ ℝ) j).comp measurable_snd))
-    have hcyl_ae : cmjChronParent ⁻¹' {ρ : RecursiveParentSeq | ∀ n : Fin N, ρ n.1 = m n} =ᵐ[
+    have hcyl_ae : cmjChronParent ⁻¹' {ρ : RecursiveParentSeq | ∀ n : Fin N, ρ n.val = m n} =ᵐ[
         cmjLaw (pureBirthLaw f)] Ψ ⁻¹' A := by
       filter_upwards [ae_isRegularCMJConfig_pureBirthLaw hf] with ω hreg
       rw [mem_preimage, mem_ofPred_eq, cmjChronParent_prefix_eq_iff hreg N m]
@@ -770,7 +777,7 @@ theorem map_cmjChronParent_pureBirthLaw {f : ℕ → ℝ} (hf : ∀ k, 0 < f k) 
             ENNReal.ofReal (simplexBirthTime m (Ψ ω).1 i) := fun i ↦
         (hreg.clusterBirthTime_recursivePrefixWord_eq_ofReal m i).2
       have hbt_b : ∀ j : Fin (N + 1),
-          clusterBirthTime ω (recursivePrefixOutDegree m N j.1 :: recursivePrefixWord m j) =
+          clusterBirthTime ω (recursivePrefixOutDegree m N j.val :: recursivePrefixWord m j) =
             ENNReal.ofReal (simplexBirthTime m (Ψ ω).1 (boundaryAnchor m j) + (Ψ ω).2 j) := by
         intro j; rw [hreg.clusterBirthTime_boundary_child m j, hbt_i (boundaryAnchor m j),
           ENNReal.ofReal_add (hreg.clusterBirthTime_recursivePrefixWord_eq_ofReal m _).1
@@ -847,9 +854,9 @@ theorem map_cmjChronParent_pureBirthLaw {f : ℕ → ℝ} (hf : ∀ k, 0 < f k) 
       Measure.restrict_restrict hSx_meas, Set.inter_eq_left.mpr hSx_sub]
     let St : Set (Fin N → ℝ) := {t | 0 < t 0 ∧ ∀ n : Fin M, t n.castSucc < t n.succ}
     let S_wt : Fin N → ℝ :=
-      fun k ↦ ∑ j ∈ Finset.range (k.1 + 1), f (recursivePrefixOutDegree m k.1 j)
+      fun k ↦ ∑ j ∈ Finset.range (k.val + 1), f (recursivePrefixOutDegree m k.val j)
     have hS_pos : ∀ k : Fin N, 0 < S_wt k := fun k ↦
-      Finset.sum_pos (fun _ _ ↦ hf _) (Finset.nonempty_range_iff.mpr (Nat.succ_ne_zero k.1))
+      Finset.sum_pos (fun _ _ ↦ hf _) (Finset.nonempty_range_iff.mpr (Nat.succ_ne_zero k.val))
     let Φ_t : (Fin N → ℝ) → ℝ≥0∞ := fun t ↦
       ENNReal.ofReal (∏ n : Fin N, f (e n).2) *
         ∏ k : Fin N, ENNReal.ofReal (Real.exp (-S_wt k * gapSumInv t k))
@@ -958,10 +965,10 @@ theorem map_cmjChronParent_pureBirthLaw {f : ℕ → ℝ} (hf : ∀ k, 0 < f k) 
           change ∑ i ≤ ⟨r, Nat.lt_of_succ_lt hk⟩, s i < ∑ i ≤ ⟨r + 1, hk⟩, s i at hlt
           rw [hIic, Finset.sum_insert hnot] at hlt; linarith
       · simpa using hpos 0
-      · obtain ⟨hIic, hnot⟩ := fin_Iic_succ n.1 (Nat.succ_lt_succ n.isLt)
-        have hpos' : 0 < s ⟨n.1 + 1, Nat.succ_lt_succ n.isLt⟩ := hpos n.succ
-        change ∑ i ≤ ⟨n.1, Nat.lt_trans n.isLt (Nat.lt_succ_self M)⟩, s i <
-          ∑ i ≤ ⟨n.1 + 1, Nat.succ_lt_succ n.isLt⟩, s i
+      · obtain ⟨hIic, hnot⟩ := fin_Iic_succ n.val (Nat.succ_lt_succ n.isLt)
+        have hpos' : 0 < s ⟨n.val + 1, Nat.succ_lt_succ n.isLt⟩ := hpos n.succ
+        change ∑ i ≤ ⟨n.val, Nat.lt_trans n.isLt (Nat.lt_succ_self M)⟩, s i <
+          ∑ i ≤ ⟨n.val + 1, Nat.succ_lt_succ n.isLt⟩, s i
         rw [hIic, Finset.sum_insert hnot]; linarith
     have hmpGap : MeasurePreserving eGap volume volume := volume_measurePreserving_gapSumMap M
     rw [← eGap.surjective.image_preimage (s := St),
@@ -1000,7 +1007,7 @@ theorem map_cmjChronParent_pureBirthLaw {f : ℕ → ℝ} (hf : ∀ k, 0 < f k) 
 /-! ### 4. Iyer's Structural Characterization Without Infinite Stars -/
 
 private def paParentStep (ρ : RecursiveParentSeq) (u : ℕ) : ℕ :=
-  if u = 0 then 0 else (ρ (u - 1)).1
+  if u = 0 then 0 else (ρ (u - 1)).val
 
 private lemma paParentStep_lt {ρ : RecursiveParentSeq} {u : ℕ} (hu : 0 < u) :
     paParentStep ρ u < u := by
@@ -1093,7 +1100,8 @@ private lemma paParentStep_ray_upward {ρ : RecursiveParentSeq}
     have hC_fin : C.Finite := ((hlf x).image Nat.succ).subset fun y hy ↦ by
       obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hy.1.ne'; exact ⟨n, hy.2, rfl⟩
     let bad : hC_fin.toFinset → ℕ := fun y ↦
-      Classical.choose (hno y.1 (hC_fin.mem_toFinset.mp y.2).1 (hC_fin.mem_toFinset.mp y.2).2)
+      Classical.choose (hno y.val (hC_fin.mem_toFinset.mp y.property).1
+          (hC_fin.mem_toFinset.mp y.property).2)
     let D := 1 + hC_fin.toFinset.attach.sup bad
     obtain ⟨w, hw⟩ := hxd (D + 1)
     let y := (paParentStep ρ)^[D] w
@@ -1111,10 +1119,10 @@ private lemma paParentStep_ray_upward {ρ : RecursiveParentSeq}
       ((paParentStep ρ)^[D - bad ⟨y, hyC⟩] w)
       (by rw [← Function.iterate_add_apply, Nat.add_sub_cancel' hle])
   choose next hnext_pos hnext_par hnext_deep using fun p : {x : ℕ // 0 < x ∧
-    ∀ d : ℕ, ∃ w : ℕ, (paParentStep ρ)^[d] w = x} ↦ hstep p.1 p.2.1 p.2.2
+    ∀ d : ℕ, ∃ w : ℕ, (paParentStep ρ)^[d] w = x} ↦ hstep p.val p.property.1 p.property.2
   let upSeq : ℕ → {x : ℕ // 0 < x ∧ ∀ d : ℕ, ∃ w : ℕ, (paParentStep ρ)^[d] w = x} :=
     Nat.rec ⟨u, hu, hdeep⟩ fun _ prev ↦ ⟨next prev, hnext_pos prev, hnext_deep prev⟩
-  exact ⟨fun d ↦ (upSeq d).1, rfl, fun d ↦ ⟨hnext_pos (upSeq d), hnext_par (upSeq d)⟩⟩
+  exact ⟨fun d ↦ (upSeq d).val, rfl, fun d ↦ ⟨hnext_pos (upSeq d), hnext_par (upSeq d)⟩⟩
 
 private lemma hasNoInfiniteStarUniqueRootRay_iff_tree_props (ρ : RecursiveParentSeq) :
     HasNoInfiniteStarUniqueRootRay ρ ↔
@@ -1369,7 +1377,7 @@ theorem iyer_preferential_attachment_no_infinite_stars_unique_ray {f : ℕ → �
     obtain ⟨i, hi⟩ := cmjGenealogicalGraph_isRay_exists_cons hr.1 (congrArg Subtype.val hr.2) d
     obtain ⟨j, hj⟩ := cmjGenealogicalGraph_isRay_exists_cons hr₀.1 (congrArg Subtype.val hr₀.2) d
     have hij : i ≠ j := fun h ↦ hk (Subtype.ext (by rw [hi, hj, hd_eq, h]))
-    let v := (r (d + 1)).1; let w := (r₀ (d + 1)).1
+    let v := (r (d + 1)).val; let w := (r₀ (d + 1)).val
     have hvw : ¬ v <:+ w := by
       rintro ⟨q, hq⟩; have hlen := congrArg List.length hq
       simp only [v, w, hi, hj, hd_eq, List.length_append, List.length_cons] at hlen
@@ -1383,11 +1391,11 @@ theorem iyer_preferential_attachment_no_infinite_stars_unique_ray {f : ℕ → �
       subst hq0; simp only [v, w, hi, hj, hd_eq, List.nil_append, List.cons.injEq] at hq
       exact hij hq.1.symm
     have hexp_branch : ∀ (r' : ℕ → V), (cmjGenealogicalGraph V).IsRay r' → r' 0 = ⟨[], hroot⟩ →
-        clusterBirthTime ω (r' (d + 1)).1 + cmjExplosionTime (cmjSubtree (r' (d + 1)).1 ω) =
+        clusterBirthTime ω (r' (d + 1)).val + cmjExplosionTime (cmjSubtree (r' (d + 1)).val ω) =
           cmjExplosionTime ω := by
       intro r' hr' hr'0; refine le_antisymm ?_ (cmjExplosionTime_le_add_cmjSubtree ω _)
-      let x := (r' (d + 1)).1
-      have hx_lt : clusterBirthTime ω x < cmjExplosionTime ω := (r' (d + 1)).2
+      let x := (r' (d + 1)).val
+      have hx_lt : clusterBirthTime ω x < cmjExplosionTime ω := (r' (d + 1)).property
       let T' : ℝ≥0 := (cmjExplosionTime ω - clusterBirthTime ω x).toNNReal
       have hT' : (T' : ℝ≥0∞) = cmjExplosionTime ω - clusterBirthTime ω x :=
         ENNReal.coe_toNNReal (ne_top_of_le_ne_top hexp_ω.ne tsub_le_self)
@@ -1399,7 +1407,7 @@ theorem iyer_preferential_attachment_no_infinite_stars_unique_ray {f : ℕ → �
             rw [← hulen a, ← hulen b, hab]).mono (by
             rintro _ ⟨m, -, rfl⟩
             have hmemV : clusterBirthTime ω (u m ++ x) ≤ cmjExplosionTime ω :=
-              (hu_eq m ▸ (r' (d + 1 + m)).2).le
+              (hu_eq m ▸ (r' (d + 1 + m)).property).le
             rw [clusterBirthTime_append] at hmemV; rw [hT']
             exact ENNReal.le_sub_of_add_le_left (hx_lt.trans hexp_ω).ne hmemV))
       have hexp_le : cmjExplosionTime (cmjSubtree x ω) ≤ (T' : ℝ≥0∞) := by

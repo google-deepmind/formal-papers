@@ -40,6 +40,12 @@ fusion ring.
   `ExistsModularRealization.semion_of_sl2_one`,
   `ExistsModularRealization.sl2AdjointRestrict`,
   `ExistsModularRealization.fibonacci_of_sl2_three`.
+
+## References
+
+* Takahilo Tanaka, Yu Nakayama, *Infinitely many new renormalization group flows between
+  Virasoro minimal models from non-invertible symmetries*, arXiv:2407.21353 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -114,10 +120,10 @@ instance instIsClosedUnderBinaryProductsFusionSubcatProp (e : I ≃ TauCeti.Simp
       BinaryFan.mk (p.cone.π.app ⟨.left⟩) (p.cone.π.app ⟨.right⟩)
     have hc : IsLimit c := (IsLimit.equivOfNatIsoOfIso
       (diagramIsoPair p.diag) p.cone c
-      (Cone.ext (Iso.refl _) (by rintro ⟨_ | _⟩ <;> simp [c]))).1 p.isLimit
+      (Cone.ext (Iso.refl _) (by rintro ⟨_ | _⟩ <;> simp [c]))).toFun p.isLimit
     exact IsLimit.conePointUniqueUpToIso hc (prodIsProd _ _) ≪≫ (biprod.isoProd _ _).symm
   refine (fusionSubcatProp e J).prop_of_iso hiso.symm fun S hS ↦ ?_
-  rw [TauCeti.simpleMultiplicities_biprod, Finsupp.add_apply] at hS
+  rw [TauCeti.simpleMultiplicities_biprod, add_apply] at hS
   by_cases hS1 : TauCeti.simpleMultiplicities (p.diag.obj ⟨WalkingPair.left⟩) S ≠ 0
   · exact h1 S hS1
   · push Not at hS1
@@ -170,7 +176,8 @@ instance instIsFiniteSemisimpleCategoryFusionSubcatProp (e : I ≃ TauCeti.Simpl
     let _ := hf
     let _ := hbf
     have hPf (a : ι) : P (f a) := by
-      have hnz : biproduct.ι f a ≫ d.inv ≠ 0 := TauCeti.biproduct_ι_comp_inv_ne_zero d a
+      have hnz : biproduct.ι f a ≫ d.inv ≠ 0 :=
+        fun h ↦ Simple.not_isZero (f a) (.of_mono_eq_zero _ h)
       have hmul : TauCeti.simpleMultiplicities X.obj (TauCeti.SimpleClasses.classOf (f a)) ≠ 0 :=
         (TauCeti.simpleMultiplicities_apply_classOf_ne_zero_iff X.obj (f a)).2 ⟨_, hnz⟩
       have hmem : e.symm (TauCeti.SimpleClasses.classOf (f a)) ∈ J := X.property _ hmul
@@ -190,12 +197,12 @@ instance instIsFiniteSemisimpleCategoryFusionSubcatProp (e : I ≃ TauCeti.Simpl
 private lemma simpleMultiplicities_fullSubcategory (e : I ≃ TauCeti.SimpleClasses C)
     (J : Finset I) (X : (fusionSubcatProp e J).FullSubcategory)
     (S : TauCeti.SimpleClasses (fusionSubcatProp e J).FullSubcategory) :
-    let _ : Simple S.repr.obj := (simple_fusionSubcat_iff e J S.repr).1 S.2
+    let _ : Simple S.repr.obj := (simple_fusionSubcat_iff e J S.repr).1 S.property
     TauCeti.simpleMultiplicities X S =
       TauCeti.simpleMultiplicities X.obj (TauCeti.SimpleClasses.classOf S.repr.obj) := by
   dsimp only
   let P := fusionSubcatProp e J
-  let _ : Simple S.repr.obj := (simple_fusionSubcat_iff e J S.repr).1 S.2
+  let _ : Simple S.repr.obj := (simple_fusionSubcat_iff e J S.repr).1 S.property
   obtain ⟨ι, hι, f, hf, hbf, ⟨d⟩⟩ :=
     TauCeti.IsFiniteSemisimpleCategory.exists_biproduct_simples X
   let _ := hι
@@ -648,31 +655,32 @@ theorem HasModularRealization.restrict {J : Finset I}
   let _ := fusionSubcatProp_sphericalCategory h hdual
   let _ := fusionSubcatPropBalancedCategory (e := e) (J := J)
   let _ := fusionSubcatProp_ribbonCategory h hdual
-  let objOf (a : {i // i ∈ J}) : P.FullSubcategory := ⟨(e a.1).repr, fusionSubcatProp_repr e J a.2⟩
+  let objOf (a : {i // i ∈ J}) : P.FullSubcategory :=
+      ⟨(e a.val).repr, fusionSubcatProp_repr e J a.property⟩
   have hSimpleObj (a : {i // i ∈ J}) : Simple (objOf a) :=
     (simple_fusionSubcat_iff e J (objOf a)).2 inferInstance
   let _ := hSimpleObj
   let eJ : {i // i ∈ J} ≃ TauCeti.SimpleClasses P.FullSubcategory :=
     { toFun := fun a ↦ TauCeti.SimpleClasses.classOf (objOf a)
       invFun := fun S ↦
-        let _ : Simple S.repr.obj := (simple_fusionSubcat_iff e J S.repr).1 S.2
+        let _ : Simple S.repr.obj := (simple_fusionSubcat_iff e J S.repr).1 S.property
         ⟨e.symm (TauCeti.SimpleClasses.classOf S.repr.obj),
           S.repr.property _ (by simp)⟩
       left_inv := fun a ↦ by
         apply Subtype.ext
         let _ : Simple (TauCeti.SimpleClasses.classOf (objOf a)).repr.obj :=
           (simple_fusionSubcat_iff e J _).1 inferInstance
-        have hiso : (TauCeti.SimpleClasses.classOf (objOf a)).repr.obj ≅ (e a.1).repr :=
+        have hiso : (TauCeti.SimpleClasses.classOf (objOf a)).repr.obj ≅ (e a.val).repr :=
           P.ι.mapIso (TauCeti.SimpleClasses.classOfReprIso (objOf a))
         have hcl : TauCeti.SimpleClasses.classOf
-            (TauCeti.SimpleClasses.classOf (objOf a)).repr.obj = e a.1 := by
-          rw [← TauCeti.SimpleClasses.classOf_repr (e a.1),
+            (TauCeti.SimpleClasses.classOf (objOf a)).repr.obj = e a.val := by
+          rw [← TauCeti.SimpleClasses.classOf_repr (e a.val),
             TauCeti.SimpleClasses.classOf_eq_iff_nonempty_iso]
           exact ⟨hiso⟩
         dsimp only
         rw [hcl, Equiv.symm_apply_apply]
       right_inv := fun S ↦ by
-        let _ : Simple S.repr.obj := (simple_fusionSubcat_iff e J S.repr).1 S.2
+        let _ : Simple S.repr.obj := (simple_fusionSubcat_iff e J S.repr).1 S.property
         dsimp only
         conv_rhs => rw [← TauCeti.SimpleClasses.classOf_repr S]
         rw [TauCeti.SimpleClasses.classOf_eq_iff_nonempty_iso]
@@ -686,7 +694,7 @@ theorem HasModularRealization.restrict {J : Finset I}
     rw [TauCeti.endAlgEquivOfSimple_apply_eq_iff]
     exact ObjectProperty.hom_ext _
       (TauCeti.endAlgEquivOfSimple_smul_id (k := ℂ) (End.of f.hom)).symm
-  let hiso (a : {i // i ∈ J}) : (eJ a).repr.obj ≅ (e a.1).repr :=
+  let hiso (a : {i // i ∈ J}) : (eJ a).repr.obj ≅ (e a.val).repr :=
     P.ι.mapIso (TauCeti.SimpleClasses.classOfReprIso (objOf a))
   refine ⟨eJ, ?_, fun a b c ↦ ?_, fun a ↦ ?_, fun a ↦ ?_, fun a b ↦ ?_⟩
   · change TauCeti.SimpleClasses.classOf (objOf ⟨M.unit, hunit⟩) =
@@ -697,28 +705,28 @@ theorem HasModularRealization.restrict {J : Finset I}
     exact ⟨P.isoMk hu⟩
   · have hmul := simpleMultiplicities_fullSubcategory e J ((eJ a).repr ⊗ (eJ b).repr) (eJ c)
     let _ : Simple (eJ c).repr.obj := (simple_fusionSubcat_iff e J _).1 inferInstance
-    have hcl : TauCeti.SimpleClasses.classOf (eJ c).repr.obj = e c.1 := by
-      rw [← TauCeti.SimpleClasses.classOf_repr (e c.1),
+    have hcl : TauCeti.SimpleClasses.classOf (eJ c).repr.obj = e c.val := by
+      rw [← TauCeti.SimpleClasses.classOf_repr (e c.val),
         TauCeti.SimpleClasses.classOf_eq_iff_nonempty_iso]
       exact ⟨hiso c⟩
     rw [hmul, hcl]
-    change TauCeti.simpleMultiplicities ((eJ a).repr.obj ⊗ (eJ b).repr.obj) (e c.1) =
-      M.fusion a.1 b.1 c.1
+    change TauCeti.simpleMultiplicities ((eJ a).repr.obj ⊗ (eJ b).repr.obj) (e c.val) =
+      M.fusion a.val b.val c.val
     rw [TauCeti.simpleMultiplicities_eq_of_iso (tensorIso (hiso a) (hiso b)),
-      h.map_fusion a.1 b.1 c.1]
+      h.map_fusion a.val b.val c.val]
   · rw [hEndEquiv, ← TauCeti.trace_id]
     have htr : (TauCeti.trace (𝟙 (eJ a).repr)).hom = TauCeti.quantumDim (eJ a).repr.obj := by
       rw [TauCeti.trace_eq_leftTrace, leftTrace_fullSubcategory h hdual,
         ← TauCeti.trace_eq_leftTrace]
       exact TauCeti.trace_id (eJ a).repr.obj
     rw [htr, TauCeti.quantumDim_congr (hiso a)]
-    exact h.map_qdim a.1
+    exact h.map_qdim a.val
   · refine ObjectProperty.hom_ext _ ?_
     change TauCeti.BalancedCategory.twist.hom.app (eJ a).repr.obj =
-      M.twist a.1 • 𝟙 (eJ a).repr.obj
+      M.twist a.val • 𝟙 (eJ a).repr.obj
     have hnat := TauCeti.BalancedCategory.twist.hom.naturality (hiso a).hom
     dsimp only [Functor.id_map, Functor.id_obj] at hnat
-    rw [h.map_twist a.1, Linear.comp_smul, Category.comp_id] at hnat
+    rw [h.map_twist a.val, Linear.comp_smul, Category.comp_id] at hnat
     have hinv := congrArg (· ≫ (hiso a).inv) hnat
     simpa only [Category.assoc, Iso.hom_inv_id, Category.comp_id, Linear.smul_comp] using hinv.symm
   · rw [hEndEquiv]
@@ -728,7 +736,7 @@ theorem HasModularRealization.restrict {J : Finset I}
         leftTrace_fullSubcategory h hdual, ← TauCeti.trace_eq_leftTrace]
       rfl
     rw [hhl, hopfLink_eq_of_iso (hiso a) (hiso b)]
-    exact h.map_sMatrix a.1 b.1
+    exact h.map_sMatrix a.val b.val
 
 end FusionSubcatModular
 
@@ -759,7 +767,7 @@ theorem ExistsModularRealization.restrict {I : Type*} [Fintype I] [DecidableEq I
 
 private lemma sl2SMatrix_eq_div_sin (k : ℕ) (j l : sl2Alcove k) :
     sl2SMatrix k j l =
-      Real.sin (Real.pi * ((j.1 : ℝ) + 1) * ((l.1 : ℝ) + 1) / ((k : ℝ) + 2)) /
+      Real.sin (Real.pi * ((j.val : ℝ) + 1) * ((l.val : ℝ) + 1) / ((k : ℝ) + 2)) /
         Real.sin (Real.pi / ((k : ℝ) + 2)) := by
   rw [sl2SMatrix_def, sl2SMatrixKP_def, sl2SMatrixKP_def]
   have hsq : Real.sqrt (2 / ((k : ℝ) + 2)) ≠ 0 := (Real.sqrt_pos.mpr (by positivity)).ne'
@@ -808,7 +816,7 @@ private lemma sl2AdjointSet1_eq (j : sl2AdjointSet 1) :
     j = ⟨0, mem_sl2AdjointSet_iff.mpr ⟨0, rfl⟩⟩ ∨
       j = ⟨2, mem_sl2AdjointSet_iff.mpr ⟨1, rfl⟩⟩ := by
   rcases j with ⟨j, hj⟩
-  have hev : Even j.1 := mem_sl2AdjointSet_iff.mp hj
+  have hev : Even j.val := mem_sl2AdjointSet_iff.mp hj
   fin_cases j
   · exact Or.inl (Subtype.ext rfl)
   · exfalso; rcases hev with ⟨p, hp⟩; dsimp at hp; omega
@@ -817,7 +825,7 @@ private lemma sl2AdjointSet1_eq (j : sl2AdjointSet 1) :
 
 /-- Explicit label bijection between `sl2AdjointSet 1` (at level $k = 3$) and `Bool`. -/
 def sl2AdjointSet1EquivBool : sl2AdjointSet 1 ≃ Bool where
-  toFun j := decide (j.1 ≠ 0)
+  toFun j := decide (j.val ≠ 0)
   invFun b := if b then ⟨2, mem_sl2AdjointSet_iff.mpr ⟨1, rfl⟩⟩
     else ⟨0, mem_sl2AdjointSet_iff.mpr ⟨0, rfl⟩⟩
   left_inv j := by rcases sl2AdjointSet1_eq j with rfl | rfl <;> exact Subtype.ext rfl
@@ -833,7 +841,7 @@ def sl2AdjointSet1EquivBool : sl2AdjointSet 1 ≃ Bool where
 
 private lemma sl2Twist_one_one : sl2Twist 1 1 = Complex.I := by
   rw [sl2Twist_def]
-  have hval : ((1 : sl2Alcove 1).1 : ℂ) = 1 := by simp
+  have hval : ((1 : sl2Alcove 1).val : ℂ) = 1 := by simp
   rw [hval, show Real.pi * Complex.I * (1 * (1 + 2)) / (2 * (((1 : ℕ) : ℂ) + 2)) =
       Real.pi / 2 * Complex.I by norm_num; ring, Complex.exp_pi_div_two_mul_I]
 
@@ -841,8 +849,8 @@ private lemma sl2SMatrix_one_zero_one : sl2SMatrix 1 0 1 = 1 := by
   rw [sl2SMatrix_eq_div_sin]
   have hsin : Real.sin (Real.pi / 3) ≠ 0 :=
     (Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [Real.pi_pos])).ne'
-  have hval0 : ((0 : sl2Alcove 1).1 : ℝ) = 0 := by simp
-  have hval1 : ((1 : sl2Alcove 1).1 : ℝ) = 1 := by simp
+  have hval0 : ((0 : sl2Alcove 1).val : ℝ) = 0 := by simp
+  have hval1 : ((1 : sl2Alcove 1).val : ℝ) = 1 := by simp
   rw [hval0, hval1,
     show Real.pi * (0 + 1) * (1 + 1) / (((1 : ℕ) : ℝ) + 2) = Real.pi - Real.pi / 3 by
       norm_num; ring,
@@ -853,7 +861,7 @@ private lemma sl2SMatrix_one_one_one : sl2SMatrix 1 1 1 = -1 := by
   rw [sl2SMatrix_eq_div_sin]
   have hsin : Real.sin (Real.pi / 3) ≠ 0 :=
     (Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [Real.pi_pos])).ne'
-  have hval1 : ((1 : sl2Alcove 1).1 : ℝ) = 1 := by simp
+  have hval1 : ((1 : sl2Alcove 1).val : ℝ) = 1 := by simp
   rw [hval1,
     show Real.pi * (1 + 1) * (1 + 1) / (((1 : ℕ) : ℝ) + 2) = Real.pi / 3 + Real.pi by
       norm_num; ring,
@@ -863,7 +871,7 @@ private lemma sl2SMatrix_one_one_one : sl2SMatrix 1 1 1 = -1 := by
 private lemma sl2Twist_three_two :
     sl2Twist 3 2 = Complex.exp (4 * Real.pi * Complex.I / 5) := by
   rw [sl2Twist_def]
-  have hval : ((2 : sl2Alcove 3).1 : ℂ) = 2 := by simp
+  have hval : ((2 : sl2Alcove 3).val : ℂ) = 2 := by simp
   rw [hval]
   congr 1
   norm_num
@@ -873,8 +881,8 @@ private lemma sl2SMatrix_three_zero_two : sl2SMatrix 3 0 2 = Real.goldenRatio :=
   rw [sl2SMatrix_eq_div_sin]
   have hsin : Real.sin (Real.pi / 5) ≠ 0 :=
     (Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [Real.pi_pos])).ne'
-  have hval0 : ((0 : sl2Alcove 3).1 : ℝ) = 0 := by simp
-  have hval2 : ((2 : sl2Alcove 3).1 : ℝ) = 2 := by simp
+  have hval0 : ((0 : sl2Alcove 3).val : ℝ) = 0 := by simp
+  have hval2 : ((2 : sl2Alcove 3).val : ℝ) = 2 := by simp
   rw [hval0, hval2,
     show Real.pi * (0 + 1) * (2 + 1) / (((3 : ℕ) : ℝ) + 2) = Real.pi - 2 * (Real.pi / 5) by
       norm_num; ring,
@@ -887,7 +895,7 @@ private lemma sl2SMatrix_three_two_two : sl2SMatrix 3 2 2 = -1 := by
   rw [sl2SMatrix_eq_div_sin]
   have hsin : Real.sin (Real.pi / 5) ≠ 0 :=
     (Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [Real.pi_pos])).ne'
-  have hval2 : ((2 : sl2Alcove 3).1 : ℝ) = 2 := by simp
+  have hval2 : ((2 : sl2Alcove 3).val : ℝ) = 2 := by simp
   rw [hval2,
     show Real.pi * (2 + 1) * (2 + 1) / (((3 : ℕ) : ℝ) + 2) = -(Real.pi / 5) + 2 * Real.pi by
       norm_num; ring,
@@ -942,12 +950,12 @@ noncomputable def adjointLevel3EquivFibonacci {M : ModularFusionRing (sl2Alcove 
   ModularFusionRing.equivOfSMatrixAndTwist sl2AdjointSet1EquivBool
     (by
       rw [fibonacci_unit_eq']
-      have hu : (IsSl2KacPetersonRing.adjointRestrict (n := 1) hM).unit.1 = 0 := hM.unit_eq
-      change decide ((IsSl2KacPetersonRing.adjointRestrict (n := 1) hM).unit.1 ≠ 0) = false
+      have hu : (IsSl2KacPetersonRing.adjointRestrict (n := 1) hM).unit.val = 0 := hM.unit_eq
+      change decide ((IsSl2KacPetersonRing.adjointRestrict (n := 1) hM).unit.val ≠ 0) = false
       simp [hu])
     (fun i j ↦ by
       have hs : (IsSl2KacPetersonRing.adjointRestrict (n := 1) hM).sMatrix i j =
-          (sl2SMatrix 3 i.1 j.1 : ℂ) := hM.sMatrix_eq i.1 j.1
+          (sl2SMatrix 3 i.val j.val : ℂ) := hM.sMatrix_eq i.val j.val
       rw [fibonacci_sMatrix_eq', hs]
       rcases sl2AdjointSet1_eq i with rfl | rfl <;> rcases sl2AdjointSet1_eq j with rfl | rfl
       · change (1 : ℂ) = (sl2SMatrix 3 0 0 : ℂ); simp
@@ -958,8 +966,8 @@ noncomputable def adjointLevel3EquivFibonacci {M : ModularFusionRing (sl2Alcove 
       · change (-1 : ℂ) = (sl2SMatrix 3 2 2 : ℂ)
         rw [sl2SMatrix_three_two_two]; norm_num)
     (fun i ↦ by
-      have ht : (IsSl2KacPetersonRing.adjointRestrict (n := 1) hM).twist i = sl2Twist 3 i.1 :=
-        hM.twist_eq i.1
+      have ht : (IsSl2KacPetersonRing.adjointRestrict (n := 1) hM).twist i = sl2Twist 3 i.val :=
+        hM.twist_eq i.val
       rw [fibonacci_twist_eq', ht]
       rcases sl2AdjointSet1_eq i with rfl | rfl
       · change (1 : ℂ) = sl2Twist 3 0; simp

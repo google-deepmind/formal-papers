@@ -52,6 +52,11 @@ together with concrete `[Nontrivial]` witnesses on `ZMod 5` and `Fin (2 ^ 17)`.
   `SimpleGraph.isSpectralExpander_addCayley_halfGenerators_five`,
   `SimpleGraph.isSpectralExpander_addCayley_singleton_one_five`,
   `SimpleGraph.exists_cayley_isSpectralExpander_of_log_le_witness`.
+
+## References
+
+* Sahar Diskin, Anna Geisler, *Minimum degree $k$ and $k$-connectedness usually arrive
+  together*, arXiv:2409.14398 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -103,33 +103,35 @@ theorem isSeifertLoop_torusBraidWord_iff (m : ℕ) (p : ℕ × ℕ) :
 `(a, a + 1)`. -/
 def seifertLoopsTorusBraidWordEquiv (m : ℕ) :
     Fin (m - 1) ≃ (torusBraidWord m).seifertLoops where
-  toFun a := ⟨(a.1, a.1 + 1), (mem_seifertLoops _).2 <|
-    (isSeifertLoop_torusBraidWord_iff m (a.1, a.1 + 1)).2 ⟨rfl, by have := a.isLt; omega⟩⟩
-  invFun p := ⟨p.1.1, by
-    obtain ⟨_, hlt⟩ := (isSeifertLoop_torusBraidWord_iff m p.1).1 ((mem_seifertLoops _).1 p.2)
+  toFun a := ⟨(a.val, a.val + 1), (mem_seifertLoops _).2 <|
+    (isSeifertLoop_torusBraidWord_iff m (a.val, a.val + 1)).2 ⟨rfl, by have := a.isLt; omega⟩⟩
+  invFun p := ⟨p.val.1, by
+    obtain ⟨_, hlt⟩ :=
+        (isSeifertLoop_torusBraidWord_iff m p.val).1 ((mem_seifertLoops _).1 p.property)
     omega⟩
   left_inv a := by ext; rfl
   right_inv p := by
-    obtain ⟨heq, _⟩ := (isSeifertLoop_torusBraidWord_iff m p.1).1 ((mem_seifertLoops _).1 p.2)
+    obtain ⟨heq, _⟩ :=
+        (isSeifertLoop_torusBraidWord_iff m p.val).1 ((mem_seifertLoops _).1 p.property)
     apply Subtype.ext; exact Prod.ext rfl heq.symm
 
 /-- `seifertLoopsTorusBraidWordEquiv m` sends `a` to the consecutive loop `(a, a + 1)`. -/
 @[simp] theorem seifertLoopsTorusBraidWordEquiv_apply (m : ℕ) (a : Fin (m - 1)) :
-    (seifertLoopsTorusBraidWordEquiv m a : ℕ × ℕ) = (a.1, a.1 + 1) := rfl
+    (seifertLoopsTorusBraidWordEquiv m a : ℕ × ℕ) = (a.val, a.val + 1) := rfl
 
 /-- The explicit `r × r` lower-bidiagonal Toeplitz integer Seifert matrix with `-1` on the main
 diagonal, `1` on the first subdiagonal (`a = b + 1`), and `0` elsewhere. -/
 def torusTwoSeifertMatrix (r : ℕ) : Matrix (Fin r) (Fin r) ℤ :=
-  Matrix.of fun a b ↦ if a = b then -1 else if a.1 = b.1 + 1 then 1 else 0
+  Matrix.of fun a b ↦ if a = b then -1 else if a.val = b.val + 1 then 1 else 0
 
 /-- Defining formula for `BraidWord.torusTwoSeifertMatrix`. -/
 theorem torusTwoSeifertMatrix_def (r : ℕ) :
     torusTwoSeifertMatrix r =
-      Matrix.of fun a b ↦ if a = b then -1 else if a.1 = b.1 + 1 then 1 else 0 := rfl
+      Matrix.of fun a b ↦ if a = b then -1 else if a.val = b.val + 1 then 1 else 0 := rfl
 
 /-- Entrywise evaluation of `BraidWord.torusTwoSeifertMatrix`. -/
 @[simp, grind =] theorem torusTwoSeifertMatrix_apply (r : ℕ) (a b : Fin r) :
-    torusTwoSeifertMatrix r a b = if a = b then -1 else if a.1 = b.1 + 1 then 1 else 0 := rfl
+    torusTwoSeifertMatrix r a b = if a = b then -1 else if a.val = b.val + 1 then 1 else 0 := rfl
 
 /-- **Seifert matrix of `torusBraidWord m`** in the ordered loop basis:
 `torusTwoSeifertMatrix (m - 1)`. -/
@@ -138,9 +140,9 @@ theorem submatrix_seifertMatrix_torusBraidWord (m : ℕ) :
       (seifertLoopsTorusBraidWordEquiv m) = torusTwoSeifertMatrix (m - 1) := by
   ext a b
   have ha := a.isLt; have hb := b.isLt
-  have ha1 : a.1 < m := by omega
-  have ha2 : a.1 + 1 < m := by omega
-  have hb1 : b.1 < m := by omega
+  have ha1 : a.val < m := by omega
+  have ha2 : a.val + 1 < m := by omega
+  have hb1 : b.val < m := by omega
   have heq : (seifertLoopsTorusBraidWordEquiv m a = seifertLoopsTorusBraidWordEquiv m b) ↔ a = b :=
     (seifertLoopsTorusBraidWordEquiv m).injective.eq_iff
   simp only [Matrix.submatrix_apply, seifertMatrix_apply, heq,
@@ -150,14 +152,14 @@ theorem submatrix_seifertMatrix_torusBraidWord (m : ℕ) :
   by_cases hab : a = b
   · simp [hab]
   · simp only [hab, ↓reduceIte]
-    by_cases hsub : a.1 = b.1 + 1
-    · have h1 : ¬ a.1 + 1 = b.1 := by omega
+    by_cases hsub : a.val = b.val + 1
+    · have h1 : ¬ a.val + 1 = b.val := by omega
       rw [ite_eq_right_iff.mpr fun h ↦ absurd h h1,
         ite_eq_left_iff.mpr fun h ↦ absurd hsub.symm h,
         ite_eq_left_iff.mpr fun h ↦ absurd hsub h]
-    · have h2 : ¬ b.1 + 1 = a.1 := by omega
+    · have h2 : ¬ b.val + 1 = a.val := by omega
       simp only [hsub, h2, ↓reduceIte]
-      by_cases hsup : a.1 + 1 = b.1 <;> simp [hsup]
+      by_cases hsup : a.val + 1 = b.val <;> simp [hsup]
 
 end BraidWord
 
@@ -177,12 +179,12 @@ Tristram--Levine form of `twoStrand m` at `ω : Circle`:
 `λ_{j+1}(ω) = 4 c(ω) (cos ((j + 1) π / m) - c(ω))` where `c(ω) = ‖1 - ω‖ / 2`. -/
 noncomputable def torusTwoEigenvalue (m : ℕ) (ω : Circle) (j : Fin (m - 1)) : ℝ :=
   4 * (‖(1 : ℂ) - (ω : ℂ)‖ / 2) *
-    (Real.cos (((j.1 + 1 : ℕ) : ℝ) * Real.pi / m) - ‖(1 : ℂ) - (ω : ℂ)‖ / 2)
+    (Real.cos (((j.val + 1 : ℕ) : ℝ) * Real.pi / m) - ‖(1 : ℂ) - (ω : ℂ)‖ / 2)
 
 /-- Defining formula for `MarkovBraid.torusTwoEigenvalue`. -/
 theorem torusTwoEigenvalue_def (m : ℕ) (ω : Circle) (j : Fin (m - 1)) :
     torusTwoEigenvalue m ω j = 4 * (‖(1 : ℂ) - (ω : ℂ)‖ / 2) *
-      (Real.cos (((j.1 + 1 : ℕ) : ℝ) * Real.pi / m) - ‖(1 : ℂ) - (ω : ℂ)‖ / 2) := rfl
+      (Real.cos (((j.val + 1 : ℕ) : ℝ) * Real.pi / m) - ‖(1 : ℂ) - (ω : ℂ)‖ / 2) := rfl
 
 /-- The `(m - 1) × (m - 1)` unitary matrix `U(m, ω) = D_φ * S` diagonalizing the Toeplitz
 tridiagonal Tristram--Levine form of `twoStrand m` (`ω ≠ 1`), combining the unit-modulus phase
@@ -190,19 +192,19 @@ powers `((1 - ω) / ‖1 - ω‖) ^ a` with the discrete sine transform
 `√(2 / m) sin((a+1)(j+1)π / m)`. -/
 noncomputable def torusTwoUnitary (m : ℕ) (ω : Circle) : Matrix (Fin (m - 1)) (Fin (m - 1)) ℂ :=
   Matrix.of fun a j ↦
-    (((1 : ℂ) - (ω : ℂ)) / (‖(1 : ℂ) - (ω : ℂ)‖ : ℂ)) ^ a.1 *
+    (((1 : ℂ) - (ω : ℂ)) / (‖(1 : ℂ) - (ω : ℂ)‖ : ℂ)) ^ a.val *
       ((Real.sqrt (2 / (m : ℝ)) *
-        Real.sin (((a.1 + 1 : ℕ) : ℝ) * ((j.1 + 1 : ℕ) : ℝ) * Real.pi / m) : ℝ) : ℂ)
+        Real.sin (((a.val + 1 : ℕ) : ℝ) * ((j.val + 1 : ℕ) : ℝ) * Real.pi / m) : ℝ) : ℂ)
 
 /-- Entrywise defining formula for `MarkovBraid.torusTwoUnitary`. -/
 theorem torusTwoUnitary_def (m : ℕ) (ω : Circle) (a j : Fin (m - 1)) :
     torusTwoUnitary m ω a j =
-      (((1 : ℂ) - (ω : ℂ)) / (‖(1 : ℂ) - (ω : ℂ)‖ : ℂ)) ^ a.1 *
+      (((1 : ℂ) - (ω : ℂ)) / (‖(1 : ℂ) - (ω : ℂ)‖ : ℂ)) ^ a.val *
         ((Real.sqrt (2 / (m : ℝ)) *
-          Real.sin (((a.1 + 1 : ℕ) : ℝ) * ((j.1 + 1 : ℕ) : ℝ) * Real.pi / m) : ℝ) : ℂ) := rfl
+          Real.sin (((a.val + 1 : ℕ) : ℝ) * ((j.val + 1 : ℕ) : ℝ) * Real.pi / m) : ℝ) : ℂ) := rfl
 
 private lemma sum_cos_step_eq_neg_one {m k : ℕ} (hm : 2 ≤ m) (hk0 : 0 < k) (hkm : k < 2 * m) :
-    ∑ a : Fin (m - 1), Real.cos (((a.1 + 1 : ℕ) : ℝ) * ((k : ℝ) * Real.pi / m)) =
+    ∑ a : Fin (m - 1), Real.cos (((a.val + 1 : ℕ) : ℝ) * ((k : ℝ) * Real.pi / m)) =
       if Even k then -1 else 0 := by
   set α : ℝ := (k : ℝ) * Real.pi / m
   have hm_pos : (0 : ℝ) < m := by positivity
@@ -250,7 +252,7 @@ private lemma sum_cos_step_eq_neg_one {m k : ℕ} (hm : 2 ≤ m) (hk0 : 0 < k) (
               ring
       rw [div_eq_one_iff_eq hsin_half]; linarith
   have hsplit : ∑ n ∈ Finset.range m, Real.cos (α * n) =
-      1 + ∑ a : Fin (m - 1), Real.cos (((a.1 + 1 : ℕ) : ℝ) * α) := by
+      1 + ∑ a : Fin (m - 1), Real.cos (((a.val + 1 : ℕ) : ℝ) * α) := by
     obtain ⟨r, hr⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : m ≠ 0)
     have hr' : m - 1 = r := by omega
     rw [hr', hr, Finset.sum_range_succ', Nat.cast_zero, mul_zero, Real.cos_zero, add_comm,
@@ -262,36 +264,37 @@ private lemma sum_cos_step_eq_neg_one {m k : ℕ} (hm : 2 ≤ m) (hk0 : 0 < k) (
 private lemma discrete_sine_orthogonality {m : ℕ} (hm : 2 ≤ m) (i j : Fin (m - 1)) :
     ∑ a : Fin (m - 1),
       (Real.sqrt (2 / (m : ℝ)) *
-        Real.sin (((a.1 + 1 : ℕ) : ℝ) * ((i.1 + 1 : ℕ) : ℝ) * Real.pi / m)) *
+        Real.sin (((a.val + 1 : ℕ) : ℝ) * ((i.val + 1 : ℕ) : ℝ) * Real.pi / m)) *
       (Real.sqrt (2 / (m : ℝ)) *
-        Real.sin (((a.1 + 1 : ℕ) : ℝ) * ((j.1 + 1 : ℕ) : ℝ) * Real.pi / m)) =
+        Real.sin (((a.val + 1 : ℕ) : ℝ) * ((j.val + 1 : ℕ) : ℝ) * Real.pi / m)) =
       if i = j then 1 else 0 := by
   have hm_pos : (0 : ℝ) < m := by positivity
   have hsq : Real.sqrt (2 / (m : ℝ)) * Real.sqrt (2 / (m : ℝ)) = 2 / (m : ℝ) :=
     Real.mul_self_sqrt (by positivity)
   have hterm (a : Fin (m - 1)) :
       (Real.sqrt (2 / (m : ℝ)) *
-        Real.sin (((a.1 + 1 : ℕ) : ℝ) * ((i.1 + 1 : ℕ) : ℝ) * Real.pi / m)) *
+        Real.sin (((a.val + 1 : ℕ) : ℝ) * ((i.val + 1 : ℕ) : ℝ) * Real.pi / m)) *
       (Real.sqrt (2 / (m : ℝ)) *
-        Real.sin (((a.1 + 1 : ℕ) : ℝ) * ((j.1 + 1 : ℕ) : ℝ) * Real.pi / m)) =
+        Real.sin (((a.val + 1 : ℕ) : ℝ) * ((j.val + 1 : ℕ) : ℝ) * Real.pi / m)) =
       (1 / (m : ℝ)) *
-        (Real.cos (((a.1 + 1 : ℕ) : ℝ) * (((i.1 : ℝ) - (j.1 : ℝ)) * Real.pi / m)) -
-         Real.cos (((a.1 + 1 : ℕ) : ℝ) * (((i.1 + j.1 + 2 : ℕ) : ℝ) * Real.pi / m))) := by
-    set s₁ := Real.sin (((a.1 + 1 : ℕ) : ℝ) * ((i.1 + 1 : ℕ) : ℝ) * Real.pi / m)
-    set s₂ := Real.sin (((a.1 + 1 : ℕ) : ℝ) * ((j.1 + 1 : ℕ) : ℝ) * Real.pi / m)
+        (Real.cos (((a.val + 1 : ℕ) : ℝ) * (((i.val : ℝ) - (j.val : ℝ)) * Real.pi / m)) -
+         Real.cos (((a.val + 1 : ℕ) : ℝ) * (((i.val + j.val + 2 : ℕ) : ℝ) * Real.pi / m))) := by
+    set s₁ := Real.sin (((a.val + 1 : ℕ) : ℝ) * ((i.val + 1 : ℕ) : ℝ) * Real.pi / m)
+    set s₂ := Real.sin (((a.val + 1 : ℕ) : ℝ) * ((j.val + 1 : ℕ) : ℝ) * Real.pi / m)
     have h2 : 2 * (s₁ * s₂) =
-        Real.cos (((a.1 + 1 : ℕ) : ℝ) * (((i.1 : ℝ) - (j.1 : ℝ)) * Real.pi / m)) -
-        Real.cos (((a.1 + 1 : ℕ) : ℝ) * (((i.1 + j.1 + 2 : ℕ) : ℝ) * Real.pi / m)) := by
-      have hc1 := Real.cos_sub (((a.1 + 1 : ℕ) : ℝ) * ((i.1 + 1 : ℕ) : ℝ) * Real.pi / m)
-        (((a.1 + 1 : ℕ) : ℝ) * ((j.1 + 1 : ℕ) : ℝ) * Real.pi / m)
-      have hc2 := Real.cos_add (((a.1 + 1 : ℕ) : ℝ) * ((i.1 + 1 : ℕ) : ℝ) * Real.pi / m)
-        (((a.1 + 1 : ℕ) : ℝ) * ((j.1 + 1 : ℕ) : ℝ) * Real.pi / m)
-      have heq1 : ((a.1 + 1 : ℕ) : ℝ) * ((i.1 + 1 : ℕ) : ℝ) * Real.pi / m -
-          ((a.1 + 1 : ℕ) : ℝ) * ((j.1 + 1 : ℕ) : ℝ) * Real.pi / m =
-          ((a.1 + 1 : ℕ) : ℝ) * (((i.1 : ℝ) - (j.1 : ℝ)) * Real.pi / m) := by push_cast; ring
-      have heq2 : ((a.1 + 1 : ℕ) : ℝ) * ((i.1 + 1 : ℕ) : ℝ) * Real.pi / m +
-          ((a.1 + 1 : ℕ) : ℝ) * ((j.1 + 1 : ℕ) : ℝ) * Real.pi / m =
-          ((a.1 + 1 : ℕ) : ℝ) * (((i.1 + j.1 + 2 : ℕ) : ℝ) * Real.pi / m) := by push_cast; ring
+        Real.cos (((a.val + 1 : ℕ) : ℝ) * (((i.val : ℝ) - (j.val : ℝ)) * Real.pi / m)) -
+        Real.cos (((a.val + 1 : ℕ) : ℝ) * (((i.val + j.val + 2 : ℕ) : ℝ) * Real.pi / m)) := by
+      have hc1 := Real.cos_sub (((a.val + 1 : ℕ) : ℝ) * ((i.val + 1 : ℕ) : ℝ) * Real.pi / m)
+        (((a.val + 1 : ℕ) : ℝ) * ((j.val + 1 : ℕ) : ℝ) * Real.pi / m)
+      have hc2 := Real.cos_add (((a.val + 1 : ℕ) : ℝ) * ((i.val + 1 : ℕ) : ℝ) * Real.pi / m)
+        (((a.val + 1 : ℕ) : ℝ) * ((j.val + 1 : ℕ) : ℝ) * Real.pi / m)
+      have heq1 : ((a.val + 1 : ℕ) : ℝ) * ((i.val + 1 : ℕ) : ℝ) * Real.pi / m -
+          ((a.val + 1 : ℕ) : ℝ) * ((j.val + 1 : ℕ) : ℝ) * Real.pi / m =
+          ((a.val + 1 : ℕ) : ℝ) * (((i.val : ℝ) - (j.val : ℝ)) * Real.pi / m) := by push_cast; ring
+      have heq2 : ((a.val + 1 : ℕ) : ℝ) * ((i.val + 1 : ℕ) : ℝ) * Real.pi / m +
+          ((a.val + 1 : ℕ) : ℝ) * ((j.val + 1 : ℕ) : ℝ) * Real.pi / m =
+          ((a.val + 1 : ℕ) : ℝ) * (((i.val + j.val + 2 : ℕ) : ℝ) * Real.pi / m) := by
+              push_cast; ring
       rw [heq1] at hc1; rw [heq2] at hc2; linarith
     calc (Real.sqrt (2 / (m : ℝ)) * s₁) * (Real.sqrt (2 / (m : ℝ)) * s₂)
         = (Real.sqrt (2 / (m : ℝ)) * Real.sqrt (2 / (m : ℝ))) * (s₁ * s₂) := by ring
@@ -299,42 +302,42 @@ private lemma discrete_sine_orthogonality {m : ℕ} (hm : 2 ≤ m) (i j : Fin (m
       _ = _ := by rw [h2]
   simp_rw [hterm, ← Finset.mul_sum, Finset.sum_sub_distrib]
   have hi := i.isLt; have hj := j.isLt
-  have hsum_plus := sum_cos_step_eq_neg_one hm (k := i.1 + j.1 + 2) (by omega) (by omega)
+  have hsum_plus := sum_cos_step_eq_neg_one hm (k := i.val + j.val + 2) (by omega) (by omega)
   by_cases hij : i = j
   · subst hij
     simp only [sub_self, zero_mul, zero_div, mul_zero, Real.cos_zero, Finset.sum_const,
       Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ↓reduceIte]
-    have hev : Even (i.1 + i.1 + 2) := ⟨i.1 + 1, by omega⟩
+    have hev : Even (i.val + i.val + 2) := ⟨i.val + 1, by omega⟩
     simp only [hsum_plus, hev, ↓reduceIte]
     have hm1 : ((m - 1 : ℕ) : ℝ) = (m : ℝ) - 1 := by
       simpa using Nat.cast_sub (R := ℝ) (by omega : 1 ≤ m)
     rw [hm1]; field_simp [hm_pos.ne']; ring
   · simp only [hij, ↓reduceIte]
-    have hne_val : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
+    have hne_val : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
     have hdiff_sum : ∑ a : Fin (m - 1),
-        Real.cos (((a.1 + 1 : ℕ) : ℝ) * (((i.1 : ℝ) - (j.1 : ℝ)) * Real.pi / m)) =
-        if Even (i.1 + j.1 + 2) then -1 else 0 := by
+        Real.cos (((a.val + 1 : ℕ) : ℝ) * (((i.val : ℝ) - (j.val : ℝ)) * Real.pi / m)) =
+        if Even (i.val + j.val + 2) then -1 else 0 := by
       rcases lt_or_gt_of_ne hne_val with hlt | hgt
       · have hcos_eq (a : Fin (m - 1)) :
-            Real.cos (((a.1 + 1 : ℕ) : ℝ) * (((i.1 : ℝ) - (j.1 : ℝ)) * Real.pi / m)) =
-              Real.cos (((a.1 + 1 : ℕ) : ℝ) * (((j.1 - i.1 : ℕ) : ℝ) * Real.pi / m)) := by
+            Real.cos (((a.val + 1 : ℕ) : ℝ) * (((i.val : ℝ) - (j.val : ℝ)) * Real.pi / m)) =
+              Real.cos (((a.val + 1 : ℕ) : ℝ) * (((j.val - i.val : ℕ) : ℝ) * Real.pi / m)) := by
           rw [← Real.cos_neg]; congr 1
-          have hsub : ((j.1 - i.1 : ℕ) : ℝ) = (j.1 : ℝ) - (i.1 : ℝ) := Nat.cast_sub hlt.le
+          have hsub : ((j.val - i.val : ℕ) : ℝ) = (j.val : ℝ) - (i.val : ℝ) := Nat.cast_sub hlt.le
           rw [hsub]; ring
         simp_rw [hcos_eq]
-        rw [sum_cos_step_eq_neg_one hm (k := j.1 - i.1) (by omega) (by omega)]
-        have hev_iff : Even (j.1 - i.1) ↔ Even (i.1 + j.1 + 2) := by
+        rw [sum_cos_step_eq_neg_one hm (k := j.val - i.val) (by omega) (by omega)]
+        have hev_iff : Even (j.val - i.val) ↔ Even (i.val + j.val + 2) := by
           rw [Nat.even_iff, Nat.even_iff]; omega
         simp only [hev_iff]
       · have hcos_eq (a : Fin (m - 1)) :
-            Real.cos (((a.1 + 1 : ℕ) : ℝ) * (((i.1 : ℝ) - (j.1 : ℝ)) * Real.pi / m)) =
-              Real.cos (((a.1 + 1 : ℕ) : ℝ) * (((i.1 - j.1 : ℕ) : ℝ) * Real.pi / m)) := by
+            Real.cos (((a.val + 1 : ℕ) : ℝ) * (((i.val : ℝ) - (j.val : ℝ)) * Real.pi / m)) =
+              Real.cos (((a.val + 1 : ℕ) : ℝ) * (((i.val - j.val : ℕ) : ℝ) * Real.pi / m)) := by
           congr 1
-          have hsub : ((i.1 - j.1 : ℕ) : ℝ) = (i.1 : ℝ) - (j.1 : ℝ) := Nat.cast_sub hgt.le
+          have hsub : ((i.val - j.val : ℕ) : ℝ) = (i.val : ℝ) - (j.val : ℝ) := Nat.cast_sub hgt.le
           rw [hsub]
         simp_rw [hcos_eq]
-        rw [sum_cos_step_eq_neg_one hm (k := i.1 - j.1) (by omega) (by omega)]
-        have hev_iff : Even (i.1 - j.1) ↔ Even (i.1 + j.1 + 2) := by
+        rw [sum_cos_step_eq_neg_one hm (k := i.val - j.val) (by omega) (by omega)]
+        have hev_iff : Even (i.val - j.val) ↔ Even (i.val + j.val + 2) := by
           rw [Nat.even_iff, Nat.even_iff]; omega
         simp only [hev_iff]
     rw [hdiff_sum, hsum_plus, sub_self, mul_zero]
@@ -359,17 +362,17 @@ theorem conjTranspose_mul_torusTwoUnitary {m : ℕ} {ω : Circle} (hω : ω ≠ 
     have hterm (a : Fin (m - 1)) :
         ((torusTwoUnitary m ω)ᴴ i a) * torusTwoUnitary m ω a j =
         (((Real.sqrt (2 / (m : ℝ)) *
-            Real.sin (((a.1 + 1 : ℕ) : ℝ) * ((i.1 + 1 : ℕ) : ℝ) * Real.pi / m)) *
+            Real.sin (((a.val + 1 : ℕ) : ℝ) * ((i.val + 1 : ℕ) : ℝ) * Real.pi / m)) *
           (Real.sqrt (2 / (m : ℝ)) *
-            Real.sin (((a.1 + 1 : ℕ) : ℝ) * ((j.1 + 1 : ℕ) : ℝ) * Real.pi / m)) : ℝ) : ℂ) := by
-      have hp : (conj φ) ^ a.1 * φ ^ a.1 = 1 := by rw [← mul_pow, hφ, one_pow]
+            Real.sin (((a.val + 1 : ℕ) : ℝ) * ((j.val + 1 : ℕ) : ℝ) * Real.pi / m)) : ℝ) : ℂ) := by
+      have hp : (conj φ) ^ a.val * φ ^ a.val = 1 := by rw [← mul_pow, hφ, one_pow]
       rw [Matrix.conjTranspose_apply, RCLike.star_def, torusTwoUnitary_def, torusTwoUnitary_def]
       generalize (Real.sqrt (2 / (m : ℝ)) *
-        Real.sin (((a.1 + 1 : ℕ) : ℝ) * ((i.1 + 1 : ℕ) : ℝ) * Real.pi / m)) = x₁
+        Real.sin (((a.val + 1 : ℕ) : ℝ) * ((i.val + 1 : ℕ) : ℝ) * Real.pi / m)) = x₁
       generalize (Real.sqrt (2 / (m : ℝ)) *
-        Real.sin (((a.1 + 1 : ℕ) : ℝ) * ((j.1 + 1 : ℕ) : ℝ) * Real.pi / m)) = x₂
+        Real.sin (((a.val + 1 : ℕ) : ℝ) * ((j.val + 1 : ℕ) : ℝ) * Real.pi / m)) = x₂
       rw [map_mul, map_pow, Complex.conj_ofReal, Complex.ofReal_mul]
-      change ((conj φ) ^ a.1 * (x₁ : ℂ)) * (φ ^ a.1 * (x₂ : ℂ)) = (x₁ : ℂ) * (x₂ : ℂ)
+      change ((conj φ) ^ a.val * (x₁ : ℂ)) * (φ ^ a.val * (x₂ : ℂ)) = (x₁ : ℂ) * (x₂ : ℂ)
       linear_combination ((x₁ : ℂ) * (x₂ : ℂ)) * hp
     simp_rw [hterm, ← Complex.ofReal_sum, discrete_sine_orthogonality hm2 i j]
     split_ifs <;> simp
@@ -447,8 +450,8 @@ private lemma mul_torusTwoUnitary_apply {m : ℕ} {ω : Circle} (hω : ω ≠ 1)
       tristramLevineForm ((torusTwoSeifertMatrix (m - 1)).map ((↑) : ℤ → ℝ)) (ω : ℂ) a b *
         torusTwoUnitary m ω b j =
       if b = a then ((-4 * c ^ 2 : ℝ) : ℂ) * torusTwoUnitary m ω b j
-      else if a.1 = b.1 + 1 then ((1 : ℂ) - (ω : ℂ)) * torusTwoUnitary m ω b j
-      else if b.1 = a.1 + 1 then ((1 : ℂ) - conj (ω : ℂ)) * torusTwoUnitary m ω b j
+      else if a.val = b.val + 1 then ((1 : ℂ) - (ω : ℂ)) * torusTwoUnitary m ω b j
+      else if b.val = a.val + 1 then ((1 : ℂ) - conj (ω : ℂ)) * torusTwoUnitary m ω b j
       else 0 := by
     rw [tristramLevineForm_apply]
     simp only [Matrix.map_apply, torusTwoSeifertMatrix_apply]
@@ -459,23 +462,23 @@ private lemma mul_torusTwoUnitary_apply {m : ℕ} {ω : Circle} (hω : ω ≠ 1)
       ring
     · have hab : a ≠ b := Ne.symm hba
       simp only [hba, hab, ↓reduceIte]
-      by_cases hsub : a.1 = b.1 + 1
-      · have hsup : ¬ b.1 = b.1 + 1 + 1 := by omega
+      by_cases hsub : a.val = b.val + 1
+      · have hsup : ¬ b.val = b.val + 1 + 1 := by omega
         simp only [hsub, hsup, ↓reduceIte]; simp
       · simp only [hsub, ↓reduceIte]
-        by_cases hsup : b.1 = a.1 + 1 <;> simp only [hsup, ↓reduceIte] <;> simp
+        by_cases hsup : b.val = a.val + 1 <;> simp only [hsup, ↓reduceIte] <;> simp
   simp_rw [hrow]
   have hsum_split :
       (∑ b : Fin (m - 1),
         if b = a then ((-4 * c ^ 2 : ℝ) : ℂ) * torusTwoUnitary m ω b j
-        else if a.1 = b.1 + 1 then ((1 : ℂ) - (ω : ℂ)) * torusTwoUnitary m ω b j
-        else if b.1 = a.1 + 1 then ((1 : ℂ) - conj (ω : ℂ)) * torusTwoUnitary m ω b j
+        else if a.val = b.val + 1 then ((1 : ℂ) - (ω : ℂ)) * torusTwoUnitary m ω b j
+        else if b.val = a.val + 1 then ((1 : ℂ) - conj (ω : ℂ)) * torusTwoUnitary m ω b j
         else 0) =
       ((-4 * c ^ 2 : ℝ) : ℂ) * torusTwoUnitary m ω a j +
       (∑ b : Fin (m - 1),
-        if a.1 = b.1 + 1 then ((1 : ℂ) - (ω : ℂ)) * torusTwoUnitary m ω b j else 0) +
+        if a.val = b.val + 1 then ((1 : ℂ) - (ω : ℂ)) * torusTwoUnitary m ω b j else 0) +
       (∑ b : Fin (m - 1),
-        if b.1 = a.1 + 1 then ((1 : ℂ) - conj (ω : ℂ)) * torusTwoUnitary m ω b j else 0) := by
+        if b.val = a.val + 1 then ((1 : ℂ) - conj (ω : ℂ)) * torusTwoUnitary m ω b j else 0) := by
     have ha_sum : ((-4 * c ^ 2 : ℝ) : ℂ) * torusTwoUnitary m ω a j =
         ∑ b : Fin (m - 1),
           if b = a then ((-4 * c ^ 2 : ℝ) : ℂ) * torusTwoUnitary m ω b j else 0 := by
@@ -484,83 +487,87 @@ private lemma mul_torusTwoUnitary_apply {m : ℕ} {ω : Circle} (hω : ω ≠ 1)
     refine Finset.sum_congr rfl fun b _ ↦ ?_
     by_cases hba : b = a
     · subst hba
-      have h1 : ¬ b.1 = b.1 + 1 := by omega
+      have h1 : ¬ b.val = b.val + 1 := by omega
       simp only [↓reduceIte, h1, add_zero]
     · simp only [hba, ↓reduceIte, zero_add]
-      by_cases hsub : a.1 = b.1 + 1
-      · have hsup : ¬ b.1 = b.1 + 1 + 1 := by omega
+      by_cases hsub : a.val = b.val + 1
+      · have hsup : ¬ b.val = b.val + 1 + 1 := by omega
         simp only [hsub, hsup, ↓reduceIte, add_zero]
       · simp only [hsub, ↓reduceIte, zero_add]
   rw [hsum_split]
   set r2m : ℝ := Real.sqrt (2 / (m : ℝ))
   have hsub_eval :
       (∑ b : Fin (m - 1),
-        if a.1 = b.1 + 1 then ((1 : ℂ) - (ω : ℂ)) * torusTwoUnitary m ω b j else 0) =
-      φ ^ a.1 * ((2 * c * r2m *
-        (if a.1 = 0 then 0
-         else Real.sin ((a.1 : ℝ) * ((j.1 + 1 : ℕ) : ℝ) * Real.pi / m)) : ℝ) : ℂ) := by
-    by_cases ha0 : a.1 = 0
+        if a.val = b.val + 1 then ((1 : ℂ) - (ω : ℂ)) * torusTwoUnitary m ω b j else 0) =
+      φ ^ a.val * ((2 * c * r2m *
+        (if a.val = 0 then 0
+         else Real.sin ((a.val : ℝ) * ((j.val + 1 : ℕ) : ℝ) * Real.pi / m)) : ℝ) : ℂ) := by
+    by_cases ha0 : a.val = 0
     · simp [ha0]
-    · let b₀ : Fin (m - 1) := ⟨a.1 - 1, by omega⟩
-      have hb_iff (b : Fin (m - 1)) : a.1 = b.1 + 1 ↔ b = b₀ := by
+    · let b₀ : Fin (m - 1) := ⟨a.val - 1, by omega⟩
+      have hb_iff (b : Fin (m - 1)) : a.val = b.val + 1 ↔ b = b₀ := by
         rw [Fin.ext_iff]; dsimp only [b₀]; omega
       simp_rw [hb_iff]
       rw [Finset.sum_ite_eq' Finset.univ b₀]
       simp only [Finset.mem_univ, ↓reduceIte, ha0, h1w]
       have hu : torusTwoUnitary m ω b₀ j =
-          φ ^ (a.1 - 1) *
-            ((r2m * Real.sin ((a.1 : ℝ) * ((j.1 + 1 : ℕ) : ℝ) * Real.pi / m) : ℝ) : ℂ) := by
+          φ ^ (a.val - 1) *
+            ((r2m * Real.sin ((a.val : ℝ) * ((j.val + 1 : ℕ) : ℝ) * Real.pi / m) : ℝ) : ℂ) := by
         rw [torusTwoUnitary_def]; dsimp only [b₀, r2m]
-        rw [show a.1 - 1 + 1 = a.1 by omega]
-      have hp : φ * φ ^ (a.1 - 1) = φ ^ a.1 := by
-        conv_rhs => rw [show a.1 = (a.1 - 1) + 1 by omega, pow_succ']
+        rw [show a.val - 1 + 1 = a.val by omega]
+      have hp : φ * φ ^ (a.val - 1) = φ ^ a.val := by
+        conv_rhs => rw [show a.val = (a.val - 1) + 1 by omega, pow_succ']
       rw [hu]
-      generalize Real.sin ((a.1 : ℝ) * ((j.1 + 1 : ℕ) : ℝ) * Real.pi / m) = sv
+      generalize Real.sin ((a.val : ℝ) * ((j.val + 1 : ℕ) : ℝ) * Real.pi / m) = sv
       push_cast
       linear_combination (2 * (c : ℂ) * (r2m : ℂ) * (sv : ℂ)) * hp
   have hsup_eval :
       (∑ b : Fin (m - 1),
-        if b.1 = a.1 + 1 then ((1 : ℂ) - conj (ω : ℂ)) * torusTwoUnitary m ω b j else 0) =
-      φ ^ a.1 * ((2 * c * r2m *
-        (if a.1 + 2 = m then 0
-         else Real.sin (((a.1 + 2 : ℕ) : ℝ) * ((j.1 + 1 : ℕ) : ℝ) * Real.pi / m)) : ℝ) : ℂ) := by
+        if b.val = a.val + 1 then ((1 : ℂ) - conj (ω : ℂ)) * torusTwoUnitary m ω b j else 0) =
+      φ ^ a.val * ((2 * c * r2m *
+        (if a.val + 2 = m then 0
+         else Real.sin (((a.val + 2 : ℕ) : ℝ) * ((j.val +
+             1 : ℕ) : ℝ) * Real.pi / m)) : ℝ) : ℂ) := by
     have ha_lt := a.isLt
-    by_cases ham : a.1 + 2 = m
-    · have hnone (b : Fin (m - 1)) : ¬ b.1 = a.1 + 1 := by have := b.isLt; omega
+    by_cases ham : a.val + 2 = m
+    · have hnone (b : Fin (m - 1)) : ¬ b.val = a.val + 1 := by have := b.isLt; omega
       simp [ham, hnone]
-    · let b₁ : Fin (m - 1) := ⟨a.1 + 1, by omega⟩
-      have hb_iff (b : Fin (m - 1)) : b.1 = a.1 + 1 ↔ b = b₁ := by rw [Fin.ext_iff]
+    · let b₁ : Fin (m - 1) := ⟨a.val + 1, by omega⟩
+      have hb_iff (b : Fin (m - 1)) : b.val = a.val + 1 ↔ b = b₁ := by rw [Fin.ext_iff]
       simp_rw [hb_iff]
       rw [Finset.sum_ite_eq' Finset.univ b₁]
       simp only [Finset.mem_univ, ↓reduceIte, ham, h1cw]
       have hu : torusTwoUnitary m ω b₁ j =
-          φ ^ (a.1 + 1) *
-            ((r2m * Real.sin (((a.1 + 2 : ℕ) : ℝ) * ((j.1 + 1 : ℕ) : ℝ) * Real.pi / m) : ℝ) : ℂ) :=
+          φ ^ (a.val + 1) *
+            ((r2m * Real.sin (((a.val + 2 : ℕ) : ℝ) * ((j.val +
+                1 : ℕ) : ℝ) * Real.pi / m) : ℝ) : ℂ) :=
         rfl
-      have hp : conj φ * φ ^ (a.1 + 1) = φ ^ a.1 := by
+      have hp : conj φ * φ ^ (a.val + 1) = φ ^ a.val := by
         rw [pow_succ', ← mul_assoc, hφ_conj, one_mul]
       rw [hu]
-      generalize Real.sin (((a.1 + 2 : ℕ) : ℝ) * ((j.1 + 1 : ℕ) : ℝ) * Real.pi / m) = sv
+      generalize Real.sin (((a.val + 2 : ℕ) : ℝ) * ((j.val + 1 : ℕ) : ℝ) * Real.pi / m) = sv
       push_cast
       linear_combination (2 * (c : ℂ) * (r2m : ℂ) * (sv : ℂ)) * hp
   rw [hsub_eval, hsup_eval]
   have hu_a : torusTwoUnitary m ω a j =
-      φ ^ a.1 *
-        ((r2m * Real.sin (((a.1 + 1 : ℕ) : ℝ) * ((j.1 + 1 : ℕ) : ℝ) * Real.pi / m) : ℝ) : ℂ) := rfl
+      φ ^ a.val *
+        ((r2m * Real.sin (((a.val + 1 : ℕ) : ℝ) * ((j.val +
+            1 : ℕ) : ℝ) * Real.pi / m) : ℝ) : ℂ) := rfl
   rw [hu_a]
-  have hcheb := chebyshev_sine_step m a.1 j.1
+  have hcheb := chebyshev_sine_step m a.val j.val
   have hreal_eq :
-      (-4 * c ^ 2) * (r2m * Real.sin (((a.1 + 1 : ℕ) : ℝ) * ((j.1 + 1 : ℕ) : ℝ) * Real.pi / m)) +
+      (-4 * c ^ 2) * (r2m * Real.sin (((a.val + 1 : ℕ) : ℝ) * ((j.val +
+          1 : ℕ) : ℝ) * Real.pi / m)) +
       2 * c * r2m *
-        (if a.1 = 0 then 0 else Real.sin ((a.1 : ℝ) * ((j.1 + 1 : ℕ) : ℝ) * Real.pi / m)) +
-      2 * c * r2m * (if a.1 + 2 = m then 0
-        else Real.sin (((a.1 + 2 : ℕ) : ℝ) * ((j.1 + 1 : ℕ) : ℝ) * Real.pi / m)) =
+        (if a.val = 0 then 0 else Real.sin ((a.val : ℝ) * ((j.val + 1 : ℕ) : ℝ) * Real.pi / m)) +
+      2 * c * r2m * (if a.val + 2 = m then 0
+        else Real.sin (((a.val + 2 : ℕ) : ℝ) * ((j.val + 1 : ℕ) : ℝ) * Real.pi / m)) =
       torusTwoEigenvalue m ω j *
-        (r2m * Real.sin (((a.1 + 1 : ℕ) : ℝ) * ((j.1 + 1 : ℕ) : ℝ) * Real.pi / m)) := by
+        (r2m * Real.sin (((a.val + 1 : ℕ) : ℝ) * ((j.val + 1 : ℕ) : ℝ) * Real.pi / m)) := by
     rw [torusTwoEigenvalue_def]
-    change _ = 4 * c * (Real.cos (((j.1 + 1 : ℕ) : ℝ) * Real.pi / m) - c) * _
+    change _ = 4 * c * (Real.cos (((j.val + 1 : ℕ) : ℝ) * Real.pi / m) - c) * _
     linear_combination 2 * c * r2m * hcheb
-  have hcast := congrArg (fun r : ℝ ↦ φ ^ a.1 * (r : ℂ)) hreal_eq
+  have hcast := congrArg (fun r : ℝ ↦ φ ^ a.val * (r : ℂ)) hreal_eq
   push_cast at hcast ⊢
   linear_combination hcast
 

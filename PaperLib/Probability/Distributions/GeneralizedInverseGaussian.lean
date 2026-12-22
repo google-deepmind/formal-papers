@@ -4,6 +4,7 @@ public import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.SecondKind
 public import TauCeti.Probability.Distributions.InverseGamma.Basic
 
 import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.Connection
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.InverseGamma.Moments
 
@@ -369,14 +370,14 @@ integrability for all parameters. -/
 theorem integrable_gigMeasure_iff (q a b : ℝ) {g : ℝ → E} :
     Integrable g (gigMeasure q a b) ↔ Integrable fun x ↦ gigPDFReal q a b x • g x := by
   rw [gigMeasure_eq_withDensity, funext (gigPDF_eq_ofReal q a b)]
-  exact TauCeti.Probability.integrable_withDensity_ofReal_iff
+  exact TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
     (measurable_gigPDFReal q a b).aemeasurable (ae_of_all _ (gigPDFReal_nonneg q a b))
 
 /-- Integration against `gigMeasure q a b` equals `gigPDFReal`-weighted Lebesgue integration. -/
 theorem integral_gigMeasure_eq (q a b : ℝ) (g : ℝ → E) :
     ∫ x, g x ∂gigMeasure q a b = ∫ x, gigPDFReal q a b x • g x := by
   rw [gigMeasure_eq_withDensity, funext (gigPDF_eq_ofReal q a b)]
-  exact TauCeti.Probability.integral_withDensity_ofReal
+  exact TauCeti.MeasureTheory.integral_withDensity_ofReal
     (measurable_gigPDFReal q a b).aemeasurable (ae_of_all _ (gigPDFReal_nonneg q a b)) g
 
 end Transfer
@@ -387,12 +388,14 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ} {q 
 
 /-- A random variable distributed as `gigMeasure q a b` has a Lebesgue density. -/
 theorem hasPDF_of_hasLaw_gigMeasure (hX : HasLaw X (gigMeasure q a b) P) : HasPDF X P volume :=
-  TauCeti.Probability.hasPDF_of_hasLaw_withDensity (measurable_gigPDF q a b).aemeasurable hX
+  HasLaw.hasPDF (by rwa [gigMeasure_eq_withDensity q a b] at hX)
+    (measurable_gigPDF q a b).aemeasurable
 
 /-- The Lebesgue density of a `gigMeasure q a b`-distributed random variable is `gigPDF q a b`. -/
 theorem pdf_eq_gigPDF_of_hasLaw_gigMeasure (hX : HasLaw X (gigMeasure q a b) P) :
     pdf X P volume =ᵐ[volume] gigPDF q a b :=
-  TauCeti.Probability.pdf_eq_of_hasLaw_withDensity (measurable_gigPDF q a b).aemeasurable hX
+  HasLaw.pdf_eq (by rwa [gigMeasure_eq_withDensity q a b] at hX)
+    (measurable_gigPDF q a b).aemeasurable
 
 end RandomVariables
 
@@ -771,7 +774,7 @@ theorem integral_giwDiagPowerExpKernel_Ioi {p r : ℝ} (hp : p < -1) (hr : 0 < r
   have hprob := TauCeti.Probability.isProbabilityMeasure_inverseGammaMeasure
     (by linarith : 0 < -p - 1) hr
   have hone : ∫ x, TauCeti.Probability.inverseGammaPDFReal (-p - 1) r x = 1 := by
-    have hint := TauCeti.Probability.integral_withDensity_ofReal (μ := volume)
+    have hint := TauCeti.MeasureTheory.integral_withDensity_ofReal (μ := volume)
       (TauCeti.Probability.measurable_inverseGammaPDFReal (-p - 1) r).aemeasurable
       (ae_of_all _ (TauCeti.Probability.inverseGammaPDFReal_nonneg (-p - 1) r)) (fun _ ↦ (1 : ℝ))
     rw [← funext (TauCeti.Probability.inverseGammaPDF_eq_ofReal (-p - 1) r),

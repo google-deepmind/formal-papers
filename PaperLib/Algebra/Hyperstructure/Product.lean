@@ -50,6 +50,12 @@ componentwise zero, identity, negation, multiplication, and binary hyperaddition
   `krasnerProd_discreteHyper_zmod_two_three_mul_eq_zero`,
   `exists_finite_commKrasnerHyperring_zeroDivisors`: finite `6`-element commutative Krasner
   hyperring witness with zero divisors.
+
+## References
+
+* Surdive Atamewoue Tsafack, Ogadoa Amassayoga, Babatunde Onasanya, Yuming Feng, *Existence
+  theorem of finite Krasner hyperfields*, arXiv:2104.08888 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

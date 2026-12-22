@@ -420,9 +420,9 @@ theorem finite_jump_ge_of_isCadlag [PseudoMetricSpace E] {f : ℝ≥0 → E} (hf
     exact ⟨s, has, hst, by linarith [dist_triangle (f t) (f s) (Function.leftLim f t)]⟩
   obtain ⟨g, hmono | hanti⟩ :=
     Infinite.exists_strictMono_or_strictAnti {t ∈ Icc 0 T | ε ≤ dist (f t) (Function.leftLim f t)}
-  · let u : ℕ → ℝ≥0 := fun n ↦ (g n).1
+  · let u : ℕ → ℝ≥0 := fun n ↦ (g n).val
     have hu_mono : StrictMono u := fun _ _ hij ↦ hmono hij
-    have hu_bdd : BddAbove (range u) := ⟨T, by rintro _ ⟨n, rfl⟩; exact (g n).2.1.2⟩
+    have hu_bdd : BddAbove (range u) := ⟨T, by rintro _ ⟨n, rfl⟩; exact (g n).property.1.2⟩
     let u_star : ℝ≥0 := ⨆ n, u n
     have hu_lt (n : ℕ) : u n < u_star :=
       (hu_mono (Nat.lt_succ_self n)).trans_le (le_ciSup hu_bdd (n + 1))
@@ -430,7 +430,7 @@ theorem finite_jump_ge_of_isCadlag [PseudoMetricSpace E] {f : ℝ≥0 → E} (hf
       tendsto_nhdsWithin_iff.mpr ⟨tendsto_atTop_ciSup hu_mono.monotone hu_bdd, .of_forall hu_lt⟩
     choose v hv1 hv2 hvdist using fun n : ℕ ↦
       hosc (u (n + 1)) ((bot_le : (0 : ℝ≥0) ≤ u n).trans_lt (hu_mono (Nat.lt_succ_self n)))
-        (g (n + 1)).2.2 (hu_mono (Nat.lt_succ_self n))
+        (g (n + 1)).property.2 (hu_mono (Nat.lt_succ_self n))
     have hvtend : Tendsto v atTop (𝓝[<] u_star) :=
       tendsto_nhdsWithin_iff.mpr ⟨tendsto_of_tendsto_of_tendsto_of_le_of_le
         (tendsto_atTop_ciSup hu_mono.monotone hu_bdd)
@@ -442,7 +442,7 @@ theorem finite_jump_ge_of_isCadlag [PseudoMetricSpace E] {f : ℝ≥0 → E} (hf
       ((hf.tendsto_nhdsLT_leftLim u_star).comp hvtend)).eventually
         (by simpa [dist_self] using gt_mem_nhds (half_pos hε))).exists
     exact (hvdist n).not_gt hn
-  · let u : ℕ → ℝ≥0 := fun n ↦ (g n).1
+  · let u : ℕ → ℝ≥0 := fun n ↦ (g n).val
     have hu_anti : StrictAnti u := fun _ _ hij ↦ hanti hij
     have hu_bdd : BddBelow (range u) := ⟨0, fun _ _ ↦ bot_le⟩
     let u_star : ℝ≥0 := ⨅ n, u n
@@ -453,7 +453,7 @@ theorem finite_jump_ge_of_isCadlag [PseudoMetricSpace E] {f : ℝ≥0 → E} (hf
         .of_forall hstar_lt⟩
     choose v hv1 hv2 hvdist using fun n : ℕ ↦
       hosc (u n) ((bot_le : (0 : ℝ≥0) ≤ u_star).trans_lt (hstar_lt n))
-        (g n).2.2 (hu_anti (Nat.lt_succ_self n))
+        (g n).property.2 (hu_anti (Nat.lt_succ_self n))
     have hvtend : Tendsto v atTop (𝓝[>] u_star) :=
       tendsto_nhdsWithin_iff.mpr ⟨tendsto_of_tendsto_of_tendsto_of_le_of_le
         ((tendsto_atTop_ciInf hu_anti.antitone hu_bdd).comp (tendsto_add_atTop_nat 1))

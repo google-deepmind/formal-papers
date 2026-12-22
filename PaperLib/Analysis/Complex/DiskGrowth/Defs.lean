@@ -29,6 +29,11 @@ bounded and singular witnesses.
   norm at most $M \ge 0$ lies in $\mathcal{S}_M$.
 * `Complex.isDiskGrowth_one`, `Complex.isDiskGrowth_inv_one_sub`: constant and singular-boundary
   witnesses in $\mathcal{S}_1$.
+
+## References
+
+* Tamás Erdélyi, *The number of real zeros of polynomials with constrained coefficients*,
+  arXiv:2409.09553 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

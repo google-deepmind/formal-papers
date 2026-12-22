@@ -246,8 +246,8 @@ variable (Γ : SerreGraph.{u, v}) (G : Type w) [Group G]
   E := MulAction.orbitRel.Quotient G Γ.E
   src := Quotient.map' Γ.src fun _ _ ⟨g, hg⟩ ↦ ⟨g, by rw [← hg, IsGraphAction.src_smul]⟩
   rev := Quotient.map' Γ.rev fun _ _ ⟨g, hg⟩ ↦ ⟨g, by rw [← hg, IsGraphAction.rev_smul]⟩
-  rev_rev d := Quotient.inductionOn' d fun e ↦ congrArg Quotient.mk'' (Γ.rev_rev e)
-  rev_ne d hd := Quotient.inductionOn' d (fun e hd ↦ by
+  rev_rev d := Quotient.inductionOn d fun e ↦ congrArg Quotient.mk'' (Γ.rev_rev e)
+  rev_ne d hd := Quotient.inductionOn d (fun e hd ↦ by
     obtain ⟨g, hg⟩ := Quotient.exact' hd
     exact HasNoInversions.no_inversion (Γ := Γ) g e hg) hd
 
@@ -276,11 +276,11 @@ theorem quotientHom_mapE_def (e : Γ.E) :
 
 /-- The quotient projection is surjective on vertices. -/
 theorem quotientHom_mapV_surjective : Function.Surjective (Γ.quotientHom G).mapV :=
-  fun v ↦ Quotient.inductionOn' v fun x ↦ ⟨x, rfl⟩
+  fun v ↦ Quotient.inductionOn v fun x ↦ ⟨x, rfl⟩
 
 /-- The quotient projection is surjective on darts. -/
 theorem quotientHom_mapE_surjective : Function.Surjective (Γ.quotientHom G).mapE :=
-  fun d ↦ Quotient.inductionOn' d fun e ↦ ⟨e, rfl⟩
+  fun d ↦ Quotient.inductionOn d fun e ↦ ⟨e, rfl⟩
 
 /-- Two vertices have the same quotient image iff they lie in the same `G`-orbit. -/
 @[simp, grind =] theorem quotientHom_mapV_eq_iff {x y : Γ.V} :
@@ -319,12 +319,14 @@ of `Δ` to `Γ`, commuting with the quotient projection, source, and dart revers
   /-- `liftV` is a section of `(Γ.quotientHom G).mapV`. -/
   mapV_liftV : ∀ v, (Γ.quotientHom G).mapV (liftV v) = v
   /-- `liftTreeDart` lifts `T.darts` along `(Γ.quotientHom G).mapE`. -/
-  mapE_liftTreeDart : ∀ d : ↥T.darts, (Γ.quotientHom G).mapE (liftTreeDart d) = d.1
+  mapE_liftTreeDart : ∀ d : ↥T.darts, (Γ.quotientHom G).mapE (liftTreeDart d) = d.val
   /-- The source of a lifted tree dart is the lifted source vertex. -/
-  src_liftTreeDart : ∀ d : ↥T.darts, Γ.src (liftTreeDart d) = liftV ((Γ.quotientGraph G).src d.1)
+  src_liftTreeDart : ∀ d : ↥T.darts,
+    Γ.src (liftTreeDart d) = liftV ((Γ.quotientGraph G).src d.val)
   /-- `liftTreeDart` commutes with dart reversal on `T.darts`. -/
   liftTreeDart_rev : ∀ d : ↥T.darts,
-    liftTreeDart ⟨(Γ.quotientGraph G).rev d.1, T.rev_mem d.1 d.2⟩ = Γ.rev (liftTreeDart d)
+    liftTreeDart ⟨(Γ.quotientGraph G).rev d.val, T.rev_mem d.val d.property⟩ =
+      Γ.rev (liftTreeDart d)
 
 attribute [simp, grind =] SubtreeLift.mapV_liftV SubtreeLift.mapE_liftTreeDart
   SubtreeLift.src_liftTreeDart SubtreeLift.liftTreeDart_rev
@@ -333,7 +335,7 @@ attribute [simp, grind =] SubtreeLift.mapV_liftV SubtreeLift.mapE_liftTreeDart
 @[simp, grind =] theorem SubtreeLift.tgt_liftTreeDart {Γ : SerreGraph.{u, v}} {G : Type w}
     [Group G] [MulAction G Γ.V] [MulAction G Γ.E] [Γ.IsGraphAction G] [Γ.HasNoInversions G]
     {T : (Γ.quotientGraph G).SpanningTree} (S : SubtreeLift Γ G T) (d : ↥T.darts) :
-    Γ.tgt (S.liftTreeDart d) = S.liftV ((Γ.quotientGraph G).tgt d.1) := by
+    Γ.tgt (S.liftTreeDart d) = S.liftV ((Γ.quotientGraph G).tgt d.val) := by
   rw [Γ.tgt_def, ← S.liftTreeDart_rev, S.src_liftTreeDart, (Γ.quotientGraph G).src_rev]
 
 /-- Quotient lift over a spanning tree `T` of `Δ = Γ.quotientGraph G`: sections `liftV : Δ.V → Γ.V`
@@ -393,15 +395,15 @@ theorem QuotientLift.tgt_liftDart_of_mem {d : (Γ.quotientGraph G).E} (hd : d �
 
 /-- Restricting a `QuotientLift` to `T.darts` produces a `SubtreeLift`. -/
 def QuotientLift.toSubtreeLift : SubtreeLift Γ G T :=
-  ⟨L.liftV, fun d ↦ L.liftDart d.1, L.mapV_liftV, fun d ↦ L.mapE_liftDart d.1,
-    fun d ↦ L.src_liftDart_of_mem d.2, fun d ↦ L.liftDart_rev d.1⟩
+  ⟨L.liftV, fun d ↦ L.liftDart d.val, L.mapV_liftV, fun d ↦ L.mapE_liftDart d.val,
+    fun d ↦ L.src_liftDart_of_mem d.property, fun d ↦ L.liftDart_rev d.val⟩
 
 /-- The vertex lift of `L.toSubtreeLift` coincides with `L.liftV`. -/
 @[simp, grind =] theorem QuotientLift.toSubtreeLift_liftV : L.toSubtreeLift.liftV = L.liftV := (rfl)
 
 /-- The tree-dart lift of `L.toSubtreeLift` restricts `L.liftDart` to `T.darts`. -/
 @[simp, grind =] theorem QuotientLift.toSubtreeLift_liftTreeDart (d : ↥T.darts) :
-    L.toSubtreeLift.liftTreeDart d = L.liftDart d.1 := (rfl)
+    L.toSubtreeLift.liftTreeDart d = L.liftDart d.val := (rfl)
 
 end QuotientLiftBasicAPI
 
@@ -449,7 +451,8 @@ theorem exists_quotientLift (T : (Γ.quotientGraph G).SpanningTree) :
     ((Γ.quotientGraph G).connected_iff.mp
       (((Γ.quotientGraph G).nonempty_spanningTree_iff).mp ⟨T⟩)).1
   let c : ΔV → G := fun v ↦
-    (T.path v₀ v).weight fun {i j} (f : @Quiver.Hom ΔV (Γ.quotientGraph G).toQuiver i j) ↦ step f.1
+    (T.path v₀ v).weight fun {i j} (f : @Quiver.Hom ΔV (Γ.quotientGraph G).toQuiver i j) ↦
+      step f.val
   have hc_step : ∀ {d}, d ∈ T.darts → c (Δtgt d) = c (Δsrc d) * step d := fun {d} hd ↦ by
     let p := (T.path v₀ (Δsrc d)).cons ((Γ.quotientGraph G).dart d)
     have hpT : ∀ f ∈ Path.darts (Γ.quotientGraph G) (Path.reduce (Γ.quotientGraph G) p),
@@ -525,17 +528,17 @@ vertex groups are `MulAction.stabilizer G (L.liftV v)`, edge groups are `L.edgeS
   vertexGroup v := ↥(MulAction.stabilizer G (L.liftV v))
   edgeGroup y := ↥(L.edgeStabilizer y)
   ω d :=
-    { toFun := fun c ↦ ⟨(L.γ d)⁻¹ * c.1 * L.γ d, by
-        have hc : c.1 • L.liftDart d = L.liftDart d := by
-          simpa only [L.edgeStabilizer_toGeomEdge, MulAction.mem_stabilizer_iff] using c.2
+    { toFun := fun c ↦ ⟨(L.γ d)⁻¹ * c.val * L.γ d, by
+        have hc : c.val • L.liftDart d = L.liftDart d := by
+          simpa only [L.edgeStabilizer_toGeomEdge, MulAction.mem_stabilizer_iff] using c.property
         rw [MulAction.mem_stabilizer_iff, mul_smul, mul_smul, ← L.tgt_liftDart,
           ← IsGraphAction.tgt_smul, hc, L.tgt_liftDart, inv_smul_smul]⟩
       map_one' := Subtype.ext (by simp only [Subgroup.coe_one]; group)
       map_mul' := fun a b ↦ Subtype.ext (by simp only [Subgroup.coe_mul]; group) }
   ω_injective d a b h := Subtype.ext <| by
-    have hval : (L.γ d)⁻¹ * a.1 * L.γ d = (L.γ d)⁻¹ * b.1 * L.γ d := congrArg Subtype.val h
-    calc a.1 = L.γ d * ((L.γ d)⁻¹ * a.1 * L.γ d) * (L.γ d)⁻¹ := by group
-      _ = b.1 := by rw [hval]; group
+    have hval : (L.γ d)⁻¹ * a.val * L.γ d = (L.γ d)⁻¹ * b.val * L.γ d := congrArg Subtype.val h
+    calc a.val = L.γ d * ((L.γ d)⁻¹ * a.val * L.γ d) * (L.γ d)⁻¹ := by group
+      _ = b.val := by rw [hval]; group
 
 /-- The vertex group at `v` of `L.quotientGraphOfGroups` is `stabilizer G (L.liftV v)`. -/
 @[simp, grind =] theorem QuotientLift.quotientGraphOfGroups_vertexGroup
@@ -550,21 +553,21 @@ vertex groups are `MulAction.stabilizer G (L.liftV v)`, edge groups are `L.edgeS
 /-- Coercion of the terminal boundary map `ω d` conjugates by `L.γ d`. -/
 @[simp, grind =] theorem QuotientLift.quotientGraphOfGroups_ω_coe (d : (Γ.quotientGraph G).E)
     (c : L.quotientGraphOfGroups.edgeGroup ((Γ.quotientGraph G).toGeomEdge d)) :
-    (L.quotientGraphOfGroups.ω d c).1 = (L.γ d)⁻¹ * c.1 * L.γ d := (rfl)
+    (L.quotientGraphOfGroups.ω d c).val = (L.γ d)⁻¹ * c.val * L.γ d := (rfl)
 
 private theorem QuotientLift.coe_cast_vertexGroup {u v : (Γ.quotientGraph G).V} (h : u = v)
     (x : L.quotientGraphOfGroups.vertexGroup u) :
-    (MulEquiv.cast (M := L.quotientGraphOfGroups.vertexGroup) h x).1 = x.1 := by subst h; rfl
+    (MulEquiv.cast (M := L.quotientGraphOfGroups.vertexGroup) h x).val = x.val := by subst h; rfl
 
 private theorem QuotientLift.coe_cast_edgeGroup {y z : (Γ.quotientGraph G).GeomEdge} (h : y = z)
     (c : L.quotientGraphOfGroups.edgeGroup y) :
-    (MulEquiv.cast (M := L.quotientGraphOfGroups.edgeGroup) h c).1 = c.1 := by subst h; rfl
+    (MulEquiv.cast (M := L.quotientGraphOfGroups.edgeGroup) h c).val = c.val := by subst h; rfl
 
 /-- Coercion of the initial boundary map `α d` conjugates by `L.γ (rev d)`. -/
 @[simp, grind =] theorem QuotientLift.quotientGraphOfGroups_α_coe (d : (Γ.quotientGraph G).E)
     (c : L.quotientGraphOfGroups.edgeGroup ((Γ.quotientGraph G).toGeomEdge d)) :
-    (L.quotientGraphOfGroups.α d c).1 =
-      (L.γ ((Γ.quotientGraph G).rev d))⁻¹ * c.1 * L.γ ((Γ.quotientGraph G).rev d) := by
+    (L.quotientGraphOfGroups.α d c).val =
+      (L.γ ((Γ.quotientGraph G).rev d))⁻¹ * c.val * L.γ ((Γ.quotientGraph G).rev d) := by
   rw [GraphOfGroups.α_apply, L.coe_cast_vertexGroup, L.quotientGraphOfGroups_ω_coe,
     L.coe_cast_edgeGroup]
 
@@ -577,14 +580,14 @@ def QuotientLift.toGroup : GraphOfGroups.π₁Tree L.quotientGraphOfGroups T.dar
       rw [L.γ_eq_one_of_mem d hd, L.γ_eq_one_of_mem _ (T.rev_mem d hd), inv_one, mul_one])
     (fun d ↦ by rw [(Γ.quotientGraph G).rev_rev]; group)
     (fun d c ↦ by
-      change ((L.γ ((Γ.quotientGraph G).rev d))⁻¹ * L.γ d) * (L.quotientGraphOfGroups.ω d c).1 *
-        ((L.γ ((Γ.quotientGraph G).rev d))⁻¹ * L.γ d)⁻¹ = (L.quotientGraphOfGroups.α d c).1
+      change ((L.γ ((Γ.quotientGraph G).rev d))⁻¹ * L.γ d) * (L.quotientGraphOfGroups.ω d c).val *
+        ((L.γ ((Γ.quotientGraph G).rev d))⁻¹ * L.γ d)⁻¹ = (L.quotientGraphOfGroups.α d c).val
       rw [L.quotientGraphOfGroups_ω_coe, L.quotientGraphOfGroups_α_coe]; group)
 
-/-- `L.toGroup` sends vertex generator `of T.darts v a` to the element `a.1 ∈ G`. -/
+/-- `L.toGroup` sends vertex generator `of T.darts v a` to the element `a.val ∈ G`. -/
 @[simp, grind =] theorem QuotientLift.toGroup_of (v : (Γ.quotientGraph G).V)
     (a : L.quotientGraphOfGroups.vertexGroup v) :
-    L.toGroup (GraphOfGroups.π₁Tree.of T.darts v a) = a.1 :=
+    L.toGroup (GraphOfGroups.π₁Tree.of T.darts v a) = a.val :=
   GraphOfGroups.π₁Tree.lift_of _ _ _ _ _ v a
 
 /-- `L.toGroup` sends dart generator `edge T.darts d` to `(L.γ (rev d))⁻¹ * L.γ d`. -/
@@ -705,7 +708,7 @@ private theorem dartWtAux_eq (e : Γ.E) {d₁ d₂ : ΔE} (hd₁ : πE e = d₁)
     ⟨k₁⁻¹ * k₂, hc_mem⟩
   have hα_mem : (L.γ (Δrev d₁))⁻¹ * (k₁⁻¹ * k₂) * L.γ (Δrev d₁) ∈
       MulAction.stabilizer G (L.liftV (Δsrc d₁)) := by
-    have h := (L.quotientGraphOfGroups.α d₁ c).2; rwa [L.quotientGraphOfGroups_α_coe] at h
+    have h := (L.quotientGraphOfGroups.α d₁ c).property; rwa [L.quotientGraphOfGroups_α_coe] at h
   have hα_eq : GraphOfGroups.π₁Tree.of T.darts (Δsrc d₁) (L.quotientGraphOfGroups.α d₁ c) =
       L.ofVertex _ _ hα_mem := L.ofVertex_congr rfl (L.quotientGraphOfGroups_α_coe d₁ c)
   have hL₂ : L.ofVertex _ _ (L.dartLeftElem_mem e hd₂ hk₂) =
@@ -715,7 +718,7 @@ private theorem dartWtAux_eq (e : Γ.E) {d₁ d₂ : ΔE} (hd₁ : πE e = d₁)
   have hR₁ : L.ofVertex _ _ (L.dartRightElem_mem e hd₁ hk₁) =
       GraphOfGroups.π₁Tree.of T.darts _ (L.quotientGraphOfGroups.ω d₁ c) *
         L.ofVertex _ _ (L.dartRightElem_mem e hd₂ hk₂) := by
-    change _ = L.ofVertex _ _ (L.quotientGraphOfGroups.ω d₁ c).2 * _; rw [L.ofVertex_mul]
+    change _ = L.ofVertex _ _ (L.quotientGraphOfGroups.ω d₁ c).property * _; rw [L.ofVertex_mul]
     exact L.ofVertex_congr rfl (by rw [L.quotientGraphOfGroups_ω_coe]; dsimp only [c]; group)
   calc
     L.dartWtAux e d₁ hd₁ k₁ hk₁ = L.ofVertex _ _ (L.dartLeftElem_mem e hd₁ hk₁) *
@@ -787,15 +790,15 @@ private theorem toGroup_dartWt (e : Γ.E) :
   rw [map_mul, map_mul, L.toGroup_ofVertex, L.toGroup_edge, L.toGroup_ofVertex]; group
 
 private noncomputable def pathWt {x y : Γ.V} (p : Γ.Path x y) : π₁T :=
-  p.weight fun {i j} (f : @Quiver.Hom Γ.V Γ.toQuiver i j) ↦ L.dartWt f.1
+  p.weight fun {i j} (f : @Quiver.Hom Γ.V Γ.toQuiver i j) ↦ L.dartWt f.val
 
 private theorem pathWt_nil (x : Γ.V) : L.pathWt (.nil : Γ.Path x x) = 1 :=
   Quiver.Path.weight_nil _ x
 
 private theorem pathWt_cons {x y z : Γ.V} (p : Γ.Path x y) (f : y ⟶ z) :
-    L.pathWt (p.cons f) = L.pathWt p * L.dartWt f.1 := Quiver.Path.weight_cons _ p f
+    L.pathWt (p.cons f) = L.pathWt p * L.dartWt f.val := Quiver.Path.weight_cons _ p f
 
-private theorem pathWt_toPath {x y : Γ.V} (f : x ⟶ y) : L.pathWt f.toPath = L.dartWt f.1 := by
+private theorem pathWt_toPath {x y : Γ.V} (f : x ⟶ y) : L.pathWt f.toPath = L.dartWt f.val := by
   dsimp only [Quiver.Hom.toPath]; rw [L.pathWt_cons, L.pathWt_nil, one_mul]
 
 private theorem pathWt_comp {x y z : Γ.V} (p : Γ.Path x y) (q : Γ.Path y z) :
@@ -807,17 +810,18 @@ private theorem pathWt_smul (g : G) {x y : Γ.V} (p : Γ.Path x y) :
   induction p with
   | nil => rw [Prefunctor.mapPath_nil, L.pathWt_nil, L.pathWt_nil]; group
   | @cons b c p f ih =>
-    have hf : L.dartWt ((((IsGraphAction.toAutHom Γ G g).toHom).toPrefunctor.map f).1) =
-        L.cocycle g b * L.dartWt f.1 * (L.cocycle g c)⁻¹ := by
+    have hf : L.dartWt ((((IsGraphAction.toAutHom Γ G g).toHom).toPrefunctor.map f).val) =
+        L.cocycle g b * L.dartWt f.val * (L.cocycle g c)⁻¹ := by
       rw [Hom.toPrefunctor_map_val, Iso.toHom_mapE, IsGraphAction.toAutHom_equivE,
-        MulAction.toPerm_apply, L.dartWt_smul, f.2.1, f.2.2]
+        MulAction.toPerm_apply, L.dartWt_smul, f.property.1, f.property.2]
     rw [Prefunctor.mapPath_cons, L.pathWt_cons, L.pathWt_cons, ih, hf]; group
 
 private theorem toGroup_pathWt {x y : Γ.V} (p : Γ.Path x y) :
     L.toGroup (L.pathWt p) = (L.vertexRep x)⁻¹ * L.vertexRep y := by
   induction p with
   | nil => rw [L.pathWt_nil, map_one]; group
-  | @cons b c p f ih => rw [L.pathWt_cons, map_mul, ih, L.toGroup_dartWt, f.2.1, f.2.2]; group
+  | @cons b c p f ih =>
+    rw [L.pathWt_cons, map_mul, ih, L.toGroup_dartWt, f.property.1, f.property.2]; group
 
 private theorem exists_liftTreePath_pathWt_eq_one (u w : ΔV) :
     ∃ p : Γ.Path (L.liftV u) (L.liftV w), L.pathWt p = 1 := by
@@ -828,11 +832,11 @@ private theorem exists_liftTreePath_pathWt_eq_one (u w : ΔV) :
   intro u w q hq; induction q with
   | nil => exact ⟨.nil, L.pathWt_nil _⟩
   | @cons b c q f ih =>
-    have hf : f.1 ∈ T.darts := hq f.1 (by simp)
+    have hf : f.val ∈ T.darts := hq f.val (by simp)
     obtain ⟨p, hp⟩ := ih fun d hd ↦ hq d (by simp [hd])
     let e : L.liftV b ⟶ L.liftV c :=
-      ⟨L.liftDart f.1, (L.src_liftDart_of_mem hf).trans (congrArg L.liftV f.2.1),
-        (L.tgt_liftDart_of_mem hf).trans (congrArg L.liftV f.2.2)⟩
+      ⟨L.liftDart f.val, (L.src_liftDart_of_mem hf).trans (congrArg L.liftV f.property.1),
+        (L.tgt_liftDart_of_mem hf).trans (congrArg L.liftV f.property.2)⟩
     exact ⟨p.cons e, by rw [L.pathWt_cons, hp, L.dartWt_liftDart_of_mem hf, mul_one]⟩
 
 private noncomputable def treeWt (hΓ : Γ.IsTree) (x y : Γ.V) : π₁T :=
@@ -882,16 +886,16 @@ noncomputable def fromGroup (hΓ : Γ.IsTree) :
 /-- `L.fromGroup hΓ` maps each `a` in `G_{L.liftV v}` to `π₁Tree.of T.darts v a`. -/
 @[simp, grind =] theorem fromGroup_stabilizer_liftV (hΓ : Γ.IsTree) (v : (Γ.quotientGraph G).V)
     (a : L.quotientGraphOfGroups.vertexGroup v) :
-    L.fromGroup hΓ a.1 = GraphOfGroups.π₁Tree.of T.darts v a := by
-  have ha : a.1 • L.liftV v = L.liftV v := a.2
-  have hseg : L.treeWt hΓ L.baseX (a.1 • L.baseX) =
-      L.cocycle a.1 (L.liftV v) * (L.cocycle a.1 L.baseX)⁻¹ := by
+    L.fromGroup hΓ a.val = GraphOfGroups.π₁Tree.of T.darts v a := by
+  have ha : a.val • L.liftV v = L.liftV v := a.property
+  have hseg : L.treeWt hΓ L.baseX (a.val • L.baseX) =
+      L.cocycle a.val (L.liftV v) * (L.cocycle a.val L.baseX)⁻¹ := by
     rw [← L.treeWt_mul hΓ L.baseX (L.liftV v)]; nth_rw 2 [← ha]; rw [L.treeWt_smul]
     dsimp only [baseX]; rw [L.treeWt_liftV hΓ _ v, L.treeWt_liftV hΓ v _, mul_one, one_mul]
-  have hcoc : L.cocycle a.1 (L.liftV v) = GraphOfGroups.π₁Tree.of T.darts v a := by
-    change L.cocycle a.1 (L.liftV v) = L.ofVertex v a.1 a.2
+  have hcoc : L.cocycle a.val (L.liftV v) = GraphOfGroups.π₁Tree.of T.darts v a := by
+    change L.cocycle a.val (L.liftV v) = L.ofVertex v a.val a.property
     exact L.ofVertex_congr (L.mapV_liftV v) (by rw [ha, L.vertexRep_liftV]; group)
-  change L.treeWt hΓ L.baseX (a.1 • L.baseX) * L.cocycle a.1 L.baseX = _
+  change L.treeWt hΓ L.baseX (a.val • L.baseX) * L.cocycle a.val L.baseX = _
   rw [hseg, mul_assoc, inv_mul_cancel, mul_one, hcoc]
 
 /-- `L.fromGroup hΓ` maps `(L.γ (Δ.rev d))⁻¹ * L.γ d` to `π₁Tree.edge T.darts d`. -/
@@ -963,10 +967,10 @@ noncomputable def π₁TreeEquiv (hΓ : Γ.IsTree) :
 @[simp, grind =] theorem π₁TreeEquiv_symm_apply (hΓ : Γ.IsTree) (g : G) :
     (L.π₁TreeEquiv hΓ).symm g = L.fromGroup hΓ g := (rfl)
 
-/-- `L.π₁TreeEquiv hΓ` sends vertex generator `of T.darts v a` to `a.1`. -/
+/-- `L.π₁TreeEquiv hΓ` sends vertex generator `of T.darts v a` to `a.val`. -/
 @[grind =] theorem π₁TreeEquiv_of (hΓ : Γ.IsTree) (v : (Γ.quotientGraph G).V)
     (a : L.quotientGraphOfGroups.vertexGroup v) :
-    L.π₁TreeEquiv hΓ (GraphOfGroups.π₁Tree.of T.darts v a) = a.1 := L.toGroup_of v a
+    L.π₁TreeEquiv hΓ (GraphOfGroups.π₁Tree.of T.darts v a) = a.val := L.toGroup_of v a
 
 /-- `L.π₁TreeEquiv hΓ` sends dart generator `edge T.darts d` to `(L.γ (rev d))⁻¹ * L.γ d`. -/
 @[grind =] theorem π₁TreeEquiv_edge (hΓ : Γ.IsTree) (d : (Γ.quotientGraph G).E) :
@@ -978,7 +982,8 @@ subsingleton. -/
 theorem subsingleton_vertexGroup_of_free (hfree : ∀ (g : G) (x : Γ.V), g • x = x → g = 1)
     (v : (Γ.quotientGraph G).V) :
     Subsingleton (L.quotientGraphOfGroups.vertexGroup v) :=
-  ⟨fun a b ↦ Subtype.ext ((hfree a.1 (L.liftV v) a.2).trans (hfree b.1 (L.liftV v) b.2).symm)⟩
+  ⟨fun a b ↦ Subtype.ext
+    ((hfree a.val (L.liftV v) a.property).trans (hfree b.val (L.liftV v) b.property).symm)⟩
 
 section FreeAction
 variable (hΓ : Γ.IsTree) {O : Set (Γ.quotientGraph G).E}
@@ -1012,10 +1017,10 @@ theorem freeGroupEquiv_def : L.freeGroupEquiv hΓ hO hfree =
     GraphOfGroups.π₁Tree.equivFreeGroup_edge hO T.rev_mem hd]
 
 /-- Inverse evaluation of `L.freeGroupEquiv` sends `FreeGroup.of d` to
-`(L.γ (rev d.1))⁻¹ * L.γ d.1`. -/
+`(L.γ (rev d.val))⁻¹ * L.γ d.val`. -/
 @[simp, grind =] theorem freeGroupEquiv_symm_of (d : ↥(O \ T.darts)) :
     (L.freeGroupEquiv hΓ hO hfree).symm (FreeGroup.of d) =
-      (L.γ ((Γ.quotientGraph G).rev d.1))⁻¹ * L.γ d.1 := by
+      (L.γ ((Γ.quotientGraph G).rev d.val))⁻¹ * L.γ d.val := by
   have : ∀ v, Subsingleton (L.quotientGraphOfGroups.vertexGroup v) :=
     L.subsingleton_vertexGroup_of_free hfree
   rw [freeGroupEquiv_def, MulEquiv.symm_trans_apply, MulEquiv.symm_symm,

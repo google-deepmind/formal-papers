@@ -44,6 +44,11 @@ convergence, and supplies active and negative witnesses.
 * `FollowTheLeader.ftlEulerianDensity_discrete_kruzkov_ineq_witness`,
   `FollowTheLeader.ftlEulerianDensity_strictAtomization_lwr_witness`,
   `FollowTheLeader.not_isKruzkovEntropySolution1D_greenshields_downward_step`.
+
+## References
+
+* Nail Baloul, Amaury Hayat, Thibault Liard, Pierre Lissy, *Traffic Flow Reconstruction from
+  Limited Collected Data*, arXiv:2602.11336 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -607,7 +612,7 @@ private lemma exists_ftlEulerianDensity_subseq_lwr
           have hf0 := fderiv_eq_zero_of_notMem_tsupport (by simp [hts_empty] : p ∉ tsupport φtest)
           change φx p = 0; rw [congrFun hφx_eq p, hf0]; simp
         simp only [h0t, h0x, mul_zero, add_zero, integral_zero, le_refl]
-      have hts_ne : (tsupport φtest).Nonempty := nonempty_iff_ne_empty.mpr hts_empty
+      have hts_ne : (tsupport φtest).Nonempty := ne_empty_iff_nonempty.mp hts_empty
       have hts_comp := hφtest.isSmoothCompactTestOn.hasCompactSupport.isCompact
       obtain ⟨p_max, hp_max, hp_max_ge⟩ :=
         hts_comp.exists_isMaxOn hts_ne continuous_fst.continuousOn
@@ -1001,7 +1006,7 @@ theorem tendsto_ftlEulerianDensity_lwr_of_solution
       Tendsto (fun N ↦ ∫ p in K, |U N p.1 p.2 - ρ p.1 p.2|) atTop (𝓝 0) := fun K hK hK_sub ↦ by
     by_cases hK_empty : K = ∅
     · simp [hK_empty]
-    have hK_ne : K.Nonempty := nonempty_iff_ne_empty.mpr hK_empty
+    have hK_ne : K.Nonempty := ne_empty_iff_nonempty.mp hK_empty
     obtain ⟨p_max, -, hp_max⟩ := hK.exists_isMaxOn hK_ne continuous_fst.continuousOn
     let T : ℝ := max p_max.1 0
     have hT_nn : 0 ≤ T := le_max_right _ _

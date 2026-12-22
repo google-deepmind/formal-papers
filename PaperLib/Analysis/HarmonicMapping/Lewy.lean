@@ -38,6 +38,11 @@ between open subsets of `ℂ` together with planar real-linear operators
   sets in `ℂ`, automatic upgrade of harmonic bijections to `C^∞` diffeomorphisms with nonvanishing
   complex Jacobian, bundled smooth manifold diffeomorphism extraction, and invariance under
   invertible real-linear postcomposition and translation.
+
+## References
+
+* Zhi-Gang Wang, Deguang Zhong, *A counterexample to an open problem of Dorff*, arXiv:2609.11556
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -336,7 +341,7 @@ private lemma exists_analyticAt_local_coord {z₀ : ℂ} {m : ℕ} (hm0 : m ≠ 
   have hη_pow : ∀ᶠ z in 𝓝 z₀, (η z) ^ m = ψ z := by
     filter_upwards [hq_an.continuousAt.eventually_ne (hqz₀ ▸ one_ne_zero)] with z hqz
     dsimp only [η]
-    rw [← Complex.exp_nat_mul]
+    rw [← exp_natCast_mul]
     have hcancel : (m : ℂ) * ((Complex.log (q z) + Complex.log (ψ z₀)) * (m : ℂ)⁻¹) =
         Complex.log (q z) + Complex.log (ψ z₀) := by field_simp [hm_ne_c]
     rw [hcancel, Complex.exp_add, Complex.exp_log hqz, Complex.exp_log hψ0]
@@ -420,7 +425,7 @@ private lemma exists_three_paths_of_analyticOrderAt_ne_top {z₀ : ℂ} {R : ℝ
     have hright : ζ (γ k t) = (t : ℂ) * u k := by simpa [φ, γ] using φ.right_inv hmem.1
     rw [← hmem.2.2, hright, mul_pow]
     have hu_pow : (u k) ^ m = (-1 : ℂ) ^ (k : ℕ) * I := by
-      dsimp only [u, θ]; rw [← Complex.exp_nat_mul]
+      dsimp only [u, θ]; rw [← exp_natCast_mul]
       have hm_pos : (0 : ℝ) < m := by exact_mod_cast (lt_of_lt_of_le two_pos hm2)
       have hreal : (m : ℝ) * ((2 * (k : ℝ) + 1) * π / (2 * (m : ℝ))) = (k : ℝ) * π + π / 2 := by
         field_simp [hm_pos.ne']
@@ -432,7 +437,7 @@ private lemma exists_three_paths_of_analyticOrderAt_ne_top {z₀ : ℂ} {R : ℝ
                 push_cast; ring
           _ = (((k : ℝ) * π + π / 2 : ℝ) : ℂ) * I := by rw [hreal]
           _ = (k : ℂ) * (π * I) + ((π / 2 : ℝ) : ℂ) * I := by push_cast; ring
-      rw [harg, Complex.exp_add, Complex.exp_nat_mul, Complex.exp_pi_mul_I, Complex.exp_mul_I]
+      rw [harg, Complex.exp_add, exp_natCast_mul, Complex.exp_pi_mul_I, Complex.exp_mul_I]
       simp
     rw [hu_pow]
     have hreal_pow : (t : ℂ) ^ m * ((-1 : ℂ) ^ (k : ℕ) * I) =
@@ -856,48 +861,49 @@ noncomputable def IsHarmonicDiffeomorphOn.toDiffeomorph {f : ℂ → ℂ} {U V :
     (⟨U, h.isOpen_left⟩ : TopologicalSpace.Opens ℂ) ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯
       (⟨V, h.isOpen_right⟩ : TopologicalSpace.Opens ℂ) where
   toEquiv :=
-    { toFun := fun z ↦ ⟨f z.1, h.bijOn.mapsTo z.2⟩
-      invFun := fun w ↦ ⟨Function.invFunOn f U w.1, h.bijOn.surjOn.mapsTo_invFunOn w.2⟩
-      left_inv := fun z ↦ Subtype.ext (h.bijOn.invOn_invFunOn.1 z.2)
-      right_inv := fun w ↦ Subtype.ext (h.bijOn.invOn_invFunOn.2 w.2) }
+    { toFun := fun z ↦ ⟨f z.val, h.bijOn.mapsTo z.property⟩
+      invFun := fun w ↦ ⟨Function.invFunOn f U w.val, h.bijOn.surjOn.mapsTo_invFunOn w.property⟩
+      left_inv := fun z ↦ Subtype.ext (h.bijOn.invOn_invFunOn.1 z.property)
+      right_inv := fun w ↦ Subtype.ext (h.bijOn.invOn_invFunOn.2 w.property) }
   contMDiff_toFun := by
     let U' : TopologicalSpace.Opens ℂ := ⟨U, h.isOpen_left⟩
     let V' : TopologicalSpace.Opens ℂ := ⟨V, h.isOpen_right⟩
     rw [← ContMDiff.subtypeVal_comp_iff V']
     intro z
-    change ContMDiffAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (fun x : U' ↦ f x.1) z
+    change ContMDiffAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (fun x : U' ↦ f x.val) z
     rw [contMDiffAt_subtype_iff, contMDiffAt_iff_contDiffAt]
-    exact h.contDiffOn.contDiffAt (h.isOpen_left.mem_nhds z.2)
+    exact h.contDiffOn.contDiffAt (h.isOpen_left.mem_nhds z.property)
   contMDiff_invFun := by
     let U' : TopologicalSpace.Opens ℂ := ⟨U, h.isOpen_left⟩
     let V' : TopologicalSpace.Opens ℂ := ⟨V, h.isOpen_right⟩
     rw [← ContMDiff.subtypeVal_comp_iff U']
     intro w
-    change ContMDiffAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (fun y : V' ↦ Function.invFunOn f U y.1) w
+    change ContMDiffAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (fun y : V' ↦ Function.invFunOn f U y.val) w
     rw [contMDiffAt_subtype_iff, contMDiffAt_iff_contDiffAt]
-    exact h.contDiffOn_invFunOn.contDiffAt (h.isOpen_right.mem_nhds w.2)
+    exact h.contDiffOn_invFunOn.contDiffAt (h.isOpen_right.mem_nhds w.property)
 
 @[simp]
 lemma IsHarmonicDiffeomorphOn.toDiffeomorph_apply {f : ℂ → ℂ} {U V : Set ℂ}
     (h : IsHarmonicDiffeomorphOn f U V)
     (z : (⟨U, h.isOpen_left⟩ : TopologicalSpace.Opens ℂ)) :
-    h.toDiffeomorph z = ⟨f z.1, h.bijOn.mapsTo z.2⟩ := rfl
+    h.toDiffeomorph z = ⟨f z.val, h.bijOn.mapsTo z.property⟩ := rfl
 
 lemma IsHarmonicDiffeomorphOn.coe_toDiffeomorph_apply {f : ℂ → ℂ} {U V : Set ℂ}
     (h : IsHarmonicDiffeomorphOn f U V)
     (z : (⟨U, h.isOpen_left⟩ : TopologicalSpace.Opens ℂ)) :
-    (h.toDiffeomorph z : ℂ) = f z.1 := rfl
+    (h.toDiffeomorph z : ℂ) = f z.val := rfl
 
 @[simp]
 lemma IsHarmonicDiffeomorphOn.toDiffeomorph_symm_apply {f : ℂ → ℂ} {U V : Set ℂ}
     (h : IsHarmonicDiffeomorphOn f U V)
     (w : (⟨V, h.isOpen_right⟩ : TopologicalSpace.Opens ℂ)) :
-    h.toDiffeomorph.symm w = ⟨Function.invFunOn f U w.1, h.bijOn.surjOn.mapsTo_invFunOn w.2⟩ := rfl
+    h.toDiffeomorph.symm w =
+        ⟨Function.invFunOn f U w.val, h.bijOn.surjOn.mapsTo_invFunOn w.property⟩ := rfl
 
 lemma IsHarmonicDiffeomorphOn.coe_toDiffeomorph_symm_apply {f : ℂ → ℂ} {U V : Set ℂ}
     (h : IsHarmonicDiffeomorphOn f U V)
     (w : (⟨V, h.isOpen_right⟩ : TopologicalSpace.Opens ℂ)) :
-    (h.toDiffeomorph.symm w : ℂ) = Function.invFunOn f U w.1 := rfl
+    (h.toDiffeomorph.symm w : ℂ) = Function.invFunOn f U w.val := rfl
 
 /-- Postcomposing a planar harmonic diffeomorphism `f` on `(U, V)` with an invertible planar
 real-linear operator `planarRealLinear α β` (`‖α‖^2 - ‖β‖^2 ≠ 0`) yields a planar harmonic

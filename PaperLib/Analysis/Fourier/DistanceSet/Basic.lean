@@ -51,6 +51,11 @@ non-vacuity witnesses on `EuclideanSpace ℝ (Fin d)`.
   `MeasureTheory.not_hasPositiveUpperBallDensity_closedBall`,
   `MeasureTheory.not_realizesAllLargeDistances_zLatticeVec_add_ball_one_fourth`,
   `MeasureTheory.realizesAllLargeDistances_zLatticeVec_add_ball_one_fourth_two`.
+
+## References
+
+* Mihail N. Kolountzakis, *Fuglede's conjecture on orthogonal bases of exponentials*,
+  arXiv:2509.05782 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -281,7 +286,7 @@ theorem HasPositiveUpperBallDensity.mono {d : ℕ} {E F : Set (EuclideanSpace �
 /-- Every set with positive upper ball density is nonempty. -/
 theorem HasPositiveUpperBallDensity.nonempty {d : ℕ} {E : Set (EuclideanSpace ℝ (Fin d))}
     (hE : HasPositiveUpperBallDensity E) : E.Nonempty :=
-  Set.nonempty_iff_ne_empty.mpr fun h ↦ not_hasPositiveUpperBallDensity_empty d (h ▸ hE)
+  Set.ne_empty_iff_nonempty.mp fun h ↦ not_hasPositiveUpperBallDensity_empty d (h ▸ hE)
 
 /-- The whole space `EuclideanSpace ℝ (Fin d)` has positive upper ball density. -/
 @[simp] theorem hasPositiveUpperBallDensity_univ (d : ℕ) :
@@ -393,7 +398,7 @@ lemma hasPositiveUpperBallCountingDensity_def {d : ℕ}
 theorem HasPositiveUpperBallCountingDensity.nonempty {d : ℕ}
     {Λ : Set (EuclideanSpace ℝ (Fin d))} (hΛ : HasPositiveUpperBallCountingDensity Λ) :
     Λ.Nonempty :=
-  Set.nonempty_iff_ne_empty.mpr fun h ↦ not_hasPositiveUpperBallCountingDensity_empty d (h ▸ hΛ)
+  Set.ne_empty_iff_nonempty.mp fun h ↦ not_hasPositiveUpperBallCountingDensity_empty d (h ▸ hΛ)
 
 /-- Monotonicity of `MeasureTheory.HasPositiveUpperBallCountingDensity` into a locally finite
 superset. -/

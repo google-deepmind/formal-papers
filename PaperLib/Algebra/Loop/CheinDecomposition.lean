@@ -39,6 +39,11 @@ Primary decomposition for finite groups `G` with Klein-four central quotient
   classification `L ≃* CheinLoop P hVP p₀ × A`.
 - `Loop.CheinLoop.dihedralFourProdZMod3_witness`: concrete `48`-element splitting witness on
   `DihedralGroup 4 × Multiplicative (ZMod 3)`.
+
+## References
+
+* Mikhail Muzychuk, Christian Pech, Andrew Woldar, *Classification of thin Jordan schemes*,
+  arXiv:2509.04068 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -151,7 +156,7 @@ theorem IsKleinFourCentralQuotient.exists_prod_twoGroup_oddCenter
   have hP2 : IsPGroup 2 P := by
     have _ : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
     refine IsPGroup.iff_orderOf.mpr fun g ↦ ?_
-    obtain ⟨k, hk⟩ := g.2
+    obtain ⟨k, hk⟩ := g.property
     have hgpow : g ^ (2 ^ k) = 1 := Subtype.ext hk
     obtain ⟨k₁, _, hk₁⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp (orderOf_dvd_of_pow_eq_one hgpow)
     exact ⟨k₁, hk₁⟩
@@ -162,29 +167,30 @@ theorem IsKleinFourCentralQuotient.exists_prod_twoGroup_oddCenter
     have _ : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
     obtain ⟨a, ha⟩ := exists_prime_orderOf_dvd_card' 2 hev
     rw [orderOf_subgroup_coe] at ha
-    have hodd : Odd (orderOf (a : G)) := a.2
+    have hodd : Odd (orderOf (a : G)) := a.property
     rw [ha] at hodd
     exact (by decide : ¬ Odd 2) hodd
   let mulHom : P × A →* G :=
-    { toFun := fun pa ↦ pa.1.1 * pa.2.1
+    { toFun := fun pa ↦ pa.1.val * pa.2.val
       map_one' := mul_one 1
       map_mul' := fun pa₁ pa₂ ↦ by
-        have ha1 := hAC pa₁.2.2
-        have ha2 := hAC pa₂.2.2
-        calc (pa₁.1.1 * pa₂.1.1) * (pa₁.2.1 * pa₂.2.1)
-            = pa₁.1.1 * (pa₂.1.1 * pa₁.2.1) * pa₂.2.1 := by simp only [mul_assoc]
-          _ = pa₁.1.1 * (pa₁.2.1 * pa₂.1.1) * pa₂.2.1 := by rw [mul_center_comm' ha1 pa₂.1.1]
-          _ = (pa₁.1.1 * pa₁.2.1) * (pa₂.1.1 * pa₂.2.1) := by simp only [mul_assoc] }
+        have ha1 := hAC pa₁.2.property
+        have ha2 := hAC pa₂.2.property
+        calc (pa₁.1.val * pa₂.1.val) * (pa₁.2.val * pa₂.2.val)
+            = pa₁.1.val * (pa₂.1.val * pa₁.2.val) * pa₂.2.val := by simp only [mul_assoc]
+          _ = pa₁.1.val * (pa₁.2.val * pa₂.1.val) * pa₂.2.val := by
+              rw [mul_center_comm' ha1 pa₂.1.val]
+          _ = (pa₁.1.val * pa₁.2.val) * (pa₂.1.val * pa₂.2.val) := by simp only [mul_assoc] }
   have hbij : Function.Bijective mulHom := by
     refine ⟨(injective_iff_map_eq_one mulHom).mpr fun ⟨p, a⟩ hpa ↦ ?_, fun g ↦ ?_⟩
-    · have hp_eq : p.1 = a.1⁻¹ := eq_inv_of_mul_eq_one_left hpa
-      have ha_odd : Odd (orderOf a.1) := a.2
-      have hp_odd : Odd (orderOf p.1) := by
+    · have hp_eq : p.val = a.val⁻¹ := eq_inv_of_mul_eq_one_left hpa
+      have ha_odd : Odd (orderOf a.val) := a.property
+      have hp_odd : Odd (orderOf p.val) := by
         simpa only [hp_eq, orderOf_inv] using ha_odd
-      obtain ⟨k, hk⟩ := p.2
-      have hdvd : orderOf p.1 ∣ 2 ^ k := orderOf_dvd_of_pow_eq_one hk
-      have hord1 : orderOf p.1 = 1 := by
-        have hp_le : orderOf p.1 ∣ 2 ^ k := hdvd
+      obtain ⟨k, hk⟩ := p.property
+      have hdvd : orderOf p.val ∣ 2 ^ k := orderOf_dvd_of_pow_eq_one hk
+      have hord1 : orderOf p.val = 1 := by
+        have hp_le : orderOf p.val ∣ 2 ^ k := hdvd
         obtain ⟨m, _, hm⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hp_le
         rw [hm] at hp_odd ⊢
         cases m with
@@ -194,7 +200,7 @@ theorem IsKleinFourCentralQuotient.exists_prod_twoGroup_oddCenter
             exact (Nat.not_even_iff_odd.mpr hp_odd) ⟨2 ^ m', by rw [pow_succ', two_mul]⟩
       have hp1 : p = 1 := Subtype.ext (orderOf_eq_one_iff.mp hord1)
       have ha1 : a = 1 := Subtype.ext (by
-        have h : p.1 * a.1 = 1 := hpa
+        have h : p.val * a.val = 1 := hpa
         rwa [congrArg Subtype.val hp1, Subgroup.coe_one, one_mul] at h)
       exact Prod.ext hp1 ha1
     · obtain ⟨k, m, hm, hord⟩ := pow_mul_two_pow_decomp (orderOf g) (orderOf_pos g)
@@ -232,7 +238,8 @@ theorem IsKleinFourCentralQuotient.exists_prod_twoGroup_oddCenter
       rw [← zpow_add, show (m : ℤ) * v + (2 ^ k : ℤ) * u = 1 from by linarith, zpow_one]
   let e : G ≃* P × A := (MulEquiv.ofBijective mulHom hbij).symm
   let _ : CommGroup A :=
-    { mul_comm := fun a₁ a₂ ↦ Subtype.ext (Subgroup.mem_center_iff.mp (hAC a₁.2) a₂.1).symm }
+    { mul_comm := fun a₁ a₂ ↦ Subtype.ext (Subgroup.mem_center_iff.mp
+        (hAC a₁.property) a₂.val).symm }
   have hVPA : IsKleinFourCentralQuotient (P × A) := hV4.of_mulEquiv e
   exact ⟨P, A, hVPA.of_prod_commGroup, hP2, hAodd, hAC, ⟨e⟩⟩
 
@@ -337,7 +344,8 @@ theorem CheinLoop.mulEquiv_prod_of_mulEquiv {G : Type u} [Group G] [Finite G]
         Nonempty (CheinLoop G hV4 g₀ ≃* CheinLoop P hVP p₀ × A) := by
   obtain ⟨P, A, hVP, hP2, hAodd, hAC, ⟨e⟩⟩ := hV4.exists_prod_twoGroup_oddCenter
   let _ : CommGroup A :=
-    { mul_comm := fun a₁ a₂ ↦ Subtype.ext (Subgroup.mem_center_iff.mp (hAC a₁.2) a₂.1).symm }
+    { mul_comm := fun a₁ a₂ ↦ Subtype.ext (Subgroup.mem_center_iff.mp
+        (hAC a₁.property) a₂.val).symm }
   have hVPA : IsKleinFourCentralQuotient (P × A) := hV4.of_mulEquiv e
   refine ⟨P, A, hVP, (e g₀).1, hP2, hAodd, hAC, ?_, ?_⟩
   · intro hg₀
@@ -365,7 +373,8 @@ theorem IsRALoop.exists_prod_cheinLoop_twoGroup {L : Type u} [Loop L] [Finite L]
       fun _ _ h ↦ congrArg CheinLoop.fst h
   obtain ⟨P, A, hVP, p₀, hP2, hAodd, hAC, hp₀, ⟨e₂⟩⟩ := CheinLoop.mulEquiv_prod_of_mulEquiv hV4 g₀
   let hAcomm : CommGroup A :=
-    { mul_comm := fun a₁ a₂ ↦ Subtype.ext (Subgroup.mem_center_iff.mp (hAC a₁.2) a₂.1).symm }
+    { mul_comm := fun a₁ a₂ ↦ Subtype.ext (Subgroup.mem_center_iff.mp
+        (hAC a₁.property) a₂.val).symm }
   exact ⟨↥P, inferInstance, inferInstance, hVP, p₀, ↥A, hAcomm, inferInstance,
     hP2, hAodd, hp₀ hg₀, ⟨e₁.trans e₂⟩⟩
 

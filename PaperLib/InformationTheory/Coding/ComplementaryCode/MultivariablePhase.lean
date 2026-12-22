@@ -33,6 +33,12 @@ $(q/p)$-labeled Hamiltonian paths via permutations $\pi \in S_n$.
   `PaperLib.InformationTheory.pathMVF`,
   `PaperLib.InformationTheory.isPathQuadForm_iff_exists_perm`: quadratic form graph
   characterization of $(q/p)$-labeled Hamiltonian paths.
+
+## References
+
+* Rajen Kumar, Prashant Kumar Srivastava, Sudhan Majhi, *A Construction of Arbitrarily Large
+  Type-II $Z$ Complementary Code Set*, arXiv:2305.01290 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -6,7 +6,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
 # Many-Fermion Spin-Configuration Space and Antisymmetric Hilbert Space
@@ -55,6 +55,8 @@ $$P_{\mathrm{anti}} = \frac{1}{N!} \sum_{\pi \in S_N} \mathrm{sgn}(\pi)\, U_\pi.
   Press (2010), Chapter 3.
 * M. Reed and B. Simon, *Methods of Modern Mathematical Physics I: Functional Analysis*, Academic
   Press (1980), Section II.4.
+* Heinz Siedentop, *On Csanyi's and Arias' Functional for Ground States Energy of Multi-Particle
+  Fermion Systems: Asymptotics*, arXiv:2603.15301 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

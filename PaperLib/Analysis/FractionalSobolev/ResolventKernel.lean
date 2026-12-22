@@ -239,7 +239,7 @@ theorem lintegral_enorm_rpow_neg_fracSubordinatorMeasure {s t α : ℝ} (hs₀ :
   have hmeas_prod : Measurable (Function.uncurry fun (r : ℝ) (u : ℝ≥0) ↦
       ENNReal.ofReal (r ^ (α - 1) * Real.exp (-((u : ℝ) * r)))) :=
     ENNReal.measurable_ofReal.comp <| (measurable_fst.pow_const _).mul
-      (Real.continuous_exp.measurable.comp ((measurable_subtype_coe.comp measurable_snd).mul
+      (Real.continuous_exp.measurable.comp (measurable_snd.coe_nnreal_real.mul
         measurable_fst).neg)
   have htonelli :
       ∫⁻ u : ℝ≥0, (∫⁻ r in Ioi (0 : ℝ),
@@ -333,7 +333,7 @@ theorem lintegral_rpow_neg_fracSubordinatorMeasure_le {s α : ℝ} (hs₀ : 0 < 
 private lemma integrable_rpow_neg_fracSubordinatorMeasure {s t α : ℝ} (hs₀ : 0 < s) (hs₁ : s ≤ 1)
     (ht : 0 < t) (hα : 0 < α) :
     Integrable (fun u : ℝ≥0 ↦ (u : ℝ) ^ (-α)) (fracSubordinatorMeasure s t) := by
-  refine ⟨(measurable_subtype_coe.pow_const _).aestronglyMeasurable, ?_⟩
+  refine ⟨(measurable_coe_nnreal_real.pow_const _).aestronglyMeasurable, ?_⟩
   rw [HasFiniteIntegral, show (∫⁻ u : ℝ≥0, ‖(u : ℝ) ^ (-α)‖ₑ ∂(fracSubordinatorMeasure s t)) =
       ∫⁻ u : ℝ≥0, ENNReal.ofReal ((u : ℝ) ^ (-α)) ∂(fracSubordinatorMeasure s t) from
       lintegral_congr fun u ↦ Real.eNorm_eq_ofReal (Real.rpow_nonneg u.coe_nonneg _),
@@ -362,9 +362,9 @@ private lemma setIntegral_coe_Iic_fracSubordinatorMeasure_le {s t R : ℝ} (hs�
       (1 - s)⁻¹ * (1 - Real.exp (-1))⁻¹ * t * R ^ (1 - s) := by
   set μ := fracSubordinatorMeasure s t
   set S : Set ℝ≥0 := {u : ℝ≥0 | (u : ℝ) ≤ R}
-  have hS_meas : MeasurableSet S := measurableSet_le measurable_subtype_coe measurable_const
+  have hS_meas : MeasurableSet S := measurableSet_le measurable_coe_nnreal_real measurable_const
   let f : ℝ≥0 → ℝ := S.indicator (fun u ↦ (u : ℝ))
-  have hf_meas : Measurable f := measurable_subtype_coe.indicator hS_meas
+  have hf_meas : Measurable f := measurable_coe_nnreal_real.indicator hS_meas
   have hf_bdd : ∀ u : ℝ≥0, ‖f u‖ ≤ R := fun u ↦ by
     by_cases hu : u ∈ S
     · simp only [f, indicator_of_mem hu, Real.norm_of_nonneg u.coe_nonneg]; exact hu
@@ -542,7 +542,7 @@ private lemma measurable_heatKernel_uncurry :
       fun p : ℝ≥0 × E ↦ (4 * π * (p.1 : ℝ)) ^ (-(Module.finrank ℝ E : ℝ) / 2) *
         Real.exp (-‖p.2‖ ^ 2 / (4 * (p.1 : ℝ))) := funext fun _ ↦ TauCeti.heatKernel_apply _ _
   rw [heq]
-  have hu : Measurable (fun p : ℝ≥0 × E ↦ (p.1 : ℝ)) := measurable_subtype_coe.comp measurable_fst
+  have hu : Measurable (fun p : ℝ≥0 × E ↦ (p.1 : ℝ)) := measurable_fst.coe_nnreal_real
   exact ((measurable_const.mul hu).pow_const _).mul
     (Real.continuous_exp.measurable.comp
       (((continuous_norm.measurable.comp measurable_snd).pow_const 2).neg.div
@@ -665,14 +665,14 @@ theorem exists_fracHeatKernel_tail_le {s : ℝ} (hs₀ : 0 < s) (hs₁ : s < 1) 
   have hR_pos : 0 < R := sq_pos_of_pos hx_pos
   set μ := fracSubordinatorMeasure s t
   set S : Set ℝ≥0 := {u : ℝ≥0 | (u : ℝ) ≤ R}
-  have hS_meas : MeasurableSet S := measurableSet_le measurable_subtype_coe measurable_const
+  have hS_meas : MeasurableSet S := measurableSet_le measurable_coe_nnreal_real measurable_const
   have hint := integrable_heatKernel_fracSubordinatorMeasure hs₀ hs₁.le ht x
   rw [fracHeatKernel_of_pos hs₀ hs₁ ht, ← integral_add_compl hS_meas hint]
   have h0 : ∀ᵐ u ∂μ, u ≠ 0 :=
     compl_mem_ae_iff.mpr (fracSubordinatorMeasure_singleton_zero hs₀ hs₁.le ht)
   have hint_uS : IntegrableOn (fun u : ℝ≥0 ↦ (u : ℝ)) S μ :=
     (integrableOn_const (C := R) (hs := (measure_ne_top μ S))).mono'
-      measurable_subtype_coe.aestronglyMeasurable.restrict
+      measurable_coe_nnreal_real.aestronglyMeasurable.restrict
       ((ae_restrict_mem hS_meas).mono fun u hu ↦ by rw [Real.norm_of_nonneg u.coe_nonneg]; exact hu)
   have hI1 : ∫ u in S, TauCeti.heatKernel (u : ℝ) x ∂μ ≤
       A₁ * ((1 - s)⁻¹ * (1 - Real.exp (-1))⁻¹) * t * ‖x‖ ^ (-N - 2 * s) := by
@@ -769,7 +769,7 @@ private lemma measurable_fracHeatKernel_uncurry (s : ℝ) :
       have ht_m : Measurable (fun q : (ℝ × E) × ℝ≥0 ↦
           Real.toNNReal (q.1.1 ^ s⁻¹ * (q.2 : ℝ))) :=
         ((measurable_fst.comp measurable_fst).pow_const s⁻¹).mul
-          (measurable_subtype_coe.comp measurable_snd) |>.real_toNNReal
+          measurable_snd.coe_nnreal_real |>.real_toNNReal
       have heq_F : Function.uncurry F = fun q : (ℝ × E) × ℝ≥0 ↦
           if 0 < q.1.1 then
             TauCeti.heatKernel ((Real.toNNReal (q.1.1 ^ s⁻¹ * (q.2 : ℝ)) : ℝ≥0) : ℝ) q.1.2
@@ -928,8 +928,8 @@ theorem exists_pos_le_fracResolventKernel_closedBall {s η : ℝ} (hs₀ : 0 < s
   have hb : 0 < b := ha.trans hab
   set Kset : Set ℝ≥0 := {v : ℝ≥0 | a ≤ (v : ℝ) ∧ (v : ℝ) ≤ b}
   have hK_meas : MeasurableSet Kset :=
-    (measurableSet_le measurable_const measurable_subtype_coe).inter
-      (measurableSet_le measurable_subtype_coe measurable_const)
+    (measurableSet_le measurable_const measurable_coe_nnreal_real).inter
+      (measurableSet_le measurable_coe_nnreal_real measurable_const)
   set u_max : ℝ := (2 : ℝ) ^ s⁻¹ * b
   have hu_max_pos : 0 < u_max := by positivity
   set k_min : ℝ := (4 * π * u_max) ^ (-N / 2) * Real.exp (-R ^ 2 / (4 * a))

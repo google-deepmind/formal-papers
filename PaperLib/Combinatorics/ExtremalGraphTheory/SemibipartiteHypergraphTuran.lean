@@ -45,6 +45,8 @@ under standard Lean axioms.
   (1954), 50–57.
 - P. Keevash, *Hypergraph Turán problems*, in *Surveys in Combinatorics 2011*, London Math. Soc.
   Lecture Note Ser. **392**, Cambridge University Press (2011), 83–139.
+* Jun Gao, Xizhi Liu, Jie Ma, Oleg Pikhurko, *Phase Transition of Degenerate Turán Problems in
+  \({p}\)-Norms*, arXiv:2411.15579 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -127,8 +129,8 @@ private lemma exists_turanNumber_le_rpow_of_exists_isPartite {r : ℕ} (hr : 2 �
     rwa [Fintype.card_fin] at h1
   obtain ⟨C₀, hC₀, hbound₀⟩ :=
     exists_card_edges_le_of_not_embeds_completeMultipartite r hr s hs
-  let P : ℝ := ∏ i : Fin (r - 1), (s ⟨i.1, by omega⟩ : ℝ)
-  have hP_pos : 0 < P := Finset.prod_pos fun i _ ↦ by exact_mod_cast hs ⟨i.1, by omega⟩
+  let P : ℝ := ∏ i : Fin (r - 1), (s ⟨i.val, by omega⟩ : ℝ)
+  have hP_pos : 0 < P := Finset.prod_pos fun i _ ↦ by exact_mod_cast hs ⟨i.val, by omega⟩
   refine ⟨1 / P, by positivity, C₀ + 1, by linarith, fun n ↦ ?_⟩
   rcases (freeHypergraphs r ℱ n).eq_empty_or_nonempty with hemp | hne
   · rw [turanNumber_def, hemp, Finset.sup_empty, Nat.bot_eq_zero, Nat.cast_zero]
@@ -432,14 +434,14 @@ theorem not_tendsto_turanNumber_pos_of_exists_card_edges_le_one
         omega
       obtain ⟨φ₂⟩ := Function.Embedding.nonempty_of_card_le hc_diff
       let f : Fin F.1 → Fin n := fun x ↦
-        if hx : x ∈ e₀ then (φ₁ ⟨x, hx⟩).1 else (φ₂ ⟨x, hx⟩).1
+        if hx : x ∈ e₀ then (φ₁ ⟨x, hx⟩).val else (φ₂ ⟨x, hx⟩).val
       refine embeds_iff.mpr ⟨f, isEmbed_iff.mpr ⟨?_, isHom_iff.mpr fun e he ↦ ?_⟩⟩
       · intro x y hxy
         by_cases hx : x ∈ e₀ <;> by_cases hy : y ∈ e₀ <;>
           simp only [f, hx, hy, ↓reduceDIte] at hxy
         · exact congrArg Subtype.val (φ₁.injective (Subtype.ext hxy))
-        · exact False.elim ((φ₂ ⟨y, hy⟩).2 (hxy ▸ (φ₁ ⟨x, hx⟩).2))
-        · exact False.elim ((φ₂ ⟨x, hx⟩).2 (hxy.symm ▸ (φ₁ ⟨y, hy⟩).2))
+        · exact False.elim ((φ₂ ⟨y, hy⟩).property (hxy ▸ (φ₁ ⟨x, hx⟩).property))
+        · exact False.elim ((φ₂ ⟨x, hx⟩).property (hxy.symm ▸ (φ₁ ⟨y, hy⟩).property))
         · exact congrArg Subtype.val (φ₂.injective (Subtype.ext hxy))
       · have he_eq : e = e₀ := mem_singleton.mp (by rw [← he₀_eq]; exact he)
         rw [he_eq]
@@ -449,10 +451,10 @@ theorem not_tendsto_turanNumber_pos_of_exists_card_edges_le_one
           constructor
           · rintro ⟨x, hx, rfl⟩
             simp only [f, hx, ↓reduceDIte]
-            exact (φ₁ ⟨x, hx⟩).2
+            exact (φ₁ ⟨x, hx⟩).property
           · intro hy
-            refine ⟨(φ₁.symm ⟨y, hy⟩).1, (φ₁.symm ⟨y, hy⟩).2, ?_⟩
-            simp [f, (φ₁.symm ⟨y, hy⟩).2]
+            refine ⟨(φ₁.symm ⟨y, hy⟩).val, (φ₁.symm ⟨y, hy⟩).property, ?_⟩
+            simp [f, (φ₁.symm ⟨y, hy⟩).property]
         rwa [himg]
   refine ⟨hzero, fun β c hc htend ↦ ?_⟩
   have htend0 : Filter.Tendsto
@@ -552,7 +554,7 @@ private lemma card_edges_commonLink_eq {k : ℕ} {V : Type*} [DecidableEq V]
     refine mem_filter.mpr ⟨mem_powersetCard.mpr ⟨?_, ?_⟩, hfA⟩
     · intro x hx
       rcases mem_image.mp hx with ⟨y, _, rfl⟩
-      exact y.2
+      exact y.property
     · rw [card_image_of_injective _ Subtype.val_injective, (mem_powersetCard.mp hf_pow).2]
   · intro g hg
     rcases mem_filter.mp hg with ⟨hg_pow, hgA⟩
@@ -597,7 +599,7 @@ private lemma not_embeds_commonLink {k : ℕ} {V : Type*} [DecidableEq V]
     ¬ (completeMultipartite (Fin.tail t)).Embeds (commonLink H W A) := by
   rw [embeds_completeMultipartite_iff] at hfree ⊢
   rintro ⟨φ, hφ_inj, hφ_edges⟩
-  have hnot_mem_A : ∀ p : Σ i : Fin k, Fin (Fin.tail t i), (φ p).1 ∉ A := by
+  have hnot_mem_A : ∀ p : Σ i : Fin k, Fin (Fin.tail t i), (φ p).val ∉ A := by
     intro p hpA
     let g' : (i : Fin k) → Fin (Fin.tail t i) :=
       fun i ↦ if h : i = p.1 then h ▸ p.2 else ⟨0, by have := ht i.succ; dsimp [Fin.tail]; omega⟩
@@ -613,15 +615,15 @@ private lemma not_embeds_commonLink {k : ℕ} {V : Type*} [DecidableEq V]
     have hp_e₀ : φ p ∈ e₀ := by
       rw [← hgp]
       exact mem_image_of_mem (fun i : Fin k ↦ φ ⟨i, g' i⟩) (mem_univ p.1)
-    have hp_mem : (φ p).1 ∈ e₀.image Subtype.val := mem_image_of_mem Subtype.val hp_e₀
-    have hins : insert (φ p).1 (e₀.image Subtype.val) ∈ H.edges := he₀A (φ p).1 hpA
+    have hp_mem : (φ p).val ∈ e₀.image Subtype.val := mem_image_of_mem Subtype.val hp_e₀
+    have hins : insert (φ p).val (e₀.image Subtype.val) ∈ H.edges := he₀A (φ p).val hpA
     have hcard_ins := H.edge_card _ hins
     rw [insert_eq_of_mem hp_mem, hcard_img] at hcard_ins
     omega
   let embA : Fin (t 0) ≃ ↥A := (A.equivFinOfCardEq hA).symm
   let ψ : (Σ i : Fin (k + 1), Fin (t i)) → V :=
     fun p ↦ Fin.cases (motive := fun i ↦ Fin (t i) → V)
-      (fun j ↦ (embA j).1) (fun i j ↦ (φ ⟨i, j⟩).1) p.1 p.2
+      (fun j ↦ (embA j).val) (fun i j ↦ (φ ⟨i, j⟩).val) p.1 p.2
   have hψ_inj : Function.Injective ψ := by
     rintro ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ hEq
     induction i₁ using Fin.cases with
@@ -632,12 +634,12 @@ private lemma not_embeds_commonLink {k : ℕ} {V : Type*} [DecidableEq V]
         exact Sigma.ext rfl (heq_of_eq (embA.injective (Subtype.ext hEq)))
       | succ i₂ =>
         simp only [ψ, Fin.cases_zero, Fin.cases_succ] at hEq
-        exact False.elim (hnot_mem_A ⟨i₂, j₂⟩ (hEq ▸ (embA j₁).2))
+        exact False.elim (hnot_mem_A ⟨i₂, j₂⟩ (hEq ▸ (embA j₁).property))
     | succ i₁ =>
       induction i₂ using Fin.cases with
       | zero =>
         simp only [ψ, Fin.cases_zero, Fin.cases_succ] at hEq
-        exact False.elim (hnot_mem_A ⟨i₁, j₁⟩ (hEq.symm ▸ (embA j₂).2))
+        exact False.elim (hnot_mem_A ⟨i₁, j₁⟩ (hEq.symm ▸ (embA j₂).property))
       | succ i₂ =>
         simp only [ψ, Fin.cases_succ] at hEq
         have hp := hφ_inj (Subtype.ext hEq)
@@ -647,10 +649,10 @@ private lemma not_embeds_commonLink {k : ℕ} {V : Type*} [DecidableEq V]
   refine hfree ⟨ψ, hψ_inj, fun g ↦ ?_⟩
   let e₀ : Finset ↥W := univ.image fun i : Fin k ↦ φ ⟨i, g i.succ⟩
   have he₀ : e₀ ∈ (commonLink H W A).edges := hφ_edges (fun i ↦ g i.succ)
-  have hins : insert (embA (g 0)).1 (e₀.image Subtype.val) ∈ H.edges :=
-    (mem_filter.mp he₀).2 (embA (g 0)).1 (embA (g 0)).2
+  have hins : insert (embA (g 0)).val (e₀.image Subtype.val) ∈ H.edges :=
+    (mem_filter.mp he₀).2 (embA (g 0)).val (embA (g 0)).property
   have himg_eq : (univ.image fun i : Fin (k + 1) ↦ ψ ⟨i, g i⟩) =
-      insert (embA (g 0)).1 (e₀.image Subtype.val) := by
+      insert (embA (g 0)).val (e₀.image Subtype.val) := by
     ext x
     simp only [mem_image, mem_univ, true_and, mem_insert, e₀]
     constructor
@@ -707,7 +709,7 @@ private lemma card_edges_le_of_not_embeds_one {t : Fin 1 → ℕ}
   let embE : Fin (t 0) ≃ ↥E := (E.equivFinOfCardEq hEcard).symm
   let ψ : (Σ i : Fin 1, Fin (t i)) → V :=
     fun p ↦ Fin.cases (motive := fun i ↦ Fin (t i) → V)
-      (fun j ↦ v (embE j).1 (hEsub (embE j).2)) (fun i ↦ Fin.elim0 i) p.1 p.2
+      (fun j ↦ v (embE j).val (hEsub (embE j).property)) (fun i ↦ Fin.elim0 i) p.1 p.2
   rw [embeds_completeMultipartite_iff] at hfree
   refine hfree ⟨ψ, ?_, ?_⟩
   · rintro ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ hEq
@@ -716,15 +718,16 @@ private lemma card_edges_le_of_not_embeds_one {t : Fin 1 → ℕ}
       induction i₂ using Fin.cases with
       | zero =>
         simp only [ψ, Fin.cases_zero] at hEq
-        have heEq : (embE j₁).1 = (embE j₂).1 := by
-          rw [hv (embE j₁).1 (hEsub (embE j₁).2), hv (embE j₂).1 (hEsub (embE j₂).2), hEq]
+        have heEq : (embE j₁).val = (embE j₂).val := by
+          rw [hv (embE j₁).val (hEsub (embE j₁).property), hv (embE j₂).val (hEsub
+              (embE j₂).property), hEq]
         exact Sigma.ext rfl (heq_of_eq (embE.injective (Subtype.ext heEq)))
       | succ i₂ => exact Fin.elim0 i₂
     | succ i₁ => exact Fin.elim0 i₁
   · intro g
-    have himg : (univ.image fun i : Fin 1 ↦ ψ ⟨i, g i⟩) = (embE (g 0)).1 := by
+    have himg : (univ.image fun i : Fin 1 ↦ ψ ⟨i, g i⟩) = (embE (g 0)).val := by
       ext x
-      rw [hv (embE (g 0)).1 (hEsub (embE (g 0)).2)]
+      rw [hv (embE (g 0)).val (hEsub (embE (g 0)).property)]
       simp only [mem_image, mem_univ, true_and, mem_singleton]
       constructor
       · rintro ⟨i, rfl⟩
@@ -734,14 +737,14 @@ private lemma card_edges_le_of_not_embeds_one {t : Fin 1 → ℕ}
       · rintro rfl
         exact ⟨0, rfl⟩
     rw [himg]
-    exact hEsub (embE (g 0)).2
+    exact hEsub (embE (g 0)).property
 
 private lemma prod_init_succ_eq {k : ℕ} (hk : 1 ≤ k) (t : Fin (k + 1) → ℕ) :
-    (∏ i : Fin ((k + 1) - 1), (t ⟨i.1, by omega⟩ : ℝ)) =
-      (t 0 : ℝ) * ∏ i : Fin (k - 1), (Fin.tail t ⟨i.1, by omega⟩ : ℝ) := by
+    (∏ i : Fin ((k + 1) - 1), (t ⟨i.val, by omega⟩ : ℝ)) =
+      (t 0 : ℝ) * ∏ i : Fin (k - 1), (Fin.tail t ⟨i.val, by omega⟩ : ℝ) := by
   obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
-  change (∏ i : Fin (m + 1), (t ⟨i.1, by omega⟩ : ℝ)) =
-    (t 0 : ℝ) * ∏ i : Fin m, (t ⟨i.1 + 1, by omega⟩ : ℝ)
+  change (∏ i : Fin (m + 1), (t ⟨i.val, by omega⟩ : ℝ)) =
+    (t 0 : ℝ) * ∏ i : Fin m, (t ⟨i.val + 1, by omega⟩ : ℝ)
   rw [Fin.prod_univ_succ]
   rfl
 
@@ -753,13 +756,13 @@ private lemma card_edges_le_factorial_aux :
             (#L.edges : ℝ) ≤
               (((∑ i : Fin k, t i) - k : ℕ) : ℝ) / (k.factorial : ℝ) *
                 (Fintype.card V : ℝ) ^
-                  ((k : ℝ) - 1 / (∏ i : Fin (k - 1), (t ⟨i.1, by omega⟩ : ℝ))) := by
+                  ((k : ℝ) - 1 / (∏ i : Fin (k - 1), (t ⟨i.val, by omega⟩ : ℝ))) := by
   intro k hk
   induction k, hk using Nat.le_induction with
   | base =>
     intro t _ V _ _ _ L hfree
     have h1 := card_edges_le_of_not_embeds_one hfree
-    have hprod : (∏ i : Fin (1 - 1), (t ⟨i.1, by omega⟩ : ℝ)) = 1 := by simp
+    have hprod : (∏ i : Fin (1 - 1), (t ⟨i.val, by omega⟩ : ℝ)) = 1 := by simp
     rw [hprod]
     simp only [Nat.factorial_one, Nat.cast_one, div_one, sub_self, Real.rpow_zero, mul_one,
       Fin.sum_univ_one]
@@ -770,7 +773,7 @@ private lemma card_edges_le_factorial_aux :
     change (#L.edges : ℝ) ≤
       (((∑ i : Fin (k + 1), t i) - (k + 1) : ℕ) : ℝ) / ((k + 1).factorial : ℝ) *
         (n : ℝ) ^ (((k + 1 : ℕ) : ℝ) -
-          1 / (∏ i : Fin ((k + 1) - 1), (t ⟨i.1, by omega⟩ : ℝ)))
+          1 / (∏ i : Fin ((k + 1) - 1), (t ⟨i.val, by omega⟩ : ℝ)))
     by_cases hnk : n < k + 1
     · have hemp : L.edges = ∅ := by
         apply eq_empty_of_forall_notMem
@@ -786,17 +789,17 @@ private lemma card_edges_le_factorial_aux :
       let t' : Fin k → ℕ := Fin.tail t
       have ht' : ∀ i, 1 ≤ t' i := fun i ↦ ht i.succ
       let S' : ℕ := (∑ i : Fin k, t' i) - k
-      let P' : ℝ := ∏ i : Fin (k - 1), (t' ⟨i.1, by omega⟩ : ℝ)
+      let P' : ℝ := ∏ i : Fin (k - 1), (t' ⟨i.val, by omega⟩ : ℝ)
       have hP'1 : 1 ≤ P' := by
         dsimp only [P']
         rw [← Nat.cast_prod]
-        exact Nat.one_le_cast.mpr (Finset.one_le_prod fun i _ ↦ ht' ⟨i.1, by omega⟩)
-      let P : ℝ := ∏ i : Fin ((k + 1) - 1), (t ⟨i.1, by omega⟩ : ℝ)
+        exact Nat.one_le_cast.mpr (Finset.one_le_prod fun i _ ↦ ht' ⟨i.val, by omega⟩)
+      let P : ℝ := ∏ i : Fin ((k + 1) - 1), (t ⟨i.val, by omega⟩ : ℝ)
       have hP_eq : P = (q : ℝ) * P' := prod_init_succ_eq hk t
       have hP1 : 1 ≤ P := by
         dsimp only [P]
         rw [← Nat.cast_prod]
-        exact Nat.one_le_cast.mpr (Finset.one_le_prod fun i _ ↦ ht ⟨i.1, by omega⟩)
+        exact Nat.one_le_cast.mpr (Finset.one_le_prod fun i _ ↦ ht ⟨i.val, by omega⟩)
       let Fset : Finset (Finset V) := (univ : Finset V).powersetCard k
       have hFcard : #Fset = n.choose k := by simp [Fset, n]
       let deg : Finset V → ℕ := fun f ↦ #(univ.filter fun v : V ↦ insert v f ∈ L.edges)
@@ -937,7 +940,7 @@ theorem card_edges_le_factorial_of_not_embeds_completeMultipartite
     (#L.edges : ℝ) ≤
       (((∑ i : Fin k, t i) - k : ℕ) : ℝ) / (k.factorial : ℝ) *
         (Fintype.card V : ℝ) ^
-          ((k : ℝ) - 1 / (∏ i : Fin (k - 1), (t ⟨i.1, by omega⟩ : ℝ))) :=
+          ((k : ℝ) - 1 / (∏ i : Fin (k - 1), (t ⟨i.val, by omega⟩ : ℝ))) :=
   card_edges_le_factorial_aux (by omega) ht hV hfree
 
 private lemma sum_extDeg_semibipartite_eq {k : ℕ} {V : Type*} [Fintype V] [DecidableEq V]
@@ -1000,10 +1003,10 @@ theorem card_edges_semibipartite_le_of_not_embeds_completeMultipartite
     (hV₁ : #V₁ = m) (hV₂ : #V₂ = n)
     (hfree : ¬ (completeMultipartite s).Embeds H) :
     (#H.edges : ℝ) ≤
-      (((∑ i : Fin (r - 1), s ⟨i.1 + 1, by omega⟩) - (r - 1) : ℕ) : ℝ) ^
+      (((∑ i : Fin (r - 1), s ⟨i.val + 1, by omega⟩) - (r - 1) : ℕ) : ℝ) ^
           ((1 : ℝ) / (s ⟨0, by omega⟩ : ℝ)) / ((r - 1 : ℕ) : ℝ) *
         (m : ℝ) *
-        (n : ℝ) ^ ((r - 1 : ℝ) - 1 / (∏ i : Fin (r - 1), (s ⟨i.1, by omega⟩ : ℝ))) +
+        (n : ℝ) ^ ((r - 1 : ℝ) - 1 / (∏ i : Fin (r - 1), (s ⟨i.val, by omega⟩ : ℝ))) +
       ((s ⟨0, by omega⟩ - 1 : ℕ) : ℝ) * (n.choose (r - 1) : ℝ) := by
   obtain ⟨k, rfl⟩ : ∃ k, r = k + 1 := ⟨r - 1, by omega⟩
   have hk : 2 ≤ k := by omega
@@ -1012,14 +1015,14 @@ theorem card_edges_semibipartite_le_of_not_embeds_completeMultipartite
   let s' : Fin k → ℕ := Fin.tail s
   have hs' : ∀ i, 1 ≤ s' i := fun i ↦ hs i.succ
   let S' : ℕ := (∑ i : Fin k, s' i) - k
-  let P' : ℝ := ∏ i : Fin (k - 1), (s' ⟨i.1, by omega⟩ : ℝ)
+  let P' : ℝ := ∏ i : Fin (k - 1), (s' ⟨i.val, by omega⟩ : ℝ)
   have hP'1 : 1 ≤ P' := by
     dsimp only [P']
     rw [← Nat.cast_prod]
-    exact Nat.one_le_cast.mpr (Finset.one_le_prod fun i _ ↦ hs' ⟨i.1, by omega⟩)
-  let P : ℝ := ∏ i : Fin ((k + 1) - 1), (s ⟨i.1, by omega⟩ : ℝ)
+    exact Nat.one_le_cast.mpr (Finset.one_le_prod fun i _ ↦ hs' ⟨i.val, by omega⟩)
+  let P : ℝ := ∏ i : Fin ((k + 1) - 1), (s ⟨i.val, by omega⟩ : ℝ)
   have hP_eq : P = (q : ℝ) * P' := prod_init_succ_eq (by omega) s
-  have hS'_eq : ((∑ i : Fin ((k + 1) - 1), s ⟨i.1 + 1, by omega⟩) - ((k + 1) - 1) : ℕ) = S' := rfl
+  have hS'_eq : ((∑ i : Fin ((k + 1) - 1), s ⟨i.val + 1, by omega⟩) - ((k + 1) - 1) : ℕ) = S' := rfl
   have hk_sub_cast : (((k + 1 : ℕ) : ℝ) - 1) = (k : ℝ) := by push_cast; ring
   change (#H.edges : ℝ) ≤
     (S' : ℝ) ^ ((1 : ℝ) / (q : ℝ)) / (k : ℝ) * (m : ℝ) *
@@ -1125,10 +1128,10 @@ theorem semibipartiteTuranNumber_completeMultipartite_le
     {r : ℕ} (hr : 3 ≤ r) {s : Fin r → ℕ} (hs : ∀ i, 1 ≤ s i)
     {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) :
     (semibipartiteTuranNumber r m n (singletonFamily (completeMultipartite s)) : ℝ) ≤
-      (((∑ i : Fin (r - 1), s ⟨i.1 + 1, by omega⟩) - (r - 1) : ℕ) : ℝ) ^
+      (((∑ i : Fin (r - 1), s ⟨i.val + 1, by omega⟩) - (r - 1) : ℕ) : ℝ) ^
           ((1 : ℝ) / (s ⟨0, by omega⟩ : ℝ)) / ((r - 1 : ℕ) : ℝ) *
         (m : ℝ) *
-        (n : ℝ) ^ ((r - 1 : ℝ) - 1 / (∏ i : Fin (r - 1), (s ⟨i.1, by omega⟩ : ℝ))) +
+        (n : ℝ) ^ ((r - 1 : ℝ) - 1 / (∏ i : Fin (r - 1), (s ⟨i.val, by omega⟩ : ℝ))) +
       ((s ⟨0, by omega⟩ - 1 : ℕ) : ℝ) * (n.choose (r - 1) : ℝ) := by
   have : Finite (UniformHypergraph r (Fin m ⊕ Fin n)) :=
     Finite.of_injective (fun H : UniformHypergraph r (Fin m ⊕ Fin n) ↦ H.edges)

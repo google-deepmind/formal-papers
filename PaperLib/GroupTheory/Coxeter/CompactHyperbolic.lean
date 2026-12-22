@@ -44,6 +44,11 @@ whose proper standard parabolic subgroups are all finite, completely under stand
   the non-compact hyperbolic `(2, 3, ∞)` triangle group (`CoxeterMatrix.triangle23Inf`, Lorentzian
   yet not compact hyperbolic), and negative witnesses on `CoxeterMatrix.infiniteDihedral` and
   `CoxeterMatrix.A 2`.
+
+## References
+
+* Robert Nicolaides, Peter Rowley, *The Deletion Order and Coxeter Groups*, arXiv:2407.07881
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -546,7 +551,7 @@ private lemma exists_positive_sphere_eigenpair [Fintype B] {M : CoxeterMatrix B}
   have : Nonempty B := hM.nonempty
   let vec : (B → ℝ) → (B →₀ ℝ) := fun u ↦ ∑ i : B, u i • Finsupp.single i (1 : ℝ)
   have hvec_apply : ∀ (u : B → ℝ) (i : B), vec u i = u i := fun u i ↦ by
-    simp [vec, Finset.sum_apply', Finsupp.single_apply]
+    simp [vec, sum_apply, Finsupp.single_apply]
   have hvec_smul : ∀ (r : ℝ) (u : B → ℝ), vec (fun i ↦ r * u i) = r • vec u := fun r u ↦ by
     ext i; simp [hvec_apply]
   have hvec_add : ∀ (u w : B → ℝ) (t : ℝ), vec (fun i ↦ u i + t * w i) = vec u + t • vec w :=
@@ -785,7 +790,7 @@ private lemma isLorentzian_of_neg_eigenpair [Finite B] {M : CoxeterMatrix B}
   let uNeg : B →₀ ℝ := u.mapRange (fun r ↦ max (-r) 0) (by simp)
   have hu_eq : u = uPos - uNeg := by
     ext i
-    simp only [Finsupp.coe_sub, Pi.sub_apply, uPos, uNeg, Finsupp.mapRange_apply]
+    simp only [FunLike.coe_sub, Pi.sub_apply, uPos, uNeg, Finsupp.mapRange_apply]
     rcases le_total (u i) 0 with h | h <;> simp [h]
   have huPos_ne : uPos ≠ 0 := fun h0 ↦ by
     have h2 := DFunLike.congr_fun h0 i₂
@@ -823,7 +828,7 @@ private lemma geometricForm_cone_neg_of_neg_eigenpair [Finite B] [Nonempty B]
   let xNeg : B →₀ ℝ := x.mapRange (fun r ↦ max (-r) 0) (by simp)
   have hx_eq : x = xPos - xNeg := by
     ext i
-    simp only [Finsupp.coe_sub, Pi.sub_apply, xPos, xNeg, Finsupp.mapRange_apply]
+    simp only [FunLike.coe_sub, Pi.sub_apply, xPos, xNeg, Finsupp.mapRange_apply]
     rcases le_total (x i) 0 with h | h <;> simp [h]
   have hx_xNeg_nn : 0 ≤ M.geometricForm x xNeg := by
     have hxNeg_sum : xNeg = ∑ i : B, xNeg i • Finsupp.single i (1 : ℝ) := by

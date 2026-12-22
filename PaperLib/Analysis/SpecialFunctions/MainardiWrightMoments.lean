@@ -29,6 +29,11 @@ for $s \ge 0$ of Mainardi's $M$-Wright function `Real.mWright`.
   $\int_0^\infty e^{-s z} M_\beta(z)\,dz = E_\beta(-s)$ for $s \ge 0$.
 * `Real.integral_mWright_half_Ioi`, `Real.integral_id_mul_mWright_half_Ioi`:
   concrete non-vacuity evaluations at $\beta = 1/2$.
+
+## References
+
+* Markus Kreer, *An elementary proof for dynamical scaling for certain fractional
+  non-homogeneous Poisson processes*, arXiv:2103.07381 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

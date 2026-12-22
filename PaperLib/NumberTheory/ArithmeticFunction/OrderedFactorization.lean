@@ -45,6 +45,11 @@ $> 1$, i.e. Kalmár's function $f(n)$ (Kalmár 1931, Hille 1936, Chor–Lemke–
   `ArithmeticFunction.orderedFactorization_prime_pow_mul_prime_pow_mul`.
 - `ArithmeticFunction.orderedFactorization_two`, `ArithmeticFunction.orderedFactorization_six`,
   `ArithmeticFunction.orderedFactorization_twelve`.
+
+## References
+
+* Thomas Fink, *Recursively divisible numbers*, arXiv:1912.07979 (2019) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -63,8 +68,8 @@ def orderedFactorizations (n : ℕ) : Finset (List ℕ) :=
   else if n = 1 then {[]}
   else
     n.properDivisors.attach.biUnion fun m ↦
-      have : m.1 < n := (Nat.mem_properDivisors.1 m.2).2
-      (orderedFactorizations m.1).image fun l ↦ (n / m.1) :: l
+      have : m.val < n := (Nat.mem_properDivisors.1 m.property).2
+      (orderedFactorizations m.val).image fun l ↦ (n / m.val) :: l
 termination_by n
 
 /-- Zero admits no ordered factorizations: `orderedFactorizations 0 = ∅`. -/
@@ -297,7 +302,7 @@ private lemma sum_divisors_erase_one_moebius {n : ℕ} (hn : n ≠ 0) (g : ℕ �
     have hTsub' : T ⊆ n.primeFactors := mem_powerset.1 hTsub
     have hTprime : ∀ p ∈ T, p.Prime := fun p hp ↦ Nat.prime_of_mem_primeFactors (hTsub' hp)
     have hne1 : ∏ p ∈ T, p ≠ 1 := fun h1 ↦ by
-      obtain ⟨p, hp⟩ := Finset.nonempty_iff_ne_empty.2 hTne
+      obtain ⟨p, hp⟩ := Finset.ne_empty_iff_nonempty.1 hTne
       exact (hTprime p hp).ne_one (Nat.eq_one_of_dvd_one (h1 ▸ dvd_prod_of_mem _ hp))
     exact mem_filter.2 ⟨mem_erase.2 ⟨hne1, Nat.mem_divisors.2
       ⟨(prod_dvd_prod_of_subset _ _ _ hTsub').trans (Nat.prod_primeFactors_dvd n), hn⟩⟩,
@@ -313,7 +318,7 @@ private lemma sum_divisors_erase_one_moebius {n : ℕ} (hn : n ≠ 0) (g : ℕ �
   · intro T hT
     obtain ⟨hTne, hTsub⟩ := mem_erase.1 hT
     rw [moebius_prod_of_primes fun p hp ↦ Nat.prime_of_mem_primeFactors (mem_powerset.1 hTsub hp),
-      neg_one_pow_succ_sub_one (Finset.card_pos.2 (Finset.nonempty_iff_ne_empty.2 hTne)), neg_neg]
+      neg_one_pow_succ_sub_one (Finset.card_pos.2 (Finset.ne_empty_iff_nonempty.1 hTne)), neg_neg]
 
 /-- **Prime-factor inclusion-exclusion recurrence**: for every `1 < n`,
 `(orderedFactorization n : ℤ)` equals `2 * ∑ T ∈ n.primeFactors.powerset.erase ∅,
@@ -328,12 +333,12 @@ theorem orderedFactorization_eq_two_mul_sum_primeFactors {n : ℕ} (hn : 1 < n) 
 /-! ### 4. Prime-exponent invariance -/
 
 private def mapDivByEquiv {m n : ℕ} (e : m.primeFactors ≃ n.primeFactors) (d : ℕ) : ℕ :=
-  ∏ p : m.primeFactors, (e p).1 ^ d.factorization p.1
+  ∏ p : m.primeFactors, (e p).val ^ d.factorization p.val
 
 private lemma mapDivByEquiv_ne_zero {m n : ℕ} (e : m.primeFactors ≃ n.primeFactors) (d : ℕ) :
     mapDivByEquiv e d ≠ 0 :=
   Finset.prod_ne_zero_iff.2 fun p _ ↦
-    pow_ne_zero _ (Nat.prime_of_mem_primeFactors (e p).2).ne_zero
+    pow_ne_zero _ (Nat.prime_of_mem_primeFactors (e p).property).ne_zero
 
 private lemma prod_map_mapDivByEquiv {m n : ℕ} (e : m.primeFactors ≃ n.primeFactors) :
     ∀ l : List ℕ, (∀ x ∈ l, x ≠ 0) →
@@ -344,38 +349,40 @@ private lemma prod_map_mapDivByEquiv {m n : ℕ} (e : m.primeFactors ≃ n.prime
     have ht : ∀ x ∈ t, x ≠ 0 := fun x hx ↦ h x (List.mem_cons_of_mem a hx)
     have htprod : t.prod ≠ 0 := List.prod_ne_zero fun h0 ↦ ht 0 h0 rfl
     rw [List.map_cons, List.prod_cons, List.prod_cons, prod_map_mapDivByEquiv e t ht]
-    simp only [mapDivByEquiv, Nat.factorization_mul ha htprod, Finsupp.add_apply, pow_add,
+    simp only [mapDivByEquiv, Nat.factorization_mul ha htprod, add_apply, pow_add,
       Finset.prod_mul_distrib]
 
 private lemma factorization_mapDivByEquiv {m n : ℕ} (e : m.primeFactors ≃ n.primeFactors)
     (d q : ℕ) :
     (mapDivByEquiv e d).factorization q =
-      if hq : q ∈ n.primeFactors then d.factorization (e.symm ⟨q, hq⟩).1 else 0 := by
+      if hq : q ∈ n.primeFactors then d.factorization (e.symm ⟨q, hq⟩).val else 0 := by
   classical
-  have hne : ∀ p : m.primeFactors, (e p).1 ^ d.factorization p.1 ≠ 0 := fun p ↦
-    pow_ne_zero _ (Nat.prime_of_mem_primeFactors (e p).2).ne_zero
-  rw [mapDivByEquiv, Nat.factorization_prod (fun p _ ↦ hne p), Finset.sum_apply']
-  have hterm : ∀ p : m.primeFactors, ((e p).1 ^ d.factorization p.1).factorization q =
-      if (e p).1 = q then d.factorization p.1 else 0 := fun p ↦ by
-    rw [(Nat.prime_of_mem_primeFactors (e p).2).factorization_pow, Finsupp.single_apply]
+  have hne : ∀ p : m.primeFactors, (e p).val ^ d.factorization p.val ≠ 0 := fun p ↦
+    pow_ne_zero _ (Nat.prime_of_mem_primeFactors (e p).property).ne_zero
+  rw [mapDivByEquiv, Nat.factorization_prod (fun p _ ↦ hne p), sum_apply]
+  have hterm : ∀ p : m.primeFactors, ((e p).val ^ d.factorization p.val).factorization q =
+      if q = (e p).val then d.factorization p.val else 0 := fun p ↦ by
+    rw [(Nat.prime_of_mem_primeFactors (e p).property).factorization_pow, Finsupp.single_apply]
   simp_rw [hterm]
   split_ifs with hq
   · rw [Finset.sum_eq_single (e.symm ⟨q, hq⟩)]
     · simp
     · intro p _ hpne
-      exact ite_eq_right fun heq ↦ hpne (e.injective (Subtype.ext (by simpa using heq)))
+      exact ite_eq_right fun heq ↦ hpne (e.injective (Subtype.ext (by simpa using heq.symm)))
     · exact fun hnot ↦ (hnot (Finset.mem_univ _)).elim
-  · exact Finset.sum_eq_zero fun p _ ↦ ite_eq_right fun (heq : (e p).1 = q) ↦ hq (heq ▸ (e p).2)
+  · exact Finset.sum_eq_zero fun p _ ↦ ite_eq_right fun (heq : q = (e p).val) ↦
+      hq (heq ▸ (e p).property)
 
 private lemma mapDivByEquiv_symm_left {m n : ℕ} (hm : m ≠ 0) (e : m.primeFactors ≃ n.primeFactors)
     {d : ℕ} (hd : d ∣ m) :
     mapDivByEquiv e.symm (mapDivByEquiv e d) = d := by
   have hd0 : d ≠ 0 := fun h0 ↦ hm (zero_dvd_iff.1 (h0 ▸ hd))
   have h1 : mapDivByEquiv e.symm (mapDivByEquiv e d) =
-      ∏ q : n.primeFactors, (e.symm q).1 ^ d.factorization (e.symm q).1 :=
-    Finset.prod_congr rfl fun q _ ↦ by rw [factorization_mapDivByEquiv e d q.1, dite_eq_left q.2]
-  rw [h1, Fintype.prod_equiv e.symm (fun q ↦ (e.symm q).1 ^ d.factorization (e.symm q).1)
-    (fun p ↦ p.1 ^ d.factorization p.1) (fun _ ↦ rfl),
+      ∏ q : n.primeFactors, (e.symm q).val ^ d.factorization (e.symm q).val :=
+    Finset.prod_congr rfl fun q _ ↦ by rw [factorization_mapDivByEquiv e d q.val, dite_eq_left
+        q.property]
+  rw [h1, Fintype.prod_equiv e.symm (fun q ↦ (e.symm q).val ^ d.factorization (e.symm q).val)
+    (fun p ↦ p.val ^ d.factorization p.val) (fun _ ↦ rfl),
     Finset.prod_coe_sort (s := m.primeFactors) (f := fun p ↦ p ^ d.factorization p),
     ← Finset.prod_subset (Nat.support_factorization d ▸ Nat.primeFactors_mono hd hm)]
   · exact Nat.prod_factorization_pow_eq_self hd0
@@ -383,15 +390,15 @@ private lemma mapDivByEquiv_symm_left {m n : ℕ} (hm : m ≠ 0) (e : m.primeFac
 
 private lemma map_mem_orderedFactorizations {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0)
     (e : m.primeFactors ≃ n.primeFactors)
-    (he : ∀ p : m.primeFactors, m.factorization p.1 = n.factorization (e p).1)
+    (he : ∀ p : m.primeFactors, m.factorization p.val = n.factorization (e p).val)
     {l : List ℕ} (hl : l ∈ m.orderedFactorizations) :
     l.map (mapDivByEquiv e) ∈ n.orderedFactorizations := by
   obtain ⟨hgt, hprod⟩ := (Nat.mem_orderedFactorizations hm).1 hl
   have hself : mapDivByEquiv e m = n := by
-    have h1 : mapDivByEquiv e m = ∏ p : m.primeFactors, (e p).1 ^ n.factorization (e p).1 :=
+    have h1 : mapDivByEquiv e m = ∏ p : m.primeFactors, (e p).val ^ n.factorization (e p).val :=
       Finset.prod_congr rfl fun p _ ↦ by rw [he p]
-    rw [h1, Fintype.prod_equiv e (fun p ↦ (e p).1 ^ n.factorization (e p).1)
-      (fun q ↦ q.1 ^ n.factorization q.1) (fun _ ↦ rfl),
+    rw [h1, Fintype.prod_equiv e (fun p ↦ (e p).val ^ n.factorization (e p).val)
+      (fun q ↦ q.val ^ n.factorization q.val) (fun _ ↦ rfl),
       Finset.prod_coe_sort (s := n.primeFactors) (f := fun q ↦ q ^ n.factorization q),
       ← Nat.support_factorization]
     exact Nat.prod_factorization_pow_eq_self hn
@@ -412,9 +419,9 @@ whose prime factors are in bijection `e : m.primeFactors ≃ n.primeFactors` pre
 valuations, then `orderedFactorization m = orderedFactorization n`. -/
 theorem orderedFactorization_eq_of_primeFactors_equiv {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0)
     (e : m.primeFactors ≃ n.primeFactors)
-    (he : ∀ p : m.primeFactors, m.factorization p.1 = n.factorization (e p).1) :
+    (he : ∀ p : m.primeFactors, m.factorization p.val = n.factorization (e p).val) :
     orderedFactorization m = orderedFactorization n := by
-  have he_symm : ∀ q : n.primeFactors, n.factorization q.1 = m.factorization (e.symm q).1 :=
+  have he_symm : ∀ q : n.primeFactors, n.factorization q.val = m.factorization (e.symm q).val :=
     fun q ↦ by rw [he (e.symm q)]; simp
   simp_rw [orderedFactorization_apply]
   refine Finset.card_nbij' (List.map (mapDivByEquiv e)) (List.map (mapDivByEquiv e.symm))
@@ -439,7 +446,7 @@ theorem orderedFactorization_prime_swap {p q N : ℕ} (hp : p.Prime) (hq : q.Pri
   have hne : ∀ x y, p ^ x * q ^ y * N ≠ 0 := fun x y ↦
     mul_ne_zero (mul_ne_zero (pow_ne_zero x hp.ne_zero) (pow_ne_zero y hq.ne_zero)) hN
   have hfac : ∀ x y r, (p ^ x * q ^ y * N).factorization r =
-      (if p = r then x else 0) + (if q = r then y else 0) + N.factorization r := fun x y r ↦ by
+      (if r = p then x else 0) + (if r = q then y else 0) + N.factorization r := fun x y r ↦ by
     rw [Nat.factorization_mul (mul_ne_zero (pow_ne_zero x hp.ne_zero) (pow_ne_zero y hq.ne_zero))
         hN, Nat.factorization_mul (pow_ne_zero x hp.ne_zero) (pow_ne_zero y hq.ne_zero),
       hp.factorization_pow, hq.factorization_pow]
@@ -453,15 +460,15 @@ theorem orderedFactorization_prime_swap {p q N : ℕ} (hp : p.Prime) (hq : q.Pri
     · subst hrp; simp [hpq, hpq.symm, hpN_fac, hqN_fac]
     · by_cases hrq : r = q
       · subst hrq; simp [hpq, hpq.symm, hpN_fac, hqN_fac]
-      · rw [Equiv.swap_apply_of_ne_of_ne hrp hrq]; simp [Ne.symm hrp, Ne.symm hrq]
+      · rw [Equiv.swap_apply_of_ne_of_ne hrp hrq]; simp [hrp, hrq]
   have hmem : ∀ r, r ∈ (p ^ a * q ^ b * N).primeFactors ↔
       Equiv.swap p q r ∈ (p ^ b * q ^ a * N).primeFactors := fun r ↦ by
     rw [← Nat.support_factorization, ← Nat.support_factorization, Finsupp.mem_support_iff,
       Finsupp.mem_support_iff, hswap r]
   exact orderedFactorization_eq_of_primeFactors_equiv (hne a b) (hne b a)
-    ⟨fun r ↦ ⟨Equiv.swap p q r.1, (hmem r.1).1 r.2⟩,
-      fun r ↦ ⟨Equiv.swap p q r.1, (hmem (Equiv.swap p q r.1)).2 (by simp [r.2])⟩,
-      fun _ ↦ by ext; simp, fun _ ↦ by ext; simp⟩ fun r ↦ hswap r.1
+    ⟨fun r ↦ ⟨Equiv.swap p q r.val, (hmem r.val).1 r.property⟩,
+      fun r ↦ ⟨Equiv.swap p q r.val, (hmem (Equiv.swap p q r.val)).2 (by simp [r.property])⟩,
+      fun _ ↦ by ext; simp, fun _ ↦ by ext; simp⟩ fun r ↦ hswap r.val
 
 /-- Replacing a prime power `p ^ a` by `q ^ a` alongside a cofactor `N ≠ 0` divisible by neither
 `p` nor `q` preserves `orderedFactorization`. -/
@@ -617,7 +624,7 @@ private lemma prod_mem_powerset_erase_empty {N : ℕ} {S : Finset ℕ}
     1 ≤ #S ∧ (∏ r ∈ S, r) ∣ N ∧ 1 < ∏ r ∈ S, r := by
   obtain ⟨hSne, hSsub⟩ := mem_erase.1 hS
   have hSsub' : S ⊆ N.primeFactors := mem_powerset.1 hSsub
-  obtain ⟨r, hr⟩ := nonempty_iff_ne_empty.2 hSne
+  obtain ⟨r, hr⟩ := ne_empty_iff_nonempty.1 hSne
   have hpos : 0 < ∏ t ∈ S, t := Nat.pos_of_ne_zero
     (Finset.prod_ne_zero_iff.2 fun t ht ↦ (Nat.prime_of_mem_primeFactors (hSsub' ht)).ne_zero)
   exact ⟨card_pos.2 ⟨r, hr⟩,

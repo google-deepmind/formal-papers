@@ -50,6 +50,11 @@ extension `K` into `AlgebraicClosure ℚ_[p]`, every bounded-degree subset of
   `TauCeti.not_bddAbove_finrank_padicAlgCl`,
   `TauCeti.exists_bddAbove_finrank_quadratic_witness`: `[Nontrivial]` positive and negative
   witnesses.
+
+## References
+
+* Giulio Peruginelli, *Polynomial Dedekind domains with finite residue fields of prime
+  characteristic*, arXiv:2207.04280 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -98,15 +103,16 @@ private lemma range_mem_totallyRamifiedOfDegree_of_inclusion
     [ValuativeExtension K U] [IsUnramified K U]
     [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [ValuativeExtension K L]
-    (e : Ω →+* S) [Algebra U S] (he : ∀ u : U, e u.1 = algebraMap U S u)
+    (e : Ω →+* S) [Algebra U S] (he : ∀ u : U, e u.val = algebraMap U S u)
     (ψ : S ≃ₐ[U] SeparableClosure U)
     {n f : ℕ} (hf : f ≠ 0) (hfinU : Module.finrank K U = f) (hdeg : Module.finrank K L = n)
     (hinertL : inertiaDegree K L = f) (hUL : U ≤ L) :
-    (@AlgHom.fieldRange U L (SeparableClosure U) _ _ _ (IntermediateField.inclusion hUL).toAlgebra _
-      (@AlgHom.mk U L (SeparableClosure U) _ _ _ (IntermediateField.inclusion hUL).toAlgebra _
-        (ψ.toRingHom.comp (e.comp L.val.toRingHom)) fun u ↦ by
-          change ψ (e u.1) = algebraMap U (SeparableClosure U) u
-          rw [he u, ψ.commutes])) ∈ totallyRamifiedOfDegree U (n / f) := by
+    letI : Algebra U L := (IntermediateField.inclusion hUL).toAlgebra
+    ({ toRingHom := ψ.toRingHom.comp (e.comp L.val.toRingHom)
+       commutes' := fun u ↦ by
+         change ψ (e u.val) = algebraMap U (SeparableClosure U) u
+         rw [he u, ψ.commutes] } : L →ₐ[U] SeparableClosure U).fieldRange ∈
+      totallyRamifiedOfDegree U (n / f) := by
   let _ : Algebra U L := (IntermediateField.inclusion hUL).toAlgebra
   have : IsScalarTower K U L := .of_algebraMap_eq fun _ ↦ rfl
   have : ValuativeExtension U L := (IntermediateField.inclusion hUL).valuativeExtension
@@ -158,39 +164,44 @@ private lemma finite_intermediateField_finrank_eq_of_unramified
     exact hdiv_ne_zero ((CharP.cast_eq_zero_iff U (ringChar 𝓀[U]) (n / f)).2 hpdvd)
   have := hfin_tot.to_subtype
   let S := {L : IntermediateField K Ω | Module.finrank K L = n ∧ P L}
-  let φMap (L : S) : @AlgHom U L.1 (SeparableClosure U) _ _ _
-      (IntermediateField.inclusion (hU_le L.1 L.2.1 L.2.2)).toAlgebra _ :=
-    @AlgHom.mk U L.1 (SeparableClosure U) _ _ _
-      (IntermediateField.inclusion (hU_le L.1 L.2.1 L.2.2)).toAlgebra _
-      (ψ.toRingHom.comp ((RingHom.id Ω).comp L.1.val.toRingHom)) fun u ↦ by
-        change ψ u.1 = algebraMap U (SeparableClosure U) u
-        exact ψ.commutes u
+  let φMap (L : S) : @AlgHom U L.val (SeparableClosure U) _ _ _
+      (IntermediateField.inclusion (hU_le L.val L.property.1 L.property.2)).toAlgebra _ :=
+    letI : Algebra U L.val :=
+      (IntermediateField.inclusion (hU_le L.val L.property.1 L.property.2)).toAlgebra
+    { toRingHom := ψ.toRingHom.comp ((RingHom.id Ω).comp L.val.val.toRingHom)
+      commutes' := fun u ↦ by
+        change ψ u.val = algebraMap U (SeparableClosure U) u
+        exact ψ.commutes u }
   have hmem_tot (L : S) :
-      (@AlgHom.fieldRange U L.1 (SeparableClosure U) _ _ _
-        (IntermediateField.inclusion (hU_le L.1 L.2.1 L.2.2)).toAlgebra _ (φMap L)) ∈
+      (@AlgHom.fieldRange U L.val (SeparableClosure U) _ _ _
+        (IntermediateField.inclusion (hU_le L.val L.property.1 L.property.2)).toAlgebra _
+          (φMap L)) ∈
         totallyRamifiedOfDegree U (n / f) := by
-    have hfinL : Module.Finite K L.1 := Module.finite_of_finrank_pos (hn.trans_eq L.2.1.symm)
-    let _ := finiteIntermediateFieldValuativeRel K Ω L.1
-    let _ := finiteIntermediateFieldTopology K Ω L.1
-    have := finiteIntermediateField_isNonarchimedeanLocalField K Ω L.1
-    have := finiteIntermediateField_valuativeExtension K Ω L.1
-    exact range_mem_totallyRamifiedOfDegree_of_inclusion U L.1 (RingHom.id Ω) (fun _ ↦ rfl) ψ
-      hf hfinU L.2.1 (hP_inert L.1 L.2.1 L.2.2) (hU_le L.1 L.2.1 L.2.2)
+    have hfinL : Module.Finite K L.val :=
+      Module.finite_of_finrank_pos (hn.trans_eq L.property.1.symm)
+    let _ := finiteIntermediateFieldValuativeRel K Ω L.val
+    let _ := finiteIntermediateFieldTopology K Ω L.val
+    have := finiteIntermediateField_isNonarchimedeanLocalField K Ω L.val
+    have := finiteIntermediateField_valuativeExtension K Ω L.val
+    exact range_mem_totallyRamifiedOfDegree_of_inclusion U L.val (RingHom.id Ω) (fun _ ↦ rfl) ψ
+      hf hfinU L.property.1 (hP_inert L.val L.property.1 L.property.2)
+        (hU_le L.val L.property.1 L.property.2)
   let g : S → totallyRamifiedOfDegree U (n / f) := fun L ↦ ⟨_, hmem_tot L⟩
-  have hg_coe (L : S) : ((g L).1 : Set (SeparableClosure U)) =
-      ψ.toEquiv '' (L.1 : Set Ω) := by
-    let _ : Algebra U L.1 := (IntermediateField.inclusion (hU_le L.1 L.2.1 L.2.2)).toAlgebra
+  have hg_coe (L : S) : ((g L).val : Set (SeparableClosure U)) =
+      ψ.toEquiv '' (L.val : Set Ω) := by
+    let _ : Algebra U L.val :=
+      (IntermediateField.inclusion (hU_le L.val L.property.1 L.property.2)).toAlgebra
     ext y
-    change y ∈ (φMap L).fieldRange ↔ y ∈ ψ.toEquiv '' (L.1 : Set Ω)
+    change y ∈ (φMap L).fieldRange ↔ y ∈ ψ.toEquiv '' (L.val : Set Ω)
     rw [AlgHom.mem_fieldRange]
     constructor
     · rintro ⟨x, rfl⟩
-      exact ⟨x.1, x.2, rfl⟩
+      exact ⟨x.val, x.property, rfl⟩
     · rintro ⟨x, hx, rfl⟩
       exact ⟨⟨x, hx⟩, rfl⟩
   have hg_inj : Function.Injective g := by
     intro L₁ L₂ hL
-    have hcoe : ψ.toEquiv '' (L₁.1 : Set Ω) = ψ.toEquiv '' (L₂.1 : Set Ω) := by
+    have hcoe : ψ.toEquiv '' (L₁.val : Set Ω) = ψ.toEquiv '' (L₂.val : Set Ω) := by
       rw [← hg_coe L₁, ← hg_coe L₂, hL]
     exact Subtype.ext (SetLike.coe_injective (ψ.toEquiv.injective.image_injective hcoe))
   exact Set.finite_coe_iff.mp (Finite.of_injective g hg_inj)
@@ -613,13 +624,13 @@ theorem isCompact_closedUnitBall_subtype_padicAlgCl {p : ℕ} [Fact p.Prime]
 theorem isCompact_inter_closedBall_padicAlgCl {p : ℕ} [Fact p.Prime]
     (K : IntermediateField ℚ_[p] (AlgebraicClosure ℚ_[p])) [Module.Finite ℚ_[p] K] :
     IsCompact ((K : Set (AlgebraicClosure ℚ_[p])) ∩ {x : AlgebraicClosure ℚ_[p] | ‖x‖ ≤ 1}) := by
-  have hcomp := (isCompact_closedUnitBall_subtype_padicAlgCl K).image continuous_subtype_val
+  have hcomp := (isCompact_closedUnitBall_subtype_padicAlgCl K).image continuous_subtypeVal
   have himg : ((↑) : K → AlgebraicClosure ℚ_[p]) '' {x : K | ‖(x : AlgebraicClosure ℚ_[p])‖ ≤ 1} =
       (K : Set (AlgebraicClosure ℚ_[p])) ∩ {x : AlgebraicClosure ℚ_[p] | ‖x‖ ≤ 1} := by
     ext x
     constructor
     · rintro ⟨y, hy, rfl⟩
-      exact ⟨y.2, hy⟩
+      exact ⟨y.property, hy⟩
     · rintro ⟨hxK, hx1⟩
       exact ⟨⟨x, hxK⟩, hx1, rfl⟩
   rwa [← himg]

@@ -52,6 +52,11 @@ by $a + b i$:
   `Dynamics.realTwoByTwoRotBlock_mul`, `Dynamics.realTwoByTwoRotBlock_pow`.
 - **Concrete witnesses**: `Dynamics.exists_nontrivial_lp_diagonal_rigidity_witness`,
   `Dynamics.exists_nontrivial_realTwoByTwoRotBlock_rigid_witness`.
+
+## References
+
+* Otmane Benchiheb, Fatimaezzahra Sadek, Mohamed Amouch, *On super-rigid and uniformly
+  super-rigid operators*, arXiv:2108.01424 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -118,7 +123,7 @@ theorem exists_strictMono_circle_pow_tendsto_one {ι : Type*} [Countable ι] (u 
     (continuous_apply i).continuousAt.tendsto.comp hlim
   have hi : Filter.Tendsto (fun k ↦ ((u ^ n k) i : ℂ)) Filter.atTop
       (nhds (((1 : ι → Circle) i : Circle) : ℂ)) :=
-    continuous_subtype_val.continuousAt.tendsto.comp hcoord
+    continuous_subtypeVal.continuousAt.tendsto.comp hcoord
   simpa only [Pi.pow_apply, Circle.coe_pow, Pi.one_apply, Circle.coe_one] using hi
 
 end CountableTorusReturn
@@ -187,8 +192,8 @@ private lemma norm_diagonalCLM_pow_apply_of_norm_eq {ι : Type*} {p : ℝ≥0∞
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have hcoord : ∀ i : ι,
       ‖(((diagonalCLM (p := p) d) ^ m) x) i‖ = ‖(((R ^ m : ℝ) : ℂ) • x) i‖ := fun i ↦ by
-    rw [diagonalCLM_pow, diagonalCLM_apply, lp.infty_coeFn_pow, Pi.pow_apply, norm_mul, norm_pow,
-      hd i, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, norm_mul, Complex.norm_real,
+    rw [diagonalCLM_pow, diagonalCLM_apply, FunLike.coe_pow, Pi.pow_apply, norm_mul, norm_pow,
+      hd i, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, norm_mul, Complex.norm_real,
       Real.norm_of_nonneg (pow_nonneg hR m)]
   have heq : ‖((diagonalCLM (p := p) d) ^ m) x‖ = ‖((R ^ m : ℝ) : ℂ) • x‖ :=
     le_antisymm (lp.norm_mono hp0 fun i ↦ (hcoord i).le)
@@ -287,16 +292,16 @@ theorem isUniformlyRigidCLM_diagonalCLM_iff {ι 𝕜 : Type*} [NontriviallyNorme
     rw [Real.dist_eq, sub_zero, abs_of_nonneg (norm_nonneg _), hnorm_eq] at hk
     have hi : ‖(d ^ n k - 1) i‖ ≤ ‖d ^ n k - 1‖ :=
       lp.norm_apply_le_norm ENNReal.top_ne_zero (d ^ n k - 1) i
-    simpa only [lp.coeFn_sub, Pi.sub_apply, lp.infty_coeFn_pow, Pi.pow_apply,
-      lp.infty_coeFn_one, Pi.one_apply] using hi.trans hk.le
+    simpa only [FunLike.coe_sub, Pi.sub_apply, FunLike.coe_pow, Pi.pow_apply,
+      FunLike.coe_one, Pi.one_apply] using hi.trans hk.le
   · rintro ⟨n, hn, _, hbound⟩
     refine isUniformlyRigidCLM_iff.mpr ⟨n, hn, Metric.tendsto_nhds.mpr fun ε hε ↦ ?_⟩
     filter_upwards [hbound (ε / 2) (half_pos hε)] with k hk
     rw [Real.dist_eq, sub_zero, abs_of_nonneg (norm_nonneg _), hnorm_eq]
     have hle : ‖d ^ n k - 1‖ ≤ ε / 2 := by
       refine lp.norm_le_of_forall_le (half_pos hε).le fun i ↦ ?_
-      simpa only [lp.coeFn_sub, Pi.sub_apply, lp.infty_coeFn_pow, Pi.pow_apply,
-        lp.infty_coeFn_one, Pi.one_apply] using hk i
+      simpa only [FunLike.coe_sub, Pi.sub_apply, FunLike.coe_pow, Pi.pow_apply,
+        FunLike.coe_one, Pi.one_apply] using hk i
     exact hle.trans_lt (half_lt_self hε)
 
 /-- Point-spectrum characterization of `lp.diagonalCLM d` on $\ell^p(\iota, \mathbb{K})$
@@ -317,7 +322,7 @@ theorem hasEigenvalue_diagonalCLM_iff {ι 𝕜 : Type*} [NontriviallyNormedField
     obtain ⟨i, hxi⟩ := hex
     have happ := congrArg (fun y : ℓ^p(ι, 𝕜) ↦ y i) (show diagonalCLM d x = μ • x from
       hx.apply_eq_smul)
-    simp only [diagonalCLM_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul] at happ
+    simp only [diagonalCLM_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] at happ
     exact ⟨i, mul_right_cancel₀ hxi happ⟩
   · rintro ⟨i, rfl⟩
     let v : ℓ^p(ι, 𝕜) := lp.single p i (1 : 𝕜)

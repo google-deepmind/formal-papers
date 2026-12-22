@@ -5,17 +5,22 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Combinatorics.ExtremalGraphTheory.SosStraus
 public import PaperLib.Combinatorics.Hypergraph.SpectralTensor
-public import PaperLib.Combinatorics.SpectralGraph.SpectralTuran
+public import PaperLib.Combinatorics.SpectralGraph.SpectralRadius
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Combinatorics.SimpleGraph.Clique
+public import Mathlib.Combinatorics.SimpleGraph.CompleteMultipartite
 
+import PaperLib.Analysis.Convex.Maclaurin
 import PaperLib.LinearAlgebra.NonnegativeTensor.PerronFrobenius
+import Mathlib.Analysis.MeanInequalitiesPow
+import Mathlib.Basic.Real.ConjExponents
 
 /-!
 # Uniform Clique Hypergraphs, Clique Tensors, and Clique Spectral Radius
 
 This module develops the `t`-uniform clique hypergraph, order-`t` clique tensor, and `t`-clique
-spectral radius for finite simple graphs on top of `Hypergraph`, `Hypermatrix`, and `cliquePoly`:
+spectral radius for finite simple graphs on top of `Hypergraph` and `Hypermatrix`:
 
 1. **Hypergraph spectral and counting bounds (`Hypergraph`)**: subadditivity of `spectralRadius`
    under hyperedge unions (`Hypergraph.spectralRadius_le_add_of_edgeSet_subset_union`), the
@@ -55,6 +60,11 @@ spectral radius for finite simple graphs on top of `Hypergraph`, `Hypermatrix`, 
   `SimpleGraph.card_cliqueFinset_eq_div_mul_cliqueSpectralRadius_of_tCliqueDegree_eq`,
   `SimpleGraph.tCliqueDegree_completeEquipartiteGraph`,
   `SimpleGraph.cliqueSpectralRadius_completeEquipartiteGraph`
+
+## References
+
+* Chunmeng Liu, Changjiang Bu, *A tensor's spectral bound on the clique number*,
+  arXiv:2412.19481 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -500,13 +510,14 @@ theorem isSymmetric_cliqueTensor (G : SimpleGraph V) (t : ℕ) : (G.cliqueTensor
 theorem isNonneg_cliqueTensor (G : SimpleGraph V) (t : ℕ) : (G.cliqueTensor t).IsNonneg :=
   (G.tCliqueHypergraph t).isNonneg_adjTensor t
 
-/-- Homogeneous evaluation of `G.cliqueTensor t` (`1 ≤ t`) equals `t * G.cliquePoly t x`. -/
+/-- Homogeneous evaluation of `G.cliqueTensor t` (`1 ≤ t`) equals
+`t * ∑ s ∈ G.cliqueFinset t, ∏ v ∈ s, x v`. -/
 theorem eval_cliqueTensor [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     {t : ℕ} (ht : 1 ≤ t) (x : V → ℝ) :
-    Hypermatrix.eval (G.cliqueTensor t) x = (t : ℝ) * G.cliquePoly t x := by
+    Hypermatrix.eval (G.cliqueTensor t) x = (t : ℝ) * ∑ s ∈ G.cliqueFinset t, ∏ v ∈ s, x v := by
   rw [cliqueTensor_def,
     (G.tCliqueHypergraph t).eval_adjTensor ht (G.tCliqueHypergraph_isUniform t),
-    G.edgeFinset_tCliqueHypergraph, G.cliquePoly_def]
+    G.edgeFinset_tCliqueHypergraph]
 
 /-- The `t`-clique spectral radius `ρ_t(G)` of a finite simple graph `G`. -/
 noncomputable def cliqueSpectralRadius [Fintype V] (G : SimpleGraph V) (t : ℕ) : ℝ :=
@@ -654,7 +665,35 @@ theorem Iso.cliqueSpectralRadius_eq {V W : Type*} [Fintype V] [Fintype W]
       have heval : ∀ x : W → ℝ,
           Hypermatrix.eval (G.cliqueTensor t) (x ∘ e) = Hypermatrix.eval (H.cliqueTensor t) x :=
         fun x ↦ by
-          rw [G.eval_cliqueTensor (by omega), H.eval_cliqueTensor (by omega), e.cliquePoly_eq t x]
+          rw [G.eval_cliqueTensor (by omega), H.eval_cliqueTensor (by omega)]
+          congr 1
+          refine Finset.sum_nbij (fun s ↦ s.map e.toEquiv.toEmbedding) ?_ ?_ ?_ ?_
+          · intro s hs
+            have hs' := mem_cliqueFinset_iff.mp hs
+            refine mem_cliqueFinset_iff.mpr ⟨?_, by rw [Finset.card_map, hs'.card_eq]⟩
+            intro a ha b hb hab
+            rcases Finset.mem_map.mp (Finset.mem_coe.mp ha) with ⟨a', ha', rfl⟩
+            rcases Finset.mem_map.mp (Finset.mem_coe.mp hb) with ⟨b', hb', rfl⟩
+            exact e.map_rel_iff.mpr (hs'.isClique ha' hb' fun h ↦ hab (congrArg e h))
+          · intro s₁ _ s₂ _ h
+            exact Finset.map_injective _ h
+          · intro s hs
+            have hs' := mem_cliqueFinset_iff.mp hs
+            let s' := s.map e.symm.toEquiv.toEmbedding
+            refine ⟨s', Finset.mem_coe.mpr (mem_cliqueFinset_iff.mpr ⟨?_, by
+              rw [Finset.card_map, hs'.card_eq]⟩), ?_⟩
+            · intro a ha b hb hab
+              rcases Finset.mem_map.mp (Finset.mem_coe.mp ha) with ⟨a', ha', rfl⟩
+              rcases Finset.mem_map.mp (Finset.mem_coe.mp hb) with ⟨b', hb', rfl⟩
+              exact e.symm.map_rel_iff.mpr (hs'.isClique ha' hb' fun h ↦ hab (congrArg e.symm h))
+            · ext w
+              simp only [s', Finset.mem_map, Equiv.toEmbedding_apply, RelIso.coe_fn_toEquiv]
+              exact ⟨fun ⟨v, ⟨w', hw', h1⟩, h2⟩ ↦ by
+                have hw'w : w' = w := by rw [← h2, ← h1, e.apply_symm_apply]
+                exact hw'w ▸ hw',
+                fun hw ↦ ⟨e.symm w, ⟨w, hw, rfl⟩, e.apply_symm_apply w⟩⟩
+          · intro s _
+            simp [Finset.prod_map]
       have himg : Hypermatrix.eval (G.cliqueTensor t) '' Hypermatrix.unitSphereNonneg t V =
           Hypermatrix.eval (H.cliqueTensor t) '' Hypermatrix.unitSphereNonneg t W := by
         ext y
@@ -708,10 +747,16 @@ theorem cliqueTensor_two_eq_adjMatrix {V : Type*} (G : SimpleGraph V) [Decidable
 theorem eval_cliqueTensor_two {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (x : V → ℝ) :
     Hypermatrix.eval (G.cliqueTensor 2) x = x ⬝ᵥ (G.adjMatrix ℝ *ᵥ x) := by
-  classical
-  rw [eval_cliqueTensor G (by omega), G.dotProduct_adjMatrix_mulVec_eq_two_mul_edgeWeightSum,
-    G.edgeWeightSum_def, ← G.cliquePoly_two_eq_sum_edgeFinset]
-  norm_num
+  let e : (Fin 2 → V) ≃ V × V :=
+    { toFun := fun m ↦ (m 0, m 1)
+      invFun := fun p i ↦ if i = 0 then p.1 else p.2
+      left_inv := fun m ↦ funext fun i ↦ by fin_cases i <;> rfl
+      right_inv := fun ⟨_, _⟩ ↦ rfl }
+  rw [Hypermatrix.eval_def, Fintype.sum_equiv e _
+    (fun p : V × V ↦ G.adjMatrix ℝ p.1 p.2 * (x p.1 * x p.2)) fun m ↦ by
+      rw [cliqueTensor_two_eq_adjMatrix, Fin.prod_univ_two]; rfl]
+  simp only [Fintype.sum_prod_type, dotProduct, Matrix.mulVec, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun u _ ↦ Finset.sum_congr rfl fun v _ ↦ by ring
 
 /-- At `t = 2`, the clique spectral radius coincides with the adjacency spectral radius:
 `G.cliqueSpectralRadius 2 = G.adjSpectralRadius`. -/
@@ -762,11 +807,14 @@ theorem card_cliqueFinset_le_div_mul_cliqueSpectralRadius [Fintype V] [Decidable
         obtain ⟨v, _⟩ := Finset.card_pos.mp hpos
         exact IsEmpty.false v
       simp [h0]
-    · have h1 := G.cliquePoly_one (fun _ : V ↦ (1 : ℝ))
-      rw [cliquePoly_def] at h1
-      simp only [Finset.prod_const_one, Finset.sum_const, nsmul_eq_mul, mul_one,
-        Finset.card_univ] at h1
-      have hcard1 : #(G.cliqueFinset 1) = Fintype.card V := by exact_mod_cast h1
+    · have hcard1 : #(G.cliqueFinset 1) = Fintype.card V := by
+        rw [← Finset.card_univ]
+        refine (Finset.card_bij (fun v _ ↦ ({v} : Finset V)) ?_ ?_ ?_).symm
+        · intro v _; simp
+        · intro u _ v _ h; exact Finset.singleton_injective h
+        · intro s hs
+          obtain ⟨v, rfl⟩ := Finset.card_eq_one.mp (mem_cliqueFinset_iff.mp hs).card_eq
+          exact ⟨v, Finset.mem_univ v, rfl⟩
       simp [G.cliqueSpectralRadius_one, hcard1]
   · simpa [G.edgeFinset_tCliqueHypergraph t, cliqueSpectralRadius_def] using
       (G.tCliqueHypergraph t).card_edgeFinset_le_div_mul_spectralRadius ht2
@@ -796,35 +844,92 @@ theorem tCliqueDegree_completeEquipartiteGraph {ω m t : ℕ} (ht : 1 ≤ t) (v 
     (completeEquipartiteGraph ω m).tCliqueDegree t v = (ω - 1).choose (t - 1) * m ^ (t - 1) := by
   classical
   let G := completeEquipartiteGraph ω m
-  have hdeg_eq : ∀ u w : Fin ω × Fin m, G.tCliqueDegree t u = G.tCliqueDegree t w := fun u w ↦ by
-    let e : G ≃g G :=
-      { toFun := fun p ↦ (Equiv.swap u.1 w.1 p.1, Equiv.swap u.2 w.2 p.2)
-        invFun := fun p ↦ (Equiv.swap u.1 w.1 p.1, Equiv.swap u.2 w.2 p.2)
-        left_inv := fun ⟨a, b⟩ ↦ by simp
-        right_inv := fun ⟨a, b⟩ ↦ by simp
-        map_rel_iff' := fun {p q} ↦ by
-          change Equiv.swap u.1 w.1 p.1 ≠ Equiv.swap u.1 w.1 q.1 ↔ p.1 ≠ q.1
-          simp }
-    have heu : e u = w := by simp [e]
-    rw [← Iso.tCliqueDegree_eq e t u, heu]
-  have hsum := G.sum_tCliqueDegree_eq_mul_card_cliqueFinset t
-  rw [Finset.sum_congr rfl fun u _ ↦ hdeg_eq u v, Finset.sum_const, Finset.card_univ,
-    Fintype.card_prod, Fintype.card_fin, Fintype.card_fin, smul_eq_mul,
-    card_cliqueFinset_completeEquipartiteGraph] at hsum
-  have hω1 : 1 ≤ ω := Fin.pos v.1
-  obtain ⟨ω', rfl⟩ := Nat.exists_eq_add_of_le' hω1
-  obtain ⟨t', rfl⟩ := Nat.exists_eq_add_of_le' ht
-  have hm_pos : 0 < m := Fin.pos v.2
-  have hch := Nat.add_one_mul_choose_eq ω' t'
-  have hm_pow : m ^ (t' + 1) = m * m ^ t' := pow_succ' m t'
-  have heq : (ω' + 1) * m * G.tCliqueDegree (t' + 1) v =
-      (ω' + 1) * m * (ω'.choose t' * m ^ t') := by
-    rw [hsum, hm_pow]
-    calc (t' + 1) * ((ω' + 1).choose (t' + 1) * (m * m ^ t'))
-        = ((ω' + 1).choose (t' + 1) * (t' + 1)) * (m * m ^ t') := by ring
-      _ = ((ω' + 1) * ω'.choose t') * (m * m ^ t') := by rw [← hch]
-      _ = (ω' + 1) * m * (ω'.choose t' * m ^ t') := by ring
-  simpa using Nat.mul_left_cancel (by positivity : 0 < (ω' + 1) * m) heq
+  rw [G.tCliqueDegree_eq_card_filter]
+  let parts : Finset (Fin ω) := Finset.univ.erase v.1
+  let proj : Finset (Fin ω × Fin m) → Finset (Fin ω) := fun s ↦ (s.image Prod.fst).erase v.1
+  have hmaps : ∀ s ∈ (G.cliqueFinset t).filter (v ∈ ·),
+      proj s ∈ parts.powersetCard (t - 1) := fun s hs ↦ by
+    obtain ⟨hscl, hv⟩ := Finset.mem_filter.mp hs
+    have hs' := mem_cliqueFinset_iff.mp hscl
+    have hinj : Set.InjOn Prod.fst (s : Set (Fin ω × Fin m)) := fun a ha b hb heq ↦
+      by_contra fun hne ↦ hs'.isClique ha hb hne heq
+    have hv1 : v.1 ∈ s.image Prod.fst := Finset.mem_image_of_mem Prod.fst hv
+    refine Finset.mem_powersetCard.mpr ⟨fun a ha ↦ ?_, ?_⟩
+    · exact Finset.mem_erase.mpr ⟨(Finset.mem_erase.mp ha).1, Finset.mem_univ a⟩
+    · rw [Finset.card_erase_of_mem hv1, Finset.card_image_of_injOn hinj, hs'.card_eq]
+  rw [Finset.card_eq_sum_card_fiberwise hmaps]
+  trans ∑ _S ∈ parts.powersetCard (t - 1), m ^ (t - 1)
+  · refine Finset.sum_congr rfl fun S hS ↦ ?_
+    obtain ⟨hSsub, hSc⟩ := Finset.mem_powersetCard.mp hS
+    have hv1_not : v.1 ∉ S := fun h ↦ (Finset.mem_erase.mp (hSsub h)).1 rfl
+    have hbij : {s ∈ (G.cliqueFinset t).filter (v ∈ ·) | proj s = S}.card =
+        (Finset.univ : Finset (S → Fin m)).card := by
+      refine (Finset.card_bij
+        (fun (f : S → Fin m) _ ↦ insert v (S.attach.image fun a ↦ (a.val, f a)))
+        ?_ ?_ ?_).symm
+      · intro f _
+        have hinj : Function.Injective (fun a : S ↦ (a.val, f a)) := fun a b hab ↦
+          Subtype.ext (congrArg Prod.fst hab)
+        have hv_not : v ∉ S.attach.image (fun a : S ↦ (a.val, f a)) := by
+          simp only [Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists, not_exists]
+          intro a ha hpair
+          exact hv1_not (congrArg Prod.fst hpair ▸ ha)
+        refine Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨mem_cliqueFinset_iff.mpr ⟨?_, ?_⟩,
+          Finset.mem_insert_self v _⟩, ?_⟩
+        · intro x hx y hy hne heq
+          simp only [Finset.coe_insert, Set.mem_insert_iff, Finset.mem_coe, Finset.mem_image,
+            Finset.mem_attach, true_and, Subtype.exists] at hx hy
+          rcases hx with rfl | ⟨a, ha, rfl⟩ <;> rcases hy with rfl | ⟨b, hb, rfl⟩
+          · exact hne rfl
+          · exact hv1_not (heq ▸ hb)
+          · exact hv1_not (heq.symm ▸ ha)
+          · subst heq; exact hne rfl
+        · rw [Finset.card_insert_of_notMem hv_not, Finset.card_image_of_injective _ hinj,
+            Finset.card_attach, hSc]
+          omega
+        · ext i
+          simp only [proj, Finset.mem_erase, Finset.mem_image, Finset.mem_insert,
+            Finset.mem_attach, true_and, Subtype.exists]
+          constructor
+          · rintro ⟨hi, p, rfl | ⟨a, ha, rfl⟩, rfl⟩
+            · exact (hi rfl).elim
+            · exact ha
+          · intro hi
+            exact ⟨fun h ↦ hv1_not (h ▸ hi), (i, f ⟨i, hi⟩), Or.inr ⟨i, hi, rfl⟩, rfl⟩
+      · intro f _ g _ heq
+        funext a
+        have hmem : (a.val, f a) ∈ insert v (S.attach.image fun b ↦ (b.val, g b)) :=
+          heq ▸ Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ (Finset.mem_attach S a))
+        rcases Finset.mem_insert.mp hmem with hpair | hmem'
+        · exact (hv1_not (congrArg Prod.fst hpair ▸ a.property)).elim
+        · rcases Finset.mem_image.mp hmem' with ⟨b, _, hpair⟩
+          obtain ⟨hba, hfg⟩ := (Prod.mk.injEq ..).mp hpair
+          have : b = a := Subtype.ext hba; subst this; exact hfg.symm
+      · intro s hs
+        simp only [Finset.mem_filter, mem_cliqueFinset_iff] at hs
+        obtain ⟨⟨hs', hv⟩, hproj⟩ := hs
+        have hex : ∀ a : S, ∃ j : Fin m, (a.val, j) ∈ s := fun a ↦ by
+          have ha : a.val ∈ proj s := hproj.symm ▸ a.property
+          rcases Finset.mem_image.mp (Finset.mem_erase.mp ha).2 with ⟨p, hp, hp1⟩
+          exact ⟨p.2, hp1 ▸ hp⟩
+        choose f hf using hex
+        have hinj : Function.Injective (fun a : S ↦ (a.val, f a)) := fun a b hab ↦
+          Subtype.ext (congrArg Prod.fst hab)
+        have hv_not : v ∉ S.attach.image (fun a : S ↦ (a.val, f a)) := by
+          simp only [Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists, not_exists]
+          intro a ha hpair
+          exact hv1_not (congrArg Prod.fst hpair ▸ ha)
+        refine ⟨f, Finset.mem_univ _, Finset.eq_of_subset_of_card_le ?_ ?_⟩
+        · intro p hp
+          rcases Finset.mem_insert.mp hp with rfl | hp'
+          · exact hv
+          · rcases Finset.mem_image.mp hp' with ⟨a, _, rfl⟩; exact hf a
+        · rw [Finset.card_insert_of_notMem hv_not, Finset.card_image_of_injective _ hinj,
+            Finset.card_attach, hSc, hs'.card_eq]
+          omega
+    simpa [Fintype.card_fun, hSc] using hbij
+  · rw [Finset.sum_const, Finset.card_powersetCard, Finset.card_erase_of_mem (Finset.mem_univ _),
+      Finset.card_univ, Fintype.card_fin, smul_eq_mul]
 
 /-- Exact `t`-clique spectral radius of `completeEquipartiteGraph ω m` (`1 ≤ ω`, `1 ≤ m`, `1 ≤ t`):
 `(ω - 1).choose (t - 1) * m ^ (t - 1)`. -/

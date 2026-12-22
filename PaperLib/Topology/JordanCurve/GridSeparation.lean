@@ -34,6 +34,11 @@ non-dyadic grid separation variant used to bound intersections with dyadic bound
   Jordan curve lying on finitely many horizontal/vertical lines at coordinates `(i + 1/3) * 2⁻¹^M`.
 - `PlanarSeparation.exists_isJordanCurve_separates_of_disjoint`: disjoint-sets planar Jordan
   separation for compact `V₁` and closed `V₂` within an `ε`-neighborhood of `V₁`.
+
+## References
+
+* Subhash Chandra, *Some topological properties and bi-Lipschitz equivalence of graph-directed
+  attractors*, arXiv:2605.19097 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1086,21 +1091,21 @@ private theorem exists_isJordanCurve_separating_compact_of_open_step {K U : Set 
     by_contra hall
     push Not at hall
     have hind : ∀ m : ℕ, m ≤ r →
-        v₂ ∈ connectedComponentIn (⋃ (k : Fin r) (_ : k.1 < m), C k)ᶜ v₁ := by
+        v₂ ∈ connectedComponentIn (⋃ (k : Fin r) (_ : k.val < m), C k)ᶜ v₁ := by
       intro m
       induction m with
       | zero =>
         intro _
-        have hemp : (⋃ (k : Fin r) (_ : k.1 < 0), C k) = ∅ := by simp
+        have hemp : (⋃ (k : Fin r) (_ : k.val < 0), C k) = ∅ := by simp
         rw [hemp, compl_empty, connectedComponentIn_univ]
         exact isPreconnected_univ.subset_connectedComponent (mem_univ v₁) (mem_univ v₂)
       | succ m ih =>
         intro hm
         let km : Fin r := ⟨m, hm⟩
-        let S : Set ℂ := ⋃ k ∈ Finset.univ.filter (fun k : Fin r ↦ k.1 < m), C k
-        have hS_eq : S = ⋃ (k : Fin r) (_ : k.1 < m), C k := by ext z; simp [S]
+        let S : Set ℂ := ⋃ k ∈ Finset.univ.filter (fun k : Fin r ↦ k.val < m), C k
+        have hS_eq : S = ⋃ (k : Fin r) (_ : k.val < m), C k := by ext z; simp [S]
         have hS_cpt : IsCompact S :=
-          (Finset.univ.filter fun k : Fin r ↦ k.1 < m).isCompact_biUnion fun k _ ↦ hC_cpt k
+          (Finset.univ.filter fun k : Fin r ↦ k.val < m).isCompact_biUnion fun k _ ↦ hC_cpt k
         have hS_disj : Disjoint S (C km) := by
           rw [disjoint_left]
           intro z hzS hzkm
@@ -1108,7 +1113,7 @@ private theorem exists_isJordanCurve_separating_compact_of_open_step {K U : Set 
           rw [Finset.mem_filter] at hkm
           have hne : k ≠ km := fun h ↦ by subst h; exact Nat.lt_irrefl m hkm.2
           exact disjoint_left.mp (hE_disj hne) hzk hzkm
-        have hunion : (⋃ (k : Fin r) (_ : k.1 < m + 1), C k) = S ∪ C km := by
+        have hunion : (⋃ (k : Fin r) (_ : k.val < m + 1), C k) = S ∪ C km := by
           ext z; simp only [S, km, mem_iUnion, Finset.mem_filter, Finset.mem_univ, true_and,
             exists_prop, mem_union]
           constructor
@@ -1123,10 +1128,11 @@ private theorem exists_isJordanCurve_separating_compact_of_open_step {K U : Set 
         exact janiszewski hS_cpt.isClosed (hC_cpt km).isClosed hS_cpt.isBounded (hC_bdd km)
           (by rw [hS_disj.inter_eq]; exact isPreconnected_empty)
           (hS_eq ▸ ih (Nat.le_of_lt hm)) (hall km)
-    have hfull : (⋃ (k : Fin r) (_ : k.1 < r), C k) = G.locus := by
+    have hfull : (⋃ (k : Fin r) (_ : k.val < r), C k) = G.locus := by
       rw [hG_loc]
       ext z; simp only [C, mem_iUnion, exists_prop]
-      exact ⟨fun ⟨k, _, e, he, hze⟩ ↦ ⟨k, e, he, hze⟩, fun ⟨k, e, he, hze⟩ ↦ ⟨k, k.2, e, he, hze⟩⟩
+      exact ⟨fun ⟨k, _, e, he, hze⟩ ↦ ⟨k, e, he, hze⟩, fun ⟨k, e, he, hze⟩ ↦ ⟨k, k.isLt, e, he,
+          hze⟩⟩
     have hmem := hind r le_rfl
     rw [hfull] at hmem
     exact hv₂_not_comp_Glocus hmem

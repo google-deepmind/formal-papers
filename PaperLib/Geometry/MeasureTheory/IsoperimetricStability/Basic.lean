@@ -58,6 +58,11 @@ bounds and `[Nontrivial]` witnesses.
   `PaperLib.Geometry.MeasureTheory.fmpIsoperimetricConst_pos`,
   `PaperLib.Geometry.MeasureTheory.four_lt_fmpIsoperimetricConst`,
   `PaperLib.Geometry.MeasureTheory.pow_ten_lt_fmpIsoperimetricConst_two`.
+
+## References
+
+* Rong Zhou, Tailong Zhou, *Stability of Alexandrov-Fenchel Type Inequalities for Nearly
+  Spherical Sets in Space Forms*, arXiv:2306.02581 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

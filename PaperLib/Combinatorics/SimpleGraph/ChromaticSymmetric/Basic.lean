@@ -34,6 +34,11 @@ graphs $G = (V, E(G))$ and proves its power-sum expansion:
   `SimpleGraph.eval_one_specialization_chromaticSymm`, `SimpleGraph.Iso.chromaticSymm_eq`
 - `SimpleGraph.chromaticSymm_eq_sum_psumPart`,
   `SimpleGraph.stableChromaticSymm_eq_sum_stablePsumPart`
+
+## References
+
+* John M. Campbell, *A lift of chromatic symmetric functions to $\textsf{NSym}$*,
+  arXiv:2410.04669 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -398,7 +403,7 @@ private lemma psumPart_componentPartition_fromEdgeSet {V : Type*} [Fintype V] [D
     ⟨fun v ↦ f (H.connectedComponentMk v), (hP_iff _).mpr fun u v huv ↦ by
       rw [ConnectedComponent.eq.mpr huv]⟩
   let invFun : {c : V → Fin d // P c} → (H.ConnectedComponent → Fin d) := fun c C ↦
-    C.lift c.1 fun u v huv _ ↦ (hP_iff c.1).mp c.2 u v ⟨huv⟩
+    C.lift c.val fun u v huv _ ↦ (hP_iff c.val).mp c.property u v ⟨huv⟩
   let equiv : (H.ConnectedComponent → Fin d) ≃ {c : V → Fin d // P c} :=
     { toFun := toFun
       invFun := invFun
@@ -414,7 +419,7 @@ private lemma psumPart_componentPartition_fromEdgeSet {V : Type*} [Fintype V] [D
     have hsub : (∑ c ∈ Finset.univ.filter P,
           ∏ v : V, (MvPolynomial.X (c v) : MvPolynomial (Fin d) R)) =
         ∑ c : {c : V → Fin d // P c},
-          ∏ v : V, (MvPolynomial.X (c.1 v) : MvPolynomial (Fin d) R) :=
+          ∏ v : V, (MvPolynomial.X (c.val v) : MvPolynomial (Fin d) R) :=
       Finset.sum_subtype (Finset.univ.filter P) (p := P) (fun c ↦ by simp)
         (fun c ↦ ∏ v : V, (MvPolynomial.X (c v) : MvPolynomial (Fin d) R))
     rw [hsub]
@@ -450,7 +455,7 @@ theorem chromaticSymm_eq_sum_psumPart {V : Type*} [Fintype V] (R : Type*) [CommR
     chromaticSymm R G =
       ∑ S ∈ G.edgeFinset.powerset, ((-1 : R) ^ S.card) •
         DirectSum.of _ (Fintype.card V)
-          (stablePsumPartBases R
+          (stablePsumPart R
             (componentPartition (SimpleGraph.fromEdgeSet (S : Set (Sym2 V))))) := by
   classical
   refine SymmetricFunction.ext_specialization fun d ↦ ?_
@@ -458,14 +463,14 @@ theorem chromaticSymm_eq_sum_psumPart {V : Type*} [Fintype V] (R : Type*) [CommR
   have hspec : (∑ S ∈ G.edgeFinset.powerset,
         SymmetricFunction.specialization R d (((-1 : R) ^ S.card) •
           DirectSum.of _ (Fintype.card V)
-            (stablePsumPartBases R
+            (stablePsumPart R
               (componentPartition (SimpleGraph.fromEdgeSet (S : Set (Sym2 V))))))) =
       ∑ S ∈ G.edgeFinset.powerset, ∑ c : V → Fin d,
         if ∀ e ∈ S, ∀ u v : V, e = s(u, v) → c u = c v then
           ((-1 : R) ^ S.card) • ∏ v : V, (MvPolynomial.X (c v) : MvPolynomial (Fin d) R)
         else 0 := by
     refine Finset.sum_congr rfl fun S _ ↦ ?_
-    rw [map_smul, SymmetricFunction.specialization_of, coe_stableSymmetricProj_stablePsumPart_bases,
+    rw [map_smul, SymmetricFunction.specialization_of, coe_stableSymmetricProj_stablePsumPart,
       psumPart_componentPartition_fromEdgeSet, Finset.smul_sum]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
     split_ifs <;> simp
@@ -500,7 +505,7 @@ theorem chromaticSymm_eq_sum_psumPart {V : Type*} [Fintype V] (R : Type*) [CommR
         Finset.sum_singleton, Finset.card_empty, pow_zero, one_smul]
     · rw [ite_eq_right hprop]
       have hne : (monoEdges G c).Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         intro hemp
         exact hprop ((monoEdges_eq_empty_iff G c).mp hemp)
       obtain ⟨e₀, he₀⟩ := hne
@@ -540,7 +545,7 @@ theorem chromaticSymm_eq_sum_psumPart {V : Type*} [Fintype V] (R : Type*) [CommR
   let equiv : G.Coloring (Fin d) ≃
       {c : V → Fin d // ∀ ⦃u v : V⦄, G.Adj u v → c u ≠ c v} :=
     { toFun := fun c ↦ ⟨c, fun _ _ h ↦ c.valid h⟩
-      invFun := fun c ↦ Coloring.mk c.1 fun h ↦ c.2 h
+      invFun := fun c ↦ Coloring.mk c.val fun h ↦ c.property h
       left_inv := fun c ↦ by ext v; rfl
       right_inv := fun c ↦ by ext v; rfl }
   have hsub : (∑ c : V → Fin d,
@@ -548,7 +553,7 @@ theorem chromaticSymm_eq_sum_psumPart {V : Type*} [Fintype V] (R : Type*) [CommR
           ∏ v : V, (MvPolynomial.X (c v) : MvPolynomial (Fin d) R)
         else 0) =
       ∑ c : {c : V → Fin d // ∀ ⦃u v : V⦄, G.Adj u v → c u ≠ c v},
-        ∏ v : V, (MvPolynomial.X (c.1 v) : MvPolynomial (Fin d) R) := by
+        ∏ v : V, (MvPolynomial.X (c.val v) : MvPolynomial (Fin d) R) := by
     rw [← Finset.sum_filter]
     exact Finset.sum_subtype (Finset.univ.filter fun c : V → Fin d ↦
         ∀ ⦃u v : V⦄, G.Adj u v → c u ≠ c v)
@@ -563,7 +568,7 @@ theorem stableChromaticSymm_eq_sum_stablePsumPart {V : Type*} [Fintype V] (R : T
     (G : SimpleGraph V) [DecidableRel G.Adj] :
     stableChromaticSymm R G =
       ∑ S ∈ G.edgeFinset.powerset, ((-1 : R) ^ S.card) •
-        stablePsumPartBases R
+        stablePsumPart R
           (componentPartition (SimpleGraph.fromEdgeSet (S : Set (Sym2 V)))) := by
   let proj : SymmetricFunction R →ₗ[R] stableSymmetricSubmodule R (Fintype.card V) :=
     DirectSum.component R ℕ (fun m ↦ ↥(stableSymmetricSubmodule R m)) (Fintype.card V)

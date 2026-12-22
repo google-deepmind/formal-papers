@@ -82,6 +82,12 @@ boundary of a rooted tree `(G, o)` on an arbitrary vertex set `V`:
   `SimpleGraph.natCard_geodesicRay_hasse_int`, `SimpleGraph.horIndex_hasseIntPosGeodesicRay`,
   `SimpleGraph.horIndex_hasseIntNegGeodesicRay`,
   `SimpleGraph.boundaryUniformMeasure_hasse_int_sector`
+
+## References
+
+* Joel M. Cohen, Mauro Pagliacci, Massimo A Picardello, *Universal properties of the isotropic
+  Laplace operator on homogeneous trees*, arXiv:2202.07772 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 open MeasureTheory
@@ -394,7 +400,7 @@ private theorem uniquePath_isChild_getVert (hG : G.IsTree) (o u : V) :
     · exfalso
       have heq := hup.unique_parent (ih (by omega))
       have hinj := (hG.uniquePath_isPath o u).getVert_injOn
-        (by rw [Set.mem_ofPred_eq]; omega) (by rw [Set.mem_ofPred_eq]; omega) heq
+        (Set.mem_Iic.mpr (by omega)) (Set.mem_Iic.mpr (by omega)) heq
       omega
 
 /-- In a nontrivial tree without terminal vertices, every boundary sector is nonempty. -/
@@ -881,20 +887,20 @@ private noncomputable def rootChildEquiv [G.LocallyFinite] (hG : G.IsTree) {q : 
 
 private noncomputable def nonrootChildEquiv [G.LocallyFinite] (hG : G.IsTree) {q : ℕ}
     (hreg : G.IsRegularOfDegree (q + 1)) (o : V) (u : {v : V // v ≠ o}) :
-    Fin q ≃ hG.childrenFinset o u.1 :=
+    Fin q ≃ hG.childrenFinset o u.val :=
   (Fintype.equivFinOfCardEq
-    (by rw [Fintype.card_coe, hG.card_childrenFinset_ne_root hreg o u.2])).symm
+    (by rw [Fintype.card_coe, hG.card_childrenFinset_ne_root hreg o u.property])).symm
 
 private noncomputable def stepNonroot [G.LocallyFinite] (hG : G.IsTree) {q : ℕ}
     (hreg : G.IsRegularOfDegree (q + 1)) (o : V) (u : {v : V // v ≠ o}) (i : Fin q) :
     {v : V // v ≠ o} :=
-  ⟨(hG.nonrootChildEquiv hreg o u i).1,
-    ((hG.mem_childrenFinset_iff).mp (hG.nonrootChildEquiv hreg o u i).2).ne_root⟩
+  ⟨(hG.nonrootChildEquiv hreg o u i).val,
+    ((hG.mem_childrenFinset_iff).mp (hG.nonrootChildEquiv hreg o u i).property).ne_root⟩
 
 private noncomputable def rootNonroot [G.LocallyFinite] (hG : G.IsTree) {q : ℕ}
     (hreg : G.IsRegularOfDegree (q + 1)) (o : V) (a : Fin (q + 1)) : {v : V // v ≠ o} :=
-  ⟨(hG.rootChildEquiv hreg o a).1,
-    ((hG.mem_childrenFinset_iff).mp (hG.rootChildEquiv hreg o a).2).ne_root⟩
+  ⟨(hG.rootChildEquiv hreg o a).val,
+    ((hG.mem_childrenFinset_iff).mp (hG.rootChildEquiv hreg o a).property).ne_root⟩
 
 private noncomputable def decodeNonroot [G.LocallyFinite] (hG : G.IsTree) {q : ℕ}
     (hreg : G.IsRegularOfDegree (q + 1)) (o : V) (a : Fin (q + 1)) (f : ℕ → Fin q) :
@@ -905,17 +911,17 @@ private noncomputable def decodeNonroot [G.LocallyFinite] (hG : G.IsTree) {q : �
 private noncomputable def decodeSeq [G.LocallyFinite] (hG : G.IsTree) {q : ℕ}
     (hreg : G.IsRegularOfDegree (q + 1)) (o : V) (a : Fin (q + 1)) (f : ℕ → Fin q) : ℕ → V
   | 0 => o
-  | k + 1 => (hG.decodeNonroot hreg o a f k).1
+  | k + 1 => (hG.decodeNonroot hreg o a f k).val
 
 private noncomputable def decodeRay [G.LocallyFinite] (hG : G.IsTree) {q : ℕ}
     (hreg : G.IsRegularOfDegree (q + 1)) (o : V) (p : Fin (q + 1) × (ℕ → Fin q)) :
     hG.GeodesicRay o :=
   GeodesicRay.ofIsChild hG o (hG.decodeSeq hreg o p.1 p.2) rfl fun n ↦ by
     cases n with
-    | zero => exact (hG.mem_childrenFinset_iff).mp (hG.rootChildEquiv hreg o p.1).2
+    | zero => exact (hG.mem_childrenFinset_iff).mp (hG.rootChildEquiv hreg o p.1).property
     | succ k =>
       exact (hG.mem_childrenFinset_iff).mp
-        (hG.nonrootChildEquiv hreg o (hG.decodeNonroot hreg o p.1 p.2 k) (p.2 k)).2
+        (hG.nonrootChildEquiv hreg o (hG.decodeNonroot hreg o p.1 p.2 k) (p.2 k)).property
 
 private noncomputable def encodeRay [G.LocallyFinite] (hG : G.IsTree) {q : ℕ}
     (hreg : G.IsRegularOfDegree (q + 1)) (o : V) (ξ : hG.GeodesicRay o) :
@@ -1119,8 +1125,8 @@ theorem boundaryUniformMeasure_boundarySector [G.LocallyFinite] (hG : G.IsTree) 
         refine ⟨ha, fun i hi ↦ ?_⟩
         have hnr_eq : hG.decodeNonroot hreg o a f i = hG.decodeNonroot hreg o p₀.1 p₀.2 i :=
           Subtype.ext (hseg (i + 1) (by omega))
-        have hstep2 : (hG.stepNonroot hreg o (hG.decodeNonroot hreg o a f i) (f i)).1 =
-            (hG.stepNonroot hreg o (hG.decodeNonroot hreg o p₀.1 p₀.2 i) (p₀.2 i)).1 :=
+        have hstep2 : (hG.stepNonroot hreg o (hG.decodeNonroot hreg o a f i) (f i)).val =
+            (hG.stepNonroot hreg o (hG.decodeNonroot hreg o p₀.1 p₀.2 i) (p₀.2 i)).val :=
           hseg (i + 2) (by omega)
         rw [hnr_eq] at hstep2
         exact (hG.nonrootChildEquiv hreg o _).injective (Subtype.ext hstep2)

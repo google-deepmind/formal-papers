@@ -141,20 +141,20 @@ copy** of a pattern graph `H : SimpleGraph W` if there exist an injective vertex
 `H` maps under `f` to an edge of `G (c e)`. -/
 def HasRainbowCopy {W V ι : Type*} (H : SimpleGraph W) (G : ι → SimpleGraph V) : Prop :=
   ∃ (f : W ↪ V) (c : H.edgeSet → ι),
-    Function.Injective c ∧ ∀ e : H.edgeSet, Sym2.map f e.1 ∈ (G (c e)).edgeSet
+    Function.Injective c ∧ ∀ e : H.edgeSet, Sym2.map f e.val ∈ (G (c e)).edgeSet
 
 /-- Definitional unfolding of `SimpleGraph.HasRainbowCopy`. -/
 theorem hasRainbowCopy_def {W V ι : Type*} (H : SimpleGraph W) (G : ι → SimpleGraph V) :
     HasRainbowCopy H G =
       (∃ (f : W ↪ V) (c : H.edgeSet → ι),
-        Function.Injective c ∧ ∀ e : H.edgeSet, Sym2.map f e.1 ∈ (G (c e)).edgeSet) := by
+        Function.Injective c ∧ ∀ e : H.edgeSet, Sym2.map f e.val ∈ (G (c e)).edgeSet) := by
   rfl
 
 /-- Logical equivalence unfolding `SimpleGraph.HasRainbowCopy`. -/
 theorem hasRainbowCopy_iff {W V ι : Type*} {H : SimpleGraph W} {G : ι → SimpleGraph V} :
     HasRainbowCopy H G ↔
       ∃ (f : W ↪ V) (c : H.edgeSet → ι),
-        Function.Injective c ∧ ∀ e : H.edgeSet, Sym2.map f e.1 ∈ (G (c e)).edgeSet := by
+        Function.Injective c ∧ ∀ e : H.edgeSet, Sym2.map f e.val ∈ (G (c e)).edgeSet := by
   rfl
 
 /-- An edgeless graph `⊥ : SimpleGraph W` has a rainbow copy in `G` if and only if `W` embeds
@@ -175,7 +175,7 @@ copy is also a rainbow copy. -/
 theorem HasRainbowCopy.of_le_left {W V ι : Type*} {H H' : SimpleGraph W}
     {G : ι → SimpleGraph V} (hle : H' ≤ H) (h : HasRainbowCopy H G) : HasRainbowCopy H' G := by
   rcases h with ⟨f, c, hc, he⟩
-  let inc : H'.edgeSet → H.edgeSet := fun e ↦ ⟨e.1, edgeSet_mono hle e.2⟩
+  let inc : H'.edgeSet → H.edgeSet := fun e ↦ ⟨e.val, edgeSet_mono hle e.property⟩
   have hinc : Function.Injective inc := fun _ _ h₁₂ ↦ Subtype.ext (Subtype.mk.inj h₁₂)
   exact ⟨f, c ∘ inc, hc.comp hinc, fun e ↦ he (inc e)⟩
 
@@ -186,7 +186,7 @@ private lemma hasRainbowCopy_of_iso_aux {W W' V V' ι ι' : Type*}
     HasRainbowCopy A F₁ → HasRainbowCopy B F₂ := by
   rintro ⟨f, c, hc, he⟩
   let edgeMap : B.edgeSet → A.edgeSet := fun e ↦
-    ⟨Sym2.map φH e.1, by
+    ⟨Sym2.map φH e.val, by
       rcases e with ⟨e, heB⟩
       induction e using Sym2.ind with | _ x y => exact φH.map_rel_iff.mpr heB⟩
   have hedge : Function.Injective edgeMap := fun _ _ h₁₂ ↦
@@ -299,7 +299,7 @@ theorem RainbowCliqueFree.mono_nat {V ι : Type*} {r s : ℕ} {G : ι → Simple
   apply h
   let castEmb : Fin r ↪ Fin s := Fin.castLEEmb hrs
   let edgeCast : (⊤ : SimpleGraph (Fin r)).edgeSet → (⊤ : SimpleGraph (Fin s)).edgeSet := fun e ↦
-    ⟨Sym2.map castEmb e.1, by
+    ⟨Sym2.map castEmb e.val, by
       rcases e with ⟨e, he_top⟩
       induction e using Sym2.ind with
       | _ x y =>
@@ -442,14 +442,14 @@ theorem hasRainbowCopy_top_three_iff {V : Type*} {G₁ G₂ G₃ : SimpleGraph V
         fin_cases i <;> fin_cases j <;> simp_all [hne_uv.symm, hne_vw.symm, hne_uw.symm]⟩
     let c₀ : Sym2 (Fin 3) → Fin 3 := fun e ↦
       if e = s(0, 1) then 0 else if e = s(1, 2) then 1 else 2
-    have hc : Function.Injective (fun e : (⊤ : SimpleGraph (Fin 3)).edgeSet ↦ c₀ e.1) := by
+    have hc : Function.Injective (fun e : (⊤ : SimpleGraph (Fin 3)).edgeSet ↦ c₀ e.val) := by
       rintro ⟨e₁, he₁⟩ ⟨e₂, he₂⟩ hceq
       apply Subtype.ext
       rcases (mem_edgeSet_top_fin_three_iff e₁).mp he₁ with rfl | rfl | rfl <;>
         rcases (mem_edgeSet_top_fin_three_iff e₂).mp he₂ with rfl | rfl | rfl
       all_goals dsimp only at hceq; try rfl
       all_goals exfalso; revert hceq; decide
-    refine ⟨f, fun e ↦ c₀ e.1, hc, ?_⟩
+    refine ⟨f, fun e ↦ c₀ e.val, hc, ?_⟩
     rintro ⟨e, he⟩
     rcases (mem_edgeSet_top_fin_three_iff e).mp he with rfl | rfl | rfl
     · have hc0 : c₀ s(0, 1) = 0 := by decide

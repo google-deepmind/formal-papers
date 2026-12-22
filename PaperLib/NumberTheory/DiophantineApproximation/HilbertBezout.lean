@@ -479,14 +479,14 @@ theorem hilbertFunction_eq_add_colon [Finite σ]
   split_ifs with hat
   · let mulF0 : homogeneousSubmodule σ K (t - a) →ₗ[K] GradedQuotient J t :=
       { toFun := fun g ↦ mkGradedQuotient J t
-          ⟨g.1 * f, by
-            have hmul := ((mem_homogeneousSubmodule (t - a) g.1).mp g.2).mul hf
+          ⟨g.val * f, by
+            have hmul := ((mem_homogeneousSubmodule (t - a) g.val).mp g.property).mul hf
             rwa [Nat.sub_add_cancel hat] at hmul⟩
         map_add' := fun u v ↦ by
-          rw [← map_add]; congr 1; exact Subtype.ext (add_mul u.1 v.1 f)
+          rw [← map_add]; congr 1; exact Subtype.ext (add_mul u.val v.val f)
         map_smul' := fun r u ↦ by
           rw [RingHom.id_apply, ← map_smul]; congr 1
-          exact Subtype.ext (smul_mul_assoc r u.1 f) }
+          exact Subtype.ext (smul_mul_assoc r u.val f) }
     let mulF : GradedQuotient Q (t - a) →ₗ[K] GradedQuotient J t :=
       (idealHomogeneousSubmodule Q (t - a)).liftQ mulF0 fun g hg ↦ by
         simp only [LinearMap.mem_ker, mulF0, LinearMap.coe_mk, AddHom.coe_mk,
@@ -504,7 +504,7 @@ theorem hilbertFunction_eq_add_colon [Finite σ]
       obtain ⟨g, rfl⟩ := mkGradedQuotient_surjective Q (t - a) x
       change mkGradedQuotient J' t _ = 0
       rw [mkGradedQuotient_eq_zero_iff]
-      exact Ideal.mem_sup_right (Ideal.mem_span_singleton.mpr ⟨g.1, mul_comm g.1 f⟩)
+      exact Ideal.mem_sup_right (Ideal.mem_span_singleton.mpr ⟨g.val, mul_comm g.val f⟩)
     have hker_le : LinearMap.ker qJJ' ≤ LinearMap.range mulF := by
       intro x hx
       obtain ⟨g, rfl⟩ := mkGradedQuotient_surjective J t x
@@ -517,13 +517,13 @@ theorem hilbertFunction_eq_add_colon [Finite σ]
       change mkGradedQuotient J t _ = mkGradedQuotient J t g
       rw [← sub_eq_zero, ← map_sub, mkGradedQuotient_eq_zero_iff]
       have hcomp := congrArg (homogeneousComponent t) huv
-      rw [map_add, homogeneousComponent_eq_self ((mem_homogeneousSubmodule t g.1).mp g.2),
+      rw [map_add, homogeneousComponent_eq_self ((mem_homogeneousSubmodule t g.val).mp g.property),
         hq, mul_comm f q, hf.homogeneousComponent_mul_right q t] at hcomp
       simp only [hat, ↓reduceIte] at hcomp
       have hu_t : homogeneousComponent t u ∈ J := homogeneousComponent_mem_of_mem hJ huJ t
-      have hsub : homogeneousComponent (t - a) q * f - g.1 = -homogeneousComponent t u := by
+      have hsub : homogeneousComponent (t - a) q * f - g.val = -homogeneousComponent t u := by
         rw [← hcomp]; ring
-      change homogeneousComponent (t - a) q * f - g.1 ∈ J
+      change homogeneousComponent (t - a) q * f - g.val ∈ J
       rw [hsub]
       exact J.neg_mem hu_t
     have hker_eq : LinearMap.ker qJJ' = LinearMap.range mulF := le_antisymm hker_le hrange_le
@@ -540,7 +540,7 @@ theorem hilbertFunction_eq_add_colon [Finite σ]
       rcases Submodule.mem_sup.mp hx with ⟨u, huJ, v, hvF, huv⟩
       obtain ⟨q, hq⟩ := Ideal.mem_span_singleton.mp hvF
       have hcomp := congrArg (homogeneousComponent t) huv
-      rw [map_add, homogeneousComponent_eq_self ((mem_homogeneousSubmodule t g.1).mp g.2),
+      rw [map_add, homogeneousComponent_eq_self ((mem_homogeneousSubmodule t g.val).mp g.property),
         hq, mul_comm f q, hf.homogeneousComponent_mul_right q t] at hcomp
       simp only [hat, ↓reduceIte, add_zero] at hcomp
       rw [mkGradedQuotient_eq_zero_iff, ← hcomp]
@@ -733,11 +733,11 @@ private lemma hilbertFunction_eq_comap_castSucc {M : ℕ}
   let I' : Ideal (MvPolynomial (Fin M) K) := I.comap ι.toRingHom
   let φ0 : homogeneousSubmodule (Fin M) K t →ₗ[K] GradedQuotient I t :=
     { toFun := fun g ↦ mkGradedQuotient I t
-        ⟨ι g.1, (mem_homogeneousSubmodule t _).mpr
-          (isHomogeneous_rename ((mem_homogeneousSubmodule t g.1).mp g.2))⟩
-      map_add' := fun a b ↦ by rw [← map_add]; congr 1; exact Subtype.ext (map_add ι a.1 b.1)
+        ⟨ι g.val, (mem_homogeneousSubmodule t _).mpr
+          (isHomogeneous_rename ((mem_homogeneousSubmodule t g.val).mp g.property))⟩
+      map_add' := fun a b ↦ by rw [← map_add]; congr 1; exact Subtype.ext (map_add ι a.val b.val)
       map_smul' := fun r a ↦ by
-        rw [RingHom.id_apply, ← map_smul]; congr 1; exact Subtype.ext (map_smul ι r a.1) }
+        rw [RingHom.id_apply, ← map_smul]; congr 1; exact Subtype.ext (map_smul ι r a.val) }
   let φ : GradedQuotient I' t →ₗ[K] GradedQuotient I t :=
     (idealHomogeneousSubmodule I' t).liftQ φ0 fun g hg ↦ by
       simp only [LinearMap.mem_ker, φ0, LinearMap.coe_mk, AddHom.coe_mk,
@@ -759,9 +759,9 @@ private lemma hilbertFunction_eq_comap_castSucc {M : ℕ}
       have hv_hom : ∀ i : Fin (M + 1), (v i).IsHomogeneous 1 := fun i ↦
         Fin.lastCases (by simpa [v] using isHomogeneous_zero (Fin M) K 1)
           (fun j ↦ by simpa [v] using isHomogeneous_X K j) i
-      have hπ_hom : (π g.1).IsHomogeneous t :=
-        isHomogeneous_aeval_degree_one hv_hom ((mem_homogeneousSubmodule t g.1).mp g.2)
-      have hsubI : ι (π g.1) - g.1 ∈ I := by
+      have hπ_hom : (π g.val).IsHomogeneous t :=
+        isHomogeneous_aeval_degree_one hv_hom ((mem_homogeneousSubmodule t g.val).mp g.property)
+      have hsubI : ι (π g.val) - g.val ∈ I := by
         have hcomp : ∀ p : MvPolynomial (Fin (M + 1)) K, ι (π p) - p ∈ I := by
           intro p
           induction p using MvPolynomial.induction_on with
@@ -781,8 +781,8 @@ private lemma hilbertFunction_eq_comap_castSucc {M : ℕ}
                 (ι (π p) - p) * ι (π (X i)) + p * (ι (π (X i)) - X i) := by ring
             rw [hident]
             exact I.add_mem (I.mul_mem_right _ hp) (I.mul_mem_left _ hXi)
-        exact hcomp g.1
-      refine ⟨mkGradedQuotient I' t ⟨π g.1, (mem_homogeneousSubmodule t _).mpr hπ_hom⟩, ?_⟩
+        exact hcomp g.val
+      refine ⟨mkGradedQuotient I' t ⟨π g.val, (mem_homogeneousSubmodule t _).mpr hπ_hom⟩, ?_⟩
       change mkGradedQuotient I t _ = mkGradedQuotient I t g
       rw [← sub_eq_zero, ← map_sub, mkGradedQuotient_eq_zero_iff]
       exact hsubI
@@ -1418,7 +1418,7 @@ theorem exists_minimalPrimes_bezout_decomp {M n deg D : ℕ}
       exact ⟨i, (congrArg Prod.fst hi).trans hEq.symm⟩
     by_cases hPset_empty : Pset = ∅
     · simp [hPset_empty]
-    · obtain ⟨P₀, hP₀⟩ := Finset.nonempty_iff_ne_empty.mpr hPset_empty
+    · obtain ⟨P₀, hP₀⟩ := Finset.ne_empty_iff_nonempty.mp hPset_empty
       obtain ⟨i₀, -⟩ := hmem_L P₀ hP₀
       let pick : Ideal (MvPolynomial (Fin M) K) → Fin L.length := fun P ↦
         if hP : P ∈ Pset then (hmem_L P hP).choose else i₀

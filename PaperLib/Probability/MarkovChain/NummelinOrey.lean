@@ -40,6 +40,11 @@ theorem without assuming an explicit 1-step small set or `0 < ν C`
 * `exists_fin3_zero_diag_harris_aperiodic_not_oneStep_smallSet_pos`: `[Nontrivial (Fin 3)]`
   zero-diagonal witness that is Harris recurrent, invariant, aperiodic, and TV-convergent yet admits
   no 1-step minorized small set with `0 < ν C`.
+
+## References
+
+* Heiko Gimperlein, Michael Oberguggenberger, *A pedestrian's approach to Bayesian methods for
+  inverse problems*, arXiv:2610.18468 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -634,21 +639,21 @@ private lemma add_sub_mod_self {a d : ℕ} (hd : 0 < d) : (a + (d - a % d) % d) 
       show a % d + (d - a % d) = d by omega, Nat.mod_self]
 
 private def finSuccEquiv {d : ℕ} (hd : 0 < d) : Fin d ≃ Fin d where
-  toFun k := ⟨(k.1 + 1) % d, Nat.mod_lt _ hd⟩
-  invFun k := ⟨(k.1 + d - 1) % d, Nat.mod_lt _ hd⟩
+  toFun k := ⟨(k.val + 1) % d, Nat.mod_lt _ hd⟩
+  invFun k := ⟨(k.val + d - 1) % d, Nat.mod_lt _ hd⟩
   left_inv k := Fin.ext <| by
-    dsimp only; by_cases hk : k.1 + 1 < d
-    · rw [Nat.mod_eq_of_lt hk, show k.1 + 1 + d - 1 = k.1 + d by omega, Nat.add_mod_right,
-        Nat.mod_eq_of_lt k.2]
-    · have hk' : k.1 + 1 = d := by have := k.2; omega
+    dsimp only; by_cases hk : k.val + 1 < d
+    · rw [Nat.mod_eq_of_lt hk, show k.val + 1 + d - 1 = k.val + d by omega, Nat.add_mod_right,
+        Nat.mod_eq_of_lt k.isLt]
+    · have hk' : k.val + 1 = d := by have := k.isLt; omega
       rw [hk', Nat.mod_self, zero_add, Nat.mod_eq_of_lt (by omega : d - 1 < d)]; omega
   right_inv k := Fin.ext <| by
-    dsimp only; by_cases hk : k.1 = 0
+    dsimp only; by_cases hk : k.val = 0
     · rw [hk, zero_add, Nat.mod_eq_of_lt (by omega : d - 1 < d),
         show d - 1 + 1 = d by omega, Nat.mod_self]
-    · rw [show k.1 + d - 1 = (k.1 - 1) + d by omega, Nat.add_mod_right,
-        Nat.mod_eq_of_lt (by omega : k.1 - 1 < d), show k.1 - 1 + 1 = k.1 by omega,
-        Nat.mod_eq_of_lt k.2]
+    · rw [show k.val + d - 1 = (k.val - 1) + d by omega, Nat.add_mod_right,
+        Nat.mod_eq_of_lt (by omega : k.val - 1 < d), show k.val - 1 + 1 = k.val by omega,
+        Nat.mod_eq_of_lt k.isLt]
 
 private lemma setGcd_smallSet_eq_one {E : Type*} [MeasurableSpace E] {κ : Kernel E E}
     [IsMarkovKernel κ] {π : Measure E} [IsProbabilityMeasure π]
@@ -664,9 +669,9 @@ private lemma setGcd_smallSet_eq_one {E : Type*} [MeasurableSpace E] {κ : Kerne
   have hd_dvd_j {j : ℕ} (hj : 0 < ((κ ^ j) ∘ₘ ν) C) : d ∣ j :=
     (Nat.dvd_add_right (dvd_mul_of_dvd_right (Nat.setGcd_dvd_of_mem hM_mem) 2)).mp
       (Nat.setGcd_dvd_of_mem (hS_shift hj))
-  let W (i : Fin d) : Set E := {x : E | ∃ m : ℕ, 1 ≤ m ∧ (m + i.1) % d = 0 ∧ 0 < (κ ^ m) x C}
+  let W (i : Fin d) : Set E := {x : E | ∃ m : ℕ, 1 ≤ m ∧ (m + i.val) % d = 0 ∧ 0 < (κ ^ m) x C}
   have hW_m (i : Fin d) : MeasurableSet (W i) := by
-    rw [show W i = ⋃ m : ℕ, ⋃ (_ : 1 ≤ m ∧ (m + i.1) % d = 0), {x : E | 0 < (κ ^ m) x C} by
+    rw [show W i = ⋃ m : ℕ, ⋃ (_ : 1 ≤ m ∧ (m + i.val) % d = 0), {x : E | 0 < (κ ^ m) x C} by
       ext x; simp [W, and_assoc]]
     exact MeasurableSet.iUnion fun m ↦ MeasurableSet.iUnion fun _ ↦
       measurableSet_lt measurable_const ((κ ^ m).measurable_coe hC_m)
@@ -682,13 +687,13 @@ private lemma setGcd_smallSet_eq_one {E : Type*} [MeasurableSpace E] {κ : Kerne
     by_contra hne
     obtain ⟨r, hr⟩ := exists_pos_comp_succ_of_isIrreducible (κ := κ) ν
       ((hW_m i).inter (hW_m j)) (pos_iff_ne_zero.mpr hne)
-    rw [show W i ∩ W j = ⋃ (m₁ : ℕ) (_ : 1 ≤ m₁ ∧ (m₁ + i.1) % d = 0)
-        (m₂ : ℕ) (_ : 1 ≤ m₂ ∧ (m₂ + j.1) % d = 0),
+    rw [show W i ∩ W j = ⋃ (m₁ : ℕ) (_ : 1 ≤ m₁ ∧ (m₁ + i.val) % d = 0)
+        (m₂ : ℕ) (_ : 1 ≤ m₂ ∧ (m₂ + j.val) % d = 0),
         {y : E | 0 < (κ ^ m₁) y C ∧ 0 < (κ ^ m₂) y C} by
       ext y; simp only [mem_inter_iff, W, mem_ofPred_eq, mem_iUnion, exists_prop]
       tauto] at hr
     obtain ⟨m₁, m₂, ⟨_, hm₁⟩, ⟨_, hm₂⟩, hA_pos⟩ : ∃ (m₁ m₂ : ℕ),
-        (1 ≤ m₁ ∧ (m₁ + i.1) % d = 0) ∧ (1 ≤ m₂ ∧ (m₂ + j.1) % d = 0) ∧
+        (1 ≤ m₁ ∧ (m₁ + i.val) % d = 0) ∧ (1 ≤ m₂ ∧ (m₂ + j.val) % d = 0) ∧
         0 < ((κ ^ (r + 1)) ∘ₘ ν) {y : E | 0 < (κ ^ m₁) y C ∧ 0 < (κ ^ m₂) y C} := by
       by_contra! hall
       exact hr.ne' (measure_iUnion_null fun m₁ ↦ measure_iUnion_null fun h1 ↦
@@ -705,14 +710,16 @@ private lemma setGcd_smallSet_eq_one {E : Type*} [MeasurableSpace E] {κ : Kerne
       Int.natCast_dvd_natCast.mpr (hd_dvd_j (hcomp_pos m₁ fun _ h ↦ h.1))
     have hd₂ : (d : ℤ) ∣ (r + 1 + m₂ : ℤ) :=
       Int.natCast_dvd_natCast.mpr (hd_dvd_j (hcomp_pos m₂ fun _ h ↦ h.2))
-    have hm₁' : (d : ℤ) ∣ (m₁ + i.1 : ℤ) := Int.natCast_dvd_natCast.mpr (Nat.dvd_of_mod_eq_zero hm₁)
-    have hm₂' : (d : ℤ) ∣ (m₂ + j.1 : ℤ) := Int.natCast_dvd_natCast.mpr (Nat.dvd_of_mod_eq_zero hm₂)
-    have hdiff : (d : ℤ) ∣ ((i.1 : ℤ) - j.1) := by
-      rw [show (i.1 : ℤ) - j.1 =
-        ((m₁ + i.1 : ℤ) - (r + 1 + m₁ : ℤ)) - ((m₂ + j.1 : ℤ) - (r + 1 + m₂ : ℤ)) by ring]
+    have hm₁' : (d : ℤ) ∣ (m₁ + i.val : ℤ) :=
+      Int.natCast_dvd_natCast.mpr (Nat.dvd_of_mod_eq_zero hm₁)
+    have hm₂' : (d : ℤ) ∣ (m₂ + j.val : ℤ) :=
+      Int.natCast_dvd_natCast.mpr (Nat.dvd_of_mod_eq_zero hm₂)
+    have hdiff : (d : ℤ) ∣ ((i.val : ℤ) - j.val) := by
+      rw [show (i.val : ℤ) - j.val =
+        ((m₁ + i.val : ℤ) - (r + 1 + m₁ : ℤ)) - ((m₂ + j.val : ℤ) - (r + 1 + m₂ : ℤ)) by ring]
       exact (hm₁'.sub hd₁).sub (hm₂'.sub hd₂)
     have hzero := Int.eq_zero_of_abs_lt_dvd hdiff
-      (abs_sub_lt_iff.mpr ⟨by have := i.2; omega, by have := j.2; omega⟩)
+      (abs_sub_lt_iff.mpr ⟨by have := i.isLt; omega, by have := j.isLt; omega⟩)
     exact hij (Fin.ext (by omega))
   let B : Set E := ⋃ (i : Fin d) (j : Fin d) (_ : i ≠ j), W i ∩ W j
   have hB_m : MeasurableSet B := MeasurableSet.iUnion fun i ↦ MeasurableSet.iUnion fun j ↦
@@ -736,8 +743,8 @@ private lemma setGcd_smallSet_eq_one {E : Type*} [MeasurableSpace E] {κ : Kerne
       simp [Kernel.one_def, Kernel.id_apply, Measure.dirac_apply' x hB_m, show x ∈ B from
         mem_iUnion.mpr ⟨i, mem_iUnion.mpr ⟨j, mem_iUnion.mpr ⟨hij, hxi.1, hxj.1⟩⟩⟩]⟩)
   have hS_step (i : Fin d) (x : E) (hx : x ∈ S i) :
-      κ x (S ⟨(i.1 + 1) % d, Nat.mod_lt _ hd_pos⟩) = 1 := by
-    let i₁ : Fin d := ⟨(i.1 + 1) % d, Nat.mod_lt _ hd_pos⟩
+      κ x (S ⟨(i.val + 1) % d, Nat.mod_lt _ hd_pos⟩) = 1 := by
+    let i₁ : Fin d := ⟨(i.val + 1) % d, Nat.mod_lt _ hd_pos⟩
     by_contra hne1
     have hcompl_pos : 0 < κ x (S i₁)ᶜ :=
       pos_iff_ne_zero.mpr (mt (prob_compl_eq_zero_iff (hS_m i₁)).mp hne1)
@@ -754,10 +761,10 @@ private lemma setGcd_smallSet_eq_one {E : Type*} [MeasurableSpace E] {κ : Kerne
       by_contra! hall
       exact hunion_pos.ne' (measure_iUnion_null fun j ↦ measure_iUnion_null fun hj ↦
         le_antisymm (hall j hj) bot_le)
-    rw [show W j = ⋃ m' : ℕ, ⋃ (_ : 1 ≤ m' ∧ (m' + j.1) % d = 0), {y | 0 < (κ ^ m') y C} by
+    rw [show W j = ⋃ m' : ℕ, ⋃ (_ : 1 ≤ m' ∧ (m' + j.val) % d = 0), {y | 0 < (κ ^ m') y C} by
       ext y; simp [W, and_assoc]] at hj_pos
     obtain ⟨m', ⟨hm'_ge, hm'_mod⟩, hm'_pos⟩ :
-        ∃ m' : ℕ, (1 ≤ m' ∧ (m' + j.1) % d = 0) ∧ 0 < κ x {y | 0 < (κ ^ m') y C} := by
+        ∃ m' : ℕ, (1 ≤ m' ∧ (m' + j.val) % d = 0) ∧ 0 < κ x {y | 0 < (κ ^ m') y C} := by
       by_contra! hall
       exact hj_pos.ne' (measure_iUnion_null fun m' ↦ measure_iUnion_null fun hm' ↦
         le_antisymm (hall m' hm') bot_le)
@@ -769,23 +776,25 @@ private lemma setGcd_smallSet_eq_one {E : Type*} [MeasurableSpace E] {κ : Kerne
     let i' : Fin d := ⟨(d - (1 + m') % d) % d, Nat.mod_lt _ hd_pos⟩
     have hx_i' : x ∈ W i' := ⟨1 + m', by omega, add_sub_mod_self hd_pos, hstep_pos⟩
     have hi'_ne : i' ≠ i := fun heq ↦ by
-      have hmod_i : (1 + m' + i.1) % d = 0 := by
-        have : i'.1 = i.1 := congrArg Fin.val heq
+      have hmod_i : (1 + m' + i.val) % d = 0 := by
+        have : i'.val = i.val := congrArg Fin.val heq
         dsimp only [i'] at this; rw [← this]; exact add_sub_mod_self hd_pos
-      have hd_diff : (d : ℤ) ∣ ((j.1 : ℤ) - (i.1 + 1 : ℤ)) := by
-        rw [show (j.1 : ℤ) - (i.1 + 1 : ℤ) = (m' + j.1 : ℤ) - (1 + m' + i.1 : ℤ) by ring]
+      have hd_diff : (d : ℤ) ∣ ((j.val : ℤ) - (i.val + 1 : ℤ)) := by
+        rw [show (j.val : ℤ) - (i.val + 1 : ℤ) = (m' + j.val : ℤ) - (1 + m' + i.val : ℤ) by ring]
         exact (Int.natCast_dvd_natCast.mpr (Nat.dvd_of_mod_eq_zero hm'_mod)).sub
           (Int.natCast_dvd_natCast.mpr (Nat.dvd_of_mod_eq_zero hmod_i))
-      have hd_i₁ : (d : ℤ) ∣ ((i₁.1 : ℤ) - (i.1 + 1 : ℤ)) := by
-        refine ⟨-(((i.1 + 1 : ℕ) / d : ℕ) : ℤ), ?_⟩
-        have hdiv : (d : ℤ) * (((i.1 + 1 : ℕ) / d : ℕ) : ℤ) + (i₁.1 : ℤ) = (i.1 : ℤ) + 1 := by
-          change (d : ℤ) * (((i.1 + 1) / d : ℕ) : ℤ) + (((i.1 + 1) % d : ℕ) : ℤ) = (i.1 : ℤ) + 1
-          exact_mod_cast Nat.div_add_mod (i.1 + 1) d
+      have hd_i₁ : (d : ℤ) ∣ ((i₁.val : ℤ) - (i.val + 1 : ℤ)) := by
+        refine ⟨-(((i.val + 1 : ℕ) / d : ℕ) : ℤ), ?_⟩
+        have hdiv : (d : ℤ) * (((i.val + 1 : ℕ) / d : ℕ) : ℤ) + (i₁.val : ℤ) =
+            (i.val : ℤ) + 1 := by
+          change (d : ℤ) * (((i.val + 1) / d : ℕ) : ℤ) + (((i.val + 1) % d : ℕ) : ℤ) =
+            (i.val : ℤ) + 1
+          exact_mod_cast Nat.div_add_mod (i.val + 1) d
         linarith
       have hzero := Int.eq_zero_of_abs_lt_dvd (hd_diff.sub hd_i₁ |>.trans <| by
-          rw [show (j.1 : ℤ) - i₁.1 = ((j.1 : ℤ) - (i.1 + 1 : ℤ)) - ((i₁.1 : ℤ) - (i.1 + 1 : ℤ))
-            by ring])
-        (abs_sub_lt_iff.mpr ⟨by have := j.2; omega, by have := i₁.2; omega⟩)
+          rw [show (j.val : ℤ) - i₁.val =
+            ((j.val : ℤ) - (i.val + 1 : ℤ)) - ((i₁.val : ℤ) - (i.val + 1 : ℤ)) by ring])
+        (abs_sub_lt_iff.mpr ⟨by have := j.isLt; omega, by have := i₁.isLt; omega⟩)
       exact hji₁ (Fin.ext (by omega))
     exact hx.2 (mem_iUnion.mpr ⟨0, by simp [Kernel.one_def, Kernel.id_apply,
       Measure.dirac_apply' x hB_m, show x ∈ B from
@@ -814,7 +823,7 @@ private lemma setGcd_smallSet_eq_one {E : Type*} [MeasurableSpace E] {κ : Kerne
         rw [show (⟨(k + 1) % d, Nat.mod_lt _ hd_pos⟩ : Fin d) =
             finSuccEquiv hd_pos ⟨k % d, Nat.mod_lt _ hd_pos⟩ by
           ext; simp [finSuccEquiv, Nat.add_mod], hS_eq_succ, aux k]
-    simpa [Nat.mod_eq_of_lt i.2] using aux i.1
+    simpa [Nat.mod_eq_of_lt i.isLt] using aux i.val
   have hπN : π N = 0 := measure_iUnion_null fun n ↦ by
     have h0 : ∫⁻ x, (κ ^ n) x B ∂π = 0 := by
       rw [← Measure.bind_apply hB_m (κ ^ n).aemeasurable, hinv.pow_comp n, hπB]
@@ -935,17 +944,17 @@ private lemma markovChainLaw_map_mul {E : Type*} [MeasurableSpace E] (μ : Measu
   refine Measure.eq_markovChainLaw μ (κ ^ L) ?_ fun n ↦ ?_
   · rw [Measure.map_map (measurable_pi_apply 0) hsub_m]; simp [Function.comp_def, subseqL]
   · refine Measure.ext_prod fun {B C} hB hC ↦ ?_
-    have hpre_m : Measurable (fun x : ℕ → E ↦ fun i : Fin (n + 1) ↦ x i.1) := by fun_prop
-    have hpair_m : Measurable (fun x : ℕ → E ↦ ((fun i : Fin (n + 1) ↦ x i.1), x (n + 1))) :=
+    have hpre_m : Measurable (fun x : ℕ → E ↦ fun i : Fin (n + 1) ↦ x i.val) := by fun_prop
+    have hpair_m : Measurable (fun x : ℕ → E ↦ ((fun i : Fin (n + 1) ↦ x i.val), x (n + 1))) :=
       by fun_prop
-    let H : Set (ℕ → E) := {ω : ℕ → E | (fun i : Fin (n + 1) ↦ ω (i.1 * L)) ∈ B}
+    let H : Set (ℕ → E) := {ω : ℕ → E | (fun i : Fin (n + 1) ↦ ω (i.val * L)) ∈ B}
     let B' : Set (Fin (n * L + 1) → E) :=
       (fun (u : Fin (n * L + 1) → E) (i : Fin (n + 1)) ↦
-        u ⟨i.1 * L, Nat.lt_succ_of_le (Nat.mul_le_mul_right L (Nat.le_of_lt_succ i.2))⟩) ⁻¹' B
+        u ⟨i.val * L, Nat.lt_succ_of_le (Nat.mul_le_mul_right L (Nat.le_of_lt_succ i.isLt))⟩) ⁻¹' B
     have hB' : MeasurableSet B' := hB.preimage (by fun_prop)
-    have hH_eq : (fun x (i : Fin (n * L + 1)) ↦ x i.1) ⁻¹' B' = H := rfl
+    have hH_eq : (fun x (i : Fin (n * L + 1)) ↦ x i.val) ⁻¹' B' = H := rfl
     have hH_meas : MeasurableSet H := hH_eq ▸ hB'.preimage (by fun_prop)
-    have hpre_sub : subseqL ⁻¹' ((fun x : ℕ → E ↦ ((fun i : Fin (n + 1) ↦ x i.1), x (n + 1))) ⁻¹'
+    have hpre_sub : subseqL ⁻¹' ((fun x : ℕ → E ↦ ((fun i : Fin (n + 1) ↦ x i.val), x (n + 1))) ⁻¹'
         (B ×ˢ C)) = ((shift E)^[n * L] ⁻¹' ((fun x : ℕ → E ↦ x L) ⁻¹' C)) ∩ H := by
       ext ω; simp [subseqL, H, mem_prod, shift_iterate_apply, Nat.add_mul, Nat.add_comm, and_comm]
     rw [Measure.map_apply hpair_m (hB.prod hC), Measure.compProd_apply_prod hB hC,
@@ -969,34 +978,34 @@ theorem Kernel.IsHarrisRecurrent.pow_of_isIrreducible {E : Type*} [MeasurableSpa
     {L : ℕ} (hL : 1 ≤ L) [Kernel.IsIrreducible π (κ ^ L)] :
     (κ ^ L).IsHarrisRecurrent π := by
   rw [Kernel.isHarrisRecurrent_iff]; intro x₀ A hA hπA
-  let E_j (j : Fin L) : Set (ℕ → E) := {ω : ℕ → E | ∃ᶠ k in atTop, ω (k * L + j.1) ∈ A}
+  let E_j (j : Fin L) : Set (ℕ → E) := {ω : ℕ → E | ∃ᶠ k in atTop, ω (k * L + j.val) ∈ A}
   have hEj_m (j : Fin L) : MeasurableSet (E_j j) := by
-    rw [show E_j j = ⋂ m : ℕ, ⋃ k ≥ m, (fun ω : ℕ → E ↦ ω (k * L + j.1)) ⁻¹' A by
+    rw [show E_j j = ⋂ m : ℕ, ⋃ k ≥ m, (fun ω : ℕ → E ↦ ω (k * L + j.val)) ⁻¹' A by
       ext ω; simp [E_j, Filter.frequently_atTop]]
     exact MeasurableSet.iInter fun _ ↦ MeasurableSet.iUnion fun k ↦
-      MeasurableSet.iUnion fun _ ↦ hA.preimage (measurable_pi_apply (k * L + j.1))
+      MeasurableSet.iUnion fun _ ↦ hA.preimage (measurable_pi_apply (k * L + j.val))
   let E_all : Set (ℕ → E) := ⋂ j : Fin L, E_j j
   have hEall_m : MeasurableSet E_all := MeasurableSet.iInter hEj_m
   have hEall_shift : shift E ⁻¹' E_all = E_all := by
     ext ω; simp only [mem_preimage, E_all, mem_iInter, E_j, mem_ofPred_eq,
       Filter.frequently_atTop, shift_apply]
     refine ⟨fun h j m ↦ ?_, fun h j m ↦ ?_⟩
-    · by_cases hj : 0 < j.1
-      · obtain ⟨k, hk, hmem⟩ := h ⟨j.1 - 1, by omega⟩ m
-        exact ⟨k, hk, by simpa [show k * L + (j.1 - 1) + 1 = k * L + j.1 by omega] using hmem⟩
+    · by_cases hj : 0 < j.val
+      · obtain ⟨k, hk, hmem⟩ := h ⟨j.val - 1, by omega⟩ m
+        exact ⟨k, hk, by simpa [show k * L + (j.val - 1) + 1 = k * L + j.val by omega] using hmem⟩
       · obtain ⟨k, hk, hmem⟩ := h ⟨L - 1, by omega⟩ m
         exact ⟨k + 1, by omega, by
-          simpa [show k * L + (L - 1) + 1 = (k + 1) * L + j.1 by
-            have hj0 : j.1 = 0 := by omega
+          simpa [show k * L + (L - 1) + 1 = (k + 1) * L + j.val by
+            have hj0 : j.val = 0 := by omega
             rw [hj0, add_zero, Nat.add_mul, one_mul]; omega] using hmem⟩
-    · by_cases hj : j.1 + 1 < L
-      · obtain ⟨k, hk, hmem⟩ := h ⟨j.1 + 1, hj⟩ m
-        exact ⟨k, hk, by simpa [show k * L + j.1 + 1 = k * L + (j.1 + 1) by omega] using hmem⟩
+    · by_cases hj : j.val + 1 < L
+      · obtain ⟨k, hk, hmem⟩ := h ⟨j.val + 1, hj⟩ m
+        exact ⟨k, hk, by simpa [show k * L + j.val + 1 = k * L + (j.val + 1) by omega] using hmem⟩
       · obtain ⟨k, hk, hmem⟩ := h ⟨0, hL⟩ (m + 1)
         exact ⟨k - 1, by omega, by
-          simpa [show (k - 1) * L + j.1 + 1 = k * L + 0 by
-            have hjL : j.1 + 1 = L := by have := j.2; omega
-            rw [show (k - 1) * L + j.1 + 1 = (k - 1) * L + L by omega, ← add_one_mul,
+          simpa [show (k - 1) * L + j.val + 1 = k * L + 0 by
+            have hjL : j.val + 1 = L := by have := j.isLt; omega
+            rw [show (k - 1) * L + j.val + 1 = (k - 1) * L + L by omega, ← add_one_mul,
               Nat.sub_add_cancel (by omega : 1 ≤ k), add_zero]] using hmem⟩
   let subseqL : (ℕ → E) → (ℕ → E) := fun ω k ↦ ω (k * L)
   have hsub_m : Measurable subseqL := measurable_pi_iff.mpr fun k ↦ measurable_pi_apply (k * L)
@@ -1014,9 +1023,9 @@ theorem Kernel.IsHarrisRecurrent.pow_of_isIrreducible {E : Type*} [MeasurableSpa
     refine (prob_compl_eq_zero_iff hEall_m).mp ?_
     rw [show E_allᶜ = ⋃ j : Fin L, (E_j j)ᶜ by simp [E_all, compl_iInter]]
     refine measure_iUnion_null fun j ↦ (prob_compl_eq_zero_iff (hEj_m j)).mpr ?_
-    rw [show E_j j = (shift E)^[j.1] ⁻¹' E_j ⟨0, hL⟩ by ext ω; simp [E_j, shift_iterate_apply],
-      ← Measure.map_apply (measurable_shift_iterate j.1) (hEj_m ⟨0, hL⟩),
-      Measure.markovChainLaw_map_shift_iterate π κ j.1, hinv.pow_comp j.1, hPπ_0]
+    rw [show E_j j = (shift E)^[j.val] ⁻¹' E_j ⟨0, hL⟩ by ext ω; simp [E_j, shift_iterate_apply],
+      ← Measure.map_apply (measurable_shift_iterate j.val) (hEj_m ⟨0, hL⟩),
+      Measure.markovChainLaw_map_shift_iterate π κ j.val, hinv.pow_comp j.val, hPπ_0]
   have hdirac_one :=
     hharris.markovChainLaw_dirac_eq_one_of_shift_invariant hEall_m hEall_shift hPπ_all x₀
   refine le_antisymm prob_le_one (hdirac_one.symm.trans_le ?_)
@@ -1155,7 +1164,7 @@ theorem exists_fin3_zero_diag_harris_aperiodic_not_oneStep_smallSet_pos :
       (Nat.frequently_atTop_iff_infinite.mpr (hω y)).mono fun _ hn ↦ hn ▸ hy))
   have hκ_aper : κ.IsAperiodicGeneral := by
     rintro ⟨d, hd, S, hS_m, hS_ne, hdisj, hstep⟩
-    let succF (i : Fin d) : Fin d := ⟨(i.1 + 1) % d, Nat.mod_lt _ (by omega)⟩
+    let succF (i : Fin d) : Fin d := ⟨(i.val + 1) % d, Nat.mod_lt _ (by omega)⟩
     have hmem {i : Fin d} {x y : Fin 3} (hx : x ∈ S i) (hpos : 0 < κ x {y}) : y ∈ S (succF i) :=
       Classical.byContradiction fun hy ↦ hpos.ne' (measure_mono_null (singleton_subset_iff.mpr hy)
         ((prob_compl_eq_zero_iff (hS_m (succF i))).mpr (hstep i x hx)))
@@ -1177,10 +1186,10 @@ theorem exists_fin3_zero_diag_harris_aperiodic_not_oneStep_smallSet_pos :
     have heq_cyc : succF (succF (succF j)) = succF j :=
       Classical.byContradiction fun hne ↦ Set.disjoint_left.mp (hdisj hne) hj2' hj2
     have hne_succ : succF j ≠ j := fun heq ↦ by
-      have hval : (j.1 + 1) % d = j.1 := congrArg Fin.val heq
-      by_cases hlt : j.1 + 1 < d
+      have hval : (j.val + 1) % d = j.val := congrArg Fin.val heq
+      by_cases hlt : j.val + 1 < d
       · rw [Nat.mod_eq_of_lt hlt] at hval; omega
-      · rw [show j.1 + 1 = d by have := j.2; omega, Nat.mod_self] at hval; omega
+      · rw [show j.val + 1 = d by have := j.isLt; omega, Nat.mod_self] at hval; omega
     exact Set.disjoint_left.mp (hdisj (heq_cyc.symm ▸ hne_succ)) hj1' hj1
   have hκ_tv : ∀ x : Fin 3, Tendsto (fun n : ℕ ↦ tvDist ((κ ^ n) x) π) atTop (𝓝 0) :=
     fun x ↦ hκ_harris.tendsto_tvDist_pow hκ_inv hκ_aper x

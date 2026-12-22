@@ -39,6 +39,12 @@ with $\lim_{n \to \infty} p_i(n) = q_i$:
 - `Dynamics.isLinearLagSolution_oscillatingPeriodFourSeq`
 - `Dynamics.not_tendsto_abs_ratio_oscillatingPeriodFourSeq`
 - `Dynamics.limsup_abs_rpow_oscillatingPeriodFourSeq`
+
+## References
+
+* Erkan Taşdemir, Melih Göcen, Yüksel Soykan, *Global Dynamical Behaviours and Periodicity of a
+  Certain Quadratic-Rational Difference Equation with Delay*, arXiv:2112.09983 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -1,12 +1,10 @@
 module
 
 public import PaperLib.Analysis.EllipticBoundaryContinuity.WienerCriterion.Capacity
-public import PaperLib.Analysis.SobolevSymmetrization.PolyaSzego
 public import PaperLib.Geometry.Convex.InradiusPerimeter
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 
 import PaperLib.Analysis.HarmonicAnalysis.CliffordAnalysis.BallGaussGreen
-import PaperLib.Analysis.EllipticBoundaryContinuity.CapacitaryPotential
 import PaperLib.Analysis.EllipticBoundaryContinuity.WienerCriterion.CapacityScaling
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -33,6 +31,12 @@ axioms.
   `MeasureTheory.dirichletCapacity_closedBall_top`,
   `MeasureTheory.four_mul_pi_div_gamma_eq_newtonianUnitCap`: ball capacities and Gamma identity.
 * `MeasureTheory.dirichletCapacity_closedEllipsoid`: capacity of axis-aligned closed ellipsoids.
+
+## References
+
+* Michiel van den Berg, Andrea Malchiodi, *On some variational problems involving capacity,
+  torsional rigidity, perimeter and measure*, arXiv:2109.04915 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

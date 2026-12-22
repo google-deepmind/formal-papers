@@ -38,6 +38,11 @@ coordinate-projection bounds on perimeter and internal contacts.
   `Combinatorics.Grid.natCast_floor_two_mul_sub_two_mul_sqrt`,
   `Combinatorics.Grid.floor_two_mul_sub_two_mul_sqrt_add_ceil`: coordinate projections, perimeter
   lower bounds, internal-contact upper bound, and floor-ceiling duality.
+
+## References
+
+* Mike Warburton, *Ulam-Warburton Automaton - Counting Cells with Quadratics*, arXiv:1901.10565
+  (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -240,12 +245,12 @@ lemma polyominoGraph_def (P : Finset (ℤ × ℤ)) :
 /-- Two cells in `Combinatorics.Grid.polyominoGraph` $P$ are adjacent if and only if they are
 adjacent in `Combinatorics.Grid.gridGraphZ2`. -/
 @[simp, grind =] lemma polyominoGraph_adj {P : Finset (ℤ × ℤ)} {u v : P} :
-    (polyominoGraph P).Adj u v ↔ gridGraphZ2.Adj u.1 v.1 := Iff.rfl
+    (polyominoGraph P).Adj u v ↔ gridGraphZ2.Adj u.val v.val := Iff.rfl
 
 /-- Adjacency in `Combinatorics.Grid.polyominoGraph` is decidable. -/
 instance instDecidableRelPolyominoGraphAdj (P : Finset (ℤ × ℤ)) :
     DecidableRel (polyominoGraph P).Adj :=
-  fun u v ↦ inferInstanceAs (Decidable (gridGraphZ2.Adj u.1 v.1))
+  fun u v ↦ inferInstanceAs (Decidable (gridGraphZ2.Adj u.val v.val))
 
 /-- A finite set of lattice cells $P \subseteq \mathbb{Z} \times \mathbb{Z}$ is a *polyomino* if
 it is nonempty and its induced grid graph `Combinatorics.Grid.polyominoGraph` is connected. -/
@@ -337,7 +342,7 @@ lemma polyominoPerimeter_def (P : Finset (ℤ × ℤ)) :
 $\mathbb{Z} \times \mathbb{Z}$ yields the grid neighbors of $u$ lying in $P$. -/
 lemma map_subtype_neighborFinset_polyominoGraph (P : Finset (ℤ × ℤ)) (u : P) :
     ((polyominoGraph P).neighborFinset u).map (Function.Embedding.subtype (· ∈ P)) =
-      (gridNeighbors u.1).filter (· ∈ P) := by
+      (gridNeighbors u.val).filter (· ∈ P) := by
   ext w
   simp only [Finset.mem_map, SimpleGraph.mem_neighborFinset, polyominoGraph_adj,
     Function.Embedding.coe_subtype, Subtype.exists, Finset.mem_filter, mem_gridNeighbors]
@@ -350,7 +355,7 @@ lemma map_subtype_neighborFinset_polyominoGraph (P : Finset (ℤ × ℤ)) (u : P
 /-- The degree of a cell $u \in P$ in `Combinatorics.Grid.polyominoGraph` equals the number of its
 four grid neighbors lying in $P$. -/
 lemma polyominoGraph_degree (P : Finset (ℤ × ℤ)) (u : P) :
-    (polyominoGraph P).degree u = ((gridNeighbors u.1).filter (· ∈ P)).card := by
+    (polyominoGraph P).degree u = ((gridNeighbors u.val).filter (· ∈ P)).card := by
   rw [← SimpleGraph.card_neighborFinset_eq_degree,
     ← Finset.card_map (Function.Embedding.subtype (· ∈ P)),
     map_subtype_neighborFinset_polyominoGraph]
@@ -359,7 +364,7 @@ lemma polyominoGraph_degree (P : Finset (ℤ × ℤ)) (u : P) :
 lemma polyominoGraph_degree_le_four (P : Finset (ℤ × ℤ)) (u : P) :
     (polyominoGraph P).degree u ≤ 4 := by
   rw [polyominoGraph_degree]
-  exact (Finset.card_filter_le _ _).trans_eq (card_gridNeighbors u.1)
+  exact (Finset.card_filter_le _ _).trans_eq (card_gridNeighbors u.val)
 
 /-- Twice `Combinatorics.Grid.internalEdges` equals the sum over $u \in P$ of the number of grid
 neighbors of $u$ lying in $P$. -/
@@ -398,13 +403,13 @@ theorem two_mul_internalEdges_add_polyominoPerimeter (P : Finset (ℤ × ℤ)) :
 `Combinatorics.Grid.polyominoGraph` on $P$ and on $e(P)$. -/
 def polyominoGraphMapIso (e : gridGraphZ2 ≃g gridGraphZ2) (P : Finset (ℤ × ℤ)) :
     polyominoGraph P ≃g polyominoGraph (P.map e.toEquiv.toEmbedding) where
-  toFun u := ⟨e u.1, Finset.mem_map.mpr ⟨u.1, u.2, rfl⟩⟩
-  invFun v := ⟨e.symm v.1, by
-    rcases Finset.mem_map.mp v.2 with ⟨u, hu, huv⟩
-    have hu' : e u = v.1 := huv
+  toFun u := ⟨e u.val, Finset.mem_map.mpr ⟨u.val, u.property, rfl⟩⟩
+  invFun v := ⟨e.symm v.val, by
+    rcases Finset.mem_map.mp v.property with ⟨u, hu, huv⟩
+    have hu' : e u = v.val := huv
     simpa [← hu'] using hu⟩
-  left_inv u := Subtype.ext (e.symm_apply_apply u.1)
-  right_inv v := Subtype.ext (e.apply_symm_apply v.1)
+  left_inv u := Subtype.ext (e.symm_apply_apply u.val)
+  right_inv v := Subtype.ext (e.apply_symm_apply v.val)
   map_rel_iff' {u v} := by
     simp only [Equiv.coe_fn_mk, polyominoGraph_adj, e.map_rel_iff]
 
@@ -412,16 +417,16 @@ def polyominoGraphMapIso (e : gridGraphZ2 ≃g gridGraphZ2) (P : Finset (ℤ × 
 `Combinatorics.Grid.polyominoGraphMapIso`. -/
 lemma polyominoGraphMapIso_def (e : gridGraphZ2 ≃g gridGraphZ2) (P : Finset (ℤ × ℤ)) :
     (polyominoGraphMapIso e P : P → P.map e.toEquiv.toEmbedding) =
-      fun u ↦ ⟨e u.1, Finset.mem_map.mpr ⟨u.1, u.2, rfl⟩⟩ := rfl
+      fun u ↦ ⟨e u.val, Finset.mem_map.mpr ⟨u.val, u.property, rfl⟩⟩ := rfl
 
 /-- Forward action of `Combinatorics.Grid.polyominoGraphMapIso` on lattice coordinates. -/
 @[simp, grind =] lemma polyominoGraphMapIso_apply (e : gridGraphZ2 ≃g gridGraphZ2)
-    (P : Finset (ℤ × ℤ)) (u : P) : (polyominoGraphMapIso e P u).1 = e u.1 := rfl
+    (P : Finset (ℤ × ℤ)) (u : P) : (polyominoGraphMapIso e P u).val = e u.val := rfl
 
 /-- Inverse action of `Combinatorics.Grid.polyominoGraphMapIso` on lattice coordinates. -/
 @[simp, grind =] lemma polyominoGraphMapIso_symm_apply (e : gridGraphZ2 ≃g gridGraphZ2)
     (P : Finset (ℤ × ℤ)) (v : P.map e.toEquiv.toEmbedding) :
-    ((polyominoGraphMapIso e P).symm v).1 = e.symm v.1 := rfl
+    ((polyominoGraphMapIso e P).symm v).val = e.symm v.val := rfl
 
 /-- Automorphisms of `Combinatorics.Grid.gridGraphZ2` preserve `Combinatorics.Grid.IsPolyomino`. -/
 lemma isPolyomino_map_iff (e : gridGraphZ2 ≃g gridGraphZ2) (P : Finset (ℤ × ℤ)) :
@@ -509,23 +514,23 @@ lemma IsPolyomino.insert_of_adj {P : Finset (ℤ × ℤ)} (hP : IsPolyomino P) {
     (hw : w ∈ P) (hadj : gridGraphZ2.Adj v w) : IsPolyomino (insert v P) := by
   refine ⟨Finset.insert_nonempty v P, ?_⟩
   let incl : polyominoGraph P →g polyominoGraph (insert v P) :=
-    { toFun := fun u ↦ ⟨u.1, Finset.mem_insert_of_mem u.2⟩
+    { toFun := fun u ↦ ⟨u.val, Finset.mem_insert_of_mem u.property⟩
       map_rel' := fun h ↦ h }
   rw [SimpleGraph.connected_iff_exists_forall_reachable]
   refine ⟨⟨w, Finset.mem_insert_of_mem hw⟩, fun u ↦ ?_⟩
-  rcases Finset.mem_insert.mp u.2 with hu | hu
+  rcases Finset.mem_insert.mp u.property with hu | hu
   · have hadj' : (polyominoGraph (insert v P)).Adj ⟨w, Finset.mem_insert_of_mem hw⟩ u := by
       rw [polyominoGraph_adj, hu]
       exact hadj.symm
     exact hadj'.reachable
-  · exact (hP.connected ⟨w, hw⟩ ⟨u.1, hu⟩).map incl
+  · exact (hP.connected ⟨w, hw⟩ ⟨u.val, hu⟩).map incl
 
 /-- Every singleton cell $\{v\} \subseteq \mathbb{Z} \times \mathbb{Z}$ is a polyomino. -/
 lemma isPolyomino_singleton (v : ℤ × ℤ) : IsPolyomino {v} := by
   refine ⟨Finset.singleton_nonempty v, ?_⟩
   rw [SimpleGraph.connected_iff_exists_forall_reachable]
   refine ⟨⟨v, Finset.mem_singleton_self v⟩, fun u ↦ ?_⟩
-  have hu : u = ⟨v, Finset.mem_singleton_self v⟩ := Subtype.ext (Finset.mem_singleton.mp u.2)
+  have hu : u = ⟨v, Finset.mem_singleton_self v⟩ := Subtype.ext (Finset.mem_singleton.mp u.property)
   rw [hu]
 
 /-- Every singleton cell $\{v\} \subseteq \mathbb{Z} \times \mathbb{Z}$ is a $1$-omino. -/
@@ -546,12 +551,12 @@ lemma not_isPolyomino_disconnected_pair : ¬ IsPolyomino {(0, 0), (2, 0)} := by
   generalize hu : (⟨(0, 0), by simp⟩ : ({(0, 0), (2, 0)} : Finset (ℤ × ℤ))) = u at p
   cases p with
   | nil =>
-    have h02 : (0 : ℤ) = 2 := congrArg (fun z ↦ z.1.1) hu
+    have h02 : (0 : ℤ) = 2 := congrArg (fun z ↦ z.val.1) hu
     omega
   | @cons _ w _ hadj _ =>
     rw [← hu, polyominoGraph_adj, gridGraphZ2_adj] at hadj
-    have hw : w.1 = (0, 0) ∨ w.1 = (2, 0) := by
-      rcases Finset.mem_insert.mp w.2 with hw1 | hw2
+    have hw : w.val = (0, 0) ∨ w.val = (2, 0) := by
+      rcases Finset.mem_insert.mp w.property with hw1 | hw2
       · exact Or.inl hw1
       · exact Or.inr (Finset.mem_singleton.mp hw2)
     rcases hw with hw | hw <;> rw [hw] at hadj <;> simp at hadj

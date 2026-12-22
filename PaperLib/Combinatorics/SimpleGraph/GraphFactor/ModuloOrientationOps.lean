@@ -302,16 +302,16 @@ shifting `p x` by `-a v x / 2`. Handles both isolated vertices (`deg v = 0`) and
 vertices (`N(v) = {x}`). -/
 def deleteZeroSingle (I : RootInst m V) (v x : V) (hvz : v ≠ I.z) :
     RootInst m {u : V // u ≠ v} where
-  a u w := I.a u.1 w.1
-  a_symm u w := I.a_symm u.1 w.1
-  a_diag u := I.a_diag u.1
-  p u := if u.1 = x then I.p x - ((I.a v x / 2 : ℕ) : ℤ) else I.p u.1
+  a u w := I.a u.val w.val
+  a_symm u w := I.a_symm u.val w.val
+  a_diag u := I.a_diag u.val
+  p u := if u.val = x then I.p x - ((I.a v x / 2 : ℕ) : ℤ) else I.p u.val
   z := ⟨I.z, hvz.symm⟩
-  rOut u := I.rOut u.1
-  rIn u := I.rIn u.1
+  rOut u := I.rOut u.val
+  rIn u := I.rIn u.val
   rOut_z := I.rOut_z
   rIn_z := I.rIn_z
-  r_sum u := I.r_sum u.1
+  r_sum u := I.r_sum u.val
   v0 := none
   v0_spec _ h := by simp at h
 
@@ -356,19 +356,20 @@ lemma deleteZeroSingle_props (I : RootInst m V) (hm : 1 ≤ m) (hI : I.Admissibl
   have hrOut_v : I.rOut v = 0 := by have := I.r_sum v; omega
   have hrIn_v : I.rIn v = 0 := by have := I.r_sum v; omega
   let emb : {u : V // u ≠ v} ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
-  have hdegJ : ∀ u : {u : V // u ≠ v}, J.deg u = I.deg u.1 - (if u.1 = x then 2 * r else 0) := by
+  have hdegJ : ∀ u : {u : V // u ≠ v}, J.deg u = I.deg u.val - (if u.val =
+      x then 2 * r else 0) := by
     intro u
-    have hsplit : I.deg u.1 = (∑ w ∈ ({v}ᶜ : Finset V), I.a u.1 w) + I.a u.1 v := by
+    have hsplit : I.deg u.val = (∑ w ∈ ({v}ᶜ : Finset V), I.a u.val w) + I.a u.val v := by
       unfold deg
-      rw [← Finset.sum_add_sum_compl {v} (I.a u.1), Finset.sum_singleton, add_comm]
-    have hsub : J.deg u = ∑ w ∈ ({v}ᶜ : Finset V), I.a u.1 w := by
+      rw [← Finset.sum_add_sum_compl {v} (I.a u.val), Finset.sum_singleton, add_comm]
+    have hsub : J.deg u = ∑ w ∈ ({v}ᶜ : Finset V), I.a u.val w := by
       unfold deg J deleteZeroSingle
       rw [← Finset.sum_coe_sort ({v}ᶜ : Finset V)]
       exact Fintype.sum_equiv (Equiv.subtypeEquivRight fun w ↦ by simp) _ _ fun _ ↦ rfl
-    have hauv : I.a u.1 v = if u.1 = x then 2 * r else 0 := by
-      by_cases hux : u.1 = x
+    have hauv : I.a u.val v = if u.val = x then 2 * r else 0 := by
+      by_cases hux : u.val = x
       · simp only [hux, ↓reduceIte, I.a_symm, h2r]
-      · simp only [hux, ↓reduceIte, I.a_symm, honly u.1 hux]
+      · simp only [hux, ↓reduceIte, I.a_symm, honly u.val hux]
     omega
   have htotJ : J.totalEdges + 2 * r = I.totalEdges := by
     have h1 : 2 * J.totalEdges = ∑ u : {u : V // u ≠ v}, J.deg u :=
@@ -378,13 +379,13 @@ lemma deleteZeroSingle_props (I : RootInst m V) (hm : 1 ≤ m) (hI : I.Admissibl
       rw [← Finset.sum_add_sum_compl {v} I.deg, Finset.sum_singleton, add_comm]
     have hsub : (∑ u : {u : V // u ≠ v}, J.deg u) + 2 * r = ∑ u ∈ ({v}ᶜ : Finset V), I.deg u := by
       have hterm : (∑ u : {u : V // u ≠ v}, J.deg u) +
-          (∑ u : {u : V // u ≠ v}, if u.1 = x then 2 * r else 0) =
-          ∑ u : {u : V // u ≠ v}, I.deg u.1 := by
+          (∑ u : {u : V // u ≠ v}, if u.val = x then 2 * r else 0) =
+          ∑ u : {u : V // u ≠ v}, I.deg u.val := by
         rw [← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun u _ ↦ ?_
         have hdu := hdegJ u
-        have hle : (if u.1 = x then 2 * r else 0) ≤ I.deg u.1 := by
-          by_cases hux : u.1 = x
+        have hle : (if u.val = x then 2 * r else 0) ≤ I.deg u.val := by
+          by_cases hux : u.val = x
           · simp only [hux, ↓reduceIte]
             rw [h2r]
             have : I.a x v ≤ ∑ w : V, I.a x w :=
@@ -392,12 +393,12 @@ lemma deleteZeroSingle_props (I : RootInst m V) (hm : 1 ≤ m) (hI : I.Admissibl
             rw [I.a_symm] at this; exact this
           · simp [hux]
         omega
-      have hkx : ∑ u : {u : V // u ≠ v}, (if u.1 = x then 2 * r else 0) = 2 * r := by
+      have hkx : ∑ u : {u : V // u ≠ v}, (if u.val = x then 2 * r else 0) = 2 * r := by
         rw [Finset.sum_eq_single (⟨x, hxv⟩ : {u : V // u ≠ v})]
         · simp
-        · intro u _ hne; simp [show u.1 ≠ x from fun h ↦ hne (Subtype.ext h)]
+        · intro u _ hne; simp [show u.val ≠ x from fun h ↦ hne (Subtype.ext h)]
         · intro h; exact (h (Finset.mem_univ _)).elim
-      have hcoe : ∑ u : {u : V // u ≠ v}, I.deg u.1 = ∑ u ∈ ({v}ᶜ : Finset V), I.deg u := by
+      have hcoe : ∑ u : {u : V // u ≠ v}, I.deg u.val = ∑ u ∈ ({v}ᶜ : Finset V), I.deg u := by
         rw [← Finset.sum_coe_sort ({v}ᶜ : Finset V)]
         exact Fintype.sum_equiv (Equiv.subtypeEquivRight fun w ↦ by simp) _ _ fun _ ↦ rfl
       rw [hkx, hcoe] at hterm
@@ -431,7 +432,7 @@ lemma deleteZeroSingle_props (I : RootInst m V) (hm : 1 ≤ m) (hI : I.Admissibl
       · rintro ⟨w, hw, rfl⟩
         exact ⟨fun h ↦ hw (by
           rcases Finset.mem_map.mp h with ⟨w', hw', heq⟩
-          exact (Subtype.ext heq) ▸ hw'), w.2⟩
+          exact (Subtype.ext heq) ▸ hw'), w.property⟩
       · rintro ⟨huS0, huv⟩
         refine ⟨⟨u, huv⟩, ?_, rfl⟩
         intro hT
@@ -450,7 +451,7 @@ lemma deleteZeroSingle_props (I : RootInst m V) (hm : 1 ≤ m) (hI : I.Admissibl
           rw [Finset.sum_map]
           refine Finset.sum_congr rfl fun u _ ↦ ?_
           dsimp only [J, deleteZeroSingle, emb, Function.Embedding.coeFn_mk]
-          by_cases hux : u.1 = x
+          by_cases hux : u.val = x
           · simp only [hux, ↓reduceIte]; rfl
           · simp only [hux, ↓reduceIte, sub_zero]
         rw [h1, Finset.sum_sub_distrib]
@@ -472,8 +473,8 @@ lemma deleteZeroSingle_props (I : RootInst m V) (hm : 1 ≤ m) (hI : I.Admissibl
           rw [Finset.sum_map]
           refine Finset.sum_congr rfl fun u _ ↦ ?_
           have hdu := hdegJ u
-          have hle : (if u.1 = x then 2 * r else 0) ≤ I.deg u.1 := by
-            by_cases hux : u.1 = x
+          have hle : (if u.val = x then 2 * r else 0) ≤ I.deg u.val := by
+            by_cases hux : u.val = x
             · simp only [hux, ↓reduceIte]
               rw [h2r]
               have : I.a x v ≤ ∑ w : V, I.a x w :=
@@ -481,7 +482,7 @@ lemma deleteZeroSingle_props (I : RootInst m V) (hm : 1 ≤ m) (hI : I.Admissibl
               rw [I.a_symm] at this; exact this
             · simp [hux]
           have hcast : (J.deg u : ℤ) =
-              (I.deg u.1 : ℤ) - ((if u.1 = x then 2 * r else 0 : ℕ) : ℤ) := by omega
+              (I.deg u.val : ℤ) - ((if u.val = x then 2 * r else 0 : ℕ) : ℤ) := by omega
           rw [hcast]
           dsimp only [emb, Function.Embedding.coeFn_mk]
           split_ifs <;> push_cast <;> ring
@@ -537,21 +538,21 @@ lemma deleteZeroSingle_props (I : RootInst m V) (hm : 1 ≤ m) (hI : I.Admissibl
     refine ⟨?_, ?_, ?_, ?_⟩
     · have hsum_p : ∑ u : {u : V // u ≠ v}, J.p u = (∑ u : V, I.p u) - I.p v - (r : ℤ) := by
         have h1 : ∑ u : {u : V // u ≠ v}, J.p u =
-            (∑ u : {u : V // u ≠ v}, I.p u.1) - (r : ℤ) := by
+            (∑ u : {u : V // u ≠ v}, I.p u.val) - (r : ℤ) := by
           have h2 : ∑ u : {u : V // u ≠ v}, J.p u =
-              ∑ u : {u : V // u ≠ v}, (I.p u.1 - if u.1 = x then (r : ℤ) else 0) := by
+              ∑ u : {u : V // u ≠ v}, (I.p u.val - if u.val = x then (r : ℤ) else 0) := by
             refine Finset.sum_congr rfl fun u _ ↦ ?_
             dsimp only [J, deleteZeroSingle]
-            by_cases hux : u.1 = x
+            by_cases hux : u.val = x
             · simp only [hux, ↓reduceIte]; rfl
             · simp only [hux, ↓reduceIte, sub_zero]
           rw [h2, Finset.sum_sub_distrib]
           congr 1
           rw [Finset.sum_eq_single (⟨x, hxv⟩ : {u : V // u ≠ v})]
           · simp
-          · intro u _ hne; simp [show u.1 ≠ x from fun h ↦ hne (Subtype.ext h)]
+          · intro u _ hne; simp [show u.val ≠ x from fun h ↦ hne (Subtype.ext h)]
           · intro h; exact (h (Finset.mem_univ _)).elim
-        have hcoe : ∑ u : {u : V // u ≠ v}, I.p u.1 = ∑ u ∈ ({v}ᶜ : Finset V), I.p u := by
+        have hcoe : ∑ u : {u : V // u ≠ v}, I.p u.val = ∑ u ∈ ({v}ᶜ : Finset V), I.p u := by
           rw [← Finset.sum_coe_sort ({v}ᶜ : Finset V)]
           exact Fintype.sum_equiv (Equiv.subtypeEquivRight fun w ↦ by simp) _ _ fun _ ↦ rfl
         have hsplit : (∑ u ∈ ({v}ᶜ : Finset V), I.p u) + I.p v = ∑ u : V, I.p u := by
@@ -565,7 +566,7 @@ lemma deleteZeroSingle_props (I : RootInst m V) (hm : 1 ≤ m) (hI : I.Admissibl
         ring
       rwa [hr] at h1
     · have hsum_r : ∑ u : {u : V // u ≠ v}, (J.rOut u : ℤ) = ∑ u : V, (I.rOut u : ℤ) := by
-        have hcoe : ∑ u : {u : V // u ≠ v}, (I.rOut u.1 : ℤ) =
+        have hcoe : ∑ u : {u : V // u ≠ v}, (I.rOut u.val : ℤ) =
             ∑ u ∈ ({v}ᶜ : Finset V), (I.rOut u : ℤ) := by
           rw [← Finset.sum_coe_sort ({v}ᶜ : Finset V)]
           exact Fintype.sum_equiv (Equiv.subtypeEquivRight fun w ↦ by simp) _ _ fun _ ↦ rfl
@@ -573,7 +574,7 @@ lemma deleteZeroSingle_props (I : RootInst m V) (hm : 1 ≤ m) (hI : I.Admissibl
             ∑ u : V, (I.rOut u : ℤ) := by
           rw [← Finset.sum_add_sum_compl {v} (fun u ↦ (I.rOut u : ℤ)), Finset.sum_singleton,
             add_comm]
-        change ∑ u : {u : V // u ≠ v}, (I.rOut u.1 : ℤ) = _
+        change ∑ u : {u : V // u ≠ v}, (I.rOut u.val : ℤ) = _
         rw [hcoe]
         rw [hrOut_v] at hsplit
         simpa using hsplit
@@ -599,10 +600,10 @@ lemma deleteZeroSingle_props (I : RootInst m V) (hm : 1 ≤ m) (hI : I.Admissibl
       rw [hcb.1, show J.q T = I.q S from defect_congr hcb.2]
       have hSne : S.Nonempty := by
         rcases hTne with ⟨u, hu⟩
-        have huS0 : u.1 ∈ S0 := Finset.mem_map.mpr ⟨u, hu, rfl⟩
+        have huS0 : u.val ∈ S0 := Finset.mem_map.mpr ⟨u, hu, rfl⟩
         by_cases hxS0 : x ∈ S0
-        · exact ⟨u.1, by simp [S, hxS0, huS0]⟩
-        · exact ⟨u.1, by simp [S, hxS0, huS0]⟩
+        · exact ⟨u.val, by simp [S, hxS0, huS0]⟩
+        · exact ⟨u.val, by simp [S, hxS0, huS0]⟩
       have hzS : I.z ∉ S := by
         have hzS0 : I.z ∉ S0 := by
           intro h
@@ -618,23 +619,23 @@ lemma deleteZeroSingle_props (I : RootInst m V) (hm : 1 ≤ m) (hI : I.Admissibl
         · intro huT huz
           exact hzT (huz ▸ huT)
         · intro hne
-          have hu1z : u.1 ≠ I.z := fun h ↦ hne (Subtype.ext h)
-          have huS : u.1 ∈ S := heq.symm ▸ Finset.mem_compl.mpr (by simp [hu1z])
-          have huS0 : u.1 ∈ S0 := by
+          have hu1z : u.val ≠ I.z := fun h ↦ hne (Subtype.ext h)
+          have huS : u.val ∈ S := heq.symm ▸ Finset.mem_compl.mpr (by simp [hu1z])
+          have huS0 : u.val ∈ S0 := by
             by_cases hxS0 : x ∈ S0
             · simp only [S, hxS0, ↓reduceIte, Finset.mem_insert] at huS
-              exact huS.resolve_left u.2
+              exact huS.resolve_left u.property
             · simpa [S, hxS0] using huS
           rcases Finset.mem_map.mp huS0 with ⟨w, hwT, heqw⟩
           exact (Subtype.ext heqw) ▸ hwT
       refine hI.cut_bound S hSne hzS hScompl fun w hw heqS ↦ ?_
       have hwv : w = v := hv0_ok w hw
       rcases hTne with ⟨u, huT⟩
-      have huS0 : u.1 ∈ S0 := Finset.mem_map.mpr ⟨u, huT, rfl⟩
-      have huS : u.1 ∈ S := by
+      have huS0 : u.val ∈ S0 := Finset.mem_map.mpr ⟨u, huT, rfl⟩
+      have huS : u.val ∈ S := by
         by_cases hxS0 : x ∈ S0 <;> simp [S, hxS0, huS0]
       rw [heqS, hwv, Finset.mem_singleton] at huS
-      exact u.2 huS
+      exact u.property huS
   refine ⟨hmeas, hAdm, fun hExt ↦ ?_⟩
   rcases hExt with ⟨d', hd'_diag, hd'_sum, hd'_rOut, hd'_rIn, hd'_mod⟩
   let d : V → V → ℕ := fun u w ↦
@@ -687,7 +688,7 @@ lemma deleteZeroSingle_props (I : RootInst m V) (hm : 1 ≤ m) (hI : I.Admissibl
         congr 1
         · rw [← Finset.sum_coe_sort ({v}ᶜ : Finset V)]
           refine Fintype.sum_equiv (Equiv.subtypeEquivRight fun w ↦ by simp) _ _ fun w ↦ ?_
-          have hw : w.1 ≠ v := Finset.notMem_singleton.mp (Finset.mem_compl.mp w.2)
+          have hw : w.val ≠ v := Finset.notMem_singleton.mp (Finset.mem_compl.mp w.property)
           simp only [d, hu, hw, ↓reduceDIte]
           rfl
         · simp [d, hu]

@@ -6,7 +6,9 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 
 /-!
 # Hermitian Real-Coordinate Calculus, Independence, and Gaussian Integration by Parts
@@ -393,7 +395,7 @@ theorem prodImStieltjes_eq_resolventTransform [NeZero N] {A : Matrix (Fin N) (Fi
   rw [prodImStieltjes_def]
   refine Finset.prod_congr rfl fun r _ ↦ ?_
   rw [Matrix.resolventTransform_spectralMeasure A hA (hA.notMem_spectrum_of_im_ne_zero (hz r)),
-    Fintype.card_fin]
+    Matrix.normalizedResolventTrace_def, Fintype.card_fin]
 
 /-- Along a 1D perturbation `s ↦ A + s • B`, `prodImStieltjes` matches `perturbedResolventTrace`.
 -/
@@ -402,36 +404,6 @@ theorem prodImStieltjes_add_smul (A B : Matrix (Fin N) (Fin N) ℂ) (z : Fin k �
       ∏ r : Fin k, (Matrix.perturbedResolventTrace A B (z r) s).im := by
   simp only [prodImStieltjes_def, Matrix.perturbedResolventTrace_def, Matrix.perturbedResolvent_def,
     Fintype.card_fin]
-
-/-- Helper: `iteratedDeriv m` commutes with left translation `t ↦ g (b + t)`. -/
-theorem iteratedDeriv_comp_add_left (g : ℝ → ℝ) (b : ℝ) :
-    ∀ m : ℕ, ∀ t : ℝ, iteratedDeriv m (fun s ↦ g (b + s)) t = iteratedDeriv m g (b + t) := by
-  intro m
-  induction m with
-  | zero => intro t; simp
-  | succ m ih =>
-    intro t
-    rw [iteratedDeriv_succ, iteratedDeriv_succ]
-    have hfun : iteratedDeriv m (fun s ↦ g (b + s)) = fun s ↦ iteratedDeriv m g (b + s) :=
-      funext ih
-    rw [hfun, deriv_comp_const_add]
-
-/-- Continuity of `x ↦ (f x - z • 1)⁻¹` for any continuous Hermitian-valued map `f`. -/
-theorem continuous_inv_sub_smul_one_of_isHermitian {α : Type*} [TopologicalSpace α]
-    {f : α → Matrix (Fin N) (Fin N) ℂ} (hf_cont : Continuous f) (hf_herm : ∀ x, (f x).IsHermitian)
-    {z : ℂ} (hz : z.im ≠ 0) :
-    Continuous (fun x : α ↦ (f x - z • 1)⁻¹) := by
-  have hsub : Continuous (fun x : α ↦ f x - z • (1 : Matrix (Fin N) (Fin N) ℂ)) :=
-    hf_cont.sub continuous_const
-  have hdet_ne : ∀ x : α, (f x - z • (1 : Matrix (Fin N) (Fin N) ℂ)).det ≠ 0 := fun x ↦
-    isUnit_iff_ne_zero.mp ((Matrix.isUnit_iff_isUnit_det _).mp
-      ((hf_herm x).isUnit_sub_smul_one_of_im_ne_zero hz))
-  have hinv_eq : (fun x : α ↦ (f x - z • (1 : Matrix (Fin N) (Fin N) ℂ))⁻¹) =
-      fun x ↦ ((f x - z • 1).det)⁻¹ • (f x - z • 1).adjugate := by
-    ext x a b
-    simp [Matrix.inv_def, Ring.inverse_eq_inv']
-  rw [hinv_eq]
-  exact (hsub.matrix_det.inv₀ hdet_ne).smul hsub.matrix_adjugate
 
 /-- Continuity in `(c, t)` of `iteratedDeriv m (fun s ↦ prodImStieltjes z (hermMat c + s • B)) t`
 for every `m : ℕ` and Hermitian `B`. -/
@@ -443,7 +415,7 @@ theorem continuous_iteratedDeriv_prodImStieltjes {B : Matrix (Fin N) (Fin N) ℂ
     (continuous_hermMat.comp continuous_fst).add (continuous_snd.smul continuous_const)
   have hcont_res : ∀ r : Fin k,
       Continuous (fun p : (Fin N × Fin N → ℝ) × ℝ ↦ (hermMat p.1 + p.2 • B - z r • 1)⁻¹) :=
-    fun r ↦ continuous_inv_sub_smul_one_of_isHermitian hcont_mat
+    fun r ↦ hcont_mat.matrix_inv_sub_smul_one
       (fun p ↦ (isHermitian_hermMat p.1).add (hB.smul (by simp [IsSelfAdjoint]))) (hz r)
   have hcont_single : ∀ (r : Fin k) (j : ℕ),
       Continuous (fun p : (Fin N × Fin N → ℝ) × ℝ ↦
@@ -958,35 +930,36 @@ theorem indepFun_hermCoord_rest {H : Ω → Matrix (Fin N) (Fin N) ℂ}
     (hW : IsAsymptoticWignerMatrix H P c₁ c₂ c₃) (hC : IsComplexHermitianEnsemble H P)
     (p : Fin N × Fin N) :
     IndepFun (fun ω ↦ hermCoord (H ω) p)
-      (fun ω (q : {q : Fin N × Fin N // q ≠ p}) ↦ hermCoord (H ω) q.1) P := by
+      (fun ω (q : {q : Fin N × Fin N // q ≠ p}) ↦ hermCoord (H ω) q.val) P := by
   obtain ⟨_, _, _, _, hmeas, hind, _, _, _, _, _⟩ :=
     (isAsymptoticWignerMatrix_def H P c₁ c₂ c₃).mp hW
   let toUpper : Fin N × Fin N → {ij : Fin N × Fin N // ij.1 ≤ ij.2} := fun q ↦
     if h : q.1 ≤ q.2 then ⟨q, h⟩ else ⟨(q.2, q.1), (not_le.mp h).le⟩
   have hmeas_upper : ∀ u : {ij : Fin N × Fin N // ij.1 ≤ ij.2},
-      Measurable (fun ω ↦ H ω u.1.1 u.1.2) := fun u ↦ hmeas u.1.1 u.1.2
+      Measurable (fun ω ↦ H ω u.val.1 u.val.2) := fun u ↦ hmeas u.val.1 u.val.2
   have hcoord_of_upper : ∀ q : Fin N × Fin N, ∀ ω,
       hermCoord (H ω) q =
-        if q.1 ≤ q.2 then (H ω (toUpper q).1.1 (toUpper q).1.2).re
-        else (H ω (toUpper q).1.1 (toUpper q).1.2).im := fun q ω ↦ by
+        if q.1 ≤ q.2 then (H ω (toUpper q).val.1 (toUpper q).val.2).re
+        else (H ω (toUpper q).val.1 (toUpper q).val.2).im := fun q ω ↦ by
     rw [hermCoord_def]
     by_cases h : q.1 ≤ q.2
     · simp [toUpper, h]
     · simp [toUpper, h]
   let u₀ : {ij : Fin N × Fin N // ij.1 ≤ ij.2} := toUpper p
-  have hind_u₀ : IndepFun (fun ω ↦ H ω u₀.1.1 u₀.1.2)
-      (fun ω (u : {u : {ij : Fin N × Fin N // ij.1 ≤ ij.2} // u ≠ u₀}) ↦ H ω u.1.1.1 u.1.1.2)
+  have hind_u₀ : IndepFun (fun ω ↦ H ω u₀.val.1 u₀.val.2)
+      (fun ω (u : {u : {ij : Fin N × Fin N // ij.1 ≤
+          ij.2} // u ≠ u₀}) ↦ H ω u.val.val.1 u.val.val.2)
       P := by
     have hdisj : Disjoint ({u₀} : Finset {ij : Fin N × Fin N // ij.1 ≤ ij.2})
         (Finset.univ.erase u₀) := Finset.disjoint_singleton_left.mpr (Finset.notMem_erase u₀ _)
     have h1 := hind.indepFun_finset ({u₀}) (Finset.univ.erase u₀) hdisj hmeas_upper
-    have h1' : IndepFun (fun ω ↦ H ω u₀.1.1 u₀.1.2)
-        (fun ω (u : Finset.univ.erase u₀) ↦ H ω u.1.1.1 u.1.1.2) P := by
+    have h1' : IndepFun (fun ω ↦ H ω u₀.val.1 u₀.val.2)
+        (fun ω (u : Finset.univ.erase u₀) ↦ H ω u.val.val.1 u.val.val.2) P := by
       have hc := h1.comp (measurable_pi_apply ⟨u₀, Finset.mem_singleton_self u₀⟩) measurable_id
       simpa [Function.comp_def] using hc
     let φ : ((Finset.univ.erase u₀) → ℂ) →
         ({u : {ij : Fin N × Fin N // ij.1 ≤ ij.2} // u ≠ u₀} → ℂ) :=
-      fun x u ↦ x ⟨u.1, Finset.mem_erase.mpr ⟨u.2, Finset.mem_univ _⟩⟩
+      fun x u ↦ x ⟨u.val, Finset.mem_erase.mpr ⟨u.property, Finset.mem_univ _⟩⟩
     have hφ : Measurable φ := measurable_pi_iff.mpr fun u ↦ measurable_pi_apply _
     simpa [Function.comp_def, φ] using h1'.comp measurable_id hφ
   rcases lt_trichotomy p.1 p.2 with hlt | heq | hgt
@@ -994,7 +967,8 @@ theorem indepFun_hermCoord_rest {H : Ω → Matrix (Fin N) (Fin N) ℂ}
     have hre_im : IndepFun (fun ω ↦ (H ω p.1 p.2).re) (fun ω ↦ (H ω p.1 p.2).im) P :=
       ((isComplexHermitianEnsemble_def H P).mp hC p.1 p.2 hlt).1
     have hpair_Z : IndepFun (fun ω ↦ ((H ω p.1 p.2).re, (H ω p.1 p.2).im))
-        (fun ω (u : {u : {ij : Fin N × Fin N // ij.1 ≤ ij.2} // u ≠ u₀}) ↦ H ω u.1.1.1 u.1.1.2)
+        (fun ω (u : {u : {ij : Fin N × Fin N // ij.1 ≤
+            ij.2} // u ≠ u₀}) ↦ H ω u.val.val.1 u.val.val.2)
         P := by
       have hψ : Measurable (fun z : ℂ ↦ (z.re, z.im)) :=
         Complex.measurable_re.prodMk Complex.measurable_im
@@ -1002,11 +976,11 @@ theorem indepFun_hermCoord_rest {H : Ω → Matrix (Fin N) (Fin N) ℂ}
     have hre_rest := IndepFun.indepFun_prod_right hpair_Z hre_im
       (Complex.measurable_re.comp (hmeas p.1 p.2))
       (Complex.measurable_im.comp (hmeas p.1 p.2))
-      (measurable_pi_iff.mpr fun u ↦ hmeas u.1.1.1 u.1.1.2)
+      (measurable_pi_iff.mpr fun u ↦ hmeas u.val.val.1 u.val.val.2)
     let ψ : ℝ × ({u : {ij : Fin N × Fin N // ij.1 ≤ ij.2} // u ≠ u₀} → ℂ) →
         ({q : Fin N × Fin N // q ≠ p} → ℝ) := fun x q ↦
-      if h : toUpper q.1 = u₀ then x.1
-      else if q.1.1 ≤ q.1.2 then (x.2 ⟨toUpper q.1, h⟩).re else (x.2 ⟨toUpper q.1, h⟩).im
+      if h : toUpper q.val = u₀ then x.1
+      else if q.val.1 ≤ q.val.2 then (x.2 ⟨toUpper q.val, h⟩).re else (x.2 ⟨toUpper q.val, h⟩).im
     have hψ : Measurable ψ := by
       rw [measurable_pi_iff]
       intro q
@@ -1037,8 +1011,8 @@ theorem indepFun_hermCoord_rest {H : Ω → Matrix (Fin N) (Fin N) ℂ}
   · have hu₀_eq : u₀ = ⟨p, heq.le⟩ := by simp [u₀, toUpper, heq.le]
     let ψ : ({u : {ij : Fin N × Fin N // ij.1 ≤ ij.2} // u ≠ u₀} → ℂ) →
         ({q : Fin N × Fin N // q ≠ p} → ℝ) := fun x q ↦
-      if h : toUpper q.1 = u₀ then 0
-      else if q.1.1 ≤ q.1.2 then (x ⟨toUpper q.1, h⟩).re else (x ⟨toUpper q.1, h⟩).im
+      if h : toUpper q.val = u₀ then 0
+      else if q.val.1 ≤ q.val.2 then (x ⟨toUpper q.val, h⟩).re else (x ⟨toUpper q.val, h⟩).im
     have hψ : Measurable ψ := by
       rw [measurable_pi_iff]
       intro q
@@ -1067,7 +1041,8 @@ theorem indepFun_hermCoord_rest {H : Ω → Matrix (Fin N) (Fin N) ℂ}
     have him_re : IndepFun (fun ω ↦ (H ω p.2 p.1).im) (fun ω ↦ (H ω p.2 p.1).re) P :=
       ((isComplexHermitianEnsemble_def H P).mp hC p.2 p.1 hgt).1.symm
     have hpair_Z : IndepFun (fun ω ↦ ((H ω p.2 p.1).im, (H ω p.2 p.1).re))
-        (fun ω (u : {u : {ij : Fin N × Fin N // ij.1 ≤ ij.2} // u ≠ u₀}) ↦ H ω u.1.1.1 u.1.1.2)
+        (fun ω (u : {u : {ij : Fin N × Fin N // ij.1 ≤
+            ij.2} // u ≠ u₀}) ↦ H ω u.val.val.1 u.val.val.2)
         P := by
       have hψ : Measurable (fun z : ℂ ↦ (z.im, z.re)) :=
         Complex.measurable_im.prodMk Complex.measurable_re
@@ -1075,11 +1050,11 @@ theorem indepFun_hermCoord_rest {H : Ω → Matrix (Fin N) (Fin N) ℂ}
     have him_rest := IndepFun.indepFun_prod_right hpair_Z him_re
       (Complex.measurable_im.comp (hmeas p.2 p.1))
       (Complex.measurable_re.comp (hmeas p.2 p.1))
-      (measurable_pi_iff.mpr fun u ↦ hmeas u.1.1.1 u.1.1.2)
+      (measurable_pi_iff.mpr fun u ↦ hmeas u.val.val.1 u.val.val.2)
     let ψ : ℝ × ({u : {ij : Fin N × Fin N // ij.1 ≤ ij.2} // u ≠ u₀} → ℂ) →
         ({q : Fin N × Fin N // q ≠ p} → ℝ) := fun x q ↦
-      if h : toUpper q.1 = u₀ then x.1
-      else if q.1.1 ≤ q.1.2 then (x.2 ⟨toUpper q.1, h⟩).re else (x.2 ⟨toUpper q.1, h⟩).im
+      if h : toUpper q.val = u₀ then x.1
+      else if q.val.1 ≤ q.val.2 then (x.2 ⟨toUpper q.val, h⟩).re else (x.2 ⟨toUpper q.val, h⟩).im
     have hψ : Measurable ψ := by
       rw [measurable_pi_iff]
       intro q
@@ -1120,15 +1095,15 @@ theorem indepFun_coord_fst_rest_snd {H : Ω → Matrix (Fin N) (Fin N) ℂ}
   have hindH := indepFun_hermCoord_rest hW hC p
   have hpair : IndepFun (fun ωg : Ω × (Fin N × Fin N → ℝ) ↦ hermCoord (H ωg.1) p)
       (fun ωg : Ω × (Fin N × Fin N → ℝ) ↦
-        ((fun q : {q : Fin N × Fin N // q ≠ p} ↦ hermCoord (H ωg.1) q.1), ωg.2))
+        ((fun q : {q : Fin N × Fin N // q ≠ p} ↦ hermCoord (H ωg.1) q.val), ωg.2))
       (P.prod (gaussianMatrixMeasure N)) := by
     have hX_meas : Measurable (fun ω ↦ hermCoord (H ω) p) := measurable_hermCoord hmeas p
-    have hR_meas : Measurable (fun ω (q : {q : Fin N × Fin N // q ≠ p}) ↦ hermCoord (H ω) q.1) :=
-      measurable_pi_iff.mpr fun q ↦ measurable_hermCoord hmeas q.1
+    have hR_meas : Measurable (fun ω (q : {q : Fin N × Fin N // q ≠ p}) ↦ hermCoord (H ω) q.val) :=
+      measurable_pi_iff.mpr fun q ↦ measurable_hermCoord hmeas q.val
     have hX_fst : Measurable (fun ωg : Ω × (Fin N × Fin N → ℝ) ↦ hermCoord (H ωg.1) p) :=
       hX_meas.comp measurable_fst
     have hR_snd : Measurable (fun ωg : Ω × (Fin N × Fin N → ℝ) ↦
-        ((fun q : {q : Fin N × Fin N // q ≠ p} ↦ hermCoord (H ωg.1) q.1), ωg.2)) :=
+        ((fun q : {q : Fin N × Fin N // q ≠ p} ↦ hermCoord (H ωg.1) q.val), ωg.2)) :=
       (hR_meas.comp measurable_fst).prodMk measurable_snd
     rw [indepFun_iff_map_prod_eq_prod_map_map hX_fst.aemeasurable hR_snd.aemeasurable]
     have hmap1 : (P.prod (gaussianMatrixMeasure N)).map
@@ -1140,8 +1115,8 @@ theorem indepFun_coord_fst_rest_snd {H : Ω → Matrix (Fin N) (Fin N) ℂ}
       simp
     have hmap2 : (P.prod (gaussianMatrixMeasure N)).map
         (fun ωg : Ω × (Fin N × Fin N → ℝ) ↦
-          ((fun q : {q : Fin N × Fin N // q ≠ p} ↦ hermCoord (H ωg.1) q.1), ωg.2)) =
-        (P.map (fun ω (q : {q : Fin N × Fin N // q ≠ p}) ↦ hermCoord (H ω) q.1)).prod
+          ((fun q : {q : Fin N × Fin N // q ≠ p} ↦ hermCoord (H ωg.1) q.val), ωg.2)) =
+        (P.map (fun ω (q : {q : Fin N × Fin N // q ≠ p}) ↦ hermCoord (H ω) q.val)).prod
           (gaussianMatrixMeasure N) := by
       have h1 := (Measure.map_prod_map P (gaussianMatrixMeasure N) hR_meas measurable_id).symm
       rw [Measure.map_id] at h1
@@ -1149,9 +1124,9 @@ theorem indepFun_coord_fst_rest_snd {H : Ω → Matrix (Fin N) (Fin N) ℂ}
     have hmap3 : (P.prod (gaussianMatrixMeasure N)).map
         (fun ωg : Ω × (Fin N × Fin N → ℝ) ↦
           (hermCoord (H ωg.1) p,
-            ((fun q : {q : Fin N × Fin N // q ≠ p} ↦ hermCoord (H ωg.1) q.1), ωg.2))) =
+            ((fun q : {q : Fin N × Fin N // q ≠ p} ↦ hermCoord (H ωg.1) q.val), ωg.2))) =
         ((P.map (fun ω ↦ (hermCoord (H ω) p,
-          fun q : {q : Fin N × Fin N // q ≠ p} ↦ hermCoord (H ω) q.1))).prod
+          fun q : {q : Fin N × Fin N // q ≠ p} ↦ hermCoord (H ω) q.val))).prod
             (gaussianMatrixMeasure N)).map MeasurableEquiv.prodAssoc := by
       have hprod := Measure.map_prod_map P (gaussianMatrixMeasure N)
         (hX_meas.prodMk hR_meas) measurable_id
@@ -1189,33 +1164,33 @@ theorem indepFun_gauss_snd_rest_fst {H : Ω → Matrix (Fin N) (Fin N) ℂ}
   obtain ⟨_, _, _, _, hmeas, _, _, _, _, _, _⟩ :=
     (isAsymptoticWignerMatrix_def H P c₁ c₂ c₃).mp hW
   have hindG : IndepFun (fun g : Fin N × Fin N → ℝ ↦ g p)
-      (fun g (q : {q : Fin N × Fin N // q ≠ p}) ↦ g q.1) (gaussianMatrixMeasure N) := by
+      (fun g (q : {q : Fin N × Fin N // q ≠ p}) ↦ g q.val) (gaussianMatrixMeasure N) := by
     have hdisj : Disjoint ({p} : Finset (Fin N × Fin N)) (Finset.univ.erase p) :=
       Finset.disjoint_singleton_left.mpr (Finset.notMem_erase p _)
     have h1 := (iIndepFun_eval_gaussianMatrixMeasure N).indepFun_finset ({p})
       (Finset.univ.erase p) hdisj (fun q ↦ measurable_pi_apply q)
     have h1' : IndepFun (fun g : Fin N × Fin N → ℝ ↦ g p)
-        (fun g (q : Finset.univ.erase p) ↦ g q.1) (gaussianMatrixMeasure N) := by
+        (fun g (q : Finset.univ.erase p) ↦ g q.val) (gaussianMatrixMeasure N) := by
       have hc := h1.comp (measurable_pi_apply ⟨p, Finset.mem_singleton_self p⟩) measurable_id
       simpa [Function.comp_def] using hc
     let φ : ((Finset.univ.erase p) → ℝ) → ({q : Fin N × Fin N // q ≠ p} → ℝ) :=
-      fun x q ↦ x ⟨q.1, Finset.mem_erase.mpr ⟨q.2, Finset.mem_univ _⟩⟩
+      fun x q ↦ x ⟨q.val, Finset.mem_erase.mpr ⟨q.property, Finset.mem_univ _⟩⟩
     have hφ : Measurable φ := measurable_pi_iff.mpr fun q ↦ measurable_pi_apply _
     simpa [Function.comp_def, φ] using h1'.comp measurable_id hφ
   have hgp_meas : Measurable (fun g : Fin N × Fin N → ℝ ↦ g p) := measurable_pi_apply p
   have hgR_meas : Measurable (fun g : Fin N × Fin N → ℝ ↦
-      fun q : {q : Fin N × Fin N // q ≠ p} ↦ g q.1) :=
-    measurable_pi_iff.mpr fun q ↦ measurable_pi_apply q.1
+      fun q : {q : Fin N × Fin N // q ≠ p} ↦ g q.val) :=
+    measurable_pi_iff.mpr fun q ↦ measurable_pi_apply q.val
   have hH_meas : Measurable (fun ω ↦ hermCoord (H ω)) :=
     measurable_pi_iff.mpr fun q ↦ measurable_hermCoord hmeas q
   have hpair : IndepFun (fun ωg : Ω × (Fin N × Fin N → ℝ) ↦ ωg.2 p)
       (fun ωg : Ω × (Fin N × Fin N → ℝ) ↦
-        (hermCoord (H ωg.1), fun q : {q : Fin N × Fin N // q ≠ p} ↦ ωg.2 q.1))
+        (hermCoord (H ωg.1), fun q : {q : Fin N × Fin N // q ≠ p} ↦ ωg.2 q.val))
       (P.prod (gaussianMatrixMeasure N)) := by
     have hgp_snd : Measurable (fun ωg : Ω × (Fin N × Fin N → ℝ) ↦ ωg.2 p) :=
       hgp_meas.comp measurable_snd
     have hHR_meas : Measurable (fun ωg : Ω × (Fin N × Fin N → ℝ) ↦
-        (hermCoord (H ωg.1), fun q : {q : Fin N × Fin N // q ≠ p} ↦ ωg.2 q.1)) :=
+        (hermCoord (H ωg.1), fun q : {q : Fin N × Fin N // q ≠ p} ↦ ωg.2 q.val)) :=
       (hH_meas.comp measurable_fst).prodMk (hgR_meas.comp measurable_snd)
     rw [indepFun_iff_map_prod_eq_prod_map_map hgp_snd.aemeasurable hHR_meas.aemeasurable]
     have hmap1 : (P.prod (gaussianMatrixMeasure N)).map
@@ -1227,9 +1202,9 @@ theorem indepFun_gauss_snd_rest_fst {H : Ω → Matrix (Fin N) (Fin N) ℂ}
       simp
     have hmap2 : (P.prod (gaussianMatrixMeasure N)).map
         (fun ωg : Ω × (Fin N × Fin N → ℝ) ↦
-          (hermCoord (H ωg.1), fun q : {q : Fin N × Fin N // q ≠ p} ↦ ωg.2 q.1)) =
+          (hermCoord (H ωg.1), fun q : {q : Fin N × Fin N // q ≠ p} ↦ ωg.2 q.val)) =
         (P.map (fun ω ↦ hermCoord (H ω))).prod
-          ((gaussianMatrixMeasure N).map (fun g (q : {q : Fin N × Fin N // q ≠ p}) ↦ g q.1)) := by
+          ((gaussianMatrixMeasure N).map (fun g (q : {q : Fin N × Fin N // q ≠ p}) ↦ g q.val)) := by
       exact (Measure.map_prod_map P (gaussianMatrixMeasure N) hH_meas hgR_meas).symm
     let e : (Fin N × Fin N → ℝ) × (ℝ × ({q : Fin N × Fin N // q ≠ p} → ℝ)) ≃ᵐ
         ℝ × ((Fin N × Fin N → ℝ) × ({q : Fin N × Fin N // q ≠ p} → ℝ)) :=
@@ -1238,10 +1213,10 @@ theorem indepFun_gauss_snd_rest_fst {H : Ω → Matrix (Fin N) (Fin N) ℂ}
         MeasurableEquiv.prodAssoc
     have hmap3 : (P.prod (gaussianMatrixMeasure N)).map
         (fun ωg : Ω × (Fin N × Fin N → ℝ) ↦
-          (ωg.2 p, (hermCoord (H ωg.1), fun q : {q : Fin N × Fin N // q ≠ p} ↦ ωg.2 q.1))) =
+          (ωg.2 p, (hermCoord (H ωg.1), fun q : {q : Fin N × Fin N // q ≠ p} ↦ ωg.2 q.val))) =
         ((P.map (fun ω ↦ hermCoord (H ω))).prod
           ((gaussianMatrixMeasure N).map
-            (fun g ↦ (g p, fun q : {q : Fin N × Fin N // q ≠ p} ↦ g q.1)))).map e := by
+            (fun g ↦ (g p, fun q : {q : Fin N × Fin N // q ≠ p} ↦ g q.val)))).map e := by
       have hprod := Measure.map_prod_map P (gaussianMatrixMeasure N) hH_meas
         (hgp_meas.prodMk hgR_meas)
       rw [hprod, Measure.map_map e.measurable (hH_meas.prodMap (hgp_meas.prodMk hgR_meas))]
@@ -1250,7 +1225,7 @@ theorem indepFun_gauss_snd_rest_fst {H : Ω → Matrix (Fin N) (Fin N) ℂ}
       hindG.map_prod_eq_prod_map_map hgp_meas.aemeasurable hgR_meas.aemeasurable]
     set μ₁ := P.map (fun ω ↦ hermCoord (H ω))
     set μ₂ := (gaussianMatrixMeasure N).map (fun g : Fin N × Fin N → ℝ ↦ g p)
-    set μ₃ := (gaussianMatrixMeasure N).map (fun g (q : {q : Fin N × Fin N // q ≠ p}) ↦ g q.1)
+    set μ₃ := (gaussianMatrixMeasure N).map (fun g (q : {q : Fin N × Fin N // q ≠ p}) ↦ g q.val)
     have hμ₁ : IsProbabilityMeasure μ₁ :=
       (Measure.isProbabilityMeasure_map_iff hH_meas.aemeasurable).mpr inferInstance
     have hμ₂ : IsProbabilityMeasure μ₂ :=

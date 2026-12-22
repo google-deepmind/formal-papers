@@ -49,6 +49,11 @@ between sub-$\sigma$-algebras and along $\mathbb{Z}$-indexed discrete-time stoch
 - `ProbabilityTheory.rhoMixing_top_bool`,
   `ProbabilityTheory.exists_nontrivial_processRhoMixing_witness`: nontrivial sharpness and
   process-level witnesses.
+
+## References
+
+* Muneya Matsui, *Can we further improve the central limit theorem for stationary $ρ$-mixing
+  sequences $?$*, arXiv:2609.04638 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

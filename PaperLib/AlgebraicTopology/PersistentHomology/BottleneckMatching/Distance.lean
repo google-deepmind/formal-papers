@@ -25,6 +25,12 @@ diagonal-padded partial bottleneck matching predicates (`IsBijectionMatched`, `I
   `AlgebraicTopology.IsDiagBottleneckMatched.trans`,
   `AlgebraicTopology.IsBijectionMatched.lifespanMatched_two_mul`: equivalence, transitivity, and
   lifespan-matching transfer theorems.
+
+## References
+
+* Ryan A. Robinett, Lorenzo Orecchia, Samantha J. Riesenfeld, *Manifold learning and
+  optimization using tangent space proxies*, arXiv:2501.12678 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

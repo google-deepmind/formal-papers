@@ -52,6 +52,8 @@ nonempty hyperedges, for every vertex weight function `f : V → ℝ`, the minim
   299--306, Main Bottleneck Theorem, doi:10.1016/s0021-9800(70)80083-7.
 * A. Bretto, *Hypergraph Theory: An Introduction* (2013), Mathematical Engineering, Ch. 2,
   doi:10.1007/978-3-319-00080-0, ISBN 978-3-319-00079-4.
+* Hyun-Young Park, Si-Hyeon Lee, *Optimal Regret Exponents for Bayesian Statistical Decision
+  Problems*, arXiv:2606.08895 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -336,11 +338,11 @@ theorem edgeMaxMin_starHypergraphFinThree :
   have hf1 : f 1 = 2 := by norm_num [f]
   have hf2 : f 2 = 3 := by simp [f]; norm_num
   have h1 : sSup (f '' ({0, 1} : Set (Fin 3))) = 2 := by
-    rw [Set.image_pair, hf0, hf1, csSup_pair, max_eq_right (by norm_num)]
+    rw [Set.image_pair, hf0, hf1, sSup_pair, max_eq_right (by norm_num)]
   have h2 : sSup (f '' ({0, 2} : Set (Fin 3))) = 3 := by
-    rw [Set.image_pair, hf0, hf2, csSup_pair, max_eq_right (by norm_num)]
+    rw [Set.image_pair, hf0, hf2, sSup_pair, max_eq_right (by norm_num)]
   have hedge : starHypergraphFinThree.edgeMaxMin f = 2 := by
-    rw [edgeMaxMin_def, starHypergraphFinThree_edgeSet, Set.image_pair, h1, h2, csInf_pair,
+    rw [edgeMaxMin_def, starHypergraphFinThree_edgeSet, Set.image_pair, h1, h2, sInf_pair,
       min_eq_left (by norm_num)]
   refine ⟨hedge, ?_⟩
   rw [← edgeMaxMin_eq_transversalMinMax (Set.toFinite _) hne hE f, hedge]

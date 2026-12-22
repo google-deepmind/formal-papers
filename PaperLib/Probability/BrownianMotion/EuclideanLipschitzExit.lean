@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Probability.BrownianMotion.EuclideanHarmonicExit
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
+public import TauCeti.Probability.BrownianMotion.Vector.Basic
 
 import PaperLib.Probability.BrownianMotion.EuclideanStayBall
 import Mathlib.Analysis.Normed.Lp.ProdLp
@@ -42,7 +43,7 @@ exit estimates and Kakutani's harmonic representation on bounded Lipschitz domai
    before travelling distance `ε` from `x` with probability at least `1 - ε`.
 4. **Kakutani harmonic representation on bounded Lipschitz domains**:
    combining interior exhaustion, harmonic optional stopping
-   (`IsIndepBrownian.integral_stopped_eq_of_harmonicOnNhd_closure`), strong Markov restarting, and
+   (`IsBrownianVector.integral_stopped_eq_of_harmonicOnNhd_closure`), strong Markov restarting, and
    the uniform near-boundary exit bound yields
    `∫ ω, h (euclideanDisplacedProcess z W ((firstExitTime ... U ω).untopD 0) ω) ∂P = h z` for every
    `h` continuous on `closure U` and harmonic on `U`.
@@ -56,15 +57,20 @@ exit estimates and Kakutani's harmonic representation on bounded Lipschitz domai
 
 * `ProbabilityTheory.exists_uniform_exterior_ball_of_isLipschitzDomain`:
   uniform exterior closed ball inside `Metric.ball b r \ U` for bounded Lipschitz domains.
-* `ProbabilityTheory.IsIndepBrownian.exists_one_scale_exit_probReal_ge`:
+* `TauCeti.Probability.IsBrownianVector.exists_one_scale_exit_probReal_ge`:
   scale-invariant single-scale Brownian exit probability lower bound.
-* `ProbabilityTheory.IsIndepBrownian.exists_infDist_frontier_probReal_exit_dist_ge_le`:
+* `TauCeti.Probability.IsBrownianVector.exists_infDist_frontier_probReal_exit_dist_ge_le`:
   uniform near-boundary exit bound (Mörters–Peres Lemma 3.11) for bounded Lipschitz domains.
-* `ProbabilityTheory.IsIndepBrownian.integral_stopped_firstExitTime_of_harmonicOnNhd_isLipschitz`:
-  Kakutani harmonic expectation identity on bounded Lipschitz domains.
+* `TauCeti.Probability.IsBrownianVector.integral_stopped_firstExitTime_of_harmonicOnNhd_isLipschitz`
+  — Kakutani harmonic expectation identity on bounded Lipschitz domains.
 * `ProbabilityTheory.exists_nontrivial_euclideanExit_witness`,
   `ProbabilityTheory.firstExitTime_univ_piGluedWienerProcess`:
   `[Nontrivial]` planar glued Wiener witnesses.
+
+## References
+
+* Ahmed Bou-Rabee, Ewain Gwynne, *Random walk on sphere packings and Delaunay triangulations in
+  arbitrary dimension*, arXiv:2405.11673 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -168,6 +174,10 @@ theorem exists_uniform_exterior_ball_of_isLipschitzDomain {d : ℕ}
       linarith
     exact not_lt.mpr hstrict.le
 
+end ProbabilityTheory
+
+namespace TauCeti.Probability
+
 /-! ### 2. Scale-Invariant Single-Scale Exit Probability Lower Bound -/
 
 private lemma gaussianReal_Icc_ge_density_mul_width (μ : ℝ) {a b : ℝ} (hab : a ≤ b)
@@ -203,14 +213,14 @@ private lemma gaussianReal_Icc_ge_density_mul_width (μ : ℝ) {a b : ℝ} (hab 
 
 /-- **Scale-invariant single-scale exit probability lower bound**: for `d ≥ 1` (`[NeZero d]`) and
 `θ ∈ (0, 1)`, there exist universal constants `R > 1` and `p₀ ∈ (0, 1)` (independent of the domain,
-center, scale, and probability space) such that whenever `IsIndepBrownian W P`, `r > 0`,
+center, scale, and probability space) such that whenever `IsBrownianVector W P`, `r > 0`,
 `x ∈ Metric.ball b r`, and `Metric.closedBall y (θ * r) ⊆ Metric.ball b r \ U`, the Brownian motion
 started at `x` exits `U` before exiting `Metric.ball b (R * r)` with probability at least `p₀`. -/
-theorem IsIndepBrownian.exists_one_scale_exit_probReal_ge (d : ℕ) [NeZero d]
+theorem IsBrownianVector.exists_one_scale_exit_probReal_ge (d : ℕ) [NeZero d]
     {θ : ℝ} (hθ : θ ∈ Set.Ioo (0 : ℝ) 1) :
     ∃ R > (1 : ℝ), ∃ p₀ ∈ Set.Ioo (0 : ℝ) 1,
       ∀ {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-        {W : Fin d → ℝ≥0 → Ω → ℝ}, IsIndepBrownian W P →
+        {W : Fin d → ℝ≥0 → Ω → ℝ}, IsBrownianVector W P →
         ∀ {U : Set (EuclideanSpace ℝ (Fin d))} {b x y : EuclideanSpace ℝ (Fin d)} {r : ℝ},
           0 < r → x ∈ Metric.ball b r →
           Metric.closedBall y (θ * r) ⊆ Metric.ball b r \ U →
@@ -252,9 +262,18 @@ theorem IsIndepBrownian.exists_one_scale_exit_probReal_ge (d : ℕ) [NeZero d]
     exact ⟨M, h2, h1⟩
   refine ⟨M + 1, by linarith, c₀ / 2, ⟨half_pos hc₀_pos, by linarith⟩, ?_⟩
   intro Ω _ P W hW U b x y r hr_pos hx hy_sub
-  have := hW.toIsIndepPreBrownian.isProbabilityMeasure
+  have := hW.toIsPreBrownianVector.isProbabilityMeasure
   let W_sc : Fin d → ℝ≥0 → Ω → ℝ := fun i t ω ↦ r⁻¹ * W i (⟨r ^ 2, sq_nonneg r⟩ * t) ω
-  have hW_sc : IsIndepBrownian W_sc P := hW.scale hr_pos
+  have hW_sc : IsBrownianVector W_sc P := by
+    let c : ℝ≥0 := ⟨r ^ 2, sq_nonneg r⟩
+    have hc : c ≠ 0 := by
+      intro h
+      have h' : r ^ 2 = 0 := congrArg NNReal.toReal h
+      nlinarith
+    have hsqrt : √(c : ℝ) = r := Real.sqrt_sq hr_pos.le
+    have hsc := hW.smul hc
+    rw [hsqrt] at hsc
+    exact hsc
   have hxy_dist : ‖y - x‖ < 2 * r := by
     have hy_in : y ∈ Metric.ball b r :=
       (hy_sub (mem_closedBall_self (mul_nonneg hθ.1.le hr_pos.le))).1
@@ -268,7 +287,7 @@ theorem IsIndepBrownian.exists_one_scale_exit_probReal_ge (d : ℕ) [NeZero d]
   let E₂ : Set Ω := {ω | ∃ s : ℝ≥0, s ≤ 1 ∧ (M - 1) < ‖euclideanDisplacedProcess 0 W_sc s ω‖}
   have hE₁_ge : c₀ ≤ P.real E₁ := by
     have hind : iIndepFun (fun i ω ↦ W_sc i 1 ω) P :=
-      hW_sc.toIsIndepPreBrownian.iIndepFun.comp (fun _ f ↦ f 1) fun _ ↦ measurable_pi_apply 1
+      hW_sc.toIsPreBrownianVector.iIndepFun.comp (fun _ f ↦ f 1) fun _ ↦ measurable_pi_apply 1
     have hprod := hind.measure_inter_preimage_eq_mul Finset.univ
       (sets := target) (fun i _ ↦ measurableSet_Icc)
     have hE₁_eq :
@@ -280,7 +299,7 @@ theorem IsIndepBrownian.exists_one_scale_exit_probReal_ge (d : ℕ) [NeZero d]
           (P ((fun ω ↦ W_sc i 1 ω) ⁻¹' target i)).toReal := by
       intro i
       have hlaw : HasLaw (W_sc i 1) (gaussianReal 0 1) P :=
-        (hW_sc.toIsIndepPreBrownian.coord i).hasLaw_eval 1
+        (hW_sc.toIsPreBrownianVector.isPreBrownianReal i).hasLaw_eval 1
       have hmeas_eq : (P ((fun ω ↦ W_sc i 1 ω) ⁻¹' target i)).toReal =
           (gaussianReal 0 1).real (target i) := by
         change P.real {ω | W_sc i 1 ω ∈ target i} = (gaussianReal 0 1).real (target i)
@@ -431,7 +450,7 @@ private lemma measurable_pairExitTime {d : ℕ}
         pairExitTime V p ≤ (t : WithTop ℝ≥0)} =
         Prod.snd '' ({q : Set.Icc (0 : ℝ≥0) t ×
           (EuclideanSpace ℝ (Fin d) × C(ℝ≥0, EuclideanSpace ℝ (Fin d))) |
-          q.2.1 + q.2.2 q.1.1 ∉ V}) := by
+          q.2.1 + q.2.2 q.1.val ∉ V}) := by
       ext p
       simp only [mem_ofPred_eq, mem_image, Prod.exists, Subtype.exists, mem_Icc, zero_le, true_and]
       have hcont_p : Continuous (fun s : ℝ≥0 ↦ p.1 + p.2 s) := continuous_const.add p.2.continuous
@@ -446,13 +465,13 @@ private lemma measurable_pairExitTime {d : ℕ}
         {p | pairExitTime V p ≤ (t : WithTop ℝ≥0)} from rfl, hset]
     have : CompactSpace (Set.Icc (0 : ℝ≥0) t) := isCompact_iff_compactSpace.mp isCompact_Icc
     have hcont_eval : Continuous (fun q : Set.Icc (0 : ℝ≥0) t ×
-        (EuclideanSpace ℝ (Fin d) × C(ℝ≥0, EuclideanSpace ℝ (Fin d))) ↦ q.2.1 + q.2.2 q.1.1) := by
+        (EuclideanSpace ℝ (Fin d) × C(ℝ≥0, EuclideanSpace ℝ (Fin d))) ↦ q.2.1 + q.2.2 q.1.val) := by
       refine (continuous_fst.comp continuous_snd).add ?_
       exact continuous_eval.comp ((continuous_snd.comp continuous_snd).prodMk
-        (continuous_subtype_val.comp continuous_fst))
+        (continuous_subtypeVal.comp continuous_fst))
     have hclosed : IsClosed ({q : Set.Icc (0 : ℝ≥0) t ×
         (EuclideanSpace ℝ (Fin d) × C(ℝ≥0, EuclideanSpace ℝ (Fin d))) |
-        q.2.1 + q.2.2 q.1.1 ∉ V}) := hV.isClosed_compl.preimage hcont_eval
+        q.2.1 + q.2.2 q.1.val ∉ V}) := hV.isClosed_compl.preimage hcont_eval
     exact (isClosedMap_snd_of_compactSpace _ hclosed).measurableSet
 
 /-- Path-space exit-time shift identity: if a path `X` stays in `U` strictly before `t₀`, then
@@ -660,22 +679,22 @@ private lemma indepFun_stopped_pathContinuousMap {d : ℕ} {Ω α : Type*} {mΩ 
 /-- **Uniform near-boundary exit bound for bounded Lipschitz domains (Mörters–Peres Lemma 3.11)**:
 if `U ⊆ EuclideanSpace ℝ (Fin d)` (`[NeZero d]`) is a bounded Lipschitz domain modelled on `E` and
 `ε > 0`, then there exists `δ > 0` (depending only on `U` and `ε`) such that for every standard
-`d`-dimensional Brownian motion `IsIndepBrownian W P` and every `x ∈ U` with
+`d`-dimensional Brownian motion `IsBrownianVector W P` and every `x ∈ U` with
 `Metric.infDist x (frontier U) < δ`,
 `P.real {ω | ∃ t : ℝ≥0, (t : WithTop ℝ≥0) ≤ firstExitTime (euclideanDisplacedProcess x W) U ω ∧
   ε ≤ dist (euclideanDisplacedProcess x W t ω) x} ≤ ε`. -/
-theorem IsIndepBrownian.exists_infDist_frontier_probReal_exit_dist_ge_le {d : ℕ} [NeZero d]
+theorem IsBrownianVector.exists_infDist_frontier_probReal_exit_dist_ge_le {d : ℕ} [NeZero d]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {U : Set (EuclideanSpace ℝ (Fin d))}
     (hU : U.IsLipschitzDomain E) (hUb : IsBounded U) {ε : ℝ} (hε : 0 < ε) :
     ∃ δ > (0 : ℝ), ∀ {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-      {W : Fin d → ℝ≥0 → Ω → ℝ}, IsIndepBrownian W P →
+      {W : Fin d → ℝ≥0 → Ω → ℝ}, IsBrownianVector W P →
       ∀ x ∈ U, Metric.infDist x (frontier U) < δ →
         P.real {ω | ∃ t : ℝ≥0,
           (t : WithTop ℝ≥0) ≤ firstExitTime (euclideanDisplacedProcess x W) U ω ∧
             ε ≤ dist (euclideanDisplacedProcess x W t ω) x} ≤ ε := by
   obtain ⟨r₀, hr₀_pos, θ, hθ, hext⟩ := exists_uniform_exterior_ball_of_isLipschitzDomain hU hUb
-  obtain ⟨R, hR_gt, p₀, hp₀, hone_scale⟩ := IsIndepBrownian.exists_one_scale_exit_probReal_ge d hθ
+  obtain ⟨R, hR_gt, p₀, hp₀, hone_scale⟩ := IsBrownianVector.exists_one_scale_exit_probReal_ge d hθ
   have h1mp_nonneg : 0 ≤ 1 - p₀ := by linarith [hp₀.2]
   have h1mp_lt_one : 1 - p₀ < 1 := by linarith [hp₀.1]
   have htend_pow : Tendsto (fun n : ℕ ↦ (1 - p₀) ^ n) atTop (𝓝 0) :=
@@ -692,7 +711,7 @@ theorem IsIndepBrownian.exists_infDist_frontier_probReal_exit_dist_ge_le {d : �
     lt_min (div_pos hr₀_pos (mul_pos two_pos hR₁N_pos)) (div_pos hε (mul_pos two_pos hR₁N_pos))
   refine ⟨δ, hδ_pos, ?_⟩
   intro Ω _ P W hW x hx hinf
-  have := hW.toIsIndepPreBrownian.isProbabilityMeasure
+  have := hW.toIsPreBrownianVector.isProbabilityMeasure
   obtain ⟨W', ℱ, hW'_bm, hW'_filt, hW'_cont, hW'_zero, hW'_meas, hWW'⟩ :=
     hW.exists_clean_filtered_version
   let X : ℝ≥0 → Ω → EuclideanSpace ℝ (Fin d) := euclideanDisplacedProcess x W'
@@ -733,8 +752,8 @@ theorem IsIndepBrownian.exists_infDist_frontier_probReal_exit_dist_ge_le {d : �
           _ = r₀ := mul_div_cancel₀ r₀ (by positivity)
       obtain ⟨y_k, hy_k⟩ := hext b hb_fr (2 * (R₁ ^ k * δ)) h2rk_pos h2rk_le_r₀
       let W_sh : Fin d → ℝ≥0 → Ω → ℝ := fun i ↦ shiftedBrownian (W' i) (σ k)
-      have hW_sh_bm : IsIndepBrownian W_sh P :=
-        hW'_filt.isIndepBrownian_shiftedBrownian (fun i ↦ Eventually.of_forall (hW'_cont i))
+      have hW_sh_bm : IsBrownianVector W_sh P :=
+        hW'_filt.isBrownianVector_shiftedBrownian (fun i ↦ Eventually.of_forall (hW'_cont i))
           (hσ_st k) (hσ_fin k)
       have hW_sh_cont : ∀ i ω, Continuous (W_sh i · ω) := fun i ω ↦ by
         dsimp only [W_sh]; simp_rw [shiftedBrownian_apply]
@@ -995,13 +1014,13 @@ end MultiScaleExit
 section KakutaniLipschitz
 
 /-- **Kakutani harmonic representation on bounded Lipschitz domains**: for `d ≥ 1` (`[NeZero d]`),
-a bounded Lipschitz domain `U ⊆ EuclideanSpace ℝ (Fin d)` modelled on `E`, `IsIndepBrownian W P`,
+a bounded Lipschitz domain `U ⊆ EuclideanSpace ℝ (Fin d)` modelled on `E`, `IsBrownianVector W P`,
 `z ∈ U`, and a function `h` continuous on `closure U` and harmonic on `U`,
 `∫ ω, h (euclideanDisplacedProcess z W ((firstExitTime ... U ω).untopD 0) ω) ∂P = h z`. -/
-theorem IsIndepBrownian.integral_stopped_firstExitTime_of_harmonicOnNhd_isLipschitz
+theorem IsBrownianVector.integral_stopped_firstExitTime_of_harmonicOnNhd_isLipschitz
     {d : ℕ} [NeZero d] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-    {W : Fin d → ℝ≥0 → Ω → ℝ} (hW : IsIndepBrownian W P)
+    {W : Fin d → ℝ≥0 → Ω → ℝ} (hW : IsBrownianVector W P)
     {U : Set (EuclideanSpace ℝ (Fin d))}
     (hU : U.IsLipschitzDomain E) (hUb : IsBounded U)
     {z : EuclideanSpace ℝ (Fin d)} (hz : z ∈ U)
@@ -1009,7 +1028,7 @@ theorem IsIndepBrownian.integral_stopped_firstExitTime_of_harmonicOnNhd_isLipsch
     (hc : ContinuousOn h (closure U)) (hh : HarmonicOnNhd h U) :
     ∫ ω, h (euclideanDisplacedProcess z W
       ((firstExitTime (euclideanDisplacedProcess z W) U ω).untopD 0) ω) ∂P = h z := by
-  have := hW.toIsIndepPreBrownian.isProbabilityMeasure
+  have := hW.toIsPreBrownianVector.isProbabilityMeasure
   obtain ⟨W', ℱ, hW'_bm, hW'_filt, hW'_cont, hW'_zero, hW'_meas, hWW'⟩ :=
     hW.exists_clean_filtered_version
   let X : ℝ≥0 → Ω → EuclideanSpace ℝ (Fin d) := euclideanDisplacedProcess z W'
@@ -1055,7 +1074,7 @@ theorem IsIndepBrownian.integral_stopped_firstExitTime_of_harmonicOnNhd_isLipsch
   set ε₁ : ℝ := min η (ε / (2 * (2 * M_h + 1)))
   have hε₁_pos : 0 < ε₁ := lt_min hη_pos (div_pos hε (by positivity))
   obtain ⟨δ₀, hδ₀_pos, hMP⟩ :=
-    IsIndepBrownian.exists_infDist_frontier_probReal_exit_dist_ge_le hU hUb hε₁_pos
+    IsBrownianVector.exists_infDist_frontier_probReal_exit_dist_ge_le hU hUb hε₁_pos
   have hz_inf_pos : 0 < Metric.infDist z (frontier U) :=
     (isClosed_frontier.notMem_iff_infDist_pos hfr_ne).mp fun hfr ↦
       (hU.isOpen.frontier_eq ▸ hfr).2 hz
@@ -1108,8 +1127,8 @@ theorem IsIndepBrownian.integral_stopped_firstExitTime_of_harmonicOnNhd_isLipsch
   let W_sh : Fin d → ℝ≥0 → Ω → ℝ := fun i ↦ shiftedBrownian (W' i) τV
   have hτV_ne_top : ∀ᵐ ω ∂P, τV ω ≠ ⊤ := by
     filter_upwards [hτV_fin] with ω h; exact h.ne
-  have hW_sh_bm : IsIndepBrownian W_sh P :=
-    hW'_filt.isIndepBrownian_shiftedBrownian (fun i ↦ Eventually.of_forall (hW'_cont i))
+  have hW_sh_bm : IsBrownianVector W_sh P :=
+    hW'_filt.isBrownianVector_shiftedBrownian (fun i ↦ Eventually.of_forall (hW'_cont i))
       hτV_st hτV_ne_top
   have hW_sh_cont : ∀ i ω, Continuous (W_sh i · ω) := fun i ω ↦ by
     dsimp only [W_sh]; simp_rw [shiftedBrownian_apply]
@@ -1349,6 +1368,10 @@ theorem IsIndepBrownian.integral_stopped_firstExitTime_of_harmonicOnNhd_isLipsch
 
 end KakutaniLipschitz
 
+end TauCeti.Probability
+
+namespace ProbabilityTheory
+
 /-! ### 5. Domain-Authentic `[Nontrivial]` Witnesses -/
 
 /-- Coordinate-splitting linear isometry `EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] WithLp 2 (ℝ × ℝ)`. -/
@@ -1395,7 +1418,7 @@ theorem exists_nontrivial_euclideanExit_witness :
     let W₀ : Fin 2 → ℝ≥0 → Ω₀ → ℝ := piGluedWienerProcess (Fin 2)
     let U₀ : Set (EuclideanSpace ℝ (Fin 2)) := Metric.ball 0 1
     Nontrivial Ω₀ ∧
-      IsIndepBrownian W₀ P₀ ∧
+      IsBrownianVector W₀ P₀ ∧
       (∀ᵐ ω ∂P₀, firstExitTime (euclideanDisplacedProcess 0 W₀) U₀ ω < ⊤) ∧
       P₀.real {ω | levelPassageTime (W₀ 0) 1 ω <
         levelPassageTime (fun t ω ↦ -W₀ 0 t ω) 1 ω} = 1 / 2 ∧
@@ -1414,10 +1437,10 @@ theorem exists_nontrivial_euclideanExit_witness :
     intro h
     have h0 := congrArg (fun f : Ω₀ ↦ f 0 0 0) h
     norm_num at h0
-  have hW₀ : IsIndepBrownian W₀ P₀ := isIndepBrownian_piGluedWienerProcess (Fin 2)
+  have hW₀ : IsBrownianVector W₀ P₀ := isBrownianVector_piGluedWienerProcess (Fin 2)
   have hU₀ : U₀.IsLipschitzDomain ℝ := isLipschitzDomain_unitDisk_fin2
   obtain ⟨δ, hδ_pos, hMP⟩ :=
-    IsIndepBrownian.exists_infDist_frontier_probReal_exit_dist_ge_le hU₀ isBounded_ball
+    IsBrownianVector.exists_infDist_frontier_probReal_exit_dist_ge_le hU₀ isBounded_ball
       (show (0 : ℝ) < 1 / 2 by norm_num)
   exact ⟨hnt, hW₀,
     hW₀.ae_firstExitTime_lt_top_of_isBounded 0 isBounded_ball,
@@ -1429,7 +1452,7 @@ theorem exists_nontrivial_euclideanExit_witness :
 
 /-- **Boundary/sharpness witness**: the first exit time of planar glued Brownian motion from the
 unbounded full space `Set.univ` is identically `⊤`, showing that boundedness of the domain is
-essential for `IsIndepBrownian.ae_firstExitTime_lt_top_of_isBounded`. -/
+essential for `IsBrownianVector.ae_firstExitTime_lt_top_of_isBounded`. -/
 theorem firstExitTime_univ_piGluedWienerProcess (ω : Fin 2 → ℕ → C(unitInterval, ℝ)) :
     firstExitTime (euclideanDisplacedProcess 0 (piGluedWienerProcess (Fin 2)))
       (Set.univ : Set (EuclideanSpace ℝ (Fin 2))) ω = ⊤ :=

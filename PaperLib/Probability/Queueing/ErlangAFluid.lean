@@ -15,8 +15,8 @@ import TauCeti.Analysis.ODE.ScalarLinear
 Closed-form solutions, uniqueness via `TauCeti.eq_exp_integral_smul_of_hasDerivWithinAt_smul`,
 hitting times, amplitude/derivative bounds, continuity across regime boundaries and resonance, and
 peak analysis for scalar linear ODEs in queueing: (1) $x' = -\mu x$, (2) $x' = a - b x$,
-(3) $m' + \mu m = a + b \sin(\omega t)$, (4) single-pool Erlang-A fluid models (including
-discontinuity of the unshifted busy formula), and (5) $q' = c z_0 e^{-\mu(t-t_0)} - \theta q$.
+(3) $m' + \mu m = a + b \sin(\omega t)$, (4) single-pool Erlang-A fluid models, and
+(5) $q' = c z_0 e^{-\mu(t-t_0)} - \theta q$.
 
 ## Main declarations
 - `ProbabilityTheory.expDecayFrom`, `ProbabilityTheory.expDecayHittingTime`,
@@ -34,18 +34,29 @@ discontinuity of the unshifted busy formula), and (5) $q' = c z_0 e^{-\mu(t-t_0)
   `ProbabilityTheory.abs_deriv_sinusoidalStaffing_le`,
   `ProbabilityTheory.abs_deriv_sinusoidalStaffing_lt_mul`.
 - `ProbabilityTheory.erlangAQueueEmptyingTime`, `ProbabilityTheory.erlangAQueue`,
-  `ProbabilityTheory.erlangABusyShifted`, `ProbabilityTheory.erlangABusyLiteral`,
+  `ProbabilityTheory.erlangABusyShifted`,
   `ProbabilityTheory.eq_erlangAQueue_of_hasDerivWithinAt`,
-  `ProbabilityTheory.eq_erlangABusyShifted_of_hasDerivWithinAt`,
-  `ProbabilityTheory.erlangABusyLiteral_not_continuousAt`.
+  `ProbabilityTheory.eq_erlangABusyShifted_of_hasDerivWithinAt`.
 - `ProbabilityTheory.cascadedExpNonRes`, `ProbabilityTheory.cascadedExpRes`,
   `ProbabilityTheory.cascadedExpSol`, `ProbabilityTheory.eq_cascadedExpSol_of_hasDerivWithinAt`,
   `ProbabilityTheory.tendsto_cascadedExpSol_resonance`,
   `ProbabilityTheory.sSup_cascadedExpRes_Ici_of_lt`,
   `ProbabilityTheory.sSup_cascadedExpNonRes_zero_Ici`.
+
+## References
+- H. Chen and D. D. Yao (2001), *Fundamentals of Queueing Networks*, Springer.
+  DOI: 10.1007/978-1-4757-5301-1.
+- Y. Liu and W. Whitt (2011), "Large-time asymptotics for the $G_t/M_t/s_t+GI_t$ many-server
+  fluid queue with abandonment", *Queueing Systems* 67(2), 145–182.
+  DOI: 10.1007/s11134-010-9208-8.
+- A. Mandelbaum, W. A. Massey, and M. I. Reiman (1998), "Strong approximations for Markovian
+  service networks", *Queueing Systems* 30(1–2), 149–201. DOI: 10.1023/a:1019112920622.
+- W. Whitt (2002), *Stochastic-Process Limits*, Springer. DOI: 10.1007/b97479.
+- J. Zhang (2013), "Fluid models of many-server queues with abandonment", *Queueing Systems*
+  73(2), 147–193. DOI: 10.1007/s11134-012-9307-9.
 -/
 
-@[expose] public section
+public section
 
 open Filter Real Set
 open scoped Topology
@@ -61,7 +72,7 @@ private lemma hasDerivAt_exp_neg_mul (r t₀ t : ℝ) :
 
 section ExpDecay
 /-- Solution $x_0 e^{-\mu(t - t_0)}$ of $x'(t) = -\mu x(t)$ with $x(t_0) = x_0$. -/
-noncomputable def expDecayFrom (x₀ μ t₀ t : ℝ) : ℝ := x₀ * exp (-μ * (t - t₀))
+@[expose] noncomputable def expDecayFrom (x₀ μ t₀ t : ℝ) : ℝ := x₀ * exp (-μ * (t - t₀))
 
 @[simp, grind =] lemma expDecayFrom_apply (x₀ μ t₀ t : ℝ) :
     expDecayFrom x₀ μ t₀ t = x₀ * exp (-μ * (t - t₀)) := rfl
@@ -87,7 +98,7 @@ lemma expDecayFrom_semigroup (x₀ μ t₀ s t : ℝ) :
   simp only [expDecayFrom_apply, mul_assoc, ← exp_add]; congr 2; ring
 
 /-- Elapsed time $\log(x_0 / \tau) / \mu$ for `expDecayFrom x₀ μ t₀` to hit `τ`. -/
-noncomputable def expDecayHittingTime (x₀ τ μ : ℝ) : ℝ := log (x₀ / τ) / μ
+@[expose] noncomputable def expDecayHittingTime (x₀ τ μ : ℝ) : ℝ := log (x₀ / τ) / μ
 
 @[simp, grind =] lemma expDecayHittingTime_apply (x₀ τ μ : ℝ) :
     expDecayHittingTime x₀ τ μ = log (x₀ / τ) / μ := rfl
@@ -199,7 +210,7 @@ end ExpDecay
 
 section AffineRelaxation
 /-- Solution $a/b + (x_0 - a/b) e^{-b(t - t_0)}$ of $x'(t) = a - b x(t)$, $x(t_0) = x_0$. -/
-noncomputable def affineRelaxationFrom (x₀ a b t₀ t : ℝ) : ℝ :=
+@[expose] noncomputable def affineRelaxationFrom (x₀ a b t₀ t : ℝ) : ℝ :=
   a / b + (x₀ - a / b) * exp (-b * (t - t₀))
 
 @[simp, grind =] lemma affineRelaxationFrom_apply (x₀ a b t₀ t : ℝ) :
@@ -350,7 +361,7 @@ theorem exists_mul_sin_sub_mul_cos_eq_sqrt (c₁ c₂ : ℝ) :
   exact ⟨x, by simpa [sub_eq_add_neg, neg_sq] using hx⟩
 
 /-- Periodic steady-state solution of $m'(t) + \mu m(t) = a + b \sin(\omega t)$. -/
-noncomputable def sinusoidalStaffing (a b μ ω t : ℝ) : ℝ :=
+@[expose] noncomputable def sinusoidalStaffing (a b μ ω t : ℝ) : ℝ :=
   a / μ + (b / (μ ^ 2 + ω ^ 2)) * (μ * sin (ω * t) - ω * cos (ω * t))
 
 @[simp, grind =] lemma sinusoidalStaffing_apply (a b μ ω t : ℝ) :
@@ -481,7 +492,7 @@ end SinusoidalStaffing
 
 section ErlangAFluid
 /-- Underloaded Erlang-A emptying time $\log(1 + \theta q_0 / (\mu m - \lambda)) / \theta$. -/
-noncomputable def erlangAQueueEmptyingTime (q₀ lam μ θ m : ℝ) : ℝ :=
+@[expose] noncomputable def erlangAQueueEmptyingTime (q₀ lam μ θ m : ℝ) : ℝ :=
   log (1 + θ * q₀ / (μ * m - lam)) / θ
 
 @[simp, grind =] lemma erlangAQueueEmptyingTime_apply (q₀ lam μ θ m : ℝ) :
@@ -491,7 +502,7 @@ lemma erlangAQueueEmptyingTime_zero (lam μ θ m : ℝ) :
     erlangAQueueEmptyingTime 0 lam μ θ m = 0 := by simp
 
 /-- Single-pool Erlang-A fluid queue trajectory. -/
-noncomputable def erlangAQueue (q₀ lam μ θ m t₀ t : ℝ) : ℝ :=
+@[expose] noncomputable def erlangAQueue (q₀ lam μ θ m t₀ t : ℝ) : ℝ :=
   if t ≤ t₀ + erlangAQueueEmptyingTime q₀ lam μ θ m then
     affineRelaxationFrom q₀ (lam - μ * m) θ t₀ t else 0
 
@@ -500,22 +511,13 @@ noncomputable def erlangAQueue (q₀ lam μ θ m t₀ t : ℝ) : ℝ :=
       affineRelaxationFrom q₀ (lam - μ * m) θ t₀ t else 0 := rfl
 
 /-- Correctly time-shifted Erlang-A busy-server trajectory. -/
-noncomputable def erlangABusyShifted (q₀ lam μ θ m t₀ t : ℝ) : ℝ :=
+@[expose] noncomputable def erlangABusyShifted (q₀ lam μ θ m t₀ t : ℝ) : ℝ :=
   if t ≤ t₀ + erlangAQueueEmptyingTime q₀ lam μ θ m then m
   else affineRelaxationFrom m lam μ (t₀ + erlangAQueueEmptyingTime q₀ lam μ θ m) t
 
 @[simp, grind =] lemma erlangABusyShifted_apply (q₀ lam μ θ m t₀ t : ℝ) :
     erlangABusyShifted q₀ lam μ θ m t₀ t = if t ≤ t₀ + erlangAQueueEmptyingTime q₀ lam μ θ m then m
       else affineRelaxationFrom m lam μ (t₀ + erlangAQueueEmptyingTime q₀ lam μ θ m) t := rfl
-
-/-- Unshifted literal busy-server formula using `exp (-μ * (t - t₀))`; discontinuous at `t*`. -/
-noncomputable def erlangABusyLiteral (q₀ lam μ θ m t₀ t : ℝ) : ℝ :=
-  if t ≤ t₀ + erlangAQueueEmptyingTime q₀ lam μ θ m then m
-  else lam / μ + (m - lam / μ) * exp (-μ * (t - t₀))
-
-@[simp, grind =] lemma erlangABusyLiteral_apply (q₀ lam μ θ m t₀ t : ℝ) :
-    erlangABusyLiteral q₀ lam μ θ m t₀ t = if t ≤ t₀ + erlangAQueueEmptyingTime q₀ lam μ θ m then m
-      else lam / μ + (m - lam / μ) * exp (-μ * (t - t₀)) := rfl
 
 section ErlangAProps
 variable {q₀ lam μ θ m t₀ t u : ℝ}
@@ -719,40 +721,6 @@ theorem eq_erlangABusyShifted_of_hasDerivWithinAt {z : ℝ → ℝ} (hq₀ : 0 �
     have hsol := eq_affineRelaxationFrom_of_hasDerivWithinAt_Ici hμ hpost hgt.le
     rwa [hpre_eq tstar ⟨hge, le_rfl⟩] at hsol
 
-/-- Right-hand limit of `erlangABusyLiteral` at the emptying time `t*`. -/
-theorem tendsto_erlangABusyLiteral_nhdsGT (q₀ lam μ θ m t₀ : ℝ) :
-    Tendsto (erlangABusyLiteral q₀ lam μ θ m t₀) (𝓝[>] (t₀ + erlangAQueueEmptyingTime q₀ lam μ θ m))
-      (𝓝 (lam / μ + (m - lam / μ) * exp (-μ * erlangAQueueEmptyingTime q₀ lam μ θ m))) := by
-  set tstar := t₀ + erlangAQueueEmptyingTime q₀ lam μ θ m
-  have hcont : Tendsto (affineRelaxationFrom m lam μ t₀) (𝓝[>] tstar)
-      (𝓝 (affineRelaxationFrom m lam μ t₀ tstar)) :=
-    (continuous_affineRelaxationFrom m lam μ t₀).continuousWithinAt
-  rw [show affineRelaxationFrom m lam μ t₀ tstar = lam / μ + (m - lam / μ) *
-      exp (-μ * erlangAQueueEmptyingTime q₀ lam μ θ m) by
-    simp [affineRelaxationFrom_apply, tstar]] at hcont
-  refine hcont.congr' ?_; filter_upwards [self_mem_nhdsWithin] with v hv
-  have hgt : t₀ + erlangAQueueEmptyingTime q₀ lam μ θ m < v := mem_Ioi.1 hv
-  simp only [erlangABusyLiteral_apply, not_le.2 hgt, ↓reduceIte, affineRelaxationFrom_apply]
-
-/-- The right-hand limit of `erlangABusyLiteral` at `t*` lies strictly below `m`. -/
-theorem erlangABusyLiteral_rightLimit_lt (hq₀ : 0 < q₀) (hμ : 0 < μ) (hθ : 0 < θ)
-    (hlam : lam < μ * m) :
-    lam / μ + (m - lam / μ) * exp (-μ * erlangAQueueEmptyingTime q₀ lam μ θ m) < m := by
-  have := erlangAQueueEmptyingTime_pos hq₀ hlam hθ
-  have : lam / μ < m := (div_lt_iff₀ hμ).2 (by linarith)
-  nlinarith [exp_lt_one_iff.2 (show -μ * erlangAQueueEmptyingTime q₀ lam μ θ m < 0 by nlinarith)]
-
-/-- Discontinuity of `erlangABusyLiteral` at `t*` for `0 < q₀`, `0 < μ`, `0 < θ`, `lam < μ * m`. -/
-theorem erlangABusyLiteral_not_continuousAt (hq₀ : 0 < q₀) (hμ : 0 < μ) (hθ : 0 < θ)
-    (hlam : lam < μ * m) (t₀ : ℝ) : ¬ ContinuousAt (erlangABusyLiteral q₀ lam μ θ m t₀)
-      (t₀ + erlangAQueueEmptyingTime q₀ lam μ θ m) := by
-  set tstar := t₀ + erlangAQueueEmptyingTime q₀ lam μ θ m; intro hcont
-  have hv : erlangABusyLiteral q₀ lam μ θ m t₀ tstar = m := by
-    simp only [erlangABusyLiteral_apply, tstar, le_rfl, ↓reduceIte]
-  have h1 := hcont.tendsto.mono_left (nhdsWithin_le_nhds (s := Ioi tstar)); rw [hv] at h1
-  exact (ne_of_lt (erlangABusyLiteral_rightLimit_lt hq₀ hμ hθ hlam))
-    (tendsto_nhds_unique (tendsto_erlangABusyLiteral_nhdsGT q₀ lam μ θ m t₀) h1)
-
 /-- Overloaded regime `μ * m ≤ lam`: queue stays nonnegative on `[t₀, ∞)`. -/
 theorem affineRelaxationFrom_overloaded_nonneg (hq₀ : 0 ≤ q₀) (hlam : μ * m ≤ lam) (hθ : 0 < θ)
     (ht : t₀ ≤ t) : 0 ≤ affineRelaxationFrom q₀ (lam - μ * m) θ t₀ t := by
@@ -772,7 +740,7 @@ end ErlangAFluid
 
 section CascadedExp
 /-- Non-resonant ($\theta \ne \mu$) solution of $q'(t) = c z_0 e^{-\mu(t - t_0)} - \theta q(t)$. -/
-noncomputable def cascadedExpNonRes (q₀ c z₀ μ θ t₀ t : ℝ) : ℝ :=
+@[expose] noncomputable def cascadedExpNonRes (q₀ c z₀ μ θ t₀ t : ℝ) : ℝ :=
   q₀ * exp (-θ * (t - t₀)) + (c * z₀ / (θ - μ)) * (exp (-μ * (t - t₀)) - exp (-θ * (t - t₀)))
 
 @[simp, grind =] lemma cascadedExpNonRes_apply (q₀ c z₀ μ θ t₀ t : ℝ) :
@@ -783,7 +751,7 @@ lemma cascadedExpNonRes_self (q₀ c z₀ μ θ t₀ : ℝ) :
     cascadedExpNonRes q₀ c z₀ μ θ t₀ t₀ = q₀ := by simp
 
 /-- Resonant ($\theta = \mu$) solution of $q'(t) = c z_0 e^{-\mu(t - t_0)} - \mu q(t)$. -/
-noncomputable def cascadedExpRes (q₀ c z₀ μ t₀ t : ℝ) : ℝ :=
+@[expose] noncomputable def cascadedExpRes (q₀ c z₀ μ t₀ t : ℝ) : ℝ :=
   (q₀ + c * z₀ * (t - t₀)) * exp (-μ * (t - t₀))
 
 @[simp, grind =] lemma cascadedExpRes_apply (q₀ c z₀ μ t₀ t : ℝ) :
@@ -792,7 +760,7 @@ noncomputable def cascadedExpRes (q₀ c z₀ μ t₀ t : ℝ) : ℝ :=
 lemma cascadedExpRes_self (q₀ c z₀ μ t₀ : ℝ) : cascadedExpRes q₀ c z₀ μ t₀ t₀ = q₀ := by simp
 
 /-- Unified solution of $q'(t) = c z_0 e^{-\mu(t - t_0)} - \theta q(t)$ for all `μ, θ : ℝ`. -/
-noncomputable def cascadedExpSol (q₀ c z₀ μ θ t₀ t : ℝ) : ℝ :=
+@[expose] noncomputable def cascadedExpSol (q₀ c z₀ μ θ t₀ t : ℝ) : ℝ :=
   if θ = μ then cascadedExpRes q₀ c z₀ μ t₀ t else cascadedExpNonRes q₀ c z₀ μ θ t₀ t
 
 @[simp, grind =] lemma cascadedExpSol_apply (q₀ c z₀ μ θ t₀ t : ℝ) :
@@ -1061,50 +1029,5 @@ theorem sSup_cascadedExpNonRes_zero_Ici (hμ : 0 < μ) (hθ : 0 < θ) (hne : θ 
     (fun h ↦ (strictAntiOn_cascadedExpNonRes_zero_Ici hμ hθ hne hcz t₀).antitoneOn self_mem_Ici h h)
 end CascadedProps
 end CascadedExp
-
-/-! ### 6. Concrete witnesses and non-tautology checks -/
-
-section Witnesses
-/-- Concrete witness for `expDecayFrom`, `expDecayHittingTime`, and shift sensitivity. -/
-theorem witness_expDecay_hitting_and_shift :
-    expDecayFrom 2 1 0 (expDecayHittingTime 2 1 1) = 1 ∧
-      expDecayFrom 1 1 1 0 ≠ 1 * exp (-1 * 0) := by
-  refine ⟨?_, expDecayFrom_ne_unshifted one_ne_zero one_ne_zero one_ne_zero 0⟩
-  simpa using expDecayFrom_hittingTime (x₀ := 2) (τ := 1) (μ := 1)
-    (by norm_num) (by norm_num) (by norm_num) 0
-
-/-- Concrete witness for positivity and non-preemptive removal feasibility. -/
-theorem witness_sinusoidalStaffing_feasible (t : ℝ) :
-    0 < sinusoidalStaffing 2 1 1 1 t ∧
-      |deriv (sinusoidalStaffing 2 1 1 1) t| < sinusoidalStaffing 2 1 1 1 t := by
-  refine ⟨sinusoidalStaffing_pos one_pos (by norm_num) t, ?_⟩
-  simpa using abs_deriv_sinusoidalStaffing_lt_mul (a := 2) (b := 1) (μ := 1) (ω := 1)
-    one_ne_zero (by norm_num) t
-
-/-- Concrete witness contrasting `erlangABusyShifted` with discontinuous `erlangABusyLiteral`. -/
-theorem witness_erlangA_erratum :
-    erlangAQueueEmptyingTime 1 1 1 1 2 = log 2 ∧ Continuous (erlangABusyShifted 1 1 1 1 2 0) ∧
-      ¬ ContinuousAt (erlangABusyLiteral 1 1 1 1 2 0) (log 2) := by
-  have ht : erlangAQueueEmptyingTime 1 1 1 1 2 = log 2 := by
-    rw [erlangAQueueEmptyingTime_apply]; norm_num
-  refine ⟨ht, continuous_erlangABusyShifted 1 1 1 1 2 0, ?_⟩
-  have hdisc := erlangABusyLiteral_not_continuousAt (q₀ := 1) (lam := 1) (μ := 1) (θ := 1) (m := 2)
-    one_pos one_pos one_pos (by norm_num) 0; rwa [zero_add, ht] at hdisc
-
-/-- Concrete cascaded witness verifying resonance continuity and resonant/non-resonant peaks. -/
-theorem witness_cascaded_resonance_and_peaks :
-    Tendsto (fun θ ↦ cascadedExpSol 0 1 1 1 θ 0 1) (𝓝 1) (𝓝 (exp (-1))) ∧
-      sSup (cascadedExpRes 0 1 1 1 0 '' Ici 0) = exp (-1) ∧
-      sSup (cascadedExpNonRes 0 1 1 1 2 0 '' Ici 0) = 1 / 4 := by
-  have hres : cascadedExpRes 0 1 1 1 0 1 = exp (-1) := by simp
-  refine ⟨by simpa [hres] using tendsto_cascadedExpSol_resonance 0 1 1 1 0 1,
-    by simpa using (sSup_cascadedExpRes_Ici_of_lt (q₀ := 0) (c := 1) (z₀ := 1) (μ := 1)
-      one_pos (by norm_num) (by norm_num) 0).2, ?_⟩
-  rw [(sSup_cascadedExpNonRes_zero_Ici (c := 1) (z₀ := 1) (μ := 1) (θ := 2)
-    one_pos (by norm_num) (by norm_num) (by norm_num) 0).2,
-    show exp (-1 * (log (2 / 1) / (2 - 1))) = 1 / 2 by
-      rw [show -1 * (log (2 / 1) / (2 - 1)) = -log 2 by norm_num,
-        exp_neg, exp_log (by norm_num : (0 : ℝ) < 2)]; norm_num]; norm_num
-end Witnesses
 
 end ProbabilityTheory

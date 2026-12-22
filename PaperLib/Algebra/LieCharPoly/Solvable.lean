@@ -24,6 +24,12 @@ This module proves the Hu--Zhang solvability criterion
 (`LieModule.isSolvable_range_toEnd_iff_splitsLinear_map_charPoly` and its
 kernel/faithful/adjoint/algebraically-closed corollaries) together with non-vacuity and
 solvable-kernel sharpness witnesses on `TauCeti.Sl2Std ℚ 1` and `TauCeti.Sl2Std ℚ 0`.
+
+## References
+
+* Amin Geng, Shoumin Liu, Xumin Wang, *Characteristic polynomials and finitely dimensional
+  representations of simple Lie Algebras*, arXiv:2211.00979 (2022) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -94,7 +100,7 @@ theorem isSolvable_range_toEnd_iff_splitsLinear_map_charPoly {K E L V ι : Type*
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; intro w hw
     have hwI : (w : L) ∈ I := by
       simpa [I, projW, LieHom.mem_ker] using congrArg Subtype.val (LinearMap.mem_ker.mp hw)
-    exact Subtype.ext (Submodule.disjoint_def.1 hIW.disjoint _ hwI w.2)
+    exact Subtype.ext (Submodule.disjoint_def.1 hIW.disjoint _ hwI w.property)
   have hprojW_surj : Function.Surjective projW := by
     rintro ⟨_, x, rfl⟩
     obtain ⟨i, hi, w, hw, hxw⟩ := Submodule.mem_sup.mp (hIW.sup_eq_top ▸ Submodule.mem_top (x := x))
@@ -114,7 +120,7 @@ theorem isSolvable_range_toEnd_iff_splitsLinear_map_charPoly {K E L V ι : Type*
         have hmem : B' (.inl i) ∈ I := by
           dsimp only [B']; rw [Module.Basis.map_apply, Submodule.coe_prodEquivOfIsCompl',
             Module.Basis.prod_apply_inl_fst, Module.Basis.prod_apply_inl_snd]
-          simp [(bI i).2]
+          simp [(bI i).property]
         have h0 : φ (B' (.inl i)) = 0 := Subtype.ext ((LieHom.mem_ker).mp hmem)
         simp [h0, m]
       | inr j =>
@@ -215,10 +221,10 @@ theorem isSolvable_range_toEnd_iff_splitsLinear_map_charPoly {K E L V ι : Type*
     let c := Module.Free.chooseBasis K V; let cE := Algebra.TensorProduct.basis E c
     let v : Fin (Module.finrank K W) →
         (Module.Free.ChooseBasisIndex K V × Module.Free.ChooseBasisIndex K V) → K :=
-      fun i p ↦ LinearMap.toMatrix c c (B₁ i).1 p.1 p.2
+      fun i p ↦ LinearMap.toMatrix c c (B₁ i).val p.1 p.2
     have hv_li : LinearIndependent K v := by
       let ψ : L₁ →ₗ[K] (Module.Free.ChooseBasisIndex K V × Module.Free.ChooseBasisIndex K V → K) :=
-        { toFun := fun T p ↦ LinearMap.toMatrix c c T.1 p.1 p.2
+        { toFun := fun T p ↦ LinearMap.toMatrix c c T.val p.1 p.2
           map_add' := fun _ _ ↦ by ext p; simp, map_smul' := fun _ _ ↦ by ext p; simp }
       have hψ_ker : LinearMap.ker ψ = ⊥ := by
         rw [Submodule.eq_bot_iff]; intro T hT; apply Subtype.ext

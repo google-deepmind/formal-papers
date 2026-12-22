@@ -49,6 +49,8 @@ all sufficiently large `n`. All results are proved unconditionally under standar
 
 * R. Kleinberg, W. F. Sawin, and D. E. Speyer, "The growth rate of tri-colored sum-free sets",
   *Discrete Analysis* (2018), paper 12, 10 pp.
+* Jacob Fox, Sammy Luo, Huy Tuan Pham, Yunkun Zhou, *Small subsets with large sumset: Beyond the
+  Cauchy--Davenport bound*, arXiv:2210.07196 (2022) (source licensed under CC BY 4.0).
 
 ## Source correspondence
 
@@ -109,7 +111,7 @@ theorem exists_perm_of_mem_typeClass {p n : ℕ} {k : Fin p → ℕ} {x x' : Fin
     fun j ↦ Fintype.equivOfCardEq (hcard j)
   refine ⟨(Equiv.sigmaFiberEquiv x').symm.trans
     ((Equiv.sigmaCongrRight e).trans (Equiv.sigmaFiberEquiv x)), fun r ↦ ?_⟩
-  exact (e (x' r) ⟨r, rfl⟩).2
+  exact (e (x' r) ⟨r, rfl⟩).property
 
 private lemma comp_perm_mem_typeClass {p n : ℕ} {k : Fin p → ℕ} {x : Fin n → Fin p}
     (hx : x ∈ typeClass k) (σ : Equiv.Perm (Fin n)) :
@@ -173,7 +175,7 @@ private lemma card_typeClass_mul_prod_factorial {p n : ℕ} (m : Fin p → ℕ)
         invFun := fun g ↦
           ⟨(Equiv.sigmaFiberEquiv x₀).symm.trans
             ((Equiv.sigmaCongrRight g).trans (Equiv.sigmaFiberEquiv x₀)),
-            funext fun r ↦ (g (x₀ r) ⟨r, rfl⟩).2⟩
+            funext fun r ↦ (g (x₀ r) ⟨r, rfl⟩).property⟩
         left_inv := fun ⟨_, _⟩ ↦ Subtype.ext (Equiv.ext fun _ ↦ rfl)
         right_inv := fun g ↦ funext fun j ↦ Equiv.ext fun ⟨r, hr⟩ ↦ by subst hr; rfl }
     rw [← Fintype.card_subtype, Fintype.card_congr eSP, Fintype.card_pi]
@@ -552,7 +554,7 @@ private lemma card_hash_conflict_le {p n M : ℕ} [Fact M.Prime] (hMp : p < M)
     fun ⟨w', b⟩ ↦
       let w : Fin n → ZMod M := fun r ↦
         if h : r = r₀ then
-          -((d r₀)⁻¹ * ∑ s : {r : Fin n // r ≠ r₀}, w' s * d s.1)
+          -((d r₀)⁻¹ * ∑ s : {r : Fin n // r ≠ r₀}, w' s * d s.val)
         else w' ⟨r, h⟩
       (w, (b : ZMod M) - ∑ r : Fin n, w r * ((x r).val : ZMod M),
           (b : ZMod M) - ∑ r : Fin n, w r * ((y r).val : ZMod M))
@@ -566,23 +568,23 @@ private lemma card_hash_conflict_le {p n M : ℕ} [Fact M.Prime] (hMp : p < M)
     intro ω hω
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hω
     obtain ⟨b, hbB, hx_eq, hy_eq, hlin⟩ := hω
-    refine Finset.mem_image.mpr ⟨(fun s ↦ ω.1 s.1, b),
+    refine Finset.mem_image.mpr ⟨(fun s ↦ ω.1 s.val, b),
       Finset.mem_product.mpr ⟨Finset.mem_univ _, hbB⟩, ?_⟩
     have hw_app : ∀ r : Fin n,
         (if h : r = r₀ then
-          -((d r₀)⁻¹ * ∑ s : {r : Fin n // r ≠ r₀}, ω.1 s.1 * d s.1)
+          -((d r₀)⁻¹ * ∑ s : {r : Fin n // r ≠ r₀}, ω.1 s.val * d s.val)
         else ω.1 r) = ω.1 r := by
       intro r
       split_ifs with h
       · rw [h]
-        have hsplit : ω.1 r₀ * d r₀ + ∑ s : {r : Fin n // r ≠ r₀}, ω.1 s.1 * d s.1 = 0 := by
+        have hsplit : ω.1 r₀ * d r₀ + ∑ s : {r : Fin n // r ≠ r₀}, ω.1 s.val * d s.val = 0 := by
           rw [← hlin, ← Finset.add_sum_erase _ _ (Finset.mem_univ r₀)]
           congr 1
           exact (Finset.sum_subtype (Finset.univ.erase r₀)
             (fun _ ↦ by simp) (fun s ↦ ω.1 s * d s)).symm
-        have h1 : ω.1 r₀ * d r₀ = -(∑ s : {r : Fin n // r ≠ r₀}, ω.1 s.1 * d s.1) :=
+        have h1 : ω.1 r₀ * d r₀ = -(∑ s : {r : Fin n // r ≠ r₀}, ω.1 s.val * d s.val) :=
           eq_neg_of_add_eq_zero_left hsplit
-        calc -((d r₀)⁻¹ * ∑ s : {r : Fin n // r ≠ r₀}, ω.1 s.1 * d s.1)
+        calc -((d r₀)⁻¹ * ∑ s : {r : Fin n // r ≠ r₀}, ω.1 s.val * d s.val)
             = (d r₀)⁻¹ * (ω.1 r₀ * d r₀) := by rw [← mul_neg, ← h1]
           _ = ω.1 r₀ * ((d r₀)⁻¹ * d r₀) := by ring
           _ = ω.1 r₀ := by rw [inv_mul_cancel₀ hd_ne, mul_one]
@@ -945,15 +947,15 @@ theorem exists_tricolored_sumFree_of_counts {p n : ℕ} [Fact p.Prime] (hn : 1 �
   let m := (F ω).card
   let eFin : Fin m ≃ {e // e ∈ F ω} :=
     (Fintype.equivFinOfCardEq (Fintype.card_coe (F ω))).symm
-  let x : Fin m → Fin n → ZMod p := fun i r ↦ (((eFin i).1.1 r).val : ZMod p)
-  let y : Fin m → Fin n → ZMod p := fun i r ↦ (((eFin i).1.2.1 r).val : ZMod p)
-  let z : Fin m → Fin n → ZMod p := fun i r ↦ (((eFin i).1.2.2 r).val : ZMod p) + 1
+  let x : Fin m → Fin n → ZMod p := fun i r ↦ (((eFin i).val.1 r).val : ZMod p)
+  let y : Fin m → Fin n → ZMod p := fun i r ↦ (((eFin i).val.2.1 r).val : ZMod p)
+  let z : Fin m → Fin n → ZMod p := fun i r ↦ (((eFin i).val.2.2 r).val : ZMod p) + 1
   refine ⟨m, x, y, z, fun i j k ↦ ⟨?_, ?_⟩, hω_card⟩
   · intro hsum0
-    let ei := (eFin i).1; let ej := (eFin j).1; let ek := (eFin k).1
-    have hei_F : ei ∈ F ω := (eFin i).2
-    have hej_F : ej ∈ F ω := (eFin j).2
-    have hek_F : ek ∈ F ω := (eFin k).2
+    let ei := (eFin i).val; let ej := (eFin j).val; let ek := (eFin k).val
+    have hei_F : ei ∈ F ω := (eFin i).property
+    have hej_F : ej ∈ F ω := (eFin j).property
+    have hek_F : ek ∈ F ω := (eFin k).property
     have hei_g : ei ∈ Egood ω := (Finset.mem_filter.mp hei_F).1
     have hej_g : ej ∈ Egood ω := (Finset.mem_filter.mp hej_F).1
     have hek_g : ek ∈ Egood ω := (Finset.mem_filter.mp hek_F).1
@@ -1043,13 +1045,14 @@ theorem exists_tricolored_sumFree_of_counts {p n : ℕ} [Fact p.Prime] (hn : 1 �
   · rintro ⟨rfl, rfl⟩
     funext r
     have hsum := (Finset.mem_filter.mp (Finset.mem_filter.mp
-      (Finset.mem_filter.mp (eFin i).2).1).1).2 r
-    have hadd : ((eFin i).1.1 r).val + ((eFin i).1.2.1 r).val + ((eFin i).1.2.2 r).val + 1 = p := by
+      (Finset.mem_filter.mp (eFin i).property).1).1).2 r
+    have hadd : ((eFin i).val.1 r).val + ((eFin i).val.2.1 r).val + ((eFin i).val.2.2 r).val +
+        1 = p := by
       omega
     simp only [Pi.add_apply, Pi.zero_apply, x, y, z]
-    calc (((eFin i).1.1 r).val : ZMod p) + (((eFin i).1.2.1 r).val : ZMod p) +
-          ((((eFin i).1.2.2 r).val : ZMod p) + 1)
-        = ((((eFin i).1.1 r).val + ((eFin i).1.2.1 r).val + ((eFin i).1.2.2 r).val + 1 : ℕ) :
+    calc (((eFin i).val.1 r).val : ZMod p) + (((eFin i).val.2.1 r).val : ZMod p) +
+          ((((eFin i).val.2.2 r).val : ZMod p) + 1)
+        = ((((eFin i).val.1 r).val + ((eFin i).val.2.1 r).val + ((eFin i).val.2.2 r).val + 1 : ℕ) :
             ZMod p) := by push_cast; ring
       _ = (p : ZMod p) := by rw [hadd]
       _ = 0 := ZMod.natCast_self p

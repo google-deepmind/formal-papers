@@ -83,6 +83,8 @@ established unconditionally under standard Lean axioms (`propext`, `Classical.ch
   (2015), `Zbl 1373.03029`.
 - M. Fitting, *Bilattices and the semantics of logic programming*, The Journal of Logic Programming
   (1991), `MR1133379`, `Zbl 0757.68028`.
+* Yaroslav Petrukhin, *Essence and accident modalities meet Belnapian truth values*,
+  arXiv:2610.08323 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

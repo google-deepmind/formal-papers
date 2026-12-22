@@ -30,6 +30,11 @@ factorized conjecture and its boundary-and-vertex distance formulation for all `
   `WeylChamber.isUniformlyComparableOn_dihedralHarmonicFactor_div_add_even`,
   `WeylChamber.isUniformlyComparableOn_dihedralHarmonicFactor_div_add_odd`,
   `WeylChamber.dihedralChamberHeatKernelConjectureFor_iff_dist`.
+
+## References
+
+* Krzysztof Stempak, *Genuinely sharp estimates for heat kernels on some planar cones being Weyl
+  chambers*, arXiv:2401.03957 (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -353,7 +358,7 @@ theorem isUniformlyComparableOn_coord_zero_norm {m : ℕ} (hm : 3 ≤ m) :
 /-- For even `m ≥ 4`, every non-boundary linear factor `dihedralHarmonicFactor m j`
 (`j.1 = 0 ∨ 3 ≤ j.1`) is uniformly comparable to `x ↦ x 0` on `dihedralChamber m`. -/
 theorem isUniformlyComparableOn_dihedralHarmonicFactor_even {m : ℕ} (hm : 4 ≤ m) (heven : Even m)
-    {j : Fin m} (hj : j.1 = 0 ∨ 3 ≤ j.1) :
+    {j : Fin m} (hj : j.val = 0 ∨ 3 ≤ j.val) :
     IsUniformlyComparableOn (dihedralChamber m)
       (fun x ↦ dihedralHarmonicFactor m j x) (fun x ↦ x 0) := by
   have hx0_pos : ∀ x ∈ dihedralChamber m, 0 < x 0 := fun x hx ↦ by
@@ -371,13 +376,13 @@ theorem isUniformlyComparableOn_dihedralHarmonicFactor_even {m : ℕ} (hm : 4 �
     rw [hjeq]
     simpa only [dihedralHarmonicFactor_zero (by omega : 1 ≤ m)] using
       IsUniformlyComparableOn.refl hx0_pos
-  · let k : ℕ := j.1 / 2
+  · let k : ℕ := j.val / 2
     have hk1 : 1 ≤ k := by omega
-    have hk2 : k < m / 2 := by obtain ⟨r, rfl⟩ := heven; have := j.2; dsimp [k]; omega
+    have hk2 : k < m / 2 := by obtain ⟨r, rfl⟩ := heven; have := j.isLt; dsimp [k]; omega
     have hu1_pos : 0 < dihedralRootSlope m 1 :=
       dihedralRootSlope_pos_of_even heven le_rfl (by obtain ⟨r, rfl⟩ := heven; omega)
     have huk_pos : 0 < dihedralRootSlope m k := dihedralRootSlope_pos_of_even heven hk1 hk2
-    by_cases hje : Even j.1
+    by_cases hje : Even j.val
     · have hk_ge2 : 2 ≤ k := by obtain ⟨q, hq⟩ := hje; dsimp [k]; omega
       have hlt : dihedralRootSlope m k < dihedralRootSlope m 1 :=
         strictAntiOn_dihedralRootSlope_even heven ⟨le_rfl, by obtain ⟨r, rfl⟩ := heven; omega⟩
@@ -401,7 +406,7 @@ theorem isUniformlyComparableOn_dihedralHarmonicFactor_even {m : ℕ} (hm : 4 �
       have hx1 : 0 < x 1 := ((mem_dihedralChamber_even_iff (by omega) heven).mp hx).1
       have hval : dihedralHarmonicFactor m j x = x 0 + dihedralRootSlope m k * x 1 := by
         have hjeq : j = ⟨2 * k + 1, by omega⟩ := Fin.ext (by
-          rcases Nat.even_or_odd j.1 with h | ⟨q, hq⟩; · exact absurd h hje
+          rcases Nat.even_or_odd j.val with h | ⟨q, hq⟩; · exact absurd h hje
           dsimp [k]; omega)
         rw [hjeq, dihedralHarmonicFactor_two_mul_add_one_of_even heven hk1]
       have hle_slope : dihedralRootSlope m k ≤ dihedralRootSlope m 1 := by
@@ -416,7 +421,7 @@ theorem isUniformlyComparableOn_dihedralHarmonicFactor_even {m : ℕ} (hm : 4 �
 /-- For odd `m ≥ 3`, every non-boundary linear factor `dihedralHarmonicFactor m j`
 (`j.1 = 0 ∨ 3 ≤ j.1`) is uniformly comparable to `x ↦ x 0` on `dihedralChamber m`. -/
 theorem isUniformlyComparableOn_dihedralHarmonicFactor_odd {m : ℕ} (hm : 3 ≤ m) (hodd : Odd m)
-    {j : Fin m} (hj : j.1 = 0 ∨ 3 ≤ j.1) :
+    {j : Fin m} (hj : j.val = 0 ∨ 3 ≤ j.val) :
     IsUniformlyComparableOn (dihedralChamber m)
       (fun x ↦ dihedralHarmonicFactor m j x) (fun x ↦ x 0) := by
   have hx0_pos : ∀ x ∈ dihedralChamber m, 0 < x 0 := fun x hx ↦ by
@@ -427,9 +432,9 @@ theorem isUniformlyComparableOn_dihedralHarmonicFactor_odd {m : ℕ} (hm : 3 ≤
     rw [hjeq]
     simpa only [dihedralHarmonicFactor_zero (by omega : 1 ≤ m)] using
       IsUniformlyComparableOn.refl hx0_pos
-  · let k : ℕ := (j.1 - 1) / 2
+  · let k : ℕ := (j.val - 1) / 2
     have hk1 : 1 ≤ k := by omega
-    have hk2 : k < (m - 1) / 2 := by obtain ⟨r, rfl⟩ := hodd; have := j.2; dsimp [k]; omega
+    have hk2 : k < (m - 1) / 2 := by obtain ⟨r, rfl⟩ := hodd; have := j.isLt; dsimp [k]; omega
     have hu0_pos : 0 < dihedralRootSlope m 0 :=
       dihedralRootSlope_pos_of_odd hodd (lt_trans (Nat.lt_of_lt_of_le zero_lt_one hk1) hk2)
     have huk_pos : 0 < dihedralRootSlope m k := dihedralRootSlope_pos_of_odd hodd hk2
@@ -456,13 +461,13 @@ theorem isUniformlyComparableOn_dihedralHarmonicFactor_odd {m : ℕ} (hm : 3 ≤
     rcases abs_lt.mp habs_lt with ⟨hl, hr'⟩
     have hx0 := hx0_pos x hx
     rw [dihedralHarmonicFactor_def, ite_eq_right (Nat.not_even_iff_odd.mpr hodd),
-      ite_eq_right (by omega : j.1 ≠ 0)]
+      ite_eq_right (by omega : j.val ≠ 0)]
     split_ifs <;> exact ⟨hx0, by linarith, by nlinarith⟩
 
 /-- Rational saturation factor comparability for non-boundary indices (`j.1 = 0 ∨ 3 ≤ j.1`) when
 `m ≥ 4` is even. -/
 theorem isUniformlyComparableOn_dihedralHarmonicFactor_div_add_even {m : ℕ} (hm : 4 ≤ m)
-    (heven : Even m) {j : Fin m} (hj : j.1 = 0 ∨ 3 ≤ j.1) :
+    (heven : Even m) {j : Fin m} (hj : j.val = 0 ∨ 3 ≤ j.val) :
     IsUniformlyComparableOn
       {p : E₂ × E₂ × ℝ | p.1 ∈ dihedralChamber m ∧ p.2.1 ∈ dihedralChamber m ∧ 0 < p.2.2}
       (fun p ↦ (dihedralHarmonicFactor m j p.1 * dihedralHarmonicFactor m j p.2.1) /
@@ -479,7 +484,7 @@ theorem isUniformlyComparableOn_dihedralHarmonicFactor_div_add_even {m : ℕ} (h
 /-- Rational saturation factor comparability for non-boundary indices (`j.1 = 0 ∨ 3 ≤ j.1`) when
 `m ≥ 3` is odd. -/
 theorem isUniformlyComparableOn_dihedralHarmonicFactor_div_add_odd {m : ℕ} (hm : 3 ≤ m)
-    (hodd : Odd m) {j : Fin m} (hj : j.1 = 0 ∨ 3 ≤ j.1) :
+    (hodd : Odd m) {j : Fin m} (hj : j.val = 0 ∨ 3 ≤ j.val) :
     IsUniformlyComparableOn
       {p : E₂ × E₂ × ℝ | p.1 ∈ dihedralChamber m ∧ p.2.1 ∈ dihedralChamber m ∧ 0 < p.2.2}
       (fun p ↦ (dihedralHarmonicFactor m j p.1 * dihedralHarmonicFactor m j p.2.1) /
@@ -589,9 +594,9 @@ theorem dihedralChamberHeatKernelConjectureFor_iff_dist {m : ℕ} (hm : 2 ≤ m)
       intro j hj
       have hj_ne2 : j ≠ j2 := (Finset.mem_erase.mp hj).1
       have hj_ne1 : j ≠ j1 := (Finset.mem_erase.mp (Finset.mem_erase.mp hj).2).1
-      have hj_cond : j.1 = 0 ∨ 3 ≤ j.1 := by
-        have h1 : j.1 ≠ 1 := fun h ↦ hj_ne1 (Fin.ext h)
-        have h2 : j.1 ≠ 2 := fun h ↦ hj_ne2 (Fin.ext h); omega
+      have hj_cond : j.val = 0 ∨ 3 ≤ j.val := by
+        have h1 : j.val ≠ 1 := fun h ↦ hj_ne1 (Fin.ext h)
+        have h2 : j.val ≠ 2 := fun h ↦ hj_ne2 (Fin.ext h); omega
       by_cases he : Even m
       · exact (isUniformlyComparableOn_dihedralHarmonicFactor_even
           (by obtain ⟨r, rfl⟩ := he; omega) he hj_cond).trans

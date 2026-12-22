@@ -14,6 +14,8 @@ import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Algebra.Polynomial.Basic
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Algebra.Polynomial.Splits
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.IsAlgClosed.Basic
@@ -22,6 +24,7 @@ import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.Analysis.Complex.BorelCaratheodory
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Analysis.Complex.GrowthOrder.Exponential
 import TauCeti.Data.Nat.Factorial.SuperFactorial
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.Polynomial.PrescribedPowerSums
@@ -41,6 +44,12 @@ coefficients `(a_z z).coeff k` that extend globally to multivariate polynomials
 * `Complex.exists_slice_polynomial_factor_of_mul_eq_poly`: extracts the normalized line-slice
   polynomial factor `a_z` and a multivariate polynomial `Q₁ : MvPolynomial (Fin n) ℂ` satisfying
   `MvPolynomial.eval z Q₁ = (a_z z).eval 1` for all `z : Fin n → ℂ`.
+
+## References
+
+* Molla Basir Ahamed, Sanju Mandal, *Characterization of solutions of refined Fermat-type
+  functional equations in $ \mathbb{C}^n $*, arXiv:2307.05549 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -135,8 +144,9 @@ theorem exists_slice_polynomial_factor_of_mul_eq_poly {n : ℕ} {u v : (Fin n �
         simpa [ha_exp] using hAu_line z |>.isBigO hA'
       simpa using (h1a.mul (isBigO_refl _ (cobounded ℂ))).trans hline
     obtain ⟨p, hpdeg, hp_eq⟩ :=
-      differentiable_exists_poly_of_cexp_orderLE p₁.differentiable hord_exp
-    refine ⟨a, b, p, hab, by simp [a, inv_mul_cancel₀ ha₀0], ha_deg, hpdeg,
+      hord_exp.exists_eq_polynomial_eval_of_cexp p₁.differentiable
+    refine ⟨a, b, p, hab, by simp [a, inv_mul_cancel₀ ha₀0], ha_deg,
+      hpdeg.trans (Nat.le_succ _),
       fun t ↦ by rw [← congrFun hp_eq t, ha_exp t], fun t ↦ ?_⟩
     rw [← congrFun hp_eq t]
     simp only [b, p₁, Polynomial.eval_mul, Polynomial.eval_add, Polynomial.eval_C,
@@ -175,11 +185,10 @@ theorem exists_slice_polynomial_factor_of_mul_eq_poly {n : ℕ} {u v : (Fin n �
         (fun ζ hζ ↦ hne_cyl ζ z₀ (sphere_subset_closedBall hζ) (mem_ball_self hr)) (m + 1)
       have hsc : AnalyticAt ℂ
           (fun z : Fin n → ℂ ↦
-            ((m.factorial : ℂ) * (2 * Real.pi * Complex.I : ℂ)⁻¹ / (m.factorial : ℂ)) *
+            (2 * Real.pi * Complex.I : ℂ)⁻¹ *
               ∮ ζ in C(0, r), ζ ^ (-((m + 1 : ℕ) : ℤ)) *
                 (fderiv ℂ u (ζ • z) z / u (ζ • z))) z₀ := by
-        have hsc0 := hana_int.const_smul
-          (c := (m.factorial : ℂ) * (2 * Real.pi * Complex.I : ℂ)⁻¹ / (m.factorial : ℂ))
+        have hsc0 := hana_int.const_smul (c := (2 * Real.pi * Complex.I : ℂ)⁻¹)
         simpa only [Pi.smul_def, smul_eq_mul] using hsc0
       refine (hsc.congr ?_).differentiableAt
       filter_upwards [isOpen_ball.mem_nhds (mem_ball_self hr)] with z hz
@@ -190,8 +199,16 @@ theorem exists_slice_polynomial_factor_of_mul_eq_poly {n : ℕ} {u v : (Fin n �
           hu.comp (differentiable_id.smul_const z)
         exact DifferentiableAt.div (hline_u.deriv.differentiableAt)
           (hline_u.differentiableAt) (hne_cyl t z ht hz) |>.differentiableWithinAt
-      dsimp only [logDerivCoeff]; rw [iteratedDeriv_eq_circleIntegral hr hslice_diff m]
-      simp_rw [hderiv_eq z]; ring
+      have hci := hslice_diff.circleIntegral_one_div_sub_center_pow_smul hr m
+      simp only [sub_zero, one_div, smul_eq_mul, ← zpow_natCast, ← zpow_neg] at hci
+      have h2piI : (2 * Real.pi * Complex.I : ℂ) ≠ 0 :=
+        mul_ne_zero (mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero))
+          Complex.I_ne_zero
+      have hfac : (m.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
+      dsimp only [logDerivCoeff]
+      simp_rw [← hderiv_eq z]
+      rw [hci]
+      field_simp [h2piI, hfac]
     · dsimp only [logDerivCoeff]
       let g : ℂ → ℂ := fun t ↦ deriv (fun r : ℂ ↦ u (r • z)) t / u (t • z)
       have heq_f : (fun t : ℂ ↦ deriv (fun r : ℂ ↦ u (r • (s • z))) t / u (t • (s • z))) =
@@ -321,10 +338,19 @@ theorem exists_slice_polynomial_factor_of_mul_eq_poly {n : ℕ} {u v : (Fin n �
       logDeriv_poly_mul_cexp (ha0_z z) (hu_z z)
         (fun h ↦ hρu t ht (by rw [hu_z z t, h, zero_mul]))
         (fun α hα h_eq ↦ hρroots α hα (h_eq ▸ ht))
-    dsimp only [logDerivCoeff]
-    rw [iteratedDeriv_eq_circleIntegral hρ hslice_diff m]
+    have hci := hslice_diff.circleIntegral_one_div_sub_center_pow_smul hρ m
+    simp only [sub_zero, one_div, smul_eq_mul, ← zpow_natCast, ← zpow_neg] at hci
+    have h2piI : (2 * Real.pi * Complex.I : ℂ) ≠ 0 :=
+      mul_ne_zero (mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero))
+        Complex.I_ne_zero
     have hfac : (m.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
-    rw [mul_assoc, mul_div_cancel_left₀ _ hfac]
+    have hlog_ci : logDerivCoeff m z = (2 * Real.pi * Complex.I : ℂ)⁻¹ *
+        ∮ ζ in C(0, ρ), ζ ^ (-((m + 1 : ℕ) : ℤ)) *
+          (deriv (fun s : ℂ ↦ u (s • z)) ζ / u (ζ • z)) := by
+      dsimp only [logDerivCoeff]
+      rw [hci]
+      field_simp [h2piI, hfac]
+    rw [hlog_ci]
     have hcongr : EqOn (fun ζ : ℂ ↦ ζ ^ (-((m + 1 : ℕ) : ℤ)) *
           (deriv (fun s : ℂ ↦ u (s • z)) ζ / u (ζ • z)))
         (fun ζ : ℂ ↦ ((a_z z).roots.map (fun α : ℂ ↦ ζ ^ (-((m + 1 : ℕ) : ℤ)) * (ζ - α)⁻¹)).sum +
@@ -395,14 +421,14 @@ theorem exists_slice_polynomial_factor_of_mul_eq_poly {n : ℕ} {u v : (Fin n �
       choose E_prev hE_prev using fun i (hi : i < k) ↦ ih i hi
       refine ⟨MvPolynomial.C ((k : ℂ)⁻¹ * (-1) ^ (k + 1)) *
         ∑ a ∈ ((Finset.antidiagonal k).filter fun p ↦ p.1 < k).attach,
-          MvPolynomial.C ((-1) ^ a.1.1) * E_prev a.1.1 (Finset.mem_filter.mp a.2).2 *
-            M_poly a.1.2,
+          MvPolynomial.C ((-1) ^ a.val.1) * E_prev a.val.1 (Finset.mem_filter.mp a.property).2 *
+            M_poly a.val.2,
         fun z ↦ ?_⟩
       rw [TauCeti.newtonCoeff_of_ne_zero _ hk, map_mul, MvPolynomial.eval_C, map_sum, mul_assoc]
       congr 2
       rw [← Finset.sum_attach ((Finset.antidiagonal k).filter fun p ↦ p.1 < k)]
       refine Finset.sum_congr rfl fun a ha ↦ ?_
-      simp only [map_mul, MvPolynomial.eval_C, hE_prev a.1.1 (Finset.mem_filter.mp a.2).2]
+      simp only [map_mul, MvPolynomial.eval_C, hE_prev a.val.1 (Finset.mem_filter.mp a.property).2]
   obtain ⟨E_dmax, hE_dmax⟩ := hexists_E d_max
   have hE_dmax_formula : ∀ z : Fin n → ℂ,
       MvPolynomial.eval z E_dmax =
@@ -483,7 +509,7 @@ theorem exists_slice_polynomial_factor_of_mul_eq_poly {n : ℕ} {u v : (Fin n �
               refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
                 (pow_le_pow_left₀ (by positivity) ?_ D) hCq0.le) (norm_nonneg _)
               rw [norm_smul, Complex.norm_natCast]
-              have hi_le : (i : ℝ) ≤ (D : ℝ) := Nat.cast_le.mpr (Nat.lt_succ_iff.mp i.2)
+              have hi_le : (i : ℝ) ≤ (D : ℝ) := Nat.cast_le.mpr (Nat.lt_succ_iff.mp i.isLt)
               nlinarith [norm_nonneg z]
           _ = B_q * (1 + ‖z‖) ^ D := by dsimp [B_q]; rw [mul_pow]; ring
       rw [hrecover]
@@ -652,7 +678,7 @@ theorem exists_slice_polynomial_factor_of_mul_eq_poly {n : ℕ} {u v : (Fin n �
             subst hfin; simp [hi]
           · have hfin : (⟨j, hj⟩ : Fin (D + 1)) ≠ i := fun h ↦ hij (congrArg Fin.val h).symm
             simp [hij, hfin]
-        · have hij : (i : ℕ) ≠ j := fun h ↦ hj (h ▸ i.2)
+        · have hij : (i : ℕ) ≠ j := fun h ↦ hj (h ▸ i.isLt)
           simp [hj, hij]
     have ha_lim_coeff : ∀ j : ℕ, Tendsto (fun m : ℕ ↦ (a_z (x_seq (idx (ψ m)))).coeff j) atTop
         (𝓝 (a_lim.coeff j)) := by
@@ -669,7 +695,7 @@ theorem exists_slice_polynomial_factor_of_mul_eq_poly {n : ℕ} {u v : (Fin n �
       refine (Polynomial.natDegree_sum_le _ _).trans ?_
       rw [Finset.fold_max_le]
       exact ⟨Nat.zero_le D, fun j _ ↦
-        (Polynomial.natDegree_monomial_le _).trans (Nat.lt_succ_iff.mp j.2)⟩
+        (Polynomial.natDegree_monomial_le _).trans (Nat.lt_succ_iff.mp j.isLt)⟩
     have ha_lim_eval : ∀ t : ℂ, Tendsto (fun m : ℕ ↦ (a_z (x_seq (idx (ψ m)))).eval t) atTop
         (𝓝 (a_lim.eval t)) := by
       intro t
@@ -880,7 +906,7 @@ theorem exists_slice_polynomial_factor_of_mul_eq_poly {n : ℕ} {u v : (Fin n �
         refine mul_le_mul_of_nonneg_left (hm₀ (m + m₀) (Nat.le_add_left _ _) _ ?_) (norm_nonneg _)
         rw [mem_closedBall, dist_zero_right, norm_div, Complex.norm_natCast]
         have hM1_pos : (0 : ℝ) < (M : ℝ) + 1 := by positivity
-        have hi_le : (i : ℝ) ≤ (M : ℝ) := Nat.cast_le.mpr (Nat.lt_succ_iff.mp i.2)
+        have hi_le : (i : ℝ) ≤ (M : ℝ) := Nat.cast_le.mpr (Nat.lt_succ_iff.mp i.isLt)
         rw [show ‖((M : ℂ) + 1)‖ = (M : ℝ) + 1 by exact_mod_cast rfl, div_le_one hM1_pos]; linarith
       obtain ⟨cp_lim, _, χ, hψ_mono2, hcp_lim⟩ :=
         (isCompact_closedBall (0 : Fin (M + 1) → ℂ) B_pcoeff).tendsto_subseq hpvec_mem
@@ -1223,20 +1249,20 @@ theorem exists_slice_polynomial_factor_of_mul_eq_poly {n : ℕ} {u v : (Fin n �
               TauCeti.newtonCoeff (fun j ↦ ((a_z z).roots.map (· ^ j)).sum) l) =
             fun z : Fin n → ℂ ↦ ((l : ℂ)⁻¹ * (-1) ^ (l + 1)) *
               ∑ a ∈ ((Finset.antidiagonal l).filter fun p ↦ p.1 < l).attach,
-                ((-1) ^ a.1.1 *
-                  TauCeti.newtonCoeff (fun j ↦ ((a_z z).roots.map (· ^ j)).sum) a.1.1 *
-                  ((a_z z).roots.map (· ^ a.1.2)).sum) := by
+                ((-1) ^ a.val.1 *
+                  TauCeti.newtonCoeff (fun j ↦ ((a_z z).roots.map (· ^ j)).sum) a.val.1 *
+                  ((a_z z).roots.map (· ^ a.val.2)).sum) := by
           ext z; rw [TauCeti.newtonCoeff_of_ne_zero _ hl, mul_assoc]; congr 2
           exact (Finset.sum_attach (M := ℂ)
             ((Finset.antidiagonal l).filter fun p : ℕ × ℕ ↦ p.1 < l) _).symm
         rw [heq]
         refine analyticAt_const.mul (Finset.analyticAt_fun_sum _ fun a _ ↦ ?_)
-        obtain ⟨hak, hlt⟩ := Finset.mem_filter.mp a.2; rw [Finset.mem_antidiagonal] at hak
+        obtain ⟨hak, hlt⟩ := Finset.mem_filter.mp a.property; rw [Finset.mem_antidiagonal] at hak
         have ih' : AnalyticAt ℂ
             (fun z : Fin n → ℂ ↦
-              TauCeti.newtonCoeff (fun j ↦ ((a_z z).roots.map (· ^ j)).sum) a.1.1) z₀ := by
-          simpa [hnc_eq] using ih a.1.1 hlt
-        exact (analyticAt_const.mul ih').mul (hpsum_pos_an a.1.2 (by omega))
+              TauCeti.newtonCoeff (fun j ↦ ((a_z z).roots.map (· ^ j)).sum) a.val.1) z₀ := by
+          simpa [hnc_eq] using ih a.val.1 hlt
+        exact (analyticAt_const.mul ih').mul (hpsum_pos_an a.val.2 (by omega))
     -- Express `(a_z z).coeff k` rationally in terms of `(a_z z).roots.esymm` on `ball z₀ δ`.
     have hvieta : ∀ (s : Multiset ℂ) (j : ℕ),
         ((s.map fun α : ℂ ↦ Polynomial.X - Polynomial.C α).prod).coeff j =

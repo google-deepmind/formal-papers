@@ -50,6 +50,11 @@ both `openPosOrthant ι` and `unitOpenBox ι` without regularity hypotheses.
   coordinate factorizations and continuous classifications.
 - `Real.isProjectionOn_openPosOrthant_iff`, `Real.isProjectionOn_unitOpenBox_iff`: complete
   algebraic classification of projections as identically zero or a coordinate projection `x ↦ x i₀`.
+
+## References
+
+* Eszter Gselmann, *On the modified entropy equation*, arXiv:1307.0655 (2013) (source licensed
+  under CC BY 3.0).
 -/
 
 @[expose] public section

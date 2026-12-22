@@ -34,6 +34,8 @@ Euclidean closed-ball inclusion representations of finite three-dimensional chai
 * S. Felsner, P. C. Fishburn, and W. T. Trotter, *Finite three dimensional partial orders which are
   not sphere orders*, Discrete Mathematics 201 (1999), no. 1–3, 101–132,
   doi:10.1016/S0012-365X(98)00314-8.
+* Kira Adaricheva, Arav Agarwal, Na'ama Nevo, *Representation of convex geometries of convex
+  dimension 3 by spheres*, arXiv:2308.07384 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -176,9 +178,9 @@ theorem exists_lex_subgrid (M : ℕ) (hM : 4 ≤ M) :
   refine ⟨N, fun {k} hk c r hrpos hrep ↦ ?_⟩
   let col : {e₁ : Finset (Fin N) // e₁.card = 2} × {e₂ : Finset (Fin N) // e₂.card = 2} ×
       {e₃ : Finset (Fin N) // e₃.card = 2} → κ := fun p t ↦
-    let e₁ := p.1.1.orderEmbOfFin p.1.2
-    let e₂ := p.2.1.1.orderEmbOfFin p.2.1.2
-    let e₃ := p.2.2.1.orderEmbOfFin p.2.2.2
+    let e₁ := p.1.val.orderEmbOfFin p.1.property
+    let e₂ := p.2.1.val.orderEmbOfFin p.2.1.property
+    let e₃ := p.2.2.val.orderEmbOfFin p.2.2.property
     let i₀ := e₁ 0; let i₁ := e₁ 1
     let j₀ := e₂ 0; let j₁ := e₂ 1
     let k₀ := e₃ 0; let k₁ := e₃ 1

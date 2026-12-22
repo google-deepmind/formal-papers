@@ -208,52 +208,53 @@ def fProperCore : Language.set.Formula (Fin 3) :=
 theorem realize_fSub {C : ZFClass.{u}} (htr : C.IsTransitiveClass) {k m : ℕ}
     (t₁ t₂ : Language.set.Term (Fin k ⊕ Fin m)) (v : Fin k → C) (xs : Fin m → C) :
     (fSub t₁ t₂).Realize v xs ↔
-      (t₁.realize (Sum.elim v xs)).1 ⊆ (t₂.realize (Sum.elim v xs)).1 := by
+      (t₁.realize (Sum.elim v xs)).val ⊆ (t₂.realize (Sum.elim v xs)).val := by
   simp only [fSub, BoundedFormula.realize_all, BoundedFormula.realize_imp, Term.realize_bdMem,
     Term.realize_var, Sum.elim_inr, Fin.snoc_last, realize_liftT]
-  exact ⟨fun h z hz ↦ h ⟨z, htr.mem_of_mem (t₁.realize (Sum.elim v xs)).2 hz⟩ hz,
+  exact ⟨fun h z hz ↦ h ⟨z, htr.mem_of_mem (t₁.realize (Sum.elim v xs)).property hz⟩ hz,
     fun h z hz ↦ h hz⟩
 
 @[simp]
 theorem realize_fPair {C : ZFClass.{u}} (htr : C.IsTransitiveClass) {k m : ℕ}
     (t₁ t₂ t₃ : Language.set.Term (Fin k ⊕ Fin m)) (v : Fin k → C) (xs : Fin m → C) :
     (fPair t₁ t₂ t₃).Realize v xs ↔
-      (t₃.realize (Sum.elim v xs)).1 =
-        ZFSet.pair (t₁.realize (Sum.elim v xs)).1 (t₂.realize (Sum.elim v xs)).1 := by
+      (t₃.realize (Sum.elim v xs)).val =
+        ZFSet.pair (t₁.realize (Sum.elim v xs)).val (t₂.realize (Sum.elim v xs)).val := by
   simp only [fPair, BoundedFormula.realize_ex, BoundedFormula.realize_inf,
     realize_isUpairBForm htr, realize_liftT, Term.realize_var, Sum.elim_inr, Fin.snoc_last,
     Fin.snoc_castSucc]
-  set a := (t₁.realize (Sum.elim v xs)).1
-  set b := (t₂.realize (Sum.elim v xs)).1
+  set a := (t₁.realize (Sum.elim v xs)).val
+  set b := (t₂.realize (Sum.elim v xs)).val
   set c := t₃.realize (Sum.elim v xs)
   have haa : ({a, a} : ZFSet.{u}) = {a} := by ext z; simp
   constructor
   · rintro ⟨u, v', ⟨hu, hv'⟩, hc⟩
     rw [hc, hu, hv', haa]; rfl
   · intro hc
-    have h1 : ({a} : ZFSet.{u}) ∈ c.1 := by
+    have h1 : ({a} : ZFSet.{u}) ∈ c.val := by
       rw [hc]; exact ZFSet.mem_insert_iff.mpr (.inl rfl)
-    have h2 : ({a, b} : ZFSet.{u}) ∈ c.1 := by
+    have h2 : ({a, b} : ZFSet.{u}) ∈ c.val := by
       rw [hc]; exact ZFSet.mem_insert_iff.mpr (.inr (ZFSet.mem_singleton.mpr rfl))
-    exact ⟨⟨{a}, htr.mem_of_mem c.2 h1⟩, ⟨{a, b}, htr.mem_of_mem c.2 h2⟩, ⟨haa.symm, rfl⟩, hc⟩
+    exact ⟨⟨{a}, htr.mem_of_mem c.property h1⟩, ⟨{a, b}, htr.mem_of_mem c.property h2⟩, ⟨haa.symm,
+        rfl⟩, hc⟩
 
 @[simp]
 theorem realize_fPairMem {C : ZFClass.{u}} (htr : C.IsTransitiveClass) {k m : ℕ}
     (t₁ t₂ t₃ : Language.set.Term (Fin k ⊕ Fin m)) (v : Fin k → C) (xs : Fin m → C) :
     (fPairMem t₁ t₂ t₃).Realize v xs ↔
-      ZFSet.pair (t₁.realize (Sum.elim v xs)).1 (t₂.realize (Sum.elim v xs)).1 ∈
-        (t₃.realize (Sum.elim v xs)).1 := by
+      ZFSet.pair (t₁.realize (Sum.elim v xs)).val (t₂.realize (Sum.elim v xs)).val ∈
+        (t₃.realize (Sum.elim v xs)).val := by
   simp only [fPairMem, BoundedFormula.realize_ex, BoundedFormula.realize_inf, Term.realize_bdMem,
     realize_fPair htr, realize_liftT, Term.realize_var, Sum.elim_inr, Fin.snoc_last]
   exact ⟨fun ⟨w, hw, hweq⟩ ↦ hweq ▸ hw,
-    fun hmem ↦ ⟨⟨_, htr.mem_of_mem (t₃.realize (Sum.elim v xs)).2 hmem⟩, hmem, rfl⟩⟩
+    fun hmem ↦ ⟨⟨_, htr.mem_of_mem (t₃.realize (Sum.elim v xs)).property hmem⟩, hmem, rfl⟩⟩
 
 @[simp]
 theorem realize_fIsFunc {C : ZFClass.{u}} (htr : C.IsTransitiveClass) {k m : ℕ}
     (tA tB tf : Language.set.Term (Fin k ⊕ Fin m)) (v : Fin k → C) (xs : Fin m → C) :
     (fIsFunc tA tB tf).Realize v xs ↔
-      ZFSet.IsFunc (tA.realize (Sum.elim v xs)).1 (tB.realize (Sum.elim v xs)).1
-        (tf.realize (Sum.elim v xs)).1 := by
+      ZFSet.IsFunc (tA.realize (Sum.elim v xs)).val (tB.realize (Sum.elim v xs)).val
+        (tf.realize (Sum.elim v xs)).val := by
   simp only [fIsFunc, BoundedFormula.realize_inf, BoundedFormula.realize_all,
     BoundedFormula.realize_imp, BoundedFormula.realize_ex, BoundedFormula.realize_bdEqual,
     Term.realize_bdMem, realize_fPair htr, realize_fPairMem htr, realize_liftT,
@@ -264,26 +265,27 @@ theorem realize_fIsFunc {C : ZFClass.{u}} (htr : C.IsTransitiveClass) {k m : ℕ
   constructor
   · rintro ⟨hsub, htot⟩
     refine ⟨fun w hw ↦ ?_, fun a ha ↦ ?_⟩
-    · obtain ⟨a, ha, b, hb, hweq⟩ := hsub ⟨w, htr.mem_of_mem f.2 hw⟩ hw
-      have hweq' : w = ZFSet.pair a.1 b.1 := hweq
+    · obtain ⟨a, ha, b, hb, hweq⟩ := hsub ⟨w, htr.mem_of_mem f.property hw⟩ hw
+      have hweq' : w = ZFSet.pair a.val b.val := hweq
       rw [hweq']
       exact ZFSet.pair_mem_prod.mpr ⟨ha, hb⟩
-    · obtain ⟨b, _, hab, huniq⟩ := htot ⟨a, htr.mem_of_mem A.2 ha⟩ ha
-      exact ⟨b.1, hab, fun b' hb' ↦ huniq ⟨b', pfa_pairR_mem htr (htr.mem_of_mem f.2 hb')⟩ hb'⟩
+    · obtain ⟨b, _, hab, huniq⟩ := htot ⟨a, htr.mem_of_mem A.property ha⟩ ha
+      exact ⟨b.val, hab, fun b' hb' ↦ huniq ⟨b', pfa_pairR_mem htr
+          (htr.mem_of_mem f.property hb')⟩ hb'⟩
   · rintro ⟨hsub, htot⟩
     refine ⟨fun w hw ↦ ?_, fun a ha ↦ ?_⟩
     · obtain ⟨a, ha, b, hb, hweq⟩ := ZFSet.mem_prod.mp (hsub hw)
-      exact ⟨⟨a, htr.mem_of_mem A.2 ha⟩, ha, ⟨b, htr.mem_of_mem B.2 hb⟩, hb, hweq⟩
-    · obtain ⟨b, hab, huniq⟩ := htot a.1 ha
-      have hbB : b ∈ B.1 := (ZFSet.pair_mem_prod.mp (hsub hab)).2
-      exact ⟨⟨b, htr.mem_of_mem B.2 hbB⟩, hbB, hab, fun b' hb' ↦ huniq b'.1 hb'⟩
+      exact ⟨⟨a, htr.mem_of_mem A.property ha⟩, ha, ⟨b, htr.mem_of_mem B.property hb⟩, hb, hweq⟩
+    · obtain ⟨b, hab, huniq⟩ := htot a.val ha
+      have hbB : b ∈ B.val := (ZFSet.pair_mem_prod.mp (hsub hab)).2
+      exact ⟨⟨b, htr.mem_of_mem B.property hbB⟩, hbB, hab, fun b' hb' ↦ huniq b'.val hb'⟩
 
 @[simp]
 theorem realize_fIsInj {C : ZFClass.{u}} (htr : C.IsTransitiveClass) {k m : ℕ}
     (tA tB tf : Language.set.Term (Fin k ⊕ Fin m)) (v : Fin k → C) (xs : Fin m → C) :
     (fIsInj tA tB tf).Realize v xs ↔
-      ZFSet.IsZFInjection (tA.realize (Sum.elim v xs)).1 (tB.realize (Sum.elim v xs)).1
-        (tf.realize (Sum.elim v xs)).1 := by
+      ZFSet.IsZFInjection (tA.realize (Sum.elim v xs)).val (tB.realize (Sum.elim v xs)).val
+        (tf.realize (Sum.elim v xs)).val := by
   simp only [fIsInj, BoundedFormula.realize_inf, BoundedFormula.realize_all,
     BoundedFormula.realize_imp, BoundedFormula.realize_bdEqual, Term.realize_bdMem,
     realize_fIsFunc htr, realize_fPairMem htr, realize_liftT, Term.realize_var,
@@ -291,25 +293,25 @@ theorem realize_fIsInj {C : ZFClass.{u}} (htr : C.IsTransitiveClass) {k m : ℕ}
   set A := tA.realize (Sum.elim v xs)
   set f := tf.realize (Sum.elim v xs)
   refine and_congr_right fun _ ↦ ⟨fun h a₁ ha₁ a₂ ha₂ b h1 h2 ↦
-    h ⟨a₁, htr.mem_of_mem A.2 ha₁⟩ ha₁ ⟨a₂, htr.mem_of_mem A.2 ha₂⟩ ha₂
-      ⟨b, pfa_pairR_mem htr (htr.mem_of_mem f.2 h1)⟩ h1 h2,
-    fun h a₁ ha₁ a₂ ha₂ b h1 h2 ↦ h a₁.1 ha₁ a₂.1 ha₂ b.1 h1 h2⟩
+    h ⟨a₁, htr.mem_of_mem A.property ha₁⟩ ha₁ ⟨a₂, htr.mem_of_mem A.property ha₂⟩ ha₂
+      ⟨b, pfa_pairR_mem htr (htr.mem_of_mem f.property h1)⟩ h1 h2,
+    fun h a₁ ha₁ a₂ ha₂ b h1 h2 ↦ h a₁.val ha₁ a₂.val ha₂ b.val h1 h2⟩
 
 @[simp]
 theorem realize_fIsCountable {C : ZFClass.{u}} (htr : C.IsTransitiveClass) {k m : ℕ}
     (tX tom : Language.set.Term (Fin k ⊕ Fin m)) (v : Fin k → C) (xs : Fin m → C) :
     (fIsCountable tX tom).Realize v xs ↔
-      ∃ f ∈ C, ZFSet.IsZFInjection (tX.realize (Sum.elim v xs)).1
-        (tom.realize (Sum.elim v xs)).1 f := by
+      ∃ f ∈ C, ZFSet.IsZFInjection (tX.realize (Sum.elim v xs)).val
+        (tom.realize (Sum.elim v xs)).val f := by
   simp only [fIsCountable, BoundedFormula.realize_ex, realize_fIsInj htr, realize_liftT,
     Term.realize_var, Sum.elim_inr, Fin.snoc_last]
-  exact ⟨fun ⟨f, hf⟩ ↦ ⟨f.1, f.2, hf⟩, fun ⟨f, hfC, hf⟩ ↦ ⟨⟨f, hfC⟩, hf⟩⟩
+  exact ⟨fun ⟨f, hf⟩ ↦ ⟨f.val, f.property, hf⟩, fun ⟨f, hfC, hf⟩ ↦ ⟨⟨f, hfC⟩, hf⟩⟩
 
 theorem realize_fIsDense {C : ZFClass.{u}} (htr : C.IsTransitiveClass) {k m : ℕ}
     (tQ tle tD : Language.set.Term (Fin k ⊕ Fin m)) (v : Fin k → C) (xs : Fin m → C) :
     (fIsDense tQ tle tD).Realize v xs ↔
-      IsModelDenseSubset (tQ.realize (Sum.elim v xs)).1 (tle.realize (Sum.elim v xs)).1
-        (tD.realize (Sum.elim v xs)).1 := by
+      IsModelDenseSubset (tQ.realize (Sum.elim v xs)).val (tle.realize (Sum.elim v xs)).val
+        (tD.realize (Sum.elim v xs)).val := by
   simp only [fIsDense, isModelDenseSubset_iff, BoundedFormula.realize_inf,
     BoundedFormula.realize_all, BoundedFormula.realize_imp, BoundedFormula.realize_ex,
     Term.realize_bdMem, realize_fSub htr, realize_fPairMem htr, realize_liftT,
@@ -317,16 +319,16 @@ theorem realize_fIsDense {C : ZFClass.{u}} (htr : C.IsTransitiveClass) {k m : �
   set Q := tQ.realize (Sum.elim v xs)
   set D := tD.realize (Sum.elim v xs)
   refine and_congr_right fun _ ↦ ⟨fun h p hp ↦ ?_, fun h p hp ↦ ?_⟩
-  · obtain ⟨d, hdD, hdp⟩ := h ⟨p, htr.mem_of_mem Q.2 hp⟩ hp
-    exact ⟨d.1, hdD, hdp⟩
-  · obtain ⟨d, hdD, hdp⟩ := h p.1 hp
-    exact ⟨⟨d, htr.mem_of_mem D.2 hdD⟩, hdD, hdp⟩
+  · obtain ⟨d, hdD, hdp⟩ := h ⟨p, htr.mem_of_mem Q.property hp⟩ hp
+    exact ⟨d.val, hdD, hdp⟩
+  · obtain ⟨d, hdD, hdp⟩ := h p.val hp
+    exact ⟨⟨d, htr.mem_of_mem D.property hdD⟩, hdD, hdp⟩
 
 theorem realize_fIsGenCond {C : ZFClass.{u}} (htr : C.IsTransitiveClass) {k m : ℕ}
     (tQ tle tX tq : Language.set.Term (Fin k ⊕ Fin m)) (v : Fin k → C) (xs : Fin m → C) :
     (fIsGenCond tQ tle tX tq).Realize v xs ↔
-      IsModelGenericCond (tQ.realize (Sum.elim v xs)).1 (tle.realize (Sum.elim v xs)).1
-        (tX.realize (Sum.elim v xs)).1 (tq.realize (Sum.elim v xs)).1 := by
+      IsModelGenericCond (tQ.realize (Sum.elim v xs)).val (tle.realize (Sum.elim v xs)).val
+        (tX.realize (Sum.elim v xs)).val (tq.realize (Sum.elim v xs)).val := by
   simp only [fIsGenCond, isModelGenericCond_iff, BoundedFormula.realize_all,
     BoundedFormula.realize_imp, BoundedFormula.realize_ex, BoundedFormula.realize_inf,
     Term.realize_bdMem, realize_fIsDense htr, realize_fPairMem htr, realize_liftT,
@@ -336,17 +338,18 @@ theorem realize_fIsGenCond {C : ZFClass.{u}} (htr : C.IsTransitiveClass) {k m : 
   constructor
   · intro h D hDX hD r hr hrq
     obtain ⟨d, hdD, hdX, s, hsQ, hsr, hsd⟩ :=
-      h ⟨D, htr.mem_of_mem X.2 hDX⟩ hDX hD ⟨r, htr.mem_of_mem Q.2 hr⟩ hr hrq
-    exact ⟨d.1, hdD, hdX, s.1, hsQ, hsr, hsd⟩
+      h ⟨D, htr.mem_of_mem X.property hDX⟩ hDX hD ⟨r, htr.mem_of_mem Q.property hr⟩ hr hrq
+    exact ⟨d.val, hdD, hdX, s.val, hsQ, hsr, hsd⟩
   · intro h D hDX hD r hr hrq
-    obtain ⟨d, hdD, hdX, s, hsQ, hsr, hsd⟩ := h D.1 hDX hD r.1 hr hrq
-    exact ⟨⟨d, htr.mem_of_mem X.2 hdX⟩, hdD, hdX, ⟨s, htr.mem_of_mem Q.2 hsQ⟩, hsQ, hsr, hsd⟩
+    obtain ⟨d, hdD, hdX, s, hsQ, hsr, hsd⟩ := h D.val hDX hD r.val hr hrq
+    exact ⟨⟨d, htr.mem_of_mem X.property hdX⟩, hdD, hdX, ⟨s, htr.mem_of_mem Q.property hsQ⟩, hsQ,
+        hsr, hsd⟩
 
 theorem realize_fIsClub {C : ZFClass.{u}} (htr : C.IsTransitiveClass) {k m : ℕ}
     (tH tK tom : Language.set.Term (Fin k ⊕ Fin m)) (v : Fin k → C) (xs : Fin m → C)
-    (hom : (tom.realize (Sum.elim v xs)).1 = Ordinal.omega0.toZFSet) :
+    (hom : (tom.realize (Sum.elim v xs)).val = Ordinal.omega0.toZFSet) :
     (fIsClub tH tK tom).Realize v xs ↔
-      IsClassClub C (tH.realize (Sum.elim v xs)).1 (tK.realize (Sum.elim v xs)).1 := by
+      IsClassClub C (tH.realize (Sum.elim v xs)).val (tK.realize (Sum.elim v xs)).val := by
   simp only [fIsClub, isClassClub_iff, isClassCountable_iff, BoundedFormula.realize_inf,
     BoundedFormula.realize_all, BoundedFormula.realize_imp, BoundedFormula.realize_ex,
     BoundedFormula.realize_iff, BoundedFormula.realize_sup, BoundedFormula.realize_bdEqual,
@@ -356,48 +359,49 @@ theorem realize_fIsClub {C : ZFClass.{u}} (htr : C.IsTransitiveClass) {k m : ℕ
   set H := tH.realize (Sum.elim v xs)
   set K := tK.realize (Sum.elim v xs)
   set om := tom.realize (Sum.elim v xs)
-  have hcnt : ∀ X ∈ C, (∃ f ∈ C, ZFSet.IsZFInjection X om.1 f) ↔
+  have hcnt : ∀ X ∈ C, (∃ f ∈ C, ZFSet.IsZFInjection X om.val f) ↔
       (X ∈ C ∧ ∃ om' ∈ C, om' = Ordinal.omega0.toZFSet ∧ ∃ f ∈ C, ZFSet.IsZFInjection X om' f) :=
-    fun X hXC ↦ ⟨fun ⟨f, hfC, hf⟩ ↦ ⟨hXC, om.1, om.2, hom, f, hfC, hf⟩,
+    fun X hXC ↦ ⟨fun ⟨f, hfC, hf⟩ ↦ ⟨hXC, om.val, om.property, hom, f, hfC, hf⟩,
       fun ⟨_, om', _, hom', f, hfC, hf⟩ ↦ ⟨f, hfC, (hom'.trans hom.symm) ▸ hf⟩⟩
   refine and_congr ?_ (and_congr ?_ ?_)
-  · exact ⟨fun h X hXK ↦ let ⟨hsub, hfc⟩ := h ⟨X, htr.mem_of_mem K.2 hXK⟩ hXK
-        ⟨hsub, (hcnt X (htr.mem_of_mem K.2 hXK)).mp hfc⟩,
+  · exact ⟨fun h X hXK ↦ let ⟨hsub, hfc⟩ := h ⟨X, htr.mem_of_mem K.property hXK⟩ hXK
+        ⟨hsub, (hcnt X (htr.mem_of_mem K.property hXK)).mp hfc⟩,
       fun h X hXK ↦ by
-        obtain ⟨hsub, hfc⟩ := h X.1 hXK
-        exact ⟨hsub, (hcnt X.1 X.2).mpr hfc⟩⟩
+        obtain ⟨hsub, hfc⟩ := h X.val hXK
+        exact ⟨hsub, (hcnt X.val X.property).mpr hfc⟩⟩
   · exact ⟨fun h Y hYC hYH hYcnt ↦ let ⟨X, hXK, hYX⟩ := h ⟨Y, hYC⟩ hYH ((hcnt Y hYC).mpr hYcnt)
-        ⟨X.1, hXK, hYX⟩,
-      fun h Y hYH hYcnt ↦ let ⟨X, hXK, hYX⟩ := h Y.1 Y.2 hYH ((hcnt Y.1 Y.2).mp hYcnt)
-        ⟨⟨X, htr.mem_of_mem K.2 hXK⟩, hXK, hYX⟩⟩
+        ⟨X.val, hXK, hYX⟩,
+      fun h Y hYH hYcnt ↦ by
+        obtain ⟨X, hXK, hYX⟩ := h Y.val Y.property hYH ((hcnt Y.val Y.property).mp hYcnt)
+        exact ⟨⟨X, htr.mem_of_mem K.property hXK⟩, hXK, hYX⟩⟩
   · constructor
     · intro h om' _ hom' f hfC hfFunc hmon
-      have homEq : om' = om.1 := hom'.trans hom.symm
+      have homEq : om' = om.val := hom'.trans hom.symm
       subst homEq
       obtain ⟨U, hUK, hUiff⟩ := h ⟨f, hfC⟩ hfFunc fun m hm n hn hmn X hmX Y hnY ↦
-        hmon m.1 hm n.1 hn hmn X.1 Y.1 hmX hnY
-      refine ⟨U.1, hUK, fun z ↦ ⟨fun hzU ↦ ?_, fun ⟨hzH, n, hn, X, hnX, hzX⟩ ↦ ?_⟩⟩
-      · obtain ⟨hzH, n, hn, X, hnX, hzX⟩ := (hUiff ⟨z, htr.mem_of_mem U.2 hzU⟩).mp hzU
-        exact ⟨hzH, n.1, hn, X.1, hnX, hzX⟩
-      · exact (hUiff ⟨z, htr.mem_of_mem H.2 hzH⟩).mpr
-          ⟨hzH, ⟨n, htr.mem_of_mem om.2 hn⟩, hn,
+        hmon m.val hm n.val hn hmn X.val Y.val hmX hnY
+      refine ⟨U.val, hUK, fun z ↦ ⟨fun hzU ↦ ?_, fun ⟨hzH, n, hn, X, hnX, hzX⟩ ↦ ?_⟩⟩
+      · obtain ⟨hzH, n, hn, X, hnX, hzX⟩ := (hUiff ⟨z, htr.mem_of_mem U.property hzU⟩).mp hzU
+        exact ⟨hzH, n.val, hn, X.val, hnX, hzX⟩
+      · exact (hUiff ⟨z, htr.mem_of_mem H.property hzH⟩).mpr
+          ⟨hzH, ⟨n, htr.mem_of_mem om.property hn⟩, hn,
             ⟨X, pfa_pairR_mem htr (htr.mem_of_mem hfC hnX)⟩, hnX, hzX⟩
     · intro h f hfFunc hmon
-      have hmon' : ∀ m ∈ om.1, ∀ n ∈ om.1, (m ∈ n ∨ m = n) → ∀ X Y,
-          ZFSet.pair m X ∈ f.1 → ZFSet.pair n Y ∈ f.1 → X ⊆ Y := fun m hm n hn hmn X Y hmX hnY ↦
-        hmon ⟨m, htr.mem_of_mem om.2 hm⟩ hm ⟨n, htr.mem_of_mem om.2 hn⟩ hn hmn
-          ⟨X, pfa_pairR_mem htr (htr.mem_of_mem f.2 hmX)⟩ hmX
-          ⟨Y, pfa_pairR_mem htr (htr.mem_of_mem f.2 hnY)⟩ hnY
-      obtain ⟨U, hUK, hUiff⟩ := h om.1 om.2 hom f.1 f.2 hfFunc hmon'
-      refine ⟨⟨U, htr.mem_of_mem K.2 hUK⟩, hUK, fun z ↦ ?_⟩
-      change z.1 ∈ U ↔ z.1 ∈ H.1 ∧
-        ∃ a : C, a.1 ∈ om.1 ∧ ∃ a₁ : C, ZFSet.pair a.1 a₁.1 ∈ f.1 ∧ z.1 ∈ a₁.1
-      rw [hUiff z.1]
+      have hmon' : ∀ m ∈ om.val, ∀ n ∈ om.val, (m ∈ n ∨ m = n) → ∀ X Y,
+          ZFSet.pair m X ∈ f.val → ZFSet.pair n Y ∈ f.val → X ⊆ Y := fun m hm n hn hmn X Y hmX hnY ↦
+        hmon ⟨m, htr.mem_of_mem om.property hm⟩ hm ⟨n, htr.mem_of_mem om.property hn⟩ hn hmn
+          ⟨X, pfa_pairR_mem htr (htr.mem_of_mem f.property hmX)⟩ hmX
+          ⟨Y, pfa_pairR_mem htr (htr.mem_of_mem f.property hnY)⟩ hnY
+      obtain ⟨U, hUK, hUiff⟩ := h om.val om.property hom f.val f.property hfFunc hmon'
+      refine ⟨⟨U, htr.mem_of_mem K.property hUK⟩, hUK, fun z ↦ ?_⟩
+      change z.val ∈ U ↔ z.val ∈ H.val ∧
+        ∃ a : C, a.val ∈ om.val ∧ ∃ a₁ : C, ZFSet.pair a.val a₁.val ∈ f.val ∧ z.val ∈ a₁.val
+      rw [hUiff z.val]
       refine and_congr_right fun _ ↦
         ⟨fun ⟨n, hn, X, hnX, hzX⟩ ↦
-            ⟨⟨n, htr.mem_of_mem om.2 hn⟩, hn,
-              ⟨X, pfa_pairR_mem htr (htr.mem_of_mem f.2 hnX)⟩, hnX, hzX⟩,
-          fun ⟨n, hn, X, hnX, hzX⟩ ↦ ⟨n.1, hn, X.1, hnX, hzX⟩⟩
+            ⟨⟨n, htr.mem_of_mem om.property hn⟩, hn,
+              ⟨X, pfa_pairR_mem htr (htr.mem_of_mem f.property hnX)⟩, hnX, hzX⟩,
+          fun ⟨n, hn, X, hnX, hzX⟩ ↦ ⟨n.val, hn, X.val, hnX, hzX⟩⟩
 
 /-- Exact realization of `fProperCore` in ANY transitive class `C` (with `om = ω`). -/
 theorem realize_fProperCore {C : ZFClass.{u}} (htr : C.IsTransitiveClass)
@@ -417,16 +421,17 @@ theorem realize_fProperCore {C : ZFClass.{u}} (htr : C.IsTransitiveClass)
     Fin.snoc_last, Matrix.cons_val_zero, Matrix.cons_val_one]
   constructor
   · rintro ⟨H, hHspec, K, hKclub, hKgen⟩
-    have hKclub' : IsClassClub C H.1 K.1 :=
+    have hKclub' : IsClassClub C H.val K.val :=
       (realize_fIsClub htr _ _ _ _ _ (by simp [hom])).mp hKclub
-    refine ⟨H.1, H.2, fun z hzC ↦ hHspec ⟨z, hzC⟩, K.1, K.2, hKclub', fun X hXK p hpX hpQ ↦ ?_⟩
-    have hXC : X ∈ C := htr.mem_of_mem K.2 hXK
+    refine ⟨H.val, H.property, fun z hzC ↦ hHspec ⟨z, hzC⟩, K.val, K.property, hKclub', fun X hXK
+        p hpX hpQ ↦ ?_⟩
+    have hXC : X ∈ C := htr.mem_of_mem K.property hXK
     obtain ⟨q, hqQ, hqp, hgen⟩ := hKgen ⟨X, hXC⟩ hXK ⟨p, htr.mem_of_mem hXC hpX⟩ hpX hpQ
-    exact ⟨q.1, hqQ, hqp, hgen⟩
+    exact ⟨q.val, hqQ, hqp, hgen⟩
   · rintro ⟨H, hHC, hHspec, K, hKC, hKclub, hKgen⟩
-    refine ⟨⟨H, hHC⟩, fun z ↦ hHspec z.1 z.2, ⟨K, hKC⟩, ?_, fun X hXK p hpX hpQ ↦ ?_⟩
+    refine ⟨⟨H, hHC⟩, fun z ↦ hHspec z.val z.property, ⟨K, hKC⟩, ?_, fun X hXK p hpX hpQ ↦ ?_⟩
     · exact (realize_fIsClub htr _ _ _ _ _ (by simp [hom])).mpr hKclub
-    · obtain ⟨q, hqQ, hqp, hgen⟩ := hKgen X.1 hXK p.1 hpX hpQ
+    · obtain ⟨q, hqQ, hqp, hgen⟩ := hKgen X.val hXK p.val hpX hpQ
       exact ⟨⟨q, htr.mem_of_mem hQC hqQ⟩, hqQ, hqp, hgen⟩
 
 /-- On any transitive class `C` containing `(Q, leQ, ∅, ω)` with `ZFSet.IsZFForcingPoset Q leQ ∅`,
@@ -467,7 +472,7 @@ theorem IsRudimentaryClosed.succIter_mem {M : ZFClass.{u}} (hrud : M.IsRudimenta
 
 /-- `succIter n` is uniformly first-order definable across all transitive classes. -/
 theorem uDef_succIter : ∀ n : ℕ,
-    UniformDef IsTransitiveClass.{u} 2 (fun _ xs ↦ (xs 1).1 = succIter n (xs 0).1)
+    UniformDef IsTransitiveClass.{u} 2 (fun _ xs ↦ (xs 1).val = succIter n (xs 0).val)
   | 0 => UniformDef.congr (fun _ _ xs ↦ by simp [Subtype.ext_iff]) (UniformDef.of_eq 1 0)
   | n + 1 =>
     UniformDef.congr (fun _ htr xs ↦ by
@@ -475,8 +480,8 @@ theorem uDef_succIter : ∀ n : ℕ,
         Matrix.cons_val]
       constructor
       · intro h
-        have hw : succIter n (xs 0).1 ∈ (xs 1).1 := h ▸ ZFSet.mem_insert_iff.mpr (.inl rfl)
-        exact ⟨⟨succIter n (xs 0).1, htr.mem_of_mem (xs 1).2 hw⟩, rfl, h⟩
+        have hw : succIter n (xs 0).val ∈ (xs 1).val := h ▸ ZFSet.mem_insert_iff.mpr (.inl rfl)
+        exact ⟨⟨succIter n (xs 0).val, htr.mem_of_mem (xs 1).property hw⟩, rfl, h⟩
       · rintro ⟨w, hw, h⟩
         exact h.trans (by rw [hw])) <|
       UniformDef.ex (((uDef_succIter n).relabel ![1, 0]).and (uDef_isInsert.relabel ![0, 0, 2]))
@@ -560,10 +565,10 @@ theorem not_isClassForcedProper_empty {C : ZFClass.{u}} {pSet leSet leDot : ZFSe
 /-- `IsClassForcedProper` is uniformly first-order definable across all transitive classes. -/
 theorem uDef_isClassForcedProper :
     UniformDef IsTransitiveClass.{u} 4
-      (fun C xs ↦ IsClassForcedProper C (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1) := by
+      (fun C xs ↦ IsClassForcedProper C (xs 0).val (xs 1).val (xs 2).val (xs 3).val) := by
   have hProperSet : UniformDef IsTransitiveClass.{u} 3
-      (fun _ xs ↦ (xs 0).1.IsOrdinal ∧ (xs 1).1 = Ordinal.omega0.toZFSet ∧
-        (xs 2).1 = properSliceSet (xs 0).1) :=
+      (fun _ xs ↦ (xs 0).val.IsOrdinal ∧ (xs 1).val = Ordinal.omega0.toZFSet ∧
+        (xs 2).val = properSliceSet (xs 0).val) :=
     UniformDef.congr (fun _ htr xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       refine and_congr_right fun hQ ↦ and_congr_right fun hom ↦ ?_
@@ -575,19 +580,21 @@ theorem uDef_isClassForcedProper :
           induction n with
           | zero => intro x; exact ZFSet.mem_insert_iff.mpr (.inl rfl)
           | succ n ih => intro x; exact ZFSet.mem_insert_iff.mpr (.inr (ih x))
-        have huMem : (xs 0).1 ∪ (xs 1).1 ∈ (xs 2).1 := hs ▸ hmem 9 _
-        exact ⟨⟨(xs 0).1 ∪ (xs 1).1, htr.mem_of_mem (xs 2).2 huMem⟩, rfl, hs⟩
+        have huMem : (xs 0).val ∪ (xs 1).val ∈ (xs 2).val := hs ▸ hmem 9 _
+        exact ⟨⟨(xs 0).val ∪ (xs 1).val, htr.mem_of_mem (xs 2).property huMem⟩, rfl, hs⟩
       · rintro ⟨u, hu, hs⟩
         exact hs.trans (by rw [hu])) <|
       (uDef_isOrd.relabel ![0]).and <| (uDef_isOmega.relabel ![1]).and <|
         UniformDef.ex ((uDef_isUnion.relabel ![1, 2, 0]).and ((uDef_succIter 10).relabel ![0, 3]))
   have hCF : UniformDef IsTransitiveClass.{u} 7
-      (fun C xs ↦ ClassForces C (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1 fProperCore
-        ![(xs 4).1, (xs 5).1, (xs 6).1] default) := by
+      (fun C xs ↦ ClassForces C (xs 0).val (xs 1).val (xs 2).val (xs 3).val fProperCore
+        ![(xs 4).val, (xs 5).val, (xs 6).val] default) := by
     refine UniformDef.congr (fun _ _ xs ↦ ?_) (uDef_classForces fProperCore)
-    have hv : (fun i : Fin 3 ↦ (xs ⟨4 + i.1, by omega⟩).1) = ![(xs 4).1, (xs 5).1, (xs 6).1] := by
+    have hv : (fun i : Fin 3 ↦ (xs ⟨4 + i.val, by omega⟩).val) =
+        ![(xs 4).val, (xs 5).val, (xs 6).val] := by
       ext i; fin_cases i <;> rfl
-    have hxs : (fun j : Fin 0 ↦ (xs ⟨4 + 3 + j.1, by omega⟩).1) = default := Subsingleton.elim _ _
+    have hxs : (fun j : Fin 0 ↦ (xs ⟨4 + 3 + j.val, by omega⟩).val) = default :=
+        Subsingleton.elim _ _
     rw [hv, hxs]; rfl
   exact UniformDef.congr (fun C htr xs ↦ by
     simp only [isClassForcedProper_iff, Function.comp_apply, Matrix.cons_val_zero,
@@ -596,10 +603,10 @@ theorem uDef_isClassForcedProper :
     · rintro ⟨hQ, hNP, om, homC, hom, s, hsC, hs, K, hKC, hK, cQ, hcQC, hcQ, cOm, hcOmC, hcOm, hcf⟩
       exact ⟨hQ, hNP, ⟨om, homC⟩, ⟨s, hsC⟩, ⟨hQ, hom, hs⟩, ⟨K, hKC⟩, hK,
         ⟨cQ, hcQC⟩, hcQ, ⟨cOm, hcOmC⟩, hcOm,
-        ⟨∅, htr.mem_of_mem (xs 2).2 hNP.1⟩, rfl, hcf⟩
+        ⟨∅, htr.mem_of_mem (xs 2).property hNP.1⟩, rfl, hcf⟩
     · rintro ⟨hQ, hNP, om, s, ⟨_, hom, hs⟩, K, hK, cQ, hcQ, cOm, hcOm, e, he, hcf⟩
-      exact ⟨hQ, hNP, om.1, om.2, hom, s.1, s.2, hs, K.1, K.2, hK,
-        cQ.1, cQ.2, hcQ, cOm.1, cOm.2, hcOm, he ▸ hcf⟩) <|
+      exact ⟨hQ, hNP, om.val, om.property, hom, s.val, s.property, hs, K.val, K.property, hK,
+        cQ.val, cQ.property, hcQ, cOm.val, cOm.property, hcOm, he ▸ hcf⟩) <|
     (uDef_isOrd.relabel ![2]).and <| uDef_isClassNamePoset.and <|
     UniformDef.ex <| UniformDef.ex <|
       (hProperSet.relabel ![4, 1, 0]).and <|
@@ -860,7 +867,7 @@ theorem IsForcedProper.isModelProper_nameVal {M : ZFClass.{u}} (hM : M.IsZFCMode
       ⟨leDot, hleDotM⟩,
       ⟨ZFSet.checkName ∅ Ordinal.omega0.toZFSet,
         hzf.pfa_check_mem hrud.empty_mem hzf.pfa_omega0_mem⟩]
-  have hvEq : (fun a : Fin 4 ↦ (v a).1) =
+  have hvEq : (fun a : Fin 4 ↦ (v a).val) =
       Matrix.vecCons ((nameSlice M pSet (properSliceOrd Q)).prod {∅})
         ![ZFSet.checkName ∅ Q, leDot, ZFSet.checkName ∅ Ordinal.omega0.toZFSet] := by
     ext i; fin_cases i <;> rfl
@@ -874,7 +881,8 @@ theorem IsForcedProper.isModelProper_nameVal {M : ZFClass.{u}} (hM : M.IsZFCMode
   let xs : Fin 3 → MG :=
     ![⟨Q, hQM_G⟩, ⟨ZFSet.nameVal G leDot, hleG⟩,
       ⟨Ordinal.omega0.toZFSet, hMG.isZFModel.pfa_omega0_mem⟩]
-  have hvVal : (fun a : Fin 4 ↦ (⟨ZFSet.nameVal G (v a).1, ⟨(v a).1, (v a).2, rfl⟩⟩ : MG)) =
+  have hvVal : (fun a : Fin 4 ↦ (⟨ZFSet.nameVal G (v a).val, ⟨(v a).val,
+      (v a).property, rfl⟩⟩ : MG)) =
       Matrix.vecCons KMG xs := by
     funext i; fin_cases i
     · exact Subtype.ext (by simpa [v, KMG] using hKval)
@@ -883,11 +891,12 @@ theorem IsForcedProper.isModelProper_nameVal {M : ZFClass.{u}} (hM : M.IsZFCMode
     · exact Subtype.ext
         (by simpa [v, xs] using ZFSet.nameVal_checkName hG.2.1 Ordinal.omega0.toZFSet)
   rw [hvVal] at hReal
-  have hxsK : ∀ i : Fin 3, (xs i).1 ∈ KMG.1 := fun i ↦ by fin_cases i <;> assumption
+  have hxsK : ∀ i : Fin 3, (xs i).val ∈ KMG.val := fun i ↦ by fin_cases i <;> assumption
   have hCore := (relativizeBounded_realize hMGtr KMG fProperCore xs default hxsK
     (fun j ↦ Fin.elim0 j)).mp hReal
   have hVtr := rankSlice_isTransitive hMGtr (properSliceOrd Q)
-  have hxsEq : (fun i : Fin 3 ↦ (⟨(xs i).1, hxsK i⟩ : setClass (rankSlice MG (properSliceOrd Q)))) =
+  have hxsEq : (fun i : Fin 3 ↦ (⟨(xs i).val, hxsK i⟩ : setClass (rankSlice MG
+      (properSliceOrd Q)))) =
       ![⟨Q, hQR⟩, ⟨ZFSet.nameVal G leDot, hleR⟩, ⟨Ordinal.omega0.toZFSet, hωR⟩] := by
     ext i; fin_cases i <;> rfl
   rw [hxsEq] at hCore
@@ -926,8 +935,9 @@ theorem exists_forces_fProperCore_of_isModelProper {M : ZFClass.{u}} (hM : M.IsZ
   let xs : Fin 3 → MG :=
     ![⟨Q, hQM_G⟩, ⟨ZFSet.nameVal G leRaw, hleG⟩,
       ⟨Ordinal.omega0.toZFSet, hMG.isZFModel.pfa_omega0_mem⟩]
-  have hxsK : ∀ i : Fin 3, (xs i).1 ∈ KMG.1 := fun i ↦ by fin_cases i <;> assumption
-  have hxsEq : (fun i : Fin 3 ↦ (⟨(xs i).1, hxsK i⟩ : setClass (rankSlice MG (properSliceOrd Q)))) =
+  have hxsK : ∀ i : Fin 3, (xs i).val ∈ KMG.val := fun i ↦ by fin_cases i <;> assumption
+  have hxsEq : (fun i : Fin 3 ↦ (⟨(xs i).val, hxsK i⟩ : setClass (rankSlice MG
+      (properSliceOrd Q)))) =
       ![⟨Q, hQR⟩, ⟨ZFSet.nameVal G leRaw, hleR⟩, ⟨Ordinal.omega0.toZFSet, hωR⟩] := by
     ext i; fin_cases i <;> rfl
   have hReal : (relativizeBounded fProperCore).Realize (Matrix.vecCons KMG xs) default :=
@@ -939,7 +949,8 @@ theorem exists_forces_fProperCore_of_isModelProper {M : ZFClass.{u}} (hM : M.IsZ
       ⟨leRaw, hleRawM⟩,
       ⟨ZFSet.checkName ∅ Ordinal.omega0.toZFSet,
         hzf.pfa_check_mem hrud.empty_mem hzf.pfa_omega0_mem⟩]
-  have hvVal : (fun a : Fin 4 ↦ (⟨ZFSet.nameVal G (v a).1, ⟨(v a).1, (v a).2, rfl⟩⟩ : MG)) =
+  have hvVal : (fun a : Fin 4 ↦ (⟨ZFSet.nameVal G (v a).val, ⟨(v a).val,
+      (v a).property, rfl⟩⟩ : MG)) =
       Matrix.vecCons KMG xs := by
     funext i; fin_cases i
     · exact Subtype.ext (by simpa [v, KMG] using hKval)
@@ -950,7 +961,7 @@ theorem exists_forces_fProperCore_of_isModelProper {M : ZFClass.{u}} (hM : M.IsZ
   rw [← hvVal] at hReal
   obtain ⟨p₀, hp₀G, hforRel⟩ :=
     (forces_formula_truth_iff hzf hP hpM hleM hG v (relativizeBounded fProperCore)).mp hReal
-  have hvEq : (fun a : Fin 4 ↦ (v a).1) =
+  have hvEq : (fun a : Fin 4 ↦ (v a).val) =
       Matrix.vecCons ((nameSlice M pSet (properSliceOrd Q)).prod {∅})
         ![ZFSet.checkName ∅ Q, leRaw, ZFSet.checkName ∅ Ordinal.omega0.toZFSet] := by
     ext i; fin_cases i <;> rfl

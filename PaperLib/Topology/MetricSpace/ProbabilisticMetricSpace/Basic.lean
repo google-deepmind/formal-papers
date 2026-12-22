@@ -63,6 +63,8 @@ formulation in Colebunders–Lowen:
   DOI: 10.2140/pjm.1960.10.313.
 - D. Hofmann and C. D. Reis, *Probabilistic metric spaces as enriched categories*, Fuzzy Sets and
   Systems, 2013. DOI: 10.1016/j.fss.2012.05.005.
+* Eva Colebunders, Robert Lowen, *A characterisation of probabilistic metrizability for approach
+  spaces*, arXiv:2601.06269 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -214,14 +216,14 @@ instance instNontrivial : Nontrivial ContinuousTNorm := by
 private lemma exists_lt_in_open_nhds_unitInterval {x : unitInterval} (hx : 0 < x)
     {U : Set unitInterval} (hUo : IsOpen U) (hxU : x ∈ U) :
     ∃ l : Set.Ioc (0 : ℝ) 1,
-      unitInterval.symm ⟨l.1, l.2.1.le, l.2.2⟩ ∈ U ∧
-      unitInterval.symm ⟨l.1, l.2.1.le, l.2.2⟩ < x := by
+      unitInterval.symm ⟨l.val, l.property.1.le, l.property.2⟩ ∈ U ∧
+      unitInterval.symm ⟨l.val, l.property.1.le, l.property.2⟩ < x := by
   rcases Metric.mem_nhds_iff.mp (hUo.mem_nhds hxU) with ⟨δ, hδ, hball⟩
   let step : ℝ := min ((x : ℝ) / 2) (δ / 2)
   have hstep_pos : 0 < step := lt_min (half_pos hx) (half_pos hδ)
   have hstep_lt_x : step < (x : ℝ) := lt_of_le_of_lt (min_le_left _ _) (half_lt_self hx)
   have hstep_lt_δ : step < δ := lt_of_le_of_lt (min_le_right _ _) (half_lt_self hδ)
-  let y : unitInterval := ⟨(x : ℝ) - step, by linarith, by linarith [x.2.2]⟩
+  let y : unitInterval := ⟨(x : ℝ) - step, by linarith, by linarith [x.property.2]⟩
   have hy_lt : y < x := Subtype.coe_lt_coe.mp (by dsimp [y]; linarith)
   have hy_mem : y ∈ U := by
     refine hball ?_; rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq]
@@ -229,8 +231,8 @@ private lemma exists_lt_in_open_nhds_unitInterval {x : unitInterval} (hx : 0 < x
       dsimp [y]; rw [show (x : ℝ) - step - (x : ℝ) = -step by ring, abs_neg, abs_of_pos hstep_pos]
     linarith
   let l : Set.Ioc (0 : ℝ) 1 :=
-    ⟨1 - (y : ℝ), sub_pos.mpr (lt_of_lt_of_le hy_lt x.2.2), sub_le_self 1 y.2.1⟩
-  have hl_symm : unitInterval.symm ⟨l.1, l.2.1.le, l.2.2⟩ = y := by
+    ⟨1 - (y : ℝ), sub_pos.mpr (lt_of_lt_of_le hy_lt x.property.2), sub_le_self 1 y.property.1⟩
+  have hl_symm : unitInterval.symm ⟨l.val, l.property.1.le, l.property.2⟩ = y := by
     apply Subtype.ext; rw [coe_symm_eq]; dsimp [l]; ring
   refine ⟨l, ?_, ?_⟩ <;> rwa [hl_symm]
 
@@ -239,8 +241,8 @@ $\lambda \in (0, 1]$ such that $T(1 - \lambda, 1 - \lambda) > 1 - \varepsilon$. 
 theorem exists_mul_gt (T : ContinuousTNorm) {ε : unitInterval} (hε : 0 < ε) :
     ∃ l : Set.Ioc (0 : ℝ) 1,
       unitInterval.symm ε <
-        T (unitInterval.symm ⟨l.1, l.2.1.le, l.2.2⟩)
-          (unitInterval.symm ⟨l.1, l.2.1.le, l.2.2⟩) := by
+        T (unitInterval.symm ⟨l.val, l.property.1.le, l.property.2⟩)
+          (unitInterval.symm ⟨l.val, l.property.1.le, l.property.2⟩) := by
   have hopen : IsOpen {x : unitInterval | unitInterval.symm ε < T x x} :=
     isOpen_Ioi.preimage (T.continuous.comp (continuous_id.prodMk continuous_id))
   have h1 : (1 : unitInterval) ∈ {x : unitInterval | unitInterval.symm ε < T x x} := by
@@ -257,13 +259,13 @@ theorem le_tfae (T : ContinuousTNorm) (a b d : unitInterval) :
     List.TFAE
       [T a b ≤ d,
        ∀ l l' : Set.Ioc (0 : ℝ) 1,
-         unitInterval.symm ⟨l.1, l.2.1.le, l.2.2⟩ < a →
-         unitInterval.symm ⟨l'.1, l'.2.1.le, l'.2.2⟩ < b →
-         T (unitInterval.symm ⟨l'.1, l'.2.1.le, l'.2.2⟩)
-           (unitInterval.symm ⟨l.1, l.2.1.le, l.2.2⟩) ≤ d,
+         unitInterval.symm ⟨l.val, l.property.1.le, l.property.2⟩ < a →
+         unitInterval.symm ⟨l'.val, l'.property.1.le, l'.property.2⟩ < b →
+         T (unitInterval.symm ⟨l'.val, l'.property.1.le, l'.property.2⟩)
+           (unitInterval.symm ⟨l.val, l.property.1.le, l.property.2⟩) ≤ d,
        ∀ r : Set.Ioc (0 : ℝ) 1,
-         unitInterval.symm ⟨r.1, r.2.1.le, r.2.2⟩ < T a b →
-         unitInterval.symm ⟨r.1, r.2.1.le, r.2.2⟩ ≤ d] := by
+         unitInterval.symm ⟨r.val, r.property.1.le, r.property.2⟩ < T a b →
+         unitInterval.symm ⟨r.val, r.property.1.le, r.property.2⟩ ≤ d] := by
   tfae_have 1 → 2 := fun h l l' hl hl' ↦
     (le_of_eq (T.comm _ _)).trans ((T.mono hl.le hl'.le).trans h)
   tfae_have 2 → 3 := by
@@ -272,7 +274,7 @@ theorem le_tfae (T : ContinuousTNorm) (a b d : unitInterval) :
     · subst ha; rw [T.zero_left] at hr; exact absurd hr (not_lt_of_ge nonneg')
     · by_cases hb : b = 0
       · subst hb; rw [T.zero_right] at hr; exact absurd hr (not_lt_of_ge nonneg')
-      · let c : unitInterval := unitInterval.symm ⟨r.1, r.2.1.le, r.2.2⟩
+      · let c : unitInterval := unitInterval.symm ⟨r.val, r.property.1.le, r.property.2⟩
         change c < T a b at hr
         have hopen : IsOpen {p : unitInterval × unitInterval | c < T p.1 p.2} :=
           isOpen_Ioi.preimage T.continuous
@@ -289,9 +291,9 @@ theorem le_tfae (T : ContinuousTNorm) (a b d : unitInterval) :
     let m : ℝ := ((d : ℝ) + (T a b : ℝ)) / 2
     have hdm : (d : ℝ) < m := by have : (d : ℝ) < (T a b : ℝ) := hlt; dsimp [m]; linarith
     have hm_lt : m < (T a b : ℝ) := by have : (d : ℝ) < (T a b : ℝ) := hlt; dsimp [m]; linarith
-    let r : Set.Ioc (0 : ℝ) 1 := ⟨1 - m, sub_pos.mpr (lt_of_lt_of_le hm_lt (T a b).2.2),
-      sub_le_self 1 (lt_of_le_of_lt d.2.1 hdm).le⟩
-    have hr_symm : (unitInterval.symm ⟨r.1, r.2.1.le, r.2.2⟩ : ℝ) = m := by
+    let r : Set.Ioc (0 : ℝ) 1 := ⟨1 - m, sub_pos.mpr (lt_of_lt_of_le hm_lt (T a b).property.2),
+      sub_le_self 1 (lt_of_le_of_lt d.property.1 hdm).le⟩
+    have hr_symm : (unitInterval.symm ⟨r.val, r.property.1.le, r.property.2⟩ : ℝ) = m := by
       rw [coe_symm_eq]; dsimp [r]; ring
     have hle := Subtype.coe_le_coe.mpr (h r (Subtype.coe_lt_coe.mp (hr_symm.symm ▸ hm_lt)))
     rw [hr_symm] at hle; exact (not_lt_of_ge hle) hdm
@@ -302,10 +304,10 @@ theorem le_tfae (T : ContinuousTNorm) (a b d : unitInterval) :
 theorem le_iff_forall_lt_le (T : ContinuousTNorm) (a b d : unitInterval) :
     T a b ≤ d ↔
       ∀ l l' : Set.Ioc (0 : ℝ) 1,
-        unitInterval.symm ⟨l.1, l.2.1.le, l.2.2⟩ < a →
-        unitInterval.symm ⟨l'.1, l'.2.1.le, l'.2.2⟩ < b →
-        T (unitInterval.symm ⟨l'.1, l'.2.1.le, l'.2.2⟩)
-          (unitInterval.symm ⟨l.1, l.2.1.le, l.2.2⟩) ≤ d :=
+        unitInterval.symm ⟨l.val, l.property.1.le, l.property.2⟩ < a →
+        unitInterval.symm ⟨l'.val, l'.property.1.le, l'.property.2⟩ < b →
+        T (unitInterval.symm ⟨l'.val, l'.property.1.le, l'.property.2⟩)
+          (unitInterval.symm ⟨l.val, l.property.1.le, l.property.2⟩) ≤ d :=
   (T.le_tfae a b d).out 1 2
 
 /-- Equivalence between $T(a, b) \le d$ and checking $1 - \rho < T(a, b) \implies 1 - \rho \le d$
@@ -313,8 +315,8 @@ for all $\rho \in (0, 1]$. -/
 theorem le_iff_forall_symm_lt_le (T : ContinuousTNorm) (a b d : unitInterval) :
     T a b ≤ d ↔
       ∀ r : Set.Ioc (0 : ℝ) 1,
-        unitInterval.symm ⟨r.1, r.2.1.le, r.2.2⟩ < T a b →
-        unitInterval.symm ⟨r.1, r.2.1.le, r.2.2⟩ ≤ d :=
+        unitInterval.symm ⟨r.val, r.property.1.le, r.property.2⟩ < T a b →
+        unitInterval.symm ⟨r.val, r.property.1.le, r.property.2⟩ ≤ d :=
   (T.le_tfae a b d).out 1 3
 
 end ContinuousTNorm
@@ -677,11 +679,12 @@ theorem isLim_iff_forall_exists {T : ContinuousTNorm} {X : Type*}
     [ProbabilisticMetricSpace T X] :
     IsLimProbabilisticMetricSpace T X ↔
       ∀ x y : X, ∀ l : Set.Ioc (0 : ℝ) 1,
-        ∃ γ : ℝ≥0, unitInterval.symm ⟨l.1, l.2.1.le, l.2.2⟩ < distProb x y (γ : ℝ≥0∞) := by
+        ∃ γ : ℝ≥0, unitInterval.symm ⟨l.val, l.property.1.le, l.property.2⟩ < distProb x y
+            (γ : ℝ≥0∞) := by
   rw [isLimProbabilisticMetricSpace_iff]
   refine ⟨fun hlim x y l ↦ ?_, fun hex x y ↦ ?_⟩
-  · let u : unitInterval := ⟨l.1, l.2.1.le, l.2.2⟩
-    have hsymm_lt : (unitInterval.symm u : ℝ) < 1 := by rw [coe_symm_eq]; linarith [l.2.1]
+  · let u : unitInterval := ⟨l.val, l.property.1.le, l.property.2⟩
+    have hsymm_lt : (unitInterval.symm u : ℝ) < 1 := by rw [coe_symm_eq]; linarith [l.property.1]
     have hev : ∀ᶠ γ : ℝ≥0 in Filter.atTop,
         (unitInterval.symm u : ℝ) < (distProb x y (γ : ℝ≥0∞) : ℝ) :=
       (hlim x y) (isOpen_Ioi.mem_nhds hsymm_lt)
@@ -698,7 +701,7 @@ theorem isLim_iff_forall_exists {T : ContinuousTNorm} {X : Type*}
       have h2 : (distProb x y (γ₀ : ℝ≥0∞) : ℝ) ≤ (distProb x y (γ : ℝ≥0∞) : ℝ) :=
         Subtype.coe_le_coe.mpr (distProb_mono x y (ENNReal.coe_le_coe.mpr hγ))
       rw [coe_symm_eq] at h1; exact h1.trans_le h2
-    have hle_one : (distProb x y (γ : ℝ≥0∞) : ℝ) ≤ 1 := (distProb x y (γ : ℝ≥0∞)).2.2
+    have hle_one : (distProb x y (γ : ℝ≥0∞) : ℝ) ≤ 1 := (distProb x y (γ : ℝ≥0∞)).property.2
     have hm_le_half : m ≤ ε / 2 := min_le_left _ _
     rw [Real.dist_eq, abs_sub_lt_iff]; constructor <;> linarith
 
@@ -842,7 +845,7 @@ private noncomputable def cauchyDistProb (x y : ℝ) : DistanceDistribution :=
       have hbound : (c : ℝ) * |x - y| / (1 - (c : ℝ)) < (t : ℝ) := by
         rw [div_lt_iff₀ h1c_pos]; linarith
       have hbound_nn : 0 ≤ (c : ℝ) * |x - y| / (1 - (c : ℝ)) :=
-        div_nonneg (mul_nonneg c.2.1 (abs_nonneg _)) h1c_pos.le
+        div_nonneg (mul_nonneg c.property.1 (abs_nonneg _)) h1c_pos.le
       let r₀ : ℝ := ((c : ℝ) * |x - y| / (1 - (c : ℝ)) + (t : ℝ)) / 2
       have hr₀_pos : 0 < r₀ := by dsimp [r₀]; linarith
       have hr₀_lt_t : r₀ < (t : ℝ) := by dsimp [r₀]; linarith

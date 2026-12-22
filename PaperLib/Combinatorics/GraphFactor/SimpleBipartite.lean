@@ -42,6 +42,11 @@ bipartite graphs on a disjoint sum of finite vertex parts `X ⊕ Y`:
   `SimpleGraph.hasGFFactor_completeBipartiteGraph_of_nontrivial`,
   `SimpleGraph.exists_bipartite_not_hasGFFactor_of_nontrivial`: sharpness of `g ≤ f` and
   existence/non-existence examples on `SimpleGraph (X ⊕ Y)`.
+
+## References
+
+* Amin Bahmanian, Anna Johnsen-Yu, *The Andersen-Hoffman Theorem for Equitable Rectangles*,
+  arXiv:2606.28634 (2026) (source licensed under CC BY 4.0).
 -/
 
 open Finset
@@ -123,12 +128,12 @@ private theorem isBipartition_ofSimpleGraph_sum [Fintype X] [Fintype Y]
     obtain ⟨y, -, hy⟩ := Finset.mem_map.mp hvR
     exact Sum.inl_ne_inr (congrArg Subtype.val (hx.trans hy.symm))
   mem_or_mem v := by
-    rcases hv : v.1 with x | y
+    rcases hv : v.val with x | y
     · exact Or.inl (Finset.mem_map.mpr ⟨x, Finset.mem_univ x, Subtype.ext hv.symm⟩)
     · exact Or.inr (Finset.mem_map.mpr ⟨y, Finset.mem_univ y, Subtype.ext hv.symm⟩)
   isLink {e u w} he := by
-    have hadj : G.Adj u.1 w.1 := (Graph.ofSimpleGraph_adj_iff u.1 w.1).mp ⟨e, he⟩
-    rcases hu : u.1 with x | y <;> rcases hw : w.1 with x' | y'
+    have hadj : G.Adj u.val w.val := (Graph.ofSimpleGraph_adj_iff u.val w.val).mp ⟨e, he⟩
+    rcases hu : u.val with x | y <;> rcases hw : w.val with x' | y'
     · rw [hu, hw] at hadj; exact absurd hadj (hbip.1 x x')
     · exact Or.inl ⟨Finset.mem_map.mpr ⟨x, Finset.mem_univ x, Subtype.ext hu.symm⟩,
         Finset.mem_map.mpr ⟨y', Finset.mem_univ y', Subtype.ext hw.symm⟩⟩
@@ -150,10 +155,10 @@ private theorem edgeMultiplicity_ofSimpleGraph_eq_ite {V : Type*} (H : SimpleGra
     rw [Graph.edgeMultiplicity_def, hset, Set.ncard_empty]; simp [h]
 
 private theorem coe_sumLeftEmb (G : SimpleGraph (X ⊕ Y)) (x : X) :
-    (sumLeftEmb G x).1 = .inl x := rfl
+    (sumLeftEmb G x).val = .inl x := rfl
 
 private theorem coe_sumRightEmb (G : SimpleGraph (X ⊕ Y)) (y : Y) :
-    (sumRightEmb G y).1 = .inr y := rfl
+    (sumRightEmb G y).val = .inr y := rfl
 
 private theorem betweenEdgeCount_sumLeft_eq_card (G : SimpleGraph (X ⊕ Y)) [DecidableRel G.Adj]
     [Finite X] [Finite Y] (A : Finset X) (y : Y) :
@@ -199,7 +204,7 @@ public theorem hasGFFactor_sum_iff_cymerKano [Fintype X] [Fintype Y] {G : Simple
   classical
   have hfinE : Finite E(Graph.ofSimpleGraph G) := Set.toFinite _
   rw [G.hasGFFactor_iff_ofSimpleGraph g f,
-    (isBipartition_ofSimpleGraph_sum hbip).hasGFFactor_iff_cymer_kano (fun v ↦ hgf v.1)]
+    (isBipartition_ofSimpleGraph_sum hbip).hasGFFactor_iff_cymer_kano (fun v ↦ hgf v.val)]
   refine and_congr ⟨fun h A ↦ ?_, fun h A' hA' ↦ ?_⟩ ⟨fun h B ↦ ?_, fun h B' hB' ↦ ?_⟩
   · have h1 := h (A.map (sumLeftEmb G))
       (Finset.map_subset_map.mpr (Finset.subset_univ A))
@@ -296,7 +301,7 @@ public theorem hasGFFactor_sum_iff_heinrich [Fintype X] [Fintype Y]
   have hfinE : Finite E(Graph.ofSimpleGraph G) := Set.toFinite _
   let eV : (X ⊕ Y) ≃ V(Graph.ofSimpleGraph G) :=
     ⟨fun v ↦ ⟨v, Set.mem_univ v⟩, Subtype.val, fun _ ↦ rfl, fun _ ↦ rfl⟩
-  have heV : ∀ v : X ⊕ Y, (eV v).1 = v := fun _ ↦ rfl
+  have heV : ∀ v : X ⊕ Y, (eV v).val = v := fun _ ↦ rfl
   let _ : Fintype V(Graph.ofSimpleGraph G) := Fintype.ofEquiv (X ⊕ Y) eV
   have huniv : sumLeftFinset G ∪ sumRightFinset G = Finset.univ := by
     ext v; simp only [Finset.mem_union, Finset.mem_univ, iff_true]
@@ -306,7 +311,7 @@ public theorem hasGFFactor_sum_iff_heinrich [Fintype X] [Fintype Y]
     intro S; ext v; simp only [Finset.coe_map, Equiv.coe_toEmbedding, Set.mem_image, Finset.mem_coe]
     exact ⟨fun ⟨u, ⟨a, ha, hu⟩, hv⟩ ↦ hv ▸ hu ▸ ha, fun hv ↦ ⟨eV v, ⟨v, hv, rfl⟩, rfl⟩⟩
   rw [G.hasGFFactor_iff_ofSimpleGraph g f,
-    (isBipartition_ofSimpleGraph_sum hbip).hasGFFactor_iff_heinrich (fun v ↦ hgf v.1)]
+    (isBipartition_ofSimpleGraph_sum hbip).hasGFFactor_iff_heinrich (fun v ↦ hgf v.val)]
   simp_rw [huniv]
   refine ⟨fun hH A ↦ ?_, fun hH A' ↦ ?_⟩
   · let A' : Finset V(Graph.ofSimpleGraph G) := A.map eV.toEmbedding

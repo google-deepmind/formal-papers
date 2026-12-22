@@ -782,10 +782,10 @@ private lemma mem_range_doubledParam_of_diag {l : ℕ} {n : Fin (2 * l) → ℕ}
     (hn : ∀ i : Fin l, n (evenIdx i) = n (oddIdx i)) :
     n ∈ Set.range (doubledParam (α := ℕ) (l := l)) := by
   refine ⟨fun i ↦ n (evenIdx i), funext fun j ↦ ?_⟩
-  by_cases hpar : j.1 % 2 = 0
-  · rw [show j = evenIdx ⟨j.1 / 2, by omega⟩ by apply Fin.ext; rw [evenIdx_val]; dsimp; omega,
+  by_cases hpar : j.val % 2 = 0
+  · rw [show j = evenIdx ⟨j.val / 2, by omega⟩ by apply Fin.ext; rw [evenIdx_val]; dsimp; omega,
       doubledParam_evenIdx]
-  · rw [show j = oddIdx ⟨j.1 / 2, by omega⟩ by apply Fin.ext; rw [oddIdx_val]; dsimp; omega,
+  · rw [show j = oddIdx ⟨j.val / 2, by omega⟩ by apply Fin.ext; rw [oddIdx_val]; dsimp; omega,
       doubledParam_oddIdx, hn]
 
 private lemma tsum_diag_collapse {M : Type*} [AddCommMonoid M] [TopologicalSpace M] {l : ℕ}
@@ -876,7 +876,7 @@ theorem tsum_weak_doubled_multi_bailey {l : ℕ} {a : Fin l → 𝕜} {q : 𝕜}
       simp only [doubledParam_evenIdx, doubledParam_oddIdx]
       rw [show 3 * r = r + r + r by omega, show 3 * r ^ 2 = r ^ 2 + r ^ 2 + r ^ 2 by omega,
         pow_add, pow_add, pow_add, pow_add]; ring) hα
-  rw [tsum_weak_multi_bailey_lemma hd hq (fun j ↦ haq ⟨j.1 / 2, by omega⟩) hα_d, prod_fin_two_mul,
+  rw [tsum_weak_multi_bailey_lemma hd hq (fun j ↦ haq ⟨j.val / 2, by omega⟩) hα_d, prod_fin_two_mul,
     tsum_doubled_alpha_diag (a := a) (q := q) (α := α)
       (fun j m ↦ doubledParam a j ^ m * q ^ (m ^ 2)) (fun i r ↦ a i ^ (3 * r) * q ^ (3 * r ^ 2))
       (fun i r ↦ by
@@ -912,8 +912,8 @@ theorem tsum_one_param_doubled_multi_bailey {l : ℕ} {a ρ : Fin l → 𝕜} {q
       rw [← tri_double_add_sq r, show 2 * r = r + r by omega, pow_add ‖q‖, pow_add ‖q‖,
         pow_add ‖a i * q / ρ i‖]; ring) hα
   rw [tsum_multi_bailey_lemma_one_param (ρ₁ := doubledParam ρ) hd hq
-    (fun j ↦ hρ ⟨j.1 / 2, by omega⟩) (fun j ↦ haq ⟨j.1 / 2, by omega⟩)
-    (fun j ↦ h1 ⟨j.1 / 2, by omega⟩) hα_d, prod_fin_two_mul,
+    (fun j ↦ hρ ⟨j.val / 2, by omega⟩) (fun j ↦ haq ⟨j.val / 2, by omega⟩)
+    (fun j ↦ h1 ⟨j.val / 2, by omega⟩) hα_d, prod_fin_two_mul,
     tsum_doubled_alpha_diag (a := a) (q := q) (α := α)
       (fun j ↦ baileyV1 (doubledParam a j) (doubledParam ρ j) q)
       (fun i r ↦ q ^ (2 * r ^ 2 - r) * a i ^ r * (a i * q / ρ i) ^ (2 * r) *

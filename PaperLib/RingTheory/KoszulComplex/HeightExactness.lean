@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.KoszulComplex.Basic
 import PaperLib.RingTheory.CohenMacaulay.Unmixed.Macaulay
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.RingTheory.CohenMacaulay.Smooth
+import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.KoszulComplex.Basis
 import TauCeti.RingTheory.KoszulComplex.Presentation
 import TauCeti.RingTheory.KoszulComplex.Regular
@@ -31,13 +32,13 @@ sequences:
 
 1. **Unit-ideal and stalk-localization Koszul exactness** (`TauCeti`, `RingTheory.Sequence`):
    when `1 ∈ LinearMap.range φ`, `TauCeti.koszulDifferential φ` is surjective in degree `0` and
-   exact in every positive degree; for `x : Fin m → R`, weak regularity at all maximal (or prime)
+   exact in every positive degree; for `x: Fin m → R`, weak regularity at all maximal (or prime)
    ideals containing `Ideal.ofList (List.ofFn x)` implies global positive-degree exactness of
    `TauCeti.koszulComplex (Fintype.linearCombination R x)`; and degree-one exactness is equivalent
    to the four-way `RingTheory.Sequence.koszulSyzygyGen` characterization of first syzygies.
 2. **Height-generated Koszul acyclicity over Cohen–Macaulay rings**
    (`TauCeti.Ring.IsCohenMacaulay`): when `Ideal.ofList (List.ofFn x) = ⊤` or
-   `(m : ℕ∞) ≤ (Ideal.ofList (List.ofFn x)).height`, the Koszul complex of `x` is exact in all
+   `(m: ℕ∞) ≤ (Ideal.ofList (List.ofFn x)).height`, the Koszul complex of `x` is exact in all
    positive degrees and satisfies the four-way Koszul first-syzygy `List.TFAE`.
 3. **Sub-origin zero-locus Koszul acyclicity over algebraically closed fields** (`MvPolynomial`):
    when `zeroLocus K (Ideal.span (Set.range x)) ⊆ {0}`, Hilbert's Nullstellensatz and smoothness of
@@ -93,10 +94,15 @@ sequences:
    homogeneous Koszul syzygies, Zariski–Esteves lemmas, and separation witness over `ℂ`.
 
  ## Source correspondence
- (`\label{sec:kc-height-exactness}`):
- `\label{thm:kc-unit-stalk-exactness}`, `\label{thm:kc-cm-height-exactness}`,
- `\label{thm:kc-zero-locus-exactness}`, `\label{thm:kc-graded-first-syzygy}`, and
- `\label{prop:kc-height-exactness-witness}` correspond respectively to Sections 1–5 below.
+:
+
+  and
+ correspond respectively to Sections 1–5 below.
+
+## References
+
+* Miguel Rodríguez Peña, *The Poincar\'e Problem for foliations on Compact Toric Orbifolds*,
+  arXiv:1904.12229 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -211,10 +217,7 @@ private theorem koszulCoordDiff_single_one {A : Type*} [CommRing A] {m : ℕ} (y
       ∑ i : Fin m, y i •
         if h : i ∈ s.val then
           ExteriorAlgebra.basisEraseSign i s.val •
-            Finsupp.single
-              (Set.powersetCard.ofCard (s := s.val.erase i)
-                (by simp [Finset.card_erase_of_mem h, Set.powersetCard.card_eq]))
-              (1 : A)
+            Finsupp.single (Set.powersetCard.eraseOfMem s h) (1 : A)
         else 0 := by
   let b := Pi.basisFun A (Fin m)
   change (b.exteriorPower n).repr (koszulDifferential (Fintype.linearCombination A y) n
@@ -583,17 +586,6 @@ theorem isCohenMacaulay_of_field (K σ : Type*) [Field K] [Finite σ] :
     TauCeti.Ring.IsCohenMacaulay.of_smooth (R := K)
   exact (renameEquiv K e.symm).toRingEquiv.isCohenMacaulay
 
-private theorem height_radical_eq {R : Type*} [CommRing R] (I : Ideal R) :
-    I.radical.height = I.height := by
-  rw [Ideal.height_eq_inf_minimalPrimes, Ideal.height_eq_inf_minimalPrimes]
-  have hmin : I.radical.minimalPrimes = I.minimalPrimes := by
-    ext p
-    exact ⟨fun ⟨⟨hp, hle⟩, hmin⟩ ↦ ⟨⟨hp, Ideal.le_radical.trans hle⟩,
-        fun q ⟨hq, hqle⟩ hqp ↦ hmin ⟨hq, hq.radical_le_iff.mpr hqle⟩ hqp⟩,
-      fun ⟨⟨hp, hle⟩, hmin⟩ ↦ ⟨⟨hp, hp.radical_le_iff.mpr hle⟩,
-        fun q ⟨hq, hqle⟩ hqp ↦ hmin ⟨hq, Ideal.le_radical.trans hqle⟩ hqp⟩⟩
-  rw [hmin]
-
 /-- Pointwise evaluation characterization of `zeroLocus K (Ideal.span (Set.range x)) ⊆ {0}`. -/
 theorem zeroLocus_span_range_subset_zero_iff {K σ ι : Type*} [Field K]
     (x : ι → MvPolynomial σ K) :
@@ -613,7 +605,7 @@ theorem eq_top_or_height_eq_natCard_of_zeroLocus_subset_singleton {K σ : Type*}
   rcases Set.subset_singleton_iff_eq.mp hV with hemp | hsing
   · exact Or.inl (zeroLocus_eq_empty_iff.mp hemp)
   · right
-    rw [← height_radical_eq, ← vanishingIdeal_zeroLocus_eq_radical (K := K) I, hsing]
+    rw [← Ideal.height_radical, ← vanishingIdeal_zeroLocus_eq_radical (K := K) I, hsing]
     exact height_eq_natCard_of_isMaximal (vanishingIdeal K {z₀})
 
 /-- Over an algebraically closed field `K`, if `x : Fin m → MvPolynomial (Fin m) K` satisfies
@@ -634,7 +626,7 @@ theorem height_ofList_eq_of_zeroLocus_eq_zero {K : Type*} [Field K] [IsAlgClosed
     {x : Fin m → MvPolynomial (Fin m) K} (hV : zeroLocus K (Ideal.span (Set.range x)) = {0}) :
     Ideal.ofList (List.ofFn x) ≠ ⊤ ∧ (Ideal.ofList (List.ofFn x)).height = m := by
   have hne : Ideal.span (Set.range x) ≠ ⊤ := fun htop ↦
-    Set.singleton_ne_empty (0 : Fin m → K) (hV.symm.trans (htop ▸ zeroLocus_top))
+    (Set.singleton_nonempty (0 : Fin m → K)).ne_empty (hV.symm.trans (htop ▸ zeroLocus_top))
   rw [Ideal.ofList_ofFn]
   have h := (eq_top_or_height_eq_natCard_of_zeroLocus_subset_singleton hV.le).resolve_left hne
   exact ⟨hne, by rwa [Nat.card_fin] at h⟩
@@ -813,7 +805,7 @@ theorem exists_homogeneous_koszulFirstSyzygy_of_exactAt_one {m : ℕ} {γ : Fin 
   have hex' := (TauCeti.koszulComplex.exactAt_succ_iff _ 0).mp hex
   obtain ⟨t, ht⟩ := ((koszulFirstSyzygy_tfae_of_exact hex' a).out 1 3).mp hsum
   refine ⟨fun i j ↦ -(DirectSum.decompose 𝒜 (t i j) (δ - γ i - γ j) : A),
-    fun i j ↦ Submodule.neg_mem _ (DirectSum.decompose 𝒜 (t i j) (δ - γ i - γ j)).2, ?_,
+    fun i j ↦ Submodule.neg_mem _ (DirectSum.decompose 𝒜 (t i j) (δ - γ i - γ j)).property, ?_,
     fun l ↦ neg_decompose_koszulSyzygyGen_coord 𝒜 hx ha ht l⟩
   simpa only [neg_neg] using decompose_koszulSyzygyGen_sum_eq 𝒜 hx ha ht
 

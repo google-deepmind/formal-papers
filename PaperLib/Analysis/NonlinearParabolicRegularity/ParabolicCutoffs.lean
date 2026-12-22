@@ -354,24 +354,24 @@ private lemma extendHolderToSlab_holderWith {α : ℝ≥0} {S : Set (EuclideanSp
       |f z₁.1 z₁.2 - f z₂.1 z₂.2| ≤ H₀ * parabolicDist z₁ z₂ ^ (α : ℝ)) :
     HolderWith H₀.toNNReal α
       (fun p : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0 ↦
-        f (π p.1.space) (max (-R ^ 2) (min p.1.time 0))) := by
+        f (π p.val.space) (max (-R ^ 2) (min p.val.time 0))) := by
   intro p q
   rw [edist_dist, edist_dist, Real.dist_eq, ← ENNReal.ofReal_coe_nnreal,
     Real.coe_toNNReal H₀ hH₀,
     ENNReal.ofReal_rpow_of_nonneg dist_nonneg (NNReal.coe_nonneg α),
     ← ENNReal.ofReal_mul hH₀]
   apply ENNReal.ofReal_le_ofReal
-  let z₁ := (π p.1.space, max (-R ^ 2) (min p.1.time 0))
-  let z₂ := (π q.1.space, max (-R ^ 2) (min q.1.time 0))
+  let z₁ := (π p.val.space, max (-R ^ 2) (min p.val.time 0))
+  let z₂ := (π q.val.space, max (-R ^ 2) (min q.val.time 0))
   have hmem : ∀ t : ℝ, max (-R ^ 2) (min t 0) ∈ Icc (-R ^ 2) 0 := fun t ↦
     ⟨le_max_left _ _, max_le (by nlinarith) (min_le_right _ _)⟩
   have h1 := hf_hold z₁ ⟨hπ_mem _, hmem _⟩ z₂ ⟨hπ_mem _, hmem _⟩
   have hd_le : parabolicDist z₁ z₂ ≤ dist p q := by
     rw [parabolicDist_def, Subtype.dist_eq, ParabolicSpaceTime.dist_eq, dist_eq_norm]
-    have hx_le : ‖z₁.1 - z₂.1‖ ≤ ‖p.1.space - q.1.space‖ := by
-      simpa [dist_eq_norm, z₁, z₂] using hπ_lip.dist_le_mul p.1.space q.1.space
-    have ht_le : Real.sqrt |z₁.2 - z₂.2| ≤ Real.sqrt |p.1.time - q.1.time| :=
-      Real.sqrt_le_sqrt (abs_clamp_sub_clamp_le (-R ^ 2) 0 p.1.time q.1.time)
+    have hx_le : ‖z₁.1 - z₂.1‖ ≤ ‖p.val.space - q.val.space‖ := by
+      simpa [dist_eq_norm, z₁, z₂] using hπ_lip.dist_le_mul p.val.space q.val.space
+    have ht_le : Real.sqrt |z₁.2 - z₂.2| ≤ Real.sqrt |p.val.time - q.val.time| :=
+      Real.sqrt_le_sqrt (abs_clamp_sub_clamp_le (-R ^ 2) 0 p.val.time q.val.time)
     exact add_le_add hx_le ht_le
   exact h1.trans (mul_le_mul_of_nonneg_left
     (Real.rpow_le_rpow (parabolicDist_nonneg _ _) hd_le (NNReal.coe_nonneg α)) hH₀)
@@ -387,10 +387,10 @@ private def extendHolderToSlabBCF {α : ℝ≥0} (hα : 0 < α) {S : Set (Euclid
     slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0 →ᵇ ℝ :=
   BoundedContinuousFunction.ofNormedAddCommGroup
     (fun p : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0 ↦
-      f (π p.1.space) (max (-R ^ 2) (min p.1.time 0)))
+      f (π p.val.space) (max (-R ^ 2) (min p.val.time 0)))
     ((extendHolderToSlab_holderWith hH₀ π hπ_lip hπ_mem f hf_hold).continuous hα) M₀ fun p ↦ by
       rw [Real.norm_eq_abs]
-      exact hf_bd (π p.1.space, max (-R ^ 2) (min p.1.time 0))
+      exact hf_bd (π p.val.space, max (-R ^ 2) (min p.val.time 0))
         ⟨hπ_mem _, ⟨le_max_left _ _, max_le (by nlinarith) (min_le_right _ _)⟩⟩
 
 /-- Extends a bounded parabolically `α`-Hölder scalar function on `S × [-R², 0]` to the entire
@@ -422,7 +422,7 @@ lemma extendHolderToSlab_apply {α : ℝ≥0} (hα : 0 < α) {S : Set (Euclidean
       |f z₁.1 z₁.2 - f z₂.1 z₂.2| ≤ H₀ * parabolicDist z₁ z₂ ^ (α : ℝ))
     (p : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0) :
     extendHolderToSlab hα hH₀ π hπ_lip hπ_mem f hf_bd hf_hold p =
-      f (π p.1.space) (max (-R ^ 2) (min p.1.time 0)) := by
+      f (π p.val.space) (max (-R ^ 2) (min p.val.time 0)) := by
   rw [extendHolderToSlab, HolderSpace.ofBoundedContinuousFunction_apply]
   rfl
 
@@ -442,7 +442,7 @@ lemma norm_extendHolderToSlab_le {α : ℝ≥0} (hα : 0 < α) {S : Set (Euclide
     rw [HolderSpace.toBoundedContinuousFunction_apply, Real.norm_eq_abs]
     dsimp only [g]
     rw [extendHolderToSlab_apply]
-    exact hf_bd (π p.1.space, max (-R ^ 2) (min p.1.time 0))
+    exact hf_bd (π p.val.space, max (-R ^ 2) (min p.val.time 0))
       ⟨hπ_mem _, ⟨le_max_left _ _, max_le (by nlinarith) (min_le_right _ _)⟩⟩
   have hsemi : (nnHolderNorm α (g.toBoundedContinuousFunction : _ → _) : ℝ) ≤ H₀ := by
     have hhw : HolderWith H₀.toNNReal α (g.toBoundedContinuousFunction : _ → _) := by
@@ -456,15 +456,15 @@ lemma norm_extendHolderToSlab_le {α : ℝ≥0} (hα : 0 < α) {S : Set (Euclide
         HolderSpace.toBoundedContinuousFunction_apply]
       dsimp only [g]
       rw [extendHolderToSlab_apply, extendHolderToSlab_apply]
-      let z₁ := (π p.1.space, max (-R ^ 2) (min p.1.time 0))
-      let z₂ := (π q.1.space, max (-R ^ 2) (min q.1.time 0))
+      let z₁ := (π p.val.space, max (-R ^ 2) (min p.val.time 0))
+      let z₂ := (π q.val.space, max (-R ^ 2) (min q.val.time 0))
       have h1 := hf_hold z₁
         ⟨hπ_mem _, ⟨le_max_left _ _, max_le (by nlinarith) (min_le_right _ _)⟩⟩
         z₂ ⟨hπ_mem _, ⟨le_max_left _ _, max_le (by nlinarith) (min_le_right _ _)⟩⟩
       have hd_le : parabolicDist z₁ z₂ ≤ dist p q := by
         rw [parabolicDist_def, Subtype.dist_eq, ParabolicSpaceTime.dist_eq, dist_eq_norm]
         refine add_le_add ?_ (Real.sqrt_le_sqrt (abs_clamp_sub_clamp_le (-R ^ 2) 0 _ _))
-        simpa [dist_eq_norm, z₁, z₂] using hπ_lip.dist_le_mul p.1.space q.1.space
+        simpa [dist_eq_norm, z₁, z₂] using hπ_lip.dist_le_mul p.val.space q.val.space
       exact h1.trans (mul_le_mul_of_nonneg_left
         (Real.rpow_le_rpow (parabolicDist_nonneg _ _) hd_le (NNReal.coe_nonneg α)) hH₀)
     have hnn := hhw.nnholderNorm_le
@@ -625,19 +625,6 @@ lemma parabolicCutoff_eq_zero_of_time {r R : ℝ} (hr : 0 < r) (hlt : r < R)
     parabolicCutoff r R x t = 0 := by
   rw [parabolicCutoff, timeCutoff_eq_zero hr hlt ht, mul_zero]
 
-private lemma norm_smulRightL_apply_apply_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (f g : E →L[ℝ] ℝ) :
-    ‖ContinuousLinearMap.smulRightL ℝ E (E →L[ℝ] ℝ) f g‖ ≤ ‖f‖ * ‖g‖ := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦
-    ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ ?_
-  simp only [ContinuousLinearMap.smulRightL_apply_apply, ContinuousLinearMap.smulRight_apply,
-    _root_.smul_apply, Real.norm_eq_abs, smul_eq_mul, abs_mul]
-  have h1 : |f v| ≤ ‖f‖ * ‖v‖ := by simpa only [Real.norm_eq_abs] using f.le_opNorm v
-  have h2 : |g w| ≤ ‖g‖ * ‖w‖ := by simpa only [Real.norm_eq_abs] using g.le_opNorm w
-  calc |f v| * |g w| ≤ (‖f‖ * ‖v‖) * (‖g‖ * ‖w‖) :=
-        mul_le_mul h1 h2 (abs_nonneg _) (by positivity)
-    _ = ‖f‖ * ‖g‖ * ‖v‖ * ‖w‖ := by ring
-
 private lemma norm_innerSL_le_one :
     ‖(innerSL ℝ : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ)‖ ≤ 1 :=
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦
@@ -692,7 +679,7 @@ private lemma fderiv2_spatialCutoff_eq {r R : ℝ} (x : EuclideanSpace ℝ (Fin 
     fderiv ℝ (fderiv ℝ (spatialCutoff r R)) x =
       (-(2 * δ⁻¹) * deriv Real.smoothTransition sx) • L +
         ((4 * δ⁻¹ ^ 2) * deriv (deriv Real.smoothTransition) sx) •
-          (ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin n))
+          (StrongDual.smulRightL ℝ (EuclideanSpace ℝ (Fin n))
             (EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) (L x) (L x)) := by
   intro δ sx L
   let s : EuclideanSpace ℝ (Fin n) → ℝ := fun y ↦ (((r + R) / 2) ^ 2 - ‖y‖ ^ 2) / δ
@@ -716,13 +703,13 @@ private lemma fderiv2_spatialCutoff_eq {r R : ℝ} (x : EuclideanSpace ℝ (Fin 
     hcoeff.smul (L.hasFDerivAt (x := x))
   rw [hprod.fderiv]
   ext v w
-  simp only [_root_.add_apply, _root_.smul_apply,
-    ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.smulRightL_apply_apply, smul_eq_mul]
+  simp only [_root_.add_apply, _root_.smul_apply, ContinuousLinearMap.smulRightL_apply_apply,
+    ContinuousLinearMap.smulRight_apply, smul_eq_mul]
   ring
 
 private lemma exists_hasFDerivAt_inner_smulRight (x : EuclideanSpace ℝ (Fin n)) (hx : ‖x‖ ≤ 1) :
     let L : EuclideanSpace ℝ (Fin n) →L[ℝ] (EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) := innerSL ℝ
-    let S2 := ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin n))
+    let S2 := StrongDual.smulRightL ℝ (EuclideanSpace ℝ (Fin n))
       (EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ)
     ∃ D : EuclideanSpace ℝ (Fin n) →L[ℝ]
         (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ),
@@ -734,12 +721,14 @@ private lemma exists_hasFDerivAt_inner_smulRight (x : EuclideanSpace ℝ (Fin n)
   have hraw := S2.hasFDerivAt_of_bilinear (L.hasFDerivAt (x := x)) (L.hasFDerivAt (x := x))
   refine ⟨_, hraw, fun v ↦ ?_⟩
   have hLv : ‖L v‖ ≤ ‖v‖ := (L.le_opNorm v).trans (mul_le_of_le_one_left (norm_nonneg v) hL)
-  have h1 : ‖S2 (L x) (L v)‖ ≤ ‖v‖ :=
-    (norm_smulRightL_apply_apply_le (L x) (L v)).trans
-      ((mul_le_of_le_one_left (norm_nonneg _) hLx).trans hLv)
-  have h2 : ‖S2 (L v) (L x)‖ ≤ ‖v‖ :=
-    (norm_smulRightL_apply_apply_le (L v) (L x)).trans
-      ((mul_le_of_le_one_right (norm_nonneg _) hLx).trans hLv)
+  have h1 : ‖S2 (L x) (L v)‖ ≤ ‖v‖ := by
+    simp only [S2, ContinuousLinearMap.smulRightL_apply_apply,
+      ContinuousLinearMap.norm_smulRight_apply]
+    exact (mul_le_of_le_one_left (norm_nonneg _) hLx).trans hLv
+  have h2 : ‖S2 (L v) (L x)‖ ≤ ‖v‖ := by
+    simp only [S2, ContinuousLinearMap.smulRightL_apply_apply,
+      ContinuousLinearMap.norm_smulRight_apply]
+    exact (mul_le_of_le_one_right (norm_nonneg _) hLx).trans hLv
   change ‖S2 (L x) (L v) + S2 (L v) (L x)‖ ≤ 2 * ‖v‖
   exact (norm_add_le _ _).trans (by linarith)
 
@@ -771,7 +760,7 @@ private lemma norm_fderiv3_spatialCutoff_le {M₁ M₂ M₃ r R : ℝ}
   by_cases hx : ‖x‖ ≤ 1
   · have hLx : ‖L_inner x‖ ≤ 1 := (L_inner.le_opNorm x).trans
       ((mul_le_of_le_one_left (norm_nonneg x) hL_inner).trans hx)
-    let S2 := ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin n))
+    let S2 := StrongDual.smulRightL ℝ (EuclideanSpace ℝ (Fin n))
       (EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ)
     have hT_cd : ContDiff ℝ 3 Real.smoothTransition := Real.smoothTransition.contDiff
     have hT_d2 : HasDerivAt (deriv Real.smoothTransition)
@@ -839,9 +828,10 @@ private lemma norm_fderiv3_spatialCutoff_le {M₁ M₂ M₃ r R : ℝ}
             mul_le_mul (mul_le_mul hcoeff2_bd hLv_abs (abs_nonneg _) (by positivity))
               hL_inner (norm_nonneg _) (by positivity)
         _ = 16 * M₂ / (R - r) ^ 3 * ‖v‖ := mul_one _
-    have hS2_xx : ‖S2 (L_inner x) (L_inner x)‖ ≤ 1 :=
-      (norm_smulRightL_apply_apply_le (L_inner x) (L_inner x)).trans
-        ((mul_le_of_le_one_left (norm_nonneg _) hLx).trans hLx)
+    have hS2_xx : ‖S2 (L_inner x) (L_inner x)‖ ≤ 1 := by
+      simp only [S2, ContinuousLinearMap.smulRightL_apply_apply,
+        ContinuousLinearMap.norm_smulRight_apply]
+      exact (mul_le_of_le_one_left (norm_nonneg _) hLx).trans hLx
     have hnormB1 : ‖((-(8 * δ⁻¹ ^ 3) * deriv (deriv (deriv Real.smoothTransition)) (s x)) •
         L_inner x) v • S2 (L_inner x) (L_inner x)‖ ≤ 64 * M₃ / (R - r) ^ 3 * ‖v‖ := by
       rw [norm_smul, Real.norm_eq_abs]
@@ -964,10 +954,11 @@ theorem cutoff_deriv_bounds :
     by_cases hx : ‖x‖ ≤ 1
     · have hLx : ‖L_inner x‖ ≤ 1 := (L_inner.le_opNorm x).trans
         ((mul_le_mul_of_nonneg_right hL_inner (norm_nonneg x)).trans (by linarith))
-      have hsmulR : ‖ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin n))
-          (EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) (L_inner x) (L_inner x)‖ ≤ 1 :=
-        (norm_smulRightL_apply_apply_le (L_inner x) (L_inner x)).trans
-          (by nlinarith [norm_nonneg (L_inner x)])
+      have hsmulR : ‖StrongDual.smulRightL ℝ (EuclideanSpace ℝ (Fin n))
+          (EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) (L_inner x) (L_inner x)‖ ≤ 1 := by
+        simp only [ContinuousLinearMap.smulRightL_apply_apply,
+          ContinuousLinearMap.norm_smulRight_apply]
+        nlinarith [norm_nonneg (L_inner x)]
       have ht1 : ‖(-(2 * δ⁻¹) * deriv Real.smoothTransition (s x)) • L_inner‖ ≤
           4 * M₁ / (R - r) ^ 2 := by
         rw [norm_smul, Real.norm_eq_abs, abs_mul, abs_neg, abs_mul, abs_two,
@@ -984,7 +975,7 @@ theorem cutoff_deriv_bounds :
           nlinarith [mul_le_mul_of_nonneg_left hRr_sq (by linarith : 0 ≤ 4 * M₁)]
         exact (mul_le_of_le_one_right (by positivity) hL_inner).trans (h1.trans h2)
       have ht2 : ‖((4 * δ⁻¹ ^ 2) * deriv (deriv Real.smoothTransition) (s x)) •
-          (ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin n))
+          (StrongDual.smulRightL ℝ (EuclideanSpace ℝ (Fin n))
             (EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) (L_inner x) (L_inner x))‖ ≤
           16 * M₂ / (R - r) ^ 2 := by
         rw [norm_smul, Real.norm_eq_abs, abs_mul, abs_of_pos (by positivity : 0 < 4 * δ⁻¹ ^ 2)]

@@ -55,6 +55,11 @@ axioms:
   `PathHomology.PathComplex.reducedEulerChar_eq_eulerChar_sub_one`
 - `Digraph.join`, `Digraph.IsLoopless.join`, `PathHomology.PathComplex.join`,
   `Digraph.pathComplex_join`
+
+## References
+
+* Alexander Grigor'yan, Yong Lin, Shing-Tung Yau, *Torsion of digraphs and path complexes*,
+  arXiv:2012.07302 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -191,7 +196,7 @@ theorem augmentation_surjective (R : Type*) [CommRing R] {V : Type v} [Nonempty 
   intro w; obtain ⟨v⟩ := ‹Nonempty V›
   refine ⟨w (augEmpty V) • regBasisElem R (RegularPath.singleton v), ?_⟩
   rw [map_smul, augmentation_regBasisElem]
-  ext x; rw [eq_augEmpty x, Finsupp.smul_apply, augEmptyElem_apply, smul_eq_mul, mul_one]
+  ext x; rw [eq_augEmpty x, smul_apply, augEmptyElem_apply, smul_eq_mul, mul_one]
 
 /-- Augmentation kills the degree-`0` regular boundary ($\varepsilon \circ \partial_0 = 0$). -/
 @[simp] theorem augmentation_comp_regularBoundary_zero (R : Type*) [CommRing R] (V : Type v) :
@@ -263,9 +268,9 @@ noncomputable def augStdPairing (R : Type u) [CommRing R] (V : Type v) (i : ℤ)
     AugmentedRegularSpace R V i →ₗ[R] AugmentedRegularSpace R V i →ₗ[R] R where
   toFun u :=
     { toFun := fun v ↦ u.sum fun γ c ↦ c * v γ
-      map_add' := fun v₁ v₂ ↦ by simp_rw [Finsupp.add_apply, mul_add]; exact Finsupp.sum_add
+      map_add' := fun v₁ v₂ ↦ by simp_rw [add_apply, mul_add]; exact Finsupp.sum_add
       map_smul' := fun r v ↦ by
-        simp only [Finsupp.smul_apply, smul_eq_mul, RingHom.id_apply, Finsupp.sum, Finset.mul_sum]
+        simp only [smul_apply, smul_eq_mul, RingHom.id_apply, Finsupp.sum, Finset.mul_sum]
         exact Finset.sum_congr rfl fun γ _ ↦ by ring }
   map_add' u₁ u₂ := LinearMap.ext fun v ↦ by
     change (u₁ + u₂).sum (fun γ c ↦ c * v γ) =
@@ -328,7 +333,7 @@ theorem augStdPairing_comm [CommRing R] {i : ℤ} (u v : AugmentedRegularSpace R
     change augStdPairing ℝ V i u u = 0 at hu
     rw [augStdPairing_apply] at hu
     change (∑ δ ∈ u.support, u δ * u δ) = 0 at hu
-    ext γ; simp only [Finsupp.coe_zero, Pi.zero_apply]; by_contra hne
+    ext γ; simp only [FunLike.coe_zero, Pi.zero_apply]; by_contra hne
     have hle : u γ * u γ ≤ ∑ δ ∈ u.support, u δ * u δ :=
       Finset.single_le_sum (fun δ _ ↦ mul_self_nonneg (u δ)) (Finsupp.mem_support_iff.mpr hne)
     linarith [mul_self_pos.mpr hne]
@@ -419,12 +424,12 @@ $\widetilde{\partial}_i : \widetilde{\Omega}_i(P; R) \to \widetilde{\Omega}_{i-1
 noncomputable def augInvariantBoundary (P : PathComplex V) (R : Type u) [CommRing R] (i : ℤ) :
     P.augInvariantSubmodule R i →ₗ[R] P.augInvariantSubmodule R (i - 1) :=
   ((augBoundary R V i).domRestrict (P.augInvariantSubmodule R i)).codRestrict
-    (P.augInvariantSubmodule R (i - 1)) fun v ↦ P.augBoundary_mem_augInvariantSubmodule v.2
+    (P.augInvariantSubmodule R (i - 1)) fun v ↦ P.augBoundary_mem_augInvariantSubmodule v.property
 
 @[simp, grind =] theorem augInvariantBoundary_coe (P : PathComplex V) (R : Type u) [CommRing R]
     {i : ℤ} (v : P.augInvariantSubmodule R i) :
     (P.augInvariantBoundary R i v : AugmentedRegularSpace R V (i - 1)) =
-      augBoundary R V i v.1 := by rfl
+      augBoundary R V i v.val := by rfl
 
 @[simp] theorem augInvariantBoundary_comp_augInvariantBoundary (P : PathComplex V) (R : Type u)
     [CommRing R] (i : ℤ) :
@@ -499,7 +504,7 @@ private theorem augChainComplexX_eqToHom_coe (P : PathComplex V) (R : Type u) [C
     ((P.augChainComplexXEquiv R j ((eqToHom (congrArg (P.augmentedChainComplex R).X h) :
       (P.augmentedChainComplex R).X i ⟶ (P.augmentedChainComplex R).X j)
       ((P.augChainComplexXEquiv R i).symm v)) :
-      P.augInvariantSubmodule R j) : AugmentedRegularSpace R V j) = augCast R V h v.1 := by
+      P.augInvariantSubmodule R j) : AugmentedRegularSpace R V j) = augCast R V h v.val := by
   subst h; rfl
 
 private theorem augmentedChainComplex_d_succ_apply (P : PathComplex V) (R : Type u) [CommRing R]
@@ -520,7 +525,7 @@ private theorem augmentedChainComplex_d_succ_apply (P : PathComplex V) (R : Type
           ((P.augChainComplexXEquiv R (Int.ofNat (p + 1) - 1)).symm
             (P.augInvariantBoundary R (Int.ofNat (p + 1)) v'))) := by
     rw [P.augmentedChainComplex_d_of_eq R hp]; rfl
-  let w : AugmentedRegularSpace R V (Int.ofNat p) := regularBoundary R V p v.1
+  let w : AugmentedRegularSpace R V (Int.ofNat p) := regularBoundary R V p v.val
   have hcast : ((P.augInvariantBoundary R (Int.ofNat (p + 1)) v' :
       AugmentedRegularSpace R V (Int.ofNat (p + 1) - 1))) = augCast R V hp w := rfl
   change ((P.augChainComplexXEquiv R (Int.ofNat p)
@@ -580,13 +585,13 @@ private theorem augmentedChainComplex_d_zero_negOne_apply (P : PathComplex V) (R
     P.augChainComplexXEquiv R (-1)
       ((P.augmentedChainComplex R).d ((0 : ℤ)) (-1)
         ((P.augChainComplexXEquiv R (0 : ℤ)).symm v)) =
-      ⟨augmentation R V v.1, Submodule.mem_top⟩ := by
+      ⟨augmentation R V v.val, Submodule.mem_top⟩ := by
   apply Subtype.ext
   change ((P.augChainComplexXEquiv R ((0 : ℤ) - 1)
       ((P.augmentedChainComplex R).d (0 : ℤ) ((0 : ℤ) - 1)
         ((P.augChainComplexXEquiv R (0 : ℤ)).symm v)) :
       P.augInvariantSubmodule R ((0 : ℤ) - 1)) : AugmentedRegularSpace R V ((0 : ℤ) - 1)) =
-      augmentation R V v.1
+      augmentation R V v.val
   rw [P.augmentedChainComplex_d R 0]; rfl
 
 private theorem augChainComplex_negOne_eq_d (P : PathComplex V) (R : Type u) [CommRing R]
@@ -598,14 +603,14 @@ private theorem augChainComplex_negOne_eq_d (P : PathComplex V) (R : Type u) [Co
     change regBasisElem R γ₀ ∈ P.invariantSubmodule R 0
     rw [invariantSubmodule_zero]; exact P.regBasisElem_mem_allowedSubmodule hγ₀
   let pre0 : P.augInvariantSubmodule R (0 : ℤ) :=
-    ⟨(P.augChainComplexXEquiv R (-1) z).1 (augEmpty V) • regBasisElem R γ₀,
+    ⟨(P.augChainComplexXEquiv R (-1) z).val (augEmpty V) • regBasisElem R γ₀,
       Submodule.smul_mem _ _ hz0⟩
   refine ⟨(P.augChainComplexXEquiv R 0).symm pre0, (P.augChainComplexXEquiv R (-1)).injective <|
     Subtype.ext ?_⟩
   rw [P.augmentedChainComplex_d_zero_negOne_apply R pre0]
-  change augmentation R V (_ • regBasisElem R γ₀) = (P.augChainComplexXEquiv R (-1) z).1
+  change augmentation R V (_ • regBasisElem R γ₀) = (P.augChainComplexXEquiv R (-1) z).val
   rw [map_smul, augmentation_regBasisElem]
-  ext e; rw [eq_augEmpty e, Finsupp.smul_apply, augEmptyElem_apply, smul_eq_mul, mul_one]
+  ext e; rw [eq_augEmpty e, smul_apply, augEmptyElem_apply, smul_eq_mul, mul_one]
 
 /-- In degree `-1`, reduced path homology vanishes for every path complex `P`
 ($\widetilde{H}_{-1}(P; R) = 0$). -/
@@ -648,11 +653,11 @@ noncomputable def reducedPathHomologySuccEquiv (P : PathComplex V) (R : Type u) 
     have hp : Int.ofNat p = n - 1 := by simp [n, Int.ofNat_eq_natCast]
     rw [h0, Subtype.ext_iff, augInvariantBoundary_coe]
     let v : P.invariantSubmodule R (p + 1) := eN x
-    let w : AugmentedRegularSpace R V (Int.ofNat p) := regularBoundary R V p v.1
-    have hbd : augBoundary R V n (eN x).1 = augCast R V hp w := rfl
-    change augBoundary R V n (eN x).1 = 0 ↔ P.invariantBoundary R p v = 0
+    let w : AugmentedRegularSpace R V (Int.ofNat p) := regularBoundary R V p v.val
+    have hbd : augBoundary R V n (eN x).val = augCast R V hp w := rfl
+    change augBoundary R V n (eN x).val = 0 ↔ P.invariantBoundary R p v = 0
     rw [hbd, (augCast R V hp).map_eq_zero_iff, Subtype.ext_iff, invariantBoundary_coe]; rfl
-  have hj : ∀ z : Z, K.d n (n - 1) (Z.subtype z) = 0 := fun z ↦ (hd_iff z.1).mpr z.2
+  have hj : ∀ z : Z, K.d n (n - 1) (Z.subtype z) = 0 := fun z ↦ (hd_iff z.val).mpr z.property
   have hsurj := K.moduleCatHomologyClass_surjective hm Z.subtype hj fun x hx ↦
     ⟨⟨x, (hd_iff x).mp hx⟩, rfl⟩
   let f : P.invariantSubmodule R (p + 2) →ₗ[R] Z :=
@@ -666,10 +671,10 @@ noncomputable def reducedPathHomologySuccEquiv (P : PathComplex V) (R : Type u) 
     have hdn : eN (K.d q n y) = P.invariantBoundary R (p + 1) (eQ y) :=
       P.augmentedChainComplex_d_succ_apply R (p + 1) (eQ y)
     exact ⟨fun hy ↦ Subtype.ext (eN.injective (by have h1 := congrArg eN hy; rwa [hdn] at h1)),
-      fun hy ↦ eN.injective (hdn.trans (congrArg (fun x : Z ↦ eN x.1) hy))⟩
+      fun hy ↦ eN.injective (hdn.trans (congrArg (fun x : Z ↦ eN x.val) hy))⟩
   let eZ : Z ≃ₗ[R] LinearMap.ker (P.invariantBoundary R p) :=
     (eN.submoduleMap Z).trans (LinearEquiv.ofEq _ _ (by
-      ext w; simp only [Z, Submodule.mem_map, Submodule.mem_comap, LinearEquiv.coe_coe]
+      ext w; simp only [Z, Submodule.mem_map, Submodule.mem_comap, LinearEquiv.coe_toLinearMap]
       exact ⟨by rintro ⟨x, hx, rfl⟩; exact hx, fun hw ↦ ⟨eN.symm w, by
         change (P.invariantBoundary R p) (eN (eN.symm w)) = 0
         rw [eN.apply_symm_apply]; exact hw, eN.apply_symm_apply w⟩⟩))
@@ -677,7 +682,7 @@ noncomputable def reducedPathHomologySuccEquiv (P : PathComplex V) (R : Type u) 
       LinearMap.range ((P.invariantBoundary R (p + 1)).codRestrict
         (LinearMap.ker (P.invariantBoundary R p)) fun v ↦
           P.invariantBoundary_invariantBoundary v) := by
-    ext ⟨w, hw⟩; simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_coe]
+    ext ⟨w, hw⟩; simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_toLinearMap]
     exact ⟨by rintro ⟨_, ⟨y, rfl⟩, heq⟩; exact ⟨y, Subtype.ext <|
         (eN.apply_symm_apply _).symm.trans (congrArg Subtype.val heq)⟩,
       by rintro ⟨y, hy⟩; exact ⟨f y, ⟨y, rfl⟩, Subtype.ext <|
@@ -695,10 +700,11 @@ noncomputable def pathHomologyZeroEquivReducedProd (P : PathComplex V) (R : Type
   let K := P.augmentedChainComplex R
   let e0 := P.augChainComplexXOfNatEquiv R 0; let e1 := P.augChainComplexXOfNatEquiv R 1
   let ε : K.X (0 : ℤ) →ₗ[R] R :=
-    ((Finsupp.lapply (augEmpty V)).comp (augmentation R V)).comp
+    ((FunLike.evalLinearMap R (AugmentedRegularSpace R V (-1)) (augEmpty V)).comp
+      (augmentation R V)).comp
       ((P.invariantSubmodule R 0).subtype.comp e0.toLinearMap)
   have hε_eq : ∀ x : P.invariantSubmodule R 0,
-      ε (e0.symm x) = (augmentation R V x.1) (augEmpty V) := fun x ↦ by
+      ε (e0.symm x) = (augmentation R V x.val) (augEmpty V) := fun x ↦ by
     dsimp only [ε]
     rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
       LinearEquiv.coe_toLinearMap, e0.apply_symm_apply]
@@ -714,10 +720,10 @@ noncomputable def pathHomologyZeroEquivReducedProd (P : PathComplex V) (R : Type
         P.augInvariantBoundary R 0 (P.augChainComplexXEquiv R 0 x) = 0 :=
       by rw [← hdx]; exact (P.augChainComplexXEquiv R ((0 : ℤ) - 1)).map_eq_zero_iff
     rw [h0, Subtype.ext_iff, augInvariantBoundary_coe, LinearMap.mem_ker]
-    change augmentation R V (e0 x).1 = 0 ↔ ε x = 0
+    change augmentation R V (e0 x).val = 0 ↔ ε x = 0
     have he := hε_eq (e0 x); rw [e0.symm_apply_apply] at he; rw [he]
     exact ⟨fun h ↦ by rw [h]; rfl, fun h ↦ by ext e; rw [eq_augEmpty e]; exact h⟩
-  have hj : ∀ z : Z, K.d 0 ((0 : ℤ) - 1) (Z.subtype z) = 0 := fun z ↦ (hd0 z.1).mpr z.2
+  have hj : ∀ z : Z, K.d 0 ((0 : ℤ) - 1) (Z.subtype z) = 0 := fun z ↦ (hd0 z.val).mpr z.property
   have hsurj := K.moduleCatHomologyClass_surjective hm Z.subtype hj fun x hx ↦
     ⟨⟨x, (hd0 x).mp hx⟩, rfl⟩
   let b : P.invariantSubmodule R 1 →ₗ[R] Z :=
@@ -731,7 +737,7 @@ noncomputable def pathHomologyZeroEquivReducedProd (P : PathComplex V) (R : Type
     have hd1 : e0 (K.d (Int.ofNat 1) (0 : ℤ) y) = P.invariantBoundary R 0 (e1 y) :=
       P.augmentedChainComplex_d_succ_apply R 0 (e1 y)
     exact ⟨fun hy ↦ Subtype.ext (e0.injective (by have h1 := congrArg e0 hy; rwa [hd1] at h1)),
-      fun hy ↦ e0.injective (hd1.trans (congrArg (fun x : Z ↦ e0 x.1) hy))⟩
+      fun hy ↦ e0.injective (hd1.trans (congrArg (fun x : Z ↦ e0 x.val) hy))⟩
   let eRed0 :=
     ((K.moduleCatHomologyClass hm Z.subtype hj).quotKerEquivOfSurjective hsurj).symm.trans
       (Submodule.quotEquivOfEq _ _ hker)
@@ -744,19 +750,20 @@ noncomputable def pathHomologyZeroEquivReducedProd (P : PathComplex V) (R : Type
       change ε (x - ε x • g₀) = 0; rw [map_sub, map_smul, hg₀, smul_eq_mul, mul_one, sub_self]
   let splitEquiv : P.invariantSubmodule R 0 ≃ₗ[R] (Z × R) := e0.symm.trans
     { toFun := fun x ↦ (splitProj x, ε x)
-      invFun := fun xr ↦ xr.1.1 + xr.2 • g₀
+      invFun := fun xr ↦ xr.1.val + xr.2 • g₀
       map_add' := fun x y ↦ Prod.ext (map_add splitProj x y) (map_add ε x y)
       map_smul' := fun c x ↦ Prod.ext (map_smul splitProj c x) (map_smul ε c x)
       left_inv := fun x ↦ sub_add_cancel _ _
       right_inv := fun ⟨z, r⟩ ↦ Prod.ext (Subtype.ext <| by
-        change (z.1 + r • g₀) - ε (z.1 + r • g₀) • g₀ = z.1
-        rw [map_add, map_smul, z.2, hg₀, zero_add, smul_eq_mul, mul_one, add_sub_cancel_right])
-        (by dsimp only; rw [map_add, map_smul, z.2, hg₀, zero_add, smul_eq_mul, mul_one]) }
+        change (z.val + r • g₀) - ε (z.val + r • g₀) • g₀ = z.val
+        rw [map_add, map_smul, z.property, hg₀, zero_add, smul_eq_mul, mul_one,
+          add_sub_cancel_right])
+        (by dsimp only; rw [map_add, map_smul, z.property, hg₀, zero_add, smul_eq_mul, mul_one]) }
   have him : (LinearMap.range (P.invariantBoundary R 0)).map splitEquiv.toLinearMap =
       (LinearMap.range b).prod ⊥ := by
     ext ⟨z, r⟩
     simp only [Submodule.mem_map, LinearMap.mem_range, Submodule.mem_prod, Submodule.mem_bot,
-      LinearEquiv.coe_coe]
+      LinearEquiv.coe_toLinearMap]
     refine ⟨?_, ?_⟩
     · rintro ⟨_, ⟨y, rfl⟩, hy⟩
       have hε : ε (e0.symm (P.invariantBoundary R 0 y)) = 0 := by
@@ -772,7 +779,7 @@ noncomputable def pathHomologyZeroEquivReducedProd (P : PathComplex V) (R : Type
         rw [hε_eq, invariantBoundary_coe, augmentation_regularBoundary_zero]; rfl
       refine ⟨P.invariantBoundary R 0 y, ⟨y, rfl⟩, Prod.ext (Subtype.ext ?_) hε⟩
       change e0.symm (P.invariantBoundary R 0 y) -
-        ε (e0.symm (P.invariantBoundary R 0 y)) • g₀ = z.1
+        ε (e0.symm (P.invariantBoundary R 0 y)) • g₀ = z.val
       rw [hε, zero_smul, sub_zero]; exact congrArg Subtype.val hy
   let qLin : (Z × R) →ₗ[R] ((Z ⧸ LinearMap.range b) × R) :=
     (LinearMap.range b).mkQ.prodMap LinearMap.id
@@ -873,43 +880,43 @@ theorem reducedEulerChar_eq_eulerChar_sub_one (P : PathComplex V) (R : Type u) [
 /-- Standard real inner product core on `P.augInvariantSubmodule ℝ i`. -/
 @[instance_reducible] noncomputable def augStdInnerCore (P : PathComplex V) (i : ℤ) :
     InnerProductSpace.Core ℝ (P.augInvariantSubmodule ℝ i) where
-  inner u v := augStdPairing ℝ V i u.1 v.1
+  inner u v := augStdPairing ℝ V i u.val v.val
   conj_inner_symm u v := by
-    change augStdPairing ℝ V i v.1 u.1 = augStdPairing ℝ V i u.1 v.1
-    exact augStdPairing_comm v.1 u.1
+    change augStdPairing ℝ V i v.val u.val = augStdPairing ℝ V i u.val v.val
+    exact augStdPairing_comm v.val u.val
   re_inner_nonneg u := by
-    change 0 ≤ augStdPairing ℝ V i u.1 u.1
+    change 0 ≤ augStdPairing ℝ V i u.val u.val
     rw [augStdPairing_apply]
-    exact Finset.sum_nonneg fun γ _ ↦ mul_self_nonneg (u.1 γ)
+    exact Finset.sum_nonneg fun γ _ ↦ mul_self_nonneg (u.val γ)
   add_left u₁ u₂ v := by
-    change augStdPairing ℝ V i (u₁ + u₂).1 v.1 =
-      augStdPairing ℝ V i u₁.1 v.1 + augStdPairing ℝ V i u₂.1 v.1
+    change augStdPairing ℝ V i (u₁ + u₂).val v.val =
+      augStdPairing ℝ V i u₁.val v.val + augStdPairing ℝ V i u₂.val v.val
     simp [map_add]
   smul_left u v r := by
-    change augStdPairing ℝ V i (r • u).1 v.1 = r * augStdPairing ℝ V i u.1 v.1
+    change augStdPairing ℝ V i (r • u).val v.val = r * augStdPairing ℝ V i u.val v.val
     simp [map_smul]
-  definite u hu := Subtype.ext ((augStdRegInnerCore V i).definite u.1 (by
-    change augStdPairing ℝ V i u.1 u.1 = 0 at hu; exact hu))
+  definite u hu := Subtype.ext ((augStdRegInnerCore V i).definite u.val (by
+    change augStdPairing ℝ V i u.val u.val = 0 at hu; exact hu))
 
 @[simp] theorem augStdInnerCore_inner (P : PathComplex V) (i : ℤ)
     (u v : P.augInvariantSubmodule ℝ i) :
-    (P.augStdInnerCore i).inner u v = augStdPairing ℝ V i u.1 v.1 := by rfl
+    (P.augStdInnerCore i).inner u v = augStdPairing ℝ V i u.val v.val := by rfl
 
 /-- Standard real inner product structure on `P.augmentedChainComplex ℝ`. -/
 @[instance_reducible] noncomputable def augStdInnerStructure (P : PathComplex V) :
     ∀ i : ℤ, InnerProductSpace.Core ℝ ((P.augmentedChainComplex ℝ).X i) := fun i ↦
-  { inner := fun u v ↦ augStdPairing ℝ V i (P.augChainComplexXEquiv ℝ i u).1
-      (P.augChainComplexXEquiv ℝ i v).1
+  { inner := fun u v ↦ augStdPairing ℝ V i (P.augChainComplexXEquiv ℝ i u).val
+      (P.augChainComplexXEquiv ℝ i v).val
     conj_inner_symm := fun u v ↦ by
       change augStdPairing ℝ V i _ _ = augStdPairing ℝ V i _ _
       exact augStdPairing_comm _ _
     re_inner_nonneg := fun u ↦ (P.augStdInnerCore i).re_inner_nonneg _
     add_left := fun u₁ u₂ v ↦ by
-      change augStdPairing ℝ V i (P.augChainComplexXEquiv ℝ i (u₁ + u₂)).1 _ =
+      change augStdPairing ℝ V i (P.augChainComplexXEquiv ℝ i (u₁ + u₂)).val _ =
         augStdPairing ℝ V i _ _ + augStdPairing ℝ V i _ _
       rw [map_add]; exact (P.augStdInnerCore i).add_left _ _ _
     smul_left := fun u v r ↦ by
-      change augStdPairing ℝ V i (P.augChainComplexXEquiv ℝ i (r • u)).1 _ =
+      change augStdPairing ℝ V i (P.augChainComplexXEquiv ℝ i (r • u)).val _ =
         r * augStdPairing ℝ V i _ _
       rw [map_smul]; exact (P.augStdInnerCore i).smul_left _ _ r
     definite := fun u hu ↦ by
@@ -920,22 +927,22 @@ theorem reducedEulerChar_eq_eulerChar_sub_one (P : PathComplex V) (R : Type u) [
 @[simp] theorem augStdInnerStructure_inner (P : PathComplex V) (i : ℤ)
     (u v : (P.augmentedChainComplex ℝ).X i) :
     (P.augStdInnerStructure i).inner u v =
-      augStdPairing ℝ V i (P.augChainComplexXEquiv ℝ i u).1
-        (P.augChainComplexXEquiv ℝ i v).1 := by rfl
+      augStdPairing ℝ V i (P.augChainComplexXEquiv ℝ i u).val
+        (P.augChainComplexXEquiv ℝ i v).val := by rfl
 
 /-- In degree `-1`, the adjoint of `augInvariantBoundary 0` pairs `augInvariantBoundary 0 u` with
 `c` identically to pairing `u` with the sum of all vertex basis elements `∑ v, c(e) • e_v`. -/
 theorem augStdPairing_augInvariantBoundary_zero (P : PathComplex V) [Fintype V]
     (u : P.augInvariantSubmodule ℝ 0) (c : P.augInvariantSubmodule ℝ (-1)) :
-    augStdPairing ℝ V (-1) (P.augInvariantBoundary ℝ 0 u).1 c.1 =
-      augStdPairing ℝ V 0 u.1 (∑ v : V, c.1 (augEmpty V) •
+    augStdPairing ℝ V (-1) (P.augInvariantBoundary ℝ 0 u).val c.val =
+      augStdPairing ℝ V 0 u.val (∑ v : V, c.val (augEmpty V) •
         augCast ℝ V (rfl : Int.ofNat 0 = (0 : ℤ))
           (regBasisElem ℝ (RegularPath.singleton v))) := by
   classical
-  let w : AugmentedRegularSpace ℝ V 0 := ∑ v : V, c.1 (augEmpty V) •
+  let w : AugmentedRegularSpace ℝ V 0 := ∑ v : V, c.val (augEmpty V) •
     augCast ℝ V (rfl : Int.ofNat 0 = (0 : ℤ)) (regBasisElem ℝ (RegularPath.singleton v))
   have hgen : ∀ u₀ : AugmentedRegularSpace ℝ V (Int.ofNat 0),
-      augStdPairing ℝ V (-1) (augBoundary ℝ V (Int.ofNat 0) u₀) c.1 =
+      augStdPairing ℝ V (-1) (augBoundary ℝ V (Int.ofNat 0) u₀) c.val =
         augStdPairing ℝ V (Int.ofNat 0) u₀ w := fun u₀ ↦ by
     induction u₀ using Finsupp.induction_linear with
     | zero => simp
@@ -946,8 +953,8 @@ theorem augStdPairing_augInvariantBoundary_zero (P : PathComplex V) [Fintype V]
           r • augBasisElem ℝ γ := by ext; simp [augBasisElem_def]
       rw [hs, map_smul, map_smul, LinearMap.smul_apply, map_smul, LinearMap.smul_apply,
         smul_eq_mul, smul_eq_mul]; congr 1
-      have hc : c.1 = c.1 (augEmpty V) • augEmptyElem ℝ V := by
-        ext e; rw [eq_augEmpty e, Finsupp.smul_apply, augEmptyElem_apply, smul_eq_mul, mul_one]
+      have hc : c.val = c.val (augEmpty V) • augEmptyElem ℝ V := by
+        ext e; rw [eq_augEmpty e, smul_apply, augEmptyElem_apply, smul_eq_mul, mul_one]
       let γ₀ : RegularPath V 0 := γ
       have hbd : augBoundary ℝ V (Int.ofNat 0) (augBasisElem ℝ γ) =
           augmentation ℝ V (regBasisElem ℝ γ₀) := by
@@ -955,20 +962,20 @@ theorem augStdPairing_augInvariantBoundary_zero (P : PathComplex V) [Fintype V]
       rw [hbd, augmentation_regBasisElem, hc, map_smul, smul_eq_mul, augEmptyElem_def,
         augStdPairing_augBasisElem_self, mul_one, augStdPairing_apply, augBasisElem_def,
         Finsupp.sum_single_index (zero_mul _), one_mul]
-      change c.1 (augEmpty V) = w γ₀
-      have hw : w γ₀ = ∑ v : V, (c.1 (augEmpty V) •
+      change c.val (augEmpty V) = w γ₀
+      have hw : w γ₀ = ∑ v : V, (c.val (augEmpty V) •
           regBasisElem ℝ (RegularPath.singleton v)) γ₀ :=
-        map_sum (Finsupp.applyAddHom (a := γ₀))
-          (fun v : V ↦ c.1 (augEmpty V) • regBasisElem ℝ (RegularPath.singleton v)) Finset.univ
-      rw [hw, Finset.sum_eq_single (γ₀.1 0)]
-      · rw [← RegularPath.eq_singleton γ₀, Finsupp.smul_apply, regBasisElem_self, smul_eq_mul,
+        map_sum (FunLike.evalAddMonoidHom (RegularPathSpace ℝ V 0) γ₀)
+          (fun v : V ↦ c.val (augEmpty V) • regBasisElem ℝ (RegularPath.singleton v)) Finset.univ
+      rw [hw, Finset.sum_eq_single (γ₀.val 0)]
+      · rw [← RegularPath.eq_singleton γ₀, smul_apply, regBasisElem_self, smul_eq_mul,
           mul_one]
       · intro v _ hv
         have hne : RegularPath.singleton v ≠ γ₀ := fun h ↦
           hv (RegularPath.singleton_injective (h.trans (RegularPath.eq_singleton γ₀)))
-        rw [Finsupp.smul_apply, regBasisElem_of_ne hne, smul_eq_mul, mul_zero]
+        rw [smul_apply, regBasisElem_of_ne hne, smul_eq_mul, mul_zero]
       · intro h; exact absurd (Finset.mem_univ _) h
-  exact hgen u.1
+  exact hgen u.val
 
 end AugmentedComplex
 end PathComplex
@@ -1057,24 +1064,24 @@ variable {X : Type u} {Y : Type v} {R : Type w}
 elementary `(p + q + 1)`-path on `X ⊕ Y`. -/
 @[expose] def ElementaryPath.join {p q : ℕ} (x : ElementaryPath X p) (y : ElementaryPath Y q) :
     ElementaryPath (X ⊕ Y) (p + q + 1) :=
-  fun k ↦ if h : k.1 ≤ p then .inl (x ⟨k.1, Nat.lt_succ_of_le h⟩)
-    else .inr (y ⟨k.1 - (p + 1), by omega⟩)
+  fun k ↦ if h : k.val ≤ p then .inl (x ⟨k.val, Nat.lt_succ_of_le h⟩)
+    else .inr (y ⟨k.val - (p + 1), by omega⟩)
 
 theorem ElementaryPath.join_apply {p q : ℕ} (x : ElementaryPath X p)
     (y : ElementaryPath Y q) (k : Fin (p + q + 2)) :
-    (x.join y) k = if h : k.1 ≤ p then .inl (x ⟨k.1, Nat.lt_succ_of_le h⟩)
-      else .inr (y ⟨k.1 - (p + 1), by omega⟩) := by rfl
+    (x.join y) k = if h : k.val ≤ p then .inl (x ⟨k.val, Nat.lt_succ_of_le h⟩)
+      else .inr (y ⟨k.val - (p + 1), by omega⟩) := by rfl
 
 @[simp] theorem ElementaryPath.join_inl_part {p q : ℕ} (x : ElementaryPath X p)
     (y : ElementaryPath Y q) (k : Fin (p + 1)) :
-    (x.join y) ⟨k.1, by omega⟩ = .inl (x k) := by
-  have hk : k.1 ≤ p := Nat.lt_succ_iff.mp k.2
+    (x.join y) ⟨k.val, by omega⟩ = .inl (x k) := by
+  have hk : k.val ≤ p := Nat.lt_succ_iff.mp k.isLt
   dsimp only [ElementaryPath.join]; split_ifs; rfl
 
 @[simp] theorem ElementaryPath.join_inr_part {p q : ℕ} (x : ElementaryPath X p)
     (y : ElementaryPath Y q) (l : Fin (q + 1)) :
-    (x.join y) ⟨p + 1 + l.1, by omega⟩ = .inr (y l) := by
-  have hgt : ¬ p + 1 + l.1 ≤ p := by omega
+    (x.join y) ⟨p + 1 + l.val, by omega⟩ = .inr (y l) := by
+  have hgt : ¬ p + 1 + l.val ≤ p := by omega
   dsimp only [ElementaryPath.join]; split_ifs
   congr 2; exact Fin.ext (by simp)
 
@@ -1082,59 +1089,59 @@ private theorem isRegular_join {p q : ℕ} {x : ElementaryPath X p}
     {y : ElementaryPath Y q} (hx : x.IsRegular) (hy : y.IsRegular) : (x.join y).IsRegular := by
   rw [ElementaryPath.isRegular_iff] at hx hy ⊢
   intro k
-  by_cases h1 : k.1 < p
-  · have ha := ElementaryPath.join_inl_part x y ⟨k.1, by omega⟩
-    have hb := ElementaryPath.join_inl_part x y ⟨k.1 + 1, by omega⟩
-    change (x.join y) ⟨k.1, _⟩ ≠ (x.join y) ⟨k.1 + 1, _⟩
-    rw [ha, hb]; exact fun heq ↦ hx ⟨k.1, h1⟩ (Sum.inl.inj heq)
-  · by_cases h2 : k.1 = p
+  by_cases h1 : k.val < p
+  · have ha := ElementaryPath.join_inl_part x y ⟨k.val, by omega⟩
+    have hb := ElementaryPath.join_inl_part x y ⟨k.val + 1, by omega⟩
+    change (x.join y) ⟨k.val, _⟩ ≠ (x.join y) ⟨k.val + 1, _⟩
+    rw [ha, hb]; exact fun heq ↦ hx ⟨k.val, h1⟩ (Sum.inl.inj heq)
+  · by_cases h2 : k.val = p
     · have ha : (x.join y) k.castSucc = .inl (x ⟨p, Nat.lt_succ_self p⟩) := by
         have h' : k.castSucc = ⟨p, by omega⟩ := Fin.ext (by simp [h2])
         rw [h']; exact ElementaryPath.join_inl_part x y ⟨p, Nat.lt_succ_self p⟩
       have hb : (x.join y) k.succ = .inr (y 0) := by
-        have h' : k.succ = ⟨p + 1 + (0 : Fin (q + 1)).1, by omega⟩ := Fin.ext (by simp [h2])
+        have h' : k.succ = ⟨p + 1 + (0 : Fin (q + 1)).val, by omega⟩ := Fin.ext (by simp [h2])
         rw [h']; exact ElementaryPath.join_inr_part x y 0
       rw [ha, hb]; exact Sum.inl_ne_inr
-    · have ha : (x.join y) k.castSucc = .inr (y ⟨k.1 - (p + 1), by omega⟩) := by
-        have h' : k.castSucc = ⟨p + 1 + (k.1 - (p + 1)), by omega⟩ := Fin.ext (by simp; omega)
-        rw [h']; exact ElementaryPath.join_inr_part x y ⟨k.1 - (p + 1), by omega⟩
-      have hb : (x.join y) k.succ = .inr (y ⟨k.1 - (p + 1) + 1, by omega⟩) := by
-        have h' : k.succ = ⟨p + 1 + (k.1 - (p + 1) + 1), by omega⟩ := Fin.ext (by simp; omega)
-        rw [h']; exact ElementaryPath.join_inr_part x y ⟨k.1 - (p + 1) + 1, by omega⟩
-      rw [ha, hb]; exact fun heq ↦ hy ⟨k.1 - (p + 1), by omega⟩ (Sum.inr.inj heq)
+    · have ha : (x.join y) k.castSucc = .inr (y ⟨k.val - (p + 1), by omega⟩) := by
+        have h' : k.castSucc = ⟨p + 1 + (k.val - (p + 1)), by omega⟩ := Fin.ext (by simp; omega)
+        rw [h']; exact ElementaryPath.join_inr_part x y ⟨k.val - (p + 1), by omega⟩
+      have hb : (x.join y) k.succ = .inr (y ⟨k.val - (p + 1) + 1, by omega⟩) := by
+        have h' : k.succ = ⟨p + 1 + (k.val - (p + 1) + 1), by omega⟩ := Fin.ext (by simp; omega)
+        rw [h']; exact ElementaryPath.join_inr_part x y ⟨k.val - (p + 1) + 1, by omega⟩
+      rw [ha, hb]; exact fun heq ↦ hy ⟨k.val - (p + 1), by omega⟩ (Sum.inr.inj heq)
 
 /-- Map a regular `p`-path on `X` into `X ⊕ Y` via `Sum.inl`. -/
 @[expose] def RegularPath.inl {p : ℕ} (x : RegularPath X p) : RegularPath (X ⊕ Y) p :=
-  ⟨x.1.inl, x.2.map Sum.inl_injective⟩
+  ⟨x.val.inl, x.property.map Sum.inl_injective⟩
 
 /-- Map a regular `p`-path on `Y` into `X ⊕ Y` via `Sum.inr`. -/
 @[expose] def RegularPath.inr {p : ℕ} (y : RegularPath Y p) : RegularPath (X ⊕ Y) p :=
-  ⟨y.1.inr, y.2.map Sum.inr_injective⟩
+  ⟨y.val.inr, y.property.map Sum.inr_injective⟩
 
 /-- Join (concatenation) of a regular `p`-path on `X` and a regular `q`-path on `Y`. -/
 @[expose] def RegularPath.join {p q : ℕ} (x : RegularPath X p) (y : RegularPath Y q) :
     RegularPath (X ⊕ Y) (p + q + 1) :=
-  ⟨x.1.join y.1, by exact isRegular_join x.2 y.2⟩
+  ⟨x.val.join y.val, by exact isRegular_join x.property y.property⟩
 
 @[simp] theorem RegularPath.inl_coe {p : ℕ} (x : RegularPath X p) :
-    (x.inl (Y := Y)).1 = x.1.inl := rfl
+    (x.inl (Y := Y)).val = x.val.inl := rfl
 
 @[simp] theorem RegularPath.inr_coe {p : ℕ} (y : RegularPath Y p) :
-    (y.inr (X := X)).1 = y.1.inr := rfl
+    (y.inr (X := X)).val = y.val.inr := rfl
 
 @[simp] theorem RegularPath.join_coe {p q : ℕ} (x : RegularPath X p) (y : RegularPath Y q) :
-    (x.join y).1 = x.1.join y.1 := rfl
+    (x.join y).val = x.val.join y.val := rfl
 
 theorem RegularPath.inl_injective {p : ℕ} :
     Function.Injective (RegularPath.inl (X := X) (Y := Y) (p := p)) := fun _ _ h ↦
   RegularPath.ext fun k ↦ Sum.inl.inj (β := Y) <| by
-    have hk := congrArg (fun z ↦ z.1 k) h
+    have hk := congrArg (fun z ↦ z.val k) h
     simpa [RegularPath.inl_coe, ElementaryPath.inl_apply] using hk
 
 theorem RegularPath.inr_injective {p : ℕ} :
     Function.Injective (RegularPath.inr (X := X) (Y := Y) (p := p)) := fun _ _ h ↦
   RegularPath.ext fun k ↦ Sum.inr.inj (α := X) <| by
-    have hk := congrArg (fun z ↦ z.1 k) h
+    have hk := congrArg (fun z ↦ z.val k) h
     simpa [RegularPath.inr_coe, ElementaryPath.inr_apply] using hk
 
 theorem RegularPath.join_injective {p q : ℕ} :
@@ -1142,10 +1149,10 @@ theorem RegularPath.join_injective {p q : ℕ} :
   rintro ⟨x₁, y₁⟩ ⟨x₂, y₂⟩ h
   ext1
   · exact RegularPath.ext fun k ↦ Sum.inl.inj (β := Y) <| by
-      have hk := congrArg (fun z ↦ z.1 ⟨k.1, by omega⟩) h
+      have hk := congrArg (fun z ↦ z.val ⟨k.val, by omega⟩) h
       simpa only [RegularPath.join_coe, ElementaryPath.join_inl_part] using hk
   · exact RegularPath.ext fun l ↦ Sum.inr.inj (α := X) <| by
-      have hl := congrArg (fun z ↦ z.1 ⟨p + 1 + l.1, by omega⟩) h
+      have hl := congrArg (fun z ↦ z.val ⟨p + 1 + l.val, by omega⟩) h
       simpa only [RegularPath.join_coe, ElementaryPath.join_inr_part] using hl
 
 /-- Predicate characterizing allowed `r`-paths in the join `PX.join PY`. -/
@@ -1154,9 +1161,9 @@ theorem RegularPath.join_injective {p q : ℕ} :
   | r, γ => (∃ x ∈ PX.allowed r, γ = x.inl) ∨ (∃ y ∈ PY.allowed r, γ = y.inr) ∨
       ∃ (p q : ℕ) (h : p + q + 1 = r) (x : RegularPath X p) (y : RegularPath Y q),
         x ∈ PX.allowed p ∧ y ∈ PY.allowed q ∧
-          γ = ⟨(x.join y).1 ∘ Fin.cast (by rw [h]),
+          γ = ⟨(x.join y).val ∘ Fin.cast (by rw [h]),
             ElementaryPath.isRegular_iff.mpr fun k ↦
-              (ElementaryPath.isRegular_iff.mp (x.join y).2) ⟨k.1, by omega⟩⟩
+              (ElementaryPath.isRegular_iff.mp (x.join y).property) ⟨k.val, by omega⟩⟩
 
 private theorem RegularPath.dropLast_inl {p : ℕ} (x : RegularPath X (p + 1)) :
     (x.inl (Y := Y)).dropLast = x.dropLast.inl :=
@@ -1194,12 +1201,12 @@ private theorem isJoinOf_dropLast {PX : PathComplex X} {PY : PathComplex Y} {r :
       refine Or.inl ⟨x, hx, RegularPath.ext fun k ↦ ?_⟩
       rw [RegularPath.dropLast_coe, ElementaryPath.dropLast_apply, RegularPath.inl_coe,
         ElementaryPath.inl_apply]
-      exact ElementaryPath.join_inl_part x.1 y.1 k
+      exact ElementaryPath.join_inl_part x.val y.val k
     | succ q' =>
       refine Or.inr (Or.inr ⟨p, q', by omega, x, y.dropLast, hx, PY.dropLast_mem hy,
         RegularPath.ext fun k ↦ ?_⟩)
       rw [RegularPath.dropLast_coe, ElementaryPath.dropLast_apply]
-      change (x.join y).1 ⟨k.1, by omega⟩ = (x.join y.dropLast).1 ⟨k.1, by omega⟩
+      change (x.join y).val ⟨k.val, by omega⟩ = (x.join y.dropLast).val ⟨k.val, by omega⟩
       rw [RegularPath.join_coe, RegularPath.join_coe]; dsimp only [ElementaryPath.join]
       split_ifs with hk
       · rfl
@@ -1217,22 +1224,22 @@ private theorem isJoinOf_dropFirst {PX : PathComplex X} {PY : PathComplex Y} {r 
       refine Or.inr (Or.inl ⟨y, hy, RegularPath.ext fun k ↦ ?_⟩)
       rw [RegularPath.dropFirst_coe, ElementaryPath.dropFirst_apply, RegularPath.inr_coe,
         ElementaryPath.inr_apply]
-      have h' : (⟨k.1 + 1, by omega⟩ : Fin (0 + q + 1 + 1)) = ⟨0 + 1 + k.1, by omega⟩ :=
+      have h' : (⟨k.val + 1, by omega⟩ : Fin (0 + q + 1 + 1)) = ⟨0 + 1 + k.val, by omega⟩ :=
         Fin.ext (by dsimp; omega)
-      change (x.1.join y.1) ⟨k.1 + 1, by omega⟩ = .inr (y.1 k)
-      rw [h']; exact ElementaryPath.join_inr_part x.1 y.1 k
+      change (x.val.join y.val) ⟨k.val + 1, by omega⟩ = .inr (y.val k)
+      rw [h']; exact ElementaryPath.join_inr_part x.val y.val k
     | succ p' =>
       refine Or.inr (Or.inr ⟨p', q, by omega, x.dropFirst, y, PX.dropFirst_mem hx, hy,
         RegularPath.ext fun k ↦ ?_⟩)
       rw [RegularPath.dropFirst_coe, ElementaryPath.dropFirst_apply]
-      change (x.join y).1 ⟨k.1 + 1, by omega⟩ = (x.dropFirst.join y).1 ⟨k.1, by omega⟩
+      change (x.join y).val ⟨k.val + 1, by omega⟩ = (x.dropFirst.join y).val ⟨k.val, by omega⟩
       rw [RegularPath.join_coe, RegularPath.join_coe]; dsimp only [ElementaryPath.join]
       split_ifs with h1 h2
       · rw [RegularPath.dropFirst_coe, ElementaryPath.dropFirst_apply]; rfl
       · omega
       · omega
-      · refine congrArg (fun idx ↦ Sum.inr (y.1 idx)) (Fin.ext ?_)
-        change k.1 + 1 - (p' + 1 + 1) = k.1 - (p' + 1); omega
+      · refine congrArg (fun idx ↦ Sum.inr (y.val idx)) (Fin.ext ?_)
+        change k.val + 1 - (p' + 1 + 1) = k.val - (p' + 1); omega
 
 /-- Join of two GLMY path complexes `PX` on `X` and `PY` on `Y`. -/
 def PathComplex.join (PX : PathComplex X) (PY : PathComplex Y) : PathComplex (X ⊕ Y) where
@@ -1253,15 +1260,15 @@ private theorem digraph_join_path_split {GX : Digraph X} {GY : Digraph Y} {r : �
     (∀ k : Fin (r + 1), ∃ x, γ k = .inl x) ∨
       (∀ k : Fin (r + 1), ∃ y, γ k = .inr y) ∨
       ∃ p q : ℕ, ∃ (_ : p + q + 1 = r),
-        (∀ k : Fin (p + 1), ∃ x, γ ⟨k.1, by omega⟩ = .inl x) ∧
-        (∀ l : Fin (q + 1), ∃ y, γ ⟨p + 1 + l.1, by omega⟩ = .inr y) := by
+        (∀ k : Fin (p + 1), ∃ x, γ ⟨k.val, by omega⟩ = .inl x) ∧
+        (∀ l : Fin (q + 1), ∃ y, γ ⟨p + 1 + l.val, by omega⟩ = .inr y) := by
   have hno_rev : ∀ i j : Fin (r + 1), i ≤ j → (∃ y, γ i = .inr y) → ∃ y', γ j = .inr y' := by
     intro i j hij ⟨y, hy⟩
     obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (Fin.le_def.mp hij)
     induction d generalizing i y with
     | zero => obtain rfl : i = j := Fin.ext (by omega); exact ⟨y, hy⟩
     | succ d ih =>
-      let i' : Fin r := ⟨i.1, by omega⟩
+      let i' : Fin r := ⟨i.val, by omega⟩
       have hadj := hγ i'
       cases h0 : γ i'.succ with
       | inl x => exfalso; change γ i'.castSucc = .inr y at hy; rw [hy, h0] at hadj; exact hadj
@@ -1281,19 +1288,21 @@ private theorem digraph_join_path_split {GX : Digraph X} {GY : Digraph Y} {r : �
     let k₀ : Fin (r + 1) := S.min' hS
     have hR_ge : ∀ l : Fin (r + 1), k₀ ≤ l → ∃ y, γ l = .inr y := fun l hl ↦
       hno_rev k₀ l hl (Sum.isRight_iff.mp (Finset.mem_filter.mp (S.min'_mem hS)).2)
-    cases hk0 : k₀.1 with
+    cases hk0 : k₀.val with
     | zero => exact Or.inr (Or.inl fun l ↦ hR_ge l (Fin.le_def.mpr (by omega)))
     | succ p =>
       let q := r - (p + 1)
-      have hpq : p + q + 1 = r := by have := k₀.2; omega
+      have hpq : p + q + 1 = r := by have := k₀.isLt; omega
       refine Or.inr (Or.inr ⟨p, q, hpq, fun k ↦ ?_, fun l ↦ ?_⟩)
-      · have hnotR : ¬ (γ ⟨k.1, by omega⟩).isRight := fun hr ↦
-          absurd (Finset.min'_le S ⟨k.1, by omega⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hr⟩))
-            (not_le_of_gt (Fin.lt_def.mpr (by change k.1 < k₀.1; omega)))
-        cases hck : γ ⟨k.1, by omega⟩ with
+      · have hnotR : ¬ (γ ⟨k.val, by omega⟩).isRight := fun hr ↦
+          absurd (Finset.min'_le S ⟨k.val, by omega⟩
+              (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hr⟩))
+            (not_le_of_gt (Fin.lt_def.mpr (by change k.val < k₀.val; omega)))
+        cases hck : γ ⟨k.val, by omega⟩ with
         | inl x => exact ⟨x, rfl⟩
         | inr y => exact absurd (by simp [hck]) hnotR
-      · exact hR_ge ⟨p + 1 + l.1, by omega⟩ (Fin.le_def.mpr (by change k₀.1 ≤ p + 1 + l.1; omega))
+      · exact hR_ge ⟨p + 1 + l.val, by omega⟩
+          (Fin.le_def.mpr (by change k₀.val ≤ p + 1 + l.val; omega))
 
 /-- Path complex of a digraph join equals the join of the path complexes:
 `P(GX * GY) = P(GX) * P(GY)`. -/
@@ -1303,7 +1312,7 @@ theorem _root_.Digraph.pathComplex_join [Nonempty X] [Nonempty Y] (GX : Digraph 
   ext r γ
   rw [Digraph.mem_pathComplex_allowed_iff, PathComplex.mem_join_allowed_iff]
   refine ⟨fun hγ ↦ ?_, fun hγ k ↦ ?_⟩
-  · rcases digraph_join_path_split γ.1 hγ with hL | hR | ⟨p, q, hpq, hL, hR⟩
+  · rcases digraph_join_path_split γ.val hγ with hL | hR | ⟨p, q, hpq, hL, hR⟩
     · choose x hx using hL
       have hxreg : ElementaryPath.IsRegular (x : ElementaryPath X r) :=
         ElementaryPath.isRegular_iff.mpr fun k hk ↦ by
@@ -1324,15 +1333,15 @@ theorem _root_.Digraph.pathComplex_join [Nonempty X] [Nonempty Y] (GX : Digraph 
       · rw [RegularPath.inr_coe, ElementaryPath.inr_apply]; exact hy k
     · choose x hx using hL; choose y hy using hR
       have hx_adj : ∀ k : Fin p, GX.Adj (x k.castSucc) (x k.succ) := fun k ↦ by
-        have hadj := hγ ⟨k.1, by omega⟩
-        have ha : γ.1 (⟨k.1, by omega⟩ : Fin r).castSucc = .inl (x k.castSucc) := hx k.castSucc
-        have hb : γ.1 (⟨k.1, by omega⟩ : Fin r).succ = .inl (x k.succ) := hx k.succ
+        have hadj := hγ ⟨k.val, by omega⟩
+        have ha : γ.val (⟨k.val, by omega⟩ : Fin r).castSucc = .inl (x k.castSucc) := hx k.castSucc
+        have hb : γ.val (⟨k.val, by omega⟩ : Fin r).succ = .inl (x k.succ) := hx k.succ
         rwa [ha, hb] at hadj
       have hy_adj : ∀ l : Fin q, GY.Adj (y l.castSucc) (y l.succ) := fun l ↦ by
-        have hadj := hγ ⟨p + 1 + l.1, by omega⟩
-        have ha : γ.1 (⟨p + 1 + l.1, by omega⟩ : Fin r).castSucc = .inr (y l.castSucc) :=
+        have hadj := hγ ⟨p + 1 + l.val, by omega⟩
+        have ha : γ.val (⟨p + 1 + l.val, by omega⟩ : Fin r).castSucc = .inr (y l.castSucc) :=
           hy l.castSucc
-        have hb : γ.1 (⟨p + 1 + l.1, by omega⟩ : Fin r).succ = .inr (y l.succ) := by
+        have hb : γ.val (⟨p + 1 + l.val, by omega⟩ : Fin r).succ = .inr (y l.succ) := by
           simpa [add_assoc] using hy l.succ
         rwa [ha, hb] at hadj
       let rx : RegularPath X p :=
@@ -1341,43 +1350,44 @@ theorem _root_.Digraph.pathComplex_join [Nonempty X] [Nonempty Y] (GX : Digraph 
         ⟨y, ElementaryPath.isRegular_iff.mpr fun l hl ↦ hGY.not_adj_self _ (hl ▸ hy_adj l)⟩
       refine Or.inr (Or.inr ⟨p, q, hpq, rx, ry, Digraph.mem_pathComplex_allowed_iff.mpr hx_adj,
         Digraph.mem_pathComplex_allowed_iff.mpr hy_adj, RegularPath.ext fun k ↦ ?_⟩)
-      change γ.1 k = (rx.join ry).1 ⟨k.1, by omega⟩
+      change γ.val k = (rx.join ry).val ⟨k.val, by omega⟩
       rw [RegularPath.join_coe]; dsimp only [ElementaryPath.join]
       split_ifs with hk
-      · exact hx ⟨k.1, Nat.lt_succ_of_le hk⟩
-      · have hsub : k = ⟨p + 1 + (k.1 - (p + 1)), by omega⟩ := Fin.ext (by simp; omega)
+      · exact hx ⟨k.val, Nat.lt_succ_of_le hk⟩
+      · have hsub : k = ⟨p + 1 + (k.val - (p + 1)), by omega⟩ := Fin.ext (by simp; omega)
         conv_lhs => rw [hsub]
-        exact hy ⟨k.1 - (p + 1), by omega⟩
+        exact hy ⟨k.val - (p + 1), by omega⟩
   · rcases hγ with ⟨x, hx, rfl⟩ | ⟨y, hy, rfl⟩ | ⟨p, q, hpq, x, y, hx, hy, rfl⟩
     · rw [RegularPath.inl_coe, ElementaryPath.inl_apply, ElementaryPath.inl_apply]
       exact Digraph.mem_pathComplex_allowed_iff.mp hx k
     · rw [RegularPath.inr_coe, ElementaryPath.inr_apply, ElementaryPath.inr_apply]
       exact Digraph.mem_pathComplex_allowed_iff.mp hy k
-    · by_cases hk : k.1 < p
-      · change (GX.join GY).Adj ((x.join y).1 ⟨k.1, by omega⟩) ((x.join y).1 ⟨k.1 + 1, by omega⟩)
-        rw [RegularPath.join_coe, ElementaryPath.join_inl_part x.1 y.1 ⟨k.1, by omega⟩,
-          ElementaryPath.join_inl_part x.1 y.1 ⟨k.1 + 1, by omega⟩]
-        exact Digraph.mem_pathComplex_allowed_iff.mp hx ⟨k.1, hk⟩
-      · by_cases hk' : k.1 = p
-        · have h1 : (⟨k.1, by omega⟩ : Fin (p + q + 1 + 1)) = ⟨p, by omega⟩ :=
+    · by_cases hk : k.val < p
+      · change (GX.join GY).Adj ((x.join y).val ⟨k.val, by omega⟩)
+          ((x.join y).val ⟨k.val + 1, by omega⟩)
+        rw [RegularPath.join_coe, ElementaryPath.join_inl_part x.val y.val ⟨k.val, by omega⟩,
+          ElementaryPath.join_inl_part x.val y.val ⟨k.val + 1, by omega⟩]
+        exact Digraph.mem_pathComplex_allowed_iff.mp hx ⟨k.val, hk⟩
+      · by_cases hk' : k.val = p
+        · have h1 : (⟨k.val, by omega⟩ : Fin (p + q + 1 + 1)) = ⟨p, by omega⟩ :=
             Fin.ext (by simp [hk'])
-          have h2 : (⟨k.1 + 1, by omega⟩ : Fin (p + q + 1 + 1)) =
-              ⟨p + 1 + (0 : Fin (q + 1)).1, by omega⟩ := Fin.ext (by simp [hk'])
-          change (GX.join GY).Adj ((x.join y).1 ⟨k.1, by omega⟩)
-            ((x.join y).1 ⟨k.1 + 1, by omega⟩)
+          have h2 : (⟨k.val + 1, by omega⟩ : Fin (p + q + 1 + 1)) =
+              ⟨p + 1 + (0 : Fin (q + 1)).val, by omega⟩ := Fin.ext (by simp [hk'])
+          change (GX.join GY).Adj ((x.join y).val ⟨k.val, by omega⟩)
+            ((x.join y).val ⟨k.val + 1, by omega⟩)
           rw [RegularPath.join_coe, h1, h2,
-            ElementaryPath.join_inl_part x.1 y.1 ⟨p, Nat.lt_succ_self p⟩,
-            ElementaryPath.join_inr_part x.1 y.1 0]; trivial
-        · have h1 : (⟨k.1, by omega⟩ : Fin (p + q + 1 + 1)) =
-              ⟨p + 1 + (k.1 - (p + 1)), by omega⟩ := Fin.ext (by simp; omega)
-          have h2 : (⟨k.1 + 1, by omega⟩ : Fin (p + q + 1 + 1)) =
-              ⟨p + 1 + (k.1 - (p + 1) + 1), by omega⟩ := Fin.ext (by simp; omega)
-          change (GX.join GY).Adj ((x.join y).1 ⟨k.1, by omega⟩)
-            ((x.join y).1 ⟨k.1 + 1, by omega⟩)
+            ElementaryPath.join_inl_part x.val y.val ⟨p, Nat.lt_succ_self p⟩,
+            ElementaryPath.join_inr_part x.val y.val 0]; trivial
+        · have h1 : (⟨k.val, by omega⟩ : Fin (p + q + 1 + 1)) =
+              ⟨p + 1 + (k.val - (p + 1)), by omega⟩ := Fin.ext (by simp; omega)
+          have h2 : (⟨k.val + 1, by omega⟩ : Fin (p + q + 1 + 1)) =
+              ⟨p + 1 + (k.val - (p + 1) + 1), by omega⟩ := Fin.ext (by simp; omega)
+          change (GX.join GY).Adj ((x.join y).val ⟨k.val, by omega⟩)
+            ((x.join y).val ⟨k.val + 1, by omega⟩)
           rw [RegularPath.join_coe, h1, h2,
-            ElementaryPath.join_inr_part x.1 y.1 ⟨k.1 - (p + 1), by omega⟩,
-            ElementaryPath.join_inr_part x.1 y.1 ⟨k.1 - (p + 1) + 1, by omega⟩]
-          exact Digraph.mem_pathComplex_allowed_iff.mp hy ⟨k.1 - (p + 1), by omega⟩
+            ElementaryPath.join_inr_part x.val y.val ⟨k.val - (p + 1), by omega⟩,
+            ElementaryPath.join_inr_part x.val y.val ⟨k.val - (p + 1) + 1, by omega⟩]
+          exact Digraph.mem_pathComplex_allowed_iff.mp hy ⟨k.val - (p + 1), by omega⟩
 
 end JoinPaths
 end PathHomology

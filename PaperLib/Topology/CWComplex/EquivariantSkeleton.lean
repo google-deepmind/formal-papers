@@ -44,6 +44,11 @@ topological group `G`, using the canonical continuous equivariant map carrier `E
   and embedding of finite skeletons (`ofFinite`).
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Aleksandar Miladinović, *$G\operatorname{-CGWH}$ spaces and their (homotopy) colimits*,
+  arXiv:2508.19037 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,12 +81,12 @@ abbrev StdSphere (k : ℕ) : Type :=
 /-- Inclusion of the standard `k`-sphere into the standard closed `(k + 1)`-ball. -/
 @[expose]
 def stdSphereToBall (k : ℕ) : C(StdSphere k, StdClosedBall k) where
-  toFun x := ⟨x.1, Metric.sphere_subset_closedBall x.2⟩
-  continuous_toFun := continuous_subtype_val.subtype_mk _
+  toFun x := ⟨x.val, Metric.sphere_subset_closedBall x.property⟩
+  continuous_toFun := continuous_subtypeVal.subtype_mk _
 
 @[simp]
 theorem coe_stdSphereToBall_apply (k : ℕ) (x : StdSphere k) :
-    ((stdSphereToBall k x : StdClosedBall k) : EuclideanSpace ℝ (Fin (k + 1))) = x.1 :=
+    ((stdSphereToBall k x : StdClosedBall k) : EuclideanSpace ℝ (Fin (k + 1))) = x.val :=
   rfl
 
 /-- Universe-lifted inclusion of the standard `k`-sphere into the standard closed `(k + 1)`-ball.
@@ -102,7 +107,7 @@ theorem uliftSphereToBall_apply (k : ℕ) (x : ULift.{u} (StdSphere k)) :
 theorem isClosedEmbedding_stdSphereToBall (k : ℕ) : IsClosedEmbedding (stdSphereToBall k) := by
   have : CompactSpace (StdSphere k) := isCompact_iff_compactSpace.mp (isCompact_sphere _ _)
   exact IsClosedEmbedding.of_continuous_injective_isClosedMap (stdSphereToBall k).continuous
-    (fun _ _ h ↦ Subtype.ext (congrArg (fun z : StdClosedBall k ↦ z.1) h))
+    (fun _ _ h ↦ Subtype.ext (congrArg (fun z : StdClosedBall k ↦ z.val) h))
     (stdSphereToBall k).continuous.isClosedMap
 
 /-- The universe-lifted boundary inclusion `ULift S^k → ULift D^{k+1}` is a closed embedding. -/
@@ -209,7 +214,7 @@ theorem isQuotientMap_pushout_sumElim {A X B P : TopCat.{u}}
     IsQuotientMap (Sum.elim (fun x : X ↦ inl x) (fun b : B ↦ inr b)) := by
   let r : (X ⊕ B) → (X ⊕ B) → Prop :=
     fun z₁ z₂ ↦ ∃ a : A, z₁ = Sum.inl (f a) ∧ z₂ = Sum.inr (g a)
-  let s : Setoid (X ⊕ B) := ⟨Relation.EqvGen r, Relation.EqvGen.is_equivalence r⟩
+  let s : Setoid (X ⊕ B) := ⟨Relation.EqvGen r, Relation.EqvGen.equivalence r⟩
   let Q : TopCat.{u} := TopCat.of (Quotient s)
   let qInl : X ⟶ Q := TopCat.ofHom
     ⟨fun x ↦ Quotient.mk s (Sum.inl x), continuous_quotient_mk'.comp continuous_inl⟩
@@ -756,7 +761,7 @@ noncomputable def equivariantHomeomorph {G : Type u} [Group G] [TopologicalSpace
         rw [e.apply_symm_apply, he, e.apply_symm_apply]
       simpa [Homeomorph.trans_apply, hsymm] using he₀ g (e.symm x')
   | @EquivariantFiniteCWSkeleton.succ _ _ _ _ KPrev _ _ prev J _ L _ KNext _ _ attach inl inr hpo =>
-    let eMap : EquivariantMap G KNext K' := ⟨(e : C(KNext, K')), he⟩
+    let eMap : EquivariantMap G KNext K' := ⟨e.toContinuousMap, he⟩
     let iso : TopCat.of KNext ≅ TopCat.of K' := TopCat.isoOfHomeo e
     let inl' : EquivariantMap G KPrev K' := eMap.comp inl
     let actProd : ∀ j : J, MulAction G ((G ⧸ L j) × ULift.{u} (EquivariantCW.StdClosedBall _)) :=

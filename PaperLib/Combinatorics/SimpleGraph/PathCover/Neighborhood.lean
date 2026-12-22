@@ -251,7 +251,7 @@ theorem isNIndepSet_pendant_cliqueCorona (m : ℕ) :
   apply le_antisymm
   · obtain ⟨S, hS⟩ := (cliqueCorona m).exists_isNIndepSet_indepNum
     let π : Fin m ⊕ Fin m → Fin m := Sum.elim id id
-    have hπ_inj : Function.Injective (fun u : S ↦ π u.1) := by
+    have hπ_inj : Function.Injective (fun u : S ↦ π u.val) := by
       rintro ⟨u, hu⟩ ⟨v, hv⟩ heq
       by_contra hne
       have huv : u ≠ v := fun h ↦ hne (Subtype.ext h)
@@ -532,15 +532,15 @@ private lemma le_pathPartitionNum_star {m : ℕ} (hm2 : 2 ≤ m) :
     have hk : k + 1 ≤ 3 := by
       by_contra! hlt
       let inv := e.symm
-      have hadj10 : K.Adj (inv ⟨1, by omega⟩).1 (inv ⟨0, by omega⟩).1 :=
+      have hadj10 : K.Adj (inv ⟨1, by omega⟩).val (inv ⟨0, by omega⟩).val :=
         H₀.adj_sub (inv.map_adj_iff.mpr (pathGraph_adj.mpr (Or.inr rfl)))
-      have hadj12 : K.Adj (inv ⟨1, by omega⟩).1 (inv ⟨2, by omega⟩).1 :=
+      have hadj12 : K.Adj (inv ⟨1, by omega⟩).val (inv ⟨2, by omega⟩).val :=
         H₀.adj_sub (inv.map_adj_iff.mpr (pathGraph_adj.mpr (Or.inl rfl)))
-      have hne02 : (inv ⟨0, by omega⟩).1 ≠ (inv ⟨2, by omega⟩).1 := fun h ↦ by
+      have hne02 : (inv ⟨0, by omega⟩).val ≠ (inv ⟨2, by omega⟩).val := fun h ↦ by
         have := inv.injective (Subtype.ext h); simp at this
-      have hadj23 : K.Adj (inv ⟨2, by omega⟩).1 (inv ⟨3, by omega⟩).1 :=
+      have hadj23 : K.Adj (inv ⟨2, by omega⟩).val (inv ⟨3, by omega⟩).val :=
         H₀.adj_sub (inv.map_adj_iff.mpr (pathGraph_adj.mpr (Or.inl rfl)))
-      have hne13 : (inv ⟨1, by omega⟩).1 ≠ (inv ⟨3, by omega⟩).1 := fun h ↦ by
+      have hne13 : (inv ⟨1, by omega⟩).val ≠ (inv ⟨3, by omega⟩).val := fun h ↦ by
         have := inv.injective (Subtype.ext h); simp at this
       have hu1 := eq_inl_of_two_adj_star hadj10 hadj12 hne02
       have hu2 := eq_inl_of_two_adj_star hadj12.symm hadj23 hne13
@@ -559,12 +559,12 @@ private lemma le_pathPartitionNum_star {m : ℕ} (hm2 : 2 ≤ m) :
     obtain ⟨k, ⟨e⟩⟩ := hP.1.2 H hHP
     have hk0 : k = 0 := by
       by_contra hk
-      have hadj01 : K.Adj (e.symm ⟨0, by omega⟩).1 (e.symm ⟨1, by omega⟩).1 :=
+      have hadj01 : K.Adj (e.symm ⟨0, by omega⟩).val (e.symm ⟨1, by omega⟩).val :=
         H.adj_sub (e.symm.map_adj_iff.mpr (pathGraph_adj.mpr (Or.inl rfl)))
-      rcases a_eq : (e.symm ⟨0, by omega⟩).1 with ⟨⟩ | i
-      · exact hnot_inl (a_eq ▸ (e.symm ⟨0, by omega⟩).2)
-      · rcases b_eq : (e.symm ⟨1, by omega⟩).1 with ⟨⟩ | j
-        · exact hnot_inl (b_eq ▸ (e.symm ⟨1, by omega⟩).2)
+      rcases a_eq : (e.symm ⟨0, by omega⟩).val with ⟨⟩ | i
+      · exact hnot_inl (a_eq ▸ (e.symm ⟨0, by omega⟩).property)
+      · rcases b_eq : (e.symm ⟨1, by omega⟩).val with ⟨⟩ | j
+        · exact hnot_inl (b_eq ▸ (e.symm ⟨1, by omega⟩).property)
         · rw [a_eq, b_eq] at hadj01; simp [K] at hadj01
     calc (Finset.univ.filter (· ∈ H.verts)).card
         = Fintype.card H.verts := (Fintype.card_subtype _).symm
@@ -639,13 +639,13 @@ private lemma exists_star_emb_of_card_lt [Finite V] {G : SimpleGraph V}
   let eZ : Fin n ≃ Z := (Fintype.equivFinOfCardEq (by simp [hZ_card])).symm
   let f : Unit ⊕ Fin n → V
     | .inl () => x₀
-    | .inr i => (eZ i).1
+    | .inr i => (eZ i).val
   have hf_inj : Function.Injective f := by
     rintro (⟨⟩ | i) (⟨⟩ | j) h <;> dsimp [f] at h
     · rfl
-    · have hzY : (eZ j).1 ∈ Y := (Finset.mem_filter.mp (hZ_sub (eZ j).2)).1
+    · have hzY : (eZ j).val ∈ Y := (Finset.mem_filter.mp (hZ_sub (eZ j).property)).1
       exact absurd (h ▸ hx₀) (Finset.disjoint_right.mp hdisj hzY)
-    · have hzY : (eZ i).1 ∈ Y := (Finset.mem_filter.mp (hZ_sub (eZ i).2)).1
+    · have hzY : (eZ i).val ∈ Y := (Finset.mem_filter.mp (hZ_sub (eZ i).property)).1
       exact absurd (h.symm ▸ hx₀) (Finset.disjoint_right.mp hdisj hzY)
     · exact congrArg Sum.inr (eZ.injective (Subtype.ext h))
   refine ⟨{ toFun := f, inj' := hf_inj, map_rel_iff' := ?_ }⟩
@@ -653,13 +653,13 @@ private lemma exists_star_emb_of_card_lt [Finite V] {G : SimpleGraph V}
   change G.Adj (f a) (f b) ↔ (completeBipartiteGraph Unit (Fin n)).Adj a b
   rcases a with ⟨⟩ | i <;> rcases b with ⟨⟩ | j
   · simp [f]
-  · exact ⟨fun _ ↦ by simp, fun _ ↦ (Finset.mem_filter.mp (hZ_sub (eZ j).2)).2⟩
-  · exact ⟨fun _ ↦ by simp, fun _ ↦ ((Finset.mem_filter.mp (hZ_sub (eZ i).2)).2).symm⟩
+  · exact ⟨fun _ ↦ by simp, fun _ ↦ (Finset.mem_filter.mp (hZ_sub (eZ j).property)).2⟩
+  · exact ⟨fun _ ↦ by simp, fun _ ↦ ((Finset.mem_filter.mp (hZ_sub (eZ i).property)).2).symm⟩
   · refine ⟨fun hadj ↦ ?_, fun h ↦ by simp at h⟩
     by_cases hij : i = j
     · subst hij; exact (G.loopless.irrefl _ hadj).elim
-    · exact (hY_indep (Finset.mem_filter.mp (hZ_sub (eZ i).2)).1
-        (Finset.mem_filter.mp (hZ_sub (eZ j).2)).1
+    · exact (hY_indep (Finset.mem_filter.mp (hZ_sub (eZ i).property)).1
+        (Finset.mem_filter.mp (hZ_sub (eZ j).property)).1
         (fun h ↦ hij (eZ.injective (Subtype.ext h))) hadj).elim
 
 private lemma exists_cliqueCorona_emb_of_cliqueRamsey_le [Finite V]
@@ -676,12 +676,12 @@ private lemma exists_cliqueCorona_emb_of_cliqueRamsey_le [Finite V]
   let m := X₀.card
   let eX : Fin m ≃ X₀ := (Fintype.equivFinOfCardEq (Fintype.card_coe X₀)).symm
   let C : TopEdgeLabeling (Fin m) (Fin 2) := EdgeLabeling.mk
-    (fun i j _ ↦ if G.Adj (eX i).1 (eX j).1 then 0 else 1)
+    (fun i j _ ↦ if G.Adj (eX i).val (eX j).val then 0 else 1)
     (fun i j _ ↦ by simp only [adj_comm])
   have hram := isEdgeRamsey₂_iff.mp (cliqueRamsey_le_iff.mp hR_le) C
   rcases hram with ⟨⟨f⟩⟩ | ⟨⟨f⟩⟩
-  · let g : Fin n → V := fun i ↦ (eX (f i)).1
-    have hg_mem : ∀ i, g i ∈ X₀ := fun i ↦ (eX (f i)).2
+  · let g : Fin n → V := fun i ↦ (eX (f i)).val
+    have hg_mem : ∀ i, g i ∈ X₀ := fun i ↦ (eX (f i)).property
     have hg_inj : Function.Injective g :=
       fun i j h ↦ f.injective (eX.injective (Subtype.ext h))
     have hg_adj : ∀ {i j : Fin n}, i ≠ j → G.Adj (g i) (g j) := by
@@ -738,10 +738,10 @@ private lemma exists_cliqueCorona_emb_of_cliqueRamsey_le [Finite V]
       · subst hij; exact G.loopless.irrefl _
       · exact hY_indep (hyY i) (hyY j) (hy_inj.ne hij)
   · exfalso
-    let toX (t : Fin (α + 1)) : X := ⟨(eX (f t)).1, hX₀_sub (eX (f t)).2⟩
+    let toX (t : Fin (α + 1)) : X := ⟨(eX (f t)).val, hX₀_sub (eX (f t)).property⟩
     let embX : Fin (α + 1) ↪ X :=
       ⟨toX, fun {a b} h ↦ by
-        have hv : (eX (f a)).1 = (eX (f b)).1 := congrArg (Subtype.val : X → V) h
+        have hv : (eX (f a)).val = (eX (f b)).val := congrArg (Subtype.val : X → V) h
         exact f.injective (eX.injective (Subtype.ext hv))⟩
     let S : Finset X := Finset.univ.map embX
     have hS_card : S.card = α + 1 := by simp [S]
@@ -1111,7 +1111,7 @@ theorem isInducedSubgraphFree_pathGraph_cliqueCorona_two_iff (m : ℕ) :
 theorem indepNum_pathGraph (m : ℕ) : (pathGraph m).indepNum = (m + 1) / 2 := by
   apply le_antisymm
   · obtain ⟨S, hS⟩ := (pathGraph m).exists_isNIndepSet_indepNum
-    let half : S → Fin ((m + 1) / 2) := fun u ↦ ⟨u.1.val / 2, by have := u.1.isLt; omega⟩
+    let half : S → Fin ((m + 1) / 2) := fun u ↦ ⟨u.val.val / 2, by have := u.val.isLt; omega⟩
     have hhalf_inj : Function.Injective half := by
       rintro ⟨u, hu⟩ ⟨v, hv⟩ heq
       by_contra hne

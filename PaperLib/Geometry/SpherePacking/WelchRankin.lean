@@ -44,6 +44,8 @@ packing and covering inequalities on real unit spheres under standard Lean axiom
   dictionaries via `ℓ¹` minimization*, Proc. Natl. Acad. Sci. USA 100(5) (2003), 2197–2202.
 * M. Fickus and D. G. Mixon, *Tables of the existence of equiangular tight frames*, Linear Algebra
   Appl. 506 (2016), 557–597.
+* Ayoub Ghriss, Sourav Chakraborty, *Kernelized Linear Attention: Breaking the Capacity Wall
+  with Symmetric Cones*, arXiv:2607.17419 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -948,7 +950,7 @@ private lemma rankin_strict_obtuse_aux :
         have hz_ne : ∀ i : Fin M, z i ≠ 0 := fun i hzi ↦ by
           have hu_eq : u i.castSucc = (⟪u i.castSucc, w⟫ / ‖w‖ ^ 2) • w :=
             sub_eq_zero.mp (congrArg Subtype.val hzi)
-          let j : Fin M := if i.1 = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
+          let j : Fin M := if i.val = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
           have hij : i ≠ j := by
             dsimp only [j]; split_ifs with hi0
             · exact fun h ↦ by have := congrArg Fin.val h; simp [hi0] at this

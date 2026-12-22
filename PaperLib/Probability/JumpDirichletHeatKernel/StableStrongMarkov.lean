@@ -233,7 +233,7 @@ lemma IsStableStoppingTime.measurable_eval_indicator {d : ℕ} {α : ℝ}
     have hb_le : ((k : ℝ) + 1) * s / (2 : ℝ) ^ n ≤ s := by
       rw [div_le_iff₀ (by positivity)]
       have hk : (k : ℝ) + 1 ≤ (2 : ℝ) ^ n := by
-        exact_mod_cast Nat.succ_le_of_lt k.2
+        exact_mod_cast Nat.succ_le_of_lt k.isLt
       nlinarith
     have hset : MeasurableSet[stableFiltration d α s]
         {ω | ENNReal.ofReal ((k : ℝ) * s / (2 : ℝ) ^ n) ≤ τ ω ∧
@@ -281,7 +281,7 @@ lemma IsStableStoppingTime.measurable_eval_indicator {d : ℕ} {α : ℝ}
         · rw [Set.indicator_of_mem hmem0]
         · intro k _ hkne
           refine Set.indicator_of_notMem (fun hmem ↦ hkne ?_) _
-          have hlt_or : k.1 < k₀.1 ∨ k₀.1 < k.1 := Nat.lt_or_gt.mp (Fin.val_ne_of_ne hkne)
+          have hlt_or : k.val < k₀.val ∨ k₀.val < k.val := Nat.lt_or_gt.mp (Fin.val_ne_of_ne hkne)
           rcases hlt_or with hk1 | hk2
           · have hle : ((k : ℝ) + 1) * s / (2 : ℝ) ^ n ≤ (k₀ : ℝ) * s / (2 : ℝ) ^ n := by
               gcongr; exact_mod_cast Nat.succ_le_of_lt hk1
@@ -321,7 +321,7 @@ lemma IsStableStoppingTime.measurable_eval_indicator {d : ℕ} {α : ℝ}
         refine Finset.sum_eq_zero fun k _ ↦ Set.indicator_of_notMem (fun hmem ↦ hlt ?_) _
         have hb_le : ((k : ℝ) + 1) * s / (2 : ℝ) ^ n ≤ s := by
           rw [div_le_iff₀ (by positivity)]
-          have hk : (k : ℝ) + 1 ≤ (2 : ℝ) ^ n := by exact_mod_cast Nat.succ_le_of_lt k.2
+          have hk : (k : ℝ) + 1 ≤ (2 : ℝ) ^ n := by exact_mod_cast Nat.succ_le_of_lt k.isLt
           nlinarith
         exact lt_of_lt_of_le hmem.2 (ENNReal.ofReal_le_ofReal hb_le)
       simp [hzero]
@@ -367,7 +367,7 @@ theorem stablePathMeasure_strongMarkov_fixedTime {d : ℕ} {α t : ℝ} (hα0 : 
   have hN_pos : ∀ n, 1 ≤ 2 ^ (n + 1) := fun n ↦ Nat.one_le_pow (n + 1) 2 (by norm_num)
   have hb_lt_t : ∀ (n : ℕ) (k : Fin (N n)), ((k : ℝ) + 1) * δ n < t := by
     intro n k
-    have hk : k.1 + 1 < 2 ^ (n + 1) := by have := k.2; dsimp [N] at this; omega
+    have hk : k.val + 1 < 2 ^ (n + 1) := by have := k.isLt; dsimp [N] at this; omega
     have hkR : (k : ℝ) + 1 < (2 : ℝ) ^ (n + 1) := by exact_mod_cast hk
     dsimp only [δ]
     rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
@@ -393,7 +393,7 @@ theorem stablePathMeasure_strongMarkov_fixedTime {d : ℕ} {α t : ℝ} (hα0 : 
       have hk : ((k : ℝ) + 1) * δ n ≤ t - δ n := by
         rw [← htop_eq]
         gcongr
-        exact_mod_cast Nat.succ_le_of_lt k.2
+        exact_mod_cast Nat.succ_le_of_lt k.isLt
       exact lt_of_lt_of_le hhi (ENNReal.ofReal_le_ofReal hk)
     · intro hlt
       have htop : τ ω ≠ ⊤ := (lt_trans hlt ENNReal.ofReal_lt_top).ne

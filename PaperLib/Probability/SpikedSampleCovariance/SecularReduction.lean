@@ -6,7 +6,8 @@ public import PaperLib.Probability.SpikedSampleCovariance.SilversteinEdge
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
@@ -237,11 +238,11 @@ theorem PosSemidef.exists_spiked_decomp {p r : ℕ} {A : Matrix (Fin p) (Fin p) 
     Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card (Fin p)))
   let U : Matrix (Fin p) (Fin p) ℝ := (hH.eigenvectorUnitary : Matrix (Fin p) (Fin p) ℝ)
   have hU_ortho : Uᵀ * U = 1 := by
-    have hmem : Uᴴ * U = 1 := Matrix.mem_unitaryGroup_iff'.mp hH.eigenvectorUnitary.2
+    have hmem : Uᴴ * U = 1 := Matrix.mem_unitaryGroup_iff'.mp hH.eigenvectorUnitary.property
     rw [Matrix.conjTranspose_eq_transpose_of_trivial] at hmem
     exact hmem
   have hU_ortho' : U * Uᵀ = 1 := by
-    have hmem : U * Uᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp hH.eigenvectorUnitary.2
+    have hmem : U * Uᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp hH.eigenvectorUnitary.property
     rw [Matrix.conjTranspose_eq_transpose_of_trivial] at hmem
     exact hmem
   have hspec : A = U * Matrix.diagonal hH.eigenvalues * Uᵀ := by
@@ -403,28 +404,16 @@ end SpikedDecomposition
 
 section CongruenceAndSecular
 
-/-- Congruence of a real symmetric matrix `A` on the right by `B` preserves `IsHermitian`. -/
-theorem IsHermitian.conjTranspose_mul_mul_same {m n : ℕ}
-    {A : Matrix (Fin m) (Fin m) ℝ} (hA : A.IsHermitian) (B : Matrix (Fin m) (Fin n) ℝ) :
-    (Bᴴ * A * B).IsHermitian := by
-  rw [Matrix.IsHermitian, Matrix.conjTranspose_mul, Matrix.conjTranspose_mul,
-    Matrix.conjTranspose_conjTranspose, hA.eq, Matrix.mul_assoc]
-
-/-- Congruence of a real symmetric matrix `A` on the left by `B` preserves `IsHermitian`. -/
-theorem IsHermitian.mul_mul_conjTranspose_same {m n : ℕ}
-    {A : Matrix (Fin m) (Fin m) ℝ} (hA : A.IsHermitian) (B : Matrix (Fin n) (Fin m) ℝ) :
-    (B * A * Bᴴ).IsHermitian := by
-  simpa [Matrix.conjTranspose_conjTranspose] using hA.conjTranspose_mul_mul_same Bᴴ
-
 private theorem congruence_eigenvalue_sign_fwd {n : ℕ} {Y M : Matrix (Fin n) (Fin n) ℝ}
     (hY : Y.IsHermitian) (hM : IsUnit M) (j : Fin (Fintype.card (Fin n))) :
     ∃ w : EuclideanSpace ℝ (Fin n),
       w ≠ 0 ∧
       hY.eigenvalues₀ j * ‖w‖ ^ 2 ≤ ⟪Y.toEuclideanLin w, w⟫_ℝ ∧
-      ⟪Y.toEuclideanLin w, w⟫_ℝ ≤ (hY.conjTranspose_mul_mul_same M).eigenvalues₀ j := by
+      ⟪Y.toEuclideanLin w, w⟫_ℝ ≤
+        (Matrix.isHermitian_conjTranspose_mul_mul M hY).eigenvalues₀ j := by
   have hY_sym : Y.toEuclideanLin.IsSymmetric := Matrix.isSymmetric_toEuclideanLin_iff.mpr hY
   have hMY_sym : (Mᴴ * Y * M).toEuclideanLin.IsSymmetric :=
-    Matrix.isSymmetric_toEuclideanLin_iff.mpr (hY.conjTranspose_mul_mul_same M)
+    Matrix.isSymmetric_toEuclideanLin_iff.mpr (Matrix.isHermitian_conjTranspose_mul_mul M hY)
   have hfin : Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) = Fintype.card (Fin n) :=
     finrank_euclideanSpace
   obtain ⟨W, hW_dim, hW_lb⟩ :=
@@ -503,87 +492,49 @@ and any invertible `C`, the `j`-th largest eigenvalue of `Cᵀ * X * C` is stric
 iff the `j`-th largest eigenvalue of `X` is strictly positive. -/
 theorem IsHermitian.eigenvalues₀_congruence_pos_iff {n : ℕ} {X C : Matrix (Fin n) (Fin n) ℝ}
     (hX : X.IsHermitian) (hC : IsUnit C) (j : Fin (Fintype.card (Fin n))) :
-    0 < (hX.conjTranspose_mul_mul_same C).eigenvalues₀ j ↔ 0 < hX.eigenvalues₀ j := by
+    0 < (Matrix.isHermitian_conjTranspose_mul_mul C hX).eigenvalues₀ j ↔
+      0 < hX.eigenvalues₀ j := by
   have hfwd : ∀ {Y M : Matrix (Fin n) (Fin n) ℝ} (hY : Y.IsHermitian) (hM : IsUnit M),
-      0 < hY.eigenvalues₀ j → 0 < (hY.conjTranspose_mul_mul_same M).eigenvalues₀ j := by
+      0 < hY.eigenvalues₀ j →
+        0 < (Matrix.isHermitian_conjTranspose_mul_mul M hY).eigenvalues₀ j := by
     intro Y M hY hM hj_pos
     obtain ⟨w, hw_ne, hlb, hub⟩ := congruence_eigenvalue_sign_fwd hY hM j
     exact lt_of_lt_of_le (mul_pos hj_pos (sq_pos_of_pos (norm_pos_iff.mpr hw_ne))) (hlb.trans hub)
   refine ⟨fun h ↦ ?_, hfwd hX hC⟩
   obtain ⟨hCinv, hcancel⟩ := congruence_cancel (X := X) hC
-  have hback := hfwd (hX.conjTranspose_mul_mul_same C) hCinv h
-  have heq := congrFun (IsHermitian.eigenvalues₀_eq_of_charpoly_eq
-    ((hX.conjTranspose_mul_mul_same C).conjTranspose_mul_mul_same C⁻¹) hX
-    (congrArg Matrix.charpoly hcancel)) j
+  have hback := hfwd (Matrix.isHermitian_conjTranspose_mul_mul C hX) hCinv h
+  have heq := congrFun (IsHermitian.eigenvalues₀_congr hcancel
+    (Matrix.isHermitian_conjTranspose_mul_mul C⁻¹
+      (Matrix.isHermitian_conjTranspose_mul_mul C hX)) hX) j
   linarith
 
 /-- Congruence invariance of nonnegative eigenvalue counts. -/
 theorem IsHermitian.eigenvalues₀_congruence_nonneg_iff {n : ℕ}
     {X C : Matrix (Fin n) (Fin n) ℝ}
     (hX : X.IsHermitian) (hC : IsUnit C) (j : Fin (Fintype.card (Fin n))) :
-    0 ≤ (hX.conjTranspose_mul_mul_same C).eigenvalues₀ j ↔ 0 ≤ hX.eigenvalues₀ j := by
+    0 ≤ (Matrix.isHermitian_conjTranspose_mul_mul C hX).eigenvalues₀ j ↔
+      0 ≤ hX.eigenvalues₀ j := by
   have hfwd : ∀ {Y M : Matrix (Fin n) (Fin n) ℝ} (hY : Y.IsHermitian) (hM : IsUnit M),
-      0 ≤ hY.eigenvalues₀ j → 0 ≤ (hY.conjTranspose_mul_mul_same M).eigenvalues₀ j := by
+      0 ≤ hY.eigenvalues₀ j →
+        0 ≤ (Matrix.isHermitian_conjTranspose_mul_mul M hY).eigenvalues₀ j := by
     intro Y M hY hM hj_nn
     obtain ⟨w, _, hlb, hub⟩ := congruence_eigenvalue_sign_fwd hY hM j
     exact (mul_nonneg hj_nn (sq_nonneg ‖w‖)).trans (hlb.trans hub)
   refine ⟨fun h ↦ ?_, hfwd hX hC⟩
   obtain ⟨hCinv, hcancel⟩ := congruence_cancel (X := X) hC
-  have hback := hfwd (hX.conjTranspose_mul_mul_same C) hCinv h
-  have heq := congrFun (IsHermitian.eigenvalues₀_eq_of_charpoly_eq
-    ((hX.conjTranspose_mul_mul_same C).conjTranspose_mul_mul_same C⁻¹) hX
-    (congrArg Matrix.charpoly hcancel)) j
+  have hback := hfwd (Matrix.isHermitian_conjTranspose_mul_mul C hX) hCinv h
+  have heq := congrFun (IsHermitian.eigenvalues₀_congr hcancel
+    (Matrix.isHermitian_conjTranspose_mul_mul C⁻¹
+      (Matrix.isHermitian_conjTranspose_mul_mul C hX)) hX) j
   linarith
 
 /-- Positive definiteness of `z • 1 - S₀` when `S₀` is Hermitian and `λ₀(S₀) < z`. -/
 theorem IsHermitian.posDef_smul_one_sub {n : ℕ} [Nonempty (Fin n)]
     {S₀ : Matrix (Fin n) (Fin n) ℝ} (hS₀ : S₀.IsHermitian) {z : ℝ}
-    (hz : hS₀.nthEigenvalue 0 < z) : (z • (1 : Matrix (Fin n) (Fin n) ℝ) - S₀).PosDef := by
-  have hH : (z • (1 : Matrix (Fin n) (Fin n) ℝ) - S₀).IsHermitian :=
-    (Matrix.isHermitian_one.smul (star_trivial z)).sub hS₀
-  rw [hH.posDef_iff_eigenvalues_pos]
-  intro i
-  let v := hH.eigenvectorBasis i
-  have hv_norm : ‖v‖ = 1 := hH.eigenvectorBasis.norm_eq_one i
-  have hmul : (z • (1 : Matrix (Fin n) (Fin n) ℝ) - S₀).toEuclideanLin v =
-      hH.eigenvalues i • v :=
-    WithLp.ofLp_injective 2 (hH.mulVec_eigenvectorBasis i)
-  have hinner : ⟪(z • (1 : Matrix (Fin n) (Fin n) ℝ) - S₀).toEuclideanLin v, v⟫_ℝ =
-      hH.eigenvalues i := by
-    rw [hmul, inner_smul_left, real_inner_self_eq_norm_sq, hv_norm]; simp
-  rw [← hinner]
-  have hS_le : ⟪S₀.toEuclideanLin v, v⟫_ℝ ≤ hS₀.nthEigenvalue 0 := by
-    have hsym := Matrix.isSymmetric_toEuclideanLin_iff.mpr hS₀
-    have hfin : Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) = Fintype.card (Fin n) :=
-      finrank_euclideanSpace
-    have hspec_v := hsym.re_inner_apply_self_eq_sum_eigenvalues_mul_sq hfin v
-    have htop_eq : hS₀.nthEigenvalue 0 = hsym.eigenvalues hfin ⟨0, Fintype.card_pos⟩ := by
-      rw [hS₀.nthEigenvalue_of_lt Fintype.card_pos]; rfl
-    have hle_sum : ⟪S₀.toEuclideanLin v, v⟫_ℝ ≤
-        hS₀.nthEigenvalue 0 *
-          ∑ k : Fin (Fintype.card (Fin n)), ‖(hsym.eigenvectorBasis hfin).repr v k‖ ^ 2 := by
-      have hre_eq :
-          ⟪S₀.toEuclideanLin v, v⟫_ℝ = RCLike.re ⟪S₀.toEuclideanLin v, v⟫_ℝ := rfl
-      rw [hre_eq, hspec_v, Finset.mul_sum]
-      refine Finset.sum_le_sum fun k _ ↦ mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
-      rw [htop_eq]
-      exact hsym.eigenvalues_antitone hfin (Fin.zero_le k)
-    have hparseval : ∑ k : Fin (Fintype.card (Fin n)),
-        ‖(hsym.eigenvectorBasis hfin).repr v k‖ ^ 2 = 1 := by
-      rw [← EuclideanSpace.norm_sq_eq, LinearIsometryEquiv.norm_map, hv_norm, one_pow]
-    rw [hparseval, mul_one] at hle_sum
-    exact hle_sum
-  have hsub : ⟪(z • (1 : Matrix (Fin n) (Fin n) ℝ) - S₀).toEuclideanLin v, v⟫_ℝ =
-      z - ⟪S₀.toEuclideanLin v, v⟫_ℝ := by
-    have h1 : (z • (1 : Matrix (Fin n) (Fin n) ℝ) - S₀).toEuclideanLin v =
-        z • v - S₀.toEuclideanLin v := by
-      apply WithLp.ofLp_injective 2
-      change (z • (1 : Matrix (Fin n) (Fin n) ℝ) - S₀) *ᵥ WithLp.ofLp v =
-        z • WithLp.ofLp v - S₀ *ᵥ WithLp.ofLp v
-      rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec]
-    rw [h1, inner_sub_left, inner_smul_left, real_inner_self_eq_norm_sq, hv_norm]
-    simp
-  linarith
+    (hz : hS₀.nthEigenvalue 0 < z) : (z • (1 : Matrix (Fin n) (Fin n) ℝ) - S₀).PosDef :=
+  (hS₀.posDef_smul_one_sub_iff z).mpr fun i ↦
+    (hS₀.eigenvalues₀_antitone (Fin.zero_le i)).trans_lt <| by
+      rwa [hS₀.nthEigenvalue_of_lt Fintype.card_pos] at hz
 
 private theorem spikedBlock_secular_factorization {n r : ℕ} [Nonempty (Fin n)]
     {S₀ : Matrix (Fin n) (Fin n) ℝ} (hS₀ : S₀.IsHermitian)
@@ -683,7 +634,7 @@ theorem spikedBlock_nthEigenvalue_gt_iff {n r : ℕ} [Nonempty (Fin n)]
     let S := S₀ + W * Matrix.diagonal α * Wᵀ
     let hS : S.IsHermitian := hS₀.add <| by
       simpa [Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.mul_assoc] using
-        (Matrix.isHermitian_diagonal α).mul_mul_conjTranspose_same W
+        Matrix.isHermitian_mul_mul_conjTranspose W (Matrix.isHermitian_diagonal α)
     let K := Wᵀ * (z • (1 : Matrix (Fin n) (Fin n) ℝ) - S₀)⁻¹ * W -
       Matrix.diagonal (fun j ↦ (α j)⁻¹)
     let hK : K.IsHermitian := by
@@ -691,7 +642,7 @@ theorem spikedBlock_nthEigenvalue_gt_iff {n r : ℕ} [Nonempty (Fin n)]
         (hS₀.posDef_smul_one_sub hz).inv.isHermitian
       have hW : (Wᵀ * (z • (1 : Matrix (Fin n) (Fin n) ℝ) - S₀)⁻¹ * W).IsHermitian := by
         simpa [Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.mul_assoc] using
-          hPinv.conjTranspose_mul_mul_same W
+          Matrix.isHermitian_conjTranspose_mul_mul W hPinv
       exact hW.sub (Matrix.isHermitian_diagonal _)
     z < hS.nthEigenvalue i.val ↔ 0 < hK.nthEigenvalue i.val := by
   intro S hS K hK
@@ -706,14 +657,14 @@ theorem spikedBlock_nthEigenvalue_gt_iff {n r : ℕ} [Nonempty (Fin n)]
   have h1 : z < hS.nthEigenvalue i.val ↔ 0 < hAA_H.eigenvalues₀ ⟨i.val, hi_n⟩ := by
     rw [hS.nthEigenvalue_of_lt hi_n, ← sub_pos,
       ← hS.eigenvalues₀_sub_smul_one z ⟨i.val, hi_n⟩,
-      IsHermitian.eigenvalues₀_eq_of_charpoly_eq
+      IsHermitian.eigenvalues₀_congr hSz
         (hS.sub (Matrix.isHermitian_one.smul (star_trivial z)))
-        (hAA_H.conjTranspose_mul_mul_same Psqrt) (congrArg Matrix.charpoly hSz),
+        (Matrix.isHermitian_conjTranspose_mul_mul Psqrt hAA_H),
       hAA_H.eigenvalues₀_congruence_pos_iff hPsqrt_unit ⟨i.val, hi_n⟩]
   have h2 : 0 < hK.nthEigenvalue i.val ↔ 0 < hAtA_H.eigenvalues₀ ⟨i.val, hi_r⟩ := by
     rw [hK.nthEigenvalue_of_lt hi_r,
-      IsHermitian.eigenvalues₀_eq_of_charpoly_eq hK
-        (hAtA_H.conjTranspose_mul_mul_same Dinvsqrt) (congrArg Matrix.charpoly hKeq),
+      IsHermitian.eigenvalues₀_congr hKeq hK
+        (Matrix.isHermitian_conjTranspose_mul_mul Dinvsqrt hAtA_H),
       hAtA_H.eigenvalues₀_congruence_pos_iff hDinvsqrt_unit ⟨i.val, hi_r⟩]
   rw [h1, h2]
   have hshift1 : hAA_H.eigenvalues₀ ⟨i.val, hi_n⟩ =
@@ -739,7 +690,7 @@ theorem spikedBlock_nthEigenvalue_ge_iff {n r : ℕ} [Nonempty (Fin n)]
     let S := S₀ + W * Matrix.diagonal α * Wᵀ
     let hS : S.IsHermitian := hS₀.add <| by
       simpa [Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.mul_assoc] using
-        (Matrix.isHermitian_diagonal α).mul_mul_conjTranspose_same W
+        Matrix.isHermitian_mul_mul_conjTranspose W (Matrix.isHermitian_diagonal α)
     let K := Wᵀ * (z • (1 : Matrix (Fin n) (Fin n) ℝ) - S₀)⁻¹ * W -
       Matrix.diagonal (fun j ↦ (α j)⁻¹)
     let hK : K.IsHermitian := by
@@ -747,7 +698,7 @@ theorem spikedBlock_nthEigenvalue_ge_iff {n r : ℕ} [Nonempty (Fin n)]
         (hS₀.posDef_smul_one_sub hz).inv.isHermitian
       have hW : (Wᵀ * (z • (1 : Matrix (Fin n) (Fin n) ℝ) - S₀)⁻¹ * W).IsHermitian := by
         simpa [Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.mul_assoc] using
-          hPinv.conjTranspose_mul_mul_same W
+          Matrix.isHermitian_conjTranspose_mul_mul W hPinv
       exact hW.sub (Matrix.isHermitian_diagonal _)
     z ≤ hS.nthEigenvalue i.val ↔ 0 ≤ hK.nthEigenvalue i.val := by
   intro S hS K hK
@@ -762,14 +713,14 @@ theorem spikedBlock_nthEigenvalue_ge_iff {n r : ℕ} [Nonempty (Fin n)]
   have h1 : z ≤ hS.nthEigenvalue i.val ↔ 0 ≤ hAA_H.eigenvalues₀ ⟨i.val, hi_n⟩ := by
     rw [hS.nthEigenvalue_of_lt hi_n, ← sub_nonneg,
       ← hS.eigenvalues₀_sub_smul_one z ⟨i.val, hi_n⟩,
-      IsHermitian.eigenvalues₀_eq_of_charpoly_eq
+      IsHermitian.eigenvalues₀_congr hSz
         (hS.sub (Matrix.isHermitian_one.smul (star_trivial z)))
-        (hAA_H.conjTranspose_mul_mul_same Psqrt) (congrArg Matrix.charpoly hSz),
+        (Matrix.isHermitian_conjTranspose_mul_mul Psqrt hAA_H),
       hAA_H.eigenvalues₀_congruence_nonneg_iff hPsqrt_unit ⟨i.val, hi_n⟩]
   have h2 : 0 ≤ hK.nthEigenvalue i.val ↔ 0 ≤ hAtA_H.eigenvalues₀ ⟨i.val, hi_r⟩ := by
     rw [hK.nthEigenvalue_of_lt hi_r,
-      IsHermitian.eigenvalues₀_eq_of_charpoly_eq hK
-        (hAtA_H.conjTranspose_mul_mul_same Dinvsqrt) (congrArg Matrix.charpoly hKeq),
+      IsHermitian.eigenvalues₀_congr hKeq hK
+        (Matrix.isHermitian_conjTranspose_mul_mul Dinvsqrt hAtA_H),
       hAtA_H.eigenvalues₀_congruence_nonneg_iff hDinvsqrt_unit ⟨i.val, hi_r⟩]
   rw [h1, h2]
   have hshift1 : hAA_H.eigenvalues₀ ⟨i.val, hi_n⟩ =
@@ -794,7 +745,7 @@ theorem spikedBlock_nthEigenvalue_r_le {n r : ℕ}
     let S := S₀ + W * Matrix.diagonal α * Wᵀ
     let hS : S.IsHermitian := hS₀.isHermitian.add <| by
       simpa [Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.mul_assoc] using
-        (Matrix.isHermitian_diagonal α).mul_mul_conjTranspose_same W
+        Matrix.isHermitian_mul_mul_conjTranspose W (Matrix.isHermitian_diagonal α)
     hS.nthEigenvalue r ≤ hS₀.isHermitian.nthEigenvalue 0 := by
   intro S hS
   by_cases hr : r < n
@@ -1142,7 +1093,7 @@ theorem bbp_phaseTransition_of_deterministic_limits
           Wk * Matrix.diagonal α * Wkᵀ).IsHermitian :=
         (Matrix.isHermitian_companionSampleCovariance (hB_psd k) (Z k)).add (by
           simpa [Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.mul_assoc] using
-            (Matrix.isHermitian_diagonal α).mul_mul_conjTranspose_same Wk)
+            Matrix.isHermitian_mul_mul_conjTranspose Wk (Matrix.isHermitian_diagonal α))
       have hle := Matrix.spikedBlock_nthEigenvalue_r_le
         (Matrix.posSemidef_companionSampleCovariance (hB_psd k) (Z k)) Wk α
       have heq := Matrix.IsHermitian.nthEigenvalue_eq_of_charpoly_eq
@@ -1198,7 +1149,7 @@ theorem bbp_phaseTransition_of_deterministic_limits
     have hS_herm : (S₀k + Wk * Matrix.diagonal α * Wkᵀ).IsHermitian :=
       (Matrix.isHermitian_companionSampleCovariance (hB_psd k) (Z k)).add (by
         simpa [Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.mul_assoc] using
-          (Matrix.isHermitian_diagonal α).mul_mul_conjTranspose_same Wk)
+          Matrix.isHermitian_mul_mul_conjTranspose Wk (Matrix.isHermitian_diagonal α))
     have heq := Matrix.IsHermitian.nthEigenvalue_eq_of_charpoly_eq
       (Matrix.isHermitian_companionSampleCovariance (hA_psd k) (Z k)) hS_herm
       (congrArg Matrix.charpoly (hcomp_split k hdk)) i.val
@@ -1217,7 +1168,7 @@ theorem bbp_phaseTransition_of_deterministic_limits
             (Wkᵀ * ((q : ℝ) • (1 : Matrix (Fin (n k)) (Fin (n k)) ℝ) - S₀k)⁻¹ *
               Wk).IsHermitian := by
           simpa [Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.mul_assoc] using
-            hPinv.conjTranspose_mul_mul_same Wk
+            Matrix.isHermitian_conjTranspose_mul_mul Wk hPinv
         exact hW.sub (Matrix.isHermitian_diagonal _))
       (Matrix.isHermitian_diagonal d) ⟨i.val, by simp⟩
     have hdi := nthEigenvalue_diagonal_antitone_apply hd_anti i
@@ -1269,7 +1220,7 @@ theorem bbp_phaseTransition_of_deterministic_limits
     have hS_herm : (S₀k + Wk * Matrix.diagonal α * Wkᵀ).IsHermitian :=
       (Matrix.isHermitian_companionSampleCovariance (hB_psd k) (Z k)).add (by
         simpa [Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.mul_assoc] using
-          (Matrix.isHermitian_diagonal α).mul_mul_conjTranspose_same Wk)
+          Matrix.isHermitian_mul_mul_conjTranspose Wk (Matrix.isHermitian_diagonal α))
     have heq := Matrix.IsHermitian.nthEigenvalue_eq_of_charpoly_eq
       (Matrix.isHermitian_companionSampleCovariance (hA_psd k) (Z k)) hS_herm
       (congrArg Matrix.charpoly (hcomp_split k hdk)) i.val
@@ -1289,7 +1240,7 @@ theorem bbp_phaseTransition_of_deterministic_limits
             (Wkᵀ * ((q : ℝ) • (1 : Matrix (Fin (n k)) (Fin (n k)) ℝ) - S₀k)⁻¹ *
               Wk).IsHermitian := by
           simpa [Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.mul_assoc] using
-            hPinv.conjTranspose_mul_mul_same Wk
+            Matrix.isHermitian_conjTranspose_mul_mul Wk hPinv
         exact hW.sub (Matrix.isHermitian_diagonal _))
       (Matrix.isHermitian_diagonal d) ⟨i.val, by simp⟩
     have hdi := nthEigenvalue_diagonal_antitone_apply hd_anti i

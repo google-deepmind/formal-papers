@@ -16,7 +16,8 @@ import PaperLib.AlgebraicTopology.Singular.CoveringVolume.LocalTransfer
 import PaperLib.AlgebraicTopology.Singular.CoveringVolume.Multiplicity
 import PaperLib.AlgebraicTopology.Singular.CoveringVolume.Pullback
 import Mathlib.Topology.Homotopy.Lifting
-import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Surface
+import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Surface.Basic
+import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Surface.Cover
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.RegularValue
 import TauCeti.Analysis.Complex.UpperHalfPlane.Polygon.GaussBonnet
 import TauCeti.Analysis.Complex.UpperHalfPlane.Polygon.SidePairing.CycleOrder
@@ -779,7 +780,7 @@ private theorem comap_smul_homologicalOrientation_upperHalfPlane
         TauCeti.localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
           (⟨U.domRestrict f, hfU.domRestrict⟩ : C(U, ℂ))
           (S := {⟨UpperHalfPlane.I, hIU⟩}) (T := {f (UpperHalfPlane.I : ℂ)})
-          (fun y hy ↦ Subtype.ext (hfx y y.2 hy)) 2
+          (fun y hy ↦ Subtype.ext (hfx y y.property hy)) 2
           ((hUo.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨UpperHalfPlane.I, hIU⟩ 2).symm
             (oℂ (UpperHalfPlane.I : ℂ))).val =
           (oℂ (f (UpperHalfPlane.I : ℂ))).val := by
@@ -797,7 +798,7 @@ private theorem comap_smul_homologicalOrientation_upperHalfPlane
         TauCeti.localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
           (⟨U.domRestrict f, hfU.domRestrict⟩ : C(U, ℂ))
           (S := {⟨UpperHalfPlane.I, hIU⟩}) (T := {f (UpperHalfPlane.I : ℂ)})
-          (fun y hy ↦ Subtype.ext (hfx y y.2 hy)) 2
+          (fun y hy ↦ Subtype.ext (hfx y y.property hy)) 2
           ((hUo.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨UpperHalfPlane.I, hIU⟩ 2).symm
             (oℂ (UpperHalfPlane.I : ℂ))).val =
           -(oℂ (f (UpperHalfPlane.I : ℂ))).val := by
@@ -860,20 +861,21 @@ theorem nonempty_homologicalOrientation_hyperbolicSurface {g : ℕ} (hg : 2 ≤ 
   have hxV (x : S) : x ∈ Vo x := by
     have hmem : (φ x) (y₀ x) ∈ (φ x).target := (φ x).map_source (hφy x)
     rwa [(congrFun (hφq x) (y₀ x)).symm.trans (hy₀ x)] at hmem
-  let secFun (x : S) : Vo x → ℍ := fun v ↦ (φ x).symm v.1
-  have hq_sec (x : S) (v : Vo x) : q (secFun x v) = v.1 :=
-    (congrFun (hφq x) (secFun x v)).trans ((φ x).right_inv v.2)
+  let secFun (x : S) : Vo x → ℍ := fun v ↦ (φ x).symm v.val
+  have hq_sec (x : S) (v : Vo x) : q (secFun x v) = v.val :=
+    (congrFun (hφq x) (secFun x v)).trans ((φ x).right_inv v.property)
   have hsec_open (x : S) : IsOpenEmbedding (secFun x) :=
     (φ x).symm.isOpenEmbedding_restrict
   let oV (x : S) : TauCeti.HomologicalOrientation (Vo x) ℂ 2 := oℍ.comap (hsec_open x)
   let loc (x : S) : TauCeti.LocalOrientation S x 2 :=
-    (Vo x).2.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨x, hxV x⟩ 2 (oV x ⟨x, hxV x⟩)
+    (Vo x).is_open'.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨x, hxV x⟩ 2 (oV x ⟨x, hxV x⟩)
   have hoverlap (a b z : S) (hza : z ∈ Vo a) (hzb : z ∈ Vo b) :
-      (Vo a).2.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hza⟩ 2 (oV a ⟨z, hza⟩) =
-      (Vo b).2.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hzb⟩ 2 (oV b ⟨z, hzb⟩) := by
+      (Vo a).is_open'.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hza⟩ 2 (oV a ⟨z, hza⟩) =
+      (Vo b).is_open'.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hzb⟩ 2
+          (oV b ⟨z, hzb⟩) := by
     have : LocallyConnectedSpace S := ChartedSpace.locallyConnectedSpace ℂ S
     let Cset : Set S := connectedComponentIn ((Vo a : Set S) ∩ (Vo b : Set S)) z
-    have hCopen : IsOpen Cset := IsOpen.connectedComponentIn ((Vo a).2.inter (Vo b).2)
+    have hCopen : IsOpen Cset := IsOpen.connectedComponentIn ((Vo a).is_open'.inter (Vo b).is_open')
     have hzC : z ∈ Cset := mem_connectedComponentIn ⟨hza, hzb⟩
     have hCsub : Cset ⊆ (Vo a : Set S) ∩ (Vo b : Set S) := connectedComponentIn_subset _ _
     let CO : TopologicalSpace.Opens S := ⟨Cset, hCopen⟩
@@ -921,17 +923,18 @@ theorem nonempty_homologicalOrientation_hyperbolicSurface {g : ℕ} (hg : 2 ≤ 
       exact (TauCeti.HomologicalOrientation.comap_congr oℍ _ _ hsec_eq).trans htr
     have hpush (x₀ : S) (hz₀ : z ∈ Vo x₀) (ix : CO ≤ Vo x₀)
         (hix : IsOpenEmbedding (TopologicalSpace.Opens.inclusion ix)) :
-        (Vo x₀).2.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hz₀⟩ 2 (oV x₀ ⟨z, hz₀⟩) =
+        (Vo x₀).is_open'.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hz₀⟩ 2
+            (oV x₀ ⟨z, hz₀⟩) =
           hCopen.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hzC⟩ 2
             ((oV x₀).comap hix ⟨z, hzC⟩) := by
-      have hemb : (Vo x₀).2.isOpenEmbedding_subtypeVal.comp hix =
+      have hemb : (Vo x₀).is_open'.isOpenEmbedding_subtypeVal.comp hix =
           hCopen.isOpenEmbedding_subtypeVal := Subsingleton.elim _ _
       rw [← hemb, ← IsOpenEmbedding.localOrientationEquiv_trans hix
-        (Vo x₀).2.isOpenEmbedding_subtypeVal, Equiv.trans_apply,
+        (Vo x₀).is_open'.isOpenEmbedding_subtypeVal, Equiv.trans_apply,
         TauCeti.HomologicalOrientation.localOrientationEquiv_comap_apply]
     rw [hpush a hza ia hia_open, hpush b hzb ib hib_open, DFunLike.congr_fun hoCO_eq ⟨z, hzC⟩]
   exact ⟨TauCeti.HomologicalOrientation.ofOpenCover Vo (fun x ↦ ⟨x, hxV x⟩) loc oV fun x y ↦
-    hoverlap y.1 x y.1 (hxV y.1) y.2⟩
+    hoverlap y.val x y.val (hxV y.val) y.property⟩
 
 /-- **Fundamental group isomorphism**: at every basepoint `x₀`, the fundamental group of
 `HyperbolicSurface hg` is isomorphic to `TauCeti.SurfaceGroup.Orientable g 0`. -/
@@ -968,9 +971,9 @@ theorem eulerChar_hyperbolicSurface {g : ℕ} (hg : 2 ≤ g) :
       refine ⟨fun a b ↦ ?_⟩
       induction a using Quotient.inductionOn with | _ a =>
       induction b using Quotient.inductionOn with | _ b =>
-      exact Quotient.sound ((σ.mem_cycle_iff_sameCycle a.1 b.1).1 (σ.mem_cycle_trans
-        (σ.mem_cycle_comm.1 (regularSurfaceSidePairing_mem_cycle_zero hg a.1))
-        (regularSurfaceSidePairing_mem_cycle_zero hg b.1)))
+      exact Quotient.sound ((σ.mem_cycle_iff_sameCycle a.val b.val).1 (σ.mem_cycle_trans
+        (σ.mem_cycle_comm.1 (regularSurfaceSidePairing_mem_cycle_zero hg a.val))
+        (regularSurfaceSidePairing_mem_cycle_zero hg b.val)))
     have hne : Nonempty σ.FiniteVertexCycle :=
       ⟨Quotient.mk'' ⟨0, by simp [CompactConvexPolygon.vertex_toConvexPolygon]⟩⟩
     exact Nat.card_unique

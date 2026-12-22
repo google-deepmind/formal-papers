@@ -703,7 +703,7 @@ def gaussianLatticeEquivHeisenberg : gaussianLattice ≃* HeisenbergGroup Gaussi
 /-- The left-multiplication action of `gaussianLattice` on `ComplexHeisenberg` is smooth. -/
 instance instContMDiffConstSMulGaussianLattice {n : ℕ∞ω} :
     ContMDiffConstSMul I6 n gaussianLattice ComplexHeisenberg where
-  contMDiff_const_smul γ := (contMDiff_mul_left (I := I6) (n := ω) (a := γ.1)).of_le le_top
+  contMDiff_const_smul γ := (contMDiff_mul_left (I := I6) (n := ω) (a := γ.val)).of_le le_top
 
 /-- The left-multiplication action of `gaussianLattice` on `ComplexHeisenberg` is continuous. -/
 instance instContinuousConstSMulGaussianLattice :
@@ -717,20 +717,20 @@ instance instIsCancelSMulGaussianLattice :
   right_cancel' _ _ _ h := Subtype.ext (mul_right_cancel h)
 
 private theorem tendsto_gaussianLattice_coords :
-    Tendsto (fun γ : gaussianLattice ↦ toEuc γ.1) cofinite (cocompact E6) := by
+    Tendsto (fun γ : gaussianLattice ↦ toEuc γ.val) cofinite (cocompact E6) := by
   rw [tendsto_cofinite_cocompact_iff]; intro K hK
   obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall (0 : E6)
   have hprod : (Set.pi Set.univ fun _ : Fin 6 ↦ (Finset.Icc (⌊-R⌋ : ℤ) ⌈R⌉ : Set ℤ)).Finite :=
     Set.Finite.pi fun _ ↦ Finset.finite_toSet _
   let f : gaussianLattice → (Fin 6 → ℤ) :=
-    fun γ i ↦ Classical.choose ((mem_gaussianLattice_iff γ.1).mp γ.2 i)
-  have hf (γ : gaussianLattice) (i : Fin 6) : (f γ i : ℝ) = toEuc γ.1 i :=
-    (Classical.choose_spec ((mem_gaussianLattice_iff γ.1).mp γ.2 i)).symm
+    fun γ i ↦ Classical.choose ((mem_gaussianLattice_iff γ.val).mp γ.property i)
+  have hf (γ : gaussianLattice) (i : Fin 6) : (f γ i : ℝ) = toEuc γ.val i :=
+    (Classical.choose_spec ((mem_gaussianLattice_iff γ.val).mp γ.property i)).symm
   have hfinj : Function.Injective f := fun γ δ h ↦ by
     apply Subtype.ext; apply toEuc.injective; ext i; rw [← hf γ i, ← hf δ i, congrFun h i]
   refine (hprod.preimage hfinj.injOn).subset fun γ hγ i _ ↦ ?_
-  have hi : |toEuc γ.1 i| ≤ R :=
-    (PiLp.norm_apply_le (toEuc γ.1) i).trans (by simpa [mem_closedBall_zero_iff] using hR hγ)
+  have hi : |toEuc γ.val i| ≤ R :=
+    (PiLp.norm_apply_le (toEuc γ.val) i).trans (by simpa [mem_closedBall_zero_iff] using hR hγ)
   rw [← hf γ i, abs_le] at hi
   exact Finset.mem_coe.mpr (Finset.mem_Icc.mpr ⟨Int.floor_le_iff.mpr (by linarith),
     Int.le_ceil_iff.mpr (by linarith)⟩)
@@ -751,7 +751,7 @@ instance instProperlyDiscontinuousSMulGaussianLattice :
     refine (tendsto_cofinite_cocompact_iff.mp tendsto_gaussianLattice_coords _
       ((hL.prod hK).image hcont)).subset fun γ ⟨_, ⟨p, hp, rfl⟩, hγp⟩ ↦
       ⟨(γ • p, p), ⟨hγp, hp⟩, by
-        change toEuc ((γ.1 * p) * p⁻¹) = toEuc γ.1; rw [mul_inv_cancel_right]⟩
+        change toEuc ((γ.val * p) * p⁻¹) = toEuc γ.val; rw [mul_inv_cancel_right]⟩
 
 /-- Every `gaussianLattice`-orbit meets the closed unit cube `[0, 1]⁶`. -/
 theorem exists_gaussianLattice_smul_mem_unitCube (p : ComplexHeisenberg) :
@@ -763,15 +763,15 @@ theorem exists_gaussianLattice_smul_mem_unitCube (p : ComplexHeisenberg) :
   have hmem (r : ℝ) : ((-⌊r⌋ : ℤ) : ℝ) + r ∈ Icc (0 : ℝ) 1 :=
     ⟨by simp; linarith [Int.floor_le r], by simp; linarith [Int.lt_floor_add_one r]⟩
   refine ⟨γ, fun i ↦ ?_⟩
-  have hsmul : γ • p = γ.1 * p := rfl
+  have hsmul : γ • p = γ.val * p := rfl
   rw [hsmul]; fin_cases i
-  · change toEuc (γ.1 * p) 0 ∈ _; rw [toEuc_apply_zero, x1_mul]; simpa [γ, ax1] using hmem p.x1
-  · change toEuc (γ.1 * p) 1 ∈ _; rw [toEuc_apply_one, y1_mul]; simpa [γ, ay1] using hmem p.y1
-  · change toEuc (γ.1 * p) 2 ∈ _; rw [toEuc_apply_two, x2_mul]; simpa [γ, ax2] using hmem p.x2
-  · change toEuc (γ.1 * p) 3 ∈ _; rw [toEuc_apply_three, y2_mul]; simpa [γ, ay2] using hmem p.y2
-  · change toEuc (γ.1 * p) 4 ∈ _; rw [toEuc_apply_four, x3_mul]
+  · change toEuc (γ.val * p) 0 ∈ _; rw [toEuc_apply_zero, x1_mul]; simpa [γ, ax1] using hmem p.x1
+  · change toEuc (γ.val * p) 1 ∈ _; rw [toEuc_apply_one, y1_mul]; simpa [γ, ay1] using hmem p.y1
+  · change toEuc (γ.val * p) 2 ∈ _; rw [toEuc_apply_two, x2_mul]; simpa [γ, ax2] using hmem p.x2
+  · change toEuc (γ.val * p) 3 ∈ _; rw [toEuc_apply_three, y2_mul]; simpa [γ, ay2] using hmem p.y2
+  · change toEuc (γ.val * p) 4 ∈ _; rw [toEuc_apply_four, x3_mul]
     convert hmem t3 using 1; simp only [γ, gaussianLatticeMk_val, x3_mk, x2_mk, y2_mk, t3]; ring
-  · change toEuc (γ.1 * p) 5 ∈ _; rw [toEuc_apply_five, y3_mul]
+  · change toEuc (γ.val * p) 5 ∈ _; rw [toEuc_apply_five, y3_mul]
     convert hmem s3 using 1; simp only [γ, gaussianLatticeMk_val, y3_mk, x2_mk, y2_mk, s3]; ring
 
 end ComplexHeisenberg
@@ -797,7 +797,7 @@ theorem mk_surjective : Function.Surjective mk := Quotient.mk_surjective
 
 /-- Fibre characterization of `mk : ComplexHeisenberg → IwasawaContactManifold`. -/
 theorem mk_eq_mk_iff {p q : ComplexHeisenberg} :
-    mk p = mk q ↔ ∃ γ : gaussianLattice, γ.1 * q = p := by
+    mk p = mk q ↔ ∃ γ : gaussianLattice, γ.val * q = p := by
   rw [mk, Quotient.eq, MulAction.orbitRel_apply, MulAction.mem_orbit_iff]; rfl
 
 /-- `IwasawaContactManifold` is compact, since every `gaussianLattice`-orbit meets `[0, 1]⁶`. -/
@@ -817,7 +817,7 @@ instance instNontrivial : Nontrivial IwasawaContactManifold := by
   refine ⟨⟨mk 1, mk (ComplexHeisenberg.mk (1 / 2) 0 0 0 0 0), fun h ↦ ?_⟩⟩
   obtain ⟨γ, hγ⟩ := mk_eq_mk_iff.mp h
   have hx := congrArg ComplexHeisenberg.x1 hγ; simp only [x1_mul, x1_mk, x1_one] at hx
-  obtain ⟨n, hn⟩ := (mem_gaussianLattice_iff γ.1).mp γ.2 0
+  obtain ⟨n, hn⟩ := (mem_gaussianLattice_iff γ.val).mp γ.property 0
   rw [toEuc_apply_zero] at hn; rw [hn] at hx
   have h2 : (2 * n : ℤ) = -1 := by apply Int.cast_injective (α := ℝ); push_cast; linarith
   omega
@@ -835,15 +835,16 @@ private theorem upMetric_inner (p : ComplexHeisenberg) (v w : TangentSpace I6 p)
   rw [upMetric, ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner]; rfl
 
 private theorem deck_eq_toIsom (γ : gaussianLattice) :
-    (fun x : ComplexHeisenberg ↦ γ • x) = (toIsom γ.1 : ComplexHeisenberg → _) :=
-  funext fun x ↦ (toIsom_apply γ.1 x).symm
+    (fun x : ComplexHeisenberg ↦ γ • x) = (toIsom γ.val : ComplexHeisenberg → _) :=
+  funext fun x ↦ (toIsom_apply γ.val x).symm
 
 private theorem upMetric_deck_invariant (γ : gaussianLattice) (p : ComplexHeisenberg)
     (v w : TangentSpace I6 p) :
     upMetric.inner (γ • p) (mfderiv I6 I6 (γ • ·) p v) (mfderiv I6 I6 (γ • ·) p w) =
       upMetric.inner p v w := by
-  rw [upMetric_inner, upMetric_inner]; have hpt : γ • p = toIsom γ.1 p := (toIsom_apply γ.1 p).symm
-  revert v w; rw [deck_eq_toIsom γ, hpt]; exact (ComplexHeisenberg.toIsom γ.1).inner_mfderiv p
+  rw [upMetric_inner, upMetric_inner]; have hpt : γ • p = toIsom γ.val p :=
+      (toIsom_apply γ.val p).symm
+  revert v w; rw [deck_eq_toIsom γ, hpt]; exact (ComplexHeisenberg.toIsom γ.val).inner_mfderiv p
 
 /-- The descended smooth Riemannian metric on `IwasawaContactManifold`. -/
 def riemannianMetric :
@@ -882,8 +883,8 @@ private theorem mfderiv_mk_frame_invariant (k : Fin 6) (γ : gaussianLattice)
     (by simp) (isLocalRiemannianIsometry_mk.mdifferentiableAt (γ • p)) (ComplexHeisenberg.frame k p)
   have h2 : mfderiv I6 I6 (γ • · : ComplexHeisenberg → ComplexHeisenberg) p
       (ComplexHeisenberg.frame k p) = ComplexHeisenberg.frame k (γ • p) := by
-    have hpt : γ • p = toIsom γ.1 p := (toIsom_apply γ.1 p).symm
-    rw [deck_eq_toIsom γ, hpt]; exact mfderiv_toIsom_frame k γ.1 p
+    have hpt : γ • p = toIsom γ.val p := (toIsom_apply γ.val p).symm
+    rw [deck_eq_toIsom γ, hpt]; exact mfderiv_toIsom_frame k γ.val p
   rw [h2] at h1; exact heq_of_eq h1
 
 /-- Descended global orthonormal frame `{e₁, e₁*, e₂, e₂*, e₃, e₃*}` on `IwasawaContactManifold`. -/

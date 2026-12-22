@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.EllipticPDE.DirichletHolderSpace
 public import PaperLib.Analysis.EllipticPDE.HalfSpaceGeometry
 public import PaperLib.Analysis.EllipticPDE.NonDivergence
+public import TauCeti.Analysis.Normed.Module.Ball.Retraction
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 
 import PaperLib.Analysis.EllipticPDE.HalfSpaceResolvent
@@ -19,8 +20,10 @@ This module bridges the model half-space Laplacian resolvent `(Δ - 1)⁻¹`
 (`PaperLib.Analysis.EllipticPDE.HalfSpaceResolvent`) to variable-coefficient uniformly
 elliptic non-divergence operators on `HalfSpace m` with small coefficient oscillation:
 
-* `TauCeti.PDE.radialRetract`: Lipschitz radial retraction onto `closedBall x₀ R` preserving
-  `HalfSpace m` when `x₀ = 0`, used to extend local elliptic and `C^{0,α}` coefficients.
+* `TauCeti.PDE.centeredRadialRetraction_zero_mem_halfSpace`,
+  `TauCeti.PDE.holderOnWith_comp_centeredRadialRetraction`: `HalfSpace m` invariance and
+  arbitrary-set Hölder transfer for `TauCeti.centeredRadialRetraction`, used to extend local
+  elliptic and `C^{0,α}` coefficients.
 * `TauCeti.PDE.exists_halfSpace_linearEquiv_laplacian_comp`: straightens any constant elliptic
   matrix `A₀` into the Laplacian via a half-space-preserving linear automorphism `e` with
   uniform norm bounds `‖e‖ ≤ √Lam` and `‖e⁻¹‖ ≤ (√lam)⁻¹`.
@@ -45,156 +48,31 @@ open scoped NNReal RealInnerProductSpace
 
 section RadialRetract
 
-/-- Radial retraction onto `closedBall x₀ R`: identity inside the ball, radial projection onto
-the sphere outside. -/
-def radialRetract {n : ℕ} (x₀ : EuclideanSpace ℝ (Fin n)) (R : ℝ)
-    (x : EuclideanSpace ℝ (Fin n)) : EuclideanSpace ℝ (Fin n) :=
-  if ‖x - x₀‖ ≤ R then x else x₀ + (R / ‖x - x₀‖) • (x - x₀)
-
-/-- `radialRetract x₀ R` fixes every point in `closedBall x₀ R`. -/
-@[simp]
-theorem radialRetract_eq_self {n : ℕ} {x₀ x : EuclideanSpace ℝ (Fin n)} {R : ℝ}
-    (hx : x ∈ closedBall x₀ R) : radialRetract x₀ R x = x := by
-  have hle : ‖x - x₀‖ ≤ R := by simpa [mem_closedBall, dist_eq_norm] using hx
-  simp only [radialRetract, hle, ↓reduceIte]
-
-/-- `radialRetract x₀ R` maps every point into `closedBall x₀ R` when `0 ≤ R`. -/
-theorem radialRetract_mem_closedBall {n : ℕ} (x₀ : EuclideanSpace ℝ (Fin n)) {R : ℝ}
-    (hR : 0 ≤ R) (x : EuclideanSpace ℝ (Fin n)) :
-    radialRetract x₀ R x ∈ closedBall x₀ R := by
-  rw [mem_closedBall, dist_eq_norm]
-  by_cases h : ‖x - x₀‖ ≤ R
-  · simp only [radialRetract, h, ↓reduceIte]
-  · have hpos : 0 < ‖x - x₀‖ := lt_of_le_of_lt hR (lt_of_not_ge h)
-    simp only [radialRetract, h, ↓reduceIte, add_sub_cancel_left, norm_smul, Real.norm_eq_abs,
-      abs_of_nonneg (div_nonneg hR hpos.le), div_mul_cancel₀ _ hpos.ne', le_rfl]
-
-/-- `radialRetract 0 R` maps `HalfSpace m` into itself when `0 < R`. -/
-theorem radialRetract_zero_mem_halfSpace {m : ℕ} {R : ℝ} (hR : 0 < R)
+/-- `TauCeti.centeredRadialRetraction 0 R` maps `HalfSpace m` into itself when `0 < R`. -/
+theorem centeredRadialRetraction_zero_mem_halfSpace {m : ℕ} {R : ℝ} (hR : 0 < R)
     {x : EuclideanSpace ℝ (Fin (m + 1))} (hx : x ∈ HalfSpace m) :
-    radialRetract 0 R x ∈ HalfSpace m := by
+    TauCeti.centeredRadialRetraction 0 R x ∈ HalfSpace m := by
+  rw [TauCeti.centeredRadialRetraction_zero, TauCeti.radialRetraction_def]
   rw [mem_sdHalf] at hx ⊢
-  by_cases h : ‖x‖ ≤ R
-  · simpa only [radialRetract, sub_zero, h, ↓reduceIte] using hx
-  · have hpos : 0 < ‖x‖ := lt_trans hR (lt_of_not_ge h)
-    simp only [radialRetract, sub_zero, h, ↓reduceIte, zero_add, PiLp.smul_apply, smul_eq_mul]
-    exact mul_pos (div_pos hR hpos) hx
+  have hx_ne : x ≠ 0 := by
+    intro h0
+    rw [h0, PiLp.zero_apply] at hx
+    exact lt_irrefl 0 hx
+  have hpos : 0 < min 1 (R / ‖x‖) :=
+    lt_min one_pos (div_pos hR (norm_pos_iff.mpr hx_ne))
+  simpa only [PiLp.smul_apply, smul_eq_mul] using mul_pos hpos hx
 
-private lemma norm_radialRetract_sub_le {n : ℕ} (x₀ : EuclideanSpace ℝ (Fin n)) {R : ℝ}
-    (hR : 0 ≤ R) (x y : EuclideanSpace ℝ (Fin n)) :
-    ‖radialRetract x₀ R x - radialRetract x₀ R y‖ ≤ 2 * ‖x - y‖ := by
-  set u := x - x₀
-  set v := y - x₀
-  have huv : u - v = x - y := by simp only [u, v]; abel
-  by_cases hu : ‖u‖ ≤ R <;> by_cases hv : ‖v‖ ≤ R
-  · simp only [radialRetract, u, v, hu, hv, ↓reduceIte]
-    linarith [norm_nonneg (x - y)]
-  · have hv_gt : R < ‖v‖ := lt_of_not_ge hv
-    have hv_pos : 0 < ‖v‖ := lt_of_le_of_lt hR hv_gt
-    have hdiff : radialRetract x₀ R x - radialRetract x₀ R y =
-        (u - v) + (1 - R / ‖v‖) • v := by
-      simp only [radialRetract, u, v, hu, hv, ↓reduceIte]
-      rw [sub_smul, one_smul]
-      abel
-    rw [hdiff, huv]
-    have h1 : ‖(1 - R / ‖v‖) • v‖ = ‖v‖ - R := by
-      rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr ((div_le_one hv_pos).mpr
-        hv_gt.le)), sub_mul, one_mul, div_mul_cancel₀ _ hv_pos.ne']
-    have h2 : ‖v‖ - R ≤ ‖x - y‖ := by
-      have htri : ‖v‖ - ‖u‖ ≤ ‖v - u‖ := norm_sub_norm_le v u
-      rw [show v - u = -(x - y) by simp only [u, v]; abel, norm_neg] at htri
-      linarith
-    calc ‖(x - y) + (1 - R / ‖v‖) • v‖
-        ≤ ‖x - y‖ + ‖(1 - R / ‖v‖) • v‖ := norm_add_le _ _
-      _ = ‖x - y‖ + (‖v‖ - R) := by rw [h1]
-      _ ≤ 2 * ‖x - y‖ := by linarith
-  · have hu_gt : R < ‖u‖ := lt_of_not_ge hu
-    have hu_pos : 0 < ‖u‖ := lt_of_le_of_lt hR hu_gt
-    have hdiff : radialRetract x₀ R y - radialRetract x₀ R x =
-        (v - u) + (1 - R / ‖u‖) • u := by
-      simp only [radialRetract, u, v, hu, hv, ↓reduceIte]
-      rw [sub_smul, one_smul]
-      abel
-    rw [← norm_neg, neg_sub, hdiff]
-    have hvu : v - u = y - x := by simp only [u, v]; abel
-    rw [hvu]
-    have h1 : ‖(1 - R / ‖u‖) • u‖ = ‖u‖ - R := by
-      rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr ((div_le_one hu_pos).mpr
-        hu_gt.le)), sub_mul, one_mul, div_mul_cancel₀ _ hu_pos.ne']
-    have h2 : ‖u‖ - R ≤ ‖x - y‖ := by
-      have htri : ‖u‖ - ‖v‖ ≤ ‖u - v‖ := norm_sub_norm_le u v
-      rw [huv] at htri
-      linarith
-    calc ‖(y - x) + (1 - R / ‖u‖) • u‖
-        ≤ ‖y - x‖ + ‖(1 - R / ‖u‖) • u‖ := norm_add_le _ _
-      _ = ‖x - y‖ + (‖u‖ - R) := by rw [norm_sub_rev, h1]
-      _ ≤ 2 * ‖x - y‖ := by linarith
-  · have hu_gt : R < ‖u‖ := lt_of_not_ge hu
-    have hv_gt : R < ‖v‖ := lt_of_not_ge hv
-    have hu_pos : 0 < ‖u‖ := lt_of_le_of_lt hR hu_gt
-    have hv_pos : 0 < ‖v‖ := lt_of_le_of_lt hR hv_gt
-    have hdiff : radialRetract x₀ R x - radialRetract x₀ R y =
-        (R / ‖u‖) • (u - v) + (R / ‖u‖ - R / ‖v‖) • v := by
-      have hx' : radialRetract x₀ R x = x₀ + (R / ‖u‖) • u := by
-        unfold radialRetract
-        exact ite_eq_right_iff.mpr fun h ↦ absurd h hu
-      have hy' : radialRetract x₀ R y = x₀ + (R / ‖v‖) • v := by
-        unfold radialRetract
-        exact ite_eq_right_iff.mpr fun h ↦ absurd h hv
-      rw [hx', hy']
-      ext i
-      simp only [PiLp.sub_apply, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
-      ring
-    rw [hdiff, huv]
-    have h1 : ‖(R / ‖u‖) • (x - y)‖ ≤ ‖x - y‖ := by
-      rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (div_nonneg hR hu_pos.le)]
-      exact mul_le_of_le_one_left (norm_nonneg _) ((div_le_one hu_pos).mpr hu_gt.le)
-    have h2 : ‖(R / ‖u‖ - R / ‖v‖) • v‖ ≤ ‖x - y‖ := by
-      rw [norm_smul, Real.norm_eq_abs]
-      have hsub : R / ‖u‖ - R / ‖v‖ = R * (‖v‖ - ‖u‖) / (‖u‖ * ‖v‖) := by
-        field_simp [hu_pos.ne', hv_pos.ne']
-      rw [hsub, abs_div, abs_mul, abs_of_nonneg hR, abs_of_pos (mul_pos hu_pos hv_pos)]
-      have htri : |‖v‖ - ‖u‖| ≤ ‖x - y‖ := by
-        simpa [huv, abs_sub_comm] using abs_norm_sub_norm_le u v
-      have hmul : R * |‖v‖ - ‖u‖| / (‖u‖ * ‖v‖) * ‖v‖ = (R / ‖u‖) * |‖v‖ - ‖u‖| := by
-        field_simp [hu_pos.ne', hv_pos.ne']
-      rw [hmul]
-      calc (R / ‖u‖) * |‖v‖ - ‖u‖|
-          ≤ 1 * |‖v‖ - ‖u‖| :=
-            mul_le_mul_of_nonneg_right ((div_le_one hu_pos).mpr hu_gt.le) (abs_nonneg _)
-        _ = |‖v‖ - ‖u‖| := one_mul _
-        _ ≤ ‖x - y‖ := htri
-    calc ‖(R / ‖u‖) • (x - y) + (R / ‖u‖ - R / ‖v‖) • v‖
-        ≤ ‖(R / ‖u‖) • (x - y)‖ + ‖(R / ‖u‖ - R / ‖v‖) • v‖ := norm_add_le _ _
-      _ ≤ 2 * ‖x - y‖ := by linarith
-
-/-- `radialRetract x₀ R` is `2`-Lipschitz whenever `0 ≤ R`. -/
-theorem lipschitzWith_radialRetract {n : ℕ} (x₀ : EuclideanSpace ℝ (Fin n)) {R : ℝ}
-    (hR : 0 ≤ R) : LipschitzWith 2 (radialRetract x₀ R) :=
-  LipschitzWith.of_dist_le_mul fun x y ↦ by
-    simpa only [dist_eq_norm, NNReal.coe_ofNat] using norm_radialRetract_sub_le x₀ hR x y
-
-/-- Precomposing an `α`-Hölder map with `radialRetract x₀ R` multiplies its Hölder constant by at
-most `2 ^ α`. -/
-theorem holderOnWith_comp_radialRetract {n : ℕ} {F : Type*} [PseudoMetricSpace F]
+/-- Precomposing an `α`-Hölder map with `TauCeti.centeredRadialRetraction x₀ R` multiplies its
+Hölder constant by at most `2 ^ α`. -/
+theorem holderOnWith_comp_centeredRadialRetraction {n : ℕ} {F : Type*} [PseudoMetricSpace F]
     {x₀ : EuclideanSpace ℝ (Fin n)} {R : ℝ} (hR : 0 ≤ R) {K α : ℝ≥0}
     {f : EuclideanSpace ℝ (Fin n) → F} {S T : Set (EuclideanSpace ℝ (Fin n))}
-    (hf : HolderOnWith K α f S) (hmap : MapsTo (radialRetract x₀ R) T S) :
-    HolderOnWith (K * (2 : ℝ≥0) ^ (α : ℝ)) α (f ∘ radialRetract x₀ R) T := by
-  have hcomp := hf.comp ((lipschitzWith_radialRetract x₀ hR).holderWith.holderOnWith T) hmap
+    (hf : HolderOnWith K α f S) (hmap : MapsTo (TauCeti.centeredRadialRetraction x₀ R) T S) :
+    HolderOnWith (K * (2 : ℝ≥0) ^ (α : ℝ)) α
+      (f ∘ TauCeti.centeredRadialRetraction x₀ R) T := by
+  have hcomp :=
+    hf.comp ((TauCeti.lipschitzWith_centeredRadialRetraction hR).holderWith.holderOnWith T) hmap
   simpa only [mul_one, one_mul, NNReal.coe_one, NNReal.rpow_one] using hcomp
-
-/-- Precomposing a uniformly elliptic coefficient field with `radialRetract x₀ R` preserves
-uniform ellipticity with the same constants. -/
-theorem uniformlyEllipticOn_comp_radialRetract {n : ℕ}
-    {x₀ : EuclideanSpace ℝ (Fin n)} {R : ℝ}
-    {a : EuclideanSpace ℝ (Fin n) → Matrix (Fin n) (Fin n) ℝ}
-    {lam Lam : ℝ} {S T : Set (EuclideanSpace ℝ (Fin n))}
-    (hEll : UniformlyEllipticOn S a lam Lam) (hmap : MapsTo (radialRetract x₀ R) T S) :
-    UniformlyEllipticOn T (a ∘ radialRetract x₀ R) lam Lam :=
-  uniformlyEllipticOn_iff.mpr
-    ⟨hEll.pos, hEll.le, fun _ hx ↦
-      ⟨fun ξ ↦ hEll.lower_bound (hmap hx) ξ, fun η ξ ↦ hEll.upper_bound (hmap hx) η ξ⟩⟩
 
 end RadialRetract
 
@@ -235,7 +113,7 @@ theorem exists_halfSpace_linearEquiv_laplacian_comp
         Δ (u ∘ e) y = ∑ i, ∑ j, A₀ i j *
           fderiv ℝ (fderiv ℝ u) (e y) (EuclideanSpace.single i 1)
             (EuclideanSpace.single j 1) := by
-  obtain ⟨e₀, he₀_symm, he₀_norm, he₀_lap⟩ :=
+  obtain ⟨e₀, _, he₀_symm, he₀_norm, he₀_lap⟩ :=
     exists_continuousLinearEquiv_laplacian_comp_eq (F := ℝ) hlam hA_lo hA_hi
   set ν : EuclideanSpace ℝ (Fin (m + 1)) := EuclideanSpace.single 0 (1 : ℝ)
   have hν_norm : ‖ν‖ = 1 := by simp [ν]

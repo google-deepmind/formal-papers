@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Algebra.MvPolynomial.Rename
 public import PaperLib.RingTheory.MvPolynomial.MacaulayResultant.Composition
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.PowerSeries.Basic
@@ -8,19 +9,21 @@ import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.Nullstellensatz
+import TauCeti.Algebra.MvPolynomial.Rename
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
-# Last-Variable Specialization and Formal Power-Series Quotient Algebras
+# Boundary Macaulay Resultant Formula and Formal Power-Series Quotient Algebras
 
-Develops the last-variable specialization maps, the boundary Macaulay resultant identity, and the
-explicit `PowerSeries R`-free quotient algebra modulo $z_i^k - t G_i(z)$ over an arbitrary
-commutative ring `R`:
+Develops the boundary Macaulay resultant identity under last-variable zero specialization
+(`MvPolynomial.killCompl (Fin.castSucc_injective m)`) and the explicit `PowerSeries R`-free
+quotient algebra modulo $z_i^k - t G_i(z)$ over an arbitrary commutative ring `R`:
 
-1. Last-variable specialization maps `restrictLastZero` ($x_m \mapsto 0$) and
-   `dehomogLast` ($x_m \mapsto 1$), together with the boundary resultant identity
-   `multivariateResultant_snoc_X_pow`:
+1. Boundary resultant identity `multivariateResultant_snoc_X_pow`:
    $$\mathrm{Res}_{k,\dots,k}(F_0, \dots, F_{m-1}, x_m^k)
-     = \mathrm{Res}_{k,\dots,k}(\overline{F}_0, \dots, \overline{F}_{m-1})^k.$$
+     = \mathrm{Res}_{k,\dots,k}(\overline{F}_0, \dots, \overline{F}_{m-1})^k,$$
+   where $\overline{F}_i = \mathrm{killCompl}(\mathrm{Fin.castSucc\_injective}\ m)(F_i)$ sets
+   $x_m \mapsto 0$.
 2. Explicit `PowerSeries R`-free quotient reduction `formalQuotRed`, `formalQuotRedPS`, and
    multiplication matrix `formalQuotMulMatrix` for the ideal
    $I = (z_0^k - t G_0(z), \dots, z_{m-1}^k - t G_{m-1}(z))$ with $\deg G_i \le k$, proving
@@ -31,8 +34,7 @@ All proofs use only standard Lean axioms.
 
 ## Main declarations
 
-* `MvPolynomial.restrictLastZero`, `MvPolynomial.dehomogLast`,
-  `MvPolynomial.multivariateResultant_snoc_X_pow`.
+* `MvPolynomial.multivariateResultant_snoc_X_pow`.
 * `MvPolynomial.ReducedExp`, `MvPolynomial.reducedMonomial`, `MvPolynomial.formalQuotIdeal`,
   `MvPolynomial.formalQuotRed`, `MvPolynomial.formalQuotRedPS`,
   `MvPolynomial.formalQuotMulMatrix`, `MvPolynomial.formalQuotMulMatrix_mul`,
@@ -41,6 +43,11 @@ All proofs use only standard Lean axioms.
 ## Formalization notes
 
 None.
+
+## References
+
+* Lixiang Chen, Edwin R. van Dam, Changjiang Bu, *Spectra of power hypergraphs and signed graphs
+  via parity-closed walks*, arXiv:2302.10496 (2023) (source licensed under CC BY 4.0).
 -/
 
 namespace MvPolynomial
@@ -49,7 +56,7 @@ public section
 
 open PaperLib.MvPolynomial
 
-/-! ### 1. Last-variable projection maps and boundary resultant formula -/
+/-! ### 1. Boundary Macaulay resultant formula under last-variable zero specialization -/
 
 section LastVariableMaps
 
@@ -64,153 +71,25 @@ private lemma totalDegree_sum_le {σ ι R : Type*} [CommSemiring R]
     exact (totalDegree_add _ _).trans (max_le (h a (Finset.mem_insert_self a s))
       (ih fun i hi ↦ h i (Finset.mem_insert_of_mem hi)))
 
-/-- Specialization homomorphism `MvPolynomial (Fin (m + 1)) R →ₐ[R] MvPolynomial (Fin m) R`
-mapping `X i.castSucc ↦ X i` and `X (Fin.last m) ↦ 0`. -/
-noncomputable def restrictLastZero {m : ℕ} {R : Type*} [CommSemiring R] :
-    MvPolynomial (Fin (m + 1)) R →ₐ[R] MvPolynomial (Fin m) R :=
-  aeval (Fin.lastCases (0 : MvPolynomial (Fin m) R) X)
-
-theorem restrictLastZero_def {m : ℕ} {R : Type*} [CommSemiring R] :
-    (restrictLastZero (m := m) (R := R)) =
-      aeval (Fin.lastCases (0 : MvPolynomial (Fin m) R) X) := by
-  unfold restrictLastZero; rfl
-
-@[simp]
-theorem restrictLastZero_apply_X_castSucc {m : ℕ} {R : Type*} [CommSemiring R] (i : Fin m) :
-    restrictLastZero (X i.castSucc : MvPolynomial (Fin (m + 1)) R) = X i := by
-  rw [restrictLastZero_def, aeval_X, Fin.lastCases_castSucc]
-
-@[simp]
-theorem restrictLastZero_apply_X_last {m : ℕ} {R : Type*} [CommSemiring R] :
-    restrictLastZero (X (Fin.last m) : MvPolynomial (Fin (m + 1)) R) = 0 := by
-  rw [restrictLastZero_def, aeval_X, Fin.lastCases_last]
-
-/-- `restrictLastZero` preserves homogeneity of any degree `d`. -/
-theorem isHomogeneous_restrictLastZero {m d : ℕ} {R : Type*} [CommSemiring R]
-    {f : MvPolynomial (Fin (m + 1)) R} (hf : f.IsHomogeneous d) :
-    (restrictLastZero f).IsHomogeneous d := by
-  rw [restrictLastZero_def, aeval_def, eval₂_eq']
-  refine IsHomogeneous.sum _ _ _ fun α hα ↦ ?_
-  rw [algebraMap_eq, Fin.prod_univ_castSucc]
-  simp only [Fin.lastCases_castSucc, Fin.lastCases_last]
-  by_cases h0 : α (Fin.last m) = 0
-  · rw [h0, pow_zero, mul_one]
-    have hαd : ∑ j : Fin (m + 1), α j = d := by
-      simpa [Finsupp.weight_apply, Finsupp.sum_fintype] using hf (mem_support_iff.mp hα)
-    have hdeg : Finsupp.degree
-        (Finsupp.comapDomain Fin.castSucc α (Fin.castSucc_injective m).injOn) = d := by
-      rw [Finsupp.degree_apply,
-        Finset.sum_subset (Finset.subset_univ _) fun _ _ hi ↦ Finsupp.notMem_support_iff.mp hi]
-      simpa [Finsupp.comapDomain_apply] using (by rwa [Fin.sum_univ_castSucc, h0, add_zero] at hαd)
-    convert isHomogeneous_monomial (f.coeff α) hdeg
-    rw [monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)]; rfl
-  · rw [zero_pow h0, mul_zero, mul_zero]; exact isHomogeneous_zero _ _ _
-
-/-- `restrictLastZero` commutes with coefficient-ring homomorphisms. -/
-theorem map_restrictLastZero {m : ℕ} {R S : Type*} [CommSemiring R] [CommSemiring S]
-    (φ : R →+* S) (f : MvPolynomial (Fin (m + 1)) R) :
-    MvPolynomial.map φ (restrictLastZero f) = restrictLastZero (MvPolynomial.map φ f) :=
-  RingHom.congr_fun (MvPolynomial.ringHom_ext
-    (f := (MvPolynomial.map φ).comp restrictLastZero.toRingHom)
-    (g := restrictLastZero.toRingHom.comp (MvPolynomial.map φ))
-    (fun _ ↦ by simp [restrictLastZero_def])
-    (fun j ↦ Fin.lastCases (by simp) (fun _ ↦ by simp) j)) f
-
-/-- Evaluating `restrictLastZero f` at `y : Fin m → R` equals evaluating `f` at `Fin.snoc y 0`. -/
-theorem eval_restrictLastZero {m : ℕ} {R : Type*} [CommSemiring R]
+private lemma eval_killCompl_castSucc {m : ℕ} {R : Type*} [CommSemiring R]
     (y : Fin m → R) (f : MvPolynomial (Fin (m + 1)) R) :
-    eval y (restrictLastZero f) = eval (Fin.snoc y 0) f :=
-  RingHom.congr_fun (MvPolynomial.ringHom_ext
-    (f := (eval y).comp restrictLastZero.toRingHom) (g := eval (Fin.snoc y 0))
-    (fun _ ↦ by simp [restrictLastZero_def])
+    eval y (killCompl (Fin.castSucc_injective m) f) = eval (Fin.snoc y 0) f := by
+  rw [← aeval_snoc_X_zero_eq_killCompl]
+  exact RingHom.congr_fun (MvPolynomial.ringHom_ext
+    (f := (eval y).comp (aeval (Fin.snoc (X : Fin m → MvPolynomial (Fin m) R) 0)).toRingHom)
+    (g := eval (Fin.snoc y 0))
+    (fun _ ↦ by simp)
     (fun j ↦ Fin.lastCases (by simp) (fun _ ↦ by simp) j)) f
-
-/-- Dehomogenization homomorphism `MvPolynomial (Fin (m + 1)) R →ₐ[R] MvPolynomial (Fin m) R`
-mapping `X i.castSucc ↦ X i` and `X (Fin.last m) ↦ 1`. -/
-noncomputable def dehomogLast {m : ℕ} {R : Type*} [CommSemiring R] :
-    MvPolynomial (Fin (m + 1)) R →ₐ[R] MvPolynomial (Fin m) R :=
-  aeval (Fin.lastCases (1 : MvPolynomial (Fin m) R) X)
-
-theorem dehomogLast_def {m : ℕ} {R : Type*} [CommSemiring R] :
-    (dehomogLast (m := m) (R := R)) =
-      aeval (Fin.lastCases (1 : MvPolynomial (Fin m) R) X) := by
-  unfold dehomogLast; rfl
-
-@[simp]
-theorem dehomogLast_apply_X_castSucc {m : ℕ} {R : Type*} [CommSemiring R] (i : Fin m) :
-    dehomogLast (X i.castSucc : MvPolynomial (Fin (m + 1)) R) = X i := by
-  rw [dehomogLast_def, aeval_X, Fin.lastCases_castSucc]
-
-@[simp]
-theorem dehomogLast_apply_X_last {m : ℕ} {R : Type*} [CommSemiring R] :
-    dehomogLast (X (Fin.last m) : MvPolynomial (Fin (m + 1)) R) = 1 := by
-  rw [dehomogLast_def, aeval_X, Fin.lastCases_last]
-
-/-- Evaluating `dehomogLast f` at `y : Fin m → R` equals evaluating `f` at `Fin.snoc y 1`. -/
-theorem eval_dehomogLast {m : ℕ} {R : Type*} [CommSemiring R]
-    (y : Fin m → R) (f : MvPolynomial (Fin (m + 1)) R) :
-    eval y (dehomogLast f) = eval (Fin.snoc y 1) f :=
-  RingHom.congr_fun (MvPolynomial.ringHom_ext
-    (f := (eval y).comp dehomogLast.toRingHom) (g := eval (Fin.snoc y 1))
-    (fun _ ↦ by simp [dehomogLast_def])
-    (fun j ↦ Fin.lastCases (by simp) (fun _ ↦ by simp) j)) f
-
-/-- `dehomogLast` commutes with coefficient-ring homomorphisms. -/
-theorem map_dehomogLast {m : ℕ} {R S : Type*} [CommSemiring R] [CommSemiring S]
-    (φ : R →+* S) (f : MvPolynomial (Fin (m + 1)) R) :
-    MvPolynomial.map φ (dehomogLast f) = dehomogLast (MvPolynomial.map φ f) :=
-  RingHom.congr_fun (MvPolynomial.ringHom_ext
-    (f := (MvPolynomial.map φ).comp dehomogLast.toRingHom)
-    (g := dehomogLast.toRingHom.comp (MvPolynomial.map φ))
-    (fun _ ↦ by simp [dehomogLast_def])
-    (fun j ↦ Fin.lastCases (by simp) (fun _ ↦ by simp) j)) f
-
-private lemma totalDegree_prod_le {σ ι R : Type*} [CommSemiring R]
-    (s : Finset ι) (f : ι → MvPolynomial σ R) :
-    (∏ i ∈ s, f i).totalDegree ≤ ∑ i ∈ s, (f i).totalDegree := by
-  classical
-  induction s using Finset.induction with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha, Finset.sum_insert ha]
-    exact (totalDegree_mul _ _).trans (Nat.add_le_add_left ih _)
-
-/-- If `f` is homogeneous of degree `k`, then `dehomogLast f` has total degree at most `k`. -/
-theorem totalDegree_dehomogLast_le {m k : ℕ} {R : Type*} [CommSemiring R]
-    {f : MvPolynomial (Fin (m + 1)) R} (hf : f.IsHomogeneous k) :
-    (dehomogLast f).totalDegree ≤ k := by
-  rw [dehomogLast_def, aeval_def, eval₂_eq']
-  refine totalDegree_sum_le _ _ fun α hα ↦ (totalDegree_mul _ _).trans ?_
-  have hα_deg : ∑ j : Fin (m + 1), α j = k := by
-    simpa [Finsupp.weight_apply, Finsupp.sum_fintype] using hf (mem_support_iff.mp hα)
-  rw [algebraMap_eq, totalDegree_C, zero_add]
-  refine (totalDegree_prod_le _ _).trans (hα_deg ▸ Finset.sum_le_sum fun j _ ↦ ?_)
-  refine Fin.lastCases (by simp) (fun i ↦ ?_) j
-  rw [Fin.lastCases_castSucc, X_pow_eq_monomial]
-  exact (totalDegree_monomial_le _ (1 : R)).trans (by simp)
 
 private noncomputable def liftHomogMonomial {m k : ℕ} (α : HomogMonomial m k) :
     HomogMonomial (m + 1) k :=
-  ⟨Finsupp.embDomain Fin.castSuccEmb α.1, by
-    change (Finsupp.embDomain Fin.castSuccEmb α.1).sum (fun _ n ↦ n) = k
-    rw [Finsupp.sum_embDomain]; exact α.2⟩
+  ⟨Finsupp.embDomain Fin.castSuccEmb α.val, by
+    change (Finsupp.embDomain Fin.castSuccEmb α.val).sum (fun _ n ↦ n) = k
+    rw [Finsupp.sum_embDomain]; exact α.property⟩
 
 private lemma liftHomogMonomial_injective {m k : ℕ} :
     Function.Injective (liftHomogMonomial (m := m) (k := k)) := fun _ _ h ↦
   Subtype.ext (Finsupp.embDomain_injective Fin.castSuccEmb (congrArg Subtype.val h))
-
-private lemma restrictLastZero_monomial {m : ℕ} {R : Type*} [CommSemiring R]
-    (β : Fin (m + 1) →₀ ℕ) (c : R) :
-    restrictLastZero (monomial β c) =
-      if β (Fin.last m) = 0 then
-        monomial (Finsupp.comapDomain Fin.castSucc β (Fin.castSucc_injective m).injOn) c
-      else 0 := by
-  rw [restrictLastZero_def, aeval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
-    Fin.prod_univ_castSucc]
-  simp only [Fin.lastCases_castSucc, Fin.lastCases_last, algebraMap_eq]
-  split_ifs with h0
-  · rw [h0, pow_zero, mul_one, monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)]; rfl
-  · rw [zero_pow h0, mul_zero, mul_zero]
 
 private lemma irreducible_rename_of_injective {σ τ K : Type*} [Field K]
     {f : σ → τ} (hf : Function.Injective f) {p : MvPolynomial σ K} (hp : Irreducible p) :
@@ -277,11 +156,11 @@ private lemma exists_unit_mul_pow_of_dvd_pow {A : Type*} [CommRing A] [IsDomain 
 
 private noncomputable def univSnocXPowForms (m k : ℕ) (R : Type*) [CommSemiring R] :
     Fin m → MvPolynomial (Fin (m + 1)) (MvPolynomial (Fin m × HomogMonomial (m + 1) k) R) :=
-  fun i ↦ ∑ β : HomogMonomial (m + 1) k, C (X (i, β)) * monomial β.1 1
+  fun i ↦ ∑ β : HomogMonomial (m + 1) k, C (X (i, β)) * monomial β.val 1
 
 private lemma isHomogeneous_univSnocXPowForms (m k : ℕ) (R : Type*) [CommSemiring R] (i : Fin m) :
     (univSnocXPowForms m k R i).IsHomogeneous k :=
-  IsHomogeneous.sum _ _ _ fun β _ ↦ (isHomogeneous_monomial (1 : _) β.2).C_mul (X (i, β))
+  IsHomogeneous.sum _ _ _ fun β _ ↦ (isHomogeneous_monomial (1 : _) β.property).C_mul (X (i, β))
 
 private lemma coeff_univSnocXPowForms (m k : ℕ) (R : Type*) [CommSemiring R]
     (i : Fin m) (α : Fin (m + 1) →₀ ℕ) :
@@ -292,13 +171,13 @@ private lemma coeff_univSnocXPowForms (m k : ℕ) (R : Type*) [CommSemiring R]
   split_ifs with h
   · rw [Finset.sum_eq_single ⟨α, h⟩]
     · simp
-    · intro β _ hne; exact ite_eq_right_iff.mpr fun heq ↦ absurd (Subtype.ext heq) hne
+    · intro β _ hne; exact ite_eq_right_iff.mpr fun heq ↦ absurd (Subtype.ext heq.symm) hne
     · intro habs; exact absurd (Finset.mem_univ _) habs
-  · exact Finset.sum_eq_zero fun β _ ↦ ite_eq_right_iff.mpr fun heq ↦ absurd (heq ▸ β.2) h
+  · exact Finset.sum_eq_zero fun β _ ↦ ite_eq_right_iff.mpr fun heq ↦ absurd (heq ▸ β.property) h
 
 private lemma map_evalSnoc_univSnocXPowForms {m k : ℕ} {R : Type*} [CommRing R]
     {F : Fin m → MvPolynomial (Fin (m + 1)) R} (hF : ∀ i, (F i).IsHomogeneous k) (i : Fin m) :
-    MvPolynomial.map (eval₂Hom (Int.castRingHom R) (fun v ↦ (F v.1).coeff v.2.1))
+    MvPolynomial.map (eval₂Hom (Int.castRingHom R) (fun v ↦ (F v.1).coeff v.2.val))
       (univSnocXPowForms m k ℤ i) = F i := by
   apply MvPolynomial.ext; intro α
   rw [coeff_map, coeff_univSnocXPowForms]; split_ifs with h
@@ -307,75 +186,48 @@ private lemma map_evalSnoc_univSnocXPowForms {m k : ℕ} {R : Type*} [CommRing R
     rw [Finsupp.degree_apply] at h
     exact h (by simpa [Finsupp.weight_apply, Finsupp.sum] using hF i (Ne.symm hne))
 
-private lemma restrictLastZero_univSnocXPowForms (m k : ℕ) (R : Type*) [CommSemiring R]
+private lemma killCompl_univSnocXPowForms (m k : ℕ) (R : Type*) [CommSemiring R]
     (i : Fin m) :
-    restrictLastZero (univSnocXPowForms m k R i) =
+    killCompl (Fin.castSucc_injective m) (univSnocXPowForms m k R i) =
       MvPolynomial.map (rename fun v : ResultantVar m (fun _ ↦ k) ↦
         (v.1, liftHomogMonomial v.2)).toRingHom (univHomogPoly m (fun _ ↦ k) R i) := by
-  have hnotmem : Fin.last m ∉ Set.range (Fin.castSuccEmb : Fin m ↪ Fin (m + 1)) := by
-    rintro ⟨j, hj⟩; exact Fin.castSucc_ne_last j hj
   apply MvPolynomial.ext; intro α
-  rw [univSnocXPowForms, map_sum, coeff_sum]
-  simp_rw [map_mul, restrictLastZero_def, aeval_C, algebraMap_eq, coeff_C_mul,
-    ← restrictLastZero_def, restrictLastZero_monomial]
-  rw [coeff_map, coeff_univHomogPoly]; split_ifs with hdeg
+  rw [coeff_killCompl, coeff_univSnocXPowForms, coeff_map, coeff_univHomogPoly]
+  have hmap : Finsupp.mapDomain Fin.castSucc α = Finsupp.embDomain Fin.castSuccEmb α :=
+    (Finsupp.embDomain_eq_mapDomain Fin.castSuccEmb α).symm
+  have hdeg_eq : Finsupp.degree (Finsupp.mapDomain Fin.castSucc α) = Finsupp.degree α := by
+    rw [hmap]; change (Finsupp.embDomain Fin.castSuccEmb α).sum (fun _ n ↦ n) = _
+    rw [Finsupp.sum_embDomain]; rfl
+  split_ifs with h1 h2 h3
   · simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, rename_X]
-    rw [Finset.sum_eq_single (liftHomogMonomial ⟨α, hdeg⟩)]
-    · have hlast : (liftHomogMonomial ⟨α, hdeg⟩).1 (Fin.last m) = 0 :=
-        Finsupp.embDomain_of_notMem_range Fin.castSuccEmb α (Fin.last m) hnotmem
-      have hcomap : Finsupp.comapDomain Fin.castSucc (liftHomogMonomial ⟨α, hdeg⟩).1
-          (Fin.castSucc_injective m).injOn = α := by
-        ext j; exact Finsupp.embDomain_apply_self Fin.castSuccEmb α j
-      rw [ite_eq_left_iff.mpr (fun h ↦ absurd hlast h), coeff_monomial,
-        ite_eq_left_iff.mpr (fun h ↦ absurd hcomap h), mul_one]
-    · intro β _ hne; split_ifs with hlast
-      · rw [coeff_monomial]; split_ifs with hα
-        · exfalso; apply hne; apply Subtype.ext; ext j
-          refine Fin.lastCases ?_ (fun r ↦ ?_) j
-          · rw [hlast]
-            exact (Finsupp.embDomain_of_notMem_range Fin.castSuccEmb α (Fin.last m) hnotmem).symm
-          · have hr : β.1 r.castSucc = α r := congrArg (fun g : Fin m →₀ ℕ ↦ g r) hα
-            rw [hr]; exact (Finsupp.embDomain_apply_self Fin.castSuccEmb α r).symm
-        · simp
-      · simp
-    · intro habs; exact absurd (Finset.mem_univ _) habs
-  · rw [map_zero]; refine Finset.sum_eq_zero fun β _ ↦ ?_
-    split_ifs with hlast
-    · rw [coeff_monomial]; split_ifs with hα
-      · exfalso; apply hdeg
-        rw [← hα, Finsupp.degree_apply,
-          Finset.sum_subset (Finset.subset_univ _) fun _ _ hi ↦ Finsupp.notMem_support_iff.mp hi]
-        have hβ := β.2
-        rw [Finsupp.degree_apply,
-          Finset.sum_subset (Finset.subset_univ _) fun _ _ hi ↦ Finsupp.notMem_support_iff.mp hi,
-          Fin.sum_univ_castSucc, hlast, add_zero] at hβ
-        exact hβ
-      · simp
-    · simp
+    congr 1; exact Prod.ext rfl (Subtype.ext hmap)
+  · exact absurd (hdeg_eq ▸ h1) h2
+  · exact absurd (hdeg_eq.symm ▸ h3) h1
+  · simp
 
 private lemma eval_univSnocXPow_spec {m k : ℕ} (hm : 1 ≤ m) (hk : 1 ≤ k) {S : Type*} [CommRing S]
     (F' : Fin m → MvPolynomial (Fin (m + 1)) S) (hF' : ∀ i, (F' i).IsHomogeneous k) :
     let liftVar : ResultantVar m (fun _ ↦ k) → Fin m × HomogMonomial (m + 1) k :=
       fun v ↦ (v.1, liftHomogMonomial v.2)
     let ev : MvPolynomial (Fin m × HomogMonomial (m + 1) k) ℤ →+* S :=
-      eval₂Hom (Int.castRingHom S) (fun v ↦ (F' v.1).coeff v.2.1)
+      eval₂Hom (Int.castRingHom S) (fun v ↦ (F' v.1).coeff v.2.val)
     ev (multivariateResultant (n := m + 1) (by omega) (d := fun _ ↦ k) (fun _ ↦ hk)
         (Fin.snoc (univSnocXPowForms m k ℤ) ((X (Fin.last m)) ^ k))) =
       multivariateResultant (n := m + 1) (by omega) (d := fun _ ↦ k) (fun _ ↦ hk)
         (Fin.snoc F' ((X (Fin.last m)) ^ k)) ∧
     ev (rename liftVar (univResultant hm (d := fun _ ↦ k) (fun _ ↦ hk))) =
       multivariateResultant hm (d := fun _ ↦ k) (fun _ ↦ hk)
-        (fun i ↦ restrictLastZero (F' i)) := by
+        (fun i ↦ killCompl (Fin.castSucc_injective m) (F' i)) := by
   intro liftVar ev
   have hF'eq := map_evalSnoc_univSnocXPowForms hF'
   refine ⟨by rw [map_multivariateResultant]; congr 1; funext j
              exact Fin.lastCases (by simp) (fun i ↦ by simpa using hF'eq i) j, ?_⟩
   have hP_eq : rename liftVar (univResultant hm (d := fun _ ↦ k) (fun _ ↦ hk)) =
       multivariateResultant hm (d := fun _ ↦ k) (fun _ ↦ hk)
-        (fun i ↦ restrictLastZero (univSnocXPowForms m k ℤ i)) := by
-    rw [show (fun i ↦ restrictLastZero (univSnocXPowForms m k ℤ i)) =
+        (fun i ↦ killCompl (Fin.castSucc_injective m) (univSnocXPowForms m k ℤ i)) := by
+    rw [show (fun i ↦ killCompl (Fin.castSucc_injective m) (univSnocXPowForms m k ℤ i)) =
         fun i ↦ MvPolynomial.map (rename liftVar).toRingHom (univHomogPoly m (fun _ ↦ k) ℤ i) from
-      _root_.funext (restrictLastZero_univSnocXPowForms m k ℤ), ← map_multivariateResultant]
+      _root_.funext (killCompl_univSnocXPowForms m k ℤ), ← map_multivariateResultant]
     change (rename liftVar).toRingHom _ = (rename liftVar).toRingHom _
     congr 1; rw [multivariateResultant_def]
     refine (RingHom.congr_fun (MvPolynomial.ringHom_ext
@@ -386,19 +238,20 @@ private lemma eval_univSnocXPow_spec {m k : ℕ} (hm : 1 ≤ m) (hk : 1 ≤ k) {
       (fun _ ↦ by simp) fun v ↦ by
         simp only [RingHom.comp_apply, map_X, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
           evalResultantCoeffs_X, coeff_univHomogPoly, RingHom.id_apply]
-        split_ifs with h <;> [rfl; exact absurd v.2.2 h]) _).symm
-  rw [hP_eq, map_multivariateResultant]; congr 1; funext i; rw [map_restrictLastZero, hF'eq i]
+        split_ifs with h <;> [rfl; exact absurd v.2.property h]) _).symm
+  rw [hP_eq, map_multivariateResultant]; congr 1; funext i
+  rw [← killCompl_map (Fin.castSucc_injective m), hF'eq i]
 
 /-- **Boundary specialization formula**: adjoining $x_m^k$ to $m$ homogeneous forms of degree $k$
 in $m + 1$ variables yields the $k$-th power of the resultant of their restrictions to
-$x_m = 0$. -/
+$x_m = 0$ via `MvPolynomial.killCompl (Fin.castSucc_injective m)`. -/
 theorem multivariateResultant_snoc_X_pow {m k : ℕ} (hm : 1 ≤ m) (hk : 1 ≤ k)
     {R : Type*} [CommRing R] {F : Fin m → MvPolynomial (Fin (m + 1)) R}
     (hF : ∀ i, (F i).IsHomogeneous k) :
     multivariateResultant (n := m + 1) (by omega) (d := fun _ ↦ k) (fun _ ↦ hk)
         (Fin.snoc F ((X (Fin.last m) : MvPolynomial (Fin (m + 1)) R) ^ k)) =
       (multivariateResultant hm (d := fun _ ↦ k) (fun _ ↦ hk)
-        (fun i ↦ restrictLastZero (F i))) ^ k := by
+        (fun i ↦ killCompl (Fin.castSucc_injective m) (F i))) ^ k := by
   let V := Fin m × HomogMonomial (m + 1) k
   let liftVar : ResultantVar m (fun _ ↦ k) → V := fun v ↦ (v.1, liftHomogMonomial v.2)
   have hlift_inj : Function.Injective liftVar := fun _ _ h ↦
@@ -408,7 +261,7 @@ theorem multivariateResultant_snoc_X_pow {m k : ℕ} (hm : 1 ≤ m) (hk : 1 ≤ 
   let P_Z : MvPolynomial V ℤ := rename liftVar (univResultant hm (d := fun _ ↦ k) (fun _ ↦ hk))
   suffices huniv : Φ_Z = P_Z ^ k by
     obtain ⟨h1, h2⟩ := eval_univSnocXPow_spec hm hk F hF
-    have h := congrArg (eval₂Hom (Int.castRingHom R) (fun v ↦ (F v.1).coeff v.2.1)) huniv
+    have h := congrArg (eval₂Hom (Int.castRingHom R) (fun v ↦ (F v.1).coeff v.2.val)) huniv
     rwa [map_pow, h1, h2] at h
   let K := AlgebraicClosure ℚ
   apply MvPolynomial.map_injective (Int.castRingHom K) Int.cast_injective
@@ -417,14 +270,14 @@ theorem multivariateResultant_snoc_X_pow {m k : ℕ} (hm : 1 ≤ m) (hk : 1 ≤ 
   rw [map_pow]; change Φ_K = P_K ^ k
   have hev_K : ∀ {S : Type} [CommRing S] [Algebra K S]
       (F' : Fin m → MvPolynomial (Fin (m + 1)) S), (∀ i, (F' i).IsHomogeneous k) →
-      let ev : MvPolynomial V K →ₐ[K] S := aeval (fun v ↦ (F' v.1).coeff v.2.1)
+      let ev : MvPolynomial V K →ₐ[K] S := aeval (fun v ↦ (F' v.1).coeff v.2.val)
       ev Φ_K = multivariateResultant (n := m + 1) (by omega) (d := fun _ ↦ k) (fun _ ↦ hk)
         (Fin.snoc F' ((X (Fin.last m)) ^ k)) ∧
       ev P_K = multivariateResultant hm (d := fun _ ↦ k) (fun _ ↦ hk)
-        (fun i ↦ restrictLastZero (F' i)) := by
+        (fun i ↦ killCompl (Fin.castSucc_injective m) (F' i)) := by
     intro S _ _ F' hF' ev
     have hcomp : ev.toRingHom.comp (MvPolynomial.map (Int.castRingHom K)) =
-        eval₂Hom (Int.castRingHom S) (fun v ↦ (F' v.1).coeff v.2.1) :=
+        eval₂Hom (Int.castRingHom S) (fun v ↦ (F' v.1).coeff v.2.val) :=
       MvPolynomial.ringHom_ext (fun _ ↦ by simp [ev]) (fun _ ↦ by simp [ev])
     obtain ⟨h1, h2⟩ := eval_univSnocXPow_spec hm hk F' hF'
     exact ⟨(RingHom.congr_fun hcomp _).trans h1, (RingHom.congr_fun hcomp _).trans h2⟩
@@ -449,9 +302,9 @@ theorem multivariateResultant_snoc_X_pow {m k : ℕ} (hm : 1 ≤ m) (hk : 1 ≤ 
       fun i ↦ MvPolynomial.map (eval u) (univSnocXPowForms m k K i)
     have hF'_hom : ∀ i, (F'_u i).IsHomogeneous k :=
       fun i ↦ (isHomogeneous_univSnocXPowForms m k K i).map _
-    have hcoeff_u : (fun v : V ↦ (F'_u v.1).coeff v.2.1) = u := by
+    have hcoeff_u : (fun v : V ↦ (F'_u v.1).coeff v.2.val) = u := by
       funext ⟨i, β⟩; rw [coeff_map, coeff_univSnocXPowForms]
-      split_ifs with h <;> [simp; exact absurd β.2 h]
+      split_ifs with h <;> [simp; exact absurd β.property h]
     obtain ⟨hΦu, hPu⟩ := hev_K (S := K) F'_u hF'_hom
     change aeval _ Φ_K = _ at hΦu; change aeval _ P_K = _ at hPu
     rw [hcoeff_u] at hΦu hPu; rw [hΦu] at hu0
@@ -469,9 +322,9 @@ theorem multivariateResultant_snoc_X_pow {m k : ℕ} (hm : 1 ≤ m) (hk : 1 ≤ 
       _root_.funext fun j ↦ Fin.lastCases (by simp [hx_last]) (fun i ↦ by simp [y]) j
     rw [hPu]
     refine (multivariateResultant_eq_zero_iff hm (fun _ ↦ hk)
-      (fun i ↦ isHomogeneous_restrictLastZero (hF'_hom i))).mpr ⟨y, fun hy0 ↦ hx_ne
+      (fun i ↦ (hF'_hom i).killCompl (Fin.castSucc_injective m))).mpr ⟨y, fun hy0 ↦ hx_ne
         (_root_.funext fun j ↦ Fin.lastCases hx_last (fun i ↦ congrFun hy0 i) j), fun i ↦ ?_⟩
-    rw [eval_restrictLastZero, ← hx_eq]; simpa using hx_root i.castSucc
+    rw [eval_killCompl_castSucc, ← hx_eq]; simpa using hx_root i.castSucc
   obtain ⟨N, hN_dvd⟩ := hP_rad; rw [Ideal.mem_span_singleton] at hN_dvd
   obtain ⟨a, u_unit, hΦ_fac⟩ := exists_unit_mul_pow_of_dvd_pow hP_irred hΦ_ne hN_dvd
   have hc_eq : (u_unit : MvPolynomial V K) = C ((u_unit : MvPolynomial V K).coeff 0) :=
@@ -483,12 +336,12 @@ theorem multivariateResultant_snoc_X_pow {m k : ℕ} (hm : 1 ≤ m) (hk : 1 ≤ 
     let F1 : Fin m → MvPolynomial (Fin (m + 1)) K := fun i ↦ X i.castSucc ^ k
     obtain ⟨hΦ1, hP1⟩ := hev_K (S := K) F1 (fun i ↦ isHomogeneous_X_pow i.castSucc k)
     change aeval _ Φ_K = _ at hΦ1; change aeval _ P_K = _ at hP1
-    have h1 := congrArg (aeval (fun v : V ↦ (F1 v.1).coeff v.2.1)) hΦ_fac
+    have h1 := congrArg (aeval (fun v : V ↦ (F1 v.1).coeff v.2.val)) hΦ_fac
     simp only [map_mul, map_pow, aeval_C, Algebra.algebraMap_self, RingHom.id_apply] at h1
     rw [hΦ1, hP1, show Fin.snoc F1 ((X (Fin.last m)) ^ k) = fun j : Fin (m + 1) ↦ X j ^ k from
         _root_.funext fun j ↦ Fin.lastCases (by simp) (fun i ↦ by simp [F1]) j,
-      show (fun i ↦ restrictLastZero (F1 i)) = fun i : Fin m ↦ X i ^ k from
-        _root_.funext fun i ↦ by simp [F1],
+      show (fun i ↦ killCompl (Fin.castSucc_injective m) (F1 i)) = fun i : Fin m ↦ X i ^ k from
+        _root_.funext fun i ↦ by simp [F1, map_pow, killCompl_X],
       multivariateResultant_X_pow, multivariateResultant_X_pow, one_pow, mul_one] at h1
     exact h1.symm
   have ha_eq : a = k := by
@@ -498,13 +351,14 @@ theorem multivariateResultant_snoc_X_pow {m k : ℕ} (hm : 1 ≤ m) (hk : 1 ≤ 
       (fun i ↦ (isHomogeneous_X_pow i.castSucc k).C_mul _)
     change aeval _ Φ_K = _ at hΦT; change aeval _ P_K = _ at hPT
     have h1 := congrArg (aeval (R := K) (S₁ := Polynomial K)
-      (fun v : V ↦ (FT v.1).coeff v.2.1)) hΦ_fac
+      (fun v : V ↦ (FT v.1).coeff v.2.val)) hΦ_fac
     simp only [map_pow, hc_one, map_one, one_mul] at h1
     rw [hΦT, hPT, show Fin.snoc FT ((X (Fin.last m)) ^ k) =
         fun j : Fin (m + 1) ↦ C (Fin.lastCases (1 : Polynomial K) (fun _ ↦ Polynomial.X) j) *
           X j ^ k from _root_.funext fun j ↦ Fin.lastCases (by simp) (fun i ↦ by simp [FT]) j,
-      show (fun i ↦ restrictLastZero (FT i)) = fun i : Fin m ↦ C Polynomial.X * X i ^ k from
-        _root_.funext fun i ↦ by simp [FT, restrictLastZero_def],
+      show (fun i ↦ killCompl (Fin.castSucc_injective m) (FT i)) =
+          fun i : Fin m ↦ C Polynomial.X * X i ^ k from
+        _root_.funext fun i ↦ by simp [FT, map_mul, map_pow, killCompl_X],
       multivariateResultant_diagonal, multivariateResultant_diagonal_const] at h1
     have hprod_lhs :
         (∏ j : Fin (m + 1), (Fin.lastCases (1 : Polynomial K) (fun _ ↦ Polynomial.X) j) ^
@@ -588,14 +442,16 @@ private noncomputable def liftMonomialLinear {σ R M : Type*} [CommSemiring R]
     rw [sub (p + q) support_add, sub p Finset.subset_union_left, sub q Finset.subset_union_right,
       ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun α _ ↦ by
-      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, add_smul]
+      rw [AddMonoidAlgebra.coeff_add, add_apply, add_smul]
   map_smul' r p := by
     classical
     have hsub : (r • p).support ⊆ p.support := fun α hα ↦
-      mem_support_iff.mpr fun h0 ↦ (mem_support_iff.mp hα) (by rw [coeff_smul, h0, smul_zero])
+      mem_support_iff.mpr fun h0 ↦ (mem_support_iff.mp hα) <| by
+        rw [AddMonoidAlgebra.coeff_smul, smul_apply, h0, smul_zero]
     rw [Finset.sum_subset hsub fun α _ hα ↦ by rw [notMem_support_iff.mp hα, zero_smul],
       RingHom.id_apply, Finset.smul_sum]
-    exact Finset.sum_congr rfl fun α _ ↦ by rw [coeff_smul, smul_eq_mul, mul_smul]
+    exact Finset.sum_congr rfl fun α _ ↦ by
+      rw [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, mul_smul]
 
 private lemma liftMonomialLinear_monomial {σ R M : Type*} [CommSemiring R]
     [AddCommMonoid M] [Module R M] (f : (σ →₀ ℕ) → M) (α : σ →₀ ℕ) (c : R) :
@@ -639,7 +495,7 @@ private lemma redDecomp_eq {m : ℕ} (k : ℕ) {R : Type*} [CommSemiring R]
         rw [redRemStep, LinearMap.pi_apply, lcoeff_apply, coeff_monomial]
         split_ifs with heq
         · exfalso
-          have h1 : α i₀ = (e i₀).val := congrArg (fun g : Fin m →₀ ℕ ↦ g i₀) heq
+          have h1 : α i₀ = (e i₀).val := (congrArg (fun g : Fin m →₀ ℕ ↦ g i₀) heq).symm
           have h2 := (e i₀).isLt; omega
         · rfl
       rw [Finset.sum_eq_zero (fun e _ ↦ by simp [hrem e]), zero_add, Finset.sum_eq_single i₀]
@@ -667,7 +523,7 @@ private lemma redDecomp_eq {m : ℕ} (k : ℕ) {R : Type*} [CommSemiring R]
       · intro e _ hne; rw [redRemStep, LinearMap.pi_apply, lcoeff_apply, coeff_monomial]
         split_ifs with heq
         · exfalso; apply hne; funext i; apply Fin.ext
-          exact (congrArg (fun g : Fin m →₀ ℕ ↦ g i) heq).symm
+          exact congrArg (fun g : Fin m →₀ ℕ ↦ g i) heq
         · simp
       · intro habs; exact absurd (Finset.mem_univ _) habs
   | add p q hp hq =>
@@ -836,7 +692,7 @@ theorem formalQuotRedPS_reducedMonomial {m : ℕ} (k : ℕ) {R : Type*} [CommRin
     · subst he; simp
     · split_ifs with heq
       · exfalso; apply he; funext j; apply Fin.ext
-        exact (congrArg (fun g : Fin m →₀ ℕ ↦ g j) heq).symm
+        exact congrArg (fun g : Fin m →₀ ℕ ↦ g j) heq
       · simp [Pi.single_eq_of_ne he]
   | succ s =>
     rw [Function.iterate_succ_apply, hstep]
@@ -859,7 +715,7 @@ private noncomputable def psPolyCoeff {m : ℕ} {R : Type*} [CommRing R] (s : �
     rw [sub (f + g) support_add, sub f Finset.subset_union_left, sub g Finset.subset_union_right,
       ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun α _ ↦ by
-      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, map_add, map_add]
+      rw [AddMonoidAlgebra.coeff_add, add_apply, map_add, map_add]
 
 private lemma coeff_psPolyCoeff {m : ℕ} {R : Type*} [CommRing R] (s : ℕ)
     (f : MvPolynomial (Fin m) (PowerSeries R)) (α : Fin m →₀ ℕ) :
@@ -870,7 +726,7 @@ private lemma coeff_psPolyCoeff {m : ℕ} {R : Type*} [CommRing R] (s : ℕ)
   by_cases hα : α ∈ f.support
   · rw [Finset.sum_eq_single α]
     · simp
-    · intro β _ hne; exact ite_eq_right_iff.mpr fun h ↦ absurd h hne
+    · intro β _ hne; exact ite_eq_right_iff.mpr fun h ↦ absurd h.symm hne
     · intro habs; exact absurd hα habs
   · rw [Finset.sum_eq_zero fun β hβ ↦ by split_ifs with h <;> [exact absurd (h ▸ hβ) hα; rfl],
       notMem_support_iff.mp hα, map_zero]
@@ -929,7 +785,7 @@ private lemma map_C_sub_sum_formalQuotRed_mem_formalQuotIdeal {m : ℕ} (k : ℕ
     by_cases hα : α ∈ monoms
     · rw [Finset.sum_eq_single α]
       · simp
-      · intro β _ hne; exact ite_eq_right_iff.mpr fun h ↦ absurd h hne
+      · intro β _ hne; exact ite_eq_right_iff.mpr fun h ↦ absurd h.symm hne
       · intro habs; exact absurd hα habs
     · rw [Finset.sum_eq_zero fun β hβ ↦ by
           split_ifs with h <;> [exact absurd (h ▸ hβ) hα; rfl], map_zero]
@@ -1049,11 +905,11 @@ private lemma formalQuotRed_mul_X_pow {m : ℕ} (k : ℕ) {R : Type*} [CommRing 
           · subst hr; simp
           · simp]
       · have hkj₀ : k ≤ α j₀ := by
-          simpa [Finsupp.add_apply, Finsupp.single_eq_of_ne hij] using hj₀_spec
+          simpa [add_apply, Finsupp.single_eq_of_ne hij] using hj₀_spec
         set β := α - Finsupp.single j₀ k
         have h1 : α + Finsupp.single i k - Finsupp.single j₀ k = β + Finsupp.single i k := by
           ext r; by_cases hr : r = j₀
-          · subst hr; simp only [β, Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.single_eq_same,
+          · subst hr; simp only [β, Finsupp.tsub_apply, add_apply, Finsupp.single_eq_same,
               Finsupp.single_eq_of_ne hij, add_zero]
           · simp [β, hr]
         have h2 : β + Finsupp.single j₀ k = α := by

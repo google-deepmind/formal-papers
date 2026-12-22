@@ -37,6 +37,11 @@ identity, and the Tensor Singular Value Decomposition (`exists_tsvd`).
 - **Rectangular SVD & T-SVD**: `exists_unitary_mul_rectDiagonal_mul_unitary`,
   `singularValues_toEuclideanLin_of_unitary_mul_rectDiag_mul_unitary`,
   `singularValues_toEuclideanLin_map_star`, `exists_tsvd`.
+
+## References
+
+* Alaeddine Zahir, Khalide Jbilou, Ahmed Ratnani, *A low-rank non-convex norm method for
+  multiview graph clustering*, arXiv:2312.11157 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -827,7 +832,7 @@ private lemma unitary_map_star {n : ℕ} (U : Matrix (Fin n) (Fin n) ℂ)
 private lemma ofReal_map_mem_unitaryGroup {n : ℕ} (U : Matrix.unitaryGroup (Fin n) ℝ) :
     ((U : Matrix (Fin n) (Fin n) ℝ).map Complex.ofReal) ∈ Matrix.unitaryGroup (Fin n) ℂ := by
   rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose]
-  have hU := Matrix.mem_unitaryGroup_iff.mp U.2
+  have hU := Matrix.mem_unitaryGroup_iff.mp U.property
   rw [Matrix.star_eq_conjTranspose] at hU
   ext i j
   have hij := congrArg Complex.ofReal (congrFun (congrFun hU i) j)
@@ -863,8 +868,8 @@ theorem singularValues_toEuclideanLin_map_star {m n : ℕ} (A : Matrix (Fin m) (
       (fun a b hab ↦ LinearMap.singularValues_antitone _ hab)
       (fun l hl ↦ LinearMap.singularValues_of_finrank_le_right _
         (by simpa [finrank_euclideanSpace] using hl))
-      ⟨(U : Matrix (Fin m) (Fin m) ℂ).map star, unitary_map_star _ U.2⟩
-      ⟨(V : Matrix (Fin n) (Fin n) ℂ).map star, unitary_map_star _ V.2⟩
+      ⟨(U : Matrix (Fin m) (Fin m) ℂ).map star, unitary_map_star _ U.property⟩
+      ⟨(V : Matrix (Fin n) (Fin n) ℂ).map star, unitary_map_star _ V.property⟩
       ?_ j'
     let D : Matrix (Fin m) (Fin n) ℂ := Matrix.of fun (i : Fin m) (l : Fin n) ↦
       if (i : ℕ) = l then ((Matrix.toEuclideanLin A).singularValues l : ℂ) else 0
@@ -991,15 +996,15 @@ theorem exists_tsvd {N₁ N₂ N₃ : ℕ} [NeZero N₃] (X : Tensor3 N₁ N₂ 
     dsimp only [Uhat]
     split_ifs
     · exact ofReal_map_mem_unitaryGroup _
-    · exact (cSVD m).1.2
-    · exact unitary_map_star _ (cSVD (-m)).1.2
+    · exact (cSVD m).1.property
+    · exact unitary_map_star _ (cSVD (-m)).1.property
   have hV_unit : ∀ m : ZMod N₃, Vhat m ∈ Matrix.unitaryGroup (Fin N₂) ℂ := by
     intro m
     dsimp only [Vhat]
     split_ifs
     · exact ofReal_map_mem_unitaryGroup _
-    · exact (cSVD m).2.2
-    · exact unitary_map_star _ (cSVD (-m)).2.2
+    · exact (cSVD m).2.property
+    · exact unitary_map_star _ (cSVD (-m)).2.property
   have hF_conj : ∀ m : ZMod N₃, F (-m) = (F m).map star :=
     fun m ↦ fft3_neg_eq_map_star X m
   have hF_fact : ∀ m : ZMod N₃, F m = Uhat m * Shat m * (Vhat m)ᴴ := by

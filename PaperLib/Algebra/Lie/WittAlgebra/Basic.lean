@@ -22,9 +22,9 @@ with its commutator `LieAlgebra R` structure from `Mathlib.RingTheory.Derivation
 
 * `MvPolynomial.derivationMonomial`, `MvPolynomial.derivationMonomial_lie`: monomial vector fields
   `t^α ∂_i = monomial α 1 • pderiv i` and their exact Lie bracket formula.
-* `MvPolynomial.derivationEvalEquiv`, `MvPolynomial.derivation_eq_sum_pderiv`,
-  `MvPolynomial.derivationBasis`: coordinate equivalence with `σ → MvPolynomial σ R` and the
-  monomial basis indexed by `(σ →₀ ℕ) × σ` for finite `σ`.
+* `MvPolynomial.derivation_eq_sum_pderiv`, `MvPolynomial.mkDerivation_eq_sum_pderiv`,
+  `MvPolynomial.derivationBasis`: coordinate expansion via `pderiv` and the monomial basis indexed
+  by `(σ →₀ ℕ) × σ` for finite `σ` (using Mathlib's `MvPolynomial.mkDerivationEquiv`).
 * `MvPolynomial.wittPiece`: `ℤ`-graded pieces `𝔤_k` (vanishing for `k < -1`) with
   `DirectSum.Decomposition`, `GradedLieAlgebra`, and `Module.Finite` / `FiniteDimensional`.
 * `MvPolynomial.wittGe`, `MvPolynomial.wittGeIdeal`, `MvPolynomial.wittNegOne`,
@@ -42,6 +42,12 @@ with its commutator `LieAlgebra R` structure from `Mathlib.RingTheory.Derivation
   `MvPolynomial.wittGe_two_le_derived_wittGe_one`,
   `MvPolynomial.lieCharacter_wittGe_one_eq_zero_of_mem_wittGe_two`, and
   `MvPolynomial.not_mem_derived_wittGe_one_finOne`.
+
+## References
+
+* Zhiqiang Li, Cunguang Cheng, Shiyuan Liu, Rencai Lu, Kaiming Zhao, et al., *Simple smooth
+  modules over the Lie algebras of polynomial vector fields*, arXiv:2506.18262 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -128,34 +134,17 @@ theorem derivation_eq_sum_pderiv (D : Derivation R (MvPolynomial σ R) (MvPolyno
   classical
   ext j; rw [derivation_sum_apply]; simp [pderiv_X, Pi.single_apply]
 
-/-- Coordinate linear equivalence identifying `Derivation R (MvPolynomial σ R) (MvPolynomial σ R)`
-with `σ → MvPolynomial σ R` via evaluation on variables `X i`, with explicit inverse
-`f ↦ ∑ i, f i • pderiv i`. -/
-def derivationEvalEquiv :
-    Derivation R (MvPolynomial σ R) (MvPolynomial σ R) ≃ₗ[R] (σ → MvPolynomial σ R) where
-  toFun D i := D (X i)
-  invFun f := ∑ i : σ, f i • pderiv i
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  left_inv D := (derivation_eq_sum_pderiv R σ D).symm
-  right_inv f := by
-    classical
-    funext j; dsimp only; rw [derivation_sum_apply]; simp [pderiv_X, Pi.single_apply]
-
-@[simp]
-theorem derivationEvalEquiv_apply (D : Derivation R (MvPolynomial σ R) (MvPolynomial σ R)) (i : σ) :
-    derivationEvalEquiv R σ D i = D (X i) := rfl
-
-@[simp]
-theorem derivationEvalEquiv_symm_apply (f : σ → MvPolynomial σ R) :
-    (derivationEvalEquiv R σ).symm f = ∑ i : σ, f i • pderiv i := rfl
+/-- For finite `σ`, `MvPolynomial.mkDerivation R f` equals `∑ i, f i • pderiv i`. -/
+theorem mkDerivation_eq_sum_pderiv (f : σ → MvPolynomial σ R) :
+    mkDerivation R f = ∑ i : σ, f i • pderiv i := by
+  simpa using derivation_eq_sum_pderiv R σ (mkDerivation R f)
 
 /-- The canonical monomial `R`-basis of `Derivation R (MvPolynomial σ R) (MvPolynomial σ R)`
 indexed by `(σ →₀ ℕ) × σ`, sending `(α, i)` to `derivationMonomial R α i`. -/
 def derivationBasis :
     Module.Basis ((σ →₀ ℕ) × σ) R (Derivation R (MvPolynomial σ R) (MvPolynomial σ R)) :=
   Module.Basis.ofRepr <|
-    (derivationEvalEquiv R σ).trans <|
+    (mkDerivationEquiv R (A := MvPolynomial σ R)).symm.trans <|
       (LinearEquiv.piCongrRight fun _ : σ ↦ (basisMonomials σ R).repr).trans <|
         (Finsupp.linearEquivFunOnFinite R ((σ →₀ ℕ) →₀ R) σ).symm.trans <|
           (Finsupp.curryLinearEquiv R).symm.trans <|
@@ -166,6 +155,7 @@ theorem derivationBasis_repr_apply (D : Derivation R (MvPolynomial σ R) (MvPoly
     (α : σ →₀ ℕ) (i : σ) :
     (derivationBasis R σ).repr D (α, i) = (D (X i)).coeff α := by
   simp [derivationBasis, Finsupp.domLCongr_apply, Finsupp.domCongr_apply, basisMonomials]
+  rfl
 
 @[simp]
 theorem derivationBasis_apply (α : σ →₀ ℕ) (i : σ) :
@@ -176,7 +166,7 @@ theorem derivationBasis_apply (α : σ →₀ ℕ) (i : σ) :
     Finsupp.single_apply]
   by_cases hij : i = j
   · subst hij; simp [Prod.mk.injEq]
-  · simp [hij, Prod.mk.injEq]
+  · simp [hij, Ne.symm hij, Prod.mk.injEq]
 
 private lemma derivation_eq_sum_repr (D : Derivation R (MvPolynomial σ R) (MvPolynomial σ R)) :
     D = ∑ p ∈ ((derivationBasis R σ).repr D).support,
@@ -203,9 +193,10 @@ For `k < -1`, this submodule is `⊥`. -/
 def wittPiece (k : ℤ) : Submodule R (Derivation R (MvPolynomial σ R) (MvPolynomial σ R)) where
   carrier := { D | ∀ (i : σ) (α : σ →₀ ℕ), (α.degree : ℤ) ≠ k + 1 → (D (X i)).coeff α = 0 }
   add_mem' {D₁ D₂} h₁ h₂ i α hα := by
-    rw [add_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, h₁ i α hα, h₂ i α hα, add_zero]
+    rw [add_apply, AddMonoidAlgebra.coeff_add, add_apply, h₁ i α hα, h₂ i α hα, add_zero]
   zero_mem' i α _ := by simp
-  smul_mem' r {D} hD i α hα := by rw [smul_apply, coeff_smul, hD i α hα, smul_zero]
+  smul_mem' r {D} hD i α hα := by
+    rw [smul_apply, AddMonoidAlgebra.coeff_smul, smul_apply, hD i α hα, smul_zero]
 
 @[simp, grind =]
 theorem mem_wittPiece_iff {k : ℤ} {D : Derivation R (MvPolynomial σ R) (MvPolynomial σ R)} :
@@ -214,7 +205,7 @@ theorem mem_wittPiece_iff {k : ℤ} {D : Derivation R (MvPolynomial σ R) (MvPol
 
 theorem wittPiece_eq_bot_of_lt_neg_one {k : ℤ} (hk : k < -1) : wittPiece R σ k = ⊥ := by
   rw [eq_bot_iff]; intro D hD; rw [Submodule.mem_bot]; ext i α
-  simpa only [zero_apply, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] using
+  simpa only [zero_apply, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply] using
     hD i α (by omega)
 
 theorem derivationMonomial_mem_wittPiece {k : ℤ} {α : σ →₀ ℕ} (hα : (α.degree : ℤ) = k + 1)
@@ -248,7 +239,8 @@ private lemma coeff_derivation_eq_zero_of_forall {P Q : ℤ → Prop}
   rw [p.as_sum, map_sum, coeff_sum]
   refine Finset.sum_eq_zero fun β hβ ↦ ?_
   have hnotQ : ¬ Q (β.degree : ℤ) := fun hQ ↦ Finsupp.mem_support_iff.mp hβ (hp β hQ)
-  rw [hmk, mkDerivation_monomial, coeff_smul, Finsupp.sum, coeff_sum, Finset.sum_eq_zero, smul_zero]
+  rw [hmk, mkDerivation_monomial, AddMonoidAlgebra.coeff_smul, smul_apply, Finsupp.sum,
+    coeff_sum, Finset.sum_eq_zero, smul_zero]
   intro j hj
   have hsub := degree_sub_single_one_of_ne_zero (Finsupp.mem_support_iff.mp hj)
   rw [smul_eq_mul, coeff_mul]
@@ -256,7 +248,7 @@ private lemma coeff_derivation_eq_zero_of_forall {P Q : ℤ → Prop}
   rw [Finset.mem_antidiagonal] at huv; rw [coeff_monomial]
   split_ifs with hu
   · have hadd : uv.1.degree + uv.2.degree = γ.degree := by rw [← map_add, huv]
-    rw [hD j uv.2 ((hγ _ _ (by rw [← hu] at hadd; omega)).resolve_right hnotQ), mul_zero]
+    rw [hD j uv.2 ((hγ _ _ (by rw [hu] at hadd; omega)).resolve_right hnotQ), mul_zero]
   · rw [zero_mul]
 
 private lemma coeff_commutator_eq_zero_of_forall {P Q : ℤ → Prop}
@@ -266,7 +258,7 @@ private lemma coeff_commutator_eq_zero_of_forall {P Q : ℤ → Prop}
     {i : σ} {γ : σ →₀ ℕ}
     (hγ : ∀ a b : ℤ, a + b = (γ.degree : ℤ) + 1 → P a ∨ Q b) :
     (⁅D₁, D₂⁆ (X i)).coeff γ = 0 := by
-  rw [Derivation.commutator_apply, coeff_sub,
+  rw [Derivation.commutator_apply, AddMonoidAlgebra.coeff_sub, sub_apply,
     coeff_derivation_eq_zero_of_forall R σ h₁ (h₂ i) hγ,
     coeff_derivation_eq_zero_of_forall R σ h₂ (h₁ i) fun a b hab ↦
       (hγ b a (by omega)).symm,
@@ -350,7 +342,7 @@ instance instDirectSumDecompositionWittPiece : DirectSum.Decomposition (wittPiec
       apply DirectSum.addHom_ext; intro k D
       simp only [AddMonoidHom.comp_apply, AddMonoidHom.id_apply, DirectSum.coeAddMonoidHom_of,
         LinearMap.toAddMonoidHom_coe]
-      exact wittDecomposeLinear_of_mem_wittPiece R σ D.2)
+      exact wittDecomposeLinear_of_mem_wittPiece R σ D.property)
 
 /-- The polynomial Witt Lie algebra is a `ℤ`-graded Lie algebra. -/
 instance instGradedLieAlgebraWittPiece : GradedLieAlgebra (wittPiece R σ) where
@@ -389,9 +381,10 @@ def wittGe (r : ℤ) :
     LieSubalgebra R (Derivation R (MvPolynomial σ R) (MvPolynomial σ R)) where
   carrier := { D | ∀ (i : σ) (α : σ →₀ ℕ), (α.degree : ℤ) < r + 1 → (D (X i)).coeff α = 0 }
   add_mem' {D₁ D₂} h₁ h₂ i α hα := by
-    rw [add_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, h₁ i α hα, h₂ i α hα, add_zero]
+    rw [add_apply, AddMonoidAlgebra.coeff_add, add_apply, h₁ i α hα, h₂ i α hα, add_zero]
   zero_mem' i α _ := by simp
-  smul_mem' c {D} hD i α hα := by rw [smul_apply, coeff_smul, hD i α hα, smul_zero]
+  smul_mem' c {D} hD i α hα := by
+    rw [smul_apply, AddMonoidAlgebra.coeff_smul, smul_apply, hD i α hα, smul_zero]
   lie_mem' {D₁ D₂} h₁ h₂ i γ hγ := by
     by_cases hr : r ≤ -1
     · omega
@@ -446,7 +439,7 @@ theorem isHomogeneous_wittGe [Finite σ] (r : ℤ) :
   let _ := Fintype.ofFinite σ
   intro k D hD
   by_cases hrk : r ≤ k
-  · exact wittPiece_le_wittGe R σ hrk (DirectSum.decompose (wittPiece R σ) D k).2
+  · exact wittPiece_le_wittGe R σ hrk (DirectSum.decompose (wittPiece R σ) D k).property
   · have hzero : (DirectSum.decompose (wittPiece R σ) D k :
         Derivation R (MvPolynomial σ R) (MvPolynomial σ R)) = 0 := by
       let compK := (wittPiece R σ k).subtype.comp
@@ -478,8 +471,8 @@ def wittGeIdeal (r : ℕ) : LieIdeal R (wittGe R σ 0) where
   zero_mem' := (wittGe R σ (r : ℤ)).zero_mem
   smul_mem' c {D} hD := (wittGe R σ (r : ℤ)).smul_mem c hD
   lie_mem {X D} hD := by
-    change ⁅X.1, D.1⁆ ∈ wittGe R σ (r : ℤ)
-    simpa only [zero_add] using lie_mem_wittGe R σ X.2 hD
+    change ⁅X.val, D.val⁆ ∈ wittGe R σ (r : ℤ)
+    simpa only [zero_add] using lie_mem_wittGe R σ X.property hD
 
 @[simp, grind =]
 theorem mem_wittGeIdeal_iff {r : ℕ} {D : wittGe R σ 0} :
@@ -494,16 +487,16 @@ private lemma mem_submodule_wittGe_of_monomials [Finite σ] {r s : ℤ} (hrs : r
         wittGe R σ r) ∈ M) : D ∈ M := by
   classical
   let _ := Fintype.ofFinite σ
-  let supp := ((derivationBasis R σ).repr D.1).support
+  let supp := ((derivationBasis R σ).repr D.val).support
   have hdeg : ∀ p ∈ supp, s + 1 ≤ (p.1.degree : ℤ) := fun p hp ↦ by
     by_contra hlt; exact coeff_ne_zero_of_mem_repr_support R σ hp (hD p.2 p.1 (by omega))
   let term : (σ →₀ ℕ) × σ → wittGe R σ r := fun p ↦
     if h : s + 1 ≤ (p.1.degree : ℤ) then
       ⟨derivationMonomial R p.1 p.2, derivationMonomial_mem_wittGe R σ (by omega) p.2⟩
     else 0
-  have hDeq : D = ∑ p ∈ supp, (D.1 (X p.2)).coeff p.1 • term p := by
-    apply Subtype.ext; change D.1 = (wittGe R σ r).incl.toLinearMap (∑ p ∈ supp, _)
-    rw [map_sum]; conv_lhs => rw [derivation_eq_sum_repr R σ D.1]
+  have hDeq : D = ∑ p ∈ supp, (D.val (X p.2)).coeff p.1 • term p := by
+    apply Subtype.ext; change D.val = (wittGe R σ r).incl.toLinearMap (∑ p ∈ supp, _)
+    rw [map_sum]; conv_lhs => rw [derivation_eq_sum_repr R σ D.val]
     exact Finset.sum_congr rfl fun p hp ↦ by
       simp only [LinearMap.map_smul, LieHom.coe_toLinearMap, LieSubalgebra.coe_incl, term,
         dite_eq_left (hdeg p hp)]
@@ -528,7 +521,7 @@ instance instModuleFiniteWittGeZeroQuot [Finite σ] (r : ℕ) :
   rw [eq_top_iff]; intro q _
   obtain ⟨D, rfl⟩ := LieSubmodule.Quotient.surjective_mk' (wittGeIdeal R σ r) q
   change D ∈ N.comap (LieSubmodule.Quotient.mk' (wittGeIdeal R σ r)).toLinearMap
-  refine mem_submodule_wittGe_of_monomials R σ le_rfl D.2 fun α i hα ↦ ?_
+  refine mem_submodule_wittGe_of_monomials R σ le_rfl D.property fun α i hα ↦ ?_
   change LieSubmodule.Quotient.mk' (wittGeIdeal R σ r) _ ∈ N
   by_cases hlt : α.degree < r + 1
   · refine Submodule.subset_span (Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨(α, i), ?_, ?_⟩))
@@ -566,13 +559,13 @@ theorem pderiv_mem_wittNegOne (i : σ) :
 
 instance instIsLieAbelianWittNegOne : IsLieAbelian (wittNegOne R σ) where
   trivial D₁ D₂ := Subtype.ext <| by
-    have h := lie_mem_wittPiece R σ D₁.2 D₂.2
+    have h := lie_mem_wittPiece R σ D₁.property D₂.property
     rwa [wittPiece_eq_bot_of_lt_neg_one R σ (by omega), Submodule.mem_bot] at h
 
 /-- The canonical basis `{ ∂_i }` of `wittNegOne R σ` for finite `σ`. -/
 def wittNegOneBasis [Fintype σ] : Module.Basis σ R (wittNegOne R σ) :=
   Module.Basis.ofRepr
-    { toFun := fun D ↦ Finsupp.equivFunOnFinite.symm fun i ↦ (D.1 (X i)).coeff 0
+    { toFun := fun D ↦ Finsupp.equivFunOnFinite.symm fun i ↦ (D.val (X i)).coeff 0
       invFun := fun f ↦
         ⟨∑ i : σ, f i • pderiv i,
           Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (pderiv_mem_wittNegOne R σ i)⟩
@@ -583,12 +576,13 @@ def wittNegOneBasis [Fintype σ] : Module.Basis σ R (wittNegOne R σ) :=
         apply Subtype.ext; ext j α; rw [derivation_sum_apply]
         simp only [smul_apply, pderiv_X, Pi.single_apply, smul_ite, smul_zero, Finset.sum_ite_eq,
           Finset.mem_univ, ↓reduceIte]
-        change ((D.1 (X j)).coeff 0 • (1 : MvPolynomial σ R)).coeff α = (D.1 (X j)).coeff α
+        change ((D.val (X j)).coeff 0 • (1 : MvPolynomial σ R)).coeff α = (D.val (X j)).coeff α
         by_cases hα : α = 0
         · subst hα; simp
         · have hdeg : (α.degree : ℤ) ≠ (-1 : ℤ) + 1 := by
             have := mt (Finsupp.degree_eq_zero_iff α).mp hα; omega
-          rw [D.2 j α hdeg, coeff_smul, coeff_one, ite_eq_right (Ne.symm hα), smul_zero]
+          rw [D.property j α hdeg, AddMonoidAlgebra.coeff_smul, smul_apply, coeff_one,
+            ite_eq_right hα, smul_zero]
       right_inv := fun f ↦ by
         classical
         ext j; change ((∑ i : σ, f i • pderiv i) (X j)).coeff 0 = f j
@@ -596,7 +590,7 @@ def wittNegOneBasis [Fintype σ] : Module.Basis σ R (wittNegOne R σ) :=
 
 @[simp]
 theorem wittNegOneBasis_repr_apply [Fintype σ] (D : wittNegOne R σ) (i : σ) :
-    (wittNegOneBasis R σ).repr D i = (D.1 (X i)).coeff 0 := rfl
+    (wittNegOneBasis R σ).repr D i = (D.val (X i)).coeff 0 := rfl
 
 @[simp]
 theorem wittNegOneBasis_apply [Fintype σ] (i : σ) :
@@ -607,7 +601,7 @@ theorem wittNegOneBasis_apply [Fintype σ] (i : σ) :
     Finsupp.single_apply]
   by_cases h : i = j
   · subst h; simp
-  · simp [h, Ne.symm h]
+  · simp [Ne.symm h]
 
 /-- The translation subalgebra `𝔤_{-1}` and the non-negative subalgebra `𝔤_{≥ 0}` are
 complementary submodules of `Derivation R (MvPolynomial σ R) (MvPolynomial σ R)`. -/
@@ -616,7 +610,7 @@ theorem isCompl_wittNegOne_wittGe_zero :
       (wittGe R σ 0 : Submodule R (Derivation R (MvPolynomial σ R) (MvPolynomial σ R))) := by
   classical
   refine ⟨Submodule.disjoint_def.mpr fun D hneg hge ↦ ?_, codisjoint_iff_le_sup.mpr fun D _ ↦ ?_⟩
-  · ext i α; simp only [zero_apply, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+  · ext i α; simp only [zero_apply, AddMonoidAlgebra.coeff_zero]
     by_cases hα : α.degree = 0
     · exact hge i α (by omega)
     · exact hneg i α (by omega)
@@ -628,7 +622,7 @@ theorem isCompl_wittNegOne_wittGe_zero :
     · intro i α hα
       have hα0 : α ≠ 0 := fun h ↦ by subst h; simp at hα
       rw [show Dneg (X i) = C ((D (X i)).coeff 0) from mkDerivation_X R _ i, coeff_C,
-        ite_eq_right hα0.symm]
+        ite_eq_right hα0]
     · intro i α hα
       have hα0 : α = 0 := (Finsupp.degree_eq_zero_iff α).mp (by omega)
       subst hα0; simp [Dge]
@@ -676,44 +670,48 @@ private lemma wittGe_zero_apply_single_coeff [Fintype σ]
     rcases Nat.le_one_iff_eq_zero_or_eq_one.mp (by omega : β.degree ≤ 1) with h0 | h1
     · have hβ0 : β = 0 := (Finsupp.degree_eq_zero_iff β).mp h0
       subst hβ0
-      simp only [rem, lin, coeff_sub, coeff_sum, coeff_smul, coeff_zero_X, smul_zero,
+      simp only [rem, lin, AddMonoidAlgebra.coeff_sub, sub_apply, coeff_sum,
+        AddMonoidAlgebra.coeff_smul, smul_apply, coeff_zero_X, smul_zero,
         Finset.sum_const_zero, sub_zero]
       exact h₂ j 0 (by simp)
     · obtain ⟨a, rfl⟩ := exists_single_one_of_degree_eq_one h1
-      simp only [rem, lin, coeff_sub, coeff_sum, coeff_smul, coeff_X,
+      simp only [rem, lin, AddMonoidAlgebra.coeff_sub, sub_apply, coeff_sum,
+        AddMonoidAlgebra.coeff_smul, smul_apply, coeff_X,
         Finsupp.single_left_inj one_ne_zero, smul_eq_mul, mul_ite, mul_one, mul_zero,
-        Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, sub_self]
+        Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, sub_self]
   have hDrem : (D₁ rem).coeff (Finsupp.single i 1) = 0 :=
     coeff_derivation_eq_zero_of_forall R σ (P := (· < 0 + 1)) (Q := (· < 2))
       ((mem_wittGe_iff R σ).mp h₁) hrem_deg fun _ _ h ↦ by simp at h; omega
   conv_lhs => rw [show D₂ (X j) = lin + rem from (add_sub_cancel _ _).symm]
-  rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hDrem, add_zero]
+  rw [map_add, AddMonoidAlgebra.coeff_add, add_apply, hDrem, add_zero]
   dsimp only [lin]; rw [map_sum, coeff_sum]
-  exact Finset.sum_congr rfl fun k _ ↦ by rw [D₁.map_smul, coeff_smul, smul_eq_mul, mul_comm]
+  exact Finset.sum_congr rfl fun k _ ↦ by
+    rw [D₁.map_smul, AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, mul_comm]
 
 /-- Canonical Lie algebra homomorphism `𝔤_{≥ 0} →ₗ⁅R⁆ Matrix σ σ R` extracting the linear part
 `D ↦ ((D (X j)).coeff (single i 1))_{i, j}`. -/
 def wittGeZeroToMatrix [Fintype σ] [DecidableEq σ] :
     wittGe R σ 0 →ₗ⁅R⁆ Matrix σ σ R where
-  toFun D := Matrix.of fun i j ↦ (D.1 (X j)).coeff (Finsupp.single i 1)
+  toFun D := Matrix.of fun i j ↦ (D.val (X j)).coeff (Finsupp.single i 1)
   map_add' _ _ := by ext i j; simp
   map_smul' _ _ := by ext i j; simp
   map_lie' {D₁ D₂} := by
     ext i j
-    simp only [LieSubalgebra.coe_bracket, Derivation.commutator_apply, coeff_sub,
+    simp only [LieSubalgebra.coe_bracket, Derivation.commutator_apply,
+      AddMonoidAlgebra.coeff_sub, sub_apply,
       LieRing.of_associative_ring_bracket, Matrix.sub_apply, Matrix.mul_apply, Matrix.of_apply]
-    rw [wittGe_zero_apply_single_coeff R σ D₁.2 D₂.2 i j,
-      wittGe_zero_apply_single_coeff R σ D₂.2 D₁.2 i j]
+    rw [wittGe_zero_apply_single_coeff R σ D₁.property D₂.property i j,
+      wittGe_zero_apply_single_coeff R σ D₂.property D₁.property i j]
 
 @[simp]
 theorem wittGeZeroToMatrix_apply [Fintype σ] [DecidableEq σ] (D : wittGe R σ 0) (i j : σ) :
-    wittGeZeroToMatrix R σ D i j = (D.1 (X j)).coeff (Finsupp.single i 1) := rfl
+    wittGeZeroToMatrix R σ D i j = (D.val (X j)).coeff (Finsupp.single i 1) := rfl
 
 /-- The canonical Lie algebra isomorphism `𝔤_0 ≃ₗ⁅R⁆ Matrix σ σ R` sending
 `t_i ∂_j ↦ Matrix.single i j 1`. -/
 def wittZeroLieEquivMatrix [Fintype σ] [DecidableEq σ] :
     wittZero R σ ≃ₗ⁅R⁆ Matrix σ σ R where
-  toFun D := Matrix.of fun i j ↦ (D.1 (X j)).coeff (Finsupp.single i 1)
+  toFun D := Matrix.of fun i j ↦ (D.val (X j)).coeff (Finsupp.single i 1)
   invFun A :=
     ⟨∑ i : σ, ∑ j : σ, A i j • derivationMonomial R (Finsupp.single i 1) j,
       Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦
@@ -722,25 +720,26 @@ def wittZeroLieEquivMatrix [Fintype σ] [DecidableEq σ] :
   map_smul' _ _ := by ext i j; simp
   map_lie' {D₁ D₂} :=
     (wittGeZeroToMatrix R σ).map_lie
-      ⟨D₁.1, wittPiece_le_wittGe R σ le_rfl D₁.2⟩ ⟨D₂.1, wittPiece_le_wittGe R σ le_rfl D₂.2⟩
+      ⟨D₁.val, wittPiece_le_wittGe R σ le_rfl D₁.property⟩ ⟨D₂.val,
+        wittPiece_le_wittGe R σ le_rfl D₂.property⟩
   left_inv D := by
     apply Subtype.ext; ext k α; rw [derivation_sum_apply, coeff_sum]
     simp only [derivation_sum_apply, smul_apply, derivationMonomial_X, smul_ite, smul_zero,
-      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, coeff_smul, coeff_monomial, smul_eq_mul,
-      mul_ite, mul_one, mul_zero]
+      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, AddMonoidAlgebra.coeff_smul,
+      smul_apply, smul_eq_mul, coeff_monomial, mul_ite, mul_one, mul_zero]
     by_cases hα : α.degree = 1
     · obtain ⟨a, rfl⟩ := exists_single_one_of_degree_eq_one hα
       simp [Finsupp.single_left_inj one_ne_zero]
-    · rw [D.2 k α (by omega)]
+    · rw [D.property k α (by omega)]
       refine Finset.sum_eq_zero fun i _ ↦ ite_eq_right fun h ↦ ?_
-      exact hα (by rw [← h, Finsupp.degree_single])
+      exact hα (by rw [h, Finsupp.degree_single])
   right_inv A := by
     ext i j; simp only [Matrix.of_apply]; rw [derivation_sum_apply, coeff_sum]
     simp [derivationMonomial_X, Finsupp.single_left_inj one_ne_zero]
 
 @[simp]
 theorem wittZeroLieEquivMatrix_apply [Fintype σ] [DecidableEq σ] (D : wittZero R σ) (i j : σ) :
-    wittZeroLieEquivMatrix R σ D i j = (D.1 (X j)).coeff (Finsupp.single i 1) := rfl
+    wittZeroLieEquivMatrix R σ D i j = (D.val (X j)).coeff (Finsupp.single i 1) := rfl
 
 @[simp]
 theorem wittZeroLieEquivMatrix_symm_apply [Fintype σ] [DecidableEq σ] (A : Matrix σ σ R) :
@@ -756,7 +755,9 @@ theorem wittZeroLieEquivMatrix_derivationMonomial [Fintype σ] [DecidableEq σ] 
       Matrix.single i j (1 : R) := by
   ext a b; rw [wittZeroLieEquivMatrix_apply, derivationMonomial_X, Matrix.single_apply]
   by_cases hjb : j = b
-  · subst hjb; simp [Finsupp.single_left_inj one_ne_zero]
+  · subst hjb; by_cases hai : a = i
+    · subst hai; simp
+    · simp [hai, Ne.symm hai, Finsupp.single_left_inj one_ne_zero]
   · simp [hjb]
 
 theorem ker_wittGeZeroToMatrix [Fintype σ] [DecidableEq σ] :
@@ -764,7 +765,7 @@ theorem ker_wittGeZeroToMatrix [Fintype σ] [DecidableEq σ] :
   ext D; rw [LieHom.mem_ker, mem_wittGeIdeal_iff, mem_wittGe_iff]
   refine ⟨fun hD j α hα ↦ ?_, fun hD ↦ Matrix.ext fun i j ↦ ?_⟩
   · rcases Nat.le_one_iff_eq_zero_or_eq_one.mp (by omega : α.degree ≤ 1) with h0 | h1
-    · exact D.2 j α (by omega)
+    · exact D.property j α (by omega)
     · obtain ⟨a, rfl⟩ := exists_single_one_of_degree_eq_one h1
       simpa only [wittGeZeroToMatrix_apply, Matrix.zero_apply] using congr_fun (congr_fun hD a) j
   · simpa only [wittGeZeroToMatrix_apply, Matrix.zero_apply] using
@@ -772,8 +773,8 @@ theorem ker_wittGeZeroToMatrix [Fintype σ] [DecidableEq σ] :
 
 theorem surjective_wittGeZeroToMatrix [Fintype σ] [DecidableEq σ] :
     Function.Surjective (wittGeZeroToMatrix R σ) := fun A ↦
-  ⟨⟨((wittZeroLieEquivMatrix R σ).symm A).1,
-      wittPiece_le_wittGe R σ le_rfl ((wittZeroLieEquivMatrix R σ).symm A).2⟩,
+  ⟨⟨((wittZeroLieEquivMatrix R σ).symm A).val,
+      wittPiece_le_wittGe R σ le_rfl ((wittZeroLieEquivMatrix R σ).symm A).property⟩,
     Matrix.ext fun i j ↦ by
       simpa only [wittGeZeroToMatrix_apply, wittZeroLieEquivMatrix_apply] using
         congr_fun (congr_fun ((wittZeroLieEquivMatrix R σ).apply_symm_apply A) i) j⟩
@@ -799,9 +800,9 @@ theorem wittZeroQuotEquiv_apply_mk [Fintype σ] [DecidableEq σ] (D : wittGe R �
 theorem wittZeroQuotEquiv_symm_apply [Fintype σ] [DecidableEq σ] (A : Matrix σ σ R) :
     (wittZeroQuotEquiv R σ).symm A =
       LieSubmodule.Quotient.mk
-        ⟨((wittZeroLieEquivMatrix R σ).symm A).1,
+        ⟨((wittZeroLieEquivMatrix R σ).symm A).val,
           wittPiece_le_wittGe R σ le_rfl
-            ((mem_wittZero_iff R σ).mp ((wittZeroLieEquivMatrix R σ).symm A).2)⟩ := by
+            ((mem_wittZero_iff R σ).mp ((wittZeroLieEquivMatrix R σ).symm A).property)⟩ := by
   apply (wittZeroQuotEquiv R σ).injective
   change wittZeroQuotEquiv R σ ((wittZeroQuotEquiv R σ).symm A) =
     wittZeroQuotEquiv R σ (LieSubmodule.Quotient.mk _)
@@ -843,7 +844,7 @@ theorem wittZeroLieEquivMatrix_wittEuler [Fintype σ] [DecidableEq σ] :
   ext i j; rw [wittZeroLieEquivMatrix_apply, wittEuler_X, coeff_X, Matrix.one_apply]
   by_cases h : i = j
   · subst h; simp
-  · simp [h, Ne.symm h, Finsupp.single_left_inj one_ne_zero]
+  · simp [h, Finsupp.single_left_inj one_ne_zero]
 
 @[simp]
 theorem wittGeZeroToMatrix_wittEuler [Fintype σ] [DecidableEq σ] :
@@ -968,13 +969,13 @@ theorem mem_derived_wittGe_zero_iff [Fintype σ] [DecidableEq σ] (D : wittGe R 
     | smul _ _ _ hx => rw [map_smul, Matrix.trace_smul, hx, smul_zero]
   · intro htr
     let embed : Matrix σ σ R →ₗ⁅R⁆ wittGe R σ 0 :=
-      { toFun := fun B ↦ ⟨((wittZeroLieEquivMatrix R σ).symm B).1,
-            wittPiece_le_wittGe R σ le_rfl ((wittZeroLieEquivMatrix R σ).symm B).2⟩
-        map_add' := fun B₁ B₂ ↦ Subtype.ext (congr_arg (fun x : wittZero R σ ↦ x.1)
+      { toFun := fun B ↦ ⟨((wittZeroLieEquivMatrix R σ).symm B).val,
+            wittPiece_le_wittGe R σ le_rfl ((wittZeroLieEquivMatrix R σ).symm B).property⟩
+        map_add' := fun B₁ B₂ ↦ Subtype.ext (congr_arg (fun x : wittZero R σ ↦ x.val)
           ((wittZeroLieEquivMatrix R σ).symm.map_add B₁ B₂))
-        map_smul' := fun r B ↦ Subtype.ext (congr_arg (fun x : wittZero R σ ↦ x.1)
+        map_smul' := fun r B ↦ Subtype.ext (congr_arg (fun x : wittZero R σ ↦ x.val)
           ((wittZeroLieEquivMatrix R σ).symm.map_smul r B))
-        map_lie' := fun {B₁ B₂} ↦ Subtype.ext (congr_arg (fun x : wittZero R σ ↦ x.1)
+        map_lie' := fun {B₁ B₂} ↦ Subtype.ext (congr_arg (fun x : wittZero R σ ↦ x.val)
           ((wittZeroLieEquivMatrix R σ).symm.map_lie B₁ B₂)) }
     have hembed : ∀ B : Matrix σ σ R, B.trace = 0 →
         embed B ∈ ⁅(⊤ : LieIdeal R (wittGe R σ 0)), (⊤ : LieIdeal R (wittGe R σ 0))⁆ := by
@@ -993,8 +994,8 @@ theorem mem_derived_wittGe_zero_iff [Fintype σ] [DecidableEq σ] (D : wittGe R 
     have hrem : D - embed (wittGeZeroToMatrix R σ D) ∈ wittGeIdeal R σ 1 := by
       rw [← ker_wittGeZeroToMatrix R σ, LieHom.mem_ker, map_sub, sub_eq_zero]
       ext i j
-      change (D.1 (X j)).coeff (Finsupp.single i 1) =
-        (((wittZeroLieEquivMatrix R σ).symm (wittGeZeroToMatrix R σ D)).1 (X j)).coeff
+      change (D.val (X j)).coeff (Finsupp.single i 1) =
+        (((wittZeroLieEquivMatrix R σ).symm (wittGeZeroToMatrix R σ D)).val (X j)).coeff
           (Finsupp.single i 1)
       exact (congr_fun (congr_fun ((wittZeroLieEquivMatrix R σ).apply_symm_apply
         (wittGeZeroToMatrix R σ D)) i) j).symm
@@ -1070,7 +1071,7 @@ theorem lieCharacter_wittGe_zero_eq_of_apply_wittEuler [Fintype σ]
 omit [CharZero R] in
 private lemma mem_derived_wittGe_one_of_eq_smul_lie {x : wittGe R σ 1}
     {u v : σ →₀ ℕ} {a b : σ} (hu : 2 ≤ u.degree) (hv : 2 ≤ v.degree) (c : R)
-    (h : x.1 = c • ⁅derivationMonomial R u a, derivationMonomial R v b⁆) :
+    (h : x.val = c • ⁅derivationMonomial R u a, derivationMonomial R v b⁆) :
     x ∈ ⁅(⊤ : LieIdeal R (wittGe R σ 1)), (⊤ : LieIdeal R (wittGe R σ 1))⁆ := by
   let U : wittGe R σ 1 := ⟨derivationMonomial R u a, derivationMonomial_mem_wittGe R σ (by omega) a⟩
   let V : wittGe R σ 1 := ⟨derivationMonomial R v b, derivationMonomial_mem_wittGe R σ (by omega) b⟩
@@ -1247,11 +1248,12 @@ theorem not_mem_derived_wittGe_one_finOne :
         Submodule.span R {⁅X, Y⁆ | (X : wittGe R (Fin 1) 1) (Y : wittGe R (Fin 1) 1)} := by
     rw [← LieAlgebra.coe_derivedSeries_one_eq]; exact hmem
   have happ : ∀ (A B : wittGe R (Fin 1) 1),
-      (A.1 (B.1 (X 0))).coeff (Finsupp.single 0 3) =
-        2 * (B.1 (X 0)).coeff (Finsupp.single 0 2) * (A.1 (X 0)).coeff (Finsupp.single 0 2) := by
+      (A.val (B.val (X 0))).coeff (Finsupp.single 0 3) =
+        2 * (B.val (X 0)).coeff (Finsupp.single 0 2) * (A.val (X 0)).coeff (Finsupp.single 0 2)
+          := by
     intro A B
-    let b := (B.1 (X 0)).coeff (Finsupp.single 0 2)
-    let rem : MvPolynomial (Fin 1) R := B.1 (X 0) - monomial (Finsupp.single 0 2) b
+    let b := (B.val (X 0)).coeff (Finsupp.single 0 2)
+    let rem : MvPolynomial (Fin 1) R := B.val (X 0) - monomial (Finsupp.single 0 2) b
     have hrem : ∀ β : Fin 1 →₀ ℕ, (β.degree : ℤ) < 3 → rem.coeff β = 0 := by
       intro β hβ
       have hβ_eq : β = Finsupp.single 0 (β 0) := Finsupp.ext fun k ↦ by fin_cases k; simp
@@ -1259,37 +1261,39 @@ theorem not_mem_derived_wittGe_one_finOne :
       rw [hβ_eq]
       by_cases h2 : β 0 = 2
       · rw [h2]; simp [rem, b]
-      · rw [coeff_sub, coeff_monomial,
-          ite_eq_right fun h ↦ h2 ((Finsupp.single_injective 0 h).symm), sub_zero]
-        exact B.2 0 (Finsupp.single 0 (β 0)) (by simp; omega)
-    have hArem : (A.1 rem).coeff (Finsupp.single 0 3) = 0 :=
+      · rw [AddMonoidAlgebra.coeff_sub, sub_apply, coeff_monomial,
+          ite_eq_right fun h ↦ h2 (Finsupp.single_injective 0 h), sub_zero]
+        exact B.property 0 (Finsupp.single 0 (β 0)) (by simp; omega)
+    have hArem : (A.val rem).coeff (Finsupp.single 0 3) = 0 :=
       coeff_derivation_eq_zero_of_forall R (Fin 1) (P := (· < 1 + 1)) (Q := (· < 3))
-        ((mem_wittGe_iff R (Fin 1)).mp A.2) hrem fun _ _ hac ↦ by simp at hac; omega
+        ((mem_wittGe_iff R (Fin 1)).mp A.property) hrem fun _ _ hac ↦ by simp at hac; omega
     have hmon : monomial (Finsupp.single (0 : Fin 1) 2) b = C b * (X 0 * X 0) := by
       rw [X, monomial_mul_monomial, C_mul_monomial]; simp [← Finsupp.single_add]
     conv_lhs =>
-      rw [show B.1 (X 0) = monomial (Finsupp.single 0 2) b + rem from (add_sub_cancel _ _).symm]
-    rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hArem, add_zero, hmon, C_mul',
-      A.1.map_smul, A.1.leibniz, smul_eq_mul, coeff_smul, smul_eq_mul,
-      AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+      rw [show B.val (X 0) = monomial (Finsupp.single 0 2) b + rem from (add_sub_cancel _ _).symm]
+    rw [map_add, AddMonoidAlgebra.coeff_add, add_apply, hArem, add_zero, hmon, C_mul',
+      A.val.map_smul, A.val.leibniz, smul_eq_mul, AddMonoidAlgebra.coeff_smul, smul_apply,
+      smul_eq_mul, AddMonoidAlgebra.coeff_add, add_apply,
       show Finsupp.single (0 : Fin 1) 3 = Finsupp.single 0 1 + Finsupp.single 0 2 by
         rw [← Finsupp.single_add],
       X, coeff_monomial_mul]
     dsimp only [b]; rw [X]; ring
   have hcoeff_zero : ∀ D : wittGe R (Fin 1) 1,
       D ∈ Submodule.span R {⁅X, Y⁆ | (X : wittGe R (Fin 1) 1) (Y : wittGe R (Fin 1) 1)} →
-        (D.1 (X 0)).coeff (Finsupp.single 0 3) = 0 := fun _ hD ↦ by
+        (D.val (X 0)).coeff (Finsupp.single 0 3) = 0 := fun _ hD ↦ by
     induction hD using Submodule.span_induction with
     | mem _ hx =>
       obtain ⟨A, B, rfl⟩ := hx
-      change (⁅A.1, B.1⁆ (X 0)).coeff (Finsupp.single 0 3) = 0
-      rw [Derivation.commutator_apply, coeff_sub, happ A B, happ B A]; ring
+      change (⁅A.val, B.val⁆ (X 0)).coeff (Finsupp.single 0 3) = 0
+      rw [Derivation.commutator_apply, AddMonoidAlgebra.coeff_sub, sub_apply,
+        happ A B, happ B A]; ring
     | zero => simp
     | add x y _ _ hx hy =>
-      change (x.1 (X 0) + y.1 (X 0)).coeff _ = 0
-      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hx, hy, add_zero]
+      change (x.val (X 0) + y.val (X 0)).coeff _ = 0
+      rw [AddMonoidAlgebra.coeff_add, add_apply, hx, hy, add_zero]
     | smul r x _ hx =>
-      change (r • x.1 (X 0)).coeff _ = 0; rw [coeff_smul, hx, smul_zero]
+      change (r • x.val (X 0)).coeff _ = 0
+      rw [AddMonoidAlgebra.coeff_smul, smul_apply, hx, smul_zero]
   have h0 := hcoeff_zero _ hspan
   simp only [derivationMonomial_X_self, coeff_monomial, ↓reduceIte] at h0
   exact one_ne_zero h0

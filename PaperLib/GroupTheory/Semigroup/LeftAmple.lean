@@ -160,12 +160,12 @@ cancellative. -/
 theorem isRightCancelMul_rightUnitSubmonoid (M : Type*) [Monoid M] :
     IsRightCancelMul (rightUnitSubmonoid M) where
   mul_right_cancel a b c h := by
-    obtain ⟨y, hy⟩ := mem_rightUnitSubmonoid_iff_exists_mul_eq_one.mp a.2
-    have hval : b.1 * a.1 = c.1 * a.1 := congrArg Subtype.val h
+    obtain ⟨y, hy⟩ := mem_rightUnitSubmonoid_iff_exists_mul_eq_one.mp a.property
+    have hval : b.val * a.val = c.val * a.val := congrArg Subtype.val h
     exact Subtype.ext <| by
-      calc b.1 = (b.1 * a.1) * y := by rw [mul_assoc, hy, mul_one]
-        _ = (c.1 * a.1) * y := by rw [hval]
-        _ = c.1 := by rw [mul_assoc, hy, mul_one]
+      calc b.val = (b.val * a.val) * y := by rw [mul_assoc, hy, mul_one]
+        _ = (c.val * a.val) * y := by rw [hval]
+        _ = c.val := by rw [mul_assoc, hy, mul_one]
 
 end Monoid
 
@@ -627,11 +627,11 @@ theorem isLeftAmple_iff_exists_isLeftAmpleUnaryOp :
 
 private lemma isLeftAmpleUnaryOp_subsemigroup (hS : IsLeftAmple S) (T : Subsemigroup S)
     (hT : ∀ a ∈ T, hS.plus a ∈ T) :
-    IsLeftAmpleUnaryOp T (fun x : T ↦ ⟨hS.plus x.1, hT x.1 x.2⟩) :=
+    IsLeftAmpleUnaryOp T (fun x : T ↦ ⟨hS.plus x.val, hT x.val x.property⟩) :=
   let hU := hS.isLeftAmpleUnaryOp_plus
-  ⟨fun a ↦ Subtype.ext (hU.1 a.1).eq, fun a ↦ Subtype.ext (hU.2.1 a.1),
-    fun a b ↦ Subtype.ext (hU.2.2.1 a.1 b.1), fun a b ↦ Subtype.ext (hU.2.2.2.1 a.1 b.1),
-    fun a x y hxy ↦ Subtype.ext (hU.2.2.2.2 a.1 x.1 y.1 (congrArg Subtype.val hxy))⟩
+  ⟨fun a ↦ Subtype.ext (hU.1 a.val).eq, fun a ↦ Subtype.ext (hU.2.1 a.val),
+    fun a b ↦ Subtype.ext (hU.2.2.1 a.val b.val), fun a b ↦ Subtype.ext (hU.2.2.2.1 a.val b.val),
+    fun a x y hxy ↦ Subtype.ext (hU.2.2.2.2 a.val x.val y.val (congrArg Subtype.val hxy))⟩
 
 /-- Any subsemigroup of a left ample semigroup closed under `plus` is left ample. -/
 theorem isLeftAmple_subsemigroup_of_plus_mem (hS : IsLeftAmple S) (T : Subsemigroup S)
@@ -703,8 +703,8 @@ theorem isLeftAmple_and_subsingleton_idempotents_iff_isRightCancelMul (M : Type*
       ⟨1, IsIdempotentElem.one, fun e he ↦
         congrArg Subtype.val (hsub.elim ⟨e, he⟩ ⟨1, IsIdempotentElem.one⟩)⟩
     exact (isLeftAmple_and_existsUnique_idempotent_iff.mp ⟨hM, huniq⟩).choose_spec.2
-  · exact Subtype.ext <| (mul_right_cancel (a.2.eq.trans (one_mul a.1).symm)).trans
-      (mul_right_cancel (b.2.eq.trans (one_mul b.1).symm)).symm
+  · exact Subtype.ext <| (mul_right_cancel (a.property.eq.trans (one_mul a.val).symm)).trans
+      (mul_right_cancel (b.property.eq.trans (one_mul b.val).symm)).symm
 
 end Semigroup
 

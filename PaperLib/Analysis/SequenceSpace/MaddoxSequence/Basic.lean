@@ -63,6 +63,8 @@ sharpness of `0 < sInf (Set.range p)`, and the canonical metric Schauder bases o
   `doi:10.1016/s0304-0208(08)x7133-6`.
 * J. Boos and P. Cass, *Classical and Modern Methods in Summability*, Oxford University Press
   (2000), `doi:10.1093/oso/9780198501657.001.0001`.
+* D. Jena, S. Dutta, *Fractional ordered Euler Riesz sequence space*, arXiv:2301.05828 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,13 +98,9 @@ private lemma sum_negOnePow (n : ℕ) :
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [Finset.sum_range_succ, ih]
-    rcases Nat.even_or_odd n with hn | hn
-    · simp [hn, show (-1 : ℝ) ^ (n + 1) = -1 by rw [pow_succ, hn.neg_one_pow, one_mul],
-        show ¬ Even (n + 1) by simpa [Nat.even_add_one] using hn]
-    · simp [Nat.not_even_iff_odd.mpr hn,
-        show (-1 : ℝ) ^ (n + 1) = 1 by rw [pow_succ, hn.neg_one_pow, neg_mul, one_mul, neg_neg],
-        Nat.even_add_one.mpr (Nat.not_even_iff_odd.mpr hn)]
+    rw [Finset.sum_range_succ, ih, pow_succ]
+    rcases Nat.even_or_odd n with hn | hn <;>
+      simp [hn.neg_one_pow, Nat.even_add_one, Nat.not_even_iff_odd, hn]
 
 /-- The alternating sequence `k ↦ (-1 : ℝ) ^ k` lies in `bs`. -/
 theorem memBSSeq_negOnePow : MemBSSeq (fun k : ℕ ↦ (-1 : ℝ) ^ k) :=
@@ -546,22 +544,22 @@ variable {𝕜 : Type*} [NormedField 𝕜] {p : ℕ → ℝ} {hp_pos : ∀ k, 0 
 
 /-- Function coercion viewing `MaddoxLInfty` elements as sequences `ℕ → 𝕜`. -/
 instance : FunLike (MaddoxLInfty 𝕜 p hp_pos hp_bdd) ℕ 𝕜 where
-  coe x := x.toSeq.1; coe_injective x y h := by cases x; cases y; congr 1; exact Subtype.ext h
+  coe x := x.toSeq.val; coe_injective x y h := by cases x; cases y; congr 1; exact Subtype.ext h
 @[ext] theorem MaddoxLInfty.ext {x y : MaddoxLInfty 𝕜 p hp_pos hp_bdd} (h : ∀ k, x k = y k) :
     x = y := DFunLike.ext x y h
 /-- Zero element of `MaddoxLInfty`. -/
 instance : Zero (MaddoxLInfty 𝕜 p hp_pos hp_bdd) := ⟨⟨⟨0, MemMaddoxLInfty.zero⟩⟩⟩
 /-- Addition on `MaddoxLInfty`. -/
 instance : Add (MaddoxLInfty 𝕜 p hp_pos hp_bdd) :=
-  ⟨fun x y ↦ ⟨⟨x.toSeq.1 + y.toSeq.1, x.toSeq.2.add hp_pos hp_bdd y.toSeq.2⟩⟩⟩
+  ⟨fun x y ↦ ⟨⟨x.toSeq.val + y.toSeq.val, x.toSeq.property.add hp_pos hp_bdd y.toSeq.property⟩⟩⟩
 /-- Negation on `MaddoxLInfty`. -/
-instance : Neg (MaddoxLInfty 𝕜 p hp_pos hp_bdd) := ⟨fun x ↦ ⟨⟨-x.toSeq.1, x.toSeq.2.neg⟩⟩⟩
+instance : Neg (MaddoxLInfty 𝕜 p hp_pos hp_bdd) := ⟨fun x ↦ ⟨⟨-x.toSeq.val, x.toSeq.property.neg⟩⟩⟩
 /-- Subtraction on `MaddoxLInfty`. -/
 instance : Sub (MaddoxLInfty 𝕜 p hp_pos hp_bdd) :=
-  ⟨fun x y ↦ ⟨⟨x.toSeq.1 - y.toSeq.1, x.toSeq.2.sub hp_pos hp_bdd y.toSeq.2⟩⟩⟩
+  ⟨fun x y ↦ ⟨⟨x.toSeq.val - y.toSeq.val, x.toSeq.property.sub hp_pos hp_bdd y.toSeq.property⟩⟩⟩
 /-- Scalar multiplication on `MaddoxLInfty`. -/
 instance : SMul 𝕜 (MaddoxLInfty 𝕜 p hp_pos hp_bdd) :=
-  ⟨fun c x ↦ ⟨⟨c • x.toSeq.1, x.toSeq.2.smul hp_pos hp_bdd c⟩⟩⟩
+  ⟨fun c x ↦ ⟨⟨c • x.toSeq.val, x.toSeq.property.smul hp_pos hp_bdd c⟩⟩⟩
 @[simp] theorem MaddoxLInfty.zero_apply (k : ℕ) :
     (0 : MaddoxLInfty 𝕜 p hp_pos hp_bdd) k = 0 := (rfl)
 @[simp] theorem MaddoxLInfty.add_apply (x y : MaddoxLInfty 𝕜 p hp_pos hp_bdd) (k : ℕ) :
@@ -591,36 +589,36 @@ instance : Module 𝕜 (MaddoxLInfty 𝕜 p hp_pos hp_bdd) :=
     zero_smul := fun _ ↦ MaddoxLInfty.ext fun _ ↦ zero_mul _ }
 /-- Translation-invariant `MetricSpace` structure on `MaddoxLInfty`. -/
 noncomputable instance : MetricSpace (MaddoxLInfty 𝕜 p hp_pos hp_bdd) where
-  dist x y := maddoxParanorm p (x.toSeq.1 - y.toSeq.1)
+  dist x y := maddoxParanorm p (x.toSeq.val - y.toSeq.val)
   dist_self x := by rw [sub_self, maddoxParanorm_zero hp_pos]
-  dist_comm x y := maddoxParanorm_sub_comm p x.toSeq.1 y.toSeq.1
+  dist_comm x y := maddoxParanorm_sub_comm p x.toSeq.val y.toSeq.val
   dist_triangle x y z := by
-    rw [← sub_add_sub_cancel x.toSeq.1 y.toSeq.1 z.toSeq.1]
-    exact maddoxParanorm_add_le hp_pos hp_bdd (x.toSeq.2.sub hp_pos hp_bdd y.toSeq.2)
-      (y.toSeq.2.sub hp_pos hp_bdd z.toSeq.2)
+    rw [← sub_add_sub_cancel x.toSeq.val y.toSeq.val z.toSeq.val]
+    exact maddoxParanorm_add_le hp_pos hp_bdd (x.toSeq.property.sub hp_pos hp_bdd y.toSeq.property)
+      (y.toSeq.property.sub hp_pos hp_bdd z.toSeq.property)
   eq_of_dist_eq_zero {x y} h := DFunLike.coe_injective <| sub_eq_zero.1 <|
-    (maddoxParanorm_eq_zero_iff hp_pos (x.toSeq.2.sub hp_pos hp_bdd y.toSeq.2)).1 h
+    (maddoxParanorm_eq_zero_iff hp_pos (x.toSeq.property.sub hp_pos hp_bdd y.toSeq.property)).1 h
 theorem MaddoxLInfty.dist_def (x y : MaddoxLInfty 𝕜 p hp_pos hp_bdd) :
-    dist x y = maddoxParanorm p (x.toSeq.1 - y.toSeq.1) := (rfl)
+    dist x y = maddoxParanorm p (x.toSeq.val - y.toSeq.val) := (rfl)
 
 /-- Function coercion viewing `MaddoxC` elements as sequences `ℕ → 𝕜`. -/
 instance : FunLike (MaddoxC 𝕜 p hp_pos hp_bdd) ℕ 𝕜 where
-  coe x := x.toSeq.1; coe_injective x y h := by cases x; cases y; congr 1; exact Subtype.ext h
+  coe x := x.toSeq.val; coe_injective x y h := by cases x; cases y; congr 1; exact Subtype.ext h
 @[ext] theorem MaddoxC.ext {x y : MaddoxC 𝕜 p hp_pos hp_bdd} (h : ∀ k, x k = y k) :
     x = y := DFunLike.ext x y h
 /-- Zero element of `MaddoxC`. -/
 instance : Zero (MaddoxC 𝕜 p hp_pos hp_bdd) := ⟨⟨⟨0, MemMaddoxC.zero hp_pos⟩⟩⟩
 /-- Addition on `MaddoxC`. -/
 instance : Add (MaddoxC 𝕜 p hp_pos hp_bdd) :=
-  ⟨fun x y ↦ ⟨⟨x.toSeq.1 + y.toSeq.1, x.toSeq.2.add hp_pos hp_bdd y.toSeq.2⟩⟩⟩
+  ⟨fun x y ↦ ⟨⟨x.toSeq.val + y.toSeq.val, x.toSeq.property.add hp_pos hp_bdd y.toSeq.property⟩⟩⟩
 /-- Negation on `MaddoxC`. -/
-instance : Neg (MaddoxC 𝕜 p hp_pos hp_bdd) := ⟨fun x ↦ ⟨⟨-x.toSeq.1, x.toSeq.2.neg⟩⟩⟩
+instance : Neg (MaddoxC 𝕜 p hp_pos hp_bdd) := ⟨fun x ↦ ⟨⟨-x.toSeq.val, x.toSeq.property.neg⟩⟩⟩
 /-- Subtraction on `MaddoxC`. -/
 instance : Sub (MaddoxC 𝕜 p hp_pos hp_bdd) :=
-  ⟨fun x y ↦ ⟨⟨x.toSeq.1 - y.toSeq.1, x.toSeq.2.sub hp_pos hp_bdd y.toSeq.2⟩⟩⟩
+  ⟨fun x y ↦ ⟨⟨x.toSeq.val - y.toSeq.val, x.toSeq.property.sub hp_pos hp_bdd y.toSeq.property⟩⟩⟩
 /-- Scalar multiplication on `MaddoxC`. -/
 instance : SMul 𝕜 (MaddoxC 𝕜 p hp_pos hp_bdd) :=
-  ⟨fun c x ↦ ⟨⟨c • x.toSeq.1, x.toSeq.2.smul hp_pos hp_bdd c⟩⟩⟩
+  ⟨fun c x ↦ ⟨⟨c • x.toSeq.val, x.toSeq.property.smul hp_pos hp_bdd c⟩⟩⟩
 @[simp] theorem MaddoxC.zero_apply (k : ℕ) : (0 : MaddoxC 𝕜 p hp_pos hp_bdd) k = 0 := (rfl)
 @[simp] theorem MaddoxC.add_apply (x y : MaddoxC 𝕜 p hp_pos hp_bdd) (k : ℕ) :
     (x + y) k = x k + y k := (rfl)
@@ -648,31 +646,30 @@ instance : Module 𝕜 (MaddoxC 𝕜 p hp_pos hp_bdd) :=
     zero_smul := fun _ ↦ MaddoxC.ext fun _ ↦ zero_mul _ }
 /-- Translation-invariant `MetricSpace` structure on `MaddoxC`. -/
 noncomputable instance : MetricSpace (MaddoxC 𝕜 p hp_pos hp_bdd) :=
-  MetricSpace.induced
-    (fun x : MaddoxC 𝕜 p hp_pos hp_bdd ↦
-      (⟨⟨x.toSeq.1, x.toSeq.2.memMaddoxLInfty hp_pos hp_bdd⟩⟩ : MaddoxLInfty 𝕜 p hp_pos hp_bdd))
-    (fun _ _ h ↦ DFunLike.coe_injective (congrArg (fun z ↦ z.toSeq.1) h)) inferInstance
+  MetricSpace.induced (β := MaddoxLInfty 𝕜 p hp_pos hp_bdd)
+    (fun x ↦ ⟨⟨x.toSeq.val, x.toSeq.property.memMaddoxLInfty hp_pos hp_bdd⟩⟩)
+    (fun _ _ h ↦ DFunLike.coe_injective (congrArg (fun z ↦ z.toSeq.val) h)) inferInstance
 theorem MaddoxC.dist_def (x y : MaddoxC 𝕜 p hp_pos hp_bdd) :
-    dist x y = maddoxParanorm p (x.toSeq.1 - y.toSeq.1) := (rfl)
+    dist x y = maddoxParanorm p (x.toSeq.val - y.toSeq.val) := (rfl)
 
 /-- Function coercion viewing `MaddoxC0` elements as sequences `ℕ → 𝕜`. -/
 instance : FunLike (MaddoxC0 𝕜 p hp_pos hp_bdd) ℕ 𝕜 where
-  coe x := x.toSeq.1; coe_injective x y h := by cases x; cases y; congr 1; exact Subtype.ext h
+  coe x := x.toSeq.val; coe_injective x y h := by cases x; cases y; congr 1; exact Subtype.ext h
 @[ext] theorem MaddoxC0.ext {x y : MaddoxC0 𝕜 p hp_pos hp_bdd} (h : ∀ k, x k = y k) :
     x = y := DFunLike.ext x y h
 /-- Zero element of `MaddoxC0`. -/
 instance : Zero (MaddoxC0 𝕜 p hp_pos hp_bdd) := ⟨⟨⟨0, MemMaddoxC0.zero hp_pos⟩⟩⟩
 /-- Addition on `MaddoxC0`. -/
 instance : Add (MaddoxC0 𝕜 p hp_pos hp_bdd) :=
-  ⟨fun x y ↦ ⟨⟨x.toSeq.1 + y.toSeq.1, x.toSeq.2.add hp_pos hp_bdd y.toSeq.2⟩⟩⟩
+  ⟨fun x y ↦ ⟨⟨x.toSeq.val + y.toSeq.val, x.toSeq.property.add hp_pos hp_bdd y.toSeq.property⟩⟩⟩
 /-- Negation on `MaddoxC0`. -/
-instance : Neg (MaddoxC0 𝕜 p hp_pos hp_bdd) := ⟨fun x ↦ ⟨⟨-x.toSeq.1, x.toSeq.2.neg⟩⟩⟩
+instance : Neg (MaddoxC0 𝕜 p hp_pos hp_bdd) := ⟨fun x ↦ ⟨⟨-x.toSeq.val, x.toSeq.property.neg⟩⟩⟩
 /-- Subtraction on `MaddoxC0`. -/
 instance : Sub (MaddoxC0 𝕜 p hp_pos hp_bdd) :=
-  ⟨fun x y ↦ ⟨⟨x.toSeq.1 - y.toSeq.1, x.toSeq.2.sub hp_pos hp_bdd y.toSeq.2⟩⟩⟩
+  ⟨fun x y ↦ ⟨⟨x.toSeq.val - y.toSeq.val, x.toSeq.property.sub hp_pos hp_bdd y.toSeq.property⟩⟩⟩
 /-- Scalar multiplication on `MaddoxC0`. -/
 instance : SMul 𝕜 (MaddoxC0 𝕜 p hp_pos hp_bdd) :=
-  ⟨fun c x ↦ ⟨⟨c • x.toSeq.1, x.toSeq.2.smul hp_pos hp_bdd c⟩⟩⟩
+  ⟨fun c x ↦ ⟨⟨c • x.toSeq.val, x.toSeq.property.smul hp_pos hp_bdd c⟩⟩⟩
 @[simp] theorem MaddoxC0.zero_apply (k : ℕ) : (0 : MaddoxC0 𝕜 p hp_pos hp_bdd) k = 0 := (rfl)
 @[simp] theorem MaddoxC0.add_apply (x y : MaddoxC0 𝕜 p hp_pos hp_bdd) (k : ℕ) :
     (x + y) k = x k + y k := (rfl)
@@ -700,12 +697,11 @@ instance : Module 𝕜 (MaddoxC0 𝕜 p hp_pos hp_bdd) :=
     zero_smul := fun _ ↦ MaddoxC0.ext fun _ ↦ zero_mul _ }
 /-- Translation-invariant `MetricSpace` structure on `MaddoxC0`. -/
 noncomputable instance : MetricSpace (MaddoxC0 𝕜 p hp_pos hp_bdd) :=
-  MetricSpace.induced
-    (fun x : MaddoxC0 𝕜 p hp_pos hp_bdd ↦
-      (⟨⟨x.toSeq.1, x.toSeq.2.memMaddoxLInfty hp_pos hp_bdd⟩⟩ : MaddoxLInfty 𝕜 p hp_pos hp_bdd))
-    (fun _ _ h ↦ DFunLike.coe_injective (congrArg (fun z ↦ z.toSeq.1) h)) inferInstance
+  MetricSpace.induced (β := MaddoxLInfty 𝕜 p hp_pos hp_bdd)
+    (fun x ↦ ⟨⟨x.toSeq.val, x.toSeq.property.memMaddoxLInfty hp_pos hp_bdd⟩⟩)
+    (fun _ _ h ↦ DFunLike.coe_injective (congrArg (fun z ↦ z.toSeq.val) h)) inferInstance
 theorem MaddoxC0.dist_def (x y : MaddoxC0 𝕜 p hp_pos hp_bdd) :
-    dist x y = maddoxParanorm p (x.toSeq.1 - y.toSeq.1) := (rfl)
+    dist x y = maddoxParanorm p (x.toSeq.val - y.toSeq.val) := (rfl)
 
 end BundledInstances
 
@@ -715,7 +711,7 @@ variable (𝕜 : Type*) [NormedField 𝕜] {p : ℕ → ℝ} (hp_pos : ∀ k, 0 
 
 /-- Canonical linear injection embedding `MaddoxLInfty` into `ℕ → 𝕜`. -/
 def maddoxLInftyToSeqLM : MaddoxLInfty 𝕜 p hp_pos hp_bdd →ₗ[𝕜] (ℕ → 𝕜) where
-  toFun x := x.toSeq.1; map_add' _ _ := rfl; map_smul' _ _ := rfl
+  toFun x := x.toSeq.val; map_add' _ _ := rfl; map_smul' _ _ := rfl
 @[simp] theorem maddoxLInftyToSeqLM_apply {hp_pos : ∀ k, 0 < p k}
     {hp_bdd : BddAbove (Set.range p)} (x : MaddoxLInfty 𝕜 p hp_pos hp_bdd) (k : ℕ) :
     maddoxLInftyToSeqLM 𝕜 hp_pos hp_bdd x k = x k := (rfl)
@@ -725,11 +721,11 @@ theorem maddoxLInftyToSeqLM_injective :
 /-- Range characterization of `maddoxLInftyToSeqLM`. -/
 theorem range_maddoxLInftyToSeqLM :
     Set.range (maddoxLInftyToSeqLM 𝕜 hp_pos hp_bdd) = {x | MemMaddoxLInfty p x} := by
-  ext x; exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.toSeq.2, fun hx ↦ ⟨⟨⟨x, hx⟩⟩, rfl⟩⟩
+  ext x; exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.toSeq.property, fun hx ↦ ⟨⟨⟨x, hx⟩⟩, rfl⟩⟩
 
 /-- Canonical linear injection embedding `MaddoxC` into `ℕ → 𝕜`. -/
 def maddoxCToSeqLM : MaddoxC 𝕜 p hp_pos hp_bdd →ₗ[𝕜] (ℕ → 𝕜) where
-  toFun x := x.toSeq.1; map_add' _ _ := rfl; map_smul' _ _ := rfl
+  toFun x := x.toSeq.val; map_add' _ _ := rfl; map_smul' _ _ := rfl
 @[simp] theorem maddoxCToSeqLM_apply {hp_pos : ∀ k, 0 < p k}
     {hp_bdd : BddAbove (Set.range p)} (x : MaddoxC 𝕜 p hp_pos hp_bdd) (k : ℕ) :
     maddoxCToSeqLM 𝕜 hp_pos hp_bdd x k = x k := (rfl)
@@ -739,11 +735,11 @@ theorem maddoxCToSeqLM_injective : Function.Injective (maddoxCToSeqLM 𝕜 hp_po
 /-- Range characterization of `maddoxCToSeqLM`. -/
 theorem range_maddoxCToSeqLM :
     Set.range (maddoxCToSeqLM 𝕜 hp_pos hp_bdd) = {x | MemMaddoxC p x} := by
-  ext x; exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.toSeq.2, fun hx ↦ ⟨⟨⟨x, hx⟩⟩, rfl⟩⟩
+  ext x; exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.toSeq.property, fun hx ↦ ⟨⟨⟨x, hx⟩⟩, rfl⟩⟩
 
 /-- Canonical linear injection embedding `MaddoxC0` into `ℕ → 𝕜`. -/
 def maddoxC0ToSeqLM : MaddoxC0 𝕜 p hp_pos hp_bdd →ₗ[𝕜] (ℕ → 𝕜) where
-  toFun x := x.toSeq.1; map_add' _ _ := rfl; map_smul' _ _ := rfl
+  toFun x := x.toSeq.val; map_add' _ _ := rfl; map_smul' _ _ := rfl
 @[simp] theorem maddoxC0ToSeqLM_apply {hp_pos : ∀ k, 0 < p k}
     {hp_bdd : BddAbove (Set.range p)} (x : MaddoxC0 𝕜 p hp_pos hp_bdd) (k : ℕ) :
     maddoxC0ToSeqLM 𝕜 hp_pos hp_bdd x k = x k := (rfl)
@@ -753,7 +749,7 @@ theorem maddoxC0ToSeqLM_injective : Function.Injective (maddoxC0ToSeqLM 𝕜 hp_
 /-- Range characterization of `maddoxC0ToSeqLM`. -/
 theorem range_maddoxC0ToSeqLM :
     Set.range (maddoxC0ToSeqLM 𝕜 hp_pos hp_bdd) = {x | MemMaddoxC0 p x} := by
-  ext x; exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.toSeq.2, fun hx ↦ ⟨⟨⟨x, hx⟩⟩, rfl⟩⟩
+  ext x; exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.toSeq.property, fun hx ↦ ⟨⟨⟨x, hx⟩⟩, rfl⟩⟩
 
 end SequenceEmbeddings
 
@@ -797,7 +793,7 @@ variable {𝕜} {hp_pos} {hp_bdd}
 
 private lemma rpow_sub_le_dist_maddoxLInfty (x y : MaddoxLInfty 𝕜 p hp_pos hp_bdd) (k : ℕ) :
     ‖x k - y k‖ ^ (p k / maddoxExpBound p) ≤ dist x y :=
-  rpow_div_maddoxExpBound_le_maddoxParanorm (x.toSeq.2.sub hp_pos hp_bdd y.toSeq.2) k
+  rpow_div_maddoxExpBound_le_maddoxParanorm (x.toSeq.property.sub hp_pos hp_bdd y.toSeq.property) k
 
 private lemma norm_sub_rpow_three_le {p : ℕ → ℝ} (hp_pos : ∀ k, 0 < p k)
     (hp_bdd : BddAbove (Set.range p)) (k : ℕ) (a b c d : 𝕜) :
@@ -826,7 +822,8 @@ noncomputable def maddoxCLim (x : MaddoxC 𝕜 p hp_pos hp_bdd) : 𝕜 := limUnd
 /-- Every `x : MaddoxC` converges coordinatewise to `maddoxCLim x`. -/
 theorem tendsto_maddoxCLim (x : MaddoxC 𝕜 p hp_pos hp_bdd) :
     Tendsto (x : ℕ → 𝕜) atTop (𝓝 (maddoxCLim x)) :=
-  tendsto_nhds_limUnder ((memConvergentSeq_def _).1 (x.toSeq.2.memConvergentSeq hp_pos hp_bdd))
+  tendsto_nhds_limUnder ((memConvergentSeq_def _).1
+      (x.toSeq.property.memConvergentSeq hp_pos hp_bdd))
 /-- Uniqueness of `maddoxCLim` from coordinate convergence. -/
 theorem maddoxCLim_eq_of_tendsto {x : MaddoxC 𝕜 p hp_pos hp_bdd} {l : 𝕜}
     (h : Tendsto (x : ℕ → 𝕜) atTop (𝓝 l)) : maddoxCLim x = l :=
@@ -839,7 +836,7 @@ theorem maddoxCLim_eq_of_tendsto_rpow {x : MaddoxC 𝕜 p hp_pos hp_bdd} {l : �
 /-- Every `x : MaddoxC` satisfies `‖x k - maddoxCLim x‖ ^ p k → 0`. -/
 theorem tendsto_rpow_sub_maddoxCLim (x : MaddoxC 𝕜 p hp_pos hp_bdd) :
     Tendsto (fun k ↦ ‖x k - maddoxCLim x‖ ^ p k) atTop (𝓝 0) := by
-  obtain ⟨l, hl⟩ := x.toSeq.2; rwa [maddoxCLim_eq_of_tendsto_rpow hl]
+  obtain ⟨l, hl⟩ := x.toSeq.property; rwa [maddoxCLim_eq_of_tendsto_rpow hl]
 @[simp] theorem maddoxCLim_constOne : maddoxCLim (maddoxCConstOne 𝕜 hp_pos hp_bdd) = 1 :=
   maddoxCLim_eq_of_tendsto (tendsto_const_nhds.congr fun k ↦ (maddoxCConstOne_apply 𝕜 k).symm)
 @[simp] theorem maddoxCLim_single (k : ℕ) (a : 𝕜) :
@@ -869,7 +866,7 @@ theorem continuous_maddoxCLim : Continuous (maddoxCLim : MaddoxC 𝕜 p hp_pos h
   obtain ⟨k, _, _⟩ := ((hev y).and (hev x)).exists
   have hyx : ‖y k - x k‖ ^ (p k / maddoxExpBound p) < δ / 3 :=
     (rpow_div_maddoxExpBound_le_maddoxParanorm
-      ((y.toSeq.2.sub hp_pos hp_bdd x.toSeq.2).memMaddoxLInfty hp_pos hp_bdd) k).trans_lt hy
+      ((y - x).toSeq.property.memMaddoxLInfty hp_pos hp_bdd) k).trans_lt hy
   have htri : ‖maddoxCLim y - maddoxCLim x‖ ^ (p k / maddoxExpBound p) < δ :=
     (norm_sub_rpow_three_le hp_pos hp_bdd k (maddoxCLim y) (y k) (x k) (maddoxCLim x)).trans_lt
       (by linarith)
@@ -921,33 +918,33 @@ private lemma continuous_eval_of_maddox_dist {X : Type*} [AddCommGroup X] [Metri
 /-- Addition and negation are continuous on `MaddoxLInfty`. -/
 instance : IsTopologicalAddGroup (MaddoxLInfty 𝕜 p hp_pos hp_bdd) :=
   isTopologicalAddGroup_of_maddox_dist hp_pos hp_bdd
-    (maddoxLInftyToSeqLM 𝕜 hp_pos hp_bdd).toAddMonoidHom (fun x ↦ x.toSeq.2) fun _ _ ↦ rfl
+    (maddoxLInftyToSeqLM 𝕜 hp_pos hp_bdd).toAddMonoidHom (fun x ↦ x.toSeq.property) fun _ _ ↦ rfl
 /-- Addition and negation are continuous on `MaddoxC`. -/
 instance : IsTopologicalAddGroup (MaddoxC 𝕜 p hp_pos hp_bdd) :=
   isTopologicalAddGroup_of_maddox_dist hp_pos hp_bdd
     (maddoxCToSeqLM 𝕜 hp_pos hp_bdd).toAddMonoidHom
-    (fun x ↦ x.toSeq.2.memMaddoxLInfty hp_pos hp_bdd) fun _ _ ↦ rfl
+    (fun x ↦ x.toSeq.property.memMaddoxLInfty hp_pos hp_bdd) fun _ _ ↦ rfl
 /-- Addition and negation are continuous on `MaddoxC0`. -/
 instance : IsTopologicalAddGroup (MaddoxC0 𝕜 p hp_pos hp_bdd) :=
   isTopologicalAddGroup_of_maddox_dist hp_pos hp_bdd
     (maddoxC0ToSeqLM 𝕜 hp_pos hp_bdd).toAddMonoidHom
-    (fun x ↦ x.toSeq.2.memMaddoxLInfty hp_pos hp_bdd) fun _ _ ↦ rfl
+    (fun x ↦ x.toSeq.property.memMaddoxLInfty hp_pos hp_bdd) fun _ _ ↦ rfl
 
 /-- Coordinate evaluation `x ↦ x k` is continuous on `MaddoxLInfty`. -/
 theorem continuous_eval_maddoxLInfty (k : ℕ) :
     Continuous (fun x : MaddoxLInfty 𝕜 p hp_pos hp_bdd ↦ x k) :=
   continuous_eval_of_maddox_dist hp_pos hp_bdd (maddoxLInftyToSeqLM 𝕜 hp_pos hp_bdd).toAddMonoidHom
-    (fun x ↦ x.toSeq.2) (fun _ _ ↦ rfl) k
+    (fun x ↦ x.toSeq.property) (fun _ _ ↦ rfl) k
 /-- Coordinate evaluation `x ↦ x k` is continuous on `MaddoxC`. -/
 theorem continuous_eval_maddoxC (k : ℕ) :
     Continuous (fun x : MaddoxC 𝕜 p hp_pos hp_bdd ↦ x k) :=
   continuous_eval_of_maddox_dist hp_pos hp_bdd (maddoxCToSeqLM 𝕜 hp_pos hp_bdd).toAddMonoidHom
-    (fun x ↦ x.toSeq.2.memMaddoxLInfty hp_pos hp_bdd) (fun _ _ ↦ rfl) k
+    (fun x ↦ x.toSeq.property.memMaddoxLInfty hp_pos hp_bdd) (fun _ _ ↦ rfl) k
 /-- Coordinate evaluation `x ↦ x k` is continuous on `MaddoxC0`. -/
 theorem continuous_eval_maddoxC0 (k : ℕ) :
     Continuous (fun x : MaddoxC0 𝕜 p hp_pos hp_bdd ↦ x k) :=
   continuous_eval_of_maddox_dist hp_pos hp_bdd (maddoxC0ToSeqLM 𝕜 hp_pos hp_bdd).toAddMonoidHom
-    (fun x ↦ x.toSeq.2.memMaddoxLInfty hp_pos hp_bdd) (fun _ _ ↦ rfl) k
+    (fun x ↦ x.toSeq.property.memMaddoxLInfty hp_pos hp_bdd) (fun _ _ ↦ rfl) k
 
 /-- `(MaddoxLInfty 𝕜 p hp_pos hp_bdd, d_p)` is a complete metric space when `𝕜` is complete. -/
 instance [CompleteSpace 𝕜] : CompleteSpace (MaddoxLInfty 𝕜 p hp_pos hp_bdd) := by
@@ -969,8 +966,8 @@ instance [CompleteSpace 𝕜] : CompleteSpace (MaddoxLInfty 𝕜 p hp_pos hp_bdd
       (rpow_sub_le_dist_maddoxLInfty (u n) (u m) k).trans (hN n hn m hm).le⟩)⟩
   obtain ⟨N₀, hN₀⟩ := hunif 2 zero_lt_two
   have hx_mem : MemMaddoxLInfty p x :=
-    ⟨(1 + maddoxParanorm p (u N₀).toSeq.1) ^ maddoxExpBound p, Set.forall_mem_range.2 fun k ↦ by
-      have h1 : ‖x k‖ ^ (p k / maddoxExpBound p) ≤ 1 + maddoxParanorm p (u N₀).toSeq.1 := by
+    ⟨(1 + maddoxParanorm p (u N₀).toSeq.val) ^ maddoxExpBound p, Set.forall_mem_range.2 fun k ↦ by
+      have h1 : ‖x k‖ ^ (p k / maddoxExpBound p) ≤ 1 + maddoxParanorm p (u N₀).toSeq.val := by
         have htri : ‖x k‖ ^ (p k / maddoxExpBound p) ≤
             ‖x k - u N₀ k‖ ^ (p k / maddoxExpBound p) + ‖u N₀ k‖ ^ (p k / maddoxExpBound p) := by
           simpa only [sub_add_cancel] using norm_add_rpow_le (x k - u N₀ k) (u N₀ k)
@@ -978,7 +975,7 @@ instance [CompleteSpace 𝕜] : CompleteSpace (MaddoxLInfty 𝕜 p hp_pos hp_bdd
         have hdiff : ‖x k - u N₀ k‖ ^ (p k / maddoxExpBound p) ≤ 1 := by
           rw [← neg_sub, norm_neg]; exact (hN₀ N₀ le_rfl k).trans_eq (by norm_num)
         exact htri.trans (add_le_add hdiff
-          (rpow_div_maddoxExpBound_le_maddoxParanorm (u N₀).toSeq.2 k))
+          (rpow_div_maddoxExpBound_le_maddoxParanorm (u N₀).toSeq.property k))
       have hpow := Real.rpow_le_rpow (Real.rpow_nonneg (norm_nonneg _) _) h1
         (maddoxExpBound_pos p).le
       rwa [← Real.rpow_mul (norm_nonneg _), div_mul_cancel₀ _ (maddoxExpBound_pos p).ne'] at hpow⟩
@@ -1113,17 +1110,17 @@ theorem isClosed_maddoxCSubmodule [CompleteSpace 𝕜] :
 
 /-- `(MaddoxC0 𝕜 p hp_pos hp_bdd, d_p)` is a complete metric space when `𝕜` is complete. -/
 instance [CompleteSpace 𝕜] : CompleteSpace (MaddoxC0 𝕜 p hp_pos hp_bdd) :=
-  ({ toFun := fun x ↦ ⟨⟨⟨x.toSeq.1, x.toSeq.2.memMaddoxLInfty hp_pos hp_bdd⟩⟩, x.toSeq.2⟩,
-     invFun := fun y ↦ ⟨⟨y.1.toSeq.1, y.2⟩⟩, left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl,
-     isometry_toFun := Isometry.of_dist_eq fun _ _ ↦ rfl } :
+  (IsometryEquiv.mk ⟨fun x ↦ ⟨⟨⟨x.toSeq.val, x.toSeq.property.memMaddoxLInfty hp_pos hp_bdd⟩⟩,
+      x.toSeq.property⟩, fun y ↦ ⟨⟨y.val.toSeq.val, y.property⟩⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+      (Isometry.of_dist_eq fun _ _ ↦ rfl) :
       MaddoxC0 𝕜 p hp_pos hp_bdd ≃ᵢ ↥(maddoxC0Submodule 𝕜 hp_pos hp_bdd)).completeSpace_iff.2
     isClosed_maddoxC0Submodule.completeSpace_coe
 
 /-- `(MaddoxC 𝕜 p hp_pos hp_bdd, d_p)` is a complete metric space when `𝕜` is complete. -/
 instance [CompleteSpace 𝕜] : CompleteSpace (MaddoxC 𝕜 p hp_pos hp_bdd) :=
-  ({ toFun := fun x ↦ ⟨⟨⟨x.toSeq.1, x.toSeq.2.memMaddoxLInfty hp_pos hp_bdd⟩⟩, x.toSeq.2⟩,
-     invFun := fun y ↦ ⟨⟨y.1.toSeq.1, y.2⟩⟩, left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl,
-     isometry_toFun := Isometry.of_dist_eq fun _ _ ↦ rfl } :
+  (IsometryEquiv.mk ⟨fun x ↦ ⟨⟨⟨x.toSeq.val, x.toSeq.property.memMaddoxLInfty hp_pos hp_bdd⟩⟩,
+      x.toSeq.property⟩, fun y ↦ ⟨⟨y.val.toSeq.val, y.property⟩⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+      (Isometry.of_dist_eq fun _ _ ↦ rfl) :
       MaddoxC 𝕜 p hp_pos hp_bdd ≃ᵢ ↥(maddoxCSubmodule 𝕜 hp_pos hp_bdd)).completeSpace_iff.2
     isClosed_maddoxCSubmodule.completeSpace_coe
 
@@ -1164,10 +1161,10 @@ theorem isTotalParanorm_maddoxC0 :
     IsTotalParanorm 𝕜 (fun x : MaddoxC0 𝕜 p hp_pos hp_bdd ↦ maddoxParanorm p (x : ℕ → 𝕜)) := by
   refine isTotalParanorm_of_maddox_seq hp_pos hp_bdd (maddoxC0ToSeqLM 𝕜 hp_pos hp_bdd)
     (maddoxC0ToSeqLM_injective 𝕜 hp_pos hp_bdd)
-    (fun x ↦ x.toSeq.2.memMaddoxLInfty hp_pos hp_bdd) fun x c a hc ↦ ?_
+    (fun x ↦ x.toSeq.property.memMaddoxLInfty hp_pos hp_bdd) fun x c a hc ↦ ?_
   refine Metric.tendsto_atTop.2 fun ε hε ↦ ?_
   have hx_pow : Tendsto (fun k ↦ ‖x k‖ ^ (p k / maddoxExpBound p)) atTop (𝓝 0) :=
-    (x.toSeq.2.rpow_const_nhds_zero (one_div_pos.2 (maddoxExpBound_pos p))).congr fun k ↦ by
+    (x.toSeq.property.rpow_const_nhds_zero (one_div_pos.2 (maddoxExpBound_pos p))).congr fun k ↦ by
       change (‖x k‖ ^ p k) ^ (1 / maddoxExpBound p) = _
       rw [← Real.rpow_mul (norm_nonneg _), mul_one_div]
   obtain ⟨K, hK⟩ := (hx_pow.eventually (Iio_mem_nhds (half_pos hε))).exists_forall_of_atTop
@@ -1229,12 +1226,12 @@ theorem isTotalParanorm_maddoxC (hsInf : 0 < sInf (Set.range p)) :
     IsTotalParanorm 𝕜 (fun x : MaddoxC 𝕜 p hp_pos hp_bdd ↦ maddoxParanorm p (x : ℕ → 𝕜)) :=
   isTotalParanorm_of_pos_sInf hp_pos hp_bdd (maddoxCToSeqLM 𝕜 hp_pos hp_bdd)
     (maddoxCToSeqLM_injective 𝕜 hp_pos hp_bdd)
-    (fun x ↦ x.toSeq.2.memMaddoxLInfty hp_pos hp_bdd) hsInf
+    (fun x ↦ x.toSeq.property.memMaddoxLInfty hp_pos hp_bdd) hsInf
 /-- When `0 < sInf (Set.range p)`, `maddoxParanorm p` is a total paranorm on `MaddoxLInfty`. -/
 theorem isTotalParanorm_maddoxLInfty (hsInf : 0 < sInf (Set.range p)) :
     IsTotalParanorm 𝕜 (fun x : MaddoxLInfty 𝕜 p hp_pos hp_bdd ↦ maddoxParanorm p (x : ℕ → 𝕜)) :=
   isTotalParanorm_of_pos_sInf hp_pos hp_bdd (maddoxLInftyToSeqLM 𝕜 hp_pos hp_bdd)
-    (maddoxLInftyToSeqLM_injective 𝕜 hp_pos hp_bdd) (fun x ↦ x.toSeq.2) hsInf
+    (maddoxLInftyToSeqLM_injective 𝕜 hp_pos hp_bdd) (fun x ↦ x.toSeq.property) hsInf
 /-- When `0 < sInf (Set.range p)`, scalar multiplication is continuous on `MaddoxC`. -/
 theorem continuousSMul_maddoxC (hsInf : 0 < sInf (Set.range p)) :
     ContinuousSMul 𝕜 (MaddoxC 𝕜 p hp_pos hp_bdd) :=
@@ -1365,7 +1362,7 @@ def maddoxCBasisVec : ℕ → MaddoxC 𝕜 p hp_pos hp_bdd
 variable {𝕜} {hp_pos} {hp_bdd}
 
 private def maddoxC0ToC : MaddoxC0 𝕜 p hp_pos hp_bdd →ₗ[𝕜] MaddoxC 𝕜 p hp_pos hp_bdd where
-  toFun z := ⟨⟨z.toSeq.1, z.toSeq.2.memMaddoxC⟩⟩; map_add' _ _ := rfl; map_smul' _ _ := rfl
+  toFun z := ⟨⟨z.toSeq.val, z.toSeq.property.memMaddoxC⟩⟩; map_add' _ _ := rfl; map_smul' _ _ := rfl
 
 private lemma maddoxC0ToC_basisVec (k : ℕ) :
     maddoxC0ToC (maddoxC0BasisVec 𝕜 hp_pos hp_bdd k) = maddoxCBasisVec 𝕜 hp_pos hp_bdd (k + 1) := by
@@ -1394,7 +1391,7 @@ theorem maddoxC0_tendsto_section (x : MaddoxC0 𝕜 p hp_pos hp_bdd) :
       atTop (𝓝 x) := by
   refine Metric.tendsto_atTop.2 fun ε hε ↦ ?_
   have hpow : Tendsto (fun j ↦ ‖x j‖ ^ (p j / maddoxExpBound p)) atTop (𝓝 0) :=
-    (x.toSeq.2.rpow_const_nhds_zero (one_div_pos.2 (maddoxExpBound_pos p))).congr fun j ↦ by
+    (x.toSeq.property.rpow_const_nhds_zero (one_div_pos.2 (maddoxExpBound_pos p))).congr fun j ↦ by
       change (‖x j‖ ^ p j) ^ (1 / maddoxExpBound p) = _
       rw [← Real.rpow_mul (norm_nonneg _), mul_one_div]
   obtain ⟨N, hN⟩ := (hpow.eventually (Iio_mem_nhds (half_pos hε))).exists_forall_of_atTop
@@ -1465,18 +1462,15 @@ theorem isMetricBasis_maddoxC : IsMetricBasis (𝕜 := 𝕜) (maddoxCBasisVec �
     refine (maddoxCLim_eq_of_tendsto_rpow (x := x) (l := μ 0) ?_).symm
     refine tendsto_rpow_of_tendsto_div_bound (Metric.tendsto_atTop.2 fun ε hε ↦ ?_)
     obtain ⟨n, hn⟩ := Metric.tendsto_atTop.1 hμ' ε hε
-    have hdx : dist x (∑ m ∈ Finset.range (n + 1),
-        μ m • maddoxCBasisVec 𝕜 hp_pos hp_bdd m) < ε := by rw [dist_comm]; exact hn n le_rfl
+    set s := ∑ m ∈ Finset.range (n + 1), μ m • maddoxCBasisVec 𝕜 hp_pos hp_bdd m
+    have hdx : dist x s < ε := by rw [dist_comm]; exact hn n le_rfl
     refine ⟨n, fun r hr ↦ ?_⟩
     rw [Real.dist_eq, sub_zero, abs_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
-    have hcoord : (x - ∑ m ∈ Finset.range (n + 1), μ m • maddoxCBasisVec 𝕜 hp_pos hp_bdd m) r =
-        x r - μ 0 := by
+    have hcoord : (x - s) r = x r - μ 0 := by
       rw [MaddoxC.sub_apply, sum_maddoxCBasisVec_succ_apply, ite_eq_right (not_lt.2 hr)]
-    have hle := rpow_div_maddoxExpBound_le_maddoxParanorm
-      ((x - ∑ m ∈ Finset.range (n + 1),
-        μ m • maddoxCBasisVec 𝕜 hp_pos hp_bdd m).toSeq.2.memMaddoxLInfty hp_pos hp_bdd) r
-    change ‖(x - ∑ m ∈ Finset.range (n + 1),
-      μ m • maddoxCBasisVec 𝕜 hp_pos hp_bdd m) r‖ ^ (p r / maddoxExpBound p) ≤ _ at hle
+    have hle : ‖(x - s) r‖ ^ (p r / maddoxExpBound p) ≤ dist x s :=
+      rpow_div_maddoxExpBound_le_maddoxParanorm
+        ((x - s).toSeq.property.memMaddoxLInfty hp_pos hp_bdd) r
     rw [hcoord] at hle; exact hle.trans_lt hdx
   ext m; cases m with
   | zero => exact hμ0

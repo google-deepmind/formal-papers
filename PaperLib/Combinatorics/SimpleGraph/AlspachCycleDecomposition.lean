@@ -56,6 +56,8 @@ necessary-and-sufficient characterizations and exact cycle-count corollaries.
   Ser. B **81** (2001), no. 1, 77–99, Theorem 1.1.
 * T. P. Kirkman, *On a problem in combinations*, Cambridge and Dublin Math. J. **2** (1847),
   191–204.
+* Jehyun Lee, Melissa Keranen, *Uniformly resolvable decompositions of $K_v$ into $1$-factors
+  and odd $n$-star factors*, arXiv:2504.15148 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -299,11 +301,12 @@ private lemma triangle_decomp_of_isSteinerTriple {V : Type*}
     (blocks : Finset (Finset V)) [IsSteinerTriple blocks] :
     (completeGraph V).HasHDecomposition (cycleGraph 3) := by
   classical
-  let eBlock : ∀ B : blocks, Fin 3 ≃ B.1 := fun B ↦
-    (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe]; exact SteinerTriple.card_of_mem B.2)).symm
+  let eBlock : ∀ B : blocks, Fin 3 ≃ B.val := fun B ↦
+    (Fintype.equivFinOfCardEq
+      (by rw [Fintype.card_coe]; exact SteinerTriple.card_of_mem B.property)).symm
   let cBlock : blocks → Copy (cycleGraph 3) (completeGraph V) := fun B ↦
     { toHom :=
-        { toFun := fun a ↦ (eBlock B a).1
+        { toFun := fun a ↦ (eBlock B a).val
           map_rel' := fun {_ _} hab ↦ by
             intro heq
             exact hab.ne ((eBlock B).injective (Subtype.ext heq)) }
@@ -319,11 +322,12 @@ private lemma triangle_decomp_of_isSteinerTriple {V : Type*}
       obtain ⟨a₂, b₂, _, hu, hv⟩ := h₂
       have huv_ne : (cBlock B₁).toEmbedding a₁ ≠ (cBlock B₁).toEmbedding b₁ :=
         (cBlock B₁).injective.ne hab₁.ne
-      have hu₁ : (cBlock B₁).toEmbedding a₁ ∈ B₁.1 := (eBlock B₁ a₁).2
-      have hv₁ : (cBlock B₁).toEmbedding b₁ ∈ B₁.1 := (eBlock B₁ b₁).2
-      have hu₂ : (cBlock B₁).toEmbedding a₁ ∈ B₂.1 := hu ▸ (eBlock B₂ a₂).2
-      have hv₂ : (cBlock B₁).toEmbedding b₁ ∈ B₂.1 := hv ▸ (eBlock B₂ b₂).2
-      exact hne (Subtype.ext (SteinerTriple.eq_of_mem_of_mem B₁.2 B₂.2 huv_ne hu₁ hv₁ hu₂ hv₂))
+      have hu₁ : (cBlock B₁).toEmbedding a₁ ∈ B₁.val := (eBlock B₁ a₁).property
+      have hv₁ : (cBlock B₁).toEmbedding b₁ ∈ B₁.val := (eBlock B₁ b₁).property
+      have hu₂ : (cBlock B₁).toEmbedding a₁ ∈ B₂.val := hu ▸ (eBlock B₂ a₂).property
+      have hv₂ : (cBlock B₁).toEmbedding b₁ ∈ B₂.val := hv ▸ (eBlock B₂ b₂).property
+      exact hne (Subtype.ext
+        (SteinerTriple.eq_of_mem_of_mem B₁.property B₂.property huv_ne hu₁ hv₁ hu₂ hv₂))
     · let B : Finset V := SteinerTriple.blockOfPair blocks huv
       have hB : B ∈ blocks := SteinerTriple.blockOfPair_mem blocks huv
       have huB : u ∈ B := SteinerTriple.fst_mem_blockOfPair blocks huv

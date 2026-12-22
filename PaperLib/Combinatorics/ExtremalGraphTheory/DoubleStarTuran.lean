@@ -62,6 +62,11 @@ for a total of `a + b + 2` vertices):
 * `SimpleGraph.gerbner_generalizedExtremalNumber_clique_doubleStar`
 * `SimpleGraph.generalizedExtremalNumber_clique_doubleStar`
 * `SimpleGraph.copyCount_clique_le_of_free_doubleStar`
+
+## References
+
+* Ping Hu, Ting Lan, *On the Turán number of double stars*, arXiv:2604.15806 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -199,12 +204,12 @@ private lemma doubleStar_isContained_top_of_add_le {a b k : ℕ} (hk : a + b + 2
     doubleStar a b ⊑ (⊤ : SimpleGraph (Fin k)) := by
   let ι : Option (Fin a) ⊕ Option (Fin b) → Fin k
     | .inl none => ⟨0, by omega⟩
-    | .inl (some i) => ⟨i.1 + 1, by omega⟩
+    | .inl (some i) => ⟨i.val + 1, by omega⟩
     | .inr none => ⟨a + 1, by omega⟩
-    | .inr (some j) => ⟨a + 2 + j.1, by omega⟩
+    | .inr (some j) => ⟨a + 2 + j.val, by omega⟩
   have hι : Function.Injective ι := by
     intro x y hxy
-    have hval : (ι x).1 = (ι y).1 := congrArg Fin.val hxy
+    have hval : (ι x).val = (ι y).val := congrArg Fin.val hxy
     rcases x with (_ | i) | (_ | j) <;> rcases y with (_ | i') | (_ | j') <;>
       simp only [ι] at hval
     · rfl
@@ -769,9 +774,9 @@ private lemma card_cliqueFinset_le_of_free_doubleStar_of_le {a b k : ℕ} (hab :
             · rintro ⟨u, hu, rfl⟩; exact hu
             · intro hvt
               refine ⟨eT ⟨v, htT hvt⟩, ?_, ?_⟩
-              · change (eT.symm (eT ⟨v, htT hvt⟩)).1 ∈ t
+              · change (eT.symm (eT ⟨v, htT hvt⟩)).val ∈ t
                 simpa using hvt
-              · change (eT.symm (eT ⟨v, htT hvt⟩)).1 = v
+              · change (eT.symm (eT ⟨v, htT hvt⟩)).val = v
                 simp
           rw [← card_map ι, hmap, ht.1.2]
       · intro t₁ ht₁ t₂ ht₂ heq
@@ -788,7 +793,7 @@ private lemma card_cliqueFinset_le_of_free_doubleStar_of_le {a b k : ℕ} (hab :
               (eT ⟨v, hvT⟩ ∈ Finset.univ.filter fun u : Fin #T ↦ ι u ∈ t) ↔ v ∈ t := by
             intro t
             simp only [mem_filter, mem_univ, true_and]
-            change (eT.symm (eT ⟨v, hvT⟩)).1 ∈ t ↔ v ∈ t
+            change (eT.symm (eT ⟨v, hvT⟩)).val ∈ t ↔ v ∈ t
             simp
           rw [← hmem t₁, ← hmem t₂, heq]
         · exact ⟨fun h ↦ (hvT (hsub ht₁ h)).elim, fun h ↦ (hvT (hsub ht₂ h)).elim⟩

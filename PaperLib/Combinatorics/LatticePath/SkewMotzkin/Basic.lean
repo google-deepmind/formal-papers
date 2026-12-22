@@ -27,6 +27,12 @@ finiteness, and canonical equivalences with `DyckWord` and `MotzkinPath`.
   `Combinatorics.SkewMotzkinPath.IsDyck`: quarter-plane skew Motzkin paths and subclasses.
 - `Combinatorics.SkewMotzkinPath.dyckEquiv`, `Combinatorics.SkewMotzkinPath.motzkinLengthEquiv`:
   canonical equivalences to `DyckWord` and `MotzkinPath n 0 0`.
+
+## References
+
+* Jean-Luc Baril, Sergey Kirgizov, *Lattice paths with a first return decomposition constrained
+  by the maximal height of a pattern*, arXiv:2110.02831 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -793,11 +799,12 @@ theorem isMotzkin_ssubset_univ :
 /-- There are only finitely many skew Motzkin paths of any fixed length `n`. -/
 theorem finite_length_eq (n : ℕ) : {P : SkewMotzkinPath | P.length = n}.Finite := by
   let f : {P : SkewMotzkinPath | P.length = n} → (Fin n → SkewMotzkinStep) :=
-    fun P i ↦ P.1.toList[i.1]'(by rw [← P.1.length_def, P.2]; exact i.2)
+    fun P i ↦ P.val.toList[i.val]'(by rw [← P.val.length_def, P.property]; exact i.isLt)
   have hinj : Function.Injective f := fun P Q hPQ ↦ by
     ext1; ext1
-    refine List.ext_getElem (by rw [← P.1.length_def, ← Q.1.length_def, P.2, Q.2]) fun i hiP _ ↦ ?_
-    exact congrFun hPQ ⟨i, P.2 ▸ hiP⟩
+    refine List.ext_getElem
+      (by rw [← P.val.length_def, ← Q.val.length_def, P.property, Q.property]) fun i hiP _ ↦ ?_
+    exact congrFun hPQ ⟨i, P.property ▸ hiP⟩
   exact Set.finite_coe_iff.mp (Finite.of_injective f hinj)
 
 /-- There are only finitely many skew Dyck paths of any fixed semilength `n`. -/
@@ -836,17 +843,17 @@ private lemma map_toDyckStep_cancel {w : List SkewMotzkinStep}
     | left => exact absurd rfl hs.1
 
 private lemma isDyckWord_of_isDyck (P : {P : SkewMotzkinPath // P.IsDyck}) :
-    let u := P.1.toList.map fun s ↦ match s with | .up => DyckStep.U | _ => .D
+    let u := P.val.toList.map fun s ↦ match s with | .up => DyckStep.U | _ => .D
     u.count .U = u.count .D ∧ ∀ i, (u.take i).count .D ≤ (u.take i).count .U := by
   intro u
-  have hmap : u.map DyckStep.toSkewMotzkinStep = P.1.toList := map_toDyckStep_cancel P.2
+  have hmap : u.map DyckStep.toSkewMotzkinStep = P.val.toList := map_toDyckStep_cancel P.property
   refine ⟨?_, fun i ↦ ?_⟩
-  · have hbal := P.1.count_up_eq_count_down_add_count_left
-    have hleft : P.1.toList.count .left = 0 :=
-      List.count_eq_zero.mpr fun hm ↦ (P.2 .left hm).1 rfl
-    have hU : u.count .U = P.1.toList.count .up := by
+  · have hbal := P.val.count_up_eq_count_down_add_count_left
+    have hleft : P.val.toList.count .left = 0 :=
+      List.count_eq_zero.mpr fun hm ↦ (P.property .left hm).1 rfl
+    have hU : u.count .U = P.val.toList.count .up := by
       rw [← List.count_map_of_injective u _ DyckStep.toSkewMotzkinStep_injective .U, hmap]; rfl
-    have hD : u.count .D = P.1.toList.count .down := by
+    have hD : u.count .D = P.val.toList.count .down := by
       rw [← List.count_map_of_injective u _ DyckStep.toSkewMotzkinStep_injective .D, hmap]; rfl
     omega
   · let m := min i u.length
@@ -854,9 +861,9 @@ private lemma isDyckWord_of_isDyck (P : {P : SkewMotzkinPath // P.IsDyck}) :
     have htake : u.take i = u.take m := by simp [m]
     rw [htake]; have hpt_eq := map_toSkewMotzkinStep_scanPoints_snd u (0, 0) m hm_le
     have hmem : (SkewMotzkinStep.scanPoints (0, 0) (u.map DyckStep.toSkewMotzkinStep))[m]'(by
-        simp; omega) ∈ SkewMotzkinStep.scanPoints (0, 0) P.1.toList := by
+        simp; omega) ∈ SkewMotzkinStep.scanPoints (0, 0) P.val.toList := by
       rw [← hmap]; exact List.getElem_mem _
-    have hnonneg := P.1.snd_nonneg_of_mem_scanPoints hmem
+    have hnonneg := P.val.snd_nonneg_of_mem_scanPoints hmem
     rw [hpt_eq] at hnonneg; omega
 
 private lemma isSkewMotzkin_and_isDyck_of_dyckWord (d : DyckWord) :
@@ -883,13 +890,13 @@ private lemma isSkewMotzkin_and_isDyck_of_dyckWord (d : DyckWord) :
 semilength. -/
 def dyckEquiv : {P : SkewMotzkinPath // P.IsDyck} ≃ DyckWord where
   toFun P :=
-    ⟨P.1.toList.map fun s ↦ match s with | .up => .U | _ => .D,
+    ⟨P.val.toList.map fun s ↦ match s with | .up => .U | _ => .D,
       by exact (isDyckWord_of_isDyck P).1, by exact (isDyckWord_of_isDyck P).2⟩
   invFun d :=
     ⟨⟨d.toList.map DyckStep.toSkewMotzkinStep,
         by exact (isSkewMotzkin_and_isDyck_of_dyckWord d).1⟩,
       by exact (isSkewMotzkin_and_isDyck_of_dyckWord d).2⟩
-  left_inv P := by ext1; ext1; exact map_toDyckStep_cancel P.2
+  left_inv P := by ext1; ext1; exact map_toDyckStep_cancel P.property
   right_inv d := by
     ext1
     change ((d.toList.map DyckStep.toSkewMotzkinStep).map
@@ -900,21 +907,22 @@ def dyckEquiv : {P : SkewMotzkinPath // P.IsDyck} ≃ DyckWord where
     simp [hid]
 
 @[simp, grind =] theorem toList_dyckEquiv_symm (d : DyckWord) :
-    (dyckEquiv.symm d).1.toList = d.toList.map DyckStep.toSkewMotzkinStep := rfl
+    (dyckEquiv.symm d).val.toList = d.toList.map DyckStep.toSkewMotzkinStep := rfl
 
 @[simp, grind =] theorem map_toSkewMotzkinStep_dyckEquiv (P : {P : SkewMotzkinPath // P.IsDyck}) :
-    (dyckEquiv P).toList.map DyckStep.toSkewMotzkinStep = P.1.toList := by
+    (dyckEquiv P).toList.map DyckStep.toSkewMotzkinStep = P.val.toList := by
   simpa only [toList_dyckEquiv_symm] using
-    congrArg (fun Q : {P : SkewMotzkinPath // P.IsDyck} ↦ Q.1.toList) (dyckEquiv.symm_apply_apply P)
+    congrArg (fun Q : {P : SkewMotzkinPath // P.IsDyck} ↦ Q.val.toList)
+      (dyckEquiv.symm_apply_apply P)
 
 @[simp, grind =] theorem semilength_dyckEquiv (P : {P : SkewMotzkinPath // P.IsDyck}) :
-    (dyckEquiv P).semilength = P.1.semilength := by
-  change (dyckEquiv P).toList.count .U = P.1.toList.count .up
+    (dyckEquiv P).semilength = P.val.semilength := by
+  change (dyckEquiv P).toList.count .U = P.val.toList.count .up
   rw [← List.count_map_of_injective (dyckEquiv P).toList _
     DyckStep.toSkewMotzkinStep_injective .U, map_toSkewMotzkinStep_dyckEquiv]; rfl
 
 @[simp, grind =] theorem semilength_dyckEquiv_symm (d : DyckWord) :
-    (dyckEquiv.symm d).1.semilength = d.semilength := by
+    (dyckEquiv.symm d).val.semilength = d.semilength := by
   rw [← semilength_dyckEquiv (dyckEquiv.symm d), dyckEquiv.apply_symm_apply]
 
 /-! #### Equivalence with `MotzkinPath n 0 0` -/
@@ -1015,33 +1023,35 @@ private lemma ofFn_step_wordToMotzkinPath :
 `MotzkinPath n 0 0`. -/
 def motzkinLengthEquiv (n : ℕ) :
     {P : SkewMotzkinPath // P.IsMotzkin ∧ P.length = n} ≃ MotzkinPath n 0 0 where
-  toFun P := wordToMotzkinPath n 0 P.1.toList 0 P.2.2 P.2.1
-    (fun _ hpt ↦ P.1.snd_nonneg_of_mem_scanPoints hpt) P.1.endPoint_snd
+  toFun P := wordToMotzkinPath n 0 P.val.toList 0 P.property.2 P.property.1
+    (fun _ hpt ↦ P.val.snd_nonneg_of_mem_scanPoints hpt) P.val.endPoint_snd
   invFun ω :=
     ⟨⟨(List.ofFn ω.step).map MotzkinStep.toSkewMotzkinStep,
         by exact (isSkewMotzkin_of_motzkinPath ω).1⟩,
       by exact (isSkewMotzkin_of_motzkinPath ω).2⟩
-  left_inv P := by ext1; ext1; exact ofFn_step_wordToMotzkinPath n 0 P.1.toList 0 P.2.2 P.2.1 _ _
+  left_inv P := by
+    ext1; ext1
+    exact ofFn_step_wordToMotzkinPath n 0 P.val.toList 0 P.property.2 P.property.1 _ _
   right_inv ω := by
     apply MotzkinPath.step_injective; funext i
     have h := ofFn_step_wordToMotzkinPath n 0
       ((List.ofFn ω.step).map MotzkinStep.toSkewMotzkinStep) 0
       (isSkewMotzkin_of_motzkinPath ω).2.2 (isSkewMotzkin_of_motzkinPath ω).2.1
       (ofFn_step_scanPoints_nonneg ω 0).1 (ofFn_step_scanPoints_nonneg ω 0).2
-    have hget := congrArg (fun l : List SkewMotzkinStep ↦ l[i.1]?) h
-    simp only [List.getElem?_map, List.getElem?_ofFn, i.2, ↓reduceDIte, Option.map_some,
+    have hget := congrArg (fun l : List SkewMotzkinStep ↦ l[i.val]?) h
+    simp only [List.getElem?_map, List.getElem?_ofFn, i.isLt, ↓reduceDIte, Option.map_some,
       Option.some.injEq] at hget
     exact MotzkinStep.toSkewMotzkinStep_injective hget
 
 @[simp, grind =] theorem toList_motzkinLengthEquiv_symm {n : ℕ} (ω : MotzkinPath n 0 0) :
-    ((motzkinLengthEquiv n).symm ω).1.toList =
+    ((motzkinLengthEquiv n).symm ω).val.toList =
       (List.ofFn ω.step).map MotzkinStep.toSkewMotzkinStep := rfl
 
 @[simp, grind =] theorem ofFn_step_motzkinLengthEquiv {n : ℕ}
     (P : {P : SkewMotzkinPath // P.IsMotzkin ∧ P.length = n}) :
-    List.ofFn (MotzkinStep.toSkewMotzkinStep ∘ (motzkinLengthEquiv n P).step) = P.1.toList := by
+    List.ofFn (MotzkinStep.toSkewMotzkinStep ∘ (motzkinLengthEquiv n P).step) = P.val.toList := by
   simpa only [toList_motzkinLengthEquiv_symm, List.map_ofFn] using
-    congrArg (fun Q : {P : SkewMotzkinPath // P.IsMotzkin ∧ P.length = n} ↦ Q.1.toList)
+    congrArg (fun Q : {P : SkewMotzkinPath // P.IsMotzkin ∧ P.length = n} ↦ Q.val.toList)
       ((motzkinLengthEquiv n).symm_apply_apply P)
 
 end SkewMotzkinPath

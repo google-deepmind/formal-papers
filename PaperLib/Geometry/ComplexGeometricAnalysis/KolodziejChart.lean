@@ -435,7 +435,7 @@ theorem exists_holomorphicAtlas_of_radii (E : Type*) {M : Type*}
   obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover U hU_open fun x _ ↦ mem_iUnion.mpr
     ⟨x, mem_chart_source E x, mem_ball_self (hrad_pos x)⟩
   let e := s.equivFin
-  let center : Fin s.card → M := fun i ↦ (e.symm i).1
+  let center : Fin s.card → M := fun i ↦ (e.symm i).val
   let V (i : Fin s.card) := U (center i)
   have hV_cover : univ ⊆ ⋃ i, V i := fun x _ ↦ by
     obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.mp (hs (mem_univ x))

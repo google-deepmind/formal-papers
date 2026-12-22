@@ -107,8 +107,9 @@ theorem exists_contMDiff_section_eq_and_leviCivita_eq_zero (x : M) (v : TangentS
         have h1 := congrArg (fun L : TangentSpace I x →L[ℝ] TangentSpace I x ↦ L u)
           ((leviCivitaConnection I M).isCovariantDerivativeOn.add
             (hi_sm.mdifferentiableAt (by simp)) (ht_sm.mdifferentiableAt (by simp)) (mem_univ x))
-        have h2 := (leviCivitaConnection I M).covariantDerivative_smul_section_apply
-          ((hf_sm i).mdifferentiableAt (by simp)) ((hS_sm i).mdifferentiableAt (by simp)) u
+        have h2 := (leviCivitaConnection I M).isCovariantDerivativeOn.leibniz_apply
+          ((hS_sm i).mdifferentiableAt (by simp)) ((hf_sm i).mdifferentiableAt (by simp)) u
+          (mem_univ x)
         have hfun_eq : (fun y ↦ ∑ j ∈ insert i t, f j y • S j y) =
             (fun y ↦ f i y • S i y) + (fun y ↦ ∑ j ∈ t, f j y • S j y) :=
           funext fun y ↦ Finset.sum_insert hi
@@ -145,7 +146,8 @@ theorem bilinTensorLaplacian_nonneg_of_nonneg_of_apply_self_eq_zero [I.Boundaryl
   have hmin : IsLocalMin φ x := Eventually.of_forall fun y ↦ by
     change S x (V x) (V x) ≤ S y (V y) (V y); rw [hVx, hv]; exact hnn y (V y)
   have hlap_nn : 0 ≤ laplaceBeltrami I φ x :=
-    laplaceBeltrami_nonneg_of_isLocalMin ((hφ_sm.of_le (m := 2) (by simp)) x) hmin
+    laplaceBeltrami_nonneg_of_isLocalMin ((hφ_sm.of_le (m := 2) (by simp)) x)
+      BoundarylessManifold.isInteriorPoint hmin
   have hnull : ∀ w : TangentSpace I x, S x w v = 0 :=
     symm_apply_eq_zero_of_nonneg_of_apply_self_eq_zero (S x) (hsymm x) (hnn x) hv
   have hlap_eq : laplaceBeltrami I φ x = bilinTensorLaplacian I M S x v v := by
@@ -622,10 +624,10 @@ theorem tensor_nonneg_of_perturbation_ineq (hdim : 1 ≤ finrank ℝ E)
       let _ : CompactSpace Dom := isCompact_iff_compactSpace.mp (isCompact_Icc.prod isCompact_univ)
       have hZ_comp : IsCompact Z := by
         rw [show Z = Subtype.val ''
-            {q : Dom | minRayleigh (g q.1.1) (Sδ q.1.1) q.1.2 ≤ 0} from by
+            {q : Dom | minRayleigh (g q.val.1) (Sδ q.val.1) q.val.2 ≤ 0} from by
           ext q; simp [Z, and_comm]]
         exact (isClosed_le (continuousOn_iff_continuous_domRestrict.mp hμ_cont)
-          continuous_const).isCompact.image continuous_subtype_val
+          continuous_const).isCompact.image continuous_subtypeVal
       have hT_comp : IsCompact (Prod.fst '' Z) := hZ_comp.image continuous_fst
       have hT_ne : (Prod.fst '' Z).Nonempty :=
         ⟨t₁, ⟨(t₁, x₁), ⟨⟨ht₁, mem_univ x₁⟩, hx₁⟩, rfl⟩⟩
@@ -843,7 +845,7 @@ theorem IsSmoothRicciFlowOn.scalarCurvature_ge_riccati_on_Ico (hn : 1 ≤ finran
     rw [show (fun y ↦ metricScalarCurvature (g t) y) =
         (leviCivitaConnection I M).scalarCurvature from
       funext fun y ↦ metricScalarCurvature_eq_scalarCurvature (g t) (fun _ _ _ ↦ rfl) y]
-    exact (leviCivitaConnection I M).contMDiff_scalarCurvature.of_le (by simp)
+    exact ((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)).of_le (by simp)
   · let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨(g t).toRiemannianMetric⟩
     exact ((hg.mono Ioo_subset_Ico_self).hasDerivAt_scalarCurvature isOpen_Ioo
       ⟨ht.1, lt_of_le_of_lt ht.2 hbc⟩ (fun _ _ _ ↦ rfl) x).hasDerivWithinAt
@@ -880,7 +882,7 @@ theorem IsSmoothRicciFlowOn.scalarCurvature_ge_of_lower_bound_on_Ico
       rw [show (fun y ↦ metricScalarCurvature (g t) y) =
           (leviCivitaConnection I M).scalarCurvature from
         funext fun y ↦ metricScalarCurvature_eq_scalarCurvature (g t) (fun _ _ _ ↦ rfl) y]
-      exact (leviCivitaConnection I M).contMDiff_scalarCurvature.of_le (by simp))
+      exact ((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)).of_le (by simp))
     (fun t ht x ↦ by
       let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨(g t).toRiemannianMetric⟩
       exact ((hg.mono Ioo_subset_Ico_self).hasDerivAt_scalarCurvature isOpen_Ioo
@@ -906,7 +908,7 @@ theorem IsSmoothRicciFlowOn.scalarCurvature_pos_on_Ico
     rw [show (fun y ↦ metricScalarCurvature (g a) y) =
         (leviCivitaConnection I M).scalarCurvature from
       funext fun y ↦ metricScalarCurvature_eq_scalarCurvature (g a) (fun _ _ _ ↦ rfl) y]
-    exact (leviCivitaConnection I M).contMDiff_scalarCurvature.continuous
+    exact ((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)).continuous
   obtain ⟨x_min, _, hx_min⟩ :=
     isCompact_univ.exists_isMinOn ⟨x, mem_univ x⟩ ha_cont.continuousOn
   exact lt_of_lt_of_le (hinit x_min)
@@ -1007,9 +1009,9 @@ private theorem pinching_perturbation_3d_at [RiemannianBundle (fun y : M ↦ Tan
   let e₁ : TangentSpace I x := (bW i0 : TangentSpace I x)
   let e₂ : TangentSpace I x := (bW i1 : TangentSpace I x)
   have hve₁ : inner ℝ v e₁ = 0 :=
-    Submodule.mem_orthogonal_singleton_iff_inner_right.mp (bW i0).2
+    Submodule.mem_orthogonal_singleton_iff_inner_right.mp (bW i0).property
   have hve₂ : inner ℝ v e₂ = 0 :=
-    Submodule.mem_orthogonal_singleton_iff_inner_right.mp (bW i1).2
+    Submodule.mem_orthogonal_singleton_iff_inner_right.mp (bW i1).property
   have he₁e₂ : inner ℝ e₁ e₂ = 0 := bW.orthonormal.2 (by simp [Fin.ext_iff, i0, i1])
   let vec : Fin 3 → TangentSpace I x := ![v, e₁, e₂]
   have hvec_orth : Orthonormal ℝ vec := by
@@ -1164,7 +1166,7 @@ theorem IsSmoothRicciFlowOn.ricci_pinching_preserved_on_Ico (hdim : finrank ℝ 
         bilinTensorLaplacian_smul_innerSL hfR,
         show fR = ε • (leviCivitaConnection I M).scalarCurvature from rfl,
         laplaceBeltrami_smul I ε
-          ((leviCivitaConnection I M).contMDiff_scalarCurvature.of_le (by simp))]
+          (((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)).of_le (by simp))]
   have hT_time : ∀ t ∈ Ioc a b, ∀ x (v w : TangentSpace I x),
       HasDerivWithinAt (fun τ ↦ T τ x v w) (T_t t x v w) (Icc a b) t := fun t ht x v w ↦ by
     let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨(g t).toRiemannianMetric⟩

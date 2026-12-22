@@ -53,6 +53,11 @@ preservation bridged to `TauCeti.innerProductContactForm`:
   `isContactomorphism_dampedFreeParticleContactStep`,
   `preservesCoorientation_dampedFreeParticleContactStep`,
   `not_isDiscreteHerglotzStationary_dampedFreeParticle_spike`.
+
+## References
+
+* Elias Maciel, Inocencio Ortiz, Christian E. Schaerer, *A Herglotz-based integrator for
+  nonholonomic mechanical systems*, arXiv:2210.07388 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -71,10 +76,10 @@ private lemma sum_by_parts_fin' {N : ℕ} (a b : Fin (N + 1) → ℝ) :
   ring
 
 private lemma sum_fin_single_succ' {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {M : ℕ}
-    (F : Fin M → StrongDual ℝ E) {j : Fin (M + 1)} (hj : j.1 + 1 < M + 1) (v : E) :
+    (F : Fin M → StrongDual ℝ E) {j : Fin (M + 1)} (hj : j.val + 1 < M + 1) (v : E) :
     (∑ k : Fin M, F k ((Pi.single j.succ v : Fin (M + 2) → E) k.castSucc.succ)) =
-      F ⟨j.1, by omega⟩ v := by
-  let k₀ : Fin M := ⟨j.1, by omega⟩
+      F ⟨j.val, by omega⟩ v := by
+  let k₀ : Fin M := ⟨j.val, by omega⟩
   rw [Finset.sum_eq_single k₀]
   · rw [(Fin.ext rfl : k₀.castSucc.succ = j.succ), Pi.single_eq_same]
   · intro k _ hk
@@ -107,24 +112,24 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 `D₂ Ld(q_j, q_{j+1}) + D₁ Ld(q_{j+1}, q_{j+2}) + Fd⁺(q_j, q_{j+1}) + Fd⁻(q_{j+1}, q_{j+2}) = 0`. -/
 def IsForcedDiscreteEulerLagrange (Ld : E → E → ℝ) (FdMinus FdPlus : E → E → StrongDual ℝ E)
     {N : ℕ} (q : Fin (N + 1) → E) : Prop :=
-  ∀ (j : Fin N) (hj : j.1 + 1 < N),
+  ∀ (j : Fin N) (hj : j.val + 1 < N),
     fderiv ℝ (fun y ↦ Ld (q j.castSucc) y) (q j.succ) +
-      fderiv ℝ (fun x ↦ Ld x (q ⟨j.1 + 2, by omega⟩)) (q j.succ) +
-      FdPlus (q j.castSucc) (q j.succ) + FdMinus (q j.succ) (q ⟨j.1 + 2, by omega⟩) = 0
+      fderiv ℝ (fun x ↦ Ld x (q ⟨j.val + 2, by omega⟩)) (q j.succ) +
+      FdPlus (q j.castSucc) (q j.succ) + FdMinus (q j.succ) (q ⟨j.val + 2, by omega⟩) = 0
 
 @[simp, grind =] lemma isForcedDiscreteEulerLagrange_iff {Ld : E → E → ℝ}
     {FdMinus FdPlus : E → E → StrongDual ℝ E} {N : ℕ} {q : Fin (N + 1) → E} :
     IsForcedDiscreteEulerLagrange Ld FdMinus FdPlus q ↔
-      ∀ (j : Fin N) (hj : j.1 + 1 < N),
+      ∀ (j : Fin N) (hj : j.val + 1 < N),
         fderiv ℝ (fun y ↦ Ld (q j.castSucc) y) (q j.succ) +
-          fderiv ℝ (fun x ↦ Ld x (q ⟨j.1 + 2, by omega⟩)) (q j.succ) +
-          FdPlus (q j.castSucc) (q j.succ) + FdMinus (q j.succ) (q ⟨j.1 + 2, by omega⟩) = 0 :=
+          fderiv ℝ (fun x ↦ Ld x (q ⟨j.val + 2, by omega⟩)) (q j.succ) +
+          FdPlus (q j.castSucc) (q j.succ) + FdMinus (q j.succ) (q ⟨j.val + 2, by omega⟩) = 0 :=
   Iff.rfl
 
 private lemma forcedDiscreteLA_single_eval {Ld : E → E → ℝ}
     {FdMinus FdPlus : E → E → StrongDual ℝ E} {M : ℕ} {q : Fin (M + 2) → E}
     (hLd : ∀ j : Fin (M + 1), DifferentiableAt ℝ (Function.uncurry Ld) (q j.castSucc, q j.succ))
-    {j : Fin (M + 1)} (hj : j.1 + 1 < M + 1) {v : E}
+    {j : Fin (M + 1)} (hj : j.val + 1 < M + 1) {v : E}
     (hstat : HasDerivAt (fun ε : ℝ ↦ discreteActionSum Ld (fun i ↦ q i + ε •
         (Pi.single j.succ v : Fin (M + 2) → E) i))
       (-(∑ k : Fin (M + 1), (FdMinus (q k.castSucc) (q k.succ)
@@ -132,8 +137,8 @@ private lemma forcedDiscreteLA_single_eval {Ld : E → E → ℝ}
         FdPlus (q k.castSucc) (q k.succ)
           ((Pi.single j.succ v : Fin (M + 2) → E) k.succ)))) 0) :
     (fderiv ℝ (fun y ↦ Ld (q j.castSucc) y) (q j.succ) +
-      fderiv ℝ (fun x ↦ Ld x (q ⟨j.1 + 2, by omega⟩)) (q j.succ) +
-      FdPlus (q j.castSucc) (q j.succ) + FdMinus (q j.succ) (q ⟨j.1 + 2, by omega⟩)) v = 0 := by
+      fderiv ℝ (fun x ↦ Ld x (q ⟨j.val + 2, by omega⟩)) (q j.succ) +
+      FdPlus (q j.castSucc) (q j.succ) + FdMinus (q j.succ) (q ⟨j.val + 2, by omega⟩)) v = 0 := by
   have hfix : IsFixedEndpointVariation (Pi.single j.succ v : Fin (M + 2) → E) :=
     isFixedEndpointVariation_single (by simp [Fin.val_succ]) (by simpa [Fin.val_succ] using hj) v
   have heq := (hasDerivAt_discreteActionSum_of_isFixedEndpointVariation q
@@ -148,20 +153,20 @@ private lemma forcedDiscreteLA_single_eval {Ld : E → E → ℝ}
         ((Pi.single j.succ v : Fin (M + 2) → E) k.castSucc.succ)) = 0 := by
     simpa [add_apply] using heq
   rw [sum_fin_single_succ' _ hj v] at hcomb
-  simpa [(Fin.ext rfl : (⟨j.1, by omega⟩ : Fin M).castSucc = j),
-    (Fin.ext rfl : (⟨j.1, by omega⟩ : Fin M).succ = (⟨j.1 + 1, hj⟩ : Fin (M + 1))),
-    (Fin.ext rfl : (⟨j.1, by omega⟩ : Fin M).succ.succ = (⟨j.1 + 2, by omega⟩ : Fin (M + 2))),
+  simpa [(Fin.ext rfl : (⟨j.val, by omega⟩ : Fin M).castSucc = j),
+    (Fin.ext rfl : (⟨j.val, by omega⟩ : Fin M).succ = (⟨j.val + 1, hj⟩ : Fin (M + 1))),
+    (Fin.ext rfl : (⟨j.val, by omega⟩ : Fin M).succ.succ = (⟨j.val + 2, by omega⟩ : Fin (M + 2))),
     add_assoc] using hcomb
 
 private lemma forcedDiscreteLA_of_pairing_zero {Ld : E → E → ℝ}
     {FdMinus FdPlus : E → E → StrongDual ℝ E} {M : ℕ} {q δq : Fin (M + 2) → E}
     (hLd : ∀ j : Fin (M + 1), DifferentiableAt ℝ (Function.uncurry Ld) (q j.castSucc, q j.succ))
     (hfix : IsFixedEndpointVariation δq)
-    (hpair : ∀ (j : Fin (M + 1)) (hj : j.1 + 1 < M + 1),
+    (hpair : ∀ (j : Fin (M + 1)) (hj : j.val + 1 < M + 1),
       (fderiv ℝ (fun y ↦ Ld (q j.castSucc) y) (q j.succ) +
-        fderiv ℝ (fun x ↦ Ld x (q ⟨j.1 + 2, by omega⟩)) (q j.succ) +
+        fderiv ℝ (fun x ↦ Ld x (q ⟨j.val + 2, by omega⟩)) (q j.succ) +
         FdPlus (q j.castSucc) (q j.succ) +
-        FdMinus (q j.succ) (q ⟨j.1 + 2, by omega⟩)) (δq j.succ) = 0) :
+        FdMinus (q j.succ) (q ⟨j.val + 2, by omega⟩)) (δq j.succ) = 0) :
     HasDerivAt (fun ε : ℝ ↦ discreteActionSum Ld (fun i ↦ q i + ε • δq i))
       (-(∑ j : Fin (M + 1), (FdMinus (q j.castSucc) (q j.succ) (δq j.castSucc) +
         FdPlus (q j.castSucc) (q j.succ) (δq j.succ)))) 0 := by
@@ -169,8 +174,8 @@ private lemma forcedDiscreteLA_of_pairing_zero {Ld : E → E → ℝ}
   rw [sum_forcedVirtualWork_of_fix q δq hfix, eq_comm, eq_neg_iff_add_eq_zero,
     ← Finset.sum_add_distrib]
   refine Finset.sum_eq_zero fun k _ ↦ ?_
-  have hk : k.castSucc.1 < M := k.isLt; have hkel := hpair k.castSucc (by omega)
-  rw [(Fin.ext rfl : (⟨k.castSucc.1 + 2, by omega⟩ : Fin (M + 2)) = k.succ.succ)] at hkel
+  have hk : k.castSucc.val < M := k.isLt; have hkel := hpair k.castSucc (by omega)
+  rw [(Fin.ext rfl : (⟨k.castSucc.val + 2, by omega⟩ : Fin (M + 2)) = k.succ.succ)] at hkel
   simpa [add_apply, add_assoc] using hkel
 
 /-- Forced Discrete Lagrange–d'Alembert Principle: stationarity of the discrete action variation
@@ -307,7 +312,7 @@ lemma isAdmissibleVariation_def {m n N : ℕ} (A : (Fin n → ℝ) → Matrix (F
 
 private lemma isAdmissibleVariation_single {m n N : ℕ}
     {A : (Fin n → ℝ) → Matrix (Fin m) (Fin n) ℝ} {q : Fin (N + 1) → Fin n → ℝ}
-    {i : Fin (N + 1)} (hi0 : 0 < i.1) (hiN : i.1 < N) {v : Fin n → ℝ}
+    {i : Fin (N + 1)} (hi0 : 0 < i.val) (hiN : i.val < N) {v : Fin n → ℝ}
     (hv : (A (q i)).mulVec v = 0) : IsAdmissibleVariation A q (Pi.single i v) :=
   ⟨isFixedEndpointVariation_single hi0 hiN v, fun k ↦ by
     by_cases hk : k = i
@@ -323,10 +328,10 @@ def IsNonholonomicForcedDiscreteEL {m n N : ℕ} (Ld : (Fin n → ℝ) → (Fin 
     (Ψ₁ : (Fin n → ℝ) → (Fin n → ℝ) → (Fin n → ℝ) × (Fin n → ℝ))
     (q : Fin (N + 1) → Fin n → ℝ) : Prop :=
   (∀ j : Fin N, discreteConstraintMap A b Ψ₁ (q j.castSucc) (q j.succ) = 0) ∧
-    ∀ (j : Fin N) (hj : j.1 + 1 < N), ∃ lam : Fin m → ℝ, ∀ i : Fin n,
+    ∀ (j : Fin N) (hj : j.val + 1 < N), ∃ lam : Fin m → ℝ, ∀ i : Fin n,
       (fderiv ℝ (fun y ↦ Ld (q j.castSucc) y) (q j.succ) +
-        fderiv ℝ (fun x ↦ Ld x (q ⟨j.1 + 2, by omega⟩)) (q j.succ) +
-        FdPlus (q j.castSucc) (q j.succ) + FdMinus (q j.succ) (q ⟨j.1 + 2, by omega⟩))
+        fderiv ℝ (fun x ↦ Ld x (q ⟨j.val + 2, by omega⟩)) (q j.succ) +
+        FdPlus (q j.castSucc) (q j.succ) + FdMinus (q j.succ) (q ⟨j.val + 2, by omega⟩))
         (Pi.single i 1) = (A (q j.succ))ᵀ.mulVec lam i
 
 @[simp, grind =] lemma isNonholonomicForcedDiscreteEL_iff {m n N : ℕ}
@@ -337,10 +342,10 @@ def IsNonholonomicForcedDiscreteEL {m n N : ℕ} (Ld : (Fin n → ℝ) → (Fin 
     {q : Fin (N + 1) → Fin n → ℝ} :
     IsNonholonomicForcedDiscreteEL Ld FdMinus FdPlus A b Ψ₁ q ↔
       (∀ j : Fin N, discreteConstraintMap A b Ψ₁ (q j.castSucc) (q j.succ) = 0) ∧
-        ∀ (j : Fin N) (hj : j.1 + 1 < N), ∃ lam : Fin m → ℝ, ∀ i : Fin n,
+        ∀ (j : Fin N) (hj : j.val + 1 < N), ∃ lam : Fin m → ℝ, ∀ i : Fin n,
           (fderiv ℝ (fun y ↦ Ld (q j.castSucc) y) (q j.succ) +
-            fderiv ℝ (fun x ↦ Ld x (q ⟨j.1 + 2, by omega⟩)) (q j.succ) +
-            FdPlus (q j.castSucc) (q j.succ) + FdMinus (q j.succ) (q ⟨j.1 + 2, by omega⟩))
+            fderiv ℝ (fun x ↦ Ld x (q ⟨j.val + 2, by omega⟩)) (q j.succ) +
+            FdPlus (q j.castSucc) (q j.succ) + FdMinus (q j.succ) (q ⟨j.val + 2, by omega⟩))
             (Pi.single i 1) = (A (q j.succ))ᵀ.mulVec lam i := Iff.rfl
 
 /-- Forced Nonholonomic Discrete Lagrange–d'Alembert Theorem: discrete constraint feasibility
@@ -465,10 +470,11 @@ theorem discreteHerglotzD2_single {n : ℕ} {Ld : (Fin n → ℝ) → (Fin n →
 /-- Discrete generalized (Herglotz) Euler–Lagrange equations on a real normed space `E`. -/
 def IsDiscreteHerglotzEL (Ld : E → E → ℝ → ℝ → ℝ) (h : ℝ) {N : ℕ}
     (q : Fin (N + 1) → E) (z : Fin (N + 1) → ℝ) : Prop :=
-  ∀ (j : Fin N) (hj : j.1 + 1 < N),
-    discreteHerglotzD1 Ld (q j.succ) (q ⟨j.1 + 2, by omega⟩) (z j.succ) (z ⟨j.1 + 2, by omega⟩) +
-      ((1 + h * discreteHerglotzD3 Ld (q j.succ) (q ⟨j.1 + 2, by omega⟩)
-          (z j.succ) (z ⟨j.1 + 2, by omega⟩)) /
+  ∀ (j : Fin N) (hj : j.val + 1 < N),
+    discreteHerglotzD1 Ld (q j.succ) (q ⟨j.val + 2, by omega⟩)
+        (z j.succ) (z ⟨j.val + 2, by omega⟩) +
+      ((1 + h * discreteHerglotzD3 Ld (q j.succ) (q ⟨j.val + 2, by omega⟩)
+          (z j.succ) (z ⟨j.val + 2, by omega⟩)) /
         (1 - h * discreteHerglotzD4 Ld (q j.castSucc) (q j.succ)
           (z j.castSucc) (z j.succ))) •
         discreteHerglotzD2 Ld (q j.castSucc) (q j.succ) (z j.castSucc) (z j.succ) = 0
@@ -476,11 +482,11 @@ def IsDiscreteHerglotzEL (Ld : E → E → ℝ → ℝ → ℝ) (h : ℝ) {N : �
 @[simp, grind =] lemma isDiscreteHerglotzEL_iff {Ld : E → E → ℝ → ℝ → ℝ} {h : ℝ} {N : ℕ}
     {q : Fin (N + 1) → E} {z : Fin (N + 1) → ℝ} :
     IsDiscreteHerglotzEL Ld h q z ↔
-      ∀ (j : Fin N) (hj : j.1 + 1 < N),
-        discreteHerglotzD1 Ld (q j.succ) (q ⟨j.1 + 2, by omega⟩)
-            (z j.succ) (z ⟨j.1 + 2, by omega⟩) +
-          ((1 + h * discreteHerglotzD3 Ld (q j.succ) (q ⟨j.1 + 2, by omega⟩)
-              (z j.succ) (z ⟨j.1 + 2, by omega⟩)) /
+      ∀ (j : Fin N) (hj : j.val + 1 < N),
+        discreteHerglotzD1 Ld (q j.succ) (q ⟨j.val + 2, by omega⟩)
+            (z j.succ) (z ⟨j.val + 2, by omega⟩) +
+          ((1 + h * discreteHerglotzD3 Ld (q j.succ) (q ⟨j.val + 2, by omega⟩)
+              (z j.succ) (z ⟨j.val + 2, by omega⟩)) /
             (1 - h * discreteHerglotzD4 Ld (q j.castSucc) (q j.succ)
               (z j.castSucc) (z j.succ))) •
             discreteHerglotzD2 Ld (q j.castSucc) (q j.succ) (z j.castSucc) (z j.succ) = 0 :=
@@ -697,9 +703,9 @@ theorem hasDerivAt_discreteHerglotzAction_succ {δq : Fin (N + 1) → E} {zFam :
   exact hdiv ▸ (hdiff j.succ).hasDerivAt
 
 /-- Exact first variation of the discrete Herglotz action under a single-node interior bump
-`δq = Pi.single j.succ v`: evaluates the derivatives at `j.succ`, `⟨j.1 + 2, _⟩`, and the
+`δq = Pi.single j.succ v`: evaluates the derivatives at `j.succ`, `⟨j.val + 2, _⟩`, and the
 terminal node `Fin.last N`. -/
-theorem hasDerivAt_discreteHerglotzAction_single {j : Fin N} (hj : j.1 + 1 < N) (v : E)
+theorem hasDerivAt_discreteHerglotzAction_single {j : Fin N} (hj : j.val + 1 < N) (v : E)
     {zFam : ℝ → Fin (N + 1) → ℝ} (hz0 : zFam 0 = z) (hinit : ∀ ε, zFam ε 0 = z 0)
     (hact : ∀ᶠ ε in 𝓝 0, IsDiscreteHerglotzAction Ld h
       (fun i ↦ q i + ε • (Pi.single j.succ v : Fin (N + 1) → E) i) (zFam ε))
@@ -709,38 +715,41 @@ theorem hasDerivAt_discreteHerglotzAction_single {j : Fin N} (hj : j.1 + 1 < N) 
     (hD4 : ∀ k : Fin N,
       1 - h * discreteHerglotzD4 Ld (q k.castSucc) (q k.succ) (z k.castSucc) (z k.succ) ≠ 0) :
     let res : StrongDual ℝ E :=
-      discreteHerglotzD1 Ld (q j.succ) (q ⟨j.1 + 2, by omega⟩) (z j.succ) (z ⟨j.1 + 2, by omega⟩) +
-        ((1 + h * discreteHerglotzD3 Ld (q j.succ) (q ⟨j.1 + 2, by omega⟩)
-            (z j.succ) (z ⟨j.1 + 2, by omega⟩)) /
+      discreteHerglotzD1 Ld (q j.succ) (q ⟨j.val + 2, by omega⟩)
+          (z j.succ) (z ⟨j.val + 2, by omega⟩) +
+        ((1 + h * discreteHerglotzD3 Ld (q j.succ) (q ⟨j.val + 2, by omega⟩)
+            (z j.succ) (z ⟨j.val + 2, by omega⟩)) /
           (1 - h * discreteHerglotzD4 Ld (q j.castSucc) (q j.succ)
             (z j.castSucc) (z j.succ))) •
           discreteHerglotzD2 Ld (q j.castSucc) (q j.succ) (z j.castSucc) (z j.succ)
-    let j1 : Fin N := ⟨j.1 + 1, hj⟩
+    let j1 : Fin N := ⟨j.val + 1, hj⟩
     HasDerivAt (fun ε ↦ zFam ε j.succ)
       ((h / (1 - h * discreteHerglotzD4 Ld (q j.castSucc) (q j.succ) (z j.castSucc) (z j.succ))) *
         discreteHerglotzD2 Ld (q j.castSucc) (q j.succ) (z j.castSucc) (z j.succ) v) 0 ∧
-    HasDerivAt (fun ε ↦ zFam ε ⟨j.1 + 2, by omega⟩)
+    HasDerivAt (fun ε ↦ zFam ε ⟨j.val + 2, by omega⟩)
       ((h / (1 - h * discreteHerglotzD4 Ld (q j1.castSucc) (q j1.succ)
           (z j1.castSucc) (z j1.succ))) * res v) 0 ∧
     HasDerivAt (fun ε ↦ zFam ε (Fin.last N))
-      ((∏ k ∈ Finset.univ.filter (fun k : Fin N ↦ j.1 + 1 < k.1),
+      ((∏ k ∈ Finset.univ.filter (fun k : Fin N ↦ j.val + 1 < k.val),
           (1 + h * discreteHerglotzD3 Ld (q k.castSucc) (q k.succ) (z k.castSucc) (z k.succ)) /
             (1 - h * discreteHerglotzD4 Ld (q k.castSucc) (q k.succ) (z k.castSucc) (z k.succ))) *
         ((h / (1 - h * discreteHerglotzD4 Ld (q j1.castSucc) (q j1.succ)
           (z j1.castSucc) (z j1.succ))) * res v)) 0 := by
   intro res j1
-  have hsingle : ∀ {i : Fin (N + 1)}, i.1 ≠ j.1 + 1 →
+  have hsingle : ∀ {i : Fin (N + 1)}, i.val ≠ j.val + 1 →
       (Pi.single j.succ v : Fin (N + 1) → E) i = 0 := fun {i} hi ↦
     Pi.single_eq_of_ne (M := fun _ : Fin (N + 1) ↦ E)
       (fun (heq : i = j.succ) ↦ hi (by simpa using congrArg Fin.val heq)) v
-  have hzero : ∀ (i : Fin (N + 1)), i.1 ≤ j.1 → deriv (fun ε ↦ zFam ε i) 0 = 0 := by
+  have hzero : ∀ (i : Fin (N + 1)), i.val ≤ j.val → deriv (fun ε ↦ zFam ε i) 0 = 0 := by
     intro ⟨i, hi⟩; induction i with
     | zero => intro _; rw [(funext hinit : (fun ε ↦ zFam ε ⟨0, hi⟩) = fun _ ↦ z 0), deriv_const]
     | succ r ih =>
-      intro hr; let k : Fin N := ⟨r, by omega⟩; have hr' : r + 1 ≤ j.1 := hr
+      intro hr; let k : Fin N := ⟨r, by omega⟩; have hr' : r + 1 ≤ j.val := hr
       have hrel := deriv_discreteHerglotzAction_relation hz0 hact hdiff hLd k
-      have hk0 : deriv (fun ε ↦ zFam ε k.castSucc) 0 = 0 := ih (by omega) (by change r ≤ j.1; omega)
-      rw [hk0, hsingle (by change r ≠ j.1 + 1; omega), hsingle (by change r + 1 ≠ j.1 + 1; omega),
+      have hk0 : deriv (fun ε ↦ zFam ε k.castSucc) 0 = 0 :=
+        ih (by omega) (by change r ≤ j.val; omega)
+      rw [hk0, hsingle (by change r ≠ j.val + 1; omega),
+        hsingle (by change r + 1 ≠ j.val + 1; omega),
         mul_zero, map_zero, map_zero, add_zero, mul_zero, add_zero] at hrel
       exact (mul_eq_zero.mp hrel).resolve_left (hD4 k)
   have hdj : deriv (fun ε ↦ zFam ε j.succ) 0 =
@@ -750,31 +759,32 @@ theorem hasDerivAt_discreteHerglotzAction_single {j : Fin N} (hj : j.1 + 1 < N) 
     rw [hzero j.castSucc (by simp), hsingle (by simp), Pi.single_eq_same, mul_zero, map_zero,
       zero_add, zero_add] at hrel
     have hD4j := hD4 j; field_simp [hD4j]; linarith
-  have hdj2 : deriv (fun ε ↦ zFam ε ⟨j.1 + 2, by omega⟩) 0 =
+  have hdj2 : deriv (fun ε ↦ zFam ε ⟨j.val + 2, by omega⟩) 0 =
       (h / (1 - h * discreteHerglotzD4 Ld (q j1.castSucc) (q j1.succ)
         (z j1.castSucc) (z j1.succ))) * res v := by
     have hrel := deriv_discreteHerglotzAction_relation hz0 hact hdiff hLd j1
     have hj1c : j1.castSucc = j.succ := Fin.ext rfl
-    have hj1s : j1.succ = ⟨j.1 + 2, by omega⟩ := Fin.ext rfl
+    have hj1s : j1.succ = ⟨j.val + 2, by omega⟩ := Fin.ext rfl
     have hs1 : (Pi.single j.succ v : Fin (N + 1) → E) j1.succ = 0 := hsingle (by simp [j1])
     rw [hs1, map_zero, add_zero, hj1c, Pi.single_eq_same, hdj, hj1s] at hrel
     have hD4j := hD4 j; have hD4j1 := hD4 j1
     simp only [res, add_apply, smul_apply, smul_eq_mul]
     rw [hj1c, hj1s] at hD4j1 ⊢; field_simp [hD4j, hD4j1] at hrel ⊢; linarith
-  have htail : ∀ (r : ℕ) (hr : j.1 + 2 + r ≤ N),
-      deriv (fun ε ↦ zFam ε ⟨j.1 + 2 + r, by omega⟩) 0 =
-        (∏ k ∈ Finset.univ.filter (fun k : Fin N ↦ j.1 + 1 < k.1 ∧ k.1 < j.1 + 2 + r),
+  have htail : ∀ (r : ℕ) (hr : j.val + 2 + r ≤ N),
+      deriv (fun ε ↦ zFam ε ⟨j.val + 2 + r, by omega⟩) 0 =
+        (∏ k ∈ Finset.univ.filter (fun k : Fin N ↦ j.val + 1 < k.val ∧ k.val < j.val + 2 + r),
           (1 + h * discreteHerglotzD3 Ld (q k.castSucc) (q k.succ) (z k.castSucc) (z k.succ)) /
             (1 - h * discreteHerglotzD4 Ld (q k.castSucc) (q k.succ) (z k.castSucc) (z k.succ))) *
-          deriv (fun ε ↦ zFam ε ⟨j.1 + 2, by omega⟩) 0 := by
+          deriv (fun ε ↦ zFam ε ⟨j.val + 2, by omega⟩) 0 := by
     intro r; induction r with
     | zero =>
       intro hr
-      have : Finset.univ.filter (fun k : Fin N ↦ j.1 + 1 < k.1 ∧ k.1 < j.1 + 2 + 0) = ∅ := by
+      have : Finset.univ.filter (fun k : Fin N ↦
+          j.val + 1 < k.val ∧ k.val < j.val + 2 + 0) = ∅ := by
         ext k; simp; omega
       rw [this, Finset.prod_empty, one_mul]
     | succ r ih =>
-      intro hr; let k₀ : Fin N := ⟨j.1 + 2 + r, by omega⟩
+      intro hr; let k₀ : Fin N := ⟨j.val + 2 + r, by omega⟩
       have hrel := deriv_discreteHerglotzAction_relation hz0 hact hdiff hLd k₀
       rw [hsingle (by simp [k₀]; omega), hsingle (by simp [k₀]; omega),
         map_zero, map_zero, add_zero, mul_zero, add_zero] at hrel
@@ -784,25 +794,27 @@ theorem hasDerivAt_discreteHerglotzAction_single {j : Fin N} (hj : j.1 + 1 < N) 
             (1 - h * discreteHerglotzD4 Ld (q k₀.castSucc) (q k₀.succ)
               (z k₀.castSucc) (z k₀.succ))) * deriv (fun ε ↦ zFam ε k₀.castSucc) 0 := by
         have hD4k := hD4 k₀; field_simp [hD4k]; linarith
-      have hfilt : Finset.univ.filter (fun k : Fin N ↦ j.1 + 1 < k.1 ∧ k.1 < j.1 + 2 + (r + 1)) =
-          insert k₀ (Finset.univ.filter (fun k : Fin N ↦ j.1 + 1 < k.1 ∧ k.1 < j.1 + 2 + r)) := by
+      have hfilt : Finset.univ.filter (fun k : Fin N ↦
+            j.val + 1 < k.val ∧ k.val < j.val + 2 + (r + 1)) =
+          insert k₀ (Finset.univ.filter (fun k : Fin N ↦
+            j.val + 1 < k.val ∧ k.val < j.val + 2 + r)) := by
         ext k; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
           Fin.ext_iff, k₀]; omega
       rw [hfilt, Finset.prod_insert (by simp [k₀]), mul_assoc, ← ih (by omega)]
       simpa [k₀, Nat.add_assoc] using hstep
   have hlast : deriv (fun ε ↦ zFam ε (Fin.last N)) 0 =
-      (∏ k ∈ Finset.univ.filter (fun k : Fin N ↦ j.1 + 1 < k.1),
+      (∏ k ∈ Finset.univ.filter (fun k : Fin N ↦ j.val + 1 < k.val),
         (1 + h * discreteHerglotzD3 Ld (q k.castSucc) (q k.succ) (z k.castSucc) (z k.succ)) /
           (1 - h * discreteHerglotzD4 Ld (q k.castSucc) (q k.succ) (z k.castSucc) (z k.succ))) *
       ((h / (1 - h * discreteHerglotzD4 Ld (q j1.castSucc) (q j1.succ)
         (z j1.castSucc) (z j1.succ))) * res v) := by
-    have hN := htail (N - (j.1 + 2)) (by omega)
-    have hflt : Finset.univ.filter (fun k : Fin N ↦ j.1 + 1 < k.1 ∧
-        k.1 < j.1 + 2 + (N - (j.1 + 2))) =
-        Finset.univ.filter (fun k : Fin N ↦ j.1 + 1 < k.1) := by ext k; simp; omega
-    rw [(Fin.ext (by simp; omega) : (⟨j.1 + 2 + (N - (j.1 + 2)), by omega⟩ : Fin (N + 1)) =
+    have hN := htail (N - (j.val + 2)) (by omega)
+    have hflt : Finset.univ.filter (fun k : Fin N ↦ j.val + 1 < k.val ∧
+        k.val < j.val + 2 + (N - (j.val + 2))) =
+        Finset.univ.filter (fun k : Fin N ↦ j.val + 1 < k.val) := by ext k; simp; omega
+    rw [(Fin.ext (by simp; omega) : (⟨j.val + 2 + (N - (j.val + 2)), by omega⟩ : Fin (N + 1)) =
       Fin.last N), hflt, hdj2] at hN; exact hN
-  exact ⟨hdj ▸ (hdiff j.succ).hasDerivAt, hdj2 ▸ (hdiff ⟨j.1 + 2, by omega⟩).hasDerivAt,
+  exact ⟨hdj ▸ (hdiff j.succ).hasDerivAt, hdj2 ▸ (hdiff ⟨j.val + 2, by omega⟩).hasDerivAt,
     hlast ▸ (hdiff (Fin.last N)).hasDerivAt⟩
 
 /-- Vanishing-pairing terminal variation criterion: for any fixed-endpoint variation `δq` along
@@ -817,10 +829,11 @@ theorem hasDerivAt_discreteHerglotzAction_last_of_pairing_zero {δq : Fin (N + 1
     (hD4 : ∀ j : Fin N,
       1 - h * discreteHerglotzD4 Ld (q j.castSucc) (q j.succ) (z j.castSucc) (z j.succ) ≠ 0)
     (hfix : IsFixedEndpointVariation δq)
-    (hpair : ∀ (j : Fin N) (hj : j.1 + 1 < N),
-      (discreteHerglotzD1 Ld (q j.succ) (q ⟨j.1 + 2, by omega⟩) (z j.succ) (z ⟨j.1 + 2, by omega⟩) +
-        ((1 + h * discreteHerglotzD3 Ld (q j.succ) (q ⟨j.1 + 2, by omega⟩)
-            (z j.succ) (z ⟨j.1 + 2, by omega⟩)) /
+    (hpair : ∀ (j : Fin N) (hj : j.val + 1 < N),
+      (discreteHerglotzD1 Ld (q j.succ) (q ⟨j.val + 2, by omega⟩)
+          (z j.succ) (z ⟨j.val + 2, by omega⟩) +
+        ((1 + h * discreteHerglotzD3 Ld (q j.succ) (q ⟨j.val + 2, by omega⟩)
+            (z j.succ) (z ⟨j.val + 2, by omega⟩)) /
           (1 - h * discreteHerglotzD4 Ld (q j.castSucc) (q j.succ)
             (z j.castSucc) (z j.succ))) •
           discreteHerglotzD2 Ld (q j.castSucc) (q j.succ) (z j.castSucc) (z j.succ))
@@ -851,23 +864,23 @@ theorem hasDerivAt_discreteHerglotzAction_last_of_pairing_zero {δq : Fin (N + 1
         intro hr; let jp : Fin (M + 1) := ⟨r, by omega⟩; let j : Fin (M + 1) := ⟨r + 1, hr⟩
         have hrel := deriv_discreteHerglotzAction_relation hz0 hact hdiff hLd j
         have hjc : j.castSucc = jp.succ := Fin.ext rfl
-        have hjp2 : jp.1 + 2 < M + 2 := by change r + 2 < M + 2; omega
-        have hjs : j.succ = ⟨jp.1 + 2, hjp2⟩ := Fin.ext rfl
+        have hjp2 : jp.val + 2 < M + 2 := by change r + 2 < M + 2; omega
+        have hjs : j.succ = ⟨jp.val + 2, hjp2⟩ := Fin.ext rfl
         have hp := hpair jp (by change r + 1 < M + 1; exact hr)
         simp only [add_apply, smul_apply, smul_eq_mul] at hp
         have hprev : deriv (fun ε ↦ zFam ε jp.succ) 0 = _ := ih (by omega)
         rw [hjc, hjs, hprev] at hrel
-        have hD4j : 1 - h * discreteHerglotzD4 Ld (q jp.succ) (q ⟨jp.1 + 2, hjp2⟩)
-            (z jp.succ) (z ⟨jp.1 + 2, hjp2⟩) ≠ 0 := by simpa [hjc, hjs] using hD4 j
+        have hD4j : 1 - h * discreteHerglotzD4 Ld (q jp.succ) (q ⟨jp.val + 2, hjp2⟩)
+            (z jp.succ) (z ⟨jp.val + 2, hjp2⟩) ≠ 0 := by simpa [hjc, hjs] using hD4 j
         have hzeroTerm :
-            (1 + h * discreteHerglotzD3 Ld (q jp.succ) (q ⟨jp.1 + 2, hjp2⟩)
-                (z jp.succ) (z ⟨jp.1 + 2, hjp2⟩)) *
+            (1 + h * discreteHerglotzD3 Ld (q jp.succ) (q ⟨jp.val + 2, hjp2⟩)
+                (z jp.succ) (z ⟨jp.val + 2, hjp2⟩)) *
               ((h / (1 - h * discreteHerglotzD4 Ld (q jp.castSucc) (q jp.succ)
                   (z jp.castSucc) (z jp.succ))) *
                 discreteHerglotzD2 Ld (q jp.castSucc) (q jp.succ)
                   (z jp.castSucc) (z jp.succ) (δq jp.succ)) +
-            h * discreteHerglotzD1 Ld (q jp.succ) (q ⟨jp.1 + 2, hjp2⟩)
-                (z jp.succ) (z ⟨jp.1 + 2, hjp2⟩) (δq jp.succ) = 0 := by
+            h * discreteHerglotzD1 Ld (q jp.succ) (q ⟨jp.val + 2, hjp2⟩)
+                (z jp.succ) (z ⟨jp.val + 2, hjp2⟩) (δq jp.succ) = 0 := by
           have hmul := congrArg (fun t ↦ h * t) hp; simp only [mul_zero] at hmul
           rw [← hmul]; ring
         rw [mul_add, ← add_assoc, hzeroTerm, zero_add] at hrel
@@ -889,15 +902,16 @@ private lemma discreteHerglotz_res_eq_zero_of_local (hh : h ≠ 0)
       (q j.castSucc, q j.succ, z j.castSucc, z j.succ))
     (hD4 : ∀ j : Fin N,
       1 - h * discreteHerglotzD4 Ld (q j.castSucc) (q j.succ) (z j.castSucc) (z j.succ) ≠ 0)
-    {j : Fin N} (hj : j.1 + 1 < N) {v : E}
+    {j : Fin N} (hj : j.val + 1 < N) {v : E}
     (hstat : ∀ zFam : ℝ → Fin (N + 1) → ℝ, zFam 0 = z → (∀ ε, zFam ε 0 = z 0) →
       (∀ᶠ ε in 𝓝 0, IsDiscreteHerglotzAction Ld h
         (fun i ↦ q i + ε • (Pi.single j.succ v : Fin (N + 1) → E) i) (zFam ε)) →
       (∀ i, DifferentiableAt ℝ (fun ε ↦ zFam ε i) 0) →
-      HasDerivAt (fun ε ↦ zFam ε ⟨j.1 + 2, by omega⟩) 0 0) :
-    (discreteHerglotzD1 Ld (q j.succ) (q ⟨j.1 + 2, by omega⟩) (z j.succ) (z ⟨j.1 + 2, by omega⟩) +
-      ((1 + h * discreteHerglotzD3 Ld (q j.succ) (q ⟨j.1 + 2, by omega⟩)
-          (z j.succ) (z ⟨j.1 + 2, by omega⟩)) /
+      HasDerivAt (fun ε ↦ zFam ε ⟨j.val + 2, by omega⟩) 0 0) :
+    (discreteHerglotzD1 Ld (q j.succ) (q ⟨j.val + 2, by omega⟩)
+        (z j.succ) (z ⟨j.val + 2, by omega⟩) +
+      ((1 + h * discreteHerglotzD3 Ld (q j.succ) (q ⟨j.val + 2, by omega⟩)
+          (z j.succ) (z ⟨j.val + 2, by omega⟩)) /
         (1 - h * discreteHerglotzD4 Ld (q j.castSucc) (q j.succ)
           (z j.castSucc) (z j.succ))) •
         discreteHerglotzD2 Ld (q j.castSucc) (q j.succ) (z j.castSucc) (z j.succ)) v = 0 := by
@@ -906,7 +920,7 @@ private lemma discreteHerglotz_res_eq_zero_of_local (hh : h ≠ 0)
   obtain ⟨_, h2, _⟩ := hasDerivAt_discreteHerglotzAction_single hj v hz0 hinit hact' hdiff
     (fun k ↦ (hLd k).choose_spec.hasFDerivAt.differentiableAt) hD4
   exact (mul_eq_zero.mp (h2.unique (hstat zFam hz0 hinit hact' hdiff))).resolve_left
-    (div_ne_zero hh (hD4 ⟨j.1 + 1, hj⟩))
+    (div_ne_zero hh (hD4 ⟨j.val + 1, hj⟩))
 
 private lemma discreteHerglotz_res_eq_zero_of_terminal (hh : h ≠ 0)
     (hact : IsDiscreteHerglotzAction Ld h q z)
@@ -917,15 +931,16 @@ private lemma discreteHerglotz_res_eq_zero_of_terminal (hh : h ≠ 0)
       1 + h * discreteHerglotzD3 Ld (q j.castSucc) (q j.succ) (z j.castSucc) (z j.succ) ≠ 0)
     (hD4 : ∀ j : Fin N,
       1 - h * discreteHerglotzD4 Ld (q j.castSucc) (q j.succ) (z j.castSucc) (z j.succ) ≠ 0)
-    {j : Fin N} (hj : j.1 + 1 < N) {v : E}
+    {j : Fin N} (hj : j.val + 1 < N) {v : E}
     (hstat : ∀ zFam : ℝ → Fin (N + 1) → ℝ, zFam 0 = z → (∀ ε, zFam ε 0 = z 0) →
       (∀ᶠ ε in 𝓝 0, IsDiscreteHerglotzAction Ld h
         (fun i ↦ q i + ε • (Pi.single j.succ v : Fin (N + 1) → E) i) (zFam ε)) →
       (∀ i, DifferentiableAt ℝ (fun ε ↦ zFam ε i) 0) →
       HasDerivAt (fun ε ↦ zFam ε (Fin.last N)) 0 0) :
-    (discreteHerglotzD1 Ld (q j.succ) (q ⟨j.1 + 2, by omega⟩) (z j.succ) (z ⟨j.1 + 2, by omega⟩) +
-      ((1 + h * discreteHerglotzD3 Ld (q j.succ) (q ⟨j.1 + 2, by omega⟩)
-          (z j.succ) (z ⟨j.1 + 2, by omega⟩)) /
+    (discreteHerglotzD1 Ld (q j.succ) (q ⟨j.val + 2, by omega⟩)
+        (z j.succ) (z ⟨j.val + 2, by omega⟩) +
+      ((1 + h * discreteHerglotzD3 Ld (q j.succ) (q ⟨j.val + 2, by omega⟩)
+          (z j.succ) (z ⟨j.val + 2, by omega⟩)) /
         (1 - h * discreteHerglotzD4 Ld (q j.castSucc) (q j.succ)
           (z j.castSucc) (z j.succ))) •
         discreteHerglotzD2 Ld (q j.castSucc) (q j.succ) (z j.castSucc) (z j.succ)) v = 0 := by
@@ -933,13 +948,13 @@ private lemma discreteHerglotz_res_eq_zero_of_terminal (hh : h ≠ 0)
     exists_discreteHerglotzAction_family hact hLd hD4 (Pi.single j.succ v)
   obtain ⟨_, _, hlast⟩ := hasDerivAt_discreteHerglotzAction_single hj v hz0 hinit hact' hdiff
     (fun k ↦ (hLd k).choose_spec.hasFDerivAt.differentiableAt) hD4
-  have hprod : (∏ k ∈ Finset.univ.filter (fun k : Fin N ↦ j.1 + 1 < k.1),
+  have hprod : (∏ k ∈ Finset.univ.filter (fun k : Fin N ↦ j.val + 1 < k.val),
       (1 + h * discreteHerglotzD3 Ld (q k.castSucc) (q k.succ) (z k.castSucc) (z k.succ)) /
         (1 - h * discreteHerglotzD4 Ld (q k.castSucc) (q k.succ) (z k.castSucc) (z k.succ))) ≠ 0 :=
     Finset.prod_ne_zero_iff.mpr fun k _ ↦ div_ne_zero (hD3 k) (hD4 k)
   exact (mul_eq_zero.mp ((mul_eq_zero.mp
     (hlast.unique (hstat zFam hz0 hinit hact' hdiff))).resolve_left hprod)).resolve_left
-    (div_ne_zero hh (hD4 ⟨j.1 + 1, hj⟩))
+    (div_ne_zero hh (hD4 ⟨j.val + 1, hj⟩))
 
 /-- Local Discrete Herglotz Variational Principle: under `h ≠ 0`, strict differentiability of `Ld`
 on panels, and `1 - h * ∂₄ Ld ≠ 0`, stationarity of `z_{j+2}` under every single-node variation
@@ -951,12 +966,12 @@ theorem isDiscreteHerglotzLocalStationary_iff_isDiscreteHerglotzEL (hh : h ≠ 0
       (q j.castSucc, q j.succ, z j.castSucc, z j.succ))
     (hD4 : ∀ j : Fin N,
       1 - h * discreteHerglotzD4 Ld (q j.castSucc) (q j.succ) (z j.castSucc) (z j.succ) ≠ 0) :
-    (∀ (j : Fin N) (hj : j.1 + 1 < N) (v : E) (zFam : ℝ → Fin (N + 1) → ℝ),
+    (∀ (j : Fin N) (hj : j.val + 1 < N) (v : E) (zFam : ℝ → Fin (N + 1) → ℝ),
       zFam 0 = z → (∀ ε, zFam ε 0 = z 0) →
       (∀ᶠ ε in 𝓝 0, IsDiscreteHerglotzAction Ld h
         (fun i ↦ q i + ε • (Pi.single j.succ v : Fin (N + 1) → E) i) (zFam ε)) →
       (∀ i, DifferentiableAt ℝ (fun ε ↦ zFam ε i) 0) →
-      HasDerivAt (fun ε ↦ zFam ε ⟨j.1 + 2, by omega⟩) 0 0) ↔
+      HasDerivAt (fun ε ↦ zFam ε ⟨j.val + 2, by omega⟩) 0 0) ↔
       IsDiscreteHerglotzEL Ld h q z :=
   ⟨fun hstat j hj ↦ ContinuousLinearMap.ext fun v ↦
       discreteHerglotz_res_eq_zero_of_local hh hact hLd hD4 hj (hstat j hj v),
@@ -998,9 +1013,9 @@ when `Ld q₀ q₁ z₀ z₁ = L0 q₀ q₁ z₀`, the denominator `1 - h * ∂�
 theorem isDiscreteHerglotzEL_of_indep_sndAction (L0 : E → E → ℝ → ℝ) (h : ℝ) {N : ℕ}
     (q : Fin (N + 1) → E) (z : Fin (N + 1) → ℝ) :
     IsDiscreteHerglotzEL (fun q₀ q₁ z₀ _ ↦ L0 q₀ q₁ z₀) h q z ↔
-      ∀ (j : Fin N) (hj : j.1 + 1 < N),
-        fderiv ℝ (fun x ↦ L0 x (q ⟨j.1 + 2, by omega⟩) (z j.succ)) (q j.succ) +
-          (1 + h * deriv (fun w ↦ L0 (q j.succ) (q ⟨j.1 + 2, by omega⟩) w) (z j.succ)) •
+      ∀ (j : Fin N) (hj : j.val + 1 < N),
+        fderiv ℝ (fun x ↦ L0 x (q ⟨j.val + 2, by omega⟩) (z j.succ)) (q j.succ) +
+          (1 + h * deriv (fun w ↦ L0 (q j.succ) (q ⟨j.val + 2, by omega⟩) w) (z j.succ)) •
             fderiv ℝ (fun y ↦ L0 (q j.castSucc) y (z j.castSucc)) (q j.succ) = 0 := by
   simp only [isDiscreteHerglotzEL_iff, discreteHerglotzD1_def, discreteHerglotzD2_def,
     discreteHerglotzD3_def, discreteHerglotzD4_def, deriv_const, mul_zero, sub_zero, div_one]
@@ -1052,14 +1067,14 @@ theorem isDiscreteHerglotzEL_iff_contactMomentum_match {Ld : E → E → ℝ →
     (hD4 : ∀ j : Fin N,
       1 - h * discreteHerglotzD4 Ld (q j.castSucc) (q j.succ) (z j.castSucc) (z j.succ) ≠ 0) :
     IsDiscreteHerglotzEL Ld h q z ↔
-      ∀ (j : Fin N) (hj : j.1 + 1 < N),
+      ∀ (j : Fin N) (hj : j.val + 1 < N),
         discreteContactMomentumPlus Ld h (q j.castSucc) (q j.succ) (z j.castSucc) (z j.succ) =
-          discreteContactMomentumMinus Ld h (q j.succ) (q ⟨j.1 + 2, by omega⟩)
-            (z j.succ) (z ⟨j.1 + 2, by omega⟩) := by
+          discreteContactMomentumMinus Ld h (q j.succ) (q ⟨j.val + 2, by omega⟩)
+            (z j.succ) (z ⟨j.val + 2, by omega⟩) := by
   refine forall₂_congr fun j hj ↦ ?_
-  have hα : 1 + h * discreteHerglotzD3 Ld (q j.succ) (q ⟨j.1 + 2, by omega⟩)
-      (z j.succ) (z ⟨j.1 + 2, by omega⟩) ≠ 0 := by
-    simpa [Fin.castSucc, Fin.succ] using hD3 ⟨j.1 + 1, hj⟩
+  have hα : 1 + h * discreteHerglotzD3 Ld (q j.succ) (q ⟨j.val + 2, by omega⟩)
+      (z j.succ) (z ⟨j.val + 2, by omega⟩) ≠ 0 := by
+    simpa [Fin.castSucc, Fin.succ] using hD3 ⟨j.val + 1, hj⟩
   have hβ := hD4 j
   refine ⟨fun hel ↦ ContinuousLinearMap.ext fun v ↦ ?_, fun hm ↦ ContinuousLinearMap.ext fun v ↦ ?_⟩
   · have hv := congrArg (fun L : StrongDual ℝ E ↦ L v) hel
@@ -1090,23 +1105,23 @@ theorem mpullback_innerProductContactForm_of_discreteHerglotzStep
       ⟪(Φ x).2.1, v⟫_ℝ = discreteContactMomentumPlus Ld h x.1 (Φ x).1 x.2.2 (Φ x).2.2 v)
     (hD3 : 1 + h * discreteHerglotzD3 Ld x.1 (Φ x).1 x.2.2 (Φ x).2.2 ≠ 0)
     (hD4 : 1 - h * discreteHerglotzD4 Ld x.1 (Φ x).1 x.2.2 (Φ x).2.2 ≠ 0) :
-    (TauCeti.SmoothForm.mpullback Φ hΦ.contMDiff (TauCeti.innerProductContactForm V)).1 x =
+    (TauCeti.SmoothForm.mpullback Φ hΦ.contMDiff (TauCeti.innerProductContactForm V)).val x =
       ((1 + h * discreteHerglotzD3 Ld x.1 (Φ x).1 x.2.2 (Φ x).2.2) /
         (1 - h * discreteHerglotzD4 Ld x.1 (Φ x).1 x.2.2 (Φ x).2.2)) •
-        (TauCeti.innerProductContactForm V).1 x := by
+        (TauCeti.innerProductContactForm V).val x := by
   ext v; have hv : v = ![v 0] := by ext i; fin_cases i; rfl
   let u : V × V × ℝ := v 0
   have hΦd : HasFDerivAt Φ (fderiv ℝ Φ x) x := (hΦ.differentiable (by simp) x).hasFDerivAt
   let w : V × V × ℝ := fderiv ℝ Φ x u; let wt : TangentSpace 𝓘(ℝ, V × V × ℝ) (Φ x) := w
   have hmp : (TauCeti.SmoothForm.mpullback Φ hΦ.contMDiff
-      (TauCeti.innerProductContactForm V)).1 x v = w.2.2 - ⟪(Φ x).2.1, w.1⟫_ℝ := by
+      (TauCeti.innerProductContactForm V)).val x v = w.2.2 - ⟪(Φ x).2.1, w.1⟫_ℝ := by
     rw [hv, TauCeti.SmoothForm.mpullback_apply]
     have harg : (fun i : Fin 1 ↦ mfderiv 𝓘(ℝ, V × V × ℝ) 𝓘(ℝ, V × V × ℝ) Φ x (![v 0] i)) =
         ![wt] := by ext i; fin_cases i; rw [mfderiv_eq_fderiv]; rfl
     rw [harg, TauCeti.innerProductContactForm_apply]
-  have hα : (TauCeti.innerProductContactForm V).1 x v = u.2.2 - ⟪x.2.1, u.1⟫_ℝ := by
+  have hα : (TauCeti.innerProductContactForm V).val x v = u.2.2 - ⟪x.2.1, u.1⟫_ℝ := by
     rw [hv, TauCeti.innerProductContactForm_apply]
-  rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul, hmp, hα]
+  rw [smul_apply, smul_eq_mul, hmp, hα]
   have hfeq : (fun y : V × V × ℝ ↦ (Φ y).2.2 - y.2.2) =ᶠ[𝓝 x]
       fun y ↦ h * Ld y.1 (Φ y).1 y.2.2 (Φ y).2.2 := hact
   have hmap : HasFDerivAt (fun y : V × V × ℝ ↦ (y.1, (Φ y).1, y.2.2, (Φ y).2.2)) _ x :=
@@ -1156,7 +1171,7 @@ theorem isContactomorphism_of_discreteHerglotzStep
     (Eventually.of_forall hact) (hpMinus x) (hpPlus x) (hD3 x) (hD4 x)
   have hc := div_ne_zero (hD3 x) (hD4 x)
   ext v; simp only [TauCeti.SmoothForm.mem_kerDistribution, hpb,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul, mul_eq_zero, hc, false_or]
+    smul_apply, smul_eq_mul, mul_eq_zero, hc, false_or]
 
 /-- When the discrete Herglotz conformal factor `(1 + h * ∂₃ Ld) / (1 - h * ∂₄ Ld)` is positive
 everywhere, the discrete contact step `e` preserves the coorientation of
@@ -1288,8 +1303,8 @@ theorem isContactomorphism_dampedFreeParticleContactStep :
 `IsDiscreteHerglotzEL` and therefore fails discrete Herglotz terminal stationarity. -/
 theorem not_isDiscreteHerglotzStationary_dampedFreeParticle_spike :
     let Ld : ℝ → ℝ → ℝ → ℝ → ℝ := fun q₀ q₁ z₀ z₁ ↦ (q₁ - q₀) ^ 2 / 2 - (z₀ + z₁) / 2
-    let q : Fin 3 → ℝ := fun i ↦ if i.1 = 1 then 1 else 0
-    let z : Fin 3 → ℝ := fun i ↦ match i.1 with | 0 => 0 | 1 => 1 / 3 | _ => 4 / 9
+    let q : Fin 3 → ℝ := fun i ↦ if i.val = 1 then 1 else 0
+    let z : Fin 3 → ℝ := fun i ↦ match i.val with | 0 => 0 | 1 => 1 / 3 | _ => 4 / 9
     IsDiscreteHerglotzAction Ld 1 q z ∧ ¬ IsDiscreteHerglotzEL Ld 1 q z ∧
       ¬ (∀ (δq : Fin 3 → ℝ), IsFixedEndpointVariation δq →
           ∀ (zFam : ℝ → Fin 3 → ℝ), zFam 0 = z → (∀ ε, zFam ε 0 = z 0) →

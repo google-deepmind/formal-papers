@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.PDE.GreenFunction.Planar
 
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Calculus.DifferentialForm.Stokes
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
@@ -64,6 +65,11 @@ bounds for planar disk Green potentials and harmonic functions:
   `TauCeti.PDE.harmonicContOnCl_re_unitBall`, `TauCeti.PDE.abs_re_sub_le_two_of_mem_unitBall`,
   `TauCeti.PDE.liouvilleHalf_contDiff_integrable_lap`,
   `TauCeti.PDE.liouvilleHalf_rescaled_add_two_mul_log_le_zero`.
+
+## References
+
+* Leilei Cui, Zhaohu Nie, Wen Yang, *Affine Toda system of $\mathbf{A}$ and $\mathbf{C}^t$ type:
+  compactness and affine Weyl group*, arXiv:2305.01221 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -572,7 +578,8 @@ private lemma integral_closedAnnulus_neg_log_div_le (c : ℂ) {ε R : ℝ} (hε 
     have hne : ‖y - c‖ / R ≠ 0 := div_ne_zero (by linarith [hy.1]) hR.ne'
     exact ((continuousAt_id.sub continuousAt_const).norm.div_const R |>.log hne).neg
       |>.continuousWithinAt
-  rw [closedAnnulus_def, TauCeti.integral_annulus_eq_integral_circleMap hε.le hεR hcont]
+  rw [closedAnnulus_def, TauCeti.integral_annulus_eq_integral_circleMap hε.le hεR
+    (hcont.integrableOn_compact (isCompact_closedAnnulus c ε R))]
   simp_rw [smul_eq_mul]
   have houter : (∫ r in ε..R, r * ∫ θ in -Real.pi..Real.pi, g (circleMap c r θ)) =
       2 * Real.pi * ∫ r in ε..R, r * (-Real.log (r / R)) := by
@@ -1102,7 +1109,7 @@ theorem liouvilleHalf_contDiff_integrable_lap :
     rw [Real.rpow_neg hp.le, Real.rpow_two, hw_eq]
     dsimp only [F, Function.comp_apply]
     rw [show (-2 : ℝ) * Real.log (q z) = -(((2 : ℕ) : ℝ) * Real.log (q z)) by norm_num,
-      Real.exp_neg, Real.exp_nat_mul, Real.exp_log hp, inv_eq_one_div]
+      Real.exp_neg, Real.exp_natCast_mul, Real.exp_log hp, inv_eq_one_div]
   refine ⟨hw_cd, ?_, fun z ↦ ?_⟩
   · have hbase : Integrable (fun z : ℂ ↦ (1 + ‖z‖ ^ 2) ^ (-(4 : ℝ) / 2)) :=
       integrable_rpow_neg_one_add_norm_sq (by norm_num [Complex.finrank_real_complex])

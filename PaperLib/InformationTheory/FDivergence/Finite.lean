@@ -42,6 +42,11 @@ supported simplex faces, and subset Jensen inequalities with proportional equali
 * `InformationTheory.pmfFDiv_sub_one_sq_fin_two_witness`,
   `InformationTheory.exists_bool_pmfFDiv_pos_lt_top`,
   `InformationTheory.exists_fin_three_proportional_min_witness`: concrete finite witnesses.
+
+## References
+
+* Yongchang Hao, Lili Mou, *Cactus: Accelerating Auto-Regressive Decoding with Constrained
+  Acceptance Speculative Sampling*, arXiv:2604.04987 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -74,9 +79,9 @@ private lemma pmf_ac_iff_support_subset {V : Type*} [MeasurableSpace V]
 private lemma pmf_lintegral_eq_tsum {V : Type*} [MeasurableSpace V] [MeasurableSingletonClass V]
     (q : PMF V) (g : V → ℝ≥0∞) : ∫⁻ x, g x ∂q.toMeasure = ∑' x, q x * g x := by
   rw [← q.restrict_toMeasure_support, lintegral_countable g q.support_countable,
-    show (∑' x : q.support, g x * q.toMeasure {x.1}) = ∑' x : q.support, q x.1 * g x.1 from
+    show (∑' x : q.support, g x * q.toMeasure {x.val}) = ∑' x : q.support, q x.val * g x.val from
       tsum_congr fun x ↦ by
-        rw [q.toMeasure_apply_singleton x.1 (measurableSet_singleton x.1), mul_comm]]
+        rw [q.toMeasure_apply_singleton x.val (measurableSet_singleton x.val), mul_comm]]
   exact tsum_subtype_eq_of_support_subset (f := fun x ↦ q x * g x) fun x hx ↦ by
     rw [Function.mem_support] at hx
     exact (q.mem_support_iff x).2 fun hqx ↦ hx (by rw [hqx, zero_mul])
@@ -644,7 +649,7 @@ theorem isCompact_pmfFDiv_sublevel {V : Type*} [Fintype V] {f : ℝ → ℝ}
   set g : (V → ℝ) → ℝ≥0∞ := fun p ↦ ∑ x : V, q x * fDivIntegrand f (p x / (q x).toReal)
   have hsub_eq : {p : V → ℝ | ∃ (hp : ProbabilityTheory.IsProbDist p),
       (∀ x, q x = 0 → p x = 0) ∧ pmfFDiv f hp.toPMF q ≤ δ} =
-      Subtype.val '' {p : Sq | g p.1 ≤ δ} := by
+      Subtype.val '' {p : Sq | g p.val ≤ δ} := by
     ext p; constructor
     · rintro ⟨hp, hsupp, hle⟩
       exact ⟨⟨p, hp, hsupp⟩, by simpa [g, pmfFDiv_toPMF_eq_sum f hp hsupp] using hle, rfl⟩
@@ -654,7 +659,7 @@ theorem isCompact_pmfFDiv_sublevel {V : Type*} [Fintype V] {f : ℝ → ℝ}
   have _ : CompactSpace Sq := isCompact_iff_compactSpace.mp hSq_cpt
   have hg_cont : Continuous (Sq.domRestrict g) :=
     continuousOn_iff_continuous_domRestrict.mp (continuousOn_pmfFDiv_probDist hf hf1 q)
-  exact (isClosed_Iic.preimage hg_cont).isCompact.image continuous_subtype_val
+  exact (isClosed_Iic.preimage hg_cont).isCompact.image continuous_subtypeVal
 
 end ContinuityAndCompactness
 

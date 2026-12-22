@@ -57,6 +57,12 @@ of `x / √y - 2`, and obeys sharp uniform bounds on parabolic and diamond domai
   `Polynomial.Chebyshev.sqrt_pow_mul_le_bivariateU_sub_mul_prev`,
   `Polynomial.Chebyshev.abs_bivariateU_sub_mul_prev_le_sqrt_two`,
   `Polynomial.Chebyshev.abs_bivariateU_sub_prev_le_sqrt_two`.
+
+## References
+
+* Jemal Rogava, Mikheil Tsiklauri, Zurab Vashakidze, *On stability and convergence of a
+  three-layer semi-discrete scheme for an abstract analogue of the Ball integro-differential
+  equation*, arXiv:2201.12345 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

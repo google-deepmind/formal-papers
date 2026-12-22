@@ -52,6 +52,12 @@ Springer, 1991; M. D. Hirschhorn, *The Power of $q$*, Springer, 2017 (Eqs. (22.7
 (30.10.3)); and E. H. M. Brietzke, R. da Silva, and J. A. Sellers, *Congruences related to an
 eighth order mock theta function of Gordon and McIntosh*, J. Math. Anal. Appl. 479 (2019),
 62–89.
+
+## References
+
+* Shane Chern, Robson da Silva, James A. Sellers, *Elementary Proofs of Arithmetic Properties
+  for Schur-Type Overpartitions Modulo Small Powers of 2*, arXiv:2308.06425 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

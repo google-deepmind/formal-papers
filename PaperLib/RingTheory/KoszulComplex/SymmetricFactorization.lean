@@ -230,7 +230,7 @@ instance instModuleQuotientMapMul (a b d : Ideal T) :
     Quotient.liftOn' c (fun r ↦ Ideal.Quotient.mk (a * b) r • u) fun r₁ r₂ hr ↦ by
       apply Subtype.ext
       obtain ⟨z, hz, hzu⟩ :=
-        (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).mp u.2
+        (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).mp u.property
       have hsub : r₁ - r₂ ∈ b := Ideal.Quotient.eq.mp (Quotient.sound' hr)
       change Ideal.Quotient.mk (a * b) r₁ * (u : T ⧸ (a * b)) =
         Ideal.Quotient.mk (a * b) r₂ * (u : T ⧸ (a * b))
@@ -238,13 +238,13 @@ instance instModuleQuotientMapMul (a b d : Ideal T) :
         show r₁ * z - r₂ * z = z * (r₁ - r₂) by ring]
       exact Ideal.mul_mem_mul (Ideal.mul_le_right hz) hsub
   one_smul u := by change Ideal.Quotient.mk (a * b) 1 • u = u; rw [map_one, one_smul]
-  mul_smul c₁ c₂ u := Quotient.inductionOn₂' c₁ c₂ fun r₁ r₂ ↦ by
+  mul_smul c₁ c₂ u := Quotient.inductionOn₂ c₁ c₂ fun r₁ r₂ ↦ by
     change Ideal.Quotient.mk (a * b) (r₁ * r₂) • u =
       Ideal.Quotient.mk (a * b) r₁ • (Ideal.Quotient.mk (a * b) r₂ • u)
     rw [map_mul, mul_smul]
-  smul_zero c := Quotient.inductionOn' c fun r ↦ smul_zero (Ideal.Quotient.mk (a * b) r)
-  smul_add c u v := Quotient.inductionOn' c fun r ↦ smul_add (Ideal.Quotient.mk (a * b) r) u v
-  add_smul c₁ c₂ u := Quotient.inductionOn₂' c₁ c₂ fun r₁ r₂ ↦ by
+  smul_zero c := Quotient.inductionOn c fun r ↦ smul_zero (Ideal.Quotient.mk (a * b) r)
+  smul_add c u v := Quotient.inductionOn c fun r ↦ smul_add (Ideal.Quotient.mk (a * b) r) u v
+  add_smul c₁ c₂ u := Quotient.inductionOn₂ c₁ c₂ fun r₁ r₂ ↦ by
     change Ideal.Quotient.mk (a * b) (r₁ + r₂) • u =
       Ideal.Quotient.mk (a * b) r₁ • u + Ideal.Quotient.mk (a * b) r₂ • u
     rw [map_add, add_smul]
@@ -254,7 +254,7 @@ instance instModuleQuotientMapMul (a b d : Ideal T) :
 ambient `T`-module structure. -/
 instance instIsScalarTowerQuotientMapMul (a b d : Ideal T) :
     IsScalarTower T (T ⧸ b) ↥((d * a).map (Ideal.Quotient.mk (a * b))) where
-  smul_assoc r c u := Quotient.inductionOn' c fun s ↦ Subtype.ext <| by
+  smul_assoc r c u := Quotient.inductionOn c fun s ↦ Subtype.ext <| by
     change Ideal.Quotient.mk (a * b) (r * s) * (u : T ⧸ (a * b)) =
       Ideal.Quotient.mk (a * b) r * (Ideal.Quotient.mk (a * b) s * (u : T ⧸ (a * b)))
     rw [map_mul, mul_assoc]
@@ -277,11 +277,12 @@ private theorem mk_mul_eq_of_mk_eq {b d a : Ideal T} (hda : d ≤ a)
 
 private noncomputable def liftMapQuotient {I J : Ideal T}
     (u : ↥(J.map (Ideal.Quotient.mk I))) : T :=
-  Classical.choose ((Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).mp u.2)
+  Classical.choose ((Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).mp u.property)
 
 private theorem liftMapQuotient_spec {I J : Ideal T} (u : ↥(J.map (Ideal.Quotient.mk I))) :
     liftMapQuotient u ∈ J ∧ Ideal.Quotient.mk I (liftMapQuotient u) = (u : T ⧸ I) :=
-  Classical.choose_spec ((Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).mp u.2)
+  Classical.choose_spec
+    ((Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).mp u.property)
 
 /-- The `(T ⧸ b)`-bilinear multiplication pairing
 `↥(d.map (Ideal.Quotient.mk b)) →ₗ[T ⧸ b] ↥(a.map (Ideal.Quotient.mk b)) →ₗ[T ⧸ b]
@@ -364,7 +365,8 @@ theorem quotientIdealMulMap_tmul (b : Ideal T) {d a : Ideal T} (hda : d ≤ a)
 theorem quotientIdealMulMap_surjective (b : Ideal T) {d a : Ideal T} (hda : d ≤ a) :
     Function.Surjective (quotientIdealMulMap b hda) := by
   intro w
-  obtain ⟨z, hz, hzw⟩ := (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).mp w.2
+  obtain ⟨z, hz, hzw⟩ :=
+    (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).mp w.property
   suffices h : ∃ t, quotientIdealMulMap b hda t =
       ⟨Ideal.Quotient.mk (a * b) z, Ideal.mem_map_of_mem _ hz⟩ by
     rcases h with ⟨t, ht⟩; exact ⟨t, ht.trans (Subtype.ext hzw)⟩
@@ -388,8 +390,10 @@ private theorem exists_sum_tmul_of_ofList_eq {b d a : Ideal T} {n : ℕ} {x : Fi
   have hx : ∀ i, x i ∈ d := fun i ↦ hspan ▸ Ideal.subset_span (by simp [List.mem_ofFn])
   induction w using TensorProduct.inductionOn with
   | tmul u v =>
-    obtain ⟨y, hy, hyu⟩ := (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).mp u.2
-    obtain ⟨z, hz, hzv⟩ := (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).mp v.2
+    obtain ⟨y, hy, hyu⟩ :=
+      (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).mp u.property
+    obtain ⟨z, hz, hzv⟩ :=
+      (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).mp v.property
     rw [← hspan, Ideal.ofList_ofFn, Ideal.mem_span_range_iff_exists_fun] at hy
     rcases hy with ⟨r, rfl⟩
     refine ⟨fun i ↦ r i * z, fun i ↦ a.mul_mem_left (r i) hz, ?_⟩
@@ -458,7 +462,7 @@ private theorem sum_tmul_sum_mul_eq_zero {b d a : Ideal T} {n k : ℕ}
   have hzero : (∑ i : Fin n, Ideal.Quotient.mk b (u i j) • xd i) = 0 := Subtype.ext <| by
     rw [Submodule.coe_sum, ZeroMemClass.coe_zero]
     have hcoe : (∑ i : Fin n, ((Ideal.Quotient.mk b (u i j) • xd i) :
-        ↥(d.map (Ideal.Quotient.mk b))).1) = Ideal.Quotient.mk b (∑ i : Fin n, u i j * x i) := by
+        ↥(d.map (Ideal.Quotient.mk b))).val) = Ideal.Quotient.mk b (∑ i : Fin n, u i j * x i) := by
       rw [map_sum]; exact Finset.sum_congr rfl fun i _ ↦ (map_mul _ (u i j) (x i)).symm
     exact hcoe.trans (Ideal.Quotient.eq_zero_iff_mem.mpr (hu j))
   rw [hzero, TensorProduct.zero_tmul]
@@ -624,7 +628,7 @@ theorem quotientIdealSymmetricLift_def :
 theorem quotientIdealSymmetricLift_apply
     (w : ↥(d.map (Ideal.Quotient.mk b)) ⊗[T ⧸ b] ↥(a.map (Ideal.Quotient.mk b))) :
     quotientIdealSymmetricLift hbd hda hspan hreg f hsym (quotientIdealMulMap b hda w) = f w := by
-  rw [quotientIdealSymmetricLift_def, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  rw [quotientIdealSymmetricLift_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   have hinv :
       ((quotientIdealMulMap b hda).quotKerEquivOfSurjective
         (quotientIdealMulMap_surjective b hda)).symm (quotientIdealMulMap b hda w) =

@@ -1,7 +1,8 @@
 module
 
 public import PaperLib.Analysis.OrthogonalPolynomials.UnitCircleKernel
-public import TauCeti.Analysis.Complex.Herglotz
+public import TauCeti.Analysis.Complex.Herglotz.Basic
+public import TauCeti.Analysis.Complex.Herglotz.WeakConvergence
 
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Topology.Algebra.Polynomial
@@ -29,6 +30,11 @@ exact Herglotz–Wronskian remainder formulas.
   `Polynomial.eval_opucOrthonormalPsiStar_of_norm_lt_one`,
   `Polynomial.herglotzTransform_mul_opucOrthonormalPhi_add_opucOrthonormalPsi`,
   `Polynomial.herglotzTransform_mul_opucOrthonormalPhiStar_sub_opucOrthonormalPsiStar`.
+
+## References
+
+* Roman Bessonov, *On rate of convergence for universality limits*, arXiv:2306.13722 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 noncomputable section

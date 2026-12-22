@@ -45,6 +45,12 @@ inequalities (`setIntegral_sub_mean_sq_le_unitPeriodicBox_two`,
   `PeriodicBox.exists_setIntegral_norm_pow_six_le_of_zeroMean`,
   `PeriodicBox.exists_unitLpNorm_six_le_of_zeroMean`,
   `PeriodicBox.exists_unitLpNorm_six_le`.
+
+## References
+
+* John D. Gibbon, Kolluru Venkata Kiran, Nadia Bihari Padhan, Rahul Pandit, *An analytical and
+  computational study of the incompressible Toner-Tu Equations*, arXiv:2206.00414 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,15 +71,15 @@ variable {d : ℕ}
 /-- Descend a `1`-periodic function `f : EuclideanSpace ℝ (Fin d) → ℝ` to `UnitAddTorus (Fin d)`
 via the `(0, 1]^d` fundamental domain. -/
 @[expose] def descendTorus (f : EuclideanSpace ℝ (Fin d) → ℝ) (z : UnitAddTorus (Fin d)) : ℝ :=
-  f (WithLp.toLp 2 fun j ↦ (AddCircle.equivIoc (1 : ℝ) 0 (z j)).1)
+  f (WithLp.toLp 2 fun j ↦ (AddCircle.equivIoc (1 : ℝ) 0 (z j)).val)
 
 theorem descendTorus_def (f : EuclideanSpace ℝ (Fin d) → ℝ) :
     descendTorus f =
-      fun z ↦ f (WithLp.toLp 2 fun j ↦ (AddCircle.equivIoc (1 : ℝ) 0 (z j)).1) := rfl
+      fun z ↦ f (WithLp.toLp 2 fun j ↦ (AddCircle.equivIoc (1 : ℝ) 0 (z j)).val) := rfl
 
 @[simp, grind =]
 theorem descendTorus_apply (f : EuclideanSpace ℝ (Fin d) → ℝ) (z : UnitAddTorus (Fin d)) :
-    descendTorus f z = f (WithLp.toLp 2 fun j ↦ (AddCircle.equivIoc (1 : ℝ) 0 (z j)).1) := rfl
+    descendTorus f z = f (WithLp.toLp 2 fun j ↦ (AddCircle.equivIoc (1 : ℝ) 0 (z j)).val) := rfl
 
 /-- Lifting `descendTorus f` back to `Fin d → ℝ` recovers `f` when `f` is spatially `1`-periodic. -/
 theorem torusLift_descendTorus {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : IsSpatiallyPeriodic 1 f)
@@ -81,19 +87,19 @@ theorem torusLift_descendTorus {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : Is
     TauCeti.UnitAddTorus.torusLift (descendTorus f) y = f (WithLp.toLp 2 y) := by
   rw [TauCeti.UnitAddTorus.torusLift_apply, descendTorus_apply]
   have hm : ∀ j : Fin d, ∃ k : ℤ,
-      (AddCircle.equivIoc (1 : ℝ) 0 (y j : UnitAddCircle)).1 = y j + k := fun j ↦ by
-    have hcoe : ((AddCircle.equivIoc (1 : ℝ) 0 (y j : UnitAddCircle)).1 : UnitAddCircle) =
+      (AddCircle.equivIoc (1 : ℝ) 0 (y j : UnitAddCircle)).val = y j + k := fun j ↦ by
+    have hcoe : ((AddCircle.equivIoc (1 : ℝ) 0 (y j : UnitAddCircle)).val : UnitAddCircle) =
         (y j : UnitAddCircle) := by simp
     obtain ⟨k, hk⟩ := QuotientAddGroup.eq_iff_sub_mem.1 hcoe
-    have hk' : (k : ℝ) = (AddCircle.equivIoc (1 : ℝ) 0 (y j : UnitAddCircle)).1 - y j := by
+    have hk' : (k : ℝ) = (AddCircle.equivIoc (1 : ℝ) 0 (y j : UnitAddCircle)).val - y j := by
       simpa only [zsmul_eq_mul, mul_one] using hk
     exact ⟨k, by linarith⟩
   choose k hk using hm
-  have heq : (WithLp.toLp 2 fun j ↦ (AddCircle.equivIoc (1 : ℝ) 0 (y j : UnitAddCircle)).1) =
+  have heq : (WithLp.toLp 2 fun j ↦ (AddCircle.equivIoc (1 : ℝ) 0 (y j : UnitAddCircle)).val) =
       WithLp.toLp 2 y + ∑ j : Fin d, ((k j : ℝ) * 1) • EuclideanSpace.single j (1 : ℝ) := by
     ext j
     have hcoord := coord_sum_smul_single (fun i ↦ (k i : ℝ) * 1) j
-    change (AddCircle.equivIoc (1 : ℝ) 0 (y j : UnitAddCircle)).1 =
+    change (AddCircle.equivIoc (1 : ℝ) 0 (y j : UnitAddCircle)).val =
       y j + (∑ i : Fin d, ((k i : ℝ) * 1) • EuclideanSpace.single i (1 : ℝ)) j
     rw [hcoord, mul_one]
     exact hk j

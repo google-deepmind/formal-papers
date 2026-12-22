@@ -4,6 +4,7 @@ public import PaperLib.Algebra.WeightedGraphAlgebra.NoExitCycle.Basic
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.Combinatorics.Quiver.LoopPower
+public import TauCeti.RingTheory.Idempotents.Corner.Basic
 
 import PaperLib.Algebra.WeightedGraphAlgebra.NormalForm.Basis
 import TauCeti.Algebra.Polynomial.Laurent.Units
@@ -12,10 +13,11 @@ import TauCeti.Algebra.Polynomial.Laurent.Units
 # Finite-Vertex Unital Structure, Vertex Corner Algebras, and No-Exit Cycle Laurent Isomorphism
 
 This module develops the unital algebra structure on row-finite unweighted Leavitt path algebras
-over finite vertex sets, the unital vertex corner `k`-algebra `Corner k v` at an arbitrary vertex
-of a possibly infinite quiver, polynomial evaluation along positive-length closed paths, and the
-Laurent polynomial isomorphism for corners based on cycles without exits, working under standard
-Lean axioms over an arbitrary universe-polymorphic commutative ring `k` and quiver `V`:
+over finite vertex sets, the unital vertex corner `k`-algebra
+`(isIdempotentElem_vertex (k := k) v).Corner` ($v L_k(V) v$) at an arbitrary vertex of a possibly
+infinite quiver, polynomial evaluation along positive-length closed paths, and the Laurent
+polynomial isomorphism for corners based on cycles without exits, working under standard Lean
+axioms over an arbitrary universe-polymorphic commutative ring `k` and quiver `V`:
 
 1. **Path-power bridge and scalar nonvanishing**: equivalence between `Quiver.Path.cyclePowNat` and
    `Quiver.Path.loopPow`, homogeneous negative grading of ghost paths, and scalar torsion-freeness
@@ -23,17 +25,19 @@ Lean axioms over an arbitrary universe-polymorphic commutative ring `k` and quiv
 2. **Finite-vertex unital ring and `k`-algebra structure**: `One`, `Ring`, and `Algebra k`
    instances on `Quiver.RowFiniteLeavittPathAlgebra k V` when `[Finite V]`, extending the canonical
    `NonUnitalRing` and `Module k` instances without typeclass diamonds, together with unital
-   homomorphism/equivalence upgrades (`upgradeToAlgHom`, `upgradeToAlgHomOfSum`,
-   `upgradeToAlgEquiv`) and generator extensionality (`algHom_ext`).
-3. **Vertex corner algebra and closed-path polynomial evaluation**: `Corner k v` ($v L_k(V) v$),
-   corner compression `toCorner v`, closed-path corner elements `closedPathCorner k c`, and
-   `evalClosedPath k c : Polynomial k →ₐ[k] Corner k v`, proved injective whenever `0 < c.length`.
+   homomorphism upgrades (`upgradeToAlgHom`, `upgradeToAlgHomOfSum`) and generator extensionality
+   (`algHom_ext`).
+3. **Vertex corner algebra and closed-path polynomial evaluation**: vertex idempotency
+   `isIdempotentElem_vertex`, closed-path corner elements `closedPathCorner k c` in the upstream
+   idempotent corner `(isIdempotentElem_vertex (k := k) v).Corner`, and
+   `evalClosedPath k c : Polynomial k →ₐ[k] (isIdempotentElem_vertex (k := k) v).Corner`, proved
+   injective whenever `0 < c.length`.
 4. **No-exit cycle corner Laurent isomorphism and unit classification**: integer real/ghost path
-   powers `closedPathZPow k c : ℤ → Corner k v`, additivity `closedPathZPow_add` for cycles without
-   exits, the `k`-algebra isomorphism `noExitCornerAlgEquiv k hc : LaurentPolynomial k ≃ₐ[k]
-   Corner k v`, the monomial unit characterization `isUnit_corner_of_isNoExitCycle_iff` over
-   commutative rings without zero divisors, and concrete witnesses on `WeightedRoseQuiver 1` and
-   `WeightedRoseQuiver 2`.
+   powers `closedPathZPow k c : ℤ → (isIdempotentElem_vertex (k := k) v).Corner`, additivity
+   `closedPathZPow_add` for cycles without exits, the `k`-algebra isomorphism
+   `noExitCornerAlgEquiv k hc`, the monomial unit characterization
+   `isUnit_corner_of_isNoExitCycle_iff` over commutative rings without zero divisors, and concrete
+   witnesses on `WeightedRoseQuiver 1` and `WeightedRoseQuiver 2`.
 
 ## Main declarations
 
@@ -49,12 +53,13 @@ Lean axioms over an arbitrary universe-polymorphic commutative ring `k` and quiv
   `Quiver.RowFiniteLeavittPathAlgebra.invol_one`,
   `Quiver.RowFiniteLeavittPathAlgebra.upgradeToAlgHom`,
   `Quiver.RowFiniteLeavittPathAlgebra.upgradeToAlgHomOfSum`,
-  `Quiver.RowFiniteLeavittPathAlgebra.upgradeToAlgEquiv`,
   `Quiver.RowFiniteLeavittPathAlgebra.algHom_ext`
-* `Quiver.RowFiniteLeavittPathAlgebra.Corner`, `Quiver.RowFiniteLeavittPathAlgebra.toCorner`,
+* `Quiver.RowFiniteLeavittPathAlgebra.isIdempotentElem_vertex`,
+  `Quiver.RowFiniteLeavittPathAlgebra.compress_vertex_self`,
+  `Quiver.RowFiniteLeavittPathAlgebra.compress_vertex_of_ne`,
   `Quiver.RowFiniteLeavittPathAlgebra.closedPathCorner`,
   `Quiver.RowFiniteLeavittPathAlgebra.evalClosedPath`,
-  `Quiver.RowFiniteLeavittPathAlgebra.coe_evalClosedPath_eq_sum`,
+  `Quiver.RowFiniteLeavittPathAlgebra.val_evalClosedPath_eq_sum`,
   `Quiver.RowFiniteLeavittPathAlgebra.evalClosedPath_injective`
 * `Quiver.RowFiniteLeavittPathAlgebra.closedPathZPow`,
   `Quiver.RowFiniteLeavittPathAlgebra.closedPathZPow_add`,
@@ -63,6 +68,11 @@ Lean axioms over an arbitrary universe-polymorphic commutative ring `k` and quiv
   `Quiver.RowFiniteLeavittPathAlgebra.cornerAlgEquivOfUnique`,
   `Quiver.RowFiniteLeavittPathAlgebra.weightedRoseOneAlgEquiv`,
   `Quiver.RowFiniteLeavittPathAlgebra.not_isUnit_closedPathCorner_weightedRoseTwo`
+
+## References
+
+* Shigeru Kuroda, Tran Giang Nam, *Anick type automorphisms and new irreducible representations
+  of Leavitt path algebras*, arXiv:2103.00698 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -100,7 +110,7 @@ theorem smul_vertex_eq_zero_iff (r : k) (u : V) :
     rw [hbp, ← weightedUnitWeightEquiv_symm_vertex k V u, ← map_smul, h, map_zero]
   have hrepr := congrArg (fun x ↦ b.repr x p) hw
   simpa only [map_smul, Module.Basis.repr_self, Finsupp.smul_single_one, Finsupp.single_eq_same,
-    map_zero, Finsupp.zero_apply] using hrepr
+    map_zero, zero_apply] using hrepr
 
 /-- Scalar multiples of a real path vanish only when the scalar vanishes. -/
 @[simp, grind =]
@@ -282,29 +292,6 @@ theorem upgradeToAlgHomOfSum_apply [Fintype V] {A : Type*} [Ring A] [Algebra k A
     upgradeToAlgHomOfSum φ hsum x = φ x := by
   rfl
 
-/-- Upgrade a non-unital `k`-algebra equivalence `RowFiniteLeavittPathAlgebra k V ≃ₙₐ[k] A`
-preserving `1` to a unital `k`-algebra equivalence when `[Finite V]`. -/
-def upgradeToAlgEquiv [Finite V] {A : Type*} [Ring A] [Algebra k A]
-    (e : RowFiniteLeavittPathAlgebra k V ≃ₙₐ[k] A) (h1 : e 1 = 1) :
-    RowFiniteLeavittPathAlgebra k V ≃ₐ[k] A :=
-  { e with
-    commutes' := fun r ↦ by
-      change e (algebraMap k _ r) = _
-      rw [algebraMap_def, map_smul, h1, Algebra.algebraMap_eq_smul_one] }
-
-@[simp, grind =]
-theorem upgradeToAlgEquiv_apply [Finite V] {A : Type*} [Ring A] [Algebra k A]
-    (e : RowFiniteLeavittPathAlgebra k V ≃ₙₐ[k] A) (h1 : e 1 = 1)
-    (x : RowFiniteLeavittPathAlgebra k V) :
-    upgradeToAlgEquiv e h1 x = e x := by
-  rfl
-
-@[simp, grind =]
-theorem upgradeToAlgEquiv_symm_apply [Finite V] {A : Type*} [Ring A] [Algebra k A]
-    (e : RowFiniteLeavittPathAlgebra k V ≃ₙₐ[k] A) (h1 : e 1 = 1) (y : A) :
-    (upgradeToAlgEquiv e h1).symm y = e.symm y := by
-  rfl
-
 /-- Unital `k`-algebra homomorphisms out of `RowFiniteLeavittPathAlgebra k V` are uniquely
 determined by their values on vertices, real arrows, and ghost arrows. -/
 @[ext]
@@ -319,331 +306,75 @@ theorem algHom_ext [Finite V] {A : Type*} [Ring A] [Algebra k A]
 
 end FiniteVertexUnital
 
-/-! ### 2. Vertex corner algebra `Corner k v` and closed-path polynomial evaluation -/
-
-/-- The vertex corner `k`-algebra `v L_k(V) v` at an arbitrary vertex `v : V` of a quiver `V`.
-Regardless of whether `V` is finite, `Corner k v` is a unital `k`-algebra with multiplicative
-identity `vertex v`. -/
-structure Corner (k : Type w) [CommRing k] {V : Type u} [Quiver.{v} V] (v : V) :
-    Type (max u v w) where
-  /-- Underlying element of `RowFiniteLeavittPathAlgebra k V`. -/
-  val : RowFiniteLeavittPathAlgebra k V
-  /-- Left absorption under the vertex idempotent `vertex v`. -/
-  vertex_mul : vertex (k := k) v * val = val
-  /-- Right absorption under the vertex idempotent `vertex v`. -/
-  mul_vertex : val * vertex (k := k) v = val
-
-attribute [ext] Corner
-attribute [coe] Corner.val
-
-namespace Corner
-
-section Structure
-
-variable {k : Type w} [CommRing k] {V : Type u} [Quiver.{v} V] {v : V}
-
-/-- Canonical coercion from `Corner k v` to `RowFiniteLeavittPathAlgebra k V`. -/
-instance instCoeOut : CoeOut (Corner k v) (RowFiniteLeavittPathAlgebra k V) :=
-  ⟨Corner.val⟩
-
-/-- Coercion from `Corner k v` to `RowFiniteLeavittPathAlgebra k V` is injective. -/
-theorem val_injective :
-    Function.Injective (Corner.val : Corner k v → RowFiniteLeavittPathAlgebra k V) :=
-  fun _ _ h ↦ Corner.ext h
-
-@[simp]
-theorem coe_mk (x : RowFiniteLeavittPathAlgebra k V)
-    (hx₁ : vertex (k := k) v * x = x) (hx₂ : x * vertex (k := k) v = x) :
-    ((⟨x, hx₁, hx₂⟩ : Corner k v) : RowFiniteLeavittPathAlgebra k V) = x := by
-  rfl
-
-@[simp, grind =]
-theorem vertex_mul_coe (a : Corner k v) :
-    vertex (k := k) v * (a : RowFiniteLeavittPathAlgebra k V) = a :=
-  a.vertex_mul
-
-@[simp, grind =]
-theorem coe_mul_vertex (a : Corner k v) :
-    (a : RowFiniteLeavittPathAlgebra k V) * vertex (k := k) v =
-      (a : RowFiniteLeavittPathAlgebra k V) :=
-  a.mul_vertex
-
-/-- Zero element of `Corner k v`. -/
-noncomputable instance instZero : Zero (Corner k v) :=
-  ⟨⟨0, mul_zero _, zero_mul _⟩⟩
-
-/-- Multiplicative identity `vertex v` of `Corner k v`. -/
-noncomputable instance instOne : One (Corner k v) :=
-  ⟨⟨vertex v, vertex_mul_self v, vertex_mul_self v⟩⟩
-
-/-- Addition on `Corner k v`. -/
-noncomputable instance instAdd : Add (Corner k v) :=
-  ⟨fun a b ↦ ⟨a.val + b.val,
-    by rw [mul_add, a.vertex_mul, b.vertex_mul],
-    by rw [add_mul, a.mul_vertex, b.mul_vertex]⟩⟩
-
-/-- Negation on `Corner k v`. -/
-noncomputable instance instNeg : Neg (Corner k v) :=
-  ⟨fun a ↦ ⟨-a.val,
-    by rw [mul_neg, a.vertex_mul],
-    by rw [neg_mul, a.mul_vertex]⟩⟩
-
-/-- Subtraction on `Corner k v`. -/
-noncomputable instance instSub : Sub (Corner k v) :=
-  ⟨fun a b ↦ ⟨a.val - b.val,
-    by rw [mul_sub, a.vertex_mul, b.vertex_mul],
-    by rw [sub_mul, a.mul_vertex, b.mul_vertex]⟩⟩
-
-/-- Multiplication on `Corner k v`. -/
-noncomputable instance instMul : Mul (Corner k v) :=
-  ⟨fun a b ↦ ⟨a.val * b.val,
-    by rw [← mul_assoc, a.vertex_mul],
-    by rw [mul_assoc, b.mul_vertex]⟩⟩
-
-/-- Scalar multiplication on `Corner k v` over any scalar type acting compatibly on
-`RowFiniteLeavittPathAlgebra k V`. -/
-instance instSMul {R : Type*} [SMul R (RowFiniteLeavittPathAlgebra k V)]
-    [IsScalarTower R (RowFiniteLeavittPathAlgebra k V) (RowFiniteLeavittPathAlgebra k V)]
-    [SMulCommClass R (RowFiniteLeavittPathAlgebra k V) (RowFiniteLeavittPathAlgebra k V)] :
-    SMul R (Corner k v) where
-  smul r a :=
-    ⟨r • a.val,
-      by rw [mul_smul_comm, a.vertex_mul],
-      by rw [smul_mul_assoc, a.mul_vertex]⟩
-
-/-- Natural-number cast into `Corner k v`. -/
-noncomputable instance instNatCast : NatCast (Corner k v) :=
-  ⟨fun n ↦ (n : k) • (1 : Corner k v)⟩
-
-/-- Integer cast into `Corner k v`. -/
-noncomputable instance instIntCast : IntCast (Corner k v) :=
-  ⟨fun z ↦ (z : k) • (1 : Corner k v)⟩
-
-@[simp, grind =]
-theorem coe_zero : ((0 : Corner k v) : RowFiniteLeavittPathAlgebra k V) = 0 := by rfl
-
-@[simp, grind =]
-theorem coe_one : ((1 : Corner k v) : RowFiniteLeavittPathAlgebra k V) = vertex v := by rfl
-
-@[simp, grind =]
-theorem coe_add (a b : Corner k v) :
-    ((a + b : Corner k v) : RowFiniteLeavittPathAlgebra k V) =
-      (a : RowFiniteLeavittPathAlgebra k V) + b := by
-  rfl
-
-@[simp, grind =]
-theorem coe_neg (a : Corner k v) :
-    ((-a : Corner k v) : RowFiniteLeavittPathAlgebra k V) =
-      -(a : RowFiniteLeavittPathAlgebra k V) := by
-  rfl
-
-@[simp, grind =]
-theorem coe_sub (a b : Corner k v) :
-    ((a - b : Corner k v) : RowFiniteLeavittPathAlgebra k V) =
-      (a : RowFiniteLeavittPathAlgebra k V) - b := by
-  rfl
-
-@[simp, grind =]
-theorem coe_mul (a b : Corner k v) :
-    ((a * b : Corner k v) : RowFiniteLeavittPathAlgebra k V) =
-      (a : RowFiniteLeavittPathAlgebra k V) * b := by
-  rfl
-
-@[simp, grind =]
-theorem coe_smul {R : Type*} [SMul R (RowFiniteLeavittPathAlgebra k V)]
-    [IsScalarTower R (RowFiniteLeavittPathAlgebra k V) (RowFiniteLeavittPathAlgebra k V)]
-    [SMulCommClass R (RowFiniteLeavittPathAlgebra k V) (RowFiniteLeavittPathAlgebra k V)]
-    (r : R) (a : Corner k v) :
-    ((r • a : Corner k v) : RowFiniteLeavittPathAlgebra k V) =
-      r • (a : RowFiniteLeavittPathAlgebra k V) := by
-  rfl
-
-@[simp, grind =]
-theorem coe_natCast (n : ℕ) :
-    ((n : Corner k v) : RowFiniteLeavittPathAlgebra k V) = (n : k) • vertex v := by rfl
-
-@[simp, grind =]
-theorem coe_intCast (z : ℤ) :
-    ((z : Corner k v) : RowFiniteLeavittPathAlgebra k V) = (z : k) • vertex v := by rfl
-
-/-- Unital ring structure on `Corner k v`, with `1` represented by `vertex v`. -/
-noncomputable instance instRing : Ring (Corner k v) where
-  zero := 0
-  one := 1
-  add := (· + ·)
-  neg := Neg.neg
-  sub := (· - ·)
-  mul := (· * ·)
-  nsmul n a := n • a
-  zsmul z a := z • a
-  natCast := Nat.cast
-  intCast := Int.cast
-  npow := npowRec
-  npow_zero _ := rfl
-  npow_succ _ _ := rfl
-  add_assoc _ _ _ := Corner.ext (add_assoc _ _ _)
-  zero_add _ := Corner.ext (zero_add _)
-  add_zero _ := Corner.ext (add_zero _)
-  nsmul_zero _ := Corner.ext (zero_nsmul _)
-  nsmul_succ n _ := Corner.ext (succ_nsmul _ n)
-  sub_eq_add_neg _ _ := Corner.ext (sub_eq_add_neg _ _)
-  zsmul_zero' _ := Corner.ext (zero_zsmul _)
-  zsmul_succ' n _ := Corner.ext (SubNegMonoid.zsmul_succ' n _)
-  zsmul_neg' n _ := Corner.ext (SubNegMonoid.zsmul_neg' n _)
-  neg_add_cancel _ := Corner.ext (neg_add_cancel _)
-  add_comm _ _ := Corner.ext (add_comm _ _)
-  mul_assoc _ _ _ := Corner.ext (mul_assoc _ _ _)
-  one_mul a := Corner.ext a.vertex_mul
-  mul_one a := Corner.ext a.mul_vertex
-  zero_mul _ := Corner.ext (zero_mul _)
-  mul_zero _ := Corner.ext (mul_zero _)
-  left_distrib _ _ _ := Corner.ext (mul_add _ _ _)
-  right_distrib _ _ _ := Corner.ext (add_mul _ _ _)
-  natCast_zero := Corner.ext (by simp [coe_natCast])
-  natCast_succ n := Corner.ext (by simp [coe_natCast, add_smul])
-  intCast_ofNat n := Corner.ext (by simp [coe_intCast, coe_natCast])
-  intCast_negSucc n :=
-    Corner.ext (by rw [coe_intCast, coe_neg, coe_natCast, Int.cast_negSucc, neg_smul])
-
-/-- Coercion from `Corner k v` commutes with finite sums. -/
-@[simp, grind =]
-theorem coe_sum {ι : Type*} (s : Finset ι) (f : ι → Corner k v) :
-    ((∑ i ∈ s, f i : Corner k v) : RowFiniteLeavittPathAlgebra k V) =
-      ∑ i ∈ s, (f i : RowFiniteLeavittPathAlgebra k V) := by
-  classical
-  induction s using Finset.induction with
-  | empty => simp
-  | insert a s ha ih => rw [Finset.sum_insert ha, coe_add, ih, Finset.sum_insert ha]
-
-/-- When `[Finite V]`, positive powers in `Corner k v` agree with powers in
-`RowFiniteLeavittPathAlgebra k V`. -/
-theorem coe_pow [Finite V] (a : Corner k v) {m : ℕ} (hm : m ≠ 0) :
-    ((a ^ m : Corner k v) : RowFiniteLeavittPathAlgebra k V) =
-      (a : RowFiniteLeavittPathAlgebra k V) ^ m := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ (a : Corner k v) (n + 1), coe_mul, ih (Nat.succ_ne_zero n), ← pow_succ]
-
-/-- `k`-module structure on `Corner k v`. -/
-noncomputable instance instModule : Module k (Corner k v) where
-  one_smul _ := Corner.ext (one_smul k _)
-  mul_smul _ _ _ := Corner.ext (mul_smul _ _ _)
-  smul_zero _ := Corner.ext (smul_zero _)
-  smul_add _ _ _ := Corner.ext (smul_add _ _ _)
-  add_smul _ _ _ := Corner.ext (add_smul _ _ _)
-  zero_smul _ := Corner.ext (zero_smul k _)
-
-/-- Unital `k`-algebra structure on `Corner k v`. -/
-noncomputable instance instAlgebra : Algebra k (Corner k v) :=
-  Algebra.ofModule
-    (fun r x y ↦ Corner.ext (smul_mul_assoc r x.val y.val))
-    (fun r x y ↦ Corner.ext (mul_smul_comm r x.val y.val))
-
-@[simp, grind =]
-theorem coe_algebraMap (r : k) :
-    (algebraMap k (Corner k v) r : RowFiniteLeavittPathAlgebra k V) = r • vertex v := by
-  rw [Algebra.algebraMap_eq_smul_one, coe_smul, coe_one]
-
-/-- Every vertex corner algebra over a nontrivial base ring is nontrivial. -/
-instance instNontrivial [Nontrivial k] : Nontrivial (Corner k v) :=
-  ⟨⟨1, 0, fun h ↦ vertex_ne_zero (k := k) v (by simpa using congrArg Corner.val h)⟩⟩
-
-end Structure
-
-end Corner
+/-! ### 2. Vertex corner algebra and closed-path polynomial evaluation -/
 
 section CornerCompressionAndEval
 
 variable {k : Type w} [CommRing k] {V : Type u} [Quiver.{v} V]
 
-/-- Corner compression `x ↦ vertex v * x * vertex v` projecting `RowFiniteLeavittPathAlgebra k V`
-onto `Corner k v`. -/
-noncomputable def toCorner (v : V) (x : RowFiniteLeavittPathAlgebra k V) : Corner k v where
-  val := vertex v * x * vertex v
-  vertex_mul := by rw [← mul_assoc, ← mul_assoc, vertex_mul_self]
-  mul_vertex := by rw [mul_assoc, vertex_mul_self]
-
-/-- Definitional characterization of `toCorner`. -/
-theorem toCorner_def (v : V) (x : RowFiniteLeavittPathAlgebra k V) :
-    (toCorner v x).val = vertex v * x * vertex v := by
-  rfl
+/-- Every vertex generator `vertex v` is an idempotent element of
+`RowFiniteLeavittPathAlgebra k V`. -/
+theorem isIdempotentElem_vertex (v : V) : IsIdempotentElem (vertex (k := k) v) :=
+  vertex_mul_self v
 
 @[simp, grind =]
-theorem coe_toCorner (v : V) (x : RowFiniteLeavittPathAlgebra k V) :
-    (toCorner v x : RowFiniteLeavittPathAlgebra k V) = vertex v * x * vertex v := by
-  rfl
+theorem compress_vertex_self (v : V) :
+    (isIdempotentElem_vertex (k := k) v).compress (vertex v) = 1 :=
+  Subtype.ext (by simp [IsIdempotentElem.val_compress, IsIdempotentElem.Corner.val_one])
 
-@[simp, grind =]
-theorem toCorner_coe {v : V} (a : Corner k v) :
-    toCorner v (a : RowFiniteLeavittPathAlgebra k V) = a :=
-  Corner.ext (by rw [coe_toCorner, a.vertex_mul, a.mul_vertex])
-
-@[simp, grind =]
-theorem toCorner_zero (v : V) : toCorner (k := k) v 0 = 0 :=
-  Corner.ext (by simp)
-
-@[simp, grind =]
-theorem toCorner_add (v : V) (x y : RowFiniteLeavittPathAlgebra k V) :
-    toCorner v (x + y) = toCorner v x + toCorner v y :=
-  Corner.ext (by simp [mul_add, add_mul])
-
-@[simp, grind =]
-theorem toCorner_smul (v : V) (r : k) (x : RowFiniteLeavittPathAlgebra k V) :
-    toCorner v (r • x) = r • toCorner v x :=
-  Corner.ext (by simp [mul_smul_comm, smul_mul_assoc])
-
-@[simp, grind =]
-theorem toCorner_vertex_self (v : V) : toCorner (k := k) v (vertex v) = 1 :=
-  Corner.ext (by simp)
-
-/-- Compressing a distinct vertex idempotent into `Corner k v` gives `0`. -/
-theorem toCorner_vertex_of_ne {v u : V} (h : v ≠ u) :
-    toCorner (k := k) v (vertex u) = 0 :=
-  Corner.ext (by rw [coe_toCorner, vertex_mul_vertex_of_ne h, zero_mul, Corner.coe_zero])
+/-- Compressing a distinct vertex idempotent into the corner at `v` gives `0`. -/
+theorem compress_vertex_of_ne {v u : V} (h : v ≠ u) :
+    (isIdempotentElem_vertex (k := k) v).compress (vertex u) = 0 :=
+  Subtype.ext (by
+    rw [IsIdempotentElem.val_compress, vertex_mul_vertex_of_ne h, zero_mul,
+      IsIdempotentElem.Corner.val_zero])
 
 variable (k) in
-/-- Real evaluation of a closed path `c : Path v v` as an element of `Corner k v`. -/
-noncomputable def closedPathCorner {v : V} (c : Path v v) : Corner k v :=
-  ⟨realPath c, vertex_mul_realPath c, realPath_mul_vertex c⟩
+/-- Real evaluation of a closed path `c : Path v v` as an element of the vertex corner algebra
+`(isIdempotentElem_vertex (k := k) v).Corner`. -/
+noncomputable def closedPathCorner {v : V} (c : Path v v) :
+    (isIdempotentElem_vertex (k := k) v).Corner :=
+  ⟨realPath c, (Subsemigroup.mem_corner_iff (isIdempotentElem_vertex v)).2
+    ⟨vertex_mul_realPath c, realPath_mul_vertex c⟩⟩
 
 variable (k) in
 /-- Definitional characterization of `closedPathCorner`. -/
 theorem closedPathCorner_def {v : V} (c : Path v v) :
-    closedPathCorner k c = ⟨realPath c, vertex_mul_realPath c, realPath_mul_vertex c⟩ := by
+    closedPathCorner k c =
+      ⟨realPath c, (Subsemigroup.mem_corner_iff (isIdempotentElem_vertex v)).2
+        ⟨vertex_mul_realPath c, realPath_mul_vertex c⟩⟩ := by
   rfl
 
 @[simp, grind =]
-theorem coe_closedPathCorner {v : V} (c : Path v v) :
-    (closedPathCorner k c : RowFiniteLeavittPathAlgebra k V) = realPath c := by
+theorem val_closedPathCorner {v : V} (c : Path v v) :
+    (closedPathCorner k c).val = realPath c := by
   rfl
 
 @[simp, grind =]
 theorem closedPathCorner_nil (v : V) :
     closedPathCorner k (Path.nil : Path v v) = 1 :=
-  Corner.ext (by rw [coe_closedPathCorner, Corner.coe_one, realPath_nil])
+  Subtype.ext (by rw [val_closedPathCorner, IsIdempotentElem.Corner.val_one, realPath_nil])
 
 /-- Natural powers of `closedPathCorner k c` evaluate to `realPath (c.loopPow m)`. -/
 @[simp, grind =]
-theorem coe_closedPathCorner_pow {v : V} (c : Path v v) (m : ℕ) :
-    ((closedPathCorner k c ^ m : Corner k v) : RowFiniteLeavittPathAlgebra k V) =
-      realPath (c.loopPow m) := by
+theorem val_closedPathCorner_pow {v : V} (c : Path v v) (m : ℕ) :
+    (closedPathCorner k c ^ m).val = realPath (c.loopPow m) := by
   induction m with
-  | zero => rw [pow_zero, Corner.coe_one, Path.loopPow_zero, realPath_nil]
+  | zero => rw [pow_zero, IsIdempotentElem.Corner.val_one, Path.loopPow_zero, realPath_nil]
   | succ m ih =>
-    rw [pow_succ, Corner.coe_mul, ih, coe_closedPathCorner, Path.loopPow_succ, realPath_comp]
+    rw [pow_succ, IsIdempotentElem.Corner.val_mul, ih, val_closedPathCorner, Path.loopPow_succ,
+      realPath_comp]
 
 /-- Natural powers of `closedPathCorner k c` written via `Path.cyclePowNat`. -/
-theorem coe_closedPathCorner_pow_eq_cyclePowNat {v : V} (c : Path v v) (m : ℕ) :
-    ((closedPathCorner k c ^ m : Corner k v) : RowFiniteLeavittPathAlgebra k V) =
-      realPath (c.cyclePowNat m) := by
-  rw [Path.cyclePowNat_eq_loopPow, coe_closedPathCorner_pow]
+theorem val_closedPathCorner_pow_eq_cyclePowNat {v : V} (c : Path v v) (m : ℕ) :
+    (closedPathCorner k c ^ m).val = realPath (c.cyclePowNat m) := by
+  rw [Path.cyclePowNat_eq_loopPow, val_closedPathCorner_pow]
 
 variable (k) in
 /-- Unital `k`-algebra homomorphism evaluating polynomials in `Polynomial k` at a closed path
-`c : Path v v` inside the corner algebra `Corner k v`. -/
-noncomputable def evalClosedPath {v : V} (c : Path v v) : Polynomial k →ₐ[k] Corner k v :=
+`c : Path v v` inside the corner algebra `(isIdempotentElem_vertex (k := k) v).Corner`. -/
+noncomputable def evalClosedPath {v : V} (c : Path v v) :
+    Polynomial k →ₐ[k] (isIdempotentElem_vertex (k := k) v).Corner :=
   Polynomial.aeval (closedPathCorner k c)
 
 variable (k) in
@@ -664,7 +395,8 @@ theorem evalClosedPath_X {v : V} (c : Path v v) :
 
 @[simp, grind =]
 theorem evalClosedPath_C {v : V} (c : Path v v) (r : k) :
-    evalClosedPath k c (Polynomial.C r) = algebraMap k (Corner k v) r := by
+    evalClosedPath k c (Polynomial.C r) =
+      algebraMap k (isIdempotentElem_vertex (k := k) v).Corner r := by
   rw [evalClosedPath_def, Polynomial.aeval_C]
 
 /-- `evalClosedPath` sends `X ^ m` to `closedPathCorner k c ^ m`. -/
@@ -675,14 +407,14 @@ theorem evalClosedPath_X_pow {v : V} (c : Path v v) (m : ℕ) :
 
 /-- Explicit support-sum expansion of `evalClosedPath k c f` in
 `RowFiniteLeavittPathAlgebra k V`. -/
-theorem coe_evalClosedPath_eq_sum {v : V} (c : Path v v) (f : Polynomial k) :
-    (evalClosedPath k c f : RowFiniteLeavittPathAlgebra k V) =
+theorem val_evalClosedPath_eq_sum {v : V} (c : Path v v) (f : Polynomial k) :
+    (evalClosedPath k c f).val =
       ∑ m ∈ f.support, f.coeff m • realPath (c.loopPow m) := by
   conv_lhs => rw [f.as_sum_support_C_mul_X_pow]
-  rw [map_sum, Corner.coe_sum]
+  rw [map_sum, ← IsIdempotentElem.cornerValLinearMap_apply (R := k), map_sum]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
-  rw [map_mul, evalClosedPath_C, evalClosedPath_X_pow, ← Algebra.smul_def, Corner.coe_smul,
-    coe_closedPathCorner_pow]
+  rw [IsIdempotentElem.cornerValLinearMap_apply, map_mul, evalClosedPath_C, evalClosedPath_X_pow,
+    ← Algebra.smul_def, IsIdempotentElem.Corner.val_smul, val_closedPathCorner_pow]
 
 /-- Over any commutative ring `k` and arbitrary quiver `V`, polynomial evaluation along any
 closed path `c : Path v v` of positive length is injective. -/
@@ -691,7 +423,7 @@ theorem evalClosedPath_injective {v : V} {c : Path v v} (hc : 0 < c.length) :
   rw [injective_iff_map_eq_zero]
   intro f hf
   have hsum : ∑ m ∈ f.support, f.coeff m • realPath (k := k) (c.loopPow m) = 0 := by
-    rw [← coe_evalClosedPath_eq_sum, hf, Corner.coe_zero]
+    rw [← val_evalClosedPath_eq_sum, hf, IsIdempotentElem.Corner.val_zero]
   ext n
   rw [Polynomial.coeff_zero]
   by_cases hn : n ∈ f.support
@@ -720,74 +452,81 @@ section NoExitCornerLaurent
 variable {k : Type w} [CommRing k] {V : Type u} [Quiver.{v} V]
 
 variable (k) in
-/-- Integer real/ghost powers of a closed path `c : Path v v` inside `Corner k v`: nonnegative
-integers evaluate `realPath (c.loopPow n)` and negative integers evaluate
-`ghostPath (c.loopPow (n + 1))`. -/
-noncomputable def closedPathZPow {v : V} (c : Path v v) : ℤ → Corner k v
-  | Int.ofNat n => ⟨realPath (c.loopPow n), vertex_mul_realPath _, realPath_mul_vertex _⟩
+/-- Integer real/ghost powers of a closed path `c : Path v v` inside the vertex corner algebra
+`(isIdempotentElem_vertex (k := k) v).Corner`: nonnegative integers evaluate
+`realPath (c.loopPow n)` and negative integers evaluate `ghostPath (c.loopPow (n + 1))`. -/
+noncomputable def closedPathZPow {v : V} (c : Path v v) :
+    ℤ → (isIdempotentElem_vertex (k := k) v).Corner
+  | Int.ofNat n =>
+    ⟨realPath (c.loopPow n), (Subsemigroup.mem_corner_iff (isIdempotentElem_vertex v)).2
+      ⟨vertex_mul_realPath _, realPath_mul_vertex _⟩⟩
   | Int.negSucc n =>
-    ⟨ghostPath (c.loopPow (n + 1)), vertex_mul_ghostPath _, ghostPath_mul_vertex _⟩
+    ⟨ghostPath (c.loopPow (n + 1)), (Subsemigroup.mem_corner_iff (isIdempotentElem_vertex v)).2
+      ⟨vertex_mul_ghostPath _, ghostPath_mul_vertex _⟩⟩
 
 /-- Definitional formula for `closedPathZPow` on `Int.ofNat`. -/
 theorem closedPathZPow_ofNat {v : V} (c : Path v v) (n : ℕ) :
     closedPathZPow k c (Int.ofNat n) =
-      ⟨realPath (c.loopPow n), vertex_mul_realPath _, realPath_mul_vertex _⟩ := by
+      ⟨realPath (c.loopPow n), (Subsemigroup.mem_corner_iff (isIdempotentElem_vertex v)).2
+        ⟨vertex_mul_realPath _, realPath_mul_vertex _⟩⟩ := by
   rfl
 
 /-- Definitional formula for `closedPathZPow` on `Int.negSucc`. -/
 theorem closedPathZPow_negSucc {v : V} (c : Path v v) (n : ℕ) :
     closedPathZPow k c (Int.negSucc n) =
-      ⟨ghostPath (c.loopPow (n + 1)), vertex_mul_ghostPath _, ghostPath_mul_vertex _⟩ := by
+      ⟨ghostPath (c.loopPow (n + 1)), (Subsemigroup.mem_corner_iff (isIdempotentElem_vertex v)).2
+        ⟨vertex_mul_ghostPath _, ghostPath_mul_vertex _⟩⟩ := by
   rfl
 
 @[simp, grind =]
 theorem closedPathZPow_zero {v : V} (c : Path v v) : closedPathZPow k c 0 = 1 :=
-  Corner.ext (by
-    rw [Corner.coe_one]
+  Subtype.ext (by
+    rw [IsIdempotentElem.Corner.val_one]
     change realPath (c.loopPow 0) = vertex v
     rw [Path.loopPow_zero, realPath_nil])
 
 @[simp, grind =]
 theorem closedPathZPow_one {v : V} (c : Path v v) :
     closedPathZPow k c 1 = closedPathCorner k c :=
-  Corner.ext (by
+  Subtype.ext (by
     change realPath (c.loopPow 1) = realPath c
     rw [Path.loopPow_succ, Path.loopPow_zero, Path.nil_comp])
 
 @[simp, grind =]
 theorem closedPathZPow_neg_one {v : V} (c : Path v v) :
-    closedPathZPow k c (-1) = ⟨ghostPath c, vertex_mul_ghostPath c, ghostPath_mul_vertex c⟩ :=
-  Corner.ext (by
+    closedPathZPow k c (-1) =
+      ⟨ghostPath c, (Subsemigroup.mem_corner_iff (isIdempotentElem_vertex v)).2
+        ⟨vertex_mul_ghostPath c, ghostPath_mul_vertex c⟩⟩ :=
+  Subtype.ext (by
     change ghostPath (c.loopPow 1) = ghostPath c
     rw [Path.loopPow_succ, Path.loopPow_zero, Path.nil_comp])
 
 @[simp, grind =]
 theorem closedPathZPow_natCast {v : V} (c : Path v v) (n : ℕ) :
     closedPathZPow k c (n : ℤ) = closedPathCorner k c ^ n :=
-  Corner.ext (by
-    rw [coe_closedPathCorner_pow]
+  Subtype.ext (by
+    rw [val_closedPathCorner_pow]
     rfl)
 
 /-- Negated natural-number evaluation of `closedPathZPow` in `RowFiniteLeavittPathAlgebra k V`. -/
 @[grind =]
-theorem coe_closedPathZPow_neg_natCast {v : V} (c : Path v v) (n : ℕ) :
-    (closedPathZPow k c (-(n : ℤ)) : RowFiniteLeavittPathAlgebra k V) =
-      ghostPath (c.loopPow n) := by
+theorem val_closedPathZPow_neg_natCast {v : V} (c : Path v v) (n : ℕ) :
+    (closedPathZPow k c (-(n : ℤ))).val = ghostPath (c.loopPow n) := by
   cases n with
   | zero => simp [Path.loopPow_zero]
   | succ m => rfl
 
-/-- Negated natural-number evaluation of `closedPathZPow` in `Corner k v`. -/
+/-- Negated natural-number evaluation of `closedPathZPow` in the vertex corner algebra. -/
 theorem closedPathZPow_neg_natCast {v : V} (c : Path v v) (n : ℕ) :
     closedPathZPow k c (-(n : ℤ)) =
-      ⟨ghostPath (c.loopPow n), vertex_mul_ghostPath _, ghostPath_mul_vertex _⟩ :=
-  Corner.ext (coe_closedPathZPow_neg_natCast c n)
+      ⟨ghostPath (c.loopPow n), (Subsemigroup.mem_corner_iff (isIdempotentElem_vertex v)).2
+        ⟨vertex_mul_ghostPath _, ghostPath_mul_vertex _⟩⟩ :=
+  Subtype.ext (val_closedPathZPow_neg_natCast c n)
 
 /-- Every integer power `closedPathZPow k c m` lies in degree `m * (c.length : ℤ)` of
 `unweightedGrading`. -/
-theorem coe_closedPathZPow_mem_unweightedGrading {v : V} (c : Path v v) (m : ℤ) :
-    (closedPathZPow k c m : RowFiniteLeavittPathAlgebra k V) ∈
-      unweightedGrading k V (m * (c.length : ℤ)) := by
+theorem val_closedPathZPow_mem_unweightedGrading {v : V} (c : Path v v) (m : ℤ) :
+    (closedPathZPow k c m).val ∈ unweightedGrading k V (m * (c.length : ℤ)) := by
   cases m with
   | ofNat n =>
     change realPath (c.loopPow n) ∈ unweightedGrading k V ((n : ℤ) * (c.length : ℤ))
@@ -807,10 +546,12 @@ theorem coe_closedPathZPow_mem_unweightedGrading {v : V} (c : Path v v) (m : ℤ
 @[simp, grind =]
 theorem smul_closedPathZPow_eq_zero_iff {v : V} (r : k) (c : Path v v) (m : ℤ) :
     r • closedPathZPow k c m = 0 ↔ r = 0 := by
-  rw [Corner.ext_iff, Corner.coe_smul, Corner.coe_zero]
+  refine ⟨fun h ↦ ?_, fun hr ↦ hr ▸ zero_smul k _⟩
+  have hval := congrArg Subtype.val h
+  rw [IsIdempotentElem.Corner.val_smul, IsIdempotentElem.Corner.val_zero] at hval
   cases m with
-  | ofNat n => exact smul_realPath_eq_zero_iff r (c.loopPow n)
-  | negSucc n => exact smul_ghostPath_eq_zero_iff r (c.loopPow (n + 1))
+  | ofNat n => exact (smul_realPath_eq_zero_iff r (c.loopPow n)).mp hval
+  | negSucc n => exact (smul_ghostPath_eq_zero_iff r (c.loopPow (n + 1))).mp hval
 
 private theorem not_hasExit_loopPow {v : V} {c : Path v v} (hno : ¬ c.HasExit) (n : ℕ) :
     ¬ (c.loopPow n).HasExit := by
@@ -824,36 +565,36 @@ private theorem not_hasExit_loopPow {v : V} {c : Path v v} (hno : ¬ c.HasExit) 
 private theorem realPath_loopPow_mul_ghostPath_loopPow {v : V} {c : Path v v}
     (hno : ¬ c.HasExit) (a b : ℕ) :
     realPath (k := k) (c.loopPow a) * ghostPath (c.loopPow b) =
-      (closedPathZPow k c ((a : ℤ) - (b : ℤ)) : RowFiniteLeavittPathAlgebra k V) := by
+      (closedPathZPow k c ((a : ℤ) - (b : ℤ))).val := by
   rcases le_total b a with hba | hab
   · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hba
     rw [Nat.add_comm b d, Path.loopPow_add, realPath_comp, mul_assoc,
       realPath_mul_ghostPath_of_not_hasExit (not_hasExit_loopPow hno b), realPath_mul_vertex,
       show ((d + b : ℕ) : ℤ) - (b : ℤ) = (d : ℤ) by omega, closedPathZPow_natCast,
-      coe_closedPathCorner_pow]
+      val_closedPathCorner_pow]
   · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hab
     rw [Nat.add_comm a d, Path.loopPow_add, ghostPath_comp, ← mul_assoc,
       realPath_mul_ghostPath_of_not_hasExit (not_hasExit_loopPow hno a), vertex_mul_ghostPath,
-      show (a : ℤ) - ((d + a : ℕ) : ℤ) = -(d : ℤ) by omega, coe_closedPathZPow_neg_natCast]
+      show (a : ℤ) - ((d + a : ℕ) : ℤ) = -(d : ℤ) by omega, val_closedPathZPow_neg_natCast]
 
 private theorem ghostPath_loopPow_mul_realPath_loopPow {v : V} (c : Path v v) (a b : ℕ) :
     ghostPath (k := k) (c.loopPow a) * realPath (c.loopPow b) =
-      (closedPathZPow k c ((b : ℤ) - (a : ℤ)) : RowFiniteLeavittPathAlgebra k V) := by
+      (closedPathZPow k c ((b : ℤ) - (a : ℤ))).val := by
   rcases le_total a b with hab | hba
   · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hab
     rw [Path.loopPow_add, ghostPath_mul_realPath_comp,
       show ((a + d : ℕ) : ℤ) - (a : ℤ) = (d : ℤ) by omega, closedPathZPow_natCast,
-      coe_closedPathCorner_pow]
+      val_closedPathCorner_pow]
   · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hba
     rw [Path.loopPow_add, ghostPath_comp_mul_realPath,
-      show (b : ℤ) - ((b + d : ℕ) : ℤ) = -(d : ℤ) by omega, coe_closedPathZPow_neg_natCast]
+      show (b : ℤ) - ((b + d : ℕ) : ℤ) = -(d : ℤ) by omega, val_closedPathZPow_neg_natCast]
 
 /-- When `c` is a cycle without exit, `closedPathZPow k c` converts integer addition into
-multiplication in `Corner k v`. -/
+multiplication in the vertex corner algebra. -/
 theorem closedPathZPow_add {v : V} {c : Path v v} (hc : c.IsNoExitCycle) (m n : ℤ) :
     closedPathZPow k c (m + n) = closedPathZPow k c m * closedPathZPow k c n := by
-  apply Corner.ext
-  rw [Corner.coe_mul]
+  apply Subtype.ext
+  rw [IsIdempotentElem.Corner.val_mul]
   cases m with
   | ofNat a =>
     cases n with
@@ -864,38 +605,39 @@ theorem closedPathZPow_add {v : V} {c : Path v v} (hc : c.IsNoExitCycle) (m n : 
       have h : (Int.ofNat a + Int.negSucc b : ℤ) = (a : ℤ) - ((b + 1 : ℕ) : ℤ) := by
         simp only [Int.ofNat_eq_natCast, Int.negSucc_eq]; omega
       rw [h]
-      exact (realPath_loopPow_mul_ghostPath_loopPow hc.not_hasExit a (b + 1)).symm
+      exact (realPath_loopPow_mul_ghostPath_loopPow (k := k) hc.not_hasExit a (b + 1)).symm
   | negSucc a =>
     cases n with
     | ofNat b =>
       have h : (Int.negSucc a + Int.ofNat b : ℤ) = (b : ℤ) - ((a + 1 : ℕ) : ℤ) := by
         simp only [Int.ofNat_eq_natCast, Int.negSucc_eq]; omega
       rw [h]
-      exact (ghostPath_loopPow_mul_realPath_loopPow c (a + 1) b).symm
+      exact (ghostPath_loopPow_mul_realPath_loopPow (k := k) c (a + 1) b).symm
     | negSucc b =>
       have h : (Int.negSucc a + Int.negSucc b : ℤ) = -(((a + 1) + (b + 1) : ℕ) : ℤ) := by
         simp only [Int.negSucc_eq]; omega
-      rw [h, coe_closedPathZPow_neg_natCast]
+      rw [h, val_closedPathZPow_neg_natCast]
       change ghostPath (c.loopPow ((a + 1) + (b + 1))) =
         ghostPath (c.loopPow (a + 1)) * ghostPath (c.loopPow (b + 1))
       rw [Nat.add_comm (a + 1) (b + 1), Path.loopPow_add, ghostPath_comp]
 
 variable (k) in
 private noncomputable def closedPathZPowMulHom {v : V} {c : Path v v}
-    (hc : c.IsNoExitCycle) : Multiplicative ℤ →* Corner k v where
+    (hc : c.IsNoExitCycle) : Multiplicative ℤ →* (isIdempotentElem_vertex (k := k) v).Corner where
   toFun m := closedPathZPow k c m.toAdd
   map_one' := closedPathZPow_zero c
   map_mul' m n := closedPathZPow_add hc m.toAdd n.toAdd
 
 variable (k) in
 private noncomputable def noExitCornerAlgHom {v : V} {c : Path v v}
-    (hc : c.IsNoExitCycle) : LaurentPolynomial k →ₐ[k] Corner k v :=
-  AddMonoidAlgebra.lift k (Corner k v) ℤ (closedPathZPowMulHom k hc)
+    (hc : c.IsNoExitCycle) :
+    LaurentPolynomial k →ₐ[k] (isIdempotentElem_vertex (k := k) v).Corner :=
+  AddMonoidAlgebra.lift k (isIdempotentElem_vertex (k := k) v).Corner ℤ (closedPathZPowMulHom k hc)
 
 private theorem noExitCornerAlgHom_T {v : V} {c : Path v v} (hc : c.IsNoExitCycle) (m : ℤ) :
     noExitCornerAlgHom k hc (LaurentPolynomial.T m) = closedPathZPow k c m := by
-  change AddMonoidAlgebra.lift k (Corner k v) ℤ (closedPathZPowMulHom k hc)
-    (AddMonoidAlgebra.single m 1) = _
+  change AddMonoidAlgebra.lift k (isIdempotentElem_vertex (k := k) v).Corner ℤ
+    (closedPathZPowMulHom k hc) (AddMonoidAlgebra.single m 1) = _
   rw [AddMonoidAlgebra.lift_single, one_smul]
   rfl
 
@@ -903,26 +645,25 @@ private theorem noExitCornerAlgHom_injective {v : V} {c : Path v v} (hc : c.IsNo
     Function.Injective (noExitCornerAlgHom k hc) := by
   rw [injective_iff_map_eq_zero]
   intro f hf
-  have hsum : ∑ m ∈ f.coeff.support,
-      f.coeff m • (closedPathZPow k c m : RowFiniteLeavittPathAlgebra k V) = 0 := by
-    have hval := congrArg Corner.val hf
-    rw [noExitCornerAlgHom, AddMonoidAlgebra.lift_apply, Finsupp.sum, Corner.coe_sum,
-      Corner.coe_zero] at hval
-    simp only [Corner.coe_smul, closedPathZPowMulHom, MonoidHom.coe_mk, OneHom.coe_mk] at hval
+  have hsum : ∑ m ∈ f.coeff.support, f.coeff m • (closedPathZPow k c m).val = 0 := by
+    have hval := congrArg (IsIdempotentElem.cornerValLinearMap (R := k)
+      (isIdempotentElem_vertex (k := k) v)) hf
+    rw [noExitCornerAlgHom, AddMonoidAlgebra.lift_apply, Finsupp.sum, map_sum, map_zero] at hval
+    simp only [IsIdempotentElem.cornerValLinearMap_apply, IsIdempotentElem.Corner.val_smul,
+      closedPathZPowMulHom, MonoidHom.coe_mk, OneHom.coe_mk] at hval
     exact hval
   ext n
-  rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+  rw [AddMonoidAlgebra.coeff_zero, zero_apply]
   by_cases hn : n ∈ f.coeff.support
   · let d : ℤ → ℤ := fun m ↦ m * (c.length : ℤ)
-    have hmem : ∀ m : ℤ,
-        f.coeff m • (closedPathZPow k c m : RowFiniteLeavittPathAlgebra k V) ∈
-          unweightedGrading k V (d m) :=
-      fun m ↦ Submodule.smul_mem _ _ (coe_closedPathZPow_mem_unweightedGrading c m)
+    have hmem : ∀ m : ℤ, f.coeff m • (closedPathZPow k c m).val ∈ unweightedGrading k V (d m) :=
+      fun m ↦ Submodule.smul_mem _ _ (val_closedPathZPow_mem_unweightedGrading c m)
     have hproj := congrArg (homogeneousProj (k := k) (V := V) (d n)) hsum
     rw [map_sum, map_zero, Finset.sum_eq_single n] at hproj
     · rw [homogeneousProj_of_mem_same (hmem n)] at hproj
       exact (smul_closedPathZPow_eq_zero_iff (f.coeff n) c n).mp
-        (Corner.ext (by rw [Corner.coe_smul, Corner.coe_zero]; exact hproj))
+        (Subtype.ext (by
+          rw [IsIdempotentElem.Corner.val_smul, IsIdempotentElem.Corner.val_zero]; exact hproj))
     · intro m _ hmn
       have hlen_ne : (c.length : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hc.length_pos)
       have hd : d m ≠ d n := fun heq ↦ hmn (mul_right_cancel₀ hlen_ne heq)
@@ -944,12 +685,11 @@ private theorem not_hasExit_of_mem_noExitCycle_vertices {v u w : V} {c : Path v 
 private theorem noExitCornerAlgHom_surjective {v : V} {c : Path v v} (hc : c.IsNoExitCycle) :
     Function.Surjective (noExitCornerAlgHom k hc) := by
   intro y
-  have hy_mem : (y : RowFiniteLeavittPathAlgebra k V) ∈
-      Submodule.span k (realGhostMonomialSet k V) := by
+  have hy_mem : y.val ∈ Submodule.span k (realGhostMonomialSet k V) := by
     rw [span_realGhostMonomialSet_eq_top]; trivial
-  suffices hmem : toCorner v (y : RowFiniteLeavittPathAlgebra k V) ∈
+  suffices hmem : (isIdempotentElem_vertex (k := k) v).compress y.val ∈
       (noExitCornerAlgHom k hc).range by
-    rwa [toCorner_coe] at hmem
+    rwa [IsIdempotentElem.compress_val] at hmem
   refine Submodule.span_induction ?_ ?_ ?_ ?_ hy_mem
   · rintro x ⟨u, w, z, p, q, rfl⟩
     by_cases huv : v = u
@@ -966,34 +706,38 @@ private theorem noExitCornerAlgHom_surjective {v : V} {c : Path v v} (hc : c.IsN
         refine ⟨LaurentPolynomial.T ((a : ℤ) - (b : ℤ)), ?_⟩
         change noExitCornerAlgHom k hc (LaurentPolynomial.T ((a : ℤ) - (b : ℤ))) = _
         rw [noExitCornerAlgHom_T]
-        apply Corner.ext
-        rw [coe_toCorner, ← mul_assoc (vertex v) (realPath p), vertex_mul_realPath, mul_assoc,
-          ghostPath_mul_vertex, ← realPath_loopPow_mul_ghostPath_loopPow hc.not_hasExit a b,
-          ← ha, ← hb, realPath_comp, ghostPath_comp, mul_assoc (realPath p),
-          ← mul_assoc (realPath t), realPath_mul_ghostPath_of_not_hasExit ht_no,
-          ← mul_assoc, realPath_mul_vertex]
+        apply Subtype.ext
+        rw [IsIdempotentElem.val_compress, ← mul_assoc (vertex v) (realPath p),
+          vertex_mul_realPath, mul_assoc, ghostPath_mul_vertex,
+          ← realPath_loopPow_mul_ghostPath_loopPow hc.not_hasExit a b, ← ha, ← hb,
+          realPath_comp, ghostPath_comp, mul_assoc (realPath p), ← mul_assoc (realPath t),
+          realPath_mul_ghostPath_of_not_hasExit ht_no, ← mul_assoc, realPath_mul_vertex]
       · refine ⟨0, ?_⟩
         change noExitCornerAlgHom k hc 0 = _
         rw [map_zero]
-        exact Corner.ext (by
-          rw [Corner.coe_zero, coe_toCorner, ← ghostPath_mul_vertex q]
+        exact Subtype.ext (by
+          rw [IsIdempotentElem.Corner.val_zero, IsIdempotentElem.val_compress,
+            ← ghostPath_mul_vertex q]
           simp only [mul_assoc, vertex_mul_vertex_of_ne (Ne.symm hwv), mul_zero])
     · refine ⟨0, ?_⟩
       change noExitCornerAlgHom k hc 0 = _
       rw [map_zero]
-      exact Corner.ext (by
-        rw [Corner.coe_zero, coe_toCorner, ← vertex_mul_realPath p]
+      exact Subtype.ext (by
+        rw [IsIdempotentElem.Corner.val_zero, IsIdempotentElem.val_compress,
+          ← vertex_mul_realPath p]
         simp only [← mul_assoc, vertex_mul_vertex_of_ne huv, zero_mul])
-  · rw [toCorner_zero]; exact Subalgebra.zero_mem _
-  · intro x₁ x₂ _ _ hx₁ hx₂; rw [toCorner_add]; exact Subalgebra.add_mem _ hx₁ hx₂
-  · intro r x _ hx; rw [toCorner_smul]; exact Subalgebra.smul_mem _ hx r
+  · rw [IsIdempotentElem.compress_zero]; exact Subalgebra.zero_mem _
+  · intro x₁ x₂ _ _ hx₁ hx₂
+    rw [IsIdempotentElem.compress_add]; exact Subalgebra.add_mem _ hx₁ hx₂
+  · intro r x _ hx; rw [IsIdempotentElem.compress_smul]; exact Subalgebra.smul_mem _ hx r
 
 variable (k) in
 /-- For any cycle without exit `c : Path v v` in an arbitrary quiver `V` over any commutative ring
-`k`, the corner algebra `Corner k v` is canonically isomorphic as a unital `k`-algebra to the
-Laurent polynomial algebra `LaurentPolynomial k` via `T m ↦ closedPathZPow k c m`. -/
+`k`, the corner algebra `(isIdempotentElem_vertex (k := k) v).Corner` is canonically isomorphic as
+a unital `k`-algebra to the Laurent polynomial algebra `LaurentPolynomial k` via
+`T m ↦ closedPathZPow k c m`. -/
 noncomputable def noExitCornerAlgEquiv {v : V} {c : Path v v} (hc : c.IsNoExitCycle) :
-    LaurentPolynomial k ≃ₐ[k] Corner k v :=
+    LaurentPolynomial k ≃ₐ[k] (isIdempotentElem_vertex (k := k) v).Corner :=
   AlgEquiv.ofBijective (noExitCornerAlgHom k hc)
     ⟨noExitCornerAlgHom_injective hc, noExitCornerAlgHom_surjective hc⟩
 
@@ -1004,9 +748,10 @@ theorem noExitCornerAlgEquiv_T {v : V} {c : Path v v} (hc : c.IsNoExitCycle) (m 
 
 @[simp, grind =]
 theorem noExitCornerAlgEquiv_C {v : V} {c : Path v v} (hc : c.IsNoExitCycle) (r : k) :
-    noExitCornerAlgEquiv k hc (LaurentPolynomial.C r) = algebraMap k (Corner k v) r := by
-  change AddMonoidAlgebra.lift k (Corner k v) ℤ (closedPathZPowMulHom k hc)
-    (AddMonoidAlgebra.single 0 r) = _
+    noExitCornerAlgEquiv k hc (LaurentPolynomial.C r) =
+      algebraMap k (isIdempotentElem_vertex (k := k) v).Corner r := by
+  change AddMonoidAlgebra.lift k (isIdempotentElem_vertex (k := k) v).Corner ℤ
+    (closedPathZPowMulHom k hc) (AddMonoidAlgebra.single 0 r) = _
   rw [AddMonoidAlgebra.lift_single, Algebra.algebraMap_eq_smul_one]
   change r • closedPathZPow k c 0 = r • 1
   rw [closedPathZPow_zero]
@@ -1028,12 +773,13 @@ theorem noExitCornerAlgEquiv_toLaurent {v : V} {c : Path v v} (hc : c.IsNoExitCy
     noExitCornerAlgEquiv_C, noExitCornerAlgEquiv_T, closedPathZPow_natCast,
     evalClosedPath_C, evalClosedPath_X_pow]
 
-/-- Over a commutative ring without zero divisors, the units of `Corner k v` at a cycle without
-exit `c : Path v v` are precisely the scalar unit multiples `a • c^s` (`s : ℤ`). -/
+/-- Over a commutative ring without zero divisors, the units of the vertex corner algebra at a
+cycle without exit `c : Path v v` are precisely the scalar unit multiples `a • c^s` (`s : ℤ`). -/
 theorem isUnit_corner_of_isNoExitCycle_iff [NoZeroDivisors k] {v : V} {c : Path v v}
-    (hc : c.IsNoExitCycle) {u : Corner k v} :
+    (hc : c.IsNoExitCycle) {u : (isIdempotentElem_vertex (k := k) v).Corner} :
     IsUnit u ↔
-      ∃ (a : k) (s : ℤ), IsUnit a ∧ u = algebraMap k (Corner k v) a * closedPathZPow k c s := by
+      ∃ (a : k) (s : ℤ), IsUnit a ∧
+        u = algebraMap k (isIdempotentElem_vertex (k := k) v).Corner a * closedPathZPow k c s := by
   let e := noExitCornerAlgEquiv k hc
   constructor
   · intro hu
@@ -1046,7 +792,7 @@ theorem isUnit_corner_of_isNoExitCycle_iff [NoZeroDivisors k] {v : V} {c : Path 
     have hf : IsUnit (LaurentPolynomial.C a * LaurentPolynomial.T s) :=
       LaurentPolynomial.isUnit_iff.mpr ⟨a, ha, s, rfl⟩
     have hmap : e (LaurentPolynomial.C a * LaurentPolynomial.T s) =
-        algebraMap k (Corner k v) a * closedPathZPow k c s := by
+        algebraMap k (isIdempotentElem_vertex (k := k) v).Corner a * closedPathZPow k c s := by
       rw [map_mul, noExitCornerAlgEquiv_C, noExitCornerAlgEquiv_T]
     exact hmap ▸ hf.map e
 
@@ -1069,32 +815,35 @@ instance instFintypeWeightedRoseQuiver (m : ℕ) : Fintype (WeightedRoseQuiver m
 
 namespace RowFiniteLeavittPathAlgebra
 
-/-- When `V` has a unique vertex `default`, the corner algebra `Corner k default` is canonically
+/-- When `V` has a unique vertex `default`, the corner algebra at `default` is canonically
 isomorphic as a unital `k`-algebra to the entire algebra `RowFiniteLeavittPathAlgebra k V`. -/
 noncomputable def cornerAlgEquivOfUnique (k : Type w) [CommRing k]
     (V : Type u) [Quiver.{v} V] [Unique V] :
-    Corner k (default : V) ≃ₐ[k] RowFiniteLeavittPathAlgebra k V :=
+    (isIdempotentElem_vertex (k := k) (default : V)).Corner ≃ₐ[k]
+      RowFiniteLeavittPathAlgebra k V :=
   let _ : Fintype V := Fintype.ofSubsingleton (default : V)
   have hone : (1 : RowFiniteLeavittPathAlgebra k V) = vertex (default : V) := by
     rw [one_eq_sum_vertex, Finset.univ_unique, Finset.sum_singleton]
-  { toFun := Corner.val
-    invFun := toCorner (default : V)
-    left_inv := toCorner_coe
-    right_inv := fun x ↦ by rw [coe_toCorner, ← hone, one_mul, mul_one]
-    map_mul' := Corner.coe_mul
-    map_add' := Corner.coe_add
-    commutes' := fun r ↦ by rw [Corner.coe_algebraMap, algebraMap_def, hone] }
+  { toFun := Subtype.val
+    invFun := (isIdempotentElem_vertex (k := k) (default : V)).compress
+    left_inv := (isIdempotentElem_vertex (k := k) (default : V)).compress_val
+    right_inv := fun x ↦ by rw [IsIdempotentElem.val_compress, ← hone, one_mul, mul_one]
+    map_mul' := fun _ _ ↦ IsIdempotentElem.Corner.val_mul _ _
+    map_add' := fun _ _ ↦ IsIdempotentElem.Corner.val_add _ _
+    map_smul' := fun _ _ ↦ IsIdempotentElem.Corner.val_smul _ _ }
 
 @[simp, grind =]
 theorem cornerAlgEquivOfUnique_apply {k : Type w} [CommRing k]
-    {V : Type u} [Quiver.{v} V] [Unique V] (a : Corner k (default : V)) :
-    cornerAlgEquivOfUnique k V a = (a : RowFiniteLeavittPathAlgebra k V) := by
+    {V : Type u} [Quiver.{v} V] [Unique V]
+    (a : (isIdempotentElem_vertex (k := k) (default : V)).Corner) :
+    cornerAlgEquivOfUnique k V a = a.val := by
   rfl
 
 @[simp, grind =]
 theorem cornerAlgEquivOfUnique_symm_apply {k : Type w} [CommRing k]
     {V : Type u} [Quiver.{v} V] [Unique V] (x : RowFiniteLeavittPathAlgebra k V) :
-    (cornerAlgEquivOfUnique k V).symm x = toCorner (default : V) x := by
+    (cornerAlgEquivOfUnique k V).symm x =
+      (isIdempotentElem_vertex (k := k) (default : V)).compress x := by
   rfl
 
 private theorem isNoExitCycle_roseOne_loop :
@@ -1120,11 +869,12 @@ theorem weightedRoseOneAlgEquiv_arrow (k : Type w) [CommRing k] :
       LaurentPolynomial.T 1 := by
   let c₀ := @Quiver.Hom.toPath (WeightedRoseQuiver 1) _ .base .base (0 : Fin 1)
   change (noExitCornerAlgEquiv k isNoExitCycle_roseOne_loop).symm
-    (toCorner .base (arrow (a := (@WeightedRoseQuiver.base 1)) (b := .base) (0 : Fin 1))) = _
-  have h : toCorner .base
+    ((isIdempotentElem_vertex (k := k) (@WeightedRoseQuiver.base 1)).compress
+      (arrow (a := (@WeightedRoseQuiver.base 1)) (b := .base) (0 : Fin 1))) = _
+  have h : (isIdempotentElem_vertex (k := k) (@WeightedRoseQuiver.base 1)).compress
       (arrow (k := k) (a := (@WeightedRoseQuiver.base 1)) (b := .base) (0 : Fin 1)) =
       closedPathZPow k c₀ 1 :=
-    Corner.ext (by simp [c₀])
+    Subtype.ext (by simp [c₀, IsIdempotentElem.val_compress, val_closedPathCorner])
   rw [h, noExitCornerAlgEquiv_symm_closedPathZPow]
 
 @[simp, grind =]
@@ -1134,34 +884,36 @@ theorem weightedRoseOneAlgEquiv_ghost (k : Type w) [CommRing k] :
       LaurentPolynomial.T (-1) := by
   let c₀ := @Quiver.Hom.toPath (WeightedRoseQuiver 1) _ .base .base (0 : Fin 1)
   change (noExitCornerAlgEquiv k isNoExitCycle_roseOne_loop).symm
-    (toCorner .base (ghost (a := (@WeightedRoseQuiver.base 1)) (b := .base) (0 : Fin 1))) = _
-  have h : toCorner .base
+    ((isIdempotentElem_vertex (k := k) (@WeightedRoseQuiver.base 1)).compress
+      (ghost (a := (@WeightedRoseQuiver.base 1)) (b := .base) (0 : Fin 1))) = _
+  have h : (isIdempotentElem_vertex (k := k) (@WeightedRoseQuiver.base 1)).compress
       (ghost (k := k) (a := (@WeightedRoseQuiver.base 1)) (b := .base) (0 : Fin 1)) =
       closedPathZPow k c₀ (-1) :=
-    Corner.ext (by simp [c₀])
+    Subtype.ext (by simp [c₀, IsIdempotentElem.val_compress])
   rw [h, noExitCornerAlgEquiv_symm_closedPathZPow]
 
 /-- On the two-loop quiver `WeightedRoseQuiver 2` over any nontrivial commutative ring `k`, the
 first loop has an exit (`1 : Fin 2`) and its corner element is NOT invertible in
-`Corner k WeightedRoseQuiver.base`, demonstrating sharpness of the no-exit hypothesis. -/
+`(isIdempotentElem_vertex (k := k) WeightedRoseQuiver.base).Corner`, demonstrating sharpness of
+the no-exit hypothesis. -/
 theorem not_isUnit_closedPathCorner_weightedRoseTwo (k : Type w) [CommRing k] [Nontrivial k] :
     ¬ IsUnit (closedPathCorner k
       (@Quiver.Hom.toPath (WeightedRoseQuiver 2) _ .base .base (0 : Fin 2))) := by
   rintro ⟨u, hu⟩
   let e₀ : (@WeightedRoseQuiver.base 2 ⟶ .base) := (0 : Fin 2)
   let e₁ : (@WeightedRoseQuiver.base 2 ⟶ .base) := (1 : Fin 2)
-  let v_inv : Corner k (@WeightedRoseQuiver.base 2) := ↑u⁻¹
-  have hmul : realPath (k := k) e₀.toPath * (v_inv : RowFiniteLeavittPathAlgebra k _) =
-      vertex .base := by
-    have h1 := congrArg Corner.val u.mul_inv
-    rw [Corner.coe_mul, Corner.coe_one, hu] at h1
+  let v_inv : (isIdempotentElem_vertex (k := k) (@WeightedRoseQuiver.base 2)).Corner := ↑u⁻¹
+  have hmul : realPath (k := k) e₀.toPath * v_inv.val = vertex .base := by
+    have h1 := congrArg Subtype.val u.mul_inv
+    rw [IsIdempotentElem.Corner.val_mul, IsIdempotentElem.Corner.val_one, hu] at h1
     exact h1
-  have hinv : (v_inv : RowFiniteLeavittPathAlgebra k _) = ghost e₀ := by
-    calc (v_inv : RowFiniteLeavittPathAlgebra k _)
-        = vertex .base * (v_inv : RowFiniteLeavittPathAlgebra k _) := v_inv.vertex_mul.symm
-      _ = (ghost e₀ * arrow e₀) * (v_inv : RowFiniteLeavittPathAlgebra k _) := by
+  have hinv : v_inv.val = ghost e₀ := by
+    calc v_inv.val
+        = vertex .base * v_inv.val :=
+            ((isIdempotentElem_vertex (@WeightedRoseQuiver.base 2)).mul_corner_val v_inv).symm
+      _ = (ghost e₀ * arrow e₀) * v_inv.val := by
           rw [ghost_mul_arrow_self]
-      _ = ghost e₀ * (realPath e₀.toPath * (v_inv : RowFiniteLeavittPathAlgebra k _)) := by
+      _ = ghost e₀ * (realPath e₀.toPath * v_inv.val) := by
           rw [realPath_toPath, mul_assoc]
       _ = ghost e₀ * vertex .base := by rw [hmul]
       _ = ghost e₀ := ghost_mul_vertex e₀

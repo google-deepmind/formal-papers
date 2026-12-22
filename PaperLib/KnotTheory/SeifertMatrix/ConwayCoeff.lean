@@ -85,7 +85,7 @@ theorem reducedConwayPolynomial_def (V : Matrix ι ι R) :
 theorem coeff_reducedConwayPolynomial (V : Matrix ι ι R) (m : ℕ) :
     V.reducedConwayPolynomial.coeff m = V.conwayPolynomial.coeff (2 * m) := by
   rw [reducedConwayPolynomial_def, Polynomial.finsetSum_coeff]
-  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range]
+  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range]
   split_ifs with hm
   · rfl
   · exact (Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)).symm

@@ -8,6 +8,7 @@ public import TauCeti.Analysis.Fourier.Torus.Smooth
 public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 
 /-!
@@ -56,6 +57,11 @@ bridge to `UnitAddTorus.PeriodicSobolev d 1 m`, and witnesses on `UnitAddTorus (
 * `UnitAddTorus.FracSobolev.singleMode`, `UnitAddTorus.FracSobolev.exists_nonzero_finTwo`,
   `UnitAddTorus.FracSobolev.exists_memFracSobolev_not_memFracSobolev`,
   `UnitAddTorus.FracSobolev.exists_zero_not_one_finTwo`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Sally Zhu, Zhenhao Li, *On the Smoothness and Regularity of the Chess Billiard Flow and the
+  Poincaré Problem*, arXiv:2210.13384 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -516,7 +522,7 @@ def toSeqLM : FracSobolev d s →ₗ[ℂ] lp (fun _ : d → ℤ ↦ ℂ) 2 where
   map_smul' c u := by
     ext k; change ((torusBracketSq k ^ (s / 2) : ℝ) : ℂ) * mFourierCoeff (c • u).val k = _
     rw [val_smul, mFourierCoeff_smul_lp]
-    simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, lp.coe_mk]; ring
 
 /-- Injectivity of `toSeqLM`. -/
 theorem toSeqLM_injective : Function.Injective (toSeqLM (d := d) (s := s)) := by
@@ -689,7 +695,7 @@ private theorem isClosed_range_toSeq {s : ℝ} (hs : 0 ≤ s) :
     exact tendsto_nhds_unique h1 (tendsto_const_nhds.mul (tendsto_mFourierCoeff_of_tendsto_L2 hv k))
   have hv_mem : MemFracSobolev s v := by
     rw [memFracSobolev_iff]
-    refine ((memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)).1 y.2).congr fun k ↦ ?_
+    refine ((memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)).1 y.memℓp).congr fun k ↦ ?_
     rw [hy_eq k, ENNReal.toReal_ofNat, Real.rpow_two, norm_mul, Complex.norm_real,
       Real.norm_of_nonneg (torusBracketSq_rpow_nonneg (s / 2) k), mul_pow,
       ← Real.rpow_two (torusBracketSq k ^ _), ← Real.rpow_mul (torusBracketSq_pos k).le]
@@ -751,7 +757,7 @@ def ofCoefficients {s : ℝ} (c : (d → ℤ) → ℂ)
     rw [memFracSobolev_iff]
     refine hs.congr fun k ↦ ?_
     have hk : mFourierCoeff (mFourierReprVol.symm ⟨c, hmem⟩) k = c k := by
-      rw [← mFourierReprVol_apply, mFourierReprVol.apply_symm_apply]
+      rw [← mFourierReprVol_apply, mFourierReprVol.apply_symm_apply, lp.coe_mk]
     rw [hk]⟩
 
 @[simp] theorem mFourierCoeff_ofCoefficients {s : ℝ} (c : (d → ℤ) → ℂ)
@@ -762,7 +768,7 @@ def ofCoefficients {s : ℝ} (c : (d → ℤ) → ℂ)
     rw [memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)]
     simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using hl2
   change mFourierCoeff (mFourierReprVol.symm ⟨c, hmem⟩) k = c k
-  rw [← mFourierReprVol_apply, mFourierReprVol.apply_symm_apply]
+  rw [← mFourierReprVol_apply, mFourierReprVol.apply_symm_apply, lp.coe_mk]
 
 /-- Fourier synthesis in `FracSobolev d s` when `0 ≤ s`. -/
 def ofCoefficientsOfNonneg {s : ℝ} (hs0 : 0 ≤ s) (c : (d → ℤ) → ℂ)

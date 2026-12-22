@@ -85,6 +85,8 @@ and Bowler and Su 2021), all verified unconditionally under standard Lean axioms
   `doi:10.1007/978-1-4757-3714-1`.
 * B. Davvaz, *Polygroup Theory and Related Systems*, World Scientific, 2012,
   `doi:10.1142/8593`.
+* James Maxwell, *Generalising Kapranov's Theorem For Tropical Geometry Over Hyperfields*,
+  arXiv:2108.01524 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

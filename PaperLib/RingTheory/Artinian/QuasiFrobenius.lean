@@ -33,6 +33,11 @@ quasi-Frobenius characterizations of commutative Artinian principal ideal rings.
   `isArtinian_and_isPrincipal_iff_forall_ne_top_isQuasiFrobeniusRing_quotient`,
   `isArtinian_and_isPrincipal_iff_forall_isQuasiFrobeniusRing_quotient`: Artinian principal ideal
   ring characterizations and witnesses (`Field`, `ZMod`, reduced Artinian rings, `ℤ`).
+
+## References
+
+* Ian Short, Matty Van Son, Andrei Zabolotskii, *Frieze patterns and Farey complexes*,
+  arXiv:2312.12953 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -166,25 +171,26 @@ variable (R) in
 /-- The canonical order-reversing Galois involution `J ↦ J.annihilator` on annihilator ideals. -/
 def annihilatorOrderIso :
     {J : Ideal R // J.IsAnnihilatorIdeal} ≃o {J : Ideal R // J.IsAnnihilatorIdeal}ᵒᵈ where
-  toFun J := OrderDual.toDual ⟨J.1.annihilator, isAnnihilatorIdeal_annihilator J.1⟩
-  invFun J := ⟨(OrderDual.ofDual J).1.annihilator, isAnnihilatorIdeal_annihilator _⟩
-  left_inv J := Subtype.ext (isAnnihilatorIdeal_iff_annihilator_annihilator.mp J.2)
+  toFun J := OrderDual.toDual ⟨J.val.annihilator, isAnnihilatorIdeal_annihilator J.val⟩
+  invFun J := ⟨(OrderDual.ofDual J).val.annihilator, isAnnihilatorIdeal_annihilator _⟩
+  left_inv J := Subtype.ext (isAnnihilatorIdeal_iff_annihilator_annihilator.mp J.property)
   right_inv J := Subtype.ext (isAnnihilatorIdeal_iff_annihilator_annihilator.mp
-    (OrderDual.ofDual J).2)
+    (OrderDual.ofDual J).property)
   map_rel_iff' {J₁ J₂} := ⟨fun h ↦ by
-    rw [← Subtype.coe_le_coe, ← J₁.2.annihilator_annihilator, ← J₂.2.annihilator_annihilator]
+    rw [← Subtype.coe_le_coe, ← J₁.property.annihilator_annihilator,
+      ← J₂.property.annihilator_annihilator]
     exact Submodule.annihilator_mono h, fun h ↦ Submodule.annihilator_mono h⟩
 
 /-- Underlying ideal of `Ideal.annihilatorOrderIso R J`. -/
 @[simp, grind =]
 theorem coe_ofDual_annihilatorOrderIso_apply (J : {J : Ideal R // J.IsAnnihilatorIdeal}) :
     ((OrderDual.ofDual (annihilatorOrderIso R J) : {J : Ideal R // J.IsAnnihilatorIdeal}) :
-      Ideal R) = J.1.annihilator := rfl
+      Ideal R) = J.val.annihilator := rfl
 
 /-- Underlying ideal of `(Ideal.annihilatorOrderIso R).symm J`. -/
 @[simp, grind =]
 theorem coe_annihilatorOrderIso_symm_apply (J : {J : Ideal R // J.IsAnnihilatorIdeal}ᵒᵈ) :
-    ((annihilatorOrderIso R).symm J : Ideal R) = (OrderDual.ofDual J).1.annihilator := rfl
+    ((annihilatorOrderIso R).symm J : Ideal R) = (OrderDual.ofDual J).val.annihilator := rfl
 
 variable (R) in
 /-- Equivalence of descending and ascending chain conditions on annihilator ideals of `R`. -/
@@ -264,12 +270,13 @@ private theorem moduleInjective_mulOpposite [Module.Injective R R] : Module.Inje
   refine Module.Baer.injective fun I g ↦ ?_
   let I' : Ideal R := I.comap (commMulOppositeRingEquiv R).toRingHom
   let g' : I' →ₗ[R] R :=
-    { toFun := fun x ↦ g ⟨MulOpposite.op x.1, x.2⟩
-      map_add' := fun x y ↦ g.map_add ⟨MulOpposite.op x.1, x.2⟩ ⟨MulOpposite.op y.1, y.2⟩
+    { toFun := fun x ↦ g ⟨MulOpposite.op x.val, x.property⟩
+      map_add' := fun x y ↦ g.map_add ⟨MulOpposite.op x.val, x.property⟩ ⟨MulOpposite.op y.val,
+        y.property⟩
       map_smul' := fun c x ↦ by
-        have hcx : (⟨MulOpposite.op ((c • x).1), (c • x).2⟩ : I) =
-            MulOpposite.op c • ⟨MulOpposite.op x.1, x.2⟩ := Subtype.ext <| by
-          change MulOpposite.op (c * x.1) = MulOpposite.op c * MulOpposite.op x.1
+        have hcx : (⟨MulOpposite.op ((c • x).val), (c • x).property⟩ : I) =
+            MulOpposite.op c • ⟨MulOpposite.op x.val, x.property⟩ := Subtype.ext <| by
+          change MulOpposite.op (c * x.val) = MulOpposite.op c * MulOpposite.op x.val
           rw [MulOpposite.op_mul, mul_comm]
         rw [congrArg g hcx, g.map_smul]; simp [MulOpposite.smul_eq_mul_unop, mul_comm] }
   obtain ⟨h', hh'⟩ := Module.Baer.of_injective (inferInstance : Module.Injective R R) I' g'
@@ -304,8 +311,8 @@ theorem annihilator_inf_eq_sup_of_injective [Module.Injective R R] (I₁ I₂ : 
   have hker : LinearMap.ker f ≤ LinearMap.ker g := fun ⟨x₁, x₂⟩ hx ↦ by
     rw [LinearMap.mem_ker] at hx ⊢
     have hx' : (x₁ : R) + (x₂ : R) = 0 := hx
-    exact Submodule.mem_annihilator.mp ha x₁.1
-      ⟨x₁.2, eq_neg_of_add_eq_zero_left hx' ▸ I₂.neg_mem x₂.2⟩
+    exact Submodule.mem_annihilator.mp ha x₁.val
+      ⟨x₁.property, eq_neg_of_add_eq_zero_left hx' ▸ I₂.neg_mem x₂.property⟩
   obtain ⟨h, hh⟩ := (LinearMap.exists_comp_eq_iff_ker_le f g).mpr hker
   have hmul (z : R) : h z = z * h 1 := by simpa using h.map_smul z 1
   have ha1 : a - h 1 ∈ I₁.annihilator := Submodule.mem_annihilator.mpr fun x hx ↦ by
@@ -321,23 +328,10 @@ theorem annihilator_inf_eq_sup_of_injective [Module.Injective R R] (I₁ I₂ : 
     rw [smul_eq_mul, mul_comm, ← hmul y, h2]
   exact sub_add_cancel a (h 1) ▸ Submodule.add_mem_sup ha1 ha2
 
-/-- Over a self-injective commutative ring, finitely generated ideals equal their double
-annihilators. -/
-theorem FG.annihilator_annihilator_eq_of_injective [Module.Injective R R]
-    {J : Ideal R} (hJ : J.FG) : J.annihilator.annihilator = J := by
-  refine le_antisymm (fun x hx ↦ ?_) (le_annihilator_annihilator J)
-  obtain ⟨s, rfl⟩ := hJ
-  obtain ⟨c, rfl⟩ := TauCeti.exists_eq_sum_mul_of_forall_mul_eq_zero (a := fun i : s ↦ (i : R))
-    (x := x) fun r hr ↦ by
-      have hrJ : r ∈ (Ideal.span (s : Set R)).annihilator := by
-        rw [Submodule.mem_annihilator_span]; exact fun i ↦ hr i
-      simpa [smul_eq_mul, mul_comm] using Submodule.mem_annihilator.mp hx r hrJ
-  exact Submodule.sum_mem _ fun i _ ↦ Ideal.mul_mem_right (c i) _ (Ideal.subset_span i.2)
-
 /-- Over a self-injective commutative ring, principal ideals equal their double annihilators. -/
 theorem annihilator_annihilator_span_singleton_of_injective [Module.Injective R R] (b : R) :
     (Ideal.span {b}).annihilator.annihilator = Ideal.span {b} :=
-  FG.annihilator_annihilator_eq_of_injective (Submodule.fg_span_singleton b)
+  Ideal.annihilator_annihilator_of_fg (Ideal.span {b}) (Submodule.fg_span_singleton b)
 
 /-- If every ideal of `R` equals its double annihilator, then
 `(A ⊓ B).annihilator = A.annihilator ⊔ B.annihilator`. -/
@@ -348,7 +342,7 @@ theorem annihilator_inf_eq_sup_of_forall_annihilator_annihilator
 
 private lemma exists_mul_eq_of_span_singleton_of_forall_annihilator_annihilator
     (h : ∀ J : Ideal R, J.annihilator.annihilator = J) (a : R) (f : Ideal.span {a} →ₗ[R] R) :
-    ∃ c : R, ∀ x : Ideal.span {a}, f x = c * x.1 := by
+    ∃ c : R, ∀ x : Ideal.span {a}, f x = c * x.val := by
   let x₀ : Ideal.span {a} := ⟨a, Ideal.mem_span_singleton_self a⟩
   have hfx₀ : f x₀ ∈ (Ideal.span {a}).annihilator.annihilator :=
     Submodule.mem_annihilator.mpr fun r hr ↦ by
@@ -358,41 +352,41 @@ private lemma exists_mul_eq_of_span_singleton_of_forall_annihilator_annihilator
   rw [h (Ideal.span {a}), Ideal.mem_span_singleton] at hfx₀
   obtain ⟨c, hc⟩ := hfx₀
   refine ⟨c, fun x ↦ ?_⟩
-  obtain ⟨r, hr⟩ := Ideal.mem_span_singleton.mp x.2
+  obtain ⟨r, hr⟩ := Ideal.mem_span_singleton.mp x.property
   have hx : x = r • x₀ := Subtype.ext (by simpa [x₀, smul_eq_mul, mul_comm] using hr)
   rw [congrArg f hx, f.map_smul, smul_eq_mul, hc, hr]; ring
 
 private lemma exists_mul_eq_of_sup_of_forall_annihilator_annihilator
     (h : ∀ J : Ideal R, J.annihilator.annihilator = J) {I₁ I₂ : Ideal R} (f : ↥(I₁ ⊔ I₂) →ₗ[R] R)
-    (h₁ : ∃ c₁ : R, ∀ x : I₁, f ⟨x.1, Submodule.mem_sup_left x.2⟩ = c₁ * x.1)
-    (h₂ : ∃ c₂ : R, ∀ x : I₂, f ⟨x.1, Submodule.mem_sup_right x.2⟩ = c₂ * x.1) :
-    ∃ c : R, ∀ x : ↥(I₁ ⊔ I₂), f x = c * x.1 := by
+    (h₁ : ∃ c₁ : R, ∀ x : I₁, f ⟨x.val, Submodule.mem_sup_left x.property⟩ = c₁ * x.val)
+    (h₂ : ∃ c₂ : R, ∀ x : I₂, f ⟨x.val, Submodule.mem_sup_right x.property⟩ = c₂ * x.val) :
+    ∃ c : R, ∀ x : ↥(I₁ ⊔ I₂), f x = c * x.val := by
   obtain ⟨c₁, hc₁⟩ := h₁; obtain ⟨c₂, hc₂⟩ := h₂
   have hsub : c₁ - c₂ ∈ (I₁ ⊓ I₂).annihilator := Submodule.mem_annihilator.mpr fun z hz ↦ by
     rw [smul_eq_mul, sub_mul, ← hc₁ ⟨z, hz.1⟩, ← hc₂ ⟨z, hz.2⟩, sub_self]
   rw [annihilator_inf_eq_sup_of_forall_annihilator_annihilator h, Submodule.mem_sup] at hsub
   obtain ⟨u₁, hu₁, u₂, hu₂, hu⟩ := hsub
   refine ⟨c₁ - u₁, fun x ↦ ?_⟩
-  obtain ⟨y₁, hy₁, y₂, hy₂, hy⟩ := Submodule.mem_sup.mp x.2
+  obtain ⟨y₁, hy₁, y₂, hy₂, hy⟩ := Submodule.mem_sup.mp x.property
   have hx : x = ⟨y₁, Submodule.mem_sup_left hy₁⟩ + ⟨y₂, Submodule.mem_sup_right hy₂⟩ :=
     Subtype.ext hy.symm
   have hu₁y₁ : u₁ * y₁ = 0 := Submodule.mem_annihilator.mp hu₁ y₁ hy₁
   have hu₂y₂ : u₂ * y₂ = 0 := Submodule.mem_annihilator.mp hu₂ y₂ hy₂
   calc
     f x = c₁ * y₁ + c₂ * y₂ := by rw [hx, map_add, hc₁ ⟨y₁, hy₁⟩, hc₂ ⟨y₂, hy₂⟩]
-    _ = (c₁ - u₁) * x.1 := by rw [← hy]; linear_combination hu₁y₁ - hu₂y₂ + y₂ * hu
+    _ = (c₁ - u₁) * x.val := by rw [← hy]; linear_combination hu₁y₁ - hu₂y₂ + y₂ * hu
 
 /-- If every ideal of `R` equals its double annihilator, then every `R`-linear map from a finitely
 generated ideal `I` into `R` is given by multiplication by some `c : R`. -/
 theorem FG.exists_mul_eq_of_forall_annihilator_annihilator
     (h : ∀ J : Ideal R, J.annihilator.annihilator = J) {I : Ideal R} (hI : I.FG)
-    (f : I →ₗ[R] R) : ∃ c : R, ∀ x : I, f x = c * x.1 := by
+    (f : I →ₗ[R] R) : ∃ c : R, ∀ x : I, f x = c * x.val := by
   classical
   obtain ⟨s, hs⟩ := hI
   induction s using Finset.induction_on generalizing I with
   | empty =>
     refine ⟨0, fun x ↦ ?_⟩
-    have hx : x.1 ∈ Ideal.span (∅ : Set R) := by rw [← Finset.coe_empty, hs]; exact x.2
+    have hx : x.val ∈ Ideal.span (∅ : Set R) := by rw [← Finset.coe_empty, hs]; exact x.property
     rw [Ideal.span_empty, Ideal.mem_bot] at hx
     have hx' : x = 0 := Subtype.ext hx; simp [hx']
   | insert a t _ ih =>
@@ -402,7 +396,7 @@ theorem FG.exists_mul_eq_of_forall_annihilator_annihilator
       (exists_mul_eq_of_span_singleton_of_forall_annihilator_annihilator h a
         (f.comp (Submodule.inclusion (hs ▸ le_sup_left))))
       (ih (f.comp (Submodule.inclusion (hs ▸ le_sup_right))) rfl)
-    exact ⟨c, fun x ↦ hc ⟨x.1, hs ▸ x.2⟩⟩
+    exact ⟨c, fun x ↦ hc ⟨x.val, hs ▸ x.property⟩⟩
 
 /-- In a Noetherian commutative ring `R` whose ideals all equal their double annihilator, the
 regular module satisfies Baer's criterion (`Module.Baer R R`). -/
@@ -417,7 +411,7 @@ end Ideal
 theorem IsQuasiFrobeniusRing.annihilator_annihilator_eq [hR : IsQuasiFrobeniusRing R]
     (J : Ideal R) : J.annihilator.annihilator = J := by
   have : Module.Injective R R := hR.injective
-  exact Ideal.FG.annihilator_annihilator_eq_of_injective (IsNoetherian.noetherian J)
+  exact Ideal.annihilator_annihilator_of_fg J (IsNoetherian.noetherian J)
 
 /-- A commutative Artinian ring whose ideals equal their double annihilators is quasi-Frobenius. -/
 theorem isQuasiFrobeniusRing_of_isArtinianRing_of_forall_annihilator_annihilator [IsArtinianRing R]
@@ -466,12 +460,13 @@ variable {R S R₁ R₂ : Type*} [CommRing R] [CommRing S] [CommRing R₁] [Comm
 
 /-- A ring equivalence `e : R ≃+* S` transports ideal annihilators. -/
 theorem RingEquiv.annihilator_map (e : R ≃+* S) (I : Ideal R) :
-    (I.map e).annihilator = I.annihilator.map e := by
+    (I.map e.toRingHom).annihilator = I.annihilator.map e.toRingHom := by
   ext y; obtain ⟨x, rfl⟩ := e.surjective y
-  simp only [Submodule.mem_annihilator, Ideal.mem_map_iff_of_surjective e e.surjective, smul_eq_mul]
+  simp only [Submodule.mem_annihilator, Ideal.mem_map_iff_of_surjective e.toRingHom e.surjective,
+    smul_eq_mul]
   refine ⟨fun h ↦ ⟨x, fun a ha ↦ e.injective ?_, rfl⟩, ?_⟩
   · rw [map_mul, map_zero]; exact h (e a) ⟨a, ha, rfl⟩
-  · rintro ⟨a, ha, he⟩ _ ⟨b, hb, rfl⟩; rw [← e.injective he, ← map_mul, ha b hb, map_zero]
+  · rintro ⟨a, ha, he⟩ _ ⟨b, hb, rfl⟩; rw [← he, ← map_mul, ha b hb, map_zero]
 
 /-- Transport of `IsQuasiFrobeniusRing` along a ring equivalence `e : R ≃+* S`. -/
 theorem RingEquiv.isQuasiFrobeniusRing (e : R ≃+* S) (hR : IsQuasiFrobeniusRing R) :
@@ -479,7 +474,8 @@ theorem RingEquiv.isQuasiFrobeniusRing (e : R ≃+* S) (hR : IsQuasiFrobeniusRin
   rw [isQuasiFrobeniusRing_iff_isArtinianRing_and_annihilator_annihilator] at hR ⊢
   have : IsArtinianRing R := hR.1
   refine ⟨e.isArtinianRing, fun J ↦ ?_⟩
-  rw [← Ideal.map_comap_of_surjective e e.surjective J, e.annihilator_map, e.annihilator_map, hR.2]
+  rw [← Ideal.map_comap_of_surjective e.toRingHom e.surjective J, e.annihilator_map,
+    e.annihilator_map, hR.2]
 
 /-- A ring equivalence `e : R ≃+* S` preserves `IsQuasiFrobeniusRing`. -/
 theorem RingEquiv.isQuasiFrobeniusRing_iff (e : R ≃+* S) :

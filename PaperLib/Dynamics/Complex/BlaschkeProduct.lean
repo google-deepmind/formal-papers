@@ -4,6 +4,7 @@ public import PaperLib.Dynamics.Complex.Multiplier.Basin
 public import Mathlib.Analysis.Analytic.Basic
 public import TauCeti.Analysis.Complex.Conformal.UnitDisc.Automorphism.Basic
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Complex.Conformal.SchwarzPick.Derivative
 import TauCeti.Analysis.Complex.Conformal.SchwarzPick.FixedPoint
 import TauCeti.Analysis.Complex.Conformal.Vitali
@@ -39,9 +40,17 @@ least `2`.
   `Complex.ball_subset_attractingBasin_blaschkeProduct`: Schwarz–Pick fixed-point uniqueness,
   strict multiplier contraction, superattracting multiplicity-`≥ 2` origin, and locally uniform
   convergence of iterates to the interior fixed point on `Metric.ball (0 : ℂ) 1`.
+
+## References
+
+* S. R. Garcia, J. Mashreghi, W. T. Ross, *Finite Blaschke Products and Their Connections*,
+  Springer (2018).
+* J. B. Garnett, *Bounded Analytic Functions*, rev. 1st ed., Springer (2007).
+* L. Carleson, T. W. Gamelin, *Complex Dynamics*, Springer (1993).
+* J. Milnor, *Dynamics in One Complex Variable*, 2nd ed., Vieweg+Teubner (2000).
 -/
 
-@[expose] public section
+public section
 
 open Filter Function Metric Set
 open scoped ComplexConjugate Topology
@@ -54,7 +63,7 @@ section BlaschkeFactorAndProduct
 
 /-- The scalar Blaschke factor $b_a(z) := (z - a) / (1 - \overline{a} z)$ centered at
 $a \in \mathbb{C}$. -/
-noncomputable def blaschkeFactor (a z : ℂ) : ℂ :=
+@[expose] noncomputable def blaschkeFactor (a z : ℂ) : ℂ :=
   (z - a) / (1 - starRingEnd ℂ a * z)
 
 /-- Definitional unfolding of `Complex.blaschkeFactor`. -/
@@ -88,7 +97,7 @@ theorem coe_unitDiscMoebius_eq_blaschkeFactor (a z : Complex.UnitDisc) :
 
 /-- The finite Blaschke product $B_{u, A}(z) := u \prod_{a \in A} b_a(z)$ associated to a
 unimodular phase $u \in S^1$ and a finite multiset $A$ of complex parameters. -/
-noncomputable def blaschkeProduct (u : Circle) (A : Multiset ℂ) (z : ℂ) : ℂ :=
+@[expose] noncomputable def blaschkeProduct (u : Circle) (A : Multiset ℂ) (z : ℂ) : ℂ :=
   (u : ℂ) * (A.map fun a ↦ blaschkeFactor a z).prod
 
 /-- Definitional unfolding of `Complex.blaschkeProduct`. -/
@@ -140,7 +149,7 @@ theorem coe_unitDiscStandardAutomorphismEquiv_eq_blaschkeProduct
 
 /-- Predicate asserting that every element of $A$ lies in the open unit disc ($\lVert a \rVert < 1$
 for all $a \in A$). -/
-def IsUnitDiscBlaschkeZeros (A : Multiset ℂ) : Prop :=
+@[expose] def IsUnitDiscBlaschkeZeros (A : Multiset ℂ) : Prop :=
   ∀ a ∈ A, ‖a‖ < 1
 
 /-- Definitional unfolding of `Complex.IsUnitDiscBlaschkeZeros`. -/
@@ -187,14 +196,35 @@ end BlaschkeFactorAndProduct
 
 section HolomorphyInvarianceReflectionAndZeros
 
+/-- For $\lVert a \rVert < 1$ and $z \in \overline{B}(0, 1)$, the denominator
+$1 - \overline{a} z$ lies in `Complex.slitPlane`. -/
+theorem one_sub_conj_mul_mem_slitPlane {a z : ℂ} (ha : ‖a‖ < 1)
+    (hz : z ∈ closedBall (0 : ℂ) 1) :
+    1 - starRingEnd ℂ a * z ∈ slitPlane := by
+  refine Or.inl ?_
+  have hz1 : ‖z‖ ≤ 1 := mem_closedBall_zero_iff.mp hz
+  have hmul : ‖starRingEnd ℂ a * z‖ < 1 := by
+    rw [norm_mul, Complex.norm_conj]
+    calc ‖a‖ * ‖z‖ ≤ ‖a‖ * 1 := mul_le_mul_of_nonneg_left hz1 (norm_nonneg a)
+      _ = ‖a‖ := mul_one _
+      _ < 1 := ha
+  have hre : (starRingEnd ℂ a * z).re ≤ ‖starRingEnd ℂ a * z‖ := Complex.re_le_norm _
+  simp only [Complex.sub_re, Complex.one_re]
+  linarith
+
+/-- For $\lVert a \rVert < 1$ and $z \in \overline{B}(0, 1)$, $1 - \overline{a} z \ne 0$. -/
+theorem one_sub_conj_mul_ne_zero_of_mem_closedBall {a z : ℂ} (ha : ‖a‖ < 1)
+    (hz : z ∈ closedBall (0 : ℂ) 1) :
+    1 - starRingEnd ℂ a * z ≠ 0 :=
+  slitPlane_ne_zero (one_sub_conj_mul_mem_slitPlane ha hz)
+
 /-- For unit-disc Blaschke zeros $a \in A$ and $z \in \overline{B}(0, 1)$, the denominator
 $1 - \overline{a} z$ does not vanish. -/
 theorem one_sub_conj_mul_ne_zero_of_isUnitDiscBlaschkeZeros {A : Multiset ℂ}
     (hA : IsUnitDiscBlaschkeZeros A) {a : ℂ} (ha : a ∈ A) {z : ℂ}
     (hz : z ∈ closedBall (0 : ℂ) 1) :
     1 - starRingEnd ℂ a * z ≠ 0 :=
-  TauCeti.one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one
-    (mem_closedBall_zero_iff.mp hz) (hA a ha)
+  one_sub_conj_mul_ne_zero_of_mem_closedBall (hA a ha) hz
 
 /-- When $A$ consists of unit-disc Blaschke zeros, $\overline{B}(0, 1)$ is contained in the pole
 complement $\{z \in \mathbb{C} \mid \forall a \in A,\; \overline{a} z \ne 1\}$. -/
@@ -231,6 +261,34 @@ theorem analyticOnNhd_blaschkeFactor (a : ℂ) :
   have hden : 1 - starRingEnd ℂ a * z ≠ 0 := sub_ne_zero.mpr (Ne.symm hz)
   exact (analyticAt_id.sub analyticAt_const).div
     (analyticAt_const.sub (analyticAt_const.mul analyticAt_id)) hden
+
+/-- For $\lVert a \rVert < 1$, `Complex.blaschkeFactor a` is analytic on neighborhoods of every
+point of $\overline{B}(0, 1)$. -/
+theorem analyticOnNhd_blaschkeFactor_closedBall {a : ℂ} (ha : ‖a‖ < 1) :
+    AnalyticOnNhd ℂ (blaschkeFactor a) (closedBall (0 : ℂ) 1) :=
+  (analyticOnNhd_blaschkeFactor a).mono fun _ hz ↦
+    (sub_ne_zero.mp (one_sub_conj_mul_ne_zero_of_mem_closedBall ha hz)).symm
+
+/-- For $\lVert a \rVert < 1$, `Complex.blaschkeFactor a` is continuous on $\overline{B}(0, 1)$. -/
+theorem continuousOn_blaschkeFactor_closedBall {a : ℂ} (ha : ‖a‖ < 1) :
+    ContinuousOn (blaschkeFactor a) (closedBall (0 : ℂ) 1) :=
+  (analyticOnNhd_blaschkeFactor_closedBall ha).continuousOn
+
+/-- For $\lVert a \rVert < 1$, `Complex.blaschkeFactor a` is complex differentiable on
+$B(0, 1)$. -/
+theorem differentiableOn_blaschkeFactor_ball {a : ℂ} (ha : ‖a‖ < 1) :
+    DifferentiableOn ℂ (blaschkeFactor a) (ball (0 : ℂ) 1) :=
+  ((analyticOnNhd_blaschkeFactor_closedBall ha).mono ball_subset_closedBall).differentiableOn
+
+/-- Complex derivative of `Complex.blaschkeFactor a` away from its pole
+$1 - \overline{a} z = 0$. -/
+theorem hasDerivAt_blaschkeFactor_of_ne_zero {a z : ℂ} (hden : 1 - starRingEnd ℂ a * z ≠ 0) :
+    HasDerivAt (blaschkeFactor a)
+      (((1 - ‖a‖ ^ 2 : ℝ) : ℂ) / (1 - starRingEnd ℂ a * z) ^ 2) z := by
+  refine (TauCeti.hasDerivAt_unitDiscMoebiusFormula a z hden).congr_deriv ?_
+  have ha2 : starRingEnd ℂ a * a = ((‖a‖ ^ 2 : ℝ) : ℂ) := by
+    rw [Complex.conj_mul', Complex.ofReal_pow]
+  rw [ha2, Complex.ofReal_sub, Complex.ofReal_one]
 
 /-- Every finite Blaschke product $B_{u, A}$ is analytic on neighborhoods on the open set
 $\{z \in \mathbb{C} \mid \forall a \in A,\; \overline{a} z \ne 1\}$. -/
@@ -286,6 +344,16 @@ theorem norm_one_sub_conj_mul_sq_sub_norm_sub_sq (a z : ℂ) :
     ‖1 - starRingEnd ℂ a * z‖ ^ 2 - ‖z - a‖ ^ 2 = (1 - ‖a‖ ^ 2) * (1 - ‖z‖ ^ 2) :=
   (TauCeti.norm_sq_one_sub_conj_mul_sub_norm_sq_sub z a).trans (mul_comm _ _)
 
+/-- Pseudohyperbolic identity
+$1 - \lVert b_a(z) \rVert^2 = (1 - \lVert a \rVert^2)(1 - \lVert z \rVert^2) /
+\lVert 1 - \overline{a} z \rVert^2$ away from the pole $1 - \overline{a} z = 0$. -/
+theorem one_sub_norm_blaschkeFactor_sq {a z : ℂ} (hden : 1 - starRingEnd ℂ a * z ≠ 0) :
+    1 - ‖blaschkeFactor a z‖ ^ 2 =
+      (1 - ‖a‖ ^ 2) * (1 - ‖z‖ ^ 2) / ‖1 - starRingEnd ℂ a * z‖ ^ 2 := by
+  have hnorm_ne : ‖1 - starRingEnd ℂ a * z‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.mpr hden)
+  rw [blaschkeFactor_def, norm_div, div_pow, one_sub_div hnorm_ne,
+    norm_one_sub_conj_mul_sq_sub_norm_sub_sq]
+
 /-- A Blaschke factor with $\lVert a \rVert < 1$ has unit modulus at every point of the unit circle
 $S^1 = \mathrm{sphere}(0, 1)$. -/
 theorem norm_blaschkeFactor_eq_one {a z : ℂ} (ha : ‖a‖ < 1) (hz : z ∈ sphere (0 : ℂ) 1) :
@@ -305,6 +373,82 @@ theorem norm_blaschkeFactor_lt_one {a z : ℂ} (ha : ‖a‖ < 1) (hz : z ∈ ba
     ‖blaschkeFactor a z‖ < 1 := by
   rw [norm_blaschkeFactor_eq_pseudoHyperbolicExpr]
   exact TauCeti.pseudoHyperbolicExpr_lt_one_of_norm_lt_one (mem_ball_zero_iff.mp hz) ha
+
+/-- A Blaschke factor with $\lVert a \rVert < 1$ maps every point of $\overline{B}(0, 1)$ into
+$\overline{B}(0, 1)$. -/
+theorem norm_blaschkeFactor_le_one {a z : ℂ} (ha : ‖a‖ < 1) (hz : z ∈ closedBall (0 : ℂ) 1) :
+    ‖blaschkeFactor a z‖ ≤ 1 := by
+  have hden := one_sub_conj_mul_ne_zero_of_mem_closedBall ha hz
+  have hden_pos : 0 < ‖1 - starRingEnd ℂ a * z‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hden)
+  have ha1 : 0 ≤ 1 - ‖a‖ ^ 2 := by nlinarith [norm_nonneg a]
+  have hz1 : 0 ≤ 1 - ‖z‖ ^ 2 := by nlinarith [norm_nonneg z, mem_closedBall_zero_iff.mp hz]
+  have hsub : 0 ≤ 1 - ‖blaschkeFactor a z‖ ^ 2 := by
+    rw [one_sub_norm_blaschkeFactor_sq hden]
+    exact div_nonneg (mul_nonneg ha1 hz1) hden_pos.le
+  nlinarith [norm_nonneg (blaschkeFactor a z)]
+
+/-- A Blaschke factor with $\lVert a \rVert < 1$ maps $B(0, 1)$ into itself. -/
+theorem mapsTo_ball_blaschkeFactor {a : ℂ} (ha : ‖a‖ < 1) :
+    MapsTo (blaschkeFactor a) (ball (0 : ℂ) 1) (ball (0 : ℂ) 1) :=
+  fun _ hz ↦ mem_ball_zero_iff.mpr (norm_blaschkeFactor_lt_one ha hz)
+
+/-- A Blaschke factor with $\lVert a \rVert < 1$ maps $\overline{B}(0, 1)$ into itself. -/
+theorem mapsTo_closedBall_blaschkeFactor {a : ℂ} (ha : ‖a‖ < 1) :
+    MapsTo (blaschkeFactor a) (closedBall (0 : ℂ) 1) (closedBall (0 : ℂ) 1) :=
+  fun _ hz ↦ mem_closedBall_zero_iff.mpr (norm_blaschkeFactor_le_one ha hz)
+
+/-- A Blaschke factor with $\lVert a \rVert < 1$ maps $S^1 = \mathrm{sphere}(0, 1)$ into
+itself. -/
+theorem mapsTo_sphere_blaschkeFactor {a : ℂ} (ha : ‖a‖ < 1) :
+    MapsTo (blaschkeFactor a) (sphere (0 : ℂ) 1) (sphere (0 : ℂ) 1) :=
+  fun _ hz ↦ mem_sphere_zero_iff_norm.mpr (norm_blaschkeFactor_eq_one ha hz)
+
+/-- Left-inverse identity $b_{-a}(b_a(z)) = z$ for $\lVert a \rVert < 1$ and
+$z \in \overline{B}(0, 1)$. -/
+theorem blaschkeFactor_neg_comp {a z : ℂ} (ha : ‖a‖ < 1) (hz : z ∈ closedBall (0 : ℂ) 1) :
+    blaschkeFactor (-a) (blaschkeFactor a z) = z := by
+  have h1 : 1 - starRingEnd ℂ a * z ≠ 0 := one_sub_conj_mul_ne_zero_of_mem_closedBall ha hz
+  have ha2 : 1 - starRingEnd ℂ a * a ≠ 0 :=
+    one_sub_conj_mul_ne_zero_of_mem_closedBall ha (mem_closedBall_zero_iff.mpr ha.le)
+  rw [blaschkeFactor_def, blaschkeFactor_def, map_neg, neg_mul, sub_neg_eq_add, sub_neg_eq_add]
+  have hnum : (z - a) / (1 - starRingEnd ℂ a * z) + a =
+      z * (1 - starRingEnd ℂ a * a) / (1 - starRingEnd ℂ a * z) := by
+    rw [div_add' _ _ _ h1]
+    congr 1
+    ring
+  have hden : 1 + starRingEnd ℂ a * ((z - a) / (1 - starRingEnd ℂ a * z)) =
+      (1 - starRingEnd ℂ a * a) / (1 - starRingEnd ℂ a * z) := by
+    rw [mul_div_assoc', one_add_div h1]
+    congr 1
+    ring
+  rw [hnum, hden, div_div_div_cancel_right₀ h1, mul_div_cancel_right₀ z ha2]
+
+/-- Right-inverse identity $b_a(b_{-a}(z)) = z$ for $\lVert a \rVert < 1$ and
+$z \in \overline{B}(0, 1)$. -/
+theorem blaschkeFactor_comp_neg {a z : ℂ} (ha : ‖a‖ < 1) (hz : z ∈ closedBall (0 : ℂ) 1) :
+    blaschkeFactor a (blaschkeFactor (-a) z) = z := by
+  simpa using blaschkeFactor_neg_comp (a := -a) (by simpa using ha) hz
+
+/-- Involution identity $-b_a(-b_a(z)) = z$ for $\lVert a \rVert < 1$ and
+$z \in \overline{B}(0, 1)$. -/
+theorem neg_blaschkeFactor_neg_blaschkeFactor {a z : ℂ} (ha : ‖a‖ < 1)
+    (hz : z ∈ closedBall (0 : ℂ) 1) :
+    -blaschkeFactor a (-blaschkeFactor a z) = z := by
+  have h1 : 1 - starRingEnd ℂ a * z ≠ 0 := one_sub_conj_mul_ne_zero_of_mem_closedBall ha hz
+  have ha2 : 1 - starRingEnd ℂ a * a ≠ 0 :=
+    one_sub_conj_mul_ne_zero_of_mem_closedBall ha (mem_closedBall_zero_iff.mpr ha.le)
+  rw [blaschkeFactor_def, blaschkeFactor_def]
+  have hnum : -((z - a) / (1 - starRingEnd ℂ a * z)) - a =
+      -(z * (1 - starRingEnd ℂ a * a)) / (1 - starRingEnd ℂ a * z) := by
+    rw [← neg_div, neg_sub, div_sub' h1]
+    congr 1
+    ring
+  have hden : 1 - starRingEnd ℂ a * -((z - a) / (1 - starRingEnd ℂ a * z)) =
+      (1 - starRingEnd ℂ a * a) / (1 - starRingEnd ℂ a * z) := by
+    rw [mul_neg, sub_neg_eq_add, mul_div_assoc', one_add_div h1]
+    congr 1
+    ring
+  rw [hnum, hden, div_div_div_cancel_right₀ h1, neg_div, neg_neg, mul_div_cancel_right₀ z ha2]
 
 /-- Outside $\overline{B}(0, 1)$ away from its pole, a Blaschke factor with $\lVert a \rVert < 1$
 has norm strictly greater than $1$. -/

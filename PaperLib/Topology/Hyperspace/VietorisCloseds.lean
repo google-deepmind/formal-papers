@@ -71,6 +71,12 @@ canonical `VietorisSubspace` over `Set.univ : Set (NonemptyCloseds X)`):
   `TopologicalSpace.VietorisCloseds.t2Space_nat`,
   `TopologicalSpace.VietorisCloseds.t2Space_real`,
   `TopologicalSpace.VietorisCloseds.tendsto_Icc_inv_singleton_zero`
+
+## References
+
+* Vinicius de Oliveira Rodrigues, Paul Jan Szeptycki, Artur Hideyuki Tomita, *Countable
+  compactness in powers of topological groups and Ramsey theoretic variations of compactness*,
+  arXiv:2608.08943 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -424,7 +430,7 @@ theorem orderIsoNonemptyCloseds_symm_apply (A : NonemptyCloseds X) :
 Vietoris hyperspace and `NonemptyCloseds.VietorisSubspace Δ`. -/
 def subspaceHomeomorph (Δ : Set (NonemptyCloseds X)) :
     {A : VietorisCloseds X // A.val ∈ Δ} ≃ₜ NonemptyCloseds.VietorisSubspace Δ where
-  toFun A := ⟨A.1.val, A.2⟩
+  toFun A := ⟨A.val.val, A.property⟩
   invFun B := ⟨ofNonemptyCloseds B.val, B.property⟩
   left_inv _ := Subtype.ext (NonemptyCloseds.VietorisSubspace.ext rfl)
   right_inv _ := NonemptyCloseds.VietorisSubspace.ext rfl
@@ -432,7 +438,7 @@ def subspaceHomeomorph (Δ : Set (NonemptyCloseds X)) :
     let _ : TopologicalSpace (Set X) := TopologicalSpace.vietoris X
     rw [(NonemptyCloseds.VietorisSubspace.isEmbedding_coe (Δ := Δ)).isInducing.continuous_iff]
     exact (NonemptyCloseds.VietorisSubspace.continuous_coe
-      (Δ := (Set.univ : Set (NonemptyCloseds X)))).comp continuous_subtype_val
+      (Δ := (Set.univ : Set (NonemptyCloseds X)))).comp continuous_subtypeVal
   continuous_invFun := by
     let _ : TopologicalSpace (Set X) := TopologicalSpace.vietoris X
     refine Continuous.subtype_mk ?_ _
@@ -443,13 +449,13 @@ def subspaceHomeomorph (Δ : Set (NonemptyCloseds X)) :
 @[simp, grind =]
 theorem coe_subspaceHomeomorph {Δ : Set (NonemptyCloseds X)}
     (A : {A : VietorisCloseds X // A.val ∈ Δ}) :
-    (subspaceHomeomorph Δ A : Set X) = (A.1 : Set X) :=
+    (subspaceHomeomorph Δ A : Set X) = (A.val : Set X) :=
   rfl
 
 @[simp, grind =]
 theorem coe_subspaceHomeomorph_symm {Δ : Set (NonemptyCloseds X)}
     (B : NonemptyCloseds.VietorisSubspace Δ) :
-    (((subspaceHomeomorph Δ).symm B).1 : Set X) = B :=
+    (((subspaceHomeomorph Δ).symm B).val : Set X) = B :=
   rfl
 
 /-- Join-semilattice structure on `VietorisCloseds X` given by binary union. -/
@@ -724,7 +730,7 @@ theorem discreteTopology_finiteSubsets_nat :
     simp
   have hopen : IsOpen ({A} : Set (VietorisCloseds ℕ)) :=
     hAeq ▸ isOpen_singleton_finset_nat _ hAne
-  convert hopen.preimage continuous_subtype_val
+  convert hopen.preimage continuous_subtypeVal
   ext ⟨B, _⟩
   simp
 

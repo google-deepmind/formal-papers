@@ -56,6 +56,11 @@ convex sets and convex polytopes, built directly on `Convex.IsPolytope`, `Convex
   `Convex.IsPolytope.normalCone_eq_ray_and_supportFaceSet_of_isFacet`,
   `Convex.IsPolytope.eq_iInter_facet_normalCone_halfspace`,
   `Convex.IsPolytope.eq_iInter_facet_halfspace`.
+
+## References
+
+* Damjan Škulj, *Normal cones corresponding to credal sets of lower probabilities*,
+  arXiv:2201.10161 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -393,11 +398,11 @@ theorem IsSimplex.exists_affineSimplex_of_isFace {K F : Set E} (hK : IsSimplex K
   have hk : k + 1 = I'.card := Nat.sub_add_cancel hI'ne.card_pos
   let e : Fin (k + 1) ≃ I' := (finCongr hk).trans I'.equivFin.symm
   let t : Affine.Simplex ℝ E k :=
-    ⟨fun i ↦ s.points (e i).1,
+    ⟨fun i ↦ s.points (e i).val,
      s.independent.comp_embedding (e.toEmbedding.trans (Function.Embedding.subtype _))⟩
   have hrange : Set.range t.points = s.points '' I := by
     ext x; simp only [t, Set.mem_range, Set.mem_image, ← hI'coe]
-    exact ⟨fun ⟨i, hi⟩ ↦ ⟨(e i).1, (e i).2, hi⟩,
+    exact ⟨fun ⟨i, hi⟩ ↦ ⟨(e i).val, (e i).property, hi⟩,
       fun ⟨j, hj, hjx⟩ ↦ ⟨e.symm ⟨j, hj⟩, by simpa using hjx⟩⟩
   have hFeq : convexHull ℝ (s.points '' I) = t.closedSimplex := by
     rw [Affine.Simplex.closedSimplex_def, hrange]
@@ -624,8 +629,8 @@ private lemma normalCone_polytope_presentation {S : Finset E} {F : Set E} [Decid
     let P := convexHull ℝ (S : Set E)
     let T := S.filter (· ∈ F)
     let g : S ⊕ T → (E →ᴬ[ℝ] ℝ) := Sum.elim
-      (fun s ↦ (innerSL ℝ (s.1 - x₀)).toContinuousAffineMap)
-      (fun t ↦ (innerSL ℝ (x₀ - t.1)).toContinuousAffineMap)
+      (fun s ↦ (innerSL ℝ (s.val - x₀)).toContinuousAffineMap)
+      (fun t ↦ (innerSL ℝ (x₀ - t.val)).toContinuousAffineMap)
     normalCone P F = {u : E | ∀ j, g j u ≤ 0} := by
   intro P T g
   have hFT : F = convexHull ℝ (T : Set E) := by
@@ -665,23 +670,30 @@ theorem IsPolytope.mem_intrinsicInterior_normalCone_iff {P F : Set E} (hP : IsPo
   obtain ⟨u₀, hu₀⟩ := (isFace_iff_exists_supportFaceSet ⟨x₀, hx₀F⟩).mp hF
   let P := convexHull ℝ (S : Set E); let T := S.filter (· ∈ F)
   let g : S ⊕ T → (E →ᴬ[ℝ] ℝ) := Sum.elim
-    (fun s ↦ (innerSL ℝ (s.1 - x₀)).toContinuousAffineMap)
-    (fun t ↦ (innerSL ℝ (x₀ - t.1)).toContinuousAffineMap)
-  have hpres := normalCone_polytope_presentation hF hx₀F
-  rw [TauCeti.mem_intrinsicInterior_iff_forall_lt g hpres]
-  have hstrict_iff (s : S) : (∃ v ∈ normalCone P F, g (Sum.inl s) v < 0) ↔ s.1 ∉ F := by
+    (fun s ↦ (innerSL ℝ (s.val - x₀)).toContinuousAffineMap)
+    (fun t ↦ (innerSL ℝ (x₀ - t.val)).toContinuousAffineMap)
+  have hpres : normalCone P F = {u : E | ∀ j, g j u ≤ 0} :=
+    normalCone_polytope_presentation hF hx₀F
+  have hpres' : normalCone P F =
+      {u | u ∈ affineSpan ℝ (normalCone P F) ∧ ∀ j, g j u ≤ 0} := by
+    ext v
+    exact ⟨fun hv ↦ ⟨subset_affineSpan ℝ _ hv, (Set.ext_iff.mp hpres v).mp hv⟩,
+      fun hv ↦ (Set.ext_iff.mp hpres v).mpr hv.2⟩
+  rw [TauCeti.mem_intrinsicInterior_iff_forall_lt g hpres']
+  have hstrict_iff (s : S) : (∃ v ∈ normalCone P F, g (Sum.inl s) v < 0) ↔ s.val ∉ F := by
     refine ⟨fun ⟨v, hv, hlt⟩ hsF ↦ ?_, fun hsnotF ↦ ⟨u₀, hu₀ ▸ Subset.rfl, ?_⟩⟩
-    · have hle := (mem_normalCone_iff_forall hF.subset).mp hv s.1 hsF x₀ (hF.subset hx₀F)
+    · have hle := (mem_normalCone_iff_forall hF.subset).mp hv s.val hsF x₀ (hF.subset hx₀F)
       simp only [g, Sum.elim_inl, ContinuousLinearMap.coe_toContinuousAffineMap,
         innerSL_apply_apply, inner_sub_left, sub_neg] at hlt
       linarith
     · simp only [g, Sum.elim_inl, ContinuousLinearMap.coe_toContinuousAffineMap,
         innerSL_apply_apply, inner_sub_left, sub_neg]
-      exact inner_lt_of_not_mem_supportFaceSet hu₀ hx₀F (subset_convexHull ℝ (S : Set E) s.2) hsnotF
+      exact inner_lt_of_not_mem_supportFaceSet hu₀ hx₀F
+        (subset_convexHull ℝ (S : Set E) s.property) hsnotF
   have hnot_inr (t : T) : ¬ ∃ v ∈ normalCone P F, g (Sum.inr t) v < 0 := by
     rintro ⟨v, hv, hlt⟩
-    have hle := (mem_normalCone_iff_forall hF.subset).mp hv x₀ hx₀F t.1
-      (hF.subset (Finset.mem_filter.mp t.2).2)
+    have hle := (mem_normalCone_iff_forall hF.subset).mp hv x₀ hx₀F t.val
+      (hF.subset (Finset.mem_filter.mp t.property).2)
     simp only [g, Sum.elim_inr, ContinuousLinearMap.coe_toContinuousAffineMap,
       innerSL_apply_apply, inner_sub_left, sub_neg] at hlt
     linarith
@@ -700,8 +712,8 @@ theorem IsPolytope.mem_intrinsicInterior_normalCone_iff {P F : Set E} (hP : IsPo
     rintro (s | t) hex
     · simp only [g, Sum.elim_inl, ContinuousLinearMap.coe_toContinuousAffineMap,
         innerSL_apply_apply, inner_sub_left, sub_neg]
-      exact inner_lt_of_not_mem_supportFaceSet hFeq hx₀F (subset_convexHull ℝ (S : Set E) s.2)
-        ((hstrict_iff s).mp hex)
+      exact inner_lt_of_not_mem_supportFaceSet hFeq hx₀F
+        (subset_convexHull ℝ (S : Set E) s.property) ((hstrict_iff s).mp hex)
     · exact False.elim (hnot_inr t hex)
 
 /-- **Orthogonal-span theorem for polytope normal cones**: for a nonempty face `F` of a convex
@@ -715,8 +727,8 @@ theorem IsPolytope.span_normalCone_eq_orthogonal_vectorSpan {P F : Set E} (hP : 
   obtain ⟨u₀, hu₀⟩ := (isFace_iff_exists_supportFaceSet ⟨x₀, hx₀F⟩).mp hF
   let P := convexHull ℝ (S : Set E); let T := S.filter (· ∈ F); let S' := S.filter (· ∉ F)
   let g : S ⊕ T → (E →ᴬ[ℝ] ℝ) := Sum.elim
-    (fun s ↦ (innerSL ℝ (s.1 - x₀)).toContinuousAffineMap)
-    (fun t ↦ (innerSL ℝ (x₀ - t.1)).toContinuousAffineMap)
+    (fun s ↦ (innerSL ℝ (s.val - x₀)).toContinuousAffineMap)
+    (fun t ↦ (innerSL ℝ (x₀ - t.val)).toContinuousAffineMap)
   have hpres : normalCone P F = {v : E | ∀ j, g j v ≤ 0} :=
     normalCone_polytope_presentation hF hx₀F
   intro w hw
@@ -740,20 +752,22 @@ theorem IsPolytope.span_normalCone_eq_orthogonal_vectorSpan {P F : Set E} (hP : 
     rw [hpres]; rintro (s | t)
     · simp only [g, Sum.elim_inl, ContinuousLinearMap.coe_toContinuousAffineMap,
         innerSL_apply_apply]
-      by_cases hsF : s.1 ∈ F
+      by_cases hsF : s.val ∈ F
       · rw [inner_add_right, real_inner_smul_right,
-          hw_orth s.1 (Finset.mem_filter.mpr ⟨s.2, hsF⟩), mul_zero, add_zero, inner_sub_left,
+          hw_orth s.val (Finset.mem_filter.mpr ⟨s.property, hsF⟩), mul_zero, add_zero,
+              inner_sub_left,
           sub_nonpos]
-        exact (hu₀ ▸ hx₀F).2 s.1 (subset_convexHull ℝ (S : Set E) s.2)
-      · exact (hεlt s.1 (Finset.mem_filter.mpr ⟨s.2, hsF⟩)).le
+        exact (hu₀ ▸ hx₀F).2 s.val (subset_convexHull ℝ (S : Set E) s.property)
+      · exact (hεlt s.val (Finset.mem_filter.mpr ⟨s.property, hsF⟩)).le
     · simp only [g, Sum.elim_inr, ContinuousLinearMap.coe_toContinuousAffineMap,
         innerSL_apply_apply]
-      have htF : t.1 ∈ F := (Finset.mem_filter.mp t.2).2
-      have h1 : ⟪x₀ - t.1, u₀⟫ = 0 := by
+      have htF : t.val ∈ F := (Finset.mem_filter.mp t.property).2
+      have h1 : ⟪x₀ - t.val, u₀⟫ = 0 := by
         rw [inner_sub_left]
-        linarith [(hu₀ ▸ hx₀F).2 t.1 (hF.subset htF), (hu₀ ▸ htF).2 x₀ (hF.subset hx₀F)]
-      have h2 : ⟪x₀ - t.1, w⟫ = 0 := by
-        rw [show x₀ - t.1 = -(t.1 - x₀) by abel, inner_neg_left, hw_orth t.1 t.2, neg_zero]
+        linarith [(hu₀ ▸ hx₀F).2 t.val (hF.subset htF), (hu₀ ▸ htF).2 x₀ (hF.subset hx₀F)]
+      have h2 : ⟪x₀ - t.val, w⟫ = 0 := by
+        rw [show x₀ - t.val =
+            -(t.val - x₀) by abel, inner_neg_left, hw_orth t.val t.property, neg_zero]
       rw [inner_add_right, real_inner_smul_right, h1, h2, mul_zero, add_zero]
   have hu₀_mem : u₀ ∈ normalCone P F := hu₀ ▸ Subset.rfl
   have hsub : ε • w ∈ Submodule.span ℝ (normalCone P F) := by
@@ -848,7 +862,7 @@ facets. -/
 theorem IsPolytope.eq_iInter_facet_normalCone_halfspace {P : Set E} (hP : IsPolytope P)
     (hPint : (interior P).Nonempty) :
     P = ⋂ F : {F : Set E // IsFacet P F},
-      {x : E | ∀ u ∈ normalCone P F.1, ∀ y ∈ F.1, ⟪x, u⟫ ≤ ⟪y, u⟫} := by
+      {x : E | ∀ u ∈ normalCone P F.val, ∀ y ∈ F.val, ⟪x, u⟫ ≤ ⟪y, u⟫} := by
   refine Subset.antisymm (fun x hxP ↦ mem_iInter.mpr fun F u hu y hyF ↦ (hu hyF).2 x hxP) ?_
   intro x hx; by_contra hxnotP
   obtain ⟨p₀, hp₀int⟩ := hPint; have hp₀P : p₀ ∈ P := interior_subset hp₀int
@@ -903,23 +917,23 @@ normals `u F` of its facets `F`. -/
 theorem IsPolytope.eq_iInter_facet_halfspace {P : Set E} (hP : IsPolytope P)
     (hPint : (interior P).Nonempty) :
     ∃ (u : {F : Set E // IsFacet P F} → E) (c : {F : Set E // IsFacet P F} → ℝ),
-      (∀ F, ‖u F‖ = 1 ∧ u F ∈ normalCone P F.1 ∧ F.1 = supportFaceSet P (u F) ∧
-        ∀ x ∈ F.1, ⟪x, u F⟫ = c F) ∧
+      (∀ F, ‖u F‖ = 1 ∧ u F ∈ normalCone P F.val ∧ F.val = supportFaceSet P (u F) ∧
+        ∀ x ∈ F.val, ⟪x, u F⟫ = c F) ∧
       P = ⋂ F : {F : Set E // IsFacet P F}, {x : E | ⟪x, u F⟫ ≤ c F} := by
   choose u hu_norm hu_mem using fun F : {F : Set E // IsFacet P F} ↦
-    (hP.existsUnique_unit_normal_of_isFacet hPint F.2).exists
-  choose y hyF using fun F : {F : Set E // IsFacet P F} ↦ F.2.nonempty
+    (hP.existsUnique_unit_normal_of_isFacet hPint F.property).exists
+  choose y hyF using fun F : {F : Set E // IsFacet P F} ↦ F.property.nonempty
   let c : {F : Set E // IsFacet P F} → ℝ := fun F ↦ ⟪y F, u F⟫
-  have hconst (F : {F : Set E // IsFacet P F}) (x : E) (hx : x ∈ F.1) : ⟪x, u F⟫ = c F :=
-    le_antisymm ((hu_mem F (hyF F)).2 x (F.2.isFace.subset hx))
-      ((hu_mem F hx).2 (y F) (F.2.isFace.subset (hyF F)))
+  have hconst (F : {F : Set E // IsFacet P F}) (x : E) (hx : x ∈ F.val) : ⟪x, u F⟫ = c F :=
+    le_antisymm ((hu_mem F (hyF F)).2 x (F.property.isFace.subset hx))
+      ((hu_mem F hx).2 (y F) (F.property.isFace.subset (hyF F)))
   refine ⟨u, c, fun F ↦ ⟨hu_norm F, hu_mem F,
-    (hP.normalCone_eq_ray_and_supportFaceSet_of_isFacet hPint F.2 (hu_norm F) (hu_mem F)).1,
+    (hP.normalCone_eq_ray_and_supportFaceSet_of_isFacet hPint F.property (hu_norm F) (hu_mem F)).1,
     hconst F⟩, (hP.eq_iInter_facet_normalCone_halfspace hPint).trans ?_⟩
   ext x; simp only [mem_iInter, mem_ofPred_eq]
   refine forall_congr' fun F ↦ ⟨fun h ↦ h (u F) (hu_mem F) (y F) (hyF F), fun h v hv z hzF ↦ ?_⟩
   have hray :=
-    (hP.normalCone_eq_ray_and_supportFaceSet_of_isFacet hPint F.2 (hu_norm F) (hu_mem F)).2
+    (hP.normalCone_eq_ray_and_supportFaceSet_of_isFacet hPint F.property (hu_norm F) (hu_mem F)).2
   obtain ⟨r, hr, rfl⟩ : ∃ r : ℝ, 0 ≤ r ∧ v = r • u F := by rwa [hray] at hv
   rw [real_inner_smul_right, real_inner_smul_right, hconst F z hzF]
   exact mul_le_mul_of_nonneg_left h hr
@@ -1045,7 +1059,7 @@ theorem exists_polytope_normalCone_not_salient :
     exact Submodule.mem_span_singleton.mpr ⟨b - d, by simp [sub_smul]⟩
   have hint_empty : interior P = ∅ := by
     by_contra hne
-    have htop := vectorSpan_eq_top_of_nonempty_interior (Set.nonempty_iff_ne_empty.mpr hne)
+    have htop := vectorSpan_eq_top_of_nonempty_interior (Set.ne_empty_iff_nonempty.mp hne)
     have hdim : Module.finrank ℝ (vectorSpan ℝ P) = Module.finrank ℝ (⊤ : Submodule ℝ _) :=
       congrArg (fun M : Submodule ℝ (EuclideanSpace ℝ (Fin 2)) ↦ Module.finrank ℝ M) htop
     rw [hspanP, finrank_span_singleton he₀_ne, finrank_top, finrank_euclideanSpace_fin] at hdim

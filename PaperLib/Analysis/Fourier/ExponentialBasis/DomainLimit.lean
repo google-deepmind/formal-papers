@@ -291,18 +291,18 @@ private lemma isRieszSequence_restrictLpCLM_of_monotone_approx
     refine Filter.eventually_atTop.mpr ⟨N, fun n hn ↦ ?_⟩
     obtain ⟨A_n, B_n, hAn, hBn, hb_n⟩ := hbasis n
     let emb : {i // i ∈ s} ↪ I n :=
-      ⟨fun i ↦ ⟨i.1, hs_sub n hn i.1 i.2⟩, fun a b hab ↦ by
+      ⟨fun i ↦ ⟨i.val, hs_sub n hn i.val i.property⟩, fun a b hab ↦ by
         injection hab with hval
         exact Subtype.ext hval⟩
     let t : Finset (I n) := s.attach.map emb
-    have hsum_c : ∑ j ∈ t, ‖c j.1‖ ^ 2 = ∑ i ∈ s, ‖c i‖ ^ 2 := by
+    have hsum_c : ∑ j ∈ t, ‖c j.val‖ ^ 2 = ∑ i ∈ s, ‖c i‖ ^ 2 := by
       rw [Finset.sum_map, ← Finset.sum_attach s (fun i ↦ ‖c i‖ ^ 2)]; rfl
-    have hsum_v : ∑ j ∈ t, c j.1 • restrictLpCLM μ (hsub n) (g j.1) =
+    have hsum_v : ∑ j ∈ t, c j.val • restrictLpCLM μ (hsub n) (g j.val) =
         ∑ i ∈ s, c i • restrictLpCLM μ (hsub n) (g i) := by
       rw [Finset.sum_map, ← Finset.sum_attach s (fun i ↦ c i • restrictLpCLM μ (hsub n) (g i))]
       rfl
-    have hlow := (isRieszBasis_iff.mp hb_n).1.le_norm_sum_sq t (fun j ↦ c j.1)
-    have hupp := (isRieszBasis_iff.mp hb_n).1.norm_sum_sq_le t (fun j ↦ c j.1)
+    have hlow := (isRieszBasis_iff.mp hb_n).1.le_norm_sum_sq t (fun j ↦ c j.val)
+    have hupp := (isRieszBasis_iff.mp hb_n).1.norm_sum_sq_le t (fun j ↦ c j.val)
     rw [hsum_c, hsum_v, hnorm_n n] at hlow hupp
     have hS_nn : 0 ≤ ∑ i ∈ s, ‖c i‖ ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
     exact ⟨(mul_le_mul_of_nonneg_right hAn hS_nn).trans hlow,
@@ -423,15 +423,15 @@ private lemma eq_zero_of_orth_restrictLpCLM_of_monotone_approx
     have hlow_n := (hframe_n.2.2 f_n).2.1
     rw [hfn_norm] at hlow_n
     have hα_le : α₀ * (∫ x in D_seq n ∩ D, ‖f x‖ ^ 2 ∂μ) ≤
-        ∑' i : I n, ‖⟪restrictLpCLM μ (hsub n) (g i.1), f_n⟫_ℂ‖ ^ 2 := by
+        ∑' i : I n, ‖⟪restrictLpCLM μ (hsub n) (g i.val), f_n⟫_ℂ‖ ^ 2 := by
       have hint_nn : 0 ≤ ∫ x in D_seq n ∩ D, ‖f x‖ ^ 2 ∂μ :=
         integral_nonneg fun _ ↦ sq_nonneg _
       exact (mul_le_mul_of_nonneg_right hAn hint_nn).trans hlow_n
-    have htsum_le : (∑' i : I n, ‖⟪restrictLpCLM μ (hsub n) (g i.1), f_n⟫_ℂ‖ ^ 2) ≤
+    have htsum_le : (∑' i : I n, ‖⟪restrictLpCLM μ (hsub n) (g i.val), f_n⟫_ℂ‖ ^ 2) ≤
         ∑' i : ι, ‖⟪restrictLpCLM μ hDΩ (g i), f_rem⟫_ℂ‖ ^ 2 := by
-      have hrew_term : (fun i : I n ↦ ‖⟪restrictLpCLM μ (hsub n) (g i.1), f_n⟫_ℂ‖ ^ 2) =
-          fun i : I n ↦ ‖⟪restrictLpCLM μ hDΩ (g i.1), f_rem⟫_ℂ‖ ^ 2 := by
-        funext i; rw [hinner_eq i.1, norm_neg]
+      have hrew_term : (fun i : I n ↦ ‖⟪restrictLpCLM μ (hsub n) (g i.val), f_n⟫_ℂ‖ ^ 2) =
+          fun i : I n ↦ ‖⟪restrictLpCLM μ hDΩ (g i.val), f_rem⟫_ℂ‖ ^ 2 := by
+        funext i; rw [hinner_eq i.val, norm_neg]
       rw [hrew_term]
       exact tsum_comp_le_tsum_of_inj (hbessel.summable f_rem) (fun _ ↦ sq_nonneg _)
         Subtype.val_injective
@@ -628,14 +628,15 @@ theorem exists_monotone_approx_rieszBasis_finTwo :
         fun i ↦ restrictLpCLM μ (Set.subset_univ ({0} : Set (Fin 2))) (stdBasisFinTwoLp i)
       have horth0 : Orthonormal ℂ v0 := by
         refine ⟨fun i ↦ ?_, fun i j hij ↦ (hij (Subtype.ext ?_)).elim⟩
-        · have hi0 : i.1 = 0 := Set.mem_singleton_iff.mp i.2
+        · have hi0 : i.val = 0 := Set.mem_singleton_iff.mp i.property
           have hsq : ‖v0 i‖ ^ 2 = 1 := by
             rw [norm_restrictLpCLM_sq_eq_setIntegral,
               ← integral_indicator (MeasurableSet.of_discrete (s := ({0} : Set (Fin 2)))),
               integral_count, Fin.sum_univ_two]
             simp [hi0, stdBasisFinTwoLp_apply]
           nlinarith [norm_nonneg (v0 i)]
-        · exact (Set.mem_singleton_iff.mp i.2).trans (Set.mem_singleton_iff.mp j.2).symm
+        · exact (Set.mem_singleton_iff.mp i.property).trans
+            (Set.mem_singleton_iff.mp j.property).symm
       have hdense0 : Dense (Submodule.span ℂ (Set.range v0) :
           Set (Lp ℂ 2 (μ.restrict ({0} : Set (Fin 2))))) := by
         have hspan0 : Submodule.span ℂ (Set.range v0) = ⊤ := by

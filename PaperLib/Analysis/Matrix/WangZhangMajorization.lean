@@ -1,25 +1,35 @@
 module
 
-public import PaperLib.Analysis.Matrix.WielandtMinimax
+public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.Tactic.FinCases
 public import TauCeti.Analysis.Matrix.Sqrt
+public import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 
-import PaperLib.Analysis.Matrix.HermitianSpectralCount
-import PaperLib.Analysis.Matrix.Interlacing
+import Mathlib.Analysis.InnerProductSpace.Positive
 import TauCeti.Algebra.Order.BigOperators.Sum.ByParts
 import TauCeti.Analysis.InnerProductSpace.BasisSpan
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
+import TauCeti.Analysis.InnerProductSpace.HoffmanWielandt.Basic
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
+import TauCeti.Analysis.InnerProductSpace.Polar.Finite
+import TauCeti.Analysis.InnerProductSpace.Positive.SquareRoot
+import TauCeti.Analysis.InnerProductSpace.Trace.Projection
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
+import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # Wang–Zhang Eigenvalue Majorization Inequalities for PSD Matrix Products
 
 For finite matrices over `[RCLike 𝕜]` (`ℝ` or `ℂ`), this module builds on the Hermitian sandwich
 eigenvalues `(isHermitian_sqrt_mul_mul_sqrt F hG.isHermitian).eigenvalues₀` of `F^{1/2} G F^{1/2}`
-(isospectral to `F * G`) and the Wielandt minimax theorem
-(`PaperLib.Analysis.Matrix.WielandtMinimax`) to develop:
+(isospectral to `F * G`) and the Wielandt flag, von Neumann trace, Cauchy interlacing, and polar
+decomposition machinery in `TauCeti` to develop:
 
-1. **Additional spectral bridges** (`Matrix.PosSemidef.map_algebraMap_real`,
-   `Matrix.PosSemidef.charpoly_sqrt_mul_mul_sqrt`,
+1. **Additional spectral bridges** (`Matrix.PosSemidef.charpoly_sqrt_mul_mul_sqrt`,
    `Matrix.PosSemidef.charpoly_mul_eq_prod_eigenvalues₀_sqrt_mul`,
    `Matrix.PosSemidef.eigenvalues₀_sqrt_mul_mul_sqrt_eq_of_charpoly_eq`,
    `Matrix.PosSemidef.eigenvalues₀_sqrt_mul_mul_sqrt_symm`,
@@ -35,8 +45,7 @@ eigenvalues `(isHermitian_sqrt_mul_mul_sqrt F hG.isHermitian).eigenvalues₀` of
 
 ## Main declarations
 
-- `Matrix.PosSemidef.map_algebraMap_real`,
-  `Matrix.PosSemidef.charpoly_sqrt_mul_mul_sqrt`,
+- `Matrix.PosSemidef.charpoly_sqrt_mul_mul_sqrt`,
   `Matrix.PosSemidef.charpoly_mul_eq_prod_eigenvalues₀_sqrt_mul`,
   `Matrix.PosSemidef.eigenvalues₀_sqrt_mul_mul_sqrt_eq_of_charpoly_eq`,
   `Matrix.PosSemidef.eigenvalues₀_sqrt_mul_mul_sqrt_symm`,
@@ -50,6 +59,12 @@ eigenvalues `(isHermitian_sqrt_mul_mul_sqrt F hG.isHermitian).eigenvalues₀` of
 - `Matrix.exists_wangZhang_noncomm_witness_fin_three`,
   `Matrix.exists_wangZhang_monotone_not_strictMono_counterexample_fin_three`,
   `Matrix.exists_wangZhang_not_posSemidef_counterexample_fin_three`.
+
+## References
+
+* Jemima M. Tabeart, Sarah L. Dance, Amos S. Lawless, Nancy K. Nichols, Joanne A. Waller, *New
+  bounds on the condition number of the Hessian of the preconditioned variational data
+  assimilation problem*, arXiv:2010.08416 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -61,16 +76,6 @@ namespace Matrix
 /-! ### 1. Spectral Bridges for PSD Product Eigenvalues -/
 
 section MulEigenvalues
-
-/-- Lifting a real positive semidefinite matrix to `[RCLike 𝕜]` via `algebraMap ℝ 𝕜` preserves
-positive semidefiniteness. -/
-theorem PosSemidef.map_algebraMap_real {𝕜 n : Type*} [RCLike 𝕜] [Finite n] {A : Matrix n n ℝ}
-    (hA : A.PosSemidef) : (A.map (algebraMap ℝ 𝕜)).PosSemidef := by
-  classical
-  have _ := Fintype.ofFinite n
-  have hH := hA.isHermitian.map_algebraMap_real (𝕜 := 𝕜)
-  rw [hH.posSemidef_iff_eigenvalues_nonneg, hA.isHermitian.eigenvalues_map_algebraMap_real]
-  exact hA.eigenvalues_nonneg
 
 variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
@@ -95,16 +100,8 @@ theorem PosSemidef.charpoly_mul_eq_prod_eigenvalues₀_sqrt_mul {F G : Matrix n 
         (Polynomial.X -
           Polynomial.C (((isHermitian_sqrt_mul_mul_sqrt F hG.isHermitian).eigenvalues₀ i : ℝ) :
             𝕜)) := by
-  have hM := isHermitian_sqrt_mul_mul_sqrt F hG.isHermitian
-  rw [← hF.charpoly_sqrt_mul_mul_sqrt G, hM.charpoly_eq]
-  exact (Fintype.prod_equiv (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n))) _ _
-    fun i ↦ by simp [IsHermitian.eigenvalues]).symm
-
-private lemma eigenvalues₀_eq_of_charpoly_eq_local {A B : Matrix n n 𝕜} (hA : A.IsHermitian)
-    (hB : B.IsHermitian) (hchar : A.charpoly = B.charpoly) :
-    hA.eigenvalues₀ = hB.eigenvalues₀ := by
-  apply List.ofFn_injective
-  rw [← hA.sort_roots_charpoly_eq_eigenvalues₀, ← hB.sort_roots_charpoly_eq_eigenvalues₀, hchar]
+  rw [← hF.charpoly_sqrt_mul_mul_sqrt G,
+    (isHermitian_sqrt_mul_mul_sqrt F hG.isHermitian).charpoly_eq_prod_eigenvalues₀]
 
 /-- Identification of `(isHermitian_sqrt_mul_mul_sqrt F hG.isHermitian).eigenvalues₀` with the
 eigenvalues of any Hermitian matrix having the same characteristic polynomial as `F * G`. -/
@@ -112,7 +109,8 @@ theorem PosSemidef.eigenvalues₀_sqrt_mul_mul_sqrt_eq_of_charpoly_eq {F G M : M
     (hF : F.PosSemidef) (hG : G.PosSemidef) (hM : M.IsHermitian)
     (hchar : (F * G).charpoly = M.charpoly) :
     (isHermitian_sqrt_mul_mul_sqrt F hG.isHermitian).eigenvalues₀ = hM.eigenvalues₀ :=
-  eigenvalues₀_eq_of_charpoly_eq_local _ hM ((hF.charpoly_sqrt_mul_mul_sqrt G).trans hchar)
+  ((isHermitian_sqrt_mul_mul_sqrt F hG.isHermitian).eigenvalues₀_eq_eigenvalues₀_iff hM).mpr
+    ((hF.charpoly_sqrt_mul_mul_sqrt G).trans hchar)
 
 /-- Symmetry of product eigenvalues: `F^{1/2} G F^{1/2}` and `G^{1/2} F G^{1/2}` share the same
 descending eigenvalue sequence for positive semidefinite `F` and `G`. -/
@@ -120,7 +118,8 @@ theorem PosSemidef.eigenvalues₀_sqrt_mul_mul_sqrt_symm {F G : Matrix n n 𝕜}
     (hF : F.PosSemidef) (hG : G.PosSemidef) :
     (isHermitian_sqrt_mul_mul_sqrt F hG.isHermitian).eigenvalues₀ =
       (isHermitian_sqrt_mul_mul_sqrt G hF.isHermitian).eigenvalues₀ := by
-  refine eigenvalues₀_eq_of_charpoly_eq_local _ _ ?_
+  refine ((isHermitian_sqrt_mul_mul_sqrt F hG.isHermitian).eigenvalues₀_eq_eigenvalues₀_iff _).mpr
+    ?_
   rw [hF.charpoly_sqrt_mul_mul_sqrt G, Matrix.charpoly_mul_comm,
     ← hG.charpoly_sqrt_mul_mul_sqrt F]
 
@@ -128,13 +127,18 @@ theorem PosSemidef.eigenvalues₀_sqrt_mul_mul_sqrt_symm {F G : Matrix n n 𝕜}
 `CFC.sqrt F * G * CFC.sqrt F`. -/
 theorem PosSemidef.eigenvalues₀_sqrt_mul_mul_sqrt_map_ofReal {F G : Matrix n n ℝ}
     (hF : F.PosSemidef) (hG : G.PosSemidef)
-    (hG' : (G.map (RCLike.ofReal (K := 𝕜))).PosSemidef := hG.map_algebraMap_real) :
+    (hG' : (G.map (RCLike.ofReal (K := 𝕜))).PosSemidef :=
+      hG.map (algebraMap ℝ 𝕜) (fun _ _ h ↦ RCLike.ofReal_le_ofReal.mpr h)
+        (fun _ ↦ by simp)) :
     (isHermitian_sqrt_mul_mul_sqrt (F.map (RCLike.ofReal (K := 𝕜)))
         hG'.isHermitian).eigenvalues₀ =
       (isHermitian_sqrt_mul_mul_sqrt F hG.isHermitian).eigenvalues₀ := by
   let M : Matrix n n ℝ := CFC.sqrt F * G * CFC.sqrt F
   let hM : M.IsHermitian := isHermitian_sqrt_mul_mul_sqrt F hG.isHermitian
-  have hF' : (F.map (RCLike.ofReal (K := 𝕜))).PosSemidef := hF.map_algebraMap_real
+  have hF' : (F.map (RCLike.ofReal (K := 𝕜))).PosSemidef :=
+    hF.map (algebraMap ℝ 𝕜) (fun _ _ h ↦ RCLike.ofReal_le_ofReal.mpr h) (fun _ ↦ by simp)
+  have hM' : (M.map (algebraMap ℝ 𝕜)).IsHermitian :=
+    hM.map (algebraMap ℝ 𝕜) (fun _ ↦ by simp)
   have hmul : F.map (RCLike.ofReal (K := 𝕜)) * G.map (RCLike.ofReal (K := 𝕜)) =
       (F * G).map (algebraMap ℝ 𝕜) := by
     ext i j
@@ -143,8 +147,8 @@ theorem PosSemidef.eigenvalues₀_sqrt_mul_mul_sqrt_map_ofReal {F G : Matrix n n
   have hchar : (F.map (RCLike.ofReal (K := 𝕜)) * G.map (RCLike.ofReal (K := 𝕜))).charpoly =
       (M.map (algebraMap ℝ 𝕜)).charpoly := by
     rw [hmul, Matrix.charpoly_map, Matrix.charpoly_map, hF.charpoly_sqrt_mul_mul_sqrt G]
-  rw [hF'.eigenvalues₀_sqrt_mul_mul_sqrt_eq_of_charpoly_eq hG' (hM.map_algebraMap_real (𝕜 := 𝕜))
-    hchar, hM.eigenvalues₀_map_algebraMap_real]
+  rw [hF'.eigenvalues₀_sqrt_mul_mul_sqrt_eq_of_charpoly_eq hG' hM' hchar,
+    hM.eigenvalues₀_map_algebraMap hM']
 
 end MulEigenvalues
 
@@ -187,15 +191,6 @@ private lemma tailEigenSubspace_finrank {𝕜 : Type*} [RCLike 𝕜] {d : ℕ}
   rw [tailEigenSubspace, OrthonormalBasis.finrank_spanIndices, Fin.card_Ici, Fin.val_cast,
     Fintype.card_fin]
 
-private noncomputable def isometryOfGramEqOne {𝕜 : Type*} [RCLike 𝕜] {d k : ℕ}
-    {V : Matrix (Fin d) (Fin k) 𝕜} (hV : Vᴴ * V = 1) :
-    EuclideanSpace 𝕜 (Fin k) →ₗᵢ[𝕜] EuclideanSpace 𝕜 (Fin d) :=
-  LinearMap.isometryOfInner V.toEuclideanLin fun x y ↦ by
-    rw [← LinearMap.adjoint_inner_right, ← toEuclideanLin_conjTranspose_eq_adjoint,
-      ← LinearMap.comp_apply]
-    change ⟪x, (toEuclideanLin Vᴴ ∘ₗ toEuclideanLin V) y⟫_𝕜 = ⟪x, y⟫_𝕜
-    rw [← toLpLin_mul_same, hV, toLpLin_one, LinearMap.id_apply]
-
 private lemma isometry_eigenvalues₀_le_of_finrank_inf {𝕜 : Type*} [RCLike 𝕜] {d k : ℕ}
     {A : Matrix (Fin d) (Fin d) 𝕜} (hA : A.IsHermitian) {V : Matrix (Fin d) (Fin k) 𝕜}
     (hV : Vᴴ * V = 1) {j : Fin d} {t : Fin k}
@@ -204,10 +199,13 @@ private lemma isometry_eigenvalues₀_le_of_finrank_inf {𝕜 : Type*} [RCLike �
     hA.eigenvalues₀ (Fin.cast (Fintype.card_fin d).symm j) ≤
       (isHermitian_conjTranspose_mul_mul V hA).eigenvalues₀
         (Fin.cast (Fintype.card_fin k).symm t) := by
-  let ι := isometryOfGramEqOne hV
+  let ι := toEuclideanLinearIsometry hV
+  have hι : ι.toLinearMap = V.toEuclideanLin :=
+    LinearMap.ext fun x ↦ congrFun (coe_toEuclideanLinearIsometry hV) x
   let T' := (LinearMap.range V.toEuclideanLin ⊓ headEigenSubspace hA j).comap ι.toLinearMap
   have hT'_dim : (t : ℕ) + 1 ≤ Module.finrank 𝕜 T' := by
-    have hrg : LinearMap.range ι.toLinearMap = LinearMap.range V.toEuclideanLin := rfl
+    have hrg : LinearMap.range ι.toLinearMap = LinearMap.range V.toEuclideanLin :=
+      congrArg LinearMap.range hι
     rw [(Submodule.equivMapOfInjective _ ι.injective T').finrank_eq, Submodule.map_comap_eq,
       hrg, ← inf_assoc, inf_idem]; exact hdim
   let hBV := isSymmetric_toEuclideanLin_iff.mpr (isHermitian_conjTranspose_mul_mul V hA)
@@ -216,27 +214,25 @@ private lemma isometry_eigenvalues₀_le_of_finrank_inf {𝕜 : Type*} [RCLike �
   have hlow := (isSymmetric_toEuclideanLin_iff.mpr hA).le_re_inner_apply_self_of_mem_spanIndices
     finrank_euclideanSpace (fun _ hik ↦ hA.eigenvalues₀_antitone (by simpa using hik))
     (Submodule.mem_inf.mp hzT').2
-  have hquad : RCLike.re ⟪A.toEuclideanLin (ι z), ι z⟫_𝕜 =
-      RCLike.re ⟪(Vᴴ * A * V).toEuclideanLin z, z⟫_𝕜 := by
-    rw [inner_re_symm, inner_re_symm (x := (Vᴴ * A * V).toEuclideanLin z)]
-    change RCLike.re ⟪V.toEuclideanLin z, A.toEuclideanLin (V.toEuclideanLin z)⟫_𝕜 = _
-    rw [inner_toEuclideanLin_toEuclideanLin]
   change hA.eigenvalues₀ _ * ‖ι z‖ ^ 2 ≤ RCLike.re ⟪A.toEuclideanLin (ι z), ι z⟫_𝕜 at hlow
-  rw [ι.norm_map, hz1, one_pow, mul_one, hquad] at hlow
+  rw [ι.norm_map, hz1, one_pow, mul_one, inner_toEuclideanLin_toEuclideanLinearIsometry hV A z]
+    at hlow
   exact hlow.trans hzle
 
 private noncomputable def isometryMatrixOfOrthonormal {𝕜 : Type*} {d k : ℕ}
     (x : Fin k → EuclideanSpace 𝕜 (Fin d)) : Matrix (Fin d) (Fin k) 𝕜 :=
   Matrix.of fun i t ↦ x t i
 
+private lemma toEuclideanLin_isometryMatrixOfOrthonormal_single {𝕜 : Type*} [RCLike 𝕜] {d k : ℕ}
+    (x : Fin k → EuclideanSpace 𝕜 (Fin d)) (t : Fin k) :
+    (isometryMatrixOfOrthonormal x).toEuclideanLin (EuclideanSpace.single t (1 : 𝕜)) = x t := by
+  apply WithLp.ofLp_injective 2; ext i
+  simp [toLpLin_apply, EuclideanSpace.single, mulVec_single, isometryMatrixOfOrthonormal]
+
 private lemma range_isometryMatrixOfOrthonormal {𝕜 : Type*} [RCLike 𝕜] {d k : ℕ}
     (x : Fin k → EuclideanSpace 𝕜 (Fin d)) :
     LinearMap.range (isometryMatrixOfOrthonormal x).toEuclideanLin =
       Submodule.span 𝕜 (Set.range x) := by
-  have hcol : ∀ t : Fin k, (isometryMatrixOfOrthonormal x).toEuclideanLin
-      (EuclideanSpace.single t (1 : 𝕜)) = x t := fun t ↦ by
-    apply WithLp.ofLp_injective 2; ext i
-    simp [toLpLin_apply, EuclideanSpace.single, mulVec_single, isometryMatrixOfOrthonormal]
   refine le_antisymm ?_ ?_
   · rintro _ ⟨v, rfl⟩
     have hv : v = ∑ t : Fin k, v t • EuclideanSpace.single t (1 : 𝕜) := by
@@ -244,75 +240,36 @@ private lemma range_isometryMatrixOfOrthonormal {𝕜 : Type*} [RCLike 𝕜] {d 
       simp [EuclideanSpace.single, Pi.single_apply]
     rw [hv, map_sum]
     exact Submodule.sum_mem _ fun t _ ↦ by
-      rw [map_smul, hcol t]; exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨t, rfl⟩)
-  · rw [Submodule.span_le]; rintro _ ⟨t, rfl⟩; exact ⟨EuclideanSpace.single t 1, hcol t⟩
+      rw [map_smul, toEuclideanLin_isometryMatrixOfOrthonormal_single]
+      exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨t, rfl⟩)
+  · rw [Submodule.span_le]; rintro _ ⟨t, rfl⟩
+    exact ⟨EuclideanSpace.single t 1, toEuclideanLin_isometryMatrixOfOrthonormal_single x t⟩
 
-private lemma trace_orthonormal_compression_eq {𝕜 : Type*} [RCLike 𝕜] {d r : ℕ}
-    (F : Matrix (Fin d) (Fin d) 𝕜) (T : Submodule 𝕜 (EuclideanSpace 𝕜 (Fin d)))
-    {b₁ b₂ : Fin r → EuclideanSpace 𝕜 (Fin d)} (hb₁ : Orthonormal 𝕜 b₁) (hb₂ : Orthonormal 𝕜 b₂)
-    (hm₁ : ∀ t, b₁ t ∈ T) (hm₂ : ∀ t, b₂ t ∈ T) (hdim : Module.finrank 𝕜 T = r) :
-    ∑ t : Fin r, RCLike.re ⟪b₁ t, F.toEuclideanLin (b₁ t)⟫_𝕜 =
-      ∑ t : Fin r, RCLike.re ⟪b₂ t, F.toEuclideanLin (b₂ t)⟫_𝕜 := by
-  let mkB : ∀ b : Fin r → EuclideanSpace 𝕜 (Fin d), Orthonormal 𝕜 b → (∀ t, b t ∈ T) →
-      OrthonormalBasis (Fin r) 𝕜 T := fun b hb hm ↦ OrthonormalBasis.mk (v := fun t ↦ ⟨b t, hm t⟩)
-    (by simpa [orthonormal_iff_ite] using hb)
-    (Submodule.eq_top_of_finrank_eq (by
-      rw [finrank_span_eq_card (orthonormal_iff_ite.mpr
-        (by simpa [orthonormal_iff_ite] using hb)).linearIndependent, Fintype.card_fin, hdim])).ge
-  let B1 := mkB b₁ hb₁ hm₁
-  let B2 := mkB b₂ hb₂ hm₂
-  have hB1 : ∀ s : Fin r, (B1 s : EuclideanSpace 𝕜 (Fin d)) = b₁ s := fun s ↦ by
-    simp [B1, mkB]
-  have hB2 : ∀ t : Fin r, (B2 t : EuclideanSpace 𝕜 (Fin d)) = b₂ t := fun t ↦ by
-    simp [B2, mkB]
-  have hB12_inner : ∀ s t : Fin r, ⟪B1 s, B2 t⟫_𝕜 = ⟪b₁ s, b₂ t⟫_𝕜 := fun s t ↦ by
-    change ⟪(B1 s : EuclideanSpace 𝕜 (Fin d)), (B2 t : EuclideanSpace 𝕜 (Fin d))⟫_𝕜 = _
-    rw [hB1, hB2]
-  have hB21_inner : ∀ t s : Fin r, ⟪B2 t, B1 s⟫_𝕜 = ⟪b₂ t, b₁ s⟫_𝕜 := fun t s ↦ by
-    change ⟪(B2 t : EuclideanSpace 𝕜 (Fin d)), (B1 s : EuclideanSpace 𝕜 (Fin d))⟫_𝕜 = _
-    rw [hB1, hB2]
-  have hB11_inner : ∀ u s : Fin r, ⟪B1 u, B1 s⟫_𝕜 = ⟪b₁ u, b₁ s⟫_𝕜 := fun u s ↦ by
-    change ⟪(B1 u : EuclideanSpace 𝕜 (Fin d)), (B1 s : EuclideanSpace 𝕜 (Fin d))⟫_𝕜 = _
-    rw [hB1, hB1]
-  have hcoe : ∀ t : Fin r, b₂ t = ∑ s : Fin r, ⟪b₁ s, b₂ t⟫_𝕜 • b₁ s := fun t ↦ by
-    have h : (B2 t : EuclideanSpace 𝕜 (Fin d)) = (∑ s : Fin r, ⟪B1 s, B2 t⟫_𝕜 • B1 s : T) :=
-      congrArg Subtype.val (B1.sum_repr' (B2 t)).symm
-    simpa only [Submodule.coe_sum, Submodule.coe_smul_of_tower, hB1, hB2, hB12_inner] using h
-  have hB12 : ∀ s u : Fin r, ∑ t : Fin r, ⟪b₂ t, b₁ s⟫_𝕜 * ⟪b₁ u, b₂ t⟫_𝕜 =
-      if s = u then 1 else 0 := fun s u ↦ by
-    have hsum : ∑ t : Fin r, ⟪b₁ u, b₂ t⟫_𝕜 * ⟪b₂ t, b₁ s⟫_𝕜 = ⟪B1 u, B1 s⟫_𝕜 := by
-      have hin := congrArg (inner 𝕜 (B1 u)) (B2.sum_repr' (B1 s))
-      rw [inner_sum] at hin
-      refine (Finset.sum_congr rfl fun t _ ↦ ?_).trans hin
-      rw [inner_smul_right, hB12_inner, hB21_inner]
-      exact mul_comm _ _
-    have h12 : ⟪B1 u, B1 s⟫_𝕜 = if s = u then 1 else 0 := by
-      rw [hB11_inner, orthonormal_iff_ite.mp hb₁ u s]
-      simp [eq_comm]
-    rw [h12] at hsum
-    exact (Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _).trans hsum
-  have hsum_eq : ∑ t : Fin r, ⟪b₂ t, F.toEuclideanLin (b₂ t)⟫_𝕜 =
-      ∑ s : Fin r, ⟪b₁ s, F.toEuclideanLin (b₁ s)⟫_𝕜 := by
-    calc ∑ t : Fin r, ⟪b₂ t, F.toEuclideanLin (b₂ t)⟫_𝕜
-        = ∑ t : Fin r, ∑ s : Fin r, ∑ u : Fin r,
-            (⟪b₂ t, b₁ s⟫_𝕜 * ⟪b₁ u, b₂ t⟫_𝕜) * ⟪b₁ s, F.toEuclideanLin (b₁ u)⟫_𝕜 := by
-          refine Finset.sum_congr rfl fun t _ ↦ ?_
-          conv_lhs => rw [hcoe t]
-          simp only [inner_sum, map_sum, sum_inner, inner_smul_left, map_smul, inner_smul_right,
-            inner_conj_symm, Finset.mul_sum]
-          rw [Finset.sum_comm]
-          refine Finset.sum_congr rfl fun s _ ↦ Finset.sum_congr rfl fun u _ ↦ ?_
-          ring
-      _ = ∑ s : Fin r, ∑ u : Fin r,
-            (∑ t : Fin r, ⟪b₂ t, b₁ s⟫_𝕜 * ⟪b₁ u, b₂ t⟫_𝕜) * ⟪b₁ s, F.toEuclideanLin (b₁ u)⟫_𝕜 := by
-          rw [Finset.sum_comm]
-          refine Finset.sum_congr rfl fun s _ ↦ ?_
-          rw [Finset.sum_comm]; simp_rw [Finset.sum_mul]
-      _ = ∑ s : Fin r, ⟪b₁ s, F.toEuclideanLin (b₁ s)⟫_𝕜 := by
-          refine Finset.sum_congr rfl fun s _ ↦ ?_
-          simp only [hB12, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
-            ↓reduceIte]
-  simpa only [map_sum] using (congrArg RCLike.re hsum_eq).symm
+private lemma conjTranspose_mul_self_isometryMatrixOfOrthonormal {𝕜 : Type*} [RCLike 𝕜] {d k : ℕ}
+    {x : Fin k → EuclideanSpace 𝕜 (Fin d)} (hx : Orthonormal 𝕜 x) :
+    (isometryMatrixOfOrthonormal x)ᴴ * isometryMatrixOfOrthonormal x = 1 := by
+  ext i j
+  have hinner : ⟪x i, x j⟫_𝕜 =
+      ((isometryMatrixOfOrthonormal x)ᴴ * isometryMatrixOfOrthonormal x) i j := by
+    simp only [Matrix.mul_apply, conjTranspose_apply, isometryMatrixOfOrthonormal, of_apply,
+      EuclideanSpace.inner_eq_star_dotProduct, dotProduct, Pi.star_apply]
+    exact Finset.sum_congr rfl fun l _ ↦ mul_comm _ _
+  rw [← hinner, orthonormal_iff_ite.mp hx i j, Matrix.one_apply]
+
+private lemma re_trace_conjTranspose_mul_isometryMatrixOfOrthonormal {𝕜 : Type*} [RCLike 𝕜]
+    {d k : ℕ} (A : Matrix (Fin d) (Fin d) 𝕜) (x : Fin k → EuclideanSpace 𝕜 (Fin d)) :
+    RCLike.re ((isometryMatrixOfOrthonormal x)ᴴ * A * isometryMatrixOfOrthonormal x).trace =
+      ∑ t : Fin k, RCLike.re ⟪A.toEuclideanLin (x t), x t⟫_𝕜 := by
+  rw [Matrix.trace, map_sum]
+  refine Finset.sum_congr rfl fun t _ ↦ ?_
+  let V := isometryMatrixOfOrthonormal x
+  have hdiag : (Vᴴ * A * V) t t =
+      ⟪EuclideanSpace.single t (1 : 𝕜),
+        (Vᴴ * A * V).toEuclideanLin (EuclideanSpace.single t (1 : 𝕜))⟫_𝕜 := by
+    simp [EuclideanSpace.inner_single_left, toLpLin_apply, mulVec_single, Matrix.mul_apply,
+      mulVec, dotProduct]
+  rw [Matrix.diag_apply, hdiag, ← inner_toEuclideanLin_toEuclideanLin V A,
+    toEuclideanLin_isometryMatrixOfOrthonormal_single, inner_re_symm]
 
 private lemma prefix_sum_le_of_cols_in_tail {𝕜 : Type*} [RCLike 𝕜] {d k : ℕ}
     {F : Matrix (Fin d) (Fin d) 𝕜} (hF : F.PosSemidef) (idx : Fin k ↪o Fin d)
@@ -327,20 +284,24 @@ private lemma prefix_sum_le_of_cols_in_tail {𝕜 : Type*} [RCLike 𝕜] {d k : 
   have hB : B.IsHermitian := isHermitian_conjTranspose_mul_mul V hF.isHermitian
   let bB := (isSymmetric_toEuclideanLin_iff.mpr hB).eigenvectorBasis finrank_euclideanSpace
     |>.reindex (finCongr (Fintype.card_fin k))
-  let ι := isometryOfGramEqOne hV
+  let ι := toEuclideanLinearIsometry hV
+  have hι : ι.toLinearMap = V.toEuclideanLin :=
+    LinearMap.ext fun x ↦ congrFun (coe_toEuclideanLinearIsometry hV) x
+  let b₁ : Fin r → EuclideanSpace 𝕜 (Fin d) := fun t ↦ ι (bB (Fin.castLE hr t))
+  have hb₁_ortho : Orthonormal 𝕜 b₁ := orthonormal_iff_ite.mpr fun i j ↦ by
+    change ⟪ι (bB (Fin.castLE hr i)), ι (bB (Fin.castLE hr j))⟫_𝕜 = if i = j then 1 else 0
+    rw [ι.inner_map_map, orthonormal_iff_ite.mp bB.orthonormal (Fin.castLE hr i) (Fin.castLE hr j)]
+    simp only [Fin.castLE_inj]
   let S := LinearMap.range V.toEuclideanLin
-  let T₀ : Submodule 𝕜 (EuclideanSpace 𝕜 (Fin k)) :=
-    Submodule.span 𝕜 (Set.range fun t : Fin r ↦ bB (Fin.castLE hr t))
-  let T : Submodule 𝕜 (EuclideanSpace 𝕜 (Fin d)) := T₀.map ι.toLinearMap
-  have hT_le_S : T ≤ S := Submodule.map_le_iff_le_comap.mpr fun v _ ↦ ⟨v, rfl⟩
-  have hT₀_ortho : Orthonormal 𝕜 (fun t : Fin r ↦ bB (Fin.castLE hr t)) :=
-    bB.orthonormal.comp _ (Fin.castLE_injective hr)
+  let T : Submodule 𝕜 (EuclideanSpace 𝕜 (Fin d)) := Submodule.span 𝕜 (Set.range b₁)
+  have hT_le_S : T ≤ S := Submodule.span_le.mpr <| by
+    rintro _ ⟨t, rfl⟩
+    exact ⟨bB (Fin.castLE hr t), (congrFun (coe_toEuclideanLinearIsometry hV) _).symm⟩
   have hS_dim : Module.finrank 𝕜 S = k := by
-    change Module.finrank 𝕜 (LinearMap.range ι.toLinearMap) = k
-    rw [LinearMap.finrank_range_of_inj ι.injective, finrank_euclideanSpace_fin]
+    rw [show S = LinearMap.range ι.toLinearMap from congrArg LinearMap.range hι.symm,
+      LinearMap.finrank_range_of_inj ι.injective, finrank_euclideanSpace_fin]
   have hT_dim : Module.finrank 𝕜 T = r := by
-    rw [← (Submodule.equivMapOfInjective _ ι.injective T₀).finrank_eq,
-      finrank_span_eq_card hT₀_ortho.linearIndependent, Fintype.card_fin]
+    rw [finrank_span_eq_card hb₁_ortho.linearIndependent, Fintype.card_fin]
   let x : Fin k → EuclideanSpace 𝕜 (Fin d) := fun t ↦ WithLp.toLp 2 (V.col t)
   have hx_ortho : Orthonormal 𝕜 x := orthonormal_iff_ite.mpr fun i j ↦ by
     have hinner : ⟪x i, x j⟫_𝕜 = (Vᴴ * V) i j := by
@@ -349,50 +310,37 @@ private lemma prefix_sum_le_of_cols_in_tail {𝕜 : Type*} [RCLike 𝕜] {d k : 
       exact Finset.sum_congr rfl fun l _ ↦ mul_comm _ _
     rw [hinner, hV, Matrix.one_apply]
   let St : Fin r → Submodule 𝕜 (EuclideanSpace 𝕜 (Fin d)) := fun t ↦
-    Submodule.span 𝕜 (Set.range fun j : Fin (k - t.1) ↦ x ⟨t.1 + j.1, by omega⟩)
+    Submodule.span 𝕜 (Set.range fun j : Fin (k - t.val) ↦ x ⟨t.val + j.val, by omega⟩)
   have hSt_le_S : ∀ t : Fin r, St t ≤ S := fun t ↦ by
     have hx_V : isometryMatrixOfOrthonormal x = V := by ext i j; rfl
     have hx_span : S = Submodule.span 𝕜 (Set.range x) := by
       dsimp [S]; rw [← hx_V, range_isometryMatrixOfOrthonormal x]
     rw [hx_span, Submodule.span_le]; rintro _ ⟨j, rfl⟩
-    exact Submodule.subset_span ⟨⟨t.1 + j.1, by omega⟩, rfl⟩
-  have hSt_dim : ∀ t : Fin r, Module.finrank 𝕜 (St t) = k - t.1 := fun t ↦ by
-    have hlin : LinearIndependent 𝕜 (fun j : Fin (k - t.1) ↦ x ⟨t.1 + j.1, by omega⟩) :=
+    exact Submodule.subset_span ⟨⟨t.val + j.val, by omega⟩, rfl⟩
+  have hSt_dim : ∀ t : Fin r, Module.finrank 𝕜 (St t) = k - t.val := fun t ↦ by
+    have hlin : LinearIndependent 𝕜 (fun j : Fin (k - t.val) ↦ x ⟨t.val + j.val, by omega⟩) :=
       (hx_ortho.comp _ fun _ _ h ↦
         Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega)).linearIndependent
     rw [finrank_span_eq_card hlin, Fintype.card_fin]
-  let W' : Fin r → Submodule 𝕜 T := fun t ↦ (T ⊓ St t).comap T.subtype
-  have hW'_anti : Antitone W' := fun t₁ t₂ hle ↦ Submodule.comap_mono (inf_le_inf_left T (by
-    rw [Submodule.span_le]; rintro _ ⟨j, rfl⟩
-    exact Submodule.subset_span ⟨⟨(t₂.1 - t₁.1) + j.1, by have : t₁.1 ≤ t₂.1 := hle; omega⟩,
-      congrArg x (Fin.ext (by have : t₁.1 ≤ t₂.1 := hle; dsimp; omega))⟩))
-  have hW'_dim : ∀ t : Fin r, r - t.1 ≤ Module.finrank 𝕜 ↥(W' t) := fun t ↦ by
-    have hmap : (W' t).map T.subtype = T ⊓ St t := by
-      rw [Submodule.map_comap_eq, Submodule.range_subtype, inf_comm]
-      exact inf_eq_left.mpr inf_le_left
-    rw [← Submodule.finrank_map_subtype_eq T (W' t), hmap]
+  have hdim_inf : ∀ t : Fin r, r - t.val ≤ Module.finrank 𝕜 ↥(T ⊓ St t) := fun t ↦ by
     have hadd := Submodule.finrank_sup_add_finrank_inf_eq T (St t)
     have hsup_le : Module.finrank 𝕜 ↥(T ⊔ St t) ≤ k :=
       (Submodule.finrank_mono (sup_le hT_le_S (hSt_le_S t))).trans_eq hS_dim
     have := hT_dim; have := hSt_dim t; omega
-  let bT := stdOrthonormalBasis 𝕜 T
-  obtain ⟨_, e, he_ortho, _, he_W', _⟩ := wielandt_subspace_exists_of_finrank r hT_dim
-    (RelEmbedding.refl (· ≤ ·))
-    (fun t ↦ bT.spanIndices ↑(Finset.Iic (Fin.cast hT_dim.symm t))) W'
-    (fun _ _ h ↦ bT.spanIndices_mono (by
-      simp only [Finset.coe_Iic, Set.Iic_subset_Iic, Fin.le_def, Fin.val_cast]; exact h))
-    (fun t ↦ by rw [bT.finrank_spanIndices, Fin.card_Iic, Fin.val_cast]; rfl)
-    hW'_anti hW'_dim
-  let b₁ : Fin r → EuclideanSpace 𝕜 (Fin d) := fun t ↦ ι (bB (Fin.castLE hr t))
-  have hb₁_ortho : Orthonormal 𝕜 b₁ := orthonormal_iff_ite.mpr fun i j ↦ by
-    change ⟪ι (bB (Fin.castLE hr i)), ι (bB (Fin.castLE hr j))⟫_𝕜 = if i = j then 1 else 0
-    rw [ι.inner_map_map, orthonormal_iff_ite.mp hT₀_ortho i j]
-  have htr_eq := trace_orthonormal_compression_eq F T hb₁_ortho
-    (orthonormal_iff_ite.mpr fun i j ↦ orthonormal_iff_ite.mp he_ortho i j)
-    (fun t ↦ Submodule.mem_map.mpr ⟨_, Submodule.subset_span ⟨t, rfl⟩, rfl⟩)
-    (fun t ↦ (e t).2) hT_dim
+  obtain ⟨w, hw_ortho, hw_St, hw_span⟩ := TauCeti.exists_orthonormal_mem_span_eq hT_dim
+    (X := St ∘ Fin.rev) fun j ↦ by
+      have := hdim_inf j.rev
+      simp only [Fin.val_rev, Function.comp_apply] at this ⊢
+      omega
+  let e : Fin r → EuclideanSpace 𝕜 (Fin d) := w ∘ Fin.rev
+  have he_ortho : Orthonormal 𝕜 e := hw_ortho.comp _ Fin.rev_injective
+  have he_span : Submodule.span 𝕜 (Set.range e) = T := by
+    rw [Fin.rev_surjective.range_comp, hw_span]
+  have htr_eq := congrArg RCLike.re
+    (hb₁_ortho.sum_inner_apply_self_eq_of_span_eq he_ortho he_span.symm F.toEuclideanLin)
+  simp only [map_sum] at htr_eq
   have hLHS : ∑ t : Fin r, hB.eigenvalues₀ (Fin.castLE (by rw [Fintype.card_fin]; exact hr) t) =
-      ∑ t : Fin r, RCLike.re ⟪b₁ t, F.toEuclideanLin (b₁ t)⟫_𝕜 := by
+      ∑ t : Fin r, RCLike.re ⟪F.toEuclideanLin (b₁ t), b₁ t⟫_𝕜 := by
     refine Finset.sum_congr rfl fun t _ ↦ ?_
     have heig : B.toEuclideanLin (bB (Fin.castLE hr t)) =
         ((hB.eigenvalues₀ (Fin.castLE (by rw [Fintype.card_fin]; exact hr) t) : ℝ) : 𝕜) •
@@ -402,30 +350,21 @@ private lemma prefix_sum_le_of_cols_in_tail {𝕜 : Type*} [RCLike 𝕜] {d k : 
       dsimp only [bB]; rw [OrthonormalBasis.reindex_apply, hidx_eq]
       exact (isSymmetric_toEuclideanLin_iff.mpr hB).apply_eigenvectorBasis finrank_euclideanSpace
         (Fin.castLE (by rw [Fintype.card_fin]; exact hr) t)
-    have hquad : ⟪b₁ t, F.toEuclideanLin (b₁ t)⟫_𝕜 =
-        ⟪bB (Fin.castLE hr t), B.toEuclideanLin (bB (Fin.castLE hr t))⟫_𝕜 := by
-      change ⟪V.toEuclideanLin (bB (Fin.castLE hr t)),
-        F.toEuclideanLin (V.toEuclideanLin (bB (Fin.castLE hr t)))⟫_𝕜 = _
-      exact inner_toEuclideanLin_toEuclideanLin V F (bB (Fin.castLE hr t))
-    rw [hquad, heig, inner_smul_right, orthonormal_iff_ite.mp bB.orthonormal]
-    simp only [↓reduceIte, mul_one, RCLike.ofReal_re]
+    rw [inner_toEuclideanLin_toEuclideanLinearIsometry hV F (bB (Fin.castLE hr t)), heig,
+      inner_smul_left, orthonormal_iff_ite.mp bB.orthonormal]
+    simp only [↓reduceIte, mul_one, RCLike.conj_ofReal, RCLike.ofReal_re]
   rw [hLHS, htr_eq]
   refine Finset.sum_le_sum fun t _ ↦ ?_
   have hSt_tail : St t ≤ tailEigenSubspace hF.isHermitian (idx (Fin.castLE hr t)) := by
     rw [Submodule.span_le]; rintro _ ⟨j, rfl⟩
     exact tailEigenSubspace_anti hF.isHermitian
-      (idx.monotone (Fin.le_def.mpr (by dsimp; omega))) (hcols ⟨t.1 + j.1, by omega⟩)
+      (idx.monotone (Fin.le_def.mpr (by dsimp; omega))) (hcols ⟨t.val + j.val, by omega⟩)
+  have he_mem : e t ∈ St t := by simpa [e] using hw_St t.rev
   have hup :=
     (isSymmetric_toEuclideanLin_iff.mpr hF.isHermitian).re_inner_apply_self_le_of_mem_spanIndices
       finrank_euclideanSpace (fun _ hik ↦ hF.isHermitian.eigenvalues₀_antitone (by simpa using hik))
-      (hSt_tail (he_W' t).2)
-  have hnorm1 : ‖(e t : EuclideanSpace 𝕜 (Fin d))‖ = 1 :=
-    (Submodule.norm_coe (e t)).trans (he_ortho.norm_eq_one t)
-  change RCLike.re ⟪(e t : EuclideanSpace 𝕜 (Fin d)),
-    F.toEuclideanLin (e t : EuclideanSpace 𝕜 (Fin d))⟫_𝕜 ≤ _
-  rw [inner_re_symm]
-  rwa [show T.subtype (e t) = (e t : EuclideanSpace 𝕜 (Fin d)) from rfl, hnorm1, one_pow,
-    mul_one] at hup
+      (hSt_tail he_mem)
+  rwa [he_ortho.norm_eq_one t, one_pow, mul_one] at hup
 
 private lemma abel_sum_fin {k : ℕ} {a b g : Fin k → ℝ}
     (hpref : ∀ (r : ℕ) (hr : r ≤ k), ∑ t : Fin r, a (Fin.castLE hr t) ≤
@@ -439,7 +378,7 @@ private lemma abel_sum_fin {k : ℕ} {a b g : Fin k → ℝ}
   let w : ℕ → ℝ := fun i ↦ if hi : i < k then g ⟨i, hi⟩ else 0
   have hfg : ∀ r ≤ k, ∑ i ∈ Finset.range r, f1 i ≤ ∑ i ∈ Finset.range r, f2 i := fun r hr ↦ by
     rw [← Fin.sum_univ_eq_sum_range, ← Fin.sum_univ_eq_sum_range]
-    have hcongr : ∀ (u : Fin k → ℝ), ∑ i : Fin r, (if hi : i.1 < k then u ⟨i.1, hi⟩ else 0) =
+    have hcongr : ∀ (u : Fin k → ℝ), ∑ i : Fin r, (if hi : i.val < k then u ⟨i.val, hi⟩ else 0) =
         ∑ i : Fin r, u (Fin.castLE hr i) := fun u ↦
       Finset.sum_congr rfl fun i _ ↦ by
         simp only [lt_of_lt_of_le i.isLt hr, ↓reduceDIte]; rfl
@@ -454,19 +393,39 @@ private lemma abel_sum_fin {k : ℕ} {a b g : Fin k → ℝ}
     exact hg_nn _
   have hsum := TauCeti.sum_range_smul_le_sum_range_smul hfg hw_anti hw_nn
   simp only [smul_eq_mul, ← Fin.sum_univ_eq_sum_range] at hsum
-  have hlhs : ∑ i : Fin k, w i.1 * f1 i.1 = ∑ t : Fin k, a t * g t :=
+  have hlhs : ∑ i : Fin k, w i.val * f1 i.val = ∑ t : Fin k, a t * g t :=
     Finset.sum_congr rfl fun t _ ↦ by
       dsimp only [w, f1]; simp only [t.isLt, ↓reduceDIte, mul_comm]
-  have hrhs : ∑ i : Fin k, w i.1 * f2 i.1 = ∑ t : Fin k, b t * g t :=
+  have hrhs : ∑ i : Fin k, w i.val * f2 i.val = ∑ t : Fin k, b t * g t :=
     Finset.sum_congr rfl fun t _ ↦ by
       dsimp only [w, f2]; simp only [t.isLt, ↓reduceDIte, mul_comm]
   rwa [hlhs, hrhs] at hsum
 
-private lemma posSemidef_eigenvalues₀_nonneg_local {𝕜 n : Type*} [RCLike 𝕜] [Fintype n]
-    [DecidableEq n] {A : Matrix n n 𝕜} (hA : A.PosSemidef) (i : Fin (Fintype.card n)) :
-    0 ≤ hA.isHermitian.eigenvalues₀ i := by
-  simpa only [IsHermitian.eigenvalues, Equiv.symm_apply_apply] using
-    hA.eigenvalues_nonneg (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n)) i)
+private lemma exists_isometry_mul_sqrt_conjTranspose_mul_self_of_le {𝕜 : Type*} [RCLike 𝕜]
+    {d k : ℕ} (hkd : k ≤ d) (Y : Matrix (Fin d) (Fin k) 𝕜) :
+    ∃ U : Matrix (Fin d) (Fin k) 𝕜, Uᴴ * U = 1 ∧ Y = U * CFC.sqrt (Yᴴ * Y) := by
+  have hdim : Module.finrank 𝕜 (EuclideanSpace 𝕜 (Fin k)) ≤
+      Module.finrank 𝕜 (EuclideanSpace 𝕜 (Fin d)) := by
+    simpa [finrank_euclideanSpace_fin] using hkd
+  obtain ⟨W, hW⟩ := Y.toEuclideanLin.exists_linearIsometry_eqOn_polarFactor hdim
+  have hfac : W.toLinearMap ∘ₗ Y.toEuclideanLin.operatorAbs = Y.toEuclideanLin :=
+    (Y.toEuclideanLin.comp_operatorAbs_eq_iff_eqOn_polarFactor W.toLinearMap).mpr hW
+  let R : Matrix (Fin k) (Fin k) 𝕜 := CFC.sqrt (Yᴴ * Y)
+  have hR_pos : R.toEuclideanLin.IsPositive :=
+    isPositive_toEuclideanLin_iff.mpr (nonneg_iff_posSemidef.mp (CFC.sqrt_nonneg (Yᴴ * Y)))
+  have hR_sq : R.toEuclideanLin ∘ₗ R.toEuclideanLin =
+      Y.toEuclideanLin.adjoint ∘ₗ Y.toEuclideanLin := by
+    rw [← toEuclideanLin_conjTranspose_eq_adjoint, ← toLpLin_mul_same, ← toLpLin_mul_same,
+      CFC.sqrt_mul_sqrt_self _ (posSemidef_conjTranspose_mul_self Y).nonneg]
+  have hR_abs : R.toEuclideanLin = Y.toEuclideanLin.operatorAbs := hR_pos.eq_operatorAbs hR_sq
+  let U : Matrix (Fin d) (Fin k) 𝕜 := toEuclideanLin.symm W.toLinearMap
+  have hU_lin : U.toEuclideanLin = W.toLinearMap := toEuclideanLin.apply_symm_apply W.toLinearMap
+  refine ⟨U, toEuclideanLin.injective ?_, toEuclideanLin.injective ?_⟩
+  · apply LinearMap.ext; intro x; apply ext_inner_left 𝕜; intro y
+    rw [toLpLin_one, LinearMap.id_apply, toLpLin_mul_same, LinearMap.comp_apply,
+      toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.adjoint_inner_right, hU_lin]
+    exact W.inner_map_map y x
+  · rw [toLpLin_mul_same, hU_lin, hR_abs, hfac]
 
 private lemma wangZhang_polar_reduction {𝕜 : Type*} [RCLike 𝕜] {d k : ℕ} (hkd : k ≤ d)
     {F G : Matrix (Fin d) (Fin d) 𝕜} (hF : F.PosSemidef) (_hG : G.PosSemidef)
@@ -502,32 +461,80 @@ private lemma interlaces_eigenvalues₀_le {𝕜 : Type*} [RCLike 𝕜] {d k : �
     {G : Matrix (Fin d) (Fin d) 𝕜} (hG : G.IsHermitian) {U : Matrix (Fin d) (Fin k) 𝕜}
     (hU : Uᴴ * U = 1) (i : Fin (Fintype.card (Fin k))) :
     (isHermitian_conjTranspose_mul_mul U hG).eigenvalues₀ i ≤
-      hG.eigenvalues₀ (Fin.castLE (by rw [Fintype.card_fin, Fintype.card_fin]; exact hkd) i) := by
-  have hle := (Interlaces.conjTranspose_mul_mul hG hU).eigenvaluesInc_le i.rev
-  rw [(isHermitian_conjTranspose_mul_mul U hG).eigenvaluesInc_rev_eq_eigenvalues₀,
-    hG.eigenvaluesInc_def] at hle
-  refine hle.trans (le_of_eq (congrArg _ (Fin.ext ?_)))
-  simp only [Fin.val_rev, Fin.val_castLE]
-  have h1 : Fintype.card (Fin k) = k := Fintype.card_fin k
-  have h2 : Fintype.card (Fin d) = d := Fintype.card_fin d
-  have := i.isLt
-  omega
+      hG.eigenvalues₀ (Fin.castLE (by rw [Fintype.card_fin, Fintype.card_fin]; exact hkd) i) :=
+  (TauCeti.interlaces_iff.mp (hG.interlaces_eigenvalues₀_conjTranspose_mul_mul hU)).2.1 i _ rfl
 
 private lemma interlaces_le_eigenvalues₀_rev {𝕜 : Type*} [RCLike 𝕜] {d k : ℕ} (hkd : k ≤ d)
     {G : Matrix (Fin d) (Fin d) 𝕜} (hG : G.IsHermitian) {U : Matrix (Fin d) (Fin k) 𝕜}
     (hU : Uᴴ * U = 1) (t : Fin k) :
-    hG.eigenvalues₀ ⟨d - 1 - t.1, by rw [Fintype.card_fin]; have := t.2; omega⟩ ≤
+    hG.eigenvalues₀ ⟨d - 1 - t.val, by rw [Fintype.card_fin]; have := t.isLt; omega⟩ ≤
       (isHermitian_conjTranspose_mul_mul U hG).eigenvalues₀
-        (Fin.cast (Fintype.card_fin k).symm t).rev := by
-  have hle := (Interlaces.conjTranspose_mul_mul hG hU).le_eigenvaluesInc
-    (Fin.cast (Fintype.card_fin k).symm t)
-  rw [(isHermitian_conjTranspose_mul_mul U hG).eigenvaluesInc_def, hG.eigenvaluesInc_def] at hle
-  refine (le_of_eq (congrArg _ (Fin.ext ?_))).trans hle
-  simp only [Fin.val_rev, Fin.val_castLE, Fin.val_cast]
-  have h1 : Fintype.card (Fin k) = k := Fintype.card_fin k
-  have h2 : Fintype.card (Fin d) = d := Fintype.card_fin d
-  have := t.2
-  omega
+        (Fin.cast (Fintype.card_fin k).symm t).rev :=
+  (TauCeti.interlaces_iff.mp (hG.interlaces_eigenvalues₀_conjTranspose_mul_mul hU)).2.2 _ _ (by
+    simp only [Fin.val_rev, Fin.val_cast, Fintype.card_fin]; have := t.isLt; omega)
+
+private lemma re_trace_mul_le_sum_eigenvalues₀ {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
+    {A B : Matrix n n 𝕜} (hA : A.IsHermitian) (hB : B.IsHermitian) :
+    RCLike.re (A * B).trace ≤ ∑ i, hA.eigenvalues₀ i * hB.eigenvalues₀ i := by
+  have h := (isSymmetric_toEuclideanLin_iff.mpr hA).re_trace_comp_le_sum_eigenvalues_mul_eigenvalues
+    (isSymmetric_toEuclideanLin_iff.mpr hB) finrank_euclideanSpace
+  have htr : LinearMap.trace 𝕜 (EuclideanSpace 𝕜 n) (A.toEuclideanLin ∘ₗ B.toEuclideanLin) =
+      (A * B).trace := by
+    rw [show A.toEuclideanLin ∘ₗ B.toEuclideanLin = (A * B).toEuclideanLin from
+      (toLpLin_mul_same 2 A B).symm, toEuclideanLin_eq_toLin_orthonormal, trace_toLin_eq]
+  simpa only [htr, IsHermitian.eigenvalues₀] using h
+
+private lemma sum_eigenvalues₀_rev_mul_le_re_trace_mul {𝕜 n : Type*} [RCLike 𝕜] [Fintype n]
+    [DecidableEq n] {A B : Matrix n n 𝕜} (hA : A.IsHermitian) (hB : B.IsHermitian) :
+    ∑ i, hA.eigenvalues₀ i * hB.eigenvalues₀ i.rev ≤ RCLike.re (A * B).trace := by
+  have h := re_trace_mul_le_sum_eigenvalues₀ hA hB.neg
+  simp only [trace_neg, map_neg, hB.eigenvalues₀_neg, mul_neg, Finset.sum_neg_distrib,
+    neg_le_neg_iff] at h
+  exact h
+
+private lemma exists_orthonormal_span_eq_flags {𝕜 : Type*} [RCLike 𝕜] {d k : ℕ}
+    (idx : Fin k ↪o Fin d) {V W : Fin k → Submodule 𝕜 (EuclideanSpace 𝕜 (Fin d))}
+    (hV : Monotone V) (hW : Antitone W)
+    (hVd : ∀ j, Module.finrank 𝕜 (V j) = (idx j : ℕ) + 1)
+    (hWd : ∀ j, Module.finrank 𝕜 (W j) = d - (idx j : ℕ)) :
+    ∃ v w : Fin k → EuclideanSpace 𝕜 (Fin d), Orthonormal 𝕜 v ∧ Orthonormal 𝕜 w ∧
+      (∀ j, v j ∈ V j) ∧ (∀ j, w j ∈ W j) ∧
+      Submodule.span 𝕜 (Set.range v) = Submodule.span 𝕜 (Set.range w) := by
+  have hstep : ∀ (j l : Fin k), j ≤ l → (idx j : ℕ) + ((l : ℕ) - (j : ℕ)) ≤ (idx l : ℕ) := by
+    intro j l hjl
+    obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le (show (j : ℕ) ≤ l from hjl)
+    have haux : ∀ (m : ℕ) (hm : (j : ℕ) + m < k),
+        (idx j : ℕ) + m ≤ (idx ⟨(j : ℕ) + m, hm⟩ : ℕ) := by
+      intro m
+      induction m with
+      | zero => intro _; simp
+      | succ m ih =>
+        intro hm
+        have hlt : (idx ⟨(j : ℕ) + m, by omega⟩ : ℕ) < (idx ⟨(j : ℕ) + (m + 1), hm⟩ : ℕ) :=
+          idx.strictMono (Fin.mk_lt_mk.mpr (by omega))
+        have hprev := ih (by omega)
+        omega
+    have heq : (⟨(j : ℕ) + m, by omega⟩ : Fin k) = l := Fin.ext hm.symm
+    have hbound := haux m (by omega)
+    rw [heq] at hbound
+    omega
+  obtain ⟨U, _, hU, -, hUVW⟩ := TauCeti.exists_submodule_le_finrank_inf hV hW fun j l hjl ↦ by
+    have h1 := Submodule.finrank_sup_add_finrank_inf_eq (V l) (W j)
+    have h2 : Module.finrank 𝕜 ↥(V l ⊔ W j) ≤ d :=
+      (V l ⊔ W j).finrank_le.trans_eq finrank_euclideanSpace_fin
+    have h3 := hVd l
+    have h4 := hWd j
+    have h5 := hstep j l hjl
+    omega
+  obtain ⟨v, hv, hvV, hvU⟩ := TauCeti.exists_orthonormal_mem_span_eq hU fun j ↦ (hUVW j).1
+  obtain ⟨w, hw, hwW, hwU⟩ := TauCeti.exists_orthonormal_mem_span_eq hU (X := W ∘ Fin.rev)
+    fun j ↦ by
+      have := (hUVW (Fin.rev j)).2
+      simp only [Fin.val_rev, Function.comp_apply] at this ⊢
+      omega
+  refine ⟨v, w ∘ Fin.rev, hv, hw.comp _ Fin.rev_injective, hvV, fun j ↦ by
+    simpa using hwW (Fin.rev j), ?_⟩
+  rw [hvU, Fin.rev_surjective.range_comp, hwU]
 
 /-- **Wang–Zhang (1992), Theorem 3**: for PSD `F, G : Matrix (Fin d) (Fin d) 𝕜` and
 `idx : Fin k ↪o Fin d`,
@@ -547,19 +554,34 @@ theorem PosSemidef.sum_eigenvalues₀_sqrt_mul_mul_sqrt_le {𝕜 : Type*} [RCLik
     simpa only [Fintype.card_fin] using Fintype.card_le_of_embedding idx.toEmbedding
   let hM : (CFC.sqrt F * G * CFC.sqrt F).IsHermitian :=
     isHermitian_sqrt_mul_mul_sqrt F hG.isHermitian
-  obtain ⟨V, hV, hcols, htrM⟩ := hM.exists_isometry_sum_eigenvalues₀_le_re_trace idx
-    (fun t ↦ tailEigenSubspace hF.isHermitian (idx t))
+  obtain ⟨v, w, hv, hw, hvV, hwW, hspan⟩ := exists_orthonormal_span_eq_flags idx
+    (V := fun t ↦ headEigenSubspace hM (idx t))
+    (W := fun t ↦ tailEigenSubspace hF.isHermitian (idx t))
+    (fun _ _ h ↦ headEigenSubspace_mono hM (idx.monotone h))
     (fun _ _ h ↦ tailEigenSubspace_anti hF.isHermitian (idx.monotone h))
-    (fun t ↦ (tailEigenSubspace_finrank hF.isHermitian (idx t)).ge)
+    (fun t ↦ headEigenSubspace_finrank hM (idx t))
+    (fun t ↦ tailEigenSubspace_finrank hF.isHermitian (idx t))
+  let V : Matrix (Fin d) (Fin k) 𝕜 := isometryMatrixOfOrthonormal w
+  have hV : Vᴴ * V = 1 := conjTranspose_mul_self_isometryMatrixOfOrthonormal hw
+  have hcols : ∀ t : Fin k, WithLp.toLp 2 (V.col t) ∈ tailEigenSubspace hF.isHermitian (idx t) :=
+    hwW
+  have htrM : ∑ t : Fin k, hM.eigenvalues₀ (Fin.cast (Fintype.card_fin d).symm (idx t)) ≤
+      RCLike.re (Vᴴ * (CFC.sqrt F * G * CFC.sqrt F) * V).trace := by
+    rw [re_trace_conjTranspose_mul_isometryMatrixOfOrthonormal, ← map_sum,
+      ← hv.sum_inner_apply_self_eq_of_span_eq hw hspan _, map_sum]
+    refine Finset.sum_le_sum fun t _ ↦ ?_
+    have hlow := (isSymmetric_toEuclideanLin_iff.mpr hM).le_re_inner_apply_self_of_mem_spanIndices
+      finrank_euclideanSpace (fun _ hik ↦ hM.eigenvalues₀_antitone (by simpa using hik)) (hvV t)
+    rwa [hv.norm_eq_one t, one_pow, mul_one] at hlow
   obtain ⟨U, hU, htr_eq⟩ := wangZhang_polar_reduction hkd hF hG V
   have hAk : (Vᴴ * F * V).IsHermitian := isHermitian_conjTranspose_mul_mul V hF.isHermitian
   have hBk : (Uᴴ * G * U).IsHermitian := isHermitian_conjTranspose_mul_mul U hG.isHermitian
-  have hvn := hAk.re_trace_mul_le_sum_eigenvalues₀ hBk
+  have hvn := re_trace_mul_le_sum_eigenvalues₀ hAk hBk
   have hAk_nn : ∀ i, 0 ≤ hAk.eigenvalues₀ i := fun i ↦
-    posSemidef_eigenvalues₀_nonneg_local (hF.conjTranspose_mul_mul_same V) i
+    (hF.conjTranspose_mul_mul_same V).eigenvalues₀_nonneg i
   have hG_nn : ∀ t : Fin k, 0 ≤ hG.isHermitian.eigenvalues₀
       (Fin.castLE (by rw [Fintype.card_fin]; exact hkd) t) := fun t ↦
-    posSemidef_eigenvalues₀_nonneg_local hG _
+    hG.eigenvalues₀_nonneg _
   have hstep1 : ∑ i : Fin (Fintype.card (Fin k)), hAk.eigenvalues₀ i * hBk.eigenvalues₀ i ≤
       ∑ t : Fin k, hAk.eigenvalues₀ (Fin.cast (Fintype.card_fin k).symm t) *
         hG.isHermitian.eigenvalues₀ (Fin.castLE (by rw [Fintype.card_fin]; exact hkd) t) := by
@@ -589,8 +611,8 @@ theorem PosSemidef.sum_le_sum_eigenvalues₀_sqrt_mul_mul_sqrt {𝕜 : Type*} [R
     {F G : Matrix (Fin d) (Fin d) 𝕜} (hF : F.PosSemidef) (hG : G.PosSemidef)
     (idx : Fin k ↪o Fin d) :
     ∑ t : Fin k, hF.isHermitian.eigenvalues₀ (Fin.cast (Fintype.card_fin d).symm (idx t)) *
-        hG.isHermitian.eigenvalues₀ ⟨d - 1 - t.1, by
-          rw [Fintype.card_fin]; have := t.2
+        hG.isHermitian.eigenvalues₀ ⟨d - 1 - t.val, by
+          rw [Fintype.card_fin]; have := t.isLt
           have hkd : k ≤ d := by
             simpa only [Fintype.card_fin] using Fintype.card_le_of_embedding idx.toEmbedding
           omega⟩ ≤
@@ -601,28 +623,57 @@ theorem PosSemidef.sum_le_sum_eigenvalues₀_sqrt_mul_mul_sqrt {𝕜 : Type*} [R
     simpa only [Fintype.card_fin] using Fintype.card_le_of_embedding idx.toEmbedding
   let hM : (CFC.sqrt F * G * CFC.sqrt F).IsHermitian :=
     isHermitian_sqrt_mul_mul_sqrt F hG.isHermitian
-  obtain ⟨V, hV, hdim, htrM⟩ := hM.exists_isometry_re_trace_le_sum_eigenvalues₀ idx
-    (fun t ↦ headEigenSubspace hF.isHermitian (idx t))
+  obtain ⟨v, w, hv, hw, hvV, hwW, hspan⟩ := exists_orthonormal_span_eq_flags idx
+    (V := fun t ↦ headEigenSubspace hF.isHermitian (idx t))
+    (W := fun t ↦ tailEigenSubspace hM (idx t))
     (fun _ _ h ↦ headEigenSubspace_mono hF.isHermitian (idx.monotone h))
+    (fun _ _ h ↦ tailEigenSubspace_anti hM (idx.monotone h))
     (fun t ↦ headEigenSubspace_finrank hF.isHermitian (idx t))
+    (fun t ↦ tailEigenSubspace_finrank hM (idx t))
+  let V : Matrix (Fin d) (Fin k) 𝕜 := isometryMatrixOfOrthonormal v
+  have hV : Vᴴ * V = 1 := conjTranspose_mul_self_isometryMatrixOfOrthonormal hv
+  have hdim : ∀ t : Fin k, (t : ℕ) + 1 ≤ Module.finrank 𝕜
+      ↥(LinearMap.range V.toEuclideanLin ⊓ headEigenSubspace hF.isHermitian (idx t)) := fun t ↦ by
+    let p : Fin (t.val + 1) → EuclideanSpace 𝕜 (Fin d) := fun s ↦ v ⟨s.val, by omega⟩
+    have hp_lin : LinearIndependent 𝕜 p :=
+      (hv.comp _ fun _ _ h ↦
+        Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega)).linearIndependent
+    have hp_le : Submodule.span 𝕜 (Set.range p) ≤
+        LinearMap.range V.toEuclideanLin ⊓ headEigenSubspace hF.isHermitian (idx t) := by
+      rw [range_isometryMatrixOfOrthonormal, Submodule.span_le]
+      rintro _ ⟨s, rfl⟩
+      refine ⟨Submodule.subset_span ⟨⟨s.val, by omega⟩, rfl⟩,
+        headEigenSubspace_mono hF.isHermitian
+          (idx.monotone (Fin.le_def.mpr (by dsimp; omega))) (hvV ⟨s.val, by omega⟩)⟩
+    calc (t : ℕ) + 1 = Module.finrank 𝕜 ↥(Submodule.span 𝕜 (Set.range p)) := by
+          rw [finrank_span_eq_card hp_lin, Fintype.card_fin]
+      _ ≤ _ := Submodule.finrank_mono hp_le
+  have htrM : RCLike.re (Vᴴ * (CFC.sqrt F * G * CFC.sqrt F) * V).trace ≤
+      ∑ t : Fin k, hM.eigenvalues₀ (Fin.cast (Fintype.card_fin d).symm (idx t)) := by
+    rw [re_trace_conjTranspose_mul_isometryMatrixOfOrthonormal, ← map_sum,
+      hv.sum_inner_apply_self_eq_of_span_eq hw hspan _, map_sum]
+    refine Finset.sum_le_sum fun t _ ↦ ?_
+    have hup := (isSymmetric_toEuclideanLin_iff.mpr hM).re_inner_apply_self_le_of_mem_spanIndices
+      finrank_euclideanSpace (fun _ hik ↦ hM.eigenvalues₀_antitone (by simpa using hik)) (hwW t)
+    rwa [hw.norm_eq_one t, one_pow, mul_one] at hup
   obtain ⟨U, hU, htr_eq⟩ := wangZhang_polar_reduction hkd hF hG V
   have hAk : (Vᴴ * F * V).IsHermitian := isHermitian_conjTranspose_mul_mul V hF.isHermitian
   have hBk : (Uᴴ * G * U).IsHermitian := isHermitian_conjTranspose_mul_mul U hG.isHermitian
-  have hvn := hAk.sum_eigenvalues₀_rev_mul_le_re_trace_mul hBk
+  have hvn := sum_eigenvalues₀_rev_mul_le_re_trace_mul hAk hBk
   have hF_bound : ∀ t : Fin k,
       hF.isHermitian.eigenvalues₀ (Fin.cast (Fintype.card_fin d).symm (idx t)) ≤
         hAk.eigenvalues₀ (Fin.cast (Fintype.card_fin k).symm t) := fun t ↦
     isometry_eigenvalues₀_le_of_finrank_inf hF.isHermitian hV (hdim t)
   have hF_nn : ∀ t : Fin k, 0 ≤
       hF.isHermitian.eigenvalues₀ (Fin.cast (Fintype.card_fin d).symm (idx t)) := fun t ↦
-    posSemidef_eigenvalues₀_nonneg_local hF _
-  have hG_nn : ∀ t : Fin k, 0 ≤ hG.isHermitian.eigenvalues₀ ⟨d - 1 - t.1, by
-      rw [Fintype.card_fin]; have := t.2; omega⟩ := fun t ↦
-    posSemidef_eigenvalues₀_nonneg_local hG _
+    hF.eigenvalues₀_nonneg _
+  have hG_nn : ∀ t : Fin k, 0 ≤ hG.isHermitian.eigenvalues₀ ⟨d - 1 - t.val, by
+      rw [Fintype.card_fin]; have := t.isLt; omega⟩ := fun t ↦
+    hG.eigenvalues₀_nonneg _
   have hstep1 : ∑ t : Fin k, hF.isHermitian.eigenvalues₀
         (Fin.cast (Fintype.card_fin d).symm (idx t)) *
-        hG.isHermitian.eigenvalues₀ ⟨d - 1 - t.1, by
-          rw [Fintype.card_fin]; have := t.2; omega⟩ ≤
+        hG.isHermitian.eigenvalues₀ ⟨d - 1 - t.val, by
+          rw [Fintype.card_fin]; have := t.isLt; omega⟩ ≤
       ∑ i : Fin (Fintype.card (Fin k)), hAk.eigenvalues₀ i * hBk.eigenvalues₀ i.rev := by
     rw [← (finCongr (Fintype.card_fin k).symm).sum_comp]
     exact Finset.sum_le_sum fun t _ ↦ mul_le_mul (hF_bound t)
@@ -648,9 +699,9 @@ private lemma submatrix_equiv_eigenvalues₀ {𝕜 n : Type*} [RCLike 𝕜] [Fin
   have hlist : List.ofFn (hA.submatrix e).eigenvalues₀ = List.ofFn hA.eigenvalues₀ := by
     rw [← (hA.submatrix e).sort_roots_charpoly_eq_eigenvalues₀,
       ← hA.sort_roots_charpoly_eq_eigenvalues₀, charpoly_submatrix_equiv_local]
-  have hs := congrArg (fun l : List ℝ ↦ l[i.1]?) hlist
+  have hs := congrArg (fun l : List ℝ ↦ l[i.val]?) hlist
   simp only [List.getElem?_ofFn, i.isLt, ↓reduceDIte,
-    show i.1 < Fintype.card (Fin (Fintype.card n)) from by rw [Fintype.card_fin]; exact i.isLt,
+    show i.val < Fintype.card (Fin (Fintype.card n)) from by rw [Fintype.card_fin]; exact i.isLt,
     Option.some.injEq] at hs
   exact hs
 
@@ -690,8 +741,8 @@ theorem PosSemidef.sum_le_sum_eigenvalues₀_sqrt_mul_mul_sqrt_of_fintype {𝕜 
     [Fintype n] [DecidableEq n] {k : ℕ} {F G : Matrix n n 𝕜} (hF : F.PosSemidef)
     (hG : G.PosSemidef) (idx : Fin k ↪o Fin (Fintype.card n)) :
     ∑ t : Fin k, hF.isHermitian.eigenvalues₀ (idx t) *
-        hG.isHermitian.eigenvalues₀ ⟨Fintype.card n - 1 - t.1, by
-          have := t.2
+        hG.isHermitian.eigenvalues₀ ⟨Fintype.card n - 1 - t.val, by
+          have := t.isLt
           have hkn : k ≤ Fintype.card n := by
             simpa only [Fintype.card_fin] using Fintype.card_le_of_embedding idx.toEmbedding
           omega⟩ ≤
@@ -764,14 +815,14 @@ private lemma eigenvalues₀_diagonal_fin_three {𝕜 : Type*} [RCLike 𝕜] {a 
     apply List.mergeSort_of_pairwise
     simp_rw [decide_eq_true_eq, ← List.sortedGE_iff_pairwise]; exact hd.sortedGE_ofFn
   simpa only [List.getElem?_ofFn, i.isLt, ↓reduceDIte, Fintype.card_fin, Option.some.injEq]
-    using congrArg (fun l : List ℝ ↦ l[i.1]?) hsort₀
+    using congrArg (fun l : List ℝ ↦ l[i.val]?) hsort₀
 
 private lemma eigs_of_charpoly_diag3 {𝕜 : Type*} [RCLike 𝕜] {A : Matrix (Fin 3) (Fin 3) 𝕜}
     (hA : A.IsHermitian) {a b c : ℝ} (hab : b ≤ a) (hbc : c ≤ b)
     (hchar : A.charpoly = (diagonal fun i : Fin 3 ↦ ((![a, b, c] i : ℝ) : 𝕜)).charpoly)
     (i : Fin 3) : hA.eigenvalues₀ (Fin.cast (Fintype.card_fin 3).symm i) = ![a, b, c] i := by
   have hD := diag_isHermitian_ofReal_fin_three (𝕜 := 𝕜) ![a, b, c]
-  rw [eigenvalues₀_eq_of_charpoly_eq_local hA hD hchar]
+  rw [(hA.eigenvalues₀_eq_eigenvalues₀_iff hD).mpr hchar]
   exact eigenvalues₀_diagonal_fin_three hab hbc hD i
 
 private lemma not_posSemidef_diag_of_neg {𝕜 : Type*} [RCLike 𝕜] (d : Fin 3 → ℝ) (i : Fin 3)
@@ -781,11 +832,11 @@ private lemma not_posSemidef_diag_of_neg {𝕜 : Type*} [RCLike 𝕜] (d : Fin 3
 
 private lemma castLE_fin3_eq (t : Fin 2) :
     Fin.castLE (by simp [Fintype.card_fin]) t =
-      Fin.cast (Fintype.card_fin 3).symm ⟨t.1, by omega⟩ := Fin.ext rfl
+      Fin.cast (Fintype.card_fin 3).symm ⟨t.val, by omega⟩ := Fin.ext rfl
 
 private lemma rev_sub_fin3_eq (t : Fin 2) :
-    (⟨3 - 1 - t.1, by rw [Fintype.card_fin]; omega⟩ : Fin (Fintype.card (Fin 3))) =
-      Fin.cast (Fintype.card_fin 3).symm ⟨2 - t.1, by omega⟩ := Fin.ext rfl
+    (⟨3 - 1 - t.val, by rw [Fintype.card_fin]; omega⟩ : Fin (Fintype.card (Fin 3))) =
+      Fin.cast (Fintype.card_fin 3).symm ⟨2 - t.val, by omega⟩ := Fin.ext rfl
 
 /-- **Non-commuting `Fin 3` PSD witness** for Wang–Zhang Theorems 3 & 4 at `idx = ![0, 2]`:
 `F = diag(4, 2, 1)` and `G = ![![3, 0, 2], ![0, 3, 0], ![2, 0, 6]]` satisfy `F * G ≠ G * F` and
@@ -799,7 +850,7 @@ theorem exists_wangZhang_noncomm_witness_fin_three {𝕜 : Type*} [RCLike 𝕜] 
     ∃ (hF : F.PosSemidef) (hG : G.PosSemidef),
       F * G ≠ G * F ∧
       (∑ t : Fin 2, hF.isHermitian.eigenvalues₀ (Fin.cast (Fintype.card_fin 3).symm (idx t)) *
-          hG.isHermitian.eigenvalues₀ ⟨3 - 1 - t.1, by rw [Fintype.card_fin]; omega⟩ = 11) ∧
+          hG.isHermitian.eigenvalues₀ ⟨3 - 1 - t.val, by rw [Fintype.card_fin]; omega⟩ = 11) ∧
       (∑ t : Fin 2, (isHermitian_sqrt_mul_mul_sqrt F hG.isHermitian).eigenvalues₀
           (Fin.cast (Fintype.card_fin 3).symm (idx t)) = 18) ∧
       (∑ t : Fin 2, hF.isHermitian.eigenvalues₀ (Fin.cast (Fintype.card_fin 3).symm (idx t)) *
@@ -864,7 +915,7 @@ theorem exists_wangZhang_monotone_not_strictMono_counterexample_fin_three {𝕜 
       (∑ t : Fin 2, (isHermitian_sqrt_mul_mul_sqrt F hG.isHermitian).eigenvalues₀
           (Fin.cast (Fintype.card_fin 3).symm (idx2 t)) <
         ∑ t : Fin 2, hF.isHermitian.eigenvalues₀ (Fin.cast (Fintype.card_fin 3).symm (idx2 t)) *
-          hG.isHermitian.eigenvalues₀ ⟨3 - 1 - t.1, by rw [Fintype.card_fin]; omega⟩) := by
+          hG.isHermitian.eigenvalues₀ ⟨3 - 1 - t.val, by rw [Fintype.card_fin]; omega⟩) := by
   intro F G idx0 idx2
   have hF : F.PosSemidef := posSemidef_diag3 (by norm_num) (by norm_num) (by norm_num)
   have hG : G.PosSemidef := posSemidef_diag3 (by norm_num) (by norm_num) (by norm_num)
@@ -908,7 +959,7 @@ theorem exists_wangZhang_not_posSemidef_counterexample_fin_three {𝕜 : Type*} 
         ∑ t : Fin 2, hFG₁.eigenvalues₀ (Fin.cast (Fintype.card_fin 3).symm (idx t))) ∧
       (∑ t : Fin 2, hFG₂.eigenvalues₀ (Fin.cast (Fintype.card_fin 3).symm (idx t)) <
         ∑ t : Fin 2, hF₂.eigenvalues₀ (Fin.cast (Fintype.card_fin 3).symm (idx t)) *
-          hG₂.isHermitian.eigenvalues₀ ⟨3 - 1 - t.1, by rw [Fintype.card_fin]; omega⟩) := by
+          hG₂.isHermitian.eigenvalues₀ ⟨3 - 1 - t.val, by rw [Fintype.card_fin]; omega⟩) := by
   intro F₁ G₁ F₂ G₂ idx
   have hF₁ := diag_isHermitian_ofReal_fin_three (𝕜 := 𝕜) ![1, 0, -1]
   have hG₁ := diag_isHermitian_ofReal_fin_three (𝕜 := 𝕜) ![1, 0, -2]

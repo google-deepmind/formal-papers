@@ -54,6 +54,11 @@ half-plane `Complex.closedUpperHalfPlane` and its Poisson integral representatio
   `Complex.HalfPlaneRadialAlg.toBoundaryLp`, `Complex.isometry_halfPlaneRadialAlg_toBoundaryLp`,
   `Complex.isClosed_range_halfPlaneRadialAlg_toBoundaryLp`,
   `Complex.isClosed_memHalfPlaneRadial_ofReal`.
+
+## References
+
+* Aleksei Aleksandrov, Vladimir Peller, *Analytic Schur multipliers*, arXiv:2506.15173 (2025)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -126,15 +131,15 @@ instance instNonemptyClosedUpperHalfPlane : Nonempty closedUpperHalfPlane :=
 
 /-- Canonical inclusion of the open upper half-plane into `Complex.closedUpperHalfPlane`. -/
 def ofOpenUHPClosed (z : UpperHalfPlane.upperHalfPlaneSet) : closedUpperHalfPlane :=
-  ⟨z.1, upperHalfPlaneSet_subset_closedUpperHalfPlane z.2⟩
+  ⟨z.val, upperHalfPlaneSet_subset_closedUpperHalfPlane z.property⟩
 
 /-- Explicit definition of `Complex.ofOpenUHPClosed`. -/
 lemma ofOpenUHPClosed_def (z : UpperHalfPlane.upperHalfPlaneSet) :
-    ofOpenUHPClosed z = ⟨z.1, upperHalfPlaneSet_subset_closedUpperHalfPlane z.2⟩ := rfl
+    ofOpenUHPClosed z = ⟨z.val, upperHalfPlaneSet_subset_closedUpperHalfPlane z.property⟩ := rfl
 
 @[simp, grind =]
 lemma coe_ofOpenUHPClosed (z : UpperHalfPlane.upperHalfPlaneSet) :
-    (ofOpenUHPClosed z : ℂ) = z.1 := rfl
+    (ofOpenUHPClosed z : ℂ) = z.val := rfl
 
 /-- `Complex.ofOpenUHPClosed` is injective. -/
 lemma ofOpenUHPClosed_injective : Function.Injective ofOpenUHPClosed := fun _ _ h ↦
@@ -143,25 +148,25 @@ lemma ofOpenUHPClosed_injective : Function.Injective ofOpenUHPClosed := fun _ _ 
 /-- `Complex.ofOpenUHPClosed` is continuous. -/
 @[continuity, fun_prop]
 lemma continuous_ofOpenUHPClosed : Continuous ofOpenUHPClosed :=
-  continuous_subtype_val.subtype_mk _
+  continuous_subtypeVal.subtype_mk _
 
 /-- Vertical translation `z ↦ z + t * I` on `Complex.closedUpperHalfPlane` for `0 ≤ t`. -/
 def shiftClosedUHP (z : closedUpperHalfPlane) {t : ℝ} (ht : 0 ≤ t) :
     closedUpperHalfPlane :=
-  ⟨z.1 + (t : ℂ) * I, mem_closedUpperHalfPlane_iff.mpr (by
+  ⟨z.val + (t : ℂ) * I, mem_closedUpperHalfPlane_iff.mpr (by
     simpa [Complex.add_im, Complex.mul_im] using
-      add_nonneg (mem_closedUpperHalfPlane_iff.mp z.2) ht)⟩
+      add_nonneg (mem_closedUpperHalfPlane_iff.mp z.property) ht)⟩
 
 /-- Explicit definition of `Complex.shiftClosedUHP`. -/
 lemma shiftClosedUHP_def (z : closedUpperHalfPlane) {t : ℝ} (ht : 0 ≤ t) :
     shiftClosedUHP z ht =
-      ⟨z.1 + (t : ℂ) * I, mem_closedUpperHalfPlane_iff.mpr (by
+      ⟨z.val + (t : ℂ) * I, mem_closedUpperHalfPlane_iff.mpr (by
         simpa [Complex.add_im, Complex.mul_im] using
-          add_nonneg (mem_closedUpperHalfPlane_iff.mp z.2) ht)⟩ := rfl
+          add_nonneg (mem_closedUpperHalfPlane_iff.mp z.property) ht)⟩ := rfl
 
 @[simp, grind =]
 lemma coe_shiftClosedUHP (z : closedUpperHalfPlane) {t : ℝ} (ht : 0 ≤ t) :
-    (shiftClosedUHP z ht : ℂ) = z.1 + (t : ℂ) * I := rfl
+    (shiftClosedUHP z ht : ℂ) = z.val + (t : ℂ) * I := rfl
 
 @[simp]
 lemma shiftClosedUHP_zero (z : closedUpperHalfPlane) : shiftClosedUHP z le_rfl = z :=
@@ -170,27 +175,27 @@ lemma shiftClosedUHP_zero (z : closedUpperHalfPlane) : shiftClosedUHP z le_rfl =
 /-- Vertical translation `z ↦ z + t * I` is continuous on `Complex.closedUpperHalfPlane`. -/
 lemma continuous_shiftClosedUHP {t : ℝ} (ht : 0 ≤ t) :
     Continuous (fun z : closedUpperHalfPlane ↦ shiftClosedUHP z ht) :=
-  (continuous_subtype_val.add continuous_const).subtype_mk _
+  (continuous_subtypeVal.add continuous_const).subtype_mk _
 
 /-- Vertical translation `z ↦ z + t * I` from `Complex.closedUpperHalfPlane` into
 `UpperHalfPlane.upperHalfPlaneSet` for `0 < t`. -/
 def shiftOpenUHP (z : closedUpperHalfPlane) {t : ℝ} (ht : 0 < t) :
     UpperHalfPlane.upperHalfPlaneSet :=
-  ⟨z.1 + (t : ℂ) * I, by
-    change 0 < (z.1 + (t : ℂ) * I).im
+  ⟨z.val + (t : ℂ) * I, by
+    change 0 < (z.val + (t : ℂ) * I).im
     simpa [Complex.add_im, Complex.mul_im] using add_pos_of_nonneg_of_pos
-      (mem_closedUpperHalfPlane_iff.mp z.2) ht⟩
+      (mem_closedUpperHalfPlane_iff.mp z.property) ht⟩
 
 /-- Explicit definition of `Complex.shiftOpenUHP`. -/
 lemma shiftOpenUHP_def (z : closedUpperHalfPlane) {t : ℝ} (ht : 0 < t) :
-    shiftOpenUHP z ht = ⟨z.1 + (t : ℂ) * I, by
-      change 0 < (z.1 + (t : ℂ) * I).im
+    shiftOpenUHP z ht = ⟨z.val + (t : ℂ) * I, by
+      change 0 < (z.val + (t : ℂ) * I).im
       simpa [Complex.add_im, Complex.mul_im] using add_pos_of_nonneg_of_pos
-        (mem_closedUpperHalfPlane_iff.mp z.2) ht⟩ := rfl
+        (mem_closedUpperHalfPlane_iff.mp z.property) ht⟩ := rfl
 
 @[simp, grind =]
 lemma coe_shiftOpenUHP (z : closedUpperHalfPlane) {t : ℝ} (ht : 0 < t) :
-    (shiftOpenUHP z ht : ℂ) = z.1 + (t : ℂ) * I := rfl
+    (shiftOpenUHP z ht : ℂ) = z.val + (t : ℂ) * I := rfl
 
 @[simp, grind =]
 lemma ofOpenUHPClosed_shiftOpenUHP (z : closedUpperHalfPlane) {t : ℝ} (ht : 0 < t) :
@@ -219,8 +224,8 @@ lemma uhpZeroExtend_of_notMem (f : closedUpperHalfPlane → ℂ) {z : ℂ}
 
 @[simp, grind =]
 lemma uhpZeroExtend_coe (f : closedUpperHalfPlane → ℂ) (z : closedUpperHalfPlane) :
-    uhpZeroExtend f z.1 = f z :=
-  uhpZeroExtend_of_mem f z.2
+    uhpZeroExtend f z.val = f z :=
+  uhpZeroExtend_of_mem f z.property
 
 end ClosedUpperHalfPlane
 
@@ -278,18 +283,18 @@ theorem MemHalfPlaneRadial.tendsto_vertical_closedUpperHalfPlane {f : closedUppe
     (hf : MemHalfPlaneRadial f) (z : closedUpperHalfPlane) :
     Tendsto (fun t : ℝ ↦ if ht : 0 < t then f (shiftClosedUHP z ht.le) else 0)
       (𝓝[>] (0 : ℝ)) (𝓝 (f z)) := by
-  rcases eq_or_lt_of_le (mem_closedUpperHalfPlane_iff.mp z.2) with h0 | hpos
-  · have hz : z = ofRealClosedUHP z.1.re := Subtype.ext (Complex.ext rfl (by simp [h0]))
+  rcases eq_or_lt_of_le (mem_closedUpperHalfPlane_iff.mp z.property) with h0 | hpos
+  · have hz : z = ofRealClosedUHP z.val.re := Subtype.ext (Complex.ext rfl (by simp [h0]))
     rw [hz]
-    exact hf.tendsto_vertical z.1.re
-  · have hcont : ContinuousAt (uhpZeroExtend f) z.1 :=
+    exact hf.tendsto_vertical z.val.re
+  · have hcont : ContinuousAt (uhpZeroExtend f) z.val :=
       hf.differentiableOn.continuousOn.continuousAt
         (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hpos)
-    have hlim : Tendsto (fun t : ℝ ↦ z.1 + (t : ℂ) * I) (𝓝[>] (0 : ℝ)) (𝓝 z.1) := by
+    have hlim : Tendsto (fun t : ℝ ↦ z.val + (t : ℂ) * I) (𝓝[>] (0 : ℝ)) (𝓝 z.val) := by
       simpa using tendsto_const_nhds.add
         (((Complex.continuous_ofReal.continuousAt (x := (0 : ℝ))).tendsto.mono_left
           nhdsWithin_le_nhds).mul_const I)
-    have hcomp : Tendsto (fun t : ℝ ↦ uhpZeroExtend f (z.1 + (t : ℂ) * I))
+    have hcomp : Tendsto (fun t : ℝ ↦ uhpZeroExtend f (z.val + (t : ℂ) * I))
         (𝓝[>] (0 : ℝ)) (𝓝 (f z)) := by
       simpa only [uhpZeroExtend_coe, Function.comp_def] using hcont.tendsto.comp hlim
     refine hcomp.congr' ?_
@@ -366,10 +371,10 @@ limits everywhere on $\mathbb{R}$. -/
 noncomputable def HalfPlaneRadialAlg :
     Subalgebra ℂ (lp (fun _ : closedUpperHalfPlane ↦ ℂ) ∞) where
   carrier := {f : lp (fun _ : closedUpperHalfPlane ↦ ℂ) ∞ | MemHalfPlaneRadial f}
-  mul_mem' {f g} hf hg := by simpa only [Set.mem_ofPred_eq, lp.infty_coeFn_mul] using hf.mul hg
-  one_mem' := by simpa only [Set.mem_ofPred_eq, lp.infty_coeFn_one] using memHalfPlaneRadial_one
-  add_mem' {f g} hf hg := by simpa only [Set.mem_ofPred_eq, lp.coeFn_add] using hf.add hg
-  zero_mem' := by simpa only [Set.mem_ofPred_eq, lp.coeFn_zero] using memHalfPlaneRadial_zero
+  mul_mem' {f g} hf hg := by simpa only [Set.mem_ofPred_eq, FunLike.coe_mul] using hf.mul hg
+  one_mem' := by simpa only [Set.mem_ofPred_eq, FunLike.coe_one] using memHalfPlaneRadial_one
+  add_mem' {f g} hf hg := by simpa only [Set.mem_ofPred_eq, FunLike.coe_add] using hf.add hg
+  zero_mem' := by simpa only [Set.mem_ofPred_eq, FunLike.coe_zero] using memHalfPlaneRadial_zero
   algebraMap_mem' c := by
     have hconst : ⇑(algebraMap ℂ (lp (fun _ : closedUpperHalfPlane ↦ ℂ) ∞) c) =
         fun _ : closedUpperHalfPlane ↦ c := by
@@ -394,7 +399,7 @@ theorem isClosed_halfPlaneRadialAlg :
     rw [Metric.tendstoUniformly_iff]
     intro ε hε
     filter_upwards [Metric.tendsto_nhds.mp hlim ε hε] with n hn z
-    rw [dist_comm, dist_eq_norm, ← Pi.sub_apply, ← lp.coeFn_sub]
+    rw [dist_comm, dist_eq_norm, ← Pi.sub_apply, ← FunLike.coe_sub]
     exact (lp.norm_apply_le_norm ENNReal.top_ne_zero (F n - f) z).trans_lt
       (by simpa only [dist_eq_norm] using hn)
   have hunifOn : TendstoUniformlyOn (fun n ↦ uhpZeroExtend (F n)) (uhpZeroExtend f) atTop
@@ -438,35 +443,35 @@ noncomputable def HalfPlaneRadialAlg.of {f : closedUpperHalfPlane → ℂ}
 @[simp, grind =]
 lemma HalfPlaneRadialAlg.of_apply {f : closedUpperHalfPlane → ℂ}
     (hf : MemHalfPlaneRadial f) (z : closedUpperHalfPlane) :
-    (HalfPlaneRadialAlg.of hf).1 z = f z := rfl
+    (HalfPlaneRadialAlg.of hf).val z = f z := rfl
 
 /-- Pointwise evaluation bound `‖f.1 z‖ ≤ ‖f‖` for `f : Complex.HalfPlaneRadialAlg`. -/
 lemma norm_halfPlaneRadialAlg_apply_le (f : HalfPlaneRadialAlg) (z : closedUpperHalfPlane) :
-    ‖f.1 z‖ ≤ ‖f‖ :=
-  lp.norm_apply_le_norm ENNReal.top_ne_zero f.1 z
+    ‖f.val z‖ ≤ ‖f‖ :=
+  lp.norm_apply_le_norm ENNReal.top_ne_zero f.val z
 
 /-- Two elements of `Complex.HalfPlaneRadialAlg` agreeing on `UpperHalfPlane.upperHalfPlaneSet`
 are equal on all of `Complex.closedUpperHalfPlane`. -/
 theorem eq_of_eqOn_uhp_halfPlaneRadialAlg {f g : HalfPlaneRadialAlg}
     (h : ∀ z : UpperHalfPlane.upperHalfPlaneSet,
-      f.1 (ofOpenUHPClosed z) = g.1 (ofOpenUHPClosed z)) : f = g := by
+      f.val (ofOpenUHPClosed z) = g.val (ofOpenUHPClosed z)) : f = g := by
   apply Subtype.ext; apply lp.ext; funext z
-  rcases eq_or_lt_of_le (mem_closedUpperHalfPlane_iff.mp z.2) with h0 | hpos
-  · have hz : z = ofRealClosedUHP z.1.re :=
+  rcases eq_or_lt_of_le (mem_closedUpperHalfPlane_iff.mp z.property) with h0 | hpos
+  · have hz : z = ofRealClosedUHP z.val.re :=
       Subtype.ext (Complex.ext rfl (by simp [h0]))
     rw [hz]
     have hfg : (fun t : ℝ ↦
-          if ht : 0 < t then f.1 (shiftClosedUHP (ofRealClosedUHP z.1.re) ht.le) else 0) =
+          if ht : 0 < t then f.val (shiftClosedUHP (ofRealClosedUHP z.val.re) ht.le) else 0) =
         fun t : ℝ ↦
-          if ht : 0 < t then g.1 (shiftClosedUHP (ofRealClosedUHP z.1.re) ht.le) else 0 := by
+          if ht : 0 < t then g.val (shiftClosedUHP (ofRealClosedUHP z.val.re) ht.le) else 0 := by
       funext t
       by_cases ht : 0 < t
       · simp only [ht, ↓reduceDIte, ← ofOpenUHPClosed_shiftOpenUHP]
-        exact h (shiftOpenUHP (ofRealClosedUHP z.1.re) ht)
+        exact h (shiftOpenUHP (ofRealClosedUHP z.val.re) ht)
       · simp [ht]
-    exact tendsto_nhds_unique (f.2.tendsto_vertical z.1.re)
-      (hfg ▸ g.2.tendsto_vertical z.1.re)
-  · exact h ⟨z.1, hpos⟩
+    exact tendsto_nhds_unique (f.property.tendsto_vertical z.val.re)
+      (hfg ▸ g.property.tendsto_vertical z.val.re)
+  · exact h ⟨z.val, hpos⟩
 
 end HalfPlaneRadialAlg
 
@@ -661,13 +666,13 @@ theorem integrable_poissonKernelUHP_mul_ofReal {f : closedUpperHalfPlane → ℂ
 two elements whose real-line traces agree almost everywhere on $\mathbb{R}$ are identical on
 $\overline{\mathbb{C}_+}$. -/
 theorem eq_of_ae_eq_ofReal_halfPlaneRadialAlg {f g : HalfPlaneRadialAlg}
-    (h : (fun t : ℝ ↦ f.1 (ofRealClosedUHP t)) =ᵐ[volume] fun t : ℝ ↦ g.1 (ofRealClosedUHP t)) :
+    (h : (fun t : ℝ ↦ f.val (ofRealClosedUHP t)) =ᵐ[volume] fun t : ℝ ↦ g.val (ofRealClosedUHP t)) :
     f = g := by
   refine eq_of_eqOn_uhp_halfPlaneRadialAlg fun w ↦ ?_
-  have hw : 0 < w.1.im := w.2
-  have hof : ofOpenUHPClosed w = ⟨w.1, mem_closedUpperHalfPlane_iff.mpr hw.le⟩ := rfl
-  rw [hof, poissonIntegral_eq_of_memHalfPlaneRadial f.2 hw,
-    poissonIntegral_eq_of_memHalfPlaneRadial g.2 hw]
+  have hw : 0 < w.val.im := w.property
+  have hof : ofOpenUHPClosed w = ⟨w.val, mem_closedUpperHalfPlane_iff.mpr hw.le⟩ := rfl
+  rw [hof, poissonIntegral_eq_of_memHalfPlaneRadial f.property hw,
+    poissonIntegral_eq_of_memHalfPlaneRadial g.property hw]
   refine integral_congr_ae ?_
   filter_upwards [h] with t ht
   rw [ht]
@@ -678,18 +683,18 @@ $z \in \overline{\mathbb{C}_+}$. -/
 theorem norm_le_of_forall_ofReal_norm_le_halfPlaneRadial {f : closedUpperHalfPlane → ℂ}
     (hf : MemHalfPlaneRadial f) {M : ℝ} (hM : ∀ x : ℝ, ‖f (ofRealClosedUHP x)‖ ≤ M)
     (z : closedUpperHalfPlane) : ‖f z‖ ≤ M := by
-  rcases eq_or_lt_of_le (mem_closedUpperHalfPlane_iff.mp z.2) with h0 | hpos
-  · have hz : z = ofRealClosedUHP z.1.re := Subtype.ext (Complex.ext rfl (by simp [h0]))
+  rcases eq_or_lt_of_le (mem_closedUpperHalfPlane_iff.mp z.property) with h0 | hpos
+  · have hz : z = ofRealClosedUHP z.val.re := Subtype.ext (Complex.ext rfl (by simp [h0]))
     rw [hz]
-    exact hM z.1.re
-  · have hz_eq : z = ⟨z.1, mem_closedUpperHalfPlane_iff.mpr hpos.le⟩ := rfl
+    exact hM z.val.re
+  · have hz_eq : z = ⟨z.val, mem_closedUpperHalfPlane_iff.mpr hpos.le⟩ := rfl
     rw [hz_eq, poissonIntegral_eq_of_memHalfPlaneRadial hf hpos]
     have hint_P := integrable_poissonKernelUHP hpos
     have hint_Pf := integrable_poissonKernelUHP_mul_ofReal hf hpos
-    calc ‖∫ t : ℝ, (poissonKernelUHP z.1 t : ℂ) * f (ofRealClosedUHP t)‖
-        ≤ ∫ t : ℝ, ‖(poissonKernelUHP z.1 t : ℂ) * f (ofRealClosedUHP t)‖ :=
+    calc ‖∫ t : ℝ, (poissonKernelUHP z.val t : ℂ) * f (ofRealClosedUHP t)‖
+        ≤ ∫ t : ℝ, ‖(poissonKernelUHP z.val t : ℂ) * f (ofRealClosedUHP t)‖ :=
           norm_integral_le_integral_norm _
-      _ ≤ ∫ t : ℝ, poissonKernelUHP z.1 t * M := by
+      _ ≤ ∫ t : ℝ, poissonKernelUHP z.val t * M := by
           refine integral_mono hint_Pf.norm (hint_P.mul_const M) fun t ↦ ?_
           rw [norm_mul, Complex.norm_real,
             Real.norm_of_nonneg (poissonKernelUHP_nonneg hpos t)]
@@ -699,18 +704,18 @@ theorem norm_le_of_forall_ofReal_norm_le_halfPlaneRadial {f : closedUpperHalfPla
 /-- **Boundary supremum norm identity** on $H^\infty_{\mathrm{r}}(\mathbb{C}_+)$:
 $\|f\|_{H^\infty_{\mathrm{r}}} = \sup_{x \in \mathbb{R}} \|f(x)\|$. -/
 theorem norm_halfPlaneRadialAlg_eq_iSup_ofReal (f : HalfPlaneRadialAlg) :
-    ‖f‖ = ⨆ x : ℝ, ‖f.1 (ofRealClosedUHP x)‖ := by
-  have hbdd : BddAbove (Set.range fun x : ℝ ↦ ‖f.1 (ofRealClosedUHP x)‖) :=
+    ‖f‖ = ⨆ x : ℝ, ‖f.val (ofRealClosedUHP x)‖ := by
+  have hbdd : BddAbove (Set.range fun x : ℝ ↦ ‖f.val (ofRealClosedUHP x)‖) :=
     ⟨‖f‖, by rintro _ ⟨x, rfl⟩; exact norm_halfPlaneRadialAlg_apply_le f (ofRealClosedUHP x)⟩
   refine le_antisymm ?_ (ciSup_le fun x ↦ norm_halfPlaneRadialAlg_apply_le f (ofRealClosedUHP x))
   refine lp.norm_le_of_forall_le (Real.iSup_nonneg fun x ↦ norm_nonneg _) fun z ↦ ?_
-  exact norm_le_of_forall_ofReal_norm_le_halfPlaneRadial f.2 (fun x ↦ le_ciSup hbdd x) z
+  exact norm_le_of_forall_ofReal_norm_le_halfPlaneRadial f.property (fun x ↦ le_ciSup hbdd x) z
 
 /-- Canonical boundary restriction homomorphism
 $H^\infty_{\mathrm{r}}(\mathbb{C}_+) \hookrightarrow \ell^\infty(\mathbb{R})$. -/
 noncomputable def HalfPlaneRadialAlg.toBoundaryLp :
     HalfPlaneRadialAlg →ₐ[ℂ] lp (fun _ : ℝ ↦ ℂ) ∞ where
-  toFun f := ⟨fun x : ℝ ↦ f.1 (ofRealClosedUHP x), memℓp_infty ⟨‖f‖, by
+  toFun f := ⟨fun x : ℝ ↦ f.val (ofRealClosedUHP x), memℓp_infty ⟨‖f‖, by
     rintro _ ⟨x, rfl⟩; exact norm_halfPlaneRadialAlg_apply_le f (ofRealClosedUHP x)⟩⟩
   map_one' := by apply lp.ext; funext x; rfl
   map_mul' _ _ := by apply lp.ext; funext x; rfl
@@ -722,7 +727,7 @@ noncomputable def HalfPlaneRadialAlg.toBoundaryLp :
 
 @[simp, grind =]
 lemma HalfPlaneRadialAlg.toBoundaryLp_apply (f : HalfPlaneRadialAlg) (x : ℝ) :
-    HalfPlaneRadialAlg.toBoundaryLp f x = f.1 (ofRealClosedUHP x) := rfl
+    HalfPlaneRadialAlg.toBoundaryLp f x = f.val (ofRealClosedUHP x) := rfl
 
 /-- Boundary restriction `Complex.HalfPlaneRadialAlg.toBoundaryLp` preserves the supremum norm. -/
 theorem norm_halfPlaneRadialAlg_toBoundaryLp (f : HalfPlaneRadialAlg) :
@@ -812,24 +817,24 @@ theorem tsum_norm_sq_le_of_forall_ofReal_halfPlaneRadial
       ∑' n, ‖f n (ofRealClosedUHP x)‖ ^ 2 ≤ M ^ 2)
     (z : closedUpperHalfPlane) :
     Summable (fun n ↦ ‖f n z‖ ^ 2) ∧ ∑' n, ‖f n z‖ ^ 2 ≤ M ^ 2 := by
-  rcases eq_or_lt_of_le (mem_closedUpperHalfPlane_iff.mp z.2) with h0 | hpos
-  · have hz : z = ofRealClosedUHP z.1.re := Subtype.ext (Complex.ext rfl (by simp [h0]))
+  rcases eq_or_lt_of_le (mem_closedUpperHalfPlane_iff.mp z.property) with h0 | hpos
+  · have hz : z = ofRealClosedUHP z.val.re := Subtype.ext (Complex.ext rfl (by simp [h0]))
     rw [hz]
-    exact hsum z.1.re
+    exact hsum z.val.re
   · have hint_term : ∀ n : ℕ,
-        Integrable (fun t : ℝ ↦ poissonKernelUHP z.1 t * ‖f n (ofRealClosedUHP t)‖ ^ 2) :=
+        Integrable (fun t : ℝ ↦ poissonKernelUHP z.val t * ‖f n (ofRealClosedUHP t)‖ ^ 2) :=
       fun n ↦ integrable_poissonKernelUHP_mul_norm_sq (hf n) hpos
     have hfin : ∀ N : ℕ, ∑ n ∈ Finset.range N, ‖f n z‖ ^ 2 ≤ M ^ 2 := fun N ↦ by
-      have hz_eq : z = ⟨z.1, mem_closedUpperHalfPlane_iff.mpr hpos.le⟩ := rfl
+      have hz_eq : z = ⟨z.val, mem_closedUpperHalfPlane_iff.mpr hpos.le⟩ := rfl
       calc ∑ n ∈ Finset.range N, ‖f n z‖ ^ 2
           ≤ ∑ n ∈ Finset.range N,
-              ∫ t : ℝ, poissonKernelUHP z.1 t * ‖f n (ofRealClosedUHP t)‖ ^ 2 :=
+              ∫ t : ℝ, poissonKernelUHP z.val t * ‖f n (ofRealClosedUHP t)‖ ^ 2 :=
             Finset.sum_le_sum fun n _ ↦ by
               rw [hz_eq]; exact norm_sq_le_poissonIntegral_norm_sq (hf n) hpos
         _ = ∫ t : ℝ, ∑ n ∈ Finset.range N,
-              poissonKernelUHP z.1 t * ‖f n (ofRealClosedUHP t)‖ ^ 2 :=
+              poissonKernelUHP z.val t * ‖f n (ofRealClosedUHP t)‖ ^ 2 :=
             (integral_finsetSum (Finset.range N) fun n _ ↦ hint_term n).symm
-        _ ≤ ∫ t : ℝ, poissonKernelUHP z.1 t * M ^ 2 := by
+        _ ≤ ∫ t : ℝ, poissonKernelUHP z.val t * M ^ 2 := by
             refine integral_mono
               (integrable_finsetSum (Finset.range N) fun n _ ↦ hint_term n)
               ((integrable_poissonKernelUHP hpos).mul_const (M ^ 2)) fun t ↦ ?_
@@ -847,8 +852,8 @@ if a sequence $f_k \in H^\infty_{\mathrm{r}}(\mathbb{C}_+)$ converges uniformly 
 to $g : \mathbb{R} \to \mathbb{C}$, then $g$ is the boundary trace of some
 $f \in H^\infty_{\mathrm{r}}(\mathbb{C}_+)$. -/
 theorem isClosed_memHalfPlaneRadial_ofReal {f : ℕ → HalfPlaneRadialAlg} {g : ℝ → ℂ}
-    (hunif : TendstoUniformly (fun k x ↦ (f k).1 (ofRealClosedUHP x)) g atTop) :
-    ∃ h : HalfPlaneRadialAlg, ∀ x : ℝ, h.1 (ofRealClosedUHP x) = g x := by
+    (hunif : TendstoUniformly (fun k x ↦ (f k).val (ofRealClosedUHP x)) g atTop) :
+    ∃ h : HalfPlaneRadialAlg, ∀ x : ℝ, h.val (ofRealClosedUHP x) = g x := by
   have hcauchy_bdry : CauchySeq (fun k ↦ HalfPlaneRadialAlg.toBoundaryLp (f k)) := by
     rw [Metric.cauchySeq_iff]
     intro ε hε
@@ -859,17 +864,17 @@ theorem isClosed_memHalfPlaneRadial_ofReal {f : ℕ → HalfPlaneRadialAlg} {g :
     have hle : ‖HalfPlaneRadialAlg.toBoundaryLp (f k) - HalfPlaneRadialAlg.toBoundaryLp (f m)‖ ≤
         ε / 2 := by
       refine lp.norm_le_of_forall_le (by positivity) fun x ↦ ?_
-      change ‖(f k).1 (ofRealClosedUHP x) - (f m).1 (ofRealClosedUHP x)‖ ≤ ε / 2
+      change ‖(f k).val (ofRealClosedUHP x) - (f m).val (ofRealClosedUHP x)‖ ≤ ε / 2
       have hk' := hN k hk x
       have hm' := hN m hm x
       rw [dist_eq_norm] at hk' hm'
-      calc ‖(f k).1 (ofRealClosedUHP x) - (f m).1 (ofRealClosedUHP x)‖
-          = ‖((f k).1 (ofRealClosedUHP x) - g x) + (g x - (f m).1 (ofRealClosedUHP x))‖ := by
+      calc ‖(f k).val (ofRealClosedUHP x) - (f m).val (ofRealClosedUHP x)‖
+          = ‖((f k).val (ofRealClosedUHP x) - g x) + (g x - (f m).val (ofRealClosedUHP x))‖ := by
             congr 1; ring
-        _ ≤ ‖(f k).1 (ofRealClosedUHP x) - g x‖ + ‖g x - (f m).1 (ofRealClosedUHP x)‖ :=
+        _ ≤ ‖(f k).val (ofRealClosedUHP x) - g x‖ + ‖g x - (f m).val (ofRealClosedUHP x)‖ :=
             norm_add_le _ _
-        _ = ‖g x - (f k).1 (ofRealClosedUHP x)‖ + ‖g x - (f m).1 (ofRealClosedUHP x)‖ := by
-            rw [norm_sub_rev ((f k).1 (ofRealClosedUHP x)) (g x)]
+        _ = ‖g x - (f k).val (ofRealClosedUHP x)‖ + ‖g x - (f m).val (ofRealClosedUHP x)‖ := by
+            rw [norm_sub_rev ((f k).val (ofRealClosedUHP x)) (g x)]
         _ ≤ ε / 4 + ε / 4 := add_le_add hk'.le hm'.le
         _ = ε / 2 := by ring
     exact hle.trans_lt (half_lt_self hε)
@@ -878,9 +883,9 @@ theorem isClosed_memHalfPlaneRadial_ofReal {f : ℕ → HalfPlaneRadialAlg} {g :
     simpa only [isometry_halfPlaneRadialAlg_toBoundaryLp.dist_eq] using hcauchy_bdry
   obtain ⟨h, hh⟩ := CompleteSpace.complete hcauchy
   refine ⟨h, fun x ↦ ?_⟩
-  have heval : Continuous (fun u : HalfPlaneRadialAlg ↦ u.1 (ofRealClosedUHP x)) :=
+  have heval : Continuous (fun u : HalfPlaneRadialAlg ↦ u.val (ofRealClosedUHP x)) :=
     (lp.lipschitzWith_one_eval ∞ (ofRealClosedUHP x)).continuous.comp
-      continuous_subtype_val
+      continuous_subtypeVal
   exact tendsto_nhds_unique ((heval.tendsto h).comp hh) (hunif.tendsto_at x)
 
 end PoissonRepresentation

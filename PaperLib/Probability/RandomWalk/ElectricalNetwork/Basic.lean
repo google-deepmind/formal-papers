@@ -28,6 +28,11 @@ unit-conductance specialization to finite simple graphs (`SimpleGraph.unitConduc
   `SimpleGraph.vertexConductance_unitConductance`,
   `SimpleGraph.totalConductance_unitConductance`: simple-graph unit conductance network, graph
   random-walk kernel, vertex degree identity, and `2 * |E|` handshake formula.
+
+## References
+
+* Tongseok Lim, *Axiomatic and Probabilistic Foundations for the Hodge-Theoretic Shapley Value*,
+  arXiv:2106.15094 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

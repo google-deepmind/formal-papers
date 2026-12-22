@@ -62,7 +62,7 @@ private abbrev qForm {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) (v : Euc n) : �
 private abbrev td (x : ℝ) : ℝ := _root_.ProbabilityTheory.torusDist x
 
 private abbrev roundSpan {d : ℕ} (B : Set ℝ) (z : Fin d → ℝ) : Submodule ℤ (Euc d) :=
-  Submodule.span ℤ (Set.range fun u : B ↦ WithLp.toLp 2 (fun j ↦ (roundingVec z u.1 j : ℝ)))
+  Submodule.span ℤ (Set.range fun u : B ↦ WithLp.toLp 2 (fun j ↦ (roundingVec z u.val j : ℝ)))
 
 private abbrev unitBallVol (n : ℕ) : ℝ := volume.real (ConvexBody.euclideanUnitBall n : Set (Euc n))
 
@@ -563,7 +563,7 @@ private lemma terminal_d_lt_r_cgap_card {d r m : ℕ} (_hd : 1 ≤ d) (hdr : d <
         exact Finset.sum_congr rfl fun j _ ↦ by
           change (c j.succ : ℝ) * bR j m = (c j.succ : ℝ) * ((b j : ZLattice.dual Λ) : Euc d) m
           rw [b.ofZLatticeBasis_apply ℝ (ZLattice.dual Λ) j]
-      rw [hptail]; exact (∑ j : Fin d, c j.succ • b j).2
+      rw [hptail]; exact (∑ j : Fin d, c j.succ • b j).property
   let I_0 : Set (Euc (d + 1)) := {v | |v 0| ≤ 1 / 4 ∧ ∀ j : Fin d, v j.succ = 0}
   have hI0_closed : IsClosed I_0 :=
     (isClosed_le (continuous_abs.comp (EuclideanSpace.proj 0).continuous) continuous_const).inter
@@ -1063,7 +1063,7 @@ private lemma terminal_small_alpha_bound {C_cov : ℝ} (hC_cov : 1 ≤ C_cov) {d
     rw [← mul_div_assoc, le_div_iff₀ hm_pos]; linarith
   exact le_btcTargetRhs_of_sqrt hη_pos.le hle_m
 
-/-- **Terminal Dual-Lattice Ellipsoid Covering Bound** (`\label{thm:btc-terminal-covering}`):
+/-- **Terminal Dual-Lattice Ellipsoid Covering Bound**:
 given a robustly full-rank sub-configuration `(B, z)` of dimension `1 ≤ d ≤ r` on which every
 rational regression vector `q y` lies in the dual lattice `(roundSpan B z)^*` and satisfies the
 `L²`-covariance ellipsoid bound `qForm (covMatrix B z) (wVec q z y) ≤ 3 * (d + 1) * η`,
@@ -1089,12 +1089,12 @@ theorem leb_le_of_dualLattice_covering
         Real.sqrt (covMatrix B z).det ≤
       C_cov ^ (d + 1) /
         (ZLattice.covolume (Submodule.span ℤ (Set.range fun u : B ↦
-          WithLp.toLp 2 (fun j ↦ (roundingVec z u.1 j : ℝ)))) volume * volume.real B) *
+          WithLp.toLp 2 (fun j ↦ (roundingVec z u.val j : ℝ)))) volume * volume.real B) *
         (volume.real B / ϑ) ^ (((d : ℝ) + 1) / 2))
     (q : ℝ → Fin d → ℚ)
     (hq_dual : ∀ y ∈ Y, WithLp.toLp 2 (fun j ↦ (q y j : ℝ)) ∈
       ZLattice.dual (Submodule.span ℤ (Set.range fun u : B ↦
-        WithLp.toLp 2 (fun j ↦ (roundingVec z u.1 j : ℝ)))))
+        WithLp.toLp 2 (fun j ↦ (roundingVec z u.val j : ℝ)))))
     (hq_cov : ∀ y ∈ Y,
       (WithLp.toLp 2 (Fin.cons (y - ∑ j : Fin d, (q y j : ℝ) * z j) (fun j ↦ (q y j : ℝ))) :
           EuclideanSpace ℝ (Fin (d + 1))).ofLp ⬝ᵥ

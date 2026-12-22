@@ -38,6 +38,11 @@ B-splines:
   `BSpline.isClampedSubseq_iff_exists_strictMono`,
   `BSpline.exists_clamped_subseq_support_witness`,
   `BSpline.exists_not_continuousOn_finClampedBasis_of_mult_gt`
+
+## References
+
+* Shutao Tang, Zixuan Zhao, *A note on the rectangular Schoenberg-Whitney theorem for clamped
+  B-splines*, arXiv:2610.24425 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -309,7 +314,7 @@ theorem extendFinSeq_of_ge {n : ℕ} (u : Fin (n + 1) → ℝ) {j : ℕ} (hj : n
     extendFinSeq u j = u (Fin.last n) := dite_eq_right (not_lt_of_ge hj)
 
 @[simp high] theorem extendFinSeq_coe {n : ℕ} (u : Fin (n + 1) → ℝ) (k : Fin (n + 1)) :
-    extendFinSeq u k.1 = u k := by simp [k.isLt]
+    extendFinSeq u k.val = u k := by simp [k.isLt]
 
 @[simp] theorem monotone_extendFinSeq_iff {n : ℕ} {u : Fin (n + 1) → ℝ} :
     Monotone (extendFinSeq u) ↔ Monotone u := by
@@ -341,12 +346,12 @@ theorem toZKnot_eq_extendFinSeq {p m : ℕ} (u : Fin (m + p + 2) → ℝ) (k : �
   rw [toZKnot_eq_extendFinSeq, sub_add_cancel, Int.toNat_natCast]
 
 @[grind =] theorem toZKnot_sub_p {p m : ℕ} (u : Fin (m + p + 2) → ℝ) (j : Fin (m + p + 2)) :
-    toZKnot u ((j.1 : ℤ) - (p : ℤ)) = u j := by rw [toZKnot_natCast_sub_p, extendFinSeq_coe]
+    toZKnot u ((j.val : ℤ) - (p : ℤ)) = u j := by rw [toZKnot_natCast_sub_p, extendFinSeq_coe]
 
 @[simp] theorem monotone_toZKnot_iff {p m : ℕ} {u : Fin (m + p + 2) → ℝ} :
     Monotone (toZKnot u) ↔ Monotone u := by
   refine ⟨fun h i j hij ↦ ?_, fun hu i j hij ↦ ?_⟩
-  · have hle : (i.1 : ℤ) - (p : ℤ) ≤ (j.1 : ℤ) - (p : ℤ) := by have := Fin.le_def.mp hij; omega
+  · have hle : (i.val : ℤ) - (p : ℤ) ≤ (j.val : ℤ) - (p : ℤ) := by have := Fin.le_def.mp hij; omega
     simpa using h hle
   · rw [toZKnot_eq_extendFinSeq, toZKnot_eq_extendFinSeq]
     exact (monotone_extendFinSeq_iff.mpr hu) (by omega)
@@ -354,7 +359,7 @@ theorem toZKnot_eq_extendFinSeq {p m : ℕ} (u : Fin (m + p + 2) → ℝ) (k : �
 /-- **Shift bridge between `BSpline.zBasis` and `BSpline.basis` on finite knot vectors**:
 `zBasis (toZKnot u) p (1 - p + i.1) x = basis (extendFinSeq u) p i.1 x`. -/
 theorem zBasis_toZKnot_eq_basis {p m : ℕ} (u : Fin (m + p + 2) → ℝ) (i : Fin (m + 1)) (x : ℝ) :
-    zBasis (toZKnot u) p (1 - (p : ℤ) + (i.1 : ℤ)) x = basis (extendFinSeq u) p i.1 x := by
+    zBasis (toZKnot u) p (1 - (p : ℤ) + (i.val : ℤ)) x = basis (extendFinSeq u) p i.val x := by
   rw [zBasis_eq_basis_shift]; congr 1; ext j
   rw [show 1 - (p : ℤ) + (j : ℤ) - 1 = (j : ℤ) - (p : ℤ) by omega, toZKnot_natCast_sub_p]
 
@@ -362,21 +367,21 @@ theorem zBasis_toZKnot_eq_basis {p m : ℕ} (u : Fin (m + p + 2) → ℝ) (i : F
 monotone, equals `a` on `{0, ..., p}`, satisfies `a < u (p + 1)` and `u m < b`, and equals `b`
 on `{m + 1, ..., m + p + 1}`. -/
 def IsClampedFinKnot {p m : ℕ} (u : Fin (m + p + 2) → ℝ) (a b : ℝ) : Prop :=
-  Monotone u ∧ (∀ k : Fin (m + p + 2), k.1 ≤ p → u k = a) ∧
+  Monotone u ∧ (∀ k : Fin (m + p + 2), k.val ≤ p → u k = a) ∧
     a < u ⟨p + 1, by omega⟩ ∧ u ⟨m, by omega⟩ < b ∧
-    (∀ k : Fin (m + p + 2), m + 1 ≤ k.1 → u k = b)
+    (∀ k : Fin (m + p + 2), m + 1 ≤ k.val → u k = b)
 
 theorem isClampedFinKnot_def {p m : ℕ} (u : Fin (m + p + 2) → ℝ) (a b : ℝ) :
     IsClampedFinKnot u a b =
-      (Monotone u ∧ (∀ k : Fin (m + p + 2), k.1 ≤ p → u k = a) ∧
+      (Monotone u ∧ (∀ k : Fin (m + p + 2), k.val ≤ p → u k = a) ∧
         a < u ⟨p + 1, by omega⟩ ∧ u ⟨m, by omega⟩ < b ∧
-        (∀ k : Fin (m + p + 2), m + 1 ≤ k.1 → u k = b)) := rfl
+        (∀ k : Fin (m + p + 2), m + 1 ≤ k.val → u k = b)) := rfl
 
 @[simp, grind =] theorem isClampedFinKnot_iff {p m : ℕ} {u : Fin (m + p + 2) → ℝ} {a b : ℝ} :
     IsClampedFinKnot u a b ↔
-      Monotone u ∧ (∀ k : Fin (m + p + 2), k.1 ≤ p → u k = a) ∧
+      Monotone u ∧ (∀ k : Fin (m + p + 2), k.val ≤ p → u k = a) ∧
         a < u ⟨p + 1, by omega⟩ ∧ u ⟨m, by omega⟩ < b ∧
-        (∀ k : Fin (m + p + 2), m + 1 ≤ k.1 → u k = b) := Iff.rfl
+        (∀ k : Fin (m + p + 2), m + 1 ≤ k.val → u k = b) := Iff.rfl
 
 /-- Multiplicity of a real value `τ` in a finite knot vector `u : Fin n → ℝ`. -/
 noncomputable def finKnotMult {n : ℕ} (u : Fin n → ℝ) (τ : ℝ) : ℕ :=
@@ -406,7 +411,7 @@ theorem IsClampedFinKnot.monotone (hu : IsClampedFinKnot u a b) : Monotone u := 
 
 /-- Left clamping `u k = a` for `k.1 ≤ p`. -/
 theorem IsClampedFinKnot.left_eq (hu : IsClampedFinKnot u a b) {k : Fin (m + p + 2)}
-    (hk : k.1 ≤ p) : u k = a := hu.2.1 k hk
+    (hk : k.val ≤ p) : u k = a := hu.2.1 k hk
 
 /-- Strict step `a < u (p + 1)` after the left-clamped block. -/
 theorem IsClampedFinKnot.lt_first_interior (hu : IsClampedFinKnot u a b) :
@@ -418,7 +423,7 @@ theorem IsClampedFinKnot.last_interior_lt (hu : IsClampedFinKnot u a b) :
 
 /-- Right clamping `u k = b` for `m + 1 ≤ k.1`. -/
 theorem IsClampedFinKnot.right_eq (hu : IsClampedFinKnot u a b) {k : Fin (m + p + 2)}
-    (hk : m + 1 ≤ k.1) : u k = b := hu.2.2.2.2 k hk
+    (hk : m + 1 ≤ k.val) : u k = b := hu.2.2.2.2 k hk
 
 /-- Degree bound `p ≤ m` forced by `IsClampedFinKnot u a b`. -/
 theorem IsClampedFinKnot.le_degree (hu : IsClampedFinKnot u a b) : p ≤ m := by
@@ -444,7 +449,7 @@ theorem IsClampedFinKnot.mem_Icc (hu : IsClampedFinKnot u a b) (k : Fin (m + p +
 
 /-- Every interior knot `u k` with `p + 1 ≤ k.1 ≤ m` lies strictly inside `Set.Ioo a b`. -/
 theorem IsClampedFinKnot.mem_Ioo_of_interior (hu : IsClampedFinKnot u a b)
-    {k : Fin (m + p + 2)} (hk1 : p + 1 ≤ k.1) (hk2 : k.1 ≤ m) : u k ∈ Set.Ioo a b :=
+    {k : Fin (m + p + 2)} (hk1 : p + 1 ≤ k.val) (hk2 : k.val ≤ m) : u k ∈ Set.Ioo a b :=
   ⟨hu.lt_first_interior.trans_le (hu.monotone hk1), (hu.monotone hk2).trans_lt hu.last_interior_lt⟩
 
 /-- **Equivalence between finite clamped knot vectors and `BSpline.IsClampedKnotVector`**. -/
@@ -473,22 +478,22 @@ theorem isClampedKnotVector_toZKnot_iff :
 /-- Under `IsClampedFinKnot u a b` and `HasInteriorMultLe u a b p`, every basis index
 `i : Fin (m + 1)` with `1 ≤ i.1` satisfies `u i < u (i + p)`. -/
 theorem HasInteriorMultLe.lt_add_p (hmult : HasInteriorMultLe u a b p)
-    (hu : IsClampedFinKnot u a b) {i : Fin (m + 1)} (hi : 1 ≤ i.1) :
-    u ⟨i.1, by omega⟩ < u ⟨i.1 + p, by omega⟩ := by
-  by_cases hip : i.1 ≤ p
+    (hu : IsClampedFinKnot u a b) {i : Fin (m + 1)} (hi : 1 ≤ i.val) :
+    u ⟨i.val, by omega⟩ < u ⟨i.val + p, by omega⟩ := by
+  by_cases hip : i.val ≤ p
   · exact (hu.left_eq hip).trans_lt
       (hu.lt_first_interior.trans_le (hu.monotone (Fin.le_def.mpr (by dsimp; omega))))
-  · by_cases him : m + 1 ≤ i.1 + p
+  · by_cases him : m + 1 ≤ i.val + p
     · exact ((hu.monotone (Fin.le_def.mpr (by dsimp; omega))).trans_lt
         hu.last_interior_lt).trans_eq (hu.right_eq him).symm
-    · have hmem : u ⟨i.1, by omega⟩ ∈ Set.Ioo a b :=
+    · have hmem : u ⟨i.val, by omega⟩ ∈ Set.Ioo a b :=
         hu.mem_Ioo_of_interior (by dsimp; omega) (by dsimp; omega)
       refine lt_of_le_of_ne (hu.monotone (Fin.le_def.mpr (by dsimp; omega))) fun heq ↦ ?_
-      let S : Finset (Fin (m + p + 2)) := (Finset.Icc i.1 (i.1 + p)).attach.map
-        ⟨fun j ↦ ⟨j.1, by have := (Finset.mem_Icc.mp j.2).2; omega⟩,
+      let S : Finset (Fin (m + p + 2)) := (Finset.Icc i.val (i.val + p)).attach.map
+        ⟨fun j ↦ ⟨j.val, by have := (Finset.mem_Icc.mp j.property).2; omega⟩,
           fun _ _ h ↦ Subtype.ext (Fin.mk.inj h)⟩
       have hS_card : S.card = p + 1 := by simp [S, Nat.card_Icc]; omega
-      have hcard : p + 1 ≤ finKnotMult u (u ⟨i.1, by omega⟩) := by
+      have hcard : p + 1 ≤ finKnotMult u (u ⟨i.val, by omega⟩) := by
         rw [← hS_card, finKnotMult_apply]; refine Finset.card_le_card fun k hk ↦ ?_
         simp only [S, Finset.mem_map, Finset.mem_attach, true_and] at hk
         obtain ⟨⟨j, hj⟩, rfl⟩ := hk; rw [Finset.mem_Icc] at hj
@@ -498,7 +503,7 @@ theorem HasInteriorMultLe.lt_add_p (hmult : HasInteriorMultLe u a b p)
 
 /-- Local multiplicity `knotCountIn (extendFinSeq u) i.1 p τ` is bounded by `finKnotMult u τ`. -/
 theorem knotCountIn_extendFinSeq_le_finKnotMult (u : Fin (m + p + 2) → ℝ)
-    (i : Fin (m + 1)) (τ : ℝ) : knotCountIn (extendFinSeq u) i.1 p τ ≤ finKnotMult u τ := by
+    (i : Fin (m + 1)) (τ : ℝ) : knotCountIn (extendFinSeq u) i.val p τ ≤ finKnotMult u τ := by
   rw [knotCountIn_def, finKnotMult_apply]
   refine Finset.card_le_card_of_injOn
     (fun j ↦ if hj : j < m + p + 2 then ⟨j, hj⟩ else 0) (fun j hj ↦ ?_) (fun j₁ hj₁ j₂ hj₂ h ↦ ?_)
@@ -515,17 +520,17 @@ theorem knotCountIn_extendFinSeq_le_finKnotMult (u : Fin (m + p + 2) → ℝ)
 
 /-- Under `HasInteriorMultLe u a b p`, `knotCountIn (extendFinSeq u) i.1 p τ ≤ p` on `Ioo a b`. -/
 theorem HasInteriorMultLe.knotCountIn_le (hmult : HasInteriorMultLe u a b p) (i : Fin (m + 1))
-    {τ : ℝ} (hτ : τ ∈ Set.Ioo a b) : knotCountIn (extendFinSeq u) i.1 p τ ≤ p :=
+    {τ : ℝ} (hτ : τ ∈ Set.Ioo a b) : knotCountIn (extendFinSeq u) i.val p τ ≤ p :=
   (knotCountIn_extendFinSeq_le_finKnotMult u i τ).trans (hmult τ hτ)
 
 end ClampedFinKnotAPI
 
 /-- Clamped degree-`p` B-spline basis function $N_{i,p}(x)$ for `u : Fin (m + p + 2) → ℝ`. -/
 noncomputable def finClampedBasis {p m : ℕ} (u : Fin (m + p + 2) → ℝ) (i : Fin (m + 1)) (x : ℝ) :
-    ℝ := clampedBasis (extendFinSeq u) p m i.1 x
+    ℝ := clampedBasis (extendFinSeq u) p m i.val x
 
 theorem finClampedBasis_def {p m : ℕ} (u : Fin (m + p + 2) → ℝ) (i : Fin (m + 1)) (x : ℝ) :
-    finClampedBasis u i x = clampedBasis (extendFinSeq u) p m i.1 x := rfl
+    finClampedBasis u i x = clampedBasis (extendFinSeq u) p m i.val x := rfl
 
 /-- Finite-dimensional spline space spanned by `BSpline.finClampedBasis u` inside `ℝ → ℝ`. -/
 noncomputable def finClampedSplineSpace {p m : ℕ} (u : Fin (m + p + 2) → ℝ) :
@@ -570,13 +575,13 @@ private lemma extendFinSeq_m_succ_eq (hu : IsClampedFinKnot u a b) :
 
 /-- Away from `b`, `finClampedBasis u i` agrees with `basis (extendFinSeq u) p i.1`. -/
 theorem finClampedBasis_eq_basis_of_ne (hu : IsClampedFinKnot u a b) (i : Fin (m + 1)) {x : ℝ}
-    (hx : x ≠ b) : finClampedBasis u i x = basis (extendFinSeq u) p i.1 x := by
+    (hx : x ≠ b) : finClampedBasis u i x = basis (extendFinSeq u) p i.val x := by
   rw [finClampedBasis_def]
-  exact clampedBasis_eq_basis_of_ne (extendFinSeq u) p m i.1 (by rwa [extendFinSeq_m_succ_eq hu])
+  exact clampedBasis_eq_basis_of_ne (extendFinSeq u) p m i.val (by rwa [extendFinSeq_m_succ_eq hu])
 
 /-- On `x < b`, `finClampedBasis u i` agrees with `basis (extendFinSeq u) p i.1`. -/
 theorem finClampedBasis_eq_basis_of_lt (hu : IsClampedFinKnot u a b) (i : Fin (m + 1)) {x : ℝ}
-    (hx : x < b) : finClampedBasis u i x = basis (extendFinSeq u) p i.1 x :=
+    (hx : x < b) : finClampedBasis u i x = basis (extendFinSeq u) p i.val x :=
   finClampedBasis_eq_basis_of_ne hu i (ne_of_lt hx)
 
 /-- Left-endpoint Kronecker-delta interpolation for `finClampedBasis`. -/
@@ -586,7 +591,7 @@ theorem finClampedBasis_left (hu : IsClampedFinKnot u a b) (i : Fin (m + 1)) :
   have ht := isClampedKnotVector_toZKnot_iff.mpr hu
   split_ifs with hi
   · subst hi; simpa using zBasis_clamped_left_endpoint ht
-  · have hi0 : i.1 ≠ 0 := fun h ↦ hi (Fin.ext h)
+  · have hi0 : i.val ≠ 0 := fun h ↦ hi (Fin.ext h)
     exact zBasis_clamped_left_endpoint_eq_zero_of_ne ht (by omega)
 
 /-- Right-endpoint Kronecker-delta interpolation for `finClampedBasis`. -/
@@ -602,7 +607,7 @@ theorem tendsto_finClampedBasis_left_limit_right (hu : IsClampedFinKnot u a b) (
       (nhds (finClampedBasis u i b)) := by
   have ht := isClampedKnotVector_toZKnot_iff.mpr hu
   have heq : finClampedBasis u i =ᶠ[nhdsWithin b (Set.Iio b)]
-      zBasis (toZKnot u) p (1 - (p : ℤ) + (i.1 : ℤ)) := by
+      zBasis (toZKnot u) p (1 - (p : ℤ) + (i.val : ℤ)) := by
     filter_upwards [self_mem_nhdsWithin] with x hx
     rw [finClampedBasis_eq_basis_of_lt hu i hx, zBasis_toZKnot_eq_basis]
   rw [finClampedBasis_right hu i]
@@ -610,19 +615,19 @@ theorem tendsto_finClampedBasis_left_limit_right (hu : IsClampedFinKnot u a b) (
   · subst hi
     refine (tendsto_zBasis_clamped_right_endpoint ht).congr' (heq.mono fun x hx ↦ ?_)
     rw [hx, Fin.val_last]; congr 2; omega
-  · have him : i.1 ≠ m := fun h ↦ hi (Fin.ext h)
+  · have him : i.val ≠ m := fun h ↦ hi (Fin.ext h)
     exact (tendsto_zBasis_clamped_right_endpoint_eq_zero_of_ne ht (by omega)).congr'
       (heq.mono fun _ hx ↦ hx.symm)
 
 /-- Global nonnegativity of `finClampedBasis` on a finite clamped knot vector. -/
 theorem finClampedBasis_nonneg (hu : IsClampedFinKnot u a b) (i : Fin (m + 1)) (x : ℝ) :
     0 ≤ finClampedBasis u i x :=
-  clampedBasis_nonneg (monotone_extendFinSeq_iff.mpr hu.monotone) p m i.1 x
+  clampedBasis_nonneg (monotone_extendFinSeq_iff.mpr hu.monotone) p m i.val x
 
 /-- Global upper bound `finClampedBasis u i x ≤ 1` on a finite clamped knot vector. -/
 theorem finClampedBasis_le_one (hu : IsClampedFinKnot u a b) (i : Fin (m + 1)) (x : ℝ) :
     finClampedBasis u i x ≤ 1 :=
-  clampedBasis_le_one (monotone_extendFinSeq_iff.mpr hu.monotone) p m i.1 x
+  clampedBasis_le_one (monotone_extendFinSeq_iff.mpr hu.monotone) p m i.val x
 
 /-- Closed-interval partition of unity for `finClampedBasis` on `Set.Icc a b`. -/
 theorem sum_finClampedBasis_eq_one (hu : IsClampedFinKnot u a b) {x : ℝ} (hx : x ∈ Set.Icc a b) :
@@ -633,14 +638,14 @@ theorem sum_finClampedBasis_eq_one (hu : IsClampedFinKnot u a b) {x : ℝ} (hx :
 
 /-- Vanishing of `finClampedBasis u i x` when `x < u i` and `x < b`. -/
 theorem finClampedBasis_eq_zero_of_lt_left (hu : IsClampedFinKnot u a b) (i : Fin (m + 1))
-    {x : ℝ} (hx : x < u ⟨i.1, by omega⟩) (hxb : x < b) : finClampedBasis u i x = 0 := by
+    {x : ℝ} (hx : x < u ⟨i.val, by omega⟩) (hxb : x < b) : finClampedBasis u i x = 0 := by
   rw [finClampedBasis_eq_basis_of_lt hu i hxb]
   exact basis_eq_zero_of_lt (monotone_extendFinSeq_iff.mpr hu.monotone)
     (by rwa [extendFinSeq_of_lt u (by omega)])
 
 /-- Vanishing of `finClampedBasis u i x` when `u (i + p + 1) ≤ x` and `x < b`. -/
 theorem finClampedBasis_eq_zero_of_right_le (hu : IsClampedFinKnot u a b) (i : Fin (m + 1))
-    {x : ℝ} (hx : u ⟨i.1 + p + 1, by omega⟩ ≤ x) (hxb : x < b) : finClampedBasis u i x = 0 := by
+    {x : ℝ} (hx : u ⟨i.val + p + 1, by omega⟩ ≤ x) (hxb : x < b) : finClampedBasis u i x = 0 := by
   rw [finClampedBasis_eq_basis_of_lt hu i hxb]
   exact basis_eq_zero_of_le (monotone_extendFinSeq_iff.mpr hu.monotone)
     (by rwa [extendFinSeq_of_lt u (by omega)])
@@ -662,17 +667,17 @@ theorem finClampedBasis_eq_zero_of_notMem_Icc (hu : IsClampedFinKnot u a b) (i :
 theorem finClampedBasis_pos_iff_of_mem_Ioo (hu : IsClampedFinKnot u a b) (hp : 1 ≤ p)
     (hmult : HasInteriorMultLe u a b p) {x : ℝ} (hx : x ∈ Set.Ioo a b) (i : Fin (m + 1)) :
     0 < finClampedBasis u i x ↔
-      u ⟨i.1, by omega⟩ < x ∧ x < u ⟨i.1 + p + 1, by omega⟩ := by
+      u ⟨i.val, by omega⟩ < x ∧ x < u ⟨i.val + p + 1, by omega⟩ := by
   have hk := monotone_extendFinSeq_iff.mpr hu.monotone
-  have h1 : extendFinSeq u i.1 = u ⟨i.1, by omega⟩ := extendFinSeq_of_lt u (by omega)
-  have h2 : extendFinSeq u (i.1 + p + 1) = u ⟨i.1 + p + 1, by omega⟩ :=
+  have h1 : extendFinSeq u i.val = u ⟨i.val, by omega⟩ := extendFinSeq_of_lt u (by omega)
+  have h2 : extendFinSeq u (i.val + p + 1) = u ⟨i.val + p + 1, by omega⟩ :=
     extendFinSeq_of_lt u (by omega)
   rw [finClampedBasis_eq_basis_of_lt hu i hx.2]
-  rcases Nat.eq_zero_or_pos i.1 with hi0 | hipos
-  · have hu0 : u ⟨i.1, by omega⟩ = a := hu.left_eq (by dsimp; omega)
+  rcases Nat.eq_zero_or_pos i.val with hi0 | hipos
+  · have hu0 : u ⟨i.val, by omega⟩ = a := hu.left_eq (by dsimp; omega)
     refine ⟨fun hpos ↦ ⟨hu0 ▸ hx.1, h2 ▸ (mem_Ico_of_basis_ne_zero hk (ne_of_gt hpos)).2⟩,
       fun h ↦ basis_pos_of_mem_Ioo hk ⟨h1 ▸ h.1, h2 ▸ h.2⟩⟩
-  · have hlt : extendFinSeq u i.1 < extendFinSeq u (i.1 + p) := by
+  · have hlt : extendFinSeq u i.val < extendFinSeq u (i.val + p) := by
       rw [h1, extendFinSeq_of_lt u (by omega)]; exact hmult.lt_add_p hu hipos
     rw [basis_pos_iff_mem_Ioo hk hp hlt, Set.mem_Ioo, h1, h2]
 
@@ -684,8 +689,8 @@ theorem continuousOn_finClampedBasis (hu : IsClampedFinKnot u a b) (hp : 1 ≤ p
   intro x hx
   rcases eq_or_lt_of_le hx.1 with hax_eq | hax
   · subst hax_eq
-    have hright : ContinuousWithinAt (basis (extendFinSeq u) p i.1) (Set.Icc a b) a :=
-      (continuousWithinAt_Ici_basis (extendFinSeq u) p i.1 a).mono Set.Icc_subset_Ici_self
+    have hright : ContinuousWithinAt (basis (extendFinSeq u) p i.val) (Set.Icc a b) a :=
+      (continuousWithinAt_Ici_basis (extendFinSeq u) p i.val a).mono Set.Icc_subset_Ici_self
     refine hright.congr_of_eventuallyEq ?_ (finClampedBasis_eq_basis_of_lt hu i hu.lt_endpoints)
     filter_upwards [nhdsWithin_le_nhds (Iio_mem_nhds hu.lt_endpoints)] with y hy
     exact finClampedBasis_eq_basis_of_lt hu i hy
@@ -693,10 +698,10 @@ theorem continuousOn_finClampedBasis (hu : IsClampedFinKnot u a b) (hp : 1 ≤ p
     · subst hxb_eq
       exact (continuousWithinAt_Iio_iff_Iic.mp (tendsto_finClampedBasis_left_limit_right hu i)).mono
         Set.Icc_subset_Iic_self
-    · have hcont : ContinuousAt (basis (extendFinSeq u) p i.1) x :=
+    · have hcont : ContinuousAt (basis (extendFinSeq u) p i.val) x :=
         continuousAt_basis_of_knotCountIn_le (monotone_extendFinSeq_iff.mpr hu.monotone) hp
           (hmult.knotCountIn_le i ⟨hax, hxb⟩)
-      have heq : finClampedBasis u i =ᶠ[nhds x] basis (extendFinSeq u) p i.1 := by
+      have heq : finClampedBasis u i =ᶠ[nhds x] basis (extendFinSeq u) p i.val := by
         filter_upwards [Iio_mem_nhds hxb] with y hy
         exact finClampedBasis_eq_basis_of_lt hu i hy
       exact (hcont.congr heq.symm).continuousWithinAt
@@ -745,7 +750,7 @@ theorem finClampedBasis_affine {p m : ℕ} (u : Fin (m + p + 2) → ℝ) {α : �
     finClampedBasis (fun k ↦ α * u k + β) i (α * x + β) = finClampedBasis u i x := by
   have hext : extendFinSeq (fun k ↦ α * u k + β) = fun j ↦ α * extendFinSeq u j + β := by
     ext j; simp only [extendFinSeq_def]; split_ifs <;> rfl
-  rw [finClampedBasis_def, finClampedBasis_def, hext]; exact clampedBasis_affine hα β p m i.1 x
+  rw [finClampedBasis_def, finClampedBasis_def, hext]; exact clampedBasis_affine hα β p m i.val x
 
 /-- Preservation of `IsClampedFinKnot` under a positive affine map `t ↦ α * t + β` (`0 < α`). -/
 theorem IsClampedFinKnot.affine {p m : ℕ} {u : Fin (m + p + 2) → ℝ} {a b α : ℝ}
@@ -857,20 +862,21 @@ theorem isOccurrenceSubseq_iff_forall_finKnotMult_le {n₁ n₂ : ℕ} {v : Fin 
         exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj'.1.trans h12, hj'.2.trans heq⟩) |>.mpr
         ⟨i₁, Finset.mem_filter.mpr ⟨Finset.mem_univ _, h12, heq⟩, by simp⟩
     have hlt_emb : ∀ (τ₁ τ₂ : ℝ) (_ : τ₁ = τ₂) (a : Fin _) (b : Fin _),
-        a.1 < b.1 → emb τ₁ a < emb τ₂ b := by
+        a.val < b.val → emb τ₁ a < emb τ₂ b := by
       rintro τ _ rfl a b hab; exact (emb τ).strictMono (Fin.lt_def.mpr hab)
     exact hlt_emb (v i₁) (v i₂) heq _ _ (Finset.card_lt_card hssub)
 
 private lemma strictMono_fin_step {n₁ n₂ : ℕ} {f : Fin n₁ → Fin n₂} (hf : StrictMono f)
-    {i j : Fin n₁} (hij : i ≤ j) : (f i).1 + j.1 ≤ (f j).1 + i.1 := by
-  obtain ⟨d, hd⟩ : ∃ d : ℕ, j.1 = i.1 + d := ⟨j.1 - i.1, by have := Fin.le_def.mp hij; omega⟩
+    {i j : Fin n₁} (hij : i ≤ j) : (f i).val + j.val ≤ (f j).val + i.val := by
+  obtain ⟨d, hd⟩ : ∃ d : ℕ, j.val = i.val + d :=
+    ⟨j.val - i.val, by have := Fin.le_def.mp hij; omega⟩
   induction d generalizing j with
   | zero => have hEq : i = j := Fin.ext (by omega); subst hEq; omega
   | succ d ih =>
-    have hstep : (f ⟨i.1 + d, by have := j.isLt; omega⟩).1 < (f j).1 :=
-      hf (Fin.lt_def.mpr (by change i.1 + d < j.1; omega))
-    have hih := ih (j := ⟨i.1 + d, by have := j.isLt; omega⟩)
-      (Fin.le_def.mpr (by change i.1 ≤ i.1 + d; omega)) rfl
+    have hstep : (f ⟨i.val + d, by have := j.isLt; omega⟩).val < (f j).val :=
+      hf (Fin.lt_def.mpr (by change i.val + d < j.val; omega))
+    have hih := ih (j := ⟨i.val + d, by have := j.isLt; omega⟩)
+      (Fin.le_def.mpr (by change i.val ≤ i.val + d; omega)) rfl
     dsimp at hih; omega
 
 section ClampedSubseqPinning
@@ -878,10 +884,10 @@ variable {p s m : ℕ} {v : Fin (s + p + 2) → ℝ} {u : Fin (m + p + 2) → �
 
 /-- Left-boundary pinning `(f k).1 = k.1` (`k.1 ≤ p`) for `v = u ∘ f` with `StrictMono f`. -/
 theorem strictMono_comp_eq_left_of_clamped (hu : IsClampedFinKnot u a b)
-    (hv_left : ∀ k : Fin (s + p + 2), k.1 ≤ p → v k = a)
+    (hv_left : ∀ k : Fin (s + p + 2), k.val ≤ p → v k = a)
     {f : Fin (s + p + 2) → Fin (m + p + 2)} (hf : StrictMono f) (hvu : v = u ∘ f)
-    {k : Fin (s + p + 2)} (hk : k.1 ≤ p) : (f k).1 = k.1 := by
-  have hfp_le : (f ⟨p, by omega⟩).1 ≤ p := by
+    {k : Fin (s + p + 2)} (hk : k.val ≤ p) : (f k).val = k.val := by
+  have hfp_le : (f ⟨p, by omega⟩).val ≤ p := by
     by_contra hgt
     have hge : u ⟨p + 1, by omega⟩ ≤ u (f ⟨p, by omega⟩) :=
       hu.monotone (Fin.le_def.mpr (by change p + 1 ≤ _; omega))
@@ -891,14 +897,14 @@ theorem strictMono_comp_eq_left_of_clamped (hu : IsClampedFinKnot u a b)
     linarith [hu.lt_first_interior]
   have hlo := strictMono_fin_step hf (Fin.zero_le k)
   have hhi := strictMono_fin_step hf (show k ≤ ⟨p, by omega⟩ from Fin.le_def.mpr hk)
-  rw [Fin.val_zero] at hlo; change (f k).1 + p ≤ _ at hhi; omega
+  rw [Fin.val_zero] at hlo; change (f k).val + p ≤ _ at hhi; omega
 
 /-- Right-boundary pinning `(f ⟨s + 1 + r, _⟩).1 = m + 1 + r` (`r ≤ p`) for `v = u ∘ f`. -/
 theorem strictMono_comp_eq_right_of_clamped (hu : IsClampedFinKnot u a b)
-    (hv_right : ∀ k : Fin (s + p + 2), s + 1 ≤ k.1 → v k = b)
+    (hv_right : ∀ k : Fin (s + p + 2), s + 1 ≤ k.val → v k = b)
     {f : Fin (s + p + 2) → Fin (m + p + 2)} (hf : StrictMono f) (hvu : v = u ∘ f)
-    {r : ℕ} (hr : r ≤ p) : (f ⟨s + 1 + r, by omega⟩).1 = m + 1 + r := by
-  have hfs_ge : m + 1 ≤ (f ⟨s + 1, by omega⟩).1 := by
+    {r : ℕ} (hr : r ≤ p) : (f ⟨s + 1 + r, by omega⟩).val = m + 1 + r := by
+  have hfs_ge : m + 1 ≤ (f ⟨s + 1, by omega⟩).val := by
     by_contra hlt
     have hle : u (f ⟨s + 1, by omega⟩) ≤ u ⟨m, by omega⟩ :=
       hu.monotone (Fin.le_def.mpr (by change _ ≤ m; omega))
@@ -915,25 +921,25 @@ theorem strictMono_comp_eq_right_of_clamped (hu : IsClampedFinKnot u a b)
 
 /-- Interior-index pinning `p + 1 ≤ (f k).1 ≤ m` (`p + 1 ≤ k.1 ≤ s`) for `v = u ∘ f`. -/
 theorem strictMono_comp_interior_bounds_of_clamped (hu : IsClampedFinKnot u a b)
-    (hv_left : ∀ k : Fin (s + p + 2), k.1 ≤ p → v k = a)
-    (hv_right : ∀ k : Fin (s + p + 2), s + 1 ≤ k.1 → v k = b)
+    (hv_left : ∀ k : Fin (s + p + 2), k.val ≤ p → v k = a)
+    (hv_right : ∀ k : Fin (s + p + 2), s + 1 ≤ k.val → v k = b)
     {f : Fin (s + p + 2) → Fin (m + p + 2)} (hf : StrictMono f) (hvu : v = u ∘ f)
-    {k : Fin (s + p + 2)} (hk1 : p + 1 ≤ k.1) (hk2 : k.1 ≤ s) :
-    p + 1 ≤ (f k).1 ∧ (f k).1 ≤ m := by
-  have hfp : (f ⟨p, by omega⟩).1 = p :=
+    {k : Fin (s + p + 2)} (hk1 : p + 1 ≤ k.val) (hk2 : k.val ≤ s) :
+    p + 1 ≤ (f k).val ∧ (f k).val ≤ m := by
+  have hfp : (f ⟨p, by omega⟩).val = p :=
     strictMono_comp_eq_left_of_clamped hu hv_left hf hvu (k := ⟨p, by omega⟩) (by simp)
-  have hfs : (f ⟨s + 1 + 0, by omega⟩).1 = m + 1 + 0 :=
+  have hfs : (f ⟨s + 1 + 0, by omega⟩).val = m + 1 + 0 :=
     strictMono_comp_eq_right_of_clamped hu hv_right hf hvu (Nat.zero_le p)
-  have hlt1 : (f ⟨p, by omega⟩).1 < (f k).1 := hf (Fin.lt_def.mpr (by dsimp; omega))
-  have hlt2 : (f k).1 < (f ⟨s + 1 + 0, by omega⟩).1 := hf (Fin.lt_def.mpr (by dsimp; omega))
+  have hlt1 : (f ⟨p, by omega⟩).val < (f k).val := hf (Fin.lt_def.mpr (by dsimp; omega))
+  have hlt2 : (f k).val < (f ⟨s + 1 + 0, by omega⟩).val := hf (Fin.lt_def.mpr (by dsimp; omega))
   omega
 
 /-- **Characterization of clamped occurrence subsequences** when `IsClampedFinKnot u a b` and
 `p ≤ s`. -/
 theorem isClampedSubseq_iff_exists_strictMono (hu : IsClampedFinKnot u a b) (hps : p ≤ s) :
     IsClampedSubseq v u a b ↔
-      Monotone v ∧ (∀ k : Fin (s + p + 2), k.1 ≤ p → v k = a) ∧
-        (∀ k : Fin (s + p + 2), s + 1 ≤ k.1 → v k = b) ∧ IsOccurrenceSubseq v u := by
+      Monotone v ∧ (∀ k : Fin (s + p + 2), k.val ≤ p → v k = a) ∧
+        (∀ k : Fin (s + p + 2), s + 1 ≤ k.val → v k = b) ∧ IsOccurrenceSubseq v u := by
   refine ⟨fun ⟨hv, hocc⟩ ↦ ⟨hv.monotone, fun k hk ↦ hv.left_eq hk, fun k hk ↦ hv.right_eq hk,
       hocc⟩, fun ⟨hv_mono, hv_left, hv_right, hocc⟩ ↦ ⟨?_, hocc⟩⟩
   obtain ⟨f, hf, hvu⟩ := hocc

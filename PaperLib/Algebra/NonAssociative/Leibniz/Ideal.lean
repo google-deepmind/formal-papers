@@ -38,6 +38,11 @@ canonical two-dimensional non-Lie non-symmetric witness.
   Schur bounds for left Leibniz and Lie algebras.
 - `LeftLeibnizWitness`: concrete 2-dimensional non-Lie left Leibniz algebra separating left and
   right centers and showing the right center need not be a two-sided ideal.
+
+## References
+
+* Aleksandr A. Pypka, *Relationships between the generalized central series of Leibniz
+  algebras*, arXiv:2105.02610 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,7 +91,7 @@ instance instSMulMemClass : SMulMemClass (LeftLeibnizSubalgebra R L) R L where
 
 /-- Every left Leibniz subalgebra is a left Leibniz ring under the restricted operations. -/
 instance instLeftLeibnizRing (K : LeftLeibnizSubalgebra R L) : LeftLeibnizRing ↥K where
-  bracket x y := ⟨⁅x.1, y.1⁆, K.lie_mem' x.2 y.2⟩
+  bracket x y := ⟨⁅x.val, y.val⁆, K.lie_mem' x.property y.property⟩
   add_lie _ _ _ := Subtype.ext (LeftLeibnizRing.add_lie _ _ _)
   lie_add _ _ _ := Subtype.ext (LeftLeibnizRing.lie_add _ _ _)
   leibniz_lie _ _ _ := Subtype.ext (LeftLeibnizRing.leibniz_lie _ _ _)
@@ -305,7 +310,7 @@ instance instSMulMemClass : SMulMemClass (LeftLeibnizIdeal R L) R L where
 
 /-- Every left Leibniz ideal is a left Leibniz ring under the restricted operations. -/
 instance instLeftLeibnizRing (I : LeftLeibnizIdeal R L) : LeftLeibnizRing ↥I where
-  bracket x y := ⟨⁅x.1, y.1⁆, I.lie_mem_left' x.2⟩
+  bracket x y := ⟨⁅x.val, y.val⁆, I.lie_mem_left' x.property⟩
   add_lie _ _ _ := Subtype.ext (LeftLeibnizRing.add_lie _ _ _)
   lie_add _ _ _ := Subtype.ext (LeftLeibnizRing.lie_add _ _ _)
   leibniz_lie _ _ _ := Subtype.ext (LeftLeibnizRing.leibniz_lie _ _ _)
@@ -665,22 +670,22 @@ private theorem quotient_mk_eq (x : L) : Quotient.mk'' x = (mk x : L ⧸ I) := r
 /-- `LeftLeibnizRing` instance on `L ⧸ I`. -/
 instance leftLeibnizRing : LeftLeibnizRing (L ⧸ I) where
   add_lie x y z := by
-    induction x, y, z using Quotient.inductionOn₃' with | _ a b c =>
+    induction x, y, z using Quotient.inductionOn₃ with | _ a b c =>
     simp only [quotient_mk_eq, ← mk_bracket]; exact congrArg mk (LeftLeibnizRing.add_lie a b c)
   lie_add x y z := by
-    induction x, y, z using Quotient.inductionOn₃' with | _ a b c =>
+    induction x, y, z using Quotient.inductionOn₃ with | _ a b c =>
     simp only [quotient_mk_eq, ← mk_bracket]; exact congrArg mk (LeftLeibnizRing.lie_add a b c)
   leibniz_lie x y z := by
-    induction x, y, z using Quotient.inductionOn₃' with | _ a b c =>
+    induction x, y, z using Quotient.inductionOn₃ with | _ a b c =>
     simp only [quotient_mk_eq, ← mk_bracket]; exact congrArg mk (leibniz_lie a b c)
 
 /-- `LeftLeibnizAlgebra R` instance on `L ⧸ I`. -/
 instance leftLeibnizAlgebra : LeftLeibnizAlgebra R (L ⧸ I) where
   smul_lie r x y := by
-    induction x, y using Quotient.inductionOn₂' with | _ a b =>
+    induction x, y using Quotient.inductionOn₂ with | _ a b =>
     simp only [quotient_mk_eq, ← mk_bracket]; exact congrArg mk (LeftLeibnizAlgebra.smul_lie r a b)
   lie_smul r x y := by
-    induction x, y using Quotient.inductionOn₂' with | _ a b =>
+    induction x, y using Quotient.inductionOn₂ with | _ a b =>
     simp only [quotient_mk_eq, ← mk_bracket]; exact congrArg mk (LeftLeibnizAlgebra.lie_smul r a b)
 
 /-- If `leibnizKernel R L ≤ I.toSubmodule`, the quotient `L ⧸ I` is a Lie ring. -/
@@ -735,7 +740,7 @@ def liftQ {L₂ : Type w} [LeftLeibnizRing L₂] [LeftLeibnizAlgebra R L₂]
     LeibnizHom R (L ⧸ I) L₂ where
   toLinearMap := I.toSubmodule.liftQ f.toLinearMap (by rwa [← LeibnizHom.ker_toSubmodule])
   map_lie' x y := by
-    induction x, y using Quotient.inductionOn₂' with | _ a b =>
+    induction x, y using Quotient.inductionOn₂ with | _ a b =>
     change f ⁅a, b⁆ = ⁅f a, f b⁆; exact f.map_lie a b
 
 @[simp, grind =] theorem liftQ_apply {L₂ : Type w} [LeftLeibnizRing L₂] [LeftLeibnizAlgebra R L₂]
@@ -802,7 +807,7 @@ to left Leibniz ideals of `L` containing `I`. -/
 def comapMkQRelIso (I : LeftLeibnizIdeal R L) : LeftLeibnizIdeal R (L ⧸ I) ≃o Set.Ici I where
   toFun K := ⟨K.comap I.mkQ, fun x hx ↦ by
     change I.mkQ x ∈ K; rw [(I.mkQ_eq_zero_iff).mpr hx]; exact zero_mem K⟩
-  invFun J := J.1.map I.mkQ
+  invFun J := J.val.map I.mkQ
   left_inv K := by
     ext q; induction q using Submodule.Quotient.induction_on with | _ x =>
     rw [mem_map_of_surjective I.mkQ_surjective]
@@ -811,7 +816,7 @@ def comapMkQRelIso (I : LeftLeibnizIdeal R L) : LeftLeibnizIdeal R (L ⧸ I) ≃
     ext x; rw [mem_comap, mem_map_of_surjective I.mkQ_surjective]
     refine ⟨fun ⟨y, hy, hyx⟩ ↦ ?_, fun hx ↦ ⟨x, hx, rfl⟩⟩
     have hxy : x - y ∈ I := by rw [← I.mkQ_eq_zero_iff, map_sub, hyx, sub_self]
-    exact sub_add_cancel x y ▸ add_mem (J.2 hxy) hy
+    exact sub_add_cancel x y ▸ add_mem (J.property hxy) hy
   map_rel_iff' {K₁ K₂} := by
     refine ⟨fun h q hq ↦ ?_, fun h x hx ↦ h hx⟩
     obtain ⟨x, rfl⟩ := I.mkQ_surjective q; exact h hq
@@ -995,7 +1000,7 @@ theorem leibnizKernelIdeal_le_derivedIdeal : leibnizKernelIdeal R L ≤ derivedI
 /-- Every bracket vanishes in the abelianization quotient `L ⧸ derivedIdeal R L`. -/
 @[simp] theorem quotient_derivedIdeal_bracket_eq_zero (x y : L ⧸ derivedIdeal R L) :
     ⁅x, y⁆ = 0 := by
-  induction x, y using Quotient.inductionOn₂' with | _ a b =>
+  induction x, y using Quotient.inductionOn₂ with | _ a b =>
   change (LeftLeibnizIdeal.Quotient.mk ⁅a, b⁆ : L ⧸ derivedIdeal R L) = 0
   exact (Submodule.Quotient.mk_eq_zero (derivedIdeal R L).toSubmodule).mpr
     (lie_mem_derivedIdeal a b)
@@ -1076,7 +1081,7 @@ def LeftLeibnizIdeal.Quotient.lieEquivQuotient (I : LeftLeibnizIdeal R L) :
     LeibnizEquiv R (L ⧸ I) (L ⧸ I.toLieIdeal) where
   toLinearEquiv := LinearEquiv.refl R (L ⧸ I.toSubmodule)
   map_lie' x y := by
-    induction x, y using Quotient.inductionOn₂' with | _ a b => rfl
+    induction x, y using Quotient.inductionOn₂ with | _ a b => rfl
 
 @[simp] theorem LeftLeibnizIdeal.Quotient.lieEquivQuotient_mk (I : LeftLeibnizIdeal R L)
     (x : L) :
@@ -1236,7 +1241,7 @@ theorem finiteDimensional_derivedSeries_one_of_finiteDimensional_quotient_center
     induction q₂ using Submodule.Quotient.induction_on with | _ y =>
     exact (lie_skew x y).symm
   let ι := {p : Fin t × Fin t // p.1 < p.2}
-  let g : ι → L := fun p ↦ B (b p.1.1) (b p.1.2)
+  let g : ι → L := fun p ↦ B (b p.val.1) (b p.val.2)
   have hle : (LieAlgebra.derivedSeries F L 1).toSubmodule ≤ Submodule.span F (Set.range g) := by
     rw [← LeftLeibnizAlgebra.derivedIdeal_toSubmodule_eq_derivedSeries_one,
       LeftLeibnizAlgebra.derivedIdeal_toSubmodule, LeftLeibnizAlgebra.bracketSubmodule_le_iff]
@@ -1254,8 +1259,8 @@ theorem finiteDimensional_derivedSeries_one_of_finiteDimensional_quotient_center
   have hcard : Fintype.card ι = t * (t - 1) / 2 := by
     classical
     have hbij : ι ≃ Σ j : Fin t, Finset.Iio j :=
-      { toFun := fun p ↦ ⟨p.1.2, p.1.1, Finset.mem_Iio.mpr p.2⟩
-        invFun := fun q ↦ ⟨(q.2.1, q.1), Finset.mem_Iio.mp q.2.2⟩
+      { toFun := fun p ↦ ⟨p.val.2, p.val.1, Finset.mem_Iio.mpr p.property⟩
+        invFun := fun q ↦ ⟨(q.2.val, q.1), Finset.mem_Iio.mp q.2.property⟩
         left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
         right_inv := fun ⟨_, _, _⟩ ↦ rfl }
     rw [Fintype.card_congr hbij, Fintype.card_sigma]

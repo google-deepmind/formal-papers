@@ -36,6 +36,11 @@ nonnegativity, and finite-alphabet cardinality upper bounds.
   `InformationTheory.spectralInfMutualInfo_le_log_card_left`,
   `InformationTheory.spectralInfMutualInfo_le_log_card_right`: Feinstein/Verdú–Han threshold
   bounds, nonnegativity, and alphabet cardinality upper bounds.
+
+## References
+
+* Xiao Ma, Lei Lin, Chulong Liang, Xiujie Huang, Baoming Bai, *An information spectrum approach
+  to the capacity region of GIFC*, arXiv:1310.1536 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -643,7 +648,7 @@ theorem prob_generalInfoDensity_ge_log_card_left_add_le [Fintype X] [Nonempty X]
     _ = Real.exp (-(n : ℝ) * δ) := by
           rw [show -(n : ℝ) * (Real.log (Fintype.card X) + δ) =
               -((n : ℝ) * Real.log (Fintype.card X)) + -(n : ℝ) * δ by ring,
-            Real.exp_add, Real.exp_neg, Real.exp_nat_mul, Real.exp_log hcard_pos]
+            Real.exp_add, Real.exp_neg, Real.exp_natCast_mul, Real.exp_log hcard_pos]
           field_simp [pow_ne_zero n hcard_pos.ne']
 
 /-- Non-asymptotic upper-tail exponential bound in terms of the output alphabet cardinality:
@@ -746,7 +751,7 @@ theorem prob_generalInfoDensity_ge_log_card_right_add_le [Fintype X] [Fintype Y]
     _ = Real.exp (-(n : ℝ) * δ) := by
           rw [show -(n : ℝ) * (Real.log (Fintype.card Y) + δ) =
               -((n : ℝ) * Real.log (Fintype.card Y)) + -(n : ℝ) * δ by ring,
-            Real.exp_add, Real.exp_neg, Real.exp_nat_mul, Real.exp_log hcard_pos]
+            Real.exp_add, Real.exp_neg, Real.exp_natCast_mul, Real.exp_log hcard_pos]
           field_simp [pow_ne_zero n hcard_pos.ne']
 
 /-- Pointwise evaluation of `(channelJointPMF p W).toMeasure.real s` as a finite sum. -/

@@ -63,6 +63,11 @@ All results are proved under standard Lean axioms.
   `factorial_mul_simplexLagrangian_complete_three_three`, `simplexLagrangian_singleEdgeFin3`,
   `lagrangianDensity_complete_three_three`, `one_half_le_lagrangianDensity_complete_two_three`,
   `three_fourths_le_lagrangianDensity_complete_three_five`
+
+## References
+
+* Jiang Zhou, Changjiang Bu, *Spectral characterizations of local structures of graphs and
+  hypergraphs*, arXiv:2512.00896 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -342,12 +347,12 @@ theorem factorial_mul_lagrangianEval_le_pow [Fintype V] (H : UniformHypergraph r
       rw [Fintype.card_congr (Equiv.equivCongr (Equiv.refl (Fin r)) φ), Fintype.card_perm,
         Fintype.card_fin]
     have hbij : ∑ σ : Fin r ≃ ↥e, ∏ v ∈ e, x v = ∑ f ∈ S e, ∏ j : Fin r, x (f j) := by
-      refine sum_bij (fun (σ : Fin r ≃ ↥e) _ j ↦ (σ j).1) ?_ ?_ ?_ ?_
+      refine sum_bij (fun (σ : Fin r ≃ ↥e) _ j ↦ (σ j).val) ?_ ?_ ?_ ?_
       · intro σ _
         refine mem_filter.mpr ⟨mem_univ _, ?_⟩
         ext v
         simp only [Set.mem_range, SetLike.mem_coe]
-        exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (σ j).2, fun hv ↦ ⟨σ.symm ⟨v, hv⟩, by simp⟩⟩
+        exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (σ j).property, fun hv ↦ ⟨σ.symm ⟨v, hv⟩, by simp⟩⟩
       · intro σ₁ _ σ₂ _ hEq
         ext j
         exact congrFun hEq j
@@ -367,8 +372,8 @@ theorem factorial_mul_lagrangianEval_le_pow [Fintype V] (H : UniformHypergraph r
         ext j
         rfl
       · intro σ _
-        change ∏ v ∈ e, x v = ∏ j : Fin r, x (σ j).1
-        rw [Fintype.prod_equiv σ _ (fun u : ↥e ↦ x u.1) (fun _ ↦ rfl), Finset.prod_coe_sort]
+        change ∏ v ∈ e, x v = ∏ j : Fin r, x (σ j).val
+        rw [Fintype.prod_equiv σ _ (fun u : ↥e ↦ x u.val) (fun _ ↦ rfl), Finset.prod_coe_sort]
     rw [← hbij, sum_const, card_univ, hcard_equiv, nsmul_eq_mul]
   calc (r.factorial : ℝ) * H.lagrangianEval x
       = ∑ e ∈ H.edges, (r.factorial : ℝ) * ∏ v ∈ e, x v := by rw [lagrangianEval_def, mul_sum]
@@ -453,7 +458,7 @@ theorem simplexLagrangian_activeCore [Fintype V] [DecidableEq V] (H : UniformHyp
       rw [← card_eq_zero, card_edges_activeCore, hemp, card_empty]
     rw [simplexLagrangian_eq_zero_of_edges_empty hact,
       simplexLagrangian_eq_zero_of_edges_empty hemp]
-  · rcases nonempty_iff_ne_empty.mpr hemp with ⟨e₀, he₀⟩
+  · rcases ne_empty_iff_nonempty.mp hemp with ⟨e₀, he₀⟩
     rcases card_pos.mp (by rw [H.edge_card e₀ he₀]; exact hr) with ⟨v₀, hv₀⟩
     have : Nonempty ↥H.activeVertices := ⟨⟨v₀, mem_activeVertices_iff.mpr ⟨e₀, he₀, hv₀⟩⟩⟩
     refine le_antisymm (simplexLagrangian_mono_of_embeds H.activeCore_embeds_self) ?_
@@ -461,7 +466,7 @@ theorem simplexLagrangian_activeCore [Fintype V] [DecidableEq V] (H : UniformHyp
     refine Real.sSup_le ?_ H.activeCore.simplexLagrangian_nonneg
     rintro _ ⟨x, hx, rfl⟩
     rcases Hypermatrix.mem_probSimplex.mp hx with ⟨hx_nn, hx_sum⟩
-    let xAct : ↥H.activeVertices → ℝ := fun v ↦ x v.1
+    let xAct : ↥H.activeVertices → ℝ := fun v ↦ x v.val
     have hact_eq : H.lagrangianEval x = H.activeCore.lagrangianEval xAct := by
       rw [lagrangianEval_def, lagrangianEval_def, edges_activeCore, sum_image]
       · refine sum_congr rfl fun e he ↦ ?_
@@ -485,10 +490,10 @@ theorem simplexLagrangian_activeCore [Fintype V] [DecidableEq V] (H : UniformHyp
           = ∑ v ∈ H.activeVertices, x v := by rw [← sum_coe_sort H.activeVertices]
         _ ≤ ∑ v : V, x v := sum_le_univ_sum_of_nonneg hx_nn
         _ = 1 := hx_sum
-    have hsum_nn : 0 ≤ ∑ v : ↥H.activeVertices, xAct v := sum_nonneg fun v _ ↦ hx_nn v.1
+    have hsum_nn : 0 ≤ ∑ v : ↥H.activeVertices, xAct v := sum_nonneg fun v _ ↦ hx_nn v.val
     calc H.lagrangianEval x = H.activeCore.lagrangianEval xAct := hact_eq
       _ ≤ H.activeCore.simplexLagrangian * (∑ v : ↥H.activeVertices, xAct v) ^ r :=
-          H.activeCore.lagrangianEval_le_simplexLagrangian_mul_pow fun v ↦ hx_nn v.1
+          H.activeCore.lagrangianEval_le_simplexLagrangian_mul_pow fun v ↦ hx_nn v.val
       _ ≤ H.activeCore.simplexLagrangian * 1 ^ r :=
           mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hsum_nn hsum_le r)
             H.activeCore.simplexLagrangian_nonneg
@@ -854,7 +859,7 @@ theorem singleTuranDensity_le_lagrangianDensity [Fintype W] (F : UniformHypergra
       simp [hzero n hn]
     rw [tendsto_nhds_unique (tendsto_singleTuranNumber_div_choose F) hlim0]
     exact F.lagrangianDensity_nonneg
-  · have hne : F.edges.Nonempty := nonempty_iff_ne_empty.mpr hemp
+  · have hne : F.edges.Nonempty := ne_empty_iff_nonempty.mp hemp
     have hnot_empty : ∀ n : ℕ, ¬ F.Embeds (empty r (Fin n)) := fun n hemb ↦ by
       rcases hne with ⟨e, he⟩
       rcases embeds_iff.mp hemb with ⟨f, hf⟩
@@ -880,15 +885,15 @@ theorem lagrangianDensity_complete_self (r : ℕ) : (complete r (Fin r)).lagrang
   rintro _ ⟨n, H, hfree, rfl⟩
   suffices h0 : H.edges = ∅ by rw [simplexLagrangian_eq_zero_of_edges_empty h0, mul_zero]
   by_contra hne
-  rcases nonempty_iff_ne_empty.mpr hne with ⟨e, he⟩
+  rcases ne_empty_iff_nonempty.mp hne with ⟨e, he⟩
   let eFin : Fin r ≃ ↥e := (e.equivFinOfCardEq (H.edge_card e he)).symm
-  let f : Fin r → Fin n := fun i ↦ (eFin i).1
+  let f : Fin r → Fin n := fun i ↦ (eFin i).val
   refine hfree (embeds_iff.mpr ⟨f, isEmbed_iff.mpr ⟨Subtype.val_injective.comp eFin.injective,
     isHom_iff.mpr fun a ha ↦ ?_⟩⟩)
   have himg : a.image f = e := by
     rw [eq_univ_of_card a (by simpa using mem_edges_complete.mp ha)]
     ext x; simp only [mem_image, mem_univ, true_and]
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (eFin i).2, fun hx ↦ ⟨eFin.symm ⟨x, hx⟩, by simp [f]⟩⟩
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (eFin i).property, fun hx ↦ ⟨eFin.symm ⟨x, hx⟩, by simp [f]⟩⟩
   rwa [himg]
 
 end LagrangianDensity
@@ -915,7 +920,7 @@ theorem simplexLagrangian_singleEdgeFin3 : singleEdgeFin3.simplexLagrangian = 1 
   have hact_edges : singleEdgeFin3.activeVertices = {0, 1} := by
     rw [activeVertices_def, edges_singleEdgeFin3]; decide
   let eAct : ↥singleEdgeFin3.activeVertices ≃ Fin 2 :=
-    { toFun := fun v ↦ if v.1 = 0 then 0 else 1
+    { toFun := fun v ↦ if v.val = 0 then 0 else 1
       invFun := fun i ↦ if i = 0 then ⟨0, by rw [activeVertices_def, edges_singleEdgeFin3]; decide⟩
         else ⟨1, by rw [activeVertices_def, edges_singleEdgeFin3]; decide⟩
       left_inv := fun ⟨v, hv⟩ ↦ by

@@ -57,6 +57,12 @@ denominators $1 - c z^e$ in `MvPowerSeries`, and the univariate bridge
   `Convex.HalfOpenSimplicialCone.prod_one_sub_mul_intPointTransform_cone`.
 - `Convex.isUnit_one_sub_C_mul_monomial`, `Convex.isUnit_prod_one_sub`,
   `Convex.mvPowerSeriesFinOneEquiv`.
+
+## References
+
+* Matthias Beck, Mitsuki Hanada, Max Hlavacek, John Lentfer, Andrés R. Vindas-Meléndez, et al.,
+  *Polyhedral geometry of refined $q,t$-Catalan numbers*, arXiv:2407.21226 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -685,7 +691,7 @@ private lemma weightedIntPointSeries_tiledSet_eq_mul_prod
     have heq_pair : ((⟨z₁.2.1, hP hp₁P⟩ : C.parLatticePoints), z₁.2.2) =
         (⟨z₂.2.1, hP hp₂P⟩, z₂.2.2) :=
       hu.unique hEq rfl
-    have hp_eq : z₁.2.1 = z₂.2.1 := congrArg (fun x ↦ x.1.1) heq_pair
+    have hp_eq : z₁.2.1 = z₂.2.1 := congrArg (fun x ↦ x.1.val) heq_pair
     have hn_eq : z₁.2.2 = z₂.2.2 := congrArg (fun x ↦ x.2) heq_pair
     have hq_eq : z₁.1 = z₂.1 := Prod.ext
       (DFunLike.ext _ _ fun i ↦ by rw [← congrFun hp₁deg i, ← congrFun hp₂deg i, hp_eq])

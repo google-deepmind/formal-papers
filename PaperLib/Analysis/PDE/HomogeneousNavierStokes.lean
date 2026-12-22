@@ -45,6 +45,12 @@ under standard Lean axioms.
   $\dot{H}^1(\mathbb{R}^3; \mathbb{R}^3)$.
 * `IncompressibleNavierStokes.solenoidalBump3D`: smooth compactly supported nonzero solenoidal
   $\dot{H}^1(\mathbb{R}^3; \mathbb{R}^3)$ witness.
+
+## References
+
+* Raúl Fierro, Gastón Vergara-Hermosilla, *Remarks on a Liouville-type theorem by Chae and Wolf
+  for stationary Navier-Stokes equations*, arXiv:2609.06013 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -788,8 +794,8 @@ theorem isClassicalDivergenceFreeOn_solenoidalBump3D :
 
 /-- Weak divergence-freeness of `solenoidalBump3D` on $\mathbb{R}^3$. -/
 theorem isWeakDivergenceFreeOn_solenoidalBump3D :
-    TauCeti.PDE.IsWeakDivergenceFreeOn volume ⊤ solenoidalBump3D :=
-  isClassicalDivergenceFreeOn_solenoidalBump3D.isWeakDivergenceFreeOn
+    TauCeti.IsSolenoidalOn volume ⊤ solenoidalBump3D :=
+  isClassicalDivergenceFreeOn_solenoidalBump3D.isSolenoidalOn
     (contDiff_solenoidalBump3D.of_le (by simp)).contDiffOn
 
 /-- Membership of `solenoidalBump3D` in the homogeneous velocity space

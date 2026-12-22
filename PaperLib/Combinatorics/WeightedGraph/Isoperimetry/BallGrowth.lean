@@ -32,6 +32,11 @@ inequalities under Chung–Grigor'yan–Yau Property $P(\delta, \iota, R_0)$.
   `WeightedGraph.ball_edgeBoundaryMeasure_ge`, `WeightedGraph.ball_vertexMeasure_add_one_ge`,
   `WeightedGraph.ball_vertexMeasure_ge_prod`, `WeightedGraph.ball_vertexMeasure_ge_rpow`,
   `WeightedGraph.ball_isoperimetric_ineq`.
+
+## References
+
+* Stefano Nardulli, Francesco G. Russo, *Two bounds on the noncommuting graph*, arXiv:1502.01287
+  (2015) (source licensed under CC BY 3.0).
 -/
 
 public section

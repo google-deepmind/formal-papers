@@ -35,6 +35,11 @@ of countable subsets of an arbitrary type $X$.
   `Set ℕ`; `Order.Ideal.principal ({⊥}ᶜ)` on `Set ℕ` separating countably complete normal ideals
   from fine ideals; and `Set.CountableSubset.nonCofinalIdeal` on $\omega_1$ and `Set ℕ` separating
   fine ideals from normal ideals.
+
+## References
+
+* Tanmay Inamdar, *A Ramsey theorem for the reals*, arXiv:2405.18431 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -249,7 +254,7 @@ theorem isNormalIdeal_iff_fodor {I : Order.Ideal (Set (CountableSubset X))} :
       hI.exists_notMem_fiber_of_isChoiceRegressiveOn hA hf⟩,
     fun ⟨hne, hfodor⟩ ↦ ⟨hne, fun A hA ↦ ?_⟩⟩
   by_contra hnot
-  have hne_diag : (diagUnion A).Nonempty := Set.nonempty_iff_ne_empty.mpr fun hemp ↦
+  have hne_diag : (diagUnion A).Nonempty := Set.ne_empty_iff_nonempty.mp fun hemp ↦
     hnot (hemp ▸ I.bot_mem)
   obtain ⟨_, x₀, _, _⟩ := hne_diag
   classical
@@ -329,8 +334,8 @@ private lemma IsFineNormalIdeal.skolemObstruction_mem
       {a : CountableSubset X |
         ∃ u : List X, u.length = n ∧ (∀ x ∈ u, x ∈ a) ∧ ¬ h u ≤ a} ∈ I
   | 0, h => by
-    have hU : (⋃ y : h [], {a : CountableSubset X | y.1 ∉ a}) ∈ I :=
-      hI.isCountablyComplete.iUnion_mem fun y ↦ hI.isFineIdeal.notMem_setOf_mem_ideal y.1
+    have hU : (⋃ y : h [], {a : CountableSubset X | y.val ∉ a}) ∈ I :=
+      hI.isCountablyComplete.iUnion_mem fun y ↦ hI.isFineIdeal.notMem_setOf_mem_ideal y.val
     refine I.lower (fun a ⟨u, hu_len, _, hu_not⟩ ↦ ?_) hU
     rw [List.length_eq_zero_iff] at hu_len
     subst hu_len

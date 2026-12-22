@@ -486,11 +486,11 @@ theorem IsComplement.exists_isPeriod_of_finset {A : Finset ℤ} {T : Set ℤ}
       rwa [← hD_cast, hD0, Nat.cast_zero, add_zero] at hstep
     simp [hD_iff]
   · have hD_pos : 0 < D := Nat.pos_of_ne_zero hD0
-    let S : ℤ → Finset (Fin D) := fun x ↦ Finset.univ.filter fun k : Fin D ↦ x + (k.1 : ℤ) ∈ T
+    let S : ℤ → Finset (Fin D) := fun x ↦ Finset.univ.filter fun k : Fin D ↦ x + (k.val : ℤ) ∈ T
     have hcard_lt : Fintype.card (Finset (Fin D)) < Fintype.card (Fin (2 ^ D + 1)) := by
       simp [Fintype.card_fin]
     obtain ⟨i, j, hij, hSij⟩ := Fintype.exists_ne_map_eq_of_card_lt
-      (fun i : Fin (2 ^ D + 1) ↦ S i.1) hcard_lt
+      (fun i : Fin (2 ^ D + 1) ↦ S i.val) hcard_lt
     have hS_step_right : ∀ {x y : ℤ}, S x = S y → S (x + 1) = S (y + 1) := fun {x y} hSxy ↦ by
       have htop : x + (D : ℤ) ∈ T ↔ y + (D : ℤ) ∈ T := by
         rw [hD_cast, newman_window_step_right h hAne x, newman_window_step_right h hAne y]
@@ -499,19 +499,19 @@ theorem IsComplement.exists_isPeriod_of_finset {A : Finset ℤ} {T : Set ℤ}
         have ha_gt : aMin < a := lt_of_le_of_ne (A.min'_le a ha) (Ne.symm hne)
         have ha_le : a ≤ aMax := A.le_max' a ha
         let k : Fin D := ⟨(aMax - a).toNat, by lia⟩
-        have hk_eq : (k.1 : ℤ) = aMax - a := by simp only [k]; lia
+        have hk_eq : (k.val : ℤ) = aMax - a := by simp only [k]; lia
         simpa [S, hk_eq] using Finset.ext_iff.mp hSxy k
       ext k
       simp only [S, Finset.mem_filter, Finset.mem_univ, true_and]
-      by_cases hk1 : k.1 + 1 < D
-      · let k' : Fin D := ⟨k.1 + 1, hk1⟩
+      by_cases hk1 : k.val + 1 < D
+      · let k' : Fin D := ⟨k.val + 1, hk1⟩
         have hmem := Finset.ext_iff.mp hSxy k'
         simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hmem
-        rwa [show x + 1 + (k.1 : ℤ) = x + (k'.1 : ℤ) by simp [k']; ring,
-          show y + 1 + (k.1 : ℤ) = y + (k'.1 : ℤ) by simp [k']; ring]
-      · have hk_eq : k.1 + 1 = D := by lia
-        rwa [show x + 1 + (k.1 : ℤ) = x + (D : ℤ) by lia,
-          show y + 1 + (k.1 : ℤ) = y + (D : ℤ) by lia]
+        rwa [show x + 1 + (k.val : ℤ) = x + (k'.val : ℤ) by simp [k']; ring,
+          show y + 1 + (k.val : ℤ) = y + (k'.val : ℤ) by simp [k']; ring]
+      · have hk_eq : k.val + 1 = D := by lia
+        rwa [show x + 1 + (k.val : ℤ) = x + (D : ℤ) by lia,
+          show y + 1 + (k.val : ℤ) = y + (D : ℤ) by lia]
     have hS_step_left : ∀ {x y : ℤ}, S x = S y → S (x - 1) = S (y - 1) := fun {x y} hSxy ↦ by
       have hbot : x - 1 ∈ T ↔ y - 1 ∈ T := by
         rw [newman_window_step_left h hAne x, newman_window_step_left h hAne y]
@@ -520,17 +520,17 @@ theorem IsComplement.exists_isPeriod_of_finset {A : Finset ℤ} {T : Set ℤ}
         have ha_ge : aMin ≤ a := A.min'_le a ha
         have ha_lt : a < aMax := lt_of_le_of_ne (A.le_max' a ha) hne
         let k : Fin D := ⟨(aMax - a - 1).toNat, by lia⟩
-        have hk_eq : (k.1 : ℤ) = aMax - a - 1 := by simp only [k]; lia
+        have hk_eq : (k.val : ℤ) = aMax - a - 1 := by simp only [k]; lia
         simpa [S, hk_eq] using Finset.ext_iff.mp hSxy k
       ext k
       simp only [S, Finset.mem_filter, Finset.mem_univ, true_and]
-      by_cases hk0 : k.1 = 0
+      by_cases hk0 : k.val = 0
       · simp [hk0, hbot]
-      · let k' : Fin D := ⟨k.1 - 1, by lia⟩
+      · let k' : Fin D := ⟨k.val - 1, by lia⟩
         have hmem := Finset.ext_iff.mp hSxy k'
         simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hmem
-        rwa [show x - 1 + (k.1 : ℤ) = x + (k'.1 : ℤ) by simp [k']; lia,
-          show y - 1 + (k.1 : ℤ) = y + (k'.1 : ℤ) by simp [k']; lia]
+        rwa [show x - 1 + (k.val : ℤ) = x + (k'.val : ℤ) by simp [k']; lia,
+          show y - 1 + (k.val : ℤ) = y + (k'.val : ℤ) by simp [k']; lia]
     have hS_int : ∀ (x y : ℤ), S x = S y → ∀ k : ℤ, S (x + k) = S (y + k) := fun x y hxy k ↦ by
       induction k using Int.induction_on with
       | zero => simpa using hxy
@@ -550,8 +550,8 @@ theorem IsComplement.exists_isPeriod_of_finset {A : Finset ℤ} {T : Set ℤ}
         at hSk
       exact hSk.symm
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hij_lt | hji_lt
-    · exact ⟨j.1 - i.1, hper_pair hij_lt hSij⟩
-    · exact ⟨i.1 - j.1, hper_pair hji_lt hSij.symm⟩
+    · exact ⟨j.val - i.val, hper_pair hij_lt hSij⟩
+    · exact ⟨i.val - j.val, hper_pair hji_lt hSij.symm⟩
 
 /-- For every translational tiling $A \oplus T = \mathbb{Z}$ with finite $A$, the fundamental period
 of $T$ is strictly positive. -/

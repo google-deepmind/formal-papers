@@ -34,6 +34,11 @@ probability spaces.
 - `ProbabilityTheory.exists_nontrivial_alphaMixing_clt_witness`,
   `ProbabilityTheory.exists_nontrivial_stationary_not_alphaMixing_clt`: positive and
   hypothesis-sharpness witnesses on `[Nontrivial]` probability spaces.
+
+## References
+
+* Heiko Gimperlein, Michael Oberguggenberger, *A pedestrian's approach to Bayesian methods for
+  inverse problems*, arXiv:2610.18468 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1094,9 +1099,9 @@ theorem exists_nontrivial_stationary_not_alphaMixing_clt :
       (Real.cos_two_mul (Real.sqrt N)).symm
   have heq_lim := tendsto_nhds_unique hre2 hdouble
   have hexp_sq : (Real.exp (-c ^ 2 / 2)) ^ 2 = Real.exp (-c ^ 2) := by
-    rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← exp_natCast_mul]; congr 1; push_cast; ring
   have hexp_2sq : Real.exp (-2 * c ^ 2) = (Real.exp (-c ^ 2)) ^ 2 := by
-    rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← exp_natCast_mul]; congr 1; push_cast; ring
   rw [hexp_sq, hexp_2sq] at heq_lim
   have hlt1 : Real.exp (-c ^ 2) < 1 := Real.exp_lt_one_iff.mpr (by nlinarith [pow_pos hc 2])
   nlinarith [sq_pos_of_ne_zero (sub_ne_zero.mpr hlt1.ne)]

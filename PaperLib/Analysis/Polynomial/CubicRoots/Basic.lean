@@ -64,6 +64,11 @@ benchmark and hypothesis-sharpness witnesses:
 - `Cubic.continuousOn_realRoot1`, `Cubic.continuousOn_realRoot2`, `Cubic.continuousOn_realRoot3`.
 - `Cubic.splitRationalWitness_spec`, `Cubic.casusIrreducibilisWitness_spec`,
   `Cubic.boundaryDoubleRootWitness_spec`, `Cubic.negDiscrWitness_spec`.
+
+## References
+
+* Valentin Pellhammer, *Oscillating Shock Profiles in Relativistic Fluid Dynamics*,
+  arXiv:2301.11743 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -32,6 +32,12 @@ results are proved unconditionally under standard Lean axioms.
   `Semigroup.isLeftAmenable_of_commSemigroup`, `Semigroup.exists_common_fixedPoint_commuting`,
   `Monoid.isLeftAmenable_of_rightAbsorbing_pow`, `Monoid.isLeftAmenable_semidirectRight`,
   `Monoid.isLeftAmenable_semidirectLeft_of_surjective`.
+
+## References
+
+* Tom Hutchcroft, Nicolas Monod, Omer Tamuz, *A fixed-point theorem for face maps, or
+  deletion-tolerant random finite sets*, arXiv:2505.21484 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -88,16 +94,17 @@ variable {V : Type v} [AddCommGroup V] [Module ℝ V] {K : Set V}
 /-- A self-map `g : K → K` of a convex subset `K ⊆ V` preserves convex combinations. -/
 def IsConvexCombMap (hK : Convex ℝ K) (g : K → K) : Prop :=
   ∀ (x y : K) (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
-    (g ⟨a • (x : V) + b • (y : V), hK x.2 y.2 ha hb hab⟩ : V) = a • (g x : V) + b • (g y : V)
+    (g ⟨a • (x : V) + b • (y : V), hK x.property y.property ha hb hab⟩ : V) =
+      a • (g x : V) + b • (g y : V)
 
 theorem isConvexCombMap_def (hK : Convex ℝ K) (g : K → K) :
     IsConvexCombMap hK g = ∀ (x y : K) (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
-      (g ⟨a • (x : V) + b • (y : V), hK x.2 y.2 ha hb hab⟩ : V) =
+      (g ⟨a • (x : V) + b • (y : V), hK x.property y.property ha hb hab⟩ : V) =
         a • (g x : V) + b • (g y : V) := (rfl)
 
 @[simp, grind =] theorem isConvexCombMap_iff {hK : Convex ℝ K} {g : K → K} :
     IsConvexCombMap hK g ↔ ∀ (x y : K) (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
-      (g ⟨a • (x : V) + b • (y : V), hK x.2 y.2 ha hb hab⟩ : V) =
+      (g ⟨a • (x : V) + b • (y : V), hK x.property y.property ha hb hab⟩ : V) =
         a • (g x : V) + b • (g y : V) := Iff.rfl
 
 theorem IsConvexCombMap.id (hK : Convex ℝ K) : IsConvexCombMap hK (fun x : K ↦ x) :=
@@ -105,19 +112,19 @@ theorem IsConvexCombMap.id (hK : Convex ℝ K) : IsConvexCombMap hK (fun x : K �
 
 theorem IsConvexCombMap.comp {hK : Convex ℝ K} {g₁ g₂ : K → K} (hg₁ : IsConvexCombMap hK g₁)
     (hg₂ : IsConvexCombMap hK g₂) : IsConvexCombMap hK (g₁ ∘ g₂) := fun x y a b ha hb hab ↦ by
-  have hsub : g₂ ⟨a • (x : V) + b • (y : V), hK x.2 y.2 ha hb hab⟩ =
-      ⟨a • (g₂ x : V) + b • (g₂ y : V), hK (g₂ x).2 (g₂ y).2 ha hb hab⟩ :=
+  have hsub : g₂ ⟨a • (x : V) + b • (y : V), hK x.property y.property ha hb hab⟩ =
+      ⟨a • (g₂ x : V) + b • (g₂ y : V), hK (g₂ x).property (g₂ y).property ha hb hab⟩ :=
     Subtype.ext (hg₂ x y a b ha hb hab)
   simpa only [Function.comp_apply, hsub] using hg₁ (g₂ x) (g₂ y) a b ha hb hab
 
 theorem finsupp_sum_smul_mem {ι : Type*} (hK : Convex ℝ K) {p : ι →₀ ℝ} (hp0 : 0 ≤ p)
     (hp1 : p.sum (fun _ w ↦ w) = 1) (z : ι → K) : p.sum (fun i w ↦ w • (z i : V)) ∈ K :=
-  hK.sum_mem (fun i _ ↦ hp0 i) hp1 (fun i _ ↦ (z i).2)
+  hK.sum_mem (fun i _ ↦ hp0 i) hp1 (fun i _ ↦ (z i).property)
 
 private theorem isConvexCombMap_finset_sum {ι : Type*} {hK : Convex ℝ K} {g : K → K}
     (hg : IsConvexCombMap hK g) :
     ∀ (E : Finset ι) (w : ι → ℝ) (hw0 : ∀ i ∈ E, 0 ≤ w i) (hw1 : ∑ i ∈ E, w i = 1) (z : ι → K),
-      (g ⟨∑ i ∈ E, w i • (z i : V), hK.sum_mem hw0 hw1 (fun i _ ↦ (z i).2)⟩ : V) =
+      (g ⟨∑ i ∈ E, w i • (z i : V), hK.sum_mem hw0 hw1 (fun i _ ↦ (z i).property)⟩ : V) =
         ∑ i ∈ E, w i • (g (z i) : V) := by
   classical intro E; induction E using Finset.induction_on with
   | empty => intro _ _ hw1 _; simp at hw1
@@ -132,20 +139,21 @@ private theorem isConvexCombMap_finset_sum {ι : Type*} {hK : Convex ℝ K} {g :
         rw [Finset.sum_insert hi₀, ha1, one_smul,
           Finset.sum_eq_zero (fun i hi ↦ by simp [hwz i hi]), add_zero]
       have hsub : (⟨∑ i ∈ insert i₀ s, w i • (z i : V),
-          hK.sum_mem hw0 hw1 (fun i _ ↦ (z i).2)⟩ : K) = z i₀ := Subtype.ext hsum_z
+          hK.sum_mem hw0 hw1 (fun i _ ↦ (z i).property)⟩ : K) = z i₀ := Subtype.ext hsum_z
       rw [hsub, Finset.sum_insert hi₀, ha1, one_smul,
         Finset.sum_eq_zero (fun i hi ↦ by simp [hwz i hi]), add_zero]
     · let w' : ι → ℝ := fun i ↦ b⁻¹ * w i
       have hw'0 : ∀ i ∈ s, 0 ≤ w' i := fun i hi ↦ mul_nonneg (inv_nonneg.2 hb) (hws i hi)
       have hw'1 : ∑ i ∈ s, w' i = 1 := by
         simp only [w', ← Finset.mul_sum]; exact inv_mul_cancel₀ hb0
-      let y : K := ⟨∑ i ∈ s, w' i • (z i : V), hK.sum_mem hw'0 hw'1 (fun i _ ↦ (z i).2)⟩
+      let y : K := ⟨∑ i ∈ s, w' i • (z i : V), hK.sum_mem hw'0 hw'1 (fun i _ ↦ (z i).property)⟩
       have hdecomp : ∑ i ∈ insert i₀ s, w i • (z i : V) = w i₀ • (z i₀ : V) + b • (y : V) := by
         rw [Finset.sum_insert hi₀]; congr 1
         simp only [y, Finset.smul_sum, w', smul_smul, mul_inv_cancel_left₀ hb0]
       have hsub : (⟨∑ i ∈ insert i₀ s, w i • (z i : V),
-          hK.sum_mem hw0 hw1 (fun i _ ↦ (z i).2)⟩ : K) =
-          ⟨w i₀ • (z i₀ : V) + b • (y : V), hK (z i₀).2 y.2 ha hb hw1'⟩ := Subtype.ext hdecomp
+          hK.sum_mem hw0 hw1 (fun i _ ↦ (z i).property)⟩ : K) =
+          ⟨w i₀ • (z i₀ : V) + b • (y : V),
+            hK (z i₀).property y.property ha hb hw1'⟩ := Subtype.ext hdecomp
       rw [hsub, hg (z i₀) y (w i₀) b ha hb hw1', ih w' hw'0 hw'1 z, Finset.sum_insert hi₀]
       congr 1; simp only [Finset.smul_sum, w', smul_smul, mul_inv_cancel_left₀ hb0]
 
@@ -207,9 +215,9 @@ theorem IsAmbientAffineAction.mapsTo {A : S → V →ᵃ[ℝ] V} (hA : IsAmbient
 
 theorem IsAmbientAffineAction.restrict (hK : Convex ℝ K) {A : S → V →ᵃ[ℝ] V}
     (hA : IsAmbientAffineAction K A) :
-    IsConvexCombAction hK (fun s (x : K) ↦ ⟨A s x.1, hA.mapsTo s x.2⟩) := by
-  refine ⟨fun s₁ s₂ x ↦ Subtype.ext (hA.map_mul s₁ s₂ x.1),
-    fun s ↦ ((hA.continuous s).comp continuous_subtype_val).subtype_mk _,
+    IsConvexCombAction hK (fun s (x : K) ↦ ⟨A s x.val, hA.mapsTo s x.property⟩) := by
+  refine ⟨fun s₁ s₂ x ↦ Subtype.ext (hA.map_mul s₁ s₂ x.val),
+    fun s ↦ ((hA.continuous s).comp continuous_subtypeVal).subtype_mk _,
     fun s x y a b _ _ hab ↦ ?_⟩; have hb_eq : b = 1 - a := eq_sub_of_add_eq' hab
   have hline : a • (x : V) + b • (y : V) = AffineMap.lineMap (y : V) (x : V) a := by
     rw [hb_eq, AffineMap.lineMap_apply_module, add_comm]
@@ -264,8 +272,8 @@ theorem IsAmbientAffineAction.one_apply {A : M → V →ᵃ[ℝ] V} (hA : IsAmbi
 
 theorem IsAmbientAffineAction.restrict (hK : Convex ℝ K) {A : M → V →ᵃ[ℝ] V}
     (hA : IsAmbientAffineAction K A) :
-    IsConvexCombAction hK (fun m (x : K) ↦ ⟨A m x.1, hA.toSemigroup.mapsTo m x.2⟩) :=
-  ⟨hA.toSemigroup.restrict hK, funext fun x ↦ Subtype.ext (hA.one_apply x.1)⟩
+    IsConvexCombAction hK (fun m (x : K) ↦ ⟨A m x.val, hA.toSemigroup.mapsTo m x.property⟩) :=
+  ⟨hA.toSemigroup.restrict hK, funext fun x ↦ Subtype.ext (hA.one_apply x.val)⟩
 end MonoidActions
 end Monoid
 
@@ -336,16 +344,16 @@ private theorem convexCombAction_sub_mem_smul_diff {S : Type u} [Semigroup S] {V
   · have hsum_abs : ∑ t ∈ c.support, |c t| = 0 := by linarith
     have hc0 (t : S) (ht : t ∈ c.support) : c t = 0 :=
       abs_eq_zero.1 <| (Finset.sum_eq_zero_iff_of_nonneg (fun _ _ ↦ abs_nonneg _)).1 hsum_abs t ht
-    refine ⟨x₀.1, x₀.2, x₀.1, x₀.2, ?_⟩; rw [hpush, hsub_eq]
+    refine ⟨x₀.val, x₀.property, x₀.val, x₀.property, ?_⟩; rw [hpush, hsub_eq]
     change ∑ t ∈ c.support, c t • (z t : V) = lam • ((x₀ : V) - (x₀ : V))
     rw [hlam0, zero_smul, Finset.sum_eq_zero (fun t ht ↦ by simp [hc0 t ht])]
   · have hlam_nn : 0 ≤ lam := mul_nonneg (by norm_num) (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)
     let yPos : V := ∑ t ∈ c.support, (lam⁻¹ * wPos t) • (z t : V)
     let yNeg : V := ∑ t ∈ c.support, (lam⁻¹ * wNeg t) • (z t : V)
     refine ⟨yPos, hKconv.sum_mem (fun _ _ ↦ mul_nonneg (inv_nonneg.2 hlam_nn) (le_max_right _ _))
-        (by rw [← Finset.mul_sum, hlamPos, inv_mul_cancel₀ hlam0]) (fun t _ ↦ (z t).2),
+        (by rw [← Finset.mul_sum, hlamPos, inv_mul_cancel₀ hlam0]) (fun t _ ↦ (z t).property),
       yNeg, hKconv.sum_mem (fun _ _ ↦ mul_nonneg (inv_nonneg.2 hlam_nn) (le_max_right _ _))
-        (by rw [← Finset.mul_sum, hlamNeg, inv_mul_cancel₀ hlam0]) (fun t _ ↦ (z t).2), ?_⟩
+        (by rw [← Finset.mul_sum, hlamNeg, inv_mul_cancel₀ hlam0]) (fun t _ ↦ (z t).property), ?_⟩
     rw [hpush, hsub_eq]; change ∑ t ∈ c.support, c t • (z t : V) = lam • (yPos - yNeg)
     rw [smul_sub]; simp only [yPos, yNeg, Finset.smul_sum, smul_smul, mul_inv_cancel_left₀ hlam0,
       ← Finset.sum_sub_distrib, ← sub_smul, hw_sub]
@@ -391,7 +399,7 @@ theorem exists_fixedPoint_of_reiter (hKne : K.Nonempty) (hKcomp : IsCompact K)
   have hl : l.NeBot := Filter.prod_neBot.2 ⟨inferInstance, inferInstance⟩
   obtain ⟨xStar, -, hxStar⟩ := @IsCompact.exists_mapClusterPt _ _ _ _ hKuniv l hl net (by simp)
   refine ⟨xStar, fun s ↦ ?_⟩; have hφ : Continuous (fun y : K ↦ (act s y : V) - (y : V)) :=
-    (continuous_subtype_val.comp (hact.continuous s)).sub continuous_subtype_val
+    (continuous_subtypeVal.comp (hact.continuous s)).sub continuous_subtypeVal
   exact Subtype.ext (sub_eq_zero.1 (eq_of_nhds_neBot
     (ClusterPt.mono (MapClusterPt.continuousAt_comp hφ.continuousAt hxStar) (htend s)).neBot))
 
@@ -405,7 +413,7 @@ theorem IsLeftAmenable.exists_fixedPoint_ambientAffineAction (hS : IsLeftAmenabl
     (hKne : K.Nonempty) (hKcomp : IsCompact K) (hKconv : Convex ℝ K) {A : S → V →ᵃ[ℝ] V}
     (hA : IsAmbientAffineAction K A) : ∃ x ∈ K, ∀ s : S, A s x = x :=
   let ⟨x, hx⟩ := hS.exists_fixedPoint_convexCombAction hKne hKcomp hKconv (hA.restrict hKconv)
-  ⟨x.1, x.2, fun s ↦ congrArg Subtype.val (hx s)⟩
+  ⟨x.val, x.property, fun s ↦ congrArg Subtype.val (hx s)⟩
 end Forward
 private noncomputable def compRightInftyCLM {X : Type u} (g : X → X) : ℓ^∞(X, ℝ) →L[ℝ] ℓ^∞(X, ℝ) :=
   { toFun := lp.compRightInfty g, map_add' := lp.compRightInfty_add g,
@@ -430,7 +438,7 @@ private theorem continuous_weakDualPullback {X : Type u} (g : X → X) :
     Continuous (weakDualPullback g) :=
   WeakBilin.continuous_of_continuous_eval (B := topDualPairing ℝ ℓ^∞(X, ℝ)) fun f ↦
     (funext fun a ↦ weakDualPullback_apply_apply g a f) ▸
-      WeakDual.eval_continuous (lp.compRightInfty g f)
+      WeakDual.continuous_eval continuous_id (lp.compRightInfty g f)
 
 private theorem mapsTo_weakDualPullback_range {X : Type u} (g : X → X) :
     MapsTo (weakDualPullback g)
@@ -460,7 +468,7 @@ theorem day_tfae {S : Type u} [Semigroup S] [Nonempty S] : List.TFAE
         ∀ s ∈ F, ∑ t ∈ (p.mapDomain (s * ·) - p).support, |(p.mapDomain (s * ·) - p) t| < ε] := by
   tfae_have 1 → 2 := fun h₁ V _ _ _ _ _ _ K hKne hKcomp hKconv A hA ↦
     let ⟨x, hx⟩ := h₁ V K hKne hKcomp hKconv _ (hA.restrict hKconv)
-    ⟨x.1, x.2, fun s ↦ congrArg Subtype.val (hx s)⟩
+    ⟨x.val, x.property, fun s ↦ congrArg Subtype.val (hx s)⟩
   tfae_have 2 → 3 := by
     intro h₂; let K : Set (WeakDual ℝ ℓ^∞(S, ℝ)) := Set.range lp.DiscreteMean.toWeakDual
     have hA : IsAmbientAffineAction K (fun s : S ↦ weakDualPullback (s * ·)) :=
@@ -500,26 +508,26 @@ theorem isLeftAmenable_iff_reiter {S : Type u} [Semigroup S] :
     obtain ⟨p, -, hp1, -⟩ := hR ∅ 1 zero_lt_one; simp [Subsingleton.elim p 0] at hp1
 
 private theorem sum_ite_lt_sub_eq : ∀ {k : ℕ} (u : Fin (k + 1) → ℝ) (r : Fin (k + 1)),
-    ∑ j : Fin k, (if j.1 < r.1 then u j.succ - u j.castSucc else 0) = u r - u 0
+    ∑ j : Fin k, (if j.val < r.val then u j.succ - u j.castSucc else 0) = u r - u 0
   | 0, u, r => by rw [Fin.eq_zero r]; simp
   | k + 1, u, r => by
     rw [Fin.sum_univ_castSucc, Fin.succ_last]
     let u' : Fin (k + 1) → ℝ := fun i ↦ u i.castSucc
     refine Fin.lastCases ?_ (fun r₀ ↦ ?_) r
-    · have hsum : ∑ i : Fin k, (if i.castSucc.1 < (Fin.last (k + 1)).1 then
+    · have hsum : ∑ i : Fin k, (if i.castSucc.val < (Fin.last (k + 1)).val then
           u i.castSucc.succ - u i.castSucc.castSucc else 0) =
-          ∑ i : Fin k, (if i.1 < (Fin.last k).1 then u' i.succ - u' i.castSucc else 0) :=
+          ∑ i : Fin k, (if i.val < (Fin.last k).val then u' i.succ - u' i.castSucc else 0) :=
         Finset.sum_congr rfl fun i _ ↦ by
           simp only [Fin.val_castSucc, Fin.val_last, i.isLt, Nat.lt_succ_of_lt i.isLt,
             Fin.succ_castSucc, ↓reduceIte, u']
       rw [hsum, sum_ite_lt_sub_eq u' (Fin.last k)]
       simp only [Fin.val_last, Nat.lt_succ_self, ↓reduceIte, u', Fin.castSucc_zero]
       linarith
-    · have hsum : ∑ i : Fin k, (if i.castSucc.1 < r₀.castSucc.1 then
+    · have hsum : ∑ i : Fin k, (if i.castSucc.val < r₀.castSucc.val then
           u i.castSucc.succ - u i.castSucc.castSucc else 0) =
-          ∑ i : Fin k, (if i.1 < r₀.1 then u' i.succ - u' i.castSucc else 0) :=
+          ∑ i : Fin k, (if i.val < r₀.val then u' i.succ - u' i.castSucc else 0) :=
         Finset.sum_congr rfl fun i _ ↦ by simp only [Fin.val_castSucc, Fin.succ_castSucc, u']
-      have hnot : ¬ (Fin.last k).1 < r₀.castSucc.1 := by
+      have hnot : ¬ (Fin.last k).val < r₀.castSucc.val := by
         simp only [Fin.val_last, Fin.val_castSucc]; omega
       rw [hsum, sum_ite_lt_sub_eq u' r₀, ite_eq_right_iff.2 fun h ↦ absurd h hnot]
       simp [u']
@@ -606,7 +614,7 @@ theorem IsLeftAmenable.exists_finset_card_image_sdiff_lt {S : Type u} [Semigroup
     have hx_sum : ∀ x ∈ p.support,
         ∑ j : Fin k, (if v j.succ ≤ p x then w j else 0) = p x := fun x _ ↦ by
       obtain ⟨r, hr⟩ := hv_surj (hp_mem_V x)
-      have hiff (j : Fin k) : v j.succ ≤ p x ↔ j.1 < r.1 := by
+      have hiff (j : Fin k) : v j.succ ≤ p x ↔ j.val < r.val := by
         rw [← hr, v.le_iff_le, Fin.le_iff_val_le_val, Fin.val_succ]; omega
       simp_rw [hiff]
       simpa only [w, hr, hv0, sub_zero] using sum_ite_lt_sub_eq v r
@@ -631,7 +639,7 @@ theorem IsLeftAmenable.exists_finset_card_image_sdiff_lt {S : Type u} [Semigroup
         hi ▸ v.monotone (Fin.le_iff_val_le_val.2 (by
           simp only [Fin.val_castSucc]; exact Nat.lt_succ_iff.1 hi_lt))
       exact Finset.mem_filter.2 ⟨Finsupp.mem_support_iff.2 (by
-        simp only [Finsupp.coe_sub, Pi.sub_apply]; linarith), hp_le, hq_ge⟩
+        simp only [FunLike.coe_sub, Pi.sub_apply]; linarith), hp_le, hq_ge⟩
     have hj_le (j : Fin k) : w j * (((A j).image (s * ·) \ A j).card : ℝ) ≤
         ∑ z ∈ (q - p).support, (if p z ≤ v j.castSucc ∧ v j.succ ≤ q z then w j else 0) := by
       calc w j * (((A j).image (s * ·) \ A j).card : ℝ)
@@ -645,7 +653,7 @@ theorem IsLeftAmenable.exists_finset_card_image_sdiff_lt {S : Type u} [Semigroup
     refine lt_of_le_of_lt ((Finset.sum_le_sum fun j _ ↦ hj_le j).trans ?_) (hp_l1 s hs)
     rw [Finset.sum_comm]
     refine Finset.sum_le_sum fun z _ ↦ ?_
-    simpa only [w, Finsupp.coe_sub, Pi.sub_apply] using
+    simpa only [w, FunLike.coe_sub, Pi.sub_apply] using
       sum_ite_sub_le_abs_sub v.monotone (p z) (q z)
   let total (j : Fin k) : ℝ := ∑ s ∈ S₀, (((A j).image (s * ·) \ A j).card : ℝ)
   have hsum_total_lt :
@@ -711,7 +719,7 @@ theorem day_tfae {M : Type u} [Monoid M] : List.TFAE
         ∀ m ∈ F, ∑ t ∈ (p.mapDomain (m * ·) - p).support, |(p.mapDomain (m * ·) - p) t| < ε] := by
   tfae_have 1 → 2 := fun h₁ V _ _ _ _ _ _ K hKne hKcomp hKconv A hA ↦
     let ⟨x, hx⟩ := h₁ V K hKne hKcomp hKconv _ (hA.restrict hKconv)
-    ⟨x.1, x.2, fun m ↦ congrArg Subtype.val (hx m)⟩
+    ⟨x.val, x.property, fun m ↦ congrArg Subtype.val (hx m)⟩
   tfae_have 2 → 3 := by
     intro h₂; let K : Set (WeakDual ℝ ℓ^∞(M, ℝ)) := Set.range lp.DiscreteMean.toWeakDual
     obtain ⟨φ, ⟨μ, rfl⟩, hfix⟩ := h₂ (WeakDual ℝ ℓ^∞(M, ℝ)) K
@@ -792,8 +800,8 @@ theorem isLeftAmenable_of_commSemigroup {S : Type u} [CommSemigroup S] [Nonempty
             (tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds))
       obtain ⟨mStar, -, hmStar⟩ := lp.DiscreteMean.exists_mapClusterPt_map_eq
         (l := (atTop : Filter ℕ)) (ms := ms)
-        (g := fun i : {t : S // t ∈ insert s F'} ↦ (i.1 * ·)) (h := fun _ ↦ id) fun i f ↦ by
-          rcases Finset.mem_insert.1 i.2 with hts | hiF'
+        (g := fun i : {t : S // t ∈ insert s F'} ↦ (i.val * ·)) (h := fun _ ↦ id) fun i f ↦ by
+          rcases Finset.mem_insert.1 i.property with hts | hiF'
           · rw [hts]; exact htend_s f
           · simp only [hF' _ hiF', lp.DiscreteMean.map_id, sub_self]; exact tendsto_const_nhds
       exact ⟨mStar, fun t ht ↦ by simpa only [lp.DiscreteMean.map_id] using hmStar ⟨t, ht⟩⟩
@@ -828,8 +836,8 @@ theorem exists_common_fixedPoint_commuting (hKne : K.Nonempty) (hKcomp : IsCompa
     | mem f hf => exact hcomm_gen f hf b hb | one => simp
     | mul _ _ _ _ ih₁ ih₂ => rw [mul_assoc, ih₂, ← mul_assoc, ih₁, mul_assoc]
   let _ : CommMonoid M := { (inferInstance : Monoid M) with mul_comm := hcomm_M }
-  have hact : IsConvexCombAction hKconv (fun (m : M) (x : K) ↦ m.1 x) :=
-    ⟨fun _ _ _ ↦ rfl, fun m ↦ (hMC m.2).1, fun m ↦ (hMC m.2).2⟩
+  have hact : IsConvexCombAction hKconv (fun (m : M) (x : K) ↦ m.val x) :=
+    ⟨fun _ _ _ ↦ rfl, fun m ↦ (hMC m.property).1, fun m ↦ (hMC m.property).2⟩
   obtain ⟨xStar, hxStar⟩ := (isLeftAmenable_of_commSemigroup
     (S := M)).exists_fixedPoint_convexCombAction hKne hKcomp hKconv hact
   exact ⟨xStar, fun f hf ↦ hxStar ⟨f, Submonoid.subset_closure hf⟩⟩
@@ -882,40 +890,41 @@ private theorem isLeftAmenable_of_semiconj_factors {A : Type u} {B : Type v} {M 
     ⟨fun a₁ a₂ x ↦ by simp only [actA, map_mul, hactS.map_mul],
       fun a ↦ hactS.continuous (iA a), fun a ↦ hactS.isConvexCombMap (iA a)⟩
   let FixA : Set K := ⋂ a : A, {x : K | actA a x = x}; let KA : Set V := Subtype.val '' FixA
-  have hKA_sub : KA ⊆ K := by rintro _ ⟨x, -, rfl⟩; exact x.2
+  have hKA_sub : KA ⊆ K := by rintro _ ⟨x, -, rfl⟩; exact x.property
   have hKAne : KA.Nonempty := let ⟨x₀, hx₀⟩ :=
     hA.exists_fixedPoint_convexCombAction hKne hKcomp hKconv hactA
-    ⟨x₀.1, x₀, Set.mem_iInter.2 hx₀, rfl⟩
+    ⟨x₀.val, x₀, Set.mem_iInter.2 hx₀, rfl⟩
   have hKAcomp : IsCompact KA := by
     have _ : CompactSpace K := isCompact_iff_compactSpace.1 hKcomp
     exact (isClosed_iInter fun a ↦
-      isClosed_eq (hactA.continuous a) continuous_id).isCompact.image continuous_subtype_val
+      isClosed_eq (hactA.continuous a) continuous_id).isCompact.image continuous_subtypeVal
   have hKAconv : Convex ℝ KA := by
     rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ p q hp hq hpq
-    refine ⟨⟨p • (x : V) + q • (y : V), hKconv x.2 y.2 hp hq hpq⟩,
+    refine ⟨⟨p • (x : V) + q • (y : V), hKconv x.property y.property hp hq hpq⟩,
       Set.mem_iInter.2 fun a ↦ Subtype.ext ?_, rfl⟩
     simpa only [congrArg Subtype.val (Set.mem_iInter.1 hx a),
       congrArg Subtype.val (Set.mem_iInter.1 hy a)] using
       (hactA.isConvexCombMap a) x y p q hp hq hpq
   have hmem_FixA {y : K} (hy : (y : V) ∈ KA) : y ∈ FixA := by
     rcases hy with ⟨y', hy', hval⟩; rwa [Subtype.ext hval.symm]
-  have hmapsB (b : B) (y : KA) : (act (iB b) ⟨y.1, hKA_sub y.2⟩ : V) ∈ KA := by
-    let yK : K := ⟨y.1, hKA_sub y.2⟩
+  have hmapsB (b : B) (y : KA) : (act (iB b) ⟨y.val, hKA_sub y.property⟩ : V) ∈ KA := by
+    let yK : K := ⟨y.val, hKA_sub y.property⟩
     refine ⟨act (iB b) yK, Set.mem_iInter.2 fun a ↦ ?_, rfl⟩; obtain ⟨a', ha'⟩ := hconj b a
     calc actA a (act (iB b) yK) = act (iA a * iB b) yK := (hactS.map_mul _ _ _).symm
       _ = act (iB b) (actA a' yK) := by rw [ha', hactS.map_mul]
-      _ = act (iB b) yK := by rw [Set.mem_iInter.1 (hmem_FixA (y := yK) y.2) a']
-  let actB : B → KA → KA := fun b y ↦ ⟨(act (iB b) ⟨y.1, hKA_sub y.2⟩ : V), hmapsB b y⟩
+      _ = act (iB b) yK := by rw [Set.mem_iInter.1 (hmem_FixA (y := yK) y.property) a']
+  let actB : B → KA → KA := fun b y ↦ ⟨(act (iB b) ⟨y.val, hKA_sub y.property⟩ : V), hmapsB b y⟩
   have hactB : Semigroup.IsConvexCombAction hKAconv actB :=
     ⟨fun b₁ b₂ y ↦ Subtype.ext <| by
-      change (act (iB (b₁ * b₂)) ⟨y.1, hKA_sub y.2⟩ : V) = _; rw [map_mul, hactS.map_mul],
-     fun b ↦ (continuous_subtype_val.comp ((hactS.continuous (iB b)).comp
-       (continuous_subtype_val.subtype_mk fun z : KA ↦ hKA_sub z.2))).subtype_mk _,
+      change (act (iB (b₁ * b₂)) ⟨y.val, hKA_sub y.property⟩ : V) = _; rw [map_mul, hactS.map_mul],
+     fun b ↦ (continuous_subtypeVal.comp ((hactS.continuous (iB b)).comp
+       (continuous_subtypeVal.subtype_mk fun z : KA ↦ hKA_sub z.property))).subtype_mk _,
      fun b x y p q hp hq hpq ↦
-       (hactS.isConvexCombMap (iB b)) ⟨x.1, hKA_sub x.2⟩ ⟨y.1, hKA_sub y.2⟩ p q hp hq hpq⟩
+       (hactS.isConvexCombMap (iB b)) ⟨x.val, hKA_sub x.property⟩
+         ⟨y.val, hKA_sub y.property⟩ p q hp hq hpq⟩
   obtain ⟨yStar, hyStar⟩ := hB.exists_fixedPoint_convexCombAction hKAne hKAcomp hKAconv hactB
-  let xStar : K := ⟨yStar.1, hKA_sub yStar.2⟩
-  have hxA : ∀ a : A, act (iA a) xStar = xStar := Set.mem_iInter.1 (hmem_FixA yStar.2)
+  let xStar : K := ⟨yStar.val, hKA_sub yStar.property⟩
+  have hxA : ∀ a : A, act (iA a) xStar = xStar := Set.mem_iInter.1 (hmem_FixA yStar.property)
   have hxB (b : B) : act (iB b) xStar = xStar :=
     Subtype.ext (by simpa only [actB, xStar] using congrArg Subtype.val (hyStar b))
   refine ⟨xStar, fun m ↦ ?_⟩; rcases hgen m with ⟨a, b, rfl⟩ | ⟨b, a, rfl⟩

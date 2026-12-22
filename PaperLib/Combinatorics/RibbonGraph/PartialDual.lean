@@ -32,6 +32,11 @@ graphs, and a computable orbit-counting bridge via `Finset.orbitFinset`.
   Chmutov's partial dual `M.partialDual A` relative to an edge subset `A : Finset M.Edge`, its
   symmetric-difference composition law, single-edge step decomposition, component preservation,
   total-dual genus identity, and isomorphism functoriality.
+
+## References
+
+* Sergei Chmutov, *Partial-dual genus polynomial as a weight system*, arXiv:2307.15211 (2023)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -59,14 +64,14 @@ private theorem card_quotient_eq_card_filter_orbitFinset {G α : Type*} [Group G
       Finset.orbitFinset S y = Finset.orbitFinset S x := by
     ext z
     rw [hrel, hrel, hxy]
-  have hf_inj : Function.Injective (fun x : {x : α // P x} ↦ (Quotient.mk'' x.1 : Q)) := by
+  have hf_inj : Function.Injective (fun x : {x : α // P x} ↦ (Quotient.mk'' x.val : Q)) := by
     rintro ⟨x, hx⟩ ⟨y, hy⟩ hxy
     have hyx : y ∈ Finset.orbitFinset S x := (hrel x y).mpr hxy.symm
     have hxy' : x ∈ Finset.orbitFinset S y := (hrel y x).mpr hxy
     exact Subtype.ext (le_antisymm (hx y hyx) (hy x hxy'))
-  have hf_surj : Function.Surjective (fun x : {x : α // P x} ↦ (Quotient.mk'' x.1 : Q)) := by
+  have hf_surj : Function.Surjective (fun x : {x : α // P x} ↦ (Quotient.mk'' x.val : Q)) := by
     intro q
-    induction q using Quotient.inductionOn' with | _ x =>
+    induction q using Quotient.inductionOn with | _ x =>
     have hne : (Finset.orbitFinset S x).Nonempty := ⟨x, Finset.mem_orbitFinset_self S x⟩
     let m := (Finset.orbitFinset S x).min' hne
     have hm_mem : m ∈ Finset.orbitFinset S x := Finset.min'_mem (Finset.orbitFinset S x) hne
@@ -241,7 +246,7 @@ theorem Iso.componentCount_eq {M N : RibbonGraph.{u}} (e : M.Iso N) :
       have hg' : (g : Perm M.D) v = u := hg
       have hgmem : (g : Perm M.D) ∈ Subgroup.closure ({M.rot, M.edgeRev} : Set (Perm M.D)) := by
         rw [← M.monodromyGroup_def]
-        exact g.2
+        exact g.property
       have hact := monodromy_invariant M.rot M.edgeRev
         (P := fun w ↦ N.componentOf (e.dart w) = N.componentOf (e.dart v))
         (fun w ↦ by rw [e.map_rot w, N.componentOf_rot])
@@ -253,7 +258,7 @@ theorem Iso.componentCount_eq {M N : RibbonGraph.{u}} (e : M.Iso N) :
       have hg' : (g : Perm N.D) (e.dart v) = e.dart u := hg
       have hgmem : (g : Perm N.D) ∈ Subgroup.closure ({N.rot, N.edgeRev} : Set (Perm N.D)) := by
         rw [← N.monodromyGroup_def]
-        exact g.2
+        exact g.property
       have hact := monodromy_invariant N.rot N.edgeRev
         (P := fun w ↦ M.componentOf (e.dart.symm w) = M.componentOf v)
         (fun w ↦ by

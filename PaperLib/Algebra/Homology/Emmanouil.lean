@@ -75,6 +75,8 @@ For any tower of `R`-modules `F : ℕᵒᵖ ⥤ ModuleCat R`:
 
 * I. Emmanouil, *Mittag-Leffler condition and the vanishing of $\varprojlim^1$*,
   Topology 35 (1996), no. 1, 267--271.
+* Peter Schenzel, *A note on Deligne's formula*, arXiv:2406.18185 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -112,17 +114,17 @@ theorem exists_limπ_eq_of_le_map (B : ∀ n, Submodule R (F.obj (op n)))
     {y : F.obj (op n₀)} (hy : y ∈ B n₀) :
     ∃ x : F.lim, F.limπ n₀ x = y := by
   have hlift (n : ℕ) (u : B n) : ∃ v : B (n + 1), F.transition n v = u := by
-    obtain ⟨v, hv, huv⟩ := hB n u.2
+    obtain ⟨v, hv, huv⟩ := hB n u.property
     exact ⟨⟨v, hv⟩, huv⟩
   choose s hs using hlift
   let g : ∀ j, B (n₀ + j) := fun j ↦
     Nat.rec (motive := fun j ↦ B (n₀ + j)) ⟨y, hy⟩ (fun j u ↦ s (n₀ + j) u) j
-  have hg (j : ℕ) : F.transition (n₀ + j) (g (j + 1)).1 = (g j).1 := hs (n₀ + j) (g j)
-  have hgy (j : ℕ) : F.transitionOfLE (Nat.le_add_right n₀ j) (g j).1 = y := by
+  have hg (j : ℕ) : F.transition (n₀ + j) (g (j + 1)).val = (g j).val := hs (n₀ + j) (g j)
+  have hgy (j : ℕ) : F.transitionOfLE (Nat.le_add_right n₀ j) (g j).val = y := by
     induction j with
     | zero => exact LinearMap.congr_fun (F.transitionOfLE_refl n₀) y
     | succ j ih => rwa [← hg j, transitionOfLE_transition] at ih
-  refine ⟨⟨fun k ↦ F.transitionOfLE (Nat.le_add_left k n₀) (g k).1, F.mem_lim.2 fun k ↦ ?_⟩, ?_⟩
+  refine ⟨⟨fun k ↦ F.transitionOfLE (Nat.le_add_left k n₀) (g k).val, F.mem_lim.2 fun k ↦ ?_⟩, ?_⟩
   · rw [transition_transitionOfLE, ← hg k, transitionOfLE_transition]
   · simpa only [limπ_apply] using hgy n₀
 
@@ -148,7 +150,7 @@ theorem isProZero_of_lim_eq_bot_of_isMittagLeffler (hML : F.IsMittagLeffler)
   ext w
   obtain ⟨x, hx⟩ :=
     exists_limπ_eq_of_le_map F B hB n₀ (y := F.transitionOfLE (hnm n₀) w) ⟨w, rfl⟩
-  have hx0 : x = 0 := Subtype.ext <| (Submodule.mem_bot R).1 (hlim ▸ x.2)
+  have hx0 : x = 0 := Subtype.ext <| (Submodule.mem_bot R).1 (hlim ▸ x.property)
   rw [hx0, map_zero] at hx
   exact hx.symm
 
@@ -303,21 +305,21 @@ theorem isMittagLeffler_of_subsingleton_limOne_lTensor_of_basis
     have hnotle : ¬ LinearMap.range (F.transitionOfLE hm) ≤
         LinearMap.range (F.transitionOfLE (hm.trans hlt.le)) :=
       fun hle ↦ hne (le_antisymm (F.range_transitionOfLE_le hm hmk) hle)
-    rw [IsConcreteLE.not_le_iff_exists] at hnotle
+    rw [not_le_iff_exists_mem_notMem] at hnotle
     obtain ⟨_, ⟨y, rfl⟩, hy⟩ := hnotle
     exact ⟨k, hlt, y, hy⟩
   -- Build a strictly increasing sequence `n k ≥ n₀` with witnesses `y k ∈ F_{n k}`.
   let seq : ℕ → {m : ℕ // n₀ ≤ m} :=
     Nat.rec ⟨n₀, le_rfl⟩ fun _ p ↦
-      ⟨(hstep p.1 p.2).choose, p.2.trans (hstep p.1 p.2).choose_spec.1.le⟩
-  let n (k : ℕ) : ℕ := (seq k).1
-  have hn_ge (k : ℕ) : n₀ ≤ n k := (seq k).2
-  have hn_lt (k : ℕ) : n k < n (k + 1) := (hstep (seq k).1 (seq k).2).choose_spec.1
+      ⟨(hstep p.val p.property).choose, p.property.trans (hstep p.val p.property).choose_spec.1.le⟩
+  let n (k : ℕ) : ℕ := (seq k).val
+  have hn_ge (k : ℕ) : n₀ ≤ n k := (seq k).property
+  have hn_lt (k : ℕ) : n k < n (k + 1) := (hstep (seq k).val (seq k).property).choose_spec.1
   have hn_strict : StrictMono n := strictMono_nat_of_lt_succ hn_lt
-  let y (k : ℕ) : F.obj (op (n k)) := (hstep (seq k).1 (seq k).2).choose_spec.2.choose
+  let y (k : ℕ) : F.obj (op (n k)) := (hstep (seq k).val (seq k).property).choose_spec.2.choose
   have hy (k : ℕ) :
       F.transitionOfLE (hn_ge k) (y k) ∉ LinearMap.range (F.transitionOfLE (hn_ge (k + 1))) :=
-    (hstep (seq k).1 (seq k).2).choose_spec.2.choose_spec
+    (hstep (seq k).val (seq k).property).choose_spec.2.choose_spec
   -- Embed `ℕ` into the infinite basis index set `ι` and place `b (e k) ⊗ y k` at level `n k`.
   let e : ℕ ↪ ι := Infinite.natEmbedding ι
   let c : (F.lTensor M).Product := fun m ↦
@@ -365,10 +367,10 @@ theorem isMittagLeffler_of_subsingleton_limOne_lTensor_of_basis
   have htel := sub_transitionOfLE_eq_sum_shift (F.lTensor M) a (hn_ge (K + 1))
   rw [ha] at htel
   let projK : (M ⊗[R] F.obj (op n₀)) →ₗ[R] F.obj (op n₀) :=
-    (Finsupp.lapply (e K)).comp (TensorProduct.equivFinsuppOfBasisLeft b).toLinearMap
+    (FunLike.evalLinearMap R _ (e K)).comp (TensorProduct.equivFinsuppOfBasisLeft b).toLinearMap
   have hcoord := congrArg projK htel
-  simp only [projK, LinearMap.comp_apply, LinearEquiv.coe_coe, Finsupp.lapply_apply, map_sub,
-    map_sum, ha0, zero_sub] at hcoord
+  simp only [projK, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply,
+    map_sub, map_sum, ha0, zero_sub] at hcoord
   rw [lTensor_transitionOfLE, b.equivFinsuppOfBasisLeft_lTensor_apply, ← map_neg] at hcoord
   have hrhs :
       ∑ m ∈ Finset.Ico n₀ (n (K + 1)),

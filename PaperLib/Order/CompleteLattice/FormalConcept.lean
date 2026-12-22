@@ -586,7 +586,7 @@ theorem isReduced_completeIrred
         rw [hpol] at hm'
         exact hm' ha
     have hmem : (x : L) ∈ (Subtype.val : {a : L // CompleteSupIrred a} → L) '' S :=
-      x.2 _ hEq
+      x.property _ hEq
     rcases hmem with ⟨a, ha, hax⟩
     exact hxS (Subtype.ext hax ▸ ha)
   · have hEq : (y : L) = sInf ((Subtype.val : {b : L // CompleteInfIrred b} → L) '' T) := by
@@ -604,7 +604,7 @@ theorem isReduced_completeIrred
         rw [← hpol, mem_lowerPolar_singleton] at hj'
         exact hj'
     have hmem : (y : L) ∈ (Subtype.val : {b : L // CompleteInfIrred b} → L) '' T :=
-      y.2 _ hEq
+      y.property _ hEq
     rcases hmem with ⟨b, hb, hby⟩
     exact hyT (Subtype.ext hby ▸ hb)
 
@@ -617,16 +617,16 @@ theorem exists_equiv_of_isReduced_orderIso {X₁ Y₁ X₂ Y₂ : Type*}
     ∃ (eX : X₁ ≃ X₂) (eY : Y₁ ≃ Y₂), ∀ x y, r₁ x y ↔ r₂ (eX x) (eY y) := by
   let eSup : {c : Concept X₁ Y₁ r₁ // CompleteSupIrred c} ≃
       {d : Concept X₂ Y₂ r₂ // CompleteSupIrred d} :=
-    { toFun := fun c ↦ ⟨e c.1, e.completeSupIrred_iff.2 c.2⟩
-      invFun := fun d ↦ ⟨e.symm d.1, (e.completeSupIrred_iff.1 (by simpa using d.2))⟩
-      left_inv := fun c ↦ Subtype.ext (e.symm_apply_apply c.1)
-      right_inv := fun d ↦ Subtype.ext (e.apply_symm_apply d.1) }
+    { toFun := fun c ↦ ⟨e c.val, e.completeSupIrred_iff.2 c.property⟩
+      invFun := fun d ↦ ⟨e.symm d.val, (e.completeSupIrred_iff.1 (by simpa using d.property))⟩
+      left_inv := fun c ↦ Subtype.ext (e.symm_apply_apply c.val)
+      right_inv := fun d ↦ Subtype.ext (e.apply_symm_apply d.val) }
   let eInf : {c : Concept X₁ Y₁ r₁ // CompleteInfIrred c} ≃
       {d : Concept X₂ Y₂ r₂ // CompleteInfIrred d} :=
-    { toFun := fun c ↦ ⟨e c.1, e.completeInfIrred_iff.2 c.2⟩
-      invFun := fun d ↦ ⟨e.symm d.1, (e.completeInfIrred_iff.1 (by simpa using d.2))⟩
-      left_inv := fun c ↦ Subtype.ext (e.symm_apply_apply c.1)
-      right_inv := fun d ↦ Subtype.ext (e.apply_symm_apply d.1) }
+    { toFun := fun c ↦ ⟨e c.val, e.completeInfIrred_iff.2 c.property⟩
+      invFun := fun d ↦ ⟨e.symm d.val, (e.completeInfIrred_iff.1 (by simpa using d.property))⟩
+      left_inv := fun c ↦ Subtype.ext (e.symm_apply_apply c.val)
+      right_inv := fun d ↦ Subtype.ext (e.apply_symm_apply d.val) }
   let eX : X₁ ≃ X₂ :=
     ((equivCompleteSupIrredOfIsReduced r₁ hr₁).trans eSup).trans
       (equivCompleteSupIrredOfIsReduced r₂ hr₂).symm
@@ -705,11 +705,11 @@ theorem completeSupIrred_set_fin2_singleton : CompleteSupIrred ({(0 : Fin 2)} : 
     simp only [mem_ofPred_eq, mem_singleton_iff, lt_iff_le_not_ge]
     refine ⟨fun ⟨hsub, hnot⟩ ↦ ?_, fun hs ↦ hs ▸ ⟨empty_subset _, fun h ↦ h (mem_singleton 0)⟩⟩
     by_contra hne
-    obtain ⟨x, hx⟩ := nonempty_iff_ne_empty.2 hne
+    obtain ⟨x, hx⟩ := ne_empty_iff_nonempty.1 hne
     have hx0 : x = 0 := hsub hx
     exact hnot (singleton_subset_iff.2 (hx0 ▸ hx))
   rw [hset, sSup_singleton]
-  exact ssubset_iff_subset_ne.2 ⟨empty_subset _, (singleton_ne_empty (0 : Fin 2)).symm⟩
+  exact ssubset_iff_subset_ne.2 ⟨empty_subset _, (singleton_nonempty (0 : Fin 2)).ne_empty.symm⟩
 
 /-- Negative witness in `Set (Fin 2)`: `univ` is not completely join-irreducible in `Set (Fin 2)`
 because `univ = {0} ∪ {1}`. -/

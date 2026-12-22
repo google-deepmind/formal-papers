@@ -10,21 +10,22 @@ public import TauCeti.Topology.Instances.CantorSpace
 import PaperLib.Analysis.LectureErgodicTransformations.PointwiseErgodic
 import PaperLib.MeasureTheory.Constructions.Basic
 import Mathlib.MeasureTheory.Function.Floor
-import TauCeti.Probability.Ergodic.BernoulliShift
+import TauCeti.Probability.Ergodic.Bernoulli.Action
+import TauCeti.Probability.Ergodic.Bernoulli.Shift
 
 /-!
 # Binary Expansions and Mutual Singularity of Biased Bernoulli Laws on Cantor Space
 
 This module develops the binary evaluation map
-$\Phi : (\mathbb{N} \to \mathrm{Bool}) \to \mathbb{R}$, its canonical digit section
-$\Psi : \mathbb{R} \to (\mathbb{N} \to \mathrm{Bool})$, big-endian values
+$\Phi: (\mathbb{N} \to \mathrm{Bool}) \to \mathbb{R}$, its canonical digit section
+$\Psi: \mathbb{R} \to (\mathbb{N} \to \mathrm{Bool})$, big-endian values
 of finite binary words, the fair coin-tossing product measure `MeasureTheory.cantorUniformMeasure`,
 homogeneous biased Bernoulli product measures `MeasureTheory.cantorBernoulliMeasure`, and mutual
 singularity of biased Bernoulli laws with both `cantorUniformMeasure` and Lebesgue measure on
 $\mathbb{R}$:
 
 1. **Binary Evaluation and Canonical Digit Section**: `MeasureTheory.binaryCantorToReal` via
-   `Real.ofDigits (b := 2)`, `MeasureTheory.realToCantor`, continuity, Borel measurability,
+   `Real.ofDigits (b:= 2)`, `MeasureTheory.realToCantor`, continuity, Borel measurability,
    surjectivity onto $[0, 1]$, non-injectivity on dyadic rationals (`1000...` vs `0111...`), and
    countability of the non-canonical complement $(\Psi([0, 1]))^{\mathsf{c}}$.
 2. **Dyadic Cylinders and Uniform–Lebesgue Pushforwards**: `MeasureTheory.binaryWordToNat`,
@@ -57,13 +58,13 @@ $\mathbb{R}$:
 
 ## Source correspondence
 
-- `\label{subsec:cantor_radon_nikodym}`: module overview of binary expansions and Bernoulli
+- module overview of binary expansions and Bernoulli
   singularity on Cantor space.
-- `\label{def:crn_binary_word_val}`: `MeasureTheory.binaryWordToNat`,
+- `MeasureTheory.binaryWordToNat`,
   `MeasureTheory.binaryWordToNat_def`, `MeasureTheory.binaryWordToNat_nil`,
   `MeasureTheory.binaryWordToNat_cons`, `MeasureTheory.binaryWordToNat_append_singleton`,
   `MeasureTheory.binaryWordToNat_lt_two_pow`.
-- `\label{prop:crn_binary_expansion_pushforward_singularity}`:
+-
   `MeasureTheory.binaryCantorToReal`, `MeasureTheory.binaryCantorToReal_def`,
   `MeasureTheory.binaryCantorToReal_apply`, `MeasureTheory.binaryCantorToReal_const_false`,
   `MeasureTheory.binaryCantorToReal_const_true`, `MeasureTheory.binaryCantorToReal_mem_Icc`,
@@ -97,6 +98,11 @@ $\mathbb{R}$:
   `MeasureTheory.mutuallySingular_cantorBernoulliMeasure_cantorUniformMeasure`,
   `MeasureTheory.mutuallySingular_map_binaryCantorToReal_cantorBernoulliMeasure_volume`,
   `MeasureTheory.mutuallySingular_map_binaryCantorToReal_cantorBernoulliMeasure_restrict_Icc`.
+
+## References
+
+* T. J. Sullivan, *Hille's theorem for Bochner integrals of functions with values in locally
+  convex spaces*, arXiv:2401.01845 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -525,7 +531,7 @@ instance instIsProbabilityMeasureCantorBernoulli (p : ℝ≥0) :
 lemma cantorUniformMeasure_wordCylinder (w : List Bool) :
     cantorUniformMeasure (wordCylinder w) = (2⁻¹ : ℝ≥0∞) ^ w.length := by
   rw [cantorUniformMeasure, infinitePi_wordCylinder]
-  have h1 : ∀ i : Fin w.length, uniformBoolPMF.toMeasure {w[i.1]'i.2} = 2⁻¹ := fun i ↦ by
+  have h1 : ∀ i : Fin w.length, uniformBoolPMF.toMeasure {w[i.val]'i.isLt} = 2⁻¹ := fun i ↦ by
     rw [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _), uniformBoolPMF_apply]
   simp_rw [h1, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
 
@@ -535,11 +541,11 @@ lemma cantorUniformMeasure_wordCylinder (w : List Bool) :
 lemma cantorBernoulliMeasure_wordCylinder {p : ℝ≥0} (hp : p ≤ 1) (w : List Bool) :
     cantorBernoulliMeasure p (wordCylinder w) =
       ∏ i : Fin w.length,
-        if w[i.1]'i.2 then ((1 - p : ℝ≥0) : ℝ≥0∞) else (p : ℝ≥0∞) := by
+        if w[i.val]'i.isLt then ((1 - p : ℝ≥0) : ℝ≥0∞) else (p : ℝ≥0∞) := by
   rw [cantorBernoulliMeasure, infinitePi_wordCylinder]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   rw [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _)]
-  cases w[i.1]'i.2 <;> simp [hp]
+  cases w[i.val]'i.isLt <;> simp [hp]
 
 /-- At $p = 2^{-1}$, `cantorBernoulliMeasure` coincides with `cantorUniformMeasure`. -/
 @[simp, grind =]
@@ -549,9 +555,9 @@ lemma cantorBernoulliMeasure_half : cantorBernoulliMeasure (2⁻¹ : ℝ≥0) = 
   refine measure_ext_of_wordCylinder fun w ↦ ?_
   rw [cantorBernoulliMeasure_wordCylinder hp, cantorUniformMeasure_wordCylinder]
   have hprod : (∏ i : Fin w.length,
-      if w[i.1]'i.2 then ((1 - (2⁻¹ : ℝ≥0) : ℝ≥0) : ℝ≥0∞) else ((2⁻¹ : ℝ≥0) : ℝ≥0∞)) =
+      if w[i.val]'i.isLt then ((1 - (2⁻¹ : ℝ≥0) : ℝ≥0) : ℝ≥0∞) else ((2⁻¹ : ℝ≥0) : ℝ≥0∞)) =
       ∏ _ : Fin w.length, (2⁻¹ : ℝ≥0∞) :=
-    Finset.prod_congr rfl fun i _ ↦ by cases w[i.1]'i.2 <;> simp [hsub]
+    Finset.prod_congr rfl fun i _ ↦ by cases w[i.val]'i.isLt <;> simp [hsub]
   rw [hprod, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
 
 /-- Pushing restricted Lebesgue measure on $[0, 1]$ forward along `realToCantor` yields
@@ -743,8 +749,8 @@ private lemma cantorBernoulliMeasure_eq_dirac_of_bit {p : ℝ≥0} (hp : p ≤ 1
   by_cases hall : (fun _ : ℕ ↦ b) ∈ wordCylinder w
   · rw [indicator_of_mem hall, Pi.one_apply]
     have h1 : ∀ i : Fin w.length,
-        (if w[i.1]'i.2 then ((1 - p : ℝ≥0) : ℝ≥0∞) else (p : ℝ≥0∞)) = 1 := fun i ↦ by
-      have hwi : w[i.1]'i.2 = b := (mem_wordCylinder_iff.mp hall i.1 i.2).symm
+        (if w[i.val]'i.isLt then ((1 - p : ℝ≥0) : ℝ≥0∞) else (p : ℝ≥0∞)) = 1 := fun i ↦ by
+      have hwi : w[i.val]'i.isLt = b := (mem_wordCylinder_iff.mp hall i.val i.isLt).symm
       rw [hwi]
       cases b <;> simp_all
     simp_rw [h1, Finset.prod_const_one]
@@ -792,11 +798,11 @@ theorem mutuallySingular_map_binaryCantorToReal_cantorBernoulliMeasure_volume
           rw [cantorBernoulliMeasure_wordCylinder hp]
           have hprod :
               (∏ i : Fin (List.ofFn fun j : Fin n ↦ z j).length,
-                if (List.ofFn fun j : Fin n ↦ z j)[i.1]'i.2
+                if (List.ofFn fun j : Fin n ↦ z j)[i.val]'i.isLt
                 then ((1 - p : ℝ≥0) : ℝ≥0∞) else (p : ℝ≥0∞)) ≤
               ∏ _ : Fin (List.ofFn fun j : Fin n ↦ z j).length, r :=
             Finset.prod_le_prod fun i _ ↦ by
-              cases (List.ofFn fun j : Fin n ↦ z j)[i.1]'i.2
+              cases (List.ofFn fun j : Fin n ↦ z j)[i.val]'i.isLt
               · exact le_max_left _ _
               · exact le_max_right _ _
           simpa [Finset.prod_const] using hprod

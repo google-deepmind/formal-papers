@@ -77,7 +77,7 @@ theorem IsRealTree.hasAssouadNagataDimLE_one (T : Type*) [MetricSpace T] [IsReal
     refine hasAssouadNagataDimLE_iff_coloring.mpr ⟨5, by norm_num, fun s hs ↦ ?_⟩
     set r : ℝ := 2 * s
     have hr : 0 < r := by positivity
-    let base : Fin 2 → ℕ → ℝ := fun c k ↦ (2 * (k : ℝ) + (c.1 : ℝ)) * r
+    let base : Fin 2 → ℕ → ℝ := fun c k ↦ (2 * (k : ℝ) + (c.val : ℝ)) * r
     let ann : Fin 2 → ℕ → Set T := fun c k ↦
       {x : T | base c k ≤ dist o x ∧ dist o x < base c k + r}
     let cell : Fin 2 → ℕ → T → Set T := fun c k a ↦
@@ -130,8 +130,8 @@ theorem IsRealTree.hasAssouadNagataDimLE_one (T : Type*) [MetricSpace T] [IsReal
       let m : ℕ := ⌊dist o x / r⌋₊
       let k : ℕ := m / 2
       let c : Fin 2 := ⟨m % 2, Nat.mod_lt m zero_lt_two⟩
-      have hm_eq : (m : ℝ) = 2 * (k : ℝ) + (c.1 : ℝ) := by
-        have hdiv : 2 * k + c.1 = m := Nat.div_add_mod m 2
+      have hm_eq : (m : ℝ) = 2 * (k : ℝ) + (c.val : ℝ) := by
+        have hdiv : 2 * k + c.val = m := Nat.div_add_mod m 2
         exact_mod_cast hdiv.symm
       have hm₁ : (m : ℝ) * r ≤ dist o x :=
         (le_div_iff₀ hr).mp (Nat.floor_le (div_nonneg dist_nonneg hr.le))
@@ -431,7 +431,7 @@ theorem _root_.IsometryEquiv.isUniformlyDiscreteSpace_iff {X Y : Type*} [PseudoM
 theorem IsUniformlyDiscreteSpace.subtype {X : Type*} [PseudoMetricSpace X]
     (hX : IsUniformlyDiscreteSpace X) (S : Set X) : IsUniformlyDiscreteSpace S :=
   let ⟨δ, hδ, hsep⟩ := hX
-  ⟨δ, hδ, fun x y hxy ↦ hsep x.1 y.1 (Subtype.val_injective.ne hxy)⟩
+  ⟨δ, hδ, fun x y hxy ↦ hsep x.val y.val (Subtype.val_injective.ne hxy)⟩
 
 /-- On any uniformly discrete pseudometric space `X`, `HasAssouadNagataDimLE n X` is equivalent
 to `HasAsymptoticAssouadNagataDimLE n X` for every `n : ℕ`. -/
@@ -512,19 +512,19 @@ section Witnesses
 @[simp]
 theorem assouadNagataDim_starTree_fin_three : assouadNagataDim (StarTree (Fin 3)) = 1 := by
   let f : Set.Icc (0 : ℝ) 1 → StarTree (Fin 3) := fun t ↦
-    if h : 0 < t.1 then StarTree.spoke 0 ⟨t.1, h, t.2.2⟩ else StarTree.center
+    if h : 0 < t.val then StarTree.spoke 0 ⟨t.val, h, t.property.2⟩ else StarTree.center
   have hf : Isometry f := Isometry.of_dist_eq fun a b ↦ by
     rw [Subtype.dist_eq, Real.dist_eq]
-    by_cases ha : 0 < a.1 <;> by_cases hb : 0 < b.1
+    by_cases ha : 0 < a.val <;> by_cases hb : 0 < b.val
     · simp only [f, ha, hb, ↓reduceDIte, StarTree.dist_spoke_spoke_same]
-    · have hb0 : b.1 = 0 := le_antisymm (not_lt.mp hb) b.2.1
+    · have hb0 : b.val = 0 := le_antisymm (not_lt.mp hb) b.property.1
       simp only [f, ha, hb, ↓reduceDIte, StarTree.dist_spoke_center]
       rw [hb0, sub_zero, abs_of_pos ha]
-    · have ha0 : a.1 = 0 := le_antisymm (not_lt.mp ha) a.2.1
+    · have ha0 : a.val = 0 := le_antisymm (not_lt.mp ha) a.property.1
       simp only [f, ha, hb, ↓reduceDIte, StarTree.dist_center_spoke]
       rw [ha0, zero_sub, abs_neg, abs_of_pos hb]
-    · have ha0 : a.1 = 0 := le_antisymm (not_lt.mp ha) a.2.1
-      have hb0 : b.1 = 0 := le_antisymm (not_lt.mp hb) b.2.1
+    · have ha0 : a.val = 0 := le_antisymm (not_lt.mp ha) a.property.1
+      have hb0 : b.val = 0 := le_antisymm (not_lt.mp hb) b.property.1
       simp only [f, ha, hb, ↓reduceDIte, dist_self]
       rw [ha0, hb0, sub_self, abs_zero]
   exact (assouadNagataDim_eq_natCast_iff (n := 0)).mpr

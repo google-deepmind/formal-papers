@@ -57,6 +57,11 @@ weak-* null sequences in normed and seminormed spaces:
   `NormedSpace.tendstoUniformlyOn_zero_of_isCompact_of_unit_weakStar_zero`,
   `NormedSpace.eventually_sSup_norm_apply_lt_of_isCompact_of_unit_weakStar_zero`: specializations
   for unit-norm weak-* null families.
+
+## References
+
+* Rubén Medina, Andrés Quilis, *Non-uniformly continuous nearest point maps*, arXiv:2402.04747
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,10 +87,10 @@ private lemma exists_finrank_succ_le {W V : Submodule 𝕜 E} [FiniteDimensional
     (show ((m + 1 : ℕ) : Cardinal) ≤ Module.rank 𝕜 V by
       rw [Nat.cast_add, Nat.cast_one]
       exact Cardinal.add_one_le_of_lt hm)
-  let v : Fin (m + 1) → E := fun i ↦ (vV i).1
+  let v : Fin (m + 1) → E := fun i ↦ (vV i).val
   have hv_li : LinearIndependent 𝕜 v := hv.map' V.subtype V.ker_subtype
   refine ⟨Submodule.span 𝕜 (Set.range v),
-    Submodule.span_le.mpr (Set.range_subset_iff.mpr fun i ↦ (vV i).2),
+    Submodule.span_le.mpr (Set.range_subset_iff.mpr fun i ↦ (vV i).property),
     FiniteDimensional.span_of_finite 𝕜 (Set.finite_range v), ?_⟩
   rw [finrank_span_eq_card hv_li, Fintype.card_fin]
 
@@ -127,7 +132,7 @@ theorem exists_norm_eq_one_and_infDist_eq_one_of_rank_lt {W V : Submodule 𝕜 E
     refine ContinuousLinearMap.opNorm_le_of_unit_norm (norm_nonneg _) fun u hu ↦ ?_
     exact hu₀_max (mem_sphere_zero_iff_norm.mpr hu)
   have h_one_le_mkQ : 1 ≤ ‖W.mkQL (J u₀)‖ := hnorm_le.trans h_opNorm_le
-  refine ⟨J u₀, hV₀_sub u₀.2, ?_, ?_⟩
+  refine ⟨J u₀, hV₀_sub u₀.property, ?_, ?_⟩
   · simpa [J] using hu₀_norm
   · refine le_antisymm ?_ ?_
     · calc Metric.infDist (J u₀) (W : Set E)
@@ -207,21 +212,21 @@ private noncomputable def dayExtend {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCom
       { p : (Fin n → E) × (Fin n → StrongDual 𝕜 E) //
         (∀ j, ‖p.1 j‖ = 1) ∧ (∀ j, ‖p.2 j‖ = 1) ∧
         (∀ i j, p.2 i (p.1 j) = if i = j then 1 else 0) ∧
-        (∀ j k : Fin n, k.1 < j.1 → p.2 j (d k.1) = 0) }) :
+        (∀ j k : Fin n, k.val < j.val → p.2 j (d k.val) = 0) }) :
     { p : (Fin (n + 1) → E) × (Fin (n + 1) → StrongDual 𝕜 E) //
       (∀ j, ‖p.1 j‖ = 1) ∧ (∀ j, ‖p.2 j‖ = 1) ∧
       (∀ i j, p.2 i (p.1 j) = if i = j then 1 else 0) ∧
-      (∀ j k : Fin (n + 1), k.1 < j.1 → p.2 j (d k.1) = 0) } := by
+      (∀ j k : Fin (n + 1), k.val < j.val → p.2 j (d k.val) = 0) } := by
   classical
-  let ePrev := prev.1.1
-  let fPrev := prev.1.2
-  have hePrev := prev.2.1
-  have hfPrev := prev.2.2.1
-  have hbioPrev := prev.2.2.2.1
-  have hdPrev := prev.2.2.2.2
+  let ePrev := prev.val.1
+  let fPrev := prev.val.2
+  have hePrev := prev.property.1
+  have hfPrev := prev.property.2.1
+  have hbioPrev := prev.property.2.2.1
+  have hdPrev := prev.property.2.2.2
   let V : Submodule 𝕜 E := ⨅ j : Fin n, LinearMap.ker (fPrev j : E →ₗ[𝕜] 𝕜)
   let W : Submodule 𝕜 E :=
-    Submodule.span 𝕜 (Set.range ePrev ∪ Set.range (fun k : Fin n ↦ d k.1))
+    Submodule.span 𝕜 (Set.range ePrev ∪ Set.range (fun k : Fin n ↦ d k.val))
   have hW_fin : FiniteDimensional 𝕜 W :=
     FiniteDimensional.span_of_finite 𝕜
       ((Set.finite_range ePrev).union (Set.finite_range _))
@@ -270,13 +275,13 @@ private noncomputable def dayExtend {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCom
   · intro j
     refine Fin.lastCases ?_ ?_ j
     · intro k hk_lt
-      have hk_n : k.1 < n := by simpa using hk_lt
-      let k' : Fin n := ⟨k.1, hk_n⟩
-      have hmem : d k'.1 ∈ W := Submodule.subset_span (Or.inr ⟨k', rfl⟩)
-      simpa using hfNew_W (d k'.1) hmem
+      have hk_n : k.val < n := by simpa using hk_lt
+      let k' : Fin n := ⟨k.val, hk_n⟩
+      have hmem : d k'.val ∈ W := Submodule.subset_span (Or.inr ⟨k', rfl⟩)
+      simpa using hfNew_W (d k'.val) hmem
     · intro j' k hk_lt
-      have hk_n : k.1 < n := hk_lt.trans j'.isLt
-      let k' : Fin n := ⟨k.1, hk_n⟩
+      have hk_n : k.val < n := hk_lt.trans j'.isLt
+      let k' : Fin n := ⟨k.val, hk_n⟩
       simpa using hdPrev j' k' hk_lt
 
 private noncomputable def dayPrefix {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
@@ -285,7 +290,7 @@ private noncomputable def dayPrefix {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCom
       { p : (Fin n → E) × (Fin n → StrongDual 𝕜 E) //
         (∀ j, ‖p.1 j‖ = 1) ∧ (∀ j, ‖p.2 j‖ = 1) ∧
         (∀ i j, p.2 i (p.1 j) = if i = j then 1 else 0) ∧
-        (∀ j k : Fin n, k.1 < j.1 → p.2 j (d k.1) = 0) }
+        (∀ j k : Fin n, k.val < j.val → p.2 j (d k.val) = 0) }
   | 0 => ⟨(Fin.elim0, Fin.elim0), fun j ↦ j.elim0, fun j ↦ j.elim0,
       fun i ↦ i.elim0, fun j ↦ j.elim0⟩
   | n + 1 => dayExtend hinf d n (dayPrefix hinf d n)
@@ -293,14 +298,14 @@ private noncomputable def dayPrefix {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCom
 private lemma dayPrefix_fst_eq {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
     [NormedSpace 𝕜 E] (hinf : ¬ FiniteDimensional 𝕜 E) (d : ℕ → E) :
     ∀ (n m : ℕ) (hm : m < n),
-      (dayPrefix hinf d n).1.1 ⟨m, hm⟩ =
-        (dayPrefix hinf d (m + 1)).1.1 (Fin.last m)
+      (dayPrefix hinf d n).val.1 ⟨m, hm⟩ =
+        (dayPrefix hinf d (m + 1)).val.1 (Fin.last m)
   | 0, _, hm => absurd hm (Nat.not_lt_zero _)
   | n + 1, m, hm => by
       rcases Nat.lt_succ_iff_lt_or_eq.mp hm with hlt | rfl
       · have hcast : (⟨m, hm⟩ : Fin (n + 1)) = (⟨m, hlt⟩ : Fin n).castSucc := rfl
         rw [hcast]
-        change (dayExtend hinf d n (dayPrefix hinf d n)).1.1 (Fin.castSucc ⟨m, hlt⟩) = _
+        change (dayExtend hinf d n (dayPrefix hinf d n)).val.1 (Fin.castSucc ⟨m, hlt⟩) = _
         dsimp only [dayExtend]
         rw [Fin.snoc_castSucc]
         exact dayPrefix_fst_eq hinf d n m hlt
@@ -309,14 +314,14 @@ private lemma dayPrefix_fst_eq {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGrou
 private lemma dayPrefix_snd_eq {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
     [NormedSpace 𝕜 E] (hinf : ¬ FiniteDimensional 𝕜 E) (d : ℕ → E) :
     ∀ (n m : ℕ) (hm : m < n),
-      (dayPrefix hinf d n).1.2 ⟨m, hm⟩ =
-        (dayPrefix hinf d (m + 1)).1.2 (Fin.last m)
+      (dayPrefix hinf d n).val.2 ⟨m, hm⟩ =
+        (dayPrefix hinf d (m + 1)).val.2 (Fin.last m)
   | 0, _, hm => absurd hm (Nat.not_lt_zero _)
   | n + 1, m, hm => by
       rcases Nat.lt_succ_iff_lt_or_eq.mp hm with hlt | rfl
       · have hcast : (⟨m, hm⟩ : Fin (n + 1)) = (⟨m, hlt⟩ : Fin n).castSucc := rfl
         rw [hcast]
-        change (dayExtend hinf d n (dayPrefix hinf d n)).1.2 (Fin.castSucc ⟨m, hlt⟩) = _
+        change (dayExtend hinf d n (dayPrefix hinf d n)).val.2 (Fin.castSucc ⟨m, hlt⟩) = _
         dsimp only [dayExtend]
         rw [Fin.snoc_castSucc]
         exact dayPrefix_snd_eq hinf d n m hlt
@@ -331,18 +336,18 @@ theorem exists_isAuerbachSystem_and_tendsto_weakStar_zero (𝕜 : Type*) {E : Ty
     ∃ (e : ℕ → E) (f : ℕ → StrongDual 𝕜 E),
       IsAuerbachSystem 𝕜 e f ∧ ∀ x : E, Filter.Tendsto (fun n ↦ f n x) Filter.atTop (𝓝 0) := by
   obtain ⟨d, hd⟩ := TopologicalSpace.exists_dense_seq E
-  let e : ℕ → E := fun n ↦ (dayPrefix hinf d (n + 1)).1.1 (Fin.last n)
-  let f : ℕ → StrongDual 𝕜 E := fun n ↦ (dayPrefix hinf d (n + 1)).1.2 (Fin.last n)
+  let e : ℕ → E := fun n ↦ (dayPrefix hinf d (n + 1)).val.1 (Fin.last n)
+  let f : ℕ → StrongDual 𝕜 E := fun n ↦ (dayPrefix hinf d (n + 1)).val.2 (Fin.last n)
   refine ⟨e, f, isAuerbachSystem_def.mpr ⟨?_, ?_, ?_⟩, ?_⟩
   · intro n
-    exact (dayPrefix hinf d (n + 1)).2.1 (Fin.last n)
+    exact (dayPrefix hinf d (n + 1)).property.1 (Fin.last n)
   · intro n
-    exact (dayPrefix hinf d (n + 1)).2.2.1 (Fin.last n)
+    exact (dayPrefix hinf d (n + 1)).property.2.1 (Fin.last n)
   · intro i j
     set N := max i j + 1
     have hi : i < N := Nat.lt_succ_of_le (le_max_left i j)
     have hj : j < N := Nat.lt_succ_of_le (le_max_right i j)
-    have heq := (dayPrefix hinf d N).2.2.2.1 ⟨i, hi⟩ ⟨j, hj⟩
+    have heq := (dayPrefix hinf d N).property.2.2.1 ⟨i, hi⟩ ⟨j, hj⟩
     rw [dayPrefix_snd_eq hinf d N i hi, dayPrefix_fst_eq hinf d N j hj] at heq
     simpa [Fin.ext_iff] using heq
   · intro x
@@ -353,10 +358,10 @@ theorem exists_isAuerbachSystem_and_tendsto_weakStar_zero (𝕜 : Type*) {E : Ty
     refine ⟨k + 1, fun n hn ↦ ?_⟩
     have hkn : k < n := hn
     have hfn_dk : f n (d k) = 0 := by
-      have hprop := (dayPrefix hinf d (n + 1)).2.2.2.2 (Fin.last n)
+      have hprop := (dayPrefix hinf d (n + 1)).property.2.2.2 (Fin.last n)
         ⟨k, Nat.lt_succ_of_lt hkn⟩ hkn
       exact hprop
-    have hfn_norm : ‖f n‖ = 1 := (dayPrefix hinf d (n + 1)).2.2.1 (Fin.last n)
+    have hfn_norm : ‖f n‖ = 1 := (dayPrefix hinf d (n + 1)).property.2.1 (Fin.last n)
     rw [dist_zero_right]
     calc ‖f n x‖
         = ‖f n (x - d k)‖ := by rw [map_sub, hfn_dk, sub_zero]
@@ -370,7 +375,7 @@ theorem tendsto_toWeakDual_zero_iff {𝕜 E α : Type*} [NontriviallyNormedField
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] {l : Filter α} {f : α → StrongDual 𝕜 E} :
     Filter.Tendsto (fun n ↦ StrongDual.toWeakDual (f n)) l (𝓝 0) ↔
       ∀ x : E, Filter.Tendsto (fun n ↦ f n x) l (𝓝 0) := by
-  exact tendsto_iff_forall_eval_tendsto_topDualPairing
+  exact WeakDual.tendsto_iff_forall_eval_tendsto
 
 /-- `WeakDual 𝕜 E` filter restatement of Day's theorem: every infinite-dimensional separable
 normed space `E` over `ℝ` or `ℂ` admits an Auerbach system `(eₙ, fₙ)` with

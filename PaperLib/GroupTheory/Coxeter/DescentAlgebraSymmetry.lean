@@ -35,6 +35,11 @@ unconditional special cases and sharpness counterexamples.
   `CoxeterSystem.permThree_subMinimalCosetSum_not_mem_descentAlgebra`,
   `CoxeterSystem.permThree_eval_signCharacter_neg_outside_descentAlgebra`: hypothesis-sharpness
   counterexamples on `Equiv.Perm (Fin 3)`.
+
+## References
+
+* Hasan Arslan, *A New Approach to a Theorem of Eng*, arXiv:2001.04022 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -60,80 +65,81 @@ private lemma sum_parabolicFixedSum_conj
   have hstep1 : ∑ u : W, PaperLib.Coxeter.parabolicFixedSum cs
       (Subgroup.map (MulAut.conj u).toMonoidHom (cs.parabolic J)) (cs.parabolic I) =
       ∑ u : W, ∑ q : cs.parabolic I, ∑ a : cs.parabolic J,
-        if cs.IsMinimalCosetRep J ((u * a.1)⁻¹ * q.1⁻¹ * (u * a.1)) then 1 else 0 := by
+        if cs.IsMinimalCosetRep J ((u * a.val)⁻¹ * q.val⁻¹ * (u * a.val)) then 1 else 0 := by
     refine Finset.sum_congr rfl fun u _ ↦ ?_
     rw [PaperLib.Coxeter.parabolicFixedSum_eq_sum]
     refine Finset.sum_congr rfl fun q _ ↦ ?_
     rw [PaperLib.Coxeter.parabolicFixedCount_conj_parabolic]
     let _ := Fintype.ofFinite
-      {a : cs.parabolic J // cs.IsMinimalCosetRep J ((u * a.1)⁻¹ * q.1⁻¹ * (u * a.1))}
+      {a : cs.parabolic J // cs.IsMinimalCosetRep J ((u * a.val)⁻¹ * q.val⁻¹ * (u * a.val))}
     rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one,
       Nat.card_eq_fintype_card, Fintype.card_subtype]
   have hstep2 : ∑ u : W, ∑ q : cs.parabolic I, ∑ a : cs.parabolic J,
-      (if cs.IsMinimalCosetRep J ((u * a.1)⁻¹ * q.1⁻¹ * (u * a.1)) then 1 else 0) =
+      (if cs.IsMinimalCosetRep J ((u * a.val)⁻¹ * q.val⁻¹ * (u * a.val)) then 1 else 0) =
       Nat.card (cs.parabolic J) *
         ∑ u : W, ∑ q : cs.parabolic I,
-          if cs.IsMinimalCosetRep J (u * q.1 * u⁻¹) then 1 else 0 := by
+          if cs.IsMinimalCosetRep J (u * q.val * u⁻¹) then 1 else 0 := by
     calc ∑ u : W, ∑ q : cs.parabolic I, ∑ a : cs.parabolic J,
-            (if cs.IsMinimalCosetRep J ((u * a.1)⁻¹ * q.1⁻¹ * (u * a.1)) then 1 else 0)
+            (if cs.IsMinimalCosetRep J ((u * a.val)⁻¹ * q.val⁻¹ * (u * a.val)) then 1 else 0)
         = ∑ u : W, ∑ a : cs.parabolic J, ∑ q : cs.parabolic I,
-            (if cs.IsMinimalCosetRep J ((u * a.1)⁻¹ * q.1⁻¹ * (u * a.1)) then 1 else 0) :=
+            (if cs.IsMinimalCosetRep J ((u * a.val)⁻¹ * q.val⁻¹ * (u * a.val)) then 1 else 0) :=
             Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
       _ = ∑ a : cs.parabolic J, ∑ u : W, ∑ q : cs.parabolic I,
-            (if cs.IsMinimalCosetRep J ((u * a.1)⁻¹ * q.1⁻¹ * (u * a.1)) then 1 else 0) :=
+            (if cs.IsMinimalCosetRep J ((u * a.val)⁻¹ * q.val⁻¹ * (u * a.val)) then 1 else 0) :=
             Finset.sum_comm
       _ = ∑ _a : cs.parabolic J, ∑ u : W, ∑ q : cs.parabolic I,
-            (if cs.IsMinimalCosetRep J (u * q.1 * u⁻¹) then 1 else 0) := by
+            (if cs.IsMinimalCosetRep J (u * q.val * u⁻¹) then 1 else 0) := by
             refine Finset.sum_congr rfl fun a _ ↦ ?_
             have hshift : ∑ u : W, ∑ q : cs.parabolic I,
-                (if cs.IsMinimalCosetRep J ((u * a.1)⁻¹ * q.1⁻¹ * (u * a.1)) then 1 else 0) =
+                (if cs.IsMinimalCosetRep J ((u * a.val)⁻¹ * q.val⁻¹ * (u * a.val))
+                  then 1 else 0) =
                 ∑ u : W, ∑ q : cs.parabolic I,
-                  (if cs.IsMinimalCosetRep J (u⁻¹ * q.1⁻¹ * u) then 1 else 0) :=
-              Fintype.sum_equiv (Equiv.mulRight a.1) _ _ fun _ ↦ rfl
+                  (if cs.IsMinimalCosetRep J (u⁻¹ * q.val⁻¹ * u) then 1 else 0) :=
+              Fintype.sum_equiv (Equiv.mulRight a.val) _ _ fun _ ↦ rfl
             rw [hshift]
             refine Fintype.sum_equiv (Equiv.inv W) _ _ fun u ↦ ?_
             refine Fintype.sum_equiv (Equiv.inv (cs.parabolic I)) _ _ fun q ↦ ?_
             simp [Equiv.inv_apply]
       _ = Nat.card (cs.parabolic J) *
             ∑ u : W, ∑ q : cs.parabolic I,
-              (if cs.IsMinimalCosetRep J (u * q.1 * u⁻¹) then 1 else 0) := by
+              (if cs.IsMinimalCosetRep J (u * q.val * u⁻¹) then 1 else 0) := by
             rw [Finset.sum_const, Finset.card_univ, smul_eq_mul, Nat.card_eq_fintype_card]
   have hstep3 : ∑ u : W, ∑ q : cs.parabolic I,
-      (if cs.IsMinimalCosetRep J (u * q.1 * u⁻¹) then 1 else 0) =
+      (if cs.IsMinimalCosetRep J (u * q.val * u⁻¹) then 1 else 0) =
       Nat.card (cs.parabolic I) *
         ∑ w ∈ cs.minimalCosetRepFinset J,
           Nat.card {c : W ⧸ cs.parabolic I // w • c = c} := by
     have hsplit : ∀ (u : W) (q : cs.parabolic I),
-        (if cs.IsMinimalCosetRep J (u * q.1 * u⁻¹) then 1 else 0) =
-          ∑ w ∈ cs.minimalCosetRepFinset J, if u * q.1 * u⁻¹ = w then 1 else 0 := by
+        (if cs.IsMinimalCosetRep J (u * q.val * u⁻¹) then 1 else 0) =
+          ∑ w ∈ cs.minimalCosetRepFinset J, if u * q.val * u⁻¹ = w then 1 else 0 := by
       intro u q
       split_ifs with hmin
-      · have hmem : u * q.1 * u⁻¹ ∈ cs.minimalCosetRepFinset J :=
+      · have hmem : u * q.val * u⁻¹ ∈ cs.minimalCosetRepFinset J :=
           cs.mem_minimalCosetRepFinset.mpr hmin
-        rw [Finset.sum_eq_single (u * q.1 * u⁻¹)]
+        rw [Finset.sum_eq_single (u * q.val * u⁻¹)]
         · simp
         · intro w _ hne; simp [Ne.symm hne]
         · intro hnot; exact absurd hmem hnot
       · refine (Finset.sum_eq_zero fun w hw ↦ ?_).symm
-        have hne : u * q.1 * u⁻¹ ≠ w := fun heq ↦
+        have hne : u * q.val * u⁻¹ ≠ w := fun heq ↦
           hmin (heq ▸ cs.mem_minimalCosetRepFinset.mp hw)
         simp [hne]
     simp_rw [hsplit]
     have hswap : ∑ u : W, ∑ q : cs.parabolic I,
-        ∑ w ∈ cs.minimalCosetRepFinset J, (if u * q.1 * u⁻¹ = w then 1 else 0) =
+        ∑ w ∈ cs.minimalCosetRepFinset J, (if u * q.val * u⁻¹ = w then 1 else 0) =
         ∑ w ∈ cs.minimalCosetRepFinset J, ∑ u : W, ∑ q : cs.parabolic I,
-          (if u * q.1 * u⁻¹ = w then 1 else 0) := by
+          (if u * q.val * u⁻¹ = w then 1 else 0) := by
       calc ∑ u : W, ∑ q : cs.parabolic I, ∑ w ∈ cs.minimalCosetRepFinset J,
-              (if u * q.1 * u⁻¹ = w then 1 else 0)
+              (if u * q.val * u⁻¹ = w then 1 else 0)
           = ∑ u : W, ∑ w ∈ cs.minimalCosetRepFinset J, ∑ q : cs.parabolic I,
-              (if u * q.1 * u⁻¹ = w then 1 else 0) :=
+              (if u * q.val * u⁻¹ = w then 1 else 0) :=
               Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
         _ = ∑ w ∈ cs.minimalCosetRepFinset J, ∑ u : W, ∑ q : cs.parabolic I,
-              (if u * q.1 * u⁻¹ = w then 1 else 0) := Finset.sum_comm
+              (if u * q.val * u⁻¹ = w then 1 else 0) := Finset.sum_comm
     rw [hswap, Finset.mul_sum]
     refine Finset.sum_congr rfl fun w _ ↦ ?_
     have hinner_q : ∀ u : W,
-        (∑ q : cs.parabolic I, if u * q.1 * u⁻¹ = w then 1 else 0) =
+        (∑ q : cs.parabolic I, if u * q.val * u⁻¹ = w then 1 else 0) =
           if w • (QuotientGroup.mk u : W ⧸ cs.parabolic I) = QuotientGroup.mk u then
             1
           else 0 := by
@@ -151,30 +157,30 @@ private lemma sum_parabolicFixedSum_conj
         · have heq : u * (u⁻¹ * w * u) * u⁻¹ = w := by group
           simp [heq]
         · intro q _ hne
-          have hneq : u * q.1 * u⁻¹ ≠ w := fun heq ↦ hne (Subtype.ext (by
-            calc q.1 = u⁻¹ * (u * q.1 * u⁻¹) * u := by group
+          have hneq : u * q.val * u⁻¹ ≠ w := fun heq ↦ hne (Subtype.ext (by
+            calc q.val = u⁻¹ * (u * q.val * u⁻¹) * u := by group
               _ = u⁻¹ * w * u := by rw [heq]))
           simp [hneq]
         · intro hnot; exact absurd (Finset.mem_univ _) hnot
       · refine Finset.sum_eq_zero fun q _ ↦ ?_
-        have hneq : u * q.1 * u⁻¹ ≠ w := fun heq ↦ hmem (by
-          have : u⁻¹ * w * u = q.1 := by rw [← heq]; group
-          rw [this]; exact q.2)
+        have hneq : u * q.val * u⁻¹ ≠ w := fun heq ↦ hmem (by
+          have : u⁻¹ * w * u = q.val := by rw [← heq]; group
+          rw [this]; exact q.property)
         simp [hneq]
     simp_rw [hinner_q]
     let e : (W ⧸ cs.parabolic I) × cs.parabolic I ≃ W :=
-      { toFun := fun p ↦ Quotient.out p.1 * p.2.1
+      { toFun := fun p ↦ Quotient.out p.1 * p.2.val
         invFun := fun u ↦ (QuotientGroup.mk u,
           ⟨(Quotient.out (QuotientGroup.mk (s := cs.parabolic I) u))⁻¹ * u,
             QuotientGroup.eq.mp (QuotientGroup.out_eq' _)⟩)
         left_inv := fun ⟨c, h⟩ ↦ by
-          have hmk : (QuotientGroup.mk (Quotient.out c * h.1) : W ⧸ cs.parabolic I) = c := by
-            have h1 : (QuotientGroup.mk (Quotient.out c * h.1) : W ⧸ cs.parabolic I) =
+          have hmk : (QuotientGroup.mk (Quotient.out c * h.val) : W ⧸ cs.parabolic I) = c := by
+            have h1 : (QuotientGroup.mk (Quotient.out c * h.val) : W ⧸ cs.parabolic I) =
                 QuotientGroup.mk (Quotient.out c) :=
               QuotientGroup.eq.mpr (by
-                have heq : (Quotient.out c * h.1)⁻¹ * Quotient.out c = h.1⁻¹ := by group
+                have heq : (Quotient.out c * h.val)⁻¹ * Quotient.out c = h.val⁻¹ := by group
                 rw [heq]
-                exact inv_mem h.2)
+                exact inv_mem h.property)
             rw [h1, QuotientGroup.out_eq']
           refine Prod.ext hmk ?_
           ext
@@ -190,12 +196,12 @@ private lemma sum_parabolicFixedSum_conj
     rw [Fintype.sum_prod_type]
     have hcos : ∀ (c : W ⧸ cs.parabolic I) (h : cs.parabolic I),
         (QuotientGroup.mk (e (c, h)) : W ⧸ cs.parabolic I) = c := fun c h ↦ by
-      have h1 : (QuotientGroup.mk (Quotient.out c * h.1) : W ⧸ cs.parabolic I) =
+      have h1 : (QuotientGroup.mk (Quotient.out c * h.val) : W ⧸ cs.parabolic I) =
           QuotientGroup.mk (Quotient.out c) :=
         QuotientGroup.eq.mpr (by
-          have heq : (Quotient.out c * h.1)⁻¹ * Quotient.out c = h.1⁻¹ := by group
+          have heq : (Quotient.out c * h.val)⁻¹ * Quotient.out c = h.val⁻¹ := by group
           rw [heq]
-          exact inv_mem h.2)
+          exact inv_mem h.property)
       exact h1.trans (QuotientGroup.out_eq' c)
     simp_rw [hcos, Finset.sum_const, Finset.card_univ, smul_eq_mul, ← Nat.card_eq_fintype_card]
     rw [← Finset.mul_sum]
@@ -362,7 +368,7 @@ private lemma indTrivialCharacter_one [Finite W] (k : Type*) [Field k] (J : Set 
   congr 1
   refine Nat.card_congr ?_
   exact
-    { toFun := fun q ↦ q.1
+    { toFun := fun q ↦ q.val
       invFun := fun q ↦ ⟨q, one_smul W q⟩
       left_inv := fun ⟨_, _⟩ ↦ rfl
       right_inv := fun _ ↦ rfl }
@@ -426,7 +432,7 @@ private lemma indTrivialCharacter_empty_one [Finite W] (k : Type*) [Field k] :
   congr 1
   refine Nat.card_congr ?_
   exact
-    { toFun := fun q ↦ Quotient.liftOn q.1 id fun a b hab ↦ by
+    { toFun := fun q ↦ Quotient.liftOn q.val id fun a b hab ↦ by
         have hmem : a⁻¹ * b ∈ cs.parabolic ∅ := by
           simpa only [QuotientGroup.leftRel_apply] using hab
         rw [cs.parabolic_empty, Subgroup.mem_bot] at hmem
@@ -495,13 +501,13 @@ private lemma sum_indTrivialCharacter_univ [Finite W] (k : Type*) [Field k] (J :
       · intro g₁ _ g₂ _ heq
         exact mul_left_cancel (mul_right_cancel (congrArg Subtype.val heq))
       · intro h _
-        refine ⟨x * h.1 * x⁻¹, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
+        refine ⟨x * h.val * x⁻¹, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
         · rw [← hq_mk]
-          change QuotientGroup.mk (x * h.1 * x⁻¹ * x) = QuotientGroup.mk x
+          change QuotientGroup.mk (x * h.val * x⁻¹ * x) = QuotientGroup.mk x
           refine QuotientGroup.eq.mpr ?_
-          have heq : (x * h.1 * x⁻¹ * x)⁻¹ * x = h.1⁻¹ := by group
+          have heq : (x * h.val * x⁻¹ * x)⁻¹ * x = h.val⁻¹ := by group
           rw [heq]
-          exact (cs.parabolic J).inv_mem h.2
+          exact (cs.parabolic J).inv_mem h.property
         · ext1; group
     rw [hbij, Nat.card_eq_fintype_card]
   simp_rw [hinner, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Nat.card_eq_fintype_card,
@@ -1070,10 +1076,10 @@ theorem permThree_subMinimalCosetSum_not_mem_descentAlgebra :
     | smul _ _ _ ih => simp [MonoidAlgebra.coeff_smul, ih]
   have heq := hcoeff_eq _ hspan
   dsimp only [cs] at heq
-  simp only [MonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply, MonoidAlgebra.coeff_single,
+  simp only [MonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply, MonoidAlgebra.coeff_single,
     Finsupp.single_apply, permThree_simple_zero, permThree_simple_one] at heq
   norm_num [show (1 : Equiv.Perm (Fin 3)) ≠ Equiv.swap 0 1 by decide,
-    show (1 : Equiv.Perm (Fin 3)) ≠ Equiv.swap 1 2 * Equiv.swap 0 1 by decide,
+    show Equiv.swap (1 : Fin 3) 2 * Equiv.swap 0 1 ≠ 1 by decide,
     show Equiv.swap (0 : Fin 3) 1 ≠ Equiv.swap 1 2 * Equiv.swap 0 1 by decide] at heq
 
 /-- **Sharpness counterexample for sign-character evaluation outside `Σ(W)`**: on

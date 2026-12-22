@@ -174,10 +174,10 @@ discriminant `-n` belongs to `imagQuadSubfield n`. -/
 theorem coe_root_mem_imagQuadSubfield {n : ℕ} [NeZero n] (f : posDef n) :
     (root f : ℂ) ∈ imagQuadSubfield n := by
   rw [coe_root]
-  have hb : (-(f.1.b : ℂ)) ∈ imagQuadSubfield n := by
+  have hb : (-(f.val.b : ℂ)) ∈ imagQuadSubfield n := by
     simp
-  have h2a : (2 * (f.1.a : ℂ)) ∈ imagQuadSubfield n := by
-    simpa using (imagQuadSubfield n).algebraMap_mem (2 * (f.1.a : ℚ))
+  have h2a : (2 * (f.val.a : ℂ)) ∈ imagQuadSubfield n := by
+    simpa using (imagQuadSubfield n).algebraMap_mem (2 * (f.val.a : ℚ))
   exact div_mem (add_mem hb (sqrt_mul_I_mem_imagQuadSubfield n)) h2a
 
 /-- Any real element of `imagQuadSubfield n` (`z.im = 0`) is rational. -/
@@ -648,7 +648,8 @@ private lemma cm_ringClassField_from_pillar_aux (n : ℕ) [NeZero n]
     fun hP ↦ h7_minpolyK q₀ hP ▸ minpoly.irreducible (h2_int q₀).tower_top, h12_bot,
     fun h1 q ↦ ?_, fun h1 q ↦ ?_⟩
   · have hmem := singularModulus_mem_singularModuliField n q
-    rw [h12_bot h1, IntermediateField.mem_bot] at hmem; obtain ⟨k, hk⟩ := hmem; exact hk ▸ k.2
+    rw [h12_bot h1, IntermediateField.mem_bot] at hmem; obtain ⟨k, hk⟩ :=
+        hmem; exact hk ▸ k.property
   · have hdeg1 : P₀.natDegree = 1 := hP₀_deg.trans h1
     have hP₀_lin : P₀ = Polynomial.X + Polynomial.C (P₀.coeff 0) := by
       have hlin := Polynomial.eq_X_add_C_of_degree_le_one

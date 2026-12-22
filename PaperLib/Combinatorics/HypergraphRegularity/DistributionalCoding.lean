@@ -68,10 +68,10 @@ private lemma measure_real_inter_lt_of_indep {Ω : Type*}
       |μ.real (E ∩ {x | W x < p x}) - ∫ x in E, p x ∂μ| ≤ 1 / (N : ℝ) := fun N hN ↦ by
     have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hN
     let piece : Fin N → Set Ω := fun j ↦
-      if j.1 + 1 = N then E ∩ p ⁻¹' Set.Icc ((j.1 : ℝ) / (N : ℝ)) (((j.1 : ℝ) + 1) / (N : ℝ))
-      else E ∩ p ⁻¹' Set.Ico ((j.1 : ℝ) / (N : ℝ)) (((j.1 : ℝ) + 1) / (N : ℝ))
+      if j.val + 1 = N then E ∩ p ⁻¹' Set.Icc ((j.val : ℝ) / (N : ℝ)) (((j.val : ℝ) + 1) / (N : ℝ))
+      else E ∩ p ⁻¹' Set.Ico ((j.val : ℝ) / (N : ℝ)) (((j.val : ℝ) + 1) / (N : ℝ))
     have hpiece_meas : ∀ j : Fin N, MeasurableSet[ℳ] (piece j) := fun j ↦ by
-      by_cases hj : j.1 + 1 = N
+      by_cases hj : j.val + 1 = N
       · simp only [piece, hj, ↓reduceIte]; exact hE.inter (hp_meas measurableSet_Icc)
       · simp only [piece, hj, ↓reduceIte]; exact hE.inter (hp_meas measurableSet_Ico)
     have hpiece_amb : ∀ j : Fin N, MeasurableSet (piece j) := fun j ↦ hℳ _ (hpiece_meas j)
@@ -80,9 +80,9 @@ private lemma measure_real_inter_lt_of_indep {Ω : Type*}
       rw [Function.onFun, Set.disjoint_left]
       intro x hx1 hx2
       have hord : ∀ j : Fin N, x ∈ piece j →
-          (j.1 : ℝ) / (N : ℝ) ≤ p x ∧ (j.1 + 1 ≠ N → p x < ((j.1 : ℝ) + 1) / (N : ℝ)) := by
+          (j.val : ℝ) / (N : ℝ) ≤ p x ∧ (j.val + 1 ≠ N → p x < ((j.val : ℝ) + 1) / (N : ℝ)) := by
         intro j hx
-        by_cases hj : j.1 + 1 = N
+        by_cases hj : j.val + 1 = N
         · simp only [piece, hj, ↓reduceIte, Set.mem_inter_iff, Set.mem_preimage,
             Set.mem_Icc] at hx
           exact ⟨hx.2.1, fun h ↦ (h hj).elim⟩
@@ -92,12 +92,12 @@ private lemma measure_real_inter_lt_of_indep {Ω : Type*}
       rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
       · have h1 := (hord j₁ hx1).2 (by omega)
         have h2 := (hord j₂ hx2).1
-        have h3 : ((j₁.1 : ℝ) + 1) / (N : ℝ) ≤ (j₂.1 : ℝ) / (N : ℝ) := by
+        have h3 : ((j₁.val : ℝ) + 1) / (N : ℝ) ≤ (j₂.val : ℝ) / (N : ℝ) := by
           gcongr; exact_mod_cast Nat.succ_le_of_lt hlt
         linarith
       · have h1 := (hord j₂ hx2).2 (by omega)
         have h2 := (hord j₁ hx1).1
-        have h3 : ((j₂.1 : ℝ) + 1) / (N : ℝ) ≤ (j₁.1 : ℝ) / (N : ℝ) := by
+        have h3 : ((j₂.val : ℝ) + 1) / (N : ℝ) ≤ (j₁.val : ℝ) / (N : ℝ) := by
           gcongr; exact_mod_cast Nat.succ_le_of_lt hgt
         linarith
     have hpiece_union : E = ⋃ j : Fin N, piece j := by
@@ -128,64 +128,64 @@ private lemma measure_real_inter_lt_of_indep {Ω : Type*}
           · rw [heq, lt_div_iff₀ hNpos]; exact Nat.lt_floor_add_one _
       · intro hx
         rcases Set.mem_iUnion.mp hx with ⟨j, hxj⟩
-        by_cases hj : j.1 + 1 = N
+        by_cases hj : j.val + 1 = N
         · simp only [piece, hj, ↓reduceIte, Set.mem_inter_iff] at hxj; exact hxj.1
         · simp only [piece, hj, ↓reduceIte, Set.mem_inter_iff] at hxj; exact hxj.1
-    have hpiece_lo : ∀ j : Fin N, ∀ x ∈ piece j, (j.1 : ℝ) / (N : ℝ) ≤ p x := fun j x hx ↦ by
-      by_cases hj : j.1 + 1 = N
+    have hpiece_lo : ∀ j : Fin N, ∀ x ∈ piece j, (j.val : ℝ) / (N : ℝ) ≤ p x := fun j x hx ↦ by
+      by_cases hj : j.val + 1 = N
       · simp only [piece, hj, ↓reduceIte, Set.mem_inter_iff, Set.mem_preimage, Set.mem_Icc] at hx
         exact hx.2.1
       · simp only [piece, hj, ↓reduceIte, Set.mem_inter_iff, Set.mem_preimage, Set.mem_Ico] at hx
         exact hx.2.1
-    have hpiece_hi : ∀ j : Fin N, ∀ x ∈ piece j, p x ≤ ((j.1 : ℝ) + 1) / (N : ℝ) :=
+    have hpiece_hi : ∀ j : Fin N, ∀ x ∈ piece j, p x ≤ ((j.val : ℝ) + 1) / (N : ℝ) :=
       fun j x hx ↦ by
-        by_cases hj : j.1 + 1 = N
+        by_cases hj : j.val + 1 = N
         · simp only [piece, hj, ↓reduceIte, Set.mem_inter_iff, Set.mem_preimage, Set.mem_Icc] at hx
           exact hx.2.2
         · simp only [piece, hj, ↓reduceIte, Set.mem_inter_iff, Set.mem_preimage, Set.mem_Ico] at hx
           exact hx.2.2.le
-    have hlo_j : ∀ j : Fin N, ((j.1 : ℝ) / (N : ℝ)) * μ.real (piece j) ≤
+    have hlo_j : ∀ j : Fin N, ((j.val : ℝ) / (N : ℝ)) * μ.real (piece j) ≤
         μ.real (piece j ∩ {x | W x < p x}) ∧
         μ.real (piece j ∩ {x | W x < p x}) ≤
-          (((j.1 : ℝ) + 1) / (N : ℝ)) * μ.real (piece j) := fun j ↦ by
-      have hsub1 : piece j ∩ (W ⁻¹' Set.Iio ((j.1 : ℝ) / (N : ℝ))) ⊆
+          (((j.val : ℝ) + 1) / (N : ℝ)) * μ.real (piece j) := fun j ↦ by
+      have hsub1 : piece j ∩ (W ⁻¹' Set.Iio ((j.val : ℝ) / (N : ℝ))) ⊆
           piece j ∩ {x | W x < p x} := by
         intro x ⟨hx, hW⟩
         exact ⟨hx, lt_of_lt_of_le hW (hpiece_lo j x hx)⟩
       have hsub2 : piece j ∩ {x | W x < p x} ⊆
-          piece j ∩ (W ⁻¹' Set.Iio (((j.1 : ℝ) + 1) / (N : ℝ))) := by
+          piece j ∩ (W ⁻¹' Set.Iio (((j.val : ℝ) + 1) / (N : ℝ))) := by
         intro x ⟨hx, hW⟩
         exact ⟨hx, lt_of_lt_of_le hW (hpiece_hi j x hx)⟩
       have hInd := (Indep_iff _ _ μ).mp hW_indep
-      have h1 : μ.real (piece j ∩ (W ⁻¹' Set.Iio ((j.1 : ℝ) / (N : ℝ)))) =
-          ((j.1 : ℝ) / (N : ℝ)) * μ.real (piece j) := by
+      have h1 : μ.real (piece j ∩ (W ⁻¹' Set.Iio ((j.val : ℝ) / (N : ℝ)))) =
+          ((j.val : ℝ) / (N : ℝ)) * μ.real (piece j) := by
         rw [Set.inter_comm, Measure.real_def,
           hInd _ _ ⟨Set.Iio _, measurableSet_Iio, rfl⟩ (hpiece_meas j),
           ENNReal.toReal_mul, ← Measure.real_def, ← Measure.real_def,
-          hW_real_Iio _ (by positivity) ((div_le_one hNpos).mpr (by exact_mod_cast j.2.le))]
-      have h2 : μ.real (piece j ∩ (W ⁻¹' Set.Iio (((j.1 : ℝ) + 1) / (N : ℝ)))) =
-          (((j.1 : ℝ) + 1) / (N : ℝ)) * μ.real (piece j) := by
+          hW_real_Iio _ (by positivity) ((div_le_one hNpos).mpr (by exact_mod_cast j.isLt.le))]
+      have h2 : μ.real (piece j ∩ (W ⁻¹' Set.Iio (((j.val : ℝ) + 1) / (N : ℝ)))) =
+          (((j.val : ℝ) + 1) / (N : ℝ)) * μ.real (piece j) := by
         rw [Set.inter_comm, Measure.real_def,
           hInd _ _ ⟨Set.Iio _, measurableSet_Iio, rfl⟩ (hpiece_meas j),
           ENNReal.toReal_mul, ← Measure.real_def, ← Measure.real_def,
           hW_real_Iio _ (by positivity)
-            ((div_le_one hNpos).mpr (by exact_mod_cast Nat.succ_le_of_lt j.2))]
+            ((div_le_one hNpos).mpr (by exact_mod_cast Nat.succ_le_of_lt j.isLt))]
       exact ⟨h1 ▸ measureReal_mono hsub1, (measureReal_mono hsub2).trans_eq h2⟩
-    have hint_j : ∀ j : Fin N, ((j.1 : ℝ) / (N : ℝ)) * μ.real (piece j) ≤
+    have hint_j : ∀ j : Fin N, ((j.val : ℝ) / (N : ℝ)) * μ.real (piece j) ≤
         ∫ x in piece j, p x ∂μ ∧
-        ∫ x in piece j, p x ∂μ ≤ (((j.1 : ℝ) + 1) / (N : ℝ)) * μ.real (piece j) := fun j ↦ by
+        ∫ x in piece j, p x ∂μ ≤ (((j.val : ℝ) + 1) / (N : ℝ)) * μ.real (piece j) := fun j ↦ by
       constructor
-      · calc ((j.1 : ℝ) / (N : ℝ)) * μ.real (piece j)
-            = ∫ _x in piece j, ((j.1 : ℝ) / (N : ℝ)) ∂μ := by
+      · calc ((j.val : ℝ) / (N : ℝ)) * μ.real (piece j)
+            = ∫ _x in piece j, ((j.val : ℝ) / (N : ℝ)) ∂μ := by
               rw [setIntegral_const, smul_eq_mul, mul_comm]
           _ ≤ ∫ x in piece j, p x ∂μ :=
               setIntegral_mono_on integrableOn_const hInt_p.integrableOn (hpiece_amb j)
                 (hpiece_lo j)
       · calc ∫ x in piece j, p x ∂μ
-            ≤ ∫ _x in piece j, (((j.1 : ℝ) + 1) / (N : ℝ)) ∂μ :=
+            ≤ ∫ _x in piece j, (((j.val : ℝ) + 1) / (N : ℝ)) ∂μ :=
               setIntegral_mono_on hInt_p.integrableOn integrableOn_const (hpiece_amb j)
                 (hpiece_hi j)
-          _ = (((j.1 : ℝ) + 1) / (N : ℝ)) * μ.real (piece j) := by
+          _ = (((j.val : ℝ) + 1) / (N : ℝ)) * μ.real (piece j) := by
               rw [setIntegral_const, smul_eq_mul, mul_comm]
     have hsum_lhs : μ.real (E ∩ {x | W x < p x}) =
         ∑ j : Fin N, μ.real (piece j ∩ {x | W x < p x}) := by
@@ -208,8 +208,8 @@ private lemma measure_real_inter_lt_of_indep {Ω : Type*}
           Finset.abs_sum_le_sum_abs _ _
       _ ≤ ∑ j : Fin N, (1 / (N : ℝ)) * μ.real (piece j) := by
           refine Finset.sum_le_sum fun j _ ↦ ?_
-          have hgap : (((j.1 : ℝ) + 1) / (N : ℝ)) * μ.real (piece j) -
-              ((j.1 : ℝ) / (N : ℝ)) * μ.real (piece j) = (1 / (N : ℝ)) * μ.real (piece j) := by
+          have hgap : (((j.val : ℝ) + 1) / (N : ℝ)) * μ.real (piece j) -
+              ((j.val : ℝ) / (N : ℝ)) * μ.real (piece j) = (1 / (N : ℝ)) * μ.real (piece j) := by
             ring
           rw [abs_le]
           exact ⟨by linarith [(hlo_j j).1, (hint_j j).2],
@@ -244,8 +244,8 @@ private lemma measure_eq_zero_of_indep_uniform {Ω : Type*}
   have hle : ∀ N : ℕ, 0 < N → μ {x | U x = Z x} ≤ ENNReal.ofReal (1 / (N : ℝ)) := fun N hN ↦ by
     have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hN
     let piece : Fin N → Set Ω := fun j ↦
-      U ⁻¹' Set.Ico ((j.1 : ℝ) / (N : ℝ)) (((j.1 : ℝ) + 1) / (N : ℝ)) ∩
-        Z ⁻¹' Set.Ico ((j.1 : ℝ) / (N : ℝ)) (((j.1 : ℝ) + 1) / (N : ℝ))
+      U ⁻¹' Set.Ico ((j.val : ℝ) / (N : ℝ)) (((j.val : ℝ) + 1) / (N : ℝ)) ∩
+        Z ⁻¹' Set.Ico ((j.val : ℝ) / (N : ℝ)) (((j.val : ℝ) + 1) / (N : ℝ))
     have hsub : {x | U x = Z x} ⊆ U ⁻¹' (Set.Ico (0 : ℝ) 1)ᶜ ∪ ⋃ j : Fin N, piece j := by
       intro x hx
       by_cases h01 : U x ∈ Set.Ico (0 : ℝ) 1
@@ -271,27 +271,28 @@ private lemma measure_eq_zero_of_indep_uniform {Ω : Type*}
       _ = μ (⋃ j : Fin N, piece j) := by rw [hU_compl, zero_add]
       _ ≤ ∑ j : Fin N, μ (piece j) := measure_iUnion_fintype_le μ piece
       _ = ∑ j : Fin N, ENNReal.ofReal (1 / (N : ℝ)) *
-            μ (Z ⁻¹' Set.Ico ((j.1 : ℝ) / (N : ℝ)) (((j.1 : ℝ) + 1) / (N : ℝ))) := by
+            μ (Z ⁻¹' Set.Ico ((j.val : ℝ) / (N : ℝ)) (((j.val : ℝ) + 1) / (N : ℝ))) := by
           refine Finset.sum_congr rfl fun j _ ↦ ?_
           rw [hInd _ _ ⟨_, measurableSet_Ico, rfl⟩ (hZ_meas measurableSet_Ico),
             hU_Ico _ _ (by positivity)
-              ((div_le_one hNpos).mpr (by exact_mod_cast Nat.succ_le_of_lt j.2))]
+              ((div_le_one hNpos).mpr (by exact_mod_cast Nat.succ_le_of_lt j.isLt))]
           congr 2; ring
       _ = ENNReal.ofReal (1 / (N : ℝ)) *
-            ∑ j : Fin N, μ (Z ⁻¹' Set.Ico ((j.1 : ℝ) / (N : ℝ)) (((j.1 : ℝ) + 1) / (N : ℝ))) := by
+            ∑ j : Fin N,
+              μ (Z ⁻¹' Set.Ico ((j.val : ℝ) / (N : ℝ)) (((j.val : ℝ) + 1) / (N : ℝ))) := by
           rw [← Finset.mul_sum]
       _ ≤ ENNReal.ofReal (1 / (N : ℝ)) * 1 := by
           gcongr
           have hdisj : Pairwise (Function.onFun Disjoint fun j : Fin N ↦
-              Z ⁻¹' Set.Ico ((j.1 : ℝ) / (N : ℝ)) (((j.1 : ℝ) + 1) / (N : ℝ))) := by
+              Z ⁻¹' Set.Ico ((j.val : ℝ) / (N : ℝ)) (((j.val : ℝ) + 1) / (N : ℝ))) := by
             intro j₁ j₂ hne
             rw [Function.onFun, Set.disjoint_left]
             intro x h1 h2
             rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-            · have h3 : ((j₁.1 : ℝ) + 1) / (N : ℝ) ≤ (j₂.1 : ℝ) / (N : ℝ) := by
+            · have h3 : ((j₁.val : ℝ) + 1) / (N : ℝ) ≤ (j₂.val : ℝ) / (N : ℝ) := by
                 gcongr; exact_mod_cast Nat.succ_le_of_lt hlt
               linarith [h1.2, h2.1]
-            · have h3 : ((j₂.1 : ℝ) + 1) / (N : ℝ) ≤ (j₁.1 : ℝ) / (N : ℝ) := by
+            · have h3 : ((j₂.val : ℝ) + 1) / (N : ℝ) ≤ (j₁.val : ℝ) / (N : ℝ) := by
                 gcongr; exact_mod_cast Nat.succ_le_of_lt hgt
               linarith [h2.2, h1.1]
           have hU := measure_iUnion (μ := μ) hdisj (fun j ↦ hZ_amb measurableSet_Ico)
@@ -534,7 +535,7 @@ private def cdfLeft {Ω : Type*} (F₁ : ℚ → Ω → ℝ) (x : Ω) (y : ℝ) 
 
 private def cdfQuantileEn {Ω : Type*} (F₁ : ℚ → Ω → ℝ) (x : Ω) (u : ℝ) : ℝ≥0∞ :=
   ⨅ q : Set.Icc (-1 : ℚ) 1,
-    if u ≤ F₁ q.1 x then ENNReal.ofReal ((q.1 : ℝ) + 1) else ENNReal.ofReal 2
+    if u ≤ F₁ q.val x then ENNReal.ofReal ((q.val : ℝ) + 1) else ENNReal.ofReal 2
 
 private def cdfQuantile {Ω : Type*} (F₁ : ℚ → Ω → ℝ) (x : Ω) (u : ℝ) : ℝ :=
   (cdfQuantileEn F₁ x u).toReal - 1
@@ -651,9 +652,9 @@ private lemma measurable_cdfQuantile {Ω : Type*} {ℳ : MeasurableSpace Ω} {F�
       (Function.uncurry (cdfQuantileEn F₁)) := by
     refine Measurable.iInf fun q ↦ ?_
     have hset : MeasurableSet[@Prod.instMeasurableSpace _ _ ℳ inferInstance]
-        {p : Ω × ℝ | p.2 ≤ F₁ q.1 p.1} :=
+        {p : Ω × ℝ | p.2 ≤ F₁ q.val p.1} :=
       measurableSet_le (@measurable_snd _ _ ℳ inferInstance)
-        ((hF₁_meas q.1).comp (@measurable_fst _ _ ℳ inferInstance))
+        ((hF₁_meas q.val).comp (@measurable_fst _ _ ℳ inferInstance))
     exact Measurable.ite hset measurable_const measurable_const
   exact hQen.ennreal_toReal.sub measurable_const
 
@@ -665,7 +666,7 @@ private lemma cdfQuantile_le_rat {Ω : Type*} {F₁ : ℚ → Ω → ℝ}
     calc cdfQuantileEn F₁ x u
         ≤ if u ≤ F₁ q x then ENNReal.ofReal ((q : ℝ) + 1) else ENNReal.ofReal 2 :=
           iInf_le (fun r : Set.Icc (-1 : ℚ) 1 ↦
-            if u ≤ F₁ r.1 x then ENNReal.ofReal ((r.1 : ℝ) + 1) else ENNReal.ofReal 2) ⟨q, hq⟩
+            if u ≤ F₁ r.val x then ENNReal.ofReal ((r.val : ℝ) + 1) else ENNReal.ofReal 2) ⟨q, hq⟩
       _ = ENNReal.ofReal ((q : ℝ) + 1) := by simp [hu]
   have hnn : 0 ≤ (q : ℝ) + 1 := by
     have : (-1 : ℝ) ≤ (q : ℝ) := by exact_mod_cast hq.1

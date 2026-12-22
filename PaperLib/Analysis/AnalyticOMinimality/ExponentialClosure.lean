@@ -84,7 +84,7 @@ private lemma exists_expStep_extension
       (h₁ : D₁ ↪[realExpansion anStarFamily] N)
       (hDle : D ≤ D₁),
       expM a ∈ D₁ ∧
-      (∀ x : D, h₁ ⟨(x : M), hDle x.2⟩ = h x) ∧
+      (∀ x : D, h₁ ⟨(x : M), hDle x.property⟩ = h x) ∧
       (∀ y ∈ D₁, logM y ∈ D₁) ∧
       (∀ (y : D₁) (hy : logM (y : M) ∈ D₁), h₁ ⟨logM (y : M), hy⟩ = logM (h₁ y)) := by
   have hOrdM : (realExpansion anStarFamily).OrderedStructure M := orderedStructure_anStar_of_expLog
@@ -110,8 +110,8 @@ private lemma exists_expStep_extension
     · have hhd0 : 0 < h d := by
         rw [← embedding_map_zero h, embedding_lt_iff h]; exact hd0
       rw [← logM_lt_logM hd0 hb_pos, logM_expM, ← logM_lt_logM hhd0 hb'_pos, logM_expM]
-      rw [← hhlog d (hDlog (d : M) d.2)]
-      exact (embedding_lt_iff h ⟨logM (d : M), hDlog (d : M) d.2⟩ aD).symm
+      rw [← hhlog d (hDlog (d : M) d.property)]
+      exact (embedding_lt_iff h ⟨logM (d : M), hDlog (d : M) d.property⟩ aD).symm
   have hcut_gt : ∀ d : D, b < (d : M) ↔ b' < h d := fun d ↦ by
     rcases le_or_gt (d : M) 0 with hd0 | hd0
     · have hhd0 : h d ≤ 0 := by
@@ -120,8 +120,8 @@ private lemma exists_expStep_extension
     · have hhd0 : 0 < h d := by
         rw [← embedding_map_zero h, embedding_lt_iff h]; exact hd0
       rw [← logM_lt_logM hb_pos hd0, logM_expM, ← logM_lt_logM hb'_pos hhd0, logM_expM]
-      rw [← hhlog d (hDlog (d : M) d.2)]
-      exact (embedding_lt_iff h aD ⟨logM (d : M), hDlog (d : M) d.2⟩).symm
+      rw [← hhlog d (hDlog (d : M) d.property)]
+      exact (embedding_lt_iff h aD ⟨logM (d : M), hDlog (d : M) d.property⟩).symm
   let D₁ : L_anStar.Substructure M := Substructure.closure L_anStar ((D : Set M) ∪ {b})
   obtain ⟨h₁, hh₁_ext, hh₁_b⟩ := exists_embedding_adj_of_sameCut_anStar D h hcut_lt hcut_gt
   have hD_le : D ≤ D₁ := fun x hx ↦ Substructure.subset_closure (Or.inl hx)
@@ -280,7 +280,7 @@ private lemma exists_expStep_extension
           logM_mul h1c_pos h1p_pos]
         ring
   exact ⟨D₁, h₁, hD_le, hb_in, fun x ↦ hh₁_ext x,
-    fun y hy ↦ (hlog_both y hy).1, fun y _ ↦ (hlog_both y.1 y.2).2⟩
+    fun y hy ↦ (hlog_both y hy).1, fun y _ ↦ (hlog_both y.val y.property).2⟩
 
 private structure LogClosedExt
     (M : Type w) (N : Type w')
@@ -293,7 +293,7 @@ private structure LogClosedExt
   sub : (realExpansion anStarFamily).Substructure M
   emb : sub ↪[realExpansion anStarFamily] N
   base_le : B ≤ sub
-  extends_base : ∀ a : B, emb ⟨(a : M), base_le a.2⟩ = f a
+  extends_base : ∀ a : B, emb ⟨(a : M), base_le a.property⟩ = f a
   log_closed : ∀ x ∈ sub, logM x ∈ sub
   map_log : ∀ (x : sub) (hx : logM (x : M) ∈ sub), emb ⟨logM (x : M), hx⟩ = logM (emb x)
 
@@ -306,10 +306,10 @@ private instance instPartialOrderLogClosedExt
     (B : (realExpansion anStarFamily).Substructure M)
     (f : B ↪[realExpansion anStarFamily] N) :
     PartialOrder (LogClosedExt M N B f) where
-  le p q := ∃ hle : p.sub ≤ q.sub, ∀ x : p.sub, q.emb ⟨(x : M), hle x.2⟩ = p.emb x
+  le p q := ∃ hle : p.sub ≤ q.sub, ∀ x : p.sub, q.emb ⟨(x : M), hle x.property⟩ = p.emb x
   le_refl p := ⟨le_rfl, fun _ ↦ rfl⟩
   le_trans p q r := fun ⟨h1, e1⟩ ⟨h2, e2⟩ ↦
-    ⟨h1.trans h2, fun x ↦ (e2 ⟨(x : M), h1 x.2⟩).trans (e1 x)⟩
+    ⟨h1.trans h2, fun x ↦ (e2 ⟨(x : M), h1 x.property⟩).trans (e1 x)⟩
   le_antisymm p q := fun ⟨h1, e1⟩ ⟨h2, _⟩ ↦ by
     have hsub : p.sub = q.sub := le_antisymm h1 h2
     cases p
@@ -334,7 +334,7 @@ theorem exists_expClosed_embedding_extension
     ∃ (E : (realExpansion anStarExpLogFamily).Substructure M)
       (g : E ↪[realExpansion anStarExpLogFamily] N)
       (hBE : (B : Set M) ⊆ (E : Set M)),
-      ∀ a : B, g ⟨(a : M), hBE a.2⟩ = f a := by
+      ∀ a : B, g ⟨(a : M), hBE a.property⟩ = f a := by
   have hOrdM : (realExpansion anStarFamily).OrderedStructure M := orderedStructure_anStar_of_expLog
   have hRefM : RealExpansionField anStarFamily M := realExpansionField_anStar_of_expLog (M := M)
   have hOrdN : (realExpansion anStarFamily).OrderedStructure N := orderedStructure_anStar_of_expLog
@@ -354,7 +354,7 @@ theorem exists_expClosed_embedding_extension
           fun_mem := fun {n} fn x hx ↦ by
             obtain ⟨p, hp, hxp⟩ := hcomm x hx
             exact ⟨p, hp, p.sub.fun_mem fn x hxp⟩ }
-      let embFun : U → N := fun x ↦ (x.2.choose).emb ⟨x.1, x.2.choose_spec.2⟩
+      let embFun : U → N := fun x ↦ (x.property.choose).emb ⟨x.val, x.property.choose_spec.2⟩
       have hemb_eq : ∀ (p : LogClosedExt M N B f) (hp : p ∈ c) (x : M) (hx : x ∈ p.sub),
           embFun ⟨x, ⟨p, hp, hx⟩⟩ = p.emb ⟨x, hx⟩ := by
         intro p hp x hx
@@ -368,34 +368,34 @@ theorem exists_expClosed_embedding_extension
       let embU : U ↪[L_anStar] N :=
         { toFun := embFun
           inj' := fun x y hxy ↦ by
-            obtain ⟨p, hp, h2⟩ := hcomm ![x.1, y.1]
-              (fun i ↦ by fin_cases i <;> [exact x.2; exact y.2])
-            have hx : x.1 ∈ p.sub := h2 0
-            have hy : y.1 ∈ p.sub := h2 1
-            have h1 : embFun x = p.emb ⟨x.1, hx⟩ := hemb_eq p hp x.1 hx
-            have h2' : embFun y = p.emb ⟨y.1, hy⟩ := hemb_eq p hp y.1 hy
+            obtain ⟨p, hp, h2⟩ := hcomm ![x.val, y.val]
+              (fun i ↦ by fin_cases i <;> [exact x.property; exact y.property])
+            have hx : x.val ∈ p.sub := h2 0
+            have hy : y.val ∈ p.sub := h2 1
+            have h1 : embFun x = p.emb ⟨x.val, hx⟩ := hemb_eq p hp x.val hx
+            have h2' : embFun y = p.emb ⟨y.val, hy⟩ := hemb_eq p hp y.val hy
             rw [h1, h2'] at hxy
             exact Subtype.ext (congrArg (Subtype.val : p.sub → M) (p.emb.injective hxy))
           map_fun' := fun {n} fn x ↦ by
-            obtain ⟨p, hp, hxp⟩ := hcomm (fun i ↦ (x i).1) (fun i ↦ (x i).2)
-            have hfun_p : funMap (L := L_anStar) fn (fun i ↦ (x i).1) ∈ p.sub :=
-              p.sub.fun_mem fn (fun i ↦ (x i).1) hxp
+            obtain ⟨p, hp, hxp⟩ := hcomm (fun i ↦ (x i).val) (fun i ↦ (x i).property)
+            have hfun_p : funMap (L := L_anStar) fn (fun i ↦ (x i).val) ∈ p.sub :=
+              p.sub.fun_mem fn (fun i ↦ (x i).val) hxp
             have hlhs : embFun (funMap (L := L_anStar) fn x) =
-                p.emb ⟨funMap (L := L_anStar) fn (fun i ↦ (x i).1), hfun_p⟩ :=
+                p.emb ⟨funMap (L := L_anStar) fn (fun i ↦ (x i).val), hfun_p⟩ :=
               hemb_eq p hp _ hfun_p
-            have hpmap := p.emb.map_fun fn (fun i ↦ ⟨(x i).1, hxp i⟩)
-            have harg : (funMap (L := L_anStar) fn (fun i ↦ (⟨(x i).1, hxp i⟩ : p.sub)) : p.sub) =
-                ⟨funMap (L := L_anStar) fn (fun i ↦ (x i).1), hfun_p⟩ := rfl
+            have hpmap := p.emb.map_fun fn (fun i ↦ ⟨(x i).val, hxp i⟩)
+            have harg : (funMap (L := L_anStar) fn (fun i ↦ (⟨(x i).val, hxp i⟩ : p.sub)) : p.sub) =
+                ⟨funMap (L := L_anStar) fn (fun i ↦ (x i).val), hfun_p⟩ := rfl
             rw [harg] at hpmap
             rw [hlhs, hpmap]
             refine congrArg (funMap (L := L_anStar) fn) ?_
             ext i
-            exact (hemb_eq p hp (x i).1 (hxp i)).symm
+            exact (hemb_eq p hp (x i).val (hxp i)).symm
           map_rel' := fun {n} r x ↦ by
-            obtain ⟨p, hp, hxp⟩ := hcomm (fun i ↦ (x i).1) (fun i ↦ (x i).2)
-            have hpmap := p.emb.map_rel r (fun i ↦ ⟨(x i).1, hxp i⟩)
-            have harg : (embFun ∘ x) = (⇑p.emb ∘ fun i ↦ ⟨(x i).1, hxp i⟩) := by
-              ext i; exact hemb_eq p hp (x i).1 (hxp i)
+            obtain ⟨p, hp, hxp⟩ := hcomm (fun i ↦ (x i).val) (fun i ↦ (x i).property)
+            have hpmap := p.emb.map_rel r (fun i ↦ ⟨(x i).val, hxp i⟩)
+            have harg : (embFun ∘ x) = (⇑p.emb ∘ fun i ↦ ⟨(x i).val, hxp i⟩) := by
+              ext i; exact hemb_eq p hp (x i).val (hxp i)
             rw [harg]
             exact hpmap }
       obtain ⟨p₁, hp₁⟩ := hne
@@ -403,15 +403,16 @@ theorem exists_expClosed_embedding_extension
         { sub := U
           emb := embU
           base_le := fun x hx ↦ ⟨p₁, hp₁, p₁.base_le hx⟩
-          extends_base := fun a ↦ (hemb_eq p₁ hp₁ a.1 (p₁.base_le a.2)).trans (p₁.extends_base a)
+          extends_base :=
+              fun a ↦ (hemb_eq p₁ hp₁ a.val (p₁.base_le a.property)).trans (p₁.extends_base a)
           log_closed := fun x ⟨p, hp, hxp⟩ ↦ ⟨p, hp, p.log_closed x hxp⟩
           map_log := fun x hx ↦ by
-            obtain ⟨p, hp, hxp⟩ := x.2
-            have hlogp : logM x.1 ∈ p.sub := p.log_closed x.1 hxp
-            change embFun ⟨logM x.1, hx⟩ = logM (embFun x)
-            rw [hemb_eq p hp (logM x.1) hlogp, p.map_log ⟨x.1, hxp⟩ hlogp,
-              hemb_eq p hp x.1 hxp] }
-      exact ⟨ub, fun p hp ↦ ⟨fun x hx ↦ ⟨p, hp, hx⟩, fun x ↦ hemb_eq p hp x.1 x.2⟩⟩
+            obtain ⟨p, hp, hxp⟩ := x.property
+            have hlogp : logM x.val ∈ p.sub := p.log_closed x.val hxp
+            change embFun ⟨logM x.val, hx⟩ = logM (embFun x)
+            rw [hemb_eq p hp (logM x.val) hlogp, p.map_log ⟨x.val, hxp⟩ hlogp,
+              hemb_eq p hp x.val hxp] }
+      exact ⟨ub, fun p hp ↦ ⟨fun x hx ↦ ⟨p, hp, hx⟩, fun x ↦ hemb_eq p hp x.val x.property⟩⟩
   obtain ⟨m, hm_max⟩ := zorn_le hchain
   have hm_exp : ∀ a ∈ m.sub, expM a ∈ m.sub := by
     intro a ha
@@ -422,7 +423,7 @@ theorem exists_expClosed_embedding_extension
       { sub := D₁
         emb := h₁
         base_le := m.base_le.trans hle
-        extends_base := fun x ↦ (hext ⟨x.1, m.base_le x.2⟩).trans (m.extends_base x)
+        extends_base := fun x ↦ (hext ⟨x.val, m.base_le x.property⟩).trans (m.extends_base x)
         log_closed := hlog₁
         map_log := hmlog₁ }
     have hm_le : m ≤ m₁ := ⟨hle, hext⟩
@@ -434,7 +435,7 @@ theorem exists_expClosed_embedding_extension
       rw [← embedding_map_zero m.emb, embedding_lt_iff m.emb]
       exact expM_pos (a : M)
     have hlog_eq : logM (m.emb ⟨expM (a : M), ha⟩) = m.emb a := by
-      have h1 := m.map_log ⟨expM (a : M), ha⟩ (by rw [logM_expM]; exact a.2)
+      have h1 := m.map_log ⟨expM (a : M), ha⟩ (by rw [logM_expM]; exact a.property)
       rw [← h1]
       exact congrArg m.emb (Subtype.ext (logM_expM (a : M)))
     rw [← expM_logM hpos, hlog_eq]
@@ -488,123 +489,126 @@ theorem exists_expClosed_embedding_extension
               exact m.log_closed (x 0) (hx 0)
             · exact h_log.elim }
   let g : E ↪[L_expLog] N :=
-    { toFun := fun x ↦ m.emb ⟨x.1, x.2⟩
+    { toFun := fun x ↦ m.emb ⟨x.val, x.property⟩
       inj' := fun x y hxy ↦ Subtype.ext (congrArg (Subtype.val : m.sub → M) (m.emb.injective hxy))
       map_fun' := fun {n} fn x ↦ by
         cases fn with
         | constSym r =>
           have h := m.emb.map_fun (RealExpansionFunc.constSym r : L_anStar.Functions 0)
-            (fun i ↦ ⟨(x i).1, (x i).2⟩)
+            (fun i ↦ ⟨(x i).val, (x i).property⟩)
           have hN := anStarToExpLog.map_onFunction (M := N)
             (RealExpansionFunc.constSym r : L_anStar.Functions 0)
-            (⇑m.emb ∘ fun i ↦ ⟨(x i).1, (x i).2⟩)
+            (⇑m.emb ∘ fun i ↦ ⟨(x i).val, (x i).property⟩)
           have hM := anStarToExpLog.map_onFunction (M := M)
-            (RealExpansionFunc.constSym r : L_anStar.Functions 0) (fun i ↦ (x i).1)
+            (RealExpansionFunc.constSym r : L_anStar.Functions 0) (fun i ↦ (x i).val)
           rw [anStarToExpLog_onFunction_constSym] at hN hM
           change m.emb ⟨funMap (L := L_expLog)
-              (RealExpansionFunc.constSym r : L_expLog.Functions 0) (fun i ↦ (x i).1), _⟩ =
+              (RealExpansionFunc.constSym r : L_expLog.Functions 0) (fun i ↦ (x i).val), _⟩ =
             funMap (L := L_expLog) (RealExpansionFunc.constSym r : L_expLog.Functions 0)
-              (⇑m.emb ∘ fun i ↦ ⟨(x i).1, (x i).2⟩)
+              (⇑m.emb ∘ fun i ↦ ⟨(x i).val, (x i).property⟩)
           rw [hN, ← h]
           exact congrArg m.emb (Subtype.ext hM)
         | addSym =>
           have h := m.emb.map_fun (RealExpansionFunc.addSym : L_anStar.Functions 2)
-            (fun i ↦ ⟨(x i).1, (x i).2⟩)
+            (fun i ↦ ⟨(x i).val, (x i).property⟩)
           have hN := anStarToExpLog.map_onFunction (M := N)
             (RealExpansionFunc.addSym : L_anStar.Functions 2)
-            (⇑m.emb ∘ fun i ↦ ⟨(x i).1, (x i).2⟩)
+            (⇑m.emb ∘ fun i ↦ ⟨(x i).val, (x i).property⟩)
           have hM := anStarToExpLog.map_onFunction (M := M)
-            (RealExpansionFunc.addSym : L_anStar.Functions 2) (fun i ↦ (x i).1)
+            (RealExpansionFunc.addSym : L_anStar.Functions 2) (fun i ↦ (x i).val)
           rw [anStarToExpLog_onFunction_addSym] at hN hM
           change m.emb ⟨funMap (L := L_expLog)
-              (RealExpansionFunc.addSym : L_expLog.Functions 2) (fun i ↦ (x i).1), _⟩ =
+              (RealExpansionFunc.addSym : L_expLog.Functions 2) (fun i ↦ (x i).val), _⟩ =
             funMap (L := L_expLog) (RealExpansionFunc.addSym : L_expLog.Functions 2)
-              (⇑m.emb ∘ fun i ↦ ⟨(x i).1, (x i).2⟩)
+              (⇑m.emb ∘ fun i ↦ ⟨(x i).val, (x i).property⟩)
           rw [hN, ← h]
           exact congrArg m.emb (Subtype.ext hM)
         | mulSym =>
           have h := m.emb.map_fun (RealExpansionFunc.mulSym : L_anStar.Functions 2)
-            (fun i ↦ ⟨(x i).1, (x i).2⟩)
+            (fun i ↦ ⟨(x i).val, (x i).property⟩)
           have hN := anStarToExpLog.map_onFunction (M := N)
             (RealExpansionFunc.mulSym : L_anStar.Functions 2)
-            (⇑m.emb ∘ fun i ↦ ⟨(x i).1, (x i).2⟩)
+            (⇑m.emb ∘ fun i ↦ ⟨(x i).val, (x i).property⟩)
           have hM := anStarToExpLog.map_onFunction (M := M)
-            (RealExpansionFunc.mulSym : L_anStar.Functions 2) (fun i ↦ (x i).1)
+            (RealExpansionFunc.mulSym : L_anStar.Functions 2) (fun i ↦ (x i).val)
           rw [anStarToExpLog_onFunction_mulSym] at hN hM
           change m.emb ⟨funMap (L := L_expLog)
-              (RealExpansionFunc.mulSym : L_expLog.Functions 2) (fun i ↦ (x i).1), _⟩ =
+              (RealExpansionFunc.mulSym : L_expLog.Functions 2) (fun i ↦ (x i).val), _⟩ =
             funMap (L := L_expLog) (RealExpansionFunc.mulSym : L_expLog.Functions 2)
-              (⇑m.emb ∘ fun i ↦ ⟨(x i).1, (x i).2⟩)
+              (⇑m.emb ∘ fun i ↦ ⟨(x i).val, (x i).property⟩)
           rw [hN, ← h]
           exact congrArg m.emb (Subtype.ext hM)
         | familySym fn' hfn' =>
           rcases hfn' with h_an | h_exp | h_log
           · have h := m.emb.map_fun (RealExpansionFunc.familySym fn' h_an : L_anStar.Functions n)
-              (fun i ↦ ⟨(x i).1, (x i).2⟩)
+              (fun i ↦ ⟨(x i).val, (x i).property⟩)
             have hN := anStarToExpLog.map_onFunction (M := N)
               (RealExpansionFunc.familySym fn' h_an : L_anStar.Functions n)
-              (⇑m.emb ∘ fun i ↦ ⟨(x i).1, (x i).2⟩)
+              (⇑m.emb ∘ fun i ↦ ⟨(x i).val, (x i).property⟩)
             have hM := anStarToExpLog.map_onFunction (M := M)
-              (RealExpansionFunc.familySym fn' h_an : L_anStar.Functions n) (fun i ↦ (x i).1)
+              (RealExpansionFunc.familySym fn' h_an : L_anStar.Functions n) (fun i ↦ (x i).val)
             rw [anStarToExpLog_onFunction_familySym] at hN hM
             change m.emb ⟨funMap (L := L_expLog)
                 (RealExpansionFunc.familySym fn' (anStarFamily_subset_anStarExpLogFamily n h_an) :
-                  L_expLog.Functions n) (fun i ↦ (x i).1), _⟩ =
+                  L_expLog.Functions n) (fun i ↦ (x i).val), _⟩ =
               funMap (L := L_expLog)
                 (RealExpansionFunc.familySym fn' (anStarFamily_subset_anStarExpLogFamily n h_an) :
-                  L_expLog.Functions n) (⇑m.emb ∘ fun i ↦ ⟨(x i).1, (x i).2⟩)
+                  L_expLog.Functions n) (⇑m.emb ∘ fun i ↦ ⟨(x i).val, (x i).property⟩)
             rw [hN, ← h]
             exact congrArg m.emb (Subtype.ext hM)
           · rcases n with _ | _ | n
             · exact h_exp.elim
             · obtain rfl : fn' = expUnaryFun := h_exp
-              have hargM : (fun i : Fin 1 ↦ (x i).1) = ![(x 0).1] := by ext i; fin_cases i; rfl
-              have hargN : (⇑m.emb ∘ fun i : Fin 1 ↦ (⟨(x i).1, (x i).2⟩ : m.sub)) =
-                  ![m.emb ⟨(x 0).1, (x 0).2⟩] := by ext i; fin_cases i; rfl
+              have hargM : (fun i : Fin 1 ↦ (x i).val) = ![(x 0).val] := by ext i; fin_cases i; rfl
+              have hargN : (⇑m.emb ∘ fun i : Fin 1 ↦ (⟨(x i).val, (x i).property⟩ : m.sub)) =
+                  ![m.emb ⟨(x 0).val, (x 0).property⟩] := by ext i; fin_cases i; rfl
               change m.emb ⟨funMap (L := L_expLog)
                   (RealExpansionFunc.familySym expUnaryFun anStarExpLogFamily_exp_mem :
-                    L_expLog.Functions 1) (fun i ↦ (x i).1), _⟩ =
+                    L_expLog.Functions 1) (fun i ↦ (x i).val), _⟩ =
                 funMap (L := L_expLog)
                   (RealExpansionFunc.familySym expUnaryFun anStarExpLogFamily_exp_mem :
-                    L_expLog.Functions 1) (⇑m.emb ∘ fun i ↦ ⟨(x i).1, (x i).2⟩)
-              rw [hargN, ← expM_def, ← hm_map_exp ⟨(x 0).1, (x 0).2⟩ (hm_exp (x 0).1 (x 0).2)]
+                    L_expLog.Functions 1) (⇑m.emb ∘ fun i ↦ ⟨(x i).val, (x i).property⟩)
+              rw [hargN, ← expM_def, ← hm_map_exp ⟨(x 0).val, (x 0).property⟩ (hm_exp (x 0).val
+                  (x 0).property)]
               have hval : funMap (L := L_expLog)
                   (RealExpansionFunc.familySym expUnaryFun anStarExpLogFamily_exp_mem :
-                    L_expLog.Functions 1) (fun i ↦ (x i).1) = expM (x 0).1 := by
+                    L_expLog.Functions 1) (fun i ↦ (x i).val) = expM (x 0).val := by
                 rw [hargM, ← expM_def]
               exact congrArg m.emb (Subtype.ext hval)
             · exact h_exp.elim
           · rcases n with _ | _ | n
             · exact h_log.elim
             · obtain rfl : fn' = logUnaryFun := h_log
-              have hargM : (fun i : Fin 1 ↦ (x i).1) = ![(x 0).1] := by ext i; fin_cases i; rfl
-              have hargN : (⇑m.emb ∘ fun i : Fin 1 ↦ (⟨(x i).1, (x i).2⟩ : m.sub)) =
-                  ![m.emb ⟨(x 0).1, (x 0).2⟩] := by ext i; fin_cases i; rfl
+              have hargM : (fun i : Fin 1 ↦ (x i).val) = ![(x 0).val] := by ext i; fin_cases i; rfl
+              have hargN : (⇑m.emb ∘ fun i : Fin 1 ↦ (⟨(x i).val, (x i).property⟩ : m.sub)) =
+                  ![m.emb ⟨(x 0).val, (x 0).property⟩] := by ext i; fin_cases i; rfl
               change m.emb ⟨funMap (L := L_expLog)
                   (RealExpansionFunc.familySym logUnaryFun anStarExpLogFamily_log_mem :
-                    L_expLog.Functions 1) (fun i ↦ (x i).1), _⟩ =
+                    L_expLog.Functions 1) (fun i ↦ (x i).val), _⟩ =
                 funMap (L := L_expLog)
                   (RealExpansionFunc.familySym logUnaryFun anStarExpLogFamily_log_mem :
-                    L_expLog.Functions 1) (⇑m.emb ∘ fun i ↦ ⟨(x i).1, (x i).2⟩)
-              rw [hargN, ← logM_def, ← m.map_log ⟨(x 0).1, (x 0).2⟩ (m.log_closed (x 0).1 (x 0).2)]
+                    L_expLog.Functions 1) (⇑m.emb ∘ fun i ↦ ⟨(x i).val, (x i).property⟩)
+              rw [hargN, ← logM_def, ← m.map_log ⟨(x 0).val, (x 0).property⟩ (m.log_closed
+                  (x 0).val (x 0).property)]
               have hval : funMap (L := L_expLog)
                   (RealExpansionFunc.familySym logUnaryFun anStarExpLogFamily_log_mem :
-                    L_expLog.Functions 1) (fun i ↦ (x i).1) = logM (x 0).1 := by
+                    L_expLog.Functions 1) (fun i ↦ (x i).val) = logM (x 0).val := by
                 rw [hargM, ← logM_def]
               exact congrArg m.emb (Subtype.ext hval)
             · exact h_log.elim
       map_rel' := fun {n} r x ↦ by
         cases r
         have h := m.emb.map_rel (RealExpansionRel.leSym : L_anStar.Relations 2)
-          (fun i ↦ ⟨(x i).1, (x i).2⟩)
+          (fun i ↦ ⟨(x i).val, (x i).property⟩)
         have hN := anStarToExpLog.map_onRelation (M := N)
-          (RealExpansionRel.leSym : L_anStar.Relations 2) (⇑m.emb ∘ fun i ↦ ⟨(x i).1, (x i).2⟩)
+          (RealExpansionRel.leSym : L_anStar.Relations 2) (⇑m.emb ∘ fun i ↦ ⟨(x i).val,
+              (x i).property⟩)
         have hM := anStarToExpLog.map_onRelation (M := M)
-          (RealExpansionRel.leSym : L_anStar.Relations 2) (fun i ↦ (x i).1)
+          (RealExpansionRel.leSym : L_anStar.Relations 2) (fun i ↦ (x i).val)
         rw [anStarToExpLog_onRelation_leSym] at hN hM
         change RelMap (L := L_expLog) (RealExpansionRel.leSym : L_expLog.Relations 2)
-            (⇑m.emb ∘ fun i ↦ ⟨(x i).1, (x i).2⟩) ↔
-          RelMap (L := L_expLog) (RealExpansionRel.leSym : L_expLog.Relations 2) (fun i ↦ (x i).1)
+            (⇑m.emb ∘ fun i ↦ ⟨(x i).val, (x i).property⟩) ↔
+          RelMap (L := L_expLog) (RealExpansionRel.leSym : L_expLog.Relations 2) (fun i ↦ (x i).val)
         rw [hN, hM]
         exact h }
   exact ⟨E, g, m.base_le, m.extends_base⟩

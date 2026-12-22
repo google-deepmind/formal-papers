@@ -349,8 +349,9 @@ theorem TauCeti.globalDimension_eq_iSup_maximalSpectrum (C : Type u) [CommRing C
       have hm : TauCeti.globalDimension.{u} (Localization.AtPrime m.asIdeal) ≤ n :=
         (le_iSup (fun q : MaximalSpectrum C ↦
           TauCeti.globalDimension.{u} (Localization.AtPrime q.asIdeal)) m).trans hsup.le
-      exact (TauCeti.globalDimension_le_iff_hasProjectiveDimensionLE
-        (Localization.AtPrime m.asIdeal) n).mp hm (M.localizedModule m.asIdeal.primeCompl)
+      exact (Abelian.globalDimension_le_iff_hasProjectiveDimensionLE
+        (ModuleCat (Localization.AtPrime m.asIdeal)) n).mp hm
+        (M.localizedModule m.asIdeal.primeCompl)
 
 /-- For any commutative Noetherian ring `C : Type u`, `TauCeti.globalDimension.{u} C` equals the
 supremum of `TauCeti.globalDimension.{u} (Localization.AtPrime p.asIdeal)` over
@@ -383,16 +384,13 @@ theorem TauCeti.globalDimension_lt_top_iff_singularLocus_eq_empty {C : Type u} [
   refine ⟨MaximalSpectrum.singularLocus_eq_empty_of_globalDimension_lt_top, fun hsing ↦ ?_⟩
   have : IsRegularRing C :=
     (isRegularRing_iff_maximalSpectrum_singularLocus_eq_empty C).mpr hsing
-  exact ((TauCeti.globalDimension_le_iff C (ringKrullDim C)).mpr
-    ModuleCat.projectiveDimension_le_ringKrullDim).trans_lt hkrull
+  exact TauCeti.IsRegularRing.globalDimension_le_ringKrullDim.trans_lt hkrull
 
 /-- For every commutative regular ring `C : Type u` (`[IsRegularRing C]`, including the zero ring),
 the global dimension `TauCeti.globalDimension.{u} C` equals `ringKrullDim C`. -/
 theorem TauCeti.IsRegularRing.globalDimension_eq_ringKrullDim (C : Type u) [CommRing C]
     [IsRegularRing C] : TauCeti.globalDimension.{u} C = ringKrullDim C := by
-  refine le_antisymm
-    ((TauCeti.globalDimension_le_iff C (ringKrullDim C)).mpr
-      ModuleCat.projectiveDimension_le_ringKrullDim) ?_
+  refine le_antisymm TauCeti.IsRegularRing.globalDimension_le_ringKrullDim ?_
   rcases subsingleton_or_nontrivial C with hsub | hnt
   · rw [ringKrullDim_eq_bot_of_subsingleton]
     exact bot_le

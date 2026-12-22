@@ -44,6 +44,11 @@ axioms.
   `MeasureTheory.fracPLaplaceIntegrand_sub_posPart_nonneg`,
   `MeasureTheory.fracPLaplaceIntegrand_sub_posPart_eq_zero_iff`: Gateaux differentiability of the
   `L^p` energy, pointwise Young convexity, and strict two-point monotonicity on positive parts.
+
+## References
+
+* Dingding Li, Chao Zhang, *On the solutions of nonlocal 1-Laplacian equation with $L^1$-data*,
+  arXiv:2311.00218 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -337,7 +342,8 @@ theorem memLp_fracPDiffQuot_iff {p : ℝ} (hp : 0 < p) (s : ℝ) {u : E → ℝ}
       gagliardoEnergy p s Set.univ u ≠ ⊤ := by
   have hp0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.mpr hp).ne'
   have hsm := (aemeasurable_fracPDiffQuot p s hu).aestronglyMeasurable
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top hsm,
+  rw [memLp_iff_eLpNorm_of_ne_zero hp0,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top hsm,
     ENNReal.toReal_ofReal hp.le, ← gagliardoEnergy_univ_eq_lintegral_fracPDiffQuot hp s hu]
   refine ⟨fun hlt htop ↦ ?_, ENNReal.rpow_lt_top_of_nonneg (by positivity)⟩
   rw [htop, ENNReal.top_rpow_of_pos (one_div_pos.mpr hp)] at hlt
@@ -386,7 +392,8 @@ private theorem memLp_porosityPhi_conjExponent {α : Type*} [MeasurableSpace α]
         ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) hp0.le, hq'_real,
         ← Real.rpow_mul (abs_nonneg _), mul_div_cancel₀ _ (sub_pos.mpr hp).ne']
   have hmem : MemLp (fun z ↦ PDE.porosityPhi (p - 1) (D z)) q' μ := by
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hq'0 hq'_top hsm, hlint_eq]
+    rw [memLp_iff_eLpNorm_of_ne_zero hq'0,
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal hq'0 hq'_top hsm, hlint_eq]
     have hD_lt := hD.eLpNorm_lt_top
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq_top hD.aestronglyMeasurable] at hD_lt
     refine ENNReal.rpow_lt_top_of_nonneg (one_div_nonneg.mpr ENNReal.toReal_nonneg) fun htop ↦ ?_

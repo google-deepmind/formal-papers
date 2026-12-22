@@ -41,6 +41,11 @@ position sets `List.fiberPos₀` and `List.fiberPos₁` bridged to antidiagonal 
   position sets, antidiagonal words, and pointwise sumset bridges.
 - `PaperLib.WordMorphism.periodDoubling`, `PaperLib.WordMorphism.erasingHalf`,
   `PaperLib.WordMorphism.flipDouble`: concrete positive and hypothesis-sharpness witnesses.
+
+## References
+
+* F. Michel Dekking, *Sumsets and fixed points of substitutions*, arXiv:2105.04959 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

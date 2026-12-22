@@ -57,18 +57,18 @@ theorem IsOrientation.rev_image {O : Set Γ.E} (hO : Γ.IsOrientation O) : Γ.re
 
 /-- Dart reversal restricts to an equivalence between any orientation `O` of `Γ` and `Oᶜ`. -/
 def IsOrientation.revEquivCompl {O : Set Γ.E} (hO : Γ.IsOrientation O) : ↥O ≃ ↥Oᶜ where
-  toFun e := ⟨Γ.rev e.1, hO.rev_notMem_of_mem Γ e.1 e.2⟩
-  invFun f := ⟨Γ.rev f.1, (hO.mem_rev_iff Γ f.1).mpr f.2⟩
-  left_inv e := Subtype.ext (Γ.rev_rev e.1)
-  right_inv f := Subtype.ext (Γ.rev_rev f.1)
+  toFun e := ⟨Γ.rev e.val, hO.rev_notMem_of_mem Γ e.val e.property⟩
+  invFun f := ⟨Γ.rev f.val, (hO.mem_rev_iff Γ f.val).mpr f.property⟩
+  left_inv e := Subtype.ext (Γ.rev_rev e.val)
+  right_inv f := Subtype.ext (Γ.rev_rev f.val)
 
 /-- Coercion of `hO.revEquivCompl e` to `Γ.E` is `Γ.rev e.1`. -/
 @[simp, grind =] theorem IsOrientation.revEquivCompl_apply_coe {O : Set Γ.E}
-    (hO : Γ.IsOrientation O) (e : ↥O) : (hO.revEquivCompl e : Γ.E) = Γ.rev e.1 := (rfl)
+    (hO : Γ.IsOrientation O) (e : ↥O) : (hO.revEquivCompl e : Γ.E) = Γ.rev e.val := (rfl)
 
 /-- Coercion of `hO.revEquivCompl.symm f` to `Γ.E` is `Γ.rev f.1`. -/
 @[simp, grind =] theorem IsOrientation.revEquivCompl_symm_apply_coe {O : Set Γ.E}
-    (hO : Γ.IsOrientation O) (f : ↥Oᶜ) : (hO.revEquivCompl.symm f : Γ.E) = Γ.rev f.1 := (rfl)
+    (hO : Γ.IsOrientation O) (f : ↥Oᶜ) : (hO.revEquivCompl.symm f : Γ.E) = Γ.rev f.val := (rfl)
 
 /-- The complement `Oᶜ` of an orientation `O` of a Serre graph `Γ` is again an orientation. -/
 theorem IsOrientation.compl_rev {O : Set Γ.E} (hO : Γ.IsOrientation O) : Γ.IsOrientation Oᶜ := by
@@ -78,11 +78,11 @@ theorem IsOrientation.compl_rev {O : Set Γ.E} (hO : Γ.IsOrientation O) : Γ.Is
 /-- An orientation `O` of `Γ` is in canonical bijection with `Γ.GeomEdge` via `Γ.toGeomEdge`. -/
 noncomputable def IsOrientation.geomEdgeEquiv {O : Set Γ.E} (hO : Γ.IsOrientation O) :
     ↥O ≃ Γ.GeomEdge :=
-  Equiv.ofBijective (fun x : ↥O ↦ Γ.toGeomEdge x.1)
+  Equiv.ofBijective (fun x : ↥O ↦ Γ.toGeomEdge x.val)
     ⟨fun x y hxy ↦ by
       rcases Γ.toGeomEdge_eq_toGeomEdge_iff.mp hxy with h | h
       · exact Subtype.ext h.symm
-      · exact False.elim (hO.rev_notMem_of_mem Γ x.1 x.2 (h ▸ y.2)),
+      · exact False.elim (hO.rev_notMem_of_mem Γ x.val x.property (h ▸ y.property)),
      fun y ↦ by
       obtain ⟨e, rfl⟩ := Γ.toGeomEdge_surjective y
       by_cases he : e ∈ O
@@ -91,7 +91,7 @@ noncomputable def IsOrientation.geomEdgeEquiv {O : Set Γ.E} (hO : Γ.IsOrientat
 
 /-- Forward evaluation of `hO.geomEdgeEquiv` sends `x : ↥O` to `Γ.toGeomEdge x.1`. -/
 @[simp, grind =] theorem IsOrientation.geomEdgeEquiv_apply {O : Set Γ.E} (hO : Γ.IsOrientation O)
-    (x : ↥O) : hO.geomEdgeEquiv x = Γ.toGeomEdge x.1 := (rfl)
+    (x : ↥O) : hO.geomEdgeEquiv x = Γ.toGeomEdge x.val := (rfl)
 
 /-- Inverse of `hO.geomEdgeEquiv` on `Γ.toGeomEdge e` returns `⟨e, he⟩` when `e ∈ O`. -/
 @[simp, grind =] theorem IsOrientation.geomEdgeEquiv_symm_toGeomEdge_of_mem {O : Set Γ.E}
@@ -604,7 +604,7 @@ theorem mapπ₁Tree_comp_toπ₁Tree (F : 𝔸.StrictHom 𝔹) (a : Γ.V) {T : 
         | dart e =>
           exact congrArg ((F.mapPath q).toπ₁Tree T' * ·) <|
             (congrArg (F.mapπ₁Tree hT) (Letter.toπ₁Tree_dart T e)).trans <|
-              (mapπ₁Tree_edge F hT e.1).trans
+              (mapπ₁Tree_edge F hT e.val).trans
                 ((congrArg (Letter.toπ₁Tree T') (mapLetter_dart F e)).trans
                   (Letter.toπ₁Tree_dart T' _)).symm
     simp [hpath]
@@ -699,7 +699,7 @@ theorem mapSubset_surjective (𝔸 : GraphOfGroups.{u, v, w, x} Γ) {T₁ T₂ :
         edge_mul_of_ω_mul_edge_inv])
   have hs : (mapSubset 𝔸 h).range.subtype.comp s = MonoidHom.id _ :=
     hom_ext (fun _ ↦ MonoidHom.ext fun _ ↦ by simp [s]) (fun _ ↦ by simp [s])
-  intro y; obtain ⟨x, hx⟩ := (s y).2; exact ⟨x, hx.trans (DFunLike.congr_fun hs y)⟩
+  intro y; obtain ⟨x, hx⟩ := (s y).property; exact ⟨x, hx.trans (DFunLike.congr_fun hs y)⟩
 
 /-- The quotient homomorphism `π₁Tree 𝔸 T →* π₁Tree 𝔸 Set.univ` killing all remaining darts of `Γ`
 and collapsing `π₁Tree 𝔸 T` onto the colimit of the diagram of vertex and edge groups. -/
@@ -785,11 +785,11 @@ noncomputable def toFreeGroup (𝔸 : GraphOfGroups.{u, v, w, x} Γ) {O T : Set 
 
 /-- Canonical homomorphic section `FreeGroup ↥(O \ T) →* π₁Tree 𝔸 T` sending `x` to `edge T x.1`. -/
 def freeGroupSection (𝔸 : GraphOfGroups.{u, v, w, x} Γ) (O T : Set Γ.E) :
-    FreeGroup ↥(O \ T) →* π₁Tree 𝔸 T := FreeGroup.lift fun x ↦ edge T x.1
+    FreeGroup ↥(O \ T) →* π₁Tree 𝔸 T := FreeGroup.lift fun x ↦ edge T x.val
 
 /-- Definitional unfolding of `freeGroupSection 𝔸 O T` via `FreeGroup.lift`. -/
 theorem freeGroupSection_def (𝔸 : GraphOfGroups.{u, v, w, x} Γ) (O T : Set Γ.E) :
-    freeGroupSection 𝔸 O T = FreeGroup.lift fun x ↦ edge T x.1 := (rfl)
+    freeGroupSection 𝔸 O T = FreeGroup.lift fun x ↦ edge T x.val := (rfl)
 
 /-- `toFreeGroup 𝔸 hO hT` kills every vertex-group generator `of T v g`. -/
 @[simp, grind =] theorem toFreeGroup_of (𝔸 : GraphOfGroups.{u, v, w, x} Γ) {O T : Set Γ.E}
@@ -812,7 +812,8 @@ generator `(FreeGroup.of ⟨Γ.rev e, hr⟩)⁻¹`. -/
 
 /-- `freeGroupSection 𝔸 O T` sends `FreeGroup.of x` to `edge T x.1`. -/
 @[simp, grind =] theorem freeGroupSection_of (𝔸 : GraphOfGroups.{u, v, w, x} Γ) (O T : Set Γ.E)
-    (x : ↥(O \ T)) : freeGroupSection 𝔸 O T (FreeGroup.of x) = edge T x.1 := FreeGroup.lift_apply_of
+    (x : ↥(O \ T)) : freeGroupSection 𝔸 O T (FreeGroup.of x) = edge T x.val :=
+      FreeGroup.lift_apply_of
 
 /-- `toFreeGroup` factors via `(StrictHom.toTrivial 𝔸).mapπ₁Tree` and
 `equivFreeGroup (trivial Γ)`. -/
@@ -839,7 +840,7 @@ theorem toFreeGroup_eq_equivFreeGroup_comp_toTrivial (𝔸 : GraphOfGroups.{u, v
 @[simp, grind =] theorem toFreeGroup_comp_freeGroupSection (𝔸 : GraphOfGroups.{u, v, w, x} Γ)
     {O T : Set Γ.E} (hO : Γ.IsOrientation O) (hT : ∀ e ∈ T, Γ.rev e ∈ T) :
     (toFreeGroup 𝔸 hO hT).comp (freeGroupSection 𝔸 O T) = MonoidHom.id (FreeGroup ↥(O \ T)) :=
-  FreeGroup.ext_hom _ _ fun x ↦ by simp [toFreeGroup_edge_of_mem 𝔸 hO hT x.2]
+  FreeGroup.ext_hom _ _ fun x ↦ by simp [toFreeGroup_edge_of_mem 𝔸 hO hT x.property]
 
 /-- `freeGroupSection 𝔸 O T` is a right inverse to `toFreeGroup 𝔸 hO hT`. -/
 theorem rightInverse_freeGroupSection_toFreeGroup (𝔸 : GraphOfGroups.{u, v, w, x} Γ)
@@ -932,7 +933,7 @@ noncomputable def abelianizationMulEquiv (𝔸 : GraphOfGroups.{u, v, w, x} Γ) 
       have hinr : F.comp (MonoidHom.inr _ _) = MonoidHom.inr _ _ := by
         apply Group.Abelianization.hom_ext
         exact FreeGroup.ext_hom _ _ fun z ↦ Prod.ext (by simp [F])
-          (by simp [F, toFreeGroup_edge_of_mem 𝔸 hO hT z.2])
+          (by simp [F, toFreeGroup_edge_of_mem 𝔸 hO hT z.property])
       exact (MonoidHom.coprod_unique F).symm.trans (by rw [hinl, hinr, MonoidHom.coprod_inl_inr]))
 
 /-- Forward evaluation of `abelianizationMulEquiv` on an abelianized vertex generator. -/

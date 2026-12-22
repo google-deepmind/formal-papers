@@ -4,10 +4,11 @@ public import PaperLib.Combinatorics.AssociationScheme.Eigenmatrix
 public import PaperLib.Combinatorics.SetFamily.JohnsonSpace
 public import PaperLib.Combinatorics.SimpleGraph.GeneralizedJohnson
 public import PaperLib.Combinatorics.SpectralGraph.QuantumStateTransfer
-public import PaperLib.NumberTheory.PseudoCographsPolar.PseudoCograph
+public import TauCeti.Combinatorics.SimpleGraph.Transitive
 
 import PaperLib.Combinatorics.SimpleGraph.JohnsonMetric
 import Mathlib.Analysis.SpecialFunctions.Exponential
+import Mathlib.Data.Nat.Choose.Vandermonde
 
 /-!
 # The Johnson Association Scheme, Eberlein Eigenvalues, and Middle-Slice Kneser State Transfer
@@ -36,6 +37,11 @@ harmonic idempotent basis and closed-form Eberlein first eigenmatrix $E_m(n, k; 
   `SimpleGraph.charpoly_adjMatrix_generalizedJohnsonGraph`,
   `SimpleGraph.mem_spectrumMultiset_generalizedJohnsonGraph_iff`,
   `SimpleGraph.exists_int_eq_of_mem_spectrumMultiset_iSup_generalizedJohnsonGraph`.
+
+## References
+
+* Bahman Ahmadi, M. H. Shirdareh Haghighi, Ahmad Mokhtar, *Perfect quantum state transfer on the
+  Johnson scheme*, arXiv:1710.09096 (2017) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -65,13 +71,13 @@ def iSupGeneralizedJohnsonGraphIso [DecidableEq V] [DecidableEq W] (e : V ≃ W)
 @[simp, grind =]
 theorem iSupGeneralizedJohnsonGraphIso_apply_val [DecidableEq V] [DecidableEq W] (e : V ≃ W)
     (k : ℕ) (S : Set ℕ) (s : {s : Finset V // s.card = k}) :
-    (iSupGeneralizedJohnsonGraphIso e k S s).1 = s.1.map e.toEmbedding := rfl
+    (iSupGeneralizedJohnsonGraphIso e k S s).val = s.val.map e.toEmbedding := rfl
 
 /-- Inverse `Finset` evaluation of `SimpleGraph.iSupGeneralizedJohnsonGraphIso`. -/
 @[simp, grind =]
 theorem iSupGeneralizedJohnsonGraphIso_symm_apply_val [DecidableEq V] [DecidableEq W] (e : V ≃ W)
     (k : ℕ) (S : Set ℕ) (t : {t : Finset W // t.card = k}) :
-    ((iSupGeneralizedJohnsonGraphIso e k S).symm t).1 = t.1.map e.symm.toEmbedding := rfl
+    ((iSupGeneralizedJohnsonGraphIso e k S).symm t).val = t.val.map e.symm.toEmbedding := rfl
 
 /-- Functorial graph isomorphism on `S.sup (generalizedJohnsonGraph V k)` induced by `e : V ≃ W`. -/
 def supGeneralizedJohnsonGraphIso [DecidableEq V] [DecidableEq W] (e : V ≃ W) (k : ℕ)
@@ -87,57 +93,58 @@ def supGeneralizedJohnsonGraphIso [DecidableEq V] [DecidableEq W] (e : V ≃ W) 
 @[simp, grind =]
 theorem supGeneralizedJohnsonGraphIso_apply_val [DecidableEq V] [DecidableEq W] (e : V ≃ W)
     (k : ℕ) (S : Finset ℕ) (s : {s : Finset V // s.card = k}) :
-    (supGeneralizedJohnsonGraphIso e k S s).1 = s.1.map e.toEmbedding := rfl
+    (supGeneralizedJohnsonGraphIso e k S s).val = s.val.map e.toEmbedding := rfl
 
 /-- Inverse `Finset` evaluation of `SimpleGraph.supGeneralizedJohnsonGraphIso`. -/
 @[simp, grind =]
 theorem supGeneralizedJohnsonGraphIso_symm_apply_val [DecidableEq V] [DecidableEq W] (e : V ≃ W)
     (k : ℕ) (S : Finset ℕ) (t : {t : Finset W // t.card = k}) :
-    ((supGeneralizedJohnsonGraphIso e k S).symm t).1 = t.1.map e.symm.toEmbedding := rfl
+    ((supGeneralizedJohnsonGraphIso e k S).symm t).val = t.val.map e.symm.toEmbedding := rfl
 
 private lemma exists_perm_map_finset_of_card_eq {k : ℕ}
     (s t : {s : Finset V // s.card = k}) :
-    ∃ π : Equiv.Perm V, s.1.map π.toEmbedding = t.1 := by
+    ∃ π : Equiv.Perm V, s.val.map π.toEmbedding = t.val := by
   classical
-  have hcard : (s.1 \ t.1).card = (t.1 \ s.1).card := by
-    have hs := Finset.card_sdiff_add_card_inter s.1 t.1
-    have ht := Finset.card_sdiff_add_card_inter t.1 s.1
-    rw [Finset.inter_comm, t.2] at ht; rw [s.2] at hs; omega
-  let β : {x // x ∈ s.1 \ t.1} ≃ {y // y ∈ t.1 \ s.1} :=
+  have hcard : (s.val \ t.val).card = (t.val \ s.val).card := by
+    have hs := Finset.card_sdiff_add_card_inter s.val t.val
+    have ht := Finset.card_sdiff_add_card_inter t.val s.val
+    rw [Finset.inter_comm, t.property] at ht; rw [s.property] at hs; omega
+  let β : {x // x ∈ s.val \ t.val} ≃ {y // y ∈ t.val \ s.val} :=
     Fintype.equivOfCardEq (by simpa [Fintype.card_coe] using hcard)
   let f : V → V := fun x ↦
-    if hx : x ∈ s.1 \ t.1 then (β ⟨x, hx⟩).1
-    else if hx' : x ∈ t.1 \ s.1 then (β.symm ⟨x, hx'⟩).1 else x
-  have hf1 {x : V} (hx : x ∈ s.1 \ t.1) : f x = (β ⟨x, hx⟩).1 := by
+    if hx : x ∈ s.val \ t.val then (β ⟨x, hx⟩).val
+    else if hx' : x ∈ t.val \ s.val then (β.symm ⟨x, hx'⟩).val else x
+  have hf1 {x : V} (hx : x ∈ s.val \ t.val) : f x = (β ⟨x, hx⟩).val := by
     dsimp only [f]; simp only [hx, ↓reduceDIte]
-  have hf2 {x : V} (hx : x ∉ s.1 \ t.1) (hx' : x ∈ t.1 \ s.1) : f x = (β.symm ⟨x, hx'⟩).1 := by
+  have hf2 {x : V} (hx : x ∉ s.val \ t.val) (hx' : x ∈ t.val \ s.val) : f x =
+      (β.symm ⟨x, hx'⟩).val := by
     dsimp only [f]; simp only [hx, hx', ↓reduceDIte]
-  have hf3 {x : V} (hx : x ∉ s.1 \ t.1) (hx' : x ∉ t.1 \ s.1) : f x = x := by
+  have hf3 {x : V} (hx : x ∉ s.val \ t.val) (hx' : x ∉ t.val \ s.val) : f x = x := by
     dsimp only [f]; simp only [hx, hx', ↓reduceDIte]
   have hinv : Function.Involutive f := fun x ↦ by
-    by_cases hx : x ∈ s.1 \ t.1
-    · have hy := (β ⟨x, hx⟩).2
-      have hny : (β ⟨x, hx⟩).1 ∉ s.1 \ t.1 := fun h ↦
+    by_cases hx : x ∈ s.val \ t.val
+    · have hy := (β ⟨x, hx⟩).property
+      have hny : (β ⟨x, hx⟩).val ∉ s.val \ t.val := fun h ↦
         (Finset.mem_sdiff.mp h).2 (Finset.mem_sdiff.mp hy).1
       rw [hf1 hx, hf2 hny hy]; simp
-    · by_cases hx' : x ∈ t.1 \ s.1
-      · rw [hf2 hx hx', hf1 (β.symm ⟨x, hx'⟩).2]; simp
+    · by_cases hx' : x ∈ t.val \ s.val
+      · rw [hf2 hx hx', hf1 (β.symm ⟨x, hx'⟩).property]; simp
       · rw [hf3 hx hx', hf3 hx hx']
   let π : Equiv.Perm V := ⟨f, f, hinv, hinv⟩
-  refine ⟨π, Finset.eq_of_subset_of_card_le ?_ (by rw [Finset.card_map, s.2, t.2])⟩
+  refine ⟨π, Finset.eq_of_subset_of_card_le ?_ (by rw [Finset.card_map, s.property, t.property])⟩
   intro y hy
   obtain ⟨x, hx, rfl⟩ := Finset.mem_map.mp hy
-  change f x ∈ t.1
-  by_cases hxt : x ∈ t.1
+  change f x ∈ t.val
+  by_cases hxt : x ∈ t.val
   · rw [hf3 (fun h ↦ (Finset.mem_sdiff.mp h).2 hxt) (fun h ↦ (Finset.mem_sdiff.mp h).2 hx)]
     exact hxt
-  · have hxs : x ∈ s.1 \ t.1 := Finset.mem_sdiff.mpr ⟨hx, hxt⟩
-    rw [hf1 hxs]; exact (Finset.mem_sdiff.mp (β ⟨x, hxs⟩).2).1
+  · have hxs : x ∈ s.val \ t.val := Finset.mem_sdiff.mpr ⟨hx, hxt⟩
+    rw [hf1 hxs]; exact (Finset.mem_sdiff.mp (β ⟨x, hxs⟩).property).1
 
 /-- Every generalized Johnson graph `generalizedJohnsonGraph V k i` is vertex-transitive. -/
 theorem isVertexTransitive_generalizedJohnsonGraph (V : Type*) [DecidableEq V] (k i : ℕ) :
     (generalizedJohnsonGraph V k i).IsVertexTransitive := by
-  rw [isVertexTransitive_def]; intro s t
+  rw [isVertexTransitive_iff]; intro s t
   obtain ⟨π, hπ⟩ := exists_perm_map_finset_of_card_eq s t
   exact ⟨generalizedJohnsonGraphIso π k i, Subtype.ext hπ⟩
 
@@ -145,7 +152,7 @@ theorem isVertexTransitive_generalizedJohnsonGraph (V : Type*) [DecidableEq V] (
 theorem isVertexTransitive_iSup_generalizedJohnsonGraph (V : Type*) [DecidableEq V] (k : ℕ)
     (S : Set ℕ) :
     (⨆ i ∈ S, generalizedJohnsonGraph V k i).IsVertexTransitive := by
-  rw [isVertexTransitive_def]; intro s t
+  rw [isVertexTransitive_iff]; intro s t
   obtain ⟨π, hπ⟩ := exists_perm_map_finset_of_card_eq s t
   exact ⟨iSupGeneralizedJohnsonGraphIso π k S, Subtype.ext hπ⟩
 
@@ -164,10 +171,10 @@ theorem isRegularOfDegree_generalizedJohnsonGraph [Fintype V] [DecidableEq V] {k
       (k.choose i * (Fintype.card V - k).choose (k - i)) := by
   intro s
   rw [SimpleGraph.degree]
-  have hcard : (s.1.powersetCard i ×ˢ (Finset.univ \ s.1).powersetCard (k - i)).card =
+  have hcard : (s.val.powersetCard i ×ˢ (Finset.univ \ s.val).powersetCard (k - i)).card =
       k.choose i * (Fintype.card V - k).choose (k - i) := by
     rw [Finset.card_product, Finset.card_powersetCard, Finset.card_powersetCard,
-      Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, s.2]
+      Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, s.property]
   rw [← hcard]; symm
   refine Finset.card_bij (fun p hp ↦ ⟨p.1 ∪ p.2, ?_⟩) ?_ ?_ ?_
   · obtain ⟨hp1, hp2⟩ := Finset.mem_product.mp hp
@@ -178,25 +185,25 @@ theorem isRegularOfDegree_generalizedJohnsonGraph [Fintype V] [DecidableEq V] {k
   · intro p hp
     obtain ⟨hp1, hp2⟩ := Finset.mem_product.mp hp
     rw [Finset.mem_powersetCard] at hp1 hp2
-    have hds : Disjoint s.1 p.2 :=
+    have hds : Disjoint s.val p.2 :=
       Finset.disjoint_left.mpr fun x hxs hx2 ↦ (Finset.mem_sdiff.mp (hp2.1 hx2)).2 hxs
     rw [mem_neighborFinset, generalizedJohnsonGraph_adj_iff_of_ne hik.ne']
-    change (s.1 ∩ (p.1 ∪ p.2)).card = i
+    change (s.val ∩ (p.1 ∪ p.2)).card = i
     rw [Finset.inter_union_distrib_left, Finset.inter_eq_right.mpr hp1.1,
       Finset.disjoint_iff_inter_eq_empty.mp hds, Finset.union_empty, hp1.2]
   · rintro ⟨A₁, B₁⟩ hp₁ ⟨A₂, B₂⟩ hp₂ heq
     simp only [Finset.mem_product, Finset.mem_powersetCard] at hp₁ hp₂
     rw [Subtype.mk.injEq] at heq
-    have hds₁ : Disjoint s.1 B₁ :=
+    have hds₁ : Disjoint s.val B₁ :=
       Finset.disjoint_left.mpr fun x hxs hxB ↦ (Finset.mem_sdiff.mp (hp₁.2.1 hxB)).2 hxs
-    have hds₂ : Disjoint s.1 B₂ :=
+    have hds₂ : Disjoint s.val B₂ :=
       Finset.disjoint_left.mpr fun x hxs hxB ↦ (Finset.mem_sdiff.mp (hp₂.2.1 hxB)).2 hxs
-    have hA := congrArg (s.1 ∩ ·) heq
+    have hA := congrArg (s.val ∩ ·) heq
     rw [Finset.inter_union_distrib_left, Finset.inter_union_distrib_left,
       Finset.inter_eq_right.mpr hp₁.1.1, Finset.inter_eq_right.mpr hp₂.1.1,
       Finset.disjoint_iff_inter_eq_empty.mp hds₁, Finset.disjoint_iff_inter_eq_empty.mp hds₂,
       Finset.union_empty, Finset.union_empty] at hA
-    have hB := congrArg (· \ s.1) heq
+    have hB := congrArg (· \ s.val) heq
     rw [Finset.union_sdiff_distrib, Finset.union_sdiff_distrib,
       Finset.sdiff_eq_empty_iff_subset.mpr hp₁.1.1, Finset.sdiff_eq_empty_iff_subset.mpr hp₂.1.1,
       Finset.sdiff_eq_self_of_disjoint hds₁.symm, Finset.sdiff_eq_self_of_disjoint hds₂.symm,
@@ -204,11 +211,11 @@ theorem isRegularOfDegree_generalizedJohnsonGraph [Fintype V] [DecidableEq V] {k
     exact Prod.ext hA hB
   · intro t ht
     rw [mem_neighborFinset, generalizedJohnsonGraph_adj_iff_of_ne hik.ne'] at ht
-    refine ⟨⟨s.1 ∩ t.1, t.1 \ s.1⟩, Finset.mem_product.mpr ⟨Finset.mem_powersetCard.mpr
+    refine ⟨⟨s.val ∩ t.val, t.val \ s.val⟩, Finset.mem_product.mpr ⟨Finset.mem_powersetCard.mpr
       ⟨Finset.inter_subset_left, ht⟩, Finset.mem_powersetCard.mpr
       ⟨Finset.sdiff_subset_sdiff (Finset.subset_univ _) subset_rfl, ?_⟩⟩, Subtype.ext ?_⟩
-    · rw [Finset.card_sdiff, ht, t.2]
-    · ext x; by_cases hx : x ∈ s.1 <;> simp [hx]
+    · rw [Finset.card_sdiff, ht, t.property]
+    · ext x; by_cases hx : x ∈ s.val <;> simp [hx]
 
 /-- Whenever `2 * k - |V| < i < k` (in `ℤ`), `generalizedJohnsonGraph V k i` is connected. -/
 theorem connected_generalizedJohnsonGraph [Fintype V] [DecidableEq V] {k i : ℕ}
@@ -221,21 +228,22 @@ theorem connected_generalizedJohnsonGraph [Fintype V] [DecidableEq V] {k i : ℕ
   have hreach_step : ∀ {a b : {s : Finset V // s.card = k}},
       (johnsonGraph V k).Adj a b → (generalizedJohnsonGraph V k i).Reachable a b := by
     intro a b hab
-    have hint : (a.1 ∩ b.1).card = k - 1 := by rw [johnsonGraph_adj] at hab; omega
-    have hunion : (a.1 ∪ b.1).card = k + 1 := (johnsonGraph_adj_iff_card_union k a b).mp hab
-    obtain ⟨U, hUab, hUc⟩ := (a.1 ∩ b.1).exists_subset_card_eq (by omega : i ≤ (a.1 ∩ b.1).card)
-    have hsdiff_card : (Finset.univ \ (a.1 ∪ b.1)).card = Fintype.card V - (k + 1) := by
+    have hint : (a.val ∩ b.val).card = k - 1 := by rw [johnsonGraph_adj] at hab; omega
+    have hunion : (a.val ∪ b.val).card = k + 1 := (johnsonGraph_adj_iff_card_union k a b).mp hab
+    obtain ⟨U, hUab, hUc⟩ :=
+        (a.val ∩ b.val).exists_subset_card_eq (by omega : i ≤ (a.val ∩ b.val).card)
+    have hsdiff_card : (Finset.univ \ (a.val ∪ b.val)).card = Fintype.card V - (k + 1) := by
       rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, hunion]
-    obtain ⟨W, hWsub, hWc⟩ := (Finset.univ \ (a.1 ∪ b.1)).exists_subset_card_eq
-      (by rw [hsdiff_card]; omega : k - i ≤ (Finset.univ \ (a.1 ∪ b.1)).card)
+    obtain ⟨W, hWsub, hWc⟩ := (Finset.univ \ (a.val ∪ b.val)).exists_subset_card_eq
+      (by rw [hsdiff_card]; omega : k - i ≤ (Finset.univ \ (a.val ∪ b.val)).card)
     have hdisjUW : Disjoint U W := Finset.disjoint_left.mpr fun x hxU hxW ↦
       (Finset.mem_sdiff.mp (hWsub hxW)).2
         (Finset.mem_union_left _ ((Finset.mem_inter.mp (hUab hxU)).1))
     let c : {s : Finset V // s.card = k} := ⟨U ∪ W, by
       rw [Finset.card_union_of_disjoint hdisjUW, hUc, hWc]; omega⟩
-    have hdisjAW : Disjoint a.1 W := Finset.disjoint_left.mpr fun x hxa hxW ↦
+    have hdisjAW : Disjoint a.val W := Finset.disjoint_left.mpr fun x hxa hxW ↦
       (Finset.mem_sdiff.mp (hWsub hxW)).2 (Finset.mem_union_left _ hxa)
-    have hdisjBW : Disjoint b.1 W := Finset.disjoint_left.mpr fun x hxb hxW ↦
+    have hdisjBW : Disjoint b.val W := Finset.disjoint_left.mpr fun x hxb hxW ↦
       (Finset.mem_sdiff.mp (hWsub hxW)).2 (Finset.mem_union_right _ hxb)
     have hinter {x : Finset V} (hx : U ⊆ x) (hd : Disjoint x W) : (x ∩ (U ∪ W)).card = i := by
       rw [Finset.inter_union_distrib_left, Finset.inter_eq_right.mpr hx,
@@ -264,22 +272,23 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 `Fintype.card V = 2 * k`. -/
 def johnsonComplementVertex {k : ℕ} (hn : Fintype.card V = 2 * k)
     (s : {s : Finset V // s.card = k}) : {s : Finset V // s.card = k} :=
-  ⟨Finset.univ \ s.1, by
-    rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, hn, s.2]; omega⟩
+  ⟨Finset.univ \ s.val, by
+    rw [Finset.card_sdiff_of_subset
+        (Finset.subset_univ _), Finset.card_univ, hn, s.property]; omega⟩
 
 /-- Definitional unfolding of `SimpleGraph.johnsonComplementVertex`. -/
 theorem johnsonComplementVertex_def {k : ℕ} (hn : Fintype.card V = 2 * k)
     (s : {s : Finset V // s.card = k}) :
     johnsonComplementVertex hn s =
-      ⟨Finset.univ \ s.1, by
-        rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, hn, s.2]
+      ⟨Finset.univ \ s.val, by
+        rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, hn, s.property]
         omega⟩ := rfl
 
 /-- Underlying `Finset` of `SimpleGraph.johnsonComplementVertex`. -/
 @[simp, grind =]
 theorem johnsonComplementVertex_val {k : ℕ} (hn : Fintype.card V = 2 * k)
     (s : {s : Finset V // s.card = k}) :
-    (johnsonComplementVertex hn s).1 = Finset.univ \ s.1 := rfl
+    (johnsonComplementVertex hn s).val = Finset.univ \ s.val := rfl
 
 /-- Applying `SimpleGraph.johnsonComplementVertex` twice returns the original vertex. -/
 @[simp, grind =]
@@ -297,8 +306,8 @@ theorem johnsonComplementVertex_ne_self {k : ℕ} (hk : 1 ≤ k) (hn : Fintype.c
     (s : {s : Finset V // s.card = k}) :
     johnsonComplementVertex hn s ≠ s := by
   intro heq
-  obtain ⟨x, hx⟩ := Finset.card_pos.mp (by rw [s.2]; omega)
-  have hx' : x ∈ (johnsonComplementVertex hn s).1 := by rw [heq]; exact hx
+  obtain ⟨x, hx⟩ := Finset.card_pos.mp (by rw [s.property]; omega)
+  have hx' : x ∈ (johnsonComplementVertex hn s).val := by rw [heq]; exact hx
   exact (Finset.mem_sdiff.mp hx').2 hx
 
 /-- When `1 ≤ k` and `Fintype.card V = 2 * k`, two vertices in `kneserGraph V k` are adjacent if
@@ -312,7 +321,7 @@ theorem kneserGraph_adj_iff_eq_johnsonComplementVertex {k : ℕ} (hk : 1 ≤ k)
     refine Subtype.ext (Finset.eq_of_subset_of_card_le
       (Finset.subset_sdiff.mpr ⟨Finset.subset_univ _, hdisj.symm⟩) ?_)
     rw [johnsonComplementVertex_val, Finset.card_sdiff_of_subset (Finset.subset_univ _),
-      Finset.card_univ, hn, s.2, t.2]; omega
+      Finset.card_univ, hn, s.property, t.property]; omega
   · rintro rfl; rw [johnsonComplementVertex_val]; exact disjoint_sdiff_self_right
 
 /-- When `1 ≤ k` and `Fintype.card V = 2 * k`, the adjacency matrix of `kneserGraph V k` over any
@@ -468,16 +477,16 @@ section JohnsonSchemeMatrices
 `{s : Finset V // s.card = k}`, with $(A_m)_{s, t} = 1$ iff `|s ∩ t| = k - m`. -/
 def johnsonSchemeAdj (V : Type*) [DecidableEq V] (k : ℕ) (m : Fin (k + 1)) :
     Matrix {s : Finset V // s.card = k} {s : Finset V // s.card = k} ℂ :=
-  Matrix.of fun s t ↦ if (s.1 ∩ t.1).card = k - m.1 then 1 else 0
+  Matrix.of fun s t ↦ if (s.val ∩ t.val).card = k - m.val then 1 else 0
 
 /-- Definitional unfolding of `AssociationScheme.johnsonSchemeAdj`. -/
 theorem johnsonSchemeAdj_def (V : Type*) [DecidableEq V] (k : ℕ) (m : Fin (k + 1)) :
     johnsonSchemeAdj V k m =
-      Matrix.of fun s t ↦ if (s.1 ∩ t.1).card = k - m.1 then 1 else 0 := rfl
+      Matrix.of fun s t ↦ if (s.val ∩ t.val).card = k - m.val then 1 else 0 := rfl
 
 private noncomputable def johnsonRealAdj (V : Type*) [DecidableEq V] (k : ℕ) (m : Fin (k + 1)) :
     Matrix {s : Finset V // s.card = k} {s : Finset V // s.card = k} ℝ :=
-  Matrix.of fun s t ↦ if (s.1 ∩ t.1).card = k - m.1 then 1 else 0
+  Matrix.of fun s t ↦ if (s.val ∩ t.val).card = k - m.val then 1 else 0
 
 variable {V : Type*} [DecidableEq V]
 
@@ -485,7 +494,7 @@ variable {V : Type*} [DecidableEq V]
 @[simp, grind =]
 theorem johnsonSchemeAdj_apply (k : ℕ) (m : Fin (k + 1))
     (s t : {s : Finset V // s.card = k}) :
-    johnsonSchemeAdj V k m s t = if (s.1 ∩ t.1).card = k - m.1 then 1 else 0 := rfl
+    johnsonSchemeAdj V k m s t = if (s.val ∩ t.val).card = k - m.val then 1 else 0 := rfl
 
 /-- At `m = 0`, `johnsonSchemeAdj V k 0` equals the identity matrix. -/
 @[simp]
@@ -493,28 +502,28 @@ theorem johnsonSchemeAdj_zero (k : ℕ) :
     johnsonSchemeAdj V k 0 = 1 := by
   ext s t
   rw [johnsonSchemeAdj_apply, Fin.val_zero, Nat.sub_zero, Matrix.one_apply]
-  have hiff : (s.1 ∩ t.1).card = k ↔ s = t := by
-    refine ⟨fun h ↦ Subtype.ext ?_, fun h ↦ by subst h; simp [s.2]⟩
-    have hs := Finset.eq_of_subset_of_card_le Finset.inter_subset_left (by rw [s.2, h])
-    have ht := Finset.eq_of_subset_of_card_le Finset.inter_subset_right (by rw [t.2, h])
+  have hiff : (s.val ∩ t.val).card = k ↔ s = t := by
+    refine ⟨fun h ↦ Subtype.ext ?_, fun h ↦ by subst h; simp [s.property]⟩
+    have hs := Finset.eq_of_subset_of_card_le Finset.inter_subset_left (by rw [s.property, h])
+    have ht := Finset.eq_of_subset_of_card_le Finset.inter_subset_right (by rw [t.property, h])
     exact hs.symm.trans ht
   by_cases hst : s = t
-  · subst hst; simp [s.2]
+  · subst hst; simp [s.property]
   · simp [hst, hiff]
 
 /-- For `m ≠ 0`, `johnsonSchemeAdj V k m` is the complex adjacency matrix of
 `generalizedJohnsonGraph V k (k - m.1)`. -/
 theorem johnsonSchemeAdj_eq_adjMatrix {k : ℕ} {m : Fin (k + 1)} (hm : m ≠ 0) :
     johnsonSchemeAdj V k m =
-      (SimpleGraph.generalizedJohnsonGraph V k (k - m.1)).adjMatrix ℂ := by
-  have hm_pos : 0 < m.1 := Fin.pos_iff_ne_zero.mpr hm
+      (SimpleGraph.generalizedJohnsonGraph V k (k - m.val)).adjMatrix ℂ := by
+  have hm_pos : 0 < m.val := Fin.pos_iff_ne_zero.mpr hm
   ext s t
   simp only [johnsonSchemeAdj_apply, SimpleGraph.adjMatrix_apply,
-    SimpleGraph.generalizedJohnsonGraph_adj_iff_of_ne (by omega : k ≠ k - m.1)]
+    SimpleGraph.generalizedJohnsonGraph_adj_iff_of_ne (by omega : k ≠ k - m.val)]
 
 private lemma johnsonRealAdj_map_complex (k : ℕ) (m : Fin (k + 1)) :
     (johnsonRealAdj V k m).map Complex.ofRealHom = johnsonSchemeAdj V k m := by
-  ext s t; dsimp [johnsonRealAdj]; by_cases h : (s.1 ∩ t.1).card = k - m.1 <;> simp [h]
+  ext s t; dsimp [johnsonRealAdj]; by_cases h : (s.val ∩ t.val).card = k - m.val <;> simp [h]
 
 private lemma johnsonSchemeAdj_isZeroOne (k : ℕ) (m : Fin (k + 1)) :
     IsZeroOneMatrix (johnsonSchemeAdj V k m) := by
@@ -523,12 +532,13 @@ private lemma johnsonSchemeAdj_isZeroOne (k : ℕ) (m : Fin (k + 1)) :
 private lemma johnsonSchemeAdj_sum_eq_allOnes (k : ℕ) :
     ∑ m : Fin (k + 1), johnsonSchemeAdj V k m = allOnes {s : Finset V // s.card = k} ℂ := by
   ext s t; rw [Matrix.sum_apply, allOnes_apply]
-  have hint : (s.1 ∩ t.1).card ≤ k := (Finset.card_le_card Finset.inter_subset_left).trans_eq s.2
-  let m₀ : Fin (k + 1) := ⟨k - (s.1 ∩ t.1).card, by omega⟩
+  have hint : (s.val ∩ t.val).card ≤ k :=
+      (Finset.card_le_card Finset.inter_subset_left).trans_eq s.property
+  let m₀ : Fin (k + 1) := ⟨k - (s.val ∩ t.val).card, by omega⟩
   rw [Finset.sum_eq_single m₀]
-  · simp [m₀, show k - (k - (s.1 ∩ t.1).card) = (s.1 ∩ t.1).card by omega]
+  · simp [m₀, show k - (k - (s.val ∩ t.val).card) = (s.val ∩ t.val).card by omega]
   · intro m _ hm
-    have hne : (s.1 ∩ t.1).card ≠ k - m.1 := fun heq ↦ hm (by ext; dsimp [m₀]; omega)
+    have hne : (s.val ∩ t.val).card ≠ k - m.val := fun heq ↦ hm (by ext; dsimp [m₀]; omega)
     simp [hne]
   · simp
 end JohnsonSchemeMatrices
@@ -538,7 +548,7 @@ section HarmonicIdempotentsAndEberlein
 private noncomputable def johnsonRealIdempotent (V : Type*) [Fintype V] [DecidableEq V]
     (k : ℕ) (j : Fin (k + 1)) :
     Matrix {s : Finset V // s.card = k} {s : Finset V // s.card = k} ℝ :=
-  Matrix.toEuclideanLin.symm (Johnson.harmonicSubspace V k j.1).starProjection.toLinearMap
+  Matrix.toEuclideanLin.symm (Johnson.harmonicSubspace V k j.val).starProjection.toLinearMap
 
 /-- The $j$-th spectral idempotent $E_j$ (`j : Fin (k + 1)`) of the Johnson scheme $J(V, k)$,
 defined as the complexification of the real orthogonal projection matrix onto the Delsarte--Wilson
@@ -547,14 +557,15 @@ noncomputable def johnsonSchemeIdempotent (V : Type*) [Fintype V] [DecidableEq V
     (k : ℕ) (j : Fin (k + 1)) :
     Matrix {s : Finset V // s.card = k} {s : Finset V // s.card = k} ℂ :=
   (Matrix.toEuclideanLin.symm
-    (Johnson.harmonicSubspace V k j.1).starProjection.toLinearMap).map Complex.ofRealHom
+    (Johnson.harmonicSubspace V k j.val).starProjection.toLinearMap).map Complex.ofRealHom
 
 /-- Definitional unfolding of `AssociationScheme.johnsonSchemeIdempotent`. -/
 theorem johnsonSchemeIdempotent_def (V : Type*) [Fintype V] [DecidableEq V]
     (k : ℕ) (j : Fin (k + 1)) :
     johnsonSchemeIdempotent V k j =
       (Matrix.toEuclideanLin.symm
-        (Johnson.harmonicSubspace V k j.1).starProjection.toLinearMap).map Complex.ofRealHom := rfl
+        (Johnson.harmonicSubspace V k j.val).starProjection.toLinearMap).map Complex.ofRealHom :=
+            rfl
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
@@ -566,7 +577,7 @@ private lemma johnsonRealIdempotent_isSymm (k : ℕ) (j : Fin (k + 1)) :
   have hH : (johnsonRealIdempotent V k j).IsHermitian := by
     rw [← Matrix.isSymmetric_toEuclideanLin_iff]
     dsimp [johnsonRealIdempotent]; rw [Matrix.toEuclideanLin.apply_symm_apply]
-    exact (Johnson.harmonicSubspace V k j.1).starProjection_isSymmetric
+    exact (Johnson.harmonicSubspace V k j.val).starProjection_isSymmetric
   simpa [Matrix.IsHermitian, Matrix.IsSymm, Matrix.conjTranspose_eq_transpose_of_trivial] using hH
 
 private lemma johnsonSchemeIdempotent_isHermitian (k : ℕ) (j : Fin (k + 1)) :
@@ -588,10 +599,10 @@ private lemma johnsonRealIdempotent_mul_eq (k : ℕ) (j l : Fin (k + 1)) :
   by_cases hjl : j = l
   · subst hjl
     simp only [↓reduceIte, Matrix.toEuclideanLin.apply_symm_apply, ContinuousLinearMap.coe_coe]
-    exact (Johnson.harmonicSubspace V k j.1).starProjection_eq_self_iff.mpr
-      ((Johnson.harmonicSubspace V k j.1).starProjection_apply_mem x)
+    exact (Johnson.harmonicSubspace V k j.val).starProjection_eq_self_iff.mpr
+      ((Johnson.harmonicSubspace V k j.val).starProjection_apply_mem x)
   · simp only [hjl, ↓reduceIte, map_zero, LinearMap.zero_apply, ContinuousLinearMap.coe_coe]
-    have horth : Johnson.harmonicSubspace V k j.1 ⟂ Johnson.harmonicSubspace V k l.1 :=
+    have horth : Johnson.harmonicSubspace V k j.val ⟂ Johnson.harmonicSubspace V k l.val :=
       fun u hu v hv ↦ Johnson.harmonicSubspace_orthogonal (by omega) (by omega)
         (Fin.val_ne_of_ne (Ne.symm hjl)) hv hu
     simpa [ContinuousLinearMap.comp_apply] using
@@ -611,24 +622,24 @@ private lemma johnsonRealIdempotent_sum_eq_one (k : ℕ) :
   have hone : Matrix.toEuclideanLin (1 : Matrix _ _ ℝ) x = x := by simp
   rw [map_sum, LinearMap.sum_apply, hone]
   obtain ⟨f, hmem, hx⟩ := Johnson.exists_decomp_space (α := V) k x
-  have hx' : x = ∑ i : Fin (k + 1), f i.1 := by rw [hx, ← Fin.sum_univ_eq_sum_range]
+  have hx' : x = ∑ i : Fin (k + 1), f i.val := by rw [hx, ← Fin.sum_univ_eq_sum_range]
   have hproj (j : Fin (k + 1)) :
-      (Johnson.harmonicSubspace V k j.1).starProjection x = f j.1 := by
+      (Johnson.harmonicSubspace V k j.val).starProjection x = f j.val := by
     rw [hx', map_sum, Finset.sum_eq_single j]
-    · exact (Johnson.harmonicSubspace V k j.1).starProjection_eq_self_iff.mpr
-        (hmem j.1 (by omega))
+    · exact (Johnson.harmonicSubspace V k j.val).starProjection_eq_self_iff.mpr
+        (hmem j.val (by omega))
     · intro i _ hij
-      exact (Johnson.harmonicSubspace V k j.1).starProjection_apply_eq_zero_iff.mpr
+      exact (Johnson.harmonicSubspace V k j.val).starProjection_apply_eq_zero_iff.mpr
         ((Submodule.mem_orthogonal _ _).mpr fun u hu ↦
           Johnson.harmonicSubspace_orthogonal (by omega) (by omega)
-            (Fin.val_ne_of_ne (Ne.symm hij)) hu (hmem i.1 (by omega)))
+            (Fin.val_ne_of_ne (Ne.symm hij)) hu (hmem i.val (by omega)))
     · exact fun habs ↦ False.elim (habs (Finset.mem_univ j))
   calc ∑ j : Fin (k + 1), Matrix.toEuclideanLin (johnsonRealIdempotent V k j) x
-      = ∑ j : Fin (k + 1), (Johnson.harmonicSubspace V k j.1).starProjection x := by
+      = ∑ j : Fin (k + 1), (Johnson.harmonicSubspace V k j.val).starProjection x := by
           refine Finset.sum_congr rfl fun j _ ↦ ?_
           dsimp [johnsonRealIdempotent]
           rw [Matrix.toEuclideanLin.apply_symm_apply, ContinuousLinearMap.coe_coe]
-    _ = ∑ j : Fin (k + 1), f j.1 := Finset.sum_congr rfl fun j _ ↦ hproj j
+    _ = ∑ j : Fin (k + 1), f j.val := Finset.sum_congr rfl fun j _ ↦ hproj j
     _ = x := hx'.symm
 
 private lemma johnsonSchemeIdempotent_sum_eq_one (k : ℕ) :
@@ -721,39 +732,46 @@ private lemma sum_Icc_alternating_choose {k m d : ℕ} (hmk : m ≤ k) (hdk : d 
 private lemma toEuclideanLin_johnsonRealAdj_eq_sum_disjPairOp (k : ℕ) (m : Fin (k + 1))
     (v : Johnson.Space V k) :
     Matrix.toEuclideanLin (johnsonRealAdj V k m) v =
-      ∑ s ∈ Finset.Icc m.1 k,
-        ((-1 : ℝ) ^ (s - m.1) * (s.choose m.1 : ℝ)) • Johnson.disjPairOp k (k - s) v := by
+      ∑ s ∈ Finset.Icc m.val k,
+        ((-1 : ℝ) ^ (s - m.val) * (s.choose m.val : ℝ)) • Johnson.disjPairOp k (k - s) v := by
   ext A
   simp only [Matrix.toLpLin_apply, WithLp.ofLp_toLp, Matrix.mulVec, dotProduct]
   change (∑ B : Johnson.Slice V k, johnsonRealAdj V k m A B * v B) =
-    (∑ s ∈ Finset.Icc m.1 k,
-      ((-1 : ℝ) ^ (s - m.1) * (s.choose m.1 : ℝ)) • Johnson.disjPairOp k (k - s) v) A
-  have hrhs : (∑ s ∈ Finset.Icc m.1 k,
-      ((-1 : ℝ) ^ (s - m.1) * (s.choose m.1 : ℝ)) • Johnson.disjPairOp k (k - s) v) A =
-      ∑ s ∈ Finset.Icc m.1 k,
-        ((-1 : ℝ) ^ (s - m.1) * (s.choose m.1 : ℝ)) * Johnson.disjPairOp k (k - s) v A := by simp
+    (∑ s ∈ Finset.Icc m.val k,
+      ((-1 : ℝ) ^ (s - m.val) * (s.choose m.val : ℝ)) • Johnson.disjPairOp k (k - s) v) A
+  have hrhs : (∑ s ∈ Finset.Icc m.val k,
+      ((-1 : ℝ) ^ (s - m.val) * (s.choose m.val : ℝ)) • Johnson.disjPairOp k (k - s) v) A =
+      ∑ s ∈ Finset.Icc m.val k,
+        ((-1 : ℝ) ^ (s - m.val) * (s.choose m.val : ℝ)) * Johnson.disjPairOp k (k - s) v A := by
+            simp
   rw [hrhs]; simp_rw [Johnson.disjPairOp_apply, Finset.mul_sum]; rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun B _ ↦ ?_
-  have hd_le : k - (A.1 ∩ B.1).card ≤ k := Nat.sub_le _ _
-  have hint_le : (A.1 ∩ B.1).card ≤ k := (Finset.card_le_card Finset.inter_subset_left).trans_eq A.2
-  have hsum := sum_Icc_alternating_choose (m := m.1) (d := k - (A.1 ∩ B.1).card) (by omega) hd_le
-  have hterm : (∑ s ∈ Finset.Icc m.1 k,
-      (-1 : ℝ) ^ (s - m.1) * (s.choose m.1 : ℝ) *
-        (((k - (A.1 ∩ B.1).card).choose (k - (k - s)) : ℝ) * v B)) =
-      (∑ s ∈ Finset.Icc m.1 k,
-        (-1 : ℝ) ^ (s - m.1) * (s.choose m.1 : ℝ) * ((k - (A.1 ∩ B.1).card).choose s : ℝ)) *
+  have hd_le : k - (A.val ∩ B.val).card ≤ k := Nat.sub_le _ _
+  have hint_le : (A.val ∩ B.val).card ≤ k :=
+      (Finset.card_le_card Finset.inter_subset_left).trans_eq A.property
+  have hsum := sum_Icc_alternating_choose (m := m.val) (d :=
+      k - (A.val ∩ B.val).card) (by omega) hd_le
+  have hterm : (∑ s ∈ Finset.Icc m.val k,
+      (-1 : ℝ) ^ (s - m.val) * (s.choose m.val : ℝ) *
+        (((k - (A.val ∩ B.val).card).choose (k - (k - s)) : ℝ) * v B)) =
+      (∑ s ∈ Finset.Icc m.val k,
+        (-1 : ℝ) ^ (s - m.val) * (s.choose m.val : ℝ) * ((k - (A.val ∩ B.val).card).choose s : ℝ)) *
           v B := by
     rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun s hs ↦ ?_
     rw [Finset.mem_Icc] at hs; rw [show k - (k - s) = s by omega]; ring
   rw [hterm, hsum]; dsimp only [johnsonRealAdj, Matrix.of_apply]
-  have hiff : (A.1 ∩ B.1).card = k - m.1 ↔ k - (A.1 ∩ B.1).card = m.1 := by omega
-  by_cases h : k - (A.1 ∩ B.1).card = m.1
-  · have h' : (A.1 ∩ B.1).card = k - m.1 := hiff.mpr h
-    rw [show (if k - (A.1 ∩ B.1).card = m.1 then (1 : ℝ) else 0) = 1 by simp only [h, ↓reduceIte],
-      show (if (A.1 ∩ B.1).card = k - m.1 then (1 : ℝ) else 0) = 1 by simp only [h', ↓reduceIte]]
-  · have h' : (A.1 ∩ B.1).card ≠ k - m.1 := mt hiff.mp h
-    rw [show (if k - (A.1 ∩ B.1).card = m.1 then (1 : ℝ) else 0) = 0 by simp only [h, ↓reduceIte],
-      show (if (A.1 ∩ B.1).card = k - m.1 then (1 : ℝ) else 0) = 0 by simp only [h', ↓reduceIte]]
+  have hiff : (A.val ∩ B.val).card = k - m.val ↔ k - (A.val ∩ B.val).card = m.val := by omega
+  by_cases h : k - (A.val ∩ B.val).card = m.val
+  · have h' : (A.val ∩ B.val).card = k - m.val := hiff.mpr h
+    rw [show (if k - (A.val ∩ B.val).card = m.val then (1 : ℝ) else 0) =
+        1 by simp only [h, ↓reduceIte],
+      show (if (A.val ∩ B.val).card = k - m.val then (1 : ℝ) else 0) =
+          1 by simp only [h', ↓reduceIte]]
+  · have h' : (A.val ∩ B.val).card ≠ k - m.val := mt hiff.mp h
+    rw [show (if k - (A.val ∩ B.val).card = m.val then (1 : ℝ) else 0) =
+        0 by simp only [h, ↓reduceIte],
+      show (if (A.val ∩ B.val).card = k - m.val then (1 : ℝ) else 0) =
+          0 by simp only [h', ↓reduceIte]]
 
 private lemma neg_one_pow_eq_of_even_add {a b : ℕ} (h : Even (a + b)) :
     (-1 : ℤ) ^ a = (-1 : ℤ) ^ b := by
@@ -927,15 +945,15 @@ private lemma sum_wilson_eq_eberleinEigenvalue {n k m j : ℕ} (hjk : j ≤ k) :
 
 private lemma toEuclideanLin_johnsonRealAdj_apply_harmonic {k : ℕ}
     (h2k : 2 * k ≤ Fintype.card V) (m j : Fin (k + 1)) {v : Johnson.Space V k}
-    (hv : v ∈ Johnson.harmonicSubspace V k j.1) :
+    (hv : v ∈ Johnson.harmonicSubspace V k j.val) :
     Matrix.toEuclideanLin (johnsonRealAdj V k m) v =
-      (eberleinEigenvalue (Fintype.card V) k m.1 j.1 : ℝ) • v := by
+      (eberleinEigenvalue (Fintype.card V) k m.val j.val : ℝ) • v := by
   rw [toEuclideanLin_johnsonRealAdj_eq_sum_disjPairOp]
-  have hterm : ∀ s ∈ Finset.Icc m.1 k,
-      ((-1 : ℝ) ^ (s - m.1) * (s.choose m.1 : ℝ)) • Johnson.disjPairOp k (k - s) v =
-      ((-1 : ℝ) ^ (s - m.1) * (s.choose m.1 : ℝ) * (-1 : ℝ) ^ j.1 *
-        ((k - j.1).choose (k - s) : ℝ) *
-        ((Fintype.card V - k - j.1 + (k - s)).choose (k - j.1) : ℝ)) • v := by
+  have hterm : ∀ s ∈ Finset.Icc m.val k,
+      ((-1 : ℝ) ^ (s - m.val) * (s.choose m.val : ℝ)) • Johnson.disjPairOp k (k - s) v =
+      ((-1 : ℝ) ^ (s - m.val) * (s.choose m.val : ℝ) * (-1 : ℝ) ^ j.val *
+        ((k - j.val).choose (k - s) : ℝ) *
+        ((Fintype.card V - k - j.val + (k - s)).choose (k - j.val) : ℝ)) • v := by
     intro s _
     rw [Johnson.disjPairOp_apply_of_mem_harmonicSubspace h2k (Nat.sub_le _ _) (by omega) hv,
       smul_smul]
@@ -946,7 +964,7 @@ private lemma toEuclideanLin_johnsonRealAdj_apply_harmonic {k : ℕ}
 private lemma johnsonRealAdj_mul_idempotent {k : ℕ} (h2k : 2 * k ≤ Fintype.card V)
     (m j : Fin (k + 1)) :
     johnsonRealAdj V k m * johnsonRealIdempotent V k j =
-      (eberleinEigenvalue (Fintype.card V) k m.1 j.1 : ℝ) • johnsonRealIdempotent V k j := by
+      (eberleinEigenvalue (Fintype.card V) k m.val j.val : ℝ) • johnsonRealIdempotent V k j := by
   apply Matrix.toEuclideanLin.injective
   refine LinearMap.ext fun w ↦ ?_
   have hmul : Matrix.toEuclideanLin (johnsonRealAdj V k m * johnsonRealIdempotent V k j) w =
@@ -954,9 +972,9 @@ private lemma johnsonRealAdj_mul_idempotent {k : ℕ} (h2k : 2 * k ≤ Fintype.c
         (Matrix.toEuclideanLin (johnsonRealIdempotent V k j) w) := by simp
   rw [hmul, map_smul, LinearMap.smul_apply]
   have hmem : Matrix.toEuclideanLin (johnsonRealIdempotent V k j) w ∈
-      Johnson.harmonicSubspace V k j.1 := by
+      Johnson.harmonicSubspace V k j.val := by
     dsimp [johnsonRealIdempotent]; rw [Matrix.toEuclideanLin.apply_symm_apply]
-    exact (Johnson.harmonicSubspace V k j.1).starProjection_apply_mem w
+    exact (Johnson.harmonicSubspace V k j.val).starProjection_apply_mem w
   exact toEuclideanLin_johnsonRealAdj_apply_harmonic h2k m j hmem
 
 /-- Spectral eigenvalue equation $A_m E_j = E_m(|V|, k; j)\, E_j$ in the Johnson scheme
@@ -964,7 +982,7 @@ private lemma johnsonRealAdj_mul_idempotent {k : ℕ} (h2k : 2 * k ≤ Fintype.c
 theorem johnsonSchemeAdj_mul_idempotent {k : ℕ} (h2k : 2 * k ≤ Fintype.card V)
     (m j : Fin (k + 1)) :
     johnsonSchemeAdj V k m * johnsonSchemeIdempotent V k j =
-      (eberleinEigenvalue (Fintype.card V) k m.1 j.1 : ℂ) • johnsonSchemeIdempotent V k j := by
+      (eberleinEigenvalue (Fintype.card V) k m.val j.val : ℂ) • johnsonSchemeIdempotent V k j := by
   rw [← johnsonRealAdj_map_complex, johnsonSchemeIdempotent_eq_map, ← Matrix.map_mul,
     johnsonRealAdj_mul_idempotent h2k m j]
   ext s t; simp
@@ -973,7 +991,8 @@ private lemma johnsonSchemeAdj_eq_sum_idempotent {k : ℕ} (h2k : 2 * k ≤ Fint
     (m : Fin (k + 1)) :
     johnsonSchemeAdj V k m =
       ∑ j : Fin (k + 1),
-        (eberleinEigenvalue (Fintype.card V) k m.1 j.1 : ℂ) • johnsonSchemeIdempotent V k j := by
+        (eberleinEigenvalue (Fintype.card V) k m.val j.val : ℂ) • johnsonSchemeIdempotent V k j :=
+            by
   calc johnsonSchemeAdj V k m
       = johnsonSchemeAdj V k m * ∑ j : Fin (k + 1), johnsonSchemeIdempotent V k j := by
           rw [johnsonSchemeIdempotent_sum_eq_one, Matrix.mul_one]
@@ -984,18 +1003,18 @@ private lemma johnsonSchemeAdj_eq_sum_idempotent {k : ℕ} (h2k : 2 * k ≤ Fint
 private lemma johnsonSchemeAdj_ne_zero {k : ℕ} (h2k : 2 * k ≤ Fintype.card V) (m : Fin (k + 1)) :
     johnsonSchemeAdj V k m ≠ 0 := by
   obtain ⟨U, -, hUc⟩ := (Finset.univ : Finset V).exists_subset_card_eq
-    (by rw [Finset.card_univ]; omega : k + m.1 ≤ _)
+    (by rw [Finset.card_univ]; omega : k + m.val ≤ _)
   obtain ⟨s₀, hsU, hs₀⟩ := U.exists_subset_card_eq (by omega : k ≤ U.card)
-  obtain ⟨C, hCs, hCc⟩ := s₀.exists_subset_card_eq (by omega : k - m.1 ≤ s₀.card)
+  obtain ⟨C, hCs, hCc⟩ := s₀.exists_subset_card_eq (by omega : k - m.val ≤ s₀.card)
   have hdisj : Disjoint C (U \ s₀) := Finset.disjoint_left.mpr fun x hxC hxU ↦
     (Finset.mem_sdiff.mp hxU).2 (hCs hxC)
   let s : {s : Finset V // s.card = k} := ⟨s₀, hs₀⟩
   let t : {s : Finset V // s.card = k} := ⟨C ∪ (U \ s₀), by
     rw [Finset.card_union_of_disjoint hdisj, hCc, Finset.card_sdiff_of_subset hsU, hUc, hs₀]
     omega⟩
-  have hint : (s.1 ∩ t.1).card = k - m.1 := by
+  have hint : (s.val ∩ t.val).card = k - m.val := by
     have hds : Disjoint s₀ (U \ s₀) := disjoint_sdiff_self_right
-    change (s₀ ∩ (C ∪ (U \ s₀))).card = k - m.1
+    change (s₀ ∩ (C ∪ (U \ s₀))).card = k - m.val
     rw [Finset.inter_union_distrib_left, Finset.inter_eq_right.mpr hCs,
       Finset.disjoint_iff_inter_eq_empty.mp hds, Finset.union_empty, hCc]
   intro h0
@@ -1088,10 +1107,11 @@ first eigenmatrix of the Johnson scheme $J(V, k)$ equals
 theorem firstEigenmatrix_johnsonScheme {k : ℕ} (h2k : 2 * k ≤ Fintype.card V)
     (j m : Fin (k + 1)) :
     firstEigenmatrix (johnsonSchemeAdj V k) (johnsonSchemeIdempotent V k) j m =
-      (eberleinEigenvalue (Fintype.card V) k m.1 j.1 : ℂ) := by
+      (eberleinEigenvalue (Fintype.card V) k m.val j.val : ℂ) := by
   have hE := isPrimitiveIdempotentBasis_johnsonSchemeIdempotent h2k
   have hdiff : (firstEigenmatrix (johnsonSchemeAdj V k) (johnsonSchemeIdempotent V k) j m -
-      (eberleinEigenvalue (Fintype.card V) k m.1 j.1 : ℂ)) • johnsonSchemeIdempotent V k j = 0 := by
+      (eberleinEigenvalue (Fintype.card V) k m.val j.val : ℂ)) • johnsonSchemeIdempotent V k j =
+          0 := by
     rw [sub_smul, sub_eq_zero]
     exact (hE.adj_mul_idempotent m j).symm.trans (johnsonSchemeAdj_mul_idempotent h2k m j)
   exact sub_eq_zero.mp ((smul_eq_zero.mp hdiff).resolve_right (hE.ne_zero j))
@@ -1100,7 +1120,7 @@ theorem firstEigenmatrix_johnsonScheme {k : ℕ} (h2k : 2 * k ≤ Fintype.card V
 `valency (johnsonSchemeAdj V k) m = k.choose (k - m.1) * (Fintype.card V - k).choose m.1`. -/
 theorem valency_johnsonSchemeAdj {k : ℕ} (h2k : 2 * k ≤ Fintype.card V) (m : Fin (k + 1)) :
     valency (johnsonSchemeAdj V k) m =
-      k.choose (k - m.1) * (Fintype.card V - k).choose m.1 := by
+      k.choose (k - m.val) * (Fintype.card V - k).choose m.val := by
   have hE := isPrimitiveIdempotentBasis_johnsonSchemeIdempotent h2k
   apply Nat.cast_injective (R := ℂ)
   rw [← hE.firstEigenmatrix_j₀ m, firstEigenmatrix_johnsonScheme h2k 0 m, Fin.val_zero,
@@ -1128,7 +1148,7 @@ private lemma adjMatrix_generalizedJohnsonGraph_map_complex {k i : ℕ} (hik : i
     intro h; have := congrArg Fin.val h; dsimp at this; omega
   rw [Finset.sum_singleton, Complex.ofReal_one, one_smul,
     AssociationScheme.johnsonSchemeAdj_eq_adjMatrix hm_ne,
-    show k - (⟨k - i, by omega⟩ : Fin (k + 1)).1 = i by dsimp; omega]
+    show k - (⟨k - i, by omega⟩ : Fin (k + 1)).val = i by dsimp; omega]
   ext s t
   simp only [Matrix.map_apply, adjMatrix_apply]
   split_ifs <;> simp
@@ -1141,7 +1161,7 @@ theorem charpoly_adjMatrix_generalizedJohnsonGraph {k i : ℕ} (h2k : 2 * k ≤ 
       ∏ j : Fin (k + 1),
         (Polynomial.X -
           Polynomial.C (AssociationScheme.generalizedJohnsonEigenvalue
-            (Fintype.card V) k i j.1 : ℝ)) ^
+            (Fintype.card V) k i j.val : ℝ)) ^
           AssociationScheme.multiplicity (AssociationScheme.johnsonSchemeIdempotent V k j) := by
   have hE := AssociationScheme.isPrimitiveIdempotentBasis_johnsonSchemeIdempotent h2k
   rw [hE.charpoly_real_symm_eq (isSymm_adjMatrix _)
@@ -1157,7 +1177,7 @@ theorem mem_spectrumMultiset_generalizedJohnsonGraph_iff {k i : ℕ}
     (h2k : 2 * k ≤ Fintype.card V) (hik : i < k) (θ : ℝ) :
     θ ∈ (generalizedJohnsonGraph V k i).spectrumMultiset ↔
       ∃ j : Fin (k + 1),
-        θ = (AssociationScheme.generalizedJohnsonEigenvalue (Fintype.card V) k i j.1 : ℝ) := by
+        θ = (AssociationScheme.generalizedJohnsonEigenvalue (Fintype.card V) k i j.val : ℝ) := by
   have hE := AssociationScheme.isPrimitiveIdempotentBasis_johnsonSchemeIdempotent h2k
   rw [spectrumMultiset_def, ← Multiset.count_pos,
     hE.root_count_charpoly_real_symm (isSymm_adjMatrix _)
@@ -1168,7 +1188,7 @@ theorem mem_spectrumMultiset_generalizedJohnsonGraph_iff {k i : ℕ}
         (1 : ℝ) * (AssociationScheme.firstEigenmatrix
           (AssociationScheme.johnsonSchemeAdj V k)
           (AssociationScheme.johnsonSchemeIdempotent V k) j r).re) =
-      (AssociationScheme.generalizedJohnsonEigenvalue (Fintype.card V) k i j.1 : ℝ) := fun j ↦ by
+      (AssociationScheme.generalizedJohnsonEigenvalue (Fintype.card V) k i j.val : ℝ) := fun j ↦ by
     rw [Finset.sum_singleton, one_mul, AssociationScheme.firstEigenmatrix_johnsonScheme h2k]
     simp [AssociationScheme.generalizedJohnsonEigenvalue_def]
   simp_rw [hval]
@@ -1189,7 +1209,7 @@ theorem toFinset_spectrumMultiset_generalizedJohnsonGraph {k i : ℕ}
     (h2k : 2 * k ≤ Fintype.card V) (hik : i < k) :
     (generalizedJohnsonGraph V k i).spectrumMultiset.toFinset =
       Finset.univ.image (fun j : Fin (k + 1) ↦
-        (AssociationScheme.generalizedJohnsonEigenvalue (Fintype.card V) k i j.1 : ℝ)) := by
+        (AssociationScheme.generalizedJohnsonEigenvalue (Fintype.card V) k i j.val : ℝ)) := by
   ext θ; rw [Multiset.mem_toFinset, mem_spectrumMultiset_generalizedJohnsonGraph_iff h2k hik,
     Finset.mem_image]; simp [eq_comm]
 
@@ -1211,33 +1231,34 @@ theorem exists_int_eq_of_mem_spectrumMultiset_iSup_generalizedJohnsonGraph {k : 
     ∃ z : ℤ, (z : ℝ) = θ := by
   classical
   have hE := AssociationScheme.isPrimitiveIdempotentBasis_johnsonSchemeIdempotent h2k
-  let M : Finset (Fin (k + 1)) := Finset.univ.filter fun m : Fin (k + 1) ↦ m ≠ 0 ∧ k - m.1 ∈ S
+  let M : Finset (Fin (k + 1)) := Finset.univ.filter fun m : Fin (k + 1) ↦ m ≠ 0 ∧ k - m.val ∈ S
   have hmap : (((⨆ i ∈ S, generalizedJohnsonGraph V k i).adjMatrix ℝ).map Complex.ofReal) =
       ∑ m ∈ M, ((1 : ℝ) : ℂ) • AssociationScheme.johnsonSchemeAdj V k m := by
     ext s t
     have hadj_iff : (⨆ i ∈ S, generalizedJohnsonGraph V k i).Adj s t ↔
-        s ≠ t ∧ (s.1 ∩ t.1).card ∈ S := by simp [iSup_adj]
+        s ≠ t ∧ (s.val ∩ t.val).card ∈ S := by simp [iSup_adj]
     simp only [Matrix.map_apply, adjMatrix_apply, Matrix.sum_apply, Complex.ofReal_one, one_smul,
       AssociationScheme.johnsonSchemeAdj_apply]
     by_cases hst : s = t
     · subst hst; simp only [SimpleGraph.irrefl, ↓reduceIte, Complex.ofReal_zero]
       refine (Finset.sum_eq_zero fun m hm ↦ ?_).symm
-      have hm0 : 0 < m.1 := Fin.pos_iff_ne_zero.mpr (Finset.mem_filter.mp hm).2.1
-      rw [Finset.inter_self, s.2]; simp [show k ≠ k - m.1 by omega]
-    · have hle : (s.1 ∩ t.1).card ≤ k :=
-        (Finset.card_le_card Finset.inter_subset_left).trans_eq s.2
-      have hint_lt : (s.1 ∩ t.1).card < k := lt_of_le_of_ne hle fun heq ↦ hst <| Subtype.ext <|
-        (Finset.eq_of_subset_of_card_le Finset.inter_subset_left (by rw [s.2, heq])).symm.trans
-          (Finset.eq_of_subset_of_card_le Finset.inter_subset_right (by rw [t.2, heq]))
-      let m₀ : Fin (k + 1) := ⟨k - (s.1 ∩ t.1).card, by omega⟩
-      have hm₀_val : k - m₀.1 = (s.1 ∩ t.1).card := by dsimp [m₀]; omega
+      have hm0 : 0 < m.val := Fin.pos_iff_ne_zero.mpr (Finset.mem_filter.mp hm).2.1
+      rw [Finset.inter_self, s.property]; simp [show k ≠ k - m.val by omega]
+    · have hle : (s.val ∩ t.val).card ≤ k :=
+        (Finset.card_le_card Finset.inter_subset_left).trans_eq s.property
+      have hint_lt : (s.val ∩ t.val).card < k := lt_of_le_of_ne hle fun heq ↦ hst <| Subtype.ext <|
+        (Finset.eq_of_subset_of_card_le Finset.inter_subset_left
+            (by rw [s.property, heq])).symm.trans
+          (Finset.eq_of_subset_of_card_le Finset.inter_subset_right (by rw [t.property, heq]))
+      let m₀ : Fin (k + 1) := ⟨k - (s.val ∩ t.val).card, by omega⟩
+      have hm₀_val : k - m₀.val = (s.val ∩ t.val).card := by dsimp [m₀]; omega
       have hm₀_ne : m₀ ≠ 0 := by intro h; have := congrArg Fin.val h; dsimp [m₀] at this; omega
-      by_cases hmemS : (s.1 ∩ t.1).card ∈ S
+      by_cases hmemS : (s.val ∩ t.val).card ∈ S
       · simp only [hadj_iff.mpr ⟨hst, hmemS⟩, ↓reduceIte, Complex.ofReal_one]
         rw [Finset.sum_eq_single m₀]
         · rw [hm₀_val]; simp
         · intro m _ hne
-          have hne_c : (s.1 ∩ t.1).card ≠ k - m.1 := fun heq ↦ hne (by ext; dsimp [m₀]; omega)
+          have hne_c : (s.val ∩ t.val).card ≠ k - m.val := fun heq ↦ hne (by ext; dsimp [m₀]; omega)
           simp only [hne_c, ↓reduceIte]
         · exact fun habs ↦ False.elim (habs
             (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hm₀_ne, hm₀_val.symm ▸ hmemS⟩))
@@ -1245,7 +1266,7 @@ theorem exists_int_eq_of_mem_spectrumMultiset_iSup_generalizedJohnsonGraph {k : 
           fun h ↦ hmemS (hadj_iff.mp h).2
         simp only [hnad, ↓reduceIte, Complex.ofReal_zero]
         refine (Finset.sum_eq_zero fun m hm ↦ ?_).symm
-        have hne_c : (s.1 ∩ t.1).card ≠ k - m.1 :=
+        have hne_c : (s.val ∩ t.val).card ≠ k - m.val :=
           fun heq ↦ hmemS (heq ▸ (Finset.mem_filter.mp hm).2.2)
         simp only [hne_c, ↓reduceIte]
   rw [spectrumMultiset_def, ← Multiset.count_pos] at hθ
@@ -1254,7 +1275,7 @@ theorem exists_int_eq_of_mem_spectrumMultiset_iSup_generalizedJohnsonGraph {k : 
   rw [hcount] at hθ
   obtain ⟨j, hj, _⟩ := Finset.sum_pos_iff.mp hθ
   have hj_eq := (Finset.mem_filter.mp hj).2
-  refine ⟨∑ m ∈ M, AssociationScheme.eberleinEigenvalue (Fintype.card V) k m.1 j.1, ?_⟩
+  refine ⟨∑ m ∈ M, AssociationScheme.eberleinEigenvalue (Fintype.card V) k m.val j.val, ?_⟩
   rw [← hj_eq, Int.cast_sum]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
   rw [one_mul, AssociationScheme.firstEigenmatrix_johnsonScheme h2k]; simp
@@ -1313,7 +1334,7 @@ theorem firstEigenmatrix_johnsonScheme_fin_four_two :
     firstEigenmatrix (johnsonSchemeAdj (Fin 4) 2) (johnsonSchemeIdempotent (Fin 4) 2) 2 2 = 1 := by
   have heval (j m : Fin 3) :
       firstEigenmatrix (johnsonSchemeAdj (Fin 4) 2) (johnsonSchemeIdempotent (Fin 4) 2) j m =
-        (eberleinEigenvalue 4 2 m.1 j.1 : ℂ) := by
+        (eberleinEigenvalue 4 2 m.val j.val : ℂ) := by
     simpa [Fintype.card_fin] using
       firstEigenmatrix_johnsonScheme (V := Fin 4) (k := 2) (by decide) j m
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>

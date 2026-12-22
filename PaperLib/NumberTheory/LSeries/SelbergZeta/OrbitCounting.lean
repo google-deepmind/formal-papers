@@ -49,6 +49,8 @@ Inside `namespace PaperLib.NumberTheory.SelbergZeta`:
   DOI `10.1007/978-0-8176-4992-0`.
 - H. Iwaniec, *Spectral Methods of Automorphic Forms*, Graduate Studies in Mathematics **53**,
   AMS (2002), Chapter 2, DOI `10.1090/gsm/053`.
+* Shin-ya Koyama, Nobushige Kurokawa, *Functional equations for Selberg zeta functions with Tate
+  motives*, arXiv:2011.08429 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -409,7 +411,7 @@ theorem exists_tsum_exp_neg_mul_dist_le (Γ : Subgroup PSL(2, ℝ)) [IsCocompact
               _ ≤ (C * Real.exp ((k : ℝ) + 1)) * Real.exp (-σ * (k : ℝ)) :=
                   mul_le_mul_of_nonneg_right hcard_le (Real.exp_nonneg _)
               _ = (C * Real.exp 1) * (Real.exp (1 - σ)) ^ k := by
-                  rw [← Real.exp_nat_mul, mul_assoc, ← Real.exp_add, mul_assoc, ← Real.exp_add]
+                  rw [← Real.exp_natCast_mul, mul_assoc, ← Real.exp_add, mul_assoc, ← Real.exp_add]
                   congr 2; ring
         _ ≤ ∑' k : ℕ, (C * Real.exp 1) * (Real.exp (1 - σ)) ^ k := by
             have hs : Summable fun k : ℕ ↦ (C * Real.exp 1) * (Real.exp (1 - σ)) ^ k :=
@@ -733,9 +735,9 @@ theorem exists_unique_primitive_centralizer {Γ : Subgroup PSL(2, ℝ)} [IsCocom
 
 private noncomputable def conjClassToPair {Γ : Subgroup PSL(2, ℝ)} [IsCocompactTorsionFree Γ]
     (c : {c : ConjClasses Γ // c ≠ 1}) : PrimitiveGeodesic Γ × ℕ :=
-  let γ : Γ := Classical.choose (ConjClasses.exists_rep c.1)
-  have hγ_mk : ConjClasses.mk γ = c.1 := Classical.choose_spec (ConjClasses.exists_rep c.1)
-  have hγ_ne : γ ≠ 1 := fun h ↦ c.2 (by rw [← hγ_mk, h]; rfl)
+  let γ : Γ := Classical.choose (ConjClasses.exists_rep c.val)
+  have hγ_mk : ConjClasses.mk γ = c.val := Classical.choose_spec (ConjClasses.exists_rep c.val)
+  have hγ_ne : γ ≠ 1 := fun h ↦ c.property (by rw [← hγ_mk, h]; rfl)
   let h := exists_unique_primitive_centralizer hγ_ne
   let m : ℕ := Classical.choose (Classical.choose_spec h)
   have hspec := Classical.choose_spec (Classical.choose_spec h)
@@ -780,9 +782,9 @@ private theorem conjClassOfPair_toPair {Γ : Subgroup PSL(2, ℝ)} [IsCocompactT
   apply Subtype.ext
   unfold conjClassToPair
   dsimp only
-  set γ := Classical.choose (ConjClasses.exists_rep c.1)
-  have hγ_mk : ConjClasses.mk γ = c.1 := Classical.choose_spec (ConjClasses.exists_rep c.1)
-  have hγ_ne : γ ≠ 1 := fun h ↦ c.2 (by rw [← hγ_mk, h]; rfl)
+  set γ := Classical.choose (ConjClasses.exists_rep c.val)
+  have hγ_mk : ConjClasses.mk γ = c.val := Classical.choose_spec (ConjClasses.exists_rep c.val)
+  have hγ_ne : γ ≠ 1 := fun h ↦ c.property (by rw [← hγ_mk, h]; rfl)
   set h := exists_unique_primitive_centralizer hγ_ne
   set γ₀ := Classical.choose h
   set m := Classical.choose (Classical.choose_spec h)
@@ -798,9 +800,9 @@ private theorem conjClassToPair_ofPair {Γ : Subgroup PSL(2, ℝ)} [IsCocompactT
   set c := conjClassOfPair (PrimitiveGeodesic.mkOfElement hprim, k)
   unfold conjClassToPair
   dsimp only
-  set γ := Classical.choose (ConjClasses.exists_rep c.1)
-  have hγ_mk : ConjClasses.mk γ = c.1 := Classical.choose_spec (ConjClasses.exists_rep c.1)
-  have hγ_ne : γ ≠ 1 := fun h ↦ c.2 (by rw [← hγ_mk, h]; rfl)
+  set γ := Classical.choose (ConjClasses.exists_rep c.val)
+  have hγ_mk : ConjClasses.mk γ = c.val := Classical.choose_spec (ConjClasses.exists_rep c.val)
+  have hγ_ne : γ ≠ 1 := fun h ↦ c.property (by rw [← hγ_mk, h]; rfl)
   set h := exists_unique_primitive_centralizer hγ_ne
   set γ₁ := Classical.choose h
   set m := Classical.choose (Classical.choose_spec h)
@@ -869,7 +871,7 @@ theorem summable_primitiveGeodesic_norm_rpow_neg_of_isCocompactTorsionFree
     h * γ * h⁻¹
   have hrep_inj : Function.Injective rep := by
     intro P₁ P₂ heq
-    have hmem : ∀ P : PrimitiveGeodesic Γ, ConjClasses.mk (rep P) = P.1 := by
+    have hmem : ∀ P : PrimitiveGeodesic Γ, ConjClasses.mk (rep P) = P.val := by
       intro P
       dsimp only [rep]
       set γ := Classical.choose P.exists_rep

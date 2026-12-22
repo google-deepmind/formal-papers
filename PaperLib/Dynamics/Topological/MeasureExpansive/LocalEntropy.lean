@@ -50,6 +50,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   `doi:10.4007/annals.2012.175.3.1`.
 - Alfonso Artigue and Dante Carrasco-Olivera, *A note on measure-expansive diffeomorphisms*,
   J. Math. Anal. Appl. **428** (2015), 713–716, `doi:10.1016/j.jmaa.2015.02.052`.
+* Gabriel Lacerda, *Typical expansive measures for infinite-dimensional maps*, arXiv:2610.09482
+  (2026) (CC BY 4.0).
 -/
 
 open Set Filter Topology MeasureTheory
@@ -534,8 +536,7 @@ end PaperLib.Ergodic
 namespace PaperLib.Dynamics
 
 /-- Right-hand limit `lim_{α → 0⁺} Real.binEntropy α = 0`. -/
-theorem tendsto_binEntropy_nhdsGT_zero :
-    Tendsto Real.binEntropy (𝓝[>] 0) (𝓝 0) := by
+theorem tendsto_binEntropy_nhdsGT_zero : Tendsto Real.binEntropy (𝓝[>] 0) (𝓝 0) := by
   simpa only [Real.binEntropy_zero] using
     (Real.binEntropy_continuous.tendsto 0).mono_left nhdsWithin_le_nhds
 
@@ -722,25 +723,25 @@ private lemma exists_compact_partition_condPartitionEntropy_lt {X : Type*} [Metr
   have hk_pos : (0 : ℝ) < (P.parts.card : ℝ) := by exact_mod_cast (by omega : 0 < P.parts.card)
   have hαk_pos : 0 < α / (P.parts.card : ℝ) := div_pos hα hk_pos
   choose K hK_sub hK_comp hK_sdiff using fun A : P.parts ↦
-    (hP A.1 A.2).exists_isCompact_sdiff_lt (measure_ne_top μ A.1)
+    (hP A.val A.property).exists_isCompact_sdiff_lt (measure_ne_top μ A.val)
       (ENNReal.ofReal_ne_zero_iff.mpr hαk_pos)
   have hK_disj : Pairwise fun A₁ A₂ : P.parts ↦ Disjoint (K A₁) (K A₂) := fun A₁ A₂ hne ↦
-    (P.disjoint A₁.2 A₂.2 (Subtype.coe_ne_coe.mpr hne)).mono (hK_sub A₁) (hK_sub A₂)
+    (P.disjoint A₁.property A₂.property (Subtype.coe_ne_coe.mpr hne)).mono (hK_sub A₁) (hK_sub A₂)
   let K₀ : Set X := (⋃ A : P.parts, K A)ᶜ
   have hK₀_meas : MeasurableSet K₀ :=
     (MeasurableSet.iUnion fun A ↦ (hK_comp A).isClosed.measurableSet).compl
   have hsupP : (⋃ A ∈ P.parts, A) = Set.univ := by
     simpa [Finset.sup_id_set_eq_sUnion] using P.sup_parts
   have hK₀_lt : μ.real K₀ < α := by
-    have hK₀_sub : K₀ ⊆ ⋃ A : P.parts, (A.1 \ K A) := fun x hx ↦
+    have hK₀_sub : K₀ ⊆ ⋃ A : P.parts, (A.val \ K A) := fun x hx ↦
       let ⟨A, hA, hxA⟩ := mem_iUnion₂.mp (hsupP.symm ▸ mem_univ x)
       mem_iUnion.mpr ⟨⟨A, hA⟩, hxA, fun hxK ↦ hx (mem_iUnion.mpr ⟨⟨A, hA⟩, hxK⟩)⟩
     have hne_univ : (Finset.univ : Finset P.parts).Nonempty := by
       rw [Finset.univ_nonempty_iff, ← Fintype.card_pos_iff, Fintype.card_coe]; omega
     calc μ.real K₀
-        ≤ μ.real (⋃ A ∈ (Finset.univ : Finset P.parts), (A.1 \ K A)) := by
+        ≤ μ.real (⋃ A ∈ (Finset.univ : Finset P.parts), (A.val \ K A)) := by
           simpa using measureReal_mono hK₀_sub
-      _ ≤ ∑ A ∈ (Finset.univ : Finset P.parts), μ.real (A.1 \ K A) :=
+      _ ≤ ∑ A ∈ (Finset.univ : Finset P.parts), μ.real (A.val \ K A) :=
           measureReal_biUnion_finset_le _ _
       _ < ∑ _A ∈ (Finset.univ : Finset P.parts), (α / (P.parts.card : ℝ)) :=
           Finset.sum_lt_sum_of_nonempty hne_univ fun A _ ↦ by
@@ -792,13 +793,13 @@ private lemma exists_compact_partition_condPartitionEntropy_lt {X : Type*} [Metr
     have hterm_KA (B : Set X) (hBK : B ∈ Finset.univ.image K) :
         (∑ A ∈ P.parts, Real.negMulLog (μ.real (A ∩ B))) - Real.negMulLog (μ.real B) = 0 := by
       obtain ⟨A₀, _, rfl⟩ := Finset.mem_image.mp hBK
-      rw [Finset.sum_eq_single A₀.1]
+      rw [Finset.sum_eq_single A₀.val]
       · rw [inter_eq_right.mpr (hK_sub A₀), sub_self]
       · intro A hA hne
         have hemp : A ∩ K A₀ = ∅ := Set.disjoint_iff_inter_eq_empty.mp
-          ((P.disjoint hA A₀.2 hne).mono (fun _ hx ↦ hx) (hK_sub A₀))
+          ((P.disjoint hA A₀.property hne).mono (fun _ hx ↦ hx) (hK_sub A₀))
         rw [hemp, measureReal_empty, Real.negMulLog_zero]
-      · exact fun h ↦ absurd A₀.2 h
+      · exact fun h ↦ absurd A₀.property h
     have hterm_K₀ :
         (∑ A ∈ P.parts, Real.negMulLog (μ.real (A ∩ K₀))) - Real.negMulLog (μ.real K₀) ≤
           μ.real K₀ * Real.log (P.parts.card : ℝ) := by
@@ -848,9 +849,9 @@ private lemma exists_compact_partition_condPartitionEntropy_lt {X : Type*} [Metr
       exact mul_nonneg measureReal_nonneg (Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ _)))
   have hlog_pos : 0 < Real.log (P.parts.card : ℝ) := Real.log_pos (by exact_mod_cast hk)
   refine ⟨K, K₀, Q, hK_comp, hK_disj, hK₀_meas, hK₀_lt, rfl,
-    fun x hx ↦ Finset.mem_erase.mpr ⟨Set.nonempty_iff_ne_empty.mp ⟨x, hx⟩,
+    fun x hx ↦ Finset.mem_erase.mpr ⟨Set.ne_empty_iff_nonempty.mpr ⟨x, hx⟩,
       Finset.mem_insert_self _ _⟩,
-    fun A x hx ↦ Finset.mem_erase.mpr ⟨Set.nonempty_iff_ne_empty.mp ⟨x, hx⟩,
+    fun A x hx ↦ Finset.mem_erase.mpr ⟨Set.ne_empty_iff_nonempty.mpr ⟨x, hx⟩,
       Finset.mem_insert_of_mem (Finset.mem_image_of_mem K (Finset.mem_univ A))⟩,
     hQ_meas, hcond_le.trans_lt (mul_lt_mul_of_pos_right hK₀_lt hlog_pos)⟩
 
@@ -977,15 +978,16 @@ private lemma measure_symmBowenClosedBall_inter_le {X : Type*} [MetricSpace X] [
     obtain ⟨C, hC, hyC⟩ := mem_iUnion₂.mp (hsup.symm ▸ mem_univ y)
     exact mem_iUnion₂.mpr ⟨C, Finset.mem_filter.mpr ⟨hC, ⟨y, hyC, hy⟩⟩, hyC⟩
   choose yWit hyWit_C hyWit_B hyWit_S using fun C : ℬ ↦
-    show ∃ y, y ∈ C.1 ∧ y ∈ PaperLib.Dynamics.symmBowenClosedBall f x n δ₀ ∧ y ∈ S_set from
-      let ⟨y, hyC, hyB, hyS⟩ := (Finset.mem_filter.mp C.2).2; ⟨y, hyC, hyB, hyS⟩
+    show ∃ y, y ∈ C.val ∧ y ∈ PaperLib.Dynamics.symmBowenClosedBall f x n δ₀ ∧ y ∈ S_set from
+      let ⟨y, hyC, hyB, hyS⟩ := (Finset.mem_filter.mp C.property).2; ⟨y, hyC, hyB, hyS⟩
   let ψ : ℬ → In.powerset.filter (fun J ↦ J.card ≤ R) :=
     fun C ↦ ⟨Φ (yWit C), hΦ_mem (yWit C) (hyWit_S C)⟩
   have hψ_inj : Function.Injective ψ := fun C₁ C₂ h12 ↦ by
     have hΦ_eq : Φ (yWit C₁) = Φ (yWit C₂) := Subtype.ext_iff.mp h12
     apply Subtype.ext
     refine eq_part_symmDynamicalRefinement_of_forall_abs_lt Q f hn (fun i hi B hB h1 ↦ ?_)
-      (Finset.mem_filter.mp C₁.2).1 (Finset.mem_filter.mp C₂.2).1 (hyWit_C C₁) (hyWit_C C₂)
+      (Finset.mem_filter.mp C₁.property).1 (Finset.mem_filter.mp C₂.property).1 (hyWit_C C₁)
+          (hyWit_C C₂)
     have hi_In : i ∈ In := Finset.mem_Ioo.mpr (abs_lt.mp hi)
     by_cases hiK₀ : (f ^ i) (yWit C₁) ∈ K₀
     · have hi1 : i ∈ Φ (yWit C₁) := Finset.mem_filter.mpr ⟨hi_In, hiK₀⟩
@@ -1412,8 +1414,7 @@ space `X`, every ergodic `f`-invariant Borel probability measure `μ` with
 theorem isMeasureExpansive_of_ergodic_kolmogorovSinaiEntropy_eq_top {X : Type*} [MetricSpace X]
     [CompactSpace X] [MeasurableSpace X] [BorelSpace X] {f : X ≃ₜ X} {μ : Measure X}
     [IsProbabilityMeasure μ] (hf : Ergodic f μ)
-    (hent : MeasureTheory.kolmogorovSinaiEntropy f μ = ⊤) :
-    IsMeasureExpansive f μ :=
+    (hent : MeasureTheory.kolmogorovSinaiEntropy f μ = ⊤) : IsMeasureExpansive f μ :=
   isMeasureExpansive_of_ergodic_kolmogorovSinaiEntropy_pos hf (hent ▸ ENNReal.zero_lt_top)
 end PaperLib.Dynamics
 

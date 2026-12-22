@@ -55,6 +55,11 @@ This module develops four pillars of infinite-dimensional Baire category theory:
   `Submodule.isOpenMap_sigmaProductProj`, `Submodule.isVonNBounded_image_sigmaProductSingle`,
   `Submodule.locallyConvexSpace_sigmaProduct`, `Submodule.instIsStrongChoquetSpaceSigmaProduct`,
   `Submodule.instIsHereditarilyBaireSpaceSigmaProduct`.
+
+## References
+
+* Jerzy Kakol, Arkady Leiderman, *On the product of Weak Asplund locally convex spaces*,
+  arXiv:2412.10221 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -71,11 +76,11 @@ variable {Z : Type*} [TopologicalSpace Z]
 /-- **Local-to-global residuality**: if every point $z \in Z$ admits an open neighborhood $U$ in $Z$
 on which $\{x : U \mid x.1 \in \Omega\}$ is residual in $U$, then $\Omega$ is residual in $Z$. -/
 theorem mem_residual_of_forall_exists_open {Ω : Set Z}
-    (h : ∀ z : Z, ∃ U : Set Z, IsOpen U ∧ z ∈ U ∧ {x : U | x.1 ∈ Ω} ∈ residual U) :
+    (h : ∀ z : Z, ∃ U : Set Z, IsOpen U ∧ z ∈ U ∧ {x : U | x.val ∈ Ω} ∈ residual U) :
     Ω ∈ residual Z := by
   have hloc : IsLocallyMeagre Ωᶜ := isLocallyMeagre_iff_exists_isOpen.mpr fun z _ ↦ by
     obtain ⟨U, hUo, hzU, hUres⟩ := h z
-    let m : Set U := {x : U | x.1 ∈ Ω}ᶜ
+    let m : Set U := {x : U | x.val ∈ Ω}ᶜ
     have hm : IsMeagre m := by simpa [IsMeagre, m] using hUres
     have himg : Subtype.val '' m = U ∩ Ωᶜ := Set.ext fun w ↦
       ⟨fun ⟨⟨_, hxU⟩, hxm, rfl⟩ ↦ ⟨hxU, hxm⟩, fun ⟨hwU, hwΩ⟩ ↦ ⟨⟨w, hwU⟩, hwΩ, rfl⟩⟩
@@ -87,7 +92,7 @@ theorem mem_residual_of_forall_exists_open {Ω : Set Z}
 on every $U \in \mathcal{U}$ is residual in $U$, then $\Omega$ is residual in $Z$. -/
 theorem mem_residual_of_open_cover {Ω : Set Z} {𝒰 : Set (Set Z)}
     (h𝒰_open : ∀ U ∈ 𝒰, IsOpen U) (h𝒰_cov : ⋃₀ 𝒰 = Set.univ)
-    (h : ∀ U ∈ 𝒰, {x : U | x.1 ∈ Ω} ∈ residual U) : Ω ∈ residual Z :=
+    (h : ∀ U ∈ 𝒰, {x : U | x.val ∈ Ω} ∈ residual U) : Ω ∈ residual Z :=
   mem_residual_of_forall_exists_open fun z ↦
     let ⟨U, hU𝒰, hzU⟩ := mem_sUnion.mp (h𝒰_cov.symm ▸ mem_univ z)
     ⟨U, h𝒰_open U hU𝒰, hzU, h U hU𝒰⟩
@@ -98,7 +103,7 @@ $G \subseteq U$ mapped into $\Omega$, then $\Omega$ contains a global dense $G_\
 $Z$. -/
 theorem exists_isGδ_dense_subset_of_forall_exists_open [BaireSpace Z] {Ω : Set Z}
     (h : ∀ z : Z, ∃ U : Set Z, IsOpen U ∧ z ∈ U ∧
-      ∃ G : Set U, IsGδ G ∧ Dense G ∧ ∀ x ∈ G, x.1 ∈ Ω) :
+      ∃ G : Set U, IsGδ G ∧ Dense G ∧ ∀ x ∈ G, x.val ∈ Ω) :
     ∃ G₀ : Set Z, IsGδ G₀ ∧ Dense G₀ ∧ G₀ ⊆ Ω := by
   have hres : Ω ∈ residual Z := mem_residual_of_forall_exists_open fun z ↦
     let ⟨U, hUo, hzU, G, hGδ, hGd, hGΩ⟩ := h z
@@ -112,7 +117,7 @@ subset $G \subseteq U$ mapped into $\Omega$, then $\Omega$ contains a global den
 subset of $Z$. -/
 theorem exists_isGδ_dense_subset_of_open_cover [BaireSpace Z] {Ω : Set Z} {𝒰 : Set (Set Z)}
     (h𝒰_open : ∀ U ∈ 𝒰, IsOpen U) (h𝒰_cov : ⋃₀ 𝒰 = Set.univ)
-    (h : ∀ U ∈ 𝒰, ∃ G : Set U, IsGδ G ∧ Dense G ∧ ∀ x ∈ G, x.1 ∈ Ω) :
+    (h : ∀ U ∈ 𝒰, ∃ G : Set U, IsGδ G ∧ Dense G ∧ ∀ x ∈ G, x.val ∈ Ω) :
     ∃ G₀ : Set Z, IsGδ G₀ ∧ Dense G₀ ∧ G₀ ⊆ Ω :=
   exists_isGδ_dense_subset_of_forall_exists_open fun z ↦
     let ⟨U, hU𝒰, hzU⟩ := mem_sUnion.mp (h𝒰_cov.symm ▸ mem_univ z)
@@ -229,8 +234,8 @@ theorem IsOpenMap.exists_isGδ_dense_subset_of_preimage
     (hf_open : IsOpenMap f) (hf_cont : Continuous f) (hf_surj : Surjective f)
     {D Ω : Set Y} (hD_open : IsOpen D)
     (hΩ_sat : ∀ y₁ ∈ D, ∀ y₂ ∈ D, Inseparable y₁ y₂ → (y₁ ∈ Ω ↔ y₂ ∈ Ω))
-    (hpre : ∃ G' : Set (f ⁻¹' D), IsGδ G' ∧ Dense G' ∧ ∀ x ∈ G', f x.1 ∈ Ω) :
-    ∃ G : Set D, IsGδ G ∧ Dense G ∧ ∀ y ∈ G, y.1 ∈ Ω := by
+    (hpre : ∃ G' : Set (f ⁻¹' D), IsGδ G' ∧ Dense G' ∧ ∀ x ∈ G', f x.val ∈ Ω) :
+    ∃ G : Set D, IsGδ G ∧ Dense G ∧ ∀ y ∈ G, y.val ∈ Ω := by
   classical
   let _ := upgradeIsCompletelyPseudoMetrizable X
   have _ : BaireSpace Y := hf_open.baireSpace hf_cont hf_surj
@@ -239,12 +244,12 @@ theorem IsOpenMap.exists_isGδ_dense_subset_of_preimage
   obtain ⟨G', hG'δ, hG'd, hG'Ω⟩ := hpre
   obtain ⟨u, hu_open, hG'_eq⟩ := hG'δ.eq_iInter_nat
   let U : ℕ → Set X := fun n ↦ Subtype.val '' (u n)
-  have hU_open : ∀ n, IsOpen (U n) := fun n ↦ hpreD_open.isOpenMap_subtype_val (u n) (hu_open n)
+  have hU_open : ∀ n, IsOpen (U n) := fun n ↦ hpreD_open.isOpenMap_subtypeVal (u n) (hu_open n)
   have hU_dense : ∀ (n : ℕ) (O : Set X),
       IsOpen O → O.Nonempty → O ⊆ f ⁻¹' D → (O ∩ U n).Nonempty := fun n O hOo ⟨x₀, hx₀O⟩ hOpre ↦ by
     obtain ⟨z, hzO, hzu⟩ := (hG'd.mono (hG'_eq ▸ iInter_subset u n)).inter_open_nonempty
-      (Subtype.val ⁻¹' O) (hOo.preimage continuous_subtype_val) ⟨⟨x₀, hOpre hx₀O⟩, hx₀O⟩
-    exact ⟨z.1, hzO, ⟨z, hzu, rfl⟩⟩
+      (Subtype.val ⁻¹' O) (hOo.preimage continuous_subtypeVal) ⟨⟨x₀, hOpre hx₀O⟩, hx₀O⟩
+    exact ⟨z.val, hzO, ⟨z, hzu, rfl⟩⟩
   have hBase : HSTileLevel f D (U 0) ((1 / 2 : ℝ) ^ 1) := by
     have hD_sub : D ⊆ f '' (f ⁻¹' D) := fun y hy ↦
       let ⟨x, hx⟩ := hf_surj y; ⟨x, by simpa [hx] using hy, hx⟩
@@ -309,13 +314,13 @@ theorem IsOpenMap.exists_isGδ_dense_subset_of_preimage
     }, fun W hW ↦ ⟨pV W hW, pM W hW, (hadm W hW).2.2.1,
       (hadm W hW).2.2.2.choose_spec.choose_spec.2.2.1.trans inter_subset_left⟩⟩
   let seqAux : ∀ n : ℕ, HSTileLevel f D (U n) ((1 / 2 : ℝ) ^ (n + 1)) :=
-    Nat.rec hBase fun n L ↦ (hStep n L).1
-  let w : ℕ → Set D := fun n ↦ {y : D | y.1 ∈ ⋃₀ (seqAux n).tiles}
+    Nat.rec hBase fun n L ↦ (hStep n L).val
+  let w : ℕ → Set D := fun n ↦ {y : D | y.val ∈ ⋃₀ (seqAux n).tiles}
   have hw_open : ∀ n, IsOpen (w n) := fun n ↦
-    (isOpen_sUnion fun V hV ↦ ((seqAux n).tile_props V hV).1).preimage continuous_subtype_val
+    (isOpen_sUnion fun V hV ↦ ((seqAux n).tile_props V hV).1).preimage continuous_subtypeVal
   have hw_dense : ∀ n, Dense (w n) := fun n ↦ dense_iff_inter_open.mpr fun o ho_open ⟨y₀, hy₀⟩ ↦ by
     obtain ⟨_, ⟨y, hyo, rfl⟩, hzU⟩ := (seqAux n).dense_in_D (Subtype.val '' o)
-      (hD_open.isOpenMap_subtype_val o ho_open) ⟨y₀.1, y₀, hy₀, rfl⟩ (Subtype.coe_image_subset D o)
+      (hD_open.isOpenMap_subtypeVal o ho_open) ⟨y₀.val, y₀, hy₀, rfl⟩ (Subtype.coe_image_subset D o)
     exact ⟨y, hyo, hzU⟩
   refine ⟨⋂ n, w n, IsGδ.iInter_of_isOpen hw_open, dense_iInter_of_isOpen_nat hw_open hw_dense,
     fun y hy ↦ ?_⟩
@@ -327,7 +332,8 @@ theorem IsOpenMap.exists_isGδ_dense_subset_of_preimage
     fun n ↦ ((seqAux n).tile_props (V n) (hV_mem n)).2.2.2.2.1
   have hnest : ∀ n, Metric.closedBall (c (n + 1)) (r (n + 1)) ⊆ Metric.ball (c n) (r n) :=
     fun n ↦ by
-      obtain ⟨V', hV'mem, hsubV, hsubBall⟩ := (hStep n (seqAux n)).2 (V (n + 1)) (hV_mem (n + 1))
+      obtain ⟨V', hV'mem, hsubV, hsubBall⟩ :=
+          (hStep n (seqAux n)).property (V (n + 1)) (hV_mem (n + 1))
       have hEq : V' = V n := by
         by_contra hne
         exact disjoint_left.mp ((seqAux n).pairwiseDisjoint hV'mem (hV_mem n) hne)
@@ -355,11 +361,12 @@ theorem IsOpenMap.exists_isGδ_dense_subset_of_preimage
       (mul_le_mul_of_nonneg_left (hr_le n) (by positivity)).trans
         (by ring : 2 * (1 / 2 : ℝ) ^ (n + 1) = (1 / 2 : ℝ) ^ n).le
     linarith [dist_triangle (xn n) (c n) x_star]
-  have hlim1 : Tendsto (fun n ↦ f (xn n)) atTop (𝓝 y.1) := by
-    simpa only [hfxn] using (tendsto_const_nhds (x := y.1) (f := atTop))
-  have hinsep : Inseparable y.1 (f x_star) :=
+  have hlim1 : Tendsto (fun n ↦ f (xn n)) atTop (𝓝 y.val) := by
+    simpa only [hfxn] using (tendsto_const_nhds (x := y.val) (f := atTop))
+  have hinsep : Inseparable y.val (f x_star) :=
     tendsto_nhds_unique_inseparable hlim1 (hf_cont.continuousAt.tendsto.comp hxn_lim)
-  exact (hΩ_sat y.1 y.2 (f x_star) hx_star_D hinsep).mpr (hG'Ω ⟨x_star, hx_star_D⟩ hx_star_G')
+  exact (hΩ_sat y.val y.property (f x_star) hx_star_D hinsep).mpr
+      (hG'Ω ⟨x_star, hx_star_D⟩ hx_star_G')
 
 /-- **$T_0$ regular specialization of Hausdorff–Sierpiński dense-$G_\delta$ selection**: if $X$ is
 completely pseudometrizable, $Y$ is regular and $T_0$ ($T_3$), $f : X \to Y$ is continuous, open,
@@ -371,8 +378,8 @@ theorem IsOpenMap.exists_isGδ_dense_subset_of_preimage_t0
     [TopologicalSpace Y] [RegularSpace Y] [T0Space Y] {f : X → Y}
     (hf_open : IsOpenMap f) (hf_cont : Continuous f) (hf_surj : Surjective f)
     {D Ω : Set Y} (hD_open : IsOpen D)
-    (hpre : ∃ G' : Set (f ⁻¹' D), IsGδ G' ∧ Dense G' ∧ ∀ x ∈ G', f x.1 ∈ Ω) :
-    ∃ G : Set D, IsGδ G ∧ Dense G ∧ ∀ y ∈ G, y.1 ∈ Ω :=
+    (hpre : ∃ G' : Set (f ⁻¹' D), IsGδ G' ∧ Dense G' ∧ ∀ x ∈ G', f x.val ∈ Ω) :
+    ∃ G : Set D, IsGδ G ∧ Dense G ∧ ∀ y ∈ G, y.val ∈ Ω :=
   hf_open.exists_isGδ_dense_subset_of_preimage hf_cont hf_surj hD_open
     (fun _ _ _ _ hinsep ↦ by rw [hinsep.eq]) hpre
 
@@ -448,13 +455,13 @@ theorem Homeomorph.isHereditarilyBaireSpace (e : X ≃ₜ Y) [IsHereditarilyBair
   refine ⟨fun F hF ↦ ?_⟩
   have : BaireSpace (e ⁻¹' F) := (hF.preimage e.continuous).baireSpace
   let eF : (e ⁻¹' F) ≃ₜ F :=
-    { toFun := fun x ↦ ⟨e x.1, x.2⟩
-      invFun := fun y ↦ ⟨e.symm y.1, by simp [y.2]⟩
-      left_inv := fun x ↦ Subtype.ext (e.left_inv x.1)
-      right_inv := fun y ↦ Subtype.ext (e.right_inv y.1)
-      continuous_toFun := (e.continuous.comp continuous_subtype_val).subtype_mk fun x ↦ x.2
+    { toFun := fun x ↦ ⟨e x.val, x.property⟩
+      invFun := fun y ↦ ⟨e.symm y.val, by simp [y.property]⟩
+      left_inv := fun x ↦ Subtype.ext (e.left_inv x.val)
+      right_inv := fun y ↦ Subtype.ext (e.right_inv y.val)
+      continuous_toFun := (e.continuous.comp continuous_subtypeVal).subtype_mk fun x ↦ x.property
       continuous_invFun :=
-        (e.symm.continuous.comp continuous_subtype_val).subtype_mk fun y ↦ by simp [y.2] }
+        (e.symm.continuous.comp continuous_subtypeVal).subtype_mk fun y ↦ by simp [y.property] }
   exact eF.symm.isOpenEmbedding.baireSpace
 
 /-- Homeomorphism invariance of `TopologicalSpace.IsHereditarilyBaireSpace`. -/
@@ -687,7 +694,7 @@ theorem isStrongChoquetSpace_of_countable_diff {ι : Type*} {Y : ι → Type*}
         Topology.IsInducing.subtypeVal
     let Entry := S × Finset ι × (∀ i, Opens (Y i)) × (∀ i, Opens (Y i))
     let coordHist : List Entry → ∀ i, List (Y i × Opens (Y i)) := fun acc i ↦
-      (acc.filter fun e ↦ decide (i ∈ e.2.1)).map fun e ↦ (e.1.1 i, e.2.2.1 i)
+      (acc.filter fun e ↦ decide (i ∈ e.2.1)).map fun e ↦ (e.1.val i, e.2.2.1 i)
     let stepFn : List Entry → S × Opens S → Entry := fun acc p ↦
       let prevF : Finset ι := match acc.getLast? with | none => ∅ | some e => e.2.1
       let prevV : ∀ i, Opens (Y i) :=
@@ -695,11 +702,11 @@ theorem isStrongChoquetSpace_of_countable_diff {ι : Type*} {Y : ι → Type*}
       let Ik : Finset ι := if p.1 ∈ p.2 then cylSet p.1 p.2 else ∅
       let slicek : ∀ i, Opens (Y i) := fun i ↦
         (if p.1 ∈ p.2 ∧ i ∈ Ik then cylOpen p.1 p.2 i else ⊤) ⊓ (if i ∈ prevF then prevV i else ⊤)
-      (p.1, prevF ∪ Ik, slicek, fun i ↦ (τ i).move (coordHist acc i ++ [(p.1.1 i, slicek i)]))
+      (p.1, prevF ∪ Ik, slicek, fun i ↦ (τ i).move (coordHist acc i ++ [(p.1.val i, slicek i)]))
     let openOfEntry : Entry → Opens S := fun e ↦
-      ⟨{z : S | ∀ i ∈ e.2.1, z.1 i ∈ e.2.2.2 i},
+      ⟨{z : S | ∀ i ∈ e.2.1, z.val i ∈ e.2.2.2 i},
         (isOpen_set_pi e.2.1.finite_toSet fun i _ ↦ (e.2.2.2 i).isOpen).preimage
-          continuous_subtype_val⟩
+          continuous_subtypeVal⟩
     let τS := scanStrongChoquetStrategy stepFn openOfEntry
     refine ⟨τS, fun x u hxu hstep ↦ ?_⟩
     let E : ℕ → Entry := fun n ↦
@@ -732,32 +739,33 @@ theorem isStrongChoquetSpace_of_countable_diff {ι : Type*} {Y : ι → Type*}
       change (E (n + 1)).2.2.1 i = _; rw [hE_eq (n + 1)]
       simp only [stepFn, hlast_E n, hxu (n + 1), ↓reduceIte, true_and]; rfl
     have hV_eq : ∀ n i, V n i = (τ i).move
-        (coordHist (List.ofFn (fun j : Fin n ↦ E j)) i ++ [((x n).1 i, slice n i)]) := fun n i ↦ by
+        (coordHist (List.ofFn (fun j : Fin n ↦ E j)) i ++ [((x n).val i, slice n i)]) :=
+            fun n i ↦ by
       have hsl : slice n i = (stepFn (List.ofFn (fun j : Fin n ↦ E j)) (x n, u n)).2.2.1 i := by
         change (E n).2.2.1 i = _; rw [hE_eq n]
       change (E n).2.2.2 i = _; rw [hE_eq n, hsl]
-    have hclose_round : ∀ n, (∀ i, (x n).1 i ∈ slice n i) →
+    have hclose_round : ∀ n, (∀ i, (x n).val i ∈ slice n i) →
         τS.move (List.ofFn (fun i : Fin (n + 1) ↦ (x i, u i))) = openOfEntry (E n) := fun n hxs ↦ by
       have hxmem : x n ∈ openOfEntry (E n) := fun i _ ↦ by
-        change (x n).1 i ∈ V n i; rw [hV_eq n i]; exact (τ i).mem_move_concat _ _ _ (hxs i)
+        change (x n).val i ∈ V n i; rw [hV_eq n i]; exact (τ i).mem_move_concat _ _ _ (hxs i)
       have hslice_le : ∀ i ∈ cylSet (x n) (u n), slice n i ≤ cylOpen (x n) (u n) i := fun i hi ↦ by
         cases n with
         | zero => rw [hslice_zero i, ite_eq_left hi]
         | succ k => rw [hslice_succ k i]; exact inf_le_left.trans (by rw [ite_eq_left hi])
       have hle : openOfEntry (E n) ≤ u n := fun z hz ↦
         hcyl_sub (x n) (u n) (hxu n) fun i hi ↦ by
-          have hzi : z.1 i ∈ V n i := hz i (hF_cyl n hi); rw [hV_eq n i] at hzi
+          have hzi : z.val i ∈ V n i := hz i (hF_cyl n hi); rw [hV_eq n i] at hzi
           exact hslice_le i hi ((τ i).move_concat_le _ _ _ (hxs i) hzi)
       exact scanStrongChoquetStrategy_move_ofFn stepFn openOfEntry x u n hxmem hle
-    have hvalid : ∀ n, (∀ i, (x n).1 i ∈ slice n i) ∧
+    have hvalid : ∀ n, (∀ i, (x n).val i ∈ slice n i) ∧
         τS.move (List.ofFn (fun i : Fin (n + 1) ↦ (x i, u i))) = openOfEntry (E n) := fun n ↦ by
       induction n with
       | zero =>
-        have hxs : ∀ i, (x 0).1 i ∈ slice 0 i := fun i ↦ by
+        have hxs : ∀ i, (x 0).val i ∈ slice 0 i := fun i ↦ by
           rw [hslice_zero i]; split_ifs with hi; exacts [hcyl_mem _ _ (hxu 0) i hi, trivial]
         exact ⟨hxs, hclose_round 0 hxs⟩
       | succ k ih =>
-        have hxs : ∀ i, (x (k + 1)).1 i ∈ slice (k + 1) i := fun i ↦ by
+        have hxs : ∀ i, (x (k + 1)).val i ∈ slice (k + 1) i := fun i ↦ by
           rw [hslice_succ k i]; refine ⟨?_, ?_⟩
           · split_ifs with hi; exacts [hcyl_mem _ _ (hxu (k + 1)) i hi, trivial]
           · split_ifs with hiF
@@ -771,28 +779,28 @@ theorem isStrongChoquetSpace_of_countable_diff {ι : Type*} {Y : ι → Type*}
       let k₀ := Nat.find hex_n
       have hge_mem : ∀ j, k₀ ≤ j → i ∈ F j := fun j hj ↦ hF_mono hj (Nat.find_spec hex_n)
       have hhist_eq : ∀ m, coordHist (List.ofFn (fun j : Fin (k₀ + m) ↦ E j)) i ++
-          [((x (k₀ + m)).1 i, slice (k₀ + m) i)] =
-          List.ofFn (fun r : Fin (m + 1) ↦ ((x (k₀ + r)).1 i, slice (k₀ + r) i)) := fun m ↦ by
+          [((x (k₀ + m)).val i, slice (k₀ + m) i)] =
+          List.ofFn (fun r : Fin (m + 1) ↦ ((x (k₀ + r)).val i, slice (k₀ + r) i)) := fun m ↦ by
         dsimp only [coordHist]
         rw [list_filter_ofFn_shift E (fun e ↦ decide (i ∈ e.2.1)) k₀ m
           (fun j hj ↦ decide_eq_false (Nat.find_min hex_n hj))
           (fun j hj ↦ decide_eq_true (hge_mem j hj)),
           List.map_ofFn, List.ofFn_succ', List.concat_eq_append]; congr 1
       have hstep_i : ∀ m, slice (k₀ + (m + 1)) i ≤
-          (τ i).move (List.ofFn (fun r : Fin (m + 1) ↦ ((x (k₀ + r)).1 i, slice (k₀ + r) i))) :=
+          (τ i).move (List.ofFn (fun r : Fin (m + 1) ↦ ((x (k₀ + r)).val i, slice (k₀ + r) i))) :=
         fun m ↦ by
           rw [← hhist_eq m, ← hV_eq (k₀ + m) i, ← Nat.add_assoc, hslice_succ (k₀ + m) i]
           exact inf_le_right.trans (by rw [ite_eq_left (hge_mem (k₀ + m) (Nat.le_add_right k₀ m))])
-      obtain ⟨yi, hyi⟩ := hτ i (fun m ↦ (x (k₀ + m)).1 i) (fun m ↦ slice (k₀ + m) i)
+      obtain ⟨yi, hyi⟩ := hτ i (fun m ↦ (x (k₀ + m)).val i) (fun m ↦ slice (k₀ + m) i)
         (fun m ↦ (hvalid (k₀ + m)).1 i) hstep_i
       refine ⟨yi, fun n hnF ↦ ?_⟩
       have hyi_m := mem_iInter.mp hyi (n - k₀)
       rwa [← hhist_eq (n - k₀), ← hV_eq (k₀ + (n - k₀)) i,
         Nat.add_sub_of_le (Nat.find_min' hex_n hnF)] at hyi_m
-    let y : ∀ i, Y i := fun i ↦ if hi : i ∈ F_inf then (hex_coord i hi).choose else (x 0).1 i
-    have hy_cnt : {i : ι | y i ≠ (x 0).1 i}.Countable :=
+    let y : ∀ i, Y i := fun i ↦ if hi : i ∈ F_inf then (hex_coord i hi).choose else (x 0).val i
+    have hy_cnt : {i : ι | y i ≠ (x 0).val i}.Countable :=
       hF_inf_cnt.mono fun i hi ↦ by by_contra hnot; exact hi (dite_eq_right hnot)
-    refine ⟨⟨y, hS (x 0).1 (x 0).2 y hy_cnt⟩, mem_iInter.mpr fun n ↦ ?_⟩
+    refine ⟨⟨y, hS (x 0).val (x 0).property y hy_cnt⟩, mem_iInter.mpr fun n ↦ ?_⟩
     rw [(hvalid n).2]; intro i hiF
     have hi_inf : i ∈ F_inf := mem_iUnion.mpr ⟨n, hiF⟩
     change y i ∈ V n i; dsimp only [y]; rw [dite_eq_left hi_inf]
@@ -872,9 +880,9 @@ theorem IsClosed.isStrongChoquetSpace_corsonSigmaProduct {ι : Type*} {Y : ι �
   · infer_instance
   · let _ := fun i ↦ upgradeIsCompletelyPseudoMetrizable (Y i)
     choose suppEnum hsuppEnum using fun z : corsonSigmaProduct base ↦
-      countable_subset_iUnion_finset (mem_corsonSigmaProduct_iff.mp z.2)
+      countable_subset_iUnion_finset (mem_corsonSigmaProduct_iff.mp z.property)
     choose! cylSet cylOpen hcyl_mem hcyl_sub using
-      exists_finset_opens_inducing_pi (g := fun q : F ↦ q.1.1)
+      exists_finset_opens_inducing_pi (g := fun q : F ↦ q.val.val)
         (Topology.IsInducing.subtypeVal.comp Topology.IsInducing.subtypeVal)
     have hex_rad : ∀ (n : ℕ) (i : ι) (y : Y i) (T : Set (Y i)), IsOpen T → y ∈ T →
         ∃ r : ℝ, 0 < r ∧ r ≤ (1 / 2 : ℝ) ^ (n + 1) ∧ Metric.closedBall y r ⊆ T := by
@@ -889,22 +897,22 @@ theorem IsClosed.isStrongChoquetSpace_corsonSigmaProduct {ι : Type*} {Y : ι �
       let k := acc.length
       let prevF : Finset ι := match acc.getLast? with | none => ∅ | some e => e.2.1
       let Ik : Finset ι := if pw.1 ∈ pw.2 then cylSet pw.1 pw.2 else ∅
-      let pts : List (corsonSigmaProduct base) := acc.map (fun e ↦ e.1.1) ++ [pw.1.1]
+      let pts : List (corsonSigmaProduct base) := acc.map (fun e ↦ e.1.val) ++ [pw.1.val]
       let suppF : Finset ι :=
         pts.foldr (fun z s ↦ s ∪ (Finset.range (k + 1)).biUnion (suppEnum z)) ∅
       let target : ∀ i, Set (Y i) := fun i ↦
         (if pw.1 ∈ pw.2 ∧ i ∈ Ik then (cylOpen pw.1 pw.2 i : Set (Y i)) else Set.univ) ∩
           (match acc.getLast? with
             | none => Set.univ
-            | some e => if i ∈ e.2.1 then Metric.ball (e.1.1.1 i) (e.2.2 i) else Set.univ)
+            | some e => if i ∈ e.2.1 then Metric.ball (e.1.val.val i) (e.2.2 i) else Set.univ)
       let rk : ι → ℝ := fun i ↦
-        if pw.1.1.1 i ∈ target i then radChoice k i (pw.1.1.1 i) (target i)
+        if pw.1.val.val i ∈ target i then radChoice k i (pw.1.val.val i) (target i)
         else (1 / 2 : ℝ) ^ (k + 1)
       (pw.1, prevF ∪ Ik ∪ suppF, rk)
     let openOfEntry : Entry → Opens F := fun e ↦
-      ⟨{q : F | ∀ i ∈ e.2.1, q.1.1 i ∈ Metric.ball (e.1.1.1 i) (e.2.2 i)},
+      ⟨{q : F | ∀ i ∈ e.2.1, q.val.val i ∈ Metric.ball (e.1.val.val i) (e.2.2 i)},
         (isOpen_set_pi e.2.1.finite_toSet fun i _ ↦ Metric.isOpen_ball).preimage
-          (continuous_subtype_val.comp continuous_subtype_val)⟩
+          (continuous_subtypeVal.comp continuous_subtypeVal)⟩
     let τF := scanStrongChoquetStrategy stepFn openOfEntry
     refine ⟨τF, fun p w hpw hstep ↦ ?_⟩
     let E : ℕ → Entry := fun n ↦
@@ -936,30 +944,30 @@ theorem IsClosed.isStrongChoquetSpace_corsonSigmaProduct {ι : Type*} {Y : ι �
     have hA_cyl : ∀ n, cylSet (p n) (w n) ⊆ A n := fun n ↦ by
       change cylSet (p n) (w n) ⊆ (E n).2.1; rw [hE_eq n]; simp only [stepFn, hpw n, ↓reduceIte]
       exact Finset.subset_union_right.trans Finset.subset_union_left
-    have hA_supp : ∀ j m, suppEnum (p j).1 m ⊆ A (max j m) := fun j m ↦ by
-      change suppEnum (p j).1 m ⊆ (E (max j m)).2.1; rw [hE_eq (max j m)]
+    have hA_supp : ∀ j m, suppEnum (p j).val m ⊆ A (max j m) := fun j m ↦ by
+      change suppEnum (p j).val m ⊆ (E (max j m)).2.1; rw [hE_eq (max j m)]
       simp only [stepFn, List.length_ofFn]
-      have hpj_mem : (p j).1 ∈ (List.ofFn (fun i : Fin (max j m) ↦ E i)).map (fun e ↦ e.1.1) ++
-          [(p (max j m)).1] := by
+      have hpj_mem : (p j).val ∈ (List.ofFn (fun i : Fin (max j m) ↦ E i)).map (fun e ↦ e.1.val) ++
+          [(p (max j m)).val] := by
         by_cases hEq : j = max j m
         · rw [← hEq]; exact List.mem_append_right _ (List.mem_singleton_self _)
         · exact List.mem_append_left _ (List.mem_map.mpr
             ⟨E j, List.mem_ofFn.mpr ⟨⟨j, lt_of_le_of_ne (le_max_left j m) hEq⟩, rfl⟩,
               by rw [hE_eq j]⟩)
-      exact (hfoldr_mem _ (max j m + 1) (p j).1 hpj_mem m
+      exact (hfoldr_mem _ (max j m + 1) (p j).val hpj_mem m
         (Nat.lt_succ_of_le (le_max_right j m))).trans Finset.subset_union_right
     let targetSeq : ℕ → ∀ i, Set (Y i) := fun n i ↦
       (if i ∈ cylSet (p n) (w n) then (cylOpen (p n) (w n) i : Set (Y i)) else Set.univ) ∩
         (Nat.casesOn n Set.univ fun k ↦
-          if i ∈ A k then Metric.ball ((p k).1.1 i) (r k i) else Set.univ)
+          if i ∈ A k then Metric.ball ((p k).val.val i) (r k i) else Set.univ)
     have htarget_open : ∀ n i, IsOpen (targetSeq n i) := fun n i ↦ by
       dsimp only [targetSeq]
       refine IsOpen.inter (by split_ifs; exacts [(cylOpen (p n) (w n) i).isOpen, isOpen_univ]) ?_
       cases n with
       | zero => exact isOpen_univ
       | succ k => dsimp only; split_ifs; exacts [Metric.isOpen_ball, isOpen_univ]
-    have hr_def : ∀ n i, (p n).1.1 i ∈ targetSeq n i →
-        r n i = radChoice n i ((p n).1.1 i) (targetSeq n i) := fun n i hmem ↦ by
+    have hr_def : ∀ n i, (p n).val.val i ∈ targetSeq n i →
+        r n i = radChoice n i ((p n).val.val i) (targetSeq n i) := fun n i hmem ↦ by
       change (E n).2.2 i = _; rw [hE_eq n]
       cases n with
       | zero =>
@@ -969,32 +977,33 @@ theorem IsClosed.isStrongChoquetSpace_corsonSigmaProduct {ι : Type*} {Y : ι �
         have hEk_pt : (E k).1 = p k := by rw [hE_eq k]
         simp only [stepFn, List.length_ofFn, hlast_E k, hpw (k + 1), ↓reduceIte, true_and, hEk_pt]
         exact ite_eq_left hmem
-    have hclose_round : ∀ n, (∀ i, (p n).1.1 i ∈ targetSeq n i) →
+    have hclose_round : ∀ n, (∀ i, (p n).val.val i ∈ targetSeq n i) →
         τF.move (List.ofFn (fun i : Fin (n + 1) ↦ (p i, w i))) = openOfEntry (E n) := fun n hpt ↦ by
       have hEn_pt : (E n).1 = p n := by rw [hE_eq n]
       have hpmem : p n ∈ openOfEntry (E n) := fun i _ ↦ by
-        change (p n).1.1 i ∈ Metric.ball ((E n).1.1.1 i) (r n i); rw [hEn_pt, hr_def n i (hpt i)]
+        change (p n).val.val i ∈ Metric.ball ((E n).1.val.val i) (r n i); rw [hEn_pt, hr_def n i
+            (hpt i)]
         exact Metric.mem_ball_self (hrad_pos n i _ _ (htarget_open n i) (hpt i))
       have hle : openOfEntry (E n) ≤ w n := fun q hq ↦
         hcyl_sub (p n) (w n) (hpw n) fun i hi ↦ by
-          have hqi : q.1.1 i ∈ Metric.ball ((p n).1.1 i) (r n i) := by
+          have hqi : q.val.val i ∈ Metric.ball ((p n).val.val i) (r n i) := by
             simpa only [hEn_pt] using hq i (hA_cyl n hi)
           rw [hr_def n i (hpt i)] at hqi
           have hsub1 := (hrad_sub n i _ _ (htarget_open n i) (hpt i)
             (Metric.ball_subset_closedBall hqi)).1
           rwa [ite_eq_left hi] at hsub1
       exact scanStrongChoquetStrategy_move_ofFn stepFn openOfEntry p w n hpmem hle
-    have hvalid : ∀ n, (∀ i, (p n).1.1 i ∈ targetSeq n i) ∧
+    have hvalid : ∀ n, (∀ i, (p n).val.val i ∈ targetSeq n i) ∧
         τF.move (List.ofFn (fun i : Fin (n + 1) ↦ (p i, w i))) = openOfEntry (E n) := fun n ↦ by
       induction n with
       | zero =>
-        have hpt : ∀ i, (p 0).1.1 i ∈ targetSeq 0 i := fun i ↦ by
+        have hpt : ∀ i, (p 0).val.val i ∈ targetSeq 0 i := fun i ↦ by
           dsimp only [targetSeq]; refine ⟨?_, trivial⟩
           split_ifs with hi; exacts [hcyl_mem _ _ (hpw 0) i hi, trivial]
         exact ⟨hpt, hclose_round 0 hpt⟩
       | succ k ih =>
         have hEk_pt : (E k).1 = p k := by rw [hE_eq k]
-        have hpt : ∀ i, (p (k + 1)).1.1 i ∈ targetSeq (k + 1) i := fun i ↦ by
+        have hpt : ∀ i, (p (k + 1)).val.val i ∈ targetSeq (k + 1) i := fun i ↦ by
           dsimp only [targetSeq]; refine ⟨?_, ?_⟩
           · split_ifs with hi; exacts [hcyl_mem _ _ (hpw (k + 1)) i hi, trivial]
           · split_ifs with hiA
@@ -1006,28 +1015,28 @@ theorem IsClosed.isStrongChoquetSpace_corsonSigmaProduct {ι : Type*} {Y : ι �
       hr_def n i ((hvalid n).1 i) ▸ hrad_pos n i _ _ (htarget_open n i) ((hvalid n).1 i)
     have hr_le : ∀ n i, r n i ≤ (1 / 2 : ℝ) ^ (n + 1) := fun n i ↦
       hr_def n i ((hvalid n).1 i) ▸ hrad_le n i _ _ (htarget_open n i) ((hvalid n).1 i)
-    have hr_cball : ∀ n i, Metric.closedBall ((p n).1.1 i) (r n i) ⊆ targetSeq n i := fun n i ↦
+    have hr_cball : ∀ n i, Metric.closedBall ((p n).val.val i) (r n i) ⊆ targetSeq n i := fun n i ↦
       hr_def n i ((hvalid n).1 i) ▸ hrad_sub n i _ _ (htarget_open n i) ((hvalid n).1 i)
     let A_inf : Set ι := ⋃ n : ℕ, (A n : Set ι)
     have hA_inf_cnt : A_inf.Countable := countable_iUnion fun n ↦ (A n).countable_toSet
-    have hp_eq_base : ∀ i ∉ A_inf, ∀ n, (p n).1.1 i = base i := fun i hi_not n ↦ by
-      by_contra hne; obtain ⟨m, hm⟩ := mem_iUnion.mp (hsuppEnum (p n).1 hne)
+    have hp_eq_base : ∀ i ∉ A_inf, ∀ n, (p n).val.val i = base i := fun i hi_not n ↦ by
+      by_contra hne; obtain ⟨m, hm⟩ := mem_iUnion.mp (hsuppEnum (p n).val hne)
       exact hi_not (mem_iUnion.mpr ⟨max n m, hA_supp n m hm⟩)
-    have hex_lim : ∀ i ∈ A_inf, ∃ yi : Y i, Tendsto (fun n ↦ (p n).1.1 i) atTop (𝓝 yi) ∧
-        ∀ n, i ∈ A n → yi ∈ Metric.ball ((p n).1.1 i) (r n i) := fun i hi ↦ by
+    have hex_lim : ∀ i ∈ A_inf, ∃ yi : Y i, Tendsto (fun n ↦ (p n).val.val i) atTop (𝓝 yi) ∧
+        ∀ n, i ∈ A n → yi ∈ Metric.ball ((p n).val.val i) (r n i) := fun i hi ↦ by
       have hex_n : ∃ n, i ∈ A n := mem_iUnion.mp hi
       let k₀ := Nat.find hex_n
       have hge_mem : ∀ m, i ∈ A (k₀ + m) :=
         fun m ↦ hA_mono (Nat.le_add_right k₀ m) (Nat.find_spec hex_n)
-      have hnest : ∀ m, Metric.closedBall ((p (k₀ + (m + 1))).1.1 i) (r (k₀ + (m + 1)) i) ⊆
-          Metric.ball ((p (k₀ + m)).1.1 i) (r (k₀ + m) i) := fun m z hz ↦ by
+      have hnest : ∀ m, Metric.closedBall ((p (k₀ + (m + 1))).val.val i) (r (k₀ + (m + 1)) i) ⊆
+          Metric.ball ((p (k₀ + m)).val.val i) (r (k₀ + m) i) := fun m z hz ↦ by
         have hsub := (hr_cball (k₀ + (m + 1)) i hz).2
         rw [← Nat.add_assoc] at hsub; dsimp only [targetSeq] at hsub
         rwa [ite_eq_left (hge_mem m)] at hsub
       have hr_le_shift : ∀ m, r (k₀ + m) i ≤ (1 / 2 : ℝ) ^ (m + 1) := fun m ↦
         (hr_le (k₀ + m) i).trans (pow_le_pow_of_le_one (by positivity) (by norm_num) (by omega))
       obtain ⟨yi, hyi_shift, hyi_cball⟩ := exists_tendsto_mem_closedBall_of_nested
-        (c := fun m ↦ (p (k₀ + m)).1.1 i) (r := fun m ↦ r (k₀ + m) i)
+        (c := fun m ↦ (p (k₀ + m)).val.val i) (r := fun m ↦ r (k₀ + m) i)
         (fun m ↦ hr_pos (k₀ + m) i) hr_le_shift hnest
       refine ⟨yi, (tendsto_add_atTop_iff_nat k₀).mp (by simpa [Nat.add_comm k₀] using hyi_shift),
         fun n hnA ↦ ?_⟩
@@ -1036,19 +1045,19 @@ theorem IsClosed.isStrongChoquetSpace_corsonSigmaProduct {ι : Type*} {Y : ι �
     let y : ∀ i, Y i := fun i ↦ if hi : i ∈ A_inf then (hex_lim i hi).choose else base i
     have hy_sigma : y ∈ corsonSigmaProduct base :=
       hA_inf_cnt.mono fun i hi ↦ by by_contra hnot; exact hi (dite_eq_right hnot)
-    have hconv_pi : Tendsto (fun n ↦ (p n).1.1) atTop (𝓝 y) := tendsto_pi_nhds.mpr fun i ↦ by
+    have hconv_pi : Tendsto (fun n ↦ (p n).val.val) atTop (𝓝 y) := tendsto_pi_nhds.mpr fun i ↦ by
       dsimp only [y]; split_ifs with hi
       · exact (hex_lim i hi).choose_spec.1
       · rw [funext (hp_eq_base i hi)]; exact tendsto_const_nhds
     let ySigma : corsonSigmaProduct base := ⟨y, hy_sigma⟩
     have hyF : ySigma ∈ F := hF.mem_of_tendsto
       (Topology.IsInducing.subtypeVal.tendsto_nhds_iff.mpr hconv_pi)
-      (Eventually.of_forall fun n ↦ (p n).2)
+      (Eventually.of_forall fun n ↦ (p n).property)
     refine ⟨⟨ySigma, hyF⟩, mem_iInter.mpr fun n ↦ ?_⟩
     rw [(hvalid n).2]; intro i hiA
     have hi_inf : i ∈ A_inf := mem_iUnion.mpr ⟨n, hiA⟩
     have hEn_pt : (E n).1 = p n := by rw [hE_eq n]
-    change y i ∈ Metric.ball ((E n).1.1.1 i) (r n i)
+    change y i ∈ Metric.ball ((E n).1.val.val i) (r n i)
     rw [hEn_pt]; dsimp only [y]; rw [dite_eq_left hi_inf]
     exact (hex_lim i hi_inf).choose_spec.2 n hiA
 
@@ -1121,12 +1130,12 @@ variable (R : Type*) {ι : Type*} (E : ι → Type*)
 `TopologicalSpace.corsonSigmaProduct (0 : ∀ i, E i)`. -/
 def sigmaProductHomeomorphCorsonSigma :
     sigmaProduct R E ≃ₜ corsonSigmaProduct (0 : ∀ j, E j) where
-  toFun x := ⟨x.1, x.2⟩
-  invFun x := ⟨x.1, x.2⟩
+  toFun x := ⟨x.val, x.property⟩
+  invFun x := ⟨x.val, x.property⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext rfl
-  continuous_toFun := continuous_subtype_val.subtype_mk _
-  continuous_invFun := continuous_subtype_val.subtype_mk _
+  continuous_toFun := continuous_subtypeVal.subtype_mk _
+  continuous_invFun := continuous_subtypeVal.subtype_mk _
 
 /-- The linear $\Sigma$-product `Submodule.sigmaProduct R E` is dense in the ambient product space
 $\prod_{j \in \iota} E_j$. -/
@@ -1137,13 +1146,13 @@ theorem dense_sigmaProduct : Dense (sigmaProduct R E : Set (∀ j, E j)) :=
 $\pi_i : \Sigma_{j \in \iota} E_j \to E_i$. -/
 def sigmaProductProj (i : ι) : sigmaProduct R E →L[R] E i where
   toLinearMap := (LinearMap.proj i).comp (sigmaProduct R E).subtype
-  cont := (continuous_apply i).comp continuous_subtype_val
+  cont := (continuous_apply i).comp continuous_subtypeVal
 
 /-- Definitional unfolding of `Submodule.sigmaProductProj`. -/
 theorem sigmaProductProj_def (i : ι) :
     sigmaProductProj R E i =
       { toLinearMap := (LinearMap.proj i).comp (sigmaProduct R E).subtype
-        cont := (continuous_apply i).comp continuous_subtype_val } := rfl
+        cont := (continuous_apply i).comp continuous_subtypeVal } := rfl
 
 variable {R E} in
 /-- Evaluation of `Submodule.sigmaProductProj` on an element of `Submodule.sigmaProduct R E`. -/
@@ -1230,7 +1239,7 @@ theorem isOpenMap_sigmaProductProj (i : ι) : IsOpenMap (sigmaProductProj R E i)
     dsimp only [V]; split_ifs with hi; exacts [hu_mem i hi, mem_univ _]
   refine ⟨V, fun v hvV ↦ ?_, hV_open, hxV⟩
   let z : ∀ j, E j := Function.update (x : ∀ j, E j) i v
-  have hz_mem : z ∈ sigmaProduct R E := (x.2.insert i).mono fun j hj ↦ by
+  have hz_mem : z ∈ sigmaProduct R E := (x.property.insert i).mono fun j hj ↦ by
     by_cases hji : j = i
     · exact mem_insert_iff.mpr (Or.inl hji)
     · exact mem_insert_iff.mpr (Or.inr (by simpa [z, Function.update_of_ne hji] using hj))
@@ -1376,13 +1385,13 @@ theorem exists_baireSpace_not_isHereditarilyBaireSpace :
   let U_amb : Set (ℝ × ℝ) := {p : ℝ × ℝ | p.1 ≠ 0}
   have hU_open : IsOpen U_amb := isClosed_singleton.isOpen_compl.preimage continuous_fst
   have _ : BaireSpace U_amb := hU_open.baireSpace
-  let uS : Set S := {x : S | x.1.1 ≠ 0}
-  have huS_open : IsOpen uS := hU_open.preimage continuous_subtype_val
+  let uS : Set S := {x : S | x.val.1 ≠ 0}
+  have huS_open : IsOpen uS := hU_open.preimage continuous_subtypeVal
   have huS_dense : Dense uS := dense_iff_inter_open.mpr fun W hWo ⟨x₀, hx₀W⟩ ↦ by
     obtain ⟨O, hOo, hOeq⟩ := isOpen_induced_iff.mp hWo
-    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hOo x₀.1 (Set.ext_iff.mp hOeq x₀ |>.mpr hx₀W)
-    by_cases hx0 : x₀.1.1 = 0
-    · let p' : ℝ × ℝ := (ε / 2, x₀.1.2)
+    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hOo x₀.val (Set.ext_iff.mp hOeq x₀ |>.mpr hx₀W)
+    by_cases hx0 : x₀.val.1 = 0
+    · let p' : ℝ × ℝ := (ε / 2, x₀.val.2)
       have hp'_ne : p'.1 ≠ 0 := by dsimp [p']; linarith
       have hp'_O : p' ∈ O := hball <| by
         rw [Metric.mem_ball, Prod.dist_eq, hx0]
@@ -1392,28 +1401,29 @@ theorem exists_baireSpace_not_isHereditarilyBaireSpace :
       exact ⟨⟨p', Or.inl hp'_ne⟩, Set.ext_iff.mp hOeq ⟨p', Or.inl hp'_ne⟩ |>.mp hp'_O, hp'_ne⟩
     · exact ⟨x₀, hx₀W, hx0⟩
   let eU : uS ≃ₜ U_amb :=
-    { toFun := fun z ↦ ⟨z.1.1, z.2⟩, invFun := fun z ↦ ⟨⟨z.1, Or.inl z.2⟩, z.2⟩
+    { toFun := fun z ↦ ⟨z.val.val, z.property⟩, invFun :=
+        fun z ↦ ⟨⟨z.val, Or.inl z.property⟩, z.property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
-      continuous_toFun := (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
-      continuous_invFun := (continuous_subtype_val.subtype_mk _).subtype_mk _ }
+      continuous_toFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _ }
   have _ : BaireSpace uS := eU.isOpenEmbedding.baireSpace
   have hS_baire : BaireSpace S := ⟨fun f hfo hfd ↦ dense_iff_inter_open.mpr fun W hWo hWne ↦ by
     obtain ⟨x, hxW, hxuS⟩ := huS_dense.inter_open_nonempty W hWo hWne
     obtain ⟨z, hzW, hzf⟩ := (dense_iInter_of_isOpen_nat
-      (fun n ↦ (hfo n).preimage continuous_subtype_val : ∀ n, IsOpen (_ : Set uS))
-      (fun n ↦ (hfd n).preimage huS_open.isOpenMap_subtype_val)).inter_open_nonempty
-      (Subtype.val ⁻¹' W) (hWo.preimage continuous_subtype_val) ⟨⟨x, hxuS⟩, hxW⟩
-    exact ⟨z.1, hzW, mem_iInter.mpr fun n ↦ mem_iInter.mp hzf n⟩⟩
+      (fun n ↦ (hfo n).preimage continuous_subtypeVal : ∀ n, IsOpen (_ : Set uS))
+      (fun n ↦ (hfd n).preimage huS_open.isOpenMap_subtypeVal)).inter_open_nonempty
+      (Subtype.val ⁻¹' W) (hWo.preimage continuous_subtypeVal) ⟨⟨x, hxuS⟩, hxW⟩
+    exact ⟨z.val, hzW, mem_iInter.mpr fun n ↦ mem_iInter.mp hzf n⟩⟩
   refine ⟨S, hS_baire, fun _ ↦ ?_⟩
-  let F : Set S := {x : S | x.1.1 = 0}
+  let F : Set S := {x : S | x.val.1 = 0}
   have _ : BaireSpace F := (isClosed_singleton.preimage
-    (continuous_fst.comp continuous_subtype_val) : IsClosed F).baireSpace
+    (continuous_fst.comp continuous_subtypeVal) : IsClosed F).baireSpace
   let toF : ℚ → F := fun q ↦ ⟨⟨(0, (q : ℝ)), Or.inr ⟨q, rfl⟩⟩, rfl⟩
   have hIsoToF : Isometry toF := Isometry.of_dist_eq fun q₁ q₂ ↦ by
     change dist ((0 : ℝ), (q₁ : ℝ)) ((0 : ℝ), (q₂ : ℝ)) = dist q₁ q₂
     simp [Prod.dist_eq, Rat.dist_eq]
-  have hSurjToF : Surjective toF := fun z ↦ z.1.2.elim (fun hne ↦ absurd z.2 hne)
-    fun ⟨q, hq⟩ ↦ ⟨q, Subtype.ext (Subtype.ext (Prod.ext z.2.symm hq))⟩
+  have hSurjToF : Surjective toF := fun z ↦ z.val.property.elim (fun hne ↦ absurd z.property hne)
+    fun ⟨q, hq⟩ ↦ ⟨q, Subtype.ext (Subtype.ext (Prod.ext z.property.symm hq))⟩
   exact not_baireSpace_rat
     (hIsoToF.isEmbedding.toHomeomorphOfSurjective hSurjToF).isOpenEmbedding.baireSpace
 

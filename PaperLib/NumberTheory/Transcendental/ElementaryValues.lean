@@ -4,8 +4,9 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.NumberTheory.Real.Irrational
 public import TauCeti.NumberTheory.Transcendental.AlgebraicLogs
 
-import PaperLib.NumberTheory.SiegelShidlovsky.Defs
 import Mathlib.Analysis.Complex.IsIntegral
+import PaperLib.NumberTheory.SiegelShidlovsky.Defs
+import TauCeti.NumberTheory.Transcendental.Lindemann.Corollaries
 
 /-!
 # Transcendental Values of Logarithms, Trigonometric, Hyperbolic, and Inverse Circular Functions
@@ -67,6 +68,11 @@ branch cuts, poles, and clamped intervals, paired with boundary sharpness witnes
 - `Real.isAlgebraic_rat_log_one`, `Real.isAlgebraic_rat_arcsin_zero`,
   `Real.isAlgebraic_rat_arccos_one`, `Real.isAlgebraic_rat_arctan_zero`,
   `Real.isAlgebraic_rat_arccos_two`: boundary algebraicity and clamping sharpness witnesses.
+
+## References
+
+* Labib Haddad, *Des crit\`eres de transcendance inspir\'es par un texte de Kolberg dat\'e de
+  1962*, arXiv:2103.13307 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -96,7 +102,7 @@ namespace TauCeti
 algebraic numbers is transcendental over `ℚ`. -/
 theorem transcendental_rat_of_mem_algebraicLogs {l : ℂ} (hl0 : l ≠ 0) (hl : l ∈ algebraicLogs) :
     Transcendental ℚ l :=
-  fun halg ↦ Complex.transcendental_rat_exp_of_isAlgebraic hl0 halg (mem_algebraicLogs.mp hl)
+  transcendental_of_mem_algebraicLogs hl hl0
 
 end TauCeti
 
@@ -106,7 +112,7 @@ namespace Complex
 complex logarithm `Complex.log α` is transcendental over `ℚ`. -/
 theorem transcendental_rat_log_of_isAlgebraic {α : ℂ} (hα0 : α ≠ 0) (hα1 : α ≠ 1)
     (hα : IsAlgebraic ℚ α) : Transcendental ℚ (Complex.log α) := by
-  refine TauCeti.transcendental_rat_of_mem_algebraicLogs ?_ (TauCeti.log_mem_algebraicLogs hα)
+  refine TauCeti.transcendental_of_mem_algebraicLogs (TauCeti.log_mem_algebraicLogs_iff.mpr hα) ?_
   intro hlog0
   apply hα1
   rw [← Complex.exp_log hα0, hlog0, Complex.exp_zero]

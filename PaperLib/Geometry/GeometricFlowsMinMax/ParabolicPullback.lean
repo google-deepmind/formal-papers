@@ -318,16 +318,15 @@ private theorem eval_finset_sum_holder {γ : ℝ≥0} {X : Type*} [MetricSpace X
     (∑ k ∈ s, g k) x = ∑ k ∈ s, g k x := by
   simpa only [HolderSpace.evalA_apply] using map_sum (HolderSpace.evalA x) g s
 
-private theorem diffQuotParabolic_pde_aux (hβ : 0 < β) (hβα : β < α) (hα1 : α < 1)
+private theorem diffQuotParabolic_pde_aux (hβα : β < α) (hα1 : α < 1)
     (a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
     (b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
     (c f : HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
     (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht)
     (hpde : euclideanParabolicOperatorL hα1.le a b c u = f)
     (v : EuclideanSpace ℝ ι) (h : ℝ) :
-    let hα0 : α ≠ 0 := ne_of_gt (hβ.trans hβα)
-    let embH := HolderSpace.embedL (X := slab (E := EuclideanSpace ℝ ι) t₀ t₁) (Y := ℝ) hβα.le hα0
-    let embP := embedL (E := EuclideanSpace ℝ ι) (F := ℝ) (hab := ht) hβα.le hα0
+    let embH := HolderSpace.inclusionL (X := slab (E := EuclideanSpace ℝ ι) t₀ t₁) (Y := ℝ) hβα.le
+    let embP := embedL (E := EuclideanSpace ℝ ι) (F := ℝ) (hab := ht) hβα.le
     let d2u (i j : ι) : HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ :=
       HolderSpace.compLeftL
         ((ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single j 1)).comp
@@ -342,12 +341,12 @@ private theorem diffQuotParabolic_pde_aux (hβ : 0 < β) (hβα : β < α) (hα1
       (embP (diffQuotParabolic h v u)) =
       embH (HolderSpace.diffQuotHolder h v f) +
         ∑ i, ∑ j, embH (HolderSpace.diffQuotHolder h v (a i j)) *
-          embH (HolderSpace.translateSpatialL (h • v) (d2u i j)) +
+          embH (HolderSpace.slabSpaceIsometryEquivLIE (IsometryEquiv.addRight (h • v)) (d2u i j)) +
         ∑ i, embH (HolderSpace.diffQuotHolder h v (b i)) *
-          embH (HolderSpace.translateSpatialL (h • v) (d1u i)) +
+          embH (HolderSpace.slabSpaceIsometryEquivLIE (IsometryEquiv.addRight (h • v)) (d1u i)) +
         embH (HolderSpace.diffQuotHolder h v c) *
-          embH (HolderSpace.translateSpatialL (h • v) d0u) := by
-  intro hα0 embH embP d2u d1u d0u
+          embH (HolderSpace.slabSpaceIsometryEquivLIE (IsometryEquiv.addRight (h • v)) d0u) := by
+  intro embH embP d2u d1u d0u
   ext p
   have hp1 := congrArg (fun g : HolderSpace α _ ℝ ↦ g (slabSpaceMap (· + h • v) p)) hpde
   have hp0 := congrArg (fun g : HolderSpace α _ ℝ ↦ g p) hpde
@@ -372,10 +371,12 @@ private theorem diffQuotParabolic_pde_aux (hβ : 0 < β) (hβα : β < α) (hα1
     simp [embP, smul_eq_mul]
   rw [ht_dq, h0_dq]
   simp_rw [h2_dq, h1_dq]
+  have hcoe_add : (⇑(IsometryEquiv.addRight (h • v)) : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) =
+      (· + h • v) := funext (IsometryEquiv.addRight_apply (h • v))
   simp only [embH, d2u, d1u, d0u, HolderSpace.add_apply, eval_finset_sum_holder,
-    HolderSpace.mul_apply, HolderSpace.embedL_apply, HolderSpace.diffQuotHolder_apply,
-    HolderSpace.translateSpatialL_apply, HolderSpace.compLeftL_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
+    HolderSpace.mul_apply, HolderSpace.inclusionL_apply, HolderSpace.diffQuotHolder_apply,
+    HolderSpace.slabSpaceIsometryEquivLIE_apply, hcoe_add,
+    HolderSpace.compLeftL_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
     spatialFDerivHolderL_apply, valueHolderL_apply, smul_eq_mul]
   let p1 := slabSpaceMap (· + h • v) p
   let A1 (i j : ι) : ℝ := a i j p1
@@ -452,25 +453,23 @@ theorem exists_spatialFDeriv_mem_parabolicC2HolderSpace (hβ : 0 < β) (hβα : 
     (hdf : ∀ (t : Icc t₀ t₁) (x : EuclideanSpace ℝ ι),
       HasDerivAt (fun s : ℝ ↦ f (slabMk (x + s • v) t)) (df (slabMk x t)) 0)
     (dg : CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ)
-    (hdg : Tendsto (fun h : ℝ ↦ CkHolderSpace.embedL hβα.le (ne_of_gt (hβ.trans hβα))
-      (CkHolderSpace.diffQuotCk h v (u.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩))) (𝓝[≠] 0)
-      (𝓝 (CkHolderSpace.embedL hβα.le (ne_of_gt (hβ.trans hβα)) dg))) :
+    (hdg : Tendsto (fun h : ℝ ↦ CkHolderSpace.inclusionL hβα.le
+      (CkHolderSpace.diffQuotCk h v (spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u))) (𝓝[≠] 0)
+      (𝓝 (CkHolderSpace.inclusionL hβα.le dg))) :
     ∃ du : ParabolicC2HolderSpace β (EuclideanSpace ℝ ι) ℝ ht,
       (∀ p, du p = spatialFDerivL u p v) ∧
-      du.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩ =
-        CkHolderSpace.embedL hβα.le (ne_of_gt (hβ.trans hβα)) dg ∧
+      spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ du = CkHolderSpace.inclusionL hβα.le dg ∧
       ∀ p, euclideanParabolicOperatorL (hβα.trans hα1).le
-        (fun i j ↦ HolderSpace.embedL hβα.le (ne_of_gt (hβ.trans hβα)) (a i j))
-        (fun i ↦ HolderSpace.embedL hβα.le (ne_of_gt (hβ.trans hβα)) (b i))
-        (HolderSpace.embedL hβα.le (ne_of_gt (hβ.trans hβα)) c) du p =
+        (fun i j ↦ HolderSpace.inclusionL hβα.le (a i j))
+        (fun i ↦ HolderSpace.inclusionL hβα.le (b i))
+        (HolderSpace.inclusionL hβα.le c) du p =
         df p + ∑ i, ∑ j, da i j p * spatialSecondFDerivL u p
             (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
           ∑ i, db i p * spatialFDerivL u p (EuclideanSpace.single i 1) + dc p * u p := by
-  have hα0 : α ≠ 0 := ne_of_gt (hβ.trans hβα)
   have hβ1 : β < 1 := hβα.trans hα1
-  let embH := HolderSpace.embedL (X := slab (E := EuclideanSpace ℝ ι) t₀ t₁) (Y := ℝ) hβα.le hα0
-  let embP := embedL (E := EuclideanSpace ℝ ι) (F := ℝ) (hab := ht) hβα.le hα0
-  let embC := CkHolderSpace.embedL (k := 2) (E := EuclideanSpace ℝ ι) (F := ℝ) hβα.le hα0
+  let embH := HolderSpace.inclusionL (X := slab (E := EuclideanSpace ℝ ι) t₀ t₁) (Y := ℝ) hβα.le
+  let embP := embedL (E := EuclideanSpace ℝ ι) (F := ℝ) (hab := ht) hβα.le
+  let embC := CkHolderSpace.inclusionL (k := 2) (E := EuclideanSpace ℝ ι) (F := ℝ) hβα.le
   let aβ := fun i j ↦ embH (a i j)
   let bβ := fun i ↦ embH (b i)
   let cβ := embH c
@@ -490,45 +489,46 @@ theorem exists_spatialFDeriv_mem_parabolicC2HolderSpace (hβ : 0 < β) (hβα : 
   let rhsH (h : ℝ) : HolderSpace β (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ :=
     embH (HolderSpace.diffQuotHolder h v f) +
       ∑ i, ∑ j, embH (HolderSpace.diffQuotHolder h v (a i j)) *
-        embH (HolderSpace.translateSpatialL (h • v) (d2u i j)) +
+        embH (HolderSpace.slabSpaceIsometryEquivLIE (IsometryEquiv.addRight (h • v)) (d2u i j)) +
       ∑ i, embH (HolderSpace.diffQuotHolder h v (b i)) *
-        embH (HolderSpace.translateSpatialL (h • v) (d1u i)) +
+        embH (HolderSpace.slabSpaceIsometryEquivLIE (IsometryEquiv.addRight (h • v)) (d1u i)) +
       embH (HolderSpace.diffQuotHolder h v c) *
-        embH (HolderSpace.translateSpatialL (h • v) d0u)
+        embH (HolderSpace.slabSpaceIsometryEquivLIE (IsometryEquiv.addRight (h • v)) d0u)
   let rhsLim : HolderSpace β (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ :=
     embH df + ∑ i, ∑ j, embH (da i j) * embH (d2u i j) +
       ∑ i, embH (db i) * embH (d1u i) + embH dc * embH d0u
   have hpde_dq (h : ℝ) :
       euclideanParabolicOperatorL hβ1.le aβ bβ cβ (embP (diffQuotParabolic h v u)) = rhsH h :=
-    diffQuotParabolic_pde_aux hβ hβα hα1 a b c f u hpde v h
+    diffQuotParabolic_pde_aux hβα hα1 a b c f u hpde v h
   have htr_tend (w : HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ) :
-      Tendsto (fun h : ℝ ↦ embH (HolderSpace.translateSpatialL (h • v) w)) (𝓝[≠] 0)
-        (𝓝 (embH w)) := by
+      Tendsto (fun h : ℝ ↦
+          embH (HolderSpace.slabSpaceIsometryEquivLIE (IsometryEquiv.addRight (h • v)) w))
+        (𝓝[≠] 0) (𝓝 (embH w)) := by
     have hsm : Tendsto (fun h : ℝ ↦ h • v) (𝓝[≠] 0) (𝓝 0) := by
       have hc : Continuous (fun h : ℝ ↦ h • v) := continuous_id.smul continuous_const
       simpa using hc.continuousWithinAt (s := {0}ᶜ) (x := 0) |>.tendsto
-    exact (HolderSpace.tendsto_embedL_translateSpatialL hβα w).comp hsm
+    exact (HolderSpace.tendsto_inclusionL_slabSpaceIsometryEquivLIE_addRight hβα w).comp hsm
   have hrhs_tend : Tendsto rhsH (𝓝[≠] 0) (𝓝 rhsLim) := by
-    have hf_t := HolderSpace.tendsto_embedL_diffQuotHolder hβα v f df hdf
-    have hc_t := (HolderSpace.tendsto_embedL_diffQuotHolder hβα v c dc hdc).mul (htr_tend d0u)
+    have hf_t := HolderSpace.tendsto_inclusionL_diffQuotHolder hβα v f df hdf
+    have hc_t := (HolderSpace.tendsto_inclusionL_diffQuotHolder hβα v c dc hdc).mul (htr_tend d0u)
     have hb_t : Tendsto (fun h : ℝ ↦ ∑ i, embH (HolderSpace.diffQuotHolder h v (b i)) *
-        embH (HolderSpace.translateSpatialL (h • v) (d1u i))) (𝓝[≠] 0)
-        (𝓝 (∑ i, embH (db i) * embH (d1u i))) :=
+        embH (HolderSpace.slabSpaceIsometryEquivLIE (IsometryEquiv.addRight (h • v)) (d1u i)))
+        (𝓝[≠] 0) (𝓝 (∑ i, embH (db i) * embH (d1u i))) :=
       tendsto_finsetSum Finset.univ fun i _ ↦
-        (HolderSpace.tendsto_embedL_diffQuotHolder hβα v (b i) (db i) (hdb i)).mul
+        (HolderSpace.tendsto_inclusionL_diffQuotHolder hβα v (b i) (db i) (hdb i)).mul
           (htr_tend (d1u i))
     have ha_t : Tendsto (fun h : ℝ ↦ ∑ i, ∑ j, embH (HolderSpace.diffQuotHolder h v (a i j)) *
-        embH (HolderSpace.translateSpatialL (h • v) (d2u i j))) (𝓝[≠] 0)
-        (𝓝 (∑ i, ∑ j, embH (da i j) * embH (d2u i j))) :=
+        embH (HolderSpace.slabSpaceIsometryEquivLIE (IsometryEquiv.addRight (h • v)) (d2u i j)))
+        (𝓝[≠] 0) (𝓝 (∑ i, ∑ j, embH (da i j) * embH (d2u i j))) :=
       tendsto_finsetSum Finset.univ fun i _ ↦ tendsto_finsetSum Finset.univ fun j _ ↦
-        (HolderSpace.tendsto_embedL_diffQuotHolder hβα v (a i j) (da i j) (hda i j)).mul
+        (HolderSpace.tendsto_inclusionL_diffQuotHolder hβα v (a i j) (da i j) (hda i j)).mul
           (htr_tend (d2u i j))
     exact ((hf_t.add ha_t).add hb_t).add hc_t
   let du : ParabolicC2HolderSpace β (EuclideanSpace ℝ ι) ℝ ht := Φ.symm (rhsLim, embC dg)
   have hdu_tend : Tendsto (fun h : ℝ ↦ embP (diffQuotParabolic h v u)) (𝓝[≠] 0) (𝓝 du) := by
     have hpair : Tendsto (fun h : ℝ ↦
         (rhsH h, embC (CkHolderSpace.diffQuotCk h v
-          (u.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩)))) (𝓝[≠] 0) (𝓝 (rhsLim, embC dg)) :=
+          (spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u)))) (𝓝[≠] 0) (𝓝 (rhsLim, embC dg)) :=
       hrhs_tend.prodMk_nhds hdg
     have hsymm := (Φ.symm.continuous.tendsto (rhsLim, embC dg)).comp hpair
     refine hsymm.congr' ?_
@@ -536,7 +536,7 @@ theorem exists_spatialFDeriv_mem_parabolicC2HolderSpace (hβ : 0 < β) (hβα : 
     exact (euclideanCauchyDataCLE_symm_eq_iff ht hβ hβ1 aβ bβ cβ hlam haβ_low _ _ _).mpr
       ⟨hpde_dq h, by rw [spatialTrace_embedL, spatialTrace_diffQuotParabolic]⟩
   have hdu_eq : euclideanParabolicOperatorL hβ1.le aβ bβ cβ du = rhsLim ∧
-      du.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩ = embC dg :=
+      spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ du = embC dg :=
     (euclideanCauchyDataCLE_symm_eq_iff ht hβ hβ1 aβ bβ cβ hlam haβ_low _ _ _).mp rfl
   refine ⟨du, fun p ↦ ?_, hdu_eq.2, fun p ↦ ?_⟩
   · have heval : Continuous (fun w : ParabolicC2HolderSpace β (EuclideanSpace ℝ ι) ℝ ht ↦ w p) :=
@@ -563,8 +563,8 @@ theorem exists_spatialFDeriv_mem_parabolicC2HolderSpace (hβ : 0 < β) (hβα : 
     rw [h]
     dsimp only [rhsLim]
     rw [HolderSpace.add_apply, HolderSpace.add_apply, HolderSpace.add_apply,
-      HolderSpace.mul_apply, HolderSpace.embedL_apply, HolderSpace.embedL_apply,
-      HolderSpace.embedL_apply, eval_finset_sum_holder, eval_finset_sum_holder]
+      HolderSpace.mul_apply, HolderSpace.inclusionL_apply, HolderSpace.inclusionL_apply,
+      HolderSpace.inclusionL_apply, eval_finset_sum_holder, eval_finset_sum_holder]
     have hd2 (i j : ι) : d2u i j p =
         spatialSecondFDerivL u p (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) := by
       dsimp only [d2u]
@@ -582,9 +582,9 @@ theorem exists_spatialFDeriv_mem_parabolicC2HolderSpace (hβ : 0 < β) (hβα : 
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [eval_finset_sum_holder]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [HolderSpace.mul_apply, HolderSpace.embedL_apply, HolderSpace.embedL_apply, hd2]
+      rw [HolderSpace.mul_apply, HolderSpace.inclusionL_apply, HolderSpace.inclusionL_apply, hd2]
     · refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [HolderSpace.mul_apply, HolderSpace.embedL_apply, HolderSpace.embedL_apply, hd1]
+      rw [HolderSpace.mul_apply, HolderSpace.inclusionL_apply, HolderSpace.inclusionL_apply, hd1]
 
 end LinearBootstrap
 

@@ -31,6 +31,11 @@ and `PaperLib.Geometry.DiscreteConformal.EuclideanTriangle`.
 - `DiscreteConformal.oneRing_max_principle`, `DiscreteConformal.oneRing_min_principle`,
   `DiscreteConformal.oneRing_exists_ge_and_le`, `DiscreteConformal.isLinkCycle_max_principle`,
   `DiscreteConformal.isLinkCycle_min_principle`.
+
+## References
+
+* Song Dai, Tianqi Wu, *Rigidity of the Delaunay triangulations of the plane*, arXiv:2305.02609
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -137,11 +142,11 @@ lemma disjoint_innerVertices_boundaryVertices (T : AbstractSimplicialComplex V) 
 
 /-- The realized closed simplex in `T.Realization` spanned by `σ : Finset V`. -/
 def closedSimplex (T : AbstractSimplicialComplex V) (σ : Finset V) : Set T.Realization :=
-  {x : T.Realization | x.1.support ⊆ σ}
+  {x : T.Realization | x.val.support ⊆ σ}
 lemma closedSimplex_def (T : AbstractSimplicialComplex V) (σ : Finset V) :
-    closedSimplex T σ = {x : T.Realization | x.1.support ⊆ σ} := rfl
+    closedSimplex T σ = {x : T.Realization | x.val.support ⊆ σ} := rfl
 @[simp, grind =] lemma mem_closedSimplex_iff {T : AbstractSimplicialComplex V} {σ : Finset V}
-    {x : T.Realization} : x ∈ closedSimplex T σ ↔ x.1.support ⊆ σ := Iff.rfl
+    {x : T.Realization} : x ∈ closedSimplex T σ ↔ x.val.support ⊆ σ := Iff.rfl
 @[grind =] lemma vertex_mem_closedSimplex_iff {T : AbstractSimplicialComplex V} {σ : Finset V}
     {v : V} : T.vertex v ∈ closedSimplex T σ ↔ v ∈ σ := by simp [closedSimplex_def]
 lemma closedSimplex_mono {T : AbstractSimplicialComplex V} {σ τ : Finset V} (h : σ ⊆ τ) :
@@ -153,7 +158,7 @@ lemma range_faceInclusion_eq_closedSimplex {T : AbstractSimplicialComplex V} {σ
   classical
   ext x; simp only [Set.mem_range, mem_closedSimplex_iff]
   exact ⟨fun ⟨y, hy⟩ ↦ by simpa [← hy] using StandardSimplex.support_subset y,
-    fun hx ↦ ⟨⟨x.1, by rw [Finset.coe_image, mem_standardSimplex_iff]; exact
+    fun hx ↦ ⟨⟨x.val, by rw [Finset.coe_image, mem_standardSimplex_iff]; exact
       ⟨Realization.nonneg T x, Realization.sum_eq_one T x, hx⟩⟩,
       Subtype.ext (T.faceInclusion_val ⟨σ, hσ⟩ _)⟩⟩
 
@@ -581,29 +586,31 @@ variable {V : Type*}
 /-- Discrete Gaussian curvature at vertex `i : V`:
 $K_i(l) = 2\pi - \frac{1}{2} \sum_{(j, k)} \theta_l^i(j, k)$ over triangles `{i, j, k}` of `T`. -/
 noncomputable def discreteCurvature (T : AbstractSimplicialComplex V) (l : V → V → ℝ) (i : V) : ℝ :=
-  2 * Real.pi - (1 / 2 : ℝ) * ∑ᶠ p : {p : V × V // IsTriangle T i p.1 p.2}, triAngle l i p.1.1 p.1.2
+  2 * Real.pi - (1 / 2 : ℝ) * ∑ᶠ p : {p : V × V // IsTriangle T i p.1 p.2}, triAngle l i p.val.1
+      p.val.2
 lemma discreteCurvature_def (T : AbstractSimplicialComplex V) (l : V → V → ℝ) (i : V) :
     discreteCurvature T l i = 2 * Real.pi -
-      (1 / 2 : ℝ) * ∑ᶠ p : {p : V × V // IsTriangle T i p.1 p.2}, triAngle l i p.1.1 p.1.2 := rfl
+      (1 / 2 : ℝ) * ∑ᶠ p : {p : V × V // IsTriangle T i p.1 p.2}, triAngle l i p.val.1 p.val.2 :=
+          rfl
 
 /-- Symmetric cotangent weight $w_{ij}(l) = \frac{1}{2} \sum_{k} \cot \theta_l^k(i, j)$. -/
 noncomputable def cotanWeight (T : AbstractSimplicialComplex V) (l : V → V → ℝ) (i j : V) : ℝ :=
-  (1 / 2 : ℝ) * ∑ᶠ k : {k : V // IsTriangle T i j k}, Real.cot (triAngle l k.1 i j)
+  (1 / 2 : ℝ) * ∑ᶠ k : {k : V // IsTriangle T i j k}, Real.cot (triAngle l k.val i j)
 lemma cotanWeight_def (T : AbstractSimplicialComplex V) (l : V → V → ℝ) (i j : V) :
     cotanWeight T l i j =
-      (1 / 2 : ℝ) * ∑ᶠ k : {k : V // IsTriangle T i j k}, Real.cot (triAngle l k.1 i j) := rfl
+      (1 / 2 : ℝ) * ∑ᶠ k : {k : V // IsTriangle T i j k}, Real.cot (triAngle l k.val i j) := rfl
 
 /-- Symmetry of `cotanWeight` in `(i, j)` whenever `l` is symmetric. -/
 theorem cotanWeight_symm (T : AbstractSimplicialComplex V) {l : V → V → ℝ}
     (hl : ∀ a b, l a b = l b a) (i j : V) : cotanWeight T l i j = cotanWeight T l j i := by
-  rw [cotanWeight_def, cotanWeight_def, ← finsum_comp_equiv (⟨fun k ↦ ⟨k.1, k.2.swap_12⟩,
-    fun k ↦ ⟨k.1, k.2.swap_12⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩ :
+  rw [cotanWeight_def, cotanWeight_def, ← finsum_comp_equiv (⟨fun k ↦ ⟨k.val, k.property.swap_12⟩,
+    fun k ↦ ⟨k.val, k.property.swap_12⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩ :
       {k : V // IsTriangle T i j k} ≃ {k : V // IsTriangle T j i k})]
   congr 1; exact finsum_congr fun k ↦ by dsimp; rw [triAngle_swap (hl i j)]
 
 lemma cotanWeight_eq_zero_of_not_adj {T : AbstractSimplicialComplex V} (l : V → V → ℝ) {i j : V}
     (h : ¬ T.oneSkeleton.Adj i j) : cotanWeight T l i j = 0 := by
-  have : IsEmpty {k : V // IsTriangle T i j k} := ⟨fun k ↦ h k.2.adj_12⟩
+  have : IsEmpty {k : V // IsTriangle T i j k} := ⟨fun k ↦ h k.property.adj_12⟩
   rw [cotanWeight_def, finsum_of_isEmpty, mul_zero]
 
 /-- When `{i, j}` has exactly two distinct opposite vertices `k₁ ≠ k₂` in `T`,
@@ -615,8 +622,8 @@ theorem cotanWeight_eq_half_add_of_two_opp {T : AbstractSimplicialComplex V} (l 
   classical
   let e : Fin 2 ≃ {k : V // IsTriangle T i j k} :=
     ⟨fun m ↦ if m = 0 then ⟨k₁, (hopp k₁).mpr (Or.inl rfl)⟩ else ⟨k₂, (hopp k₂).mpr (Or.inr rfl)⟩,
-     fun k ↦ if k.1 = k₁ then 0 else 1, fun m ↦ by fin_cases m <;> simp [hne.symm],
-     fun k ↦ Subtype.ext <| by rcases (hopp k.1).mp k.2 with h | h <;> simp [h, hne.symm]⟩
+     fun k ↦ if k.val = k₁ then 0 else 1, fun m ↦ by fin_cases m <;> simp [hne.symm],
+     fun k ↦ Subtype.ext <| by rcases (hopp k.val).mp k.property with h | h <;> simp [h, hne.symm]⟩
   rw [cotanWeight_def, ← finsum_comp_equiv e, finsum_eq_sum_of_fintype, Fin.sum_univ_two]; simp [e]
 
 lemma cycPrev_ne_cycNext {m : ℕ} (hm : 3 ≤ m) (r : Fin m) :
@@ -666,8 +673,8 @@ theorem discreteCurvature_eq_two_pi_sub_sum_cyclic {T : AbstractSimplicialComple
   let nxt := cycNext hm0; let prv := cycPrev hm0
   have htri_fwd := isTriangle_of_cyclic_enum hm0 hadj
   have hmem (p : {p : V × V // IsTriangle T i p.1 p.2}) :
-      (∃ r : Fin m, p.1 = (c r, c (nxt r))) ∨ (∃ r : Fin m, p.1 = (c (nxt r), c r)) := by
-    have hp := vertexLink_oneSkeleton_adj_iff_isTriangle.mpr p.2
+      (∃ r : Fin m, p.val = (c r, c (nxt r))) ∨ (∃ r : Fin m, p.val = (c (nxt r), c r)) := by
+    have hp := vertexLink_oneSkeleton_adj_iff_isTriangle.mpr p.property
     obtain ⟨r, hr⟩ := hverts ▸ mem_vertices_of_oneSkeleton_adj hp.symm
     obtain ⟨s, hs⟩ := hverts ▸ mem_vertices_of_oneSkeleton_adj hp
     rcases (cycAdj_iff_eq_next_or_prev hm0 r s).mp ((hadj r s).mp (hr ▸ hs ▸ hp)) with rfl | rfl
@@ -679,7 +686,7 @@ theorem discreteCurvature_eq_two_pi_sub_sum_cyclic {T : AbstractSimplicialComple
       dsimp only [nxt] at h1 h2; rw [← h1, ← h2, cycPrev_cycNext]
   let e : Fin m ⊕ Fin m ≃ {p : V × V // IsTriangle T i p.1 p.2} :=
     ⟨Sum.elim (fun r ↦ ⟨(c r, c (nxt r)), htri_fwd r⟩) (fun r ↦ ⟨(c (nxt r), c r),
-      (htri_fwd r).swap_23⟩), fun p ↦ if h : ∃ r : Fin m, p.1 = (c r, c (nxt r)) then
+      (htri_fwd r).swap_23⟩), fun p ↦ if h : ∃ r : Fin m, p.val = (c r, c (nxt r)) then
       Sum.inl h.choose else Sum.inr ((hmem p).resolve_left h).choose, fun x ↦ by
       rcases x with r | r <;> dsimp only [Sum.elim_inl, Sum.elim_inr] <;> split_ifs with hex
       · exact congrArg Sum.inl (hc_inj (congrArg Prod.fst hex.choose_spec).symm)
@@ -745,10 +752,10 @@ theorem isOpen_starAdmissible {T : AbstractSimplicialComplex V} (l : V → V →
       ⟨mem_vertices_of_oneSkeleton_adj hadj.symm, mem_vertices_of_oneSkeleton_adj hadj⟩
     let _ : Finite {p : V × V // IsTriangle T i p.1 p.2} := hSfin.to_subtype
     rw [show {u : V → ℝ | IsStarAdmissible T l i u} = ⋂ p : {p : V × V // IsTriangle T i p.1 p.2},
-        (fun u : V → ℝ ↦ ![u i, u p.1.1, u p.1.2]) ⁻¹' {w : Fin 3 → ℝ | IsEuclidTriAdmissible
-          (fun _ ↦ 0) ![l p.1.1 p.1.2 ^ 2 / 2, l i p.1.2 ^ 2 / 2, l i p.1.1 ^ 2 / 2] w} by
+        (fun u : V → ℝ ↦ ![u i, u p.val.1, u p.val.2]) ⁻¹' {w : Fin 3 → ℝ | IsEuclidTriAdmissible
+          (fun _ ↦ 0) ![l p.val.1 p.val.2 ^ 2 / 2, l i p.val.2 ^ 2 / 2, l i p.val.1 ^ 2 / 2] w} by
       ext u; simp only [Set.mem_ofPred_eq, Set.mem_iInter, Set.mem_preimage, isStarAdmissible_iff]
-      exact ⟨fun h p ↦ (h p.1.1 p.1.2 p.2).2.2.2, fun h j k hjk ↦
+      exact ⟨fun h p ↦ (h p.val.1 p.val.2 p.property).2.2.2, fun h j k hjk ↦
         ⟨(hpos j k hjk).1, (hpos j k hjk).2.1, (hpos j k hjk).2.2, h ⟨(j, k), hjk⟩⟩⟩]
     exact isOpen_iInter_of_finite fun p ↦ (isOpen_euclidTriAdmissible _ _).preimage
       (continuous_pi fun m ↦ by fin_cases m <;> simpa using continuous_apply _)
@@ -813,7 +820,7 @@ theorem hasDerivAt_discreteCurvature {T : AbstractSimplicialComplex V} {l : V �
     (hdj : ∀ j : V, T.oneSkeleton.Adj i j → HasDerivAt (fun t ↦ u t j) (u' j) t₀) :
     HasDerivAt (fun t ↦ discreteCurvature T (conformalScale (u t) l) i)
       (- ∑ᶠ j : {j : V // T.oneSkeleton.Adj i j},
-        cotanWeight T (conformalScale (u t₀) l) i j.1 * (u' j.1 - u' i)) t₀ := by
+        cotanWeight T (conformalScale (u t₀) l) i j.val * (u' j.val - u' i)) t₀ := by
   classical
   obtain ⟨m, hm, c, hc_inj, hverts, hadj_cyc, hc_adj, htri_c⟩ := exists_cyclic_enum_triangles hlink
   have hm0 : 0 < m := by omega
@@ -843,9 +850,9 @@ theorem hasDerivAt_discreteCurvature {T : AbstractSimplicialComplex V} {l : V �
     ring]
   let eAdj : Fin m ≃ {j : V // T.oneSkeleton.Adj i j} :=
     ⟨fun s ↦ ⟨c s, hc_adj s⟩, fun j ↦ (Set.mem_range.mp (hverts ▸
-      T.mem_vertices_vertexLink_iff.mpr j.2)).choose, fun s ↦ hc_inj (Set.mem_range.mp
+      T.mem_vertices_vertexLink_iff.mpr j.property)).choose, fun s ↦ hc_inj (Set.mem_range.mp
       (hverts ▸ T.mem_vertices_vertexLink_iff.mpr (hc_adj s))).choose_spec, fun j ↦ Subtype.ext
-      (Set.mem_range.mp (hverts ▸ T.mem_vertices_vertexLink_iff.mpr j.2)).choose_spec⟩
+      (Set.mem_range.mp (hverts ▸ T.mem_vertices_vertexLink_iff.mpr j.property)).choose_spec⟩
   rw [← finsum_comp_equiv eAdj, finsum_eq_sum_of_fintype]; rfl
 
 /-- Smoothness (`ContDiffAt ℝ n` for all `n : ℕ∞ω`) of `discreteCurvature` on `S → ℝ`. -/

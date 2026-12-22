@@ -63,6 +63,9 @@ witnesses, formalized unconditionally under standard Lean axioms.
 * [T. Lando, I. Arab, and P. E. Oliveira, *Properties of increasing odds rate distributions with a
   statistical application*][lando2022] (2022), Journal of Statistical Planning and Inference 221,
   121–133, doi:10.1016/j.jspi.2022.05.004.
+* Idir Arab, Milto Hadjikyriakou, Paulo Eduardo Oliveira, *Stochastic orders and shape
+  properties for a new distorted proportional odds model*, arXiv:2411.03828 (2025) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -385,7 +388,7 @@ theorem not_isDOR_expMeasure {r : ℝ} (hr : 0 < r) : ¬ IsDOR (expMeasure r) :=
     oddsFun_expMeasure hr (div_nonneg zero_le_one hr.le), mul_zero,
     mul_div_cancel₀ _ hr.ne', mul_div_cancel₀ _ hr.ne', Real.exp_zero] at hineq
   have hexp1 : 2 < Real.exp 1 := by linarith [Real.add_one_lt_exp one_ne_zero]
-  have hexp2 : Real.exp 2 = Real.exp 1 ^ 2 := by rw [← Real.exp_nat_mul]; norm_num
+  have hexp2 : Real.exp 2 = Real.exp 1 ^ 2 := by rw [← Real.exp_natCast_mul]; norm_num
   simp only [smul_eq_mul] at hineq
   rw [hexp2] at hineq
   nlinarith

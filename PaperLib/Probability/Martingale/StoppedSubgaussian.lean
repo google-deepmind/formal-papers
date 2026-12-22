@@ -44,6 +44,11 @@ benchmarks. All results are proved under standard Lean axioms.
   `ProbabilityTheory.exists_condUniformUnitCircle_stopped_subgaussian_witness`,
   `ProbabilityTheory.exists_uncentered_violating_stopped_subgaussian`: non-vacuity and
   conditional-centering sharpness benchmarks.
+
+## References
+
+* William Verreault, *Almost sure upper bound for sums of random multiplicative functions and
+  critical chaos*, arXiv:2608.21354 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -480,7 +485,7 @@ lemma isCondSymmetricSign_def {Ω : Type*} (m : MeasurableSpace Ω) [MeasurableS
     IsCondSymmetricSign m Z μ ↔
       (∀ᵐ ω ∂μ, Z ω = 1 ∨ Z ω = -1) ∧
         ∀ s, MeasurableSet[m] s → μ (s ∩ {ω | Z ω = 1}) = μ (s ∩ {ω | Z ω = -1}) :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+  ⟨fun h ↦ ⟨h.ae_eq_one_or_neg_one, h.measure_inter_eq⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
 /-- Simp characterization of `IsCondSymmetricSign`. -/
 @[simp, grind =]
@@ -541,7 +546,7 @@ lemma isCondUniformUnitCircle_def {Ω : Type*} (m : MeasurableSpace Ω) [Measura
         ∀ u : ℂ, ‖u‖ = 1 → ∀ s, MeasurableSet[m] s →
           ∀ B : Set ℂ, MeasurableSet B →
             μ (s ∩ (fun ω ↦ u * Z ω) ⁻¹' B) = μ (s ∩ Z ⁻¹' B) :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+  ⟨fun h ↦ ⟨h.ae_norm_eq_one, h.measure_inter_preimage_mul_eq⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
 /-- Simp characterization of `IsCondUniformUnitCircle`. -/
 @[simp, grind =]
@@ -785,7 +790,7 @@ theorem exists_uncentered_violating_stopped_subgaussian :
     have hsum := Real.sum_le_exp_of_nonneg zero_le_one 5
     norm_num [Finset.sum_range_succ, Nat.factorial] at hsum
     have hpow : (27 / 10 : ℝ) ^ 3 ≤ Real.exp 1 ^ 3 := pow_le_pow_left₀ (by norm_num) (by linarith) 3
-    rw [show Real.exp 1 ^ 3 = Real.exp 3 by rw [← Real.exp_nat_mul]; norm_num] at hpow
+    rw [show Real.exp 1 ^ 3 = Real.exp 3 by rw [← Real.exp_natCast_mul]; norm_num] at hpow
     linarith [show (16 : ℝ) < (27 / 10 : ℝ) ^ 3 by norm_num]
   have hlog2 : Real.log 2 < (81 / 100 : ℝ) := by
     have h4 : 4 * Real.log 2 < 3 := by

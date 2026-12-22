@@ -233,14 +233,14 @@ private lemma gaussGreen_ball_zero {n : ℕ} (hn : 2 ≤ n) {R : ℝ} (hR : 0 < 
           (2 * deriv ρ (r ^ 2) * r) * ⟪F (r • (θ : En)), (θ : En)⟫_ℝ +
             ρ (r ^ 2) * g (r • (θ : En)) := fun θ ↦ by
         have hnorm : ‖r • (θ : En)‖ = r := by
-          rw [norm_smul, Real.norm_of_nonneg hr.le, mem_sphere_zero_iff_norm.mp θ.2, mul_one]
+          rw [norm_smul, Real.norm_of_nonneg hr.le, mem_sphere_zero_iff_norm.mp θ.property, mul_one]
         rw [fderivDivergence_radial_smul hρ hF, hnorm, inner_smul_right]; ring
       have : IsFiniteMeasure σ :=
         ⟨by rw [TauCeti.toSphere_volume_apply_univ]; exact ENNReal.ofReal_lt_top⟩
       have hc_smul : Continuous fun θ : sphere (0 : En) 1 ↦ r • (θ : En) :=
-        (continuous_const : Continuous fun _ : sphere (0 : En) 1 ↦ r).smul continuous_subtype_val
+        (continuous_const : Continuous fun _ : sphere (0 : En) 1 ↦ r).smul continuous_subtypeVal
       have hc1 : Continuous fun θ : sphere (0 : En) 1 ↦ ⟪F (r • (θ : En)), (θ : En)⟫_ℝ :=
-        (hF.continuous.comp hc_smul).inner (𝕜 := ℝ) continuous_subtype_val
+        (hF.continuous.comp hc_smul).inner (𝕜 := ℝ) continuous_subtypeVal
       have hc2 : Continuous fun θ : sphere (0 : En) 1 ↦ g (r • (θ : En)) := hg_cont.comp hc_smul
       have hi1 : Integrable (fun θ : sphere (0 : En) 1 ↦ ⟪F (r • (θ : En)), (θ : En)⟫_ℝ) σ :=
         hc1.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
@@ -300,12 +300,13 @@ private lemma gaussGreen_ball_zero {n : ℕ} (hn : 2 ≤ n) {R : ℝ} (hR : 0 < 
     have hfin : n - 1 = Module.finrank ℝ En - 1 := by rw [finrank_euclideanSpace_fin]
     rw [TauCeti.setIntegral_sphere_eq_smul_setIntegral_sphere_zero_one (n - 1) 0 hR, hfin,
       TauCeti.euclideanHausdorffMeasure_restrict_sphere,
-      (MeasurableEmbedding.subtype_coe isClosed_sphere.measurableSet).integral_map, ← hfin,
+      (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).integral_map, ← hfin,
       hΦ_r R, smul_eq_mul]
     congr 1; refine integral_congr_ae (ae_of_all _ fun θ ↦ ?_)
     dsimp only
     have hnorm : ‖(0 : En) + R • (θ : En)‖ = R := by
-      rw [zero_add, norm_smul, Real.norm_of_nonneg hR.le, mem_sphere_zero_iff_norm.mp θ.2, mul_one]
+      rw [zero_add, norm_smul, Real.norm_of_nonneg hR.le, mem_sphere_zero_iff_norm.mp θ.property,
+          mul_one]
     rw [hnorm, zero_add, inv_smul_smul₀ hR.ne']
   exact hΨR.symm.trans (hR_eq.symm.trans hΦR)
 

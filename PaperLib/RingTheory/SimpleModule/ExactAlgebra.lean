@@ -49,6 +49,11 @@ faithfully flat.
   `Module.faithfullyFlat_of_isExactAlgebra_of_isIndecomposableRing`: indecomposable semirings
   and rings, `TauCeti` bridges, idempotent generators of ideals in commutative semisimple rings,
   and faithful flatness of nontrivial modules over commutative indecomposable exact algebras.
+
+## References
+
+* Piotr Krylov, Askar Tuganbaev, *Formal Matrix Rings: Isomorphism Problem*, arXiv:2301.03219
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

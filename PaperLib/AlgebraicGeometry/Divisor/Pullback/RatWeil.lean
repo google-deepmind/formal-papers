@@ -316,13 +316,13 @@ lemma IsReducedDivisor.isBoundary {D : RatWeilDivisor P} (hD : D.IsReducedDiviso
 $\lceil -D \rceil = -\lfloor D \rfloor$. -/
 @[simp, grind =]
 theorem roundUp_neg (D : RatWeilDivisor P) : roundUp (-D) = -floor D :=
-  Finsupp.ext fun x ↦ by rw [roundUp_apply, Finsupp.coe_neg, Pi.neg_apply, Int.ceil_neg]; rfl
+  Finsupp.ext fun x ↦ by rw [roundUp_apply, FunLike.coe_neg, Pi.neg_apply, Int.ceil_neg]; rfl
 
 /-- **Duality between floor and round-up under negation:**
 $\lfloor -D \rfloor = -\lceil D \rceil$. -/
 @[simp, grind =]
 theorem floor_neg (D : RatWeilDivisor P) : floor (-D) = -roundUp D :=
-  Finsupp.ext fun x ↦ by rw [floor_apply, Finsupp.coe_neg, Pi.neg_apply, Int.floor_neg]; rfl
+  Finsupp.ext fun x ↦ by rw [floor_apply, FunLike.coe_neg, Pi.neg_apply, Int.floor_neg]; rfl
 
 /-- The floor of an integral Weil divisor embedded in $\mathrm{Div}_{\mathbb{Q}}(P)$ is itself. -/
 @[simp, grind =]
@@ -343,7 +343,7 @@ theorem roundUp_toRatWeilDivisor (E : WeilDivisor P) :
 theorem fract_toRatWeilDivisor (E : WeilDivisor P) :
     fract (WeilDivisor.toRatWeilDivisor E) = 0 :=
   Finsupp.ext fun x ↦ by
-    rw [fract_apply, WeilDivisor.toRatWeilDivisor_apply, Int.fract_intCast, Finsupp.coe_zero,
+    rw [fract_apply, WeilDivisor.toRatWeilDivisor_apply, Int.fract_intCast, FunLike.coe_zero,
       Pi.zero_apply]
 
 /-- **Translation of floor by an integral Weil divisor:**
@@ -352,8 +352,8 @@ $\lfloor D + E \rfloor = \lfloor D \rfloor + E$. -/
 theorem floor_add_toRatWeilDivisor (D : RatWeilDivisor P) (E : WeilDivisor P) :
     floor (D + WeilDivisor.toRatWeilDivisor E) = floor D + E :=
   Finsupp.ext fun x ↦ by
-    rw [floor_apply, Finsupp.coe_add, Pi.add_apply, WeilDivisor.toRatWeilDivisor_apply,
-      Int.floor_add_intCast, Finsupp.coe_add, Pi.add_apply, floor_apply]
+    rw [floor_apply, FunLike.coe_add, Pi.add_apply, WeilDivisor.toRatWeilDivisor_apply,
+      Int.floor_add_intCast, FunLike.coe_add, Pi.add_apply, floor_apply]
 
 /-- **Translation of round-up by an integral Weil divisor:**
 $\lceil D + E \rceil = \lceil D \rceil + E$. -/
@@ -361,8 +361,8 @@ $\lceil D + E \rceil = \lceil D \rceil + E$. -/
 theorem roundUp_add_toRatWeilDivisor (D : RatWeilDivisor P) (E : WeilDivisor P) :
     roundUp (D + WeilDivisor.toRatWeilDivisor E) = roundUp D + E :=
   Finsupp.ext fun x ↦ by
-    rw [roundUp_apply, Finsupp.coe_add, Pi.add_apply, WeilDivisor.toRatWeilDivisor_apply,
-      Int.ceil_add_intCast, Finsupp.coe_add, Pi.add_apply, roundUp_apply]
+    rw [roundUp_apply, FunLike.coe_add, Pi.add_apply, WeilDivisor.toRatWeilDivisor_apply,
+      Int.ceil_add_intCast, FunLike.coe_add, Pi.add_apply, roundUp_apply]
 
 /-- Translating a $\mathbb{Q}$-Weil divisor by an integral Weil divisor leaves its fractional part
 unchanged. -/
@@ -370,7 +370,7 @@ unchanged. -/
 theorem fract_add_toRatWeilDivisor (D : RatWeilDivisor P) (E : WeilDivisor P) :
     fract (D + WeilDivisor.toRatWeilDivisor E) = fract D :=
   Finsupp.ext fun x ↦ by
-    rw [fract_apply, Finsupp.coe_add, Pi.add_apply, WeilDivisor.toRatWeilDivisor_apply,
+    rw [fract_apply, FunLike.coe_add, Pi.add_apply, WeilDivisor.toRatWeilDivisor_apply,
       Int.fract_add_intCast, fract_apply]
 
 /-- **Canonical floor-fractional decomposition:** $\lfloor D \rfloor + \{D\} = D$. -/
@@ -378,7 +378,7 @@ theorem fract_add_toRatWeilDivisor (D : RatWeilDivisor P) (E : WeilDivisor P) :
 theorem toRatWeilDivisor_floor_add_fract (D : RatWeilDivisor P) :
     WeilDivisor.toRatWeilDivisor (floor D) + fract D = D :=
   Finsupp.ext fun x ↦ by
-    rw [Finsupp.coe_add, Pi.add_apply, WeilDivisor.toRatWeilDivisor_apply, floor_apply,
+    rw [FunLike.coe_add, Pi.add_apply, WeilDivisor.toRatWeilDivisor_apply, floor_apply,
       fract_apply, Int.floor_add_fract]
 
 /-- The fractional part $\{D\}$ of any $\mathbb{Q}$-Weil divisor is a boundary. -/
@@ -511,7 +511,7 @@ theorem not_isSubboundary_two_smul_single :
 /-- Concrete floor witness on $\mathbb{N}$: $\lfloor \frac{1}{2}[0] \rfloor = 0$. -/
 theorem floor_natHalfSpike_eq_zero : natHalfSpike.floor = 0 := by
   apply Finsupp.ext; intro n
-  rw [natHalfSpike_def, RatWeilDivisor.floor_single, Finsupp.single_apply, Finsupp.coe_zero,
+  rw [natHalfSpike_def, RatWeilDivisor.floor_single, Finsupp.single_apply, FunLike.coe_zero,
     Pi.zero_apply]
   split_ifs <;> norm_num
 

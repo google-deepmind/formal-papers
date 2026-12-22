@@ -924,11 +924,14 @@ private lemma bi_comp_of_linear_growth [IsFiniteMeasure P] {X : ℝ≥0 → Ω �
     simp_rw [lintegral_add_left measurable_const, lintegral_const, one_mul]; rw [timeMeasure_univ]
     exact ENNReal.add_lt_top.mpr ⟨ENNReal.mul_lt_top (measure_lt_top P univ) ENNReal.coe_lt_top,
       ENNReal.mul_lt_top (hX_sup T) ENNReal.coe_lt_top⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+  have htm : Measure.comap NNReal.toReal (volume.restrict (Set.Ioc (0 : ℝ) T)) = timeMeasure T := by
+    simpa [timeMeasure_def] using Measure.comap_coe_nnreal_restrict_Ioc volume 0 T
+  rw [htm]
   have hsm : StronglyMeasurable (Function.uncurry fun t ω ↦ g (X t ω)) :=
     (hg_meas.stronglyMeasurable.comp_measurable hX_pred.measurable).mono ℱ.predictable_le_prod
-  rw [MemLp, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num)
-    hsm.aestronglyMeasurable]
+  rw [MemLp, inhmgELpNorm_eq_eLpNorm (by norm_num),
+    eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num)
+      hsm.aestronglyMeasurable]
   simpa [ENNReal.toReal_ofNat, Function.uncurry] using hlt
 private lemma lintegral_sq_runningSupNorm_tail_le {X : ℕ → ℝ≥0 → Ω → ℝ} {Xlim : ℝ≥0 → Ω → ℝ}
     {T : ℝ≥0} {K : ℕ} (hX_adp : ∀ k, StronglyAdapted ℱ (X k))
@@ -949,7 +952,7 @@ private lemma lintegral_sq_runningSupNorm_tail_le {X : ℕ → ℝ≥0 → Ω �
         exact (runningSupNorm_sub_le _ _ T ω).trans (add_le_add ihr le_rfl)
     calc _ ≤ ∫⁻ ω, ∑ i ∈ range j, (2 : ℝ≥0∞) ^ (i + 1) *
             (runningSupNorm (X (k + i + 1) - X (k + i)) T ω) ^ 2 ∂P :=
-          lintegral_mono fun ω ↦ (pow_le_pow_left' (htele ω) 2).trans
+          lintegral_mono fun ω ↦ (pow_le_pow_left (htele ω) 2).trans
             (sum_range_sq_le_weighted_ennreal _ j)
       _ = ∑ i ∈ range j, (2 : ℝ≥0∞) ^ (i + 1) *
             ∫⁻ ω, (runningSupNorm (X (k + i + 1) - X (k + i)) T ω) ^ 2 ∂P := by
@@ -998,11 +1001,11 @@ private lemma lintegral_sq_runningSupNorm_tail_le {X : ℕ → ℝ≥0 → Ω �
           (liminf (fun j ↦ (runningSupNorm (X k - X (k + j)) T ω) ^ 2) atTop) ^ (1 / 2 : ℝ) := by
         rw [Filter.liminf_eq]; refine sSup_le fun d hd ↦ ?_
         have hpow := ENNReal.rpow_le_rpow
-          (le_liminf_of_le (by isBoundedDefault) (hd.mono fun _ hj ↦ pow_le_pow_left' hj 2))
+          (le_liminf_of_le (by isBoundedDefault) (hd.mono fun _ hj ↦ pow_le_pow_left hj 2))
           (by norm_num : (0 : ℝ) ≤ 1 / 2)
         rwa [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul,
           show (2 : ℕ) * (1 / 2 : ℝ) = 1 by norm_num, ENNReal.rpow_one] at hpow
-      refine (pow_le_pow_left' (h1.trans hroot) 2).trans_eq ?_
+      refine (pow_le_pow_left (h1.trans hroot) 2).trans_eq ?_
       rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul,
         show (1 / 2 : ℝ) * (2 : ℕ) = 1 by norm_num, ENNReal.rpow_one]
   exact (lintegral_mono_ae hpt_liminf).trans ((lintegral_liminf_le' fun j ↦
@@ -1029,8 +1032,7 @@ private lemma l2_sup_bound_of_l1_bound {a b c : ℝ} (ha : 0 ≤ a) {n m : ℕ}
   have hW := hXn.isFilteredPreBrownian; have hcW := hXn.ae_continuous_W
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   have hσ_sub := bi_sub hXn.brownianIntegrable_diff hXm.brownianIntegrable_diff
-  have hI_sub := isItoIntegral_sub_of_brownianIntegrable hW hcW
-    hXn.brownianIntegrable_diff hXm.brownianIntegrable_diff hIn hIm
+  have hI_sub := hIn.sub hIm
   have hdoob := (properties_of_isItoIntegral_brownianIntegrable hW hcW hσ_sub hI_sub).2.2.2 T
   have hpath : ∀ᵐ ω ∂P, runningSupNorm (Xn - Xm) T ω ≤ ENNReal.ofReal (Real.exp (|b| * (T : ℝ))) *
         runningSupNorm (fun t ω ↦ In t ω - Im t ω) T ω := by
@@ -1077,7 +1079,7 @@ private lemma l2_sup_bound_of_l1_bound {a b c : ℝ} (ha : 0 ≤ a) {n m : ℕ}
   have hsup_sq : ∫⁻ ω, (runningSupNorm (Xn - Xm) T ω) ^ 2 ∂P ≤
       ENNReal.ofReal (Real.exp (2 * |b| * (T : ℝ))) *
         ∫⁻ ω, (runningSupNorm (fun t ω ↦ In t ω - Im t ω) T ω) ^ 2 ∂P :=
-    (lintegral_mono_ae (hpath.mono fun _ h ↦ pow_le_pow_left' h 2)).trans_eq
+    (lintegral_mono_ae (hpath.mono fun _ h ↦ pow_le_pow_left h 2)).trans_eq
       ((lintegral_congr fun _ ↦ by
         rw [mul_pow, ← ENNReal.ofReal_pow (Real.exp_pos _).le, sq, ← Real.exp_add]
         congr 2; ring).trans (lintegral_const_mul' _ _ ENNReal.ofReal_ne_top))
@@ -1128,10 +1130,10 @@ private lemma ito_tendstoInMeasure_of_regSeq (hW : IsFilteredPreBrownianReal ℱ
         ENNReal.ofReal (4 * (t : ℝ) * (10 * a * (1 / 2 : ℝ) ^ k + 1 / ((k : ℝ) + 1))) :=
       fun k hk ↦ by
       have hσ_sub := bi_sub (hσk_bi k) hσ_bi
-      have hI_sub := isItoIntegral_sub_of_brownianIntegrable hW hcW (hσk_bi k) hσ_bi (hIk k) hI
+      have hI_sub := (hIk k).sub hI
       have hdoob := (properties_of_isItoIntegral_brownianIntegrable hW hcW hσ_sub hI_sub).2.2.2 t
       have hstep1 := lintegral_mono_ae (μ := P) (hI_sub.ae_continuous.mono fun ω hω ↦
-        pow_le_pow_left' (le_runningSupNorm_of_continuous (X := fun s ω ↦ Iseq k s ω - I s ω)
+        pow_le_pow_left (le_runningSupNorm_of_continuous (X := fun s ω ↦ Iseq k s ω - I s ω)
           (s := t) (T := t) hω le_rfl) 2)
       have hprod := lintegral_prod_symm (μ := timeMeasure t) (ν := P)
         (fun p ↦ ‖regSigma a (idx k) (Xseq k p.1 p.2) -
@@ -1261,7 +1263,7 @@ private lemma ae_eventually_geometric_sup [IsProbabilityMeasure P] {Xseq : ℕ �
       have hmark := (mul_le_mul' le_rfl (measure_mono (show E k ⊆
           {ω | (ENNReal.ofReal ((1 / 2 : ℝ) ^ k)) ^ 2 ≤
             (runningSupNorm (Xseq (k + 1) - Xseq k) N ω) ^ 2} from fun _ hω ↦
-          Set.mem_ofPred.mpr (pow_le_pow_left' (le_of_lt (Set.mem_ofPred.mp hω)) 2)))).trans
+          Set.mem_ofPred.mpr (pow_le_pow_left (le_of_lt (Set.mem_ofPred.mp hω)) 2)))).trans
         ((mul_meas_ge_le_lintegral₀ hms.aemeasurable _).trans (hgeom k hk))
       rw [← ENNReal.ofReal_pow (by positivity), show ((1 / 2 : ℝ) ^ k) ^ 2 = (1 / 4 : ℝ) ^ k by
           rw [← pow_mul, Nat.mul_comm, pow_mul]; norm_num,
@@ -1361,7 +1363,7 @@ theorem exists_isFellerBranchingSDE (hW : IsFilteredPreBrownianReal ℱ W P)
   have hgeom_T : ∀ (T : ℝ≥0) (k : ℕ), T ≤ ((k + 1 : ℕ) : ℝ≥0) →
       ∫⁻ ω, (runningSupNorm (Xseq (k + 1) - Xseq k) T ω) ^ 2 ∂P ≤
         ENNReal.ofReal ((1 / 16 : ℝ) ^ k) := fun T k hTk ↦
-    (lintegral_mono fun ω ↦ pow_le_pow_left' (by
+    (lintegral_mono fun ω ↦ pow_le_pow_left (by
       rw [runningSupNorm_apply, runningSupNorm_apply]
       exact iSup₂_le fun p hp ↦ le_iSup₂_of_le p (hp.trans hTk) le_rfl) 2).trans
       (hM k (idx (k + 1)) ((hidx_M k).trans ((Nat.le_succ _).trans (le_max_left _ _)))
@@ -1412,7 +1414,7 @@ theorem exists_isFellerBranchingSDE (hW : IsFilteredPreBrownianReal ℱ W P)
       simpa only [sub_sub_cancel] using runningSupNorm_sub_le (Xseq K) (Xseq K - X) T ω
     have hm1 := ((measurable_runningSupNorm
       (hXr (idx K)).isStronglyPredictable_X.stronglyAdapted T).mono (ℱ.le T) le_rfl).pow_const 2
-    refine (lintegral_mono fun ω ↦ (pow_le_pow_left' (htri ω) 2).trans
+    refine (lintegral_mono fun ω ↦ (pow_le_pow_left (htri ω) 2).trans
       (add_sq_le_two_ennreal _ _)).trans_lt ?_
     rw [lintegral_const_mul' _ _ (by simp), lintegral_add_left hm1]
     exact ENNReal.mul_lt_top (by norm_num) (ENNReal.add_lt_top.mpr

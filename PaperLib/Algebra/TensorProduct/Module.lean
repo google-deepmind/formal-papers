@@ -158,31 +158,31 @@ def moduleFactorsEquiv :
           @IsScalarTower k B M _ p.2.toSMul _ ∧
           @SMulCommClass A B M p.1.toSMul p.2.toSMul} where
   toFun m :=
-    let _ : Module (A ⊗[k] B) M := m.1
-    have _ : IsScalarTower k (A ⊗[k] B) M := m.2
+    let _ : Module (A ⊗[k] B) M := m.val
+    have _ : IsScalarTower k (A ⊗[k] B) M := m.property
     ⟨(moduleLeft (k := k) (A := A) (B := B) M, moduleRight (k := k) (A := A) (B := B) M),
       moduleLeftIsScalarTower (k := k) (A := A) (B := B) M,
       moduleRightIsScalarTower (k := k) (A := A) (B := B) M,
       moduleSMulCommClass (k := k) (A := A) (B := B) M⟩
   invFun p :=
-    let _ : Module A M := p.1.1
-    let _ : Module B M := p.1.2
-    have _ : IsScalarTower k A M := p.2.1
-    have _ : IsScalarTower k B M := p.2.2.1
-    have _ : SMulCommClass A B M := p.2.2.2
+    let _ : Module A M := p.val.1
+    let _ : Module B M := p.val.2
+    have _ : IsScalarTower k A M := p.property.1
+    have _ : IsScalarTower k B M := p.property.2.1
+    have _ : SMulCommClass A B M := p.property.2.2
     ⟨TensorProduct.Algebra.module (R := k) (A := A) (B := B) (M := M),
       TensorProduct.Algebra.isScalarTower (k := k) (A := A) (B := B) (M := M)⟩
   left_inv m := by
-    let _ : Module (A ⊗[k] B) M := m.1
-    have _ : IsScalarTower k (A ⊗[k] B) M := m.2
+    let _ : Module (A ⊗[k] B) M := m.val
+    have _ : IsScalarTower k (A ⊗[k] B) M := m.property
     exact Subtype.ext (tensorProductAlgebraModule_moduleLeft_moduleRight
       (k := k) (A := A) (B := B) (M := M))
   right_inv p := by
-    let _ : Module A M := p.1.1
-    let _ : Module B M := p.1.2
-    have _ : IsScalarTower k A M := p.2.1
-    have _ : IsScalarTower k B M := p.2.2.1
-    have _ : SMulCommClass A B M := p.2.2.2
+    let _ : Module A M := p.val.1
+    let _ : Module B M := p.val.2
+    have _ : IsScalarTower k A M := p.property.1
+    have _ : IsScalarTower k B M := p.property.2.1
+    have _ : SMulCommClass A B M := p.property.2.2
     exact Subtype.ext (Prod.ext
       (moduleLeft_tensorProductAlgebraModule (k := k) (A := A) (B := B) (M := M))
       (moduleRight_tensorProductAlgebraModule (k := k) (A := A) (B := B) (M := M)))
@@ -190,22 +190,22 @@ def moduleFactorsEquiv :
 /-- Evaluating `moduleFactorsEquiv` restricts the tensor-algebra action to both factors. -/
 theorem moduleFactorsEquiv_def
     (m : {m : Module (A ⊗[k] B) M // @IsScalarTower k (A ⊗[k] B) M _ m.toSMul _}) :
-    (moduleFactorsEquiv k A B M m).1 =
-      (@moduleLeft k A B _ _ _ _ _ M _ m.1, @moduleRight k A B _ _ _ _ _ M _ m.1) := by rfl
+    (moduleFactorsEquiv k A B M m).val =
+      (@moduleLeft k A B _ _ _ _ _ M _ m.val, @moduleRight k A B _ _ _ _ _ M _ m.val) := by rfl
 
 /-- The first component of `moduleFactorsEquiv k A B M m` is the left-restricted `A`-module
 structure `moduleLeft`. -/
 @[simp, grind =]
 theorem fst_moduleFactorsEquiv_apply
     (m : {m : Module (A ⊗[k] B) M // @IsScalarTower k (A ⊗[k] B) M _ m.toSMul _}) :
-    (moduleFactorsEquiv k A B M m).1.1 = @moduleLeft k A B _ _ _ _ _ M _ m.1 := by rfl
+    (moduleFactorsEquiv k A B M m).val.1 = @moduleLeft k A B _ _ _ _ _ M _ m.val := by rfl
 
 /-- The second component of `moduleFactorsEquiv k A B M m` is the right-restricted `B`-module
 structure `moduleRight`. -/
 @[simp, grind =]
 theorem snd_moduleFactorsEquiv_apply
     (m : {m : Module (A ⊗[k] B) M // @IsScalarTower k (A ⊗[k] B) M _ m.toSMul _}) :
-    (moduleFactorsEquiv k A B M m).1.2 = @moduleRight k A B _ _ _ _ _ M _ m.1 := by rfl
+    (moduleFactorsEquiv k A B M m).val.2 = @moduleRight k A B _ _ _ _ _ M _ m.val := by rfl
 
 /-- The underlying `(A ⊗[k] B)`-module of `(moduleFactorsEquiv k A B M).symm p` is assembled via
 `TensorProduct.Algebra.module`. -/
@@ -215,8 +215,9 @@ theorem coe_moduleFactorsEquiv_symm_apply
       @IsScalarTower k A M _ p.1.toSMul _ ∧
         @IsScalarTower k B M _ p.2.toSMul _ ∧
         @SMulCommClass A B M p.1.toSMul p.2.toSMul}) :
-    ((moduleFactorsEquiv k A B M).symm p).1 =
-      @TensorProduct.Algebra.module k A B M _ _ _ _ _ p.1.1 p.1.2 _ _ p.2.1 p.2.2.1 p.2.2.2 := by
+    ((moduleFactorsEquiv k A B M).symm p).val =
+      @TensorProduct.Algebra.module k A B M _ _ _ _ _ p.val.1 p.val.2 _ _ p.property.1
+        p.property.2.1 p.property.2.2 := by
   rfl
 
 end RoundTrip
@@ -508,15 +509,15 @@ def submoduleOrderIsoFactors [IsScalarTower k (A ⊗[k] B) M] :
   toFun W := ⟨W.restrictScalars k,
     ⟨fun a _ hm ↦ W.smul_mem (a ⊗ₜ[k] (1 : B)) hm,
      fun b _ hm ↦ W.smul_mem ((1 : A) ⊗ₜ[k] b) hm⟩⟩
-  invFun U := submoduleOfFactors U.1 U.2.1 U.2.2
+  invFun U := submoduleOfFactors U.val U.property.1 U.property.2
   left_inv W := SetLike.ext fun x ↦ Iff.rfl (a := x ∈ W)
-  right_inv U := Subtype.ext (SetLike.ext fun x ↦ Iff.rfl (a := x ∈ U.1))
+  right_inv U := Subtype.ext (SetLike.ext fun x ↦ Iff.rfl (a := x ∈ U.val))
   map_rel_iff' := Iff.rfl
 
 /-- Applying `submoduleOrderIsoFactors` restricts scalars of an `(A ⊗[k] B)`-submodule to `k`. -/
 theorem submoduleOrderIsoFactors_def [IsScalarTower k (A ⊗[k] B) M]
     (W : Submodule (A ⊗[k] B) M) :
-    (submoduleOrderIsoFactors k A B M W).1 = W.restrictScalars k := by
+    (submoduleOrderIsoFactors k A B M W).val = W.restrictScalars k := by
   rfl
 
 /-- Coercing `submoduleOrderIsoFactors k A B M W` to `Submodule k M` yields `W.restrictScalars k`.
@@ -540,7 +541,8 @@ theorem submoduleOrderIsoFactors_symm_apply [IsScalarTower k (A ⊗[k] B) M]
     (U : {U : Submodule k M //
       (∀ (a : A) {m : M}, m ∈ U → (a ⊗ₜ[k] (1 : B)) • m ∈ U) ∧
         (∀ (b : B) {m : M}, m ∈ U → ((1 : A) ⊗ₜ[k] b) • m ∈ U)}) :
-    (submoduleOrderIsoFactors k A B M).symm U = submoduleOfFactors U.1 U.2.1 U.2.2 := by
+    (submoduleOrderIsoFactors k A B M).symm U =
+      submoduleOfFactors U.val U.property.1 U.property.2 := by
   rfl
 
 /-- Membership in `(submoduleOrderIsoFactors k A B M).symm U` is equivalent to membership in `U.1`.
@@ -550,7 +552,7 @@ theorem mem_submoduleOrderIsoFactors_symm_apply [IsScalarTower k (A ⊗[k] B) M]
     (U : {U : Submodule k M //
       (∀ (a : A) {m : M}, m ∈ U → (a ⊗ₜ[k] (1 : B)) • m ∈ U) ∧
         (∀ (b : B) {m : M}, m ∈ U → ((1 : A) ⊗ₜ[k] b) • m ∈ U)}) {m : M} :
-    m ∈ (submoduleOrderIsoFactors k A B M).symm U ↔ m ∈ U.1 := by
+    m ∈ (submoduleOrderIsoFactors k A B M).symm U ↔ m ∈ U.val := by
   rfl
 
 /-- The underlying set of `(submoduleOrderIsoFactors k A B M).symm U` coincides with
@@ -561,7 +563,7 @@ theorem coe_submoduleOrderIsoFactors_symm_apply [IsScalarTower k (A ⊗[k] B) M]
       (∀ (a : A) {m : M}, m ∈ U → (a ⊗ₜ[k] (1 : B)) • m ∈ U) ∧
         (∀ (b : B) {m : M}, m ∈ U → ((1 : A) ⊗ₜ[k] b) • m ∈ U)}) :
     (((submoduleOrderIsoFactors k A B M).symm U : Submodule (A ⊗[k] B) M) : Set M) =
-      (U.1 : Set M) := by
+      (U.val : Set M) := by
   rfl
 
 /-- Restricting scalars of `(submoduleOrderIsoFactors k A B M).symm U` to `k` recovers `U.1`. -/
@@ -570,7 +572,7 @@ theorem restrictScalars_submoduleOrderIsoFactors_symm_apply [IsScalarTower k (A 
     (U : {U : Submodule k M //
       (∀ (a : A) {m : M}, m ∈ U → (a ⊗ₜ[k] (1 : B)) • m ∈ U) ∧
         (∀ (b : B) {m : M}, m ∈ U → ((1 : A) ⊗ₜ[k] b) • m ∈ U)}) :
-    ((submoduleOrderIsoFactors k A B M).symm U).restrictScalars k = U.1 :=
+    ((submoduleOrderIsoFactors k A B M).symm U).restrictScalars k = U.val :=
   SetLike.ext fun _ ↦ Iff.rfl
 
 end Submodules
@@ -801,7 +803,7 @@ variable {K A B ι : Type*} [CommSemiring K] [Semiring A] [Algebra K A]
 @[grind =]
 theorem basis_repr_tmul_one_mul (𝓑 : Module.Basis ι K B) (a : A) (x : A ⊗[K] B) (j : ι) :
     (basis A 𝓑).repr ((a ⊗ₜ[K] (1 : B)) * x) j = a * (basis A 𝓑).repr x j := by
-  simp only [tmul_one_mul_eq_smul, map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+  simp only [tmul_one_mul_eq_smul, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
 
 /-- Given a `K`-basis `𝓑` of `B`, an element `x : A ⊗[K] B` commutes with `a ⊗ₜ 1` if and only if
 `a` commutes in `A` with every `𝓑`-coordinate `(basis A 𝓑).repr x j`. -/
@@ -809,7 +811,7 @@ theorem commute_tmul_one_iff_basis_repr (𝓑 : Module.Basis ι K B) (a : A) (x 
     Commute (a ⊗ₜ[K] (1 : B)) x ↔ ∀ j : ι, Commute a ((basis A 𝓑).repr x j) := by
   simp only [commute_iff_eq]
   rw [← (basis A 𝓑).repr.injective.eq_iff, DFunLike.ext_iff]
-  simp only [tmul_one_mul_eq_smul, map_smul, Finsupp.smul_apply, smul_eq_mul,
+  simp only [tmul_one_mul_eq_smul, map_smul, smul_apply, smul_eq_mul,
     basis_repr_mul_tmul_one]
 
 end BasisCoordinates

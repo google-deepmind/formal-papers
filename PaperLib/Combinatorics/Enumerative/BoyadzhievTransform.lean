@@ -55,6 +55,8 @@ results are proved unconditionally under standard Lean axioms (`propext`, `Class
   `doi:10.1142/10848`.
 * J. Quaintance and H. W. Gould, *Combinatorial Identities for Stirling Numbers*, World Scientific,
   2015, `doi:10.1142/9821`.
+* Lahcen Oussi, *New type degenerate Simsek numbers and related aspects*, arXiv:2508.11720
+  (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -130,12 +132,12 @@ private lemma changeOriginSeries_apply_ones {𝕜 : Type*} [RCLike 𝕜]
     FormalMultilinearSeries.changeOriginSeriesTerm_apply]
   have hterm :
       ∀ s : { s : Finset (Fin (k + m)) // s.card = m },
-        p (k + m) (s.1.piecewise (fun _ ↦ x) (fun _ ↦ 1)) = x ^ m * p.coeff (k + m) := by
+        p (k + m) (s.val.piecewise (fun _ ↦ x) (fun _ ↦ 1)) = x ^ m * p.coeff (k + m) := by
     intro s
-    have hvec : s.1.piecewise (fun _ ↦ x) (fun _ ↦ 1) =
-        fun i ↦ s.1.piecewise (fun _ ↦ x) (fun _ ↦ 1) i • (1 : 𝕜) := by ext i; simp
+    have hvec : s.val.piecewise (fun _ ↦ x) (fun _ ↦ 1) =
+        fun i ↦ s.val.piecewise (fun _ ↦ x) (fun _ ↦ 1) i • (1 : 𝕜) := by ext i; simp
     rw [hvec, (p (k + m)).map_smul_univ, Finset.prod_piecewise]
-    simp [s.2, smul_eq_mul]
+    simp [s.property, smul_eq_mul]
   simp_rw [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_finset_len,
     Fintype.card_fin, nsmul_eq_mul]
   rw [show (k + m).choose m = (m + k).choose k by rw [add_comm k m, Nat.choose_symm_add],
@@ -158,7 +160,7 @@ private lemma hasSum_iteratedDeriv_of_hasFPowerSeriesOnBall_rclike {𝕜 : Type*
       HasSum (fun m : ℕ ↦ (k.factorial : 𝕜) * p.changeOriginSeries k m (fun _ ↦ x) (fun _ ↦ 1))
         (iteratedDeriv k g x) := by
     rw [iteratedDeriv_eq_factorial_mul_coeff hchg k]
-    exact (ContinuousMultilinearMap.hasSum_eval
+    exact (hasSum_apply
       ((p.changeOriginSeries k).hasSum hx_rad) (fun _ ↦ 1)).mul_left (k.factorial : 𝕜)
   refine hsum_k.congr_fun fun m ↦ ?_
   rw [changeOriginSeries_apply_ones, iteratedDeriv_eq_factorial_mul_coeff hg (m + k),

@@ -48,6 +48,11 @@ the Lang–Steinberg theorem for transitive `G`-actions equipped with an `F`-com
 - `MonoidHom.reversed_twistedConj_ne_twistedConj_perm_fin_three_witness`,
   `MulAction.orbitQuotientEquivTwistedConjClasses_zmod_nine_witness`,
   `MulAction.not_exists_fixed_without_surjective_commutatorMap_witness`
+
+## References
+
+* Jianbei An, Heiko Dietrich, Alastair J. Litterick, *Elementary abelian subgroups: from
+  algebraic groups to finite groups*, arXiv:2303.02364 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -326,7 +331,7 @@ def fixedPointsSubMulAction (F : G →* G) (F_M : M → M)
   carrier := Function.fixedPoints F_M
   smul_mem' g m hm := by
     change F_M ((g : G) • m) = (g : G) • m
-    rw [hF_M (g : G) m, mem_fixedSubgroup.mp g.2, hm]
+    rw [hF_M (g : G) m, mem_fixedSubgroup.mp g.property, hm]
 
 /-- Structural unfolding equation for `MulAction.fixedPointsSubMulAction`. -/
 theorem fixedPointsSubMulAction_def (F : G →* G) (F_M : M → M)
@@ -335,7 +340,7 @@ theorem fixedPointsSubMulAction_def (F : G →* G) (F_M : M → M)
       { carrier := Function.fixedPoints F_M
         smul_mem' := fun g m hm ↦ by
           change F_M ((g : G) • m) = (g : G) • m
-          rw [hF_M (g : G) m, mem_fixedSubgroup.mp g.2, hm] } :=
+          rw [hF_M (g : G) m, mem_fixedSubgroup.mp g.property, hm] } :=
   rfl
 
 /-- Membership in `MulAction.fixedPointsSubMulAction F F_M hF_M` is equivalent to `F_M m = m`. -/
@@ -416,7 +421,7 @@ private theorem isTwistedConj_of_same_fixedSubgroup_orbit (F : G →* G) (F_M : 
   rw [MonoidHom.twistedConj_def]
   simp only [Subgroup.coe_mul, Subgroup.coe_inv, Subgroup.coe_restrictEnd_apply]
   rw [hg₂_eq, MonoidHom.inv_mul_mul_right,
-    MonoidHom.inv_mul_mul_left_of_mem_fixedSubgroup F x.2 g₁, MonoidHom.twistedConj_def]
+    MonoidHom.inv_mul_mul_left_of_mem_fixedSubgroup F x.property g₁, MonoidHom.twistedConj_def]
 
 private theorem orbitRel_of_isTwistedConj (F : G →* G) (F_M : M → M)
     (hF_M : ∀ (g : G) (m : M), F_M (g • m) = F g • F_M m) {m₀ : M} (hm₀ : F_M m₀ = m₀)
@@ -426,8 +431,9 @@ private theorem orbitRel_of_isTwistedConj (F : G →* G) (F_M : M → M)
       ((stabilizer G m₀).restrictEnd F (fun _ hh ↦ mem_stabilizer_map_of_fixed F F_M hF_M hm₀ hh))
       w₁ w₂) :
     orbitRel ↥(fixedSubgroup F) ↥(fixedPointsSubMulAction F F_M hF_M)
-      ⟨g₂ • m₀, (smul_mem_fixedPointsSubMulAction_iff F F_M hF_M hm₀ g₂).mpr (hg₂ ▸ w₂.2)⟩
-      ⟨g₁ • m₀, (smul_mem_fixedPointsSubMulAction_iff F F_M hF_M hm₀ g₁).mpr (hg₁ ▸ w₁.2)⟩ := by
+      ⟨g₂ • m₀, (smul_mem_fixedPointsSubMulAction_iff F F_M hF_M hm₀ g₂).mpr (hg₂ ▸ w₂.property)⟩
+      ⟨g₁ • m₀, (smul_mem_fixedPointsSubMulAction_iff F F_M hF_M hm₀ g₁).mpr
+          (hg₁ ▸ w₁.property)⟩ := by
   obtain ⟨u, hu⟩ := htw
   have hu_val : (u : G) * (w₁ : G) * (F (u : G))⁻¹ = (w₂ : G) := by
     have hval := congrArg Subtype.val hu
@@ -439,7 +445,7 @@ private theorem orbitRel_of_isTwistedConj (F : G →* G) (F_M : M → M)
     group
   refine ⟨⟨g₂ * (u : G) * g₁⁻¹, hx_mem⟩, Subtype.ext ?_⟩
   change (g₂ * (u : G) * g₁⁻¹) • (g₁ • m₀) = g₂ • m₀
-  rw [mul_assoc, mul_smul, mul_smul, inv_smul_smul, mem_stabilizer_iff.mp u.2]
+  rw [mul_assoc, mul_smul, mul_smul, inv_smul_smul, mem_stabilizer_iff.mp u.property]
 
 /-- **Lang–Steinberg Orbit Bijection**: for a pretransitive `G`-action on `M` with `F`-compatible
 self-map `F_M : M → M`, surjective Lang map `MonoidHom.commutatorMap F`, and `F_M`-fixed basepoint
@@ -457,16 +463,17 @@ noncomputable def orbitQuotientEquivTwistedConjClasses [IsPretransitive G M]
   toFun :=
     Quotient.lift (s := orbitRel ↥(fixedSubgroup F) ↥(fixedPointsSubMulAction F F_M hF_M))
       (fun m ↦
-        let g : G := Classical.choose (exists_smul_eq G m₀ m.1)
-        have hg : g • m₀ = m.1 := Classical.choose_spec (exists_smul_eq G m₀ m.1)
+        let g : G := Classical.choose (exists_smul_eq G m₀ m.val)
+        have hg : g • m₀ = m.val := Classical.choose_spec (exists_smul_eq G m₀ m.val)
         MonoidHom.TwistedConjClasses.mk _
-          ⟨g⁻¹ * F g, (smul_mem_fixedPointsSubMulAction_iff F F_M hF_M hm₀ g).mp (hg.symm ▸ m.2)⟩)
+          ⟨g⁻¹ * F g, (smul_mem_fixedPointsSubMulAction_iff F F_M hF_M hm₀ g).mp
+              (hg.symm ▸ m.property)⟩)
       fun m₁ m₂ hrel ↦ by
         rcases hrel with ⟨x, hx⟩
-        have hx' : (x : G) • (Classical.choose (exists_smul_eq G m₀ m₂.1) • m₀) =
-            Classical.choose (exists_smul_eq G m₀ m₁.1) • m₀ := by
-          rw [Classical.choose_spec (exists_smul_eq G m₀ m₂.1),
-            Classical.choose_spec (exists_smul_eq G m₀ m₁.1)]
+        have hx' : (x : G) • (Classical.choose (exists_smul_eq G m₀ m₂.val) • m₀) =
+            Classical.choose (exists_smul_eq G m₀ m₁.val) • m₀ := by
+          rw [Classical.choose_spec (exists_smul_eq G m₀ m₂.val),
+            Classical.choose_spec (exists_smul_eq G m₀ m₁.val)]
           exact congrArg Subtype.val hx
         exact (MonoidHom.TwistedConjClasses.mk_eq_mk_iff.mpr
           (isTwistedConj_of_same_fixedSubgroup_orbit F F_M hF_M hm₀ _ _ hx')).symm
@@ -481,19 +488,19 @@ noncomputable def orbitQuotientEquivTwistedConjClasses [IsPretransitive G M]
         let g : G := Classical.choose (hright (w : G))
         have hg : g⁻¹ * F g = (w : G) := Classical.choose_spec (hright (w : G))
         Quotient.mk (orbitRel ↥(fixedSubgroup F) ↥(fixedPointsSubMulAction F F_M hF_M))
-          ⟨g • m₀, (smul_mem_fixedPointsSubMulAction_iff F F_M hF_M hm₀ g).mpr (hg ▸ w.2)⟩)
+          ⟨g • m₀, (smul_mem_fixedPointsSubMulAction_iff F F_M hF_M hm₀ g).mpr (hg ▸ w.property)⟩)
       fun w₁ w₂ htw ↦ by
         exact (Quotient.sound (orbitRel_of_isTwistedConj F F_M hF_M hm₀
           (Classical.choose_spec (hright (w₁ : G)))
           (Classical.choose_spec (hright (w₂ : G))) htw)).symm
   left_inv q := by
-    induction q using Quotient.inductionOn' with
+    induction q using Quotient.inductionOn with
     | h m =>
       let hright := (MonoidHom.surjective_inv_mul_iff_surjective_commutatorMap F).mpr hlang
-      set g₁ : G := Classical.choose (exists_smul_eq G m₀ m.1)
-      have hg₁ : g₁ • m₀ = m.1 := Classical.choose_spec (exists_smul_eq G m₀ m.1)
+      set g₁ : G := Classical.choose (exists_smul_eq G m₀ m.val)
+      have hg₁ : g₁ • m₀ = m.val := Classical.choose_spec (exists_smul_eq G m₀ m.val)
       have hw : g₁⁻¹ * F g₁ ∈ stabilizer G m₀ :=
-        (smul_mem_fixedPointsSubMulAction_iff F F_M hF_M hm₀ g₁).mp (hg₁.symm ▸ m.2)
+        (smul_mem_fixedPointsSubMulAction_iff F F_M hF_M hm₀ g₁).mp (hg₁.symm ▸ m.property)
       set g₂ : G := Classical.choose (hright (g₁⁻¹ * F g₁))
       have hg₂ : g₂⁻¹ * F g₂ = g₁⁻¹ * F g₁ := Classical.choose_spec (hright (g₁⁻¹ * F g₁))
       have hrel := orbitRel_of_isTwistedConj F F_M hF_M hm₀ (w₁ := ⟨g₁⁻¹ * F g₁, hw⟩)
@@ -509,14 +516,14 @@ noncomputable def orbitQuotientEquivTwistedConjClasses [IsPretransitive G M]
       set g₁ : G := Classical.choose (hright (w : G))
       have hg₁ : g₁⁻¹ * F g₁ = (w : G) := Classical.choose_spec (hright (w : G))
       have hm₁ : g₁ • m₀ ∈ fixedPointsSubMulAction F F_M hF_M :=
-        (smul_mem_fixedPointsSubMulAction_iff F F_M hF_M hm₀ g₁).mpr (hg₁ ▸ w.2)
+        (smul_mem_fixedPointsSubMulAction_iff F F_M hF_M hm₀ g₁).mpr (hg₁ ▸ w.property)
       set g₂ : G := Classical.choose (exists_smul_eq G m₀ (g₁ • m₀))
       have hg₂ : g₂ • m₀ = g₁ • m₀ := Classical.choose_spec (exists_smul_eq G m₀ (g₁ • m₀))
       have htw := isTwistedConj_of_same_fixedSubgroup_orbit F F_M hF_M hm₀
         (g₁ := g₂) (g₂ := g₁)
         ((smul_mem_fixedPointsSubMulAction_iff F F_M hF_M hm₀ g₂).mp (hg₂.symm ▸ hm₁))
-        (hg₁ ▸ w.2) (x := 1) (by simpa using hg₂)
-      have hw_eq : (⟨g₁⁻¹ * F g₁, hg₁ ▸ w.2⟩ : ↥(stabilizer G m₀)) = w := Subtype.ext hg₁
+        (hg₁ ▸ w.property) (x := 1) (by simpa using hg₂)
+      have hw_eq : (⟨g₁⁻¹ * F g₁, hg₁ ▸ w.property⟩ : ↥(stabilizer G m₀)) = w := Subtype.ext hg₁
       rw [hw_eq] at htw
       exact MonoidHom.TwistedConjClasses.mk_eq_mk_iff.mpr htw
 
@@ -555,7 +562,8 @@ theorem orbitQuotientEquivTwistedConjClasses_symm_mk [IsPretransitive G M]
           ((stabilizer G m₀).restrictEnd F
             (fun _ hh ↦ mem_stabilizer_map_of_fixed F F_M hF_M hm₀ hh)) w) =
       Quotient.mk (orbitRel ↥(fixedSubgroup F) ↥(fixedPointsSubMulAction F F_M hF_M))
-        ⟨g • m₀, (smul_mem_fixedPointsSubMulAction_iff F F_M hF_M hm₀ g).mpr (hg ▸ w.2)⟩ := by
+        ⟨g • m₀, (smul_mem_fixedPointsSubMulAction_iff F F_M hF_M hm₀ g).mpr
+            (hg ▸ w.property)⟩ := by
   apply (orbitQuotientEquivTwistedConjClasses F F_M hF_M hlang hm₀).injective
   rw [Equiv.apply_symm_apply, orbitQuotientEquivTwistedConjClasses_mk_smul]
   congr 1
@@ -694,7 +702,8 @@ theorem orbitQuotientEquivDescendEndTwistedConjClasses_symm_mk [IsPretransitive 
               (fun _ hh ↦ mem_stabilizer_map_of_fixed F F_M hF_M hm₀ hh)) hH₀)
           (QuotientGroup.mk w)) =
       Quotient.mk (orbitRel ↥(fixedSubgroup F) ↥(fixedPointsSubMulAction F F_M hF_M))
-        ⟨g • m₀, (smul_mem_fixedPointsSubMulAction_iff F F_M hF_M hm₀ g).mpr (hg ▸ w.2)⟩ := by
+        ⟨g • m₀, (smul_mem_fixedPointsSubMulAction_iff F F_M hF_M hm₀ g).mpr
+            (hg ▸ w.property)⟩ := by
   apply (orbitQuotientEquivDescendEndTwistedConjClasses F F_M hF_M hlang hm₀ H₀ hH₀
     hlangH₀).injective
   rw [Equiv.apply_symm_apply, orbitQuotientEquivDescendEndTwistedConjClasses_mk_smul]

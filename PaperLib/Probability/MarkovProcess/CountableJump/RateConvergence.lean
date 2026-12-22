@@ -39,6 +39,12 @@ processes (concrete `Bool` and `ℕ` witnesses live in
   `ProbabilityTheory.tvDist_jumpTransitionKernel_le_of_le`,
   `ProbabilityTheory.tendsto_tvDist_jumpTransitionKernel_comp_atTop_of_invariant`,
   `ProbabilityTheory.tendsto_tvDist_jumpTransitionKernel_atTop_of_invariant`.
+
+## References
+
+* Peter W. Glynn, Zeyu Zheng, *Approximation of Markov chain expectations and the key role of
+  stationary distribution convergence*, arXiv:2505.03168 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -172,16 +178,16 @@ private lemma tendsto_tsum_mul_zero_of_bdd {ι β : Type*} {l : Filter ι} {w : 
     rwa [Real.dist_eq, sub_zero,
       abs_of_nonneg (Finset.sum_nonneg fun z _ ↦ mul_nonneg (hw_nn z) (hu_nn n z))] at hn
   have hsplit := ((hsum_n n).sum_add_tsum_subtype_compl G).symm
-  have htail_le : (∑' z : {z // z ∉ G}, w z.1 * u n z.1) ≤
-      (B + 1) * ∑' z : {z // z ∉ G}, w z.1 := by
+  have htail_le : (∑' z : {z // z ∉ G}, w z.val * u n z.val) ≤
+      (B + 1) * ∑' z : {z // z ∉ G}, w z.val := by
     rw [← tsum_mul_left]
     exact Summable.tsum_le_tsum
       (fun z ↦ by
-        have h1 : u n z.1 ≤ B + 1 := (hu_le n z.1).trans (by linarith)
-        nlinarith [hw_nn z.1])
+        have h1 : u n z.val ≤ B + 1 := (hu_le n z.val).trans (by linarith)
+        nlinarith [hw_nn z.val])
       ((hsum_n n).comp_injective Subtype.val_injective)
       ((hw_sum.comp_injective Subtype.val_injective).mul_left (B + 1))
-  have hw_split : (∑' z : {z // z ∉ G}, w z.1) = (∑' z, w z) - ∑ z ∈ G, w z := by
+  have hw_split : (∑' z : {z // z ∉ G}, w z.val) = (∑' z, w z) - ∑ z ∈ G, w z := by
     linarith [(hw_sum.sum_add_tsum_subtype_compl G).symm]
   rw [hw_split] at htail_le
   have htail_lt : (B + 1) * ((∑' z, w z) - ∑ z ∈ G, w z) < ε / 2 := by
@@ -217,7 +223,7 @@ theorem tendsto_tsum_abs_sub_zero_of_nonneg {ι β : Type*} {l : Filter ι}
       have hsplit_inf := (haInf_sum.sum_add_tsum_subtype_compl F).symm
       have hle_tail : (∑' y : {y // y ∉ F}, max (aInf y - a n y) 0) ≤
           ∑' y : {y // y ∉ F}, aInf y :=
-        Summable.tsum_le_tsum (fun y ↦ hpos_le n y.1)
+        Summable.tsum_le_tsum (fun y ↦ hpos_le n y.val)
           ((hpos_sum n).comp_injective Subtype.val_injective)
           (haInf_sum.comp_injective Subtype.val_injective)
       linarith [hsplit_max, hsplit_inf, hle_tail]
@@ -333,18 +339,18 @@ private lemma measurable_backwardExcessIntegrand {S : Type*} [Countable S] [Meas
   ((measurable_const.mul (Measurable.tsum (f := fun (z : {z // z ≠ x}) (s : ℝ) ↦
     ENNReal.ofReal (Q₁ x z) * ENNReal.ofReal (jumpTruncProb Q₁ m (t - s) z y)) fun z ↦
     measurable_const.mul (ENNReal.measurable_ofReal.comp
-      ((measurable_jumpTruncProb Q₁ m z.1 y).comp (measurable_const.sub measurable_id))))).add
+      ((measurable_jumpTruncProb Q₁ m z.val y).comp (measurable_const.sub measurable_id))))).add
   (Measurable.tsum (f := fun (z : {z // z ≠ x}) (s : ℝ) ↦
     ENNReal.ofReal |Q₁ x z - Q₂ x z| * ENNReal.ofReal (jumpTruncProb Q₁ m (t - s) z y))
     fun z ↦ measurable_const.mul (ENNReal.measurable_ofReal.comp
-      ((measurable_jumpTruncProb Q₁ m z.1 y).comp (measurable_const.sub measurable_id))))).add
+      ((measurable_jumpTruncProb Q₁ m z.val y).comp (measurable_const.sub measurable_id))))).add
   (Measurable.tsum (f := fun (z : {z // z ≠ x}) (s : ℝ) ↦
     ENNReal.ofReal (Q₂ x z) *
       ENNReal.ofReal |jumpTruncProb Q₁ m (t - s) z y - jumpTruncProb Q₂ m (t - s) z y|)
     fun z ↦ measurable_const.mul (ENNReal.measurable_ofReal.comp
       (continuous_abs.measurable.comp
-        (((measurable_jumpTruncProb Q₁ m z.1 y).comp (measurable_const.sub measurable_id)).sub
-          ((measurable_jumpTruncProb Q₂ m z.1 y).comp (measurable_const.sub measurable_id))))))
+        (((measurable_jumpTruncProb Q₁ m z.val y).comp (measurable_const.sub measurable_id)).sub
+          ((measurable_jumpTruncProb Q₂ m z.val y).comp (measurable_const.sub measurable_id))))))
 
 private lemma ofReal_jumpTruncProb_succ_le_add_excess {S : Type*} [Countable S]
     [MeasurableSpace S] [MeasurableSingletonClass S] (Q₁ Q₂ : S → S → ℝ)
@@ -371,7 +377,7 @@ private lemma ofReal_jumpTruncProb_succ_le_add_excess {S : Type*} [Countable S]
       (Measurable.tsum (f := fun (z : {z // z ≠ x}) (s : ℝ) ↦
         ENNReal.ofReal (Q₂ x z) * ENNReal.ofReal (jumpTruncProb Q₂ m (t - s) z y)) fun z ↦
         measurable_const.mul (ENNReal.measurable_ofReal.comp
-          ((measurable_jumpTruncProb Q₂ m z.1 y).comp (measurable_const.sub measurable_id))))
+          ((measurable_jumpTruncProb Q₂ m z.val y).comp (measurable_const.sub measurable_id))))
   calc ENNReal.ofReal (jumpTruncProb Q₁ 1 t x y) +
         ∫⁻ s in Set.Ioc 0 t, ENNReal.ofReal (Real.exp (-jumpHoldingRate Q₁ x * s)) * S₁ s
       ≤ (ENNReal.ofReal (jumpTruncProb Q₂ 1 t x y) +
@@ -404,7 +410,8 @@ private lemma ofReal_jumpTruncProb_succ_le_add_excess {S : Type*} [Countable S]
           refine tsum_le_tsum fun z ↦ ?_
           have hqz : ENNReal.ofReal (Q₁ x z) ≤
               ENNReal.ofReal (Q₂ x z) + ENNReal.ofReal |Q₁ x z - Q₂ x z| := by
-            rw [← ENNReal.ofReal_add (IsConservativeRateMatrix.offDiag_nonneg x z.1 z.2.symm)
+            rw [← ENNReal.ofReal_add
+                (IsConservativeRateMatrix.offDiag_nonneg x z.val z.property.symm)
               (abs_nonneg _)]
             have habs := le_abs_self (Q₁ x z - Q₂ x z)
             exact ENNReal.ofReal_le_ofReal (by linarith)
@@ -412,7 +419,7 @@ private lemma ofReal_jumpTruncProb_succ_le_add_excess {S : Type*} [Countable S]
               ENNReal.ofReal (jumpTruncProb Q₂ m (t - s) z y) +
                 ENNReal.ofReal |jumpTruncProb Q₁ m (t - s) z y -
                   jumpTruncProb Q₂ m (t - s) z y| := by
-            rw [← ENNReal.ofReal_add (jumpTruncProb_nonneg Q₂ m (t - s) z.1 y) (abs_nonneg _)]
+            rw [← ENNReal.ofReal_add (jumpTruncProb_nonneg Q₂ m (t - s) z.val y) (abs_nonneg _)]
             have habs := le_abs_self
               (jumpTruncProb Q₁ m (t - s) z y - jumpTruncProb Q₂ m (t - s) z y)
             exact ENNReal.ofReal_le_ofReal (by linarith)
@@ -456,7 +463,7 @@ private lemma ofReal_jumpTruncProb_succ_le_add_excess {S : Type*} [Countable S]
 
 private lemma summable_offDiag {S : Type*} (Q : S → S → ℝ)
     [IsConservativeRateMatrix Q] (x : S) :
-    Summable (fun z : {z // z ≠ x} ↦ Q x z.1) :=
+    Summable (fun z : {z // z ≠ x} ↦ Q x z.val) :=
   (IsConservativeRateMatrix.summable_row x).comp_injective Subtype.val_injective
 
 private lemma tsum_excess_termA_le {S : Type*} [Countable S] [MeasurableSpace S]
@@ -478,7 +485,7 @@ private lemma tsum_excess_termA_le {S : Type*} [Countable S] [MeasurableSpace S]
     exact ENNReal.ofReal_le_ofReal (tsum_jumpTruncProb_le_one Q₁ m hu z)
   refine (mul_le_mul_of_nonneg_left (tsum_le_tsum hz) zero_le).trans_eq ?_
   rw [← ENNReal.ofReal_tsum_of_nonneg
-      (fun z : {z // z ≠ x} ↦ IsConservativeRateMatrix.offDiag_nonneg x z.1 z.2.symm)
+      (fun z : {z // z ≠ x} ↦ IsConservativeRateMatrix.offDiag_nonneg x z.val z.property.symm)
       (summable_offDiag Q₁ x),
     tsum_offDiag_eq_jumpHoldingRate Q₁ x,
     ← ENNReal.ofReal_mul (mul_nonneg (abs_nonneg _) hT)]
@@ -499,7 +506,7 @@ private lemma tsum_excess_termB_le {S : Type*} [Countable S] [MeasurableSpace S]
     rw [← ENNReal.ofReal_tsum_of_nonneg (fun y ↦ jumpTruncProb_nonneg Q₁ m u z y)
       (summable_jumpTruncProb Q₁ m u z), ← ENNReal.ofReal_one]
     exact ENNReal.ofReal_le_ofReal (tsum_jumpTruncProb_le_one Q₁ m hu z)
-  have hs_abs : Summable (fun z : {z // z ≠ x} ↦ |Q₁ x z.1 - Q₂ x z.1|) :=
+  have hs_abs : Summable (fun z : {z // z ≠ x} ↦ |Q₁ x z.val - Q₂ x z.val|) :=
     ((summable_offDiag Q₁ x).sub (summable_offDiag Q₂ x)).abs
   exact (tsum_le_tsum hz).trans_eq
     (ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ abs_nonneg _) hs_abs).symm
@@ -511,30 +518,31 @@ private lemma tsum_excess_termC_le {S : Type*} [Countable S] [MeasurableSpace S]
     (hU_bd : ∀ z, (∑' y : S, |jumpTruncProb Q₁ m u z y - jumpTruncProb Q₂ m u z y|) ≤ U z)
     (x : S) :
     (∑' y : S, ∑' z : {z // z ≠ x},
-        ENNReal.ofReal (Q₂ x z.1) *
-          ENNReal.ofReal |jumpTruncProb Q₁ m u z.1 y - jumpTruncProb Q₂ m u z.1 y|) ≤
-      ENNReal.ofReal (∑' z : {z // z ≠ x}, Q₂ x z.1 * U z.1) := by
+        ENNReal.ofReal (Q₂ x z.val) *
+          ENNReal.ofReal |jumpTruncProb Q₁ m u z.val y - jumpTruncProb Q₂ m u z.val y|) ≤
+      ENNReal.ofReal (∑' z : {z // z ≠ x}, Q₂ x z.val * U z.val) := by
   rw [tsum_comm]
   have hz : ∀ z : {z // z ≠ x},
-      (∑' y : S, ENNReal.ofReal (Q₂ x z.1) *
-        ENNReal.ofReal |jumpTruncProb Q₁ m u z.1 y - jumpTruncProb Q₂ m u z.1 y|) ≤
-        ENNReal.ofReal (Q₂ x z.1 * U z.1) := fun z ↦ by
+      (∑' y : S, ENNReal.ofReal (Q₂ x z.val) *
+        ENNReal.ofReal |jumpTruncProb Q₁ m u z.val y - jumpTruncProb Q₂ m u z.val y|) ≤
+        ENNReal.ofReal (Q₂ x z.val * U z.val) := fun z ↦ by
     rw [ENNReal.tsum_mul_left,
-      ENNReal.ofReal_mul (IsConservativeRateMatrix.offDiag_nonneg x z.1 z.2.symm)]
+      ENNReal.ofReal_mul (IsConservativeRateMatrix.offDiag_nonneg x z.val z.property.symm)]
     refine mul_le_mul_of_nonneg_left ?_ zero_le
     rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ abs_nonneg _)
-      (((summable_jumpTruncProb Q₁ m u z.1).sub (summable_jumpTruncProb Q₂ m u z.1)).abs)]
-    exact ENNReal.ofReal_le_ofReal (hU_bd z.1)
-  have hs_u : Summable fun z : {z // z ≠ x} ↦ Q₂ x z.1 * U z.1 :=
+      (((summable_jumpTruncProb Q₁ m u z.val).sub (summable_jumpTruncProb Q₂ m u z.val)).abs)]
+    exact ENNReal.ofReal_le_ofReal (hU_bd z.val)
+  have hs_u : Summable fun z : {z // z ≠ x} ↦ Q₂ x z.val * U z.val :=
     Summable.of_nonneg_of_le
-      (fun z ↦ mul_nonneg (IsConservativeRateMatrix.offDiag_nonneg x z.1 z.2.symm) (hU_nn z.1))
-      (fun z ↦ mul_le_mul_of_nonneg_left (hU_le2 z.1)
-        (IsConservativeRateMatrix.offDiag_nonneg x z.1 z.2.symm))
+      (fun z ↦ mul_nonneg (IsConservativeRateMatrix.offDiag_nonneg x z.val z.property.symm)
+          (hU_nn z.val))
+      (fun z ↦ mul_le_mul_of_nonneg_left (hU_le2 z.val)
+        (IsConservativeRateMatrix.offDiag_nonneg x z.val z.property.symm))
       ((summable_offDiag Q₂ x).mul_right 2)
   exact (tsum_le_tsum hz).trans_eq
     (ENNReal.ofReal_tsum_of_nonneg
       (fun z : {z // z ≠ x} ↦
-        mul_nonneg (IsConservativeRateMatrix.offDiag_nonneg x z.1 z.2.symm) (hU_nn z.1))
+        mul_nonneg (IsConservativeRateMatrix.offDiag_nonneg x z.val z.property.symm) (hU_nn z.val))
       hs_u).symm
 
 private lemma tsum_backwardExcessIntegrand_le {S : Type*} [Countable S] [MeasurableSpace S]
@@ -547,8 +555,8 @@ private lemma tsum_backwardExcessIntegrand_le {S : Type*} [Countable S] [Measura
     (∑' y : S, backwardExcessIntegrand Q₁ Q₂ m t T x y s) ≤
       ENNReal.ofReal
         (|jumpHoldingRate Q₁ x - jumpHoldingRate Q₂ x| * T * jumpHoldingRate Q₁ x +
-          (∑' z : {z // z ≠ x}, |Q₁ x z.1 - Q₂ x z.1|) +
-          (∑' z : {z // z ≠ x}, Q₂ x z.1 * U z.1)) := by
+          (∑' z : {z // z ≠ x}, |Q₁ x z.val - Q₂ x z.val|) +
+          (∑' z : {z // z ≠ x}, Q₂ x z.val * U z.val)) := by
   have hT : 0 ≤ T := ht.1.trans ht.2
   have hts_Icc : t - s ∈ Set.Icc (0 : ℝ) T :=
     ⟨sub_nonneg.mpr hs.2, (sub_le_self t hs.1.le).trans ht.2⟩
@@ -566,7 +574,7 @@ private lemma tsum_backwardExcessIntegrand_le {S : Type*} [Countable S] [Measura
         (mul_nonneg (mul_nonneg (abs_nonneg _) hT) (jumpHoldingRate_nonneg Q₁ x))
         (tsum_nonneg fun _ ↦ abs_nonneg _))
       (tsum_nonneg fun z : {z // z ≠ x} ↦
-        mul_nonneg (IsConservativeRateMatrix.offDiag_nonneg x z.1 z.2.symm) (hU_nn z.1))]
+        mul_nonneg (IsConservativeRateMatrix.offDiag_nonneg x z.val z.property.symm) (hU_nn z.val))]
 
 private lemma tsum_backwardStepExcess_le {S : Type*} [Countable S] [MeasurableSpace S]
     [MeasurableSingletonClass S] (Q₁ Q₂ : S → S → ℝ) [IsConservativeRateMatrix Q₁]
@@ -579,8 +587,8 @@ private lemma tsum_backwardStepExcess_le {S : Type*} [Countable S] [MeasurableSp
       ENNReal.ofReal
         (|jumpHoldingRate Q₁ x - jumpHoldingRate Q₂ x| * T +
           T * (|jumpHoldingRate Q₁ x - jumpHoldingRate Q₂ x| * T * jumpHoldingRate Q₁ x +
-            (∑' z : {z // z ≠ x}, |Q₁ x z.1 - Q₂ x z.1|) +
-            (∑' z : {z // z ≠ x}, Q₂ x z.1 * U z.1))) := by
+            (∑' z : {z // z ≠ x}, |Q₁ x z.val - Q₂ x z.val|) +
+            (∑' z : {z // z ≠ x}, Q₂ x z.val * U z.val))) := by
   have hT : 0 ≤ T := ht.1.trans ht.2
   simp only [backwardStepExcess]
   rw [tsum_add, ← lintegral_tsum fun y ↦
@@ -602,14 +610,15 @@ private lemma tsum_backwardStepExcess_le {S : Type*} [Countable S] [MeasurableSp
     exact ENNReal.ofReal_le_ofReal
       (abs_exp_neg_mul_sub_le (jumpHoldingRate_nonneg Q₁ x) (jumpHoldingRate_nonneg Q₂ x) ht)
   set C : ℝ := |jumpHoldingRate Q₁ x - jumpHoldingRate Q₂ x| * T * jumpHoldingRate Q₁ x +
-    (∑' z : {z // z ≠ x}, |Q₁ x z.1 - Q₂ x z.1|) +
-    (∑' z : {z // z ≠ x}, Q₂ x z.1 * U z.1) with hC_def
+    (∑' z : {z // z ≠ x}, |Q₁ x z.val - Q₂ x z.val|) +
+    (∑' z : {z // z ≠ x}, Q₂ x z.val * U z.val) with hC_def
   have hC_nn : 0 ≤ C :=
     add_nonneg (add_nonneg
       (mul_nonneg (mul_nonneg (abs_nonneg _) hT) (jumpHoldingRate_nonneg Q₁ x))
       (tsum_nonneg fun _ ↦ abs_nonneg _))
-      (tsum_nonneg fun z ↦ mul_nonneg (IsConservativeRateMatrix.offDiag_nonneg x z.1 z.2.symm)
-        (hU_nn z.1))
+      (tsum_nonneg fun z ↦ mul_nonneg
+          (IsConservativeRateMatrix.offDiag_nonneg x z.val z.property.symm)
+        (hU_nn z.val))
   calc (∑' y : S, ENNReal.ofReal |jumpTruncProb Q₁ 1 t x y - jumpTruncProb Q₂ 1 t x y|) +
         ∫⁻ s in Set.Ioc 0 t, ∑' y : S, backwardExcessIntegrand Q₁ Q₂ m t T x y s
       ≤ ENNReal.ofReal (|jumpHoldingRate Q₁ x - jumpHoldingRate Q₂ x| * T) +
@@ -653,86 +662,89 @@ theorem tendsto_biSup_tsum_abs_jumpTruncProb_sub_of_tendsto_rate {S ι : Type*} 
       have hsub := hq_lim.sub (tendsto_const_nhds (x := jumpHoldingRate Q x))
       rw [sub_self] at hsub
       simpa using hsub.abs
-    have hrate_l1 : Tendsto (fun n ↦ ∑' z : {z // z ≠ x}, |Qseq n x z.1 - Q x z.1|) l (𝓝 0) := by
+    have hrate_l1 : Tendsto (fun n ↦ ∑' z : {z // z ≠ x}, |Qseq n x z.val -
+        Q x z.val|) l (𝓝 0) := by
       refine tendsto_tsum_abs_sub_zero_of_nonneg
-        (fun n z ↦ IsConservativeRateMatrix.offDiag_nonneg x z.1 z.2.symm)
+        (fun n z ↦ IsConservativeRateMatrix.offDiag_nonneg x z.val z.property.symm)
         (fun n ↦ summable_offDiag (Qseq n) x)
-        (fun z ↦ IsConservativeRateMatrix.offDiag_nonneg x z.1 z.2.symm)
+        (fun z ↦ IsConservativeRateMatrix.offDiag_nonneg x z.val z.property.symm)
         (summable_offDiag Q x)
         (tsum_offDiag_eq_jumpHoldingRate Q x)
-        (fun z ↦ hconv x z.1) ?_
+        (fun z ↦ hconv x z.val) ?_
       simp_rw [tsum_offDiag_eq_jumpHoldingRate _ x, jumpHoldingRate_def]
       exact (hconv x x).neg
-    have hih_Q : Tendsto (fun n ↦ ∑' z : {z // z ≠ x}, Q x z.1 * truncL1Sup (Qseq n) Q m T z.1)
+    have hih_Q : Tendsto (fun n ↦ ∑' z : {z // z ≠ x}, Q x z.val * truncL1Sup (Qseq n) Q m T z.val)
         l (𝓝 0) :=
-      tendsto_tsum_mul_zero_of_bdd (w := fun z : {z // z ≠ x} ↦ Q x z.1)
-        (fun z ↦ IsConservativeRateMatrix.offDiag_nonneg x z.1 z.2.symm)
+      tendsto_tsum_mul_zero_of_bdd (w := fun z : {z // z ≠ x} ↦ Q x z.val)
+        (fun z ↦ IsConservativeRateMatrix.offDiag_nonneg x z.val z.property.symm)
         (summable_offDiag Q x)
         (show (0 : ℝ) ≤ 2 by norm_num)
-        (u := fun n (z : {z // z ≠ x}) ↦ truncL1Sup (Qseq n) Q m T z.1)
-        (fun n z ↦ truncL1Sup_nonneg (Qseq n) Q m hT z.1)
-        (fun n z ↦ truncL1Sup_le_two (Qseq n) Q m T z.1)
-        (fun z ↦ ih z.1)
+        (u := fun n (z : {z // z ≠ x}) ↦ truncL1Sup (Qseq n) Q m T z.val)
+        (fun n z ↦ truncL1Sup_nonneg (Qseq n) Q m hT z.val)
+        (fun n z ↦ truncL1Sup_le_two (Qseq n) Q m T z.val)
+        (fun z ↦ ih z.val)
     have hih_Qn : Tendsto (fun n ↦ ∑' z : {z // z ≠ x},
-          Qseq n x z.1 * truncL1Sup Q (Qseq n) m T z.1) l (𝓝 0) := by
+          Qseq n x z.val * truncL1Sup Q (Qseq n) m T z.val) l (𝓝 0) := by
       have hdom : Tendsto (fun n ↦
-          (∑' z : {z // z ≠ x}, Q x z.1 * truncL1Sup (Qseq n) Q m T z.1) +
-            2 * ∑' z : {z // z ≠ x}, |Qseq n x z.1 - Q x z.1|) l (𝓝 0) := by
+          (∑' z : {z // z ≠ x}, Q x z.val * truncL1Sup (Qseq n) Q m T z.val) +
+            2 * ∑' z : {z // z ≠ x}, |Qseq n x z.val - Q x z.val|) l (𝓝 0) := by
         have h := hih_Q.add ((tendsto_const_nhds (x := (2 : ℝ))).mul hrate_l1)
         simpa only [mul_zero, add_zero] using h
       refine squeeze_zero
         (fun n ↦ tsum_nonneg fun z ↦ mul_nonneg
-          (IsConservativeRateMatrix.offDiag_nonneg x z.1 z.2.symm)
-          (truncL1Sup_nonneg Q (Qseq n) m hT z.1))
+          (IsConservativeRateMatrix.offDiag_nonneg x z.val z.property.symm)
+          (truncL1Sup_nonneg Q (Qseq n) m hT z.val))
         (fun n ↦ ?_) hdom
-      have hs1 : Summable fun z : {z // z ≠ x} ↦ Qseq n x z.1 * truncL1Sup Q (Qseq n) m T z.1 :=
+      have hs1 : Summable fun z : {z // z ≠ x} ↦ Qseq n x z.val * truncL1Sup Q (Qseq n) m T z.val :=
         Summable.of_nonneg_of_le
-          (fun z ↦ mul_nonneg (IsConservativeRateMatrix.offDiag_nonneg x z.1 z.2.symm)
-            (truncL1Sup_nonneg Q (Qseq n) m hT z.1))
-          (fun z ↦ mul_le_mul_of_nonneg_left (truncL1Sup_le_two Q (Qseq n) m T z.1)
-            (IsConservativeRateMatrix.offDiag_nonneg x z.1 z.2.symm))
+          (fun z ↦ mul_nonneg (IsConservativeRateMatrix.offDiag_nonneg x z.val z.property.symm)
+            (truncL1Sup_nonneg Q (Qseq n) m hT z.val))
+          (fun z ↦ mul_le_mul_of_nonneg_left (truncL1Sup_le_two Q (Qseq n) m T z.val)
+            (IsConservativeRateMatrix.offDiag_nonneg x z.val z.property.symm))
           ((summable_offDiag (Qseq n) x).mul_right 2)
-      have hs2 : Summable fun z : {z // z ≠ x} ↦ Q x z.1 * truncL1Sup (Qseq n) Q m T z.1 :=
+      have hs2 : Summable fun z : {z // z ≠ x} ↦ Q x z.val * truncL1Sup (Qseq n) Q m T z.val :=
         Summable.of_nonneg_of_le
-          (fun z ↦ mul_nonneg (IsConservativeRateMatrix.offDiag_nonneg x z.1 z.2.symm)
-            (truncL1Sup_nonneg (Qseq n) Q m hT z.1))
-          (fun z ↦ mul_le_mul_of_nonneg_left (truncL1Sup_le_two (Qseq n) Q m T z.1)
-            (IsConservativeRateMatrix.offDiag_nonneg x z.1 z.2.symm))
+          (fun z ↦ mul_nonneg (IsConservativeRateMatrix.offDiag_nonneg x z.val z.property.symm)
+            (truncL1Sup_nonneg (Qseq n) Q m hT z.val))
+          (fun z ↦ mul_le_mul_of_nonneg_left (truncL1Sup_le_two (Qseq n) Q m T z.val)
+            (IsConservativeRateMatrix.offDiag_nonneg x z.val z.property.symm))
           ((summable_offDiag Q x).mul_right 2)
-      have hs3 : Summable fun z : {z // z ≠ x} ↦ 2 * |Qseq n x z.1 - Q x z.1| :=
+      have hs3 : Summable fun z : {z // z ≠ x} ↦ 2 * |Qseq n x z.val - Q x z.val| :=
         (((summable_offDiag (Qseq n) x).sub (summable_offDiag Q x)).abs).mul_left 2
       rw [← tsum_mul_left]
       refine (Summable.tsum_le_tsum (fun z ↦ ?_) hs1 (hs2.add hs3)).trans_eq (hs2.tsum_add hs3)
       rw [truncL1Sup_symm Q (Qseq n)]
-      have hq_le : Qseq n x z.1 ≤ Q x z.1 + |Qseq n x z.1 - Q x z.1| := by
-        linarith [le_abs_self (Qseq n x z.1 - Q x z.1)]
-      have hu_nn := truncL1Sup_nonneg (Qseq n) Q m hT z.1
-      have hu_le := truncL1Sup_le_two (Qseq n) Q m T z.1
-      nlinarith [abs_nonneg (Qseq n x z.1 - Q x z.1)]
+      have hq_le : Qseq n x z.val ≤ Q x z.val + |Qseq n x z.val - Q x z.val| := by
+        linarith [le_abs_self (Qseq n x z.val - Q x z.val)]
+      have hu_nn := truncL1Sup_nonneg (Qseq n) Q m hT z.val
+      have hu_le := truncL1Sup_le_two (Qseq n) Q m T z.val
+      nlinarith [abs_nonneg (Qseq n x z.val - Q x z.val)]
     let R₁ : ι → ℝ := fun n ↦
       |jumpHoldingRate (Qseq n) x - jumpHoldingRate Q x| * T +
         T * (|jumpHoldingRate (Qseq n) x - jumpHoldingRate Q x| * T * jumpHoldingRate (Qseq n) x +
-          (∑' z : {z // z ≠ x}, |Qseq n x z.1 - Q x z.1|) +
-          (∑' z : {z // z ≠ x}, Q x z.1 * truncL1Sup (Qseq n) Q m T z.1))
+          (∑' z : {z // z ≠ x}, |Qseq n x z.val - Q x z.val|) +
+          (∑' z : {z // z ≠ x}, Q x z.val * truncL1Sup (Qseq n) Q m T z.val))
     let R₂ : ι → ℝ := fun n ↦
       |jumpHoldingRate Q x - jumpHoldingRate (Qseq n) x| * T +
         T * (|jumpHoldingRate Q x - jumpHoldingRate (Qseq n) x| * T * jumpHoldingRate Q x +
-          (∑' z : {z // z ≠ x}, |Q x z.1 - Qseq n x z.1|) +
-          (∑' z : {z // z ≠ x}, Qseq n x z.1 * truncL1Sup Q (Qseq n) m T z.1))
+          (∑' z : {z // z ≠ x}, |Q x z.val - Qseq n x z.val|) +
+          (∑' z : {z // z ≠ x}, Qseq n x z.val * truncL1Sup Q (Qseq n) m T z.val))
     have hR1_nn : ∀ n : ι, 0 ≤ R₁ n := fun n ↦
       add_nonneg (mul_nonneg (abs_nonneg _) hT) (mul_nonneg hT
         (add_nonneg (add_nonneg
           (mul_nonneg (mul_nonneg (abs_nonneg _) hT) (jumpHoldingRate_nonneg (Qseq n) x))
           (tsum_nonneg fun _ ↦ abs_nonneg _))
-          (tsum_nonneg fun z ↦ mul_nonneg (IsConservativeRateMatrix.offDiag_nonneg x z.1 z.2.symm)
-            (truncL1Sup_nonneg (Qseq n) Q m hT z.1))))
+          (tsum_nonneg fun z ↦ mul_nonneg
+              (IsConservativeRateMatrix.offDiag_nonneg x z.val z.property.symm)
+            (truncL1Sup_nonneg (Qseq n) Q m hT z.val))))
     have hR2_nn : ∀ n : ι, 0 ≤ R₂ n := fun n ↦
       add_nonneg (mul_nonneg (abs_nonneg _) hT) (mul_nonneg hT
         (add_nonneg (add_nonneg
           (mul_nonneg (mul_nonneg (abs_nonneg _) hT) (jumpHoldingRate_nonneg Q x))
           (tsum_nonneg fun _ ↦ abs_nonneg _))
-          (tsum_nonneg fun z ↦ mul_nonneg (IsConservativeRateMatrix.offDiag_nonneg x z.1 z.2.symm)
-            (truncL1Sup_nonneg Q (Qseq n) m hT z.1))))
+          (tsum_nonneg fun z ↦ mul_nonneg
+              (IsConservativeRateMatrix.offDiag_nonneg x z.val z.property.symm)
+            (truncL1Sup_nonneg Q (Qseq n) m hT z.val))))
     have hR1_tend : Tendsto R₁ l (𝓝 0) := by
       have h1 : Tendsto (fun n ↦ |jumpHoldingRate (Qseq n) x - jumpHoldingRate Q x| * T)
           l (𝓝 0) := by
@@ -745,7 +757,7 @@ theorem tendsto_biSup_tsum_abs_jumpTruncProb_sub_of_tendsto_rate {S ι : Type*} 
     have hR2_tend : Tendsto R₂ l (𝓝 0) := by
       have hq_diff' : Tendsto (fun n ↦ |jumpHoldingRate Q x - jumpHoldingRate (Qseq n) x|)
           l (𝓝 0) := by simpa only [abs_sub_comm] using hq_diff
-      have hrate_l1' : Tendsto (fun n ↦ ∑' z : {z // z ≠ x}, |Q x z.1 - Qseq n x z.1|)
+      have hrate_l1' : Tendsto (fun n ↦ ∑' z : {z // z ≠ x}, |Q x z.val - Qseq n x z.val|)
           l (𝓝 0) := by
         simpa only [abs_sub_comm] using hrate_l1
       have h1 : Tendsto (fun n ↦ |jumpHoldingRate Q x - jumpHoldingRate (Qseq n) x| * T)

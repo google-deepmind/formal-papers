@@ -26,6 +26,12 @@ standard Lean axioms by combining the quantitative characteristic-function Gauss
 (`KroneckerCharODE`), the `O(1 / K)` expectation-bias deterministic equivalent
 (`KroneckerExpectationBias`), uniform positive variance lower bounds, and Lévy's continuity
 theorem.
+
+## References
+
+* Anastasios Papazafeiropoulos, Pandelis Kourtessis, Dimitra I. Kaklamani, Iakovos S. Venieris,
+  *Ergodic Mutual Information and Outage Probability for SIM-Assisted Holographic MIMO
+  Communications*, arXiv:2510.20307 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

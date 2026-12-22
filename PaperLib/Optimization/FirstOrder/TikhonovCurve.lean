@@ -13,7 +13,10 @@ import TauCeti.Analysis.Convex.Differentiability
 import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Attouch–Cominetti Strong Convergence and Lipschitz Calculus of Tikhonov Curves
@@ -48,6 +51,7 @@ finite-dimensionality or separability assumptions) under standard Lean axioms:
 
 - `InnerProductSpace.tendsto_tikhonovCurve_nhdsGT_zero`
 - `InnerProductSpace.tendsto_tikhonovCurve_div_rpow_atTop`
+- `InnerProductSpace.norm_tikhonovCurve_le_of_le`
 - `InnerProductSpace.norm_tikhonovCurve_sub_le`
 - `InnerProductSpace.lipschitzOnWith_tikhonovCurve_div_rpow_Icc`
 - `InnerProductSpace.norm_deriv_tikhonovCurve_div_rpow_le`
@@ -55,8 +59,13 @@ finite-dimensionality or separability assumptions) under standard Lean axioms:
 - `InnerProductSpace.shiftedHyperplaneSqL2`
 - `InnerProductSpace.shiftedHyperplaneSqL2_def`
 - `InnerProductSpace.shiftedHyperplaneSqL2_apply`
-- `InnerProductSpace.convexTikhonov_shiftedHyperplaneSqL2_witness`
 - `InnerProductSpace.convexTikhonov_empty_argmin_counterexample`
+
+## References
+
+* Szilárd Csaba László, *On the strong convergence of the trajectories of a Tikhonov regularized
+  second order dynamical system with asymptotically vanishing damping*, arXiv:2202.08980 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -187,6 +196,27 @@ end AttouchCominetti
 section ResolventLipschitz
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+
+/-- Monotonicity of `tikhonovCurve` norms in the regularization parameter: for `0 < ε₂ ≤ ε₁`,
+`‖tikhonovCurve g ε₁‖ ≤ ‖tikhonovCurve g ε₂‖`. -/
+theorem norm_tikhonovCurve_le_of_le {g : H → ℝ}
+    (hg_conv : ConvexOn ℝ Set.univ g) (hg_diff : Differentiable ℝ g)
+    {ε₁ ε₂ : ℝ} (hε₂ : 0 < ε₂) (hε₁₂ : ε₂ ≤ ε₁) :
+    ‖tikhonovCurve g ε₁‖ ≤ ‖tikhonovCurve g ε₂‖ := by
+  rcases hε₁₂.eq_or_lt with rfl | hlt
+  · exact le_rfl
+  · have hε₁ : 0 < ε₁ := hε₂.trans hlt
+    have hm1 : tikhonovReg g ε₁ (tikhonovCurve g ε₁) ≤ tikhonovReg g ε₁ (tikhonovCurve g ε₂) :=
+      isMinOn_tikhonovCurve hg_conv hg_diff hε₁ trivial
+    have hm2 : tikhonovReg g ε₂ (tikhonovCurve g ε₂) ≤ tikhonovReg g ε₂ (tikhonovCurve g ε₁) :=
+      isMinOn_tikhonovCurve hg_conv hg_diff hε₂ trivial
+    simp only [tikhonovReg_apply] at hm1 hm2
+    have hdiff : 0 < (ε₁ - ε₂) / 2 := by linarith
+    have hmul : (ε₁ - ε₂) / 2 * ‖tikhonovCurve g ε₁‖ ^ 2 ≤
+        (ε₁ - ε₂) / 2 * ‖tikhonovCurve g ε₂‖ ^ 2 := by linarith
+    have hsq : ‖tikhonovCurve g ε₁‖ ^ 2 ≤ ‖tikhonovCurve g ε₂‖ ^ 2 :=
+      le_of_mul_le_mul_left hmul hdiff
+    exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 hsq
 
 /-- Relative Lipschitz stability of `tikhonovCurve` across regularization parameters `ε₁, ε₂ > 0`:
 `‖tikhonovCurve g ε₁ - tikhonovCurve g ε₂‖ ≤ |ε₂ / ε₁ - 1| * ‖tikhonovCurve g ε₂‖`. -/
@@ -401,11 +431,11 @@ private lemma hasGradientAt_shiftedHyperplaneSqL2 (x : lp (fun _ : ℕ ↦ ℝ) 
   rw [map_smul]
   exact hcomp
 
-/-- Non-vacuity benchmark on infinite-dimensional `lp (fun _ : ℕ ↦ ℝ) 2`:
+/- Non-vacuity benchmark on infinite-dimensional `lp (fun _ : ℕ ↦ ℝ) 2`:
 `shiftedHyperplaneSqL2` is convex and differentiable, has infinitely many global minimizers, has
 strictly nonzero minimum-norm minimizer `e₀ = lp.single 2 0 1`, and satisfies
 `tikhonovCurve shiftedHyperplaneSqL2 ε = (2 / (2 + ε)) • e₀ → e₀` strongly as `ε → 0⁺`. -/
-theorem convexTikhonov_shiftedHyperplaneSqL2_witness :
+example :
     let e₀ : lp (fun _ : ℕ ↦ ℝ) 2 := lp.single 2 (0 : ℕ) (1 : ℝ)
     ∃ (hg_conv : ConvexOn ℝ Set.univ shiftedHyperplaneSqL2)
       (hg_diff : Differentiable ℝ shiftedHyperplaneSqL2)

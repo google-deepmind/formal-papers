@@ -5,6 +5,7 @@ public import TauCeti.Analysis.Contour.Curve.Rectangle
 public import TauCeti.Analysis.Contour.Cycle.Circle
 public import TauCeti.Analysis.Contour.Cycle.HungerbuhlerWasem
 
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Complex.Conformal.ImageSimplyConnected
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
 import TauCeti.Analysis.Contour.Argument.CyclePV
@@ -107,10 +108,8 @@ theorem weightedArgumentPrinciple_mul_nullHomologous {f g : ℂ → ℂ} {S : Fi
     fun z hz ↦ (hg z hz.1 |>.mono Set.sdiff_subset).mul
       (((hoff z hz.1 hz.2).1.logDeriv
         (hoff z hz.1 hz.2).2).differentiableAt.differentiableWithinAt)
-  have hmeroG : ∀ s ∈ S, s ∈ U → MeromorphicAt (fun z ↦ g z * logDeriv f z) s :=
-    fun s hs hsU ↦ (hg.analyticAt (hU.mem_nhds hsU)).meromorphicAt.mul
-      ((hmero s hs hsU).deriv.div (hmero s hs hsU))
-  rw [classicalResidueTheorem_nullHomologous hU hdiff hmeroG hCU hCoff hnull]
+  rw [classicalResidueTheorem_nullHomologous hU hdiff hCU hCoff hnull]
+  simp only [smul_eq_mul]
   congr 1
   refine Finset.sum_congr rfl fun s hs ↦ ?_
   by_cases hsU : s ∈ U
@@ -206,8 +205,8 @@ theorem hasCauchyPV_mul_logDeriv_nullHomologous {f g : ℂ → ℂ} {S : Finset 
     (hmero : ∀ s ∈ S, s ∈ U → MeromorphicAt f s)
     (hord : ∀ s ∈ S, s ∈ U → meromorphicOrderAt f s = (ord s : WithTop ℤ))
     (hg : DifferentiableOn ℂ g U) (hCU : IsIn C U)
-    (h_imm : ∀ γ ∈ FreeAbelianGroup.support C, IsPwC1ImmersionOn (⇑γ) γ.a γ.b)
-    (hbase : ∀ γ ∈ FreeAbelianGroup.support C, γ γ.a ∉ (S : Set ℂ))
+    (h_imm : ∀ γ ∈ FreeAddCommGroup.support C, IsPwC1ImmersionOn (⇑γ) γ.a γ.b)
+    (hbase : ∀ γ ∈ FreeAddCommGroup.support C, γ γ.a ∉ (S : Set ℂ))
     (hnull : IsNullHomologous C U) :
     HasCauchyPV C (fun z ↦ g z * logDeriv f z)
       (2 * (Real.pi : ℂ) * Complex.I *
@@ -239,8 +238,9 @@ theorem hasCauchyPV_mul_logDeriv_nullHomologous {f g : ℂ → ℂ} {S : Finset 
     · rw [isNullHomologous_iff.mp hnull s hsU]
       ring
   rw [← hsum]
-  exact hungerbuhlerWasem_residueTheorem_of_simple_poles hU S hdiff hmeroG hCU h_imm hbase
-    hnull hsimple
+  exact hungerbuhlerWasem_residueTheorem_of_simple_poles hU S hdiff
+    (fun s hs hsC ↦ hmeroG s hs (isIn_iff.mp hCU hsC)) hCU h_imm hbase hnull
+    (fun s hs hsC ↦ hsimple s hs (isIn_iff.mp hCU hsC))
 
 end WeightedCycle
 
@@ -263,15 +263,16 @@ theorem weightedArgumentPrinciple_nullHomologous {f : ℂ → ℂ} {g : ℂ → 
     (hγoff : ∀ t ∈ uIcc a b, γ t ∉ (↑S : Set ℂ)) (hnull : IsNullHomologous γ a b U) :
     ∫ t in a..b, deriv γ t • (logDeriv f (γ t) • g (γ t))
       = ∑ s ∈ S, (2 * (Real.pi : ℂ) * Complex.I * windingNumber γ a b s * (ord s : ℂ)) • g s := by
-  let C : Cycle := FreeAbelianGroup.of (PiecewiseC1ClosedCurve.of γ hγ hclosed)
-  have hCU : Cycle.IsIn C U := (Cycle.isIn_of_raw_iff γ hγ hclosed U).mpr hγU
+  have hγ_ac := hγ.absolutelyContinuousOnInterval
+  let C : Cycle := FreeAddCommGroup.of (AbsolutelyContinuousClosedCurve.of γ hγ_ac hclosed)
+  have hCU : Cycle.IsIn C U := (Cycle.isIn_of_raw_iff γ hγ_ac hclosed U).mpr hγU
   have hCoff : ∀ s ∈ S, s ∉ Cycle.trace C := by
     intro s hs hmem
     rw [Cycle.trace_of_raw] at hmem
     rcases hmem with ⟨t, ht, rfl⟩
     exact hγoff t ht hs
   have hCnull : Cycle.IsNullHomologous C U :=
-    (Cycle.isNullHomologous_of_raw_iff γ hγ hclosed U).mpr hnull
+    (Cycle.isNullHomologous_of_raw_iff γ hγ_ac hclosed U).mpr hnull
   have h := Cycle.weightedArgumentPrinciple_nullHomologous hU hoff hmero hord hg hCU hCoff hCnull
   rw [Cycle.integral_of_raw] at h
   rw [h]
@@ -310,15 +311,16 @@ theorem weightedArgumentPrinciple_nullHomologous_of_analyticOnNhd
     ∫ t in a..b, deriv γ t • (logDeriv f (γ t) • g (γ t))
       = ∑ s ∈ S, (2 * (Real.pi : ℂ) * Complex.I * windingNumber γ a b s *
           (analyticOrderNatAt f s : ℂ)) • g s := by
-  let C : Cycle := FreeAbelianGroup.of (PiecewiseC1ClosedCurve.of γ hγ hclosed)
-  have hCU : Cycle.IsIn C U := (Cycle.isIn_of_raw_iff γ hγ hclosed U).mpr hγU
+  have hγ_ac := hγ.absolutelyContinuousOnInterval
+  let C : Cycle := FreeAddCommGroup.of (AbsolutelyContinuousClosedCurve.of γ hγ_ac hclosed)
+  have hCU : Cycle.IsIn C U := (Cycle.isIn_of_raw_iff γ hγ_ac hclosed U).mpr hγU
   have hCoff : ∀ z ∈ Cycle.trace C, f z ≠ 0 := by
     intro z hz
     rw [Cycle.trace_of_raw] at hz
     rcases hz with ⟨t, ht, rfl⟩
     exact hγoff t ht
   have hCnull : Cycle.IsNullHomologous C U :=
-    (Cycle.isNullHomologous_of_raw_iff γ hγ hclosed U).mpr hnull
+    (Cycle.isNullHomologous_of_raw_iff γ hγ_ac hclosed U).mpr hnull
   have h := Cycle.weightedArgumentPrinciple_nullHomologous_of_analyticOnNhd
     hU hf hzeros hg hCU hCoff hCnull
   rw [Cycle.integral_of_raw] at h
@@ -816,7 +818,7 @@ theorem iteratedDeriv_invFunOn_mul_exp_neg_zero {n : ℕ} (hn : 1 ≤ n) :
       rw [div_eq_iff (mul_ne_zero hzne (inv_ne_zero (Complex.exp_ne_zero z)))]
       field_simp [Complex.exp_ne_zero z]
     change ((z - 0) / (f z - 0)) ^ n = Complex.exp ((n : ℂ) * z)
-    rw [hquot, ← Complex.exp_nat_mul]
+    rw [hquot, ← exp_natCast_mul]
   have hderiv_eq : iteratedDeriv (n - 1) (fun w : ℂ ↦ ((w - 0) / (f w - 0)) ^ n) =ᶠ[𝓝[≠] (0 : ℂ)]
       fun z : ℂ ↦ (n : ℂ) ^ (n - 1) * Complex.exp ((n : ℂ) * z) := by
     filter_upwards [self_mem_nhdsWithin] with z hz

@@ -51,6 +51,11 @@ is not finitely generated.
   `PolynomialLaw.infinite_support_homogeneousComponent_infiniteDegreeLaw`,
   `PolynomialLaw.not_exists_hasDegreeLe_infiniteDegreeLaw`: sharpness witness on `ℕ →₀ R` over any
   `[Nontrivial R]`.
+
+## References
+
+* Francesca Balestrieri, *Degrees of closed points on hypersurfaces*, arXiv:2304.04562 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -211,7 +216,7 @@ theorem coeff_homogeneousComponent {ι : Type*} [Fintype ι] (m : ι → M) (d :
       by_cases h1 : a = k ∧ ∑ j, k j = d
       · obtain ⟨rfl, rfl⟩ := h1
         simp [MvPolynomial.coeff_monomial]
-      · have hne : a ≠ k := fun hak ↦ h1 ⟨hak, (hak ▸ hd).symm⟩
+      · have hne : k ≠ a := fun hka ↦ h1 ⟨hka.symm, (hka ▸ hd).symm⟩
         rw [ite_eq_right h1]
         simp [MvPolynomial.coeff_monomial, hne]
     · have h1 : ¬ (a = k ∧ ∑ j, k j = d) := fun ⟨hak, hkd⟩ ↦ hd (hak ▸ hkd).symm
@@ -276,7 +281,7 @@ every `d ≠ d'`. -/
 theorem IsHomogeneousOfDegree.homogeneousComponent_of_ne {d d' : ℕ} {f : M →ₚₗ[R] N}
     (hf : f.IsHomogeneousOfDegree d') (hd : d ≠ d') : f.homogeneousComponent d = 0 := by
   refine ext_coeff fun n m ↦ Finsupp.ext fun k ↦ ?_
-  rw [coeff_homogeneousComponent, map_zero, Finsupp.zero_apply]
+  rw [coeff_homogeneousComponent, map_zero, _root_.zero_apply]
   split_ifs with hk
   · exact hf.coeff_eq_zero m (hk.trans_ne hd)
   · rfl
@@ -570,7 +575,7 @@ theorem comp {p q : ℕ} {g : N →ₚₗ[R] P} {f : M →ₚₗ[R] N} (hg : g.H
     by_contra hgt
     have hzero := hg (Nat.lt_of_not_ge hgt)
     have hc := congr(coeff R P w $hzero l)
-    rw [coeff_homogeneousComponent, ite_eq_left rfl, map_zero, Finsupp.zero_apply] at hc
+    rw [coeff_homogeneousComponent, ite_eq_left rfl, map_zero, _root_.zero_apply] at hc
     exact hl_ne hc
   have hprod : ∏ u : κ, t u ^ l u =
       Polynomial.C (∏ u : κ, c u.1 u.2 ^ l u) *
@@ -679,9 +684,9 @@ private theorem homogeneousProj_coeLinearMap (x : ⨁ d : ℕ, homogeneousSubmod
     by_cases h : d' = d
     · subst h
       rw [DirectSum.of_eq_same]
-      exact (mem_homogeneousSubmodule.mp g.2).homogeneousComponent_self
+      exact (mem_homogeneousSubmodule.mp g.property).homogeneousComponent_self
     · rw [DirectSum.of_eq_of_ne _ _ _ (Ne.symm h), ZeroMemClass.coe_zero]
-      exact (mem_homogeneousSubmodule.mp g.2).homogeneousComponent_of_ne (Ne.symm h)
+      exact (mem_homogeneousSubmodule.mp g.property).homogeneousComponent_of_ne (Ne.symm h)
   | add x y hx hy => simp [hx, hy]
 
 /-- Roby's internal direct-sum theorem: when `M` is finitely generated over `R`, the module

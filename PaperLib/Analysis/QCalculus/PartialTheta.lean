@@ -37,6 +37,11 @@ $\theta(y\mathbf{D}_{\lambda})\{x^n\} = \frac{x^{n+1}}{x - \lambda^n y}$.
   `QCalculus.hasSum_partialTheta_monomial`, `QCalculus.partialTheta_monomial`,
   `QCalculus.hasSum_partialTheta`, `QCalculus.partialTheta_eq_tsum`: the Partial Theta operator
   $\theta(y\mathbf{D}_{\lambda})$, its resolvent action on monomials, and its series evaluation.
+
+## References
+
+* Ronald Orozco López, *A Resolvent Approach to Generalized Lambert Series and $q$-Series
+  Identities*, arXiv:2507.15160 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

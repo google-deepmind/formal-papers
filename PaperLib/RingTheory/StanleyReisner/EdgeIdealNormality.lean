@@ -75,6 +75,9 @@ vertex-cover ideals, and associated primes of hypergraph and graph edge ideals o
   Springer, London, 2011, `doi:10.1007/978-0-85729-106-6`.
 * Luis A. Dupont, Humberto Muñoz George, and Rafael H. Villarreal, *Normality criteria for
   monomial ideals*, Results Math. **78** (2023).
+* Daniel Munoz George, Humberto Muñoz-George, Kevin Muñoz George, *Probabilities of random
+  monomial ideals associated to large graphs*, arXiv:2601.06739 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -114,10 +117,9 @@ private lemma prod_monomial_one_eq {V K ι : Type*} [CommRing K] (s : Finset ι)
 
 private lemma sum_single_one_apply {V : Type*} [DecidableEq V] (S : Finset V) (v : V) :
     (∑ w ∈ S, (Finsupp.single w 1 : V →₀ ℕ)) v = if v ∈ S then 1 else 0 := by
-  have hms := map_sum (Finsupp.lapply v : (V →₀ ℕ) →ₗ[ℕ] ℕ)
-    (fun w ↦ (Finsupp.single w 1 : V →₀ ℕ)) S
-  simp only [Finsupp.lapply_apply, Finsupp.single_apply] at hms
-  rw [hms, Finset.sum_ite_eq' S v]
+  rw [sum_apply]
+  simp only [Finsupp.single_apply]
+  rw [Finset.sum_ite_eq S v]
 
 private lemma sum_sigma_ite_eq {V : Type*} [Fintype V] [DecidableEq V] (b : V → ℕ) (v : V) :
     (∑ w : Σ u : V, Fin (b u), if w.1 = v then 1 else 0) = b v := by
@@ -159,7 +161,7 @@ private lemma exists_adj_single_add_eq_of_mem_minimalMonomialExponents {V K : Ty
   have hu_pos : 1 ≤ α u := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp (Finset.mem_coe.mp hu))
   have hv_pos : 1 ≤ α v := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp (Finset.mem_coe.mp hv))
   have hle : Finsupp.single u 1 + Finsupp.single v 1 ≤ α := fun w ↦ by
-    rw [Finsupp.add_apply]
+    rw [add_apply]
     by_cases hwu : w = u
     · subst hwu; simp [hne, hu_pos]
     · by_cases hwv : w = v
@@ -240,13 +242,13 @@ private lemma not_isNormalIdeal_edgeIdeal_of_hasHochsterConfig {V K : Type*} [Fi
     ((isMonomialIdeal_edgeIdeal G (K := K)).monomial_mem_pow_iff k a).mp hmem_pow
   choose u_g v_g hadj_g hg_eq using fun g : MvPolynomial.minimalMonomialFinset (G.edgeIdeal K) ↦
     exists_adj_single_add_eq_of_mem_minimalMonomialExponents
-      (MvPolynomial.mem_minimalMonomialFinset_iff.mp g.2)
+      (MvPolynomial.mem_minimalMonomialFinset_iff.mp g.property)
   have hg_sum2 : ∀ g : MvPolynomial.minimalMonomialFinset (G.edgeIdeal K),
-      (∑ v : V, g.1 v) = 2 := fun g ↦ by
+      (∑ v : V, g.val v) = 2 := fun g ↦ by
     rw [hg_eq g]
-    simp only [Finsupp.add_apply, Finset.sum_add_distrib]
+    simp only [add_apply, Finset.sum_add_distrib]
     have h1 : ∀ w : V, (∑ v : V, (Finsupp.single w 1 : V →₀ ℕ) v) = 1 := fun w ↦ by
-      rw [Finset.sum_congr rfl fun _ _ ↦ Finsupp.single_apply, Finset.sum_ite_eq Finset.univ w,
+      rw [Finset.sum_congr rfl fun _ _ ↦ Finsupp.single_apply, Finset.sum_ite_eq' Finset.univ w,
         ite_eq_left (Finset.mem_univ w)]
     rw [h1 (u_g g), h1 (v_g g)]
   have ha_sum : ∑ v : V, a v = 2 * k := by
@@ -256,14 +258,14 @@ private lemma not_isNormalIdeal_edgeIdeal_of_hasHochsterConfig {V K : Type*} [Fi
     rw [Finset.sum_congr rfl hcongr, hboole, Finset.card_union_of_disjoint hdisjS,
       hS₁_card, hS₂_card, hk2]
   have hsum_all_eq : ∑ v : V, ∑ g : MvPolynomial.minimalMonomialFinset (G.edgeIdeal K),
-      g.1 v * z g = 2 * k := by
-    have hle : (∑ v : V, ∑ g, g.1 v * z g) ≤ 2 * k := ha_sum ▸ Finset.sum_le_sum fun v _ ↦ hz_le v
-    have hge : 2 * k ≤ ∑ v : V, ∑ g, g.1 v * z g := by
+      g.val v * z g = 2 * k := by
+    have hle : (∑ v : V, ∑ g, g.val v * z g) ≤ 2 * k := ha_sum ▸ Finset.sum_le_sum fun v _ ↦ hz_le v
+    have hge : 2 * k ≤ ∑ v : V, ∑ g, g.val v * z g := by
       rw [Finset.sum_comm, Finset.sum_congr rfl fun g _ ↦ by rw [← Finset.sum_mul, hg_sum2 g],
         ← Finset.mul_sum]
       exact Nat.mul_le_mul_left 2 hz_sum
     omega
-  have hv_eq : ∀ v : V, ∑ g, g.1 v * z g = a v := fun v ↦ by_contra fun hne_v ↦ by
+  have hv_eq : ∀ v : V, ∑ g, g.val v * z g = a v := fun v ↦ by_contra fun hne_v ↦ by
     have hlt := Finset.sum_lt_sum (fun w _ ↦ hz_le w)
       ⟨v, Finset.mem_univ v, lt_of_le_of_ne (hz_le v) hne_v⟩
     omega
@@ -271,11 +273,11 @@ private lemma not_isNormalIdeal_edgeIdeal_of_hasHochsterConfig {V K : Type*} [Fi
   have hpos_same : ∀ g, 0 < z g →
       (u_g g ∈ S₁ ∧ v_g g ∈ S₁) ∨ (u_g g ∈ S₂ ∧ v_g g ∈ S₂) := fun g hzg ↦ by
     have hin : ∀ w : V, (u_g g = w ∨ v_g g = w) → w ∈ S := fun w hw ↦ by_contra fun hwS ↦ by
-      have hvw0 : ∑ g', g'.1 w * z g' = 0 := by rw [hv_eq w, ha_app w, ite_eq_right hwS]
-      have hterm0 : g.1 w * z g = 0 := Nat.eq_zero_of_le_zero
-        (hvw0 ▸ Finset.single_le_sum (fun g' _ ↦ Nat.zero_le (g'.1 w * z g')) (Finset.mem_univ g))
-      have hgw_pos : 0 < g.1 w := by
-        rw [hg_eq g, Finsupp.add_apply]
+      have hvw0 : ∑ g', g'.val w * z g' = 0 := by rw [hv_eq w, ha_app w, ite_eq_right hwS]
+      have hterm0 : g.val w * z g = 0 := Nat.eq_zero_of_le_zero
+        (hvw0 ▸ Finset.single_le_sum (fun g' _ ↦ Nat.zero_le (g'.val w * z g')) (Finset.mem_univ g))
+      have hgw_pos : 0 < g.val w := by
+        rw [hg_eq g, add_apply]
         rcases hw with rfl | rfl <;> simp
       have hmul_pos := Nat.mul_pos hgw_pos hzg
       omega
@@ -290,27 +292,27 @@ private lemma not_isNormalIdeal_edgeIdeal_of_hasHochsterConfig {V K : Type*} [Fi
       exact False.elim (c.no_adj i j (hi ▸ hj ▸ (hadj_g g).symm))
     · exact Or.inr ⟨hu2, hv2⟩
   have hk₁_even : Even c.k₁ := by
-    have hk₁_sum : c.k₁ = ∑ v ∈ S₁, ∑ g, g.1 v * z g := by
+    have hk₁_sum : c.k₁ = ∑ v ∈ S₁, ∑ g, g.val v * z g := by
       rw [Finset.sum_congr rfl fun v hv ↦ by
         rw [hv_eq v, ha_app v, ite_eq_left (Finset.mem_union_left S₂ hv)],
         Finset.sum_const, smul_eq_mul, mul_one, hS₁_card]
     rw [Finset.sum_comm] at hk₁_sum
     have hsplit : ∀ g : MvPolynomial.minimalMonomialFinset (G.edgeIdeal K),
-        (∑ v ∈ S₁, g.1 v * z g) = if u_g g ∈ S₁ then 2 * z g else 0 := fun g ↦ by
+        (∑ v ∈ S₁, g.val v * z g) = if u_g g ∈ S₁ then 2 * z g else 0 := fun g ↦ by
       by_cases hzg : z g = 0
       · simp [hzg]
       · rcases hpos_same g (Nat.pos_of_ne_zero hzg) with ⟨hu1, hv1⟩ | ⟨hu2, hv2⟩
         · rw [ite_eq_left hu1, ← Finset.sum_mul, hg_eq g]
-          simp only [Finsupp.add_apply, Finset.sum_add_distrib]
+          simp only [add_apply, Finset.sum_add_distrib]
           have h1 : ∀ w ∈ S₁, (∑ v ∈ S₁, (Finsupp.single w 1 : V →₀ ℕ) v) = 1 := fun w hw ↦ by
-            rw [Finset.sum_congr rfl fun _ _ ↦ Finsupp.single_apply, Finset.sum_ite_eq S₁ w,
+            rw [Finset.sum_congr rfl fun _ _ ↦ Finsupp.single_apply, Finset.sum_ite_eq' S₁ w,
               ite_eq_left hw]
           rw [h1 (u_g g) hu1, h1 (v_g g) hv1]
         · have hu1 := Finset.disjoint_right.mp hdisjS hu2
           have hv1 := Finset.disjoint_right.mp hdisjS hv2
           rw [ite_eq_right hu1]
           refine Finset.sum_eq_zero fun v hv ↦ ?_
-          rw [hg_eq g, Finsupp.add_apply]
+          rw [hg_eq g, add_apply]
           simp [show u_g g ≠ v from fun h ↦ hu1 (h ▸ hv),
             show v_g g ≠ v from fun h ↦ hv1 (h ▸ hv)]
     rw [Finset.sum_congr rfl fun g _ ↦ hsplit g] at hk₁_sum
@@ -330,7 +332,7 @@ private lemma isNormalIdeal_edgeIdeal_of_not_hasHochsterConfig {V K : Type*} [Fi
   obtain ⟨y, hy0, hyle, hysum⟩ := (hI.monomial_mem_integralClosureIdeal_pow_iff k a).mp ha
   choose u_g v_g hadj_g hg_eq using fun g : MvPolynomial.minimalMonomialFinset (G.edgeIdeal K) ↦
     exists_adj_single_add_eq_of_mem_minimalMonomialExponents
-      (MvPolynomial.mem_minimalMonomialFinset_iff.mp g.2)
+      (MvPolynomial.mem_minimalMonomialFinset_iff.mp g.property)
   -- Step 2: Bound `2 * k ≤ 2 * t + 1` via Gallai–Edmonds blowup weights `w'` on `blowupGraph G a`.
   let w' : V → ℕ := blowupWeightV G a
   obtain ⟨t, Mlt, y_match, _, hmax_eq, hMlt_card, _, hadj_match, hpart⟩ :=
@@ -346,12 +348,12 @@ private lemma isNormalIdeal_edgeIdeal_of_not_hasHochsterConfig {V K : Type*} [Fi
           exact_mod_cast two_le_blowupWeightV_add_of_adj G a (hadj_g g)
     have h2 : (∑ g : MvPolynomial.minimalMonomialFinset (G.edgeIdeal K),
         ((w' (u_g g) : ℝ) + (w' (v_g g) : ℝ)) * y g) =
-        ∑ v : V, (w' v : ℝ) * (∑ g, (g.1 v : ℝ) * y g) := by
+        ∑ v : V, (w' v : ℝ) * (∑ g, (g.val v : ℝ) * y g) := by
       have hinner : ∀ g : MvPolynomial.minimalMonomialFinset (G.edgeIdeal K),
           ((w' (u_g g) : ℝ) + (w' (v_g g) : ℝ)) * y g =
-            ∑ v : V, (w' v : ℝ) * ((g.1 v : ℝ) * y g) := fun g ↦ by
+            ∑ v : V, (w' v : ℝ) * ((g.val v : ℝ) * y g) := fun g ↦ by
         rw [hg_eq g]
-        simp only [Finsupp.add_apply, Nat.cast_add, add_mul]
+        simp only [add_apply, Nat.cast_add, add_mul]
         have hsing : ∀ z : V, (∑ v : V, ((w' v : ℝ) *
             ((Finsupp.single z 1 : V →₀ ℕ) v : ℝ)) * y g) = (w' z : ℝ) * y g := fun z ↦ by
           rw [Finset.sum_eq_single z (fun v _ hvz ↦ by simp [hvz.symm])
@@ -361,7 +363,7 @@ private lemma isNormalIdeal_edgeIdeal_of_not_hasHochsterConfig {V K : Type*} [Fi
         rw [hsing (u_g g), hsing (v_g g)]
       rw [Finset.sum_congr rfl fun g _ ↦ hinner g, Finset.sum_comm]
       exact Finset.sum_congr rfl fun v _ ↦ by rw [← Finset.mul_sum]
-    have h3 : (∑ v : V, (w' v : ℝ) * (∑ g, (g.1 v : ℝ) * y g)) ≤
+    have h3 : (∑ v : V, (w' v : ℝ) * (∑ g, (g.val v : ℝ) * y g)) ≤
         ∑ v : V, (w' v : ℝ) * (a v : ℝ) :=
       Finset.sum_le_sum fun v _ ↦ mul_le_mul_of_nonneg_left (hyle v) (Nat.cast_nonneg _)
     exact h1.trans (h2.le.trans (h3.trans (by exact_mod_cast hw'_sum)))
@@ -371,12 +373,12 @@ private lemma isNormalIdeal_edgeIdeal_of_not_hasHochsterConfig {V K : Type*} [Fi
   -- Step 3: Project `Mlt` back to `G` to realize a product of `k` edges dividing `X^a`.
   let β : V →₀ ℕ := ∑ x ∈ Mlt, (Finsupp.single x.1 1 + Finsupp.single (y_match x).1 1)
   have hβ_le : β ≤ a := fun v ↦ by
-    have hms := map_sum (Finsupp.lapply v : (V →₀ ℕ) →ₗ[ℕ] ℕ)
-      (fun x ↦ (Finsupp.single x.1 1 + Finsupp.single (y_match x).1 1 : V →₀ ℕ)) Mlt
     have happ : β v =
         ∑ x ∈ Mlt, ((if x.1 = v then 1 else 0) + (if (y_match x).1 = v then 1 else 0)) := by
-      refine hms.trans (Finset.sum_congr rfl fun x _ ↦ ?_)
-      rw [Finsupp.lapply_apply, Finsupp.add_apply]
+      dsimp only [β]
+      rw [sum_apply]
+      refine Finset.sum_congr rfl fun x _ ↦ ?_
+      rw [add_apply]
       congr 1 <;> [by_cases h : x.1 = v; by_cases h : (y_match x).1 = v] <;> simp [h]
     have hp := hpart (fun w : Σ u : V, Fin (a u) ↦ if w.1 = v then 1 else 0)
     have hW_sum := sum_sigma_ite_eq a v
@@ -446,34 +448,31 @@ private lemma prod_squarefreeMonomial_eq_monomial {V K : Type*} [CommRing K] {ι
 private lemma sum_sum_single_one_apply {V : Type*} [DecidableEq V] {ι : Type*}
     (s : Finset ι) (D : ι → Finset V) (v : V) :
     (∑ j ∈ s, ∑ w ∈ D j, (Finsupp.single w 1 : V →₀ ℕ)) v = (s.filter fun j ↦ v ∈ D j).card := by
-  have hms := map_sum (Finsupp.lapply v : (V →₀ ℕ) →ₗ[ℕ] ℕ)
-    (fun j ↦ ∑ w ∈ D j, (Finsupp.single w 1 : V →₀ ℕ)) s
-  simp only [Finsupp.lapply_apply] at hms
-  rw [hms]
+  rw [sum_apply]
   simp_rw [sum_single_one_apply, Finset.sum_boole]
   rfl
 
 private lemma isVertexCover_of_real_sum_ge {V K : Type*} [Finite V] [Field K] {G : SimpleGraph V}
     {y : MvPolynomial.minimalMonomialFinset (G.coverIdeal K) → ℝ}
-    (hy0 : ∀ g, 0 ≤ y g) {s : V → ℝ} (hs : ∀ v, s v = ∑ g, (g.1 v : ℝ) * y g)
+    (hy0 : ∀ g, 0 ≤ y g) {s : V → ℝ} (hs : ∀ v, s v = ∑ g, (g.val v : ℝ) * y g)
     {k : ℕ} (hysum : (k : ℝ) ≤ ∑ g, y g) {u v : V} (hadj : G.Adj u v) :
     (k : ℝ) ≤ s u + s v := by
   have hge : ∑ g : MvPolynomial.minimalMonomialFinset (G.coverIdeal K), y g ≤
-      ∑ g, ((g.1 u : ℝ) + (g.1 v : ℝ)) * y g := by
+      ∑ g, ((g.val u : ℝ) + (g.val v : ℝ)) * y g := by
     refine Finset.sum_le_sum fun g _ ↦ ?_
     have hvc := isVertexCover_support_of_mem_minimalMonomialExponents
-      (MvPolynomial.mem_minimalMonomialFinset_iff.mp g.2)
-    have huv1 : (1 : ℝ) ≤ (g.1 u : ℝ) + (g.1 v : ℝ) := by
+      (MvPolynomial.mem_minimalMonomialFinset_iff.mp g.property)
+    have huv1 : (1 : ℝ) ≤ (g.val u : ℝ) + (g.val v : ℝ) := by
       rcases hvc hadj with hu | hv
-      · have hu1 : (1 : ℝ) ≤ (g.1 u : ℝ) := by
+      · have hu1 : (1 : ℝ) ≤ (g.val u : ℝ) := by
           exact_mod_cast Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp (Finset.mem_coe.mp hu))
-        linarith [(Nat.cast_nonneg (g.1 v) : (0 : ℝ) ≤ (g.1 v : ℝ))]
-      · have hv1 : (1 : ℝ) ≤ (g.1 v : ℝ) := by
+        linarith [(Nat.cast_nonneg (g.val v) : (0 : ℝ) ≤ (g.val v : ℝ))]
+      · have hv1 : (1 : ℝ) ≤ (g.val v : ℝ) := by
           exact_mod_cast Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp (Finset.mem_coe.mp hv))
-        linarith [(Nat.cast_nonneg (g.1 u) : (0 : ℝ) ≤ (g.1 u : ℝ))]
+        linarith [(Nat.cast_nonneg (g.val u) : (0 : ℝ) ≤ (g.val u : ℝ))]
     simpa using mul_le_mul_of_nonneg_right huv1 (hy0 g)
   have hsum_eq : (∑ g : MvPolynomial.minimalMonomialFinset (G.coverIdeal K),
-      ((g.1 u : ℝ) + (g.1 v : ℝ)) * y g) = s u + s v := by
+      ((g.val u : ℝ) + (g.val v : ℝ)) * y g) = s u + s v := by
     simp_rw [add_mul, Finset.sum_add_distrib, hs]
   exact hysum.trans (hge.trans_eq hsum_eq)
 
@@ -489,7 +488,7 @@ theorem IsBipartite.isNormalIdeal_coverIdeal {V K : Type*} [Finite V] [Field K]
   -- Step 1: Extract fractional vertex-cover weights and edge inequalities `k ≤ s u + s v`.
   obtain ⟨y, hy0, hyle, hysum⟩ := (hJ.monomial_mem_integralClosureIdeal_pow_iff k a).mp ha
   let s : V → ℝ :=
-    fun v ↦ ∑ g : MvPolynomial.minimalMonomialFinset (G.coverIdeal K), (g.1 v : ℝ) * y g
+    fun v ↦ ∑ g : MvPolynomial.minimalMonomialFinset (G.coverIdeal K), (g.val v : ℝ) * y g
   have hadj_sum : ∀ u v : V, G.Adj u v → (k : ℝ) ≤ s u + s v :=
     fun _ _ hadj ↦ isVertexCover_of_real_sum_ge hy0 (fun _ ↦ rfl) hysum hadj
   -- Step 2: Threshold-round `s` along the 2-coloring into `k` vertex covers `D 0, ..., D (k - 1)`.
@@ -558,11 +557,11 @@ private lemma isVertexCover_sdiff_pair_of_compl_adj {V : Type*} [DecidableEq V] 
 private lemma isIndepSet_filter_zero_of_mem_minimalMonomialFinset {V K : Type*} [Fintype V]
     [Field K] {G : SimpleGraph V}
     (g : MvPolynomial.minimalMonomialFinset (G.coverIdeal K)) :
-    G.IsIndepSet ((Finset.univ.filter fun v ↦ g.1 v = 0 : Finset V) : Set V) := by
+    G.IsIndepSet ((Finset.univ.filter fun v ↦ g.val v = 0 : Finset V) : Set V) := by
   classical
   rw [← isVertexCover_compl]
   refine (isVertexCover_support_of_mem_minimalMonomialExponents
-    (MvPolynomial.mem_minimalMonomialFinset_iff.mp g.2)).subset fun v hv ↦ ?_
+    (MvPolynomial.mem_minimalMonomialFinset_iff.mp g.property)).subset fun v hv ↦ ?_
   simp [Finsupp.mem_support_iff.mp (Finset.mem_coe.mp hv)]
 
 private lemma exists_normalized_cover_pack {V K : Type*} [Finite V] [Field K]
@@ -570,7 +569,7 @@ private lemma exists_normalized_cover_pack {V K : Type*} [Finite V] [Field K]
     (ha : MvPolynomial.monomial a (1 : K) ∈ ((G.coverIdeal K) ^ k).integralClosureIdeal) :
     ∃ y : MvPolynomial.minimalMonomialFinset (G.coverIdeal K) → ℝ,
       (∀ g, 0 ≤ y g) ∧ (∑ g, y g = (k : ℝ)) ∧
-        (∀ v : V, ∑ g, (g.1 v : ℝ) * y g ≤ (a v : ℝ)) ∧ G.IsVertexCover (a.support : Set V) := by
+        (∀ v : V, ∑ g, (g.val v : ℝ) * y g ≤ (a v : ℝ)) ∧ G.IsVertexCover (a.support : Set V) := by
   classical
   have : Fintype V := Fintype.ofFinite V
   have hJ := (isSquarefreeMonomialIdeal_coverIdeal G (K := K)).isMonomialIdeal
@@ -587,13 +586,14 @@ private lemma exists_normalized_cover_pack {V K : Type*} [Finite V] [Field K]
   have hy_sum : ∑ g, y g = (k : ℝ) := by
     rw [← Finset.mul_sum]
     exact div_mul_cancel₀ _ hSy_pos.ne'
-  have hy_le : ∀ v : V, ∑ g, (g.1 v : ℝ) * y g ≤ (a v : ℝ) := fun v ↦ by
+  have hy_le : ∀ v : V, ∑ g, (g.val v : ℝ) * y g ≤ (a v : ℝ) := fun v ↦ by
     have hsum_nn : 0 ≤ ∑ g : MvPolynomial.minimalMonomialFinset (G.coverIdeal K),
-        (g.1 v : ℝ) * y0 g := Finset.sum_nonneg fun g _ ↦ mul_nonneg (Nat.cast_nonneg _) (hy0_nn g)
-    calc ∑ g, (g.1 v : ℝ) * y g = ((k : ℝ) / S_y) * ∑ g, (g.1 v : ℝ) * y0 g := by
+        (g.val v : ℝ) * y0 g :=
+            Finset.sum_nonneg fun g _ ↦ mul_nonneg (Nat.cast_nonneg _) (hy0_nn g)
+    calc ∑ g, (g.val v : ℝ) * y g = ((k : ℝ) / S_y) * ∑ g, (g.val v : ℝ) * y0 g := by
           rw [Finset.mul_sum]
           exact Finset.sum_congr rfl fun g _ ↦ by ring
-      _ ≤ 1 * ∑ g, (g.1 v : ℝ) * y0 g := mul_le_mul_of_nonneg_right hscale_le hsum_nn
+      _ ≤ 1 * ∑ g, (g.val v : ℝ) * y0 g := mul_le_mul_of_nonneg_right hscale_le hsum_nn
       _ ≤ (a v : ℝ) := by simpa using hy0_le v
   have ha_vc : G.IsVertexCover (a.support : Set V) := fun u v hadj ↦ by
     have hsum_uv : (k : ℝ) ≤ (a u : ℝ) + (a v : ℝ) := by
@@ -611,7 +611,7 @@ private lemma sum_dual_blowupWeight_indep_le {V K : Type*} [Fintype V] [Field K]
     {G : SimpleGraph V} (hG : G.indepNum ≤ 2) {k : ℕ} {a : V →₀ ℕ}
     {y : MvPolynomial.minimalMonomialFinset (G.coverIdeal K) → ℝ}
     (hy_nn : ∀ g, 0 ≤ y g) (hy_sum : ∑ g, y g = (k : ℝ))
-    (hy_le : ∀ v : V, ∑ g, (g.1 v : ℝ) * y g ≤ (a v : ℝ)) :
+    (hy_le : ∀ v : V, ∑ g, (g.val v : ℝ) * y g ≤ (a v : ℝ)) :
     let b : V → ℕ := fun v ↦ k - a v
     let w : V → ℕ := fun v ↦ if b v = 0 then 0 else 2 - blowupWeightV Gᶜ b v
     ∑ v : V, w v * b v ≤ 2 * k := by
@@ -639,49 +639,49 @@ private lemma sum_dual_blowupWeight_indep_le {V K : Type*} [Fintype V] [Field K]
         hS (Finset.mem_coe.mpr (Finset.mem_insert_self u {v}))
           (Finset.mem_coe.mpr (Finset.mem_insert_of_mem (Finset.mem_singleton_self v))) huv hadj⟩)
   have hreal : ((∑ v : V, w v * b v : ℕ) : ℝ) ≤ 2 * (k : ℝ) := by
-    have hb_le_z : ∀ v : V, (b v : ℝ) ≤ (k : ℝ) - ∑ g, (g.1 v : ℝ) * y g := fun v ↦ by
+    have hb_le_z : ∀ v : V, (b v : ℝ) ≤ (k : ℝ) - ∑ g, (g.val v : ℝ) * y g := fun v ↦ by
       by_cases hav : a v ≤ k
       · dsimp only [b]; rw [Nat.cast_sub hav]; linarith [hy_le v]
       · dsimp only [b]
         rw [Nat.sub_eq_zero_of_le (not_le.mp hav).le, Nat.cast_zero]
         have hle_k : ∑ g : MvPolynomial.minimalMonomialFinset (G.coverIdeal K),
-            (g.1 v : ℝ) * y g ≤ (k : ℝ) := by
+            (g.val v : ℝ) * y g ≤ (k : ℝ) := by
           rw [← hy_sum]
           refine Finset.sum_le_sum fun g _ ↦ ?_
-          have hg1R : (g.1 v : ℝ) ≤ 1 := by
+          have hg1R : (g.val v : ℝ) ≤ 1 := by
             exact_mod_cast hJsq.le_one_of_mem_minimalMonomialExponents
-              (MvPolynomial.mem_minimalMonomialFinset_iff.mp g.2) v
+              (MvPolynomial.mem_minimalMonomialFinset_iff.mp g.property) v
           simpa using mul_le_mul_of_nonneg_right hg1R (hy_nn g)
         linarith
     have h1 : ((∑ v : V, w v * b v : ℕ) : ℝ) ≤
-        ∑ v : V, (w v : ℝ) * ((k : ℝ) - ∑ g, (g.1 v : ℝ) * y g) := by
+        ∑ v : V, (w v : ℝ) * ((k : ℝ) - ∑ g, (g.val v : ℝ) * y g) := by
       push_cast
       exact Finset.sum_le_sum fun v _ ↦ mul_le_mul_of_nonneg_left (hb_le_z v) (Nat.cast_nonneg _)
-    have h2 : (∑ v : V, (w v : ℝ) * ((k : ℝ) - ∑ g, (g.1 v : ℝ) * y g)) =
+    have h2 : (∑ v : V, (w v : ℝ) * ((k : ℝ) - ∑ g, (g.val v : ℝ) * y g)) =
         ∑ g : MvPolynomial.minimalMonomialFinset (G.coverIdeal K),
-          (∑ v : V, (w v : ℝ) * (1 - (g.1 v : ℝ))) * y g := by
-      have hinner : ∀ v : V, (w v : ℝ) * ((k : ℝ) - ∑ g, (g.1 v : ℝ) * y g) =
+          (∑ v : V, (w v : ℝ) * (1 - (g.val v : ℝ))) * y g := by
+      have hinner : ∀ v : V, (w v : ℝ) * ((k : ℝ) - ∑ g, (g.val v : ℝ) * y g) =
           ∑ g : MvPolynomial.minimalMonomialFinset (G.coverIdeal K),
-            ((w v : ℝ) * (1 - (g.1 v : ℝ))) * y g := fun v ↦ by
+            ((w v : ℝ) * (1 - (g.val v : ℝ))) * y g := fun v ↦ by
         rw [← hy_sum, ← Finset.sum_sub_distrib, Finset.mul_sum]
         exact Finset.sum_congr rfl fun g _ ↦ by ring
       rw [Finset.sum_congr rfl fun v _ ↦ hinner v, Finset.sum_comm]
       exact Finset.sum_congr rfl fun g _ ↦ by rw [← Finset.sum_mul]
     have h3 : (∑ g : MvPolynomial.minimalMonomialFinset (G.coverIdeal K),
-        (∑ v : V, (w v : ℝ) * (1 - (g.1 v : ℝ))) * y g) ≤ 2 * (k : ℝ) := by
+        (∑ v : V, (w v : ℝ) * (1 - (g.val v : ℝ))) * y g) ≤ 2 * (k : ℝ) := by
       have hle_2y : (∑ g : MvPolynomial.minimalMonomialFinset (G.coverIdeal K),
-          (∑ v : V, (w v : ℝ) * (1 - (g.1 v : ℝ))) * y g) ≤ ∑ g, (2 : ℝ) * y g := by
+          (∑ v : V, (w v : ℝ) * (1 - (g.val v : ℝ))) * y g) ≤ ∑ g, (2 : ℝ) * y g := by
         refine Finset.sum_le_sum fun g _ ↦ mul_le_mul_of_nonneg_right ?_ (hy_nn g)
-        let Ig := Finset.univ.filter fun v ↦ g.1 v = 0
-        have hsum_Ig : (∑ v : V, (w v : ℝ) * (1 - (g.1 v : ℝ))) = ((∑ v ∈ Ig, w v : ℕ) : ℝ) := by
+        let Ig := Finset.univ.filter fun v ↦ g.val v = 0
+        have hsum_Ig : (∑ v : V, (w v : ℝ) * (1 - (g.val v : ℝ))) = ((∑ v ∈ Ig, w v : ℕ) : ℝ) := by
           have hcongr2 : ∀ v ∈ (Finset.univ : Finset V),
-              (w v : ℝ) * (1 - (g.1 v : ℝ)) = if v ∈ Ig then (w v : ℝ) else 0 := fun v _ ↦ by
+              (w v : ℝ) * (1 - (g.val v : ℝ)) = if v ∈ Ig then (w v : ℝ) else 0 := fun v _ ↦ by
             by_cases hv : v ∈ Ig
             · simp [hv, (Finset.mem_filter.mp hv).2]
             · have hgv1 := hJsq.le_one_of_mem_minimalMonomialExponents
-                (MvPolynomial.mem_minimalMonomialFinset_iff.mp g.2) v
-              have hgv0 : g.1 v ≠ 0 := fun h0 ↦ hv (Finset.mem_filter.mpr ⟨Finset.mem_univ v, h0⟩)
-              simp [hv, show g.1 v = 1 by omega]
+                (MvPolynomial.mem_minimalMonomialFinset_iff.mp g.property) v
+              have hgv0 : g.val v ≠ 0 := fun h0 ↦ hv (Finset.mem_filter.mpr ⟨Finset.mem_univ v, h0⟩)
+              simp [hv, show g.val v = 1 by omega]
           rw [Finset.sum_congr rfl hcongr2, ← Finset.sum_filter, Finset.filter_mem_eq_inter,
             Finset.univ_inter, Nat.cast_sum]
         rw [hsum_Ig]
@@ -742,7 +742,7 @@ private lemma mem_pow_of_matching_partition_cover {V K : Type*} [Fintype V] [Fie
   refine MvPolynomial.monomial_one_mem_of_le (fun v ↦ ?_) hP_mem
   have hexp_app : expP v = (Mlt.filter fun x ↦ v ∈ D₁ x).card + (U.filter fun u ↦ v ∈ D₂ u).card +
       (k - r) * (if v ∈ D_pad then 1 else 0) := by
-    simp only [expP, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul]
+    simp only [expP, add_apply, smul_apply, smul_eq_mul]
     rw [sum_sum_single_one_apply, sum_sum_single_one_apply, sum_single_one_apply]
   have hp := hpart (fun w : Σ u : V, Fin (k - a u) ↦ if w.1 = v then 1 else 0)
   have hW_sum := sum_sigma_ite_eq (fun u ↦ k - a u) v
@@ -888,10 +888,8 @@ private lemma not_isNormalIdeal_coverIdeal_of_compl_hasHochsterConfig {V K : Typ
   let S := S₁ ∪ S₂
   let a : V →₀ ℕ := Finset.univ.sum fun v ↦ Finsupp.single v (if v ∈ S then k - 1 else k)
   have ha_app : ∀ v : V, a v = if v ∈ S then k - 1 else k := fun v ↦ by
-    have hms := map_sum (Finsupp.lapply v : (V →₀ ℕ) →ₗ[ℕ] ℕ)
-      (fun w ↦ (Finsupp.single w (if w ∈ S then k - 1 else k) : V →₀ ℕ)) Finset.univ
-    simp only [Finsupp.lapply_apply] at hms
-    rw [hms, Finset.sum_eq_single v (fun _ _ hjv ↦ Finsupp.single_eq_of_ne hjv.symm)
+    dsimp only [a]
+    rw [sum_apply, Finset.sum_eq_single v (fun _ _ hjv ↦ Finsupp.single_eq_of_ne hjv.symm)
       (fun hnot ↦ False.elim (hnot (Finset.mem_univ v))), Finsupp.single_eq_same]
   -- Step 2: Show `(X^a)^2 ∈ (G.coverIdeal K)^(2*k)` using complements of edges of `C₁` and `C₂`.
   let C₁ : Fin c.k₁ → Finset V :=
@@ -920,8 +918,8 @@ private lemma not_isNormalIdeal_coverIdeal_of_compl_hasHochsterConfig {V K : Typ
       MvPolynomial.monomial_mul_monomial, mul_one, hsq]
     refine congrArg (MvPolynomial.monomial · (1 : K)) (Finsupp.ext fun v ↦ ?_)
     dsimp only [C₁, C₂]
-    rw [Finsupp.add_apply, sum_sum_single_one_apply, sum_sum_single_one_apply,
-      Finsupp.smul_apply, smul_eq_mul, ha_app v,
+    rw [add_apply, sum_sum_single_one_apply, sum_sum_single_one_apply,
+      smul_apply, smul_eq_mul, ha_app v,
       card_filter_mem_compl_pair_cycle c.three_le_k₁ c.cycle₁ c.cycle₁.injective v,
       card_filter_mem_compl_pair_cycle c.three_le_k₂ c.cycle₂ c.cycle₂.injective v]
     dsimp only [S, S₁, S₂]
@@ -947,7 +945,7 @@ private lemma not_isNormalIdeal_coverIdeal_of_compl_hasHochsterConfig {V K : Typ
   let M : ℕ := ∑ g, z g
   have hMk : k ≤ M := hz_sum
   let Ig : MvPolynomial.minimalMonomialFinset (G.coverIdeal K) → Finset V :=
-    fun g ↦ Finset.univ.filter fun v ↦ g.1 v = 0
+    fun g ↦ Finset.univ.filter fun v ↦ g.val v = 0
   have hIg_ind := isIndepSet_filter_zero_of_mem_minimalMonomialFinset (K := K) (G := G)
   have hIg_card : ∀ g, (Ig g).card ≤ 2 := fun g ↦ (hIg_ind g).card_le_indepNum.trans hG
   have hIg_disj : ∀ g, ¬ ((Ig g ∩ S₁).Nonempty ∧ (Ig g ∩ S₂).Nonempty) := by
@@ -968,18 +966,18 @@ private lemma not_isNormalIdeal_coverIdeal_of_compl_hasHochsterConfig {V K : Typ
       exact (Finset.card_le_card Finset.inter_subset_left).trans (hIg_card g)
   have hv_cov_count : ∀ v ∈ S, (M - k) + 1 ≤ ∑ g, (if v ∈ Ig g then 1 else 0) * z g :=
     fun v hvS ↦ by
-      have hle_v : ∑ g, g.1 v * z g ≤ k - 1 := by
+      have hle_v : ∑ g, g.val v * z g ≤ k - 1 := by
         have h := hz_le v
         rwa [ha_app v, ite_eq_left hvS] at h
-      have hsplit_v : (∑ g, g.1 v * z g) + ∑ g, (if v ∈ Ig g then 1 else 0) * z g = M := by
+      have hsplit_v : (∑ g, g.val v * z g) + ∑ g, (if v ∈ Ig g then 1 else 0) * z g = M := by
         rw [← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun g _ ↦ ?_
         have hg1 := hJsq.le_one_of_mem_minimalMonomialExponents
-          (MvPolynomial.mem_minimalMonomialFinset_iff.mp g.2) v
+          (MvPolynomial.mem_minimalMonomialFinset_iff.mp g.property) v
         by_cases hvI : v ∈ Ig g
         · simp [hvI, (Finset.mem_filter.mp hvI).2]
-        · have hgv0 : g.1 v ≠ 0 := fun h0 ↦ hvI (Finset.mem_filter.mpr ⟨Finset.mem_univ v, h0⟩)
-          simp [hvI, show g.1 v = 1 by omega]
+        · have hgv0 : g.val v ≠ 0 := fun h0 ↦ hvI (Finset.mem_filter.mpr ⟨Finset.mem_univ v, h0⟩)
+          simp [hvI, show g.val v = 1 by omega]
       omega
   have hsum_S1 : c.k₁ * ((M - k) + 1) ≤ ∑ g, (Ig g ∩ S₁).card * z g :=
     (show c.k₁ * ((M - k) + 1) ≤ ∑ v ∈ S₁, ∑ g, (if v ∈ Ig g then 1 else 0) * z g by
@@ -1109,7 +1107,7 @@ private lemma colon_compl_indicator_eq_coordVarIdeal {V K : Type*} [Field K] [Fi
     refine ⟨v, hvC, ?_⟩
     have hv_ba := hs_sub hvs
     have hvCfin : v ∈ Cfin := (Set.Finite.mem_toFinset C.toFinite).mpr hvC
-    rw [Finsupp.mem_support_iff, Finsupp.add_apply,
+    rw [Finsupp.mem_support_iff, add_apply,
       show α v = 0 by rw [hα_app v, ite_eq_right (by simp [compFin, hvCfin])], add_zero] at hv_ba
     omega
   · rintro ⟨v, hvC, hvβ⟩
@@ -1122,7 +1120,7 @@ private lemma colon_compl_indicator_eq_coordVarIdeal {V K : Type*} [Field K] [Fi
     have hs_coe : (s : Set V) = e := Set.Finite.coe_toFinset _
     refine ⟨s, hs_coe ▸ heE, fun w hws ↦ ?_⟩
     have hwe : w ∈ e := hs_coe ▸ Finset.mem_coe.mpr hws
-    rw [Finsupp.mem_support_iff, Finsupp.add_apply]
+    rw [Finsupp.mem_support_iff, add_apply]
     by_cases hwv : w = v
     · subst hwv; omega
     · have hw_not_C : w ∉ C := fun hwC ↦ by
@@ -1152,7 +1150,7 @@ private lemma isMinimalVertexCover_of_colon_monomial_eq {V K : Type*} [Field K] 
         MvPolynomial.squarefreeMonomial_eq_monomial, MvPolynomial.monomial_mul_monomial, mul_one,
         H.monomial_mem_edgeIdeal_iff]
       refine ⟨s, hs_coe ▸ heE, fun w hws ↦ ?_⟩
-      rw [Finsupp.mem_support_iff, Finsupp.add_apply, SimpleGraph.sum_single_one_apply s w,
+      rw [Finsupp.mem_support_iff, add_apply, SimpleGraph.sum_single_one_apply s w,
         ite_eq_left hws]
       omega
     rw [MvPolynomial.squarefreeMonomial_eq_monomial, MvPolynomial.mem_coordVarIdeal_iff,
@@ -1178,8 +1176,8 @@ private lemma isMinimalVertexCover_of_colon_monomial_eq {V K : Type*} [Field K] 
   refine ⟨(s : Set V), hsE, Set.Subset.antisymm (fun w hw ↦ by_contra fun hwv ↦ by
     have hw_supp := hs_sub (Finset.mem_coe.mp hw.1)
     have hwv' : v ≠ w := fun h ↦ hwv (Set.mem_singleton_iff.mpr h.symm)
-    simp only [Finsupp.mem_support_iff, Finsupp.add_apply, Finsupp.single_apply] at hw_supp
-    rw [ite_eq_right hwv', zero_add] at hw_supp
+    simp only [Finsupp.mem_support_iff, add_apply, Finsupp.single_apply] at hw_supp
+    rw [ite_eq_right hwv'.symm, zero_add] at hw_supp
     exact hw_supp (hα0 w hw.2)) (Set.singleton_subset_iff.mpr ⟨by_contra fun hvs ↦ by
       have hemp : (s : Set V) ∩ C = ∅ := by
         ext w
@@ -1188,8 +1186,8 @@ private lemma isMinimalVertexCover_of_colon_monomial_eq {V K : Type*} [Field K] 
         intro hws hwC
         have hw_supp := hs_sub hws
         have hvw : v ≠ w := fun h ↦ hvs (h ▸ hws)
-        simp only [Finsupp.mem_support_iff, Finsupp.add_apply, Finsupp.single_apply] at hw_supp
-        rw [ite_eq_right hvw, zero_add] at hw_supp
+        simp only [Finsupp.mem_support_iff, add_apply, Finsupp.single_apply] at hw_supp
+        rw [ite_eq_right hvw.symm, zero_add] at hw_supp
         exact hw_supp (hα0 w hwC)
       obtain ⟨w, hw⟩ := hvc (s : Set V) hsE
       rw [hemp] at hw

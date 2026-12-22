@@ -47,6 +47,11 @@ product probability spaces, and concrete `[Nontrivial]` Rademacher/spike witness
   `MeasureTheory.tendsto_prod_map_of_ae_tendsto_cond'`,
   `MeasureTheory.tendstoInDistribution_prod_of_ae_tendsto`,
   `ProbabilityTheory.exists_rademacher_brokenLine_and_spike_witness`
+
+## References
+
+* Youri Davydov, Arkady Tempelman, *Randomized limit theorems for stationary ergodic random
+  processes and fields*, arXiv:2201.08981 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -138,9 +143,9 @@ private lemma tendstoInDistribution_id_of_tendsto_pm {W : (i : ι) → Ω i → 
   forall_aemeasurable := hW_meas
   aemeasurable_limit := aemeasurable_id
   tendsto := by
-    rw [show (⟨(ν : Measure E).map id, inferInstance⟩ : ProbabilityMeasure E) = ν from
+    rw [show ((ν : Measure E).map id).toProbabilityMeasure = ν from
       ProbabilityMeasure.toMeasure_injective (by simp)]
-    exact hW.congr fun i ↦ ProbabilityMeasure.toMeasure_injective rfl
+    exact hW
 
 /-- **Path-space scalar-multiplication Slutsky theorem (`TendstoInDistribution` form).** -/
 theorem TendstoInDistribution.smul_of_tendsto_measure_abs_sub_ge [l.IsCountablyGenerated]
@@ -162,12 +167,9 @@ theorem ProbabilityMeasure.tendsto_smul_of_tendsto_measure_abs_sub_ge [l.IsCount
     (hc : ∀ ε > 0, Tendsto (fun i ↦ (P i) {ω | ε ≤ |c_seq i ω - c|}) l (𝓝 0)) :
     Tendsto (β := ProbabilityMeasure E)
       (fun i ↦ ((P i).map (fun ω ↦ c_seq i ω • W i ω)).toProbabilityMeasure)
-      l (𝓝 (ν.map (fun x : E ↦ c • x))) := by
-  have hres := ((tendstoInDistribution_id_of_tendsto_pm hW_meas
+      l (𝓝 (ν.map (fun x : E ↦ c • x))) :=
+  ((tendstoInDistribution_id_of_tendsto_pm hW_meas
     hW).smul_of_tendsto_measure_abs_sub_ge hc_meas hc).tendsto
-  rw [show (⟨(ν : Measure E).map (fun x ↦ c • id x), inferInstance⟩ : ProbabilityMeasure E) =
-    ν.map (fun x : E ↦ c • x) from ProbabilityMeasure.toMeasure_injective (by simp)] at hres
-  exact hres.congr fun i ↦ ProbabilityMeasure.toMeasure_injective rfl
 
 omit [NormedSpace ℝ E] in
 /-- **Additive path-space Slutsky perturbation (`TendstoInDistribution` form).** -/
@@ -192,9 +194,8 @@ theorem ProbabilityMeasure.tendsto_add_of_tendsto_measure_norm_ge [l.IsCountably
       (fun i ↦ ((P i).map (fun ω ↦ W i ω + R i ω)).toProbabilityMeasure) l (𝓝 ν) := by
   have hres := ((tendstoInDistribution_id_of_tendsto_pm hW_meas
     hW).add_of_tendsto_measure_norm_ge hR_meas hR).tendsto
-  rw [show (⟨(ν : Measure E).map id, inferInstance⟩ : ProbabilityMeasure E) = ν from
+  rwa [show ((ν : Measure E).map id).toProbabilityMeasure = ν from
     ProbabilityMeasure.toMeasure_injective (by simp)] at hres
-  exact hres.congr fun i ↦ ProbabilityMeasure.toMeasure_injective rfl
 
 /-- **Combined scale-and-drift Slutsky theorem (`TendstoInDistribution` form).** -/
 theorem TendstoInDistribution.smul_add_of_tendsto_measure_ge [l.IsCountablyGenerated]
@@ -246,7 +247,8 @@ private lemma tendsto_floor_mul_div_atTop {k : ℕ → ℕ} (hk : Tendsto k atTo
     rw [le_div_iff₀ hkn, sub_mul, inv_mul_cancel₀ hkn.ne']; linarith
   · filter_upwards [hk.eventually (Filter.Ici_mem_atTop 1)] with n hn
     have hkn : (0 : ℝ) < k n := Nat.cast_pos.mpr hn
-    exact (div_le_iff₀ hkn).mpr ((Nat.floor_le (mul_nonneg hkn.le t.2.1)).trans_eq (mul_comm _ _))
+    exact (div_le_iff₀ hkn).mpr ((Nat.floor_le (mul_nonneg hkn.le t.property.1)).trans_eq
+        (mul_comm _ _))
 
 /-- **Standardized Row-Wise i.i.d. Donsker Principle (`ProbabilityMeasure` form).** -/
 theorem tendsto_brokenLine_sub_mean_stdWienerMeasure_of_iid
@@ -330,7 +332,7 @@ theorem tendsto_brokenLine_sub_mean_stdWienerMeasure_of_iid
     rw [NNReal.coe_one, one_mul]
     refine (tendsto_floor_mul_div_atTop hk' t).congr fun n ↦ ?_
     have hfl_le : ⌊(k' n : ℝ) * (t : ℝ)⌋₊ ≤ k' n :=
-      Nat.floor_le_of_le (mul_le_of_le_one_right (Nat.cast_nonneg _) t.2.2)
+      Nat.floor_le_of_le (mul_le_of_le_one_right (Nat.cast_nonneg _) t.property.2)
     rw [Finset.sum_congr rfl fun j hj ↦ hX_sq n ((Finset.mem_range.mp hj).trans_le hfl_le),
       Finset.sum_const, Finset.card_range, nsmul_eq_mul]; rfl
   refine (tendsto_brokenLine_wienerMeasure_of_isLindebergArray
@@ -846,12 +848,12 @@ theorem exists_rademacher_brokenLine_and_spike_witness :
     refine (tendsto_floor_mul_div_atTop
       (tendsto_atTop_mono (fun n ↦ Nat.le_succ n) tendsto_id) t).congr fun n ↦ ?_
     have hfl_le : ⌊(k n : ℝ) * (t : ℝ)⌋₊ ≤ k n :=
-      Nat.floor_le_of_le (mul_le_of_le_one_right (Nat.cast_nonneg _) t.2.2)
+      Nat.floor_le_of_le (mul_le_of_le_one_right (Nat.cast_nonneg _) t.property.2)
     rw [Finset.sum_congr rfl fun j hj ↦ hX_sq n j ((Finset.mem_range.mp hj).trans_le hfl_le),
       Finset.sum_const, Finset.card_range, nsmul_eq_mul, div_eq_mul_inv]
   have hsp_indep (n : ℕ) : iIndepFun (fun j : Fin (k n) ↦ X_spike n j) (P n) := by
     refine (((rademacherPi_coord_stats n).1).comp (fun (j : Fin (k n)) (x : ℝ) ↦
-      if j.1 = 0 then x else 0) fun j ↦ by split_ifs <;> fun_prop).congr fun j ↦
+      if j.val = 0 then x else 0) fun j ↦ by split_ifs <;> fun_prop).congr fun j ↦
       ae_of_all _ fun ω ↦ ?_
     by_cases hj : (j : ℕ) = 0
     · rw [show j = 0 from Fin.ext hj]; simp [X_spike]
@@ -926,8 +928,8 @@ theorem exists_rademacher_brokenLine_and_spike_witness :
     rw [ProbabilityMeasure.toMeasure_map, Measure.coe_toProbabilityMeasure,
       map_eval_wienerMeasure 1 1] at heq
     have hpt := congrArg (fun μ : Measure ℝ ↦ μ ({(1 : ℝ)} : Set ℝ)) heq
-    have hv_ne : (1 : ℝ≥0) * ⟨(1 : unitInterval).1, (1 : unitInterval).2.1⟩ ≠ 0 :=
-      mul_ne_zero one_ne_zero fun h ↦ by simpa using congrArg Subtype.val h
+    have hv_ne : (1 : ℝ≥0) * ⟨(1 : unitInterval).val, (1 : unitInterval).property.1⟩ ≠ 0 :=
+      mul_ne_zero one_ne_zero fun h ↦ one_ne_zero (congrArg NNReal.toReal h)
     simp only [TauCeti.Probability.rademacherMeasure_singleton, or_true, ↓reduceIte] at hpt
     rw [gaussianReal_absolutelyContinuous 0 hv_ne (measure_singleton 1)] at hpt; norm_num at hpt
   exact ⟨fun _ ↦ inferInstance, fun _ ↦ inferInstance, hX_indep, hX_mean, hX_lind, hX_var,

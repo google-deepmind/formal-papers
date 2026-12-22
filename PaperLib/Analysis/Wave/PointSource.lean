@@ -399,7 +399,7 @@ theorem contDiff_sphericalMean_uncurry {g : E3 → ℝ → ℝ}
   have hint := contDiffOn_integral_smul_of_contDiffOn (n := (⊤ : ℕ∞))
     (μ := (volume : Measure E3).toSphere) (g := fun _ ↦ (1 : ℝ))
     (ι := (Subtype.val : sphere (0 : E3) 1 → E3)) (integrable_const (1 : ℝ))
-    continuous_subtype_val isOpen_univ hF (U := univ) (fun _ _ _ ↦ mem_univ _)
+    continuous_subtypeVal isOpen_univ hF (U := univ) (fun _ _ _ ↦ mem_univ _)
   have htop : ContDiff ℝ (⊤ : ℕ∞)
       (fun q : ℝ × ℝ ↦ sphericalMean (fun y ↦ g y q.2) q.1 p) := by
     convert (contDiff_const (c := ((volume : Measure E3).toSphere.real univ)⁻¹)).smul
@@ -422,7 +422,7 @@ theorem hasDerivAt_sphericalMean_time (φ : 𝓓((⊤ : Opens (Spacetime 3)), �
     ((φ.contDiff.of_le (by simp)).comp hmap).contDiffOn
   have hfd := hasFDerivAt_integral_smul_of_contDiffOn (μ := (volume : Measure E3).toSphere)
     (g := fun _ ↦ (1 : ℝ)) (ι := (Subtype.val : sphere (0 : E3) 1 → E3))
-    (integrable_const (1 : ℝ)) continuous_subtype_val isOpen_univ hF (x₀ := t) (fun _ ↦ mem_univ _)
+    (integrable_const (1 : ℝ)) continuous_subtypeVal isOpen_univ hF (x₀ := t) (fun _ ↦ mem_univ _)
   have hd : HasDerivAt (fun s ↦ sphericalMean (fun y ↦ φ (toLp 2 (y, s))) r p)
       ((((volume : Measure E3).toSphere.real univ)⁻¹ •
         ∫ θ : sphere (0 : E3) 1, (1 : ℝ) •
@@ -439,7 +439,7 @@ theorem hasDerivAt_sphericalMean_time (φ : 𝓓((⊤ : Opens (Spacetime 3)), �
       (volume : Measure E3).toSphere := by
     simpa only [one_smul] using integrable_smul_of_continuousOn
       (μ := (volume : Measure E3).toSphere) (g := fun _ ↦ (1 : ℝ)) (ι := Subtype.val)
-      (integrable_const (1 : ℝ)) continuous_subtype_val hDcont (x := t) (fun _ ↦ mem_univ _)
+      (integrable_const (1 : ℝ)) continuous_subtypeVal hDcont (x := t) (fun _ ↦ mem_univ _)
   rw [ContinuousLinearMap.integral_apply hint_clm 1]
   exact integral_congr_ae (ae_of_all _ fun θ ↦ by
     dsimp only; rw [(testFunction_hasDerivAt_time φ (p + r • (θ : E3)) t).hasFDerivAt.fderiv]; simp)
@@ -890,23 +890,31 @@ theorem acousticWaveOpDist_euclPointSourceDist (p : EuclideanSpace ℝ (Fin 3)) 
     ((4 * Real.pi : ℝ) : ℂ) • pointSourceImpulse p := by
   ext φ; let U := euclPointSourceDist p
   rw [acousticWaveOpDist_apply]
-  have hsmul0 : ∀ {f : E3 → ℝ} (hf : ContDiff ℝ ∞ f) (hf0 : ∀ x, f x = 0)
+  have hsmul0 : ∀ {f : E3 → ℝ} (_hf : ContDiff ℝ ∞ f) (hf0 : ∀ x, f x = 0)
       (T : 𝓓'((⊤ : Opens (Spacetime 3)), ℂ)),
-      Distribution.smulLeftCLM (hf.comp (WithLp.fstL 2 ℝ E3 ℝ).contDiff) T φ = 0 :=
-    fun hf hf0 T ↦ by
-      rw [Distribution.smulLeftCLM_apply]
-      have h0 : TestFunction.smulLeftCLM (hf.comp (WithLp.fstL 2 ℝ E3 ℝ).contDiff) φ = 0 := by
-        ext z; simp [TestFunction.smulLeftCLM_apply, hf0 z.fst]
+      Distribution.smulLeftCLM (⊤ : Opens (Spacetime 3)) ℂ ⊤
+        (f ∘ WithLp.fstL 2 ℝ E3 ℝ) T φ = 0 :=
+    fun {f} hf hf0 T ↦ by
+      rw [Distribution.smulLeftCLM_apply_apply]
+      have h0 : TestFunction.smulLeftCLM (⊤ : Opens (Spacetime 3)) ℝ ⊤
+          (f ∘ WithLp.fstL 2 ℝ E3 ℝ) φ = 0 := by
+        ext z
+        simp [TestFunction.smulLeftCLM_apply_apply (hf.comp (WithLp.fstL 2 ℝ E3 ℝ).contDiff),
+          hf0 z.fst]
       rw [h0, map_zero]
-  have hsmul1 : ∀ {f : E3 → ℝ} (hf : ContDiff ℝ ∞ f) (hf1 : ∀ x, f x = 1)
+  have hsmul1 : ∀ {f : E3 → ℝ} (_hf : ContDiff ℝ ∞ f) (hf1 : ∀ x, f x = 1)
       (T : 𝓓'((⊤ : Opens (Spacetime 3)), ℂ)),
-      Distribution.smulLeftCLM (hf.comp (WithLp.fstL 2 ℝ E3 ℝ).contDiff) T φ = T φ :=
+      Distribution.smulLeftCLM (⊤ : Opens (Spacetime 3)) ℂ ⊤
+        (f ∘ WithLp.fstL 2 ℝ E3 ℝ) T φ = T φ :=
     fun hf hf1 T ↦ by
-      rw [Distribution.smulLeftCLM_apply]
-      congr 1; ext z; simp [TestFunction.smulLeftCLM_apply, hf1 z.fst]
-  have hA_sum : (∑ i : Fin 3, ∑ j : Fin 3, (Distribution.smulLeftCLM
-      ((contDiff_const (c := (1 : M3) i j)).comp (WithLp.fstL 2 ℝ E3 ℝ).contDiff)
-      (∂_{spacetimeBasisSpatial i} (∂_{spacetimeBasisSpatial j} U))) φ) =
+      rw [Distribution.smulLeftCLM_apply_apply]
+      congr 1; ext z
+      simp [TestFunction.smulLeftCLM_apply_apply (hf.comp (WithLp.fstL 2 ℝ E3 ℝ).contDiff),
+        hf1 z.fst]
+  have hA_sum : (∑ i : Fin 3, ∑ j : Fin 3,
+      (Distribution.smulLeftCLM (⊤ : Opens (Spacetime 3)) ℂ ⊤
+        ((fun _ ↦ (1 : M3) i j) ∘ WithLp.fstL 2 ℝ E3 ℝ)
+        (∂_{spacetimeBasisSpatial i} (∂_{spacetimeBasisSpatial j} U))) φ) =
       ∑ i : Fin 3, U (∂_{spacetimeBasisSpatial i}
         (∂_{spacetimeBasisSpatial i} φ)) := by
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -916,16 +924,17 @@ theorem acousticWaveOpDist_euclPointSourceDist (p : EuclideanSpace ℝ (Fin 3)) 
     · exact fun j _ hji ↦
         hsmul0 (contDiff_const (c := (1 : M3) i j)) (fun _ ↦ Matrix.one_apply_ne' hji) _
     · exact fun hi ↦ absurd (Finset.mem_univ i) hi
-  have hb_sum : (∑ i : Fin 3, (Distribution.smulLeftCLM
-      ((contDiff_const (c := (0 : E3) i)).comp (WithLp.fstL 2 ℝ E3 ℝ).contDiff)
-      (∂_{spacetimeBasisSpatial i} U)) φ) = 0 :=
+  have hb_sum : (∑ i : Fin 3,
+      (Distribution.smulLeftCLM (⊤ : Opens (Spacetime 3)) ℂ ⊤
+        ((fun _ ↦ (0 : E3) i) ∘ WithLp.fstL 2 ℝ E3 ℝ)
+        (∂_{spacetimeBasisSpatial i} U)) φ) = 0 :=
     Finset.sum_eq_zero fun i _ ↦ hsmul0 (contDiff_const (c := (0 : E3) i)) (fun _ ↦ rfl) _
   have htime2 : (∂_{spacetimeBasisTime (n := 3)} (∂_{spacetimeBasisTime (n := 3)} U) :
       𝓓'((⊤ : Opens (Spacetime 3)), ℂ)) φ =
       U (∂_{spacetimeBasisTime (n := 3)} (∂_{spacetimeBasisTime (n := 3)} φ)) := by
     simp [lineDerivOp_apply_apply]
-  have hc_term : Distribution.smulLeftCLM
-      ((contDiff_const (c := (0 : ℝ))).comp (WithLp.fstL 2 ℝ E3 ℝ).contDiff) U φ = 0 :=
+  have hc_term : Distribution.smulLeftCLM (⊤ : Opens (Spacetime 3)) ℂ ⊤
+      ((fun _ ↦ (0 : ℝ)) ∘ WithLp.fstL 2 ℝ E3 ℝ) U φ = 0 :=
     hsmul0 (contDiff_const (c := (0 : ℝ))) (fun _ ↦ rfl) _
   rw [hc_term, sub_zero, hb_sum, sub_zero, hA_sum, htime2, ← map_sum, euclPointSourceDist_apply,
     euclPointSourceDist_apply]

@@ -43,6 +43,11 @@ vector-valued functions on a finite measure space `(Ω, m0, μ)`:
 * `MeasureTheory.exists_subseq_pairwise_disjoint_uniformIntegrable`,
   `MeasureTheory.exists_subseq_pairwise_disjoint_uniformIntegrable_of_integral_norm_le`,
   `MeasureTheory.Lp.exists_subseq_pairwise_disjoint_lpMeas_uniformIntegrable`.
+
+## References
+
+* Syamantak Das, Tanmoy Paul, *A study on various generalizations of Generalized centers
+  $\bm{(GC)}$ in Banach spaces*, arXiv:2311.15818 (2023) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -325,7 +330,7 @@ theorem tendsto_condExpLp_of_mem_lpMeas_iSup {ℱ : ℕ → MeasurableSpace Ω}
         (hμt := fun N ↦ measure_ne_top μ (t N)) (hs := hle_sup _ (MeasurableSet.iUnion hfmeas))
         (hμs := measure_ne_top μ _) (c := c) hp_ne_top hsymm_tendsto) (Eventually.of_forall hP_t)
   refine Lp.induction_stronglyMeasurable hle_sup hp_ne_top P ?_ ?_
-    (hP_closed.preimage continuous_subtype_val) g (mem_lpMeas_iff_aestronglyMeasurable.mp hg)
+    (hP_closed.preimage continuous_subtypeVal) g (mem_lpMeas_iff_aestronglyMeasurable.mp hg)
   · intro c s hs _; rw [Lp.simpleFunc.coe_indicatorConst]; exact hP_ind c s hs
   · intro _ _ _ _ _ _ _ hPf₁ hPf₂; exact hP_add hPf₁ hPf₂
 
@@ -461,8 +466,8 @@ private theorem exists_subseq_tendsto_forall_nat {C : ℝ} {α : ℕ → ℕ →
       ∀ M, Tendsto (fun m ↦ α (ψ m) M) atTop (𝓝 (L M)) := by
   let x : ℕ → ℕ → Icc (0 : ℝ) C := fun n M ↦ ⟨α n M, hα n M⟩
   obtain ⟨L_sub, ψ, hψ_mono, hψ_tend⟩ := SeqCompactSpace.tendsto_subseq x
-  exact ⟨ψ, fun M ↦ (L_sub M).1, hψ_mono, fun M ↦ (L_sub M).2, fun M ↦
-    continuous_subtype_val.continuousAt.tendsto.comp ((tendsto_pi_nhds.1 hψ_tend) M)⟩
+  exact ⟨ψ, fun M ↦ (L_sub M).val, hψ_mono, fun M ↦ (L_sub M).property, fun M ↦
+    continuous_subtypeVal.continuousAt.tendsto.comp ((tendsto_pi_nhds.1 hψ_tend) M)⟩
 
 /-- Real-valued absolute-continuity gauge of a nonnegative integrable function on a finite measure
 space. -/
@@ -732,7 +737,8 @@ theorem exists_subseq_pairwise_disjoint_uniformIntegrable
   have hh_meas : ∀ n, Measurable (h n) := fun n ↦ (hg_meas n).stronglyMeasurable_mk.norm.measurable
   have hh_nonneg : ∀ n ω, 0 ≤ h n ω := fun _ _ ↦ norm_nonneg _
   have hh_ae : ∀ n, h n =ᵐ[μ] fun ω ↦ ‖g n ω‖ := fun n ↦ (hg_meas n).ae_eq_mk.symm.fun_comp norm
-  have hg_memLp : ∀ n, MemLp (g n) 1 μ := fun n ↦ (hC₀ n).trans_lt ENNReal.coe_lt_top
+  have hg_memLp : ∀ n, MemLp (g n) 1 μ := fun n ↦
+    memLp_iff_eLpNorm_of_isFiniteMeasure.mpr ((hC₀ n).trans_lt ENNReal.coe_lt_top)
   have hh_int : ∀ n, Integrable (h n) μ := fun n ↦
     ((memLp_one_iff_integrable.mp (hg_memLp n)).norm).congr (hh_ae n).symm
   have hh_int_le : ∀ n, ∫ ω, h n ω ∂μ ≤ C := fun n ↦ by
@@ -819,7 +825,8 @@ theorem exists_subseq_pairwise_disjoint_uniformIntegrable
   have hε_r_pos : 0 < ε_r := ENNReal.toReal_pos (lt_min hε zero_lt_one).ne' hmin_ne_top
   obtain ⟨j₀, hj₀⟩ := exists_pow_lt_of_lt_one (half_pos hε_r_pos) (by norm_num : (1 / 2 : ℝ) < 1)
   obtain ⟨K_fin, hK_fin⟩ :=
-    (uniformIntegrable_finite le_rfl ENNReal.one_ne_top (fun i : Fin (j₀ + 1) ↦ hF_memLp i.1)).spec
+    (uniformIntegrable_finite le_rfl ENNReal.one_ne_top (fun i : Fin (j₀ +
+      1) ↦ hF_memLp i.val)).spec
       one_ne_zero ENNReal.one_ne_top hε
   let K : ℝ≥0 := max K_fin (M j₀ : ℝ≥0)
   refine ⟨K, fun k ↦ ?_⟩

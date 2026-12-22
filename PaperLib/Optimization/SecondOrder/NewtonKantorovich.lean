@@ -44,6 +44,11 @@ affine-covariant form, built on `ContinuousLinearMap.inverse` and
 - `PaperLib.Optimization.newtonIter_kantorovichMajorant`,
   `PaperLib.Optimization.kantorovichMajorant_pos_of_half_lt_mul`:
   scalar model sharpness and failure above $K \eta = 1/2$.
+
+## References
+
+* Tamara Kogan, Ariel Sapir, Luba Sapir, Eytan Sapir, Amir Sapir, *Iterative process of order 2
+  without inverting the derivative*, arXiv:2105.05740 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -588,7 +593,7 @@ private lemma isInvertible_and_norm_inverse_le_of_norm_sub_id_lt [CompleteSpace 
     {A : E →L[ℝ] E} {r : ℝ} (hr : ‖A - ContinuousLinearMap.id ℝ E‖ ≤ r) (hr1 : r < 1) :
     A.IsInvertible ∧ ‖A.inverse‖ ≤ 1 / (1 - r) := by
   have hid_inv : (ContinuousLinearMap.id ℝ E).IsInvertible := by
-    simpa using (ContinuousLinearMap.isInvertible_equiv (f := ContinuousLinearEquiv.refl ℝ E))
+    simp
   have hid_norm : ‖(ContinuousLinearMap.id ℝ E).inverse‖ ≤ (1 : ℝ) := by
     rw [ContinuousLinearMap.inverse_id]; exact ContinuousLinearMap.norm_id_le
   have hlt : (1 : ℝ) * ‖A - ContinuousLinearMap.id ℝ E‖ < 1 := by linarith

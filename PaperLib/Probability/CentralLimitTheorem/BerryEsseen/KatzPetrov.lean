@@ -39,6 +39,11 @@ constant `96`, together with fractional-moment Rademacher and heavy-tailed Paret
   `ProbabilityTheory.sSup_abs_measureReal_iid_fin_sum_sub_cdf_gaussianReal_le_rpow`,
   `ProbabilityTheory.exists_katzPetrov_rademacher_witness`,
   `ProbabilityTheory.exists_katzPetrov_pareto_witness`.
+
+## References
+
+* Youri Davydov, Arkady Tempelman, *Randomized limit theorems for stationary ergodic random
+  processes and fields*, arXiv:2201.08981 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -291,7 +296,7 @@ theorem norm_charFun_le_exp_rpow_of_integral_eq_zero {μ : Measure ℝ} [IsProba
       dsimp only [g2]; rw [integral_const_mul, hint_sum_rpow]; ring
     linarith
   refine le_of_sq_le_sq ?_ (Real.exp_nonneg _)
-  rw [← Real.exp_nat_mul, Nat.cast_ofNat]
+  rw [← exp_natCast_mul, Nat.cast_ofNat]
   refine (hnorm_sq.trans_le hcos_int_le).trans ?_
   let u := -(t ^ 2 * (∫ x : ℝ, x ^ 2 ∂μ)) + 4 * |t| ^ (2 + δ) * ∫ x : ℝ, |x| ^ (2 + δ) ∂μ
   rw [show 1 - t ^ 2 * (∫ x : ℝ, x ^ 2 ∂μ) + 4 * |t| ^ (2 + δ) * ∫ x : ℝ, |x| ^ (2 + δ) ∂μ =
@@ -911,7 +916,7 @@ theorem exists_katzPetrov_pareto_witness :
             96 * (∫ ω, |X 0 ω - P[X 0]| ^ (2 + (1 / 2 : ℝ)) ∂P) /
               ((√Var[X 0; P]) ^ (2 + (1 / 2 : ℝ)) * (n : ℝ) ^ (1 / 4 : ℝ))) ∧
         (∀ k : ℕ, (hk : 1 ≤ k) →
-          let Y : Fin k → (ℕ → ℝ) → ℝ := fun j ω ↦ X j.1 ω
+          let Y : Fin k → (ℕ → ℝ) → ℝ := fun j ω ↦ X j.val ω
           sSup (Set.range fun x : ℝ ↦
             |P.real {ω | (√Var[Y ⟨0, hk⟩; P] * √(k : ℝ))⁻¹ *
               ∑ j : Fin k, (Y j ω - P[Y ⟨0, hk⟩]) ≤ x} - cdf (gaussianReal 0 1) x|) ≤
@@ -960,9 +965,9 @@ theorem exists_katzPetrov_pareto_witness :
       sSup_abs_measureReal_iid_sum_sub_cdf_gaussianReal_le_rpow
         (δ := 1 / 2) (by norm_num) (by norm_num) hind hident hint hvar_pos hn
   · dsimp only
-    let Y : Fin k → (ℕ → ℝ) → ℝ := fun j ω ↦ X j.1 ω
+    let Y : Fin k → (ℕ → ℝ) → ℝ := fun j ω ↦ X j.val ω
     have hindY : iIndepFun Y P := hind.precomp Fin.val_injective
-    have hidentY : ∀ j : Fin k, IdentDistrib (Y j) (Y ⟨0, hk⟩) P P := fun j ↦ hident j.1
+    have hidentY : ∀ j : Fin k, IdentDistrib (Y j) (Y ⟨0, hk⟩) P P := fun j ↦ hident j.val
     simpa only [show (1 / 2 : ℝ) / 2 = 1 / 4 by norm_num] using
       sSup_abs_measureReal_iid_fin_sum_sub_cdf_gaussianReal_le_rpow
         (δ := 1 / 2) (by norm_num) (by norm_num) hindY hidentY hint hvar_pos hk

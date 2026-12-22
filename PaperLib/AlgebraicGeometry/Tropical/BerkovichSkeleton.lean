@@ -49,6 +49,11 @@ Global gluing across finite toric fans and Kato stratum comparisons are develope
   `BerkovichSpectrum.isClosedEmbedding_toFreeCoordTropLimit`,
   `BerkovichSpectrum.isCompact_range_toFreeCoordTropLimit`: Payne's Gauss skeleton section and
   projective-limit closed embeddings.
+
+## References
+
+* Alex Abreu, Marco Pacini, Matheus Secco, *On moduli spaces of roots in algebraic and tropical
+  geometry*, arXiv:2204.13471 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -74,7 +79,7 @@ variable {R A B S T : Type*} [CommRing R] [CommRing A] [CommRing B]
 /-- Continuous evaluation `v ↦ v.toNNReal a` on `BerkovichSeminorm A`. -/
 @[fun_prop] theorem continuous_toNNReal_eval (a : A) :
     Continuous (fun v : BerkovichSeminorm A ↦ v.toNNReal a) :=
-  Continuous.subtype_mk (continuous_eval a) fun v ↦ v.apply_nonneg a
+  Continuous.nonnegMk (continuous_eval a) fun v ↦ v.apply_nonneg a
 
 /-- Coordinate tropicalization `trop_α : C(BerkovichSeminorm A, AffineExtendedTrop S)` attached to
 a pre-logarithmic coordinate homomorphism `α : Multiplicative S →* A`. -/
@@ -227,7 +232,7 @@ theorem term_le_monomialGaussFun (v₀ : BerkovichSeminorm R)
   by_cases hc : c = 0
   · subst hc; simp
   · refine le_antisymm ((monomialGaussFun_le_iff v₀ x (AddMonoidAlgebra.single s c)
-        (mul_nonneg (v₀.apply_nonneg c) (WithTop.expNeg (x s)).2)).mpr fun t ht ↦ ?_)
+        (mul_nonneg (v₀.apply_nonneg c) (WithTop.expNeg (x s)).val_nonneg)).mpr fun t ht ↦ ?_)
       (by simpa using term_le_monomialGaussFun v₀ x (AddMonoidAlgebra.single s c) s)
     rw [AddMonoidAlgebra.coeff_single, Finsupp.mem_support_single] at ht; rcases ht with ⟨rfl, _⟩
     simp
@@ -256,9 +261,9 @@ theorem monomialGaussFun_add_le_max (v₀ : BerkovichSeminorm R)
   intro s _; rw [AddMonoidAlgebra.coeff_add]
   calc v₀ (f.coeff s + g.coeff s) * (WithTop.expNeg (x s) : ℝ)
       ≤ max (v₀ (f.coeff s)) (v₀ (g.coeff s)) * (WithTop.expNeg (x s) : ℝ) :=
-        mul_le_mul_of_nonneg_right (v₀.map_add_le_max _ _) (WithTop.expNeg (x s)).2
+        mul_le_mul_of_nonneg_right (v₀.map_add_le_max _ _) (WithTop.expNeg (x s)).val_nonneg
     _ = max (v₀ (f.coeff s) * _) (v₀ (g.coeff s) * _) :=
-        max_mul_of_nonneg _ _ (WithTop.expNeg (x s)).2
+        max_mul_of_nonneg _ _ (WithTop.expNeg (x s)).val_nonneg
     _ ≤ max (monomialGaussFun v₀ x f) (monomialGaussFun v₀ x g) :=
         max_le_max (term_le_monomialGaussFun v₀ x f s) (term_le_monomialGaussFun v₀ x g s)
 
@@ -290,10 +295,11 @@ theorem monomialGaussFun_mul_le (v₀ : BerkovichSeminorm R)
           NNReal.coe_mul, mul_mul_mul_comm]
         exact mul_le_mul (term_le_monomialGaussFun v₀ x f p.1)
           (term_le_monomialGaussFun v₀ x g p.2)
-          (mul_nonneg (v₀.apply_nonneg _) (WithTop.expNeg (x p.2)).2)
+          (mul_nonneg (v₀.apply_nonneg _) (WithTop.expNeg (x p.2)).val_nonneg)
           (monomialGaussFun_nonneg v₀ x f)
-      exact ((mul_le_mul_of_nonneg_right (v₀.map_add_le_max _ _) (WithTop.expNeg (x u)).2).trans_eq
-        (max_mul_of_nonneg _ _ (WithTop.expNeg (x u)).2)).trans
+      exact ((mul_le_mul_of_nonneg_right (v₀.map_add_le_max _ _) (WithTop.expNeg
+          (x u)).val_nonneg).trans_eq
+        (max_mul_of_nonneg _ _ (WithTop.expNeg (x u)).val_nonneg)).trans
         (max_le hterm (ih fun q hq ↦ hT q (Finset.mem_insert_of_mem hq)))
   exact hfin _ fun _ hp ↦ (Finset.mem_filter.mp hp).2
 
@@ -365,12 +371,12 @@ noncomputable instance instIsLinearlyOrderableOfFG (S : Type u) [AddCancelCommMo
   let d := AffineAddMonoid.dim S
   let emb : S →+ ULift.{u} (Lex (Fin d → ℤ)) :=
     { toFun := fun s ↦ ULift.up (toLex fun j ↦
-        FreeAbelianGroup.equivFinsupp (Fin d) (AffineAddMonoid.embedding S s) j)
+        FreeAddCommGroup.equivFinsupp (Fin d) (AffineAddMonoid.embedding S s) j)
       map_zero' := by apply congrArg ULift.up; apply congrArg toLex; ext; simp
       map_add' := fun s t ↦ by apply congrArg ULift.up; apply congrArg toLex; ext; simp }
   refine ⟨⟨ULift.{u} (Lex (Fin d → ℤ)), inferInstance, inferInstance, inferInstance, emb,
     fun s t hst ↦ AffineAddMonoid.embedding_injective <|
-      (FreeAbelianGroup.equivFinsupp (Fin d)).injective <|
+      (FreeAddCommGroup.equivFinsupp (Fin d)).injective <|
         Finsupp.ext fun j ↦ congrFun (ofLex.congr_arg (congrArg ULift.down hst)) j⟩⟩
 
 /-- Variant of `instIsLinearlyOrderableOfFG` phrased with explicit root-cancellativity
@@ -429,13 +435,13 @@ noncomputable instance instIsLinearlyOrderableDualSemigroup {N : Type u} {V : Ty
   let e := Fintype.equivFin (Module.Free.ChooseBasisIndex ℤ N)
   let d := Fintype.card (Module.Free.ChooseBasisIndex ℤ N)
   let emb : dualSemigroup hi σ →+ ULift.{u} (Lex (Fin d → ℤ)) :=
-    { toFun := fun m ↦ ULift.up (toLex fun j ↦ m.1 (b (e.symm j)))
+    { toFun := fun m ↦ ULift.up (toLex fun j ↦ m.val (b (e.symm j)))
       map_zero' := rfl, map_add' := fun _ _ ↦ rfl }
   refine ⟨⟨ULift.{u} (Lex (Fin d → ℤ)), inferInstance, inferInstance, inferInstance, emb,
     fun m₁ m₂ hm ↦ Subtype.ext <| AddMonoidHom.ext fun n ↦ ?_⟩⟩
-  have hlin : m₁.1.toIntLinearMap = m₂.1.toIntLinearMap := b.ext fun idx ↦ by
+  have hlin : m₁.val.toIntLinearMap = m₂.val.toIntLinearMap := b.ext fun idx ↦ by
     have hval := congrFun (ofLex.congr_arg (congrArg ULift.down hm)) (e idx)
-    change m₁.1 (b (e.symm (e idx))) = m₂.1 (b (e.symm (e idx))) at hval
+    change m₁.val (b (e.symm (e idx))) = m₂.val (b (e.symm (e idx))) at hval
     simpa [e.symm_apply_apply] using hval
   exact LinearMap.congr_fun hlin n
 
@@ -563,7 +569,7 @@ theorem monomialGaussFun_mul [AddCommMonoid.IsLinearlyOrderable S] (v₀ : Berko
       mul_mul_mul_comm, hs₀_eq, ht₀_eq]
   have hexp_pos : 0 < (WithTop.expNeg (x u₀) : ℝ) := by
     by_contra hle
-    rw [le_antisymm (not_lt.mp hle) (WithTop.expNeg _).2, mul_zero] at hprod_eq
+    rw [le_antisymm (not_lt.mp hle) (WithTop.expNeg _).val_nonneg, mul_zero] at hprod_eq
     exact (mul_pos hM₁ hM₂).ne hprod_eq
   let P := (f.coeff.support ×ˢ g.coeff.support).filter (fun p ↦ p.1 + p.2 = u₀)
   have hp₀_mem : (s₀, t₀) ∈ P :=
@@ -592,7 +598,7 @@ theorem monomialGaussFun_mul [AddCommMonoid.IsLinearlyOrderable S] (v₀ : Berko
           lt_of_le_of_ne (term_le_monomialGaussFun v₀ x f p.1) fun heq ↦
             hp1_Af (Finset.mem_filter.mpr ⟨hp1_supp, heq⟩)
         exact (mul_le_mul_of_nonneg_left (term_le_monomialGaussFun v₀ x g p.2)
-          (mul_nonneg (v₀.apply_nonneg _) (WithTop.expNeg (x p.1)).2)).trans_lt
+          (mul_nonneg (v₀.apply_nonneg _) (WithTop.expNeg (x p.1)).val_nonneg)).trans_lt
           (mul_lt_mul_of_pos_right hp1_lt hM₂)
     exact lt_of_mul_lt_mul_right (hprod_eq ▸ hterm_lt) hexp_pos.le
   have hpos_main : 0 < v₀ (f.coeff s₀ * g.coeff t₀) := by
@@ -670,7 +676,7 @@ theorem surjective_monoidAlgTrop [AddCommMonoid.IsLinearlyOrderable S]
 @[continuity, fun_prop] theorem continuous_gaussSkeleton [AddCommMonoid.IsLinearlyOrderable S]
     (v₀ : BerkovichSeminorm R) : Continuous (gaussSkeleton (S := S) v₀) := by
   rw [isInducing_coe.continuous_iff, continuous_pi_iff]
-  intro f; refine continuous_subtype_val.comp ?_
+  intro f; refine NNReal.continuous_coe.comp ?_
   have hfin : ∀ T : Finset S, Continuous fun x : TauCeti.Toric.AffineExtendedTrop S ↦
       T.sup fun s ↦ v₀.toNNReal (f.coeff s) * WithTop.expNeg (x s) := fun T ↦ by
     classical
@@ -770,7 +776,7 @@ theorem range_universalLog :
   · let f : A → ℝ := fun a ↦ (WithTop.expNeg (w a) : ℝ)
     have hf : IsBerkovichSeminorm f := by
       rw [isBerkovichSeminorm_iff]
-      refine ⟨by simp [f, hw0], by simp [f, hw1], fun a ↦ (WithTop.expNeg (w a)).2,
+      refine ⟨by simp [f, hw0], by simp [f, hw1], fun a ↦ (WithTop.expNeg (w a)).val_nonneg,
         fun a ↦ by simp [f, hwn a], fun a b ↦ ?_, fun a b ↦ by simp [f, hwm a b]⟩
       have hwa' : w a ⊓ w b ≤ w (a + b) := hwa a b
       have hmono := WithTop.nnrealNegLogOrderIso.symm.monotone hwa'
@@ -783,7 +789,7 @@ theorem range_universalLog :
 theorem isClosedEmbedding_universalLog : Topology.IsClosedEmbedding (universalLog (A := A)) := by
   let invMap : (A → WithTop ℝ) → (A → ℝ) := fun w a ↦ (WithTop.expNeg (w a) : ℝ)
   have hcont_inv : Continuous invMap :=
-    continuous_pi fun a ↦ continuous_subtype_val.comp
+    continuous_pi fun a ↦ NNReal.continuous_coe.comp
       (WithTop.continuous_expNeg.comp (continuous_apply a))
   have hcomp : invMap ∘ universalLog (A := A) = (DFunLike.coe : BerkovichSeminorm A → A → ℝ) := by
     ext v a; change (WithTop.expNeg (WithTop.negLog (v.toNNReal a)) : ℝ) = v a
@@ -859,7 +865,7 @@ theorem toFreeCoordTropLimit_def (v : BerkovichSeminorm A) :
 /-- Componentwise evaluation of `BerkovichSeminorm.toFreeCoordTropLimit v` at `p : FreeCoordHom A`.
 -/
 @[simp, grind =] theorem coe_toFreeCoordTropLimit_apply (v : BerkovichSeminorm A)
-    (p : FreeCoordHom A) : (toFreeCoordTropLimit v).1 p = coordTrop p.2 v := rfl
+    (p : FreeCoordHom A) : (toFreeCoordTropLimit v).val p = coordTrop p.2 v := rfl
 
 /-- Continuity of `toFreeCoordTropLimit : BerkovichSeminorm A → FreeCoordTropLimit A`. -/
 @[continuity, fun_prop] theorem continuous_toFreeCoordTropLimit :
@@ -880,18 +886,18 @@ def rankOneFreeCoordHom (a : A) : FreeCoordHom A :=
 
 /-- Continuous projection `FreeCoordTropLimit A → (A → WithTop ℝ)` evaluating at `(ℕ¹, α_a)`. -/
 def freeCoordTropLimitToUniversalLog (y : FreeCoordTropLimit A) (a : A) : WithTop ℝ :=
-  y.1 (rankOneFreeCoordHom a) (fun _ ↦ 1)
+  y.val (rankOneFreeCoordHom a) (fun _ ↦ 1)
 
 /-- Definitional unfolding of `freeCoordTropLimitToUniversalLog`. -/
 theorem freeCoordTropLimitToUniversalLog_def (y : FreeCoordTropLimit A) (a : A) :
-    freeCoordTropLimitToUniversalLog y a = y.1 (rankOneFreeCoordHom a) (fun _ ↦ 1) := rfl
+    freeCoordTropLimitToUniversalLog y a = y.val (rankOneFreeCoordHom a) (fun _ ↦ 1) := rfl
 
 /-- Continuity of `freeCoordTropLimitToUniversalLog`. -/
 @[continuity, fun_prop] theorem continuous_freeCoordTropLimitToUniversalLog :
     Continuous (freeCoordTropLimitToUniversalLog (A := A)) :=
   continuous_pi fun a ↦
     (TauCeti.Toric.AffineExtendedTrop.continuous_eval (fun _ : Fin 1 ↦ (1 : ℕ))).comp
-      ((continuous_apply (rankOneFreeCoordHom a)).comp continuous_subtype_val)
+      ((continuous_apply (rankOneFreeCoordHom a)).comp continuous_subtypeVal)
 
 /-- Composing `toFreeCoordTropLimit` with `freeCoordTropLimitToUniversalLog` recovers
 `universalLog`. -/
@@ -930,7 +936,7 @@ theorem toFreeCoordTropLimit_def (v : BerkovichSpectrum A) :
 `p : FreeCoordHom A`. -/
 @[simp, grind =] theorem coe_toFreeCoordTropLimit_apply (v : BerkovichSpectrum A)
     (p : BerkovichSeminorm.FreeCoordHom A) :
-    (toFreeCoordTropLimit v).1 p = BerkovichSeminorm.coordTrop p.2 v.toBerkovichSeminorm := rfl
+    (toFreeCoordTropLimit v).val p = BerkovichSeminorm.coordTrop p.2 v.toBerkovichSeminorm := rfl
 
 /-- `BerkovichSpectrum.toFreeCoordTropLimit` is a closed topological embedding. -/
 theorem isClosedEmbedding_toFreeCoordTropLimit :

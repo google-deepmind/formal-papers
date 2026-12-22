@@ -39,9 +39,9 @@ curve decomposability over field extensions:
   inner factor $H$ over an extension field $L / K$.
 
 ## Source correspondence
-- Section `\label{sec:s_integral_composition_rigidity}`: polynomial composition rigidity and curve
+- Section: polynomial composition rigidity and curve
   decompositions
-- Definition `\label{def:linear_polynomial_and_inverse}`: `Polynomial.IsLinear`,
+- Definition: `Polynomial.IsLinear`,
   `Polynomial.isLinear_def`, `Polynomial.isLinear_iff`, `Polynomial.IsLinear.natDegree_eq`,
   `Polynomial.isLinear_iff_exists_C_mul_X_add_C`, `Polynomial.IsLinear.ne_zero`,
   `Polynomial.IsLinear.leadingCoeff_ne_zero`, `Polynomial.eq_C_mul_X_add_C_of_natDegree_eq_one`,
@@ -49,7 +49,7 @@ curve decomposability over field extensions:
   `Polynomial.inv_linear_comp_linear`, `Polynomial.linear_comp_inv_linear`,
   `Polynomial.linearInv`, `Polynomial.linearInv_def`, `Polynomial.linearInv_eq_C_mul_X_add_C`,
   `Polynomial.linearInv_eq_ringInverse`, `Polynomial.linearInv_C_mul_X_add_C`
-- Lemma `\label{lem:linear_polynomial_comp_and_cancellation}`: `Polynomial.isLinear_X`,
+- Lemma: `Polynomial.isLinear_X`,
   `Polynomial.isLinear_X_add_one`, `Polynomial.exists_isLinear`,
   `Polynomial.not_isLinear_X_sq`, `Polynomial.exists_not_isLinear`,
   `Polynomial.isLinear_C_mul_X_add_C_of_isUnit`, `Polynomial.IsLinear.comp`,
@@ -63,7 +63,7 @@ curve decomposability over field extensions:
   `Polynomial.comp_linearInv`, `Polynomial.linearInv_comp`,
   `Polynomial.eval_linearInv_eval`, `Polynomial.eval_eval_linearInv`,
   `Polynomial.comp_linearInv_eq_iff`
-- Theorem `\label{thm:polynomial_composition_rigidity}`:
+- Theorem:
   `Polynomial.coeff_comp_sub_comp_of_monic_eq_natDegree`, `Polynomial.coeff_pred_comp_X_add_C`,
   `Polynomial.natDegree_eq_of_comp_eq_comp`, `Polynomial.eq_of_monic_comp_eq_comp`,
   `Polynomial.rigidityLinear`, `Polynomial.rigidityLinear_def`,
@@ -71,7 +71,7 @@ curve decomposability over field extensions:
   `Polynomial.isLinear_rigidityLinear`, `Polynomial.rigidityLinear_comp_eq`,
   `Polynomial.comp_rigidityLinear_eq`, `Polynomial.eq_comp_linearInv_rigidityLinear`,
   `Polynomial.eq_rigidityLinear_of_comp_eq`, `Polynomial.exists_linear_of_comp_eq_comp`
-- Theorem `\label{thm:gtz_curve_decomposition_rigidity}`: `Polynomial.IsGTZDecomposableWith`,
+- Theorem: `Polynomial.IsGTZDecomposableWith`,
   `Polynomial.isGTZDecomposableWith_def`, `Polynomial.isGTZDecomposableWith_iff`,
   `Polynomial.IsGTZDecomposableWith.natDegree_eq`,
   `Polynomial.isGTZDecomposableWith_X_add_one_pow_four`,

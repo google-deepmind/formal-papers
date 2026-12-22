@@ -45,6 +45,8 @@ machinery for matrix-weighted means, variances, and Poincaré inequalities on
   doi:10.1016/j.aim.2019.04.046.
 * L. C. Evans, *Partial Differential Equations* (2010), Graduate Studies in Mathematics 19, Section
   5.3, doi:10.1090/gsm/019, ISBN 978-0-8218-4974-3.
+* Nikhil Bansal, Yunbum Kook, *A simpler proof of the Matrix Spencer Theorem*, arXiv:2609.16100
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -552,7 +554,8 @@ private lemma matrixWeightedVar_le_of_contDiff_hasCompactSupport
         by_cases hg : g ∈ K
         · dsimp only [bound]
           rw [Set.indicator_of_mem hg]
-          have h1 : ‖hseq m g‖ ≤ BH := ContDiffBump.norm_normed_convolution_le (ρ m) hBH g
+          have h1 : ‖hseq m g‖ ≤ BH :=
+            ContDiffBump.norm_normed_convolution_le (ρ m) (Filter.Eventually.of_forall hBH) g
           have hdiff_norm : ‖hseq m g - h g‖ ≤ 2 * BH := by
             calc ‖hseq m g - h g‖
                 ≤ ‖hseq m g‖ + ‖h g‖ := norm_sub_le _ _
@@ -645,7 +648,8 @@ private lemma matrixWeightedVar_le_of_contDiff_hasCompactSupport
               refine Finset.sum_le_sum fun i _ ↦ ?_
               have hdi_norm : ‖fderiv ℝ (hseq m) g (EuclideanSpace.single i 1)‖ ≤ BD := by
                 rw [h_deriv_eq m i g]
-                exact ContDiffBump.norm_normed_convolution_le (ρ m) (hBD i) g
+                exact ContDiffBump.norm_normed_convolution_le (ρ m)
+                  (Filter.Eventually.of_forall (hBD i)) g
               calc ‖fderiv ℝ (hseq m) g (EuclideanSpace.single i 1) ⬝ᵥ
                     (M g *ᵥ fderiv ℝ (hseq m) g (EuclideanSpace.single i 1))‖
                   ≤ (d : ℝ) ^ 2 * ‖M g‖ *

@@ -64,6 +64,12 @@ of `PaperLib.Analysis.SpecialFunctions.HilferFractional.WeightedSpace` and
   `ODE.Ici_subset_image_bihariPrimitive_of_tendsto`,
   `ODE.tendsto_bihariPrimitive_atTop_of_le_mul`: inverse of the Bihari reciprocal primitive and
   global surjectivity criteria.
+
+## References
+
+* Mohammed Dahan Kassim, Nasser Eddine Tatar, *Convergence of solutions of fractional
+  differential equations to power-type functions*, arXiv:2011.09562 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

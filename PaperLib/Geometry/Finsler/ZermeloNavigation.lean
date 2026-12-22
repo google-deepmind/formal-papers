@@ -32,6 +32,11 @@ wind `v : EuclideanSpace ℝ (Fin n)` with `riemannianNorm G v < 1` on `Euclidea
 - **Non-vacuity & sharpness witnesses**: `isMinkowskiNorm_zermeloNorm_fin2_witness`,
   `isSmoothFinslerMetric_zermeloMetric_fin2_witness`, `zermeloNorm_fin2_witness_values`,
   `not_isMinkowskiNorm_zermeloNorm_unit_wind`.
+
+## References
+
+* Guofang Wang, Chao Xia, *Capillary hypersurfaces, Heintze-Karcher's inequality and Zermelo's
+  navigation*, arXiv:2401.08450 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -897,7 +902,7 @@ theorem hasFDerivAt_zermeloNorm_sub (hG : G.PosDef) (hv : riemannianNorm G v < 1
   field_simp [hlam.ne', h1c.ne']
   ring
 
-/-- **Fundamental Tensor Contraction Identity (`\label{finsler-prop2'}`).** For `G.PosDef`,
+/-- **Fundamental Tensor Contraction Identity.** For `G.PosDef`,
 `riemannianNorm G v < 1`, `V` with `riemannianNorm G V = 1`, `ζ = V - v`, and any `W`:
 `fundamentalTensor (zermeloNorm G v) ζ ζ W = (1 - Vᵀ G v)⁻¹ * ⟪toLp 2 (G *ᵥ V), W⟫`. -/
 theorem fundamentalTensor_zermeloNorm_sub (hG : G.PosDef) (hv : riemannianNorm G v < 1)
@@ -926,7 +931,7 @@ theorem fundamentalTensor_zermeloNorm_sub (hG : G.PosDef) (hv : riemannianNorm G
     ring
   rw [hft, hhalf.fderiv, smul_apply, innerSL_apply_apply, smul_eq_mul]
 
-/-- **Legendre Map Formula at `V - v` (`\label{finsler3}`).**
+/-- **Legendre Map Formula at `V - v`.**
 `legendreMap (zermeloNorm G v) (V - v) = (1 - Vᵀ G v)⁻¹ • toLp 2 (G *ᵥ V)`. -/
 theorem legendreMap_zermeloNorm_sub (hG : G.PosDef) (hv : riemannianNorm G v < 1)
     {V : EuclideanSpace ℝ (Fin n)} (hV : riemannianNorm G V = 1) :
@@ -947,7 +952,7 @@ theorem legendreMap_zermeloNorm_sub (hG : G.PosDef) (hv : riemannianNorm G v < 1
       (isPosHomogeneousOn_halfSq hF.isPosHomogeneousOn) hζ_ne W
   rw [inner_legendreMap, ← hft, fundamentalTensor_zermeloNorm_sub hG hv hV W, real_inner_smul_left]
 
-/-- **Orthogonality Equivalence (`\label{finsler4}`).** For `|V|_G = 1` and any `W`:
+/-- **Orthogonality Equivalence.** For `|V|_G = 1` and any `W`:
 `⟪legendreMap (zermeloNorm G v) (V - v), W⟫ = 0 ↔ ⟪toLp 2 (G *ᵥ V), W⟫ = 0`. -/
 theorem legendreMap_zermeloNorm_sub_eq_zero_iff (hG : G.PosDef) (hv : riemannianNorm G v < 1)
     {V : EuclideanSpace ℝ (Fin n)} (hV : riemannianNorm G V = 1)
@@ -958,7 +963,7 @@ theorem legendreMap_zermeloNorm_sub_eq_zero_iff (hG : G.PosDef) (hv : riemannian
   rw [legendreMap_zermeloNorm_sub hG hv hV, real_inner_smul_left,
     mul_eq_zero_iff_left (inv_ne_zero h1c.ne')]
 
-/-- **Dual Norm Gradient Identity (`\label{finsler5}`).** For `|V|_G = 1`:
+/-- **Dual Norm Gradient Identity.** For `|V|_G = 1`:
 `gradient (dualNorm (zermeloNorm G v)) (WithLp.toLp 2 (G *ᵥ V.ofLp)) = V - v`. -/
 theorem gradient_dualNorm_zermeloNorm (hG : G.PosDef) (hv : riemannianNorm G v < 1)
     {V : EuclideanSpace ℝ (Fin n)} (hV : riemannianNorm G V = 1) :

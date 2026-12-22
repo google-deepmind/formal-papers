@@ -43,6 +43,11 @@ under standard Lean axioms, parametrized by closed-interval length:
   `ProbabilityTheory.iIndepFun.levyConcInterval_sum_le_one_sub_rpow_neg_half`.
 * `ProbabilityTheory.kolmogorovRogozin_rademacher_fin2_witness`,
   `ProbabilityTheory.kolmogorovRogozin_zero_dispersion_sharpness_witness`.
+
+## References
+
+* Amirali Fatehizadeh, *A generalization of the Erdős-Sierpiński conjecture*, arXiv:2605.21524
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -220,10 +225,10 @@ theorem iIndepFun.levyConcInterval_sum_subset_le {Ω ι : Type*} [MeasurableSpac
   have hc := htuple.comp (φ := fun f : t → ℝ ↦ ∑ i : t, f i)
     (ψ := fun f : ↑(s \ t) → ℝ ↦ ∑ i : ↑(s \ t), f i) (by fun_prop) (by fun_prop)
   simp only [Function.comp_def, Finset.univ_eq_attach] at hc
-  have hsum_t : (fun ω ↦ ∑ x ∈ t.attach, Y x.1 ω) = fun ω ↦ ∑ i ∈ t, X i ω := by
+  have hsum_t : (fun ω ↦ ∑ x ∈ t.attach, Y x.val ω) = fun ω ↦ ∑ i ∈ t, X i ω := by
     ext ω; rw [Finset.sum_attach t (fun i ↦ Y i ω)]
     exact Finset.sum_congr rfl fun i hi ↦ by simp [Y, hts hi]
-  have hsum_sd : (fun ω ↦ ∑ x ∈ (s \ t).attach, Y x.1 ω) = fun ω ↦ ∑ i ∈ s \ t, X i ω := by
+  have hsum_sd : (fun ω ↦ ∑ x ∈ (s \ t).attach, Y x.val ω) = fun ω ↦ ∑ i ∈ s \ t, X i ω := by
     ext ω; rw [Finset.sum_attach (s \ t) (fun i ↦ Y i ω)]
     exact Finset.sum_congr rfl fun i hi ↦ by simp [Y, Finset.sdiff_subset hi]
   rw [hsum_t, hsum_sd] at hc

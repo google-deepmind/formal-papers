@@ -29,6 +29,12 @@ matrix extensions `Matrix.extendedMPMatrix`, and the real-valued similarity tran
 - `Matrix.conj_realShuffle_isReal`: reality of `Q_μᴴ P Q_μ` for real centrosymmetric `P`.
 - `Matrix.reMatrix` and `Matrix.imMatrix`: entrywise real and imaginary projections into `ℂ`.
 - `Matrix.realMPMatrix_fin_two_witness`: concrete non-degenerate `2 × 4` real transform witness.
+
+## References
+
+* Weidong Li, Haifan Yin, Ziao Qin, Yandi Cao, Merouane Debbah, *A Multi-Dimensional Matrix
+  Pencil-Based Channel Prediction Method for Massive MIMO with Mobility*, arXiv:2208.01935
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

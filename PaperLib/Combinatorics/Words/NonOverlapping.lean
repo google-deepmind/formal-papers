@@ -46,6 +46,12 @@ words `List α`:
   `List.isStrongNonOverlappingSet_of_forall_length_eq`,
   `List.forall_mem_finset_isStrongNonOverlapping_iff`: set-level theory and finite-set bridges.
 - `List.eq_of_isStrongNonOverlapping_slice_overlap`: boundary-aligned slice-overlap rigidity.
+
+## References
+
+* Elena Barcucci, Antonio Bernini, Stefano Bilotta, Renzo Pinzani, *A Construction for Variable
+  Dimension Strong Non-Overlapping Matrices*, arXiv:2204.09365 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

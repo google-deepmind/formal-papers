@@ -50,6 +50,11 @@ complete-graph depolarizing (Potts) semigroup `ProbabilityTheory.depolarizingOp`
   equality witness on `Fin 1 → Fin 2` at `p = q_exp = 2`, `ρ = 1`.
 * `ProbabilityTheory.exists_completeGraph_hypercontractivity_threshold_counterexample`:
   counterexample violating the $L^2 \to L^4$ inequality when `ρ` exceeds the sharp threshold.
+
+## References
+
+* Daniel M. Pellegrino, Anselmo Raposo Junior, *Subexponential Bohnenblust-Hille Inequalities on
+  Finite Cyclic Groups*, arXiv:2608.05366 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

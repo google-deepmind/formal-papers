@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.FieldTheory.Finite.GaloisField
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
+import Mathlib.Algebra.GroupWithZero.Units.Equiv
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 /-!
@@ -76,9 +77,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   `FiniteField.finsum_quadChar_quadratic_of_discrim_ne_zero`,
   `FiniteField.finsum_quadChar_quadratic_of_discrim_eq_zero`: linear and complete univariate
   quadratic polynomial character sums in odd characteristic.
-* `FiniteField.card_sq_eq_apply_eq_add_sum_quadraticChar`,
-  `FiniteField.natCard_sq_eq_apply_eq_add_finsum_quadChar`: affine point-count formula for
-  $y^2 = f(x)$ in terms of quadratic character sums.
+* `FiniteField.natCard_sq_eq_apply_eq_add_finsum_quadChar`: affine point-count formula for
+  $y^2 = f(x)$ in terms of quadratic character sums (`[Finite F]` formulation).
 * `FiniteField.quadChar_two_zmod_five`, `FiniteField.quadChar_two_galoisField_five_two`,
   `FiniteField.finsum_quadChar_sq_sub_four_zmod_five`,
   `FiniteField.finsum_quadChar_sub_one_sq_zmod_five`,
@@ -95,6 +95,9 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   doi:10.1007/978-1-4757-2103-4, ISBN 0-387-97329-X.
 * S. Lang, *Algebra*, 3rd ed., Graduate Texts in Mathematics **211**, Springer, 2002, Ch. V–VI,
   doi:10.1007/978-1-4613-0041-0, ISBN 978-0-387-95385-4.
+* Haode Yan, Yongbo Xia, Chunlei Li, Tor Helleseth, Maosheng Xiong, et al., *The Differential
+  Spectrum of the Power Mapping x^{p^n-3}*, arXiv:2108.03088 (2022) (source licensed under CC0
+  1.0).
 
 ## Tags
 
@@ -560,23 +563,6 @@ end PolynomialCharacterSums
 
 section HyperellipticPointCount
 
-/-- **Hyperelliptic affine point count** (`Fintype` formulation): over a finite field `F` of odd
-characteristic (`ringChar F ≠ 2`), for any function `f : F → F`, the number of affine pairs
-`p : F × F` satisfying `p.2 ^ 2 = f p.1` equals `|F| + ∑ x : F, quadraticChar F (f x)` in `ℤ`. -/
-theorem card_sq_eq_apply_eq_add_sum_quadraticChar {F : Type*} [Field F] [Fintype F] [DecidableEq F]
-    (hF : ringChar F ≠ 2) (f : F → F) :
-    (Fintype.card {p : F × F // p.2 ^ 2 = f p.1} : ℤ) =
-      (Fintype.card F : ℤ) + ∑ x : F, quadraticChar F (f x) := by
-  rw [Fintype.card_congr (Equiv.subtypeProdEquivSigmaSubtype fun x y ↦ y ^ 2 = f x),
-    Fintype.card_sigma, Nat.cast_sum]
-  have hfib (x : F) : (Fintype.card {y : F // y ^ 2 = f x} : ℤ) = 1 + quadraticChar F (f x) := by
-    have hcard := quadraticChar_card_sqrts hF (f x)
-    rw [Set.toFinset_card] at hcard
-    change (Fintype.card {y : F // y ^ 2 = f x} : ℤ) = quadraticChar F (f x) + 1 at hcard
-    rw [hcard, add_comm]
-  simp_rw [hfib]
-  rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, nsmul_one]
-
 /-- **Hyperelliptic affine point count** (`Finite` formulation): over a finite field `F` of odd
 characteristic (`ringChar F ≠ 2`), for any function `f : F → F`, the cardinality of
 `{p : F × F // p.2 ^ 2 = f p.1}` equals `(Nat.card F : ℤ) + ∑ᶠ x : F, quadChar F (f x)` in `ℤ`. -/
@@ -588,7 +574,9 @@ theorem natCard_sq_eq_apply_eq_add_finsum_quadChar {F : Type*} [Field F] [Finite
   let _ := Fintype.ofFinite F
   rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, finsum_eq_sum_of_fintype]
   simp_rw [quadChar_def]
-  exact card_sq_eq_apply_eq_add_sum_quadraticChar hF f
+  rw [add_comm, ← quadraticChar_card_sqrts_comp hF f]
+  congr 1
+  exact Fintype.card_subtype _
 
 end HyperellipticPointCount
 

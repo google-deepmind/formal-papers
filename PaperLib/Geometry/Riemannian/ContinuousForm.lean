@@ -33,6 +33,11 @@ separable whenever `M` is Hausdorff.
 * `DifferentialForm.ContinuousForm`: `C⁰` real differential `k`-forms on `M`, with `AddCommGroup`,
   `Module ℝ`, `funSMul`, `ofSmoothForm`, `wedge`, Banach norm, completeness, and separability.
 * `DifferentialForm.sphereVolumeContinuousForm`: unit-norm witness on round spheres.
+
+## References
+
+* Ryohei Chihara, *Proximal algorithm and calibrated cycles*, arXiv:2312.11304 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -238,14 +243,14 @@ def funSMul (f : C(M, ℝ)) (ρ : ContinuousForm I M k) : ContinuousForm I M k :
 
 /-- Canonical `ℝ`-linear inclusion of smooth `k`-forms into continuous `k`-forms. -/
 def ofSmoothForm : TauCeti.SmoothForm I M ℝ k →ₗ[ℝ] ContinuousForm I M k :=
-  { toFun := fun α ↦ ⟨α.1, α.isSmoothForm.of_le bot_le⟩
+  { toFun := fun α ↦ ⟨α.val, α.isSmoothForm.of_le bot_le⟩
     map_add' := fun _ _ ↦ ContinuousForm.ext rfl, map_smul' := fun _ _ ↦ ContinuousForm.ext rfl }
 
 @[simp] theorem toRoughForm_ofSmoothForm (α : TauCeti.SmoothForm I M ℝ k) :
     (ofSmoothForm α).toRoughForm = (α : TauCeti.RoughForm I M ℝ k) := by rw [ofSmoothForm]; rfl
 
 @[simp] theorem ofSmoothForm_apply (α : TauCeti.SmoothForm I M ℝ k) (x : M) :
-    ofSmoothForm α x = α.1 x := congrFun (toRoughForm_ofSmoothForm α) x
+    ofSmoothForm α x = α.val x := congrFun (toRoughForm_ofSmoothForm α) x
 
 /-- `ofSmoothForm` is injective. -/
 theorem ofSmoothForm_injective :
@@ -451,10 +456,10 @@ theorem secondCountableTopology_of_compact_manifold (I : ModelWithCorners ℝ E 
     (isTopologicalBasis_of_isOpen_of_nhds ?_ ?_)
     (s.countable_toSet.biUnion fun x _ ↦ (countable_countableBasis _).image _)
   · rintro W hW; simp only [B, mem_iUnion, mem_image] at hW; rcases hW with ⟨x, _, U, hU, rfl⟩
-    exact ((chartAt H x).open_source.isOpenMap_subtype_val) U (isOpen_of_mem_countableBasis hU)
+    exact ((chartAt H x).open_source.isOpenMap_subtypeVal) U (isOpen_of_mem_countableBasis hU)
   · intro y W hyW hW; obtain ⟨x, hxs, hyx⟩ := mem_iUnion₂.1 (hs (mem_univ y))
     obtain ⟨U, hU, hyU, hUW⟩ := (isBasis_countableBasis (chartAt H x).source
-      ).exists_subset_of_mem_open (a := ⟨y, hyx⟩) hyW (hW.preimage continuous_subtype_val)
+      ).exists_subset_of_mem_open (a := ⟨y, hyx⟩) hyW (hW.preimage continuous_subtypeVal)
     exact ⟨((↑) : (chartAt H x).source → M) '' U,
       mem_iUnion₂.2 ⟨x, hxs, mem_image_of_mem _ hU⟩, ⟨⟨y, hyx⟩, hyU, rfl⟩,
       by rintro _ ⟨z, hz, rfl⟩; exact hUW hz⟩
@@ -494,7 +499,7 @@ instance instSeparableSpace : SeparableSpace (ContinuousForm I M k) := by
   obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover
     (fun x : M ↦ (trivializationAt F V x).baseSet) (fun x ↦ (trivializationAt F V x).open_baseSet)
     (fun x _ ↦ mem_iUnion.2 ⟨x, FiberBundle.mem_baseSet_trivializationAt F V x⟩)
-  let N := s.card; let eqv : Fin N ≃ s := s.equivFin.symm; let c : Fin N → M := fun i ↦ (eqv i).1
+  let N := s.card; let eqv : Fin N ≃ s := s.equivFin.symm; let c : Fin N → M := fun i ↦ (eqv i).val
   let U : Fin N → Set M := fun i ↦ (trivializationAt F V (c i)).baseSet
   have hU_open (i : Fin N) : IsOpen (U i) := (trivializationAt F V (c i)).open_baseSet
   have hU_cov : (Set.univ : Set M) ⊆ ⋃ i : Fin N, U i := fun x hx ↦ by
@@ -607,7 +612,7 @@ def sphereVolumeContinuousForm : ContinuousForm (𝓡 n) (Metric.sphere (0 : E) 
     (stdOrthonormalBasis ℝ (TangentSpace (𝓡 n) x)).reindex (finCongr hf.out)
   have hcard : Fintype.card (powersetCard (Fin n) 0) = 1 := by
     rw [← Nat.card_eq_fintype_card, Set.powersetCard.card, Nat.choose_zero_right]
-  rw [fiberEuclidNorm_def, TauCeti.alternatingFormInner_eq_sum b]; simp [hcard]
+  rw [fiberEuclidNorm_def, TauCeti.alternatingFormInner_eq_sum b]; simp
 
 /-- The Banach norm of `sphereVolumeContinuousForm o` on `Sⁿ` equals `1`. -/
 @[simp] theorem norm_sphereVolumeContinuousForm [FiniteDimensional ℝ E] :

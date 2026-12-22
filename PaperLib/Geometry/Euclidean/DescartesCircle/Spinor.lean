@@ -23,6 +23,11 @@ standard Lean axioms:
    - `EuclideanGeometry.descartes_of_tangencySpinor_div_zero` and
      `EuclideanGeometry.exists_coherent_tangencySpinors`: simultaneous
      $u_{01} + u_{12} + u_{20} = 0$ and $u_{03} + u_{13} + u_{23} = 0$.
+
+## References
+
+* Daniel Parrochia, *Descartes' Circle Theorem, Princess Elizabeth, and Spinors*,
+  arXiv:2609.22388 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -63,7 +68,7 @@ lemma exists_isTangencySpinor (c₁ c₂ : Sphere ℂ) : ∃ u : ℂ, IsTangency
   by_cases hz : z = 0
   · exact ⟨0, by rw [isTangencySpinor_iff, sq, mul_zero]; exact hz.symm⟩
   · refine ⟨Complex.exp (Complex.log z / 2), ?_⟩
-    rw [isTangencySpinor_iff, ← Complex.exp_nat_mul]
+    rw [isTangencySpinor_iff, ← Complex.exp_natCast_mul]
     simpa [z] using (congrArg Complex.exp (by ring : (2 : ℂ) * (Complex.log z / 2) =
       Complex.log z)).trans (Complex.exp_log hz)
 

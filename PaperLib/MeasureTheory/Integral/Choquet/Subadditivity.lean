@@ -54,6 +54,11 @@ We establish:
   `MeasureTheory.isSubmodular_natFiniteZeroCap`,
   `MeasureTheory.exists_not_isChoquetIntegrable_add_natFiniteZeroCap`: sharpness and separation
   witnesses.
+
+## References
+
+* Youcef Askoura, *The Dunford-Choquet integral*, arXiv:2606.15170 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -986,7 +991,7 @@ theorem choquetIntegral_threePointSubaddCap_not_subadditive :
   have h12_u : ({1, 2} : Set (Fin 3)) ≠ Set.univ := fun heq ↦ by
     have h0 : (0 : Fin 3) ∈ ({1, 2} : Set (Fin 3)) := heq ▸ mem_univ 0
     simp at h0
-  have h1_0 : ({1} : Set (Fin 3)) ≠ ∅ := Set.singleton_ne_empty 1
+  have h1_0 : ({1} : Set (Fin 3)) ≠ ∅ := (Set.singleton_nonempty 1).ne_empty
   have h1_u : ({1} : Set (Fin 3)) ≠ Set.univ := fun heq ↦ by
     have h0 : (0 : Fin 3) ∈ ({1} : Set (Fin 3)) := heq ▸ mem_univ 0
     simp at h0

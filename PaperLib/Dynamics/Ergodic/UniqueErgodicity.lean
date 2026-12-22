@@ -60,6 +60,11 @@ Furstenberg–Oxtoby uniform and pointwise Birkhoff convergence, and Kronecker�
   `MeasureTheory.exists_nontrivial_not_isUniquelyErgodic`,
   `MeasureTheory.exists_nontrivial_not_isStrictlyErgodic`: Kronecker–Weyl circle rotations and
   `[Nontrivial]` separation witnesses.
+
+## References
+
+* Krzysztof Frączek, Adam Kanigowski, Mariusz Lemańczyk, *Prime number theorem for regular
+  Toeplitz subshifts*, arXiv:2004.10418 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

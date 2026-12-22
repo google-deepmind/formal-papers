@@ -34,6 +34,12 @@ characterization of $f$-vectors of nonempty order ideals on `Fin n`.
   `LowerSet.isKruskalKatonaSeq`, `LowerSet.isKruskalKatonaSeq_def`,
   `LowerSet.isKruskalKatonaSeq_iff`, `LowerSet.exists_faceCount_eq_iff`,
   `LowerSet.exists_faceCount_eq_pos_fin_three`, `LowerSet.not_exists_faceCount_eq_neg_fin_three`.
+
+## References
+
+* Jan Snellman, *Hilbert functions over the exterior algebra and f-vectors in higher rank I:
+  Amata-Crupi monomial modules, Kozlov polytopes, and r-vectors of simplicial complexes*,
+  arXiv:2609.23605 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

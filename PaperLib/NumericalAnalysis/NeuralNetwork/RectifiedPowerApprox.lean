@@ -54,6 +54,12 @@ activations $\sigma_p(x) = \max(x, 0)^p$ ($p \in \mathbb{N}$), building on `Neur
 - `NeuralNetwork.not_differentiableAt_relu_sub`, `NeuralNetwork.not_contDiffOn_one_relu_sub`,
   `NeuralNetwork.not_lipschitzOnWith_deriv_relu_sub`,
   `NeuralNetwork.exists_ann_relu_not_contDiffOn_one`.
+
+## References
+
+* Ruofan Wu, Jiawei Qiao, Mingzhe Wu, Wen Yu, Ming Zheng, et al., *Neural Frailty Machine:
+  Beyond proportional hazard assumption in neural survival regressions*, arXiv:2303.10358 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -312,9 +318,9 @@ private theorem chain_piecewise_poly_partition_reluPow {p S m d_in d_out : ℕ} 
       totalDegree_affineLayerPolyRpow_le vars_h (Q idx) (hQ_deg idx) _ _
     let ι₁ : Type := Σ idx : ι, {γ // γ ∈ MvPolynomial.signPatterns (P_pre idx)}
     let R₁ : ι₁ → Set (Fin S → ℝ) := fun s ↦
-      {θ ∈ R s.1 | (fun ru ↦ decide (0 < MvPolynomial.eval θ (P_pre s.1 ru))) = s.2.1}
+      {θ ∈ R s.1 | (fun ru ↦ decide (0 < MvPolynomial.eval θ (P_pre s.1 ru))) = s.2.val}
     let Q₁ : ι₁ → Fin m → Fin k_hid → MvPolynomial (Fin S) ℝ := fun s r u ↦
-      if s.2.1 (finProdFinEquiv (r, u)) then (P_pre s.1 (finProdFinEquiv (r, u))) ^ p else 0
+      if s.2.val (finProdFinEquiv (r, u)) then (P_pre s.1 (finProdFinEquiv (r, u))) ^ p else 0
     have hcov₁ : ∀ θ : Fin S → ℝ, ∃ s : ι₁, θ ∈ R₁ s := fun θ ↦
       let ⟨idx, hidx⟩ := hcov θ
       ⟨⟨idx, ⟨_, MvPolynomial.mem_signPatterns_iff.mpr ⟨θ, fun _ ↦ rfl⟩⟩⟩, hidx, rfl⟩
@@ -1000,7 +1006,7 @@ private lemma log_card_separated_prob_le {α : Type*} [MeasurableSpace α]
     (Nat.le_ceil _).trans (by exact_mod_cast Nat.le_add_right _ d)
   have hk_pos : 0 < k := by omega
   let eD : ↥D ≃ Fin D.card := D.equivFin
-  let f : Fin D.card → α → ℝ := fun r ↦ (eD.symm r).1
+  let f : Fin D.card → α → ℝ := fun r ↦ (eD.symm r).val
   let pairs : Finset (Fin D.card × Fin D.card) := (Finset.univ : Finset (Fin D.card)).offDiag
   let bad : Fin D.card × Fin D.card → Set (Fin k → α) := fun rs ↦ {x : Fin k → α | ε ^ 2 / 2 ≤
     |ProbabilityTheory.empiricalExpectation x (fun a ↦ (f rs.1 a - f rs.2 a) ^ 2) -
@@ -1008,7 +1014,7 @@ private lemma log_card_separated_prob_le {α : Type*} [MeasurableSpace α]
   have hM_pos : (0 : ℝ) < D.card := Nat.cast_pos.mpr (by omega)
   have hbad_le : ∀ rs ∈ pairs,
       (Measure.pi fun _ : Fin k ↦ P).real (bad rs) ≤ (D.card : ℝ)⁻¹ ^ 2 := fun rs _ ↦ by
-    have hf₁ := hD_sub (eD.symm rs.1).2; have hf₂ := hD_sub (eD.symm rs.2).2
+    have hf₁ := hD_sub (eD.symm rs.1).property; have hf₂ := hD_sub (eD.symm rs.2).property
     have hhoef :=
       ProbabilityTheory.measureReal_abs_empiricalExpectation_sub_integral_ge_le_hoeffding
         (P := P) hk_pos (((hmeas _ hf₁).sub (hmeas _ hf₂)).pow_const 2)
@@ -1066,7 +1072,7 @@ private lemma log_card_separated_prob_le {α : Type*} [MeasurableSpace α]
     have hint_gt : ε ^ 2 < ∫ a, (f r a - f s a) ^ 2 ∂P := by
       change ε ^ 2 < ∫ a, ((f r - f s) a) ^ 2 ∂P
       rw [← ProbabilityTheory.l2Norm_sq P (f r - f s)]
-      exact pow_lt_pow_left₀ (hD_sep _ (eD.symm r).2 _ (eD.symm s).2
+      exact pow_lt_pow_left₀ (hD_sep _ (eD.symm r).property _ (eD.symm s).property
         (fun heq ↦ hne (eD.symm.injective (Subtype.ext heq)))) hε.le two_ne_zero
     have hemp_gt : ε ^ 2 / 2 <
         ProbabilityTheory.empiricalExpectation x (fun a ↦ (f r a - f s a) ^ 2) :=
@@ -1095,7 +1101,7 @@ private lemma log_card_separated_prob_le {α : Type*} [MeasurableSpace α]
   have hev_sep : Set.Pairwise (ev '' (D : Set (α → ℝ))) (fun u v ↦ (ε₂ : ℝ≥0∞) < edist u v) := by
     rintro _ ⟨g₁, hg₁, rfl⟩ _ ⟨g₂, hg₂, rfl⟩ hne
     obtain ⟨i, hi⟩ := hx_sep (eD ⟨g₁, hg₁⟩) (eD ⟨g₂, hg₂⟩)
-      (fun h ↦ hne (congrArg (fun q : ↥D ↦ ev q.1) (eD.injective h)))
+      (fun h ↦ hne (congrArg (fun q : ↥D ↦ ev q.val) (eD.injective h)))
     simp only [f, Equiv.symm_apply_apply] at hi
     rw [edist_dist, ← ENNReal.ofReal_coe_nnreal]
     exact (ENNReal.ofReal_lt_ofReal_iff_of_nonneg (by positivity)).mpr
@@ -1305,11 +1311,11 @@ theorem coveringNumber_toLpSet_le_of_hasPseudoDimLe {α : Type*} [MeasurableSpac
     MeasureTheory.MemLp.of_bound (hmeas f hf).aestronglyMeasurable B
       (ae_of_all μ fun a ↦ by simpa [Real.norm_eq_abs] using hbdd f hf a)
   let G_lp : Finset (MeasureTheory.Lp ℝ 2 μ) :=
-    G.attach.image fun g ↦ (hmemLp g.1 (hG_sub g.2)).toLp g.1
+    G.attach.image fun g ↦ (hmemLp g.val (hG_sub g.property)).toLp g.val
   have hG_lp_sub : (G_lp : Set (MeasureTheory.Lp ℝ 2 μ)) ⊆ toLpSet μ ℱ := by
     rintro _ hmem
     obtain ⟨g, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hmem)
-    exact ⟨g.1, hmemLp g.1 (hG_sub g.2), hG_sub g.2, rfl⟩
+    exact ⟨g.val, hmemLp g.val (hG_sub g.property), hG_sub g.property, rfl⟩
   have hG_lp_cov : Metric.IsCover (Real.toNNReal ε) (toLpSet μ ℱ)
       (G_lp : Set (MeasureTheory.Lp ℝ 2 μ)) := by
     rintro _ ⟨f, hf_lp, hfℱ, rfl⟩

@@ -19,8 +19,9 @@ piecewise-affine envelopes `mccormickUnder` and `mccormickOver`, the relaxation 
 `IsMcCormickProduct` and polyhedron `mccormickPolyhedron`, boundary exactness and singleton
 collapse, convexity/concavity and sharp midpoint relaxation/width bounds, the Al-Khayyal–Falk
 convex hull theorem over `bilinearGraphOnBox`, four-corner box bounds `mccormickBoxMin` and
-`mccormickBoxMax` with sub-box monotonicity, compatibility with `IsMcCormickBinaryProduct`, and
-strict relaxation witnesses. All declarations are proved under standard Lean axioms.
+`mccormickBoxMax` with sub-box monotonicity, compatibility with `IsMcCormickBinaryProductOn` and
+`IsMcCormickBinaryProduct`, and strict relaxation witnesses (with concrete witness verified
+internally as `private`). All declarations are proved under standard Lean axioms.
 
 ## Main declarations
 
@@ -43,8 +44,14 @@ strict relaxation witnesses. All declarations are proved under standard Lean axi
   `Optimization.mccormickBoxMin_le_of_isMcCormickProduct`,
   `Optimization.le_mccormickBoxMax_of_isMcCormickProduct`,
   `Optimization.mccormickBoxMin_mono_subbox`, `Optimization.mccormickBoxMax_anti_subbox`,
-  `Optimization.isMcCormickProduct_zero_one_iff`,
-  `Optimization.mccormick_sign_indefinite_box_witness`
+  `Optimization.isMcCormickProduct_Icc_zero_one_iff`,
+  `Optimization.isMcCormickProduct_zero_one_iff`
+
+## References
+
+* Zhixiao Xiong, Fangyu Zong, Huigen Ye, Hua Xu, *NeuralQP: A General Hypergraph-based
+  Optimization Framework for Large-scale QCQPs*, arXiv:2410.03720 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -623,13 +630,24 @@ theorem mccormickOver_zero_one (xU x z : ℝ) :
     mccormickOver 0 xU 0 1 x z = min (xU * z) x := by
   rw [mccormickOver_def]; congr 1 <;> ring
 
+theorem isMcCormickProduct_Icc_zero_one_iff (xL xU x z v : ℝ) :
+    IsMcCormickProduct xL xU 0 1 x z v ↔
+      xL ≤ x ∧ x ≤ xU ∧ 0 ≤ z ∧ z ≤ 1 ∧
+        PaperLib.Optimization.IsMcCormickBinaryProductOn xL xU x z v := by
+  rw [isMcCormickProduct_iff, PaperLib.Optimization.isMcCormickBinaryProductOn_iff,
+    mccormickUnder_le_iff, le_mccormickOver_iff]
+  constructor
+  · rintro ⟨hxL, hxU, hz0, hz1, ⟨h1, h2⟩, ⟨h3, h4⟩⟩
+    exact ⟨hxL, hxU, hz0, hz1, ⟨by linarith, by linarith, by linarith, by linarith⟩⟩
+  · rintro ⟨hxL, hxU, hz0, hz1, ⟨h1, h2, h3, h4⟩⟩
+    exact ⟨hxL, hxU, hz0, hz1, ⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
+
 theorem isMcCormickProduct_zero_one_iff (xU x z v : ℝ) :
     IsMcCormickProduct 0 xU 0 1 x z v ↔
       0 ≤ x ∧ x ≤ xU ∧ 0 ≤ z ∧ z ≤ 1 ∧
         PaperLib.Optimization.IsMcCormickBinaryProduct xU x z v := by
-  rw [isMcCormickProduct_iff, PaperLib.Optimization.isMcCormickBinaryProduct_iff,
-    mccormickUnder_zero_one, mccormickOver_zero_one, max_le_iff, le_min_iff]
-  tauto
+  rw [isMcCormickProduct_Icc_zero_one_iff,
+    PaperLib.Optimization.isMcCormickBinaryProductOn_zero_iff]
 
 theorem exists_mem_mccormickPolyhedron_not_mem_bilinearGraphOnBox {xL xU yL yU : ℝ}
     (hx : xL < xU) (hy : yL < yU) :
@@ -654,7 +672,7 @@ theorem not_convex_bilinearGraphOnBox {xL xU yL yU : ℝ} (hx : xL < xU) (hy : y
   rw [mccormickPolyhedron_eq_convexHull hx.le hy.le, hconv.convexHull_eq] at hp_poly
   exact hp_not_graph hp_poly
 
-theorem mccormick_sign_indefinite_box_witness :
+private theorem mccormick_sign_indefinite_box_witness :
     mccormickBoxMin (-1) 2 (-2) 3 = -4 ∧
       mccormickUnder (-1) 2 (-2) 3 (1 / 2) (1 / 2) = -7 / 2 ∧
       mccormickOver (-1) 2 (-2) 3 (1 / 2) (1 / 2) = 4 ∧

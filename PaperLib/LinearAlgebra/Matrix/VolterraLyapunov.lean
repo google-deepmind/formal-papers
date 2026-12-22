@@ -80,6 +80,12 @@ row negative diagonally quasidominant matrices (`Matrix.IsRowNegDiagQuasidominan
   `Matrix.exists_isDStable_not_isVolterraLyapunovStable_threeByThree`,
   `Matrix.exists_isVolterraLyapunovStable_not_isRowNegDiagQuasidominant_twoByTwo`,
   `Matrix.exists_isMetzler_isVolterraLyapunovStable_twoByTwo`.
+
+## References
+
+* Pablo Almaraz, Piotr Kalita, José A. Langa, Fernando Soler-Toscano, *Structural stability of
+  invasion graphs for Lotka--Volterra systems*, arXiv:2209.09802 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -541,7 +547,7 @@ theorem isOpen_setOf_isVolterraLyapunovStable :
   · refine isOpen_biInter_finset fun s _ ↦ isOpen_Ioi.preimage ?_
     let val : s → ι := Subtype.val
     have hsub_cont : Continuous fun A : Matrix ι ι ℝ ↦ (F A).submatrix val val :=
-      continuous_matrix fun r c ↦ (continuous_apply_apply r.1 c.1).comp hF_cont
+      continuous_matrix fun r c ↦ (continuous_apply_apply r.val c.val).comp hF_cont
     simpa [principalMinor_def] using hsub_cont.matrix_det
   · refine Set.mem_iInter₂.mpr fun s hs ↦ ?_
     exact (isPMatrix_of_posDef hP₀).principalMinor_pos (Finset.mem_filter.mp hs).2
@@ -821,7 +827,7 @@ private lemma principalMinor_pair {ι : Type*} [DecidableEq ι] (M : Matrix ι �
   let s : Finset ι := {a, b}
   let e : Fin 2 ≃ s :=
     { toFun := fun i ↦ if i = 0 then ⟨a, by simp [s]⟩ else ⟨b, by simp [s]⟩
-      invFun := fun x ↦ if x.1 = a then 0 else 1
+      invFun := fun x ↦ if x.val = a then 0 else 1
       left_inv := fun i ↦ by fin_cases i <;> simp [hab.symm]
       right_inv := fun ⟨x, hx⟩ ↦ by
         rcases Finset.mem_insert.mp hx with rfl | hx'

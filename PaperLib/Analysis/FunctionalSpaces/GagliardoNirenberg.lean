@@ -42,6 +42,11 @@ and scalar-equivalence bridge.
   `MeasureTheory.le_const_div_rpow_iff_mul_div_rpow_le`,
   `MeasureTheory.delPinoDolbeaultSub_ineq_iff`,
   `MeasureTheory.delPinoDolbeaultThreshold_ineq_iff`.
+
+## References
+
+* Yunyan Yang, *Adams type inequalities and related elliptic partial differential equations in
+  dimension four*, arXiv:1105.1528 (2011) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -118,8 +123,8 @@ theorem not_memSobolevW1_const {μ : Measure E} (hμ : μ Set.univ = ∞) {c : F
 
 end MemSobolevW1
 
-/-- Positive witness: `gaussianPlanarWitness ∈ MemSobolevW1 _ q r volume`. -/
-theorem memSobolevW1_gaussianPlanarWitness (q r : ℝ≥0∞) :
+/-- Positive witness: `gaussianPlanarWitness ∈ MemSobolevW1 _ q r volume` for nonzero `q, r`. -/
+theorem memSobolevW1_gaussianPlanarWitness (q r : ℝ≥0∞) (hq : q ≠ 0) (hr : r ≠ 0) :
     MemSobolevW1 gaussianPlanarWitness q r volume := by
   let g : SchwartzMap (EuclideanSpace ℝ (Fin 2)) ℝ :=
     (SchwartzMap.postcompCLM (𝕜 := ℝ) Complex.reCLM)
@@ -130,13 +135,13 @@ theorem memSobolevW1_gaussianPlanarWitness (q r : ℝ≥0∞) :
     rw [SchwartzMap.gaussian_apply, gaussianPlanarWitness_apply,
       show (-(1 : ℂ) * (‖x‖ : ℂ) ^ 2) = ((-‖x‖ ^ 2 : ℝ) : ℂ) by push_cast; ring,
       ← Complex.ofReal_exp]; rfl
-  refine ⟨contDiff_gaussianPlanarWitness.of_le (by simp), memLp_gaussianPlanarWitness q, ?_⟩
+  refine ⟨contDiff_gaussianPlanarWitness.of_le (by simp), memLp_gaussianPlanarWitness q hq, ?_⟩
   rw [show fderiv ℝ gaussianPlanarWitness =
       ((SchwartzMap.fderivCLM ℝ (EuclideanSpace ℝ (Fin 2)) ℝ g :
         SchwartzMap (EuclideanSpace ℝ (Fin 2)) (EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ)) :
         EuclideanSpace ℝ (Fin 2) → (EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ)) by
     ext x v; rw [← hg, SchwartzMap.fderivCLM_apply]]
-  exact (SchwartzMap.fderivCLM ℝ (EuclideanSpace ℝ (Fin 2)) ℝ g).memLp r volume
+  exact (SchwartzMap.fderivCLM ℝ (EuclideanSpace ℝ (Fin 2)) ℝ g).memLp r hr volume
 
 /-- Negative witness on `EuclideanSpace ℝ (Fin 2)`: constant `1` fails `MemSobolevW1`. -/
 theorem not_memSobolevW1_const_one_planar {q r : ℝ≥0∞} (hq0 : q ≠ 0) (hqtop : q ≠ ∞) :
@@ -506,10 +511,11 @@ theorem MemSobolevW1.memLp_of_le {F' : Type*} [NormedAddCommGroup F'] [InnerProd
     (hnr : (r : ℝ) < finrank ℝ E) (hq : 0 < q) (hqp : q ≤ p)
     (hpr : (p : ℝ) ≤ sobolevCriticalExponent (finrank ℝ E) r) : MemLp u p μ := by
   obtain ⟨r', hr'_inv, hpr', -, -⟩ := gn_interp_params hr hnr hq hqp hpr
-  have hmem_r' : MemLp u r' μ := memLp_iff.mpr
-    ((eLpNorm_le_eLpNorm_fderiv_of_eq_inner_of_memLp_le μ hu.contDiff hu.memLp hr hnr hr'_inv hq
-      (hqp.trans hpr')).trans_lt
-      (ENNReal.mul_lt_top ENNReal.coe_lt_top hu.memLp_fderiv.eLpNorm_lt_top))
+  have hmem_r' : MemLp u r' μ :=
+    (memLp_iff_eLpNorm_of_pos (ENNReal.coe_pos.mpr (hq.trans_le (hqp.trans hpr')))).mpr
+      ((eLpNorm_le_eLpNorm_fderiv_of_eq_inner_of_memLp_le μ hu.contDiff hu.memLp hr hnr hr'_inv hq
+        (hqp.trans hpr')).trans_lt
+        (ENNReal.mul_lt_top ENNReal.coe_lt_top hu.memLp_fderiv.eLpNorm_lt_top))
   exact hu.memLp.of_le_of_le hmem_r'
     (ENNReal.coe_ne_zero.mpr hq.ne') (ENNReal.coe_le_coe.mpr hqp) (ENNReal.coe_le_coe.mpr hpr')
 

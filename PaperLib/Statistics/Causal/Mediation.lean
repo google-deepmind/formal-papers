@@ -37,6 +37,12 @@ Counterfactual causal mediation analysis on measurable spaces and real Banach sp
    `exists_masked_totalMediationEffect_zero`, `exists_mediatorInteraction_asymmetry`,
    `exists_isSequentialIgnorable_nontrivial`, and
    `exists_not_isSequentialIgnorable_of_randomized_treatment`.
+
+## References
+
+* Cyrille Yetuyetu Kesiku, Begonya Garcia-Zapirain, *How Quantum Circuits Actually Learn: A
+  Causal Identification of Genuine Quantum Contributions*, arXiv:2603.16321 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

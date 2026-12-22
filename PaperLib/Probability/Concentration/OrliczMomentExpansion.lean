@@ -39,6 +39,11 @@ $x^2 / \log 2 \le 1$.
   `ProbabilityTheory.orliczEvenGap_ge_of_sq_div_log_two_le_one`,
   `ProbabilityTheory.orliczDiscriminant_of_sq_div_log_two_le_one`: small-argument lower bounds and
   discriminant verification on $x^2 / \log 2 \le 1$.
+
+## References
+
+* Tianyi Ma, Kabir A. Verchand, Chao Gao, Richard J. Samworth, *Adaptive confidence intervals
+  with missing data*, arXiv:2609.28336 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

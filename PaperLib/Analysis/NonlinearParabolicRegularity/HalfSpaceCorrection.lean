@@ -597,7 +597,7 @@ private def d1Terms (hn : 0 < n) (j : Fin n) :
     (List.range (n - 1)).map fun l ↦
       (fun r ↦ -qRad r, Function.update κ₀ l (dilDeriv spaceKernel), timeKernel)
   else
-    [(qRad, Function.update κ₀ j.1 (deriv spaceKernel), timeKernel)]
+    [(qRad, Function.update κ₀ j.val (deriv spaceKernel), timeKernel)]
 
 private def d2Terms (hn : 0 < n) (k j : Fin n) :
     List ((ℝ → ℝ) × (ℕ → ℝ → ℝ) × (ℝ → ℝ)) :=
@@ -621,15 +621,15 @@ private def d2Terms (hn : 0 < n) (k j : Fin n) :
           (fun r ↦ (1 / 2) * radCutoff r,
             Function.update κl l' (dilDeriv (κl l')), timeKernel))
     else
-      [(pRadOverR, Function.update κ₀ k.1 (deriv spaceKernel), timeKernel),
-       (fun r ↦ -radCutoff r, Function.update κ₀ k.1 (deriv spaceKernel),
+      [(pRadOverR, Function.update κ₀ k.val (deriv spaceKernel), timeKernel),
+       (fun r ↦ -radCutoff r, Function.update κ₀ k.val (deriv spaceKernel),
          dilDeriv timeKernel)] ++
       ((List.range (n - 1)).map fun l ↦
         let κl := Function.update κ₀ l (dilDeriv spaceKernel)
         (fun r ↦ -(1 / 2) * radCutoff r,
-          Function.update κl k.1 (deriv (κl k.1)), timeKernel))
+          Function.update κl k.val (deriv (κl k.val)), timeKernel))
   else
-    let κj := Function.update κ₀ j.1 (deriv spaceKernel)
+    let κj := Function.update κ₀ j.val (deriv spaceKernel)
     if k = lastIdx hn then
       [(deriv qRad, κj, timeKernel),
        (fun r ↦ -radCutoff r, κj, dilDeriv timeKernel)] ++
@@ -638,7 +638,7 @@ private def d2Terms (hn : 0 < n) (k j : Fin n) :
           Function.update κj l (dilDeriv (κj l)), timeKernel))
     else
       [(fun r ↦ (1 / 2) * radCutoff r,
-        Function.update κj k.1 (deriv (κj k.1)), timeKernel)]
+        Function.update κj k.val (deriv (κj k.val)), timeKernel)]
 
 private lemma eval_list_map_range_eq_sum {α : Type*} [AddCommMonoid α] (m : ℕ) (f : ℕ → α) :
     ((List.range m).map f).sum = ∑ l ∈ Finset.range m, f l := by
@@ -742,10 +742,10 @@ private lemma d2Terms_good (hn : 0 < n) (k j : Fin n) :
         isGoodKernel_update hκ0 hη', hDψ⟩
     · have hκl := isGoodKernel_update_all isGoodKernel_κ₀ hDη (l := l)
       exact ⟨contDiff_const.mul contDiff_radCutoff, fun _ hr ↦ by simp [radCutoff_zero hr],
-        isGoodKernel_update (fun i _ ↦ hκl i) (isGoodKernel_deriv (hκl k.1)), hψ⟩
+        isGoodKernel_update (fun i _ ↦ hκl i) (isGoodKernel_deriv (hκl k.val)), hψ⟩
   · simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false, List.mem_map,
       List.mem_range] at he
-    have hκj := isGoodKernel_update_all isGoodKernel_κ₀ hη' (l := j.1)
+    have hκj := isGoodKernel_update_all isGoodKernel_κ₀ hη' (l := j.val)
     rcases he with (rfl | rfl) | ⟨l, -, rfl⟩
     · exact ⟨(contDiff_infty_iff_deriv.mp contDiff_qRad).2, fun _ hr ↦ deriv_qRad_eq_zero_of_ge hr,
         fun i _ ↦ hκj i, hψ⟩
@@ -755,9 +755,9 @@ private lemma d2Terms_good (hn : 0 < n) (k j : Fin n) :
         isGoodKernel_update (fun i _ ↦ hκj i) (isGoodKernel_dilDeriv (hκj l)), hψ⟩
   · simp only [List.mem_singleton] at he
     rcases he with rfl
-    have hκj := isGoodKernel_update_all isGoodKernel_κ₀ hη' (l := j.1)
+    have hκj := isGoodKernel_update_all isGoodKernel_κ₀ hη' (l := j.val)
     exact ⟨contDiff_const.mul contDiff_radCutoff, fun _ hr ↦ by simp [radCutoff_zero hr],
-      isGoodKernel_update (fun i _ ↦ hκj i) (isGoodKernel_deriv (hκj k.1)), hψ⟩
+      isGoodKernel_update (fun i _ ↦ hκj i) (isGoodKernel_deriv (hκj k.val)), hψ⟩
 
 private lemma hasDerivAt_cmTerm_space (hn : 0 < n)
     {c : ℝ → ℝ} (hc : ContDiff ℝ ∞ c) {κ : ℕ → ℝ → ℝ} {σ : ℝ → ℝ}
@@ -774,7 +774,7 @@ private lemma hasDerivAt_cmTerm_space (hn : 0 < n)
             mollifyExt hn (Function.update κ l (dilDeriv (κ l))) σ G y t
       else
         (c (y (lastIdx hn)) / y (lastIdx hn)) *
-          mollifyExt hn (Function.update κ k.1 (deriv (κ k.1))) σ G y t) 0 := by
+          mollifyExt hn (Function.update κ k.val (deriv (κ k.val))) σ G y t) 0 := by
   let r := y (lastIdx hn)
   let e_k : EuclideanSpace ℝ (Fin n) := EuclideanSpace.single k 1
   by_cases hk : k = lastIdx hn
@@ -813,16 +813,16 @@ private lemma hasDerivAt_cmTerm_space (hn : 0 < n)
     simp only [add_zero, mollifyExt_pos hn _ _ G hy]
     dsimp only [r]; ring
   · simp only [hk, ↓reduceIte]
-    have hk_lt : k.1 < n - 1 := by
-      have h1 : k.1 ≠ n - 1 := fun heq ↦ hk (Fin.ext (heq.trans (lastIdx_val hn).symm))
+    have hk_lt : k.val < n - 1 := by
+      have h1 : k.val ≠ n - 1 := fun heq ↦ hk (Fin.ext (heq.trans (lastIdx_val hn).symm))
       omega
-    have hcoord_eq : coordIdx hn k.1 = k := by
-      apply Fin.ext; exact coordIdx_val_of_lt hn k.2
+    have hcoord_eq : coordIdx hn k.val = k := by
+      apply Fin.ext; exact coordIdx_val_of_lt hn k.isLt
     have hlast : ∀ s : ℝ, (y + s • e_k) (lastIdx hn) = r := fun s ↦ by
       simp [r, e_k, Ne.symm hk]
     have hfun : (fun s : ℝ ↦ cmTerm hn c κ σ G (y + s • e_k) t) =
         fun s : ℝ ↦ c r * mollifyAux hn (n - 1) κ σ r G
-          (y + s • EuclideanSpace.single (coordIdx hn k.1) 1) t := by
+          (y + s • EuclideanSpace.single (coordIdx hn k.val) 1) t := by
       ext s
       dsimp only [cmTerm]
       have hpos : 0 < (y + s • e_k) (lastIdx hn) := by rw [hlast]; exact hy
@@ -937,11 +937,12 @@ private lemma evalList_deriv_eq (hn : 0 < n)
         dsimp only [r, κ₀]
     · simp only [hj, ↓reduceIte]
       have hκj : ∀ i < n - 1, IsGoodKernel (-2 / 3) (2 / 3)
-          (Function.update κ₀ j.1 (deriv spaceKernel) i) :=
+          (Function.update κ₀ j.val (deriv spaceKernel) i) :=
         isGoodKernel_update hκ0 hη'
-      have hfun : (fun s : ℝ ↦ ([(qRad, Function.update κ₀ j.1 (deriv spaceKernel), timeKernel)].map
+      have hfun : (fun s : ℝ ↦ ([(qRad, Function.update κ₀ j.val
+          (deriv spaceKernel), timeKernel)].map
           fun e ↦ cmTerm hn e.1 e.2.1 e.2.2 G (y + s • EuclideanSpace.single k 1) t).sum) =
-          fun s : ℝ ↦ cmTerm hn qRad (Function.update κ₀ j.1 (deriv spaceKernel)) timeKernel G
+          fun s : ℝ ↦ cmTerm hn qRad (Function.update κ₀ j.val (deriv spaceKernel)) timeKernel G
             (y + s • EuclideanSpace.single k 1) t := by ext s; simp
       rw [hfun]
       have hd := hasDerivAt_cmTerm_space hn contDiff_qRad hκj hψ hG hG_last hy t k
@@ -1029,49 +1030,49 @@ private lemma d2_boundary_value (hn : 0 < n)
         hzero_l, hzero_l, hzero_l2, hzero_ll]
       ring
     · simp only [hj, hk, false_and, ↓reduceIte]
-      have hk_lt : k.1 < n - 1 := by
-        have h1 : k.1 ≠ n - 1 := fun heq ↦ hk (Fin.ext (heq.trans (lastIdx_val hn).symm))
+      have hk_lt : k.val < n - 1 := by
+        have h1 : k.val ≠ n - 1 := fun heq ↦ hk (Fin.ext (heq.trans (lastIdx_val hn).symm))
         omega
       simp only [List.map_append, List.sum_append, List.map_cons, List.sum_cons, List.map_nil,
         List.sum_nil, add_zero, List.map_map, Function.comp_def, eval_list_map_range_eq_sum]
-      rw [hcm0_κ _ _ _ k.1 hk_lt (by simpa using hI_η'), hcm0_σ _ _ _ hI_Dψ]
+      rw [hcm0_κ _ _ _ k.val hk_lt (by simpa using hI_η'), hcm0_σ _ _ _ hI_Dψ]
       have hsum0 : ∑ l ∈ Finset.range (n - 1),
           cmTerm hn (fun r ↦ -(1 / 2) * radCutoff r)
-            (Function.update (Function.update κ₀ l (dilDeriv spaceKernel)) k.1
-              (deriv (Function.update κ₀ l (dilDeriv spaceKernel) k.1)))
+            (Function.update (Function.update κ₀ l (dilDeriv spaceKernel)) k.val
+              (deriv (Function.update κ₀ l (dilDeriv spaceKernel) k.val)))
             timeKernel G y t = 0 := by
         refine Finset.sum_eq_zero fun l _ ↦ ?_
-        have hκl := isGoodKernel_update_all isGoodKernel_κ₀ hDη (l := l) k.1
-        exact hcm0_κ _ _ _ k.1 hk_lt (by
+        have hκl := isGoodKernel_update_all isGoodKernel_κ₀ hDη (l := l) k.val
+        exact hcm0_κ _ _ _ k.val hk_lt (by
           rw [Function.update_self]
           exact integral_deriv_eq_zero_of_good (by norm_num) (by norm_num) hκl)
       rw [hsum0]; ring
-  · have hj_lt : j.1 < n - 1 := by
-      have h1 : j.1 ≠ n - 1 := fun heq ↦ hj (Fin.ext (heq.trans (lastIdx_val hn).symm))
+  · have hj_lt : j.val < n - 1 := by
+      have h1 : j.val ≠ n - 1 := fun heq ↦ hj (Fin.ext (heq.trans (lastIdx_val hn).symm))
       omega
-    have hκj_good := isGoodKernel_update_all isGoodKernel_κ₀ hη' (l := j.1)
+    have hκj_good := isGoodKernel_update_all isGoodKernel_κ₀ hη' (l := j.val)
     by_cases hk : k = lastIdx hn
     · simp only [hj, hk, and_false, ↓reduceIte]
       simp only [List.map_append, List.sum_append, List.map_cons, List.sum_cons, List.map_nil,
         List.sum_nil, add_zero, List.map_map, Function.comp_def, eval_list_map_range_eq_sum]
-      rw [hcm0_κ _ _ _ j.1 hj_lt (by simpa using hI_η'), hcm0_σ _ _ _ hI_Dψ]
+      rw [hcm0_κ _ _ _ j.val hj_lt (by simpa using hI_η'), hcm0_σ _ _ _ hI_Dψ]
       have hsum0 : ∑ l ∈ Finset.range (n - 1),
           cmTerm hn (fun r ↦ -(1 / 2) * radCutoff r)
-            (Function.update (Function.update κ₀ j.1 (deriv spaceKernel)) l
-              (dilDeriv (Function.update κ₀ j.1 (deriv spaceKernel) l)))
+            (Function.update (Function.update κ₀ j.val (deriv spaceKernel)) l
+              (dilDeriv (Function.update κ₀ j.val (deriv spaceKernel) l)))
             timeKernel G y t = 0 :=
         Finset.sum_eq_zero fun l hl ↦ hcm0_κ _ _ _ l (Finset.mem_range.mp hl) (by
           rw [Function.update_self]
           exact integral_dilDeriv_eq_zero_of_good (by norm_num) (by norm_num) (hκj_good l))
       rw [hsum0]; ring
     · simp only [hj, hk, and_false, ↓reduceIte]
-      have hk_lt : k.1 < n - 1 := by
-        have h1 : k.1 ≠ n - 1 := fun heq ↦ hk (Fin.ext (heq.trans (lastIdx_val hn).symm))
+      have hk_lt : k.val < n - 1 := by
+        have h1 : k.val ≠ n - 1 := fun heq ↦ hk (Fin.ext (heq.trans (lastIdx_val hn).symm))
         omega
       simp only [List.map_cons, List.sum_cons, List.map_nil, List.sum_nil, add_zero]
-      exact hcm0_κ _ _ _ k.1 hk_lt (by
+      exact hcm0_κ _ _ _ k.val hk_lt (by
         rw [Function.update_self]
-        exact integral_deriv_eq_zero_of_good (by norm_num) (by norm_num) (hκj_good k.1))
+        exact integral_deriv_eq_zero_of_good (by norm_num) (by norm_num) (hκj_good k.val))
 
 private lemma norm_sum_proj_smulRight_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (v : Fin n → E) :

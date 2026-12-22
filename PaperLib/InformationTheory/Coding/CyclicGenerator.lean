@@ -84,6 +84,11 @@ Canonical algebraic, circulant-matrix, and asymptotic theory of cyclic linear co
   `Coding.min_hammingMinDist_euclideanDual_isLittleO_id_of_noAsymptoticallyGoodCyclicCodes`,
   `Coding.cyclicHammingSeven_witness_zmod_two`,
   `Coding.exists_bounded_length_isCyclicCode_pos_rate_dist_dual_zmod_two`.
+
+## References
+
+* Oren Dubin, Noam Oz, Noga Ron-Zewi, *Efficient Decoding of Double-Circulant and Wozencraft
+  Codes From Square-Root Errors*, arXiv:2507.13548 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -474,7 +479,7 @@ theorem cyclicShift_reverseWord {R : Type*} [Semiring R] {n : ℕ} (v : Fin n �
         cyclicShiftEquiv_symm_apply]
       refine congrArg v (Fin.ext ?_)
       rw [cyclicShiftPerm_apply_val, Fin.val_rev, Fin.val_rev, Fin.val_succ, Fin.val_castSucc]
-      have h1 : m + 1 - (j.1 + 1 + 1) + 1 = m - j.1 := by omega
+      have h1 : m + 1 - (j.val + 1 + 1) + 1 = m - j.val := by omega
       rw [h1, Nat.mod_eq_of_lt (by omega)]
       omega
 
@@ -511,8 +516,9 @@ theorem codewordToPoly_reverseWord {R : Type*} [Semiring R] {n : ℕ} [NeZero n]
   by_cases hm : m < n
   · have hm_le : m ≤ n - 1 := by omega
     have hrev_lt : n - 1 - m < n := by omega
-    rw [show m = (⟨m, hm⟩ : Fin n).1 from rfl, coeff_codewordToPoly, reverseWord_apply,
-      revAt_le hm_le, show n - 1 - (⟨m, hm⟩ : Fin n).1 = (⟨n - 1 - m, hrev_lt⟩ : Fin n).1 from rfl,
+    rw [show m = (⟨m, hm⟩ : Fin n).val from rfl, coeff_codewordToPoly, reverseWord_apply,
+      revAt_le hm_le, show n - 1 - (⟨m, hm⟩ : Fin n).val =
+          (⟨n - 1 - m, hrev_lt⟩ : Fin n).val from rfl,
       coeff_codewordToPoly]
     exact congrArg v (Fin.ext (by rw [Fin.val_rev]; dsimp; omega))
   · have hm_gt : n - 1 < m := by omega

@@ -56,6 +56,12 @@ functions on finite Boolean hypercubes $\Omega_\iota = (\iota \to \mathrm{Bool})
 - `BooleanFunction.monoDist_parity_fin_two`,
   `BooleanFunction.directedGradL2_toReal_comp_not_orBool_false_fin_two`: two-coordinate hypercube
   benchmarks.
+
+## References
+
+* Deeparnab Chakrabarty, Xi Chen, Simeon Ristic, C. Seshadhri, Erik Waingarten, *Monotonicity
+  Testing of High-Dimensional Distributions with Subcube Conditioning*, arXiv:2502.16355 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

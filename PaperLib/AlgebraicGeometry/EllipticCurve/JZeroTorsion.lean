@@ -47,6 +47,11 @@ Néron--Tate canonical height and bounded-degree Northcott theorem over $\mathbb
   `WeierstrassCurve.finite_setOf_absCanonicalHeight_le`,
   `WeierstrassCurve.jZero_rat_torsion_witnesses`,
   `WeierstrassCurve.jZero_supersingular_and_height_witnesses`
+
+## References
+
+* Jef Laga, Ari Shnidman, *Ceresa cycles of bielliptic Picard curves*, arXiv:2312.12965 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -396,7 +401,7 @@ private lemma prime_dvd_natCard_torsion_iff {G : Type*} [AddCommGroup G]
   have : Fact p.Prime := ⟨hp⟩
   refine ⟨fun h ↦ ?_, fun ⟨P, hP⟩ ↦ ?_⟩
   · obtain ⟨x, hx⟩ := exists_prime_addOrderOf_dvd_card' p h
-    exact ⟨x.1, by simpa [AddSubgroup.addOrderOf_coe] using hx⟩
+    exact ⟨x.val, by simpa [AddSubgroup.addOrderOf_coe] using hx⟩
   · exact (show addOrderOf (⟨P, addOrderOf_pos_iff.mp (hP ▸ hp.pos)⟩ : AddCommGroup.torsion G) = p
       by rw [← AddSubgroup.addOrderOf_coe, hP]) ▸ addOrderOf_dvd_natCard _
 
@@ -522,7 +527,7 @@ theorem shortCurve_zero_one_rat_torsion_mem_iff (P : (shortCurve 0 (1 : ℚ)).to
         (shortCurve_zero_left_rat_natCard_torsion_eq_six_iff one_ne_zero).mpr ⟨1, by norm_num⟩])
     obtain ⟨i, -, hi⟩ := Finset.mem_image.mp (hS ▸ Finset.mem_univ (⟨P, hP⟩ :
       AddCommGroup.torsion (shortCurve 0 (1 : ℚ)).toAffine.Point))
-    have hPi : P = (pts i).1 := (congrArg Subtype.val hi).symm
+    have hPi : P = (pts i).val := (congrArg Subtype.val hi).symm
     fin_cases i <;> dsimp [pts] at hPi
     · exact Or.inl hPi
     · exact Or.inr (Or.inl ⟨hm1, hPi⟩)
@@ -554,7 +559,7 @@ theorem exists_addOrderOf_eq_of_isSepClosed {Ω : Type*} [Field Ω] [IsSepClosed
   have : NeZero n := ⟨by omega⟩
   have hx : addOrderOf ((1, 0) : ZMod n × ZMod n) = n := by
     rw [Prod.addOrderOf, ZMod.addOrderOf_one, addOrderOf_zero, Nat.lcm_one_right]
-  exact ⟨(e.symm (1, 0)).1, by rw [AddSubgroup.addOrderOf_coe, e.symm.addOrderOf_eq, hx]⟩
+  exact ⟨(e.symm (1, 0)).val, by rw [AddSubgroup.addOrderOf_coe, e.symm.addOrderOf_eq, hx]⟩
 
 /-- Over any algebraically closed field $\Omega$ of characteristic $0$, every elliptic curve
 $W/\Omega$ admits a point of exact additive order $n$ for every $n \ge 1$. -/
@@ -623,22 +628,22 @@ private lemma mulHeightBound_map_le {ι ι' : Type*} [Fintype ι'] [Nonempty ι'
       have hwN : 0 < w (N : K) := FinitePlace.pos_iff.mpr hNK
       refine ciSup_le fun j ↦ max_le (Real.iSup_le (fun s ↦ ?_) (inv_nonneg.mpr hwN.le))
         ((one_le_inv₀ hwN).mpr (by simpa using finitePlace_intCast_le_one w (N : ℤ)))
-      obtain ⟨k, hk⟩ := (Finset.dvd_prod_of_mem _ (support_map_subset _ _ s.2)).trans
+      obtain ⟨k, hk⟩ := (Finset.dvd_prod_of_mem _ (support_map_subset _ _ s.property)).trans
         (Finset.dvd_prod_of_mem (fun j ↦ ∏ t ∈ (p j).support, ((p j).coeff t).den)
           (Finset.mem_univ j))
-      have hmul : (N : ℚ) * (p j).coeff s.1 = (((p j).coeff s.1).num * (k : ℤ) : ℤ) := by
-        rw [show (N : ℚ) = (k : ℚ) * ((p j).coeff s.1).den by
+      have hmul : (N : ℚ) * (p j).coeff s.val = (((p j).coeff s.val).num * (k : ℤ) : ℤ) := by
+        rw [show (N : ℚ) = (k : ℚ) * ((p j).coeff s.val).den by
             exact_mod_cast hk.trans (mul_comm _ _),
-          mul_assoc, mul_comm (((p j).coeff s.1).den : ℚ), Rat.mul_den_eq_num]; push_cast; ring
+          mul_assoc, mul_comm (((p j).coeff s.val).den : ℚ), Rat.mul_den_eq_num]; push_cast; ring
       rw [inv_eq_one_div, le_div_iff₀ hwN, mul_comm, ← map_mul,
-        show (N : K) * (pK j).coeff s.1 = ((((p j).coeff s.1).num * (k : ℤ) : ℤ) : K) by
-          rw [show (pK j).coeff s.1 = algebraMap ℚ K ((p j).coeff s.1) by simp [pK, coeff_map],
+        show (N : K) * (pK j).coeff s.val = ((((p j).coeff s.val).num * (k : ℤ) : ℤ) : K) by
+          rw [show (pK j).coeff s.val = algebraMap ℚ K ((p j).coeff s.val) by simp [pK, coeff_map],
             ← map_natCast (algebraMap ℚ K), ← map_mul, hmul, map_intCast]]
       exact finitePlace_intCast_le_one w _
     have hsupp_l : Function.HasFiniteMulSupport fun w : FinitePlace K ↦
         ⨆ j, max (⨆ s : (pK j).support, w ((pK j).coeff s)) 1 := by
       refine Set.Finite.subset (Set.finite_iUnion fun j ↦ Set.finite_iUnion fun s : (pK j).support ↦
-        FinitePlace.hasFiniteMulSupport (mem_support_iff.mp s.2)) fun w hw ↦ ?_
+        FinitePlace.hasFiniteMulSupport (mem_support_iff.mp s.property)) fun w hw ↦ ?_
       rw [Function.mem_mulSupport] at hw; by_contra hm
       simp only [Set.mem_iUnion, Function.mem_mulSupport, not_exists, not_not] at hm
       exact hw (by simp [fun j ↦ show max (⨆ s : (pK j).support, w ((pK j).coeff s)) 1 = 1 by

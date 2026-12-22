@@ -28,6 +28,11 @@ global Boolean parity in $\mathsf{NC}^1$, under standard Lean axioms.
   logarithmic-depth bounded-fan-in polynomial-size Boolean function families on `Fin n → Bool`.
 - `BooleanCircuit.parityCircuit`, `BooleanCircuit.parity_in_nc1`: explicit logarithmic-depth,
   quadratic-size fan-in-$2$ De Morgan circuit family computing `BooleanFunction.parity`.
+
+## References
+
+* Karen Sargsyan, *Functorial Neural Architectures from Higher Inductive Types*,
+  arXiv:2603.16123 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

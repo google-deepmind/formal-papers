@@ -26,6 +26,11 @@ commutative ring `R`, following Caenepeel–Goyvaerts ("Monoidal Hom-Hopf algebr
 - `MonoidalHom.convMul`, `MonoidalHom.convOne`, `MonoidalHom.convTwist`,
   `MonoidalHom.convMul_convOne_left`, `MonoidalHom.convMul_convOne_right`,
   `MonoidalHom.convMul_assoc_hom`, `MonoidalHom.eq_of_convMul_eq_convOne`.
+
+## References
+
+* Serkan Karaçuha, *Covariant Differential Calculus Over Monoidal Hom-Hopf Algebras*,
+  arXiv:1905.10639 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -152,7 +157,8 @@ instance instMonoidalHomCoalgebraTensorProduct : MonoidalHomCoalgebra R (C ⊗[R
     intro c d
     have hc := DFunLike.congr_fun (MonoidalHomCoalgebra.comul_twist (R := R) (C := C)) c
     have hd := DFunLike.congr_fun (MonoidalHomCoalgebra.comul_twist (R := R) (C := D)) d
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, twist_tmul, TensorProduct.map_tmul]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, twist_tmul,
+        TensorProduct.map_tmul]
       at hc hd ⊢
     rw [hc, hd]
     have h_comm :
@@ -212,7 +218,7 @@ instance instMonoidalHomCoalgebraTensorProduct : MonoidalHomCoalgebra R (C ⊗[R
       | tmul c₁ c₂ =>
         induction dd using TensorProduct.inductionOn with
         | tmul d₁ d₂ =>
-          simp only [L₀, S₁, ΔCD, T4, LinearMap.comp_apply, LinearEquiv.coe_coe,
+          simp only [L₀, S₁, ΔCD, T4, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
             TensorProduct.tensorTensorTensorComm_tmul, TensorProduct.map_tmul, twistInv_tmul]
           generalize comul (R := R) c₂ = cc₂
           generalize comul (R := R) d₂ = dd₂
@@ -244,7 +250,7 @@ instance instMonoidalHomCoalgebraTensorProduct : MonoidalHomCoalgebra R (C ⊗[R
       | tmul c₁ c₂ =>
         induction dd using TensorProduct.inductionOn with
         | tmul d₁ d₂ =>
-          simp only [R₀, S₁, ΔCD, T4, LinearMap.comp_apply, LinearEquiv.coe_coe,
+          simp only [R₀, S₁, ΔCD, T4, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
             TensorProduct.tensorTensorTensorComm_tmul, TensorProduct.map_tmul, twistInv_tmul]
           generalize comul (R := R) c₁ = cc₁
           generalize comul (R := R) d₁ = dd₁
@@ -294,7 +300,7 @@ instance instMonoidalHomCoalgebraTensorProduct : MonoidalHomCoalgebra R (C ⊗[R
       | tmul c₁ c₂ =>
         induction dd using TensorProduct.inductionOn with
         | tmul d₁ d₂ =>
-          simp only [L₁, LinearMap.comp_apply, LinearEquiv.coe_coe,
+          simp only [L₁, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
             TensorProduct.tensorTensorTensorComm_tmul, TensorProduct.map_tmul,
             TensorProduct.lid_tmul, LinearMap.id_apply, smul_eq_mul, mul_smul,
             TensorProduct.smul_tmul', TensorProduct.tmul_smul]
@@ -308,7 +314,7 @@ instance instMonoidalHomCoalgebraTensorProduct : MonoidalHomCoalgebra R (C ⊗[R
     change L₁ (comul (R := R) c ⊗ₜ[R] comul (R := R) d) =
       twistInv (R := R) c ⊗ₜ[R] twistInv (R := R) d
     rw [hL₁, TensorProduct.map_tmul]
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hc hd ⊢
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hc hd ⊢
     rw [hc, hd]
   counit_comul_right := by
     apply TensorProduct.ext'
@@ -332,7 +338,7 @@ instance instMonoidalHomCoalgebraTensorProduct : MonoidalHomCoalgebra R (C ⊗[R
       | tmul c₁ c₂ =>
         induction dd using TensorProduct.inductionOn with
         | tmul d₁ d₂ =>
-          simp only [R₁, LinearMap.comp_apply, LinearEquiv.coe_coe,
+          simp only [R₁, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
             TensorProduct.tensorTensorTensorComm_tmul, TensorProduct.map_tmul,
             TensorProduct.rid_tmul, TensorProduct.lid_tmul, LinearMap.id_apply, smul_eq_mul,
             mul_smul, TensorProduct.smul_tmul', TensorProduct.tmul_smul]
@@ -346,7 +352,7 @@ instance instMonoidalHomCoalgebraTensorProduct : MonoidalHomCoalgebra R (C ⊗[R
     change R₁ (comul (R := R) c ⊗ₜ[R] comul (R := R) d) =
       twistInv (R := R) c ⊗ₜ[R] twistInv (R := R) d
     rw [hR₁, TensorProduct.map_tmul]
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hc hd ⊢
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hc hd ⊢
     rw [hc, hd]
 
 end MonoidalHomCoalgebraTensor
@@ -418,8 +424,8 @@ theorem convMul_convOne_left (f : C →ₗ[R] A) :
         (f.comp (twistInv (R := R) (M := C)).toLinearMap) := by
   ext c
   have hc := DFunLike.congr_fun (MonoidalHomCoalgebra.counit_comul_left (R := R) (C := C)) c
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hc
-  simp only [convMul, convOne, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hc
+  simp only [convMul, convOne, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   have h1 : (mul (R := R) (A := A))
       ((TensorProduct.map ((LinearMap.toSpanSingleton R A (one (R := R))).comp (counit (R := R))) f)
         (comul (R := R) c)) =
@@ -439,8 +445,8 @@ theorem convMul_convOne_right (f : C →ₗ[R] A) :
         (f.comp (twistInv (R := R) (M := C)).toLinearMap) := by
   ext c
   have hc := DFunLike.congr_fun (MonoidalHomCoalgebra.counit_comul_right (R := R) (C := C)) c
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hc
-  simp only [convMul, convOne, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hc
+  simp only [convMul, convOne, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   have h1 : (mul (R := R) (A := A))
       ((TensorProduct.map f ((LinearMap.toSpanSingleton R A (one (R := R))).comp (counit (R := R))))
         (comul (R := R) c)) =
@@ -476,7 +482,7 @@ theorem convMul_assoc_hom (f g h : C →ₗ[R] A) :
     generalize comul (R := R) c = cc
     induction cc using TensorProduct.inductionOn with
     | tmul c₁ c₂ =>
-      simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_coe]
+      simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
       generalize comul (R := R) c₂ = cc₂
       induction cc₂ using TensorProduct.inductionOn with
       | tmul c₂₁ c₂₂ => rfl
@@ -497,7 +503,7 @@ theorem convMul_assoc_hom (f g h : C →ₗ[R] A) :
     generalize comul (R := R) c = cc
     induction cc using TensorProduct.inductionOn with
     | tmul c₁ c₂ =>
-      simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_coe]
+      simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
       generalize comul (R := R) c₁ = cc₁
       induction cc₁ using TensorProduct.inductionOn with
       | tmul c₁₁ c₁₂ => rfl
@@ -510,7 +516,7 @@ theorem convMul_assoc_hom (f g h : C →ₗ[R] A) :
   have hLK : L.comp (TensorProduct.assoc R C C C).toLinearMap = K := by
     apply TensorProduct.ext_threefold
     intro x y z
-    simp only [L, K, LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.assoc_tmul,
+    simp only [L, K, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.assoc_tmul,
       TensorProduct.map_tmul, ← hmul_def]
     exact hom_assoc (f x) (g y) (h z)
   rw [hL, hK]
@@ -541,7 +547,7 @@ theorem eq_of_convMul_eq_convOne {p f g : C →ₗ[R] A}
         convMul_convOne_left g
   ext c
   have h2 := DFunLike.congr_fun h1 (twist (R := R) c)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, twistInv_twist] at h2
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, twistInv_twist] at h2
   exact (twist (R := R) (M := A)).injective h2
 
 end Convolution

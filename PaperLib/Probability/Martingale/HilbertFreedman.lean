@@ -37,6 +37,12 @@ Hilbert-space vector Freedman `cosh` supermartingale, tail/quantile bounds, and 
   `MeasureTheory.measureReal_norm_sum_hilbert_le_two_mul_ge_one_sub_exp`,
   `MeasureTheory.exists_nontrivial_hilbert_freedman`,
   `MeasureTheory.not_exists_const_hilbert_freedman_all_eta_pos`
+
+## References
+
+* Taha El Bakkali, El Mahdi Chayti, Qiuyi Zhang, Imane Rahali, Omar Saadi, *Stochastic
+  Zeroth-Order Optimization Under Heavy-Tailed Noise*, arXiv:2605.17394 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

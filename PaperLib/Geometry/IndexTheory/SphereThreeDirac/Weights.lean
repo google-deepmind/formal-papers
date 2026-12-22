@@ -24,6 +24,11 @@ weight multiplicities (`0` or `1`) in `biharmonicSubmodule 2 j k`, `HarmonicDira
   `SphereThreeDirac.finrank_harmonicDiracMinus_weightSpace`.
 * `SphereThreeDirac.isInternal_harmonicDiracPlus_weightSpace`,
   `SphereThreeDirac.isInternal_harmonicDiracMinus_weightSpace`.
+
+## References
+
+* Sanchita Sharma, *Second-Jet Equivariant $η$ Separations on Lens Spaces*, arXiv:2606.06403
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -124,7 +129,7 @@ private lemma circle_zpow_eq_one_iff (c : ℤ) : (∀ u : Circle, (u : ℂ) ^ c 
   have hθ : 0 < θ := by positivity
   have hexp : Complex.exp ((c : ℂ) * (θ : ℂ) * Complex.I) = 1 := by
     have hu := h (Circle.exp θ)
-    rw [Circle.coe_exp, ← Complex.exp_int_mul] at hu
+    rw [Circle.coe_exp, ← Complex.exp_intCast_mul] at hu
     simpa [mul_assoc, mul_left_comm] using hu
   obtain ⟨n, hn⟩ := Complex.exp_eq_one_iff.mp hexp
   have hre : (c : ℝ) * θ = (n : ℝ) * (2 * Real.pi) := by
@@ -170,7 +175,7 @@ private lemma torusScalarPolyAct_coeff_weight (u v : Circle) (p : Poly4)
     simp only [Fintype.prod_sum_type, Fin.prod_univ_two, monoDeg₁, monoDeg₂]
     rw [← hpow u, ← hpow v, map_mul, map_mul, map_mul]; ring
   simp_rw [hm, coeff_sum, smul_monomial, smul_eq_mul, coeff_monomial]
-  rw [Finset.sum_eq_single s] <;> [simp; (intro t _ hts; simp [hts]);
+  rw [Finset.sum_eq_single s] <;> [simp; (intro t _ hts; simp [hts.symm]);
     (intro hns; simp [notMem_support_iff.mp hns])]
 
 private lemma torusScalarWeightSpace_eq_restrictSupport (c₁ c₂ : ℤ) :
@@ -185,7 +190,8 @@ private lemma torusScalarWeightSpace_eq_restrictSupport (c₁ c₂ : ℤ) :
         (u : ℂ) ^ (2 * monoDeg₁ s) * (v : ℂ) ^ (2 * monoDeg₂ s) =
           (u : ℂ) ^ c₁ * (v : ℂ) ^ c₂ := by
       have hc := congrArg (fun q : Poly4 ↦ q.coeff s) (h u v)
-      rw [torusScalarPolyAct_coeff_weight, coeff_smul, smul_eq_mul] at hc
+      rw [torusScalarPolyAct_coeff_weight] at hc
+      simp only [AddMonoidAlgebra.coeff_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] at hc
       exact mul_right_cancel₀ (mem_support_iff.mp hs) hc
     refine ⟨sub_eq_zero.mp ((circle_zpow_eq_one_iff _).mp fun u ↦ ?_),
       sub_eq_zero.mp ((circle_zpow_eq_one_iff _).mp fun v ↦ ?_)⟩
@@ -194,7 +200,8 @@ private lemma torusScalarWeightSpace_eq_restrictSupport (c₁ c₂ : ℤ) :
     · have hv := hcoeff 1 v; simp only [Circle.coe_one, one_zpow, one_mul] at hv
       rw [zpow_sub₀ (Circle.coe_ne_zero v), hv, div_self (zpow_ne_zero _ (Circle.coe_ne_zero v))]
   · intro h u v; ext s
-    rw [torusScalarPolyAct_coeff_weight, coeff_smul, smul_eq_mul]
+    rw [torusScalarPolyAct_coeff_weight]
+    simp only [AddMonoidAlgebra.coeff_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     by_cases hs : s ∈ p.support
     · obtain ⟨h1, h2⟩ := h s hs; rw [h1, h2]
     · simp [notMem_support_iff.mp hs]
@@ -204,7 +211,7 @@ private lemma torusScalarWeightSpace_eq_bot_of_not_even {c₁ c₂ : ℤ} (h : �
   rw [torusScalarWeightSpace_eq_restrictSupport, eq_bot_iff]; intro p hp
   rw [mem_restrictSupport_iff, Set.subset_def] at hp
   rw [Submodule.mem_bot]; by_contra hp0
-  obtain ⟨s, hs⟩ := Finset.nonempty_iff_ne_empty.mpr (mt support_eq_empty.mp hp0)
+  obtain ⟨s, hs⟩ := Finset.ne_empty_iff_nonempty.mp (mt support_eq_empty.mp hp0)
   obtain ⟨h1, h2⟩ := hp s hs
   rcases h with h1' | h2'
   · exact h1' ⟨monoDeg₁ s, by omega⟩
@@ -246,26 +253,26 @@ private lemma bihomogeneousWeightSpace_finrank (j k : ℕ) (m₁ m₂ : ℤ) :
         | Sum.inr 0 => (t + m₁).toNat | Sum.inr 1 => (k - t - m₁).toNat)
       (fun _ _ ↦ Finset.mem_univ _)
     let e : ↥S ≃ ↥(Finset.Icc a b) :=
-      { toFun := fun s ↦ ⟨s.1 (Sum.inl 0), Finset.mem_Icc.mpr <| by
-          have ⟨hj, hk, hm1, hm2⟩ := s.2
+      { toFun := fun s ↦ ⟨s.val (Sum.inl 0), Finset.mem_Icc.mpr <| by
+          have ⟨hj, hk, hm1, hm2⟩ := s.property
           rw [holoDeg_def, Fin.sum_univ_two] at hj
           rw [antiHoloDeg_def, Fin.sum_univ_two] at hk
           dsimp [monoDeg₁, monoDeg₂] at hm1 hm2; dsimp [a, b]; omega⟩
-        invFun := fun t ↦ ⟨mkS t.1, by
-          have ht := Finset.mem_Icc.mp t.2; dsimp [a, b] at ht
+        invFun := fun t ↦ ⟨mkS t.val, by
+          have ht := Finset.mem_Icc.mp t.property; dsimp [a, b] at ht
           refine ⟨?_, ?_, ?_, ?_⟩
           · rw [holoDeg_def, Fin.sum_univ_two]; dsimp [mkS]; omega
           · rw [antiHoloDeg_def, Fin.sum_univ_two]; dsimp [mkS]; omega
           · dsimp [monoDeg₁, mkS]; omega
           · dsimp [monoDeg₂, mkS]; omega⟩
         left_inv := fun s ↦ Subtype.ext <| Finsupp.ext fun i ↦ by
-          have ⟨hj, hk, hm1, hm2⟩ := s.2
+          have ⟨hj, hk, hm1, hm2⟩ := s.property
           rw [holoDeg_def, Fin.sum_univ_two] at hj
           rw [antiHoloDeg_def, Fin.sum_univ_two] at hk
           dsimp [monoDeg₁, monoDeg₂] at hm1 hm2
           rcases i with r | r <;> fin_cases r <;> dsimp [mkS] <;> omega
         right_inv := fun t ↦ Subtype.ext <| by
-          have ht := Finset.mem_Icc.mp t.2; dsimp [a, b] at ht; dsimp [mkS]; omega }
+          have ht := Finset.mem_Icc.mp t.property; dsimp [a, b] at ht; dsimp [mkS]; omega }
     rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_coe, Int.card_Icc]
     congr 1; dsimp [a, b]
     rcases le_total 0 m₁ with hm1 | hm1 <;> rcases le_total 0 m₂ with hm2 | hm2 <;>
@@ -275,7 +282,7 @@ private lemma bihomogeneousWeightSpace_finrank (j k : ℕ) (m₁ m₂ : ℤ) :
        rw [abs_of_nonpos hm1, abs_of_nonpos hm2] at *] <;> omega
   · simp only [eq_false hcond, ite_false]
     have : IsEmpty ↥S := ⟨fun s ↦ by
-      have ⟨hj, hk, hm1, hm2⟩ := s.2
+      have ⟨hj, hk, hm1, hm2⟩ := s.property
       rw [holoDeg_def, Fin.sum_univ_two] at hj
       rw [antiHoloDeg_def, Fin.sum_univ_two] at hk
       dsimp [monoDeg₁, monoDeg₂] at hm1 hm2
@@ -440,7 +447,7 @@ private lemma iSupIndep_biharmonicSpinor :
       (hfb : ∀ p ∈ s, f (v p) ∈ biharmonicSubmodule 2 p.1 p.2)
       (hfs : ∑ p ∈ s, f (v p) = 0) : f (v q) = 0 := by
     by_contra hne
-    obtain ⟨m, hm⟩ := Finset.nonempty_iff_ne_empty.mpr (mt support_eq_empty.mp hne)
+    obtain ⟨m, hm⟩ := Finset.ne_empty_iff_nonempty.mp (mt support_eq_empty.mp hne)
     have hmq := (mem_biharmonicSubmodule_iff.mp (hfb q hq)).1 m hm
     have hcoeff : ∑ p ∈ s, (f (v p)).coeff m = 0 := by
       have := congrArg (fun g : Poly4 ↦ g.coeff m) hfs
@@ -466,18 +473,19 @@ private lemma iSup_antidiag_inf_spinTorusWeightSpace (K : ℕ) (a₁ a₂ : ℤ)
   intro x ⟨hxA, hxW⟩
   obtain ⟨y, hy⟩ := (Submodule.mem_iSup_finset_iff_exists_sum _ _).mp hxA
   have hyW (u v : Circle) : ∀ p ∈ Finset.antidiagonal K,
-      spinTorusPolyAct u v (y p).1 - ((u : ℂ) ^ a₁ * (v : ℂ) ^ a₂) • (y p).1 = 0 := by
+      spinTorusPolyAct u v (y p).val - ((u : ℂ) ^ a₁ * (v : ℂ) ^ a₂) • (y p).val = 0 := by
     have hsum0 : ∑ p ∈ Finset.antidiagonal K,
-        (spinTorusPolyAct u v (y p).1 - ((u : ℂ) ^ a₁ * (v : ℂ) ^ a₂) • (y p).1) = 0 := by
+        (spinTorusPolyAct u v (y p).val - ((u : ℂ) ^ a₁ * (v : ℂ) ^ a₂) • (y p).val) = 0 := by
       simp only [Finset.sum_sub_distrib, ← map_sum, ← Finset.smul_sum, hy]
       exact sub_eq_zero.mpr (mem_spinTorusWeightSpace_iff.mp hxW u v)
     exact (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).mp iSupIndep_biharmonicSpinor
       (Finset.antidiagonal K) _ (fun p _ ↦ Submodule.sub_mem _
-        (spinTorusPolyAct_mem_biharmonicSpinor u v (y p).2) (Submodule.smul_mem _ _ (y p).2))
+        (spinTorusPolyAct_mem_biharmonicSpinor u v (y p).property) (Submodule.smul_mem _ _
+            (y p).property))
       hsum0
   rw [← hy]
   exact Submodule.sum_mem _ fun p hp ↦ Submodule.mem_iSup_of_mem p
-    (Submodule.mem_iSup_of_mem hp ⟨(y p).2, fun u v ↦ sub_eq_zero.mp (hyW u v p hp)⟩)
+    (Submodule.mem_iSup_of_mem hp ⟨(y p).property, fun u v ↦ sub_eq_zero.mp (hyW u v p hp)⟩)
 
 private lemma biharmonicSpinor_inf_weightSpace_eq_bot {j k : ℕ} {a₁ a₂ : ℤ}
     (h : ¬ Odd a₁ ∨ ¬ Odd a₂ ∨ (k : ℤ) - j ≠ (a₁ + a₂) / 2) :
@@ -924,7 +932,7 @@ private lemma weight_sum_mem_invariant (T : Submodule ℂ PolySpinor)
           exact Finset.notMem_empty _ (he ▸ Finset.mem_erase.mpr ⟨hne, hz⟩)
         · intro hz; rw [Finset.mem_singleton.mp hz]; exact hw
       rwa [hs, Finset.sum_singleton] at hsum
-    · obtain ⟨w₁, hw₁⟩ := Finset.nonempty_iff_ne_empty.mpr he
+    · obtain ⟨w₁, hw₁⟩ := Finset.ne_empty_iff_nonempty.mp he
       obtain ⟨hne, hw₁s⟩ := Finset.mem_erase.mp hw₁
       have hsep : ∃ u v : Circle,
           (u : ℂ) ^ w.1 * (v : ℂ) ^ w.2 ≠ (u : ℂ) ^ w₁.1 * (v : ℂ) ^ w₁.2 := by
@@ -985,10 +993,11 @@ private lemma iSup_spinTorusWeightSpace_eq_top :
       have hcoeff : ∀ t, (torusScalarPolyAct u v (monomial s c)).coeff t =
           (((u : ℂ) ^ (2 * monoDeg₁ s) * (v : ℂ) ^ (2 * monoDeg₂ s)) •
             monomial s c).coeff t := fun t ↦ by
-        rw [torusScalarPolyAct_coeff_weight, coeff_smul, smul_eq_mul]
-        by_cases hst : s = t
-        · subst hst; rfl
-        · simp [coeff_monomial, hst]
+        rw [torusScalarPolyAct_coeff_weight]
+        simp only [AddMonoidAlgebra.coeff_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
+        by_cases hts : t = s
+        · subst hts; rfl
+        · simp [coeff_monomial, hts]
       have hm := MvPolynomial.ext_iff.mpr hcoeff
       refine Prod.ext ?_ (by simp)
       simp only [spinTorusPolyAct_apply, hm, smul_smul, Prod.smul_fst]
@@ -999,10 +1008,11 @@ private lemma iSup_spinTorusWeightSpace_eq_top :
       have hcoeff : ∀ t, (torusScalarPolyAct u v (monomial s c)).coeff t =
           (((u : ℂ) ^ (2 * monoDeg₁ s) * (v : ℂ) ^ (2 * monoDeg₂ s)) •
             monomial s c).coeff t := fun t ↦ by
-        rw [torusScalarPolyAct_coeff_weight, coeff_smul, smul_eq_mul]
-        by_cases hst : s = t
-        · subst hst; rfl
-        · simp [coeff_monomial, hst]
+        rw [torusScalarPolyAct_coeff_weight]
+        simp only [AddMonoidAlgebra.coeff_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
+        by_cases hts : t = s
+        · subst hts; rfl
+        · simp [coeff_monomial, hts]
       have hm := MvPolynomial.ext_iff.mpr hcoeff
       refine Prod.ext (by simp) ?_
       simp only [spinTorusPolyAct_apply, hm, smul_smul, Prod.smul_snd]
@@ -1026,12 +1036,13 @@ private lemma isInternal_weightSpace_of_invariant (S : Submodule ℂ PolySpinor)
     obtain ⟨g, hsum⟩ := (Submodule.mem_iSup_finset_iff_exists_sum _ _).mp hF
     have hmem : ∀ w ∈ F, (g w : PolySpinor) ∈ S :=
       weight_sum_mem_invariant S hS F.card F (fun w ↦ (g w : PolySpinor)) rfl
-        (fun w _ ↦ (g w).2) (hsum ▸ hx)
-    have hEq : (⟨x, hx⟩ : S) = ∑ w ∈ F.attach, (⟨(g w.1 : PolySpinor), hmem w.1 w.2⟩ : S) := by
+        (fun w _ ↦ (g w).property) (hsum ▸ hx)
+    have hEq : (⟨x, hx⟩ : S) =
+        ∑ w ∈ F.attach, (⟨(g w.val : PolySpinor), hmem w.val w.property⟩ : S) := by
       ext1; simp only [Submodule.coe_sum]
       rw [Finset.sum_attach F (fun w ↦ (g w : PolySpinor)), hsum]
     rw [hEq]
-    exact Submodule.sum_mem _ fun w _ ↦ Submodule.mem_iSup_of_mem w.1 (g w.1).2
+    exact Submodule.sum_mem _ fun w _ ↦ Submodule.mem_iSup_of_mem w.val (g w.val).property
 
 /-- Internal direct sum decomposition of `HarmonicDiracPlus k` into weight spaces. -/
 theorem isInternal_harmonicDiracPlus_weightSpace (k : ℕ) :
@@ -1043,7 +1054,7 @@ theorem isInternal_harmonicDiracPlus_weightSpace (k : ℕ) :
   obtain ⟨y, hy⟩ := (Submodule.mem_iSup_finset_iff_exists_sum _ _).mp hx.1
   rw [← hy, map_sum]
   exact Submodule.sum_mem _ fun p hp ↦ Submodule.mem_iSup_of_mem p
-    (Submodule.mem_iSup_of_mem hp (spinTorusPolyAct_mem_biharmonicSpinor u v (y p).2))
+    (Submodule.mem_iSup_of_mem hp (spinTorusPolyAct_mem_biharmonicSpinor u v (y p).property))
 
 /-- Internal direct sum decomposition of `HarmonicDiracMinus k` into weight spaces. -/
 theorem isInternal_harmonicDiracMinus_weightSpace (k : ℕ) :
@@ -1055,7 +1066,7 @@ theorem isInternal_harmonicDiracMinus_weightSpace (k : ℕ) :
   obtain ⟨y, hy⟩ := (Submodule.mem_iSup_finset_iff_exists_sum _ _).mp hx.1
   rw [← hy, map_sum]
   exact Submodule.sum_mem _ fun p hp ↦ Submodule.mem_iSup_of_mem p
-    (Submodule.mem_iSup_of_mem hp (spinTorusPolyAct_mem_biharmonicSpinor u v (y p).2))
+    (Submodule.mem_iSup_of_mem hp (spinTorusPolyAct_mem_biharmonicSpinor u v (y p).property))
 
 end WeightMultiplicitiesAndSplitting
 

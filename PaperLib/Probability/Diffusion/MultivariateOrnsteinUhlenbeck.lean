@@ -37,6 +37,12 @@ specializations for $\mathrm{d}X_t = (-M X_t + b)\,\mathrm{d}t + \sigma_0\,\math
 * `ProbabilityTheory.multivariateOUPropagator_fin_one`,
   `ProbabilityTheory.multivariateOUMean_fin_one`, `ProbabilityTheory.multivariateOUCov_fin_one`:
   one-dimensional closed-form specialization on `Fin 1` and coupled `Fin 2` nondegeneracy checks.
+
+## References
+
+* Sriram Nagaraj, *Joint Lyapunov Certificates for K-Agent Generative AI Governance: Stochastic
+  Stability, Emergent Ensemble Risk, and Zero-Knowledge Governance Attestation*,
+  arXiv:2608.09087 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -753,6 +759,47 @@ theorem multivariateOUPropagator_smul_one {ι : Type*} [Fintype ι] [DecidableEq
     show -t * γ = -γ * t by ring, ← Algebra.algebraMap_eq_smul_one,
     ← NormedSpace.algebraMap_exp_comm, ← Real.exp_eq_exp_ℝ, Algebra.algebraMap_eq_smul_one]
 
+/-- Scalar-multiple homogeneous drift specialization $m(t, x_0) = e^{-\gamma t} x_0$ for
+$(M, b) = (\gamma I, 0)$. -/
+theorem multivariateOUMean_smul_one_zero {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (γ t : ℝ) (x₀ : EuclideanSpace ℝ ι) :
+    multivariateOUMean (γ • (1 : Matrix ι ι ℝ)) 0 t x₀ = Real.exp (-γ * t) • x₀ := by
+  rw [multivariateOUMean_apply, ← toEuclideanCLM_multivariateOUPropagator,
+    multivariateOUPropagator_smul_one, map_smul, map_one]
+  simp
+
+/-- Scalar-multiple drift covariance specialization
+$\Sigma_t = \frac{\sigma_0^2}{2\gamma}(1 - e^{-2\gamma t}) I$ for $M = \gamma I$,
+$\gamma \ne 0$, and $t \ge 0$. -/
+theorem multivariateOUCov_smul_one {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {γ : ℝ} (hγ : γ ≠ 0) (σ₀ : ℝ) {t : ℝ} (ht : 0 ≤ t) :
+    multivariateOUCov (γ • (1 : Matrix ι ι ℝ)) σ₀ t =
+      ((σ₀ ^ 2 / (2 * γ)) * (1 - Real.exp (-2 * γ * t))) • (1 : Matrix ι ι ℝ) := by
+  ext i j
+  rw [multivariateOUCov_apply_of_nonneg _ σ₀ ht i j, Matrix.smul_apply, smul_eq_mul]
+  have hgram (s : ℝ) :
+      (multivariateOUPropagator (γ • (1 : Matrix ι ι ℝ)) s *
+        (multivariateOUPropagator (γ • (1 : Matrix ι ι ℝ)) s)ᵀ) i j =
+        if i = j then Real.exp (-2 * γ * s) else 0 := by
+    rw [multivariateOUPropagator_smul_one, Matrix.transpose_smul, Matrix.transpose_one,
+      Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, smul_smul, Matrix.smul_apply,
+      smul_eq_mul, Matrix.one_apply, ← Real.exp_add]
+    split_ifs <;> simp
+    ring
+  simp_rw [hgram]
+  by_cases hij : i = j
+  · subst hij
+    simp only [↓reduceIte, Matrix.one_apply_eq, mul_one]
+    have hd (s : ℝ) : HasDerivAt (fun u ↦ -Real.exp (-2 * γ * u) / (2 * γ))
+        (Real.exp (-2 * γ * s)) s :=
+      ((((hasDerivAt_id s).const_mul (-2 * γ)).exp.neg).div_const (2 * γ)).congr_deriv
+        (by dsimp; field_simp [hγ])
+    have hint : IntervalIntegrable (fun s ↦ Real.exp (-2 * γ * s)) volume 0 t :=
+      (by fun_prop : Continuous fun s ↦ Real.exp (-2 * γ * s)).intervalIntegrable 0 t
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ ↦ hd s) hint]
+    simp only [mul_zero, Real.exp_zero]; ring
+  · simp [hij]
+
 /-- One-dimensional specialization of `multivariateOUPropagator` on `Fin 1`. -/
 theorem multivariateOUPropagator_fin_one (γ t : ℝ) :
     multivariateOUPropagator (Matrix.of fun (_ _ : Fin 1) ↦ γ) t 0 0 = Real.exp (-γ * t) := by
@@ -796,22 +843,7 @@ theorem multivariateOUMean_fin_one (γ μ t : ℝ) (x₀ : EuclideanSpace ℝ (F
 theorem multivariateOUCov_fin_one {γ : ℝ} (hγ : γ ≠ 0) (σ₀ : ℝ) {t : ℝ} (ht : 0 ≤ t) :
     multivariateOUCov (Matrix.of fun (_ _ : Fin 1) ↦ γ) σ₀ t 0 0 =
       (σ₀ ^ 2 / (2 * γ)) * (1 - Real.exp (-2 * γ * t)) := by
-  rw [multivariateOUCov_apply_of_nonneg _ σ₀ ht 0 0]
-  have hgram (s : ℝ) :
-      (multivariateOUPropagator (Matrix.of fun (_ _ : Fin 1) ↦ γ) s *
-        (multivariateOUPropagator (Matrix.of fun (_ _ : Fin 1) ↦ γ) s)ᵀ) 0 0 =
-        Real.exp (-2 * γ * s) := by
-    rw [Matrix.mul_apply, Fin.sum_univ_one, Matrix.transpose_apply,
-      multivariateOUPropagator_fin_one, ← Real.exp_add]; congr 1; ring
-  simp_rw [hgram]
-  have hd (s : ℝ) : HasDerivAt (fun u ↦ -Real.exp (-2 * γ * u) / (2 * γ))
-      (Real.exp (-2 * γ * s)) s :=
-    ((((hasDerivAt_id s).const_mul (-2 * γ)).exp.neg).div_const (2 * γ)).congr_deriv
-      (by dsimp; field_simp [hγ])
-  have hint : IntervalIntegrable (fun s ↦ Real.exp (-2 * γ * s)) volume 0 t :=
-    (by fun_prop : Continuous fun s ↦ Real.exp (-2 * γ * s)).intervalIntegrable 0 t
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ ↦ hd s) hint]
-  simp only [mul_zero, Real.exp_zero]; ring
+  rw [matrix_of_fin_one, multivariateOUCov_smul_one hγ σ₀ ht]; simp
 
 /-- Strictly positive scalar covariance at $(\gamma, \sigma_0, t) = (1, 1, 1)$ on `Fin 1`. -/
 theorem multivariateOUCov_fin_one_pos :

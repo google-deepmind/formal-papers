@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.CoronaCauchyBeltrami.FrostmanBlaschke.Defs
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Normed.Module.MultipliableUniformlyOn
 import Mathlib.Topology.Algebra.InfiniteSum.Field
@@ -58,8 +59,8 @@ theorem isCarlesonNewmanBlaschke_finiteBlaschkeHInfty (u : Circle) {A : Multiset
           (by intro x hx; rw [Finset.mem_singleton.mp (Finset.mem_val.mp hx)]; exact ha) *
         finiteBlaschkeHInfty u hs := by
       apply Subtype.ext; ext z
-      change blaschkeProduct u (a ::ₘ s) z.1 =
-        blaschkeProduct 1 ({a} : Finset ℂ).val z.1 * blaschkeProduct u s z.1
+      change blaschkeProduct u (a ::ₘ s) z.val =
+        blaschkeProduct 1 ({a} : Finset ℂ).val z.val * blaschkeProduct u s z.val
       rw [Finset.singleton_val, blaschkeProduct_cons, blaschkeProduct_singleton,
         Circle.coe_one, one_mul]
     rw [hmul_eq]
@@ -72,7 +73,7 @@ theorem isInterpolatingBlaschkeElement_hInftyCoord :
     rw [Finset.mem_singleton.mp (Finset.mem_val.mp ha), norm_zero]; norm_num
   have heq : hInftyCoord = finiteBlaschkeHInfty 1 h0_lt := by
     apply Subtype.ext; ext z
-    change z.1 = blaschkeProduct 1 ({(0 : ℂ)} : Finset ℂ).val z.1
+    change z.val = blaschkeProduct 1 ({(0 : ℂ)} : Finset ℂ).val z.val
     rw [Finset.singleton_val, blaschkeProduct_singleton]
     simp
   rw [heq]; exact isInterpolatingBlaschkeElement_singleton 1 (by simp)
@@ -112,7 +113,7 @@ private lemma exists_mem_ball_forall_ne_of_isBlaschkeSeq {ι : Type*} {z : ι �
 
 /-- Every Blaschke element is non-zero at some point of $B(0, 1)$. -/
 theorem IsBlaschkeElement.exists_apply_ne_zero {B : HInftyBanachAlg (ball (0 : ℂ) 1)}
-    (hB : IsBlaschkeElement B) : ∃ z : ball (0 : ℂ) 1, B.1 z ≠ 0 := by
+    (hB : IsBlaschkeElement B) : ∃ z : ball (0 : ℂ) 1, B.val z ≠ 0 := by
   rcases hB with ⟨u, A, hA, rfl⟩ | ⟨u, z, hz, rfl⟩
   · by_contra! hall
     have h0 : finiteBlaschkeHInfty u hA = 0 := Subtype.ext (BoundedContinuousFunction.ext hall)
@@ -137,24 +138,25 @@ theorem not_isInterpolatingBlaschkeElement_zero :
 private lemma eq_zero_or_eq_zero_of_mul_eq_zero_hInfty
     {f g : HInftyBanachAlg (ball (0 : ℂ) 1)} (hfg : f * g = 0) : f = 0 ∨ g = 0 := by
   by_contra! hne; rcases hne with ⟨hf0, hg0⟩
-  have hf_ex : ∃ z : ball (0 : ℂ) 1, f.1 z ≠ 0 := by
+  have hf_ex : ∃ z : ball (0 : ℂ) 1, f.val z ≠ 0 := by
     by_contra! hall; exact hf0 (Subtype.ext (BoundedContinuousFunction.ext hall))
-  have hg_ex : ∃ z : ball (0 : ℂ) 1, g.1 z ≠ 0 := by
+  have hg_ex : ∃ z : ball (0 : ℂ) 1, g.val z ≠ 0 := by
     by_contra! hall; exact hg0 (Subtype.ext (BoundedContinuousFunction.ext hall))
   obtain ⟨z₁, hz₁⟩ := hf_ex; obtain ⟨z₂, hz₂⟩ := hg_ex
-  have hf_an := DifferentiableOn.analyticOnNhd f.2 isOpen_ball
-  have hg_an := DifferentiableOn.analyticOnNhd g.2 isOpen_ball
-  have hfreq_f : ¬ ∃ᶠ w in 𝓝[≠] z₂.1, bcfZeroExtend f.1 w = 0 := fun hfreq ↦ hz₁ <| by
+  have hf_an := DifferentiableOn.analyticOnNhd f.property isOpen_ball
+  have hg_an := DifferentiableOn.analyticOnNhd g.property isOpen_ball
+  have hfreq_f : ¬ ∃ᶠ w in 𝓝[≠] z₂.val, bcfZeroExtend f.val w = 0 := fun hfreq ↦ hz₁ <| by
     have heq := AnalyticOnNhd.eqOn_of_preconnected_of_frequently_eq hf_an analyticOnNhd_const
-      (convex_ball (0 : ℂ) 1).isPreconnected z₂.2 hfreq z₁.2
-    rwa [bcfZeroExtend_of_mem _ z₁.2] at heq
+      (convex_ball (0 : ℂ) 1).isPreconnected z₂.property hfreq z₁.property
+    rwa [bcfZeroExtend_of_mem _ z₁.property] at heq
   rw [Filter.not_frequently] at hfreq_f
-  have hev_g : ∀ᶠ w in 𝓝[≠] z₂.1, bcfZeroExtend g.1 w ≠ 0 :=
-    ((hg_an z₂.1 z₂.2).continuousAt.eventually_ne
-      (by rwa [bcfZeroExtend_of_mem _ z₂.2])).filter_mono nhdsWithin_le_nhds
-  have hev_ball := (isOpen_ball.eventually_mem z₂.2).filter_mono (nhdsWithin_le_nhds (s := {z₂.1}ᶜ))
+  have hev_g : ∀ᶠ w in 𝓝[≠] z₂.val, bcfZeroExtend g.val w ≠ 0 :=
+    ((hg_an z₂.val z₂.property).continuousAt.eventually_ne
+      (by rwa [bcfZeroExtend_of_mem _ z₂.property])).filter_mono nhdsWithin_le_nhds
+  have hev_ball :=
+      (isOpen_ball.eventually_mem z₂.property).filter_mono (nhdsWithin_le_nhds (s := {z₂.val}ᶜ))
   obtain ⟨w, ⟨⟨hwf, hwg⟩, hw_ball⟩⟩ := ((hfreq_f.and hev_g).and hev_ball).exists
-  have hmul : (f * g).1 ⟨w, hw_ball⟩ = 0 := by simp [hfg]
+  have hmul : (f * g).val ⟨w, hw_ball⟩ = 0 := by simp [hfg]
   rw [bcfZeroExtend_of_mem _ hw_ball] at hwf hwg
   exact mul_ne_zero hwf hwg hmul
 
@@ -179,12 +181,12 @@ theorem not_isCarlesonNewmanBlaschke_zero :
 
 private lemma isInterpolatingBlaschkeElement_eq_algebraMap_of_forall_ne_zero
     {b : HInftyBanachAlg (ball (0 : ℂ) 1)} (hb : IsInterpolatingBlaschkeElement b)
-    (hne : ∀ z : ball (0 : ℂ) 1, b.1 z ≠ 0) :
+    (hne : ∀ z : ball (0 : ℂ) 1, b.val z ≠ 0) :
     ∃ u : Circle, b = algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) (u : ℂ) := by
   rcases hb with ⟨u, s, hs, rfl⟩ | ⟨u, z, hz, rfl⟩
   · have hs_empty : s = ∅ := by
       by_contra hne_s
-      obtain ⟨a, ha⟩ := Finset.nonempty_iff_ne_empty.mpr hne_s
+      obtain ⟨a, ha⟩ := Finset.ne_empty_iff_nonempty.mp hne_s
       have ha_lt : ‖a‖ < 1 := hs a (Finset.mem_val.mpr ha)
       obtain ⟨t, ht⟩ := Multiset.exists_cons_of_mem (Finset.mem_val.mpr ha)
       exact hne ⟨a, mem_ball_zero_iff.mpr ha_lt⟩
@@ -198,7 +200,7 @@ private lemma isInterpolatingBlaschkeElement_eq_algebraMap_of_forall_ne_zero
 constant `algebraMap ℂ _ u` ($u \in S^1$). -/
 theorem IsCarlesonNewmanBlaschke.exists_algebraMap_of_forall_ne_zero
     {B : HInftyBanachAlg (ball (0 : ℂ) 1)} (hB : IsCarlesonNewmanBlaschke B)
-    (hne : ∀ z : ball (0 : ℂ) 1, B.1 z ≠ 0) :
+    (hne : ∀ z : ball (0 : ℂ) 1, B.val z ≠ 0) :
     ∃ u : Circle, B = algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) (u : ℂ) := by
   rcases hB with ⟨L, hL, rfl⟩
   induction L with
@@ -206,9 +208,9 @@ theorem IsCarlesonNewmanBlaschke.exists_algebraMap_of_forall_ne_zero
   | cons b bs ih =>
     obtain ⟨u₁, hu₁⟩ := isInterpolatingBlaschkeElement_eq_algebraMap_of_forall_ne_zero
       (hL b List.mem_cons_self) fun z hz0 ↦
-        hne z (by change b.1 z * bs.prod.1 z = 0; rw [hz0, zero_mul])
+        hne z (by change b.val z * bs.prod.val z = 0; rw [hz0, zero_mul])
     obtain ⟨u₂, hu₂⟩ := ih (fun x hx ↦ hL x (List.mem_cons_of_mem b hx)) fun z hz0 ↦
-      hne z (by change b.1 z * bs.prod.1 z = 0; rw [hz0, mul_zero])
+      hne z (by change b.val z * bs.prod.val z = 0; rw [hz0, mul_zero])
     exact ⟨u₁ * u₂, by rw [List.prod_cons, hu₁, hu₂, ← map_mul, Circle.coe_mul]⟩
 
 /-- Explicit infinite dyadic-type interpolating sequence $a_n = 1 - 8^{-(n+1)} \in (0, 1) \subset
@@ -290,48 +292,48 @@ pseudo-hyperbolic product bound $e^{-8/7} > 0$. -/
 theorem isUniformlySeparatedSeq_dyadicBlaschkeSeq : IsUniformlySeparatedSeq dyadicBlaschkeSeq := by
   refine ⟨dyadicBlaschkeSeq_mem_ball, Real.exp (-8 / 7), Real.exp_pos _, fun k ↦ ?_⟩
   let f : {j : ℕ // j ≠ k} → ℝ := fun j ↦
-    TauCeti.pseudoHyperbolicExpr (dyadicBlaschkeSeq j.1) (dyadicBlaschkeSeq k)
+    TauCeti.pseudoHyperbolicExpr (dyadicBlaschkeSeq j.val) (dyadicBlaschkeSeq k)
   let g : {j : ℕ // j ≠ k} → ℝ := fun j ↦
-    if j.1 < k then 4 * (1 / 8 : ℝ) ^ (k - j.1) else 4 * (1 / 8 : ℝ) ^ (j.1 - k)
+    if j.val < k then 4 * (1 / 8 : ℝ) ^ (k - j.val) else 4 * (1 / 8 : ℝ) ^ (j.val - k)
   have hg_nonneg : ∀ j, 0 ≤ g j := fun j ↦ by
-    dsimp [g]; by_cases h : j.1 < k
+    dsimp [g]; by_cases h : j.val < k
     · rw [ite_eq_left_iff.mpr fun h' ↦ absurd h h']; positivity
     · rw [ite_eq_right_iff.mpr fun h' ↦ absurd h' h]; positivity
   have hfg : ∀ j, Real.exp (-g j) ≤ f j := fun j ↦ by
-    dsimp [f, g]; rcases lt_or_gt_of_ne j.2 with hlt | hgt
+    dsimp [f, g]; rcases lt_or_gt_of_ne j.property with hlt | hgt
     · rw [ite_eq_left_iff.mpr fun h' ↦ absurd hlt h', ← neg_mul]; exact ph_dyadicBlaschkeSeq_ge hlt
     · rw [ite_eq_right_iff.mpr fun h' ↦ absurd h' (not_lt.mpr hgt.le), ← neg_mul,
         TauCeti.pseudoHyperbolicExpr_comm]; exact ph_dyadicBlaschkeSeq_ge hgt
   have hsub_le : ∀ j, ‖f j - 1‖ ≤ g j := fun j ↦ by
     have hle1 := (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball
-      (dyadicBlaschkeSeq_mem_ball j.1) (dyadicBlaschkeSeq_mem_ball k)).le
+      (dyadicBlaschkeSeq_mem_ball j.val) (dyadicBlaschkeSeq_mem_ball k)).le
     rw [Real.norm_eq_abs, abs_of_nonpos (by linarith)]
     linarith [hfg j, Real.add_one_le_exp (-g j)]
   have hg_sum_le : ∀ s : Finset {j : ℕ // j ≠ k}, ∑ j ∈ s, g j ≤ 8 / 7 := fun s ↦ by
-    let s₁ := s.filter fun j ↦ j.1 < k
-    let s₂ := s.filter fun j ↦ ¬ j.1 < k
-    have hs_eq := (Finset.sum_filter_add_sum_filter_not s (fun j ↦ j.1 < k) g).symm
+    let s₁ := s.filter fun j ↦ j.val < k
+    let s₂ := s.filter fun j ↦ ¬ j.val < k
+    have hs_eq := (Finset.sum_filter_add_sum_filter_not s (fun j ↦ j.val < k) g).symm
     have h_side : ∀ (t : Finset {j : ℕ // j ≠ k}) (φ : {j : ℕ // j ≠ k} → ℕ),
         Set.InjOn φ t → (∀ j ∈ t, g j = 4 * (1 / 8 : ℝ) ^ (φ j + 1)) → ∑ j ∈ t, g j ≤ 4 / 7 :=
       fun t φ hinj hval ↦ by
         rw [Finset.sum_congr rfl hval,
           ← Finset.sum_image (f := fun m : ℕ ↦ 4 * (1 / 8 : ℝ) ^ (m + 1)) hinj]
         exact finset_sum_geom_eight_le _
-    have hs1 : ∑ j ∈ s₁, g j ≤ 4 / 7 := h_side s₁ (fun j ↦ k - j.1 - 1)
+    have hs1 : ∑ j ∈ s₁, g j ≤ 4 / 7 := h_side s₁ (fun j ↦ k - j.val - 1)
       (fun a ha b hb hab ↦ by
         have := (Finset.mem_filter.mp ha).2; have := (Finset.mem_filter.mp hb).2
         ext; dsimp at hab; omega)
       (fun j hj ↦ by
         have hj' := (Finset.mem_filter.mp hj).2
         dsimp [g]; rw [ite_eq_left_iff.mpr fun h' ↦ absurd hj' h']; congr 2; omega)
-    have hs2 : ∑ j ∈ s₂, g j ≤ 4 / 7 := h_side s₂ (fun j ↦ j.1 - k - 1)
+    have hs2 : ∑ j ∈ s₂, g j ≤ 4 / 7 := h_side s₂ (fun j ↦ j.val - k - 1)
       (fun a ha b hb hab ↦ by
-        have : k < a.1 := lt_of_le_of_ne (not_lt.mp (Finset.mem_filter.mp ha).2) a.2.symm
-        have : k < b.1 := lt_of_le_of_ne (not_lt.mp (Finset.mem_filter.mp hb).2) b.2.symm
+        have : k < a.val := lt_of_le_of_ne (not_lt.mp (Finset.mem_filter.mp ha).2) a.property.symm
+        have : k < b.val := lt_of_le_of_ne (not_lt.mp (Finset.mem_filter.mp hb).2) b.property.symm
         ext; dsimp at hab; omega)
       (fun j hj ↦ by
         have hj_not := (Finset.mem_filter.mp hj).2
-        have : k < j.1 := lt_of_le_of_ne (not_lt.mp hj_not) j.2.symm
+        have : k < j.val := lt_of_le_of_ne (not_lt.mp hj_not) j.property.symm
         dsimp [g]; rw [ite_eq_right_iff.mpr fun h' ↦ absurd h' hj_not]; congr 2; omega)
     linarith
   have hf_mult : Multipliable f := by
@@ -355,7 +357,7 @@ theorem dyadicBlaschkeHInfty_def : dyadicBlaschkeHInfty =
 /-- Pointwise evaluation of `Complex.dyadicBlaschkeHInfty` on $B(0, 1)$. -/
 @[simp, grind =]
 theorem coe_dyadicBlaschkeHInfty_apply (w : ball (0 : ℂ) 1) :
-    dyadicBlaschkeHInfty.1 w = blaschkeSeqMap 1 dyadicBlaschkeSeq w.1 := rfl
+    dyadicBlaschkeHInfty.val w = blaschkeSeqMap 1 dyadicBlaschkeSeq w.val := rfl
 
 /-- `dyadicBlaschkeHInfty` is an interpolating Blaschke element. -/
 theorem isInterpolatingBlaschkeElement_dyadicBlaschkeHInfty :
@@ -370,14 +372,14 @@ theorem isCarlesonNewmanBlaschke_dyadicBlaschkeHInfty :
 /-- `dyadicBlaschkeHInfty` is non-constant on $B(0, 1)$ (it vanishes at $7/8$ and is non-zero at
 $0$). -/
 theorem not_exists_const_dyadicBlaschkeHInfty :
-    ¬ ∃ c : ℂ, ∀ w : ball (0 : ℂ) 1, dyadicBlaschkeHInfty.1 w = c := by
+    ¬ ∃ c : ℂ, ∀ w : ball (0 : ℂ) 1, dyadicBlaschkeHInfty.val w = c := by
   rintro ⟨c, hc⟩
   let w₀ : ball (0 : ℂ) 1 := ⟨0, mem_ball_self zero_lt_one⟩
   let w₁ : ball (0 : ℂ) 1 := ⟨dyadicBlaschkeSeq 0, dyadicBlaschkeSeq_mem_ball 0⟩
-  have h1 : dyadicBlaschkeHInfty.1 w₁ = 0 :=
+  have h1 : dyadicBlaschkeHInfty.val w₁ = 0 :=
     (coe_blaschkeSeqHInfty_eq_zero_iff 1
       isUniformlySeparatedSeq_dyadicBlaschkeSeq.isBlaschkeSeq w₁).mpr ⟨0, rfl⟩
-  have h0_ne : dyadicBlaschkeHInfty.1 w₀ ≠ 0 := by
+  have h0_ne : dyadicBlaschkeHInfty.val w₀ ≠ 0 := by
     rw [dyadicBlaschkeHInfty_def, Ne, coe_blaschkeSeqHInfty_eq_zero_iff]
     rintro ⟨n, hn⟩; exact dyadicBlaschkeSeq_ne_zero n hn.symm
   exact h0_ne ((hc w₀).trans ((hc w₁).symm.trans h1))

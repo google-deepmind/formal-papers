@@ -28,6 +28,12 @@ Galbraith ($g = 1, 2, 3$).
   `ModularForm.moonshineGenus_eq_three_iff_of_prime`,
   `ModularForm.moonshineGenus_le_three_iff_of_prime`:
   exact prime-level classifications for $g \le 3$.
+
+## References
+
+* Jennifer S. Balakrishnan, Netan Dogra, Jan Steffen Müller, Jan Tuitman, Jan Vonk, *Quadratic
+  Chabauty for modular curves: Algorithms and examples*, arXiv:2101.01862 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

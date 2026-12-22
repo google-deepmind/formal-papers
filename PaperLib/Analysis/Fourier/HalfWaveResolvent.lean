@@ -51,6 +51,12 @@ We prove under standard Lean axioms:
 * `TauCeti.CircleSobolev.witness_halfWaveDampedOp_pos`,
   `TauCeti.CircleSobolev.witness_halfWaveDampedOp_zero_not_injective`: nontrivial positive and
   sharpness witnesses on `AddCircle (2 * Real.pi)`.
+
+## References
+
+* Roberto de A. Capistrano-Filho, William Artiles Roqueta, *Optimal Polynomial Stabilization of
+  the Linearized Periodic Whitham--Boussinesq System*, arXiv:2608.25226 (2026) (source licensed
+  under CC0 1.0).
 -/
 
 public section
@@ -71,7 +77,7 @@ def halfWaveDampedOp (χ : AddCircle (2 * Real.pi) → ℝ) (σ : ℝ) :
   absDeriv (2 * Real.pi) (show (0 : ℝ) + 1 ≤ 1 by norm_num) -
     ((σ ^ 2 : ℝ) : ℂ) • inclusion (show (0 : ℝ) ≤ 1 by norm_num) +
     ((σ : ℂ) * Complex.I) •
-      (mulFourierSeries (fourierCoeff fun x ↦ (χ x : ℂ))).comp
+      (mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (χ x : ℂ))).comp
         (inclusion (show (0 : ℝ) ≤ 1 by norm_num))
 
 /-- Definitional expansion of `halfWaveDampedOp`. -/
@@ -80,7 +86,7 @@ theorem halfWaveDampedOp_def (χ : AddCircle (2 * Real.pi) → ℝ) (σ : ℝ) :
       absDeriv (2 * Real.pi) (show (0 : ℝ) + 1 ≤ 1 by norm_num) -
         ((σ ^ 2 : ℝ) : ℂ) • inclusion (show (0 : ℝ) ≤ 1 by norm_num) +
         ((σ : ℂ) * Complex.I) •
-          (mulFourierSeries (fourierCoeff fun x ↦ (χ x : ℂ))).comp
+          (mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (χ x : ℂ))).comp
             (inclusion (show (0 : ℝ) ≤ 1 by norm_num)) := (rfl)
 
 /-- Evaluation of `halfWaveDampedOp χ σ` on `w : CircleSobolev 1 ℂ`. -/
@@ -91,7 +97,7 @@ theorem halfWaveDampedOp_apply (χ : AddCircle (2 * Real.pi) → ℝ) (σ : ℝ)
       absDeriv (2 * Real.pi) (show (0 : ℝ) + 1 ≤ 1 by norm_num) w -
         ((σ ^ 2 : ℝ) : ℂ) • inclusion (show (0 : ℝ) ≤ 1 by norm_num) w +
         ((σ : ℂ) * Complex.I) •
-          mulFourierSeries (fourierCoeff fun x ↦ (χ x : ℂ))
+          mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (χ x : ℂ))
             (inclusion (show (0 : ℝ) ≤ 1 by norm_num) w) := (rfl)
 
 /-! ### 2. Smooth Periodic Antiderivative and Commutator Identity -/
@@ -123,8 +129,8 @@ private theorem exists_bound_of_contDiff_circle {f : AddCircle (2 * Real.pi) →
 private theorem exists_smooth_antiderivative_circle {χ : AddCircle (2 * Real.pi) → ℝ}
     (hχ : ContDiff ℝ ∞ fun x : ℝ ↦ χ x) :
     ∃ m : AddCircle (2 * Real.pi) → ℝ, ContDiff ℝ ∞ (fun x : ℝ ↦ m x) ∧
-      ∀ k : ℤ, (Complex.I * k) * fourierCoeff (fun x ↦ (m x : ℂ)) k =
-        fourierCoeff (fun x ↦ (χ x - ∫ y, χ y ∂AddCircle.haarAddCircle : ℂ)) k := by
+      ∀ k : ℤ, (Complex.I * k) * AddCircle.fourierCoeff (fun x ↦ (m x : ℂ)) k =
+        AddCircle.fourierCoeff (fun x ↦ (χ x - ∫ y, χ y ∂AddCircle.haarAddCircle : ℂ)) k := by
   set cbar : ℝ := ∫ y, χ y ∂AddCircle.haarAddCircle
   set g : AddCircle (2 * Real.pi) → ℝ := fun x ↦ χ x - cbar
   have hg_cd : ContDiff ℝ ∞ fun x : ℝ ↦ g x := hχ.sub contDiff_const
@@ -181,32 +187,32 @@ private theorem coeff_derivative_two_pi {s t : ℝ} (h : s + 1 ≤ t) (a : Circl
 
 private theorem derivative_mulFourierSeries_comm {m g : AddCircle (2 * Real.pi) → ℝ}
     (hm : ContDiff ℝ ∞ fun x : ℝ ↦ m x) (hg : ContDiff ℝ ∞ fun x : ℝ ↦ g x)
-    (hfc : ∀ k : ℤ, (Complex.I * k) * fourierCoeff (fun x ↦ (m x : ℂ)) k =
-      fourierCoeff (fun x ↦ (g x : ℂ)) k) (u : CircleSobolev 1 ℂ) :
+    (hfc : ∀ k : ℤ, (Complex.I * k) * AddCircle.fourierCoeff (fun x ↦ (m x : ℂ)) k =
+      AddCircle.fourierCoeff (fun x ↦ (g x : ℂ)) k) (u : CircleSobolev 1 ℂ) :
     derivative (2 * Real.pi) (show (0 : ℝ) + 1 ≤ 1 by norm_num)
-        (mulFourierSeries (fourierCoeff fun x ↦ (m x : ℂ)) u) -
-      mulFourierSeries (fourierCoeff fun x ↦ (m x : ℂ))
+        (mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (m x : ℂ)) u) -
+      mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (m x : ℂ))
         (derivative (2 * Real.pi) (show (0 : ℝ) + 1 ≤ 1 by norm_num) u) =
-      mulFourierSeries (fourierCoeff fun x ↦ (g x : ℂ))
+      mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (g x : ℂ))
         (inclusion (show (0 : ℝ) ≤ 1 by norm_num) u) := by
   set mc : AddCircle (2 * Real.pi) → ℂ := fun x ↦ (m x : ℂ)
   set gc : AddCircle (2 * Real.pi) → ℂ := fun x ↦ (g x : ℂ)
-  have hm1 : Summable fun k : ℤ ↦ weight |(1 : ℝ)| k * ‖fourierCoeff mc k‖ :=
+  have hm1 : Summable fun k : ℤ ↦ weight |(1 : ℝ)| k * ‖AddCircle.fourierCoeff mc k‖ :=
     summable_weight_mul_norm_fourierCoeff_of_contDiff (contDiff_ofReal_circle hm) _
-  have hm0 : Summable fun k : ℤ ↦ weight |(0 : ℝ)| k * ‖fourierCoeff mc k‖ :=
+  have hm0 : Summable fun k : ℤ ↦ weight |(0 : ℝ)| k * ‖AddCircle.fourierCoeff mc k‖ :=
     summable_weight_mul_norm_fourierCoeff_of_contDiff (contDiff_ofReal_circle hm) _
-  have hg0 : Summable fun k : ℤ ↦ weight |(0 : ℝ)| k * ‖fourierCoeff gc k‖ :=
+  have hg0 : Summable fun k : ℤ ↦ weight |(0 : ℝ)| k * ‖AddCircle.fourierCoeff gc k‖ :=
     summable_weight_mul_norm_fourierCoeff_of_contDiff (contDiff_ofReal_circle hg) _
   refine CircleSobolev.ext <| funext fun n ↦ ?_
   rw [coeff_sub, Pi.sub_apply, coeff_derivative_two_pi, coeff_mulFourierSeries hm1,
     coeff_mulFourierSeries hm0, coeff_mulFourierSeries hg0]
   have hs1 : Summable fun k : ℤ ↦
-      fourierCoeff gc k • (inclusion (show (0 : ℝ) ≤ 1 by norm_num) u).coeff (n - k) :=
+      AddCircle.fourierCoeff gc k • (inclusion (show (0 : ℝ) ≤ 1 by norm_num) u).coeff (n - k) :=
     ((hasSum_mulFourierSeries_apply (s := 0) hg0
         (inclusion (show (0 : ℝ) ≤ 1 by norm_num) u)).mapL (coeffCLM n)).summable.congr
       fun k ↦ by simp [coeff_shift]
   have hs2 : Summable fun k : ℤ ↦
-      fourierCoeff mc k •
+      AddCircle.fourierCoeff mc k •
         (derivative (2 * Real.pi) (show (0 : ℝ) + 1 ≤ 1 by norm_num) u).coeff (n - k) :=
     ((hasSum_mulFourierSeries_apply (s := 0) hm0
         (derivative (2 * Real.pi) (show (0 : ℝ) + 1 ≤ 1 by norm_num) u)).mapL
@@ -217,13 +223,13 @@ private theorem derivative_mulFourierSeries_comm {m g : AddCircle (2 * Real.pi) 
   simp only [smul_eq_mul, ← hfc k]; push_cast; ring
 
 private theorem mulFourierSeries_const (c : ℂ) (u : CircleSobolev 0 ℂ) :
-    mulFourierSeries (fourierCoeff fun _ : AddCircle (2 * Real.pi) ↦ c) u = c • u := by
-  have hfc : fourierCoeff (fun _ : AddCircle (2 * Real.pi) ↦ c) =
-      c • fourierCoeff (fun _ : AddCircle (2 * Real.pi) ↦ (1 : ℂ)) := by
+    mulFourierSeries (AddCircle.fourierCoeff fun _ : AddCircle (2 * Real.pi) ↦ c) u = c • u := by
+  have hfc : AddCircle.fourierCoeff (fun _ : AddCircle (2 * Real.pi) ↦ c) =
+      c • AddCircle.fourierCoeff (fun _ : AddCircle (2 * Real.pi) ↦ (1 : ℂ)) := by
     ext n
     rw [show (fun _ : AddCircle (2 * Real.pi) ↦ c) =
         c • (fun _ : AddCircle (2 * Real.pi) ↦ (1 : ℂ)) from funext fun _ ↦ by simp,
-      fourierCoeff.const_smul]
+      AddCircle.fourierCoeff_const_smul]
     rfl
   rw [hfc, mulFourierSeries_smul, smul_apply,
     mulFourierSeries_fourierCoeff_one, ContinuousLinearMap.id_apply]
@@ -236,13 +242,13 @@ section PeriodicODEEstimate
 
 private theorem toLpₗᵢ_mulFourierSeries_real_ae {f : AddCircle (2 * Real.pi) → ℝ}
     (hf : ContDiff ℝ ∞ fun x : ℝ ↦ f x) (u : CircleSobolev 0 ℂ) :
-    toLpₗᵢ (2 * Real.pi) (mulFourierSeries (fourierCoeff fun x ↦ (f x : ℂ)) u)
+    toLpₗᵢ (2 * Real.pi) (mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (f x : ℂ)) u)
       =ᵐ[AddCircle.haarAddCircle] fun x ↦ (f x : ℂ) * toLpₗᵢ (2 * Real.pi) u x := by
   let fc : C(AddCircle (2 * Real.pi), ℂ) :=
     ⟨fun x ↦ (f x : ℂ), Complex.continuous_ofReal.comp (continuous_of_contDiff_circle hf)⟩
   have hm := mulFourierSeries_fourierCoeff_eq_multiplicationOperator (T := 2 * Real.pi)
     (f := fc) (contDiff_ofReal_circle hf)
-  change (mulFourierSeries (fourierCoeff fun x ↦ (f x : ℂ)) :
+  change (mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (f x : ℂ)) :
     CircleSobolev 0 ℂ →L[ℂ] CircleSobolev 0 ℂ) = _ at hm
   rw [hm]
   filter_upwards [toLpₗᵢ_multiplicationOperator_ae
@@ -254,11 +260,11 @@ private theorem abs_re_inner_mulFourierSeries_mulFourierSeries_le
     {m χ : AddCircle (2 * Real.pi) → ℝ}
     (hm : ContDiff ℝ ∞ fun x : ℝ ↦ m x) (hχ : ContDiff ℝ ∞ fun x : ℝ ↦ χ x)
     (hχ0 : ∀ x, 0 ≤ χ x) {Mm : ℝ} (hMm : ∀ x, |m x| ≤ Mm) (u : CircleSobolev 0 ℂ) :
-    |(inner ℂ (mulFourierSeries (fourierCoeff fun x ↦ (m x : ℂ)) u)
-        (mulFourierSeries (fourierCoeff fun x ↦ (χ x : ℂ)) u)).re| ≤
-      Mm * (inner ℂ u (mulFourierSeries (fourierCoeff fun x ↦ (χ x : ℂ)) u)).re := by
-  set Mu := mulFourierSeries (fourierCoeff fun x ↦ (m x : ℂ)) u
-  set Xu := mulFourierSeries (fourierCoeff fun x ↦ (χ x : ℂ)) u
+    |(inner ℂ (mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (m x : ℂ)) u)
+        (mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (χ x : ℂ)) u)).re| ≤
+      Mm * (inner ℂ u (mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (χ x : ℂ)) u)).re := by
+  set Mu := mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (m x : ℂ)) u
+  set Xu := mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (χ x : ℂ)) u
   have hL : (inner ℂ Mu Xu).re =
       ∫ x, m x * (χ x * ‖toLpₗᵢ (2 * Real.pi) u x‖ ^ 2) ∂AddCircle.haarAddCircle := by
     have hinner : inner ℂ Mu Xu =
@@ -342,17 +348,17 @@ private theorem im_inner_sI_smul_derivative_self (s : ℝ) (u : CircleSobolev 1 
 
 private theorem im_inner_mulFourierSeries_sI_deriv {χ m : AddCircle (2 * Real.pi) → ℝ}
     (hχ : ContDiff ℝ ∞ fun x : ℝ ↦ χ x) (hm : ContDiff ℝ ∞ fun x : ℝ ↦ m x)
-    (hfc : ∀ k : ℤ, (Complex.I * k) * fourierCoeff (fun x ↦ (m x : ℂ)) k =
-      fourierCoeff (fun x ↦ (χ x - ∫ y, χ y ∂AddCircle.haarAddCircle : ℂ)) k)
+    (hfc : ∀ k : ℤ, (Complex.I * k) * AddCircle.fourierCoeff (fun x ↦ (m x : ℂ)) k =
+      AddCircle.fourierCoeff (fun x ↦ (χ x - ∫ y, χ y ∂AddCircle.haarAddCircle : ℂ)) k)
     (s : ℝ) (u : CircleSobolev 1 ℂ) :
-    (inner ℂ (mulFourierSeries (fourierCoeff fun x ↦ (m x : ℂ))
+    (inner ℂ (mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (m x : ℂ))
         (inclusion (show (0 : ℝ) ≤ 1 by norm_num) u))
       (((s : ℂ) * Complex.I) •
         derivative (2 * Real.pi) (show (0 : ℝ) + 1 ≤ 1 by norm_num) u)).im =
       (s * (∫ y, χ y ∂AddCircle.haarAddCircle) / 2) *
           ‖inclusion (show (0 : ℝ) ≤ 1 by norm_num) u‖ ^ 2 -
         (s / 2) * (inner ℂ (inclusion (show (0 : ℝ) ≤ 1 by norm_num) u)
-          (mulFourierSeries (fourierCoeff fun x ↦ (χ x : ℂ))
+          (mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (χ x : ℂ))
             (inclusion (show (0 : ℝ) ≤ 1 by norm_num) u))).re := by
   set cbar : ℝ := ∫ y, χ y ∂AddCircle.haarAddCircle
   set ι : CircleSobolev 1 ℂ →L[ℂ] CircleSobolev 0 ℂ := inclusion (show (0 : ℝ) ≤ 1 by norm_num)
@@ -361,21 +367,25 @@ private theorem im_inner_mulFourierSeries_sI_deriv {χ m : AddCircle (2 * Real.p
   set mc : AddCircle (2 * Real.pi) → ℂ := fun x ↦ (m x : ℂ)
   set χc : AddCircle (2 * Real.pi) → ℂ := fun x ↦ (χ x : ℂ)
   set gc : AddCircle (2 * Real.pi) → ℂ := fun x ↦ ((χ x - cbar : ℝ) : ℂ)
-  set M_m0 : CircleSobolev 0 ℂ →L[ℂ] CircleSobolev 0 ℂ := mulFourierSeries (fourierCoeff mc)
-  set M_m1 : CircleSobolev 1 ℂ →L[ℂ] CircleSobolev 1 ℂ := mulFourierSeries (fourierCoeff mc)
-  set M_χ : CircleSobolev 0 ℂ →L[ℂ] CircleSobolev 0 ℂ := mulFourierSeries (fourierCoeff χc)
-  have hm1 : Summable fun k : ℤ ↦ weight |(1 : ℝ)| k * ‖fourierCoeff mc k‖ :=
+  set M_m0 : CircleSobolev 0 ℂ →L[ℂ] CircleSobolev 0 ℂ :=
+    mulFourierSeries (AddCircle.fourierCoeff mc)
+  set M_m1 : CircleSobolev 1 ℂ →L[ℂ] CircleSobolev 1 ℂ :=
+    mulFourierSeries (AddCircle.fourierCoeff mc)
+  set M_χ : CircleSobolev 0 ℂ →L[ℂ] CircleSobolev 0 ℂ :=
+    mulFourierSeries (AddCircle.fourierCoeff χc)
+  have hm1 : Summable fun k : ℤ ↦ weight |(1 : ℝ)| k * ‖AddCircle.fourierCoeff mc k‖ :=
     summable_weight_mul_norm_fourierCoeff_of_contDiff (contDiff_ofReal_circle hm) _
-  have hm0 : Summable fun k : ℤ ↦ weight |(0 : ℝ)| k * ‖fourierCoeff mc k‖ :=
+  have hm0 : Summable fun k : ℤ ↦ weight |(0 : ℝ)| k * ‖AddCircle.fourierCoeff mc k‖ :=
     summable_weight_mul_norm_fourierCoeff_of_contDiff (contDiff_ofReal_circle hm) _
   have hιMm : ι (M_m1 u) = M_m0 (ι u) := inclusion_mulFourierSeries _ hm1 hm0 u
   set z : ℂ := inner ℂ (M_m0 (ι u)) (((s : ℂ) * Complex.I) • D u)
-  have hcomm : D (M_m1 u) - M_m0 (D u) = mulFourierSeries (fourierCoeff gc) (ι u) :=
+  have hcomm : D (M_m1 u) - M_m0 (D u) = mulFourierSeries (AddCircle.fourierCoeff gc) (ι u) :=
     derivative_mulFourierSeries_comm hm (hχ.sub contDiff_const)
       (fun k ↦ by simpa only [Complex.ofReal_sub] using hfc k) u
-  have hMg_eq : mulFourierSeries (fourierCoeff gc) (ι u) = M_χ (ι u) - (cbar : ℂ) • ι u := by
-    have hfc_eq : fourierCoeff gc = fourierCoeff χc +
-        fourierCoeff (fun _ : AddCircle (2 * Real.pi) ↦ (-(cbar : ℂ))) := by
+  have hMg_eq :
+      mulFourierSeries (AddCircle.fourierCoeff gc) (ι u) = M_χ (ι u) - (cbar : ℂ) • ι u := by
+    have hfc_eq : AddCircle.fourierCoeff gc = AddCircle.fourierCoeff χc +
+        AddCircle.fourierCoeff (fun _ : AddCircle (2 * Real.pi) ↦ (-(cbar : ℂ))) := by
       have hint1 : Integrable χc AddCircle.haarAddCircle :=
         (Complex.continuous_ofReal.comp
           (continuous_of_contDiff_circle hχ)).integrable_of_hasCompactSupport
@@ -383,11 +393,11 @@ private theorem im_inner_mulFourierSeries_sI_deriv {χ m : AddCircle (2 * Real.p
       ext n
       rw [show gc = χc + fun _ ↦ (-(cbar : ℂ)) from
             funext fun x ↦ by simp [gc, χc, sub_eq_add_neg],
-        fourierCoeff.add hint1 (integrable_const _)]
-    have hsχ : Summable fun k : ℤ ↦ weight |(0 : ℝ)| k * ‖fourierCoeff χc k‖ :=
+        AddCircle.fourierCoeff_add hint1 (integrable_const _)]
+    have hsχ : Summable fun k : ℤ ↦ weight |(0 : ℝ)| k * ‖AddCircle.fourierCoeff χc k‖ :=
       summable_weight_mul_norm_fourierCoeff_of_contDiff (contDiff_ofReal_circle hχ) _
     have hsc : Summable fun k : ℤ ↦ weight |(0 : ℝ)| k *
-        ‖fourierCoeff (fun _ : AddCircle (2 * Real.pi) ↦ (-(cbar : ℂ))) k‖ :=
+        ‖AddCircle.fourierCoeff (fun _ : AddCircle (2 * Real.pi) ↦ (-(cbar : ℂ))) k‖ :=
       summable_weight_mul_norm_fourierCoeff_of_contDiff contDiff_const _
     rw [hfc_eq, mulFourierSeries_add hsχ hsc, add_apply, mulFourierSeries_const,
       neg_smul, sub_eq_add_neg]
@@ -413,8 +423,8 @@ private theorem im_inner_mulFourierSeries_sI_deriv {χ m : AddCircle (2 * Real.p
 private theorem ode_multiplier_estimate {χ m : AddCircle (2 * Real.pi) → ℝ}
     (hχ : ContDiff ℝ ∞ fun x : ℝ ↦ χ x) (hχ0 : ∀ x, 0 ≤ χ x)
     (hm : ContDiff ℝ ∞ fun x : ℝ ↦ m x)
-    (hfc : ∀ k : ℤ, (Complex.I * k) * fourierCoeff (fun x ↦ (m x : ℂ)) k =
-      fourierCoeff (fun x ↦ (χ x - ∫ y, χ y ∂AddCircle.haarAddCircle : ℂ)) k)
+    (hfc : ∀ k : ℤ, (Complex.I * k) * AddCircle.fourierCoeff (fun x ↦ (m x : ℂ)) k =
+      AddCircle.fourierCoeff (fun x ↦ (χ x - ∫ y, χ y ∂AddCircle.haarAddCircle : ℂ)) k)
     {Mm : ℝ} (hMm0 : 0 < Mm) (hMm : ∀ x, |m x| ≤ Mm)
     (hcbar : 0 < ∫ y, χ y ∂AddCircle.haarAddCircle)
     {s : ℝ} (hs : s = 1 ∨ s = -1) {σ : ℝ} (hσ : 1 ≤ |σ|) (u : CircleSobolev 1 ℂ) :
@@ -423,13 +433,13 @@ private theorem ode_multiplier_estimate {χ m : AddCircle (2 * Real.pi) → ℝ}
         ‖((s : ℂ) * Complex.I) • derivative (2 * Real.pi) (show (0 : ℝ) + 1 ≤ 1 by norm_num) u -
           ((σ ^ 2 : ℝ) : ℂ) • inclusion (show (0 : ℝ) ≤ 1 by norm_num) u +
           ((σ : ℂ) * Complex.I) •
-            mulFourierSeries (fourierCoeff fun x ↦ (χ x : ℂ))
+            mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (χ x : ℂ))
               (inclusion (show (0 : ℝ) ≤ 1 by norm_num) u)‖ := by
   set cbar : ℝ := ∫ y, χ y ∂AddCircle.haarAddCircle
   set ι := inclusion (E := ℂ) (show (0 : ℝ) ≤ 1 by norm_num)
   set D := derivative (E := ℂ) (2 * Real.pi) (show (0 : ℝ) + 1 ≤ 1 by norm_num)
-  set M_χ := mulFourierSeries (s := 0) (E := ℂ) (fourierCoeff fun x ↦ (χ x : ℂ))
-  set M_m := mulFourierSeries (s := 0) (E := ℂ) (fourierCoeff fun x ↦ (m x : ℂ))
+  set M_χ := mulFourierSeries (s := 0) (E := ℂ) (AddCircle.fourierCoeff fun x ↦ (χ x : ℂ))
+  set M_m := mulFourierSeries (s := 0) (E := ℂ) (AddCircle.fourierCoeff fun x ↦ (m x : ℂ))
   set g := ((s : ℂ) * Complex.I) • D u - ((σ ^ 2 : ℝ) : ℂ) • ι u + ((σ : ℂ) * Complex.I) • M_χ (ι u)
   have hE_nonneg : 0 ≤ (inner ℂ (ι u) (M_χ (ι u))).re :=
     re_inner_mulFourierSeries_nonneg hχ hχ0 (ι u)
@@ -531,10 +541,10 @@ private theorem low_freq_estimate {χ : AddCircle (2 * Real.pi) → ℝ}
     {σ : ℝ} (hσ : 1 ≤ |σ|) (w : CircleSobolev 1 ℂ) :
     (σ ^ 2 / 2) * ‖freqCutoffProj (σ ^ 2 / 2) (inclusion (show (0 : ℝ) ≤ 1 by norm_num) w)‖ ≤
       ‖halfWaveDampedOp χ σ w‖ +
-        |σ| * ‖mulFourierSeries (fourierCoeff fun x ↦ (χ x : ℂ))
+        |σ| * ‖mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (χ x : ℂ))
           (inclusion (show (0 : ℝ) ≤ 1 by norm_num) w)‖ := by
   set ι := inclusion (E := ℂ) (show (0 : ℝ) ≤ 1 by norm_num)
-  set M_χ := mulFourierSeries (s := 0) (E := ℂ) (fourierCoeff fun x ↦ (χ x : ℂ))
+  set M_χ := mulFourierSeries (s := 0) (E := ℂ) (AddCircle.fourierCoeff fun x ↦ (χ x : ℂ))
   set R : ℝ := σ ^ 2 / 2
   set f := halfWaveDampedOp χ σ w
   set w_low := freqCutoffProj R (ι w)
@@ -598,7 +608,7 @@ theorem exists_norm_le_halfWaveDampedOp {χ : AddCircle (2 * Real.pi) → ℝ}
       ‖inclusion (show (0 : ℝ) ≤ 1 by norm_num) w‖ ≤ C * ‖halfWaveDampedOp χ σ w‖ := by
   set ι := inclusion (E := ℂ) (show (0 : ℝ) ≤ 1 by norm_num)
   set D := derivative (E := ℂ) (2 * Real.pi) (show (0 : ℝ) + 1 ≤ 1 by norm_num)
-  set M_χ := mulFourierSeries (s := 0) (E := ℂ) (fourierCoeff fun x ↦ (χ x : ℂ))
+  set M_χ := mulFourierSeries (s := 0) (E := ℂ) (AddCircle.fourierCoeff fun x ↦ (χ x : ℂ))
   have hcbar : 0 < ∫ y, χ y ∂AddCircle.haarAddCircle :=
     mean_pos_of_nonneg_exists_ne_zero hχ hχ0 hχne
   obtain ⟨M, hM0, hM⟩ := exists_bound_of_contDiff_circle hχ
@@ -854,7 +864,7 @@ theorem bijective_halfWaveDampedOp_of_injective {χ : AddCircle (2 * Real.pi) �
     (hinj : Function.Injective (halfWaveDampedOp χ σ)) :
     Function.Bijective (halfWaveDampedOp χ σ) := by
   set ι := inclusion (E := ℂ) (show (0 : ℝ) ≤ 1 by norm_num)
-  set M_χ := mulFourierSeries (s := 0) (E := ℂ) (fourierCoeff fun x ↦ (χ x : ℂ))
+  set M_χ := mulFourierSeries (s := 0) (E := ℂ) (AddCircle.fourierCoeff fun x ↦ (χ x : ℂ))
   set B_op : CircleSobolev 0 ℂ →L[ℂ] CircleSobolev 0 ℂ :=
     (-(((σ ^ 2 + 1 : ℝ) : ℂ))) • ContinuousLinearMap.id ℂ _ + ((σ : ℂ) * Complex.I) • M_χ
   set K : CircleSobolev 1 ℂ →L[ℂ] CircleSobolev 0 ℂ := B_op.comp ι
@@ -960,11 +970,12 @@ end FredholmAndEquiv
 section Witnesses
 
 private theorem contDiff_fourier_one_two_pi :
-    ContDiff ℝ ∞ fun x : ℝ ↦ fourier (T := 2 * Real.pi) 1 (x : AddCircle (2 * Real.pi)) := by
-  have hfun : (fun x : ℝ ↦ fourier (T := 2 * Real.pi) 1 (x : AddCircle (2 * Real.pi))) =
+    ContDiff ℝ ∞ fun x : ℝ ↦
+      AddCircle.fourier (T := 2 * Real.pi) 1 (x : AddCircle (2 * Real.pi)) := by
+  have hfun : (fun x : ℝ ↦ AddCircle.fourier (T := 2 * Real.pi) 1 (x : AddCircle (2 * Real.pi))) =
       fun x : ℝ ↦ Complex.exp
         (2 * Real.pi * Complex.I * ((1 : ℤ) : ℂ) * (x : ℂ) / ((2 * Real.pi : ℝ) : ℂ)) := by
-    ext x; rw [fourier_coe_apply]
+    ext x; rw [AddCircle.fourier_coe_apply]
   rw [hfun]
   have hof : ContDiff ℝ ∞ fun x : ℝ ↦ (x : ℂ) := Complex.ofRealCLM.contDiff
   fun_prop
@@ -973,7 +984,7 @@ private theorem contDiff_fourier_one_two_pi :
 smooth, nonnegative, nonzero at `0` (`χ 0 = 2`), and satisfies the uniform high-frequency
 resolvent bound `exists_halfWaveDampedOpEquiv_norm_le`. -/
 theorem witness_halfWaveDampedOp_pos :
-    let χ : AddCircle (2 * Real.pi) → ℝ := fun x ↦ 1 + (fourier 1 x).re
+    let χ : AddCircle (2 * Real.pi) → ℝ := fun x ↦ 1 + (AddCircle.fourier 1 x).re
     ContDiff ℝ ∞ (fun x : ℝ ↦ χ x) ∧ (∀ x, 0 ≤ χ x) ∧ (∃ x, χ x ≠ 0) ∧
       ∃ C > 0, ∃ σ₀ > 0, ∀ σ : ℝ, σ₀ ≤ |σ| →
         ∃ e : CircleSobolev 1 ℂ ≃L[ℂ] CircleSobolev 0 ℂ,
@@ -983,8 +994,8 @@ theorem witness_halfWaveDampedOp_pos :
   have hχ : ContDiff ℝ ∞ fun x : ℝ ↦ χ x :=
     contDiff_const.add (Complex.reCLM.contDiff.comp contDiff_fourier_one_two_pi)
   have hχ0 : ∀ x, 0 ≤ χ x := fun x ↦ by
-    have hre : |(fourier (T := 2 * Real.pi) 1 x).re| ≤ 1 :=
-      (Complex.abs_re_le_norm _).trans (by simp [fourier_apply])
+    have hre : |(AddCircle.fourier (T := 2 * Real.pi) 1 x).re| ≤ 1 :=
+      (Complex.abs_re_le_norm _).trans (by simp [AddCircle.fourier_apply])
     have ⟨h1, _⟩ := abs_le.1 hre
     dsimp only [χ]; linarith
   have hχne : ∃ x, χ x ≠ 0 := ⟨0, by dsimp only [χ]; simp⟩
@@ -1002,11 +1013,11 @@ theorem witness_halfWaveDampedOp_zero_not_injective (n : ℕ) :
       coeff_absDeriv_two_pi, coeff_smul, coeff_smul, Pi.smul_apply, Pi.smul_apply,
       coeff_inclusion, coeff_zero]
     have hM0 : mulFourierSeries (s := 0) (E := ℂ)
-        (fourierCoeff fun x : AddCircle (2 * Real.pi) ↦ (((0 : AddCircle (2 * Real.pi) → ℝ) x) : ℂ))
-        = 0 := by
-      have hfc0 : fourierCoeff
+        (AddCircle.fourierCoeff fun x : AddCircle (2 * Real.pi) ↦
+          (((0 : AddCircle (2 * Real.pi) → ℝ) x) : ℂ)) = 0 := by
+      have hfc0 : AddCircle.fourierCoeff
           (fun x : AddCircle (2 * Real.pi) ↦ (((0 : AddCircle (2 * Real.pi) → ℝ) x) : ℂ)) = 0 := by
-        ext m; simp [fourierCoeff]
+        ext m; simp [AddCircle.fourierCoeff]
       have h0 := mulFourierSeries_smul (s := 0) (E := ℂ) (g := 0) (0 : ℂ)
       rw [hfc0]; simpa using h0
     simp only [hM0, zero_apply, coeff_zero, smul_eq_mul, coeff_single]

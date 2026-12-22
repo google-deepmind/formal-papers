@@ -62,6 +62,11 @@ expanding-annulus lemma ($\lim_{R \to \infty} \lambda_{N,\alpha,j}(R, R + 1) = (
   `ODE.setOf_exists_isRadialLinearDirichletSolOn_eq`,
   `ODE.abs_radialLinearDirichletEig_sub_le`, `ODE.tendsto_radialLinearDirichletEig_atTop`.
 * `ODE.exists_isLinearDirichletEigenpair_witness`, `ODE.not_isLinearDirichletSolOn_witness`.
+
+## References
+
+* Anderson L. A. de Araujo, *Asymptotic behavior for the radial eigenvalues of p-Laplacian in
+  certain annular domains*, arXiv:1705.05182 (2017) (source licensed under CC0 1.0).
 -/
 
 public section

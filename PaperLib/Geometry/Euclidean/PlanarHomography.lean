@@ -65,6 +65,9 @@ and fields. All results are proved unconditionally under standard Lean axioms (`
 
 * M. Berger, *Geometry I*, Universitext, Springer, Berlin, 1987,
   `doi:10.1007/978-3-540-93815-6`.
+* Shintaro Shiba, Yoshimitsu Aoki, Guillermo Gallego, *A Fast Geometric Regularizer to Mitigate
+  Event Collapse in the Contrast Maximization Framework*, arXiv:2212.07350 (2022) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

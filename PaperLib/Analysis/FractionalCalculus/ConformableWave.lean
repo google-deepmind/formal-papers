@@ -64,6 +64,12 @@ spaces `E`, and mixed conformable-time / classical-space traveling-wave reductio
   `FractionalCalculus.deriv_iteratedDeriv_wave_x_t`:
   classical spatial differentiation at `β = 1` and comparison between conformable and classical
   mixed time-space dispersion operators.
+
+## References
+
+* Sirendaoreji, *Exponential--Weierstrass type, exponential--Jacobi type and solitary type
+  solutions to some conformable fractional equations*, arXiv:2011.05635 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public noncomputable section

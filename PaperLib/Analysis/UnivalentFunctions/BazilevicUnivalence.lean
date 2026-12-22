@@ -18,6 +18,11 @@ import TauCeti.Analysis.Calculus.MeanValue
 Proves Bazilevič's univalence theorem ($\mathcal{B} \subseteq \mathcal{S}$) and the inclusion
 chain $\mathcal{K} \subseteq \mathcal{S}^*(\alpha) \subseteq \mathcal{C} \subseteq \mathcal{B}
 \subseteq \mathcal{S}$ on `Metric.ball (0 : ℂ) 1`, all under standard Lean axioms.
+
+## References
+
+* Om Ahuja, Asena Çetinkaya, Naveen Kumar Jain, *Mittag-Leffler Operator Connected with Certain
+  Subclasses of Bazilevič functions*, arXiv:2109.13509 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -314,7 +319,7 @@ private lemma hasDerivWithinAt_integral_of_continuousOn {a b t₀ : ℝ} (hab : 
       HasDerivWithinAt (fun u : ℝ ↦ ∫ s in t₀..u, g s) (g t) (Set.Icc a b) t := fun t ht ↦ by
   let gt (s : ℝ) := g (Set.projIcc a b hab s : ℝ)
   have hgt_c : Continuous gt := hg.comp_continuous
-    (continuous_subtype_val.comp continuous_projIcc) fun s ↦ (Set.projIcc a b hab s).2
+    (continuous_subtypeVal.comp continuous_projIcc) fun s ↦ (Set.projIcc a b hab s).property
   have hgt_eq : ∀ s ∈ Set.Icc a b, gt s = g s :=
     fun s hs ↦ by simp [gt, Set.projIcc_of_mem hab hs]
   exact ((intervalIntegral.integral_hasDerivAt_right (hgt_c.intervalIntegrable t₀ t)
@@ -508,18 +513,18 @@ private lemma bazilevic_step4 {R₀ δ ϑ c : ℝ} (hR₀ : 1 < R₀) (hδ : 0 <
     let st (s : ℝ) := (Set.projIcc 0 T hT s : ℝ)
     let ut (u : ℝ) := (Set.projIcc 0 1 zero_le_one u : ℝ)
     let arg (p : ℝ × ℝ) : ℂ := (ut p.2 : ℂ) * (φ ∘ st) p.1
-    have hst_c : Continuous st := continuous_subtype_val.comp continuous_projIcc
-    have hφt_c := hφ_c.comp_continuous hst_c fun s ↦ (Set.projIcc 0 T hT s).2
+    have hst_c : Continuous st := continuous_subtypeVal.comp continuous_projIcc
+    have hφt_c := hφ_c.comp_continuous hst_c fun s ↦ (Set.projIcc 0 T hT s).property
     have harg_b (p : ℝ × ℝ) : arg p ∈ Metric.ball (0 : ℂ) 1 := mem_ball_zero_iff.mpr <| by
-      have huI := (Set.projIcc 0 1 zero_le_one p.2).2
+      have huI := (Set.projIcc 0 1 zero_le_one p.2).property
       rw [show arg p = (ut p.2 : ℂ) * (φ ∘ st) p.1 from rfl, norm_mul, Complex.norm_real,
         Real.norm_of_nonneg huI.1]
       exact (mul_le_of_le_one_left (norm_nonneg _) huI.2).trans_lt
-        (mem_ball_zero_iff.mp (hφ_b _ (Set.projIcc 0 T hT p.1).2))
+        (mem_ball_zero_iff.mp (hφ_b _ (Set.projIcc 0 T hT p.1).property))
     have hcmp {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f (Metric.ball 0 R₀)) :
         Continuous (fun p ↦ f (arg p)) :=
       (hf.mono hsub_b).continuousOn.comp_continuous ((Complex.continuous_ofReal.comp
-        ((continuous_subtype_val.comp continuous_projIcc).comp continuous_snd)).mul
+        ((continuous_subtypeVal.comp continuous_projIcc).comp continuous_snd)).mul
         (hφt_c.comp continuous_fst)) harg_b
     have hst_c' : Continuous (fun p : ℝ × ℝ ↦ a * (st p.1 : ℂ)) :=
       continuous_const.mul (Complex.continuous_ofReal.comp (hst_c.comp continuous_fst))
@@ -528,7 +533,7 @@ private lemma bazilevic_step4 {R₀ δ ϑ c : ℝ} (hR₀ : 1 < R₀) (hδ : 0 <
     have hF_c : Continuous F := ((hφt_c.comp continuous_fst).mul ((hcmp
       (hQ_diff.deriv isOpen_ball)).add (hst_c'.mul (hcmp (hG_diff.deriv isOpen_ball))))).div
       ((hcmp hQ_diff).add (hst_c'.mul (hcmp hG_diff)))
-      fun p ↦ hH_ne _ (Set.projIcc 0 T hT p.1).2.1 _ (harg_b p)
+      fun p ↦ hH_ne _ (Set.projIcc 0 T hT p.1).property.1 _ (harg_b p)
     refine ContinuousOn.add (fun s hs ↦ (ContinuousAt.comp (g := Complex.log)
       (f := fun u : ℝ ↦ 1 + a * (u : ℂ))
       (continuousAt_clog (ha.symm ▸ bazilevicParam_one_add_slit hϑ τ hs.1))

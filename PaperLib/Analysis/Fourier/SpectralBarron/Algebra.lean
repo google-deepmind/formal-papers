@@ -223,8 +223,8 @@ theorem dense_range_embed (d : ℕ) {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :
     congr 1
     rw [← tsum_subtype_eq_of_support_subset (s := (freqBox d N : Set (Fin d → ℕ))ᶜ)]
     · refine tsum_congr fun k ↦ ?_
-      have hk : k.1 ∉ freqBox d N := k.2
-      rw [hdiff k.1, ite_eq_right hk]
+      have hk : k.val ∉ freqBox d N := k.property
+      rw [hdiff k.val, ite_eq_right hk]
     · intro k hk
       simp only [Function.mem_support, ne_eq, hdiff] at hk
       by_contra hmem
@@ -357,7 +357,7 @@ lemma summable_mulCoeff_and_bound {s : ℝ} (hs : 0 ≤ s) (u v : SpectralBarron
     barronWeight s (πc p) * ((2 : ℝ)⁻¹ ^ d * |u.coeff p.1| * |v.coeff p.2.1|)
   have hF_sum : Summable F := summable_mul_triple hs u v
   have hF_nn : ∀ p, 0 ≤ F p := fun p ↦ mul_nonneg (barronWeight_pos s _).le (by positivity)
-  let G : (Fin d → ℕ) → ℝ := fun m ↦ ∑' p : πc ⁻¹' {m}, F p.1
+  let G : (Fin d → ℕ) → ℝ := fun m ↦ ∑' p : πc ⁻¹' {m}, F p.val
   have hG_hasSum : HasSum G (∑' p, F p) := hF_sum.hasSum.tsum_fiberwise πc
   have hG_sum : Summable G := hG_hasSum.summable
   have hG_tsum : ∑' m : Fin d → ℕ, G m = ∑' p, F p := hG_hasSum.tsum_eq
@@ -383,7 +383,7 @@ lemma summable_mulCoeff_and_bound {s : ℝ} (hs : 0 ≤ s) (u v : SpectralBarron
       _ = G m := by
           rw [← tsum_subtype_eq_of_support_subset (s := πc ⁻¹' {m})]
           · refine tsum_congr fun p ↦ ?_
-            have hpm : πc p.1 = m := p.2
+            have hpm : πc p.val = m := p.property
             rw [ite_eq_left hpm, Real.norm_eq_abs, abs_mul, abs_mul,
               abs_of_nonneg (by positivity : (0 : ℝ) ≤ (2 : ℝ)⁻¹ ^ d)]
             dsimp only [F]
@@ -487,7 +487,7 @@ theorem eval_mul {s : ℝ} (hs : 0 ≤ s) (u v : SpectralBarron d s)
     rw [coeff_mul, mulCoeff, ← tsum_mul_right]
     rw [← tsum_subtype_eq_of_support_subset (s := πc ⁻¹' {m})]
     · refine tsum_congr fun p ↦ ?_
-      have hpm : cosineModeCombine p.1.1 p.1.2.1 p.1.2.2 = m := p.2
+      have hpm : cosineModeCombine p.val.1 p.val.2.1 p.val.2.2 = m := p.property
       rw [ite_eq_left hpm]
       dsimp only [T, πc]
       rw [hpm]
@@ -642,11 +642,11 @@ lemma mem_nonnegCone_iff {u : SpectralBarron d s} :
 /-- `nonnegCone d s` is closed in `SpectralBarron d s`. -/
 lemma isClosed_nonnegCone (d : ℕ) (s : ℝ) : IsClosed (nonnegCone d s) := by
   have heq : nonnegCone d s =
-      ⋂ x : unitClosedCube d, {u : SpectralBarron d s | (0 : ℝ) ≤ u.eval x.1} := by
+      ⋂ x : unitClosedCube d, {u : SpectralBarron d s | (0 : ℝ) ≤ u.eval x.val} := by
     ext u; simp [mem_nonnegCone_iff]
   rw [heq]
   refine isClosed_iInter fun x ↦ isClosed_le continuous_const ?_
-  have heval_cont : Continuous (fun u : SpectralBarron d s ↦ u.eval x.1) :=
+  have heval_cont : Continuous (fun u : SpectralBarron d s ↦ u.eval x.val) :=
     (ContinuousMap.evalCLM ℝ x).continuous.comp (toContinuousMap d s).continuous
   exact heval_cont
 

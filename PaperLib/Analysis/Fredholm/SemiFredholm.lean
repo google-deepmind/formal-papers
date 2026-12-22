@@ -10,6 +10,7 @@ import Mathlib.Topology.MetricSpace.Sequences
 import TauCeti.Analysis.Fredholm.ContinuousFamily
 import TauCeti.Analysis.Fredholm.Parametric
 import TauCeti.Analysis.Fredholm.Transpose
+import TauCeti.Analysis.LocallyConvex.Transpose
 import TauCeti.Analysis.Normed.Module.Dual.Functoriality
 import TauCeti.Analysis.Normed.Module.Dual.Quotient
 import TauCeti.Analysis.Normed.Operator.ClosedRange
@@ -41,6 +42,11 @@ This module develops upper and lower semi-Fredholm operators, the extended Fredh
 - `ContinuousLinearMap.IsUpperSemiFredholm.exists_pos_norm_sub_lt`,
   `ContinuousLinearMap.HasClosedFiniteCoker.exists_pos_norm_sub_lt`,
   `ContinuousLinearMap.lpDoubleShift`
+
+## References
+
+* Nikola Sarajlija, *Invertibility properties of operator matrices on Hilbert spaces*,
+  arXiv:2112.02350 (2021) (source licensed under CC BY 4.0).
 -/
 
 open Module Submodule Topology Filter
@@ -72,7 +78,8 @@ structure IsUpperSemiFredholm (T : E →L[𝕜] F) : Prop where
 @[simp, grind =] theorem isUpperSemiFredholm_iff (T : E →L[𝕜] F) :
     T.IsUpperSemiFredholm ↔ IsStrictMap T ∧ IsClosed (T.range : Set F) ∧
       FiniteDimensional 𝕜 T.ker ∧ T.ker.ClosedComplemented :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
+  ⟨fun h ↦ ⟨h.isStrictMap, h.isClosed_range, h.finite_ker, h.closedComplemented_ker⟩, fun ⟨h1, h2,
+      h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
 
 /-- Lower semi-Fredholm predicate ($T \in \Phi_-(E, F)$): strict map with closed
 finite-codimension range and topologically complemented kernel. -/
@@ -90,7 +97,8 @@ structure IsLowerSemiFredholm (T : E →L[𝕜] F) : Prop where
 @[simp, grind =] theorem isLowerSemiFredholm_iff (T : E →L[𝕜] F) :
     T.IsLowerSemiFredholm ↔ IsStrictMap T ∧ IsClosed (T.range : Set F) ∧
       T.range.CoFG ∧ T.ker.ClosedComplemented :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
+  ⟨fun h ↦ ⟨h.isStrictMap, h.isClosed_range, h.finite_coker, h.closedComplemented_ker⟩, fun ⟨h1,
+      h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
 
 /-- Closed finite-codimension range predicate ($T \in \widetilde{\Phi}_-(E, F)$): strict map
 with closed range of finite codimension, without requiring a complement for $\ker T$. -/
@@ -106,35 +114,39 @@ structure HasClosedFiniteCoker (T : E →L[𝕜] F) : Prop where
 codimension. -/
 @[simp, grind =] theorem hasClosedFiniteCoker_iff (T : E →L[𝕜] F) :
     T.HasClosedFiniteCoker ↔ IsStrictMap T ∧ IsClosed (T.range : Set F) ∧ T.range.CoFG :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+  ⟨fun h ↦ ⟨h.isStrictMap, h.isClosed_range, h.finite_coker⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
 
 /-- Every lower semi-Fredholm operator has closed finite-codimension range. -/
 theorem IsLowerSemiFredholm.hasClosedFiniteCoker {T : E →L[𝕜] F} (hT : T.IsLowerSemiFredholm) :
-    T.HasClosedFiniteCoker := ⟨hT.1, hT.2, hT.3⟩
+    T.HasClosedFiniteCoker := ⟨hT.isStrictMap, hT.isClosed_range, hT.finite_coker⟩
 
 /-- Every Fredholm operator is upper semi-Fredholm. -/
 theorem IsFredholm.isUpperSemiFredholm {T : E →L[𝕜] F} (hT : T.IsFredholm) :
-    T.IsUpperSemiFredholm := ⟨hT.1, hT.2, hT.3, hT.5⟩
+    T.IsUpperSemiFredholm :=
+        ⟨hT.isStrictMap, hT.isClosed_range, hT.finite_ker, hT.closedComplemented_ker⟩
 
 /-- Every Fredholm operator is lower semi-Fredholm. -/
 theorem IsFredholm.isLowerSemiFredholm {T : E →L[𝕜] F} (hT : T.IsFredholm) :
-    T.IsLowerSemiFredholm := ⟨hT.1, hT.2, hT.4, hT.5⟩
+    T.IsLowerSemiFredholm :=
+        ⟨hT.isStrictMap, hT.isClosed_range, hT.finite_coker, hT.closedComplemented_ker⟩
 
 /-- Every Fredholm operator has closed finite-codimension range. -/
 theorem IsFredholm.hasClosedFiniteCoker {T : E →L[𝕜] F} (hT : T.IsFredholm) :
-    T.HasClosedFiniteCoker := ⟨hT.1, hT.2, hT.4⟩
+    T.HasClosedFiniteCoker := ⟨hT.isStrictMap, hT.isClosed_range, hT.finite_coker⟩
 
 /-- Fredholm decomposition: $T \in \Phi(E, F) \iff T \in \Phi_+(E, F) \cap \widetilde{\Phi}_-$. -/
 theorem isFredholm_iff_isUpperSemiFredholm_and_hasClosedFiniteCoker (T : E →L[𝕜] F) :
     T.IsFredholm ↔ T.IsUpperSemiFredholm ∧ T.HasClosedFiniteCoker :=
   ⟨fun h ↦ ⟨h.isUpperSemiFredholm, h.hasClosedFiniteCoker⟩,
-    fun ⟨hu, hl⟩ ↦ ⟨hu.1, hu.2, hu.3, hl.3, hu.4⟩⟩
+    fun ⟨hu, hl⟩ ↦ ⟨hu.isStrictMap, hu.isClosed_range, hu.finite_ker, hl.finite_coker,
+        hu.closedComplemented_ker⟩⟩
 
 /-- Fredholm decomposition: $T \in \Phi(E, F) \iff T \in \Phi_+(E, F) \cap \Phi_-(E, F)$. -/
 theorem isFredholm_iff_isUpperSemiFredholm_and_isLowerSemiFredholm (T : E →L[𝕜] F) :
     T.IsFredholm ↔ T.IsUpperSemiFredholm ∧ T.IsLowerSemiFredholm :=
   ⟨fun h ↦ ⟨h.isUpperSemiFredholm, h.isLowerSemiFredholm⟩,
-    fun ⟨hu, hl⟩ ↦ ⟨hu.1, hu.2, hu.3, hl.3, hu.4⟩⟩
+    fun ⟨hu, hl⟩ ↦ ⟨hu.isStrictMap, hu.isClosed_range, hu.finite_ker, hl.finite_coker,
+        hu.closedComplemented_ker⟩⟩
 
 /-- The *nullity* $\alpha(T) = \dim_{\mathbb{K}}(\ker T) \in \mathbb{N}_\infty$ of a continuous
 linear map $T \colon E \to F$, delegating to `LinearMap.nullity`. -/
@@ -344,7 +356,7 @@ private lemma isClosed_range_comp_of_closed_finite_ker {S : F →L[𝕜] G} {T :
   have hanti : AntilipschitzWith (Real.toNNReal C) A :=
     AntilipschitzWith.of_le_mul_dist fun x y ↦ by
       simpa [dist_eq_norm, ← map_sub, A, Real.coe_toNNReal C hC.le] using
-        hbound ((x : F) - (y : F)) ((T.range ⊓ M).sub_mem x.2 y.2).2
+        hbound ((x : F) - (y : F)) ((T.range ⊓ M).sub_mem x.property y.property).2
   have hSA_closed : IsClosed ((Submodule.map (S : F →ₗ[𝕜] G) (T.range ⊓ M)) : Set G) := by
     convert hanti.isClosed_range A.uniformContinuous using 1; ext z; simp [A]
   let P : T.range →ₗ[𝕜] S.ker := (S.ker.projectionOnto M hM.isCompl).comp T.range.subtype
@@ -401,7 +413,7 @@ omit [CompleteSpace F] in
 theorem isLowerSemiFredholm_iff_hasClosedFiniteCoker (T : E →L[𝕜] F) :
     T.IsLowerSemiFredholm ↔ T.HasClosedFiniteCoker :=
   ⟨IsLowerSemiFredholm.hasClosedFiniteCoker,
-    fun h ↦ ⟨h.1, h.2, h.3, closedComplemented_ker_hilbert T⟩⟩
+    fun h ↦ ⟨h.isStrictMap, h.isClosed_range, h.finite_coker, closedComplemented_ker_hilbert T⟩⟩
 
 /-- On Hilbert spaces, $T \in \Phi_-(E, F)$ iff $\mathrm{ran}\,T$ has finite codimension. -/
 theorem isLowerSemiFredholm_iff_cofg_range (T : E →L[𝕜] F) :
@@ -500,7 +512,7 @@ theorem exists_pos_surjective_and_not_finiteDimensional_ker
   have hlift (x : A₀.ker) : ∃ z : A.ker, ‖(x : G) - (z : G)‖ ≤ (1 / (8 * B)) * ‖(x : G)‖ := by
     let h := A (x : G)
     have hh : ‖h‖ ≤ ‖A - A₀‖ * ‖(x : G)‖ := by
-      have : h = (A - A₀) (x : G) := by simp [h, show A₀ (x : G) = 0 from x.2]
+      have : h = (A - A₀) (x : G) := by simp [h, show A₀ (x : G) = 0 from x.property]
       rw [this]; exact (A - A₀).le_opNorm _
     let ε := ‖h‖ / ((R.nnNorm : ℝ)⁻¹ - ‖A - A₀‖)
     have hmem : h ∈ Metric.closedBall (A 0) (((R.nnNorm : ℝ)⁻¹ - (‖A - A₀‖₊ : ℝ)) * ε) := by
@@ -719,7 +731,7 @@ theorem IsUpperSemiFredholm.exists_pos_norm_sub_lt {T : E →L[𝕜] F}
     have hanti : AntilipschitzWith (Real.toNNReal (2 * C)) A :=
       AntilipschitzWith.of_le_mul_dist fun x y ↦ by
         simpa [dist_eq_norm, ← map_sub, A, Real.coe_toNNReal (2 * C) (by positivity)] using
-          hBm ((x : E) - (y : E)) (M.sub_mem x.2 y.2)
+          hBm ((x : E) - (y : E)) (M.sub_mem x.property y.property)
     have hBM_closed : IsClosed ((Submodule.map (B : E →ₗ[𝕜] F) M) : Set F) := by
       convert hanti.isClosed_range A.uniformContinuous using 1; ext z; simp [A]
     have hB_closed : IsClosed (B.range : Set F) := by
@@ -908,11 +920,11 @@ private lemma lpDoubleShiftVec_apply (f : lp (fun _ : ℕ × ℕ ↦ ℂ) 2) (p 
 private def lpDoubleShiftIsometry : lp (fun _ : ℕ × ℕ ↦ ℂ) 2 →ₗᵢ[ℂ] lp (fun _ : ℕ × ℕ ↦ ℂ) 2 where
   toFun := lpDoubleShiftVec
   map_add' f g := lp.ext <| funext fun ⟨_, j⟩ ↦ by
-    rw [lp.coeFn_add, Pi.add_apply, lpDoubleShiftVec_apply, lpDoubleShiftVec_apply,
+    rw [FunLike.coe_add, Pi.add_apply, lpDoubleShiftVec_apply, lpDoubleShiftVec_apply,
       lpDoubleShiftVec_apply]; cases j <;> simp [lpDoubleShiftRaw]
   map_smul' c f := lp.ext <| funext fun ⟨_, j⟩ ↦ by
-    rw [lp.coeFn_smul, Pi.smul_apply, lpDoubleShiftVec_apply, lpDoubleShiftVec_apply,
-      RingHom.id_apply]; cases j <;> simp [lpDoubleShiftRaw, lp.coeFn_smul, Pi.smul_apply]
+    rw [FunLike.coe_smul, Pi.smul_apply, lpDoubleShiftVec_apply, lpDoubleShiftVec_apply,
+      RingHom.id_apply]; cases j <;> simp [lpDoubleShiftRaw]
   norm_map' f := (Real.rpow_left_inj (norm_nonneg _) (norm_nonneg _)
     (by norm_num : (2 : ℝ≥0∞).toReal ≠ 0)).mp
       ((lp.hasSum_norm (by norm_num) (lpDoubleShiftVec f)).unique (hasSum_lpDoubleShiftRaw f))
@@ -978,7 +990,7 @@ private lemma not_cofg_range_lpDoubleShift : ¬ lpDoubleShift.range.CoFG := fun 
         rw [Finsupp.linearCombination_single, Submodule.coe_smul]
         simpa [b] using (lp.single_smul (E := fun _ : ℕ × ℕ ↦ ℂ) 2 (k, 0) c (1 : ℂ)).symm
       rw [hsingle, lp.single_apply, Pi.single_apply, Finsupp.single_apply]
-      by_cases hik : i = k <;> simp [hik, eq_comm]
+      by_cases hik : i = k <;> simp [hik]
   have hinj : Function.Injective e := fun u v huv ↦ Finsupp.ext fun i ↦
     (he_eval u i).symm.trans
       ((congrArg (fun x : lp (fun _ : ℕ × ℕ ↦ ℂ) 2 ↦ x (i, 0)) (congrArg Subtype.val huv)).trans

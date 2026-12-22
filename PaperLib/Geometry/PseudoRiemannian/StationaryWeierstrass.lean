@@ -8,7 +8,8 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.Topology.Compactification.OnePoint.Basic
 public import TauCeti.Analysis.Complex.LogOneAddNormSq
 public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Canonical.EulerCharacteristic
-public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Torus
+public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Torus.Basic
+public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Torus.Genus
 public import TauCeti.Analysis.Complex.RiemannSurface.Genus
 public import TauCeti.Analysis.Complex.RiemannSurface.WeierstrassMap
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
@@ -48,12 +49,9 @@ namespace PseudoEuclidean
 section Minkowski31
 /-- Minkowski signature vector `![1, 1, 1, -1]` of signature `(+, +, +, -)` on `Fin 4`. -/
 def minkowski31Sign : Fin 4 → ℝ := ![1, 1, 1, -1]
-
 lemma minkowski31Sign_def : minkowski31Sign = ![1, 1, 1, -1] := rfl
-
 theorem isCausalSignVec_minkowski31Sign : IsCausalSignVec minkowski31Sign := fun i ↦ by
   fin_cases i <;> norm_num [minkowski31Sign_def]
-
 theorem minkowski31Sign_eq_pseudoEuclideanSign : minkowski31Sign = pseudoEuclideanSign 4 1 := by
   ext i; fin_cases i <;> norm_num [minkowski31Sign_def, pseudoEuclideanSign_apply]
 
@@ -838,26 +836,29 @@ private lemma spinorMatrix_weierstrassVec (φ ψ dh : ℂ) : spinorMatrix (weier
   all_goals (rw [I_sq]; ring)
 variable (g : SpecialLinearGroup (Fin 2) ℂ)
 /-- Möbius transformation of `φ` under `g ∈ SL(2, ℂ)`. -/
-noncomputable def sl2Phi (φ : ℂ) : ℂ := (g.1 0 0 * φ + g.1 0 1) / (g.1 1 0 * φ + g.1 1 1)
+noncomputable def sl2Phi (φ : ℂ) : ℂ := (g.val 0 0 * φ + g.val 0 1) / (g.val 1 0 * φ + g.val 1 1)
 
 /-- Conjugate Möbius transformation of `ψ` under `g ∈ SL(2, ℂ)`. -/
 noncomputable def sl2Psi (ψ : ℂ) : ℂ :=
-  (conj (g.1 0 0) * ψ + conj (g.1 0 1)) / (conj (g.1 1 0) * ψ + conj (g.1 1 1))
+  (conj (g.val 0 0) * ψ + conj (g.val 0 1)) / (conj (g.val 1 0) * ψ + conj (g.val 1 1))
 
 /-- Induced transformation of `dh` under `g ∈ SL(2, ℂ)`. -/
-def sl2Dh (φ ψ dh : ℂ) : ℂ := (g.1 1 0 * φ + g.1 1 1) * (conj (g.1 1 0) * ψ + conj (g.1 1 1)) * dh
+def sl2Dh (φ ψ dh : ℂ) : ℂ :=
+    (g.val 1 0 * φ + g.val 1 1) * (conj (g.val 1 0) * ψ + conj (g.val 1 1)) * dh
 
-lemma sl2Phi_def (φ : ℂ) : sl2Phi g φ = (g.1 0 0 * φ + g.1 0 1) / (g.1 1 0 * φ + g.1 1 1) := rfl
+lemma sl2Phi_def (φ : ℂ) : sl2Phi g φ = (g.val 0 0 * φ + g.val 0 1) / (g.val 1 0 * φ + g.val 1 1) :=
+    rfl
 
 lemma sl2Psi_def (ψ : ℂ) : sl2Psi g ψ =
-    (conj (g.1 0 0) * ψ + conj (g.1 0 1)) / (conj (g.1 1 0) * ψ + conj (g.1 1 1)) := rfl
+    (conj (g.val 0 0) * ψ + conj (g.val 0 1)) / (conj (g.val 1 0) * ψ + conj (g.val 1 1)) := rfl
 
 lemma sl2Dh_def (φ ψ dh : ℂ) :
-    sl2Dh g φ ψ dh = (g.1 1 0 * φ + g.1 1 1) * (conj (g.1 1 0) * ψ + conj (g.1 1 1)) * dh := rfl
+    sl2Dh g φ ψ dh = (g.val 1 0 * φ + g.val 1 1) * (conj (g.val 1 0) * ψ + conj (g.val 1 1)) * dh :=
+      rfl
 
 /-- Complexified Lorentz linear map induced by `g ∈ SL(2, ℂ)` via `H ↦ g H gᴴ`. -/
 noncomputable def sl2ComplexLorentzMap : (Fin 4 → ℂ) →ₗ[ℂ] (Fin 4 → ℂ) where
-  toFun Θ := vecOfSpinorMatrix (g.1 * spinorMatrix Θ * g.1.conjTranspose)
+  toFun Θ := vecOfSpinorMatrix (g.val * spinorMatrix Θ * g.val.conjTranspose)
   map_add' u v := by
     have h : spinorMatrix (u + v) = spinorMatrix u + spinorMatrix v := by
       ext i j; fin_cases i <;> fin_cases j <;> simp [spinorMatrix] <;> ring
@@ -873,7 +874,7 @@ private lemma sl2ComplexLorentzMap_ofReal_im_zero (v : Fin 4 → ℝ) (i : Fin 4
   have hreal : (spinorMatrix (fun j ↦ (v j : ℂ))).conjTranspose =
       spinorMatrix (fun j ↦ (v j : ℂ)) := by
     ext a b; fin_cases a <;> fin_cases b <;> simp [spinorMatrix, Matrix.conjTranspose_apply]; ring
-  set H := g.1 * spinorMatrix (fun j ↦ (v j : ℂ)) * g.1.conjTranspose
+  set H := g.val * spinorMatrix (fun j ↦ (v j : ℂ)) * g.val.conjTranspose
   have hH : H.conjTranspose = H := by
     simp only [H, Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose, hreal,
       Matrix.mul_assoc]
@@ -908,10 +909,10 @@ lemma sl2ComplexLorentzMap_ofReal (v : Fin 4 → ℝ) :
 /-- The spinor map `sl2LorentzMap g` is a Lorentz transformation of `ℝ_1^4`. -/
 theorem isLorentz31Transformation_sl2LorentzMap : IsLorentz31Transformation (sl2LorentzMap g) := by
   rw [isLorentz31Transformation_iff_quad]; intro v
-  have hdet : (g.1 * spinorMatrix (fun j ↦ (v j : ℂ)) * g.1.conjTranspose).det =
+  have hdet : (g.val * spinorMatrix (fun j ↦ (v j : ℂ)) * g.val.conjTranspose).det =
       (spinorMatrix (fun j ↦ (v j : ℂ))).det := by
     rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_conjTranspose, SpecialLinearGroup.det_coe]; simp
-  rw [← spinorMatrix_vecOfSpinorMatrix (g.1 * _ * _), det_spinorMatrix, det_spinorMatrix,
+  rw [← spinorMatrix_vecOfSpinorMatrix (g.val * _ * _), det_spinorMatrix, det_spinorMatrix,
     neg_inj] at hdet
   change complexMinkowski31Quad (sl2ComplexLorentzMap g fun j ↦ (v j : ℂ)) = _ at hdet
   rw [sl2ComplexLorentzMap_ofReal] at hdet
@@ -919,21 +920,21 @@ theorem isLorentz31Transformation_sl2LorentzMap : IsLorentz31Transformation (sl2
 
 /-- Compatibility of the `SL(2, ℂ)` action on `(φ, ψ, dh)` with `sl2ComplexLorentzMap g`. -/
 theorem weierstrassVec_sl2_eq_sl2ComplexLorentzMap {φ ψ dh : ℂ}
-    (hφ : g.1 1 0 * φ + g.1 1 1 ≠ 0) (hψ : conj (g.1 1 0) * ψ + conj (g.1 1 1) ≠ 0) :
+    (hφ : g.val 1 0 * φ + g.val 1 1 ≠ 0) (hψ : conj (g.val 1 0) * ψ + conj (g.val 1 1) ≠ 0) :
     weierstrassVec (sl2Phi g φ) (sl2Psi g ψ) (sl2Dh g φ ψ dh) =
       sl2ComplexLorentzMap g (weierstrassVec φ ψ dh) := by
   have h1 : sl2Phi g φ * sl2Dh g φ ψ dh =
-      (g.1 0 0 * φ + g.1 0 1) * (conj (g.1 1 0) * ψ + conj (g.1 1 1)) * dh := by
+      (g.val 0 0 * φ + g.val 0 1) * (conj (g.val 1 0) * ψ + conj (g.val 1 1)) * dh := by
     rw [sl2Phi_def, sl2Dh_def, ← mul_assoc, ← mul_assoc, div_mul_cancel₀ _ hφ]
   have h2 : sl2Psi g ψ * sl2Dh g φ ψ dh =
-      (g.1 1 0 * φ + g.1 1 1) * (conj (g.1 0 0) * ψ + conj (g.1 0 1)) * dh := by
-    have hc := div_mul_cancel₀ (conj (g.1 0 0) * ψ + conj (g.1 0 1)) hψ
-    rw [sl2Psi_def, sl2Dh_def]; linear_combination (g.1 1 0 * φ + g.1 1 1) * dh * hc
+      (g.val 1 0 * φ + g.val 1 1) * (conj (g.val 0 0) * ψ + conj (g.val 0 1)) * dh := by
+    have hc := div_mul_cancel₀ (conj (g.val 0 0) * ψ + conj (g.val 0 1)) hψ
+    rw [sl2Psi_def, sl2Dh_def]; linear_combination (g.val 1 0 * φ + g.val 1 1) * dh * hc
   have h3 : sl2Phi g φ * sl2Psi g ψ * sl2Dh g φ ψ dh =
-      (g.1 0 0 * φ + g.1 0 1) * (conj (g.1 0 0) * ψ + conj (g.1 0 1)) * dh := by
+      (g.val 0 0 * φ + g.val 0 1) * (conj (g.val 0 0) * ψ + conj (g.val 0 1)) * dh := by
     rw [mul_assoc, h2, sl2Phi_def, ← mul_assoc, ← mul_assoc, div_mul_cancel₀ _ hφ]
   have hsp : spinorMatrix (weierstrassVec (sl2Phi g φ) (sl2Psi g ψ) (sl2Dh g φ ψ dh)) =
-      g.1 * spinorMatrix (weierstrassVec φ ψ dh) * g.1.conjTranspose := by
+      g.val * spinorMatrix (weierstrassVec φ ψ dh) * g.val.conjTranspose := by
     rw [spinorMatrix_weierstrassVec, spinorMatrix_weierstrassVec]
     ext i j; fin_cases i <;> fin_cases j <;>
       simp only [Fin.zero_eta, Fin.mk_one, Matrix.of_apply, Matrix.mul_apply, Fin.sum_univ_two,
@@ -945,35 +946,35 @@ theorem weierstrassVec_sl2_eq_sl2ComplexLorentzMap {φ ψ dh : ℂ}
   rw [← vecOfSpinorMatrix_spinorMatrix (weierstrassVec (sl2Phi g φ) (sl2Psi g ψ) _), hsp]; rfl
 
 theorem sl2Phi_sub_conj_sl2Psi {φ ψ : ℂ}
-    (hφ : g.1 1 0 * φ + g.1 1 1 ≠ 0) (hψ : conj (g.1 1 0) * ψ + conj (g.1 1 1) ≠ 0) :
+    (hφ : g.val 1 0 * φ + g.val 1 1 ≠ 0) (hψ : conj (g.val 1 0) * ψ + conj (g.val 1 1) ≠ 0) :
     sl2Phi g φ - conj (sl2Psi g ψ) =
-      (φ - conj ψ) / ((g.1 1 0 * φ + g.1 1 1) * (g.1 1 0 * conj ψ + g.1 1 1)) := by
-  have hdet : g.1 0 0 * g.1 1 1 - g.1 0 1 * g.1 1 0 = 1 := by
-    have h := g.2; rw [Matrix.det_fin_two] at h; exact h
-  have hψ' : g.1 1 0 * conj ψ + g.1 1 1 ≠ 0 :=
+      (φ - conj ψ) / ((g.val 1 0 * φ + g.val 1 1) * (g.val 1 0 * conj ψ + g.val 1 1)) := by
+  have hdet : g.val 0 0 * g.val 1 1 - g.val 0 1 * g.val 1 0 = 1 := by
+    have h := g.property; rw [Matrix.det_fin_two] at h; exact h
+  have hψ' : g.val 1 0 * conj ψ + g.val 1 1 ≠ 0 :=
     fun h0 ↦ hψ (by simpa using congrArg (starRingEnd ℂ) h0)
   simp only [sl2Phi_def, sl2Psi_def, map_div₀, map_add, map_mul, RingHomCompTriple.comp_apply,
     RingHom.id_apply]
   rw [div_sub_div _ _ hφ hψ']; congr 1; linear_combination (φ - conj ψ) * hdet
 
-theorem sl2Phi_ne_conj_sl2Psi {φ ψ : ℂ} (hφ : g.1 1 0 * φ + g.1 1 1 ≠ 0)
-    (hψ : conj (g.1 1 0) * ψ + conj (g.1 1 1) ≠ 0) (hreg : φ ≠ conj ψ) :
+theorem sl2Phi_ne_conj_sl2Psi {φ ψ : ℂ} (hφ : g.val 1 0 * φ + g.val 1 1 ≠ 0)
+    (hψ : conj (g.val 1 0) * ψ + conj (g.val 1 1) ≠ 0) (hreg : φ ≠ conj ψ) :
     sl2Phi g φ ≠ conj (sl2Psi g ψ) := by
   rw [← sub_ne_zero, sl2Phi_sub_conj_sl2Psi g hφ hψ]
   exact div_ne_zero (sub_ne_zero.mpr hreg)
     (mul_ne_zero hφ fun h0 ↦ hψ (by simpa using congrArg (starRingEnd ℂ) h0))
 
-theorem weierstrassMetricFactor_sl2 {φ ψ dh : ℂ} (hφ : g.1 1 0 * φ + g.1 1 1 ≠ 0)
-    (hψ : conj (g.1 1 0) * ψ + conj (g.1 1 1) ≠ 0) :
+theorem weierstrassMetricFactor_sl2 {φ ψ dh : ℂ} (hφ : g.val 1 0 * φ + g.val 1 1 ≠ 0)
+    (hψ : conj (g.val 1 0) * ψ + conj (g.val 1 1) ≠ 0) :
     weierstrassMetricFactor (sl2Phi g φ) (sl2Psi g ψ) (sl2Dh g φ ψ dh) =
       weierstrassMetricFactor φ ψ dh := by
   rw [weierstrassMetricFactor_def, weierstrassMetricFactor_def, sl2Phi_sub_conj_sl2Psi g hφ hψ,
     sl2Dh_def]
-  have hnorm_eq : Complex.normSq (g.1 1 0 * conj ψ + g.1 1 1) =
-      Complex.normSq (conj (g.1 1 0) * ψ + conj (g.1 1 1)) := by
-    rw [← Complex.normSq_conj (g.1 1 0 * conj ψ + g.1 1 1)]; simp
-  have hne : Complex.normSq (g.1 1 0 * φ + g.1 1 1) *
-      Complex.normSq (conj (g.1 1 0) * ψ + conj (g.1 1 1)) ≠ 0 :=
+  have hnorm_eq : Complex.normSq (g.val 1 0 * conj ψ + g.val 1 1) =
+      Complex.normSq (conj (g.val 1 0) * ψ + conj (g.val 1 1)) := by
+    rw [← Complex.normSq_conj (g.val 1 0 * conj ψ + g.val 1 1)]; simp
+  have hne : Complex.normSq (g.val 1 0 * φ + g.val 1 1) *
+      Complex.normSq (conj (g.val 1 0) * ψ + conj (g.val 1 1)) ≠ 0 :=
     mul_ne_zero (Complex.normSq_pos.mpr hφ).ne' (Complex.normSq_pos.mpr hψ).ne'
   simp only [map_div₀, map_mul, hnorm_eq]
   linear_combination Complex.normSq dh * div_mul_cancel₀ (Complex.normSq (φ - conj ψ)) hne
@@ -1033,10 +1034,10 @@ noncomputable def normalizeRegularEnd (z₀ w₀ : ℂ) (h : z₀ ≠ conj w₀)
 
 theorem normalizeRegularEnd_spec {z₀ w₀ : ℂ} (h : z₀ ≠ conj w₀) :
     sl2Phi (normalizeRegularEnd z₀ w₀ h) z₀ = 0 ∧
-      conj ((normalizeRegularEnd z₀ w₀ h).1 1 0) * w₀ +
-        conj ((normalizeRegularEnd z₀ w₀ h).1 1 1) = 0 ∧
-      conj ((normalizeRegularEnd z₀ w₀ h).1 0 0) * w₀ +
-        conj ((normalizeRegularEnd z₀ w₀ h).1 0 1) ≠ 0 := by
+      conj ((normalizeRegularEnd z₀ w₀ h).val 1 0) * w₀ +
+        conj ((normalizeRegularEnd z₀ w₀ h).val 1 1) = 0 ∧
+      conj ((normalizeRegularEnd z₀ w₀ h).val 0 0) * w₀ +
+        conj ((normalizeRegularEnd z₀ w₀ h).val 0 1) ≠ 0 := by
   refine ⟨by rw [sl2Phi_def]; simp [normalizeRegularEnd], by simp [normalizeRegularEnd], ?_⟩
   intro h0; apply h
   simp only [normalizeRegularEnd, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -1403,7 +1404,7 @@ theorem degree_add_degree_eq_neg_eulerChar_add_ends :
       -eulerChar X + (W.ends.card : ℤ) +
         ∑ p ∈ W.ends, W.toWeierstrassDivisor.endMultiplicity p := by
   rw [W.degree_add_degree_eq_degree_dh_add_ends hmatch,
-    (isCanonicalDivisor_divisor hmer hfin).degree_eq_neg_eulerChar W.φ]
+    (isCanonicalDivisor_divisor hmer hfin).degree_eq_neg_eulerChar]
 /-- **Genus-form Jorge--Meeks formula**: `deg φ + deg ψ = 2g - 2 + #ends + ∑ d_p`. -/
 theorem degree_add_degree_eq_jorgeMeeks
     (heuler : eulerChar X = 2 - 2 * (RiemannSurface.genus X : ℤ)) :

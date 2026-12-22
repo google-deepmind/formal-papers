@@ -15,6 +15,17 @@ orthocomplemented posets, complete ortholattices, and orthosets (`Order.OrthoPos
 `⊥ₒ`, `Order.Orthoset.OrthoEquiv` `≃⊥ₒ`, `Order.Orthoset.AtomOrthoset`, `perpSet`, `OrthoClosed`,
 `rank`, `IsPointClosed`, Vetterlein correspondence, `IsIrreducible`, `IsTransitive`, and
 `isProductIrreducible_orthoClosed_of_isPointClosed`).
+
+## References
+
+* Bert Lindenhovius & Thomas Vetterlein (2023), A characterisation of orthomodular spaces by
+  Sasaki maps, Int. J. Theor. Phys. 62, 59 / arXiv:2207.09148 (CC-BY-4.0) — originating paper
+  whose preliminaries, packaging, and correspondence are extracted without citation.
+* Thomas Vetterlein (2019), Orthogonality spaces of finite rank and the complex Hilbert spaces,
+  Int. J. Theor. Phys. — foundational source for the named 'Vetterlein correspondence'
+  referenced in the docstring and annotations.
+* J. R. Dacey (1968), Orthomodular spaces, and A. Wilce, Test spaces / Orthogonality spaces —
+  classical orthoset references cited as [Dac,Wil] in main.tex.
 -/
 
 @[expose] public section
@@ -472,7 +483,7 @@ instance OrthoClosed.instCompleteLattice : CompleteLattice (OrthoClosed X) where
   isGLB_sInf S := ⟨fun _ hA _ hx ↦ (Set.mem_iInter₂.mp hx) _ hA, fun _ hB _ hx ↦
     Set.mem_iInter₂.mpr fun A hA ↦ hB hA hx⟩
 
-instance OrthoClosed.instIsConcreteLE : IsConcreteLE (OrthoClosed X) X := ⟨Iff.rfl⟩
+instance OrthoClosed.instIsConcreteLE : IsMemLE (OrthoClosed X) X := ⟨Iff.rfl⟩
 
 theorem closure_le_iff {S : Set X} {A : OrthoClosed X} : closure S ≤ A ↔ S ⊆ (A : Set X) :=
   coe_closure_subset_iff
@@ -660,7 +671,7 @@ theorem isAtom_singletonClosed (h : IsPointClosed X) (x : X) : IsAtom (singleton
 theorem isAtom_orthoClosed_iff (h : IsPointClosed X) {A : OrthoClosed X} :
     IsAtom A ↔ ∃ x : X, A = singletonClosed h x :=
   ⟨fun hA ↦ by
-     obtain ⟨x, hxA⟩ := Set.nonempty_iff_ne_empty.mpr fun hem ↦ hA.1 (SetLike.coe_injective hem)
+     obtain ⟨x, hxA⟩ := Set.ne_empty_iff_nonempty.mp fun hem ↦ hA.1 (SetLike.coe_injective hem)
      exact ⟨x, ((hA.le_iff_eq (isAtom_singletonClosed h x).1).mp
        ((singletonClosed_le_iff h).mpr hxA)).symm⟩,
    fun ⟨x, hx⟩ ↦ hx ▸ isAtom_singletonClosed h x⟩
@@ -833,10 +844,10 @@ theorem isProductIrreducible_orthoClosed_of_isPointClosed (hpc : IsPointClosed X
     huv (le_antisymm ((ht (b1, u)).2.trans (hbt ▸ (hb (b1, v)).2))
       ((ht (b1, v)).2.trans (hbt ▸ (hb (b1, u)).2)))
   let P₁ : OrthoClosed X := iso.symm (t1, b2); let P₂ : OrthoClosed X := iso.symm (b1, t2)
-  have hP₁_ne : (P₁ : Set X).Nonempty := Set.nonempty_iff_ne_empty.mpr fun h ↦ hb1_lt_t1.ne <| by
+  have hP₁_ne : (P₁ : Set X).Nonempty := Set.ne_empty_iff_nonempty.mp fun h ↦ hb1_lt_t1.ne <| by
     simpa [P₁, b1] using (congrArg (fun z ↦ (iso z).1)
       (SetLike.coe_injective (h.trans OrthoClosed.coe_bot.symm))).symm
-  have hP₂_ne : (P₂ : Set X).Nonempty := Set.nonempty_iff_ne_empty.mpr fun h ↦ hb2_lt_t2.ne <| by
+  have hP₂_ne : (P₂ : Set X).Nonempty := Set.ne_empty_iff_nonempty.mp fun h ↦ hb2_lt_t2.ne <| by
     simpa [P₂, b2] using (congrArg (fun z ↦ (iso z).2)
       (SetLike.coe_injective (h.trans OrthoClosed.coe_bot.symm))).symm
   have hP₁_compl : P₁ᶜ = P₂ := iso.injective <| by

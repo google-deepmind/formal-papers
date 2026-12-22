@@ -53,6 +53,11 @@ incidence algebras of locally finite partial orders, building on
   `IncidenceAlgebra.mu_finset_of_subset`, `Finset.subset_moebius_inversion_iff`,
   `Finset.superset_moebius_inversion_iff`: Boolean interval order isomorphism, Boolean Möbius
   formula, and subset/superset Möbius inversion.
+
+## References
+
+* Michele Caprio, Teddy Seidenfeld, *Constriction for sets of probabilities*, arXiv:2301.05655
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -492,30 +497,30 @@ $u \mapsto u \setminus s$ is an order isomorphism from the closed interval $[s, 
 powerset lattice of $t \setminus s$, with inverse $v \mapsto s \cup v$. -/
 def iccSdiffOrderIso {ι : Type*} [DecidableEq ι] {s t : Finset ι} (hst : s ⊆ t) :
     {u : Finset ι // u ∈ Icc s t} ≃o {v : Finset ι // v ∈ (t \ s).powerset} where
-  toFun u := ⟨u.1 \ s, mem_powerset.2 (sdiff_subset_sdiff (mem_Icc.1 u.2).2 Subset.rfl)⟩
-  invFun v := ⟨s ∪ v.1, mem_Icc.2 ⟨subset_union_left,
-    union_subset hst ((mem_powerset.1 v.2).trans sdiff_subset)⟩⟩
-  left_inv u := Subtype.ext (union_sdiff_of_subset (mem_Icc.1 u.2).1)
+  toFun u := ⟨u.val \ s, mem_powerset.2 (sdiff_subset_sdiff (mem_Icc.1 u.property).2 Subset.rfl)⟩
+  invFun v := ⟨s ∪ v.val, mem_Icc.2 ⟨subset_union_left,
+    union_subset hst ((mem_powerset.1 v.property).trans sdiff_subset)⟩⟩
+  left_inv u := Subtype.ext (union_sdiff_of_subset (mem_Icc.1 u.property).1)
   right_inv v := Subtype.ext (union_sdiff_cancel_left
-    (disjoint_sdiff.mono_right (mem_powerset.1 v.2)))
+    (disjoint_sdiff.mono_right (mem_powerset.1 v.property)))
   map_rel_iff' {u₁ u₂} := by
     simp only [Equiv.coe_fn_mk, ← Subtype.coe_le_coe]
     refine ⟨fun h ↦ ?_, fun h ↦ sdiff_subset_sdiff h Subset.rfl⟩
-    rw [← union_sdiff_of_subset (mem_Icc.1 u₁.2).1,
-      ← union_sdiff_of_subset (mem_Icc.1 u₂.2).1]
+    rw [← union_sdiff_of_subset (mem_Icc.1 u₁.property).1,
+      ← union_sdiff_of_subset (mem_Icc.1 u₂.property).1]
     exact union_subset_union Subset.rfl h
 
 /-- Forward evaluation of `Finset.iccSdiffOrderIso` on underlying finsets. -/
 @[simp, grind =]
 theorem iccSdiffOrderIso_apply {ι : Type*} [DecidableEq ι] {s t : Finset ι} (hst : s ⊆ t)
     (u : {u : Finset ι // u ∈ Icc s t}) :
-    (iccSdiffOrderIso hst u : Finset ι) = u.1 \ s := rfl
+    (iccSdiffOrderIso hst u : Finset ι) = u.val \ s := rfl
 
 /-- Inverse evaluation of `Finset.iccSdiffOrderIso` on underlying finsets. -/
 @[simp, grind =]
 theorem iccSdiffOrderIso_symm_apply {ι : Type*} [DecidableEq ι] {s t : Finset ι} (hst : s ⊆ t)
     (v : {v : Finset ι // v ∈ (t \ s).powerset}) :
-    ((iccSdiffOrderIso hst).symm v : Finset ι) = s ∪ v.1 := rfl
+    ((iccSdiffOrderIso hst).symm v : Finset ι) = s ∪ v.val := rfl
 
 /-- Invariance of the incidence-algebra Möbius function under `Finset.iccSdiffOrderIso`. -/
 theorem mu_iccSdiffOrderIso {𝕜 ι : Type*} [AddCommGroup 𝕜] [One 𝕜] [DecidableEq ι]

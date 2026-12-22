@@ -112,6 +112,11 @@ This module develops the combinatorial and matrix-spectral theory of incidence-s
   `IncidenceWeightedHypergraph.singleEdgeThreeWitness`,
   `IncidenceWeightedHypergraph.nonuniformWeightedWitness`,
   `IncidenceWeightedHypergraph.isolatedVertexWitness`.
+
+## References
+
+* Luke Duttweiler, Sally W. Thurston, Anthony Almudevar, *Spectral Bayesian Network Theory*,
+  arXiv:2210.07962 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

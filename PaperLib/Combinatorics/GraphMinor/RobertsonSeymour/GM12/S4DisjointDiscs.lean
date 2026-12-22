@@ -31,11 +31,12 @@ theorem infinite_oArc {X : Type*} [TopologicalSpace X] [T1Space X] {F : Set X}
   obtain ⟨φ⟩ := hF
   have h1 : F = range (fun z => (φ z : X)) := by
     ext x
-    exact ⟨fun hx => ⟨φ.symm ⟨x, hx⟩, by simp⟩, fun ⟨z, hz⟩ => hz ▸ (φ z).2⟩
+    exact ⟨fun hx => ⟨φ.symm ⟨x, hx⟩, by simp⟩, fun ⟨z, hz⟩ => hz ▸ (φ z).property⟩
   have h2 : IsPreconnected F := by
     rw [h1]
-    exact isPreconnected_range (continuous_subtype_val.comp φ.continuous)
-  refine IsPreconnected.infinite_of_nontrivial h2 ⟨φ 1, (φ 1).2, φ (Circle.exp Real.pi), (φ _).2,
+    exact isPreconnected_range (continuous_subtypeVal.comp φ.continuous)
+  refine IsPreconnected.infinite_of_nontrivial h2 ⟨φ 1, (φ 1).property, φ (Circle.exp Real.pi),
+      (φ _).property,
       fun h3 => ?_⟩
   have h4 : (1 : Circle) = Circle.exp Real.pi := φ.injective (Subtype.ext h3)
   have h5 : ((1 : Circle) : ℂ) = (Circle.exp Real.pi : ℂ) := congrArg _ h4

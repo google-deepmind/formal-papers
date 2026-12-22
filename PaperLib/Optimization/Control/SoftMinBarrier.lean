@@ -19,6 +19,11 @@ import Mathlib.Topology.Order.Lattice
 Log-sum-exp smooth inner approximations of pointwise-minimum barrier functions, gradient
 decomposition, sandwich and $\varepsilon$-tube bounds, strict invariance from positive zero-level
 Lie derivatives, tube partition bounds, and uniform CBF certification on compact safe sets.
+
+## References
+
+* Anil Alan, Bart De Schutter, *Uniform Feasibility For Smoothed Backup Control Barrier
+  Functions*, arXiv:2511.13499 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

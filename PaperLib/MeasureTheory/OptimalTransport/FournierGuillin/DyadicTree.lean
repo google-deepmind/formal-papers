@@ -50,6 +50,11 @@ $\mathrm{Fin}\,p \to \mathbb{R}$:
   `MeasureTheory.toReal_wassersteinEDist_one_le_sum_sSup_add_tail`.
 - `MeasureTheory.card_dyadicCellIdx_two_one`, `MeasureTheory.fgDyadicCube_two_one_zero`,
   `MeasureTheory.fgDyadicCubeCenter_two_one_zero`, `MeasureTheory.dyadicTree_plane_witness`.
+
+## References
+
+* Francesco Micheli, Anastasios Tsiamis, John Lygeros, *Data-Driven Distributionally Robust
+  System Level Synthesis*, arXiv:2405.18142 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

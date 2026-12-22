@@ -2,10 +2,17 @@ module
 
 public import PaperLib.NumberTheory.SiegelShidlovsky.ExponentialIntegral
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
-public import TauCeti.Analysis.SpecialFunctions.LogIntegral
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Bounds
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.PrincipalValue
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Rpow
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Squaring
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Unoffset
 
 import PaperLib.Analysis.SpecialFunctions.Polygamma
 import Mathlib.Analysis.Calculus.SmoothSeries
+import TauCeti.Analysis.SpecialFunctions.Integrals.InvLog
+import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 
 /-!
 # Exponential Integrals, the Logarithmic Integral, and Ramanujan's Series
@@ -52,6 +59,12 @@ logarithmic integral $\mathrm{li}(x)$, and Ramanujan's accelerated odd-harmonic 
   `Real.expIntegralSeries_eq_ramanujanExpIntegralSeries`,
   `Real.pvLogIntegral_eq_ramanujan_series`: Ramanujan's accelerated series for $S$ and
   $\mathrm{li}$.
+
+## References
+
+* Dimitrios S. Karas, Alexandros-Apostolos A. Boulogeorgos, George K. Karagiannidis, Arumugam
+  Nallanathan, *Physical Layer Security in the Presence of Interference*, arXiv:1803.09090
+  (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -505,7 +518,7 @@ theorem strictAntiOn_pvLogIntegral_Ioo : StrictAntiOn pvLogIntegral (Ioo 0 1) :=
     fun x hx ↦ ?_
   rw [interior_Ioo] at hx
   rw [(hasDerivAt_pvLogIntegral hx.1 (ne_of_lt hx.2)).deriv]
-  exact inv_neg''.mpr (log_neg hx.1 hx.2)
+  exact inv_neg_iff.mpr (log_neg hx.1 hx.2)
 
 /-- For every $0 \le x < 1$, the integrand $u \mapsto (\log u)^{-1}$ is interval integrable on
 $[0, x]$. -/
@@ -520,7 +533,7 @@ theorem intervalIntegrable_inv_log_zero {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x < 1) 
     filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
     have hlogu : log u < 0 := log_neg hu.1 (hu.2.trans hx1)
     have hle : log u ≤ log x := log_le_log hu.1 hu.2.le
-    rw [Real.norm_eq_abs, abs_of_neg (inv_neg''.mpr hlogu)]
+    rw [Real.norm_eq_abs, abs_of_neg (inv_neg_iff.mpr hlogu)]
     have hinv := inv_anti₀ (neg_pos.mpr hlogx) (show -log x ≤ -log u by linarith)
     rw [inv_neg, inv_neg] at hinv
     exact hinv

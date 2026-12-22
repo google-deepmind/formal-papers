@@ -32,6 +32,8 @@ with explicit polynomial $\sigma^{-\kappa}$ dependence.
   Advanced Mathematics, Cambridge University Press, 2019, DOI:10.1017/9781108584401.
 - Loukas Grafakos, *Modern Fourier Analysis*, 3rd ed., Graduate Texts in Mathematics **250**,
   Springer, 2014, DOI:10.1007/978-1-4939-1230-8.
+* Ron Ofir, Michael Margaliot, *Multiplicative and additive compounds via Kronecker products and
+  Kronecker sums*, arXiv:2401.02100 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -220,7 +222,7 @@ theorem exists_continuousLinearEquiv_of_kParallelepipedVol {d k : ℕ} (hkd : k 
       (∀ x ∈ (Submodule.span ℝ (Set.range v))ᗮ, ‖A x‖ = ‖x‖) ∧
       Submodule.map A.toLinearMap (Submodule.span ℝ (Set.range v))ᗮ =
         Submodule.span ℝ
-          (Set.range fun m : {m : Fin d // k ≤ m.1} ↦ EuclideanSpace.single m.1 (1 : ℝ)) ∧
+          (Set.range fun m : {m : Fin d // k ≤ m.val} ↦ EuclideanSpace.single m.val (1 : ℝ)) ∧
       |LinearMap.det A.toLinearMap| = (kParallelepipedVol v)⁻¹ ∧
       |LinearMap.det A.toLinearMap| ≤ σ⁻¹ ∧
       ‖(A : EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin d))‖ ≤
@@ -239,7 +241,7 @@ theorem exists_continuousLinearEquiv_of_kParallelepipedVol {d k : ℕ} (hkd : k 
   have hw_orth : Orthonormal ℝ w :=
     orthonormal_iff_ite.mpr fun r s ↦ by simpa [w] using orthonormal_iff_ite.mp bW.orthonormal r s
   have hvw_orth : ∀ j r, ⟪v j, w r⟫_ℝ = 0 := fun j r ↦
-    (Submodule.mem_orthogonal W (w r)).mp (bW r).2 (v j) (Submodule.subset_span ⟨j, rfl⟩)
+    (Submodule.mem_orthogonal W (w r)).mp (bW r).property (v j) (Submodule.subset_span ⟨j, rfl⟩)
   let u : Fin (k + m) → EuclideanSpace ℝ (Fin (k + m)) :=
     fun i ↦ (finSumFinEquiv.symm i).elim v w
   have hu_norm : ∀ i, ‖u i‖ = 1 := fun i ↦ by
@@ -254,9 +256,9 @@ theorem exists_continuousLinearEquiv_of_kParallelepipedVol {d k : ℕ} (hkd : k 
   let eM : (Fin (k + m) → ℝ) ≃ₗ[ℝ] (Fin (k + m) → ℝ) :=
     LinearEquiv.ofLinearMap (Matrix.toLin' M) (Matrix.toLin' M⁻¹)
       (LinearMap.ext fun x ↦ by
-        simp [Matrix.toLin'_apply, Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv M hunit])
+        simp [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv M hunit])
       (LinearMap.ext fun x ↦ by
-        simp [Matrix.toLin'_apply, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul M hunit])
+        simp [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul M hunit])
   let eLp : (Fin (k + m) → ℝ) ≃ₗ[ℝ] EuclideanSpace ℝ (Fin (k + m)) :=
     (WithLp.linearEquiv 2 ℝ (Fin (k + m) → ℝ)).symm
   let B : EuclideanSpace ℝ (Fin (k + m)) ≃ₗ[ℝ] EuclideanSpace ℝ (Fin (k + m)) :=
@@ -273,15 +275,15 @@ theorem exists_continuousLinearEquiv_of_kParallelepipedVol {d k : ℕ} (hkd : k 
   set eTail : Fin m → EuclideanSpace ℝ (Fin (k + m)) :=
     fun r ↦ EuclideanSpace.single (Fin.natAdd k r) (1 : ℝ)
   have hA_map : Submodule.map A.toLinearMap Wᗮ = Submodule.span ℝ
-      (Set.range fun r : {r : Fin (k + m) // k ≤ r.1} ↦ EuclideanSpace.single r.1 (1 : ℝ)) := by
+      (Set.range fun r : {r : Fin (k + m) // k ≤ r.val} ↦ EuclideanSpace.single r.val (1 : ℝ)) := by
     have hB_map : Submodule.map B.toLinearMap (Submodule.span ℝ
-        (Set.range fun r : {r : Fin (k + m) // k ≤ r.1} ↦ EuclideanSpace.single r.1 (1 : ℝ))) =
+        (Set.range fun r : {r : Fin (k + m) // k ≤ r.val} ↦ EuclideanSpace.single r.val (1 : ℝ))) =
         Wᗮ := by
-      rw [show (Set.range fun r : {r : Fin (k + m) // k ≤ r.1} ↦
-            EuclideanSpace.single r.1 (1 : ℝ)) = Set.range eTail by
+      rw [show (Set.range fun r : {r : Fin (k + m) // k ≤ r.val} ↦
+            EuclideanSpace.single r.val (1 : ℝ)) = Set.range eTail by
           ext z; constructor
-          · rintro ⟨⟨r, hr⟩, rfl⟩; have := r.2
-            exact ⟨⟨r.1 - k, by omega⟩, congrArg (fun i ↦ EuclideanSpace.single i (1 : ℝ))
+          · rintro ⟨⟨r, hr⟩, rfl⟩; have := r.isLt
+            exact ⟨⟨r.val - k, by omega⟩, congrArg (fun i ↦ EuclideanSpace.single i (1 : ℝ))
               (Fin.ext (by dsimp [Fin.natAdd]; omega))⟩
           · rintro ⟨r, rfl⟩; exact ⟨⟨Fin.natAdd k r, by dsimp [Fin.natAdd]; omega⟩, rfl⟩,
         Submodule.map_span, ← Set.range_comp,
@@ -317,7 +319,7 @@ theorem exists_continuousLinearEquiv_of_kParallelepipedVol {d k : ℕ} (hkd : k 
     rw [LinearMap.det_comp, LinearMap.det_id,
       show LinearMap.det B.toLinearMap = M.det by
         rw [show B.toLinearMap = eLp.toLinearMap.comp (eM.toLinearMap.comp eLp.symm.toLinearMap)
-          from rfl, LinearMap.det_conj]; exact LinearMap.det_toLin' M] at hmul
+          from rfl, LinearMap.det_conj]; exact Matrix.det_mulVecLin M] at hmul
     rw [eq_inv_of_mul_eq_one_left hmul, abs_inv, hM_det_abs]
   refine ⟨A, fun j ↦ ?_, hA_iso, hA_map, hdet_A_abs, hdet_A_abs ▸ inv_anti₀ hσ hvol,
     ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦

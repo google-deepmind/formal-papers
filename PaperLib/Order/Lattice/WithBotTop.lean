@@ -655,9 +655,9 @@ variable (L) in
 lattice congruences of `L` and $01$-congruences of `WithBotTop L`. -/
 def conZeroOneOrderIso : LatticeCon L ≃o {c : LatticeCon (WithBotTop L) // c.IsZeroOneCon} where
   toFun c := ⟨liftCon c, isZeroOneCon_liftCon c⟩
-  invFun θ := restrictCon θ.1
+  invFun θ := restrictCon θ.val
   left_inv := restrictCon_liftCon
-  right_inv θ := Subtype.ext (liftCon_restrictCon θ.2)
+  right_inv θ := Subtype.ext (liftCon_restrictCon θ.property)
   map_rel_iff' {c₁ c₂} := by
     refine ⟨fun h x y hxy ↦ @h (x : WithBotTop L) y hxy, fun h z w hzw ↦ ?_⟩
     rcases z with _ | _ | x <;> rcases w with _ | _ | y
@@ -672,7 +672,7 @@ lemma conZeroOneOrderIso_apply_coe (c : LatticeCon L) :
 /-- Inverse evaluation of `WithBotTop.conZeroOneOrderIso`. -/
 @[simp, grind =]
 lemma conZeroOneOrderIso_symm_apply (θ : {c : LatticeCon (WithBotTop L) // c.IsZeroOneCon}) :
-    (conZeroOneOrderIso L).symm θ = restrictCon θ.1 := rfl
+    (conZeroOneOrderIso L).symm θ = restrictCon θ.val := rfl
 
 /-- Non-vacuity witness: on `WithBotTop Bool`, the middle-collapsing congruence
 `WithBotTop.collapseMiddleCon Bool` is a nontrivial $01$-congruence distinct from `⊥` and `⊤`. -/

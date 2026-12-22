@@ -52,28 +52,33 @@ Following W. Hoeffding (*J. Amer. Statist. Assoc.* 58
 N. Cesa-Bianchi, and P. Fischer (*Machine Learning* 47 (2002), 235–256), and T. Lattimore and
 C. Szepesvári (*Bandit Algorithms*, Cambridge University Press, 2020, Ch. 7):
 
-- `\label{def:ucb_empirical_sample_mean}`: `empiricalSampleMean`, `empiricalSampleMean_def`,
+- `empiricalSampleMean`, `empiricalSampleMean_def`,
   `empiricalSampleMean_apply`, `empiricalSampleMean_zero`, `empiricalSampleMean_one`.
-- `\label{thm:ucb_hoeffding_bounded}`: `measureReal_empiricalSampleMean_sub_ge_le_of_mem_Icc`,
+- `measureReal_empiricalSampleMean_sub_ge_le_of_mem_Icc`,
   `measureReal_sub_empiricalSampleMean_ge_le_of_mem_Icc`,
   `measureReal_abs_empiricalSampleMean_sub_ge_le_of_mem_Icc`.
-- `\label{cor:ucb_hoeffding_unit}`: `measureReal_empiricalSampleMean_sub_ge_le`,
+- `measureReal_empiricalSampleMean_sub_ge_le`,
   `measureReal_add_le_empiricalSampleMean_le`, `measureReal_sub_empiricalSampleMean_ge_le`,
   `measureReal_empiricalSampleMean_add_lt_le`, `measureReal_abs_empiricalSampleMean_sub_ge_le`.
-- `\label{def:ucb_bandit_model}`: `optimalArmMean`, `armGap`, `armPullCount`,
+- `optimalArmMean`, `armGap`, `armPullCount`,
   `sum_armPullCount_eq`, `banditPseudoRegret`.
-- `\label{prop:ucb_regret_decomposition}`: `banditPseudoRegret_eq_sum_armGap_mul_integral`,
+- `banditPseudoRegret_eq_sum_armGap_mul_integral`,
   `banditPseudoRegret_nonneg`.
-- `\label{def:ucb_bonus_and_policy}`: `ucbBonus`, `ucbScore`, `IsUCB1Play`, `ucb1Play`.
-- `\label{lem:ucb_radius_inversion}`: `exp_neg_two_mul_sq_sqrt_neg_log_div`,
+- `ucbBonus`, `ucbScore`, `IsUCB1Play`, `ucb1Play`.
+- `exp_neg_two_mul_sq_sqrt_neg_log_div`,
   `sqrt_neg_log_rpow_neg_two_div`, `sqrt_neg_log_rpow_neg_four_div`,
   `exp_neg_two_mul_ucbBonus_sq`.
-- `\label{prop:ucb_canonical_policy}`: `ucb1Play_of_lt_card`, `isUCB1Play_ucb1Play`.
-- `\label{thm:ucb_pull_count_bound}`: `integral_armPullCount_le_of_isUCB1Play`.
-- `\label{cor:ucb_logarithmic_regret}`: `banditPseudoRegret_le_of_isUCB1Play`,
+- `ucb1Play_of_lt_card`, `isUCB1Play_ucb1Play`.
+- `integral_armPullCount_le_of_isUCB1Play`.
+- `banditPseudoRegret_le_of_isUCB1Play`,
   `banditPseudoRegret_ucb1Play_le`.
-- `\label{prop:ucb_bernoulli_separation}`: `exists_bernoulliTwoArm_ucb1Play_regret_le`,
+- `exists_bernoulliTwoArm_ucb1Play_regret_le`,
   `exists_bernoulliTwoArm_ucb1Play_lt_uniform`.
+
+## References
+
+* Rui Wang, Zeming Wei, Xiyue Zhang, Meng Sun, *Stabilizing Multi-Attack Adversarial Training
+  via Bandit Optimization*, arXiv:2511.12265 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -495,7 +500,7 @@ lemma isUCB1Play_iff [MeasurableSpace A] [Fintype A] [DecidableEq A]
           (t + 1) (armPullCount play t b ω) ≤
         ucbScore (empiricalSampleMean (X (play t ω)) (armPullCount play t (play t ω) ω) ω)
           (t + 1) (armPullCount play t (play t ω) ω)) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+  ⟨fun h ↦ ⟨h.measurable_play, h.armPullCount_card, h.ucbScore_le⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
 
 private lemma measurable_armPullCount_of_measurableSet [DecidableEq A]
     {play : ℕ → Ω → A} {t : ℕ} (h : ∀ s < t, ∀ b, MeasurableSet {ω | play s ω = b}) (b : A) :

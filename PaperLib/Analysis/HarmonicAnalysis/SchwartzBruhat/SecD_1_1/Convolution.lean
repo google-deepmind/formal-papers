@@ -15,7 +15,7 @@ import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.MeasureTheory.Group.OpenSubgroup
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
-import TauCeti.MeasureTheory.Integral.Bochner.Subtype
+import TauCeti.MeasureTheory.Integral.ComapSubtype
 import TauCeti.MeasureTheory.Integral.PeakFunction
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.SigmaCompact
 
@@ -211,8 +211,8 @@ theorem eLpNorm_groupInvolution [InvolutiveInv G] [MeasurableSpace G] [Measurabl
 /-- For an inversion-invariant measure, `groupInvolution` preserves membership in `Lᵖ`. -/
 theorem MemLp.groupInvolution [InvolutiveInv G] [MeasurableSpace G] [MeasurableInv G]
     {μ : Measure G} [μ.IsInvInvariant] {f : G → ℂ} {p : ℝ≥0∞} (hf : MemLp f p μ) :
-    MemLp (MeasureTheory.groupInvolution f) p μ := by
-  rwa [MemLp, eLpNorm_groupInvolution]
+    MemLp (MeasureTheory.groupInvolution f) p μ :=
+  (hf.comp_measurePreserving (Measure.measurePreserving_inv μ)).star
 
 /-- For an inversion-invariant measure, `groupInvolution` preserves integrability. -/
 theorem Integrable.groupInvolution [InvolutiveInv G] [MeasurableSpace G] [MeasurableInv G]
@@ -424,8 +424,8 @@ private theorem stronglyMeasurable_comp_inv_mul_of_hasCompactSupport {H : OpenSu
       (fun p : H × H ↦ (u r p.1 : ℂ) * ψ ((p.1 : G)⁻¹ * (p.2 : G))) := fun r ↦ by
     have hcont : Continuous fun p : H × H ↦ (u r p.1 : ℂ) * ψ ((p.1 : G)⁻¹ * (p.2 : G)) :=
       (Complex.continuous_ofReal.comp ((u r).continuous.comp continuous_fst)).mul
-        (hψc.comp ((continuous_subtype_val.comp continuous_fst).inv.mul
-          (continuous_subtype_val.comp continuous_snd)))
+        (hψc.comp ((continuous_subtypeVal.comp continuous_fst).inv.mul
+          (continuous_subtypeVal.comp continuous_snd)))
     have hsupp_swap : HasCompactSupport
         (uncurry fun x y : H ↦ (u r y : ℂ) * ψ ((y : G)⁻¹ * (x : G))) :=
       TauCeti.hasCompactSupport_uncurry_of_inv_mul_mem (hus r) hψH_comp fun x y hxy ↦
@@ -513,7 +513,7 @@ private theorem groupConvolution_prod_summary {f₁ f₂ : G → ℂ}
       (hf₂.congr hg₂_ae.symm)
   have hsm : StronglyMeasurable fun p : H × H ↦ g₁ p.1 * g₂ ((p.1 : G)⁻¹ * (p.2 : G)) :=
     ((stronglyMeasurable_cauchyLim fun n ↦
-      ((hφc n).comp continuous_subtype_val).stronglyMeasurable).comp_measurable measurable_fst).mul
+      ((hφc n).comp continuous_subtypeVal).stronglyMeasurable).comp_measurable measurable_fst).mul
       (stronglyMeasurable_cauchyLim fun n ↦
         stronglyMeasurable_comp_inv_mul_of_hasCompactSupport hH (hψc n) (hψs n) (hψH n))
   have hprod : Integrable (fun p : H × H ↦ g₁ p.1 * g₂ ((p.1 : G)⁻¹ * (p.2 : G))) (ν.prod ν) := by

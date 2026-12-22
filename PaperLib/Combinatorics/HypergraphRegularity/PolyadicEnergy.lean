@@ -62,7 +62,7 @@ lemma colorDensity_le_one {q : ℕ} (χ : α → Fin q) (B : Finset α) (b : Fin
   unfold colorDensity
   by_cases hB : B = ∅
   · subst hB; simp
-  · have hpos : (0 : ℝ) < (#B : ℝ) := Nat.cast_pos.mpr (card_pos.mpr (nonempty_iff_ne_empty.mpr hB))
+  · have hpos : (0 : ℝ) < (#B : ℝ) := Nat.cast_pos.mpr (card_pos.mpr (ne_empty_iff_nonempty.mp hB))
     have hle : (#(B.filter fun x ↦ χ x = b) : ℝ) ≤ (#B : ℝ) := by
       exact_mod_cast card_filter_le B _
     exact (div_le_one hpos).mpr hle
@@ -267,7 +267,7 @@ lemma abs_blockEnergy_sub_le {q : ℕ} (χ : α → Fin q) {A B : Finset α} (hA
       linarith
     · rw [not_nonempty_iff_eq_empty.mp hA, blockEnergy_empty]
       linarith [blockEnergy_nonneg χ B, Nat.cast_nonneg (α := ℝ) #(B \ ∅)]
-  · let f : Fin 2 → Finset α := fun i ↦ if i.1 = 0 then A else B \ A
+  · let f : Fin 2 → Finset α := fun i ↦ if i.val = 0 then A else B \ A
     have hdisj : ((univ : Finset (Fin 2)) : Set (Fin 2)).PairwiseDisjoint f := by
       intro i _ j _ hne
       fin_cases i <;> fin_cases j
@@ -657,7 +657,7 @@ lemma blockEnergy_boost_of_irregular {q : ℕ} (χ : α → Fin q) {B U : Finset
     (hbig : δ * (#B : ℝ) ≤ (#U : ℝ))
     {b₀ : Fin q} (hdev : δ ≤ |colorDensity χ U b₀ - colorDensity χ B b₀|) :
     blockEnergy χ B + δ ^ 3 * (#B : ℝ) ≤ blockEnergy χ U + blockEnergy χ (B \ U) := by
-  let f : Fin 2 → Finset α := fun i ↦ if i.1 = 0 then U else B \ U
+  let f : Fin 2 → Finset α := fun i ↦ if i.val = 0 then U else B \ U
   have hdisj : ((univ : Finset (Fin 2)) : Set (Fin 2)).PairwiseDisjoint f := by
     intro i _ j _ hne
     fin_cases i <;> fin_cases j
@@ -915,12 +915,12 @@ lemma isCanonVec_update_top {k T L : ℕ} (hk : 2 ≤ k) (hL : 1 ≤ L) {a' : �
 
 /-- Canonical vector constructed from a `Fin (k - 1) → Fin T` tuple (shifted by `+ 1`). -/
 def canonVecOfFin (k T : ℕ) (v : Fin (k - 1) → Fin T) : ℕ → ℕ :=
-  fun i ↦ if h : 1 ≤ i ∧ i ≤ k - 1 then (v ⟨i - 1, by omega⟩).1 + 1 else 1
+  fun i ↦ if h : 1 ≤ i ∧ i ≤ k - 1 then (v ⟨i - 1, by omega⟩).val + 1 else 1
 
 lemma exists_fin_of_isCanonVec {k T : ℕ} {a : ℕ → ℕ} (ha : IsCanonVec k T a) :
     ∃ v : Fin (k - 1) → Fin T, canonVecOfFin k T v = a := by
-  refine ⟨fun idx ↦ ⟨a (idx.1 + 1) - 1, ?_⟩, funext fun i ↦ ?_⟩
-  · have hi : idx.1 + 1 ∈ Icc 1 (k - 1) := mem_Icc.mpr ⟨by omega, by omega⟩
+  refine ⟨fun idx ↦ ⟨a (idx.val + 1) - 1, ?_⟩, funext fun i ↦ ?_⟩
+  · have hi : idx.val + 1 ∈ Icc 1 (k - 1) := mem_Icc.mpr ⟨by omega, by omega⟩
     have := ha.1 _ hi; omega
   · simp only [canonVecOfFin]
     split_ifs with h
@@ -934,7 +934,7 @@ lemma isCanonVec_canonVecOfFin {k T : ℕ} (v : Fin (k - 1) → Fin T) :
     IsCanonVec k T (canonVecOfFin k T v) := by
   refine ⟨fun i hi ↦ ?_, fun i hi ↦ ?_⟩
   · simp only [canonVecOfFin, mem_Icc.mp hi, and_self, dite_true]
-    have hlt := (v ⟨i - 1, by have := (mem_Icc.mp hi).1; have := (mem_Icc.mp hi).2; omega⟩).2
+    have hlt := (v ⟨i - 1, by have := (mem_Icc.mp hi).1; have := (mem_Icc.mp hi).2; omega⟩).isLt
     exact ⟨Nat.succ_pos _, hlt⟩
   · simp only [canonVecOfFin, show ¬(1 ≤ i ∧ i ≤ k - 1) from fun h ↦ hi (mem_Icc.mpr h),
       dite_false]

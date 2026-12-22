@@ -37,6 +37,12 @@ finite-dimensional discrete-time structured / multidimensional linear fractional
    `exists_reducible_twoBlock_witness`).
 
 All declarations are proved under standard Lean axioms.
+
+## References
+
+* Mihály Petreczky, Ziad Alkhoury, Guillaume Mercère, *On the equivalence between functionally
+  affine LPV state-space representations and LFT models*, arXiv:2505.14993 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -718,11 +724,11 @@ private noncomputable def kalmanWitness [Fintype U] (M : DiscreteLFT ι S U Y K)
   let e : ∀ i, (Rsub i ⧸ Ksub i) ≃ₗ[K] (Fin (r i) → K) := fun i ↦ (Module.finBasis K _).equivFun
   let α : ∀ j i, (Rsub i ⧸ Ksub i) →ₗ[K] (Rsub j ⧸ Ksub j) := fun j i ↦
     (Ksub i).liftQ ((q j).comp (((M.blockA j i).mulVecLin.comp (Rsub i).subtype).codRestrict
-      (Rsub j) fun x ↦ map_blockA_reachSubmodule_le M j i ⟨x.1, x.2, rfl⟩))
+      (Rsub j) fun x ↦ map_blockA_reachSubmodule_le M j i ⟨x.val, x.property, rfl⟩))
       (fun x hx ↦ by
         rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
           Submodule.Quotient.mk_eq_zero]
-        exact map_blockA_unobsSubmodule_le M j i ⟨x.1, hx, rfl⟩)
+        exact map_blockA_unobsSubmodule_le M j i ⟨x.val, hx, rfl⟩)
   let β : ∀ j, (U → K) →ₗ[K] (Rsub j ⧸ Ksub j) := fun j ↦
     (q j).comp ((M.blockB j).mulVecLin.codRestrict (Rsub j)
       fun u ↦ M.reachWord_nil j ▸ reachWord_mulVec_mem_reachSubmodule M [] j u)
@@ -730,7 +736,7 @@ private noncomputable def kalmanWitness [Fintype U] (M : DiscreteLFT ι S U Y K)
     (Ksub i).liftQ ((M.blockC i).mulVecLin.comp (Rsub i).subtype)
       (fun x hx ↦ by
         rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.coe_subtype]
-        simpa [DiscreteLFT.obsWord_nil] using (M.mem_unobsSubmodule_iff i x.1).mp hx [])
+        simpa [DiscreteLFT.obsWord_nil] using (M.mem_unobsSubmodule_iff i x.val).mp hx [])
   let M_red : DiscreteLFT ι (fun i ↦ Fin (r i)) U Y K :=
     { A := Matrix.of fun ⟨j, a⟩ ⟨i, c⟩ ↦ (e j (α j i ((e i).symm (Pi.single c 1)))) a
       B := Matrix.of fun ⟨j, a⟩ u ↦ (e j (β j (Pi.single u 1))) a
@@ -766,14 +772,14 @@ private noncomputable def kalmanWitness [Fintype U] (M : DiscreteLFT ι S U Y K)
       change M.blockA j k *ᵥ (M.reachWord w k *ᵥ u) = M.reachWord (w ++ [k]) j *ᵥ u
       rw [Matrix.mulVec_mulVec, M.reachWord_append_singleton]
   have hobs_word : ∀ (w : List ι) (i : ι) (x : Rsub i),
-      M_red.obsWord i w *ᵥ e i (q i x) = M.obsWord i w *ᵥ x.1 := fun w ↦ by
+      M_red.obsWord i w *ᵥ e i (q i x) = M.obsWord i w *ᵥ x.val := fun w ↦ by
     induction w with
     | nil => intro i x; rw [M_red.obsWord_nil, hC_mul, LinearEquiv.symm_apply_apply]; simp [γ, q]
     | cons k w ih =>
       intro i x
       rw [M_red.obsWord_cons, ← Matrix.mulVec_mulVec, hA_mul, LinearEquiv.symm_apply_apply]
-      have hα : α k i (q i x) = q k ⟨M.blockA k i *ᵥ x.1,
-          map_blockA_reachSubmodule_le M k i ⟨x.1, x.2, rfl⟩⟩ := rfl
+      have hα : α k i (q i x) = q k ⟨M.blockA k i *ᵥ x.val,
+          map_blockA_reachSubmodule_le M k i ⟨x.val, x.property, rfl⟩⟩ := rfl
       rw [hα, ih k, M.obsWord_cons, Matrix.mulVec_mulVec]
   have hred_reach : M_red.IsReachable := fun j ↦ by
     rw [Submodule.eq_top_iff']
@@ -795,11 +801,12 @@ private noncomputable def kalmanWitness [Fintype U] (M : DiscreteLFT ι S U Y K)
           rw [← hreach_word w j u]; exact reachWord_mulVec_mem_reachSubmodule M_red w j u⟩)
         hy |>.2
     rw [← (e j).apply_symm_apply z, ← hx]
-    exact hpush x.1 x.2
+    exact hpush x.val x.property
   have hred_obs : M_red.IsObservable :=
     (M_red.isObservable_iff_forall_mulVec_eq_zero).mpr fun i z hz ↦ by
       obtain ⟨x, hx⟩ := (Ksub i).mkQ_surjective ((e i).symm z)
-      have hx_unobs : x.1 ∈ M.unobsSubmodule i := (M.mem_unobsSubmodule_iff i x.1).mpr fun w ↦ by
+      have hx_unobs : x.val ∈ M.unobsSubmodule i :=
+        (M.mem_unobsSubmodule_iff i x.val).mpr fun w ↦ by
         rw [← hobs_word w i x, show q i x = (e i).symm z from hx, LinearEquiv.apply_symm_apply]
         exact hz w
       have hmk0 : (Ksub i).mkQ x = 0 := (Submodule.Quotient.mk_eq_zero (Ksub i)).mpr hx_unobs
@@ -989,24 +996,27 @@ theorem DiscreteLFT.isIso_of_isReachable_of_isObservable_of_formalIO_eq [Fintype
   have hψ_obs := isoLiftMap_obs M₂ M₁ hIO.symm hsurj₂ hinj₁
   refine ⟨fun i ↦ LinearMap.toMatrix' (φ i), fun i ↦ LinearMap.toMatrix' (ψ i),
     fun i ↦ ?_, fun i ↦ ?_, fun i j ↦ ?_, fun j ↦ ?_, fun i ↦ ?_, ?_⟩
-  · apply Matrix.toLin'.injective
+  · apply Matrix.mulVecLin_inj.mp
     refine LinearMap.ext fun x ↦ ?_
     have hinj := (M₁.isObservable_iff_forall_mulVec_eq_zero.mp hO₁) i (ψ i (φ i x) - x)
       fun w ↦ by rw [Matrix.mulVec_sub, hψ_obs, hφ_obs, sub_self]
-    simpa [Matrix.toLin'_mul, Matrix.toLin'_toMatrix', Matrix.toLin'_one] using sub_eq_zero.mp hinj
-  · apply Matrix.toLin'.injective
+    simpa [Matrix.mulVecLin_mul, LinearMap.mulVecLin_toMatrix', Matrix.mulVecLin_one] using
+      sub_eq_zero.mp hinj
+  · apply Matrix.mulVecLin_inj.mp
     refine LinearMap.ext fun y ↦ ?_
     have hinj := (M₂.isObservable_iff_forall_mulVec_eq_zero.mp hO₂) i (φ i (ψ i y) - y)
       fun w ↦ by rw [Matrix.mulVec_sub, hφ_obs, hψ_obs, sub_self]
-    simpa [Matrix.toLin'_mul, Matrix.toLin'_toMatrix', Matrix.toLin'_one] using sub_eq_zero.mp hinj
-  · apply Matrix.toLin'.injective
+    simpa [Matrix.mulVecLin_mul, LinearMap.mulVecLin_toMatrix', Matrix.mulVecLin_one] using
+      sub_eq_zero.mp hinj
+  · apply Matrix.mulVecLin_inj.mp
     refine LinearMap.ext fun x ↦ ?_
     have hinj := (M₂.isObservable_iff_forall_mulVec_eq_zero.mp hO₂) i
       (φ i (M₁.blockA i j *ᵥ x) - M₂.blockA i j *ᵥ φ j x) fun w ↦ by
         rw [Matrix.mulVec_sub, hφ_obs, Matrix.mulVec_mulVec, ← M₁.obsWord_cons j i w,
           Matrix.mulVec_mulVec, ← M₂.obsWord_cons j i w, hφ_obs, sub_self]
-    rw [Matrix.toLin'_mul, LinearMap.comp_apply, Matrix.toLin'_toMatrix', Matrix.toLin'_apply',
-      Matrix.toLin'_mul, LinearMap.comp_apply, Matrix.toLin'_toMatrix', Matrix.toLin'_apply']
+    rw [Matrix.mulVecLin_mul, LinearMap.comp_apply, LinearMap.mulVecLin_toMatrix',
+      Matrix.mulVecLin_apply, Matrix.mulVecLin_mul, LinearMap.comp_apply,
+      LinearMap.mulVecLin_toMatrix', Matrix.mulVecLin_apply]
     exact sub_eq_zero.mp hinj
   · ext a u
     have hinj := (M₂.isObservable_iff_forall_mulVec_eq_zero.mp hO₂) j
@@ -1018,7 +1028,7 @@ theorem DiscreteLFT.isIso_of_isReachable_of_isObservable_of_formalIO_eq [Fintype
     change (LinearMap.toMatrix' (φ j) * M₁.blockB j).col u a = (M₂.blockB j).col u a
     rw [← Matrix.mulVec_single_one (LinearMap.toMatrix' (φ j) * M₁.blockB j) u,
       ← Matrix.mulVec_single_one (M₂.blockB j) u, ← Matrix.mulVec_mulVec,
-      ← Matrix.toLin'_apply (LinearMap.toMatrix' (φ j)), Matrix.toLin'_toMatrix']
+      ← Matrix.mulVecLin_apply (LinearMap.toMatrix' (φ j)), LinearMap.mulVecLin_toMatrix']
     exact hcol
   · ext y a
     have h0 := congrFun (hφ_obs i (Pi.single a 1) []) y
@@ -1026,7 +1036,7 @@ theorem DiscreteLFT.isIso_of_isReachable_of_isObservable_of_formalIO_eq [Fintype
     change (M₁.blockC i).col a y = (M₂.blockC i * LinearMap.toMatrix' (φ i)).col a y
     rw [← Matrix.mulVec_single_one (M₂.blockC i * LinearMap.toMatrix' (φ i)) a,
       ← Matrix.mulVec_single_one (M₁.blockC i) a, ← Matrix.mulVec_mulVec,
-      ← Matrix.toLin'_apply (LinearMap.toMatrix' (φ i)), Matrix.toLin'_toMatrix']
+      ← Matrix.mulVecLin_apply (LinearMap.toMatrix' (φ i)), LinearMap.mulVecLin_toMatrix']
     exact h0.symm
   · simpa using congrFun hIO []
 
@@ -1092,8 +1102,8 @@ theorem exists_minimal_twoBlock_witness :
 
 private def twoBlockRedLFT :
     DiscreteLFT (Fin 2) (fun i ↦ Fin (if i = 0 then 2 else 1)) (Fin 1) (Fin 1) ℚ where
-  A := Matrix.of fun p q ↦ if p.1 = 1 ∧ q.1 = 0 ∧ q.2.1 = 0 then 1 else 0
-  B := Matrix.of fun p _ ↦ if p.1 = 0 ∧ p.2.1 = 0 then 1 else 0
+  A := Matrix.of fun p q ↦ if p.1 = 1 ∧ q.1 = 0 ∧ q.2.val = 0 then 1 else 0
+  B := Matrix.of fun p _ ↦ if p.1 = 0 ∧ p.2.val = 0 then 1 else 0
   C := Matrix.of fun _ q ↦ if q.1 = 1 then 1 else 0
   D := 0
 
@@ -1109,7 +1119,7 @@ theorem exists_reducible_twoBlock_witness :
   have hnot : ¬ twoBlockRedLFT.IsReachable := by
     intro hR
     rw [twoBlockRedLFT.isReachable_iff_forall_vecMul_eq_zero] at hR
-    let v : Fin (if (0 : Fin 2) = 0 then 2 else 1) → ℚ := fun a ↦ if a.1 = 1 then 1 else 0
+    let v : Fin (if (0 : Fin 2) = 0 then 2 else 1) → ℚ := fun a ↦ if a.val = 1 then 1 else 0
     have hv0 := congrFun (hR 0 v fun w ↦ by
       cases w using List.reverseRecOn with
       | nil =>
@@ -1122,7 +1132,7 @@ theorem exists_reducible_twoBlock_witness :
     simp [v] at hv0
   have hobs : ∀ (w : List (Fin 2)) (i : Fin 2) (a : Fin (if i = 0 then 2 else 1)),
       twoBlockRedLFT.obsWord i w 0 a =
-        if a.1 = 0 then twoBlockMinLFT.obsWord i w 0 0 else 0 := by
+        if a.val = 0 then twoBlockMinLFT.obsWord i w 0 0 else 0 := by
     intro w
     induction w with
     | nil =>
@@ -1135,7 +1145,7 @@ theorem exists_reducible_twoBlock_witness :
       have h2 : ∀ b : Fin 2, b = 0 ∨ b = 1 := by decide
       rcases h2 i with rfl | rfl <;> rcases h2 k with rfl | rfl
       · simp [twoBlockRedLFT, twoBlockMinLFT]
-      · rcases (by have := a.2; simp at this; omega : a.1 = 0 ∨ a.1 = 1) with ha | ha
+      · rcases (by have := a.isLt; simp at this; omega : a.val = 0 ∨ a.val = 1) with ha | ha
         · have ha0 : a = 0 := Fin.ext ha
           have h1 : twoBlockRedLFT.obsWord 1 w 0 0 = twoBlockMinLFT.obsWord 1 w 0 0 := by
             simpa using ih 1 0

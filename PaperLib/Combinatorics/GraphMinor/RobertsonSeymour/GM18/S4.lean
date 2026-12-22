@@ -190,9 +190,9 @@ theorem theorem_4_4_proof {Λ : Type w} [LinearOrder Λ]
   let m := Fintype.card S_fin
   have hm_pos : 1 ≤ m := Fintype.card_pos_iff.2 ⟨⟨𝒯₁, hS_fin.mem_toFinset.2 h𝒯₁⟩⟩
   let eS : Fin m ≃ S_fin := (Fintype.equivFin S_fin).symm
-  let 𝒯_all : Fin m → Set (Hypergraph α β × Hypergraph α β) := fun j ↦ (eS j).1
+  let 𝒯_all : Fin m → Set (Hypergraph α β × Hypergraph α β) := fun j ↦ (eS j).val
   have h𝒯_all : ∀ j : Fin m, GM10.IsTangle G θ' (𝒯_all j) :=
-    fun j ↦ (hS_fin.mem_toFinset.1 (eS j).2)
+    fun j ↦ (hS_fin.mem_toFinset.1 (eS j).property)
   have hinj_all : Function.Injective 𝒯_all :=
     fun j₁ j₂ heq ↦ eS.injective (Subtype.ext heq)
   have hiso_all : ∀ j : Fin m, Isolates G lam θ' (𝒯_all j) (L (𝒯_all j)) :=
@@ -206,12 +206,12 @@ theorem theorem_4_4_proof {Λ : Type w} [LinearOrder Λ]
     obtain ⟨i₀, ⟨hi₀_I, _⟩, _⟩ := hI_uniq j₀
     exact Fintype.card_pos_iff.2 ⟨⟨i₀, Set.mem_toFinset.2 hi₀_I⟩⟩
   let eI : Fin n ≃ I_fin := (Fintype.equivFin I_fin).symm
-  let 𝒯_sub : Fin n → Set (Hypergraph α β × Hypergraph α β) := fun i ↦ 𝒯_all (eI i).1
-  have h𝒯_sub : ∀ i : Fin n, GM10.IsTangle G θ' (𝒯_sub i) := fun i ↦ h𝒯_all (eI i).1
+  let 𝒯_sub : Fin n → Set (Hypergraph α β × Hypergraph α β) := fun i ↦ 𝒯_all (eI i).val
+  have h𝒯_sub : ∀ i : Fin n, GM10.IsTangle G θ' (𝒯_sub i) := fun i ↦ h𝒯_all (eI i).val
   have hinj_sub : Function.Injective 𝒯_sub :=
     fun i₁ i₂ heq ↦ eI.injective (Subtype.ext (hinj_all heq))
   have hiso_sub : ∀ i : Fin n, Isolates G lam θ' (𝒯_sub i) (L (𝒯_sub i)) :=
-    fun i ↦ hiso_all (eI i).1
+    fun i ↦ hiso_all (eI i).val
   have hord_L_sub : ∀ i : Fin n, 4 * locationOrder (L (𝒯_sub i)) ≤ 3 * θ' := by
     intro i
     have hlt : locationOrder (L (𝒯_sub i)) < θ :=
@@ -225,12 +225,12 @@ theorem theorem_4_4_proof {Λ : Type w} [LinearOrder Λ]
     rw [← hj_eq]
     obtain ⟨i_m, ⟨hi_I, hi_sub⟩, hi_uniq⟩ := hI_uniq j
     obtain ⟨i, hi_eq⟩ := eI.surjective ⟨i_m, Set.mem_toFinset.2 hi_I⟩
-    have hi_val : (eI i).1 = i_m := congrArg Subtype.val hi_eq
+    have hi_val : (eI i).val = i_m := congrArg Subtype.val hi_eq
     refine ⟨i, ?_, fun i' hi'_sub ↦ ?_⟩
     · dsimp only [𝒯_sub]
       rwa [hi_val]
-    · have hi'_I : (eI i').1 ∈ I := Set.mem_toFinset.1 (eI i').2
-      have heq_m : (eI i').1 = i_m := hi_uniq (eI i').1 ⟨hi'_I, hi'_sub⟩
+    · have hi'_I : (eI i').val ∈ I := Set.mem_toFinset.1 (eI i').property
+      have heq_m : (eI i').val = i_m := hi_uniq (eI i').val ⟨hi'_I, hi'_sub⟩
       exact eI.injective (Subtype.ext (heq_m.trans hi_val.symm))
   -- Apply (2.6) and (2.7) to get a standard decomposition `(T, τ)` relative to `𝒯_sub`.
   obtain ⟨T, τ, hstd⟩ := theorem_2_6_proof G lam θ' 𝒯_sub hn_pos hlam h𝒯_sub hinj_sub

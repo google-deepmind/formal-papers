@@ -9,7 +9,7 @@ import Mathlib.GroupTheory.SpecificGroups.Cyclic
 # Symmetry-Resolved Relative Periods in Equivariant Discrete Systems
 
 This module develops symmetry-resolved relative period theory for equivariant discrete-time
-dynamical systems $F : X \to X$ commuting with a group action of $\Gamma$ on $X$:
+dynamical systems $F: X \to X$ commuting with a group action of $\Gamma$ on $X$:
 
 1. **Periodic-orbit integer indexing (`Dynamics.orbitPoint`)**: integer-indexed evaluation along
    a periodic orbit via `Int.natMod`, supporting positive and negative shifts and group-action
@@ -56,36 +56,36 @@ dynamical systems $F : X \to X$ commuting with a group action of $\Gamma$ on $X$
 
 ## Source correspondence
 
-- Section `\label{sec:relative-period}`: `Dynamics.orbitPoint`, `Dynamics.subgroupRelPeriod`,
+- Section: `Dynamics.orbitPoint`, `Dynamics.subgroupRelPeriod`,
   `Dynamics.relPeriodSubgroup`, `Dynamics.quotientMap`, `Dynamics.seqPeriod`
-- Definition `\label{def:orbit-point-rel-period}`: `Dynamics.orbitPoint`,
+- Definition: `Dynamics.orbitPoint`,
   `Dynamics.orbitPoint_def`, `Dynamics.subgroupRelPeriod`, `Dynamics.relPeriod_def`,
   `Dynamics.relPeriodSubgroup`, `Dynamics.relPeriodSubgroup_def`,
   `Dynamics.mem_relPeriodSubgroup_iff`, `Dynamics.quotientMap`, `Dynamics.quotientMap_def`,
   `Dynamics.quotientMap_mk`, `Dynamics.seqPeriod`, `Dynamics.seqPeriod_def`
-- Proposition `\label{prop:orbit-point-api}`: `Dynamics.orbitPoint_zero`,
+- Proposition: `Dynamics.orbitPoint_zero`,
   `Dynamics.orbitPoint_natCast`, `Dynamics.orbitPoint_add_one`, `Dynamics.orbitPoint_add`,
   `Dynamics.orbitPoint_smul`
-- Theorem `\label{thm:rel-period-subgroup}`: `Dynamics.relPeriod_pos_of_mem_periodicPts`,
+- Theorem: `Dynamics.relPeriod_pos_of_mem_periodicPts`,
   `Dynamics.exists_mem_iterate_relPeriod_eq_smul`, `Dynamics.relPeriod_le_of_iterate_eq_smul`,
   `Dynamics.relPeriod_bot`, `Dynamics.relPeriod_le_minimalPeriod`,
   `Dynamics.minimalPeriod_mem_relPeriodSubgroup`, `Dynamics.relPeriodSubgroup_eq_zmultiples`,
   `Dynamics.relPeriod_dvd_minimalPeriod`, `Dynamics.relPeriod_dvd_of_le`,
   `Dynamics.relPeriod_iterate`, `Dynamics.relPeriod_top_eq_minimalPeriod_quotient`
-- Theorem `\label{thm:rel-period-factorization}`: `Dynamics.iterate_mul_relPeriod`,
+- Theorem: `Dynamics.iterate_mul_relPeriod`,
   `Dynamics.minimalPeriod_eq_relPeriod_mul_period`, `Dynamics.mulAction_period_dvd_orderOf`,
   `Dynamics.mulAction_period_eq_orderOf_of_disjoint_stabilizer`,
   `Dynamics.mulAction_period_eq_orderOf_of_stabilizer_eq_bot`,
   `Dynamics.minimalPeriod_dvd_card_mul_relPeriod`,
   `Dynamics.minimalPeriod_div_relPeriod_eq_one_or_prime`
-- Theorem `\label{thm:seq-period-observable-lcm}`: `Dynamics.periodic_seqPeriod`,
+- Theorem: `Dynamics.periodic_seqPeriod`,
   `Dynamics.seqPeriod_dvd_of_periodic`, `Dynamics.seqPeriod_comp_injective`,
   `Dynamics.seqPeriod_invariant_observable_dvd_relPeriod`,
   `Dynamics.seqPeriod_equivariant_observable_dvd`,
   `Dynamics.finset_lcm_seqPeriod_eq_minimalPeriod`, `Dynamics.seqPeriod_coord_perm_invariant`
-- Proposition `\label{prop:cyclic-shift-time-average}`:
+- Proposition:
   `Dynamics.sum_range_cyclic_shift_eq_const`, `Dynamics.sum_range_cyclic_shift_eq_mul`
-- Proposition `\label{prop:rel-period-witnesses}`: `Dynamics.relPeriod_zmod6_witness`,
+- Proposition: `Dynamics.relPeriod_zmod6_witness`,
   `Dynamics.mulAction_period_eq_orderOf_zmod6_witness`,
   `Dynamics.mulAction_period_lt_orderOf_zmod6_witness`
 -/
@@ -674,7 +674,7 @@ theorem seqPeriod_equivariant_observable_dvd {Γ : Type*} [Group Γ] {X Y : Type
   refine seqPeriod_dvd_of_periodic fun t ↦ ?_
   rw [Function.iterate_add_apply, iterate_mul_relPeriod hF H x heq d, iterate_smul_comm hF]
   let h₀ : H := ⟨h, hh⟩
-  change ψ ((h₀ ^ d : H).1 • F^[t] x) = ψ (F^[t] x)
+  change ψ ((h₀ ^ d : H).val • F^[t] x) = ψ (F^[t] x)
   rw [hψ (h₀ ^ d) (F^[t] x), hd h₀]
 
 /-- For a configuration $x : I \to S$ under $F : (I \to S) \to (I \to S)$ over a finite

@@ -75,6 +75,11 @@ structure together with concrete `Bool` and `Fin 3` separation witnesses.
   `Order.Frame.bool_isClassicalSeparator_singleton_top`,
   `Order.Frame.bool_isSeparator_singleton_top`, `Order.Frame.fin3_isSeparator_singleton_top`,
   `Order.Frame.fin3_not_isClassicalSeparator_singleton_top`.
+
+## References
+
+* Alexandre Miquel, *Implicative algebras II: completeness w.r.t. Set-based triposes*,
+  arXiv:2011.09085 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

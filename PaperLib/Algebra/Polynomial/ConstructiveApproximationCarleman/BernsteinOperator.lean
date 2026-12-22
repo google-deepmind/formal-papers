@@ -62,6 +62,11 @@ under positive continuous Carleman error tolerances on `[a, b]`:
   moment, Lipschitz, and Popoviciu error bounds on `[0, 1]`.
 - `PaperLib.Polynomial.exists_polynomial_eval_eq_and_abs_sub_lt_of_continuousOn`: simultaneous
   finite-node interpolation and compact Carleman-error polynomial approximation on `[a, b]`.
+
+## References
+
+* Jesse Jääsaari, *On Signs of Fourier Coefficients of Hecke-Maass Cusp Forms on
+  $\mathrm{GL}_3$*, arXiv:2204.06261 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,7 +183,7 @@ theorem toContinuousMapOn_bernsteinOperator_eq_bernsteinApproximation (n : ℕ) 
     (hf : ContinuousOn f (Set.Icc 0 1)) :
     (bernsteinOperator n f).toContinuousMapOn unitInterval =
       bernsteinApproximation n
-        ⟨fun x : unitInterval ↦ f x, hf.comp_continuous continuous_subtype_val Subtype.prop⟩ := by
+        ⟨fun x : unitInterval ↦ f x, hf.comp_continuous continuous_subtypeVal Subtype.prop⟩ := by
   ext x
   simp only [toContinuousMapOn, toContinuousMap_apply, eval_bernsteinOperator,
     bernsteinApproximation.apply, ContinuousMap.coe_mk, smul_eq_mul]
@@ -311,7 +316,7 @@ private lemma mul_one_sub_le_one_fourth (x : ℝ) : x * (1 - x) ≤ 1 / 4 := by
 
 private lemma node_div_mem_Icc (n : ℕ) (k : Fin (n + 1)) :
     (k : ℝ) / n ∈ Set.Icc (0 : ℝ) 1 :=
-  (bernstein.z k).2
+  (bernstein.z k).property
 
 private lemma eval_bernsteinOperator_sub_eq_sum (n : ℕ) (f : ℝ → ℝ) (x : ℝ) :
     (bernsteinOperator n f).eval x - f x =

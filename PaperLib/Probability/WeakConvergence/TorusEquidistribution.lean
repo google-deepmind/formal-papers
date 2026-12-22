@@ -8,13 +8,15 @@ public import Mathlib.Probability.Density
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.Distributions.Uniform.AddCircle
 
-import PaperLib.Probability.FunctionalLimit.ContinuousMapping
 import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
+import Mathlib.MeasureTheory.Measure.Portmanteau
 import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
 import TauCeti.Probability.Distributions.Gaussian.PDF
 
 /-!
@@ -94,6 +96,11 @@ for real random variables whose characteristic functions vanish at infinity:
   `ProbabilityTheory.not_tendsto_fract_mul_zero_uniformMeasure`,
   `ProbabilityTheory.not_tendsto_fract_diagonal_pi_uniformMeasure`:
   positive Gaussian/Schwartz witnesses and sharpness counterexamples.
+
+## References
+
+* Shilun Li, *Dynamics and Probability in the Toss of a Coin with Symmetric Inhomogeneous
+  Density*, arXiv:2310.02662 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -124,10 +131,12 @@ instance isProbabilityMeasure_unitTorusHaar (d : Type*) [Fintype d] :
   infer_instance
 
 private lemma integral_fourier_haarAddCircle_unit (k : ℤ) :
-    ∫ x : UnitAddCircle, fourier (T := (1 : ℝ)) k x ∂AddCircle.haarAddCircle =
+    ∫ x : UnitAddCircle, AddCircle.fourier (T := (1 : ℝ)) k x ∂AddCircle.haarAddCircle =
       if k = 0 then 1 else 0 := by
-  simpa [fourierCoeff, fourier_zero, Pi.single_apply, eq_comm] using
-    congrFun (fourierCoeff_fourier (T := (1 : ℝ)) k) 0
+  have h := (orthonormal_iff_ite.mp (AddCircle.orthonormal_fourier (T := (1 : ℝ)))) 0 k
+  rw [AddCircle.fourierLp, AddCircle.fourierLp] at h
+  simpa [ContinuousMap.inner_toLp, AddCircle.fourier_zero, map_one, mul_one,
+    eq_comm (a := (0 : ℤ))] using h
 
 /-- The integral of the multivariate Fourier monomial `UnitAddTorus.mFourier m` against
 `unitTorusHaar d` equals `1` at the zero frequency `m = 0` and `0` at every nonzero frequency
@@ -137,10 +146,11 @@ theorem integral_mFourier_unitTorusHaar {d : Type*} [Fintype d] (m : d → ℤ) 
     ∫ x : UnitAddTorus d, UnitAddTorus.mFourier m x ∂unitTorusHaar d =
       if m = 0 then 1 else 0 := by
   rw [unitTorusHaar_def]
-  change ∫ x : d → UnitAddCircle, (∏ i : d, fourier (T := (1 : ℝ)) (m i) (x i))
+  change ∫ x : d → UnitAddCircle, (∏ i : d, AddCircle.fourier (T := (1 : ℝ)) (m i) (x i))
       ∂Measure.pi (fun _ : d ↦ AddCircle.haarAddCircle) =
     if m = 0 then 1 else 0
-  rw [integral_fintype_prod_eq_prod (fun i (x : UnitAddCircle) ↦ fourier (T := (1 : ℝ)) (m i) x)]
+  rw [integral_fintype_prod_eq_prod (fun i (x : UnitAddCircle) ↦ AddCircle.fourier (T :=
+    (1 : ℝ)) (m i) x)]
   simp_rw [integral_fourier_haarAddCircle_unit]
   by_cases hm : m = 0
   · subst hm
@@ -183,7 +193,7 @@ theorem tendsto_iff_forall_integral_mFourier_tendsto :
       intro f g
       rw [dist_eq_norm, ← integral_sub (hint f ρ) (hint g ρ)]
       simpa only [NNReal.coe_one, one_mul, dist_eq_norm, probReal_univ, mul_one,
-        ContinuousMap.sub_apply] using
+        sub_apply] using
         norm_integral_le_of_norm_le_const (μ := (ρ : Measure (UnitAddTorus d)))
           (ae_of_all _ fun x ↦ (f - g).norm_coe_le_norm x)
     let S : Submodule ℂ C(UnitAddTorus d, ℂ) :=
@@ -192,11 +202,11 @@ theorem tendsto_iff_forall_integral_mFourier_tendsto :
         zero_mem' := by simpa using (tendsto_const_nhds : Tendsto (fun _ : ι ↦ (0 : ℂ)) L (𝓝 0))
         add_mem' := by
           intro f g hf hg
-          simpa only [mem_ofPred_eq, ContinuousMap.coe_add, Pi.add_apply,
+          simpa only [mem_ofPred_eq, FunLike.coe_add, Pi.add_apply,
             integral_add (hint f _) (hint g _)] using hf.add hg
         smul_mem' := by
           intro c f hf
-          simpa only [mem_ofPred_eq, ContinuousMap.coe_smul, Pi.smul_apply, integral_smul] using
+          simpa only [mem_ofPred_eq, FunLike.coe_smul, Pi.smul_apply, integral_smul] using
             hf.const_smul c }
     have hclosed : IsClosed (S : Set C(UnitAddTorus d, ℂ)) :=
       (LipschitzWith.uniformEquicontinuous _ 1 (fun k ↦ hLip (μs k))).equicontinuous
@@ -324,9 +334,9 @@ theorem measurable_modPos (p : ℝ) : Measurable (modPos p) := by
 /-- Bridge between `fourier` on `UnitAddCircle` and the `p`-periodic complex exponential evaluated
 at `Real.modPos p x`. -/
 theorem fourier_modPos {p : ℝ} (hp : 0 < p) (m : ℤ) (x : ℝ) :
-    fourier (T := (1 : ℝ)) m ((modPos p x / p : ℝ) : UnitAddCircle) =
+    AddCircle.fourier (T := (1 : ℝ)) m ((modPos p x / p : ℝ) : UnitAddCircle) =
       Complex.exp (2 * Real.pi * Complex.I * (m : ℝ) * (x / p)) := by
-  rw [coe_modPos_div_unitAddCircle hp, fourier_coe_apply]
+  rw [coe_modPos_div_unitAddCircle hp, AddCircle.fourier_coe_apply]
   congr 1
   push_cast
   ring
@@ -336,9 +346,9 @@ theorem fourier_modPos {p : ℝ} (hp : 0 < p) (m : ℤ) (x : ℝ) :
 theorem exp_two_pi_I_div_modPos {p : ℝ} (hp : 0 < p) (m : ℤ) (x : ℝ) :
     Complex.exp (2 * Real.pi * Complex.I * (m : ℝ) * (modPos p x / p)) =
       Complex.exp (2 * Real.pi * Complex.I * (m : ℝ) * (x / p)) := by
-  have h1 : fourier (T := (1 : ℝ)) m ((modPos p x / p : ℝ) : UnitAddCircle) =
+  have h1 : AddCircle.fourier (T := (1 : ℝ)) m ((modPos p x / p : ℝ) : UnitAddCircle) =
       Complex.exp (2 * Real.pi * Complex.I * (m : ℝ) * (modPos p x / p)) := by
-    rw [fourier_coe_apply]
+    rw [AddCircle.fourier_coe_apply]
     congr 1
     push_cast
     ring
@@ -365,7 +375,7 @@ theorem unitTorusToBox_apply (d : Type*) (p : ℝ) (z : UnitAddTorus d) (i : d) 
 theorem unitTorusToBox_mem_Ico {d : Type*} {p : ℝ} (hp : 0 < p) (z : UnitAddTorus d) (i : d) :
     unitTorusToBox d p z i ∈ Ico 0 p := by
   have hz : (AddCircle.equivIco (1 : ℝ) 0 (z i) : ℝ) ∈ Ico 0 (0 + 1) :=
-    (AddCircle.equivIco (1 : ℝ) 0 (z i)).2
+    (AddCircle.equivIco (1 : ℝ) 0 (z i)).property
   have hz0 : 0 ≤ (AddCircle.equivIco (1 : ℝ) 0 (z i) : ℝ) := hz.1
   have hz1 : (AddCircle.equivIco (1 : ℝ) 0 (z i) : ℝ) < 1 := by linarith [hz.2]
   rw [unitTorusToBox_apply]
@@ -395,7 +405,7 @@ theorem unitTorusToBox_one_coe (d : Type*) (x : d → ℝ) :
 @[fun_prop]
 theorem measurable_unitTorusToBox (d : Type*) (p : ℝ) : Measurable (unitTorusToBox d p) := by
   refine Measurable.of_eval fun i ↦ measurable_const.mul ?_
-  exact measurable_subtype_coe.comp
+  exact measurable_subtypeVal.comp
     ((AddCircle.measurableEquivIco (1 : ℝ) 0).measurable.comp (measurable_pi_apply i))
 
 private lemma map_coe_equivIco_unit_zero :
@@ -410,7 +420,7 @@ private lemma map_scale_haarAddCircle_unit {p : ℝ} (hp : 0 < p) :
         (fun θ : UnitAddCircle ↦ p * (AddCircle.equivIco (1 : ℝ) 0 θ : ℝ)) =
       uniformMeasure 0 p := by
   have hm_ico : Measurable (fun θ : UnitAddCircle ↦ (AddCircle.equivIco (1 : ℝ) 0 θ : ℝ)) :=
-    measurable_subtype_coe.comp (AddCircle.measurableEquivIco (1 : ℝ) 0).measurable
+    measurable_subtypeVal.comp (AddCircle.measurableEquivIco (1 : ℝ) 0).measurable
   have hm_mul : Measurable (fun u : ℝ ↦ p * u) := measurable_const_mul p
   calc
     (AddCircle.haarAddCircle : Measure UnitAddCircle).map
@@ -455,7 +465,7 @@ theorem map_unitTorusToBox_unitTorusHaar (d : Type*) [Fintype d] {p : ℝ} (hp :
   let g : UnitAddCircle → ℝ := fun θ ↦ p * (AddCircle.equivIco (1 : ℝ) 0 θ : ℝ)
   have hm_coord : Measurable g :=
     measurable_const.mul
-      (measurable_subtype_coe.comp (AddCircle.measurableEquivIco (1 : ℝ) 0).measurable)
+      (measurable_subtypeVal.comp (AddCircle.measurableEquivIco (1 : ℝ) 0).measurable)
   have : SigmaFinite ((AddCircle.haarAddCircle : Measure UnitAddCircle).map g) := by
     rw [map_scale_haarAddCircle_unit hp]
     infer_instance
@@ -476,7 +486,7 @@ theorem continuousAt_unitTorusToBox {d : Type*} {p : ℝ} {z : UnitAddTorus d}
   have h1 : ContinuousAt (AddCircle.equivIco (1 : ℝ) 0) (z i) :=
     AddCircle.continuousAt_equivIco (1 : ℝ) 0 hne
   have h2 : ContinuousAt (fun θ : UnitAddCircle ↦ (AddCircle.equivIco (1 : ℝ) 0 θ : ℝ)) (z i) :=
-    continuous_subtype_val.continuousAt.comp h1
+    continuous_subtypeVal.continuousAt.comp h1
   have heval : ContinuousAt (Function.eval i : UnitAddTorus d → UnitAddCircle) z :=
     (continuous_apply i).continuousAt
   have h3 : ContinuousAt (fun w : UnitAddTorus d ↦ (AddCircle.equivIco (1 : ℝ) 0 (w i) : ℝ)) z :=
@@ -497,7 +507,7 @@ theorem compl_continuousAt_unitTorusToBox_subset (d : Type*) (p : ℝ) :
 private lemma haarAddCircle_singleton_zero :
     (AddCircle.haarAddCircle : Measure UnitAddCircle) {0} = 0 := by
   have hm : Measurable (fun θ : UnitAddCircle ↦ (AddCircle.equivIco (1 : ℝ) 0 θ : ℝ)) :=
-    measurable_subtype_coe.comp (AddCircle.measurableEquivIco (1 : ℝ) 0).measurable
+    measurable_subtypeVal.comp (AddCircle.measurableEquivIco (1 : ℝ) 0).measurable
   have hsub : ({(0 : UnitAddCircle)} : Set UnitAddCircle) ⊆
       (fun θ : UnitAddCircle ↦ (AddCircle.equivIco (1 : ℝ) 0 θ : ℝ)) ⁻¹' {(0 : ℝ)} := by
     intro θ hθ
@@ -550,8 +560,9 @@ theorem tendsto_map_unitTorusToBox {d ι : Type*} [Fintype d] {p : ℝ} (hp : 0 
       (fun ν : ProbabilityMeasure (UnitAddTorus d) ↦ ν.map (unitTorusToBox d p)) μ₀ := by
     rw [ContinuousAt, tendsto_nhds_iff_seq_tendsto]
     intro u hu
-    exact tendsto_map_of_tendsto_of_measurable_of_ae_continuousAt hu
-      (measurable_unitTorusToBox d p) (by simpa [μ₀] using ae_continuousAt_unitTorusToBox d p)
+    exact ProbabilityMeasure.tendsto_map_of_ae_continuousAt hu
+      (fun _ ↦ (measurable_unitTorusToBox d p).aemeasurable)
+      (by simpa [μ₀] using ae_continuousAt_unitTorusToBox d p)
   have hmap_eq : μ₀.map (unitTorusToBox d p) = uniformBoxProbabilityMeasure d hp := by
     apply ProbabilityMeasure.toMeasure_injective
     simpa [μ₀] using map_unitTorusToBox_unitTorusHaar d hp
@@ -570,8 +581,8 @@ variable {d ι Ω : Type*} [Fintype d] [MeasurableSpace Ω] {P : Measure Ω}
 private lemma mFourier_coe_div_eq_exp_sum {p : ℝ} (m : d → ℤ) (y : d → ℝ) :
     UnitAddTorus.mFourier m (fun i ↦ ((y i / p : ℝ) : UnitAddCircle)) =
       Complex.exp (2 * Real.pi * Complex.I * ∑ i : d, (m i : ℝ) * (y i / p)) := by
-  change (∏ i : d, fourier (T := (1 : ℝ)) (m i) ((y i / p : ℝ) : UnitAddCircle)) = _
-  simp_rw [fourier_coe_apply]
+  change (∏ i : d, AddCircle.fourier (T := (1 : ℝ)) (m i) ((y i / p : ℝ) : UnitAddCircle)) = _
+  simp_rw [AddCircle.fourier_coe_apply]
   rw [← Complex.exp_sum]
   congr 1
   push_cast
@@ -713,7 +724,7 @@ theorem tendsto_charFun_withDensity_ofReal_cocompact {f : ℝ → ℝ}
     rw [hφu, neg_mul]
     refine charFun_real_eq_fourier_smul f u ?_
     rw [charFun_apply_real]
-    exact TauCeti.Probability.integral_withDensity_ofReal hf_meas hf_nn
+    exact TauCeti.MeasureTheory.integral_withDensity_ofReal hf_meas hf_nn
       (fun x : ℝ ↦ Complex.exp (u * x * Complex.I))
   have hfn : charFun (volume.withDensity fun x ↦ ENNReal.ofReal (f x)) =
       (fun w : ℝ ↦ ∫ x : ℝ, 𝐞 (-(x * w)) • (f x : ℂ)) ∘ φ :=

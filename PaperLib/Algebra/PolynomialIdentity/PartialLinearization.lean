@@ -35,6 +35,11 @@ for $T$-ideals closed under partial linearizations, and the Brešar--Zelmanov co
   `Algebra.SatisfiesPoly.baseChange_of_isClosedUnderPartialLinearizations`.
 - `Algebra.commutator_eq_top_imp_evalTwoSidedIdeal_eq_top`,
   `Algebra.evalTwoSidedIdeal_eq_top_iff_of_nonmatrix_commutator`.
+
+## References
+
+* Cao Minh Nam, *Orthogonality of Defect Ideals for Jordan Homomorphisms*, arXiv:2610.17518
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -193,7 +198,12 @@ theorem wordMultidegree_mul (u v : FreeMonoid X) :
 @[simp, grind =]
 theorem wordMultidegree_of (x : X) :
     wordMultidegree (FreeMonoid.of x) = Finsupp.single x 1 := by
-  classical ext y; rw [wordMultidegree_apply, varDegree_of, Finsupp.single_apply, eq_comm]
+  classical
+  ext y
+  rw [wordMultidegree_apply, varDegree_of, Finsupp.single_apply]
+  by_cases h : y = x
+  · subst h; simp
+  · simp [h, Ne.symm h]
 end WordMultidegree
 end FreeMonoid
 
@@ -681,7 +691,7 @@ theorem SatisfiesPoly.baseChange_of_isClosedUnderPartialLinearizations {R B : Ty
         let used : Finset ℕ := insert x (xs.toFinset ∪ d.support ∪
           (FreeAlgebra.equivMonoidAlgebraFreeMonoid g).coeff.support.biUnion
             (fun w ↦ w.toList.toFinset))
-        let y : Fin r → ℕ := fun i ↦ used.sup _root_.id + 1 + i.1
+        let y : Fin r → ℕ := fun i ↦ used.sup _root_.id + 1 + i.val
         have hy_not_used : ∀ i : Fin r, y i ∉ used := fun i hm ↦ by
           have := Finset.le_sup (f := _root_.id) hm; dsimp [y] at this; omega
         have hy_inj : Function.Injective y := fun i j hij ↦ Fin.ext (by dsimp [y] at hij; omega)

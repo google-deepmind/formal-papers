@@ -39,6 +39,12 @@ functions (`PMF`).
   `ProbabilityTheory.CountableMDP.valueFn_bellman_step`,
   `ProbabilityTheory.CountableMDP.valueFn_zero_discount`: series interchange, one-step Markov
   Bellman evaluation identity, and zero-discount expected-reward evaluation.
+
+## References
+
+* Tobias Joosten, Karl-Heinz Küfer, *Hidden Symmetries and Model Reduction in Markov Decision
+  Processes: Explained and Applied to the Multi-period Newsvendor Problem*, arXiv:2209.10295
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -317,7 +323,7 @@ lemma policyStepPMF_def (π : S → PMF A) (s : S) :
 lemma policyStepPMF_apply_of_isAdmissible {π : S → PMF A} (hπ : M.IsAdmissiblePolicy π)
     (s s' : S) (r : ℝ) :
     M.policyStepPMF π s (s', r) =
-      ∑ a ∈ (M.admissible s).attach, π s a.1 * M.dyn s a.1 a.2 (s', r) := by
+      ∑ a ∈ (M.admissible s).attach, π s a.val * M.dyn s a.val a.property (s', r) := by
   classical
   rw [policyStepPMF_def, PMF.bind_apply]
   have htsum : (∑' a : A, π s a *
@@ -431,12 +437,12 @@ lemma valueFn_def (γ : ℝ) (π : S → PMF A) (s : S) :
 /-- Optimal discounted value function $V_*^{\mathcal{M}}(s) = \sup_{\pi \in \Pi(\mathcal{M})}
 V_\pi^{\mathcal{M}}(s)$. -/
 def optValueFn (γ : ℝ) (s : S) : ℝ :=
-  sSup (Set.range fun π : {π : S → PMF A // M.IsAdmissiblePolicy π} ↦ M.valueFn γ π.1 s)
+  sSup (Set.range fun π : {π : S → PMF A // M.IsAdmissiblePolicy π} ↦ M.valueFn γ π.val s)
 
 /-- Definitional unfolding of `CountableMDP.optValueFn`. -/
 lemma optValueFn_def (γ : ℝ) (s : S) :
     M.optValueFn γ s =
-      sSup (Set.range fun π : {π : S → PMF A // M.IsAdmissiblePolicy π} ↦ M.valueFn γ π.1 s) := by
+      sSup (Set.range fun π : {π : S → PMF A // M.IsAdmissiblePolicy π} ↦ M.valueFn γ π.val s) := by
   rfl
 
 /-- An admissible policy `π` is optimal for `M` at discount `γ` if `V_π^M(s) = V_*^M(s)` for all
@@ -740,7 +746,7 @@ private lemma abs_integral_rewardAt_le {π : S → PMF A} (hπ : M.IsAdmissibleP
 private lemma integral_rewardAt_one {π : S → PMF A} (hπ : M.IsAdmissiblePolicy π) (s : S) :
     let : MeasurableSpace (ℕ → S × ℝ) := trajMeasurableSpace S
     ∫ ω : ℕ → S × ℝ, (ω 1).2 ∂(M.trajMeasure π s) =
-      ∑ a ∈ (M.admissible s).attach, (π s a.1).toReal * M.expectedReward s a.1 a.2 := by
+      ∑ a ∈ (M.admissible s).attach, (π s a.val).toReal * M.expectedReward s a.val a.property := by
   let : MeasurableSpace (S × ℝ) := stateRewardMeasurableSpace S
   let : MeasurableSpace (ℕ → S × ℝ) := trajMeasurableSpace S
   rw [M.integral_rewardAt_eq_stepKernel_pow hπ 0 s, zero_add, pow_one, stepKernel_apply]
@@ -748,7 +754,8 @@ private lemma integral_rewardAt_one {π : S → PMF A} (hπ : M.IsAdmissiblePoli
     fun s' r hne ↦ M.abs_le_rewardBound (M.policyStepPMF_mem_rewardSet hπ hne)]
   have hterm : ∀ p : S × ℝ,
       p.2 * (M.policyStepPMF π s p).toReal =
-        ∑ a ∈ (M.admissible s).attach, (π s a.1).toReal * (p.2 * (M.dyn s a.1 a.2 p).toReal) := by
+        ∑ a ∈ (M.admissible s).attach,
+          (π s a.val).toReal * (p.2 * (M.dyn s a.val a.property p).toReal) := by
     rintro ⟨s', r⟩
     rw [M.policyStepPMF_apply_of_isAdmissible hπ s s' r,
       ENNReal.toReal_sum (fun ⟨a, ha⟩ _ ↦
@@ -767,9 +774,9 @@ private lemma integral_rewardAt_succ {π : S → PMF A} (hπ : M.IsAdmissiblePol
     let : MeasurableSpace (ℕ → S × ℝ) := trajMeasurableSpace S
     ∫ ω : ℕ → S × ℝ, (ω (k + 2)).2 ∂(M.trajMeasure π s) =
       ∑ a ∈ (M.admissible s).attach,
-        (π s a.1).toReal *
+        (π s a.val).toReal *
           ∑' s' : S,
-            M.stateTrans s a.1 a.2 s' *
+            M.stateTrans s a.val a.property s' *
               ∫ ω : ℕ → S × ℝ, (ω (k + 1)).2 ∂(M.trajMeasure π s') := by
   let : MeasurableSpace S := discreteSpace S
   let : MeasurableSpace (S × ℝ) := stateRewardMeasurableSpace S
@@ -796,7 +803,7 @@ private lemma integral_rewardAt_succ {π : S → PMF A} (hπ : M.IsAdmissiblePol
   have hterm : ∀ p : S × ℝ,
       g p.1 * (M.policyStepPMF π s p).toReal =
         ∑ a ∈ (M.admissible s).attach,
-          (π s a.1).toReal * (g p.1 * (M.dyn s a.1 a.2 p).toReal) := by
+          (π s a.val).toReal * (g p.1 * (M.dyn s a.val a.property p).toReal) := by
     rintro ⟨s', r⟩
     rw [M.policyStepPMF_apply_of_isAdmissible hπ s s' r,
       ENNReal.toReal_sum (fun ⟨a, ha⟩ _ ↦
@@ -829,9 +836,9 @@ theorem valueFn_bellman_step {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) {�
     (hπ : M.IsAdmissiblePolicy π) (s : S) :
     M.valueFn γ π s =
       ∑ a ∈ (M.admissible s).attach,
-        (π s a.1).toReal *
-          (M.expectedReward s a.1 a.2 +
-            γ * ∑' s' : S, M.stateTrans s a.1 a.2 s' * M.valueFn γ π s') := by
+        (π s a.val).toReal *
+          (M.expectedReward s a.val a.property +
+            γ * ∑' s' : S, M.stateTrans s a.val a.property s' * M.valueFn γ π s') := by
   let : MeasurableSpace (ℕ → S × ℝ) := trajMeasurableSpace S
   rw [M.valueFn_eq_tsum_integral hγ₀ hγ₁ hπ s]
   have hsum_k :
@@ -845,14 +852,14 @@ theorem valueFn_bellman_step {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) {�
   have hshift :
       (∑' k : ℕ, γ ^ (k + 1) * ∫ ω : ℕ → S × ℝ, (ω (k + 2)).2 ∂(M.trajMeasure π s)) =
         ∑ a ∈ (M.admissible s).attach,
-          (π s a.1).toReal *
-            (γ * ∑' s' : S, M.stateTrans s a.1 a.2 s' * M.valueFn γ π s') := by
+          (π s a.val).toReal *
+            (γ * ∑' s' : S, M.stateTrans s a.val a.property s' * M.valueFn γ π s') := by
     have hterm_k : ∀ k : ℕ,
         γ ^ (k + 1) * ∫ ω : ℕ → S × ℝ, (ω (k + 2)).2 ∂(M.trajMeasure π s) =
           ∑ a ∈ (M.admissible s).attach,
-            (π s a.1).toReal *
+            (π s a.val).toReal *
               (γ * (γ ^ k * ∑' s' : S,
-                M.stateTrans s a.1 a.2 s' *
+                M.stateTrans s a.val a.property s' *
                   ∫ ω : ℕ → S × ℝ, (ω (k + 1)).2 ∂(M.trajMeasure π s'))) := fun k ↦ by
       rw [M.integral_rewardAt_succ hπ k s, Finset.mul_sum]
       refine Finset.sum_congr rfl fun ⟨a, ha⟩ _ ↦ ?_
@@ -959,7 +966,7 @@ theorem valueFn_bellman_step {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) {�
 \sum_{a \in \mathcal{A}(s)} \pi(a \mid s)\, R^{\mathcal{M}}(s, a)$. -/
 theorem valueFn_zero_discount {π : S → PMF A} (hπ : M.IsAdmissiblePolicy π) (s : S) :
     M.valueFn 0 π s =
-      ∑ a ∈ (M.admissible s).attach, (π s a.1).toReal * M.expectedReward s a.1 a.2 := by
+      ∑ a ∈ (M.admissible s).attach, (π s a.val).toReal * M.expectedReward s a.val a.property := by
   simpa using M.valueFn_bellman_step le_rfl zero_lt_one hπ s
 
 end TrajectoryAndValue

@@ -93,6 +93,8 @@ trapezoidal rule:
 - J. C. Aguilar and Y. Chen, *High-order corrected trapezoidal quadrature rules for functions with
   a logarithmic singularity in 2-D*, Comput. Math. Appl. **44** (2002), no. 8–9, 1031–1039,
   `doi:10.1016/s0898-1221(02)00212-2`.
+* Joel Chaskalovic, Hessam Jamshidipour, *A New First Order Taylor-like Theorem With An
+  Optimized Reduced Remainder*, arXiv:2112.14162 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 

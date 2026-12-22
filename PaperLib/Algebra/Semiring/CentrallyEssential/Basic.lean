@@ -533,7 +533,7 @@ theorem IsSemiprimeSemiring.center [IsSemiprimeSemiring S] :
     induction ha using Submodule.span_induction with
     | mem x hx =>
       obtain ⟨z, hz, rfl⟩ := hx
-      rw [← Subsemiring.mem_center_iff.mp z.2 b]
+      rw [← Subsemiring.mem_center_iff.mp z.property b]
       exact I.mul_mem_left b (Ideal.subset_span ⟨z, hz, rfl⟩)
     | zero => rw [zero_mul]; exact I.zero_mem
     | add x y _ _ hx hy => rw [add_mul]; exact I.add_mem hx hy
@@ -553,7 +553,7 @@ theorem IsSemiprimeSemiring.center [IsSemiprimeSemiring S] :
       | zero => rw [mul_zero]; exact Submodule.zero_mem _
       | add y₁ y₂ _ _ hy₁ hy₂ => rw [mul_add]; exact Submodule.add_mem _ hy₁ hy₂
       | smul s y _ hy =>
-        rw [smul_eq_mul, ← mul_assoc, ← Subsemiring.mem_center_iff.mp z₁.2 s, mul_assoc]
+        rw [smul_eq_mul, ← mul_assoc, ← Subsemiring.mem_center_iff.mp z₁.property s, mul_assoc]
         have hy0 : (z₁ : S) * y = 0 := (Submodule.mem_bot S).mp hy
         rw [Submodule.mem_bot, hy0, mul_zero]
     | zero => rw [zero_mul]; exact Submodule.zero_mem _

@@ -6,11 +6,11 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.Complex.WeightedBanach.Basic
+public import PaperLib.Dynamics.Complex.BlaschkeProduct
 public import Mathlib.Analysis.Complex.TaylorSeries
 public import TauCeti.Analysis.Complex.IteratedDeriv
 
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
-import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
@@ -20,18 +20,18 @@ import Mathlib.Analysis.SpecialFunctions.Log.Basic
 This module develops the complex-analytic Möbius and power-series machinery on the open unit disc
 `Metric.ball (0 : ℂ) 1` used in weighted differentiation composition operator theory:
 
-1. **Involutive disc Möbius automorphisms**: `Complex.diskMoebius a z = (a - z) / (1 - star a * z)`,
-   its involutive identity, pseudohyperbolic modulus identity, holomorphicity, and derivatives.
+1. **Involutive disc Möbius automorphisms**: `Complex.diskMoebius a z = -Complex.blaschkeFactor a z
+   = (a - z) / (1 - star a * z)`, its involutive identity, pseudohyperbolic modulus identity,
+   holomorphicity, and derivatives.
 2. **Reproducing kernel test powers**: `Complex.diskKernelPower γ a z`
    ($(1 - |a|^2)^\gamma / (1 - \bar{a}z)^{2\gamma}$), `Complex.diskKernelMoebiusPow γ k a z`
    ($f_a(z) \sigma_a(z)^k$), joint continuity on $\mathbb{D} \times \mathbb{D}$, exact iterated
    derivatives at $z = a$ (vanishing for orders `< k` and equal to
    $(-1)^k k! (1 - |a|^2)^{-(k+\gamma)}$ at order `k`), and unit-ball membership in
    `Complex.DiskHInftySpace` and `Complex.DiskGrowthSpace α`.
-3. **Locally uniform iterated derivatives and rising-factorial series**:
-   `TendstoLocallyUniformlyOn.iteratedDeriv`, termwise differentiation of uniformly bounded
-   holomorphic series, `Complex.risingCoeff`, negative-binomial Taylor expansions, and
-   elementary exponential/power bounds on rising-factorial ratios.
+3. **Rising-factorial series and negative-binomial estimates**:
+   `Complex.risingCoeff`, negative-binomial Taylor expansions, and elementary exponential/power
+   bounds on rising-factorial ratios.
 
 ## Main declarations
 
@@ -47,12 +47,19 @@ This module develops the complex-analytic Möbius and power-series machinery on 
   `Complex.norm_iteratedDeriv_diskKernelMoebiusPow_self`.
 * `Complex.DiskHInftySpace.kernelMoebiusPow`, `Complex.DiskHInftySpace.kernelComplement`,
   `Complex.DiskGrowthSpace.kernelMoebiusPow`.
-* `Complex.hasSum_iteratedDeriv_of_summable_norm`,
-  `Complex.risingCoeff`, `Complex.hasSum_one_sub_mul_cpow`,
+* `Complex.risingCoeff`, `Complex.hasSum_one_sub_mul_cpow`,
   `Complex.hasSum_one_sub_mul_rpow_real`, `Complex.risingCoeff_ratio_le`.
+
+## References
+
+* K. Zhu, *Operator Theory in Function Spaces*, AMS (2007).
+* J. Arazy, S. D. Fisher, J. Peetre, *Hankel Operators on Weighted Bergman Spaces*, Amer. J. Math.
+  110(6) (1988), 989–1053.
+* Ž. Čučković, R. Zhao, *Weighted composition operators between different weighted Bergman spaces
+  and different Hardy spaces*, Illinois J. Math. 51(2) (2007), 479–498.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -74,15 +81,8 @@ private lemma one_sub_norm_sq_pos' {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
 theorem one_sub_star_mul_mem_slitPlane {a z : ℂ} (ha : a ∈ ball (0 : ℂ) 1)
     (hz : z ∈ ball (0 : ℂ) 1) :
     1 - star a * z ∈ slitPlane := by
-  refine Or.inl ?_
-  have ha1 : ‖a‖ < 1 := mem_ball_zero_iff.mp ha
-  have hz1 : ‖z‖ < 1 := mem_ball_zero_iff.mp hz
-  have hmul : ‖star a * z‖ < 1 := by
-    rw [norm_mul, norm_star]
-    nlinarith [norm_nonneg a, norm_nonneg z]
-  have hre : (star a * z).re ≤ ‖star a * z‖ := Complex.re_le_norm _
-  simp only [Complex.sub_re, Complex.one_re]
-  linarith
+  simpa [Complex.star_def] using
+    one_sub_conj_mul_mem_slitPlane (mem_ball_zero_iff.mp ha) (ball_subset_closedBall hz)
 
 /-- For `a, z ∈ Metric.ball (0 : ℂ) 1`, `1 - star a * z ≠ 0`. -/
 theorem one_sub_star_mul_ne_zero_of_mem_ball {a z : ℂ} (ha : a ∈ ball (0 : ℂ) 1)
@@ -90,14 +90,15 @@ theorem one_sub_star_mul_ne_zero_of_mem_ball {a z : ℂ} (ha : a ∈ ball (0 : �
     1 - star a * z ≠ 0 :=
   slitPlane_ne_zero (one_sub_star_mul_mem_slitPlane ha hz)
 
-/-- The involutive unit-disc Möbius automorphism $\sigma_a(z) = \frac{a - z}{1 - \bar{a} z}$
-exchanging `a` and `0`. -/
-def diskMoebius (a z : ℂ) : ℂ :=
-  (a - z) / (1 - star a * z)
+/-- The involutive unit-disc Möbius automorphism $\sigma_a(z) = \frac{a - z}{1 - \bar{a} z}
+= -b_a(z)$ exchanging `a` and `0`. -/
+@[expose] def diskMoebius (a z : ℂ) : ℂ :=
+  -blaschkeFactor a z
 
 /-- Definitional formula for `Complex.diskMoebius`. -/
 theorem diskMoebius_def (a z : ℂ) :
-    diskMoebius a z = (a - z) / (1 - star a * z) := rfl
+    diskMoebius a z = (a - z) / (1 - star a * z) := by
+  rw [diskMoebius, blaschkeFactor_def, ← neg_div, neg_sub, Complex.star_def]
 
 @[simp, grind =]
 theorem diskMoebius_self (a : ℂ) : diskMoebius a a = 0 := by
@@ -109,7 +110,7 @@ theorem diskMoebius_zero (z : ℂ) : diskMoebius 0 z = -z := by
 
 @[simp, grind =]
 theorem diskMoebius_apply_zero (a : ℂ) : diskMoebius a 0 = a := by
-  simp [diskMoebius]
+  simp [diskMoebius, blaschkeFactor_def]
 
 /-- Algebraic factorization `diskMoebius a z = (z - a) * (-(1 - star a * z)⁻¹)`. -/
 theorem diskMoebius_eq_sub_mul (a z : ℂ) :
@@ -120,44 +121,24 @@ theorem diskMoebius_eq_sub_mul (a z : ℂ) :
 /-- Involution property `diskMoebius a (diskMoebius a z) = z` on `Metric.ball (0 : ℂ) 1`. -/
 theorem diskMoebius_invol {a z : ℂ} (ha : a ∈ ball (0 : ℂ) 1) (hz : z ∈ ball (0 : ℂ) 1) :
     diskMoebius a (diskMoebius a z) = z := by
-  have h1 : 1 - star a * z ≠ 0 := one_sub_star_mul_ne_zero_of_mem_ball ha hz
-  have h2 : 1 - star a * a ≠ 0 := one_sub_star_mul_ne_zero_of_mem_ball ha ha
-  have hnum : a - diskMoebius a z = (z * (1 - star a * a)) / (1 - star a * z) := by
-    rw [diskMoebius_def, sub_div' h1]
-    congr 1
-    ring
-  have hden : 1 - star a * diskMoebius a z = (1 - star a * a) / (1 - star a * z) := by
-    rw [diskMoebius_def, mul_div_assoc', sub_div' h1]
-    congr 1
-    ring
-  rw [diskMoebius_def, hnum, hden, div_div_div_cancel_right₀ h1, mul_div_cancel_right₀ z h2]
+  simpa [diskMoebius] using
+    neg_blaschkeFactor_neg_blaschkeFactor (mem_ball_zero_iff.mp ha) (ball_subset_closedBall hz)
 
 /-- Pseudohyperbolic identity
 `1 - ‖diskMoebius a z‖ ^ 2 = (1 - ‖a‖ ^ 2) * (1 - ‖z‖ ^ 2) / ‖1 - star a * z‖ ^ 2`. -/
 theorem one_sub_norm_diskMoebius_sq {a z : ℂ} (hden : 1 - star a * z ≠ 0) :
     1 - ‖diskMoebius a z‖ ^ 2 =
       (1 - ‖a‖ ^ 2) * (1 - ‖z‖ ^ 2) / ‖1 - star a * z‖ ^ 2 := by
-  have hden_pos : 0 < ‖1 - star a * z‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hden)
-  rw [diskMoebius_def, norm_div, div_pow, one_sub_div hden_pos.ne']
-  congr 1
-  simp only [Complex.sq_norm, Complex.normSq_apply, Complex.sub_re, Complex.one_re,
-    Complex.mul_re, Complex.star_def, Complex.conj_re, Complex.conj_im, Complex.sub_im,
-    Complex.one_im, Complex.mul_im]
-  ring
+  have h1 := one_sub_norm_blaschkeFactor_sq (a := a) (z := z)
+    (by simpa [Complex.star_def] using hden)
+  simpa [diskMoebius, Complex.star_def] using h1
 
 /-- For `a ∈ Metric.ball (0 : ℂ) 1`, `diskMoebius a` maps `Metric.ball (0 : ℂ) 1` into itself. -/
 theorem mapsTo_ball_diskMoebius {a : ℂ} (ha : a ∈ ball (0 : ℂ) 1) :
     MapsTo (diskMoebius a) (ball (0 : ℂ) 1) (ball (0 : ℂ) 1) := by
   intro z hz
-  have hden : 1 - star a * z ≠ 0 := one_sub_star_mul_ne_zero_of_mem_ball ha hz
-  have h1a : 0 < 1 - ‖a‖ ^ 2 := one_sub_norm_sq_pos' ha
-  have h1z : 0 < 1 - ‖z‖ ^ 2 := one_sub_norm_sq_pos' hz
-  have hden_pos : 0 < ‖1 - star a * z‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hden)
-  have hsub : 0 < 1 - ‖diskMoebius a z‖ ^ 2 := by
-    rw [one_sub_norm_diskMoebius_sq hden]
-    exact div_pos (mul_pos h1a h1z) hden_pos
-  rw [mem_ball_zero_iff]
-  nlinarith [norm_nonneg (diskMoebius a z)]
+  rw [mem_ball_zero_iff, diskMoebius, norm_neg]
+  exact norm_blaschkeFactor_lt_one (mem_ball_zero_iff.mp ha) hz
 
 /-- For `a ∈ Metric.ball (0 : ℂ) 1`, `diskMoebius a` is a bijection on `Metric.ball (0 : ℂ) 1`. -/
 theorem bijOn_ball_diskMoebius {a : ℂ} (ha : a ∈ ball (0 : ℂ) 1) :
@@ -168,30 +149,15 @@ theorem bijOn_ball_diskMoebius {a : ℂ} (ha : a ∈ ball (0 : ℂ) 1) :
 
 /-- Holomorphicity of `diskMoebius a` on `Metric.ball (0 : ℂ) 1` for `a ∈ Metric.ball (0 : ℂ) 1`. -/
 theorem differentiableOn_diskMoebius {a : ℂ} (ha : a ∈ ball (0 : ℂ) 1) :
-    DifferentiableOn ℂ (diskMoebius a) (ball (0 : ℂ) 1) := by
-  intro z hz
-  have hden : 1 - star a * z ≠ 0 := one_sub_star_mul_ne_zero_of_mem_ball ha hz
-  exact ((differentiableWithinAt_const a).sub differentiableWithinAt_id).div
-    ((differentiableWithinAt_const 1).sub
-      ((differentiableWithinAt_const (star a)).mul differentiableWithinAt_id)) hden
+    DifferentiableOn ℂ (diskMoebius a) (ball (0 : ℂ) 1) :=
+  (differentiableOn_blaschkeFactor_ball (mem_ball_zero_iff.mp ha)).neg
 
 /-- Complex derivative of `diskMoebius a` at any `z` with `1 - star a * z ≠ 0`. -/
 theorem hasDerivAt_diskMoebius {a z : ℂ} (hden : 1 - star a * z ≠ 0) :
     HasDerivAt (diskMoebius a) (-((1 - ‖a‖ ^ 2 : ℝ) : ℂ) / (1 - star a * z) ^ 2) z := by
-  have hn : HasDerivAt (fun w : ℂ ↦ a - w) (-1) z := by
-    simpa using (hasDerivAt_id z).const_sub a
-  have hd : HasDerivAt (fun w : ℂ ↦ 1 - star a * w) (-star a) z := by
-    simpa using ((hasDerivAt_id z).const_mul (star a)).const_sub 1
-  have hq := hn.div hd hden
-  have hnum : (-1 : ℂ) * (1 - star a * z) - (a - z) * (-star a) =
-      -((1 - ‖a‖ ^ 2 : ℝ) : ℂ) := by
-    have ha2 : a * star a = (‖a‖ : ℂ) ^ 2 := by
-      rw [mul_comm, Complex.star_def]
-      exact Complex.conj_mul' a
-    rw [Complex.ofReal_sub, Complex.ofReal_one, Complex.ofReal_pow, ← ha2]
-    ring
-  rw [hnum] at hq
-  exact hq
+  exact (hasDerivAt_blaschkeFactor_of_ne_zero
+    (by simpa [Complex.star_def] using hden)).neg.congr_deriv
+    (by rw [neg_div, Complex.star_def])
 
 end DiskMoebius
 
@@ -201,7 +167,7 @@ section KernelMoebiusPow
 
 /-- The reproducing-kernel test power
 `f_a(z) = ((1 - ‖a‖ ^ 2) / (1 - star a * z) ^ 2) ^ γ`. -/
-def diskKernelPower (γ : ℝ) (a z : ℂ) : ℂ :=
+@[expose] def diskKernelPower (γ : ℝ) (a z : ℂ) : ℂ :=
   (((1 - ‖a‖ ^ 2 : ℝ) : ℂ) / (1 - star a * z) ^ 2) ^ (γ : ℂ)
 
 /-- Definitional formula for `Complex.diskKernelPower`. -/
@@ -232,7 +198,7 @@ private lemma log_div_sq_of_re_pos {r : ℝ} (hr : 0 < r) {w : ℂ} (hw : 0 < w.
     rw [← Complex.ofReal_exp, Real.exp_log hr]
   have hw2_exp : w ^ 2 = Complex.exp (2 * ((Real.log ‖w‖ : ℂ) + (w.arg : ℂ) * Complex.I)) := by
     nth_rw 1 [← hw_exp]
-    rw [← Complex.exp_nat_mul]
+    rw [← exp_natCast_mul]
     norm_num
   have hdiv_exp : (r : ℂ) / w ^ 2 =
       Complex.exp (((Real.log r - 2 * Real.log ‖w‖ : ℝ) : ℂ) +
@@ -325,7 +291,7 @@ theorem diskKernelPower_self (γ : ℝ) {a : ℂ} (ha : a ∈ ball (0 : ℂ) 1) 
 
 /-- The weighted Möbius test product
 `diskKernelMoebiusPow γ k a z = diskKernelPower γ a z * diskMoebius a z ^ k`. -/
-def diskKernelMoebiusPow (γ : ℝ) (k : ℕ) (a z : ℂ) : ℂ :=
+@[expose] def diskKernelMoebiusPow (γ : ℝ) (k : ℕ) (a z : ℂ) : ℂ :=
   diskKernelPower γ a z * diskMoebius a z ^ k
 
 /-- Definitional formula for `Complex.diskKernelMoebiusPow`. -/
@@ -604,32 +570,13 @@ theorem DiskGrowthSpace.norm_kernelMoebiusPow_le {α : ℝ} (hα : 0 ≤ α) (k 
 
 end WeightedBanachTestFunctions
 
-/-! ### Section 4: Locally Uniform Iterated Derivatives and Rising-Factorial Series -/
+/-! ### Section 4: Rising-Factorial Series and Negative-Binomial Estimates -/
 
 section LocallyUniformAndSeries
 
-/-- Termwise `k`-th complex differentiation of a series of holomorphic functions bounded uniformly
-on `U` by a summable nonnegative sequence. -/
-theorem hasSum_iteratedDeriv_of_summable_norm {ι : Type*} {F : ι → ℂ → ℂ} {U : Set ℂ}
-    {u : ι → ℝ} (hu : Summable u) (hf : ∀ i : ι, DifferentiableOn ℂ (F i) U) (hU : IsOpen U)
-    (hF_le : ∀ (i : ι) (w : ℂ), w ∈ U → ‖F i w‖ ≤ u i) (k : ℕ) {z : ℂ} (hz : z ∈ U) :
-    HasSum (fun i : ι ↦ iteratedDeriv k (F i) z)
-      (iteratedDeriv k (fun w : ℂ ↦ ∑' i : ι, F i w) z) := by
-  rw [HasSum]
-  have hc := (tendstoUniformlyOn_tsum hu hF_le).tendstoLocallyUniformlyOn
-  have hk := hc.iteratedDeriv (Eventually.of_forall fun s ↦
-    DifferentiableOn.fun_sum fun i _ ↦ hf i) hU k
-  refine (hk.tendsto_at hz).congr fun s ↦ ?_
-  have hcont : ∀ i ∈ s, ContDiffAt ℂ k (F i) z := fun i _ ↦
-    ((hf i).analyticOnNhd hU z hz).contDiffAt.of_le le_top
-  have hsum_fn : (fun w : ℂ ↦ ∑ i ∈ s, F i w) = ∑ i ∈ s, F i := by
-    ext w
-    simp
-  rw [hsum_fn, iteratedDeriv_sum hcont]
-
 /-- The rising-factorial (negative-binomial) coefficient
 `risingCoeff s m = (∏ i ∈ Finset.range m, (s + i)) / m.factorial`. -/
-def risingCoeff (s : ℝ) (m : ℕ) : ℝ :=
+@[expose] def risingCoeff (s : ℝ) (m : ℕ) : ℝ :=
   (∏ i ∈ Finset.range m, (s + (i : ℝ))) / (m.factorial : ℝ)
 
 /-- Definitional formula for `Complex.risingCoeff`. -/

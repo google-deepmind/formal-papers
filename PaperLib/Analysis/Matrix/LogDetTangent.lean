@@ -60,6 +60,12 @@ For finite square matrices over an `[RCLike 𝕜]` scalar field (`ℝ` or `ℂ`)
 - **Complex `2 × 2` witnesses (`HermitianLogDetWitnesses`)**:
   `Matrix.hermitianLogDet_strict_tangent_witness_fin_two`, `Matrix.lmmse_sinr_witness_fin_two`,
   `Matrix.not_log_re_det_le_add_re_trace_mul_sub_singular_fin_two`.
+
+## References
+
+* Mohammad NaseriTehrani, MohammadJavad Salehi, Antti Tölli, *Cache-Aided MIMO Communications:
+  DoF Analysis and Transmitter Optimization*, arXiv:2407.15743 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

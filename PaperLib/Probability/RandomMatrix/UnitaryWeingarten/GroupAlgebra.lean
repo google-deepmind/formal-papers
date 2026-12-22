@@ -5,8 +5,9 @@ public import PaperLib.RepresentationTheory.SymmetricGroup.Immanant
 public import TauCeti.GroupTheory.Perm.OrbitCount.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Dimension
 
-import TauCeti.RepresentationTheory.Symmetric.Specht.HookLength
+import TauCeti.Combinatorics.Young.HookLength.Formula
 import TauCeti.RepresentationTheory.Symmetric.Specht.SignTranspose
+import TauCeti.RepresentationTheory.Symmetric.Specht.StandardBasis
 
 /-!
 # Symmetric-Group Convolution, Content Polynomials, and the Algebraic Weingarten Function
@@ -59,6 +60,11 @@ underlying unitary Weingarten calculus:
   `Weingarten.eq_weingartenFun_of_pseudoInverse`, `Weingarten.weingartenFun_neg`,
   `Weingarten.weingartenFun_conj`, `Weingarten.weingartenFun_inv`, `Weingarten.weingartenFun_one`,
   `Weingarten.weingartenFun_two_one`, `Weingarten.weingartenFun_two_swap`.
+
+## References
+
+* Benoît Collins, Sho Matsumoto, *Weingarten Calculus with Virtual Isometries*, arXiv:2510.21186
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,7 +134,7 @@ theorem toMonoidAlgebra_def {k : ℕ} (f : Equiv.Perm (Fin k) → ℂ) :
 theorem toMonoidAlgebra_coeff {k : ℕ} (f : Equiv.Perm (Fin k) → ℂ) (π : Equiv.Perm (Fin k)) :
     (toMonoidAlgebra f).coeff π = f π := by
   classical
-  rw [toMonoidAlgebra_def, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+  rw [toMonoidAlgebra_def, MonoidAlgebra.coeff_sum, sum_apply,
     Finset.sum_eq_single π]
   · simp
   · exact fun σ _ hσ ↦ by simp [hσ]
@@ -183,7 +189,6 @@ theorem toMonoidAlgebra_permDelta {k : ℕ} :
   classical
   rw [toMonoidAlgebra_coeff, permDelta_def, MonoidAlgebra.one_def, MonoidAlgebra.coeff_single,
     Finsupp.single_apply]
-  exact if_congr eq_comm rfl rfl
 
 /-- `Weingarten.toMonoidAlgebra` is injective. -/
 theorem toMonoidAlgebra_injective {k : ℕ} :
@@ -397,7 +402,11 @@ theorem partitionContentProd_natCast_eq {k : ℕ} (n : ℕ) (μ : k.Partition) :
         (Module.finrank ℚ (spechtModule (R := ℚ) μ) : ℂ) := by
   set D := YoungDiagram.ofPartition μ
   have hweyl := congrArg (Rat.cast (K := ℂ)) (finrank_weylModuleOfShape_eq_prod_div ℂ n D)
-  have hhook := congrArg (Nat.cast (R := ℂ)) (finrank_spechtModule_mul_prod_hookLength μ)
+  have hhook_nat : Module.finrank ℚ (spechtModule (R := ℚ) μ) *
+      ∏ c ∈ D.cells, D.hookLength c = k.factorial := by
+    rw [finrank_spechtModule μ, standardCount_mul_prod_hookLength D,
+      YoungDiagram.card_ofPartition μ]
+  have hhook := congrArg (Nat.cast (R := ℂ)) hhook_nat
   push_cast at hweyl hhook
   rw [Finset.prod_div_distrib] at hweyl
   have hspecht_ne : (Module.finrank ℚ (spechtModule (R := ℚ) μ) : ℂ) ≠ 0 :=

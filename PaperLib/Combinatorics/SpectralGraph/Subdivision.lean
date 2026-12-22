@@ -51,6 +51,11 @@ $W_{m+6}$ strictly decreases the adjacency spectral radius.
   `SimpleGraph.adjSpectralRadius_subdivideEdge_k3LeafGraph_lt`,
   `SimpleGraph.adjSpectralRadius_subdivideEdge_wGraph_zero_eq`,
   `SimpleGraph.exists_not_isWGraph_internalPath_subdivideEdge_adjSpectralRadius_eq`.
+
+## References
+
+* Chang Liu, Jianping Li, *The minimum spectral radius of graphs with a given domination
+  number*, arXiv:2212.01017 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1306,7 +1311,7 @@ theorem Connected.adjSpectralRadius_twiceSubdivideEdge_lt {V : Type*} [Fintype V
       ⟨hp₁, by rwa [degree_subdivideEdge_inl hadj], ?_⟩,
       (liftWalkSubdivideEdge_props u v p).2.2.1 hmem⟩
     have hns : ∀ i : ℕ, 0 < i → i < p₁.length → p₁.getVert i ≠ .inl a := fun i hi0 hil heq ↦ by
-      have := hp₁.getVert_injOn' (show i ≤ p₁.length - 1 by omega) (Nat.zero_le _)
+      have := hp₁.getVert_injOn' hil (show 0 < p₁.length by omega)
         (heq.trans (Walk.getVert_zero _).symm); omega
     exact liftWalkSubdivideEdge_interior_degree hadj p hint hns hns
 

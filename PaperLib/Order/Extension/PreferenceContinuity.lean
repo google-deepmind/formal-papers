@@ -187,11 +187,11 @@ of the pullback relation on the subspace $S$. -/
   refine ⟨fun h x ↦ ?_, fun h x ↦ ?_⟩
   · have hx := h ⟨x, mem_univ x⟩
     exact ⟨hx.1.preimage hc, hx.2.preimage hc⟩
-  · exact ⟨(h x.1).1.preimage continuous_subtype_val, (h x.1).2.preimage continuous_subtype_val⟩
+  · exact ⟨(h x.val).1.preimage continuous_subtypeVal, (h x.val).2.preimage continuous_subtypeVal⟩
 
 /-- Every binary relation is vacuously continuous on the empty subset. -/
 @[simp high] lemma isContinuousPreferenceRelOn_empty (R : X → X → Prop) :
-    IsContinuousPreferenceRelOn ∅ R := fun x ↦ False.elim x.2
+    IsContinuousPreferenceRelOn ∅ R := fun x ↦ False.elim x.property
 
 /-- Subspace preference continuity on $S$ is invariant under `flip`. -/
 @[grind =] lemma isContinuousPreferenceRelOn_flip_iff {S : Set X} {R : X → X → Prop} :
@@ -300,9 +300,11 @@ continuity of the pullback relation on the subspace $S$. -/
 lemma isSeqContinuousPreferenceRelOn_iff_invImage_subtypeVal {S : Set X} {R : X → X → Prop} :
     IsSeqContinuousPreferenceRelOn S R ↔
       IsSeqContinuousPreferenceRel (InvImage R (Subtype.val : S → X)) := by
-  refine ⟨fun ⟨h₁, h₂⟩ ↦ ⟨fun y a b hya hy ↦ h₁ (fun k ↦ (y k).1) a.1 b.1 (fun k ↦ (y k).2)
-      a.2 b.2 (tendsto_subtype_rng.mp hya) hy,
-    fun y a b hyb hy ↦ h₂ (fun k ↦ (y k).1) a.1 b.1 a.2 (fun k ↦ (y k).2) b.2
+  refine ⟨fun ⟨h₁, h₂⟩ ↦ ⟨fun y a b hya hy ↦ h₁ (fun k ↦ (y k).val) a.val b.val (fun k ↦
+      (y k).property)
+      a.property b.property (tendsto_subtype_rng.mp hya) hy,
+    fun y a b hyb hy ↦ h₂ (fun k ↦ (y k).val) a.val b.val a.property (fun k ↦
+        (y k).property) b.property
       (tendsto_subtype_rng.mp hyb) hy⟩,
     fun ⟨h₁, h₂⟩ ↦ ⟨fun y a b hyS haS hbS hya hy ↦
       h₁ (fun k ↦ ⟨y k, hyS k⟩) ⟨a, haS⟩ ⟨b, hbS⟩ (tendsto_subtype_rng.mpr hya) hy,

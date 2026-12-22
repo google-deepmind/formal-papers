@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Analysis.Normed.Operator.LinearIsometry
 public import PaperLib.Topology.MetricSpace.QuasiIsometry
 
 import Mathlib.Analysis.InnerProductSpace.Adjoint
@@ -13,11 +14,11 @@ Following Hyers–Ulam (1945), Fickett (1982), Omladič–Šemrl (1995), Väisä
 isometric embeddings on arbitrary (possibly infinite-dimensional and non-separable) real inner
 product spaces and real Hilbert spaces under standard Lean axioms:
 
-1. **Non-surjective Mazur–Ulam linearity and range completeness**: any distance-preserving map
+1. **Non-surjective Mazur–Ulam linearity and closed range**: any distance-preserving map
    $g : E \to F$ fixing $0$ between real inner product spaces preserves inner products, midpoints,
    addition, and real scalar multiplication (`Isometry.toRealLinearIsometryOfMapZero`), and when
-   $E$ is complete its range submodule is complete (`LinearIsometry.completeSpace_range`) and
-   closed (`LinearIsometry.isClosed_range`).
+   $E$ is complete its range submodule is closed (`LinearIsometry.isClosed_range`, complementing
+   `LinearIsometry.completeSpace_range` from `TauCeti`).
 2. **Dyadic limit construction and global sublinear bound**: for any $\varepsilon$-rough isometric
    embedding $f : E \to K$ into a complete real Hilbert space $K$ with $f(0) = 0$, the dyadic
    sequence $2^{-n} f(2^n x)$ converges to a linear isometry $U$ satisfying
@@ -33,8 +34,7 @@ product spaces and real Hilbert spaces under standard Lean axioms:
 
 ## Main declarations
 
-* `LinearIsometry.completeSpace_range`, `LinearIsometry.instCompleteSpaceRange`,
-  `LinearIsometry.isClosed_range`.
+* `LinearIsometry.isClosed_range`.
 * `Isometry.real_inner_map_map_of_map_zero`, `Isometry.map_add_of_map_zero`,
   `Isometry.map_smul_of_map_zero`, `Isometry.map_half_add_of_map_zero`,
   `Isometry.toRealLinearIsometryOfMapZero`.
@@ -56,6 +56,11 @@ product spaces and real Hilbert spaces under standard Lean axioms:
 * `InnerProductSpace.swapShiftApproxIsometry`,
   `InnerProductSpace.norm_swapShiftApproxIsometry_sub_eq_two_mul`,
   `InnerProductSpace.not_exists_norm_one_left_approx_of_subsingleton`.
+
+## References
+
+* Peter Semrl, *Approximate isometries of Hilbert spaces*, arXiv:2501.17672 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -63,31 +68,9 @@ public section
 open Filter Function Set Topology
 open scoped InnerProductSpace
 
-/-! ### Range Completeness of Linear Isometries -/
+/-! ### Closed Range of Linear Isometries -/
 
 namespace LinearIsometry
-
-section RangeComplete
-
-variable {𝕜 𝕜₂ E F : Type*} [Semiring 𝕜] [Semiring 𝕜₂]
-  [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] [Module 𝕜 E] [Module 𝕜₂ F]
-  {σ₁₂ : 𝕜 →+* 𝕜₂} [RingHomSurjective σ₁₂]
-
-/-- The range submodule of a linear isometry out of a complete seminormed module is complete. -/
-theorem completeSpace_range [CompleteSpace E] (U : E →ₛₗᵢ[σ₁₂] F) :
-    CompleteSpace (LinearMap.range U.toLinearMap) :=
-  completeSpace_coe_iff_isComplete.mpr <| by
-    simpa only [LinearMap.coe_range, coe_toLinearMap] using
-      U.isometry.isUniformInducing.isComplete_range
-
-/-- Scoped `CompleteSpace` instance on the range submodule of a linear isometry out of a complete
-seminormed module, synthesizing `Submodule.HasOrthogonalProjection` when the codomain is an inner
-product space. -/
-scoped instance instCompleteSpaceRange [CompleteSpace E] (U : E →ₛₗᵢ[σ₁₂] F) :
-    CompleteSpace (LinearMap.range U.toLinearMap) :=
-  U.completeSpace_range
-
-end RangeComplete
 
 section ClosedRange
 
@@ -133,24 +116,15 @@ variable {E F : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
 inner product space is additive. -/
 theorem map_add_of_map_zero {f : E → F} (hf : Isometry f) (hf0 : f 0 = 0) (x y : E) :
     f (x + y) = f x + f y := by
-  have hsq : ⟪f (x + y) - (f x + f y), f (x + y) - (f x + f y)⟫_ℝ =
-      ⟪(x + y) - (x + y), (x + y) - (x + y)⟫_ℝ := by
-    simp only [inner_sub_left, inner_sub_right, inner_add_left, inner_add_right,
-      hf.real_inner_map_map_of_map_zero hf0]
-    ring
-  rw [sub_self, inner_zero_left, real_inner_self_eq_norm_sq] at hsq
-  exact sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hsq))
+  simpa only [one_smul] using
+    TauCeti.map_smul_add_smul_of_inner_map_map (hf.real_inner_map_map_of_map_zero hf0) 1 1 x y
 
 /-- Any distance-preserving map fixing `0` from a real inner product space into a normed real
 inner product space commutes with real scalar multiplication. -/
 theorem map_smul_of_map_zero {f : E → F} (hf : Isometry f) (hf0 : f 0 = 0) (c : ℝ) (x : E) :
     f (c • x) = c • f x := by
-  have hsq : ⟪f (c • x) - c • f x, f (c • x) - c • f x⟫_ℝ =
-      ⟪c • x - c • x, c • x - c • x⟫_ℝ := by
-    simp only [inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right,
-      hf.real_inner_map_map_of_map_zero hf0]
-  rw [sub_self, inner_zero_left, real_inner_self_eq_norm_sq] at hsq
-  exact sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hsq))
+  simpa only [zero_smul, add_zero] using
+    TauCeti.map_smul_add_smul_of_inner_map_map (hf.real_inner_map_map_of_map_zero hf0) c 0 x 0
 
 /-- Any distance-preserving map fixing `0` from a real inner product space into a normed real
 inner product space preserves arithmetic midpoints $\tfrac{1}{2}(x + y)$. -/
@@ -233,8 +207,6 @@ end Metric
 /-! ### Sphere-Intersection Scaling and the Hyers–Ulam Dyadic Limit Isometry -/
 
 namespace InnerProductSpace
-
-open scoped LinearIsometry
 
 private lemma tendsto_inv_pow_two :
     Tendsto (fun n : ℕ ↦ ((2 : ℝ) ^ n)⁻¹) atTop (𝓝 0) :=

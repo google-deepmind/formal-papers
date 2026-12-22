@@ -15,6 +15,11 @@ groups $F_n \le T_n \le V_n$ inside `(ℕ → ι) ≃ₜ (ℕ → ι)`, establis
 transport and the $n = 2$ identifications with `ThompsonGroupV`, `ThompsonGroupV.thompsonT`, and
 `ThompsonGroupV.thompsonF`, and proves strictness $F_n < T_n < V_n$ for every nontrivial alphabet
 (`2 ≤ Fintype.card ι`).
+
+## References
+
+* Xiaobing Sheng, *Quasi-isometric embeddings from the generalised Thompson's group $T_n$ to
+  $T$*, arXiv:1803.00866 (2018) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -203,25 +208,25 @@ private lemma splitLeafEquiv_symm_inr (D R : ArityTree ι)
 
 private def splitPhi {t : ArityTree ι} (m k : Fin t.numLeaves) :
     Fin (t.splitLeaf m).numLeaves :=
-  ⟨if k.1 < m.1 then k.1 else k.1 + (Fintype.card ι - 1), by
-    rw [t.numLeaves_splitLeaf]; have := k.2; split_ifs <;> omega⟩
+  ⟨if k.val < m.val then k.val else k.val + (Fintype.card ι - 1), by
+    rw [t.numLeaves_splitLeaf]; have := k.isLt; split_ifs <;> omega⟩
 
 private def splitEta {t : ArityTree ι} (m k : Fin t.numLeaves) :
     Fin (t.splitLeaf m).numLeaves :=
-  ⟨if k.1 ≤ m.1 then k.1 else k.1 + (Fintype.card ι - 1), by
-    rw [t.numLeaves_splitLeaf]; have := k.2; split_ifs <;> omega⟩
+  ⟨if k.val ≤ m.val then k.val else k.val + (Fintype.card ι - 1), by
+    rw [t.numLeaves_splitLeaf]; have := k.isLt; split_ifs <;> omega⟩
 
 private lemma branchOrderEquiv_minBranch :
     (branchOrderEquiv ι (minBranch ι) : ℕ) = 0 := by
   let r := branchOrderEquiv ι (minBranch ι)
   by_contra hr
-  have h0 : 0 < r.1 := Nat.pos_of_ne_zero hr
+  have h0 : 0 < r.val := Nat.pos_of_ne_zero hr
   have hlen : (orderedAlphabet ι).length = Fintype.card ι := length_orderedAlphabet ι
   have h0_lt : 0 < (orderedAlphabet ι).length := by rw [hlen]; exact Fintype.card_pos
-  have hr_lt : r.1 < (orderedAlphabet ι).length := by rw [hlen]; exact r.2
-  have hlt : (orderedAlphabet ι)[0]'h0_lt < (orderedAlphabet ι)[r.1]'hr_lt :=
-    List.pairwise_iff_getElem.mp (pairwise_orderedAlphabet ι) 0 r.1 h0_lt hr_lt h0
-  have hsymm : (orderedAlphabet ι)[r.1]'hr_lt = minBranch ι := by
+  have hr_lt : r.val < (orderedAlphabet ι).length := by rw [hlen]; exact r.isLt
+  have hlt : (orderedAlphabet ι)[0]'h0_lt < (orderedAlphabet ι)[r.val]'hr_lt :=
+    List.pairwise_iff_getElem.mp (pairwise_orderedAlphabet ι) 0 r.val h0_lt hr_lt h0
+  have hsymm : (orderedAlphabet ι)[r.val]'hr_lt = minBranch ι := by
     rw [← branchOrderEquiv_symm_apply]; exact Equiv.symm_apply_apply _ _
   rw [hsymm] at hlt
   exact not_lt_of_ge (minBranch_le _) hlt
@@ -230,23 +235,24 @@ private lemma branchOrderEquiv_maxBranch :
     (branchOrderEquiv ι (maxBranch ι) : ℕ) = Fintype.card ι - 1 := by
   let r := branchOrderEquiv ι (maxBranch ι)
   by_contra hr
-  have hr_lt_sub : r.1 < Fintype.card ι - 1 := by have := r.2; omega
+  have hr_lt_sub : r.val < Fintype.card ι - 1 := by have := r.isLt; omega
   have hlen : (orderedAlphabet ι).length = Fintype.card ι := length_orderedAlphabet ι
-  have hr_lt : r.1 < (orderedAlphabet ι).length := by rw [hlen]; exact r.2
+  have hr_lt : r.val < (orderedAlphabet ι).length := by rw [hlen]; exact r.isLt
   have hlast : Fintype.card ι - 1 < (orderedAlphabet ι).length := by
     rw [hlen]; exact Nat.sub_lt Fintype.card_pos Nat.one_pos
-  have hlt : (orderedAlphabet ι)[r.1]'hr_lt < (orderedAlphabet ι)[Fintype.card ι - 1]'hlast :=
-    List.pairwise_iff_getElem.mp (pairwise_orderedAlphabet ι) r.1 (Fintype.card ι - 1)
+  have hlt : (orderedAlphabet ι)[r.val]'hr_lt < (orderedAlphabet ι)[Fintype.card ι - 1]'hlast :=
+    List.pairwise_iff_getElem.mp (pairwise_orderedAlphabet ι) r.val (Fintype.card ι - 1)
       hr_lt hlast hr_lt_sub
-  have hsymm : (orderedAlphabet ι)[r.1]'hr_lt = maxBranch ι := by
+  have hsymm : (orderedAlphabet ι)[r.val]'hr_lt = maxBranch ι := by
     rw [← branchOrderEquiv_symm_apply]; exact Equiv.symm_apply_apply _ _
   rw [hsymm] at hlt
   exact not_lt_of_ge (le_maxBranch _) hlt
 
 private lemma splitLeafSumEquiv_symm_inr_eq {t : ArityTree ι} (m : Fin t.numLeaves) (a : ι) :
     (t.splitLeafSumEquiv m).symm (.inr a) =
-      ⟨m.1 + (branchOrderEquiv ι a).1, by
-        rw [t.numLeaves_splitLeaf]; have := m.2; have := (branchOrderEquiv ι a).2; omega⟩ := by
+      ⟨m.val + (branchOrderEquiv ι a).val, by
+        rw [t.numLeaves_splitLeaf]
+        have := m.isLt; have := (branchOrderEquiv ι a).isLt; omega⟩ := by
   apply (t.splitLeaf m).leafAddr_injective
   rw [leafAddr_splitLeafSumEquiv_symm_inr, leafAddr_splitLeaf_mid]
 
@@ -254,12 +260,12 @@ private lemma splitPhi_eq_sumEquiv_symm_inl {t : ArityTree ι} {m k : Fin t.numL
     (hk : k ≠ m) : splitPhi m k = (t.splitLeafSumEquiv m).symm (.inl ⟨k, hk⟩) := by
   apply (t.splitLeaf m).leafAddr_injective
   rw [leafAddr_splitLeafSumEquiv_symm_inl]
-  by_cases hlt : k.1 < m.1
+  by_cases hlt : k.val < m.val
   · rw [leafAddr_splitLeaf_of_lt (by simp [splitPhi, hlt])]
     congr 1; apply Fin.ext; simp [splitPhi, hlt]
-  · have hne : k.1 ≠ m.1 := Fin.val_ne_iff.mpr hk
+  · have hne : k.val ≠ m.val := Fin.val_ne_iff.mpr hk
     have hc := Fintype.card_pos (α := ι)
-    have hge : m.1 + Fintype.card ι ≤ (splitPhi m k).1 := by
+    have hge : m.val + Fintype.card ι ≤ (splitPhi m k).val := by
       dsimp [splitPhi]; rw [ite_eq_right hlt]; omega
     rw [leafAddr_splitLeaf_of_gt hge]
     congr 1; apply Fin.ext; dsimp [splitPhi]; rw [ite_eq_right hlt]; omega
@@ -279,7 +285,7 @@ private lemma splitEta_self {t : ArityTree ι} (m : Fin t.numLeaves) :
 private lemma splitEta_eq_splitPhi {t : ArityTree ι} {m k : Fin t.numLeaves} (hne : k ≠ m) :
     splitEta m k = splitPhi m k := by
   apply Fin.ext; dsimp [splitPhi, splitEta]
-  have : k.1 ≠ m.1 := Fin.val_ne_iff.mpr hne; split_ifs <;> omega
+  have : k.val ≠ m.val := Fin.val_ne_iff.mpr hne; split_ifs <;> omega
 
 private lemma splitPhi_injective {t : ArityTree ι} (m : Fin t.numLeaves) :
     Function.Injective (splitPhi m) := fun a b h ↦ by
@@ -307,26 +313,26 @@ private lemma splitLeafEquiv_splitEta (D R : ArityTree ι)
   · rw [splitEta_eq_splitPhi hne, splitLeafEquiv_splitPhi,
       splitEta_eq_splitPhi (σ.injective.ne hne)]
 
-private def finSucc {m : ℕ} (i : Fin m) : Fin m := ⟨(i.1 + 1) % m, Nat.mod_lt _ i.pos⟩
+private def finSucc {m : ℕ} (i : Fin m) : Fin m := ⟨(i.val + 1) % m, Nat.mod_lt _ i.pos⟩
 
 private lemma finSucc_splitPhi {t : ArityTree ι} (m k : Fin t.numLeaves) :
     finSucc (splitPhi m k) = splitEta m (finSucc k) := by
-  apply Fin.ext; have hm := m.2; have hk := k.2
+  apply Fin.ext; have hm := m.isLt; have hk := k.isLt
   have hc := Fintype.card_pos (α := ι)
   dsimp only [finSucc, splitPhi, splitEta]; rw [t.numLeaves_splitLeaf m]
-  by_cases hlt : k.1 < m.1
-  · simp [hlt, show k.1 + 1 ≤ m.1 by omega,
-      Nat.mod_eq_of_lt (show k.1 + 1 < t.numLeaves by omega),
-      Nat.mod_eq_of_lt (show k.1 + 1 < t.numLeaves + (Fintype.card ι - 1) by omega)]
-  · rcases eq_or_lt_of_le (show k.1 + 1 ≤ t.numLeaves from hk) with hlast | hmid
-    · have hmod1 : (k.1 + 1) % t.numLeaves = 0 := by rw [hlast, Nat.mod_self]
+  by_cases hlt : k.val < m.val
+  · simp [hlt, show k.val + 1 ≤ m.val by omega,
+      Nat.mod_eq_of_lt (show k.val + 1 < t.numLeaves by omega),
+      Nat.mod_eq_of_lt (show k.val + 1 < t.numLeaves + (Fintype.card ι - 1) by omega)]
+  · rcases eq_or_lt_of_le (show k.val + 1 ≤ t.numLeaves from hk) with hlast | hmid
+    · have hmod1 : (k.val + 1) % t.numLeaves = 0 := by rw [hlast, Nat.mod_self]
       have hmod2 :
-          (k.1 + (Fintype.card ι - 1) + 1) % (t.numLeaves + (Fintype.card ι - 1)) = 0 := by
-        rw [show k.1 + (Fintype.card ι - 1) + 1 = t.numLeaves + (Fintype.card ι - 1) by omega,
+          (k.val + (Fintype.card ι - 1) + 1) % (t.numLeaves + (Fintype.card ι - 1)) = 0 := by
+        rw [show k.val + (Fintype.card ι - 1) + 1 = t.numLeaves + (Fintype.card ι - 1) by omega,
           Nat.mod_self]
       simp [hlt, hmod1, hmod2]
-    · simp [hlt, show ¬ k.1 + 1 ≤ m.1 by omega, Nat.mod_eq_of_lt hmid,
-        Nat.mod_eq_of_lt (show k.1 + (Fintype.card ι - 1) + 1 <
+    · simp [hlt, show ¬ k.val + 1 ≤ m.val by omega, Nat.mod_eq_of_lt hmid,
+        Nat.mod_eq_of_lt (show k.val + (Fintype.card ι - 1) + 1 <
           t.numLeaves + (Fintype.card ι - 1) by omega)]
       omega
 
@@ -365,12 +371,12 @@ adjacency break count `ThompsonGroupV.cyclicBreakCountEquiv`. -/
     rw [finSucc_splitPhi, splitLeafEquiv_splitEta, splitLeafEquiv_splitPhi, finSucc_splitPhi]
     exact (splitEta_injective (σ i)).ne hk
   · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
-    have hnotmid : ¬ (i.1 ≤ p.1 ∧ p.1 < i.1 + (Fintype.card ι - 1)) := by
+    have hnotmid : ¬ (i.val ≤ p.val ∧ p.val < i.val + (Fintype.card ι - 1)) := by
       rintro ⟨hle, hlt⟩
       apply hp
       have hlenD := D.numLeaves_splitLeaf i
-      have hp_mod : p.1 + 1 < (D.splitLeaf i).numLeaves := by have := i.2; omega
-      let r : ℕ := p.1 - i.1
+      have hp_mod : p.val + 1 < (D.splitLeaf i).numLeaves := by have := i.isLt; omega
+      let r : ℕ := p.val - i.val
       have hr1 : r < Fintype.card ι := by omega
       have hr2 : r + 1 < Fintype.card ι := by omega
       let a₁ := (branchOrderEquiv ι).symm ⟨r, hr1⟩
@@ -385,15 +391,15 @@ adjacency break count `ThompsonGroupV.cyclicBreakCountEquiv`. -/
         splitLeafSumEquiv_symm_inr_eq, splitLeafSumEquiv_symm_inr_eq]
       apply Fin.ext; dsimp [finSucc, a₁, a₂]
       have hlenR := R.numLeaves_splitLeaf (σ i)
-      have hmod : (σ i).1 + r + 1 < (R.splitLeaf (σ i)).numLeaves := by
-        have := (σ i).2; omega
+      have hmod : (σ i).val + r + 1 < (R.splitLeaf (σ i)).numLeaves := by
+        have := (σ i).isLt; omega
       rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply, Nat.mod_eq_of_lt hmod]; dsimp; omega
     have hex : ∃ k : Fin D.numLeaves, splitPhi i k = p := by
-      by_cases hlt : p.1 < i.1
-      · exact ⟨⟨p.1, lt_trans hlt i.2⟩, Fin.ext (by simp [splitPhi, hlt])⟩
-      · have hge : i.1 + (Fintype.card ι - 1) ≤ p.1 := by omega
-        have hp2 := p.2.trans_eq (D.numLeaves_splitLeaf i)
-        refine ⟨⟨p.1 - (Fintype.card ι - 1), by omega⟩, Fin.ext ?_⟩
+      by_cases hlt : p.val < i.val
+      · exact ⟨⟨p.val, lt_trans hlt i.isLt⟩, Fin.ext (by simp [splitPhi, hlt])⟩
+      · have hge : i.val + (Fintype.card ι - 1) ≤ p.val := by omega
+        have hp2 := p.isLt.trans_eq (D.numLeaves_splitLeaf i)
+        refine ⟨⟨p.val - (Fintype.card ι - 1), by omega⟩, Fin.ext ?_⟩
         dsimp [splitPhi]; rw [ite_eq_right (by omega)]; omega
     obtain ⟨k, rfl⟩ := hex
     refine ⟨k, Finset.mem_filter.mpr ⟨Finset.mem_univ k, fun heq ↦ hp ?_⟩, rfl⟩
@@ -414,7 +420,7 @@ adjacency break count `ThompsonGroupV.cyclicBreakCountEquiv`. -/
   rw [ThompsonGroupV.isOrderEquiv_iff, ThompsonGroupV.isOrderEquiv_iff]
   constructor
   · intro h k
-    have hi_eq : (σ i).1 = i.1 := by
+    have hi_eq : (σ i).val = i.val := by
       have := h (splitEta i i); rw [splitLeafEquiv_splitEta] at this
       simpa [splitEta] using this
     have hk_eq : (splitPhi (σ i) (σ k) : ℕ) = (splitPhi i k : ℕ) := by
@@ -710,7 +716,7 @@ theorem mkTreePair_mul_same (D M R : ArityTree ι)
 /-- Every element of `ThompsonGroupVn ι` is represented by some tree-pair triple `(D, R, σ)`. -/
 theorem exists_mkTreePair (g : ThompsonGroupVn ι) :
     ∃ (D R : ArityTree ι) (σ : Fin D.numLeaves ≃ Fin R.numLeaves), mkTreePair D R σ = g := by
-  obtain ⟨D, R, σ, h⟩ := g.2; exact ⟨D, R, σ, Subtype.ext h⟩
+  obtain ⟨D, R, σ, h⟩ := g.property; exact ⟨D, R, σ, Subtype.ext h⟩
 
 /-- Equal-domain uniqueness of `mkTreePair` for nontrivial alphabets `ι`. -/
 theorem mkTreePair_eq_iff_same_domain [Nontrivial ι] {D R₁ R₂ : ArityTree ι}
@@ -965,13 +971,13 @@ theorem thompsonFn_lt_thompsonTn : thompsonFn ι < thompsonTn ι := by
     change 2 ≤ (corolla : ArityTree ι).numLeaves
     rw [numLeaves_corolla]; exact Fintype.one_lt_card
   let rot : Fin N ≃ Fin N :=
-    { toFun := fun i ↦ ⟨(i.1 + 1) % N, Nat.mod_lt _ (by omega)⟩
-      invFun := fun j ↦ ⟨(j.1 + (N - 1)) % N, Nat.mod_lt _ (by omega)⟩
+    { toFun := fun i ↦ ⟨(i.val + 1) % N, Nat.mod_lt _ (by omega)⟩
+      invFun := fun j ↦ ⟨(j.val + (N - 1)) % N, Nat.mod_lt _ (by omega)⟩
       left_inv := fun i ↦ Fin.ext (by
-        have hi := i.2; dsimp only; rw [Nat.mod_add_mod, add_assoc,
+        have hi := i.isLt; dsimp only; rw [Nat.mod_add_mod, add_assoc,
           show 1 + (N - 1) = N by omega, Nat.add_mod_right, Nat.mod_eq_of_lt hi])
       right_inv := fun j ↦ Fin.ext (by
-        have hj := j.2; dsimp only; rw [Nat.mod_add_mod, add_assoc,
+        have hj := j.isLt; dsimp only; rw [Nat.mod_add_mod, add_assoc,
           show N - 1 + 1 = N by omega, Nat.add_mod_right, Nat.mod_eq_of_lt hj]) }
   let g := mkTreePair (corolla : ArityTree ι) corolla rot
   have hgT : g ∈ thompsonTn ι :=

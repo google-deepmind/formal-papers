@@ -39,6 +39,11 @@ Planar straight-line geometric graph foundations in `EuclideanSpace ℝ (Fin 2)`
   `PaperLib.SimpleGraph.hasAvoidingEdges_iff`, `PaperLib.SimpleGraph.not_hasAvoidingEdges_mono`.
 * `PaperLib.SimpleGraph.exists_inGeneralPosition_not_hasAvoidingEdges`,
   `PaperLib.SimpleGraph.exists_exterior_collinear_perturbation_hasAvoidingEdges`.
+
+## References
+
+* Rom Pinchasi, *A note on lenses in arrangements of pairwise intersecting circles in the
+  plane*, arXiv:2403.05270 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -406,7 +411,7 @@ theorem AreAvoidingSegments.inGeneralPosition {a b c d : EuclideanSpace ℝ (Fin
   let q : Fin 4 → EuclideanSpace ℝ (Fin 2) := ![a, b, c, d]
   rw [EuclideanSpace.inGeneralPosition_iff]
   intro s hs
-  have hinj_sub : Function.Injective (fun i : s ↦ q i.1) :=
+  have hinj_sub : Function.Injective (fun i : s ↦ q i.val) :=
     h.injective_vertices.comp Subtype.val_injective
   by_cases hcard : s.card ≤ 2
   · interval_cases hc : s.card
@@ -416,18 +421,19 @@ theorem AreAvoidingSegments.inGeneralPosition {a b c d : EuclideanSpace ℝ (Fin
       exact affineIndependent_of_subsingleton ℝ _
     · obtain ⟨e⟩ := Fintype.truncEquivFinOfCardEq (show Fintype.card s = 2 by simpa using hc)
       rw [← affineIndependent_equiv e.symm]
-      let g : Fin 2 → EuclideanSpace ℝ (Fin 2) := (fun i : s ↦ q i.1) ∘ e.symm
-      rw [show ((fun i : s ↦ q i.1) ∘ e.symm) = ![g 0, g 1] by ext k; fin_cases k <;> rfl]
+      let g : Fin 2 → EuclideanSpace ℝ (Fin 2) := (fun i : s ↦ q i.val) ∘ e.symm
+      rw [show ((fun i : s ↦ q i.val) ∘ e.symm) = ![g 0, g 1] by ext k; fin_cases k <;> rfl]
       exact affineIndependent_of_ne ℝ
         ((hinj_sub.comp e.symm.injective).ne (by decide : (0 : Fin 2) ≠ 1))
   · have hs3 : s.card = 3 := by omega
     obtain ⟨e⟩ := Fintype.truncEquivFinOfCardEq (show Fintype.card s = 3 by simpa using hs3)
     rw [← affineIndependent_equiv e.symm]
-    let u₀ : Fin 4 := (e.symm 0).1; let u₁ : Fin 4 := (e.symm 1).1; let u₂ : Fin 4 := (e.symm 2).1
-    rw [show ((fun i : s ↦ q i.1) ∘ e.symm) = ![q u₀, q u₁, q u₂] by ext k; fin_cases k <;> rfl,
+    let u₀ : Fin 4 := (e.symm 0).val; let u₁ : Fin 4 := (e.symm 1).val; let u₂ : Fin 4 :=
+        (e.symm 2).val
+    rw [show ((fun i : s ↦ q i.val) ∘ e.symm) = ![q u₀, q u₁, q u₂] by ext k; fin_cases k <;> rfl,
       affineIndependent_iff_not_collinear_set]
     intro hcol
-    have hu_inj : Function.Injective (fun k : Fin 3 ↦ (e.symm k).1) :=
+    have hu_inj : Function.Injective (fun k : Fin 3 ↦ (e.symm k).val) :=
       Subtype.val_injective.comp e.symm.injective
     have h01 : u₀ ≠ u₁ := hu_inj.ne (by decide)
     have h02 : u₀ ≠ u₂ := hu_inj.ne (by decide)

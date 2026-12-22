@@ -39,6 +39,11 @@ for all $X \ge 1$.
   $C > 0$ such that $\sum_{n \in \mathrm{Icc}\,1\,\lfloor X \rfloor} \sigma_{-1}(n)^k \le C X$
   for all $X \ge 1$.
 * `Nat.sum_Icc_reciprocalDivisorSum_three`: concrete partial-sum witness at $N = 3$.
+
+## References
+
+* Jonathan Chapman, Akshat Mudgal, *On commuting integer matrices*, arXiv:2504.15839 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

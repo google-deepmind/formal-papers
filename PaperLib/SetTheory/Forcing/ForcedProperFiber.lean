@@ -57,6 +57,11 @@ type without adding new countable sequences over `P`:
   `Forcing.exists_regularOpen_seq_eq_bvCollapseFiber`, `Forcing.bvCollapseEval`,
   `Forcing.bvCollapseEval_inf_eq_bot_of_ne`, `Forcing.exists_le_bvCollapseEval`,
   `Forcing.nontrivial_isProper_twoStep_bvCollapseFiber_binaryTreeCond`.
+
+## References
+
+* Alan Dow, Klaas Pieter Hart, *$\mathsf{PFA}$ and $\omega_1$-free compact spaces*,
+  arXiv:2104.13698 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -81,22 +86,22 @@ private lemma exists_maxAntichain_in_lowerSet {P : Type u} [Preorder P] {S₀ : 
     rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hne hc
     obtain ⟨r, hra, hrb⟩ := compat_iff.mp hc
     exact isAntichain_compat_iff.mp hanti ha hb (fun h ↦ hne (congrArg Subtype.val h))
-      (compat_iff.mpr ⟨⟨r, hlow hra a.2⟩, hra, hrb⟩)
+      (compat_iff.mpr ⟨⟨r, hlow hra a.property⟩, hra, hrb⟩)
   · obtain ⟨a, ha, hc⟩ := isPredense_iff.mp hpre ⟨d, hd⟩
     obtain ⟨r, hrd, hra⟩ := compat_iff.mp hc
-    exact ⟨a.1, Set.mem_image_of_mem _ ha, compat_iff.mpr ⟨r.1, hrd, hra⟩⟩
+    exact ⟨a.val, Set.mem_image_of_mem _ ha, compat_iff.mpr ⟨r.val, hrd, hra⟩⟩
 
 private lemma countable_lt_aleph_one_ord (α : (Cardinal.aleph 1 : Cardinal.{u}).ord.ToType) :
     Countable {β : (Cardinal.aleph 1 : Cardinal.{u}).ord.ToType // β < α} := by
   let αo := Ordinal.ToType.toOrd α
-  have hlt : αo.1 < (Ordinal.omega 1 : Ordinal.{u}) := by
-    simpa [Cardinal.ord_aleph] using αo.2
-  have : Countable (Set.Iio αo.1) := (Cardinal.countable_Iio_of_lt_omega_one hlt).to_subtype
+  have hlt : αo.val < (Ordinal.omega 1 : Ordinal.{u}) := by
+    simpa [Cardinal.ord_aleph] using αo.property
+  have : Countable (Set.Iio αo.val) := (Cardinal.countable_Iio_of_lt_omega_one hlt).to_subtype
   have hinj : Function.Injective (fun p : {β // β < α} ↦
-      (⟨(Ordinal.ToType.toOrd p.1).1, Ordinal.ToType.mk.symm.lt_iff_lt.mpr p.2⟩ :
-        Set.Iio αo.1)) := fun _ _ hpq ↦
+      (⟨(Ordinal.ToType.toOrd p.val).val, Ordinal.ToType.mk.symm.lt_iff_lt.mpr p.property⟩ :
+        Set.Iio αo.val)) := fun _ _ hpq ↦
     Subtype.ext (Ordinal.ToType.mk.symm.injective (Subtype.ext
-      (congrArg (Subtype.val : Set.Iio αo.1 → _) hpq)))
+      (congrArg (Subtype.val : Set.Iio αo.val → _) hpq)))
   exact hinj.countable
 
 namespace FiberedForcing
@@ -114,15 +119,15 @@ theorem hasProperFiber_of_exists_lowerBound_nat
     F.HasProperFiber := fun x₀ ↦ by
   have hstep : ∀ (E : DenseOpenSet (TwoStep F)) (y : Q ⊤),
       ∃ yNext : Q ⊤, yNext ≤ y ∧
-        ∀ p₀ : P, ∃ p₁ ≤ p₀, (⟨p₁, F.res le_top yNext⟩ : TwoStep F) ∈ E.1 := fun E y ↦ by
-    let D : Set P := {p : P | ∃ z : Q p, z ≤ F.res le_top y ∧ (⟨p, z⟩ : TwoStep F) ∈ E.1}
+        ∀ p₀ : P, ∃ p₁ ≤ p₀, (⟨p₁, F.res le_top yNext⟩ : TwoStep F) ∈ E.val := fun E y ↦ by
+    let D : Set P := {p : P | ∃ z : Q p, z ≤ F.res le_top y ∧ (⟨p, z⟩ : TwoStep F) ∈ E.val}
     have hD_dense : IsDense D := isDense_iff.mpr fun p₀ ↦ by
-      obtain ⟨t, ht, htE⟩ := isDense_iff.mp E.2.1 ⟨p₀, F.res le_top y⟩
+      obtain ⟨t, ht, htE⟩ := isDense_iff.mp E.property.1 ⟨p₀, F.res le_top y⟩
       refine ⟨t.fst, ht.1, t.snd, ?_, htE⟩
       exact ht.2.trans_eq (F.res_trans ht.1 le_top y)
     obtain ⟨A, hAD, hA_max⟩ := hD_dense.exists_maxAntichain_subset
     obtain ⟨hA_anti, hA_pre⟩ := isMaxAntichain_compat_iff.mp hA_max
-    choose zWit hzWit_le hzWit_E using fun a : A ↦ hAD a.2
+    choose zWit hzWit_le hzWit_E using fun a : A ↦ hAD a.property
     obtain ⟨yNext, hyNext_le, hyNext_eq⟩ :=
       hmix ⊤ y A (fun _ _ ↦ le_top) hA_anti zWit hzWit_le
     refine ⟨yNext, hyNext_le, fun p₀ ↦ ?_⟩
@@ -132,22 +137,22 @@ theorem hasProperFiber_of_exists_lowerBound_nat
       refine ⟨hp₁a, ?_⟩
       rw [← F.res_trans hp₁a le_top]
       exact (F.res hp₁a).monotone (hyNext_eq ⟨a, haA⟩).1
-    exact ⟨p₁, hp₁p₀, E.2.2 hle_a (hzWit_E ⟨a, haA⟩)⟩
+    exact ⟨p₁, hp₁p₀, E.property.2 hle_a (hzWit_E ⟨a, haA⟩)⟩
   choose nextY hnextY_le hnextY_dense using hstep
   let runSeq : ∀ n : ℕ, (Fin (n + 1) → DenseOpenSet (TwoStep F)) → Q ⊤ :=
     Nat.rec (fun hist ↦ nextY (hist 0) x₀) fun m prev hist ↦
       nextY (hist (Fin.last (m + 1))) (prev (fun j ↦ hist j.castSucc))
   let σ : F.FiberProperStrategy :=
     { move := fun n hist k ↦
-        if k.1 = n then Set.CountableSubset.singleton (runSeq n hist) else ⊥ }
+        if k.val = n then Set.CountableSubset.singleton (runSeq n hist) else ⊥ }
   refine ⟨σ, fun E ↦ ?_⟩
   let ySeq : ℕ → Q ⊤ := Nat.rec x₀ fun n yn ↦ nextY (E n) yn
-  have hySeq_eq : ∀ n : ℕ, runSeq n (fun j : Fin (n + 1) ↦ E j.1) = ySeq (n + 1) := by
+  have hySeq_eq : ∀ n : ℕ, runSeq n (fun j : Fin (n + 1) ↦ E j.val) = ySeq (n + 1) := by
     intro n
     induction n with
     | zero => rfl
     | succ m ihm =>
-      change nextY (E (Fin.last (m + 1)).1) (runSeq m (fun j ↦ E j.castSucc.1)) = ySeq (m + 2)
+      change nextY (E (Fin.last (m + 1)).val) (runSeq m (fun j ↦ E j.castSucc.val)) = ySeq (m + 2)
       simp only [Fin.val_last, Fin.val_castSucc]
       rw [ihm]
   obtain ⟨yStar, hyStar⟩ := hclosed ySeq fun n ↦ hnextY_le (E n) (ySeq n)
@@ -161,7 +166,7 @@ theorem hasProperFiber_of_exists_lowerBound_nat
       _ = F.res le_top yStar := F.res_trans hp₁ le_top yStar
       _ ≤ F.res le_top (ySeq (k + 1)) := (F.res le_top).monotone (hyStar (k + 1))
   have hmem : ySeq (k + 1) ∈ ⋃ (n : ℕ) (hnk : k ≤ n),
-      (σ.move n (fun j : Fin (n + 1) ↦ E j.1) ⟨k, Nat.lt_succ_of_le hnk⟩ : Set (Q ⊤)) := by
+      (σ.move n (fun j : Fin (n + 1) ↦ E j.val) ⟨k, Nat.lt_succ_of_le hnk⟩ : Set (Q ⊤)) := by
     refine Set.mem_iUnion₂.mpr ⟨k, le_rfl, ?_⟩
     dsimp only [σ]
     rw [ite_eq_left rfl, hySeq_eq k]
@@ -181,54 +186,54 @@ theorem exists_countable_cover_of_hasForcedChainCondition_aleph_one
     (hforced : F.HasForcedChainCondition (Cardinal.aleph 1))
     (E : DenseOpenSet (TwoStep F)) :
     ∃ b : ℕ → Q ⊤, ∀ t : TwoStep F, ∃ t' ≤ t, ∃ n : ℕ,
-      t'.snd ≤ F.res le_top (b n) ∧ (⟨t'.fst, F.res le_top (b n)⟩ : TwoStep F) ∈ E.1 := by
+      t'.snd ≤ F.res le_top (b n) ∧ (⟨t'.fst, F.res le_top (b n)⟩ : TwoStep F) ∈ E.val := by
   classical
   let Good : Set P := {r₀ : P | ∃ y : ℕ → Q r₀,
     ∀ t : TwoStep F, ∀ htr₀ : t.fst ≤ r₀, ∃ (t' : TwoStep F) (ht't : t' ≤ t) (n : ℕ),
       t'.snd ≤ F.res (ht't.1.trans htr₀) (y n) ∧
-        (⟨t'.fst, F.res (ht't.1.trans htr₀) (y n)⟩ : TwoStep F) ∈ E.1}
+        (⟨t'.fst, F.res (ht't.1.trans htr₀) (y n)⟩ : TwoStep F) ∈ E.val}
   have hGood_dense : IsDense Good := isDense_iff.mpr fun q₀ ↦ by
     by_contra hno
     let Ω := (Cardinal.aleph 1 : Cardinal.{u}).ord.ToType
     let StepCand := {z : Q q₀ // ∀ (r : P) (hr : r ≤ q₀), ∃ (s : P) (hs : s ≤ r),
-      (⟨s, F.res (hs.trans hr) z⟩ : TwoStep F) ∈ E.1}
+      (⟨s, F.res (hs.trans hr) z⟩ : TwoStep F) ∈ E.val}
     have hex_step : ∀ (α : Ω) (ih : ∀ β : Ω, β < α → StepCand),
         ∃ s : StepCand, ∀ (r : P) (hr : r ≤ q₀) (β : Ω) (hβ : β < α),
-          ¬ Compat (F.res hr s.1) (F.res hr (ih β hβ).1) := fun α ih ↦ by
+          ¬ Compat (F.res hr s.val) (F.res hr (ih β hβ).val) := fun α ih ↦ by
       have havoid : ∀ r₀ ≤ q₀, ∃ r ≤ r₀, ∃ w : Q r,
-          (⟨r, w⟩ : TwoStep F) ∈ E.1 ∧
-            ∀ (β : Ω) (hβ : β < α), ¬ Compat (⟨r, w⟩ : TwoStep F) ⟨q₀, (ih β hβ).1⟩ := by
+          (⟨r, w⟩ : TwoStep F) ∈ E.val ∧
+            ∀ (β : Ω) (hβ : β < α), ¬ Compat (⟨r, w⟩ : TwoStep F) ⟨q₀, (ih β hβ).val⟩ := by
         intro r₀ hr₀
         by_contra hall; push Not at hall
         let Sub := {β : Ω // β < α}
         have : Countable Sub := countable_lt_aleph_one_ord α
         rcases isEmpty_or_nonempty Sub with hEmp | hNe
-        · obtain ⟨t₁, ht₁, ht₁E⟩ := isDense_iff.mp E.2.1 ⟨r₀, ⊤⟩
+        · obtain ⟨t₁, ht₁, ht₁E⟩ := isDense_iff.mp E.property.1 ⟨r₀, ⊤⟩
           obtain ⟨β, hβ, -⟩ := hall t₁.fst ht₁.1 t₁.snd ht₁E
           exact hEmp.false ⟨β, hβ⟩
         · obtain ⟨e, he⟩ := exists_surjective_nat Sub
-          let y : ℕ → Q r₀ := fun n ↦ F.res hr₀ (ih (e n).1 (e n).2).1
+          let y : ℕ → Q r₀ := fun n ↦ F.res hr₀ (ih (e n).val (e n).property).val
           refine hno ⟨r₀, hr₀, y, fun t htr₀ ↦ ?_⟩
-          obtain ⟨s, hst, hsE⟩ := isDense_iff.mp E.2.1 t
+          obtain ⟨s, hst, hsE⟩ := isDense_iff.mp E.property.1 t
           obtain ⟨β, hβ, hc⟩ := hall s.fst (hst.1.trans htr₀) s.snd hsE
           obtain ⟨n, hn⟩ := he ⟨β, hβ⟩
           obtain ⟨v, hvs, hvq₀⟩ := compat_iff.mp hc
-          obtain ⟨s', hs'v, hs'E⟩ := (ih β hβ).2 v.fst hvq₀.1
+          obtain ⟨s', hs'v, hs'E⟩ := (ih β hβ).property v.fst hvq₀.1
           let t' : TwoStep F := ⟨s', F.res hs'v v.snd⟩
           have ht'v : t' ≤ v := ⟨hs'v, le_rfl⟩
           have ht't : t' ≤ t := ht'v.trans (hvs.trans hst)
-          have hyn : y n = F.res hr₀ (ih β hβ).1 := by dsimp only [y]; rw [hn]
+          have hyn : y n = F.res hr₀ (ih β hβ).val := by dsimp only [y]; rw [hn]
           refine ⟨t', ht't, n, ?_, ?_⟩
           · rw [hyn, F.res_trans (ht't.1.trans htr₀) hr₀, ← F.res_trans hs'v hvq₀.1]
             exact (F.res hs'v).monotone hvq₀.2
           · rw [hyn, F.res_trans (ht't.1.trans htr₀) hr₀]
             exact hs'E
-      let U : Set P := {r : P | r ≤ q₀ ∧ ∃ w : Q r, (⟨r, w⟩ : TwoStep F) ∈ E.1 ∧
-        ∀ (β : Ω) (hβ : β < α), ¬ Compat (⟨r, w⟩ : TwoStep F) ⟨q₀, (ih β hβ).1⟩}
+      let U : Set P := {r : P | r ≤ q₀ ∧ ∃ w : Q r, (⟨r, w⟩ : TwoStep F) ∈ E.val ∧
+        ∀ (β : Ω) (hβ : β < α), ¬ Compat (⟨r, w⟩ : TwoStep F) ⟨q₀, (ih β hβ).val⟩}
       have hU_low : IsLowerSet U := by
         rintro r s hsr ⟨hrq₀, w, hwE, hw_inc⟩
         have hle : (⟨s, F.res hsr w⟩ : TwoStep F) ≤ ⟨r, w⟩ := ⟨hsr, le_rfl⟩
-        exact ⟨hsr.trans hrq₀, F.res hsr w, E.2.2 hle hwE,
+        exact ⟨hsr.trans hrq₀, F.res hsr w, E.property.2 hle hwE,
           fun β hβ hc ↦ hw_inc β hβ (hc.of_le_left hle)⟩
       obtain ⟨A, hAU, hA_anti, hA_meet⟩ := exists_maxAntichain_in_lowerSet hU_low
       have hA_le : ∀ a ∈ A, a ≤ q₀ := fun a ha ↦ (hAU ha).1
@@ -236,18 +241,18 @@ theorem exists_countable_cover_of_hasForcedChainCondition_aleph_one
         obtain ⟨r, hrr₀, w, hwE, hw_inc⟩ := havoid r₀ hr₀
         obtain ⟨a, haA, hca⟩ := hA_meet r ⟨hrr₀.trans hr₀, w, hwE, hw_inc⟩
         exact ⟨a, haA, hca.of_le_left hrr₀⟩
-      choose w hwE hw_inc using fun a : A ↦ (hAU a.2).2
+      choose w hwE hw_inc using fun a : A ↦ (hAU a.property).2
       obtain ⟨z, -, hz⟩ := hmix q₀ ⊤ A hA_le hA_anti w
         (fun _ ↦ le_top.trans_eq (F.res_top _).symm)
       have hz_dense : ∀ (r : P) (hr : r ≤ q₀), ∃ (s : P) (hs : s ≤ r),
-          (⟨s, F.res (hs.trans hr) z⟩ : TwoStep F) ∈ E.1 := fun r hrq₀ ↦ by
+          (⟨s, F.res (hs.trans hr) z⟩ : TwoStep F) ∈ E.val := fun r hrq₀ ↦ by
         obtain ⟨a, haA, hca⟩ := hA_pre r hrq₀
         obtain ⟨s, hsr, hsa⟩ := compat_iff.mp hca
         have hle_a : (⟨s, F.res (hsr.trans hrq₀) z⟩ : TwoStep F) ≤ ⟨a, w ⟨a, haA⟩⟩ :=
           ⟨hsa, by
             rw [← F.res_trans hsa (hA_le a haA)]
             exact (F.res hsa).monotone (hz ⟨a, haA⟩).1⟩
-        exact ⟨s, hsr, E.2.2 hle_a (hwE ⟨a, haA⟩)⟩
+        exact ⟨s, hsr, E.property.2 hle_a (hwE ⟨a, haA⟩)⟩
       refine ⟨⟨z, hz_dense⟩, fun r hr β hβ hc ↦ ?_⟩
       obtain ⟨a, haA, hca⟩ := hA_pre r hr
       obtain ⟨r₁, hr₁r, hr₁a⟩ := compat_iff.mp hca
@@ -261,25 +266,25 @@ theorem exists_countable_cover_of_hasForcedChainCondition_aleph_one
         have h₂ : F.res (hr₁a.trans (hA_le a haA)) z ≤ F.res hr₁a (w ⟨a, haA⟩) := by
           rw [← F.res_trans hr₁a (hA_le a haA)]; exact (F.res hr₁a).monotone (hz ⟨a, haA⟩).1
         exact h₁.trans h₂
-      have hle_β : (⟨r₁, u₁⟩ : TwoStep F) ≤ ⟨q₀, (ih β hβ).1⟩ := by
+      have hle_β : (⟨r₁, u₁⟩ : TwoStep F) ≤ ⟨q₀, (ih β hβ).val⟩ := by
         refine ⟨hr₁r.trans hr, ?_⟩
-        change F.res hr₁r u₀ ≤ F.res (hr₁r.trans hr) (ih β hβ).1
+        change F.res hr₁r u₀ ≤ F.res (hr₁r.trans hr) (ih β hβ).val
         rw [← F.res_trans hr₁r hr]; exact (F.res hr₁r).monotone hu₀β
       exact hw_inc ⟨a, haA⟩ β hβ (compat_iff.mpr ⟨⟨r₁, u₁⟩, hle_a, hle_β⟩)
     let step : ∀ (α : Ω), (∀ β : Ω, β < α → StepCand) → StepCand :=
       fun α ih ↦ (hex_step α ih).choose
     let zSeq : Ω → StepCand := WellFounded.fix wellFounded_lt step
     have hzSeq_inc : ∀ (ζ : Ω) (r : P) (hr : r ≤ q₀) (ξ : Ω), ξ < ζ →
-        ¬ Compat (F.res hr (zSeq ζ).1) (F.res hr (zSeq ξ).1) := fun ζ ↦ by
+        ¬ Compat (F.res hr (zSeq ζ).val) (F.res hr (zSeq ξ).val) := fun ζ ↦ by
       have hfix : zSeq ζ = step ζ (fun ξ _ ↦ zSeq ξ) := WellFounded.fix_eq wellFounded_lt step ζ
       have hspec := (hex_step ζ (fun ξ _ ↦ zSeq ξ)).choose_spec
       dsimp only [step] at hfix; rw [← hfix] at hspec; exact fun r hr ξ hξ ↦ hspec r hr ξ hξ
-    obtain ⟨r, hr, ξ, ζ, hne, hc⟩ := hforced q₀ (fun α ↦ (zSeq α).1)
+    obtain ⟨r, hr, ξ, ζ, hne, hc⟩ := hforced q₀ (fun α ↦ (zSeq α).val)
     exact (lt_or_gt_of_ne hne).elim (fun hlt ↦ hzSeq_inc ζ r hr ξ hlt hc.symm)
       fun hgt ↦ hzSeq_inc ξ r hr ζ hgt hc
   obtain ⟨M, hMG, hM_max⟩ := hGood_dense.exists_maxAntichain_subset
   obtain ⟨hM_anti, hM_pre⟩ := isMaxAntichain_compat_iff.mp hM_max
-  choose yWit hyWit using fun m : M ↦ hMG m.2
+  choose yWit hyWit using fun m : M ↦ hMG m.property
   have hmix_n : ∀ n : ℕ, ∃ b : Q ⊤, ∀ m : M,
       F.res le_top b ≤ yWit m n ∧ yWit m n ≤ F.res le_top b := fun n ↦ by
     obtain ⟨b, -, hb⟩ := hmix ⊤ ⊤ M (fun _ _ ↦ le_top) hM_anti (fun m ↦ yWit m n)
@@ -302,7 +307,7 @@ theorem exists_countable_cover_of_hasForcedChainCondition_aleph_one
       refine ⟨le_rfl, ?_⟩
       rw [F.res_refl, ← F.res_trans ht'm le_top (b n)]
       exact (F.res ht'm).monotone (hb n ⟨m, hmM⟩).1
-    exact E.2.2 hle_E ht'E
+    exact E.property.2 hle_E ht'E
 
 /-- **Forced-`ccc` Fiber Properness Criterion**: if `F : FiberedForcing P Q` over `[Preorder P]
 [OrderTop P]` satisfies `HasAntichainMixing` and `HasForcedChainCondition ℵ₁`, then
@@ -363,34 +368,34 @@ theorem isProper_Iic {P : Type u} [Preorder P] [IsProper P] (p₀ : P) :
     IsProper (Set.Iic p₀) := by
   rw [isProper_iff_forall_hasWinningProperStrategy]
   intro q₀
-  obtain ⟨σ, hσ⟩ := IsProper.hasWinningProperStrategy q₀.1
+  obtain ⟨σ, hσ⟩ := IsProper.hasWinningProperStrategy q₀.val
   let liftDO : DenseOpenSet (Set.Iic p₀) → DenseOpenSet P := fun E ↦
-    ⟨{r : P | (∃ hr : r ≤ p₀, (⟨r, hr⟩ : Set.Iic p₀) ∈ E.1) ∨ ¬ Compat r p₀},
+    ⟨{r : P | (∃ hr : r ≤ p₀, (⟨r, hr⟩ : Set.Iic p₀) ∈ E.val) ∨ ¬ Compat r p₀},
       isDense_iff.mpr fun p ↦ by
         by_cases hcp : Compat p p₀
         · obtain ⟨r₁, hr₁p, hr₁p₀⟩ := compat_iff.mp hcp
-          obtain ⟨r₂, hr₂r₁, hr₂E⟩ := isDense_iff.mp E.2.1 ⟨r₁, hr₁p₀⟩
-          exact ⟨r₂.1, (Subtype.coe_le_coe.mpr hr₂r₁).trans hr₁p, Or.inl ⟨r₂.2, hr₂E⟩⟩
+          obtain ⟨r₂, hr₂r₁, hr₂E⟩ := isDense_iff.mp E.property.1 ⟨r₁, hr₁p₀⟩
+          exact ⟨r₂.val, (Subtype.coe_le_coe.mpr hr₂r₁).trans hr₁p, Or.inl ⟨r₂.property, hr₂E⟩⟩
         · exact ⟨p, le_rfl, Or.inr hcp⟩,
       fun r s hsr hr ↦ hr.elim
-        (fun ⟨hr₀, hrE⟩ ↦ Or.inl ⟨hsr.trans hr₀, E.2.2 (Subtype.mk_le_mk.mpr hsr) hrE⟩)
+        (fun ⟨hr₀, hrE⟩ ↦ Or.inl ⟨hsr.trans hr₀, E.property.2 (Subtype.mk_le_mk.mpr hsr) hrE⟩)
         fun hnc ↦ Or.inr fun hc ↦ hnc (hc.of_le_left hsr)⟩
   let τ : ProperStrategy (Set.Iic p₀) :=
     { move := fun n hist k ↦
-        {u : Set.Iic p₀ | u.1 ∈ σ.move n (fun j ↦ liftDO (hist j)) k ∧ u ∈ (hist k).1}
+        {u : Set.Iic p₀ | u.val ∈ σ.move n (fun j ↦ liftDO (hist j)) k ∧ u ∈ (hist k).val}
       countable_move := fun n hist k ↦
         ((σ.countable_move n (fun j ↦ liftDO (hist j)) k).preimage Subtype.val_injective).mono
           fun _ h ↦ h.1
       move_subset := fun _ _ _ _ h ↦ h.2 }
   refine ⟨τ, fun E ↦ ?_⟩
   obtain ⟨q, hqq₀, hq_win⟩ := hσ (fun m ↦ liftDO (E m))
-  have hqp₀ : q ≤ p₀ := hqq₀.trans q₀.2
+  have hqp₀ : q ≤ p₀ := hqq₀.trans q₀.property
   refine ⟨⟨q, hqp₀⟩, Subtype.mk_le_mk.mpr hqq₀, fun k r hrq ↦ ?_⟩
-  obtain ⟨s, hsU, hrs⟩ := hq_win k r.1 (Subtype.coe_le_coe.mpr hrq)
+  obtain ⟨s, hsU, hrs⟩ := hq_win k r.val (Subtype.coe_le_coe.mpr hrq)
   obtain ⟨n, hkn, hs_move⟩ := Set.mem_iUnion₂.mp hsU
   obtain ⟨w, hwr, hws⟩ := compat_iff.mp hrs
-  have hwp₀ : w ≤ p₀ := hwr.trans r.2
-  have hs_lift := σ.move_subset n (fun j ↦ liftDO (E j.1)) ⟨k, Nat.lt_succ_of_le hkn⟩ hs_move
+  have hwp₀ : w ≤ p₀ := hwr.trans r.property
+  have hs_lift := σ.move_subset n (fun j ↦ liftDO (E j.val)) ⟨k, Nat.lt_succ_of_le hkn⟩ hs_move
   rcases hs_lift with ⟨hsp₀, hsE⟩ | hnc
   · exact ⟨⟨s, hsp₀⟩,
       Set.mem_iUnion₂.mpr ⟨n, hkn, hs_move, hsE⟩,
@@ -533,8 +538,8 @@ theorem isProper_twoStep_booleanConeFiber
     refine ⟨fun q₁ q₂ hle ↦ ?_, fun q₁ q₂ hc ↦ ?_, isDense_iff.mpr fun target ↦ ?_⟩
     · exact show q₁.snd.val ≤ q₂.snd.val from (BooleanConeCond.le_iff.mp hle.2).trans inf_le_left
     · obtain ⟨z, hz₁, hz₂⟩ := compat_iff.mp hc
-      let v : RegularOpenAlgebra S := z.1.1
-      have hv_ne : v ≠ ⊥ := z.1.2
+      let v : RegularOpenAlgebra S := z.val.val
+      have hv_ne : v ≠ ⊥ := z.val.property
       have hv_le₁ : v ≤ q₁.snd.val := hz₁
       have hv_le₂ : v ≤ q₂.snd.val := hz₂
       have hv_U : v ≤ U := hv_le₁.trans (q₁.snd.le_cone.trans inf_le_right)
@@ -567,9 +572,9 @@ theorem isProper_twoStep_booleanConeFiber
       exact compat_iff.mpr ⟨⟨p₃, w₃⟩,
         ⟨hp₃r₁.trans hr₁q₁, BooleanConeCond.le_iff.mpr (inf_le_inf_right _ hv_le₁)⟩,
         ⟨hp₃q₂, BooleanConeCond.le_iff.mpr (inf_le_inf_right _ hv_le₂)⟩⟩
-    · let v : RegularOpenAlgebra S := target.1.1
-      have hv_ne : v ≠ ⊥ := target.1.2
-      have hv_U : v ≤ U := target.2
+    · let v : RegularOpenAlgebra S := target.val.val
+      have hv_ne : v ≠ ⊥ := target.val.property
+      have hv_U : v ≤ U := target.property
       obtain ⟨p, hp⟩ := exists_toRegularOpen_le (ψ.proj_ne_bot hv_ne)
       let w : BooleanConeCond ψ U p :=
         { val := v ⊓ ψ (toRegularOpen p)
@@ -823,7 +828,8 @@ instance instOrderTop (p : P) : OrderTop (BVCollapseCond P X p) where
       le_base := fun _ _ ↦ bot_le
       pairwise_disj := fun _ _ _ _ ↦ bot_inf_eq _
       booleanCountable_dom :=
-        ⟨fun _ ↦ ∅, fun _ w ↦ False.elim w.2, fun _ ↦ Set.pairwise_empty _, fun _ ↦ by simp⟩ }
+        ⟨fun _ ↦ ∅, fun _ w ↦ False.elim w.property, fun _ ↦ Set.pairwise_empty _, fun _ ↦ by
+            simp⟩ }
   le_top _ _ _ := bot_le
 
 @[simp]
@@ -871,24 +877,24 @@ theorem hasAntichainMixing_bvCollapseFiber (P : Type u) [Preorder P] (X : Type u
     (bvCollapseFiber P X).HasAntichainMixing := by
   classical
   intro p u A hA hanti y hy
-  let supA : RegularOpenAlgebra P := ⨆ a : A, toRegularOpen a.1
-  have hanti_disj : ∀ ⦃a₁ a₂ : A⦄, a₁ ≠ a₂ → toRegularOpen a₁.1 ⊓ toRegularOpen a₂.1 = ⊥ :=
+  let supA : RegularOpenAlgebra P := ⨆ a : A, toRegularOpen a.val
+  have hanti_disj : ∀ ⦃a₁ a₂ : A⦄, a₁ ≠ a₂ → toRegularOpen a₁.val ⊓ toRegularOpen a₂.val = ⊥ :=
     fun a₁ a₂ hne ↦ disjoint_iff.mp (disjoint_toRegularOpen_iff.mpr
-      (isAntichain_compat_iff.mp hanti a₁.2 a₂.2 (Subtype.ext_iff.not.mp hne)))
+      (isAntichain_compat_iff.mp hanti a₁.property a₂.property (Subtype.ext_iff.not.mp hne)))
   let zVal : (Ordinal.omega 1 : Ordinal.{u}).ToType → X → RegularOpenAlgebra P :=
     fun ξ x ↦ (u.val ξ x ⊓ supAᶜ) ⊔ ⨆ a : A, (y a).val ξ x
   have hz_base : ∀ ξ x, zVal ξ x ≤ toRegularOpen p := fun ξ x ↦
     sup_le (inf_le_left.trans (u.le_base ξ x))
-      (iSup_le fun a ↦ ((y a).le_base ξ x).trans (toRegularOpen.monotone (hA a.1 a.2)))
+      (iSup_le fun a ↦ ((y a).le_base ξ x).trans (toRegularOpen.monotone (hA a.val a.property)))
   have hz_disj : ∀ ξ ⦃x₁ x₂ : X⦄, x₁ ≠ x₂ → zVal ξ x₁ ⊓ zVal ξ x₂ = ⊥ := fun ξ x₁ x₂ hne ↦ by
     have h1 : (u.val ξ x₁ ⊓ supAᶜ) ⊓ (u.val ξ x₂ ⊓ supAᶜ) = ⊥ :=
       le_bot_iff.mp ((inf_le_inf inf_le_left inf_le_left).trans_eq (u.pairwise_disj ξ hne))
     have h2 : ∀ a : A, (u.val ξ x₁ ⊓ supAᶜ) ⊓ (y a).val ξ x₂ = ⊥ := fun a ↦
       le_bot_iff.mp ((inf_le_inf inf_le_right (((y a).le_base ξ x₂).trans
-        (le_iSup (fun b : A ↦ toRegularOpen b.1) a))).trans_eq compl_inf_eq_bot)
+        (le_iSup (fun b : A ↦ toRegularOpen b.val) a))).trans_eq compl_inf_eq_bot)
     have h3 : ∀ a : A, (y a).val ξ x₁ ⊓ (u.val ξ x₂ ⊓ supAᶜ) = ⊥ := fun a ↦
       le_bot_iff.mp ((inf_le_inf (((y a).le_base ξ x₁).trans
-        (le_iSup (fun b : A ↦ toRegularOpen b.1) a)) inf_le_right).trans_eq inf_compl_eq_bot)
+        (le_iSup (fun b : A ↦ toRegularOpen b.val) a)) inf_le_right).trans_eq inf_compl_eq_bot)
     have h4 : ∀ a₁ a₂ : A, (y a₁).val ξ x₁ ⊓ (y a₂).val ξ x₂ = ⊥ := fun a₁ a₂ ↦ by
       by_cases heq : a₁ = a₂
       · subst heq; exact (y a₁).pairwise_disj ξ hne
@@ -906,44 +912,44 @@ theorem hasAntichainMixing_bvCollapseFiber (P : Type u) [Preorder P] (X : Type u
   have hz_cnt : IsBooleanCountable (fun ξ ↦ ⨆ x : X, zVal ξ x) := by
     choose W g hW_disj hW_cov using fun a : A ↦ (y a).booleanCountable_dom
     let W' : ℕ → Set (RegularOpenAlgebra P) := fun n ↦
-      {v | v ≠ ⊥ ∧ ∃ (a : A) (w : W a n), v = w.1 ⊓ toRegularOpen a.1}
+      {v | v ≠ ⊥ ∧ ∃ (a : A) (w : W a n), v = w.val ⊓ toRegularOpen a.val}
     have hW'_disj : ∀ n, (W' n).Pairwise Disjoint := fun n v₁ hv₁ v₂ hv₂ hne ↦ by
       obtain ⟨_, a₁, w₁, rfl⟩ := hv₁
       obtain ⟨_, a₂, w₂, rfl⟩ := hv₂
       by_cases ha : a₁ = a₂
       · subst ha
-        have hw_ne : w₁.1 ≠ w₂.1 := fun h ↦ hne (congrArg (· ⊓ toRegularOpen a₁.1) h)
-        exact (hW_disj a₁ n w₁.2 w₂.2 hw_ne).mono inf_le_left inf_le_left
+        have hw_ne : w₁.val ≠ w₂.val := fun h ↦ hne (congrArg (· ⊓ toRegularOpen a₁.val) h)
+        exact (hW_disj a₁ n w₁.property w₂.property hw_ne).mono inf_le_left inf_le_left
       · exact (disjoint_iff.mpr (hanti_disj ha)).mono inf_le_right inf_le_right
-    choose aOf wOf hvOf using fun (n : ℕ) (v : W' n) ↦ v.2.2
+    choose aOf wOf hvOf using fun (n : ℕ) (v : W' n) ↦ v.property.2
     have haOf_eq : ∀ (n : ℕ) (v : W' n) (a₀ : A) (w : W a₀ n),
-        v.1 = w.1 ⊓ toRegularOpen a₀.1 → g a₀ n w = g (aOf n v) n (wOf n v) :=
+        v.val = w.val ⊓ toRegularOpen a₀.val → g a₀ n w = g (aOf n v) n (wOf n v) :=
       fun n v a₀ w hv ↦ by
         have ha : a₀ = aOf n v := by
           by_contra hne
-          exact v.2.1 (le_bot_iff.mp ((le_inf (hv.trans_le inf_le_right)
+          exact v.property.1 (le_bot_iff.mp ((le_inf (hv.trans_le inf_le_right)
             ((hvOf n v).trans_le inf_le_right)).trans_eq (hanti_disj hne)))
         have hw_eq : HEq w (wOf n v) := by
           subst ha
           refine heq_of_eq (Subtype.ext ?_)
           by_contra hne
-          exact v.2.1 (le_bot_iff.mp ((le_inf (hv.trans_le inf_le_left)
+          exact v.property.1 (le_bot_iff.mp ((le_inf (hv.trans_le inf_le_left)
             ((hvOf n v).trans_le inf_le_left)).trans_eq
-            (disjoint_iff.mp (hW_disj (aOf n v) n w.2 (wOf n v).2 hne))))
+            (disjoint_iff.mp (hW_disj (aOf n v) n w.property (wOf n v).property hne))))
         cases ha; cases hw_eq; rfl
     let μ_y : (Ordinal.omega 1 : Ordinal.{u}).ToType → RegularOpenAlgebra P :=
       fun ξ ↦ ⨆ (a : A) (x : X), (y a).val ξ x
     have hμ_y : IsBooleanCountable μ_y := by
       refine ⟨W', fun n v ↦ g (aOf n v) n (wOf n v), hW'_disj, fun ξ ↦ iSup_le fun a ↦ ?_⟩
       have hdom_le : (⨆ x : X, (y a).val ξ x) ≤
-          (⨆ (n : ℕ) (w : W a n) (_ : g a n w = ξ), w.1) ⊓ toRegularOpen a.1 :=
+          (⨆ (n : ℕ) (w : W a n) (_ : g a n w = ξ), w.val) ⊓ toRegularOpen a.val :=
         le_inf (hW_cov a ξ) (iSup_le fun x ↦ (y a).le_base ξ x)
       refine hdom_le.trans ?_
       simp_rw [iSup_inf_eq]
       refine iSup_le fun n ↦ iSup_le fun w ↦ iSup_le fun hg ↦ ?_
-      by_cases hbot : w.1 ⊓ toRegularOpen a.1 = ⊥
+      by_cases hbot : w.val ⊓ toRegularOpen a.val = ⊥
       · simp [hbot]
-      · let v : W' n := ⟨w.1 ⊓ toRegularOpen a.1, hbot, a, w, rfl⟩
+      · let v : W' n := ⟨w.val ⊓ toRegularOpen a.val, hbot, a, w, rfl⟩
         exact le_iSup_of_le n (le_iSup₂_of_le v ((haOf_eq n v a w rfl).symm.trans hg) le_rfl)
     refine isBooleanCountable_mono
       (isBooleanCountable_sup u.booleanCountable_dom hμ_y) fun ξ ↦ iSup_le fun x ↦ ?_
@@ -957,12 +963,12 @@ theorem hasAntichainMixing_bvCollapseFiber (P : Type u) [Preorder P] (X : Type u
           rw [inf_iSup_eq]
           exact (iSup_le fun a ↦ (hy a ξ x).trans (le_iSup (fun b : A ↦ (y b).val ξ x) a)).trans
             le_sup_right
-  · have hres : (bvCollapseFiber P X).res (hA a.1 a.2) z = y a := by
+  · have hres : (bvCollapseFiber P X).res (hA a.val a.property) z = y a := by
       ext ξ x
-      change zVal ξ x ⊓ toRegularOpen a.1 = (y a).val ξ x
-      have hc0 : (u.val ξ x ⊓ supAᶜ) ⊓ toRegularOpen a.1 = ⊥ :=
+      change zVal ξ x ⊓ toRegularOpen a.val = (y a).val ξ x
+      have hc0 : (u.val ξ x ⊓ supAᶜ) ⊓ toRegularOpen a.val = ⊥ :=
         le_bot_iff.mp ((inf_le_inf inf_le_right
-          (le_iSup (fun b : A ↦ toRegularOpen b.1) a)).trans_eq compl_inf_eq_bot)
+          (le_iSup (fun b : A ↦ toRegularOpen b.val) a)).trans_eq compl_inf_eq_bot)
       dsimp only [zVal]
       rw [inf_sup_right, hc0, bot_sup_eq, iSup_inf_eq]
       refine le_antisymm (iSup_le fun b ↦ ?_)
@@ -1015,36 +1021,36 @@ theorem exists_antichain_seq_bvCollapseFiber
         (∀ n, IsPredenseBelow p₀ (M n)) ∧
         ∀ (n : ℕ) (a : P) (ha : a ∈ M n),
           (⟨a, (bvCollapseFiber P X).res (hM_le n a ha) uStar⟩ :
-            TwoStep (bvCollapseFiber P X)) ∈ (E n).1 := by
+            TwoStep (bvCollapseFiber P X)) ∈ (E n).val := by
   let F := bvCollapseFiber P X
   let hmix := hasAntichainMixing_bvCollapseFiber P X
   have hstep : ∀ (n : ℕ) (u : BVCollapseCond P X p₀),
       ∃ (uNext : BVCollapseCond P X p₀), uNext ≤ u ∧
         ∃ (A : Set P) (hAle : ∀ a ∈ A, a ≤ p₀),
           IsAntichain Compat A ∧ IsPredenseBelow p₀ A ∧
-          ∀ (a : P) (ha : a ∈ A), (⟨a, F.res (hAle a ha) uNext⟩ : TwoStep F) ∈ (E n).1 :=
+          ∀ (a : P) (ha : a ∈ A), (⟨a, F.res (hAle a ha) uNext⟩ : TwoStep F) ∈ (E n).val :=
     fun n u ↦ by
       let S₀ : Set P := {a : P | ∃ ha : a ≤ p₀, ∃ w : BVCollapseCond P X a,
-        w ≤ F.res ha u ∧ (⟨a, w⟩ : TwoStep F) ∈ (E n).1}
+        w ≤ F.res ha u ∧ (⟨a, w⟩ : TwoStep F) ∈ (E n).val}
       have hS₀_low : IsLowerSet S₀ := by
         rintro a b hba ⟨hap₀, w, hw, hwE⟩
         exact ⟨hba.trans hap₀, F.res hba w,
           ((F.res hba).monotone hw).trans_eq (F.res_trans hba hap₀ u),
-          (E n).2.2 ⟨hba, le_rfl⟩ hwE⟩
+          (E n).property.2 ⟨hba, le_rfl⟩ hwE⟩
       obtain ⟨A, hAS₀, hA_anti, hA_meet⟩ := exists_maxAntichain_in_lowerSet hS₀_low
       have hAle : ∀ a ∈ A, a ≤ p₀ := fun a ha ↦ (hAS₀ ha).1
       have hA_pre : IsPredenseBelow p₀ A := isPredenseBelow_iff.mpr fun r hrp₀ ↦ by
-        obtain ⟨t, ht, htE⟩ := isDense_iff.mp (E n).2.1 ⟨r, F.res hrp₀ u⟩
+        obtain ⟨t, ht, htE⟩ := isDense_iff.mp (E n).property.1 ⟨r, F.res hrp₀ u⟩
         have htS₀ : t.fst ∈ S₀ :=
           ⟨ht.1.trans hrp₀, t.snd, ht.2.trans_eq (F.res_trans ht.1 hrp₀ u), htE⟩
         obtain ⟨a, haA, hca⟩ := hA_meet t.fst htS₀
         exact ⟨a, haA, hca.of_le_left ht.1⟩
-      choose wWit hwWit_le hwWit_E using fun a : A ↦ (hAS₀ a.2).2
+      choose wWit hwWit_le hwWit_E using fun a : A ↦ (hAS₀ a.property).2
       obtain ⟨uNext, huNext_le, huNext_eq⟩ := hmix p₀ u A hAle hA_anti wWit hwWit_le
       refine ⟨uNext, huNext_le, A, hAle, hA_anti, hA_pre, fun a ha ↦ ?_⟩
       have hle_w : (⟨a, F.res (hAle a ha) uNext⟩ : TwoStep F) ≤ ⟨a, wWit ⟨a, ha⟩⟩ :=
         ⟨le_rfl, (huNext_eq ⟨a, ha⟩).1.trans_eq (F.res_refl a _).symm⟩
-      exact (E n).2.2 hle_w (hwWit_E ⟨a, ha⟩)
+      exact (E n).property.2 hle_w (hwWit_E ⟨a, ha⟩)
   choose nextU hnextU_le stepA hstepA_le hstepA_anti hstepA_pre hstepA_E using hstep
   let uSeq : ℕ → BVCollapseCond P X p₀ := Nat.rec u₀ fun n cur ↦ nextU n cur
   let liftTop : BVCollapseCond P X p₀ → BVCollapseCond P X ⊤ := fun u ↦
@@ -1060,7 +1066,7 @@ theorem exists_antichain_seq_bvCollapseFiber
   have hle : (⟨a, F.res (hstepA_le n (uSeq n) a ha) uStar⟩ : TwoStep F) ≤
       ⟨a, F.res (hstepA_le n (uSeq n) a ha) (uSeq (n + 1))⟩ :=
     ⟨le_rfl, ((F.res _).monotone (huStar_seq (n + 1))).trans_eq (F.res_refl a _).symm⟩
-  exact (E n).2.2 hle (hstepA_E n (uSeq n) a ha)
+  exact (E n).property.2 hle (hstepA_E n (uSeq n) a ha)
 
 /-- **Relative No-New-Reals Theorem for `bvCollapseFiber`**: every countable sequence
 `w : ℕ → RegularOpenAlgebra (TwoStep (bvCollapseFiber P X))` agrees below a fiber-only
@@ -1204,7 +1210,7 @@ theorem exists_le_bvCollapseEval {P : Type u} [Preorder P] [IsProper P]
   obtain ⟨ω₀⟩ := Ordinal.nonempty_omegaOneToType.{u}
   obtain ⟨W, g, hW_disj, hW_cov⟩ := t₀.snd.booleanCountable_dom
   let R : ℕ → P → Ω → Prop := fun n p α ↦
-    (∃ w : W n, toRegularOpen p ≤ w.1 ∧ g n w = α) ∨ toRegularOpen p ≤ (sSup (W n))ᶜ
+    (∃ w : W n, toRegularOpen p ≤ w.val ∧ g n w = α) ∨ toRegularOpen p ≤ (sSup (W n))ᶜ
   have hR_persist : ∀ n {p q : P} {α : Ω}, q ≤ p → R n p α → R n q α :=
     fun _ {_ _ _} hqp hR ↦ hR.elim
       (fun ⟨w, hw, hg⟩ ↦ Or.inl ⟨w, (toRegularOpen.monotone hqp).trans hw, hg⟩)
@@ -1213,7 +1219,7 @@ theorem exists_le_bvCollapseEval {P : Type u} [Preorder P] [IsProper P]
     by_cases hbot : toRegularOpen p ⊓ sSup (W n) = ⊥
     · exact ⟨p, le_rfl, ω₀, Or.inr (le_compl_iff_disjoint_right.mpr (disjoint_iff.mpr hbot))⟩
     · rw [sSup_eq_iSup', inf_iSup_eq] at hbot
-      have hex : ∃ w : W n, toRegularOpen p ⊓ w.1 ≠ ⊥ := by
+      have hex : ∃ w : W n, toRegularOpen p ⊓ w.val ≠ ⊥ := by
         by_contra! hall; exact hbot (iSup_eq_bot.mpr hall)
       obtain ⟨w, hpw⟩ := hex
       obtain ⟨s, hs⟩ := exists_toRegularOpen_le hpw
@@ -1231,22 +1237,23 @@ theorem exists_le_bvCollapseEval {P : Type u} [Preorder P] [IsProper P]
     simp_rw [iSup_inf_eq]
     refine iSup_le fun n ↦ iSup_le fun w ↦ iSup_le fun hgw ↦ ?_
     by_contra hnot_le
-    have hne_bot : w.1 ⊓ toRegularOpen p₁ ≠ ⊥ := fun h0 ↦ hnot_le h0.le
+    have hne_bot : w.val ⊓ toRegularOpen p₁ ≠ ⊥ := fun h0 ↦ hnot_le h0.le
     obtain ⟨r₀, hr₀⟩ := exists_toRegularOpen_le hne_bot
     obtain ⟨r₁, hr₁r₀, hr₁p₁⟩ :=
       compat_iff.mp ((toRegularOpen_le_iff.mp (hr₀.trans inf_le_right)) r₀ le_rfl)
     obtain ⟨s, hsr₁, α, hαA, hRs⟩ := hA_cov n r₁ hr₁p₁
-    have hs_w : toRegularOpen s ≤ w.1 :=
+    have hs_w : toRegularOpen s ≤ w.val :=
       (toRegularOpen.monotone (hsr₁.trans hr₁r₀)).trans (hr₀.trans inf_le_left)
     rcases hRs with ⟨w', hw', hgw'⟩ | hsc
     · have hww' : w = w' := Subtype.ext <| by
         by_contra hne
         exact toRegularOpen_ne_bot s
-          (le_bot_iff.mp ((le_inf hs_w hw').trans_eq (disjoint_iff.mp (hW_disj n w.2 w'.2 hne))))
+          (le_bot_iff.mp ((le_inf hs_w hw').trans_eq (disjoint_iff.mp
+              (hW_disj n w.property w'.property hne))))
       have hα_eq : ζ = α := hgw.symm.trans (hww' ▸ hgw')
       exact lt_irrefl ζ (hα_eq ▸ hζ_gt α hαA)
     · exact toRegularOpen_ne_bot s
-        (le_bot_iff.mp ((le_inf (hs_w.trans (le_sSup w.2)) hsc).trans_eq inf_compl_eq_bot))
+        (le_bot_iff.mp ((le_inf (hs_w.trans (le_sSup w.property)) hsc).trans_eq inf_compl_eq_bot))
   let newVal : Ω → X → RegularOpenAlgebra P := fun ξ x ↦
     if ξ = ζ then (if x = x₀ then toRegularOpen p₁ else ⊥)
     else t₀.snd.val ξ x ⊓ toRegularOpen p₁

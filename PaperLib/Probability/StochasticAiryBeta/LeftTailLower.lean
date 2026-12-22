@@ -29,6 +29,11 @@ as `a → +∞`, proved via Cameron--Martin piecewise-linear shifts on `stdWiene
   for all `β > 0` and `a ∈ ℝ`.
 * `ProbabilityTheory.eventually_le_inv_pow_three_mul_log_twBetaLaw_Iio`: asymptotic left-tail
   lower bound `-((1 / 24 : ℝ) * β) - ε ≤ (a ^ 3)⁻¹ * Real.log ((twBetaLaw β).real (Iio (-a)))`.
+
+## References
+
+* Virginia Pedreira, *Stochastic comparisons of Tracy-Widom β distributions*, arXiv:2209.09386
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,15 +94,15 @@ private lemma sum_fin_sub_div_sq_ge (K : ℕ) :
 
 private def unitBridge (γ : C(unitInterval, ℝ)) : C(unitInterval, ℝ) :=
   ⟨fun t : unitInterval ↦ γ t - (t : ℝ) * γ 1,
-    γ.continuous.sub (continuous_subtype_val.mul continuous_const)⟩
+    γ.continuous.sub (continuous_subtypeVal.mul continuous_const)⟩
 
 private def reconstruct (p : C(unitInterval, ℝ) × ℝ) : C(unitInterval, ℝ) :=
   ⟨fun t : unitInterval ↦ p.1 t + p.2 * (t : ℝ),
-    p.1.continuous.add (continuous_const.mul continuous_subtype_val)⟩
+    p.1.continuous.add (continuous_const.mul continuous_subtypeVal)⟩
 
 private def addLinear (s : ℝ) (γ : C(unitInterval, ℝ)) : C(unitInterval, ℝ) :=
   ⟨fun t : unitInterval ↦ γ t + s * (t : ℝ),
-    γ.continuous.add (continuous_const.mul continuous_subtype_val)⟩
+    γ.continuous.add (continuous_const.mul continuous_subtypeVal)⟩
 
 private lemma measurable_unitBridge : Measurable unitBridge :=
   (ContinuousMap.measurable_iff_eval_of_dense dense_univ).mpr fun t _ ↦
@@ -143,19 +148,19 @@ private lemma indepFun_unitBridge_eval_one :
       MeasurableSpace.comap_iSup, iSup_le_iff]
     intro t
     rw [MeasurableSpace.comap_comp]
-    let s : ℝ≥0 := ⟨t.1.1, t.1.2.1⟩
-    have hs1 : s ≤ 1 := t.1.2.2
-    have hev : (fun f : C(unitInterval, ℝ) ↦ f t.1) ∘ (unitBridge ∘ U) =
+    let s : ℝ≥0 := ⟨t.val.val, t.val.property.1⟩
+    have hs1 : s ≤ 1 := t.val.property.2
+    have hev : (fun f : C(unitInterval, ℝ) ↦ f t.val) ∘ (unitBridge ∘ U) =
         (fun g : ℝ≥0 → ℝ ↦ g s) ∘
           (fun ω r ↦ brownianBridge 1 gluedWienerProcess r ω) := by
       ext ω
       simp only [Function.comp_apply, unitBridge, ContinuousMap.coe_mk, U,
         unitIntervalRestrict_apply]
       rw [brownianBridge_of_le (zero_lt_one : (0 : ℝ≥0) < 1) hs1]
-      have h1 : (⟨((1 : unitInterval) : ℝ), (1 : unitInterval).2.1⟩ : ℝ≥0) = 1 := by
+      have h1 : (⟨((1 : unitInterval) : ℝ), (1 : unitInterval).property.1⟩ : ℝ≥0) = 1 := by
         apply NNReal.coe_injective; change ((1 : unitInterval) : ℝ) = 1; exact Set.Icc.coe_one
       rw [h1]
-      have hsr : (s : ℝ) / ((1 : ℝ≥0) : ℝ) = t.1.1 := by
+      have hsr : (s : ℝ) / ((1 : ℝ≥0) : ℝ) = t.val.val := by
         rw [NNReal.coe_one, div_one]; rfl
       rw [hsr]; rfl
     rw [hev, ← MeasurableSpace.comap_comp]
@@ -176,7 +181,7 @@ private lemma stdWienerMeasure_map_pair :
   have h1 : (stdWienerMeasure : Measure C(unitInterval, ℝ)).map (fun γ ↦ γ 1) =
       gaussianReal 0 1 := by
     have h := map_eval_wienerMeasure 1 (1 : unitInterval)
-    have hcoe : (1 : ℝ≥0) * ⟨((1 : unitInterval) : ℝ), (1 : unitInterval).2.1⟩ = 1 := by
+    have hcoe : (1 : ℝ≥0) * ⟨((1 : unitInterval) : ℝ), (1 : unitInterval).property.1⟩ = 1 := by
       apply NNReal.coe_injective
       change (1 : ℝ) * ((1 : unitInterval) : ℝ) = 1
       rw [one_mul]; exact Set.Icc.coe_one
@@ -262,14 +267,14 @@ private lemma lintegral_stdWienerInfinitePi_update_shift (k : ℕ) (s : ℝ)
       (restIdx → C(unitInterval, ℝ)) × C(unitInterval, ℝ) := Prod.map id (fun f ↦ f ())
   have hdrop_meas : Measurable dropUnit := measurable_id.prodMap (measurable_pi_apply ())
   have hpair_meas : Measurable (fun ω : ℕ → C(unitInterval, ℝ) ↦
-      (fun a : restIdx ↦ ω a.1, fun _ : Unit ↦ ω k)) :=
+      (fun a : restIdx ↦ ω a.val, fun _ : Unit ↦ ω k)) :=
     (measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _).prodMk
       (measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _)
-  have hpair_eq : stdWienerInfinitePi.map (fun ω ↦ (fun a : restIdx ↦ ω a.1, ω k)) =
-      (stdWienerInfinitePi.map (fun ω (a : restIdx) ↦ ω a.1)).prod μ₀ := by
+  have hpair_eq : stdWienerInfinitePi.map (fun ω ↦ (fun a : restIdx ↦ ω a.val, ω k)) =
+      (stdWienerInfinitePi.map (fun ω (a : restIdx) ↦ ω a.val)).prod μ₀ := by
     rw [stdWienerInfinitePi_def,
-      show (fun ω : ℕ → C(unitInterval, ℝ) ↦ (fun a : restIdx ↦ ω a.1, ω k)) =
-        dropUnit ∘ fun ω ↦ (fun a : restIdx ↦ ω a.1, fun _ : Unit ↦ ω k) from rfl,
+      show (fun ω : ℕ → C(unitInterval, ℝ) ↦ (fun a : restIdx ↦ ω a.val, ω k)) =
+        dropUnit ∘ fun ω ↦ (fun a : restIdx ↦ ω a.val, fun _ : Unit ↦ ω k) from rfl,
       ← Measure.map_map hdrop_meas hpair_meas, hpair_unit]
     dsimp only [dropUnit]
     rw [← Measure.map_prod_map _ _ measurable_id (measurable_pi_apply ()), Measure.map_id,
@@ -281,16 +286,16 @@ private lemma lintegral_stdWienerInfinitePi_update_shift (k : ℕ) (s : ℝ)
     by_cases hj : j = k
     · simp only [joinK, hj, ↓reduceDIte]; exact measurable_snd
     · simp only [joinK, hj, ↓reduceDIte]; exact (measurable_pi_apply _).comp measurable_fst
-  have hjoin_id (ω : ℕ → C(unitInterval, ℝ)) : joinK (fun a : restIdx ↦ ω a.1, ω k) = ω := by
+  have hjoin_id (ω : ℕ → C(unitInterval, ℝ)) : joinK (fun a : restIdx ↦ ω a.val, ω k) = ω := by
     ext j; by_cases hj : j = k <;> simp [joinK, hj]
   have hjoin_update (a : restIdx → C(unitInterval, ℝ)) (γ : C(unitInterval, ℝ)) :
       joinK (a, addLinear s γ) = Function.update (joinK (a, γ)) k (addLinear s γ) := by
     ext j; by_cases hj : j = k <;> simp [joinK, hj]
   let νR : Measure (restIdx → C(unitInterval, ℝ)) :=
-    stdWienerInfinitePi.map (fun ω (a : restIdx) ↦ ω a.1)
+    stdWienerInfinitePi.map (fun ω (a : restIdx) ↦ ω a.val)
   have hsplit_meas : Measurable (fun ω : ℕ → C(unitInterval, ℝ) ↦
-      (fun a : restIdx ↦ ω a.1, ω k)) :=
-    (measurable_pi_iff.mpr fun a ↦ measurable_pi_apply a.1).prodMk (measurable_pi_apply k)
+      (fun a : restIdx ↦ ω a.val, ω k)) :=
+    (measurable_pi_iff.mpr fun a ↦ measurable_pi_apply a.val).prodMk (measurable_pi_apply k)
   have hm1_eq : (fun p : (restIdx → C(unitInterval, ℝ)) × C(unitInterval, ℝ) ↦
         F (Function.update (joinK p) k (addLinear s p.2)) *
           ENNReal.ofReal (Real.exp (-s * (p.2 1) - s ^ 2 / 2))) =
@@ -307,10 +312,10 @@ private lemma lintegral_stdWienerInfinitePi_update_shift (k : ℕ) (s : ℝ)
         ((((ContinuousMap.measurable_eval 1).comp measurable_snd).const_mul _).sub
           measurable_const |>.exp))
   calc ∫⁻ ω, F ω ∂stdWienerInfinitePi
-      = ∫⁻ ω, F (joinK (fun a : restIdx ↦ ω a.1, ω k)) ∂stdWienerInfinitePi :=
+      = ∫⁻ ω, F (joinK (fun a : restIdx ↦ ω a.val, ω k)) ∂stdWienerInfinitePi :=
         lintegral_congr fun ω ↦ by rw [hjoin_id]
     _ = ∫⁻ p, F (joinK p) ∂(stdWienerInfinitePi.map
-          (fun ω ↦ (fun a : restIdx ↦ ω a.1, ω k))) :=
+          (fun ω ↦ (fun a : restIdx ↦ ω a.val, ω k))) :=
         (lintegral_map (hF.comp hjoin_meas) hsplit_meas).symm
     _ = ∫⁻ a, ∫⁻ γ, F (joinK (a, γ)) ∂μ₀ ∂νR := by
         rw [hpair_eq]; exact lintegral_prod _ (hF.comp hjoin_meas).aemeasurable
@@ -320,7 +325,7 @@ private lemma lintegral_stdWienerInfinitePi_update_shift (k : ℕ) (s : ℝ)
           (hF.comp (hjoin_meas.comp (measurable_const.prodMk measurable_id)))
     _ = ∫⁻ p, F (Function.update (joinK p) k (addLinear s p.2)) *
           ENNReal.ofReal (Real.exp (-s * (p.2 1) - s ^ 2 / 2))
-          ∂(stdWienerInfinitePi.map (fun ω ↦ (fun a : restIdx ↦ ω a.1, ω k))) := by
+          ∂(stdWienerInfinitePi.map (fun ω ↦ (fun a : restIdx ↦ ω a.val, ω k))) := by
         rw [hpair_eq]
         exact ((lintegral_prod _ hm1.aemeasurable).trans
           (lintegral_congr fun a ↦ lintegral_congr fun γ ↦ by rw [hjoin_update])).symm
@@ -722,7 +727,7 @@ private lemma symmetric_linear_comb_le_zero_measure_ge_half {N : ℕ} (s : Fin N
       ← Measure.map_map (ContinuousMap.measurable_eval 1) (measurable_pi_apply k.val),
       stdWienerInfinitePi_def, (measurePreserving_eval_infinitePi _ k.val).map_eq]
     have h := map_eval_wienerMeasure 1 (1 : unitInterval)
-    have hcoe : (1 : ℝ≥0) * ⟨((1 : unitInterval) : ℝ), (1 : unitInterval).2.1⟩ = 1 := by
+    have hcoe : (1 : ℝ≥0) * ⟨((1 : unitInterval) : ℝ), (1 : unitInterval).property.1⟩ = 1 := by
       apply NNReal.coe_injective
       change (1 : ℝ) * ((1 : unitInterval) : ℝ) = 1
       rw [one_mul]; exact Set.Icc.coe_one

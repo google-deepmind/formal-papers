@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Convex.FenchelMoreau
 
 import PaperLib.Analysis.Convex.BoundaryC1
 import Mathlib.Analysis.Convex.Continuous
-import TauCeti.Analysis.Convex.SubgradientImage
+import TauCeti.Analysis.Convex.Subgradient.Image
 
 /-!
 # Convexity, Subdifferentials, and Gradients of Unitarily Invariant Matrix Functions
@@ -70,6 +70,12 @@ following A. S. Lewis (1995), *The Convex Analysis of Unitarily Invariant Matrix
   `Matrix.hasFDerivAt_comp_singularValuesVec`,
   `Matrix.hasGradientAt_comp_singularValuesVec`,
   `Matrix.gradient_comp_singularValuesVec`.
+
+## References
+
+* Rossen Nenov, Daniel Haider, Peter Balazs, *(Almost) Smooth Sailing: Towards Numerical
+  Stability of Neural Networks Through Differentiable Regularization of the Condition Number*,
+  arXiv:2410.00169 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -210,7 +216,7 @@ theorem fenchelConjugate_frobeniusInnerBilin_comp_singularValuesVec [DecidableEq
   · obtain ⟨U, V, hY⟩ := exists_svd_diagRect Y
     have hVt_mem : (V : Matrix n n ℝ)ᵀ ∈ Matrix.orthogonalGroup n ℝ := by
       rw [Matrix.mem_orthogonalGroup_iff, Matrix.transpose_transpose]
-      exact (Matrix.mem_orthogonalGroup_iff' n ℝ).mp V.2
+      exact (Matrix.mem_orthogonalGroup_iff' n ℝ).mp V.property
     refine TauCeti.fenchelConjugate_le _ fun x ↦ ?_
     let X : Matrix m n ℝ := (U : Matrix m m ℝ) * diagRect m n x * (V : Matrix n n ℝ)ᵀ
     have hXY : ⟪X, Y⟫_ℝ = ⟪x, Y.singularValuesVec⟫_ℝ := by
@@ -398,7 +404,7 @@ theorem mem_subdifferential_frobeniusInnerBilin_comp_singularValuesVec_iff
   · rintro ⟨U, V, μ, hX, hY, hμ⟩
     have hVt_mem : (V : Matrix n n ℝ)ᵀ ∈ Matrix.orthogonalGroup n ℝ := by
       rw [Matrix.mem_orthogonalGroup_iff, Matrix.transpose_transpose]
-      exact (Matrix.mem_orthogonalGroup_iff' n ℝ).mp V.2
+      exact (Matrix.mem_orthogonalGroup_iff' n ℝ).mp V.property
     have hXY : ⟪X, Y⟫_ℝ = ⟪X.singularValuesVec, μ⟫_ℝ := by
       conv_lhs => rw [hX, hY]
       rw [inner_orthogonal_mul_transpose U V, inner_diagRect_diagRect]
@@ -529,26 +535,26 @@ private lemma svd_diagRect_unique_of_level_const [DecidableEq m] [DecidableEq n]
   let A : Matrix m m ℝ := (U₁ : Matrix m m ℝ)ᵀ * (U₂ : Matrix m m ℝ)
   let B : Matrix n n ℝ := (V₁ : Matrix n n ℝ)ᵀ * (V₂ : Matrix n n ℝ)
   have hU₁t : (U₁ : Matrix m m ℝ)ᵀ * (U₁ : Matrix m m ℝ) = 1 :=
-    (Matrix.mem_orthogonalGroup_iff' m ℝ).mp U₁.2
+    (Matrix.mem_orthogonalGroup_iff' m ℝ).mp U₁.property
   have hV₁t : (V₁ : Matrix n n ℝ)ᵀ * (V₁ : Matrix n n ℝ) = 1 :=
-    (Matrix.mem_orthogonalGroup_iff' n ℝ).mp V₁.2
+    (Matrix.mem_orthogonalGroup_iff' n ℝ).mp V₁.property
   have hU₁r : (U₁ : Matrix m m ℝ) * (U₁ : Matrix m m ℝ)ᵀ = 1 :=
-    (Matrix.mem_orthogonalGroup_iff m ℝ).mp U₁.2
+    (Matrix.mem_orthogonalGroup_iff m ℝ).mp U₁.property
   have hV₁r : (V₁ : Matrix n n ℝ) * (V₁ : Matrix n n ℝ)ᵀ = 1 :=
-    (Matrix.mem_orthogonalGroup_iff n ℝ).mp V₁.2
+    (Matrix.mem_orthogonalGroup_iff n ℝ).mp V₁.property
   have hBr : B * Bᵀ = 1 := by
     have hV₂r : (V₂ : Matrix n n ℝ) * (V₂ : Matrix n n ℝ)ᵀ = 1 :=
-      (Matrix.mem_orthogonalGroup_iff n ℝ).mp V₂.2
+      (Matrix.mem_orthogonalGroup_iff n ℝ).mp V₂.property
     simp only [B, Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.mul_assoc]
     rw [← Matrix.mul_assoc (V₂ : Matrix n n ℝ), hV₂r, Matrix.one_mul, hV₁t]
   have hBt : Bᵀ * B = 1 := by
     have hV₂t : (V₂ : Matrix n n ℝ)ᵀ * (V₂ : Matrix n n ℝ) = 1 :=
-      (Matrix.mem_orthogonalGroup_iff' n ℝ).mp V₂.2
+      (Matrix.mem_orthogonalGroup_iff' n ℝ).mp V₂.property
     simp only [B, Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.mul_assoc]
     rw [← Matrix.mul_assoc (V₁ : Matrix n n ℝ), hV₁r, Matrix.one_mul, hV₂t]
   have hAt : Aᵀ * A = 1 := by
     have hU₂t : (U₂ : Matrix m m ℝ)ᵀ * (U₂ : Matrix m m ℝ) = 1 :=
-      (Matrix.mem_orthogonalGroup_iff' m ℝ).mp U₂.2
+      (Matrix.mem_orthogonalGroup_iff' m ℝ).mp U₂.property
     simp only [A, Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.mul_assoc]
     rw [← Matrix.mul_assoc (U₁ : Matrix m m ℝ), hU₁r, Matrix.one_mul, hU₂t]
   let Dσ : Matrix m n ℝ := diagRect m n X.singularValuesVec
@@ -593,17 +599,18 @@ private lemma svd_diagRect_unique_of_level_const [DecidableEq m] [DecidableEq n]
         rw [Finset.sum_eq_single c₀]
         · have heq : (eM i : ℕ) = (eN c₀ : ℕ) := by simp [c₀, eN]
           rw [diagRect_apply, dite_eq_left (t := fun h ↦ x ⟨(eM i : ℕ),
-              Nat.lt_min.2 ⟨(eM i).2, h ▸ (eN c₀).2⟩⟩) (e := fun _ ↦ 0) heq]
+              Nat.lt_min.2 ⟨(eM i).isLt, h ▸ (eN c₀).isLt⟩⟩) (e := fun _ ↦ 0) heq]
         · intro c _ hc
           have hne : (eM i : ℕ) ≠ (eN c : ℕ) := fun h ↦ by
             apply hc; apply eN.injective; apply Fin.ext; simpa [c₀, eN] using h.symm
           rw [diagRect_apply, dite_eq_right (t := fun h ↦ x ⟨(eM i : ℕ),
-              Nat.lt_min.2 ⟨(eM i).2, h ▸ (eN c).2⟩⟩) (e := fun _ ↦ 0) hne, zero_mul]
+              Nat.lt_min.2 ⟨(eM i).isLt, h ▸ (eN c).isLt⟩⟩) (e := fun _ ↦ 0) hne, zero_mul]
         · intro hc; exact absurd (Finset.mem_univ _) hc
       · refine Finset.sum_eq_zero fun c _ ↦ ?_
-        have hne : (eM i : ℕ) ≠ (eN c : ℕ) := fun h ↦ hi (Nat.lt_min.2 ⟨(eM i).2, h ▸ (eN c).2⟩)
+        have hne : (eM i : ℕ) ≠ (eN c : ℕ) :=
+            fun h ↦ hi (Nat.lt_min.2 ⟨(eM i).isLt, h ▸ (eN c).isLt⟩)
         rw [diagRect_apply, dite_eq_right (t := fun h ↦ x ⟨(eM i : ℕ),
-            Nat.lt_min.2 ⟨(eM i).2, h ▸ (eN c).2⟩⟩) (e := fun _ ↦ 0) hne, zero_mul]
+            Nat.lt_min.2 ⟨(eM i).isLt, h ▸ (eN c).isLt⟩⟩) (e := fun _ ↦ 0) hne, zero_mul]
     have hmul_right : ∀ (M : Matrix m m ℝ) (x : EuclideanSpace ℝ (Fin q)) (i : m) (j : n),
         (M * diagRect m n x) i j =
           if hj : (eN j : ℕ) < q then
@@ -615,20 +622,21 @@ private lemma svd_diagRect_unique_of_level_const [DecidableEq m] [DecidableEq n]
         rw [Finset.sum_eq_single r₀]
         · have heq : (eM r₀ : ℕ) = (eN j : ℕ) := by simp [r₀, eM]
           rw [diagRect_apply, dite_eq_left (t := fun h ↦ x ⟨(eM r₀ : ℕ),
-              Nat.lt_min.2 ⟨(eM r₀).2, h ▸ (eN j).2⟩⟩) (e := fun _ ↦ 0) heq]
-          have hidx : (⟨(eM r₀ : ℕ), Nat.lt_min.2 ⟨(eM r₀).2, heq ▸ (eN j).2⟩⟩ : Fin q) =
+              Nat.lt_min.2 ⟨(eM r₀).isLt, h ▸ (eN j).isLt⟩⟩) (e := fun _ ↦ 0) heq]
+          have hidx : (⟨(eM r₀ : ℕ), Nat.lt_min.2 ⟨(eM r₀).isLt, heq ▸ (eN j).isLt⟩⟩ : Fin q) =
               ⟨(eN j : ℕ), hj⟩ := Fin.ext heq
           rw [hidx]
         · intro r _ hr
           have hne : (eM r : ℕ) ≠ (eN j : ℕ) := fun h ↦ by
             apply hr; apply eM.injective; apply Fin.ext; simpa [r₀, eM] using h
           rw [diagRect_apply, dite_eq_right (t := fun h ↦ x ⟨(eM r : ℕ),
-              Nat.lt_min.2 ⟨(eM r).2, h ▸ (eN j).2⟩⟩) (e := fun _ ↦ 0) hne, mul_zero]
+              Nat.lt_min.2 ⟨(eM r).isLt, h ▸ (eN j).isLt⟩⟩) (e := fun _ ↦ 0) hne, mul_zero]
         · intro hr; exact absurd (Finset.mem_univ _) hr
       · refine Finset.sum_eq_zero fun r _ ↦ ?_
-        have hne : (eM r : ℕ) ≠ (eN j : ℕ) := fun h ↦ hj (Nat.lt_min.2 ⟨h ▸ (eM r).2, (eN j).2⟩)
+        have hne : (eM r : ℕ) ≠ (eN j : ℕ) :=
+            fun h ↦ hj (Nat.lt_min.2 ⟨h ▸ (eM r).isLt, (eN j).isLt⟩)
         rw [diagRect_apply, dite_eq_right (t := fun h ↦ x ⟨(eM r : ℕ),
-            Nat.lt_min.2 ⟨(eM r).2, h ▸ (eN j).2⟩⟩) (e := fun _ ↦ 0) hne, mul_zero]
+            Nat.lt_min.2 ⟨(eM r).isLt, h ▸ (eN j).isLt⟩⟩) (e := fun _ ↦ 0) hne, mul_zero]
     have hmulT_left : ∀ (x : EuclideanSpace ℝ (Fin q)) (M : Matrix m n ℝ) (j : n) (k : n),
         ((diagRect m n x)ᵀ * M) j k =
           if hj : (eN j : ℕ) < q then
@@ -640,20 +648,21 @@ private lemma svd_diagRect_unique_of_level_const [DecidableEq m] [DecidableEq n]
         rw [Finset.sum_eq_single r₀]
         · have heq : (eM r₀ : ℕ) = (eN j : ℕ) := by simp [r₀, eM]
           rw [Matrix.transpose_apply, diagRect_apply, dite_eq_left (t := fun h ↦ x ⟨(eM r₀ : ℕ),
-              Nat.lt_min.2 ⟨(eM r₀).2, h ▸ (eN j).2⟩⟩) (e := fun _ ↦ 0) heq]
-          have hidx : (⟨(eM r₀ : ℕ), Nat.lt_min.2 ⟨(eM r₀).2, heq ▸ (eN j).2⟩⟩ : Fin q) =
+              Nat.lt_min.2 ⟨(eM r₀).isLt, h ▸ (eN j).isLt⟩⟩) (e := fun _ ↦ 0) heq]
+          have hidx : (⟨(eM r₀ : ℕ), Nat.lt_min.2 ⟨(eM r₀).isLt, heq ▸ (eN j).isLt⟩⟩ : Fin q) =
               ⟨(eN j : ℕ), hj⟩ := Fin.ext heq
           rw [hidx]
         · intro r _ hr
           have hne : (eM r : ℕ) ≠ (eN j : ℕ) := fun h ↦ by
             apply hr; apply eM.injective; apply Fin.ext; simpa [r₀, eM] using h
           rw [Matrix.transpose_apply, diagRect_apply, dite_eq_right (t := fun h ↦ x ⟨(eM r : ℕ),
-              Nat.lt_min.2 ⟨(eM r).2, h ▸ (eN j).2⟩⟩) (e := fun _ ↦ 0) hne, zero_mul]
+              Nat.lt_min.2 ⟨(eM r).isLt, h ▸ (eN j).isLt⟩⟩) (e := fun _ ↦ 0) hne, zero_mul]
         · intro hr; exact absurd (Finset.mem_univ _) hr
       · refine Finset.sum_eq_zero fun r _ ↦ ?_
-        have hne : (eM r : ℕ) ≠ (eN j : ℕ) := fun h ↦ hj (Nat.lt_min.2 ⟨h ▸ (eM r).2, (eN j).2⟩)
+        have hne : (eM r : ℕ) ≠ (eN j : ℕ) :=
+            fun h ↦ hj (Nat.lt_min.2 ⟨h ▸ (eM r).isLt, (eN j).isLt⟩)
         rw [Matrix.transpose_apply, diagRect_apply, dite_eq_right (t := fun h ↦ x ⟨(eM r : ℕ),
-            Nat.lt_min.2 ⟨(eM r).2, h ▸ (eN j).2⟩⟩) (e := fun _ ↦ 0) hne, zero_mul]
+            Nat.lt_min.2 ⟨(eM r).isLt, h ▸ (eN j).isLt⟩⟩) (e := fun _ ↦ 0) hne, zero_mul]
     have hB_sq : (Dσᵀ * Dσ) * B = B * (Dσᵀ * Dσ) := by
       calc (Dσᵀ * Dσ) * B = Dσᵀ * (Dσ * B) := by simp only [Matrix.mul_assoc]
         _ = Dσᵀ * (A * Dσ) := by rw [hcomm]
@@ -781,7 +790,7 @@ theorem differentiableAt_comp_singularValuesVec_iff [DecidableEq n]
             simp only [diagRect_smul, Matrix.mul_smul, Matrix.smul_mul, RingHom.id_apply] }
     have hVt_mem : (V : Matrix n n ℝ)ᵀ ∈ Matrix.orthogonalGroup n ℝ := by
       rw [Matrix.mem_orthogonalGroup_iff, Matrix.transpose_transpose]
-      exact (Matrix.mem_orthogonalGroup_iff' n ℝ).mp V.2
+      exact (Matrix.mem_orthogonalGroup_iff' n ℝ).mp V.property
     have hcomp : (f ∘ singularValuesVec) ∘ L = f := funext fun x ↦ by
       simp only [Function.comp_apply, L, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk,
         AddHom.coe_mk]

@@ -57,9 +57,9 @@ $P_{(a, b)}(1, t; q, t) = t^b \frac{(t^2; q)_{a - b}}{(t; q)_{a - b}}$.
 
 ## Source correspondence
 
-* `\label{sec:macdonald_specializations}`: `TauCeti.twoPartPartition`,
+* `TauCeti.twoPartPartition`,
   `TauCeti.macdonaldCoeffFinTwo`, `TauCeti.macdonaldPolyFinTwo`, `TauCeti.qBinomialSeries`.
-* `\label{thm:two_variable_macdonald_explicit}`: `TauCeti.twoPartPartition`,
+* `TauCeti.twoPartPartition`,
   `TauCeti.rowLen_ofPartition_twoPartPartition_zero`,
   `TauCeti.rowLen_ofPartition_twoPartPartition_one`,
   `TauCeti.rowLen_ofPartition_twoPartPartition_add_two`, `TauCeti.card_parts_twoPartPartition_le`,
@@ -78,7 +78,7 @@ $P_{(a, b)}(1, t; q, t) = t^b \frac{(t^2; q)_{a - b}}{(t; q)_{a - b}}$.
   `TauCeti.macdonaldClearedOp_macdonaldPolyFinTwo_eq_eigenvalue`,
   `TauCeti.macdonaldPolyFinTwo_one_right`, `TauCeti.macdonaldPolyFinTwo_self`,
   `TauCeti.macdonaldPolyFinTwo_zero_left`, `TauCeti.macdonaldPolyFinTwo_zero_right`.
-* `\label{thm:qbinomial_series_and_principal_eval}`: `TauCeti.qBinomialSeries`,
+* `TauCeti.qBinomialSeries`,
   `TauCeti.qBinomialSeries_def`, `TauCeti.coeff_qBinomialSeries`,
   `TauCeti.constantCoeff_qBinomialSeries`, `TauCeti.qBinomialSeries_iff_qdiff`,
   `TauCeti.qBinomialSeries_mul_rescale`, `TauCeti.sum_qBinomial_convolution`,
@@ -283,14 +283,14 @@ private theorem msymm_fin_two_twoPartPartition {R : Type*} [CommSemiring R] {a b
     congrArg Subtype.val hsub
   refine hinj (Finsupp.ext fun ν ↦ ?_)
   rw [partWeightCoeff_apply, partWeightCoeff_apply,
-    coeff_msymm_partWeight R (twoPartPartition a b hab) ν.1 ν.2]
-  set r0 := (YoungDiagram.ofPartition ν.1).rowLen 0
-  set r1 := (YoungDiagram.ofPartition ν.1).rowLen 1
+    coeff_msymm_partWeight R (twoPartPartition a b hab) ν.val ν.property]
+  set r0 := (YoungDiagram.ofPartition ν.val).rowLen 0
+  set r1 := (YoungDiagram.ofPartition ν.val).rowLen 1
   have hνsum : r0 + r1 = a + b := by
-    have hdeg := degree_partWeight ν.1 ν.2
+    have hdeg := degree_partWeight ν.val ν.property
     rw [Finsupp.degree_eq_sum, Fin.sum_univ_two] at hdeg
-    rcases partWeight_fin_two_cases ν.1 with ⟨h0, h1⟩ | ⟨h0, h1⟩ <;> omega
-  have hνeq : ν.1 = twoPartPartition a b hab ↔ r0 = a ∧ r1 = b := by
+    rcases partWeight_fin_two_cases ν.val with ⟨h0, h1⟩ | ⟨h0, h1⟩ <;> omega
+  have hνeq : ν.val = twoPartPartition a b hab ↔ r0 = a ∧ r1 = b := by
     refine ⟨fun h ↦ ?_, fun ⟨hr0, hr1⟩ ↦ ?_⟩
     · dsimp [r0, r1]; rw [h, rowLen_ofPartition_twoPartPartition_zero,
         rowLen_ofPartition_twoPartPartition_one]; exact ⟨rfl, rfl⟩
@@ -299,10 +299,10 @@ private theorem msymm_fin_two_twoPartPartition {R : Type*} [CommSemiring R] {a b
       rcases i with _ | _ | k
       · exact hr0.trans (rowLen_ofPartition_twoPartPartition_zero a b hab).symm
       · exact hr1.trans (rowLen_ofPartition_twoPartPartition_one a b hab).symm
-      · have h0 : (YoungDiagram.ofPartition ν.1).rowLen (k + 2) = 0 :=
-          YoungDiagram.rowLen_eq_zero_of_colLen_le
+      · have h0 : (YoungDiagram.ofPartition ν.val).rowLen (k + 2) = 0 :=
+          YoungDiagram.rowLen_eq_zero_iff.mpr
             ((YoungDiagram.colLen_zero_ofPartition _).trans_le
-              (ν.2.trans (by rw [Fintype.card_fin]; omega)))
+              (ν.property.trans (by rw [Fintype.card_fin]; omega)))
         exact h0.trans (rowLen_ofPartition_twoPartPartition_add_two a b hab k).symm
   dsimp [rhs]
   rcases eq_or_ne a b with rfl | hab_ne
@@ -310,7 +310,7 @@ private theorem msymm_fin_two_twoPartPartition {R : Type*} [CommSemiring R] {a b
     have hexp : ((X 0 * X 1 : MvPolynomial (Fin 2) R) ^ a) =
         C 1 * X 0 ^ a * X 1 ^ a := by rw [map_one, one_mul, mul_pow]
     rw [hexp, coeff_C_mul_X0_pow_mul_X1_pow]
-    rcases partWeight_fin_two_cases ν.1 with ⟨h0, h1⟩ | ⟨h0, h1⟩
+    rcases partWeight_fin_two_cases ν.val with ⟨h0, h1⟩ | ⟨h0, h1⟩
     · rw [h0, h1]; exact if_congr hνeq rfl rfl
     · rw [h0, h1]; exact if_congr (hνeq.trans and_comm) rfl rfl
   · rw [ite_eq_right hab_ne]
@@ -322,16 +322,16 @@ private theorem msymm_fin_two_twoPartPartition {R : Type*} [CommSemiring R] {a b
         mul_assoc (X 0 ^ b) (X 1 ^ b) (X 1 ^ (a - b)), ← pow_add, ha, map_one, one_mul, one_mul]
     rw [hexp, ← lcoeff_apply, map_add, lcoeff_apply, lcoeff_apply,
       coeff_C_mul_X0_pow_mul_X1_pow, coeff_C_mul_X0_pow_mul_X1_pow]
-    have hanti : r1 ≤ r0 := (YoungDiagram.ofPartition ν.1).rowLen_anti 0 1 (by omega)
-    rcases partWeight_fin_two_cases ν.1 with ⟨h0, h1⟩ | ⟨h0, h1⟩
+    have hanti : r1 ≤ r0 := (YoungDiagram.ofPartition ν.val).rowLen_anti 0 1 (by omega)
+    rcases partWeight_fin_two_cases ν.val with ⟨h0, h1⟩ | ⟨h0, h1⟩
     · rw [h0, h1]
-      by_cases hν : ν.1 = twoPartPartition a b hab
+      by_cases hν : ν.val = twoPartPartition a b hab
       · obtain ⟨hr0, hr1⟩ := hνeq.mp hν
         rw [ite_eq_left hν, ite_eq_left ⟨hr0, hr1⟩,
           ite_eq_right (fun ⟨hba, _⟩ ↦ hab_ne (hr0.symm.trans hba)), add_zero]
       · rw [ite_eq_right hν, ite_eq_right (mt hνeq.mpr hν), ite_eq_right (by omega), add_zero]
     · rw [h0, h1]
-      by_cases hν : ν.1 = twoPartPartition a b hab
+      by_cases hν : ν.val = twoPartPartition a b hab
       · obtain ⟨hr0, hr1⟩ := hνeq.mp hν
         rw [ite_eq_left hν, ite_eq_right (fun ⟨hba, _⟩ ↦ hab_ne (hba.symm.trans hr1)),
           ite_eq_left ⟨hr1, hr0⟩, zero_add]
@@ -589,11 +589,11 @@ private theorem macdonaldCoeffFinTwo_recurrence {q t : K} {d k : ℕ} (hk : k < 
       have hnum : qPochhammer t q (k + 1) * qPochhammer (q ^ (d - (k + 1) + 1)) q (k + 1) =
           ((1 - q ^ k * t) * (1 - q ^ (d - k))) *
             (qPochhammer t q k * qPochhammer (q ^ (d - k + 1)) q k) := by
-        rw [hsub1, qPochhammer_succ t q k, qPochhammer_succ_left, ← pow_succ]; ring
+        rw [hsub1, qPochhammer_succ t q k, qPochhammer_succ', ← pow_succ]; ring
       have hden_eq : qPochhammer q q (k + 1) * qPochhammer (q ^ (d - (k + 1)) * t) q (k + 1) =
           ((1 - q ^ (k + 1)) * (1 - q ^ (d - (k + 1)) * t)) *
             (qPochhammer q q k * qPochhammer (q ^ (d - k) * t) q k) := by
-        rw [qPochhammer_succ q q k, ← pow_succ', qPochhammer_succ_left (q ^ (d - (k + 1)) * t) q k,
+        rw [qPochhammer_succ q q k, ← pow_succ', qPochhammer_succ' (q ^ (d - (k + 1)) * t) q k,
           mul_right_comm (q ^ (d - (k + 1))) t q, ← pow_succ, hsub1]; ring
       have hne_top : qPochhammer q q (k + 1) * qPochhammer (q ^ (d - (k + 1)) * t) q (k + 1) ≠ 0 :=
         hden (k + 1) (by omega) (by omega)
@@ -699,7 +699,7 @@ theorem macdonaldPolyFinTwo_one_right (q : K) {a b : ℕ} (hab : b ≤ a) :
         (X 0 : MvPolynomial (Fin 2) K) ^ (m - k) * X 1 ^ (k + 1) = 0 :=
       sum_eq_zero fun k hk ↦ by
         rw [macdonaldCoeffFinTwo_of_pos_of_lt q 1 (Nat.succ_pos k)
-          (Nat.succ_lt_succ (mem_range.mp hk)), qPochhammer_one_left_succ, zero_mul, zero_div,
+          (Nat.succ_lt_succ (mem_range.mp hk)), qPochhammer_one_left, zero_mul, zero_div,
           map_zero, zero_mul, zero_mul]
     rw [hmid, zero_add, add_comm]
 
@@ -738,8 +738,8 @@ theorem macdonaldPolyFinTwo_zero_left (t : K) {a b : ℕ} (hab : b ≤ a) :
     have hcoeff : ∀ k ∈ range m, macdonaldCoeffFinTwo 0 t (m + 1) (k + 1) = 1 - t := fun k hk ↦ by
       have hk_lt : k + 1 < m + 1 := Nat.succ_lt_succ (mem_range.mp hk)
       rw [macdonaldCoeffFinTwo_of_pos_of_lt 0 t (Nat.succ_pos k) hk_lt,
-        qPochhammer_zero_right_succ, zero_pow (Nat.succ_ne_zero _), zero_pow (by omega), zero_mul,
-        qPochhammer_zero_left, mul_one, mul_one, div_one]
+        qPochhammer_base_zero _ (Nat.succ_ne_zero _), zero_pow (Nat.succ_ne_zero _),
+        zero_pow (by omega), zero_mul, qPochhammer_zero_left, mul_one, mul_one, div_one]
     rw [sum_range_succ' _ (m + 1), sum_range_succ _ m,
       sum_range_succ' (fun r ↦ (X 0 : MvPolynomial (Fin 2) K) ^ (m + 1 - r) * X 1 ^ r) (m + 1),
       sum_range_succ _ m]
@@ -778,6 +778,12 @@ private theorem constantCoeff_rescale {R : Type*} [CommSemiring R] (a : R) (F : 
 
 variable {K : Type*} [Field K]
 
+private theorem qPochhammer_self_ne_zero {q : K} (hq : ∀ m : ℕ, 1 ≤ m → 1 - q ^ m ≠ 0) (m : ℕ) :
+    qPochhammer q q m ≠ 0 := by
+  induction m with
+  | zero => simp
+  | succ k ih => rw [qPochhammer_succ, ← pow_succ']; exact mul_ne_zero ih (hq _ (Nat.succ_pos k))
+
 /-- The formal Cauchy $q$-binomial power series
 $F_t(z) = \sum_{m=0}^\infty \frac{(t; q)_m}{(q; q)_m} z^m \in K[[z]]$ over a field `K`. -/
 noncomputable def qBinomialSeries (q t : K) : PowerSeries K :=
@@ -799,12 +805,6 @@ theorem constantCoeff_qBinomialSeries (q t : K) :
     PowerSeries.constantCoeff (qBinomialSeries q t) = 1 := by
   rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_qBinomialSeries, qPochhammer_zero,
     qPochhammer_zero, div_one]
-
-private theorem qPochhammer_self_ne_zero {q : K} (hq : ∀ m : ℕ, 1 ≤ m → 1 - q ^ m ≠ 0) (m : ℕ) :
-    qPochhammer q q m ≠ 0 := by
-  induction m with
-  | zero => simp
-  | succ k ih => rw [qPochhammer_succ, ← pow_succ']; exact mul_ne_zero ih (hq _ (Nat.succ_pos k))
 
 /-- First-order $q$-difference characterization of `qBinomialSeries q t`: when $1 - q^m \ne 0$ for
 all $m \ge 1$, $F_t(z)$ is the unique formal power series $F(z) \in K[[z]]$ satisfying
@@ -830,7 +830,7 @@ theorem qBinomialSeries_iff_qdiff {q : K} (t : K)
       linear_combination hm
   · rintro rfl; refine ⟨constantCoeff_qBinomialSeries q t, ?_⟩
     ext m; rcases m with _ | m
-    · simp [constantCoeff_rescale]
+    · simp
     · simp only [sub_mul, one_mul, map_sub, PowerSeries.coeff_succ_X_mul,
         PowerSeries.coeff_rescale, mul_assoc, PowerSeries.coeff_C_mul, coeff_qBinomialSeries]
       rw [hrec_coeff m]

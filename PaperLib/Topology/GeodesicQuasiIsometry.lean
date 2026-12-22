@@ -207,14 +207,14 @@ variable {V : Type*} (Γ : SimpleGraph V)
 length $1$ per unordered edge in `Γ.edgeSet` (endpoints via `Quot.out`) and no rays. -/
 noncomputable def SimpleGraph.toUnitMetricGraph :
     MetricGraph V { p : Sym2 V // p ∈ Γ.edgeSet } Empty where
-  src e := (Quot.out e.1).1
-  tgt e := (Quot.out e.1).2
+  src e := (Quot.out e.val).1
+  tgt e := (Quot.out e.val).2
   edgeLenPos _ := ⟨1, zero_lt_one⟩
   rayOrigin := Empty.elim
 
 lemma SimpleGraph.toUnitMetricGraph_def :
     Γ.toUnitMetricGraph =
-      ⟨fun e ↦ (Quot.out e.1).1, fun e ↦ (Quot.out e.1).2, fun _ ↦ ⟨1, zero_lt_one⟩,
+      ⟨fun e ↦ (Quot.out e.val).1, fun e ↦ (Quot.out e.val).2, fun _ ↦ ⟨1, zero_lt_one⟩,
         Empty.elim⟩ := rfl
 
 @[simp, grind =] lemma SimpleGraph.toUnitMetricGraph_edgeLen (e : { p : Sym2 V // p ∈ Γ.edgeSet }) :
@@ -222,12 +222,12 @@ lemma SimpleGraph.toUnitMetricGraph_def :
 
 @[simp, grind =] lemma SimpleGraph.toUnitMetricGraph_endpoints
     (e : { p : Sym2 V // p ∈ Γ.edgeSet }) :
-    s(Γ.toUnitMetricGraph.src e, Γ.toUnitMetricGraph.tgt e) = e.1 := Quot.out_eq e.1
+    s(Γ.toUnitMetricGraph.src e, Γ.toUnitMetricGraph.tgt e) = e.val := Quot.out_eq e.val
 
 /-- Every bounded edge of `Γ.toUnitMetricGraph` joins adjacent vertices of `Γ`. -/
 theorem SimpleGraph.toUnitMetricGraph_adj (e : { p : Sym2 V // p ∈ Γ.edgeSet }) :
     Γ.Adj (Γ.toUnitMetricGraph.src e) (Γ.toUnitMetricGraph.tgt e) :=
-  Γ.mem_edgeSet.mp ((Γ.toUnitMetricGraph_endpoints e).symm ▸ e.2)
+  Γ.mem_edgeSet.mp ((Γ.toUnitMetricGraph_endpoints e).symm ▸ e.property)
 
 /-- `Γ.toUnitMetricGraph` has positive infimal edge length (`ℓ₀ = 1`). -/
 theorem SimpleGraph.toUnitMetricGraph_hasPosInfEdgeLen : Γ.toUnitMetricGraph.HasPosInfEdgeLen :=
@@ -393,8 +393,8 @@ private lemma segWalk_exit_edge_le {BEdge : Type*} {G : MetricGraph V BEdge Empt
     [Fact G.IsPreconnected] (e : BEdge) :
     ∀ {x y : G.Point} (γ : G.SegWalk x y), y ∉ G.openEdgeSet e →
       ∀ (s : Ioo (0 : ℝ) (G.edgeLen e)), x = .edge e s →
-        min (s.1 + dist (MetricGraph.Point.vertex (G.src e) : G.Point) y)
-          ((G.edgeLen e - s.1) + dist (MetricGraph.Point.vertex (G.tgt e) : G.Point) y) ≤
+        min (s.val + dist (MetricGraph.Point.vertex (G.src e) : G.Point) y)
+          ((G.edgeLen e - s.val) + dist (MetricGraph.Point.vertex (G.tgt e) : G.Point) y) ≤
           γ.length := by
   intro x y γ
   induction γ with
@@ -406,26 +406,26 @@ private lemma segWalk_exit_edge_le {BEdge : Type*} {G : MetricGraph V BEdge Empt
     by_cases hal : G.edgeLen e' ≤ a; · rw [G.edgeMap_of_ge_edgeLen e' hal] at hx; cases hx
     rw [G.edgeMap_of_mem_Ioo e' ⟨not_le.mp ha0, not_le.mp hal⟩] at hx
     injection hx with he hval; subst he
-    obtain rfl : a = s.1 := by simpa using congrArg Subtype.val (eq_of_heq hval)
+    obtain rfl : a = s.val := by simpa using congrArg Subtype.val (eq_of_heq hval)
     simp only [MetricGraph.SegWalk.length_edgeSeg]
     by_cases hb0 : b ≤ 0
     · have hbq : dist (.vertex (G.src e') : G.Point) z ≤ q.length :=
         G.edgeMap_of_le_zero e' hb0 ▸ G.dist_le_segWalk_length q
       obtain rfl : b = 0 := le_antisymm hb0 hb.1
-      rw [zero_sub, abs_neg, abs_of_pos s.2.1]; exact (min_le_left _ _).trans (by linarith)
+      rw [zero_sub, abs_neg, abs_of_pos s.property.1]; exact (min_le_left _ _).trans (by linarith)
     · by_cases hbl : G.edgeLen e' ≤ b
       · have hbq : dist (.vertex (G.tgt e') : G.Point) z ≤ q.length :=
           G.edgeMap_of_ge_edgeLen e' hbl ▸ G.dist_le_segWalk_length q
         obtain rfl : b = G.edgeLen e' := le_antisymm hb.2 hbl
-        rw [abs_of_pos (sub_pos.mpr s.2.2)]; exact (min_le_right _ _).trans (by linarith)
+        rw [abs_of_pos (sub_pos.mpr s.property.2)]; exact (min_le_right _ _).trans (by linarith)
       · have hbI : b ∈ Ioo 0 (G.edgeLen e') := ⟨not_le.mp hb0, not_le.mp hbl⟩
         have hq := ih hy ⟨b, hbI⟩ (G.edgeMap_of_mem_Ioo e' hbI)
         rcases le_total (b + dist (.vertex (G.src e') : G.Point) z)
             ((G.edgeLen e' - b) + dist (.vertex (G.tgt e') : G.Point) z) with h | h
         · rw [min_eq_left h] at hq
-          exact (min_le_left _ _).trans (by linarith [neg_le_abs (b - s.1)])
+          exact (min_le_left _ _).trans (by linarith [neg_le_abs (b - s.val)])
         · rw [min_eq_right h] at hq
-          exact (min_le_right _ _).trans (by linarith [le_abs_self (b - s.1)])
+          exact (min_le_right _ _).trans (by linarith [le_abs_self (b - s.val)])
 
 private noncomputable def unitEdgeSeg {Γ : SimpleGraph V} (e : { p : Sym2 V // p ∈ Γ.edgeSet })
     (a b : ℝ) (ha : a ∈ Icc (0 : ℝ) (Γ.toUnitMetricGraph.edgeLen e))
@@ -491,27 +491,27 @@ theorem SimpleGraph.dist_toUnitMetricGraph_edge_of_notMem_openEdgeSet
     (e : { p : Sym2 V // p ∈ Γ.edgeSet }) (s : Ioo (0 : ℝ) (Γ.toUnitMetricGraph.edgeLen e))
     {y : Γ.toUnitMetricGraph.Point} (hy : y ∉ Γ.toUnitMetricGraph.openEdgeSet e) :
     Dist.dist (MetricGraph.Point.edge e s : Γ.toUnitMetricGraph.Point) y =
-      min (s.1 + Dist.dist (MetricGraph.Point.vertex (Γ.toUnitMetricGraph.src e) :
+      min (s.val + Dist.dist (MetricGraph.Point.vertex (Γ.toUnitMetricGraph.src e) :
           Γ.toUnitMetricGraph.Point) y)
-        ((1 - s.1) + Dist.dist (MetricGraph.Point.vertex (Γ.toUnitMetricGraph.tgt e) :
+        ((1 - s.val) + Dist.dist (MetricGraph.Point.vertex (Γ.toUnitMetricGraph.tgt e) :
           Γ.toUnitMetricGraph.Point) y) := by
   let G := Γ.toUnitMetricGraph
   refine le_antisymm (le_min ?_ ?_) (G.le_dist_iff_segWalk.mpr fun γ ↦
     segWalk_exit_edge_le e γ hy s rfl)
-  · have h := G.dist_edgeMap_le e s.1 0
-    rw [G.edgeMap_coe_Ioo e s, G.edgeMap_zero e, zero_sub, abs_neg, abs_of_pos s.2.1] at h
+  · have h := G.dist_edgeMap_le e s.val 0
+    rw [G.edgeMap_coe_Ioo e s, G.edgeMap_zero e, zero_sub, abs_neg, abs_of_pos s.property.1] at h
     linarith [dist_triangle (MetricGraph.Point.edge e s) (.vertex (G.src e)) y]
-  · have h := G.dist_edgeMap_le e s.1 (G.edgeLen e)
+  · have h := G.dist_edgeMap_le e s.val (G.edgeLen e)
     rw [G.edgeMap_coe_Ioo e s, G.edgeMap_edgeLen e] at h
-    have habs : |G.edgeLen e - s.1| = 1 - s.1 := abs_of_pos (sub_pos.mpr s.2.2)
+    have habs : |G.edgeLen e - s.val| = 1 - s.val := abs_of_pos (sub_pos.mpr s.property.2)
     linarith [dist_triangle (MetricGraph.Point.edge e s) (.vertex (G.tgt e)) y, habs]
 
 /-- Exact vertex-to-edge distance in `Γ.toUnitMetricGraph.Point`. -/
 theorem SimpleGraph.dist_toUnitMetricGraph_vertex_edge (u : V)
     (e : { p : Sym2 V // p ∈ Γ.edgeSet }) (t : Ioo (0 : ℝ) (Γ.toUnitMetricGraph.edgeLen e)) :
     Dist.dist (MetricGraph.Point.vertex u : Γ.toUnitMetricGraph.Point) (.edge e t) =
-      min ((Γ.dist u (Γ.toUnitMetricGraph.src e) : ℝ) + t.1)
-        ((Γ.dist u (Γ.toUnitMetricGraph.tgt e) : ℝ) + (1 - t.1)) := by
+      min ((Γ.dist u (Γ.toUnitMetricGraph.src e) : ℝ) + t.val)
+        ((Γ.dist u (Γ.toUnitMetricGraph.tgt e) : ℝ) + (1 - t.val)) := by
   have hy : (MetricGraph.Point.vertex u : Γ.toUnitMetricGraph.Point) ∉
       Γ.toUnitMetricGraph.openEdgeSet e :=
     Set.disjoint_left.mp (Γ.toUnitMetricGraph.disjoint_vertexSet_openEdgeSet e)
@@ -519,7 +519,7 @@ theorem SimpleGraph.dist_toUnitMetricGraph_vertex_edge (u : V)
   rw [_root_.dist_comm, SimpleGraph.dist_toUnitMetricGraph_edge_of_notMem_openEdgeSet e t hy,
     SimpleGraph.dist_toUnitMetricGraph_vertex_vertex,
     SimpleGraph.dist_toUnitMetricGraph_vertex_vertex, Γ.dist_comm (u := Γ.toUnitMetricGraph.src e),
-    Γ.dist_comm (u := Γ.toUnitMetricGraph.tgt e), add_comm t.1, add_comm (1 - t.1)]
+    Γ.dist_comm (u := Γ.toUnitMetricGraph.tgt e), add_comm t.val, add_comm (1 - t.val)]
 
 /-- Every pair of points in `Γ.toUnitMetricGraph.Point` (for connected `Γ`) is joined by a
 piecewise segment walk realizing the exact shortest-path distance. -/
@@ -540,48 +540,49 @@ theorem SimpleGraph.exists_segWalk_length_eq_dist_toUnitMetricGraph
     | edge e t =>
       have h0I : (0 : ℝ) ∈ Icc 0 (G.edgeLen e) := ⟨le_rfl, zero_le_one⟩
       have h1I : G.edgeLen e ∈ Icc 0 (G.edgeLen e) := ⟨zero_le_one, le_rfl⟩
-      have htI : t.1 ∈ Icc 0 (G.edgeLen e) := ⟨t.2.1.le, t.2.2.le⟩
-      rcases le_total ((Γ.dist u (G.src e) : ℝ) + t.1)
-          ((Γ.dist u (G.tgt e) : ℝ) + (1 - t.1)) with hle | hle
+      have htI : t.val ∈ Icc 0 (G.edgeLen e) := ⟨t.property.1.le, t.property.2.le⟩
+      rcases le_total ((Γ.dist u (G.src e) : ℝ) + t.val)
+          ((Γ.dist u (G.tgt e) : ℝ) + (1 - t.val)) with hle | hle
       · obtain ⟨w, hw⟩ := hconn.out.exists_walk_length_eq_dist u (G.src e)
         exact ⟨w.toUnitMetricGraphWalk.toSegWalk.append
-          (unitEdgeSeg e 0 t.1 h0I htI (G.edgeMap_zero e) (G.edgeMap_coe_Ioo e t)), by
+          (unitEdgeSeg e 0 t.val h0I htI (G.edgeMap_zero e) (G.edgeMap_coe_Ioo e t)), by
           rw [MetricGraph.SegWalk.length_append, MetricGraph.Walk.length_toSegWalk,
             SimpleGraph.length_toUnitMetricGraphWalk, hw, length_unitEdgeSeg,
             SimpleGraph.dist_toUnitMetricGraph_vertex_edge, min_eq_left hle, sub_zero,
-            abs_of_pos t.2.1]⟩
+            abs_of_pos t.property.1]⟩
       · obtain ⟨w, hw⟩ := hconn.out.exists_walk_length_eq_dist u (G.tgt e)
         exact ⟨w.toUnitMetricGraphWalk.toSegWalk.append
-          (unitEdgeSeg e (G.edgeLen e) t.1 h1I htI (G.edgeMap_edgeLen e) (G.edgeMap_coe_Ioo e t)),
+          (unitEdgeSeg e (G.edgeLen e) t.val h1I htI (G.edgeMap_edgeLen e) (G.edgeMap_coe_Ioo e t)),
           by rw [MetricGraph.SegWalk.length_append, MetricGraph.Walk.length_toSegWalk,
             SimpleGraph.length_toUnitMetricGraphWalk, hw, length_unitEdgeSeg,
             SimpleGraph.dist_toUnitMetricGraph_vertex_edge, min_eq_right hle, abs_sub_comm,
-            abs_of_pos (sub_pos.mpr t.2.2)]; rfl⟩
+            abs_of_pos (sub_pos.mpr t.property.2)]; rfl⟩
   cases x with
   | vertex u => exact hvert u y
   | ray r _ => exact Empty.elim r
   | edge e s =>
-    have hsI : s.1 ∈ Icc 0 (G.edgeLen e) := ⟨s.2.1.le, s.2.2.le⟩
+    have hsI : s.val ∈ Icc 0 (G.edgeLen e) := ⟨s.property.1.le, s.property.2.le⟩
     by_cases hy : y ∈ G.openEdgeSet e
     · rcases hy with ⟨t, rfl⟩
-      have htI : t.1 ∈ Icc 0 (G.edgeLen e) := ⟨t.2.1.le, t.2.2.le⟩
-      exact ⟨unitEdgeSeg e s.1 t.1 hsI htI (G.edgeMap_coe_Ioo e s) (G.edgeMap_coe_Ioo e t), by
+      have htI : t.val ∈ Icc 0 (G.edgeLen e) := ⟨t.property.1.le, t.property.2.le⟩
+      exact ⟨unitEdgeSeg e s.val t.val hsI htI (G.edgeMap_coe_Ioo e s) (G.edgeMap_coe_Ioo e t), by
         simpa [G.edgeMap_coe_Ioo] using
           (SimpleGraph.dist_toUnitMetricGraph_edgeMap_eq_abs_sub e hsI htI).symm⟩
     · have h0I : (0 : ℝ) ∈ Icc 0 (G.edgeLen e) := ⟨le_rfl, zero_le_one⟩
       have h1I : G.edgeLen e ∈ Icc 0 (G.edgeLen e) := ⟨zero_le_one, le_rfl⟩
       have hdist := SimpleGraph.dist_toUnitMetricGraph_edge_of_notMem_openEdgeSet e s hy
-      rcases le_total (s.1 + Dist.dist (MetricGraph.Point.vertex (G.src e) : G.Point) y)
-          ((1 - s.1) + Dist.dist (MetricGraph.Point.vertex (G.tgt e) : G.Point) y) with hle | hle
+      rcases le_total (s.val + Dist.dist (MetricGraph.Point.vertex (G.src e) : G.Point) y)
+          ((1 - s.val) + Dist.dist (MetricGraph.Point.vertex (G.tgt e) : G.Point) y) with hle | hle
       · obtain ⟨q, hq⟩ := hvert (G.src e) y
-        exact ⟨(unitEdgeSeg e s.1 0 hsI h0I (G.edgeMap_coe_Ioo e s) (G.edgeMap_zero e)).append q, by
+        exact ⟨(unitEdgeSeg e s.val 0 hsI h0I (G.edgeMap_coe_Ioo e s)
+            (G.edgeMap_zero e)).append q, by
           rw [MetricGraph.SegWalk.length_append, length_unitEdgeSeg, hq, hdist, min_eq_left hle,
-            zero_sub, abs_neg, abs_of_pos s.2.1]⟩
+            zero_sub, abs_neg, abs_of_pos s.property.1]⟩
       · obtain ⟨q, hq⟩ := hvert (G.tgt e) y
-        exact ⟨(unitEdgeSeg e s.1 (G.edgeLen e) hsI h1I (G.edgeMap_coe_Ioo e s)
+        exact ⟨(unitEdgeSeg e s.val (G.edgeLen e) hsI h1I (G.edgeMap_coe_Ioo e s)
           (G.edgeMap_edgeLen e)).append q, by
           rw [MetricGraph.SegWalk.length_append, length_unitEdgeSeg, hq, hdist, min_eq_right hle,
-            abs_of_pos (sub_pos.mpr s.2.2)]; rfl⟩
+            abs_of_pos (sub_pos.mpr s.property.2)]; rfl⟩
 
 /-- For any connected simple graph `Γ`, its unit-edge metric graph realization is geodesic. -/
 instance SimpleGraph.instIsGeodesicSpaceToUnitMetricGraph :
@@ -608,15 +609,15 @@ theorem SimpleGraph.exists_vertex_dist_le_half (p : Γ.toUnitMetricGraph.Point) 
   | vertex v => exact ⟨v, by simp⟩
   | ray r _ => exact Empty.elim r
   | edge e t =>
-    by_cases h : t.1 ≤ 1 / 2
-    · have hd := Γ.toUnitMetricGraph.dist_edgeMap_le e 0 t.1
+    by_cases h : t.val ≤ 1 / 2
+    · have hd := Γ.toUnitMetricGraph.dist_edgeMap_le e 0 t.val
       rw [Γ.toUnitMetricGraph.edgeMap_zero, Γ.toUnitMetricGraph.edgeMap_coe_Ioo, sub_zero,
-        abs_of_pos t.2.1] at hd
+        abs_of_pos t.property.1] at hd
       exact ⟨Γ.toUnitMetricGraph.src e, hd.trans h⟩
-    · have hd := Γ.toUnitMetricGraph.dist_edgeMap_le e (Γ.toUnitMetricGraph.edgeLen e) t.1
+    · have hd := Γ.toUnitMetricGraph.dist_edgeMap_le e (Γ.toUnitMetricGraph.edgeLen e) t.val
       rw [Γ.toUnitMetricGraph.edgeMap_edgeLen, Γ.toUnitMetricGraph.edgeMap_coe_Ioo, abs_sub_comm,
-        abs_of_pos (sub_pos.mpr t.2.2)] at hd
-      change Dist.dist _ _ ≤ 1 - t.1 at hd; exact ⟨Γ.toUnitMetricGraph.tgt e, by linarith⟩
+        abs_of_pos (sub_pos.mpr t.property.2)] at hd
+      change Dist.dist _ _ ≤ 1 - t.val at hd; exact ⟨Γ.toUnitMetricGraph.tgt e, by linarith⟩
 
 /-- The vertex inclusion `Γ.WithGraphDist → Γ.toUnitMetricGraph.Point` is a `(1, 1/2)`-QI. -/
 theorem SimpleGraph.isQuasiIsometry_toUnitMetricGraphVertex_half :
@@ -974,13 +975,13 @@ noncomputable def euclideanFinTwoIsoComplex : EuclideanSpace ℝ (Fin 2) ≃ᵢ 
 /-- Induced isometric equivalence `PoincareBall (EuclideanSpace ℝ (Fin 2)) ≃ᵢ PoincareBall ℂ`. -/
 noncomputable def poincareBallFinTwoIsoComplex :
     PoincareBall (EuclideanSpace ℝ (Fin 2)) ≃ᵢ PoincareBall ℂ where
-  toFun x := PoincareBall.ofBall ⟨euclideanFinTwoIsoComplex x.1, mem_ball_zero_iff.mpr (by
+  toFun x := PoincareBall.ofBall ⟨euclideanFinTwoIsoComplex x.val, mem_ball_zero_iff.mpr (by
     rw [norm_euclideanFinTwoIsoComplex]; exact x.norm_lt_one)⟩
-  invFun w := PoincareBall.ofBall ⟨euclideanFinTwoIsoComplex.symm w.1, mem_ball_zero_iff.mpr (by
-    have h := norm_euclideanFinTwoIsoComplex (euclideanFinTwoIsoComplex.symm w.1)
+  invFun w := PoincareBall.ofBall ⟨euclideanFinTwoIsoComplex.symm w.val, mem_ball_zero_iff.mpr (by
+    have h := norm_euclideanFinTwoIsoComplex (euclideanFinTwoIsoComplex.symm w.val)
     rw [euclideanFinTwoIsoComplex.apply_symm_apply] at h; rw [← h]; exact w.norm_lt_one)⟩
-  left_inv x := Subtype.ext (euclideanFinTwoIsoComplex.symm_apply_apply x.1)
-  right_inv w := Subtype.ext (euclideanFinTwoIsoComplex.apply_symm_apply w.1)
+  left_inv x := Subtype.ext (euclideanFinTwoIsoComplex.symm_apply_apply x.val)
+  right_inv w := Subtype.ext (euclideanFinTwoIsoComplex.apply_symm_apply w.val)
   isometry_toFun := Isometry.of_dist_eq fun x y ↦ by
     rw [PoincareBall.dist_eq, PoincareBall.dist_eq]
     simp only [PoincareBall.val_ofBall, euclideanFinTwoIsoComplex.dist_eq,
@@ -996,7 +997,7 @@ noncomputable def toPoincareBall (z : UpperHalfPlane) :
   toFun τ := Metric.PoincareBall.ofBall ⟨UpperHalfPlane.discCoordinate z τ,
     mem_ball_zero_iff.mpr (UpperHalfPlane.norm_discCoordinate_lt_one z τ)⟩
   invFun w := (UpperHalfPlane.discCoordinateHomeomorph z).symm
-    (Complex.UnitDisc.mk w.1 w.norm_lt_one)
+    (Complex.UnitDisc.mk w.val w.norm_lt_one)
   left_inv τ := by
     have heq : Complex.UnitDisc.mk (UpperHalfPlane.discCoordinate z τ)
         (UpperHalfPlane.norm_discCoordinate_lt_one z τ) =
@@ -1007,7 +1008,7 @@ noncomputable def toPoincareBall (z : UpperHalfPlane) :
   right_inv w := Subtype.ext <| UpperHalfPlane.discCoordinate_discCoordinateHomeomorph_symm z _
 
 @[simp, grind =] lemma val_toPoincareBall (z τ : UpperHalfPlane) :
-    (toPoincareBall z τ).1 = UpperHalfPlane.discCoordinate z τ := rfl
+    (toPoincareBall z τ).val = UpperHalfPlane.discCoordinate z τ := rfl
 
 /-- Exact distance doubling under `UpperHalfPlane.toPoincareBall`:
 `dist τ σ = 2 * dist (toPoincareBall z τ) (toPoincareBall z σ)`. -/

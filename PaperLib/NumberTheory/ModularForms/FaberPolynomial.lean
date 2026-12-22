@@ -33,6 +33,11 @@ Asai--Kaneko--Ninomiya generating identity.
   `ModularForm.eq_sum_laurentQExpansion_coeff_jFaberPoly`,
   `ModularForm.jFaberPoly_generating_series_mul`: Ramanujan derivative, Faber expansion, and
   Asai--Kaneko--Ninomiya identity.
+
+## References
+
+* John McKay, Yang-Hui He, *Kashiwa Lectures on "New Approaches to the Monster"*,
+  arXiv:2106.01162 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -559,7 +564,7 @@ theorem mul_grunskyCoeff_comm (c : ℕ → R) {m n : ℕ} (hm : 1 ≤ m) (hn : 1
       MvPowerSeries.pderiv 1 (MvPowerSeries.pderiv 0 F) =
         MvPowerSeries.pderiv 0 (MvPowerSeries.pderiv 1 F) := by
     ext d; simp only [MvPowerSeries.coeff_pderiv, add_assoc,
-      add_comm (Finsupp.single (0 : Fin 2) 1) (Finsupp.single 1 1), Finsupp.add_apply,
+      add_comm (Finsupp.single (0 : Fin 2) 1) (Finsupp.single 1 1), add_apply,
       Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0),
       Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), add_zero]; ring
   have hsymm : MvPowerSeries.rename σ (MvPowerSeries.X 1 * MvPowerSeries.pderiv 1 (bMv c)) =
@@ -711,12 +716,13 @@ theorem normalizedDerivOfComplex_discriminant_faber_polynomial :
   ext z
   have hev : ModularForm.discriminant ∘ ofComplex =ᶠ[𝓝 (z : ℂ)]
       fun w ↦ ModularForm.eta w ^ 24 := by
-    filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds z.2] with w hw
+    filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds z.coe_im_pos] with w hw
     simp [ModularForm.discriminant, ofComplex_apply_of_im_pos hw]
   have hlog := ModularForm.logDeriv_eta_eq_E2 z
-  rw [logDeriv_apply, div_eq_iff (ModularForm.eta_ne_zero z.2)] at hlog
+  rw [logDeriv_apply, div_eq_iff (ModularForm.eta_ne_zero z.coe_im_pos)] at hlog
   simp only [normalizedDerivOfComplex, Pi.mul_apply, hev.deriv_eq, ModularForm.discriminant]
-  rw [deriv_fun_pow (ModularForm.differentiableAt_eta_of_mem_upperHalfPlaneSet z.2) 24, hlog]
+  rw [deriv_fun_pow (ModularForm.differentiableAt_eta_of_mem_upperHalfPlaneSet z.coe_im_pos) 24,
+    hlog]
   field_simp [Real.pi_ne_zero, Complex.I_ne_zero]; ring
 
 /-- Ramanujan's derivative of the modular $j$-invariant: $D j = -E_4^2 E_6 / \Delta$. -/
@@ -845,7 +851,7 @@ theorem tendsto_aeval_j_jFaberPoly_sub_exp_atImInfty {m : ℕ} (hm : 1 ≤ m) :
   set qInvPow : ℍ → ℂ := fun τ ↦ (𝕢 1 τ ^ (d + 1))⁻¹
   have hq_eq (τ : ℍ) : qInvPow τ = Complex.exp (-2 * Real.pi * Complex.I * (d + 1 : ℕ) * τ) := by
     simp only [qInvPow, Function.Periodic.qParam, Complex.ofReal_one, div_one,
-      ← Complex.exp_nat_mul, ← Complex.exp_neg]; congr 1; ring
+      ← Complex.exp_natCast_mul, ← Complex.exp_neg]; congr 1; ring
   have h1 := TauCeti.UpperHalfPlane.analyticAt_cuspFunction_qParam_pow 1 (d + 1)
   have hq_mer : MeromorphicAt (cuspFunction 1 qInvPow) 0 :=
     TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_inv h1.meromorphicAt

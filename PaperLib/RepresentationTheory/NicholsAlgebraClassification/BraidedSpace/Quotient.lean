@@ -283,7 +283,8 @@ private theorem finite_of_ker_le_ker {K T A B : Type*} [Field K]
   refine Module.Finite.of_surjective (q₁.comp f.quotKerEquivRange.symm.toLinearMap) fun b ↦ ?_
   obtain ⟨t, rfl⟩ := hg b
   exact ⟨f.quotKerEquivRange (Submodule.Quotient.mk t), by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]; rfl⟩
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply];
+        rfl⟩
 
 variable {K V W : Type*} [Field K] [AddCommGroup V] [Module K V] [BraidedVectorSpace K V]
 variable [AddCommGroup W] [Module K W] [BraidedVectorSpace K W]

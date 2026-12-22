@@ -68,6 +68,11 @@ on `ContinuousMap.borel_eq_iSup_comap_eval_of_dense` from
   `ContinuousMap.not_measurable_eval_unitInterval_one_comap_singleton_zero`,
   `ContinuousMap.comap_eval_unitInterval_singleton_zero_lt_borel`: countable dense rational grid
   generation and non-dense singleton sharpness counterexample on $C([0, 1], \mathbb{R})$.
+
+## References
+
+* Natesh S. Pillai, *Microergodicity implies orthogonality of Matérn fields on bounded domains
+  in $\mathbb{R}^4$*, arXiv:2603.23959 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -213,7 +218,7 @@ theorem dense_unitIntervalRatGrid : Dense unitIntervalRatGrid := by
   obtain ⟨W, hW, rfl⟩ := isOpen_induced_iff.mp hU
   have hx_closure : (x : ℝ) ∈ closure (Set.Ioo (0 : ℝ) 1) := by
     rw [closure_Ioo zero_ne_one]
-    exact x.2
+    exact x.property
   obtain ⟨z, hzW, hzIoo⟩ := mem_closure_iff.mp hx_closure W hW hxU
   obtain ⟨y, hyMem, hyRat⟩ :=
     Rat.denseRange_cast.inter_open_nonempty (W ∩ Set.Ioo (0 : ℝ) 1) (hW.inter isOpen_Ioo)
@@ -271,7 +276,7 @@ theorem not_measurable_eval_unitInterval_one_comap_singleton_zero :
   obtain ⟨B, -, hB⟩ := MeasurableSpace.measurableSet_comap.mp hpre
   let f₀ : C(Set.Icc (0 : ℝ) 1, ℝ) := ContinuousMap.const (Set.Icc (0 : ℝ) 1) (0 : ℝ)
   let f₁ : C(Set.Icc (0 : ℝ) 1, ℝ) :=
-    { toFun := fun x ↦ (x : ℝ), continuous_toFun := continuous_subtype_val }
+    { toFun := fun x ↦ (x : ℝ), continuous_toFun := continuous_subtypeVal }
   have heval_eq : evalS f₀ = evalS f₁ := by
     ext ⟨x, hx⟩
     rw [Set.mem_singleton_iff] at hx
@@ -302,7 +307,7 @@ theorem comap_eval_unitInterval_singleton_zero_lt_borel :
     rw [MeasurableSpace.comap_comp]
     exact (le_iSup
       (fun y : Set.Icc (0 : ℝ) 1 ↦ (borel ℝ).comap (fun f : C(Set.Icc (0 : ℝ) 1, ℝ) ↦ f y))
-      x.1).trans ContinuousMap.iSup_comap_le_borel
+      x.val).trans ContinuousMap.iSup_comap_le_borel
   · intro heq
     apply not_measurable_eval_unitInterval_one_comap_singleton_zero
     rw [heq]

@@ -65,6 +65,9 @@ witnesses.
   doi:10.1017/cbo9781139171762.
 * I. R. Shafarevich, *Basic Algebraic Geometry 1: Varieties in Projective Space*, Springer, 1994,
   doi:10.1007/978-3-642-57908-0.
+* Harm Derksen, Visu Makam, Jeroen Zuiddam, *Subrank and optimal reduction of scalar
+  multiplications to generic tensors*, arXiv:2205.15168 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -99,15 +102,9 @@ only if some maximal square column submatrix `M.submatrix id cIdx` has nonzero d
 theorem mulVec_surjective_iff_exists_det_submatrix_ne_zero
     {K σ τ : Type*} [Field K] [Fintype σ] [Fintype τ] [DecidableEq τ]
     (M : Matrix τ σ K) :
-    M.mulVec.Surjective ↔ ∃ cIdx : τ ↪ σ, (M.submatrix id cIdx).det ≠ 0 := by
-  rw [← Matrix.linearIndependent_row_iff_exists_det_submatrix_ne_zero]
-  constructor
-  · intro h
-    have hrank : M.rank = Fintype.card τ := Matrix.mulVec_surjective_iff_rank_eq_card.1 h
-    rw [Matrix.rank_eq_finrank_span_row] at hrank
-    exact linearIndependent_iff_card_eq_finrank_span.2 hrank.symm
-  · intro h
-    exact h.mulVec_surjective
+    M.mulVec.Surjective ↔ ∃ cIdx : τ ↪ σ, (M.submatrix id cIdx).det ≠ 0 :=
+  Matrix.mulVec_surjective_iff_linearIndependent_row.trans
+    Matrix.linearIndependent_row_iff_exists_det_submatrix_ne_zero
 
 /-- Over an arbitrary field `K`, the locus of points `v : σ → K` at which the Jacobian matrix
 `TauCeti.jacobiMatrixAt P v` is surjective is open in `affineZariskiTopology K σ`. -/
@@ -181,19 +178,19 @@ private lemma exists_pderiv_eval₂_aeval {K σ ι : Type*} [CommRing K] [Fintyp
 private lemma isAlgebraic_X_of_maximal {K σ τ : Type*} [Field K]
     (P : τ → MvPolynomial σ K) (S : Finset σ)
     (hS : AlgebraicIndependent K
-      (Sum.elim P (fun j : S ↦ (MvPolynomial.X j.1 : MvPolynomial σ K))))
+      (Sum.elim P (fun j : S ↦ (MvPolynomial.X j.val : MvPolynomial σ K))))
     (hS_max : ∀ T : Finset σ,
       AlgebraicIndependent K
-        (Sum.elim P (fun j : T ↦ (MvPolynomial.X j.1 : MvPolynomial σ K))) →
+        (Sum.elim P (fun j : T ↦ (MvPolynomial.X j.val : MvPolynomial σ K))) →
       T.card ≤ S.card)
     (s : σ) :
     IsAlgebraic
       (Algebra.adjoin K
-        (Set.range (Sum.elim P (fun j : S ↦ (MvPolynomial.X j.1 : MvPolynomial σ K)))))
+        (Set.range (Sum.elim P (fun j : S ↦ (MvPolynomial.X j.val : MvPolynomial σ K)))))
       (MvPolynomial.X s : MvPolynomial σ K) := by
   classical
   let F : τ ⊕ S → MvPolynomial σ K :=
-    Sum.elim P (fun j : S ↦ (MvPolynomial.X j.1 : MvPolynomial σ K))
+    Sum.elim P (fun j : S ↦ (MvPolynomial.X j.val : MvPolynomial σ K))
   by_cases hs : s ∈ S
   · change IsAlgebraic (Algebra.adjoin K (Set.range F))
       (algebraMap (Algebra.adjoin K (Set.range F)) (MvPolynomial σ K)
@@ -203,11 +200,11 @@ private lemma isAlgebraic_X_of_maximal {K σ τ : Type*} [Field K]
       { toFun := fun o ↦ match o with
           | none => Sum.inr ⟨s, Finset.mem_insert_self s S⟩
           | some (Sum.inl i) => Sum.inl i
-          | some (Sum.inr j) => Sum.inr ⟨j.1, Finset.mem_insert_of_mem j.2⟩
+          | some (Sum.inr j) => Sum.inr ⟨j.val, Finset.mem_insert_of_mem j.property⟩
         invFun := fun x ↦ match x with
           | Sum.inl i => some (Sum.inl i)
-          | Sum.inr j => if hjs : j.1 = s then none else
-              some (Sum.inr ⟨j.1, (Finset.mem_insert.1 j.2).resolve_left hjs⟩)
+          | Sum.inr j => if hjs : j.val = s then none else
+              some (Sum.inr ⟨j.val, (Finset.mem_insert.1 j.property).resolve_left hjs⟩)
         left_inv := by
           rintro (_ | (i | ⟨j, hj⟩))
           · simp
@@ -221,7 +218,7 @@ private lemma isAlgebraic_X_of_maximal {K σ τ : Type*} [Field K]
             · subst hjs; simp
             · simp [hjs] }
     have hcomp :
-        (Sum.elim P (fun j : (insert s S : Finset σ) ↦ (MvPolynomial.X j.1 : MvPolynomial σ K))) ∘
+        (Sum.elim P (fun j : (insert s S : Finset σ) ↦ (MvPolynomial.X j.val : MvPolynomial σ K))) ∘
             e =
           fun o : Option (τ ⊕ S) ↦ o.elim (MvPolynomial.X s) F := by
       ext (_ | (i | ⟨j, hj⟩)) <;> rfl
@@ -239,10 +236,10 @@ private lemma isAlgebraic_X_of_maximal {K σ τ : Type*} [Field K]
 private lemma exists_pderiv_relation_of_notMem {K σ τ : Type*} [Field K] [CharZero K]
     [DecidableEq σ] [Fintype τ] (P : τ → MvPolynomial σ K) (S : Finset σ)
     (hS : AlgebraicIndependent K
-      (Sum.elim P (fun j : S ↦ (MvPolynomial.X j.1 : MvPolynomial σ K))))
+      (Sum.elim P (fun j : S ↦ (MvPolynomial.X j.val : MvPolynomial σ K))))
     (hS_max : ∀ T : Finset σ,
       AlgebraicIndependent K
-        (Sum.elim P (fun j : T ↦ (MvPolynomial.X j.1 : MvPolynomial σ K))) →
+        (Sum.elim P (fun j : T ↦ (MvPolynomial.X j.val : MvPolynomial σ K))) →
       T.card ≤ S.card)
     (s : σ) :
     ∃ (c : MvPolynomial σ K) (d : τ → MvPolynomial σ K),
@@ -250,7 +247,7 @@ private lemma exists_pderiv_relation_of_notMem {K σ τ : Type*} [Field K] [Char
         ∑ i : τ, d i * MvPolynomial.pderiv k (P i) = if s = k then c else 0 := by
   classical
   let F : τ ⊕ S → MvPolynomial σ K :=
-    Sum.elim P (fun j : S ↦ (MvPolynomial.X j.1 : MvPolynomial σ K))
+    Sum.elim P (fun j : S ↦ (MvPolynomial.X j.val : MvPolynomial σ K))
   -- Step 1: Exhibit a nonzero polynomial relation of minimal positive degree for `X s`.
   have halg : IsAlgebraic (Algebra.adjoin K (Set.range F)) (MvPolynomial.X s) :=
     isAlgebraic_X_of_maximal P S hS hS_max s
@@ -310,7 +307,7 @@ private lemma exists_pderiv_relation_of_notMem {K σ τ : Type*} [Field K] [Char
   rw [hG_eval, map_zero, Fintype.sum_sum_type] at h0
   have hS_zero : ∑ j : S, d_all (Sum.inr j) * MvPolynomial.pderiv k (F (Sum.inr j)) = 0 := by
     refine Finset.sum_eq_zero fun j _ ↦ ?_
-    have hne : j.1 ≠ k := fun h ↦ hk (h ▸ j.2)
+    have hne : j.val ≠ k := fun h ↦ hk (h ▸ j.property)
     simp [F, MvPolynomial.pderiv_X_of_ne hne]
   rw [hS_zero, add_zero] at h0
   have hX :
@@ -345,10 +342,10 @@ theorem exists_det_submatrix_jacobiMatrix_ne_zero_of_algebraicIndependent
   -- Step 1: Choose a maximal algebraically independent extension `P ∪ X_S`.
   let 𝒜 : Finset σ → Prop := fun S ↦
     AlgebraicIndependent K
-      (Sum.elim P (fun j : S ↦ (MvPolynomial.X j.1 : MvPolynomial σ K)))
+      (Sum.elim P (fun j : S ↦ (MvPolynomial.X j.val : MvPolynomial σ K)))
   have h𝒜_empty : 𝒜 ∅ := by
     have hcomp :
-        (Sum.elim P (fun j : (∅ : Finset σ) ↦ (MvPolynomial.X j.1 : MvPolynomial σ K))) ∘
+        (Sum.elim P (fun j : (∅ : Finset σ) ↦ (MvPolynomial.X j.val : MvPolynomial σ K))) ∘
             (Equiv.sumEmpty τ (∅ : Finset σ)).symm =
           P := by
       ext i
@@ -362,7 +359,7 @@ theorem exists_det_submatrix_jacobiMatrix_ne_zero_of_algebraicIndependent
     hS_max T (Finset.mem_filter.2 ⟨Finset.mem_univ _, hT⟩)
   -- Step 2: Match `|τ|` with `|Sᶜ|` via transcendence degree and build `cIdx : τ ↪ σ`.
   let F : τ ⊕ S → MvPolynomial σ K :=
-    Sum.elim P (fun j : S ↦ (MvPolynomial.X j.1 : MvPolynomial σ K))
+    Sum.elim P (fun j : S ↦ (MvPolynomial.X j.val : MvPolynomial σ K))
   have halg_ext : Algebra.IsAlgebraic (Algebra.adjoin K (Set.range F)) (MvPolynomial σ K) :=
     (IsTranscendenceBasis.mvPolynomial σ K).isAlgebraic_iff.2
       (isAlgebraic_X_of_maximal P S hS hS_max')
@@ -376,8 +373,8 @@ theorem exists_det_submatrix_jacobiMatrix_ne_zero_of_algebraicIndependent
     rw [Fintype.card_coe]
     omega
   let eSc : τ ≃ {s : σ // s ∈ Sᶜ} := Fintype.equivOfCardEq hcard_compl
-  let cIdx : τ ↪ σ := ⟨fun a ↦ (eSc a).1, fun a b hab ↦ eSc.injective (Subtype.ext hab)⟩
-  have hcIdx_notMem (a : τ) : cIdx a ∉ S := Finset.mem_compl.1 (eSc a).2
+  let cIdx : τ ↪ σ := ⟨fun a ↦ (eSc a).val, fun a b hab ↦ eSc.injective (Subtype.ext hab)⟩
+  have hcIdx_notMem (a : τ) : cIdx a ∉ S := Finset.mem_compl.1 (eSc a).property
   -- Step 3: Certify nonvanishing of the minor via the differentiated minimal relations.
   choose c d hc_ne hd using fun a : τ ↦
     exists_pderiv_relation_of_notMem P S hS hS_max' (cIdx a)

@@ -515,7 +515,7 @@ theorem IsIntegralLattice.continuous_torusValuation (hi : IsIntegralLattice i) :
       (B.equivFun.symm : (ι → ℝ) →ₗ[ℝ] V) ∘
         fun t j ↦ -Real.log ‖((t (b.coord j).toAddMonoidHom : ℂˣ) : ℂ)‖ / (2 * Real.pi) := by
     ext t; refine B.equivFun.injective (funext fun j ↦ ?_)
-    simp only [Function.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+    simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
       Module.Basis.equivFun_apply]
     rw [← Module.Basis.coord_apply, ← hi.realCharacter_coord b j,
       realCharacter_torusValuation hi]

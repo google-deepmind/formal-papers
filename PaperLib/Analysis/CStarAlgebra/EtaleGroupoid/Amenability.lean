@@ -64,6 +64,8 @@ fundamental permanence, group-specialization, and $C^*$-algebraic approximation 
 * J. H. Brown, R. Exel, A. H. Fuller, D. R. Pitts, and S. A. Reznikoff, *Intermediate
   $C^*$-algebras of Cartan embeddings*, Proc. Amer. Math. Soc. Ser. B 8 (2021), 27–41, and
   *Corrigendum*, Proc. Amer. Math. Soc. Ser. B 11 (2024), 100–104.
+* Adam H. Fuller, Pradyut Karmakar, *Fourier coefficients and rapid decay in reduced groupoid
+  C*-algebras*, arXiv:2412.05410 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,32 +83,32 @@ function $\xi \colon G \to \mathbb{R}$ on a groupoid $G$. -/
 noncomputable def groupoidConvSymm {G : Type*} [Category G] [IsGroupoid G]
     (ξ : Quiver.Total G → ℝ) (γ : Quiver.Total G) : ℝ :=
   ∑' η : RangeFiber G γ.right,
-    ξ η.1 * ξ (gmul (ginv γ) η.1 (by rw [ginv_left, η.2]))
+    ξ η.val * ξ (gmul (ginv γ) η.val (by rw [ginv_left, η.property]))
 
 /-- Unapplied definitional formula for `groupoidConvSymm`. -/
 theorem groupoidConvSymm_def {G : Type*} [Category G] [IsGroupoid G]
     (ξ : Quiver.Total G → ℝ) :
     groupoidConvSymm ξ = fun γ ↦ ∑' η : RangeFiber G γ.right,
-      ξ η.1 * ξ (gmul (ginv γ) η.1 (by rw [ginv_left, η.2])) := by rfl
+      ξ η.val * ξ (gmul (ginv γ) η.val (by rw [ginv_left, η.property])) := by rfl
 
 /-- Pointwise evaluation formula for `groupoidConvSymm`. -/
 @[simp] theorem groupoidConvSymm_apply {G : Type*} [Category G] [IsGroupoid G]
     (ξ : Quiver.Total G → ℝ) (γ : Quiver.Total G) :
     groupoidConvSymm ξ γ = ∑' η : RangeFiber G γ.right,
-      ξ η.1 * ξ (gmul (ginv γ) η.1 (by rw [ginv_left, η.2])) := by rfl
+      ξ η.val * ξ (gmul (ginv γ) η.val (by rw [ginv_left, η.property])) := by rfl
 
 /-- Evaluating `groupoidConvSymm ξ` at a unit `gunit x` yields the range-fiber $\ell^2$-square sum
 $\sum_{\eta \in G^x} \xi(\eta)^2$. -/
 theorem groupoidConvSymm_gunit {G : Type*} [Category G] [IsGroupoid G]
     (ξ : Quiver.Total G → ℝ) (x : G) :
-    groupoidConvSymm ξ (gunit x) = ∑' η : RangeFiber G x, ξ η.1 ^ 2 := by
+    groupoidConvSymm ξ (gunit x) = ∑' η : RangeFiber G x, ξ η.val ^ 2 := by
   rw [groupoidConvSymm_apply]
   change (∑' η : RangeFiber G x,
-      ξ η.1 * ξ (gmul (ginv (gunit x)) η.1 (by rw [ginv_left, gunit_right, η.2]))) =
-    ∑' η : RangeFiber G x, ξ η.1 ^ 2
+      ξ η.val * ξ (gmul (ginv (gunit x)) η.val (by rw [ginv_left, gunit_right, η.property]))) =
+    ∑' η : RangeFiber G x, ξ η.val ^ 2
   refine tsum_congr fun η ↦ ?_
-  have hmul : gmul (ginv (gunit x)) η.1 (by rw [ginv_left, gunit_right, η.2]) = η.1 :=
-    (gmul_congr (ginv_gunit x) rfl _ η.2.symm).trans (gunit_gmul η.1 η.2.symm)
+  have hmul : gmul (ginv (gunit x)) η.val (by rw [ginv_left, gunit_right, η.property]) = η.val :=
+    (gmul_congr (ginv_gunit x) rfl _ η.property.symm).trans (gunit_gmul η.val η.property.symm)
   rw [hmul, sq]
 
 /-- *Topological amenability* for a topological groupoid $G$ (Anantharaman-Delaroche–Renault,
@@ -119,7 +121,7 @@ def IsTopologicallyAmenable (G : Type*) [Category G] [IsGroupoid G]
   ∀ (K : Set (Quiver.Total G)), IsCompact K → ∀ ε : ℝ, 0 < ε →
     ∃ ξ : Quiver.Total G → ℝ,
       Continuous ξ ∧ HasCompactSupport ξ ∧ (∀ γ : Quiver.Total G, 0 ≤ ξ γ) ∧
-      (∀ x : G, ∑' η : RangeFiber G x, ξ η.1 ^ 2 ≤ 1) ∧
+      (∀ x : G, ∑' η : RangeFiber G x, ξ η.val ^ 2 ≤ 1) ∧
       ∀ γ ∈ K, |groupoidConvSymm ξ γ - 1| < ε
 
 /-- Definitional formula for `IsTopologicallyAmenable`. -/
@@ -129,7 +131,7 @@ theorem isTopologicallyAmenable_def (G : Type*) [Category G] [IsGroupoid G]
       ∀ (K : Set (Quiver.Total G)), IsCompact K → ∀ ε : ℝ, 0 < ε →
         ∃ ξ : Quiver.Total G → ℝ,
           Continuous ξ ∧ HasCompactSupport ξ ∧ (∀ γ : Quiver.Total G, 0 ≤ ξ γ) ∧
-          (∀ x : G, ∑' η : RangeFiber G x, ξ η.1 ^ 2 ≤ 1) ∧
+          (∀ x : G, ∑' η : RangeFiber G x, ξ η.val ^ 2 ≤ 1) ∧
           ∀ γ ∈ K, |groupoidConvSymm ξ γ - 1| < ε := by rfl
 
 /-- Characterization of `IsTopologicallyAmenable`. -/
@@ -139,7 +141,7 @@ theorem isTopologicallyAmenable_def (G : Type*) [Category G] [IsGroupoid G]
       ∀ (K : Set (Quiver.Total G)), IsCompact K → ∀ ε : ℝ, 0 < ε →
         ∃ ξ : Quiver.Total G → ℝ,
           Continuous ξ ∧ HasCompactSupport ξ ∧ (∀ γ : Quiver.Total G, 0 ≤ ξ γ) ∧
-          (∀ x : G, ∑' η : RangeFiber G x, ξ η.1 ^ 2 ≤ 1) ∧
+          (∀ x : G, ∑' η : RangeFiber G x, ξ η.val ^ 2 ≤ 1) ∧
           ∀ γ ∈ K, |groupoidConvSymm ξ γ - 1| < ε := by rfl
 
 /-! ### Multiplier Properties of `groupoidConvSymm` -/
@@ -161,17 +163,17 @@ private noncomputable def trivialRealSection [T2Space (Quiver.Total G)]
   toFun γ := LineFiber.mk (ξ γ : ℂ) (trivialLift γ)
   continuous_toFun B S _ hS hproj := by
     have heq : (fun δ : B ↦ LineFiber.coord ⟨S δ, hproj δ⟩
-        (LineFiber.mk (ξ δ.1 : ℂ) (trivialLift δ.1))) =
-        fun δ : B ↦ star (((S δ).1 : Circle) : ℂ) * (ξ δ.1 : ℂ) := by
+        (LineFiber.mk (ξ δ.val : ℂ) (trivialLift δ.val))) =
+        fun δ : B ↦ star (((S δ).1 : Circle) : ℂ) * (ξ δ.val : ℂ) := by
       ext δ
-      have hS_eq : (⟨S δ, hproj δ⟩ : (Twist.trivial G).Fiber δ.1) =
-          ⟨(Twist.trivial G).smulCircle (S δ).1 (trivialLift δ.1).1,
-            ((Twist.trivial G).proj_smulCircle (S δ).1 _).trans (trivialLift δ.1).2⟩ :=
+      have hS_eq : (⟨S δ, hproj δ⟩ : (Twist.trivial G).Fiber δ.val) =
+          ⟨(Twist.trivial G).smulCircle (S δ).1 (trivialLift δ.val).val,
+            ((Twist.trivial G).proj_smulCircle (S δ).1 _).trans (trivialLift δ.val).property⟩ :=
         Subtype.ext (Prod.ext (mul_one (S δ).1).symm (hproj δ))
       rw [hS_eq, LineFiber.coord_smulCircle, LineFiber.coord_mk]
     rw [heq]
-    exact (continuous_star.comp (continuous_subtype_val.comp (continuous_fst.comp hS))).mul
-      (Complex.continuous_ofReal.comp (hξ_cont.comp continuous_subtype_val))
+    exact (continuous_star.comp (continuous_subtypeVal.comp (continuous_fst.comp hS))).mul
+      (Complex.continuous_ofReal.comp (hξ_cont.comp continuous_subtypeVal))
   hasCompactSupport_toFun := by
     rw [sectionSupport_eq_tsupport_norm]
     have hts : tsupport (fun γ ↦ ‖LineFiber.mk (ξ γ : ℂ) (trivialLift γ)‖) = tsupport ξ := by
@@ -198,11 +200,11 @@ private lemma trivialRealSection_mul_star_apply [T2Space (Quiver.Total G)]
   rw [CompactlySupportedSection.convFun_eq_sum_range_of_subset Set.Subset.rfl]
   have hterm : ∀ α : RangeFiber G γ.right,
       CompactlySupportedSection.convRangeTerm f (star f) γ α =
-        LineFiber.mk ((ξ α.1 * ξ (gmul (ginv γ) α.1 (by rw [ginv_left, α.2])) : ℝ) : ℂ)
+        LineFiber.mk ((ξ α.val * ξ (gmul (ginv γ) α.val (by rw [ginv_left, α.property])) : ℝ) : ℂ)
           (trivialLift γ) := fun α ↦ by
-    let β := gmul (ginv α.1) γ (by rw [ginv_left]; exact α.2)
-    have hginv_β : ginv β = gmul (ginv γ) α.1 (by rw [ginv_left, α.2]) :=
-      (ginv_gmul (ginv α.1) γ _).trans (gmul_congr rfl (ginv_ginv α.1) _ _)
+    let β := gmul (ginv α.val) γ (by rw [ginv_left]; exact α.property)
+    have hginv_β : ginv β = gmul (ginv γ) α.val (by rw [ginv_left, α.property]) :=
+      (ginv_gmul (ginv α.val) γ _).trans (gmul_congr rfl (ginv_ginv α.val) _ _)
     have hstar_β : (star f) β = LineFiber.mk (ξ (ginv β) : ℂ) (trivialLift β) := by
       rw [CompactlySupportedSection.star_apply]
       change LineFiber.fiberCast (ginv_ginv β)
@@ -212,12 +214,12 @@ private lemma trivialRealSection_mul_star_apply [T2Space (Quiver.Total G)]
       · simp
       · exact Subtype.ext (Prod.ext inv_one (ginv_ginv β))
     rw [CompactlySupportedSection.convRangeTerm_def]
-    change LineFiber.fiberCast (gmul_gmul_ginv_left α.2)
-      (LineFiber.fiberMul _ (LineFiber.mk (ξ α.1 : ℂ) (trivialLift α.1)) ((star f) β)) = _
+    change LineFiber.fiberCast (gmul_gmul_ginv_left α.property)
+      (LineFiber.fiberMul _ (LineFiber.mk (ξ α.val : ℂ) (trivialLift α.val)) ((star f) β)) = _
     rw [hstar_β, LineFiber.fiberMul_mk, LineFiber.fiberCast_mk, hginv_β]
     congr 1
     · simp
-    · exact Subtype.ext (Prod.ext (mul_one 1) (gmul_gmul_ginv_left α.2))
+    · exact Subtype.ext (Prod.ext (mul_one 1) (gmul_gmul_ginv_left α.property))
   simp_rw [hterm]
   rw [trivialLift_sum_mk]
   congr 1
@@ -225,10 +227,10 @@ private lemma trivialRealSection_mul_star_apply [T2Space (Quiver.Total G)]
     tsum_eq_sum (s := CompactlySupportedSection.rangeSupportFinset f γ.right)]
   · simp
   · intro α hα
-    have hf0 : f α.1 = 0 := by
+    have hf0 : f α.val = 0 := by
       by_contra hne
       exact hα (CompactlySupportedSection.mem_rangeSupportFinset_of_apply_ne_zero hne)
-    have hξ0 : ξ α.1 = 0 := by
+    have hξ0 : ξ α.val = 0 := by
       have := congrArg Norm.norm hf0
       simpa [f, trivialRealSection] using this
     simp [hξ0]
@@ -245,17 +247,17 @@ theorem continuous_groupoidConvSymm [T2Space (Quiver.Total G)]
   rw [continuous_iff_continuousAt]
   intro γ₀
   obtain ⟨B, hB, hγ₀B, _⟩ := exists_isOpenBisection_mem_subset isOpen_univ (Set.mem_univ γ₀)
-  have hS_cont : Continuous (fun δ : B ↦ ((1 : Circle), δ.1)) :=
-    continuous_const.prodMk continuous_subtype_val
-  have hcoord := g.continuous_toFun B (fun δ ↦ (1, δ.1)) hB hS_cont (fun _ ↦ rfl)
-  have heq : (fun δ : B ↦ groupoidConvSymm ξ δ.1) =
-      fun δ : B ↦ (LineFiber.coord (trivialLift δ.1) (g δ.1)).re := by
+  have hS_cont : Continuous (fun δ : B ↦ ((1 : Circle), δ.val)) :=
+    continuous_const.prodMk continuous_subtypeVal
+  have hcoord := g.continuous_toFun B (fun δ ↦ (1, δ.val)) hB hS_cont (fun _ ↦ rfl)
+  have heq : (fun δ : B ↦ groupoidConvSymm ξ δ.val) =
+      fun δ : B ↦ (LineFiber.coord (trivialLift δ.val) (g δ.val)).re := by
     ext δ
-    have hg : g δ.1 = LineFiber.mk (groupoidConvSymm ξ δ.1 : ℂ) (trivialLift δ.1) :=
-      trivialRealSection_mul_star_apply ξ hξ_cont hξ_supp δ.1
+    have hg : g δ.val = LineFiber.mk (groupoidConvSymm ξ δ.val : ℂ) (trivialLift δ.val) :=
+      trivialRealSection_mul_star_apply ξ hξ_cont hξ_supp δ.val
     rw [hg, LineFiber.coord_mk, Complex.ofReal_re]
   have hsub : ContinuousAt ((groupoidConvSymm ξ) ∘ Subtype.val) (⟨γ₀, hγ₀B⟩ : B) := by
-    change ContinuousAt (fun δ : B ↦ groupoidConvSymm ξ δ.1) ⟨γ₀, hγ₀B⟩
+    change ContinuousAt (fun δ : B ↦ groupoidConvSymm ξ δ.val) ⟨γ₀, hγ₀B⟩
     rw [heq]
     exact (Complex.continuous_re.comp hcoord).continuousAt
   exact hB.isOpen.isOpenEmbedding_subtypeVal.continuousAt_iff.mp hsub
@@ -282,18 +284,18 @@ theorem hasCompactSupport_groupoidConvSymm [T2Space (Quiver.Total G)]
 
 omit [TopologicalSpace G] [TopologicalSpace (Quiver.Total G)] [IsEtaleGroupoid G] in
 private noncomputable def rangeFiberEquivOfSourceFiber {x : G} (δ : SourceFiber G x) :
-    RangeFiber G x ≃ RangeFiber G δ.1.right where
-  toFun ζ := ⟨gmul δ.1 ζ.1 (δ.2.trans ζ.2.symm), gmul_right _ _ _⟩
-  invFun η := ⟨gmul (ginv δ.1) η.1 (by rw [ginv_left, η.2]),
-    (gmul_right _ _ _).trans (by rw [ginv_right, δ.2])⟩
-  left_inv ζ := Subtype.ext (ginv_gmul_gmul_left (δ.2.trans ζ.2.symm))
-  right_inv η := Subtype.ext (gmul_gmul_ginv_left η.2.symm)
+    RangeFiber G x ≃ RangeFiber G δ.val.right where
+  toFun ζ := ⟨gmul δ.val ζ.val (δ.property.trans ζ.property.symm), gmul_right _ _ _⟩
+  invFun η := ⟨gmul (ginv δ.val) η.val (by rw [ginv_left, η.property]),
+    (gmul_right _ _ _).trans (by rw [ginv_right, δ.property])⟩
+  left_inv ζ := Subtype.ext (ginv_gmul_gmul_left (δ.property.trans ζ.property.symm))
+  right_inv η := Subtype.ext (gmul_gmul_ginv_left η.property.symm)
 
 omit [TopologicalSpace G] [TopologicalSpace (Quiver.Total G)] [IsEtaleGroupoid G] in
 private lemma gmul_ginv_pair_gmul {x : G} (δ₁ δ₂ : SourceFiber G x) (ζ : RangeFiber G x) :
-    gmul (ginv (gmul δ₁.1 (ginv δ₂.1) (by rw [ginv_right, δ₁.2, δ₂.2])))
-      (gmul δ₁.1 ζ.1 (δ₁.2.trans ζ.2.symm)) (by simp) =
-      gmul δ₂.1 ζ.1 (δ₂.2.trans ζ.2.symm) := by
+    gmul (ginv (gmul δ₁.val (ginv δ₂.val) (by rw [ginv_right, δ₁.property, δ₂.property])))
+      (gmul δ₁.val ζ.val (δ₁.property.trans ζ.property.symm)) (by simp) =
+      gmul δ₂.val ζ.val (δ₂.property.trans ζ.property.symm) := by
   obtain ⟨⟨a₁, b₁, f₁⟩, h₁⟩ := δ₁
   obtain ⟨⟨a₂, b₂, f₂⟩, h₂⟩ := δ₂
   obtain ⟨⟨c, d, g⟩, h₃⟩ := ζ
@@ -313,37 +315,38 @@ theorem isGroupoidPositiveDefinite_groupoidConvSymm {ξ : Quiver.Total G → ℝ
     ((IsCompact.finite_inter_rangeFiber hξ_supp y).toFinset).preimage Subtype.val
       Subtype.val_injective.injOn
   let F : Finset (RangeFiber G x) := Finset.univ.biUnion fun i : Fin n ↦
-    (suppRange (γ i).1.right).map (rangeFiberEquivOfSourceFiber (γ i)).symm.toEmbedding
+    (suppRange (γ i).val.right).map (rangeFiberEquivOfSourceFiber (γ i)).symm.toEmbedding
   have hentry : ∀ i j : Fin n,
-      groupoidConvSymm ξ (gmul (γ i).1 (ginv (γ j).1) (by rw [ginv_right, (γ i).2, (γ j).2])) =
-        ∑ ζ ∈ F, ξ ((rangeFiberEquivOfSourceFiber (γ i) ζ).1) *
-          ξ ((rangeFiberEquivOfSourceFiber (γ j) ζ).1) := fun i j ↦ by
-    let α := gmul (γ i).1 (ginv (γ j).1) (by rw [ginv_right, (γ i).2, (γ j).2])
-    have hα_r : α.right = (γ i).1.right := gmul_right _ _ _
+      groupoidConvSymm ξ (gmul (γ i).val (ginv (γ j).val) (by rw [ginv_right, (γ i).property,
+          (γ j).property])) =
+        ∑ ζ ∈ F, ξ ((rangeFiberEquivOfSourceFiber (γ i) ζ).val) *
+          ξ ((rangeFiberEquivOfSourceFiber (γ j) ζ).val) := fun i j ↦ by
+    let α := gmul (γ i).val (ginv (γ j).val) (by rw [ginv_right, (γ i).property, (γ j).property])
+    have hα_r : α.right = (γ i).val.right := gmul_right _ _ _
     let e : RangeFiber G x ≃ RangeFiber G α.right :=
       (rangeFiberEquivOfSourceFiber (γ i)).trans
-        { toFun := fun η ↦ ⟨η.1, η.2.trans hα_r.symm⟩
-          invFun := fun η ↦ ⟨η.1, η.2.trans hα_r⟩
+        { toFun := fun η ↦ ⟨η.val, η.property.trans hα_r.symm⟩
+          invFun := fun η ↦ ⟨η.val, η.property.trans hα_r⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
     rw [groupoidConvSymm_apply, ← Equiv.tsum_eq e]
     have hcongr : ∀ ζ : RangeFiber G x,
-        ξ (e ζ).1 * ξ (gmul (ginv α) (e ζ).1 (by rw [ginv_left, (e ζ).2])) =
-          ξ ((rangeFiberEquivOfSourceFiber (γ i) ζ).1) *
-            ξ ((rangeFiberEquivOfSourceFiber (γ j) ζ).1) := fun ζ ↦ by
+        ξ (e ζ).val * ξ (gmul (ginv α) (e ζ).val (by rw [ginv_left, (e ζ).property])) =
+          ξ ((rangeFiberEquivOfSourceFiber (γ i) ζ).val) *
+            ξ ((rangeFiberEquivOfSourceFiber (γ j) ζ).val) := fun ζ ↦ by
       congr 2
       dsimp only [e, rangeFiberEquivOfSourceFiber, Equiv.trans_apply]
       exact gmul_ginv_pair_gmul (γ i) (γ j) ζ
     rw [tsum_congr hcongr]
     refine tsum_eq_sum fun ζ hζF ↦ ?_
-    have hnot : rangeFiberEquivOfSourceFiber (γ i) ζ ∉ suppRange (γ i).1.right := fun hmem ↦
+    have hnot : rangeFiberEquivOfSourceFiber (γ i) ζ ∉ suppRange (γ i).val.right := fun hmem ↦
       hζF (Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i,
         Finset.mem_map.mpr ⟨_, hmem, (rangeFiberEquivOfSourceFiber (γ i)).symm_apply_apply ζ⟩⟩)
-    have hξ0 : ξ ((rangeFiberEquivOfSourceFiber (γ i) ζ).1) = 0 := by
+    have hξ0 : ξ ((rangeFiberEquivOfSourceFiber (γ i) ζ).val) = 0 := by
       by_contra hne
       apply hnot
       simp only [suppRange, Finset.mem_preimage, Set.Finite.mem_toFinset, Set.mem_inter_iff]
-      exact ⟨subset_tsupport ξ hne, (rangeFiberEquivOfSourceFiber (γ i) ζ).2⟩
+      exact ⟨subset_tsupport ξ hne, (rangeFiberEquivOfSourceFiber (γ i) ζ).property⟩
     rw [hξ0, zero_mul]
   rw [Matrix.posSemidef_iff_dotProduct_mulVec]
   refine ⟨?_, fun v ↦ ?_⟩
@@ -351,15 +354,15 @@ theorem isGroupoidPositiveDefinite_groupoidConvSymm {ξ : Quiver.Total G → ℝ
     simp only [Matrix.conjTranspose_apply, Matrix.of_apply, hentry]
     simp [mul_comm]
   · have hquad : star v ⬝ᵥ (Matrix.of fun i j : Fin n ↦
-        (groupoidConvSymm ξ (gmul (γ i).1 (ginv (γ j).1)
-          (by rw [ginv_right, (γ i).2, (γ j).2])) : ℂ)) *ᵥ v =
-        ∑ ζ ∈ F, star (∑ j : Fin n, v j * (ξ ((rangeFiberEquivOfSourceFiber (γ j) ζ).1) : ℂ)) *
-          (∑ j : Fin n, v j * (ξ ((rangeFiberEquivOfSourceFiber (γ j) ζ).1) : ℂ)) := by
+        (groupoidConvSymm ξ (gmul (γ i).val (ginv (γ j).val)
+          (by rw [ginv_right, (γ i).property, (γ j).property])) : ℂ)) *ᵥ v =
+        ∑ ζ ∈ F, star (∑ j : Fin n, v j * (ξ ((rangeFiberEquivOfSourceFiber (γ j) ζ).val) : ℂ)) *
+          (∑ j : Fin n, v j * (ξ ((rangeFiberEquivOfSourceFiber (γ j) ζ).val) : ℂ)) := by
       simp only [dotProduct, Matrix.mulVec, Matrix.of_apply, hentry, Pi.star_apply,
         Complex.ofReal_sum, Complex.ofReal_mul, star_sum, Finset.mul_sum, Finset.sum_mul]
       trans ∑ i : Fin n, ∑ ζ ∈ F, ∑ j : Fin n,
-          star (v i) * ((ξ ((rangeFiberEquivOfSourceFiber (γ i) ζ).1) : ℂ) *
-            (ξ ((rangeFiberEquivOfSourceFiber (γ j) ζ).1) : ℂ) * v j)
+          star (v i) * ((ξ ((rangeFiberEquivOfSourceFiber (γ i) ζ).val) : ℂ) *
+            (ξ ((rangeFiberEquivOfSourceFiber (γ j) ζ).val) : ℂ) * v j)
       · exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
       · rw [Finset.sum_comm]
         refine Finset.sum_congr rfl fun ζ _ ↦ ?_
@@ -369,7 +372,7 @@ theorem isGroupoidPositiveDefinite_groupoidConvSymm {ξ : Quiver.Total G → ℝ
         ring
     rw [hquad]
     refine Finset.sum_nonneg fun ζ _ ↦ ?_
-    set z := ∑ j : Fin n, v j * (ξ ((rangeFiberEquivOfSourceFiber (γ j) ζ).1) : ℂ)
+    set z := ∑ j : Fin n, v j * (ξ ((rangeFiberEquivOfSourceFiber (γ j) ζ).val) : ℂ)
     rw [RCLike.star_def, mul_comm, Complex.mul_conj]
     exact Complex.zero_le_real.mpr (Complex.normSq_nonneg z)
 
@@ -378,7 +381,7 @@ $\sum_{\eta \in G^x} \xi(\eta)^2 \le 1$ for all $x \in G^{(0)}$, then
 $\|(k_\xi(\gamma) : \mathbb{C})\| \le 1$ for every $\gamma \in G$. -/
 theorem norm_groupoidConvSymm_le_one {ξ : Quiver.Total G → ℝ}
     (hξ_supp : HasCompactSupport ξ)
-    (hξ_norm : ∀ x : G, ∑' η : RangeFiber G x, ξ η.1 ^ 2 ≤ 1)
+    (hξ_norm : ∀ x : G, ∑' η : RangeFiber G x, ξ η.val ^ 2 ≤ 1)
     (γ : Quiver.Total G) :
     ‖(groupoidConvSymm ξ γ : ℂ)‖ ≤ 1 := by
   refine (isGroupoidPositiveDefinite_groupoidConvSymm hξ_supp).norm_le_of_forall_unit_le
@@ -456,21 +459,22 @@ private lemma eventuallyEq_ncard_rangeFiber [CompactSpace (Quiver.Total G)] (x�
     hF_closed.isOpen_compl.inter (isOpen_biInter_finset fun γ _ ↦ (hB_bis γ).image_right_isOpen)
   have hx₀V : x₀ ∈ V := ⟨hx₀_not_F, Set.mem_iInter₂.mpr fun γ hγS ↦ ⟨γ, hγB γ, (hmemS γ).mp hγS⟩⟩
   filter_upwards [hVo_G.mem_nhds hx₀V] with y hyV
-  have hex : ∀ γ : S, ∃ η : Quiver.Total G, η ∈ B γ.1 ∧ η.right = y := fun γ ↦
-    Set.mem_iInter₂.mp hyV.2 γ.1 γ.2
+  have hex : ∀ γ : S, ∃ η : Quiver.Total G, η ∈ B γ.val ∧ η.right = y := fun γ ↦
+    Set.mem_iInter₂.mp hyV.2 γ.val γ.property
   choose φ hφB hφr using hex
   let f : S → RangeFiber G y := fun γ ↦ ⟨φ γ, hφr γ⟩
   have hbij : Function.Bijective f := by
     refine ⟨fun γ₁ γ₂ hfeq ↦ ?_, fun η ↦ ?_⟩
     · by_contra hne
-      have hne_val : γ₁.1 ≠ γ₂.1 := fun hv ↦ hne (Subtype.ext hv)
+      have hne_val : γ₁.val ≠ γ₂.val := fun hv ↦ hne (Subtype.ext hv)
       have hφeq : φ γ₁ = φ γ₂ := congrArg Subtype.val hfeq
-      exact Set.disjoint_left.mp (hB_disj γ₁.2 γ₂.2 hne_val) (hφB γ₁) (hφeq.symm ▸ hφB γ₂)
-    · have hη_not_C : η.1 ∉ C := fun hC ↦ hyV.1 ⟨η.1, hC, η.2⟩
+      exact Set.disjoint_left.mp (hB_disj γ₁.property γ₂.property hne_val) (hφB γ₁)
+          (hφeq.symm ▸ hφB γ₂)
+    · have hη_not_C : η.val ∉ C := fun hC ↦ hyV.1 ⟨η.val, hC, η.property⟩
       rw [Set.notMem_compl_iff] at hη_not_C
       obtain ⟨γ, hγS, hηB⟩ := Set.mem_iUnion₂.mp hη_not_C
       refine ⟨⟨γ, hγS⟩, Subtype.ext ?_⟩
-      exact (hB_bis γ).injOn_right (hφB ⟨γ, hγS⟩) hηB ((hφr ⟨γ, hγS⟩).trans η.2.symm)
+      exact (hB_bis γ).injOn_right (hφB ⟨γ, hγS⟩) hηB ((hφr ⟨γ, hγS⟩).trans η.property.symm)
   calc (rangeFiber G y).ncard
       = Nat.card (RangeFiber G y) := (Nat.card_coe_set_eq _).symm
     _ = Nat.card S := (Nat.card_congr (Equiv.ofBijective f hbij)).symm
@@ -501,9 +505,9 @@ theorem isTopologicallyAmenable_of_compactSpace [CompactSpace (Quiver.Total G)] 
     have hpos : (0 : ℝ) < (rangeFiber G x).ncard :=
       Nat.cast_pos.mpr (one_le_ncard_rangeFiber_of_compactSpace x)
     rw [tsum_fintype]
-    have hsq : ∀ η : RangeFiber G x, ξ η.1 ^ 2 = ((rangeFiber G x).ncard : ℝ)⁻¹ := fun η ↦ by
+    have hsq : ∀ η : RangeFiber G x, ξ η.val ^ 2 = ((rangeFiber G x).ncard : ℝ)⁻¹ := fun η ↦ by
       dsimp only [ξ]
-      rw [η.2, Real.sq_sqrt (inv_nonneg.mpr hpos.le)]
+      rw [η.property, Real.sq_sqrt (inv_nonneg.mpr hpos.le)]
     simp_rw [hsq]
     have hcard_eq : Nat.card (RangeFiber G x) = (rangeFiber G x).ncard :=
       Nat.card_coe_set_eq (rangeFiber G x)
@@ -517,11 +521,11 @@ theorem isTopologicallyAmenable_of_compactSpace [CompactSpace (Quiver.Total G)] 
     have hconv_one : groupoidConvSymm ξ γ = 1 := by
       rw [groupoidConvSymm_apply, tsum_fintype]
       have hterm : ∀ η : RangeFiber G γ.right,
-          ξ η.1 * ξ (gmul (ginv γ) η.1 (by rw [ginv_left, η.2])) =
+          ξ η.val * ξ (gmul (ginv γ) η.val (by rw [ginv_left, η.property])) =
             ((rangeFiber G γ.right).ncard : ℝ)⁻¹ := fun η ↦ by
-        have h1 : ξ η.1 = Real.sqrt (((rangeFiber G γ.right).ncard : ℝ)⁻¹) := by
-          dsimp only [ξ]; rw [η.2]
-        have h2 : ξ (gmul (ginv γ) η.1 (by rw [ginv_left, η.2])) =
+        have h1 : ξ η.val = Real.sqrt (((rangeFiber G γ.right).ncard : ℝ)⁻¹) := by
+          dsimp only [ξ]; rw [η.property]
+        have h2 : ξ (gmul (ginv γ) η.val (by rw [ginv_left, η.property])) =
             Real.sqrt (((rangeFiber G γ.right).ncard : ℝ)⁻¹) := by
           dsimp only [ξ]; rw [gmul_right, ginv_right, ncard_rangeFiber_left_eq_right γ]
         rw [h1, h2, Real.mul_self_sqrt (inv_nonneg.mpr hpos.le)]
@@ -541,14 +545,14 @@ section DiscreteGroups
 
 private def singleObj_rangeFiber_equiv (Γ : Type*) [Group Γ] (x : SingleObj Γ) :
     RangeFiber (SingleObj Γ) x ≃ Γ where
-  toFun η := η.1.hom
+  toFun η := η.val.hom
   invFun g := ⟨⟨SingleObj.star Γ, SingleObj.star Γ, g⟩, Subsingleton.elim _ _⟩
   left_inv := by rintro ⟨⟨a, b, g⟩, _⟩; cases a; cases b; rfl
   right_inv _ := rfl
 
 private lemma singleObj_rangeFiber_equiv_symm_val (Γ : Type*) [Group Γ] (x : SingleObj Γ)
     (g : Γ) :
-    ((singleObj_rangeFiber_equiv Γ x).symm g).1 = ⟨SingleObj.star Γ, SingleObj.star Γ, g⟩ := rfl
+    ((singleObj_rangeFiber_equiv Γ x).symm g).val = ⟨SingleObj.star Γ, SingleObj.star Γ, g⟩ := rfl
 
 private lemma singleObj_groupoidConvSymm_eq (Γ : Type*) [Group Γ] [TopologicalSpace Γ]
     (ξ : Quiver.Total (SingleObj Γ) → ℝ) (g : Γ) :
@@ -560,11 +564,11 @@ private lemma singleObj_groupoidConvSymm_eq (Γ : Type*) [Group Γ] [Topological
   change (∑' η : RangeFiber (SingleObj Γ) (SingleObj.star Γ), _) = _
   rw [← Equiv.tsum_eq e.symm]
   refine tsum_congr fun y ↦ ?_
-  have he_y : (e.symm y).1 = (TauCeti.OneObjectGroupoid.arrowHomeomorph Γ).symm y := by
+  have he_y : (e.symm y).val = (TauCeti.OneObjectGroupoid.arrowHomeomorph Γ).symm y := by
     rw [singleObj_rangeFiber_equiv_symm_val,
       TauCeti.OneObjectGroupoid.arrowHomeomorph_symm_apply]
   have hmul : gmul (ginv ((TauCeti.OneObjectGroupoid.arrowHomeomorph Γ).symm g))
-      (e.symm y).1 rfl = (TauCeti.OneObjectGroupoid.arrowHomeomorph Γ).symm (g⁻¹ * y) := by
+      (e.symm y).val rfl = (TauCeti.OneObjectGroupoid.arrowHomeomorph Γ).symm (g⁻¹ * y) := by
     apply (TauCeti.OneObjectGroupoid.arrowHomeomorph Γ).injective
     rw [gmul_def, ginv_def, TauCeti.OneObjectGroupoid.arrowHomeomorph_comp,
       TauCeti.OneObjectGroupoid.arrowHomeomorph_inverse, he_y,
@@ -625,7 +629,7 @@ theorem isTopologicallyAmenable_singleObj_iff (Γ : Type*) [Group Γ] [Topologic
         have h1 := hξ_norm (SingleObj.star Γ)
         rw [← Equiv.tsum_eq (singleObj_rangeFiber_equiv Γ (SingleObj.star Γ)).symm] at h1
         have heq_s : (fun c : Γ ↦
-            ξ ((singleObj_rangeFiber_equiv Γ (SingleObj.star Γ)).symm c).1 ^ 2) =
+            ξ ((singleObj_rangeFiber_equiv Γ (SingleObj.star Γ)).symm c).val ^ 2) =
             fun c : Γ ↦ φ c ^ 2 := by
           ext c; dsimp only [φ]
           rw [singleObj_rangeFiber_equiv_symm_val,
@@ -776,7 +780,7 @@ theorem isTopologicallyAmenable_singleObj_iff (Γ : Type*) [Group Γ] [Topologic
     refine ⟨ξ, continuous_of_discreteTopology, hξ_supp, fun _ ↦ Real.sqrt_nonneg _,
       fun x ↦ ?_, fun γ hγK ↦ ?_⟩
     · rw [← Equiv.tsum_eq (singleObj_rangeFiber_equiv Γ x).symm]
-      have hsq : (fun y : Γ ↦ ξ ((singleObj_rangeFiber_equiv Γ x).symm y).1 ^ 2) = p := by
+      have hsq : (fun y : Γ ↦ ξ ((singleObj_rangeFiber_equiv Γ x).symm y).val ^ 2) = p := by
         ext y
         dsimp only [ξ]
         rw [singleObj_rangeFiber_equiv_symm_val, TauCeti.OneObjectGroupoid.arrowHomeomorph_apply,
@@ -884,7 +888,8 @@ private lemma card_sourceSupportFinset_le_of_subset {E : Twist G}
     (CompactlySupportedSection.sourceSupportFinset d x).card ≤ N := by
   have : Finite ↑(K ∩ sourceFiber G x) := (hN x).1.to_subtype
   let incl : CompactlySupportedSection.sourceSupportFinset d x → ↑(K ∩ sourceFiber G x) :=
-    fun η ↦ ⟨η.1.1, ⟨hdK (CompactlySupportedSection.mem_sourceSupportFinset_iff.mp η.2), η.1.2⟩⟩
+    fun η ↦ ⟨η.val.val, ⟨hdK
+        (CompactlySupportedSection.mem_sourceSupportFinset_iff.mp η.property), η.val.property⟩⟩
   have hinj : Function.Injective incl := fun η₁ η₂ h ↦
     Subtype.ext (Subtype.ext (congrArg (Subtype.val : ↑(K ∩ _) → Quiver.Total G) h))
   have hle := Nat.card_le_card_of_injective incl hinj
@@ -900,7 +905,8 @@ private lemma card_rangeSupportFinset_le_of_subset {E : Twist G}
     (CompactlySupportedSection.rangeSupportFinset d x).card ≤ N := by
   have : Finite ↑(K ∩ rangeFiber G x) := (hN x).1.to_subtype
   let incl : CompactlySupportedSection.rangeSupportFinset d x → ↑(K ∩ rangeFiber G x) :=
-    fun α ↦ ⟨α.1.1, ⟨hdK (CompactlySupportedSection.mem_rangeSupportFinset_iff.mp α.2), α.1.2⟩⟩
+    fun α ↦ ⟨α.val.val, ⟨hdK
+        (CompactlySupportedSection.mem_rangeSupportFinset_iff.mp α.property), α.val.property⟩⟩
   have hinj : Function.Injective incl := fun α₁ α₂ h ↦
     Subtype.ext (Subtype.ext (congrArg (Subtype.val : ↑(K ∩ _) → Quiver.Total G) h))
   have hle := Nat.card_le_card_of_injective incl hinj
@@ -968,9 +974,9 @@ theorem mem_closure_sectionsSupportedIn_of_isTopologicallyAmenable
           rw [CompactlySupportedSection.mem_sourceSupportFinset_iff] at hη ⊢
           exact hd_supp hη
         rw [CompactlySupportedSection.sourceL1Norm_eq_sum_of_subset d x hsub]
-        calc ∑ η ∈ CompactlySupportedSection.sourceSupportFinset f x, ‖d η.1‖
-            ≤ ∑ η ∈ CompactlySupportedSection.sourceSupportFinset f x, δ₁ * ‖f η.1‖ :=
-              Finset.sum_le_sum fun η _ ↦ hd_point η.1
+        calc ∑ η ∈ CompactlySupportedSection.sourceSupportFinset f x, ‖d η.val‖
+            ≤ ∑ η ∈ CompactlySupportedSection.sourceSupportFinset f x, δ₁ * ‖f η.val‖ :=
+              Finset.sum_le_sum fun η _ ↦ hd_point η.val
           _ = δ₁ * f.sourceL1Norm x := (Finset.mul_sum _ _ _).symm
           _ ≤ δ₁ * f.iNorm := mul_le_mul_of_nonneg_left (f.sourceL1Norm_le_iNorm x) hδ₁_pos.le
       · have hsub : CompactlySupportedSection.rangeSupportFinset d x ⊆
@@ -978,9 +984,9 @@ theorem mem_closure_sectionsSupportedIn_of_isTopologicallyAmenable
           rw [CompactlySupportedSection.mem_rangeSupportFinset_iff] at hα ⊢
           exact hd_supp hα
         rw [CompactlySupportedSection.rangeL1Norm_eq_sum_of_subset d x hsub]
-        calc ∑ α ∈ CompactlySupportedSection.rangeSupportFinset f x, ‖d α.1‖
-            ≤ ∑ α ∈ CompactlySupportedSection.rangeSupportFinset f x, δ₁ * ‖f α.1‖ :=
-              Finset.sum_le_sum fun α _ ↦ hd_point α.1
+        calc ∑ α ∈ CompactlySupportedSection.rangeSupportFinset f x, ‖d α.val‖
+            ≤ ∑ α ∈ CompactlySupportedSection.rangeSupportFinset f x, δ₁ * ‖f α.val‖ :=
+              Finset.sum_le_sum fun α _ ↦ hd_point α.val
           _ = δ₁ * f.rangeL1Norm x := (Finset.mul_sum _ _ _).symm
           _ ≤ δ₁ * f.iNorm := mul_le_mul_of_nonneg_left (f.rangeL1Norm_le_iNorm x) hδ₁_pos.le
     calc d.reducedNorm ≤ d.iNorm := d.reducedNorm_le_iNorm
@@ -1067,7 +1073,7 @@ theorem mem_closure_sectionsSupportedIn_of_isTopologicallyAmenable
         (fun y ↦ ⟨(hN y).1, (hN y).2.1⟩) x
       calc q.sourceL1Norm x
           ≤ ∑ _ ∈ CompactlySupportedSection.sourceSupportFinset q x, δ₂ :=
-            Finset.sum_le_sum fun η _ ↦ hq_point η.1
+            Finset.sum_le_sum fun η _ ↦ hq_point η.val
         _ = ((CompactlySupportedSection.sourceSupportFinset q x).card : ℝ) * δ₂ := by simp
         _ ≤ (N : ℝ) * δ₂ := mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hcard) hδ₂_pos.le
         _ = ε / 6 := by dsimp only [δ₂]; field_simp
@@ -1075,7 +1081,7 @@ theorem mem_closure_sectionsSupportedIn_of_isTopologicallyAmenable
         (fun y ↦ (hN y).2.2) x
       calc q.rangeL1Norm x
           ≤ ∑ _ ∈ CompactlySupportedSection.rangeSupportFinset q x, δ₂ :=
-            Finset.sum_le_sum fun α _ ↦ hq_point α.1
+            Finset.sum_le_sum fun α _ ↦ hq_point α.val
         _ = ((CompactlySupportedSection.rangeSupportFinset q x).card : ℝ) * δ₂ := by simp
         _ ≤ (N : ℝ) * δ₂ := mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hcard) hδ₂_pos.le
         _ = ε / 6 := by dsimp only [δ₂]; field_simp

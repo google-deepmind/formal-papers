@@ -120,22 +120,22 @@ private theorem exists_equiv_nat_antitone_of_pos_of_tendsto_cofinite [Infinite �
   have hmax_compl (s : Finset ι) : ∃ m : {i : ι // i ∉ s}, ∀ j : {i : ι // i ∉ s}, r j ≤ r m := by
     obtain ⟨x, hx⟩ := s.finite_toSet.infinite_compl.nonempty
     have : Nonempty {i : ι // i ∉ s} := ⟨⟨x, hx⟩⟩
-    exact exists_isMax_of_pos_of_tendsto_cofinite (fun j ↦ hpos j.1)
+    exact exists_isMax_of_pos_of_tendsto_cofinite (fun j ↦ hpos j.val)
       (hr.comp Subtype.val_injective.tendsto_cofinite)
   choose pick hpick using hmax_compl
   let step : ∀ n : ℕ, Fin n → ι :=
-    Nat.rec Fin.elim0 fun _ prev ↦ Fin.snoc prev (pick (Finset.univ.image prev)).1
-  let f : ℕ → ι := fun n ↦ (pick (Finset.univ.image (step n))).1
-  have hstep_val (n : ℕ) : ∀ k : Fin n, step n k = f k.1 := by
+    Nat.rec Fin.elim0 fun _ prev ↦ Fin.snoc prev (pick (Finset.univ.image prev)).val
+  let f : ℕ → ι := fun n ↦ (pick (Finset.univ.image (step n))).val
+  have hstep_val (n : ℕ) : ∀ k : Fin n, step n k = f k.val := by
     induction n with
     | zero => intro k; exact Fin.elim0 k
     | succ n ih =>
       intro k
-      change Fin.snoc (α := fun _ ↦ ι) (step n) (f n) k = f k.1
+      change Fin.snoc (α := fun _ ↦ ι) (step n) (f n) k = f k.val
       refine Fin.lastCases (by simp [Fin.snoc_last]) (fun j ↦ ?_) k
       rw [Fin.snoc_castSucc, ih j]; rfl
   have hf_notMem (n : ℕ) : f n ∉ Finset.univ.image (step n) :=
-    (pick (Finset.univ.image (step n))).2
+    (pick (Finset.univ.image (step n))).property
   have hf_inj : Function.Injective f := by
     intro a b hab
     rcases lt_trichotomy a b with hlt | rfl | hlt
@@ -147,7 +147,7 @@ private theorem exists_equiv_nat_antitone_of_pos_of_tendsto_cofinite [Infinite �
   have hf_max (n : ℕ) (i : ι) (hi : ∀ k < n, i ≠ f k) : r i ≤ r (f n) := by
     refine hpick (Finset.univ.image (step n)) ⟨i, fun hmem ↦ ?_⟩
     obtain ⟨k, -, rfl⟩ := Finset.mem_image.1 hmem
-    exact hi k.1 k.2 (hstep_val n k)
+    exact hi k.val k.isLt (hstep_val n k)
   have hf_anti : Antitone (r ∘ f) :=
     antitone_nat_of_succ_le fun n ↦ hf_max n (f (n + 1)) fun k hk h_eq ↦
       (Nat.ne_of_gt (Nat.lt_succ_of_lt hk)) (hf_inj h_eq)
@@ -172,40 +172,40 @@ theorem tsum_comp_ofReal_decreasingRearrangement
   have hΦ_zero {x : ℝ≥0∞} (hx : x ≤ 0) : Φ x = 0 := le_antisymm (hΦ₀ ▸ hΦ_mono hx) bot_le
   set S : Set ι := {i : ι | 0 < r i}
   have hrearr_S (n : ℕ) :
-      decreasingRearrangement (fun j : S ↦ r j.1) n = decreasingRearrangement r n :=
+      decreasingRearrangement (fun j : S ↦ r j.val) n = decreasingRearrangement r n :=
     decreasingRearrangement_comp_subtypeVal (fun _ hi ↦ hi) n
   have htsum_S :
-      ∑' j : S, Φ (ENNReal.ofReal (r j.1)) = ∑' i : ι, Φ (ENNReal.ofReal (r i)) := by
+      ∑' j : S, Φ (ENNReal.ofReal (r j.val)) = ∑' i : ι, Φ (ENNReal.ofReal (r i)) := by
     refine tsum_subtype_eq_of_support_subset (f := fun i : ι ↦ Φ (ENNReal.ofReal (r i)))
       fun i hi ↦ ?_
     by_contra hnot
     exact hi (hΦ_zero (by simp [le_antisymm (not_lt.1 hnot) (hr₀ i)]))
   rw [← htsum_S]; simp_rw [← hrearr_S]
-  have hrS_pos : ∀ j : S, 0 < r j.1 := fun j ↦ j.2
-  have hrS_null : Tendsto (fun j : S ↦ r j.1) cofinite (𝓝 0) :=
+  have hrS_pos : ∀ j : S, 0 < r j.val := fun j ↦ j.property
+  have hrS_null : Tendsto (fun j : S ↦ r j.val) cofinite (𝓝 0) :=
     hr.comp Subtype.val_injective.tendsto_cofinite
   by_cases hfin : Finite S
   · cases nonempty_fintype S
     let k := Fintype.card S
     let e0 : Fin k ≃ S := (Fintype.equivFin S).symm
-    let e : Fin k ≃ S := (Tuple.sortDesc fun m : Fin k ↦ r (e0 m).1).trans e0
-    have he_anti : Antitone (fun m : Fin k ↦ r (e m).1) :=
-      Tuple.antitone_sortDesc fun m : Fin k ↦ r (e0 m).1
-    let g : ℕ → ℝ := fun n ↦ if hn : n < k then r (e ⟨n, hn⟩).1 else 0
-    have hg_eq (n : ℕ) : decreasingRearrangement (fun j : S ↦ r j.1) n = g n := by
-      have hbddS : BddAbove (Set.range fun j : S ↦ r j.1) := hrS_null.bddAbove_range_of_cofinite
+    let e : Fin k ≃ S := (Tuple.sortDesc fun m : Fin k ↦ r (e0 m).val).trans e0
+    have he_anti : Antitone (fun m : Fin k ↦ r (e m).val) :=
+      Tuple.antitone_sortDesc fun m : Fin k ↦ r (e0 m).val
+    let g : ℕ → ℝ := fun n ↦ if hn : n < k then r (e ⟨n, hn⟩).val else 0
+    have hg_eq (n : ℕ) : decreasingRearrangement (fun j : S ↦ r j.val) n = g n := by
+      have hbddS : BddAbove (Set.range fun j : S ↦ r j.val) := hrS_null.bddAbove_range_of_cofinite
       by_cases hn : n < k
       · simp only [g, dite_eq_left hn]
         refine le_antisymm ?_ ?_
         · refine decreasingRearrangement_le_of_card_le (hrS_pos (e ⟨n, hn⟩)).le
-            (s := (Finset.univ.filter fun m : Fin k ↦ m.1 < n).map e.toEmbedding)
+            (s := (Finset.univ.filter fun m : Fin k ↦ m.val < n).map e.toEmbedding)
             (by rw [Finset.card_map, Fin.card_filter_val_lt, min_eq_right hn.le])
             fun j hj ↦ ?_
           obtain ⟨m, rfl⟩ := e.surjective j
           exact he_anti (not_lt.1 fun hlt ↦
             hj (Finset.mem_map.2 ⟨m, Finset.mem_filter.2 ⟨Finset.mem_univ _, hlt⟩, rfl⟩))
         · refine le_decreasingRearrangement hbddS
-            (s := (Finset.univ.filter fun m : Fin k ↦ m.1 < n + 1).map e.toEmbedding)
+            (s := (Finset.univ.filter fun m : Fin k ↦ m.val < n + 1).map e.toEmbedding)
             (by rw [Finset.card_map, Fin.card_filter_val_lt, min_eq_right hn])
             fun j hj ↦ ?_
           obtain ⟨m, hm, rfl⟩ := Finset.mem_map.1 hj
@@ -219,14 +219,14 @@ theorem tsum_comp_ofReal_decreasingRearrangement
     rw [tsum_eq_sum (s := Finset.range k) (fun n hn ↦ by
         have hnk : ¬ n < k := by simpa using hn
         exact hΦ_zero (by simp [g, hnk])),
-      tsum_fintype, ← e.sum_comp (fun j : S ↦ Φ (ENNReal.ofReal (r j.1))),
+      tsum_fintype, ← e.sum_comp (fun j : S ↦ Φ (ENNReal.ofReal (r j.val))),
       ← Fin.sum_univ_eq_sum_range (fun n ↦ Φ (ENNReal.ofReal (g n)))]
-    exact Finset.sum_congr rfl fun m _ ↦ by simp [g, m.2]
+    exact Finset.sum_congr rfl fun m _ ↦ by simp [g, m.isLt]
   · have : Infinite S := not_finite_iff_infinite.1 hfin
     obtain ⟨e, he_anti⟩ := exists_equiv_nat_antitone_of_pos_of_tendsto_cofinite hrS_pos hrS_null
     rw [decreasingRearrangement_eq_of_antitone_embedding he_anti (fun n ↦ (hrS_pos (e n)).le)
       e.toEmbedding (fun _ ↦ rfl) (fun j _ ↦ ⟨e.symm j, e.apply_symm_apply j⟩)]
-    exact e.tsum_eq (fun j : S ↦ Φ (ENNReal.ofReal (r j.1)))
+    exact e.tsum_eq (fun j : S ↦ Φ (ENNReal.ofReal (r j.val)))
 
 /-- Specialization of discrete equimeasurability to `p`-th powers (`0 < p`). -/
 theorem tsum_ofReal_decreasingRearrangement_rpow
@@ -686,13 +686,6 @@ universe u w z
 variable {𝕜 : Type u} [RCLike 𝕜]
   {E : Type w} [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   {F : Type z} [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
-
-/-- The singular-value nuclear gauge of `InnerProductSpace.rankOne 𝕜 v u` equals `‖v‖ₑ * ‖u‖ₑ`. -/
-@[simp]
-theorem nuclearENorm_rankOne (v : F) (u : E) :
-    (rankOne 𝕜 v u).nuclearENorm = ‖v‖ₑ * ‖u‖ₑ := by
-  rw [rankOne_def, nuclearENorm_smulRight, mul_comm, ← ofReal_norm (innerSL 𝕜 u),
-    innerSL_apply_norm, ofReal_norm]
 
 /-- **Rectangular bimodule traciality: ideal membership (left).** If `T : E →L[𝕜] F` has finite
 nuclear gauge and `A : F →L[𝕜] E` is bounded, then `A ∘L T` is trace-class on a complete `E`. -/

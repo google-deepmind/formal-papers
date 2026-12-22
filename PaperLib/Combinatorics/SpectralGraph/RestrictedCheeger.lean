@@ -60,6 +60,11 @@ canonical carriers `SimpleGraph.edgeIsoperimetric`, `SimpleGraph.cutEdgeCount`,
   `SimpleGraph.exists_connected_subset_card_eq`,
   `SimpleGraph.card_sub_one_le_card_edgeFinset_of_connected`.
 - `SimpleGraph.edgeIsoperimetric_top_fin_three`, `SimpleGraph.edgeIsoperimetric_bot_fin_three`.
+
+## References
+
+* Chengli Li, Leyou Xu, Bo Zhou, *Large Complete Minors from a Cheeger Condition*,
+  arXiv:2609.15414 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -317,16 +322,16 @@ theorem edgeIsoperimetric_induce_le_maxDegree {V : Type*} [Fintype V]
   classical
   by_cases hcard : 2 ≤ Fintype.card (U : Set V)
   · obtain ⟨u⟩ := Fintype.card_pos_iff.mp (by omega : 0 < Fintype.card (U : Set V))
-    have hdeg_le : (G.induce (U : Set V)).degree u ≤ G.degree u.1 := by
+    have hdeg_le : (G.induce (U : Set V)).degree u ≤ G.degree u.val := by
       rw [← (G.induce (U : Set V)).card_neighborFinset_eq_degree u,
-        ← G.card_neighborFinset_eq_degree u.1]
+        ← G.card_neighborFinset_eq_degree u.val]
       exact Finset.card_le_card_of_injOn Subtype.val
-        (fun w hw ↦ (G.mem_neighborFinset u.1 w.1).mpr
+        (fun w hw ↦ (G.mem_neighborFinset u.val w.val).mpr
           (((G.induce (U : Set V)).mem_neighborFinset u w).mp hw))
         (fun _ _ _ _ h ↦ Subtype.ext h)
     have h1 := (G.induce (U : Set V)).edgeIsoperimetric_le_degree hcard u
     have h2 : ((G.induce (U : Set V)).degree u : ℝ) ≤ (G.maxDegree : ℝ) := by
-      exact_mod_cast hdeg_le.trans (G.degree_le_maxDegree u.1)
+      exact_mod_cast hdeg_le.trans (G.degree_le_maxDegree u.val)
     exact h1.trans h2
   · have hempty : {r : ℝ | ∃ A : Finset (U : Set V), 0 < A.card ∧
         2 * A.card ≤ Fintype.card (U : Set V) ∧
@@ -368,7 +373,7 @@ theorem vertexBoundaryFinset_induce_subset {V : Type*} [Fintype V]
   simp only [Finset.mem_map, Function.Embedding.coe_subtype, G.mem_vertexBoundaryFinset_iff,
     (G.induce (U : Set V)).mem_vertexBoundaryFinset_iff, induce_adj] at hx ⊢
   rcases hx with ⟨v, ⟨hvA, u, huA, huv⟩, rfl⟩
-  exact ⟨fun ⟨w, hwA, hwu⟩ ↦ hvA (Subtype.ext hwu ▸ hwA), ⟨u.1, ⟨u, huA, rfl⟩, huv⟩⟩
+  exact ⟨fun ⟨w, hwA, hwu⟩ ↦ hvA (Subtype.ext hwu ▸ hwA), ⟨u.val, ⟨u, huA, rfl⟩, huv⟩⟩
 
 /-- The exterior vertex boundary of a singleton `{v}` coincides with `G.neighborFinset v`. -/
 @[simp]

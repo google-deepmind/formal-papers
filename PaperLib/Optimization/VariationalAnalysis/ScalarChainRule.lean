@@ -17,8 +17,8 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.Normed.Module.Convex
-import TauCeti.Analysis.Convex.EffectiveDomain
-import TauCeti.Analysis.Convex.SubgradientImage
+import TauCeti.Analysis.Convex.Function.Minimizer
+import TauCeti.Analysis.Convex.MongeAmpere.Cone
 
 /-!
 # Smooth Outer Chain Rule, Quadratic Proximal Perturbations, and Squared Positive-Part Penalties
@@ -30,9 +30,9 @@ penalties:
 1. **Quadratic proximal perturbations and constrained strongly convex minimizers**:
    `VariationalAnalysis.strongConvexOn_add_half_quad` establishes `(σ * lamMin)`-strong convexity
    under symmetric coercive quadratic perturbations on arbitrary real inner product spaces, and
-   `VariationalAnalysis.existsUnique_isMinOn_of_strongConvexOn` together with
-   `VariationalAnalysis.existsUnique_isMinOn_add_half_quad` prove existence and uniqueness of
-   constrained minimizers over nonempty closed convex sets in finite dimensions.
+   `VariationalAnalysis.existsUnique_isMinOn_add_half_quad` proves existence and uniqueness of
+   constrained minimizers over nonempty closed convex sets in finite dimensions via
+   `StrongConvexOn.existsUnique_isMinOn`.
 2. **Clarke generalized gradient chain rule for smooth scalar outer maps**:
    `VariationalAnalysis.clarkeDirDeriv_comp_of_hasStrictDerivAt` and
    `VariationalAnalysis.clarkeSubdiff_comp_of_hasStrictDerivAt` prove the exact scalar multiplier
@@ -52,14 +52,13 @@ penalties:
    `VariationalAnalysis.subdifferential_shiftedPosPartSq_comp`,
    `VariationalAnalysis.convexOn_and_subdifferential_half_div_max_zero_sq`,
    `VariationalAnalysis.subdifferential_half_max_zero_sq`).
-4. **Nontrivial benchmarks and sharpness**: `VariationalAnalysis.subdifferential_norm_zero`,
-   `VariationalAnalysis.exists_unique_minimizer_outside_origin_and_sharpness`, and
+4. **Nontrivial benchmarks and sharpness**:
+   `VariationalAnalysis.exists_unique_minimizer_outside_origin_and_sharpness` and
    `VariationalAnalysis.subdifferential_shiftedPosPartSq_norm_zero_and_clarke_neg_norm`.
 
 ## Main declarations
 
 - `VariationalAnalysis.strongConvexOn_add_half_quad`,
-  `VariationalAnalysis.existsUnique_isMinOn_of_strongConvexOn`,
   `VariationalAnalysis.existsUnique_isMinOn_add_half_quad`.
 - `VariationalAnalysis.clarkeDirDeriv_comp_of_hasStrictDerivAt`,
   `VariationalAnalysis.clarkeSubdiff_comp_of_hasStrictDerivAt`,
@@ -75,9 +74,14 @@ penalties:
   `VariationalAnalysis.subdifferential_shiftedPosPartSq_comp`,
   `VariationalAnalysis.convexOn_and_subdifferential_half_div_max_zero_sq`,
   `VariationalAnalysis.subdifferential_half_max_zero_sq`.
-- `VariationalAnalysis.subdifferential_norm_zero`,
-  `VariationalAnalysis.exists_unique_minimizer_outside_origin_and_sharpness`,
+- `VariationalAnalysis.exists_unique_minimizer_outside_origin_and_sharpness`,
   `VariationalAnalysis.subdifferential_shiftedPosPartSq_norm_zero_and_clarke_neg_norm`.
+
+## References
+
+* Christian Kanzow, Tanja Neder, *An adaptive proximal safeguarded augmented Lagrangian method
+  for nonsmooth DC problems with convex constraints*, arXiv:2505.15369 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -153,68 +157,6 @@ section UniqueMinimizer
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [FiniteDimensional ℝ H]
 
-/-- Every `μ`-strongly convex function `φ : H → ℝ` (`0 < μ`) on `Set.univ` in a finite-dimensional
-real inner product space `H` attains a unique minimum on any nonempty closed convex set `C`. -/
-theorem existsUnique_isMinOn_of_strongConvexOn {φ : H → ℝ} {μ : ℝ} (hμ : 0 < μ)
-    (hφ : StrongConvexOn Set.univ μ φ) {C : Set H} (hC_ne : C.Nonempty) (hC_cl : IsClosed C)
-    (hC_conv : Convex ℝ C) : ∃! x, x ∈ C ∧ IsMinOn φ C x := by
-  have hconv : ConvexOn ℝ Set.univ φ := hφ.convexOn fun _ ↦ by positivity
-  have hcont : Continuous φ := hconv.locallyLipschitz.continuous
-  let ψ : H → ℝ := fun x ↦ φ x - (μ / 2) * ‖x‖ ^ 2
-  have hpsi : ConvexOn ℝ Set.univ ψ := strongConvexOn_iff_convex.1 hφ
-  have hpsi_epi : Convex ℝ {p : H × ℝ | (ψ p.1 : EReal) ≤ p.2} := by
-    simpa using (TauCeti.convexOn_iff_convex_epigraph_ite (Ω := Set.univ) (u := ψ)).1 hpsi
-  obtain ⟨x₀, hx₀C⟩ := hC_ne
-  obtain ⟨g, hg⟩ := TauCeti.nonempty_subdifferential_of_mem_interior hpsi_epi
-    (fun _ ↦ EReal.coe_ne_bot _) (by simp : x₀ ∈ interior {z : H | (ψ z : EReal) ≠ ⊤})
-  have hsub : ∀ x : H, ψ x₀ + ⟪x - x₀, g⟫_ℝ ≤ ψ x := fun x ↦ by
-    simpa only [innerₗ_apply_apply] using
-      (TauCeti.mem_subdifferential_coe_iff (innerₗ H) ψ).1 hg x
-  let S : Set H := C ∩ {x : H | φ x ≤ φ x₀}
-  have hx₀S : x₀ ∈ S := ⟨hx₀C, show φ x₀ ≤ φ x₀ from le_rfl⟩
-  have hS_cl : IsClosed S := hC_cl.inter (isClosed_le hcont continuous_const)
-  let A : ℝ := ‖g‖
-  let B : ℝ := (μ / 2) * ‖x₀‖ ^ 2 + ‖g‖ * ‖x₀‖
-  let R : ℝ := (2 * A + 2 * Real.sqrt (A ^ 2 + μ * B) + 1) / μ
-  have hS_sub : S ⊆ Metric.closedBall (0 : H) R := by
-    intro x ⟨_, hfx⟩
-    change φ x ≤ φ x₀ at hfx
-    rw [Metric.mem_closedBall, dist_zero_right]
-    have h1 : φ x₀ - (μ / 2) * ‖x₀‖ ^ 2 + ⟪x - x₀, g⟫_ℝ ≤ φ x - (μ / 2) * ‖x‖ ^ 2 := hsub x
-    have hcs : -‖g‖ * (‖x‖ + ‖x₀‖) ≤ ⟪x - x₀, g⟫_ℝ := by
-      nlinarith [(abs_le.1 (abs_real_inner_le_norm (x - x₀) g)).1, norm_sub_le x x₀,
-        norm_nonneg g]
-    have hquad : (μ / 2) * ‖x‖ ^ 2 - A * ‖x‖ - B ≤ 0 := by dsimp only [A, B]; linarith
-    have hsq : μ * ‖x‖ - A ≤ Real.sqrt (A ^ 2 + 2 * μ * B) :=
-      (le_abs_self _).trans ((Real.sqrt_sq_eq_abs _).symm.trans_le
-        (Real.sqrt_le_sqrt (by nlinarith)))
-    have hB_nn : 0 ≤ B := by dsimp only [B]; positivity
-    have hsqrt_le : Real.sqrt (A ^ 2 + 2 * μ * B) ≤ 2 * Real.sqrt (A ^ 2 + μ * B) := by
-      refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
-      rw [mul_pow, Real.sq_sqrt (by positivity)]
-      nlinarith [sq_nonneg A, mul_nonneg hμ.le hB_nn]
-    rw [le_div_iff₀ hμ]
-    dsimp only [A] at hsq ⊢
-    nlinarith [norm_nonneg g]
-  have hS_comp : IsCompact S :=
-    (isCompact_closedBall (0 : H) R).of_isClosed_subset hS_cl hS_sub
-  obtain ⟨xStar, ⟨hxStarC, _⟩, hxStar_min⟩ :=
-    hS_comp.exists_isMinOn ⟨x₀, hx₀S⟩ hcont.continuousOn
-  have hmin : IsMinOn φ C xStar := fun y hyC ↦ by
-    by_cases hyS : φ y ≤ φ x₀
-    · exact hxStar_min ⟨hyC, hyS⟩
-    · exact (hxStar_min hx₀S).trans (lt_of_not_ge hyS).le
-  refine ⟨xStar, ⟨hxStarC, hmin⟩, fun y ⟨hyC, hymin⟩ ↦ ?_⟩
-  by_contra hne
-  have hstrict := (hφ.strictConvexOn hμ).2 (mem_univ xStar) (mem_univ y) (Ne.symm hne)
-    (by norm_num : (0 : ℝ) < 1 / 2) (by norm_num : (0 : ℝ) < 1 / 2) (by norm_num)
-  have hmid : (1 / 2 : ℝ) • xStar + (1 / 2 : ℝ) • y ∈ C :=
-    hC_conv hxStarC hyC (by norm_num) (by norm_num) (by norm_num)
-  have hle_mid : φ xStar ≤ φ ((1 / 2 : ℝ) • xStar + (1 / 2 : ℝ) • y) := hmin hmid
-  have heq : φ xStar = φ y := le_antisymm (hmin hyC) (hymin hxStarC)
-  simp only [smul_eq_mul] at hstrict
-  linarith
-
 /-- In a finite-dimensional real inner product space `H`, adding a positive-definite symmetric
 quadratic proximal term `z ↦ (σ / 2) * ⟪z - x₀, Q (z - x₀)⟫_ℝ` (`lamMin > 0`, `σ > 0`) to a convex
 function `φ : H → ℝ` yields a unique constrained minimizer over any nonempty closed convex set `C`.
@@ -224,9 +166,16 @@ theorem existsUnique_isMinOn_add_half_quad {φ : H → ℝ} (hφ : ConvexOn ℝ 
     {lamMin : ℝ} (hlam : 0 < lamMin) (hQ_pd : ∀ v : H, lamMin * ‖v‖ ^ 2 ≤ ⟪v, Q v⟫_ℝ)
     {σ : ℝ} (hσ : 0 < σ) (x₀ : H)
     {C : Set H} (hC_ne : C.Nonempty) (hC_cl : IsClosed C) (hC_conv : Convex ℝ C) :
-    ∃! x, x ∈ C ∧ IsMinOn (fun z ↦ φ z + (σ / 2) * ⟪z - x₀, Q (z - x₀)⟫_ℝ) C x :=
-  existsUnique_isMinOn_of_strongConvexOn (mul_pos hσ hlam)
-    (strongConvexOn_add_half_quad hφ hQ_symm hQ_pd hσ x₀) hC_ne hC_cl hC_conv
+    ∃! x, x ∈ C ∧ IsMinOn (fun z ↦ φ z + (σ / 2) * ⟪z - x₀, Q (z - x₀)⟫_ℝ) C x := by
+  have hsc := strongConvexOn_add_half_quad hφ hQ_symm hQ_pd hσ x₀
+  have hμ : 0 < σ * lamMin := mul_pos hσ hlam
+  have hsc_C : StrongConvexOn C (σ * lamMin)
+      (fun z ↦ φ z + (σ / 2) * ⟪z - x₀, Q (z - x₀)⟫_ℝ) :=
+    ⟨hC_conv, fun _ _ _ _ _ _ ha hb hab ↦ hsc.2 (mem_univ _) (mem_univ _) ha hb hab⟩
+  have hcont : Continuous (fun z ↦ φ z + (σ / 2) * ⟪z - x₀, Q (z - x₀)⟫_ℝ) :=
+    (hsc.convexOn fun _ ↦ by positivity).locallyLipschitz.continuous
+  exact hsc_C.existsUnique_isMinOn hμ hC_cl.isComplete hC_ne
+    hcont.continuousOn.lowerSemicontinuousOn
 
 end UniqueMinimizer
 
@@ -569,23 +518,6 @@ end ShiftedPosPartSqFiniteDimensional
 
 section Witnesses
 
-/-- On any real inner product space `H`, the convex subdifferential of the norm `z ↦ ‖z‖` at `0`
-is the closed unit ball `Metric.closedBall 0 1`. -/
-theorem subdifferential_norm_zero {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] :
-    TauCeti.subdifferential (innerₗ H) (fun z : H ↦ (‖z‖ : EReal)) 0 =
-      Metric.closedBall (0 : H) 1 := by
-  ext g
-  rw [TauCeti.mem_subdifferential_coe_iff, Metric.mem_closedBall, dist_zero_right]
-  simp only [norm_zero, zero_add, sub_zero, innerₗ_apply_apply]
-  refine ⟨fun h ↦ ?_, fun hg y ↦ ?_⟩
-  · have hself : ‖g‖ ^ 2 ≤ ‖g‖ := by simpa only [real_inner_self_eq_norm_sq] using h g
-    by_contra hgt
-    push Not at hgt
-    nlinarith
-  · calc ⟪y, g⟫_ℝ ≤ ‖y‖ * ‖g‖ := real_inner_le_norm y g
-      _ ≤ ‖y‖ * 1 := mul_le_mul_of_nonneg_left hg (norm_nonneg y)
-      _ = ‖y‖ := mul_one ‖y‖
-
 private lemma exists_unit_vector {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
     [Nontrivial H] : ∃ e : H, ‖e‖ = 1 ∧ e ≠ 0 := by
   obtain ⟨v, hv⟩ := exists_ne (0 : H)
@@ -598,7 +530,7 @@ private lemma exists_unit_vector {H : Type*} [NormedAddCommGroup H] [InnerProduc
    nonzero vector `e ∈ C` that is the unique minimizer of `z ↦ (1 / 2) * ‖z‖ ^ 2` over `C`.
 2. There exists a continuous `0`-strongly convex function `φ : H → ℝ` having no minimizer on
    `Set.univ`, showing sharpness of the hypothesis `0 < μ` in
-   `existsUnique_isMinOn_of_strongConvexOn`. -/
+   `StrongConvexOn.existsUnique_isMinOn`. -/
 theorem exists_unique_minimizer_outside_origin_and_sharpness {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [Nontrivial H] [FiniteDimensional ℝ H] :
     (∃ (C : Set H) (e : H),
@@ -668,10 +600,12 @@ theorem subdifferential_shiftedPosPartSq_norm_zero_and_clarke_neg_norm {H : Type
       (Metric.closedBall (0 : H) u).Nontrivial ∧
       clarkeGradSubdiff (fun z : H ↦ -‖z‖) 0 = Metric.closedBall (0 : H) 1 := by
   obtain ⟨e, he_norm, he_ne⟩ := exists_unit_vector (H := H)
+  have hnorm0 : TauCeti.subdifferential (innerₗ H) (fun z : H ↦ (‖z‖ : EReal)) 0 =
+      Metric.closedBall (0 : H) 1 := by
+    simpa using TauCeti.subdifferential_mul_norm_sub_self (E := H) zero_le_one 0
   refine ⟨?_, ?_, ?_⟩
   · rw [subdifferential_shiftedPosPartSq_comp_of_continuousAt hρ u convexOn_univ_norm
-      continuous_norm.continuousAt, norm_zero, mul_zero, add_zero, max_eq_right hu.le,
-      subdifferential_norm_zero]
+      continuous_norm.continuousAt, norm_zero, mul_zero, add_zero, max_eq_right hu.le, hnorm0]
     ext g
     rw [Set.mem_smul_set_iff_inv_smul_mem₀ hu.ne', Metric.mem_closedBall, Metric.mem_closedBall,
       dist_zero_right, dist_zero_right, norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hu,
@@ -683,7 +617,7 @@ theorem subdifferential_shiftedPosPartSq_norm_zero_and_clarke_neg_norm {H : Type
       contDiff_id.neg convexOn_univ_norm (x := (0 : H)) continuous_norm.continuousAt
     have hderiv : deriv (fun t : ℝ ↦ -t) ‖(0 : H)‖ = -1 := (hasDerivAt_id _).neg.deriv
     rw [show (fun t : ℝ ↦ -t) ∘ (fun z : H ↦ ‖z‖) = fun z : H ↦ -‖z‖ from rfl,
-      hderiv, subdifferential_norm_zero] at hcl
+      hderiv, hnorm0] at hcl
     rw [hcl]
     ext g
     rw [Set.mem_smul_set_iff_inv_smul_mem₀ (by norm_num : (-1 : ℝ) ≠ 0), Metric.mem_closedBall,

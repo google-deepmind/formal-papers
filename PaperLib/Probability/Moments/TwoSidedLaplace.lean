@@ -26,6 +26,11 @@ containing `0` (Mukherjea, Rao, and Suen, 2006).
   form.
 - `ProbabilityTheory.integrable_exp_mul_expMeasure_iff`: exponential integrability under
   `expMeasure r` holds iff `t < r`.
+
+## References
+
+* F. William Townes, *Exponential tilting of subweibull distributions*, arXiv:2407.11386 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -61,6 +61,11 @@ injectivity, order divisibility bounds, and Selberg-type virtual torsion-freenes
   `orderOf_dvd_card_zmod`,
   `normal_finiteIndex_isMulTorsionFree_inf_principalCongruenceSubgroupZMod`, and
   `exists_normal_finiteIndex_isMulTorsionFree_subgroup`.
+
+## References
+
+* Ian Short, Matty Van Son, Andrei Zabolotskii, *Frieze patterns and Farey complexes*,
+  arXiv:2312.12953 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -377,7 +382,7 @@ theorem IsCongruenceSubgroup.finiteIndex {Γ : Subgroup (GeneralLinearGroup ι �
 /-- The intersection of the principal congruence subgroups of `GL(ι, ℤ)` over all nonzero levels is
 trivial. -/
 theorem iInf_principalCongruenceSubgroupZMod_ne_zero :
-    (⨅ N : {N : ℕ // N ≠ 0}, principalCongruenceSubgroupZMod ι N.1) = ⊥ := by
+    (⨅ N : {N : ℕ // N ≠ 0}, principalCongruenceSubgroupZMod ι N.val) = ⊥ := by
   refine (Subgroup.eq_bot_iff_forall _).mpr fun g hg ↦ ?_
   ext i j
   by_contra hij
@@ -427,7 +432,7 @@ theorem isMulTorsionFree_principalCongruenceSubgroupZMod {N : ℕ} (hN : 3 ≤ N
     rw [← pow_mul, Nat.div_mul_cancel hp_dvd, pow_orderOf_eq_one]
   have hh_N : ∀ i j, (N : ℤ) ∣ ((h : Matrix ι ι ℤ) i j - (1 : Matrix ι ι ℤ) i j) :=
     mem_principalCongruenceSubgroupZMod_iff_dvd.mp
-      ((principalCongruenceSubgroupZMod ι N).pow_mem g.2 (d / p))
+      ((principalCongruenceSubgroupZMod ι N).pow_mem g.property (d / p))
   rcases Nat.four_dvd_or_exists_odd_prime_and_dvd_of_two_lt (by omega : 2 < N) with
     h4 | ⟨q, hq, hqN, hq_odd⟩
   · exact pow_prime_ne_one_of_prime_pow_dvd hp Nat.prime_two (by decide) (fun _ ↦ le_rfl) hh1
@@ -528,7 +533,7 @@ theorem injOn_map_intCast_zmod_of_finite {N : ℕ} (hN : 3 ≤ N)
 theorem injective_domRestrict_map_intCast_zmod_of_finite {N : ℕ} (hN : 3 ≤ N)
     (F : Subgroup (GeneralLinearGroup ι ℤ)) [Finite F] :
     Function.Injective ((map (Int.castRingHom (ZMod N))).domRestrict F) :=
-  fun x y hxy ↦ Subtype.ext (injOn_map_intCast_zmod_of_finite hN F x.2 y.2 hxy)
+  fun x y hxy ↦ Subtype.ext (injOn_map_intCast_zmod_of_finite hN F x.property y.property hxy)
 
 /-- For `N ≥ 3`, the cardinality of any finite subgroup `F` of `GL(ι, ℤ)` divides the cardinality
 of the finite group `GL(ι, ZMod N)`. -/
@@ -825,7 +830,7 @@ theorem IsCongruenceSubgroup.finiteIndex {Γ : Subgroup (SpecialLinearGroup ι �
 /-- The intersection of the principal congruence subgroups of `SL(ι, ℤ)` over all nonzero levels is
 trivial. -/
 theorem iInf_principalCongruenceSubgroupZMod_ne_zero :
-    (⨅ N : {N : ℕ // N ≠ 0}, principalCongruenceSubgroupZMod ι N.1) = ⊥ := by
+    (⨅ N : {N : ℕ // N ≠ 0}, principalCongruenceSubgroupZMod ι N.val) = ⊥ := by
   simp_rw [principalCongruenceSubgroupZMod_eq_comap_toGL, ← Subgroup.comap_iInf,
     GeneralLinearGroup.iInf_principalCongruenceSubgroupZMod_ne_zero]
   ext g
@@ -857,7 +862,7 @@ theorem isMulTorsionFree_principalCongruenceSubgroupZMod {N : ℕ} (hN : 3 ≤ N
       (GeneralLinearGroup.principalCongruenceSubgroupZMod ι N) fun x ↦ by
         rw [MonoidHom.domRestrict_apply, ← Subgroup.mem_comap,
           ← principalCongruenceSubgroupZMod_eq_comap_toGL]
-        exact x.2
+        exact x.property
   have hφ : Function.Injective φ := fun x y hxy ↦
     Subtype.ext (toGL_injective (congrArg Subtype.val hxy))
   exact hφ.isMulTorsionFree φ
@@ -916,7 +921,7 @@ theorem injOn_map_intCast_zmod_of_finite {N : ℕ} (hN : 3 ≤ N)
 theorem injective_domRestrict_map_intCast_zmod_of_finite {N : ℕ} (hN : 3 ≤ N)
     (F : Subgroup (SpecialLinearGroup ι ℤ)) [Finite F] :
     Function.Injective ((map (Int.castRingHom (ZMod N))).domRestrict F) :=
-  fun x y hxy ↦ Subtype.ext (injOn_map_intCast_zmod_of_finite hN F x.2 y.2 hxy)
+  fun x y hxy ↦ Subtype.ext (injOn_map_intCast_zmod_of_finite hN F x.property y.property hxy)
 
 /-- For `N ≥ 3`, the cardinality of any finite subgroup `F` of `SL(ι, ℤ)` divides the cardinality
 of the finite group `SL(ι, ZMod N)`. -/

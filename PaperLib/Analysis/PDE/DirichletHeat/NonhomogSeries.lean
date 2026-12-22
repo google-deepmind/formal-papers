@@ -38,6 +38,12 @@ vanishing identically at $x = 1$.
   `DirichletHeat.hasSum_duhamel_spatialSliceLp`,
   `DirichletHeat.tendsto_duhamel_partialSum_of_mem_Ico`,
   `DirichletHeat.not_tendsto_duhamel_partialSum_at_one`.
+
+## References
+
+* Luke Bhan, Yuanyuan Shi, Iasson Karafyllis, Miroslav Krstic, James B. Rawlings,
+  *Moving-Horizon Estimators for Hyperbolic and Parabolic PDEs in 1-D*, arXiv:2401.02516 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,11 +77,11 @@ private lemma exists_duhamel_fixedPoint_Icc {T : ℝ} (hT : 0 < T) (Λ : L2₀ �
   let ψ' : ℝ → L2₀ := fun t ↦ ψ (projIcc 0 T hT.le t)
   let h' : ℝ → L2₀ := fun t ↦ h (projIcc 0 T hT.le t)
   have hψ' : Continuous ψ' :=
-    hψ.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
-      fun _ ↦ (projIcc 0 T hT.le _).2
+    hψ.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
+      fun _ ↦ (projIcc 0 T hT.le _).property
   have hh' : Continuous h' :=
-    hh.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
-      fun _ ↦ (projIcc 0 T hT.le _).2
+    hh.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
+      fun _ ↦ (projIcc 0 T hT.le _).property
   let step : (ℝ → L2₀) → (ℝ → L2₀) := fun f t ↦
     ψ' t + ∫ s in (0 : ℝ)..t,
       unitIntervalHeatSemigroup s (Λ (f (projIcc 0 T hT.le (t - s))) + h' (t - s))
@@ -85,7 +91,7 @@ private lemma exists_duhamel_fixedPoint_Icc {T : ℝ} (hT : 0 < T) (Λ : L2₀ �
     | zero => exact hψ'
     | succ n ih =>
       have harg : Continuous fun r ↦ Λ (wSeq n (projIcc 0 T hT.le r)) + h' r :=
-        (Λ.continuous.comp (ih.comp (continuous_subtype_val.comp continuous_projIcc))).add hh'
+        (Λ.continuous.comp (ih.comp (continuous_subtypeVal.comp continuous_projIcc))).add hh'
       exact hψ'.add (continuous_duhamelHeatIntegral harg)
   obtain ⟨K, hK⟩ := isCompact_Icc.exists_bound_of_continuousOn
     ((hwSeq_cont 1).sub (hwSeq_cont 0)).continuousOn (s := Icc 0 T)
@@ -109,7 +115,7 @@ private lemma exists_duhamel_fixedPoint_Icc {T : ℝ} (hT : 0 < T) (Λ : L2₀ �
             (Λ (wSeq m (projIcc 0 T hT.le (t - s))) + h' (t - s))) volume 0 t := fun m ↦
           (continuous_unitIntervalHeatSemigroup_uncurry.comp
             (continuous_id.prodMk (((Λ.continuous.comp ((hwSeq_cont m).comp
-              (continuous_subtype_val.comp continuous_projIcc))).add hh').comp
+              (continuous_subtypeVal.comp continuous_projIcc))).add hh').comp
               (continuous_const.sub continuous_id)))).intervalIntegrable 0 t
         change (ψ' t + ∫ s in (0 : ℝ)..t, _) - (ψ' t + ∫ s in (0 : ℝ)..t, _) = _
         rw [add_sub_add_left_eq_sub, ← intervalIntegral.integral_sub (hI (n + 1)) (hI n)]
@@ -158,7 +164,7 @@ private lemma exists_duhamel_fixedPoint_Icc {T : ℝ} (hT : 0 < T) (Λ : L2₀ �
   let d : ℕ → ℝ → L2₀ := fun n t ↦ wSeq (n + 1) t - wSeq n t
   let w : ℝ → L2₀ := fun t ↦ ψ' t + ∑' n : ℕ, d n (projIcc 0 T hT.le t)
   have hd_bnd : ∀ n : ℕ, ∀ t : ℝ, ‖d n (projIcc 0 T hT.le t)‖ ≤
-      K' * (M * T) ^ n / (n.factorial : ℝ) := fun n t ↦ hTerm n _ (projIcc 0 T hT.le t).2
+      K' * (M * T) ^ n / (n.factorial : ℝ) := fun n t ↦ hTerm n _ (projIcc 0 T hT.le t).property
   have hUnif : TendstoUniformly
       (fun N t ↦ ψ' t + ∑ n ∈ Finset.range N, d n (projIcc 0 T hT.le t)) w atTop := by
     have h0 := Metric.tendstoUniformly_iff.1 (tendstoUniformly_tsum_nat hSumBnd hd_bnd)
@@ -172,7 +178,7 @@ private lemma exists_duhamel_fixedPoint_Icc {T : ℝ} (hT : 0 < T) (Λ : L2₀ �
     refine hUnif.continuous (Eventually.of_forall fun N ↦ ?_).frequently
     exact hψ'.add (continuous_finsetSum _ fun n _ ↦
       ((hwSeq_cont (n + 1)).sub (hwSeq_cont n)).comp
-        (continuous_subtype_val.comp continuous_projIcc))
+        (continuous_subtypeVal.comp continuous_projIcc))
   have hPartial_eq : ∀ N t, t ∈ Icc 0 T →
       ψ' t + ∑ n ∈ Finset.range N, d n (projIcc 0 T hT.le t) = wSeq N t := fun N t ht ↦ by
     rw [projIcc_of_mem hT.le ht]
@@ -210,7 +216,7 @@ private lemma exists_duhamel_fixedPoint_Icc {T : ℝ} (hT : 0 < T) (Λ : L2₀ �
             (continuous_const.sub continuous_id)))).intervalIntegrable 0 t
       rw [dist_eq_norm, ← intervalIntegral.integral_sub
         (hI (fun r ↦ wSeq n (projIcc 0 T hT.le r))
-          ((hwSeq_cont n).comp (continuous_subtype_val.comp continuous_projIcc)))
+          ((hwSeq_cont n).comp (continuous_subtypeVal.comp continuous_projIcc)))
         (hI w hw_cont)]
       have hpt : ∀ s ∈ Ι (0 : ℝ) t, ‖unitIntervalHeatSemigroup s
             (Λ (wSeq n (projIcc 0 T hT.le (t - s))) + h' (t - s)) -
@@ -254,8 +260,8 @@ private lemma exists_homog_sol_Icc {T : ℝ} (hT : 0 < T) (Λ : L2₀ →L[ℝ] 
   have hV_deriv : ∀ t ∈ Icc 0 T, HasDerivWithinAt V (w t) (Icc 0 T) t := fun t ht ↦ by
     let w' : ℝ → L2₀ := fun r ↦ w (projIcc 0 T hT.le r)
     have hw'c : Continuous w' :=
-      hw_cont.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
-        fun _ ↦ (projIcc 0 T hT.le _).2
+      hw_cont.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
+        fun _ ↦ (projIcc 0 T hT.le _).property
     have hftc' := (intervalIntegral.integral_hasDerivAt_right (hw'c.intervalIntegrable 0 t)
       (hw'c.stronglyMeasurableAtFilter volume (𝓝 t)) hw'c.continuousAt).const_add
       (Wkp.value 2 v₀)
@@ -350,8 +356,8 @@ private lemma exists_sol_shifted_Icc {lam : ℝ → ℝ} (hlam : ContinuousOn la
   have hv₀_BC : HasDirichletZeroBC v₀ := by
     rw [hasDirichletZeroBC_iff]
     dsimp only [v₀]
-    rw [h2Rep_sub, ContinuousMap.sub_apply, ContinuousMap.sub_apply,
-      h2Rep_smul, ContinuousMap.smul_apply, ContinuousMap.smul_apply, smul_eq_mul, smul_eq_mul,
+    rw [h2Rep_sub, sub_apply, sub_apply,
+      h2Rep_smul, smul_apply, smul_apply, smul_eq_mul, smul_eq_mul,
       hu₀_left, hu₀_right, hxRep 0 (by norm_num), hxRep 1 (by norm_num)]
     exact ⟨by ring, by ring⟩
   let U' : ℝ → ℝ := derivWithin U (Ici t₀)
@@ -419,8 +425,8 @@ private lemma exists_sol_shifted_Icc {lam : ℝ → ℝ} (hlam : ContinuousOn la
   · dsimp only [u]; rw [sub_self, hv0]; dsimp only [v₀]; abel
   · have hbc := (hasDirichletZeroBC_iff _).1 (hv_props (t - t₀) (hmaps_sub ht)).1
     dsimp only [u]
-    rw [h2Rep_add, ContinuousMap.add_apply, ContinuousMap.add_apply,
-      h2Rep_smul, ContinuousMap.smul_apply, ContinuousMap.smul_apply, smul_eq_mul, smul_eq_mul,
+    rw [h2Rep_add, add_apply, add_apply,
+      h2Rep_smul, smul_apply, smul_apply, smul_eq_mul, smul_eq_mul,
       hbc.1, hbc.2, hxRep 0 (by norm_num), hxRep 1 (by norm_num)]
     exact ⟨by ring, by ring⟩
   · have hsub : HasDerivWithinAt (fun r : ℝ ↦ r - t₀) 1 (Icc t₀ (t₀ + T)) t := by
@@ -593,7 +599,7 @@ theorem repr_spatialSliceLp_eq_duhamel {U : ℝ → ℝ} {F : ℝ → L2₀} {t�
     have hL := L.hasFDerivAt.comp_hasDerivWithinAt τ hp
     refine hL.congr_deriv ?_
     change B.repr (h2SecondDerivLp (u τ) + lamMulLp _ _ (Wkp.value 2 (u τ)) + F τ) k = _
-    rw [lamMulLp_zero_eq_zero, add_zero, map_add, lp.coeFn_add, Pi.add_apply,
+    rw [lamMulLp_zero_eq_zero, add_zero, map_add, FunLike.coe_add, Pi.add_apply,
       repr_h2SecondDerivLp, hu.bc_left τ hτ.1, hu.bc_right τ hτ.1]
     dsimp only [μ, c]; ring
   have hφ_deriv : ∀ τ : ℝ, HasDerivAt φ (μ * φ τ) τ := fun τ ↦ by
@@ -608,7 +614,7 @@ theorem repr_spatialSliceLp_eq_duhamel {U : ℝ → ℝ} {F : ℝ → L2₀} {t�
       (Icc t₀ t) τ := fun τ hτ ↦ by
     have hm := (hφ_deriv τ).hasDerivWithinAt.mul (hc_deriv τ hτ)
     refine hm.congr_deriv ?_
-    dsimp only [g]; ring
+    ring
   have hc_cont : ContinuousOn c (Icc t₀ t) := by
     have hval : ContinuousOn (fun τ ↦ Wkp.value 2 (u τ)) (Icc t₀ t) :=
       ((Wkp.valueL 2).continuous.comp_continuousOn

@@ -84,7 +84,7 @@ private lemma not_small_boundary_of_isVertexConnected_three {G : SimpleGraph V}
   have hpre := (SimpleGraph.isVertexConnected_iff.mp h3).2 hS_lt
   obtain ⟨p⟩ := hpre ⟨u₀, hu₀S⟩ ⟨w, hwS⟩
   have hstay : ∀ {a b : ↥((S : Set V)ᶜ)}, (G.induce (S : Set V)ᶜ).Walk a b →
-      a.1 ∈ U → b.1 ∈ U := by
+      a.val ∈ U → b.val ∈ U := by
     intro a b walk
     induction walk with
     | nil => exact id
@@ -92,7 +92,7 @@ private lemma not_small_boundary_of_isVertexConnected_three {G : SimpleGraph V}
       intro hxU
       apply ih
       by_contra hyU
-      exact hno x.1 hxU y.1 hyU y.2 hadj
+      exact hno x.val hxU y.val hyU y.property hadj
   exact hwU (hstay p hu₀)
 
 variable [Fintype V] [DecidableEq V]
@@ -109,8 +109,8 @@ private lemma kill_zero_twoSep_lobe {G : SimpleGraph V} {B X Y : Finset V} {x y 
     (hsep.2.1 ▸ Finset.mem_inter.mpr ⟨h, (Finset.mem_sdiff.mp hyY).1⟩)
   let L : Finset V := B ∩ (X \ Y)
   let R : Finset V := B ∩ (Y \ X)
-  let Lb : Finset ↥(B : Set V) := Finset.univ.filter fun u ↦ u.1 ∈ L
-  let Rb : Finset ↥(B : Set V) := Finset.univ.filter fun u ↦ u.1 ∈ R
+  let Lb : Finset ↥(B : Set V) := Finset.univ.filter fun u ↦ u.val ∈ L
+  let Rb : Finset ↥(B : Set V) := Finset.univ.filter fun u ↦ u.val ∈ R
   apply not_zero_cut_deleteEdge_of_isVertexConnected_two (by rwa [card_coe_set]) hB2
     (x := ⟨x, hxB⟩) (y := ⟨y, hyB⟩) (L := Lb) (R := Rb)
     (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_inter.mpr
@@ -122,26 +122,26 @@ private lemma kill_zero_twoSep_lobe {G : SimpleGraph V} {B X Y : Finset V} {x y 
       (Finset.mem_sdiff.mp (Finset.mem_inter.mp (Finset.mem_filter.mp huR).2).2).1
   · ext u; simp only [Lb, Rb, Finset.mem_union, Finset.mem_filter, Finset.mem_univ,
       true_and, iff_true]
-    have huB : u.1 ∈ B := Finset.mem_coe.mp u.2
-    have hnot_rs : u.1 ∉ ({r, s} : Finset V) := by
+    have huB : u.val ∈ B := Finset.mem_coe.mp u.property
+    have hnot_rs : u.val ∉ ({r, s} : Finset V) := by
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
       exact ⟨fun h ↦ hrB (h ▸ huB), fun h ↦ hsB (h ▸ huB)⟩
-    rcases Finset.mem_union.mp (hsep.1.symm ▸ Finset.mem_univ u.1) with huX | huY
+    rcases Finset.mem_union.mp (hsep.1.symm ▸ Finset.mem_univ u.val) with huX | huY
     · exact Or.inl (Finset.mem_inter.mpr ⟨huB, Finset.mem_sdiff.mpr ⟨huX, fun huY ↦
         hnot_rs (hsep.2.1 ▸ Finset.mem_inter.mpr ⟨huX, huY⟩)⟩⟩)
     · exact Or.inr (Finset.mem_inter.mpr ⟨huB, Finset.mem_sdiff.mpr ⟨huY, fun huX ↦
         hnot_rs (hsep.2.1 ▸ Finset.mem_inter.mpr ⟨huX, huY⟩)⟩⟩)
   · intro u huL v hvR hadj
     obtain ⟨hGuv, hne'⟩ := deleteEdges_adj.mp hadj
-    have hG'uv : (G.deleteEdges {s(x, y)}).Adj u.1 v.1 :=
+    have hG'uv : (G.deleteEdges {s(x, y)}).Adj u.val v.val :=
       deleteEdges_adj.mpr ⟨hGuv, fun h ↦ hne' (by
         rcases Sym2.eq_iff.mp h with ⟨h1, h2⟩ | ⟨h1, h2⟩
         · exact Sym2.eq_iff.mpr (Or.inl ⟨Subtype.ext h1, Subtype.ext h2⟩)
         · exact Sym2.eq_iff.mpr (Or.inr ⟨Subtype.ext h1, Subtype.ext h2⟩))⟩
-    exact hsep.2.2.2.2.2 u.1
+    exact hsep.2.2.2.2.2 u.val
       (Finset.mem_sdiff.mp (Finset.mem_inter.mp (Finset.mem_filter.mp huL).2).2).1
       (Finset.mem_sdiff.mp (Finset.mem_inter.mp (Finset.mem_filter.mp huL).2).2).2
-      v.1 (Finset.mem_sdiff.mp (Finset.mem_inter.mp (Finset.mem_filter.mp hvR).2).2).1
+      v.val (Finset.mem_sdiff.mp (Finset.mem_inter.mp (Finset.mem_filter.mp hvR).2).2).1
       (Finset.mem_sdiff.mp (Finset.mem_inter.mp (Finset.mem_filter.mp hvR).2).2).2 hG'uv
 
 private lemma kill_one_twoSep_lobe {G : SimpleGraph V} {B X Y : Finset V} {p q x y r s c : V}
@@ -159,8 +159,8 @@ private lemma kill_one_twoSep_lobe {G : SimpleGraph V} {B X Y : Finset V} {p q x
     (hsep.2.1 ▸ Finset.mem_inter.mpr ⟨h, (Finset.mem_sdiff.mp hyY).1⟩)
   let L : Finset V := B ∩ (X \ Y)
   let R : Finset V := B ∩ (Y \ X)
-  let Lb : Finset ↥(B : Set V) := Finset.univ.filter fun u ↦ u.1 ∈ L
-  let Rb : Finset ↥(B : Set V) := Finset.univ.filter fun u ↦ u.1 ∈ R
+  let Lb : Finset ↥(B : Set V) := Finset.univ.filter fun u ↦ u.val ∈ L
+  let Rb : Finset ↥(B : Set V) := Finset.univ.filter fun u ↦ u.val ∈ R
   let c' : ↥(B : Set V) := ⟨c, hcB⟩
   have hcX : c ∈ X := (Finset.mem_inter.mp (hsep.2.1.symm ▸ hc_rs)).1
   have hcY : c ∈ Y := (Finset.mem_inter.mp (hsep.2.1.symm ▸ hc_rs)).2
@@ -177,21 +177,21 @@ private lemma kill_one_twoSep_lobe {G : SimpleGraph V} {B X Y : Finset V} {p q x
       (Finset.mem_sdiff.mp (Finset.mem_inter.mp (Finset.mem_filter.mp huR).2).2).1
   · ext u; simp only [Lb, Rb, Finset.mem_union, Finset.mem_filter, Finset.mem_univ,
       true_and, Finset.mem_singleton, iff_true]
-    have huB : u.1 ∈ B := Finset.mem_coe.mp u.2
-    by_cases hu_rs : u.1 ∈ ({r, s} : Finset V)
-    · exact Or.inr (Subtype.ext (huniq u.1 hu_rs huB))
-    · rcases Finset.mem_union.mp (hsep.1.symm ▸ Finset.mem_univ u.1) with huX | huY
+    have huB : u.val ∈ B := Finset.mem_coe.mp u.property
+    by_cases hu_rs : u.val ∈ ({r, s} : Finset V)
+    · exact Or.inr (Subtype.ext (huniq u.val hu_rs huB))
+    · rcases Finset.mem_union.mp (hsep.1.symm ▸ Finset.mem_univ u.val) with huX | huY
       · exact Or.inl (Or.inl (Finset.mem_inter.mpr ⟨huB, Finset.mem_sdiff.mpr ⟨huX, fun huY ↦
           hu_rs (hsep.2.1 ▸ Finset.mem_inter.mpr ⟨huX, huY⟩)⟩⟩))
       · exact Or.inl (Or.inr (Finset.mem_inter.mpr ⟨huB, Finset.mem_sdiff.mpr ⟨huY, fun huX ↦
           hu_rs (hsep.2.1 ▸ Finset.mem_inter.mpr ⟨huX, huY⟩)⟩⟩))
   · intro u huL v hvR hadj
-    have huL' : u.1 ∈ L := (Finset.mem_filter.mp huL).2
-    have hvR' : v.1 ∈ R := (Finset.mem_filter.mp hvR).2
-    rcases ((G.deleteEdges {s(x, y)}).addEdge_adj p q u.1 v.1).mp hadj with hG'uv | ⟨_, hpq'⟩
-    · exact hsep.2.2.2.2.2 u.1 (Finset.mem_sdiff.mp (Finset.mem_inter.mp huL').2).1
+    have huL' : u.val ∈ L := (Finset.mem_filter.mp huL).2
+    have hvR' : v.val ∈ R := (Finset.mem_filter.mp hvR).2
+    rcases ((G.deleteEdges {s(x, y)}).addEdge_adj p q u.val v.val).mp hadj with hG'uv | ⟨_, hpq'⟩
+    · exact hsep.2.2.2.2.2 u.val (Finset.mem_sdiff.mp (Finset.mem_inter.mp huL').2).1
         (Finset.mem_sdiff.mp (Finset.mem_inter.mp huL').2).2
-        v.1 (Finset.mem_sdiff.mp (Finset.mem_inter.mp hvR').2).1
+        v.val (Finset.mem_sdiff.mp (Finset.mem_inter.mp hvR').2).1
         (Finset.mem_sdiff.mp (Finset.mem_inter.mp hvR').2).2 hG'uv
     · rcases Sym2.eq_iff.mp hpq' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       · exact hno_pq (Or.inl ⟨huL', hvR'⟩)
@@ -541,17 +541,17 @@ private lemma kill_empty_U_twoSep_lobe {G : SimpleGraph V} {B X Y : Finset V}
           Finset ↥(B : Set V)) := by
       intro u hu
       have hadj : H'.Adj ⟨x, hxB⟩ u := (H'.mem_neighborFinset _ _).mp hu
-      rcases ((G.deleteEdges {s(x, y)}).addEdge_adj p q x u.1).mp hadj with hG'xu | ⟨_, hpq'⟩
-      · have hu_eq_c : u.1 = c := by
-          have huB : u.1 ∈ L ∪ R ∪ {c} :=
-            (Finset.ext_iff.mp hB_eq u.1).mp (Finset.mem_coe.mp u.2)
+      rcases ((G.deleteEdges {s(x, y)}).addEdge_adj p q x u.val).mp hadj with hG'xu | ⟨_, hpq'⟩
+      · have hu_eq_c : u.val = c := by
+          have huB : u.val ∈ L ∪ R ∪ {c} :=
+            (Finset.ext_iff.mp hB_eq u.val).mp (Finset.mem_coe.mp u.property)
           rcases Finset.mem_union.mp huB with huLR | huc
           · rcases Finset.mem_union.mp huLR with huL | huR
             · rw [hL_eq, Finset.mem_singleton] at huL
               exact (hG'xu.ne huL.symm).elim
             · exact (hsep.2.2.2.2.2 x (Finset.mem_sdiff.mp (Finset.mem_inter.mp hxL).2).1
                 (Finset.mem_sdiff.mp (Finset.mem_inter.mp hxL).2).2
-                u.1 (Finset.mem_sdiff.mp (Finset.mem_inter.mp huR).2).1
+                u.val (Finset.mem_sdiff.mp (Finset.mem_inter.mp huR).2).1
                 (Finset.mem_sdiff.mp (Finset.mem_inter.mp huR).2).2 hG'xu).elim
           · exact Finset.mem_singleton.mp huc
         exact Finset.mem_insert.mpr (Or.inl (Subtype.ext hu_eq_c))
@@ -600,16 +600,16 @@ private lemma minimal_twoSep_lobe_isMinMConnExcept {G : SimpleGraph V}
   refine ⟨hHM, fun e he hne hdelM ↦ ?_⟩
   induction e using Sym2.inductionOn with
   | _ x₀ y₀ =>
-    have hxy_add : (G.addEdge p q).Adj x₀.1 y₀.1 := he
-    have hxy_ne_pq : s(x₀.1, y₀.1) ≠ s(p, q) := fun h ↦ hne (by
+    have hxy_add : (G.addEdge p q).Adj x₀.val y₀.val := he
+    have hxy_ne_pq : s(x₀.val, y₀.val) ≠ s(p, q) := fun h ↦ hne (by
       rcases Sym2.eq_iff.mp h with ⟨h1, h2⟩ | ⟨h1, h2⟩
       · exact Sym2.eq_iff.mpr (Or.inl ⟨Subtype.ext h1, Subtype.ext h2⟩)
       · exact Sym2.eq_iff.mpr (Or.inr ⟨Subtype.ext h1, Subtype.ext h2⟩))
-    have hxyG : G.Adj x₀.1 y₀.1 :=
-      ((G.addEdge_adj p q x₀.1 y₀.1).mp hxy_add).resolve_right fun ⟨_, hp⟩ ↦ hxy_ne_pq hp
-    have hx₀B : x₀.1 ∈ B := Finset.mem_coe.mp x₀.2
-    have hy₀B : y₀.1 ∈ B := Finset.mem_coe.mp y₀.2
-    let G' := G.deleteEdges {s(x₀.1, y₀.1)}
+    have hxyG : G.Adj x₀.val y₀.val :=
+      ((G.addEdge_adj p q x₀.val y₀.val).mp hxy_add).resolve_right fun ⟨_, hp⟩ ↦ hxy_ne_pq hp
+    have hx₀B : x₀.val ∈ B := Finset.mem_coe.mp x₀.property
+    have hy₀B : y₀.val ∈ B := Finset.mem_coe.mp y₀.property
+    let G' := G.deleteEdges {s(x₀.val, y₀.val)}
     have hab' : G'.Adj b a := deleteEdges_adj.mpr ⟨hab, fun h ↦ by
       rcases Sym2.eq_iff.mp h with ⟨_, h2⟩ | ⟨_, h2⟩
       · exact haB (h2 ▸ hy₀B)
@@ -638,16 +638,16 @@ private lemma minimal_twoSep_lobe_isMinMConnExcept {G : SimpleGraph V}
         · exact Or.inr ⟨huv, hpq'⟩
     have hGt_eq : shrinkGraph G' B p q b = shrinkGraph G B p q b := by
       ext u v
-      by_cases huB : u.1 ∈ B
-      · by_cases hvB : v.1 ∈ B
-        · have hu_t : u.1 ∈ ({p, q, b} : Finset V) := by
-            rcases mem_shrinkSet.mp (Finset.mem_coe.mp u.2) with h1 | h1 | h1 | h1
+      by_cases huB : u.val ∈ B
+      · by_cases hvB : v.val ∈ B
+        · have hu_t : u.val ∈ ({p, q, b} : Finset V) := by
+            rcases mem_shrinkSet.mp (Finset.mem_coe.mp u.property) with h1 | h1 | h1 | h1
             · exact (h1 huB).elim
             · simp [h1]
             · simp [h1]
             · simp [h1]
-          have hv_t : v.1 ∈ ({p, q, b} : Finset V) := by
-            rcases mem_shrinkSet.mp (Finset.mem_coe.mp v.2) with h1 | h1 | h1 | h1
+          have hv_t : v.val ∈ ({p, q, b} : Finset V) := by
+            rcases mem_shrinkSet.mp (Finset.mem_coe.mp v.property) with h1 | h1 | h1 | h1
             · exact (h1 hvB).elim
             · simp [h1]
             · simp [h1]
@@ -673,7 +673,7 @@ private lemma minimal_twoSep_lobe_isMinMConnExcept {G : SimpleGraph V}
       (fun u hu w hw hadj ↦ hcr u hu w hw (G.deleteEdges_le _ hadj))
       (hH1_eq.symm ▸ hdelM) (hGt_eq.symm ▸ hGtM)
     have hG'not3 : ¬ G'.IsVertexConnected 3 := fun h3' ↦
-      hno_rem s(x₀.1, y₀.1) (G.mem_edgeSet.mpr hxyG) ⟨h3', hG'M⟩
+      hno_rem s(x₀.val, y₀.val) (G.mem_edgeSet.mpr hxyG) ⟨h3', hG'M⟩
     obtain ⟨X₀, Y₀, r, s, hsep₀, hx₀X, hy₀Y⟩ :=
       exists_crossing_twoSep_of_deleteEdge h3 (by omega) hG'M hG'not3
     have hab_same : (a ∈ X₀ ∧ b ∈ X₀) ∨ (a ∈ Y₀ ∧ b ∈ Y₀) := by
@@ -697,8 +697,8 @@ private lemma minimal_twoSep_lobe_isMinMConnExcept {G : SimpleGraph V}
           G.deleteEdges {s(x, y)} = G' ∧ IsTwoSep (G.deleteEdges {s(x, y)}) X Y r s ∧
           x ∈ X \ {r, s} ∧ y ∈ Y \ {r, s} ∧ a ∈ X ∧ b ∈ X := by
       rcases hab_same with ⟨haX, hbX⟩ | ⟨haY, hbY⟩
-      · exact ⟨x₀.1, y₀.1, X₀, Y₀, hx₀B, hy₀B, hxyG, rfl, hsep₀, hx₀X, hy₀Y, haX, hbX⟩
-      · exact ⟨y₀.1, x₀.1, Y₀, X₀, hy₀B, hx₀B, hxyG.symm, by simp [G', Sym2.eq_swap],
+      · exact ⟨x₀.val, y₀.val, X₀, Y₀, hx₀B, hy₀B, hxyG, rfl, hsep₀, hx₀X, hy₀Y, haX, hbX⟩
+      · exact ⟨y₀.val, x₀.val, Y₀, X₀, hy₀B, hx₀B, hxyG.symm, by simp [G', Sym2.eq_swap],
           by simpa [G', Sym2.eq_swap] using hsep₀.symm, hy₀Y, hx₀X, haY, hbY⟩
     have hH'M : (((G.deleteEdges {s(x, y)}).addEdge p q).induce (B : Set V)).IsMConnected :=
       hG'eq.symm ▸ (hH1_eq.symm ▸ hdelM)
@@ -794,7 +794,7 @@ theorem exists_edge_delete_or_oneReduce_threeConn_isMConnected {G : SimpleGraph 
           · exact ⟨D₀, C₀, hsep₀.symm, h1, h2⟩
         let D : Finset V := D'.map ⟨Subtype.val, Subtype.val_injective⟩
         have hDsub : D ⊆ B := fun t ht ↦ by
-          obtain ⟨u, _, rfl⟩ := Finset.mem_map.mp ht; exact Finset.mem_coe.mp u.2
+          obtain ⟨u, _, rfl⟩ := Finset.mem_map.mp ht; exact Finset.mem_coe.mp u.property
         have hDlt : D.card < B.card := by
           rw [Finset.card_map, ← card_coe_set (S := B), ← Finset.card_univ]
           have hC_sdiff : (C \ D').Nonempty := by
@@ -805,8 +805,8 @@ theorem exists_edge_delete_or_oneReduce_threeConn_isMConnected {G : SimpleGraph 
           obtain ⟨u, hu⟩ := hC_sdiff
           exact Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨Finset.subset_univ D',
             fun heq ↦ (Finset.mem_sdiff.mp hu).2 (by rw [heq]; exact Finset.mem_univ u)⟩)
-        let r : V := r'.1
-        let s : V := s'.1
+        let r : V := r'.val
+        let s : V := s'.val
         have hrs : r ≠ s := fun h ↦ hsepH.2.2.1 (Subtype.ext h)
         let X : Finset V := Dᶜ ∪ {r, s}
         have hXcov : X ∪ D = Finset.univ := by
@@ -906,10 +906,10 @@ theorem exists_edge_delete_or_oneReduce_threeConn_isMConnected {G : SimpleGraph 
         obtain ⟨w', hadm_w', hw'_not⟩ := exists_isThreeAdmM_avoid_edge_vertex_of_isMinMConnExcept
           (by rw [card_coe_set]; omega) hH3 hpqH hHmin ⟨b, hbB'⟩
         simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hw'_not
-        have hwp : w'.1 ≠ p := fun h ↦ hw'_not.1 (Subtype.ext h)
-        have hwq : w'.1 ≠ q := fun h ↦ hw'_not.2.1 (Subtype.ext h)
-        have hwb : w'.1 ≠ b := fun h ↦ hw'_not.2.2 (Subtype.ext h)
-        exact ⟨w'.1, hP.isThreeAdmM_of_induce h3 hGtM hB5 (Finset.mem_coe.mp w'.2)
+        have hwp : w'.val ≠ p := fun h ↦ hw'_not.1 (Subtype.ext h)
+        have hwq : w'.val ≠ q := fun h ↦ hw'_not.2.1 (Subtype.ext h)
+        have hwb : w'.val ≠ b := fun h ↦ hw'_not.2.2 (Subtype.ext h)
+        exact ⟨w'.val, hP.isThreeAdmM_of_induce h3 hGtM hB5 (Finset.mem_coe.mp w'.property)
           hwp hwq hwb hadm_w'⟩
       · have hB4_eq : B.card = 4 := by omega
         have hsub : ({p, q, b} : Finset V) ⊆ B := by

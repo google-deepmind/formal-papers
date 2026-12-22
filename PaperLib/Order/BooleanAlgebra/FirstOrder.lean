@@ -48,8 +48,7 @@ equivalence criteria in terms of atom counts. All results are proved under stand
   `FirstOrder.BooleanAlgebra.exists_finset_realize_eq_sup_minterm`: universal disjunctive normal
   form for Boolean algebra terms over minterms.
 - `BooleanAlgebra.isAtomic_tfae`, `BooleanAlgebra.isLUB_atoms_le`,
-  `BooleanAlgebra.isLUB_atoms_top`, `BooleanAlgebra.le_iff_forall_isAtom_le`,
-  `BooleanAlgebra.eq_iff_forall_isAtom_le`: Givant–Halmos characterizations of atomic Boolean
+  `BooleanAlgebra.isLUB_atoms_top`: Givant–Halmos characterizations of atomic Boolean
   algebras via least upper bounds of atoms.
 - `BooleanAlgebra.exists_le_atomCount_eq`, `BooleanAlgebra.exists_split_of_atomCount_add`,
   `BooleanAlgebra.atomCount_map_eq_of_map_isAtom`: extended-natural atom splitting and
@@ -66,6 +65,8 @@ equivalence criteria in terms of atom counts. All results are proved under stand
   Springer, New York, 2009, doi:10.1007/978-0-387-68436-9.
 * W. Hodges, *A Shorter Model Theory*, Cambridge University Press, 1997, ISBN 0-521-58713-1.
 * S. Koppelberg, *Handbook of Boolean Algebras*, North-Holland, Amsterdam, 1989.
+* Paola D'Aquino, Angus Macintyre, *Commutative unital rings elementarily equivalent to
+  prescribed product rings*, arXiv:2307.10465 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -336,7 +337,7 @@ def languageEquivOfOrderIso {B₁ B₂ : Type*}
     | top => simp [CompatibleBooleanAlgebra.funMap_top]
     | compl =>
       simp only [CompatibleBooleanAlgebra.funMap_compl]
-      exact map_compl' (e : BoundedLatticeHom B₁ B₂) (x 0)
+      exact map_compl' e (x 0)
     | inf => simp [CompatibleBooleanAlgebra.funMap_inf]
     | sup => simp [CompatibleBooleanAlgebra.funMap_sup]
   map_rel' {n} r := r.elim
@@ -509,19 +510,6 @@ theorem isLUB_atoms_le {B : Type*} [BooleanAlgebra B] [IsAtomic B] (b : B) :
 theorem isLUB_atoms_top {B : Type*} [BooleanAlgebra B] [IsAtomic B] :
     IsLUB {a : B | IsAtom a} (⊤ : B) :=
   ((isAtomic_tfae B).out 1 3).mp ‹IsAtomic B›
-
-/-- In an atomic Boolean algebra, `x ≤ y` iff every atom below `x` is below `y`. -/
-theorem le_iff_forall_isAtom_le {B : Type*} [BooleanAlgebra B] [IsAtomic B] {x y : B} :
-    x ≤ y ↔ ∀ a : B, IsAtom a → a ≤ x → a ≤ y :=
-  ⟨fun hxy _ _ hax ↦ hax.trans hxy,
-   fun h ↦ (isLUB_atoms_le x).2 fun a ⟨ha, hax⟩ ↦ h a ha hax⟩
-
-/-- In an atomic Boolean algebra, two elements are equal iff they dominate the same atoms. -/
-theorem eq_iff_forall_isAtom_le {B : Type*} [BooleanAlgebra B] [IsAtomic B] {x y : B} :
-    x = y ↔ ∀ a : B, IsAtom a → (a ≤ x ↔ a ≤ y) := by
-  rw [le_antisymm_iff, le_iff_forall_isAtom_le, le_iff_forall_isAtom_le]
-  exact ⟨fun ⟨h₁, h₂⟩ a ha ↦ ⟨h₁ a ha, h₂ a ha⟩,
-    fun h ↦ ⟨fun a ha ↦ (h a ha).1, fun a ha ↦ (h a ha).2⟩⟩
 
 /-! ### Atom Count and Splitting -/
 
@@ -749,10 +737,10 @@ theorem minterm_eq_bot_iff_of_mintermAtomEquiv_zero
   have hσ := h σ
   simp only [pow_zero] at hσ
   have h1 : min (atomCount (minterm a σ)) 1 = 0 ↔ minterm a σ = ⊥ := by
-    rw [← le_zero_iff, min_le_iff]
+    rw [← nonpos_iff_eq_zero, min_le_iff]
     simp [atomCount_eq_zero_iff]
   have h2 : min (atomCount (minterm b σ)) 1 = 0 ↔ minterm b σ = ⊥ := by
-    rw [← le_zero_iff, min_le_iff]
+    rw [← nonpos_iff_eq_zero, min_le_iff]
     simp [atomCount_eq_zero_iff]
   rw [← h1, ← h2, hσ]
 
@@ -1110,10 +1098,10 @@ theorem elementaryEmbeddingOfAtomCountLeIff_apply
 algebra of its atoms, sending `x ↦ {a | a.1 ≤ x}`. -/
 def atomSetHom (B : Type*) [BooleanAlgebra B] :
     BoundedLatticeHom B (Set {a : B // IsAtom a}) where
-  toFun x := {a | a.1 ≤ x}
+  toFun x := {a | a.val ≤ x}
   map_sup' x y := by
     ext a
-    exact isAtom_le_sup_iff a.2
+    exact isAtom_le_sup_iff a.property
   map_inf' x y := by
     ext a
     exact le_inf_iff
@@ -1122,11 +1110,11 @@ def atomSetHom (B : Type*) [BooleanAlgebra B] :
     simp
   map_bot' := by
     ext a
-    simp [a.2.ne_bot]
+    simp [a.property.ne_bot]
 
 @[simp]
 theorem atomSetHom_apply {B : Type*} [BooleanAlgebra B] (x : B) :
-    atomSetHom B x = {a : {a : B // IsAtom a} | a.1 ≤ x} := by rfl
+    atomSetHom B x = {a : {a : B // IsAtom a} | a.val ≤ x} := by rfl
 
 /-- Every atomic Boolean algebra embeds elementarily into the power-set Boolean algebra of its
 atoms via `x ↦ {a | a.1 ≤ x}`. -/
@@ -1138,7 +1126,7 @@ noncomputable def atomSetElementaryEmbedding (B : Type*) [BooleanAlgebra B] [IsA
     have hset : atomSetHom B a = {⟨a, ha⟩} := by
       ext c
       simp only [atomSetHom_apply, Set.mem_ofPred_eq, Set.mem_singleton_iff, Subtype.ext_iff]
-      exact ⟨fun hca ↦ (ha.le_iff_eq c.2.ne_bot).mp hca, fun h ↦ h ▸ le_rfl⟩
+      exact ⟨fun hca ↦ (ha.le_iff_eq c.property.ne_bot).mp hca, fun h ↦ h ▸ le_rfl⟩
     rw [hset]
     exact Set.isAtom_singleton (⟨a, ha⟩ : {a : B // IsAtom a})
 
@@ -1146,7 +1134,7 @@ noncomputable def atomSetElementaryEmbedding (B : Type*) [BooleanAlgebra B] [IsA
 theorem atomSetElementaryEmbedding_apply {B : Type*} [BooleanAlgebra B] [IsAtomic B]
     [FirstOrder.BooleanAlgebra.CompatibleBooleanAlgebra B]
     [FirstOrder.BooleanAlgebra.CompatibleBooleanAlgebra (Set {a : B // IsAtom a})] (x : B) :
-    atomSetElementaryEmbedding B x = {a : {a : B // IsAtom a} | a.1 ≤ x} := by rfl
+    atomSetElementaryEmbedding B x = {a : {a : B // IsAtom a} | a.val ≤ x} := by rfl
 
 /-- Tarski's elementary equivalence theorem for atomic Boolean algebras: any two atomic Boolean
 algebras with the same extended-natural number of atoms (either the same finite number or both

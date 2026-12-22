@@ -30,6 +30,11 @@ and Bridgeland pre-stability conditions `(Z, P)` on pretriangulated and triangul
   `CategoryTheory.Triangulated.BridgelandPreStability.HasSupportProperty`,
   `CategoryTheory.Triangulated.BridgelandPreStability.slice_iff_of_sliceIoc`,
   `CategoryTheory.Triangulated.BridgelandPreStability.shiftScale`.
+
+## References
+
+* Pierre Colmez, Wiesława Nizioł, *On the cohomology of p-adic analytic spaces, II: The $C_{\rm
+  st}$-conjecture*, arXiv:2108.12785 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -621,7 +626,7 @@ private lemma exists_tower_phase_mem_Ioc (σ : BridgelandPreStability D) {E : D}
   have hm₂ : 0 < T₂.length := (σ.slicing.tower_length_pos_iff T₂).mpr hE
   have htop : T₁.phase ⟨0, hm₁⟩ = T₂.phase ⟨0, hm₂⟩ := σ.slicing.topPhase_eq T₁ T₂ hE
   exact ⟨T₁, hm₁, fun i ↦ ⟨hT₁ i,
-    (T₁.phase_strictAnti.antitone (Fin.mk_le_mk.mpr (Nat.zero_le i.1))).trans
+    (T₁.phase_strictAnti.antitone (Fin.mk_le_mk.mpr (Nat.zero_le i.val))).trans
       (htop.le.trans (hT₂ ⟨0, hm₂⟩))⟩⟩
 
 private lemma sum_mem_upperHalfPlane_and_phase_le :
@@ -690,7 +695,7 @@ noncomputable def shiftScale (σ : BridgelandPreStability D) (n : ℤ) (c : ℝ)
         Complex.exp (Real.pi * φ * Complex.I) := by
       have hsub : (Real.pi * ((φ - n : ℝ) : ℂ) * Complex.I : ℂ) =
           Real.pi * φ * Complex.I - n * (Real.pi * Complex.I) := by push_cast; ring
-      rw [hsub, Complex.exp_sub, Complex.exp_int_mul, Complex.exp_pi_mul_I,
+      rw [hsub, Complex.exp_sub, Complex.exp_intCast_mul, Complex.exp_pi_mul_I,
         mul_div_cancel₀ _ (zpow_ne_zero n (by norm_num))]
     dsimp; rw [hZ, Complex.ofReal_mul, ← hexp]; ring
 
@@ -759,7 +764,7 @@ private lemma tower_first_step (σ : BridgelandPreStability D) {A : D}
       ∃ (Q : D) (f : X₁ ⟶ A) (g : A ⟶ Q) (h : Q ⟶ X₁⟦(1 : ℤ)⟧)
         (TQ : HarderNarasimhanTower σ.slicing.slice Q) (hlen : TQ.length = T.length - 1),
         Triangle.mk f g h ∈ distTriang D ∧
-          (∀ r : Fin TQ.length, TQ.phase r = T.phase ⟨1 + r.1, by omega⟩) ∧ f ≠ 0 := by
+          (∀ r : Fin TQ.length, TQ.phase r = T.phase ⟨1 + r.val, by omega⟩) ∧ f ≠ 0 := by
   let X₁ := T.obj ⟨1, Nat.lt_succ_of_le hm⟩
   have hIso₀ : IsIso (T.mor₂ ⟨0, hm⟩) :=
     (Triangle.isZero₁_iff_isIso₂ _ (T.distinguished ⟨0, hm⟩)).mp T.isZero_zero
@@ -827,8 +832,8 @@ theorem slice_iff_of_sliceIoc (σ : BridgelandPreStability D) {φ : ℝ} (hφ : 
           ⟨σ.slicing.slice_le_sliceIoi (hT ⟨0, hm⟩).1 _ hX₁_slice,
             σ.slicing.slice_le_sliceIic (hT ⟨0, hm⟩).2 _ hX₁_slice⟩
         have hQ_Ioc : σ.slicing.sliceIoc 0 1 Q :=
-          ⟨⟨TQ, fun r ↦ by rw [hphQ r]; exact (hT ⟨1 + r.1, by omega⟩).1⟩,
-            ⟨TQ, fun r ↦ by rw [hphQ r]; exact (hT ⟨1 + r.1, by omega⟩).2⟩⟩
+          ⟨⟨TQ, fun r ↦ by rw [hphQ r]; exact (hT ⟨1 + r.val, by omega⟩).1⟩,
+            ⟨TQ, fun r ↦ by rw [hphQ r]; exact (hT ⟨1 + r.val, by omega⟩).2⟩⟩
         have hle := htri _ Q f₁ g₁ h₁ hΔ₁ hX₁_Ioc hQ_Ioc hX₁_nz
         rw [σ.bridgelandPhase_charge_of_slice (hT ⟨0, hm⟩) hX₁_slice hX₁_nz, hphE] at hle
         have hsum := σ.tower_charge_sum_spec T hm hT
@@ -991,7 +996,7 @@ noncomputable def boundedDerivedRatPreStability :
           Real.pi * Complex.I - n * (Real.pi * Complex.I) := by push_cast; ring
       have hsq : (-1 : ℂ) ^ n * (-1 : ℂ) ^ n = 1 := by
         rw [← mul_zpow, show (-1 : ℂ) * (-1 : ℂ) = 1 by norm_num, one_zpow]
-      rw [hsub, Complex.exp_sub, Complex.exp_int_mul, Complex.exp_pi_mul_I, neg_div, neg_inj,
+      rw [hsub, Complex.exp_sub, Complex.exp_intCast_mul, Complex.exp_pi_mul_I, neg_div, neg_inj,
         div_eq_iff (zpow_ne_zero n (by norm_num))]; exact hsq.symm
     have hpow : ((n.negOnePow : ℤ) : ℂ) = (-1 : ℂ) ^ n := Int.cast_negOnePow ℂ n
     refine ⟨(Module.finrank ℚ Hn : ℝ), Nat.cast_pos.mpr hpos, ?_⟩

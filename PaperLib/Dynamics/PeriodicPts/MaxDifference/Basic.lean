@@ -51,24 +51,24 @@ piecewise-linear invariant guaranteeing global boundedness of every orbit.
 
 ## Source correspondence
 
-- Section `\label{sec:max-difference-basic}`, `\label{subsec:max-diff-reversibility}`:
+- Section:
   `PaperLib.Dynamics.seqWindowMax`, `PaperLib.Dynamics.IsMaxDiffSol`,
   `PaperLib.Dynamics.IsEventuallyPeriodic`, `PaperLib.Dynamics.maxDiffStepEquiv`
-- Definition `\label{def:seq-window-max-sol}`: `PaperLib.Dynamics.seqWindowMax`,
+- Definition: `PaperLib.Dynamics.seqWindowMax`,
   `PaperLib.Dynamics.seqWindowMax_def`, `PaperLib.Dynamics.IsMaxDiffSol`,
   `PaperLib.Dynamics.isMaxDiffSol_iff`, `PaperLib.Dynamics.IsEventuallyPeriodic`,
   `PaperLib.Dynamics.isEventuallyPeriodic_iff`
-- Proposition `\label{prop:seq-window-max-basic}`: `PaperLib.Dynamics.seqWindowMax_nonneg`,
+- Proposition: `PaperLib.Dynamics.seqWindowMax_nonneg`,
   `PaperLib.Dynamics.le_seqWindowMax`, `PaperLib.Dynamics.seqWindowMax_le_iff`,
   `PaperLib.Dynamics.seqWindowMax_const_mul`, `PaperLib.Dynamics.seqWindowMax_two`,
   `PaperLib.Dynamics.seqWindowMax_three`, `PaperLib.Dynamics.seqWindowMax_four`,
   `PaperLib.Dynamics.IsMaxDiffSol.shift`, `PaperLib.Dynamics.IsMaxDiffSol.const_mul`,
   `PaperLib.Dynamics.IsMaxDiffSol.eq_seqWindowMax_sub`,
   `PaperLib.Dynamics.IsMaxDiffSol.eq_of_eq_on_lt`
-- Theorem `\label{thm:max-diff-eventually-periodic}`:
+- Theorem:
   `PaperLib.Dynamics.IsMaxDiffSol.periodic_of_eventually_periodic`,
   `PaperLib.Dynamics.IsMaxDiffSol.exists_periodic_of_isEventuallyPeriodic`
-- Definition `\label{def:max-diff-step-equiv}`: `PaperLib.Dynamics.stateWindowMax`,
+- Definition: `PaperLib.Dynamics.stateWindowMax`,
   `PaperLib.Dynamics.stateWindowMax_def`, `PaperLib.Dynamics.stateWindowMax_nonneg`,
   `PaperLib.Dynamics.le_stateWindowMax`, `PaperLib.Dynamics.stateWindowMax_le_iff`,
   `PaperLib.Dynamics.invWindowMax`, `PaperLib.Dynamics.invWindowMax_def`,
@@ -77,7 +77,7 @@ piecewise-linear invariant guaranteeing global boundedness of every orbit.
   `PaperLib.Dynamics.maxDiffSol`, `PaperLib.Dynamics.maxDiffSol_def`,
   `PaperLib.Dynamics.maxDiffBilateralSol`, `PaperLib.Dynamics.maxDiffBilateralSol_def`,
   `PaperLib.Dynamics.maxDiffPeriods`, `PaperLib.Dynamics.mem_maxDiffPeriods_iff`
-- Theorem `\label{thm:max-diff-state-bijection}`: `PaperLib.Dynamics.maxDiffStepEquiv_apply`,
+- Theorem: `PaperLib.Dynamics.maxDiffStepEquiv_apply`,
   `PaperLib.Dynamics.maxDiffStepEquiv_symm_apply`,
   `PaperLib.Dynamics.unshiftedInverse_not_rightInverse`,
   `PaperLib.Dynamics.isMaxDiffSol_maxDiffSol`,
@@ -86,22 +86,22 @@ piecewise-linear invariant guaranteeing global boundedness of every orbit.
   `PaperLib.Dynamics.maxDiffBilateralSol_step`, `PaperLib.Dynamics.IsMaxDiffSol.eq_maxDiffSol`,
   `PaperLib.Dynamics.seqPeriod_maxDiffSol_eq_minimalPeriod`,
   `PaperLib.Dynamics.mem_maxDiffPeriods_iff_minimalPeriod`
-- Proposition `\label{prop:max-diff-equilibrium-and-2k}`:
+- Proposition:
   `PaperLib.Dynamics.IsMaxDiffSol.const_eq_zero`,
   `PaperLib.Dynamics.IsMaxDiffSol.seqPeriod_eq_one_iff`, `PaperLib.Dynamics.one_mem_maxDiffPeriods`,
   `PaperLib.Dynamics.seqPeriod_const_mul`, `PaperLib.Dynamics.two_mul_mem_maxDiffPeriods`
-- Proposition `\label{prop:max-diff-period-two}`:
+- Proposition:
   `PaperLib.Dynamics.IsMaxDiffSol.seqPeriod_eq_two_iff`,
   `PaperLib.Dynamics.two_mem_maxDiffPeriods_iff_odd`
-- Lemma `\label{lem:max-diff-cycle-max-nonneg}`:
+- Lemma:
   `PaperLib.Dynamics.IsMaxDiffSol.exists_nonneg_max_of_periodic`,
   `PaperLib.Dynamics.IsMaxDiffSol.eq_zero_of_forall_nonpos_of_periodic`
-- Proposition `\label{prop:max-diff-sign-window}`:
+- Proposition:
   `PaperLib.Dynamics.IsMaxDiffSol.sign_window_of_isMax`,
   `PaperLib.Dynamics.IsMaxDiffSol.sign_window_of_isMax_of_le`
-- Definition `\label{def:barbeau-tanny-lyapunov}`: `PaperLib.Dynamics.maxDiffLyapunov`,
+- Definition: `PaperLib.Dynamics.maxDiffLyapunov`,
   `PaperLib.Dynamics.maxDiffLyapunov_def`
-- Theorem `\label{thm:barbeau-tanny-bounded}`: `PaperLib.Dynamics.maxDiffLyapunov_nonneg`,
+- Theorem: `PaperLib.Dynamics.maxDiffLyapunov_nonneg`,
   `PaperLib.Dynamics.abs_le_maxDiffLyapunov`, `PaperLib.Dynamics.maxDiffLyapunov_step_eq`,
   `PaperLib.Dynamics.IsMaxDiffSol.exists_abs_le`, `PaperLib.Dynamics.IsMaxDiffSol.bddAbove_range`,
   `PaperLib.Dynamics.IsMaxDiffSol.bddBelow_range`
@@ -118,6 +118,8 @@ piecewise-linear invariant guaranteeing global boundedness of every orbit.
 - G. Stefanidou and G. Papaschinopoulos, *The periodic nature of the positive solutions of a
   nonlinear fuzzy max-difference equation*, Inform. Sci. 176 (2006), 3694--3710,
   `doi:10.1016/j.ins.2006.02.006`.
+* Antonio Linero Bas, Daniel Nieves Roldán, *Periods of a max-type equation*, arXiv:2111.01651
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1132,7 +1134,7 @@ theorem maxDiffLyapunov_step_eq (k : ℕ) [NeZero k] (u : Fin k → ℝ) :
     by_cases hi : (i : ℕ) + 1 < k
     · simp only [hi, ↓reduceDIte]; exact le_max_of_le_left (le_stateWindowMax (by simp))
     · simp only [hi, ↓reduceDIte]; exact le_max_right _ _
-  let rest := ∑ i : {i : Fin k // 0 < (i : ℕ)}, max (-u i.1) 0
+  let rest := ∑ i : {i : Fin k // 0 < (i : ℕ)}, max (-u i.val) 0
   have hsum_u : ∑ i : Fin k, max (-u i) 0 = max (-u ⟨0, NeZero.pos k⟩) 0 + rest := by
     rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin k ↦ (i : ℕ) = 0)]
     congr 1
@@ -1141,7 +1143,7 @@ theorem maxDiffLyapunov_step_eq (k : ℕ) [NeZero k] (u : Fin k → ℝ) :
           Fin.ext_iff], Finset.sum_singleton]
     · exact Finset.sum_bij (fun i hi ↦ ⟨i, Nat.pos_of_ne_zero (Finset.mem_filter.mp hi).2⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ by simpa using congr_arg Subtype.val h)
-        (fun b _ ↦ ⟨b.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.2.ne'⟩, rfl⟩)
+        (fun b _ ↦ ⟨b.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.property.ne'⟩, rfl⟩)
         (fun _ _ ↦ rfl)
   have hsum_v : ∑ i : Fin k, max (-maxDiffStepEquiv k u i) 0 =
       rest + max (-(W - u ⟨0, NeZero.pos k⟩)) 0 := by
@@ -1152,12 +1154,12 @@ theorem maxDiffLyapunov_step_eq (k : ℕ) [NeZero k] (u : Fin k → ℝ) :
           {i : Fin k // 0 < (i : ℕ)}))
         (fun _ _ ↦ Finset.mem_univ _)
         (fun _ _ _ _ h ↦ by
-          ext; have := congr_arg (fun z : {i : Fin k // 0 < (i : ℕ)} ↦ (z.1 : ℕ)) h
+          ext; have := congr_arg (fun z : {i : Fin k // 0 < (i : ℕ)} ↦ (z.val : ℕ)) h
           dsimp only at this; omega)
-        (fun (b : {i : Fin k // 0 < (i : ℕ)}) _ ↦ ⟨⟨(b.1 : ℕ) - 1, by
-          have := b.1.isLt; omega⟩, by
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and]; have := b.2; omega,
-          by ext; dsimp only; have := b.2; omega⟩)
+        (fun (b : {i : Fin k // 0 < (i : ℕ)}) _ ↦ ⟨⟨(b.val : ℕ) - 1, by
+          have := b.val.isLt; omega⟩, by
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and]; have := b.property; omega,
+          by ext; dsimp only; have := b.property; omega⟩)
         (fun i hi ↦ by
           have hii := (Finset.mem_filter.mp hi).2
           rw [maxDiffStepEquiv_apply]; simp only [hii, ↓reduceDIte])

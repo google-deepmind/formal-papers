@@ -86,7 +86,7 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
 resolvent point `z ∈ ρ(A)`: `w` lies in `D(A)` and solves `(A + C) w = z • w` if and only if
 `R(z, A) (C w) = w`. -/
 theorem eigenpair_add_iff_resolvent_comp {A : X →ₗ.[ℂ] X} {C : X →L[ℂ] X} {z : ℂ}
-    (hz : z ∈ LinearPMap.resolventSet A) (w : X) :
+    (hz : z ∈ LinearPMap.continuousResolventSet A) (w : X) :
     (∃ hw : w ∈ A.domain, A ⟨w, hw⟩ + C w = z • w) ↔ LinearPMap.resolvent A z (C w) = w := by
   constructor
   · rintro ⟨hw, h⟩
@@ -104,7 +104,7 @@ theorem eigenpair_add_iff_resolvent_comp {A : X →ₗ.[ℂ] X} {C : X →L[ℂ]
 /-- For an eigenpair `(μ₀, w)` of `A + C` and any resolvent point `z ∈ ρ(A)`, the Birman–Schwinger
 operator satisfies `(1 - R(z, A) ∘L C) w = (z - μ₀) • R(z, A) w`. -/
 theorem one_sub_resolvent_comp_apply_of_eigenpair {A : X →ₗ.[ℂ] X} {C : X →L[ℂ] X}
-    {z μ₀ : ℂ} (hz : z ∈ LinearPMap.resolventSet A) {w : X} (hw : w ∈ A.domain)
+    {z μ₀ : ℂ} (hz : z ∈ LinearPMap.continuousResolventSet A) {w : X} (hw : w ∈ A.domain)
     (heig : A ⟨w, hw⟩ + C w = μ₀ • w) :
     (1 - LinearPMap.resolvent A z ∘L C) w = (z - μ₀) • LinearPMap.resolvent A z w := by
   have hsplit : z • w - A ⟨w, hw⟩ = (z - μ₀) • w + C w := by
@@ -117,7 +117,7 @@ theorem one_sub_resolvent_comp_apply_of_eigenpair {A : X →ₗ.[ℂ] X} {C : X 
 /-- Whenever `1 - R(z, A) ∘L C` is invertible and `z ≠ μ₀`, applying its inverse to `R(z, A) w` for
 an eigenpair `(μ₀, w)` of `A + C` yields `(z - μ₀)⁻¹ • w`. -/
 theorem ringInverse_one_sub_resolvent_comp_apply_of_eigenpair {A : X →ₗ.[ℂ] X} {C : X →L[ℂ] X}
-    {z μ₀ : ℂ} (hz : z ∈ LinearPMap.resolventSet A) (hzne : z ≠ μ₀) {w : X}
+    {z μ₀ : ℂ} (hz : z ∈ LinearPMap.continuousResolventSet A) (hzne : z ≠ μ₀) {w : X}
     (hw : w ∈ A.domain) (heig : A ⟨w, hw⟩ + C w = μ₀ • w)
     (hu : IsUnit (1 - LinearPMap.resolvent A z ∘L C)) :
     Ring.inverse (1 - LinearPMap.resolvent A z ∘L C) (LinearPMap.resolvent A z w) =
@@ -144,7 +144,7 @@ theorem eigenpair_complexGenerator_add_iff [CompleteSpace X]
     (∃ (w : X) (hw : w ∈ (S.complexGenerator hS).domain),
       w ≠ 0 ∧ S.complexGenerator hS ⟨w, hw⟩ + C w = z • w) ↔
     ∃ w : X, w ≠ 0 ∧ LinearPMap.resolvent (S.complexGenerator hS) z (C w) = w := by
-  have hres := S.mem_resolventSet_complexGenerator hS hb hz
+  have hres := S.mem_continuousResolventSet_complexGenerator hS hb hz
   refine ⟨fun ⟨w, hw, hne, heig⟩ ↦
       ⟨w, hne, (eigenpair_add_iff_resolvent_comp hres w).mp ⟨hw, heig⟩⟩,
     fun ⟨w, hne, hfix⟩ ↦ ?_⟩
@@ -170,13 +170,13 @@ theorem tendsto_resolvent_complexGenerator_of_tendsto_realOperator
       Tendsto (fun ν ↦ (S ν).realOperator τ w) (𝓝[≥] 0) (𝓝 ((S 0).realOperator τ w)))
     {z : ℂ} (hz : ω < z.re) (w : X) :
     Tendsto (fun ν : Set.Ici (0 : ℝ) ↦
-        LinearPMap.resolvent ((S ν).complexGenerator (hS ν ν.2)) z w)
+        LinearPMap.resolvent ((S ν).complexGenerator (hS ν ν.property)) z w)
       (𝓝 ⟨0, le_rfl⟩)
       (𝓝 (LinearPMap.resolvent ((S 0).complexGenerator (hS 0 le_rfl)) z w)) := by
   have hlap : ∀ ν : Set.Ici (0 : ℝ),
-      LinearPMap.resolvent ((S ν).complexGenerator (hS ν ν.2)) z w =
+      LinearPMap.resolvent ((S ν).complexGenerator (hS ν ν.property)) z w =
         ∫ t : ℝ in Set.Ioi (0 : ℝ), Complex.exp (-(z * (t : ℂ))) • (S ν).realOperator t w :=
-    fun ν ↦ (S ν).resolvent_complexGenerator_apply (hS ν ν.2) (hb ν ν.2) hz w
+    fun ν ↦ (S ν).resolvent_complexGenerator_apply (hS ν ν.property) (hb ν ν.property) hz w
   simp_rw [hlap]
   rw [(S 0).resolvent_complexGenerator_apply (hS 0 le_rfl) (hb 0 le_rfl) hz w]
   let bound : ℝ → ℝ := fun t ↦ M * ‖w‖ * Real.exp (-(z.re - ω) * t)
@@ -199,7 +199,7 @@ theorem tendsto_resolvent_complexGenerator_of_tendsto_realOperator
         show (-(z * (t : ℂ))).re = -(z.re * t) by simp [Complex.mul_re]]
       have hSn : ‖(S ν).realOperator t w‖ ≤ M * Real.exp (ω * t) * ‖w‖ :=
         (ContinuousLinearMap.le_opNorm _ _).trans
-          (mul_le_mul_of_nonneg_right ((hb ν ν.2).bound t ht.le) (norm_nonneg w))
+          (mul_le_mul_of_nonneg_right ((hb ν ν.property).bound t ht.le) (norm_nonneg w))
       calc Real.exp (-(z.re * t)) * ‖(S ν).realOperator t w‖
           ≤ Real.exp (-(z.re * t)) * (M * Real.exp (ω * t) * ‖w‖) :=
             mul_le_mul_of_nonneg_left hSn (Real.exp_nonneg _)
@@ -207,7 +207,7 @@ theorem tendsto_resolvent_complexGenerator_of_tendsto_realOperator
         _ = bound t := by rw [← Real.exp_add]; congr 2; ring
   have hcoe : Tendsto (Subtype.val : Set.Ici (0 : ℝ) → ℝ) (𝓝 ⟨0, le_rfl⟩) (𝓝[≥] 0) :=
     tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-      continuous_subtype_val.continuousAt (Eventually.of_forall fun ν ↦ ν.2)
+      continuous_subtypeVal.continuousAt (Eventually.of_forall fun ν ↦ ν.property)
   have hlim : ∀ᵐ (t : ℝ) ∂(volume.restrict (Set.Ioi (0 : ℝ))),
       Tendsto (fun ν : Set.Ici (0 : ℝ) ↦ Complex.exp (-(z * (t : ℂ))) • (S ν).realOperator t w)
         (𝓝 ⟨0, le_rfl⟩)
@@ -245,8 +245,9 @@ private lemma norm_resolvent_sub_resolvent_le_uniform {S : StronglyContinuousSem
     ‖LinearPMap.resolvent (S.complexGenerator hS) z₁ -
       LinearPMap.resolvent (S.complexGenerator hS) z₂‖ ≤ (M / m) ^ 2 * ‖z₁ - z₂‖ := by
   rw [LinearPMap.resolvent_sub_resolvent
-    (S.mem_resolventSet_complexGenerator hS hb (by linarith))
-    (S.mem_resolventSet_complexGenerator hS hb (by linarith)), norm_smul, norm_sub_rev z₂ z₁]
+    (S.mem_continuousResolventSet_complexGenerator hS hb (by linarith))
+    (S.mem_continuousResolventSet_complexGenerator hS hb (by linarith)),
+    norm_smul, norm_sub_rev z₂ z₁]
   have hB₁ := norm_resolvent_le_uniform hS hb hm hz₁
   have hB₂ := norm_resolvent_le_uniform hS hb hm hz₂
   have hM0 : 0 ≤ M / m := div_nonneg (zero_le_one.trans hb.one_le) hm.le
@@ -503,7 +504,7 @@ private lemma exists_isolated_circle_of_eigenpair
   have hμ₀_sing : μ₀ ∈ {z ∈ U | ¬ IsUnit (1 - K₀ z)} := by
     refine ⟨hμ₀, fun hu ↦ ?_⟩
     have hfix : R₀ μ₀ (C w₀) = w₀ := (eigenpair_add_iff_resolvent_comp
-      (S₀.mem_resolventSet_complexGenerator hS₀ hb₀ hμ₀) w₀).mp ⟨hw₀_dom, hw₀_eig⟩
+      (S₀.mem_continuousResolventSet_complexGenerator hS₀ hb₀ hμ₀) w₀).mp ⟨hw₀_dom, hw₀_eig⟩
     have hker : (1 - K₀ μ₀) w₀ = 0 := by simp [K₀, hfix]
     have hw0 : Ring.inverse (1 - K₀ μ₀) ((1 - K₀ μ₀) w₀) = w₀ := by
       simpa [ContinuousLinearMap.mul_def] using
@@ -581,7 +582,8 @@ theorem exists_eigenpair_near_of_compact_perturbation
   set Q₀ : ℂ → X := fun z ↦ Ring.inverse (1 - K₀ z) (R₀ z w₀)
   have hQ₀_eq : Set.EqOn Q₀ (fun z ↦ (z - μ₀)⁻¹ • w₀) (Metric.sphere μ₀ r) := fun z hz ↦
     ringInverse_one_sub_resolvent_comp_apply_of_eigenpair
-      ((S 0).mem_resolventSet_complexGenerator (hS 0 le_rfl) (hb 0 le_rfl) (hsphere_sub hz))
+      ((S 0).mem_continuousResolventSet_complexGenerator (hS 0 le_rfl) (hb 0 le_rfl)
+        (hsphere_sub hz))
       (fun heq ↦ by subst heq; simp at hz; linarith)
       hw₀_dom hw₀_eig (hsphere_unit z hz)
   have hQ₀_int : CircleIntegrable Q₀ μ₀ r := ContinuousOn.circleIntegrable hr_pos.le <|

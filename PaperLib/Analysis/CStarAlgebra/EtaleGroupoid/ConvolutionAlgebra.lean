@@ -40,6 +40,11 @@ sections of the associated Hermitian complex line bundle:
 * `CStarAlgebra.EtaleGroupoid.CompactlySupportedSection.bisectionSection`
 * `CStarAlgebra.EtaleGroupoid.CompactlySupportedSection.exists_compactlySupportedSection_apply_eq`
 * `CStarAlgebra.EtaleGroupoid.CompactlySupportedSection.instInvolutiveStar`
+
+## References
+
+* Adam H. Fuller, Pradyut Karmakar, *Fourier coefficients and rapid decay in reduced groupoid
+  C*-algebras*, arXiv:2412.05410 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -377,7 +382,7 @@ section BisectionConstruction
 `tsupport χ ⊆ B` along a continuous local section `S : B → E.carrier` of an open bisection `B`. -/
 noncomputable def bisectionSection
     (B : Set (Quiver.Total G)) (S : B → E.carrier)
-    (hB : IsOpenBisection B) (hS : Continuous S) (hproj : ∀ δ : B, E.proj (S δ) = δ.1)
+    (hB : IsOpenBisection B) (hS : Continuous S) (hproj : ∀ δ : B, E.proj (S δ) = δ.val)
     (χ : CompactlySupportedContinuousMap (Quiver.Total G) ℂ) (hχB : tsupport χ ⊆ B) :
     CompactlySupportedSection E where
   toFun γ := by
@@ -388,73 +393,73 @@ noncomputable def bisectionSection
     intro B' S' hB' hS' hproj'
     rw [continuous_iff_continuousAt]
     intro δ₀
-    by_cases hδ₀ : δ₀.1 ∈ B
-    · let U : Set B' := {x : B' | x.1 ∈ B}
-      have hUo : IsOpen U := hB.isOpen.preimage continuous_subtype_val
+    by_cases hδ₀ : δ₀.val ∈ B
+    · let U : Set B' := {x : B' | x.val ∈ B}
+      have hUo : IsOpen U := hB.isOpen.preimage continuous_subtypeVal
       have hδ₀U : δ₀ ∈ U := hδ₀
-      let S_U : U → E.carrier := fun y ↦ S ⟨y.1.1, y.2⟩
-      let S'_U : U → E.carrier := fun y ↦ S' y.1
+      let S_U : U → E.carrier := fun y ↦ S ⟨y.val.val, y.property⟩
+      let S'_U : U → E.carrier := fun y ↦ S' y.val
       have hS_U : Continuous S_U :=
-        hS.comp ((continuous_subtype_val.comp continuous_subtype_val).subtype_mk fun y ↦ y.2)
-      have hS'_U : Continuous S'_U := hS'.comp continuous_subtype_val
+        hS.comp ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk fun y ↦ y.property)
+      have hS'_U : Continuous S'_U := hS'.comp continuous_subtypeVal
       have hproj_eq : ∀ y : U, E.proj (S_U y) = E.proj (S'_U y) := fun y ↦
-        (hproj ⟨y.1.1, y.2⟩).trans (hproj' y.1).symm
+        (hproj ⟨y.val.val, y.property⟩).trans (hproj' y.val).symm
       obtain ⟨u, hu_cont, hu_spec⟩ := E.exists_continuous_circle_of_proj_eq hS_U hS'_U hproj_eq
       have hcoord_eq : ∀ y : U,
-          LineFiber.coord ⟨S' y.1, hproj' y.1⟩
-            (if hγ : y.1.1 ∈ B then
-              LineFiber.mk (χ y.1.1) ⟨S ⟨y.1.1, hγ⟩, hproj ⟨y.1.1, hγ⟩⟩
-            else 0) = χ y.1.1 * (u y : ℂ) := by
+          LineFiber.coord ⟨S' y.val, hproj' y.val⟩
+            (if hγ : y.val.val ∈ B then
+              LineFiber.mk (χ y.val.val) ⟨S ⟨y.val.val, hγ⟩, hproj ⟨y.val.val, hγ⟩⟩
+            else 0) = χ y.val.val * (u y : ℂ) := by
         intro y
         split_ifs with hmem
-        · have hlift : (⟨S ⟨y.1.1, hmem⟩, hproj ⟨y.1.1, hmem⟩⟩ : E.Fiber y.1.1) =
-              ⟨E.smulCircle (u y) (S' y.1),
-               (E.proj_smulCircle (u y) (S' y.1)).trans (hproj' y.1)⟩ :=
+        · have hlift : (⟨S ⟨y.val.val, hmem⟩, hproj ⟨y.val.val, hmem⟩⟩ : E.Fiber y.val.val) =
+              ⟨E.smulCircle (u y) (S' y.val),
+               (E.proj_smulCircle (u y) (S' y.val)).trans (hproj' y.val)⟩ :=
             Subtype.ext (hu_spec y).symm
           let z : Circle := u y
           have hcircle : star (z : ℂ) * (z : ℂ) = 1 := by
             rw [RCLike.star_def, ← Circle.coe_inv_eq_conj, ← Circle.coe_mul,
               inv_mul_cancel, Circle.coe_one]
-          have hmk : LineFiber.mk (χ y.1.1) ⟨S ⟨y.1.1, hmem⟩, hproj ⟨y.1.1, hmem⟩⟩ =
-              LineFiber.mk (χ y.1.1 * (u y : ℂ)) ⟨S' y.1, hproj' y.1⟩ := by
+          have hmk : LineFiber.mk (χ y.val.val) ⟨S ⟨y.val.val, hmem⟩, hproj ⟨y.val.val, hmem⟩⟩ =
+              LineFiber.mk (χ y.val.val * (u y : ℂ)) ⟨S' y.val, hproj' y.val⟩ := by
             rw [hlift,
-              ← LineFiber.mk_smulCircle (u y) (χ y.1.1 * (u y : ℂ)) ⟨S' y.1, hproj' y.1⟩]
+              ← LineFiber.mk_smulCircle (u y) (χ y.val.val * (u y : ℂ)) ⟨S' y.val, hproj' y.val⟩]
             congr 1
-            change χ y.1.1 = star (z : ℂ) * (χ y.1.1 * (z : ℂ))
+            change χ y.val.val = star (z : ℂ) * (χ y.val.val * (z : ℂ))
             symm
-            calc star (z : ℂ) * (χ y.1.1 * (z : ℂ))
-                = (star (z : ℂ) * (z : ℂ)) * χ y.1.1 := by ring
-              _ = 1 * χ y.1.1 := by rw [hcircle]
-              _ = χ y.1.1 := one_mul _
+            calc star (z : ℂ) * (χ y.val.val * (z : ℂ))
+                = (star (z : ℂ) * (z : ℂ)) * χ y.val.val := by ring
+              _ = 1 * χ y.val.val := by rw [hcircle]
+              _ = χ y.val.val := one_mul _
           rw [hmk, LineFiber.coord_mk]
-        · exact absurd y.2 hmem
+        · exact absurd y.property hmem
       have hcontU : Continuous
           ((fun δ : B' ↦ LineFiber.coord ⟨S' δ, hproj' δ⟩
-            (if hγ : δ.1 ∈ B then
-              LineFiber.mk (χ δ.1) ⟨S ⟨δ.1, hγ⟩, hproj ⟨δ.1, hγ⟩⟩
+            (if hγ : δ.val ∈ B then
+              LineFiber.mk (χ δ.val) ⟨S ⟨δ.val, hγ⟩, hproj ⟨δ.val, hγ⟩⟩
             else 0)) ∘ Subtype.val : U → ℂ) := by
         have hfun : ((fun δ : B' ↦ LineFiber.coord ⟨S' δ, hproj' δ⟩
-              (if hγ : δ.1 ∈ B then
-                LineFiber.mk (χ δ.1) ⟨S ⟨δ.1, hγ⟩, hproj ⟨δ.1, hγ⟩⟩
+              (if hγ : δ.val ∈ B then
+                LineFiber.mk (χ δ.val) ⟨S ⟨δ.val, hγ⟩, hproj ⟨δ.val, hγ⟩⟩
               else 0)) ∘ Subtype.val : U → ℂ) =
-            fun y : U ↦ χ y.1.1 * (u y : ℂ) := funext hcoord_eq
+            fun y : U ↦ χ y.val.val * (u y : ℂ) := funext hcoord_eq
         rw [hfun]
-        exact (χ.continuous.comp (continuous_subtype_val.comp continuous_subtype_val)).mul
-          (continuous_subtype_val.comp hu_cont)
+        exact (χ.continuous.comp (continuous_subtypeVal.comp continuous_subtypeVal)).mul
+          (continuous_subtypeVal.comp hu_cont)
       exact (hUo.isOpenEmbedding_subtypeVal.continuousAt_iff (x := ⟨δ₀, hδ₀U⟩)).mp
         hcontU.continuousAt
-    · have hnot_mem : δ₀.1 ∉ tsupport χ := fun hmem ↦ hδ₀ (hχB hmem)
-      have hopen : IsOpen {δ : B' | δ.1 ∉ tsupport χ} :=
-        isClosed_closure.isOpen_compl.preimage continuous_subtype_val
+    · have hnot_mem : δ₀.val ∉ tsupport χ := fun hmem ↦ hδ₀ (hχB hmem)
+      have hopen : IsOpen {δ : B' | δ.val ∉ tsupport χ} :=
+        isClosed_closure.isOpen_compl.preimage continuous_subtypeVal
       have hev : (fun δ : B' ↦ LineFiber.coord ⟨S' δ, hproj' δ⟩
-          (if hγ : δ.1 ∈ B then
-            LineFiber.mk (χ δ.1) ⟨S ⟨δ.1, hγ⟩, hproj ⟨δ.1, hγ⟩⟩
+          (if hγ : δ.val ∈ B then
+            LineFiber.mk (χ δ.val) ⟨S ⟨δ.val, hγ⟩, hproj ⟨δ.val, hγ⟩⟩
           else 0)) =ᶠ[𝓝 δ₀] fun _ ↦ (0 : ℂ) := by
         filter_upwards [hopen.mem_nhds hnot_mem] with δ hδ
-        have hχ0 : χ δ.1 = 0 := by
+        have hχ0 : χ δ.val = 0 := by
           by_contra hne
           exact hδ (subset_tsupport χ (Function.mem_support.mpr hne))
-        by_cases hδB : δ.1 ∈ B
+        by_cases hδB : δ.val ∈ B
         · simp [hδB, hχ0]
         · simp [hδB]
       exact continuousAt_const.congr hev.symm
@@ -472,7 +477,7 @@ noncomputable def bisectionSection
 
 theorem bisectionSection_apply_of_mem
     {B : Set (Quiver.Total G)} {S : B → E.carrier}
-    {hB : IsOpenBisection B} {hS : Continuous S} {hproj : ∀ δ : B, E.proj (S δ) = δ.1}
+    {hB : IsOpenBisection B} {hS : Continuous S} {hproj : ∀ δ : B, E.proj (S δ) = δ.val}
     {χ : CompactlySupportedContinuousMap (Quiver.Total G) ℂ} {hχB : tsupport χ ⊆ B}
     {γ : Quiver.Total G} (hγ : γ ∈ B) :
     bisectionSection B S hB hS hproj χ hχB γ =
@@ -482,7 +487,7 @@ theorem bisectionSection_apply_of_mem
 
 theorem bisectionSection_apply_of_notMem
     {B : Set (Quiver.Total G)} {S : B → E.carrier}
-    {hB : IsOpenBisection B} {hS : Continuous S} {hproj : ∀ δ : B, E.proj (S δ) = δ.1}
+    {hB : IsOpenBisection B} {hS : Continuous S} {hproj : ∀ δ : B, E.proj (S δ) = δ.val}
     {χ : CompactlySupportedContinuousMap (Quiver.Total G) ℂ} {hχB : tsupport χ ⊆ B}
     {γ : Quiver.Total G} (hγ : γ ∉ B) :
     bisectionSection B S hB hS hproj χ hχB γ = 0 := by
@@ -491,7 +496,7 @@ theorem bisectionSection_apply_of_notMem
 
 theorem sectionSupport_bisectionSection_subset
     {B : Set (Quiver.Total G)} {S : B → E.carrier}
-    {hB : IsOpenBisection B} {hS : Continuous S} {hproj : ∀ δ : B, E.proj (S δ) = δ.1}
+    {hB : IsOpenBisection B} {hS : Continuous S} {hproj : ∀ δ : B, E.proj (S δ) = δ.val}
     {χ : CompactlySupportedContinuousMap (Quiver.Total G) ℂ} {hχB : tsupport χ ⊆ B} :
     sectionSupport E (bisectionSection B S hB hS hproj χ hχB) ⊆ tsupport χ := by
   classical
@@ -574,9 +579,9 @@ theorem isContinuousSection_starSection {f : ∀ γ : Quiver.Total G, LineFiber 
   intro B S hB hS hproj
   rw [continuous_iff_continuousAt]
   intro δ₀
-  obtain ⟨B₁, S₁, hB₁, hγ₁B₁, hS₁, hproj₁⟩ := E.locallyTrivial (ginv δ₀.1)
-  let U : Set B := {δ : B | ginv δ.1 ∈ B₁}
-  have hUo : IsOpen U := (hB₁.isOpen.preimage continuous_ginv).preimage continuous_subtype_val
+  obtain ⟨B₁, S₁, hB₁, hγ₁B₁, hS₁, hproj₁⟩ := E.locallyTrivial (ginv δ₀.val)
+  let U : Set B := {δ : B | ginv δ.val ∈ B₁}
+  have hUo : IsOpen U := (hB₁.isOpen.preimage continuous_ginv).preimage continuous_subtypeVal
   have hδ₀U : δ₀ ∈ U := hγ₁B₁
   let B' : Set (Quiver.Total G) := ginv '' (Subtype.val '' U)
   have hU_open_G : IsOpen (Subtype.val '' U) :=
@@ -586,37 +591,37 @@ theorem isContinuousSection_starSection {f : ∀ γ : Quiver.Total G, LineFiber 
   have hB'_sub : B' ⊆ B₁ := by
     rintro _ ⟨_, ⟨δ, hδU, rfl⟩, rfl⟩
     exact hδU
-  let S'_lift : B' → E.carrier := fun η ↦ S₁ ⟨η.1, hB'_sub η.2⟩
+  let S'_lift : B' → E.carrier := fun η ↦ S₁ ⟨η.val, hB'_sub η.property⟩
   have hS'_cont : Continuous S'_lift :=
-    hS₁.comp (continuous_subtype_val.subtype_mk fun η ↦ hB'_sub η.2)
-  have hS'_proj : ∀ η : B', E.proj (S'_lift η) = η.1 := fun η ↦ hproj₁ ⟨η.1, hB'_sub η.2⟩
-  have hcont_on : Continuous (fun η : B' ↦ LineFiber.coord ⟨S'_lift η, hS'_proj η⟩ (f η.1)) :=
+    hS₁.comp (continuous_subtypeVal.subtype_mk fun η ↦ hB'_sub η.property)
+  have hS'_proj : ∀ η : B', E.proj (S'_lift η) = η.val := fun η ↦ hproj₁ ⟨η.val, hB'_sub η.property⟩
+  have hcont_on : Continuous (fun η : B' ↦ LineFiber.coord ⟨S'_lift η, hS'_proj η⟩ (f η.val)) :=
     hf B' S'_lift hB'_bis hS'_cont hS'_proj
-  let ginv_to_B' : U → B' := fun y ↦ ⟨ginv y.1.1, ⟨y.1.1, ⟨y.1, y.2, rfl⟩, rfl⟩⟩
+  let ginv_to_B' : U → B' := fun y ↦ ⟨ginv y.val.val, ⟨y.val.val, ⟨y.val, y.property, rfl⟩, rfl⟩⟩
   have hginv_cont : Continuous ginv_to_B' :=
-    (continuous_ginv.comp (continuous_subtype_val.comp continuous_subtype_val)).subtype_mk _
+    (continuous_ginv.comp (continuous_subtypeVal.comp continuous_subtypeVal)).subtype_mk _
   let S_inv : U → E.carrier := fun y ↦ E.inv (S'_lift (ginv_to_B' y))
   have hS_inv_cont : Continuous S_inv := E.continuous_inv.comp (hS'_cont.comp hginv_cont)
-  have hS_inv_proj : ∀ y : U, E.proj (S_inv y) = y.1.1 := fun y ↦ by
+  have hS_inv_proj : ∀ y : U, E.proj (S_inv y) = y.val.val := fun y ↦ by
     dsimp [S_inv, S'_lift, ginv_to_B']
     rw [E.proj_inv, hproj₁, ginv_ginv]
   obtain ⟨u, hu_cont, hu_spec⟩ :=
-    E.exists_continuous_circle_of_proj_eq hS_inv_cont (hS.comp continuous_subtype_val)
-      (fun y ↦ (hS_inv_proj y).trans (hproj y.1).symm)
+    E.exists_continuous_circle_of_proj_eq hS_inv_cont (hS.comp continuous_subtypeVal)
+      (fun y ↦ (hS_inv_proj y).trans (hproj y.val).symm)
   have heqU : ∀ y : U,
-      LineFiber.coord ⟨S y.1, hproj y.1⟩ (starSection E f y.1.1) =
+      LineFiber.coord ⟨S y.val, hproj y.val⟩ (starSection E f y.val.val) =
         (u y : ℂ) * star (LineFiber.coord ⟨S'_lift (ginv_to_B' y), hS'_proj (ginv_to_B' y)⟩
-          (f (ginv y.1.1))) := by
+          (f (ginv y.val.val))) := by
     intro y
-    let σ₁ : E.Fiber (ginv y.1.1) := ⟨S'_lift (ginv_to_B' y), hS'_proj (ginv_to_B' y)⟩
-    let σ₀ : E.Fiber y.1.1 := ⟨S y.1, hproj y.1⟩
-    let z : ℂ := LineFiber.coord σ₁ (f (ginv y.1.1))
-    have hf_eq : f (ginv y.1.1) = LineFiber.mk z σ₁ := (LineFiber.mk_coord σ₁ _).symm
-    have hstar_eq : starSection E f y.1.1 =
+    let σ₁ : E.Fiber (ginv y.val.val) := ⟨S'_lift (ginv_to_B' y), hS'_proj (ginv_to_B' y)⟩
+    let σ₀ : E.Fiber y.val.val := ⟨S y.val, hproj y.val⟩
+    let z : ℂ := LineFiber.coord σ₁ (f (ginv y.val.val))
+    have hf_eq : f (ginv y.val.val) = LineFiber.mk z σ₁ := (LineFiber.mk_coord σ₁ _).symm
+    have hstar_eq : starSection E f y.val.val =
         LineFiber.mk (star z) ⟨S_inv y, hS_inv_proj y⟩ := by
       rw [starSection, hf_eq, LineFiber.fiberStar_mk, LineFiber.fiberCast_mk]
-    have hlift : (⟨S_inv y, hS_inv_proj y⟩ : E.Fiber y.1.1) =
-        ⟨E.smulCircle (u y) σ₀.1, (E.proj_smulCircle (u y) σ₀.1).trans σ₀.2⟩ :=
+    have hlift : (⟨S_inv y, hS_inv_proj y⟩ : E.Fiber y.val.val) =
+        ⟨E.smulCircle (u y) σ₀.val, (E.proj_smulCircle (u y) σ₀.val).trans σ₀.property⟩ :=
       Subtype.ext (hu_spec y).symm
     let w : Circle := u y
     have hcircle : star (w : ℂ) * ((w : ℂ) * star z) = star z := by
@@ -628,17 +633,17 @@ theorem isContinuousSection_starSection {f : ∀ γ : Quiver.Total G, LineFiber 
         _ = star z := one_mul _
     rw [hstar_eq, hlift]
     change LineFiber.coord σ₀ (LineFiber.mk (star z)
-        ⟨E.smulCircle w σ₀.1, (E.proj_smulCircle w σ₀.1).trans σ₀.2⟩) = (w : ℂ) * star z
+        ⟨E.smulCircle w σ₀.val, (E.proj_smulCircle w σ₀.val).trans σ₀.property⟩) = (w : ℂ) * star z
     conv_lhs => rw [← hcircle]
     rw [LineFiber.mk_smulCircle w ((w : ℂ) * star z) σ₀, LineFiber.coord_mk]
   have hcontU : Continuous (fun y : U ↦
-      LineFiber.coord ⟨S y.1, hproj y.1⟩ (starSection E f y.1.1)) := by
-    have hfun : (fun y : U ↦ LineFiber.coord ⟨S y.1, hproj y.1⟩ (starSection E f y.1.1)) =
+      LineFiber.coord ⟨S y.val, hproj y.val⟩ (starSection E f y.val.val)) := by
+    have hfun : (fun y : U ↦ LineFiber.coord ⟨S y.val, hproj y.val⟩ (starSection E f y.val.val)) =
         fun y : U ↦ (u y : ℂ) * star (LineFiber.coord ⟨S'_lift (ginv_to_B' y),
-          hS'_proj (ginv_to_B' y)⟩ (f (ginv y.1.1))) :=
+          hS'_proj (ginv_to_B' y)⟩ (f (ginv y.val.val))) :=
       funext heqU
     rw [hfun]
-    exact (continuous_subtype_val.comp hu_cont).mul
+    exact (continuous_subtypeVal.comp hu_cont).mul
       (continuous_star.comp (hcont_on.comp hginv_cont))
   exact (hUo.isOpenEmbedding_subtypeVal.continuousAt_iff (x := ⟨δ₀, hδ₀U⟩)).mp
     hcontU.continuousAt
@@ -688,17 +693,20 @@ noncomputable instance instInvolutiveStar : InvolutiveStar (CompactlySupportedSe
     obtain ⟨σ⟩ := E.instNonemptyFiber γ
     let z : ℂ := LineFiber.coord σ (f γ)
     have hf : f γ = LineFiber.mk z σ := (LineFiber.mk_coord σ _).symm
-    have hginv_eq : f (ginv (ginv γ)) = LineFiber.mk z ⟨σ.1, σ.2.trans (ginv_ginv γ).symm⟩ := by
+    have hginv_eq : f (ginv (ginv γ)) =
+        LineFiber.mk z ⟨σ.val, σ.property.trans (ginv_ginv γ).symm⟩ := by
       rw [← LineFiber.fiberCast_apply f (ginv_ginv γ).symm, hf, LineFiber.fiberCast_mk]
-    let σ' : E.Fiber (ginv γ) := ⟨E.inv σ.1, (E.proj_inv σ.1).trans (congrArg ginv σ.2)⟩
+    let σ' : E.Fiber (ginv γ) := ⟨E.inv σ.val, (E.proj_inv σ.val).trans (congrArg ginv σ.property)⟩
     have h1 : (star f) (ginv γ) = LineFiber.mk (star z) σ' := by
       rw [star_apply, hginv_eq, LineFiber.fiberStar_mk, LineFiber.fiberCast_mk]
     have h2 : (star (star f)) γ =
         LineFiber.mk (star (star z))
-          ⟨E.inv σ'.1, ((E.proj_inv σ'.1).trans (congrArg ginv σ'.2)).trans (ginv_ginv γ)⟩ := by
+          ⟨E.inv σ'.val, ((E.proj_inv σ'.val).trans (congrArg ginv σ'.property)).trans
+              (ginv_ginv γ)⟩ := by
       rw [star_apply, h1, LineFiber.fiberStar_mk, LineFiber.fiberCast_mk]
     have hσ_eq :
-        (⟨E.inv σ'.1, ((E.proj_inv σ'.1).trans (congrArg ginv σ'.2)).trans (ginv_ginv γ)⟩ :
+        (⟨E.inv σ'.val, ((E.proj_inv σ'.val).trans (congrArg ginv σ'.property)).trans
+            (ginv_ginv γ)⟩ :
           E.Fiber γ) = σ := by
       apply Subtype.ext
       simp only [σ', E.inv_inv]

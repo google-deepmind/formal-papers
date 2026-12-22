@@ -63,6 +63,12 @@ expectation bounds, and conditional-expectation high-probability threshold compl
   `Optimization.prob_le_ge_of_condExp_quad_descent_of_le`.
 - **Witnesses**: `Optimization.exists_condExp_power_descent_witness`,
   `Optimization.exists_unconditional_power_descent_counterexample`.
+
+## References
+
+* Philip Trautmann, Daniel Walter, *A fast Primal-Dual-Active-Jump method for minimization in
+  $\operatorname{BV}((0,T);\mathbb{R}^d)$*, arXiv:2106.00633 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -278,7 +284,7 @@ theorem linear_descent_le_exp {γ : ℝ} {k₀ k : ℕ} {Δ : ℕ → ℝ} (hΔ 
     have h2 : (1 - γ) ^ (k - k₀) ≤ (Real.exp (-γ)) ^ (k - k₀) :=
       pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (-γ)]) (k - k₀)
     have h3 : (Real.exp (-γ)) ^ (k - k₀) = Real.exp (-γ * (k - k₀ : ℕ)) := by
-      rw [← Real.exp_nat_mul, mul_comm]
+      rw [← Real.exp_natCast_mul, mul_comm]
     calc Δ k ≤ (1 - γ) ^ (k - k₀) * Δ k₀ := hpow
       _ ≤ Real.exp (-γ * (k - k₀ : ℕ)) * Δ k₀ := by
           rw [← h3]; exact mul_le_mul_of_nonneg_right h2 hpos.le
@@ -818,7 +824,7 @@ theorem exists_condExp_power_descent_witness :
     have hmem : MeasurableSet[ℱ 1] ({true} : Set Bool) := trivial
     rw [← heq] at hmem
     rcases MeasurableSpace.measurableSet_bot_iff.mp hmem with h | h
-    · exact Set.singleton_ne_empty true h
+    · exact (Set.singleton_nonempty true).ne_empty h
     · have : false ∈ ({true} : Set Bool) := by rw [h]; trivial
       simp at this
 
@@ -956,7 +962,7 @@ theorem exists_unconditional_power_descent_counterexample :
     have hexp6 : (64 : ℝ) ≤ Real.exp 6 := by
       calc (64 : ℝ) = (2 : ℝ) ^ 6 := by norm_num
         _ ≤ (Real.exp 1) ^ 6 := pow_le_pow_left₀ (by norm_num) hexp1 6
-        _ = Real.exp 6 := by rw [← Real.exp_nat_mul]; norm_num
+        _ = Real.exp 6 := by rw [← Real.exp_natCast_mul]; norm_num
     have hexp_neg6 : Real.exp (-6) ≤ 1 / 64 := by
       rw [Real.exp_neg, one_div]; exact inv_anti₀ (by norm_num) hexp6
     linarith

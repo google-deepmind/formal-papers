@@ -55,6 +55,11 @@ under standard Lean axioms:
   `Optimization.notMem_convexHull_diophantineCircuitSet_benchmark_fin_three`,
   `Optimization.isMinimalDiophantineSol_tight_fin_two`: concrete benchmark, origin-necessity
   sharpness, and equality-tightness witnesses.
+
+## References
+
+* Martin Henk, Stefan Kuhlmann, Robert Weismantel, *On Lattice Width of Lattice-Free Polyhedra
+  and Height of Hilbert Bases*, arXiv:2110.02893 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -558,34 +563,34 @@ theorem posSum_mul_negSum_le_of_isMinimalDiophantineSol {α : Type*} [Fintype α
     have hQ0 : ∑ j ∈ Q, (w j).natAbs * y j = 0 :=
       Finset.sum_eq_zero fun j hj ↦ by simp [hall j hj]
     omega
-  let ι := Σ i : P, Fin (y i.1)
-  let κ := Σ j : Q, Fin (y j.1)
+  let ι := Σ i : P, Fin (y i.val)
+  let κ := Σ j : Q, Fin (y j.val)
   have hcard_ι : Fintype.card ι = ∑ i ∈ P, y i := by
     simp [ι, Fintype.card_sigma, Finset.univ_eq_attach, Finset.sum_attach]
   have hcard_κ : Fintype.card κ = ∑ j ∈ Q, y j := by
     simp [κ, Fintype.card_sigma, Finset.univ_eq_attach, Finset.sum_attach]
-  let α' : ι → ℕ := fun p ↦ (w p.1.1).natAbs
-  let β' : κ → ℕ := fun q ↦ (w q.1.1).natAbs
+  let α' : ι → ℕ := fun p ↦ (w p.1.val).natAbs
+  let β' : κ → ℕ := fun q ↦ (w q.1.val).natAbs
   have hsum_ι : ∑ p : ι, α' p = ∑ i ∈ P, (w i).natAbs * y i := by
     calc
-      ∑ p : ι, α' p = ∑ i : P, ∑ _ : Fin (y i.1), (w i.1).natAbs := Fintype.sum_sigma α'
-      _ = ∑ i : P, y i.1 * (w i.1).natAbs := by simp
-      _ = ∑ i ∈ P.attach, (w i.1).natAbs * y i.1 := by
+      ∑ p : ι, α' p = ∑ i : P, ∑ _ : Fin (y i.val), (w i.val).natAbs := Fintype.sum_sigma α'
+      _ = ∑ i : P, y i.val * (w i.val).natAbs := by simp
+      _ = ∑ i ∈ P.attach, (w i.val).natAbs * y i.val := by
             rw [Finset.univ_eq_attach]
             exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
       _ = ∑ i ∈ P, (w i).natAbs * y i := Finset.sum_attach P (fun i ↦ (w i).natAbs * y i)
   have hsum_κ : ∑ q : κ, β' q = ∑ j ∈ Q, (w j).natAbs * y j := by
     calc
-      ∑ q : κ, β' q = ∑ j : Q, ∑ _ : Fin (y j.1), (w j.1).natAbs := Fintype.sum_sigma β'
-      _ = ∑ j : Q, y j.1 * (w j.1).natAbs := by simp
-      _ = ∑ j ∈ Q.attach, (w j.1).natAbs * y j.1 := by
+      ∑ q : κ, β' q = ∑ j : Q, ∑ _ : Fin (y j.val), (w j.val).natAbs := Fintype.sum_sigma β'
+      _ = ∑ j : Q, y j.val * (w j.val).natAbs := by simp
+      _ = ∑ j ∈ Q.attach, (w j.val).natAbs * y j.val := by
             rw [Finset.univ_eq_attach]
             exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
       _ = ∑ j ∈ Q, (w j).natAbs * y j := Finset.sum_attach Q (fun j ↦ (w j).natAbs * y j)
   have hα' : ∀ p : ι, 1 ≤ α' p := fun p ↦
-    Int.natAbs_pos.mpr (ne_of_gt (Finset.mem_filter.mp p.1.2).2)
+    Int.natAbs_pos.mpr (ne_of_gt (Finset.mem_filter.mp p.1.property).2)
   have hβ' : ∀ q : κ, 1 ≤ β' q := fun q ↦
-    Int.natAbs_pos.mpr (ne_of_lt (Finset.mem_filter.mp q.1.2).2)
+    Int.natAbs_pos.mpr (ne_of_lt (Finset.mem_filter.mp q.1.property).2)
   have hmin : ∀ (I : Finset ι) (J : Finset κ),
       (I.Nonempty ∨ J.Nonempty) → (I ≠ Finset.univ ∨ J ≠ Finset.univ) →
       ∑ p ∈ I, α' p ≠ ∑ q ∈ J, β' q := by
@@ -607,13 +612,13 @@ theorem posSum_mul_negSum_le_of_isMinimalDiophantineSol {α : Type*} [Fintype α
     have hzP : ∑ i ∈ P, (w i).natAbs * z i = ∑ p ∈ I, α' p := by
       rw [← Finset.sum_attach P]
       calc
-        ∑ i ∈ P.attach, (w i.1).natAbs * z i.1
-          = ∑ i : P, ∑ r : Fin (y i.1), if (⟨i, r⟩ : ι) ∈ I then (w i.1).natAbs else 0 := by
+        ∑ i ∈ P.attach, (w i.val).natAbs * z i.val
+          = ∑ i : P, ∑ r : Fin (y i.val), if (⟨i, r⟩ : ι) ∈ I then (w i.val).natAbs else 0 := by
               rw [← Finset.univ_eq_attach]
               refine Finset.sum_congr rfl fun i _ ↦ ?_
-              have hi_pos : 0 < w i.1 := (Finset.mem_filter.mp i.2).2
-              have hzi : z i.1 =
-                  (Finset.univ.filter fun r : Fin (y i.1) ↦ (⟨i, r⟩ : ι) ∈ I).card := by
+              have hi_pos : 0 < w i.val := (Finset.mem_filter.mp i.property).2
+              have hzi : z i.val =
+                  (Finset.univ.filter fun r : Fin (y i.val) ↦ (⟨i, r⟩ : ι) ∈ I).card := by
                 simp only [z, hi_pos, ↓reduceDIte]
               rw [hzi, Finset.card_filter, Finset.mul_sum]
               exact Finset.sum_congr rfl fun r _ ↦ by split_ifs <;> simp
@@ -623,14 +628,14 @@ theorem posSum_mul_negSum_le_of_isMinimalDiophantineSol {α : Type*} [Fintype α
     have hzQ : ∑ j ∈ Q, (w j).natAbs * z j = ∑ q ∈ J, β' q := by
       rw [← Finset.sum_attach Q]
       calc
-        ∑ j ∈ Q.attach, (w j.1).natAbs * z j.1
-          = ∑ j : Q, ∑ r : Fin (y j.1), if (⟨j, r⟩ : κ) ∈ J then (w j.1).natAbs else 0 := by
+        ∑ j ∈ Q.attach, (w j.val).natAbs * z j.val
+          = ∑ j : Q, ∑ r : Fin (y j.val), if (⟨j, r⟩ : κ) ∈ J then (w j.val).natAbs else 0 := by
               rw [← Finset.univ_eq_attach]
               refine Finset.sum_congr rfl fun j _ ↦ ?_
-              have hj_neg : w j.1 < 0 := (Finset.mem_filter.mp j.2).2
-              have hj_not_pos : ¬ 0 < w j.1 := not_lt_of_gt hj_neg
-              have hzj : z j.1 =
-                  (Finset.univ.filter fun r : Fin (y j.1) ↦ (⟨j, r⟩ : κ) ∈ J).card := by
+              have hj_neg : w j.val < 0 := (Finset.mem_filter.mp j.property).2
+              have hj_not_pos : ¬ 0 < w j.val := not_lt_of_gt hj_neg
+              have hzj : z j.val =
+                  (Finset.univ.filter fun r : Fin (y j.val) ↦ (⟨j, r⟩ : κ) ∈ J).card := by
                 simp only [z, hj_not_pos, hj_neg, ↓reduceDIte]
               rw [hzj, Finset.card_filter, Finset.mul_sum]
               exact Finset.sum_congr rfl fun r _ ↦ by split_ifs <;> simp
@@ -817,16 +822,16 @@ theorem diophantineCircuitSet_subset_intPoints {α : Type*} [DecidableEq α] (w 
   · exact diophantineCircuit_mem_intPoints w i j
 
 private lemma sum_prod_attach_mul {α : Type*} (P Q : Finset α) (f g : α → ℝ) :
-    ∑ pq : P × Q, f pq.1.1 * g pq.2.1 = (∑ i ∈ P, f i) * (∑ j ∈ Q, g j) := by
+    ∑ pq : P × Q, f pq.1.val * g pq.2.val = (∑ i ∈ P, f i) * (∑ j ∈ Q, g j) := by
   calc
-    ∑ pq : P × Q, f pq.1.1 * g pq.2.1
-      = ∑ i : P, ∑ j : Q, f i.1 * g j.1 :=
-          Fintype.sum_prod_type fun pq : P × Q ↦ f pq.1.1 * g pq.2.1
-    _ = ∑ i : P, f i.1 * ∑ j : Q, g j.1 :=
+    ∑ pq : P × Q, f pq.1.val * g pq.2.val
+      = ∑ i : P, ∑ j : Q, f i.val * g j.val :=
+          Fintype.sum_prod_type fun pq : P × Q ↦ f pq.1.val * g pq.2.val
+    _ = ∑ i : P, f i.val * ∑ j : Q, g j.val :=
           Finset.sum_congr rfl fun i _ ↦
-            (Finset.mul_sum Finset.univ (fun j : Q ↦ g j.1) (f i.1)).symm
-    _ = (∑ i : P, f i.1) * (∑ j : Q, g j.1) :=
-          (Finset.sum_mul Finset.univ (fun i : P ↦ f i.1) _).symm
+            (Finset.mul_sum Finset.univ (fun j : Q ↦ g j.val) (f i.val)).symm
+    _ = (∑ i : P, f i.val) * (∑ j : Q, g j.val) :=
+          (Finset.sum_mul Finset.univ (fun i : P ↦ f i.val) _).symm
     _ = (∑ i ∈ P, f i) * (∑ j ∈ Q, g j) := by
           simp [Finset.univ_eq_attach, Finset.sum_attach]
 
@@ -877,10 +882,10 @@ theorem mem_convexHull_insert_zero_diophantineCircuitSet {α : Type*} [Fintype �
       rw [Nat.cast_mul, hwjR]
     let μ : Option (P × Q) → ℝ
       | none => 1 - ((∑ i ∈ P, (y i : ℝ)) * (∑ j ∈ Q, (y j : ℝ))) / (S : ℝ)
-      | some pq => ((y pq.1.1 : ℝ) * (y pq.2.1 : ℝ)) / (S : ℝ)
+      | some pq => ((y pq.1.val : ℝ) * (y pq.2.val : ℝ)) / (S : ℝ)
     let z : Option (P × Q) → (α → ℝ)
       | none => 0
-      | some pq => diophantineCircuit w pq.1.1 pq.2.1
+      | some pq => diophantineCircuit w pq.1.val pq.2.val
     have hprod_sum : ∑ pq : P × Q, μ (some pq) =
         ((∑ i ∈ P, (y i : ℝ)) * (∑ j ∈ Q, (y j : ℝ))) / (S : ℝ) := by
       dsimp only [μ]
@@ -897,15 +902,15 @@ theorem mem_convexHull_insert_zero_diophantineCircuitSet {α : Type*} [Fintype �
     · rintro (_ | pq)
       · exact Set.mem_insert 0 _
       · exact Set.mem_insert_of_mem 0
-          (Or.inr ⟨pq.1.1, pq.2.1, (Finset.mem_filter.mp pq.1.2).2,
-            (Finset.mem_filter.mp pq.2.2).2, rfl⟩)
+          (Or.inr ⟨pq.1.val, pq.2.val, (Finset.mem_filter.mp pq.1.property).2,
+            (Finset.mem_filter.mp pq.2.property).2, rfl⟩)
     · ext k
       rw [Finset.sum_apply, Fintype.sum_option]
       simp only [Pi.smul_apply, smul_eq_mul, z, Pi.zero_apply, mul_zero, zero_add,
         diophantineCircuit_apply]
       have hterm : ∑ pq : P × Q, μ (some pq) *
-          ((-w pq.2.1 : ℝ) * (Pi.single pq.1.1 (1 : ℝ) : α → ℝ) k +
-            (w pq.1.1 : ℝ) * (Pi.single pq.2.1 (1 : ℝ) : α → ℝ) k) =
+          ((-w pq.2.val : ℝ) * (Pi.single pq.1.val (1 : ℝ) : α → ℝ) k +
+            (w pq.1.val : ℝ) * (Pi.single pq.2.val (1 : ℝ) : α → ℝ) k) =
           (∑ i ∈ P, (y i : ℝ) * (Pi.single i (1 : ℝ) : α → ℝ) k) *
               (∑ j ∈ Q, (-w j : ℝ) * (y j : ℝ)) / (S : ℝ) +
             (∑ i ∈ P, (w i : ℝ) * (y i : ℝ)) *

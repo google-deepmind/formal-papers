@@ -32,6 +32,11 @@ translational tiling and spectral pair measures:
 3. **$\mathrm{GL}_d(\mathbb{R})$ invariance**:
    `MeasureTheory.tilesSpaceBy_image_continuousLinearEquiv_iff` and
    `MeasureTheory.hasSpectralPairMeasure_image_matrix_iff`.
+
+## References
+
+* Piyali Chakraborty, Dorin Ervin Dutkay, *Some Plancherel identities for unbounded subsets of
+  $\mathbb R$ in duality*, arXiv:2510.23754 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -400,7 +405,7 @@ theorem sublatticePairMeasure_compl_dualSublatticeSet (d₁ d₂ : ℕ)
         ext ⟨u, v⟩; simp [e, splitEuclideanMeasurableEquiv, Λ₀], Measure.prod_prod]
     have hcomb0 : diracComb (Set.range (zLatticeVec (d := d₁)))
         (Set.range (zLatticeVec (d := d₁)))ᶜ = 0 := by
-      rw [diracComb_def, Measure.map_apply measurable_subtype_coe
+      rw [diracComb_def, Measure.map_apply measurable_subtypeVal
         (MeasurableSet.compl (Set.countable_range _).measurableSet),
         show (Subtype.val : Set.range (zLatticeVec (d := d₁)) →
           EuclideanSpace ℝ (Fin d₁)) ⁻¹' (Set.range (zLatticeVec (d := d₁)))ᶜ = ∅ by

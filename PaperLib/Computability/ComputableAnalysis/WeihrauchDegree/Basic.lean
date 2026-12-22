@@ -331,10 +331,11 @@ theorem weihrauchLe_iff_pointwise_isType2Continuous {X Y Z W : Type*}
     have hK₀_cont : ContinuousOn K₀ f.realizerDom := by
       refine continuousOn_iff_continuous_domRestrict.mpr ?_
       have hres : f.realizerDom.domRestrict K₀ =
-          fun u : f.realizerDom ↦ (H u.1).get (hH_dom u.1 u.2) :=
-        funext fun u ↦ by dsimp [Set.domRestrict, K₀]; exact dite_eq_left u.2
+          fun u : f.realizerDom ↦ (H u.val).get (hH_dom u.val u.property) :=
+        funext fun u ↦ by dsimp [Set.domRestrict, K₀]; exact dite_eq_left u.property
       rw [hres]
-      exact hH.continuous_dom.comp (continuous_subtype_val.subtype_mk fun u ↦ hH_dom u.1 u.2)
+      exact hH.continuous_dom.comp
+          (continuous_subtypeVal.subtype_mk fun u ↦ hH_dom u.val u.property)
     have hK₀_dom : ∀ u ∈ f.realizerDom, K₀ u ∈ g.realizerDom := fun u hu ↦ by
       obtain ⟨x, hxu, hne⟩ := hu
       obtain ⟨hp, hhp, z, hzp, hgz, -⟩ := hpt hxu hne
@@ -357,10 +358,11 @@ theorem weihrauchLe_iff_pointwise_isType2Continuous {X Y Z W : Type*}
     have hH₀_cont : ContinuousOn H₀ (f.postDom g K₀) := by
       refine continuousOn_iff_continuous_domRestrict.mpr ?_
       have hres : (f.postDom g K₀).domRestrict H₀ =
-          fun s : f.postDom g K₀ ↦ (K s.1).get (hK_dom s.1 s.2) :=
-        funext fun s ↦ by dsimp [Set.domRestrict, H₀]; exact dite_eq_left s.2
+          fun s : f.postDom g K₀ ↦ (K s.val).get (hK_dom s.val s.property) :=
+        funext fun s ↦ by dsimp [Set.domRestrict, H₀]; exact dite_eq_left s.property
       rw [hres]
-      exact hK.continuous_dom.comp (continuous_subtype_val.subtype_mk fun s ↦ hK_dom s.1 s.2)
+      exact hK.continuous_dom.comp
+          (continuous_subtypeVal.subtype_mk fun s ↦ hK_dom s.val s.property)
     refine ⟨K₀, H₀, hK₀_cont, hK₀_dom, hH₀_cont, fun u x z v w hu hx hz hv hw ↦ ?_⟩
     have hu_dom : u ∈ f.realizerDom := ⟨x, hu, hx⟩
     have hs_dom : interleaveSeq u v ∈ f.postDom g K₀ :=

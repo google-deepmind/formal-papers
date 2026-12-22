@@ -37,6 +37,11 @@ theorem** (`Set.IsConvexGeometryFamily.closureJoin`,
   `ClosureOperator.hasConvexDimAtMost_iff_exists_linearOrder`,
   `ClosureOperator.IsConvexGeometry.posetDim_supIrred_le_convexDim`,
   `ClosureOperator.IsConvexGeometry.orderDim_supIrred_le_convexDim`.
+
+## References
+
+* Kira Adaricheva, Arav Agarwal, Na'ama Nevo, *Representation of convex geometries of convex
+  dimension 3 by spheres*, arXiv:2308.07384 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -178,7 +183,7 @@ theorem IsMonotoneClosureSpace.isConvexGeometryFamily_iff_ncard_eq [Finite α] {
           have hle := Set.ncard_le_ncard hZY
           omega
       have hne_sdiff : (Z \ Y).Nonempty := by
-        rw [nonempty_iff_ne_empty]
+        rw [← ne_empty_iff_nonempty]
         intro hemp
         have hZY : Z ⊆ Y := sdiff_eq_empty.mp hemp
         have hEq : Y = Z := subset_antisymm hYZ hZY
@@ -298,7 +303,7 @@ type `α`. -/
 noncomputable def linearOrderEquivMonotoneConvexGeometry (α : Type*) [Finite α] :
     LinearOrder α ≃ {F : Set (Set α) // IsMonotoneConvexGeometry F} where
   toFun L := ⟨linearOrderLowerSetFamily L, isMonotoneConvexGeometry_linearOrderLowerSetFamily L⟩
-  invFun F := F.2.toLinearOrder
+  invFun F := F.property.toLinearOrder
   left_inv L := by
     refine @LinearOrder.ext α _ L fun x y ↦ ?_
     change (convexityHull (linearOrderLowerSetFamily L) {x} ⊆
@@ -336,7 +341,7 @@ theorem coe_linearOrderEquivMonotoneConvexGeometry_apply [Finite α] (L : Linear
 @[simp]
 theorem coe_linearOrderLowerSetFamily_symm [Finite α]
     (F : {F : Set (Set α) // IsMonotoneConvexGeometry F}) :
-    linearOrderLowerSetFamily ((linearOrderEquivMonotoneConvexGeometry α).symm F) = F.1 := by
+    linearOrderLowerSetFamily ((linearOrderEquivMonotoneConvexGeometry α).symm F) = F.val := by
   have h := (linearOrderEquivMonotoneConvexGeometry α).apply_symm_apply F
   exact congrArg Subtype.val h
 
@@ -714,7 +719,7 @@ theorem IsConvexGeometryFamily.exists_eq_closureJoinFam_monotone [Finite α] {F 
   classical
   cases nonempty_fintype α
   choose M hMmon hMsub hYmem using fun Y : {Y : Set α // Y ∈ F} ↦
-    hF.exists_monotoneConvexGeometry_mem Y.2
+    hF.exists_monotoneConvexGeometry_mem Y.property
   let k := Fintype.card {Y : Set α // Y ∈ F}
   let e : Fin k ≃ {Y : Set α // Y ∈ F} := (Fintype.equivFin _).symm
   refine ⟨k, fun i ↦ M (e i), fun i ↦ hMmon (e i), subset_antisymm ?_ ?_⟩

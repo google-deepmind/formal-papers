@@ -45,6 +45,11 @@ Ricci flow infrastructure on compact boundaryless smooth `2`-manifolds:
    * `PaperLib.Manifold.hamilton_chow_surface_normalizedRicciFlow` (Hamilton 1988; Chow 1991;
      Chow–Knopf 2004, Theorem 5.1) and its oriented Gauss–Bonnet corollary
      `PaperLib.Manifold.hamilton_chow_surface_normalizedRicciFlow_oriented`.
+
+## References
+
+* Jia-Yong Wu, Er-Min Wang, Yu Zheng, *First eigenvalue of the $p$-Laplace operator along the
+  Ricci flow*, arXiv:0912.4775 (2010) (source licensed under CC BY 3.0).
 -/
 
 public noncomputable section

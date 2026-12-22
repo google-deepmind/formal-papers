@@ -239,20 +239,21 @@ charts `Spec (Away (veroneseGrading 𝒜 d) g)` (`g ∈ veroneseGrading 𝒜 d k
 noncomputable def veroneseProjToProj (d : ℕ) [NeZero d] :
     Proj (veroneseGrading 𝒜 d) ⟶ Proj 𝒜 :=
   (Proj.affineOpenCover (veroneseGrading 𝒜 d)).openCover.glueMorphisms
-    (fun s ↦ Spec.map (CommRingCat.ofHom (veroneseAwayAlgEquiv s.2.2).symm.toRingHom) ≫
-      Proj.awayι 𝒜 (s.2.1 : A) (mem_veroneseGrading_iff.mp s.2.2)
+    (fun s ↦ Spec.map (CommRingCat.ofHom (veroneseAwayAlgEquiv s.2.property).symm.toRingHom) ≫
+      Proj.awayι 𝒜 (s.2.val : A) (mem_veroneseGrading_iff.mp s.2.property)
         (Nat.mul_pos s.1.pos (NeZero.pos d)))
-    (fun x y ↦ awayι_veronese_glue 𝒜 x.1.pos y.1.pos x.2.2 y.2.2)
+    (fun x y ↦ awayι_veronese_glue 𝒜 x.1.pos y.1.pos x.2.property y.2.property)
 
 /-- Canonical morphism `Proj 𝒜 ⟶ Proj (veroneseGrading 𝒜 d)` glued across the standard affine
 charts `Spec (Away 𝒜 f)` (`f ∈ 𝒜 m`, `0 < m`) via `veronesePowAwayAlgEquiv`. -/
 noncomputable def projToVeroneseProj (d : ℕ) [NeZero d] :
     Proj 𝒜 ⟶ Proj (veroneseGrading 𝒜 d) :=
   (Proj.affineOpenCover 𝒜).openCover.glueMorphisms
-    (fun s ↦ Spec.map (CommRingCat.ofHom (veronesePowAwayAlgEquiv (d := d) s.2.2).toRingHom) ≫
-      Proj.awayι (veroneseGrading 𝒜 d) (veronesePowElem s.2.2 d)
-        (veronesePowElem_mem_veroneseGrading s.2.2 d) s.1.pos)
-    (fun x y ↦ awayι_proj_glue 𝒜 x.1.pos y.1.pos x.2.2 y.2.2)
+    (fun s ↦ Spec.map (CommRingCat.ofHom (veronesePowAwayAlgEquiv (d :=
+        d) s.2.property).toRingHom) ≫
+      Proj.awayι (veroneseGrading 𝒜 d) (veronesePowElem s.2.property d)
+        (veronesePowElem_mem_veroneseGrading s.2.property d) s.1.pos)
+    (fun x y ↦ awayι_proj_glue 𝒜 x.1.pos y.1.pos x.2.property y.2.property)
 
 /-- Chart restriction of `veroneseProjToProj 𝒜 d` on `Proj.awayι (veroneseGrading 𝒜 d) g`. -/
 @[reassoc (attr := simp)]
@@ -371,7 +372,7 @@ private theorem veroneseProjToProj_chart_inv (d : ℕ) [NeZero d] {k : ℕ} (hk 
 theorem projToVeroneseProj_veroneseProjToProj (d : ℕ) [NeZero d] :
     projToVeroneseProj 𝒜 d ≫ veroneseProjToProj 𝒜 d = 𝟙 (Proj 𝒜) :=
   (Proj.affineOpenCover 𝒜).openCover.hom_ext _ _ fun s ↦
-    (projToVeroneseProj_chart_inv 𝒜 d s.1.pos s.2.2).trans (Category.comp_id _).symm
+    (projToVeroneseProj_chart_inv 𝒜 d s.1.pos s.2.property).trans (Category.comp_id _).symm
 
 /-- `veroneseProjToProj 𝒜 d` followed by `projToVeroneseProj 𝒜 d` is the identity on
 `Proj (veroneseGrading 𝒜 d)`. -/
@@ -379,7 +380,7 @@ theorem projToVeroneseProj_veroneseProjToProj (d : ℕ) [NeZero d] :
 theorem veroneseProjToProj_projToVeroneseProj (d : ℕ) [NeZero d] :
     veroneseProjToProj 𝒜 d ≫ projToVeroneseProj 𝒜 d = 𝟙 (Proj (veroneseGrading 𝒜 d)) :=
   (Proj.affineOpenCover (veroneseGrading 𝒜 d)).openCover.hom_ext _ _ fun s ↦
-    (veroneseProjToProj_chart_inv 𝒜 d s.1.pos s.2.2).trans (Category.comp_id _).symm
+    (veroneseProjToProj_chart_inv 𝒜 d s.1.pos s.2.property).trans (Category.comp_id _).symm
 
 /-- The canonical Veronese isomorphism of projective spectra
 `Proj 𝒜 ≅ Proj (veroneseGrading 𝒜 d)` for `[NeZero d]`. -/
@@ -414,7 +415,7 @@ private theorem projToVeroneseProj_chart_toSpecCoeff (d : ℕ) [NeZero d] {m : �
 theorem projToVeroneseProj_toSpecCoeff (d : ℕ) [NeZero d] :
     projToVeroneseProj 𝒜 d ≫ Proj.toSpecCoeff (veroneseGrading 𝒜 d) = Proj.toSpecCoeff 𝒜 :=
   (Proj.affineOpenCover 𝒜).openCover.hom_ext _ _ fun s ↦
-    projToVeroneseProj_chart_toSpecCoeff 𝒜 d s.1.pos s.2.2
+    projToVeroneseProj_chart_toSpecCoeff 𝒜 d s.1.pos s.2.property
 
 /-- `veroneseProjToProj 𝒜 d` commutes with `Proj.toSpecCoeff` to `Spec (.of R)`. -/
 @[reassoc (attr := simp)]
@@ -433,8 +434,8 @@ private theorem projToVeroneseProj_chart_toSpecZero (d : ℕ) [NeZero d] {m : �
   change (veronesePowAwayAlgEquiv (d := d) hf (fromZeroRingHom (veroneseGrading 𝒜 d) _ x)).val =
     (fromZeroRingHom 𝒜 _ (GradedAlgebra.veroneseGradeZeroAlgEquiv 𝒜 d x)).val
   have hx0 : fromZeroRingHom (veroneseGrading 𝒜 d) (Submonoid.powers (veronesePowElem hf d)) x =
-      Away.mk (veroneseGrading 𝒜 d) (veronesePowElem_mem_veroneseGrading hf d) 0 x.1
-        (by simp [x.2]) :=
+      Away.mk (veroneseGrading 𝒜 d) (veronesePowElem_mem_veroneseGrading hf d) 0 x.val
+        (by simp [x.property]) :=
     val_injective _ (Localization.mk_eq_mk_iff.mpr (by simp [Localization.r_iff_exists])).symm
   rw [hx0, veronesePowAwayAlgEquiv_mk, Away.val_mk, val_fromZeroRingHom,
     ← Localization.mk_one_eq_algebraMap]
@@ -448,7 +449,7 @@ theorem projToVeroneseProj_toSpecZero (d : ℕ) [NeZero d] :
       Proj.toSpecZero 𝒜 ≫
         Spec.map (CommRingCat.ofHom (GradedAlgebra.veroneseGradeZeroAlgEquiv 𝒜 d).toRingHom) :=
   (Proj.affineOpenCover 𝒜).openCover.hom_ext _ _ fun s ↦
-    projToVeroneseProj_chart_toSpecZero 𝒜 d s.1.pos s.2.2
+    projToVeroneseProj_chart_toSpecZero 𝒜 d s.1.pos s.2.property
 
 /-- Preimage of a positive-degree Veronese standard open `D₊(g)` under `veroneseProjIso 𝒜 d` is
 the ambient standard open `D₊(g : A)`. -/

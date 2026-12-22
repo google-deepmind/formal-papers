@@ -8,7 +8,7 @@ import Mathlib.Data.Set.Finite.Lattice
 # Single-Map Preperiodic Loci and Commuting Iterate Invariance
 
 This module defines the single-map preperiodic locus $\mathrm{Prep}(f)$
-(`Dynamics.singlePreperiodicSet`) of a self-map $f : V \to V$ and proves its characterizations via
+(`Dynamics.singlePreperiodicSet`) of a self-map $f: V \to V$ and proves its characterizations via
 periodic-point tails (`Function.periodicPts`) and forward-orbit finiteness, complete invariance
 $f^{-1}(\mathrm{Prep}(f)) = \mathrm{Prep}(f)$, iterate invariance $\mathrm{Prep}(f^{[a]}) =
 \mathrm{Prep}(f)$ for $a \ge 1$, equality $\mathrm{Prep}(f) = \mathrm{Prep}(g)$ for finite
@@ -27,10 +27,10 @@ preperiodic and non-preperiodic witnesses on $\mathbb{N}$.
   iterate invariance, and equality under commuting positive iterates.
 
 ## Source correspondence
-- Section `\label{sec:semigroup-preperiodic-ping-pong}`: `Dynamics.singlePreperiodicSet`
-- Definition `\label{def:single-preperiodic-set}`: `Dynamics.singlePreperiodicSet`,
+- Section: `Dynamics.singlePreperiodicSet`
+- Definition: `Dynamics.singlePreperiodicSet`,
   `Dynamics.singlePreperiodicSet_def`, `Dynamics.mem_singlePreperiodicSet_iff`
-- Theorem `\label{thm:single-preperiodic-set-invariance}`:
+- Theorem:
   `Dynamics.mem_singlePreperiodicSet_iff_exists_pos_add`,
   `Dynamics.mem_singlePreperiodicSet_iff_exists_iterate_mem_periodicPts`,
   `Dynamics.periodicPts_subset_singlePreperiodicSet`,
@@ -47,6 +47,11 @@ preperiodic and non-preperiodic witnesses on $\mathbb{N}$.
   `Dynamics.singlePreperiodicSet_eq_univ_of_finite`,
   `Dynamics.two_mem_singlePreperiodicSet_sdiff_periodicPts_div_two`,
   `Dynamics.notMem_singlePreperiodicSet_succ`
+
+## References
+
+* M. V. Yashina, A. G. Tatashev, M. J. Fomina, *Discrete two-countour system with
+  one-directional motion*, arXiv:2104.09464 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

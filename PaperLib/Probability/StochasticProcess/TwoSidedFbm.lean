@@ -77,6 +77,11 @@ half-line independence at `H = 1 / 2`, and canonical continuous existence).
 * `ProbabilityTheory.exists_continuous_isTwoSidedFBM`,
   `ProbabilityTheory.not_isTwoSidedFBM_zero`:
   existence of an everywhere-continuous two-sided fBM for every `0 < H ≤ 1` and a negative witness.
+
+## References
+
+* Arijit Chakrabarty, Manish Pandey, Sukrit Chakraborty, *Length of stationary Gaussian
+  excursions*, arXiv:2111.13206 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -129,8 +134,8 @@ theorem exists_continuous_modification_real {X : ℝ → Ω → E}
   have hcompat_all : ∀ᵐ ω ∂P, Coh ω :=
     ae_all_iff.mpr fun k ↦ ae_all_iff.mpr fun m ↦ ae_all_iff.mpr fun hkm ↦ by
       let incl : Icc (-((k + 1 : ℕ) : ℝ)) (k + 1 : ℕ) → Icc (-((m + 1 : ℕ) : ℝ)) (m + 1 : ℕ) :=
-        fun t ↦ ⟨t.1, hmem_of_le hkm t.2⟩
-      have hincl_cont : Continuous incl := Continuous.subtype_mk continuous_subtype_val _
+        fun t ↦ ⟨t.val, hmem_of_le hkm t.property⟩
+      have hincl_cont : Continuous incl := Continuous.subtype_mk continuous_subtypeVal _
       have hmod_km := (hYk_mod k).symm.trans ((hYk_mod m).reindex incl)
       filter_upwards [hmod_km.indistinguishable_of_continuous (.of_forall (hYk_cont k))
         (.of_forall fun ω ↦ (hYk_cont m ω).comp hincl_cont)] with ω hω t ht
@@ -145,11 +150,11 @@ theorem exists_continuous_modification_real {X : ℝ → Ω → E}
     if Coh ω then Yk ⌈|t|⌉₊ ⟨t, hmem_ceil t⟩ ω else x₀
   have hY_eq_stage (ω : Ω) (hω : Coh ω) (N : ℕ)
       (t : Icc (-((N + 1 : ℕ) : ℝ)) (N + 1 : ℕ)) :
-      Y t.1 ω = Yk N t ω := by
+      Y t.val ω = Yk N t ω := by
     simp only [Y, ite_eq_left hω]
-    rcases le_total ⌈|t.1|⌉₊ N with hle | hge
-    · exact hω ⌈|t.1|⌉₊ N hle t.1 (hmem_ceil t.1)
-    · exact (hω N ⌈|t.1|⌉₊ hge t.1 t.2).symm
+    rcases le_total ⌈|t.val|⌉₊ N with hle | hge
+    · exact hω ⌈|t.val|⌉₊ N hle t.val (hmem_ceil t.val)
+    · exact (hω N ⌈|t.val|⌉₊ hge t.val t.property).symm
   have hY_cont (ω : Ω) : Continuous (Y · ω) := by
     by_cases hω : Coh ω
     · refine continuous_iff_continuousAt.mpr fun t ↦ ?_
@@ -414,14 +419,14 @@ theorem isCovarianceKernel_twoSidedFbmCov {H : ℝ} (hH0 : 0 < H) (hH1 : H ≤ 1
   have ha_nonneg : 0 ≤ aReal := Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
   let a : ℝ≥0 := ⟨aReal, ha_nonneg⟩
   let shift (i : I) : ℝ≥0 :=
-    ⟨i.1 + aReal, by
-      have hi : |i.1| ≤ aReal :=
-        Finset.single_le_sum (f := fun x : ℝ ↦ |x|) (fun _ _ ↦ abs_nonneg _) i.2
-      linarith [neg_le_abs i.1]⟩
+    ⟨i.val + aReal, by
+      have hi : |i.val| ≤ aReal :=
+        Finset.single_le_sum (f := fun x : ℝ ↦ |x|) (fun _ _ ↦ abs_nonneg _) i.property
+      linarith [neg_le_abs i.val]⟩
   let Z (i : I) (ω : ℝ≥0 → ℝ) : ℝ := ω (shift i) - ω a
   have hZ (i : I) : MemLp (Z i) 2 P :=
     (hgp.hasGaussianLaw_eval (shift i)).memLp_two.sub (hgp.hasGaussianLaw_eval a).memLp_two
-  have hcov (i j : I) : cov[Z i, Z j; P] = twoSidedFbmCov H i.1 j.1 := by
+  have hcov (i j : I) : cov[Z i, Z j; P] = twoSidedFbmCov H i.val j.val := by
     have hsub := covariance_sub_sub
       (hgp.hasGaussianLaw_eval (shift i)).memLp_two (hgp.hasGaussianLaw_eval a).memLp_two
       (hgp.hasGaussianLaw_eval (shift j)).memLp_two (hgp.hasGaussianLaw_eval a).memLp_two
@@ -433,18 +438,18 @@ theorem isCovarianceKernel_twoSidedFbmCov {H : ℝ} (hH0 : 0 < H) (hH1 : H ≤ 1
       covariance_eval_gaussianProcessLaw 0 (fbmCov H) hK a (shift j),
       covariance_eval_gaussianProcessLaw 0 (fbmCov H) hK a a,
       fbmCov_apply, fbmCov_apply, fbmCov_apply, fbmCov_self hH0.ne' a, twoSidedFbmCov_apply]
-    have h1 : ((shift j : ℝ) - (shift i : ℝ)) = j.1 - i.1 := by
-      change (j.1 + aReal) - (i.1 + aReal) = j.1 - i.1; ring
-    have h2 : ((a : ℝ) - (shift i : ℝ)) = -i.1 := by
-      change aReal - (i.1 + aReal) = -i.1; ring
-    have h3 : ((shift j : ℝ) - (a : ℝ)) = j.1 := by
-      change (j.1 + aReal) - aReal = j.1; ring
+    have h1 : ((shift j : ℝ) - (shift i : ℝ)) = j.val - i.val := by
+      change (j.val + aReal) - (i.val + aReal) = j.val - i.val; ring
+    have h2 : ((a : ℝ) - (shift i : ℝ)) = -i.val := by
+      change aReal - (i.val + aReal) = -i.val; ring
+    have h3 : ((shift j : ℝ) - (a : ℝ)) = j.val := by
+      change (j.val + aReal) - aReal = j.val; ring
     rw [h1, h2, h3, abs_neg]
     ring
   have hpsd := (isCovarianceKernel_covariance P hZ Finset.univ).submatrix
     (fun i : I ↦ (⟨i, Finset.mem_univ i⟩ : (Finset.univ : Finset I)))
   have hmat :
-      (Matrix.of fun u v : (Finset.univ : Finset I) ↦ cov[Z u.1, Z v.1; P]).submatrix
+      (Matrix.of fun u v : (Finset.univ : Finset I) ↦ cov[Z u.val, Z v.val; P]).submatrix
           (fun i : I ↦ ⟨i, Finset.mem_univ i⟩) (fun i : I ↦ ⟨i, Finset.mem_univ i⟩) =
         Matrix.of fun i j : I ↦ twoSidedFbmCov H i j := by
     ext i j
@@ -704,12 +709,12 @@ theorem map_pathMap_eq {Ω₁ Ω₂ : Type*} {mΩ₁ : MeasurableSpace Ω₁} {m
     filter_upwards [hB₁.ae_pathMap_apply] with ω hω
     ext i
     simp only [Function.comp_apply, ContinuousMap.evalFinset_apply, Finset.restrict_def]
-    exact hω i.1
+    exact hω i.val
   have h2 : ContinuousMap.evalFinset I ∘ pathMap B₂ =ᵐ[P₂] fun ω ↦ I.restrict (B₂ · ω) := by
     filter_upwards [hB₂.ae_pathMap_apply] with ω hω
     ext i
     simp only [Function.comp_apply, ContinuousMap.evalFinset_apply, Finset.restrict_def]
-    exact hω i.1
+    exact hω i.val
   rw [Measure.map_congr h1, Measure.map_congr h2,
     hB₁.map_restrict_eq_gaussianProjectiveFamily I,
     hB₂.map_restrict_eq_gaussianProjectiveFamily I]
@@ -731,7 +736,7 @@ theorem map_smul_pathMap_eq_map_comp_mul (hB : IsTwoSidedFBM H B P) {c : ℝ} (h
   refine hpush.trans (Measure.map_congr ?_)
   filter_upwards [hB.ae_pathMap_apply, hBc.ae_pathMap_apply] with ω hωB hωBc
   ext t
-  simp only [Function.comp_apply, ContinuousMap.smul_apply, smul_eq_mul,
+  simp only [Function.comp_apply, smul_apply, smul_eq_mul,
     ContinuousMap.comp_apply, ContinuousMap.coe_mulLeft, hωBc t, hωB (c * t), Bc]
   rw [← mul_assoc, ← Real.rpow_add hc, add_neg_cancel, Real.rpow_zero, one_mul]
 

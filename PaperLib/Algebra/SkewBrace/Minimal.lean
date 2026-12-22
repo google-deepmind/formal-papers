@@ -53,6 +53,12 @@ braces:
 - `SkewLeftBrace.exists_subbrace_card_eq_prime`.
 - `SkewLeftBrace.trivialZMod3_minimal_witness`,
   `SkewLeftBrace.zmod4LeftBrace_proper_subbrace_cauchy_witness`.
+
+## References
+
+* A. Ballester-Bolinches, P. Pérez-Altarriba, V. Pérez-Calabuig, *On finite trifactorised groups
+  and Sylow and Hall theorems for skew braces*, arXiv:2606.24977 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -97,7 +103,7 @@ theorem toAddSubgroup_ofAddSubgroupOfIsTrivial (hA : IsTrivial A) (H : AddSubgro
 /-- The image of a subbrace `T : Subbrace M` along `M.subtype` is contained in `M`. -/
 theorem map_subtype_le (M : Subbrace A) (T : Subbrace M) : T.map M.subtype ≤ M := by
   rintro _ ⟨y, _, rfl⟩
-  exact y.2
+  exact y.property
 
 end Subbrace
 
@@ -113,7 +119,7 @@ theorem subbrace_eq_bot_or_eq_top_of_prime_card (hp : (Nat.card A).Prime) (S : S
 
 private lemma natCard_subbrace_bot : Nat.card (⊥ : Subbrace A) = 1 := by
   let uBot : Unique (⊥ : Subbrace A) :=
-    ⟨⟨⟨0, Subbrace.mem_bot.mpr rfl⟩⟩, fun u ↦ Subtype.ext (Subbrace.mem_bot.mp u.2)⟩
+    ⟨⟨⟨0, Subbrace.mem_bot.mpr rfl⟩⟩, fun u ↦ Subtype.ext (Subbrace.mem_bot.mp u.property)⟩
   exact Nat.card_unique
 
 private lemma dvd_natCard_of_isSylowSubbrace {p : ℕ} (hp : p.Prime)
@@ -139,18 +145,18 @@ isomorphism between any subbrace $S$ of $A$ and its image `S.map f`. -/
 noncomputable def Subbrace.equivMapOfInjective (S : Subbrace A) (f : SkewLeftBraceHom A B)
     (hf : Function.Injective f) : SkewLeftBraceEquiv S (S.map f) :=
   SkewLeftBraceEquiv.ofBijective
-    { toFun := fun x ↦ ⟨f x.1, ⟨x.1, x.2, rfl⟩⟩
+    { toFun := fun x ↦ ⟨f x.val, ⟨x.val, x.property, rfl⟩⟩
       map_zero' := Subtype.ext f.map_zero
-      map_add' := fun x y ↦ Subtype.ext (f.map_add x.1 y.1)
+      map_add' := fun x y ↦ Subtype.ext (f.map_add x.val y.val)
       map_one' := Subtype.ext f.map_one
-      map_mul' := fun x y ↦ Subtype.ext (f.map_mul x.1 y.1) }
+      map_mul' := fun x y ↦ Subtype.ext (f.map_mul x.val y.val) }
     ⟨fun _ _ h ↦ Subtype.ext (hf (congrArg Subtype.val h)),
      fun ⟨_, a, ha, hEq⟩ ↦ ⟨⟨a, ha⟩, Subtype.ext hEq⟩⟩
 
 @[simp, grind =]
 theorem Subbrace.equivMapOfInjective_apply (S : Subbrace A) (f : SkewLeftBraceHom A B)
     (hf : Function.Injective f) (x : S) :
-    (Subbrace.equivMapOfInjective S f hf x : B) = f x.1 :=
+    (Subbrace.equivMapOfInjective S f hf x : B) = f x.val :=
   rfl
 
 /-- Skew left brace triviality transfers forward along a `SkewLeftBraceEquiv`. -/
@@ -200,7 +206,7 @@ theorem exists_minimal_subbrace [Finite A] [Nontrivial A] :
       (lt_or_eq_of_le hK_le).resolve_left (hM_min _ hne)
     rw [eq_top_iff]
     intro y _
-    have hy_mem : (y : A) ∈ T.map M.subtype := by rw [hK_eq]; exact y.2
+    have hy_mem : (y : A) ∈ T.map M.subtype := by rw [hK_eq]; exact y.property
     obtain ⟨z, hz, hz_eq⟩ := Subbrace.mem_map.mp hy_mem
     have hzy : z = y := M.subtype_injective hz_eq
     exact hzy ▸ hz
@@ -260,8 +266,8 @@ theorem isTrivial_lambdaFixedAddCenterSubbrace :
     IsTrivial (lambdaFixedAddCenterSubbrace A) := by
   intro x y
   apply Subtype.ext
-  change x.1 * y.1 = x.1 + y.1
-  rw [mul_eq_add_lambdaFun, (mem_lambdaFixedAddCenterSubbrace.mp y.2).2 x.1]
+  change x.val * y.val = x.val + y.val
+  rw [mul_eq_add_lambdaFun, (mem_lambdaFixedAddCenterSubbrace.mp y.property).2 x.val]
 
 /-- For a nontrivial finite skew left brace $A$ whose multiplicative group $(A, \cdot)$ and
 additive group $(A, +)$ are both $p$-groups for a prime $p$, the subbrace
@@ -276,14 +282,14 @@ theorem lambdaFixedAddCenterSubbrace_ne_bot_of_isPGroup [Finite A] [Nontrivial A
   have hZFin : Finite (AddSubgroup.center A) := Subtype.finite
   have hZNt : Nontrivial (AddSubgroup.center A) := by
     obtain ⟨w, hw⟩ := exists_ne (1 : Subgroup.center (Multiplicative A))
-    have hw_ne0 : w.1.toAdd ≠ (0 : A) := fun h ↦
+    have hw_ne0 : w.val.toAdd ≠ (0 : A) := fun h ↦
       hw (Subtype.ext (Multiplicative.toAdd.injective h))
-    have hw_mem : w.1.toAdd ∈ AddSubgroup.center A := by
+    have hw_mem : w.val.toAdd ∈ AddSubgroup.center A := by
       rw [AddSubgroup.mem_center_iff]
       intro g
       exact congrArg Multiplicative.toAdd
-        ((Subgroup.mem_center_iff.mp w.2) (Multiplicative.ofAdd g))
-    exact ⟨⟨0, ⟨w.1.toAdd, hw_mem⟩, fun h ↦ hw_ne0 (congrArg Subtype.val h).symm⟩⟩
+        ((Subgroup.mem_center_iff.mp w.property) (Multiplicative.ofAdd g))
+    exact ⟨⟨0, ⟨w.val.toAdd, hw_mem⟩, fun h ↦ hw_ne0 (congrArg Subtype.val h).symm⟩⟩
   have hPZ : IsPGroup p (Multiplicative (AddSubgroup.center A)) := by
     let ι : Multiplicative (AddSubgroup.center A) →* Multiplicative A :=
       (AddSubgroup.center A).subtype.toMultiplicative
@@ -299,9 +305,9 @@ theorem lambdaFixedAddCenterSubbrace_ne_bot_of_isPGroup [Finite A] [Nontrivial A
     rw [Nat.card_congr Multiplicative.toAdd] at hn_eq
     exact hn_eq.symm ▸ dvd_pow_self p hn_pos.ne'
   let act : MulAction A (AddSubgroup.center A) :=
-    { smul := fun a z ↦ ⟨lambdaFun a z.1, lambdaFun_mem_addCenter a z.2⟩
-      one_smul := fun z ↦ Subtype.ext (lambdaFun_one z.1)
-      mul_smul := fun a b z ↦ Subtype.ext (lambdaFun_mul a b z.1) }
+    { smul := fun a z ↦ ⟨lambdaFun a z.val, lambdaFun_mem_addCenter a z.property⟩
+      one_smul := fun z ↦ Subtype.ext (lambdaFun_one z.val)
+      mul_smul := fun a b z ↦ Subtype.ext (lambdaFun_mul a b z.val) }
   have h0_fixed : (0 : AddSubgroup.center A) ∈ MulAction.fixedPoints A (AddSubgroup.center A) := by
     rw [MulAction.mem_fixedPoints]
     intro a
@@ -309,9 +315,9 @@ theorem lambdaFixedAddCenterSubbrace_ne_bot_of_isPGroup [Finite A] [Nontrivial A
   obtain ⟨z₀, hz₀_fixed, hz₀_ne⟩ :=
     hMul.exists_fixed_point_of_prime_dvd_card_of_fixed_point
       (AddSubgroup.center A) hp_dvd_card h0_fixed
-  have hz₀_mem : z₀.1 ∈ lambdaFixedAddCenterSubbrace A := by
+  have hz₀_mem : z₀.val ∈ lambdaFixedAddCenterSubbrace A := by
     rw [mem_lambdaFixedAddCenterSubbrace]
-    refine ⟨z₀.2, fun a ↦ ?_⟩
+    refine ⟨z₀.property, fun a ↦ ?_⟩
     exact congrArg Subtype.val ((MulAction.mem_fixedPoints.mp hz₀_fixed) a)
   intro hbot
   rw [hbot, Subbrace.mem_bot] at hz₀_mem
@@ -483,8 +489,8 @@ theorem exists_subbrace_card_eq_prime {A : Type*} [SkewLeftBrace A] [Finite A]
     have hPSub : IsPGroup p P.toSubgroup :=
       isPiGroup_singleton_iff_isPGroup.mp hHall.isPiGroup
     let eP : P.toSubgroup ≃* P :=
-      { toFun := fun x ↦ ⟨x.1, x.2⟩
-        invFun := fun x ↦ ⟨x.1, x.2⟩
+      { toFun := fun x ↦ ⟨x.val, x.property⟩
+        invFun := fun x ↦ ⟨x.val, x.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_mul' := fun _ _ ↦ rfl }
@@ -597,7 +603,7 @@ theorem zmod4LeftBrace_proper_subbrace_cauchy_witness :
     calc a + (1 + 2 * a) * b = a + b + (2 * a) * b := by ring
       _ = a + b := by rw [ha']; ring
   let e : SkewLeftBraceEquiv S (TrivialSkewLeftBrace (ZMod 2)) :=
-    { toFun := fun x ↦ TrivialSkewLeftBrace.ofAdd (if x.1.val = 0 then 0 else 1)
+    { toFun := fun x ↦ TrivialSkewLeftBrace.ofAdd (if x.val.val = 0 then 0 else 1)
       invFun := fun z ↦ ⟨ZMod4LeftBrace.mk (if z.toAdd = 0 then 0 else 2), by
         change 2 * (if z.toAdd = 0 then (0 : ZMod 4) else 2) = 0
         split_ifs <;> decide⟩

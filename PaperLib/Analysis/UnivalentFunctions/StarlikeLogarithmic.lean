@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.UnivalentFunctions.LogarithmicHankel
 public import PaperLib.Analysis.UnivalentFunctions.Starlike
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Complex.HasPrimitives
 import Mathlib.Analysis.Complex.RemovableSingularity
@@ -38,6 +39,12 @@ coefficient formulas on `Metric.ball (0 : ℂ) 1`:
 - `Complex.isSchlicht_starlike_id`, `Complex.isSchlicht_ruscheweyhKernel_starlike`,
   `Complex.logCoeff_koebeFun_one_two_three`, `Complex.invLogCoeff_koebeFun_one_two_three`,
   `Complex.not_isStarlikeOfOrder_add_two_mul_sq_isSchlicht`
+
+## References
+
+* Nabadwip Sarkar, Pradip Das, *Sharp Hankel and Hermitian--Toeplitz Determinants Involving
+  Logarithmic and Inverse Logarithmic Coefficients for the class \(\mathcal{S}_{car}^*\)*,
+  arXiv:2608.05915 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

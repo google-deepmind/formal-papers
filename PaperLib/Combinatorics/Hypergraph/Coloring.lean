@@ -393,7 +393,7 @@ theorem lowerChromatic_le_upperChromatic {H : Hypergraph V} {α β : ℕ} (hV : 
 theorem upperChromatic_le_order {H : Hypergraph V} {α β : ℕ} (hV : V(H).Finite) :
     H.upperChromatic α β ≤ H.order := by
   rcases (H.colorSpectrum α β).eq_empty_or_nonempty with hemp | hne
-  · rw [upperChromatic_def, hemp, csSup_empty]
+  · rw [upperChromatic_def, hemp, sSup_empty]
     exact Nat.zero_le _
   · exact H.colorSpectrum_subset_Iic hV (H.upperChromatic_mem_colorSpectrum hV hne)
 

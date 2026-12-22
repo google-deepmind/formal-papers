@@ -55,6 +55,11 @@ This module develops $t$-trees (`SimpleGraph.IsTTree`) and partial $t$-trees
 * Nontrivial witnesses: `SimpleGraph.isTTree_completeGraph_fin_three`,
   `SimpleGraph.isPartialTTree_cycleGraph_four`, `SimpleGraph.not_isTTree_cycleGraph_four`, and
   `SimpleGraph.exists_nontrivial_isPartialTTree_and_not`.
+
+## References
+
+* Peter Bradshaw, *Fractional colorings of partial $t$-trees with no large clique*,
+  arXiv:2302.09028 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -193,7 +198,7 @@ theorem IsTTree.comp_iso {t : ℕ} {V : Type u} {W : Type v}
           refine ⟨a, Subtype.ext ?_⟩
           exact (e'.symm_apply_eq.mp hs).symm
       let φ : V₀ ≃ U := Equiv.ofBijective g hg_bij
-      have hφ_apply (a : V₀) : (φ a).1 = e' (some a) := rfl
+      have hφ_apply (a : V₀) : (φ a).val = e' (some a) := rfl
       let G' : SimpleGraph U := G₀.comap φ.symm
       let ψ : G₀ ≃g G' := { toEquiv := φ, map_rel_iff' := by simp [G'] }
       have hG' : IsTTree.{v} t G' := ih ⟨ψ⟩
@@ -206,14 +211,14 @@ theorem IsTTree.comp_iso {t : ℕ} {V : Type u} {W : Type v}
       let eOpt : Option U ≃ W' :=
         { toFun := fun
             | none => v₀
-            | some u => u.1
+            | some u => u.val
           invFun := fun w ↦ if hw : w = v₀ then none else some ⟨w, hw⟩
           left_inv := fun
             | none => by simp
             | some u => by
               dsimp
               split_ifs with h
-              · exact (u.2 h).elim
+              · exact (u.property h).elim
               · rfl
           right_inv := fun w ↦ by by_cases hw : w = v₀ <;> simp [hw] }
       let χ : attachCliqueGraph G' (S' : Set U) ≃g H' :=
@@ -308,12 +313,12 @@ theorem isTTree_zero_iff {V : Type u} [Finite V] {G : SimpleGraph V} :
         { toFun := fun
             | none => Fin.last n
             | some i => i.castSucc
-          invFun := fun i ↦ if hi : i.1 < n then some ⟨i.1, hi⟩ else none
+          invFun := fun i ↦ if hi : i.val < n then some ⟨i.val, hi⟩ else none
           left_inv := fun
             | none => by simp
             | some i => by simp [i.isLt]
           right_inv := fun i ↦ by
-            by_cases hi : i.1 < n
+            by_cases hi : i.val < n
             · simp [hi]
             · have hi' : i = Fin.last n := Fin.ext (by simp [Fin.val_last]; omega)
               simpa [hi] using hi'.symm }
@@ -357,7 +362,7 @@ theorem IsTTree.exists_isNClique_subset {t : ℕ} {V : Type u} {G : SimpleGraph 
             hK hnone hx (by simp)
           exact Finset.mem_insert_of_mem (Finset.mem_map.mpr ⟨v, hadj, rfl⟩)
       have hne_sdiff : (M \ K).Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         intro hemp
         have hMK : M ⊆ K := Finset.sdiff_eq_empty_iff_subset.mp hemp
         have hcard := Finset.card_le_card hMK
@@ -566,11 +571,11 @@ strictly earlier vertices. -/
 theorem IsTTree.exists_construction_ordering {t : ℕ} {V : Type u} {G : SimpleGraph V}
     (hG : IsTTree t G) :
     ∃ (m : ℕ) (σ : Fin (t + m) ≃ V),
-      (∀ ⦃i j : Fin (t + m)⦄, i.1 < t → j.1 < t → i ≠ j → G.Adj (σ i) (σ j)) ∧
+      (∀ ⦃i j : Fin (t + m)⦄, i.val < t → j.val < t → i ≠ j → G.Adj (σ i) (σ j)) ∧
       (∀ (k : Fin m), ∃ S : Finset (Fin (t + m)),
-        (∀ j ∈ S, j.1 < t + k.1) ∧
+        (∀ j ∈ S, j.val < t + k.val) ∧
         S.card = t ∧
-        (∀ j : Fin (t + m), j.1 < t + k.1 → (G.Adj (σ j) (σ ⟨t + k.1, by omega⟩) ↔ j ∈ S)) ∧
+        (∀ j : Fin (t + m), j.val < t + k.val → (G.Adj (σ j) (σ ⟨t + k.val, by omega⟩) ↔ j ∈ S)) ∧
         G.IsNClique t (S.map σ.toEmbedding)) := by
   classical
   induction hG with
@@ -584,12 +589,12 @@ theorem IsTTree.exists_construction_ordering {t : ℕ} {V : Type u} {G : SimpleG
       { toFun := fun
           | none => Fin.last (t + m)
           | some i => i.castSucc
-        invFun := fun i ↦ if hi : i.1 < t + m then some ⟨i.1, hi⟩ else none
+        invFun := fun i ↦ if hi : i.val < t + m then some ⟨i.val, hi⟩ else none
         left_inv := fun
           | none => by simp
           | some i => by simp [i.isLt]
         right_inv := fun i ↦ by
-          by_cases hi : i.1 < t + m
+          by_cases hi : i.val < t + m
           · simp [hi]
           · have hi' : i = Fin.last (t + m) := Fin.ext (by simp [Fin.val_last]; omega)
             simpa [hi] using hi'.symm }
@@ -600,8 +605,8 @@ theorem IsTTree.exists_construction_ordering {t : ℕ} {V : Type u} {G : SimpleG
       simp [σ', eCast]
     refine ⟨m + 1, σ', ?_, fun k ↦ ?_⟩
     · intro i j hi hj hij
-      let i₀ : Fin (t + m) := ⟨i.1, by omega⟩
-      let j₀ : Fin (t + m) := ⟨j.1, by omega⟩
+      let i₀ : Fin (t + m) := ⟨i.val, by omega⟩
+      let j₀ : Fin (t + m) := ⟨j.val, by omega⟩
       have hi_eq : i = i₀.castSucc := Fin.ext rfl
       have hj_eq : j = j₀.castSucc := Fin.ext rfl
       rw [hi_eq, hj_eq, hσ'_cast, hσ'_cast, attachCliqueGraph_adj_some_some]
@@ -616,10 +621,11 @@ theorem IsTTree.exists_construction_ordering {t : ℕ} {V : Type u} {G : SimpleG
           exact Nat.lt_of_lt_of_le j₀.isLt (by simp)
         · simp [S', S₀, hS.card_eq]
         · intro j hj
-          have hj_lt : j.1 < t + m := by simpa using hj
-          let j₀ : Fin (t + m) := ⟨j.1, hj_lt⟩
+          have hj_lt : j.val < t + m := by simpa using hj
+          let j₀ : Fin (t + m) := ⟨j.val, hj_lt⟩
           have hj_eq : j = j₀.castSucc := Fin.ext rfl
-          have hlast_eq : (⟨t + (Fin.last m).1, by omega⟩ : Fin (t + (m + 1))) = Fin.last (t + m) :=
+          have hlast_eq : (⟨t + (Fin.last m).val, by omega⟩ : Fin (t + (m + 1))) =
+              Fin.last (t + m) :=
             Fin.ext rfl
           rw [hj_eq, hσ'_cast, hlast_eq, hσ'_last, attachCliqueGraph_adj_some_none]
           simp only [S', S₀, Finset.mem_coe, Finset.mem_map, Fin.coe_castSuccEmb,
@@ -646,13 +652,13 @@ theorem IsTTree.exists_construction_ordering {t : ℕ} {V : Type u} {G : SimpleG
           exact hS₀_lt j₀ hj₀
         · simp [S', hS₀_card]
         · intro j hj
-          have hj_lt : j.1 < t + m := by
-            change j.1 < t + k₀.1 at hj
+          have hj_lt : j.val < t + m := by
+            change j.val < t + k₀.val at hj
             omega
-          let j₀ : Fin (t + m) := ⟨j.1, hj_lt⟩
-          let tk₀ : Fin (t + m) := ⟨t + k₀.1, by omega⟩
+          let j₀ : Fin (t + m) := ⟨j.val, hj_lt⟩
+          let tk₀ : Fin (t + m) := ⟨t + k₀.val, by omega⟩
           have hj_eq : j = j₀.castSucc := Fin.ext rfl
-          have htk_eq : (⟨t + k₀.castSucc.1, by omega⟩ : Fin (t + (m + 1))) = tk₀.castSucc :=
+          have htk_eq : (⟨t + k₀.castSucc.val, by omega⟩ : Fin (t + (m + 1))) = tk₀.castSucc :=
             Fin.ext rfl
           rw [hj_eq, htk_eq, hσ'_cast, hσ'_cast, attachCliqueGraph_adj_some_some]
           rw [hS₀_adj j₀ hj]
@@ -731,7 +737,7 @@ private lemma exists_isTTree_supergraph_of_isChordal_aux {t : ℕ} :
       have htnU : t ≤ Nat.card U := by omega
       obtain ⟨H', hle', hH'⟩ := ih (Nat.card U) hlt_n (C.induce S_U) rfl htnU (hC.induce S_U)
         ((C.cliqueNum_induce_le S_U).trans hcl)
-      let N : Finset U := (Set.toFinite {u : U | C.Adj v u.1}).toFinset
+      let N : Finset U := (Set.toFinite {u : U | C.Adj v u.val}).toFinset
       have hN_cl : H'.IsClique (N : Set U) := by
         intro a ha b hb hne
         simp only [N, Finset.mem_coe, Set.Finite.mem_toFinset] at ha hb
@@ -750,7 +756,7 @@ private lemma exists_isTTree_supergraph_of_isChordal_aux {t : ℕ} :
         have hv_not : v ∉ N.map ⟨Subtype.val, Subtype.val_injective⟩ := by
           simp only [Finset.mem_map, Function.Embedding.coeFn_mk, not_exists, not_and]
           intro a _ ha
-          exact a.2 ha
+          exact a.property ha
         have hM_card : M.card = N.card + 1 := by
           rw [Finset.card_insert_of_notMem hv_not, Finset.card_map]
         have := hM_cl.card_le_cliqueNum
@@ -759,12 +765,12 @@ private lemma exists_isTTree_supergraph_of_isChordal_aux {t : ℕ} :
       let eOpt : Option U ≃ W :=
         { toFun := fun
             | none => v
-            | some u => u.1
+            | some u => u.val
           invFun := fun w ↦ if hw : w = v then none else some ⟨w, hw⟩
           left_inv := fun
             | none => by simp
             | some u => by
-              have hu : u.1 ≠ v := u.2
+              have hu : u.val ≠ v := u.property
               dsimp
               split_ifs with h
               · exact (hu h).elim
@@ -831,7 +837,7 @@ theorem cliqueNum_sum_eq_max_of_finite {V : Type u} {W : Type v} [Finite V] [Fin
     · rw [hL0, Finset.card_empty, zero_add]
       exact hR.card_le_cliqueNum.trans (le_max_right _ _)
     · have hR0 : s.toRight = ∅ := by
-        obtain ⟨u, hu⟩ := Finset.nonempty_iff_ne_empty.mpr hL0
+        obtain ⟨u, hu⟩ := Finset.ne_empty_iff_nonempty.mp hL0
         refine Finset.eq_empty_iff_forall_notMem.mpr fun w hw ↦ ?_
         exact not_adj_sum_inl_inr (G := G) (H := H) u w
           (hs.isClique (Finset.mem_toLeft.mp hu) (Finset.mem_toRight.mp hw) Sum.inl_ne_inr)
@@ -1013,7 +1019,7 @@ theorem hasTreewidthLe_sum_iff {V : Type u} {W : Type v} (G : SimpleGraph V) (H 
         · obtain ⟨p⟩ := hTD₁.preconnected_fiber v ⟨a₁, by simpa [X] using hx₁⟩
             ⟨a₂, by simpa [X] using hx₂⟩
           let φ : T₁.induce {t | v ∈ X₁ t} →g T.induce {t | Sum.inl v ∈ X t} :=
-            { toFun := fun z ↦ ⟨.inl z.1, ⟨v, z.2, rfl⟩⟩, map_rel' := fun h ↦ h }
+            { toFun := fun z ↦ ⟨.inl z.val, ⟨v, z.property, rfl⟩⟩, map_rel' := fun h ↦ h }
           exact ⟨p.map φ⟩
         · simp [X] at hx₂
         · simp [X] at hx₁
@@ -1025,7 +1031,7 @@ theorem hasTreewidthLe_sum_iff {V : Type u} {W : Type v} (G : SimpleGraph V) (H 
         · obtain ⟨p⟩ := hTD₂.preconnected_fiber w ⟨b₁, by simpa [X] using hx₁⟩
             ⟨b₂, by simpa [X] using hx₂⟩
           let φ : T₂.induce {t | w ∈ X₂ t} →g T.induce {t | Sum.inr w ∈ X t} :=
-            { toFun := fun z ↦ ⟨.inr z.1, ⟨w, z.2, rfl⟩⟩, map_rel' := fun h ↦ h }
+            { toFun := fun z ↦ ⟨.inr z.val, ⟨w, z.property, rfl⟩⟩, map_rel' := fun h ↦ h }
           exact ⟨p.map φ⟩
     · rintro (t₁ | t₂)
       · exact ⟨(hbags₁ t₁).1.image Sum.inl,
@@ -1206,7 +1212,7 @@ theorem hasTreewidthLe_completeBipartiteGraph_left {V : Type u} {W : Type v}
           | some j' =>
             rw [h2] at hadj1
             exact hadj1.elim
-        have hinj := hcr.getVert_injOn' (by simp) (by simp; omega) (hget0.trans hget2.symm)
+        have hinj := hcr.getVert_injOn' (by simp; omega) (by simp; omega) (hget0.trans hget2.symm)
         omega
     · have hlen := hc.three_le_length
       have hadj0 : T.Adj (c.getVert 0) (c.getVert 1) := c.adj_getVert_succ (by omega)
@@ -1285,43 +1291,43 @@ theorem treewidth_completeBipartiteGraph {V : Type u} {W : Type v} [Finite V] [F
       let g : Fin k ↪ W := (Function.Embedding.nonempty_of_card_le (by simpa using hkW)).some
       let last : Fin k := ⟨k - 1, by omega⟩
       let B : Fin (k + 1) → Set (V ⊕ W) := fun i ↦
-        if hi : i.1 < k - 1 then {Sum.inl (f ⟨i.1, by omega⟩), Sum.inr (g ⟨i.1, by omega⟩)}
-        else if i.1 = k - 1 then {Sum.inl (f last)}
+        if hi : i.val < k - 1 then {Sum.inl (f ⟨i.val, by omega⟩), Sum.inr (g ⟨i.val, by omega⟩)}
+        else if i.val = k - 1 then {Sum.inl (f last)}
         else {Sum.inr (g last)}
-      have hB_lt {i : Fin (k + 1)} (hi : i.1 < k - 1) :
-          B i = {Sum.inl (f ⟨i.1, by omega⟩), Sum.inr (g ⟨i.1, by omega⟩)} := by
+      have hB_lt {i : Fin (k + 1)} (hi : i.val < k - 1) :
+          B i = {Sum.inl (f ⟨i.val, by omega⟩), Sum.inr (g ⟨i.val, by omega⟩)} := by
         dsimp [B]
         simp [hi]
-      have hB_eq {i : Fin (k + 1)} (hi : i.1 = k - 1) : B i = {Sum.inl (f last)} := by
+      have hB_eq {i : Fin (k + 1)} (hi : i.val = k - 1) : B i = {Sum.inl (f last)} := by
         dsimp [B]
         simp [hi]
-      have hB_last {i : Fin (k + 1)} (hi : ¬ i.1 < k - 1) (hi' : i.1 ≠ k - 1) :
+      have hB_last {i : Fin (k + 1)} (hi : ¬ i.val < k - 1) (hi' : i.val ≠ k - 1) :
           B i = {Sum.inr (g last)} := by
         dsimp [B]
         simp [hi, hi']
       have hinl {i : Fin (k + 1)} {v : V} (hv : Sum.inl v ∈ B i) :
-          ∃ hi : i.1 < k, v = f ⟨i.1, hi⟩ := by
-        by_cases hi : i.1 < k - 1
+          ∃ hi : i.val < k, v = f ⟨i.val, hi⟩ := by
+        by_cases hi : i.val < k - 1
         · rw [hB_lt hi, Set.mem_insert_iff, Set.mem_singleton_iff] at hv
           rcases hv with h | h
           · exact ⟨by omega, Sum.inl.inj h⟩
           · exact absurd h (by simp)
-        · by_cases hi' : i.1 = k - 1
+        · by_cases hi' : i.val = k - 1
           · rw [hB_eq hi', Set.mem_singleton_iff] at hv
             refine ⟨by omega, ?_⟩
-            have heq : (⟨i.1, by omega⟩ : Fin k) = last := Fin.ext hi'
+            have heq : (⟨i.val, by omega⟩ : Fin k) = last := Fin.ext hi'
             rw [heq]
             exact Sum.inl.inj hv
           · rw [hB_last hi hi', Set.mem_singleton_iff] at hv
             exact absurd hv (by simp)
       have hinr {i : Fin (k + 1)} {w : W} (hw : Sum.inr w ∈ B i) :
-          (∃ hi : i.1 < k - 1, w = g ⟨i.1, by omega⟩) ∨ (i.1 = k ∧ w = g last) := by
-        by_cases hi : i.1 < k - 1
+          (∃ hi : i.val < k - 1, w = g ⟨i.val, by omega⟩) ∨ (i.val = k ∧ w = g last) := by
+        by_cases hi : i.val < k - 1
         · rw [hB_lt hi, Set.mem_insert_iff, Set.mem_singleton_iff] at hw
           rcases hw with h | h
           · exact absurd h (by simp)
           · exact Or.inl ⟨hi, Sum.inr.inj h⟩
-        · by_cases hi' : i.1 = k - 1
+        · by_cases hi' : i.val = k - 1
           · rw [hB_eq hi', Set.mem_singleton_iff] at hw
             exact absurd hw (by simp)
           · rw [hB_last hi hi', Set.mem_singleton_iff] at hw
@@ -1329,20 +1335,20 @@ theorem treewidth_completeBipartiteGraph {V : Type u} {W : Type v} [Finite V] [F
       have hK_minor : IsMinor (completeGraph (Fin (k + 1))) (completeBipartiteGraph V W) := by
         refine (isMinor_iff _ _).mpr ⟨B, ⟨?_, ?_, ?_, ?_⟩⟩
         · intro i
-          by_cases hi : i.1 < k - 1
+          by_cases hi : i.val < k - 1
           · rw [hB_lt hi]; exact Set.insert_nonempty _ _
-          · by_cases hi' : i.1 = k - 1
+          · by_cases hi' : i.val = k - 1
             · rw [hB_eq hi']; exact Set.singleton_nonempty _
             · rw [hB_last hi hi']; exact Set.singleton_nonempty _
         · intro i
-          by_cases hi : i.1 < k - 1
+          by_cases hi : i.val < k - 1
           · rw [hB_lt hi, connected_iff]
-            refine ⟨fun ⟨x, hx⟩ ⟨y, hy⟩ ↦ ?_, ⟨⟨Sum.inl (f ⟨i.1, by omega⟩), by simp⟩⟩⟩
+            refine ⟨fun ⟨x, hx⟩ ⟨y, hy⟩ ↦ ?_, ⟨⟨Sum.inl (f ⟨i.val, by omega⟩), by simp⟩⟩⟩
             have hadj : ((completeBipartiteGraph V W).induce
-                ({Sum.inl (f ⟨i.1, by omega⟩), Sum.inr (g ⟨i.1, by omega⟩)} :
+                ({Sum.inl (f ⟨i.val, by omega⟩), Sum.inr (g ⟨i.val, by omega⟩)} :
                   Set (V ⊕ W))).Adj
-                ⟨Sum.inl (f ⟨i.1, by omega⟩), by simp⟩
-                ⟨Sum.inr (g ⟨i.1, by omega⟩), by simp⟩ := by
+                ⟨Sum.inl (f ⟨i.val, by omega⟩), by simp⟩
+                ⟨Sum.inr (g ⟨i.val, by omega⟩), by simp⟩ := by
               simp [completeBipartiteGraph_adj]
             simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx hy
             rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
@@ -1350,7 +1356,7 @@ theorem treewidth_completeBipartiteGraph {V : Type u} {W : Type v} [Finite V] [F
             · exact hadj.reachable
             · exact hadj.symm.reachable
             · exact .refl _
-          · by_cases hi' : i.1 = k - 1
+          · by_cases hi' : i.val = k - 1
             · rw [hB_eq hi', connected_iff]
               exact ⟨fun ⟨_, hx⟩ ⟨_, hy⟩ ↦ by
                 simp only [Set.mem_singleton_iff] at hx hy; subst hx hy; exact .refl _,
@@ -1364,41 +1370,41 @@ theorem treewidth_completeBipartiteGraph {V : Type u} {W : Type v} [Finite V] [F
           rintro (v | w) hzi hzj
           · obtain ⟨hi, rfl⟩ := hinl hzi
             obtain ⟨hj, hv⟩ := hinl hzj
-            have hidx : (⟨i.1, hi⟩ : Fin k) = ⟨j.1, hj⟩ := f.injective hv
+            have hidx : (⟨i.val, hi⟩ : Fin k) = ⟨j.val, hj⟩ := f.injective hv
             exact hij (Fin.ext (congrArg (Fin.val : Fin k → ℕ) hidx))
           · rcases hinr hzi with ⟨hi, rfl⟩ | ⟨hi, rfl⟩ <;>
               rcases hinr hzj with ⟨hj, hw⟩ | ⟨hj, hw⟩
-            · have hidx : (⟨i.1, by omega⟩ : Fin k) = ⟨j.1, by omega⟩ := g.injective hw
+            · have hidx : (⟨i.val, by omega⟩ : Fin k) = ⟨j.val, by omega⟩ := g.injective hw
               exact hij (Fin.ext (congrArg (Fin.val : Fin k → ℕ) hidx))
-            · have hidx : (⟨i.1, by omega⟩ : Fin k) = last := g.injective hw
+            · have hidx : (⟨i.val, by omega⟩ : Fin k) = last := g.injective hw
               have hval := congrArg Fin.val hidx
               dsimp only [last] at hval
               omega
-            · have hidx : last = ⟨j.1, by omega⟩ := g.injective hw
+            · have hidx : last = ⟨j.val, by omega⟩ := g.injective hw
               have hval := congrArg Fin.val hidx
               dsimp only [last] at hval
               omega
             · exact hij (Fin.ext (hi.trans hj.symm))
         · intro i j hij
-          by_cases hi : i.1 < k - 1 <;> by_cases hj : j.1 < k - 1
-          · refine ⟨Sum.inl (f ⟨i.1, by omega⟩), by rw [hB_lt hi]; exact Set.mem_insert _ _,
-              Sum.inr (g ⟨j.1, by omega⟩), by rw [hB_lt hj]; simp,
+          by_cases hi : i.val < k - 1 <;> by_cases hj : j.val < k - 1
+          · refine ⟨Sum.inl (f ⟨i.val, by omega⟩), by rw [hB_lt hi]; exact Set.mem_insert _ _,
+              Sum.inr (g ⟨j.val, by omega⟩), by rw [hB_lt hj]; simp,
               by simp [completeBipartiteGraph_adj]⟩
-          · by_cases hj' : j.1 = k - 1
-            · refine ⟨Sum.inr (g ⟨i.1, by omega⟩), by rw [hB_lt hi]; simp, Sum.inl (f last),
+          · by_cases hj' : j.val = k - 1
+            · refine ⟨Sum.inr (g ⟨i.val, by omega⟩), by rw [hB_lt hi]; simp, Sum.inl (f last),
                 by rw [hB_eq hj']; exact Set.mem_singleton _,
                 by simp [completeBipartiteGraph_adj]⟩
-            · refine ⟨Sum.inl (f ⟨i.1, by omega⟩), by rw [hB_lt hi]; exact Set.mem_insert _ _,
+            · refine ⟨Sum.inl (f ⟨i.val, by omega⟩), by rw [hB_lt hi]; exact Set.mem_insert _ _,
                 Sum.inr (g last), by rw [hB_last hj hj']; exact Set.mem_singleton _,
                 by simp [completeBipartiteGraph_adj]⟩
-          · by_cases hi' : i.1 = k - 1
+          · by_cases hi' : i.val = k - 1
             · refine ⟨Sum.inl (f last), by rw [hB_eq hi']; exact Set.mem_singleton _,
-                Sum.inr (g ⟨j.1, by omega⟩), by rw [hB_lt hj]; simp,
+                Sum.inr (g ⟨j.val, by omega⟩), by rw [hB_lt hj]; simp,
                 by simp [completeBipartiteGraph_adj]⟩
             · refine ⟨Sum.inr (g last), by rw [hB_last hi hi']; exact Set.mem_singleton _,
-                Sum.inl (f ⟨j.1, by omega⟩), by rw [hB_lt hj]; exact Set.mem_insert _ _,
+                Sum.inl (f ⟨j.val, by omega⟩), by rw [hB_lt hj]; exact Set.mem_insert _ _,
                 by simp [completeBipartiteGraph_adj]⟩
-          · by_cases hi' : i.1 = k - 1 <;> by_cases hj' : j.1 = k - 1
+          · by_cases hi' : i.val = k - 1 <;> by_cases hj' : j.val = k - 1
             · exact absurd (Fin.ext (hi'.trans hj'.symm)) hij
             · refine ⟨Sum.inl (f last), by rw [hB_eq hi']; exact Set.mem_singleton _,
                 Sum.inr (g last), by rw [hB_last hj hj']; exact Set.mem_singleton _,
@@ -1432,7 +1438,7 @@ theorem isTTree_completeGraph_fin_three :
     { toFun := fun
         | none => 2
         | some i => i.castSucc
-      invFun := fun i ↦ if hi : i.1 < 2 then some ⟨i.1, hi⟩ else none
+      invFun := fun i ↦ if hi : i.val < 2 then some ⟨i.val, hi⟩ else none
       left_inv := fun
         | none => by simp
         | some i => by simp [i.isLt]

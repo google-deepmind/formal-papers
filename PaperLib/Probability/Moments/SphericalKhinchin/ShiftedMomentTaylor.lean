@@ -30,6 +30,11 @@ super-quartic ($p \ge 4$) regimes together with the $\delta \to 0^+$ limit for $
   of the regularized biharmonic ball integral for $p > 4$.
 * `ProbabilityTheory.beta_mul_norm_rpow_le_biharmonicBallIntegral`: lower bound
   $\beta_{p,d}\,\|v\|^{p - 4}$ on the unregularized biharmonic ball integral for $p \ge 4$.
+
+## References
+
+* Jacek Jakimiuk, Colin Tang, Tomasz Tkocz, *Khinchin inequalities for uniforms on spheres with
+  a deficit*, arXiv:2506.22040 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,7 +66,7 @@ theorem shiftedSphereRegMoment_taylor_remainder (v : E) (p : ℝ) {δ s t : ℝ}
   · have hzero : shiftedSphereRegMoment v p δ = fun _ ↦ 0 := by
       funext w
       have hμ : uniformSphereMeasure E = 0 := Subsingleton.elim _ _
-      simp [shiftedSphereRegMoment_def, hμ]
+      simp [shiftedSphereRegMoment_def]
     simp [hzero]
   set g := shiftedSphereRegMoment v p δ
   have hΨ4 : ContDiff ℝ 4 (regRadialPow p δ : E → ℝ) := contDiff_regRadialPow p hδ

@@ -59,6 +59,8 @@ and vector $v$ already represented by a straight-line program.
 - X. Chen, N. Kayal, and A. Wigderson, *Partial Derivatives in Arithmetic Complexity and Beyond*,
   Foundations and Trends in Theoretical Computer Science, Now Publishers, 2010,
   doi:10.1561/9781601984814.
+* Thi Xuan Vu, *Computing Polynomial Representation in Subrings of Multivariate Polynomial
+  Rings*, arXiv:2504.21708 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

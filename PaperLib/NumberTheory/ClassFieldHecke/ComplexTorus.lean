@@ -119,7 +119,7 @@ private lemma pointMap_variableChangeIsogeny_scale {F : Type*} [Field F] [Decida
     VariableChange.map_r, VariableChange.map_s, VariableChange.map_t, Units.coe_map,
     MonoidHom.coe_ofClass, Units.val_inv_eq_inv_val, map_zero, zero_mul, mul_zero, sub_zero,
     add_zero, neg_zero]
-  have hplace : (W₁.toAffine.pointEquivDegreeOnePlace (.some a b hab)).1 =
+  have hplace : (W₁.toAffine.pointEquivDegreeOnePlace (.some a b hab)).val =
       Place.ofPrime F W₁.toAffine.FunctionField (CoordinateRing.pointPlace hab.1) :=
     coe_pointEquivDegreeOnePlace_some W₁.toAffine hab
   rw [hplace]
@@ -271,26 +271,26 @@ public theorem exists_complex_cm_curve {b c : ℤ} (hdisc : b ^ 2 - 4 * c < 0) :
   let Φ : AddSubgroup (E_L⁄ℂ).toAffine.Point :=
     (L'.lattice.toAddSubgroup.map L.weierstrassPointHom).map equivE.toAddMonoidHom
   let fΦ : Fin cN → Φ := fun k ↦
-    ⟨equivE (L.weierstrassPoint ((k.1 : ℂ) * (τ : ℂ)⁻¹)),
-      ⟨L.weierstrassPoint ((k.1 : ℂ) * (τ : ℂ)⁻¹),
-        ⟨(k.1 : ℂ) * (τ : ℂ)⁻¹, by simpa using hk_inv_mem_L' k.1,
+    ⟨equivE (L.weierstrassPoint ((k.val : ℂ) * (τ : ℂ)⁻¹)),
+      ⟨L.weierstrassPoint ((k.val : ℂ) * (τ : ℂ)⁻¹),
+        ⟨(k.val : ℂ) * (τ : ℂ)⁻¹, by simpa using hk_inv_mem_L' k.val,
           L.weierstrassPointHom_apply _⟩, rfl⟩⟩
   have hfΦ_bij : Function.Bijective fΦ := by
     constructor
     · intro k₁ k₂ h
-      have h1 : L.weierstrassPoint ((k₁.1 : ℂ) * (τ : ℂ)⁻¹) =
-          L.weierstrassPoint ((k₂.1 : ℂ) * (τ : ℂ)⁻¹) :=
+      have h1 : L.weierstrassPoint ((k₁.val : ℂ) * (τ : ℂ)⁻¹) =
+          L.weierstrassPoint ((k₂.val : ℂ) * (τ : ℂ)⁻¹) :=
         equivE.injective (congrArg Subtype.val h)
       have hsub :
-          (((k₁.1 : ℤ) - (k₂.1 : ℤ) : ℤ) : ℂ) * (τ : ℂ)⁻¹ ∈ L.lattice := by
+          (((k₁.val : ℤ) - (k₂.val : ℤ) : ℤ) : ℂ) * (τ : ℂ)⁻¹ ∈ L.lattice := by
         rw [← L.weierstrassPoint_eq_zero_iff]
-        have : (((k₁.1 : ℤ) - (k₂.1 : ℤ) : ℤ) : ℂ) * (τ : ℂ)⁻¹ =
-            (k₁.1 : ℂ) * (τ : ℂ)⁻¹ + -((k₂.1 : ℂ) * (τ : ℂ)⁻¹) := by
+        have : (((k₁.val : ℤ) - (k₂.val : ℤ) : ℤ) : ℂ) * (τ : ℂ)⁻¹ =
+            (k₁.val : ℂ) * (τ : ℂ)⁻¹ + -((k₂.val : ℂ) * (τ : ℂ)⁻¹) := by
           push_cast; ring
         rw [this, L.weierstrassPoint_add, L.weierstrassPoint_neg, h1, add_neg_cancel]
-      have hdvd : c ∣ ((k₁.1 : ℤ) - (k₂.1 : ℤ)) := (hk_mem_L_iff _).mp hsub
-      have hlt₁ : (k₁.1 : ℤ) < c := by omega
-      have hlt₂ : (k₂.1 : ℤ) < c := by omega
+      have hdvd : c ∣ ((k₁.val : ℤ) - (k₂.val : ℤ)) := (hk_mem_L_iff _).mp hsub
+      have hlt₁ : (k₁.val : ℤ) < c := by omega
+      have hlt₂ : (k₂.val : ℤ) < c := by omega
       obtain ⟨q, hq⟩ := hdvd
       have hq0 : q = 0 := by nlinarith
       subst hq0
@@ -310,13 +310,13 @@ public theorem exists_complex_cm_curve {b c : ℤ} (hdisc : b ^ 2 - 4 * c < 0) :
   -- Liouville identity for `℘[L']` in terms of translates of `℘[L]` over `Fin cN`.
   let G : ℂ → ℂ := fun z ↦
     ℘[L'] z - ∑ k : Fin cN,
-      if k.1 = 0 then ℘[L] z
-      else ℘[L] (z + (k.1 : ℂ) * (τ : ℂ)⁻¹) - ℘[L] ((k.1 : ℂ) * (τ : ℂ)⁻¹)
-  have hk_not_mem : ∀ k : Fin cN, k.1 ≠ 0 → (k.1 : ℂ) * (τ : ℂ)⁻¹ ∉ L.lattice := by
+      if k.val = 0 then ℘[L] z
+      else ℘[L] (z + (k.val : ℂ) * (τ : ℂ)⁻¹) - ℘[L] ((k.val : ℂ) * (τ : ℂ)⁻¹)
+  have hk_not_mem : ∀ k : Fin cN, k.val ≠ 0 → (k.val : ℂ) * (τ : ℂ)⁻¹ ∉ L.lattice := by
     intro k hk hmem
-    have hdvd : c ∣ (k.1 : ℤ) := by simpa using (hk_mem_L_iff (k.1 : ℤ)).mp hmem
+    have hdvd : c ∣ (k.val : ℤ) := by simpa using (hk_mem_L_iff (k.val : ℤ)).mp hmem
     obtain ⟨q, hq⟩ := hdvd
-    have hlt : (k.1 : ℤ) < c := by omega
+    have hlt : (k.val : ℤ) < c := by omega
     have hq0 : q = 0 := by nlinarith
     subst hq0; omega
   have hG_per : ∀ w ∈ L'.lattice, Function.Periodic G w := by
@@ -324,84 +324,84 @@ public theorem exists_complex_cm_curve {b c : ℤ} (hdisc : b ^ 2 - 4 * c < 0) :
     have hL'_eq : ℘[L'] (z + w) = ℘[L'] z := L'.weierstrassP_add_coe z ⟨w, hw⟩
     obtain ⟨kw, hkw_mem, hkw_sub⟩ := hcoset w hw
     let σ : Fin cN ≃ Fin cN :=
-      { toFun := fun k ↦ ⟨(k.1 + kw) % cN, Nat.mod_lt _ hcN_pos⟩
-        invFun := fun k ↦ ⟨(k.1 + (cN - kw)) % cN, Nat.mod_lt _ hcN_pos⟩
+      { toFun := fun k ↦ ⟨(k.val + kw) % cN, Nat.mod_lt _ hcN_pos⟩
+        invFun := fun k ↦ ⟨(k.val + (cN - kw)) % cN, Nat.mod_lt _ hcN_pos⟩
         left_inv := fun k ↦ by
           ext; dsimp
           have hkw_lt : kw < cN := Finset.mem_range.mp hkw_mem
-          have h1 : (k.1 + kw) % cN + (cN - kw) ≡ k.1 + cN [MOD cN] := by
-            have := Nat.ModEq.add_right (cN - kw) (Nat.mod_modEq (k.1 + kw) cN)
+          have h1 : (k.val + kw) % cN + (cN - kw) ≡ k.val + cN [MOD cN] := by
+            have := Nat.ModEq.add_right (cN - kw) (Nat.mod_modEq (k.val + kw) cN)
             simpa [Nat.add_assoc, Nat.add_sub_of_le hkw_lt.le] using this
           rw [Nat.ModEq] at h1
-          simpa [Nat.mod_eq_of_lt k.2] using h1
+          simpa [Nat.mod_eq_of_lt k.isLt] using h1
         right_inv := fun k ↦ by
           ext; dsimp
           have hkw_lt : kw < cN := Finset.mem_range.mp hkw_mem
-          have h1 : (k.1 + (cN - kw)) % cN + kw ≡ k.1 + cN [MOD cN] := by
-            have := Nat.ModEq.add_right kw (Nat.mod_modEq (k.1 + (cN - kw)) cN)
+          have h1 : (k.val + (cN - kw)) % cN + kw ≡ k.val + cN [MOD cN] := by
+            have := Nat.ModEq.add_right kw (Nat.mod_modEq (k.val + (cN - kw)) cN)
             simpa [Nat.add_assoc, Nat.sub_add_cancel hkw_lt.le] using this
           rw [Nat.ModEq] at h1
-          simpa [Nat.mod_eq_of_lt k.2] using h1 }
+          simpa [Nat.mod_eq_of_lt k.isLt] using h1 }
     have hshift : ∀ k : Fin cN,
-        ℘[L] (z + w + (k.1 : ℂ) * (τ : ℂ)⁻¹) =
-          ℘[L] (z + ((σ k).1 : ℂ) * (τ : ℂ)⁻¹) := by
+        ℘[L] (z + w + (k.val : ℂ) * (τ : ℂ)⁻¹) =
+          ℘[L] (z + ((σ k).val : ℂ) * (τ : ℂ)⁻¹) := by
       intro k
-      have hmod : (c : ℤ) ∣ (((k.1 : ℤ) + (kw : ℤ)) - ((σ k).1 : ℤ)) := by
-        have hdiv : (cN : ℤ) * ((k.1 + kw) / cN : ℕ) + ((k.1 + kw) % cN : ℕ) =
-            (k.1 : ℤ) + (kw : ℤ) := by
-          exact_mod_cast Nat.div_add_mod (k.1 + kw) cN
-        refine ⟨((k.1 + kw) / cN : ℕ), ?_⟩
-        change (k.1 : ℤ) + (kw : ℤ) - ((k.1 + kw) % cN : ℕ) = c * ((k.1 + kw) / cN : ℕ)
+      have hmod : (c : ℤ) ∣ (((k.val : ℤ) + (kw : ℤ)) - ((σ k).val : ℤ)) := by
+        have hdiv : (cN : ℤ) * ((k.val + kw) / cN : ℕ) + ((k.val + kw) % cN : ℕ) =
+            (k.val : ℤ) + (kw : ℤ) := by
+          exact_mod_cast Nat.div_add_mod (k.val + kw) cN
+        refine ⟨((k.val + kw) / cN : ℕ), ?_⟩
+        change (k.val : ℤ) + (kw : ℤ) - ((k.val + kw) % cN : ℕ) = c * ((k.val + kw) / cN : ℕ)
         rw [← hcN_int]; linarith
       have hdiff_L : (w - (kw : ℂ) * (τ : ℂ)⁻¹) +
-          ((((k.1 : ℤ) + (kw : ℤ)) - ((σ k).1 : ℤ) : ℤ) : ℂ) * (τ : ℂ)⁻¹ ∈
+          ((((k.val : ℤ) + (kw : ℤ)) - ((σ k).val : ℤ) : ℤ) : ℂ) * (τ : ℂ)⁻¹ ∈
             L.lattice :=
         add_mem hkw_sub ((hk_mem_L_iff _).mpr hmod)
-      have heq : z + w + (k.1 : ℂ) * (τ : ℂ)⁻¹ =
-          (z + ((σ k).1 : ℂ) * (τ : ℂ)⁻¹) +
+      have heq : z + w + (k.val : ℂ) * (τ : ℂ)⁻¹ =
+          (z + ((σ k).val : ℂ) * (τ : ℂ)⁻¹) +
             ((⟨_, hdiff_L⟩ : L.lattice) : ℂ) := by
         push_cast; ring
       rw [heq, L.weierstrassP_add_coe]
     have hsum_eq :
-        (∑ k : Fin cN, if k.1 = 0 then ℘[L] (z + w)
-          else ℘[L] (z + w + (k.1 : ℂ) * (τ : ℂ)⁻¹) -
-            ℘[L] ((k.1 : ℂ) * (τ : ℂ)⁻¹)) =
-        (∑ k : Fin cN, if k.1 = 0 then ℘[L] z
-          else ℘[L] (z + (k.1 : ℂ) * (τ : ℂ)⁻¹) -
-            ℘[L] ((k.1 : ℂ) * (τ : ℂ)⁻¹)) := by
+        (∑ k : Fin cN, if k.val = 0 then ℘[L] (z + w)
+          else ℘[L] (z + w + (k.val : ℂ) * (τ : ℂ)⁻¹) -
+            ℘[L] ((k.val : ℂ) * (τ : ℂ)⁻¹)) =
+        (∑ k : Fin cN, if k.val = 0 then ℘[L] z
+          else ℘[L] (z + (k.val : ℂ) * (τ : ℂ)⁻¹) -
+            ℘[L] ((k.val : ℂ) * (τ : ℂ)⁻¹)) := by
       have hsplit : ∀ u : ℂ,
-          (∑ k : Fin cN, if k.1 = 0 then ℘[L] u
-            else ℘[L] (u + (k.1 : ℂ) * (τ : ℂ)⁻¹) -
-              ℘[L] ((k.1 : ℂ) * (τ : ℂ)⁻¹)) =
-          (∑ k : Fin cN, ℘[L] (u + (k.1 : ℂ) * (τ : ℂ)⁻¹)) -
+          (∑ k : Fin cN, if k.val = 0 then ℘[L] u
+            else ℘[L] (u + (k.val : ℂ) * (τ : ℂ)⁻¹) -
+              ℘[L] ((k.val : ℂ) * (τ : ℂ)⁻¹)) =
+          (∑ k : Fin cN, ℘[L] (u + (k.val : ℂ) * (τ : ℂ)⁻¹)) -
           (∑ k : Fin cN,
-            if k.1 = 0 then (0 : ℂ) else ℘[L] ((k.1 : ℂ) * (τ : ℂ)⁻¹)) := by
+            if k.val = 0 then (0 : ℂ) else ℘[L] ((k.val : ℂ) * (τ : ℂ)⁻¹)) := by
         intro u
         rw [← Finset.sum_sub_distrib]
         refine Finset.sum_congr rfl fun k _ ↦ ?_
         split_ifs with hk0 <;> simp [hk0]
       rw [hsplit (z + w), hsplit z]
       congr 1
-      calc ∑ k : Fin cN, ℘[L] (z + w + (k.1 : ℂ) * (τ : ℂ)⁻¹)
-          = ∑ k : Fin cN, ℘[L] (z + ((σ k).1 : ℂ) * (τ : ℂ)⁻¹) :=
+      calc ∑ k : Fin cN, ℘[L] (z + w + (k.val : ℂ) * (τ : ℂ)⁻¹)
+          = ∑ k : Fin cN, ℘[L] (z + ((σ k).val : ℂ) * (τ : ℂ)⁻¹) :=
             Finset.sum_congr rfl fun k _ ↦ hshift k
-        _ = ∑ k : Fin cN, ℘[L] (z + (k.1 : ℂ) * (τ : ℂ)⁻¹) :=
-            Equiv.sum_comp σ fun k ↦ ℘[L] (z + (k.1 : ℂ) * (τ : ℂ)⁻¹)
+        _ = ∑ k : Fin cN, ℘[L] (z + (k.val : ℂ) * (τ : ℂ)⁻¹) :=
+            Equiv.sum_comp σ fun k ↦ ℘[L] (z + (k.val : ℂ) * (τ : ℂ)⁻¹)
     simp only [G, hL'_eq, hsum_eq]
   have hG_off : ∀ z ∉ L'.lattice, DifferentiableAt ℂ G z := by
     intro z hz
     have h1 : DifferentiableAt ℂ ℘[L'] z :=
       (L'.analyticOnNhd_weierstrassP z hz).differentiableAt
     have h2 : DifferentiableAt ℂ (fun u ↦ ∑ k : Fin cN,
-        if k.1 = 0 then ℘[L] u
-        else ℘[L] (u + (k.1 : ℂ) * (τ : ℂ)⁻¹) -
-          ℘[L] ((k.1 : ℂ) * (τ : ℂ)⁻¹)) z := by
+        if k.val = 0 then ℘[L] u
+        else ℘[L] (u + (k.val : ℂ) * (τ : ℂ)⁻¹) -
+          ℘[L] ((k.val : ℂ) * (τ : ℂ)⁻¹)) z := by
       refine DifferentiableAt.fun_sum fun k _ ↦ ?_
       split_ifs with hk0
       · exact (L.analyticOnNhd_weierstrassP z (fun h ↦ hz (hL_le_L' h))).differentiableAt
-      · have hnotL : z + (k.1 : ℂ) * (τ : ℂ)⁻¹ ∉ L.lattice := fun h ↦ by
-          have : z = (z + (k.1 : ℂ) * (τ : ℂ)⁻¹) - (k.1 : ℂ) * (τ : ℂ)⁻¹ := by ring
-          exact hz (this ▸ sub_mem (hL_le_L' h) (hk_inv_mem_L' k.1))
+      · have hnotL : z + (k.val : ℂ) * (τ : ℂ)⁻¹ ∉ L.lattice := fun h ↦ by
+          have : z = (z + (k.val : ℂ) * (τ : ℂ)⁻¹) - (k.val : ℂ) * (τ : ℂ)⁻¹ := by ring
+          exact hz (this ▸ sub_mem (hL_le_L' h) (hk_inv_mem_L' k.val))
         exact ((L.analyticOnNhd_weierstrassP _ hnotL).differentiableAt.comp z
           (differentiableAt_id.add (differentiableAt_const _))).sub (differentiableAt_const _)
     exact h1.sub h2
@@ -410,21 +410,21 @@ public theorem exists_complex_cm_curve {b c : ℤ} (hdisc : b ^ 2 - 4 * c < 0) :
   have hG_at_zero : DifferentiableAt ℂ G 0 := by
     let H : ℂ → ℂ := fun z ↦
       (L'.weierstrassPExcept 0 z - L.weierstrassPExcept 0 z) - ∑ k : Fin cN,
-        if k.1 = 0 then (0 : ℂ)
-        else ℘[L] (z + (k.1 : ℂ) * (τ : ℂ)⁻¹) - ℘[L] ((k.1 : ℂ) * (τ : ℂ)⁻¹)
+        if k.val = 0 then (0 : ℂ)
+        else ℘[L] (z + (k.val : ℂ) * (τ : ℂ)⁻¹) - ℘[L] ((k.val : ℂ) * (τ : ℂ)⁻¹)
     have hH_diff : DifferentiableAt ℂ H 0 := by
       have h1 : DifferentiableAt ℂ
           (fun z ↦ L'.weierstrassPExcept 0 z - L.weierstrassPExcept 0 z) 0 :=
         (L'.analyticAt_weierstrassPExcept 0).differentiableAt.sub
           (L.analyticAt_weierstrassPExcept 0).differentiableAt
       have h2 : DifferentiableAt ℂ (fun z ↦ ∑ k : Fin cN,
-          if k.1 = 0 then (0 : ℂ)
-          else ℘[L] (z + (k.1 : ℂ) * (τ : ℂ)⁻¹) -
-            ℘[L] ((k.1 : ℂ) * (τ : ℂ)⁻¹)) 0 := by
+          if k.val = 0 then (0 : ℂ)
+          else ℘[L] (z + (k.val : ℂ) * (τ : ℂ)⁻¹) -
+            ℘[L] ((k.val : ℂ) * (τ : ℂ)⁻¹)) 0 := by
         refine DifferentiableAt.fun_sum fun k _ ↦ ?_
         split_ifs with hk0
         · exact differentiableAt_const _
-        · have hnot : (0 : ℂ) + (k.1 : ℂ) * (τ : ℂ)⁻¹ ∉ L.lattice := by
+        · have hnot : (0 : ℂ) + (k.val : ℂ) * (τ : ℂ)⁻¹ ∉ L.lattice := by
             simpa using hk_not_mem k hk0
           exact ((L.analyticOnNhd_weierstrassP _ hnot).differentiableAt.comp
             0 (differentiableAt_id.add (differentiableAt_const _))).sub
@@ -443,24 +443,24 @@ public theorem exists_complex_cm_curve {b c : ℤ} (hdisc : b ^ 2 - 4 * c < 0) :
         simp only [sq, mul_zero, div_zero, sub_zero, zero_sub] at hd
         linear_combination hd
       have hsum_diff :
-          (∑ k : Fin cN, if k.1 = 0 then ℘[L] z
-            else ℘[L] (z + (k.1 : ℂ) * (τ : ℂ)⁻¹) -
-              ℘[L] ((k.1 : ℂ) * (τ : ℂ)⁻¹)) -
-          (∑ k : Fin cN, if k.1 = 0 then (0 : ℂ)
-            else ℘[L] (z + (k.1 : ℂ) * (τ : ℂ)⁻¹) -
-              ℘[L] ((k.1 : ℂ) * (τ : ℂ)⁻¹)) =
+          (∑ k : Fin cN, if k.val = 0 then ℘[L] z
+            else ℘[L] (z + (k.val : ℂ) * (τ : ℂ)⁻¹) -
+              ℘[L] ((k.val : ℂ) * (τ : ℂ)⁻¹)) -
+          (∑ k : Fin cN, if k.val = 0 then (0 : ℂ)
+            else ℘[L] (z + (k.val : ℂ) * (τ : ℂ)⁻¹) -
+              ℘[L] ((k.val : ℂ) * (τ : ℂ)⁻¹)) =
           ℘[L] z := by
         rw [← Finset.sum_sub_distrib]
         have hterm : ∀ k : Fin cN,
-            (if k.1 = 0 then ℘[L] z
-              else ℘[L] (z + (k.1 : ℂ) * (τ : ℂ)⁻¹) -
-                ℘[L] ((k.1 : ℂ) * (τ : ℂ)⁻¹)) -
-            (if k.1 = 0 then (0 : ℂ)
-              else ℘[L] (z + (k.1 : ℂ) * (τ : ℂ)⁻¹) -
-                ℘[L] ((k.1 : ℂ) * (τ : ℂ)⁻¹)) =
+            (if k.val = 0 then ℘[L] z
+              else ℘[L] (z + (k.val : ℂ) * (τ : ℂ)⁻¹) -
+                ℘[L] ((k.val : ℂ) * (τ : ℂ)⁻¹)) -
+            (if k.val = 0 then (0 : ℂ)
+              else ℘[L] (z + (k.val : ℂ) * (τ : ℂ)⁻¹) -
+                ℘[L] ((k.val : ℂ) * (τ : ℂ)⁻¹)) =
             if k = ⟨0, hcN_pos⟩ then ℘[L] z else 0 := by
           intro k
-          by_cases hk0 : k.1 = 0
+          by_cases hk0 : k.val = 0
           · have : k = ⟨0, hcN_pos⟩ := Fin.ext hk0
             simp [this]
           · have : k ≠ ⟨0, hcN_pos⟩ := fun h ↦ hk0 (congrArg Fin.val h)
@@ -477,70 +477,70 @@ public theorem exists_complex_cm_curve {b c : ℤ} (hdisc : b ^ 2 - 4 * c < 0) :
   -- Evaluate `℘[L']` and `℘'[L'] / 2` as sums over `Φ`.
   have hx_sum : ∀ z ∉ L'.lattice,
       ℘[L'] z = ∑ Q : Φ,
-        (Point.xCoord (equivE (L.weierstrassPoint z) + Q.1) - Point.xCoord Q.1) := by
+        (Point.xCoord (equivE (L.weierstrassPoint z) + Q.val) - Point.xCoord Q.val) := by
     intro z hz
     have hGz := sub_eq_zero.mp (hG_eq_zero z)
     rw [hGz, ← hfΦ_bij.sum_comp]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     have hz_notL : z ∉ L.lattice := fun h ↦ hz (hL_le_L' h)
-    have hzk_notL : z + (k.1 : ℂ) * (τ : ℂ)⁻¹ ∉ L.lattice := fun h ↦
-      hz (by simpa using sub_mem (hL_le_L' h) (hk_inv_mem_L' k.1))
-    have hadd : equivE (L.weierstrassPoint z) + (fΦ k).1 =
-        equivE (L.weierstrassPoint (z + (k.1 : ℂ) * (τ : ℂ)⁻¹)) := by
+    have hzk_notL : z + (k.val : ℂ) * (τ : ℂ)⁻¹ ∉ L.lattice := fun h ↦
+      hz (by simpa using sub_mem (hL_le_L' h) (hk_inv_mem_L' k.val))
+    have hadd : equivE (L.weierstrassPoint z) + (fΦ k).val =
+        equivE (L.weierstrassPoint (z + (k.val : ℂ) * (τ : ℂ)⁻¹)) := by
       simp only [fΦ, ← map_add, ← L.weierstrassPoint_add]
-    have hx_add : Point.xCoord (equivE (L.weierstrassPoint z) + (fΦ k).1) =
-        ℘[L] (z + (k.1 : ℂ) * (τ : ℂ)⁻¹) := by
+    have hx_add : Point.xCoord (equivE (L.weierstrassPoint z) + (fΦ k).val) =
+        ℘[L] (z + (k.val : ℂ) * (τ : ℂ)⁻¹) := by
       rw [hadd, L.weierstrassPoint_of_notMem hzk_notL, Point.equivBaseChangeSelf_some,
         Point.xCoord_some]
     split_ifs with hk0
-    · have hk_eq : (k.1 : ℂ) * (τ : ℂ)⁻¹ = 0 := by simp [hk0]
-      have hQ0 : (fΦ k).1 = 0 := by simp [fΦ, hk_eq, L.weierstrassPoint_zero]
+    · have hk_eq : (k.val : ℂ) * (τ : ℂ)⁻¹ = 0 := by simp [hk0]
+      have hQ0 : (fΦ k).val = 0 := by simp [fΦ, hk_eq, L.weierstrassPoint_zero]
       rw [hx_add, hQ0, hk_eq, add_zero, Point.xCoord_zero, sub_zero]
     · rw [hx_add]
-      have hxQ : Point.xCoord (fΦ k).1 = ℘[L] ((k.1 : ℂ) * (τ : ℂ)⁻¹) := by
-        change Point.xCoord (equivE (L.weierstrassPoint ((k.1 : ℂ) * (τ : ℂ)⁻¹))) = _
+      have hxQ : Point.xCoord (fΦ k).val = ℘[L] ((k.val : ℂ) * (τ : ℂ)⁻¹) := by
+        change Point.xCoord (equivE (L.weierstrassPoint ((k.val : ℂ) * (τ : ℂ)⁻¹))) = _
         rw [L.weierstrassPoint_of_notMem (hk_not_mem k hk0), Point.equivBaseChangeSelf_some,
           Point.xCoord_some]
       rw [hxQ]
-  have hy_sum_const : (∑ Q : Φ, Point.yCoord Q.1) = 0 := by
-    have hneg : ∀ Q : Φ, Point.yCoord (-Q.1) = -Point.yCoord Q.1 := fun Q ↦ by
-      rcases Q.1 with _ | ⟨x, y, hxy⟩
+  have hy_sum_const : (∑ Q : Φ, Point.yCoord Q.val) = 0 := by
+    have hneg : ∀ Q : Φ, Point.yCoord (-Q.val) = -Point.yCoord Q.val := fun Q ↦ by
+      rcases Q.val with _ | ⟨x, y, hxy⟩
       · change Point.yCoord (-(0 : (E_L⁄ℂ).toAffine.Point)) = -Point.yCoord (0 : _)
         simp
       · simp [Point.neg_some, WeierstrassCurve.Affine.negY, E_L]
-    have h1 : (∑ Q : Φ, Point.yCoord Q.1) = -(∑ Q : Φ, Point.yCoord Q.1) := by
-      calc ∑ Q : Φ, Point.yCoord Q.1
-          = ∑ Q : Φ, Point.yCoord (-Q).1 :=
+    have h1 : (∑ Q : Φ, Point.yCoord Q.val) = -(∑ Q : Φ, Point.yCoord Q.val) := by
+      calc ∑ Q : Φ, Point.yCoord Q.val
+          = ∑ Q : Φ, Point.yCoord (-Q).val :=
             (Fintype.sum_equiv (Equiv.neg Φ) _ _ fun _ ↦ rfl).symm
-        _ = ∑ Q : Φ, -Point.yCoord Q.1 := Finset.sum_congr rfl fun Q _ ↦ hneg Q
-        _ = -(∑ Q : Φ, Point.yCoord Q.1) :=
-            Finset.sum_neg_distrib (s := Finset.univ) (f := fun Q : Φ ↦ Point.yCoord Q.1)
+        _ = ∑ Q : Φ, -Point.yCoord Q.val := Finset.sum_congr rfl fun Q _ ↦ hneg Q
+        _ = -(∑ Q : Φ, Point.yCoord Q.val) :=
+            Finset.sum_neg_distrib (s := Finset.univ) (f := fun Q : Φ ↦ Point.yCoord Q.val)
     linear_combination h1 / 2
   have hy_sum : ∀ z ∉ L'.lattice,
       ℘'[L'] z / 2 = ∑ Q : Φ,
-        (Point.yCoord (equivE (L.weierstrassPoint z) + Q.1) - Point.yCoord Q.1) := by
+        (Point.yCoord (equivE (L.weierstrassPoint z) + Q.val) - Point.yCoord Q.val) := by
     intro z hz
     have hderiv_G : HasDerivAt G
         (℘'[L'] z - ∑ k : Fin cN,
-          if k.1 = 0 then ℘'[L] z else ℘'[L] (z + (k.1 : ℂ) * (τ : ℂ)⁻¹)) z := by
+          if k.val = 0 then ℘'[L] z else ℘'[L] (z + (k.val : ℂ) * (τ : ℂ)⁻¹)) z := by
       refine (L'.hasDerivAt_weierstrassP hz).sub ?_
       refine HasDerivAt.fun_sum fun k _ ↦ ?_
       split_ifs with hk0
       · exact L.hasDerivAt_weierstrassP (fun h ↦ hz (hL_le_L' h))
-      · have hnotL : z + (k.1 : ℂ) * (τ : ℂ)⁻¹ ∉ L.lattice := fun h ↦
-          hz (by simpa using sub_mem (hL_le_L' h) (hk_inv_mem_L' k.1))
+      · have hnotL : z + (k.val : ℂ) * (τ : ℂ)⁻¹ ∉ L.lattice := fun h ↦
+          hz (by simpa using sub_mem (hL_le_L' h) (hk_inv_mem_L' k.val))
         simpa using ((L.hasDerivAt_weierstrassP hnotL).comp z
-          ((hasDerivAt_id z).add_const ((k.1 : ℂ) * (τ : ℂ)⁻¹))).sub_const
-          (℘[L] ((k.1 : ℂ) * (τ : ℂ)⁻¹))
+          ((hasDerivAt_id z).add_const ((k.val : ℂ) * (τ : ℂ)⁻¹))).sub_const
+          (℘[L] ((k.val : ℂ) * (τ : ℂ)⁻¹))
     have hderiv_zero : HasDerivAt G 0 z := by
       simpa [show G = fun _ ↦ (0 : ℂ) from funext hG_eq_zero] using hasDerivAt_const z (0 : ℂ)
     have hEq := sub_eq_zero.mp (hderiv_G.unique hderiv_zero)
     rw [Finset.sum_sub_distrib, hy_sum_const, sub_zero, ← hfΦ_bij.sum_comp, hEq, Finset.sum_div]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hzk_notL : z + (k.1 : ℂ) * (τ : ℂ)⁻¹ ∉ L.lattice := fun h ↦
-      hz (by simpa using sub_mem (hL_le_L' h) (hk_inv_mem_L' k.1))
-    have hadd : equivE (L.weierstrassPoint z) + (fΦ k).1 =
-        equivE (L.weierstrassPoint (z + (k.1 : ℂ) * (τ : ℂ)⁻¹)) := by
+    have hzk_notL : z + (k.val : ℂ) * (τ : ℂ)⁻¹ ∉ L.lattice := fun h ↦
+      hz (by simpa using sub_mem (hL_le_L' h) (hk_inv_mem_L' k.val))
+    have hadd : equivE (L.weierstrassPoint z) + (fΦ k).val =
+        equivE (L.weierstrassPoint (z + (k.val : ℂ) * (τ : ℂ)⁻¹)) := by
       simp only [fΦ, ← map_add, ← L.weierstrassPoint_add]
     rw [hadd, L.weierstrassPoint_of_notMem hzk_notL, Point.equivBaseChangeSelf_some,
       Point.yCoord_some]
@@ -549,52 +549,52 @@ public theorem exists_complex_cm_curve {b c : ℤ} (hdisc : b ^ 2 - 4 * c < 0) :
     · rfl
   -- Show `veluX` and `veluY` reduce at `L.weierstrassPoint z` to `℘[L'] z`, `℘'[L'] z / 2`.
   have hval_velu : ∀ z ∉ L'.lattice,
-      let w := (E_L.pointEquivDegreeOnePlace (L.weierstrassPoint z)).1
+      let w := (E_L.pointEquivDegreeOnePlace (L.weierstrassPoint z)).val
       w.valuation (veluX E_L Φ - algebraMap ℂ E_L.FunctionField (℘[L'] z)) < 1 ∧
       w.valuation (veluY E_L Φ - algebraMap ℂ E_L.FunctionField (℘'[L'] z / 2)) < 1 := by
     intro z hz w
     have htrans_lt : ∀ Q : Φ,
-        w.valuation (translation E_L Q.1 (genericX E_L) -
+        w.valuation (translation E_L Q.val (genericX E_L) -
           algebraMap ℂ E_L.FunctionField
-            (Point.xCoord (equivE (L.weierstrassPoint z) + Q.1))) < 1 ∧
-        w.valuation (translation E_L Q.1 (genericY E_L) -
+            (Point.xCoord (equivE (L.weierstrassPoint z) + Q.val))) < 1 ∧
+        w.valuation (translation E_L Q.val (genericY E_L) -
           algebraMap ℂ E_L.FunctionField
-            (Point.yCoord (equivE (L.weierstrassPoint z) + Q.1))) < 1 := by
+            (Point.yCoord (equivE (L.weierstrassPoint z) + Q.val))) < 1 := by
       intro Q
       obtain ⟨k, hk⟩ := hfΦ_bij.2 Q
-      let R : E_L.Point := L.weierstrassPoint ((k.1 : ℂ) * (τ : ℂ)⁻¹)
-      have hQR : Q.1 = equivE R := by rw [← hk]
-      have hzk_notL : z + (k.1 : ℂ) * (τ : ℂ)⁻¹ ∉ L.lattice := fun h ↦
-        hz (by simpa using sub_mem (hL_le_L' h) (hk_inv_mem_L' k.1))
+      let R : E_L.Point := L.weierstrassPoint ((k.val : ℂ) * (τ : ℂ)⁻¹)
+      have hQR : Q.val = equivE R := by rw [← hk]
+      have hzk_notL : z + (k.val : ℂ) * (τ : ℂ)⁻¹ ∉ L.lattice := fun h ↦
+        hz (by simpa using sub_mem (hL_le_L' h) (hk_inv_mem_L' k.val))
       have hPR : L.weierstrassPoint z + R =
-          .some (℘[L] (z + (k.1 : ℂ) * (τ : ℂ)⁻¹))
-            (℘'[L] (z + (k.1 : ℂ) * (τ : ℂ)⁻¹) / 2)
+          .some (℘[L] (z + (k.val : ℂ) * (τ : ℂ)⁻¹))
+            (℘'[L] (z + (k.val : ℂ) * (τ : ℂ)⁻¹) / 2)
             (L.nonsingular_weierstrassP hzk_notL) := by
         rw [← L.weierstrassPoint_add, L.weierstrassPoint_of_notMem hzk_notL]
-      have hplace : (translation E_L Q.1)⁻¹ • w =
-          (E_L.pointEquivDegreeOnePlace (L.weierstrassPoint z + R)).1 := by
+      have hplace : (translation E_L Q.val)⁻¹ • w =
+          (E_L.pointEquivDegreeOnePlace (L.weierstrassPoint z + R)).val := by
         rw [hQR, ← translation_neg, ← map_neg, translation_smul_pointEquivDegreeOnePlace,
           sub_neg_eq_add]
-      have hxC : Point.xCoord (equivE (L.weierstrassPoint z) + Q.1) =
-          ℘[L] (z + (k.1 : ℂ) * (τ : ℂ)⁻¹) := by
+      have hxC : Point.xCoord (equivE (L.weierstrassPoint z) + Q.val) =
+          ℘[L] (z + (k.val : ℂ) * (τ : ℂ)⁻¹) := by
         rw [hQR, ← map_add, hPR, Point.equivBaseChangeSelf_some, Point.xCoord_some]
-      have hyC : Point.yCoord (equivE (L.weierstrassPoint z) + Q.1) =
-          ℘'[L] (z + (k.1 : ℂ) * (τ : ℂ)⁻¹) / 2 := by
+      have hyC : Point.yCoord (equivE (L.weierstrassPoint z) + Q.val) =
+          ℘'[L] (z + (k.val : ℂ) * (τ : ℂ)⁻¹) / 2 := by
         rw [hQR, ← map_add, hPR, Point.equivBaseChangeSelf_some, Point.yCoord_some]
       have hval_rew : ∀ f : E_L.FunctionField,
-          w.valuation (translation E_L Q.1 f) =
-            ((translation E_L Q.1)⁻¹ • w).valuation f := fun f ↦ by
+          w.valuation (translation E_L Q.val f) =
+            ((translation E_L Q.val)⁻¹ • w).valuation f := fun f ↦ by
         rw [Place.valuation_smul]; rfl
-      have hmap_sub_x : translation E_L Q.1 (genericX E_L) -
-          algebraMap ℂ E_L.FunctionField (℘[L] (z + (k.1 : ℂ) * (τ : ℂ)⁻¹)) =
-          translation E_L Q.1 (genericX E_L -
-            algebraMap ℂ E_L.FunctionField (℘[L] (z + (k.1 : ℂ) * (τ : ℂ)⁻¹))) := by
+      have hmap_sub_x : translation E_L Q.val (genericX E_L) -
+          algebraMap ℂ E_L.FunctionField (℘[L] (z + (k.val : ℂ) * (τ : ℂ)⁻¹)) =
+          translation E_L Q.val (genericX E_L -
+            algebraMap ℂ E_L.FunctionField (℘[L] (z + (k.val : ℂ) * (τ : ℂ)⁻¹))) := by
         rw [map_sub, AlgEquiv.commutes]
-      have hmap_sub_y : translation E_L Q.1 (genericY E_L) -
-          algebraMap ℂ E_L.FunctionField (℘'[L] (z + (k.1 : ℂ) * (τ : ℂ)⁻¹) / 2) =
-          translation E_L Q.1 (genericY E_L -
+      have hmap_sub_y : translation E_L Q.val (genericY E_L) -
+          algebraMap ℂ E_L.FunctionField (℘'[L] (z + (k.val : ℂ) * (τ : ℂ)⁻¹) / 2) =
+          translation E_L Q.val (genericY E_L -
             algebraMap ℂ E_L.FunctionField
-              (℘'[L] (z + (k.1 : ℂ) * (τ : ℂ)⁻¹) / 2)) := by
+              (℘'[L] (z + (k.val : ℂ) * (τ : ℂ)⁻¹) / 2)) := by
         rw [map_sub, AlgEquiv.commutes]
       rw [hxC, hyC, hmap_sub_x, hmap_sub_y, hval_rew, hval_rew, hplace, hPR,
         coe_pointEquivDegreeOnePlace_some]
@@ -613,8 +613,8 @@ public theorem exists_complex_cm_curve {b c : ℤ} (hdisc : b ^ 2 - 4 * c < 0) :
   let V : WeierstrassCurve ℂ := veluCurve E_L Φ
   have hV_eq_pt : ∀ z ∉ L'.lattice, V.toAffine.Equation (℘[L'] z) (℘'[L'] z / 2) := by
     intro z hz
-    let w := (E_L.pointEquivDegreeOnePlace (L.weierstrassPoint z)).1
-    have hw_deg : w.degree = 1 := (E_L.pointEquivDegreeOnePlace (L.weierstrassPoint z)).2
+    let w := (E_L.pointEquivDegreeOnePlace (L.weierstrassPoint z)).val
+    have hw_deg : w.degree = 1 := (E_L.pointEquivDegreeOnePlace (L.weierstrassPoint z)).property
     have hXY_ns :
         (V.baseChange E_L.FunctionField).toAffine.Nonsingular (veluX E_L Φ) (veluY E_L Φ) :=
       (equation_iff_nonsingular).mp (equation_veluX_veluY E_L Φ)
@@ -1057,7 +1057,7 @@ public theorem exists_mul_weierstrassPoint_eq (L : PeriodPair)
         exact (pointMap_ofIsogeny_some_eq_zero_iff (L.nonsingular_weierstrassP h1)).not.mpr h2
       have hne2 : L.weierstrassPoint (h (z₀ + u)) ≠ 0 :=
         L.weierstrassPoint_eq_zero_iff.not.mpr h4
-      rcases Point.eq_or_eq_neg_of_xCoord_eq hne1 hne2 hx_eq with hpos | hneg
+      rcases (Point.xCoord_eq_xCoord_iff hne1 hne2).mp hx_eq with hpos | hneg
       · have hdiff : (Hom.ofIsogeny ψ).pointMap (L.weierstrassPoint u) =
             (Hom.ofIsogeny ψ).pointMap (L.weierstrassPoint (z₀ + u)) -
               (Hom.ofIsogeny ψ).pointMap (L.weierstrassPoint z₀) := by

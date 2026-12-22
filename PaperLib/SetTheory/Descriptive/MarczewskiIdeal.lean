@@ -3,6 +3,7 @@ module
 public import PaperLib.SetTheory.Descriptive.TotallyImperfect
 
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.Topology.MetricSpace.CantorScheme
 import TauCeti.Topology.Instances.CantorSpace
 import TauCeti.Topology.MetricSpace.Perfect
 
@@ -71,6 +72,11 @@ topological spaces, completely metrizable spaces, and Polish spaces without isol
   `Descriptive.exists_nontrivial_not_isMarczewskiNull`,
   `Descriptive.exists_nontrivial_isMarczewskiNull_and_card_eq_continuum`:
   domain-authentic `[Nontrivial]` witnesses.
+
+## References
+
+* Joerg Brendle, Wolfgang Wohofsky, *Borel Conjecture for the Marczewski ideal*,
+  arXiv:2401.04300 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -153,10 +159,11 @@ theorem IsMarczewskiNull.biUnion_finset {ι : Type*} (s : Finset ι) {Y : ι →
 
 private lemma perfect_image_homeomorph (e : X ≃ₜ Z) {P : Set X} (hP : Perfect P) :
     Perfect (e '' P) := by
-  refine ⟨e.isClosed_image.mpr hP.closed, preperfect_iff_nhds.mpr ?_⟩
+  refine ⟨e.isClosed_image.mpr hP.isClosed, preperfect_iff_nhds.mpr ?_⟩
   rintro _ ⟨x, hxP, rfl⟩ U hU
   obtain ⟨z, ⟨hzU, hzP⟩, hzx⟩ :=
-    preperfect_iff_nhds.mp hP.acc x hxP (e ⁻¹' U) (e.continuous.continuousAt.preimage_mem_nhds hU)
+    preperfect_iff_nhds.mp hP.preperfect x hxP (e ⁻¹' U)
+        (e.continuous.continuousAt.preimage_mem_nhds hU)
   exact ⟨e z, ⟨hzU, mem_image_of_mem e hzP⟩, e.injective.ne hzx⟩
 
 /-- Direct images of Marczewski null sets under homeomorphisms are Marczewski null. -/
@@ -348,10 +355,12 @@ theorem exists_isClosed_isNowhereDense_not_isMarczewskiNull :
     refine ⟨hF_closed, preperfect_iff_nhds.mpr fun x hxF U hU ↦ ?_⟩
     obtain ⟨N, hN⟩ := exists_fin_bound_of_mem_nhds_pi hU
     let y : ℕ → Bool := PiNat.flipAt (2 * N + 1) x
-    have hyU : y ∈ U := hN y fun i hi ↦ PiNat.flipAt_apply_of_ne (by omega) x
+    have hyU : y ∈ U := hN y fun i hi ↦ by
+      rw [show y = PiNat.flipAt (2 * N + 1) x from rfl, PiNat.coe_flipAt]
+      exact TauCeti.bitFlip_apply_of_ne (by omega) x
     have hyF : y ∈ F := fun n ↦ by
       dsimp only [y]
-      rw [PiNat.flipAt_apply_of_ne (by omega) x]
+      rw [PiNat.coe_flipAt, TauCeti.bitFlip_apply_of_ne (by omega) x]
       exact hxF n
     have hyx : y ≠ x := fun h ↦ by
       have hcoord := congrFun h (2 * N + 1)
@@ -361,7 +370,9 @@ theorem exists_isClosed_isNowhereDense_not_isMarczewskiNull :
     refine hF_closed.isNowhereDense_iff.mpr (eq_empty_iff_forall_notMem.mpr fun x hx ↦ ?_)
     obtain ⟨N, hN⟩ := exists_fin_bound_of_mem_nhds_pi (isOpen_interior.mem_nhds hx)
     let y : ℕ → Bool := PiNat.flipAt (2 * N) x
-    have hyF : y ∈ F := interior_subset (hN y fun i hi ↦ PiNat.flipAt_apply_of_ne (by omega) x)
+    have hyF : y ∈ F := interior_subset (hN y fun i hi ↦ by
+      rw [show y = PiNat.flipAt (2 * N) x from rfl, PiNat.coe_flipAt]
+      exact TauCeti.bitFlip_apply_of_ne (by omega) x)
     have hxF : x (2 * N) = false := (interior_subset hx) N
     have hy_true : y (2 * N) = true := by simp [y, hxF]
     have hy_false : y (2 * N) = false := hyF N
@@ -546,7 +557,7 @@ theorem IsMarczewskiNull.iUnion {X : Type*} [TopologicalSpace X] [IsCompletelyMe
   choose split0 split1 hsplit0 hsplit1 hsplit_disj using
     fun (S : Node) (n : ℕ) ↦
       exists_pair_isCompact_perfect_nonempty_disjoint_ediam_le
-        S.2.2.1 S.2.2.2 (hY (n + 1)) (hε_pos (n + 1))
+        S.property.2.1 S.property.2.2 (hY (n + 1)) (hε_pos (n + 1))
   let D : List Bool → Node := fun l ↦ l.rec
     ⟨A₀, hA₀_comp, hA₀_perf, hA₀_ne⟩
     fun b l S ↦ match b with
@@ -554,9 +565,9 @@ theorem IsMarczewskiNull.iUnion {X : Type*} [TopologicalSpace X] [IsCompletelyMe
           (hsplit0 S l.length).2.2.2.1⟩
       | true => ⟨split1 S l.length, (hsplit1 S l.length).2.1, (hsplit1 S l.length).2.2.1,
           (hsplit1 S l.length).2.2.2.1⟩
-  let A : List Bool → Set X := fun l ↦ (D l).1
+  let A : List Bool → Set X := fun l ↦ (D l).val
   have hanti : CantorScheme.ClosureAntitone A := by
-    refine CantorScheme.Antitone.closureAntitone (fun l b ↦ ?_) fun l ↦ (D l).2.2.1.closed
+    refine CantorScheme.Antitone.closureAntitone (fun l b ↦ ?_) fun l ↦ (D l).property.2.1.isClosed
     cases b
     · exact (hsplit0 (D l) l.length).1
     · exact (hsplit1 (D l) l.length).1
@@ -576,7 +587,7 @@ theorem IsMarczewskiNull.iUnion {X : Type*} [TopologicalSpace X] [IsCompletelyMe
     · simpa [A, D, hx, PiNat.res_length] using (hsplit0 (D (PiNat.res x n)) n).2.2.2.2.2
     · simpa [A, D, hx, PiNat.res_length] using (hsplit1 (D (PiNat.res x n)) n).2.2.2.2.2
   have hdom : (CantorScheme.inducedMap A).1 = Set.univ :=
-    hanti.map_of_vanishingDiam hdiam fun l ↦ (D l).2.2.2
+    hanti.map_of_vanishingDiam hdiam fun l ↦ (D l).property.2.2
   let g : (ℕ → Bool) → X := fun x ↦
     (CantorScheme.inducedMap A).2 ⟨x, hdom ▸ mem_univ x⟩
   have hg_cont : Continuous g := hdiam.map_continuous.comp (by fun_prop)
@@ -617,14 +628,14 @@ theorem IsMarczewskiNull.biUnion_countable {X : Type*} [TopologicalSpace X]
   rcases s.eq_empty_or_nonempty with rfl | hne
   · simpa using isMarczewskiNull_empty
   · obtain ⟨f, hf⟩ := hs.exists_surjective hne
-    have h_eq : (⋃ i ∈ s, Y i) = ⋃ n : ℕ, Y (f n).1 := by
+    have h_eq : (⋃ i ∈ s, Y i) = ⋃ n : ℕ, Y (f n).val := by
       ext x
       simp only [mem_iUnion, exists_prop]
-      refine ⟨fun ⟨i, his, hxi⟩ ↦ ?_, fun ⟨n, hxn⟩ ↦ ⟨(f n).1, (f n).2, hxn⟩⟩
+      refine ⟨fun ⟨i, his, hxi⟩ ↦ ?_, fun ⟨n, hxn⟩ ↦ ⟨(f n).val, (f n).property, hxn⟩⟩
       obtain ⟨n, hn⟩ := hf ⟨i, his⟩
       exact ⟨n, by simpa [hn] using hxi⟩
     rw [h_eq]
-    exact IsMarczewskiNull.iUnion fun n ↦ hY (f n).1 (f n).2
+    exact IsMarczewskiNull.iUnion fun n ↦ hY (f n).val (f n).property
 
 private def IsPerfAntichain {X : Type*} [TopologicalSpace X] (𝒞 : Set (Set X)) : Prop :=
   (∀ P ∈ 𝒞, Perfect P ∧ P.Nonempty) ∧ 𝒞.Pairwise (fun P Q ↦ (P ∩ Q).Countable)
@@ -691,47 +702,47 @@ theorem exists_isMarczewskiNull_and_card_eq_continuum {X : Type u} [TopologicalS
   classical
   obtain ⟨𝒜, h𝒜_anti, h𝒜_ge, h𝒜_max⟩ := exists_maximal_isPerfAntichain (X := X)
   have h𝒜_le : #𝒜 ≤ 𝔠 := by
-    have hinj : Injective (fun Q : 𝒜 ↦ (⟨Q.1, (h𝒜_anti.1 Q.1 Q.2).1.closed⟩ :
+    have hinj : Injective (fun Q : 𝒜 ↦ (⟨Q.val, (h𝒜_anti.1 Q.val Q.property).1.isClosed⟩ :
         {F : Set X | IsClosed F})) :=
-      fun _ _ h ↦ Subtype.ext (congrArg (fun s : {F : Set X | IsClosed F} ↦ s.1) h)
+      fun _ _ h ↦ Subtype.ext (congrArg (fun s : {F : Set X | IsClosed F} ↦ s.val) h)
     exact (Cardinal.mk_le_of_injective hinj).trans (card_isClosed_le_continuum X)
   have h𝒜_eq : #𝒜 = 𝔠 := le_antisymm h𝒜_le h𝒜_ge
   have hord_eq : #(Cardinal.continuum.{u}.ord.ToType) = #𝒜 := by
     rw [Cardinal.mk_ord_toType, h𝒜_eq]
   obtain ⟨e⟩ := Cardinal.eq.mp hord_eq
-  let Q : Cardinal.continuum.{u}.ord.ToType → Set X := fun α ↦ (e α).1
+  let Q : Cardinal.continuum.{u}.ord.ToType → Set X := fun α ↦ (e α).val
   have hQ_perf (α : Cardinal.continuum.{u}.ord.ToType) : Perfect (Q α) :=
-    (h𝒜_anti.1 (Q α) (e α).2).1
+    (h𝒜_anti.1 (Q α) (e α).property).1
   have hQ_ne (α : Cardinal.continuum.{u}.ord.ToType) : (Q α).Nonempty :=
-    (h𝒜_anti.1 (Q α) (e α).2).2
+    (h𝒜_anti.1 (Q α) (e α).property).2
   have hQ_cnt {α β : Cardinal.continuum.{u}.ord.ToType} (h : α ≠ β) :
       (Q α ∩ Q β).Countable :=
-    h𝒜_anti.2 (e α).2 (e β).2 fun h_eq ↦ h (e.injective (Subtype.ext h_eq))
+    h𝒜_anti.2 (e α).property (e β).property fun h_eq ↦ h (e.injective (Subtype.ext h_eq))
   have hex_y (α : Cardinal.continuum.{u}.ord.ToType) :
       ∃ y ∈ Q α, ∀ β < α, y ∉ Q β := by
     let ι := {β : Cardinal.continuum.{u}.ord.ToType // β < α}
-    let U : Set X := ⋃ β : ι, (Q β.1 ∩ Q α)
+    let U : Set X := ⋃ β : ι, (Q β.val ∩ Q α)
     have hι_lt : #ι < 𝔠 :=
       (Cardinal.mk_Iio_lt α (by rw [Cardinal.mk_ord_toType, Ordinal.type_toType])).trans_eq
         (Cardinal.mk_ord_toType _)
     have hU_lt : #U < 𝔠 := by
-      have h_le : #U ≤ #(Σ β : ι, (Q β.1 ∩ Q α : Set X)) := by
+      have h_le : #U ≤ #(Σ β : ι, (Q β.val ∩ Q α : Set X)) := by
         refine Cardinal.mk_le_of_surjective
-          (f := fun p : (Σ β : ι, (Q β.1 ∩ Q α : Set X)) ↦
-            (⟨p.2.1, mem_iUnion.mpr ⟨p.1, p.2.2⟩⟩ : U)) ?_
+          (f := fun p : (Σ β : ι, (Q β.val ∩ Q α : Set X)) ↦
+            (⟨p.2.val, mem_iUnion.mpr ⟨p.1, p.2.property⟩⟩ : U)) ?_
         rintro ⟨x, hx⟩
         obtain ⟨β, hβ⟩ := mem_iUnion.mp hx
         exact ⟨⟨β, ⟨x, hβ⟩⟩, rfl⟩
-      have h_sigma : #(Σ β : ι, (Q β.1 ∩ Q α : Set X)) ≤ #ι * ℵ₀ := by
+      have h_sigma : #(Σ β : ι, (Q β.val ∩ Q α : Set X)) ≤ #ι * ℵ₀ := by
         rw [Cardinal.mk_sigma]
         calc
-          Cardinal.sum (fun β : ι ↦ #(Q β.1 ∩ Q α : Set X)) ≤ Cardinal.sum (fun _ : ι ↦ ℵ₀) :=
-            Cardinal.sum_le_sum _ _ fun β ↦ (hQ_cnt β.2.ne).le_aleph0
+          Cardinal.sum (fun β : ι ↦ #(Q β.val ∩ Q α : Set X)) ≤ Cardinal.sum (fun _ : ι ↦ ℵ₀) :=
+            Cardinal.sum_le_sum _ _ fun β ↦ (hQ_cnt β.property.ne).le_aleph0
           _ = #ι * ℵ₀ := Cardinal.sum_const' ι ℵ₀
       exact (h_le.trans h_sigma).trans_lt
         (Cardinal.mul_lt_of_lt Cardinal.aleph0_le_continuum hι_lt Cardinal.aleph0_lt_continuum)
     have hdiff_ne : (Q α \ U).Nonempty := by
-      rw [nonempty_iff_ne_empty]
+      rw [← ne_empty_iff_nonempty]
       intro h_empty
       have hsub : Q α ⊆ U := sdiff_eq_empty.mp h_empty
       exact not_lt_of_ge ((hQ_perf α).continuum_le_mk (hQ_ne α))
@@ -752,7 +763,7 @@ theorem exists_isMarczewskiNull_and_card_eq_continuum {X : Type u} [TopologicalS
     obtain ⟨α, hα⟩ := e.surjective ⟨Q', hQ'𝒜⟩
     have hQα_eq : Q α = Q' := congrArg Subtype.val hα
     obtain ⟨R, hR_perf, hR_ne, hR_sub⟩ := exists_perfect_nonempty_of_isClosed_of_not_countable
-      (hP.closed.inter (hQ_perf α).closed) (hQα_eq ▸ hQ'_nc)
+      (hP.isClosed.inter (hQ_perf α).isClosed) (hQα_eq ▸ hQ'_nc)
     refine ⟨R, hR_sub.trans inter_subset_left, hR_perf, hR_ne, ?_⟩
     let J : Set Cardinal.continuum.{u}.ord.ToType := {β | β ≤ α}
     have hJ_lt : #J < 𝔠 := by
@@ -770,7 +781,7 @@ theorem exists_isMarczewskiNull_and_card_eq_continuum {X : Type u} [TopologicalS
           (Cardinal.add_lt_of_lt Cardinal.aleph0_le_continuum hι_lt
             (by simpa using (Cardinal.nat_lt_continuum 1)))
       exact (Cardinal.mk_le_mk_of_subset h_sub).trans_lt h_ins_lt
-    have hRY_sub : R ∩ range y ⊆ range (fun β : J ↦ y β.1) := by
+    have hRY_sub : R ∩ range y ⊆ range (fun β : J ↦ y β.val) := by
       rintro x ⟨hxR, ⟨β, rfl⟩⟩
       refine ⟨⟨β, mem_ofPred.mpr (le_of_not_gt fun hlt ↦ ?_)⟩, rfl⟩
       exact hy_prev β α hlt (hR_sub hxR).2

@@ -6,7 +6,12 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Geometry.PseudoRiemannian.Curvature
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Connection
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Divergence
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.SMul
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Second
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Trace
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
@@ -52,6 +57,11 @@ curvature.
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.dalembertianBilin_comm`, and
   `ContMDiffNondegenerateMetric.metricTrace_dalembertianBilin_ricci_eq_dalembertianScalar`:
   covariant d'Alembertian on bilinear tensors and commutation `tr_g(□ Ric) = □ R`.
+
+## References
+
+* Sjors Heefer, Lorens F. Niehof, Andrea Fuster, *New class of non-Einstein pp-wave solutions to
+  quadratic gravity*, arXiv:2406.19147 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -8,6 +8,7 @@ module
 public import PaperLib.GroupTheory.Nilpotent.Supersolvable
 public import PaperLib.GroupTheory.SubsetProduct.GeneratingPair
 
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple
 import PaperLib.GroupTheory.Finite.Hall.Converse
 import PaperLib.GroupTheory.Nilpotent.FiniteSupersolvable
@@ -56,6 +57,8 @@ divisor of $\lvert G \rvert$ occurs as the order of a subgroup) under standard L
 - B. Huppert, *Endliche Gruppen I*, Grundlehren der mathematischen Wissenschaften **134**,
   Springer, 1967, `doi:10.1007/978-3-642-64981-3`.
 - D. Gorenstein, *Finite Groups*, AMS Chelsea Publishing **301**, 2007, `ISBN 978-0-8218-4342-0`.
+* Marius T arn auceanu, *On CLT and non-CLT groups*, arXiv:2403.05774 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -132,7 +135,7 @@ private lemma isCLT_left_of_prod_of_coprime {G₁ G₂ : Type*} [Group G₁] [Gr
     (hcop.gcd_eq_one ▸ Nat.dvd_gcd hdvd₁ (Subgroup.card_subgroup_dvd_card ψ.range))
   have : Subsingleton ψ.range := Finite.card_le_one_iff_subsingleton.mp hle
   have hφ_inj : Function.Injective φ := (injective_iff_map_eq_one φ).mpr fun x hx₁ ↦ by
-    have hx₂ : x.1.2 = 1 := congrArg Subtype.val (Subsingleton.elim (ψ.rangeRestrict x) 1)
+    have hx₂ : x.val.2 = 1 := congrArg Subtype.val (Subsingleton.elim (ψ.rangeRestrict x) 1)
     exact Subtype.ext (Prod.ext hx₁ hx₂)
   exact ⟨φ.range, (Nat.card_congr (MonoidHom.ofInjective hφ_inj).toEquiv).symm.trans hH⟩
 
@@ -157,10 +160,10 @@ private noncomputable def piInsertMulEquiv {ι : Type*} [DecidableEq ι] (G : ι
     [∀ i, Group (G i)] {a : ι} {s : Finset ι} (ha : a ∉ s) :
     (∀ i : ↥(insert a s), G i) ≃* G a × (∀ i : ↥s, G i) where
   toFun f := (f ⟨a, Finset.mem_insert_self a s⟩,
-    fun i ↦ f ⟨i.1, Finset.mem_insert_of_mem i.2⟩)
+    fun i ↦ f ⟨i.val, Finset.mem_insert_of_mem i.property⟩)
   invFun p i :=
-    if h : i.1 = a then cast (congrArg G h.symm) p.1
-    else p.2 ⟨i.1, (Finset.mem_insert.mp i.2).resolve_left h⟩
+    if h : i.val = a then cast (congrArg G h.symm) p.1
+    else p.2 ⟨i.val, (Finset.mem_insert.mp i.property).resolve_left h⟩
   left_inv f := funext fun ⟨i, hi⟩ ↦ by
     dsimp only
     by_cases h : i = a
@@ -177,8 +180,8 @@ private lemma coprime_insert_pi {ι : Type*} [DecidableEq ι] (G : ι → Type*)
     Nat.Coprime (Nat.card (G a)) (Nat.card (∀ i : ↥s, G i)) := by
   rw [Nat.card_pi]
   exact Nat.Coprime.prod_right fun i _ ↦
-    hcop (Finset.mem_insert_self a s) (Finset.mem_insert_of_mem i.2)
-      (ne_of_mem_of_not_mem i.2 ha).symm
+    hcop (Finset.mem_insert_self a s) (Finset.mem_insert_of_mem i.property)
+      (ne_of_mem_of_not_mem i.property ha).symm
 
 private lemma isCLT_pi_finset {ι : Type*} (s : Finset ι) (G : ι → Type*)
     [∀ i, Group (G i)] [∀ i, Finite (G i)]
@@ -197,14 +200,14 @@ private lemma isCLT_pi_finset {ι : Type*} (s : Finset ι) (G : ι → Type*)
       isCLT_prod_iff_of_coprime (coprime_insert_pi G ha hcop), ih hcop_s]
     refine ⟨fun ⟨ha_clt, hs_clt⟩ ⟨i, hi⟩ ↦ ?_,
       fun hall ↦ ⟨hall ⟨a, Finset.mem_insert_self a s⟩,
-        fun i ↦ hall ⟨i.1, Finset.mem_insert_of_mem i.2⟩⟩⟩
+        fun i ↦ hall ⟨i.val, Finset.mem_insert_of_mem i.property⟩⟩⟩
     rcases Finset.mem_insert.mp hi with rfl | his
     · exact ha_clt
     · exact hs_clt ⟨i, his⟩
 
 private def piUnivMulEquiv {ι : Type*} [Fintype ι] (G : ι → Type*) [∀ i, Group (G i)] :
     (∀ i, G i) ≃* (∀ i : ↥(Finset.univ : Finset ι), G i) where
-  toFun f i := f i.1
+  toFun f i := f i.val
   invFun g i := g ⟨i, Finset.mem_univ i⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -219,7 +222,7 @@ theorem isCLT_pi_iff_of_pairwise_coprime {ι : Type*} [Finite ι] (G : ι → Ty
   have : Fintype ι := Fintype.ofFinite ι
   rw [(piUnivMulEquiv G).isCLT_iff,
     isCLT_pi_finset Finset.univ G fun i _ j _ hij ↦ hcop hij]
-  exact ⟨fun h i ↦ h ⟨i, Finset.mem_univ i⟩, fun h i ↦ h i.1⟩
+  exact ⟨fun h i ↦ h ⟨i, Finset.mem_univ i⟩, fun h i ↦ h i.val⟩
 
 end CoprimeProd
 
@@ -239,14 +242,14 @@ private lemma comap_normal_prime_card_props {G : Type*} [Group G]
   have hNK_le : N ≤ K := (QuotientGroup.ker_mk' N).ge.trans (MonoidHom.ker_le_comap q K')
   have hNK_card : Nat.card N_K = Nat.card N :=
     Nat.card_congr (Subgroup.subgroupOfEquivOfLe hNK_le).toEquiv
-  let f : K →* K' := (q.domRestrict K).codRestrict K' fun x ↦ x.2
+  let f : K →* K' := (q.domRestrict K).codRestrict K' fun x ↦ x.property
   have hf_surj : Function.Surjective f := by
     rintro ⟨y, hy⟩
     obtain ⟨x, rfl⟩ := QuotientGroup.mk'_surjective N y
     exact ⟨⟨x, hy⟩, rfl⟩
   have hf_ker : f.ker = N_K := by
     ext x
-    exact Subtype.ext_iff.trans (QuotientGroup.eq_one_iff x.1)
+    exact Subtype.ext_iff.trans (QuotientGroup.eq_one_iff x.val)
   have hK_card : Nat.card K = Nat.card N * Nat.card K' := by
     have hmul := Subgroup.card_ker_mul_card_range f
     rw [hf_ker, hNK_card, f.range_eq_top_of_surjective hf_surj, Subgroup.card_top] at hmul

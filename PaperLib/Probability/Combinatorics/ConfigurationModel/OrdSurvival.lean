@@ -153,10 +153,10 @@ private theorem descFactorial_mul_factorial_eq {N k : ℕ} (hk : k ≤ N) :
           congr 1; conv_rhs => rw [hsub, Nat.factorial_succ]; rw [← hsub]
       _ = N.factorial := ih (Nat.le_of_succ_le hk)
 
-private theorem card_fin_ge (N r : ℕ) : Fintype.card {x : Fin N // r ≤ x.1} = N - r := by
+private theorem card_fin_ge (N r : ℕ) : Fintype.card {x : Fin N // r ≤ x.val} = N - r := by
   rw [Fintype.card_subtype]
-  have hbij : #(univ.filter fun x : Fin N ↦ r ≤ x.1) = #(Ico r N) :=
-    Finset.card_bij (fun x _ ↦ x.1) (fun x hx ↦ mem_Ico.mpr ⟨(mem_filter.mp hx).2, x.2⟩)
+  have hbij : #(univ.filter fun x : Fin N ↦ r ≤ x.val) = #(Ico r N) :=
+    Finset.card_bij (fun x _ ↦ x.val) (fun x hx ↦ mem_Ico.mpr ⟨(mem_filter.mp hx).2, x.isLt⟩)
       (fun _ _ _ _ h ↦ Fin.ext h)
       (fun b hb ↦ ⟨⟨b, (mem_Ico.mp hb).2⟩, mem_filter.mpr ⟨mem_univ _, (mem_Ico.mp hb).1⟩, rfl⟩)
   rw [hbij, Nat.card_Ico]
@@ -165,42 +165,44 @@ private theorem card_fin_ge (N r : ℕ) : Fintype.card {x : Fin N // r ≤ x.1} 
 ordering `ord : StubOrder d m`. -/
 theorem ordProb_subset_rank_ge {V : Type*} [Fintype V] [DecidableEq V] {d : V → ℕ} {m : ℕ}
     (hm : degreeSequenceSum d = 2 * m) (A : Finset (Stub d)) (r : ℕ) :
-    ordProb (d := d) (m := m) (fun ord ↦ ∀ s ∈ A, r ≤ (ord.symm s).1) =
+    ordProb (d := d) (m := m) (fun ord ↦ ∀ s ∈ A, r ≤ (ord.symm s).val) =
       fallingProb (2 * m) r #A := by
   classical
   rw [ordProb_def, card_stubOrder hm, fallingProb_def]
   have hcardStub : Fintype.card (Stub d) = 2 * m := by rw [card_stub, hm]
   split_ifs with hk
-  · let E := {e : Stub d ≃ Fin (2 * m) // ∀ s ∈ A, r ≤ (e s).1}
-    let Emb := {s : Stub d // s ∈ A} ↪ {x : Fin (2 * m) // r ≤ x.1}
+  · let E := {e : Stub d ≃ Fin (2 * m) // ∀ s ∈ A, r ≤ (e s).val}
+    let Emb := {s : Stub d // s ∈ A} ↪ {x : Fin (2 * m) // r ≤ x.val}
     let Fib (f : Emb) :=
-      {s : Stub d // s ∉ A} ≃ {x : Fin (2 * m) // ∀ a : {s : Stub d // s ∈ A}, (f a).1 ≠ x}
+      {s : Stub d // s ∉ A} ≃ {x : Fin (2 * m) // ∀ a : {s : Stub d // s ∈ A}, (f a).val ≠ x}
     have hfilter_card :
-        #(univ.filter fun ord : StubOrder d m ↦ ∀ s ∈ A, r ≤ (ord.symm s).1) =
+        #(univ.filter fun ord : StubOrder d m ↦ ∀ s ∈ A, r ≤ (ord.symm s).val) =
           Fintype.card E := by
       rw [← Fintype.card_subtype]
       exact Fintype.card_congr ⟨fun ⟨o, h⟩ ↦ ⟨o.symm, h⟩, fun ⟨e, h⟩ ↦ ⟨e.symm, by simpa using h⟩,
         fun ⟨o, _⟩ ↦ Subtype.ext o.symm_symm, fun ⟨e, _⟩ ↦ Subtype.ext e.symm_symm⟩
     let toSigma : E → Σ f : Emb, Fib f := fun ⟨e, he⟩ ↦
-      ⟨⟨fun a ↦ ⟨e a.1, he a.1 a.2⟩,
+      ⟨⟨fun a ↦ ⟨e a.val, he a.val a.property⟩,
           fun _ _ h ↦ Subtype.ext (e.injective (congrArg Subtype.val h))⟩,
-        ⟨fun b ↦ ⟨e b.1, fun a h ↦ b.2 (e.injective h ▸ a.2)⟩,
-          fun y ↦ ⟨e.symm y.1, fun hm' ↦ y.2 ⟨e.symm y.1, hm'⟩ (e.apply_symm_apply y.1)⟩,
-          fun b ↦ Subtype.ext (e.symm_apply_apply b.1),
-          fun y ↦ Subtype.ext (e.apply_symm_apply y.1)⟩⟩
+        ⟨fun b ↦ ⟨e b.val, fun a h ↦ b.property (e.injective h ▸ a.property)⟩,
+          fun y ↦ ⟨e.symm y.val, fun hm' ↦ y.property ⟨e.symm y.val, hm'⟩
+              (e.apply_symm_apply y.val)⟩,
+          fun b ↦ Subtype.ext (e.symm_apply_apply b.val),
+          fun y ↦ Subtype.ext (e.apply_symm_apply y.val)⟩⟩
     let ofSigma : (Σ f : Emb, Fib f) → E := fun ⟨f, g⟩ ↦
       let toF : Stub d → Fin (2 * m) := fun s ↦
-        if hs : s ∈ A then (f ⟨s, hs⟩).1 else (g ⟨s, hs⟩).1
+        if hs : s ∈ A then (f ⟨s, hs⟩).val else (g ⟨s, hs⟩).val
       have hinj : Function.Injective toF := fun s₁ s₂ h ↦ by
         dsimp [toF] at h
         by_cases h1 : s₁ ∈ A <;> by_cases h2 : s₂ ∈ A <;> simp only [h1, h2, ↓reduceDIte] at h
         · exact congrArg Subtype.val (f.injective (Subtype.ext h))
-        · exact ((g ⟨s₂, h2⟩).2 ⟨s₁, h1⟩ h).elim
-        · exact ((g ⟨s₁, h1⟩).2 ⟨s₂, h2⟩ h.symm).elim
+        · exact ((g ⟨s₂, h2⟩).property ⟨s₁, h1⟩ h).elim
+        · exact ((g ⟨s₁, h1⟩).property ⟨s₂, h2⟩ h.symm).elim
         · exact congrArg Subtype.val (g.injective (Subtype.ext h))
       ⟨Equiv.ofBijective toF ((Fintype.bijective_iff_injective_and_card toF).mpr
           ⟨hinj, by rw [hcardStub, Fintype.card_fin]⟩),
-        fun s hs ↦ by change r ≤ (toF s).1; simp only [toF, hs, ↓reduceDIte]; exact (f ⟨s, hs⟩).2⟩
+        fun s hs ↦ by change r ≤
+            (toF s).val; simp only [toF, hs, ↓reduceDIte]; exact (f ⟨s, hs⟩).property⟩
     have hE_equiv : E ≃ Σ f : Emb, Fib f :=
       ⟨toSigma, ofSigma,
         fun ⟨e, _⟩ ↦ Subtype.ext (Equiv.ext fun s ↦ by
@@ -208,21 +210,22 @@ theorem ordProb_subset_rank_ge {V : Type*} [Fintype V] [DecidableEq V] {d : V �
         fun ⟨f, g⟩ ↦ by
           have hfst : (toSigma (ofSigma ⟨f, g⟩)).1 = f := by
             ext a
-            change (if hs : a.1 ∈ A then (f ⟨a.1, hs⟩).1 else (g ⟨a.1, hs⟩).1).1 = (f a).1.1
-            simp only [a.2, ↓reduceDIte, Subtype.coe_eta]
+            change (if hs : a.val ∈ A then (f ⟨a.val, hs⟩).val else (g ⟨a.val, hs⟩).val).val =
+                (f a).val.val
+            simp only [a.property, ↓reduceDIte, Subtype.coe_eta]
           have hsnd : ∀ (f₁ f₂ : Emb) (h : f₁ = f₂) (g₁ : Fib f₁) (g₂ : Fib f₂),
-              (∀ b, (g₁ b).1 = (g₂ b).1) → HEq g₁ g₂ := by
+              (∀ b, (g₁ b).val = (g₂ b).val) → HEq g₁ g₂ := by
             rintro _ _ rfl _ _ h; exact heq_of_eq (Equiv.ext fun b ↦ Subtype.ext (h b))
           refine Sigma.ext hfst (hsnd _ _ hfst _ _ fun b ↦ ?_)
-          change (if hs : b.1 ∈ A then (f ⟨b.1, hs⟩).1 else (g ⟨b.1, hs⟩).1) = (g b).1
-          simp only [b.2, ↓reduceDIte, Subtype.coe_eta]⟩
+          change (if hs : b.val ∈ A then (f ⟨b.val, hs⟩).val else (g ⟨b.val, hs⟩).val) = (g b).val
+          simp only [b.property, ↓reduceDIte, Subtype.coe_eta]⟩
     have hcard_fib : ∀ f : Emb, Fintype.card (Fib f) = (2 * m - #A).factorial := fun f ↦ by
       have hc1 : Fintype.card {s : Stub d // s ∉ A} = 2 * m - #A := by
         rw [Fintype.card_subtype_compl, Fintype.card_coe, hcardStub]
-      have hc2 : Fintype.card {x : Fin (2 * m) // ∀ a : {s : Stub d // s ∈ A}, (f a).1 ≠ x} =
+      have hc2 : Fintype.card {x : Fin (2 * m) // ∀ a : {s : Stub d // s ∈ A}, (f a).val ≠ x} =
           2 * m - #A := by
-        let img : Finset (Fin (2 * m)) := univ.image (fun a : {s : Stub d // s ∈ A} ↦ (f a).1)
-        have heq_sub : {x : Fin (2 * m) // ∀ a : {s : Stub d // s ∈ A}, (f a).1 ≠ x} ≃
+        let img : Finset (Fin (2 * m)) := univ.image (fun a : {s : Stub d // s ∈ A} ↦ (f a).val)
+        have heq_sub : {x : Fin (2 * m) // ∀ a : {s : Stub d // s ∈ A}, (f a).val ≠ x} ≃
             {x : Fin (2 * m) // x ∉ img} := Equiv.subtypeEquivRight fun x ↦ by
           simp only [img, mem_image, mem_univ, true_and, not_exists, ne_eq]
         rw [Fintype.card_congr heq_sub, Fintype.card_subtype_compl, Fintype.card_coe,
@@ -241,11 +244,12 @@ theorem ordProb_subset_rank_ge {V : Type*} [Fintype V] [DecidableEq V] {d : V �
       mul_div_mul_right _ _ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)),
       Nat.descFactorial_eq_prod_range, Nat.descFactorial_eq_prod_range,
       Nat.cast_prod, Nat.cast_prod, ← prod_div_distrib]
-  · have hemp : (univ.filter fun ord : StubOrder d m ↦ ∀ s ∈ A, r ≤ (ord.symm s).1) = ∅ := by
+  · have hemp : (univ.filter fun ord : StubOrder d m ↦ ∀ s ∈ A, r ≤ (ord.symm s).val) = ∅ := by
       rw [filter_eq_empty_iff]; intro ord _ hall
       have hle := Fintype.card_le_of_injective
-        (fun a : {s : Stub d // s ∈ A} ↦ (⟨ord.symm a.1, hall a.1 a.2⟩ : {x : Fin (2 * m) // r ≤
-          x.1}))
+        (fun a : {s : Stub d // s ∈ A} ↦ (⟨ord.symm a.val, hall a.val a.property⟩ : {x : Fin
+            (2 * m) // r ≤
+          x.val}))
         fun _ _ h ↦ Subtype.ext (ord.symm.injective (congrArg Subtype.val h))
       rw [Fintype.card_coe, card_fin_ge] at hle; exact hk hle
     simp [hemp]
@@ -262,7 +266,7 @@ private theorem card_vertStubs {V : Type*} [DecidableEq V] (d : V → ℕ) (v : 
 
 private theorem forall_vertStubs_iff {V : Type*} [DecidableEq V] {d : V → ℕ} {m : ℕ}
     (ord : StubOrder d m) (v : V) (r : ℕ) :
-    (∀ s ∈ vertStubs d v, r ≤ (ord.symm s).1) ↔ (∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).1) := by
+    (∀ s ∈ vertStubs d v, r ≤ (ord.symm s).val) ↔ (∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).val) := by
   simp [vertStubs]
 
 private theorem disjoint_vertStubs {V : Type*} [DecidableEq V] (d : V → ℕ) {u v : V}
@@ -277,18 +281,18 @@ variable {V : Type*} [Fintype V]
 
 /-- Weighted count of vertices all of whose stubs receive rank at least `r` under `ord`. -/
 def weightedSurv {d : V → ℕ} {m : ℕ} (w : V → ℝ) (r : ℕ) (ord : StubOrder d m) : ℝ :=
-  ∑ v : V, if ∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).1 then w v else 0
+  ∑ v : V, if ∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).val then w v else 0
 
 theorem weightedSurv_def {d : V → ℕ} {m : ℕ} (w : V → ℝ) (r : ℕ) (ord : StubOrder d m) :
     weightedSurv w r ord =
-      ∑ v : V, if ∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).1 then w v else 0 := by rfl
+      ∑ v : V, if ∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).val then w v else 0 := by rfl
 
 private theorem ordProb_vert_surv [DecidableEq V] {d : V → ℕ} {m : ℕ}
     (hm : degreeSequenceSum d = 2 * m) (v : V) (r : ℕ) :
-    ordProb (d := d) (m := m) (fun ord ↦ ∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).1) =
+    ordProb (d := d) (m := m) (fun ord ↦ ∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).val) =
       fallingProb (2 * m) r (d v) := by
-  have hp : ordProb (d := d) (m := m) (fun ord ↦ ∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).1) =
-      ordProb (d := d) (m := m) (fun ord ↦ ∀ s ∈ vertStubs d v, r ≤ (ord.symm s).1) :=
+  have hp : ordProb (d := d) (m := m) (fun ord ↦ ∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).val) =
+      ordProb (d := d) (m := m) (fun ord ↦ ∀ s ∈ vertStubs d v, r ≤ (ord.symm s).val) :=
     le_antisymm (ordProb_mono fun ord h ↦ (forall_vertStubs_iff ord v r).mpr h)
       (ordProb_mono fun ord h ↦ (forall_vertStubs_iff ord v r).mp h)
   rw [hp, ordProb_subset_rank_ge hm, card_vertStubs]
@@ -299,7 +303,7 @@ theorem ordMean_weightedSurv [DecidableEq V] {d : V → ℕ} {m : ℕ}
     ordMean (d := d) (m := m) (weightedSurv w r) =
       ∑ v : V, w v * fallingProb (2 * m) r (d v) := by
   have hrew : weightedSurv (d := d) (m := m) w r = fun ord ↦ ∑ v : V,
-      w v * (if ∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).1 then (1 : ℝ) else 0) := by
+      w v * (if ∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).val then (1 : ℝ) else 0) := by
     ext ord; rw [weightedSurv_def]; refine sum_congr rfl fun v _ ↦ ?_; split_ifs <;> ring
   rw [hrew, ordMean_sum]
   exact sum_congr rfl fun v _ ↦ by
@@ -320,7 +324,7 @@ theorem ordVar_weightedSurv_le [DecidableEq V] {d : V → ℕ} {m : ℕ}
     (hm : degreeSequenceSum d = 2 * m) {w : V → ℝ} (hw : ∀ v, 0 ≤ w v) (r : ℕ) :
     ordVar (d := d) (m := m) (weightedSurv w r) ≤ ∑ v : V, (w v) ^ 2 := by
   let I : V → StubOrder d m → ℝ :=
-    fun v ord ↦ if ∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).1 then (1 : ℝ) else 0
+    fun v ord ↦ if ∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).val then (1 : ℝ) else 0
   let p : V → ℝ := fun v ↦ fallingProb (2 * m) r (d v)
   have hW_eq : weightedSurv (d := d) (m := m) w r = fun ord ↦ ∑ v : V, w v * I v ord := by
     ext ord; rw [weightedSurv_def]; refine sum_congr rfl fun v _ ↦ ?_; dsimp [I]; split_ifs <;> ring
@@ -344,12 +348,12 @@ theorem ordVar_weightedSurv_le [DecidableEq V] {d : V → ℕ} {m : ℕ}
       nlinarith [mul_le_mul_of_nonneg_left hbound (mul_self_nonneg (w u))]
     · simp only [huv, ↓reduceIte]
       have hIuv : (fun ord : StubOrder d m ↦ I u ord * I v ord) =
-          fun ord ↦ if ∀ s ∈ vertStubs d u ∪ vertStubs d v, r ≤ (ord.symm s).1 then (1 : ℝ)
+          fun ord ↦ if ∀ s ∈ vertStubs d u ∪ vertStubs d v, r ≤ (ord.symm s).val then (1 : ℝ)
             else 0 := by
         ext ord; dsimp [I]
-        have hiff : (∀ s ∈ vertStubs d u ∪ vertStubs d v, r ≤ (ord.symm s).1) ↔
-            ((∀ i : Fin (d u), r ≤ (ord.symm ⟨u, i⟩).1) ∧
-              (∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).1)) := by
+        have hiff : (∀ s ∈ vertStubs d u ∪ vertStubs d v, r ≤ (ord.symm s).val) ↔
+            ((∀ i : Fin (d u), r ≤ (ord.symm ⟨u, i⟩).val) ∧
+              (∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).val)) := by
           simp only [mem_union, or_imp, forall_and, forall_vertStubs_iff]
         split_ifs with h1 h2 h3 h4 h5 <;> simp_all
       rw [hIuv, ← ordProb_eq_ordMean_indicator, ordProb_subset_rank_ge hm,

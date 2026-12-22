@@ -86,6 +86,9 @@ $\omega$-chaos, and dense $\omega$-chaos in the sense of S.-H. Li:
   ISBN `978-0-387-95152-2`, DOI: `10.1007/978-1-4612-5775-2`.
 * D. Lind and B. Marcus, *An Introduction to Symbolic Dynamics and Coding*, Cambridge University
   Press, 1995, ISBN `978-1-108-89972-7`, DOI: `10.1017/9781108899727`.
+* Cordell Hammon, Jonathan Meddaugh, Jasmin Mohn, Brian Raines, *Specification and
+  $\omega$-chaos in non-compact systems*, arXiv:2305.16168 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

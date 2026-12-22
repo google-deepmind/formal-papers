@@ -7,9 +7,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 public import TauCeti.Probability.Process.EmpiricalMeasure
 
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.LinearAlgebra.Determinant
-import Mathlib.LinearAlgebra.Dimension.Free
-import Mathlib.Topology.Instances.Matrix
+import TauCeti.Analysis.InnerProductSpace.JohnEllipsoid
 
 /-!
 # Auerbach Sup-Norm Coordinates and Moment–Wasserstein Stability
@@ -51,6 +49,11 @@ metric reductions onto $(\mathrm{Fin}\,p \to \mathbb{R}, \lVert \cdot \rVert_\in
   `MeasureTheory.toReal_wassersteinEDist_one_empirical_le_mul_map`,
   `MeasureTheory.toReal_wassersteinEDist_one_empirical_le_finrank_mul_map`.
 - `MeasureTheory.auerbach_plane_witness`.
+
+## References
+
+* Francesco Micheli, Anastasios Tsiamis, John Lygeros, *Data-Driven Distributionally Robust
+  System Level Synthesis*, arXiv:2405.18142 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -64,105 +67,6 @@ namespace MeasureTheory
 
 section AuerbachSupNorm
 
-private lemma continuous_basis_det_abs
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    {p : ℕ} (b₀ : Module.Basis (Fin p) ℝ E) :
-    Continuous fun v : Fin p → E ↦ |b₀.det v| := by
-  have hmat : Continuous fun v : Fin p → E ↦ b₀.toMatrix v := by
-    refine continuous_pi fun k ↦ continuous_pi fun j ↦ ?_
-    have hcomp : (fun v : Fin p → E ↦ b₀.toMatrix v k j) =
-        (b₀.coord k) ∘ (fun v : Fin p → E ↦ v j) := rfl
-    rw [hcomp]
-    exact (b₀.coord k).continuous_of_finiteDimensional.comp (continuous_apply j)
-  simpa [Module.Basis.det_apply] using hmat.matrix_det.abs
-
-private lemma exists_closedBall_pi_pos_basis_det
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {p : ℕ} (b₀ : Module.Basis (Fin p) ℝ E) :
-    ∃ w ∈ Set.pi Set.univ (fun _ : Fin p ↦ Metric.closedBall (0 : E) 1),
-      0 < |b₀.det w| := by
-  let c : Fin p → ℝ := fun i ↦ (max ‖b₀ i‖ 1)⁻¹
-  have hc_pos : ∀ i : Fin p, 0 < c i := fun i ↦
-    inv_pos.2 (lt_of_lt_of_le zero_lt_one (le_max_right _ _))
-  refine ⟨fun i ↦ c i • b₀ i, ?_, ?_⟩
-  · intro i _
-    rw [Metric.mem_closedBall, dist_zero_right, norm_smul, Real.norm_of_nonneg (hc_pos i).le]
-    have hmax_pos : 0 < max ‖b₀ i‖ 1 := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
-    rw [inv_mul_le_iff₀ hmax_pos]
-    simp
-  · have hdet : b₀.det (fun i ↦ c i • b₀ i) = ∏ i : Fin p, c i := by
-      simpa [Module.Basis.det_self, smul_eq_mul, mul_one] using
-        b₀.det.toMultilinearMap.map_smul_univ c b₀
-    rw [hdet, abs_of_pos (Finset.prod_pos fun i _ ↦ hc_pos i)]
-    exact Finset.prod_pos fun i _ ↦ hc_pos i
-
-private lemma exists_auerbach_supNorm_linearEquiv_of_pos
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] :
-    ∃ T : E ≃ₗ[ℝ] (Fin (Module.finrank ℝ E) → ℝ),
-      ∀ x : E, ‖T x‖ ≤ ‖x‖ ∧ ‖x‖ ≤ (Module.finrank ℝ E : ℝ) * ‖T x‖ := by
-  set p : ℕ := Module.finrank ℝ E
-  let b₀ : Module.Basis (Fin p) ℝ E := Module.finBasis ℝ E
-  let K : Set (Fin p → E) := Set.pi Set.univ fun _ : Fin p ↦ Metric.closedBall (0 : E) 1
-  have hK_compact : IsCompact K := isCompact_univ_pi fun _ ↦ isCompact_closedBall (0 : E) 1
-  have hK_nonempty : K.Nonempty := ⟨0, fun _ _ ↦ by simp⟩
-  obtain ⟨v, hvK, hv_max⟩ :=
-    hK_compact.exists_isMaxOn hK_nonempty (continuous_basis_det_abs b₀).continuousOn
-  obtain ⟨w, hwK, hw_pos⟩ := exists_closedBall_pi_pos_basis_det b₀
-  have hv_abs_pos : 0 < |b₀.det v| := lt_of_lt_of_le hw_pos (hv_max hwK)
-  have hv_det_ne : b₀.det v ≠ 0 := abs_pos.1 hv_abs_pos
-  obtain ⟨hv_lin, hv_span⟩ := (b₀.is_basis_iff_det).2 (Ne.isUnit hv_det_ne)
-  let b : Module.Basis (Fin p) ℝ E := Module.Basis.mk hv_lin hv_span.ge
-  have hb_coe : ∀ i : Fin p, b i = v i := fun i ↦ Module.Basis.mk_apply hv_lin hv_span.ge i
-  have hunit_coord : ∀ (u : E) (i : Fin p), ‖u‖ ≤ 1 → |b.repr u i| ≤ 1 := by
-    intro u i hu
-    have hupd_mem : Function.update v i u ∈ K := by
-      intro j _
-      by_cases hji : j = i
-      · subst hji
-        simpa [Metric.mem_closedBall, dist_zero_right] using hu
-      · simpa [Function.update_of_ne hji] using hvK j (Set.mem_univ j)
-    have hdet_eq : b₀.det v * b.repr u i = b₀.det (Function.update v i u) := by
-      have h := congrArg (fun f : E →ₗ[ℝ] ℝ ↦ f u)
-        (b₀.det_smul_mk_coord_eq_det_update hv_lin hv_span.ge i)
-      simpa [b, smul_eq_mul, Module.Basis.coord_apply,
-        MultilinearMap.toLinearMap_apply] using h
-    have hmul_le : |b₀.det v| * |b.repr u i| ≤ |b₀.det v| * 1 := by
-      calc |b₀.det v| * |b.repr u i|
-          = |b₀.det v * b.repr u i| := (abs_mul _ _).symm
-        _ = |b₀.det (Function.update v i u)| := by rw [hdet_eq]
-        _ ≤ |b₀.det v| := hv_max hupd_mem
-        _ = |b₀.det v| * 1 := (mul_one _).symm
-    exact le_of_mul_le_mul_left hmul_le hv_abs_pos
-  refine ⟨b.equivFun, fun x ↦ ⟨?_, ?_⟩⟩
-  · rw [pi_norm_le_iff_of_nonneg (norm_nonneg x)]
-    intro i
-    rw [Module.Basis.equivFun_apply, Real.norm_eq_abs]
-    by_cases hx : x = 0
-    · simp [hx]
-    · have hx_pos : 0 < ‖x‖ := norm_pos_iff.2 hx
-      have hu_norm : ‖‖x‖⁻¹ • x‖ ≤ 1 := by
-        rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hx_pos.le), inv_mul_cancel₀ hx_pos.ne']
-      have hu_le := hunit_coord (‖x‖⁻¹ • x) i hu_norm
-      rw [map_smul, Finsupp.smul_apply, smul_eq_mul, abs_mul,
-        abs_of_pos (inv_pos.2 hx_pos), inv_mul_le_iff₀ hx_pos, mul_one] at hu_le
-      exact hu_le
-  · calc ‖x‖
-        = ‖∑ i : Fin p, b.repr x i • b i‖ := by rw [b.sum_repr x]
-      _ ≤ ∑ i : Fin p, ‖b.repr x i • b i‖ := norm_sum_le _ _
-      _ = ∑ i : Fin p, |b.repr x i| * ‖v i‖ := by
-          refine Finset.sum_congr rfl fun i _ ↦ ?_
-          rw [norm_smul, Real.norm_eq_abs, hb_coe i]
-      _ ≤ ∑ _i : Fin p, ‖b.equivFun x‖ * 1 := by
-          refine Finset.sum_le_sum fun i _ ↦ ?_
-          have hcoord : |b.repr x i| ≤ ‖b.equivFun x‖ := by
-            simpa [Module.Basis.equivFun_apply, Real.norm_eq_abs] using
-              norm_le_pi_norm (b.equivFun x) i
-          have hv_norm : ‖v i‖ ≤ 1 := by
-            simpa [Metric.mem_closedBall, dist_zero_right] using hvK i (Set.mem_univ i)
-          exact mul_le_mul hcoord hv_norm (norm_nonneg _) (norm_nonneg _)
-      _ = (p : ℝ) * ‖b.equivFun x‖ := by
-          simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-
 /-- **Auerbach's theorem in sup-norm coordinates.** Every finite-dimensional real normed space $E$
 of dimension $p = \dim_{\mathbb{R}} E$ admits a linear equivalence
 $T : E \simeq_{\mathbb{R}} (\mathrm{Fin}\,p \to \mathbb{R})$ onto $\mathbb{R}^p$ equipped with the
@@ -171,8 +75,73 @@ supremum norm such that $\lVert T x \rVert_\infty \le \lVert x \rVert \le p \lVe
 theorem exists_auerbach_supNorm_linearEquiv
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] :
     ∃ T : E ≃ₗ[ℝ] (Fin (Module.finrank ℝ E) → ℝ),
-      ∀ x : E, ‖T x‖ ≤ ‖x‖ ∧ ‖x‖ ≤ (Module.finrank ℝ E : ℝ) * ‖T x‖ :=
-  exists_auerbach_supNorm_linearEquiv_of_pos
+      ∀ x : E, ‖T x‖ ≤ ‖x‖ ∧ ‖x‖ ≤ (Module.finrank ℝ E : ℝ) * ‖T x‖ := by
+  set p : ℕ := Module.finrank ℝ E
+  obtain ⟨e, he⟩ := TauCeti.exists_isMaxVolumeEllipsoid (𝕜 := ℝ)
+    (E := EuclideanSpace ℝ (Fin p)) (F := E) finrank_euclideanSpace_fin
+  rcases Nat.eq_zero_or_pos p with hp0 | hp_pos
+  · refine ⟨e.symm.toLinearEquiv.trans (WithLp.linearEquiv 2 ℝ (Fin p → ℝ)), fun x ↦ ?_⟩
+    have : Subsingleton E := Module.finrank_zero_iff.mp hp0
+    simp [Subsingleton.elim x 0]
+  · have hsqrt_pos : 0 < Real.sqrt (p : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 hp_pos)
+    have hnorm_e : ‖(e : EuclideanSpace ℝ (Fin p) →L[ℝ] E)‖ ≤ 1 := he.norm_le_one
+    have hnorm_symm : ‖(e.symm : E →L[ℝ] EuclideanSpace ℝ (Fin p))‖ ≤ Real.sqrt (p : ℝ) := by
+      simpa [finrank_euclideanSpace_fin] using he.norm_symm_le_sqrt_finrank
+    let c : ℝ := (Real.sqrt (p : ℝ))⁻¹
+    have hc_pos : 0 < c := inv_pos.2 hsqrt_pos
+    let T : E ≃ₗ[ℝ] (Fin p → ℝ) :=
+      { toFun := fun x ↦ c • (e.symm x).ofLp
+        invFun := fun v ↦ e (WithLp.toLp 2 (Real.sqrt (p : ℝ) • v))
+        map_add' := fun x y ↦ by simp [smul_add]
+        map_smul' := fun r x ↦ by
+          change c • (e.symm (r • x)).ofLp = r • (c • (e.symm x).ofLp)
+          rw [map_smul, WithLp.ofLp_smul, smul_comm]
+        left_inv := fun x ↦ by
+          change e (WithLp.toLp 2 (Real.sqrt (p : ℝ) • (c • (e.symm x).ofLp))) = x
+          rw [smul_smul, mul_inv_cancel₀ hsqrt_pos.ne', one_smul, WithLp.toLp_ofLp,
+            e.apply_symm_apply]
+        right_inv := fun v ↦ by
+          change c • (e.symm (e (WithLp.toLp 2 (Real.sqrt (p : ℝ) • v)))).ofLp = v
+          rw [e.symm_apply_apply, WithLp.ofLp_toLp, smul_smul, inv_mul_cancel₀ hsqrt_pos.ne',
+            one_smul] }
+    refine ⟨T, fun x ↦ ⟨?_, ?_⟩⟩
+    · have hpi_le : ‖(e.symm x).ofLp‖ ≤ ‖e.symm x‖ :=
+        (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦ PiLp.norm_apply_le (e.symm x) i
+      have hsymm_le : ‖e.symm x‖ ≤ Real.sqrt (p : ℝ) * ‖x‖ :=
+        ((e.symm : E →L[ℝ] EuclideanSpace ℝ (Fin p)).le_opNorm x).trans
+          (mul_le_mul_of_nonneg_right hnorm_symm (norm_nonneg x))
+      calc ‖T x‖
+          = c * ‖(e.symm x).ofLp‖ := by
+              change ‖c • (e.symm x).ofLp‖ = c * ‖(e.symm x).ofLp‖
+              rw [norm_smul, Real.norm_of_nonneg hc_pos.le]
+        _ ≤ c * (Real.sqrt (p : ℝ) * ‖x‖) :=
+              mul_le_mul_of_nonneg_left (hpi_le.trans hsymm_le) hc_pos.le
+        _ = ‖x‖ := by rw [← mul_assoc, inv_mul_cancel₀ hsqrt_pos.ne', one_mul]
+    · have hx_le : ‖x‖ ≤ ‖e.symm x‖ := by
+        simpa using ((e : EuclideanSpace ℝ (Fin p) →L[ℝ] E).le_opNorm (e.symm x)).trans
+          (mul_le_mul_of_nonneg_right hnorm_e (norm_nonneg _))
+      have hl2_le : ‖e.symm x‖ ≤ Real.sqrt (p : ℝ) * ‖(e.symm x).ofLp‖ := by
+        have hsq : ‖e.symm x‖ ^ 2 ≤ (Real.sqrt (p : ℝ) * ‖(e.symm x).ofLp‖) ^ 2 := by
+          rw [EuclideanSpace.norm_sq_eq, mul_pow, Real.sq_sqrt (Nat.cast_nonneg p)]
+          calc ∑ i : Fin p, ‖(e.symm x) i‖ ^ 2
+              ≤ ∑ _i : Fin p, ‖(e.symm x).ofLp‖ ^ 2 :=
+                Finset.sum_le_sum fun i _ ↦ pow_le_pow_left₀ (norm_nonneg _)
+                  (norm_le_pi_norm (e.symm x).ofLp i) 2
+            _ = (p : ℝ) * ‖(e.symm x).ofLp‖ ^ 2 := by
+                simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+        exact le_of_sq_le_sq hsq (mul_nonneg hsqrt_pos.le (norm_nonneg _))
+      have hT_norm : ‖T x‖ = c * ‖(e.symm x).ofLp‖ := by
+        change ‖c • (e.symm x).ofLp‖ = c * ‖(e.symm x).ofLp‖
+        rw [norm_smul, Real.norm_of_nonneg hc_pos.le]
+      have hpc : (p : ℝ) * c = Real.sqrt (p : ℝ) := by
+        calc (p : ℝ) * c
+            = Real.sqrt (p : ℝ) * Real.sqrt (p : ℝ) * (Real.sqrt (p : ℝ))⁻¹ := by
+                rw [Real.mul_self_sqrt (Nat.cast_nonneg p)]
+          _ = Real.sqrt (p : ℝ) := by rw [mul_assoc, mul_inv_cancel₀ hsqrt_pos.ne', mul_one]
+      calc ‖x‖
+          ≤ Real.sqrt (p : ℝ) * ‖(e.symm x).ofLp‖ := hx_le.trans hl2_le
+        _ = (p : ℝ) * (c * ‖(e.symm x).ofLp‖) := by rw [← mul_assoc, hpc]
+        _ = (p : ℝ) * ‖T x‖ := by rw [hT_norm]
 
 /-- Lipschitz formulation of `exists_auerbach_supNorm_linearEquiv`: the Auerbach coordinate map
 $T : E \simeq_{\mathbb{R}} (\mathrm{Fin}\,p \to \mathbb{R})$ is $1$-Lipschitz and its inverse
@@ -371,7 +340,7 @@ private lemma hasFiniteMoment_one_empiricalMeasureOfFintype
     exact ENNReal.mul_lt_top
       (ENNReal.inv_ne_top.2 (Nat.cast_ne_zero.2 (Fintype.card_pos (α := κ)).ne')).lt_top
       (ENNReal.sum_lt_top.2 fun i _ ↦ edist_lt_top (y i₀) (y i))
-  exact TauCeti.hasFiniteMoment_def.2 ⟨y i₀, hlt⟩
+  exact TauCeti.hasFiniteMoment_def.2 ⟨y i₀, (memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 hlt⟩
 
 /-- Empirical $1$-Wasserstein stability under an injective map $T : E \to F$ with a
 $C$-Lipschitz measurable left inverse $T_{\mathrm{inv}}$: for any probability measure $\mu$ on $E$

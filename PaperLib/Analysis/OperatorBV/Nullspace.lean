@@ -48,6 +48,11 @@ $\mathbb{C}$-ellipticity, and bounded-degree polynomial representation on every 
   `OperatorBV.finiteDimensional_aNullspace_fullGradSymbol`,
   `OperatorBV.finiteDimensional_aNullspace_symmGradSymbol`,
   `OperatorBV.finiteDimensional_aNullspace_traceFreeSymmGradSymbol`.
+
+## References
+
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -165,7 +170,7 @@ private theorem finsupp_sum_apply' {ι : Type*} (s : Finset ι) (f : ι → ι �
   induction s using Finset.induction_on with
   | empty => simp
   | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finsupp.coe_add, Pi.add_apply, ih, Finset.sum_insert ha]
+    rw [Finset.sum_insert ha, FunLike.coe_add, Pi.add_apply, ih, Finset.sum_insert ha]
 
 private theorem ofFun_finset_sum' {E V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [MeasurableSpace E] [OpensMeasurableSpace E] [NormedAddCommGroup V] [NormedSpace ℝ V]
@@ -260,10 +265,10 @@ private theorem eval_symbolMatrix_mulVec_eq_zero_iff
     have him := congrArg (fun u ↦ bW.repr u.im r) h0
     simp only [complexification_sum_re', complexification_sum_im', Complexification.smul_re,
       Complexification.smul_im, Complexification.ofReal_re, Complexification.ofReal_im, smul_zero,
-      sub_zero, add_zero, map_sum, map_smul, finsupp_sum_apply', Finsupp.smul_apply, smul_eq_mul,
-      bW.repr_self, Finsupp.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
+      sub_zero, add_zero, map_sum, map_smul, finsupp_sum_apply', smul_apply, smul_eq_mul,
+      bW.repr_self, Finsupp.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq,
       Finset.mem_univ, ↓reduceIte, Complexification.zero_re, Complexification.zero_im, map_zero,
-      Finsupp.zero_apply] at hre him
+      zero_apply] at hre him
     exact Complex.ext hre him
   · intro hv
     have hv' : M_mv.map (MvPolynomial.aeval z).toRingHom *ᵥ v = 0 := hv
@@ -367,7 +372,7 @@ theorem IsCEllipticSymbol.exists_polyMap_of_mem_aNullspaceOn
       simp only [complexification_sum_re', complexification_sum_im', Complexification.smul_re,
         Complexification.smul_im, Complexification.ofReal_re, Complexification.ofReal_im, smul_zero,
         sub_zero, add_zero, map_sum, map_smul, bV.repr_self, Complexification.zero_re,
-        Complexification.zero_im, map_zero, Finsupp.zero_apply] at hre him
+        Complexification.zero_im, map_zero, zero_apply] at hre him
       have hsum_single (c : Fin N → ℝ) :
           (∑ x : Fin N, c x • (Finsupp.single x (1 : ℝ))) j = c j := by
         have hgen : ∀ s : Finset (Fin N),
@@ -375,11 +380,11 @@ theorem IsCEllipticSymbol.exists_polyMap_of_mem_aNullspaceOn
           intro s; induction s using Finset.induction_on with
           | empty => simp
           | @insert a s ha ih =>
-            rw [Finset.sum_insert ha, Finsupp.add_apply, Finsupp.smul_apply,
+            rw [Finset.sum_insert ha, add_apply, smul_apply,
               Finsupp.single_apply, ih]
             by_cases haj : a = j
             · subst haj; simp [ha]
-            · by_cases hjs : j ∈ s <;> simp [haj, Ne.symm haj, hjs]
+            · by_cases hjs : j ∈ s <;> simp [Ne.symm haj, hjs]
         simpa using hgen Finset.univ
       rw [hsum_single] at hre him
       exact Complex.ext hre him
@@ -543,40 +548,40 @@ def IsCEllipticSymbol.aNullPolySpaceEquivANullspaceOn
     (μ : Measure E) [μ.IsAddHaarMeasure] {Ω : Opens E} (hΩ : IsConnected (Ω : Set E)) :
     aNullPolySpace A ≃ₗ[ℝ] aNullspaceOn A Ω :=
   let toLin : aNullPolySpace A →ₗ[ℝ] aNullspaceOn A Ω :=
-    { toFun := fun f ↦ ⟨Distribution.ofFun Ω f.1 μ ⊤,
-        ofFun_mem_aNullspaceOn_of_mem_aNullPolySpace μ A Ω f.2⟩
+    { toFun := fun f ↦ ⟨Distribution.ofFun Ω f.val μ ⊤,
+        ofFun_mem_aNullspaceOn_of_mem_aNullPolySpace μ A Ω f.property⟩
       map_add' f g := Subtype.ext <| Distribution.ofFun_add
-        ((contDiff_of_mem_aNullPolySpace f.2).continuous.continuousOn.locallyIntegrableOn
+        ((contDiff_of_mem_aNullPolySpace f.property).continuous.continuousOn.locallyIntegrableOn
           Ω.isOpen.measurableSet)
-        ((contDiff_of_mem_aNullPolySpace g.2).continuous.continuousOn.locallyIntegrableOn
+        ((contDiff_of_mem_aNullPolySpace g.property).continuous.continuousOn.locallyIntegrableOn
           Ω.isOpen.measurableSet)
       map_smul' c f := Subtype.ext <| Distribution.ofFun_smul c }
   LinearEquiv.ofBijective toLin
     ⟨fun f g hfg ↦ by
-      have hg_neg : LocallyIntegrableOn (-g.1) Ω μ :=
-        (contDiff_of_mem_aNullPolySpace g.2).neg.continuous.continuousOn.locallyIntegrableOn
+      have hg_neg : LocallyIntegrableOn (-g.val) Ω μ :=
+        (contDiff_of_mem_aNullPolySpace g.property).neg.continuous.continuousOn.locallyIntegrableOn
           Ω.isOpen.measurableSet
-      have hsub : Distribution.ofFun Ω (f.1 - g.1) μ ⊤ = 0 := by
+      have hsub : Distribution.ofFun Ω (f.val - g.val) μ ⊤ = 0 := by
         rw [sub_eq_add_neg, Distribution.ofFun_add
-          ((contDiff_of_mem_aNullPolySpace f.2).continuous.continuousOn.locallyIntegrableOn
+          ((contDiff_of_mem_aNullPolySpace f.property).continuous.continuousOn.locallyIntegrableOn
             Ω.isOpen.measurableSet) hg_neg, Distribution.ofFun_neg, ← sub_eq_add_neg,
-          show Distribution.ofFun Ω f.1 μ ⊤ = Distribution.ofFun Ω g.1 μ ⊤ from
+          show Distribution.ofFun Ω f.val μ ⊤ = Distribution.ofFun Ω g.val μ ⊤ from
             congrArg Subtype.val hfg, sub_self]
-      have hsub_loc : LocallyIntegrableOn (f.1 - g.1) Ω μ :=
-        (contDiff_of_mem_aNullPolySpace (Submodule.sub_mem _ f.2 g.2)
+      have hsub_loc : LocallyIntegrableOn (f.val - g.val) Ω μ :=
+        (contDiff_of_mem_aNullPolySpace (Submodule.sub_mem _ f.property g.property)
           ).continuous.continuousOn.locallyIntegrableOn Ω.isOpen.measurableSet
       have hae := Distribution.ofFun_injective hsub_loc locallyIntegrableOn_zero
         (hsub.trans Distribution.ofFun_zero.symm)
-      obtain ⟨_, hl⟩ := (Submodule.sub_mem _ f.2 g.2).1
+      obtain ⟨_, hl⟩ := (Submodule.sub_mem _ f.property g.property).1
       exact Subtype.ext (sub_eq_zero.mp (polyMap_eq_zero_of_ae_zero_of_isAddHaarMeasure hl
         (Ω.isOpen.measure_pos μ hΩ.nonempty).ne' hae)),
     fun u ↦ by
       obtain ⟨l, hl⟩ := hA.exists_polyMap_of_mem_aNullspaceOn
-      obtain ⟨P, hP_mem, hP_eq⟩ := hl μ Ω hΩ u.1 u.2
+      obtain ⟨P, hP_mem, hP_eq⟩ := hl μ Ω hΩ u.val u.property
       have hAP_dist : Distribution.ofFun Ω (firstOrderApply A P) μ ⊤ = 0 := by
         rw [← firstOrderDist_ofFun_contDiffOn A
           ((contDiff_of_mem_polyMapSubmodule hP_mem).of_le (by simp)).contDiffOn, ← hP_eq]
-        exact (mem_aNullspaceOn_iff A Ω u.1).mp u.2
+        exact (mem_aNullspaceOn_iff A Ω u.val).mp u.property
       have hAP_loc : LocallyIntegrableOn (firstOrderApply A P) Ω μ :=
         (contDiff_of_mem_polyMapSubmodule (firstOrderApply_mem_polyMapSubmodule A hP_mem)
           ).continuous.continuousOn.locallyIntegrableOn Ω.isOpen.measurableSet
@@ -695,28 +700,28 @@ theorem finiteDimensional_aNullspace_imp_isCEllipticSymbol [CompleteSpace V] [Co
       firstOrderDist_ofFun_contDiffOn A ((hu_cd k).of_le (by simp)).contDiffOn,
       show firstOrderApply A (u k) = 0 from funext (hu_sol k), Distribution.ofFun_zero]⟩
   let M_dim := Module.finrank ℝ (aNullspace A) + 1
-  have hli : LinearIndependent ℝ (fun j : Fin M_dim ↦ T j.1) := by
+  have hli : LinearIndependent ℝ (fun j : Fin M_dim ↦ T j.val) := by
     rw [Fintype.linearIndependent_iff]; intro c hc j₀
-    have hsum_fn : (fun x ↦ ∑ j : Fin M_dim, c j • u j.1 x) = ∑ j : Fin M_dim, c j • u j.1 :=
-      funext fun x ↦ (Finset.sum_apply x Finset.univ (fun j ↦ c j • u j.1)).symm
-    have hval : Distribution.ofFun (⊤ : Opens E) (fun x ↦ ∑ j : Fin M_dim, c j • u j.1 x)
+    have hsum_fn : (fun x ↦ ∑ j : Fin M_dim, c j • u j.val x) = ∑ j : Fin M_dim, c j • u j.val :=
+      funext fun x ↦ (Finset.sum_apply x Finset.univ (fun j ↦ c j • u j.val)).symm
+    have hval : Distribution.ofFun (⊤ : Opens E) (fun x ↦ ∑ j : Fin M_dim, c j • u j.val x)
         volume ⊤ = 0 := by
       have h0 := congrArg Subtype.val hc
       simp only [Submodule.coe_sum, SetLike.val_smul, ZeroMemClass.coe_zero] at h0
-      rw [hsum_fn, ofFun_finset_sum' volume Finset.univ (fun j ↦ c j • u j.1) fun j _ ↦
-        ((hu_cd j.1).const_smul (c j)).continuous.continuousOn.locallyIntegrableOn
+      rw [hsum_fn, ofFun_finset_sum' volume Finset.univ (fun j ↦ c j • u j.val) fun j _ ↦
+        ((hu_cd j.val).const_smul (c j)).continuous.continuousOn.locallyIntegrableOn
           (⊤ : Opens E).isOpen.measurableSet]
       simp_rw [Distribution.ofFun_smul]; exact h0
-    have hsum_loc : LocallyIntegrableOn (fun x ↦ ∑ b : Fin M_dim, c b • u b.1 x) (⊤ : Opens E)
+    have hsum_loc : LocallyIntegrableOn (fun x ↦ ∑ b : Fin M_dim, c b • u b.val x) (⊤ : Opens E)
         volume :=
-      (ContDiff.sum fun b _ ↦ (hu_cd b.1).const_smul (c b)
+      (ContDiff.sum fun b _ ↦ (hu_cd b.val).const_smul (c b)
         ).continuous.continuousOn.locallyIntegrableOn (⊤ : Opens E).isOpen.measurableSet
     have hae := Distribution.ofFun_injective hsum_loc locallyIntegrableOn_zero
       (hval.trans Distribution.ofFun_zero.symm)
     rw [Opens.coe_top, Measure.restrict_univ] at hae
-    have hpt : (fun x ↦ ∑ j : Fin M_dim, c j • u j.1 x) = 0 := Measure.eq_of_ae_eq hae
-      (ContDiff.sum fun b _ ↦ (hu_cd b.1).const_smul (c b)).continuous continuous_zero
-    let P : Polynomial ℝ := ∑ j : Fin M_dim, Polynomial.C (c j) * Polynomial.X ^ j.1
+    have hpt : (fun x ↦ ∑ j : Fin M_dim, c j • u j.val x) = 0 := Measure.eq_of_ae_eq hae
+      (ContDiff.sum fun b _ ↦ (hu_cd b.val).const_smul (c b)).continuous continuous_zero
+    let P : Polynomial ℝ := ∑ j : Fin M_dim, Polynomial.C (c j) * Polynomial.X ^ j.val
     have hP_eval (t : ℝ) : P.eval t = 0 := by
       have ht := congrFun hpt (t • x₀)
       have hz_t : zCLM (t • x₀) = (t : ℂ) := by
@@ -725,11 +730,11 @@ theorem finiteDimensional_aNullspace_imp_isCEllipticSymbol [CompleteSpace V] [Co
         simp only [u, hz_t, ← Complex.ofReal_pow, Complex.ofReal_re, Complex.ofReal_im,
           zero_smul, sub_zero]
       simp only [hu_t, smul_smul, ← Finset.sum_smul, Pi.zero_apply] at ht
-      have hmul : ∑ j : Fin M_dim, c j * t ^ j.1 = 0 := (smul_eq_zero.mp ht).resolve_right hv_re
+      have hmul : ∑ j : Fin M_dim, c j * t ^ j.val = 0 := (smul_eq_zero.mp ht).resolve_right hv_re
       change (Polynomial.evalRingHom t) P = 0; simpa [P, map_sum, map_mul] using hmul
-    have hcf := congrArg (fun q : Polynomial ℝ ↦ q.coeff j₀.1)
+    have hcf := congrArg (fun q : Polynomial ℝ ↦ q.coeff j₀.val)
       (Polynomial.eq_zero_of_infinite_isRoot P (Set.infinite_univ.mono fun t _ ↦ hP_eval t))
-    change (Polynomial.lcoeff ℝ j₀.1) P = 0 at hcf
+    change (Polynomial.lcoeff ℝ j₀.val) P = 0 at hcf
     simp only [P, map_sum, Polynomial.lcoeff_apply, Polynomial.coeff_C_mul_X_pow] at hcf
     rw [Finset.sum_eq_single j₀] at hcf
     · simpa using hcf
@@ -755,11 +760,11 @@ theorem tfae_finiteDimensional_aNullspace_isCElliptic_isPolynomialMapOfDegreeLE
   tfae_have 3 → 1 := by
     rintro ⟨l, hl⟩
     let L : polyMapSubmodule E V l →ₗ[ℝ] 𝓓'((⊤ : Opens E), V) :=
-      { toFun := fun P ↦ Distribution.ofFun (⊤ : Opens E) P.1 volume ⊤
+      { toFun := fun P ↦ Distribution.ofFun (⊤ : Opens E) P.val volume ⊤
         map_add' P Q := Distribution.ofFun_add
-          ((contDiff_of_mem_polyMapSubmodule P.2).continuous.continuousOn.locallyIntegrableOn
+          ((contDiff_of_mem_polyMapSubmodule P.property).continuous.continuousOn.locallyIntegrableOn
             (⊤ : Opens E).isOpen.measurableSet)
-          ((contDiff_of_mem_polyMapSubmodule Q.2).continuous.continuousOn.locallyIntegrableOn
+          ((contDiff_of_mem_polyMapSubmodule Q.property).continuous.continuousOn.locallyIntegrableOn
             (⊤ : Opens E).isOpen.measurableSet)
         map_smul' c P := Distribution.ofFun_smul c }
     have hle : aNullspace A ≤ LinearMap.range L := fun u hu ↦ by
@@ -783,11 +788,11 @@ theorem characterization_of_c_ellipticity (A : E →L[ℝ] (V →L[ℝ] W)) :
   tfae_have 3 → 1 := by
     rintro ⟨l, hl⟩
     let L : polyMapSubmodule E V l →ₗ[ℝ] 𝓓'((⊤ : Opens E), V) :=
-      { toFun := fun P ↦ Distribution.ofFun (⊤ : Opens E) P.1 volume ⊤
+      { toFun := fun P ↦ Distribution.ofFun (⊤ : Opens E) P.val volume ⊤
         map_add' P Q := Distribution.ofFun_add
-          ((contDiff_of_mem_polyMapSubmodule P.2).continuous.continuousOn.locallyIntegrableOn
+          ((contDiff_of_mem_polyMapSubmodule P.property).continuous.continuousOn.locallyIntegrableOn
             (⊤ : Opens E).isOpen.measurableSet)
-          ((contDiff_of_mem_polyMapSubmodule Q.2).continuous.continuousOn.locallyIntegrableOn
+          ((contDiff_of_mem_polyMapSubmodule Q.property).continuous.continuousOn.locallyIntegrableOn
             (⊤ : Opens E).isOpen.measurableSet)
         map_smul' c P := Distribution.ofFun_smul c }
     have hle : aNullspace A ≤ LinearMap.range L := fun u hu ↦ by

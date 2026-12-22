@@ -1,13 +1,13 @@
 module
 
 public import Mathlib.Analysis.Distribution.Support
-public import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 
 import TauCeti.Analysis.Distribution.LineDeriv
 import TauCeti.Analysis.Distribution.Order
 import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 
 /-!
 # Jet Vanishing and Schwartz Structure Theorem for Point-Supported Distributions
@@ -76,6 +76,12 @@ Dirac point mass `δ_a`.
   Taylor jet expansion of a point-supported distribution.
 * `Distribution.dsupport_subset_singleton_iff`: Schwartz structure theorem characterizing
   `dsupport T ⊆ {a}`.
+
+## References
+
+* Alexander Rothkopf, Jan Nordström, *The crucial role of Lagrange multipliers in a space-time
+  symmetry preserving discretization scheme for IVPs*, arXiv:2312.09772 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -220,13 +226,14 @@ theorem exists_eventuallyEq_and_norm_iteratedFDeriv_le [FiniteDimensional ℝ E]
     rw [inv_mul_le_iff₀ hδ_pos]
     have hx' : ‖x - a‖ < δ / 2 := by simpa [mem_ball, dist_eq_norm] using hx
     linarith
-  let ψ : 𝓓(Ω, ℝ) := smulLeftCLM hχ_smooth φ
+  let ψ : 𝓓(Ω, ℝ) := smulLeftCLM Ω ℝ ⊤ χ φ
   have hψ_tsupp : tsupport (ψ : E → ℝ) ⊆ closedBall a δ :=
-    (tsupport_smulLeftCLM_subset hχ_smooth φ).trans (inter_subset_left.trans hχ_tsupp)
+    (tsupport_smulLeftCLM_subset χ φ).trans (inter_subset_left.trans hχ_tsupp)
   refine ⟨ψ, hψ_tsupp.trans (closedBall_subset_closedBall hδ_le_r₀), ?_, ?_⟩
   · filter_upwards [hχ_one] with x hx
     have hx1 : χ x = 1 := hx
-    rw [smulLeftCLM_apply, hx1, one_smul]
+    change smulLeftCLM Ω ℝ ⊤ χ φ x = φ x
+    simp [smulLeftCLM_apply hχ_smooth, hx1]
   · intro i hi x
     by_cases hx : x ∈ closedBall a δ
     · have hx_ball : x ∈ ball a δ₁ := by
@@ -235,7 +242,8 @@ theorem exists_eventuallyEq_and_norm_iteratedFDeriv_le [FiniteDimensional ℝ E]
       have hx_norm : ‖x - a‖ ≤ δ := by simpa [mem_closedBall, dist_eq_norm] using hx
       have hψ_coe : (ψ : E → ℝ) = fun y ↦ χ y * φ y := by
         ext y
-        rw [smulLeftCLM_apply, smul_eq_mul]
+        change smulLeftCLM Ω ℝ ⊤ χ φ y = χ y * φ y
+        simp [smulLeftCLM_apply hχ_smooth]
       rw [hψ_coe]
       refine (norm_iteratedFDeriv_mul_le hχ_smooth φ.contDiff x (n := i)
         (mod_cast le_top)).trans ?_
@@ -358,7 +366,7 @@ theorem exists_apply_eq_zero_of_iteratedFDeriv_eq_zero [FiniteDimensional ℝ E]
     ∃ N : ℕ, ∀ φ : 𝓓(Ω, ℝ), (∀ i ≤ N, iteratedFDeriv ℝ i (φ : E → ℝ) a = 0) → T φ = 0 := by
   obtain ⟨r₀, hr₀, hball⟩ := Metric.nhds_basis_closedBall.mem_iff.mp (Ω.isOpen.mem_nhds ha)
   let K : Compacts E := ⟨closedBall a r₀, isCompact_closedBall a r₀⟩
-  obtain ⟨N, C, -, hT⟩ := T.exists_norm_apply_le (K := K) hball
+  obtain ⟨N, C, -, -, hT⟩ := T.exists_norm_apply_le (K := K) hball
   exact ⟨N, fun φ hφ ↦
     apply_eq_zero_of_iteratedFDeriv_eq_zero T hsupp hr₀ K.isCompact hT hφ⟩
 
@@ -586,13 +594,11 @@ variable {Ω : Opens ℝ}
 /-- Given `a ∈ ℝ` and a cutoff test function `χ ∈ 𝓓(Ω, ℝ)`, the `k`-th normalized Taylor basis test
 function is `x ↦ (x - a) ^ k * (k!)⁻¹ * χ x`. -/
 noncomputable def taylorBasis (a : ℝ) (χ : 𝓓(Ω, ℝ)) (k : ℕ) : 𝓓(Ω, ℝ) :=
-  smulLeftCLM (f := fun x : ℝ ↦ (x - a) ^ k * (k.factorial : ℝ)⁻¹)
-    (((contDiff_id.sub contDiff_const).pow k).mul contDiff_const) χ
+  smulLeftCLM Ω ℝ ⊤ (fun x : ℝ ↦ (x - a) ^ k * (k.factorial : ℝ)⁻¹) χ
 
 /-- Definitional unfolding of `TestFunction.taylorBasis`. -/
 theorem taylorBasis_def (a : ℝ) (χ : 𝓓(Ω, ℝ)) (k : ℕ) :
-    taylorBasis a χ k = smulLeftCLM (f := fun x : ℝ ↦ (x - a) ^ k * (k.factorial : ℝ)⁻¹)
-      (((contDiff_id.sub contDiff_const).pow k).mul contDiff_const) χ :=
+    taylorBasis a χ k = smulLeftCLM Ω ℝ ⊤ (fun x : ℝ ↦ (x - a) ^ k * (k.factorial : ℝ)⁻¹) χ :=
   rfl
 
 /-- Pointwise evaluation of `TestFunction.taylorBasis a χ k`:
@@ -600,7 +606,10 @@ theorem taylorBasis_def (a : ℝ) (χ : 𝓓(Ω, ℝ)) (k : ℕ) :
 @[simp, grind =]
 theorem taylorBasis_apply (a : ℝ) (χ : 𝓓(Ω, ℝ)) (k : ℕ) (x : ℝ) :
     taylorBasis a χ k x = (x - a) ^ k * (k.factorial : ℝ)⁻¹ * χ x := by
-  rw [taylorBasis_def, smulLeftCLM_apply, smul_eq_mul]
+  have hg : ContDiff ℝ ∞ (fun y : ℝ ↦ (y - a) ^ k * (k.factorial : ℝ)⁻¹) :=
+    ((contDiff_id.sub contDiff_const).pow k).mul contDiff_const
+  rw [taylorBasis_def]
+  simp [smulLeftCLM_apply hg]
 
 /-- The degree-zero Taylor basis test function associated to `χ` is `χ` itself. -/
 @[simp]
@@ -681,12 +690,12 @@ theorem dsupport_deltaDeriv_eq {a : ℝ} (ha : a ∈ Ω) (k : ℕ) :
   rw [singleton_subset_iff, mem_dsupport_iff_forall_exists_ne]
   intro s has hs
   obtain ⟨χ, -, hχ1, hχs⟩ := TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (isCompact_singleton (x := a)) (hs.inter Ω.isOpen)
-    (singleton_subset_iff.mpr ⟨has, ha⟩) inter_subset_right
+    (isCompact_singleton (x := a)) (hs.mem_nhdsSet.mpr (singleton_subset_iff.mpr has))
+    (singleton_subset_iff.mpr ha)
   have hχ' : (χ : ℝ → ℝ) =ᶠ[𝓝 a] 1 :=
     (nhdsSet_singleton (x := a) ▸ hχ1).mono fun x hx ↦ hx
   refine ⟨TestFunction.taylorBasis a χ k,
-    (TestFunction.tsupport_taylorBasis_subset a χ k).trans (hχs.trans inter_subset_left), ?_⟩
+    (TestFunction.tsupport_taylorBasis_subset a χ k).trans hχs, ?_⟩
   rw [deltaDeriv_taylorBasis_eq hχ', ite_eq_left rfl]
   exact pow_ne_zero k (by norm_num)
 
@@ -757,12 +766,12 @@ theorem dsupport_deltaDerivSMul_eq {a : ℝ} (ha : a ∈ Ω) (k : ℕ) {c : F} (
   rw [singleton_subset_iff, mem_dsupport_iff_forall_exists_ne]
   intro s has hs
   obtain ⟨χ, -, hχ1, hχs⟩ := TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (isCompact_singleton (x := a)) (hs.inter Ω.isOpen)
-    (singleton_subset_iff.mpr ⟨has, ha⟩) inter_subset_right
+    (isCompact_singleton (x := a)) (hs.mem_nhdsSet.mpr (singleton_subset_iff.mpr has))
+    (singleton_subset_iff.mpr ha)
   have hχ' : (χ : ℝ → ℝ) =ᶠ[𝓝 a] 1 :=
     (nhdsSet_singleton (x := a) ▸ hχ1).mono fun x hx ↦ hx
   refine ⟨TestFunction.taylorBasis a χ k,
-    (TestFunction.tsupport_taylorBasis_subset a χ k).trans (hχs.trans inter_subset_left), ?_⟩
+    (TestFunction.tsupport_taylorBasis_subset a χ k).trans hχs, ?_⟩
   rw [deltaDerivSMul_taylorBasis_eq hχ', ite_eq_left rfl]
   intro hzero
   have h1 : ((-1 : ℝ) ^ k * (-1 : ℝ) ^ k) • c = 0 := by
@@ -934,7 +943,7 @@ theorem dsupport_eq_singleton_iff {a : ℝ} {T : 𝓓'(Ω, F)} :
     rintro rfl
     have hempty : dsupport (0 : 𝓓'(Ω, F)) = ∅ := (dsupport_eq_empty_iff 0).mpr rfl
     rw [hempty] at h
-    exact singleton_ne_empty a h.symm
+    exact (singleton_nonempty a).ne_empty h.symm
   · rintro ⟨hT0, hexp⟩
     have hsub : dsupport T ⊆ {a} := dsupport_subset_singleton_iff.mpr hexp
     refine hsub.antisymm ?_
@@ -962,7 +971,7 @@ theorem exists_dsupport_eq_singleton_and_apply_ne_zero :
   · intro h0
     have hsupp := dsupport_deltaDeriv_eq (Ω := (⊤ : Opens ℝ)) (a := 0) trivial 1
     rw [h0, (dsupport_eq_empty_iff (0 : 𝓓'((⊤ : Opens ℝ), ℝ))).mpr rfl] at hsupp
-    exact singleton_ne_empty (0 : ℝ) hsupp.symm
+    exact (singleton_nonempty (0 : ℝ)).ne_empty hsupp.symm
   · obtain ⟨χ, hχ'⟩ := exists_testFunction_eventuallyEq_one (Ω := (⊤ : Opens ℝ)) (a := 0) trivial
     refine ⟨TestFunction.taylorBasis 0 χ 1, by simp, ?_⟩
     rw [deltaDeriv_taylorBasis_eq hχ', ite_eq_left rfl]

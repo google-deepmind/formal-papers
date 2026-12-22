@@ -202,7 +202,7 @@ private lemma wholeLineMildShe_mild_eq_all {Ω : Type*} [mΩ : MeasurableSpace �
     IsLinePredictableWalshIntegrand μ ℱ T (lineSheMildIntegrand α lam Z t x) ∧
       (fun om ↦ Z om t x) =ᵐ[μ]
         fun om ↦ lineHeatPropagatorPath α T z₀ t x + J (lineSheMildIntegrand α lam Z t x) om := by
-  by_cases ht0 : t.1 = 0
+  by_cases ht0 : t.val = 0
   · have ht_eq : t = ⟨0, ⟨le_rfl, hT.le⟩⟩ := Subtype.ext ht0
     subst ht_eq
     have hzero_int : lineSheMildIntegrand α lam Z ⟨0, ⟨le_rfl, hT.le⟩⟩ x = 0 := by
@@ -214,7 +214,7 @@ private lemma wholeLineMildShe_mild_eq_all {Ω : Type*} [mΩ : MeasurableSpace �
     filter_upwards [hJ.map_zero_ae_eq] with om hom
     rw [hZ.init ⟨le_rfl, hT.le⟩ om x, lineHeatPropagatorPath_zero hα hz₀ ⟨le_rfl, hT.le⟩ x, hom]
     simp
-  · have ht_pos : 0 < t.1 := lt_of_le_of_ne t.2.1 (Ne.symm ht0)
+  · have ht_pos : 0 < t.val := lt_of_le_of_ne t.property.1 (Ne.symm ht0)
     obtain ⟨hpred, heq⟩ := hZ.mild_eq t ht_pos x
     refine ⟨hpred, ?_⟩
     rw [lineHeatPropagatorPath_of_pos hα hz₀ ht_pos x]
@@ -280,119 +280,119 @@ private lemma wholeLine_cell_inc_le {Ω : Type*} [mΩ : MeasurableSpace Ω]
     (g : ClampGrid) {ε_P : ℝ}
     (hP_inc : ∀ (t₁ t₂ : Icc (0 : ℝ) T) (x₁ x₂ : ℝ),
       |x₁| ≤ (g.lNat : ℝ) → |x₂| ≤ (g.lNat : ℝ) →
-      |t₁.1 - t₂.1| ≤ g.dt → |x₁ - x₂| ≤ g.dx →
+      |t₁.val - t₂.val| ≤ g.dt → |x₁ - x₂| ≤ g.dx →
       |lineHeatPropagatorPath α T z₀ t₁ x₁ - lineHeatPropagatorPath α T z₀ t₂ x₂| ≤ ε_P)
     (m : Fin g.K) (l : Fin g.nX) {s y : ℝ} (hz : (s, y) ∈ g.cell m l)
-    (hs : s ∈ Icc (0 : ℝ) T) (htm : g.tGrid m.1 ∈ Icc (0 : ℝ) T) :
-    ∫ om, (Z om ⟨s, hs⟩ y - Z om ⟨g.tGrid m.1, htm⟩ (g.yGrid l.1)) ^ 2 ∂μ ≤
+    (hs : s ∈ Icc (0 : ℝ) T) (htm : g.tGrid m.val ∈ Icc (0 : ℝ) T) :
+    ∫ om, (Z om ⟨s, hs⟩ y - Z om ⟨g.tGrid m.val, htm⟩ (g.yGrid l.val)) ^ 2 ∂μ ≤
       2 * ε_P ^ 2 +
         4 * (wholeLineIncBoxConst α lam T B a (g.lNat : ℤ) * (g.dt + g.dx) ^ (3 : ℝ)) ^
           ((1 : ℝ) / 7) := by
   have : IsProbabilityMeasure μ := hJ.whiteNoise.isProbabilityMeasure
   let t₁ : Icc (0 : ℝ) T := ⟨s, hs⟩
-  let t₂ : Icc (0 : ℝ) T := ⟨g.tGrid m.1, htm⟩
+  let t₂ : Icc (0 : ℝ) T := ⟨g.tGrid m.val, htm⟩
   let P := lineHeatPropagatorPath α T z₀
   obtain ⟨hp1, heq1⟩ := wholeLineMildShe_mild_eq_all hα hT hJ hz₀ hZ t₁ y
-  obtain ⟨hp2, heq2⟩ := wholeLineMildShe_mild_eq_all hα hT hJ hz₀ hZ t₂ (g.yGrid l.1)
-  have hdiff_ae : (fun om ↦ Z om t₁ y - Z om t₂ (g.yGrid l.1)) =ᵐ[μ]
-      fun om ↦ (P t₁ y - P t₂ (g.yGrid l.1)) +
+  obtain ⟨hp2, heq2⟩ := wholeLineMildShe_mild_eq_all hα hT hJ hz₀ hZ t₂ (g.yGrid l.val)
+  have hdiff_ae : (fun om ↦ Z om t₁ y - Z om t₂ (g.yGrid l.val)) =ᵐ[μ]
+      fun om ↦ (P t₁ y - P t₂ (g.yGrid l.val)) +
         (J (lineSheMildIntegrand α lam Z t₁ y) om -
-          J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.1)) om) := by
+          J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.val)) om) := by
     filter_upwards [heq1, heq2] with om h1 h2
     rw [h1, h2]; ring
   have hJ1_lp : MemLp (J (lineSheMildIntegrand α lam Z t₁ y)) 2 μ := (hJ.isometry _ hp1).1
-  have hJ2_lp : MemLp (J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.1))) 2 μ :=
+  have hJ2_lp : MemLp (J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.val))) 2 μ :=
     (hJ.isometry _ hp2).1
   have hJdiff_lp : MemLp (fun om ↦ J (lineSheMildIntegrand α lam Z t₁ y) om -
-      J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.1)) om) 2 μ := hJ1_lp.sub hJ2_lp
-  have hZdiff_lp : MemLp (fun om ↦ Z om t₁ y - Z om t₂ (g.yGrid l.1)) 2 μ :=
+      J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.val)) om) 2 μ := hJ1_lp.sub hJ2_lp
+  have hZdiff_lp : MemLp (fun om ↦ Z om t₁ y - Z om t₂ (g.yGrid l.val)) 2 μ :=
     (memLp_two_of_memLp_even (by norm_num) (hZ14 t₁ y).1).sub
-      (memLp_two_of_memLp_even (by norm_num) (hZ14 t₂ (g.yGrid l.1)).1)
-  have hcongr : ∫ om, (Z om t₁ y - Z om t₂ (g.yGrid l.1)) ^ 2 ∂μ =
-      ∫ om, ((P t₁ y - P t₂ (g.yGrid l.1)) +
+      (memLp_two_of_memLp_even (by norm_num) (hZ14 t₂ (g.yGrid l.val)).1)
+  have hcongr : ∫ om, (Z om t₁ y - Z om t₂ (g.yGrid l.val)) ^ 2 ∂μ =
+      ∫ om, ((P t₁ y - P t₂ (g.yGrid l.val)) +
         (J (lineSheMildIntegrand α lam Z t₁ y) om -
-          J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.1)) om)) ^ 2 ∂μ :=
+          J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.val)) om)) ^ 2 ∂μ :=
     integral_congr_ae (hdiff_ae.mono fun om hom ↦ by dsimp only at hom ⊢; rw [hom])
   rw [hcongr]
-  have hsplit : ∫ om, ((P t₁ y - P t₂ (g.yGrid l.1)) +
+  have hsplit : ∫ om, ((P t₁ y - P t₂ (g.yGrid l.val)) +
         (J (lineSheMildIntegrand α lam Z t₁ y) om -
-          J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.1)) om)) ^ 2 ∂μ ≤
-      2 * (P t₁ y - P t₂ (g.yGrid l.1)) ^ 2 +
+          J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.val)) om)) ^ 2 ∂μ ≤
+      2 * (P t₁ y - P t₂ (g.yGrid l.val)) ^ 2 +
         2 * ∫ om, (J (lineSheMildIntegrand α lam Z t₁ y) om -
-          J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.1)) om) ^ 2 ∂μ := by
-    have hpt : ∀ om, ((P t₁ y - P t₂ (g.yGrid l.1)) +
+          J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.val)) om) ^ 2 ∂μ := by
+    have hpt : ∀ om, ((P t₁ y - P t₂ (g.yGrid l.val)) +
           (J (lineSheMildIntegrand α lam Z t₁ y) om -
-            J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.1)) om)) ^ 2 ≤
-        2 * (P t₁ y - P t₂ (g.yGrid l.1)) ^ 2 +
+            J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.val)) om)) ^ 2 ≤
+        2 * (P t₁ y - P t₂ (g.yGrid l.val)) ^ 2 +
           2 * (J (lineSheMildIntegrand α lam Z t₁ y) om -
-            J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.1)) om) ^ 2 := fun om ↦ by
-      nlinarith [sq_nonneg ((P t₁ y - P t₂ (g.yGrid l.1)) -
+            J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.val)) om) ^ 2 := fun om ↦ by
+      nlinarith [sq_nonneg ((P t₁ y - P t₂ (g.yGrid l.val)) -
         (J (lineSheMildIntegrand α lam Z t₁ y) om -
-          J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.1)) om))]
-    have hintL : Integrable (fun om ↦ ((P t₁ y - P t₂ (g.yGrid l.1)) +
+          J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.val)) om))]
+    have hintL : Integrable (fun om ↦ ((P t₁ y - P t₂ (g.yGrid l.val)) +
           (J (lineSheMildIntegrand α lam Z t₁ y) om -
-            J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.1)) om)) ^ 2) μ :=
+            J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.val)) om)) ^ 2) μ :=
       hZdiff_lp.integrable_sq.congr (hdiff_ae.mono fun om hom ↦ by dsimp only at hom ⊢; rw [hom])
-    have hintR : Integrable (fun om ↦ 2 * (P t₁ y - P t₂ (g.yGrid l.1)) ^ 2 +
+    have hintR : Integrable (fun om ↦ 2 * (P t₁ y - P t₂ (g.yGrid l.val)) ^ 2 +
           2 * (J (lineSheMildIntegrand α lam Z t₁ y) om -
-            J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.1)) om) ^ 2) μ :=
+            J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.val)) om) ^ 2) μ :=
       (integrable_const _).add (hJdiff_lp.integrable_sq.const_mul 2)
     have hmono := integral_mono hintL hintR hpt
     rw [integral_add (integrable_const _) (hJdiff_lp.integrable_sq.const_mul 2),
       integral_const, probReal_univ, one_smul, integral_const_mul] at hmono
     exact hmono
-  have hdt_abs : |t₁.1 - t₂.1| ≤ g.dt := by
+  have hdt_abs : |t₁.val - t₂.val| ≤ g.dt := by
     dsimp only [t₁, t₂]
     rw [abs_of_nonneg (sub_nonneg.mpr hz.1.1.le)]
-    linarith [hz.1.2, g.tGrid_succ_sub m.1]
-  have hdx_abs : |y - g.yGrid l.1| ≤ g.dx := by
+    linarith [hz.1.2, g.tGrid_succ_sub m.val]
+  have hdx_abs : |y - g.yGrid l.val| ≤ g.dx := by
     rw [abs_of_nonneg (sub_nonneg.mpr hz.2.1.le)]
-    linarith [hz.2.2, g.yGrid_succ_sub l.1]
+    linarith [hz.2.2, g.yGrid_succ_sub l.val]
   have hy_box : |y| ≤ (g.lNat : ℝ) := by
     have hmem := ((g.exists_cell_mem_iff (s, y)).mp ⟨m, l, hz⟩).2
     exact abs_le.mpr ⟨hmem.1.le, hmem.2⟩
-  have hyl_box : |g.yGrid l.1| ≤ (g.lNat : ℝ) := by
-    have h0 : -(g.lNat : ℝ) ≤ g.yGrid l.1 := by
+  have hyl_box : |g.yGrid l.val| ≤ (g.lNat : ℝ) := by
+    have h0 : -(g.lNat : ℝ) ≤ g.yGrid l.val := by
       rw [← g.yGrid_zero]; exact g.yGrid_strictMono.monotone (Nat.zero_le _)
-    have hN : g.yGrid l.1 ≤ (g.lNat : ℝ) := by
-      rw [← g.yGrid_nX]; exact g.yGrid_strictMono.monotone l.2.le
+    have hN : g.yGrid l.val ≤ (g.lNat : ℝ) := by
+      rw [← g.yGrid_nX]; exact g.yGrid_strictMono.monotone l.isLt.le
     exact abs_le.mpr ⟨h0, hN⟩
-  have hP_sq : (P t₁ y - P t₂ (g.yGrid l.1)) ^ 2 ≤ ε_P ^ 2 := by
-    rw [← sq_abs (P t₁ y - P t₂ (g.yGrid l.1))]
+  have hP_sq : (P t₁ y - P t₂ (g.yGrid l.val)) ^ 2 ≤ ε_P ^ 2 := by
+    rw [← sq_abs (P t₁ y - P t₂ (g.yGrid l.val))]
     exact pow_le_pow_left₀ (abs_nonneg _)
-      (hP_inc t₁ t₂ y (g.yGrid l.1) hy_box hyl_box hdt_abs hdx_abs) 2
+      (hP_inc t₁ t₂ y (g.yGrid l.val) hy_box hyl_box hdt_abs hdx_abs) 2
   obtain ⟨k_int, hk_abs, hyl_k, hyl1_k⟩ := g.cell_y_mem_intBox l
   have hy_k : y ∈ Icc (k_int : ℝ) ((k_int : ℝ) + 1) :=
     ⟨hyl_k.1.trans hz.2.1.le, hz.2.2.trans hyl1_k.2⟩
   have hinc14 := walsh_lineSheMild_increment_le (lam := lam) hα hT hJ hZ.measurable hZ.adapted hB
-    ha hZ14 k_int t₁ t₂ y (g.yGrid l.1) hy_k hyl_k
+    ha hZ14 k_int t₁ t₂ y (g.yGrid l.val) hy_k hyl_k
   have hJdiff_14 : MemLp (fun om ↦ J (lineSheMildIntegrand α lam Z t₁ y) om -
-      J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.1)) om) ((2 * 7 : ℕ) : ℝ≥0∞) μ := by
+      J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.val)) om) ((2 * 7 : ℕ) : ℝ≥0∞) μ := by
     have hZ_mom0 : ∀ (u : Icc (0 : ℝ) T) (w : ℝ),
         MemLp (fun om ↦ Z om u w) ((2 * 7 : ℕ) : ℝ≥0∞) μ ∧
-          ∫ om, (Z om u w) ^ (2 * 7) ∂μ ≤ B * Real.exp (0 * u.1) * Real.exp (a * |w|) :=
+          ∫ om, (Z om u w) ^ (2 * 7) ∂μ ≤ B * Real.exp (0 * u.val) * Real.exp (a * |w|) :=
       fun u w ↦ by simpa only [zero_mul, Real.exp_zero, mul_one] using hZ14 u w
     have hm1 := (walsh_lineSheMild_moment_le (lam := lam) hα hT hJ (m := 7) (by norm_num)
       hZ.measurable hZ.adapted hB le_rfl ha hZ_mom0 t₁ y).2.1
     have hm2 := (walsh_lineSheMild_moment_le (lam := lam) hα hT hJ (m := 7) (by norm_num)
-      hZ.measurable hZ.adapted hB le_rfl ha hZ_mom0 t₂ (g.yGrid l.1)).2.1
+      hZ.measurable hZ.adapted hB le_rfl ha hZ_mom0 t₂ (g.yGrid l.val)).2.1
     exact hm1.sub hm2
   have hJ2 := integral_sq_le_two_mul_rpow_pow_even (by norm_num) hJdiff_14
   have hbox_le : wholeLineIncBoxConst α lam T B a k_int ≤
       wholeLineIncBoxConst α lam T B a (g.lNat : ℤ) := by
     refine wholeLineIncBoxConst_mono hα hT hB ha ?_
     simpa [abs_of_nonneg (Nat.cast_nonneg (α := ℝ) g.lNat)] using hk_abs
-  have hd_le : (|t₁.1 - t₂.1| + |y - g.yGrid l.1|) ^ (3 : ℝ) ≤ (g.dt + g.dx) ^ (3 : ℝ) :=
+  have hd_le : (|t₁.val - t₂.val| + |y - g.yGrid l.val|) ^ (3 : ℝ) ≤ (g.dt + g.dx) ^ (3 : ℝ) :=
     Real.rpow_le_rpow (add_nonneg (abs_nonneg _) (abs_nonneg _)) (add_le_add hdt_abs hdx_abs)
       (by norm_num)
   have hinc14' : ∫ om, (J (lineSheMildIntegrand α lam Z t₁ y) om -
-        J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.1)) om) ^ (2 * 7) ∂μ ≤
+        J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.val)) om) ^ (2 * 7) ∂μ ≤
       wholeLineIncBoxConst α lam T B a (g.lNat : ℤ) * (g.dt + g.dx) ^ (3 : ℝ) :=
     hinc14.trans (mul_le_mul hbox_le hd_le
       (Real.rpow_nonneg (add_nonneg (abs_nonneg _) (abs_nonneg _)) _)
       (wholeLineIncBoxConst_nonneg hα hT hB _))
   have hJ_bd : ∫ om, (J (lineSheMildIntegrand α lam Z t₁ y) om -
-        J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.1)) om) ^ 2 ∂μ ≤
+        J (lineSheMildIntegrand α lam Z t₂ (g.yGrid l.val)) om) ^ 2 ∂μ ≤
       2 * (wholeLineIncBoxConst α lam T B a (g.lNat : ℤ) * (g.dt + g.dx) ^ (3 : ℝ)) ^
         ((1 : ℝ) / 7) := by
     refine hJ2.trans (mul_le_mul_of_nonneg_left ?_ zero_le_two)
@@ -421,8 +421,8 @@ private lemma wholeLine_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSpac
       V_grid V_query)
     {η_cell : ℝ} (hη_cell : 0 ≤ η_cell)
     (hcell : ∀ (m : Fin g.K) (l : Fin g.nX) (s y : ℝ) (hs : s ∈ Icc (0 : ℝ) T)
-      (htm : g.tGrid m.1 ∈ Icc (0 : ℝ) T), (s, y) ∈ g.cell m l →
-      ∫ om, (Z om ⟨s, hs⟩ y - Z om ⟨g.tGrid m.1, htm⟩ (g.yGrid l.1)) ^ 2 ∂μ ≤ η_cell) :
+      (htm : g.tGrid m.val ∈ Icc (0 : ℝ) T), (s, y) ∈ g.cell m l →
+      ∫ om, (Z om ⟨s, hs⟩ y - Z om ⟨g.tGrid m.val, htm⟩ (g.yGrid l.val)) ^ 2 ∂μ ≤ η_cell) :
     let a' : ℝ := a + 1
     let B₂ : ℝ := 2 * B ^ ((1 : ℝ) / 7)
     let C_exp : ℝ := lam ^ 2 * (Real.exp (a' ^ 2 * α * T / 4) / √(Real.pi * α)) * (2 * √T)
@@ -442,11 +442,11 @@ private lemma wholeLine_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSpac
     fun t x ↦ if ht : t ∈ Icc (0 : ℝ) T then lineHeatPropagatorPath α T z₀ ⟨t, ht⟩ x else 0
   have hne_grid : (Finset.univ : Finset (Fin g.K × Fin g.nX)).Nonempty :=
     ⟨(⟨0, g.hK⟩, ⟨0, g.nX_pos⟩), Finset.mem_univ _⟩
-  have htGrid_mem : ∀ m : Fin g.K, g.tGrid m.1 ∈ Icc (0 : ℝ) T := fun m ↦
-    ⟨g.tGrid_nonneg m.1, hgT ▸ g.tGrid_le_T m.2.le⟩
+  have htGrid_mem : ∀ m : Fin g.K, g.tGrid m.val ∈ Icc (0 : ℝ) T := fun m ↦
+    ⟨g.tGrid_nonneg m.val, hgT ▸ g.tGrid_le_T m.isLt.le⟩
   let wGrid : Fin g.K × Fin g.nX → ℝ := fun p ↦
-    Real.exp (-(γ * g.tGrid p.1.1)) * Real.exp (-(a' * |g.yGrid p.2.1|)) *
-      ∫ om, (Z om ⟨g.tGrid p.1.1, htGrid_mem p.1⟩ (g.yGrid p.2.1) - V_grid p.1 p.2 om) ^ 2 ∂μ
+    Real.exp (-(γ * g.tGrid p.1.val)) * Real.exp (-(a' * |g.yGrid p.2.val|)) *
+      ∫ om, (Z om ⟨g.tGrid p.1.val, htGrid_mem p.1⟩ (g.yGrid p.2.val) - V_grid p.1 p.2 om) ^ 2 ∂μ
   let M : ℝ := Finset.univ.sup' hne_grid wGrid
   have hM_nn : 0 ≤ M := by
     have h0 := Finset.le_sup' wGrid (Finset.mem_univ (⟨0, g.hK⟩, ⟨0, g.nX_pos⟩))
@@ -454,64 +454,64 @@ private lemma wholeLine_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSpac
       mul_nonneg (by positivity) (integral_nonneg fun _ ↦ sq_nonneg _)
     exact hw0.trans h0
   have hM_bound : ∀ (m : Fin g.K) (l : Fin g.nX),
-      ∫ om, (Z om ⟨g.tGrid m.1, htGrid_mem m⟩ (g.yGrid l.1) - V_grid m l om) ^ 2 ∂μ ≤
-        M * Real.exp (γ * g.tGrid m.1) * Real.exp (a' * |g.yGrid l.1|) := fun m l ↦ by
+      ∫ om, (Z om ⟨g.tGrid m.val, htGrid_mem m⟩ (g.yGrid l.val) - V_grid m l om) ^ 2 ∂μ ≤
+        M * Real.exp (γ * g.tGrid m.val) * Real.exp (a' * |g.yGrid l.val|) := fun m l ↦ by
     have hle := Finset.le_sup' wGrid (Finset.mem_univ (m, l))
     dsimp only [wGrid] at hle
     have hmul := mul_le_mul_of_nonneg_right hle
-      (mul_nonneg (Real.exp_pos (γ * g.tGrid m.1)).le (Real.exp_pos (a' * |g.yGrid l.1|)).le)
-    have hcancel : Real.exp (-(γ * g.tGrid m.1)) * Real.exp (-(a' * |g.yGrid l.1|)) *
-          (∫ om, (Z om ⟨g.tGrid m.1, htGrid_mem m⟩ (g.yGrid l.1) - V_grid m l om) ^ 2 ∂μ) *
-          (Real.exp (γ * g.tGrid m.1) * Real.exp (a' * |g.yGrid l.1|)) =
-        ∫ om, (Z om ⟨g.tGrid m.1, htGrid_mem m⟩ (g.yGrid l.1) - V_grid m l om) ^ 2 ∂μ := by
-      have h1 : Real.exp (-(γ * g.tGrid m.1)) * Real.exp (γ * g.tGrid m.1) = 1 := by
+      (mul_nonneg (Real.exp_pos (γ * g.tGrid m.val)).le (Real.exp_pos (a' * |g.yGrid l.val|)).le)
+    have hcancel : Real.exp (-(γ * g.tGrid m.val)) * Real.exp (-(a' * |g.yGrid l.val|)) *
+          (∫ om, (Z om ⟨g.tGrid m.val, htGrid_mem m⟩ (g.yGrid l.val) - V_grid m l om) ^ 2 ∂μ) *
+          (Real.exp (γ * g.tGrid m.val) * Real.exp (a' * |g.yGrid l.val|)) =
+        ∫ om, (Z om ⟨g.tGrid m.val, htGrid_mem m⟩ (g.yGrid l.val) - V_grid m l om) ^ 2 ∂μ := by
+      have h1 : Real.exp (-(γ * g.tGrid m.val)) * Real.exp (γ * g.tGrid m.val) = 1 := by
         rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
-      have h2 : Real.exp (-(a' * |g.yGrid l.1|)) * Real.exp (a' * |g.yGrid l.1|) = 1 := by
+      have h2 : Real.exp (-(a' * |g.yGrid l.val|)) * Real.exp (a' * |g.yGrid l.val|) = 1 := by
         rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
-      linear_combination (∫ om, (Z om ⟨g.tGrid m.1, htGrid_mem m⟩ (g.yGrid l.1) -
+      linear_combination (∫ om, (Z om ⟨g.tGrid m.val, htGrid_mem m⟩ (g.yGrid l.val) -
         V_grid m l om) ^ 2 ∂μ) *
-        (Real.exp (-(a' * |g.yGrid l.1|)) * Real.exp (a' * |g.yGrid l.1|) * h1 + h2)
+        (Real.exp (-(a' * |g.yGrid l.val|)) * Real.exp (a' * |g.yGrid l.val|) * h1 + h2)
     rw [hcancel] at hmul
     linarith
   -- Master pointwise error step valid for ANY (t, x) ∈ [0, T] × ℝ
   have hstep : ∀ (t : Icc (0 : ℝ) T) (x : ℝ) (V_pt : Ω → ℝ),
-      V_pt =ᵐ[μ] (fun om ↦ P_ext t.1 x + J (g.schemeIntegrand V_grid t.1 x) om) →
+      V_pt =ᵐ[μ] (fun om ↦ P_ext t.val x + J (g.schemeIntegrand V_grid t.val x) om) →
       ∫ om, (Z om t x - V_pt om) ^ 2 ∂μ ≤
-        (E_err + (1 / 2) * M) * Real.exp (γ * t.1) * Real.exp (a' * |x|) := by
+        (E_err + (1 / 2) * M) * Real.exp (γ * t.val) * Real.exp (a' * |x|) := by
     intro t x V_pt hV_pt
     obtain ⟨hpZ, hZ_eq⟩ := wholeLineMildShe_mild_eq_all hα hT hJ hz₀ hZ t x
-    have hpS : IsLinePredictableWalshIntegrand μ ℱ T (g.schemeIntegrand V_grid t.1 x) :=
-      hgT ▸ hReal.scheme_pred t.1 x
+    have hpS : IsLinePredictableWalshIntegrand μ ℱ T (g.schemeIntegrand V_grid t.val x) :=
+      hgT ▸ hReal.scheme_pred t.val x
     have hdiff_ae : (fun om ↦ Z om t x - V_pt om) =ᵐ[μ]
-        J (lineSheMildIntegrand α lam Z t x - g.schemeIntegrand V_grid t.1 x) := by
+        J (lineSheMildIntegrand α lam Z t x - g.schemeIntegrand V_grid t.val x) := by
       filter_upwards [hZ_eq, hV_pt, hJ.map_sub hpZ hpS] with om h1 h2 hsub
       dsimp only [P_ext] at h2
-      rw [dite_eq_left t.2] at h2
+      rw [dite_eq_left t.property] at h2
       rw [h1, h2, hsub, Pi.sub_apply]; ring
     have hcongr : ∫ om, (Z om t x - V_pt om) ^ 2 ∂μ =
-        ∫ om, (J (lineSheMildIntegrand α lam Z t x - g.schemeIntegrand V_grid t.1 x) om) ^ 2 ∂μ :=
+        ∫ om, (J (lineSheMildIntegrand α lam Z t x - g.schemeIntegrand V_grid t.val x) om) ^ 2 ∂μ :=
       integral_congr_ae (hdiff_ae.mono fun om hom ↦ by dsimp only at hom ⊢; rw [hom])
     rw [hcongr]
     have hiso := (hJ.isometry _ (hpZ.sub hpS)).2.2
     rw [hiso]
     let D_fun : ℝ × ℝ → Ω → ℝ := fun z om ↦
-      lineSheMildIntegrand α lam Z t x z om - g.schemeIntegrand V_grid t.1 x z om
+      lineSheMildIntegrand α lam Z t x z om - g.schemeIntegrand V_grid t.val x z om
     have hD_int : Integrable (fun p : (ℝ × ℝ) × Ω ↦ (D_fun p.1 p.2) ^ 2)
         (posHalfLineSpaceTimeMeasure.prod μ) := (hpZ.sub hpS).1.integrable_sq
     rw [show (fun zom : (ℝ × ℝ) × Ω ↦
-          ((lineSheMildIntegrand α lam Z t x - g.schemeIntegrand V_grid t.1 x) zom.1 zom.2) ^ 2) =
+          ((lineSheMildIntegrand α lam Z t x - g.schemeIntegrand V_grid t.val x) zom.1 zom.2) ^ 2) =
         fun p ↦ (D_fun p.1 p.2) ^ 2 from rfl]
     rw [integral_prod _ hD_int]
     -- Pointwise bound on inner ω-integral for every z = (s, y)
     let C₁ : ℝ := B₂ * Real.exp (-(g.lNat : ℝ)) + 3 * B * Real.exp a' / g.R ^ 12
     have hC₁_nn : 0 ≤ C₁ := by dsimp only [C₁]; have := g.hR; positivity
     let Dom : ℝ × ℝ → ℝ := fun z ↦
-      if 0 < z.1 ∧ z.1 < t.1 then
-        lam ^ 2 * lineHeatKernel α (t.1 - z.1) (x - z.2) ^ 2 *
+      if 0 < z.1 ∧ z.1 < t.val then
+        lam ^ 2 * lineHeatKernel α (t.val - z.1) (x - z.2) ^ 2 *
           ((C₁ + 3 * M * Real.exp a' * Real.exp (γ * z.1)) * Real.exp (a' * |z.2|) + 3 * η_cell)
       else 0
     have hDom_meas : Measurable Dom := by
-      have hm : MeasurableSet {z : ℝ × ℝ | 0 < z.1 ∧ z.1 < t.1} :=
+      have hm : MeasurableSet {z : ℝ × ℝ | 0 < z.1 ∧ z.1 < t.val} :=
         (measurableSet_lt measurable_const measurable_fst).inter
           (measurableSet_lt measurable_fst measurable_const)
       refine ((((measurable_const.mul (((measurable_lineHeatKernel α).comp
@@ -523,29 +523,29 @@ private lemma wholeLine_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSpac
                   (continuous_abs.measurable.comp measurable_snd)))).add
                     measurable_const))).ite hm measurable_const)
     have hinner_le : ∀ z : ℝ × ℝ, ∫ om, (D_fun z om) ^ 2 ∂μ ≤ Dom z := fun z ↦ by
-      by_cases hzt : 0 < z.1 ∧ z.1 < t.1
+      by_cases hzt : 0 < z.1 ∧ z.1 < t.val
       · dsimp only [Dom]; rw [ite_eq_left hzt]
-        have hs_mem : z.1 ∈ Icc (0 : ℝ) T := ⟨hzt.1.le, hzt.2.le.trans t.2.2⟩
+        have hs_mem : z.1 ∈ Icc (0 : ℝ) T := ⟨hzt.1.le, hzt.2.le.trans t.property.2⟩
         have hHZ : ∀ om, lineSheMildIntegrand α lam Z t x z om =
-            lam * lineHeatKernel α (t.1 - z.1) (x - z.2) * Z om ⟨z.1, hs_mem⟩ z.2 := fun om ↦ by
+            lam * lineHeatKernel α (t.val - z.1) (x - z.2) * Z om ⟨z.1, hs_mem⟩ z.2 := fun om ↦ by
           rw [lineSheMildIntegrand_def, dite_eq_left ⟨hzt.1, hzt.2.le⟩]
         by_cases hbox : z.1 ∈ Ioc g.a₀ g.T ∧ z.2 ∈ Ioc (-(g.lNat : ℝ)) (g.lNat : ℝ)
         · obtain ⟨m, l, hz_cell⟩ := (g.exists_cell_mem_iff z).mpr hbox
-          have hHS : ∀ om, g.schemeIntegrand V_grid t.1 x z om =
-              lam * lineHeatKernel α (t.1 - z.1) (x - z.2) * clampR g.R (V_grid m l om) :=
+          have hHS : ∀ om, g.schemeIntegrand V_grid t.val x z om =
+              lam * lineHeatKernel α (t.val - z.1) (x - z.2) * clampR g.R (V_grid m l om) :=
             fun om ↦ by
-              rw [g.schemeIntegrand_of_mem_cell V_grid t.1 x hz_cell hzt om, hgα, hglam]
+              rw [g.schemeIntegrand_of_mem_cell V_grid t.val x hz_cell hzt om, hgα, hglam]
           have hfact : ∀ om, (D_fun z om) ^ 2 =
-              lam ^ 2 * lineHeatKernel α (t.1 - z.1) (x - z.2) ^ 2 *
+              lam ^ 2 * lineHeatKernel α (t.val - z.1) (x - z.2) ^ 2 *
                 (Z om ⟨z.1, hs_mem⟩ z.2 - clampR g.R (V_grid m l om)) ^ 2 := fun om ↦ by
             dsimp only [D_fun]; rw [hHZ om, hHS om]; ring
           simp_rw [hfact, integral_const_mul]
           refine mul_le_mul_of_nonneg_left ?_ (by positivity)
           let u : Ω → ℝ := fun om ↦ Z om ⟨z.1, hs_mem⟩ z.2
-          let v : Ω → ℝ := fun om ↦ Z om ⟨g.tGrid m.1, htGrid_mem m⟩ (g.yGrid l.1)
+          let v : Ω → ℝ := fun om ↦ Z om ⟨g.tGrid m.val, htGrid_mem m⟩ (g.yGrid l.val)
           let w : Ω → ℝ := V_grid m l
           have hu2 : MemLp u 2 μ := memLp_two_of_memLp_even (by norm_num) (hZ14 ⟨z.1, hs_mem⟩ z.2).1
-          have hv14 : MemLp v ((2 * 7 : ℕ) : ℝ≥0∞) μ := (hZ14 ⟨g.tGrid m.1, htGrid_mem m⟩ _).1
+          have hv14 : MemLp v ((2 * 7 : ℕ) : ℝ≥0∞) μ := (hZ14 ⟨g.tGrid m.val, htGrid_mem m⟩ _).1
           have hv2 : MemLp v 2 μ := memLp_two_of_memLp_even (by norm_num) hv14
           have hw2 : MemLp w 2 μ := hReal.grid_memLp m l
           have hcw_lp : MemLp (fun om ↦ clampR g.R (w om)) 2 μ :=
@@ -567,25 +567,25 @@ private lemma wholeLine_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSpac
           dsimp only [Pi.add_apply] at hmono
           rw [integral_add h12_int h3_int, integral_add h1_int h2_int,
             integral_const_mul, integral_const_mul, integral_const_mul, integral_div] at hmono
-          have hyl_le : |g.yGrid l.1| ≤ |z.2| + 1 := by
-            have hsub : |z.2 - g.yGrid l.1| ≤ 1 := by
+          have hyl_le : |g.yGrid l.val| ≤ |z.2| + 1 := by
+            have hsub : |z.2 - g.yGrid l.val| ≤ 1 := by
               rw [abs_of_nonneg (sub_nonneg.mpr hz_cell.2.1.le)]
-              linarith [hz_cell.2.2, g.yGrid_succ_sub l.1, g.dx_le_one]
-            linarith [abs_sub_abs_le_abs_sub (g.yGrid l.1) z.2, abs_sub_comm z.2 (g.yGrid l.1)]
-          have hexp_y : Real.exp (a' * |g.yGrid l.1|) ≤ Real.exp a' * Real.exp (a' * |z.2|) := by
+              linarith [hz_cell.2.2, g.yGrid_succ_sub l.val, g.dx_le_one]
+            linarith [abs_sub_abs_le_abs_sub (g.yGrid l.val) z.2, abs_sub_comm z.2 (g.yGrid l.val)]
+          have hexp_y : Real.exp (a' * |g.yGrid l.val|) ≤ Real.exp a' * Real.exp (a' * |z.2|) := by
             rw [← Real.exp_add]; exact Real.exp_le_exp.mpr (by nlinarith)
-          have hexp_ay : Real.exp (a * |g.yGrid l.1|) ≤ Real.exp a' * Real.exp (a' * |z.2|) :=
+          have hexp_ay : Real.exp (a * |g.yGrid l.val|) ≤ Real.exp a' * Real.exp (a' * |z.2|) :=
             (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (by dsimp only [a']; linarith)
               (abs_nonneg _))).trans hexp_y
-          have hexp_t : Real.exp (γ * g.tGrid m.1) ≤ Real.exp (γ * z.1) :=
+          have hexp_t : Real.exp (γ * g.tGrid m.val) ≤ Real.exp (γ * z.1) :=
             Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hz_cell.1.1.le hγ)
           have hb1 : ∫ om, (u om - v om) ^ 2 ∂μ ≤ η_cell :=
             hcell m l z.1 z.2 hs_mem (htGrid_mem m) hz_cell
           have hb2 : (∫ om, v om ^ 14 ∂μ) / g.R ^ 12 ≤
               B * Real.exp a' / g.R ^ 12 * Real.exp (a' * |z.2|) := by
-            have h14 := (hZ14 ⟨g.tGrid m.1, htGrid_mem m⟩ (g.yGrid l.1)).2
+            have h14 := (hZ14 ⟨g.tGrid m.val, htGrid_mem m⟩ (g.yGrid l.val)).2
             calc (∫ om, v om ^ 14 ∂μ) / g.R ^ 12
-                ≤ (B * Real.exp (a * |g.yGrid l.1|)) / g.R ^ 12 :=
+                ≤ (B * Real.exp (a * |g.yGrid l.val|)) / g.R ^ 12 :=
                   div_le_div_of_nonneg_right h14 (by positivity)
               _ ≤ (B * (Real.exp a' * Real.exp (a' * |z.2|))) / g.R ^ 12 :=
                   div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hexp_ay hB) (by positivity)
@@ -593,7 +593,7 @@ private lemma wholeLine_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSpac
           have hb3 : ∫ om, (v om - w om) ^ 2 ∂μ ≤
               M * Real.exp a' * Real.exp (γ * z.1) * Real.exp (a' * |z.2|) := by
             calc ∫ om, (v om - w om) ^ 2 ∂μ
-                ≤ M * Real.exp (γ * g.tGrid m.1) * Real.exp (a' * |g.yGrid l.1|) := hM_bound m l
+                ≤ M * Real.exp (γ * g.tGrid m.val) * Real.exp (a' * |g.yGrid l.val|) := hM_bound m l
               _ ≤ M * Real.exp (γ * z.1) * (Real.exp a' * Real.exp (a' * |z.2|)) :=
                   mul_le_mul (mul_le_mul_of_nonneg_left hexp_t hM_nn) hexp_y
                     (Real.exp_pos _).le (by positivity)
@@ -622,16 +622,16 @@ private lemma wholeLine_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSpac
                 linarith
         · -- Spatial tail: z.1 ∈ Ioc 0 T = Ioc g.a₀ g.T, so z.2 ∉ Ioc (-L) L, hence L ≤ |z.2|
           have hz1_in : z.1 ∈ Ioc g.a₀ g.T := by
-            rw [hga₀, hgT]; exact ⟨hzt.1, hzt.2.le.trans t.2.2⟩
+            rw [hga₀, hgT]; exact ⟨hzt.1, hzt.2.le.trans t.property.2⟩
           have hz2_out : z.2 ∉ Ioc (-(g.lNat : ℝ)) (g.lNat : ℝ) := fun h ↦ hbox ⟨hz1_in, h⟩
           have hL_le : (g.lNat : ℝ) ≤ |z.2| := by
             by_contra hlt
             have habs := abs_lt.mp (lt_of_not_ge hlt)
             exact hz2_out ⟨habs.1, habs.2.le⟩
-          have hHS : ∀ om, g.schemeIntegrand V_grid t.1 x z om = 0 := fun om ↦
-            g.schemeIntegrand_of_not_mem V_grid t.1 x om (Or.inl hbox)
+          have hHS : ∀ om, g.schemeIntegrand V_grid t.val x z om = 0 := fun om ↦
+            g.schemeIntegrand_of_not_mem V_grid t.val x om (Or.inl hbox)
           have hfact : ∀ om, (D_fun z om) ^ 2 =
-              lam ^ 2 * lineHeatKernel α (t.1 - z.1) (x - z.2) ^ 2 *
+              lam ^ 2 * lineHeatKernel α (t.val - z.1) (x - z.2) ^ 2 *
                 (Z om ⟨z.1, hs_mem⟩ z.2) ^ 2 := fun om ↦ by
             dsimp only [D_fun]; rw [hHZ om, hHS om, sub_zero]; ring
           simp_rw [hfact, integral_const_mul]
@@ -656,26 +656,26 @@ private lemma wholeLine_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSpac
       · dsimp only [Dom]; rw [ite_eq_right hzt]
         have hzero : ∀ om, D_fun z om = 0 := fun om ↦ by
           dsimp only [D_fun]
-          rw [g.schemeIntegrand_of_not_mem V_grid t.1 x om (Or.inr hzt), sub_zero,
+          rw [g.schemeIntegrand_of_not_mem V_grid t.val x om (Or.inr hzt), sub_zero,
             lineSheMildIntegrand_def]
-          by_cases hle : 0 < z.1 ∧ z.1 ≤ t.1
+          by_cases hle : 0 < z.1 ∧ z.1 ≤ t.val
           · rw [dite_eq_left hle, lineHeatKernel_of_time_nonpos
               (by linarith [hle.2, not_lt.mp fun hlt ↦ hzt ⟨hle.1, hlt⟩]), mul_zero, zero_mul]
           · exact dite_eq_right hle
         simp [hzero]
     -- Show Dom is integrable on ν and bound its integral
     have hinner_Dom : ∀ s : ℝ, ∫⁻ y : ℝ, ENNReal.ofReal (Dom (s, y)) ≤
-        (Ioo 0 t.1).indicator (fun s ↦ ENNReal.ofReal
-          (lam ^ 2 * (Real.exp (a' ^ 2 * α * T / 4) / √(Real.pi * α)) * (√(t.1 - s))⁻¹ *
+        (Ioo 0 t.val).indicator (fun s ↦ ENNReal.ofReal
+          (lam ^ 2 * (Real.exp (a' ^ 2 * α * T / 4) / √(Real.pi * α)) * (√(t.val - s))⁻¹ *
             (C₁ + 3 * M * Real.exp a' * Real.exp (γ * s)) * Real.exp (a' * |x|) +
-           3 * lam ^ 2 * η_cell * (2 * √(Real.pi * α))⁻¹ * (√(t.1 - s))⁻¹)) s := fun s ↦ by
-      by_cases hs : 0 < s ∧ s < t.1
+           3 * lam ^ 2 * η_cell * (2 * √(Real.pi * α))⁻¹ * (√(t.val - s))⁻¹)) s := fun s ↦ by
+      by_cases hs : 0 < s ∧ s < t.val
       · rw [indicator_of_mem hs]
-        have hr : 0 < t.1 - s := sub_pos.mpr hs.2
+        have hr : 0 < t.val - s := sub_pos.mpr hs.2
         have hDom_eq : (fun y : ℝ ↦ Dom (s, y)) = fun y ↦
             (lam ^ 2 * (C₁ + 3 * M * Real.exp a' * Real.exp (γ * s))) *
-              (lineHeatKernel α (t.1 - s) (x - y) ^ 2 * Real.exp (a' * |y|)) +
-            (3 * lam ^ 2 * η_cell) * lineHeatKernel α (t.1 - s) (x - y) ^ 2 := by
+              (lineHeatKernel α (t.val - s) (x - y) ^ 2 * Real.exp (a' * |y|)) +
+            (3 * lam ^ 2 * η_cell) * lineHeatKernel α (t.val - s) (x - y) ^ 2 := by
           ext y; dsimp only [Dom]; rw [ite_eq_left hs]; ring
         have hint1 := (integrable_lineHeatKernel_sq_mul_exp_abs hα hr a' x).const_mul
           (lam ^ 2 * (C₁ + 3 * M * Real.exp a' * Real.exp (γ * s)))
@@ -687,34 +687,35 @@ private lemma wholeLine_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSpac
         rw [hDom_eq, integral_add hint1 hint2, integral_const_mul, integral_const_mul,
           integral_lineHeatKernel_sq hα hr x]
         have hb_exp := integral_lineHeatKernel_sq_mul_exp_abs_le hα hr ha' x
-        have hrt_le : Real.exp (a' ^ 2 * α * (t.1 - s) / 4) ≤ Real.exp (a' ^ 2 * α * T / 4) :=
+        have hrt_le : Real.exp (a' ^ 2 * α * (t.val - s) / 4) ≤ Real.exp (a' ^ 2 * α * T / 4) :=
           Real.exp_le_exp.mpr (div_le_div_of_nonneg_right
-            (mul_le_mul_of_nonneg_left (by linarith [hs.1, t.2.2]) (by positivity)) (by norm_num))
-        have hsqrt_split : √(Real.pi * α * (t.1 - s)) = √(Real.pi * α) * √(t.1 - s) :=
+            (mul_le_mul_of_nonneg_left (by linarith [hs.1, t.property.2]) (by positivity))
+                (by norm_num))
+        have hsqrt_split : √(Real.pi * α * (t.val - s)) = √(Real.pi * α) * √(t.val - s) :=
           Real.sqrt_mul (by positivity) _
         have h1 : lam ^ 2 * (C₁ + 3 * M * Real.exp a' * Real.exp (γ * s)) *
-              ∫ y : ℝ, lineHeatKernel α (t.1 - s) (x - y) ^ 2 * Real.exp (a' * |y|) ≤
-            lam ^ 2 * (Real.exp (a' ^ 2 * α * T / 4) / √(Real.pi * α)) * (√(t.1 - s))⁻¹ *
+              ∫ y : ℝ, lineHeatKernel α (t.val - s) (x - y) ^ 2 * Real.exp (a' * |y|) ≤
+            lam ^ 2 * (Real.exp (a' ^ 2 * α * T / 4) / √(Real.pi * α)) * (√(t.val - s))⁻¹ *
               (C₁ + 3 * M * Real.exp a' * Real.exp (γ * s)) * Real.exp (a' * |x|) := by
           have hcoef_nn : 0 ≤ lam ^ 2 * (C₁ + 3 * M * Real.exp a' * Real.exp (γ * s)) := by
             positivity
           refine (mul_le_mul_of_nonneg_left hb_exp hcoef_nn).trans ?_
           rw [hsqrt_split]
           have hne1 : √(Real.pi * α) ≠ 0 := by positivity
-          have hne2 : √(t.1 - s) ≠ 0 := (Real.sqrt_pos.mpr hr).ne'
-          have heq_r : Real.exp (a' ^ 2 * α * (t.1 - s) / 4) / (√(Real.pi * α) * √(t.1 - s)) =
-              (Real.exp (a' ^ 2 * α * (t.1 - s) / 4) / √(Real.pi * α)) * (√(t.1 - s))⁻¹ := by
+          have hne2 : √(t.val - s) ≠ 0 := (Real.sqrt_pos.mpr hr).ne'
+          have heq_r : Real.exp (a' ^ 2 * α * (t.val - s) / 4) / (√(Real.pi * α) * √(t.val - s)) =
+              (Real.exp (a' ^ 2 * α * (t.val - s) / 4) / √(Real.pi * α)) * (√(t.val - s))⁻¹ := by
             field_simp [hne1, hne2]
           rw [heq_r]
           calc lam ^ 2 * (C₁ + 3 * M * Real.exp a' * Real.exp (γ * s)) *
-                (Real.exp (a' ^ 2 * α * (t.1 - s) / 4) / √(Real.pi * α) * (√(t.1 - s))⁻¹ *
+                (Real.exp (a' ^ 2 * α * (t.val - s) / 4) / √(Real.pi * α) * (√(t.val - s))⁻¹ *
                   Real.exp (a' * |x|))
               ≤ lam ^ 2 * (C₁ + 3 * M * Real.exp a' * Real.exp (γ * s)) *
-                  (Real.exp (a' ^ 2 * α * T / 4) / √(Real.pi * α) * (√(t.1 - s))⁻¹ *
+                  (Real.exp (a' ^ 2 * α * T / 4) / √(Real.pi * α) * (√(t.val - s))⁻¹ *
                     Real.exp (a' * |x|)) := by gcongr
             _ = _ := by ring
-        have h2 : 3 * lam ^ 2 * η_cell * (2 * √(Real.pi * α * (t.1 - s)))⁻¹ =
-            3 * lam ^ 2 * η_cell * (2 * √(Real.pi * α))⁻¹ * (√(t.1 - s))⁻¹ := by
+        have h2 : 3 * lam ^ 2 * η_cell * (2 * √(Real.pi * α * (t.val - s)))⁻¹ =
+            3 * lam ^ 2 * η_cell * (2 * √(Real.pi * α))⁻¹ * (√(t.val - s))⁻¹ := by
           rw [hsqrt_split, mul_assoc, mul_inv]
           ring
         linarith
@@ -722,19 +723,19 @@ private lemma wholeLine_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSpac
         have h0 : ∀ y : ℝ, Dom (s, y) = 0 := fun y ↦ by dsimp only [Dom]; exact ite_eq_right hs
         simp [h0]
     let g_s : ℝ → ℝ := fun s ↦
-      lam ^ 2 * (Real.exp (a' ^ 2 * α * T / 4) / √(Real.pi * α)) * (√(t.1 - s))⁻¹ *
+      lam ^ 2 * (Real.exp (a' ^ 2 * α * T / 4) / √(Real.pi * α)) * (√(t.val - s))⁻¹ *
         (C₁ + 3 * M * Real.exp a' * Real.exp (γ * s)) * Real.exp (a' * |x|) +
-      3 * lam ^ 2 * η_cell * (2 * √(Real.pi * α))⁻¹ * (√(t.1 - s))⁻¹
-    have hgs_int : IntegrableOn g_s (Ioo 0 t.1) := by
-      have hinv := integrableOn_inv_sqrt_sub t.2.1
+      3 * lam ^ 2 * η_cell * (2 * √(Real.pi * α))⁻¹ * (√(t.val - s))⁻¹
+    have hgs_int : IntegrableOn g_s (Ioo 0 t.val) := by
+      have hinv := integrableOn_inv_sqrt_sub t.property.1
       have h1 : IntegrableOn (fun s ↦
           lam ^ 2 * (Real.exp (a' ^ 2 * α * T / 4) / √(Real.pi * α)) * C₁ * Real.exp (a' * |x|) *
-            (√(t.1 - s))⁻¹) (Ioo 0 t.1) := hinv.const_mul _
+            (√(t.val - s))⁻¹) (Ioo 0 t.val) := hinv.const_mul _
       have h2 : IntegrableOn (fun s ↦
           3 * lam ^ 2 * (Real.exp (a' ^ 2 * α * T / 4) / √(Real.pi * α)) * M * Real.exp a' *
-            Real.exp (a' * |x|) * (Real.exp (γ * s) * (√(t.1 - s))⁻¹)) (Ioo 0 t.1) := by
-        have hbd : IntegrableOn (fun s ↦ Real.exp (γ * s) * (√(t.1 - s))⁻¹) (Ioo 0 t.1) := by
-          refine (hinv.const_mul (Real.exp (γ * t.1))).mono'
+            Real.exp (a' * |x|) * (Real.exp (γ * s) * (√(t.val - s))⁻¹)) (Ioo 0 t.val) := by
+        have hbd : IntegrableOn (fun s ↦ Real.exp (γ * s) * (√(t.val - s))⁻¹) (Ioo 0 t.val) := by
+          refine (hinv.const_mul (Real.exp (γ * t.val))).mono'
             ((Real.continuous_exp.measurable.comp (measurable_const.mul measurable_id)).mul
               (((measurable_const.sub measurable_id).sqrt).inv)).aestronglyMeasurable ?_
           filter_upwards [ae_restrict_mem measurableSet_Ioo] with s hs
@@ -743,7 +744,7 @@ private lemma wholeLine_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSpac
             (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hs.2.le hγ)) (by positivity)
         exact hbd.const_mul _
       have h3 : IntegrableOn (fun s ↦
-          3 * lam ^ 2 * η_cell * (2 * √(Real.pi * α))⁻¹ * (√(t.1 - s))⁻¹) (Ioo 0 t.1) :=
+          3 * lam ^ 2 * η_cell * (2 * √(Real.pi * α))⁻¹ * (√(t.val - s))⁻¹) (Ioo 0 t.val) :=
         hinv.const_mul _
       refine ((h1.add h2).add h3).congr_fun
         (fun s _ ↦ by dsimp only [Pi.add_apply, g_s]; ring) measurableSet_Ioo
@@ -755,54 +756,54 @@ private lemma wholeLine_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSpac
       simp_rw [hnn]
       rw [posHalfLineSpaceTimeMeasure_def, lintegral_prod _ hDom_meas.ennreal_ofReal.aemeasurable]
       calc ∫⁻ s in Ioi (0 : ℝ), ∫⁻ y : ℝ, ENNReal.ofReal (Dom (s, y))
-          ≤ ∫⁻ s in Ioi (0 : ℝ), (Ioo 0 t.1).indicator (fun s ↦ ENNReal.ofReal (g_s s)) s :=
+          ≤ ∫⁻ s in Ioi (0 : ℝ), (Ioo 0 t.val).indicator (fun s ↦ ENNReal.ofReal (g_s s)) s :=
             lintegral_mono hinner_Dom
-        _ = ∫⁻ s in Ioo 0 t.1, ENNReal.ofReal (g_s s) := by
+        _ = ∫⁻ s in Ioo 0 t.val, ENNReal.ofReal (g_s s) := by
             rw [lintegral_indicator measurableSet_Ioo, Measure.restrict_restrict measurableSet_Ioo,
               inter_eq_self_of_subset_left Ioo_subset_Ioi_self]
-        _ = ENNReal.ofReal (∫ s in Ioo 0 t.1, g_s s) :=
+        _ = ENNReal.ofReal (∫ s in Ioo 0 t.val, g_s s) :=
             (ofReal_integral_eq_lintegral_ofReal hgs_int (.of_forall fun _ ↦ by
               dsimp only [g_s]; positivity)).symm
         _ < ⊤ := ENNReal.ofReal_lt_top
-    have hDom_le : ∫ z, Dom z ∂posHalfLineSpaceTimeMeasure ≤ ∫ s in Ioo 0 t.1, g_s s := by
+    have hDom_le : ∫ z, Dom z ∂posHalfLineSpaceTimeMeasure ≤ ∫ s in Ioo 0 t.val, g_s s := by
       have hnn_dom : ∀ z, 0 ≤ Dom z := fun z ↦ by dsimp only [Dom]; split_ifs <;> positivity
       have hlint : ∫⁻ z, ENNReal.ofReal (Dom z) ∂posHalfLineSpaceTimeMeasure ≤
-          ENNReal.ofReal (∫ s in Ioo 0 t.1, g_s s) := by
+          ENNReal.ofReal (∫ s in Ioo 0 t.val, g_s s) := by
         rw [posHalfLineSpaceTimeMeasure_def, lintegral_prod _ hDom_meas.ennreal_ofReal.aemeasurable]
         calc ∫⁻ s in Ioi (0 : ℝ), ∫⁻ y : ℝ, ENNReal.ofReal (Dom (s, y))
-            ≤ ∫⁻ s in Ioi (0 : ℝ), (Ioo 0 t.1).indicator (fun s ↦ ENNReal.ofReal (g_s s)) s :=
+            ≤ ∫⁻ s in Ioi (0 : ℝ), (Ioo 0 t.val).indicator (fun s ↦ ENNReal.ofReal (g_s s)) s :=
               lintegral_mono hinner_Dom
-          _ = ∫⁻ s in Ioo 0 t.1, ENNReal.ofReal (g_s s) := by
+          _ = ∫⁻ s in Ioo 0 t.val, ENNReal.ofReal (g_s s) := by
               rw [lintegral_indicator measurableSet_Ioo,
                 Measure.restrict_restrict measurableSet_Ioo,
                 inter_eq_self_of_subset_left Ioo_subset_Ioi_self]
-          _ = ENNReal.ofReal (∫ s in Ioo 0 t.1, g_s s) :=
+          _ = ENNReal.ofReal (∫ s in Ioo 0 t.val, g_s s) :=
               (ofReal_integral_eq_lintegral_ofReal hgs_int (.of_forall fun _ ↦ by
                 dsimp only [g_s]; positivity)).symm
       rw [← ofReal_integral_eq_lintegral_ofReal hDom_int (.of_forall hnn_dom)] at hlint
       exact (ENNReal.ofReal_le_ofReal_iff (setIntegral_nonneg measurableSet_Ioo fun _ _ ↦ by
         dsimp only [g_s]; positivity)).mp hlint
     -- Evaluate ∫_{0}^{t} g_s s ds
-    have hgs_le : ∫ s in Ioo 0 t.1, g_s s ≤
-        (E_err + (1 / 2) * M) * Real.exp (γ * t.1) * Real.exp (a' * |x|) := by
-      have hinv := integrableOn_inv_sqrt_sub t.2.1
+    have hgs_le : ∫ s in Ioo 0 t.val, g_s s ≤
+        (E_err + (1 / 2) * M) * Real.exp (γ * t.val) * Real.exp (a' * |x|) := by
+      have hinv := integrableOn_inv_sqrt_sub t.property.1
       let A₁ : ℝ := lam ^ 2 * (Real.exp (a' ^ 2 * α * T / 4) / √(Real.pi * α)) * C₁ *
         Real.exp (a' * |x|)
       let A₂ : ℝ := 3 * lam ^ 2 * (Real.exp (a' ^ 2 * α * T / 4) / √(Real.pi * α)) *
-        Real.exp a' * M * Real.exp (γ * t.1) * Real.exp (a' * |x|)
+        Real.exp a' * M * Real.exp (γ * t.val) * Real.exp (a' * |x|)
       let A₃ : ℝ := 3 * lam ^ 2 * η_cell * (2 * √(Real.pi * α))⁻¹
       have hdec : ∀ s : ℝ, g_s s =
-          A₁ * (√(t.1 - s))⁻¹ +
-            A₂ * (Real.exp (-(γ * (t.1 - s))) * (√(t.1 - s))⁻¹) +
-            A₃ * (√(t.1 - s))⁻¹ := fun s ↦ by
-        have hexp_id : Real.exp (γ * t.1) * Real.exp (-(γ * (t.1 - s))) = Real.exp (γ * s) := by
+          A₁ * (√(t.val - s))⁻¹ +
+            A₂ * (Real.exp (-(γ * (t.val - s))) * (√(t.val - s))⁻¹) +
+            A₃ * (√(t.val - s))⁻¹ := fun s ↦ by
+        have hexp_id : Real.exp (γ * t.val) * Real.exp (-(γ * (t.val - s))) = Real.exp (γ * s) := by
           rw [← Real.exp_add]; congr 1; ring
         dsimp only [g_s, A₁, A₂, A₃]
         linear_combination (3 * lam ^ 2 * (Real.exp (a' ^ 2 * α * T / 4) / √(Real.pi * α)) *
-          M * Real.exp a' * Real.exp (a' * |x|) * (√(t.1 - s))⁻¹) * hexp_id.symm
-      have hi1 : IntegrableOn (fun s ↦ A₁ * (√(t.1 - s))⁻¹) (Ioo 0 t.1) := hinv.const_mul A₁
-      have hi_exp : IntegrableOn (fun s ↦ Real.exp (-(γ * (t.1 - s))) * (√(t.1 - s))⁻¹)
-          (Ioo 0 t.1) := by
+          M * Real.exp a' * Real.exp (a' * |x|) * (√(t.val - s))⁻¹) * hexp_id.symm
+      have hi1 : IntegrableOn (fun s ↦ A₁ * (√(t.val - s))⁻¹) (Ioo 0 t.val) := hinv.const_mul A₁
+      have hi_exp : IntegrableOn (fun s ↦ Real.exp (-(γ * (t.val - s))) * (√(t.val - s))⁻¹)
+          (Ioo 0 t.val) := by
         refine hinv.mono'
           ((Real.continuous_exp.measurable.comp
             (measurable_const.mul (measurable_const.sub measurable_id)).neg).mul
@@ -811,24 +812,24 @@ private lemma wholeLine_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSpac
         rw [Real.norm_of_nonneg (by positivity)]
         exact mul_le_of_le_one_left (by positivity)
           (Real.exp_le_one_iff.mpr (by nlinarith [hs.2]))
-      have hi2 : IntegrableOn (fun s ↦ A₂ * (Real.exp (-(γ * (t.1 - s))) * (√(t.1 - s))⁻¹))
-          (Ioo 0 t.1) := hi_exp.const_mul A₂
-      have hi3 : IntegrableOn (fun s ↦ A₃ * (√(t.1 - s))⁻¹) (Ioo 0 t.1) := hinv.const_mul A₃
-      have hi12 : IntegrableOn (fun s ↦ A₁ * (√(t.1 - s))⁻¹ +
-          A₂ * (Real.exp (-(γ * (t.1 - s))) * (√(t.1 - s))⁻¹)) (Ioo 0 t.1) := hi1.add hi2
-      rw [show (fun s ↦ g_s s) = fun s ↦ A₁ * (√(t.1 - s))⁻¹ +
-            A₂ * (Real.exp (-(γ * (t.1 - s))) * (√(t.1 - s))⁻¹) + A₃ * (√(t.1 - s))⁻¹ from
+      have hi2 : IntegrableOn (fun s ↦ A₂ * (Real.exp (-(γ * (t.val - s))) * (√(t.val - s))⁻¹))
+          (Ioo 0 t.val) := hi_exp.const_mul A₂
+      have hi3 : IntegrableOn (fun s ↦ A₃ * (√(t.val - s))⁻¹) (Ioo 0 t.val) := hinv.const_mul A₃
+      have hi12 : IntegrableOn (fun s ↦ A₁ * (√(t.val - s))⁻¹ +
+          A₂ * (Real.exp (-(γ * (t.val - s))) * (√(t.val - s))⁻¹)) (Ioo 0 t.val) := hi1.add hi2
+      rw [show (fun s ↦ g_s s) = fun s ↦ A₁ * (√(t.val - s))⁻¹ +
+            A₂ * (Real.exp (-(γ * (t.val - s))) * (√(t.val - s))⁻¹) + A₃ * (√(t.val - s))⁻¹ from
           funext hdec,
         integral_add hi12 hi3, integral_add hi1 hi2,
         integral_const_mul, integral_const_mul, integral_const_mul,
-        integral_Ioo_inv_sqrt_sub t.2.1]
-      have hsqt : √t.1 ≤ √T := Real.sqrt_le_sqrt t.2.2
-      have hexp_t_ge1 : 1 ≤ Real.exp (γ * t.1) := Real.one_le_exp (mul_nonneg hγ t.2.1)
+        integral_Ioo_inv_sqrt_sub t.property.1]
+      have hsqt : √t.val ≤ √T := Real.sqrt_le_sqrt t.property.2
+      have hexp_t_ge1 : 1 ≤ Real.exp (γ * t.val) := Real.one_le_exp (mul_nonneg hγ t.property.1)
       have hexp_x_ge1 : 1 ≤ Real.exp (a' * |x|) := Real.one_le_exp (mul_nonneg ha' (abs_nonneg x))
-      have hb1 : A₁ * (2 * √t.1) ≤
+      have hb1 : A₁ * (2 * √t.val) ≤
           (C_exp * B₂ * Real.exp (-(g.lNat : ℝ)) + 3 * C_exp * B * Real.exp a' / g.R ^ 12) *
-            Real.exp (γ * t.1) * Real.exp (a' * |x|) := by
-        have h1 : A₁ * (2 * √t.1) ≤
+            Real.exp (γ * t.val) * Real.exp (a' * |x|) := by
+        have h1 : A₁ * (2 * √t.val) ≤
             (C_exp * B₂ * Real.exp (-(g.lNat : ℝ)) + 3 * C_exp * B * Real.exp a' / g.R ^ 12) *
               Real.exp (a' * |x|) := by
           have heq : (C_exp * B₂ * Real.exp (-(g.lNat : ℝ)) +
@@ -838,33 +839,33 @@ private lemma wholeLine_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSpac
             dsimp only [C_exp, C₁]; ring
           rw [heq]; dsimp only [A₁]
           exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
-        calc A₁ * (2 * √t.1)
+        calc A₁ * (2 * √t.val)
             ≤ (C_exp * B₂ * Real.exp (-(g.lNat : ℝ)) + 3 * C_exp * B * Real.exp a' / g.R ^ 12) *
                 Real.exp (a' * |x|) := h1
           _ ≤ (C_exp * B₂ * Real.exp (-(g.lNat : ℝ)) + 3 * C_exp * B * Real.exp a' / g.R ^ 12) *
-                Real.exp (γ * t.1) * Real.exp (a' * |x|) :=
+                Real.exp (γ * t.val) * Real.exp (a' * |x|) :=
               mul_le_mul_of_nonneg_right
                 (le_mul_of_one_le_right (by have := g.hR; positivity) hexp_t_ge1)
                 (Real.exp_pos _).le
-      have hb2 : A₂ * ∫ s in Ioo 0 t.1, Real.exp (-(γ * (t.1 - s))) * (√(t.1 - s))⁻¹ ≤
-          (1 / 2) * M * Real.exp (γ * t.1) * Real.exp (a' * |x|) := by
-        have hc := hγ_contr t.1 t.2
-        have heq : A₂ * ∫ s in Ioo 0 t.1, Real.exp (-(γ * (t.1 - s))) * (√(t.1 - s))⁻¹ =
-            M * Real.exp (γ * t.1) * Real.exp (a' * |x|) *
+      have hb2 : A₂ * ∫ s in Ioo 0 t.val, Real.exp (-(γ * (t.val - s))) * (√(t.val - s))⁻¹ ≤
+          (1 / 2) * M * Real.exp (γ * t.val) * Real.exp (a' * |x|) := by
+        have hc := hγ_contr t.val t.property
+        have heq : A₂ * ∫ s in Ioo 0 t.val, Real.exp (-(γ * (t.val - s))) * (√(t.val - s))⁻¹ =
+            M * Real.exp (γ * t.val) * Real.exp (a' * |x|) *
               ((3 * lam ^ 2 * (Real.exp (a' ^ 2 * α * T / 4) / √(Real.pi * α)) * Real.exp a') *
-                ∫ s in Ioo 0 t.1, Real.exp (-(γ * (t.1 - s))) * (√(t.1 - s))⁻¹) := by
+                ∫ s in Ioo 0 t.val, Real.exp (-(γ * (t.val - s))) * (√(t.val - s))⁻¹) := by
           dsimp only [A₂]; ring
         rw [heq]
         have hmul := mul_le_mul_of_nonneg_left hc (by positivity :
-          0 ≤ M * Real.exp (γ * t.1) * Real.exp (a' * |x|))
+          0 ≤ M * Real.exp (γ * t.val) * Real.exp (a' * |x|))
         linarith
-      have hb3 : A₃ * (2 * √t.1) ≤ 3 * lam ^ 2 * (√T / √(Real.pi * α)) * η_cell *
-          Real.exp (γ * t.1) * Real.exp (a' * |x|) := by
+      have hb3 : A₃ * (2 * √t.val) ≤ 3 * lam ^ 2 * (√T / √(Real.pi * α)) * η_cell *
+          Real.exp (γ * t.val) * Real.exp (a' * |x|) := by
         have hne : √(Real.pi * α) ≠ 0 := by positivity
-        have heq : A₃ * (2 * √t.1) = 3 * lam ^ 2 * (√t.1 / √(Real.pi * α)) * η_cell := by
+        have heq : A₃ * (2 * √t.val) = 3 * lam ^ 2 * (√t.val / √(Real.pi * α)) * η_cell := by
           dsimp only [A₃]; field_simp [hne]
         rw [heq]
-        have h1 : 3 * lam ^ 2 * (√t.1 / √(Real.pi * α)) * η_cell ≤
+        have h1 : 3 * lam ^ 2 * (√t.val / √(Real.pi * α)) * η_cell ≤
             3 * lam ^ 2 * (√T / √(Real.pi * α)) * η_cell := by gcongr
         have hnn : 0 ≤ 3 * lam ^ 2 * (√T / √(Real.pi * α)) * η_cell := by positivity
         exact h1.trans ((le_mul_of_one_le_right hnn hexp_t_ge1).trans
@@ -878,19 +879,20 @@ private lemma wholeLine_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSpac
   have hM_le : M ≤ E_err + (1 / 2) * M := by
     refine Finset.sup'_le hne_grid _ fun p _ ↦ ?_
     rcases p with ⟨m, l⟩
-    have h1 := hstep ⟨g.tGrid m.1, htGrid_mem m⟩ (g.yGrid l.1) (V_grid m l) (hReal.grid_eq m l)
+    have h1 := hstep ⟨g.tGrid m.val, htGrid_mem m⟩ (g.yGrid l.val) (V_grid m l) (hReal.grid_eq m l)
     dsimp only [wGrid]
     have hmul := mul_le_mul_of_nonneg_left h1
-      (mul_nonneg (Real.exp_pos (-(γ * g.tGrid m.1))).le (Real.exp_pos (-(a' * |g.yGrid l.1|))).le)
-    have hcancel : Real.exp (-(γ * g.tGrid m.1)) * Real.exp (-(a' * |g.yGrid l.1|)) *
-          ((E_err + (1 / 2) * M) * Real.exp (γ * g.tGrid m.1) * Real.exp (a' * |g.yGrid l.1|)) =
+      (mul_nonneg (Real.exp_pos (-(γ * g.tGrid m.val))).le (Real.exp_pos
+          (-(a' * |g.yGrid l.val|))).le)
+    have hcancel : Real.exp (-(γ * g.tGrid m.val)) * Real.exp (-(a' * |g.yGrid l.val|)) *
+          ((E_err + (1 / 2) * M) * Real.exp (γ * g.tGrid m.val) * Real.exp (a' * |g.yGrid l.val|)) =
         E_err + (1 / 2) * M := by
-      have h1e : Real.exp (-(γ * g.tGrid m.1)) * Real.exp (γ * g.tGrid m.1) = 1 := by
+      have h1e : Real.exp (-(γ * g.tGrid m.val)) * Real.exp (γ * g.tGrid m.val) = 1 := by
         rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
-      have h2e : Real.exp (-(a' * |g.yGrid l.1|)) * Real.exp (a' * |g.yGrid l.1|) = 1 := by
+      have h2e : Real.exp (-(a' * |g.yGrid l.val|)) * Real.exp (a' * |g.yGrid l.val|) = 1 := by
         rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
       linear_combination (E_err + (1 / 2) * M) *
-        (Real.exp (-(a' * |g.yGrid l.1|)) * Real.exp (a' * |g.yGrid l.1|) * h1e + h2e)
+        (Real.exp (-(a' * |g.yGrid l.val|)) * Real.exp (a' * |g.yGrid l.val|) * h1e + h2e)
     linarith
   have hM_2E : M ≤ 2 * E_err := by linarith
   intro q
@@ -979,7 +981,8 @@ theorem wholeLineMildShe_law_unique {Ω₁ Ω₂ : Type*}
         _ = 1 / 2 := by
             have hne : K_diff + 1 ≠ 0 := by positivity
             field_simp [hne]
-  let W_q : ℝ := (r : ℝ) * ∑ q : Fin r, ξ q ^ 2 * (Real.exp (γ * (tq q).1) * Real.exp (a' * |xq q|))
+  let W_q : ℝ := (r : ℝ) * ∑ q : Fin r, ξ q ^ 2 * (Real.exp (γ * (tq q).val) * Real.exp
+      (a' * |xq q|))
   have hWq_nn : 0 ≤ W_q :=
     mul_nonneg (Nat.cast_nonneg r) (Finset.sum_nonneg fun _ _ ↦ by positivity)
   let η : ℝ := (ε / 2) ^ 2 / (2 * (W_q + 1))
@@ -994,11 +997,11 @@ theorem wholeLineMildShe_law_unique {Ω₁ Ω₂ : Type*}
   let ε_P : ℝ := √(η_cell / 4)
   have hεP_pos : 0 < ε_P := Real.sqrt_pos.mpr (by positivity)
   let P_box : Icc (0 : ℝ) T × Icc (-(lNat : ℝ)) (lNat : ℝ) → ℝ :=
-    fun p ↦ lineHeatPropagatorPath α T z₀ p.1 p.2.1
+    fun p ↦ lineHeatPropagatorPath α T z₀ p.1 p.2.val
   have hP_cont : Continuous P_box := by
     have h1 : Continuous (fun p : Icc (0 : ℝ) T × ℝ ↦ lineHeatPropagatorPath α T z₀ p.1 p.2) :=
       (Homeomorph.curry.symm (lineHeatPropagatorPath α T z₀)).continuous
-    exact h1.comp (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))
+    exact h1.comp (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
   have hP_uc : UniformContinuous P_box := CompactSpace.uniformContinuous_of_continuous hP_cont
   obtain ⟨δ_P, hδP_pos, hδP⟩ := Metric.uniformContinuous_iff.mp hP_uc ε_P hεP_pos
   -- Choose mesh size δ_mesh so both P increment and Walsh BDG increment are small
@@ -1012,15 +1015,15 @@ theorem wholeLineMildShe_law_unique {Ω₁ Ω₂ : Type*}
   obtain ⟨mX, hMx, hMx_dx⟩ := exists_nat_ge_div (a := 1) hδm_pos
   let g : ClampGrid :=
     { α := α, lam := lam, T := T, a₀ := 0, K := K, lNat := lNat, mX := mX, R := R,
-      r := r, tq := fun q ↦ (tq q).1, xq := xq,
+      r := r, tq := fun q ↦ (tq q).val, xq := xq,
       hα := hα, ha₀ := le_rfl, ha₀T := hT, hK := hK, hL := hL, hMx := hMx, hR := hR,
-      htq := fun q ↦ (tq q).2 }
+      htq := fun q ↦ (tq q).property }
   have hg_dt_le : g.dt ≤ δ_mesh := by
     change (T - 0) / (K : ℝ) ≤ δ_mesh; rw [sub_zero]; exact hK_dt
   have hg_dx_le : g.dx ≤ δ_mesh := hMx_dx
   have hP_inc : ∀ (t₁ t₂ : Icc (0 : ℝ) T) (x₁ x₂ : ℝ),
       |x₁| ≤ (g.lNat : ℝ) → |x₂| ≤ (g.lNat : ℝ) →
-      |t₁.1 - t₂.1| ≤ g.dt → |x₁ - x₂| ≤ g.dx →
+      |t₁.val - t₂.val| ≤ g.dt → |x₁ - x₂| ≤ g.dx →
       |lineHeatPropagatorPath α T z₀ t₁ x₁ - lineHeatPropagatorPath α T z₀ t₂ x₂| ≤ ε_P := by
     intro t₁ t₂ x₁ x₂ hx₁ hx₂ hdt hdx
     have hx₁m : x₁ ∈ Icc (-(lNat : ℝ)) (lNat : ℝ) := abs_le.mp hx₁
@@ -1029,7 +1032,7 @@ theorem wholeLineMildShe_law_unique {Ω₁ Ω₂ : Type*}
         (t₂, ⟨x₂, hx₂m⟩) < δ_P := by
       rw [Prod.dist_eq, max_lt_iff]
       refine ⟨?_, ?_⟩
-      · change |t₁.1 - t₂.1| < δ_P
+      · change |t₁.val - t₂.val| < δ_P
         linarith [hg_dt_le.trans (min_le_left _ _)]
       · change |x₁ - x₂| < δ_P
         linarith [hg_dx_le.trans (min_le_left _ _)]
@@ -1106,26 +1109,26 @@ theorem wholeLineMildShe_law_unique {Ω₁ Ω₂ : Type*}
       ∫ om, Complex.exp (↑(∑ q : Fin r, ξ q * V₁_q q om) * Complex.I) ∂μ₁‖ ≤ ε / 2 :=
     norm_integral_cexp_lincomb_sub_le
       (fun q ↦ memLp_two_of_memLp_even (by norm_num) (hZ14_1 (tq q) (xq q)).1)
-      hR₁.query_memLp ξ (fun q ↦ Real.exp (γ * (tq q).1) * Real.exp (a' * |xq q|))
+      hR₁.query_memLp ξ (fun q ↦ Real.exp (γ * (tq q).val) * Real.exp (a' * |xq q|))
       (by positivity)
       (fun q ↦ (hq₁ q).trans (by
         have h1 : 2 * (C_exp * B₂ * Real.exp (-(g.lNat : ℝ)) +
             3 * C_exp * B * Real.exp a' / g.R ^ 12 + C_disc * η_cell) *
-            Real.exp (γ * (tq q).1) * Real.exp (a' * |xq q|) ≤
-            2 * η * Real.exp (γ * (tq q).1) * Real.exp (a' * |xq q|) := by gcongr
+            Real.exp (γ * (tq q).val) * Real.exp (a' * |xq q|) ≤
+            2 * η * Real.exp (γ * (tq q).val) * Real.exp (a' * |xq q|) := by gcongr
         linarith))
       hW_eta
   have hbound₂ : ‖∫ om, Complex.exp (↑(∑ q : Fin r, ξ q * Z₂ om (tq q) (xq q)) * Complex.I) ∂μ₂ -
       ∫ om, Complex.exp (↑(∑ q : Fin r, ξ q * V₂_q q om) * Complex.I) ∂μ₂‖ ≤ ε / 2 :=
     norm_integral_cexp_lincomb_sub_le
       (fun q ↦ memLp_two_of_memLp_even (by norm_num) (hZ14_2 (tq q) (xq q)).1)
-      hR₂.query_memLp ξ (fun q ↦ Real.exp (γ * (tq q).1) * Real.exp (a' * |xq q|))
+      hR₂.query_memLp ξ (fun q ↦ Real.exp (γ * (tq q).val) * Real.exp (a' * |xq q|))
       (by positivity)
       (fun q ↦ (hq₂ q).trans (by
         have h1 : 2 * (C_exp * B₂ * Real.exp (-(g.lNat : ℝ)) +
             3 * C_exp * B * Real.exp a' / g.R ^ 12 + C_disc * η_cell) *
-            Real.exp (γ * (tq q).1) * Real.exp (a' * |xq q|) ≤
-            2 * η * Real.exp (γ * (tq q).1) * Real.exp (a' * |xq q|) := by gcongr
+            Real.exp (γ * (tq q).val) * Real.exp (a' * |xq q|) ≤
+            2 * η * Real.exp (γ * (tq q).val) * Real.exp (a' * |xq q|) := by gcongr
         linarith))
       hW_eta
   have htri : ‖(∫ om, Complex.exp (↑(∑ q : Fin r, ξ q * Z₁ om (tq q) (xq q)) * Complex.I) ∂μ₁) -

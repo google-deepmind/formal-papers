@@ -4,7 +4,7 @@ public import PaperLib.Combinatorics.SimpleGraph.HammingGraph
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Combinatorics.SimpleGraph.Cayley
 
-import CslibFrontier.Foundations.BooleanAnalysis.Hypercube
+import PaperLib.Combinatorics.BooleanFunction.HypercubeSubgraph
 
 /-!
 # Induced Subgraphs of Hypercubes, Abelian Cayley Graphs, and Uniform Hamming Graphs
@@ -13,10 +13,11 @@ This module proves induced subgraph maximum-degree lower bounds for the Boolean 
 symmetric finite abelian Cayley graphs, and uniform $m$-ary Hamming graphs $H(n, m)$ under
 standard Lean axioms:
 
-1. **Huang's (2019) hypercube induced subgraph bounds**: building on upstream
-   `Cslib.BitString.exists_mem_sqrt_card_le_card_update_mem`, every subset $S \subseteq \Omega_n$
-   with $2 |S| > 2^n$ contains a vertex with at least $\sqrt{n}$ hypercube neighbors in $S$,
-   forcing `Nat.ceil (Real.sqrt (n : ℝ)) ≤ ((hypercubeGraph n).induce S).maxDegree`.
+1. **Huang's (2019) hypercube induced subgraph bounds**: building on
+   `PaperLib.SimpleGraph.sqrt_le_maxDegree_induce_hypercubeGraph_finset_of_card_gt`, every subset
+   $S \subseteq \Omega_n$ with $2 |S| > 2^n$ contains a vertex with at least $\sqrt{n}$ hypercube
+   neighbors in $S$, forcing
+   `Nat.ceil (Real.sqrt (n : ℝ)) ≤ ((hypercubeGraph n).induce S).maxDegree`.
 2. **Potechin–Tsang (2020) abelian Cayley and uniform Hamming induced subgraph bounds**: for any
    finite additive commutative group $G$, symmetric loop-free generating finset $s \subseteq G$,
    and vertex subset $U \subseteq G$ with $|G| < 2 |U|$, the induced subgraph of
@@ -56,28 +57,20 @@ open _root_.SimpleGraph
 
 section HypercubeSubgraph
 
-private lemma update_not_injective {ι : Type*} [DecidableEq ι] (x : ι → Bool) :
-    Function.Injective (fun i : ι ↦ Function.update x i (!x i)) := by
-  intro i₁ i₂ h
-  by_contra hne
-  have hval := congrFun h i₁
-  simp only [Function.update_self, Function.update_of_ne hne] at hval
-  exact Bool.not_ne_self (x i₁) hval
-
 private lemma degree_induce_finset_eq {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (S : Finset V) [DecidableRel (G.induce (S : Set V)).Adj]
     (u : (S : Set V)) :
-    (G.induce (S : Set V)).degree u = (G.neighborFinset u.1 ∩ S).card := by
+    (G.induce (S : Set V)).degree u = (G.neighborFinset u.val ∩ S).card := by
   rw [← card_neighborFinset_eq_degree]
-  refine Finset.card_bij (fun (w : (S : Set V)) _ ↦ w.1) ?_ ?_ ?_
+  refine Finset.card_bij (fun (w : (S : Set V)) _ ↦ w.val) ?_ ?_ ?_
   · intro w hw
     exact Finset.mem_inter.mpr
-      ⟨(mem_neighborFinset G u.1 w.1).mpr ((mem_neighborFinset _ u w).mp hw), w.2⟩
+      ⟨(mem_neighborFinset G u.val w.val).mpr ((mem_neighborFinset _ u w).mp hw), w.property⟩
   · intro _ _ _ _ h
     exact Subtype.ext h
   · intro x hx
     obtain ⟨hadj, hxS⟩ := Finset.mem_inter.mp hx
-    exact ⟨⟨x, hxS⟩, (mem_neighborFinset _ u ⟨x, hxS⟩).mpr ((mem_neighborFinset G u.1 x).mp hadj),
+    exact ⟨⟨x, hxS⟩, (mem_neighborFinset _ u ⟨x, hxS⟩).mpr ((mem_neighborFinset G u.val x).mp hadj),
       rfl⟩
 
 /-- **Huang's Induced Hypercube Subgraph Theorem (Vertex Form)**: every subset `S` of
@@ -86,23 +79,23 @@ neighbors inside `S`. -/
 theorem exists_mem_sqrt_le_card_neighborFinset_inter_hypercubeGraph {n : ℕ}
     {S : Finset (Fin n → Bool)} (hS : 2 ^ n < 2 * S.card) :
     ∃ u ∈ S, Real.sqrt (n : ℝ) ≤ (((hypercubeGraph n).neighborFinset u ∩ S).card : ℝ) := by
-  have hS' : 2 ^ Fintype.card (Fin n) < 2 * S.card := by simpa using hS
-  obtain ⟨u, hu, hle⟩ :=
-    Cslib.BitString.exists_mem_sqrt_card_le_card_update_mem hS' (Finset.univ : Finset (Fin n))
-  have hcard :
-      ((Finset.univ : Finset (Fin n)).filter fun i ↦ Function.update u i (!u i) ∈ S).card =
-        ((hypercubeGraph n).neighborFinset u ∩ S).card := by
-    rw [← Finset.card_image_of_injective _ (update_not_injective u)]
-    congr 1
-    ext y
-    simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_inter,
-      mem_neighborFinset, hypercubeGraph_adj_iff_exists_update_not]
-    exact ⟨fun ⟨i, hiS, hy⟩ ↦ ⟨⟨i, hy.symm⟩, hy ▸ hiS⟩,
-      fun ⟨⟨i, hy⟩, hyS⟩ ↦ ⟨i, hy ▸ hyS, hy.symm⟩⟩
-  refine ⟨u, hu, ?_⟩
-  simpa [hcard] using hle
+  have hne : S.Nonempty := Finset.card_pos.mp (by have : 0 < 2 ^ n := Nat.two_pow_pos n; omega)
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · obtain ⟨u, hu⟩ := hne
+    exact ⟨u, hu, by simp⟩
+  · have hS' : 2 ^ (n - 1) < S.card := by
+      have hpow : 2 ^ n = 2 * 2 ^ (n - 1) := by
+        conv_lhs => rw [show n = (n - 1) + 1 by omega, pow_succ']
+      omega
+    have hmax := sqrt_le_maxDegree_induce_hypercubeGraph_finset_of_card_gt hn S hS'
+    have : Nonempty (S : Set (Fin n → Bool)) := ⟨⟨hne.choose, hne.choose_spec⟩⟩
+    obtain ⟨u, hu⟩ :=
+      ((hypercubeGraph n).induce (S : Set (Fin n → Bool))).exists_maximal_degree_vertex
+    refine ⟨u.val, u.property, ?_⟩
+    rw [← degree_induce_finset_eq (hypercubeGraph n) S u, ← hu]
+    exact hmax
 
-private theorem sqrt_le_maxDegree_induce_hypercubeGraph {n : ℕ} {S : Finset (Fin n → Bool)}
+private theorem sqrt_le_maxDegree_induce_hypercubeGraph_aux {n : ℕ} {S : Finset (Fin n → Bool)}
     (hS : 2 ^ n < 2 * S.card) :
     Real.sqrt (n : ℝ) ≤ (((hypercubeGraph n).induce (S : Set (Fin n → Bool))).maxDegree : ℝ) := by
   obtain ⟨u, hu, hdeg⟩ := exists_mem_sqrt_le_card_neighborFinset_inter_hypercubeGraph hS
@@ -116,7 +109,7 @@ theorem ceil_sqrt_le_maxDegree_induce_hypercubeGraph {n : ℕ} {S : Finset (Fin 
     (hS : 2 ^ n < 2 * S.card) :
     Nat.ceil (Real.sqrt (n : ℝ)) ≤
       ((hypercubeGraph n).induce (S : Set (Fin n → Bool))).maxDegree :=
-  Nat.ceil_le.mpr (sqrt_le_maxDegree_induce_hypercubeGraph hS)
+  Nat.ceil_le.mpr (sqrt_le_maxDegree_induce_hypercubeGraph_aux hS)
 
 end HypercubeSubgraph
 
@@ -144,8 +137,8 @@ private lemma exists_negClass_reps {G : Type*} [AddCommGroup G] (s : Finset G) :
         rw [Finset.sum_const, smul_eq_mul, mul_comm]
   let D := pairs.card
   let eP : Fin D ≃ pairs := pairs.equivFin.symm
-  have hex : ∀ r : Fin D, ∃ x ∈ s, (eP r).1 = ({x, -x} : Finset G) := fun r ↦ by
-    obtain ⟨x, hx, heq⟩ := Finset.mem_image.mp (eP r).2
+  have hex : ∀ r : Fin D, ∃ x ∈ s, (eP r).val = ({x, -x} : Finset G) := fun r ↦ by
+    obtain ⟨x, hx, heq⟩ := Finset.mem_image.mp (eP r).property
     exact ⟨x, hx, heq.symm⟩
   choose g hg_mem hg_pair using hex
   refine ⟨D, g, hcard_le, hg_mem, fun r₁ r₂ hne ↦ ⟨fun heq ↦ hne ?_, fun hneg ↦ hne ?_⟩⟩
@@ -231,20 +224,20 @@ theorem sqrt_div_two_le_maxDegree_induce_addCayley
       exact hsub ▸ hd_mem
   let toNbr : {z' : Fin D → Bool // z' ∈ N} →
       ((addCayley (s : Set G)).induce (U : Set G)).neighborFinset u₀ := fun z' ↦ by
-    refine ⟨⟨φ x₀ z'.1, (Finset.mem_filter.mp (Finset.mem_inter.mp z'.2).2).2⟩, ?_⟩
+    refine ⟨⟨φ x₀ z'.val, (Finset.mem_filter.mp (Finset.mem_inter.mp z'.property).2).2⟩, ?_⟩
     rw [mem_neighborFinset, induce_adj]
     obtain ⟨r, hr⟩ := hypercubeGraph_adj_iff_exists_update_not.mp
-      ((mem_neighborFinset _ _ _).mp (Finset.mem_inter.mp z'.2).1)
-    change (addCayley (s : Set G)).Adj (φ x₀ z) (φ x₀ z'.1)
+      ((mem_neighborFinset _ _ _).mp (Finset.mem_inter.mp z'.property).1)
+    change (addCayley (s : Set G)).Adj (φ x₀ z) (φ x₀ z'.val)
     rw [hr]
     exact hadj_flip r
   have htoNbr_inj : Function.Injective toNbr := by
     intro z₁ z₂ h
-    have hφ : φ x₀ z₁.1 = φ x₀ z₂.1 := congrArg (fun w ↦ w.1.1) h
+    have hφ : φ x₀ z₁.val = φ x₀ z₂.val := congrArg (fun w ↦ w.val.val) h
     obtain ⟨r₁, hr₁⟩ := hypercubeGraph_adj_iff_exists_update_not.mp
-      ((mem_neighborFinset _ _ _).mp (Finset.mem_inter.mp z₁.2).1)
+      ((mem_neighborFinset _ _ _).mp (Finset.mem_inter.mp z₁.property).1)
     obtain ⟨r₂, hr₂⟩ := hypercubeGraph_adj_iff_exists_update_not.mp
-      ((mem_neighborFinset _ _ _).mp (Finset.mem_inter.mp z₂.2).1)
+      ((mem_neighborFinset _ _ _).mp (Finset.mem_inter.mp z₂.property).1)
     have hr_eq : r₁ = r₂ := by
       by_contra hne
       have hd_eq : (if z r₁ then -g r₁ else g r₁) = (if z r₂ then -g r₂ else g r₂) := by

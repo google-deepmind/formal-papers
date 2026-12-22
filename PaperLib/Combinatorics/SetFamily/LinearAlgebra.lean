@@ -1,8 +1,10 @@
 module
 
-public import CslibFrontier.Foundations.Combinatorics.SmallSubsets
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Combinatorics.SetFamily.Intersecting
+public import Mathlib.Data.Finset.Powerset
 public import Mathlib.Data.Finset.Sups
+public import Mathlib.Data.Fintype.Powerset
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 
@@ -34,13 +36,20 @@ under pairwise intersection-size restrictions:
 * `Finset.subsetMonomial`, `Finset.multilinearSubmodule`, `Finset.finrank_multilinearSubmodule`:
   subset-inclusion monomials, bounded-degree multilinear subspace, and its exact dimension.
 * `Finset.card_le_sum_choose_of_isIntersectingOf`: Babai–Frankl nonuniform `L`-intersecting bound.
-* `Finset.card_le_choose_of_sized_isIntersectingOf`: Ray-Chaudhuri–Wilson uniform bound.
+* `Finset.card_le_choose_of_sized_isIntersectingOf`,
+  `Finset.card_le_choose_of_sized_isIntersectingOf_of_card_le`: Ray-Chaudhuri–Wilson uniform
+  bounds.
 * `Finset.card_le_sum_choose_of_isModIntersectingOf`,
   `Finset.card_le_sum_choose_of_sized_pairwise_card_inter_ne`,
   `Finset.card_le_sum_choose_of_sized_forall_card_inter_ne`: Frankl–Wilson prime-modular bounds.
+
+## References
+
+* Jun Gao, Hong Liu, Zixiang Xu, *Stability Through Non-Shadows*, arXiv:2212.07821 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset
 open scoped FinsetFamily
@@ -120,7 +129,7 @@ variable {α β : Type*} [DecidableEq α] [DecidableEq β]
 
 /-- A family `𝒜` of finite subsets of `α` is modular `L`-intersecting modulo `p` if for every pair
 of distinct members `s, t ∈ 𝒜`, the cast of `#(s ∩ t)` to `ZMod p` belongs to `L`. -/
-def IsModIntersectingOf (p : ℕ) (L : Set (ZMod p)) (𝒜 : Set (Finset α)) : Prop :=
+@[expose] def IsModIntersectingOf (p : ℕ) (L : Set (ZMod p)) (𝒜 : Set (Finset α)) : Prop :=
   𝒜.Pairwise fun s t ↦ (#(s ∩ t) : ZMod p) ∈ L
 
 /-- Definitional unfolding of `Set.IsModIntersectingOf`. -/
@@ -128,7 +137,7 @@ theorem isModIntersectingOf_def (p : ℕ) (L : Set (ZMod p)) (𝒜 : Set (Finset
     IsModIntersectingOf p L 𝒜 = 𝒜.Pairwise fun s t ↦ (#(s ∩ t) : ZMod p) ∈ L := rfl
 
 /-- Explicit pairwise characterization of `Set.IsModIntersectingOf`. -/
-@[simp, grind =]
+@[grind =]
 theorem isModIntersectingOf_iff {p : ℕ} {L : Set (ZMod p)} {𝒜 : Set (Finset α)} :
     IsModIntersectingOf p L 𝒜 ↔
       ∀ ⦃s⦄, s ∈ 𝒜 → ∀ ⦃t⦄, t ∈ 𝒜 → s ≠ t → (#(s ∩ t) : ZMod p) ∈ L := Iff.rfl
@@ -228,7 +237,7 @@ variable {α : Type*} [DecidableEq α] [Fintype α]
 
 /-- The Majumdar nonuniform star-extension family `{C} ∪ {insert x C | x ∈ univ \ C}` with core
 `C ⊆ α`. Every pair of distinct members intersects in `C` of cardinality `#C`. -/
-def majumdarStar (C : Finset α) : Finset (Finset α) :=
+@[expose] def majumdarStar (C : Finset α) : Finset (Finset α) :=
   insert C ((univ \ C).image fun x ↦ insert x C)
 
 /-- Definitional unfolding of `Finset.majumdarStar`. -/
@@ -279,7 +288,7 @@ section MajumdarInequality
 variable {α : Type*} [DecidableEq α]
 
 /-- Rational `0`-`1` indicator vector `α → ℚ` of a finite subset `A : Finset α`. -/
-def indicatorVec (A : Finset α) : α → ℚ := fun x ↦ if x ∈ A then 1 else 0
+@[expose] def indicatorVec (A : Finset α) : α → ℚ := fun x ↦ if x ∈ A then 1 else 0
 
 /-- Definitional unfolding of `Finset.indicatorVec`. -/
 theorem indicatorVec_def (A : Finset α) :
@@ -303,53 +312,55 @@ indicator vectors `(indicatorVec A)_{A ∈ 𝒜}` in `α → ℚ` are linearly i
 theorem linearIndependent_indicatorVec_of_isIntersectingOf_singleton
     {𝒜 : Finset (Finset α)} {k : ℕ} (hk : 1 ≤ k)
     (h𝒜 : Set.IsIntersectingOf {k} (𝒜 : Set (Finset α))) (hgt : ∀ A ∈ 𝒜, k < #A) :
-    LinearIndependent ℚ (fun A : ↥𝒜 ↦ A.1.indicatorVec) := by
+    LinearIndependent ℚ (fun A : ↥𝒜 ↦ A.val.indicatorVec) := by
   rw [Fintype.linearIndependent_iff]
   intro c hc A
   let U : Finset α := 𝒜.biUnion id
-  have h0 : ∀ x : α, ∑ B : ↥𝒜, c B * B.1.indicatorVec x = 0 := fun x ↦ by
+  have h0 : ∀ x : α, ∑ B : ↥𝒜, c B * B.val.indicatorVec x = 0 := fun x ↦ by
     simpa [Finset.sum_apply, Pi.smul_apply] using congr_fun hc x
-  have hdot : ∑ x ∈ U, (∑ B : ↥𝒜, c B * B.1.indicatorVec x) *
-      (∑ D : ↥𝒜, c D * D.1.indicatorVec x) = 0 := by
+  have hdot : ∑ x ∈ U, (∑ B : ↥𝒜, c B * B.val.indicatorVec x) *
+      (∑ D : ↥𝒜, c D * D.val.indicatorVec x) = 0 := by
     simp_rw [h0, zero_mul, Finset.sum_const_zero]
-  have hexp : ∑ x ∈ U, (∑ B : ↥𝒜, c B * B.1.indicatorVec x) *
-      (∑ D : ↥𝒜, c D * D.1.indicatorVec x) =
-      ∑ B : ↥𝒜, ((#B.1 : ℚ) - k) * (c B) ^ 2 + (k : ℚ) * (∑ B : ↥𝒜, c B) ^ 2 := by
-    calc ∑ x ∈ U, (∑ B : ↥𝒜, c B * B.1.indicatorVec x) * (∑ D : ↥𝒜, c D * D.1.indicatorVec x)
+  have hexp : ∑ x ∈ U, (∑ B : ↥𝒜, c B * B.val.indicatorVec x) *
+      (∑ D : ↥𝒜, c D * D.val.indicatorVec x) =
+      ∑ B : ↥𝒜, ((#B.val : ℚ) - k) * (c B) ^ 2 + (k : ℚ) * (∑ B : ↥𝒜, c B) ^ 2 := by
+    calc ∑ x ∈ U, (∑ B : ↥𝒜, c B * B.val.indicatorVec x) * (∑ D : ↥𝒜, c D * D.val.indicatorVec x)
       _ = ∑ B : ↥𝒜, ∑ D : ↥𝒜, c B * c D *
-            (∑ x ∈ U, B.1.indicatorVec x * D.1.indicatorVec x) := by
+            (∑ x ∈ U, B.val.indicatorVec x * D.val.indicatorVec x) := by
           simp_rw [Finset.sum_mul_sum]; rw [Finset.sum_comm]
           refine Finset.sum_congr rfl fun B _ ↦ ?_
           rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun D _ ↦ ?_
           rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
-      _ = ∑ B : ↥𝒜, ∑ D : ↥𝒜, c B * c D * (if B = D then (#B.1 : ℚ) else (k : ℚ)) := by
+      _ = ∑ B : ↥𝒜, ∑ D : ↥𝒜, c B * c D * (if B = D then (#B.val : ℚ) else (k : ℚ)) := by
           refine Finset.sum_congr rfl fun B _ ↦ Finset.sum_congr rfl fun D _ ↦ ?_
-          rw [sum_indicatorVec_mul (show B.1 ⊆ U from subset_biUnion_of_mem id B.2)]
+          rw [sum_indicatorVec_mul (show B.val ⊆ U from subset_biUnion_of_mem id B.property)]
           by_cases hBD : B = D
           · subst hBD; simp
-          · simp [hBD, Set.mem_singleton_iff.mp (h𝒜 B.2 D.2 fun h ↦ hBD (Subtype.ext h))]
-      _ = ∑ B : ↥𝒜, (((#B.1 : ℚ) - k) * (c B) ^ 2 + (k : ℚ) * c B * ∑ D : ↥𝒜, c D) := by
+          · simp [hBD, Set.mem_singleton_iff.mp (h𝒜 B.property D.property fun h ↦
+              hBD (Subtype.ext h))]
+      _ = ∑ B : ↥𝒜, (((#B.val : ℚ) - k) * (c B) ^ 2 + (k : ℚ) * c B * ∑ D : ↥𝒜, c D) := by
           refine Finset.sum_congr rfl fun B _ ↦ ?_
-          have hsplit (D : ↥𝒜) : c B * c D * (if B = D then (#B.1 : ℚ) else (k : ℚ)) =
-              (if D = B then ((#B.1 : ℚ) - k) * (c B) ^ 2 else 0) + (k : ℚ) * c B * c D := by
+          have hsplit (D : ↥𝒜) : c B * c D * (if B = D then (#B.val : ℚ) else (k : ℚ)) =
+              (if D = B then ((#B.val : ℚ) - k) * (c B) ^ 2 else 0) + (k : ℚ) * c B * c D := by
             by_cases hDB : D = B
             · subst hDB; simp only [↓reduceIte]; ring
             · simp only [hDB, Ne.symm hDB, ↓reduceIte]; ring
           simp_rw [hsplit, Finset.sum_add_distrib, ← Finset.mul_sum]; simp
-      _ = ∑ B : ↥𝒜, ((#B.1 : ℚ) - k) * (c B) ^ 2 + (k : ℚ) * (∑ B : ↥𝒜, c B) ^ 2 := by
+      _ = ∑ B : ↥𝒜, ((#B.val : ℚ) - k) * (c B) ^ 2 + (k : ℚ) * (∑ B : ↥𝒜, c B) ^ 2 := by
           rw [Finset.sum_add_distrib]; congr 1
           simp_rw [mul_assoc, ← Finset.mul_sum, ← Finset.sum_mul, sq]
   rw [hexp] at hdot
   have hk_pos : (0 : ℚ) < k := Nat.cast_pos.mpr hk
   have hsq2 : 0 ≤ (k : ℚ) * (∑ B : ↥𝒜, c B) ^ 2 := mul_nonneg hk_pos.le (sq_nonneg _)
-  have hterm_nonneg : ∀ B : ↥𝒜, 0 ≤ ((#B.1 : ℚ) - k) * (c B) ^ 2 := fun B ↦
-    mul_nonneg (sub_nonneg.mpr (Nat.cast_lt.mpr (hgt B.1 B.2)).le) (sq_nonneg _)
-  have hsum_zero : ∑ B : ↥𝒜, ((#B.1 : ℚ) - k) * (c B) ^ 2 = 0 := by
+  have hterm_nonneg : ∀ B : ↥𝒜, 0 ≤ ((#B.val : ℚ) - k) * (c B) ^ 2 := fun B ↦
+    mul_nonneg (sub_nonneg.mpr (Nat.cast_lt.mpr (hgt B.val B.property)).le) (sq_nonneg _)
+  have hsum_zero : ∑ B : ↥𝒜, ((#B.val : ℚ) - k) * (c B) ^ 2 = 0 := by
     have hsum_nonneg := Finset.sum_nonneg fun B (_ : B ∈ univ) ↦ hterm_nonneg B
     linarith
-  have hA_zero : ((#A.1 : ℚ) - k) * (c A) ^ 2 = 0 :=
+  have hA_zero : ((#A.val : ℚ) - k) * (c A) ^ 2 = 0 :=
     (Finset.sum_eq_zero_iff_of_nonneg fun B _ ↦ hterm_nonneg B).mp hsum_zero A (mem_univ A)
-  have hsub_ne : (#A.1 : ℚ) - k ≠ 0 := sub_ne_zero.mpr (Nat.cast_lt.mpr (hgt A.1 A.2)).ne'
+  have hsub_ne : (#A.val : ℚ) - k ≠ 0 :=
+    sub_ne_zero.mpr (Nat.cast_lt.mpr (hgt A.val A.property)).ne'
   exact sq_eq_zero_iff.mp ((mul_eq_zero.mp hA_zero).resolve_left hsub_ne)
 
 /-- If `1 ≤ k`, `𝒜` is `{k}`-intersecting, and every member of `𝒜` has size strictly greater than
@@ -391,20 +402,22 @@ theorem card_le_of_isIntersectingOf_singleton [Fintype α] [Nonempty α]
     sdiff_nonempty.mpr fun hBA₀ ↦
       (ne_of_mem_erase hB).symm (Subset.antisymm (hsub_of_mem B hB) hBA₀)
   let pick : ↥(𝒜.erase A₀) → ↥(univ \ A₀) := fun B ↦
-    ⟨(hB_sdiff B.1 B.2).choose,
-      mem_sdiff.mpr ⟨mem_univ _, (mem_sdiff.mp (hB_sdiff B.1 B.2).choose_spec).2⟩⟩
+    ⟨(hB_sdiff B.val B.property).choose,
+      mem_sdiff.mpr ⟨mem_univ _, (mem_sdiff.mp (hB_sdiff B.val B.property).choose_spec).2⟩⟩
   have hpick_inj : Function.Injective pick := by
     intro B₁ B₂ heq
     by_contra hne
-    have hx₂ := mem_sdiff.mp (hB_sdiff B₂.1 B₂.2).choose_spec
-    have hval_eq : (hB_sdiff B₁.1 B₁.2).choose = (hB_sdiff B₂.1 B₂.2).choose :=
+    have hx₂ := mem_sdiff.mp (hB_sdiff B₂.val B₂.property).choose_spec
+    have hval_eq : (hB_sdiff B₁.val B₁.property).choose = (hB_sdiff B₂.val B₂.property).choose :=
       congr_arg Subtype.val heq
-    have hx₁ := mem_sdiff.mp (hval_eq ▸ (hB_sdiff B₁.1 B₁.2).choose_spec)
-    have hinter12 : #(B₁.1 ∩ B₂.1) = #A₀ :=
+    have hx₁ := mem_sdiff.mp (hval_eq ▸ (hB_sdiff B₁.val B₁.property).choose_spec)
+    have hinter12 : #(B₁.val ∩ B₂.val) = #A₀ :=
       hA₀_eq.symm ▸ Set.mem_singleton_iff.mp
-        (h𝒜 (mem_of_mem_erase B₁.2) (mem_of_mem_erase B₂.2) fun h ↦ hne (Subtype.ext h))
-    have h_eq_inter : A₀ = B₁.1 ∩ B₂.1 :=
-      eq_of_subset_of_card_le (subset_inter (hsub_of_mem B₁.1 B₁.2) (hsub_of_mem B₂.1 B₂.2))
+        (h𝒜 (mem_of_mem_erase B₁.property)
+          (mem_of_mem_erase B₂.property) fun h ↦ hne (Subtype.ext h))
+    have h_eq_inter : A₀ = B₁.val ∩ B₂.val :=
+      eq_of_subset_of_card_le (subset_inter (hsub_of_mem B₁.val B₁.property)
+        (hsub_of_mem B₂.val B₂.property))
         hinter12.le
     exact hx₂.2 (h_eq_inter.symm.subset (mem_inter.mpr ⟨hx₁.1, hx₂.1⟩))
   have hcard_le := Fintype.card_le_of_injective pick hpick_inj
@@ -453,12 +466,29 @@ end MajumdarInequality
 
 section MultilinearSpan
 
+/-- Counting subsets of a finite type of cardinality at most `D` gives the truncated binomial sum
+`∑ j ∈ range (D + 1), (Fintype.card α).choose j` (valid for all `D : ℕ`, including
+`D > Fintype.card α`). -/
+theorem card_filter_card_le_eq_sum_choose {α : Type*} [Fintype α] (D : ℕ) :
+    #{S : Finset α | #S ≤ D} = ∑ j ∈ range (D + 1), (Fintype.card α).choose j := by
+  classical
+  calc
+    #{S : Finset α | #S ≤ D}
+      = ∑ j ∈ range (D + 1), #{S ∈ ({T : Finset α | #T ≤ D} : Finset (Finset α)) | #S = j} :=
+        card_eq_sum_card_fiberwise fun S hS ↦
+          mem_coe.2 (mem_range.2 (Nat.lt_succ_of_le (mem_filter.1 (mem_coe.1 hS)).2))
+    _ = ∑ j ∈ range (D + 1), (Fintype.card α).choose j := sum_congr rfl fun j hj ↦ by
+        rw [← card_univ (α := α), ← card_powersetCard]
+        refine congrArg card (ext fun S ↦ ?_)
+        simp only [mem_filter, mem_univ, true_and, mem_powersetCard, subset_univ]
+        exact ⟨fun h ↦ h.2, fun h ↦ ⟨h.le.trans (Nat.le_of_lt_succ (mem_range.1 hj)), h⟩⟩
+
 section Semiring
 variable {α : Type*} [DecidableEq α] (K : Type*) [Semiring K]
 
 /-- The subset-inclusion monomial `e_J : Finset α → K` sending `S` to `1` if `J ⊆ S` and `0`
 otherwise. -/
-def subsetMonomial (J : Finset α) : Finset α → K := fun S ↦ if J ⊆ S then 1 else 0
+@[expose] def subsetMonomial (J : Finset α) : Finset α → K := fun S ↦ if J ⊆ S then 1 else 0
 
 /-- Definitional unfolding of `Finset.subsetMonomial`. -/
 theorem subsetMonomial_def (J : Finset α) :
@@ -492,14 +522,14 @@ variable (K α : Type*) [Field K] [DecidableEq α] [Fintype α]
 
 /-- The `K`-submodule `V_{≤ s}(α, K)` of functions `Finset α → K` spanned by subset-inclusion
 monomials `subsetMonomial K J` of degree `#J ≤ s`. -/
-noncomputable def multilinearSubmodule (s : ℕ) : Submodule K (Finset α → K) :=
+@[expose] noncomputable def multilinearSubmodule (s : ℕ) : Submodule K (Finset α → K) :=
   Submodule.span K (Set.range
-    (fun J : ↥({J : Finset α | #J ≤ s} : Finset (Finset α)) ↦ subsetMonomial K J.1))
+    (fun J : ↥({J : Finset α | #J ≤ s} : Finset (Finset α)) ↦ subsetMonomial K J.val))
 
 /-- Definitional unfolding of `Finset.multilinearSubmodule`. -/
 theorem multilinearSubmodule_def (s : ℕ) :
     multilinearSubmodule K α s = Submodule.span K (Set.range
-      (fun J : ↥({J : Finset α | #J ≤ s} : Finset (Finset α)) ↦ subsetMonomial K J.1)) := rfl
+      (fun J : ↥({J : Finset α | #J ≤ s} : Finset (Finset α)) ↦ subsetMonomial K J.val)) := rfl
 
 end FieldDefs
 
@@ -510,28 +540,28 @@ variable {K α : Type*} [Field K] [DecidableEq α] [Fintype α]
 `J : Finset α` with `#J ≤ s` are linearly independent in `Finset α → K`. -/
 theorem linearIndependent_subsetMonomial (s : ℕ) :
     LinearIndependent K
-      (fun J : ↥({J : Finset α | #J ≤ s} : Finset (Finset α)) ↦ subsetMonomial K J.1) := by
+      (fun J : ↥({J : Finset α | #J ≤ s} : Finset (Finset α)) ↦ subsetMonomial K J.val) := by
   rw [Fintype.linearIndependent_iff]
   intro c hc
   have key : ∀ n : ℕ,
-      ∀ J : ↥({J : Finset α | #J ≤ s} : Finset (Finset α)), #J.1 = n → c J = 0 := by
+      ∀ J : ↥({J : Finset α | #J ≤ s} : Finset (Finset α)), #J.val = n → c J = 0 := by
     intro n
     induction n using Nat.strong_induction_on with
     | ind n ih =>
       intro J₀ hJ₀
       have heval : ∑ J : ↥({J : Finset α | #J ≤ s} : Finset (Finset α)),
-          c J * subsetMonomial K J.1 J₀.1 = 0 := by
-        simpa [Finset.sum_apply, Pi.smul_apply] using congr_fun hc J₀.1
+          c J * subsetMonomial K J.val J₀.val = 0 := by
+        simpa [Finset.sum_apply, Pi.smul_apply] using congr_fun hc J₀.val
       rw [Finset.sum_eq_single J₀] at heval
       · simpa using heval
       · intro J _ hne
-        by_cases hsub : J.1 ⊆ J₀.1
-        · have hssub : J.1 ⊂ J₀.1 :=
+        by_cases hsub : J.val ⊆ J₀.val
+        · have hssub : J.val ⊂ J₀.val :=
             Finset.ssubset_iff_subset_ne.mpr ⟨hsub, fun h ↦ hne (Subtype.ext h)⟩
-          rw [ih #J.1 (hJ₀ ▸ Finset.card_lt_card hssub) J rfl, zero_mul]
+          rw [ih #J.val (hJ₀ ▸ Finset.card_lt_card hssub) J rfl, zero_mul]
         · simp [hsub]
       · exact fun hmem ↦ absurd (Finset.mem_univ J₀) hmem
-  exact fun J ↦ key #J.1 J rfl
+  exact fun J ↦ key #J.val J rfl
 
 /-- Every subset-inclusion monomial of degree `#J ≤ s` belongs to `multilinearSubmodule K α s`. -/
 theorem subsetMonomial_mem_multilinearSubmodule {J : Finset α} {s : ℕ} (hJ : #J ≤ s) :
@@ -632,25 +662,25 @@ theorem card_le_sum_choose_of_isIntersectingOf {𝒜 : Finset (Finset α)} {L : 
     (h𝒜 : Set.IsIntersectingOf (L : Set ℕ) (𝒜 : Set (Finset α))) :
     #𝒜 ≤ ∑ i ∈ range (#L + 1), (Fintype.card α).choose i := by
   let f : ↥𝒜 → Finset α → ℚ := fun A S ↦
-    ∏ l ∈ L.filter (· < #A.1), ((#(A.1 ∩ S) : ℚ) - (l : ℚ))
+    ∏ l ∈ L.filter (· < #A.val), ((#(A.val ∩ S) : ℚ) - (l : ℚ))
   have hf_mem : ∀ A : ↥𝒜, f A ∈ multilinearSubmodule ℚ α #L := fun A ↦ by
     have hprod : f A =
-        ∏ l ∈ L.filter (· < #A.1), (fun S : Finset α ↦ (#(A.1 ∩ S) : ℚ) - (l : ℚ)) := by
+        ∏ l ∈ L.filter (· < #A.val), (fun S : Finset α ↦ (#(A.val ∩ S) : ℚ) - (l : ℚ)) := by
       ext S; simp [f, Finset.prod_apply]
     rw [hprod]
     exact prod_mem_multilinearSubmodule (card_filter_le L _)
-      fun l _ ↦ affineInterForm_mem_multilinearSubmodule A.1 (l : ℚ)
+      fun l _ ↦ affineInterForm_mem_multilinearSubmodule A.val (l : ℚ)
   have hf_li : LinearIndependent ℚ f := by
     rw [Fintype.linearIndependent_iff]
     intro c hc
     by_contra! hnot
     let supp : Finset ↥𝒜 := univ.filter (fun A ↦ c A ≠ 0)
-    obtain ⟨B, hB_mem, hB_min⟩ := supp.exists_min_image (fun A : ↥𝒜 ↦ #A.1)
+    obtain ⟨B, hB_mem, hB_min⟩ := supp.exists_min_image (fun A : ↥𝒜 ↦ #A.val)
       (let ⟨A, hA⟩ := hnot; ⟨A, mem_filter.mpr ⟨mem_univ A, hA⟩⟩)
-    have heval : ∑ A : ↥𝒜, c A * f A B.1 = 0 := by
-      simpa [Finset.sum_apply, Pi.smul_apply] using congr_fun hc B.1
+    have heval : ∑ A : ↥𝒜, c A * f A B.val = 0 := by
+      simpa [Finset.sum_apply, Pi.smul_apply] using congr_fun hc B.val
     rw [Finset.sum_eq_single B] at heval
-    · have hfBB : f B B.1 ≠ 0 := by
+    · have hfBB : f B B.val ≠ 0 := by
         simp only [f, inter_self]
         exact Finset.prod_ne_zero_iff.mpr fun l hl ↦
           sub_ne_zero.mpr (Nat.cast_lt.mpr (mem_filter.mp hl).2).ne'
@@ -658,14 +688,15 @@ theorem card_le_sum_choose_of_isIntersectingOf {𝒜 : Finset (Finset α)} {L : 
     · intro A _ hAB
       by_cases hcA : c A = 0
       · simp [hcA]
-      · have hle : #B.1 ≤ #A.1 := hB_min A (mem_filter.mpr ⟨mem_univ A, hcA⟩)
-        have hnsub : ¬ A.1 ⊆ B.1 := fun hsub ↦
+      · have hle : #B.val ≤ #A.val := hB_min A (mem_filter.mpr ⟨mem_univ A, hcA⟩)
+        have hnsub : ¬ A.val ⊆ B.val := fun hsub ↦
           hAB (Subtype.ext (Finset.eq_of_subset_of_card_le hsub hle))
-        have hssub : A.1 ∩ B.1 ⊂ A.1 :=
+        have hssub : A.val ∩ B.val ⊂ A.val :=
           Finset.ssubset_iff_subset_ne.mpr ⟨inter_subset_left, fun h ↦ hnsub (inter_eq_left.mp h)⟩
-        have hl_filt : #(A.1 ∩ B.1) ∈ L.filter (· < #A.1) :=
-          mem_filter.mpr ⟨mem_coe.mp (h𝒜 A.2 B.2 fun h ↦ hAB (Subtype.ext h)), card_lt_card hssub⟩
-        have hfAB : f A B.1 = 0 := Finset.prod_eq_zero hl_filt (by simp)
+        have hl_filt : #(A.val ∩ B.val) ∈ L.filter (· < #A.val) :=
+          mem_filter.mpr ⟨mem_coe.mp (h𝒜 A.property B.property fun h ↦ hAB (Subtype.ext h)),
+            card_lt_card hssub⟩
+        have hfAB : f A B.val = 0 := Finset.prod_eq_zero hl_filt (by simp)
         rw [hfAB, mul_zero]
     · exact fun hmem ↦ absurd (mem_univ B) hmem
   simpa using card_le_sum_choose_of_linearIndependent_mem hf_mem hf_li
@@ -707,72 +738,106 @@ theorem card_le_choose_of_sized_isIntersectingOf {𝒜 : Finset (Finset α)} {r 
     simp [card_eq_zero.mp hs0] at hmem
   have hs_pos : 1 ≤ #L := Nat.pos_of_ne_zero hs0
   let ℐ : Finset (Finset α) := {I : Finset α | #I ≤ #L - 1}
-  let f : ↥𝒜 → Finset α → ℚ := fun A S ↦ ∏ l ∈ L, ((#(A.1 ∩ S) : ℚ) - (l : ℚ))
-  let g : ↥ℐ → Finset α → ℚ := fun I S ↦ subsetMonomial ℚ I.1 S * ((#S : ℚ) - (r : ℚ))
+  let f : ↥𝒜 → Finset α → ℚ := fun A S ↦ ∏ l ∈ L, ((#(A.val ∩ S) : ℚ) - (l : ℚ))
+  let g : ↥ℐ → Finset α → ℚ := fun I S ↦ subsetMonomial ℚ I.val S * ((#S : ℚ) - (r : ℚ))
   let fg : ↥𝒜 ⊕ ↥ℐ → Finset α → ℚ := Sum.elim f g
   have hfg_mem : ∀ x : ↥𝒜 ⊕ ↥ℐ, fg x ∈ multilinearSubmodule ℚ α #L := by
     rintro (A | I)
-    · have hprod : f A = ∏ l ∈ L, (fun S : Finset α ↦ (#(A.1 ∩ S) : ℚ) - (l : ℚ)) := by
+    · have hprod : f A = ∏ l ∈ L, (fun S : Finset α ↦ (#(A.val ∩ S) : ℚ) - (l : ℚ)) := by
         ext S; simp [f, Finset.prod_apply]
       rw [show fg (Sum.inl A) = f A from rfl, hprod]
       exact prod_mem_multilinearSubmodule le_rfl
-        fun l _ ↦ affineInterForm_mem_multilinearSubmodule A.1 (l : ℚ)
+        fun l _ ↦ affineInterForm_mem_multilinearSubmodule A.val (l : ℚ)
     · have hg_eq : g I =
-          subsetMonomial ℚ I.1 * (fun S : Finset α ↦ (#(univ ∩ S) : ℚ) - (r : ℚ)) := by
+          subsetMonomial ℚ I.val * (fun S : Finset α ↦ (#(univ ∩ S) : ℚ) - (r : ℚ)) := by
         ext S; simp [g]
       rw [show fg (Sum.inr I) = g I from rfl, hg_eq, ← Nat.sub_add_cancel hs_pos]
       exact mul_mem_multilinearSubmodule
-        (subsetMonomial_mem_multilinearSubmodule (mem_filter.mp I.2).2)
+        (subsetMonomial_mem_multilinearSubmodule (mem_filter.mp I.property).2)
         (affineInterForm_mem_multilinearSubmodule univ (r : ℚ))
   have hfg_li : LinearIndependent ℚ fg := by
     rw [Fintype.linearIndependent_iff]
     intro c hc
     have hc_left : ∀ B : ↥𝒜, c (Sum.inl B) = 0 := fun B ↦ by
-      have heval : ∑ A : ↥𝒜, c (Sum.inl A) * f A B.1 +
-          ∑ I : ↥ℐ, c (Sum.inr I) * g I B.1 = 0 := by
-        simpa [fg, Finset.sum_apply, Pi.smul_apply, Fintype.sum_sum_type] using congr_fun hc B.1
-      have hg_zero : ∑ I : ↥ℐ, c (Sum.inr I) * g I B.1 = 0 :=
-        Finset.sum_eq_zero fun I _ ↦ by simp [g, hr B.2]
+      have heval : ∑ A : ↥𝒜, c (Sum.inl A) * f A B.val +
+          ∑ I : ↥ℐ, c (Sum.inr I) * g I B.val = 0 := by
+        simpa [fg, Finset.sum_apply, Pi.smul_apply, Fintype.sum_sum_type] using congr_fun hc B.val
+      have hg_zero : ∑ I : ↥ℐ, c (Sum.inr I) * g I B.val = 0 :=
+        Finset.sum_eq_zero fun I _ ↦ by simp [g, hr B.property]
       rw [hg_zero, add_zero, Finset.sum_eq_single B] at heval
-      · have hfBB : f B B.1 ≠ 0 := by
-          simp only [f, inter_self, hr B.2]
+      · have hfBB : f B B.val ≠ 0 := by
+          simp only [f, inter_self, hr B.property]
           exact Finset.prod_ne_zero_iff.mpr fun l hl ↦
             sub_ne_zero.mpr (Nat.cast_lt.mpr (hL l hl)).ne'
         exact (mul_eq_zero.mp heval).resolve_right hfBB
       · intro A _ hAB
-        have hlL : #(A.1 ∩ B.1) ∈ L :=
-          mem_coe.mp (h𝒜 A.2 B.2 fun h ↦ hAB (Subtype.ext h))
-        have hfAB : f A B.1 = 0 := Finset.prod_eq_zero hlL (by simp)
+        have hlL : #(A.val ∩ B.val) ∈ L :=
+          mem_coe.mp (h𝒜 A.property B.property fun h ↦ hAB (Subtype.ext h))
+        have hfAB : f A B.val = 0 := Finset.prod_eq_zero hlL (by simp)
         rw [hfAB, mul_zero]
       · exact fun hmem ↦ absurd (mem_univ B) hmem
-    have hc_right : ∀ n : ℕ, ∀ I : ↥ℐ, #I.1 = n → c (Sum.inr I) = 0 := by
+    have hc_right : ∀ n : ℕ, ∀ I : ↥ℐ, #I.val = n → c (Sum.inr I) = 0 := by
       intro n
       induction n using Nat.strong_induction_on with
       | ind n ih =>
         intro J hJ
-        have heval : ∑ A : ↥𝒜, c (Sum.inl A) * f A J.1 +
-            ∑ I : ↥ℐ, c (Sum.inr I) * g I J.1 = 0 := by
-          simpa [fg, Finset.sum_apply, Pi.smul_apply, Fintype.sum_sum_type] using congr_fun hc J.1
-        have hf_zero : ∑ A : ↥𝒜, c (Sum.inl A) * f A J.1 = 0 :=
+        have heval : ∑ A : ↥𝒜, c (Sum.inl A) * f A J.val +
+            ∑ I : ↥ℐ, c (Sum.inr I) * g I J.val = 0 := by
+          simpa [fg, Finset.sum_apply, Pi.smul_apply, Fintype.sum_sum_type] using congr_fun hc J.val
+        have hf_zero : ∑ A : ↥𝒜, c (Sum.inl A) * f A J.val = 0 :=
           Finset.sum_eq_zero fun A _ ↦ by simp [hc_left A]
         rw [hf_zero, zero_add, Finset.sum_eq_single J] at heval
-        · have hJ_le : #J.1 ≤ #L - 1 := (mem_filter.mp J.2).2
-          have hne_r : (#J.1 : ℚ) - (r : ℚ) ≠ 0 :=
-            sub_ne_zero.mpr (Nat.cast_lt.mpr (by omega : #J.1 < r)).ne
-          have hgJJ : g J J.1 = (#J.1 : ℚ) - (r : ℚ) := by simp [g]
+        · have hJ_le : #J.val ≤ #L - 1 := (mem_filter.mp J.property).2
+          have hne_r : (#J.val : ℚ) - (r : ℚ) ≠ 0 :=
+            sub_ne_zero.mpr (Nat.cast_lt.mpr (by omega : #J.val < r)).ne
+          have hgJJ : g J J.val = (#J.val : ℚ) - (r : ℚ) := by simp [g]
           exact (mul_eq_zero.mp (hgJJ ▸ heval)).resolve_right hne_r
         · intro I _ hIJ
-          by_cases hsub : I.1 ⊆ J.1
-          · have hssub : I.1 ⊂ J.1 :=
+          by_cases hsub : I.val ⊆ J.val
+          · have hssub : I.val ⊂ J.val :=
               Finset.ssubset_iff_subset_ne.mpr ⟨hsub, fun h ↦ hIJ (Subtype.ext h)⟩
-            rw [ih #I.1 (hJ ▸ Finset.card_lt_card hssub) I rfl, zero_mul]
+            rw [ih #I.val (hJ ▸ Finset.card_lt_card hssub) I rfl, zero_mul]
           · simp [g, hsub]
         · exact fun hmem ↦ absurd (mem_univ J) hmem
-    exact Sum.rec hc_left fun I ↦ hc_right #I.1 I rfl
+    exact Sum.rec hc_left fun I ↦ hc_right #I.val I rfl
   have hcard_le := card_le_sum_choose_of_linearIndependent_mem hfg_mem hfg_li
   rw [Fintype.card_sum, Fintype.card_coe, Fintype.card_coe, card_filter_card_le_eq_sum_choose,
     Nat.sub_add_cancel hs_pos, Finset.sum_range_succ] at hcard_le
   omega
+
+private lemma choose_le_choose_of_le_half {n a b : ℕ} (hab : a ≤ b) (h2b : 2 * b ≤ n) :
+    n.choose a ≤ n.choose b := by
+  induction b with
+  | zero => rw [Nat.le_zero.mp hab]
+  | succ b ih =>
+    rcases Nat.eq_or_lt_of_le hab with rfl | hlt
+    · exact le_rfl
+    · have h1 := ih (Nat.lt_succ_iff.mp hlt) (by omega)
+      have hstep := Nat.choose_succ_right_eq n b
+      have hle : n.choose b * (b + 1) ≤ n.choose (b + 1) * (b + 1) := by
+        rw [hstep]
+        exact Nat.mul_le_mul_left _ (by omega)
+      exact le_trans h1 (Nat.le_of_mul_le_mul_right hle (Nat.succ_pos b))
+
+/-- **Ray-Chaudhuri–Wilson Uniform `L`-Intersecting Theorem (general `L`)**: if `𝒜` is an
+`r`-uniform `L`-intersecting family on a finite ground set `α` with `#L ≤ r` and
+`r + #L ≤ Fintype.card α`, then `#𝒜 ≤ (Fintype.card α).choose #L`. -/
+theorem card_le_choose_of_sized_isIntersectingOf_of_card_le {𝒜 : Finset (Finset α)} {r : ℕ}
+    {L : Finset ℕ} (hr : (𝒜 : Set (Finset α)).Sized r)
+    (h𝒜 : Set.IsIntersectingOf (L : Set ℕ) (𝒜 : Set (Finset α)))
+    (hLr : #L ≤ r) (hn : r + #L ≤ Fintype.card α) :
+    #𝒜 ≤ (Fintype.card α).choose #L := by
+  let L' : Finset ℕ := L.filter (· < r)
+  have h𝒜' : Set.IsIntersectingOf (L' : Set ℕ) (𝒜 : Set (Finset α)) := fun A hA B hB hne ↦ by
+    refine mem_coe.mpr (mem_filter.mpr ⟨mem_coe.mp (h𝒜 hA hB hne), ?_⟩)
+    have hssub : A ∩ B ⊂ A := ssubset_iff_subset_ne.mpr ⟨inter_subset_left, fun heq ↦ by
+      have hA_card : #A = r := hr hA
+      have hB_card : #B = r := hr hB
+      exact hne (eq_of_subset_of_card_le (inter_eq_left.mp heq) (by omega))⟩
+    exact (card_lt_card hssub).trans_eq (hr hA)
+  exact le_trans
+    (card_le_choose_of_sized_isIntersectingOf (fun _ hl ↦ (mem_filter.mp hl).2) hr h𝒜')
+    (choose_le_choose_of_le_half (card_filter_le _ _) (by omega))
 
 /-- Sharpness of Ray-Chaudhuri–Wilson: for every `r : ℕ`, the full `r`-th slice
 `powersetCard r univ` is `r`-uniform, `(range r : Set ℕ)`-intersecting with `∀ l ∈ range r, l < r`,
@@ -813,28 +878,28 @@ theorem card_le_sum_choose_of_isModIntersectingOf {p : ℕ} [Fact p.Prime]
     (h𝒜 : Set.IsModIntersectingOf p (L : Set (ZMod p)) (𝒜 : Set (Finset α)))
     (hdiag : ∀ A ∈ 𝒜, (#A : ZMod p) ∉ L) :
     #𝒜 ≤ ∑ i ∈ range (#L + 1), (Fintype.card α).choose i := by
-  let f : ↥𝒜 → Finset α → ZMod p := fun A S ↦ ∏ l ∈ L, ((#(A.1 ∩ S) : ZMod p) - l)
+  let f : ↥𝒜 → Finset α → ZMod p := fun A S ↦ ∏ l ∈ L, ((#(A.val ∩ S) : ZMod p) - l)
   have hf_mem : ∀ A : ↥𝒜, f A ∈ multilinearSubmodule (ZMod p) α #L := fun A ↦ by
-    have hprod : f A = ∏ l ∈ L, (fun S : Finset α ↦ (#(A.1 ∩ S) : ZMod p) - l) := by
+    have hprod : f A = ∏ l ∈ L, (fun S : Finset α ↦ (#(A.val ∩ S) : ZMod p) - l) := by
       ext S; simp [f, Finset.prod_apply]
     rw [hprod]
     exact prod_mem_multilinearSubmodule le_rfl
-      fun l _ ↦ affineInterForm_mem_multilinearSubmodule A.1 l
+      fun l _ ↦ affineInterForm_mem_multilinearSubmodule A.val l
   have hf_li : LinearIndependent (ZMod p) f := by
     rw [Fintype.linearIndependent_iff]
     intro c hc B
-    have heval : ∑ A : ↥𝒜, c A * f A B.1 = 0 := by
-      simpa [Finset.sum_apply, Pi.smul_apply] using congr_fun hc B.1
+    have heval : ∑ A : ↥𝒜, c A * f A B.val = 0 := by
+      simpa [Finset.sum_apply, Pi.smul_apply] using congr_fun hc B.val
     rw [Finset.sum_eq_single B] at heval
-    · have hfBB : f B B.1 ≠ 0 := by
+    · have hfBB : f B B.val ≠ 0 := by
         simp only [f, inter_self]
         exact Finset.prod_ne_zero_iff.mpr fun l hl ↦
-          sub_ne_zero.mpr fun heq ↦ hdiag B.1 B.2 (heq ▸ hl)
+          sub_ne_zero.mpr fun heq ↦ hdiag B.val B.property (heq ▸ hl)
       exact (mul_eq_zero.mp heval).resolve_right hfBB
     · intro A _ hAB
-      have hlL : (#(A.1 ∩ B.1) : ZMod p) ∈ L :=
-        mem_coe.mp (h𝒜 A.2 B.2 fun h ↦ hAB (Subtype.ext h))
-      have hfAB : f A B.1 = 0 := Finset.prod_eq_zero hlL (by simp)
+      have hlL : (#(A.val ∩ B.val) : ZMod p) ∈ L :=
+        mem_coe.mp (h𝒜 A.property B.property fun h ↦ hAB (Subtype.ext h))
+      have hfAB : f A B.val = 0 := Finset.prod_eq_zero hlL (by simp)
       rw [hfAB, mul_zero]
     · exact fun hmem ↦ absurd (mem_univ B) hmem
   simpa using card_le_sum_choose_of_linearIndependent_mem hf_mem hf_li

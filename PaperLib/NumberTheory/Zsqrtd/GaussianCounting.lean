@@ -643,12 +643,13 @@ theorem card_normShellFinset_le_four_mul_divisors {k : ℕ} (hk : k ≠ 0) :
     exact ((Nat.prime_of_mem_primeFactors hq').pow_dvd_iff_le_factorization hk).mp (hbn ▸
       pow_sum_dvd_assocNormHom (ne_zero_of_dvd_ne_zero ha hb_dvd_a) (P q') (hP_irr q') q'
         fun p hp ↦ (Finset.mem_filter.mp hp).2)
-  let φ : img → ∀ q : k.primeFactors, Fin (k.factorization q.1 + 1) := fun ⟨b, hb⟩ q ↦
-    ⟨if h1 : (P q.1).Nonempty then
+  let φ : img → ∀ q : k.primeFactors, Fin (k.factorization q.val + 1) := fun ⟨b, hb⟩ q ↦
+    ⟨if h1 : (P q.val).Nonempty then
         (UniqueFactorizationMonoid.factors b).count h1.choose else 0, by
       split_ifs with h1
       · exact Nat.lt_succ_of_le
-          ((count_le_weightedCountSum b (P q.1) q.1 h1.choose_spec).trans (he_le hb q.1 q.2))
+          ((count_le_weightedCountSum b (P q.val) q.val h1.choose_spec).trans
+              (he_le hb q.val q.property))
       · exact Nat.succ_pos _⟩
   have hsum_eq : ∀ b ∈ img, ∀ q ∈ k.primeFactors,
       weightedCountSum (P q) q b = k.factorization q := fun b hb ↦ by

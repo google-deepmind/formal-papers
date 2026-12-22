@@ -844,7 +844,7 @@ private lemma card_int_values_le_of_poly_not_rat {ψ : PowerSeries ℂ} {M : ℕ
     · intro k hk
       rw [Finset.mem_range, not_lt] at hk
       rw [hvan k (by omega), zero_mul]
-  choose z hz using fun n : T ↦ hS_int n.1 (hTS n.2)
+  choose z hz using fun n : T ↦ hS_int n.val (hTS n.property)
   let z' : ℕ → ℚ := fun n ↦ if h : n ∈ T then (z ⟨n, h⟩ : ℚ) else 0
   let Q : Polynomial ℚ := Lagrange.interpolate T (fun n ↦ (n : ℚ)) z'
   have hvinjC : Set.InjOn (fun n : ℕ ↦ (n : ℂ)) (T : Set ℕ) :=
@@ -915,8 +915,8 @@ theorem exists_bound_card_int_values_of_not_rat_poly {ψ : PowerSeries ℂ} {R :
     have hnotrat : ∃ j ≤ M, PowerSeries.coeff j ψ ∉ Set.range (algebraMap ℚ ℂ) := by
       by_contra hall
       push Not at hall
-      choose q hq using fun j : Fin (M + 1) ↦ hall j.1 (by omega)
-      let p : Polynomial ℚ := ∑ j : Fin (M + 1), Polynomial.C (q j) * X ^ j.1
+      choose q hq using fun j : Fin (M + 1) ↦ hall j.val (by omega)
+      let p : Polynomial ℚ := ∑ j : Fin (M + 1), Polynomial.C (q j) * X ^ j.val
       refine hnot ⟨p, ?_⟩
       ext k
       rw [show PowerSeries.coeff k (aeval (PowerSeries.X : PowerSeries ℂ)
@@ -934,7 +934,7 @@ theorem exists_bound_card_int_values_of_not_rat_poly {ψ : PowerSeries ℂ} {R :
         rw [Finset.sum_eq_single (⟨k, by omega⟩ : Fin (M + 1))]
         · simp [hq]
         · intro j _ hne
-          have hne' : k ≠ j.1 := fun h ↦ hne (Fin.ext h.symm)
+          have hne' : k ≠ j.val := fun h ↦ hne (Fin.ext h.symm)
           simp [hne']
         · intro hnot'; exact absurd (Finset.mem_univ _) hnot'
       · rw [hvan k (by omega)]

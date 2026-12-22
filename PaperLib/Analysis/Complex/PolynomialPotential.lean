@@ -66,6 +66,11 @@ measures on canonical `Mathlib`, `TauCeti`, and `PaperLib` carriers:
 * `Polynomial.witness_monicCoeffToRoots_quadratic`,
   `Polynomial.witness_not_norm_le_sup'_of_signed_weights`: concrete non-vacuity and
   nonnegative-weight sharpness witnesses.
+
+## References
+
+* André Galligo, Joseph Najnudel, Truong Vu, *Anti-concentration applied to roots of randomized
+  derivatives of polynomials*, arXiv:2404.12472 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -163,12 +168,12 @@ private noncomputable def lexRootEquiv (d : ℕ) : lexRootCone d ≃ (Fin d → 
 /-- Canonical lexicographically nondecreasing root tuple of the monic degree-`d` polynomial
 `TauCeti.Polynomial.monicOfCoeff a` with lower coefficients `a : Fin d → ℂ`. -/
 noncomputable def monicCoeffToRoots (d : ℕ) (a : Fin d → ℂ) : Fin d → ℂ :=
-  ((lexRootEquiv d).symm a).1
+  ((lexRootEquiv d).symm a).val
 
 /-- `Polynomial.monicCoeffToRoots d a` is lexicographically nondecreasing. -/
 theorem monicCoeffToRoots_monotone (d : ℕ) (a : Fin d → ℂ) :
     Monotone fun i ↦ toLex ((monicCoeffToRoots d a i).re, (monicCoeffToRoots d a i).im) :=
-  ((lexRootEquiv d).symm a).2
+  ((lexRootEquiv d).symm a).property
 
 /-- Recovering the unordered root tuple from `Polynomial.monicCoeffToRoots d a`. -/
 @[simp, grind =]
@@ -228,11 +233,11 @@ theorem measurable_monicCoeffToRoots (d : ℕ) : Measurable (monicCoeffToRoots d
       exact (lexRootEquiv d).apply_symm_apply a
     · rintro ⟨x, hx, hxa⟩
       have hxe : (lexRootEquiv d) x = a := hxa
-      change ((lexRootEquiv d).symm a).1 ∈ s
+      change ((lexRootEquiv d).symm a).val ∈ s
       rw [← hxe, (lexRootEquiv d).symm_apply_apply]
       exact hx
   rw [hpre]
-  exact hemb.measurableSet_image.mpr (hs.preimage measurable_subtype_coe)
+  exact hemb.measurableSet_image.mpr (hs.preimage measurable_subtypeVal)
 
 /-- Lexicographically ordered root tuple of a complex polynomial normalized by its degree-`d`
 coefficient `p.coeff d`. When `p ≠ 0` and `p.natDegree = d`, its multiset equals `p.roots`. -/
@@ -808,8 +813,8 @@ private lemma approx_evalRatTermList_on_closedBall (R : ℕ) (f : C(ℂ, ℝ)) {
       |f z - evalRatTermList L z| < ε := by
   let K := closedBall (0 : ℂ) (R + 1)
   have _ : CompactSpace K := isCompact_iff_compactSpace.mp (isCompact_closedBall 0 (R + 1))
-  let φ_re : C(K, ℝ) := ⟨fun z ↦ (z : ℂ).re, Complex.continuous_re.comp continuous_subtype_val⟩
-  let φ_im : C(K, ℝ) := ⟨fun z ↦ (z : ℂ).im, Complex.continuous_im.comp continuous_subtype_val⟩
+  let φ_re : C(K, ℝ) := ⟨fun z ↦ (z : ℂ).re, Complex.continuous_re.comp continuous_subtypeVal⟩
+  let φ_im : C(K, ℝ) := ⟨fun z ↦ (z : ℂ).im, Complex.continuous_im.comp continuous_subtypeVal⟩
   let A : Subalgebra ℝ C(K, ℝ) := Algebra.adjoin ℝ {φ_re, φ_im}
   have hsep : A.SeparatesPoints := by
     intro x y hxy

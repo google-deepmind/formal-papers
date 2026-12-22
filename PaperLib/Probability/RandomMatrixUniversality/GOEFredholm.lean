@@ -144,7 +144,7 @@ private lemma measureFredholmTerm_finRank {α : Type*} [MeasurableSpace α] {μ 
     refine ⟨fun i ↦ (e i).val, Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,
       fun i j h ↦ e.injective (Subtype.ext h)⟩, ?_⟩, ?_⟩
     · ext a; simp only [Finset.mem_image, Finset.mem_univ, true_and]
-      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun ha ↦ ⟨e.symm ⟨a, ha⟩, by simp⟩⟩
+      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun ha ↦ ⟨e.symm ⟨a, ha⟩, by simp⟩⟩
     · ext i; rfl
   rw [hcard_eq, Fintype.card_equiv (Fintype.equivOfCardEq (by simp [hcard])), Fintype.card_fin]
 
@@ -303,7 +303,7 @@ private lemma sign_pairSwapEquiv (m : ℕ) :
     let pPred : Fin (2 * (m + 1)) → Prop := fun a ↦ a.val < 2 * m
     let eSub : Fin (2 * m) ≃ {a : Fin (2 * (m + 1)) // pPred a} :=
       { toFun := fun a ↦ ⟨⟨a.val, by omega⟩, a.isLt⟩
-        invFun := fun a ↦ ⟨a.1.val, a.2⟩
+        invFun := fun a ↦ ⟨a.val.val, a.property⟩
         left_inv := fun _ ↦ Fin.ext rfl
         right_inv := fun _ ↦ Subtype.ext (Fin.ext rfl) }
     let prevSub : Equiv.Perm {a : Fin (2 * (m + 1)) // pPred a} :=

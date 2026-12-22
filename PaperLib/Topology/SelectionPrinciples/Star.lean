@@ -41,6 +41,11 @@ classical (`IsStronglyStarMenger`, `IsStronglyStarRothberger`), absolute
   `Topology.not_isStronglyStarMenger_discrete_nat_fun_bool`,
   `Topology.not_isStronglyStarMenger_discrete_set_nat`: positive countable witnesses (including
   `ℕ` and `ℚ`) and negative uncountable discrete counterexamples.
+
+## References
+
+* Javier Casas-de la Rosa, *Variations of star selection principles on Hyperspaces*,
+  arXiv:2301.11534 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

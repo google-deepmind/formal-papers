@@ -245,12 +245,12 @@ $\{(i, j) \mid j < i\} \sqcup (k \times N)$. -/
 noncomputable def stiefelIntrinsicBasis [Fintype N] [LinearOrder N] [Fintype k] [DecidableEq k]
     (C : Matrix d N ℝ) (C_perp : Matrix d k ℝ) :
     {p : N × N // p.2 < p.1} ⊕ (k × N) → Matrix d N ℝ
-  | Sum.inl p => stiefelVertBasisElem C p.1.1 p.1.2
+  | Sum.inl p => stiefelVertBasisElem C p.val.1 p.val.2
   | Sum.inr q => grassmannBasisElem C_perp q.1 q.2
 
 @[simp] theorem stiefelIntrinsicBasis_inl [Fintype N] [LinearOrder N] [Fintype k] [DecidableEq k]
     (C : Matrix d N ℝ) (C_perp : Matrix d k ℝ) (p : {p : N × N // p.2 < p.1}) :
-    stiefelIntrinsicBasis C C_perp (Sum.inl p) = stiefelVertBasisElem C p.1.1 p.1.2 := rfl
+    stiefelIntrinsicBasis C C_perp (Sum.inl p) = stiefelVertBasisElem C p.val.1 p.val.2 := rfl
 
 @[simp] theorem stiefelIntrinsicBasis_inr [Fintype N] [LinearOrder N] [Fintype k] [DecidableEq k]
     (C : Matrix d N ℝ) (C_perp : Matrix d k ℝ) (q : k × N) :
@@ -263,7 +263,7 @@ theorem isInWeightedStiefelTangent_stiefelIntrinsicBasis [Fintype d] [Fintype N]
     (α : {p : N × N // p.2 < p.1} ⊕ (k × N)) :
     IsInWeightedStiefelTangent S C (stiefelIntrinsicBasis C C_perp α) := by
   cases α with
-  | inl p => exact isInWeightedStiefelTangent_stiefelVertBasisElem hC p.1.1 p.1.2
+  | inl p => exact isInWeightedStiefelTangent_stiefelVertBasisElem hC p.val.1 p.val.2
   | inr q => exact (isInWeightedGrassmannTangent_grassmannBasisElem horth q.1 q.2)
       |>.isInWeightedStiefelTangent hS
 
@@ -279,8 +279,9 @@ theorem weightedFrobInner_stiefelIntrinsicBasis [Fintype d] [Fintype N] [LinearO
     cases β with
     | inl p' =>
       rw [stiefelIntrinsicBasis_inl, stiefelIntrinsicBasis_inl,
-        weightedFrobInner_stiefelVertBasisElem_of_lt hC p.2 p'.2]
-      have heq : (p.1.1 = p'.1.1 ∧ p.1.2 = p'.1.2) ↔ (Sum.inl p : _ ⊕ k × N) = Sum.inl p' := by
+        weightedFrobInner_stiefelVertBasisElem_of_lt hC p.property p'.property]
+      have heq : (p.val.1 = p'.val.1 ∧ p.val.2 = p'.val.2) ↔
+          (Sum.inl p : _ ⊕ k × N) = Sum.inl p' := by
         simp [Subtype.ext_iff, Prod.ext_iff]
       simp [heq]
     | inr q =>
@@ -876,13 +877,14 @@ theorem IsRightOrthogonalInvariant.eq_of_weightedGrassmannRel [Fintype N] [Decid
 def descendToWeightedGrassmannian [Fintype d] [Fintype N] [DecidableEq N]
     (S : Matrix d d ℝ) (f : Matrix d N ℝ → ℝ) (hf : IsRightOrthogonalInvariant f) :
     WeightedGrassmannian N S → ℝ :=
-  Quotient.lift (fun C : {C : Matrix d N ℝ // IsWeightedStiefel S C} ↦ f C.1)
+  Quotient.lift (fun C : {C : Matrix d N ℝ // IsWeightedStiefel S C} ↦ f C.val)
     (fun _ _ hrel ↦ hf.eq_of_weightedGrassmannRel hrel)
 
 @[simp, grind =] theorem descendToWeightedGrassmannian_mk [Fintype d] [Fintype N] [DecidableEq N]
     (S : Matrix d d ℝ) (f : Matrix d N ℝ → ℝ) (hf : IsRightOrthogonalInvariant f)
     (C : {C : Matrix d N ℝ // IsWeightedStiefel S C}) :
-    descendToWeightedGrassmannian S f hf (Quotient.mk (weightedGrassmannSetoid S) C) = f C.1 := rfl
+    descendToWeightedGrassmannian S f hf (Quotient.mk (weightedGrassmannSetoid S) C) =
+        f C.val := rfl
 
 /-- **Quotient compatibility of the Stiefel and Grassmannian exponentials**: for
 $\eta = O U\,\mathrm{diag}(\sigma)\,V \in T_C \mathrm{Gr}_S(N, d)$,
@@ -912,9 +914,9 @@ section ExpWitnesses
 /-- Positive witness exercising `stiefelIntrinsicBasis`, `weightedStiefelExp`, and
 `stiefelPolarRetraction` on `Fin 3 × Fin 2` with nontrivial weight $\mathrm{diag}(1, 4, 9)$. -/
 theorem witnesses_stiefel_basis_exp_retraction_fin32 :
-    let S : Matrix (Fin 3) (Fin 3) ℝ := Matrix.diagonal fun i : Fin 3 ↦ ((i.1 : ℝ) + 1) ^ 2
+    let S : Matrix (Fin 3) (Fin 3) ℝ := Matrix.diagonal fun i : Fin 3 ↦ ((i.val : ℝ) + 1) ^ 2
     let C : Matrix (Fin 3) (Fin 2) ℝ :=
-      Matrix.of fun i j ↦ if i.1 = j.1 then ((j.1 : ℝ) + 1)⁻¹ else 0
+      Matrix.of fun i j ↦ if i.val = j.val then ((j.val : ℝ) + 1)⁻¹ else 0
     let Cp : Matrix (Fin 3) (Fin 1) ℝ := Matrix.of fun i _ ↦ if i = 2 then (3 : ℝ)⁻¹ else 0
     let J : Matrix (Fin 2) (Fin 2) ℝ :=
       Matrix.of fun i j ↦ if i = 0 ∧ j = 1 then -1 else if i = 1 ∧ j = 0 then 1 else 0
@@ -955,10 +957,10 @@ theorem witnesses_stiefel_basis_exp_retraction_fin32 :
 $\sigma = (1, 0)$: `Cᵀ * S * (O * U) ≠ 0`, yet `weightedGrassmannExp` stays on $\mathrm{St}_S(3, 2)$
 and agrees with `weightedStiefelExp`. -/
 theorem witnesses_weightedGrassmannExp_fin32 :
-    let S : Matrix (Fin 3) (Fin 3) ℝ := Matrix.diagonal fun i : Fin 3 ↦ ((i.1 : ℝ) + 1) ^ 2
+    let S : Matrix (Fin 3) (Fin 3) ℝ := Matrix.diagonal fun i : Fin 3 ↦ ((i.val : ℝ) + 1) ^ 2
     let C : Matrix (Fin 3) (Fin 2) ℝ :=
-      Matrix.of fun i j ↦ if i.1 = j.1 then ((j.1 : ℝ) + 1)⁻¹ else 0
-    let O : Matrix (Fin 3) (Fin 3) ℝ := Matrix.diagonal fun i : Fin 3 ↦ ((i.1 : ℝ) + 1)⁻¹
+      Matrix.of fun i j ↦ if i.val = j.val then ((j.val : ℝ) + 1)⁻¹ else 0
+    let O : Matrix (Fin 3) (Fin 3) ℝ := Matrix.diagonal fun i : Fin 3 ↦ ((i.val : ℝ) + 1)⁻¹
     let U : Matrix (Fin 3) (Fin 2) ℝ :=
       Matrix.of fun i j ↦ if (i = 2 ∧ j = 0) ∨ (i = 0 ∧ j = 1) then 1 else 0
     let V : Matrix (Fin 2) (Fin 2) ℝ := 1

@@ -192,7 +192,7 @@ every `b ∈ ℬ k` lifts to some `a ∈ 𝒜 k` with `p a = b`. -/
 theorem exists_mem_of_surjective {p : DGAlgHom hA hB} (hp : Function.Surjective p)
     {k : ℤ} {b : B} (hb : b ∈ ℬ k) : ∃ a ∈ 𝒜 k, p a = b := by
   obtain ⟨x, rfl⟩ := hp b
-  exact ⟨(DirectSum.decompose 𝒜 x k : A), (DirectSum.decompose 𝒜 x k).2,
+  exact ⟨(DirectSum.decompose 𝒜 x k : A), (DirectSum.decompose 𝒜 x k).property,
     by rw [map_decompose p k x, DirectSum.decompose_of_mem_same ℬ hb]⟩
 
 /-- Across a trivial fibration `p : A → B` of differential graded algebras, every homogeneous
@@ -209,10 +209,10 @@ theorem IsTrivialFibration.exists_mem_cycles_map_eq {p : DGAlgHom hA hB}
   have hy_sub : dB y = p (w : A) - z := by
     simpa only [Subalgebra.coe_sub, TauCeti.DGAlgHom.cyclesMap_apply_coe] using hy
   obtain ⟨x', hx'_mem, hpx'⟩ := exists_mem_of_surjective hp.surjective
-    (DirectSum.decompose ℬ y (k - 1)).2
+    (DirectSum.decompose ℬ y (k - 1)).property
   let w' : A := (DirectSum.decompose 𝒜 (w : A) k : A)
   have hdw' : dA w' = 0 := by
-    rw [hA.toIsNonUnitalDGAlgebra.map_decompose k (w : A), hA.mem_cycles.mp w.2,
+    rw [hA.toIsNonUnitalDGAlgebra.map_decompose k (w : A), hA.mem_cycles.mp w.property,
       DirectSum.decompose_zero, DirectSum.zero_apply, Submodule.coe_zero]
   have hdx'_mem : dA x' ∈ 𝒜 k := by simpa only [sub_add_cancel] using hA.map_mem hx'_mem
   have hdy' : dB (DirectSum.decompose ℬ y (k - 1) : B) = p w' - z := by
@@ -224,7 +224,7 @@ theorem IsTrivialFibration.exists_mem_cycles_map_eq {p : DGAlgHom hA hB}
       _ = (DirectSum.decompose ℬ (p (w : A)) k : B) - (DirectSum.decompose ℬ z k : B) := by
         rw [DirectSum.decompose_sub, DirectSum.sub_apply, Submodule.coe_sub]
       _ = p w' - z := by rw [← map_decompose p k (w : A), DirectSum.decompose_of_mem_same ℬ hz]
-  refine ⟨w' - dA x', sub_mem (DirectSum.decompose 𝒜 (w : A) k).2 hdx'_mem, ?_, ?_⟩
+  refine ⟨w' - dA x', sub_mem (DirectSum.decompose 𝒜 (w : A) k).property hdx'_mem, ?_, ?_⟩
   · rw [map_sub, hdw', hA.sq_zero, sub_zero]
   · rw [map_sub, ← p.map_d, hpx', hdy']; abel
 
@@ -242,7 +242,7 @@ theorem IsTrivialFibration.exists_lift_of_d_eq {p : DGAlgHom hA hB}
     exact ⟨b, hpu.symm⟩
   obtain ⟨x₀, hx₀⟩ := hA.mem_boundaries.mp (hA.quotientMk_eq_zero_iff.mp hclass)
   let x₁ : A := (DirectSum.decompose 𝒜 x₀ k : A)
-  have hx₁_mem : x₁ ∈ 𝒜 k := (DirectSum.decompose 𝒜 x₀ k).2
+  have hx₁_mem : x₁ ∈ 𝒜 k := (DirectSum.decompose 𝒜 x₀ k).property
   have hdx₁ : dA x₁ = u := by
     rw [hA.toIsNonUnitalDGAlgebra.map_decompose k x₀, hx₀, DirectSum.decompose_of_mem_same 𝒜 hu]
   obtain ⟨a, ha_mem, hda, hpa⟩ := hp.exists_mem_cycles_map_eq
@@ -282,14 +282,16 @@ a homogeneous element `x ∈ 𝒜 k` to `(p x, dA x)`. -/
 @[expose] def obstructionMap (p : DGAlgHom hA hB) (k : ℤ) :
     ↥(𝒜 k) →ₗ[R] ↥(obstructionSubmodule p k) where
   toFun x := ⟨(p (x : A), dA (x : A)),
-    GradedFunLike.map_mem p x.2, hA.map_mem x.2, hA.sq_zero (x : A), (p.map_d (x : A)).symm⟩
+    GradedFunLike.map_mem p x.property, hA.map_mem x.property, hA.sq_zero (x : A),
+      (p.map_d (x : A)).symm⟩
   map_add' _ _ := by ext <;> simp
   map_smul' _ _ := by ext <;> simp
 
 /-- Definitional formula for `DGAlgHom.obstructionMap` on an element `x : ↥(𝒜 k)`. -/
 theorem obstructionMap_def (p : DGAlgHom hA hB) (k : ℤ) (x : ↥(𝒜 k)) :
     obstructionMap p k x =
-      ⟨(p (x : A), dA (x : A)), GradedFunLike.map_mem p x.2, hA.map_mem x.2, hA.sq_zero (x : A),
+      ⟨(p (x : A), dA (x : A)), GradedFunLike.map_mem p x.property, hA.map_mem x.property,
+        hA.sq_zero (x : A),
         (p.map_d (x : A)).symm⟩ := rfl
 
 /-- Coercing `DGAlgHom.obstructionMap p k x` to `B × A` yields `(p x, dA x)`. -/
@@ -324,7 +326,7 @@ private theorem liftInternalFamily_apply_of_mem {S : ι → Submodule R M}
   let e := LinearEquiv.ofBijective (DirectSum.coeLinearMap S) hS
   have he : e.symm (x : M) = DirectSum.lof R ι (fun j ↦ ↥(S j)) i x :=
     e.injective ((e.apply_symm_apply (x : M)).trans (DirectSum.coeLinearMap_lof S i x).symm)
-  simp only [liftInternalFamily, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [liftInternalFamily, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [he, DirectSum.toModule_lof]
 
 private theorem map_liftInternalFamily {B : Type*} [AddCommMonoid B] [Module R B]
@@ -394,7 +396,7 @@ private theorem isHomogeneous_liftWeightFamily {𝒜 : ℤ → Submodule R A}
   rw [LinearMap.isHomogeneous_def]
   intro k m hm; rw [add_zero]
   let projW (j : ℕ) : ↥(W j) →ₗ[R] ↥(W j) :=
-    { toFun x := ⟨(DirectSum.decompose G.piece (x : M) k : M), hcomp j x.2 k⟩
+    { toFun x := ⟨(DirectSum.decompose G.piece (x : M) k : M), hcomp j x.property k⟩
       map_add' _ _ := by ext; simp
       map_smul' _ _ := by ext; simp [DirectSum.smul_apply] }
   let Pk : (⨁ j : ℕ, ↥(W j)) →ₗ[R] ⨁ j : ℕ, ↥(W j) := DirectSum.lmap projW
@@ -421,7 +423,7 @@ private theorem isHomogeneous_liftWeightFamily {𝒜 : ℤ → Submodule R A}
   | of j x =>
     rw [← DirectSum.lof_eq_of R]
     simp only [Pk, DirectSum.lmap_lof, DirectSum.coeLinearMap_lof, liftInternalFamily_apply_of_mem]
-    exact hψ j k (projW j x) (DirectSum.decompose G.piece (x : M) k).2
+    exact hψ j k (projW j x) (DirectSum.decompose G.piece (x : M) k).property
   | add y₁ y₂ hy₁ hy₂ => rw [map_add, map_add, map_add]; exact add_mem hy₁ hy₂
 
 end WeightLiftHomogeneous
@@ -489,8 +491,9 @@ private theorem d_mul_gradedAlgHom (hA : IsDGAlgebra 𝒜 dA)
   | @homogeneous q x =>
     have hsmul : ψ (q.negOnePow • (x : TensorAlgebra R M)) = q.negOnePow • ψ x := by
       rw [Units.smul_def, Units.smul_def, map_zsmul]
-    rw [hA.leibniz (GradedFunLike.map_mem ψ x.2) (ψ y),
-      InternalGrading.koszulTwistAlgEquiv_apply_of_mem _ 1 x.2, one_mul, hsmul, smul_mul_assoc]
+    rw [hA.leibniz (GradedFunLike.map_mem ψ x.property) (ψ y),
+      InternalGrading.koszulTwistAlgEquiv_apply_of_mem _ 1 x.property, one_mul, hsmul,
+        smul_mul_assoc]
   | add x₁ x₂ hx₁ hx₂ => simp only [map_add, add_mul, hx₁, hx₂]; abel
 
 private theorem map_d_on_lowerWeightSubalgebra (hA : IsDGAlgebra 𝒜 dA)
@@ -530,26 +533,26 @@ private theorem exists_stage_lift [IsTriangulatedSemifree G f W]
   let 𝓝 : ℤ → Submodule R ↥(W n) := fun k ↦ (G.piece k).comap (W n).subtype
   have hInt : DirectSum.IsInternal 𝓝 :=
     TauCeti.DirectSum.isInternal_comap G.piece 𝓝 (W n).subtype (W n).injective_subtype
-      (fun _ _ ↦ Iff.rfl) fun k x ↦ by
-        rw [Submodule.range_subtype]
-        exact component_mem (G := G) (f := f) (W := W) n x.2 k
+      (fun _ _ ↦ Iff.rfl) fun k x ↦
+        ⟨⟨_, component_mem (G := G) (f := f) (W := W) n x.property k⟩, rfl⟩
   have hlift_k : ∀ k : ℤ, ∃ θ : ↥(𝓝 k) →ₗ[R] ↥(𝒜 k),
-      ∀ y : ↥(𝓝 k), p (θ y : A) = g (TensorAlgebra.ι R y.1.1) ∧
-        dA (θ y : A) = ψ (f y.1.1) := fun k ↦ by
+      ∀ y : ↥(𝓝 k), p (θ y : A) = g (TensorAlgebra.ι R y.val.val) ∧
+        dA (θ y : A) = ψ (f y.val.val) := fun k ↦ by
     have := projective (G := G) (f := f) (W := W) n k
     have _ : Module.Projective R ↥(𝓝 k) := Module.Projective.of_equiv'
-      ({ toFun := fun z ↦ ⟨⟨z.1, z.2.1⟩, z.2.2⟩, invFun := fun y ↦ ⟨y.1.1, y.1.2, y.2⟩,
+      ({ toFun := fun z ↦ ⟨⟨z.val, z.property.1⟩, z.property.2⟩, invFun :=
+        fun y ↦ ⟨y.val.val, y.val.property, y.property⟩,
          left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl,
          map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl } :
         ↥(W n ⊓ G.piece k) ≃ₗ[R] ↥(𝓝 k))
     let target : ↥(𝓝 k) →ₗ[R] ↥(DGAlgHom.obstructionSubmodule p k) :=
-      { toFun y := ⟨(g (TensorAlgebra.ι R y.1.1), ψ (f y.1.1)), by
-          have hι := ι_mem_tensorAlgebraPiece G y.2
-          have hf_lt := map_mem_adjoin_lt (G := G) (f := f) (W := W) n y.1.2
-          have hf_deg : f y.1.1 ∈ tensorAlgebraPiece G (k + 1) := by
-            rw [← tensorAlgebraDerivation_ι G f y.1.1]; exact hD.map_mem hι
+      { toFun y := ⟨(g (TensorAlgebra.ι R y.val.val), ψ (f y.val.val)), by
+          have hι := ι_mem_tensorAlgebraPiece G y.property
+          have hf_lt := map_mem_adjoin_lt (G := G) (f := f) (W := W) n y.val.property
+          have hf_deg : f y.val.val ∈ tensorAlgebraPiece G (k + 1) := by
+            rw [← tensorAlgebraDerivation_ι G f y.val.val]; exact hD.map_mem hι
           refine ⟨GradedFunLike.map_mem g hι, GradedFunLike.map_mem ψ hf_deg, ?_, ?_⟩
-          · rw [hψ_d hf_lt, ← tensorAlgebraDerivation_ι G f y.1.1, hD.sq_zero, map_zero]
+          · rw [hψ_d hf_lt, ← tensorAlgebraDerivation_ι G f y.val.val, hD.sq_zero, map_zero]
           · rw [hψ_p hf_lt, g.map_d, tensorAlgebraDerivation_ι]⟩
         map_add' _ _ := by ext <;> simp
         map_smul' _ _ := by ext <;> simp }
@@ -562,7 +565,7 @@ private theorem exists_stage_lift [IsTriangulatedSemifree G f W]
   refine ⟨φn, fun k x hx ↦ ?_, fun x ↦ ?_, fun x ↦ ?_⟩
   · have hval : φn x = (θ k ⟨x, hx⟩ : A) :=
       liftInternalFamily_apply_of_mem hInt (fun j ↦ (𝒜 j).subtype ∘ₗ θ j) ⟨x, hx⟩
-    rw [hval]; exact (θ k ⟨x, hx⟩).2
+    rw [hval]; exact (θ k ⟨x, hx⟩).property
   · exact map_liftInternalFamily hInt (fun k ↦ (𝒜 k).subtype ∘ₗ θ k)
       p.toGradedAlgHom.toAlgHom.toLinearMap
       (g.toGradedAlgHom.toAlgHom.toLinearMap ∘ₗ TensorAlgebra.ι R ∘ₗ (W n).subtype)
@@ -620,10 +623,10 @@ private noncomputable def nextStageLiftState (W : ℕ → Submodule R M) [IsTria
     · exact hφn.2.1 _
   · simp only [φ']; split_ifs with h
     · rw [heq_lt (lowerWeightSubalgebra_mono (Nat.le_of_lt h)
-        (map_mem_adjoin_lt (G := G) (f := f) (W := W) j x.2))]
+        (map_mem_adjoin_lt (G := G) (f := f) (W := W) j x.property))]
       exact st.map_d j h x
     · have hj_eq : j = n := Nat.eq_of_lt_succ_of_not_lt hj h
-      rw [heq_lt (map_mem_adjoin_lt (G := G) (f := f) (W := W) n (hj_eq ▸ x.2))]
+      rw [heq_lt (map_mem_adjoin_lt (G := G) (f := f) (W := W) n (hj_eq ▸ x.property))]
       exact hφn.2.2 _
 
 private noncomputable def stageSeq (W : ℕ → Submodule R M) [IsTriangulatedSemifree G f W]
@@ -686,7 +689,7 @@ theorem exists_lift_dgAlgHom {A : Type uA} {B : Type uB} [Ring A] [Algebra R A]
     exact map_liftInternalFamily hW φAll dA (ψInf.toAlgHom.toLinearMap ∘ₗ f)
       (fun n x ↦ by
         have hf_mem := lowerWeightSubalgebra_mono (Nat.le_succ n)
-          (map_mem_adjoin_lt (G := G) (f := f) (W := W) n x.2)
+          (map_mem_adjoin_lt (G := G) (f := f) (W := W) n x.property)
         simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, GradedAlgHom.coe_toAlgHom,
           φAll, hψInf_eq_stage (n + 1) hf_mem] using
           (st (n + 1)).map_d n (Nat.lt_succ_self n) x) m
@@ -733,8 +736,8 @@ theorem cobarDifferential_eq_tensorAlgebraDerivation (G : InternalGrading R C �
   induction x using DirectSum.Decomposition.inductionOn (tensorAlgebraPiece (G.shift (-1))) with
   | zero => simp
   | @homogeneous p x =>
-    rw [cobarDifferential_mul G Δ dC x.2 y,
-      InternalGrading.koszulTwistAlgEquiv_apply_of_mem _ 1 x.2, one_mul, smul_mul_assoc]
+    rw [cobarDifferential_mul G Δ dC x.property y,
+      InternalGrading.koszulTwistAlgEquiv_apply_of_mem _ 1 x.property, one_mul, smul_mul_assoc]
   | add x₁ x₂ hx₁ hx₂ => simp only [add_mul, map_add, hx₁, hx₂]; abel
 
 /-- If a noncounital differential graded coalgebra `(C, G, Δ, dC)` carries an internal weight
@@ -774,7 +777,7 @@ theorem isTriangulatedSemifree_cobar {G : InternalGrading R C ℤ}
         rw [Submodule.mem_comap, ← DirectSum.sum_support_decompose G.piece x, map_sum]
         refine Submodule.sum_mem U fun k _ ↦ Submodule.mem_iSup_of_mem j <|
           Submodule.mem_iSup_of_mem hj ?_
-        rw [G.koszulTwist_one_apply_of_mem (DirectSum.decompose G.piece x k).2]
+        rw [G.koszulTwist_one_apply_of_mem (DirectSum.decompose G.piece x k).property]
         exact Submodule.smul_mem (W j) _ (hW_hom j hx k)
       exact fun u hu ↦ hle hu
     rw [LinearMap.comp_apply, cobarDifferential_ι]
@@ -789,8 +792,8 @@ theorem isTriangulatedSemifree_cobar {G : InternalGrading R C ℤ}
     | tmul u₁ u₂ =>
       simp only [TensorProduct.map_tmul, Submodule.coe_subtype, LinearMap.comp_apply,
         LinearMap.mul'_apply]
-      exact mul_mem (Algebra.subset_adjoin ⟨G.koszulTwist 1 (u₁ : C), hτU u₁ u₁.2, rfl⟩)
-        (Algebra.subset_adjoin ⟨(u₂ : C), u₂.2, rfl⟩)
+      exact mul_mem (Algebra.subset_adjoin ⟨G.koszulTwist 1 (u₁ : C), hτU u₁ u₁.property, rfl⟩)
+        (Algebra.subset_adjoin ⟨(u₂ : C), u₂.property, rfl⟩)
     | add t₁ t₂ ht₁ ht₂ => simp only [map_add]; exact add_mem ht₁ ht₂
 
 /-- **Cofibrancy lifting for conilpotent cobar differential graded algebras**: if a noncounital

@@ -13,6 +13,7 @@ import PaperLib.Geometry.Lorentzian.NullWickComparison
 import PaperLib.Geometry.Lorentzian.WickMetric
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.Topology.EMetricSpace.Ascoli
@@ -33,6 +34,11 @@ IsDistinguishing → IsChronological` and `IsCausalSpacetime → IsChronological
   `PaperLib.LorentzianSpacetime.IsDistinguishing.isChronological`,
   `PaperLib.LorentzianSpacetime.IsStronglyCausal.isDistinguishing`,
   `PaperLib.LorentzianSpacetime.IsTimeFunction.isStronglyCausal`.
+
+## References
+
+* I. A. Galyaev, Yu. L. Sachkov, *Lorentzian problems on the Heisenberg group*, arXiv:2407.07379
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -743,16 +749,16 @@ theorem IsTimeFunction.isStronglyCausal [T2Space X] [FiniteDimensional ℝ E] [I
     rw [hL_eq]; exact mul_le_mul_of_nonneg_right (hT_bounds k).1 (sub_nonneg.mpr huv)
   obtain ⟨m, hm_strict, u_lim, hu_tend, hu_lip⟩ := TauCeti.tendsto_subseq_of_limsup_edist_le
     (T := Icc (0 : ℝ) 1) (X := E) (l := 𝓝) (fun _ _ _ _ hv hw ↦ (hv.edist hw).liminf_eq.ge)
-    (v := fun k (s : Icc (0 : ℝ) 1) ↦ ψ_k k s.1) (K := fun _ ↦ closedBall y₀ r)
-    (fun k s ↦ (hs_props k).2.2.2.1 (hτ_maps k s.2))
+    (v := fun k (s : Icc (0 : ℝ) 1) ↦ ψ_k k s.val) (K := fun _ ↦ closedBall y₀ r)
+    (fun k s ↦ (hs_props k).2.2.2.1 (hτ_maps k s.property))
     (fun _ _ hw ↦ (isCompact_closedBall y₀ r).isSeqCompact hw |>.imp fun _ ⟨_, ψ', hψ', ht⟩ ↦
       ⟨ψ', hψ', ht⟩)
     (fun s t ↦ Filter.limsup_le_of_le (by isBoundedDefault)
-      (Filter.Eventually.of_forall fun k ↦ (hψ_lip k s.2 t.2)))
+      (Filter.Eventually.of_forall fun k ↦ (hψ_lip k s.property t.property)))
     (fun t ↦ by
       have hed : Tendsto (fun s : Icc (0 : ℝ) 1 ↦ edist (t : ℝ) (s : ℝ)) (𝓝 t) (𝓝 0) := by
         simpa only [edist_self] using
-          (continuousAt_const (x := t) (y := (t : ℝ))).edist continuousAt_subtype_val
+          (continuousAt_const (x := t) (y := (t : ℝ))).edist continuousAt_subtypeVal
       simpa only [mul_zero] using ENNReal.Tendsto.const_mul hed (Or.inr ENNReal.coe_ne_top))
   let ψ : ℝ → E := fun s ↦ u_lim (Set.projIcc 0 1 zero_le_one s)
   have hψ_tend : ∀ s ∈ Icc (0 : ℝ) 1, Tendsto (fun n ↦ ψ_k (m n) s) atTop (𝓝 (ψ s)) :=

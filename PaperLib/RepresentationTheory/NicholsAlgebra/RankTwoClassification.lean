@@ -41,6 +41,8 @@ Heckenberger's Table 1 (`IsTable1RankTwoGDD D`).
   Algebr. Represent. Theory **11** (2008), 115–132, Theorem 4 and Table 1.
 * I. Heckenberger, *Classification of arithmetic root systems*,
   Adv. Math. **220** (2009), 59–124, Table 1.
+* Zhengtang Tan, Shouchuan Zhang, *Classification of quasi-affine Generalized Dynkin Diagrams
+  with Rank 3 and Rank 2*, arXiv:2406.12867 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1102,10 +1104,10 @@ theorem exists_simpleChainGDD_two_iff {K : Type*} [Field K]
         else
           (if (1 : Fin 2) ∈ S then mkFin2 (-1) r (-1) else mkFin2 r r⁻¹ r) := by
     intro r hr S
-    have h0v := simpleChainGDD_vertexLabel_of_lt r S (by decide : (0 : Fin 2).1 + 1 < 2)
+    have h0v := simpleChainGDD_vertexLabel_of_lt r S (by decide : (0 : Fin 2).val + 1 < 2)
     have hev := simpleChainGDD_edgeLabel_succ r S (i := 0) (j := 1) rfl
-    have h1v := simpleChainGDD_vertexLabel_of_not_lt r S (by decide : ¬ (1 : Fin 2).1 + 1 < 2)
-    have hnext : (⟨(0 : Fin 2).1 + 1, by decide⟩ : Fin 2) = 1 := rfl
+    have h1v := simpleChainGDD_vertexLabel_of_not_lt r S (by decide : ¬ (1 : Fin 2).val + 1 < 2)
+    have hnext : (⟨(0 : Fin 2).val + 1, by decide⟩ : Fin 2) = 1 := rfl
     rw [hnext] at h0v
     dsimp only at h0v
     rw [mkFin2_eq_self (simpleChainGDD 2 r S), h0v, hev, h1v]

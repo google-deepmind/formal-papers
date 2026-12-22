@@ -27,6 +27,11 @@ total enumerations.
   `Combinatorics.ListPartition.toFinpartition`.
 - `Combinatorics.card_filter_card_parts_eq_lahNumber`, `Combinatorics.card_listPartition`,
   `Combinatorics.card_listPartition_fin`, `Combinatorics.exists_listPartition_witness`.
+
+## References
+
+* Mark Colarusso, Sam Evens, *Orbits on a product of two flags and a line and the Bruhat Order,
+  I*, arXiv:2502.10912 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -219,16 +224,16 @@ theorem mem_orderedListsOfLength_iff {s : Finset α} {k : ℕ} {σ : OrderedList
 /-- Bijection between `orderedListsOfLength s k` (as a subtype) and embeddings `Fin k ↪ s`. -/
 def orderedListsOfLengthEquivEmbedding (s : Finset α) (k : ℕ) :
     {σ : OrderedList α // σ.support ⊆ s ∧ σ.length = k} ≃ (Fin k ↪ s) where
-  toFun σ := ⟨fun i ↦ ⟨σ.1.toList[i.1]'(by rw [← OrderedList.length, σ.2.2]; exact i.isLt),
-      σ.2.1 (OrderedList.mem_support_iff.mpr (List.getElem_mem _))⟩,
-    fun _ _ h ↦ Fin.ext (σ.1.nodup.getElem_inj_iff.mp (congrArg Subtype.val h))⟩
+  toFun σ := ⟨fun i ↦ ⟨σ.val.toList[i.val]'(lt_of_lt_of_eq i.isLt σ.property.2.symm),
+      σ.property.1 (OrderedList.mem_support_iff.mpr (List.getElem_mem _))⟩,
+    fun _ _ h ↦ Fin.ext (σ.val.nodup.getElem_inj_iff.mp (congrArg Subtype.val h))⟩
   invFun f :=
-    ⟨⟨List.ofFn fun i ↦ (f i).1, List.nodup_ofFn.mpr fun _ _ h ↦ f.injective (Subtype.ext h)⟩,
+    ⟨⟨List.ofFn fun i ↦ (f i).val, List.nodup_ofFn.mpr fun _ _ h ↦ f.injective (Subtype.ext h)⟩,
       fun _ ha ↦ by
         simp only [OrderedList.mem_support_iff, OrderedList.mem_mk, List.mem_ofFn] at ha
-        rcases ha with ⟨i, rfl⟩; exact (f i).2, by simp [OrderedList.length]⟩
+        rcases ha with ⟨i, rfl⟩; exact (f i).property, by simp [OrderedList.length]⟩
   left_inv σ := Subtype.ext (OrderedList.ext (List.ext_getElem
-    (by rw [List.length_ofFn, ← OrderedList.length, σ.2.2]) fun _ _ _ ↦ by
+    (by rw [List.length_ofFn, ← OrderedList.length, σ.property.2]) fun _ _ _ ↦ by
       simp only [List.getElem_ofFn]; rfl))
   right_inv f := by ext i; exact List.getElem_ofFn _
 
@@ -437,37 +442,40 @@ private def eraseSingletonPart {s : Finset α} {a : α} (ha : a ∉ s) (k : ℕ)
     {L : ListPartition (insert a s) // #L.parts = k + 1 ∧ OrderedList.singleton a ∈ L.parts} ≃
       {Θ : ListPartition s // #Θ.parts = k} where
   toFun L :=
-    ⟨{ parts := L.1.parts.erase (OrderedList.singleton a)
-       disjoint := L.1.disjoint.subset (Finset.erase_subset _ _)
+    ⟨{ parts := L.val.parts.erase (OrderedList.singleton a)
+       disjoint := L.val.disjoint.subset (Finset.erase_subset _ _)
        biUnion_support := by
          ext x; simp only [Finset.mem_biUnion, Finset.mem_erase]; constructor
          · rintro ⟨σ, ⟨hne, hσ⟩, hx⟩
-           exact (Finset.mem_insert.mp (L.1.support_subset hσ hx)).resolve_left fun h ↦ hne
-             (L.1.eq_of_mem_parts hσ L.2.2 (OrderedList.mem_support_iff.mp (h ▸ hx)) (by simp))
-         · intro hx; obtain ⟨σ, ⟨hσ, hxσ⟩, _⟩ := L.1.existsUnique_mem (Finset.mem_insert_of_mem hx)
+           exact (Finset.mem_insert.mp (L.val.support_subset hσ hx)).resolve_left fun h ↦ hne
+             (L.val.eq_of_mem_parts hσ L.property.2 (OrderedList.mem_support_iff.mp (h ▸ hx))
+               (by simp))
+         · intro hx; obtain ⟨σ, ⟨hσ, hxσ⟩, _⟩ :=
+           L.val.existsUnique_mem (Finset.mem_insert_of_mem hx)
            exact ⟨σ, ⟨fun heq ↦ ha ((OrderedList.mem_singleton_iff.mp (heq ▸ hxσ)) ▸ hx), hσ⟩,
              OrderedList.mem_support_iff.mpr hxσ⟩
-       nil_notMem := fun h ↦ L.1.nil_notMem (Finset.mem_of_mem_erase h) },
-      by rw [Finset.card_erase_of_mem L.2.2, L.2.1]; omega⟩
+       nil_notMem := fun h ↦ L.val.nil_notMem (Finset.mem_of_mem_erase h) },
+      by rw [Finset.card_erase_of_mem L.property.2, L.property.1]; omega⟩
   invFun Θ :=
-    ⟨{ parts := insert (OrderedList.singleton a) Θ.1.parts
+    ⟨{ parts := insert (OrderedList.singleton a) Θ.val.parts
        disjoint := fun σ₁ h₁ σ₂ h₂ hne ↦ by
          simp only [Finset.mem_coe, Finset.mem_insert] at h₁ h₂
          rcases h₁ with rfl | h₁ <;> rcases h₂ with rfl | h₂
          · exact absurd rfl hne
          · rw [Function.onFun, OrderedList.support_singleton, Finset.disjoint_singleton_left]
-           exact fun h ↦ ha (Θ.1.support_subset h₂ h)
+           exact fun h ↦ ha (Θ.val.support_subset h₂ h)
          · rw [Function.onFun, OrderedList.support_singleton, Finset.disjoint_singleton_right]
-           exact fun h ↦ ha (Θ.1.support_subset h₁ h)
-         · exact Θ.1.disjoint h₁ h₂ hne
+           exact fun h ↦ ha (Θ.val.support_subset h₁ h)
+         · exact Θ.val.disjoint h₁ h₂ hne
        biUnion_support := by rw [Finset.biUnion_insert, OrderedList.support_singleton,
-         Θ.1.biUnion_support, Finset.insert_eq]
-       nil_notMem := by simp [(OrderedList.singleton_ne_nil a).symm, Θ.1.nil_notMem] },
-      by rw [Finset.card_insert_of_notMem fun h ↦ ha (Θ.1.mem_support_of_mem h (by simp)), Θ.2]
+         Θ.val.biUnion_support, Finset.insert_eq]
+       nil_notMem := by simp [(OrderedList.singleton_ne_nil a).symm, Θ.val.nil_notMem] },
+      by rw [Finset.card_insert_of_notMem fun h ↦ ha (Θ.val.mem_support_of_mem h (by simp)),
+        Θ.property]
          exact ⟨rfl, Finset.mem_insert_self _ _⟩⟩
-  left_inv L := Subtype.ext (ListPartition.ext (Finset.insert_erase L.2.2))
+  left_inv L := Subtype.ext (ListPartition.ext (Finset.insert_erase L.property.2))
   right_inv Θ := Subtype.ext (ListPartition.ext
-    (Finset.erase_insert fun h ↦ ha (Θ.1.mem_support_of_mem h (by simp))))
+    (Finset.erase_insert fun h ↦ ha (Θ.val.mem_support_of_mem h (by simp))))
 
 private def eraseNonSingleton {s : Finset α} {a : α} (ha : a ∉ s) (L : ListPartition (insert a s))
     (hnot : OrderedList.singleton a ∉ L.parts) (σ : OrderedList α) (hσ : σ ∈ L.parts)

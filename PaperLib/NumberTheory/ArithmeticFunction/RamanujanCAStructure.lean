@@ -609,7 +609,7 @@ theorem ca_factorization_ge_two_of_le_y2m {ε : ℝ} {n p : ℕ}
     have h1000 : (6 : ℝ) ≤ Real.log 1000 := by
       have hexp : Real.exp 6 ≤ 1000 := by
         have h3 : Real.exp 1 ≤ 2.72 := by linarith [Real.exp_one_lt_d9]
-        have h6 : Real.exp 6 = (Real.exp 1) ^ 6 := by rw [← Real.exp_nat_mul]; norm_num
+        have h6 : Real.exp 6 = (Real.exp 1) ^ 6 := by rw [← Real.exp_natCast_mul]; norm_num
         rw [h6]
         calc (Real.exp 1) ^ 6 ≤ (2.72 : ℝ) ^ 6 := pow_le_pow_left₀ (Real.exp_pos 1).le h3 6
           _ ≤ 1000 := by norm_num

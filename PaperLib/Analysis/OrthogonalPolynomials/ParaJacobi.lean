@@ -47,6 +47,12 @@ evaluations at `±1`, the second-order Jacobi differential equation with negativ
   `Polynomial.paraJacobiCritParam_pred`, `Polynomial.paraJacobiCritParam_sub`,
   `Polynomial.paraJacobiBoundaryConst_pred`, `Polynomial.paraJacobiBoundaryConst_sub`,
   `Polynomial.paraJacobiBoundaryConst_swap`.
+
+## References
+
+* Yves Grandati, Christiane Quesne, *$m$-step rational extensions of the trigonometric
+  Darboux-Pöschl-Teller potential based on para-Jacobi polynomials*, arXiv:2410.05003 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

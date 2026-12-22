@@ -23,6 +23,12 @@ nonempty proper subquasigroups (Kepka 1978), together with the $3$-element simpl
 - `Quasigroup.KepkaFin3`, `Quasigroup.KepkaFin3.eq_top_of_nonempty`,
   `Quasigroup.KepkaFin3.isSimple`: $3$-element simple quasigroup devoid of nonempty proper
   subquasigroups.
+
+## References
+
+* V. A. Artamonov, Sucheta Chakrabarti, Sharwan K. Tiwari, V. T. Markov, *Algebraic Properties
+  of Subquasigroups and Construction of Cryptographically Suitable Finite Quasigroups*,
+  arXiv:2112.05516 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

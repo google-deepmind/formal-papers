@@ -45,6 +45,8 @@ variance bound with respect to Lebesgue measure. All proofs rely solely on stand
   doi:10.1007/978-3-540-34514-5, ISBN 978-3-540-34513-8.
 * [O. Kallenberg, *Foundations of Modern Probability*][kallenberg2021] (2021), Springer,
   doi:10.1007/978-3-030-61871-1, ISBN 978-3-030-61870-4.
+* Mahbub Alam, Anish Ghosh, Shucheng Yu, *Quantitative Diophantine approximation with congruence
+  conditions*, arXiv:2011.06360 (2020) (source licensed under CC BY 4.0).
 
 ## Tags
 

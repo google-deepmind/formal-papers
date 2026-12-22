@@ -3,7 +3,7 @@ module
 public import Mathlib.NumberTheory.Transcendental.Liouville.LiouvilleNumber
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
 public import TauCeti.NumberTheory.DiophantineApproximation.AlgebraicExponent
-public import TauCeti.NumberTheory.DiophantineApproximation.MahlerExponent
+public import TauCeti.NumberTheory.DiophantineApproximation.Mahler.Exponent
 
 import PaperLib.NumberTheory.DiophantineApproximation.Metric.Basic
 import PaperLib.NumberTheory.DiophantineApproximation.Metric.DenseScaleSieve

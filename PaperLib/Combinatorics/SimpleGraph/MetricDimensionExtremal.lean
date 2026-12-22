@@ -48,6 +48,11 @@ characterization of all finite connected simple graphs of order `n ≥ 4` satisf
   `SimpleGraph.metricDim_top_fin_three_sharpness`,
   `SimpleGraph.metricDim_completeBipartiteGraph_one_one_sharpness`,
   `SimpleGraph.metricDim_completeJoin_top_bot_two_one_sharpness`.
+
+## References
+
+* Mohsen Jannesari, *Graphs with constant adjacency dimension*, arXiv:2103.00607 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -524,7 +529,7 @@ private noncomputable def isoTopOfIsClique {G : SimpleGraph V}
   map_rel_iff' {u v} := by
     let e := Fintype.equivFinOfCardEq (Fintype.card_coe A)
     rw [top_adj, ne_eq, e.apply_eq_iff_eq, induce_adj]
-    exact ⟨fun hne ↦ hA u.2 v.2 (fun h ↦ hne (Subtype.ext h)),
+    exact ⟨fun hne ↦ hA u.property v.property (fun h ↦ hne (Subtype.ext h)),
       fun hadj h ↦ G.ne_of_adj hadj (congrArg Subtype.val h)⟩
 
 private noncomputable def isoBotOfIsIndepSet {G : SimpleGraph V}
@@ -533,7 +538,7 @@ private noncomputable def isoBotOfIsIndepSet {G : SimpleGraph V}
   toEquiv := Fintype.equivFinOfCardEq (Fintype.card_coe A)
   map_rel_iff' {u v} := by
     rw [bot_adj, induce_adj]
-    exact ⟨False.elim, fun hadj ↦ hA u.2 v.2 (G.ne_of_adj hadj) hadj⟩
+    exact ⟨False.elim, fun hadj ↦ hA u.property v.property (G.ne_of_adj hadj) hadj⟩
 
 private noncomputable def isoCompleteJoinOfPartition [Fintype V] [DecidableEq V] {α β : Type*}
     {G : SimpleGraph V} {A B : Finset V}
@@ -543,7 +548,7 @@ private noncomputable def isoCompleteJoinOfPartition [Fintype V] [DecidableEq V]
     (e₁ : G.induce (A : Set V) ≃g H₁) (e₂ : G.induce (B : Set V) ≃g H₂) :
     G ≃g H₁.completeJoin H₂ := by
   classical
-  let f : α ⊕ β → V := Sum.elim (fun i ↦ (e₁.symm i).1) (fun j ↦ (e₂.symm j).1)
+  let f : α ⊕ β → V := Sum.elim (fun i ↦ (e₁.symm i).val) (fun j ↦ (e₂.symm j).val)
   let g : V → α ⊕ β := fun v ↦
     if hv : v ∈ A then .inl (e₁ ⟨v, hv⟩)
     else .inr (e₂ ⟨v, by
@@ -552,11 +557,11 @@ private noncomputable def isoCompleteJoinOfPartition [Fintype V] [DecidableEq V]
   have hleft : Function.LeftInverse g f := by
     rintro (i | j)
     · dsimp only [f, g, Sum.elim_inl]
-      have hi : (e₁.symm i).1 ∈ A := (e₁.symm i).2
+      have hi : (e₁.symm i).val ∈ A := (e₁.symm i).property
       rw [dite_eq_left_of_eq_true (eq_true hi)]
       exact congrArg Sum.inl (e₁.apply_symm_apply i)
     · dsimp only [f, g, Sum.elim_inr]
-      have hj : (e₂.symm j).1 ∉ A := Finset.disjoint_right.mp hdisj (e₂.symm j).2
+      have hj : (e₂.symm j).val ∉ A := Finset.disjoint_right.mp hdisj (e₂.symm j).property
       rw [dite_eq_right_of_eq_false (eq_false hj)]
       exact congrArg Sum.inr (e₂.apply_symm_apply j)
   have hright : Function.RightInverse g f := fun v ↦ by
@@ -574,10 +579,10 @@ private noncomputable def isoCompleteJoinOfPartition [Fintype V] [DecidableEq V]
         exact e₁.symm.map_rel_iff'
       · dsimp only [f, Sum.elim_inl, Sum.elim_inr]
         exact ⟨fun _ ↦ completeJoin_adj_inl_inr _ _ _ _,
-          fun _ ↦ hcross _ (e₁.symm i₁).2 _ (e₂.symm j₂).2⟩
+          fun _ ↦ hcross _ (e₁.symm i₁).property _ (e₂.symm j₂).property⟩
       · dsimp only [f, Sum.elim_inr, Sum.elim_inl]
         exact ⟨fun _ ↦ completeJoin_adj_inr_inl _ _ _ _,
-          fun _ ↦ (hcross _ (e₁.symm i₂).2 _ (e₂.symm j₁).2).symm⟩
+          fun _ ↦ (hcross _ (e₁.symm i₂).property _ (e₂.symm j₁).property).symm⟩
       · dsimp only [f, Sum.elim_inr]
         rw [completeJoin_adj_inr]
         exact e₂.symm.map_rel_iff' }).symm
@@ -1064,14 +1069,14 @@ theorem metricDim_eq_card_sub_two_iff [Fintype V] {G : SimpleGraph V}
         let eT : (TQ : Set V) ≃ Fin TQ.card := Fintype.equivFinOfCardEq (Fintype.card_coe TQ)
         have hx₀TQ : x₀ ∉ TQ := fun h ↦ hx₀Q (Finset.mem_filter.mp h).1
         let fB : Fin TQ.card ⊕ Fin 1 → ↥(B : Set V) :=
-          Sum.elim (fun i ↦ ⟨(eT.symm i).1, Finset.mem_insert_of_mem (eT.symm i).2⟩)
+          Sum.elim (fun i ↦ ⟨(eT.symm i).val, Finset.mem_insert_of_mem (eT.symm i).property⟩)
             (fun _ ↦ ⟨x₀, Finset.mem_insert_self x₀ TQ⟩)
         let gB : ↥(B : Set V) → Fin TQ.card ⊕ Fin 1 := fun v ↦
-          if hv : v.1 ∈ TQ then .inl (eT ⟨v.1, hv⟩) else .inr 0
+          if hv : v.val ∈ TQ then .inl (eT ⟨v.val, hv⟩) else .inr 0
         have hleftB : Function.LeftInverse gB fB := by
           rintro (i | j)
           · dsimp only [fB, gB, Sum.elim_inl]
-            have hi : (eT.symm i).1 ∈ TQ := (eT.symm i).2
+            have hi : (eT.symm i).val ∈ TQ := (eT.symm i).property
             rw [dite_eq_left_of_eq_true (eq_true hi)]
             exact congrArg Sum.inl (eT.apply_symm_apply i)
           · have hj0 : j = 0 := Fin.eq_zero j
@@ -1095,17 +1100,17 @@ theorem metricDim_eq_card_sub_two_iff [Fintype V] {G : SimpleGraph V}
               · dsimp only [fB, Sum.elim_inl]
                 rw [induce_adj, sum_adj_inl, top_adj, ne_eq]
                 refine ⟨fun hadj heq ↦ ?_, fun hne ↦ ?_⟩
-                · exact G.ne_of_adj hadj (congrArg (fun k ↦ (eT.symm k).1) heq)
-                · have h1Q : (eT.symm i₁).1 ∈ Q := (Finset.mem_filter.mp (eT.symm i₁).2).1
-                  have h2Q : (eT.symm i₂).1 ∈ Q := (Finset.mem_filter.mp (eT.symm i₂).2).1
+                · exact G.ne_of_adj hadj (congrArg (fun k ↦ (eT.symm k).val) heq)
+                · have h1Q : (eT.symm i₁).val ∈ Q := (Finset.mem_filter.mp (eT.symm i₁).property).1
+                  have h2Q : (eT.symm i₂).val ∈ Q := (Finset.mem_filter.mp (eT.symm i₂).property).1
                   exact hQ.isClique h1Q h2Q (fun h ↦ hne (eT.symm.injective (Subtype.ext h)))
               · dsimp only [fB, Sum.elim_inl, Sum.elim_inr]
                 simp only [induce_adj, sum_adj]
-                exact ⟨fun h ↦ ((Finset.mem_filter.mp (eT.symm i₁).2).2 h.symm).elim,
+                exact ⟨fun h ↦ ((Finset.mem_filter.mp (eT.symm i₁).property).2 h.symm).elim,
                   False.elim⟩
               · dsimp only [fB, Sum.elim_inr, Sum.elim_inl]
                 simp only [induce_adj, sum_adj]
-                exact ⟨fun h ↦ ((Finset.mem_filter.mp (eT.symm i₂).2).2 h).elim, False.elim⟩
+                exact ⟨fun h ↦ ((Finset.mem_filter.mp (eT.symm i₂).property).2 h).elim, False.elim⟩
               · have hj1 : j₁ = 0 := Fin.eq_zero j₁
                 have hj2 : j₂ = 0 := Fin.eq_zero j₂
                 subst hj1; subst hj2

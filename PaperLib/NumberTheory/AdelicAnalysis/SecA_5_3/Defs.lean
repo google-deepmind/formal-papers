@@ -48,11 +48,60 @@ namespace MeasureTheory
 
 section DSequenceDefs
 
+variable {G : Type*} [AddGroup G] [MeasurableSpace G]
+
+/-- An **additive D-sequence** (Hewitt–Ross) in an additive group `G` with respect to a measure
+`μ` and structural constant `C : ℝ≥0` is a decreasing sequence `U : ℕ → Set G` of
+`μ`-measurable sets of positive finite measure satisfying `μ (U k + (-U k)) ≤ C * μ (U k)`
+for all `k`. -/
+structure IsAddDSequence (μ : Measure G) (U : ℕ → Set G) (C : ℝ≥0) : Prop where
+  /-- The sets form a decreasing chain `U 0 ⊇ U 1 ⊇ ⋯`. -/
+  antitone : Antitone U
+  /-- Each set in the sequence is null-measurable with respect to `μ`. -/
+  nullMeasurableSet : ∀ k, NullMeasurableSet (U k) μ
+  /-- Each set has strictly positive measure. -/
+  measure_pos : ∀ k, 0 < μ (U k)
+  /-- Each set has finite measure. -/
+  measure_ne_top : ∀ k, μ (U k) ≠ ⊤
+  /-- Structural doubling bound on the difference sets `U k + (-U k)`. -/
+  measure_add_neg_le : ∀ k, μ (U k + (-U k)) ≤ (C : ℝ≥0∞) * μ (U k)
+
+/-- A **Borel additive D-sequence** is an additive D-sequence whose members are measurable (Borel
+when `[BorelSpace G]`). -/
+structure IsAddBorelDSequence (μ : Measure G) (U : ℕ → Set G) (C : ℝ≥0) : Prop
+    extends IsAddDSequence μ U C where
+  /-- Each set in the sequence is measurable. -/
+  measurableSet : ∀ k, MeasurableSet (U k)
+
+section AddTopological
+
+variable [TopologicalSpace G]
+
+/-- An **open additive D-sequence** is a Borel additive D-sequence whose members are open sets. -/
+structure IsAddOpenDSequence [OpensMeasurableSpace G] (μ : Measure G) (U : ℕ → Set G)
+    (C : ℝ≥0) : Prop extends IsAddBorelDSequence μ U C where
+  /-- Each set in the sequence is open. -/
+  isOpen : ∀ k, IsOpen (U k)
+
+/-- An **additive D'-sequence** (Hewitt–Ross) is a Borel additive D-sequence that eventually lies
+inside every neighborhood of `0 : G`. -/
+structure IsAddDPrimeSequence (μ : Measure G) (U : ℕ → Set G) (C : ℝ≥0) : Prop
+    extends IsAddBorelDSequence μ U C where
+  /-- Every neighborhood of `0` contains `U k` for some (hence all sufficiently large) `k`. -/
+  exists_subset_nhds : ∀ V ∈ 𝓝 (0 : G), ∃ k, U k ⊆ V
+
+end AddTopological
+
+end DSequenceDefs
+
+section MulDSequenceDefs
+
 variable {G : Type*} [Group G] [MeasurableSpace G]
 
 /-- A **D-sequence** (Hewitt–Ross) in a group `G` with respect to a measure `μ` and structural
 constant `C : ℝ≥0` is a decreasing sequence `U : ℕ → Set G` of `μ`-measurable sets of positive
 finite measure satisfying the doubling condition `μ (U k * (U k)⁻¹) ≤ C * μ (U k)` for all `k`. -/
+@[to_additive existing IsAddDSequence]
 structure IsDSequence (μ : Measure G) (U : ℕ → Set G) (C : ℝ≥0) : Prop where
   /-- The sets form a decreasing chain `U 0 ⊇ U 1 ⊇ ⋯`. -/
   antitone : Antitone U
@@ -67,12 +116,16 @@ structure IsDSequence (μ : Measure G) (U : ℕ → Set G) (C : ℝ≥0) : Prop 
 
 /-- A **Borel D-sequence** is a D-sequence whose members are measurable (Borel when
 `[BorelSpace G]`). -/
+@[to_additive existing IsAddBorelDSequence]
 structure IsBorelDSequence (μ : Measure G) (U : ℕ → Set G) (C : ℝ≥0) : Prop
     extends IsDSequence μ U C where
   /-- Each set in the sequence is measurable. -/
   measurableSet : ∀ k, MeasurableSet (U k)
 
 /-- Constructor for `IsBorelDSequence` that derives `nullMeasurableSet` from `measurableSet`. -/
+@[to_additive
+/-- Constructor for `IsAddBorelDSequence` deriving `nullMeasurableSet` from
+`measurableSet`. -/]
 theorem IsBorelDSequence.mk' {μ : Measure G} {U : ℕ → Set G} {C : ℝ≥0}
     (hant : Antitone U) (hmeas : ∀ k, MeasurableSet (U k))
     (hpos : ∀ k, 0 < μ (U k)) (hfin : ∀ k, μ (U k) ≠ ⊤)
@@ -90,12 +143,15 @@ section Topological
 variable [TopologicalSpace G]
 
 /-- An **open D-sequence** is a Borel D-sequence whose members are open sets. -/
+@[to_additive existing IsAddOpenDSequence]
 structure IsOpenDSequence [OpensMeasurableSpace G] (μ : Measure G) (U : ℕ → Set G) (C : ℝ≥0) :
     Prop extends IsBorelDSequence μ U C where
   /-- Each set in the sequence is open. -/
   isOpen : ∀ k, IsOpen (U k)
 
 /-- Constructor for `IsOpenDSequence` deriving Borel measurability from openness. -/
+@[to_additive
+/-- Constructor for `IsAddOpenDSequence` deriving Borel measurability from openness. -/]
 theorem IsOpenDSequence.mk' [OpensMeasurableSpace G] {μ : Measure G} {U : ℕ → Set G} {C : ℝ≥0}
     (hant : Antitone U) (hopen : ∀ k, IsOpen (U k))
     (hpos : ∀ k, 0 < μ (U k)) (hfin : ∀ k, μ (U k) ≠ ⊤)
@@ -106,12 +162,16 @@ theorem IsOpenDSequence.mk' [OpensMeasurableSpace G] {μ : Measure G} {U : ℕ �
 
 /-- A **D'-sequence** (Hewitt–Ross) is a Borel D-sequence that eventually lies inside every
 neighborhood of the identity element `1 : G`. -/
+@[to_additive existing IsAddDPrimeSequence]
 structure IsDPrimeSequence (μ : Measure G) (U : ℕ → Set G) (C : ℝ≥0) : Prop
     extends IsBorelDSequence μ U C where
   /-- Every neighborhood of `1` contains `U k` for some (hence all sufficiently large) `k`. -/
   exists_subset_nhds : ∀ V ∈ 𝓝 (1 : G), ∃ k, U k ⊆ V
 
 /-- Constructor for `IsDPrimeSequence` deriving `nullMeasurableSet` from `measurableSet`. -/
+@[to_additive
+/-- Constructor for `IsAddDPrimeSequence` deriving `nullMeasurableSet` from
+`measurableSet`. -/]
 theorem IsDPrimeSequence.mk' {μ : Measure G} {U : ℕ → Set G} {C : ℝ≥0}
     (hant : Antitone U) (hmeas : ∀ k, MeasurableSet (U k))
     (hpos : ∀ k, 0 < μ (U k)) (hfin : ∀ k, μ (U k) ≠ ⊤)
@@ -122,6 +182,8 @@ theorem IsDPrimeSequence.mk' {μ : Measure G} {U : ℕ → Set G} {C : ℝ≥0}
   exists_subset_nhds := hshrink
 
 /-- A D'-sequence eventually enters every neighborhood of `1`. -/
+@[to_additive
+/-- An additive D'-sequence eventually enters every neighborhood of `0`. -/]
 theorem IsDPrimeSequence.eventually_subset {μ : Measure G} {U : ℕ → Set G} {C : ℝ≥0}
     (hU : IsDPrimeSequence μ U C) {V : Set G} (hV : V ∈ 𝓝 (1 : G)) :
     ∀ᶠ k in atTop, U k ⊆ V := by
@@ -129,6 +191,8 @@ theorem IsDPrimeSequence.eventually_subset {μ : Measure G} {U : ℕ → Set G} 
   exact eventually_atTop.2 ⟨k₀, fun k hk ↦ (hU.antitone hk).trans hk₀⟩
 
 /-- A D'-sequence tends to `(𝓝 1).smallSets` along `atTop`. -/
+@[to_additive
+/-- An additive D'-sequence tends to `(𝓝 0).smallSets` along `atTop`. -/]
 theorem IsDPrimeSequence.tendsto_smallSets {μ : Measure G} {U : ℕ → Set G} {C : ℝ≥0}
     (hU : IsDPrimeSequence μ U C) :
     Tendsto U atTop (𝓝 (1 : G)).smallSets := by
@@ -138,32 +202,40 @@ theorem IsDPrimeSequence.tendsto_smallSets {μ : Measure G} {U : ℕ → Set G} 
 
 end Topological
 
-end DSequenceDefs
+end MulDSequenceDefs
 
 section SymmetricSeq
 
 variable {G : Type*} [Group G]
 
 /-- Symmetry predicate for a sequence of subsets of a group: `(U k)⁻¹ = U k` for every `k`. -/
+@[to_additive IsAddSymmetricSeq
+/-- Symmetry predicate for a sequence of subsets of an additive group: `-U k = U k` for every
+`k`. -/]
 def IsSymmetricSeq (U : ℕ → Set G) : Prop :=
   ∀ k, (U k)⁻¹ = U k
 
-@[simp]
+@[to_additive (attr := simp) isAddSymmetricSeq_iff]
 theorem isSymmetricSeq_iff {U : ℕ → Set G} :
     IsSymmetricSeq U ↔ ∀ k, (U k)⁻¹ = U k := Iff.rfl
 
+@[to_additive]
 theorem IsSymmetricSeq.inv_eq {U : ℕ → Set G} (h : IsSymmetricSeq U) (k : ℕ) :
     (U k)⁻¹ = U k := h k
 
+@[to_additive]
 theorem IsSymmetricSeq.shift {U : ℕ → Set G} (h : IsSymmetricSeq U) (m : ℕ) :
     IsSymmetricSeq (fun k ↦ U (k + m)) :=
   fun k ↦ h (k + m)
 
+@[to_additive]
 theorem IsSymmetricSeq.subseq {U : ℕ → Set G} (h : IsSymmetricSeq U) (φ : ℕ → ℕ) :
     IsSymmetricSeq (U ∘ φ) :=
   fun k ↦ h (φ k)
 
 /-- The coordinatewise product of symmetric sequences is symmetric. -/
+@[to_additive IsAddSymmetricSeq.prod
+/-- The coordinatewise product of symmetric sequences in additive groups is symmetric. -/]
 theorem IsSymmetricSeq.prod {G₁ G₂ : Type*} [Group G₁] [Group G₂]
     {U₁ : ℕ → Set G₁} {U₂ : ℕ → Set G₂}
     (h₁ : IsSymmetricSeq U₁) (h₂ : IsSymmetricSeq U₂) :
@@ -186,22 +258,32 @@ section DSequenceAPI
 variable {G : Type*} [Group G] [MeasurableSpace G] {μ : Measure G} {U : ℕ → Set G} {C : ℝ≥0}
 
 /-- Every member of a D-sequence has nonzero measure. -/
+@[to_additive]
 theorem IsDSequence.measure_ne_zero (hU : IsDSequence μ U C) (k : ℕ) : μ (U k) ≠ 0 :=
   (hU.measure_pos k).ne'
 
 /-- Every member of a D-sequence has strictly finite measure. -/
+@[to_additive]
 theorem IsDSequence.measure_lt_top (hU : IsDSequence μ U C) (k : ℕ) : μ (U k) < ⊤ :=
   (hU.measure_ne_top k).lt_top
 
+/-- Adjacent step monotonicity `U (k + 1) ⊆ U k` of a D-sequence. -/
+@[to_additive]
+theorem IsDSequence.succ_subset (hU : IsDSequence μ U C) (k : ℕ) : U (k + 1) ⊆ U k :=
+  hU.antitone (Nat.le_succ k)
+
 /-- Every member of a D-sequence is nonempty. -/
+@[to_additive]
 theorem IsDSequence.nonempty (hU : IsDSequence μ U C) (k : ℕ) : (U k).Nonempty :=
   nonempty_of_measure_ne_zero (hU.measure_ne_zero k)
 
 /-- Every member `U k` is contained in `U 0`. -/
+@[to_additive]
 theorem IsDSequence.subset_zero (hU : IsDSequence μ U C) (k : ℕ) : U k ⊆ U 0 :=
   hU.antitone (Nat.zero_le k)
 
 /-- Monotonicity of `IsDSequence` in the doubling constant `C`. -/
+@[to_additive]
 theorem IsDSequence.mono_const (hU : IsDSequence μ U C) {C' : ℝ≥0} (hC : C ≤ C') :
     IsDSequence μ U C' where
   antitone := hU.antitone
@@ -211,6 +293,7 @@ theorem IsDSequence.mono_const (hU : IsDSequence μ U C) {C' : ℝ≥0} (hC : C 
   measure_mul_inv_le k := (hU.measure_mul_inv_le k).trans (by gcongr)
 
 /-- Increasing the constant strictly yields a strict doubling inequality at every index `k`. -/
+@[to_additive]
 theorem IsDSequence.measure_mul_inv_lt_of_lt (hU : IsDSequence μ U C) {C' : ℝ≥0} (hC : C < C')
     (k : ℕ) : μ (U k * (U k)⁻¹) < (C' : ℝ≥0∞) * μ (U k) := by
   refine (hU.measure_mul_inv_le k).trans_lt ?_
@@ -219,6 +302,7 @@ theorem IsDSequence.measure_mul_inv_lt_of_lt (hU : IsDSequence μ U C) {C' : ℝ
     (ENNReal.coe_lt_coe.2 hC)
 
 /-- Shifting a D-sequence by `m` preserves the D-sequence property and doubling constant. -/
+@[to_additive]
 theorem IsDSequence.shift (hU : IsDSequence μ U C) (m : ℕ) :
     IsDSequence μ (fun k ↦ U (k + m)) C where
   antitone _ _ h := hU.antitone (Nat.add_le_add_right h m)
@@ -228,6 +312,7 @@ theorem IsDSequence.shift (hU : IsDSequence μ U C) (m : ℕ) :
   measure_mul_inv_le k := hU.measure_mul_inv_le (k + m)
 
 /-- A monotone subsequence of a D-sequence is again a D-sequence with the same constant. -/
+@[to_additive]
 theorem IsDSequence.subseq (hU : IsDSequence μ U C) {φ : ℕ → ℕ} (hφ : Monotone φ) :
     IsDSequence μ (U ∘ φ) C where
   antitone _ _ h := hU.antitone (hφ h)
@@ -236,8 +321,46 @@ theorem IsDSequence.subseq (hU : IsDSequence μ U C) {φ : ℕ → ℕ} (hφ : M
   measure_ne_top k := hU.measure_ne_top (φ k)
   measure_mul_inv_le k := hU.measure_mul_inv_le (φ k)
 
+/-- Scaling a measure by a nonzero nonnegative scalar preserves `IsDSequence`. -/
+@[to_additive isAddDSequence_smul_iff]
+theorem isDSequence_smul_iff {c : ℝ≥0} (hc : c ≠ 0) :
+    IsDSequence (c • μ) U C ↔ IsDSequence μ U C := by
+  have hc0 : (c : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.mpr hc
+  have hctop : (c : ℝ≥0∞) ≠ ⊤ := ENNReal.coe_ne_top
+  constructor
+  · intro hU
+    refine ⟨hU.antitone,
+      fun k ↦ (nullMeasurableSet_smul_measure_iff hc0).mp (hU.nullMeasurableSet k),
+      fun k ↦ ?_, fun k ↦ ?_, fun k ↦ ?_⟩
+    · have hk := hU.measure_pos k
+      simp only [smul_apply, ENNReal.smul_def, smul_eq_mul, pos_iff_ne_zero,
+        mul_ne_zero_iff] at hk
+      exact pos_iff_ne_zero.mpr hk.2
+    · have hk := hU.measure_lt_top k
+      simp only [smul_apply, ENNReal.smul_def, smul_eq_mul, ENNReal.mul_lt_top_iff] at hk
+      rcases hk with ⟨_, h⟩ | h | h
+      · exact h.ne
+      · exact absurd h hc0
+      · simp [h]
+    · have hk := hU.measure_mul_inv_le k
+      simp only [smul_apply, ENNReal.smul_def, smul_eq_mul] at hk
+      rw [mul_left_comm (C : ℝ≥0∞) (c : ℝ≥0∞) (μ (U k))] at hk
+      exact (ENNReal.mul_le_mul_iff_right hc0 hctop).mp hk
+  · intro hU
+    refine ⟨hU.antitone,
+      fun k ↦ (nullMeasurableSet_smul_measure_iff hc0).mpr (hU.nullMeasurableSet k),
+      fun k ↦ ?_, fun k ↦ ?_, fun k ↦ ?_⟩
+    · simp only [smul_apply, ENNReal.smul_def, smul_eq_mul]
+      exact ENNReal.mul_pos hc0 (hU.measure_ne_zero k)
+    · simp only [smul_apply, ENNReal.smul_def, smul_eq_mul]
+      exact ENNReal.mul_ne_top hctop (hU.measure_ne_top k)
+    · simp only [smul_apply, ENNReal.smul_def, smul_eq_mul]
+      rw [mul_left_comm (C : ℝ≥0∞) (c : ℝ≥0∞) (μ (U k))]
+      exact (ENNReal.mul_le_mul_iff_right hc0 hctop).mpr (hU.measure_mul_inv_le k)
+
 /-- For a right-invariant measure (in particular any Haar measure on an abelian or unimodular
 group), the doubling constant of any D-sequence satisfies `1 ≤ C`. -/
+@[to_additive IsAddDSequence.one_le_const]
 theorem IsDSequence.one_le_const [MeasurableMul G] [μ.IsMulRightInvariant]
     (hU : IsDSequence μ U C) : (1 : ℝ≥0) ≤ C := by
   obtain ⟨u₀, hu₀⟩ := hU.nonempty 0
@@ -267,29 +390,34 @@ theorem IsDSequence.one_le_const [MeasurableMul G] [μ.IsMulRightInvariant]
   exact not_lt_of_ge hle hstrict
 
 /-- For a right-invariant measure, the doubling constant of any D-sequence is strictly positive. -/
+@[to_additive]
 theorem IsDSequence.const_pos [MeasurableMul G] [μ.IsMulRightInvariant]
     (hU : IsDSequence μ U C) : (0 : ℝ≥0) < C :=
   zero_lt_one.trans_le hU.one_le_const
 
 /-- Monotonicity of `IsBorelDSequence` in the doubling constant. -/
+@[to_additive]
 theorem IsBorelDSequence.mono_const (hU : IsBorelDSequence μ U C) {C' : ℝ≥0} (hC : C ≤ C') :
     IsBorelDSequence μ U C' where
   toIsDSequence := hU.toIsDSequence.mono_const hC
   measurableSet := hU.measurableSet
 
 /-- Shifting a Borel D-sequence preserves `IsBorelDSequence`. -/
+@[to_additive]
 theorem IsBorelDSequence.shift (hU : IsBorelDSequence μ U C) (m : ℕ) :
     IsBorelDSequence μ (fun k ↦ U (k + m)) C where
   toIsDSequence := hU.toIsDSequence.shift m
   measurableSet k := hU.measurableSet (k + m)
 
 /-- A monotone subsequence of a Borel D-sequence is a Borel D-sequence. -/
+@[to_additive]
 theorem IsBorelDSequence.subseq (hU : IsBorelDSequence μ U C) {φ : ℕ → ℕ} (hφ : Monotone φ) :
     IsBorelDSequence μ (U ∘ φ) C where
   toIsDSequence := hU.toIsDSequence.subseq hφ
   measurableSet k := hU.measurableSet (φ k)
 
 /-- Shifting an open D-sequence preserves `IsOpenDSequence`. -/
+@[to_additive]
 theorem IsOpenDSequence.shift [TopologicalSpace G] [OpensMeasurableSpace G]
     (hU : IsOpenDSequence μ U C) (m : ℕ) :
     IsOpenDSequence μ (fun k ↦ U (k + m)) C where
@@ -297,6 +425,7 @@ theorem IsOpenDSequence.shift [TopologicalSpace G] [OpensMeasurableSpace G]
   isOpen k := hU.isOpen (k + m)
 
 /-- Monotonicity of `IsDPrimeSequence` in the doubling constant. -/
+@[to_additive]
 theorem IsDPrimeSequence.mono_const [TopologicalSpace G]
     (hU : IsDPrimeSequence μ U C) {C' : ℝ≥0} (hC : C ≤ C') :
     IsDPrimeSequence μ U C' where
@@ -304,6 +433,7 @@ theorem IsDPrimeSequence.mono_const [TopologicalSpace G]
   exists_subset_nhds := hU.exists_subset_nhds
 
 /-- Shifting a D'-sequence preserves `IsDPrimeSequence`. -/
+@[to_additive]
 theorem IsDPrimeSequence.shift [TopologicalSpace G]
     (hU : IsDPrimeSequence μ U C) (m : ℕ) :
     IsDPrimeSequence μ (fun k ↦ U (k + m)) C where
@@ -313,6 +443,7 @@ theorem IsDPrimeSequence.shift [TopologicalSpace G]
     exact ⟨k, (hU.antitone (Nat.le_add_right k m)).trans hk⟩
 
 /-- Any monotone unbounded subsequence of a D'-sequence is again a D'-sequence. -/
+@[to_additive]
 theorem IsDPrimeSequence.subseq [TopologicalSpace G]
     (hU : IsDPrimeSequence μ U C) {φ : ℕ → ℕ} (hφ : Monotone φ)
     (hφ_top : Tendsto φ atTop atTop) :
@@ -331,6 +462,7 @@ section ProductDSequence
 
 variable {G₁ G₂ : Type*} [Group G₁] [Group G₂]
 
+@[to_additive prod_add_neg_eq]
 private lemma prod_mul_inv_eq (s : Set G₁) (t : Set G₂) :
     (s ×ˢ t) * (s ×ˢ t)⁻¹ = (s * s⁻¹) ×ˢ (t * t⁻¹) := by
   ext ⟨a, b⟩
@@ -352,6 +484,9 @@ variable [MeasurableSpace G₁] [MeasurableSpace G₂]
 
 /-- The coordinatewise product of two D-sequences is a D-sequence for the product measure,
 with doubling constant `C₁ * C₂`. -/
+@[to_additive IsAddDSequence.prod
+/-- The coordinatewise product of two additive D-sequences is an additive D-sequence for the
+product measure, with doubling constant `C₁ * C₂`. -/]
 theorem IsDSequence.prod {μ₁ : Measure G₁} {μ₂ : Measure G₂} [SFinite μ₂]
     {U₁ : ℕ → Set G₁} {U₂ : ℕ → Set G₂} {C₁ C₂ : ℝ≥0}
     (h₁ : IsDSequence μ₁ U₁ C₁) (h₂ : IsDSequence μ₂ U₂ C₂) :
@@ -373,6 +508,9 @@ theorem IsDSequence.prod {μ₁ : Measure G₁} {μ₂ : Measure G₂} [SFinite 
       _ = (C₁ : ℝ≥0∞) * (C₂ : ℝ≥0∞) * (μ₁ (U₁ k) * μ₂ (U₂ k)) := by ring
 
 /-- The coordinatewise product of two Borel D-sequences is a Borel D-sequence. -/
+@[to_additive IsAddBorelDSequence.prod
+/-- The coordinatewise product of two Borel additive D-sequences is a Borel additive
+D-sequence. -/]
 theorem IsBorelDSequence.prod {μ₁ : Measure G₁} {μ₂ : Measure G₂} [SFinite μ₂]
     {U₁ : ℕ → Set G₁} {U₂ : ℕ → Set G₂} {C₁ C₂ : ℝ≥0}
     (h₁ : IsBorelDSequence μ₁ U₁ C₁) (h₂ : IsBorelDSequence μ₂ U₂ C₂) :
@@ -381,6 +519,9 @@ theorem IsBorelDSequence.prod {μ₁ : Measure G₁} {μ₂ : Measure G₂} [SFi
   measurableSet k := (h₁.measurableSet k).prod (h₂.measurableSet k)
 
 /-- The coordinatewise product of two open D-sequences is an open D-sequence. -/
+@[to_additive IsAddOpenDSequence.prod
+/-- The coordinatewise product of two open additive D-sequences is an open additive
+D-sequence. -/]
 theorem IsOpenDSequence.prod [TopologicalSpace G₁] [TopologicalSpace G₂]
     [OpensMeasurableSpace G₁] [OpensMeasurableSpace G₂] [OpensMeasurableSpace (G₁ × G₂)]
     {μ₁ : Measure G₁} {μ₂ : Measure G₂} [SFinite μ₂]
@@ -391,6 +532,8 @@ theorem IsOpenDSequence.prod [TopologicalSpace G₁] [TopologicalSpace G₂]
   isOpen k := (h₁.isOpen k).prod (h₂.isOpen k)
 
 /-- The coordinatewise product of two D'-sequences is a D'-sequence. -/
+@[to_additive IsAddDPrimeSequence.prod
+/-- The coordinatewise product of two additive D'-sequences is an additive D'-sequence. -/]
 theorem IsDPrimeSequence.prod [TopologicalSpace G₁] [TopologicalSpace G₂]
     {μ₁ : Measure G₁} {μ₂ : Measure G₂} [SFinite μ₂]
     {U₁ : ℕ → Set G₁} {U₂ : ℕ → Set G₂} {C₁ C₂ : ℝ≥0}

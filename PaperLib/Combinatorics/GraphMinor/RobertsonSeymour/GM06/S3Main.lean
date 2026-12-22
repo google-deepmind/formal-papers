@@ -44,7 +44,7 @@ connected. -/
 private theorem isConnected_biUnion_fin {S : Type u} [TopologicalSpace S]
     (m : ℕ) (hm : 0 < m) (K : Fin m → Set S)
     (hconn : ∀ i : Fin m, IsConnected (K i))
-    (hinter : ∀ i : Fin m, ∀ h : i.1 + 1 < m, (K i ∩ K ⟨i.1 + 1, h⟩).Nonempty) :
+    (hinter : ∀ i : Fin m, ∀ h : i.val + 1 < m, (K i ∩ K ⟨i.val + 1, h⟩).Nonempty) :
     IsConnected (⋃ i : Fin m, K i) := by
   induction m with
   | zero => omega
@@ -61,34 +61,34 @@ private theorem isConnected_biUnion_fin {S : Type u} [TopologicalSpace S]
           exact ⟨⟨0, zero_lt_one⟩, hz⟩
       rw [h_eq]
       exact hconn ⟨0, zero_lt_one⟩
-    · let K' : Fin n → Set S := fun j => K ⟨j.1, Nat.lt_succ_of_lt j.2⟩
+    · let K' : Fin n → Set S := fun j => K ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩
       have hconn' : ∀ j : Fin n, IsConnected (K' j) := fun j => hconn _
-      have hinter' : ∀ j : Fin n, ∀ h : j.1 + 1 < n, (K' j ∩ K' ⟨j.1 + 1, h⟩).Nonempty := by
+      have hinter' : ∀ j : Fin n, ∀ h : j.val + 1 < n, (K' j ∩ K' ⟨j.val + 1, h⟩).Nonempty := by
         intro j h
-        exact hinter ⟨j.1, Nat.lt_succ_of_lt j.2⟩ (Nat.lt_succ_of_lt h)
+        exact hinter ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩ (Nat.lt_succ_of_lt h)
       have ih_res := ih hn K' hconn' hinter'
       have hunion : (⋃ i : Fin (n + 1), K i) = (⋃ j : Fin n, K' j) ∪ K ⟨n, Nat.lt_succ_self n⟩ := by
         ext z
         simp only [mem_iUnion, mem_union, K']
         constructor
         · rintro ⟨i, hi⟩
-          rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ i.2) with hlt | heq
-          · exact Or.inl ⟨⟨i.1, hlt⟩, hi⟩
+          rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ i.isLt) with hlt | heq
+          · exact Or.inl ⟨⟨i.val, hlt⟩, hi⟩
           · right
             have : i = ⟨n, Nat.lt_succ_self n⟩ := Fin.ext heq
             rwa [← this]
         · rintro (⟨j, hj⟩ | hn_mem)
-          · exact ⟨⟨j.1, Nat.lt_succ_of_lt j.2⟩, hj⟩
+          · exact ⟨⟨j.val, Nat.lt_succ_of_lt j.isLt⟩, hj⟩
           · exact ⟨⟨n, Nat.lt_succ_self n⟩, hn_mem⟩
       rw [hunion]
       refine IsConnected.union ?_ ih_res (hconn ⟨n, Nat.lt_succ_self n⟩)
       let j_last : Fin n := ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩
-      have h_step : j_last.1 + 1 < n + 1 := by
+      have h_step : j_last.val + 1 < n + 1 := by
         dsimp [j_last]; omega
-      have h_non := hinter ⟨j_last.1, Nat.lt_succ_of_lt j_last.2⟩ h_step
+      have h_non := hinter ⟨j_last.val, Nat.lt_succ_of_lt j_last.isLt⟩ h_step
       rcases h_non with ⟨z, hz1, hz2⟩
       refine ⟨z, mem_iUnion.mpr ⟨j_last, hz1⟩, ?_⟩
-      have h_idx : (⟨j_last.1 + 1, h_step⟩ : Fin (n + 1)) = ⟨n, Nat.lt_succ_self n⟩ := by
+      have h_idx : (⟨j_last.val + 1, h_step⟩ : Fin (n + 1)) = ⟨n, Nat.lt_succ_self n⟩ := by
         ext; dsimp [j_last]; omega
       rwa [← h_idx]
 
@@ -109,35 +109,35 @@ theorem exists_separatingSet_of_isXYChain
   have hm : 0 < A.length := List.length_pos_of_ne_nil hChain.ne_nil
   -- For each index i : Fin A.length, define its left endpoint p(i) and right endpoint q(i)
   let leftPt : Fin A.length → S := fun i =>
-    match A[i.1]'i.2 with
+    match A[i.val]'i.isLt with
     | .inl v => v
     | .inr _ =>
-      if hi0 : i.1 = 0 then x
+      if hi0 : i.val = 0 then x
       else
-        match A[i.1 - 1]'(Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.2) with
+        match A[i.val - 1]'(Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.isLt) with
         | .inl v => v
         | .inr _ => x
   let rightPt : Fin A.length → S := fun i =>
-    match A[i.1]'i.2 with
+    match A[i.val]'i.isLt with
     | .inl v => v
     | .inr _ =>
-      if hi1 : i.1 + 1 = A.length then y
+      if hi1 : i.val + 1 = A.length then y
       else
-        match A[i.1 + 1]'(Nat.lt_of_le_of_ne (Nat.succ_le_of_lt i.2) hi1) with
+        match A[i.val + 1]'(Nat.lt_of_le_of_ne (Nat.succ_le_of_lt i.isLt) hi1) with
         | .inl v => v
         | .inr _ => y
   have h_chain_rel : ∀ (j : ℕ) (hj : j + 1 < A.length),
       ChainTerm.AreIncident G A[j] A[j + 1] :=
     fun j hj => List.isChain_iff_getElem.mp hChain.isChain j hj
   have h_left_closure : ∀ (i : Fin A.length) (r : Set S),
-      A[i.1]'i.2 = .inr r → leftPt i ∈ closure r ∧
+      A[i.val]'i.isLt = .inr r → leftPt i ∈ closure r ∧
         (leftPt i ∈ G.U → leftPt i ∈ G.V ∧ Sum.inl (leftPt i) ∈ A) := by
     intro i r hir
     have hrR : r ∈ G.R := by
-      have hv := hChain.valid (A[i.1]'i.2) (List.getElem_mem i.2)
+      have hv := hChain.valid (A[i.val]'i.isLt) (List.getElem_mem i.isLt)
       simpa [hir, ChainTerm.IsValid] using hv
-    by_cases hi0 : i.1 = 0
-    · have hhead : A.head hChain.ne_nil = A[i.1]'i.2 := by
+    by_cases hi0 : i.val = 0
+    · have hhead : A.head hChain.ne_nil = A[i.val]'i.isLt := by
         rw [List.head_eq_getElem_zero]
         congr 1; omega
       have hmatch := hChain.head_matches
@@ -151,12 +151,12 @@ theorem exists_separatingSet_of_isXYChain
       refine ⟨subset_closure hmatch, fun hxU => ?_⟩
       exfalso
       exact not_mem_U_of_mem_region G hrR hmatch hxU
-    · have hprev_lt : i.1 - 1 < A.length := Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.2
-      have hstep : (i.1 - 1) + 1 < A.length := by omega
-      have hinc := h_chain_rel (i.1 - 1) hstep
-      have h_idx_eq : A[(i.1 - 1) + 1]'hstep = A[i.1]'i.2 := by congr 1; omega
+    · have hprev_lt : i.val - 1 < A.length := Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.isLt
+      have hstep : (i.val - 1) + 1 < A.length := by omega
+      have hinc := h_chain_rel (i.val - 1) hstep
+      have h_idx_eq : A[(i.val - 1) + 1]'hstep = A[i.val]'i.isLt := by congr 1; omega
       rw [h_idx_eq, hir] at hinc
-      rcases h_prev : A[i.1 - 1]'hprev_lt with v | r'
+      rcases h_prev : A[i.val - 1]'hprev_lt with v | r'
       · rw [h_prev] at hinc
         rcases hinc with ⟨hvV, _, hv_cl⟩
         have hleft : leftPt i = v := by simp [leftPt, hir, hi0, h_prev]
@@ -167,14 +167,14 @@ theorem exists_separatingSet_of_isXYChain
       · rw [h_prev] at hinc
         exact False.elim hinc
   have h_right_closure : ∀ (i : Fin A.length) (r : Set S),
-      A[i.1]'i.2 = .inr r → rightPt i ∈ closure r ∧
+      A[i.val]'i.isLt = .inr r → rightPt i ∈ closure r ∧
         (rightPt i ∈ G.U → rightPt i ∈ G.V ∧ Sum.inl (rightPt i) ∈ A) := by
     intro i r hir
     have hrR : r ∈ G.R := by
-      have hv := hChain.valid (A[i.1]'i.2) (List.getElem_mem i.2)
+      have hv := hChain.valid (A[i.val]'i.isLt) (List.getElem_mem i.isLt)
       simpa [hir, ChainTerm.IsValid] using hv
-    by_cases hi1 : i.1 + 1 = A.length
-    · have hlast : A.getLast hChain.ne_nil = A[i.1]'i.2 := by
+    by_cases hi1 : i.val + 1 = A.length
+    · have hlast : A.getLast hChain.ne_nil = A[i.val]'i.isLt := by
         rw [List.getLast_eq_getElem]
         congr 1; omega
       have hmatch := hChain.last_matches
@@ -185,10 +185,10 @@ theorem exists_separatingSet_of_isXYChain
       refine ⟨subset_closure hmatch, fun hyU => ?_⟩
       exfalso
       exact not_mem_U_of_mem_region G hrR hmatch hyU
-    · have hnext_lt : i.1 + 1 < A.length := Nat.lt_of_le_of_ne (Nat.succ_le_of_lt i.2) hi1
-      have hinc := h_chain_rel i.1 hnext_lt
+    · have hnext_lt : i.val + 1 < A.length := Nat.lt_of_le_of_ne (Nat.succ_le_of_lt i.isLt) hi1
+      have hinc := h_chain_rel i.val hnext_lt
       rw [hir] at hinc
-      rcases h_next : A[i.1 + 1]'hnext_lt with v | r'
+      rcases h_next : A[i.val + 1]'hnext_lt with v | r'
       · rw [h_next] at hinc
         rcases hinc with ⟨hvV, _, hv_cl⟩
         have hright : rightPt i = v := by simp [rightPt, hir, hi1, h_next]
@@ -203,7 +203,7 @@ theorem exists_separatingSet_of_isXYChain
       ∃ K : Set S, IsCompact K ∧ IsConnected K ∧ leftPt i ∈ K ∧ rightPt i ∈ K ∧
         K ∩ G.U ⊆ {v ∈ G.V | Sum.inl v ∈ A} := by
     intro i
-    rcases hir : A[i.1]'i.2 with v | r
+    rcases hir : A[i.val]'i.isLt with v | r
     · refine ⟨{v}, isCompact_singleton, isConnected_singleton, ?_, ?_, ?_⟩
       · simp [leftPt, hir]
       · simp [rightPt, hir]
@@ -211,13 +211,13 @@ theorem exists_separatingSet_of_isXYChain
         have hzv : z = v := mem_singleton_iff.mp hz.1
         subst hzv
         have hvV : z ∈ G.V := by
-          have hv := hChain.valid (A[i.1]'i.2) (List.getElem_mem i.2)
+          have hv := hChain.valid (A[i.val]'i.isLt) (List.getElem_mem i.isLt)
           simpa [hir, ChainTerm.IsValid] using hv
         refine ⟨hvV, ?_⟩
-        have hmem : A[i.1]'i.2 ∈ A := List.getElem_mem i.2
+        have hmem : A[i.val]'i.isLt ∈ A := List.getElem_mem i.isLt
         rwa [hir] at hmem
     · have hrR : r ∈ G.R := by
-        have hv := hChain.valid (A[i.1]'i.2) (List.getElem_mem i.2)
+        have hv := hChain.valid (A[i.val]'i.isLt) (List.getElem_mem i.isLt)
         simpa [hir, ChainTerm.IsValid] using hv
       obtain ⟨hl_cl, hl_U⟩ := h_left_closure i r hir
       obtain ⟨hr_cl, hr_U⟩ := h_right_closure i r hir
@@ -235,7 +235,7 @@ theorem exists_separatingSet_of_isXYChain
           rw [hteq, hγ1] at htU ⊢
           exact hr_U htU
         · have h_ioo : (t : ℝ) ∈ Ioo (0 : ℝ) 1 :=
-            ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 ht1⟩
+            ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0), lt_of_le_of_ne t.property.2 ht1⟩
           have h_in_r : γ t ∈ r := hγ_int t h_ioo
           exfalso
           exact not_mem_U_of_mem_region G hrR h_in_r htU
@@ -243,25 +243,25 @@ theorem exists_separatingSet_of_isXYChain
   refine ⟨⋃ i : Fin A.length, K i, isCompact_iUnion hK_comp, ?_, ?_, ?_, ?_⟩
   · refine isConnected_biUnion_fin A.length hm K hK_conn ?_
     intro i hi
-    have hinc := h_chain_rel i.1 hi
-    rcases hir : A[i.1]'i.2 with v | r
+    have hinc := h_chain_rel i.val hi
+    rcases hir : A[i.val]'i.isLt with v | r
     · rw [hir] at hinc
-      rcases hir1 : A[i.1 + 1]'hi with v' | r'
+      rcases hir1 : A[i.val + 1]'hi with v' | r'
       · rw [hir1] at hinc; exact False.elim hinc
       · refine ⟨v, ?_, ?_⟩
         · have hright : rightPt i = v := by simp [rightPt, hir]
           rw [← hright]; exact hK_right i
-        · have hleft : leftPt ⟨i.1 + 1, hi⟩ = v := by
+        · have hleft : leftPt ⟨i.val + 1, hi⟩ = v := by
             simp [leftPt, hir1, hir]
-          rw [← hleft]; exact hK_left ⟨i.1 + 1, hi⟩
+          rw [← hleft]; exact hK_left ⟨i.val + 1, hi⟩
     · rw [hir] at hinc
-      rcases hir1 : A[i.1 + 1]'hi with v' | r'
+      rcases hir1 : A[i.val + 1]'hi with v' | r'
       · refine ⟨v', ?_, ?_⟩
-        · have hne_last : i.1 + 1 ≠ A.length := ne_of_lt hi
+        · have hne_last : i.val + 1 ≠ A.length := ne_of_lt hi
           have hright : rightPt i = v' := by simp [rightPt, hir, hne_last, hir1]
           rw [← hright]; exact hK_right i
-        · have hleft : leftPt ⟨i.1 + 1, hi⟩ = v' := by simp [leftPt, hir1]
-          rw [← hleft]; exact hK_left ⟨i.1 + 1, hi⟩
+        · have hleft : leftPt ⟨i.val + 1, hi⟩ = v' := by simp [leftPt, hir1]
+          rw [← hleft]; exact hK_left ⟨i.val + 1, hi⟩
       · rw [hir1] at hinc; exact False.elim hinc
   · refine mem_iUnion.mpr ⟨⟨0, hm⟩, ?_⟩
     have hhead : A.head hChain.ne_nil = A[0]'hm := List.head_eq_getElem_zero _
@@ -276,16 +276,16 @@ theorem exists_separatingSet_of_isXYChain
       rw [← hleft]; exact hK_left ⟨0, hm⟩
   · let i_last : Fin A.length := ⟨A.length - 1, Nat.sub_lt hm zero_lt_one⟩
     refine mem_iUnion.mpr ⟨i_last, ?_⟩
-    have hlast : A.getLast hChain.ne_nil = A[i_last.1]'i_last.2 := by
+    have hlast : A.getLast hChain.ne_nil = A[i_last.val]'i_last.isLt := by
       rw [List.getLast_eq_getElem]
     have hmatch := hChain.last_matches
     rw [hlast] at hmatch
-    rcases hir_last : A[i_last.1]'i_last.2 with v | r
+    rcases hir_last : A[i_last.val]'i_last.isLt with v | r
     · rw [hir_last] at hmatch
       change v = y at hmatch
       have hright : rightPt i_last = y := by simp [rightPt, hir_last, hmatch]
       rw [← hright]; exact hK_right i_last
-    · have hi1 : i_last.1 + 1 = A.length := by dsimp [i_last]; omega
+    · have hi1 : i_last.val + 1 = A.length := by dsimp [i_last]; omega
       have hright : rightPt i_last = y := by simp [rightPt, hir_last, hi1]
       rw [← hright]; exact hK_right i_last
   · rintro z ⟨hz_u, hzU⟩
@@ -712,7 +712,7 @@ theorem isFeasible_of_isCrossFree_of_chainRedundancy_nonneg {S : Type u} [Topolo
     by_cases hΔ_emp : Δ = ∅
     · subst hΔ_emp
       exact isFeasible_empty G.toGraph
-    have hΔ_ne : Δ.Nonempty := nonempty_iff_ne_empty.mpr hΔ_emp
+    have hΔ_ne : Δ.Nonempty := ne_empty_iff_nonempty.mp hΔ_emp
     obtain ⟨δ₀, hδ₀⟩ := hΔ_ne
     obtain ⟨v₀, hv₀⟩ := hΔ.2.1 δ₀ hδ₀
     have hv₀_bd : v₀ ∈ G.V ∩ bd S := hΔ_eq ▸ ⟨δ₀, hδ₀, hv₀⟩
@@ -802,7 +802,7 @@ theorem isFeasible_of_isCrossFree_of_chainRedundancy_nonneg {S : Type u} [Topolo
       have : Finite (graphComponents G.toGraph) := h_comps_fin.to_subtype
       let enum : Fin k ≃ graphComponents G.toGraph :=
         (Finite.equivFinOfCardEq h_card_coe).symm
-      let G_comp : Fin k → Graph S (Set S) := fun i => (enum i).1
+      let G_comp : Fin k → Graph S (Set S) := fun i => (enum i).val
       let Δ_part : Fin k → Set (Set S) := fun i => {δ ∈ Δ | δ ⊆ V(G_comp i)}
       have hinj_G : InjOn G_comp univ := by
         intro i _ j _ heq
@@ -811,7 +811,7 @@ theorem isFeasible_of_isCrossFree_of_chainRedundancy_nonneg {S : Type u} [Topolo
         ext C
         simp only [mem_range, G_comp]
         exact ⟨fun hC => ⟨enum.symm ⟨C, hC⟩, congrArg Subtype.val (enum.apply_symm_apply ⟨C, hC⟩)⟩,
-          by rintro ⟨i, rfl⟩; exact (enum i).2⟩
+          by rintro ⟨i, rfl⟩; exact (enum i).property⟩
       have hΔ_cov : ∀ δ ∈ Δ, ∃ i : Fin k, δ ⊆ V(G_comp i) := by
         intro δ hδ
         obtain ⟨a, haδ⟩ := hΔ.2.1 δ hδ
@@ -835,7 +835,7 @@ theorem isFeasible_of_isCrossFree_of_chainRedundancy_nonneg {S : Type u} [Topolo
           ⟨a, haδ, self_mem_reachSet ha_bd.1⟩ ⟨b, hbδ, self_mem_reachSet hb_bd.1⟩
       refine (theorem_3_3_iv G Δ k G_comp Δ_part hk hΔ hΔ_eq hinj_G hG_comps
         (fun _ => rfl) hΔ_cov).mpr fun i => ?_
-      have hCi_mem : G_comp i ∈ graphComponents G.toGraph := (enum i).2
+      have hCi_mem : G_comp i ∈ graphComponents G.toGraph := (enum i).property
       have hCi_bd : (V(G_comp i) ∩ bd S).Nonempty := by
         by_contra hemp
         rw [not_nonempty_iff_eq_empty] at hemp
@@ -850,15 +850,15 @@ theorem isFeasible_of_isCrossFree_of_chainRedundancy_nonneg {S : Type u} [Topolo
       have hGi_V : G_i.V = V(G_comp i) :=
         induceDrawing_V G hCi_mem.1.vertexSet_mono
       have hlt_i : G_i.V.ncard + G_i.R.ncard < n := by
-        let j : Fin k := ⟨(i.1 + 1) % k, Nat.mod_lt _ (by omega)⟩
+        let j : Fin k := ⟨(i.val + 1) % k, Nat.mod_lt _ (by omega)⟩
         have hij : i ≠ j := by
           intro heq
-          have hval : i.1 = (i.1 + 1) % k := congrArg Fin.val heq
-          have hi_lt : i.1 < k := i.2
-          by_cases h_last : i.1 + 1 = k
+          have hval : i.val = (i.val + 1) % k := congrArg Fin.val heq
+          have hi_lt : i.val < k := i.isLt
+          by_cases h_last : i.val + 1 = k
           · rw [h_last, Nat.mod_self] at hval; omega
           · rw [Nat.mod_eq_of_lt (by omega)] at hval; omega
-        have hCj_mem : G_comp j ∈ graphComponents G.toGraph := (enum j).2
+        have hCj_mem : G_comp j ∈ graphComponents G.toGraph := (enum j).property
         obtain ⟨w_j, hw_j⟩ := hCj_mem.2.1.1
         have hw_j_G : w_j ∈ G.V := hCj_mem.1.vertexSet_mono hw_j
         have hw_j_not : w_j ∉ G_i.V := by
@@ -888,7 +888,7 @@ theorem isFeasible_of_isCrossFree_of_chainRedundancy_nonneg {S : Type u} [Topolo
           obtain ⟨δ, hδ, hxδ⟩ := hx_union
           obtain ⟨j, hj⟩ := hΔ_cov δ hδ
           have heq_ij : G_comp i = G_comp j :=
-            hCi_mem.eq_of_mem_mem (enum j).2 hx_Ci (hj hxδ)
+            hCi_mem.eq_of_mem_mem (enum j).property hx_Ci (hj hxδ)
           exact ⟨δ, ⟨hδ, heq_ij ▸ hj⟩, hxδ⟩
       have hCF_i : IsCrossFree (bd S) (Δ_part i) :=
         fun ⟨δ₁, hδ₁, δ₂, hδ₂, rest⟩ => hCF ⟨δ₁, hδ₁.1, δ₂, hδ₂.1, rest⟩
@@ -1004,7 +1004,7 @@ theorem region_inter_segmentsOf_subsingleton {S : Type u} [TopologicalSpace S]
     · by_cases ht1 : (t : ℝ) = 1
       · have hteq : t = 1 := Subtype.ext ht1
         rwa [hteq, hγ1]
-      · exact hγ_int t ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 ht1⟩
+      · exact hγ_int t ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0), lt_of_le_of_ne t.property.2 ht1⟩
   obtain ⟨z, hzG, hzγ⟩ := discCrossing_of_isClosedDiscSpace hS
     hKG_comp (isCompact_range γ.continuous) hKG_conn (isConnected_range γ.continuous)
     hv₁_KG hv₂_KG ⟨0, hγ0⟩ ⟨1, hγ1⟩ hcr
@@ -1078,7 +1078,7 @@ theorem exists_isDiscDualDrawing_of_edges_empty {S : Type u} [TopologicalSpace S
       refine ⟨?_, ?_⟩
       · intro hemp
         rw [hV_bd] at hemp
-        exact absurd hemp (singleton_ne_empty v₀)
+        exact absurd hemp (singleton_nonempty v₀).ne_empty
       · intro _
         have hw₀_sub : ({w₀} : Set S) ⊆ bd S \ {v₀} :=
           singleton_subset_iff.mpr ⟨hw₀_bd, hw₀_ne⟩
@@ -1093,8 +1093,8 @@ theorem exists_isDiscDualDrawing_of_edges_empty {S : Type u} [TopologicalSpace S
         disc_exists_closedDisc_nbhd hS (isOpen_univ.sdiff (isClosed_bd_of_isClosedDiscSpace hS))
           ⟨mem_univ v₀, hv₀_bd⟩ hv₀_bd
       obtain ⟨ψ⟩ := IsClosedDisc.isOArc_discBd hD
-      let w₀ : S := (ψ 1).1
-      have hw₀_discBd : w₀ ∈ discBd D := (ψ 1).2
+      let w₀ : S := (ψ 1).val
+      have hw₀_discBd : w₀ ∈ discBd D := (ψ 1).property
       have hw₀_diff : w₀ ∈ D \ D' := hD_bd.symm ▸ hw₀_discBd
       have hw₀_ne_v₀ : w₀ ≠ v₀ := fun h => hw₀_diff.2 (h ▸ hv₀_D')
       have hw₀_not_bd : w₀ ∉ bd S := (hD_sub hw₀_diff.1).2
@@ -1174,7 +1174,7 @@ theorem open_sdiff_bd_nonempty {S : Type u} [TopologicalSpace S] (hS : IsClosedD
     have hδ_pos : 0 < δ := lt_min (half_pos hε) (by norm_num)
     have hδ_lt_one : δ < 1 := lt_of_le_of_lt (min_le_right _ _) (by norm_num)
     have hδ_lt_ε : δ < ε := lt_of_le_of_lt (min_le_left _ _) (half_lt_self hε)
-    have hc_norm : ‖(c : EuclideanPlane)‖ ≤ 1 := mem_closedBall_zero_iff.mp c.2
+    have hc_norm : ‖(c : EuclideanPlane)‖ ≤ 1 := mem_closedBall_zero_iff.mp c.property
     let t : ℝ := 1 - δ
     have ht_nonneg : 0 ≤ t := by linarith
     have ht_lt_one : t < 1 := by dsimp [t]; linarith
@@ -1187,7 +1187,7 @@ theorem open_sdiff_bd_nonempty {S : Type u} [TopologicalSpace S] (hS : IsClosedD
     have hy_in_O : φ y ∈ O := by
       apply hball
       rw [Metric.mem_ball, Subtype.dist_eq, dist_eq_norm]
-      have hdiff : y.1 - c.1 = (-δ) • c.1 := by
+      have hdiff : y.val - c.val = (-δ) • c.val := by
         dsimp [y, t]
         rw [sub_smul, one_smul, sub_sub_cancel_left, neg_smul]
       rw [hdiff, norm_smul, Real.norm_eq_abs, abs_neg, abs_of_pos hδ_pos]
@@ -1197,8 +1197,8 @@ theorem open_sdiff_bd_nonempty {S : Type u} [TopologicalSpace S] (hS : IsClosedD
       rintro ⟨c', hc', hφc'⟩
       have heq : c' = y := φ.injective hφc'
       subst heq
-      have h1 : ‖y.1‖ = 1 := by simpa [UnitCircle] using hc'
-      have hlt : ‖y.1‖ < 1 := by
+      have h1 : ‖y.val‖ = 1 := by simpa [UnitCircle] using hc'
+      have hlt : ‖y.val‖ < 1 := by
         dsimp [y]
         rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg ht_nonneg]
         nlinarith
@@ -1231,19 +1231,19 @@ theorem exists_dual_vertices_of_connected {S : Type u} [TopologicalSpace S]
     obtain ⟨⟨x, _, rfl⟩, _⟩ := hs'
     exact subset_region hr isPreconnected_connectedComponentIn
       (disjoint_left.mpr fun q hq => (hseg_sub_compl _ hs hq).2) hus hur hz
-  have hw_exists : ∀ r : G.R, ∃ w : S, w ∈ r.1 ∧
-      ((∃ s ∈ segmentsOf (bd S) (G.V ∩ bd S), (r.1 ∩ s).Nonempty) →
+  have hw_exists : ∀ r : G.R, ∃ w : S, w ∈ r.val ∧
+      ((∃ s ∈ segmentsOf (bd S) (G.V ∩ bd S), (r.val ∩ s).Nonempty) →
         ∃ s ∈ segmentsOf (bd S) (G.V ∩ bd S), w ∈ s) ∧
-      (¬ (∃ s ∈ segmentsOf (bd S) (G.V ∩ bd S), (r.1 ∩ s).Nonempty) → w ∉ bd S) := by
+      (¬ (∃ s ∈ segmentsOf (bd S) (G.V ∩ bd S), (r.val ∩ s).Nonempty) → w ∉ bd S) := by
     intro r
-    by_cases h_seg : ∃ s ∈ segmentsOf (bd S) (G.V ∩ bd S), (r.1 ∩ s).Nonempty
+    by_cases h_seg : ∃ s ∈ segmentsOf (bd S) (G.V ∩ bd S), (r.val ∩ s).Nonempty
     · have h_seg' := h_seg
       obtain ⟨s, hs, hrs⟩ := h_seg'
       obtain ⟨w, hws⟩ := segment_nonempty hs
-      exact ⟨w, hseg_sub_region r.1 r.2 s hs hrs hws, fun _ => ⟨s, hs, hws⟩,
+      exact ⟨w, hseg_sub_region r.val r.property s hs hrs hws, fun _ => ⟨s, hs, hws⟩,
         fun hnot => False.elim (hnot h_seg)⟩
     · obtain ⟨w, hwr, hw_not_bd⟩ :=
-        open_sdiff_bd_nonempty hS (region_isOpen r.2) (region_nonempty r.2)
+        open_sdiff_bd_nonempty hS (region_isOpen r.property) (region_nonempty r.property)
       exact ⟨w, hwr, fun h => False.elim (h_seg h), fun _ => hw_not_bd⟩
   choose w_of hw_in hw_seg hw_not_bd using hw_exists
   let W : Set S := range w_of
@@ -1254,16 +1254,16 @@ theorem exists_dual_vertices_of_connected {S : Type u} [TopologicalSpace S]
     let r_sub : G.R := ⟨r, hr⟩
     refine ⟨w_of r_sub, ⟨hw_in r_sub, mem_range_self r_sub⟩, ?_⟩
     rintro w ⟨hwr, ⟨r', rfl⟩⟩
-    have heq : r' = r_sub := Subtype.ext (region_eq_of_mem r'.2 hr (hw_in r') hwr)
+    have heq : r' = r_sub := Subtype.ext (region_eq_of_mem r'.property hr (hw_in r') hwr)
     rw [heq]
   · rintro _ ⟨r, rfl⟩
-    exact ⟨r.1, r.2, hw_in r⟩
+    exact ⟨r.val, r.property, hw_in r⟩
   · refine ⟨?_, ?_⟩
     · intro hV_emp
       ext x
       simp only [mem_inter_iff, mem_empty_iff_false, iff_false, not_and]
       rintro ⟨r, rfl⟩ hx_bd
-      have h_no_seg : ¬ ∃ s ∈ segmentsOf (bd S) (G.V ∩ bd S), (r.1 ∩ s).Nonempty := by
+      have h_no_seg : ¬ ∃ s ∈ segmentsOf (bd S) (G.V ∩ bd S), (r.val ∩ s).Nonempty := by
         rintro ⟨s, hs, _⟩
         have hne := nonempty_of_mem_segmentsOf hS.isOArc_bd hs
         rw [hV_emp] at hne
@@ -1272,7 +1272,7 @@ theorem exists_dual_vertices_of_connected {S : Type u} [TopologicalSpace S]
     · intro _
       refine ⟨?_, fun seg hseg => ?_⟩
       · rintro x ⟨⟨r, rfl⟩, hx_bd⟩
-        exact ⟨hx_bd, fun hxV => region_subset r.2 (hw_in r) (G.V_subset_U hxV.1)⟩
+        exact ⟨hx_bd, fun hxV => region_subset r.property (hw_in r) (G.V_subset_U hxV.1)⟩
       · obtain ⟨u, hus⟩ := segment_nonempty hseg
         obtain ⟨r, hr, hur⟩ := exists_region_of_notMem (hseg_sub_compl seg hseg hus).2
         let r_sub : G.R := ⟨r, hr⟩
@@ -1292,7 +1292,7 @@ theorem exists_dual_vertices_of_connected {S : Type u} [TopologicalSpace S]
         rintro x ⟨⟨⟨r', rfl⟩, _⟩, hx_seg⟩
         rw [mem_singleton_iff]
         have hx_in_r : w_of r' ∈ r := hseg_sub_region r hr seg hseg h_non hx_seg
-        have hr'_eq : r' = r_sub := Subtype.ext (region_eq_of_mem r'.2 hr (hw_in r') hx_in_r)
+        have hr'_eq : r' = r_sub := Subtype.ext (region_eq_of_mem r'.property hr (hw_in r') hx_in_r)
         rw [hr'_eq]
 
 /-- Complete equivalence of **Graph Minors VI, (3.6)** (pages 121–122), combining necessity

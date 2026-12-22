@@ -46,6 +46,12 @@ positive and negative witnesses on $\mathbb{R}$.
   unit-integral specializations.
 * `ODE.firstDichotomyInequality_exp_witness`, `ODE.not_firstDichotomyInequality_of_neg_alpha₂`:
   exact exponentially decaying witness and sharpness counterexample for `0 ≤ α₂`.
+
+## References
+
+* Weijie Lu, Manuel Pinto, Y-H Xia, *Higher regularity of homeomorphisms in the Hartman-Grobman
+  theorem and a conjecture on its sharpness*, arXiv:2201.12945 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -212,7 +218,8 @@ private lemma lintegral_ofReal_exp_neg_mul_abs_mul_le {α C : ℝ} (hα : 0 < α
     refine hmono.trans ((mul_le_mul_of_nonneg_left
       ((lintegral_mono_set hS).trans (lintegral_ofReal_Ico_le hb_loc hb₀ hb_int a))
       bot_le).trans_eq ?_)
-    rw [mul_comm, mul_comm (-α) (n : ℝ), Real.exp_nat_mul, ENNReal.ofReal_pow (Real.exp_nonneg _)]
+    rw [mul_comm, mul_comm (-α) (n : ℝ), Real.exp_natCast_mul,
+      ENNReal.ofReal_pow (Real.exp_nonneg _)]
   have hright : (∫⁻ s in Ici t, ENNReal.ofReal (Real.exp (-α * |t - s|) * b s)) ≤
       ENNReal.ofReal C * ENNReal.ofReal (1 - Real.exp (-α))⁻¹ := by
     rw [Ici_eq_iUnion_Ico_nat t,

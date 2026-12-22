@@ -42,6 +42,12 @@ formula on `(0, ∞)`, and non-vacuity/degree-collapse witnesses.
 * `Polynomial.genBesselPoly_eq_rodrigues`: real Rodrigues differentiation formula on `(0, ∞)`.
 * `Polynomial.genBesselPoly_neg_two_one`, `Polynomial.eval_genBesselPoly_neg_five_two`:
   degree-collapse and nontrivial quadratic witnesses.
+
+## References
+
+* E. I. Jafarov, S. M. Nagiyev, *On the exactly-solvable semi-infinite quantum well of the
+  non-rectangular step-harmonic profile*, arXiv:2111.04065 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

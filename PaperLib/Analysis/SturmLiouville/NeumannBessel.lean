@@ -39,6 +39,12 @@ recovery formulas, proved under standard Lean axioms.
   `SturmLiouville.hasDerivAt_mul_nsbfSinCoeff_zero`,
   `SturmLiouville.hasDerivAt_mul_nsbfSinCoeff_zero_deriv`,
   `SturmLiouville.eq_div_mul_nsbfSinCoeff_zero`.
+
+## References
+
+* Sergei A. Avdonin, Kira V. Khmelnytskaya, Vladislav V. Kravchenko, *Recovery of a potential on
+  a quantum star graph from Weyl's matrix*, arXiv:2210.15536 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

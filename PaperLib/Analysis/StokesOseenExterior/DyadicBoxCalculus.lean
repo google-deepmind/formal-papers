@@ -130,7 +130,7 @@ lemma coeFn_fourierMultiplierCLM_schwartz_eq_euclidean {d : ℕ}
         (Lp.fourierMultiplierCLM ℂ (hm.toLp m) (φ.toLp 2 volume)) := by
     rw [L2.inner_def]
     refine integral_congr_ae ?_
-    filter_upwards [ψ.coeFn_toLp 2 volume] with x hx
+    filter_upwards [ψ.coeFn_toLp two_ne_zero volume] with x hx
     rw [hx, hψ_apply, RCLike.inner_apply, Complex.conj_ofReal, mul_comm, Complex.real_smul]
   rw [hlhs, Lp.inner_fourierMultiplierCLM_apply]
   have hfside : ∫ ξ, (hm.toLp m : EuclideanSpace ℝ (Fin d) → ℂ) ξ *
@@ -139,8 +139,8 @@ lemma coeFn_fourierMultiplierCLM_schwartz_eq_euclidean {d : ℕ}
       ∫ ξ, (starRingEnd ℂ (𝓕 ψ ξ)) * (m ξ * 𝓕 φ ξ) := by
     refine integral_congr_ae ?_
     rw [SchwartzMap.toLp_fourier_eq, SchwartzMap.toLp_fourier_eq]
-    filter_upwards [hm.coeFn_toLp, (𝓕 ψ).coeFn_toLp 2 volume, (𝓕 φ).coeFn_toLp 2 volume]
-      with ξ h1 h2 h3
+    filter_upwards [hm.coeFn_toLp, (𝓕 ψ).coeFn_toLp two_ne_zero volume,
+      (𝓕 φ).coeFn_toLp two_ne_zero volume] with ξ h1 h2 h3
     rw [h1, h2, h3, RCLike.inner_apply]
     ring
   rw [hfside]

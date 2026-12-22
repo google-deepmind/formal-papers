@@ -59,6 +59,11 @@ Following Edelman, Arias, and Smith (1998, Section 2.5) and Ye, Wong, and Lim (2
   `Manifold.RealFlagManifold.mfderiv_singletonRiemannianIsometry_mgradient`,
   `Manifold.RealFlagManifold.riemannianExp_singletonRiemannianIsometry`,
   `Manifold.RealFlagManifold.instNontrivialThreeOneTwo`.
+
+## References
+
+* Dian Jin, Jeremy Coulson, *Online Subspace Learning on Flag Manifolds for System
+  Identification*, arXiv:2511.06416 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -245,19 +250,19 @@ theorem sliceProjectorMatrix_mul_of_ne (F : RealFlagManifold p q) {k l : Fin (d 
 
 private lemma sum_filter_lt_sub {G : Type*} [AddCommGroup G] (g : Fin (d + 2) → G) :
     ∀ m : ℕ, (hm : m ≤ d + 1) →
-      (∑ k ∈ Finset.univ.filter (fun k : Fin (d + 1) ↦ k.1 < m),
+      (∑ k ∈ Finset.univ.filter (fun k : Fin (d + 1) ↦ k.val < m),
         (g k.succ - g k.castSucc)) = g ⟨m, Nat.lt_succ_of_le hm⟩ - g 0
   | 0, _ => by simp
   | m + 1, hm => by
       have hm' : m < d + 1 := Nat.lt_of_succ_le hm
       let km : Fin (d + 1) := ⟨m, hm'⟩
-      have hfilt : Finset.univ.filter (fun k : Fin (d + 1) ↦ k.1 < m + 1) =
-          insert km (Finset.univ.filter (fun k : Fin (d + 1) ↦ k.1 < m)) := by
+      have hfilt : Finset.univ.filter (fun k : Fin (d + 1) ↦ k.val < m + 1) =
+          insert km (Finset.univ.filter (fun k : Fin (d + 1) ↦ k.val < m)) := by
         ext k
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
           Fin.ext_iff, km]
         omega
-      have hnotmem : km ∉ Finset.univ.filter (fun k : Fin (d + 1) ↦ k.1 < m) := by
+      have hnotmem : km ∉ Finset.univ.filter (fun k : Fin (d + 1) ↦ k.val < m) := by
         simp [km]
       rw [hfilt, Finset.sum_insert hnotmem, sum_filter_lt_sub g m (Nat.le_of_lt hm')]
       have hsucc : km.succ = ⟨m + 1, Nat.lt_succ_of_le hm⟩ := rfl
@@ -268,17 +273,17 @@ private lemma sum_filter_lt_sub {G : Type*} [AddCommGroup G] (g : Fin (d + 2) �
 /-- Telescoping recovery of each cumulative projector matrix:
 `∑_{k ≤ j} F.sliceProjectorMatrix k = F.projectorMatrix j`. -/
 theorem sum_sliceProjectorMatrix_le (F : RealFlagManifold p q) (j : Fin d) :
-    (∑ k ∈ Finset.univ.filter (fun k : Fin (d + 1) ↦ k.1 ≤ j.1), F.sliceProjectorMatrix k) =
+    (∑ k ∈ Finset.univ.filter (fun k : Fin (d + 1) ↦ k.val ≤ j.val), F.sliceProjectorMatrix k) =
       F.projectorMatrix j := by
-  have hfilt : Finset.univ.filter (fun k : Fin (d + 1) ↦ k.1 ≤ j.1) =
-      Finset.univ.filter (fun k : Fin (d + 1) ↦ k.1 < j.1 + 1) := by
+  have hfilt : Finset.univ.filter (fun k : Fin (d + 1) ↦ k.val ≤ j.val) =
+      Finset.univ.filter (fun k : Fin (d + 1) ↦ k.val < j.val + 1) := by
     ext k; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; omega
-  have hj : j.1 + 1 ≤ d + 1 := Nat.succ_le_succ (Nat.le_of_lt j.2)
+  have hj : j.val + 1 ≤ d + 1 := Nat.succ_le_succ (Nat.le_of_lt j.isLt)
   rw [hfilt]
   simpa [sliceProjectorMatrix_def] using
-    (sum_filter_lt_sub F.extendedProjectorMatrix (j.1 + 1) hj).trans
+    (sum_filter_lt_sub F.extendedProjectorMatrix (j.val + 1) hj).trans
       (by
-        have hidx : (⟨j.1 + 1, Nat.lt_succ_of_le hj⟩ : Fin (d + 2)) = j.castSucc.succ := rfl
+        have hidx : (⟨j.val + 1, Nat.lt_succ_of_le hj⟩ : Fin (d + 2)) = j.castSucc.succ := rfl
         rw [hidx, F.extendedProjectorMatrix_succ_castSucc, F.extendedProjectorMatrix_zero,
           sub_zero])
 
@@ -286,8 +291,8 @@ theorem sum_sliceProjectorMatrix_le (F : RealFlagManifold p q) (j : Fin d) :
 @[simp]
 theorem sum_sliceProjectorMatrix (F : RealFlagManifold p q) :
     (∑ k : Fin (d + 1), F.sliceProjectorMatrix k) = 1 := by
-  have hfilt : Finset.univ.filter (fun k : Fin (d + 1) ↦ k.1 < d + 1) = Finset.univ :=
-    Finset.filter_eq_self.mpr fun k _ ↦ k.2
+  have hfilt : Finset.univ.filter (fun k : Fin (d + 1) ↦ k.val < d + 1) = Finset.univ :=
+    Finset.filter_eq_self.mpr fun k _ ↦ k.isLt
   have h := sum_filter_lt_sub F.extendedProjectorMatrix (d + 1) le_rfl
   rw [hfilt] at h
   have hlast : (⟨d + 1, Nat.lt_succ_of_le le_rfl⟩ : Fin (d + 2)) = Fin.last (d + 1) := rfl
@@ -337,7 +342,7 @@ private def recoverProjectorsCLM (p d : ℕ) :
     SliceAmbient p d →L[ℝ] (Fin d → Matrix (Fin p) (Fin p) ℝ) :=
   LinearMap.toContinuousLinearMap
     { toFun X j :=
-        ∑ k ∈ Finset.univ.filter (fun k : Fin (d + 1) ↦ k.1 ≤ j.1),
+        ∑ k ∈ Finset.univ.filter (fun k : Fin (d + 1) ↦ k.val ≤ j.val),
           (2 : ℝ) • Matrix.of (Function.curry (X.ofLp k).ofLp)
       map_add' X₁ X₂ := by
         ext j a b
@@ -381,7 +386,7 @@ private lemma recoverProjectorsCLM_sliceProjectorImmersion (F : RealFlagManifold
     recoverProjectorsCLM p d (sliceProjectorImmersion F) = F.projectorMatrix := by
   funext j
   rw [← F.sum_sliceProjectorMatrix_le j]
-  change (∑ k ∈ Finset.univ.filter (fun k : Fin (d + 1) ↦ k.1 ≤ j.1),
+  change (∑ k ∈ Finset.univ.filter (fun k : Fin (d + 1) ↦ k.val ≤ j.val),
       (2 : ℝ) • Matrix.of (Function.curry ((sliceProjectorImmersion F).ofLp k).ofLp)) = _
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   ext a b

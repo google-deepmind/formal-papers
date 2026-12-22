@@ -32,6 +32,11 @@ $\mathcal{O}_K$-basis $B = (b_1, \dots, b_n)$ of $\mathcal{O}_L$.
   `VladimirovTaibleson.vladimirovOpComplex_comp_unramifiedIntegralBasisLinearEquiv`: constant
   identity $c_{1, \alpha / n}^{(L)} = c_{n, \alpha}^{(K)}$, integrand $L^1$ equivalence, and
   pointwise intertwining $D_K^{\alpha, n}(u \circ \Phi_B)(x) = (D_L^{\alpha / n, 1} u)(\Phi_B(x))$.
+
+## References
+
+* Alexandra V. Antoniouk, Anatoly N. Kochubei, *Non-Archimedean Neumann problem: weak and strong
+  solutions*, arXiv:2508.20548 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

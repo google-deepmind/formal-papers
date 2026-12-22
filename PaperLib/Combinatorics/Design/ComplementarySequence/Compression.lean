@@ -95,6 +95,9 @@ This module develops the theory of cyclic-periodization (Djokovic–Kotsireas) c
   1999, DOI `10.1017/cbo9780511549533`.
 * T. Tao and V. H. Vu, *Additive Combinatorics*, Cambridge Studies in Advanced Mathematics
   **105**, Cambridge University Press, 2006, DOI `10.1017/cbo9780511755149`.
+* Ilias Kotsireas, Christoph Koutschan, Dursun Bulutoglu, David Arquette, Jonathan Turner, et
+  al., *Legendre pairs of lengths $\ell\equiv0$ (mod 5)*, arXiv:2111.02105 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

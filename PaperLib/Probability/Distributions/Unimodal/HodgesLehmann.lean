@@ -59,6 +59,11 @@ draws from a unimodal probability distribution on `ℝ`:
   `IsSymmUnimodalPDF.halfSqDiffDensity_quantile_le`,
   `IsSymmUnimodalPDF.halfSqDiffDensity_quantile_ordering`,
   `IsSymmUnimodalPDF.halfSqDiffDensity_quantile_ordering_of_pos`.
+
+## References
+
+* Li Tuobang, *Robust estimations from distribution structures: II. Central Moments*,
+  arXiv:2403.14570 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

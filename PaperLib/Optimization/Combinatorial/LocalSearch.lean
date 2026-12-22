@@ -66,6 +66,12 @@ sets (Feige, Mirrokni, and Vondrák, 2011):
 * `Optimization.exists_symmetric_nonmonotone_localSearchRun_optimal`,
   `Optimization.exists_asymmetric_localMax_lt_one_third_opt`,
   `Optimization.exists_nonstrict_localSearch_cycle`: `Fin 2` non-vacuity and sharpness witnesses.
+
+## References
+
+* Zheyuan Lai, Michael C. H. Choi, *Information-theoretic coordinate subset and partition
+  selection of multivariate Markov chains via submodular optimization*, arXiv:2503.23340 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

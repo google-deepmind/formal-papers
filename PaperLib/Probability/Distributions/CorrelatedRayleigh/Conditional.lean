@@ -40,6 +40,11 @@ correlated exponential and Rayleigh distributions.
   `ProbabilityTheory.lintegral_mul_besselExpCondPDFReal`,
   `ProbabilityTheory.integral_mul_besselExpCondPDFReal`,
   `ProbabilityTheory.lintegral_exp_neg_mul_besselExpCondPDFReal`.
+
+## References
+
+* Zheng Shi, Haichuan Ding, Shaodan Ma, Kam-Weng Tam, *Analysis of HARQ-IR over Time-Correlated
+  Rayleigh Fading Channels*, arXiv:2209.14767 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

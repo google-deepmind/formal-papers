@@ -4,7 +4,9 @@ public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 public import Mathlib.NumberTheory.Divisors
-public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Addition
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Sign
 
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -48,6 +50,11 @@ higher derivatives of the real and complex cotangent functions on `ℝ \ π ℤ`
 * `Complex.tendsto_symmetric_Icc_cot_pi_mul`, `Complex.tendsto_symmetric_Icc_cot_pi_div`,
   `Real.tendsto_symmetric_Icc_cot_pi_div`: symmetric partial-sum partial-fraction limits for the
   un-differentiated cotangent (`k = 0`).
+
+## References
+
+* Kurt Girstmair, *Hecke's inverse cotangent numbers*, arXiv:2503.01349 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -250,7 +257,7 @@ theorem sin_pi_mul_div_ne_zero {j : ℤ} {n : ℕ} (hn : 0 < n) (hjn : ¬ (n : �
 theorem I_mul_cot_pi_mul_div {j : ℤ} {n : ℕ} (hn : 0 < n) (hjn : ¬ (n : ℤ) ∣ j) :
     I * cot (π * (j : ℂ) / n) =
       (1 + exp (2 * π * I / n) ^ j) / (1 - exp (2 * π * I / n) ^ j) := by
-  rw [I_mul_cot_eq_div_exp (sin_pi_mul_div_ne_zero hn hjn), ← exp_int_mul]
+  rw [I_mul_cot_eq_div_exp (sin_pi_mul_div_ne_zero hn hjn), ← exp_intCast_mul]
   congr 2 <;> congr 1 <;> ring
 
 end Complex

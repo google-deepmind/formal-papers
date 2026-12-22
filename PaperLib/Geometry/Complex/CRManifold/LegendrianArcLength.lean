@@ -31,6 +31,11 @@ $(a, b)$.
   `CRHeisenberg.curveELIntegral_affineSubcurve_eq_of_isAnalyticLegendrianOn_Ioo`,
   `CRHeisenberg.curveLIntegral_affineSubcurve_eq_of_isAnalyticLegendrianOn_Ioo`: interior-regular
   affine-subcurve rectifiability and line-integral formulas on $(a, b)$.
+
+## References
+
+* Robin Timsit, *Moduli of Legendrian foliations and quadratic differentials in the Heisenberg
+  group*, arXiv:2012.02694 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

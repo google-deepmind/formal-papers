@@ -44,6 +44,12 @@ This module establishes general optimal transport identities on standard Borel a
 * C. Villani, *Optimal Transport: Old and New*, Springer, 2009, Theorem 4.8 and Corollary 5.22.
 * I. Tolstikhin, O. Bousquet, S. Gelly, B. Schölkopf, *Wasserstein Auto-Encoders*, ICLR 2018,
   Theorem 1.
+
+## References
+
+* Mohammad Al-Jarrah, Michele Martino, Marcus Yim, Bamdad Hosseini, Amirhossein Taghvaei,
+  *Conditional Sampling via Wasserstein Autoencoders and Triangular Transport*, arXiv:2604.02644
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -305,7 +311,7 @@ private lemma optimalPlanSet_nonempty {c : X × Y → ℝ≥0∞} (hc : LowerSem
   obtain ⟨π, hπ⟩ := TauCeti.exists_coupling_isOptimalCoupling
     (ProbabilityTheory.Kernel.probabilityMeasure κ₁ z)
     (ProbabilityTheory.Kernel.probabilityMeasure κ₂ z) hc
-  exact ⟨π.1, by simpa [optimalPlanSet, ProbabilityTheory.Kernel.probabilityMeasure_toMeasure]
+  exact ⟨π.val, by simpa [optimalPlanSet, ProbabilityTheory.Kernel.probabilityMeasure_toMeasure]
     using hπ⟩
 
 private lemma optimalPlanSet_isCompact {c : X × Y → ℝ≥0∞} (hc : LowerSemicontinuous c)
@@ -498,7 +504,8 @@ private lemma isEffrosMeasurable_optimalPlanSet {c : X × Y → ℝ≥0∞} (hc 
       exact hsub hπ
   have hpre : SetValuedMap.preimage (optimalPlanSet c κ₁ κ₂) U =
       ⋃ p : B,
-        SetValuedMap.preimage (optimalPlanSet c κ₁ κ₂) (Metric.closedBall p.1.1 (p.1.2 : ℝ)) := by
+        SetValuedMap.preimage (optimalPlanSet c κ₁ κ₂) (Metric.closedBall p.val.1
+            (p.val.2 : ℝ)) := by
     ext z
     simp only [SetValuedMap.mem_preimage_iff, mem_iUnion]
     constructor

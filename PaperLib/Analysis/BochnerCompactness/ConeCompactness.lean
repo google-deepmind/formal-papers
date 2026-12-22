@@ -43,6 +43,11 @@ infinite-dimensional Sobolev witness on `W^{1,2}_0(0, 1) ↪ L²(0, 1)`.
   `MeasureTheory.totallyBounded_sobolevConeTrajectories`: concrete infinite-dimensional witness
   instantiating `totallyBounded_of_memLpCone` on `GaugedCone.w1p0Ioo` for a nontrivial family of
   compactly supported `W^{1,2}_0(0, 1)`-valued trajectories in `L²(ℝ; L²(0, 1))`.
+
+## References
+
+* Harald Hanche-Olsen, Helge Holden, *The Aubin-Lions-Dubinskii theorems on compactness in
+  Bochner spaces*, arXiv:2402.07308 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -505,15 +510,15 @@ theorem totallyBounded_of_memLpCone_of_equicontinuous_compLp
       simpa only [show (fun n ↦ j (wB n)) = wY from funext heq] using hwY
     exact hj ((tendsto_nhds_unique hjw hjw0).trans (map_zero j).symm)
   let fB : F → Lp B p μ := Subtype.val
-  let fY : F → Lp Y p μ := fun f ↦ j.compLp f.1
+  let fY : F → Lp Y p μ := fun f ↦ j.compLp f.val
   have hrangeB : Set.range fB = F := Subtype.range_coe
   have hrangeY : Set.range fY = j.compLp '' F := by
     ext g
     simp only [Set.mem_range, Set.mem_image, Subtype.exists, exists_prop, fY]
   have htb := totallyBounded_range_of_memLpCone_of_equicontinuous_compatible
     hp hX j.toLinearMap (LinearMap.id : Y →ₗ[ℝ] Y) hcompat (fB := fB) (fY := fY)
-    (fun f ↦ (j.coeFn_compLp f.1).mono fun x hx ↦ hx.symm) (fun f ↦ hmem f.1 f.2)
-    (let ⟨M, hM⟩ := hbdd; ⟨M, fun f ↦ hM f.1 f.2⟩) (by rwa [hrangeB]) (by rwa [hrangeY])
+    (fun f ↦ (j.coeFn_compLp f.val).mono fun x hx ↦ hx.symm) (fun f ↦ hmem f.val f.property)
+    (let ⟨M, hM⟩ := hbdd; ⟨M, fun f ↦ hM f.val f.property⟩) (by rwa [hrangeB]) (by rwa [hrangeY])
   rwa [hrangeB] at htb
 
 end ChenJungelLiu

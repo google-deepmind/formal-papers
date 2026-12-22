@@ -44,6 +44,11 @@ generators over arbitrary fields, and abstract RTT exchange predicates and tenso
   `QuantumGroup.UqGl2.leg1_diagonal_mul_leg2_diagonal_comm_rMatrix`,
   `QuantumGroup.UqGl2.leg1_diagonal_mul_leg2_diagonal_comm_rMatrixSpectral`: RTT exchange
   relations, tensor-product compatibility, and diagonal conjugation commutation.
+
+## References
+
+* Pascal Baseilhac, *Freidel-Maillet type presentations of $U_q(sl_2)$*, arXiv:2106.11715 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -810,10 +815,7 @@ def blockMatrixEquiv (𝕜 : Type*) {ι A : Type*} [CommSemiring 𝕜] [Semiring
   right_inv M := by ext ⟨i, a⟩ ⟨j, b⟩; rfl
   map_mul' := blockMatrix_mul
   map_add' := blockMatrix_add
-  commutes' r := by
-    ext ⟨i, a⟩ ⟨j, b⟩
-    simp only [Matrix.algebraMap_matrix_apply, blockMatrix_apply]
-    by_cases h1 : i = j <;> [subst h1; skip] <;> simp [Matrix.algebraMap_matrix_apply, *]
+  map_smul' := blockMatrix_smul
 
 @[simp] theorem blockMatrixEquiv_apply (𝕜 : Type*) {ι A : Type*} [CommSemiring 𝕜] [Semiring A]
     [Algebra 𝕜 A] [Fintype ι] [DecidableEq ι]

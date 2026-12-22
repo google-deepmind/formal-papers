@@ -51,6 +51,12 @@ symmetric bi-elliptic plane-change excursions.
   `Dynamics.exists_gt_forall_symmetricBiEllipticInclinationDeltaV_lt`,
   `Dynamics.exists_gt_forall_symmetricBiEllipticInclinationDeltaV_lt_pi`: equal-radius plane-change
   savings via large-apoapsis bi-elliptic excursions when $\sin(i / 2) > \sqrt{2} - 1$.
+
+## References
+
+* Keziban Saloglu, Ehsan Taheri, *Classification and Feasibility Assessment of Infinitely Many
+  Iso-Impulse Three-Dimensional Trajectories*, arXiv:2501.01583 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

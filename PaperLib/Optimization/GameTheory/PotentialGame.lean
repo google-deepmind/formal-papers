@@ -46,6 +46,12 @@ Matching Pennies.
   `GameTheory.not_exists_isExactPotential_matchingPennies`,
   `GameTheory.not_exists_isOrdinalPotentialOn_matchingPennies`: Cournot oligopoly potential and
   Matching Pennies non-potentiality witnesses.
+
+## References
+
+* Stefanos Leonardos, Georgios Piliouras, *Exploration-Exploitation in Multi-Agent Learning:
+  Catastrophe Theory Meets Game Theory*, arXiv:2012.03083 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

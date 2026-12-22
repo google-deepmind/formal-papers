@@ -7,6 +7,8 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Antitranspose
 public import TauCeti.LinearAlgebra.Matrix.SuperdiagonalShift
 
+import Mathlib.Algebra.Ring.GeomSum
+
 /-!
 # Discrete Shifts, Superdiagonal Shift Powers, and Reversal Involutions
 

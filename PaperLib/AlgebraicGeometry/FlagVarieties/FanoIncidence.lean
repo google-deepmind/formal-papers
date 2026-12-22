@@ -40,14 +40,14 @@ private noncomputable def homogeneousLinearSubst {K σ τ : Type*} [CommRing K] 
     (d : ℕ) (L : σ → τ → K) :
     MvPolynomial.homogeneousSubmodule τ K d →ₗ[K] MvPolynomial.homogeneousSubmodule σ K d where
   toFun F :=
-    ⟨MvPolynomial.aeval (fun q ↦ ∑ i : σ, L i q • MvPolynomial.X i) F.1, by
+    ⟨MvPolynomial.aeval (fun q ↦ ∑ i : σ, L i q • MvPolynomial.X i) F.val, by
       have hg : ∀ q : τ, (∑ i : σ, L i q • MvPolynomial.X (R := K) i).IsHomogeneous 1 := fun q ↦ by
         change _ ∈ MvPolynomial.homogeneousSubmodule σ K 1
         exact Submodule.sum_mem _ fun i _ ↦
           Submodule.smul_mem _ (L i q) (MvPolynomial.isHomogeneous_X K i)
-      simpa using F.2.aeval _ hg⟩
-  map_add' F G := Subtype.ext (map_add _ F.1 G.1)
-  map_smul' c F := Subtype.ext (map_smul _ c F.1)
+      simpa using F.property.aeval _ hg⟩
+  map_add' F G := Subtype.ext (map_add _ F.val G.val)
+  map_smul' c F := Subtype.ext (map_smul _ c F.val)
 
 private theorem homogeneousLinearSubst_comp {K σ τ υ : Type*} [CommRing K] [Fintype σ]
     [Fintype τ] (d : ℕ) (M : σ → τ → K) (L : τ → υ → K) :
@@ -59,8 +59,8 @@ private theorem homogeneousLinearSubst_comp {K σ τ υ : Type*} [CommRing K] [F
       (MvPolynomial.aeval fun q : υ ↦ ∑ j : τ, L j q • MvPolynomial.X j)
   let φ₂ : MvPolynomial υ K →ₐ[K] MvPolynomial σ K :=
     MvPolynomial.aeval fun q : υ ↦ ∑ i : σ, (∑ j : τ, M i j • L j) q • MvPolynomial.X i
-  change φ₁ F.1 = φ₂ F.1
-  refine AlgHom.congr_fun (MvPolynomial.algHom_ext fun q ↦ ?_) F.1
+  change φ₁ F.val = φ₂ F.val
+  refine AlgHom.congr_fun (MvPolynomial.algHom_ext fun q ↦ ?_) F.val
   simp only [φ₁, φ₂, AlgHom.comp_apply, MvPolynomial.aeval_X, map_sum, map_smul,
     Finset.smul_sum, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_smul, smul_smul]
   rw [Finset.sum_comm]
@@ -72,7 +72,7 @@ private theorem homogeneousLinearSubst_single {K σ : Type*} [CommRing K] [Finty
     homogeneousLinearSubst d (fun i : σ ↦ Pi.single (M := fun _ ↦ K) i (1 : K)) = LinearMap.id := by
   refine LinearMap.ext fun F ↦ Subtype.ext ?_
   change MvPolynomial.aeval
-    (fun q : σ ↦ ∑ i : σ, Pi.single (M := fun _ ↦ K) i (1 : K) q • MvPolynomial.X i) F.1 = F.1
+    (fun q : σ ↦ ∑ i : σ, Pi.single (M := fun _ ↦ K) i (1 : K) q • MvPolynomial.X i) F.val = F.val
   have hg : (fun q : σ ↦ ∑ i : σ, Pi.single (M := fun _ ↦ K) i (1 : K) q •
       MvPolynomial.X (R := K) i) = MvPolynomial.X := by
     ext1 q
@@ -97,7 +97,7 @@ noncomputable def fanoFrameRestrict {K : Type*} [CommRing K] {n r : ℕ} (d : �
 theorem coe_fanoFrameRestrict_apply {K : Type*} [CommRing K] {n r : ℕ} (d : ℕ)
     (u : Fin (r + 1) → Fin n → K) (F : MvPolynomial.homogeneousSubmodule (Fin n) K d) :
     (fanoFrameRestrict d u F : MvPolynomial (Fin (r + 1)) K) =
-      MvPolynomial.aeval (fun q ↦ ∑ i : Fin (r + 1), u i q • MvPolynomial.X i) F.1 := by
+      MvPolynomial.aeval (fun q ↦ ∑ i : Fin (r + 1), u i q • MvPolynomial.X i) F.val := by
   rfl
 
 /-- `GL_{r + 1}(K)`-invariance of the vanishing kernel of `fanoFrameRestrict d u`. -/
@@ -206,7 +206,7 @@ theorem fanoIncidenceSubspace_eq_ker_of_span_eq {K : Type*} [CommRing K] {n r : 
   · refine le_iInf fun r' ↦ le_iInf fun u' ↦ ker_fanoFrameRestrict_le_of_span_le d ?_
     rw [hu, Submodule.span_le]
     rintro _ ⟨j, rfl⟩
-    exact (u' j).2
+    exact (u' j).property
 
 /-- For any ordered basis `b : Module.Basis (Fin (r + 1)) K W`, `fanoIncidenceSubspace d W` equals
 `LinearMap.ker (fanoFrameRestrict d fun i ↦ (b i : Fin n → K))`. -/
@@ -293,11 +293,11 @@ theorem finrank_ker_fanoFrameRestrict {K : Type*} [Field K] {n r : ℕ} (d : ℕ
 `(n - 1 + d).choose d - (d + r).choose r`. -/
 theorem finrank_fanoIncidenceSubspace {K : Type*} [Field K] {n r : ℕ} (d : ℕ)
     (W : TauCeti.finiteGrassmannian K (r + 1) n) :
-    Module.finrank K (fanoIncidenceSubspace d W.1) =
+    Module.finrank K (fanoIncidenceSubspace d W.val) =
       (n - 1 + d).choose d - (d + r).choose r := by
-  let b := Module.finBasisOfFinrankEq K W.1 W.2
+  let b := Module.finBasisOfFinrankEq K W.val W.property
   have hb : LinearIndependent K fun i ↦ (b i : Fin n → K) :=
-    b.linearIndependent.map' W.1.subtype W.1.ker_subtype
+    b.linearIndependent.map' W.val.subtype W.val.ker_subtype
   rw [fanoIncidenceSubspace_eq_ker_basis d b, finrank_ker_fanoFrameRestrict d hb]
 
 /-- On the coordinate `2`-plane `span {e_0, e_1} ⊆ ℚ^3`, the nonzero linear form `X 2` belongs to

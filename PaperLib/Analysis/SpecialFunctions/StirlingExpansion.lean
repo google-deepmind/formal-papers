@@ -26,6 +26,11 @@ directly from Robbins's double-sided bounds in
   Robbins's second-order Stirling asymptotic expansion in ratio and multiplicative forms.
 * `Real.stirling_robbins_one_bounds`, `Real.factorial_div_stirling_coeff_unique`:
   concrete non-vacuity witness at `m = 1` and uniqueness/sharpness of the `1 / (12 * m)` term.
+
+## References
+
+* Simone Costa, Stefano Della Fiore, *A bandwidth refinement of the Erdős distinct subset sums
+  bound*, arXiv:2609.27941 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -44,12 +49,12 @@ theorem factorial_eq_stirling_mul_exp_robbinsRem {m : ℕ} (hm : 1 ≤ m) :
   have hfac_pos : (0 : ℝ) < m.factorial := Nat.cast_pos.mpr m.factorial_pos
   have h1 : exp (log (2 * Real.pi * m) / 2) = sqrt (2 * Real.pi * m) := by
     have hsq : exp (log (2 * Real.pi * m) / 2) ^ 2 = sqrt (2 * Real.pi * m) ^ 2 := by
-      rw [← exp_nat_mul,
+      rw [← exp_natCast_mul,
         show (2 : ℕ) * (log (2 * Real.pi * m) / 2) = log (2 * Real.pi * m) by push_cast; ring,
         exp_log (by positivity), sq_sqrt (by positivity)]
     exact (sq_eq_sq₀ (exp_nonneg _) (sqrt_nonneg _)).mp hsq
   have h2 : exp ((m : ℝ) * log m - m) = ((m : ℝ) / exp 1) ^ m := by
-    rw [show (m : ℝ) * log m - m = (m : ℕ) * (log m - 1) by ring, exp_nat_mul, exp_sub,
+    rw [show (m : ℝ) * log m - m = (m : ℕ) * (log m - 1) by ring, exp_natCast_mul, exp_sub,
       exp_log hm_pos]
   have hsum :
       ((m : ℝ) * log m - m + log (2 * Real.pi * m) / 2) + robbinsRem m =

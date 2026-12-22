@@ -61,6 +61,12 @@ continuous scalar linear differential equations `x'(t) = f(t) x(t)` on `[0, \inf
   `Dynamics.scalarDichotomySpectrum_eq_Icc`, `Dynamics.hasScalarExpDichotomy_zero_iff`
 - `Dynamics.exists_exp_decay_of_bohlUpper_neg`, `Dynamics.tendsto_zero_of_bohlUpper_neg`,
   `Dynamics.exists_exp_growth_of_bohlLower_pos`, `Dynamics.tendsto_atTop_abs_of_bohlLower_pos`
+
+## References
+
+* Gonzalo Robledo, Ramiro Bustamante, *Generalizing the Levins metapopulation model to time
+  varying colonization and extinction rates*, arXiv:2504.20396 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -1069,16 +1075,16 @@ private lemma restrictsToKerEquiv_smul_id_zero {c : ℝ} (hc : c ≠ 0) :
     RestrictsToKerEquiv (c • ContinuousLinearMap.id ℝ ℝ) 0 0 := by
   let e : LinearMap.ker ((0 : ℝ →L[ℝ] ℝ) : ℝ →ₗ[ℝ] ℝ) ≃L[ℝ]
       LinearMap.ker ((0 : ℝ →L[ℝ] ℝ) : ℝ →ₗ[ℝ] ℝ) :=
-    { toFun := fun v ↦ ⟨c * v.1, by simp⟩
-      invFun := fun w ↦ ⟨c⁻¹ * w.1, by simp⟩
-      left_inv := fun v ↦ Subtype.ext (inv_mul_cancel_left₀ hc v.1)
-      right_inv := fun w ↦ Subtype.ext (mul_inv_cancel_left₀ hc w.1)
+    { toFun := fun v ↦ ⟨c * v.val, by simp⟩
+      invFun := fun w ↦ ⟨c⁻¹ * w.val, by simp⟩
+      left_inv := fun v ↦ Subtype.ext (inv_mul_cancel_left₀ hc v.val)
+      right_inv := fun w ↦ Subtype.ext (mul_inv_cancel_left₀ hc w.val)
       map_add' := fun u v ↦ Subtype.ext (by simp [mul_add])
       map_smul' := fun r v ↦ Subtype.ext (by simp; ring)
       continuous_toFun :=
-        (continuous_const.mul continuous_subtype_val).subtype_mk (fun _ ↦ by simp)
+        (continuous_const.mul continuous_subtypeVal).subtype_mk (fun _ ↦ by simp)
       continuous_invFun :=
-        (continuous_const.mul continuous_subtype_val).subtype_mk (fun _ ↦ by simp) }
+        (continuous_const.mul continuous_subtypeVal).subtype_mk (fun _ ↦ by simp) }
   exact ⟨e, fun _ ↦ rfl⟩
 
 /-- Bridge between scalar half-line exponential dichotomy and uniform exponential dichotomy in
@@ -1102,7 +1108,7 @@ theorem hasScalarExpDichotomy_iff_hasUniformContMuDichotomyOn (f : ℝ → ℝ) 
         fun _ _ ↦ ContinuousLinearMap.id_comp _,
         fun _ _ _ _ _ ↦ by rw [ContinuousLinearMap.comp_id, ContinuousLinearMap.id_comp],
         fun _ _ _ _ _ ↦ ⟨ContinuousLinearEquiv.refl ℝ _, fun v ↦ by
-          have hv : (v : ℝ) = 0 := by simpa using v.2
+          have hv : (v : ℝ) = 0 := by simpa using v.property
           rw [ContinuousLinearEquiv.refl_apply, hv, map_zero]⟩,
         fun t _ s hs hst ↦ ?_, fun _ _ _ _ _ ↦ ?_⟩
       · rw [ContinuousLinearMap.comp_id, hT_eq t s, norm_smul_id_real,

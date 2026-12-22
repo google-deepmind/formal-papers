@@ -64,6 +64,8 @@ sharpness witnesses:
 - Ş. Cobzaş and I. Muntean, *Condensation of singularities and divergence results in
   approximation theory*, J. Approx. Theory **31** (1981), no. 2, 138–153,
   doi:10.1016/0021-9045(81)90038-1.
+* C. Pandis, *Some results of topological genericity*, arXiv:2309.15042 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

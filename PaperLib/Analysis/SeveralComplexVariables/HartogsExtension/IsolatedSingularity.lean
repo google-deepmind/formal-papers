@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Complex.Basic
 
 import PaperLib.Analysis.SeveralComplexVariables.HartogsExtension.Kugelsatz
+import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Pi
 import Mathlib.Analysis.Normed.Module.Connected
 

@@ -5,14 +5,15 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.LinearAlgebra.LinearIndependent.LinearPMap.LinearEquiv
 public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.ProdLp
-public import TauCeti.Analysis.Normed.Operator.LinearPMap.RelativeBound
+public import TauCeti.Analysis.Normed.Operator.LinearPMap.Relative.Bound
+public import TauCeti.Topology.Algebra.Module.LinearPMap.ArrowCongr
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Basic
 
 import PaperLib.Analysis.UnboundedOperator.Multiplication
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.SubmoduleAdjoint
 import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Characterization
 
 /-!
@@ -25,7 +26,7 @@ $$\mathcal{M} =
 acting on the Hilbert direct sum `WithLp 2 (G × H₁)` over any `RCLike` scalar field `𝕜` (covering
 both `ℝ` and `ℂ`), following Atkinson–Langer–Mennicken–Shkalikov.
 
-When `(0 : 𝕜) ∈ 𝒞.resolventSet` (so `𝒞` is closed and boundedly invertible with inverse
+When `(0 : 𝕜) ∈ 𝒞.continuousResolventSet` (so `𝒞` is closed and boundedly invertible with inverse
 `-𝒞.resolvent 0 : H₁ →L[𝕜] H₁`), `𝒞.domain ≤ ℬ.domain` with `ℬ` relatively `𝒞`-bounded via
 `E = ℬ ∘ 𝒞⁻¹ : H₁ →L[𝕜] G`, and `-𝒞.resolvent 0 ∘ ℬ.adjoint` admits a bounded extension
 `F : G →L[𝕜] H₁`, the operator matrix `blockSkewMatrix 𝒜 ℬ 𝒞` factors **exactly** (prior to
@@ -34,7 +35,8 @@ $$\mathcal{M} = \begin{pmatrix} I & E \\ 0 & I \end{pmatrix}
   \begin{pmatrix} \mathcal{A} + E\mathcal{B}^* & 0 \\ 0 & \mathcal{C} \end{pmatrix}
   \begin{pmatrix} I & 0 \\ -F & I \end{pmatrix}$$
 via two `ContinuousLinearEquiv`s `upperBlockCLE E` and `lowerBlockCLE F` surrounding the diagonal
-block operator `diagBlockPMap (schurSum 𝒜 ℬ E) 𝒞`. Because `conjByCLE` transports operator graphs
+block operator `(schurSum 𝒜 ℬ E).withLpProdMap 2 𝒞`, expressed using `LinearPMap.arrowCongr`.
+Because `LinearPMap.arrowCongr` along continuous linear equivalences transports operator graphs
 by homeomorphisms and `𝒞` is already closed, closedness and closability of `blockSkewMatrix 𝒜 ℬ 𝒞`
 reduce to those of the Schur complement sum `schurSum 𝒜 ℬ E`, and when closable its closure has
 the coupled domain `{(u, v) | u ∈ D(closure(schurSum 𝒜 ℬ E)) ∧ -F u + v ∈ D(𝒞)}`.
@@ -42,26 +44,28 @@ the coupled domain `{(u, v) | u ∈ D(closure(schurSum 𝒜 ℬ E)) ∧ -F u + v
 ## Main declarations
 
 * `LinearPMap.neg_resolvent_zero_mem_domain`, `LinearPMap.apply_neg_resolvent_zero`,
-  `LinearPMap.neg_resolvent_zero_apply`, `LinearPMap.surjective_of_zero_mem_resolventSet`:
-  two-sided inverse identities for `-𝒞.resolvent 0` when `(0 : 𝕜) ∈ 𝒞.resolventSet`.
-* `LinearPMap.conjByCLE`, `LinearPMap.mem_conjByCLE_domain_iff`, `LinearPMap.conjByCLE_apply`,
-  `LinearPMap.isClosed_conjByCLE_iff`, `LinearPMap.isClosable_conjByCLE_iff`,
-  `LinearPMap.closure_conjByCLE`: two-sided equivalence transport `U ∘ P ∘ L` along continuous
-  linear equivalences and its graph, closedness, closability, and closure laws.
-* `LinearPMap.diagBlockPMap`, `LinearPMap.isClosed_diagBlockPMap_iff`,
-  `LinearPMap.isClosable_diagBlockPMap_iff`, `LinearPMap.closure_diagBlockPMap`,
-  `LinearPMap.upperBlockCLE`, `LinearPMap.lowerBlockCLE`: diagonal unbounded block operators and
-  upper/lower triangular block `ContinuousLinearEquiv`s on `WithLp 2 (G × H₁)`.
-* `LinearPMap.unique_clm_comp_eq_of_zero_mem_resolventSet`,
+  `LinearPMap.neg_resolvent_zero_apply`,
+  `LinearPMap.surjective_of_zero_mem_continuousResolventSet`:
+  two-sided inverse identities for `-𝒞.resolvent 0` when `(0 : 𝕜) ∈ 𝒞.continuousResolventSet`.
+* `LinearPMap.withLpProdMap_mono`, `LinearPMap.isClosed_withLpProdMap_iff_of_isClosed`,
+  `LinearPMap.mem_topologicalClosure_graph_withLpProdMap_iff`,
+  `LinearPMap.isClosable_withLpProdMap_iff`,
+  `LinearPMap.isClosable_withLpProdMap_iff_of_isClosed`,
+  `LinearPMap.closure_withLpProdMap`, `LinearPMap.closure_withLpProdMap_of_isClosed`,
+  `LinearPMap.upperBlockCLE`, `LinearPMap.lowerBlockCLE`: extension monotonicity, closability, and
+  closure laws for `LinearPMap.withLpProdMap`, together with upper/lower triangular block
+  `ContinuousLinearEquiv`s on `WithLp 2 (G × H₁)`.
+* `LinearPMap.unique_clm_comp_eq_of_zero_mem_continuousResolventSet`,
   `LinearPMap.exists_clm_comp_eq_iff_graph_norm_bound`,
   `LinearPMap.exists_clm_comp_eq_iff_isRelativelyBounded`,
   `LinearPMap.unique_clm_extend_neg_resolvent_adjoint_of_dense`,
   `LinearPMap.unique_clm_extend_neg_resolvent_adjoint_of_isClosable`,
+  `LinearPMap.existsUnique_clm_extend_neg_resolvent_adjoint_of_bound`,
   `LinearPMap.exists_clm_extend_neg_resolvent_adjoint_iff_norm_bound`: equivalence between bounded
   factorization `E ∘ 𝒞 = ℬ` and `𝒞`-graph-norm bounds on `ℬ`, plus uniqueness and norm-bound
   criteria for the bounded extension `F` of `-𝒞.resolvent 0 ∘ ℬ.adjoint`.
 * `LinearPMap.blockSkewMatrix`, `LinearPMap.schurSum`,
-  `LinearPMap.blockSkewMatrix_eq_conjByCLE`, `LinearPMap.isClosed_blockSkewMatrix_iff`,
+  `LinearPMap.blockSkewMatrix_eq_arrowCongr`, `LinearPMap.isClosed_blockSkewMatrix_iff`,
   `LinearPMap.isClosable_blockSkewMatrix_iff`, `LinearPMap.closure_blockSkewMatrix`,
   `LinearPMap.mem_closure_blockSkewMatrix_domain_iff`,
   `LinearPMap.toLp_mem_closure_blockSkewMatrix_domain_iff`,
@@ -80,6 +84,9 @@ the coupled domain `{(u, v) | u ∈ D(closure(schurSum 𝒜 ℬ E)) ∧ -F u + v
   matrix operators*, Math. Nachr. **167** (1994), 5–20, Theorem 2.2.
 * C. Tretter, *Spectral Theory of Block Operator Matrices and Applications*, Imperial College
   Press (2008), Section 2.2.
+* Kaïs Ammari, Farhat Shel, Zhuangyi Liu, *Note on stability of an abstract coupled
+  hyperbolic-parabolic system: singular case*, arXiv:2211.15821 (2022) (source licensed under
+  CC0 1.0).
 -/
 
 public section
@@ -97,14 +104,15 @@ section ZeroResolvent
 variable {𝕜 X : Type*} [Ring 𝕜] [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
   {𝒞 : X →ₗ.[𝕜] X}
 
-/-- When `0 ∈ 𝒞.resolventSet`, the negated resolvent `-𝒞.resolvent 0` maps `X` into `𝒞.domain`. -/
-theorem neg_resolvent_zero_mem_domain (hC : (0 : 𝕜) ∈ 𝒞.resolventSet) (w : X) :
+/-- When `0 ∈ 𝒞.continuousResolventSet`, the negated resolvent `-𝒞.resolvent 0` maps `X` into
+`𝒞.domain`. -/
+theorem neg_resolvent_zero_mem_domain (hC : (0 : 𝕜) ∈ 𝒞.continuousResolventSet) (w : X) :
     -𝒞.resolvent 0 w ∈ 𝒞.domain :=
   𝒞.domain.neg_mem (resolvent_mem_domain hC w)
 
-/-- Right-inverse identity `𝒞 (-𝒞.resolvent 0 w) = w` for `0 ∈ 𝒞.resolventSet`. -/
+/-- Right-inverse identity `𝒞 (-𝒞.resolvent 0 w) = w` for `0 ∈ 𝒞.continuousResolventSet`. -/
 @[simp, grind =]
-theorem apply_neg_resolvent_zero (hC : (0 : 𝕜) ∈ 𝒞.resolventSet) (w : X) :
+theorem apply_neg_resolvent_zero (hC : (0 : 𝕜) ∈ 𝒞.continuousResolventSet) (w : X) :
     𝒞 ⟨-𝒞.resolvent 0 w, neg_resolvent_zero_mem_domain hC w⟩ = w := by
   have hsub : (⟨-𝒞.resolvent 0 w, neg_resolvent_zero_mem_domain hC w⟩ : 𝒞.domain) =
       -⟨𝒞.resolvent 0 w, resolvent_mem_domain hC w⟩ := rfl
@@ -112,253 +120,59 @@ theorem apply_neg_resolvent_zero (hC : (0 : 𝕜) ∈ 𝒞.resolventSet) (w : X)
   have h0 := smul_sub_apply_resolvent hC w
   rwa [zero_smul, zero_sub] at h0
 
-/-- Left-inverse identity `-𝒞.resolvent 0 (𝒞 v) = v` on `𝒞.domain` for `0 ∈ 𝒞.resolventSet`. -/
+/-- Left-inverse identity `-𝒞.resolvent 0 (𝒞 v) = v` on `𝒞.domain` for
+`0 ∈ 𝒞.continuousResolventSet`. -/
 @[simp, grind =]
-theorem neg_resolvent_zero_apply (hC : (0 : 𝕜) ∈ 𝒞.resolventSet) (v : 𝒞.domain) :
+theorem neg_resolvent_zero_apply (hC : (0 : 𝕜) ∈ 𝒞.continuousResolventSet) (v : 𝒞.domain) :
     -𝒞.resolvent 0 (𝒞 v) = (v : X) := by
   have h0 := resolvent_smul_sub_apply hC v
   rwa [zero_smul, zero_sub, ContinuousLinearMap.map_neg] at h0
 
-/-- Every operator with `0` in its resolvent set is surjective onto the ambient space. -/
-theorem surjective_of_zero_mem_resolventSet (hC : (0 : 𝕜) ∈ 𝒞.resolventSet) :
+/-- Every operator with `0` in its continuous resolvent set is surjective onto the ambient space. -/
+theorem surjective_of_zero_mem_continuousResolventSet (hC : (0 : 𝕜) ∈ 𝒞.continuousResolventSet) :
     Function.Surjective 𝒞 :=
   fun w ↦ ⟨⟨-𝒞.resolvent 0 w, neg_resolvent_zero_mem_domain hC w⟩, apply_neg_resolvent_zero hC w⟩
 
 end ZeroResolvent
 
-/-! ### 2. Two-sided `ContinuousLinearEquiv` transport `conjByCLE` -/
-
-section ConjByCLE
-
-section Algebra
-
-variable {𝕜 X W Y Z : Type*} [Ring 𝕜]
-  [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
-  [AddCommGroup W] [TopologicalSpace W] [Module 𝕜 W]
-  [AddCommGroup Y] [TopologicalSpace Y] [Module 𝕜 Y]
-  [AddCommGroup Z] [TopologicalSpace Z] [Module 𝕜 Z]
-
-/-- Two-sided transport `U ∘ P ∘ L` of a partial linear map `P : W →ₗ.[𝕜] Y` along continuous
-linear equivalences `U : Y ≃L[𝕜] Z` and `L : X ≃L[𝕜] W`, with domain `P.domain.comap L`. -/
-def conjByCLE (U : Y ≃L[𝕜] Z) (L : X ≃L[𝕜] W) (P : W →ₗ.[𝕜] Y) : X →ₗ.[𝕜] Z :=
-  PaperLib.LinearPMap.congr L.symm.toLinearEquiv U.toLinearEquiv P
-
-theorem conjByCLE_def (U : Y ≃L[𝕜] Z) (L : X ≃L[𝕜] W) (P : W →ₗ.[𝕜] Y) :
-    conjByCLE U L P = PaperLib.LinearPMap.congr L.symm.toLinearEquiv U.toLinearEquiv P := by rfl
-
-theorem conjByCLE_domain (U : Y ≃L[𝕜] Z) (L : X ≃L[𝕜] W) (P : W →ₗ.[𝕜] Y) :
-    (conjByCLE U L P).domain = P.domain.comap L.toLinearMap := by
-  rw [conjByCLE_def, PaperLib.LinearPMap.congr_domain]; rfl
-
-@[simp, grind =]
-theorem mem_conjByCLE_domain_iff {U : Y ≃L[𝕜] Z} {L : X ≃L[𝕜] W} {P : W →ₗ.[𝕜] Y} {x : X} :
-    x ∈ (conjByCLE U L P).domain ↔ L x ∈ P.domain := by
-  rw [conjByCLE_domain]; rfl
-
-@[simp, grind =]
-theorem conjByCLE_apply (U : Y ≃L[𝕜] Z) (L : X ≃L[𝕜] W) (P : W →ₗ.[𝕜] Y)
-    (x : (conjByCLE U L P).domain) :
-    conjByCLE U L P x = U (P ⟨L x, mem_conjByCLE_domain_iff.mp x.2⟩) := by
-  exact PaperLib.LinearPMap.congr_apply L.symm.toLinearEquiv U.toLinearEquiv P x
-
-@[simp]
-theorem conjByCLE_symm_conjByCLE (U : Y ≃L[𝕜] Z) (L : X ≃L[𝕜] W) (P : W →ₗ.[𝕜] Y) :
-    conjByCLE U.symm L.symm (conjByCLE U L P) = P :=
-  PaperLib.LinearPMap.congr_symm_congr L.symm.toLinearEquiv U.toLinearEquiv P
-
-/-- Two-sided `ContinuousLinearEquiv` transport is monotone in the operator extension order. -/
-theorem conjByCLE_mono (U : Y ≃L[𝕜] Z) (L : X ≃L[𝕜] W) {P₁ P₂ : W →ₗ.[𝕜] Y} (h : P₁ ≤ P₂) :
-    conjByCLE U L P₁ ≤ conjByCLE U L P₂ :=
-  PaperLib.LinearPMap.congr_mono L.symm.toLinearEquiv U.toLinearEquiv h
-
-@[simp]
-theorem conjByCLE_le_conjByCLE_iff (U : Y ≃L[𝕜] Z) (L : X ≃L[𝕜] W) {P₁ P₂ : W →ₗ.[𝕜] Y} :
-    conjByCLE U L P₁ ≤ conjByCLE U L P₂ ↔ P₁ ≤ P₂ :=
-  PaperLib.LinearPMap.congr_le_congr_iff L.symm.toLinearEquiv U.toLinearEquiv
-
-end Algebra
-
-section Topology
-
-variable {𝕜 X W Y Z : Type*} [CommRing 𝕜]
-  [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
-  [AddCommGroup W] [TopologicalSpace W] [Module 𝕜 W]
-  [AddCommGroup Y] [TopologicalSpace Y] [Module 𝕜 Y]
-  [AddCommGroup Z] [TopologicalSpace Z] [Module 𝕜 Z]
-
-/-- A pair `(x, z)` belongs to the graph of `conjByCLE U L P` if and only if `(L x, U.symm z)`
-belongs to `P.graph`. -/
-theorem mem_graph_conjByCLE_iff {U : Y ≃L[𝕜] Z} {L : X ≃L[𝕜] W} {P : W →ₗ.[𝕜] Y} {z : X × Z} :
-    z ∈ (conjByCLE U L P).graph ↔ (L z.1, U.symm z.2) ∈ P.graph := by
-  rcases z with ⟨x, y⟩
-  simp only [mem_graph_iff]
-  refine ⟨?_, ?_⟩
-  · rintro ⟨a, rfl, rfl⟩
-    exact ⟨⟨L (a : X), mem_conjByCLE_domain_iff.mp a.2⟩, rfl, by
-      rw [conjByCLE_apply, U.symm_apply_apply]⟩
-  · rintro ⟨b, hbx, hby⟩
-    have hx : x ∈ (conjByCLE U L P).domain := mem_conjByCLE_domain_iff.mpr (hbx ▸ b.2)
-    refine ⟨⟨x, hx⟩, rfl, ?_⟩
-    rw [conjByCLE_apply]
-    have hb : (⟨L x, mem_conjByCLE_domain_iff.mp hx⟩ : P.domain) = b := Subtype.ext hbx.symm
-    rw [hb, hby, U.apply_symm_apply]
-
-private theorem coe_graph_conjByCLE_eq_preimage (U : Y ≃L[𝕜] Z) (L : X ≃L[𝕜] W) (P : W →ₗ.[𝕜] Y) :
-    ((conjByCLE U L P).graph : Set (X × Z)) =
-      (L.toHomeomorph.prodCongr U.symm.toHomeomorph) ⁻¹' (P.graph : Set (W × Y)) := by
-  ext z; exact mem_graph_conjByCLE_iff
-
-/-- Two-sided `ContinuousLinearEquiv` transport preserves and reflects operator closedness. -/
-@[simp]
-theorem isClosed_conjByCLE_iff (U : Y ≃L[𝕜] Z) (L : X ≃L[𝕜] W) (P : W →ₗ.[𝕜] Y) :
-    (conjByCLE U L P).IsClosed ↔ P.IsClosed := by
-  rw [IsClosed, IsClosed, coe_graph_conjByCLE_eq_preimage]
-  exact (L.toHomeomorph.prodCongr U.symm.toHomeomorph).isClosed_preimage
-
-section Closure
-
-variable [TopologicalSpace 𝕜]
-  [ContinuousAdd X] [ContinuousSMul 𝕜 X] [ContinuousAdd W] [ContinuousSMul 𝕜 W]
-  [ContinuousAdd Y] [ContinuousSMul 𝕜 Y] [ContinuousAdd Z] [ContinuousSMul 𝕜 Z]
-
-/-- Topological closure of the graph commutes with `conjByCLE U L`. -/
-theorem mem_topologicalClosure_graph_conjByCLE_iff {U : Y ≃L[𝕜] Z} {L : X ≃L[𝕜] W}
-    {P : W →ₗ.[𝕜] Y} {z : X × Z} :
-    z ∈ (conjByCLE U L P).graph.topologicalClosure ↔
-      (L z.1, U.symm z.2) ∈ P.graph.topologicalClosure := by
-  rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe, coe_graph_conjByCLE_eq_preimage,
-    ← (L.toHomeomorph.prodCongr U.symm.toHomeomorph).preimage_closure, Set.mem_preimage,
-    ← Submodule.topologicalClosure_coe, SetLike.mem_coe]
-  rfl
-
-/-- Two-sided `ContinuousLinearEquiv` transport preserves and reflects operator closability. -/
-@[simp]
-theorem isClosable_conjByCLE_iff (U : Y ≃L[𝕜] Z) (L : X ≃L[𝕜] W) (P : W →ₗ.[𝕜] Y) :
-    (conjByCLE U L P).IsClosable ↔ P.IsClosable := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · obtain ⟨Q, hQcl, hPQ⟩ := isClosable_iff_exists_closed_extension.mp h
-    exact isClosable_iff_exists_closed_extension.mpr
-      ⟨conjByCLE U.symm L.symm Q, (isClosed_conjByCLE_iff U.symm L.symm Q).mpr hQcl,
-        by simpa only [conjByCLE_symm_conjByCLE] using conjByCLE_mono U.symm L.symm hPQ⟩
-  · obtain ⟨Q, hQcl, hPQ⟩ := isClosable_iff_exists_closed_extension.mp h
-    exact isClosable_iff_exists_closed_extension.mpr
-      ⟨conjByCLE U L Q, (isClosed_conjByCLE_iff U L Q).mpr hQcl, conjByCLE_mono U L hPQ⟩
-
-/-- Operator closure commutes with two-sided `ContinuousLinearEquiv` transport `conjByCLE`. -/
-theorem closure_conjByCLE (U : Y ≃L[𝕜] Z) (L : X ≃L[𝕜] W) (P : W →ₗ.[𝕜] Y) :
-    (conjByCLE U L P).closure = conjByCLE U L P.closure := by
-  by_cases hP : P.IsClosable
-  · have hUP : (conjByCLE U L P).IsClosable := (isClosable_conjByCLE_iff U L P).mpr hP
-    apply eq_of_eq_graph; ext z
-    rw [← hUP.graph_closure_eq_closure_graph, mem_topologicalClosure_graph_conjByCLE_iff,
-      hP.graph_closure_eq_closure_graph, mem_graph_conjByCLE_iff]
-  · have hUP : ¬ (conjByCLE U L P).IsClosable := by rwa [isClosable_conjByCLE_iff U L P]
-    rw [closure_def' hUP, closure_def' hP]
-
-end Closure
-
-end Topology
-
-end ConjByCLE
-
-/-! ### 3. Diagonal block operators and triangular `ContinuousLinearEquiv`s -/
+/-! ### 2. Closure laws for `withLpProdMap` and triangular `ContinuousLinearEquiv`s -/
 
 section DiagAndTriangularBlocks
 
 section DiagBlockAlgebra
 
-variable {𝕜 G H₁ : Type*} [Ring 𝕜] [AddCommGroup G] [Module 𝕜 G] [AddCommGroup H₁] [Module 𝕜 H₁]
+variable {𝕜 G G' H₁ H₁' : Type*} {p : ℝ≥0∞} [Ring 𝕜]
+  [AddCommGroup G] [Module 𝕜 G] [AddCommGroup G'] [Module 𝕜 G']
+  [AddCommGroup H₁] [Module 𝕜 H₁] [AddCommGroup H₁'] [Module 𝕜 H₁']
 
-/-- Diagonal block partial linear operator `diag(S, T)` on `WithLp 2 (G × H₁)` acting coordinatewise
-as `(u, v) ↦ (S u, T v)` on `S.domain × T.domain`. -/
-def diagBlockPMap (S : G →ₗ.[𝕜] G) (T : H₁ →ₗ.[𝕜] H₁) :
-    WithLp 2 (G × H₁) →ₗ.[𝕜] WithLp 2 (G × H₁) :=
-  S.withLpProdMap 2 T
-
-theorem diagBlockPMap_def (S : G →ₗ.[𝕜] G) (T : H₁ →ₗ.[𝕜] H₁) :
-    diagBlockPMap S T = S.withLpProdMap 2 T := by rfl
-
-theorem diagBlockPMap_domain (S : G →ₗ.[𝕜] G) (T : H₁ →ₗ.[𝕜] H₁) :
-    (diagBlockPMap S T).domain =
-      (S.domain.prod T.domain).comap (WithLp.linearEquiv 2 𝕜 (G × H₁)).toLinearMap := by
-  rw [diagBlockPMap_def, withLpProdMap_domain]
-
-@[simp, grind =]
-theorem mem_diagBlockPMap_domain_iff {S : G →ₗ.[𝕜] G} {T : H₁ →ₗ.[𝕜] H₁}
-    {x : WithLp 2 (G × H₁)} :
-    x ∈ (diagBlockPMap S T).domain ↔ x.fst ∈ S.domain ∧ x.snd ∈ T.domain := by
-  rw [diagBlockPMap_def, mem_withLpProdMap_domain]
-
-@[simp, grind =]
-theorem diagBlockPMap_apply_fst (S : G →ₗ.[𝕜] G) (T : H₁ →ₗ.[𝕜] H₁)
-    (x : (diagBlockPMap S T).domain) :
-    (diagBlockPMap S T x).fst =
-      S ⟨(x : WithLp 2 (G × H₁)).fst, (mem_diagBlockPMap_domain_iff.mp x.2).1⟩ := by
-  exact withLpProdMap_apply_fst x
-
-@[simp, grind =]
-theorem diagBlockPMap_apply_snd (S : G →ₗ.[𝕜] G) (T : H₁ →ₗ.[𝕜] H₁)
-    (x : (diagBlockPMap S T).domain) :
-    (diagBlockPMap S T x).snd =
-      T ⟨(x : WithLp 2 (G × H₁)).snd, (mem_diagBlockPMap_domain_iff.mp x.2).2⟩ := by
-  exact withLpProdMap_apply_snd x
-
-theorem toLp_mem_diagBlockPMap_domain {S : G →ₗ.[𝕜] G} {T : H₁ →ₗ.[𝕜] H₁}
-    (u : S.domain) (v : T.domain) :
-    WithLp.toLp 2 ((u : G), (v : H₁)) ∈ (diagBlockPMap S T).domain :=
-  mem_diagBlockPMap_domain_iff.mpr ⟨u.2, v.2⟩
-
-theorem diagBlockPMap_apply_toLp {S : G →ₗ.[𝕜] G} {T : H₁ →ₗ.[𝕜] H₁}
-    (u : S.domain) (v : T.domain) :
-    diagBlockPMap S T ⟨WithLp.toLp 2 ((u : G), (v : H₁)), toLp_mem_diagBlockPMap_domain u v⟩ =
-      WithLp.toLp 2 (S u, T v) :=
-  withLpProdMap_apply_toLp u v
-
-/-- Extension monotonicity of `diagBlockPMap` in both diagonal blocks. -/
-theorem diagBlockPMap_mono {S₁ S₂ : G →ₗ.[𝕜] G} {T₁ T₂ : H₁ →ₗ.[𝕜] H₁}
+/-- Extension monotonicity of `withLpProdMap` in both diagonal blocks. -/
+theorem withLpProdMap_mono {S₁ S₂ : G →ₗ.[𝕜] G'} {T₁ T₂ : H₁ →ₗ.[𝕜] H₁'}
     (hS : S₁ ≤ S₂) (hT : T₁ ≤ T₂) :
-    diagBlockPMap S₁ T₁ ≤ diagBlockPMap S₂ T₂ := by
-  refine ⟨fun x hx ↦ mem_diagBlockPMap_domain_iff.mpr
-    ⟨hS.1 (mem_diagBlockPMap_domain_iff.mp hx).1,
-     hT.1 (mem_diagBlockPMap_domain_iff.mp hx).2⟩, fun x y hxy ↦ ?_⟩
-  refine WithLp.ofLp_injective 2 (Prod.ext ?_ ?_) <;> simp only [WithLp.ofLp_fst, WithLp.ofLp_snd]
-  · rw [diagBlockPMap_apply_fst, diagBlockPMap_apply_fst]
+    S₁.withLpProdMap p T₁ ≤ S₂.withLpProdMap p T₂ := by
+  refine ⟨fun x hx ↦ mem_withLpProdMap_domain.mpr
+    ⟨hS.1 (mem_withLpProdMap_domain.mp hx).1,
+     hT.1 (mem_withLpProdMap_domain.mp hx).2⟩, fun x y hxy ↦ ?_⟩
+  refine WithLp.ofLp_injective p (Prod.ext ?_ ?_) <;> simp only [WithLp.ofLp_fst, WithLp.ofLp_snd]
+  · rw [withLpProdMap_apply_fst, withLpProdMap_apply_fst]
     exact hS.2 (congrArg WithLp.fst hxy)
-  · rw [diagBlockPMap_apply_snd, diagBlockPMap_apply_snd]
+  · rw [withLpProdMap_apply_snd, withLpProdMap_apply_snd]
     exact hT.2 (congrArg WithLp.snd hxy)
 
 end DiagBlockAlgebra
 
-section DiagBlockGraph
-
-variable {𝕜 G H₁ : Type*} [CommRing 𝕜]
-  [AddCommGroup G] [Module 𝕜 G] [AddCommGroup H₁] [Module 𝕜 H₁]
-
-theorem mem_graph_diagBlockPMap_iff {S : G →ₗ.[𝕜] G} {T : H₁ →ₗ.[𝕜] H₁}
-    {z : WithLp 2 (G × H₁) × WithLp 2 (G × H₁)} :
-    z ∈ (diagBlockPMap S T).graph ↔
-      (z.1.fst, z.2.fst) ∈ S.graph ∧ (z.1.snd, z.2.snd) ∈ T.graph :=
-  mem_graph_withLpProdMap_iff
-
-end DiagBlockGraph
-
 section DiagBlockTopology
 
-variable {𝕜 G H₁ : Type*} [CommRing 𝕜]
+variable {𝕜 G G' H₁ H₁' : Type*} {p : ℝ≥0∞} [CommRing 𝕜]
   [AddCommGroup G] [TopologicalSpace G] [Module 𝕜 G]
+  [AddCommGroup G'] [TopologicalSpace G'] [Module 𝕜 G']
   [AddCommGroup H₁] [TopologicalSpace H₁] [Module 𝕜 H₁]
+  [AddCommGroup H₁'] [TopologicalSpace H₁'] [Module 𝕜 H₁']
 
-/-- `diagBlockPMap S T` is closed if and only if both `S` and `T` are closed. -/
-@[simp]
-theorem isClosed_diagBlockPMap_iff (S : G →ₗ.[𝕜] G) (T : H₁ →ₗ.[𝕜] H₁) :
-    (diagBlockPMap S T).IsClosed ↔ S.IsClosed ∧ T.IsClosed :=
-  isClosed_withLpProdMap_iff
-
-/-- When `T` is closed, `diagBlockPMap S T` is closed if and only if `S` is closed. -/
-theorem isClosed_diagBlockPMap_iff_of_isClosed (S : G →ₗ.[𝕜] G) {T : H₁ →ₗ.[𝕜] H₁}
+/-- When `T` is closed, `S.withLpProdMap p T` is closed if and only if `S` is closed. -/
+theorem isClosed_withLpProdMap_iff_of_isClosed (S : G →ₗ.[𝕜] G') {T : H₁ →ₗ.[𝕜] H₁'}
     (hT : T.IsClosed) :
-    (diagBlockPMap S T).IsClosed ↔ S.IsClosed := by
-  rw [isClosed_diagBlockPMap_iff, and_iff_left hT]
+    (S.withLpProdMap p T).IsClosed ↔ S.IsClosed := by
+  rw [isClosed_withLpProdMap_iff, and_iff_left hT]
 
 end DiagBlockTopology
 
@@ -368,20 +182,20 @@ variable {𝕜 G H₁ : Type*} [NormedField 𝕜]
   [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
   [SeminormedAddCommGroup H₁] [NormedSpace 𝕜 H₁]
 
-/-- Topological closure of the graph of `diagBlockPMap S T` splits as the product of the graph
+/-- Topological closure of the graph of `S.withLpProdMap 2 T` splits as the product of the graph
 closures of `S` and `T`. -/
-theorem mem_topologicalClosure_graph_diagBlockPMap_iff {S : G →ₗ.[𝕜] G} {T : H₁ →ₗ.[𝕜] H₁}
+theorem mem_topologicalClosure_graph_withLpProdMap_iff {S : G →ₗ.[𝕜] G} {T : H₁ →ₗ.[𝕜] H₁}
     {z : WithLp 2 (G × H₁) × WithLp 2 (G × H₁)} :
-    z ∈ (diagBlockPMap S T).graph.topologicalClosure ↔
+    z ∈ (S.withLpProdMap 2 T).graph.topologicalClosure ↔
       (z.1.fst, z.2.fst) ∈ S.graph.topologicalClosure ∧
         (z.1.snd, z.2.snd) ∈ T.graph.topologicalClosure := by
   let Φ : WithLp 2 (G × H₁) × WithLp 2 (G × H₁) ≃ₜ (G × G) × (H₁ × H₁) :=
     ((WithLp.homeomorphProd 2 G H₁).prodCongr (WithLp.homeomorphProd 2 G H₁)).trans
       (Homeomorph.prodProdProdComm G H₁ G H₁)
-  have hgraph : ((diagBlockPMap S T).graph : Set (WithLp 2 (G × H₁) × WithLp 2 (G × H₁))) =
+  have hgraph : ((S.withLpProdMap 2 T).graph : Set (WithLp 2 (G × H₁) × WithLp 2 (G × H₁))) =
       Φ ⁻¹' ((S.graph : Set (G × G)) ×ˢ (T.graph : Set (H₁ × H₁))) := by
     ext p
-    rw [SetLike.mem_coe, mem_graph_diagBlockPMap_iff, Set.mem_preimage]
+    rw [SetLike.mem_coe, mem_graph_withLpProdMap_iff, Set.mem_preimage]
     simp only [Φ, Homeomorph.trans_apply, Homeomorph.coe_prodCongr]
     simp [← Homeomorph.coe_toEquiv, Homeomorph.prodProdProdComm]
   rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe, hgraph, ← Φ.preimage_closure,
@@ -390,58 +204,58 @@ theorem mem_topologicalClosure_graph_diagBlockPMap_iff {S : G →ₗ.[𝕜] G} {
     ← Submodule.topologicalClosure_coe, SetLike.mem_coe]
   simp [← Homeomorph.coe_toEquiv, Homeomorph.prodProdProdComm]
 
-/-- `diagBlockPMap S T` is closable if and only if both `S` and `T` are closable. -/
+/-- `S.withLpProdMap 2 T` is closable if and only if both `S` and `T` are closable. -/
 @[simp]
-theorem isClosable_diagBlockPMap_iff (S : G →ₗ.[𝕜] G) (T : H₁ →ₗ.[𝕜] H₁) :
-    (diagBlockPMap S T).IsClosable ↔ S.IsClosable ∧ T.IsClosable := by
+theorem isClosable_withLpProdMap_iff (S : G →ₗ.[𝕜] G) (T : H₁ →ₗ.[𝕜] H₁) :
+    (S.withLpProdMap 2 T).IsClosable ↔ S.IsClosable ∧ T.IsClosable := by
   refine ⟨fun hST ↦ ⟨?_, ?_⟩, fun ⟨hS, hT⟩ ↦ ?_⟩
   · refine ⟨S.graph.topologicalClosure.toLinearPMap,
       (S.graph.topologicalClosure.toLinearPMap_graph_eq fun p hp hp0 ↦ ?_).symm⟩
     rcases p with ⟨u, y⟩; dsimp only at hp0; subst hp0
     have hmem : (WithLp.toLp 2 (0, 0), WithLp.toLp 2 (y, 0)) ∈
-        (diagBlockPMap S T).closure.graph := by
-      rw [← hST.graph_closure_eq_closure_graph, mem_topologicalClosure_graph_diagBlockPMap_iff]
+        (S.withLpProdMap 2 T).closure.graph := by
+      rw [← hST.graph_closure_eq_closure_graph, mem_topologicalClosure_graph_withLpProdMap_iff]
       exact ⟨hp, T.graph.le_topologicalClosure T.graph.zero_mem⟩
     exact congrArg WithLp.fst
-      ((diagBlockPMap S T).closure.graph_fst_eq_zero_snd hmem (WithLp.toLp_zero 2))
+      ((S.withLpProdMap 2 T).closure.graph_fst_eq_zero_snd hmem (WithLp.toLp_zero 2))
   · refine ⟨T.graph.topologicalClosure.toLinearPMap,
       (T.graph.topologicalClosure.toLinearPMap_graph_eq fun q hq hq0 ↦ ?_).symm⟩
     rcases q with ⟨v, w⟩; dsimp only at hq0; subst hq0
     have hmem : (WithLp.toLp 2 (0, 0), WithLp.toLp 2 (0, w)) ∈
-        (diagBlockPMap S T).closure.graph := by
-      rw [← hST.graph_closure_eq_closure_graph, mem_topologicalClosure_graph_diagBlockPMap_iff]
+        (S.withLpProdMap 2 T).closure.graph := by
+      rw [← hST.graph_closure_eq_closure_graph, mem_topologicalClosure_graph_withLpProdMap_iff]
       exact ⟨S.graph.le_topologicalClosure S.graph.zero_mem, hq⟩
     exact congrArg WithLp.snd
-      ((diagBlockPMap S T).closure.graph_fst_eq_zero_snd hmem (WithLp.toLp_zero 2))
+      ((S.withLpProdMap 2 T).closure.graph_fst_eq_zero_snd hmem (WithLp.toLp_zero 2))
   · exact isClosable_iff_exists_closed_extension.mpr
-      ⟨diagBlockPMap S.closure T.closure,
-        (isClosed_diagBlockPMap_iff _ _).mpr ⟨hS.closure_isClosed, hT.closure_isClosed⟩,
-        diagBlockPMap_mono S.le_closure T.le_closure⟩
+      ⟨S.closure.withLpProdMap 2 T.closure,
+        isClosed_withLpProdMap_iff.mpr ⟨hS.closure_isClosed, hT.closure_isClosed⟩,
+        withLpProdMap_mono S.le_closure T.le_closure⟩
 
-/-- When `T` is closed, `diagBlockPMap S T` is closable if and only if `S` is closable. -/
-theorem isClosable_diagBlockPMap_iff_of_isClosed (S : G →ₗ.[𝕜] G) {T : H₁ →ₗ.[𝕜] H₁}
+/-- When `T` is closed, `S.withLpProdMap 2 T` is closable if and only if `S` is closable. -/
+theorem isClosable_withLpProdMap_iff_of_isClosed (S : G →ₗ.[𝕜] G) {T : H₁ →ₗ.[𝕜] H₁}
     (hT : T.IsClosed) :
-    (diagBlockPMap S T).IsClosable ↔ S.IsClosable := by
-  rw [isClosable_diagBlockPMap_iff, and_iff_left hT.isClosable]
+    (S.withLpProdMap 2 T).IsClosable ↔ S.IsClosable := by
+  rw [isClosable_withLpProdMap_iff, and_iff_left hT.isClosable]
 
-/-- For closable operators `S` and `T`, the closure of `diagBlockPMap S T` is
-`diagBlockPMap S.closure T.closure`. -/
-theorem closure_diagBlockPMap {S : G →ₗ.[𝕜] G} {T : H₁ →ₗ.[𝕜] H₁}
+/-- For closable operators `S` and `T`, the closure of `S.withLpProdMap 2 T` is
+`S.closure.withLpProdMap 2 T.closure`. -/
+theorem closure_withLpProdMap {S : G →ₗ.[𝕜] G} {T : H₁ →ₗ.[𝕜] H₁}
     (hS : S.IsClosable) (hT : T.IsClosable) :
-    (diagBlockPMap S T).closure = diagBlockPMap S.closure T.closure := by
-  have hST : (diagBlockPMap S T).IsClosable := (isClosable_diagBlockPMap_iff S T).mpr ⟨hS, hT⟩
+    (S.withLpProdMap 2 T).closure = S.closure.withLpProdMap 2 T.closure := by
+  have hST : (S.withLpProdMap 2 T).IsClosable := (isClosable_withLpProdMap_iff S T).mpr ⟨hS, hT⟩
   apply eq_of_eq_graph; ext z
-  rw [← hST.graph_closure_eq_closure_graph, mem_topologicalClosure_graph_diagBlockPMap_iff,
+  rw [← hST.graph_closure_eq_closure_graph, mem_topologicalClosure_graph_withLpProdMap_iff,
     hS.graph_closure_eq_closure_graph, hT.graph_closure_eq_closure_graph,
-    mem_graph_diagBlockPMap_iff]
+    mem_graph_withLpProdMap_iff]
 
-/-- When `T` is closed, `(diagBlockPMap S T).closure = diagBlockPMap S.closure T`. -/
-theorem closure_diagBlockPMap_of_isClosed (S : G →ₗ.[𝕜] G) {T : H₁ →ₗ.[𝕜] H₁} (hT : T.IsClosed) :
-    (diagBlockPMap S T).closure = diagBlockPMap S.closure T := by
+/-- When `T` is closed, `(S.withLpProdMap 2 T).closure = S.closure.withLpProdMap 2 T`. -/
+theorem closure_withLpProdMap_of_isClosed (S : G →ₗ.[𝕜] G) {T : H₁ →ₗ.[𝕜] H₁} (hT : T.IsClosed) :
+    (S.withLpProdMap 2 T).closure = S.closure.withLpProdMap 2 T := by
   by_cases hS : S.IsClosable
-  · rw [closure_diagBlockPMap hS hT.isClosable, hT.closure_eq]
-  · have hST : ¬ (diagBlockPMap S T).IsClosable := by
-      rwa [isClosable_diagBlockPMap_iff_of_isClosed S hT]
+  · rw [closure_withLpProdMap hS hT.isClosable, hT.closure_eq]
+  · have hST : ¬ (S.withLpProdMap 2 T).IsClosable := by
+      rwa [isClosable_withLpProdMap_iff_of_isClosed S hT]
     rw [closure_def' hST, closure_def' hS]
 
 end DiagBlockClosure
@@ -458,11 +272,11 @@ def upperBlockCLE (E : H₁ →L[𝕜] G) : WithLp 2 (G × H₁) ≃L[𝕜] With
   let mkU (B : H₁ →L[𝕜] G) : WithLp 2 (G × H₁) →L[𝕜] WithLp 2 (G × H₁) :=
     (WithLp.prodContinuousLinearEquiv 2 𝕜 G H₁).symm.toContinuousLinearMap.comp
       ((WithLp.fstL 2 𝕜 G H₁ + B.comp (WithLp.sndL 2 𝕜 G H₁)).prod (WithLp.sndL 2 𝕜 G H₁))
-  ContinuousLinearEquiv.equivOfInverse (mkU E) (mkU (-E))
-    (fun x ↦ WithLp.ofLp_injective 2 (Prod.ext (by
-      change (x.fst + E x.snd) + (-E) x.snd = x.fst; simp) rfl))
-    (fun x ↦ WithLp.ofLp_injective 2 (Prod.ext (by
+  ContinuousLinearEquiv.ofContinuousLinearMap (mkU E) (mkU (-E))
+    (ContinuousLinearMap.ext fun x ↦ WithLp.ofLp_injective 2 (Prod.ext (by
       change (x.fst + (-E) x.snd) + E x.snd = x.fst; simp) rfl))
+    (ContinuousLinearMap.ext fun x ↦ WithLp.ofLp_injective 2 (Prod.ext (by
+      change (x.fst + E x.snd) + (-E) x.snd = x.fst; simp) rfl))
 
 theorem upperBlockCLE_def (E : H₁ →L[𝕜] G) (x : WithLp 2 (G × H₁)) :
     upperBlockCLE E x = WithLp.toLp 2 (x.fst + E x.snd, x.snd) := by rfl
@@ -506,11 +320,11 @@ def lowerBlockCLE (F : G →L[𝕜] H₁) : WithLp 2 (G × H₁) ≃L[𝕜] With
   let mkL (B : G →L[𝕜] H₁) : WithLp 2 (G × H₁) →L[𝕜] WithLp 2 (G × H₁) :=
     (WithLp.prodContinuousLinearEquiv 2 𝕜 G H₁).symm.toContinuousLinearMap.comp
       ((WithLp.fstL 2 𝕜 G H₁).prod ((-B).comp (WithLp.fstL 2 𝕜 G H₁) + WithLp.sndL 2 𝕜 G H₁))
-  ContinuousLinearEquiv.equivOfInverse (mkL F) (mkL (-F))
-    (fun x ↦ WithLp.ofLp_injective 2 (Prod.ext rfl (by
-      change (-(-F)) x.fst + ((-F) x.fst + x.snd) = x.snd; simp)))
-    (fun x ↦ WithLp.ofLp_injective 2 (Prod.ext rfl (by
+  ContinuousLinearEquiv.ofContinuousLinearMap (mkL F) (mkL (-F))
+    (ContinuousLinearMap.ext fun x ↦ WithLp.ofLp_injective 2 (Prod.ext rfl (by
       change (-F) x.fst + ((-(-F)) x.fst + x.snd) = x.snd; simp)))
+    (ContinuousLinearMap.ext fun x ↦ WithLp.ofLp_injective 2 (Prod.ext rfl (by
+      change (-(-F)) x.fst + ((-F) x.fst + x.snd) = x.snd; simp)))
 
 theorem lowerBlockCLE_def (F : G →L[𝕜] H₁) (x : WithLp 2 (G × H₁)) :
     lowerBlockCLE F x = WithLp.toLp 2 (x.fst, -F x.fst + x.snd) := by rfl
@@ -550,7 +364,7 @@ end TriangularCLE
 
 end DiagAndTriangularBlocks
 
-/-! ### 4. Relative `𝒞`-boundedness of `ℬ` and bounded extension of `𝒞⁻¹ ℬ*` -/
+/-! ### 3. Relative `𝒞`-boundedness of `ℬ` and bounded extension of `𝒞⁻¹ ℬ*` -/
 
 section RelativeBoundAndExtension
 
@@ -559,25 +373,26 @@ section GraphNormBound
 variable {𝕜 G H₁ : Type*} [NontriviallyNormedField 𝕜]
   [SeminormedAddCommGroup G] [NormedSpace 𝕜 G] [SeminormedAddCommGroup H₁] [NormedSpace 𝕜 H₁]
 
-/-- When `0 ∈ 𝒞.resolventSet` and `𝒞.domain ≤ ℬ.domain`, a continuous linear operator
+/-- When `0 ∈ 𝒞.continuousResolventSet` and `𝒞.domain ≤ ℬ.domain`, a continuous linear operator
 `E : H₁ →L[𝕜] G` satisfying `E (𝒞 v) = ℬ v` on `𝒞.domain` is uniquely determined. -/
-theorem unique_clm_comp_eq_of_zero_mem_resolventSet {ℬ : H₁ →ₗ.[𝕜] G} {𝒞 : H₁ →ₗ.[𝕜] H₁}
-    (hC_inv : (0 : 𝕜) ∈ 𝒞.resolventSet) (hCB_dom : 𝒞.domain ≤ ℬ.domain) {E₁ E₂ : H₁ →L[𝕜] G}
-    (hE₁ : ∀ v : 𝒞.domain, E₁ (𝒞 v) = ℬ ⟨(v : H₁), hCB_dom v.2⟩)
-    (hE₂ : ∀ v : 𝒞.domain, E₂ (𝒞 v) = ℬ ⟨(v : H₁), hCB_dom v.2⟩) :
+theorem unique_clm_comp_eq_of_zero_mem_continuousResolventSet {ℬ : H₁ →ₗ.[𝕜] G} {𝒞 : H₁ →ₗ.[𝕜] H₁}
+    (hC_inv : (0 : 𝕜) ∈ 𝒞.continuousResolventSet) (hCB_dom : 𝒞.domain ≤ ℬ.domain)
+    {E₁ E₂ : H₁ →L[𝕜] G}
+    (hE₁ : ∀ v : 𝒞.domain, E₁ (𝒞 v) = ℬ ⟨(v : H₁), hCB_dom v.property⟩)
+    (hE₂ : ∀ v : 𝒞.domain, E₂ (𝒞 v) = ℬ ⟨(v : H₁), hCB_dom v.property⟩) :
     E₁ = E₂ := by
   ext w
-  obtain ⟨v, rfl⟩ := surjective_of_zero_mem_resolventSet hC_inv w
+  obtain ⟨v, rfl⟩ := surjective_of_zero_mem_continuousResolventSet hC_inv w
   exact (hE₁ v).trans (hE₂ v).symm
 
 /-- **Equivalence between boundedness of `ℬ ∘ 𝒞⁻¹` and `𝒞`-graph-norm boundedness of `ℬ`.**
-When `0 ∈ 𝒞.resolventSet` and `𝒞.domain ≤ ℬ.domain`, there exists `E : H₁ →L[𝕜] G` satisfying
-`E (𝒞 v) = ℬ v` for all `v ∈ D(𝒞)` if and only if `ℬ` is bounded with respect to the graph norm
-`v ↦ ‖v‖ + ‖𝒞 v‖` on `D(𝒞)`. -/
+When `0 ∈ 𝒞.continuousResolventSet` and `𝒞.domain ≤ ℬ.domain`, there exists `E : H₁ →L[𝕜] G`
+satisfying `E (𝒞 v) = ℬ v` for all `v ∈ D(𝒞)` if and only if `ℬ` is bounded with respect to the
+graph norm `v ↦ ‖v‖ + ‖𝒞 v‖` on `D(𝒞)`. -/
 theorem exists_clm_comp_eq_iff_graph_norm_bound {ℬ : H₁ →ₗ.[𝕜] G} {𝒞 : H₁ →ₗ.[𝕜] H₁}
-    (hC_inv : (0 : 𝕜) ∈ 𝒞.resolventSet) (hCB_dom : 𝒞.domain ≤ ℬ.domain) :
-    (∃ E : H₁ →L[𝕜] G, ∀ v : 𝒞.domain, E (𝒞 v) = ℬ ⟨(v : H₁), hCB_dom v.2⟩) ↔
-      ∃ C ≥ 0, ∀ v : 𝒞.domain, ‖ℬ ⟨(v : H₁), hCB_dom v.2⟩‖ ≤ C * (‖(v : H₁)‖ + ‖𝒞 v‖) := by
+    (hC_inv : (0 : 𝕜) ∈ 𝒞.continuousResolventSet) (hCB_dom : 𝒞.domain ≤ ℬ.domain) :
+    (∃ E : H₁ →L[𝕜] G, ∀ v : 𝒞.domain, E (𝒞 v) = ℬ ⟨(v : H₁), hCB_dom v.property⟩) ↔
+      ∃ C ≥ 0, ∀ v : 𝒞.domain, ‖ℬ ⟨(v : H₁), hCB_dom v.property⟩‖ ≤ C * (‖(v : H₁)‖ + ‖𝒞 v‖) := by
   constructor
   · rintro ⟨E, hE⟩
     refine ⟨‖E‖, norm_nonneg E, fun v ↦ ?_⟩
@@ -595,7 +410,7 @@ theorem exists_clm_comp_eq_iff_graph_norm_bound {ℬ : H₁ →ₗ.[𝕜] G} {�
       have hv₀_norm : ‖(v₀ : H₁)‖ ≤ ‖𝒞.resolvent 0‖ * ‖w‖ := by
         change ‖-𝒞.resolvent 0 w‖ ≤ ‖𝒞.resolvent 0‖ * ‖w‖
         rw [norm_neg]; exact (𝒞.resolvent 0).le_opNorm w
-      calc ‖ℬ ⟨(v₀ : H₁), hCB_dom v₀.2⟩‖
+      calc ‖ℬ ⟨(v₀ : H₁), hCB_dom v₀.property⟩‖
           ≤ C * (‖(v₀ : H₁)‖ + ‖𝒞 v₀‖) := hbound v₀
         _ = C * (‖(v₀ : H₁)‖ + ‖w‖) := by rw [hCv₀]
         _ ≤ C * (‖𝒞.resolvent 0‖ * ‖w‖ + ‖w‖) := by gcongr
@@ -605,15 +420,15 @@ theorem exists_clm_comp_eq_iff_graph_norm_bound {ℬ : H₁ →ₗ.[𝕜] G} {�
 
 /-- Equivalence between boundedness of `ℬ ∘ 𝒞⁻¹` and `LinearPMap.IsRelativelyBounded ℬ 𝒞`. -/
 theorem exists_clm_comp_eq_iff_isRelativelyBounded {ℬ : H₁ →ₗ.[𝕜] G} {𝒞 : H₁ →ₗ.[𝕜] H₁}
-    (hC_inv : (0 : 𝕜) ∈ 𝒞.resolventSet) (hCB_dom : 𝒞.domain ≤ ℬ.domain) :
-    (∃ E : H₁ →L[𝕜] G, ∀ v : 𝒞.domain, E (𝒞 v) = ℬ ⟨(v : H₁), hCB_dom v.2⟩) ↔
+    (hC_inv : (0 : 𝕜) ∈ 𝒞.continuousResolventSet) (hCB_dom : 𝒞.domain ≤ ℬ.domain) :
+    (∃ E : H₁ →L[𝕜] G, ∀ v : 𝒞.domain, E (𝒞 v) = ℬ ⟨(v : H₁), hCB_dom v.property⟩) ↔
       ∃ a ≥ 0, ∃ b ≥ 0, ℬ.IsRelativelyBounded 𝒞 a b := by
   rw [exists_clm_comp_eq_iff_graph_norm_bound hC_inv hCB_dom]
   refine ⟨fun ⟨C, hC, hb⟩ ↦ ⟨C, hC, C, hC, ⟨hCB_dom, fun v ↦ by simpa [mul_add] using hb v⟩⟩,
     fun ⟨a, ha, b, hb, hrel⟩ ↦ ⟨a + b, add_nonneg ha hb, fun v ↦ ?_⟩⟩
   have ha_le : a ≤ a + b := le_add_of_nonneg_right hb
   have hb_le : b ≤ a + b := le_add_of_nonneg_left ha
-  calc ‖ℬ ⟨(v : H₁), hCB_dom v.2⟩‖
+  calc ‖ℬ ⟨(v : H₁), hCB_dom v.property⟩‖
       ≤ a * ‖(v : H₁)‖ + b * ‖𝒞 v‖ := hrel.norm_apply_le v
     _ ≤ (a + b) * ‖(v : H₁)‖ + (a + b) * ‖𝒞 v‖ := by gcongr
     _ = (a + b) * (‖(v : H₁)‖ + ‖𝒞 v‖) := by ring
@@ -639,15 +454,16 @@ theorem unique_clm_extend_neg_resolvent_adjoint_of_dense {ℬ : H₁ →ₗ.[�
   exact closure_minimal hsub (isClosed_eq F₁.continuous F₂.continuous)
     (by rw [hdense.closure_eq]; exact Set.mem_univ g)
 
-/-- When `ℬ` is densely defined and closable between Hilbert spaces, `ℬ.adjoint.domain` is dense
-in `G`, so any bounded extension `F : G →L[𝕜] H₁` of `-𝒞.resolvent 0 ∘ ℬ.adjoint` is unique. -/
+/-- When `ℬ` is closable between Hilbert spaces, `ℬ.adjoint.domain` is dense in `G` by von
+Neumann's theorem, so any bounded extension `F : G →L[𝕜] H₁` of `-𝒞.resolvent 0 ∘ ℬ.adjoint` is
+unique. -/
 theorem unique_clm_extend_neg_resolvent_adjoint_of_isClosable [CompleteSpace G]
     {ℬ : H₁ →ₗ.[𝕜] G} {𝒞 : H₁ →ₗ.[𝕜] H₁}
-    (hdenseB : Dense (ℬ.domain : Set H₁)) (hclosB : ℬ.IsClosable) {F₁ F₂ : G →L[𝕜] H₁}
+    (hclosB : ℬ.IsClosable) {F₁ F₂ : G →L[𝕜] H₁}
     (hF₁ : ∀ u : ℬ.adjoint.domain, F₁ (u : G) = -𝒞.resolvent 0 (ℬ.adjoint u))
     (hF₂ : ∀ u : ℬ.adjoint.domain, F₂ (u : G) = -𝒞.resolvent 0 (ℬ.adjoint u)) :
     F₁ = F₂ :=
-  unique_clm_extend_neg_resolvent_adjoint_of_dense (hclosB.dense_adjoint_domain hdenseB) hF₁ hF₂
+  unique_clm_extend_neg_resolvent_adjoint_of_dense (dense_adjoint_domain hclosB) hF₁ hF₂
 
 /-- Under `Dense (ℬ.adjoint.domain : Set G)`, a norm bound
 `‖-𝒞.resolvent 0 (ℬ.adjoint u)‖ ≤ M * ‖u‖` on `ℬ.adjoint.domain` yields a unique continuous
@@ -660,7 +476,7 @@ theorem existsUnique_clm_extend_neg_resolvent_adjoint_of_bound
     (((-𝒞.resolvent 0 : H₁ →L[𝕜] H₁).toLinearMap).comp ℬ.adjoint.toFun).mkContinuous M hbound
   let F : G →L[𝕜] H₁ := fCLM.extend ℬ.adjoint.domain.subtypeL
   have hF : ∀ u : ℬ.adjoint.domain, F (u : G) = -𝒞.resolvent 0 (ℬ.adjoint u) := fun u ↦
-    fCLM.extend_eq hdense.denseRange_val isUniformEmbedding_subtype_val.isUniformInducing u
+    fCLM.extend_eq hdense.denseRange_subtypeVal isUniformEmbedding_subtypeVal.isUniformInducing u
   exact ⟨F, hF, fun F' hF' ↦ unique_clm_extend_neg_resolvent_adjoint_of_dense hdense hF' hF⟩
 
 /-- Under `Dense (ℬ.adjoint.domain : Set G)`, `-𝒞.resolvent 0 ∘ ℬ.adjoint` extends to a bounded
@@ -676,7 +492,7 @@ end AdjointExtension
 
 end RelativeBoundAndExtension
 
-/-! ### 5. `blockSkewMatrix`, `schurSum`, and Frobenius–Schur closure theorems -/
+/-! ### 4. `blockSkewMatrix`, `schurSum`, and Frobenius–Schur closure theorems -/
 
 section BlockSkewMatrix
 
@@ -698,16 +514,16 @@ def blockSkewMatrix (𝒜 : G →ₗ.[𝕜] G) (ℬ : H₁ →ₗ.[𝕜] G) (�
       (WithLp.linearEquiv 2 𝕜 (G × H₁)).toLinearMap
     let uA : D →ₗ[𝕜] 𝒜.domain :=
       ((WithLp.fstₗ 2 𝕜 G H₁).comp D.subtype).codRestrict 𝒜.domain
-        fun x ↦ (Submodule.mem_inf.mp x.2.1).1
+        fun x ↦ (Submodule.mem_inf.mp x.property.1).1
     let uB : D →ₗ[𝕜] ℬ.adjoint.domain :=
       ((WithLp.fstₗ 2 𝕜 G H₁).comp D.subtype).codRestrict ℬ.adjoint.domain
-        fun x ↦ (Submodule.mem_inf.mp x.2.1).2
+        fun x ↦ (Submodule.mem_inf.mp x.property.1).2
     let vB : D →ₗ[𝕜] ℬ.domain :=
       ((WithLp.sndₗ 2 𝕜 G H₁).comp D.subtype).codRestrict ℬ.domain
-        fun x ↦ (Submodule.mem_inf.mp x.2.2).1
+        fun x ↦ (Submodule.mem_inf.mp x.property.2).1
     let vC : D →ₗ[𝕜] 𝒞.domain :=
       ((WithLp.sndₗ 2 𝕜 G H₁).comp D.subtype).codRestrict 𝒞.domain
-        fun x ↦ (Submodule.mem_inf.mp x.2.2).2
+        fun x ↦ (Submodule.mem_inf.mp x.property.2).2
     (WithLp.linearEquiv 2 𝕜 (G × H₁)).symm.toLinearMap.comp
       ((𝒜.toFun.comp uA + ℬ.toFun.comp vB).prod (-ℬ.adjoint.toFun.comp uB + 𝒞.toFun.comp vC))
 
@@ -736,15 +552,17 @@ theorem toLp_mem_blockSkewMatrix_domain_iff {𝒜 : G →ₗ.[𝕜] G} {ℬ : H�
 theorem blockSkewMatrix_apply_fst (𝒜 : G →ₗ.[𝕜] G) (ℬ : H₁ →ₗ.[𝕜] G) (𝒞 : H₁ →ₗ.[𝕜] H₁)
     (x : (blockSkewMatrix 𝒜 ℬ 𝒞).domain) :
     (blockSkewMatrix 𝒜 ℬ 𝒞 x).fst =
-      𝒜 ⟨(x : WithLp 2 (G × H₁)).fst, (mem_blockSkewMatrix_domain_iff.mp x.2).1.1⟩ +
-        ℬ ⟨(x : WithLp 2 (G × H₁)).snd, (mem_blockSkewMatrix_domain_iff.mp x.2).2.1⟩ := by rfl
+      𝒜 ⟨(x : WithLp 2 (G × H₁)).fst, (mem_blockSkewMatrix_domain_iff.mp x.property).1.1⟩ +
+        ℬ ⟨(x : WithLp 2 (G × H₁)).snd, (mem_blockSkewMatrix_domain_iff.mp x.property).2.1⟩ := by
+            rfl
 
 @[simp, grind =]
 theorem blockSkewMatrix_apply_snd (𝒜 : G →ₗ.[𝕜] G) (ℬ : H₁ →ₗ.[𝕜] G) (𝒞 : H₁ →ₗ.[𝕜] H₁)
     (x : (blockSkewMatrix 𝒜 ℬ 𝒞).domain) :
     (blockSkewMatrix 𝒜 ℬ 𝒞 x).snd =
-      -ℬ.adjoint ⟨(x : WithLp 2 (G × H₁)).fst, (mem_blockSkewMatrix_domain_iff.mp x.2).1.2⟩ +
-        𝒞 ⟨(x : WithLp 2 (G × H₁)).snd, (mem_blockSkewMatrix_domain_iff.mp x.2).2.2⟩ := by rfl
+      -ℬ.adjoint ⟨(x : WithLp 2 (G × H₁)).fst, (mem_blockSkewMatrix_domain_iff.mp x.property).1.2⟩ +
+        𝒞 ⟨(x : WithLp 2 (G × H₁)).snd, (mem_blockSkewMatrix_domain_iff.mp x.property).2.2⟩ := by
+            rfl
 
 /-- Explicit structural characterization of `LinearPMap.blockSkewMatrix`. -/
 theorem blockSkewMatrix_def (𝒜 : G →ₗ.[𝕜] G) (ℬ : H₁ →ₗ.[𝕜] G) (𝒞 : H₁ →ₗ.[𝕜] H₁) :
@@ -753,10 +571,11 @@ theorem blockSkewMatrix_def (𝒜 : G →ₗ.[𝕜] G) (ℬ : H₁ →ₗ.[𝕜]
         (WithLp.linearEquiv 2 𝕜 (G × H₁)).toLinearMap ∧
     ∀ x : (blockSkewMatrix 𝒜 ℬ 𝒞).domain,
       blockSkewMatrix 𝒜 ℬ 𝒞 x = WithLp.toLp 2
-        (𝒜 ⟨(x : WithLp 2 (G × H₁)).fst, (mem_blockSkewMatrix_domain_iff.mp x.2).1.1⟩ +
-          ℬ ⟨(x : WithLp 2 (G × H₁)).snd, (mem_blockSkewMatrix_domain_iff.mp x.2).2.1⟩,
-         -ℬ.adjoint ⟨(x : WithLp 2 (G × H₁)).fst, (mem_blockSkewMatrix_domain_iff.mp x.2).1.2⟩ +
-          𝒞 ⟨(x : WithLp 2 (G × H₁)).snd, (mem_blockSkewMatrix_domain_iff.mp x.2).2.2⟩) := by
+        (𝒜 ⟨(x : WithLp 2 (G × H₁)).fst, (mem_blockSkewMatrix_domain_iff.mp x.property).1.1⟩ +
+          ℬ ⟨(x : WithLp 2 (G × H₁)).snd, (mem_blockSkewMatrix_domain_iff.mp x.property).2.1⟩,
+         -ℬ.adjoint ⟨(x : WithLp 2 (G × H₁)).fst,
+             (mem_blockSkewMatrix_domain_iff.mp x.property).1.2⟩ +
+          𝒞 ⟨(x : WithLp 2 (G × H₁)).snd, (mem_blockSkewMatrix_domain_iff.mp x.property).2.2⟩) := by
   exact ⟨rfl, fun _ ↦ rfl⟩
 
 /-- Evaluation of `blockSkewMatrix 𝒜 ℬ 𝒞` on `WithLp.toLp 2 (u, v)`. -/
@@ -789,47 +608,48 @@ theorem mem_schurSum_domain_iff {𝒜 : G →ₗ.[𝕜] G} {ℬ : H₁ →ₗ.[�
 theorem schurSum_apply (𝒜 : G →ₗ.[𝕜] G) (ℬ : H₁ →ₗ.[𝕜] G) (E : H₁ →L[𝕜] G)
     (u : (schurSum 𝒜 ℬ E).domain) :
     schurSum 𝒜 ℬ E u =
-      𝒜 ⟨(u : G), (Submodule.mem_inf.mp u.2).1⟩ +
-        E (ℬ.adjoint ⟨(u : G), (Submodule.mem_inf.mp u.2).2⟩) := rfl
+      𝒜 ⟨(u : G), (Submodule.mem_inf.mp u.property).1⟩ +
+        E (ℬ.adjoint ⟨(u : G), (Submodule.mem_inf.mp u.property).2⟩) := rfl
 
 /-- Explicit structural characterization of `LinearPMap.schurSum`. -/
 theorem schurSum_def (𝒜 : G →ₗ.[𝕜] G) (ℬ : H₁ →ₗ.[𝕜] G) (E : H₁ →L[𝕜] G) :
     (schurSum 𝒜 ℬ E).domain = 𝒜.domain ⊓ ℬ.adjoint.domain ∧
       ∀ u : (schurSum 𝒜 ℬ E).domain,
         schurSum 𝒜 ℬ E u =
-          𝒜 ⟨(u : G), (Submodule.mem_inf.mp u.2).1⟩ +
-            E (ℬ.adjoint ⟨(u : G), (Submodule.mem_inf.mp u.2).2⟩) := ⟨rfl, fun _ ↦ rfl⟩
+          𝒜 ⟨(u : G), (Submodule.mem_inf.mp u.property).1⟩ +
+            E (ℬ.adjoint ⟨(u : G), (Submodule.mem_inf.mp u.property).2⟩) := ⟨rfl, fun _ ↦ rfl⟩
 
-/-- When `0 ∈ 𝒞.resolventSet` and `E (𝒞 v) = ℬ v` on `𝒞.domain`, `schurSum 𝒜 ℬ E` acts directly
-as `𝒜 u + ℬ (-𝒞.resolvent 0 (ℬ† u))` on `D(𝒜) ∩ D(ℬ†)`. -/
+/-- When `0 ∈ 𝒞.continuousResolventSet` and `E (𝒞 v) = ℬ v` on `𝒞.domain`, `schurSum 𝒜 ℬ E` acts
+directly as `𝒜 u + ℬ (-𝒞.resolvent 0 (ℬ† u))` on `D(𝒜) ∩ D(ℬ†)`. -/
 theorem schurSum_apply_eq_add_apply_neg_resolvent {𝒜 : G →ₗ.[𝕜] G} {ℬ : H₁ →ₗ.[𝕜] G}
-    {𝒞 : H₁ →ₗ.[𝕜] H₁} (hC_inv : (0 : 𝕜) ∈ 𝒞.resolventSet) (hCB_dom : 𝒞.domain ≤ ℬ.domain)
-    {E : H₁ →L[𝕜] G} (hE : ∀ v : 𝒞.domain, E (𝒞 v) = ℬ ⟨(v : H₁), hCB_dom v.2⟩)
+    {𝒞 : H₁ →ₗ.[𝕜] H₁} (hC_inv : (0 : 𝕜) ∈ 𝒞.continuousResolventSet) (hCB_dom : 𝒞.domain ≤ ℬ.domain)
+    {E : H₁ →L[𝕜] G} (hE : ∀ v : 𝒞.domain, E (𝒞 v) = ℬ ⟨(v : H₁), hCB_dom v.property⟩)
     (u : (schurSum 𝒜 ℬ E).domain) :
     schurSum 𝒜 ℬ E u =
-      𝒜 ⟨(u : G), (Submodule.mem_inf.mp u.2).1⟩ +
-        ℬ ⟨-𝒞.resolvent 0 (ℬ.adjoint ⟨(u : G), (Submodule.mem_inf.mp u.2).2⟩),
+      𝒜 ⟨(u : G), (Submodule.mem_inf.mp u.property).1⟩ +
+        ℬ ⟨-𝒞.resolvent 0 (ℬ.adjoint ⟨(u : G), (Submodule.mem_inf.mp u.property).2⟩),
           hCB_dom (neg_resolvent_zero_mem_domain hC_inv _)⟩ := by
   rw [schurSum_apply]
   let v₀ : 𝒞.domain :=
-    ⟨-𝒞.resolvent 0 (ℬ.adjoint ⟨(u : G), (Submodule.mem_inf.mp u.2).2⟩),
+    ⟨-𝒞.resolvent 0 (ℬ.adjoint ⟨(u : G), (Submodule.mem_inf.mp u.property).2⟩),
       neg_resolvent_zero_mem_domain hC_inv _⟩
-  have hCv₀ : 𝒞 v₀ = ℬ.adjoint ⟨(u : G), (Submodule.mem_inf.mp u.2).2⟩ :=
+  have hCv₀ : 𝒞 v₀ = ℬ.adjoint ⟨(u : G), (Submodule.mem_inf.mp u.property).2⟩ :=
     apply_neg_resolvent_zero hC_inv _
-  exact congrArg (𝒜 ⟨(u : G), (Submodule.mem_inf.mp u.2).1⟩ + ·)
+  exact congrArg (𝒜 ⟨(u : G), (Submodule.mem_inf.mp u.property).1⟩ + ·)
     ((congrArg E hCv₀.symm).trans (hE v₀))
 
-/-- **Exact pre-closure Frobenius–Schur factorization.** Under `0 ∈ 𝒞.resolventSet`,
+/-- **Exact pre-closure Frobenius–Schur factorization.** Under `0 ∈ 𝒞.continuousResolventSet`,
 `𝒞.domain ≤ ℬ.domain`, `E ∘ 𝒞 = ℬ` on `𝒞.domain`, and `F = -𝒞.resolvent 0 ∘ ℬ†` on `D(ℬ†)`, the
-block operator matrix `blockSkewMatrix 𝒜 ℬ 𝒞` equals the two-sided triangular conjugate
-`conjByCLE (upperBlockCLE E) (lowerBlockCLE F) (diagBlockPMap (schurSum 𝒜 ℬ E) 𝒞)` with exact
-equality of operator domains and actions. -/
-theorem blockSkewMatrix_eq_conjByCLE {𝒜 : G →ₗ.[𝕜] G} {ℬ : H₁ →ₗ.[𝕜] G} {𝒞 : H₁ →ₗ.[𝕜] H₁}
-    (hC_inv : (0 : 𝕜) ∈ 𝒞.resolventSet) (hCB_dom : 𝒞.domain ≤ ℬ.domain)
-    {E : H₁ →L[𝕜] G} (hE : ∀ v : 𝒞.domain, E (𝒞 v) = ℬ ⟨(v : H₁), hCB_dom v.2⟩)
+block operator matrix `blockSkewMatrix 𝒜 ℬ 𝒞` equals the two-sided triangular transport
+`((schurSum 𝒜 ℬ E).withLpProdMap 2 𝒞).arrowCongr (lowerBlockCLE F).symm.toLinearEquiv
+(upperBlockCLE E).toLinearEquiv` with exact equality of operator domains and actions. -/
+theorem blockSkewMatrix_eq_arrowCongr {𝒜 : G →ₗ.[𝕜] G} {ℬ : H₁ →ₗ.[𝕜] G} {𝒞 : H₁ →ₗ.[𝕜] H₁}
+    (hC_inv : (0 : 𝕜) ∈ 𝒞.continuousResolventSet) (hCB_dom : 𝒞.domain ≤ ℬ.domain)
+    {E : H₁ →L[𝕜] G} (hE : ∀ v : 𝒞.domain, E (𝒞 v) = ℬ ⟨(v : H₁), hCB_dom v.property⟩)
     {F : G →L[𝕜] H₁} (hF : ∀ u : ℬ.adjoint.domain, F (u : G) = -𝒞.resolvent 0 (ℬ.adjoint u)) :
     blockSkewMatrix 𝒜 ℬ 𝒞 =
-      conjByCLE (upperBlockCLE E) (lowerBlockCLE F) (diagBlockPMap (schurSum 𝒜 ℬ E) 𝒞) := by
+      ((schurSum 𝒜 ℬ E).withLpProdMap 2 𝒞).arrowCongr
+        (lowerBlockCLE F).symm.toLinearEquiv (upperBlockCLE E).toLinearEquiv := by
   have hFu_mem : ∀ {u : G} (hu : u ∈ ℬ.adjoint.domain), F u ∈ 𝒞.domain := fun {u} hu ↦ by
     rw [hF ⟨u, hu⟩]; exact neg_resolvent_zero_mem_domain hC_inv (ℬ.adjoint ⟨u, hu⟩)
   have hCFu : ∀ {u : G} (hu : u ∈ ℬ.adjoint.domain), 𝒞 ⟨F u, hFu_mem hu⟩ = ℬ.adjoint ⟨u, hu⟩ :=
@@ -840,9 +660,10 @@ theorem blockSkewMatrix_eq_conjByCLE {𝒜 : G →ₗ.[𝕜] G} {ℬ : H₁ →�
       rw [hsub]; exact apply_neg_resolvent_zero hC_inv (ℬ.adjoint ⟨u, hu⟩)
   refine LinearPMap.ext ?_ fun x hxM hxR ↦ ?_
   · ext x
-    simp only [mem_blockSkewMatrix_domain_iff, mem_conjByCLE_domain_iff,
-      mem_diagBlockPMap_domain_iff, lowerBlockCLE_apply_fst, lowerBlockCLE_apply_snd,
-      schurSum_domain, Submodule.mem_inf]
+    simp only [mem_blockSkewMatrix_domain_iff, mem_arrowCongr_domain_iff,
+      mem_withLpProdMap_domain, ContinuousLinearEquiv.toLinearEquiv_symm,
+      LinearEquiv.symm_symm, ContinuousLinearEquiv.coe_toLinearEquiv,
+      lowerBlockCLE_apply_fst, lowerBlockCLE_apply_snd, schurSum_domain, Submodule.mem_inf]
     refine and_congr_right fun ⟨_, hu₂⟩ ↦ ?_
     refine ⟨fun ⟨_, hvC⟩ ↦ 𝒞.domain.add_mem (𝒞.domain.neg_mem (hFu_mem hu₂)) hvC, fun hwC ↦ ?_⟩
     have hvC : x.snd ∈ 𝒞.domain := by
@@ -854,68 +675,73 @@ theorem blockSkewMatrix_eq_conjByCLE {𝒜 : G →ₗ.[𝕜] G} {ℬ : H₁ →�
     have hvB : x.snd ∈ ℬ.domain := hxM'.2.1
     have hvC : x.snd ∈ 𝒞.domain := hxM'.2.2
     have hwC : -F x.fst + x.snd ∈ 𝒞.domain :=
-      (mem_diagBlockPMap_domain_iff.mp (mem_conjByCLE_domain_iff.mp hxR)).2
+      (mem_withLpProdMap_domain.mp (mem_arrowCongr_domain_iff.mp hxR)).2
     have hCw : 𝒞 ⟨-F x.fst + x.snd, hwC⟩ = -ℬ.adjoint ⟨x.fst, hu₂⟩ + 𝒞 ⟨x.snd, hvC⟩ := by
       have hsplit : (⟨-F x.fst + x.snd, hwC⟩ : 𝒞.domain) =
           -⟨F x.fst, hFu_mem hu₂⟩ + ⟨x.snd, hvC⟩ := rfl
       rw [hsplit, map_add, map_neg, hCFu hu₂]
     refine WithLp.ofLp_injective 2 (Prod.ext ?_ ?_) <;> simp only [WithLp.ofLp_fst, WithLp.ofLp_snd]
-    · rw [blockSkewMatrix_apply_fst, conjByCLE_apply, upperBlockCLE_apply_fst,
-        diagBlockPMap_apply_fst, diagBlockPMap_apply_snd, schurSum_apply]
+    · rw [blockSkewMatrix_apply_fst, arrowCongr_apply, ContinuousLinearEquiv.coe_toLinearEquiv,
+        upperBlockCLE_apply_fst, withLpProdMap_apply_fst, withLpProdMap_apply_snd, schurSum_apply]
       change 𝒜 ⟨x.fst, hu₁⟩ + ℬ ⟨x.snd, hvB⟩ =
         (𝒜 ⟨x.fst, hu₁⟩ + E (ℬ.adjoint ⟨x.fst, hu₂⟩)) + E (𝒞 ⟨-F x.fst + x.snd, hwC⟩)
       rw [hCw, ContinuousLinearMap.map_add, ContinuousLinearMap.map_neg, hE ⟨x.snd, hvC⟩]; abel
-    · rw [blockSkewMatrix_apply_snd, conjByCLE_apply, upperBlockCLE_apply_snd,
-        diagBlockPMap_apply_snd]
+    · rw [blockSkewMatrix_apply_snd, arrowCongr_apply, ContinuousLinearEquiv.coe_toLinearEquiv,
+        upperBlockCLE_apply_snd, withLpProdMap_apply_snd]
       exact hCw.symm
 
 /-- **Frobenius–Schur closedness equivalence.** Under the Frobenius–Schur factorization hypotheses,
 `blockSkewMatrix 𝒜 ℬ 𝒞` is closed if and only if the Schur complement sum `schurSum 𝒜 ℬ E` is
 closed. -/
 theorem isClosed_blockSkewMatrix_iff {𝒜 : G →ₗ.[𝕜] G} {ℬ : H₁ →ₗ.[𝕜] G} {𝒞 : H₁ →ₗ.[𝕜] H₁}
-    (hC_inv : (0 : 𝕜) ∈ 𝒞.resolventSet) (hCB_dom : 𝒞.domain ≤ ℬ.domain)
-    {E : H₁ →L[𝕜] G} (hE : ∀ v : 𝒞.domain, E (𝒞 v) = ℬ ⟨(v : H₁), hCB_dom v.2⟩)
+    (hC_inv : (0 : 𝕜) ∈ 𝒞.continuousResolventSet) (hCB_dom : 𝒞.domain ≤ ℬ.domain)
+    {E : H₁ →L[𝕜] G} (hE : ∀ v : 𝒞.domain, E (𝒞 v) = ℬ ⟨(v : H₁), hCB_dom v.property⟩)
     {F : G →L[𝕜] H₁} (hF : ∀ u : ℬ.adjoint.domain, F (u : G) = -𝒞.resolvent 0 (ℬ.adjoint u)) :
     (blockSkewMatrix 𝒜 ℬ 𝒞).IsClosed ↔ (schurSum 𝒜 ℬ E).IsClosed := by
-  rw [blockSkewMatrix_eq_conjByCLE hC_inv hCB_dom hE hF, isClosed_conjByCLE_iff,
-    isClosed_diagBlockPMap_iff_of_isClosed _ (isClosed_of_mem_resolventSet hC_inv)]
+  rw [blockSkewMatrix_eq_arrowCongr hC_inv hCB_dom hE hF,
+    isClosed_arrowCongr_iff (lowerBlockCLE F).symm (upperBlockCLE E),
+    isClosed_withLpProdMap_iff_of_isClosed _ (isClosed_of_mem_continuousResolventSet hC_inv)]
 
 /-- **Frobenius–Schur closability equivalence.** Under the Frobenius–Schur factorization hypotheses,
 `blockSkewMatrix 𝒜 ℬ 𝒞` is closable if and only if the Schur complement sum `schurSum 𝒜 ℬ E` is
 closable. -/
 theorem isClosable_blockSkewMatrix_iff {𝒜 : G →ₗ.[𝕜] G} {ℬ : H₁ →ₗ.[𝕜] G} {𝒞 : H₁ →ₗ.[𝕜] H₁}
-    (hC_inv : (0 : 𝕜) ∈ 𝒞.resolventSet) (hCB_dom : 𝒞.domain ≤ ℬ.domain)
-    {E : H₁ →L[𝕜] G} (hE : ∀ v : 𝒞.domain, E (𝒞 v) = ℬ ⟨(v : H₁), hCB_dom v.2⟩)
+    (hC_inv : (0 : 𝕜) ∈ 𝒞.continuousResolventSet) (hCB_dom : 𝒞.domain ≤ ℬ.domain)
+    {E : H₁ →L[𝕜] G} (hE : ∀ v : 𝒞.domain, E (𝒞 v) = ℬ ⟨(v : H₁), hCB_dom v.property⟩)
     {F : G →L[𝕜] H₁} (hF : ∀ u : ℬ.adjoint.domain, F (u : G) = -𝒞.resolvent 0 (ℬ.adjoint u)) :
     (blockSkewMatrix 𝒜 ℬ 𝒞).IsClosable ↔ (schurSum 𝒜 ℬ E).IsClosable := by
-  rw [blockSkewMatrix_eq_conjByCLE hC_inv hCB_dom hE hF, isClosable_conjByCLE_iff,
-    isClosable_diagBlockPMap_iff_of_isClosed _ (isClosed_of_mem_resolventSet hC_inv)]
+  rw [blockSkewMatrix_eq_arrowCongr hC_inv hCB_dom hE hF,
+    isClosable_arrowCongr_iff (lowerBlockCLE F).symm (upperBlockCLE E),
+    isClosable_withLpProdMap_iff_of_isClosed _ (isClosed_of_mem_continuousResolventSet hC_inv)]
 
 /-- **Exact Frobenius–Schur closure factorization.** When `schurSum 𝒜 ℬ E` is closable, the closure
 of `blockSkewMatrix 𝒜 ℬ 𝒞` factors as
-`conjByCLE (upperBlockCLE E) (lowerBlockCLE F) (diagBlockPMap (schurSum 𝒜 ℬ E).closure 𝒞)`. -/
+`((schurSum 𝒜 ℬ E).closure.withLpProdMap 2 𝒞).arrowCongr (lowerBlockCLE F).symm.toLinearEquiv
+(upperBlockCLE E).toLinearEquiv`. -/
 theorem closure_blockSkewMatrix {𝒜 : G →ₗ.[𝕜] G} {ℬ : H₁ →ₗ.[𝕜] G} {𝒞 : H₁ →ₗ.[𝕜] H₁}
-    (hC_inv : (0 : 𝕜) ∈ 𝒞.resolventSet) (hCB_dom : 𝒞.domain ≤ ℬ.domain)
-    {E : H₁ →L[𝕜] G} (hE : ∀ v : 𝒞.domain, E (𝒞 v) = ℬ ⟨(v : H₁), hCB_dom v.2⟩)
+    (hC_inv : (0 : 𝕜) ∈ 𝒞.continuousResolventSet) (hCB_dom : 𝒞.domain ≤ ℬ.domain)
+    {E : H₁ →L[𝕜] G} (hE : ∀ v : 𝒞.domain, E (𝒞 v) = ℬ ⟨(v : H₁), hCB_dom v.property⟩)
     {F : G →L[𝕜] H₁} (hF : ∀ u : ℬ.adjoint.domain, F (u : G) = -𝒞.resolvent 0 (ℬ.adjoint u))
     (hS : (schurSum 𝒜 ℬ E).IsClosable) :
     (blockSkewMatrix 𝒜 ℬ 𝒞).closure =
-      conjByCLE (upperBlockCLE E) (lowerBlockCLE F)
-        (diagBlockPMap (schurSum 𝒜 ℬ E).closure 𝒞) := by
-  have hC_cl : 𝒞.IsClosed := isClosed_of_mem_resolventSet hC_inv
-  rw [blockSkewMatrix_eq_conjByCLE hC_inv hCB_dom hE hF, closure_conjByCLE,
-    closure_diagBlockPMap hS hC_cl.isClosable, hC_cl.closure_eq]
+      ((schurSum 𝒜 ℬ E).closure.withLpProdMap 2 𝒞).arrowCongr
+        (lowerBlockCLE F).symm.toLinearEquiv (upperBlockCLE E).toLinearEquiv := by
+  have hC_cl : 𝒞.IsClosed := isClosed_of_mem_continuousResolventSet hC_inv
+  rw [blockSkewMatrix_eq_arrowCongr hC_inv hCB_dom hE hF,
+    closure_arrowCongr (lowerBlockCLE F).symm (upperBlockCLE E),
+    closure_withLpProdMap hS hC_cl.isClosable, hC_cl.closure_eq]
 
 /-- Variant of `closure_blockSkewMatrix` taking `(blockSkewMatrix 𝒜 ℬ 𝒞).IsClosable` as hypothesis.
 -/
 theorem closure_blockSkewMatrix_of_isClosable {𝒜 : G →ₗ.[𝕜] G} {ℬ : H₁ →ₗ.[𝕜] G}
-    {𝒞 : H₁ →ₗ.[𝕜] H₁} (hC_inv : (0 : 𝕜) ∈ 𝒞.resolventSet) (hCB_dom : 𝒞.domain ≤ ℬ.domain)
-    {E : H₁ →L[𝕜] G} (hE : ∀ v : 𝒞.domain, E (𝒞 v) = ℬ ⟨(v : H₁), hCB_dom v.2⟩)
+    {𝒞 : H₁ →ₗ.[𝕜] H₁} (hC_inv : (0 : 𝕜) ∈ 𝒞.continuousResolventSet)
+    (hCB_dom : 𝒞.domain ≤ ℬ.domain)
+    {E : H₁ →L[𝕜] G} (hE : ∀ v : 𝒞.domain, E (𝒞 v) = ℬ ⟨(v : H₁), hCB_dom v.property⟩)
     {F : G →L[𝕜] H₁} (hF : ∀ u : ℬ.adjoint.domain, F (u : G) = -𝒞.resolvent 0 (ℬ.adjoint u))
     (hM : (blockSkewMatrix 𝒜 ℬ 𝒞).IsClosable) :
     (blockSkewMatrix 𝒜 ℬ 𝒞).closure =
-      conjByCLE (upperBlockCLE E) (lowerBlockCLE F)
-        (diagBlockPMap (schurSum 𝒜 ℬ E).closure 𝒞) :=
+      ((schurSum 𝒜 ℬ E).closure.withLpProdMap 2 𝒞).arrowCongr
+        (lowerBlockCLE F).symm.toLinearEquiv (upperBlockCLE E).toLinearEquiv :=
   closure_blockSkewMatrix hC_inv hCB_dom hE hF
     ((isClosable_blockSkewMatrix_iff hC_inv hCB_dom hE hF).mp hM)
 
@@ -923,21 +749,25 @@ theorem closure_blockSkewMatrix_of_isClosable {𝒜 : G →ₗ.[𝕜] G} {ℬ : 
 `x : WithLp 2 (G × H₁)` lies in `(blockSkewMatrix 𝒜 ℬ 𝒞).closure.domain` if and only if
 `x.fst ∈ (schurSum 𝒜 ℬ E).closure.domain` and `-F x.fst + x.snd ∈ 𝒞.domain`. -/
 theorem mem_closure_blockSkewMatrix_domain_iff {𝒜 : G →ₗ.[𝕜] G} {ℬ : H₁ →ₗ.[𝕜] G}
-    {𝒞 : H₁ →ₗ.[𝕜] H₁} (hC_inv : (0 : 𝕜) ∈ 𝒞.resolventSet) (hCB_dom : 𝒞.domain ≤ ℬ.domain)
-    {E : H₁ →L[𝕜] G} (hE : ∀ v : 𝒞.domain, E (𝒞 v) = ℬ ⟨(v : H₁), hCB_dom v.2⟩)
+    {𝒞 : H₁ →ₗ.[𝕜] H₁} (hC_inv : (0 : 𝕜) ∈ 𝒞.continuousResolventSet)
+    (hCB_dom : 𝒞.domain ≤ ℬ.domain)
+    {E : H₁ →L[𝕜] G} (hE : ∀ v : 𝒞.domain, E (𝒞 v) = ℬ ⟨(v : H₁), hCB_dom v.property⟩)
     {F : G →L[𝕜] H₁} (hF : ∀ u : ℬ.adjoint.domain, F (u : G) = -𝒞.resolvent 0 (ℬ.adjoint u))
     (hS : (schurSum 𝒜 ℬ E).IsClosable) {x : WithLp 2 (G × H₁)} :
     x ∈ (blockSkewMatrix 𝒜 ℬ 𝒞).closure.domain ↔
       x.fst ∈ (schurSum 𝒜 ℬ E).closure.domain ∧ -F x.fst + x.snd ∈ 𝒞.domain := by
-  rw [closure_blockSkewMatrix hC_inv hCB_dom hE hF hS, mem_conjByCLE_domain_iff,
-    mem_diagBlockPMap_domain_iff, lowerBlockCLE_apply_fst, lowerBlockCLE_apply_snd]
+  rw [closure_blockSkewMatrix hC_inv hCB_dom hE hF hS, mem_arrowCongr_domain_iff,
+    mem_withLpProdMap_domain]
+  simp only [ContinuousLinearEquiv.toLinearEquiv_symm, LinearEquiv.symm_symm,
+    ContinuousLinearEquiv.coe_toLinearEquiv, lowerBlockCLE_apply_fst, lowerBlockCLE_apply_snd]
 
 /-- **Coupled closure-domain formula (`WithLp.toLp 2` pair form).** When `schurSum 𝒜 ℬ E` is
 closable, `WithLp.toLp 2 (u, v) ∈ (blockSkewMatrix 𝒜 ℬ 𝒞).closure.domain` holds if and only if
 `u ∈ (schurSum 𝒜 ℬ E).closure.domain` and `-F u + v ∈ 𝒞.domain`. -/
 theorem toLp_mem_closure_blockSkewMatrix_domain_iff {𝒜 : G →ₗ.[𝕜] G} {ℬ : H₁ →ₗ.[𝕜] G}
-    {𝒞 : H₁ →ₗ.[𝕜] H₁} (hC_inv : (0 : 𝕜) ∈ 𝒞.resolventSet) (hCB_dom : 𝒞.domain ≤ ℬ.domain)
-    {E : H₁ →L[𝕜] G} (hE : ∀ v : 𝒞.domain, E (𝒞 v) = ℬ ⟨(v : H₁), hCB_dom v.2⟩)
+    {𝒞 : H₁ →ₗ.[𝕜] H₁} (hC_inv : (0 : 𝕜) ∈ 𝒞.continuousResolventSet)
+    (hCB_dom : 𝒞.domain ≤ ℬ.domain)
+    {E : H₁ →L[𝕜] G} (hE : ∀ v : 𝒞.domain, E (𝒞 v) = ℬ ⟨(v : H₁), hCB_dom v.property⟩)
     {F : G →L[𝕜] H₁} (hF : ∀ u : ℬ.adjoint.domain, F (u : G) = -𝒞.resolvent 0 (ℬ.adjoint u))
     (hS : (schurSum 𝒜 ℬ E).IsClosable) {u : G} {v : H₁} :
     WithLp.toLp 2 (u, v) ∈ (blockSkewMatrix 𝒜 ℬ 𝒞).closure.domain ↔
@@ -949,8 +779,9 @@ domain `u ∈ (schurSum 𝒜 ℬ E).closure.domain` and `-F u + v ∈ 𝒞.domai
 `(blockSkewMatrix 𝒜 ℬ 𝒞).closure` evaluates to
 `((schurSum 𝒜 ℬ E).closure u + E (𝒞 (-F u + v)), 𝒞 (-F u + v))`. -/
 theorem closure_blockSkewMatrix_apply_toLp {𝒜 : G →ₗ.[𝕜] G} {ℬ : H₁ →ₗ.[𝕜] G}
-    {𝒞 : H₁ →ₗ.[𝕜] H₁} (hC_inv : (0 : 𝕜) ∈ 𝒞.resolventSet) (hCB_dom : 𝒞.domain ≤ ℬ.domain)
-    {E : H₁ →L[𝕜] G} (hE : ∀ v : 𝒞.domain, E (𝒞 v) = ℬ ⟨(v : H₁), hCB_dom v.2⟩)
+    {𝒞 : H₁ →ₗ.[𝕜] H₁} (hC_inv : (0 : 𝕜) ∈ 𝒞.continuousResolventSet)
+    (hCB_dom : 𝒞.domain ≤ ℬ.domain)
+    {E : H₁ →L[𝕜] G} (hE : ∀ v : 𝒞.domain, E (𝒞 v) = ℬ ⟨(v : H₁), hCB_dom v.property⟩)
     {F : G →L[𝕜] H₁} (hF : ∀ u : ℬ.adjoint.domain, F (u : G) = -𝒞.resolvent 0 (ℬ.adjoint u))
     (hS : (schurSum 𝒜 ℬ E).IsClosable) {u : G} {v : H₁}
     (huv : WithLp.toLp 2 (u, v) ∈ (blockSkewMatrix 𝒜 ℬ 𝒞).closure.domain)
@@ -963,19 +794,20 @@ theorem closure_blockSkewMatrix_apply_toLp {𝒜 : G →ₗ.[𝕜] G} {ℬ : H�
         𝒞 ⟨-F u + v, hv⟩) := by
   have heq := closure_blockSkewMatrix hC_inv hCB_dom hE hF hS
   have huv' : WithLp.toLp 2 (u, v) ∈
-      (conjByCLE (upperBlockCLE E) (lowerBlockCLE F)
-        (diagBlockPMap (schurSum 𝒜 ℬ E).closure 𝒞)).domain := heq ▸ huv
+      (((schurSum 𝒜 ℬ E).closure.withLpProdMap 2 𝒞).arrowCongr
+        (lowerBlockCLE F).symm.toLinearEquiv (upperBlockCLE E).toLinearEquiv).domain := heq ▸ huv
   have hval : (blockSkewMatrix 𝒜 ℬ 𝒞).closure ⟨WithLp.toLp 2 (u, v), huv⟩ =
-      conjByCLE (upperBlockCLE E) (lowerBlockCLE F)
-        (diagBlockPMap (schurSum 𝒜 ℬ E).closure 𝒞) ⟨WithLp.toLp 2 (u, v), huv'⟩ := heq.le.2 rfl
-  rw [hval, conjByCLE_apply]
+      (((schurSum 𝒜 ℬ E).closure.withLpProdMap 2 𝒞).arrowCongr
+        (lowerBlockCLE F).symm.toLinearEquiv (upperBlockCLE E).toLinearEquiv)
+        ⟨WithLp.toLp 2 (u, v), huv'⟩ := heq.le.2 rfl
+  rw [hval, arrowCongr_apply, ContinuousLinearEquiv.coe_toLinearEquiv]
   refine WithLp.ofLp_injective 2 (Prod.ext ?_ ?_) <;> simp only [WithLp.ofLp_fst, WithLp.ofLp_snd]
-  · rw [upperBlockCLE_apply_fst, diagBlockPMap_apply_fst, diagBlockPMap_apply_snd]; rfl
-  · rw [upperBlockCLE_apply_snd, diagBlockPMap_apply_snd]; rfl
+  · rw [upperBlockCLE_apply_fst, withLpProdMap_apply_fst, withLpProdMap_apply_snd]; rfl
+  · rw [upperBlockCLE_apply_snd, withLpProdMap_apply_snd]; rfl
 
 end BlockSkewMatrix
 
-/-! ### 6. Concrete nontrivial witnesses on `lp (fun _ : ℕ ↦ ℂ) 2` -/
+/-! ### 5. Concrete nontrivial witnesses on `lp (fun _ : ℕ ↦ ℂ) 2` -/
 
 section Witnesses
 
@@ -1013,16 +845,16 @@ private theorem isResolventAt_twoPowDiagOp_zero :
     rw [MeasureTheory.lpDiagonalOp_domain, MeasureTheory.mem_lpDiagonalOpDomain_iff]
     have heq : (fun i : ℕ ↦ (2 : ℂ) ^ i * ((-halfPowDiagCLM) y) i) = fun i ↦ -(y i) := by
       funext i
-      rw [_root_.neg_apply, lp.coeFn_neg, Pi.neg_apply]
+      rw [_root_.neg_apply, FunLike.coe_neg, Pi.neg_apply]
       change (2 : ℂ) ^ i * -((1 / 2 : ℂ) ^ i * y i) = -(y i)
       rw [mul_neg, ← mul_assoc, ← mul_pow]; norm_num
     rw [heq]; exact lp.memℓp (-y)
   smul_sub_apply y := by
     refine lp.ext (funext fun n ↦ ?_)
     dsimp only [twoPowDiagOp]
-    rw [zero_smul, zero_sub, lp.coeFn_neg, Pi.neg_apply, MeasureTheory.lpDiagonalOp_apply]
+    rw [zero_smul, zero_sub, FunLike.coe_neg, Pi.neg_apply, MeasureTheory.lpDiagonalOp_apply]
     change -((2 : ℂ) ^ n * ((-halfPowDiagCLM) y) n) = y n
-    rw [_root_.neg_apply, lp.coeFn_neg, Pi.neg_apply]
+    rw [_root_.neg_apply, FunLike.coe_neg, Pi.neg_apply]
     change -((2 : ℂ) ^ n * -((1 / 2 : ℂ) ^ n * y n)) = y n
     rw [mul_neg, neg_neg, ← mul_assoc, ← mul_pow]; norm_num
   apply_smul_sub v := by
@@ -1032,8 +864,9 @@ private theorem isResolventAt_twoPowDiagOp_zero :
     change (1 / 2 : ℂ) ^ n * ((2 : ℂ) ^ n * (v : l2Nat) n) = (v : l2Nat) n
     rw [← mul_assoc, ← mul_pow]; norm_num
 
-private theorem zero_mem_resolventSet_twoPowDiagOp : (0 : ℂ) ∈ twoPowDiagOp.resolventSet :=
-  isResolventAt_twoPowDiagOp_zero.mem_resolventSet
+private theorem zero_mem_continuousResolventSet_twoPowDiagOp :
+    (0 : ℂ) ∈ twoPowDiagOp.continuousResolventSet :=
+  isResolventAt_twoPowDiagOp_zero.mem_continuousResolventSet
 
 private theorem isSelfAdjoint_twoPowDiagOp : IsSelfAdjoint twoPowDiagOp := by
   dsimp only [twoPowDiagOp]
@@ -1099,20 +932,23 @@ complement sum equals the closed operator `𝒞`. -/
 theorem exists_isClosed_blockSkewMatrix_unbounded_l2 :
     ∃ 𝒜 ℬ 𝒞 : lp (fun _ : ℕ ↦ ℂ) 2 →ₗ.[ℂ] lp (fun _ : ℕ ↦ ℂ) 2,
       Dense (ℬ.domain : Set (lp (fun _ : ℕ ↦ ℂ) 2)) ∧ 𝒞.domain ≠ ⊤ ∧
-      (0 : ℂ) ∈ 𝒞.resolventSet ∧ 𝒞.domain ≤ ℬ.domain ∧
+      (0 : ℂ) ∈ 𝒞.continuousResolventSet ∧ 𝒞.domain ≤ ℬ.domain ∧
       (blockSkewMatrix 𝒜 ℬ 𝒞).IsClosed ∧ (blockSkewMatrix 𝒜 ℬ 𝒞).domain ≠ ⊤ := by
   let E : l2Nat →L[ℂ] l2Nat := ContinuousLinearMap.id ℂ l2Nat
   let F : l2Nat →L[ℂ] l2Nat := ContinuousLinearMap.id ℂ l2Nat
   have hBj : twoPowDiagOp.adjoint = twoPowDiagOp := isSelfAdjoint_twoPowDiagOp
-  have hE : ∀ v : twoPowDiagOp.domain, E (twoPowDiagOp v) = twoPowDiagOp ⟨(v : l2Nat), v.2⟩ :=
+  have hE : ∀ v : twoPowDiagOp.domain, E (twoPowDiagOp v) =
+      twoPowDiagOp ⟨(v : l2Nat), v.property⟩ :=
     fun _ ↦ rfl
   have hBj_dom : twoPowDiagOp.adjoint.domain = twoPowDiagOp.domain :=
     congrArg LinearPMap.domain hBj
   have hF : ∀ u : twoPowDiagOp.adjoint.domain,
       F (u : l2Nat) = -twoPowDiagOp.resolvent 0 (twoPowDiagOp.adjoint u) := fun u ↦ by
-    have hu' : (u : l2Nat) ∈ twoPowDiagOp.domain := by rw [← hBj_dom]; exact u.2
+    have hu' : (u : l2Nat) ∈ twoPowDiagOp.domain := by rw [← hBj_dom]; exact u.property
     have hval : twoPowDiagOp.adjoint u = twoPowDiagOp ⟨(u : l2Nat), hu'⟩ := hBj.le.2 rfl
-    rw [hval, neg_resolvent_zero_apply zero_mem_resolventSet_twoPowDiagOp ⟨(u : l2Nat), hu'⟩]; rfl
+    rw [hval,
+      neg_resolvent_zero_apply zero_mem_continuousResolventSet_twoPowDiagOp ⟨(u : l2Nat), hu'⟩]
+    rfl
   have hschur : schurSum (0 : l2Nat →ₗ.[ℂ] l2Nat) twoPowDiagOp E = twoPowDiagOp := by
     refine LinearPMap.ext (by rw [schurSum_domain, zero_domain, top_inf_eq, hBj]) fun u hu₁ hu₂ ↦ ?_
     rw [schurSum_apply]
@@ -1120,8 +956,9 @@ theorem exists_isClosed_blockSkewMatrix_unbounded_l2 :
       twoPowDiagOp ⟨(u : l2Nat), hu₂⟩
     rw [zero_add]; exact hBj.le.2 rfl
   refine ⟨0, twoPowDiagOp, twoPowDiagOp, MeasureTheory.lpDiagonalOp_denseDomain _,
-    twoPowDiagOp_domain_ne_top, zero_mem_resolventSet_twoPowDiagOp, le_rfl, ?_, ?_⟩
-  · rw [isClosed_blockSkewMatrix_iff zero_mem_resolventSet_twoPowDiagOp le_rfl hE hF, hschur]
+    twoPowDiagOp_domain_ne_top, zero_mem_continuousResolventSet_twoPowDiagOp, le_rfl, ?_, ?_⟩
+  · rw [isClosed_blockSkewMatrix_iff zero_mem_continuousResolventSet_twoPowDiagOp le_rfl hE hF,
+      hschur]
     exact MeasureTheory.lpDiagonalOp_isClosed _
   · intro htop
     have hmem : WithLp.toLp 2 ((0 : l2Nat), geomHalfSeq) ∈
@@ -1140,9 +977,9 @@ theorem exists_isClosable_not_isClosed_blockSkewMatrix_coupled_l2 :
       (E F : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2)
       (w : lp (fun _ : ℕ ↦ ℂ) 2),
       Dense (ℬ.domain : Set (lp (fun _ : ℕ ↦ ℂ) 2)) ∧ 𝒞.domain ≠ ⊤ ∧
-      (0 : ℂ) ∈ 𝒞.resolventSet ∧
+      (0 : ℂ) ∈ 𝒞.continuousResolventSet ∧
       ∃ hCB : 𝒞.domain ≤ ℬ.domain,
-        (∀ v : 𝒞.domain, E (𝒞 v) = ℬ ⟨(v : lp (fun _ : ℕ ↦ ℂ) 2), hCB v.2⟩) ∧
+        (∀ v : 𝒞.domain, E (𝒞 v) = ℬ ⟨(v : lp (fun _ : ℕ ↦ ℂ) 2), hCB v.property⟩) ∧
         (∀ u : ℬ.adjoint.domain, F (u : lp (fun _ : ℕ ↦ ℂ) 2) = -𝒞.resolvent 0 (ℬ.adjoint u)) ∧
         (blockSkewMatrix 𝒜 ℬ 𝒞).IsClosable ∧ ¬ (blockSkewMatrix 𝒜 ℬ 𝒞).IsClosed ∧
         (schurSum 𝒜 ℬ E).closure.domain = ⊤ ∧ w ∉ 𝒞.domain ∧
@@ -1151,15 +988,18 @@ theorem exists_isClosable_not_isClosed_blockSkewMatrix_coupled_l2 :
   let E : l2Nat →L[ℂ] l2Nat := ContinuousLinearMap.id ℂ l2Nat
   let F : l2Nat →L[ℂ] l2Nat := ContinuousLinearMap.id ℂ l2Nat
   have hBj : twoPowDiagOp.adjoint = twoPowDiagOp := isSelfAdjoint_twoPowDiagOp
-  have hE : ∀ v : twoPowDiagOp.domain, E (twoPowDiagOp v) = twoPowDiagOp ⟨(v : l2Nat), v.2⟩ :=
+  have hE : ∀ v : twoPowDiagOp.domain, E (twoPowDiagOp v) =
+      twoPowDiagOp ⟨(v : l2Nat), v.property⟩ :=
     fun _ ↦ rfl
   have hBj_dom : twoPowDiagOp.adjoint.domain = twoPowDiagOp.domain :=
     congrArg LinearPMap.domain hBj
   have hF : ∀ u : twoPowDiagOp.adjoint.domain,
       F (u : l2Nat) = -twoPowDiagOp.resolvent 0 (twoPowDiagOp.adjoint u) := fun u ↦ by
-    have hu' : (u : l2Nat) ∈ twoPowDiagOp.domain := by rw [← hBj_dom]; exact u.2
+    have hu' : (u : l2Nat) ∈ twoPowDiagOp.domain := by rw [← hBj_dom]; exact u.property
     have hval : twoPowDiagOp.adjoint u = twoPowDiagOp ⟨(u : l2Nat), hu'⟩ := hBj.le.2 rfl
-    rw [hval, neg_resolvent_zero_apply zero_mem_resolventSet_twoPowDiagOp ⟨(u : l2Nat), hu'⟩]; rfl
+    rw [hval,
+      neg_resolvent_zero_apply zero_mem_continuousResolventSet_twoPowDiagOp ⟨(u : l2Nat), hu'⟩]
+    rfl
   have hschur : schurSum (-twoPowDiagOp) twoPowDiagOp E =
       (0 : l2Nat →ₗ[ℂ] l2Nat).toPMap twoPowDiagOp.domain := by
     refine LinearPMap.ext
@@ -1182,14 +1022,16 @@ theorem exists_isClosable_not_isClosed_blockSkewMatrix_coupled_l2 :
         congrArg LinearPMap.domain (hcl.closure_eq.symm.trans hS_cl_eq)
   refine ⟨-twoPowDiagOp, twoPowDiagOp, twoPowDiagOp, E, F, geomHalfSeq,
     MeasureTheory.lpDiagonalOp_denseDomain _, twoPowDiagOp_domain_ne_top,
-    zero_mem_resolventSet_twoPowDiagOp, le_rfl, hE, hF,
-    (isClosable_blockSkewMatrix_iff zero_mem_resolventSet_twoPowDiagOp le_rfl hE hF).mpr hS_clos,
-    mt (isClosed_blockSkewMatrix_iff zero_mem_resolventSet_twoPowDiagOp le_rfl hE hF).mp hS_not_cl,
+    zero_mem_continuousResolventSet_twoPowDiagOp, le_rfl, hE, hF,
+    (isClosable_blockSkewMatrix_iff zero_mem_continuousResolventSet_twoPowDiagOp
+      le_rfl hE hF).mpr hS_clos,
+    mt (isClosed_blockSkewMatrix_iff zero_mem_continuousResolventSet_twoPowDiagOp
+      le_rfl hE hF).mp hS_not_cl,
     by rw [hS_cl_eq, zero_domain], geomHalfSeq_notMem_twoPowDiagOp_domain,
     fun hmem ↦ geomHalfSeq_notMem_twoPowDiagOp_domain (mem_blockSkewMatrix_domain_iff.mp hmem).2.2,
     ?_⟩
-  rw [toLp_mem_closure_blockSkewMatrix_domain_iff zero_mem_resolventSet_twoPowDiagOp le_rfl
-    hE hF hS_clos, hS_cl_eq, zero_domain]
+  rw [toLp_mem_closure_blockSkewMatrix_domain_iff zero_mem_continuousResolventSet_twoPowDiagOp
+    le_rfl hE hF hS_clos, hS_cl_eq, zero_domain]
   refine ⟨Submodule.mem_top, ?_⟩
   change -geomHalfSeq + geomHalfSeq ∈ twoPowDiagOp.domain
   rw [neg_add_cancel]; exact twoPowDiagOp.domain.zero_mem
@@ -1197,13 +1039,13 @@ theorem exists_isClosable_not_isClosed_blockSkewMatrix_coupled_l2 :
 private def finSuppSubmoduleL2 : Submodule ℂ l2Nat where
   carrier := {x : l2Nat | (Function.support (x : ℕ → ℂ)).Finite}
   zero_mem' := by
-    rw [Set.mem_ofPred_eq, lp.coeFn_zero, Function.support_zero]; exact Set.finite_empty
+    rw [Set.mem_ofPred_eq, FunLike.coe_zero, Function.support_zero]; exact Set.finite_empty
   add_mem' hx hy := by
     rw [Set.mem_ofPred_eq] at hx hy ⊢
-    rw [lp.coeFn_add]; exact (hx.union hy).subset (Function.support_add _ _)
+    rw [FunLike.coe_add]; exact (hx.union hy).subset (Function.support_add _ _)
   smul_mem' c x hx := by
     rw [Set.mem_ofPred_eq] at hx ⊢
-    exact hx.subset fun n hn hxn ↦ hn (by simp [lp.coeFn_smul, hxn])
+    exact hx.subset fun n hn hxn ↦ hn (by simp [hxn])
 
 private theorem dense_finSuppSubmoduleL2 : Dense (finSuppSubmoduleL2 : Set l2Nat) := fun f ↦ by
   refine mem_closure_of_tendsto (lp.hasSum_single (by simp : (2 : ℝ≥0∞) ≠ ∞) f)
@@ -1228,7 +1070,7 @@ theorem exists_isClosable_not_isClosed_blockSkewMatrix_finSupp_l2 :
     ∃ (𝒜 ℬ 𝒞 : lp (fun _ : ℕ ↦ ℂ) 2 →ₗ.[ℂ] lp (fun _ : ℕ ↦ ℂ) 2)
       (E : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2),
       Dense (𝒜.domain : Set (lp (fun _ : ℕ ↦ ℂ) 2)) ∧ 𝒜.domain ≠ ⊤ ∧
-      (0 : ℂ) ∈ 𝒞.resolventSet ∧ ¬ (schurSum 𝒜 ℬ E).IsClosed ∧
+      (0 : ℂ) ∈ 𝒞.continuousResolventSet ∧ ¬ (schurSum 𝒜 ℬ E).IsClosed ∧
       (schurSum 𝒜 ℬ E).closure.domain = ⊤ ∧
       (blockSkewMatrix 𝒜 ℬ 𝒞).IsClosable ∧ ¬ (blockSkewMatrix 𝒜 ℬ 𝒞).IsClosed := by
   let 𝒜 : l2Nat →ₗ.[ℂ] l2Nat := (0 : l2Nat →ₗ[ℂ] l2Nat).toPMap finSuppSubmoduleL2
@@ -1241,7 +1083,7 @@ theorem exists_isClosable_not_isClosed_blockSkewMatrix_finSupp_l2 :
         change (0 : ℂ) • (-idCLM) y - (-idCLM) y = y; simp [idCLM]
       apply_smul_sub := fun x ↦ by
         change (-idCLM) ((0 : ℂ) • (x : l2Nat) - (x : l2Nat)) = (x : l2Nat); simp [idCLM] }
-  have hC_inv : (0 : ℂ) ∈ 𝒞.resolventSet := hC_res.mem_resolventSet
+  have hC_inv : (0 : ℂ) ∈ 𝒞.continuousResolventSet := hC_res.mem_continuousResolventSet
   have hBj_dom : ℬ.adjoint.domain = ⊤ := by
     ext u
     simp only [Submodule.mem_top, iff_true, mem_adjoint_domain_iff]

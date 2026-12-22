@@ -43,6 +43,11 @@ Building on colimit creation and presentability criteria in
 - `CategoryTheory.Inserter.nat_succ_isCardinalAccessible_and_presentable_witness`,
   `CategoryTheory.Inserter.not_unique_coproduct_lift_when_F_fails`: concrete `[Nontrivial]`
   positive and sharpness witnesses on `Type 0`.
+
+## References
+
+* Leonid Positselski, *The categories of corings and coalgebras over a ring are locally
+  countably presentable*, arXiv:2401.02928 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -218,33 +223,33 @@ private noncomputable def extendDiag {C : Type*} [Category C]
       D.map (homOfLE (x := (⟨x, hx⟩ : S)) (y := ⟨y, hy⟩)
         (Subtype.mk_le_mk.2 hxy)) ≫ ι y hy = ι x hx) :
     Set.Iic k ⥤ C where
-  obj x := if hx : x.1 ∈ S then D.obj ⟨x.1, hx⟩ else T
+  obj x := if hx : x.val ∈ S then D.obj ⟨x.val, hx⟩ else T
   map {x y} f := by
-    by_cases hx : x.1 ∈ S
-    · by_cases hy : y.1 ∈ S
+    by_cases hx : x.val ∈ S
+    · by_cases hy : y.val ∈ S
       · exact eqToHom (by simp [hx]) ≫
-          D.map (homOfLE (x := (⟨x.1, hx⟩ : S)) (y := ⟨y.1, hy⟩)
+          D.map (homOfLE (x := (⟨x.val, hx⟩ : S)) (y := ⟨y.val, hy⟩)
             (Subtype.mk_le_mk.2 (leOfHom f))) ≫
           eqToHom (by simp [hy])
-      · exact eqToHom (by simp [hx]) ≫ ι x.1 hx ≫ eqToHom (by simp [hy])
-    · have hy : ¬ y.1 ∈ S := fun h ↦ hx (hS_le (leOfHom f) h)
+      · exact eqToHom (by simp [hx]) ≫ ι x.val hx ≫ eqToHom (by simp [hy])
+    · have hy : ¬ y.val ∈ S := fun h ↦ hx (hS_le (leOfHom f) h)
       exact eqToHom (by simp [hx]) ≫ 𝟙 T ≫ eqToHom (by simp [hy])
   map_id x := by
-    by_cases hx : x.1 ∈ S <;> simp [hx]
+    by_cases hx : x.val ∈ S <;> simp [hx]
   map_comp {x y z} f g := by
-    by_cases hx : x.1 ∈ S
-    · by_cases hy : y.1 ∈ S
-      · by_cases hz : z.1 ∈ S
+    by_cases hx : x.val ∈ S
+    · by_cases hy : y.val ∈ S
+      · by_cases hz : z.val ∈ S
         · simp only [hx, hy, hz, ↓reduceDIte, Category.assoc, eqToHom_trans_assoc,
             eqToHom_refl, Category.id_comp]
           rw [← Functor.map_comp_assoc]; rfl
         · simp only [hx, hy, hz, ↓reduceDIte, Category.assoc, eqToHom_trans_assoc,
             eqToHom_refl, Category.id_comp]
-          rw [← Category.assoc (D.map _), hι x.1 y.1 hx hy (leOfHom f)]
-      · have hz : ¬ z.1 ∈ S := fun h ↦ hy (hS_le (leOfHom g) h)
+          rw [← Category.assoc (D.map _), hι x.val y.val hx hy (leOfHom f)]
+      · have hz : ¬ z.val ∈ S := fun h ↦ hy (hS_le (leOfHom g) h)
         simp [hx, hy, hz]
-    · have hy : ¬ y.1 ∈ S := fun h ↦ hx (hS_le (leOfHom f) h)
-      have hz : ¬ z.1 ∈ S := fun h ↦ hy (hS_le (leOfHom g) h)
+    · have hy : ¬ y.val ∈ S := fun h ↦ hx (hS_le (leOfHom f) h)
+      have hz : ¬ z.val ∈ S := fun h ↦ hy (hS_le (leOfHom g) h)
       simp [hx, hy, hz]
 
 private lemma extendDiag_obj_pos {C : Type*} [Category C]
@@ -317,7 +322,8 @@ private lemma PartialChain.ext_heq {X : Inserter F G}
 private noncomputable def PartialChain.restrict
     {X : Inserter F G} {i j : μ.ord.ToType} (hij : i ≤ j) (c : PartialChain (κ := κ) X j) :
     PartialChain (κ := κ) X i where
-  diag := Monotone.functor (f := fun x : Set.Iic i ↦ (⟨x.1, Set.mem_Iic.2 (x.2.trans hij)⟩ :
+  diag := Monotone.functor (f :=
+    fun x : Set.Iic i ↦ (⟨x.val, Set.mem_Iic.2 (x.property.trans hij)⟩ :
       Set.Iic j)) (fun _ _ h ↦ h) ⋙ c.diag
   phi a ha hsa := c.phi a (lt_of_lt_of_le ha hij) (hsa.trans hij)
   phi_over a ha hsa := c.phi_over a (lt_of_lt_of_le ha hij) (hsa.trans hij)
@@ -547,18 +553,18 @@ private noncomputable def chainPresheaf [OrderBot μ.ord.ToType] {X : Inserter F
     (μ.ord.ToType)ᵒᵖ ⥤ Type (max w u₁ v₁ v₂) where
   obj j := { c : PartialChain (κ := κ) X j.unop // baseOK d S₀ m j.unop c }
   map {j i} f := TypeCat.ofHom fun c ↦
-    ⟨c.1.restrict (leOfHom f.unop), by
-      obtain ⟨h0, hcompat⟩ := c.2
+    ⟨c.val.restrict (leOfHom f.unop), by
+      obtain ⟨h0, hcompat⟩ := c.property
       exact ⟨h0, fun hbot hsb k ↦ hcompat (lt_of_lt_of_le hbot (leOfHom f.unop))
         (hsb.trans (leOfHom f.unop)) k⟩⟩
   map_id _ := by
     ext c
     dsimp
-    exact PartialChain.restrict_id c.1
+    exact PartialChain.restrict_id c.val
   map_comp _ _ := by
     ext c
     dsimp
-    exact (PartialChain.restrict_comp _ _ c.1).symm
+    exact (PartialChain.restrict_comp _ _ c.val).symm
 
 /-- Successor step for the transfinite induction in `exists_inserter_lift_from_base`. -/
 private lemma partialChain_succ_step
@@ -576,8 +582,8 @@ private lemma partialChain_succ_step
     (c : (chainPresheaf d S₀ m).obj (op j)) :
     ∃ (c' : (chainPresheaf d S₀ m).obj (op (Order.succ j))),
       (chainPresheaf d S₀ m).map (homOfLE (Order.le_succ j)).op c' = c := by
-  let c' : PartialChain (κ := κ) X j := c.1
-  obtain ⟨h0, hbase⟩ := c.2
+  let c' : PartialChain (κ := κ) X j := c.val
+  obtain ⟨h0, hbase⟩ := c.property
   have hstep :
       ∃ (T : baseArrow X κ) (u : c'.diag.obj ⟨j, Set.mem_Iic.2 le_rfl⟩ ⟶ T)
         (φ_j : F.obj (c'.diag.obj ⟨j, Set.mem_Iic.2 le_rfl⟩).left.obj ⟶ G.obj T.left.obj),
@@ -606,13 +612,14 @@ private lemma partialChain_succ_step
         exact hφ_base_i i
     · obtain ⟨T, u, φ_j, h1, h2⟩ := exists_inserter_lift_step hF_pres
         (c'.diag.obj ⟨j, Set.mem_Iic.2 le_rfl⟩) (hasCardinalLT_Iio_ord hμκ)
-        (fun b : Set.Iio j ↦ c'.diag.obj ⟨b.1, Set.mem_Iic.2 b.2.le⟩)
-        (fun b : Set.Iio j ↦ c'.diag.obj ⟨Order.succ b.1, Set.mem_Iic.2 (Order.succ_le_of_lt b.2)⟩)
-        (fun b : Set.Iio j ↦ c'.diag.map (homIic b.2.le le_rfl b.2.le))
-        (fun b : Set.Iio j ↦ c'.diag.map (homIic (Order.succ_le_of_lt b.2) le_rfl
-          (Order.succ_le_of_lt b.2)))
-        (fun b : Set.Iio j ↦ c'.phi b.1 b.2 (Order.succ_le_of_lt b.2))
-        (fun b : Set.Iio j ↦ c'.phi_over b.1 b.2 (Order.succ_le_of_lt b.2))
+        (fun b : Set.Iio j ↦ c'.diag.obj ⟨b.val, Set.mem_Iic.2 b.property.le⟩)
+        (fun b : Set.Iio j ↦ c'.diag.obj ⟨Order.succ b.val,
+          Set.mem_Iic.2 (Order.succ_le_of_lt b.property)⟩)
+        (fun b : Set.Iio j ↦ c'.diag.map (homIic b.property.le le_rfl b.property.le))
+        (fun b : Set.Iio j ↦ c'.diag.map (homIic (Order.succ_le_of_lt b.property) le_rfl
+          (Order.succ_le_of_lt b.property)))
+        (fun b : Set.Iio j ↦ c'.phi b.val b.property (Order.succ_le_of_lt b.property))
+        (fun b : Set.Iio j ↦ c'.phi_over b.val b.property (Order.succ_le_of_lt b.property))
       exact ⟨T, u, φ_j, h1, fun b hb _ ↦ h2 ⟨b, hb⟩, fun hbad _ ↦ False.elim (hjb hbad)⟩
   obtain ⟨T, u, φ_j, h_over, h_compat, h_bot⟩ := hstep
   let diag' : Set.Iic (Order.succ j) ⥤ baseArrow X κ :=
@@ -729,10 +736,11 @@ private lemma partialChain_succ_step
   refine ⟨⟨pc', hpc'_base⟩, Subtype.ext ?_⟩
   change pc'.restrict (Order.le_succ j) = c'
   have hdiag_eq : (pc'.restrict (Order.le_succ j)).diag = c'.diag := by
-    refine Functor.ext (fun x ↦ hdiag'_le x.1 (x.2.trans (Order.le_succ j)) (Set.mem_Iic.1 x.2))
+    refine Functor.ext (fun x ↦
+      hdiag'_le x.val (x.property.trans (Order.le_succ j)) (Set.mem_Iic.1 x.property))
       (fun x y f ↦ ?_)
-    have hx : x.1 ≤ j := Set.mem_Iic.1 x.2
-    have hy : y.1 ≤ j := Set.mem_Iic.1 y.2
+    have hx : x.val ≤ j := Set.mem_Iic.1 x.property
+    have hy : y.val ≤ j := Set.mem_Iic.1 y.property
     change diag'.map (homIic (hx.trans (Order.le_succ j)) (hy.trans (Order.le_succ j))
       (leOfHom f)) = _
     simp [diag', extendDiag]
@@ -759,13 +767,13 @@ private lemma partialChain_limit_step
       ∀ (i : μ.ord.ToType) (hi : i < j),
         (chainPresheaf d S₀ m).map (homOfLE hi.le).op y = s.val (op ⟨i, hi⟩) := by
   have hJ_filt : IsCardinalFiltered (baseArrow X κ) κ := inferInstance
-  let sx (x : Set.Iio j) : PartialChain (κ := κ) X x.1 := (s.val (op x)).1
-  have hsx {x y : Set.Iio j} (hxy : x.1 ≤ y.1) : (sx y).restrict hxy = sx x :=
+  let sx (x : Set.Iio j) : PartialChain (κ := κ) X x.val := (s.val (op x)).val
+  have hsx {x y : Set.Iio j} (hxy : x.val ≤ y.val) : (sx y).restrict hxy = sx x :=
     congrArg Subtype.val (s.property (homOfLE (x := x) (y := y) (Subtype.mk_le_mk.2 hxy)).op)
   have hIio : HasCardinalLT (Arrow (Set.Iio j)) κ :=
     hasCardinalLT_arrow_of_isThin (hasCardinalLT_Iio_ord hμκ)
   let D_Iio : Set.Iio j ⥤ baseArrow X κ :=
-    gluePartialChains (fun x : Set.Iio j ↦ x.1) (fun _ _ h ↦ h) sx (fun h ↦ hsx h)
+    gluePartialChains (fun x : Set.Iio j ↦ x.val) (fun _ _ h ↦ h) sx (fun h ↦ hsx h)
   let coc : Cocone D_Iio := IsCardinalFiltered.cocone (κ := κ) D_Iio hIio
   let diag' : Set.Iic j ⥤ baseArrow X κ :=
     extendDiag j (Set.Iio j) (fun hxy hy ↦ lt_of_le_of_lt hxy hy) D_Iio coc.pt
@@ -775,7 +783,7 @@ private lemma partialChain_limit_step
         (sx ⟨k, hk⟩).diag.obj ⟨a, Set.mem_Iic.2 hak⟩ := fun k hk a hak ↦ by
     have haj : a < j := lt_of_le_of_lt hak hk
     exact (extendDiag_obj_pos (hak.trans hk.le) haj).trans
-      (gluePartialChains_obj (fun x : Set.Iio j ↦ x.1) (fun _ _ h ↦ h) sx (fun h ↦ hsx h)
+      (gluePartialChains_obj (fun x : Set.Iio j ↦ x.val) (fun _ _ h ↦ h) sx (fun h ↦ hsx h)
         (a := ⟨a, haj⟩) (k := ⟨k, hk⟩) hak)
   have hmap_lt : ∀ (k : μ.ord.ToType) (hk : k < j) (a b : μ.ord.ToType)
       (hab : a ≤ b) (hbk : b ≤ k),
@@ -792,7 +800,7 @@ private lemma partialChain_limit_step
           (Subtype.mk_le_mk.2 hab)) ≫
         eqToHom (extendDiag_obj_pos (hbk.trans hk.le) hbj).symm := by
       simp [diag', extendDiag, haj, hbj]
-    rw [hstep, gluePartialChains_map (fun x : Set.Iio j ↦ x.1) (fun _ _ h ↦ h) sx
+    rw [hstep, gluePartialChains_map (fun x : Set.Iio j ↦ x.val) (fun _ _ h ↦ h) sx
       (fun h ↦ hsx h) (a := ⟨a, haj⟩) (b := ⟨b, hbj⟩) (k := ⟨k, hk⟩) hab hbk]
     simp
   have hphi_lt : ∀ (k : μ.ord.ToType) (hk : k < j) (a : μ.ord.ToType)
@@ -854,7 +862,7 @@ private lemma partialChain_limit_step
     have hbot_j : ⊥ < j := bot_lt_iff_ne_bot.2 hj.ne_bot
     have hsbot_j : Order.succ (⊥ : μ.ord.ToType) < j :=
       (Order.IsSuccLimit.succ_lt_iff hj).2 hbot_j
-    obtain ⟨h0_s, hcompat_s⟩ := (s.val (op ⟨Order.succ ⊥, hsbot_j⟩)).2
+    obtain ⟨h0_s, hcompat_s⟩ := (s.val (op ⟨Order.succ ⊥, hsbot_j⟩)).property
     have h0' : diag'.obj ⟨⊥, Set.mem_Iic.2 bot_le⟩ = S₀ :=
       (hobj_lt (Order.succ ⊥) hsbot_j ⊥ (Order.le_succ ⊥)).trans h0_s
     refine ⟨h0', fun hbot hsb i ↦ ?_⟩
@@ -867,8 +875,8 @@ private lemma partialChain_limit_step
   apply Subtype.ext
   change pc'.restrict hi.le = sx ⟨i, hi⟩
   have hdiag_eq : (pc'.restrict hi.le).diag = (sx ⟨i, hi⟩).diag :=
-    Functor.ext (fun x ↦ hobj_lt i hi x.1 x.2)
-      (fun x y f ↦ hmap_lt i hi x.1 y.1 (leOfHom f) y.2)
+    Functor.ext (fun x ↦ hobj_lt i hi x.val x.property)
+      (fun x y f ↦ hmap_lt i hi x.val y.val (leOfHom f) y.property)
   refine PartialChain.ext_heq hdiag_eq (fun a ha hsa ↦ ?_)
   change F.map (eqToHom (hobj_lt i hi a ha.le)).left.hom ≫ (sx ⟨i, hi⟩).phi a ha hsa =
     phi' a (lt_of_lt_of_le ha hi.le) (hsa.trans hi.le) ≫
@@ -916,7 +924,7 @@ private lemma exists_inserter_lift_from_base
        phi_compat := fun _ _ _ ha _ _ ↦ False.elim (not_lt_bot ha) },
       ⟨rfl, fun hbot _ _ ↦ False.elim (not_lt_bot hbot)⟩⟩
   let sec : M.sections := d_ind.sectionsMk val₀
-  let seci (i : μ.ord.ToType) : PartialChain (κ := κ) X i := (sec.val (op i)).1
+  let seci (i : μ.ord.ToType) : PartialChain (κ := κ) X i := (sec.val (op i)).val
   have hsec {i j : μ.ord.ToType} (hij : i ≤ j) : (seci j).restrict hij = seci i :=
     congrArg Subtype.val (sec.property (homOfLE hij).op)
   let D : μ.ord.ToType ⥤ baseArrow X κ :=
@@ -1012,14 +1020,14 @@ private lemma exists_inserter_lift_from_base
   have hbot : D.obj ⊥ = S₀ := by
     have h0 : sec.val (op ⊥) = val₀ := d_ind.sectionsMk_val_op_bot val₀
     change (seci ⊥).diag.obj ⟨⊥, Set.mem_Iic.2 le_rfl⟩ = S₀
-    have h0' : seci ⊥ = val₀.1 := congrArg Subtype.val h0
+    have h0' : seci ⊥ = val₀.val := congrArg Subtype.val h0
     rw [h0']; rfl
   let g_hom : S₀.left.obj ⟶ E.obj := (eqToHom hbot.symm).left.hom ≫ cE.ι.app ⊥
   refine ⟨E, hE_pres, ⟨f_hom, hf_comm⟩, g_hom, ?_, fun i ↦ ?_⟩
   · change ((eqToHom hbot.symm).left.hom ≫ cE.ι.app ⊥) ≫ f_hom = S₀.hom
     rw [Category.assoc, hcE.fac cToX ⊥]
     exact CostructuredArrow.w (eqToHom hbot.symm)
-  · obtain ⟨h0_1, hbase_1⟩ := (sec.val (op (Order.succ (⊥ : μ.ord.ToType)))).2
+  · obtain ⟨h0_1, hbase_1⟩ := (sec.val (op (Order.succ (⊥ : μ.ord.ToType)))).property
     have h1 : F.map (m i).left.hom ≫ F.map (eqToHom h0_1.symm).left.hom ≫
           (seci (Order.succ ⊥)).phi ⊥ (Order.lt_succ_of_not_isMax (not_isMax ⊥)) le_rfl =
         (d i).left.obj.hom ≫ G.map ((m i).left.hom ≫ (eqToHom h0_1.symm ≫

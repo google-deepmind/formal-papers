@@ -33,6 +33,11 @@ non-degenerate Rademacher-law witness. All results are proved under standard Lea
 - `ProbabilityTheory.criticalRadius`, `ProbabilityTheory.criticalRadius_nonneg`,
   `ProbabilityTheory.criticalRadius_le_of_le_sq`, `ProbabilityTheory.criticalRadius_empty`.
 - `ProbabilityTheory.exists_nontrivial_localizedRademacher_witness`.
+
+## References
+
+* Zihao Li, Hui Lan, Vasilis Syrgkanis, Mengdi Wang, Masatoshi Uehara, *Regularized DeepIV with
+  Model Selection*, arXiv:2403.04236 (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -410,7 +415,7 @@ private lemma empiricalRademacherComplexity_pair_id_of_pm_one {x : Fin 2 → ℝ
       sSup ((fun f : ℝ → ℝ ↦ (Fintype.card (Fin 2) : ℝ)⁻¹ *
         ∑ i : Fin 2, ((ε i : ℤ) : ℝ) * f (x i)) '' ({-id, id} : Set (ℝ → ℝ))) =
       |(2 : ℝ)⁻¹ * (((ε 0 : ℤ) : ℝ) * x 0 + ((ε 1 : ℤ) : ℝ) * x 1)| := by
-    rw [image_pair, csSup_pair, Fintype.card_fin, Fin.sum_univ_two, Fin.sum_univ_two]
+    rw [image_pair, sSup_pair, Fintype.card_fin, Fin.sum_univ_two, Fin.sum_univ_two]
     simp only [Nat.cast_ofNat, Pi.neg_apply, id_eq, mul_neg, ← neg_add]
     rw [max_comm, ← abs_eq_max_neg]
   simp_rw [himg]

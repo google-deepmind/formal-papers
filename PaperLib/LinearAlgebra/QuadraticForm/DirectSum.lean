@@ -63,6 +63,8 @@ unconditionally under standard Lean axioms.
   Springer, 2007, ISBN 978-3-540-35338-6.
 - Max-Albert Knus, *Quadratic and Hermitian Forms over Rings*, Grundlehren der mathematischen
   Wissenschaften 294, Springer, 1991, doi:10.1007/978-3-642-75401-2.
+* Oksana Bezushchak, *Normalized Rank- and Determinant-Preserving Mappings of Locally Matrix
+  Algebras*, arXiv:2601.06950 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

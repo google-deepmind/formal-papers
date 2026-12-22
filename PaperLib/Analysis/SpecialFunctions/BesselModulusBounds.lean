@@ -40,6 +40,11 @@ of the second kind `Real.besselY` (`PaperLib.Analysis.SpecialFunctions.BesselSec
   `Real.exists_abs_sqrt_mul_besselY_and_deriv_le`,
   `Real.exists_abs_besselY_le_rpow_neg_half`, `Real.exists_bounds_besselJ_sq_add_besselY_sq_Ici`.
 * `Real.besselJ_sq_add_besselY_sq_one_half`.
+
+## References
+
+* Evgeny Spodarev, *A Fubini-type limit theorem for the integrated hyperuniform infinitely
+  divisible moving averages*, arXiv:2407.06806 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

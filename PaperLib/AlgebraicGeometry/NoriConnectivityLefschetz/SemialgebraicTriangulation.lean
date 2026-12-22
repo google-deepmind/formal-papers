@@ -50,14 +50,14 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
         ∃ (m : ℕ) (K : AbstractSimplicialComplex (Fin m)) (Φ : Realization K ≃ₜ S)
           (P : Fin k' → PreAbstractSimplicialComplex (Fin m)),
           (∀ j, P j ≤ K.toPreAbstractSimplicialComplex) ∧
-          ∀ j (x : Realization K), (Φ x : Fin n → ℝ) ∈ T j ↔ x.1.support ∈ P j)
+          ∀ j (x : Realization K), (Φ x : Fin n → ℝ) ∈ T j ↔ x.val.support ∈ P j)
     {S : Set (Fin (n + 1) → ℝ)} (hScomp : IsCompact S) (hSsa : IsSemialgebraic S)
     {T : Fin k → Set (Fin (n + 1) → ℝ)} (hTsub : ∀ j, T j ⊆ S) (hTclosed : ∀ j, IsClosed (T j))
     (hTsa : ∀ j, IsSemialgebraic (T j)) :
     ∃ (m : ℕ) (K : AbstractSimplicialComplex (Fin m)) (Φ : Realization K ≃ₜ S)
       (P : Fin k → PreAbstractSimplicialComplex (Fin m)),
       (∀ j, P j ≤ K.toPreAbstractSimplicialComplex) ∧
-      ∀ j (x : Realization K), (Φ x : Fin (n + 1) → ℝ) ∈ T j ↔ x.1.support ∈ P j := by
+      ∀ j (x : Realization K), (Φ x : Fin (n + 1) → ℝ) ∈ T j ↔ x.val.support ∈ P j := by
   classical
   -- Step 0: handle empty `S`.
   by_cases hSne : S.Nonempty
@@ -135,13 +135,13 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
   let G : Finset (MvPolynomial (Fin n) ℝ)[X] := F.image (MvPolynomial.finSuccEquiv ℝ n)
   obtain ⟨𝒟, h𝒟, h𝒟_sign⟩ := exists_isCAD_signInvariant G.collinsProjection
   have hDel_ex : ∀ C (hC : C ∈ 𝒟),
-      Nonempty (Delineation fun (g : G) (x : C) ↦ g.1.map (MvPolynomial.eval x.1)) := by
+      Nonempty (Delineation fun (g : G) (x : C) ↦ g.val.map (MvPolynomial.eval x.val)) := by
     intro C hC
     exact nonempty_delineation_of_signInvariant_collinsProjection (φ := RingHom.id ℝ)
       (h𝒟.isConnected hC).isPreconnected fun q hq ↦ by
         simpa only [MvPolynomial.eval₂_id] using h𝒟_sign q hq C hC
   let Dcell (C : Set (Fin n → ℝ)) (hC : C ∈ 𝒟) :
-      Delineation (fun (g : G) (x : C) ↦ g.1.map (MvPolynomial.eval x.1)) :=
+      Delineation (fun (g : G) (x : C) ↦ g.val.map (MvPolynomial.eval x.val)) :=
     Classical.choice (hDel_ex C hC)
   -- Helper: every `pS i` (and `pT j i`) is sign-invariant on every stack cell of `Dcell C hC`.
   have hS'_cell_dich (C : Set (Fin n → ℝ)) (hC : C ∈ 𝒟)
@@ -178,11 +178,11 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
     let gH : G := ⟨MvPolynomial.finSuccEquiv ℝ n pHigh, Finset.mem_image_of_mem _ hpHighF⟩
     constructor
     · exact (Dcell C hC).exists_root_eq gL x
-        (by rw [hpLow_map x.1]; exact Polynomial.X_add_C_ne_zero M)
-        (-M) (by rw [Polynomial.IsRoot, hpLow_map x.1]; simp)
+        (by rw [hpLow_map x.val]; exact Polynomial.X_add_C_ne_zero M)
+        (-M) (by rw [Polynomial.IsRoot, hpLow_map x.val]; simp)
     · exact (Dcell C hC).exists_root_eq gH x
-        (by rw [hpHigh_map x.1]; exact Polynomial.X_sub_C_ne_zero M)
-        M (by rw [Polynomial.IsRoot, hpHigh_map x.1]; simp)
+        (by rw [hpHigh_map x.val]; exact Polynomial.X_sub_C_ne_zero M)
+        M (by rw [Polynomial.IsRoot, hpHigh_map x.val]; simp)
   -- Base projection `S_base := Fin.tail '' S'`.
   let S_base : Set (Fin n → ℝ) := Fin.tail '' S'
   have htail_cont : Continuous (Fin.tail : (Fin (n + 1) → ℝ) → (Fin n → ℝ)) :=
@@ -194,109 +194,112 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
   have : Fintype 𝒟 := h𝒟.finite.fintype
   let r : ℕ := Fintype.card 𝒟
   let e𝒟 : 𝒟 ≃ Fin r := Fintype.equivFin 𝒟
-  let T_base : Fin r → Set (Fin n → ℝ) := fun a ↦ closure (e𝒟.symm a).1 ∩ S_base
+  let T_base : Fin r → Set (Fin n → ℝ) := fun a ↦ closure (e𝒟.symm a).val ∩ S_base
   obtain ⟨m₀, L, ψ, Q_base, hQ_base_le, hQ_base_iff⟩ := ih hSbase_comp hSbase_sa
     (T := T_base) (fun _ ↦ inter_subset_right)
     (fun _ ↦ isClosed_closure.inter hSbase_comp.isClosed)
-    (fun a ↦ (h𝒟.isSemialgebraic (e𝒟.symm a).2).closure.inter hSbase_sa)
+    (fun a ↦ (h𝒟.isSemialgebraic (e𝒟.symm a).property).closure.inter hSbase_sa)
   -- Every simplex `σ ∈ L` maps its open simplex into a unique CAD cell `C_of σ ∈ 𝒟`.
   have hcell_ex (σ : Finset (Fin m₀)) (hσ : σ ∈ L) :
-      ∃! C, C ∈ 𝒟 ∧ ∀ x : Realization L, x.1.support = σ → (ψ x : Fin n → ℝ) ∈ C := by
+      ∃! C, C ∈ 𝒟 ∧ ∀ x : Realization L, x.val.support = σ → (ψ x : Fin n → ℝ) ∈ C := by
     refine exists_unique_cad_cell_of_closure_subcomplex h𝒟 ψ
       (fun C hC ↦ Q_base (e𝒟 ⟨C, hC⟩)) (fun C hC x ↦ ?_) hσ
     have hiff := hQ_base_iff (e𝒟 ⟨C, hC⟩) x
-    have heq : (e𝒟.symm (e𝒟 ⟨C, hC⟩)).1 = C := congrArg Subtype.val (e𝒟.symm_apply_apply ⟨C, hC⟩)
-    simpa [T_base, heq, (ψ x).2] using hiff
-  choose C_of hC_of using fun (σ : Face L) ↦ (hcell_ex σ.1 σ.2).exists
+    have heq : (e𝒟.symm (e𝒟 ⟨C, hC⟩)).val = C := congrArg Subtype.val (e𝒟.symm_apply_apply ⟨C, hC⟩)
+    simpa [T_base, heq, (ψ x).property] using hiff
+  choose C_of hC_of using fun (σ : Face L) ↦ (hcell_ex σ.val σ.property).exists
   have hC_mem (σ : Face L) : C_of σ ∈ 𝒟 := (hC_of σ).1
-  have hC_map (σ : Face L) {x : Realization L} (hx : x.1.support = σ.1) :
+  have hC_map (σ : Face L) {x : Realization L} (hx : x.val.support = σ.val) :
       (ψ x : Fin n → ℝ) ∈ C_of σ := (hC_of σ).2 x hx
   let D_of (σ : Face L) := Dcell (C_of σ) (hC_mem σ)
   -- Step 3: continuously extend every root function of `D_of σ` to `StandardSimplex σ.1`.
   have hrootExt_ex (σ : Face L) (i : Fin (D_of σ).count) :
-      ∃ (gExt : StandardSimplex σ.1 → ℝ) (g : G),
+      ∃ (gExt : StandardSimplex σ.val → ℝ) (g : G),
         Continuous gExt ∧
-        (∀ t (ht : t.1.support = σ.1), gExt t = (D_of σ).root i
+        (∀ t (ht : t.val.support = σ.val), gExt t = (D_of σ).root i
           ⟨(ψ (faceInclusion L σ t) : Fin n → ℝ),
             hC_map σ (by rw [faceInclusion_val]; exact ht)⟩) ∧
-        (∀ t : StandardSimplex σ.1,
-          (g.1.map (MvPolynomial.eval (ψ (faceInclusion L σ t) : Fin n → ℝ))).IsRoot (gExt t)) := by
+        (∀ t : StandardSimplex σ.val,
+          (g.val.map (MvPolynomial.eval (ψ (faceInclusion L σ t) : Fin n →
+              ℝ))).IsRoot (gExt t)) := by
     obtain ⟨g, hmult_pos⟩ := (D_of σ).exists_multiplicity_pos i
-    obtain ⟨q, hqF, hqg⟩ := Finset.mem_image.mp g.2
+    obtain ⟨q, hqF, hqg⟩ := Finset.mem_image.mp g.property
     obtain ⟨d, hd⟩ := hF_const_deg q hqF
-    let Q_g : StandardSimplex σ.1 → ℝ[X] := fun t ↦
-      g.1.map (MvPolynomial.eval (ψ (faceInclusion L σ t) : Fin n → ℝ))
-    have hQ_deg (t : StandardSimplex σ.1) : (Q_g t).degree = (d : WithBot ℕ) := by
+    let Q_g : StandardSimplex σ.val → ℝ[X] := fun t ↦
+      g.val.map (MvPolynomial.eval (ψ (faceInclusion L σ t) : Fin n → ℝ))
+    have hQ_deg (t : StandardSimplex σ.val) : (Q_g t).degree = (d : WithBot ℕ) := by
       dsimp only [Q_g]; rw [← hqg]; exact (hd _).1
     have hQ_coeff (j : ℕ) (_ : j ≤ d) :
-        Continuous fun t : StandardSimplex σ.1 ↦ (Q_g t).coeff j := by
-      have heq : (fun t : StandardSimplex σ.1 ↦ (Q_g t).coeff j) =
-          fun t ↦ MvPolynomial.eval (ψ (faceInclusion L σ t) : Fin n → ℝ) (g.1.coeff j) := by
+        Continuous fun t : StandardSimplex σ.val ↦ (Q_g t).coeff j := by
+      have heq : (fun t : StandardSimplex σ.val ↦ (Q_g t).coeff j) =
+          fun t ↦ MvPolynomial.eval (ψ (faceInclusion L σ t) : Fin n → ℝ) (g.val.coeff j) := by
         ext t; simp [Q_g]
       rw [heq]
       exact (MvPolynomial.continuous_eval _).comp
-        (continuous_subtype_val.comp (ψ.continuous.comp (continuous_faceInclusion L σ)))
-    let φ_int : {t : StandardSimplex σ.1 // t.1.support = σ.1} → C_of σ := fun t ↦
-      ⟨(ψ (faceInclusion L σ t.1) : Fin n → ℝ), hC_map σ (by rw [faceInclusion_val]; exact t.2)⟩
+        (continuous_subtypeVal.comp (ψ.continuous.comp (continuous_faceInclusion L σ)))
+    let φ_int : {t : StandardSimplex σ.val // t.val.support = σ.val} → C_of σ := fun t ↦
+      ⟨(ψ (faceInclusion L σ t.val) : Fin n →
+          ℝ), hC_map σ (by rw [faceInclusion_val]; exact t.property)⟩
     have hφ_int_cont : Continuous φ_int :=
-      (continuous_subtype_val.comp (ψ.continuous.comp
-        ((continuous_faceInclusion L σ).comp continuous_subtype_val))).subtype_mk _
-    let f_int : {t : StandardSimplex σ.1 // t.1.support = σ.1} → ℝ :=
+      (continuous_subtypeVal.comp (ψ.continuous.comp
+        ((continuous_faceInclusion L σ).comp continuous_subtypeVal))).subtype_mk _
+    let f_int : {t : StandardSimplex σ.val // t.val.support = σ.val} → ℝ :=
       fun t ↦ (D_of σ).root i (φ_int t)
     have hf_cont : Continuous f_int := ((D_of σ).continuous_root i).comp hφ_int_cont
-    have hf_root : ∀ t : {t : StandardSimplex σ.1 // t.1.support = σ.1},
-        (Q_g t.1).IsRoot (f_int t) := by
+    have hf_root : ∀ t : {t : StandardSimplex σ.val // t.val.support = σ.val},
+        (Q_g t.val).IsRoot (f_int t) := by
       intro t
-      have hrm : (Q_g t.1).rootMultiplicity (f_int t) = (D_of σ).multiplicity g i :=
+      have hrm : (Q_g t.val).rootMultiplicity (f_int t) = (D_of σ).multiplicity g i :=
         (D_of σ).rootMultiplicity_root g i (φ_int t)
-      have hne0 : Q_g t.1 ≠ 0 := by dsimp only [Q_g]; rw [← hqg]; exact (hd _).2
+      have hne0 : Q_g t.val ≠ 0 := by dsimp only [Q_g]; rw [← hqg]; exact (hd _).2
       exact (Polynomial.rootMultiplicity_pos hne0).mp (hrm.symm ▸ hmult_pos)
     obtain ⟨gExt, hgExt_cont, hgExt_eq, hgExt_root⟩ :=
-      exists_continuous_extension_root_standardSimplex (L.isRelLowerSet_faces σ.2).1
+      exists_continuous_extension_root_standardSimplex (L.isRelLowerSet_faces σ.property).1
         Q_g d hQ_deg hQ_coeff f_int hf_cont hf_root
     exact ⟨gExt, g, hgExt_cont, hgExt_eq, hgExt_root⟩
   choose rootExt rootPoly hrootExt_cont hrootExt_int hrootExt_poly using hrootExt_ex
   -- Monotonicity of `rootExt` across indices `i < j`.
   have hrootExt_lt_int (σ : Face L) {i j : Fin (D_of σ).count} (hij : i < j)
-      (t : StandardSimplex σ.1) (ht : t.1.support = σ.1) :
+      (t : StandardSimplex σ.val) (ht : t.val.support = σ.val) :
       rootExt σ i t < rootExt σ j t := by
     rw [hrootExt_int σ i t ht, hrootExt_int σ j t ht]
     exact (D_of σ).strictMono_root _ hij
   have hrootExt_le (σ : Face L) {i j : Fin (D_of σ).count} (hij : i < j)
-      (t : StandardSimplex σ.1) : rootExt σ i t ≤ rootExt σ j t :=
-    le_of_lt_on_openInterior (L.isRelLowerSet_faces σ.2).1
+      (t : StandardSimplex σ.val) : rootExt σ i t ≤ rootExt σ j t :=
+    le_of_lt_on_openInterior (L.isRelLowerSet_faces σ.property).1
       (hrootExt_cont σ i) (hrootExt_cont σ j) (hrootExt_lt_int σ hij) t
   -- On every nonempty face `τ ⊆ σ.1`, `rootExt σ i` agrees with a unique section of `D_of τ`.
   have hfaceIdx_ex (σ : Face L) (i : Fin (D_of σ).count)
-      (τ : Face L) (hτσ : τ.1 ⊆ σ.1) :
-      ∃! a : Fin (D_of τ).count, ∀ t : StandardSimplex σ.1, (ht : t.1.support = τ.1) →
+      (τ : Face L) (hτσ : τ.val ⊆ σ.val) :
+      ∃! a : Fin (D_of τ).count, ∀ t : StandardSimplex σ.val, (ht : t.val.support = τ.val) →
         rootExt σ i t = (D_of τ).root a
           ⟨(ψ (faceInclusion L σ t) : Fin n → ℝ),
             hC_map τ (by rw [faceInclusion_val]; exact ht)⟩ := by
     let g := rootPoly σ i
-    obtain ⟨q, hqF, hqg⟩ := Finset.mem_image.mp g.2
+    obtain ⟨q, hqF, hqg⟩ := Finset.mem_image.mp g.property
     obtain ⟨_, hd⟩ := hF_const_deg q hqF
-    let φ_face : {t : StandardSimplex σ.1 // t.1.support = τ.1} → C_of τ := fun t ↦
-      ⟨(ψ (faceInclusion L σ t.1) : Fin n → ℝ), hC_map τ (by rw [faceInclusion_val]; exact t.2)⟩
+    let φ_face : {t : StandardSimplex σ.val // t.val.support = τ.val} → C_of τ := fun t ↦
+      ⟨(ψ (faceInclusion L σ t.val) : Fin n →
+          ℝ), hC_map τ (by rw [faceInclusion_val]; exact t.property)⟩
     have hφ_face_cont : Continuous φ_face :=
-      (continuous_subtype_val.comp (ψ.continuous.comp
-        ((continuous_faceInclusion L σ).comp continuous_subtype_val))).subtype_mk _
+      (continuous_subtypeVal.comp (ψ.continuous.comp
+        ((continuous_faceInclusion L σ).comp continuous_subtypeVal))).subtype_mk _
     obtain ⟨a, ha, huniq⟩ := exists_unique_delineation_index_on_openFace
-      (L.isRelLowerSet_faces τ.2).1 hτσ (D_of τ) φ_face hφ_face_cont
+      (L.isRelLowerSet_faces τ.property).1 hτσ (D_of τ) φ_face hφ_face_cont
       (rootExt σ i) (hrootExt_cont σ i) g
-      (fun x ↦ by rw [← hqg]; exact (hd x.1).2)
-      (fun t ↦ hrootExt_poly σ i t.1)
-    exact ⟨a, fun t ht ↦ ha ⟨t, ht⟩, fun b hb ↦ huniq b fun t ↦ hb t.1 t.2⟩
+      (fun x ↦ by rw [← hqg]; exact (hd x.val).2)
+      (fun t ↦ hrootExt_poly σ i t.val)
+    exact ⟨a, fun t ht ↦ ha ⟨t, ht⟩, fun b hb ↦ huniq b fun t ↦ hb t.val t.property⟩
   choose faceIdx hfaceIdx_eq hfaceIdx_uniq using hfaceIdx_ex
   -- Step 4: non-dependent piece indexing `Finset (Fin m₀) × Bool × ℕ`.
   -- `(τ, false, i)` = open section; `(τ, true, i)` = open band.
-  let secPhi (σ : Face L) (i : Fin (D_of σ).count) : StandardSimplex σ.1 → (Fin (n + 1) → ℝ) :=
+  let secPhi (σ : Face L) (i : Fin (D_of σ).count) : StandardSimplex σ.val → (Fin (n + 1) → ℝ) :=
     fun t ↦ Fin.cons (rootExt σ i t) (ψ (faceInclusion L σ t) : Fin n → ℝ)
-  let bandPhi (σ : Face L) : StandardSimplex σ.1 × ℝ → (Fin (n + 1) → ℝ) :=
+  let bandPhi (σ : Face L) : StandardSimplex σ.val × ℝ → (Fin (n + 1) → ℝ) :=
     fun p ↦ Fin.cons p.2 (ψ (faceInclusion L σ p.1) : Fin n → ℝ)
   have hsecPhi_cont (σ : Face L) (i : Fin (D_of σ).count) : Continuous (secPhi σ i) :=
     continuous_finCons.comp ((hrootExt_cont σ i).prodMk
-      (continuous_subtype_val.comp (ψ.continuous.comp (continuous_faceInclusion L σ))))
+      (continuous_subtypeVal.comp (ψ.continuous.comp (continuous_faceInclusion L σ))))
   have hsecPhi_inj (σ : Face L) (i : Fin (D_of σ).count) : Function.Injective (secPhi σ i) := by
     intro t₁ t₂ hEq
     have htail := congrArg Fin.tail hEq
@@ -306,7 +309,7 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
     exact Subtype.ext hval
   have hbandPhi_cont (σ : Face L) : Continuous (bandPhi σ) :=
     continuous_finCons.comp (continuous_snd.prodMk
-      (continuous_subtype_val.comp (ψ.continuous.comp
+      (continuous_subtypeVal.comp (ψ.continuous.comp
         ((continuous_faceInclusion L σ).comp continuous_fst))))
   have hbandPhi_inj (σ : Face L) : Function.Injective (bandPhi σ) := by
     intro p₁ p₂ hEq
@@ -320,31 +323,31 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
     if hσ : p.1 ∈ L then
       if p.2.1 = false then
         if hi : p.2.2 < (D_of ⟨p.1, hσ⟩).count then
-          secPhi ⟨p.1, hσ⟩ ⟨p.2.2, hi⟩ '' {t : StandardSimplex p.1 | t.1.support = p.1}
+          secPhi ⟨p.1, hσ⟩ ⟨p.2.2, hi⟩ '' {t : StandardSimplex p.1 | t.val.support = p.1}
         else ∅
       else
         if hi : p.2.2 + 1 < (D_of ⟨p.1, hσ⟩).count then
           bandPhi ⟨p.1, hσ⟩ '' {q : StandardSimplex p.1 × ℝ |
-            q.1.1.support = p.1 ∧
+            q.1.val.support = p.1 ∧
             rootExt ⟨p.1, hσ⟩ ⟨p.2.2, Nat.lt_of_succ_lt hi⟩ q.1 < q.2 ∧
             q.2 < rootExt ⟨p.1, hσ⟩ ⟨p.2.2 + 1, hi⟩ q.1}
         else ∅
     else ∅
   have hpieceSet_sec (σ : Face L) (i : Fin (D_of σ).count) :
-      pieceSet (σ.1, false, i.1) =
-        secPhi σ i '' {t : StandardSimplex σ.1 | t.1.support = σ.1} := by
-    simp [pieceSet, σ.2, i.2]
+      pieceSet (σ.val, false, i.val) =
+        secPhi σ i '' {t : StandardSimplex σ.val | t.val.support = σ.val} := by
+    simp [pieceSet, σ.property, i.isLt]
   have hpieceSet_band (σ : Face L) (i : ℕ) (hi : i + 1 < (D_of σ).count) :
-      pieceSet (σ.1, true, i) =
-        bandPhi σ '' {q : StandardSimplex σ.1 × ℝ |
-          q.1.1.support = σ.1 ∧
+      pieceSet (σ.val, true, i) =
+        bandPhi σ '' {q : StandardSimplex σ.val × ℝ |
+          q.1.val.support = σ.val ∧
           rootExt σ ⟨i, Nat.lt_of_succ_lt hi⟩ q.1 < q.2 ∧
           q.2 < rootExt σ ⟨i + 1, hi⟩ q.1} := by
-    simp [pieceSet, σ.2, hi]
+    simp [pieceSet, σ.property, hi]
   -- Exact membership characterizations for `bandPhi σ (t, y0)` in sections and bands over `σ`.
   have hbandPhi_mem_sec_iff (σ : Face L) (i : Fin (D_of σ).count)
-      (t : StandardSimplex σ.1) (ht : t.1.support = σ.1) (y0 : ℝ) :
-      bandPhi σ (t, y0) ∈ pieceSet (σ.1, false, i.1) ↔
+      (t : StandardSimplex σ.val) (ht : t.val.support = σ.val) (y0 : ℝ) :
+      bandPhi σ (t, y0) ∈ pieceSet (σ.val, false, i.val) ↔
         y0 = (D_of σ).root i ⟨(ψ (faceInclusion L σ t) : Fin n → ℝ),
           hC_map σ (by rw [faceInclusion_val]; exact ht)⟩ := by
     rw [hpieceSet_sec σ i]
@@ -358,8 +361,8 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
       change bandPhi σ (t, rootExt σ i t) = bandPhi σ (t, y0)
       rw [hrootExt_int σ i t ht, hy0]
   have hbandPhi_mem_band_iff (σ : Face L) (i : ℕ) (hi : i + 1 < (D_of σ).count)
-      (t : StandardSimplex σ.1) (ht : t.1.support = σ.1) (y0 : ℝ) :
-      bandPhi σ (t, y0) ∈ pieceSet (σ.1, true, i) ↔
+      (t : StandardSimplex σ.val) (ht : t.val.support = σ.val) (y0 : ℝ) :
+      bandPhi σ (t, y0) ∈ pieceSet (σ.val, true, i) ↔
         (D_of σ).root ⟨i, Nat.lt_of_succ_lt hi⟩
           ⟨(ψ (faceInclusion L σ t) : Fin n → ℝ),
             hC_map σ (by rw [faceInclusion_val]; exact ht)⟩ < y0 ∧
@@ -469,7 +472,7 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
     have htail_supp : ∀ p, (hσ : p.1 ∈ L) →
         ((p.2.1 = false ∧ p.2.2 < (D_of ⟨p.1, hσ⟩).count) ∨
          (p.2.1 = true ∧ p.2.2 + 1 < (D_of ⟨p.1, hσ⟩).count)) →
-        y ∈ pieceSet p → ∃ t : StandardSimplex p.1, t.1.support = p.1 ∧
+        y ∈ pieceSet p → ∃ t : StandardSimplex p.1, t.val.support = p.1 ∧
           y = bandPhi ⟨p.1, hσ⟩ (t, y 0) := by
       rintro ⟨τ, isB, idx⟩ hσ hv hy
       rcases hv with ⟨rfl, hi⟩ | ⟨rfl, hi⟩
@@ -488,9 +491,9 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
     have hfi : faceInclusion L ⟨p₁.1, hσ₁⟩ t₁ = faceInclusion L ⟨p₂.1, hσ₂⟩ t₂ :=
       ψ.injective (Subtype.ext htail_eq)
     have hsupp_eq : p₁.1 = p₂.1 := by
-      have h1 : (faceInclusion L ⟨p₁.1, hσ₁⟩ t₁).1.support = p₁.1 := by
+      have h1 : (faceInclusion L ⟨p₁.1, hσ₁⟩ t₁).val.support = p₁.1 := by
         rw [faceInclusion_val]; exact ht₁
-      have h2 : (faceInclusion L ⟨p₂.1, hσ₂⟩ t₂).1.support = p₂.1 := by
+      have h2 : (faceInclusion L ⟨p₂.1, hσ₂⟩ t₂).val.support = p₂.1 := by
         rw [faceInclusion_val]; exact ht₂
       rw [← h1, ← h2, hfi]
     rcases p₁ with ⟨τ₁, b₁, i₁⟩
@@ -532,12 +535,12 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
     intro y hyS
     have htail_mem : Fin.tail y ∈ S_base := ⟨y, hyS, rfl⟩
     let xL : Realization L := ψ.symm ⟨Fin.tail y, htail_mem⟩
-    let σ : Face L := ⟨xL.1.support, support_mem L xL⟩
+    let σ : Face L := ⟨xL.val.support, support_mem L xL⟩
     have hxL_val : (ψ xL : Fin n → ℝ) = Fin.tail y :=
       congrArg Subtype.val (ψ.apply_symm_apply ⟨Fin.tail y, htail_mem⟩)
-    let t : StandardSimplex σ.1 :=
-      mkStandardSimplex xL.1 (Realization.nonneg L xL) (Realization.sum_eq_one L xL) Subset.rfl
-    have ht_supp : t.1.support = σ.1 := rfl
+    let t : StandardSimplex σ.val :=
+      mkStandardSimplex xL.val (Realization.nonneg L xL) (Realization.sum_eq_one L xL) Subset.rfl
+    have ht_supp : t.val.support = σ.val := rfl
     have hfi_eq : faceInclusion L σ t = xL := by
       apply Subtype.ext; rw [faceInclusion_val]; rfl
     have hy_eq : y = bandPhi σ (t, y 0) := by
@@ -550,11 +553,12 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
     obtain ⟨⟨iL, hiL⟩, ⟨iH, hiH⟩⟩ := hDcell_bounds (C_of σ) (hC_mem σ) xC
     by_cases hhit : ∃ i : Fin (D_of σ).count, (D_of σ).root i xC = y 0
     · obtain ⟨i, hi⟩ := hhit
-      have hy_mem : y ∈ pieceSet (σ.1, false, i.1) := by
+      have hy_mem : y ∈ pieceSet (σ.val, false, i.val) := by
         rw [hy_eq, hbandPhi_mem_sec_iff σ i t ht_supp (y 0)]
         exact hi.symm
       exact mem_biUnion
-        (hpiece_mem_AllPieces_of_inter (σ.1, false, i.1) σ.2 (Or.inl ⟨rfl, i.2⟩) hy_mem hyS) hy_mem
+        (hpiece_mem_AllPieces_of_inter (σ.val, false, i.val) σ.property
+            (Or.inl ⟨rfl, i.isLt⟩) hy_mem hyS) hy_mem
     · push Not at hhit
       let below : Finset (Fin (D_of σ).count) :=
         Finset.univ.filter fun i ↦ (D_of σ).root i xC < y 0
@@ -565,25 +569,26 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
         (Finset.mem_filter.mp (Finset.max'_mem below hbelow_ne)).2
       have hiMax_lt_iH : iMax < iH :=
         ((D_of σ).strictMono_root xC).lt_iff_lt.mp (by linarith)
-      have hsucc_lt : iMax.1 + 1 < (D_of σ).count := lt_of_le_of_lt hiMax_lt_iH iH.2
-      let iNext : Fin (D_of σ).count := ⟨iMax.1 + 1, hsucc_lt⟩
+      have hsucc_lt : iMax.val + 1 < (D_of σ).count := lt_of_le_of_lt hiMax_lt_iH iH.isLt
+      let iNext : Fin (D_of σ).count := ⟨iMax.val + 1, hsucc_lt⟩
       have hiNext_gt : y 0 < (D_of σ).root iNext xC := by
         have hnot_lt : ¬ (D_of σ).root iNext xC < y 0 := fun hlt ↦ by
           have hle := Finset.le_max' below iNext
             (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt⟩)
-          exact Nat.not_succ_le_self iMax.1 hle
+          exact Nat.not_succ_le_self iMax.val hle
         exact lt_of_le_of_ne (not_lt.mp hnot_lt) (Ne.symm (hhit iNext))
-      have hy_mem : y ∈ pieceSet (σ.1, true, iMax.1) := by
-        rw [hy_eq, hbandPhi_mem_band_iff σ iMax.1 hsucc_lt t ht_supp (y 0)]
+      have hy_mem : y ∈ pieceSet (σ.val, true, iMax.val) := by
+        rw [hy_eq, hbandPhi_mem_band_iff σ iMax.val hsucc_lt t ht_supp (y 0)]
         exact ⟨hiMax_lt, hiNext_gt⟩
       exact mem_biUnion
-        (hpiece_mem_AllPieces_of_inter (σ.1, true, iMax.1) σ.2 (Or.inr ⟨rfl, hsucc_lt⟩) hy_mem hyS)
+        (hpiece_mem_AllPieces_of_inter (σ.val, true, iMax.val) σ.property
+            (Or.inr ⟨rfl, hsucc_lt⟩) hy_mem hyS)
         hy_mem
   -- Step 5: skeleton-by-skeleton triangulation invariant over subsets `W ⊆ AllPieces`.
   let HasPieceTri (W : Finset (Finset (Fin m₀) × Bool × ℕ)) : Prop :=
     ∃ (m : ℕ) (K : AbstractSimplicialComplex (Fin m))
       (Φ : Realization K ≃ₜ ↥(⋃ p ∈ W, pieceSet p)),
-      ∀ τ ∈ K, ∃ p ∈ W, ∀ x : Realization K, x.1.support = τ →
+      ∀ τ ∈ K, ∃ p ∈ W, ∀ x : Realization K, x.val.support = τ →
         (Φ x : Fin (n + 1) → ℝ) ∈ pieceSet p
   let fullPieces (c : ℕ) : Finset (Finset (Fin m₀) × Bool × ℕ) :=
     AllPieces.filter fun p ↦ p.1.card ≤ c
@@ -627,7 +632,7 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
             · simp [hfalse] at htrue
           let σ : Face L := ⟨p.1, hσ⟩
           let idx : Fin (D_of σ).count := ⟨p.2.2, hi⟩
-          have hp_eq : p = (σ.1, false, idx.1) := by
+          have hp_eq : p = (σ.val, false, idx.val) := by
             rcases p with ⟨τ, b, k'⟩
             dsimp only [σ, idx] at hfalse ⊢
             subst hfalse; rfl
@@ -643,41 +648,41 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
           obtain ⟨m, K, Φ, hK_piece⟩ := ihU hU_sub
           let A : Set (Fin (n + 1) → ℝ) := ⋃ q ∈ W, pieceSet q
           let φ := secPhi σ idx
-          have hp_set : pieceSet p = φ '' {t : StandardSimplex σ.1 | t.1.support = σ.1} := by
+          have hp_set : pieceSet p = φ '' {t : StandardSimplex σ.val | t.val.support = σ.val} := by
             rw [hp_eq, hpieceSet_sec σ idx]
-          have hdisj : Disjoint (φ '' {t : StandardSimplex σ.1 | t.1.support = σ.1}) A := by
+          have hdisj : Disjoint (φ '' {t : StandardSimplex σ.val | t.val.support = σ.val}) A := by
             rw [← hp_set]
             refine disjoint_iUnion₂_right.mpr fun q hq ↦ ?_
             exact hpiece_disj hpAll (hW_sub hq) fun hEq ↦ hp_notW (hEq ▸ hq)
-          have hcl_sub_S' : ∀ t : StandardSimplex σ.1, φ t ∈ S' := by
+          have hcl_sub_S' : ∀ t : StandardSimplex σ.val, φ t ∈ S' := by
             intro t
-            let b := simplexBarycenter (L.isRelLowerSet_faces σ.2).1
+            let b := simplexBarycenter (L.isRelLowerSet_faces σ.property).1
             let γ : unitInterval → Fin (n + 1) → ℝ :=
               fun s ↦ φ (StandardSimplex.lineMap t b s)
             have hγ : Continuous γ := (hsecPhi_cont σ idx).comp (continuous_lineMap_simplex t b)
             have h0 := mem_closed_of_unitInterval_path hS'closed hγ fun s hs _ ↦ by
               apply hpS'
               rw [hp_set]
-              exact ⟨_, support_lineMap_barycenter (L.isRelLowerSet_faces σ.2).1 t hs, rfl⟩
+              exact ⟨_, support_lineMap_barycenter (L.isRelLowerSet_faces σ.property).1 t hs, rfl⟩
             simpa [γ, StandardSimplex.lineMap_zero] using h0
-          let Bdry := φ '' {t : StandardSimplex σ.1 | t.1.support ≠ σ.1}
+          let Bdry := φ '' {t : StandardSimplex σ.val | t.val.support ≠ σ.val}
           have hbdry_exact : ∀ z : Fin (n + 1) → ℝ, z ∈ Bdry ↔
-              ∃ (τ : Face L) (hτσ : τ.1 ⊆ σ.1), τ.1 ≠ σ.1 ∧
-                z ∈ pieceSet (τ.1, false, (faceIdx σ idx τ hτσ).1) := by
+              ∃ (τ : Face L) (hτσ : τ.val ⊆ σ.val), τ.val ≠ σ.val ∧
+                z ∈ pieceSet (τ.val, false, (faceIdx σ idx τ hτσ).val) := by
             intro z
             constructor
             · rintro ⟨t, htne, rfl⟩
-              have ht_sub : t.1.support ⊆ σ.1 := StandardSimplex.support_subset t
-              have ht_ne : t.1.support.Nonempty := by
+              have ht_sub : t.val.support ⊆ σ.val := StandardSimplex.support_subset t
+              have ht_ne : t.val.support.Nonempty := by
                 by_contra hem
                 rw [Finset.not_nonempty_iff_eq_empty] at hem
                 have hsum := StandardSimplex.sum_eq_one t
                 rw [Finsupp.sum, hem, Finset.sum_empty] at hsum
                 exact zero_ne_one hsum
-              let τ : Face L := ⟨t.1.support, (L.isRelLowerSet_faces σ.2).2 ht_sub ht_ne⟩
+              let τ : Face L := ⟨t.val.support, (L.isRelLowerSet_faces σ.property).2 ht_sub ht_ne⟩
               refine ⟨τ, ht_sub, htne, ?_⟩
-              let u : StandardSimplex τ.1 :=
-                mkStandardSimplex t.1 (StandardSimplex.nonneg t)
+              let u : StandardSimplex τ.val :=
+                mkStandardSimplex t.val (StandardSimplex.nonneg t)
                   (StandardSimplex.sum_eq_one t) Subset.rfl
               have hfi : faceInclusion L τ u = faceInclusion L σ t := by
                 apply Subtype.ext; rw [faceInclusion_val, faceInclusion_val]; rfl
@@ -689,13 +694,13 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
             · rintro ⟨τ, hτσ, hne, hz⟩
               rw [hpieceSet_sec τ (faceIdx σ idx τ hτσ)] at hz
               obtain ⟨u, hu, rfl⟩ := hz
-              let t : StandardSimplex σ.1 :=
-                mkStandardSimplex u.1 (StandardSimplex.nonneg u)
+              let t : StandardSimplex σ.val :=
+                mkStandardSimplex u.val (StandardSimplex.nonneg u)
                   (StandardSimplex.sum_eq_one u) ((StandardSimplex.support_subset u).trans hτσ)
-              have ht_supp : t.1.support = τ.1 := hu
+              have ht_supp : t.val.support = τ.val := hu
               have hfi : faceInclusion L τ u = faceInclusion L σ t := by
                 apply Subtype.ext; rw [faceInclusion_val, faceInclusion_val]; rfl
-              refine ⟨t, by change t.1.support ≠ σ.1; rw [ht_supp]; exact hne, ?_⟩
+              refine ⟨t, by change t.val.support ≠ σ.val; rw [ht_supp]; exact hne, ?_⟩
               have hroot : rootExt σ idx t = rootExt τ (faceIdx σ idx τ hτσ) u := by
                 rw [hfaceIdx_eq σ idx τ hτσ t ht_supp,
                   hrootExt_int τ (faceIdx σ idx τ hτσ) u hu]
@@ -705,13 +710,13 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
             intro z hz
             obtain ⟨τ, hτσ, hne, hzτ⟩ := (hbdry_exact z).mp hz
             have hzS' : z ∈ S' := by obtain ⟨t, _, rfl⟩ := hz; exact hcl_sub_S' t
-            have hqAll : (τ.1, false, (faceIdx σ idx τ hτσ).1) ∈ AllPieces :=
-              hpiece_mem_AllPieces_of_inter (τ.1, false, (faceIdx σ idx τ hτσ).1)
-                τ.2 (Or.inl ⟨rfl, (faceIdx σ idx τ hτσ).2⟩) hzτ hzS'
-            have hlt_card : τ.1.card ≤ c := by
+            have hqAll : (τ.val, false, (faceIdx σ idx τ hτσ).val) ∈ AllPieces :=
+              hpiece_mem_AllPieces_of_inter (τ.val, false, (faceIdx σ idx τ hτσ).val)
+                τ.property (Or.inl ⟨rfl, (faceIdx σ idx τ hτσ).isLt⟩) hzτ hzS'
+            have hlt_card : τ.val.card ≤ c := by
               have hlt := Finset.card_lt_card (ssubset_iff_subset_ne.mpr ⟨hτσ, hne⟩)
               dsimp only [σ] at hlt; omega
-            have hqW : (τ.1, false, (faceIdx σ idx τ hτσ).1) ∈ W :=
+            have hqW : (τ.val, false, (faceIdx σ idx τ hτσ).val) ∈ W :=
               Finset.mem_union_left U (Finset.mem_filter.mpr ⟨hqAll, hlt_card⟩)
             exact mem_biUnion hqW hzτ
           have hBdry_closed : IsClosed ((Subtype.val : A → Fin (n + 1) → ℝ) ⁻¹' Bdry) := by
@@ -724,11 +729,11 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
               constructor
               · rintro ⟨t, _, rfl⟩; exact ⟨t, rfl⟩
               · rintro ⟨t, rfl⟩
-                by_cases ht : t.1.support = σ.1
+                by_cases ht : t.val.support = σ.val
                 · exact (disjoint_left.mp hdisj ⟨t, ht, rfl⟩ hzA).elim
                 · exact ⟨t, ht, rfl⟩
             rw [hpre]
-            exact hrange_closed.preimage continuous_subtype_val
+            exact hrange_closed.preimage continuous_subtypeVal
           obtain ⟨Q, hQ_le, hQ_iff⟩ := exists_subcomplex_of_closed_dichotomy K Φ hBdry_closed
             fun τ hτ ↦ by
               obtain ⟨q, hqW, hq_map⟩ := hK_piece τ hτ
@@ -737,10 +742,11 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
                 obtain ⟨z, hzq, hzB⟩ := hex
                 obtain ⟨ρ, hρσ, hρne, hzρ⟩ := (hbdry_exact z).mp hzB
                 have hzS' : z ∈ S' := by obtain ⟨t, _, rfl⟩ := hzB; exact hcl_sub_S' t
-                have hρAll : (ρ.1, false, (faceIdx σ idx ρ hρσ).1) ∈ AllPieces :=
-                  hpiece_mem_AllPieces_of_inter _ ρ.2 (Or.inl ⟨rfl, (faceIdx σ idx ρ hρσ).2⟩)
+                have hρAll : (ρ.val, false, (faceIdx σ idx ρ hρσ).val) ∈ AllPieces :=
+                  hpiece_mem_AllPieces_of_inter _ ρ.property (Or.inl ⟨rfl,
+                      (faceIdx σ idx ρ hρσ).isLt⟩)
                     hzρ hzS'
-                have hqEq : q = (ρ.1, false, (faceIdx σ idx ρ hρσ).1) := by
+                have hqEq : q = (ρ.val, false, (faceIdx σ idx ρ hρσ).val) := by
                   by_contra hne
                   exact disjoint_left.mp (hpiece_disj (hW_sub hqW) hρAll hne) hzq hzρ
                 intro x hx
@@ -750,9 +756,9 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
                 intro x hx
                 exact hex _ (hq_map x hx)
           obtain ⟨Φ', hΦ'_old, hΦ'_new⟩ := exists_attach_section hQ_le Φ
-            (L.isRelLowerSet_faces σ.2).1 φ (hsecPhi_cont σ idx) (hsecPhi_inj σ idx)
+            (L.isRelLowerSet_faces σ.property).1 φ (hsecPhi_cont σ idx) (hsecPhi_inj σ idx)
             hdisj hbdry_sub_A hQ_iff
-          have hunion_eq : A ∪ φ '' {t : StandardSimplex σ.1 | t.1.support = σ.1} =
+          have hunion_eq : A ∪ φ '' {t : StandardSimplex σ.val | t.val.support = σ.val} =
               ⋃ q ∈ fullPieces c ∪ insert p U, pieceSet q := by
             rw [← hp_set]
             ext z
@@ -816,7 +822,7 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
           let i₀ : Fin (D_of σ).count := ⟨p.2.2, Nat.lt_of_succ_lt hi⟩
           let i₁ : Fin (D_of σ).count := ⟨p.2.2 + 1, hi⟩
           have hi01 : i₀ < i₁ := Nat.lt_succ_self p.2.2
-          have hp_eq : p = (σ.1, true, p.2.2) := by
+          have hp_eq : p = (σ.val, true, p.2.2) := by
             rcases p with ⟨τ, b, k'⟩
             dsimp only [σ] at htrue ⊢
             subst htrue; rfl
@@ -836,19 +842,19 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
           let g₀ := rootExt σ i₀
           let g₁ := rootExt σ i₁
           let φ := bandPhi σ
-          have hp_set : pieceSet p = φ '' {q : StandardSimplex σ.1 × ℝ |
-              q.1.1.support = σ.1 ∧ g₀ q.1 < q.2 ∧ q.2 < g₁ q.1} := by
+          have hp_set : pieceSet p = φ '' {q : StandardSimplex σ.val × ℝ |
+              q.1.val.support = σ.val ∧ g₀ q.1 < q.2 ∧ q.2 < g₁ q.1} := by
             rw [hp_eq, hpieceSet_band σ p.2.2 hi]
-          have hdisj : Disjoint (φ '' {q : StandardSimplex σ.1 × ℝ |
-              q.1.1.support = σ.1 ∧ g₀ q.1 < q.2 ∧ q.2 < g₁ q.1}) A := by
+          have hdisj : Disjoint (φ '' {q : StandardSimplex σ.val × ℝ |
+              q.1.val.support = σ.val ∧ g₀ q.1 < q.2 ∧ q.2 < g₁ q.1}) A := by
             rw [← hp_set]
             refine disjoint_iUnion₂_right.mpr fun q hq ↦ ?_
             exact hpiece_disj hpAll (hW_sub hq) fun hEq ↦ hp_notW (hEq ▸ hq)
-          have hcl_sub_S' : ∀ q : StandardSimplex σ.1 × ℝ,
+          have hcl_sub_S' : ∀ q : StandardSimplex σ.val × ℝ,
               g₀ q.1 ≤ q.2 → q.2 ≤ g₁ q.1 → φ q ∈ S' := by
             rintro ⟨t, y⟩ h1 h2
-            let b := simplexBarycenter (L.isRelLowerSet_faces σ.2).1
-            let tPath : unitInterval → StandardSimplex σ.1 :=
+            let b := simplexBarycenter (L.isRelLowerSet_faces σ.property).1
+            let tPath : unitInterval → StandardSimplex σ.val :=
               fun s ↦ StandardSimplex.lineMap t b s
             have htPath_cont : Continuous tPath := continuous_lineMap_simplex t b
             let yPath : unitInterval → ℝ := fun s ↦
@@ -859,14 +865,14 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
               have hg1p := (hrootExt_cont σ i₁).comp htPath_cont
               have hcl := hg0p.max (hg1p.min (continuous_const (y := y)))
               have hmid := (hg0p.add hg1p).div_const 2
-              exact ((continuous_const.sub continuous_subtype_val).mul hcl).add
-                (continuous_subtype_val.mul hmid)
+              exact ((continuous_const.sub continuous_subtypeVal).mul hcl).add
+                (continuous_subtypeVal.mul hmid)
             let γ : unitInterval → Fin (n + 1) → ℝ := fun s ↦ φ (tPath s, yPath s)
             have hγ_cont : Continuous γ := (hbandPhi_cont σ).comp (htPath_cont.prodMk hyPath_cont)
             have h0 := mem_closed_of_unitInterval_path hS'closed hγ_cont fun s hs0 hs1 ↦ by
               apply hpS'
               rw [hp_set]
-              have hsupp := support_lineMap_barycenter (L.isRelLowerSet_faces σ.2).1 t hs0
+              have hsupp := support_lineMap_barycenter (L.isRelLowerSet_faces σ.property).1 t hs0
               have hlt := hrootExt_lt_int σ hi01 (tPath s) hsupp
               have hclamp_lo : g₀ (tPath s) ≤ max (g₀ (tPath s)) (min (g₁ (tPath s)) y) :=
                 le_max_left _ _
@@ -886,7 +892,7 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
           obtain ⟨FZ, hFZ_sub, hFZ_down, hFZ_iff⟩ :=
             exists_coincidence_finset_of_face_indices g₀ g₁ (hrootExt_cont σ i₀)
               (hrootExt_cont σ i₁) (hrootExt_lt_int σ hi01) fun τ hτσ hτne ↦ by
-                let τF : Face L := ⟨τ, (L.isRelLowerSet_faces σ.2).2 hτσ hτne⟩
+                let τF : Face L := ⟨τ, (L.isRelLowerSet_faces σ.property).2 hτσ hτne⟩
                 by_cases hEq : faceIdx σ i₀ τF hτσ = faceIdx σ i₁ τF hτσ
                 · left
                   intro t ht
@@ -898,47 +904,47 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
                   rw [hfaceIdx_eq σ i₀ τF hτσ t ht, hfaceIdx_eq σ i₁ τF hτσ t ht]
                   exact fun h ↦ hEq (((D_of τF).strictMono_root _).injective h)
           -- Exact piece decomposition of the band boundary `Bdry`.
-          let B_dom : Set (StandardSimplex σ.1 × ℝ) := {q | g₀ q.1 ≤ q.2 ∧ q.2 ≤ g₁ q.1}
-          let Bdry_dom : Set (StandardSimplex σ.1 × ℝ) :=
-            {q | q ∈ B_dom ∧ (q.1.1.support ≠ σ.1 ∨ q.2 = g₀ q.1 ∨ q.2 = g₁ q.1)}
+          let B_dom : Set (StandardSimplex σ.val × ℝ) := {q | g₀ q.1 ≤ q.2 ∧ q.2 ≤ g₁ q.1}
+          let Bdry_dom : Set (StandardSimplex σ.val × ℝ) :=
+            {q | q ∈ B_dom ∧ (q.1.val.support ≠ σ.val ∨ q.2 = g₀ q.1 ∨ q.2 = g₁ q.1)}
           let Bdry : Set (Fin (n + 1) → ℝ) := φ '' Bdry_dom
           let IsBdryPiece (q : Finset (Fin m₀) × Bool × ℕ) : Prop :=
-            q = (σ.1, false, i₀.1) ∨ q = (σ.1, false, i₁.1) ∨
-            ∃ (τ : Face L) (hτσ : τ.1 ⊆ σ.1), τ.1 ≠ σ.1 ∧
+            q = (σ.val, false, i₀.val) ∨ q = (σ.val, false, i₁.val) ∨
+            ∃ (τ : Face L) (hτσ : τ.val ⊆ σ.val), τ.val ≠ σ.val ∧
               ((∃ a : Fin (D_of τ).count,
                   faceIdx σ i₀ τ hτσ ≤ a ∧ a ≤ faceIdx σ i₁ τ hτσ ∧
-                  q = (τ.1, false, a.1)) ∨
+                  q = (τ.val, false, a.val)) ∨
                (∃ (a : ℕ) (ha : a + 1 < (D_of τ).count),
-                  (faceIdx σ i₀ τ hτσ).1 ≤ a ∧ a < (faceIdx σ i₁ τ hτσ).1 ∧
-                  q = (τ.1, true, a)))
+                  (faceIdx σ i₀ τ hτσ).val ≤ a ∧ a < (faceIdx σ i₁ τ hτσ).val ∧
+                  q = (τ.val, true, a)))
           have hbdry_exact : ∀ z : Fin (n + 1) → ℝ,
               z ∈ Bdry ↔ ∃ q, IsBdryPiece q ∧ z ∈ pieceSet q := by
             intro z
             constructor
             · rintro ⟨⟨t, y⟩, ⟨⟨hle0, hle1⟩, hcond⟩, rfl⟩
-              by_cases ht : t.1.support = σ.1
+              by_cases ht : t.val.support = σ.val
               · have hy01 : y = g₀ t ∨ y = g₁ t := by
                   rcases hcond with hne | h0 | h1
                   · exact (hne ht).elim
                   · exact Or.inl h0
                   · exact Or.inr h1
                 rcases hy01 with rfl | rfl
-                · refine ⟨(σ.1, false, i₀.1), Or.inl rfl, ?_⟩
+                · refine ⟨(σ.val, false, i₀.val), Or.inl rfl, ?_⟩
                   rw [hbandPhi_mem_sec_iff σ i₀ t ht]
                   exact hrootExt_int σ i₀ t ht
-                · refine ⟨(σ.1, false, i₁.1), Or.inr (Or.inl rfl), ?_⟩
+                · refine ⟨(σ.val, false, i₁.val), Or.inr (Or.inl rfl), ?_⟩
                   rw [hbandPhi_mem_sec_iff σ i₁ t ht]
                   exact hrootExt_int σ i₁ t ht
-              · have ht_sub : t.1.support ⊆ σ.1 := StandardSimplex.support_subset t
-                have ht_ne : t.1.support.Nonempty := by
+              · have ht_sub : t.val.support ⊆ σ.val := StandardSimplex.support_subset t
+                have ht_ne : t.val.support.Nonempty := by
                   by_contra hem
                   rw [Finset.not_nonempty_iff_eq_empty] at hem
                   have hsum := StandardSimplex.sum_eq_one t
                   rw [Finsupp.sum, hem, Finset.sum_empty] at hsum
                   exact zero_ne_one hsum
-                let τ : Face L := ⟨t.1.support, (L.isRelLowerSet_faces σ.2).2 ht_sub ht_ne⟩
-                let u : StandardSimplex τ.1 :=
-                  mkStandardSimplex t.1 (StandardSimplex.nonneg t)
+                let τ : Face L := ⟨t.val.support, (L.isRelLowerSet_faces σ.property).2 ht_sub ht_ne⟩
+                let u : StandardSimplex τ.val :=
+                  mkStandardSimplex t.val (StandardSimplex.nonneg t)
                     (StandardSimplex.sum_eq_one t) Subset.rfl
                 have hfi : faceInclusion L τ u = faceInclusion L σ t := by
                   apply Subtype.ext; rw [faceInclusion_val, faceInclusion_val]; rfl
@@ -961,7 +967,7 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
                     ((D_of τ).strictMono_root xC).le_iff_le.mp (by rw [← hg0_eq, ha]; exact hle0)
                   have ha1 : a ≤ a₁ :=
                     ((D_of τ).strictMono_root xC).le_iff_le.mp (by rw [← hg1_eq, ha]; exact hle1)
-                  refine ⟨(τ.1, false, a.1),
+                  refine ⟨(τ.val, false, a.val),
                     Or.inr (Or.inr ⟨τ, ht_sub, ht, Or.inl ⟨a, ha0, ha1, rfl⟩⟩), ?_⟩
                   rw [hφ_eq, hbandPhi_mem_sec_iff τ a u rfl]
                   exact ha.symm
@@ -981,19 +987,19 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
                     Finset.le_max' below a₀ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt0⟩)
                   have haMax_lt_a1 : aMax < a₁ :=
                     ((D_of τ).strictMono_root xC).lt_iff_lt.mp (haMax_lt.trans hlt1)
-                  have ha_succ : aMax.1 + 1 < (D_of τ).count :=
-                    lt_of_le_of_lt haMax_lt_a1 a₁.2
-                  let aNext : Fin (D_of τ).count := ⟨aMax.1 + 1, ha_succ⟩
+                  have ha_succ : aMax.val + 1 < (D_of τ).count :=
+                    lt_of_le_of_lt haMax_lt_a1 a₁.isLt
+                  let aNext : Fin (D_of τ).count := ⟨aMax.val + 1, ha_succ⟩
                   have haNext_gt : y < (D_of τ).root aNext xC := by
                     have hnot : ¬ (D_of τ).root aNext xC < y := fun hlt ↦ by
                       have hle := Finset.le_max' below aNext
                         (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt⟩)
-                      exact Nat.not_succ_le_self aMax.1 hle
+                      exact Nat.not_succ_le_self aMax.val hle
                     exact lt_of_le_of_ne (not_lt.mp hnot) (Ne.symm (hhit aNext))
-                  refine ⟨(τ.1, true, aMax.1),
+                  refine ⟨(τ.val, true, aMax.val),
                     Or.inr (Or.inr ⟨τ, ht_sub, ht,
-                      Or.inr ⟨aMax.1, ha_succ, ha0_le, haMax_lt_a1, rfl⟩⟩), ?_⟩
-                  rw [hφ_eq, hbandPhi_mem_band_iff τ aMax.1 ha_succ u rfl]
+                      Or.inr ⟨aMax.val, ha_succ, ha0_le, haMax_lt_a1, rfl⟩⟩), ?_⟩
+                  rw [hφ_eq, hbandPhi_mem_band_iff τ aMax.val ha_succ u rfl]
                   exact ⟨haMax_lt, haNext_gt⟩
             · rintro ⟨q, hqB, hz⟩
               rcases hqB with rfl | rfl | ⟨τ, hτσ, hτne, hτq⟩
@@ -1006,10 +1012,10 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
               · rcases hτq with ⟨a, ha0, ha1, rfl⟩ | ⟨a, ha, ha0, ha1, rfl⟩
                 · rw [hpieceSet_sec τ a] at hz
                   obtain ⟨u, hu, rfl⟩ := hz
-                  let t : StandardSimplex σ.1 :=
-                    mkStandardSimplex u.1 (StandardSimplex.nonneg u)
+                  let t : StandardSimplex σ.val :=
+                    mkStandardSimplex u.val (StandardSimplex.nonneg u)
                       (StandardSimplex.sum_eq_one u) ((StandardSimplex.support_subset u).trans hτσ)
-                  have ht_supp : t.1.support = τ.1 := hu
+                  have ht_supp : t.val.support = τ.val := hu
                   have hfi : faceInclusion L τ u = faceInclusion L σ t := by
                     apply Subtype.ext; rw [faceInclusion_val, faceInclusion_val]; rfl
                   let xC : C_of τ := ⟨(ψ (faceInclusion L σ t) : Fin n → ℝ),
@@ -1025,10 +1031,10 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
                   · simp only [φ, bandPhi, secPhi, hfi]
                 · rw [hpieceSet_band τ a ha] at hz
                   obtain ⟨⟨u, y⟩, ⟨hu, h1, h2⟩, rfl⟩ := hz
-                  let t : StandardSimplex σ.1 :=
-                    mkStandardSimplex u.1 (StandardSimplex.nonneg u)
+                  let t : StandardSimplex σ.val :=
+                    mkStandardSimplex u.val (StandardSimplex.nonneg u)
                       (StandardSimplex.sum_eq_one u) ((StandardSimplex.support_subset u).trans hτσ)
-                  have ht_supp : t.1.support = τ.1 := hu
+                  have ht_supp : t.val.support = τ.val := hu
                   have hfi : faceInclusion L τ u = faceInclusion L σ t := by
                     apply Subtype.ext; rw [faceInclusion_val, faceInclusion_val]; rfl
                   let xC : C_of τ := ⟨(ψ (faceInclusion L σ t) : Fin n → ℝ),
@@ -1061,24 +1067,24 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
             have hzS' : z ∈ S' := by
               obtain ⟨r, ⟨hr, _⟩, rfl⟩ := hzB; exact hcl_sub_S' r hr.1 hr.2
             rcases hqB with rfl | rfl | ⟨τ, hτσ, hτne, hτq⟩
-            · have hAll := hpiece_mem_AllPieces_of_inter (σ.1, false, i₀.1)
-                σ.2 (Or.inl ⟨rfl, i₀.2⟩) hzq hzS'
+            · have hAll := hpiece_mem_AllPieces_of_inter (σ.val, false, i₀.val)
+                σ.property (Or.inl ⟨rfl, i₀.isLt⟩) hzq hzS'
               exact ⟨hAll, Finset.mem_union_left U
                 (Finset.mem_filter.mpr ⟨hAll, Or.inr ⟨hcard, rfl⟩⟩)⟩
-            · have hAll := hpiece_mem_AllPieces_of_inter (σ.1, false, i₁.1)
-                σ.2 (Or.inl ⟨rfl, i₁.2⟩) hzq hzS'
+            · have hAll := hpiece_mem_AllPieces_of_inter (σ.val, false, i₁.val)
+                σ.property (Or.inl ⟨rfl, i₁.isLt⟩) hzq hzS'
               exact ⟨hAll, Finset.mem_union_left U
                 (Finset.mem_filter.mpr ⟨hAll, Or.inr ⟨hcard, rfl⟩⟩)⟩
-            · have hlt_card : τ.1.card < c + 1 := by
+            · have hlt_card : τ.val.card < c + 1 := by
                 have := Finset.card_lt_card (ssubset_iff_subset_ne.mpr ⟨hτσ, hτne⟩)
                 dsimp only [σ] at this; omega
               rcases hτq with ⟨a, _, _, rfl⟩ | ⟨a, ha, _, _, rfl⟩
-              · have hAll := hpiece_mem_AllPieces_of_inter (τ.1, false, a.1)
-                  τ.2 (Or.inl ⟨rfl, a.2⟩) hzq hzS'
+              · have hAll := hpiece_mem_AllPieces_of_inter (τ.val, false, a.val)
+                  τ.property (Or.inl ⟨rfl, a.isLt⟩) hzq hzS'
                 exact ⟨hAll, Finset.mem_union_left U
                   (Finset.mem_filter.mpr ⟨hAll, Or.inl hlt_card⟩)⟩
-              · have hAll := hpiece_mem_AllPieces_of_inter (τ.1, true, a)
-                  τ.2 (Or.inr ⟨rfl, ha⟩) hzq hzS'
+              · have hAll := hpiece_mem_AllPieces_of_inter (τ.val, true, a)
+                  τ.property (Or.inr ⟨rfl, ha⟩) hzq hzS'
                 exact ⟨hAll, Finset.mem_union_left U
                   (Finset.mem_filter.mpr ⟨hAll, Or.inl hlt_card⟩)⟩
           have hbdry_sub_A : Bdry ⊆ A := by
@@ -1095,7 +1101,7 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
               obtain ⟨M₂, hM₂⟩ := (isCompact_range (hrootExt_cont σ i₁)).isBounded.subset_closedBall
                 (0 : ℝ)
               let M' : ℝ := max (max M₁ M₂) 0
-              have hsub' : B_dom ⊆ (univ : Set (StandardSimplex σ.1)) ×ˢ Icc (-M') M' := by
+              have hsub' : B_dom ⊆ (univ : Set (StandardSimplex σ.val)) ×ˢ Icc (-M') M' := by
                 rintro ⟨t, y⟩ ⟨h1, h2⟩
                 have ha1 : |g₀ t| ≤ M₁ := by
                   simpa [Metric.mem_closedBall, Real.dist_eq] using hM₁ ⟨t, rfl⟩
@@ -1115,14 +1121,14 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
               constructor
               · rintro ⟨q, hq, rfl⟩; exact ⟨q, hq.1, rfl⟩
               · rintro ⟨q, hq, rfl⟩
-                by_cases hcond : q.1.1.support ≠ σ.1 ∨ q.2 = g₀ q.1 ∨ q.2 = g₁ q.1
+                by_cases hcond : q.1.val.support ≠ σ.val ∨ q.2 = g₀ q.1 ∨ q.2 = g₁ q.1
                 · exact ⟨q, ⟨hq, hcond⟩, rfl⟩
                 · push Not at hcond
                   exact (disjoint_left.mp hdisj
                     ⟨q, ⟨hcond.1, lt_of_le_of_ne hq.1 (Ne.symm hcond.2.1),
                       lt_of_le_of_ne hq.2 hcond.2.2⟩, rfl⟩ hzA).elim
             rw [hpre]
-            exact hB_closed.preimage continuous_subtype_val
+            exact hB_closed.preimage continuous_subtypeVal
           obtain ⟨Q, hQ_le, hQ_iff⟩ := exists_subcomplex_of_closed_dichotomy K Φ hBdry_closed
             fun τ hτ ↦ by
               obtain ⟨q, hqW, hq_map⟩ := hK_piece τ hτ
@@ -1141,11 +1147,11 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
                 intro x hx
                 exact hex _ (hq_map x hx)
           obtain ⟨Φ', hΦ'_old, hΦ'_new⟩ := exists_attach_band hQ_le Φ
-            (L.isRelLowerSet_faces σ.2).1 g₀ g₁ (hrootExt_cont σ i₀) (hrootExt_cont σ i₁)
+            (L.isRelLowerSet_faces σ.property).1 g₀ g₁ (hrootExt_cont σ i₀) (hrootExt_cont σ i₁)
             (hrootExt_le σ hi01) FZ hFZ_sub hFZ_down hFZ_iff
             φ (hbandPhi_cont σ) (hbandPhi_inj σ) hdisj hbdry_sub_A hQ_iff
-          have hunion_eq : A ∪ φ '' {q : StandardSimplex σ.1 × ℝ |
-              q.1.1.support = σ.1 ∧ g₀ q.1 < q.2 ∧ q.2 < g₁ q.1} =
+          have hunion_eq : A ∪ φ '' {q : StandardSimplex σ.val × ℝ |
+              q.1.val.support = σ.val ∧ g₀ q.1 < q.2 ∧ q.2 < g₁ q.1} =
               ⋃ q ∈ secPieces (c + 1) ∪ insert p U, pieceSet q := by
             rw [← hp_set]
             ext z
@@ -1203,9 +1209,9 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
   let Φ' : Realization K ≃ₜ S' := Φ_all.trans (Homeomorph.setCongr hAllPieces_cover)
   have hP_ex (j : Fin k) : ∃ Pj : PreAbstractSimplicialComplex (Fin m),
       Pj ≤ K.toPreAbstractSimplicialComplex ∧
-      ∀ x : Realization K, (Φ' x : Fin (n + 1) → ℝ) ∈ T' j ↔ x.1.support ∈ Pj := by
+      ∀ x : Realization K, (Φ' x : Fin (n + 1) → ℝ) ∈ T' j ↔ x.val.support ∈ Pj := by
     refine exists_subcomplex_of_closed_dichotomy K Φ'
-      ((hT'closed j).preimage continuous_subtype_val) fun τ hτ ↦ ?_
+      ((hT'closed j).preimage continuous_subtypeVal) fun τ hτ ↦ ?_
     obtain ⟨p, hpAll, hp_map⟩ := hK_piece τ hτ
     obtain ⟨hσ, hvalid, _⟩ := (hmem_AllPieces p).mp hpAll
     obtain ⟨E, hE, hsubE⟩ := hpiece_in_stackCell p hσ hvalid
@@ -1217,19 +1223,19 @@ private theorem exists_triangulation_step_succ {n k : ℕ}
       intro x hx
       exact disjoint_left.mp hEdisj (hsubE (hp_map x hx))
   choose P hP_le hP_iff using hP_ex
-  have hinv_mem (y : S) : (shearHomeomorph v).symm y.1 ∈ S' := by
-    change shearHomeomorph v ((shearHomeomorph v).symm y.1) ∈ S
+  have hinv_mem (y : S) : (shearHomeomorph v).symm y.val ∈ S' := by
+    change shearHomeomorph v ((shearHomeomorph v).symm y.val) ∈ S
     rw [(shearHomeomorph v).apply_symm_apply]
-    exact y.2
+    exact y.property
   let eS : S' ≃ₜ S := {
-    toFun := fun y ↦ ⟨shearHomeomorph v y.1, y.2⟩
-    invFun := fun y ↦ ⟨(shearHomeomorph v).symm y.1, hinv_mem y⟩
-    left_inv := fun y ↦ Subtype.ext ((shearHomeomorph v).symm_apply_apply y.1)
-    right_inv := fun y ↦ Subtype.ext ((shearHomeomorph v).apply_symm_apply y.1)
+    toFun := fun y ↦ ⟨shearHomeomorph v y.val, y.property⟩
+    invFun := fun y ↦ ⟨(shearHomeomorph v).symm y.val, hinv_mem y⟩
+    left_inv := fun y ↦ Subtype.ext ((shearHomeomorph v).symm_apply_apply y.val)
+    right_inv := fun y ↦ Subtype.ext ((shearHomeomorph v).apply_symm_apply y.val)
     continuous_toFun :=
-      ((shearHomeomorph v).continuous.comp continuous_subtype_val).subtype_mk (fun y ↦ y.2)
+      ((shearHomeomorph v).continuous.comp continuous_subtypeVal).subtype_mk (fun y ↦ y.property)
     continuous_invFun :=
-      ((shearHomeomorph v).symm.continuous.comp continuous_subtype_val).subtype_mk hinv_mem }
+      ((shearHomeomorph v).symm.continuous.comp continuous_subtypeVal).subtype_mk hinv_mem }
   refine ⟨m, K, Φ'.trans eS, P, hP_le, fun j x ↦ ?_⟩
   exact hP_iff j x
 
@@ -1245,7 +1251,7 @@ theorem exists_triangulation_compact_semialgebraic {n k : ℕ}
     ∃ (m : ℕ) (K : AbstractSimplicialComplex (Fin m)) (Φ : Realization K ≃ₜ S)
       (P : Fin k → PreAbstractSimplicialComplex (Fin m)),
       (∀ j, P j ≤ K.toPreAbstractSimplicialComplex) ∧
-      ∀ j (x : Realization K), (Φ x : Fin n → ℝ) ∈ T j ↔ x.1.support ∈ P j := by
+      ∀ j (x : Realization K), (Φ x : Fin n → ℝ) ∈ T j ↔ x.val.support ∈ P j := by
   induction n generalizing k with
   | zero =>
     exact exists_triangulation_zero
@@ -1267,7 +1273,7 @@ theorem exists_triangulation_complexProjectiveZeroLoci {N k : ℕ}
       (P : Fin k → PreAbstractSimplicialComplex (Fin m)),
       (∀ j, P j ≤ K.toPreAbstractSimplicialComplex) ∧
       ∀ j (x : Realization K),
-        Φ x ∈ complexProjectiveZeroLocus (F j) ↔ x.1.support ∈ P j := by
+        Φ x ∈ complexProjectiveZeroLocus (F j) ↔ x.val.support ∈ P j := by
   let idx := (Fin (N + 1) × Fin (N + 1)) ⊕ (Fin (N + 1) × Fin (N + 1))
   let d : ℕ := Fintype.card idx
   let eIdx : idx ≃ Fin d := Fintype.equivFin idx

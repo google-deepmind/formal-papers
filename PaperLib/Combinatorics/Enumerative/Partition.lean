@@ -56,6 +56,11 @@ numbers $p(n)$:
   `Nat.Partition.card_partition_eq_sum_pentagonal`,
   `Nat.Partition.card_partition_eq_sum_neg_negOnePow`:
   partition generating series, pentagonal reciprocity, and Euler's pentagonal recurrence.
+
+## References
+
+* Isaac Konan, *A Bijective Proof of a Generalization of the Non-Negative Crank-Odd Mex
+  Identity*, arXiv:2203.04267 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -513,11 +518,11 @@ def durfeeDecompEquiv (d : ℕ) :
     {μ : YoungDiagram // μ.durfee = d} ≃
       {α : YoungDiagram // α.rowLen 0 ≤ d} × {β : YoungDiagram // β.rowLen 0 ≤ d} where
   toFun μ :=
-    (⟨μ.1.durfeeRightArm, μ.1.durfeeRightArm_rowLen_zero_le.trans_eq μ.2⟩,
-     ⟨μ.1.durfeeBottomLeg, μ.1.durfeeBottomLeg_rowLen_zero_le.trans_eq μ.2⟩)
+    (⟨μ.val.durfeeRightArm, μ.val.durfeeRightArm_rowLen_zero_le.trans_eq μ.property⟩,
+     ⟨μ.val.durfeeBottomLeg, μ.val.durfeeBottomLeg_rowLen_zero_le.trans_eq μ.property⟩)
   invFun p :=
-    ⟨ofDurfeeDecomp d p.1.1 p.2.1 p.1.2 p.2.2,
-     durfee_ofDurfeeDecomp d p.1.1 p.2.1 p.1.2 p.2.2⟩
+    ⟨ofDurfeeDecomp d p.1.val p.2.val p.1.property p.2.property,
+     durfee_ofDurfeeDecomp d p.1.val p.2.val p.1.property p.2.property⟩
   left_inv := by
     rintro ⟨μ, rfl⟩
     ext1
@@ -532,8 +537,8 @@ def durfeeDecompEquiv (d : ℕ) :
 @[simp]
 theorem durfeeDecompEquiv_apply (d : ℕ) (μ : {μ : YoungDiagram // μ.durfee = d}) :
     durfeeDecompEquiv d μ =
-      (⟨μ.1.durfeeRightArm, μ.1.durfeeRightArm_rowLen_zero_le.trans_eq μ.2⟩,
-       ⟨μ.1.durfeeBottomLeg, μ.1.durfeeBottomLeg_rowLen_zero_le.trans_eq μ.2⟩) :=
+      (⟨μ.val.durfeeRightArm, μ.val.durfeeRightArm_rowLen_zero_le.trans_eq μ.property⟩,
+       ⟨μ.val.durfeeBottomLeg, μ.val.durfeeBottomLeg_rowLen_zero_le.trans_eq μ.property⟩) :=
   rfl
 
 /-- Inverse evaluation of `YoungDiagram.durfeeDecompEquiv`. -/
@@ -541,8 +546,8 @@ theorem durfeeDecompEquiv_apply (d : ℕ) (μ : {μ : YoungDiagram // μ.durfee 
 theorem durfeeDecompEquiv_symm_apply (d : ℕ)
     (p : {α : YoungDiagram // α.rowLen 0 ≤ d} × {β : YoungDiagram // β.rowLen 0 ≤ d}) :
     (durfeeDecompEquiv d).symm p =
-      ⟨ofDurfeeDecomp d p.1.1 p.2.1 p.1.2 p.2.2,
-       durfee_ofDurfeeDecomp d p.1.1 p.2.1 p.1.2 p.2.2⟩ :=
+      ⟨ofDurfeeDecomp d p.1.val p.2.val p.1.property p.2.property,
+       durfee_ofDurfeeDecomp d p.1.val p.2.val p.1.property p.2.property⟩ :=
   rfl
 
 end YoungDiagram

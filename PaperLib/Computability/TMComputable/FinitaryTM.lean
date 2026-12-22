@@ -362,7 +362,7 @@ lemma addLeft_eq_halt_iff (p : ℕ) {m : ℕ} (q : FinitaryTMState m) :
 
 /-- Prefix-shifted states in `FinitaryTMState (p + m)` never hit working states below $p$. -/
 theorem addLeft_ne_work_of_lt (p : ℕ) {m : ℕ} (q : FinitaryTMState m)
-    {r : Fin (p + m)} (hr : r.1 < p) : addLeft p q ≠ .work r := by
+    {r : Fin (p + m)} (hr : r.val < p) : addLeft p q ≠ .work r := by
   cases q with
   | halt => nofun
   | work i =>
@@ -378,7 +378,7 @@ theorem castLE_addLeft_zero {m : ℕ} (h : 0 + m ≤ m) (q : FinitaryTMState m) 
     castLE h (addLeft 0 q) = q := by
   cases q with
   | halt => rfl
-  | work i => exact congrArg work (Fin.ext (Nat.zero_add i.1))
+  | work i => exact congrArg work (Fin.ext (Nat.zero_add i.val))
 
 /-- Composing `addLeft p` with `addLeft p'` agrees with `addLeft (p + p')` along
 $p + (p' + m) \le (p + p') + m$. -/
@@ -388,7 +388,7 @@ theorem castLE_addLeft_addLeft (p p' : ℕ) {m : ℕ} (h : p + (p' + m) ≤ (p +
     castLE h (addLeft p (addLeft p' q)) = addLeft (p + p') q := by
   cases q with
   | halt => rfl
-  | work i => exact congrArg work (Fin.ext (Nat.add_assoc p p' i.1).symm)
+  | work i => exact congrArg work (Fin.ext (Nat.add_assoc p p' i.val).symm)
 
 end FinitaryTMState
 
@@ -753,8 +753,8 @@ reachable states via `FinitaryTMState.castLE` and mapping padded states $i \ge m
 def castLE (h : m ≤ n) (M : FinitaryTM m) : FinitaryTM n where
   initState := FinitaryTMState.castLE h M.initState
   trans i b :=
-    if hi : i.1 < m then
-      let res := M.trans ⟨i.1, hi⟩ b
+    if hi : i.val < m then
+      let res := M.trans ⟨i.val, hi⟩ b
       (FinitaryTMState.castLE h res.1, res.2.1, res.2.2)
     else
       (.halt, false, .stay)
@@ -764,8 +764,8 @@ lemma castLE_def (h : m ≤ n) (M : FinitaryTM m) :
     M.castLE h =
       { initState := FinitaryTMState.castLE h M.initState
         trans := fun i b ↦
-          if hi : i.1 < m then
-            let res := M.trans ⟨i.1, hi⟩ b
+          if hi : i.val < m then
+            let res := M.trans ⟨i.val, hi⟩ b
             (FinitaryTMState.castLE h res.1, res.2.1, res.2.2)
           else
             (.halt, false, .stay) } := rfl
@@ -781,7 +781,7 @@ lemma castLE_rfl (h : n ≤ n) (M : FinitaryTM n) : M.castLE h = M := by
   ext : 1
   · exact FinitaryTMState.castLE_rfl h M.initState
   · funext i b
-    simp only [castLE, i.2, ↓reduceDIte]
+    simp only [castLE, i.isLt, ↓reduceDIte]
     rcases hres : M.trans i b with ⟨q, bw, d⟩
     simp [FinitaryTMState.castLE_rfl]
 
@@ -793,10 +793,10 @@ lemma castLE_castLE {l : ℕ} (h₁ : l ≤ m) (h₂ : m ≤ n) (M : FinitaryTM 
   · exact FinitaryTMState.castLE_castLE h₁ h₂ M.initState
   · funext i b
     dsimp [castLE]
-    by_cases hi₁ : i.1 < l
-    · have hi₂ : i.1 < m := lt_of_lt_of_le hi₁ h₁
+    by_cases hi₁ : i.val < l
+    · have hi₂ : i.val < m := lt_of_lt_of_le hi₁ h₁
       simp [hi₁, hi₂, FinitaryTMState.castLE_castLE]
-    · by_cases hi₂ : i.1 < m <;> simp [hi₁, hi₂]
+    · by_cases hi₂ : i.val < m <;> simp [hi₁, hi₂]
 
 /-- State padding `FinitaryTM.castLE` is injective for every $m \le n$. -/
 theorem castLE_injective (h : m ≤ n) : Function.Injective (FinitaryTM.castLE h) := by
@@ -805,7 +805,7 @@ theorem castLE_injective (h : m ≤ n) : Function.Injective (FinitaryTM.castLE h
   · exact FinitaryTMState.castLE_injective h (congrArg FinitaryTM.initState hM)
   · funext i b
     have htr := congrFun (congrFun (congrArg FinitaryTM.trans hM) (Fin.castLE h i)) b
-    simp only [castLE, Fin.val_castLE, i.2, ↓reduceDIte] at htr
+    simp only [castLE, Fin.val_castLE, i.isLt, ↓reduceDIte] at htr
     rcases h₁ : M₁.trans i b with ⟨q₁, b₁, d₁⟩
     rcases h₂ : M₂.trans i b with ⟨q₂, b₂, d₂⟩
     rw [h₁, h₂] at htr
@@ -834,7 +834,7 @@ theorem evalSteps_castLE (h : m ≤ n) (M : FinitaryTM m) (k : ℕ) (input : ℕ
     rcases M.evalSteps k input with ⟨q, head, tape⟩
     cases q with
     | halt => rfl
-    | work i => simp [step, castLE, i.2]
+    | work i => simp [step, castLE, i.isLt]
 
 /-- State padding preserves halting at step $k$ on every input tape. -/
 @[grind =]

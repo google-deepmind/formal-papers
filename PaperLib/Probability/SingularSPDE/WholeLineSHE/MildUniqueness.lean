@@ -77,7 +77,7 @@ theorem exists_continuous_modification_Icc_real {μ : Measure Ω} {T : ℝ} (hT 
     (hX_inc : ∀ (k : ℤ) (t₁ t₂ : Icc (0 : ℝ) T) (x₁ x₂ : ℝ),
       x₁ ∈ Icc (k : ℝ) ((k : ℝ) + 1) → x₂ ∈ Icc (k : ℝ) ((k : ℝ) + 1) →
       ∫ om, (X t₁ x₁ om - X t₂ x₂ om) ^ (2 * m) ∂μ ≤
-        A k * (|t₁.1 - t₂.1| + |x₁ - x₂|) ^ q) :
+        A k * (|t₁.val - t₂.val| + |x₁ - x₂|) ^ q) :
     ∃ Y : Ω → C(Icc (0 : ℝ) T, C(ℝ, ℝ)),
       Measurable Y ∧ ∀ (t : Icc (0 : ℝ) T) (x : ℝ), (fun om ↦ Y om t x) =ᵐ[μ] X t x := by
   classical
@@ -86,8 +86,8 @@ theorem exists_continuous_modification_Icc_real {μ : Measure Ω} {T : ℝ} (hT 
   have hT_le_L : T ≤ L := le_max_left T 1
   have h1_le_L : (1 : ℝ) ≤ L := le_max_right T 1
   let mapBox : ℤ → (Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1) → Icc (0 : ℝ) T × ℝ := fun k p ↦
-    (⟨T * p.1.1, mul_nonneg hT.le p.1.2.1, mul_le_of_le_one_right hT.le p.1.2.2⟩,
-      (k : ℝ) + p.2.1)
+    (⟨T * p.1.val, mul_nonneg hT.le p.1.property.1, mul_le_of_le_one_right hT.le p.1.property.2⟩,
+      (k : ℝ) + p.2.val)
   have hbox : ∀ k : ℤ, ∃ Yk : Ω → C(Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1, ℝ),
       Measurable Yk ∧ ∀ p, (fun om ↦ Yk om p) =ᵐ[μ] X (mapBox k p).1 (mapBox k p).2 := by
     intro k
@@ -96,24 +96,26 @@ theorem exists_continuous_modification_Icc_real {μ : Measure Ω} {T : ℝ} (hT 
       (X := fun p om ↦ X (mapBox k p).1 (mapBox k p).2 om)
       (fun p ↦ hX_meas _ _) (fun p ↦ hX_lp _ _) (fun p₁ p₂ ↦ by
         have hx1 : (mapBox k p₁).2 ∈ Icc (k : ℝ) ((k : ℝ) + 1) :=
-          ⟨by dsimp only [mapBox]; linarith [p₁.2.2.1], by dsimp only [mapBox]; linarith [p₁.2.2.2]⟩
+          ⟨by dsimp only [mapBox]; linarith [p₁.2.property.1],
+            by dsimp only [mapBox]; linarith [p₁.2.property.2]⟩
         have hx2 : (mapBox k p₂).2 ∈ Icc (k : ℝ) ((k : ℝ) + 1) :=
-          ⟨by dsimp only [mapBox]; linarith [p₂.2.2.1], by dsimp only [mapBox]; linarith [p₂.2.2.2]⟩
+          ⟨by dsimp only [mapBox]; linarith [p₂.2.property.1],
+            by dsimp only [mapBox]; linarith [p₂.2.property.2]⟩
         refine (hX_inc k (mapBox k p₁).1 (mapBox k p₂).1 (mapBox k p₁).2 (mapBox k p₂).2
           hx1 hx2).trans ?_
-        have hd : |(mapBox k p₁).1.1 - (mapBox k p₂).1.1| +
+        have hd : |(mapBox k p₁).1.val - (mapBox k p₂).1.val| +
             |(mapBox k p₁).2 - (mapBox k p₂).2| ≤
-            L * (|p₁.1.1 - p₂.1.1| + |p₁.2.1 - p₂.2.1|) := by
+            L * (|p₁.1.val - p₂.1.val| + |p₁.2.val - p₂.2.val|) := by
           dsimp only [mapBox]
           rw [← mul_sub, abs_mul, abs_of_pos hT, add_sub_add_left_eq_sub]
-          nlinarith [abs_nonneg (p₁.1.1 - p₂.1.1), abs_nonneg (p₁.2.1 - p₂.2.1)]
-        calc A k * (|(mapBox k p₁).1.1 - (mapBox k p₂).1.1| +
+          nlinarith [abs_nonneg (p₁.1.val - p₂.1.val), abs_nonneg (p₁.2.val - p₂.2.val)]
+        calc A k * (|(mapBox k p₁).1.val - (mapBox k p₂).1.val| +
               |(mapBox k p₁).2 - (mapBox k p₂).2|) ^ q
-            ≤ A k * (L * (|p₁.1.1 - p₂.1.1| + |p₁.2.1 - p₂.2.1|)) ^ q :=
+            ≤ A k * (L * (|p₁.1.val - p₂.1.val| + |p₁.2.val - p₂.2.val|)) ^ q :=
               mul_le_mul_of_nonneg_left
                 (Real.rpow_le_rpow (add_nonneg (abs_nonneg _) (abs_nonneg _)) hd (by linarith))
                 (hA k)
-          _ = A k * L ^ q * (|p₁.1.1 - p₂.1.1| + |p₁.2.1 - p₂.2.1|) ^ q := by
+          _ = A k * L ^ q * (|p₁.1.val - p₂.1.val| + |p₁.2.val - p₂.2.val|) ^ q := by
               rw [Real.mul_rpow hL_pos.le (add_nonneg (abs_nonneg _) (abs_nonneg _)), mul_assoc])
     exact ⟨Yk, hYk_m, hYk_mod⟩
   choose Yk hYk_m hYk_mod using hbox
@@ -149,7 +151,7 @@ theorem exists_continuous_modification_Icc_real {μ : Measure Ω} {T : ℝ} (hT 
       have hu_mem : u ∈ closure Q := by rw [hQ_dense.closure_eq]; trivial
       exact hcl.closure_subset_iff.mpr hsub hu_mem
   let tUnit : Icc (0 : ℝ) T → Icc (0 : ℝ) 1 := fun t ↦
-    ⟨t.1 / T, div_nonneg t.2.1 hT.le, (div_le_one hT).mpr t.2.2⟩
+    ⟨t.val / T, div_nonneg t.property.1 hT.le, (div_le_one hT).mpr t.property.2⟩
   let rawFun : Ω → (Icc (0 : ℝ) T × ℝ) → ℝ := fun om p ↦
     Yk ⌊p.2⌋ om (tUnit p.1,
       ⟨p.2 - (⌊p.2⌋ : ℝ), sub_nonneg.mpr (Int.floor_le p.2),
@@ -232,7 +234,7 @@ theorem exists_continuous_modification_Icc_real {μ : Measure Ω} {T : ℝ} (hT 
     sub_le_iff_le_add'.mpr (Int.lt_floor_add_one x).le⟩
   have hmap : mapBox ⌊x⌋ (tUnit t, v_x) = (t, x) := by
     ext
-    · dsimp only [mapBox, tUnit]; exact mul_div_cancel₀ t.1 hT.ne'
+    · dsimp only [mapBox, tUnit]; exact mul_div_cancel₀ t.val hT.ne'
     · dsimp only [mapBox, v_x]; ring
   filter_upwards [hG_ae, hYk_mod ⌊x⌋ (tUnit t, v_x)] with om hom hmod
   dsimp only [Y]; rw [dite_eq_left hom]
@@ -251,11 +253,11 @@ theorem exists_continuous_modification_Ioc_real {μ : Measure Ω} {T : ℝ} (hT 
     (hX_meas : ∀ t x, Measurable (X t x))
     (hX_lp : ∀ t x, MemLp (X t x) (2 * m : ℕ) μ)
     (hX_inc : ∀ (j : ℕ) (k : ℤ) (t₁ t₂ : Ioc (0 : ℝ) T) (x₁ x₂ : ℝ),
-      t₁.1 ∈ Icc (T / (j + 2 : ℝ)) (T / (j + 1 : ℝ)) →
-      t₂.1 ∈ Icc (T / (j + 2 : ℝ)) (T / (j + 1 : ℝ)) →
+      t₁.val ∈ Icc (T / (j + 2 : ℝ)) (T / (j + 1 : ℝ)) →
+      t₂.val ∈ Icc (T / (j + 2 : ℝ)) (T / (j + 1 : ℝ)) →
       x₁ ∈ Icc (k : ℝ) ((k : ℝ) + 1) → x₂ ∈ Icc (k : ℝ) ((k : ℝ) + 1) →
       ∫ om, (X t₁ x₁ om - X t₂ x₂ om) ^ (2 * m) ∂μ ≤
-        A j k * (|t₁.1 - t₂.1| + |x₁ - x₂|) ^ q) :
+        A j k * (|t₁.val - t₂.val| + |x₁ - x₂|) ^ q) :
     ∃ Y : Ω → C(Ioc (0 : ℝ) T, C(ℝ, ℝ)),
       Measurable Y ∧ ∀ (t : Ioc (0 : ℝ) T) (x : ℝ), (fun om ↦ Y om t x) =ᵐ[μ] X t x := by
   classical
@@ -271,9 +273,10 @@ theorem exists_continuous_modification_Ioc_real {μ : Measure Ω} {T : ℝ} (hT 
   have hL_pos : ∀ j, 0 < max (bPt j - aPt j) 1 := fun j ↦
     lt_of_lt_of_le zero_lt_one (le_max_right _ _)
   let mapBox : ℕ → ℤ → (Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1) → Ioc (0 : ℝ) T × ℝ := fun j k p ↦
-    (⟨aPt j + (bPt j - aPt j) * p.1.1,
-      add_pos_of_pos_of_nonneg (ha_pos j) (mul_nonneg (sub_nonneg.mpr (ha_lt_b j).le) p.1.2.1),
-      by nlinarith [p.1.2.2, ha_lt_b j, hb_le_T j]⟩, (k : ℝ) + p.2.1)
+    (⟨aPt j + (bPt j - aPt j) * p.1.val,
+      add_pos_of_pos_of_nonneg (ha_pos j)
+        (mul_nonneg (sub_nonneg.mpr (ha_lt_b j).le) p.1.property.1),
+      by nlinarith [p.1.property.2, ha_lt_b j, hb_le_T j]⟩, (k : ℝ) + p.2.val)
   have hbox : ∀ (j : ℕ) (k : ℤ), ∃ Yjk : Ω → C(Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1, ℝ),
       Measurable Yjk ∧ ∀ p, (fun om ↦ Yjk om p) =ᵐ[μ] X (mapBox j k p).1 (mapBox j k p).2 := by
     intro j k
@@ -284,36 +287,36 @@ theorem exists_continuous_modification_Ioc_real {μ : Measure Ω} {T : ℝ} (hT 
       (X := fun p om ↦ X (mapBox j k p).1 (mapBox j k p).2 om)
       (fun p ↦ hX_meas _ _) (fun p ↦ hX_lp _ _) (fun p₁ p₂ ↦ by
         have hba : 0 < bPt j - aPt j := sub_pos.mpr (ha_lt_b j)
-        have ht1 : (mapBox j k p₁).1.1 ∈ Icc (aPt j) (bPt j) :=
-          ⟨by dsimp only [mapBox]; nlinarith [p₁.1.2.1],
-            by dsimp only [mapBox]; nlinarith [p₁.1.2.2]⟩
-        have ht2 : (mapBox j k p₂).1.1 ∈ Icc (aPt j) (bPt j) :=
-          ⟨by dsimp only [mapBox]; nlinarith [p₂.1.2.1],
-            by dsimp only [mapBox]; nlinarith [p₂.1.2.2]⟩
+        have ht1 : (mapBox j k p₁).1.val ∈ Icc (aPt j) (bPt j) :=
+          ⟨by dsimp only [mapBox]; nlinarith [p₁.1.property.1],
+            by dsimp only [mapBox]; nlinarith [p₁.1.property.2]⟩
+        have ht2 : (mapBox j k p₂).1.val ∈ Icc (aPt j) (bPt j) :=
+          ⟨by dsimp only [mapBox]; nlinarith [p₂.1.property.1],
+            by dsimp only [mapBox]; nlinarith [p₂.1.property.2]⟩
         have hx1 : (mapBox j k p₁).2 ∈ Icc (k : ℝ) ((k : ℝ) + 1) :=
-          ⟨by dsimp only [mapBox]; linarith [p₁.2.2.1],
-            by dsimp only [mapBox]; linarith [p₁.2.2.2]⟩
+          ⟨by dsimp only [mapBox]; linarith [p₁.2.property.1],
+            by dsimp only [mapBox]; linarith [p₁.2.property.2]⟩
         have hx2 : (mapBox j k p₂).2 ∈ Icc (k : ℝ) ((k : ℝ) + 1) :=
-          ⟨by dsimp only [mapBox]; linarith [p₂.2.2.1],
-            by dsimp only [mapBox]; linarith [p₂.2.2.2]⟩
+          ⟨by dsimp only [mapBox]; linarith [p₂.2.property.1],
+            by dsimp only [mapBox]; linarith [p₂.2.property.2]⟩
         refine (hX_inc j k (mapBox j k p₁).1 (mapBox j k p₂).1
           (mapBox j k p₁).2 (mapBox j k p₂).2 ht1 ht2 hx1 hx2).trans ?_
-        have hd : |(mapBox j k p₁).1.1 - (mapBox j k p₂).1.1| +
+        have hd : |(mapBox j k p₁).1.val - (mapBox j k p₂).1.val| +
             |(mapBox j k p₁).2 - (mapBox j k p₂).2| ≤
-            Lj * (|p₁.1.1 - p₂.1.1| + |p₁.2.1 - p₂.2.1|) := by
+            Lj * (|p₁.1.val - p₂.1.val| + |p₁.2.val - p₂.2.val|) := by
           dsimp only [mapBox]
           rw [add_sub_add_left_eq_sub, add_sub_add_left_eq_sub, ← mul_sub, abs_mul,
             abs_of_pos hba]
           have h1 : bPt j - aPt j ≤ Lj := le_max_left _ _
           have h2 : (1 : ℝ) ≤ Lj := le_max_right _ _
-          nlinarith [abs_nonneg (p₁.1.1 - p₂.1.1), abs_nonneg (p₁.2.1 - p₂.2.1)]
-        calc A j k * (|(mapBox j k p₁).1.1 - (mapBox j k p₂).1.1| +
+          nlinarith [abs_nonneg (p₁.1.val - p₂.1.val), abs_nonneg (p₁.2.val - p₂.2.val)]
+        calc A j k * (|(mapBox j k p₁).1.val - (mapBox j k p₂).1.val| +
               |(mapBox j k p₁).2 - (mapBox j k p₂).2|) ^ q
-            ≤ A j k * (Lj * (|p₁.1.1 - p₂.1.1| + |p₁.2.1 - p₂.2.1|)) ^ q :=
+            ≤ A j k * (Lj * (|p₁.1.val - p₂.1.val| + |p₁.2.val - p₂.2.val|)) ^ q :=
               mul_le_mul_of_nonneg_left
                 (Real.rpow_le_rpow (add_nonneg (abs_nonneg _) (abs_nonneg _)) hd (by linarith))
                 (hA j k)
-          _ = A j k * Lj ^ q * (|p₁.1.1 - p₂.1.1| + |p₁.2.1 - p₂.2.1|) ^ q := by
+          _ = A j k * Lj ^ q * (|p₁.1.val - p₂.1.val| + |p₁.2.val - p₂.2.val|) ^ q := by
               rw [Real.mul_rpow hLj.le (add_nonneg (abs_nonneg _) (abs_nonneg _)), mul_assoc])
     exact ⟨Yjk, hY_m, hY_mod⟩
   choose Yjk hYjk_m hYjk_mod using hbox
@@ -374,51 +377,52 @@ theorem exists_continuous_modification_Ioc_real {μ : Measure Ω} {T : ℝ} (hT 
         have ht := hom.2; simp only [Gt, mem_iInter, mem_ofPred_eq] at ht; exact ht j k u hu
     have hv : v ∈ closure Q := by rw [hQ_dense.closure_eq]; trivial
     exact hcl.closure_subset_iff.mpr hsub hv
-  let jIdx : Ioc (0 : ℝ) T → ℕ := fun t ↦ Nat.floor (T / t.1) - 1
-  have hjIdx_mem : ∀ t : Ioc (0 : ℝ) T, aPt (jIdx t) < t.1 ∧ t.1 ≤ bPt (jIdx t) := fun t ↦ by
-    have hge1 : ((1 : ℕ) : ℝ) ≤ T / t.1 := by simpa using (one_le_div t.2.1).mpr t.2.2
-    have hfl1 : 1 ≤ Nat.floor (T / t.1) := Nat.le_floor hge1
-    have hadd1 : ((jIdx t : ℝ) + 1) = (Nat.floor (T / t.1) : ℝ) := by
+  let jIdx : Ioc (0 : ℝ) T → ℕ := fun t ↦ Nat.floor (T / t.val) - 1
+  have hjIdx_mem : ∀ t : Ioc (0 : ℝ) T, aPt (jIdx t) < t.val ∧ t.val ≤ bPt (jIdx t) := fun t ↦ by
+    have hge1 : ((1 : ℕ) : ℝ) ≤ T / t.val := by
+      simpa using (one_le_div t.property.1).mpr t.property.2
+    have hfl1 : 1 ≤ Nat.floor (T / t.val) := Nat.le_floor hge1
+    have hadd1 : ((jIdx t : ℝ) + 1) = (Nat.floor (T / t.val) : ℝ) := by
       dsimp only [jIdx]; rw [Nat.cast_sub hfl1]; simp
-    have hadd2 : ((jIdx t : ℝ) + 2) = (Nat.floor (T / t.1) : ℝ) + 1 := by linarith
+    have hadd2 : ((jIdx t : ℝ) + 2) = (Nat.floor (T / t.val) : ℝ) + 1 := by linarith
     refine ⟨?_, ?_⟩
     · dsimp only [aPt]; rw [hadd2, div_lt_iff₀ (by positivity)]
-      have hlt : T / t.1 < (Nat.floor (T / t.1) : ℝ) + 1 := Nat.lt_floor_add_one (T / t.1)
-      have hmul := (div_lt_iff₀ t.2.1).mp hlt
+      have hlt : T / t.val < (Nat.floor (T / t.val) : ℝ) + 1 := Nat.lt_floor_add_one (T / t.val)
+      have hmul := (div_lt_iff₀ t.property.1).mp hlt
       linarith
     · dsimp only [bPt]; rw [hadd1, le_div_iff₀ (by positivity)]
-      have hle : (Nat.floor (T / t.1) : ℝ) ≤ T / t.1 := Nat.floor_le (by positivity)
-      have hmul := (le_div_iff₀ t.2.1).mp hle
+      have hle : (Nat.floor (T / t.val) : ℝ) ≤ T / t.val := Nat.floor_le (by positivity)
+      have hmul := (le_div_iff₀ t.property.1).mp hle
       linarith
-  have hjIdx_eq : ∀ {j : ℕ} {t : Ioc (0 : ℝ) T}, aPt j < t.1 → t.1 ≤ bPt j → jIdx t = j := by
+  have hjIdx_eq : ∀ {j : ℕ} {t : Ioc (0 : ℝ) T}, aPt j < t.val → t.val ≤ bPt j → jIdx t = j := by
     intro j t h1 h2
-    have hle : ((j + 1 : ℕ) : ℝ) ≤ T / t.1 := by
-      rw [le_div_iff₀ t.2.1]; push_cast
+    have hle : ((j + 1 : ℕ) : ℝ) ≤ T / t.val := by
+      rw [le_div_iff₀ t.property.1]; push_cast
       have := (le_div_iff₀ (by positivity : (0 : ℝ) < (j : ℝ) + 1)).mp h2; linarith
-    have hlt : T / t.1 < ((j + 1 : ℕ) : ℝ) + 1 := by
-      rw [div_lt_iff₀ t.2.1]; push_cast
+    have hlt : T / t.val < ((j + 1 : ℕ) : ℝ) + 1 := by
+      rw [div_lt_iff₀ t.property.1]; push_cast
       have := (div_lt_iff₀ (by positivity : (0 : ℝ) < (j : ℝ) + 2)).mp h1; linarith
-    have hfl : Nat.floor (T / t.1) = j + 1 :=
-      (Nat.floor_eq_iff (div_nonneg hT.le t.2.1.le)).mpr ⟨hle, hlt⟩
+    have hfl : Nat.floor (T / t.val) = j + 1 :=
+      (Nat.floor_eq_iff (div_nonneg hT.le t.property.1.le)).mpr ⟨hle, hlt⟩
     dsimp only [jIdx]; omega
   let rawFun : Ω → (Ioc (0 : ℝ) T × ℝ) → ℝ := fun om p ↦
     let j := jIdx p.1
     let k := ⌊p.2⌋
     Yjk j k om
-      (⟨(p.1.1 - aPt j) / (bPt j - aPt j),
+      (⟨(p.1.val - aPt j) / (bPt j - aPt j),
           div_nonneg (sub_nonneg.mpr (hjIdx_mem p.1).1.le) (sub_nonneg.mpr (ha_lt_b j).le),
           (div_le_one (sub_pos.mpr (ha_lt_b j))).mpr (sub_le_sub_right (hjIdx_mem p.1).2 _)⟩,
         ⟨p.2 - (k : ℝ), sub_nonneg.mpr (Int.floor_le p.2),
           sub_le_iff_le_add'.mpr (Int.lt_floor_add_one p.2).le⟩)
   have hraw_box : ∀ om ∈ G, ∀ (j : ℕ) (k : ℤ) (p : Ioc (0 : ℝ) T × ℝ)
-      (ht : p.1.1 ∈ Icc (aPt j) (bPt j)) (hx : p.2 ∈ Icc (k : ℝ) ((k : ℝ) + 1)),
+      (ht : p.1.val ∈ Icc (aPt j) (bPt j)) (hx : p.2 ∈ Icc (k : ℝ) ((k : ℝ) + 1)),
       rawFun om p = Yjk j k om
-        (⟨(p.1.1 - aPt j) / (bPt j - aPt j),
+        (⟨(p.1.val - aPt j) / (bPt j - aPt j),
             div_nonneg (sub_nonneg.mpr ht.1) (sub_nonneg.mpr (ha_lt_b j).le),
             (div_le_one (sub_pos.mpr (ha_lt_b j))).mpr (sub_le_sub_right ht.2 _)⟩,
           ⟨p.2 - (k : ℝ), sub_nonneg.mpr hx.1, sub_le_iff_le_add'.mpr hx.2⟩) := by
     intro om hom j k p ht hx
-    let vt : Icc (0 : ℝ) 1 := ⟨(p.1.1 - aPt j) / (bPt j - aPt j),
+    let vt : Icc (0 : ℝ) 1 := ⟨(p.1.val - aPt j) / (bPt j - aPt j),
       div_nonneg (sub_nonneg.mpr ht.1) (sub_nonneg.mpr (ha_lt_b j).le),
       (div_le_one (sub_pos.mpr (ha_lt_b j))).mpr (sub_le_sub_right ht.2 _)⟩
     let vx : Icc (0 : ℝ) 1 := ⟨p.2 - (k : ℝ), sub_nonneg.mpr hx.1, sub_le_iff_le_add'.mpr hx.2⟩
@@ -443,7 +447,7 @@ theorem exists_continuous_modification_Ioc_real {μ : Measure Ω} {T : ℝ} (hT 
     change Yjk (jIdx p.1) k om _ = Yjk j k om (vt, vx)
     rcases lt_or_eq_of_le ht.1 with hlt | heq
     · have hj : jIdx p.1 = j := hjIdx_eq hlt ht.2
-      have harg : (⟨(p.1.1 - aPt (jIdx p.1)) / (bPt (jIdx p.1) - aPt (jIdx p.1)),
+      have harg : (⟨(p.1.val - aPt (jIdx p.1)) / (bPt (jIdx p.1) - aPt (jIdx p.1)),
           div_nonneg (sub_nonneg.mpr (hjIdx_mem p.1).1.le)
             (sub_nonneg.mpr (ha_lt_b (jIdx p.1)).le),
           (div_le_one (sub_pos.mpr (ha_lt_b (jIdx p.1)))).mpr
@@ -452,7 +456,7 @@ theorem exists_continuous_modification_Ioc_real {μ : Measure Ω} {T : ℝ} (hT 
       rw [harg, hj]
     · have hj : jIdx p.1 = j + 1 :=
         hjIdx_eq (by rw [← heq, ← hb_succ j]; exact ha_lt_b (j + 1)) (by rw [← heq, hb_succ j])
-      have harg1 : (⟨(p.1.1 - aPt (jIdx p.1)) / (bPt (jIdx p.1) - aPt (jIdx p.1)),
+      have harg1 : (⟨(p.1.val - aPt (jIdx p.1)) / (bPt (jIdx p.1) - aPt (jIdx p.1)),
           div_nonneg (sub_nonneg.mpr (hjIdx_mem p.1).1.le)
             (sub_nonneg.mpr (ha_lt_b (jIdx p.1)).le),
           (div_le_one (sub_pos.mpr (ha_lt_b (jIdx p.1)))).mpr
@@ -463,13 +467,13 @@ theorem exists_continuous_modification_Ioc_real {μ : Measure Ω} {T : ℝ} (hT 
       rw [harg1, harg0, hj, hglue_t om hom j k vx]
   have hraw_cont : ∀ om ∈ G, Continuous (rawFun om) := fun om hom ↦ by
     let R : ℕ × ℤ → Set (Ioc (0 : ℝ) T × ℝ) := fun c ↦
-      {p | p.1.1 ∈ Icc (aPt c.1) (bPt c.1) ∧ p.2 ∈ Icc (c.2 : ℝ) ((c.2 : ℝ) + 1)}
+      {p | p.1.val ∈ Icc (aPt c.1) (bPt c.1) ∧ p.2 ∈ Icc (c.2 : ℝ) ((c.2 : ℝ) + 1)}
     have hR_cl : ∀ c : ℕ × ℤ, IsClosed (R c) := fun c ↦
-      (isClosed_Icc.preimage (continuous_subtype_val.comp continuous_fst)).inter
+      (isClosed_Icc.preimage (continuous_subtypeVal.comp continuous_fst)).inter
         (isClosed_Icc.preimage continuous_snd)
     have hR_cont : ∀ c : ℕ × ℤ, ContinuousOn (rawFun om) (R c) := fun c ↦ by
       let clampT : Ioc (0 : ℝ) T → Icc (0 : ℝ) 1 := fun t ↦
-        ⟨max 0 (min 1 ((t.1 - aPt c.1) / (bPt c.1 - aPt c.1))),
+        ⟨max 0 (min 1 ((t.val - aPt c.1) / (bPt c.1 - aPt c.1))),
           le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩
       let clampX : ℝ → Icc (0 : ℝ) 1 := fun x ↦
         ⟨max 0 (min 1 (x - (c.2 : ℝ))), le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩
@@ -498,30 +502,30 @@ theorem exists_continuous_modification_Ioc_real {μ : Measure Ω} {T : ℝ} (hT 
       · exact ⟨k₀, by simp, ⟨hgt.le, h2.le⟩⟩
     by_cases hj0 : j₀ = 0
     · have hnhds : {p : Ioc (0 : ℝ) T × ℝ |
-          aPt 1 < p.1.1 ∧ ((k₀ - 1 : ℤ) : ℝ) < p.2 ∧ p.2 < (k₀ : ℝ) + 1} ∈ 𝓝 p₀ := by
-        refine ((isOpen_lt continuous_const (continuous_subtype_val.comp continuous_fst)).inter
+          aPt 1 < p.1.val ∧ ((k₀ - 1 : ℤ) : ℝ) < p.2 ∧ p.2 < (k₀ : ℝ) + 1} ∈ 𝓝 p₀ := by
+        refine ((isOpen_lt continuous_const (continuous_subtypeVal.comp continuous_fst)).inter
           ((isOpen_lt continuous_const continuous_snd).inter
             (isOpen_lt continuous_snd continuous_const))).mem_nhds ?_
         have ha10 : aPt 1 < aPt 0 := by rw [← hb_succ 0]; exact ha_lt_b 1
-        have hp1 : aPt 0 < p₀.1.1 := by simpa [j₀, hj0] using (hjIdx_mem p₀.1).1
+        have hp1 : aPt 0 < p₀.1.val := by simpa [j₀, hj0] using (hjIdx_mem p₀.1).1
         refine ⟨ha10.trans hp1, ?_, Int.lt_floor_add_one p₀.2⟩
         change ((k₀ - 1 : ℤ) : ℝ) < p₀.2
         rw [Int.cast_sub, Int.cast_one]
         exact (sub_one_lt (k₀ : ℝ)).trans_le (Int.floor_le p₀.2)
       refine hcont_F.continuousAt (Filter.mem_of_superset hnhds fun p hp ↦ ?_)
       obtain ⟨k, hkF, hxk⟩ := hmem_x p.2 hp.2.1 hp.2.2
-      rcases le_or_gt p.1.1 (aPt 0) with hle | hgt
+      rcases le_or_gt p.1.val (aPt 0) with hle | hgt
       · exact mem_biUnion (x := (1, k))
           (Finset.mem_product.mpr ⟨by dsimp only; rw [hj0]; decide, hkF⟩)
           ⟨⟨hp.1.le, by rwa [hb_succ 0]⟩, hxk⟩
       · exact mem_biUnion (x := (0, k))
           (Finset.mem_product.mpr ⟨by dsimp only; rw [hj0]; decide, hkF⟩)
-          ⟨⟨hgt.le, by simpa [bPt] using p.1.2.2⟩, hxk⟩
+          ⟨⟨hgt.le, by simpa [bPt] using p.1.property.2⟩, hxk⟩
     · have hnhds : {p : Ioc (0 : ℝ) T × ℝ |
-          aPt (j₀ + 1) < p.1.1 ∧ p.1.1 < bPt (j₀ - 1) ∧
+          aPt (j₀ + 1) < p.1.val ∧ p.1.val < bPt (j₀ - 1) ∧
           ((k₀ - 1 : ℤ) : ℝ) < p.2 ∧ p.2 < (k₀ : ℝ) + 1} ∈ 𝓝 p₀ := by
-        refine ((isOpen_lt continuous_const (continuous_subtype_val.comp continuous_fst)).inter
-          ((isOpen_lt (continuous_subtype_val.comp continuous_fst) continuous_const).inter
+        refine ((isOpen_lt continuous_const (continuous_subtypeVal.comp continuous_fst)).inter
+          ((isOpen_lt (continuous_subtypeVal.comp continuous_fst) continuous_const).inter
             ((isOpen_lt continuous_const continuous_snd).inter
               (isOpen_lt continuous_snd continuous_const)))).mem_nhds ?_
         have h1 : aPt (j₀ + 1) < aPt j₀ := by rw [← hb_succ j₀]; exact ha_lt_b (j₀ + 1)
@@ -536,11 +540,11 @@ theorem exists_continuous_modification_Ioc_real {μ : Measure Ω} {T : ℝ} (hT 
         exact (sub_one_lt (k₀ : ℝ)).trans_le (Int.floor_le p₀.2)
       refine hcont_F.continuousAt (Filter.mem_of_superset hnhds fun p hp ↦ ?_)
       obtain ⟨k, hkF, hxk⟩ := hmem_x p.2 hp.2.2.1 hp.2.2.2
-      rcases le_or_gt p.1.1 (aPt j₀) with hle1 | hgt1
+      rcases le_or_gt p.1.val (aPt j₀) with hle1 | hgt1
       · exact mem_biUnion (x := (j₀ + 1, k)) (Finset.mem_product.mpr
           ⟨by simp only [Finset.mem_insert, Finset.mem_singleton, or_true], hkF⟩)
           ⟨⟨hp.1.le, by rwa [hb_succ j₀]⟩, hxk⟩
-      · rcases le_or_gt p.1.1 (bPt j₀) with hle2 | hgt2
+      · rcases le_or_gt p.1.val (bPt j₀) with hle2 | hgt2
         · exact mem_biUnion (x := (j₀, k)) (Finset.mem_product.mpr
             ⟨by simp only [Finset.mem_insert, Finset.mem_singleton, true_or, or_true], hkF⟩)
             ⟨⟨hgt1.le, hle2⟩, hxk⟩
@@ -556,7 +560,7 @@ theorem exists_continuous_modification_Ioc_real {μ : Measure Ω} {T : ℝ} (hT 
     rw [ContinuousMap.measurable_iff_eval]; intro x
     let j := jIdx t
     let k := ⌊x⌋
-    let vt : Icc (0 : ℝ) 1 := ⟨(t.1 - aPt j) / (bPt j - aPt j),
+    let vt : Icc (0 : ℝ) 1 := ⟨(t.val - aPt j) / (bPt j - aPt j),
       div_nonneg (sub_nonneg.mpr (hjIdx_mem t).1.le) (sub_nonneg.mpr (ha_lt_b j).le),
       (div_le_one (sub_pos.mpr (ha_lt_b j))).mpr (sub_le_sub_right (hjIdx_mem t).2 _)⟩
     let vx : Icc (0 : ℝ) 1 := ⟨x - (k : ℝ), sub_nonneg.mpr (Int.floor_le x),
@@ -571,7 +575,7 @@ theorem exists_continuous_modification_Ioc_real {μ : Measure Ω} {T : ℝ} (hT 
   refine ⟨Y, hY_meas, fun t x ↦ ?_⟩
   let j := jIdx t
   let k := ⌊x⌋
-  let vt : Icc (0 : ℝ) 1 := ⟨(t.1 - aPt j) / (bPt j - aPt j),
+  let vt : Icc (0 : ℝ) 1 := ⟨(t.val - aPt j) / (bPt j - aPt j),
     div_nonneg (sub_nonneg.mpr (hjIdx_mem t).1.le) (sub_nonneg.mpr (ha_lt_b j).le),
     (div_le_one (sub_pos.mpr (ha_lt_b j))).mpr (sub_le_sub_right (hjIdx_mem t).2 _)⟩
   let vx : Icc (0 : ℝ) 1 := ⟨x - (k : ℝ), sub_nonneg.mpr (Int.floor_le x),
@@ -639,7 +643,7 @@ theorem wholeLineMildShe_diff_ae_zero {μ : Measure Ω} {ℱ : Filtration ℝ m�
     (hJ : IsLineWalshIntegralFor μ ℱ T W J)
     {D : Ω → C(Icc (0 : ℝ) T, C(ℝ, ℝ))}
     (hD_meas : Measurable D) (hD_growth : HasExpGrowthBound μ T D)
-    (hD_eq : ∀ (t : Icc (0 : ℝ) T), 0 < t.1 → ∀ x : ℝ,
+    (hD_eq : ∀ (t : Icc (0 : ℝ) T), 0 < t.val → ∀ x : ℝ,
       IsLinePredictableWalshIntegrand μ ℱ T (lineSheMildIntegrand α lam D t x) ∧
         (fun om ↦ D om t x) =ᵐ[μ] J (lineSheMildIntegrand α lam D t x)) :
     D =ᵐ[μ] 0 := by
@@ -905,32 +909,36 @@ theorem wholeLineMildShe_diff_ae_zero {μ : Measure Ω} {ℱ : Filtration ℝ m�
   -- Deduce D(t, x) = 0 a.e. on a countable dense grid in (0, T] × ℝ, hence D = 0 a.e.
   obtain ⟨Qt, hQt_cnt, hQt_dense⟩ := TopologicalSpace.exists_countable_dense (Ioc (0 : ℝ) T)
   have hgrid : ∀ᵐ om ∂μ, ∀ t ∈ Qt, ∀ q : ℚ,
-      D om ⟨t.1, ⟨t.2.1.le, t.2.2⟩⟩ (q : ℝ) = 0 := by
+      D om ⟨t.val, ⟨t.property.1.le, t.property.2⟩⟩ (q : ℝ) = 0 := by
     rw [ae_ball_iff hQt_cnt]; intro t _
     rw [ae_all_iff]; intro q
-    have hwt0 : w t.1 = 0 := le_antisymm (by simpa using hw_zero t.1 t.2) (hw_nn t.1 t.2)
-    have hsq0 : ∫ om, (D om ⟨t.1, ⟨t.2.1.le, t.2.2⟩⟩ (q : ℝ)) ^ 2 ∂μ = 0 := by
+    have hwt0 : w t.val = 0 :=
+      le_antisymm (by simpa using hw_zero t.val t.property) (hw_nn t.val t.property)
+    have hsq0 : ∫ om, (D om ⟨t.val, ⟨t.property.1.le, t.property.2⟩⟩ (q : ℝ)) ^ 2 ∂μ = 0 := by
       refine le_antisymm ?_ (integral_nonneg fun _ ↦ sq_nonneg _)
-      have := hw_fatou t.1 t.2 (q : ℝ)
+      have := hw_fatou t.val t.property (q : ℝ)
       rwa [hwt0, zero_mul] at this
     have hae := (integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _)
-      (hbd ⟨t.1, ⟨t.2.1.le, t.2.2⟩⟩ (q : ℝ)).1.integrable_sq).mp hsq0
+      (hbd ⟨t.val, ⟨t.property.1.le, t.property.2⟩⟩ (q : ℝ)).1.integrable_sq).mp hsq0
     exact hae.mono fun om hom ↦ sq_eq_zero_iff.mp hom
   filter_upwards [hgrid] with om hom
   ext t x
   change D om t x = 0
-  have hzero_pos : ∀ s : Ioc (0 : ℝ) T, ∀ y : ℝ, D om ⟨s.1, ⟨s.2.1.le, s.2.2⟩⟩ y = 0 := by
+  have hzero_pos : ∀ s : Ioc (0 : ℝ) T, ∀ y : ℝ,
+      D om ⟨s.val, ⟨s.property.1.le, s.property.2⟩⟩ y = 0 := by
     intro s y
-    have hq_cl : ∀ s' ∈ Qt, D om ⟨s'.1, ⟨s'.2.1.le, s'.2.2⟩⟩ y = 0 := fun s' hs' ↦ by
-      have hcl : IsClosed {z : ℝ | D om ⟨s'.1, ⟨s'.2.1.le, s'.2.2⟩⟩ z = 0} :=
-        isClosed_eq (D om ⟨s'.1, ⟨s'.2.1.le, s'.2.2⟩⟩).continuous continuous_const
-      exact Rat.denseRange_cast.induction_on y hcl (fun q ↦ hom s' hs' q)
-    have hcl_t : IsClosed {s' : Ioc (0 : ℝ) T | D om ⟨s'.1, ⟨s'.2.1.le, s'.2.2⟩⟩ y = 0} :=
+    have hq_cl : ∀ s' ∈ Qt, D om ⟨s'.val, ⟨s'.property.1.le, s'.property.2⟩⟩ y = 0 :=
+      fun s' hs' ↦ by
+        have hcl : IsClosed {z : ℝ | D om ⟨s'.val, ⟨s'.property.1.le, s'.property.2⟩⟩ z = 0} :=
+          isClosed_eq (D om ⟨s'.val, ⟨s'.property.1.le, s'.property.2⟩⟩).continuous continuous_const
+        exact Rat.denseRange_cast.induction_on y hcl (fun q ↦ hom s' hs' q)
+    have hcl_t : IsClosed {s' : Ioc (0 : ℝ) T |
+        D om ⟨s'.val, ⟨s'.property.1.le, s'.property.2⟩⟩ y = 0} :=
       isClosed_eq (((continuous_eval_const y).comp (D om).continuous).comp (by fun_prop))
         continuous_const
     have hs_mem : s ∈ closure Qt := by rw [hQt_dense.closure_eq]; trivial
     exact hcl_t.closure_subset_iff.mpr hq_cl hs_mem
-  rcases eq_or_lt_of_le t.2.1 with ht0 | htpos
+  rcases eq_or_lt_of_le t.property.1 with ht0 | htpos
   · have hlim : Tendsto (fun n : ℕ ↦ (⟨T / ((n : ℝ) + 1),
         ⟨div_nonneg hT.le (by positivity), div_le_self hT.le (by linarith)⟩⟩ : Icc (0 : ℝ) T))
         atTop (𝓝 t) := by
@@ -946,7 +954,7 @@ theorem wholeLineMildShe_diff_ae_zero {μ : Measure Ω} {ℱ : Filtration ℝ m�
     dsimp only [Function.comp_def] at hval
     rw [hconst] at hval
     exact tendsto_nhds_unique hval tendsto_const_nhds
-  · exact hzero_pos ⟨t.1, ⟨htpos, t.2.2⟩⟩ x
+  · exact hzero_pos ⟨t.val, ⟨htpos, t.property.2⟩⟩ x
 
 /-- **Pathwise uniqueness for whole-line mild SHE solutions** on $[0, T]$. -/
 theorem wholeLineMildShe_pathwise_unique {μ : Measure Ω} {ℱ : Filtration ℝ mΩ} {T α lam : ℝ}
@@ -964,14 +972,14 @@ theorem wholeLineMildShe_pathwise_unique {μ : Measure Ω} {ℱ : Filtration ℝ
     have hsub_eq : lineSheMildIntegrand α lam (fun om ↦ Z₁ om - Z₂ om) t x =
         lineSheMildIntegrand α lam Z₁ t x - lineSheMildIntegrand α lam Z₂ t x := by
       ext sz om; simp only [Pi.sub_apply, lineSheMildIntegrand_def]
-      by_cases h : 0 < sz.1 ∧ sz.1 ≤ t.1
+      by_cases h : 0 < sz.1 ∧ sz.1 ≤ t.val
       · rw [dite_eq_left h, dite_eq_left h, dite_eq_left h]
-        simp only [ContinuousMap.sub_apply]; ring
+        simp only [sub_apply]; ring
       · rw [dite_eq_right h, dite_eq_right h, dite_eq_right h, sub_self]
     rw [hsub_eq]
     refine ⟨hp1.sub hp2, ?_⟩
     filter_upwards [heq1, heq2, hJ.map_sub hp1 hp2] with om h1 h2 hs
-    simp only [ContinuousMap.sub_apply]
+    simp only [sub_apply]
     rw [hs, Pi.sub_apply, h1, h2]; ring
   exact hzero.mono fun om hom ↦ sub_eq_zero.mp hom
 
@@ -991,20 +999,21 @@ theorem narrowWedgeMildShe_pathwise_unique {μ : Measure Ω} {ℱ : Filtration �
   let M : ℝ := 2 * (M₁ + M₂)
   have hM : 0 ≤ M := by positivity
   have hbd : ∀ (t : Ioc (0 : ℝ) T) (x : ℝ),
-      MemLp (fun om ↦ D om t x) 2 μ ∧ ∫ om, (D om t x) ^ 2 ∂μ ≤ M * lineHeatKernel α t.1 x ^ 2 := by
+      MemLp (fun om ↦ D om t x) 2 μ ∧
+        ∫ om, (D om t x) ^ 2 ∂μ ≤ M * lineHeatKernel α t.val x ^ 2 := by
     intro t x
     have h1 := hb₁ t x
     have h2 := hb₂ t x
     refine ⟨h1.1.sub h2.1, ?_⟩
     have hpt : ∀ om, (D om t x) ^ 2 ≤ 2 * (Z₁ om t x) ^ 2 + 2 * (Z₂ om t x) ^ 2 := fun om ↦ by
-      dsimp only [D]; simp only [ContinuousMap.sub_apply]
+      dsimp only [D]; simp only [sub_apply]
       nlinarith [sq_nonneg (Z₁ om t x + Z₂ om t x)]
     have hint := integral_mono (h1.1.sub h2.1).integrable_sq
       ((h1.1.integrable_sq.const_mul 2).add (h2.1.integrable_sq.const_mul 2)) hpt
     dsimp only [Pi.add_apply, Pi.sub_apply] at hint
     rw [integral_add (h1.1.integrable_sq.const_mul 2) (h2.1.integrable_sq.const_mul 2),
       integral_const_mul, integral_const_mul] at hint
-    dsimp only [D, M]; simp only [ContinuousMap.sub_apply]; linarith [h1.2, h2.2]
+    dsimp only [D, M]; simp only [sub_apply]; linarith [h1.2, h2.2]
   have hD_eq : ∀ (t : Ioc (0 : ℝ) T) (x : ℝ),
       IsLinePredictableWalshIntegrand μ ℱ T (lineNarrowWedgeMildIntegrand α lam D t x) ∧
         (fun om ↦ D om t x) =ᵐ[μ] J (lineNarrowWedgeMildIntegrand α lam D t x) := fun t x ↦ by
@@ -1014,14 +1023,14 @@ theorem narrowWedgeMildShe_pathwise_unique {μ : Measure Ω} {ℱ : Filtration �
         lineNarrowWedgeMildIntegrand α lam Z₁ t x -
           lineNarrowWedgeMildIntegrand α lam Z₂ t x := by
       ext sz om; simp only [Pi.sub_apply, lineNarrowWedgeMildIntegrand_def]
-      by_cases h : 0 < sz.1 ∧ sz.1 < t.1
+      by_cases h : 0 < sz.1 ∧ sz.1 < t.val
       · rw [dite_eq_left h, dite_eq_left h, dite_eq_left h]
-        dsimp only [D]; simp only [ContinuousMap.sub_apply]; ring
+        dsimp only [D]; simp only [sub_apply]; ring
       · rw [dite_eq_right h, dite_eq_right h, dite_eq_right h, sub_self]
     rw [hsub_eq]
     refine ⟨hp1.sub hp2, ?_⟩
     filter_upwards [heq1, heq2, hJ.map_sub hp1 hp2] with om h1 h2 hs
-    dsimp only [D]; simp only [ContinuousMap.sub_apply]
+    dsimp only [D]; simp only [sub_apply]
     rw [hs, Pi.sub_apply, h1, h2]; ring
   let ν := posHalfLineSpaceTimeMeasure
   let w : ℝ → ℝ := fun s ↦
@@ -1047,20 +1056,23 @@ theorem narrowWedgeMildShe_pathwise_unique {μ : Measure Ω} {ℱ : Filtration �
       (ENNReal.toReal_ofReal hM)
   have hw_meas : AEStronglyMeasurable w (volume.restrict (Ioc 0 T)) := by
     let g : ℚ → Ioc (0 : ℝ) T → ℝ≥0∞ := fun q s ↦
-      ∫⁻ om, ENNReal.ofReal ((lineHeatKernel α s.1 (q : ℝ) ^ 2)⁻¹ * (D om s (q : ℝ)) ^ 2) ∂μ
+      ∫⁻ om, ENNReal.ofReal ((lineHeatKernel α s.val (q : ℝ) ^ 2)⁻¹ * (D om s (q : ℝ)) ^ 2) ∂μ
     have hg_meas : ∀ q : ℚ, Measurable (g q) := fun q ↦ by
-      have hG_m : Measurable (fun s : Ioc (0 : ℝ) T ↦ (lineHeatKernel α s.1 (q : ℝ) ^ 2)⁻¹) := by
+      have hG_m : Measurable (fun s : Ioc (0 : ℝ) T ↦
+          (lineHeatKernel α s.val (q : ℝ) ^ 2)⁻¹) := by
         have hc : Continuous (fun s : Ioc (0 : ℝ) T ↦
-            (((2 * Real.pi * α * s.1) ^ (-(1 / 2 : ℝ)) *
-              Real.exp (-((q : ℝ) ^ 2) / (2 * α * s.1))) ^ 2)⁻¹) := by
+            (((2 * Real.pi * α * s.val) ^ (-(1 / 2 : ℝ)) *
+              Real.exp (-((q : ℝ) ^ 2) / (2 * α * s.val))) ^ 2)⁻¹) := by
           refine Continuous.inv₀ (Continuous.pow (Continuous.mul
-            (Continuous.rpow_const (by fun_prop) fun s ↦ Or.inl (by have := s.2.1; positivity))
+            (Continuous.rpow_const (by fun_prop) fun s ↦
+              Or.inl (by have := s.property.1; positivity))
             (Real.continuous_exp.comp (Continuous.div continuous_const (by fun_prop) fun s ↦
-              by have := s.2.1; positivity))) 2) fun s ↦ ?_
-          have := s.2.1; positivity
-        exact (hc.congr fun s ↦ by rw [lineHeatKernel_of_pos hα s.2.1]).measurable
+              by have := s.property.1; positivity))) 2) fun s ↦ ?_
+          have := s.property.1; positivity
+        exact (hc.congr fun s ↦ by rw [lineHeatKernel_of_pos hα s.property.1]).measurable
       have hjoint : Measurable (fun p : Ioc (0 : ℝ) T × Ω ↦
-          ENNReal.ofReal ((lineHeatKernel α p.1.1 (q : ℝ) ^ 2)⁻¹ * (D p.2 p.1 (q : ℝ)) ^ 2)) :=
+          ENNReal.ofReal
+            ((lineHeatKernel α p.1.val (q : ℝ) ^ 2)⁻¹ * (D p.2 p.1 (q : ℝ)) ^ 2)) :=
         ENNReal.measurable_ofReal.comp ((hG_m.comp measurable_fst).mul
           ((measurable_eval_continuous_path hD_meas (q : ℝ)).pow_const 2))
       exact hjoint.lintegral_prod_right'
@@ -1194,7 +1206,8 @@ theorem narrowWedgeMildShe_pathwise_unique {μ : Measure Ω} {ℱ : Filtration �
               fun om ↦ (lam ^ 2 * lineHeatKernel α (t - s) ((q : ℝ) - y) ^ 2) *
                 (D om ts y) ^ 2 := by
             ext om
-            rw [lineNarrowWedgeMildIntegrand_def, dite_eq_left (⟨hs.1, hs.2⟩ : 0 < s ∧ s < tt.1)]
+            rw [lineNarrowWedgeMildIntegrand_def,
+              dite_eq_left (⟨hs.1, hs.2⟩ : 0 < s ∧ s < tt.val)]
             dsimp only [tt, ts]; ring
           rw [hcongr_om, integral_const_mul]
         have hdom_int : Integrable (fun y : ℝ ↦
@@ -1281,10 +1294,11 @@ theorem narrowWedgeMildShe_pathwise_unique {μ : Measure Ω} {ℱ : Filtration �
   have hgrid : ∀ᵐ om ∂μ, ∀ t ∈ Qt, ∀ q : ℚ, D om t (q : ℝ) = 0 := by
     rw [ae_ball_iff hQt_cnt]; intro t _
     rw [ae_all_iff]; intro q
-    have hwt0 : w t.1 = 0 := le_antisymm (by simpa using hw_zero t.1 t.2) (hw_nn t.1 t.2)
+    have hwt0 : w t.val = 0 :=
+      le_antisymm (by simpa using hw_zero t.val t.property) (hw_nn t.val t.property)
     have hsq0 : ∫ om, (D om t (q : ℝ)) ^ 2 ∂μ = 0 := by
       refine le_antisymm ?_ (integral_nonneg fun _ ↦ sq_nonneg _)
-      have := hw_fatou t.1 t.2 (q : ℝ)
+      have := hw_fatou t.val t.property (q : ℝ)
       rwa [hwt0, zero_mul] at this
     have hae := (integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _)
       (hbd t (q : ℝ)).1.integrable_sq).mp hsq0

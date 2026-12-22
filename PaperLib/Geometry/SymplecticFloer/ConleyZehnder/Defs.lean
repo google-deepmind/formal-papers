@@ -117,7 +117,7 @@ theorem conjTranspose_graphFrame_mul_self_of_mem_symplecticGroup
     by_cases hpq' : p = q <;>
       simp [hpq', Matrix.one_apply, Matrix.mul_apply, dotProduct, col_apply, transpose_apply]
   rw [hcol]
-  by_cases hpq' : p = q <;> simp [hpq', Matrix.one_apply]
+  by_cases hpq' : p = q <;> simp [hpq', Matrix.one_apply, Matrix.mul_apply]
 
 /-- At the identity matrix on `n ⊕ n`, the Hermitian Gram matrix of the complexified graph frame is
 `2 • 1`. -/
@@ -261,7 +261,7 @@ theorem coe_graphGL (A : GLSymplectic n ℝ) :
 theorem continuous_graphGL : Continuous (graphGL : GLSymplectic n ℝ → GL (n ⊕ n) ℂ) := by
   have hval : Continuous fun A : GLSymplectic n ℝ ↦ (graphGL A : Matrix (n ⊕ n) (n ⊕ n) ℂ) := by
     simpa only [Function.comp_def, coe_graphGL] using
-      continuous_graphFrame.comp (Units.continuous_val.comp continuous_subtype_val)
+      continuous_graphFrame.comp (Units.continuous_val.comp continuous_subtypeVal)
   refine Units.continuous_iff.2 ⟨hval, ?_⟩
   have hinv : Continuous fun A : GLSymplectic n ℝ ↦
       ((graphGL A : Matrix (n ⊕ n) (n ⊕ n) ℂ).det)⁻¹ •
@@ -418,7 +418,8 @@ theorem conjTranspose_graphFrame_mul_self (A : GLSymplectic n ℝ) :
         Matrix.graphFrame ((A : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ) =
       1 + (((A : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)ᵀ *
         ((A : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)).map ((↑) : ℝ → ℂ) :=
-  conjTranspose_graphFrame_mul_self_of_mem_symplecticGroup (mem_iff_mem_symplecticGroup.1 A.2)
+  conjTranspose_graphFrame_mul_self_of_mem_symplecticGroup
+    (mem_iff_mem_symplecticGroup.1 A.property)
 
 /-- The real symmetric positive-definite Gram matrix `I + Aᵀ * A` is positive definite for every
 `A : GLSymplectic n ℝ`. -/
@@ -476,7 +477,7 @@ theorem sqrt_star_mul_graphGL_eq_map_graphGramSqrt (A : GLSymplectic n ℝ) :
     (map_mul Complex.ofRealHom.mapMatrix (graphGramSqrt A) (graphGramSqrt A)).symm
   rw [hmul, graphGramSqrt_mul_self, star_eq_conjTranspose, coe_graphGL,
     conjTranspose_graphFrame_mul_self]
-  ext p q; by_cases hpq : p = q <;> simp [hpq]
+  ext p q; by_cases hpq : p = q <;> simp [hpq, Matrix.mul_apply]
 
 /-- Right-real polar factorization of the complexified graph frame:
 `graphFrame A = graphUnitaryFrame A * (graphGramSqrt A).map Complex.ofReal`. -/

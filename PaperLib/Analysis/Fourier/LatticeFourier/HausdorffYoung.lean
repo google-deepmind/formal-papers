@@ -54,6 +54,9 @@ their exact Fourier modulation formulas.
 * W. Rudin, *Fourier Analysis on Groups*, Wiley, 1990, DOI `10.1002/9781118165621`.
 * H. Li and Y. Xu, *Discrete Fourier Analysis on Fundamental Domain and Simplex of A d Lattice in
   d-Variables*, J. Fourier Anal. Appl. (2009), DOI `10.1007/s00041-009-9106-9`.
+* Arne Hendrickx, *Titchmarsh theorems for Hölder-Lipschitz functions on fundamental domains of
+  lattices in $\mathbb{R}^{d}$ with applications to boundedness of Fourier multipliers*,
+  arXiv:2512.20158 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,12 +80,12 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 omit [MeasurableSpace E] [BorelSpace E] in
 private theorem countable_dual : Countable (ZLattice.dual L) :=
-  (Free.chooseBasis ℤ (ZLattice.dual L)).repr.toEquiv.countable_iff.mpr inferInstance
+  Set.countable_univ_iff.mp isLindelof_univ.countable_of_discrete
 
 private theorem memLp_fourierCoeffFD_two (hΩ : IsAddFundamentalDomain L Ω volume)
     (f : Lp ℂ 2 (fundamentalDomainMeasure Ω)) :
     MemLp (fourierCoeffFD L Ω f) 2 Measure.count := by
-  rw [memLp_iff, eLpNorm_fourierCoeffFD_two_eq L hΩ (Lp.memLp f)]
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, eLpNorm_fourierCoeffFD_two_eq L hΩ (Lp.memLp f)]
   exact Lp.eLpNorm_lt_top f
 
 private def fourierTransformFDL2 (hΩ : IsAddFundamentalDomain L Ω volume) :
@@ -138,7 +141,6 @@ private theorem eLpNorm_fourierCoeffFD_le_of_memLp_two (hΩ : IsAddFundamentalDo
     rw [← one_add_one_eq_two]
     exact add_le_add le_rfl hinv
   let g := hf₂.toLp f
-  have hgp : MemLp g p (fundamentalDomainMeasure Ω) := (Lp.memLp g).mono_exponent hp₂
   have h0 : ∀ u : Lp ℂ 2 (fundamentalDomainMeasure Ω),
       Integrable u (fundamentalDomainMeasure Ω) →
       eLpNorm (fourierTransformFDL2 hΩ u) ∞ Measure.count ≤
@@ -146,7 +148,7 @@ private theorem eLpNorm_fourierCoeffFD_le_of_memLp_two (hΩ : IsAddFundamentalDo
     rw [eLpNorm_congr_ae (coeFn_fourierTransformFDL2 hΩ u), ENNReal.coe_one, one_mul]
     exact eLpNorm_fourierCoeffFD_top_le L Ω u
   have hRT := ContinuousLinearMap.eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm
-    (fourierTransformFDL2 hΩ) h0 (norm_fourierTransformFDL2_le hΩ) hq₂ g hgp
+    (p := p) (fourierTransformFDL2 hΩ) h0 (norm_fourierTransformFDL2_le hΩ) hq₂ g
   rw [NNReal.one_rpow, NNReal.one_rpow, mul_one, ENNReal.coe_one, one_mul,
     eLpNorm_congr_ae (coeFn_fourierTransformFDL2 hΩ g)] at hRT
   have hfg : fourierCoeffFD L Ω f = fourierCoeffFD L Ω g :=

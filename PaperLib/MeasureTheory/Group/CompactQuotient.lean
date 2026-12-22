@@ -64,6 +64,8 @@ strictly finer than `(borel A).prod (borel B)` and `borel (G ⧸ N)` need not co
   (1951).
 * K. H. Hofmann and S. A. Morris, *The Structure of Compact Groups*, Walter de Gruyter, Berlin
   (2006), doi:10.1515/9783110199772.
+* Rashid Rezaei, Francesco G. Russo, *Bounds for the relative n-th nilpotency degree in compact
+  groups*, arXiv:0910.4716 (2009) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -845,7 +847,7 @@ theorem abs_integral_borelHaar_quotient_le (N : Subgroup G) [CompactSpace N]
     |Quotient.liftOn' q (fun g ↦ ∫ x : N, f (g * (x : G)) ∂borelHaar N)
       (integral_borelHaar_coset_congr N f)| ≤ C := by
   let _ : MeasurableSpace N := borel N
-  refine Quotient.inductionOn' q fun g ↦ ?_
+  refine Quotient.inductionOn q fun g ↦ ?_
   have hC0 : 0 ≤ C := (abs_nonneg (f 1)).trans (hC 1)
   refine ((Real.norm_eq_abs _).symm.trans_le (norm_integral_le_integral_norm _)).trans ?_
   by_cases hint : Integrable (fun x : N ↦ ‖f (g * (x : G))‖) (borelHaar N)
@@ -857,7 +859,7 @@ private lemma borelHaar_quotient_out_eq (N : Subgroup G) [CompactSpace N] (S : S
     (q : G ⧸ N) : borelHaar N ((fun x : N ↦ Quotient.out q * (x : G)) ⁻¹' S) =
       Quotient.liftOn' q (fun g ↦ borelHaar N {x : N | g * (x : G) ∈ S})
         (borelHaar_coset_congr N S) :=
-  Quotient.inductionOn' q fun g ↦
+  Quotient.inductionOn q fun g ↦
     borelHaar_coset_congr N S (Quotient.exact' (Quotient.out_eq' (Quotient.mk'' g)))
 
 private lemma lowerSemicontinuous_borelHaar_quotient_open (N : Subgroup G) [CompactSpace N]
@@ -869,10 +871,10 @@ private lemma lowerSemicontinuous_borelHaar_quotient_open (N : Subgroup G) [Comp
   rw [← (QuotientGroup.isQuotientMap_mk N).isOpen_preimage, isOpen_iff_mem_nhds]; intro g₀ hg₀
   change y < borelHaar N {x : N | g₀ * (x : G) ∈ U} at hg₀
   obtain ⟨K, hKU, hK, hyK⟩ :=
-    (hU.preimage ((continuous_const_mul g₀).comp continuous_subtype_val)).exists_lt_isCompact
+    (hU.preimage ((continuous_const_mul g₀).comp continuous_subtypeVal)).exists_lt_isCompact
       (μ := borelHaar N) hg₀
   have hmul_cont : Continuous (fun p : G × N ↦ p.1 * (p.2 : G)) :=
-    continuous_fst.mul (continuous_subtype_val.comp continuous_snd)
+    continuous_fst.mul (continuous_subtypeVal.comp continuous_snd)
   obtain ⟨W₁, W₂, hW₁_o, _, hg₀W₁, hKW₂, hW₁W₂⟩ := generalized_tube_lemma isCompact_singleton hK
     (hU.preimage hmul_cont) (by rintro ⟨g, x⟩ ⟨rfl, hx⟩; exact hKU hx)
   filter_upwards [hW₁_o.mem_nhds (hg₀W₁ rfl)] with g hg
@@ -886,7 +888,7 @@ theorem measurable_borelHaar_quotient_slice (N : Subgroup G) [CompactSpace N]
         (borelHaar_coset_congr N E)) :=
   (funext (borelHaar_quotient_out_eq N E)) ▸ measurable_slice_apply (borelHaar N)
     (fun (q : G ⧸ N) (x : N) ↦ Quotient.out q * (x : G))
-    (fun q ↦ (continuous_const_mul (Quotient.out q)).comp continuous_subtype_val)
+    (fun q ↦ (continuous_const_mul (Quotient.out q)).comp continuous_subtypeVal)
     (fun _ hU ↦ lowerSemicontinuous_borelHaar_quotient_open N hU) hE
 
 end CosetCongr
@@ -902,12 +904,12 @@ theorem borelHaar_quotient_apply (N : Subgroup G) [N.Normal] [CompactSpace N]
       Quotient.liftOn' q (fun g ↦ borelHaar N {x : N | g * (x : G) ∈ E})
         (borelHaar_coset_congr N E) ∂borelHaar (G ⧸ N) := by
   refine (borelHaar_eq_lintegral_slice (fun (q : G ⧸ N) (x : N) ↦ Quotient.out q * (x : G))
-    (fun q ↦ (continuous_const_mul (Quotient.out q)).comp continuous_subtype_val)
+    (fun q ↦ (continuous_const_mul (Quotient.out q)).comp continuous_subtypeVal)
     (fun _ hU ↦ lowerSemicontinuous_borelHaar_quotient_open N hU) (fun h S ↦ ?_) hE).trans
     (lintegral_congr (borelHaar_quotient_out_eq N E))
   refine ⟨QuotientGroup.mk h, fun q ↦ ?_⟩
   rw [borelHaar_quotient_out_eq N, borelHaar_quotient_out_eq N]
-  exact Quotient.inductionOn' q fun g ↦ by
+  exact Quotient.inductionOn q fun g ↦ by
     change borelHaar N {x : N | h * (g * (x : G)) ∈ S} =
       borelHaar N {x : N | (h * g) * (x : G) ∈ S}; simp [mul_assoc]
 
@@ -922,9 +924,9 @@ theorem borelHaar_real_quotient_apply (N : Subgroup G) [N.Normal] [CompactSpace 
   rw [Measure.real, borelHaar_quotient_apply N hE,
     ← integral_toReal (measurable_borelHaar_quotient_slice N hE).aemeasurable
       (Filter.Eventually.of_forall fun q ↦
-        Quotient.inductionOn' q fun _ ↦ measure_lt_top (borelHaar N) _)]
+        Quotient.inductionOn q fun _ ↦ measure_lt_top (borelHaar N) _)]
   exact integral_congr_ae
-    (Filter.Eventually.of_forall fun q ↦ Quotient.inductionOn' q fun _ ↦ rfl)
+    (Filter.Eventually.of_forall fun q ↦ Quotient.inductionOn q fun _ ↦ rfl)
 
 private lemma quotient_integral_aux (N : Subgroup G) [N.Normal] [CompactSpace N]
     {f : G → ℝ} (hf : @Measurable G ℝ (borel G) _ f) (hbdd : ∃ C : ℝ, ∀ g : G, |f g| ≤ C) :
@@ -939,14 +941,14 @@ private lemma quotient_integral_aux (N : Subgroup G) [N.Normal] [CompactSpace N]
   let Φ : G ⧸ N → N → G := fun q x ↦ Quotient.out q * (x : G)
   obtain ⟨hm, hi⟩ := slice_integral_disintegration (borelHaar (G ⧸ N)) (borelHaar N) (borelHaar G)
     Φ (fun q E hE ↦ measurableSet_borel_preimage hE
-      ((continuous_const_mul (Quotient.out q)).comp continuous_subtype_val))
+      ((continuous_const_mul (Quotient.out q)).comp continuous_subtypeVal))
     (fun E hE ↦ (funext (borelHaar_quotient_out_eq N E)).symm ▸
       measurable_borelHaar_quotient_slice N hE)
     (fun E hE ↦ (borelHaar_quotient_apply N hE).trans
       (lintegral_congr fun q ↦ (borelHaar_quotient_out_eq N E q).symm)) hf hC
   have hc : ∀ q, (∫ x : N, f (Φ q x) ∂borelHaar N) = Quotient.liftOn' q
       (fun g ↦ ∫ x : N, f (g * (x : G)) ∂borelHaar N) (integral_borelHaar_coset_congr N f) :=
-    fun q ↦ Quotient.inductionOn' q fun g ↦
+    fun q ↦ Quotient.inductionOn q fun g ↦
       integral_borelHaar_coset_congr N f (Quotient.exact' (Quotient.out_eq' (Quotient.mk'' g)))
   exact ⟨(funext hc) ▸ hm, hi.trans (integral_congr_ae (Filter.Eventually.of_forall hc))⟩
 

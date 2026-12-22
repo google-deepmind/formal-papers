@@ -74,6 +74,8 @@ standard Lean axioms:
 * [D. A. Cox, J. Little, and D. O'Shea, *Ideals, Varieties, and Algorithms: An Introduction to
   Computational Algebraic Geometry and Commutative Algebra*][coxlittleoshea1997] (1997), Springer,
   Chapter 2, §§5–6; Chapter 4, §2, ISBN 978-0-387-94680-1.
+* Josua Illian, Li Li, *Gr\"obner bases for bipartite determinantal ideals*, arXiv:2305.01724
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -184,8 +186,8 @@ theorem HasSPolynomialChain.of_sPolynomial_eq_sum {ι : Type*} (hf : f ∈ G) (h
     · exact ⟨hf, hf0, le_sup_left⟩
     · exact ⟨hg, hg0, le_sup_right⟩
   · fin_cases i
-    refine ⟨s'.card, fun j ↦ c (e.symm j).1, fun j ↦ α (e.symm j).1,
-      fun j ↦ P (e.symm j).1, ?_, fun j ↦ ?_⟩
+    refine ⟨s'.card, fun j ↦ c (e.symm j).val, fun j ↦ α (e.symm j).val,
+      fun j ↦ P (e.symm j).val, ?_, fun j ↦ ?_⟩
     · simp only [Fin.zero_eta, Fin.castSucc_zero, Fin.succ_zero_eq_one, Matrix.cons_val_zero,
         Matrix.cons_val_one, Matrix.cons_val_fin_one]
       rw [hsum, ← Finset.sum_filter_ne_zero (s := s) (f := fun j ↦ monomial (α j) (c j) * P j)]
@@ -193,7 +195,7 @@ theorem HasSPolynomialChain.of_sPolynomial_eq_sum {ι : Type*} (hf : f ∈ G) (h
       exact Fintype.sum_equiv e _ _ fun _ ↦ by simp
     · simp only [Fin.zero_eta, Fin.castSucc_zero, Fin.succ_zero_eq_one, Matrix.cons_val_zero,
         Matrix.cons_val_one, Matrix.cons_val_fin_one]
-      obtain ⟨hj_mem, hj_ne⟩ := Finset.mem_filter.1 (e.symm j).2
+      obtain ⟨hj_mem, hj_ne⟩ := Finset.mem_filter.1 (e.symm j).property
       exact ⟨hP _ hj_mem, hj_ne, hdeg _ hj_mem hj_ne⟩
 
 /-- If `f, g ∈ G \ {0}` and `0` is a remainder of `m.sPolynomial f g` on division by `G`, then
@@ -209,7 +211,7 @@ theorem HasSPolynomialChain.of_isRemainder_zero (hf : f ∈ G) (hf0 : f ≠ 0) (
   rw [add_zero, Finsupp.linearCombination_apply, Finsupp.sum] at hq
   let idx : Finset (Σ _ : G, σ →₀ ℕ) := q.support.sigma fun b ↦ (q b).support
   refine of_sPolynomial_eq_sum hf hf0 hg hg0 idx (fun p ↦ (q p.1).coeff p.2)
-    (fun p ↦ p.2) (fun p ↦ (p.1 : MvPolynomial σ R)) ?_ (fun p _ ↦ p.1.2) ?_
+    (fun p ↦ p.2) (fun p ↦ (p.1 : MvPolynomial σ R)) ?_ (fun p _ ↦ p.1.property) ?_
   · rw [hq, Finset.sum_sigma]
     refine Finset.sum_congr rfl fun b _ ↦ ?_
     rw [smul_eq_mul]
@@ -658,7 +660,7 @@ theorem MvPolynomial.isRadical_span_monomial_of_squarefree {σ R : Type*} [CommR
       · rw [hρ_mono, ite_eq_left Finset.Subset.rfl, coeff_monomial, ite_eq_left rfl]
       · intro γ _ hγβ
         rw [hρ_mono]
-        split_ifs <;> simp [coeff_monomial, hγβ]
+        split_ifs <;> simp [coeff_monomial, hγβ.symm]
       · intro hβ'
         exact absurd hβ hβ'
     exact (mem_support_iff.1 hβ) (by simp [← hcoeff, hzero])

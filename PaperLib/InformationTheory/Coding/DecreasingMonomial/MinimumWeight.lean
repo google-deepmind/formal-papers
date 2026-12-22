@@ -53,6 +53,11 @@ enumeration theorem `InformationTheory.weightDistribution_hammingMinDist_monomia
 * `InformationTheory.monomialFreedom_zero_one_four`,
   `InformationTheory.monomialFreedom_zero_two_four`,
   `InformationTheory.weightDistribution_four_monomialCode_exampleDecreasingSetFour`.
+
+## References
+
+* Mohammad Rowshan, Vlad-Florin Dragoi, *Towards Weight Distribution-Aware Polar Codes*,
+  arXiv:2506.15467 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -246,9 +251,9 @@ private lemma card_lowPrefixFinset_of_le {m s : ℕ} (hs : s ≤ m) :
   have himg : lowPrefixFinset m s = Finset.univ.image (Fin.castLE hs) := by
     ext j
     simp only [mem_lowPrefixFinset_iff, Finset.mem_image, Finset.mem_univ, true_and]
-    refine ⟨fun hj ↦ ⟨⟨j.1, hj⟩, rfl⟩, fun ⟨k, hk⟩ ↦ ?_⟩
+    refine ⟨fun hj ↦ ⟨⟨j.val, hj⟩, rfl⟩, fun ⟨k, hk⟩ ↦ ?_⟩
     rw [← hk, Fin.val_castLE]
-    exact k.2
+    exact k.isLt
   rw [himg, Finset.card_image_of_injective _ (Fin.castLE_injective hs), Finset.card_univ,
     Fintype.card_fin]
 
@@ -707,27 +712,30 @@ private def trailingPivotMap {r m : ℕ}
     (B : {B : Matrix (Fin r) (Fin m) (ZMod 2) //
       PaperLib.Matrix.IsTrailingReducedRowEchelon B ∧ ∀ k, B k ≠ 0}) :
     Fin r → Fin m :=
-  Classical.choose (B.2.1.isTrailingRowEchelon.existsUnique_strictMono_isTrailingEntry B.2.2).exists
+  Classical.choose (B.property.1.isTrailingRowEchelon.existsUnique_strictMono_isTrailingEntry
+      B.property.2).exists
 
 private lemma strictMono_trailingPivotMap {r m : ℕ}
     (B : {B : Matrix (Fin r) (Fin m) (ZMod 2) //
       PaperLib.Matrix.IsTrailingReducedRowEchelon B ∧ ∀ k, B k ≠ 0}) :
     StrictMono (trailingPivotMap B) :=
   (Classical.choose_spec
-    (B.2.1.isTrailingRowEchelon.existsUnique_strictMono_isTrailingEntry B.2.2).exists).1
+    (B.property.1.isTrailingRowEchelon.existsUnique_strictMono_isTrailingEntry
+        B.property.2).exists).1
 
 private lemma isTrailingEntry_trailingPivotMap {r m : ℕ}
     (B : {B : Matrix (Fin r) (Fin m) (ZMod 2) //
       PaperLib.Matrix.IsTrailingReducedRowEchelon B ∧ ∀ k, B k ≠ 0})
     (k : Fin r) :
-    PaperLib.Matrix.IsTrailingEntry B.1 k (trailingPivotMap B k) :=
+    PaperLib.Matrix.IsTrailingEntry B.val k (trailingPivotMap B k) :=
   (Classical.choose_spec
-    (B.2.1.isTrailingRowEchelon.existsUnique_strictMono_isTrailingEntry B.2.2).exists).2 k
+    (B.property.1.isTrailingRowEchelon.existsUnique_strictMono_isTrailingEntry
+        B.property.2).exists).2 k
 
 private lemma trailingPivotMap_eq_of_isTrailingEntry {r m : ℕ}
     (B : {B : Matrix (Fin r) (Fin m) (ZMod 2) //
       PaperLib.Matrix.IsTrailingReducedRowEchelon B ∧ ∀ k, B k ≠ 0})
-    {q : Fin r → Fin m} (hq : ∀ k, PaperLib.Matrix.IsTrailingEntry B.1 k (q k)) :
+    {q : Fin r → Fin m} (hq : ∀ k, PaperLib.Matrix.IsTrailingEntry B.val k (q k)) :
     q = trailingPivotMap B :=
   funext fun k ↦ (hq k).unique (isTrailingEntry_trailingPivotMap B k)
 
@@ -769,7 +777,7 @@ private abbrev TrailingEchelonPair (r m : ℕ) :=
 
 private def flatOfTrailingPair {r m : ℕ} (p : TrailingEchelonPair r m) :
     AffineSubspace (ZMod 2) (Fin m → ZMod 2) where
-  carrier := {x : Fin m → ZMod 2 | ∀ k : Fin r, p.1.1 k ⬝ᵥ x = p.2 k}
+  carrier := {x : Fin m → ZMod 2 | ∀ k : Fin r, p.1.val k ⬝ᵥ x = p.2 k}
   smul_vsub_vadd_mem' c p₁ p₂ p₃ hp₁ hp₂ hp₃ k := by
     simp only [vsub_eq_sub, vadd_eq_add, dotProduct_add, dotProduct_smul, dotProduct_sub,
       smul_eq_mul]
@@ -778,7 +786,7 @@ private def flatOfTrailingPair {r m : ℕ} (p : TrailingEchelonPair r m) :
 
 private lemma mem_flatOfTrailingPair_iff {r m : ℕ} (p : TrailingEchelonPair r m)
     (x : Fin m → ZMod 2) :
-    x ∈ flatOfTrailingPair p ↔ ∀ k : Fin r, p.1.1 k ⬝ᵥ x = p.2 k :=
+    x ∈ flatOfTrailingPair p ↔ ∀ k : Fin r, p.1.val k ⬝ᵥ x = p.2 k :=
   (Iff.rfl)
 
 private lemma flatOfTrailingPair_nonempty {r m : ℕ} (p : TrailingEchelonPair r m) :
@@ -788,8 +796,8 @@ private lemma flatOfTrailingPair_nonempty {r m : ℕ} (p : TrailingEchelonPair r
   let b : Fin m → ZMod 2 := fun j ↦ ∑ ℓ : Fin r, if j = q ℓ then p.2 ℓ else 0
   refine ⟨b, fun k ↦ ?_⟩
   simp only [dotProduct, b]
-  have hswap : (∑ j : Fin m, p.1.1 k j * ∑ ℓ : Fin r, if j = q ℓ then p.2 ℓ else 0) =
-      ∑ ℓ : Fin r, p.2 ℓ * ∑ j : Fin m, if j = q ℓ then p.1.1 k j else 0 := by
+  have hswap : (∑ j : Fin m, p.1.val k j * ∑ ℓ : Fin r, if j = q ℓ then p.2 ℓ else 0) =
+      ∑ ℓ : Fin r, p.2 ℓ * ∑ j : Fin m, if j = q ℓ then p.1.val k j else 0 := by
     simp_rw [Finset.mul_sum]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun ℓ _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
@@ -797,31 +805,32 @@ private lemma flatOfTrailingPair_nonempty {r m : ℕ} (p : TrailingEchelonPair r
   rw [hswap]
   refine (Finset.sum_eq_single k (fun ℓ _ hlk ↦ ?_)
     (fun h ↦ False.elim (h (Finset.mem_univ k)))).trans ?_
-  · have hzero : p.1.1 k (q ℓ) = 0 :=
-      p.1.2.1.eq_zero_of_ne_of_isTrailingEntry hlk.symm (isTrailingEntry_trailingPivotMap p.1 ℓ)
+  · have hzero : p.1.val k (q ℓ) = 0 :=
+      p.1.property.1.eq_zero_of_ne_of_isTrailingEntry hlk.symm
+          (isTrailingEntry_trailingPivotMap p.1 ℓ)
     simp [hzero]
-  · have hone : p.1.1 k (q k) = 1 :=
-      p.1.2.1.eq_one (isTrailingEntry_trailingPivotMap p.1 k)
+  · have hone : p.1.val k (q k) = 1 :=
+      p.1.property.1.eq_one (isTrailingEntry_trailingPivotMap p.1 k)
     simp [hone]
 
 private lemma direction_flatOfTrailingPair {r m : ℕ} (p : TrailingEchelonPair r m) :
     (flatOfTrailingPair p).direction =
-      Submodule.euclideanDual (Submodule.span (ZMod 2) (Set.range p.1.1)) := by
+      Submodule.euclideanDual (Submodule.span (ZMod 2) (Set.range p.1.val)) := by
   obtain ⟨b, hb⟩ := flatOfTrailingPair_nonempty p
   ext v
   rw [← AffineSubspace.vadd_mem_iff_mem_direction v hb, vadd_eq_add, mem_flatOfTrailingPair_iff]
-  change (∀ k : Fin r, p.1.1 k ⬝ᵥ (v + b) = p.2 k) ↔
-    v ∈ Submodule.euclideanDual (Submodule.span (ZMod 2) (Set.range p.1.1))
+  change (∀ k : Fin r, p.1.val k ⬝ᵥ (v + b) = p.2 k) ↔
+    v ∈ Submodule.euclideanDual (Submodule.span (ZMod 2) (Set.range p.1.val))
   rw [Submodule.mem_euclideanDual_span]
   constructor
   · intro hv u hu
     rcases hu with ⟨k, rfl⟩
     have hvk := hv k
     rw [dotProduct_add, hb k] at hvk
-    have h0 : p.1.1 k ⬝ᵥ v = 0 := by simpa using congrArg (· - p.2 k) hvk
+    have h0 : p.1.val k ⬝ᵥ v = 0 := by simpa using congrArg (· - p.2 k) hvk
     simpa [dotProduct_comm] using h0
   · intro hv k
-    have h0 : p.1.1 k ⬝ᵥ v = 0 := by
+    have h0 : p.1.val k ⬝ᵥ v = 0 := by
       simpa [dotProduct_comm] using hv (Set.mem_range_self k)
     rw [dotProduct_add, hb k, h0, zero_add]
 
@@ -829,8 +838,8 @@ private lemma finrank_direction_flatOfTrailingPair {r m : ℕ} (hrm : r ≤ m)
     (p : TrailingEchelonPair r m) :
     Module.finrank (ZMod 2) (flatOfTrailingPair p).direction = m - r := by
   have hsum := Submodule.finrank_add_finrank_euclideanDual
-    (Submodule.span (ZMod 2) (Set.range p.1.1))
-  rw [← direction_flatOfTrailingPair p, p.1.2.1.finrank_span_range p.1.2.2,
+    (Submodule.span (ZMod 2) (Set.range p.1.val))
+  rw [← direction_flatOfTrailingPair p, p.1.property.1.finrank_span_range p.1.property.2,
     Fintype.card_fin] at hsum
   omega
 
@@ -842,24 +851,24 @@ private def trailingEchelonPairEquivFlat {r m : ℕ} (hrm : r ≤ m) :
   toFun p := ⟨flatOfTrailingPair p, flatOfTrailingPair_nonempty p,
     finrank_direction_flatOfTrailingPair hrm p⟩
   invFun L :=
-    let U := Submodule.euclideanDual L.1.direction
+    let U := Submodule.euclideanDual L.val.direction
     have hU : Module.finrank (ZMod 2) U = r := by
-      have hsum := Submodule.finrank_add_finrank_euclideanDual L.1.direction
-      change Module.finrank (ZMod 2) L.1.direction + Module.finrank (ZMod 2) U =
+      have hsum := Submodule.finrank_add_finrank_euclideanDual L.val.direction
+      change Module.finrank (ZMod 2) L.val.direction + Module.finrank (ZMod 2) U =
         Fintype.card (Fin m) at hsum
-      rw [L.2.2, Fintype.card_fin] at hsum
+      rw [L.property.2, Fintype.card_fin] at hsum
       omega
     let B := (PaperLib.Matrix.trailingReducedRowEchelonEquivSubspace (ZMod 2) r m).symm ⟨U, hU⟩
-    (B, fun k ↦ B.1 k ⬝ᵥ L.2.1.some)
+    (B, fun k ↦ B.val k ⬝ᵥ L.property.1.some)
   left_inv p := by
     rcases p with ⟨B, β⟩
     dsimp only
     have hU_eq : Submodule.euclideanDual (flatOfTrailingPair (B, β)).direction =
-        Submodule.span (ZMod 2) (Set.range B.1) := by
+        Submodule.span (ZMod 2) (Set.range B.val) := by
       rw [direction_flatOfTrailingPair, Submodule.euclideanDual_euclideanDual]
     have hU : Module.finrank (ZMod 2)
         (Submodule.euclideanDual (flatOfTrailingPair (B, β)).direction) = r := by
-      rw [hU_eq, B.2.1.finrank_span_range B.2.2]
+      rw [hU_eq, B.property.1.finrank_span_range B.property.2]
     have hB_eq : (PaperLib.Matrix.trailingReducedRowEchelonEquivSubspace (ZMod 2) r m).symm
         ⟨Submodule.euclideanDual (flatOfTrailingPair (B, β)).direction, hU⟩ = B := by
       rw [PaperLib.Matrix.trailingReducedRowEchelonEquivSubspace_symm_apply_eq_iff]
@@ -892,12 +901,12 @@ private def trailingEchelonPairEquivFlat {r m : ℕ} (hrm : r ≤ m) :
     · intro hx u hu
       rcases hu with ⟨k, rfl⟩
       have hdot : ((((PaperLib.Matrix.trailingReducedRowEchelonEquivSubspace (ZMod 2) r m).symm
-          ⟨Submodule.euclideanDual L.direction, hU⟩).1 k) ⬝ᵥ (x - p₀)) = 0 := by
+          ⟨Submodule.euclideanDual L.direction, hU⟩).val k) ⬝ᵥ (x - p₀)) = 0 := by
         rw [dotProduct_sub, hx k, sub_self]
       simpa [dotProduct_comm] using hdot
     · intro hx k
       have hdot : ((((PaperLib.Matrix.trailingReducedRowEchelonEquivSubspace (ZMod 2) r m).symm
-          ⟨Submodule.euclideanDual L.direction, hU⟩).1 k) ⬝ᵥ (x - p₀)) = 0 := by
+          ⟨Submodule.euclideanDual L.direction, hU⟩).val k) ⬝ᵥ (x - p₀)) = 0 := by
         simpa [dotProduct_comm] using hx (Set.mem_range_self k)
       rw [dotProduct_sub] at hdot
       have ha : ∀ a b : ZMod 2, a - b = 0 → a = b := fun a b h ↦ by
@@ -919,12 +928,12 @@ private def ltaOfTrailingPair {r m : ℕ} (p : TrailingEchelonPair r m) :
   let q := trailingPivotMap p.1
   let f := trailingPivotSet p.1
   let M : Matrix (Fin m) (Fin m) (ZMod 2) := Matrix.of fun i j ↦
-    (∑ k : Fin r, if j = q k then p.1.1 k i else 0) + (if j ∉ f ∧ i = j then 1 else 0)
+    (∑ k : Fin r, if j = q k then p.1.val k i else 0) + (if j ∉ f ∧ i = j then 1 else 0)
   let ε : Fin m → ZMod 2 := fun j ↦ ∑ k : Fin r, if j = q k then p.2 k else 0
   have hM_lt : ∀ i j : Fin m, j < i → M i j = 0 := by
     intro i j hji
     simp only [M, Matrix.of_apply]
-    have hsum0 : (∑ k : Fin r, if j = q k then p.1.1 k i else 0) = 0 := by
+    have hsum0 : (∑ k : Fin r, if j = q k then p.1.val k i else 0) = 0 := by
       refine Finset.sum_eq_zero fun k _ ↦ ?_
       split_ifs with hjk
       · subst hjk
@@ -938,10 +947,10 @@ private def ltaOfTrailingPair {r m : ℕ} (p : TrailingEchelonPair r m) :
     simp only [M, Matrix.of_apply]
     by_cases hif : i ∈ f
     · obtain ⟨k₀, _, hk₀⟩ := Finset.mem_image.mp hif
-      have hsum1 : (∑ k : Fin r, if i = q k then p.1.1 k i else 0) = 1 := by
+      have hsum1 : (∑ k : Fin r, if i = q k then p.1.val k i else 0) = 1 := by
         rw [Finset.sum_eq_single k₀]
         · rw [ite_eq_left hk₀.symm, ← hk₀]
-          exact p.1.2.1.eq_one (isTrailingEntry_trailingPivotMap p.1 k₀)
+          exact p.1.property.1.eq_one (isTrailingEntry_trailingPivotMap p.1 k₀)
         · intro k _ hkk₀
           have hne : i ≠ q k := fun h ↦
             hkk₀ ((strictMono_trailingPivotMap p.1).injective (hk₀.trans h)).symm
@@ -949,7 +958,7 @@ private def ltaOfTrailingPair {r m : ℕ} (p : TrailingEchelonPair r m) :
         · intro h
           exact False.elim (h (Finset.mem_univ k₀))
       simp [hif, hsum1]
-    · have hsum0 : (∑ k : Fin r, if i = q k then p.1.1 k i else 0) = 0 := by
+    · have hsum0 : (∑ k : Fin r, if i = q k then p.1.val k i else 0) = 0 := by
         refine Finset.sum_eq_zero fun k _ ↦ ?_
         have hne : i ≠ q k := fun h ↦ hif (h ▸ Finset.mem_image_of_mem q (Finset.mem_univ k))
         rw [ite_eq_right hne]
@@ -963,32 +972,32 @@ private def ltaOfTrailingPair {r m : ℕ} (p : TrailingEchelonPair r m) :
     (by simpa [A] using ⟨hM_lt, hM_diag⟩)⟩
 
 private lemma ltaOfTrailingPair_linearPart {r m : ℕ} (p : TrailingEchelonPair r m) (i j : Fin m) :
-    (aglLinearPartHom (ltaOfTrailingPair p).1).val i j =
-      (∑ k : Fin r, if j = trailingPivotMap p.1 k then p.1.1 k i else 0) +
+    (aglLinearPartHom (ltaOfTrailingPair p).val).val i j =
+      (∑ k : Fin r, if j = trailingPivotMap p.1 k then p.1.val k i else 0) +
         (if j ∉ trailingPivotSet p.1 ∧ i = j then 1 else 0) := by
   dsimp only [ltaOfTrailingPair]
   rw [aglLinearPartHom_ofBlock]
   rfl
 
 private lemma ltaOfTrailingPair_translation {r m : ℕ} (p : TrailingEchelonPair r m) (j : Fin m) :
-    aglTranslationVec (ltaOfTrailingPair p).1 j =
+    aglTranslationVec (ltaOfTrailingPair p).val j =
       ∑ k : Fin r, if j = trailingPivotMap p.1 k then p.2 k else 0 := by
   dsimp only [ltaOfTrailingPair]
   rw [aglTranslationVec_ofBlock]
 
 private lemma aglActVec_ltaOfTrailingPair_pivot {r m : ℕ} (p : TrailingEchelonPair r m)
     (x : Fin m → ZMod 2) (k : Fin r) :
-    aglActVec (ltaOfTrailingPair p).1 x (trailingPivotMap p.1 k) = p.1.1 k ⬝ᵥ x + p.2 k := by
+    aglActVec (ltaOfTrailingPair p).val x (trailingPivotMap p.1 k) = p.1.val k ⬝ᵥ x + p.2 k := by
   let q := trailingPivotMap p.1
   let f := trailingPivotSet p.1
   rw [aglActVec_def, Pi.add_apply, Matrix.vecMul, dotProduct, ltaOfTrailingPair_translation]
   simp_rw [ltaOfTrailingPair_linearPart]
   have hcol : ∀ i : Fin m,
-      ((∑ k' : Fin r, if q k = q k' then p.1.1 k' i else 0) +
-        (if q k ∉ f ∧ i = q k then 1 else 0)) = p.1.1 k i := by
+      ((∑ k' : Fin r, if q k = q k' then p.1.val k' i else 0) +
+        (if q k ∉ f ∧ i = q k then 1 else 0)) = p.1.val k i := by
     intro i
     have hqf : q k ∈ f := Finset.mem_image_of_mem q (Finset.mem_univ k)
-    have hsum : (∑ k' : Fin r, if q k = q k' then p.1.1 k' i else 0) = p.1.1 k i := by
+    have hsum : (∑ k' : Fin r, if q k = q k' then p.1.val k' i else 0) = p.1.val k i := by
       rw [Finset.sum_eq_single k]
       · rw [ite_eq_left rfl]
       · intro k' _ hkk'
@@ -1011,20 +1020,20 @@ private lemma aglActVec_ltaOfTrailingPair_pivot {r m : ℕ} (p : TrailingEchelon
 
 private lemma flatIndicator_flatOfTrailingPair_eq {r m : ℕ} (p : TrailingEchelonPair r m) :
     flatIndicator (ZMod 2) (flatOfTrailingPair p : Set (Fin m → ZMod 2)) =
-      aglFuncRep (ZMod 2) m (ltaOfTrailingPair p).1
+      aglFuncRep (ZMod 2) m (ltaOfTrailingPair p).val
         (flatIndicator (ZMod 2) (coordZeroFlat (trailingPivotSet p.1) : Set (Fin m → ZMod 2))) := by
   classical
   ext x
   rw [aglFuncRep_apply, flatIndicator_apply, flatIndicator_apply]
   have hiff : x ∈ (flatOfTrailingPair p : Set (Fin m → ZMod 2)) ↔
-      aglActVec (ltaOfTrailingPair p).1 x ∈
+      aglActVec (ltaOfTrailingPair p).val x ∈
         (coordZeroFlat (trailingPivotSet p.1) : Set (Fin m → ZMod 2)) := by
     rw [SetLike.mem_coe, SetLike.mem_coe, mem_flatOfTrailingPair_iff, mem_coordZeroFlat_iff]
     simp only [trailingPivotSet, Finset.mem_image, Finset.mem_univ, true_and,
       forall_exists_index, forall_apply_eq_imp_iff]
     refine forall_congr' fun k ↦ ?_
     rw [aglActVec_ltaOfTrailingPair_pivot]
-    rcases zmod_two_eq_zero_or_one (p.1.1 k ⬝ᵥ x) with h1 | h1 <;>
+    rcases zmod_two_eq_zero_or_one (p.1.val k ⬝ᵥ x) with h1 | h1 <;>
       rcases zmod_two_eq_zero_or_one (p.2 k) with h2 | h2
     · rw [h1, h2]; decide
     · rw [h1, h2]; decide
@@ -1068,15 +1077,15 @@ private lemma flatIndicator_flatOfTrailingPair_sub_mem {r m : ℕ} (p : Trailing
   let σ := ltaOfTrailingPair p
   rw [flatIndicator_flatOfTrailingPair_eq p, flatIndicator_coordZeroFlat_eq_sum f, map_sum]
   have hf_mem : f ∈ f.powerset := Finset.mem_powerset.mpr Subset.rfl
-  rw [← Finset.add_sum_erase f.powerset (fun g ↦ aglFuncRep (ZMod 2) m σ.1 (monomialEval g))
+  rw [← Finset.add_sum_erase f.powerset (fun g ↦ aglFuncRep (ZMod 2) m σ.val (monomialEval g))
     hf_mem]
-  have hsplit : (aglFuncRep (ZMod 2) m σ.1 (monomialEval f) +
-      ∑ g ∈ f.powerset.erase f, aglFuncRep (ZMod 2) m σ.1 (monomialEval g)) - monomialEval f =
-      (aglFuncRep (ZMod 2) m σ.1 (monomialEval f) - monomialEval f) +
-      ∑ g ∈ f.powerset.erase f, aglFuncRep (ZMod 2) m σ.1 (monomialEval g) := by
+  have hsplit : (aglFuncRep (ZMod 2) m σ.val (monomialEval f) +
+      ∑ g ∈ f.powerset.erase f, aglFuncRep (ZMod 2) m σ.val (monomialEval g)) - monomialEval f =
+      (aglFuncRep (ZMod 2) m σ.val (monomialEval f) - monomialEval f) +
+      ∑ g ∈ f.powerset.erase f, aglFuncRep (ZMod 2) m σ.val (monomialEval g) := by
     ring
   rw [hsplit]
-  refine Submodule.add_mem _ (aglFuncRep_monomialEval_sub_mem σ.2 f J hJ)
+  refine Submodule.add_mem _ (aglFuncRep_monomialEval_sub_mem σ.property f J hJ)
     (Submodule.sum_mem _ fun g hg ↦ ?_)
   have hg_sub : g ⊆ f := Finset.mem_powerset.mp (Finset.mem_of_mem_erase hg)
   have hg_ne : g ≠ f := Finset.ne_of_mem_erase hg
@@ -1088,8 +1097,8 @@ private lemma flatIndicator_flatOfTrailingPair_sub_mem {r m : ℕ} (p : Trailing
     have hhf : monomialRelLE h f := monomialRelLE_trans hhg (monomialRelLE_of_subset hg_sub)
     refine (hJ h).mpr ⟨hhf, fun h_eq ↦ hhne ?_⟩
     exact monomialRelLE_antisymm hhg (h_eq ▸ monomialRelLE_of_subset hg_sub)
-  have hdiff_g : aglFuncRep (ZMod 2) m σ.1 (monomialEval g) - monomialEval g ∈ monomialCode J :=
-    monomialCode_mono hJg_sub (aglFuncRep_monomialEval_sub_mem σ.2 g Jg hJg)
+  have hdiff_g : aglFuncRep (ZMod 2) m σ.val (monomialEval g) - monomialEval g ∈ monomialCode J :=
+    monomialCode_mono hJg_sub (aglFuncRep_monomialEval_sub_mem σ.property g Jg hJg)
   have hg_mem : monomialEval g ∈ monomialCode J :=
     monomialEval_mem_monomialCode_iff.mpr ((hJ g).mpr ⟨monomialRelLE_of_subset hg_sub, hg_ne⟩)
   simpa using Submodule.add_mem _ hdiff_g hg_mem
@@ -1174,16 +1183,16 @@ private lemma trailingPivotSet_trailingMatrixOfFreeBits {m r : ℕ} (f : Finset 
 
 private lemma sigma_freeTrailingIndex_ext {m r : ℕ} {I : Finset (Finset (Fin m))}
     {f₁ f₂ : {f : Finset (Fin m) // f ∈ I.filter (·.card = r)}}
-    (hf : f₁.1 = f₂.1)
+    (hf : f₁.val = f₂.val)
     {β₁ β₂ : Fin r → ZMod 2} (hβ : β₁ = β₂)
-    {α₁ : FreeTrailingIndex f₁.1 (Finset.mem_filter.mp f₁.2).2 → ZMod 2}
-    {α₂ : FreeTrailingIndex f₂.1 (Finset.mem_filter.mp f₂.2).2 → ZMod 2}
+    {α₁ : FreeTrailingIndex f₁.val (Finset.mem_filter.mp f₁.property).2 → ZMod 2}
+    {α₂ : FreeTrailingIndex f₂.val (Finset.mem_filter.mp f₂.property).2 → ZMod 2}
     (hα : ∀ (k : Fin r) (j : Fin m)
-      (h₁ : j ∈ Finset.Iio (f₁.1.orderEmbOfFin (Finset.mem_filter.mp f₁.2).2 k) \ f₁.1)
-      (h₂ : j ∈ Finset.Iio (f₂.1.orderEmbOfFin (Finset.mem_filter.mp f₂.2).2 k) \ f₂.1),
+      (h₁ : j ∈ Finset.Iio (f₁.val.orderEmbOfFin (Finset.mem_filter.mp f₁.property).2 k) \ f₁.val)
+      (h₂ : j ∈ Finset.Iio (f₂.val.orderEmbOfFin (Finset.mem_filter.mp f₂.property).2 k) \ f₂.val),
       α₁ ⟨k, j, h₁⟩ = α₂ ⟨k, j, h₂⟩) :
     (⟨f₁, (β₁, α₁)⟩ : Σ f : {f // f ∈ I.filter (·.card = r)},
-      (Fin r → ZMod 2) × (FreeTrailingIndex f.1 (Finset.mem_filter.mp f.2).2 → ZMod 2)) =
+      (Fin r → ZMod 2) × (FreeTrailingIndex f.val (Finset.mem_filter.mp f.property).2 → ZMod 2)) =
     ⟨f₂, (β₂, α₂)⟩ := by
   obtain ⟨f₁, hf₁⟩ := f₁
   obtain ⟨f₂, hf₂⟩ := f₂
@@ -1198,22 +1207,23 @@ private lemma sigma_freeTrailingIndex_ext {m r : ℕ} {I : Finset (Finset (Fin m
 private def trailingPairInCodeEquivFreeBits {m r : ℕ} (I : Finset (Finset (Fin m))) :
     {p : TrailingEchelonPair r m // trailingPivotSet p.1 ∈ I} ≃
       Σ f : {f : Finset (Fin m) // f ∈ I.filter (·.card = r)},
-        (Fin r → ZMod 2) × (FreeTrailingIndex f.1 (Finset.mem_filter.mp f.2).2 → ZMod 2) where
+        (Fin r → ZMod 2) × (FreeTrailingIndex f.val (Finset.mem_filter.mp f.property).2 →
+            ZMod 2) where
   toFun p :=
-    let B := p.1.1
-    let β := p.1.2
+    let B := p.val.1
+    let β := p.val.2
     let f := trailingPivotSet B
     have hf_card : f.card = r := card_trailingPivotSet B
-    have hf_mem : f ∈ I.filter (·.card = r) := Finset.mem_filter.mpr ⟨p.2, hf_card⟩
-    let α : FreeTrailingIndex f hf_card → ZMod 2 := fun ⟨k, j, _⟩ ↦ B.1 k j
+    have hf_mem : f ∈ I.filter (·.card = r) := Finset.mem_filter.mpr ⟨p.property, hf_card⟩
+    let α : FreeTrailingIndex f hf_card → ZMod 2 := fun ⟨k, j, _⟩ ↦ B.val k j
     ⟨⟨f, hf_mem⟩, (β, α)⟩
   invFun s :=
-    let f := s.1.1
-    have hf_card : f.card = r := (Finset.mem_filter.mp s.1.2).2
+    let f := s.1.val
+    have hf_card : f.card = r := (Finset.mem_filter.mp s.1.property).2
     let B := trailingMatrixOfFreeBits f hf_card s.2.2
     ⟨(B, s.2.1), by
       rw [trailingPivotSet_trailingMatrixOfFreeBits]
-      exact (Finset.mem_filter.mp s.1.2).1⟩
+      exact (Finset.mem_filter.mp s.1.property).1⟩
   left_inv p := by
     classical
     rcases p with ⟨⟨B, β⟩, hmem⟩
@@ -1234,11 +1244,11 @@ private def trailingPairInCodeEquivFreeBits {m r : ℕ} (I : Finset (Finset (Fin
         have hkl : k ≠ ℓ := fun h ↦
           ne_of_lt hlt (hjl.symm.trans (congrArg (trailingPivotMap B) h.symm))
         rw [← hjl]
-        exact (B.2.1.eq_zero_of_ne_of_isTrailingEntry hkl
+        exact (B.property.1.eq_zero_of_ne_of_isTrailingEntry hkl
           (isTrailingEntry_trailingPivotMap B ℓ)).symm
       · rw [dite_eq_left ⟨hlt, hjf⟩]
     · rw [ite_eq_left rfl]
-      exact (B.2.1.eq_one (isTrailingEntry_trailingPivotMap B k)).symm
+      exact (B.property.1.eq_one (isTrailingEntry_trailingPivotMap B k)).symm
     · have hne : j ≠ trailingPivotMap B k := ne_of_gt hgt
       have hnot : ¬ (j < trailingPivotMap B k ∧ j ∉ trailingPivotSet B) :=
         fun h ↦ lt_asymm hgt h.1
@@ -1269,7 +1279,7 @@ private lemma card_freeTrailingIndex_eq_monomialFreedom {m r : ℕ} (f : Finset 
   rw [← hcoe]
   convert Fintype.sum_equiv (f.orderIsoOfFin hf).toEquiv
     (fun k : Fin r ↦ (Finset.Iio (f.orderEmbOfFin hf k) \ f).card)
-    (fun i : f ↦ monomialFreedomAt f i.1) fun k ↦ rfl
+    (fun i : f ↦ monomialFreedomAt f i.val) fun k ↦ rfl
 
 /-- **Minimum-weight codeword enumeration for decreasing monomial codes**: for any
 decreasing monomial set `I : Finset (Finset (Fin m))`, letting `r = I.sup Finset.card`, the
@@ -1295,58 +1305,59 @@ theorem weightDistribution_hammingMinDist_monomialCode {m : ℕ}
         Module.finrank (ZMod 2) L.direction = m - r ∧
         flatIndicator (ZMod 2) (L : Set (Fin m → ZMod 2)) ∈ monomialCode I} :=
     { toFun := fun c ↦
-        have hex := (mem_reedMullerCode_and_hammingNorm_eq_iff hrm c.1).mp
-          ⟨hsub_rm c.2.1, c.2.2⟩
+        have hex := (mem_reedMullerCode_and_hammingNorm_eq_iff hrm c.val).mp
+          ⟨hsub_rm c.property.1, c.property.2⟩
         ⟨Classical.choose hex, (Classical.choose_spec hex).1, (Classical.choose_spec hex).2.1,
-          (Classical.choose_spec hex).2.2 ▸ c.2.1⟩
+          (Classical.choose_spec hex).2.2 ▸ c.property.1⟩
       invFun := fun L ↦
-        ⟨flatIndicator (ZMod 2) (L.1 : Set (Fin m → ZMod 2)), L.2.2.2,
+        ⟨flatIndicator (ZMod 2) (L.val : Set (Fin m → ZMod 2)), L.property.2.2,
           ((mem_reedMullerCode_and_hammingNorm_eq_iff hrm _).mpr
-            ⟨L.1, L.2.1, L.2.2.1, rfl⟩).2⟩
+            ⟨L.val, L.property.1, L.property.2.1, rfl⟩).2⟩
       left_inv := fun c ↦ Subtype.ext
-        (Classical.choose_spec ((mem_reedMullerCode_and_hammingNorm_eq_iff hrm c.1).mp
-          ⟨hsub_rm c.2.1, c.2.2⟩)).2.2.symm
+        (Classical.choose_spec ((mem_reedMullerCode_and_hammingNorm_eq_iff hrm c.val).mp
+          ⟨hsub_rm c.property.1, c.property.2⟩)).2.2.symm
       right_inv := fun L ↦ by
         apply Subtype.ext
         apply SetLike.coe_injective
         apply flatIndicator_injective (ZMod 2) (Fin m → ZMod 2)
         exact (Classical.choose_spec ((mem_reedMullerCode_and_hammingNorm_eq_iff hrm _).mp
-          ⟨hsub_rm L.2.2.2, ((mem_reedMullerCode_and_hammingNorm_eq_iff hrm _).mpr
-            ⟨L.1, L.2.1, L.2.2.1, rfl⟩).2⟩)).2.2.symm }
+          ⟨hsub_rm L.property.2.2, ((mem_reedMullerCode_and_hammingNorm_eq_iff hrm _).mpr
+            ⟨L.val, L.property.1, L.property.2.1, rfl⟩).2⟩)).2.2.symm }
   let e2 : {L : AffineSubspace (ZMod 2) (Fin m → ZMod 2) //
         (L : Set (Fin m → ZMod 2)).Nonempty ∧
         Module.finrank (ZMod 2) L.direction = m - r ∧
         flatIndicator (ZMod 2) (L : Set (Fin m → ZMod 2)) ∈ monomialCode I} ≃
       {p : TrailingEchelonPair r m // trailingPivotSet p.1 ∈ I} :=
     { toFun := fun L ↦
-        let p := (trailingEchelonPairEquivFlat hrm).symm ⟨L.1, L.2.1, L.2.2.1⟩
-        have hL_eq : flatOfTrailingPair p = L.1 := by
+        let p := (trailingEchelonPairEquivFlat hrm).symm ⟨L.val, L.property.1, L.property.2.1⟩
+        have hL_eq : flatOfTrailingPair p = L.val := by
           rw [← trailingEchelonPairEquivFlat_apply_coe hrm p]
           exact congrArg Subtype.val ((trailingEchelonPairEquivFlat hrm).apply_symm_apply
-            ⟨L.1, L.2.1, L.2.2.1⟩)
+            ⟨L.val, L.property.1, L.property.2.1⟩)
         ⟨p, (flatIndicator_flatOfTrailingPair_mem_monomialCode_iff hdec p).mp
-          (hL_eq ▸ L.2.2.2)⟩
+          (hL_eq ▸ L.property.2.2)⟩
       invFun := fun p ↦
-        ⟨flatOfTrailingPair p.1, flatOfTrailingPair_nonempty p.1,
-          finrank_direction_flatOfTrailingPair hrm p.1,
-          (flatIndicator_flatOfTrailingPair_mem_monomialCode_iff hdec p.1).mpr p.2⟩
+        ⟨flatOfTrailingPair p.val, flatOfTrailingPair_nonempty p.val,
+          finrank_direction_flatOfTrailingPair hrm p.val,
+          (flatIndicator_flatOfTrailingPair_mem_monomialCode_iff hdec p.val).mpr p.property⟩
       left_inv := fun L ↦ by
         apply Subtype.ext
         change flatOfTrailingPair ((trailingEchelonPairEquivFlat hrm).symm
-          ⟨L.1, L.2.1, L.2.2.1⟩) = L.1
+          ⟨L.val, L.property.1, L.property.2.1⟩) = L.val
         rw [← trailingEchelonPairEquivFlat_apply_coe hrm]
         exact congrArg Subtype.val
-          ((trailingEchelonPairEquivFlat hrm).apply_symm_apply ⟨L.1, L.2.1, L.2.2.1⟩)
+          ((trailingEchelonPairEquivFlat hrm).apply_symm_apply ⟨L.val, L.property.1,
+              L.property.2.1⟩)
       right_inv := fun p ↦ by
         apply Subtype.ext
-        exact (trailingEchelonPairEquivFlat hrm).symm_apply_apply p.1 }
+        exact (trailingEchelonPairEquivFlat hrm).symm_apply_apply p.val }
   let eTotal := (e1.trans e2).trans (trailingPairInCodeEquivFreeBits I)
   rw [Set.weightDistribution_def, Nat.card_congr eTotal, Nat.card_eq_fintype_card,
     Fintype.card_sigma]
   have hterm : ∀ f : {f : Finset (Fin m) // f ∈ I.filter (·.card = r)},
       Fintype.card ((Fin r → ZMod 2) ×
-        (FreeTrailingIndex f.1 (Finset.mem_filter.mp f.2).2 → ZMod 2)) =
-      2 ^ (r + monomialFreedom f.1) := by
+        (FreeTrailingIndex f.val (Finset.mem_filter.mp f.property).2 → ZMod 2)) =
+      2 ^ (r + monomialFreedom f.val) := by
     intro f
     rw [Fintype.card_prod, Fintype.card_fun, Fintype.card_fun, ZMod.card 2,
       Fintype.card_fin, card_freeTrailingIndex_eq_monomialFreedom, ← pow_add]

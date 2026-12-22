@@ -128,12 +128,11 @@ private lemma exists_testFunction_approx_closedBall {ρ : ℝ} (hρ0 : 0 < ρ) (
       ∀ x (hx : x ∈ closedBall (0 : ESp m) ρ), |φ x - f ⟨x, hx⟩| ≤ ε := by
   set ρ₁ : ℝ := (1 + ρ) / 2; set δ : ℝ := (1 - ρ) / 4
   have hρρ₁ : ρ < ρ₁ := by dsimp [ρ₁]; linarith
-  have hρ₁1 : ρ₁ < 1 := by dsimp [ρ₁]; linarith
   have hδ : 0 < δ := by dsimp [δ]; linarith
   obtain ⟨χ, -, hχ1, hχsupp⟩ := TestFunction.exists_cutoff_tsupport_subset (n := (⊤ : ℕ∞))
     (Ω := unitBallOpen m) (isCompact_closedBall (0 : ESp m) ρ)
-    (isOpen_ball (x := (0 : ESp m)) (ε := ρ₁))
-    (closedBall_subset_ball hρρ₁) (ball_subset_ball hρ₁1.le)
+    ((isOpen_ball (x := (0 : ESp m)) (ε := ρ₁)).mem_nhdsSet.mpr (closedBall_subset_ball hρρ₁))
+    (closedBall_subset_ball hρ1)
   have hg_supp : tsupport (fun x => χ x * f (retractBall m hρ0 x)) ⊆ closedBall (0 : ESp m) ρ₁ :=
     closure_minimal (fun x hx =>
       ball_subset_closedBall (hχsupp (subset_tsupport _ (left_ne_zero_of_mul hx))))
@@ -159,7 +158,7 @@ private lemma exists_testFunction_approx_closedBall {ρ : ℝ} (hρ0 : 0 < ρ) (
 
 private def restrictClosedBall (ρ : ℝ) (φ : 𝓓(unitBallOpen m, ℝ)) :
     C(closedBall (0 : ESp m) ρ, ℝ) :=
-  ⟨fun x => φ x.1, φ.contDiff.continuous.comp continuous_subtype_val⟩
+  ⟨fun x => φ x.val, φ.contDiff.continuous.comp continuous_subtypeVal⟩
 
 private lemma exists_strongDual_equil {ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ < 1)
     {s : Finset (ESp m × ℝ)} (hs : isFiniteClosedBallUnionIn s (ball 0 ρ))
@@ -374,7 +373,7 @@ private lemma continuousOn_truncGreenFun {θ ρ : ℝ} (hθρ : θ < ρ) (hρ0 :
 
 private def truncGreenC (m : ℕ) {θ ρ : ℝ} (hθρ : θ < ρ) (hρ0 : 0 < ρ) (hρ1 : ρ < 1)
     {x : ESp m} (hx : x ∈ closedBall 0 θ) (M : ℝ) : C(closedBall (0 : ESp m) ρ, ℝ) :=
-  ⟨fun y => truncGreenFun m x M y.1,
+  ⟨fun y => truncGreenFun m x M y.val,
     continuousOn_iff_continuous_domRestrict.mp (continuousOn_truncGreenFun hθρ hρ0 hρ1 hx M)⟩
 
 private lemma strongDual_equil_truncGreenC_le_one {θ ρ : ℝ}
@@ -568,9 +567,8 @@ private lemma lower_bound_ballGreenKernel_of_mem_closedBall {θ : ℝ} (hθ0 : 0
 private lemma dirichletCapacity_ball_lt_top (m : ℕ) (x₀ : ESp m) {r R : ℝ} (hrR : r < R)
     {K : Set (ESp m)} (hKr : K ⊆ closedBall x₀ r) :
     capV m K ⟨ball x₀ R, isOpen_ball⟩ < ⊤ := by
-  obtain ⟨φ, -, hφ1, _⟩ := TestFunction.exists_cutoff_tsupport_subset (n := (⊤ : ℕ∞))
-    (Ω := ⟨ball x₀ R, isOpen_ball⟩) (isCompact_closedBall x₀ r)
-    (isOpen_ball (x := x₀) (ε := R)) (closedBall_subset_ball hrR) Subset.rfl
+  obtain ⟨φ, hφ1, _⟩ := TestFunction.exists_eventually_eq_one (n := (⊤ : ℕ∞))
+    (Ω := ⟨ball x₀ R, isOpen_ball⟩) (isCompact_closedBall x₀ r) (closedBall_subset_ball hrR)
   refine (dirichletCapacity_mono_left volume hKr ⟨ball x₀ R, isOpen_ball⟩).trans_lt ?_
   refine (dirichletCapacity_le_of_testFunction φ fun x hx => ?_).trans_lt ?_
   · rw [mem_of_mem_nhds (mem_nhdsSet_iff_forall.mp hφ1 x hx)]
@@ -640,7 +638,7 @@ private lemma exists_equilibrium_measure_unitBall {θ : ℝ} (hθ0 : 0 < θ) (h�
   have hclus_eval : ∀ f : C(closedBall (0 : ESp m) ρ, ℝ),
       ClusterPt (Λw f) (Filter.map (fun j => Λ_of j f) atTop) := fun f => by
     simpa [Filter.map_map, Function.comp_def] using
-      hclus.map (WeakDual.eval_continuous (𝕜 := ℝ) f).continuousAt tendsto_map
+      hclus.map (WeakDual.continuous_eval (𝕜 := ℝ) continuous_id f).continuousAt tendsto_map
   have hΛw_nonneg : ∀ f : C(closedBall (0 : ESp m) ρ, ℝ), (∀ x, 0 ≤ f x) → 0 ≤ Λw f :=
     fun f hf => by
       have hev : ∀ᶠ j in atTop, Λ_of j f ∈ Ici (0 : ℝ) := .of_forall fun j => by
@@ -680,11 +678,11 @@ private lemma exists_equilibrium_measure_unitBall {θ : ℝ} (hθ0 : 0 < θ) (h�
     exact mem_closure_iff_clusterPt.mpr
       ((hclus_eval _).mono (Filter.le_principal_iff.mpr (Filter.mem_map.mpr hev)))
   let resC : C_c(ESp m, ℝ) → C(closedBall (0 : ESp m) ρ, ℝ) :=
-    fun g => g.toContinuousMap.comp ⟨Subtype.val, continuous_subtype_val⟩
+    fun g => g.toContinuousMap.comp ⟨Subtype.val, continuous_subtypeVal⟩
   let Λc : C_c(ESp m, ℝ) →ₚ[ℝ] ℝ :=
     { toFun := fun g => Λw (resC g), map_add' := fun g₁ g₂ => map_add Λw (resC g₁) (resC g₂)
       map_smul' := fun c g => map_smul Λw c (resC g), monotone' := fun g₁ g₂ hle => by
-        have hsub := hΛw_nonneg (resC g₂ - resC g₁) fun x => sub_nonneg.mpr (hle x.1)
+        have hsub := hΛw_nonneg (resC g₂ - resC g₁) fun x => sub_nonneg.mpr (hle x.val)
         rw [map_sub] at hsub; linarith }
   let μ : Measure (ESp m) := RealRMK.rieszMeasure Λc
   have hμ_compl : μ Kᶜ = 0 := by
@@ -709,16 +707,14 @@ private lemma exists_equilibrium_measure_unitBall {θ : ℝ} (hθ0 : 0 < θ) (h�
         (fun y => (hg₀_01 y).1) hC (fun y hy => hg₀_one hy)
       rw [hΛg, ENNReal.ofReal_zero] at hle; exact le_antisymm hle zero_le
   have hμK_lt : μ K < ⊤ := hK.measure_lt_top
-  obtain ⟨χρ, hχρ_01, hχρ_1, _⟩ := TestFunction.exists_cutoff_tsupport_subset (n := (⊤ : ℕ∞))
-    (Ω := unitBallOpen m) (isCompact_closedBall (0 : ESp m) ρ)
-    (isOpen_ball (x := (0 : ESp m)) (ε := (1 + ρ) / 2))
-    (closedBall_subset_ball (by linarith)) (ball_subset_ball (by linarith))
+  obtain ⟨χρ, hχρ_1, hχρ_01⟩ := TestFunction.exists_eventually_eq_one (n := (⊤ : ℕ∞))
+    (Ω := unitBallOpen m) (isCompact_closedBall (0 : ESp m) ρ) (closedBall_subset_ball hρ1)
   have hμK_real : μ.real K = capK.toReal := by
     let gχ : C_c(ESp m, ℝ) := ⟨⟨χρ, χρ.contDiff.continuous⟩, χρ.hasCompactSupport⟩
     have hint : ∫ y, gχ y ∂μ = capK.toReal := by
       rw [RealRMK.integral_rieszMeasure Λc gχ]; change Λw (resC gχ) = _
       rw [show resC gχ = 1 from ContinuousMap.ext fun x =>
-        mem_of_mem_nhds (mem_nhdsSet_iff_forall.mp hχρ_1 x.1 x.2), hΛw_one]
+        mem_of_mem_nhds (mem_nhdsSet_iff_forall.mp hχρ_1 x.val x.property), hΛw_one]
     have hae : (gχ : ESp m → ℝ) =ᵐ[μ] K.indicator (fun _ => (1 : ℝ)) := by
       filter_upwards [show ∀ᵐ y ∂μ, y ∈ K by rw [ae_iff]; exact hμ_compl] with y hy
       rw [Set.indicator_of_mem hy]
@@ -734,9 +730,10 @@ private lemma exists_equilibrium_measure_unitBall {θ : ℝ} (hθ0 : 0 < θ) (h�
           ((truncGreenC m hθρ hρ0 hρ1 hx M).continuous.comp (retractBall m hρ0).continuous)⟩,
         χρ.hasCompactSupport.mul_right⟩
     have hresM : resC gM = truncGreenC m hθρ hρ0 hρ1 hx M := ContinuousMap.ext fun y => by
-      change χρ y.1 * truncGreenC m hθρ hρ0 hρ1 hx M (retractBall m hρ0 y.1) = _
-      rw [mem_of_mem_nhds (mem_nhdsSet_iff_forall.mp hχρ_1 y.1 y.2), one_mul]
-      exact congrArg (truncGreenC m hθρ hρ0 hρ1 hx M) (Subtype.ext (retractBallFun_eq_self hρ0 y.2))
+      change χρ y.val * truncGreenC m hθρ hρ0 hρ1 hx M (retractBall m hρ0 y.val) = _
+      rw [mem_of_mem_nhds (mem_nhdsSet_iff_forall.mp hχρ_1 y.val y.property), one_mul]
+      exact congrArg (truncGreenC m hθρ hρ0 hρ1 hx M) (Subtype.ext
+          (retractBallFun_eq_self hρ0 y.property))
     have hgM_nn : ∀ y, 0 ≤ gM y := fun y => mul_nonneg (hχρ_01 y).1 (by
       change 0 ≤ truncGreenFun m x M (retractBallFun m ρ y); dsimp only [truncGreenFun]
       split_ifs with heq
@@ -952,11 +949,8 @@ private lemma tendsto_and_lsc_newtonPot {ρ : Measure (ESp m)} (hρ_fin : ρ uni
     fun n => (continuous_truncNewtonPot hρ_fin n).lowerSemicontinuous
 
 private lemma measurable_newtonianKernel_sub (m : ℕ) (x : ESp m) :
-    Measurable fun y : ESp m => newtonianKernel (m + 3) (x - y) := by
-  rw [show (fun y : ESp m => newtonianKernel (m + 3) (x - y)) = fun y =>
-      newtonConst (m + 3) * ‖x - y‖ ^ (2 - ((m + 3 : ℕ) : ℝ)) from
-    funext fun y => newtonianKernel_eq_newtonConst_mul _ _]
-  exact measurable_const.mul ((measurable_const.sub measurable_id).norm.pow_const _)
+    Measurable fun y : ESp m => newtonianKernel (m + 3) (x - y) :=
+  (TauCeti.measurable_newtonianKernel (m + 3)).comp (measurable_const.sub measurable_id)
 
 private lemma newtonPot_eq_integral_aux (ρ : Measure (ESp m)) (x : ESp m) :
     newtonianPotential (m + 3) ρ x = ∫ y, newtonianKernel (m + 3) (x - y) ∂ρ := by
@@ -1003,12 +997,8 @@ private lemma continuous_newtonPot_of_continuousOn_support_aux {ν : Measure (ES
         (hmemL.mono fun y hy => by
           have hne : x₀ - y ≠ 0 := fun h0 => by
             have := hdist y hy; rw [h0, norm_zero] at this; linarith
-          rw [show (fun x : ESp m => newtonianKernel (m + 3) (x - y)) = fun x =>
-              newtonConst (m + 3) * ‖x - y‖ ^ (2 - ((m + 3 : ℕ) : ℝ)) from
-            funext fun x => newtonianKernel_eq_newtonConst_mul _ _]
-          exact continuousAt_const.mul
-            ((continuous_id.sub continuous_const).norm.continuousAt.rpow_const
-              (Or.inl (norm_ne_zero_iff.mpr hne))))
+          exact (TauCeti.contDiffAt_newtonianKernel (m + 3) hne).continuousAt.comp
+            (f := fun x => x - y) (continuous_id.sub continuous_const).continuousAt)
   rw [continuous_iff_continuousAt]; intro x₀
   by_cases hx₀ : x₀ ∈ L
   · rw [Metric.continuousAt_iff]; intro ε hε
@@ -1114,12 +1104,9 @@ private lemma harmonicOnNhd_newtonPot_compl_aux {ν : Measure (ESp m)} {L : Set 
   have hint_prod : Integrable (fun p : ESp m × ESp m => newtonianKernel (m + 3) (p.1 - p.2))
       (μb.prod νL) := by
     have hmeas : AEStronglyMeasurable
-        (fun p : ESp m × ESp m => newtonianKernel (m + 3) (p.1 - p.2)) (μb.prod νL) := by
-      rw [show (fun p : ESp m × ESp m => newtonianKernel (m + 3) (p.1 - p.2)) =
-          fun p => newtonConst (m + 3) * ‖p.1 - p.2‖ ^ (2 - ((m + 3 : ℕ) : ℝ)) from
-        funext fun p => newtonianKernel_eq_newtonConst_mul _ _]
-      exact (measurable_const.mul
-        ((measurable_fst.sub measurable_snd).norm.pow_const _)).aestronglyMeasurable
+        (fun p : ESp m × ESp m => newtonianKernel (m + 3) (p.1 - p.2)) (μb.prod νL) :=
+      ((TauCeti.measurable_newtonianKernel (m + 3)).comp
+        (measurable_fst.sub measurable_snd)).aestronglyMeasurable
     refine (integrable_const_iff (c := newtonConst (m + 3) * (R / 2) ^ (2 - ((m + 3 : ℕ) : ℝ)))
       |>.mpr (Or.inr ⟨by rw [← univ_prod_univ, Measure.prod_prod]
                          exact ENNReal.mul_lt_top hball_fin hνL_fin⟩)).mono' hmeas ?_
@@ -1307,9 +1294,7 @@ theorem exists_equilibrium_measure {n : ℕ} (hn : 3 ≤ n)
         have hdiff : x - e z = R • (f x - z) := by
           change x - (x₀ + R • z) = R • (R⁻¹ • (x - x₀) - z)
           simp only [smul_sub, smul_inv_smul₀ hR.ne']; abel
-        rw [hdiff, newtonianKernel_eq_newtonConst_mul, newtonianKernel_eq_newtonConst_mul,
-          norm_smul, Real.norm_of_nonneg hR.le, Real.mul_rpow hR.le (norm_nonneg _),
-          ← mul_assoc, mul_comm (newtonConst (m + 3)) (R ^ (2 - ((m + 3 : ℕ) : ℝ))), mul_assoc,
+        rw [hdiff, newtonianKernel_smul, Real.norm_of_nonneg hR.le,
           ENNReal.ofReal_mul (Real.rpow_nonneg hR.le _)]
       rw [hscale, ← mul_assoc, ← ENNReal.ofReal_mul hcR_pos.le,
         show cR * R ^ (2 - ((m + 3 : ℕ) : ℝ)) = 1 by

@@ -13,12 +13,12 @@ This module provides the edge-set API for simple-graph copies together with base
 sharpness results for connectivity-preserving tree removal, all proved unconditionally under
 standard Lean axioms:
 
-1. **Copy edge sets (`\label{def:sg_copy_edge_set}`, `\label{prop:sg_copy_edge_set}`)**:
+1. **Copy edge sets**:
    - `PaperLib.SimpleGraph.Copy.edgeSet`: the edge set `Sym2.map f '' H.edgeSet` in `G` of a copy
-     `f : H.Copy G`.
+     `f: H.Copy G`.
    - Equivalence with `f.toSubgraph.edgeSet`, membership characterizations, containment in
      `G.edgeSet`, and cardinality preservation (`ncard` and `Finset.card`).
-2. **Base cases and sharpness counterexamples (`\label{prop:sg_removable_tree_base_sharpness}`)**:
+2. **Base cases and sharpness counterexamples**:
    - `PaperLib.SimpleGraph.exists_copy_isVertexConnected_deleteEdges_of_card_eq_one`: one-vertex
      graphs (`Fintype.card W = 1`) embed trivially with empty edge deletion, preserving
      `k`-vertex-connectivity.
@@ -182,7 +182,7 @@ theorem exists_copy_isVertexConnected_deleteEdges_top {W : Type*} [Fintype W]
         (((⊤ : SimpleGraph (Fin (k + t + 1))).deleteEdges
           (Sym2.map f '' T.edgeSet)).induce sᶜ).Reachable u ⟨z, hz_s⟩ := by
       intro u
-      obtain rfl | hne := eq_or_ne u.1 z
+      obtain rfl | hne := eq_or_ne u.val z
       · exact .rfl
       · refine Adj.reachable ?_
         simp only [comap_adj, Function.Embedding.coe_subtype, deleteEdges_adj, top_adj, ne_eq, hne,

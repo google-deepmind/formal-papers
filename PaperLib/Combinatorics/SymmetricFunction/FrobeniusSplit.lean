@@ -7,7 +7,9 @@ public import PaperLib.Combinatorics.Young.CorePartition
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
-import TauCeti.RingTheory.PowerSeries.Geometric
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.GeneratingSeries
+import TauCeti.RingTheory.PowerSeries.Geometric.Basic
+import TauCeti.RingTheory.PowerSeries.Geometric.Subst
 
 /-!
 # The $t$-Frobenius Splitting Operator $\varphi_t$ and its Polynomial Deformation $\varphi_t^q$
@@ -48,7 +50,6 @@ We prove:
   `TauCeti.SymmetricFunction.omega_frobeniusSplit_of_odd`,
   `TauCeti.SymmetricFunction.frobeniusSplit_comp_omega_of_even`,
   `TauCeti.SymmetricFunction.omega_comp_frobeniusSplit_two_ne`,
-  `TauCeti.SymmetricFunction.mul_of_stableHsymm_eq_sum_of_stablePsum`,
   `TauCeti.SymmetricFunction.frobeniusSplit_of_stablePsum`
 - `CyclotomicTwist.twistedVars`, `CyclotomicTwist.twistedVarsBlock`,
   `Polynomial.prod_one_sub_pow_mul_X_eq_of_isRoot_cyclotomic`,
@@ -62,6 +63,11 @@ We prove:
   `TauCeti.SymmetricFunction.frobeniusSplitPoly_of_stableSkewSchur`,
   `TauCeti.SymmetricFunction.frobeniusSplitPoly_of_stableSchur_shapePartition`,
   `TauCeti.SymmetricFunction.frobeniusSplitPoly_of_stableSchur`
+
+## References
+
+* Seamus P. Albion, *Universal characters twisted by roots of unity*, arXiv:2212.07343 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -149,19 +155,20 @@ theorem algHom_eq_frobeniusSplit_iff {t : ℕ}
       ∀ r : ℕ, φ (DirectSum.of _ (r + 1) (stableHsymm R (r + 1))) =
         if t ∣ r + 1 then DirectSum.of _ ((r + 1) / t) (stableHsymm R ((r + 1) / t)) else 0 :=
   ⟨fun h r ↦ by rw [h, frobeniusSplit_of_stableHsymm],
-   fun h ↦ algHom_ext_hsymm fun r ↦ (h r).trans (frobeniusSplit_of_stableHsymm t (r + 1)).symm⟩
+   fun h ↦ algHom_ext_of_stableHsymm fun r ↦
+     (h r).trans (frobeniusSplit_of_stableHsymm t (r + 1)).symm⟩
 
 /-- At $t = 1$, `frobeniusSplit R 1` is the identity $R$-algebra endomorphism of $\Lambda_R$. -/
 @[simp, grind =] theorem frobeniusSplit_one :
     frobeniusSplit R 1 = AlgHom.id R (SymmetricFunction R) :=
-  algHom_ext_hsymm fun r ↦ by
+  algHom_ext_of_stableHsymm fun r ↦ by
     rw [frobeniusSplit_of_stableHsymm, ite_eq_left (one_dvd _), Nat.div_one, AlgHom.id_apply]
 
 /-- Multiplicativity of Frobenius splitting under composition:
 $\varphi_s \circ \varphi_t = \varphi_{t s}$. -/
 theorem frobeniusSplit_comp_frobeniusSplit (s t : ℕ) :
     (frobeniusSplit R s).comp (frobeniusSplit R t) = frobeniusSplit R (t * s) :=
-  algHom_ext_hsymm fun r ↦ by
+  algHom_ext_of_stableHsymm fun r ↦ by
     rw [AlgHom.comp_apply, frobeniusSplit_of_stableHsymm, frobeniusSplit_of_stableHsymm]
     by_cases ht : t ∣ r + 1
     · obtain ⟨q, hq⟩ := ht
@@ -198,7 +205,8 @@ theorem algHom_eq_evalSinglePoly_iff {φ : SymmetricFunction R →ₐ[R] Polynom
     φ = evalSinglePoly R ↔
       ∀ k : ℕ, φ (DirectSum.of _ (k + 1) (stableHsymm R (k + 1))) = Polynomial.X ^ (k + 1) :=
   ⟨fun h k ↦ by rw [h, evalSinglePoly_of_stableHsymm],
-   fun h ↦ algHom_ext_hsymm fun k ↦ (h k).trans (evalSinglePoly_of_stableHsymm (k + 1)).symm⟩
+   fun h ↦ algHom_ext_of_stableHsymm fun k ↦
+     (h k).trans (evalSinglePoly_of_stableHsymm (k + 1)).symm⟩
 
 /-- Single-variable specialization on $e_k$: $1$ at $0$, $q$ at $1$, and $0$ for $k \ge 2$. -/
 @[simp, grind =] theorem evalSinglePoly_of_stableEsymm (k : ℕ) :
@@ -255,7 +263,8 @@ theorem algHom_eq_frobeniusSplitPoly_iff {t : ℕ}
         ∑ k ∈ Finset.range (r + 2),
           Polynomial.C (frobeniusSplit R t (hsymmZ R ((r + 1 - k : ℕ) : ℤ))) * Polynomial.X ^ k :=
   ⟨fun h r ↦ by rw [h, frobeniusSplitPoly_of_stableHsymm],
-   fun h ↦ algHom_ext_hsymm fun r ↦ (h r).trans (frobeniusSplitPoly_of_stableHsymm t (r + 1)).symm⟩
+   fun h ↦ algHom_ext_of_stableHsymm fun r ↦
+     (h r).trans (frobeniusSplitPoly_of_stableHsymm t (r + 1)).symm⟩
 
 /-- **Tensor-coproduct factorization of $\varphi_t^q$**: `frobeniusSplitPoly R t` equals
 $(\varphi_t \otimes \mathrm{ev}_q) \circ \Delta_{X + Y}$. -/
@@ -464,7 +473,7 @@ theorem omega_frobeniusSplit_of_odd {t : ℕ} (ht : Odd t) :
     (omega R).toAlgHom.comp (frobeniusSplit R t) =
       (frobeniusSplit R t).comp (omega R).toAlgHom := by
   obtain ⟨k, rfl⟩ := ht
-  refine algHom_ext_hsymm fun r ↦ ?_
+  refine algHom_ext_of_stableHsymm fun r ↦ ?_
   rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, frobeniusSplit_of_stableHsymm,
     omega_of_stableHsymm, frobeniusSplit_of_stableEsymm (by omega)]
   by_cases hdvd : 2 * k + 1 ∣ r + 1
@@ -482,12 +491,13 @@ theorem omega_frobeniusSplit {t : ℕ} (ht : Odd t) (f : SymmetricFunction R) :
   DFunLike.congr_fun (omega_frobeniusSplit_of_odd ht) f
 
 /-- **Twisted intertwining for even $t \ge 1$**: $\varphi_t \circ \omega = S \circ \varphi_t$,
-where $S$ (`antipodeAlgEquiv R`) is the Hopf antipode. -/
+where $S$ (`TauCeti.HopfAlgebra.antipodeAlgEquiv`) is the Hopf antipode. -/
 theorem frobeniusSplit_comp_omega_of_even {t : ℕ} (ht : 1 ≤ t) (heven : Even t) :
     (frobeniusSplit R t).comp (omega R).toAlgHom =
-      (antipodeAlgEquiv R).toAlgHom.comp (frobeniusSplit R t) := by
+      (TauCeti.HopfAlgebra.antipodeAlgEquiv (R := R) (A := SymmetricFunction R)).toAlgHom.comp
+        (frobeniusSplit R t) := by
   obtain ⟨k, rfl⟩ := heven
-  refine algHom_ext_hsymm fun r ↦ ?_
+  refine algHom_ext_of_stableHsymm fun r ↦ ?_
   rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.coe_toAlgHom,
     omega_of_stableHsymm, frobeniusSplit_of_stableEsymm ht, frobeniusSplit_of_stableHsymm]
   by_cases hdvd : (k + k) ∣ r + 1
@@ -498,7 +508,7 @@ theorem frobeniusSplit_comp_omega_of_even {t : ℕ} (ht : 1 ≤ t) (heven : Even
       rw [hq, h1, show (k + k) * q * (1 + 2 * (k - 1)) = (k + k) * (q + 2 * (q * (k - 1))) by ring,
         Nat.mul_div_right _ ht]
     have h2q : (-1 : R) ^ (2 * (q * (k - 1))) = 1 := by rw [pow_mul, neg_one_sq, one_pow]
-    rw [ite_eq_left ⟨q, hq⟩, ite_eq_left ⟨q, hq⟩, hdiv, ← antipode_eq_antipodeAlgEquiv,
+    rw [ite_eq_left ⟨q, hq⟩, ite_eq_left ⟨q, hq⟩, hdiv, TauCeti.HopfAlgebra.antipodeAlgEquiv_apply,
       antipode_of_stableHsymm, hexp, pow_add, h2q, mul_one, Algebra.smul_def, map_pow, map_neg,
       map_one]
   · rw [ite_eq_right hdvd, ite_eq_right hdvd, map_zero]
@@ -552,57 +562,14 @@ theorem omega_comp_frobeniusSplit_two_ne (h2 : (2 : R) ≠ 0) :
   simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] at hx
   exact omega_frobeniusSplit_two_of_stableEsymm_two_ne h2 hx
 
-/-- **Unsigned complete-homogeneous Newton identity in $\Lambda_R$**: for every $k \ge 1$,
-$k\, h_k = \sum_{j = 0}^{k - 1} h_{k - 1 - j}\, p_{j + 1}$. -/
-theorem mul_of_stableHsymm_eq_sum_of_stablePsum {k : ℕ} (hk : 1 ≤ k) :
-    (k : SymmetricFunction R) * DirectSum.of _ k (stableHsymm R k) =
-      ∑ j ∈ Finset.range k,
-        DirectSum.of _ (k - 1 - j) (stableHsymm R (k - 1 - j)) *
-          DirectSum.of _ (j + 1) (stablePsum R (Nat.succ_ne_zero j)) := by
-  rcases k with _ | m; · omega
-  rw [Nat.add_sub_cancel]
-  have he : ((m + 1 : ℕ) : SymmetricFunction R) *
-      DirectSum.of _ (m + 1) (stableEsymm R (m + 1)) =
+private theorem mul_of_stableHsymm_eq_sum_range (m : ℕ) :
+    ((m + 1 : ℕ) : SymmetricFunction R) * DirectSum.of _ (m + 1) (stableHsymm R (m + 1)) =
       ∑ j ∈ Finset.range (m + 1),
-        (-1 : SymmetricFunction R) ^ j * DirectSum.of _ (m - j) (stableEsymm R (m - j)) *
+        DirectSum.of _ (m - j) (stableHsymm R (m - j)) *
           DirectSum.of _ (j + 1) (stablePsum R (Nat.succ_ne_zero j)) := by
-    refine ext_specialization fun d ↦ ?_
-    rw [map_mul, map_natCast, specialization_of, coe_stableSymmetricProj_stableEsymm,
-      MvPolynomial.mul_esymm_eq_sum (Fin d) R (m + 1), map_sum, Finset.mul_sum]
-    refine Finset.sum_bij (fun p _ ↦ p.2 - 1) ?_ ?_ ?_ ?_
-    · intro p hp; obtain ⟨ha, hlt⟩ := Finset.mem_filter.mp hp
-      rw [Finset.mem_antidiagonal] at ha; exact Finset.mem_range.mpr (by omega)
-    · intro p₁ hp₁ p₂ hp₂ hj
-      obtain ⟨ha₁, hlt₁⟩ := Finset.mem_filter.mp hp₁
-      obtain ⟨ha₂, hlt₂⟩ := Finset.mem_filter.mp hp₂
-      rw [Finset.mem_antidiagonal] at ha₁ ha₂; ext <;> omega
-    · intro j hj; rw [Finset.mem_range] at hj
-      exact ⟨(m - j, j + 1), Finset.mem_filter.mpr
-        ⟨Finset.mem_antidiagonal.mpr (by omega), by omega⟩, by omega⟩
-    · intro p hp; obtain ⟨ha, hlt⟩ := Finset.mem_filter.mp hp
-      rw [Finset.mem_antidiagonal] at ha
-      have hp2 : p.2 - 1 + 1 = p.2 := by omega
-      have hp1 : m - (p.2 - 1) = p.1 := by omega
-      have hsign : (-1 : MvPolynomial (Fin d) R) ^ (m + 1 + 1) * (-1) ^ p.1 = (-1) ^ (p.2 - 1) := by
-        rw [← pow_add, show m + 1 + 1 + p.1 = (p.2 - 1) + 2 * (p.1 + 1) by omega,
-          pow_add, pow_mul, neg_one_sq, one_pow, mul_one]
-      simp only [map_mul, map_pow, map_neg, map_one, specialization_of,
-        coe_stableSymmetricProj_stableEsymm, coe_stableSymmetricProj_stablePsum, hp1, hp2]
-      rw [← mul_assoc, ← mul_assoc, hsign]
-  have hω := congrArg (omega R) he
-  rw [map_mul, map_natCast, omega_of_stableEsymm, map_sum] at hω
-  refine hω.trans (Finset.sum_congr rfl fun j _ ↦ ?_)
-  rw [map_mul, map_mul, map_pow, map_neg, map_one, omega_of_stableEsymm, omega_of_stablePsum]
-  calc
-    (-1 : SymmetricFunction R) ^ j * DirectSum.of _ (m - j) (stableHsymm R (m - j)) *
-        ((-1) ^ (j + 1 + 1) * DirectSum.of _ (j + 1) (stablePsum R (Nat.succ_ne_zero j))) =
-      (-1 : SymmetricFunction R) ^ (2 * (j + 1)) *
-        (DirectSum.of _ (m - j) (stableHsymm R (m - j)) *
-          DirectSum.of _ (j + 1) (stablePsum R (Nat.succ_ne_zero j))) := by
-      rw [show 2 * (j + 1) = j + (j + 1 + 1) by omega, pow_add]; ring
-    _ = DirectSum.of _ (m - j) (stableHsymm R (m - j)) *
-          DirectSum.of _ (j + 1) (stablePsum R (Nat.succ_ne_zero j)) := by
-      rw [pow_mul, neg_one_sq, one_pow, one_mul]
+  have h := mul_of_stableHsymm_eq_sum R m
+  rw [← Finset.Nat.sum_antidiagonal_swap, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
+  simpa only [Nat.cast_add, Nat.cast_one, Prod.fst_swap, Prod.snd_swap] using h
 
 private theorem frobeniusSplit_of_stablePsum_succ {t : ℕ} (ht : 1 ≤ t) (m : ℕ) :
     frobeniusSplit R t (DirectSum.of _ (m + 1) (stablePsum R (Nat.succ_ne_zero m))) =
@@ -612,11 +579,9 @@ private theorem frobeniusSplit_of_stablePsum_succ {t : ℕ} (ht : 1 ≤ t) (m : 
       else 0 := by
   induction m using Nat.strong_induction_on with
   | _ m ih =>
-    have hnewt := congrArg (frobeniusSplit R t)
-      (mul_of_stableHsymm_eq_sum_of_stablePsum (R := R) (Nat.le_add_left 1 m))
+    have hnewt := congrArg (frobeniusSplit R t) (mul_of_stableHsymm_eq_sum_range (R := R) m)
     rw [map_mul, map_natCast, frobeniusSplit_of_stableHsymm, Finset.sum_range_succ,
-      Nat.add_sub_cancel, Nat.sub_self, stableHsymm_zero, of_stableSymmetricOne, one_mul,
-      map_add, map_sum] at hnewt
+      Nat.sub_self, stableHsymm_zero, of_stableSymmetricOne, one_mul, map_add, map_sum] at hnewt
     by_cases hdvd : t ∣ m + 1
     · rw [dite_eq_left hdvd]; rw [ite_eq_left hdvd] at hnewt
       obtain ⟨q, hq⟩ := hdvd
@@ -674,9 +639,9 @@ private theorem frobeniusSplit_of_stablePsum_succ {t : ℕ} (ht : 1 ≤ t) (m : 
             rw [hj1, Nat.mul_div_right (i + 1) ht]
           exact ext_specialization fun d ↦ by
             simp only [specialization_of, coe_stableSymmetricProj_stablePsum, hdiv_i]
-      have hnewt_r0 := mul_of_stableHsymm_eq_sum_of_stablePsum (R := R) (Nat.le_add_left 1 r)
-      rw [Finset.sum_range_succ, Nat.add_sub_cancel, Nat.sub_self, stableHsymm_zero,
-        of_stableSymmetricOne, one_mul] at hnewt_r0
+      have hnewt_r0 := mul_of_stableHsymm_eq_sum_range (R := R) r
+      rw [Finset.sum_range_succ, Nat.sub_self, stableHsymm_zero, of_stableSymmetricOne,
+        one_mul] at hnewt_r0
       have hnewt_r := congrArg ((t : R) • ·) hnewt_r0
       rw [smul_add] at hnewt_r
       rw [hlhs, hsum, hnewt_r] at hnewt
@@ -831,15 +796,6 @@ section RootOfUnitySpecialization
 section SymmetryEquiv
 variable {R S : Type*} [CommRing R] [CommSemiring S] [Algebra R S]
 
-private theorem isSymmetric_specialization (d : ℕ) (f : SymmetricFunction R) :
-    (specialization R d f).IsSymmetric := by
-  induction f using DirectSum.induction_on with
-  | zero => rw [map_zero]; exact fun _ ↦ map_zero _
-  | of m g =>
-    rw [specialization_of]
-    exact (mem_symmetricHomogeneousSubmodule.mp (stableSymmetricProj R m d g).2).1
-  | add _ _ h₁ h₂ => rw [map_add]; exact h₁.add h₂
-
 private theorem rename_equiv_specialization {d₁ d₂ : ℕ} (e : Fin d₁ ≃ Fin d₂)
     (f : SymmetricFunction R) :
     MvPolynomial.rename e (specialization R d₁ f) = specialization R d₂ f := by
@@ -987,7 +943,7 @@ theorem aeval_twistedVars_specialization_of_isRoot_cyclotomic {t : ℕ} (ht : 1 
   let φ₂ : SymmetricFunction R →ₐ[R] S :=
     ((MvPolynomial.aeval fun i : Fin n ↦ x i ^ t).comp (specialization R n)).comp
       (frobeniusSplit R t)
-  refine DFunLike.congr_fun (algHom_ext_hsymm (f := φ₁) (g := φ₂) fun r ↦ ?_) f
+  refine DFunLike.congr_fun (algHom_ext_of_stableHsymm (f := φ₁) (g := φ₂) fun r ↦ ?_) f
   have hr := congrArg (PowerSeries.coeff (r + 1)) hser
   simp only [PowerSeries.coeff_mk, stretchSeries, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
     at hr
@@ -1110,8 +1066,7 @@ theorem exists_isPrimitiveRoot_aeval_twistedVars_ne :
         (specialization ℤ 1 (frobeniusSplit ℤ 2 f)) = 0 := by
       simp [f, frobeniusSplit_of_stableHsymm]
     have hf_psum : f = DirectSum.of _ 1 (stablePsum ℤ one_ne_zero) := by
-      have h1 := mul_of_stableHsymm_eq_sum_of_stablePsum (R := ℤ) (le_rfl : 1 ≤ 1)
-      simpa [f, stableHsymm_zero, of_stableSymmetricOne] using h1
+      simp [f, stablePsum_one]
     have hspec : specialization ℤ (1 * 2) f = MvPolynomial.X 0 + MvPolynomial.X 1 := by
       rw [hf_psum, specialization_of, coe_stableSymmetricProj_stablePsum, MvPolynomial.psum]
       change ∑ i : Fin 2, (MvPolynomial.X i : MvPolynomial (Fin 2) ℤ) ^ 1 = _
@@ -1143,7 +1098,7 @@ private theorem skewSchurPoly_one (R : Type*) [CommSemiring R] (mu ν : YoungDia
       Subtype.ext (SkewSemistandardYoungTableau.ext fun i j ↦ by
         by_cases hc : (i, j) ∈ ν.cells \ mu.cells
         · exact Nat.lt_one_iff.mp (T.entry_lt hc)
-        · exact T.1.zeros_of_notMem_sdiff hc)
+        · exact T.val.zeros_of_notMem_sdiff hc)
     rw [Finset.sum_eq_single T₀ (fun T _ hne ↦ absurd (huniq T) hne)
       (fun hnot ↦ absurd (Finset.mem_univ T₀) hnot)]
     have hw : T₀.weight = Finsupp.single 0 (ν.card - mu.card) :=
@@ -1163,15 +1118,15 @@ private theorem skewSchurPoly_one (R : Type*) [CommSemiring R] (mu ν : YoungDia
           have hnot_bot : (i + 1, mu.rowLen i) ∉ mu := fun hm ↦
             not_lt_of_ge (mu.rowLen_anti i (i + 1) (Nat.le_succ i))
               (YoungDiagram.mem_iff_lt_rowLen.mp hm)
-          have he₀ : T.1 i (mu.rowLen i) = 0 := Nat.lt_one_iff.mp
+          have he₀ : T.val i (mu.rowLen i) = 0 := Nat.lt_one_iff.mp
             (T.entry_lt (Finset.mem_sdiff.mpr
               ⟨(YoungDiagram.mem_cells _).mpr hmem_top, mt (YoungDiagram.mem_cells _).mp hnot_top⟩))
-          have he₁ : T.1 (i + 1) (mu.rowLen i) = 0 := Nat.lt_one_iff.mp
+          have he₁ : T.val (i + 1) (mu.rowLen i) = 0 := Nat.lt_one_iff.mp
             (T.entry_lt (Finset.mem_sdiff.mpr
               ⟨(YoungDiagram.mem_cells _).mpr hmem_ν, mt (YoungDiagram.mem_cells _).mp hnot_bot⟩))
-          have hstrict := T.1.col_strict (Nat.lt_succ_self i) hnot_top hmem_ν
+          have hstrict := T.val.col_strict (Nat.lt_succ_self i) hnot_top hmem_ν
           rw [he₀, he₁] at hstrict; exact Nat.lt_irrefl 0 hstrict,
-        YoungDiagram.rowLen_le_of_le T.1.le i⟩⟩
+        YoungDiagram.rowLen_le_of_le T.val.le i⟩⟩
     simp
 
 variable {R : Type*} [CommRing R]
@@ -1196,7 +1151,7 @@ theorem evalSinglePoly_of_stableSchur_shapePartition (lam : YoungDiagram) :
     have h0 : lam.rowLen 1 = 0 :=
       Nat.le_zero.mp (by simpa using (YoungDiagram.interlacedBy_iff.mp h 0).1)
     exact absurd (YoungDiagram.mem_iff_lt_rowLen.mp hmem) (by simp [h0])
-  · rw [YoungDiagram.rowLen_bot, YoungDiagram.rowLen_eq_zero_of_colLen_le (h.trans (by omega))]
+  · rw [YoungDiagram.rowLen_bot, YoungDiagram.rowLen_eq_zero_iff.mpr (h.trans (by omega))]
     exact ⟨le_rfl, Nat.zero_le _⟩
 
 /-- **Evaluating $\varphi_t^q(f)$ at $q = 0$ recovers $\varphi_t(f)$**. -/
@@ -1209,7 +1164,7 @@ theorem evalSinglePoly_of_stableSchur_shapePartition (lam : YoungDiagram) :
         rw [Polynomial.algebraMap_apply, Polynomial.eval_C] }
   have hev (p : Polynomial (SymmetricFunction R)) : ev₀ p = p.eval 0 := rfl
   rw [← hev]
-  refine DFunLike.congr_fun (algHom_ext_hsymm (f := ev₀.comp (frobeniusSplitPoly R t))
+  refine DFunLike.congr_fun (algHom_ext_of_stableHsymm (f := ev₀.comp (frobeniusSplitPoly R t))
     (g := frobeniusSplit R t) fun r ↦ ?_) f
   rw [AlgHom.comp_apply, frobeniusSplitPoly_of_stableHsymm, map_sum, Finset.sum_eq_single 0]
   · rw [hev, Nat.sub_zero, hsymmZ_natCast, pow_zero, mul_one, Polynomial.eval_C]
@@ -1221,19 +1176,19 @@ private theorem hallInner_of_stableSchur_part_cast {a b : ℕ} (hab : a = b)
     (p : a.Partition) (q : b.Partition) (hpq : ofPartition p ≠ ofPartition q) :
     hallInner R (DirectSum.of _ a (stableSchur R p)) (DirectSum.of _ b (stableSchur R q)) = 0 := by
   subst hab
-  rw [hallInner_of_same, stableHallInner_stableSchur, ite_eq_right fun h ↦ hpq (congrArg _ h)]
+  rw [hallInner_of_of, stableHallInner_stableSchur, ite_eq_right fun h ↦ hpq (congrArg _ h)]
 
 private theorem hallInner_of_stableSchur_shapePartition (mu ν : YoungDiagram) :
     hallInner R (DirectSum.of _ mu.card (stableSchur R (shapePartition mu)))
       (DirectSum.of _ ν.card (stableSchur R (shapePartition ν))) =
         if mu = ν then 1 else 0 := by
   by_cases h : mu = ν
-  · subst h; rw [hallInner_of_same, stableHallInner_stableSchur, ite_eq_left rfl, ite_eq_left rfl]
+  · subst h; rw [hallInner_of_of, stableHallInner_stableSchur, ite_eq_left rfl, ite_eq_left rfl]
   · rw [ite_eq_right h]
     by_cases hc : mu.card = ν.card
     · exact hallInner_of_stableSchur_part_cast hc _ _
         (by simpa [ofPartition_shapePartition] using h)
-    · exact hallInner_of_ne hc _ _
+    · exact hallInner_of_of_of_ne hc _ _
 
 /-- **Bi-alphabet coproduct of a skew Schur function**: for any Young diagrams `mu` and `lam`,
 $\Delta_{X + Y}(s_{\lambda / \mu}) = \sum_{\mu \subseteq \nu \subseteq \lambda} s_{\lambda / \nu}

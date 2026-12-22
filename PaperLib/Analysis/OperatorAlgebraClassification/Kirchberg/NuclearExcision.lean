@@ -3,6 +3,8 @@ module
 public import PaperLib.Analysis.OperatorAlgebraClassification.Kirchberg.PureStateExcision
 public import PaperLib.Analysis.OperatorAlgebraClassification.NuclearIntertwining.Nuclear
 
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
+
 /-!
 # Nuclear Excision and Exact Intertwining Isometries for Kirchberg Algebras
 
@@ -371,31 +373,31 @@ private lemma exists_approx_ortho_isometries_intertwine
     rw [hscale, norm_smul, Real.norm_eq_abs, abs_of_pos hc_pos]
     exact mul_lt_mul_of_pos_left h00_lt hc_pos
   obtain ⟨t, ht⟩ := exists_orthogonal_isometries hB_pi (2 * k)
-  let t₁ : Fin k → B := fun l ↦ t ⟨l.1, by omega⟩
-  let t₂ : Fin k → B := fun l ↦ t ⟨k + l.1, by omega⟩
+  let t₁ : Fin k → B := fun l ↦ t ⟨l.val, by omega⟩
+  let t₂ : Fin k → B := fun l ↦ t ⟨k + l.val, by omega⟩
   have ht₁_orth (l m : Fin k) : star (t₁ l) * t₁ m = if l = m then 1 else 0 := by
     dsimp only [t₁]
-    rw [ht ⟨l.1, by omega⟩ ⟨m.1, by omega⟩]
+    rw [ht ⟨l.val, by omega⟩ ⟨m.val, by omega⟩]
     by_cases hlm : l = m
     · subst hlm; simp
-    · have hne : (⟨l.1, by omega⟩ : Fin (2 * k)) ≠ ⟨m.1, by omega⟩ := fun h ↦ by
-        have hv : l.1 = m.1 := congrArg (fun x : Fin (2 * k) ↦ x.1) h
+    · have hne : (⟨l.val, by omega⟩ : Fin (2 * k)) ≠ ⟨m.val, by omega⟩ := fun h ↦ by
+        have hv : l.val = m.val := congrArg (fun x : Fin (2 * k) ↦ x.val) h
         exact hlm (Fin.ext hv)
       simp [hlm, hne]
   have ht₂_orth (l m : Fin k) : star (t₂ l) * t₂ m = if l = m then 1 else 0 := by
     dsimp only [t₂]
-    rw [ht ⟨k + l.1, by omega⟩ ⟨k + m.1, by omega⟩]
+    rw [ht ⟨k + l.val, by omega⟩ ⟨k + m.val, by omega⟩]
     by_cases hlm : l = m
     · subst hlm; simp
-    · have hne : (⟨k + l.1, by omega⟩ : Fin (2 * k)) ≠ ⟨k + m.1, by omega⟩ := fun h ↦ by
-        have hv : k + l.1 = k + m.1 := congrArg (fun x : Fin (2 * k) ↦ x.1) h
+    · have hne : (⟨k + l.val, by omega⟩ : Fin (2 * k)) ≠ ⟨k + m.val, by omega⟩ := fun h ↦ by
+        have hv : k + l.val = k + m.val := congrArg (fun x : Fin (2 * k) ↦ x.val) h
         exact hlm (Fin.ext (by omega))
       simp [hlm, hne]
   have ht₁₂_orth (l m : Fin k) : star (t₁ l) * t₂ m = 0 := by
     dsimp only [t₁, t₂]
-    rw [ht ⟨l.1, by omega⟩ ⟨k + m.1, by omega⟩]
-    have hne : (⟨l.1, by omega⟩ : Fin (2 * k)) ≠ ⟨k + m.1, by omega⟩ := fun h ↦ by
-      have hv : l.1 = k + m.1 := congrArg (fun x : Fin (2 * k) ↦ x.1) h
+    rw [ht ⟨l.val, by omega⟩ ⟨k + m.val, by omega⟩]
+    have hne : (⟨l.val, by omega⟩ : Fin (2 * k)) ≠ ⟨k + m.val, by omega⟩ := fun h ↦ by
+      have hv : l.val = k + m.val := congrArg (fun x : Fin (2 * k) ↦ x.val) h
       omega
     simp [hne]
   let v₁ : B := ∑ l : Fin k, ∑ p : Fin k, ψ (w p) * t₁ l * φ (D l p)
@@ -851,8 +853,8 @@ theorem exists_ortho_isometries_comm_seqIota_and_fin
   have hcomm_fin (i : Fin m) :
       Commute S₀ (X i) ∧ Commute S₀ (star (X i)) ∧
       Commute S₁ (X i) ∧ Commute S₁ (star (X i)) := by
-    have hDi : D i.1 = X i := by simp [D, i.2]
-    simpa only [hDi] using hcomm i.1
+    have hDi : D i.val = X i := by simp [D, i.isLt]
+    simpa only [hDi] using hcomm i.val
   have hcomm_dense0 (k : ℕ) : S₀ * seqIota B (d k) = seqIota B (d k) * S₀ := by
     have hDk : D (m + k) = seqIota B (d k) := by
       have hnot : ¬ (m + k < m) := by omega

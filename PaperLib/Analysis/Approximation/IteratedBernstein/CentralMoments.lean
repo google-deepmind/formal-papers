@@ -33,6 +33,12 @@ $m - k$ to $m + k$, and sub-Gaussian tail decay of Bernstein basis sums.
   `Approximation.sum_bernsteinPolynomial_tail_le_exp`,
   `Approximation.sum_bernsteinPolynomial_tail_le_pow_inv`: binomial absorption and exponential /
   algebraic Bernstein tail bounds.
+
+## References
+
+* Luisa Fermo, Domenico Mezzanotte, Donatella Occorsio, *A product integration rule on
+  equispaced nodes for highly oscillating integrals*, arXiv:2207.08881 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -565,7 +571,7 @@ private lemma sum_exp_mul_bernsteinPolynomial_le (N : ℕ) {t x : ℝ} (ht : |t|
     refine Finset.sum_congr rfl fun j hj ↦ ?_
     have hjN : j ≤ N := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
     simp only [bernsteinPolynomial, eval_mul, eval_natCast, eval_pow, eval_sub, eval_one, eval_X]
-    rw [mul_pow, mul_pow, ← Real.exp_nat_mul, ← Real.exp_nat_mul]
+    rw [mul_pow, mul_pow, ← Real.exp_natCast_mul, ← Real.exp_natCast_mul]
     have hexp_eq : Real.exp (t * ((j : ℝ) - (N : ℝ) * x)) =
         Real.exp ((j : ℝ) * (t * (1 - x))) * Real.exp (((N - j : ℕ) : ℝ) * (-t * x)) := by
       rw [← Real.exp_add, Nat.cast_sub hjN]
@@ -595,7 +601,7 @@ private lemma sum_exp_mul_bernsteinPolynomial_le (N : ℕ) {t x : ℝ} (ht : |t|
   calc (x * Real.exp (t * (1 - x)) + (1 - x) * Real.exp (-t * x)) ^ N
       ≤ (Real.exp ((3 / 8 : ℝ) * t ^ 2)) ^ N := pow_le_pow_left₀ hbase_nonneg hbase_le N
     _ = Real.exp ((3 / 8 : ℝ) * t ^ 2 * (N : ℝ)) := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         congr 1
         ring
 

@@ -64,7 +64,7 @@ theorem saddlePoint_linking_hit
     rw [continuousOn_iff_continuous_domRestrict]
     exact (((WithLp.continuous_fst 2 Y Z).comp γ.continuous).sub
       (continuous_const (y := y₀))).congr fun y ↦ by
-        simp only [Set.domRestrict_apply, P, y.2, ↓reduceDIte]
+        simp only [Set.domRestrict_apply, P, y.property, ↓reduceDIte]
         rfl
   have hP_pos : ∀ y : Y, ‖y‖ = R → 0 < inner ℝ (P y) y := by
     intro y hy
@@ -112,11 +112,11 @@ theorem exists_critPt_finiteDim_saddlePoint
     (WithLp.prodContinuousLinearEquiv 2 ℝ Y Z).symm.toLinearEquiv.finiteDimensional
   let K₀ : Set K := {y : K | ‖(y : Y)‖ = R}
   have hK₀ : IsClosed K₀ :=
-    isClosed_eq (continuous_norm.comp continuous_subtype_val) continuous_const
+    isClosed_eq (continuous_norm.comp continuous_subtypeVal) continuous_const
   let g₀ : C(K, WithLp 2 (Y × Z)) :=
     ⟨fun y ↦ WithLp.toLp 2 ((y : Y), (0 : Z)),
       (WithLp.prodContinuousLinearEquiv 2 ℝ Y Z).symm.continuous.comp
-        (continuous_subtype_val.prodMk continuous_const)⟩
+        (continuous_subtypeVal.prodMk continuous_const)⟩
   have hm_le : ∀ γ ∈ TauCeti.minimaxPathSpace K₀ g₀, m ≤ TauCeti.pathSupremum φ γ := by
     intro γ hγ
     have hγ_bdry : ∀ y : K, ‖(y : Y)‖ = R → γ y = WithLp.toLp 2 ((y : Y), (0 : Z)) := by
@@ -141,7 +141,7 @@ theorem exists_critPt_finiteDim_saddlePoint
       TauCeti.minimaxValue_le_pathSupremum hbdd (TauCeti.self_mem_minimaxPathSpace K₀ g₀)
     have hg₀_le : TauCeti.pathSupremum φ g₀ ≤ M := by
       refine (TauCeti.pathSupremum_le_iff hφ.continuous).mpr fun y ↦ hupper y ?_
-      simpa only [K, Metric.mem_closedBall, dist_zero_right] using y.2
+      simpa only [K, Metric.mem_closedBall, dist_zero_right] using y.property
     exact hle_g₀.trans hg₀_le
   have hboundary : ∀ y ∈ K₀, φ (g₀ y) < c := fun y hy ↦
     (hbdry y hy).trans_lt (hbm.trans_le hcm)

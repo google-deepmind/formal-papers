@@ -40,6 +40,12 @@ and the explicit sector Green's function and two-sided growth bounds.
 * `Complex.bijOn_cpow_cayley_openAngleSector`, `Complex.conformalGreenReal_openAngleSector_symm`,
   `Complex.conformalGreenReal_openAngleSector_bounds`: explicit biholomorphism of a symmetric
   sector onto the unit disc, explicit sector Green's function, and two-sided radial-angular bounds.
+
+## References
+
+* Maria Kourou, Eleftherios K. Theodosiadis, Konstantinos Zarvalis, *Eigenvalues for
+  Infinitesimal Generators of Semigroups of Composition Operators*, arXiv:2508.00666 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -663,40 +669,40 @@ private lemma arg_ofReal_mul_exp_ofReal_mul_I {r θ : ℝ} (hr : 0 < r)
 noncomputable def openAngleSectorHomeomorph {a b : ℝ} (ha : -Real.pi ≤ a) (hb : b ≤ Real.pi) :
     (Ioi (0 : ℝ) × Ioo a b) ≃ₜ openAngleSector a b where
   toFun p :=
-    ⟨(p.1.1 : ℂ) * Complex.exp ((p.2.1 : ℂ) * I), by
-      have hr : 0 < p.1.1 := p.1.2
-      have hθ : p.2.1 ∈ Ioo a b := p.2.2
-      have hIoc : p.2.1 ∈ Ioc (-Real.pi) Real.pi :=
+    ⟨(p.1.val : ℂ) * Complex.exp ((p.2.val : ℂ) * I), by
+      have hr : 0 < p.1.val := p.1.property
+      have hθ : p.2.val ∈ Ioo a b := p.2.property
+      have hIoc : p.2.val ∈ Ioc (-Real.pi) Real.pi :=
         ⟨ha.trans_lt hθ.1, hθ.2.le.trans hb⟩
       rw [mem_openAngleSector_iff]
       refine ⟨mul_ne_zero (ofReal_ne_zero.mpr hr.ne') (Complex.exp_ne_zero _), ?_⟩
       rw [arg_ofReal_mul_exp_ofReal_mul_I hr hIoc]
       exact hθ⟩
   invFun w :=
-    (⟨‖w.1‖, norm_pos_iff.mpr (mem_openAngleSector_iff.mp w.2).1⟩,
-      ⟨w.1.arg, (mem_openAngleSector_iff.mp w.2).2⟩)
+    (⟨‖w.val‖, norm_pos_iff.mpr (mem_openAngleSector_iff.mp w.property).1⟩,
+      ⟨w.val.arg, (mem_openAngleSector_iff.mp w.property).2⟩)
   left_inv p := by
-    have hr : 0 < p.1.1 := p.1.2
-    have hθ : p.2.1 ∈ Ioo a b := p.2.2
-    have hIoc : p.2.1 ∈ Ioc (-Real.pi) Real.pi :=
+    have hr : 0 < p.1.val := p.1.property
+    have hθ : p.2.val ∈ Ioo a b := p.2.property
+    have hIoc : p.2.val ∈ Ioc (-Real.pi) Real.pi :=
       ⟨ha.trans_lt hθ.1, hθ.2.le.trans hb⟩
     ext
     · simp [Complex.norm_real, abs_of_pos hr]
     · simp [arg_ofReal_mul_exp_ofReal_mul_I hr hIoc]
   right_inv w := by
     ext1
-    exact Complex.norm_mul_exp_arg_mul_I w.1
+    exact Complex.norm_mul_exp_arg_mul_I w.val
   continuous_toFun := by
     refine Continuous.subtype_mk ?_ _
-    refine (continuous_ofReal.comp (continuous_subtype_val.comp continuous_fst)).mul ?_
+    refine (continuous_ofReal.comp (continuous_subtypeVal.comp continuous_fst)).mul ?_
     exact Complex.continuous_exp.comp
-      ((continuous_ofReal.comp (continuous_subtype_val.comp continuous_snd)).mul continuous_const)
+      ((continuous_ofReal.comp (continuous_subtypeVal.comp continuous_snd)).mul continuous_const)
   continuous_invFun := by
     refine Continuous.prodMk ?_ ?_
-    · exact Continuous.subtype_mk (continuous_norm.comp continuous_subtype_val) _
+    · exact Continuous.subtype_mk (continuous_norm.comp continuous_subtypeVal) _
     · refine Continuous.subtype_mk ?_ _
-      exact continuousOn_arg.comp_continuous continuous_subtype_val
-        fun w => openAngleSector_subset_slitPlane hb w.2
+      exact continuousOn_arg.comp_continuous continuous_subtypeVal
+        fun w => openAngleSector_subset_slitPlane hb w.property
 
 theorem isConnected_openAngleSector {a b : ℝ} (ha : -Real.pi ≤ a) (hb : b ≤ Real.pi)
     (hab : a < b) : IsConnected (openAngleSector a b) := by

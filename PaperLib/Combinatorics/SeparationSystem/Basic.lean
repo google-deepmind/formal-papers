@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Combinatorics.SeparationSystem.Defs
 public import TauCeti.Order.Lattice.Submodular
 
 import Mathlib.Algebra.Order.Ring.Nat
@@ -15,8 +16,9 @@ submodularity of sublevel sets of submodular order functions (and monotone compo
 
 ## Main declarations
 
-- `Combinatorics.SeparationOrder`: typeclass extending `PartialOrder` with an order-reversing
-  involution `rev` (`rev_rev`, `rev_le_rev_iff`), together with `SeparationOrder.unoriented` and
+- `Combinatorics.SeparationOrder`: typeclass extending `PartialOrder`,
+  `Separation.SepInvolution`, and `Separation.IsOrderReversingInvolution` with `SeparationOrder.rev`
+  (`rev_rev`, `rev_le_rev_iff`), together with `SeparationOrder.unoriented` and
   involution/order-reversal lemmas.
 - `Combinatorics.SeparationLattice`: lattice universe of separations extending `Lattice` and
   `SeparationOrder`, with De Morgan laws `SeparationLattice.rev_sup` and
@@ -38,9 +40,14 @@ submodularity of sublevel sets of submodular order functions (and monotone compo
   `Combinatorics.not_isConsistentOrientation_intInconsistentPair`,
   `Combinatorics.isOrderFunction_intAbsSum`, `Combinatorics.isSubmodular_intAbsSum`,
   `Combinatorics.isStructurallySubmodular_intSublevel`.
+
+## References
+
+* Reinhard Diestel, Christian Elbracht, Joshua Erde, Maximilian Teegen, *Duality and tangles of
+  set separations*, arXiv:2109.08398 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Combinatorics
 
@@ -50,51 +57,58 @@ section SeparationOrder
 
 /-- A partially ordered set equipped with an order-reversing involution `rev`, modeling an
 abstract system of oriented separations $(\vec{S}, \le, {}^*)$. -/
-class SeparationOrder (α : Type*) extends PartialOrder α where
-  /-- Reversing the orientation of an oriented separation. -/
-  rev : α → α
-  /-- Reversing twice returns the original oriented separation. -/
-  rev_rev : ∀ s : α, rev (rev s) = s
-  /-- Reversing orientations reverses the partial order. -/
-  rev_le_rev_iff : ∀ r s : α, rev r ≤ rev s ↔ s ≤ r
+class SeparationOrder (α : Type*) extends PartialOrder α,
+  Separation.SepInvolution α, Separation.IsOrderReversingInvolution α
 
-attribute [simp, grind =] SeparationOrder.rev_rev SeparationOrder.rev_le_rev_iff
+/-- Reversing the orientation of an oriented separation. -/
+@[expose] def SeparationOrder.rev {α : Type*} [SeparationOrder α] : α → α :=
+  Separation.sepInv
 
 variable {α : Type*} [SeparationOrder α]
 
+/-- Reversing twice returns the original oriented separation. -/
+@[simp, grind =]
+theorem SeparationOrder.rev_rev (s : α) :
+    SeparationOrder.rev (SeparationOrder.rev s) = s :=
+  Separation.sepInv_sepInv s
+
+/-- Reversing orientations reverses the partial order. -/
+@[simp, grind =]
+theorem SeparationOrder.rev_le_rev_iff (r s : α) :
+    SeparationOrder.rev r ≤ SeparationOrder.rev s ↔ s ≤ r :=
+  Separation.sepInv_le_sepInv_iff
+
 /-- Orientation reversal is injective. -/
 theorem SeparationOrder.rev_injective : Function.Injective (SeparationOrder.rev (α := α)) :=
-  Function.Involutive.injective SeparationOrder.rev_rev
+  Separation.sepInv_injective
 
 @[simp, grind =]
 theorem SeparationOrder.rev_inj {r s : α} :
     SeparationOrder.rev r = SeparationOrder.rev s ↔ r = s :=
-  SeparationOrder.rev_injective.eq_iff
+  Separation.sepInv_inj
 
 @[simp, grind =]
 theorem SeparationOrder.rev_lt_rev_iff {r s : α} :
-    SeparationOrder.rev r < SeparationOrder.rev s ↔ s < r := by
-  simp only [lt_iff_le_not_ge, SeparationOrder.rev_le_rev_iff]
+    SeparationOrder.rev r < SeparationOrder.rev s ↔ s < r :=
+  Separation.sepInv_lt_sepInv_iff
 
 /-- Order-comparison symmetry with `rev` on the right: `r ≤ rev s ↔ s ≤ rev r`. -/
 theorem SeparationOrder.le_rev_comm {r s : α} :
-    r ≤ SeparationOrder.rev s ↔ s ≤ SeparationOrder.rev r := by
-  simpa only [SeparationOrder.rev_rev] using
-    (SeparationOrder.rev_le_rev_iff (SeparationOrder.rev r) s)
+    r ≤ SeparationOrder.rev s ↔ s ≤ SeparationOrder.rev r :=
+  Separation.le_sepInv_iff_sepInv_le
 
 /-- Order-comparison symmetry with `rev` on the left: `rev r ≤ s ↔ rev s ≤ r`. -/
 theorem SeparationOrder.rev_le_comm {r s : α} :
-    SeparationOrder.rev r ≤ s ↔ SeparationOrder.rev s ≤ r := by
-  simpa only [SeparationOrder.rev_rev] using
-    (SeparationOrder.rev_le_rev_iff r (SeparationOrder.rev s))
+    SeparationOrder.rev r ≤ s ↔ SeparationOrder.rev s ≤ r :=
+  Separation.sepInv_le_iff_le_sepInv
 
 /-- Equality symmetry with orientation reversal: `r = rev s ↔ s = rev r`. -/
 theorem SeparationOrder.eq_rev_comm {r s : α} :
     r = SeparationOrder.rev s ↔ s = SeparationOrder.rev r :=
-  ⟨fun h ↦ by subst h; simp, fun h ↦ by subst h; simp⟩
+  Separation.eq_sepInv_iff_sepInv_eq.trans eq_comm
 
 /-- The unoriented separation `{s, rev s}` associated with an oriented separation `s`. -/
-def SeparationOrder.unoriented (s : α) : Set α := {s, SeparationOrder.rev s}
+@[expose] def SeparationOrder.unoriented (s : α) : Set α := {s, SeparationOrder.rev s}
 
 /-- Definitional expansion of `SeparationOrder.unoriented`. -/
 theorem SeparationOrder.unoriented_def (s : α) :
@@ -110,20 +124,27 @@ theorem SeparationOrder.unoriented_rev (s : α) :
   ext x
   simp only [SeparationOrder.mem_unoriented_iff, SeparationOrder.rev_rev, or_comm]
 
-/-- Two oriented separations induce the same unoriented separation iff they agree up to
-orientation reversal. -/
-theorem SeparationOrder.unoriented_eq_iff {r s : α} :
+/-- `SeparationOrder.unoriented` agrees with equality in `Separation.UnorientedSep`. -/
+theorem SeparationOrder.unoriented_eq_iff_mk_eq {r s : α} :
     SeparationOrder.unoriented r = SeparationOrder.unoriented s ↔
-      r = s ∨ r = SeparationOrder.rev s := by
+      Separation.UnorientedSep.mk r = Separation.UnorientedSep.mk s := by
+  rw [Separation.UnorientedSep.mk_eq_iff]
   constructor
   · intro h
     have hr : r ∈ SeparationOrder.unoriented s := by
       rw [← h]
       exact Or.inl rfl
-    simpa [SeparationOrder.mem_unoriented_iff] using hr
+    exact SeparationOrder.mem_unoriented_iff.mp hr
   · rintro (rfl | rfl)
     · rfl
     · exact SeparationOrder.unoriented_rev s
+
+/-- Two oriented separations induce the same unoriented separation iff they agree up to
+orientation reversal. -/
+theorem SeparationOrder.unoriented_eq_iff {r s : α} :
+    SeparationOrder.unoriented r = SeparationOrder.unoriented s ↔
+      r = s ∨ r = SeparationOrder.rev s :=
+  SeparationOrder.unoriented_eq_iff_mk_eq.trans Separation.UnorientedSep.mk_eq_iff
 
 end SeparationOrder
 
@@ -137,22 +158,13 @@ variable {α : Type*} [SeparationLattice α]
 
 @[simp, grind =]
 theorem SeparationLattice.rev_sup (r s : α) :
-    SeparationOrder.rev (r ⊔ s) = SeparationOrder.rev r ⊓ SeparationOrder.rev s := by
-  apply le_antisymm
-  · refine le_inf ?_ ?_
-    · exact (SeparationOrder.rev_le_rev_iff _ _).mpr le_sup_left
-    · exact (SeparationOrder.rev_le_rev_iff _ _).mpr le_sup_right
-  · rw [SeparationOrder.le_rev_comm]
-    refine sup_le ?_ ?_
-    · exact SeparationOrder.le_rev_comm.mpr inf_le_left
-    · exact SeparationOrder.le_rev_comm.mpr inf_le_right
+    SeparationOrder.rev (r ⊔ s) = SeparationOrder.rev r ⊓ SeparationOrder.rev s :=
+  Separation.sepInv_sup r s
 
 @[simp, grind =]
 theorem SeparationLattice.rev_inf (r s : α) :
-    SeparationOrder.rev (r ⊓ s) = SeparationOrder.rev r ⊔ SeparationOrder.rev s := by
-  have h := SeparationLattice.rev_sup (SeparationOrder.rev r) (SeparationOrder.rev s)
-  simpa only [SeparationOrder.rev_rev] using
-    (congrArg SeparationOrder.rev h).symm
+    SeparationOrder.rev (r ⊓ s) = SeparationOrder.rev r ⊔ SeparationOrder.rev s :=
+  Separation.sepInv_inf r s
 
 end SeparationLattice
 
@@ -162,9 +174,9 @@ section ProdOrderDual
 `(a, b) ↦ (ofDual b, toDual a)`. -/
 instance instSeparationOrderProdOrderDual {α : Type*} [PartialOrder α] :
     SeparationOrder (α × αᵒᵈ) where
-  rev x := (OrderDual.ofDual x.2, OrderDual.toDual x.1)
-  rev_rev _ := rfl
-  rev_le_rev_iff r s := by
+  sepInv x := (OrderDual.ofDual x.2, OrderDual.toDual x.1)
+  sepInv_sepInv _ := rfl
+  sepInv_le_sepInv_iff r s := by
     simp only [Prod.le_def, OrderDual.toDual_le_toDual, OrderDual.ofDual_le_ofDual, and_comm]
 
 /-- Any `Lattice α` yields a canonical separation lattice on `α × αᵒᵈ`. -/
@@ -173,11 +185,11 @@ instance instSeparationLatticeProdOrderDual {α : Type*} [Lattice α] :
 
 @[simp, grind =]
 theorem prodOrderDual_rev_fst {α : Type*} [PartialOrder α] (x : α × αᵒᵈ) :
-    (SeparationOrder.rev x).1 = OrderDual.ofDual x.2 := rfl
+    (SeparationOrder.rev x).1 = OrderDual.ofDual x.2 := by rfl
 
 @[simp, grind =]
 theorem prodOrderDual_rev_snd {α : Type*} [PartialOrder α] (x : α × αᵒᵈ) :
-    (SeparationOrder.rev x).2 = OrderDual.toDual x.1 := rfl
+    (SeparationOrder.rev x).2 = OrderDual.toDual x.1 := by rfl
 
 end ProdOrderDual
 
@@ -189,31 +201,32 @@ variable {α : Type*} [SeparationOrder α]
 
 /-- A subset `S` of a separation order is closed under orientation reversal if `s ∈ S` implies
 `rev s ∈ S`. -/
-def IsRevClosed (S : Set α) : Prop :=
-  ∀ ⦃s : α⦄, s ∈ S → SeparationOrder.rev s ∈ S
+@[expose] def IsRevClosed (S : Set α) : Prop := Separation.IsSepClosed S
 
 /-- Definitional expansion of `IsRevClosed`. -/
 theorem isRevClosed_def (S : Set α) :
-    IsRevClosed S ↔ ∀ ⦃s : α⦄, s ∈ S → SeparationOrder.rev s ∈ S := Iff.rfl
+    IsRevClosed S ↔ ∀ ⦃s : α⦄, s ∈ S → SeparationOrder.rev s ∈ S :=
+  Separation.isSepClosed_iff S
 
 /-- Membership in an involution-closed set is preserved by `rev`. -/
 theorem IsRevClosed.rev_mem {S : Set α} (hS : IsRevClosed S) {s : α} (hs : s ∈ S) :
-    SeparationOrder.rev s ∈ S := hS hs
+    SeparationOrder.rev s ∈ S :=
+  Separation.IsSepClosed.sepInv_mem hS hs
 
 @[simp, grind =]
 theorem IsRevClosed.rev_mem_iff {S : Set α} (hS : IsRevClosed S) {s : α} :
     SeparationOrder.rev s ∈ S ↔ s ∈ S :=
-  ⟨fun hr ↦ by simpa only [SeparationOrder.rev_rev] using hS hr, fun hs ↦ hS hs⟩
+  (Separation.IsSepClosed.mem_iff_sepInv_mem hS).symm
 
 /-- The empty set is involution-closed. -/
 theorem isRevClosed_empty : IsRevClosed (∅ : Set α) := fun _ h ↦ h.elim
 
 /-- The full universe is involution-closed. -/
-theorem isRevClosed_univ : IsRevClosed (Set.univ : Set α) := fun _ _ ↦ trivial
+theorem isRevClosed_univ : IsRevClosed (Set.univ : Set α) := Separation.isSepClosed_univ
 
 /-- Intersections of involution-closed sets are involution-closed. -/
 theorem IsRevClosed.inter {S T : Set α} (hS : IsRevClosed S) (hT : IsRevClosed T) :
-    IsRevClosed (S ∩ T) := fun _ hs ↦ ⟨hS hs.1, hT hs.2⟩
+    IsRevClosed (S ∩ T) := Separation.IsSepClosed.inter hS hT
 
 /-- Unions of involution-closed sets are involution-closed. -/
 theorem IsRevClosed.union {S T : Set α} (hS : IsRevClosed S) (hT : IsRevClosed T) :
@@ -221,7 +234,7 @@ theorem IsRevClosed.union {S T : Set α} (hS : IsRevClosed S) (hT : IsRevClosed 
 
 /-- A subset `O` of a separation order is a *partial orientation* if it never contains both `s`
 and `rev s`. -/
-def IsPartialOrientation (O : Set α) : Prop :=
+@[expose] def IsPartialOrientation (O : Set α) : Prop :=
   ∀ ⦃s : α⦄, s ∈ O → SeparationOrder.rev s ∉ O
 
 /-- Definitional expansion of `IsPartialOrientation`. -/
@@ -242,50 +255,71 @@ theorem IsPartialOrientation.ne_rev_of_mem {O : Set α} (hO : IsPartialOrientati
 /-- A subset `O` is an *orientation* of `S` if `O ⊆ S` and for every `s ∈ S`, `O` contains
 `s` or `rev s` exclusively. -/
 def IsOrientation (S O : Set α) : Prop :=
-  O ⊆ S ∧ ∀ ⦃s : α⦄, s ∈ S →
-    (s ∈ O ∨ SeparationOrder.rev s ∈ O) ∧ ¬ (s ∈ O ∧ SeparationOrder.rev s ∈ O)
+  Separation.IsOrientationOn S O ∧ ∀ ⦃s : α⦄, s ∈ S → ¬ Separation.IsDegenerate s
+
+/-- Forgetful view of `Combinatorics.IsOrientation` as `Separation.IsOrientationOn`. -/
+theorem IsOrientation.toIsOrientationOn {S O : Set α} (hO : IsOrientation S O) :
+    Separation.IsOrientationOn S O := hO.1
+
+/-- Equivalence between `Combinatorics.IsOrientation` and `Separation.IsOrientationOn` plus
+absence of degenerate separations in `S`. -/
+theorem isOrientation_iff_isOrientationOn {S O : Set α} :
+    IsOrientation S O ↔
+      Separation.IsOrientationOn S O ∧ ∀ ⦃s : α⦄, s ∈ S → ¬ Separation.IsDegenerate s :=
+  Iff.rfl
 
 /-- Definitional expansion of `IsOrientation`. -/
 theorem isOrientation_def (S O : Set α) :
     IsOrientation S O ↔ O ⊆ S ∧ ∀ ⦃s : α⦄, s ∈ S →
-      (s ∈ O ∨ SeparationOrder.rev s ∈ O) ∧ ¬ (s ∈ O ∧ SeparationOrder.rev s ∈ O) := Iff.rfl
+      (s ∈ O ∨ SeparationOrder.rev s ∈ O) ∧ ¬ (s ∈ O ∧ SeparationOrder.rev s ∈ O) := by
+  rw [isOrientation_iff_isOrientationOn, Separation.isOrientationOn_iff]
+  constructor
+  · rintro ⟨⟨hsub, hor, hnand⟩, hndeg⟩
+    refine ⟨hsub, fun s hs ↦ ⟨hor s hs, ?_⟩⟩
+    exact hnand s hs fun heq ↦ hndeg hs ((Separation.isDegenerate_iff s).mpr heq.symm)
+  · rintro ⟨hsub, h⟩
+    refine ⟨⟨hsub, fun s hs ↦ (h hs).1, fun s hs _ ↦ (h hs).2⟩, fun s hs hdeg ↦ ?_⟩
+    have heq : SeparationOrder.rev s = s := (Separation.isDegenerate_iff s).mp hdeg
+    rcases (h hs).1 with hm | hm
+    · exact (h hs).2 ⟨hm, heq.symm ▸ hm⟩
+    · exact (h hs).2 ⟨heq ▸ hm, hm⟩
 
 /-- An orientation of `S` is contained in `S`. -/
-theorem IsOrientation.subset {S O : Set α} (hO : IsOrientation S O) : O ⊆ S := hO.1
+theorem IsOrientation.subset {S O : Set α} (hO : IsOrientation S O) : O ⊆ S :=
+  hO.toIsOrientationOn.subset
 
 /-- Every orientation is in particular a partial orientation. -/
 theorem IsOrientation.toIsPartialOrientation {S O : Set α} (hO : IsOrientation S O) :
     IsPartialOrientation O := by
   intro s hs hrev
-  exact (hO.2 (hO.1 hs)).2 ⟨hs, hrev⟩
+  exact (((isOrientation_def S O).mp hO).2 (hO.subset hs)).2 ⟨hs, hrev⟩
 
 /-- An orientation of `S` contains at least one of `s` and `rev s` for each `s ∈ S`. -/
 theorem IsOrientation.mem_or_rev_mem {S O : Set α} (hO : IsOrientation S O)
     {s : α} (hs : s ∈ S) : s ∈ O ∨ SeparationOrder.rev s ∈ O :=
-  (hO.2 hs).1
+  hO.toIsOrientationOn.mem_or_sepInv_mem hs
 
 /-- For `s ∈ S`, `rev s ∈ O` iff `s ∉ O` whenever `O` is an orientation of `S`. -/
 theorem IsOrientation.rev_mem_iff {S O : Set α} (hO : IsOrientation S O)
     {s : α} (hs : s ∈ S) : SeparationOrder.rev s ∈ O ↔ s ∉ O :=
-  ⟨fun hr h ↦ (hO.2 hs).2 ⟨h, hr⟩, fun hn ↦ (hO.2 hs).1.resolve_left hn⟩
+  ⟨fun hr h ↦ (((isOrientation_def S O).mp hO).2 hs).2 ⟨h, hr⟩,
+    fun hn ↦ hO.toIsOrientationOn.sepInv_mem_of_not_mem hs hn⟩
 
 /-- No self-inverse element `s = rev s` can belong to a set admitting an orientation. -/
 theorem IsOrientation.ne_rev_of_mem {S O : Set α} (hO : IsOrientation S O)
-    {s : α} (hs : s ∈ S) : s ≠ SeparationOrder.rev s := by
-  intro heq
-  rcases (hO.2 hs).1 with h | h
-  · exact (hO.2 hs).2 ⟨h, heq ▸ h⟩
-  · exact (hO.2 hs).2 ⟨heq ▸ h, h⟩
+    {s : α} (hs : s ∈ S) : s ≠ SeparationOrder.rev s :=
+  fun heq ↦ hO.2 hs ((Separation.isDegenerate_iff s).mpr heq.symm)
 
 /-- Restricting an orientation of `S` to an involution-closed subset `S' ⊆ S` yields an
 orientation of `S'`. -/
 theorem IsOrientation.inter_subset {S S' O : Set α} (hO : IsOrientation S O)
     (hS' : IsRevClosed S') (hsub : S' ⊆ S) : IsOrientation S' (O ∩ S') := by
-  refine ⟨Set.inter_subset_right, fun s hs ↦ ?_⟩
+  refine (isOrientation_def S' (O ∩ S')).mpr ⟨Set.inter_subset_right, fun s hs ↦ ?_⟩
   have hS : s ∈ S := hsub hs
   have hrS' : SeparationOrder.rev s ∈ S' := hS' hs
-  refine ⟨?_, fun ⟨h1, h2⟩ ↦ (hO.2 hS).2 ⟨h1.1, h2.1⟩⟩
-  rcases (hO.2 hS).1 with h | h
+  have hmem := ((isOrientation_def S O).mp hO).2 hS
+  refine ⟨?_, fun ⟨h1, h2⟩ ↦ hmem.2 ⟨h1.1, h2.1⟩⟩
+  rcases hmem.1 with h | h
   · exact Or.inl ⟨h, hs⟩
   · exact Or.inr ⟨h, hrS'⟩
 
@@ -295,10 +329,11 @@ theorem isPartialOrientation_iff_exists_isOrientation (O : Set α) :
     IsPartialOrientation O ↔ ∃ S : Set α, IsRevClosed S ∧ IsOrientation S O := by
   constructor
   · intro hO
-    refine ⟨O ∪ SeparationOrder.rev '' O, ?_, ?_⟩
+    refine ⟨O ∪ SeparationOrder.rev '' O, ?_, (isOrientation_def _ _).mpr ?_⟩
     · rintro s (hs | ⟨t, ht, rfl⟩)
       · exact Or.inr ⟨s, hs, rfl⟩
-      · exact Or.inl (by simpa only [SeparationOrder.rev_rev] using ht)
+      · change SeparationOrder.rev (SeparationOrder.rev t) ∈ _
+        exact Or.inl (by simpa only [SeparationOrder.rev_rev] using ht)
     · refine ⟨Set.subset_union_left, ?_⟩
       rintro s (hs | ⟨t, ht, rfl⟩)
       · exact ⟨Or.inl hs, fun ⟨h1, h2⟩ ↦ hO h1 h2⟩
@@ -309,31 +344,57 @@ theorem isPartialOrientation_iff_exists_isOrientation (O : Set α) :
 
 /-- Consistency of a subset `O` of oriented separations: no two distinct unoriented separations
 `r, s` with `r ≤ s` have both `rev r ∈ O` and `s ∈ O`. -/
-def IsConsistentOrientation (O : Set α) : Prop :=
-  ∀ ⦃r s : α⦄, r ≤ s → SeparationOrder.unoriented r ≠ SeparationOrder.unoriented s →
-    SeparationOrder.rev r ∈ O → s ∈ O → False
+def IsConsistentOrientation (O : Set α) : Prop := Separation.IsConsistent O
+
+/-- View `Combinatorics.IsConsistentOrientation` as `Separation.IsConsistent`. -/
+theorem IsConsistentOrientation.toIsConsistent {O : Set α} (hO : IsConsistentOrientation O) :
+    Separation.IsConsistent O := hO
+
+/-- Equivalence between `Combinatorics.IsConsistentOrientation` and `Separation.IsConsistent`. -/
+theorem isConsistentOrientation_iff_isConsistent {O : Set α} :
+    IsConsistentOrientation O ↔ Separation.IsConsistent O := Iff.rfl
 
 /-- Definitional expansion of `IsConsistentOrientation`. -/
 theorem isConsistentOrientation_def (O : Set α) :
     IsConsistentOrientation O ↔
       ∀ ⦃r s : α⦄, r ≤ s → SeparationOrder.unoriented r ≠ SeparationOrder.unoriented s →
-        SeparationOrder.rev r ∈ O → s ∈ O → False := Iff.rfl
+        SeparationOrder.rev r ∈ O → s ∈ O → False := by
+  rw [isConsistentOrientation_iff_isConsistent, Separation.isConsistent_iff]
+  constructor
+  · intro h r s hle hne hr hs
+    have hle' : Separation.sepInv (SeparationOrder.rev r) ≤ s := by
+      change SeparationOrder.rev (SeparationOrder.rev r) ≤ s
+      simpa only [SeparationOrder.rev_rev] using hle
+    exact hne (SeparationOrder.unoriented_eq_iff_mk_eq.mpr
+      ((Separation.UnorientedSep.mk_sepInv r) ▸ h hr hs hle'))
+  · intro h a b ha hb hle
+    by_contra hne
+    have hne' : SeparationOrder.unoriented (SeparationOrder.rev a) ≠
+        SeparationOrder.unoriented b := by
+      intro heq
+      have heq' : Separation.UnorientedSep.mk (Separation.sepInv a) =
+          Separation.UnorientedSep.mk b := SeparationOrder.unoriented_eq_iff_mk_eq.mp heq
+      rw [Separation.UnorientedSep.mk_sepInv] at heq'
+      exact hne heq'
+    refine h hle hne' ?_ hb
+    change SeparationOrder.rev (SeparationOrder.rev a) ∈ O
+    simpa only [SeparationOrder.rev_rev] using ha
 
 /-- Any downward-closed orientation of an involution-closed set is consistent. -/
 theorem isConsistentOrientation_of_downward_closed {O : Set α}
     (hpart : IsPartialOrientation O)
     (hdown : ∀ ⦃r s : α⦄, r ≤ s → s ∈ O → r ∈ O) :
     IsConsistentOrientation O := by
-  intro r s hle _ hr hs
+  refine (isConsistentOrientation_def O).mpr fun r s hle _ hr hs ↦ ?_
   exact hpart (hdown hle hs) hr
 
 /-- Consistent orientations are downward closed across distinct unoriented separations. -/
 theorem IsConsistentOrientation.mem_of_le {S O : Set α} (hO : IsOrientation S O)
     (hcon : IsConsistentOrientation O) {r s : α} (hrS : r ∈ S) (hle : r ≤ s)
     (hne : SeparationOrder.unoriented r ≠ SeparationOrder.unoriented s) (hs : s ∈ O) :
-    r ∈ O := by
-  by_contra hr
-  exact hcon hle hne ((hO.rev_mem_iff hrS).mpr hr) hs
+    r ∈ O :=
+  hcon.toIsConsistent.mem_of_le_of_ne_sepInv hO.toIsOrientationOn hrS hs hle fun heq ↦
+    hne (SeparationOrder.unoriented_eq_iff.mpr (.inr heq))
 
 end Orientations
 
@@ -344,7 +405,8 @@ section OrderFunctions
 variable {α : Type*}
 
 /-- An order function on a separation order: nonnegative and symmetric under `rev`. -/
-def IsOrderFunction [SeparationOrder α] {K : Type*} [Preorder K] [Zero K] (f : α → K) : Prop :=
+@[expose] def IsOrderFunction [SeparationOrder α] {K : Type*} [Preorder K] [Zero K]
+    (f : α → K) : Prop :=
   (∀ s : α, 0 ≤ f s) ∧ (∀ s : α, f (SeparationOrder.rev s) = f s)
 
 /-- Definitional expansion of `IsOrderFunction`. -/
@@ -361,7 +423,7 @@ theorem IsOrderFunction.rev_eq [SeparationOrder α] {K : Type*} [Preorder K] [Ze
     {f : α → K} (hf : IsOrderFunction f) (s : α) : f (SeparationOrder.rev s) = f s := hf.2 s
 
 /-- The sublevel separation system `S_k = {s ∈ S | f s < k}` of elements of `S` of order `< k`. -/
-def sublevel (S : Set α) {K : Type*} [LT K] (f : α → K) (k : K) : Set α :=
+@[expose] def sublevel (S : Set α) {K : Type*} [LT K] (f : α → K) (k : K) : Set α :=
   {s ∈ S | f s < k}
 
 /-- Definitional expansion of `sublevel`. -/
@@ -387,7 +449,7 @@ involution-closed. -/
 theorem IsRevClosed.sublevel [SeparationOrder α] {S : Set α} (hS : IsRevClosed S)
     {K : Type*} [LT K] {f : α → K} (hsym : ∀ s : α, f (SeparationOrder.rev s) = f s) (k : K) :
     IsRevClosed (sublevel S f k) :=
-  fun s hs ↦ ⟨hS hs.1, by simpa only [hsym s] using hs.2⟩
+  fun s hs ↦ ⟨hS hs.1, by change f (SeparationOrder.rev s) < k; simpa only [hsym s] using hs.2⟩
 
 /-- Restricting an orientation of `sublevel S f k₂` to `sublevel S f k₁` (`k₁ ≤ k₂`) yields an
 orientation of `sublevel S f k₁` whenever `S` and `f` are symmetric under `rev`. -/
@@ -399,13 +461,14 @@ theorem IsOrientation.sublevel [SeparationOrder α] {S : Set α} (hS : IsRevClos
 
 /-- Structural submodularity in a `SeparationLattice`: for any `r, s ∈ S`, either `r ⊓ s ∈ S`
 or `r ⊔ s ∈ S`. -/
-def IsStructurallySubmodular [SeparationLattice α] (S : Set α) : Prop :=
-  ∀ ⦃r s : α⦄, r ∈ S → s ∈ S → r ⊓ s ∈ S ∨ r ⊔ s ∈ S
+@[expose] def IsStructurallySubmodular [SeparationLattice α] (S : Set α) : Prop :=
+  Separation.IsStructurallySubmodular S
 
 /-- Definitional expansion of `IsStructurallySubmodular`. -/
 theorem isStructurallySubmodular_def [SeparationLattice α] (S : Set α) :
-    IsStructurallySubmodular S ↔ ∀ ⦃r s : α⦄, r ∈ S → s ∈ S → r ⊓ s ∈ S ∨ r ⊔ s ∈ S :=
-  Iff.rfl
+    IsStructurallySubmodular S ↔ ∀ ⦃r s : α⦄, r ∈ S → s ∈ S → r ⊓ s ∈ S ∨ r ⊔ s ∈ S := by
+  rw [IsStructurallySubmodular, Separation.isStructurallySubmodular_iff]
+  exact forall₄_congr fun _ _ _ _ ↦ or_comm
 
 /-- Any submodular function on a linearly ordered commutative additive monoid satisfies
 `f (r ⊓ s) ≤ max (f r) (f s) ∨ f (r ⊔ s) ≤ max (f r) (f s)`. -/
@@ -429,7 +492,7 @@ theorem isStructurallySubmodular_sublevel_of_monotone_comp [SeparationLattice α
     [LinearOrder M] {f : α → K} (hf : TauCeti.IsSubmodular f)
     {φ : K → M} (hφ : Monotone φ) (k : M) :
     IsStructurallySubmodular (sublevel S (φ ∘ f) k) := by
-  intro r s hr hs
+  refine (isStructurallySubmodular_def _).mpr fun r s hr hs ↦ ?_
   rcases submodular_inf_or_sup_le_max hf r s with hle | hle
   · refine Or.inl ⟨hinf hr.1 hs.1, ?_⟩
     have hmax : φ (max (f r) (f s)) < k := by
@@ -458,12 +521,12 @@ end OrderFunctions
 section Witnesses
 
 /-- Symmetric sublattice box `[-2, 2] × [-2, 2]` in `ℤ × ℤᵒᵈ` avoiding the self-dual diagonal. -/
-def intBox : Set (ℤ × ℤᵒᵈ) :=
+@[expose] def intBox : Set (ℤ × ℤᵒᵈ) :=
   {x | -2 ≤ x.1 ∧ x.1 ≤ 2 ∧ -2 ≤ OrderDual.ofDual x.2 ∧ OrderDual.ofDual x.2 ≤ 2 ∧
     x.1 ≠ OrderDual.ofDual x.2}
 
 /-- Strict lower-half subset `{x ∈ intBox | x.1 < ofDual x.2}`. -/
-def intBoxPos : Set (ℤ × ℤᵒᵈ) :=
+@[expose] def intBoxPos : Set (ℤ × ℤᵒᵈ) :=
   {x ∈ intBox | x.1 < OrderDual.ofDual x.2}
 
 /-- `intBox` is closed under orientation reversal. -/
@@ -473,7 +536,7 @@ theorem isRevClosed_intBox : IsRevClosed intBox := by
 
 /-- `intBoxPos` is an orientation of `intBox`. -/
 theorem isOrientation_intBoxPos : IsOrientation intBox intBoxPos := by
-  refine ⟨fun _ h ↦ h.1, fun x hx ↦ ?_⟩
+  refine (isOrientation_def _ _).mpr ⟨fun _ h ↦ h.1, fun x hx ↦ ?_⟩
   rcases lt_trichotomy x.1 (OrderDual.ofDual x.2) with hlt | heq | hgt
   · refine ⟨Or.inl ⟨hx, hlt⟩, fun ⟨h1, h2⟩ ↦ ?_⟩
     exact absurd h1.2 (not_lt_of_gt h2.2)
@@ -483,7 +546,7 @@ theorem isOrientation_intBoxPos : IsOrientation intBox intBoxPos := by
 
 /-- `intBoxPos` is a consistent orientation. -/
 theorem isConsistentOrientation_intBoxPos : IsConsistentOrientation intBoxPos := by
-  intro r s hle _ hr hs
+  refine (isConsistentOrientation_def _).mpr fun r s hle _ hr hs ↦ ?_
   have hrlt : OrderDual.ofDual r.2 < r.1 := hr.2
   have hslt : s.1 < OrderDual.ofDual s.2 := hs.2
   have h1 : r.1 ≤ s.1 := hle.1
@@ -493,7 +556,7 @@ theorem isConsistentOrientation_intBoxPos : IsConsistentOrientation intBoxPos :=
 /-- Concrete non-consistent partial orientation on `ℤ × ℤᵒᵈ`: `r = (-2, toDual 1)` and
 `s = (-1, toDual 0)` satisfy `r ≤ s` with distinct unoriented pairs, yet `rev r` and `s` both
 lie in the pair. -/
-def intInconsistentPair : Set (ℤ × ℤᵒᵈ) :=
+@[expose] def intInconsistentPair : Set (ℤ × ℤᵒᵈ) :=
   {(1, OrderDual.toDual (-2)), (-1, OrderDual.toDual 0)}
 
 /-- `intInconsistentPair` is a partial orientation but fails `IsConsistentOrientation`. -/
@@ -502,7 +565,7 @@ theorem not_isConsistentOrientation_intInconsistentPair :
   refine ⟨?_, ?_⟩
   · intro x hx hrev
     rcases hx with rfl | rfl <;> rcases hrev with h | h <;>
-      simp [SeparationOrder.rev] at h
+      simp [Prod.ext_iff] at h
   · intro hcon
     let r : ℤ × ℤᵒᵈ := (-2, OrderDual.toDual 1)
     let s : ℤ × ℤᵒᵈ := (-1, OrderDual.toDual 0)
@@ -510,8 +573,8 @@ theorem not_isConsistentOrientation_intInconsistentPair :
     have hne : SeparationOrder.unoriented r ≠ SeparationOrder.unoriented s := by
       intro heq
       have hmem : r ∈ SeparationOrder.unoriented s := heq ▸ Or.inl rfl
-      rcases hmem with h | h <;> simp [r, s, SeparationOrder.rev] at h
-    exact hcon hle hne (Or.inl rfl) (Or.inr rfl)
+      rcases hmem with h | h <;> simp [r, s, Prod.ext_iff] at h
+    exact (isConsistentOrientation_def _).mp hcon hle hne (Or.inl rfl) (Or.inr rfl)
 
 /-- The `ℓ¹` order function `(a, b) ↦ |a| + |b|` on `ℤ × ℤᵒᵈ` is symmetric and nonnegative. -/
 theorem isOrderFunction_intAbsSum :

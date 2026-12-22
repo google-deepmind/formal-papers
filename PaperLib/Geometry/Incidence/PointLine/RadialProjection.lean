@@ -52,6 +52,11 @@ together with unconditional base cases and affine-subspace sharpness witnesses:
   `EuclideanSpace.dimH_radialProjSet_le_pred_of_subset_affineSubspace`,
   `EuclideanSpace.le_dimH_exceptionalSet_affineSubspace`,
   `EuclideanSpace.le_dimH_exceptionalSet_coordSubspace`.
+
+## References
+
+* Ben Lund, Thang Pham, Vu Thi Huong Thu, *Radial projection theorems in finite spaces*,
+  arXiv:2205.07431 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -270,7 +275,7 @@ theorem dimH_radialProjSet_le_pred_of_subset_affineSubspace {d k : ℕ} (hk : 1 
           Metric.sphere (0 : EuclideanSpace ℝ (Fin d)) 1) :=
         dimH_mono (radialProjSet_image_coe_subset_direction_inter_sphere hEF hy)
     _ = dimH (Subtype.val '' Metric.sphere (0 : F.direction) 1) := by rw [himg]
-    _ = dimH (Metric.sphere (0 : F.direction) 1) := isometry_subtype_coe.dimH_image _
+    _ = dimH (Metric.sphere (0 : F.direction) 1) := isometry_subtypeVal.dimH_image _
     _ = ((Module.finrank ℝ F.direction - 1 : ℕ) : ℝ≥0∞) :=
         MeasureTheory.dimH_sphere_eq (0 : F.direction) zero_lt_one
     _ = ((k - 1 : ℕ) : ℝ≥0∞) := by rw [hdim]

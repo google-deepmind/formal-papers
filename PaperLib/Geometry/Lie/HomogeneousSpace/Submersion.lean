@@ -45,6 +45,12 @@ the left coset action of a finite-dimensional smooth real Lie group `G` modulo a
   `LieGroup.fundamentalVectorField_one_eq_mfderiv_quotientMk_one`,
   `LieGroup.fundamentalVectorField_one_eq_zero_iff`,
   `LieGroup.ker_mfderiv_quotientMk_one`, `LieGroup.mfderivQuotientMkOneEquiv`
+
+## References
+
+* Gabor Lippner, Dan Mangoubi, Zachary McGuirk, Rachel Yovel, *Strong convexity for harmonic
+  functions on compact symmetric spaces*, arXiv:2103.06904 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section

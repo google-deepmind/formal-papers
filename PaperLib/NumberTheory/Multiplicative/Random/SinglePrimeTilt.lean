@@ -30,6 +30,8 @@ standard Lean axioms:
 - A. J. Harper, *Moments of random multiplicative functions, I: Low moments, better than squareroot
   cancellation, and critical multiplicative chaos*, Forum of Mathematics, Pi **8** (2020), e1,
   DOI: `10.1017/fmp.2019.7`.
+* William Verreault, *Almost sure upper bound for sums of random multiplicative functions and
+  critical chaos*, arXiv:2608.21354 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1324,7 +1326,7 @@ theorem IsRademacherRandomMult.single_prime_tilted_bounds {Ω : Type*} [Measurab
 `primeTiltMeasure μ f S w` for any centered sum over a prime block $B \subseteq S$. -/
 theorem block_tilted_moments {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [IsProbabilityMeasure μ] {f : ℕ → Ω → ℂ} (hf_meas : ∀ n, Measurable (f n))
-    (hf_ind : iIndepFun (fun p : {p : ℕ // p.Prime} ↦ f p.1) μ)
+    (hf_ind : iIndepFun (fun p : {p : ℕ // p.Prime} ↦ f p.val) μ)
     {S B : Finset ℕ} (hBS : B ⊆ S) (hS : ∀ p ∈ S, p.Prime)
     {w : ℕ → ℂ → ℝ} (hw_meas : ∀ p ∈ S, Measurable (w p))
     (hw_nn : ∀ p ∈ S, ∀ ω, 0 ≤ w p (f p ω))
@@ -1349,7 +1351,7 @@ theorem block_tilted_moments {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
   set ξ : Ω → ℝ := fun ω ↦ ∑ p ∈ B, Y p (f p ω)
   have : IsProbabilityMeasure ν :=
     isProbabilityMeasure_primeTiltMeasure hf_meas hf_ind hS hw_meas hw_nn hw_bd hw_one
-  have hν_ind : iIndepFun (fun p : S ↦ f p.1) ν :=
+  have hν_ind : iIndepFun (fun p : S ↦ f p.val) ν :=
     iIndepFun_primeTiltMeasure hf_meas hf_ind hS hw_meas hw_nn hw_bd hw_one
   have hY_int : ∀ p ∈ B, Integrable (fun ω ↦ Y p (f p ω)) ν := fun p hp ↦ by
     obtain ⟨M, hM0, hM⟩ := hY_bd p hp
@@ -1411,11 +1413,12 @@ theorem block_tilted_moments {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     · intro hp'; exact absurd hp hp'
   have hξ_bd : ∃ M : ℝ, 0 ≤ M ∧ ∀ ω, |ξ ω| ≤ M := by
     choose M hM0 hM using hY_bd
-    refine ⟨∑ p ∈ B.attach, M p.1 p.2, Finset.sum_nonneg fun p _ ↦ hM0 p.1 p.2, fun ω ↦ ?_⟩
+    refine ⟨∑ p ∈ B.attach, M p.val p.property, Finset.sum_nonneg fun p _ ↦ hM0 p.val p.property,
+        fun ω ↦ ?_⟩
     calc |∑ p ∈ B, Y p (f p ω)|
         ≤ ∑ p ∈ B, |Y p (f p ω)| := Finset.abs_sum_le_sum_abs _ _
-      _ = ∑ p ∈ B.attach, |Y p.1 (f p.1 ω)| := (Finset.sum_attach B _).symm
-      _ ≤ ∑ p ∈ B.attach, M p.1 p.2 := Finset.sum_le_sum fun p _ ↦ hM p.1 p.2 ω
+      _ = ∑ p ∈ B.attach, |Y p.val (f p.val ω)| := (Finset.sum_attach B _).symm
+      _ ≤ ∑ p ∈ B.attach, M p.val p.property := Finset.sum_le_sum fun p _ ↦ hM p.val p.property ω
   have hξ_meas : Measurable ξ :=
     Finset.measurable_sum B fun p hp ↦ (hY_meas p hp).comp (hf_meas p)
   have hexp_int_pos : Integrable (fun ω ↦ Real.exp (ξ ω)) ν := by

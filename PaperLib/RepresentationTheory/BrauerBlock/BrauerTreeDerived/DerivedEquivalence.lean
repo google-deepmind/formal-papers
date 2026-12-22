@@ -25,6 +25,11 @@ leaf-slide derived Morita equivalence (`SlideEnd`), and the star Brauer tree nor
 3. `rickard_brauerTree_isDerivedMoritaEquivalent`: any two finite Brauer trees with the same
    polygon count and exceptional multiplicity have `K`-linearly derived Morita equivalent full
    Brauer algebras.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

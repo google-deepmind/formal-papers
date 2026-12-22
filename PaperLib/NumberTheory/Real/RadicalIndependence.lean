@@ -28,6 +28,11 @@ directly into `Real.IsGoodPrimeExp m v`.
   modulo `ℤ`.
 * `Real.finset_eq_of_sum_natCast_rpow_one_div_eq`: uniqueness of finite sums of such radicals
   (`∑ i ∈ s, (a i) ^ (1 / d i) = ∑ j ∈ t, (a j) ^ (1 / d j) → s = t`).
+
+## References
+
+* Addea Gupta, *Diophantus Equations and Partially Ordered Sets*, arXiv:2105.10710 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -52,9 +57,9 @@ theorem linearIndependent_natCast_rpow_one_div {ι : Type*} {a d : ι → ℕ}
   let m : ℕ := ∏ i ∈ s, d i
   have hm : 0 < m := Finset.prod_pos fun i _ ↦ hd i
   have hm_ne : (m : ℤ) ≠ 0 := Int.natCast_ne_zero.mpr hm.ne'
-  let q : s → ℕ := fun j ↦ m / d j.1
-  have hmul : ∀ j : s, d j.1 * q j = m := fun j ↦
-    Nat.mul_div_cancel' (Finset.dvd_prod_of_mem d j.2)
+  let q : s → ℕ := fun j ↦ m / d j.val
+  have hmul : ∀ j : s, d j.val * q j = m := fun j ↦
+    Nat.mul_div_cancel' (Finset.dvd_prod_of_mem d j.property)
   have hq_pos : ∀ j : s, 0 < q j := fun j ↦ by
     by_contra hq0
     have hq_eq : q j = 0 := Nat.eq_zero_of_not_pos hq0
@@ -62,10 +67,10 @@ theorem linearIndependent_natCast_rpow_one_div {ι : Type*} {a d : ι → ℕ}
     rw [hq_eq, mul_zero] at this
     exact hm.ne' this.symm
   let v : s → (ℕ →₀ ℤ) := fun j ↦
-    (a j.1).factorization.mapRange (fun n : ℕ ↦ (n : ℤ) * (q j : ℤ)) (by simp)
-  have hv_apply : ∀ (j : s) (p : ℕ), v j p = ((a j.1).factorization p : ℤ) * (q j : ℤ) :=
+    (a j.val).factorization.mapRange (fun n : ℕ ↦ (n : ℤ) * (q j : ℤ)) (by simp)
+  have hv_apply : ∀ (j : s) (p : ℕ), v j p = ((a j.val).factorization p : ℤ) * (q j : ℤ) :=
     fun j p ↦ Finsupp.mapRange_apply
-  have hv_supp : ∀ j : s, (v j).support = (a j.1).primeFactors := fun j ↦ by
+  have hv_supp : ∀ j : s, (v j).support = (a j.val).primeFactors := fun j ↦ by
     have hinj : Function.Injective (fun n : ℕ ↦ (n : ℤ) * (q j : ℤ)) := by
       intro x y hxy
       have hq_ne : (q j : ℤ) ≠ 0 := Int.natCast_ne_zero.mpr (hq_pos j).ne'
@@ -75,92 +80,93 @@ theorem linearIndependent_natCast_rpow_one_div {ι : Type*} {a d : ι → ℕ}
     rw [isGoodPrimeExp_iff]
     refine ⟨hm, ?_, ?_, ?_⟩
     · intro j p hp
-      have hp_mem : p ∈ (a j.1).primeFactors := by
+      have hp_mem : p ∈ (a j.val).primeFactors := by
         rw [← hv_supp j, Finsupp.mem_support_iff]
         exact hp
       exact Nat.prime_of_mem_primeFactors hp_mem
     · intro j p hp hdvd
-      have hp_mem : p ∈ (a j.1).primeFactors := by
+      have hp_mem : p ∈ (a j.val).primeFactors := by
         rw [← hv_supp j, Finsupp.mem_support_iff]
         exact hp
       rw [hv_apply] at hdvd
-      have hm_cast : (m : ℤ) = (d j.1 : ℤ) * (q j : ℤ) := by exact_mod_cast (hmul j).symm
+      have hm_cast : (m : ℤ) = (d j.val : ℤ) * (q j : ℤ) := by exact_mod_cast (hmul j).symm
       rw [hm_cast] at hdvd
       have hq_ne : (q j : ℤ) ≠ 0 := Int.natCast_ne_zero.mpr (hq_pos j).ne'
-      have hdvd' : (d j.1 : ℤ) ∣ ((a j.1).factorization p : ℤ) :=
+      have hdvd' : (d j.val : ℤ) ∣ ((a j.val).factorization p : ℤ) :=
         (mul_dvd_mul_iff_right hq_ne).mp hdvd
-      exact hnot_dvd j.1 p hp_mem (Int.ofNat_dvd.mp hdvd')
+      exact hnot_dvd j.val p hp_mem (Int.ofNat_dvd.mp hdvd')
     · intro j₁ j₂ hj
-      have hne : j₁.1 ≠ j₂.1 := fun h ↦ hj (Subtype.ext h)
-      obtain ⟨p, hp⟩ := hdiff j₁.1 j₂.1 hne
+      have hne : j₁.val ≠ j₂.val := fun h ↦ hj (Subtype.ext h)
+      obtain ⟨p, hp⟩ := hdiff j₁.val j₂.val hne
       refine ⟨p, fun hdvd ↦ hp ?_⟩
-      have h1 : (d j₁.1 : ℤ) * (q j₁ : ℤ) = (m : ℤ) := by exact_mod_cast hmul j₁
-      have h2 : (d j₂.1 : ℤ) * (q j₂ : ℤ) = (m : ℤ) := by exact_mod_cast hmul j₂
+      have h1 : (d j₁.val : ℤ) * (q j₁ : ℤ) = (m : ℤ) := by exact_mod_cast hmul j₁
+      have h2 : (d j₂.val : ℤ) * (q j₂ : ℤ) = (m : ℤ) := by exact_mod_cast hmul j₂
       have hmul_dvd :
-          ((d j₁.1 : ℤ) * (d j₂.1 : ℤ)) * (m : ℤ) ∣
-            ((d j₁.1 : ℤ) * (d j₂.1 : ℤ)) * (v j₁ p - v j₂ p) :=
+          ((d j₁.val : ℤ) * (d j₂.val : ℤ)) * (m : ℤ) ∣
+            ((d j₁.val : ℤ) * (d j₂.val : ℤ)) * (v j₁ p - v j₂ p) :=
         mul_dvd_mul_left _ hdvd
       have hrhs :
-          ((d j₁.1 : ℤ) * (d j₂.1 : ℤ)) * (v j₁ p - v j₂ p) =
-            (((a j₁.1).factorization p : ℤ) * (d j₂.1 : ℤ) -
-              ((a j₂.1).factorization p : ℤ) * (d j₁.1 : ℤ)) * (m : ℤ) := by
+          ((d j₁.val : ℤ) * (d j₂.val : ℤ)) * (v j₁ p - v j₂ p) =
+            (((a j₁.val).factorization p : ℤ) * (d j₂.val : ℤ) -
+              ((a j₂.val).factorization p : ℤ) * (d j₁.val : ℤ)) * (m : ℤ) := by
         rw [hv_apply, hv_apply]
         calc
-          ((d j₁.1 : ℤ) * (d j₂.1 : ℤ)) *
-              (((a j₁.1).factorization p : ℤ) * (q j₁ : ℤ) -
-                ((a j₂.1).factorization p : ℤ) * (q j₂ : ℤ))
-              = ((a j₁.1).factorization p : ℤ) * (d j₂.1 : ℤ) * ((d j₁.1 : ℤ) * (q j₁ : ℤ)) -
-                  ((a j₂.1).factorization p : ℤ) * (d j₁.1 : ℤ) * ((d j₂.1 : ℤ) * (q j₂ : ℤ)) := by
+          ((d j₁.val : ℤ) * (d j₂.val : ℤ)) *
+              (((a j₁.val).factorization p : ℤ) * (q j₁ : ℤ) -
+                ((a j₂.val).factorization p : ℤ) * (q j₂ : ℤ))
+              = ((a j₁.val).factorization p : ℤ) * (d j₂.val : ℤ) * ((d j₁.val : ℤ) * (q j₁ : ℤ)) -
+                  ((a j₂.val).factorization p : ℤ) * (d j₁.val : ℤ) * ((d j₂.val : ℤ) *
+                      (q j₂ : ℤ)) := by
                 ring
-          _ = (((a j₁.1).factorization p : ℤ) * (d j₂.1 : ℤ) -
-                ((a j₂.1).factorization p : ℤ) * (d j₁.1 : ℤ)) * (m : ℤ) := by
+          _ = (((a j₁.val).factorization p : ℤ) * (d j₂.val : ℤ) -
+                ((a j₂.val).factorization p : ℤ) * (d j₁.val : ℤ)) * (m : ℤ) := by
                 rw [h1, h2]
                 ring
       rw [hrhs] at hmul_dvd
       exact (mul_dvd_mul_iff_right hm_ne).mp hmul_dvd
   have hprod : ∀ j : s,
       (∏ p ∈ (v j).support, (p : ℝ) ^ ((v j p : ℝ) / (m : ℝ))) =
-        (a j.1 : ℝ) ^ ((1 : ℝ) / (d j.1 : ℝ)) := fun j ↦ by
-    have hm_real : (m : ℝ) = (d j.1 : ℝ) * (q j : ℝ) := by exact_mod_cast (hmul j).symm
+        (a j.val : ℝ) ^ ((1 : ℝ) / (d j.val : ℝ)) := fun j ↦ by
+    have hm_real : (m : ℝ) = (d j.val : ℝ) * (q j : ℝ) := by exact_mod_cast (hmul j).symm
     have hq_real_ne : (q j : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (hq_pos j).ne'
-    have hterm : ∀ p ∈ (a j.1).primeFactors,
+    have hterm : ∀ p ∈ (a j.val).primeFactors,
         (p : ℝ) ^ ((v j p : ℝ) / (m : ℝ)) =
-          ((p : ℝ) ^ ((a j.1).factorization p)) ^ ((1 : ℝ) / (d j.1 : ℝ)) := fun p _ ↦ by
+          ((p : ℝ) ^ ((a j.val).factorization p)) ^ ((1 : ℝ) / (d j.val : ℝ)) := fun p _ ↦ by
       have hexp : (v j p : ℝ) / (m : ℝ) =
-          ((a j.1).factorization p : ℝ) * ((1 : ℝ) / (d j.1 : ℝ)) := by
+          ((a j.val).factorization p : ℝ) * ((1 : ℝ) / (d j.val : ℝ)) := by
         rw [hv_apply, hm_real]
         push_cast
         rw [mul_div_mul_right _ _ hq_real_ne, mul_one_div]
       rw [hexp, Real.rpow_mul (Nat.cast_nonneg p), Real.rpow_natCast]
     calc
       (∏ p ∈ (v j).support, (p : ℝ) ^ ((v j p : ℝ) / (m : ℝ)))
-          = ∏ p ∈ (a j.1).primeFactors,
-              ((p : ℝ) ^ ((a j.1).factorization p)) ^ ((1 : ℝ) / (d j.1 : ℝ)) := by
+          = ∏ p ∈ (a j.val).primeFactors,
+              ((p : ℝ) ^ ((a j.val).factorization p)) ^ ((1 : ℝ) / (d j.val : ℝ)) := by
             rw [hv_supp j]
             exact Finset.prod_congr rfl hterm
-      _ = (∏ p ∈ (a j.1).primeFactors, (p : ℝ) ^ ((a j.1).factorization p)) ^
-            ((1 : ℝ) / (d j.1 : ℝ)) :=
-            Real.finsetProd_rpow (a j.1).primeFactors
-              (fun p ↦ (p : ℝ) ^ ((a j.1).factorization p))
+      _ = (∏ p ∈ (a j.val).primeFactors, (p : ℝ) ^ ((a j.val).factorization p)) ^
+            ((1 : ℝ) / (d j.val : ℝ)) :=
+            Real.finsetProd_rpow (a j.val).primeFactors
+              (fun p ↦ (p : ℝ) ^ ((a j.val).factorization p))
               (fun p _ ↦ pow_nonneg (Nat.cast_nonneg p) _)
-              ((1 : ℝ) / (d j.1 : ℝ))
-      _ = (a j.1 : ℝ) ^ ((1 : ℝ) / (d j.1 : ℝ)) := by
+              ((1 : ℝ) / (d j.val : ℝ))
+      _ = (a j.val : ℝ) ^ ((1 : ℝ) / (d j.val : ℝ)) := by
             congr 1
-            have hfac := Nat.prod_factorization_pow_eq_self (ha j.1).ne'
+            have hfac := Nat.prod_factorization_pow_eq_self (ha j.val).ne'
             rw [Finsupp.prod, Nat.support_factorization] at hfac
             exact_mod_cast hfac
   have hli := linearIndependent_prod_rpow_of_good hv
   rw [Fintype.linearIndependent_iff] at hli
-  have hg' : ∑ j : s, g j.1 • (∏ p ∈ (v j).support, (p : ℝ) ^ ((v j p : ℝ) / (m : ℝ))) = 0 := by
+  have hg' : ∑ j : s, g j.val • (∏ p ∈ (v j).support, (p : ℝ) ^ ((v j p : ℝ) / (m : ℝ))) = 0 := by
     calc
-      ∑ j : s, g j.1 • (∏ p ∈ (v j).support, (p : ℝ) ^ ((v j p : ℝ) / (m : ℝ)))
-          = ∑ j : s, g j.1 • ((a j.1 : ℝ) ^ ((1 : ℝ) / (d j.1 : ℝ))) := by
+      ∑ j : s, g j.val • (∏ p ∈ (v j).support, (p : ℝ) ^ ((v j p : ℝ) / (m : ℝ)))
+          = ∑ j : s, g j.val • ((a j.val : ℝ) ^ ((1 : ℝ) / (d j.val : ℝ))) := by
             refine Finset.sum_congr rfl fun j _ ↦ ?_
             rw [hprod j]
       _ = ∑ i ∈ s, g i • ((a i : ℝ) ^ ((1 : ℝ) / (d i : ℝ))) :=
             Finset.sum_coe_sort s (fun i ↦ g i • ((a i : ℝ) ^ ((1 : ℝ) / (d i : ℝ))))
       _ = 0 := hg
-  exact hli (fun j ↦ g j.1) hg' ⟨i₀, hi₀⟩
+  exact hli (fun j ↦ g j.val) hg' ⟨i₀, hi₀⟩
 
 /-- Finite sums of positive real radicals `(a i : ℝ) ^ (1 / (d i : ℝ))` satisfying the hypotheses
 of `Real.linearIndependent_natCast_rpow_one_div` uniquely determine their index sets. -/

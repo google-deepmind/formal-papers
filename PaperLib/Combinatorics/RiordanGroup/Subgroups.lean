@@ -41,6 +41,11 @@ constructs concrete nontrivial witnesses over `ℤ` (including `RiordanArray.pas
 * `RiordanArray.pascalArray`, `RiordanArray.entry_pascalArray`, `RiordanArray.allOnesArray`,
   `RiordanArray.derivativePascalArray`, `RiordanArray.evenCheckerboardArray`: concrete nontrivial
   witnesses over `ℤ` separating the subgroups.
+
+## References
+
+* Tian-Xiao He, Yuanziyi Zhang, *Centralizers of the Riordan Group*, arXiv:2105.07262 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -145,12 +150,12 @@ theorem mem_appellSubgroup_iff {D : RiordanArray R} : D ∈ appellSubgroup R ↔
 /-- Group isomorphism between `R⟦X⟧ˣ` and the Appell subgroup `{D | D.h = 1}`. -/
 noncomputable def appellMulEquiv : R⟦X⟧ˣ ≃* appellSubgroup R where
   toFun u := ⟨⟨(u : R⟦X⟧), isUnit_constantCoeff _ u.isUnit, 1⟩, mem_appellSubgroup_iff.mpr rfl⟩
-  invFun D := D.1.dUnit
+  invFun D := D.val.dUnit
   left_inv u := Units.ext (val_dUnit _)
   right_inv D := Subtype.ext <| by
     ext1
-    · exact val_dUnit D.1
-    · exact (mem_appellSubgroup_iff.mp D.2).symm
+    · exact val_dUnit D.val
+    · exact (mem_appellSubgroup_iff.mp D.property).symm
   map_mul' u₁ u₂ := Subtype.ext <| by
     ext1
     · simp [d_mul]
@@ -168,7 +173,7 @@ theorem h_coe_appellMulEquiv_apply (u : R⟦X⟧ˣ) :
 
 @[simp]
 theorem appellMulEquiv_symm_apply (D : appellSubgroup R) :
-    appellMulEquiv.symm D = D.1.dUnit :=
+    appellMulEquiv.symm D = D.val.dUnit :=
   rfl
 
 end
@@ -197,11 +202,11 @@ theorem mem_lagrangeSubgroup_iff {D : RiordanArray R} : D ∈ lagrangeSubgroup R
 /-- Group isomorphism between `(TauCeti.FormalCoordinate R)ᵐᵒᵖ` and the Lagrange subgroup. -/
 noncomputable def lagrangeMulEquiv : (TauCeti.FormalCoordinate R)ᵐᵒᵖ ≃* lagrangeSubgroup R where
   toFun φ := ⟨⟨1, isUnit_one, φ.unop⟩, mem_lagrangeSubgroup_iff.mpr rfl⟩
-  invFun D := .op D.1.h
+  invFun D := .op D.val.h
   left_inv _ := rfl
   right_inv D := Subtype.ext <| by
     ext1
-    · exact (mem_lagrangeSubgroup_iff.mp D.2).symm
+    · exact (mem_lagrangeSubgroup_iff.mp D.property).symm
     · rfl
   map_mul' _ _ := Subtype.ext <| by
     ext1
@@ -220,7 +225,7 @@ theorem h_coe_lagrangeMulEquiv_apply (φ : (TauCeti.FormalCoordinate R)ᵐᵒᵖ
 
 @[simp]
 theorem lagrangeMulEquiv_symm_apply (D : lagrangeSubgroup R) :
-    lagrangeMulEquiv.symm D = .op D.1.h :=
+    lagrangeMulEquiv.symm D = .op D.val.h :=
   rfl
 
 /-- The Appell and Lagrange subgroups intersect trivially. -/
@@ -281,12 +286,12 @@ noncomputable def bellMulEquiv : (TauCeti.FormalCoordinate R)ᵐᵒᵖ ≃* bell
   toFun φ :=
     ⟨⟨(φ.unop.divXUnit : R⟦X⟧), isUnit_constantCoeff _ φ.unop.divXUnit.isUnit, φ.unop⟩,
       mem_bellSubgroup_iff.mpr (TauCeti.FormalCoordinate.X_mul_divXUnit φ.unop).symm⟩
-  invFun D := .op D.1.h
+  invFun D := .op D.val.h
   left_inv _ := rfl
   right_inv D := Subtype.ext <| by
     ext1
     · exact (TauCeti.FormalCoordinate.eq_divXUnit_of_X_mul_eq
-        (mem_bellSubgroup_iff.mp D.2).symm).symm
+        (mem_bellSubgroup_iff.mp D.property).symm).symm
     · rfl
   map_mul' _ _ := Subtype.ext <| by
     ext1
@@ -305,7 +310,7 @@ theorem h_coe_bellMulEquiv_apply (φ : (TauCeti.FormalCoordinate R)ᵐᵒᵖ) :
 
 @[simp]
 theorem bellMulEquiv_symm_apply (D : bellSubgroup R) :
-    bellMulEquiv.symm D = .op D.1.h :=
+    bellMulEquiv.symm D = .op D.val.h :=
   rfl
 
 end
@@ -371,7 +376,7 @@ sending `.op h` to `(X h' / h, h)`. -/
 noncomputable def hittingTimeMulEquiv :
     (TauCeti.FormalCoordinate R)ᵐᵒᵖ ≃* hittingTimeSubgroup R :=
   MulEquiv.symm
-    { toFun := fun D ↦ .op D.1.h
+    { toFun := fun D ↦ .op D.val.h
       invFun := fun φ ↦
         ⟨⟨d⁄dX φ.unop.toPowerSeries * ((φ.unop.divXUnit⁻¹ : R⟦X⟧ˣ) : R⟦X⟧), by
             have hc : constantCoeff (d⁄dX φ.unop.toPowerSeries) =
@@ -391,17 +396,18 @@ noncomputable def hittingTimeMulEquiv :
             _ = X * d⁄dX φ.unop.toPowerSeries := by
                   rw [← Units.val_mul, mul_inv_cancel, Units.val_one, mul_one]⟩
       left_inv := fun D ↦ Subtype.ext <| by
-        have hmem := mem_hittingTimeSubgroup_iff.mp D.2
-        conv_lhs at hmem => rhs; rw [← TauCeti.FormalCoordinate.X_mul_divXUnit D.1.h]
-        have hcancel : D.1.d * (D.1.h.divXUnit : R⟦X⟧) = d⁄dX D.1.h.toPowerSeries :=
+        have hmem := mem_hittingTimeSubgroup_iff.mp D.property
+        conv_lhs at hmem => rhs; rw [← TauCeti.FormalCoordinate.X_mul_divXUnit D.val.h]
+        have hcancel : D.val.d * (D.val.h.divXUnit : R⟦X⟧) = d⁄dX D.val.h.toPowerSeries :=
           X_mul_cancel (by linear_combination hmem)
         ext1
         · dsimp only [MulOpposite.unop_op]
           calc
-            d⁄dX D.1.h.toPowerSeries * ((D.1.h.divXUnit⁻¹ : R⟦X⟧ˣ) : R⟦X⟧)
-                = D.1.d * ((D.1.h.divXUnit : R⟦X⟧) * ((D.1.h.divXUnit⁻¹ : R⟦X⟧ˣ) : R⟦X⟧)) := by
+            d⁄dX D.val.h.toPowerSeries * ((D.val.h.divXUnit⁻¹ : R⟦X⟧ˣ) : R⟦X⟧)
+                = D.val.d * ((D.val.h.divXUnit : R⟦X⟧) * ((D.val.h.divXUnit⁻¹ : R⟦X⟧ˣ) : R⟦X⟧))
+                  := by
                     rw [← hcancel, mul_assoc]
-            _ = D.1.d := by rw [← Units.val_mul, mul_inv_cancel, Units.val_one, mul_one]
+            _ = D.val.d := by rw [← Units.val_mul, mul_inv_cancel, Units.val_one, mul_one]
         · rfl
       right_inv := fun _ ↦ rfl
       map_mul' := fun _ _ ↦ rfl }
@@ -419,7 +425,7 @@ theorem h_coe_hittingTimeMulEquiv_apply (φ : (TauCeti.FormalCoordinate R)ᵐᵒ
 
 @[simp]
 theorem hittingTimeMulEquiv_symm_apply (D : hittingTimeSubgroup R) :
-    hittingTimeMulEquiv.symm D = .op D.1.h :=
+    hittingTimeMulEquiv.symm D = .op D.val.h :=
   rfl
 
 end
@@ -468,7 +474,7 @@ sending `.op h` to `(h', h)`. -/
 noncomputable def derivativeMulEquiv :
     (TauCeti.FormalCoordinate R)ᵐᵒᵖ ≃* derivativeSubgroup R :=
   MulEquiv.symm
-    { toFun := fun D ↦ .op D.1.h
+    { toFun := fun D ↦ .op D.val.h
       invFun := fun φ ↦
         ⟨⟨d⁄dX φ.unop.toPowerSeries, by
             rw [← coeff_zero_eq_constantCoeff_apply, coeff_derivative]
@@ -476,7 +482,7 @@ noncomputable def derivativeMulEquiv :
           mem_derivativeSubgroup_iff.mpr rfl⟩
       left_inv := fun D ↦ Subtype.ext <| by
         ext1
-        · exact (mem_derivativeSubgroup_iff.mp D.2).symm
+        · exact (mem_derivativeSubgroup_iff.mp D.property).symm
         · rfl
       right_inv := fun _ ↦ rfl
       map_mul' := fun _ _ ↦ rfl }
@@ -494,7 +500,7 @@ theorem h_coe_derivativeMulEquiv_apply (φ : (TauCeti.FormalCoordinate R)ᵐᵒ�
 
 @[simp]
 theorem derivativeMulEquiv_symm_apply (D : derivativeSubgroup R) :
-    derivativeMulEquiv.symm D = .op D.1.h :=
+    derivativeMulEquiv.symm D = .op D.val.h :=
   rfl
 
 end
@@ -832,12 +838,12 @@ theorem allOnesArray_entry (n k : ℕ) : allOnesArray.entry n k = if k ≤ n the
 /-- The derivative array `(1 / (1 - X)^2, X / (1 - X))` over `ℤ`, belonging to
 `derivativeSubgroup ℤ` and having entries `((n + 1).choose (k + 1) : ℤ)`. -/
 noncomputable def derivativePascalArray : RiordanArray ℤ :=
-  (derivativeMulEquiv (.op pascalArray.h)).1
+  (derivativeMulEquiv (.op pascalArray.h)).val
 
 /-- `derivativePascalArray` belongs to the derivative subgroup. -/
 theorem derivativePascalArray_mem_derivativeSubgroup :
     derivativePascalArray ∈ derivativeSubgroup ℤ :=
-  (derivativeMulEquiv (.op pascalArray.h)).2
+  (derivativeMulEquiv (.op pascalArray.h)).property
 
 /-- The `(n, k)`-entry of `derivativePascalArray` is `((n + 1).choose (k + 1) : ℤ)`. -/
 theorem derivativePascalArray_entry (n k : ℕ) :

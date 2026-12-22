@@ -26,8 +26,7 @@ algebraic definitions and uniqueness theory for Haar states on complex Hopf $*$-
 
 * `LinearMap.IsTwoSidedInvariantIntegral`, `TauCeti.StarPositiveFunctional.IsHaarState`,
   `HopfAlgebra.HasHaarState`, `HopfAlgebra.IsKacAntipode`, `LinearMap.starDual`.
-* `LinearMap.IsRightInvariantIntegral.apply_one_mul_eq_of_isLeftInvariantIntegral`,
-  `LinearMap.IsRightInvariantIntegral.comp_antipode_eq_self`,
+* `LinearMap.IsRightInvariantIntegral.comp_antipode_eq_self`,
   `LinearMap.IsRightInvariantIntegral.isTwoSidedInvariantIntegral_of_map_one`,
   `LinearMap.IsLeftInvariantIntegral.comp_antipode_eq_self`,
   `LinearMap.IsLeftInvariantIntegral.isTwoSidedInvariantIntegral_of_map_one`.
@@ -290,40 +289,6 @@ section AntipodeSymmetry
 variable {R A : Type*} [CommSemiring R] [StarRing R] [Semiring A] [StarRing A]
   [HopfAlgebra R A] [StarModule R A] [TauCeti.StarCoalgebra R A]
 
-/-- Pulling a right-invariant integral on a Hopf `⋆`-algebra back along the antipode produces a
-left-invariant integral. -/
-theorem IsRightInvariantIntegral.comp_antipode {h : A →ₗ[R] R}
-    (hh : h.IsRightInvariantIntegral) :
-    (h.comp (HopfAlgebra.antipode R)).IsLeftInvariantIntegral := by
-  rw [isLeftInvariantIntegral_iff]; intro a
-  let r := ℛ R a
-  let rS : Coalgebra.Repr R (antipode R a) _ :=
-    ⟨r.index, fun i ↦ antipode R (r.right i), fun i ↦ antipode R (r.left i),
-      (comul_antipode_sum r).symm⟩
-  have h1 := congrArg
-    (TauCeti.HopfAlgebra.inverseAntipode (R := R) TauCeti.HopfAlgebra.antipode_bijective)
-    (hh.sum_smul rS)
-  simp only [rS, map_sum, map_smul, TauCeti.HopfAlgebra.inverseAntipode_antipode,
-    TauCeti.HopfAlgebra.inverseAntipode_one] at h1
-  simpa [← r.eq, map_sum] using h1
-
-/-- Pulling a left-invariant integral on a Hopf `⋆`-algebra back along the antipode produces a
-right-invariant integral. -/
-theorem IsLeftInvariantIntegral.comp_antipode {h : A →ₗ[R] R}
-    (hh : h.IsLeftInvariantIntegral) :
-    (h.comp (HopfAlgebra.antipode R)).IsRightInvariantIntegral := by
-  rw [isRightInvariantIntegral_iff]; intro a
-  let r := ℛ R a
-  let rS : Coalgebra.Repr R (antipode R a) _ :=
-    ⟨r.index, fun i ↦ antipode R (r.right i), fun i ↦ antipode R (r.left i),
-      (comul_antipode_sum r).symm⟩
-  have h1 := congrArg
-    (TauCeti.HopfAlgebra.inverseAntipode (R := R) TauCeti.HopfAlgebra.antipode_bijective)
-    (hh.sum_smul rS)
-  simp only [rS, map_sum, map_smul, TauCeti.HopfAlgebra.inverseAntipode_antipode,
-    TauCeti.HopfAlgebra.inverseAntipode_one] at h1
-  simpa [← r.eq, map_sum] using h1
-
 /-- On a Hopf `⋆`-algebra, `h ∘ S` is left-invariant if and only if `h` is right-invariant. -/
 @[simp, grind =]
 theorem isLeftInvariantIntegral_comp_antipode_iff {h : A →ₗ[R] R} :
@@ -338,7 +303,7 @@ theorem isLeftInvariantIntegral_comp_antipode_iff {h : A →ₗ[R] R} :
   simp only [LinearMap.comp_apply, map_sum, map_smul, antipode_one, hb] at h1
   simpa [← hb, comul_antipode_sum r, map_sum] using h1
 
-/-- On a Hopf `⋆`-algebra, `h ∘ S` is right-invariant if and only if `h` is left-invariant. -/
+/-- On a Hopf algebra, `h ∘ S` is right-invariant if and only if `h` is left-invariant. -/
 @[simp, grind =]
 theorem isRightInvariantIntegral_comp_antipode_iff {h : A →ₗ[R] R} :
     (h.comp (HopfAlgebra.antipode R)).IsRightInvariantIntegral ↔ h.IsLeftInvariantIntegral := by
@@ -378,83 +343,49 @@ theorem IsRightInvariantIntegral.convMul_apply {hR : A →ₗ[R] R}
   rw [map_sum, map_smul, smul_eq_mul] at h1
   simpa [r.convMul_apply] using h1
 
-/-- **Convolution rigidity of one-sided invariant integrals**: for any left-invariant integral `hL`
-and right-invariant integral `hR` on a bialgebra over `R`, `hR 1 * hL a = hL 1 * hR a` for every
-`a : A`. -/
-theorem IsRightInvariantIntegral.apply_one_mul_eq_of_isLeftInvariantIntegral
-    {hR hL : A →ₗ[R] R} (hhR : hR.IsRightInvariantIntegral)
-    (hhL : hL.IsLeftInvariantIntegral) (a : A) :
-    hR 1 * hL a = hL 1 * hR a := by
-  calc hR 1 * hL a = hL a * hR 1 := mul_comm _ _
-    _ = (toConv hR * toConv hL).ofConv a := (hhL.convMul_apply hR a).symm
-    _ = hR a * hL 1 := hhR.convMul_apply hL a
-    _ = hL 1 * hR a := mul_comm _ _
-
-/-- Any normalized right-invariant integral and any normalized left-invariant integral on a
-bialgebra coincide. -/
-theorem IsRightInvariantIntegral.eq_of_isLeftInvariantIntegral_of_map_one
-    {hR hL : A →ₗ[R] R} (hhR : hR.IsRightInvariantIntegral)
-    (hhL : hL.IsLeftInvariantIntegral) (hR1 : hR 1 = 1) (hL1 : hL 1 = 1) : hR = hL := by
-  ext a; simpa [hR1, hL1] using (hhR.apply_one_mul_eq_of_isLeftInvariantIntegral hhL a).symm
-
 end ConvolutionRigidity
 
 section NormalizedUniqueness
 
-variable {R A : Type*} [CommSemiring R] [StarRing R] [Semiring A] [StarRing A]
-  [HopfAlgebra R A] [StarModule R A] [TauCeti.StarCoalgebra R A]
+variable {R A : Type*} [CommSemiring R] [Semiring A] [HopfAlgebra R A]
 
-/-- Every normalized (`h 1 = 1`) right-invariant integral on a Hopf `⋆`-algebra is antipode
+/-- Every normalized (`h 1 = 1`) right-invariant integral on a Hopf algebra is antipode
 invariant (`h ∘ S = h`). -/
 theorem IsRightInvariantIntegral.comp_antipode_eq_self {h : A →ₗ[R] R}
     (hh : h.IsRightInvariantIntegral) (h1 : h 1 = 1) :
     h.comp (HopfAlgebra.antipode R) = h := by
-  ext a; simpa [h1] using hh.apply_one_mul_eq_of_isLeftInvariantIntegral hh.comp_antipode a
+  ext a; exact hh.map_antipode h1 a
 
-/-- Pointwise antipode invariance `h (antipode R a) = h a` of a normalized right-invariant
-integral. -/
-theorem IsRightInvariantIntegral.map_antipode {h : A →ₗ[R] R}
-    (hh : h.IsRightInvariantIntegral) (h1 : h 1 = 1) (a : A) :
-    h (antipode R a) = h a := LinearMap.congr_fun (hh.comp_antipode_eq_self h1) a
-
-/-- Every normalized (`h 1 = 1`) right-invariant integral on a Hopf `⋆`-algebra is automatically
+/-- Every normalized (`h 1 = 1`) right-invariant integral on a Hopf algebra is automatically
 two-sided invariant. -/
 theorem IsRightInvariantIntegral.isTwoSidedInvariantIntegral_of_map_one {h : A →ₗ[R] R}
     (hh : h.IsRightInvariantIntegral) (h1 : h 1 = 1) : h.IsTwoSidedInvariantIntegral :=
-  ⟨hh.comp_antipode_eq_self h1 ▸ hh.comp_antipode, hh⟩
+  ⟨hh.isLeftInvariantIntegral h1, hh⟩
 
-/-- Every normalized (`h 1 = 1`) left-invariant integral on a Hopf `⋆`-algebra is antipode
+/-- Every normalized (`h 1 = 1`) left-invariant integral on a Hopf algebra is antipode
 invariant (`h ∘ S = h`). -/
 theorem IsLeftInvariantIntegral.comp_antipode_eq_self {h : A →ₗ[R] R}
     (hh : h.IsLeftInvariantIntegral) (h1 : h 1 = 1) :
     h.comp (HopfAlgebra.antipode R) = h := by
-  ext a; simpa [h1] using (hh.comp_antipode.apply_one_mul_eq_of_isLeftInvariantIntegral hh a).symm
+  ext a; exact hh.map_antipode h1 a
 
-/-- Pointwise antipode invariance `h (antipode R a) = h a` of a normalized left-invariant
-integral. -/
-theorem IsLeftInvariantIntegral.map_antipode {h : A →ₗ[R] R}
-    (hh : h.IsLeftInvariantIntegral) (h1 : h 1 = 1) (a : A) :
-    h (antipode R a) = h a := LinearMap.congr_fun (hh.comp_antipode_eq_self h1) a
-
-/-- Every normalized (`h 1 = 1`) left-invariant integral on a Hopf `⋆`-algebra is automatically
+/-- Every normalized (`h 1 = 1`) left-invariant integral on a Hopf algebra is automatically
 two-sided invariant. -/
 theorem IsLeftInvariantIntegral.isTwoSidedInvariantIntegral_of_map_one {h : A →ₗ[R] R}
     (hh : h.IsLeftInvariantIntegral) (h1 : h 1 = 1) : h.IsTwoSidedInvariantIntegral :=
-  ⟨hh, hh.comp_antipode_eq_self h1 ▸ hh.comp_antipode⟩
+  ⟨hh, hh.isRightInvariantIntegral h1⟩
 
-/-- Uniqueness of normalized right-invariant integrals on a Hopf `⋆`-algebra. -/
+/-- Uniqueness of normalized right-invariant integrals on a Hopf algebra. -/
 theorem IsRightInvariantIntegral.eq_of_map_one {h₁ h₂ : A →ₗ[R] R}
     (hh₁ : h₁.IsRightInvariantIntegral) (hh₂ : h₂.IsRightInvariantIntegral)
     (h1₁ : h₁ 1 = 1) (h1₂ : h₂ 1 = 1) : h₁ = h₂ :=
-  hh₁.eq_of_isLeftInvariantIntegral_of_map_one
-    (hh₂.isTwoSidedInvariantIntegral_of_map_one h1₂).isLeftInvariantIntegral h1₁ h1₂
+  ((hh₂.isLeftInvariantIntegral h1₂).eq_of_isRightInvariantIntegral hh₁ h1₂ h1₁).symm
 
-/-- Uniqueness of normalized left-invariant integrals on a Hopf `⋆`-algebra. -/
+/-- Uniqueness of normalized left-invariant integrals on a Hopf algebra. -/
 theorem IsLeftInvariantIntegral.eq_of_map_one {h₁ h₂ : A →ₗ[R] R}
     (hh₁ : h₁.IsLeftInvariantIntegral) (hh₂ : h₂.IsLeftInvariantIntegral)
     (h1₁ : h₁ 1 = 1) (h1₂ : h₂ 1 = 1) : h₁ = h₂ :=
-  (hh₁.isTwoSidedInvariantIntegral_of_map_one h1₁).isRightInvariantIntegral
-    |>.eq_of_isLeftInvariantIntegral_of_map_one hh₂ h1₁ h1₂
+  hh₁.eq_of_isRightInvariantIntegral (hh₂.isRightInvariantIntegral h1₂) h1₁ h1₂
 
 end NormalizedUniqueness
 
@@ -471,16 +402,15 @@ involution are equal. -/
 theorem IsHaarState.eq {φ ψ : StarPositiveFunctional A}
     (hφ : φ.IsHaarState) (hψ : ψ.IsHaarState) : φ = ψ := by
   have hlin : φ.toLinearMap = ψ.toLinearMap :=
-    hφ.isRightInvariantIntegral.eq_of_isLeftInvariantIntegral_of_map_one
-      hψ.isLeftInvariantIntegral hφ.map_one hψ.map_one
+    (hψ.isLeftInvariantIntegral.eq_of_isRightInvariantIntegral
+      hφ.isRightInvariantIntegral hψ.map_one hφ.map_one).symm
   exact ext fun a ↦ LinearMap.congr_fun hlin a
 
 end HaarBialgebraUniqueness
 
 section HaarUpgrade
 
-variable {A : Type*} [Ring A] [StarRing A] [HopfAlgebra ℂ A] [StarModule ℂ A]
-  [TauCeti.StarCoalgebra ℂ A]
+variable {A : Type*} [Ring A] [StarRing A] [HopfAlgebra ℂ A]
 
 /-- Any algebraically positive normalized right-invariant integral on a complex Hopf `⋆`-algebra is
 automatically a two-sided Haar state. -/

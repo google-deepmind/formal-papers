@@ -1,7 +1,15 @@
 module
 
 public import PaperLib.Probability.Concentration.Bennett
-public import TauCeti.MeasureTheory.Integral.Entropy
+public import TauCeti.MeasureTheory.Integral.Entropy.Basic
+public import TauCeti.MeasureTheory.Integral.Entropy.Duality
+public import TauCeti.MeasureTheory.Integral.Entropy.Finite.Basic
+public import TauCeti.MeasureTheory.Integral.Entropy.Finite.Comparison
+public import TauCeti.MeasureTheory.Integral.Entropy.Finite.Perturbation
+public import TauCeti.MeasureTheory.Integral.Entropy.Han
+public import TauCeti.MeasureTheory.Integral.Entropy.Pi
+public import TauCeti.MeasureTheory.Integral.Entropy.Product
+public import TauCeti.MeasureTheory.Integral.Entropy.RelativeEntropy
 
 import Mathlib.Probability.ProductMeasure
 import PaperLib.Probability.Concentration.SelfBounding.Basic
@@ -66,6 +74,9 @@ All public declarations below live in `namespace PaperLib.ProbabilityTheory`:
   *Concentration Inequalities: A Nonasymptotic Theory of Independence*,
   Oxford University Press, 2013.
   DOI: `10.1093/acprof:oso/9780199535255.001.0001`.
+* Manuel M. Müller, Yuetian Luo, Rina Foygel Barber, *Are all models wrong? Fundamental limits
+  in distribution-free empirical model falsification*, arXiv:2502.06765 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -478,7 +489,7 @@ theorem measureReal_sub_integral_ge_le_exp_of_selfBounding_ge_one
       dsimp only [W]; rw [← Real.exp_add]; congr 1; ring
     have hent_Z := entropy_exp_neg_le_of_selfBounding P
       hZ hZ_nn hZ_le hloo_meas hloo_upd hdiff hsum hs
-    rw [hscale, Measure.entropy_const_mul (Real.exp_pos _).le hg_int hglog_int]
+    rw [hscale, Measure.entropy_const_mul μ (Real.exp (-s * c)) _ hg_int hglog_int]
     have haW : ∀ x, a * Z x + b = a * W x := fun x ↦ by
       dsimp only [W, c]
       field_simp [ha_pos.ne']

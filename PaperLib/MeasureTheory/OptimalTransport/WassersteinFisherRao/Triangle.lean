@@ -31,6 +31,12 @@ inequality, and the triangle inequality for `MeasureTheory.wfrDist`:
 - `MeasureTheory.lintegral_sqrt_rnDeriv_mul_le_map`: Radon–Nikodym pushforward Cauchy–Schwarz
   inequality for geometric means of Radon–Nikodym derivatives.
 - `MeasureTheory.wfrDist_triangle`: triangle inequality for `wfrDist` on standard Borel spaces.
+
+## References
+
+* Emmanuel Hartman, Martin Bauer, Eric Klassen, *Square Root Normal Fields for Lipschitz
+  surfaces and the Wasserstein Fisher Rao metric*, arXiv:2301.00284 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -132,7 +138,7 @@ theorem toSphereHomeomorph_symm_apply (u : Metric.sphere (0 : E) 1) :
 /-- The ambient embedding `u ↦ (u.val : E)` is continuous on `Metric.GeodesicSphere E`. -/
 theorem continuous_coe_val : Continuous fun u : GeodesicSphere E ↦ (u.val : E) := by
   simpa only [Function.comp_def, toSphereHomeomorph_apply] using
-    continuous_subtype_val.comp (toSphereHomeomorph E).continuous
+    continuous_subtypeVal.comp (toSphereHomeomorph E).continuous
 
 /-- `Metric.GeodesicSphere E` is compact whenever `E` is finite-dimensional. -/
 instance instCompactSpace [FiniteDimensional ℝ E] : CompactSpace (GeodesicSphere E) :=

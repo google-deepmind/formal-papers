@@ -249,25 +249,25 @@ private lemma exists_countable_c1_dense_testFunctions (U : Opens (EuclideanSpace
   have : LocallyCompactSpace (U : Set E) := U.isOpen.locallyCompactSpace
   let ex : CompactExhaustion (U : Set E) := CompactExhaustion.choice (U : Set E)
   let Km (m : ℕ) : Set E := Subtype.val '' ex m
-  have hKm_cpt (m : ℕ) : IsCompact (Km m) := (ex.isCompact m).image continuous_subtype_val
-  have hKm_sub (m : ℕ) : Km m ⊆ U := by rintro _ ⟨x, -, rfl⟩; exact x.2
+  have hKm_cpt (m : ℕ) : IsCompact (Km m) := (ex.isCompact m).image continuous_subtypeVal
+  have hKm_sub (m : ℕ) : Km m ⊆ U := by rintro _ ⟨x, -, rfl⟩; exact x.property
   let Y (m : ℕ) := C(Km m, ℝ) × C(Km m, E →L[ℝ] ℝ)
   have (m : ℕ) : CompactSpace (Km m) := isCompact_iff_compactSpace.mp (hKm_cpt m)
   have (m : ℕ) : SecondCountableTopology (Y m) := inferInstance
   let Dm (m : ℕ) := {f : 𝓓(U, ℝ) // tsupport (f : E → ℝ) ⊆ Km m}
   let ι (m : ℕ) (f : Dm m) : Y m :=
-    (⟨fun x ↦ f.1 x.1, f.1.continuous.comp continuous_subtype_val⟩,
-     ⟨fun x ↦ fderiv ℝ (f.1 : E → ℝ) x.1,
-       (f.1.contDiff.continuous_fderiv (by simp)).comp continuous_subtype_val⟩)
+    (⟨fun x ↦ f.val x.val, f.val.continuous.comp continuous_subtypeVal⟩,
+     ⟨fun x ↦ fderiv ℝ (f.val : E → ℝ) x.val,
+       (f.val.contDiff.continuous_fderiv (by simp)).comp continuous_subtypeVal⟩)
   have hsep_m (m : ℕ) : ∃ s : Set (Dm m), s.Countable ∧
       ∀ f : Dm m, ∀ ε > 0, ∃ g ∈ s,
-        ∀ x : Km m, |g.1 x.1 - f.1 x.1| ≤ ε ∧
-          ‖fderiv ℝ (g.1 : E → ℝ) x.1 - fderiv ℝ (f.1 : E → ℝ) x.1‖ ≤ ε := by
+        ∀ x : Km m, |g.val x.val - f.val x.val| ≤ ε ∧
+          ‖fderiv ℝ (g.val : E → ℝ) x.val - fderiv ℝ (f.val : E → ℝ) x.val‖ ≤ ε := by
     have : SecondCountableTopology (Set.range (ι m)) := inferInstance
     obtain ⟨t, ht_cnt, ht_dense⟩ := TopologicalSpace.exists_countable_dense (Set.range (ι m))
     have : Countable t := ht_cnt.to_subtype
-    choose pick hpick using fun y (_ : y ∈ t) ↦ y.2
-    refine ⟨Set.range fun y : t ↦ pick y.1 y.2, Set.countable_range _, fun f ε hε ↦ ?_⟩
+    choose pick hpick using fun y (_ : y ∈ t) ↦ y.property
+    refine ⟨Set.range fun y : t ↦ pick y.val y.property, Set.countable_range _, fun f ε hε ↦ ?_⟩
     obtain ⟨y, hy_ball, hy_t⟩ := ht_dense.inter_open_nonempty _ Metric.isOpen_ball
       ⟨⟨ι m f, ⟨f, rfl⟩⟩, Metric.mem_ball_self hε⟩
     refine ⟨pick y hy_t, ⟨⟨y, hy_t⟩, rfl⟩, fun x ↦ ?_⟩
@@ -279,11 +279,11 @@ private lemma exists_countable_c1_dense_testFunctions (U : Opens (EuclideanSpace
       by simpa [ι, dist_eq_norm] using
         ((ContinuousMap.dist_apply_le_dist x).trans hdist.2.le)⟩
   choose sm hsm_cnt hsm_dense using hsep_m
-  let S : Set 𝓓(U, ℝ) := ⋃ m : ℕ, (fun g : Dm m ↦ g.1) '' sm m
+  let S : Set 𝓓(U, ℝ) := ⋃ m : ℕ, (fun g : Dm m ↦ g.val) '' sm m
   have hS_cnt : S.Countable := Set.countable_iUnion fun m ↦ (hsm_cnt m).image _
   have hS_ne : S.Nonempty := by
     obtain ⟨g, hg, -⟩ := hsm_dense 0 ⟨0, by simp⟩ 1 zero_lt_one
-    exact ⟨g.1, Set.mem_iUnion.mpr ⟨0, g, hg, rfl⟩⟩
+    exact ⟨g.val, Set.mem_iUnion.mpr ⟨0, g, hg, rfl⟩⟩
   obtain ⟨seq, hseq⟩ := hS_cnt.exists_eq_range hS_ne
   refine ⟨seq, fun φ ↦ ?_⟩
   have hK_cpt : IsCompact (Subtype.val ⁻¹' tsupport (φ : E → ℝ) : Set (U : Set E)) :=
@@ -301,16 +301,16 @@ private lemma exists_countable_c1_dense_testFunctions (U : Opens (EuclideanSpace
     exact ⟨⟨x, hxU⟩, ex.subset (Finset.le_sup (f := id) hm_fin) (interior_subset hxm), rfl⟩
   refine ⟨Km M, hKm_cpt M, hKm_sub M, hts_sub, fun ε hε ↦ ?_⟩
   obtain ⟨g, hg_mem, hg_approx⟩ := hsm_dense M ⟨φ, hts_sub⟩ ε hε
-  have hg_in : g.1 ∈ S := Set.mem_iUnion.mpr ⟨M, g, hg_mem, rfl⟩
+  have hg_in : g.val ∈ S := Set.mem_iUnion.mpr ⟨M, g, hg_mem, rfl⟩
   rw [hseq] at hg_in
   obtain ⟨n, hn⟩ := hg_in
-  refine ⟨n, hn ▸ g.2, fun x ↦ ?_⟩
+  refine ⟨n, hn ▸ g.property, fun x ↦ ?_⟩
   rw [hn]
   by_cases hx : x ∈ Km M
   · exact hg_approx ⟨x, hx⟩
-  · simp [image_eq_zero_of_notMem_tsupport fun h ↦ hx (g.2 h),
+  · simp [image_eq_zero_of_notMem_tsupport fun h ↦ hx (g.property h),
       image_eq_zero_of_notMem_tsupport fun h ↦ hx (hts_sub h),
-      fderiv_of_notMem_tsupport ℝ fun h ↦ hx (g.2 h),
+      fderiv_of_notMem_tsupport ℝ fun h ↦ hx (g.property h),
       fderiv_of_notMem_tsupport ℝ fun h ↦ hx (hts_sub h), hε.le]
 
 private lemma setIntegral_ibp_zero_of_c1_approx {U : Opens (EuclideanSpace ℝ (Fin d))}
@@ -886,7 +886,7 @@ theorem hasSpaceTimeWeakGrad_iff_ae_w1p {T : ℝ} {Ω : Opens (EuclideanSpace �
       filter_upwards [hwv, hwg] with x hxv hxg
       rw [Sobolev1JetLp.candidateWeakFDeriv_apply, ← W1p.value_coe, ← W1p.gradient_coe,
         hxv, hxg, real_inner_comm]; rfl
-    rw [hcongr, (mem_w1pSubmodule_iff (w : Sobolev1JetLp volume Ω 2)).mp w.2 ψ' v, mul_zero,
+    rw [hcongr, (mem_w1pSubmodule_iff (w : Sobolev1JetLp volume Ω 2)).mp w.property ψ' v, mul_zero,
       Pi.zero_apply]
 
 end SliceBridge
@@ -977,7 +977,7 @@ theorem memBochnerL2V_zero (hd : 0 < d) {Ω : Opens (EuclideanSpace ℝ (Fin d))
     (ΓD : Set (EuclideanSpace ℝ (Fin d))) (T : ℝ) :
     MemBochnerL2V hd hΩ ΓD T 0 := by
   refine ⟨⟨0, hasSpaceTimeWeakGrad_zero T Ω⟩, Eventually.of_forall fun _ w hw ↦ ?_⟩
-  have hval0 : W1p.value (0 : W1p volume Ω 2) = 0 := by rw [← W1p.valueL_apply, map_zero]
+  have hval0 : W1p.value (0 : W1p volume Ω 2) = 0 := map_zero _
   have hw0 : w = 0 := W1p.ext_value (Lp.ext (by
     rw [hval0]; exact hw.trans (Lp.coeFn_zero ℝ 2 _).symm))
   rw [hw0]; exact Submodule.zero_mem _
@@ -1015,7 +1015,7 @@ theorem MemBochnerL2V.add {hd : 0 < d} {Ω : Opens (EuclideanSpace ℝ (Fin d))}
     rw [hx, Pi.add_apply, h1, h2]; rfl
   · have hgadd : ⇑(W1p.gradient (w₁ + w₂)) =ᵐ[volume.restrict (Ω : Set _)]
         ⇑(W1p.gradient w₁) + ⇑(W1p.gradient w₂) := by
-      rw [W1p.gradient_add]; exact Lp.coeFn_add (W1p.gradient w₁) (W1p.gradient w₂)
+      rw [map_add]; exact Lp.coeFn_add (W1p.gradient w₁) (W1p.gradient w₂)
     filter_upwards [hgadd, hw₁g, hw₂g] with x hx h1 h2
     rw [hx, Pi.add_apply, h1, h2]; rfl
 
@@ -1034,7 +1034,7 @@ theorem MemBochnerL2V.smul {hd : 0 < d} {Ω : Opens (EuclideanSpace ℝ (Fin d))
     rw [hx, Pi.smul_apply, h1]; rfl
   · have hgsmul : ⇑(W1p.gradient (c • w)) =ᵐ[volume.restrict (Ω : Set _)]
         c • ⇑(W1p.gradient w) := by
-      rw [← W1p.gradientL_apply, map_smul, W1p.gradientL_apply]
+      rw [map_smul]
       exact Lp.coeFn_smul c (W1p.gradient w)
     filter_upwards [hgsmul, hwg] with x hx h1
     rw [hx, Pi.smul_apply, h1]; rfl

@@ -63,6 +63,8 @@ polynomial expansions on $\Pi = \{(x_1, x_2) \in \mathbb{R}^2 : x_1^2 \le x_2 \l
   537–567.
 * W. zu Castell, F. Filbir, and Y. Xu, *Cesàro means of Jacobi expansions on the parabolic
   biangle*, Journal of Approximation Theory 159 (2009), 167–179.
+* Yuan Xu, *Fourier orthogonal series on a paraboloid*, arXiv:2108.00247 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -164,16 +166,16 @@ private lemma exists_mvPolynomial_abs_sub_lt {f : ℝ × ℝ → ℝ}
   have hcomp : CompactSpace parabolicBiangle :=
     isCompact_iff_compactSpace.mp isCompact_parabolicBiangle
   let Φ : MvPolynomial (Fin 2) ℝ →ₐ[ℝ] C(parabolicBiangle, ℝ) :=
-    { toFun := fun p ↦ ⟨fun z ↦ MvPolynomial.eval ![z.1.1, z.1.2] p,
-        (continuous_eval_mvPoly2 p).comp continuous_subtype_val⟩
+    { toFun := fun p ↦ ⟨fun z ↦ MvPolynomial.eval ![z.val.1, z.val.2] p,
+        (continuous_eval_mvPoly2 p).comp continuous_subtypeVal⟩
       map_one' := by ext; simp
       map_mul' := fun _ _ ↦ by ext; simp
       map_zero' := by ext; simp
       map_add' := fun _ _ ↦ by ext; simp
       commutes' := fun _ ↦ by ext; simp }
   have hsep : Φ.range.SeparatesPoints := by
-    intro u v huv; by_cases h1 : u.1.1 = v.1.1
-    · have h2 : u.1.2 ≠ v.1.2 := fun h2 ↦ huv (Subtype.ext (Prod.ext h1 h2))
+    intro u v huv; by_cases h1 : u.val.1 = v.val.1
+    · have h2 : u.val.2 ≠ v.val.2 := fun h2 ↦ huv (Subtype.ext (Prod.ext h1 h2))
       exact ⟨_, ⟨Φ (MvPolynomial.X 1), ⟨MvPolynomial.X 1, rfl⟩, rfl⟩, by simpa [Φ] using h2⟩
     · exact ⟨_, ⟨Φ (MvPolynomial.X 0), ⟨MvPolynomial.X 0, rfl⟩, rfl⟩, by simpa [Φ] using h1⟩
   obtain ⟨⟨g, p, rfl⟩, hg⟩ :=
@@ -839,7 +841,8 @@ theorem eLpNorm_parabolicTranslate_le {a b : ℝ} (hb : 0 ≤ b) (hba : b ≤ a)
   have := isProbabilityMeasure_parabolicProductMeasure hb hba
   rcases eq_or_ne (eLpNorm g p (parabolicMeasure a b)) ⊤ with htop | hlt_top
   · rw [htop]; exact le_top
-  have hmem : MemLp g p (parabolicMeasure a b) := lt_top_iff_ne_top.mpr hlt_top
+  have hmem : MemLp g p (parabolicMeasure a b) :=
+    memLp_iff_eLpNorm_of_isFiniteMeasure.mpr (lt_top_iff_ne_top.mpr hlt_top)
   have hint_g : Integrable g (parabolicMeasure a b) := hmem.integrable hp
   have hmp := measurePreserving_parabolicProductMap hb hba hx
   have hint_comp : Integrable (fun yω : (ℝ × ℝ) × (ℝ × ℝ × ℝ × ℝ) ↦
@@ -954,8 +957,10 @@ theorem eLpNorm_parabolicConv_le {a b : ℝ} (hb : 0 ≤ b) (hba : b ≤ a)
   · rw [hftop, ENNReal.top_mul hg0]; exact le_top
   rcases eq_or_ne (eLpNorm g 1 μ) ⊤ with hgtop | hglt
   · rw [hgtop, ENNReal.mul_top hf0]; exact le_top
-  have hf_mem : MemLp f p μ := lt_top_iff_ne_top.mpr hflt
-  have hg_mem : MemLp g 1 μ := lt_top_iff_ne_top.mpr hglt
+  have hf_mem : MemLp f p μ :=
+    memLp_iff_eLpNorm_of_isFiniteMeasure.mpr (lt_top_iff_ne_top.mpr hflt)
+  have hg_mem : MemLp g 1 μ :=
+    memLp_iff_eLpNorm_of_isFiniteMeasure.mpr (lt_top_iff_ne_top.mpr hglt)
   have hint3 : Integrable (fun xyω : ((ℝ × ℝ) × (ℝ × ℝ)) × (ℝ × ℝ × ℝ × ℝ) ↦
       g (parabolicProductMap xyω.1.1 xyω.1.2 xyω.2))
       (((parabolicMeasure a b).prod (parabolicMeasure a b)).prod (parabolicProductMeasure a b)) :=

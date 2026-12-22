@@ -37,6 +37,11 @@ ambiguity sets in `ChanceConstrained`:
   `ChanceConstrained.trimmingsWassersteinBall_agg_eq_map_of_aligned`,
   `ChanceConstrained.sSup_integral_aggCoordMap_eq_of_aligned`,
   `ChanceConstrained.trimmings_aggregate_strict_gap_witness`.
+
+## References
+
+* Adrián Esteban-Pérez, Juan M. Morales, *Distributionally Robust Optimal Power Flow with
+  Contextual Information*, arXiv:2109.07896 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

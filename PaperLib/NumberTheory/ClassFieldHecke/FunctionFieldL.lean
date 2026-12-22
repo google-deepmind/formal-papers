@@ -136,16 +136,17 @@ theorem exists_finOrder_mul_normTwist_ideleDegree_one (hK : IsFunctionField Fq K
       let rootsN := {z : Circle // z ^ n = 1}
       have _ : Finite rootsN := by
         let f : rootsN → {z : ℂ // z ∈ (Polynomial.X ^ n - 1 : Polynomial ℂ).roots} := fun z ↦
-          ⟨(z.1 : ℂ), (Polynomial.mem_roots
+          ⟨(z.val : ℂ), (Polynomial.mem_roots
             (by simpa using Polynomial.X_pow_sub_C_ne_zero hn (1 : ℂ))).mpr (by
               simp only [Polynomial.IsRoot, Polynomial.eval_sub, Polynomial.eval_pow,
-                Polynomial.eval_X, Polynomial.eval_one, ← Circle.coe_pow, z.2, Circle.coe_one,
+                Polynomial.eval_X, Polynomial.eval_one, ← Circle.coe_pow, z.property,
+                    Circle.coe_one,
                 sub_self])⟩
         exact Finite.of_injective f fun a b h ↦
-          Subtype.ext (Circle.ext (congrArg (fun x ↦ x.1) h))
-      exact Finite.of_injective (fun y : ξ₁.range ↦ (⟨y.1, by
-        obtain ⟨x, hx⟩ := y.2; rw [← hx]; exact hξ₁_pow x⟩ : rootsN)) fun a b h ↦
-          Subtype.ext (congrArg (fun r : rootsN ↦ r.1) h)
+          Subtype.ext (Circle.ext (congrArg (fun x ↦ x.val) h))
+      exact Finite.of_injective (fun y : ξ₁.range ↦ (⟨y.val, by
+        obtain ⟨x, hx⟩ := y.property; rw [← hx]; exact hξ₁_pow x⟩ : rootsN)) fun a b h ↦
+          Subtype.ext (congrArg (fun r : rootsN ↦ r.val) h)
     have _ : Finite (FunctionFieldIdeleGroup Fq K ⧸ ξ₁.ker) :=
       Finite.of_equiv ξ₁.range (QuotientGroup.quotientKerEquivRange ξ₁).symm.toEquiv
     exact Subgroup.finiteIndex_of_finite_quotient
@@ -319,7 +320,7 @@ private lemma heckeCompleteLPoly_dvd_zetaPolynomial_mul.{u, v} {Fq : Type u} {K 
     have hunr : localConductorExp hK (ξc χ) P = 0 := by
       rw [← isUnramifiedAt_def, isUnramifiedAt_iff hK (hξc_hecke χ).continuous P]
       let _ := isNonarchimedeanLocalField_completion hK P
-      dsimp only; rw [IsConcreteLE.le_iff]; intro u hu
+      dsimp only; rw [le_iff_mem_imp_mem]; intro u hu
       have hmem : ofPlaceCompletionUnits P u ∈ localUnitIdeleSubgroup P := by
         have h0 := (mem_unitFiltration_zero_completion_iff_ord_eq_zero P).mp hu
         refine ⟨u, ⟨P.completionPlace.mem_integers_iff_ord_nonneg.mpr (by
@@ -398,13 +399,13 @@ private lemma heckeCompleteLPoly_dvd_zetaPolynomial_mul.{u, v} {Fq : Type u} {K 
       have h0 : localConductorExp hL (1 : FunctionFieldIdeleGroup Fq L →* Circle) Q = 0 := by
         rw [← isUnramifiedAt_def, isUnramifiedAt_iff hL continuous_const Q]
         let _ := isNonarchimedeanLocalField_completion hL Q
-        dsimp only; rw [IsConcreteLE.le_iff]; intro u _; simp [localComponent_apply]
+        dsimp only; rw [le_iff_mem_imp_mem]; intro u _; simp [localComponent_apply]
       rw [heckePlaceValue_def, ite_eq_left h0]; simp
     have htriv_Ldiv (D : Divisor Fq L) :
         heckeDivisorValue hL (1 : FunctionFieldIdeleGroup Fq L →* Circle) D = 1 := by
       rw [heckeDivisorValue_def]; exact Finset.prod_eq_one fun Q _ ↦ by rw [htriv_L Q, one_pow]
     have hlim_L : Tendsto (fun M : ℕ ↦ ∏ Q ∈ TLabove M, ((1 : ℂ) - (t : ℂ) ^ Q.degree)⁻¹)
-        atTop (nhds (∑' D : effAway SL, (t : ℂ) ^ (Divisor.degree D.1.1).toNat)) := by
+        atTop (nhds (∑' D : effAway SL, (t : ℂ) ^ (Divisor.degree D.val.val).toNat)) := by
       have h1 := tendsto_heckeEulerProd_of_contains_placesAwayLe hL 1 SL TLabove
         (fun M ↦ Finset.disjoint_left.mpr fun Q hQ hQSL ↦ by
           have h1 : Q.restrict Fq K ∈ placesAwayLe hK S M := by simpa [TLabove] using hQ
@@ -425,11 +426,11 @@ private lemma heckeCompleteLPoly_dvd_zetaPolynomial_mul.{u, v} {Fq : Type u} {K 
     have hlim_LHS : Tendsto (fun M : ℕ ↦ ∏ χ : G →* ℂˣ, ∏ P ∈ placesAwayLe hK S M,
         ((1 : ℂ) - heckePlaceValue hK (ξc χ) P * (t : ℂ) ^ P.degree)⁻¹)
         atTop (nhds (∏ χ : G →* ℂˣ, ∑' D : effAway S,
-          heckeDivisorValue hK (ξc χ) D.1.1 * (t : ℂ) ^ (Divisor.degree D.1.1).toNat)) :=
+          heckeDivisorValue hK (ξc χ) D.val.val * (t : ℂ) ^ (Divisor.degree D.val.val).toNat)) :=
       tendsto_finsetProd _ fun χ _ ↦ tendsto_heckeEulerProd_away hK (ξc χ) S ht0 htq
     have htsum_prod_eq : (∏ χ : G →* ℂˣ, ∑' D : effAway S,
-          heckeDivisorValue hK (ξc χ) D.1.1 * (t : ℂ) ^ (Divisor.degree D.1.1).toNat) =
-        ∑' D : effAway SL, (t : ℂ) ^ (Divisor.degree D.1.1).toNat :=
+          heckeDivisorValue hK (ξc χ) D.val.val * (t : ℂ) ^ (Divisor.degree D.val.val).toNat) =
+        ∑' D : effAway SL, (t : ℂ) ^ (Divisor.degree D.val.val).toNat :=
       tendsto_nhds_unique hlim_LHS (hlim_L.congr fun M ↦ (hfin_eq M).symm)
     have h1_eq : ξc (1 : G →* ℂˣ) = 1 := MonoidHom.ext fun _ ↦ Circle.ext rfl
     have htriv_divK (D : Divisor Fq K) :
@@ -439,13 +440,13 @@ private lemma heckeCompleteLPoly_dvd_zetaPolynomial_mul.{u, v} {Fq : Type u} {K 
         have h0 : localConductorExp hK (1 : FunctionFieldIdeleGroup Fq K →* Circle) P = 0 := by
           rw [← isUnramifiedAt_def, isUnramifiedAt_iff hK continuous_const P]
           let _ := isNonarchimedeanLocalField_completion hK P
-          dsimp only; rw [IsConcreteLE.le_iff]; intro u _; simp [localComponent_apply]
+          dsimp only; rw [le_iff_mem_imp_mem]; intro u _; simp [localComponent_apply]
         rw [heckePlaceValue_def, ite_eq_left h0]; simp
-    have hsplit : (∑' D : effAway S, (t : ℂ) ^ (Divisor.degree D.1.1).toNat) *
+    have hsplit : (∑' D : effAway S, (t : ℂ) ^ (Divisor.degree D.val.val).toNat) *
         (∏ χ ∈ Finset.univ.erase (1 : G →* ℂˣ),
           ((heckeCompleteLPoly hK (ξc χ)).eval (t : ℂ) *
             ∏ P ∈ S, (1 - heckePlaceValue hK (ξc χ) P * (t : ℂ) ^ P.degree))) =
-        ∑' D : effAway SL, (t : ℂ) ^ (Divisor.degree D.1.1).toNat := by
+        ∑' D : effAway SL, (t : ℂ) ^ (Divisor.degree D.val.val).toNat := by
       rw [← htsum_prod_eq, ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ (1 : G →* ℂˣ))]
       congr 1
       · simp_rw [h1_eq, htriv_divK, one_mul]
@@ -879,7 +880,7 @@ theorem heckeCompleteLPoly_functional_equation (hK : IsFunctionField Fq K)
   rw [hL, hR, ← hS_card]
   exact hprod_id S hterm
 
-/-- **Functional equation for complete Hecke $L$-functions (`\label{thm:FE}`)**: for every
+/-- **Functional equation for complete Hecke $L$-functions**: for every
 non-norm-twist idelic Hecke character $\xi$ on a geometric global function field $K/\mathbb{F}_q$
 with $N = 2g - 2 + \deg \mathfrak{m}(\xi)$, there exists a root number $W(\xi) \in \mathbb{C}$
 with $\|W(\xi)\| = 1$ such that for all $s \in \mathbb{C}$,
@@ -918,7 +919,7 @@ theorem heckeCompleteL_functional_equation (hK : IsFunctionField Fq K)
       _ = Complex.exp (Complex.log qC * -(1 - s)) := by congr 1; ring
   have hpow_eq : (qC ^ (-s)) ^ N = qC ^ (-(N : ℂ) * s) := by
     rw [Complex.cpow_def_of_ne_zero hqC_ne, Complex.cpow_def_of_ne_zero hqC_ne,
-      ← Complex.exp_nat_mul]
+      ← Complex.exp_natCast_mul]
     congr 1; ring
   have hW_mul : heckeLSeriesCoeff hK ξ N * (qC ^ (-s)) ^ N =
       W * qC ^ ((N : ℂ) * (1 / 2 - s)) := by
@@ -960,7 +961,7 @@ theorem heckeCompleteL_re_eq_half_of_eq_zero (hK : IsFunctionField Fq K)
     exact (mul_eq_zero.mp hlog).resolve_right (Real.log_pos hq_gt1).ne'
   linarith
 
-/-- **Rosen's Theorem (`\label{thm:rosen}`)**: for any non-norm-twist idelic Hecke character $\xi$
+/-- **Rosen's Theorem**: for any non-norm-twist idelic Hecke character $\xi$
 on a geometric global function field $K/\mathbb{F}_q$:
 1. $\Lambda_{\mathrm{poly}}(u, \xi)$ is a polynomial of exact degree
    $N = 2g - 2 + \deg \mathfrak{m}(\xi) \ge 0$;

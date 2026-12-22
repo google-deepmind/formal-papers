@@ -406,13 +406,13 @@ private lemma weak_edge_local_law_prob {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v 
     let ψO (y : ℝ) : ℝ := 1 / Real.sqrt (N * y) + (N : ℝ) ^ (-stage2OffExp ε)
     let Ω_Z2 : Set (Fin N × Fin N → ℝ) :=
       ⋂ (j : Fin (K₂ + 1)) (k : Fin (Kη + 1)),
-        let ηk := natGrid ηmin 2 h k.1
-        PointGoodLdi E ⟨natGrid 16 E_top h j.1, ηk⟩
+        let ηk := natGrid ηmin 2 h k.val
+        PointGoodLdi E ⟨natGrid 16 E_top h j.val, ηk⟩
           ((N : ℝ) ^ ζ * ψO ηk) ((N : ℝ) ^ ζ * ψ ηk) ((N : ℝ) ^ ζ * ψ ηk)
     let Ω_Z1 : Set (Fin N × Fin N → ℝ) :=
       ⋂ (j : Fin (K₁ + 1)) (k : Fin (Kη + 1)),
-        let ηk := natGrid ηmin 2 h k.1
-        PointGoodLdi E ⟨natGrid (3 / 2) 16 h j.1, ηk⟩
+        let ηk := natGrid ηmin 2 h k.val
+        PointGoodLdi E ⟨natGrid (3 / 2) 16 h j.val, ηk⟩
           ((N : ℝ) ^ ζ * ψO ηk) ((N : ℝ) ^ ζ * ψ ηk) ((N : ℝ) ^ ζ * ψ ηk)
     (Measure.pi E.ν).real (supportEvent E ∩ RowL2Bdd E ∩ Ω_Z2 ∩ Ω_Z1)ᶜ ≤ (N : ℝ) ^ (-D) := by
   intro h E_top K₂ K₁ Kη ψ ψO Ω_Z2 Ω_Z1
@@ -472,8 +472,8 @@ private lemma weak_edge_local_law_prob {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v 
   have hP_Z2 : (Measure.pi E.ν).real Ω_Z2ᶜ ≤
       ((K₂ + 1 : ℕ) : ℝ) * ((Kη + 1 : ℕ) : ℝ) * (15 * (N : ℝ) ^ 2 * (N : ℝ) ^ (-(D + 25))) := by
     have hsub : Ω_Z2ᶜ ⊆ ⋃ p : Fin (K₂ + 1) × Fin (Kη + 1),
-        (let ηk := natGrid ηmin 2 h p.2.1
-        PointGoodLdi E ⟨natGrid 16 E_top h p.1.1, ηk⟩
+        (let ηk := natGrid ηmin 2 h p.2.val
+        PointGoodLdi E ⟨natGrid 16 E_top h p.1.val, ηk⟩
           ((N : ℝ) ^ ζ * ψO ηk) ((N : ℝ) ^ ζ * ψ ηk) ((N : ℝ) ^ ζ * ψ ηk))ᶜ := by
       intro g hg
       simp only [Ω_Z2, Set.mem_compl_iff, Set.mem_iInter, not_forall] at hg
@@ -482,24 +482,24 @@ private lemma weak_edge_local_law_prob {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v 
     calc (Measure.pi E.ν).real Ω_Z2ᶜ
         ≤ (Measure.pi E.ν).real _ := measureReal_mono hsub (measure_ne_top _ _)
       _ ≤ ∑ p : Fin (K₂ + 1) × Fin (Kη + 1),
-            (Measure.pi E.ν).real (let ηk := natGrid ηmin 2 h p.2.1
-              PointGoodLdi E ⟨natGrid 16 E_top h p.1.1, ηk⟩
+            (Measure.pi E.ν).real (let ηk := natGrid ηmin 2 h p.2.val
+              PointGoodLdi E ⟨natGrid 16 E_top h p.1.val, ηk⟩
                 ((N : ℝ) ^ ζ * ψO ηk) ((N : ℝ) ^ ζ * ψ ηk) ((N : ℝ) ^ ζ * ψ ηk))ᶜ :=
           measureReal_iUnion_fintype_le _
       _ ≤ ∑ _p : Fin (K₂ + 1) × Fin (Kη + 1), (15 * (N : ℝ) ^ 2 * (N : ℝ) ^ (-(D + 25))) :=
           Finset.sum_le_sum fun p _ ↦
             prob_compl_pointGoodLdi_grid_le E hm1 hr1 hm_exp hr_exp hL_c hQ_c hD_c
-              (by linarith [(natGrid_mem hE_top_ge hh_pos.le p.1.1).1])
-              (hηmin_pos.trans_le (natGrid_mem hηmin_le2 hh_pos.le p.2.1).1)
-              (natGrid_mem hηmin_le2 hh_pos.le p.2.1).2
+              (by linarith [(natGrid_mem hE_top_ge hh_pos.le p.1.val).1])
+              (hηmin_pos.trans_le (natGrid_mem hηmin_le2 hh_pos.le p.2.val).1)
+              (natGrid_mem hηmin_le2 hh_pos.le p.2.val).2
       _ = ((K₂ + 1 : ℕ) : ℝ) * ((Kη + 1 : ℕ) : ℝ) *
             (15 * (N : ℝ) ^ 2 * (N : ℝ) ^ (-(D + 25))) := by
           simp [Finset.sum_const, nsmul_eq_mul, Fintype.card_prod]
   have hP_Z1 : (Measure.pi E.ν).real Ω_Z1ᶜ ≤
       ((K₁ + 1 : ℕ) : ℝ) * ((Kη + 1 : ℕ) : ℝ) * (15 * (N : ℝ) ^ 2 * (N : ℝ) ^ (-(D + 25))) := by
     have hsub : Ω_Z1ᶜ ⊆ ⋃ p : Fin (K₁ + 1) × Fin (Kη + 1),
-        (let ηk := natGrid ηmin 2 h p.2.1
-        PointGoodLdi E ⟨natGrid (3 / 2) 16 h p.1.1, ηk⟩
+        (let ηk := natGrid ηmin 2 h p.2.val
+        PointGoodLdi E ⟨natGrid (3 / 2) 16 h p.1.val, ηk⟩
           ((N : ℝ) ^ ζ * ψO ηk) ((N : ℝ) ^ ζ * ψ ηk) ((N : ℝ) ^ ζ * ψ ηk))ᶜ := by
       intro g hg
       simp only [Ω_Z1, Set.mem_compl_iff, Set.mem_iInter, not_forall] at hg
@@ -508,16 +508,16 @@ private lemma weak_edge_local_law_prob {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v 
     calc (Measure.pi E.ν).real Ω_Z1ᶜ
         ≤ (Measure.pi E.ν).real _ := measureReal_mono hsub (measure_ne_top _ _)
       _ ≤ ∑ p : Fin (K₁ + 1) × Fin (Kη + 1),
-            (Measure.pi E.ν).real (let ηk := natGrid ηmin 2 h p.2.1
-              PointGoodLdi E ⟨natGrid (3 / 2) 16 h p.1.1, ηk⟩
+            (Measure.pi E.ν).real (let ηk := natGrid ηmin 2 h p.2.val
+              PointGoodLdi E ⟨natGrid (3 / 2) 16 h p.1.val, ηk⟩
                 ((N : ℝ) ^ ζ * ψO ηk) ((N : ℝ) ^ ζ * ψ ηk) ((N : ℝ) ^ ζ * ψ ηk))ᶜ :=
           measureReal_iUnion_fintype_le _
       _ ≤ ∑ _p : Fin (K₁ + 1) × Fin (Kη + 1), (15 * (N : ℝ) ^ 2 * (N : ℝ) ^ (-(D + 25))) :=
           Finset.sum_le_sum fun p _ ↦
             prob_compl_pointGoodLdi_grid_le E hm1 hr1 hm_exp hr_exp hL_c hQ_c hD_c
-              (natGrid_mem (by norm_num : (3 / 2 : ℝ) ≤ 16) hh_pos.le p.1.1).1
-              (hηmin_pos.trans_le (natGrid_mem hηmin_le2 hh_pos.le p.2.1).1)
-              (natGrid_mem hηmin_le2 hh_pos.le p.2.1).2
+              (natGrid_mem (by norm_num : (3 / 2 : ℝ) ≤ 16) hh_pos.le p.1.val).1
+              (hηmin_pos.trans_le (natGrid_mem hηmin_le2 hh_pos.le p.2.val).1)
+              (natGrid_mem hηmin_le2 hh_pos.le p.2.val).2
       _ = ((K₁ + 1 : ℕ) : ℝ) * ((Kη + 1 : ℕ) : ℝ) *
             (15 * (N : ℝ) ^ 2 * (N : ℝ) ^ (-(D + 25))) := by
           simp [Finset.sum_const, nsmul_eq_mul, Fintype.card_prod]
@@ -916,25 +916,25 @@ theorem weak_edge_local_law
   set ψO : ℝ → ℝ := fun y ↦ 1 / Real.sqrt (N * y) + (N : ℝ) ^ (-stage2OffExp ε)
   let Ω_Z2 : Set (Fin N × Fin N → ℝ) :=
     ⋂ (j : Fin (K₂ + 1)) (k : Fin (Kη + 1)),
-      let ηk := natGrid ηmin 2 h k.1
-      PointGoodLdi E ⟨natGrid 16 E_top h j.1, ηk⟩
+      let ηk := natGrid ηmin 2 h k.val
+      PointGoodLdi E ⟨natGrid 16 E_top h j.val, ηk⟩
         ((N : ℝ) ^ ζ * ψO ηk) ((N : ℝ) ^ ζ * ψ ηk) ((N : ℝ) ^ ζ * ψ ηk)
   let Ω_Z1 : Set (Fin N × Fin N → ℝ) :=
     ⋂ (j : Fin (K₁ + 1)) (k : Fin (Kη + 1)),
-      let ηk := natGrid ηmin 2 h k.1
-      PointGoodLdi E ⟨natGrid (3 / 2) 16 h j.1, ηk⟩
+      let ηk := natGrid ηmin 2 h k.val
+      PointGoodLdi E ⟨natGrid (3 / 2) 16 h j.val, ηk⟩
         ((N : ℝ) ^ ζ * ψO ηk) ((N : ℝ) ^ ζ * ψ ηk) ((N : ℝ) ^ ζ * ψ ηk)
   let Ω : Set (Fin N × Fin N → ℝ) := supportEvent E ∩ RowL2Bdd E ∩ Ω_Z2 ∩ Ω_Z1
   have hmeas_Ω : MeasurableSet Ω := by
     refine (((measurableSet_supportEvent E).inter (measurableSet_rowL2Bdd E)).inter ?_).inter ?_
     · exact MeasurableSet.iInter fun j ↦ MeasurableSet.iInter fun k ↦
         measurableSet_pointGoodLdi E
-          (z := ⟨natGrid 16 E_top h j.1, natGrid ηmin 2 h k.1⟩)
-          (hηmin_pos.trans_le (natGrid_mem hηmin_le2 hh_pos.le k.1).1).ne' _ _ _
+          (z := ⟨natGrid 16 E_top h j.val, natGrid ηmin 2 h k.val⟩)
+          (hηmin_pos.trans_le (natGrid_mem hηmin_le2 hh_pos.le k.val).1).ne' _ _ _
     · exact MeasurableSet.iInter fun j ↦ MeasurableSet.iInter fun k ↦
         measurableSet_pointGoodLdi E
-          (z := ⟨natGrid (3 / 2) 16 h j.1, natGrid ηmin 2 h k.1⟩)
-          (hηmin_pos.trans_le (natGrid_mem hηmin_le2 hh_pos.le k.1).1).ne' _ _ _
+          (z := ⟨natGrid (3 / 2) 16 h j.val, natGrid ηmin 2 h k.val⟩)
+          (hηmin_pos.trans_le (natGrid_mem hηmin_le2 hh_pos.le k.val).1).ne' _ _ _
   have hNζ_half_le : (N : ℝ) ^ (ζ / 2) ≤ (N : ℝ) ^ ζ :=
     Real.rpow_le_rpow_of_exponent_le hNge1 (by linarith)
   have hC_R : C_R_all ≤ (N : ℝ) ^ ζ :=
@@ -962,13 +962,13 @@ theorem weak_edge_local_law
   have hH_op : ‖E.mat g‖ ≤ 4 * (N : ℝ) ^ ((5 : ℝ) / 6) :=
     (l2_opNorm_mat_le_of_support hg_supp).trans (by linarith only [hH_supp])
   have hZ2_ldi : ∀ (j : Fin (K₂ + 1)) (k : Fin (Kη + 1)),
-      let ηk := natGrid ηmin 2 h k.1
-      g ∈ PointGoodLdi E ⟨natGrid 16 E_top h j.1, ηk⟩
+      let ηk := natGrid ηmin 2 h k.val
+      g ∈ PointGoodLdi E ⟨natGrid 16 E_top h j.val, ηk⟩
         ((N : ℝ) ^ ζ * ψO ηk) ((N : ℝ) ^ ζ * ψ ηk) ((N : ℝ) ^ ζ * ψ ηk) := fun j k ↦ by
     simp only [Ω_Z2, Set.mem_iInter] at hg_Z2; exact hg_Z2 j k
   have hZ1_ldi : ∀ (j : Fin (K₁ + 1)) (k : Fin (Kη + 1)),
-      let ηk := natGrid ηmin 2 h k.1
-      g ∈ PointGoodLdi E ⟨natGrid (3 / 2) 16 h j.1, ηk⟩
+      let ηk := natGrid ηmin 2 h k.val
+      g ∈ PointGoodLdi E ⟨natGrid (3 / 2) 16 h j.val, ηk⟩
         ((N : ℝ) ^ ζ * ψO ηk) ((N : ℝ) ^ ζ * ψ ηk) ((N : ℝ) ^ ζ * ψ ηk) := fun j k ↦ by
     simp only [Ω_Z1, Set.mem_iInter] at hg_Z1; exact hg_Z1 j k
   exact grid_bootstrap_extend E hN2 hg_supp hg_row hB_op hH_op hc3N hN_dob hζ hE_top_ge

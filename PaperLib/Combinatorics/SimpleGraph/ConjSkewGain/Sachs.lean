@@ -57,6 +57,11 @@ a finite vertex type `V`:
   `SimpleGraph.IsConjSkewGain.skewCharpolyCoeff_hermitianAdjMatrix_two`,
   `SimpleGraph.IsConjSkewGain.skewCharpolyCoeff_hermitianAdjMatrix_three`:
   the conjugate skew gain Sachs coefficient theorem and low-degree evaluations.
+
+## References
+
+* Shahul Hameed K, Ramakrishnan K O, Biju K, *Distance Matrices for Conjugate Skew Gain Graphs*,
+  arXiv:2307.05718 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -218,17 +223,19 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 /-- A permutation `c : Equiv.Perm V` is a *dicycle* of `G` if it is a single cycle of length at
 least `3` whose directed arcs `(u, c u)` all lie in `G`. -/
 def IsConjSkewDicycle (G : SimpleGraph V) (c : Equiv.Perm V) : Prop :=
-  c.IsCycle ∧ 3 ≤ #c.support ∧ ∀ u ∈ c.support, G.Adj u (c u)
+  c.IsCycle ∧ 3 ≤ #c.supportFinset ∧ ∀ u ∈ c.supportFinset, G.Adj u (c u)
 
 /-- Definitional unfolding of `SimpleGraph.IsConjSkewDicycle`. -/
 theorem isConjSkewDicycle_def (G : SimpleGraph V) (c : Equiv.Perm V) :
-    G.IsConjSkewDicycle c = (c.IsCycle ∧ 3 ≤ #c.support ∧ ∀ u ∈ c.support, G.Adj u (c u)) :=
+    G.IsConjSkewDicycle c = (c.IsCycle ∧ 3 ≤ #c.supportFinset ∧
+        ∀ u ∈ c.supportFinset, G.Adj u (c u)) :=
   rfl
 
 /-- Characterization of `SimpleGraph.IsConjSkewDicycle`. -/
 @[simp, grind =]
 theorem isConjSkewDicycle_iff {G : SimpleGraph V} {c : Equiv.Perm V} :
-    G.IsConjSkewDicycle c ↔ c.IsCycle ∧ 3 ≤ #c.support ∧ ∀ u ∈ c.support, G.Adj u (c u) :=
+    G.IsConjSkewDicycle c ↔
+        c.IsCycle ∧ 3 ≤ #c.supportFinset ∧ ∀ u ∈ c.supportFinset, G.Adj u (c u) :=
   Iff.rfl
 
 namespace IsConjSkewDicycle
@@ -239,35 +246,35 @@ variable {G : SimpleGraph V} {c : Equiv.Perm V}
 theorem isCycle (hc : G.IsConjSkewDicycle c) : c.IsCycle := hc.1
 
 /-- A dicycle has support of cardinality at least `3`. -/
-theorem three_le_card_support (hc : G.IsConjSkewDicycle c) : 3 ≤ #c.support := hc.2.1
+theorem three_le_card_support (hc : G.IsConjSkewDicycle c) : 3 ≤ #c.supportFinset := hc.2.1
 
 /-- Every vertex in the support of a dicycle is adjacent to its image under `c`. -/
-theorem adj_apply (hc : G.IsConjSkewDicycle c) {u : V} (hu : u ∈ c.support) : G.Adj u (c u) :=
+theorem adj_apply (hc : G.IsConjSkewDicycle c) {u : V} (hu : u ∈ c.supportFinset) : G.Adj u (c u) :=
   hc.2.2 u hu
 
 /-- Reversing a dicycle yields a dicycle of `G`. -/
 theorem inv (hc : G.IsConjSkewDicycle c) : G.IsConjSkewDicycle c⁻¹ :=
   ⟨hc.isCycle.inv, by simpa using hc.three_le_card_support, fun u hu ↦ by
-    have hcu : c⁻¹ u ∈ c.support := by
-      rw [← Equiv.Perm.support_inv]
-      exact Equiv.Perm.apply_mem_support.mpr hu
+    have hcu : c⁻¹ u ∈ c.supportFinset := by
+      rw [← Equiv.Perm.supportFinset_inv]
+      exact Equiv.Perm.apply_mem_supportFinset.mpr hu
     have hadj := hc.adj_apply hcu
     rw [show c (c⁻¹ u) = u by simp] at hadj
     exact hadj.symm⟩
 
 /-- A dicycle is distinct from its inverse (as its length is at least `3`). -/
 theorem inv_ne_self (hc : G.IsConjSkewDicycle c) : c⁻¹ ≠ c := fun h ↦ by
-  have hle : #c.support ≤ 2 := hc.isCycle.orderOf ▸ Nat.le_of_dvd (by decide)
+  have hle : #c.supportFinset ≤ 2 := hc.isCycle.orderOf ▸ Nat.le_of_dvd (by decide)
     (orderOf_dvd_of_pow_eq_one (by rw [sq]; nth_rw 1 [← h]; exact inv_mul_cancel c))
   linarith [hc.three_le_card_support]
 
 /-- No vertex in the support of a dicycle satisfies `c (c u) = u`. -/
-theorem apply_apply_ne_self (hc : G.IsConjSkewDicycle c) {u : V} (hu : u ∈ c.support) :
+theorem apply_apply_ne_self (hc : G.IsConjSkewDicycle c) {u : V} (hu : u ∈ c.supportFinset) :
     c (c u) ≠ u :=
   fun h ↦ by
-    have hle : #c.support ≤ 2 := hc.isCycle.orderOf ▸ Nat.le_of_dvd (by decide)
+    have hle : #c.supportFinset ≤ 2 := hc.isCycle.orderOf ▸ Nat.le_of_dvd (by decide)
       (orderOf_dvd_of_pow_eq_one <|
-        (hc.isCycle.pow_eq_one_iff' (Equiv.Perm.mem_support.mp hu)).mpr
+        (hc.isCycle.pow_eq_one_iff' (Equiv.Perm.mem_supportFinset_iff.mp hu)).mpr
           (by simpa only [sq, Equiv.Perm.coe_mul, Function.comp_apply] using h))
     linarith [hc.three_le_card_support]
 
@@ -276,24 +283,24 @@ end IsConjSkewDicycle
 /-- The vertex support of an unordered pair of permutations `s(c₁, c₂)`. For an undirected cycle
 pair `s(c, c⁻¹)`, this equals `c.support`. -/
 def conjSkewElemCycleSupport (C : Sym2 (Equiv.Perm V)) : Finset V :=
-  C.lift ⟨fun c₁ c₂ ↦ c₁.support ∪ c₂.support, fun _ _ ↦ Finset.union_comm _ _⟩
+  C.lift ⟨fun c₁ c₂ ↦ c₁.supportFinset ∪ c₂.supportFinset, fun _ _ ↦ Finset.union_comm _ _⟩
 
 /-- Definitional unfolding of `SimpleGraph.conjSkewElemCycleSupport`. -/
 theorem conjSkewElemCycleSupport_def (C : Sym2 (Equiv.Perm V)) :
     conjSkewElemCycleSupport C =
-      C.lift ⟨fun c₁ c₂ ↦ c₁.support ∪ c₂.support, fun _ _ ↦ Finset.union_comm _ _⟩ :=
+      C.lift ⟨fun c₁ c₂ ↦ c₁.supportFinset ∪ c₂.supportFinset, fun _ _ ↦ Finset.union_comm _ _⟩ :=
   rfl
 
 /-- Evaluation of `SimpleGraph.conjSkewElemCycleSupport` on `s(c₁, c₂)`. -/
 @[simp]
 theorem conjSkewElemCycleSupport_mk (c₁ c₂ : Equiv.Perm V) :
-    conjSkewElemCycleSupport s(c₁, c₂) = c₁.support ∪ c₂.support :=
+    conjSkewElemCycleSupport s(c₁, c₂) = c₁.supportFinset ∪ c₂.supportFinset :=
   rfl
 
 /-- On an undirected cycle pair `s(c, c⁻¹)`, `conjSkewElemCycleSupport` equals `c.support`. -/
 theorem conjSkewElemCycleSupport_pair_inv (c : Equiv.Perm V) :
-    conjSkewElemCycleSupport s(c, c⁻¹) = c.support := by
-  simp [Equiv.Perm.support_inv]
+    conjSkewElemCycleSupport s(c, c⁻¹) = c.supportFinset := by
+  simp [Equiv.Perm.supportFinset_inv]
 
 end Dicycles
 
@@ -373,29 +380,31 @@ theorem isConjSkewElemSubgraph_iff [Fintype V] [DecidableEq V] {G : SimpleGraph 
 undirected edges and its cycles of length `≥ 3` to undirected cycle pairs `s(c, c⁻¹)`. -/
 def toConjSkewElemSubgraph [Fintype V] [DecidableEq V] (σ : Equiv.Perm V) :
     ConjSkewElemSubgraph V where
-  edges := (σ.cycleFactorsFinset.filter (fun c ↦ #c.support = 2)).biUnion
-    (fun c ↦ c.support.image (fun u ↦ s(u, c u)))
-  cycles := (σ.cycleFactorsFinset.filter (fun c ↦ 3 ≤ #c.support)).image (fun c ↦ s(c, c⁻¹))
+  edges := (σ.cycleFactorsFinset.filter (fun c ↦ #c.supportFinset = 2)).biUnion
+    (fun c ↦ c.supportFinset.image (fun u ↦ s(u, c u)))
+  cycles := (σ.cycleFactorsFinset.filter (fun c ↦ 3 ≤ #c.supportFinset)).image (fun c ↦ s(c, c⁻¹))
 
 /-- Definitional unfolding of `SimpleGraph.toConjSkewElemSubgraph`. -/
 theorem toConjSkewElemSubgraph_def [Fintype V] [DecidableEq V] (σ : Equiv.Perm V) :
     toConjSkewElemSubgraph σ =
-      ⟨(σ.cycleFactorsFinset.filter (fun c ↦ #c.support = 2)).biUnion
-        (fun c ↦ c.support.image (fun u ↦ s(u, c u))),
-       (σ.cycleFactorsFinset.filter (fun c ↦ 3 ≤ #c.support)).image (fun c ↦ s(c, c⁻¹))⟩ :=
+      ⟨(σ.cycleFactorsFinset.filter (fun c ↦ #c.supportFinset = 2)).biUnion
+        (fun c ↦ c.supportFinset.image (fun u ↦ s(u, c u))),
+       (σ.cycleFactorsFinset.filter (fun c ↦ 3 ≤ #c.supportFinset)).image (fun c ↦ s(c, c⁻¹))⟩ :=
   rfl
 
 /-- The finite set of order-`k` *elementary routings* of `G`: permutations `σ` with `#σ.support = k`
 such that every arc `(u, σ u)` on `σ.support` is an edge of `G`. -/
 noncomputable def conjSkewElemRoutings [Fintype V] [DecidableEq V] (G : SimpleGraph V) (k : ℕ) :
     Finset (Equiv.Perm V) :=
-  @Finset.filter _ (fun σ : Equiv.Perm V ↦ #σ.support = k ∧ ∀ u ∈ σ.support, G.Adj u (σ u))
+  @Finset.filter _ (fun σ : Equiv.Perm V ↦ #σ.supportFinset = k ∧
+      ∀ u ∈ σ.supportFinset, G.Adj u (σ u))
     (Classical.decPred _) Finset.univ
 
 /-- Definitional unfolding of `SimpleGraph.conjSkewElemRoutings`. -/
 theorem conjSkewElemRoutings_def [Fintype V] [DecidableEq V] (G : SimpleGraph V) (k : ℕ) :
     G.conjSkewElemRoutings k =
-      @Finset.filter _ (fun σ : Equiv.Perm V ↦ #σ.support = k ∧ ∀ u ∈ σ.support, G.Adj u (σ u))
+      @Finset.filter _ (fun σ : Equiv.Perm V ↦ #σ.supportFinset = k ∧
+          ∀ u ∈ σ.supportFinset, G.Adj u (σ u))
         (Classical.decPred _) Finset.univ :=
   rfl
 
@@ -403,7 +412,7 @@ theorem conjSkewElemRoutings_def [Fintype V] [DecidableEq V] (G : SimpleGraph V)
 @[simp, grind =]
 theorem mem_conjSkewElemRoutings_iff [Fintype V] [DecidableEq V] {G : SimpleGraph V} {k : ℕ}
     {σ : Equiv.Perm V} :
-    σ ∈ G.conjSkewElemRoutings k ↔ #σ.support = k ∧ ∀ u ∈ σ.support, G.Adj u (σ u) := by
+    σ ∈ G.conjSkewElemRoutings k ↔ #σ.supportFinset = k ∧ ∀ u ∈ σ.supportFinset, G.Adj u (σ u) := by
   simp [conjSkewElemRoutings]
 
 /-- The finite set `\mathcal{U}_k(G)` of all `k`-vertex elementary subgraphs of `G`. -/
@@ -453,11 +462,11 @@ variable [Fintype V] [DecidableEq V]
 
 /-- The complex *dicycle gain* `∏ u ∈ c.support, H(G, φ)_{u, c u}` of a permutation `c` in `G`. -/
 noncomputable def dicycleGain (G : SimpleGraph V) (φ : G.Dart → ℂ) (c : Equiv.Perm V) : ℂ :=
-  ∏ u ∈ c.support, G.hermitianAdjMatrix φ u (c u)
+  ∏ u ∈ c.supportFinset, G.hermitianAdjMatrix φ u (c u)
 
 /-- Definitional unfolding of `SimpleGraph.dicycleGain`. -/
 theorem dicycleGain_def (G : SimpleGraph V) (φ : G.Dart → ℂ) (c : Equiv.Perm V) :
-    G.dicycleGain φ c = ∏ u ∈ c.support, G.hermitianAdjMatrix φ u (c u) :=
+    G.dicycleGain φ c = ∏ u ∈ c.supportFinset, G.hermitianAdjMatrix φ u (c u) :=
   rfl
 
 /-- Reversing a permutation conjugates its dicycle gain under a conjugate skew gain. -/
@@ -465,12 +474,12 @@ theorem IsConjSkewGain.dicycleGain_inv {G : SimpleGraph V} {φ : G.Dart → ℂ}
     (hφ : G.IsConjSkewGain φ) (c : Equiv.Perm V) :
     G.dicycleGain φ c⁻¹ = star (G.dicycleGain φ c) := by
   have hH : (G.hermitianAdjMatrix φ).IsHermitian := hφ.isHermitian_hermitianAdjMatrix
-  rw [dicycleGain_def, dicycleGain_def, Equiv.Perm.support_inv, star_prod]
-  refine (Finset.prod_nbij (fun v ↦ c v) (fun _ hv ↦ Equiv.Perm.apply_mem_support.mpr hv)
+  rw [dicycleGain_def, dicycleGain_def, Equiv.Perm.supportFinset_inv, star_prod]
+  refine (Finset.prod_nbij (fun v ↦ c v) (fun _ hv ↦ Equiv.Perm.apply_mem_supportFinset.mpr hv)
     (fun _ _ _ _ h ↦ c.injective h)
     (fun u hu ↦ ⟨c⁻¹ u, by
-      rw [← Equiv.Perm.support_inv] at hu ⊢
-      exact Equiv.Perm.apply_mem_support.mpr hu, by simp⟩)
+      rw [← Equiv.Perm.supportFinset_inv] at hu ⊢
+      exact Equiv.Perm.apply_mem_supportFinset.mpr hu, by simp⟩)
     (fun v _ ↦ by
       have hcinv : c⁻¹ (c v) = v := c.symm_apply_apply v
       rw [hcinv]
@@ -542,27 +551,28 @@ private theorem isCycle_swapEdge {e : Sym2 V} (he : ¬ e.IsDiag) : (swapEdge e).
   Sym2.ind (fun _ _ h ↦ Equiv.Perm.isCycle_swap (Sym2.mk_isDiag_iff.not.mp h)) e he
 
 private theorem support_swapEdge {e : Sym2 V} (he : ¬ e.IsDiag) :
-    (swapEdge e).support = e.toFinset :=
+    (swapEdge e).supportFinset = e.toFinset :=
   Sym2.ind (fun _ _ h ↦
-    (Equiv.Perm.support_swap (Sym2.mk_isDiag_iff.not.mp h)).trans Sym2.toFinset_mk_eq.symm) e he
+    (Equiv.Perm.supportFinset_swap
+        (Sym2.mk_isDiag_iff.not.mp h)).trans Sym2.toFinset_mk_eq.symm) e he
 
 private theorem card_support_swapEdge {e : Sym2 V} (he : ¬ e.IsDiag) :
-    #(swapEdge e).support = 2 := by
+    #(swapEdge e).supportFinset = 2 := by
   rw [support_swapEdge he, Sym2.card_toFinset_of_not_isDiag e he]
 
 private theorem adj_swapEdge {G : SimpleGraph V} {e : Sym2 V} (he : e ∈ G.edgeSet)
-    {u : V} (hu : u ∈ (swapEdge e).support) : G.Adj u (swapEdge e u) :=
+    {u : V} (hu : u ∈ (swapEdge e).supportFinset) : G.Adj u (swapEdge e u) :=
   Sym2.ind (fun a b (hab : G.Adj a b) hu ↦ by
-    rw [swapEdge, Sym2.lift_mk, Equiv.Perm.support_swap (G.ne_of_adj hab)] at hu
+    rw [swapEdge, Sym2.lift_mk, Equiv.Perm.supportFinset_swap (G.ne_of_adj hab)] at hu
     rcases Finset.mem_insert.mp hu with rfl | h
     · simpa [swapEdge] using hab
     · rw [Finset.mem_singleton.mp h]
       simpa [swapEdge] using hab.symm) e he hu
 
 private theorem isCycle_eq_swap_of_card_two {c : Equiv.Perm V} (hc : c.IsCycle)
-    (h2 : #c.support = 2) {u : V} (hu : u ∈ c.support) : c = Equiv.swap u (c u) := by
+    (h2 : #c.supportFinset = 2) {u : V} (hu : u ∈ c.supportFinset) : c = Equiv.swap u (c u) := by
   have hsq : c ^ 2 = 1 := by rw [← h2, ← hc.orderOf, pow_orderOf_eq_one]
-  exact hc.eq_swap_of_apply_apply_eq_self (Equiv.Perm.mem_support.mp hu)
+  exact hc.eq_swap_of_apply_apply_eq_self (Equiv.Perm.mem_supportFinset_iff.mp hu)
     (by simpa [sq] using congrFun (congrArg DFunLike.coe hsq) u)
 
 private theorem mem_toConjSkewElemSubgraph_edges_iff {σ : Equiv.Perm V} {e : Sym2 V} :
@@ -570,16 +580,16 @@ private theorem mem_toConjSkewElemSubgraph_edges_iff {σ : Equiv.Perm V} {e : Sy
   simp only [toConjSkewElemSubgraph, Finset.mem_biUnion, Finset.mem_filter, Finset.mem_image]
   refine ⟨?_, fun ⟨hnd, hm⟩ ↦ Sym2.ind (fun u v hnd hm ↦ by
       rw [Sym2.mk_isDiag_iff] at hnd
-      exact ⟨Equiv.swap u v, ⟨hm, by rw [Equiv.Perm.support_swap hnd, Finset.card_pair hnd]⟩,
+      exact ⟨Equiv.swap u v, ⟨hm, by rw [Equiv.Perm.supportFinset_swap hnd, Finset.card_pair hnd]⟩,
         u, by simp [hnd], by simp⟩) e hnd hm⟩
   rintro ⟨c, ⟨hm, h2⟩, u, hu, rfl⟩
-  refine ⟨by simpa [Sym2.mk_isDiag_iff] using (Equiv.Perm.mem_support.mp hu).symm, ?_⟩
+  refine ⟨by simpa [Sym2.mk_isDiag_iff] using (Equiv.Perm.mem_supportFinset_iff.mp hu).symm, ?_⟩
   change Equiv.swap u (c u) ∈ σ.cycleFactorsFinset
   rwa [← isCycle_eq_swap_of_card_two (Equiv.Perm.mem_cycleFactorsFinset_iff.mp hm).1 h2 hu]
 
 private theorem mem_toConjSkewElemSubgraph_cycles_iff {σ : Equiv.Perm V} {C : Sym2 (Equiv.Perm V)} :
     C ∈ (toConjSkewElemSubgraph σ).cycles ↔
-      ∃ c ∈ σ.cycleFactorsFinset, 3 ≤ #c.support ∧ C = s(c, c⁻¹) := by
+      ∃ c ∈ σ.cycleFactorsFinset, 3 ≤ #c.supportFinset ∧ C = s(c, c⁻¹) := by
   simp only [toConjSkewElemSubgraph, Finset.mem_image, Finset.mem_filter]
   exact ⟨fun ⟨c, ⟨hm, h3⟩, hEq⟩ ↦ ⟨c, hm, h3, hEq.symm⟩,
     fun ⟨c, hm, h3, hEq⟩ ↦ ⟨c, ⟨hm, h3⟩, hEq.symm⟩⟩
@@ -588,9 +598,10 @@ private theorem isConjSkewElemSubgraph_toConjSkewElemSubgraph {G : SimpleGraph V
     {σ : Equiv.Perm V} (hσ : σ ∈ G.conjSkewElemRoutings k) :
     G.IsConjSkewElemSubgraph k (toConjSkewElemSubgraph σ) := by
   obtain ⟨hcard, hadj⟩ := mem_conjSkewElemRoutings_iff.mp hσ
-  have hcadj : ∀ c ∈ σ.cycleFactorsFinset, ∀ u ∈ c.support, G.Adj u (c u) := fun c hc u hu ↦ by
+  have hcadj : ∀ c ∈ σ.cycleFactorsFinset, ∀ u ∈ c.supportFinset, G.Adj u (c u) :=
+      fun c hc u hu ↦ by
     rw [(Equiv.Perm.mem_cycleFactorsFinset_iff.mp hc).2 u hu]
-    exact hadj u (Equiv.Perm.mem_cycleFactorsFinset_support_le hc hu)
+    exact hadj u (Equiv.Perm.mem_cycleFactorsFinset_supportFinset_le hc hu)
   have hdisj := Equiv.Perm.cycleFactorsFinset_pairwise_disjoint σ
   refine ⟨fun e he ↦ ?_, fun C hC ↦ ?_, fun e₁ he₁ e₂ he₂ hne ↦ ?_,
     fun C₁ hC₁ C₂ hC₂ hne ↦ ?_, fun e he C hC ↦ ?_, ?_⟩
@@ -605,22 +616,22 @@ private theorem isConjSkewElemSubgraph_toConjSkewElemSubgraph {G : SimpleGraph V
     obtain ⟨h2, hm₂⟩ := mem_toConjSkewElemSubgraph_edges_iff.mp he₂
     rw [← support_swapEdge h1, ← support_swapEdge h2]
     exact (hdisj hm₁ hm₂ fun hEq ↦ hne <| sym2_eq_of_toFinset_eq <| by
-      rw [← support_swapEdge h1, ← support_swapEdge h2, hEq]).disjoint_support
+      rw [← support_swapEdge h1, ← support_swapEdge h2, hEq]).disjoint_supportFinset
   · obtain ⟨c₁, hm₁, _, rfl⟩ := mem_toConjSkewElemSubgraph_cycles_iff.mp hC₁
     obtain ⟨c₂, hm₂, _, rfl⟩ := mem_toConjSkewElemSubgraph_cycles_iff.mp hC₂
     rw [conjSkewElemCycleSupport_pair_inv, conjSkewElemCycleSupport_pair_inv]
-    exact (hdisj hm₁ hm₂ fun hEq ↦ hne (by rw [hEq])).disjoint_support
+    exact (hdisj hm₁ hm₂ fun hEq ↦ hne (by rw [hEq])).disjoint_supportFinset
   · obtain ⟨hnd, hme⟩ := mem_toConjSkewElemSubgraph_edges_iff.mp he
     obtain ⟨c, hmc, _, rfl⟩ := mem_toConjSkewElemSubgraph_cycles_iff.mp hC
     rw [← support_swapEdge hnd, conjSkewElemCycleSupport_pair_inv]
     exact (hdisj hme hmc fun hEq ↦ by
       have := card_support_swapEdge hnd
       rw [hEq] at this
-      omega).disjoint_support
+      omega).disjoint_supportFinset
   · rw [← hcard]
     congr 1
     ext u
-    rw [Equiv.Perm.mem_support_iff_mem_support_of_mem_cycleFactorsFinset]
+    rw [Equiv.Perm.mem_supportFinset_iff_mem_supportFinset_of_mem_cycleFactorsFinset]
     simp only [Finset.mem_union, Finset.mem_biUnion]
     refine ⟨?_, fun ⟨c, hmc, hu⟩ ↦ ?_⟩
     · rintro (⟨e, he, hu⟩ | ⟨C, hC, hu⟩)
@@ -629,10 +640,11 @@ private theorem isConjSkewElemSubgraph_toConjSkewElemSubgraph {G : SimpleGraph V
       · obtain ⟨c, hmc, _, rfl⟩ := mem_toConjSkewElemSubgraph_cycles_iff.mp hC
         exact ⟨c, hmc, by rwa [conjSkewElemCycleSupport_pair_inv] at hu⟩
     · have hc_cyc := (Equiv.Perm.mem_cycleFactorsFinset_iff.mp hmc).1
-      have h2le := hc_cyc.two_le_card_support
-      by_cases h2 : #c.support = 2
+      have h2le := hc_cyc.two_le_card_supportFinset
+      by_cases h2 : #c.supportFinset = 2
       · refine Or.inl ⟨s(u, c u), mem_toConjSkewElemSubgraph_edges_iff.mpr
-          ⟨by simpa [Sym2.mk_isDiag_iff] using (Equiv.Perm.mem_support.mp hu).symm, ?_⟩, by simp⟩
+          ⟨by simpa [Sym2.mk_isDiag_iff] using (Equiv.Perm.mem_supportFinset_iff.mp hu).symm,
+            ?_⟩, by simp⟩
         change Equiv.swap u (c u) ∈ σ.cycleFactorsFinset
         rwa [← isCycle_eq_swap_of_card_two hc_cyc h2 hu]
       · exact Or.inr ⟨s(c, c⁻¹), mem_toConjSkewElemSubgraph_cycles_iff.mpr ⟨c, hmc, by omega, rfl⟩,
@@ -648,9 +660,9 @@ private theorem exists_conjSkewElemRouting_of_subset {G : SimpleGraph V} {k : �
   classical
   let s : Finset (Equiv.Perm V) := U.edges.image swapEdge ∪ U.cycles.image orient
   have hnd : ∀ e ∈ U.edges, ¬ e.IsDiag := fun e he ↦ G.not_isDiag_of_mem_edgeSet (hU.1 e he)
-  have hsw : ∀ e ∈ U.edges, (swapEdge e).support = e.toFinset :=
+  have hsw : ∀ e ∈ U.edges, (swapEdge e).supportFinset = e.toFinset :=
     fun e he ↦ support_swapEdge (hnd e he)
-  have hcs : ∀ C ∈ U.cycles, (orient C).support = conjSkewElemCycleSupport C := fun C hC ↦ by
+  have hcs : ∀ C ∈ U.cycles, (orient C).supportFinset = conjSkewElemCycleSupport C := fun C hC ↦ by
     conv_rhs => rw [(horient C hC).2]
     exact (conjSkewElemCycleSupport_pair_inv (orient C)).symm
   have hcyc : ∀ c ∈ s, c.IsCycle := fun c hc ↦ by
@@ -659,7 +671,7 @@ private theorem exists_conjSkewElemRouting_of_subset {G : SimpleGraph V} {k : �
     · exact isCycle_swapEdge (hnd e he)
     · exact (horient C hC).1.isCycle
   have hdisj : (s : Set (Equiv.Perm V)).Pairwise Equiv.Perm.Disjoint := fun c₁ hc₁ c₂ hc₂ hne ↦ by
-    rw [Equiv.Perm.disjoint_iff_disjoint_support]
+    rw [Equiv.Perm.disjoint_iff_disjoint_supportFinset]
     simp only [Finset.mem_coe, s, Finset.mem_union, Finset.mem_image] at hc₁ hc₂
     rcases hc₁ with ⟨e₁, he₁, rfl⟩ | ⟨C₁, hC₁, rfl⟩ <;>
       rcases hc₂ with ⟨e₂, he₂, rfl⟩ | ⟨C₂, hC₂, rfl⟩
@@ -674,17 +686,18 @@ private theorem exists_conjSkewElemRouting_of_subset {G : SimpleGraph V} {k : �
   let σ : Equiv.Perm V := s.noncommProd id (hdisj.mono' fun _ _ h ↦ h.commute)
   have hcf : σ.cycleFactorsFinset = s :=
     Equiv.Perm.cycleFactorsFinset_eq_finset.mpr ⟨hcyc, hdisj, rfl⟩
-  have hsupp : σ.support =
+  have hsupp : σ.supportFinset =
       U.edges.biUnion Sym2.toFinset ∪ U.cycles.biUnion conjSkewElemCycleSupport := by
     ext u
-    rw [Equiv.Perm.mem_support_iff_mem_support_of_mem_cycleFactorsFinset, hcf]
+    rw [Equiv.Perm.mem_supportFinset_iff_mem_supportFinset_of_mem_cycleFactorsFinset, hcf]
     simp only [s, Finset.mem_union, Finset.mem_image, Finset.mem_biUnion]
     exact ⟨fun ⟨_, h, hu⟩ ↦ h.elim (fun ⟨e, he, hEq⟩ ↦ Or.inl ⟨e, he, hsw e he ▸ hEq ▸ hu⟩)
         (fun ⟨C, hC, hEq⟩ ↦ Or.inr ⟨C, hC, hcs C hC ▸ hEq ▸ hu⟩),
       fun h ↦ h.elim (fun ⟨e, he, hu⟩ ↦ ⟨swapEdge e, Or.inl ⟨e, he, rfl⟩, (hsw e he).symm ▸ hu⟩)
         (fun ⟨C, hC, hu⟩ ↦ ⟨orient C, Or.inr ⟨C, hC, rfl⟩, (hcs C hC).symm ▸ hu⟩)⟩
   refine ⟨σ, mem_conjSkewElemRoutings_iff.mpr ⟨by rw [hsupp, hU.2.2.2.2.2], fun u hu ↦ ?_⟩, hcf, ?_⟩
-  · obtain ⟨c, hc, huc⟩ := Equiv.Perm.mem_support_iff_mem_support_of_mem_cycleFactorsFinset.mp hu
+  · obtain ⟨c, hc, huc⟩ :=
+      Equiv.Perm.mem_supportFinset_iff_mem_supportFinset_of_mem_cycleFactorsFinset.mp hu
     rw [← (Equiv.Perm.mem_cycleFactorsFinset_iff.mp hc).2 u huc]
     rw [hcf] at hc
     simp only [s, Finset.mem_union, Finset.mem_image] at hc
@@ -734,28 +747,29 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 
 private noncomputable def routingWeight (G : SimpleGraph V) (φ : G.Dart → ℂ)
     (σ : Equiv.Perm V) : ℂ :=
-  ((-1 : ℂ) ^ #σ.support) * (Equiv.Perm.sign σ : ℂ) *
-    ∏ u ∈ σ.support, G.hermitianAdjMatrix φ u (σ u)
+  ((-1 : ℂ) ^ #σ.supportFinset) * (Equiv.Perm.sign σ : ℂ) *
+    ∏ u ∈ σ.supportFinset, G.hermitianAdjMatrix φ u (σ u)
 
 private theorem support_eq_biUnion_cycleFactorsFinset (σ : Equiv.Perm V) :
-    σ.support = σ.cycleFactorsFinset.biUnion Equiv.Perm.support :=
+    σ.supportFinset = σ.cycleFactorsFinset.biUnion Equiv.Perm.supportFinset :=
   Finset.ext fun _ ↦ by
-    rw [Finset.mem_biUnion, Equiv.Perm.mem_support_iff_mem_support_of_mem_cycleFactorsFinset]
+    rw [Finset.mem_biUnion,
+      Equiv.Perm.mem_supportFinset_iff_mem_supportFinset_of_mem_cycleFactorsFinset]
 
 private theorem card_support_eq_sum_cycleFactorsFinset (σ : Equiv.Perm V) :
-    #σ.support = ∑ c ∈ σ.cycleFactorsFinset, #c.support := by
+    #σ.supportFinset = ∑ c ∈ σ.cycleFactorsFinset, #c.supportFinset := by
   rw [support_eq_biUnion_cycleFactorsFinset]
   exact Finset.card_biUnion fun _ h₁ _ h₂ hne ↦
-    (Equiv.Perm.cycleFactorsFinset_pairwise_disjoint σ h₁ h₂ hne).disjoint_support
+    (Equiv.Perm.cycleFactorsFinset_pairwise_disjoint σ h₁ h₂ hne).disjoint_supportFinset
 
 private theorem routingWeight_eq_prod_cycleFactorsFinset (G : SimpleGraph V) (φ : G.Dart → ℂ)
     (σ : Equiv.Perm V) :
     routingWeight G φ σ =
       ∏ c ∈ σ.cycleFactorsFinset,
-        ((-1 : ℂ) ^ #c.support * (Equiv.Perm.sign c : ℂ) * G.dicycleGain φ c) := by
+        ((-1 : ℂ) ^ #c.supportFinset * (Equiv.Perm.sign c : ℂ) * G.dicycleGain φ c) := by
   rw [routingWeight, card_support_eq_sum_cycleFactorsFinset]
-  have hpow : (-1 : ℂ) ^ ∑ c ∈ σ.cycleFactorsFinset, #c.support =
-      ∏ c ∈ σ.cycleFactorsFinset, (-1 : ℂ) ^ #c.support := by
+  have hpow : (-1 : ℂ) ^ ∑ c ∈ σ.cycleFactorsFinset, #c.supportFinset =
+      ∏ c ∈ σ.cycleFactorsFinset, (-1 : ℂ) ^ #c.supportFinset := by
     rw [Finset.prod_pow_eq_pow_sum]
   have hsign : (Equiv.Perm.sign σ : ℂ) =
       ∏ c ∈ σ.cycleFactorsFinset, (Equiv.Perm.sign c : ℂ) := by
@@ -764,10 +778,10 @@ private theorem routingWeight_eq_prod_cycleFactorsFinset (G : SimpleGraph V) (φ
     have h1 := congrArg ψ (Equiv.Perm.cycleFactorsFinset_noncommProd σ)
     rw [Finset.map_noncommProd, Finset.noncommProd_eq_prod] at h1
     simpa [ψ] using h1.symm
-  have hprod : ∏ u ∈ σ.support, G.hermitianAdjMatrix φ u (σ u) =
+  have hprod : ∏ u ∈ σ.supportFinset, G.hermitianAdjMatrix φ u (σ u) =
       ∏ c ∈ σ.cycleFactorsFinset, G.dicycleGain φ c := by
     rw [support_eq_biUnion_cycleFactorsFinset, Finset.prod_biUnion fun _ h₁ _ h₂ hne ↦
-      (Equiv.Perm.cycleFactorsFinset_pairwise_disjoint σ h₁ h₂ hne).disjoint_support]
+      (Equiv.Perm.cycleFactorsFinset_pairwise_disjoint σ h₁ h₂ hne).disjoint_supportFinset]
     exact Finset.prod_congr rfl fun c hc ↦ by
       rw [dicycleGain_def]
       exact Finset.prod_congr rfl fun u hu ↦ by
@@ -783,21 +797,22 @@ private theorem sum_minors_eq_sum_conjSkewElemRoutings {G : SimpleGraph V} (φ :
   let H := G.hermitianAdjMatrix φ
   have hsingle : ∀ s ∈ Finset.univ.powersetCard k,
       (-1 : ℂ) ^ k * (H.submatrix (Subtype.val : s → V) (Subtype.val : s → V)).det =
-        ∑ σ ∈ (G.conjSkewElemRoutings k).filter (fun σ ↦ σ.support = s), routingWeight G φ σ := by
+        ∑ σ ∈ (G.conjSkewElemRoutings k).filter (fun σ ↦ σ.supportFinset =
+            s), routingWeight G φ σ := by
     intro s hs
     have hscard : #s = k := (Finset.mem_powersetCard.mp hs).2
     rw [← Matrix.det_transpose, Matrix.det_apply]
     simp only [Matrix.transpose_apply, Matrix.submatrix_apply]
-    let T : Finset (Equiv.Perm s) := Finset.univ.filter fun τ ↦ ∀ x : s, G.Adj x.1 (τ x).1
-    have hsupp_of : ∀ τ ∈ T, τ.ofSubtype.support = s := fun τ hτ ↦ Finset.ext fun u ↦ by
-      rw [Equiv.Perm.mem_support]
+    let T : Finset (Equiv.Perm s) := Finset.univ.filter fun τ ↦ ∀ x : s, G.Adj x.val (τ x).val
+    have hsupp_of : ∀ τ ∈ T, τ.ofSubtype.supportFinset = s := fun τ hτ ↦ Finset.ext fun u ↦ by
+      rw [Equiv.Perm.mem_supportFinset_iff]
       by_cases hu : u ∈ s
       · rw [Equiv.Perm.ofSubtype_apply_of_mem τ hu]
         simp [hu, (G.ne_of_adj ((Finset.mem_filter.mp hτ).2 ⟨u, hu⟩)).symm]
       · simp [Equiv.Perm.ofSubtype_apply_of_not_mem τ hu, hu]
     have hrestrict :
-        ∑ τ : Equiv.Perm s, Equiv.Perm.sign τ • ∏ x : s, H x.1 (τ x).1 =
-          ∑ τ ∈ T, (Equiv.Perm.sign τ : ℂ) * ∏ x : s, H x.1 (τ x).1 := by
+        ∑ τ : Equiv.Perm s, Equiv.Perm.sign τ • ∏ x : s, H x.val (τ x).val =
+          ∑ τ ∈ T, (Equiv.Perm.sign τ : ℂ) * ∏ x : s, H x.val (τ x).val := by
       rw [Finset.sum_subset (Finset.subset_univ T)]
       · exact Finset.sum_congr rfl fun _ _ ↦ by simp [Units.smul_def, zsmul_eq_mul]
       · intro τ _ hnot
@@ -814,24 +829,24 @@ private theorem sum_minors_eq_sum_conjSkewElemRoutings {G : SimpleGraph V} (φ :
           rw [Equiv.Perm.ofSubtype_apply_of_mem τ hu]
           exact (Finset.mem_filter.mp hτ).2 ⟨u, hu⟩⟩, hsupp_of τ hτ⟩)
       (fun τ₁ _ τ₂ _ hEq ↦ Equiv.ext fun x ↦ Subtype.ext <| by
-        simpa only [Equiv.Perm.ofSubtype_apply_of_mem _ x.2] using
-          congrFun (congrArg DFunLike.coe hEq) x.1)
+        simpa only [Equiv.Perm.ofSubtype_apply_of_mem _ x.property] using
+          congrFun (congrArg DFunLike.coe hEq) x.val)
       (fun σ hσ ↦ by
         obtain ⟨hval, hsuppσ⟩ := Finset.mem_filter.mp hσ
-        refine ⟨σ.subtypePerm fun x ↦ by rw [← hsuppσ, Equiv.Perm.apply_mem_support],
+        refine ⟨σ.subtypePerm fun x ↦ by rw [← hsuppσ, Equiv.Perm.apply_mem_supportFinset],
           Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-            fun x ↦ (mem_conjSkewElemRoutings_iff.mp hval).2 x.1 (hsuppσ ▸ x.2)⟩),
+            fun x ↦ (mem_conjSkewElemRoutings_iff.mp hval).2 x.val (hsuppσ ▸ x.property)⟩),
           Equiv.ext fun x ↦ ?_⟩
         by_cases hx : x ∈ s
         · simp [Equiv.Perm.ofSubtype_apply_of_mem _ hx]
         · rw [Equiv.Perm.ofSubtype_apply_of_not_mem _ hx]
-          exact (Equiv.Perm.notMem_support.mp (hsuppσ ▸ hx)).symm)
+          exact (Equiv.Perm.notMem_supportFinset_iff.mp (hsuppσ ▸ hx)).symm)
       (fun τ hτ ↦ by
         rw [routingWeight, Equiv.Perm.sign_ofSubtype, hsupp_of τ hτ, hscard,
           ← Finset.prod_coe_sort s, mul_assoc]
         congr 2
         exact Finset.prod_congr rfl fun x _ ↦ by
-          rw [Equiv.Perm.ofSubtype_apply_of_mem τ x.2])
+          rw [Equiv.Perm.ofSubtype_apply_of_mem τ x.property])
   rw [Finset.mul_sum, Finset.sum_congr rfl hsingle]
   exact Finset.sum_fiberwise_of_maps_to
     (fun σ hσ ↦ Finset.mem_powersetCard.mpr
@@ -839,13 +854,13 @@ private theorem sum_minors_eq_sum_conjSkewElemRoutings {G : SimpleGraph V} (φ :
     _
 
 private theorem cycle_factor_sign {c : Equiv.Perm V} (hc : c.IsCycle) :
-    (-1 : ℂ) ^ #c.support * (Equiv.Perm.sign c : ℂ) = -1 := by
+    (-1 : ℂ) ^ #c.supportFinset * (Equiv.Perm.sign c : ℂ) = -1 := by
   rw [hc.sign]
   simp only [Units.val_neg, Units.val_pow_eq_pow_val, Units.val_one]
   push_cast
   calc
-    (-1 : ℂ) ^ #c.support * -((-1 : ℂ) ^ #c.support)
-      = -(((-1 : ℂ) ^ #c.support) ^ 2) := by ring
+    (-1 : ℂ) ^ #c.supportFinset * -((-1 : ℂ) ^ #c.supportFinset)
+      = -(((-1 : ℂ) ^ #c.supportFinset) ^ 2) := by ring
     _ = -1 := by
           rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
 
@@ -908,11 +923,11 @@ private theorem sum_fiber_routingWeight {G : SimpleGraph V} {φ : G.Dart → ℂ
       Finset.prod_image (hinj_cycles A)]
     have hprod_e :
         ∏ e ∈ U.edges,
-            ((-1 : ℂ) ^ #(swapEdge e).support * (Equiv.Perm.sign (swapEdge e) : ℂ) *
+            ((-1 : ℂ) ^ #(swapEdge e).supportFinset * (Equiv.Perm.sign (swapEdge e) : ℂ) *
               G.dicycleGain φ (swapEdge e)) =
           (-1 : ℂ) ^ #U.edges * ∏ e ∈ U.edges, (G.edgeGainNormSq φ e : ℂ) := by
       have hterm : ∀ e ∈ U.edges,
-          (-1 : ℂ) ^ #(swapEdge e).support * (Equiv.Perm.sign (swapEdge e) : ℂ) *
+          (-1 : ℂ) ^ #(swapEdge e).supportFinset * (Equiv.Perm.sign (swapEdge e) : ℂ) *
               G.dicycleGain φ (swapEdge e) =
             (-1 : ℂ) * (G.edgeGainNormSq φ e : ℂ) := by
         intro e he
@@ -924,7 +939,7 @@ private theorem sum_fiber_routingWeight {G : SimpleGraph V} {φ : G.Dart → ℂ
           intro he
           have hadj : G.Adj u v := hU.1 s(u, v) he
           have huv : u ≠ v := G.ne_of_adj hadj
-          rw [dicycleGain_def, swapEdge, Sym2.lift_mk, Equiv.Perm.support_swap huv,
+          rw [dicycleGain_def, swapEdge, Sym2.lift_mk, Equiv.Perm.supportFinset_swap huv,
             Finset.prod_pair huv, Equiv.swap_apply_left, Equiv.swap_apply_right,
             G.hermitianAdjMatrix_apply_of_adj φ hadj,
             G.hermitianAdjMatrix_apply_of_adj φ hadj.symm,
@@ -936,11 +951,11 @@ private theorem sum_fiber_routingWeight {G : SimpleGraph V} {φ : G.Dart → ℂ
       rw [Finset.prod_congr rfl hterm, Finset.prod_mul_distrib, Finset.prod_const]
     have hprod_c :
         ∏ C ∈ U.cycles,
-            ((-1 : ℂ) ^ #(orientA A C).support * (Equiv.Perm.sign (orientA A C) : ℂ) *
+            ((-1 : ℂ) ^ #(orientA A C).supportFinset * (Equiv.Perm.sign (orientA A C) : ℂ) *
               G.dicycleGain φ (orientA A C)) =
           (-1 : ℂ) ^ U.cycleCount * ∏ C ∈ U.cycles, G.dicycleGain φ (orientA A C) := by
       have hterm : ∀ C ∈ U.cycles,
-          (-1 : ℂ) ^ #(orientA A C).support * (Equiv.Perm.sign (orientA A C) : ℂ) *
+          (-1 : ℂ) ^ #(orientA A C).supportFinset * (Equiv.Perm.sign (orientA A C) : ℂ) *
               G.dicycleGain φ (orientA A C) =
             (-1 : ℂ) * G.dicycleGain φ (orientA A C) := by
         intro C hC
@@ -965,20 +980,21 @@ private theorem sum_fiber_routingWeight {G : SimpleGraph V} {φ : G.Dart → ℂ
           refine ⟨?_, fun hCA ↦ Or.inr ⟨C, hC, by simp [orientA, hCA]⟩⟩
           rintro (⟨e, he, hE⟩ | ⟨C', hC', hE⟩)
           · have h2 := card_support_swapEdge (hnd e he)
-            rw [hE, Equiv.Perm.support_inv] at h2
+            rw [hE, Equiv.Perm.supportFinset_inv] at h2
             linarith [(hbase C hC).1.three_le_card_support]
           · have hCeq : C' = C := by
               by_contra hne
               have hd := hU.2.2.2.1 hC' hC hne
-              have h1 : conjSkewElemCycleSupport C' = (orientA A C').support := by
+              have h1 : conjSkewElemCycleSupport C' = (orientA A C').supportFinset := by
                 conv_lhs => rw [(horientA A C' hC').2]
                 exact conjSkewElemCycleSupport_pair_inv _
-              have h2 : conjSkewElemCycleSupport C = (base C)⁻¹.support := by
+              have h2 : conjSkewElemCycleSupport C = (base C)⁻¹.supportFinset := by
                 conv_lhs => rw [(hbase C hC).2]
-                rw [conjSkewElemCycleSupport_pair_inv, Equiv.Perm.support_inv]
+                rw [conjSkewElemCycleSupport_pair_inv, Equiv.Perm.supportFinset_inv]
               rw [h1, h2, hE] at hd
               exact not_disjoint_self_of_pos
-                (by rw [Equiv.Perm.support_inv]; linarith [(hbase C hC).1.three_le_card_support])
+                (by rw [Equiv.Perm.supportFinset_inv]; linarith [(hbase C
+                    hC).1.three_le_card_support])
                 hd
             rcases hCeq with rfl
             by_contra hnot
@@ -1010,12 +1026,12 @@ private theorem sum_fiber_routingWeight {G : SimpleGraph V} {φ : G.Dart → ℂ
               · rwa [h1]
               · exact (hCA (Finset.mem_filter.mpr ⟨hC, h1 ▸ hc'⟩)).elim
         · have hcyc := (Equiv.Perm.mem_cycleFactorsFinset_iff.mp hc).1
-          have h2le := hcyc.two_le_card_support
-          by_cases h2 : #c.support = 2
-          · obtain ⟨u, hu⟩ := Finset.card_pos.mp (by omega : 0 < #c.support)
+          have h2le := hcyc.two_le_card_supportFinset
+          by_cases h2 : #c.supportFinset = 2
+          · obtain ⟨u, hu⟩ := Finset.card_pos.mp (by omega : 0 < #c.supportFinset)
             have hswap : swapEdge s(u, c u) = c := (isCycle_eq_swap_of_card_two hcyc h2 hu).symm
             exact Or.inl ⟨s(u, c u), hto ▸ mem_toConjSkewElemSubgraph_edges_iff.mpr
-              ⟨by simpa [Sym2.mk_isDiag_iff] using (Equiv.Perm.mem_support.mp hu).symm,
+              ⟨by simpa [Sym2.mk_isDiag_iff] using (Equiv.Perm.mem_supportFinset_iff.mp hu).symm,
                 hswap.symm ▸ hc⟩, hswap⟩
           · have hC : s(c, c⁻¹) ∈ U.cycles :=
               hto ▸ mem_toConjSkewElemSubgraph_cycles_iff.mpr ⟨c, hc, by omega, rfl⟩
@@ -1026,8 +1042,8 @@ private theorem sum_fiber_routingWeight {G : SimpleGraph V} {φ : G.Dart → ℂ
             · have hnot : s(c, c⁻¹) ∉ A := fun hm' ↦ by
                 have hinv : b⁻¹ ∈ σ.cycleFactorsFinset := (Finset.mem_filter.mp hm').2
                 have hd := (Equiv.Perm.cycleFactorsFinset_pairwise_disjoint σ
-                  hinv hc (by rw [h1]; exact hb.1.inv_ne_self)).disjoint_support
-                rw [Equiv.Perm.support_inv, ← h1] at hd
+                  hinv hc (by rw [h1]; exact hb.1.inv_ne_self)).disjoint_supportFinset
+                rw [Equiv.Perm.supportFinset_inv, ← h1] at hd
                 exact not_disjoint_self_of_pos (by omega) hd
               simp only [orientA, hnot, ↓reduceIte]
               exact h1.symm
@@ -1141,7 +1157,8 @@ theorem IsConjSkewGain.skewCharpolyCoeff_hermitianAdjMatrix_one {G : SimpleGraph
     omega
   · obtain ⟨c, hc, rfl⟩ := hU'.2.1 C hC
     have hsub :
-        c.support ⊆ U.edges.biUnion Sym2.toFinset ∪ U.cycles.biUnion conjSkewElemCycleSupport := by
+        c.supportFinset ⊆ U.edges.biUnion Sym2.toFinset ∪ U.cycles.biUnion
+            conjSkewElemCycleSupport := by
       rw [← conjSkewElemCycleSupport_pair_inv c]
       exact Finset.subset_union_right.trans'
         (Finset.subset_biUnion_of_mem conjSkewElemCycleSupport hC)
@@ -1175,7 +1192,7 @@ theorem IsConjSkewGain.skewCharpolyCoeff_hermitianAdjMatrix_two {G : SimpleGraph
     have hcyc_empty : U.cycles = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun C hC ↦ by
       obtain ⟨c, hc, rfl⟩ := hU'.2.1 C hC
       have hsub :
-          c.support ⊆ U.edges.biUnion Sym2.toFinset ∪
+          c.supportFinset ⊆ U.edges.biUnion Sym2.toFinset ∪
             U.cycles.biUnion conjSkewElemCycleSupport := by
         rw [← conjSkewElemCycleSupport_pair_inv c]
         exact Finset.subset_union_right.trans'
@@ -1201,20 +1218,21 @@ theorem IsConjSkewGain.skewCharpolyCoeff_hermitianAdjMatrix_two {G : SimpleGraph
 
 /-- The finite set of undirected `3`-cycles (triangles) `s(c, c⁻¹)` of `G`. -/
 noncomputable def conjSkewTrianglesElem (G : SimpleGraph V) : Finset (Sym2 (Equiv.Perm V)) :=
-  (@Finset.filter _ (fun c : Equiv.Perm V ↦ G.IsConjSkewDicycle c ∧ #c.support = 3)
+  (@Finset.filter _ (fun c : Equiv.Perm V ↦ G.IsConjSkewDicycle c ∧ #c.supportFinset = 3)
     (Classical.decPred _) Finset.univ).image (fun c ↦ s(c, c⁻¹))
 
 /-- Definitional unfolding of `SimpleGraph.conjSkewTrianglesElem`. -/
 theorem conjSkewTrianglesElem_def (G : SimpleGraph V) :
     G.conjSkewTrianglesElem =
-      (@Finset.filter _ (fun c : Equiv.Perm V ↦ G.IsConjSkewDicycle c ∧ #c.support = 3)
+      (@Finset.filter _ (fun c : Equiv.Perm V ↦ G.IsConjSkewDicycle c ∧ #c.supportFinset = 3)
         (Classical.decPred _) Finset.univ).image (fun c ↦ s(c, c⁻¹)) :=
   rfl
 
 /-- Membership characterization for `SimpleGraph.conjSkewTrianglesElem`. -/
 @[simp, grind =]
 theorem mem_conjSkewTrianglesElem_iff {G : SimpleGraph V} {C : Sym2 (Equiv.Perm V)} :
-    C ∈ G.conjSkewTrianglesElem ↔ ∃ c, G.IsConjSkewDicycle c ∧ #c.support = 3 ∧ C = s(c, c⁻¹) := by
+    C ∈ G.conjSkewTrianglesElem ↔
+        ∃ c, G.IsConjSkewDicycle c ∧ #c.supportFinset = 3 ∧ C = s(c, c⁻¹) := by
   simp only [conjSkewTrianglesElem_def, Finset.mem_image, Finset.mem_filter, Finset.mem_univ,
     true_and]
   exact ⟨fun ⟨c, ⟨hc, h3⟩, hEq⟩ ↦ ⟨c, hc, h3, hEq.symm⟩,
@@ -1246,7 +1264,7 @@ theorem IsConjSkewGain.skewCharpolyCoeff_hermitianAdjMatrix_three {G : SimpleGra
   · have hU' := mem_conjSkewElemSubgraphs_iff.mp (Finset.mem_coe.mp hU)
     have hedges_empty : U.edges = ∅ := by
       by_contra hne
-      obtain ⟨e, he⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨e, he⟩ := Finset.ne_empty_iff_nonempty.mp hne
       have hsub :
           e.toFinset ⊆ U.edges.biUnion Sym2.toFinset ∪
             U.cycles.biUnion conjSkewElemCycleSupport :=
@@ -1276,32 +1294,32 @@ theorem IsConjSkewGain.skewCharpolyCoeff_hermitianAdjMatrix_three {G : SimpleGra
       · obtain ⟨C, hC, hvC'⟩ := Finset.mem_biUnion.mp hvC
         obtain ⟨c, hc, rfl⟩ := hU'.2.1 C hC
         have hsubC :
-            c.support ⊆ U.edges.biUnion Sym2.toFinset ∪
+            c.supportFinset ⊆ U.edges.biUnion Sym2.toFinset ∪
               U.cycles.biUnion conjSkewElemCycleSupport := by
           rw [← conjSkewElemCycleSupport_pair_inv c]
           exact Finset.subset_union_right.trans'
             (Finset.subset_biUnion_of_mem conjSkewElemCycleSupport hC)
-        have hdisj : Disjoint e.toFinset c.support := by
+        have hdisj : Disjoint e.toFinset c.supportFinset := by
           simpa [conjSkewElemCycleSupport_pair_inv] using hU'.2.2.2.2.1 he hC
         have hle := Finset.card_le_card (Finset.union_subset hsub hsubC)
         rw [Finset.card_union_of_disjoint hdisj, hcard_e, hU'.2.2.2.2.2] at hle
         linarith [hc.three_le_card_support]
     have hcyc_ne : U.cycles.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro hemp
       have hcard0 := hU'.2.2.2.2.2
       simp [hedges_empty, hemp] at hcard0
     obtain ⟨C, hC⟩ := hcyc_ne
     obtain ⟨c, hc, rfl⟩ := hU'.2.1 C hC
     have hsubC :
-        c.support ⊆ U.edges.biUnion Sym2.toFinset ∪
+        c.supportFinset ⊆ U.edges.biUnion Sym2.toFinset ∪
           U.cycles.biUnion conjSkewElemCycleSupport := by
       rw [← conjSkewElemCycleSupport_pair_inv c]
       exact Finset.subset_union_right.trans'
         (Finset.subset_biUnion_of_mem conjSkewElemCycleSupport hC)
     have hleC := Finset.card_le_card hsubC
     rw [hU'.2.2.2.2.2] at hleC
-    have h3 : #c.support = 3 := by linarith [hc.three_le_card_support]
+    have h3 : #c.supportFinset = 3 := by linarith [hc.three_le_card_support]
     have hcyc_eq : U.cycles = {s(c, c⁻¹)} := by
       ext C'
       rw [Finset.mem_singleton]
@@ -1309,12 +1327,12 @@ theorem IsConjSkewGain.skewCharpolyCoeff_hermitianAdjMatrix_three {G : SimpleGra
       by_contra hne
       obtain ⟨c', hc', rfl⟩ := hU'.2.1 C' hC'
       have hsubC' :
-          c'.support ⊆ U.edges.biUnion Sym2.toFinset ∪
+          c'.supportFinset ⊆ U.edges.biUnion Sym2.toFinset ∪
             U.cycles.biUnion conjSkewElemCycleSupport := by
         rw [← conjSkewElemCycleSupport_pair_inv c']
         exact Finset.subset_union_right.trans'
           (Finset.subset_biUnion_of_mem conjSkewElemCycleSupport hC')
-      have hdisj : Disjoint c'.support c.support := by
+      have hdisj : Disjoint c'.supportFinset c.supportFinset := by
         simpa [conjSkewElemCycleSupport_pair_inv] using hU'.2.2.2.1 hC' hC hne
       have hle := Finset.card_le_card (Finset.union_subset hsubC' hsubC)
       rw [Finset.card_union_of_disjoint hdisj, hU'.2.2.2.2.2] at hle

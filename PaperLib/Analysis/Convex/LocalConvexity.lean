@@ -7,7 +7,12 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Defs
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
+public import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
+public import TauCeti.Analysis.Convex.Subdifferential.Intrinsic
+public import TauCeti.Analysis.Convex.Subdifferential.MaxFormula
+public import TauCeti.Analysis.Convex.Subdifferential.Nonempty
+public import TauCeti.Analysis.Convex.Subdifferential.Quadratic
 
 import PaperLib.Analysis.Convex.DirectionalDerivative
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
@@ -70,6 +75,12 @@ global convex minorant:
   `Convex.convexOn_univ_of_convexOn_of_minorant`.
 * `Convex.convexOn_piecewiseSqRight_Icc`, `Convex.not_convexOn_negAbs_Icc`,
   `Convex.convexOn_normSubOnePosSq_fin_two`, `Convex.not_isLocallyConvexAt_negAbs_zero`.
+
+## References
+
+* Florian Behr, Georg Dolzmann, Klaus Hackl, Ghina Jezdan, *Analytical and numerical relaxation
+  results for models in soil mechanics*, arXiv:2212.11783 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

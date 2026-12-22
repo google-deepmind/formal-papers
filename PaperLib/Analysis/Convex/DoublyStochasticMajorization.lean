@@ -61,6 +61,11 @@ theory of majorization and Dobrushin's ergodicity coefficient on finite state sp
 * `Matrix.exists_doublyStochastic_ergodicityCoeff_transpose_ne`,
   `Matrix.exists_ergodicityCoeff_sq_sharp_fin2`,
   `Matrix.exists_strict_majorizedBy_mulVec_doublyStochastic_fin3`
+
+## References
+
+* Roberto Bruno, Ugo Vaccaro, *An Information Theoretic Treatment of Yager's Probability
+  Distribution Negation*, arXiv:2608.00594 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -4,6 +4,7 @@ public import PaperLib.Analysis.OrthogonalPolynomials.ParabolicBiangle.Basic
 
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Balanced
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Kummer
+import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
@@ -11,6 +12,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Corner Reproducing Kernels on the Parabolic Biangle
@@ -28,6 +30,11 @@ moment comparison, proved completely under standard Lean axioms.
 * `ParabolicBiangle.parabolicSumKernel_corner_eq` and
   `ParabolicBiangle.parabolicCesaroKernel_corner_eq`: closed univariate Jacobi integral formulas
   for $\mathbf{K}_n^{a,b}((1, 1), x)$ and $\mathbf{K}_n^{a,b;\delta}((1, 1), x)$ on $\Pi$.
+
+## References
+
+* Yuan Xu, *Fourier orthogonal series on a paraboloid*, arXiv:2108.00247 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -114,11 +121,6 @@ private lemma normalizedJacobiNormSq_symm {α β : ℝ} (hα : -1 < α) (hβ : -
   · rw [normalizedJacobiNormSq_eq_pochhammer hα hβ j (Or.inl hj0),
       normalizedJacobiNormSq_eq_pochhammer hβ hα j (Or.inl hj0), add_comm α β]; ring
 
-private lemma ascPochhammer_eval_succ_right_real (n : ℕ) (x : ℝ) :
-    poch(n + 1, x) = poch(n, x) * (x + n) := by
-  simpa [eval_mul, eval_add, eval_X, eval_natCast] using
-    congrArg (Polynomial.eval x) (ascPochhammer_succ_right ℝ n)
-
 private lemma sum_jacobiPoly_eval_one_sq_div {α β : ℝ} (hα : -1 < α) (hβ : -1 < β) (N : ℕ) :
     ∑ j ∈ range (N + 1), ((JP α β j).eval 1) ^ 2 / JN α β j =
       poch(N, α + 2) * poch(N, α + β + 2) / ((N ! : ℝ) * poch(N, β + 1)) := by
@@ -128,9 +130,10 @@ private lemma sum_jacobiPoly_eval_one_sq_div {α β : ℝ} (hα : -1 < α) (hβ 
     rw [sum_range_succ, ih, eval_one_jacobiPoly, ring_choose_add_nat_eq,
       normalizedJacobiNormSq_eq_pochhammer hα hβ (m + 1) (Or.inl m.succ_ne_zero),
       show poch(m + 1, α + 1) = (α + 1) * poch(m, α + 2) by
-        simpa [add_assoc, one_add_one_eq_two] using ascPochhammer_eval_succ_left m (α + 1),
-      ascPochhammer_eval_succ_right_real m (α + 2), ascPochhammer_eval_succ_right_real m
-        (α + β + 2), ascPochhammer_eval_succ_right_real m (β + 1), Nat.factorial_succ]
+        simpa [add_assoc, one_add_one_eq_two] using
+          TauCeti.ascPochhammer_succ_eval_left m (α + 1),
+      ascPochhammer_succ_eval m (α + 2), ascPochhammer_succ_eval m (α + β + 2),
+      ascPochhammer_succ_eval m (β + 1), Nat.factorial_succ]
     have hmf : (0 : ℝ) < (m ! : ℝ) := by exact_mod_cast m.factorial_pos
     have := ascPochhammer_pos m (β + 1) (by linarith)
     have := ascPochhammer_pos m (α + β + 2) (by linarith)
@@ -150,7 +153,7 @@ private lemma zonalGegenbauerPoly_eval_one_succ {b : ℝ} (hb : -1 / 2 < b) (k :
   have := ascPochhammer_pos (k + 1) ((b * 2 + 1) / 2) (by linarith)
   have : (0 : ℝ) < (k ! : ℝ) := by exact_mod_cast k.factorial_pos
   field_simp (discharger := first | positivity | linarith)
-  rw [ascPochhammer_eval_succ_right_real k (b * 2 + 1), Nat.factorial_succ]; push_cast; ring
+  rw [ascPochhammer_succ_eval k (b * 2 + 1), Nat.factorial_succ]; push_cast; ring
 
 private lemma sum_pochhammer_vandermonde_div_fact (u v : ℝ) (M : ℕ) :
     ∑ k ∈ range (M + 1), (poch(M - k, u) / ((M - k)! : ℝ)) * (poch(k, v) / (k ! : ℝ)) =
@@ -200,9 +203,9 @@ private lemma parabolicSumKernel_corner_corner_eq {a b : ℝ} (ha : -1 < a) (hb 
     have hnk : k + (n - k) = n := Nat.add_sub_of_le hkn
     have hp_ab : poch(k, b + a + 2) * poch(n - k, a + (b + k) + 2) = poch(n, a + b + 2) := by
       rw [add_comm b a, show a + (b + (k : ℝ)) + 2 = a + b + 2 + k by ring,
-        ← ascPochhammer_eval_add, hnk]
+        ← TauCeti.ascPochhammer_add_eval, hnk]
     have hp_b : poch(k, b + 1) * poch(n - k, b + k + 1) = poch(n, b + 1) := by
-      rw [show b + (k : ℝ) + 1 = b + 1 + k by ring, ← ascPochhammer_eval_add, hnk]
+      rw [show b + (k : ℝ) + 1 = b + 1 + k by ring, ← TauCeti.ascPochhammer_add_eval, hnk]
     have h1 := (ascPochhammer_pos k (b + 1) (by linarith)).ne'
     have h2 := (ascPochhammer_pos (n - k) (b + k + 1) (by linarith)).ne'
     rw [← hp_ab, ← hp_b]; field_simp [h1, h2, Nat.cast_ne_zero.mpr (n - k).factorial_ne_zero]
@@ -234,7 +237,7 @@ private lemma parabolicSumKernel_corner_corner_eq {a b : ℝ} (ha : -1 < a) (hb 
     have := ascPochhammer_pos (m + 1) (b + 1) (by linarith)
     have := ascPochhammer_pos (m + 1) (a + b + 2) (by linarith)
     have := ascPochhammer_pos m (a + 2 * b + 3) (by linarith)
-    rw [ascPochhammer_eval_succ_right_real m (a + 2 * b + 3), Nat.factorial_succ]
+    rw [ascPochhammer_succ_eval m (a + 2 * b + 3), Nat.factorial_succ]
     push_cast; field_simp (discharger := first | positivity | linarith); ring
 
 end CornerArgumentAndEndpoint
@@ -266,13 +269,13 @@ private lemma cornerPhi_zero {A B K : ℝ} (hB : 0 < B) (hABK : 0 < A + B + K) (
     (div_eq_iff hif).mp (ascPochhammer_eval_neg_natCast_div_factorial m i)
   have hEsplit : poch(m, E) = poch(i, E) * poch(m - i, A + B + K + 0 + m + i) := by
     rw [show A + B + K + 0 + (m : ℝ) + i = E + i by dsimp only [E]; ring,
-      ← ascPochhammer_eval_add, Nat.add_sub_of_le him]
+      ← TauCeti.ascPochhammer_add_eval, Nat.add_sub_of_le him]
   have hBsplit : poch(m, B) = (-1 : ℝ) ^ i * poch(i, 1 - B - m) * poch(m - i, B) := by
-    have h1 := ascPochhammer_eval_one_sub_sub_nat i (B + ((m - i : ℕ) : ℝ))
-    rw [show 1 - (B + ((m - i : ℕ) : ℝ)) - i = 1 - B - m by rw [Nat.cast_sub him]; ring] at h1
-    conv_lhs => rw [← Nat.sub_add_cancel him, ascPochhammer_eval_add]
+    have h1 := TauCeti.ascPochhammer_eval_neg_sub_add_one (B + ((m - i : ℕ) : ℝ)) i
+    rw [show -(B + ((m - i : ℕ) : ℝ)) - i + 1 = 1 - B - m by rw [Nat.cast_sub him]; ring] at h1
+    conv_lhs => rw [← Nat.sub_add_cancel him, TauCeti.ascPochhammer_add_eval]
     rw [h1]; linear_combination (poch(m - i, B) * poch(i, B + ((m - i : ℕ) : ℝ))) * hsq.symm
-  have hEi := ascPochhammer_eval_ne_zero_of_le him hE
+  have hEi := TauCeti.ascPochhammer_eval_ne_zero_of_le him hE
   have hBi : poch(i, 1 - B - m) ≠ 0 := fun h0 ↦
     (ascPochhammer_pos m B hB).ne' (by rw [h0, mul_zero, zero_mul] at hBsplit; exact hBsplit)
   simp only [generalizedCoeff_def, Fin.prod_univ_three, Fin.prod_univ_two, Matrix.cons_val_zero,
@@ -300,11 +303,11 @@ private lemma cornerPhi_succ (r : ℕ) (A B K : ℝ) (m : ℕ) :
         one_mul, Nat.sub_zero, Nat.cast_zero, add_zero, sub_eq_zero]; congr 2; push_cast; ring
     rw [hz, add_zero, cornerPhi, mul_sum]; refine sum_congr rfl fun l _ ↦ ?_
     have hK : poch(l + 1, K + 1) - poch(l + 1, K) = ((l + 1 : ℕ) : ℝ) * poch(l, K + 1) := by
-      rw [ascPochhammer_eval_succ_right_real l (K + 1), ascPochhammer_eval_succ_left]
+      rw [ascPochhammer_succ_eval l (K + 1), TauCeti.ascPochhammer_succ_eval_left]
       push_cast; ring
     have hA : poch(l + 1, A + ((m + 1 : ℕ) : ℝ)) =
         (A + ((m + 1 : ℕ) : ℝ)) * poch(l, A + 2 + m) := by
-      rw [ascPochhammer_eval_succ_left]; congr 2; push_cast; ring
+      rw [TauCeti.ascPochhammer_succ_eval_left]; congr 2; push_cast; ring
     rw [Nat.succ_sub_succ_eq_sub, hA,
       show A + B + K + ((r + 1 : ℕ) : ℝ) + ((m + 1 : ℕ) : ℝ) + ((l + 1 : ℕ) : ℝ) =
         A + 2 + B + (K + 1) + r + m + l by push_cast; ring,
@@ -347,7 +350,7 @@ private lemma cornerPhi_eq_sum (r : ℕ) {A B K : ℝ} (hB : 0 < B) (hABK : 0 < 
         rw [Nat.succ_descFactorial_succ]; push_cast; rfl
       have hAp : poch(s + 1, A + ((m' + 1 : ℕ) : ℝ)) =
           (A + ((m' + 1 : ℕ) : ℝ)) * poch(s, A + 2 + m') := by
-        rw [ascPochhammer_eval_succ_left]; congr 2; push_cast; ring
+        rw [TauCeti.ascPochhammer_succ_eval_left]; congr 2; push_cast; ring
       dsimp only [term]; rw [Nat.succ_sub_succ_eq_sub, hdf, hAp, pow_succ,
         show A + B + ((s + 1 : ℕ) : ℝ) + ((m' + 1 : ℕ) : ℝ) = A + 2 + B + s + m' by
           push_cast; ring]; ring
@@ -586,15 +589,6 @@ private lemma poly_eq_sum_ascPochhammer_add (r : ℕ) (A : ℝ) : ∀ P : ℝ[X]
       rw [ite_eq_right_iff.mpr fun h ↦ absurd h (Nat.ne_of_lt (mem_range.mp hd))]
     rw [hsum]; dsimp only [P']; ring
 
-private lemma ascPochhammer_duplication (A : ℝ) (m : ℕ) :
-    poch(2 * m, 2 * A) = (4 : ℝ) ^ m * poch(m, A) * poch(m, A + 1 / 2) := by
-  induction m with
-  | zero => simp
-  | succ k ih =>
-    rw [show 2 * (k + 1) = 2 * k + 1 + 1 by omega]
-    simp only [ascPochhammer_succ_right, eval_mul, eval_add, eval_X, eval_natCast, ih, pow_succ]
-    push_cast; ring
-
 private lemma integral_parabolicBiangle_shifted_monomial {a b : ℝ} (ha : -1 < a) (hb : -1 / 2 < b)
     (p q : ℕ) :
     ∫ x in parabolicBiangle, (1 - x.1) ^ p * (1 - x.2) ^ q * parabolicWeight a b x =
@@ -657,9 +651,9 @@ private lemma integral_parabolicBiangle_shifted_monomial {a b : ℝ} (ha : -1 < 
 
 private lemma intervalIntegrable_rpow_one_sub {u v : ℝ} (hu : -1 < u) (hv : -1 < v) :
     IntervalIntegrable (fun s : ℝ ↦ s ^ u * (1 - s) ^ v) volume 0 1 := by
-  simpa [add_sub_cancel_right] using TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow
-    (a := u + 1) (b := v + 1) (by linarith) (by linarith)
-    ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩
+  simpa [add_sub_cancel_right] using
+    TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow (a := u + 1) (b := v + 1)
+      (by linarith) (by linarith)
 
 private def cornerCm (α b : ℝ) (n m : ℕ) : ℝ :=
   (-1 : ℝ) ^ m * Ring.choose ((n : ℝ) + α + b + m) m * Ring.choose (α + n) (n - m)
@@ -757,7 +751,7 @@ private lemma corner_moment_lhs_term {a b : ℝ} (ha : -1 < a) (hb : -1 / 2 < b)
     exact_mod_cast (by omega : j + (m - i) + (k + i) = r + 1 + m)
   have hg1 : Γ (α + m + i + 1) = poch(m, A) * poch(i, A + m) * Γ A := by
     rw [show α + (m : ℝ) + i + 1 = A + ((m + i : ℕ) : ℝ) by dsimp only [α, A]; push_cast; ring,
-      gamma_add_nat hA (m + i), ascPochhammer_eval_add]
+      gamma_add_nat hA (m + i), TauCeti.ascPochhammer_add_eval]
   have hg2 : Γ (b + ((m - i : ℕ) : ℝ) + 1) = poch(m - i, B) * Γ B := by
     rw [show b + ((m - i : ℕ) : ℝ) + 1 = B + ((m - i : ℕ) : ℝ) by dsimp only [B]; ring]
     exact gamma_add_nat hB (m - i)
@@ -782,7 +776,7 @@ private lemma corner_moment_lhs_term {a b : ℝ} (ha : -1 < a) (hb : -1 / 2 < b)
         (a + b + 1 / 2 + ((k + i : ℕ) : ℝ)) + 2 = (2 * A + D) + ((m + i : ℕ) : ℝ) by
         dsimp only [A, D]; push_cast; ring, gamma_add_nat (by positivity) (m + i),
       show A + B + K + r = 2 * A + D by dsimp only [A, B, K, D]; push_cast; ring]
-    conv_rhs => lhs; rw [show 2 * m = (m + i) + (m - i) by omega, ascPochhammer_eval_add]
+    conv_rhs => lhs; rw [show 2 * m = (m + i) + (m - i) by omega, TauCeti.ascPochhammer_add_eval]
     rw [show (2 * A + (D : ℝ)) + ((m + i : ℕ) : ℝ) = 2 * A + D + m + i by push_cast; ring]; ring
   rw [show parabolicNormConst a b * ((m.choose i : ℝ) * (2 : ℝ) ^ (m - i) *
       (JB (α + m + i) (b + ((m - i : ℕ) : ℝ)))⁻¹ *
@@ -848,14 +842,15 @@ private lemma corner_moment_term_eq {a b : ℝ} (ha : -1 < a) (hb : -1 / 2 < b)
     rcases lt_or_ge m t with hlt | hle
     · simp [Nat.descFactorial_of_lt hlt]
     · have hp1 : poch(D, A) * poch(m - t, A + D) = poch(m, A) * poch(D - t, A + m) := by
-        rw [← ascPochhammer_eval_add D (m - t) A, ← ascPochhammer_eval_add m (D - t) A,
+        rw [← TauCeti.ascPochhammer_add_eval A D (m - t),
+          ← TauCeti.ascPochhammer_add_eval A m (D - t),
           show D + (m - t) = m + (D - t) by omega]
       have hp2 : poch(r, A + B) * poch(m, A + B + r) * poch(m - t, A + B + t + m) =
           poch(2 * m, A + B) * poch(r - t, m + (A + B + t)) := by
-        rw [← ascPochhammer_eval_add r m (A + B), show r + m = (m + t) + (r - t) by omega,
-          ascPochhammer_eval_add, mul_right_comm _ _ (poch(m - t, _)),
+        rw [← TauCeti.ascPochhammer_add_eval (A + B) r m, show r + m = (m + t) + (r - t) by omega,
+          TauCeti.ascPochhammer_add_eval, mul_right_comm _ _ (poch(m - t, _)),
           show A + B + (t : ℝ) + m = A + B + ((m + t : ℕ) : ℝ) by push_cast; ring,
-          ← ascPochhammer_eval_add (m + t) (m - t) (A + B),
+          ← TauCeti.ascPochhammer_add_eval (A + B) (m + t) (m - t),
           show (m + t) + (m - t) = 2 * m by omega]
         congr 2; push_cast; ring
       rw [show (m : ℝ) + A = A + m by ring]
@@ -865,14 +860,15 @@ private lemma corner_moment_term_eq {a b : ℝ} (ha : -1 < a) (hb : -1 / 2 < b)
           (m.descFactorial t : ℝ) * poch(t, A + m))) * hp2
   have hhalf : poch(r, A + 1 / 2) * poch(m, A + 1 / 2 + r) =
       poch(m, A + 1 / 2) * (ap(r, X + C (A + 1 / 2))).eval (m : ℝ) := by
-    rw [← ascPochhammer_eval_add r m (A + 1 / 2), Nat.add_comm r m,
-      ascPochhammer_eval_add m r (A + 1 / 2), eval_comp, eval_add, eval_X, eval_C,
+    rw [← TauCeti.ascPochhammer_add_eval (A + 1 / 2) r m, Nat.add_comm r m,
+      TauCeti.ascPochhammer_add_eval (A + 1 / 2) m r, eval_comp, eval_add, eval_X, eval_C,
       add_comm (m : ℝ)]
   have h2AD : poch(D, 2 * A) * poch(2 * m, 2 * A + D) =
       (4 : ℝ) ^ m * poch(m, A) * poch(m, A + 1 / 2) *
         (ap(D, 2 * X + C (2 * A))).eval (m : ℝ) := by
-    rw [← ascPochhammer_eval_add D (2 * m) (2 * A), Nat.add_comm D (2 * m),
-      ascPochhammer_eval_add (2 * m) D (2 * A), ascPochhammer_duplication A m, eval_comp]
+    rw [← TauCeti.ascPochhammer_add_eval (2 * A) D (2 * m), Nat.add_comm D (2 * m),
+      TauCeti.ascPochhammer_add_eval (2 * A) (2 * m) D, TauCeti.ascPochhammer_eval_two_mul A m,
+      eval_comp]
     simp only [eval_add, eval_mul, eval_ofNat, eval_X, eval_C, Nat.cast_mul, Nat.cast_ofNat]
     congr 2; ring
   have hQ_eval := congrArg (Polynomial.eval (m : ℝ)) hQuot_eq; simp only [eval_mul] at hQ_eval
@@ -965,7 +961,7 @@ private lemma corner_jacobi_orthogonality {a b : ℝ} (ha : -1 < a) (hb : -1 / 2
       have hgA : Γ (α + ((d + m : ℕ) : ℝ) + 1) = poch(d, (m : ℝ) + A) * poch(m, A) * Γ A := by
         rw [show α + ((d + m : ℕ) : ℝ) + 1 = A + ((m + d : ℕ) : ℝ) by
             dsimp only [α, A]; push_cast; ring,
-          gamma_add_nat hA_pos (m + d), ascPochhammer_eval_add]; ring_nf
+          gamma_add_nat hA_pos (m + d), TauCeti.ascPochhammer_add_eval]; ring_nf
       have hgB : Γ (b + ((r - d : ℕ) : ℝ) + 1) = Γ (B + ((r - d : ℕ) : ℝ)) := by
         congr 1; dsimp only [B]; ring
       have hgAB : Γ ((α + ((d + m : ℕ) : ℝ)) + (b + ((r - d : ℕ) : ℝ)) + 2) =
@@ -1206,7 +1202,7 @@ theorem parabolicCesaroKernel_corner_eq {a b δ : ℝ} (ha : -1 < a) (hb : -1 / 
       (δ / ((n : ℝ) + δ)) * (Ring.choose (δ - 1 + n) n)⁻¹ := by
     rw [ring_choose_add_nat_eq δ n, ring_choose_add_nat_eq (δ - 1) n, show δ - 1 + 1 = δ by ring]
     have hstep : δ * poch(n, δ + 1) = poch(n, δ) * ((n : ℝ) + δ) := by
-      linarith [ascPochhammer_eval_succ_left n δ, ascPochhammer_eval_succ_right_real n δ]
+      linarith [TauCeti.ascPochhammer_succ_eval_left n δ, ascPochhammer_succ_eval n δ]
     have := (ascPochhammer_pos n δ hδ).ne'
     have := (ascPochhammer_pos n (δ + 1) (by linarith)).ne'
     have : (n ! : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr n.factorial_ne_zero

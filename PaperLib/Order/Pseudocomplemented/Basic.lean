@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Order.Heyting.Regular
 public import PaperLib.Algebra.Universal.DuallyBrouwerian
 public import PaperLib.Order.Lattice.Pentagon
 
@@ -12,26 +13,25 @@ distributive or modular) pseudocomplemented lattices `(L, ⊔, ⊓, ᶜ, ⊥)` s
 `x ⊓ y = ⊥ ↔ y ≤ xᶜ`, constructs the canonical bridge
 `ComplPseudocomplementedLattice.toPseudocomplementedPoset`, proves order-determination
 extensionality and the non-distributive pseudocomplement calculus (including `(x ⊔ y)ᶜ = xᶜ ⊓ yᶜ`
-and `(x ⊓ y)ᶜᶜ = xᶜᶜ ⊓ yᶜᶜ`), develops regular and dense elements alongside the Glivenko–Frink
-Boolean skeleton `Skeleton L`, and constructs the `PentagonN5` and `DiamondM3` separation
-witnesses, all proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
+and `(x ⊓ y)ᶜᶜ = xᶜᶜ ⊓ yᶜᶜ`), develops regular (`Heyting.IsRegular`) and dense elements alongside
+the Glivenko–Frink Boolean skeleton `Skeleton L`, and constructs the `PentagonN5` and `DiamondM3`
+separation witnesses, all proved under standard Lean axioms (`propext`, `Classical.choice`,
+`Quot.sound`).
 
 ## Main definitions
 
 - `Order.PseudocomplementedPoset`, `Order.PseudocomplementedPoset.ofIsGreatest`,
   `Prod.instPseudocomplementedPoset`, `Pi.instPseudocomplementedPoset`,
   `OrderIso.pseudocomplementedPoset`, `Order.PseudocomplementedPoset.toOrderTop`,
-  `Order.PseudocomplementedPoset.toBoundedOrder`, `Order.PseudocomplementedPoset.IsRegular`,
-  `Order.PseudocomplementedPoset.IsDense`: pseudocomplemented posets, constructions, bounds,
-  regularity, and density.
+  `Order.PseudocomplementedPoset.toBoundedOrder`, `Order.PseudocomplementedPoset.IsDense`:
+  pseudocomplemented posets, constructions, bounds, and density.
 - `ComplPseudocomplementedLattice`, `HeytingAlgebra.toComplPseudocomplementedLattice`,
   `BooleanAlgebra.toComplPseudocomplementedLattice`, `Prod.instComplPseudocomplementedLattice`,
   `Pi.instComplPseudocomplementedLattice`, `OrderIso.complPseudocomplementedLattice`,
   `ComplPseudocomplementedLattice.toPseudocomplementedPoset`,
   `ComplPseudocomplementedLattice.toOrderTop`, `ComplPseudocomplementedLattice.toBoundedOrder`,
-  `ComplPseudocomplementedLattice.IsRegular`, `ComplPseudocomplementedLattice.IsDense`:
-  pseudocomplemented lattices, Heyting/Boolean/product/isomorphism constructions, poset bridge,
-  bounds, regularity, and density.
+  `ComplPseudocomplementedLattice.IsDense`: pseudocomplemented lattices,
+  Heyting/Boolean/product/isomorphism constructions, poset bridge, bounds, and density.
 - `ComplPseudocomplementedLattice.Skeleton`, `ComplPseudocomplementedLattice.toSkeleton`,
   `ComplPseudocomplementedLattice.toSkeletonLatticeHom`,
   `ComplPseudocomplementedLattice.toBooleanAlgebraOfForallIsRegular`: the Glivenko–Frink Boolean
@@ -74,6 +74,8 @@ witnesses, all proved under standard Lean axioms (`propext`, `Classical.choice`,
   DOI `10.1007/978-3-0348-0018-1`, ISBN `978-3-0348-0018-1`.
 - B. A. Davey and H. A. Priestley (2002), *Introduction to Lattices and Order*, 2nd ed.,
   Cambridge University Press, DOI `10.1017/cbo9780511809088`, ISBN `0-521-78451-4`.
+* Ivan Chajda, Helmut Länger, *Join-semilattices whose principal filters are pseudocomplemented
+  lattices*, arXiv:2105.07276 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -486,30 +488,22 @@ section RegularAndDense
 
 variable {P : Type*} [Order.PseudocomplementedPoset P]
 
-/-- An element `x` of a pseudocomplemented poset is regular if `xᶜᶜ = x`. -/
-@[expose]
-def IsRegular (x : P) : Prop :=
-  xᶜᶜ = x
-
-lemma isRegular_def (x : P) : IsRegular x = (xᶜᶜ = x) := rfl
-
-@[simp, grind =]
-theorem isRegular_iff {x : P} : IsRegular x ↔ xᶜᶜ = x := Iff.rfl
-
-/-- Image characterization: `x` is regular if and only if `x = yᶜ` for some `y : P`. -/
-theorem isRegular_iff_exists_compl {x : P} : IsRegular x ↔ ∃ y : P, yᶜ = x :=
+/-- Image characterization: `x` is regular (`Heyting.IsRegular x`) if and only if `x = yᶜ` for
+some `y : P`. -/
+theorem isRegular_iff_exists_compl {x : P} : Heyting.IsRegular x ↔ ∃ y : P, yᶜ = x :=
   ⟨fun hx ↦ ⟨xᶜ, hx⟩, fun ⟨y, hy⟩ ↦ hy ▸ compl_compl_compl y⟩
 
 /-- `⊥` is regular in every pseudocomplemented poset. -/
-theorem isRegular_bot : IsRegular (⊥ : P) :=
+theorem isRegular_bot : Heyting.IsRegular (⊥ : P) :=
   compl_compl_bot
 
 /-- Every pseudocomplement `xᶜ` is regular. -/
-theorem isRegular_compl (x : P) : IsRegular xᶜ :=
+theorem isRegular_compl (x : P) : Heyting.IsRegular xᶜ :=
   compl_compl_compl x
 
 /-- `⊤` is regular in every pseudocomplemented poset equipped with `[OrderTop P]`. -/
-theorem isRegular_top [OrderTop P] : IsRegular (⊤ : P) := by
+theorem isRegular_top [OrderTop P] : Heyting.IsRegular (⊤ : P) := by
+  rw [Heyting.IsRegular]
   simp
 
 /-- An element `x` of a pseudocomplemented poset is dense if `xᶜ = ⊥`. -/
@@ -554,8 +548,8 @@ theorem upperBounds_self_compl_subset_isDense (x : P) :
     (lowerBounds_pair_compl_eq_singleton_bot xᶜ)) yᶜ (compl_anti hx) (compl_anti hxc)
 
 /-- The unique element that is simultaneously regular and dense is `(⊥ : P)ᶜ`. -/
-theorem isRegular_and_isDense_iff {x : P} : IsRegular x ∧ IsDense x ↔ x = (⊥ : P)ᶜ :=
-  ⟨fun ⟨hr, hd⟩ ↦ hr.symm.trans (isDense_iff_compl_compl_eq.mp hd),
+theorem isRegular_and_isDense_iff {x : P} : Heyting.IsRegular x ∧ IsDense x ↔ x = (⊥ : P)ᶜ :=
+  ⟨fun ⟨hr, hd⟩ ↦ hr.eq.symm.trans (isDense_iff_compl_compl_eq.mp hd),
    fun hx ↦ hx ▸ ⟨compl_compl_compl ⊥, isDense_compl_bot⟩⟩
 
 end RegularAndDense
@@ -863,39 +857,27 @@ section RegularAndDense
 
 variable {L : Type*} [ComplPseudocomplementedLattice L]
 
-/-- An element `x` of a pseudocomplemented lattice is regular (skeletal/closed) if `xᶜᶜ = x`. -/
-@[expose]
-def IsRegular (x : L) : Prop :=
-  xᶜᶜ = x
-
-lemma isRegular_def (x : L) : IsRegular x = (xᶜᶜ = x) := rfl
-
-@[simp, grind =]
-theorem isRegular_iff {x : L} : IsRegular x ↔ xᶜᶜ = x := Iff.rfl
-
-/-- `ComplPseudocomplementedLattice.IsRegular` agrees with `Heyting.IsRegular`. -/
-theorem isRegular_iff_heytingIsRegular {x : L} : IsRegular x ↔ Heyting.IsRegular x := Iff.rfl
-
-/-- Image characterization of the skeleton: `x` is regular if and only if `x = yᶜ` for some
-`y : L`. -/
-theorem isRegular_iff_exists_compl {x : L} : IsRegular x ↔ ∃ y : L, yᶜ = x :=
+/-- Image characterization of the skeleton: `x` is regular (`Heyting.IsRegular x`) if and only if
+`x = yᶜ` for some `y : L`. -/
+theorem isRegular_iff_exists_compl {x : L} : Heyting.IsRegular x ↔ ∃ y : L, yᶜ = x :=
   @Order.PseudocomplementedPoset.isRegular_iff_exists_compl L toPseudocomplementedPoset x
 
 /-- `⊥` is regular in every pseudocomplemented lattice. -/
-theorem isRegular_bot : IsRegular (⊥ : L) :=
+theorem isRegular_bot : Heyting.IsRegular (⊥ : L) :=
   @Order.PseudocomplementedPoset.isRegular_bot L toPseudocomplementedPoset
 
 /-- Every pseudocomplement `xᶜ` is regular. -/
-theorem isRegular_compl (x : L) : IsRegular xᶜ :=
+theorem isRegular_compl (x : L) : Heyting.IsRegular xᶜ :=
   @Order.PseudocomplementedPoset.isRegular_compl L toPseudocomplementedPoset x
 
 /-- `⊤` is regular in every pseudocomplemented lattice equipped with `[OrderTop L]`. -/
-theorem isRegular_top [OrderTop L] : IsRegular (⊤ : L) :=
+theorem isRegular_top [OrderTop L] : Heyting.IsRegular (⊤ : L) :=
   @Order.PseudocomplementedPoset.isRegular_top L toPseudocomplementedPoset _
 
 /-- Regular elements are closed under ambient binary meets. -/
-theorem IsRegular.inf {x y : L} (hx : IsRegular x) (hy : IsRegular y) : IsRegular (x ⊓ y) := by
-  rw [isRegular_iff, compl_inf_compl_compl, hx, hy]
+theorem isRegular_inf {x y : L} (hx : Heyting.IsRegular x) (hy : Heyting.IsRegular y) :
+    Heyting.IsRegular (x ⊓ y) := by
+  rw [Heyting.IsRegular, compl_inf_compl_compl, hx.eq, hy.eq]
 
 /-- An element `x` of a pseudocomplemented lattice is dense if `xᶜ = ⊥`. -/
 @[expose]
@@ -938,33 +920,33 @@ theorem isDense_sup_compl (x : L) : IsDense (x ⊔ xᶜ) := by
   simp
 
 /-- The unique element that is simultaneously regular and dense is `(⊥ : L)ᶜ`. -/
-theorem isRegular_and_isDense_iff {x : L} : IsRegular x ∧ IsDense x ↔ x = (⊥ : L)ᶜ :=
+theorem isRegular_and_isDense_iff {x : L} : Heyting.IsRegular x ∧ IsDense x ↔ x = (⊥ : L)ᶜ :=
   @Order.PseudocomplementedPoset.isRegular_and_isDense_iff L toPseudocomplementedPoset x
 
 end RegularAndDense
 
-/-- The Glivenko–Frink Boolean skeleton `S(L) = {x : L // IsRegular x}` of regular elements of a
-pseudocomplemented lattice `L`. -/
+/-- The Glivenko–Frink Boolean skeleton `S(L) = {x : L // Heyting.IsRegular x}` of regular elements
+of a pseudocomplemented lattice `L`. -/
 @[expose]
 def Skeleton (L : Type*) [ComplPseudocomplementedLattice L] : Type _ :=
-  { x : L // IsRegular x }
+  { x : L // Heyting.IsRegular x }
 
 namespace Skeleton
 
 variable {L : Type*} [ComplPseudocomplementedLattice L]
 
 /-- Underlying carrier coercion `Skeleton L → L`. -/
-@[expose, coe] def val (a : Skeleton L) : L := a.1
+@[expose, coe] def val (a : Skeleton L) : L := Subtype.val a
 
 /-- `CoeOut` instance embedding `Skeleton L` into `L`. -/
 instance instCoeOut : CoeOut (Skeleton L) L := ⟨val⟩
 
-lemma val_def (a : Skeleton L) : (a : L) = a.1 := rfl
+lemma val_def (a : Skeleton L) : (a : L) = Subtype.val a := rfl
 
 /-- Every element of `Skeleton L` is regular in `L`. -/
-theorem prop (a : Skeleton L) : IsRegular (a : L) := a.2
+theorem prop (a : Skeleton L) : Heyting.IsRegular (a : L) := a.property
 
-@[simp, grind =] theorem compl_compl_coe (a : Skeleton L) : (a : L)ᶜᶜ = a := a.2
+@[simp, grind =] theorem compl_compl_coe (a : Skeleton L) : (a : L)ᶜᶜ = a := a.property
 
 /-- Coercion `Skeleton L → L` is injective. -/
 theorem coe_injective : Function.Injective ((↑) : Skeleton L → L) := Subtype.coe_injective
@@ -992,7 +974,7 @@ instance instTop : Top (Skeleton L) := ⟨⟨(⊥ : L)ᶜ, isRegular_compl ⊥�
 instance instInhabited : Inhabited (Skeleton L) := ⟨⊥⟩
 
 /-- Ambient binary meet on `Skeleton L`. -/
-instance instInf : Min (Skeleton L) := ⟨fun a b ↦ ⟨(a : L) ⊓ b, a.prop.inf b.prop⟩⟩
+instance instInf : Min (Skeleton L) := ⟨fun a b ↦ ⟨(a : L) ⊓ b, isRegular_inf a.prop b.prop⟩⟩
 
 /-- Regularized binary join `(a ⊔ b)ᶜᶜ` on `Skeleton L`. -/
 instance instSup : Max (Skeleton L) :=
@@ -1110,24 +1092,24 @@ theorem coe_sdiff (a b : Skeleton L) : (↑(a \ b) : L) = (a : L) ⊓ (b : L)ᶜ
 @[simp, norm_cast]
 theorem coe_himp (a b : Skeleton L) : (↑(a ⇨ b) : L) = ((b : L) ⊔ (a : L)ᶜ)ᶜᶜ := rfl
 
-/-- When every element of `L` is regular (`∀ x : L, IsRegular x`), `toSkeleton` is an order
+/-- When every element of `L` is regular (`∀ x : L, Heyting.IsRegular x`), `toSkeleton` is an order
 isomorphism `L ≃o Skeleton L`. -/
 @[expose]
-def orderIsoOfForallIsRegular (h : ∀ x : L, IsRegular x) : L ≃o Skeleton L where
+def orderIsoOfForallIsRegular (h : ∀ x : L, Heyting.IsRegular x) : L ≃o Skeleton L where
   toFun := toSkeleton
   invFun := (↑)
-  left_inv x := h x
+  left_inv x := (h x).eq
   right_inv a := toSkeleton_coe a
   map_rel_iff' := ⟨fun hxy ↦ (le_compl_compl _).trans ((Skeleton.coe_le_coe.mpr hxy).trans_eq
-      (h _)),
+      (h _).eq),
     fun hxy ↦ toSkeleton.monotone hxy⟩
 
 @[simp, grind =]
-theorem orderIsoOfForallIsRegular_apply (h : ∀ x : L, IsRegular x) (x : L) :
+theorem orderIsoOfForallIsRegular_apply (h : ∀ x : L, Heyting.IsRegular x) (x : L) :
     orderIsoOfForallIsRegular h x = toSkeleton x := rfl
 
 @[simp, grind =]
-theorem orderIsoOfForallIsRegular_symm_apply (h : ∀ x : L, IsRegular x) (a : Skeleton L) :
+theorem orderIsoOfForallIsRegular_symm_apply (h : ∀ x : L, Heyting.IsRegular x) (a : Skeleton L) :
     (orderIsoOfForallIsRegular h).symm a = (a : L) := rfl
 
 end Skeleton
@@ -1189,10 +1171,10 @@ lemma toSkeletonLatticeHom_def :
 @[simp, grind =]
 theorem toSkeletonLatticeHom_apply (x : L) : toSkeletonLatticeHom x = toSkeleton x := rfl
 
-/-- A pseudocomplemented lattice in which every element is regular (`∀ x : L, IsRegular x`) is
-itself a `BooleanAlgebra` with top `(⊥ : L)ᶜ` and complement `ᶜ`. -/
+/-- A pseudocomplemented lattice in which every element is regular (`∀ x : L, Heyting.IsRegular x`)
+is itself a `BooleanAlgebra` with top `(⊥ : L)ᶜ` and complement `ᶜ`. -/
 @[expose, instance_reducible]
-def toBooleanAlgebraOfForallIsRegular (h : ∀ x : L, IsRegular x) : BooleanAlgebra L :=
+def toBooleanAlgebraOfForallIsRegular (h : ∀ x : L, Heyting.IsRegular x) : BooleanAlgebra L :=
   let e := Skeleton.orderIsoOfForallIsRegular h
   let hdist : DistribLattice L := DistribLattice.ofInfSupLe fun x y z ↦ by
     rw [← e.le_iff_le, map_inf, map_sup, inf_sup_left, ← map_inf, ← map_inf, ← map_sup]
@@ -1203,7 +1185,7 @@ def toBooleanAlgebraOfForallIsRegular (h : ∀ x : L, IsRegular x) : BooleanAlge
     inf_compl_le_bot x := (inf_compl_eq_bot x).le
     top_le_sup_compl x := by
       change (⊥ : L)ᶜ ≤ x ⊔ xᶜ
-      rw [← h (x ⊔ xᶜ), compl_sup_eq, inf_compl_eq_bot]
+      rw [← (h (x ⊔ xᶜ)).eq, compl_sup_eq, inf_compl_eq_bot]
     sdiff_eq _ _ := rfl
     himp_eq _ _ := rfl }
 
@@ -1260,8 +1242,7 @@ theorem not_exists_heyting_himp :
   revert hba; decide
 
 /-- In `PentagonN5`, the middle-chain element `a` is not regular (`aᶜᶜ = b ≠ a`). -/
-theorem not_isRegular_a : ¬ ComplPseudocomplementedLattice.IsRegular _root_.PentagonN5.a := by
-  rw [ComplPseudocomplementedLattice.isRegular_iff]
+theorem not_isRegular_a : ¬ Heyting.IsRegular _root_.PentagonN5.a := by
   decide
 
 /-- In `PentagonN5`, `top` is the unique dense element. -/
@@ -1275,7 +1256,7 @@ theorem isDense_iff_eq_top (x : _root_.PentagonN5) :
 @[expose]
 def skeletonToBoolProdBool
     (u : ComplPseudocomplementedLattice.Skeleton _root_.PentagonN5) : Bool × Bool :=
-  match u.1 with
+  match Subtype.val u with
   | .bot => (false, false)
   | .a => (true, false)
   | .b => (true, false)

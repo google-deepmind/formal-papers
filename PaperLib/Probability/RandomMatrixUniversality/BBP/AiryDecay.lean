@@ -342,7 +342,7 @@ theorem bbp_re_AiK_eq_int_Ioi (x y : ℝ) :
           calc |deriv Real.airyAi (x + L)| ^ 2
               ≤ (D1 * Real.exp (-1 * (x + L))) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) h1 2
             _ = D1 ^ 2 * (Real.exp (-2 * x) * Real.exp (-2 * L)) := by
-                rw [mul_pow, ← Real.exp_nat_mul, ← Real.exp_add]; congr 2; push_cast; ring
+                rw [mul_pow, ← Real.exp_natCast_mul, ← Real.exp_add]; congr 2; push_cast; ring
             _ = D1 ^ 2 * Real.exp (-2 * x) * Real.exp (-2 * L) := by ring
         · rw [← mul_zero (D1 ^ 2 * Real.exp (-2 * x))]
           exact (Real.tendsto_exp_atBot.comp
@@ -358,7 +358,7 @@ theorem bbp_re_AiK_eq_int_Ioi (x y : ℝ) :
               ≤ (x + L) * (C1 * Real.exp (-1 * (x + L))) ^ 2 :=
                 mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (abs_nonneg _) h1 2) hxL
             _ = C1 ^ 2 * ((x + L) * Real.exp (-2 * (x + L))) := by
-                rw [mul_pow, ← Real.exp_nat_mul]; push_cast; ring
+                rw [mul_pow, ← Real.exp_natCast_mul]; push_cast; ring
             _ ≤ C1 ^ 2 * ((x + L) * Real.exp (-(x + L))) := by
                 gcongr; linarith
         · rw [← mul_zero (C1 ^ 2)]
@@ -450,7 +450,8 @@ theorem bbp_re_AiK_le_exp {c : ℝ} (hc : 0 < c) (x y : ℝ) :
         rw [integral_const_mul, integral_exp_mul_Ioi (by linarith : -(2 * c) < 0) 0,
           mul_zero, Real.exp_zero]
         dsimp only [C]
-        rw [div_pow, mul_pow, Real.sq_sqrt (by positivity : 0 ≤ Real.pi * c), ← Real.exp_nat_mul]
+        rw [div_pow, mul_pow, Real.sq_sqrt (by positivity : 0 ≤
+            Real.pi * c), ← Real.exp_natCast_mul]
         push_cast
         have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
         field_simp [hpi, hc.ne']; ring

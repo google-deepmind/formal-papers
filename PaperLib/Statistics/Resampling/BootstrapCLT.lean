@@ -3,26 +3,31 @@ module
 public import PaperLib.Probability.CentralLimitTheorem.LindebergFeller
 public import PaperLib.Probability.CentralLimitTheorem.PolyaSlutsky
 public import PaperLib.Statistics.Resampling.Bootstrap
+public import PaperLib.Statistics.Resampling.BootstrapCLTExt
 
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Probability.CentralLimitTheorem
-import Mathlib.Probability.StrongLaw
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cdf
 import TauCeti.Probability.Independence.InfinitePi
 
 /-!
-# Conditional Bootstrap CLTs, Varying-Center Delta Method, and Bootstrap CI Coverage
+# Conditional Bootstrap CLTs and Bootstrap Confidence Interval Coverage
 
 Asymptotic resampling theory on `ProbabilityTheory.bootstrapSampleLaw`, `IsLindebergArray`,
 `kolmogorovCdfDist`, and `genInvCdf`: (1) triangular-array and Bickel–Freedman almost-sure,
-in-probability, and Studentized conditional bootstrap CLTs; (2) varying-center normed-space and
-scalar $C^1$ stochastic delta method; (3) marginal coverage of pivotal, basic (Hall), and
-percentile bootstrap confidence intervals; and (4) Rademacher, degenerate, and non-Lindeberg
-outlier witnesses.
+in-probability, and Studentized conditional bootstrap CLTs factored onto
+`PaperLib.Statistics.Resampling.BootstrapCLTExt`; (2) Gaussian $C^1$ stochastic delta method
+corollaries; (3) marginal coverage of pivotal, basic (Hall), and percentile bootstrap confidence
+intervals; and (4) empirical Lindeberg sharpness witness.
+
+## References
+
+* Michael Pearce, Elena A. Erosheva, *On the validity of bootstrap uncertainty estimates in the
+  Mallows-Binomial model*, arXiv:2206.12365 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -80,13 +85,14 @@ private lemma bootstrapArray_iIndepFun {r : ℕ → ℕ} {κ : ℕ → Type*} [�
     rw [bootstrapSampleLaw_eq_pi]
     exact iIndepFun_pi (μ := fun _ : Fin (r n + 1) ↦ μx) (X := fun _ z ↦ f z)
       (fun _ ↦ ((measurable_id.sub_const xbar).const_mul _).aemeasurable)
-  let emb : Finset.range (r n + 1) → Fin (r n + 1) := fun j ↦ ⟨j.1, Finset.mem_range.mp j.2⟩
+  let emb : Finset.range (r n + 1) → Fin (r n + 1) :=
+      fun j ↦ ⟨j.val, Finset.mem_range.mp j.property⟩
   have hpre := hpi.precomp (g := emb) fun _ _ h ↦ Subtype.ext (congrArg Fin.val h)
   rwa [show (Finset.range (r n + 1)).restrict (fun j (y : Fin (r n + 1) → ℝ) ↦
       if h : j < r n + 1 then (√((r n : ℝ) + 1))⁻¹ * (y ⟨j, h⟩ - xbar) else 0) =
       fun j (y : Fin (r n + 1) → ℝ) ↦ f (y (emb j)) from by
-    funext j y; change (if h : j.1 < r n + 1 then _ else 0) = _
-    split_ifs with h <;> [rfl; exact absurd (Finset.mem_range.mp j.2) h]]
+    funext j y; change (if h : j.val < r n + 1 then _ else 0) = _
+    split_ifs with h <;> [rfl; exact absurd (Finset.mem_range.mp j.property) h]]
 
 private lemma bootstrapArray_integral_eval_eq {r : ℕ → ℕ} {κ : ℕ → Type*} [∀ n, Fintype (κ n)]
     [∀ n, Nonempty (κ n)] (x : (n : ℕ) → κ n → ℝ) (n : ℕ) {j : ℕ} (hj : j < r n + 1)
@@ -229,7 +235,8 @@ theorem tendstoInDistribution_bootstrapSampleLaw_sampleMean_of_lindeberg {κ : �
   forall_aemeasurable _ := (by fun_prop : Measurable _).aemeasurable
   aemeasurable_limit := hZ.aemeasurable
   tendsto := (ProbabilityMeasure.toMeasure_injective hZ.map_eq.symm :
-      (⟨gaussianReal 0 v, inferInstance⟩ : ProbabilityMeasure ℝ) = ⟨P'.map Z, inferInstance⟩) ▸
+      (⟨gaussianReal 0 v, inferInstance⟩ : ProbabilityMeasure ℝ) =
+        (P'.map Z).toProbabilityMeasure) ▸
     tendsto_probabilityMeasure_bootstrapSampleLaw_sampleMean_of_lindeberg x r hvar hlind
 
 private lemma tendsto_kolmogorovCdfDist_gaussianReal_of_tendstoInDistribution {ι : Type*}
@@ -328,39 +335,34 @@ theorem tendstoInDistribution_bootstrapSampleLaw_sampleMean_of_truncated {κ : �
   tendstoInDistribution_bootstrapSampleLaw_sampleMean_of_lindeberg x r hvar
     (fun _ hε ↦ empiricalLindeberg_tendsto_zero_of_truncated x r hxbar hr htrunc hL hε) hZ
 
-private lemma strong_law_ae_fin_succ {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    (Y : ℕ → Ω → ℝ) (hY : Integrable (Y 0) P) (hind : Pairwise fun i j ↦ Y i ⟂ᵢ[P] Y j)
-    (hid : ∀ i, IdentDistrib (Y i) (Y 0) P P) :
-    ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), Y k.1 ω)
-      atTop (𝓝 (∫ ω', Y 0 ω' ∂P)) := by
-  filter_upwards [strong_law_ae Y hY hind hid] with ω hω
-  refine (hω.comp (tendsto_add_atTop_nat 1)).congr fun n ↦ ?_
-  simp only [Function.comp_apply, smul_eq_mul, Nat.cast_add, Nat.cast_one]
-  rw [Fin.sum_univ_eq_sum_range (fun k ↦ Y k ω) (n + 1)]
-
 /-- Almost-sure convergence of sample mean, sample variance, and truncated second-moment tails. -/
 theorem ae_tendsto_sampleMean_sampleVariance_and_truncated {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ} (hX : MemLp (X 0) 2 P)
     (hindep : Pairwise fun i j ↦ X i ⟂ᵢ[P] X j) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) :
     let μ : ℝ := ∫ ω, X 0 ω ∂P; let v : ℝ := Var[X 0; P]
     let tail : ℕ → ℝ → ℝ := fun M z ↦ if (M : ℝ) < |z - μ| then (z - μ) ^ 2 else 0
-    (∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.1 ω) atTop (𝓝 μ) ∧
+    (∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.val ω) atTop (𝓝 μ) ∧
       Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1),
-        (X k.1 ω - ((n : ℝ) + 1)⁻¹ * ∑ l : Fin (n + 1), X l.1 ω) ^ 2) atTop (𝓝 v) ∧
-      (∀ M : ℕ, Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), tail M (X k.1 ω))
+        (X k.val ω - ((n : ℝ) + 1)⁻¹ * ∑ l : Fin (n + 1), X l.val ω) ^ 2) atTop (𝓝 v) ∧
+      (∀ M : ℕ, Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), tail M (X k.val ω))
         atTop (𝓝 (∫ ω', tail M (X 0 ω') ∂P)))) ∧
       Tendsto (fun M : ℕ ↦ ∫ ω', tail M (X 0 ω') ∂P) atTop (𝓝 0) := by
   intro μ v tail; have hshift_Lp : MemLp (fun ω ↦ X 0 ω - μ) 2 P := hX.sub (memLp_const μ)
   have hsq_int : Integrable (fun ω ↦ (X 0 ω - μ) ^ 2) P := by
     simpa only [Real.norm_eq_abs, sq_abs] using
       (memLp_two_iff_integrable_sq_norm hshift_Lp.aestronglyMeasurable).mp hshift_Lp
-  have hsl_mean := strong_law_ae_fin_succ X (hX.integrable one_le_two) hindep hident
+  have hsl_mean : ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.val ω)
+      atTop (𝓝 μ) := by
+    simpa only [TauCeti.finiteMean_eq_inv_smul_sum, Fintype.card_fin, smul_eq_mul,
+      Nat.cast_add, Nat.cast_one] using ae_tendsto_finiteMean (hX.integrable one_le_two)
+        hindep hident
   have hsl_sq : ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1),
-      (X k.1 ω - μ) ^ 2) atTop (𝓝 v) := by
+      (X k.val ω - μ) ^ 2) atTop (𝓝 v) := by
     have hm : Measurable (fun z : ℝ ↦ (z - μ) ^ 2) := (measurable_id.sub_const μ).pow_const 2
     rw [show v = ∫ ω', (X 0 ω' - μ) ^ 2 ∂P from variance_eq_integral hX.aemeasurable]
-    exact strong_law_ae_fin_succ (fun i ω ↦ (X i ω - μ) ^ 2) hsq_int
-      (fun _ _ h ↦ (hindep h).comp hm hm) (fun i ↦ (hident i).comp hm)
+    simpa only [TauCeti.finiteMean_eq_inv_smul_sum, Fintype.card_fin, smul_eq_mul,
+      Nat.cast_add, Nat.cast_one] using ae_tendsto_finiteMean (X := fun i ω ↦ (X i ω - μ) ^ 2)
+        hsq_int (fun _ _ h ↦ (hindep h).comp hm hm) (fun i ↦ (hident i).comp hm)
   have htail_meas (M : ℕ) : Measurable (tail M) := Measurable.ite
     (isOpen_lt continuous_const
       (continuous_abs.comp (continuous_id.sub continuous_const))).measurableSet
@@ -370,25 +372,26 @@ theorem ae_tendsto_sampleMean_sampleVariance_and_truncated {Ω : Type*} [Measura
     · exact (abs_of_nonneg (sq_nonneg _)).le
     · rw [abs_zero]; exact sq_nonneg _
   have hsl_tail : ∀ᵐ ω ∂P, ∀ M : ℕ, Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1),
-      tail M (X k.1 ω)) atTop (𝓝 (∫ ω', tail M (X 0 ω') ∂P)) := ae_all_iff.mpr fun M ↦
-    strong_law_ae_fin_succ (fun i ω ↦ tail M (X i ω)) (hsq_int.mono'
-      ((htail_meas M).comp_aemeasurable hX.aemeasurable).aestronglyMeasurable
-      (ae_of_all _ (htail_bound M))) (fun _ _ h ↦ (hindep h).comp (htail_meas M) (htail_meas M))
-      (fun i ↦ (hident i).comp (htail_meas M))
+      tail M (X k.val ω)) atTop (𝓝 (∫ ω', tail M (X 0 ω') ∂P)) := ae_all_iff.mpr fun M ↦ by
+    simpa only [TauCeti.finiteMean_eq_inv_smul_sum, Fintype.card_fin, smul_eq_mul,
+      Nat.cast_add, Nat.cast_one] using ae_tendsto_finiteMean (X := fun i ω ↦ tail M (X i ω))
+        (hsq_int.mono' ((htail_meas M).comp_aemeasurable hX.aemeasurable).aestronglyMeasurable
+          (ae_of_all _ (htail_bound M)))
+        (fun _ _ h ↦ (hindep h).comp (htail_meas M) (htail_meas M))
+        (fun i ↦ (hident i).comp (htail_meas M))
   have hvar_ae : ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1),
-      (X k.1 ω - ((n : ℝ) + 1)⁻¹ * ∑ l : Fin (n + 1), X l.1 ω) ^ 2) atTop (𝓝 v) := by
+      (X k.val ω - ((n : ℝ) + 1)⁻¹ * ∑ l : Fin (n + 1), X l.val ω) ^ 2) atTop (𝓝 v) := by
     filter_upwards [hsl_mean, hsl_sq] with ω hmean hsq
     simp_rw [show ∀ n : ℕ, ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1),
-        (X k.1 ω - ((n : ℝ) + 1)⁻¹ * ∑ l : Fin (n + 1), X l.1 ω) ^ 2 =
-      ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), (X k.1 ω - μ) ^ 2 -
-        (((n : ℝ) + 1)⁻¹ * ∑ l : Fin (n + 1), X l.1 ω - μ) ^ 2 from fun n ↦ by
-      have hs := sum_sub_mean_sq_eq_sub_shift (fun k : Fin (n + 1) ↦ X k.1 ω) μ
+        (X k.val ω - ((n : ℝ) + 1)⁻¹ * ∑ l : Fin (n + 1), X l.val ω) ^ 2 =
+      ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), (X k.val ω - μ) ^ 2 -
+        (((n : ℝ) + 1)⁻¹ * ∑ l : Fin (n + 1), X l.val ω - μ) ^ 2 from fun n ↦ by
+      have hs := sum_sub_mean_sq_eq_sub_shift (fun k : Fin (n + 1) ↦ X k.val ω) μ
       simp only [Fintype.card_fin, Nat.cast_add, Nat.cast_one] at hs
       rw [hs, mul_sub]; congr 1; field_simp [(by positivity : (n : ℝ) + 1 ≠ 0)]]
     simpa only [sub_zero] using hsq.sub (by
-      simpa only [sub_self, zero_pow two_ne_zero] using
-        (hmean.sub_const (∫ ω', X 0 ω' ∂P)).pow 2 : Tendsto (fun n : ℕ ↦ (((n : ℝ) + 1)⁻¹ *
-          ∑ l : Fin (n + 1), X l.1 ω - ∫ ω', X 0 ω' ∂P) ^ 2) atTop (𝓝 0))
+      simpa only [sub_self, zero_pow two_ne_zero] using (hmean.sub_const μ).pow 2 :
+      Tendsto (fun n : ℕ ↦ (((n : ℝ) + 1)⁻¹ * ∑ l : Fin (n + 1), X l.val ω - μ) ^ 2) atTop (𝓝 0))
   refine ⟨hsl_mean.and (hvar_ae.and hsl_tail), (by
     simpa only [integral_zero] using tendsto_integral_of_dominated_convergence
       (F := fun M ω' ↦ tail M (X 0 ω')) (f := fun _ ↦ (0 : ℝ)) (fun ω' ↦ (X 0 ω' - μ) ^ 2)
@@ -400,30 +403,6 @@ theorem ae_tendsto_sampleMean_sampleVariance_and_truncated {Ω : Type*} [Measura
             (Nat.lt_floor_add_one |X 0 ω' - μ|).le.trans (by exact_mod_cast Nat.succ_le_of_lt hM)
           simp [tail, hnot]))⟩
 
-private lemma bickelFreedman_ae_boot_aux {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω']
-    {P : Measure Ω} [IsProbabilityMeasure P] {P' : Measure Ω'} [IsProbabilityMeasure P']
-    {X : ℕ → Ω → ℝ} {Z : Ω' → ℝ} {r : ℕ → ℕ} (hr : Tendsto r atTop atTop) (hX : MemLp (X 0) 2 P)
-    (hindep : Pairwise fun i j ↦ X i ⟂ᵢ[P] X j) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
-    (hZ : HasLaw Z (gaussianReal 0 Var[X 0; P].toNNReal) P') : ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦
-      ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.1 ω) atTop (𝓝 (∫ ω', X 0 ω' ∂P)) ∧
-      Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), (X k.1 ω - ((n : ℝ) + 1)⁻¹ *
-        ∑ l : Fin (n + 1), X l.1 ω) ^ 2) atTop (𝓝 Var[X 0; P]) ∧ TendstoInDistribution
-        (fun n (y : Fin (r n + 1) → ℝ) ↦ √((r n : ℝ) + 1) * (((r n : ℝ) + 1)⁻¹ *
-          ∑ i : Fin (r n + 1), y i - ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.1 ω))
-        atTop Z (fun n ↦ bootstrapSampleLaw (Fin (r n + 1)) (fun k : Fin (n + 1) ↦ X k.1 ω))
-        P' := by
-  obtain ⟨hae, hL⟩ := ae_tendsto_sampleMean_sampleVariance_and_truncated hX hindep hident
-  filter_upwards [hae] with ω ⟨hmean, hvar, htrunc⟩
-  have hvar' : Tendsto (fun n : ℕ ↦ ((Fintype.card (Fin (n + 1)) : ℕ) : ℝ)⁻¹ * ∑ k : Fin (n + 1),
-      (X k.1 ω - ((Fintype.card (Fin (n + 1)) : ℕ) : ℝ)⁻¹ * ∑ l : Fin (n + 1), X l.1 ω) ^ 2)
-      atTop (𝓝 (Var[X 0; P].toNNReal : ℝ)) := by
-    rw [Real.coe_toNNReal _ (variance_nonneg (X 0) P)]
-    simpa only [Fintype.card_fin, Nat.cast_add, Nat.cast_one] using hvar
-  refine ⟨hmean, hvar, ?_⟩; simpa only [Fintype.card_fin, Nat.cast_add, Nat.cast_one] using
-    tendstoInDistribution_bootstrapSampleLaw_sampleMean_of_truncated
-      (fun n (k : Fin (n + 1)) ↦ X k.1 ω) r (by simpa using hmean) hvar' hr
-      (by simpa using htrunc) hL hZ
-
 /-- **Bickel–Freedman (1981) conditional bootstrap CLT** (`TendstoInDistribution` form). -/
 theorem bickelFreedman_ae_tendstoInDistribution_sampleMean
     {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {P : Measure Ω} [IsProbabilityMeasure P]
@@ -432,9 +411,15 @@ theorem bickelFreedman_ae_tendstoInDistribution_sampleMean
     (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
     (hZ : HasLaw Z (gaussianReal 0 Var[X 0; P].toNNReal) P') : ∀ᵐ ω ∂P, TendstoInDistribution
       (fun n (y : Fin (r n + 1) → ℝ) ↦ √((r n : ℝ) + 1) * (((r n : ℝ) + 1)⁻¹ *
-        ∑ i : Fin (r n + 1), y i - ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.1 ω))
-      atTop Z (fun n ↦ bootstrapSampleLaw (Fin (r n + 1)) (fun k : Fin (n + 1) ↦ X k.1 ω)) P' :=
-  (bickelFreedman_ae_boot_aux hr hX hindep hident hZ).mono fun _ h ↦ h.2.2
+        ∑ i : Fin (r n + 1), y i - ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.val ω))
+      atTop Z (fun n ↦ bootstrapSampleLaw (Fin (r n + 1)) (fun k : Fin (n +
+          1) ↦ X k.val ω)) P' := by
+  have hv_eq : Var[X 0; P].toNNReal = ⟨Var[X 0; P], variance_nonneg (X 0) P⟩ :=
+    NNReal.eq (Real.coe_toNNReal _ (variance_nonneg (X 0) P))
+  simpa only [TauCeti.finiteMean_eq_inv_smul_sum, Fintype.card_fin, smul_eq_mul,
+    Nat.cast_add, Nat.cast_one] using
+    ae_tendstoInDistribution_bootstrap_finiteMean_gaussianReal_of_pairwise hr hindep hident hX
+      (hv_eq ▸ hZ)
 
 /-- **Bickel–Freedman (1981) conditional bootstrap CLT (Kolmogorov distance form)**. -/
 theorem bickelFreedman_ae_tendsto_kolmogorovCdfDist_sampleMean
@@ -442,9 +427,9 @@ theorem bickelFreedman_ae_tendsto_kolmogorovCdfDist_sampleMean
     {r : ℕ → ℕ} (hr : Tendsto r atTop atTop) (hX : MemLp (X 0) 2 P) (hvar_ne : Var[X 0; P] ≠ 0)
     (hindep : Pairwise fun i j ↦ X i ⟂ᵢ[P] X j) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) :
     ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ kolmogorovCdfDist (cdf ((bootstrapSampleLaw (Fin (r n + 1))
-      (fun k : Fin (n + 1) ↦ X k.1 ω)).map (fun y : Fin (r n + 1) → ℝ ↦ √((r n : ℝ) + 1) *
+      (fun k : Fin (n + 1) ↦ X k.val ω)).map (fun y : Fin (r n + 1) → ℝ ↦ √((r n : ℝ) + 1) *
         (((r n : ℝ) + 1)⁻¹ * ∑ i : Fin (r n + 1), y i -
-          ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.1 ω))))
+          ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.val ω))))
       (cdf (gaussianReal 0 Var[X 0; P].toNNReal))) atTop (𝓝 0) :=
   (bickelFreedman_ae_tendstoInDistribution_sampleMean hr hX hindep hident
     (HasLaw.id (μ := gaussianReal 0 Var[X 0; P].toNNReal))).mono fun _ hω ↦
@@ -459,29 +444,14 @@ theorem bickelFreedman_ae_tendstoInDistribution_std_sampleMean
     (hvar_ne : Var[X 0; P] ≠ 0) (hindep : Pairwise fun i j ↦ X i ⟂ᵢ[P] X j)
     (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hZ : HasLaw Z (gaussianReal 0 1) P') :
     ∀ᵐ ω ∂P, TendstoInDistribution (fun n (y : Fin (r n + 1) → ℝ) ↦ (√(((n : ℝ) + 1)⁻¹ *
-      ∑ k : Fin (n + 1), (X k.1 ω - ((n : ℝ) + 1)⁻¹ * ∑ l : Fin (n + 1), X l.1 ω) ^ 2))⁻¹ *
+      ∑ k : Fin (n + 1), (X k.val ω - ((n : ℝ) + 1)⁻¹ * ∑ l : Fin (n + 1), X l.val ω) ^ 2))⁻¹ *
         (√((r n : ℝ) + 1) * (((r n : ℝ) + 1)⁻¹ * ∑ i : Fin (r n + 1), y i -
-          ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.1 ω)))
-      atTop Z (fun n ↦ bootstrapSampleLaw (Fin (r n + 1)) (fun k : Fin (n + 1) ↦ X k.1 ω)) P' := by
-  let v : ℝ := Var[X 0; P]
-  have hv_pos : 0 < v := lt_of_le_of_ne (variance_nonneg (X 0) P) hvar_ne.symm
-  let c : ℝ := √v; have hc_pos : 0 < c := Real.sqrt_pos.mpr hv_pos
-  have hc2 : (⟨c ^ 2, sq_nonneg c⟩ : ℝ≥0) = v.toNNReal := by
-    ext; simp [c, v, Real.sq_sqrt hv_pos.le, Real.coe_toNNReal _ hv_pos.le]
-  filter_upwards [bickelFreedman_ae_boot_aux hr hX hindep hident
-    (HasLaw.id (μ := gaussianReal 0 Var[X 0; P].toNNReal))] with ω ⟨_, hvar, hboot⟩
-  let s : (n : ℕ) → (Fin (r n + 1) → ℝ) → ℝ := fun n _ ↦ √(((n : ℝ) + 1)⁻¹ *
-    ∑ k : Fin (n + 1), (X k.1 ω - ((n : ℝ) + 1)⁻¹ * ∑ l : Fin (n + 1), X l.1 ω) ^ 2)
-  have hs_prob : ∀ ε : ℝ, 0 < ε → Tendsto (fun n : ℕ ↦ (bootstrapSampleLaw (Fin (r n + 1))
-      (fun k : Fin (n + 1) ↦ X k.1 ω)).real {y | ε ≤ |s n y - c|}) atTop (𝓝 0) :=
-    fun ε hε ↦ tendsto_const_nhds.congr' <| by
-      filter_upwards [(Metric.tendsto_nhds.mp ((Real.continuous_sqrt.tendsto v).comp hvar)) ε hε]
-        with n hn
-      rw [show {y : Fin (r n + 1) → ℝ | ε ≤ |s n y - c|} = ∅ from by
-        ext y; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_le]
-        simpa [Real.dist_eq, s] using hn, measureReal_empty]
-  simpa only [div_eq_inv_mul, s] using tendstoInDistribution_div_gaussianReal_std hc_pos hboot
-    (hc2 ▸ HasLaw.id (μ := gaussianReal 0 v.toNNReal)) hZ (fun _ ↦ aemeasurable_const) hs_prob
+          ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.val ω)))
+      atTop Z (fun n ↦ bootstrapSampleLaw (Fin (r n + 1)) (fun k : Fin (n +
+          1) ↦ X k.val ω)) P' := by
+  simpa only [TauCeti.finiteMean_eq_inv_smul_sum, Fintype.card_fin, smul_eq_mul,
+    Nat.cast_add, Nat.cast_one] using
+    ae_tendstoInDistribution_bootstrap_std_finiteMean_gaussianReal hr hindep hident hX hvar_ne hZ
 
 /-- **Studentized Bickel–Freedman conditional bootstrap CLT (Kolmogorov distance form)**. -/
 theorem bickelFreedman_ae_tendsto_kolmogorovCdfDist_std_sampleMean
@@ -489,11 +459,11 @@ theorem bickelFreedman_ae_tendsto_kolmogorovCdfDist_std_sampleMean
     {r : ℕ → ℕ} (hr : Tendsto r atTop atTop) (hX : MemLp (X 0) 2 P) (hvar_ne : Var[X 0; P] ≠ 0)
     (hindep : Pairwise fun i j ↦ X i ⟂ᵢ[P] X j) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) :
     ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ kolmogorovCdfDist
-      (cdf ((bootstrapSampleLaw (Fin (r n + 1)) (fun k : Fin (n + 1) ↦ X k.1 ω)).map
+      (cdf ((bootstrapSampleLaw (Fin (r n + 1)) (fun k : Fin (n + 1) ↦ X k.val ω)).map
         (fun y : Fin (r n + 1) → ℝ ↦ (√(((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1),
-            (X k.1 ω - ((n : ℝ) + 1)⁻¹ * ∑ l : Fin (n + 1), X l.1 ω) ^ 2))⁻¹ *
+            (X k.val ω - ((n : ℝ) + 1)⁻¹ * ∑ l : Fin (n + 1), X l.val ω) ^ 2))⁻¹ *
             (√((r n : ℝ) + 1) * (((r n : ℝ) + 1)⁻¹ * ∑ i : Fin (r n + 1), y i -
-              ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.1 ω)))))
+              ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.val ω)))))
       (cdf (gaussianReal 0 1))) atTop (𝓝 0) :=
   (bickelFreedman_ae_tendstoInDistribution_std_sampleMean hr hX hvar_ne hindep hident
     (HasLaw.id (μ := gaussianReal 0 1))).mono fun _ hω ↦
@@ -504,11 +474,11 @@ private lemma aemeasurable_bootstrapLaw_cdf_eval
     (hX : ∀ i, AEMeasurable (X i) P) (m r : ℕ) {φ : (Fin (r + 1) → ℝ) → ℝ → ℝ}
     (hφ : Measurable (fun p : (Fin (r + 1) → ℝ) × ℝ ↦ φ p.1 p.2)) {c : Ω → ℝ}
     (hc : AEMeasurable c P) (t : ℝ) : AEMeasurable (fun ω ↦ cdf ((bootstrapSampleLaw (Fin (r + 1))
-      (fun k : Fin (m + 1) ↦ X k.1 ω)).map (fun y ↦ φ y (c ω))) t) P := by
+      (fun k : Fin (m + 1) ↦ X k.val ω)).map (fun y ↦ φ y (c ω))) t) P := by
   have h_eval (ω : Ω) : cdf ((bootstrapSampleLaw (Fin (r + 1))
-      (fun k : Fin (m + 1) ↦ X k.1 ω)).map (fun y ↦ φ y (c ω))) t =
+      (fun k : Fin (m + 1) ↦ X k.val ω)).map (fun y ↦ φ y (c ω))) t =
       ((m + 1 : ℝ) ^ (r + 1))⁻¹ * ∑ k : Fin (r + 1) → Fin (m + 1),
-        (Set.Iic t).indicator (1 : ℝ → ℝ) (φ (fun i ↦ X (k i).1 ω) (c ω)) := by
+        (Set.Iic t).indicator (1 : ℝ → ℝ) (φ (fun i ↦ X (k i).val ω) (c ω)) := by
     have hmeas_y : Measurable (fun y : Fin (r + 1) → ℝ ↦ φ y (c ω)) :=
       hφ.comp (measurable_id.prodMk measurable_const)
     have hsm : StronglyMeasurable (fun y : Fin (r + 1) → ℝ ↦
@@ -516,11 +486,11 @@ private lemma aemeasurable_bootstrapLaw_cdf_eval
       (((measurable_const.indicator measurableSet_Iic).comp hmeas_y).stronglyMeasurable)
     rw [cdf_eq_real, MeasureTheory.map_measureReal_apply hmeas_y measurableSet_Iic,
       ← integral_indicator_one (measurableSet_Iic.preimage hmeas_y),
-      integral_bootstrapSampleLaw hsm (fun k : Fin (m + 1) ↦ X k.1 ω),
+      integral_bootstrapSampleLaw hsm (fun k : Fin (m + 1) ↦ X k.val ω),
       smul_eq_mul, Fintype.card_fin, Fintype.card_fin, Nat.cast_add, Nat.cast_one]; rfl
   simp_rw [h_eval]; refine (Finset.aemeasurable_fun_sum Finset.univ fun k _ ↦ ?_).const_mul _
   exact (measurable_const.indicator measurableSet_Iic).comp_aemeasurable
-    (hφ.comp_aemeasurable ((aemeasurable_pi_iff.mpr fun i ↦ hX (k i).1).prodMk hc))
+    (hφ.comp_aemeasurable ((aemeasurable_pi_iff.mpr fun i ↦ hX (k i).val).prodMk hc))
 
 private lemma tendstoInMeasure_kolmogorovCdfDist_bootstrapSampleLaw_of_ae
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
@@ -528,9 +498,9 @@ private lemma tendstoInMeasure_kolmogorovCdfDist_bootstrapSampleLaw_of_ae
     (hφ : ∀ n, Measurable (fun p : (Fin (r n + 1) → ℝ) × ℝ ↦ φ n p.1 p.2)) {c : ℕ → Ω → ℝ}
     (hc : ∀ n, AEMeasurable (c n) P) {v : ℝ≥0} (hv : v ≠ 0) (hae : ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦
       kolmogorovCdfDist (cdf ((bootstrapSampleLaw (Fin (r n + 1)) (fun k : Fin (n + 1) ↦
-        X k.1 ω)).map (fun y ↦ φ n y (c n ω)))) (cdf (gaussianReal 0 v))) atTop (𝓝 0)) :
+        X k.val ω)).map (fun y ↦ φ n y (c n ω)))) (cdf (gaussianReal 0 v))) atTop (𝓝 0)) :
     TendstoInMeasure P (fun n ω ↦ kolmogorovCdfDist (cdf ((bootstrapSampleLaw (Fin (r n + 1))
-      (fun k : Fin (n + 1) ↦ X k.1 ω)).map (fun y ↦ φ n y (c n ω))))
+      (fun k : Fin (n + 1) ↦ X k.val ω)).map (fun y ↦ φ n y (c n ω))))
       (cdf (gaussianReal 0 v))) atTop (fun _ ↦ 0) := by
   have : NullSingletonClass (gaussianReal 0 v) := nullSingletonClass_gaussianReal hv
   refine tendstoInMeasure_kolmogorovCdfDist_of_pointwise (fun _ _ ↦ monotone_cdf _)
@@ -561,147 +531,21 @@ theorem bickelFreedman_tendstoInMeasure_kolmogorovCdfDist_sampleMean
     {r : ℕ → ℕ} (hr : Tendsto r atTop atTop) (hX : MemLp (X 0) 2 P) (hvar_ne : Var[X 0; P] ≠ 0)
     (hindep : Pairwise fun i j ↦ X i ⟂ᵢ[P] X j) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) :
     TendstoInMeasure P (fun n ω ↦ kolmogorovCdfDist
-      (cdf ((bootstrapSampleLaw (Fin (r n + 1)) (fun k : Fin (n + 1) ↦ X k.1 ω)).map
+      (cdf ((bootstrapSampleLaw (Fin (r n + 1)) (fun k : Fin (n + 1) ↦ X k.val ω)).map
         (fun y : Fin (r n + 1) → ℝ ↦ √((r n : ℝ) + 1) * (((r n : ℝ) + 1)⁻¹ *
-          ∑ i : Fin (r n + 1), y i - ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.1 ω))))
+          ∑ i : Fin (r n + 1), y i - ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.val ω))))
       (cdf (gaussianReal 0 Var[X 0; P].toNNReal))) atTop (fun _ ↦ 0) :=
   tendstoInMeasure_kolmogorovCdfDist_bootstrapSampleLaw_of_ae (fun i ↦ (hident i).aemeasurable_fst)
     (φ := fun n y m ↦ √((r n : ℝ) + 1) * (((r n : ℝ) + 1)⁻¹ * ∑ i : Fin (r n + 1), y i - m))
     (fun _ ↦ measurable_const.mul ((measurable_const.mul (Finset.measurable_fun_sum Finset.univ
       fun i _ ↦ (measurable_pi_apply i).comp measurable_fst)).sub measurable_snd))
-    (c := fun n ω ↦ ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.1 ω) (fun _ ↦
-      (Finset.aemeasurable_fun_sum Finset.univ fun k _ ↦ (hident k.1).aemeasurable_fst).const_mul _)
+    (c := fun n ω ↦ ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.val ω) (fun _ ↦
+      (Finset.aemeasurable_fun_sum Finset.univ fun k _ ↦
+          (hident k.val).aemeasurable_fst).const_mul _)
     (Real.toNNReal_pos.mpr (lt_of_le_of_ne (variance_nonneg (X 0) P) hvar_ne.symm)).ne'
     (bickelFreedman_ae_tendsto_kolmogorovCdfDist_sampleMean hr hX hvar_ne hindep hident)
 
 end BickelFreedman
-
-end ProbabilityTheory
-
-/-! ### 2. Varying-Center $C^1$ and Strict-Differentiability Stochastic Delta Method -/
-
-namespace MeasureTheory
-
-section VaryingCenterDelta
-
-variable {ι E F Ω' : Type*} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
-  {P : (i : ι) → Measure (Ω i)} [∀ i, IsProbabilityMeasure (P i)]
-  [MeasurableSpace Ω'] {P' : Measure Ω'} [IsProbabilityMeasure P']
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {l : Filter ι} {r : ι → ℝ} {T : (i : ι) → Ω i → E} {μ_seq : ι → E} {μ : E} {Z : Ω' → E}
-
-private lemma exists_eventually_measureReal_norm_ge_lt_of_tendsto
-    (hTZ : TendstoInDistribution (fun i ω ↦ r i • (T i ω - μ_seq i)) l Z P P') {η : ℝ}
-    (hη : 0 < η) :
-    ∃ R : ℝ, 1 ≤ R ∧ ∀ᶠ i in l, (P i).real {ω | R ≤ ‖r i • (T i ω - μ_seq i)‖} < η := by
-  let μZ : ProbabilityMeasure E := ⟨P'.map Z, inferInstance⟩
-  let C : ℕ → Set E := fun M ↦ {x : E | ((M : ℝ) + 1) ≤ ‖x‖}
-  have hC_closed (M : ℕ) : IsClosed (C M) := isClosed_le continuous_const continuous_norm
-  have hC_anti : Antitone C := fun a b hab x (hx : (b : ℝ) + 1 ≤ ‖x‖) ↦
-    show (a : ℝ) + 1 ≤ ‖x‖ from le_trans (by gcongr : (a : ℝ) + 1 ≤ (b : ℝ) + 1) hx
-  have hC_inter : (⋂ M : ℕ, C M) = ∅ := by
-    ext x; simp only [Set.mem_iInter, Set.mem_empty_iff_false, iff_false, not_forall, C,
-      Set.mem_ofPred_eq, not_le]; obtain ⟨M, hM⟩ := exists_nat_gt ‖x‖; exact ⟨M, by linarith⟩
-  have htend : Tendsto (fun M : ℕ ↦ (μZ : Measure E) (C M)) atTop (𝓝 0) := by
-    simpa only [Function.comp_def, hC_inter, measure_empty] using
-      tendsto_measure_iInter_atTop (fun M ↦ (hC_closed M).nullMeasurableSet) hC_anti
-        ⟨0, measure_ne_top (μZ : Measure E) _⟩
-  obtain ⟨M, hM⟩ := (htend.eventually (gt_mem_nhds (ENNReal.ofReal_pos.mpr (half_pos hη)))).exists
-  have hlt : (l.limsup fun i ↦ ((P i).map (fun ω ↦ r i • (T i ω - μ_seq i))) (C M)) <
-      ENNReal.ofReal η :=
-    (ProbabilityMeasure.limsup_measure_closed_le_of_tendsto hTZ.tendsto (hC_closed M)).trans_lt
-      (hM.trans ((ENNReal.ofReal_lt_ofReal_iff hη).mpr (half_lt_self hη)))
-  refine ⟨(M : ℝ) + 1, le_add_of_nonneg_left (Nat.cast_nonneg M), ?_⟩
-  filter_upwards [eventually_lt_of_limsup_lt hlt] with i hi
-  rw [Measure.map_apply_of_aemeasurable (hTZ.forall_aemeasurable i)
-    (hC_closed M).measurableSet] at hi
-  exact ENNReal.toReal_lt_of_lt_ofReal hi
-
-/-- **Varying-center asymptotic strict-Fréchet linearization in probability**. -/
-theorem tendsto_measureReal_norm_smul_sub_fderiv_ge_of_tendsto
-    {g : E → F} {g' : E →L[ℝ] F} (hr : Tendsto r l atTop) (hμ : Tendsto μ_seq l (𝓝 μ))
-    (hTZ : TendstoInDistribution (fun i ω ↦ r i • (T i ω - μ_seq i)) l Z P P')
-    (hg : HasStrictFDerivAt g g' μ) {ε : ℝ} (hε : 0 < ε) : Tendsto (fun i ↦ (P i).real
-      {ω | ε ≤ ‖r i • (g (T i ω) - g (μ_seq i)) - g' (r i • (T i ω - μ_seq i))‖}) l (𝓝 0) := by
-  rw [Metric.tendsto_nhds]; intro η hη
-  obtain ⟨R, hR1, hev⟩ := exists_eventually_measureReal_norm_ge_lt_of_tendsto hTZ hη
-  have hR_pos : 0 < R := zero_lt_one.trans_le hR1; have hc_pos : 0 < ε / (2 * R) := by positivity
-  obtain ⟨δ, hδ_pos, hδ⟩ := Metric.eventually_nhds_iff.mp (hg.isLittleO.bound hc_pos)
-  filter_upwards [hev, hr.eventually (eventually_gt_atTop (R / (δ / 2))),
-    hμ.eventually (Metric.ball_mem_nhds μ (half_pos hδ_pos))] with i hi hri hμi
-  have hri_pos : 0 < r i := (div_pos hR_pos (half_pos hδ_pos)).trans hri
-  have hsub : {ω : Ω i | ε ≤ ‖r i • (g (T i ω) - g (μ_seq i)) - g' (r i • (T i ω - μ_seq i))‖} ⊆
-      {ω : Ω i | R ≤ ‖r i • (T i ω - μ_seq i)‖} := fun ω hω ↦ by
-    simp only [Set.mem_ofPred_eq] at hω ⊢; by_contra! hlt
-    have hnorm_diff : ‖T i ω - μ_seq i‖ < δ / 2 := by
-      rw [norm_smul, Real.norm_of_nonneg hri_pos.le] at hlt
-      exact lt_of_mul_lt_mul_left (hlt.trans ((div_lt_iff₀ (half_pos hδ_pos)).mp hri)) hri_pos.le
-    have hdist_T : dist (T i ω) μ < δ := by
-      rw [dist_eq_norm, show T i ω - μ = (T i ω - μ_seq i) + (μ_seq i - μ) by abel]
-      have htri : ‖(T i ω - μ_seq i) + (μ_seq i - μ)‖ ≤ ‖T i ω - μ_seq i‖ + ‖μ_seq i - μ‖ :=
-        norm_add_le _ _
-      have hμ_lt : ‖μ_seq i - μ‖ < δ / 2 := by rwa [← dist_eq_norm]
-      linarith
-    have hpair : dist (T i ω, μ_seq i) (μ, μ) < δ := by
-      rw [Prod.dist_eq]; exact max_lt hdist_T (hμi.trans (half_lt_self hδ_pos))
-    have hlt_eps : ‖r i • (g (T i ω) - g (μ_seq i)) - g' (r i • (T i ω - μ_seq i))‖ < ε := by
-      rw [show r i • (g (T i ω) - g (μ_seq i)) - g' (r i • (T i ω - μ_seq i)) =
-          r i • (g (T i ω) - g (μ_seq i) - g' (T i ω - μ_seq i)) by rw [map_smul, ← smul_sub],
-        norm_smul, Real.norm_of_nonneg hri_pos.le]
-      calc r i * ‖g (T i ω) - g (μ_seq i) - g' (T i ω - μ_seq i)‖
-          ≤ r i * (ε / (2 * R) * ‖T i ω - μ_seq i‖) :=
-            mul_le_mul_of_nonneg_left (hδ hpair) hri_pos.le
-        _ = ε / (2 * R) * ‖r i • (T i ω - μ_seq i)‖ := by
-            rw [norm_smul, Real.norm_of_nonneg hri_pos.le]; ring
-        _ ≤ ε / (2 * R) * R := mul_le_mul_of_nonneg_left hlt.le hc_pos.le
-        _ = ε / 2 := by field_simp [hR_pos.ne']
-        _ < ε := half_lt_self hε
-    exact not_le_of_gt hlt_eps hω
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg measureReal_nonneg]
-  exact (measureReal_mono hsub (measure_ne_top (P i) _)).trans_lt hi
-
-/-- **Varying-center normed-space stochastic delta method**. -/
-theorem TendstoInDistribution.smul_sub_of_hasStrictFDerivAt
-    [SecondCountableTopology F] [MeasurableSpace F] [BorelSpace F] [l.IsCountablyGenerated]
-    {g : E → F} {g' : E →L[ℝ] F}
-    (hTZ : TendstoInDistribution (fun i ω ↦ r i • (T i ω - μ_seq i)) l Z P P')
-    (hr : Tendsto r l atTop) (hμ : Tendsto μ_seq l (𝓝 μ))
-    (hgT : ∀ i, AEMeasurable (fun ω ↦ g (T i ω)) (P i)) (hg : HasStrictFDerivAt g g' μ) :
-    TendstoInDistribution (fun i ω ↦ r i • (g (T i ω) - g (μ_seq i))) l (fun ω' ↦ g' (Z ω')) P P' :=
-  tendstoInDistribution_of_tendsto_measure_dist_ge (hTZ.continuous_comp g'.continuous)
-    (fun i ↦ (measurable_const_smul (r i)).comp_aemeasurable ((hgT i).sub_const (g (μ_seq i))))
-    fun ε hε ↦ by simpa only [Function.comp_def, dist_eq_norm] using
-      tendsto_measureReal_norm_smul_sub_fderiv_ge_of_tendsto hr hμ hTZ hg hε
-
-/-- **Scalar varying-center strict-differentiability delta method**. -/
-theorem TendstoInDistribution.mul_sub_of_hasStrictDerivAt [l.IsCountablyGenerated]
-    {T : (i : ι) → Ω i → ℝ} {μ_seq : ι → ℝ} {μ d : ℝ} {Z : Ω' → ℝ} {g : ℝ → ℝ}
-    (hTZ : TendstoInDistribution (fun i ω ↦ r i * (T i ω - μ_seq i)) l Z P P')
-    (hr : Tendsto r l atTop) (hμ : Tendsto μ_seq l (𝓝 μ))
-    (hgT : ∀ i, AEMeasurable (fun ω ↦ g (T i ω)) (P i)) (hg : HasStrictDerivAt g d μ) :
-    TendstoInDistribution (fun i ω ↦ r i * (g (T i ω) - g (μ_seq i))) l (fun ω' ↦ d * Z ω')
-      P P' := by
-  simpa only [smul_eq_mul, ContinuousLinearMap.toSpanSingleton_apply, mul_comm _ d] using
-    hTZ.smul_sub_of_hasStrictFDerivAt hr hμ hgT hg.hasStrictFDerivAt
-
-/-- **Scalar varying-center $C^1$ stochastic delta method**. -/
-theorem TendstoInDistribution.mul_sub_of_hasDerivAt_of_continuousAt [l.IsCountablyGenerated]
-    {T : (i : ι) → Ω i → ℝ} {μ_seq : ι → ℝ} {μ : ℝ} {Z : Ω' → ℝ} {g g' : ℝ → ℝ}
-    (hTZ : TendstoInDistribution (fun i ω ↦ r i * (T i ω - μ_seq i)) l Z P P')
-    (hr : Tendsto r l atTop) (hμ : Tendsto μ_seq l (𝓝 μ))
-    (hgT : ∀ i, AEMeasurable (fun ω ↦ g (T i ω)) (P i))
-    (hg_deriv : ∀ᶠ x in 𝓝 μ, HasDerivAt g (g' x) x) (hg'_cont : ContinuousAt g' μ) :
-    TendstoInDistribution (fun i ω ↦ r i * (g (T i ω) - g (μ_seq i))) l
-      (fun ω' ↦ g' μ * Z ω') P P' :=
-  hTZ.mul_sub_of_hasStrictDerivAt hr hμ hgT
-    (hasStrictDerivAt_of_hasDerivAt_of_continuousAt hg_deriv hg'_cont)
-
-end VaryingCenterDelta
-
-end MeasureTheory
-
-namespace ProbabilityTheory
 
 section GaussianAndBootstrapDelta
 
@@ -710,7 +554,7 @@ private lemma hasLaw_const_mul_gaussianReal {Ω' : Type*} [MeasurableSpace Ω'] 
     HasLaw (fun ω' ↦ d * Z ω') (gaussianReal 0 (d ^ 2 * (v : ℝ)).toNNReal) P' := by
   have h := gaussianReal_const_mul hZ d
   have hv : NNReal.mk (d ^ 2) (sq_nonneg d) * v = (d ^ 2 * (v : ℝ)).toNNReal := by
-    ext; exact (Real.coe_toNNReal _ (mul_nonneg (sq_nonneg d) v.2)).symm
+    ext; exact (Real.coe_toNNReal _ (mul_nonneg (sq_nonneg d) v.val_nonneg)).symm
   rwa [mul_zero, hv] at h
 
 /-- **Scalar Gaussian varying-center $C^1$ delta method**. -/
@@ -728,8 +572,8 @@ theorem tendstoInDistribution_mul_sub_gaussianReal_of_hasDerivAt {ι Ω' Ω'' : 
   have hdelta := hTZ.mul_sub_of_hasDerivAt_of_continuousAt hr hμ hgT hg_deriv hg'_cont
   exact ⟨hdelta.forall_aemeasurable, hW.aemeasurable, (ProbabilityMeasure.toMeasure_injective
     ((hasLaw_const_mul_gaussianReal hZ (g' μ)).map_eq.trans hW.map_eq.symm) :
-    (⟨P'.map (fun ω' ↦ g' μ * Z ω'), inferInstance⟩ : ProbabilityMeasure ℝ) =
-      ⟨P''.map W, inferInstance⟩) ▸ hdelta.tendsto⟩
+    (P'.map (fun ω' ↦ g' μ * Z ω')).toProbabilityMeasure = (P''.map W).toProbabilityMeasure) ▸
+      hdelta.tendsto⟩
 
 /-- **Kolmogorov-distance form of the scalar Gaussian varying-center $C^1$ delta method**. -/
 theorem tendsto_kolmogorovCdfDist_mul_sub_gaussianReal_of_hasDerivAt {ι Ω' : Type*} {Ω : ι → Type*}
@@ -760,16 +604,22 @@ theorem bickelFreedman_ae_tendstoInDistribution_comp_sampleMean
     (hZ : HasLaw Z (gaussianReal 0 (g' (∫ ω, X 0 ω ∂P) ^ 2 * Var[X 0; P]).toNNReal) P') :
     ∀ᵐ ω ∂P, TendstoInDistribution (fun n (y : Fin (r n + 1) → ℝ) ↦ √((r n : ℝ) + 1) *
       (g (((r n : ℝ) + 1)⁻¹ * ∑ i : Fin (r n + 1), y i) -
-        g (((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.1 ω)))
-      atTop Z (fun n ↦ bootstrapSampleLaw (Fin (r n + 1)) (fun k : Fin (n + 1) ↦ X k.1 ω)) P' := by
+        g (((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.val ω)))
+      atTop Z (fun n ↦ bootstrapSampleLaw (Fin (r n + 1)) (fun k : Fin (n +
+          1) ↦ X k.val ω)) P' := by
   have hr_sqrt : Tendsto (fun n : ℕ ↦ √((r n : ℝ) + 1)) atTop atTop :=
     Real.tendsto_sqrt_atTop.comp
       ((tendsto_natCast_atTop_atTop.comp hr).atTop_add tendsto_const_nhds)
   have hZ' : HasLaw Z (gaussianReal 0
       (g' (∫ ω, X 0 ω ∂P) ^ 2 * (Var[X 0; P].toNNReal : ℝ)).toNNReal) P' := by
     rwa [Real.coe_toNNReal _ (variance_nonneg (X 0) P)]
-  filter_upwards [bickelFreedman_ae_boot_aux hr hX hindep hident
-    (HasLaw.id (μ := gaussianReal 0 Var[X 0; P].toNNReal))] with ω ⟨hmean, _, hboot⟩
+  have hmean_ae : ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.val ω)
+      atTop (𝓝 (∫ ω', X 0 ω' ∂P)) := by
+    simpa only [TauCeti.finiteMean_eq_inv_smul_sum, Fintype.card_fin, smul_eq_mul,
+      Nat.cast_add, Nat.cast_one] using ae_tendsto_finiteMean (hX.integrable one_le_two)
+        hindep hident
+  filter_upwards [hmean_ae, bickelFreedman_ae_tendstoInDistribution_sampleMean hr hX hindep hident
+    (HasLaw.id (μ := gaussianReal 0 Var[X 0; P].toNNReal))] with ω hmean hboot
   exact tendstoInDistribution_mul_sub_gaussianReal_of_hasDerivAt hr_sqrt hmean hboot HasLaw.id
     (fun _ ↦ (hg_meas.comp (by fun_prop : Measurable _)).aemeasurable) hg_deriv hg'_cont hZ'
 
@@ -781,10 +631,10 @@ theorem bickelFreedman_ae_tendsto_kolmogorovCdfDist_comp_sampleMean
     {g g' : ℝ → ℝ} (hg_meas : Measurable g) (hg_deriv : ∀ᶠ x in 𝓝 (∫ ω, X 0 ω ∂P),
       HasDerivAt g (g' x) x) (hg'_cont : ContinuousAt g' (∫ ω, X 0 ω ∂P))
     (hg'_ne : g' (∫ ω, X 0 ω ∂P) ≠ 0) : ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ kolmogorovCdfDist
-      (cdf ((bootstrapSampleLaw (Fin (r n + 1)) (fun k : Fin (n + 1) ↦ X k.1 ω)).map
+      (cdf ((bootstrapSampleLaw (Fin (r n + 1)) (fun k : Fin (n + 1) ↦ X k.val ω)).map
         (fun y : Fin (r n + 1) → ℝ ↦ √((r n : ℝ) + 1) *
           (g (((r n : ℝ) + 1)⁻¹ * ∑ i : Fin (r n + 1), y i) -
-            g (((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.1 ω)))))
+            g (((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.val ω)))))
       (cdf (gaussianReal 0 (g' (∫ ω, X 0 ω ∂P) ^ 2 * Var[X 0; P]).toNNReal))) atTop (𝓝 0) :=
   (bickelFreedman_ae_tendstoInDistribution_comp_sampleMean hr hX hindep hident hg_meas hg_deriv
     hg'_cont (HasLaw.id (μ := gaussianReal 0 _))).mono fun _ hω ↦
@@ -800,18 +650,19 @@ theorem bickelFreedman_tendstoInMeasure_kolmogorovCdfDist_comp_sampleMean
     {g g' : ℝ → ℝ} (hg_meas : Measurable g) (hg_deriv : ∀ᶠ x in 𝓝 (∫ ω, X 0 ω ∂P),
       HasDerivAt g (g' x) x) (hg'_cont : ContinuousAt g' (∫ ω, X 0 ω ∂P))
     (hg'_ne : g' (∫ ω, X 0 ω ∂P) ≠ 0) : TendstoInMeasure P (fun n ω ↦ kolmogorovCdfDist
-      (cdf ((bootstrapSampleLaw (Fin (r n + 1)) (fun k : Fin (n + 1) ↦ X k.1 ω)).map
+      (cdf ((bootstrapSampleLaw (Fin (r n + 1)) (fun k : Fin (n + 1) ↦ X k.val ω)).map
         (fun y : Fin (r n + 1) → ℝ ↦ √((r n : ℝ) + 1) *
           (g (((r n : ℝ) + 1)⁻¹ * ∑ i : Fin (r n + 1), y i) -
-            g (((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.1 ω)))))
+            g (((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.val ω)))))
       (cdf (gaussianReal 0 (g' (∫ ω, X 0 ω ∂P) ^ 2 * Var[X 0; P]).toNNReal))) atTop (fun _ ↦ 0) :=
   tendstoInMeasure_kolmogorovCdfDist_bootstrapSampleLaw_of_ae (fun i ↦ (hident i).aemeasurable_fst)
     (φ := fun n y m ↦ √((r n : ℝ) + 1) * (g (((r n : ℝ) + 1)⁻¹ * ∑ i : Fin (r n + 1), y i) - g m))
     (fun _ ↦ measurable_const.mul ((hg_meas.comp (measurable_const.mul
       (Finset.measurable_fun_sum Finset.univ fun i _ ↦
         (measurable_pi_apply i).comp measurable_fst))).sub (hg_meas.comp measurable_snd)))
-    (c := fun n ω ↦ ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.1 ω) (fun _ ↦
-      (Finset.aemeasurable_fun_sum Finset.univ fun k _ ↦ (hident k.1).aemeasurable_fst).const_mul _)
+    (c := fun n ω ↦ ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.val ω) (fun _ ↦
+      (Finset.aemeasurable_fun_sum Finset.univ fun k _ ↦
+          (hident k.val).aemeasurable_fst).const_mul _)
     (Real.toNNReal_pos.mpr (mul_pos (sq_pos_of_ne_zero hg'_ne)
       (lt_of_le_of_ne (variance_nonneg (X 0) P) hvar_ne.symm))).ne'
     (bickelFreedman_ae_tendsto_kolmogorovCdfDist_comp_sampleMean hr hX hvar_ne hindep hident
@@ -821,7 +672,7 @@ end GaussianAndBootstrapDelta
 
 end ProbabilityTheory
 
-/-! ### 3. Asymptotic Marginal Bootstrap Quantile and Confidence Interval Coverage -/
+/-! ### 2. Asymptotic Marginal Bootstrap Quantile and Confidence Interval Coverage -/
 
 namespace MeasureTheory
 
@@ -929,31 +780,6 @@ end MeasureTheory
 namespace ProbabilityTheory
 
 section BootstrapConfidenceIntervals
-
-/-- Positive affine rescaling of `ProbabilityTheory.genInvCdf`. -/
-theorem IsCdf.genInvCdf_comp_mul_sub {F : ℝ → ℝ} (hF : IsCdf F) (c : ℝ) {r : ℝ} (hr : 0 < r)
-    {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) :
-    genInvCdf (fun t ↦ F (r * (t - c))) β = c + r⁻¹ * genInvCdf F β := by
-  rw [show (fun t : ℝ ↦ F (r * (t - c))) = fun t : ℝ ↦ F ((t - c) / r⁻¹) by
-    funext t; rw [div_inv_eq_mul, mul_comm],
-    hF.genInvCdf_comp_sub_div c (inv_pos.mpr hr) hβ0 hβ1, add_comm]
-
-/-- Reflection identity for `ProbabilityTheory.genInvCdf` of a symmetric continuous strictly
-increasing cumulative distribution function. -/
-theorem IsCdf.genInvCdf_one_sub_eq_neg_of_symm {H : ℝ → ℝ} (hH : IsCdf H) (hH_cont : Continuous H)
-    (hH_strict : StrictMono H) (hH_symm : ∀ x : ℝ, H (-x) = 1 - H x)
-    {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) : genInvCdf H (1 - β) = -genInvCdf H β :=
-  hH_strict.injective (by rw [hH.apply_genInvCdf hH_cont (by linarith) (by linarith), hH_symm,
-    hH.apply_genInvCdf hH_cont hβ0 hβ1])
-
-/-- Pushforward CDF scaling identity. -/
-theorem cdf_map_comp_mul_sub {Ω' : Type*} [MeasurableSpace Ω'] {Q : Measure Ω'}
-    [IsProbabilityMeasure Q] {θ : Ω' → ℝ} (hθ : AEMeasurable θ Q) (c : ℝ) {r : ℝ}
-    (hr : 0 < r) (t : ℝ) : cdf (Q.map θ) t = cdf (Q.map (fun y ↦ r * (θ y - c))) (r * (t - c)) := by
-  rw [← sublevelCdf_eq_cdf_map hθ t,
-    ← sublevelCdf_eq_cdf_map ((hθ.sub_const c).const_mul r) (r * (t - c)),
-    sublevelCdf_apply, sublevelCdf_apply]
-  congr 2; ext y; simp only [mul_le_mul_iff_right₀ hr, sub_le_sub_iff_right]
 
 private lemma mem_Icc_sub_inv_mul_iff {r : ℝ} (hr : 0 < r) (c a b x : ℝ) :
     x ∈ Set.Icc (c - r⁻¹ * b) (c - r⁻¹ * a) ↔ r * (c - x) ∈ Set.Icc a b := by
@@ -1104,16 +930,16 @@ private lemma tendstoInDistribution_comp_sampleMean_uncond
     (hg_deriv : ∀ᶠ x in 𝓝 (∫ ω, X 0 ω ∂P), HasDerivAt g (g' x) x)
     (hg'_cont : ContinuousAt g' (∫ ω, X 0 ω ∂P)) :
     TendstoInDistribution (fun (n : ℕ) ω ↦ √((n : ℝ) + 1) *
-        (g (((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.1 ω) - g (∫ ω', X 0 ω' ∂P)))
+        (g (((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.val ω) - g (∫ ω', X 0 ω' ∂P)))
       atTop (id : ℝ → ℝ) (fun _ ↦ P)
       (gaussianReal 0 (g' (∫ ω, X 0 ω ∂P) ^ 2 * Var[X 0; P]).toNNReal) := by
   have hclt := tendstoInDistribution_inv_sqrt_mul_sum_sub
     (HasLaw.id (μ := gaussianReal 0 Var[X 0; P].toNNReal)) hX hindep hident
   have huncond : TendstoInDistribution (fun (n : ℕ) ω ↦ √((n : ℝ) + 1) *
-        (((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.1 ω - ∫ ω', X 0 ω' ∂P))
+        (((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.val ω - ∫ ω', X 0 ω' ∂P))
       atTop (id : ℝ → ℝ) (fun _ ↦ P) (gaussianReal 0 Var[X 0; P].toNNReal) := by
     rw [show (fun (n : ℕ) ω ↦ √((n : ℝ) + 1) *
-        (((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.1 ω - ∫ ω', X 0 ω' ∂P)) =
+        (((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.val ω - ∫ ω', X 0 ω' ∂P)) =
         fun (n : ℕ) ω ↦ (√((n + 1 : ℕ) : ℝ))⁻¹ *
           (∑ k ∈ Finset.range (n + 1), X k ω - ((n + 1 : ℕ) : ℝ) * P[X 0]) from by
       funext n ω; rw [Fin.sum_univ_eq_sum_range (fun k ↦ X k ω) (n + 1), Nat.cast_add, Nat.cast_one]
@@ -1129,7 +955,7 @@ private lemma tendstoInDistribution_comp_sampleMean_uncond
     (Real.tendsto_sqrt_atTop.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds))
     tendsto_const_nhds huncond HasLaw.id (fun _ ↦ hg_meas.comp_aemeasurable
       ((Finset.aemeasurable_fun_sum Finset.univ fun k _ ↦
-        (hident k.1).aemeasurable_fst).const_mul _)) hg_deriv hg'_cont hW
+        (hident k.val).aemeasurable_fst).const_mul _)) hg_deriv hg'_cont hW
 
 private lemma comp_sampleMean_boot_kolmogorov_prob
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
@@ -1139,9 +965,9 @@ private lemma comp_sampleMean_boot_kolmogorov_prob
     (hg_deriv : ∀ᶠ x in 𝓝 (∫ ω, X 0 ω ∂P), HasDerivAt g (g' x) x)
     (hg'_cont : ContinuousAt g' (∫ ω, X 0 ω ∂P)) (hg'_ne : g' (∫ ω, X 0 ω ∂P) ≠ 0) :
     ∀ δ > 0, Tendsto (fun n : ℕ ↦ P.real {ω | δ < kolmogorovCdfDist
-      (cdf ((bootstrapSampleLaw (Fin (n + 1)) (fun k : Fin (n + 1) ↦ X k.1 ω)).map
+      (cdf ((bootstrapSampleLaw (Fin (n + 1)) (fun k : Fin (n + 1) ↦ X k.val ω)).map
         (fun y : Fin (n + 1) → ℝ ↦ √((n : ℝ) + 1) * (g (((n : ℝ) + 1)⁻¹ * ∑ i : Fin (n + 1), y i) -
-            g (((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.1 ω)))))
+            g (((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.val ω)))))
       (cdf (gaussianReal 0 (g' (∫ ω, X 0 ω ∂P) ^ 2 * Var[X 0; P]).toNNReal))}) atTop (𝓝 0) :=
   fun _ hδ ↦ tendsto_measureReal_gt_of_tendstoInMeasure_zero (fun _ _ ↦ by
       rw [kolmogorovCdfDist_def]; exact Real.sSup_nonneg (by rintro _ ⟨_, rfl⟩; exact abs_nonneg _))
@@ -1158,13 +984,13 @@ theorem tendsto_measureReal_mem_Icc_bootstrap_percentileCI_comp_sampleMean
     (hg'_cont : ContinuousAt g' (∫ ω, X 0 ω ∂P)) (hg'_ne : g' (∫ ω, X 0 ω ∂P) ≠ 0)
     {α₁ α₂ : ℝ} (hα₁ : 0 < α₁) (hα₂ : 0 < α₂) (hα_sum : α₁ + α₂ < 1) :
     Tendsto (fun n : ℕ ↦ P.real {ω | g (∫ ω', X 0 ω' ∂P) ∈ Set.Icc
-      (genInvCdf (cdf ((bootstrapSampleLaw (Fin (n + 1)) (fun k : Fin (n + 1) ↦ X k.1 ω)).map
+      (genInvCdf (cdf ((bootstrapSampleLaw (Fin (n + 1)) (fun k : Fin (n + 1) ↦ X k.val ω)).map
         (fun y : Fin (n + 1) → ℝ ↦ g (((n : ℝ) + 1)⁻¹ * ∑ i : Fin (n + 1), y i)))) α₁)
-      (genInvCdf (cdf ((bootstrapSampleLaw (Fin (n + 1)) (fun k : Fin (n + 1) ↦ X k.1 ω)).map
+      (genInvCdf (cdf ((bootstrapSampleLaw (Fin (n + 1)) (fun k : Fin (n + 1) ↦ X k.val ω)).map
         (fun y : Fin (n + 1) → ℝ ↦ g (((n : ℝ) + 1)⁻¹ * ∑ i : Fin (n + 1), y i)))) (1 - α₂))})
       atTop (𝓝 (1 - α₁ - α₂)) :=
   tendsto_measureReal_mem_Icc_percentileBootstrapCI_of_map
-    (fun n ω ↦ bootstrapSampleLaw (Fin (n + 1)) (fun k : Fin (n + 1) ↦ X k.1 ω))
+    (fun n ω ↦ bootstrapSampleLaw (Fin (n + 1)) (fun k : Fin (n + 1) ↦ X k.val ω))
     (Eventually.of_forall fun _ ↦ Real.sqrt_pos.mpr (by positivity))
     (fun n _ y ↦ g (((n : ℝ) + 1)⁻¹ * ∑ i : Fin (n + 1), y i))
     (fun _ _ ↦ (hg_meas.comp (by fun_prop : Measurable _)).aemeasurable)
@@ -1184,15 +1010,15 @@ theorem tendsto_measureReal_mem_Icc_bootstrap_basicCI_comp_sampleMean
     (hg'_cont : ContinuousAt g' (∫ ω, X 0 ω ∂P)) (hg'_ne : g' (∫ ω, X 0 ω ∂P) ≠ 0)
     {α₁ α₂ : ℝ} (hα₁ : 0 < α₁) (hα₂ : 0 < α₂) (hα_sum : α₁ + α₂ < 1) :
     Tendsto (fun n : ℕ ↦ P.real {ω | g (∫ ω', X 0 ω' ∂P) ∈ Set.Icc
-      (2 * g (((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.1 ω) - genInvCdf (cdf ((bootstrapSampleLaw
-        (Fin (n + 1)) (fun k : Fin (n + 1) ↦ X k.1 ω)).map
+      (2 * g (((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.val ω) - genInvCdf (cdf ((bootstrapSampleLaw
+        (Fin (n + 1)) (fun k : Fin (n + 1) ↦ X k.val ω)).map
         (fun y : Fin (n + 1) → ℝ ↦ g (((n : ℝ) + 1)⁻¹ * ∑ i : Fin (n + 1), y i)))) (1 - α₂))
-      (2 * g (((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.1 ω) - genInvCdf (cdf ((bootstrapSampleLaw
-        (Fin (n + 1)) (fun k : Fin (n + 1) ↦ X k.1 ω)).map
+      (2 * g (((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.val ω) - genInvCdf (cdf ((bootstrapSampleLaw
+        (Fin (n + 1)) (fun k : Fin (n + 1) ↦ X k.val ω)).map
         (fun y : Fin (n + 1) → ℝ ↦ g (((n : ℝ) + 1)⁻¹ * ∑ i : Fin (n + 1), y i)))) α₁)})
       atTop (𝓝 (1 - α₁ - α₂)) :=
   tendsto_measureReal_mem_Icc_basicBootstrapCI_of_map
-    (fun n ω ↦ bootstrapSampleLaw (Fin (n + 1)) (fun k : Fin (n + 1) ↦ X k.1 ω))
+    (fun n ω ↦ bootstrapSampleLaw (Fin (n + 1)) (fun k : Fin (n + 1) ↦ X k.val ω))
     (Eventually.of_forall fun _ ↦ Real.sqrt_pos.mpr (by positivity))
     (fun n _ y ↦ g (((n : ℝ) + 1)⁻¹ * ∑ i : Fin (n + 1), y i))
     (fun _ _ ↦ (hg_meas.comp (by fun_prop : Measurable _)).aemeasurable)
@@ -1209,9 +1035,9 @@ theorem tendsto_measureReal_mem_Icc_bootstrap_percentileCI_sampleMean
     (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
     {α₁ α₂ : ℝ} (hα₁ : 0 < α₁) (hα₂ : 0 < α₂) (hα_sum : α₁ + α₂ < 1) :
     Tendsto (fun n : ℕ ↦ P.real {ω | ∫ ω', X 0 ω' ∂P ∈ Set.Icc
-      (genInvCdf (cdf ((bootstrapSampleLaw (Fin (n + 1)) (fun k : Fin (n + 1) ↦ X k.1 ω)).map
+      (genInvCdf (cdf ((bootstrapSampleLaw (Fin (n + 1)) (fun k : Fin (n + 1) ↦ X k.val ω)).map
         (fun y : Fin (n + 1) → ℝ ↦ ((n : ℝ) + 1)⁻¹ * ∑ i : Fin (n + 1), y i))) α₁)
-      (genInvCdf (cdf ((bootstrapSampleLaw (Fin (n + 1)) (fun k : Fin (n + 1) ↦ X k.1 ω)).map
+      (genInvCdf (cdf ((bootstrapSampleLaw (Fin (n + 1)) (fun k : Fin (n + 1) ↦ X k.val ω)).map
         (fun y : Fin (n + 1) → ℝ ↦ ((n : ℝ) + 1)⁻¹ * ∑ i : Fin (n + 1), y i))) (1 - α₂))})
       atTop (𝓝 (1 - α₁ - α₂)) :=
   tendsto_measureReal_mem_Icc_bootstrap_percentileCI_comp_sampleMean hX hvar_ne hindep hident
@@ -1220,26 +1046,25 @@ theorem tendsto_measureReal_mem_Icc_bootstrap_percentileCI_sampleMean
 
 end BootstrapConfidenceIntervals
 
-/-! ### 4. Non-Vacuity and Sharpness Witnesses -/
+/-! ### 3. Non-Vacuity and Sharpness Witnesses -/
 
 section Witnesses
 
-/-- **Active non-vacuity witness on an i.i.d. Rademacher sequence**. -/
-theorem exists_bickelFreedman_rademacher_witness :
+private theorem exists_bickelFreedman_rademacher_witness :
     ∃ (P : Measure (ℕ → ℝ)) (_ : IsProbabilityMeasure P) (X : ℕ → (ℕ → ℝ) → ℝ), Var[X 0; P] = 1 ∧
       (∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ kolmogorovCdfDist
-        (cdf ((bootstrapSampleLaw (Fin (n + 1)) (fun k : Fin (n + 1) ↦ X k.1 ω)).map
+        (cdf ((bootstrapSampleLaw (Fin (n + 1)) (fun k : Fin (n + 1) ↦ X k.val ω)).map
           (fun y : Fin (n + 1) → ℝ ↦ √((n : ℝ) + 1) * (((n : ℝ) + 1)⁻¹ * ∑ i : Fin (n + 1), y i -
-              ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.1 ω))))
+              ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.val ω))))
         (cdf (gaussianReal 0 1))) atTop (𝓝 0)) ∧ (∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ kolmogorovCdfDist
-        (cdf ((bootstrapSampleLaw (Fin (n + 1)) (fun k : Fin (n + 1) ↦ X k.1 ω)).map
+        (cdf ((bootstrapSampleLaw (Fin (n + 1)) (fun k : Fin (n + 1) ↦ X k.val ω)).map
           (fun y : Fin (n + 1) → ℝ ↦ √((n : ℝ) + 1) *
             ((((n : ℝ) + 1)⁻¹ * ∑ i : Fin (n + 1), y i + 1) ^ 2 -
-              (((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.1 ω + 1) ^ 2))))
+              (((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), X k.val ω + 1) ^ 2))))
         (cdf (gaussianReal 0 4))) atTop (𝓝 0)) ∧ Tendsto (fun n : ℕ ↦ P.real {ω | (1 : ℝ) ∈ Set.Icc
-        (genInvCdf (cdf ((bootstrapSampleLaw (Fin (n + 1)) (fun k : Fin (n + 1) ↦ X k.1 ω)).map
+        (genInvCdf (cdf ((bootstrapSampleLaw (Fin (n + 1)) (fun k : Fin (n + 1) ↦ X k.val ω)).map
           (fun y : Fin (n + 1) → ℝ ↦ (((n : ℝ) + 1)⁻¹ * ∑ i : Fin (n + 1), y i + 1) ^ 2))) (1 / 20))
-        (genInvCdf (cdf ((bootstrapSampleLaw (Fin (n + 1)) (fun k : Fin (n + 1) ↦ X k.1 ω)).map
+        (genInvCdf (cdf ((bootstrapSampleLaw (Fin (n + 1)) (fun k : Fin (n + 1) ↦ X k.val ω)).map
           (fun y : Fin (n + 1) → ℝ ↦ (((n : ℝ) + 1)⁻¹ * ∑ i : Fin (n + 1), y i + 1) ^ 2)))
           (1 - 1 / 20))}) atTop (𝓝 (9 / 10 : ℝ)) := by
   let P : Measure (ℕ → ℝ) := Measure.infinitePi fun _ : ℕ ↦ TauCeti.Probability.rademacherMeasure
@@ -1287,8 +1112,8 @@ theorem exists_bickelFreedman_rademacher_witness :
         hg_meas hg_deriv hg'_cont hg'_ne (by norm_num : (0 : ℝ) < 1 / 20)
         (by norm_num : (0 : ℝ) < 1 / 20) (by norm_num : (1 / 20 : ℝ) + 1 / 20 < 1)
 
-/-- **Degenerate-variance witness**. -/
-theorem exists_bootstrap_degenerate_variance_witness : ∃ x : (n : ℕ) → Fin (n + 1) → ℝ, ∀ n : ℕ,
+private theorem exists_bootstrap_degenerate_variance_witness : ∃ x : (n : ℕ) → Fin (n + 1) → ℝ,
+      ∀ n : ℕ,
       (bootstrapSampleLaw (Fin (n + 1)) (x n)).map (fun y : Fin (n + 1) → ℝ ↦ √((n : ℝ) + 1) *
         (((n : ℝ) + 1)⁻¹ * ∑ i : Fin (n + 1), y i -
           ((n : ℝ) + 1)⁻¹ * ∑ k : Fin (n + 1), x n k)) = Measure.dirac 0 ∧
@@ -1453,7 +1278,7 @@ theorem exists_deterministic_spike_not_lindeberg_not_gaussian : ∃ x : (n : ℕ
           rw [show ((n : ℝ) + 1) / (n : ℝ) = 1 + (n : ℝ)⁻¹ by field_simp [hn_pos.ne']]
           exact (pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp ((n : ℝ)⁻¹)] :
               1 + (n : ℝ)⁻¹ ≤ Real.exp ((n : ℝ)⁻¹)) n).trans_eq
-            (by rw [← Real.exp_nat_mul, mul_inv_cancel₀ hn_pos.ne'])
+            (by rw [← Real.exp_natCast_mul, mul_inv_cancel₀ hn_pos.ne'])
         have hstep : ((n : ℝ) + 1) / (n : ℝ) ≤ 7 / 6 := by
           rw [div_le_iff₀ hn_pos]; linarith [show (6 : ℝ) ≤ n from by exact_mod_cast hn6]
         rw [pow_succ]; linarith [mul_le_mul hexp_n hstep (by positivity) (Real.exp_pos 1).le,

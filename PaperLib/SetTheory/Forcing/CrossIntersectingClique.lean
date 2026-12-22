@@ -50,6 +50,11 @@ This module develops coherent unbounded stabilization on `ω₁` over proper for
   `Forcing.CrossWitnessBox`, `Forcing.MatchesCrossBox`,
   `Forcing.exists_coherentlyUnbounded_crossBox`, `Forcing.compat_of_matchesCrossBox`,
   `Forcing.exists_twoStep_of_crossClique`.
+
+## References
+
+* Alan Dow, Klaas Pieter Hart, *$\mathsf{PFA}$ and $\omega_1$-free compact spaces*,
+  arXiv:2104.13698 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -212,15 +217,15 @@ def cliqueNameSetoid {P : Type u} [Preorder P]
     (W : (Ordinal.omega 1 : Ordinal.{u}).ToType →
       (Ordinal.omega 1 : Ordinal.{u}).ToType → RegularOpenAlgebra P) (p : P) :
     Setoid (CliqueLocalRep W p) where
-  r x y := ∀ r ≤ p, ∃ s ≤ r, ∃ c, x.1 s = some c ∧ y.1 s = some c
+  r x y := ∀ r ≤ p, ∃ s ≤ r, ∃ c, x.val s = some c ∧ y.val s = some c
   iseqv :=
-    { refl x r hrp := let ⟨s, hsr, c, hs⟩ := x.2.1.2 r hrp; ⟨s, hsr, c, hs, hs⟩
+    { refl x r hrp := let ⟨s, hsr, c, hs⟩ := x.property.1.2 r hrp; ⟨s, hsr, c, hs, hs⟩
       symm h r hrp := let ⟨s, hsr, c, hx, hy⟩ := h r hrp; ⟨s, hsr, c, hy, hx⟩
       trans {x y z} h₁ h₂ r hrp := by
         obtain ⟨s₁, hs₁r, c₁, hx₁, hy₁⟩ := h₁ r hrp
         obtain ⟨s₂, hs₂s₁, c₂, hy₂, hz₂⟩ := h₂ s₁ (hs₁r.trans hrp)
-        have hc : c₂ = c₁ := Option.some.inj (hy₂.symm.trans (y.2.1.1 hs₂s₁ hy₁))
-        exact ⟨s₂, hs₂s₁.trans hs₁r, c₂, hc ▸ x.2.1.1 hs₂s₁ hx₁, hz₂⟩ }
+        have hc : c₂ = c₁ := Option.some.inj (hy₂.symm.trans (y.property.1.1 hs₂s₁ hy₁))
+        exact ⟨s₂, hs₂s₁.trans hs₁r, c₂, hc ▸ x.property.1.1 hs₂s₁ hx₁, hz₂⟩ }
 
 /-- Quotient type of local names below `p : P` for finite `W`-cliques in `ω₁`. -/
 def CliqueName {P : Type u} [Preorder P]
@@ -233,7 +238,7 @@ def CliqueRawLe {P : Type u} [Preorder P]
     {W : (Ordinal.omega 1 : Ordinal.{u}).ToType →
       (Ordinal.omega 1 : Ordinal.{u}).ToType → RegularOpenAlgebra P} {p : P}
     (y x : CliqueLocalRep W p) : Prop :=
-  ∀ r ≤ p, ∃ s ≤ r, ∃ cy cx, y.1 s = some cy ∧ x.1 s = some cx ∧ cx ⊆ cy
+  ∀ r ≤ p, ∃ s ≤ r, ∃ cy cx, y.val s = some cy ∧ x.val s = some cx ∧ cx ⊆ cy
 
 /-- Congruence of `CliqueRawLe` across `cliqueNameSetoid`. -/
 theorem cliqueRawLe_congr {P : Type u} [Preorder P]
@@ -250,10 +255,10 @@ theorem cliqueRawLe_congr {P : Type u} [Preorder P]
     obtain ⟨s₁, hs₁r, cu, hu₁, hu₂⟩ := hu r hrp
     obtain ⟨s₂, hs₂s₁, cu', cv', hu₁', hv₁', hsub⟩ := huv s₁ (hs₁r.trans hrp)
     obtain ⟨s₃, hs₃s₂, cv, hv₁, hv₂⟩ := hv s₂ ((hs₂s₁.trans hs₁r).trans hrp)
-    have hcu : cu = cu' := Option.some.inj ((u₁.2.1.1 hs₂s₁ hu₁).symm.trans hu₁')
-    have hcv : cv' = cv := Option.some.inj ((v₁.2.1.1 hs₃s₂ hv₁').symm.trans hv₁)
+    have hcu : cu = cu' := Option.some.inj ((u₁.property.1.1 hs₂s₁ hu₁).symm.trans hu₁')
+    have hcv : cv' = cv := Option.some.inj ((v₁.property.1.1 hs₃s₂ hv₁').symm.trans hv₁)
     exact ⟨s₃, (hs₃s₂.trans hs₂s₁).trans hs₁r, cu, cv,
-      u₂.2.1.1 (hs₃s₂.trans hs₂s₁) hu₂, hv₂, hcu ▸ hcv ▸ hsub⟩
+      u₂.property.1.1 (hs₃s₂.trans hs₂s₁) hu₂, hv₂, hcu ▸ hcv ▸ hsub⟩
   exact ⟨aux hy hx, aux ((cliqueNameSetoid W p).symm hy) ((cliqueNameSetoid W p).symm hx)⟩
 
 /-- Forcing preorder on `CliqueName W p` by forced reverse subset inclusion `cx ⊆ cy`. -/
@@ -263,12 +268,12 @@ instance instPreorderCliqueName {P : Type u} [Preorder P]
     Preorder (CliqueName W p) where
   le := Quotient.lift₂ CliqueRawLe fun _ _ _ _ hy hx ↦ propext (cliqueRawLe_congr hy hx)
   le_refl := Quotient.ind fun x r hrp ↦
-    let ⟨s, hsr, c, hs⟩ := x.2.1.2 r hrp; ⟨s, hsr, c, c, hs, hs, Finset.Subset.refl c⟩
+    let ⟨s, hsr, c, hs⟩ := x.property.1.2 r hrp; ⟨s, hsr, c, c, hs, hs, Finset.Subset.refl c⟩
   le_trans := Quotient.ind fun z ↦ Quotient.ind fun y ↦ Quotient.ind fun x hzy hyx r hrp ↦ by
     obtain ⟨s₁, hs₁r, cz, cy₁, hz₁, hy₁, hsub₁⟩ := hzy r hrp
     obtain ⟨s₂, hs₂s₁, cy₂, cx, hy₂, hx₂, hsub₂⟩ := hyx s₁ (hs₁r.trans hrp)
-    have hcy : cy₁ = cy₂ := Option.some.inj ((y.2.1.1 hs₂s₁ hy₁).symm.trans hy₂)
-    exact ⟨s₂, hs₂s₁.trans hs₁r, cz, cx, z.2.1.1 hs₂s₁ hz₁, hx₂, hsub₂.trans (hcy ▸ hsub₁)⟩
+    have hcy : cy₁ = cy₂ := Option.some.inj ((y.property.1.1 hs₂s₁ hy₁).symm.trans hy₂)
+    exact ⟨s₂, hs₂s₁.trans hs₁r, cz, cx, z.property.1.1 hs₂s₁ hz₁, hx₂, hsub₂.trans (hcy ▸ hsub₁)⟩
 
 /-- Constant forced-clique name over `p : P` associated with `hc : IsForcedClique W p c`. -/
 noncomputable def cliqueConst {P : Type u} [Preorder P]
@@ -303,7 +308,7 @@ noncomputable instance instOrderTopCliqueName {P : Type u} [Preorder P]
     OrderTop (CliqueName W p) where
   top := cliqueConst W p ∅ (isForcedClique_empty W p)
   le_top := Quotient.ind fun x r hrp ↦
-    let ⟨s, hsr, c, hs⟩ := x.2.1.2 r hrp
+    let ⟨s, hsr, c, hs⟩ := x.property.1.2 r hrp
     ⟨s, hsr, c, ∅, hs, ite_eq_left (hsr.trans hrp), Finset.empty_subset c⟩
 
 /-- Ordering characterization between constant clique names over `p : P`. -/
@@ -330,13 +335,13 @@ noncomputable def cliqueFiber {P : Type u} [Preorder P]
     FiberedForcing P (CliqueName W) where
   res {_ _} h :=
     { toFun := Quotient.map'
-        (fun x ↦ ⟨x.1, ⟨x.2.1.1, fun r hr ↦ x.2.1.2 r (hr.trans h)⟩, x.2.2⟩)
+        (fun x ↦ ⟨x.val, ⟨x.property.1.1, fun r hr ↦ x.property.1.2 r (hr.trans h)⟩, x.property.2⟩)
         fun _ _ hx r hr ↦ hx r (hr.trans h)
       monotone' := Quotient.ind₂ fun _ _ hyx r hr ↦ hyx r (hr.trans h) }
   res_refl _ := Quotient.ind fun x ↦ Quotient.sound' fun r hr ↦
-    let ⟨s, hsr, c, hs⟩ := x.2.1.2 r hr; ⟨s, hsr, c, hs, hs⟩
+    let ⟨s, hsr, c, hs⟩ := x.property.1.2 r hr; ⟨s, hsr, c, hs, hs⟩
   res_trans {_ _ _} h₂ h₁ := Quotient.ind fun x ↦ Quotient.sound' fun r hr ↦
-    let ⟨s, hsr, c, hs⟩ := x.2.1.2 r ((hr.trans h₂).trans h₁); ⟨s, hsr, c, hs, hs⟩
+    let ⟨s, hsr, c, hs⟩ := x.property.1.2 r ((hr.trans h₂).trans h₁); ⟨s, hsr, c, hs, hs⟩
   res_top {_ _} hp := Quotient.sound' fun r hr ↦
     ⟨r, le_rfl, ∅, ite_eq_left (hr.trans hp), ite_eq_left hr⟩
 
@@ -360,9 +365,9 @@ theorem exists_cliqueConst_eq_res {P : Type u} [Preorder P]
       (hc : IsForcedClique W r c),
       (cliqueFiber W).res hr x = cliqueConst W r c hc := by
   obtain ⟨x_raw, rfl⟩ := Quotient.exists_rep x
-  obtain ⟨s, hsp, c, hs⟩ := x_raw.2.1.2 p le_rfl
-  exact ⟨s, hsp, c, x_raw.2.2 s c hs,
-    Quotient.sound' fun r hrs ↦ ⟨r, le_rfl, c, x_raw.2.1.1 hrs hs, ite_eq_left hrs⟩⟩
+  obtain ⟨s, hsp, c, hs⟩ := x_raw.property.1.2 p le_rfl
+  exact ⟨s, hsp, c, x_raw.property.2 s c hs,
+    Quotient.sound' fun r hrs ↦ ⟨r, le_rfl, c, x_raw.property.1.1 hrs hs, ite_eq_left hrs⟩⟩
 
 /-- `cliqueFiber W` satisfies `HasAntichainMixing` unconditionally over every `[Preorder P]`. -/
 theorem hasAntichainMixing_cliqueFiber {P : Type u} [Preorder P]
@@ -374,52 +379,53 @@ theorem hasAntichainMixing_cliqueFiber {P : Type u} [Preorder P]
   intro p x₀ A hA hanti y₀ hy₀
   obtain ⟨x, rfl⟩ := Quotient.exists_rep x₀
   choose y hy_rep using fun b : A ↦ Quotient.exists_rep (y₀ b)
-  let Br : P → Finset Ω → Prop := fun s c ↦ ∃ b : A, s ≤ b.1 ∧ (y b).1 s = some c
+  let Br : P → Finset Ω → Prop := fun s c ↦ ∃ b : A, s ≤ b.val ∧ (y b).val s = some c
   have hBr_uniq : ∀ {s : P} {c₁ c₂ : Finset Ω}, Br s c₁ → Br s c₂ → c₁ = c₂ := by
     rintro s c₁ c₂ ⟨b₁, hs₁, hc₁⟩ ⟨b₂, hs₂, hc₂⟩
-    obtain rfl : b₁ = b₂ := Subtype.ext (hanti.eq b₁.2 b₂.2 (compat_iff.mpr ⟨s, hs₁, hs₂⟩))
+    obtain rfl : b₁ = b₂ :=
+        Subtype.ext (hanti.eq b₁.property b₂.property (compat_iff.mpr ⟨s, hs₁, hs₂⟩))
     exact Option.some.inj (hc₁.symm.trans hc₂)
   let g : P → Option (Finset Ω) := fun s ↦
     if hb : ∃ c, Br s c then some (Classical.choose hb)
-    else if ∀ b ∈ A, ¬ Compat s b then x.1 s else none
+    else if ∀ b ∈ A, ¬ Compat s b then x.val s else none
   have hg_br : ∀ {s : P} {c : Finset Ω}, Br s c → g s = some c := fun hc ↦ by
     have hb : ∃ c', Br _ c' := ⟨_, hc⟩
     change (if h : ∃ c', Br _ c' then some (Classical.choose h) else _) = _
     rw [dite_eq_left hb]
     exact congrArg some (hBr_uniq (Classical.choose_spec hb) hc)
-  have hg_disj : ∀ {s : P}, (∀ b ∈ A, ¬ Compat s b) → g s = x.1 s := fun hd ↦ by
-    have hnb : ¬ ∃ c, Br _ c := fun ⟨_, b, hsb, _⟩ ↦ hd b.1 b.2 (compat_of_le_right hsb)
+  have hg_disj : ∀ {s : P}, (∀ b ∈ A, ¬ Compat s b) → g s = x.val s := fun hd ↦ by
+    have hnb : ¬ ∃ c, Br _ c := fun ⟨_, b, hsb, _⟩ ↦ hd b.val b.property (compat_of_le_right hsb)
     change (if h : ∃ c', Br _ c' then _ else if ∀ b ∈ A, ¬ Compat _ b then _ else none) = _
     rw [dite_eq_right hnb, ite_eq_left hd]
   have hg_loc : IsLocalName p g := by
     refine ⟨fun {s t c} hts hs ↦ ?_, fun r hrp ↦ ?_⟩
     · by_cases hb : ∃ c', Br s c'
       · obtain ⟨c', b, hsb, hc'⟩ := hb
-        exact (hg_br ⟨b, hts.trans hsb, (y b).2.1.1 hts hc'⟩).trans
+        exact (hg_br ⟨b, hts.trans hsb, (y b).property.1.1 hts hc'⟩).trans
           ((hg_br ⟨b, hsb, hc'⟩).symm.trans hs)
       · by_cases hd : ∀ b ∈ A, ¬ Compat s b
         · rw [hg_disj hd] at hs
           rw [hg_disj fun b hb hc ↦ hd b hb (hc.of_le_left hts)]
-          exact x.2.1.1 hts hs
+          exact x.property.1.1 hts hs
         · change (if h : ∃ c', Br s c' then _ else if ∀ b ∈ A, ¬ Compat s b then _ else none) =
             some c at hs
           rw [dite_eq_right hb, ite_eq_right hd] at hs; cases hs
     · by_cases hm : ∃ b ∈ A, Compat r b
       · obtain ⟨b, hb, hc⟩ := hm
         obtain ⟨s₁, hs₁r, hs₁b⟩ := compat_iff.mp hc
-        obtain ⟨s, hss₁, c, hs⟩ := (y ⟨b, hb⟩).2.1.2 s₁ hs₁b
+        obtain ⟨s, hss₁, c, hs⟩ := (y ⟨b, hb⟩).property.1.2 s₁ hs₁b
         exact ⟨s, hss₁.trans hs₁r, c, hg_br ⟨⟨b, hb⟩, hss₁.trans hs₁b, hs⟩⟩
       · push Not at hm
-        obtain ⟨s, hsr, c, hs⟩ := x.2.1.2 r hrp
+        obtain ⟨s, hsr, c, hs⟩ := x.property.1.2 r hrp
         exact ⟨s, hsr, c, (hg_disj fun b hb hc ↦ hm b hb (hc.of_le_left hsr)).trans hs⟩
   have hg_clq : ∀ s c, g s = some c → IsForcedClique W s c := fun s c hs ↦ by
     by_cases hb : ∃ c', Br s c'
     · obtain ⟨c', b, hsb, hc'⟩ := hb
       have heq := Option.some.inj ((hg_br ⟨b, hsb, hc'⟩).symm.trans hs)
-      exact heq ▸ (y b).2.2 s c' hc'
+      exact heq ▸ (y b).property.2 s c' hc'
     · by_cases hd : ∀ b ∈ A, ¬ Compat s b
       · rw [hg_disj hd] at hs
-        exact x.2.2 s c hs
+        exact x.property.2 s c hs
       · change (if h : ∃ c', Br s c' then _ else if ∀ b ∈ A, ¬ Compat s b then _ else none) =
           some c at hs
         rw [dite_eq_right hb, ite_eq_right hd] at hs; cases hs
@@ -429,18 +435,19 @@ theorem hasAntichainMixing_cliqueFiber {P : Type u} [Preorder P]
     · obtain ⟨b, hb, hc⟩ := hm
       obtain ⟨s₁, hs₁r, hs₁b⟩ := compat_iff.mp hc
       have hy_le : CliqueRawLe (y ⟨b, hb⟩)
-          ⟨x.1, ⟨x.2.1.1, fun r hr ↦ x.2.1.2 r (hr.trans (hA b hb))⟩, x.2.2⟩ := by
+          ⟨x.val, ⟨x.property.1.1, fun r hr ↦ x.property.1.2 r (hr.trans
+              (hA b hb))⟩, x.property.2⟩ := by
         have h := hy₀ ⟨b, hb⟩; rwa [← hy_rep ⟨b, hb⟩] at h
       obtain ⟨s, hss₁, cy, cx, hys, hxs, hsub⟩ := hy_le s₁ hs₁b
       exact ⟨s, hss₁.trans hs₁r, cy, cx, hg_br ⟨⟨b, hb⟩, hss₁.trans hs₁b, hys⟩, hxs, hsub⟩
     · push Not at hm
-      obtain ⟨s, hsr, c, hs⟩ := x.2.1.2 r hrp
+      obtain ⟨s, hsr, c, hs⟩ := x.property.1.2 r hrp
       exact ⟨s, hsr, c, c, (hg_disj fun b hb hc ↦ hm b hb (hc.of_le_left hsr)).trans hs, hs,
         Finset.Subset.refl c⟩
-  · have h_eq : (cliqueFiber W).res (hA b₀.1 b₀.2) (Quotient.mk'' zRep) = y₀ b₀ := by
+  · have h_eq : (cliqueFiber W).res (hA b₀.val b₀.property) (Quotient.mk'' zRep) = y₀ b₀ := by
       rw [← hy_rep b₀]
       refine Quotient.sound' fun r hrb₀ ↦ ?_
-      obtain ⟨s, hsr, c, hys⟩ := (y b₀).2.1.2 r hrb₀
+      obtain ⟨s, hsr, c, hys⟩ := (y b₀).property.1.2 r hrb₀
       exact ⟨s, hsr, c, hg_br ⟨b₀, hsr.trans hrb₀, hys⟩, hys⟩
     exact ⟨h_eq.le, h_eq.ge⟩
 
@@ -546,7 +553,7 @@ theorem exists_compat_or_root_petals_cliqueFiber {P : Type u} [Preorder P] [IsPr
     have hK_cnt : Countable Kprev :=
       ((Ordinal.countable_Iio_omegaOneToType γ₀).mono hsub_Iio).to_subtype
     obtain ⟨qStar, hqStar_r', δStar, hstab⟩ :=
-      exists_coherent_stabilization_of_isProper (fun α : Kprev ↦ Ψroot (insert α.1 R)) r'
+      exists_coherent_stabilization_of_isProper (fun α : Kprev ↦ Ψroot (insert α.val R)) r'
     obtain ⟨r'', hr''q, γ₁, hγ₁, η, hη, dom, hRdom, hcard, hdec⟩ :=
       hcohR qStar (hqStar_r'.trans hr'r₁) (max γ₀ δStar)
     have hγ₀_η : γ₀ ≤ η := ((le_max_left γ₀ δStar).trans hγ₁).trans hη
@@ -559,8 +566,8 @@ theorem exists_compat_or_root_petals_cliqueFiber {P : Type u} [Preorder P] [IsPr
     let α₀ : Kprev := ⟨β, lt_of_not_ge hlt, (Finset.mem_sdiff.mp hβ).2⟩
     obtain ⟨s, hsr'', γ, hγlt, hcase⟩ := hstab α₀ r'' hr''q
     rcases hcase with hc_unb | hno
-    · exact hR_max s ((hsr''.trans hr''r').trans hr'r₁) α₀.1 α₀.2.2 hc_unb
-    · have hins : insert α₀.1 R ⊆ dom :=
+    · exact hR_max s ((hsr''.trans hr''r').trans hr'r₁) α₀.val α₀.property.2 hc_unb
+    · have hins : insert α₀.val R ⊆ dom :=
         Finset.insert_subset_iff.mpr ⟨(Finset.mem_sdiff.mp hβ).1, hRdom⟩
       exact hno s le_rfl δStar hγlt.le ⟨η, hδ_η, dom, hins, hcard, hDec_mono hsr'' hdec⟩
 
@@ -997,8 +1004,8 @@ def MatchesCrossBox {P₁ : Type u} [Preorder P₁]
   (∃ (hr : r ≤ t₀) (hc : IsForcedClique W r dom),
     (cliqueFiber W).res hr (z η) = cliqueConst W r dom hc) ∧
   (∀ idx : Fin k, toRegularOpen r ≤ G ((dom \ R).orderEmbOfFin hcard idx) (y idx)) ∧
-  (∀ idx : Fin k, ∀ m ∈ bx.1.1 idx, toRegularOpen r ≤ a₁ (y idx) m) ∧
-  (∀ idx : Fin k, ∀ m ∈ bx.1.2 idx, toRegularOpen r ≤ b₁ (y idx) m)
+  (∀ idx : Fin k, ∀ m ∈ bx.val.1 idx, toRegularOpen r ≤ a₁ (y idx) m) ∧
+  (∀ idx : Fin k, ∀ m ∈ bx.val.2 idx, toRegularOpen r ≤ b₁ (y idx) m)
 
 /-- Downward monotonicity of `MatchesCrossBox` in `P₁`. -/
 theorem MatchesCrossBox.mono {P₁ : Type u} [Preorder P₁]
@@ -1070,39 +1077,39 @@ theorem exists_coherentlyUnbounded_crossBox {P₁ : Type u} [Preorder P₁] [IsP
   let OffDiag := {p : Fin k × Fin k // p.1 ≠ p.2}
   obtain ⟨s₃, hs₃s₂, mOff, hmOff⟩ := exists_le_forall_fintype_below
     (fun (p : OffDiag) (q : P₁) (m : ℕ) ↦
-      toRegularOpen q ≤ a₁ (y p.1.1) m ⊓ b₁ (y p.1.2) m ∨
-        toRegularOpen q ≤ a₁ (y p.1.2) m ⊓ b₁ (y p.1.1) m)
+      toRegularOpen q ≤ a₁ (y p.val.1) m ⊓ b₁ (y p.val.2) m ∨
+        toRegularOpen q ≤ a₁ (y p.val.2) m ⊓ b₁ (y p.val.1) m)
     (fun _ {_ _ _} hle h ↦ h.elim
       (fun h₁ ↦ Or.inl ((toRegularOpen.monotone hle).trans h₁))
       fun h₂ ↦ Or.inr ((toRegularOpen.monotone hle).trans h₂))
     (q₀ := s₂) (fun p q hqs₂ ↦ by
-      have hp₁ : petal p.1.1 ∈ dom :=
-        Finset.sdiff_subset (Finset.orderEmbOfFin_mem (dom \ R) hcard p.1.1)
-      have hp₂ : petal p.1.2 ∈ dom :=
-        Finset.sdiff_subset (Finset.orderEmbOfFin_mem (dom \ R) hcard p.1.2)
-      have hp_ne : petal p.1.1 ≠ petal p.1.2 :=
-        ((dom \ R).orderEmbOfFin hcard).injective.ne p.2
-      have hq_W : toRegularOpen q ≤ W (petal p.1.1) (petal p.1.2) :=
+      have hp₁ : petal p.val.1 ∈ dom :=
+        Finset.sdiff_subset (Finset.orderEmbOfFin_mem (dom \ R) hcard p.val.1)
+      have hp₂ : petal p.val.2 ∈ dom :=
+        Finset.sdiff_subset (Finset.orderEmbOfFin_mem (dom \ R) hcard p.val.2)
+      have hp_ne : petal p.val.1 ≠ petal p.val.2 :=
+        ((dom \ R).orderEmbOfFin hcard).injective.ne p.property
+      have hq_W : toRegularOpen q ≤ W (petal p.val.1) (petal p.val.2) :=
         isForcedClique_mono (hqs₂.trans hs₂s₁) hc_dom _ hp₁ _ hp₂ hp_ne
-      have hq_cp : toRegularOpen q ≤ crossPair a₁ b₁ (y p.1.1) (y p.1.2) :=
+      have hq_cp : toRegularOpen q ≤ crossPair a₁ b₁ (y p.val.1) (y p.val.2) :=
         (le_crossValPair_iff_of_le (hG_disj _) (hG_disj _)
-          ((toRegularOpen.monotone hqs₂).trans (hyG p.1.1))
-          ((toRegularOpen.monotone hqs₂).trans (hyG p.1.2))).mp hq_W
+          ((toRegularOpen.monotone hqs₂).trans (hyG p.val.1))
+          ((toRegularOpen.monotone hqs₂).trans (hyG p.val.2))).mp hq_W
       have hex_m : ∃ m : ℕ, toRegularOpen q ⊓
-          ((a₁ (y p.1.1) m ⊓ b₁ (y p.1.2) m) ⊔ (a₁ (y p.1.2) m ⊓ b₁ (y p.1.1) m)) ≠ ⊥ := by
+          ((a₁ (y p.val.1) m ⊓ b₁ (y p.val.2) m) ⊔ (a₁ (y p.val.2) m ⊓ b₁ (y p.val.1) m)) ≠ ⊥ := by
         by_contra! hall
         have h0 : toRegularOpen q = ⊥ := by
           calc toRegularOpen q
-              = toRegularOpen q ⊓ crossPair a₁ b₁ (y p.1.1) (y p.1.2) :=
+              = toRegularOpen q ⊓ crossPair a₁ b₁ (y p.val.1) (y p.val.2) :=
                 (inf_eq_left.mpr hq_cp).symm
             _ = ⨆ m : ℕ, toRegularOpen q ⊓
-                  ((a₁ (y p.1.1) m ⊓ b₁ (y p.1.2) m) ⊔ (a₁ (y p.1.2) m ⊓ b₁ (y p.1.1) m)) :=
+                  ((a₁ (y p.val.1) m ⊓ b₁ (y p.val.2) m) ⊔ (a₁ (y p.val.2) m ⊓ b₁ (y p.val.1) m)) :=
                 inf_iSup_eq _ _
             _ = ⊥ := iSup_eq_bot.mpr hall
         exact toRegularOpen_ne_bot q h0
       obtain ⟨m, hm_ne⟩ := hex_m
       rw [inf_sup_left] at hm_ne
-      by_cases hL : toRegularOpen q ⊓ (a₁ (y p.1.1) m ⊓ b₁ (y p.1.2) m) = ⊥
+      by_cases hL : toRegularOpen q ⊓ (a₁ (y p.val.1) m ⊓ b₁ (y p.val.2) m) = ⊥
       · rw [hL, bot_sup_eq] at hm_ne
         obtain ⟨u₀, hu₀⟩ := exists_toRegularOpen_le hm_ne
         obtain ⟨q', hq'u₀, hq'q⟩ := compat_iff.mp
@@ -1116,11 +1123,11 @@ theorem exists_coherentlyUnbounded_crossBox {P₁ : Type u} [Preorder P₁] [IsP
   obtain ⟨s₄, hs₄s₃, decAB, hdecAB⟩ := exists_le_forall_fintype_below
     (fun (pm : Fin k × Fin N) (q : P₁) (bb : Bool × Bool) ↦
       (match bb.1 with
-        | true => toRegularOpen q ≤ a₁ (y pm.1) pm.2.1
-        | false => toRegularOpen q ≤ (a₁ (y pm.1) pm.2.1)ᶜ) ∧
+        | true => toRegularOpen q ≤ a₁ (y pm.1) pm.2.val
+        | false => toRegularOpen q ≤ (a₁ (y pm.1) pm.2.val)ᶜ) ∧
       (match bb.2 with
-        | true => toRegularOpen q ≤ b₁ (y pm.1) pm.2.1
-        | false => toRegularOpen q ≤ (b₁ (y pm.1) pm.2.1)ᶜ))
+        | true => toRegularOpen q ≤ b₁ (y pm.1) pm.2.val
+        | false => toRegularOpen q ≤ (b₁ (y pm.1) pm.2.val)ᶜ))
     (fun _ {_ _} ⟨b₁, b₂⟩ hle ⟨h₁, h₂⟩ ↦
       ⟨by cases b₁ <;> exact (toRegularOpen.monotone hle).trans h₁,
        by cases b₂ <;> exact (toRegularOpen.monotone hle).trans h₂⟩)
@@ -1136,8 +1143,8 @@ theorem exists_coherentlyUnbounded_crossBox {P₁ : Type u} [Preorder P₁] [IsP
           obtain ⟨r', hr'w, hr'r₀⟩ := compat_iff.mp
             ((toRegularOpen_le_iff.mp (hw.trans inf_le_left)) w le_rfl)
           exact ⟨r', hr'r₀, true, (toRegularOpen.monotone hr'w).trans (hw.trans inf_le_right)⟩
-      obtain ⟨q₁, hq₁q, bA, hbA⟩ := hdec_one (a₁ (y pm.1) pm.2.1) q
-      obtain ⟨q₂, hq₂q₁, bB, hbB⟩ := hdec_one (b₁ (y pm.1) pm.2.1) q₁
+      obtain ⟨q₁, hq₁q, bA, hbA⟩ := hdec_one (a₁ (y pm.1) pm.2.val) q
+      obtain ⟨q₂, hq₂q₁, bB, hbB⟩ := hdec_one (b₁ (y pm.1) pm.2.val) q₁
       refine ⟨q₂, hq₂q₁.trans hq₁q, (bA, bB), ?_, hbB⟩
       cases bA <;> exact (toRegularOpen.monotone hq₂q₁).trans hbA)
   let Fa : Fin k → Finset ℕ := fun idx ↦
@@ -1152,7 +1159,7 @@ theorem exists_coherentlyUnbounded_crossBox {P₁ : Type u} [Preorder P₁] [IsP
     have hm_lt : mOff p < N :=
       Nat.lt_succ_of_le (Finset.le_sup (f := mOff) (Finset.mem_univ p))
     let mFin : Fin N := ⟨mOff p, hm_lt⟩
-    have hmem_a : ∀ j : Fin k, toRegularOpen s₄ ≤ a₁ (y j) mFin.1 → mFin.1 ∈ Fa j :=
+    have hmem_a : ∀ j : Fin k, toRegularOpen s₄ ≤ a₁ (y j) mFin.val → mFin.val ∈ Fa j :=
       fun j hle_a ↦ by
         refine Finset.mem_map.mpr ⟨mFin, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, rfl⟩
         have hA := (hdecAB (j, mFin)).1
@@ -1161,7 +1168,7 @@ theorem exists_coherentlyUnbounded_crossBox {P₁ : Type u} [Preorder P₁] [IsP
           exact False.elim (toRegularOpen_ne_bot s₄
             (le_bot_iff.mp ((le_inf hle_a hA).trans_eq inf_compl_eq_bot)))
         · rfl
-    have hmem_b : ∀ j : Fin k, toRegularOpen s₄ ≤ b₁ (y j) mFin.1 → mFin.1 ∈ Fb j :=
+    have hmem_b : ∀ j : Fin k, toRegularOpen s₄ ≤ b₁ (y j) mFin.val → mFin.val ∈ Fb j :=
       fun j hle_b ↦ by
         refine Finset.mem_map.mpr ⟨mFin, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, rfl⟩
         have hB := (hdecAB (j, mFin)).2
@@ -1171,13 +1178,13 @@ theorem exists_coherentlyUnbounded_crossBox {P₁ : Type u} [Preorder P₁] [IsP
             (le_bot_iff.mp ((le_inf hle_b hB).trans_eq inf_compl_eq_bot)))
         · rfl
     rcases hmOff p with h₁ | h₂
-    · have hs₄_₁ : toRegularOpen s₄ ≤ a₁ (y i) mFin.1 ⊓ b₁ (y i') mFin.1 :=
+    · have hs₄_₁ : toRegularOpen s₄ ≤ a₁ (y i) mFin.val ⊓ b₁ (y i') mFin.val :=
         (toRegularOpen.monotone hs₄s₃).trans h₁
-      exact ⟨mFin.1, Finset.mem_union_left _ (Finset.mem_inter.mpr
+      exact ⟨mFin.val, Finset.mem_union_left _ (Finset.mem_inter.mpr
         ⟨hmem_a i (hs₄_₁.trans inf_le_left), hmem_b i' (hs₄_₁.trans inf_le_right)⟩)⟩
-    · have hs₄_₂ : toRegularOpen s₄ ≤ a₁ (y i') mFin.1 ⊓ b₁ (y i) mFin.1 :=
+    · have hs₄_₂ : toRegularOpen s₄ ≤ a₁ (y i') mFin.val ⊓ b₁ (y i) mFin.val :=
         (toRegularOpen.monotone hs₄s₃).trans h₂
-      exact ⟨mFin.1, Finset.mem_union_right _ (Finset.mem_inter.mpr
+      exact ⟨mFin.val, Finset.mem_union_right _ (Finset.mem_inter.mpr
         ⟨hmem_a i' (hs₄_₂.trans inf_le_left), hmem_b i (hs₄_₂.trans inf_le_right)⟩)⟩
   let bx : CrossWitnessBox k := ⟨(Fa, Fb), hoff⟩
   have hs₄s₁ : s₄ ≤ s₁ := (hs₄s₃.trans hs₃s₂).trans hs₂s₁
@@ -1239,7 +1246,7 @@ theorem compat_of_matchesCrossBox {P₁ : Type u} [Preorder P₁]
     have hcp : toRegularOpen q ≤ crossPair a₁ b₁ (y₁ i) (y₂ i') := by
       by_cases hii' : i = i'
       · subst hii'; exact hdiag i
-      · obtain ⟨m₀, hm₀⟩ := bx.2 i i' hii'
+      · obtain ⟨m₀, hm₀⟩ := bx.property i i' hii'
         rcases Finset.mem_union.mp hm₀ with hm₁₂ | hm₂₁
         · obtain ⟨hma, hmb⟩ := Finset.mem_inter.mp hm₁₂
           exact le_iSup_of_le m₀ ((le_inf (ha₁_bx i m₀ hma) (hb₂_bx i' m₀ hmb)).trans le_sup_left)

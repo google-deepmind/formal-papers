@@ -44,18 +44,23 @@ spectral graph theory and quantum independence:
   `exists_hermitianWeightedAdjSet_fin_two_witness`, `exists_nonnegInertia_fin_three_witness`,
   `exists_quantumIndepNum_orthogonalityGraph_witness`.
 
-## Source correspondence (`QuantumIndependence.tex`)
+## Source correspondence
 
-- `\label{def:specgraph-nonneg-inertia}`, `\label{lem:sylvester}`, `\label{lem:monotone}`,
-  `\label{prop:specgraph-nonneg-inertia-calc}`: `nonnegInertia` API.
-- `\label{def:specgraph-hermitian-weighted-adj}`, `\label{thm:specgraph-hermitian-cvetkovic}`:
+-
+: `nonnegInertia` API.
+-:
   `hermitianWeightedAdjSet` and Hermitian Cvetković bound.
-- `\label{def:specgraph-quantum-indep}`, `\label{thm:specgraph-wea-quantum-inertia}`,
-  `\label{thm:specgraph-quantum-lovasz-hoffman}`: `IsQuantumIndepSet`, `quantumIndepNum`, bounds.
-- `\label{thm:specgraph-walsh-hadamard-quantum}`: Walsh–Hadamard bound.
-- `\label{conj:alpha 2}`, `\label{conj:random}`: `InertiaUnboundedOnAlphaTwoConjecture`,
+-
+: `IsQuantumIndepSet`, `quantumIndepNum`, bounds.
+- Walsh–Hadamard bound.
+-: `InertiaUnboundedOnAlphaTwoConjecture`,
   `InertiaRandomGraphConjecture`.
-- `\label{prop:specgraph-quantum-witnesses}`: finite non-vacuity witnesses.
+- finite non-vacuity witnesses.
+
+## References
+
+* Matthew Kwan, Yuval Wigderson, *The inertia bound is far from tight*, arXiv:2312.04925 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -358,20 +363,20 @@ theorem isQuantumIndepSet_iff {G : SimpleGraph V} [Fintype V] {d m : ℕ}
 theorem IsQuantumIndepSet.of_isNIndepSet [Fintype V] [DecidableEq V] {G : SimpleGraph V}
     {m : ℕ} {s : Finset V} (hs : G.IsNIndepSet m s) :
     let e := (Fintype.equivOfCardEq (by simp [hs.card_eq]) : Fin m ≃ s)
-    G.IsQuantumIndepSet 1 m fun i u ↦ if u = (e i).1 then 1 else 0 := by
+    G.IsQuantumIndepSet 1 m fun i u ↦ if u = (e i).val then 1 else 0 := by
   classical
   intro e
   refine ⟨Nat.one_pos, fun i u ↦ ?_, fun i ↦ by simp [Finset.sum_ite_eq'],
     fun i j u v hij huv ↦ ?_⟩
-  · by_cases h : u = (e i).1
+  · by_cases h : u = (e i).val
     · simp only [h, ↓reduceIte]; exact ⟨one_mul _, star_one _⟩
     · simp only [h, ↓reduceIte]; exact ⟨zero_mul _, star_zero _⟩
-  · by_cases hu : u = (e i).1 <;> by_cases hv : v = (e j).1
+  · by_cases hu : u = (e i).val <;> by_cases hv : v = (e j).val
     · exfalso
-      have hne : (e i).1 ≠ (e j).1 := fun h ↦ hij (e.injective (Subtype.ext h))
+      have hne : (e i).val ≠ (e j).val := fun h ↦ hij (e.injective (Subtype.ext h))
       rcases huv with rfl | hadj
       · exact hne (hu.symm.trans hv)
-      · exact hs.isIndepSet (e i).2 (e j).2 hne (hu ▸ hv ▸ hadj)
+      · exact hs.isIndepSet (e i).property (e j).property hne (hu ▸ hv ▸ hadj)
     · simp [hu, hv]
     · simp [hu]
     · simp [hu]
@@ -588,7 +593,7 @@ theorem quantumIndepNum_le_lovaszTheta (G : SimpleGraph V) :
   rw [quantumIndepNum_def]
   by_cases hne : {m : ℕ | ∃ d P, G.IsQuantumIndepSet d m P}.Nonempty
   · obtain ⟨d, P, hP⟩ := Nat.sSup_mem hne G.bddAbove_isQuantumIndepSet; exact hP.le_lovaszTheta
-  · simp only [Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty, Nat.bot_eq_zero, Nat.cast_zero]
+  · simp only [Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty, Nat.bot_eq_zero, Nat.cast_zero]
     rcases isEmpty_or_nonempty V with hV | hV
     · rw [G.lovaszTheta_eq_zero_of_isEmpty]
     · exact zero_le_one.trans G.one_le_lovaszTheta
@@ -685,9 +690,9 @@ theorem two_pow_div_le_quantumIndepNum_orthogonalityGraph (k : ℕ) :
   let H : AddSubgroup (Fin N → ZMod 2) := φH.range
   have hcard_H : Nat.card H = N := by
     have heqv : (Fin k → ZMod 2) ≃ H :=
-      { toFun := fun a ↦ ⟨φH a, a, rfl⟩, invFun := fun y ↦ y.2.choose
-        left_inv := fun a ↦ hφH_inj (⟨φH a, a, rfl⟩ : H).2.choose_spec
-        right_inv := fun y ↦ Subtype.ext y.2.choose_spec }
+      { toFun := fun a ↦ ⟨φH a, a, rfl⟩, invFun := fun y ↦ y.property.choose
+        left_inv := fun a ↦ hφH_inj (⟨φH a, a, rfl⟩ : H).property.choose_spec
+        right_inv := fun y ↦ Subtype.ext y.property.choose_spec }
     rw [← Nat.card_congr heqv, Nat.card_eq_fintype_card, Fintype.card_fun, Fintype.card_fin,
       ZMod.card]
   have hprod := H.card_mul_index
@@ -803,7 +808,7 @@ theorem two_pow_div_le_quantumIndepNum_orthogonalityGraph (k : ℕ) :
       simpa using h.symm
     have h1Q_zero : 1 - Q = 0 := by
       have hbot : LinearMap.range (1 - Q).mulVecLin = ⊥ :=
-        Submodule.finrank_eq_zero.mp (by simpa [Matrix.rank] using hrk)
+        Submodule.finrank_eq_zero.mp ((Matrix.finrank_range_mulVecLin _).trans hrk)
       ext r c; let ec : Fin N → ℂ := fun j ↦ if j = c then 1 else 0
       have hv : (1 - Q).mulVecLin ec ∈ (⊥ : Submodule ℂ (Fin N → ℂ)) :=
         hbot ▸ LinearMap.mem_range_self _ _

@@ -1,9 +1,11 @@
 module
 
+public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Upper
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Tricomi
 public import PaperLib.Analysis.SpecialFunctions.ExpLogIntegral.Complex
 public import PaperLib.Analysis.SpecialFunctions.IncompleteGammaPochhammer
 
+import PaperLib.Analysis.SpecialFunctions.ComplexIncompleteGammaExtra
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.ParametricIntegral
@@ -17,10 +19,12 @@ import Mathlib.NumberTheory.Harmonic.GammaDeriv
 
 This module defines and develops the complex upper incomplete Gamma function
 `Complex.incompleteGamma (a z : ℂ)` for arbitrary complex order `a : ℂ` and complex argument
-`z : ℂ` off the branch cut $(-\infty, 0]$, together with its multivalued universal-cover lifts on
-the logarithmic covering $\mathbb{C}$:
+`z : ℂ` (backed by `TauCeti`'s `Complex.upperIncompleteGamma` on `{0} ∪ Complex.slitPlane` and
+analytically continued to $(-\infty, 0)$ along the upper bank), together with its multivalued
+universal-cover lifts on the logarithmic covering $\mathbb{C}$:
 
-- **Definition and branch evaluation**: for $z \ne 0$ and $a \notin \{0, -1, -2, \dots\}$,
+- **Definition and branch evaluation**: equals `Complex.upperIncompleteGamma a z` on
+  `z = 0 ∨ z ∈ Complex.slitPlane`; for $z \ne 0$ and $a \notin \{0, -1, -2, \dots\}$,
   $$\Gamma(a, z) = \Gamma(a)\bigl(1 - z^a \gamma^*(a, z)\bigr)$$
   via Tricomi's entire function `Complex.tricomiIncompleteGamma`; at nonpositive integers
   $a = -n$ ($n \in \mathbb{N}$),
@@ -49,6 +53,8 @@ the logarithmic covering $\mathbb{C}$:
 ## Main declarations
 
 - `Complex.incompleteGamma`, `Complex.incompleteGamma_def`,
+  `Complex.incompleteGamma_eq_upperIncompleteGamma_of_mem_slitPlane`,
+  `Complex.incompleteGamma_zero_right_eq_upperIncompleteGamma`,
   `Complex.incompleteGamma_zero_right_of_re_pos`,
   `Complex.incompleteGamma_zero_right_of_re_nonpos`,
   `Complex.incompleteGamma_of_ne_neg_nat`, `Complex.incompleteGamma_neg_nat`.
@@ -64,8 +70,7 @@ the logarithmic covering $\mathbb{C}$:
   `Complex.lowerIncompleteGammaLog_add_two_pi_I_mul`,
   `Complex.incompleteGammaLog_add_two_pi_I_mul`, `Complex.incompleteGammaLog_log_eq`.
 - Concrete witnesses: `Complex.incompleteGamma_one_one`, `Complex.incompleteGamma_zero_I`,
-  `Complex.incompleteGamma_neg_one_one`, `Complex.incompleteGamma_two_one`,
-  `Complex.lowerIncompleteGammaLog_add_two_pi_I_half_witness`.
+  `Complex.incompleteGamma_neg_one_one`, `Complex.incompleteGamma_two_one`.
 -/
 
 public section
@@ -77,13 +82,7 @@ namespace Complex
 
 /-! ### Definition and Branch Evaluations -/
 
-section Definition
-
-/-- The complex upper incomplete Gamma function $\Gamma(a, z)$ with principal branch of $z^a$ and
-$E_1(z)$ along $(-\infty, 0]$: equals $\Gamma(a)(1 - z^a \gamma^*(a, z))$ away from $z = 0$ and
-$a \in -\mathbb{N}$, the finite exponential-integral continuation at $a = -n$, and the
-clamped complete Gamma value at $z = 0$. -/
-noncomputable def incompleteGamma (a z : ℂ) : ℂ :=
+private noncomputable def incompleteGammaCont (a z : ℂ) : ℂ :=
   @ite ℂ (z = 0) (Classical.propDecidable _)
     (@ite ℂ (0 < a.re) (Classical.propDecidable _) (Complex.Gamma a) 0)
     (@dite ℂ (∃ n : ℕ, a = -(n : ℂ)) (Classical.propDecidable _)
@@ -95,103 +94,73 @@ noncomputable def incompleteGamma (a z : ℂ) : ℂ :=
               ∑ k ∈ Finset.range n, (-1 : ℂ) ^ k * (k.factorial : ℂ) / z ^ (k + 1)))
       (fun _ ↦ Complex.Gamma a * (1 - z ^ a * Complex.tricomiIncompleteGamma a z)))
 
-/-- Definitional unfolding lemma for `Complex.incompleteGamma`. -/
-theorem incompleteGamma_def (a z : ℂ) :
-    incompleteGamma a z =
-      @ite ℂ (z = 0) (Classical.propDecidable _)
-        (@ite ℂ (0 < a.re) (Classical.propDecidable _) (Complex.Gamma a) 0)
-        (@dite ℂ (∃ n : ℕ, a = -(n : ℂ)) (Classical.propDecidable _)
-          (fun h ↦
-            let n := Classical.choose h
-            (-1 : ℂ) ^ n / (n.factorial : ℂ) *
-              (Complex.expIntegralE1 z -
-                Complex.exp (-z) *
-                  ∑ k ∈ Finset.range n, (-1 : ℂ) ^ k * (k.factorial : ℂ) / z ^ (k + 1)))
-          (fun _ ↦ Complex.Gamma a * (1 - z ^ a * Complex.tricomiIncompleteGamma a z))) := by
-  rfl
-
-end Definition
-
-/-- At `z = 0` with `0 < a.re`, `incompleteGamma a 0 = Complex.Gamma a`. -/
-@[simp, grind =]
-theorem incompleteGamma_zero_right_of_re_pos {a : ℂ} (ha : 0 < a.re) :
-    incompleteGamma a 0 = Complex.Gamma a := by
-  rw [incompleteGamma_def,
+private lemma incompleteGammaCont_zero_right_of_re_pos {a : ℂ} (ha : 0 < a.re) :
+    incompleteGammaCont a 0 = Complex.Gamma a := by
+  rw [incompleteGammaCont,
     (@ite_eq_left_iff _ _ (Classical.propDecidable _) _ _).mpr (fun h ↦ absurd rfl h),
     (@ite_eq_left_iff _ _ (Classical.propDecidable _) _ _).mpr (fun h ↦ absurd ha h)]
 
-/-- At `z = 0` with `a.re ≤ 0`, `incompleteGamma a 0 = 0`. -/
-@[simp, grind =]
-theorem incompleteGamma_zero_right_of_re_nonpos {a : ℂ} (ha : a.re ≤ 0) :
-    incompleteGamma a 0 = 0 := by
-  rw [incompleteGamma_def,
+private lemma incompleteGammaCont_zero_right_of_re_nonpos {a : ℂ} (ha : a.re ≤ 0) :
+    incompleteGammaCont a 0 = 0 := by
+  rw [incompleteGammaCont,
     (@ite_eq_left_iff _ _ (Classical.propDecidable _) _ _).mpr (fun h ↦ absurd rfl h),
     (@ite_eq_right_iff _ _ (Classical.propDecidable _) _ _).mpr
       (fun h ↦ absurd h (not_lt.mpr ha))]
 
-/-- Away from `z = 0` and nonpositive integer orders,
-$\Gamma(a, z) = \Gamma(a)\bigl(1 - z^a \gamma^*(a, z)\bigr)$. -/
-theorem incompleteGamma_of_ne_neg_nat {a z : ℂ} (hz : z ≠ 0) (ha : ∀ n : ℕ, a ≠ -(n : ℂ)) :
-    incompleteGamma a z = Complex.Gamma a * (1 - z ^ a * Complex.tricomiIncompleteGamma a z) := by
-  rw [incompleteGamma_def,
+private lemma incompleteGammaCont_of_ne_neg_nat {a z : ℂ} (hz : z ≠ 0)
+    (ha : ∀ n : ℕ, a ≠ -(n : ℂ)) :
+    incompleteGammaCont a z =
+      Complex.Gamma a * (1 - z ^ a * Complex.tricomiIncompleteGamma a z) := by
+  rw [incompleteGammaCont,
     (@ite_eq_right_iff _ _ (Classical.propDecidable _) _ _).mpr (fun h ↦ absurd h hz),
     (@dite_eq_right_iff _ _ (Classical.propDecidable _) _ _).mpr
       (fun ⟨n, hn⟩ ↦ absurd hn (ha n))]
 
-/-- At a nonpositive integer order `a = -n` and `z ≠ 0`,
-$$\Gamma(-n, z) = \frac{(-1)^n}{n!} \Bigl(E_1(z) - e^{-z}\sum_{k=0}^{n-1}
-  \frac{(-1)^k k!}{z^{k+1}}\Bigr).$$ -/
-theorem incompleteGamma_neg_nat (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
-    incompleteGamma (-(n : ℂ)) z =
+private lemma incompleteGammaCont_neg_nat (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
+    incompleteGammaCont (-(n : ℂ)) z =
       (-1 : ℂ) ^ n / (n.factorial : ℂ) *
         (Complex.expIntegralE1 z -
           Complex.exp (-z) *
             ∑ k ∈ Finset.range n, (-1 : ℂ) ^ k * (k.factorial : ℂ) / z ^ (k + 1)) := by
   have hex : ∃ m : ℕ, -(n : ℂ) = -(m : ℂ) := ⟨n, rfl⟩
-  rw [incompleteGamma_def,
+  rw [incompleteGammaCont,
     (@ite_eq_right_iff _ _ (Classical.propDecidable _) _ _).mpr (fun h ↦ absurd h hz),
     dite_eq_left hex]
   have hm : Classical.choose hex = n :=
     Nat.cast_injective (neg_inj.mp (Classical.choose_spec hex).symm)
   rw [hm]
 
-/-! ### Special Values and Functional Recurrence -/
+private lemma incompleteGammaCont_zero_left {z : ℂ} (hz : z ≠ 0) :
+    incompleteGammaCont 0 z = Complex.expIntegralE1 z := by
+  simpa using incompleteGammaCont_neg_nat 0 hz
 
-/-- At order `a = 0` and `z ≠ 0`, `incompleteGamma 0 z = Complex.expIntegralE1 z`. -/
-@[simp, grind =]
-theorem incompleteGamma_zero_left {z : ℂ} (hz : z ≠ 0) :
-    incompleteGamma 0 z = Complex.expIntegralE1 z := by
-  simpa using incompleteGamma_neg_nat 0 hz
-
-/-- At order `a = 1`, `incompleteGamma 1 z = Complex.exp (-z)` for every `z : ℂ`. -/
-@[simp, grind =]
-theorem incompleteGamma_one_left (z : ℂ) : incompleteGamma 1 z = Complex.exp (-z) := by
+private lemma incompleteGammaCont_one_left (z : ℂ) :
+    incompleteGammaCont 1 z = Complex.exp (-z) := by
   by_cases hz : z = 0
   · subst hz
-    rw [incompleteGamma_zero_right_of_re_pos (by simp), Complex.Gamma_one, neg_zero,
+    rw [incompleteGammaCont_zero_right_of_re_pos (by simp), Complex.Gamma_one, neg_zero,
       Complex.exp_zero]
   · have ha : ∀ n : ℕ, (1 : ℂ) ≠ -(n : ℂ) := fun n hn ↦ by
       have hre := congr_arg Complex.re hn
       simp only [one_re, neg_re, natCast_re] at hre
       linarith [Nat.cast_nonneg (α := ℝ) n]
-    rw [incompleteGamma_of_ne_neg_nat hz ha, Complex.Gamma_one, one_mul, Complex.cpow_one,
+    rw [incompleteGammaCont_of_ne_neg_nat hz ha, Complex.Gamma_one, one_mul, Complex.cpow_one,
       Complex.tricomiIncompleteGamma_one_left hz]
     field_simp [hz]
     ring
 
-/-- Global functional recurrence $\Gamma(a + 1, z) = a\,\Gamma(a, z) + z^a e^{-z}$ for every
-`a : ℂ` and `z ≠ 0`. -/
-theorem incompleteGamma_add_one (a : ℂ) {z : ℂ} (hz : z ≠ 0) :
-    incompleteGamma (a + 1) z = a * incompleteGamma a z + z ^ a * Complex.exp (-z) := by
+private lemma incompleteGammaCont_add_one (a : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    incompleteGammaCont (a + 1) z =
+      a * incompleteGammaCont a z + z ^ a * Complex.exp (-z) := by
   by_cases ha : ∃ n : ℕ, a = -(n : ℂ)
   · rcases ha with ⟨n, rfl⟩
     cases n with
     | zero =>
-      rw [Nat.cast_zero, neg_zero, zero_add, zero_mul, zero_add, incompleteGamma_one_left,
+      rw [Nat.cast_zero, neg_zero, zero_add, zero_mul, zero_add, incompleteGammaCont_one_left,
         Complex.cpow_zero, one_mul]
     | succ k =>
       have hsucc : -((k + 1 : ℕ) : ℂ) + 1 = -(k : ℂ) := by push_cast; ring
-      rw [hsucc, incompleteGamma_neg_nat k hz, incompleteGamma_neg_nat (k + 1) hz]
+      rw [hsucc, incompleteGammaCont_neg_nat k hz, incompleteGammaCont_neg_nat (k + 1) hz]
       have hk_fac : (k.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
       have hk1_ne : ((k + 1 : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k)
       have hpow_neg : z ^ (-((k + 1 : ℕ) : ℂ)) = (z ^ (k + 1))⁻¹ := by
@@ -227,7 +196,7 @@ theorem incompleteGamma_add_one (a : ℂ) {z : ℂ} (hz : z ≠ 0) :
       ha' (m + 1) (by push_cast; linear_combination hm)
     have ha0 : a ≠ 0 := by simpa using ha' 0
     have hG1 : Complex.Gamma (a + 1) ≠ 0 := Complex.Gamma_ne_zero ha1
-    rw [incompleteGamma_of_ne_neg_nat hz ha1, incompleteGamma_of_ne_neg_nat hz ha']
+    rw [incompleteGammaCont_of_ne_neg_nat hz ha1, incompleteGammaCont_of_ne_neg_nat hz ha']
     have hT := Complex.tricomiIncompleteGamma_eq_mul_tricomiIncompleteGamma_add_one a z
     have hrec : z * Complex.tricomiIncompleteGamma (a + 1) z =
         Complex.tricomiIncompleteGamma a z - Complex.exp (-z) / Complex.Gamma (a + 1) := by
@@ -249,6 +218,395 @@ theorem incompleteGamma_add_one (a : ℂ) {z : ℂ} (hz : z ≠ 0) :
       _ = a * (Complex.Gamma a * (1 - z ^ a * Complex.tricomiIncompleteGamma a z)) +
             z ^ a * Complex.exp (-z) := by
           rw [Complex.Gamma_add_one a ha0]; ring
+
+private lemma isOpen_ne_neg_nat : IsOpen {a : ℂ | ∀ n : ℕ, a ≠ -(n : ℂ)} := by
+  rw [isOpen_iff_mem_nhds]
+  intro a ha
+  obtain ⟨N, hN⟩ := exists_nat_gt (-a.re)
+  let V : Set ℂ := {w : ℂ | -(N : ℝ) < w.re} ∩ ⋂ n ∈ Finset.range N, {w : ℂ | w ≠ -(n : ℂ)}
+  have hV_open : IsOpen V :=
+    (isOpen_lt continuous_const Complex.continuous_re).inter
+      (isOpen_biInter_finset fun n _ ↦ isOpen_ne)
+  have haV : a ∈ V := by
+    refine ⟨by simpa [neg_lt] using hN, ?_⟩
+    simp only [mem_iInter, mem_ofPred_eq]
+    intro n _
+    exact ha n
+  refine mem_nhds_iff.mpr ⟨V, ?_, hV_open, haV⟩
+  intro w hw m hm
+  rcases lt_or_ge m N with hm_lt | hm_ge
+  · have hneq := mem_iInter.mp hw.2 m
+    simp only [mem_iInter, Finset.mem_range, mem_ofPred_eq] at hneq
+    exact hneq hm_lt hm
+  · have hre : -(N : ℝ) < w.re := hw.1
+    rw [hm, neg_re, natCast_re] at hre
+    have hle : (N : ℝ) ≤ (m : ℝ) := Nat.cast_le.mpr hm_ge
+    linarith
+
+private lemma differentiableAt_incompleteGammaCont_left_of_ne_neg_nat {a z : ℂ} (hz : z ≠ 0)
+    (ha : ∀ n : ℕ, a ≠ -(n : ℂ)) :
+    DifferentiableAt ℂ (fun w : ℂ ↦ incompleteGammaCont w z) a := by
+  have hev : (fun w : ℂ ↦ incompleteGammaCont w z) =ᶠ[𝓝 a]
+      fun w : ℂ ↦ Complex.Gamma w * (1 - z ^ w * Complex.tricomiIncompleteGamma w z) := by
+    filter_upwards [isOpen_ne_neg_nat.mem_nhds ha] with w hw
+    exact incompleteGammaCont_of_ne_neg_nat hz hw
+  have hG : DifferentiableAt ℂ Complex.Gamma a := Complex.differentiableAt_Gamma a ha
+  have hcpow : DifferentiableAt ℂ (fun w : ℂ ↦ z ^ w) a :=
+    ((Complex.hasStrictDerivAt_const_cpow (Or.inl hz)).hasDerivAt).differentiableAt
+  have hT : DifferentiableAt ℂ (fun w : ℂ ↦ Complex.tricomiIncompleteGamma w z) a :=
+    Complex.differentiable_tricomiIncompleteGamma_left z a
+  exact (hG.fun_mul
+    ((differentiableAt_const (1 : ℂ)).fun_sub (hcpow.fun_mul hT))).congr_of_eventuallyEq hev
+
+private lemma tendsto_incompleteGammaCont_left_zero {z : ℂ} (hz : z ≠ 0) :
+    Tendsto (fun a : ℂ ↦ incompleteGammaCont a z) (𝓝[≠] 0) (𝓝 (incompleteGammaCont 0 z)) := by
+  rw [incompleteGammaCont_zero_left hz, Complex.expIntegralE1_eq_tsum]
+  have hGamma_slope :
+      Tendsto (fun a : ℂ ↦ (Complex.Gamma (a + 1) - 1) / a) (𝓝[≠] 0)
+        (𝓝 (-(Real.eulerMascheroniConstant : ℂ))) := by
+    have hd : HasDerivAt (fun a : ℂ ↦ Complex.Gamma (a + 1))
+        (-(Real.eulerMascheroniConstant : ℂ)) 0 := by
+      have hG1 :
+          HasDerivAt Complex.Gamma (-(Real.eulerMascheroniConstant : ℂ)) ((0 : ℂ) + 1) := by
+        simpa [zero_add] using Complex.hasDerivAt_Gamma_one
+      have hcomp := (hG1.comp 0 ((hasDerivAt_id (0 : ℂ)).add_const 1)).congr_deriv (mul_one _)
+      convert hcomp using 1; rfl
+    have hsl := hasDerivAt_iff_tendsto_slope_zero.mp hd
+    refine hsl.congr' (Eventually.of_forall fun a ↦ ?_)
+    simp [zero_add, Complex.Gamma_one, smul_eq_mul, div_eq_inv_mul]
+  have hcpow_slope :
+      Tendsto (fun a : ℂ ↦ (z ^ a - 1) / a) (𝓝[≠] 0) (𝓝 (Complex.log z)) := by
+    have hd : HasDerivAt (fun a : ℂ ↦ z ^ a) (Complex.log z) 0 := by
+      have h0 := (Complex.hasStrictDerivAt_const_cpow (x := z) (y := 0) (Or.inl hz)).hasDerivAt
+      simpa [Complex.cpow_zero] using h0
+    have hsl := hasDerivAt_iff_tendsto_slope_zero.mp hd
+    refine hsl.congr' (Eventually.of_forall fun a ↦ ?_)
+    simp [zero_add, Complex.cpow_zero, smul_eq_mul, div_eq_inv_mul]
+  have hcpow_tend : Tendsto (fun a : ℂ ↦ z ^ a) (𝓝[≠] 0) (𝓝 1) := by
+    have hc : ContinuousAt (fun a : ℂ ↦ z ^ a) 0 :=
+      ((Complex.hasStrictDerivAt_const_cpow (x := z) (y := 0)
+        (Or.inl hz)).hasDerivAt).continuousAt
+    simpa [Complex.cpow_zero] using hc.tendsto.mono_left nhdsWithin_le_nhds
+  let F : ℕ → ℂ → ℂ := fun m a ↦
+    (-z) ^ (m + 1) / (((m + 1).factorial : ℂ) * (a + ((m + 1 : ℕ) : ℂ)))
+  have hF_cont : ∀ m : ℕ, ContinuousOn (F m) (Metric.ball (0 : ℂ) (1 / 2)) := by
+    intro m
+    refine ContinuousOn.div continuousOn_const ?_ fun a ha ↦ ?_
+    · exact continuousOn_const.mul (continuousOn_id.add continuousOn_const)
+    · have hfac : ((m + 1).factorial : ℂ) ≠ 0 :=
+        Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (m + 1))
+      have ha_norm : ‖a‖ < 1 / 2 := by simpa using Metric.mem_ball.mp ha
+      have hden_ne : a + ((m + 1 : ℕ) : ℂ) ≠ 0 := by
+        intro heq
+        have h1 : ((m + 1 : ℕ) : ℂ) = -a := by linear_combination heq
+        have hnorm := congr_arg norm h1
+        rw [norm_neg, Complex.norm_natCast] at hnorm
+        have hm1 : (1 : ℝ) ≤ ((m + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos m
+        linarith only [ha_norm, hnorm, hm1]
+      exact mul_ne_zero hfac hden_ne
+  let u : ℕ → ℝ := fun m ↦ 2 * ‖z‖ ^ (m + 1) / ((m + 1).factorial : ℝ)
+  have hu_sum : Summable u := by
+    have hshift : Summable (fun m : ℕ ↦ ‖z‖ ^ (m + 1) / ((m + 1).factorial : ℝ)) :=
+      (Real.summable_pow_div_factorial ‖z‖).comp_injective Nat.succ_injective
+    simpa [u, mul_div_assoc] using hshift.mul_left 2
+  have hF_bound : ∀ m a, a ∈ Metric.ball (0 : ℂ) (1 / 2) → ‖F m a‖ ≤ u m := by
+    intro m a ha
+    have ha_norm : ‖a‖ < 1 / 2 := by simpa using Metric.mem_ball.mp ha
+    have hden : (1 / 2 : ℝ) ≤ ‖a + ((m + 1 : ℕ) : ℂ)‖ := by
+      have h1 : (1 : ℝ) ≤ (m + 1 : ℕ) := by exact_mod_cast Nat.succ_pos m
+      have htri : ‖((m + 1 : ℕ) : ℂ)‖ ≤ ‖a + ((m + 1 : ℕ) : ℂ)‖ + ‖a‖ := by
+        calc
+          ‖((m + 1 : ℕ) : ℂ)‖ = ‖(a + ((m + 1 : ℕ) : ℂ)) - a‖ := by ring_nf
+          _ ≤ ‖a + ((m + 1 : ℕ) : ℂ)‖ + ‖a‖ := norm_sub_le _ _
+      rw [Complex.norm_natCast] at htri
+      linarith
+    dsimp only [F, u]
+    rw [norm_div, norm_pow, norm_neg, norm_mul, Complex.norm_natCast, div_eq_mul_inv,
+      mul_comm 2 (‖z‖ ^ (m + 1)), mul_div_assoc, mul_inv_rev, mul_comm (‖a + _‖⁻¹)]
+    calc
+      ‖z‖ ^ (m + 1) * (((m + 1).factorial : ℝ)⁻¹ * ‖a + ((m + 1 : ℕ) : ℂ)‖⁻¹)
+        ≤ ‖z‖ ^ (m + 1) * (((m + 1).factorial : ℝ)⁻¹ * 2) := by
+          gcongr
+          rw [inv_le_iff_one_le_mul₀ (by linarith)]
+          linarith
+      _ = ‖z‖ ^ (m + 1) * (2 / ((m + 1).factorial : ℝ)) := by ring
+  have hg_cont : ContinuousOn (fun a : ℂ ↦ ∑' m : ℕ, F m a) (Metric.ball (0 : ℂ) (1 / 2)) :=
+    continuousOn_tsum hF_cont hu_sum hF_bound
+  have hg_tend :
+      Tendsto (fun a : ℂ ↦ ∑' m : ℕ, F m a) (𝓝[≠] 0) (𝓝 (∑' m : ℕ, F m 0)) := by
+    have hca : ContinuousAt (fun a : ℂ ↦ ∑' m : ℕ, F m a) 0 :=
+      hg_cont.continuousAt (Metric.ball_mem_nhds (0 : ℂ) (by norm_num : (0 : ℝ) < 1 / 2))
+    exact hca.tendsto.mono_left nhdsWithin_le_nhds
+  have hsum_lim :
+      Tendsto
+        (fun a : ℂ ↦ (Complex.Gamma (a + 1) - 1) / a - (z ^ a - 1) / a -
+          z ^ a * ∑' m : ℕ, F m a)
+        (𝓝[≠] 0)
+        (𝓝 (-(Real.eulerMascheroniConstant : ℂ) - Complex.log z - 1 * ∑' m : ℕ, F m 0)) :=
+    (hGamma_slope.sub hcpow_slope).sub (hcpow_tend.mul hg_tend)
+  have hlim_eq :
+      -(Real.eulerMascheroniConstant : ℂ) - Complex.log z - 1 * ∑' m : ℕ, F m 0 =
+        -(Real.eulerMascheroniConstant : ℂ) - Complex.log z +
+          ∑' n : ℕ, (-1 : ℂ) ^ n * z ^ (n + 1) /
+            (((n + 1 : ℕ) : ℂ) * ((n + 1).factorial : ℂ)) := by
+    rw [one_mul, sub_eq_add_neg, ← tsum_neg]
+    congr 1
+    refine tsum_congr fun n ↦ ?_
+    dsimp only [F]
+    rw [zero_add, neg_pow, pow_succ, show (-1 : ℂ) ^ n * (-1 : ℂ) = -((-1 : ℂ) ^ n) by ring]
+    ring
+  rw [← hlim_eq]
+  refine hsum_lim.congr' ?_
+  have hmem : (Metric.ball (0 : ℂ) (1 / 2) ∩ {0}ᶜ) ∈ 𝓝[≠] (0 : ℂ) :=
+    inter_mem (nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℂ) (by norm_num : (0 : ℝ) < 1 / 2)))
+      self_mem_nhdsWithin
+  filter_upwards [hmem] with a ha
+  have ha0 : a ≠ 0 := by simpa using ha.2
+  have ha_ball : ‖a‖ < 1 / 2 := by simpa using Metric.mem_ball.mp ha.1
+  have ha_ne : ∀ n : ℕ, a ≠ -(n : ℂ) := by
+    intro n hn
+    cases n with
+    | zero => exact ha0 (by simpa using hn)
+    | succ k =>
+      have hnorm := congr_arg norm hn
+      rw [norm_neg, Complex.norm_natCast] at hnorm
+      have hk1 : (1 : ℝ) ≤ ((k + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos k
+      linarith only [ha_ball, hnorm, hk1]
+  have hG_ne : Complex.Gamma a ≠ 0 := Complex.Gamma_ne_zero ha_ne
+  have hT := Complex.hasSum_tricomiIncompleteGamma_of_ne_neg_natCast ha_ne z
+  have hT_mul := hT.mul_left (Complex.Gamma a)
+  have hsum_full :
+      HasSum (fun k : ℕ ↦ (-z) ^ k / ((k.factorial : ℂ) * (a + (k : ℂ))))
+        (Complex.Gamma a * Complex.tricomiIncompleteGamma a z) := by
+    refine hT_mul.congr_fun fun k ↦ ?_
+    rw [← mul_assoc, mul_inv_cancel₀ hG_ne, one_mul]
+  have hsplit := hsum_full.summable.tsum_eq_zero_add
+  rw [hsum_full.tsum_eq] at hsplit
+  have hterm0 : (-z) ^ 0 / (((0 : ℕ).factorial : ℂ) * (a + ((0 : ℕ) : ℂ))) = a⁻¹ := by
+    simp
+  rw [hterm0] at hsplit
+  have htail_eq :
+      (∑' k : ℕ, (-z) ^ (k + 1) / (((k + 1).factorial : ℂ) * (a + ((k + 1 : ℕ) : ℂ)))) =
+        ∑' m : ℕ, F m a := rfl
+  rw [htail_eq] at hsplit
+  rw [incompleteGammaCont_of_ne_neg_nat hz ha_ne, mul_sub, mul_one,
+    show Complex.Gamma a * (z ^ a * Complex.tricomiIncompleteGamma a z) =
+      z ^ a * (Complex.Gamma a * Complex.tricomiIncompleteGamma a z) by ring,
+    hsplit, Complex.Gamma_add_one a ha0]
+  field_simp [ha0]
+  ring
+
+private lemma differentiableAt_incompleteGammaCont_left_neg_nat (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
+    DifferentiableAt ℂ (fun a : ℂ ↦ incompleteGammaCont a z) (-(n : ℂ)) := by
+  induction n with
+  | zero =>
+    have hcont : ContinuousAt (fun a : ℂ ↦ incompleteGammaCont a z) 0 :=
+      continuousWithinAt_compl_self.mp (tendsto_incompleteGammaCont_left_zero hz)
+    have hdiff : DifferentiableOn ℂ (fun a : ℂ ↦ incompleteGammaCont a z)
+        (Metric.ball (0 : ℂ) 1 \ {0}) := by
+      intro a ha
+      have ha0 : a ≠ 0 := by simpa using ha.2
+      have ha_ball : ‖a‖ < 1 := by simpa using Metric.mem_ball.mp ha.1
+      have ha_ne : ∀ m : ℕ, a ≠ -(m : ℂ) := fun m hm ↦ by
+        cases m with
+        | zero => exact ha0 (by simpa using hm)
+        | succ k =>
+          have hnorm := congr_arg norm hm
+          rw [norm_neg, Complex.norm_natCast] at hnorm
+          have hk1 : (1 : ℝ) ≤ ((k + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos k
+          linarith only [ha_ball, hnorm, hk1]
+      exact (differentiableAt_incompleteGammaCont_left_of_ne_neg_nat
+        hz ha_ne).differentiableWithinAt
+    have hd_ball := (Complex.differentiableOn_compl_singleton_and_continuousAt_iff
+      (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)).mp ⟨hdiff, hcont⟩
+    simpa using hd_ball.differentiableAt (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)
+  | succ k ih =>
+    have hk1 : -((k + 1 : ℕ) : ℂ) ≠ 0 :=
+      neg_ne_zero.mpr (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k))
+    have hsucc : -((k + 1 : ℕ) : ℂ) + 1 = -(k : ℂ) := by push_cast; ring
+    have hev : (fun a : ℂ ↦ incompleteGammaCont a z) =ᶠ[𝓝 (-((k + 1 : ℕ) : ℂ))]
+        fun a : ℂ ↦ (incompleteGammaCont (a + 1) z - z ^ a * Complex.exp (-z)) / a := by
+      filter_upwards [isOpen_ne.mem_nhds hk1] with a (ha0 : a ≠ 0)
+      have hrec := incompleteGammaCont_add_one a hz
+      rw [hrec, add_sub_cancel_right, mul_div_cancel_left₀ _ ha0]
+    have hshift : DifferentiableAt ℂ (fun a : ℂ ↦ incompleteGammaCont (a + 1) z)
+        (-((k + 1 : ℕ) : ℂ)) := by
+      have hid : DifferentiableAt ℂ (fun a : ℂ ↦ a + 1) (-((k + 1 : ℕ) : ℂ)) :=
+        differentiableAt_id.add_const 1
+      have hih : DifferentiableAt ℂ (fun a : ℂ ↦ incompleteGammaCont a z)
+          (-((k + 1 : ℕ) : ℂ) + 1) := by
+        simpa [hsucc] using ih
+      exact hih.comp (-((k + 1 : ℕ) : ℂ)) hid
+    have hcpow : DifferentiableAt ℂ (fun a : ℂ ↦ z ^ a * Complex.exp (-z))
+        (-((k + 1 : ℕ) : ℂ)) :=
+      (((Complex.hasStrictDerivAt_const_cpow
+        (Or.inl hz)).hasDerivAt).differentiableAt).mul_const _
+    exact ((hshift.fun_sub hcpow).fun_div differentiableAt_id hk1).congr_of_eventuallyEq hev
+
+private lemma differentiable_incompleteGammaCont_left {z : ℂ} (hz : z ≠ 0) :
+    Differentiable ℂ (fun a : ℂ ↦ incompleteGammaCont a z) := by
+  intro a
+  by_cases ha : ∃ n : ℕ, a = -(n : ℂ)
+  · rcases ha with ⟨n, rfl⟩
+    exact differentiableAt_incompleteGammaCont_left_neg_nat n hz
+  · exact differentiableAt_incompleteGammaCont_left_of_ne_neg_nat hz (fun n hn ↦ ha ⟨n, hn⟩)
+
+private lemma incompleteGammaCont_eq_upperIncompleteGamma_zero (a : ℂ) :
+    incompleteGammaCont a 0 = Complex.upperIncompleteGamma a 0 := by
+  by_cases ha : 0 < a.re
+  · rw [incompleteGammaCont_zero_right_of_re_pos ha, Complex.upperIncompleteGamma_zero_right ha]
+  · have ha' : a.re ≤ 0 := not_lt.mp ha
+    have h0 := Complex.upperIncompleteGamma_ofReal a 0
+    simp only [ofReal_zero] at h0
+    rw [incompleteGammaCont_zero_right_of_re_nonpos ha', h0,
+      integral_undef (Complex.not_integrableOn_cpow_mul_exp_neg_Ioi_zero ha')]
+
+private lemma incompleteGammaCont_eq_upperIncompleteGamma_of_mem_slitPlane {a z : ℂ}
+    (hz : z ∈ slitPlane) :
+    incompleteGammaCont a z = Complex.upperIncompleteGamma a z := by
+  have hz0 : z ≠ 0 := slitPlane_ne_zero hz
+  have hne : ∀ {w : ℂ}, (∀ n : ℕ, w ≠ -(n : ℂ)) →
+      incompleteGammaCont w z = Complex.upperIncompleteGamma w z := by
+    intro w hw
+    have hG : Complex.Gamma w ≠ 0 := Complex.Gamma_ne_zero hw
+    have hreg := Complex.regularizedUpperGamma_eq_one_sub w hz
+    rw [Complex.regularizedUpperGamma_def,
+      Complex.slitUpperIncompleteGamma_eq_upperIncompleteGamma] at hreg
+    have hmul := congrArg (Complex.Gamma w * ·) hreg
+    rw [mul_div_cancel₀ _ hG] at hmul
+    rw [incompleteGammaCont_of_ne_neg_nat hz0 hw, hmul]
+  by_cases ha : ∃ n : ℕ, a = -(n : ℂ)
+  · rcases ha with ⟨n, rfl⟩
+    let seq : ℕ → ℂ := fun k ↦ -(n : ℂ) + ((((k : ℝ) + 2)⁻¹ : ℝ) : ℂ)
+    have hseq_ne : ∀ k m : ℕ, seq k ≠ -(m : ℂ) := fun k m heq ↦ by
+      have hre := congrArg Complex.re heq
+      simp only [seq, add_re, neg_re, natCast_re, ofReal_re] at hre
+      have h0 : 0 < ((k : ℝ) + 2)⁻¹ := inv_pos.mpr (by positivity)
+      have h1 : ((k : ℝ) + 2)⁻¹ < 1 :=
+        inv_lt_one_of_one_lt₀ (by linarith [Nat.cast_nonneg (α := ℝ) k])
+      have hint : ((n : ℝ) - (m : ℝ)) = ((k : ℝ) + 2)⁻¹ := by linarith
+      have : ((((n : ℤ) - (m : ℤ) : ℤ) : ℝ)) = ((k : ℝ) + 2)⁻¹ := by push_cast; exact hint
+      rcases Int.lt_or_le ((n : ℤ) - (m : ℤ)) 1 with hlt | hge
+      · have hle : ((n : ℤ) - (m : ℤ)) ≤ 0 := by omega
+        have hle0 : (((n : ℤ) - (m : ℤ) : ℤ) : ℝ) ≤ 0 := by exact_mod_cast hle
+        linarith
+      · have hge1 : (1 : ℝ) ≤ (((n : ℤ) - (m : ℤ) : ℤ) : ℝ) := by exact_mod_cast hge
+        linarith
+    have hseq_lim : Tendsto seq atTop (𝓝 (-(n : ℂ))) := by
+      have h0 : Tendsto (fun k : ℕ ↦ ((k : ℝ) + 2)⁻¹) atTop (𝓝 0) :=
+        tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
+      simpa [seq] using tendsto_const_nhds.add (continuous_ofReal.continuousAt.tendsto.comp h0)
+    have hcontL : Continuous (fun w : ℂ ↦ incompleteGammaCont w z) :=
+      (differentiable_incompleteGammaCont_left hz0).continuous
+    have hcontR : Continuous (fun w : ℂ ↦ Complex.upperIncompleteGamma w z) :=
+      (Complex.differentiable_upperIncompleteGamma_left hz).continuous
+    refine tendsto_nhds_unique (hcontL.continuousAt.tendsto.comp hseq_lim) ?_
+    refine (hcontR.continuousAt.tendsto.comp hseq_lim).congr' (Eventually.of_forall fun k ↦ ?_)
+    exact (hne (hseq_ne k)).symm
+  · exact hne (fun n hn ↦ ha ⟨n, hn⟩)
+
+section Definition
+
+/-- The complex upper incomplete Gamma function $\Gamma(a, z)$ backed by
+`TauCeti`'s `Complex.upperIncompleteGamma` on `{0} ∪ Complex.slitPlane` and analytically
+continued to $(-\infty, 0)$ via Tricomi's entire function and `Complex.expIntegralE1`. -/
+noncomputable def incompleteGamma (a z : ℂ) : ℂ :=
+  @ite ℂ (z = 0 ∨ z ∈ Complex.slitPlane) (Classical.propDecidable _)
+    (Complex.upperIncompleteGamma a z)
+    (incompleteGammaCont a z)
+
+private lemma incompleteGamma_eq_cont (a z : ℂ) :
+    incompleteGamma a z = incompleteGammaCont a z := by
+  rw [incompleteGamma]
+  split_ifs with hz
+  · rcases hz with rfl | hz_slit
+    · exact (incompleteGammaCont_eq_upperIncompleteGamma_zero a).symm
+    · exact (incompleteGammaCont_eq_upperIncompleteGamma_of_mem_slitPlane hz_slit).symm
+  · rfl
+
+/-- Identification of `Complex.incompleteGamma` with `TauCeti`'s `Complex.upperIncompleteGamma` on
+`Complex.slitPlane`. -/
+theorem incompleteGamma_eq_upperIncompleteGamma_of_mem_slitPlane {a z : ℂ} (hz : z ∈ slitPlane) :
+    incompleteGamma a z = Complex.upperIncompleteGamma a z := by
+  simp [incompleteGamma, hz]
+
+/-- Identification of `Complex.incompleteGamma` with `TauCeti`'s `Complex.upperIncompleteGamma` at
+`z = 0`. -/
+theorem incompleteGamma_zero_right_eq_upperIncompleteGamma (a : ℂ) :
+    incompleteGamma a 0 = Complex.upperIncompleteGamma a 0 := by
+  simp [incompleteGamma]
+
+/-- Definitional unfolding lemma for `Complex.incompleteGamma`. -/
+theorem incompleteGamma_def (a z : ℂ) :
+    incompleteGamma a z =
+      @ite ℂ (z = 0) (Classical.propDecidable _)
+        (@ite ℂ (0 < a.re) (Classical.propDecidable _) (Complex.Gamma a) 0)
+        (@dite ℂ (∃ n : ℕ, a = -(n : ℂ)) (Classical.propDecidable _)
+          (fun h ↦
+            let n := Classical.choose h
+            (-1 : ℂ) ^ n / (n.factorial : ℂ) *
+              (Complex.expIntegralE1 z -
+                Complex.exp (-z) *
+                  ∑ k ∈ Finset.range n, (-1 : ℂ) ^ k * (k.factorial : ℂ) / z ^ (k + 1)))
+          (fun _ ↦ Complex.Gamma a * (1 - z ^ a * Complex.tricomiIncompleteGamma a z))) :=
+  incompleteGamma_eq_cont a z
+
+end Definition
+
+/-- At `z = 0` with `0 < a.re`, `incompleteGamma a 0 = Complex.Gamma a`. -/
+@[simp, grind =]
+theorem incompleteGamma_zero_right_of_re_pos {a : ℂ} (ha : 0 < a.re) :
+    incompleteGamma a 0 = Complex.Gamma a := by
+  rw [incompleteGamma_eq_cont]
+  exact incompleteGammaCont_zero_right_of_re_pos ha
+
+/-- At `z = 0` with `a.re ≤ 0`, `incompleteGamma a 0 = 0`. -/
+@[simp, grind =]
+theorem incompleteGamma_zero_right_of_re_nonpos {a : ℂ} (ha : a.re ≤ 0) :
+    incompleteGamma a 0 = 0 := by
+  rw [incompleteGamma_eq_cont]
+  exact incompleteGammaCont_zero_right_of_re_nonpos ha
+
+/-- Away from `z = 0` and nonpositive integer orders,
+$\Gamma(a, z) = \Gamma(a)\bigl(1 - z^a \gamma^*(a, z)\bigr)$. -/
+theorem incompleteGamma_of_ne_neg_nat {a z : ℂ} (hz : z ≠ 0) (ha : ∀ n : ℕ, a ≠ -(n : ℂ)) :
+    incompleteGamma a z = Complex.Gamma a * (1 - z ^ a * Complex.tricomiIncompleteGamma a z) := by
+  rw [incompleteGamma_eq_cont]
+  exact incompleteGammaCont_of_ne_neg_nat hz ha
+
+/-- At a nonpositive integer order `a = -n` and `z ≠ 0`,
+$$\Gamma(-n, z) = \frac{(-1)^n}{n!} \Bigl(E_1(z) - e^{-z}\sum_{k=0}^{n-1}
+  \frac{(-1)^k k!}{z^{k+1}}\Bigr).$$ -/
+theorem incompleteGamma_neg_nat (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
+    incompleteGamma (-(n : ℂ)) z =
+      (-1 : ℂ) ^ n / (n.factorial : ℂ) *
+        (Complex.expIntegralE1 z -
+          Complex.exp (-z) *
+            ∑ k ∈ Finset.range n, (-1 : ℂ) ^ k * (k.factorial : ℂ) / z ^ (k + 1)) := by
+  rw [incompleteGamma_eq_cont]
+  exact incompleteGammaCont_neg_nat n hz
+
+/-! ### Special Values and Functional Recurrence -/
+
+/-- At order `a = 0` and `z ≠ 0`, `incompleteGamma 0 z = Complex.expIntegralE1 z`. -/
+@[simp, grind =]
+theorem incompleteGamma_zero_left {z : ℂ} (hz : z ≠ 0) :
+    incompleteGamma 0 z = Complex.expIntegralE1 z := by
+  rw [incompleteGamma_eq_cont]
+  exact incompleteGammaCont_zero_left hz
+
+/-- At order `a = 1`, `incompleteGamma 1 z = Complex.exp (-z)` for every `z : ℂ`. -/
+@[simp, grind =]
+theorem incompleteGamma_one_left (z : ℂ) : incompleteGamma 1 z = Complex.exp (-z) := by
+  rw [incompleteGamma_eq_cont]
+  exact incompleteGammaCont_one_left z
+
+/-- Global functional recurrence $\Gamma(a + 1, z) = a\,\Gamma(a, z) + z^a e^{-z}$ for every
+`a : ℂ` and `z ≠ 0`. -/
+theorem incompleteGamma_add_one (a : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    incompleteGamma (a + 1) z = a * incompleteGamma a z + z ^ a * Complex.exp (-z) := by
+  rw [incompleteGamma_eq_cont, incompleteGamma_eq_cont]
+  exact incompleteGammaCont_add_one a hz
 
 /-- Erlang polynomial closed form for nonnegative integer order `n + 1` and all `z : ℂ`:
 $$\Gamma(n + 1, z) = n!\, e^{-z} \sum_{k=0}^{n} \frac{z^k}{k!}.$$ -/
@@ -281,112 +639,13 @@ theorem incompleteGamma_nat_add_one (n : ℕ) (z : ℂ) :
 
 /-! ### Compatibility with Real and Half-Real Incomplete Gamma Functions -/
 
-private lemma incompleteGamma_eq_upperIncompleteGamma_of_re_pos {a : ℂ} (ha : 0 < a.re) {x : ℝ}
-    (hx : 0 < x) :
-    incompleteGamma a (x : ℂ) = PaperLib.IncompleteGamma.upperIncompleteGamma a x := by
-  have ha_ne : ∀ n : ℕ, a ≠ -(n : ℂ) := fun n hn ↦ by
-    have hre := congr_arg Complex.re hn
-    simp only [neg_re, natCast_re] at hre
-    linarith [Nat.cast_nonneg (α := ℝ) n]
-  have hxC : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr hx.ne'
-  have hG : Complex.Gamma a ≠ 0 := Complex.Gamma_ne_zero ha_ne
-  rw [incompleteGamma_of_ne_neg_nat hxC ha_ne,
-    Complex.tricomiIncompleteGamma_eq_integral ha (x : ℂ),
-    Complex.upperIncompleteGamma_eq_gamma_sub ha x,
-    Complex.lowerIncompleteGamma_eq_partialGamma ha hx.le, Complex.partialGamma]
-  have hmul : Complex.Gamma a *
-      (1 - (x : ℂ) ^ a *
-        ((Complex.Gamma a)⁻¹ *
-          ∫ t in (0 : ℝ)..1, (t : ℂ) ^ (a - 1) * Complex.exp (-((x : ℂ) * (t : ℂ))))) =
-      Complex.Gamma a -
-        (x : ℂ) ^ a *
-          ∫ t in (0 : ℝ)..1, (t : ℂ) ^ (a - 1) * Complex.exp (-((x : ℂ) * (t : ℂ))) := by
-    field_simp [hG]
-  rw [hmul]
-  congr 1
-  let g : ℝ → ℂ := fun u ↦ (u : ℂ) ^ (a - 1) * Complex.exp (-u)
-  have hcov : ∫ t in (0 : ℝ)..1, g (x * t) =
-      x⁻¹ • ∫ u in (0 : ℝ)..x, g u := by
-    simpa [mul_zero, mul_one] using
-      intervalIntegral.integral_comp_mul_left g hx.ne' (a := 0) (b := 1)
-  have hcongr : (x : ℂ) ^ a *
-      ∫ t in (0 : ℝ)..1, (t : ℂ) ^ (a - 1) * Complex.exp (-((x : ℂ) * (t : ℂ))) =
-      (x : ℂ) * ∫ t in (0 : ℝ)..1, g (x * t) := by
-    rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_const_mul]
-    refine intervalIntegral.integral_congr_ae (Eventually.of_forall fun t ht ↦ ?_)
-    rw [uIoc_of_le zero_le_one] at ht
-    have ht0 : 0 < t := ht.1
-    dsimp only [g]
-    have hpow1 : (x : ℂ) ^ a = (x : ℂ) * (x : ℂ) ^ (a - 1) := by
-      conv_lhs =>
-        rw [show a = 1 + (a - 1) by ring, Complex.cpow_add 1 (a - 1) hxC, Complex.cpow_one]
-    have hpow2 : ((x * t : ℝ) : ℂ) ^ (a - 1) = (x : ℂ) ^ (a - 1) * (t : ℂ) ^ (a - 1) := by
-      rw [ofReal_mul, Complex.mul_cpow_ofReal_nonneg hx.le ht0.le]
-    rw [hpow1, hpow2, ofReal_mul]
-    ring
-  rw [hcongr, hcov, Complex.real_smul]
-  have hinv : (x : ℂ) * ((x⁻¹ : ℝ) : ℂ) = 1 := by
-    rw [ofReal_inv, mul_inv_cancel₀ hxC]
-  rw [← mul_assoc, hinv, one_mul]
-  refine intervalIntegral.integral_congr_ae (Eventually.of_forall fun u _ ↦ ?_)
-  dsimp only [g]
-  rw [mul_comm, ← Complex.ofReal_neg, ← Complex.ofReal_exp]
-
-private lemma incompleteGamma_zero_left_eq_upperIncompleteGamma {x : ℝ} (hx : 0 < x) :
-    incompleteGamma 0 (x : ℂ) = PaperLib.IncompleteGamma.upperIncompleteGamma 0 x := by
-  have hxC : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr hx.ne'
-  rw [incompleteGamma_zero_left hxC, Complex.expIntegralE1_ofReal_pos hx,
-    Real.expIntegralE1_apply,
-    PaperLib.IncompleteGamma.upperIncompleteGamma_eq_integral hx.le (Or.inr hx)]
-  have hcomm := Complex.ofRealCLM.integral_comp_comm (Real.integrableOn_exp_neg_div_Ioi hx)
-  change Complex.ofRealCLM (∫ t in Ioi x, Real.exp (-t) / t) = _
-  rw [← hcomm]
-  refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
-  change ((Real.exp (-t) / t : ℝ) : ℂ) = (t : ℂ) ^ ((0 : ℂ) - 1) * Complex.exp (-t)
-  rw [zero_sub, Complex.cpow_neg_one, ofReal_div, ofReal_exp, ofReal_neg, div_eq_mul_inv,
-    mul_comm]
-
 /-- Compatibility with `PaperLib.IncompleteGamma.upperIncompleteGamma` for every `a : ℂ` and
 real `x > 0`. -/
 theorem incompleteGamma_eq_upperIncompleteGamma (a : ℂ) {x : ℝ} (hx : 0 < x) :
     incompleteGamma a (x : ℂ) = PaperLib.IncompleteGamma.upperIncompleteGamma a x := by
-  have hxC : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr hx.ne'
-  by_cases ha : ∃ n : ℕ, a = -(n : ℂ)
-  · rcases ha with ⟨n, rfl⟩
-    induction n with
-    | zero =>
-      simpa using incompleteGamma_zero_left_eq_upperIncompleteGamma hx
-    | succ k ih =>
-      have hk1 : -((k + 1 : ℕ) : ℂ) ≠ 0 :=
-        neg_ne_zero.mpr (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k))
-      have hsucc : -((k + 1 : ℕ) : ℂ) + 1 = -(k : ℂ) := by push_cast; ring
-      have h1 := incompleteGamma_add_one (-((k + 1 : ℕ) : ℂ)) hxC
-      have h2 := Complex.upperIncompleteGamma_add_one_of_pos_right (-((k + 1 : ℕ) : ℂ)) hx
-      rw [hsucc, ih] at h1
-      rw [hsucc] at h2
-      refine mul_left_cancel₀ hk1 ?_
-      linear_combination h2 - h1
-  · have ha' : ∀ n : ℕ, a ≠ -(n : ℂ) := fun n hn ↦ ha ⟨n, hn⟩
-    clear ha
-    obtain ⟨N, hN⟩ := exists_nat_gt (-a.re)
-    induction N generalizing a with
-    | zero =>
-      refine incompleteGamma_eq_upperIncompleteGamma_of_re_pos ?_ hx
-      simpa using hN
-    | succ k ih =>
-      have ha1 : ∀ n : ℕ, a + 1 ≠ -(n : ℂ) := fun n hn ↦
-        ha' (n + 1) (by push_cast; linear_combination hn)
-      have ha0 : a ≠ 0 := by simpa using ha' 0
-      have hN' : -((a + 1).re) < k := by
-        rw [add_re, one_re]
-        push_cast at hN
-        linarith
-      have hih := ih (a + 1) ha1 hN'
-      have h1 := incompleteGamma_add_one a hxC
-      have h2 := Complex.upperIncompleteGamma_add_one_of_pos_right a hx
-      rw [hih] at h1
-      refine mul_left_cancel₀ ha0 ?_
-      linear_combination h2 - h1
+  rw [incompleteGamma_eq_upperIncompleteGamma_of_mem_slitPlane (ofReal_mem_slitPlane.mpr hx),
+    Complex.upperIncompleteGamma_ofReal,
+    PaperLib.IncompleteGamma.upperIncompleteGamma_eq_integral hx.le (Or.inr hx)]
 
 /-- Compatibility with `Real.upperIncompleteGamma` for all `s : ℝ` and `0 ≤ x`. -/
 theorem incompleteGamma_ofReal_eq (s : ℝ) {x : ℝ} (hx : 0 ≤ x) :
@@ -408,92 +667,10 @@ $\frac{\partial}{\partial z}\Gamma(a, z) = -z^{a-1} e^{-z}$ for every `a : ℂ` 
 `z ∈ Complex.slitPlane`. -/
 theorem hasDerivAt_incompleteGamma_right (a : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     HasDerivAt (incompleteGamma a) (-(z ^ (a - 1) * Complex.exp (-z))) z := by
-  have hz0 : z ≠ 0 := slitPlane_ne_zero hz
-  by_cases ha : ∃ n : ℕ, a = -(n : ℂ)
-  · rcases ha with ⟨n, rfl⟩
-    induction n with
-    | zero =>
-      rw [Nat.cast_zero, neg_zero]
-      have hev : incompleteGamma 0 =ᶠ[𝓝 z] Complex.expIntegralE1 := by
-        filter_upwards [isOpen_slitPlane.mem_nhds hz] with w hw
-        exact incompleteGamma_zero_left (slitPlane_ne_zero hw)
-      have hd := (Complex.hasDerivAt_expIntegralE1 hz).congr_of_eventuallyEq hev
-      refine hd.congr_deriv ?_
-      rw [zero_sub, Complex.cpow_neg_one]
-      ring
-    | succ k ih =>
-      have hk1 : -((k + 1 : ℕ) : ℂ) ≠ 0 :=
-        neg_ne_zero.mpr (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k))
-      have hsucc : -((k + 1 : ℕ) : ℂ) + 1 = -(k : ℂ) := by push_cast; ring
-      have hcpow : HasDerivAt (fun w : ℂ ↦ w ^ (-((k + 1 : ℕ) : ℂ)))
-          (-((k + 1 : ℕ) : ℂ) * z ^ (-((k + 1 : ℕ) : ℂ) - 1)) z := by
-        simpa using (hasDerivAt_id z).cpow_const hz
-      have hexp : HasDerivAt (fun w : ℂ ↦ Complex.exp (-w)) (-Complex.exp (-z)) z := by
-        simpa using (hasDerivAt_neg z).cexp
-      have hnum : HasDerivAt
-          (fun w : ℂ ↦ incompleteGamma (-(k : ℂ)) w -
-            w ^ (-((k + 1 : ℕ) : ℂ)) * Complex.exp (-w))
-          (-(z ^ (-(k : ℂ) - 1) * Complex.exp (-z)) -
-            (-((k + 1 : ℕ) : ℂ) * z ^ (-((k + 1 : ℕ) : ℂ) - 1) * Complex.exp (-z) +
-              z ^ (-((k + 1 : ℕ) : ℂ)) * (-Complex.exp (-z)))) z :=
-        ih.fun_sub (hcpow.fun_mul hexp)
-      have hev : incompleteGamma (-((k + 1 : ℕ) : ℂ)) =ᶠ[𝓝 z]
-          fun w : ℂ ↦
-            (incompleteGamma (-(k : ℂ)) w - w ^ (-((k + 1 : ℕ) : ℂ)) * Complex.exp (-w)) /
-              (-((k + 1 : ℕ) : ℂ)) := by
-        filter_upwards [isOpen_slitPlane.mem_nhds hz] with w hw
-        have hw0 : w ≠ 0 := slitPlane_ne_zero hw
-        have hrec := incompleteGamma_add_one (-((k + 1 : ℕ) : ℂ)) hw0
-        rw [hsucc] at hrec
-        rw [hrec]
-        field_simp [hk1]
-        ring
-      have hd := (hnum.div_const (-((k + 1 : ℕ) : ℂ))).congr_of_eventuallyEq hev
-      refine hd.congr_deriv ?_
-      have hpow_eq : z ^ (-(k : ℂ) - 1) = z ^ (-((k + 1 : ℕ) : ℂ)) := by
-        congr 1; push_cast; ring
-      rw [hpow_eq]
-      field_simp [hk1]
-      ring
-  · have ha' : ∀ n : ℕ, a ≠ -(n : ℂ) := fun n hn ↦ ha ⟨n, hn⟩
-    have ha0 : a ≠ 0 := by simpa using ha' 0
-    have ha1 : ∀ m : ℕ, a + 1 ≠ -(m : ℂ) := fun m hm ↦
-      ha' (m + 1) (by push_cast; linear_combination hm)
-    have hG1 : Complex.Gamma (a + 1) ≠ 0 := Complex.Gamma_ne_zero ha1
-    have hcpow : HasDerivAt (fun w : ℂ ↦ w ^ a) (a * z ^ (a - 1)) z := by
-      simpa using (hasDerivAt_id z).cpow_const hz
-    have hT := Complex.hasDerivAt_tricomiIncompleteGamma a z
-    have hprod : HasDerivAt
-        (fun w : ℂ ↦ Complex.Gamma a * (1 - w ^ a * Complex.tricomiIncompleteGamma a w))
-        (Complex.Gamma a *
-          (0 - (a * z ^ (a - 1) * Complex.tricomiIncompleteGamma a z +
-            z ^ a * (-a * Complex.tricomiIncompleteGamma (a + 1) z)))) z :=
-      ((hasDerivAt_const z (1 : ℂ)).fun_sub (hcpow.fun_mul hT)).const_mul (Complex.Gamma a)
-    have hev : incompleteGamma a =ᶠ[𝓝 z]
-        fun w : ℂ ↦ Complex.Gamma a * (1 - w ^ a * Complex.tricomiIncompleteGamma a w) := by
-      filter_upwards [isOpen_slitPlane.mem_nhds hz] with w hw
-      exact incompleteGamma_of_ne_neg_nat (slitPlane_ne_zero hw) ha'
-    have hd := hprod.congr_of_eventuallyEq hev
-    refine hd.congr_deriv ?_
-    have hTrec := Complex.tricomiIncompleteGamma_eq_mul_tricomiIncompleteGamma_add_one a z
-    have hpow : z ^ a = z ^ (a - 1) * z := by
-      conv_lhs =>
-        rw [show a = (a - 1) + 1 by ring, Complex.cpow_add (a - 1) 1 hz0, Complex.cpow_one]
-    have hGa1 : Complex.Gamma a * a = Complex.Gamma (a + 1) := by
-      rw [mul_comm, Complex.Gamma_add_one a ha0]
-    calc
-      Complex.Gamma a *
-          (0 - (a * z ^ (a - 1) * Complex.tricomiIncompleteGamma a z +
-            z ^ a * (-a * Complex.tricomiIncompleteGamma (a + 1) z)))
-        = -(Complex.Gamma a * a) * z ^ (a - 1) *
-            (Complex.tricomiIncompleteGamma a z -
-              z * Complex.tricomiIncompleteGamma (a + 1) z) := by
-          rw [hpow]; ring
-      _ = -Complex.Gamma (a + 1) * z ^ (a - 1) *
-            (Complex.exp (-z) / Complex.Gamma (a + 1)) := by
-          rw [hGa1, hTrec, add_sub_cancel_left]
-      _ = -(z ^ (a - 1) * Complex.exp (-z)) := by
-          field_simp [hG1]
+  have hev : incompleteGamma a =ᶠ[𝓝 z] Complex.upperIncompleteGamma a := by
+    filter_upwards [isOpen_slitPlane.mem_nhds hz] with w hw
+    exact incompleteGamma_eq_upperIncompleteGamma_of_mem_slitPlane hw
+  exact (Complex.hasDerivAt_upperIncompleteGamma hz a).congr_of_eventuallyEq hev
 
 /-- For every `a : ℂ`, `incompleteGamma a` is holomorphic on `Complex.slitPlane`. -/
 theorem differentiableOn_incompleteGamma_right (a : ℂ) :
@@ -600,14 +777,13 @@ private lemma incompleteGamma_ofReal_pos_eq_cpow_mul_scaledLaplaceTail (a : ℂ)
   have hcongr : (x : ℂ) ^ a * scaledLaplaceTail a (x : ℂ) =
       (x : ℂ) * ∫ t in Ioi (1 : ℝ), g (x * t) := by
     rw [scaledLaplaceTail, ← integral_const_mul, ← integral_const_mul]
-    refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 1 < t) ↦ ?_
-    have ht0 : 0 < t := zero_lt_one.trans ht
+    refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
     dsimp only [g]
     have hpow1 : (x : ℂ) ^ a = (x : ℂ) * (x : ℂ) ^ (a - 1) := by
       conv_lhs => rw [show a = 1 + (a - 1) by ring, Complex.cpow_add 1 (a - 1) hxC,
         Complex.cpow_one]
     have hpow2 : ((x * t : ℝ) : ℂ) ^ (a - 1) = (x : ℂ) ^ (a - 1) * (t : ℂ) ^ (a - 1) := by
-      rw [ofReal_mul, Complex.mul_cpow_ofReal_nonneg hx.le ht0.le]
+      rw [ofReal_mul, Complex.ofReal_mul_cpow hx.le]
     rw [hpow1, hpow2, ofReal_mul, neg_mul]
     ring
   rw [hcongr, hcov, Complex.real_smul, ← mul_assoc, ofReal_inv, mul_inv_cancel₀ hxC, one_mul]
@@ -657,239 +833,10 @@ theorem incompleteGamma_eq_cpow_mul_integral (a : ℂ) {z : ℂ} (hz : 0 < z.re)
 
 /-! ### Entirety in the Order Parameter -/
 
-private lemma isOpen_ne_neg_nat : IsOpen {a : ℂ | ∀ n : ℕ, a ≠ -(n : ℂ)} := by
-  rw [isOpen_iff_mem_nhds]
-  intro a ha
-  obtain ⟨N, hN⟩ := exists_nat_gt (-a.re)
-  let V : Set ℂ := {w : ℂ | -(N : ℝ) < w.re} ∩ ⋂ n ∈ Finset.range N, {w : ℂ | w ≠ -(n : ℂ)}
-  have hV_open : IsOpen V :=
-    (isOpen_lt continuous_const Complex.continuous_re).inter
-      (isOpen_biInter_finset fun n _ ↦ isOpen_ne)
-  have haV : a ∈ V := by
-    refine ⟨by simpa [neg_lt] using hN, ?_⟩
-    simp only [mem_iInter, mem_ofPred_eq]
-    intro n _
-    exact ha n
-  refine mem_nhds_iff.mpr ⟨V, ?_, hV_open, haV⟩
-  intro w hw m hm
-  rcases lt_or_ge m N with hm_lt | hm_ge
-  · have hneq := mem_iInter.mp hw.2 m
-    simp only [mem_iInter, Finset.mem_range, mem_ofPred_eq] at hneq
-    exact hneq hm_lt hm
-  · have hre : -(N : ℝ) < w.re := hw.1
-    rw [hm, neg_re, natCast_re] at hre
-    have hle : (N : ℝ) ≤ (m : ℝ) := Nat.cast_le.mpr hm_ge
-    linarith
-
-private lemma differentiableAt_incompleteGamma_left_of_ne_neg_nat {a z : ℂ} (hz : z ≠ 0)
-    (ha : ∀ n : ℕ, a ≠ -(n : ℂ)) :
-    DifferentiableAt ℂ (fun w : ℂ ↦ incompleteGamma w z) a := by
-  have hev : (fun w : ℂ ↦ incompleteGamma w z) =ᶠ[𝓝 a]
-      fun w : ℂ ↦ Complex.Gamma w * (1 - z ^ w * Complex.tricomiIncompleteGamma w z) := by
-    filter_upwards [isOpen_ne_neg_nat.mem_nhds ha] with w hw
-    exact incompleteGamma_of_ne_neg_nat hz hw
-  have hG : DifferentiableAt ℂ Complex.Gamma a := Complex.differentiableAt_Gamma a ha
-  have hcpow : DifferentiableAt ℂ (fun w : ℂ ↦ z ^ w) a :=
-    ((Complex.hasStrictDerivAt_const_cpow (Or.inl hz)).hasDerivAt).differentiableAt
-  have hT : DifferentiableAt ℂ (fun w : ℂ ↦ Complex.tricomiIncompleteGamma w z) a :=
-    Complex.differentiable_tricomiIncompleteGamma_left z a
-  exact (hG.fun_mul
-    ((differentiableAt_const (1 : ℂ)).fun_sub (hcpow.fun_mul hT))).congr_of_eventuallyEq hev
-
-private lemma tendsto_incompleteGamma_left_zero {z : ℂ} (hz : z ≠ 0) :
-    Tendsto (fun a : ℂ ↦ incompleteGamma a z) (𝓝[≠] 0) (𝓝 (incompleteGamma 0 z)) := by
-  rw [incompleteGamma_zero_left hz, Complex.expIntegralE1_eq_tsum]
-  have hGamma_slope :
-      Tendsto (fun a : ℂ ↦ (Complex.Gamma (a + 1) - 1) / a) (𝓝[≠] 0)
-        (𝓝 (-(Real.eulerMascheroniConstant : ℂ))) := by
-    have hd : HasDerivAt (fun a : ℂ ↦ Complex.Gamma (a + 1))
-        (-(Real.eulerMascheroniConstant : ℂ)) 0 := by
-      have hG1 :
-          HasDerivAt Complex.Gamma (-(Real.eulerMascheroniConstant : ℂ)) ((0 : ℂ) + 1) := by
-        simpa [zero_add] using Complex.hasDerivAt_Gamma_one
-      have hcomp := (hG1.comp 0 ((hasDerivAt_id (0 : ℂ)).add_const 1)).congr_deriv (mul_one _)
-      convert hcomp using 1; rfl
-    have hsl := hasDerivAt_iff_tendsto_slope_zero.mp hd
-    refine hsl.congr' (Eventually.of_forall fun a ↦ ?_)
-    simp [zero_add, Complex.Gamma_one, smul_eq_mul, div_eq_inv_mul]
-  have hcpow_slope :
-      Tendsto (fun a : ℂ ↦ (z ^ a - 1) / a) (𝓝[≠] 0) (𝓝 (Complex.log z)) := by
-    have hd : HasDerivAt (fun a : ℂ ↦ z ^ a) (Complex.log z) 0 := by
-      have h0 := (Complex.hasStrictDerivAt_const_cpow (x := z) (y := 0) (Or.inl hz)).hasDerivAt
-      simpa [Complex.cpow_zero] using h0
-    have hsl := hasDerivAt_iff_tendsto_slope_zero.mp hd
-    refine hsl.congr' (Eventually.of_forall fun a ↦ ?_)
-    simp [zero_add, Complex.cpow_zero, smul_eq_mul, div_eq_inv_mul]
-  have hcpow_tend : Tendsto (fun a : ℂ ↦ z ^ a) (𝓝[≠] 0) (𝓝 1) := by
-    have hc : ContinuousAt (fun a : ℂ ↦ z ^ a) 0 :=
-      ((Complex.hasStrictDerivAt_const_cpow (x := z) (y := 0)
-        (Or.inl hz)).hasDerivAt).continuousAt
-    simpa [Complex.cpow_zero] using hc.tendsto.mono_left nhdsWithin_le_nhds
-  let F : ℕ → ℂ → ℂ := fun m a ↦
-    (-z) ^ (m + 1) / (((m + 1).factorial : ℂ) * (a + ((m + 1 : ℕ) : ℂ)))
-  have hF_cont : ∀ m : ℕ, ContinuousOn (F m) (Metric.ball (0 : ℂ) (1 / 2)) := by
-    intro m
-    refine ContinuousOn.div continuousOn_const ?_ fun a ha ↦ ?_
-    · exact continuousOn_const.mul (continuousOn_id.add continuousOn_const)
-    · have hfac : ((m + 1).factorial : ℂ) ≠ 0 :=
-        Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (m + 1))
-      have ha_norm : ‖a‖ < 1 / 2 := by simpa using Metric.mem_ball.mp ha
-      have hden_ne : a + ((m + 1 : ℕ) : ℂ) ≠ 0 := by
-        intro heq
-        have h1 : ((m + 1 : ℕ) : ℂ) = -a := by linear_combination heq
-        have hnorm := congr_arg norm h1
-        rw [norm_neg, Complex.norm_natCast] at hnorm
-        have hm1 : (1 : ℝ) ≤ ((m + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos m
-        linarith only [ha_norm, hnorm, hm1]
-      exact mul_ne_zero hfac hden_ne
-  let u : ℕ → ℝ := fun m ↦ 2 * ‖z‖ ^ (m + 1) / ((m + 1).factorial : ℝ)
-  have hu_sum : Summable u := by
-    have hshift : Summable (fun m : ℕ ↦ ‖z‖ ^ (m + 1) / ((m + 1).factorial : ℝ)) :=
-      (Real.summable_pow_div_factorial ‖z‖).comp_injective Nat.succ_injective
-    simpa [u, mul_div_assoc] using hshift.mul_left 2
-  have hF_bound : ∀ m a, a ∈ Metric.ball (0 : ℂ) (1 / 2) → ‖F m a‖ ≤ u m := by
-    intro m a ha
-    have ha_norm : ‖a‖ < 1 / 2 := by simpa using Metric.mem_ball.mp ha
-    have hden : (1 / 2 : ℝ) ≤ ‖a + ((m + 1 : ℕ) : ℂ)‖ := by
-      have h1 : (1 : ℝ) ≤ (m + 1 : ℕ) := by exact_mod_cast Nat.succ_pos m
-      have htri : ‖((m + 1 : ℕ) : ℂ)‖ ≤ ‖a + ((m + 1 : ℕ) : ℂ)‖ + ‖a‖ := by
-        calc
-          ‖((m + 1 : ℕ) : ℂ)‖ = ‖(a + ((m + 1 : ℕ) : ℂ)) - a‖ := by ring_nf
-          _ ≤ ‖a + ((m + 1 : ℕ) : ℂ)‖ + ‖a‖ := norm_sub_le _ _
-      rw [Complex.norm_natCast] at htri
-      linarith
-    have hfac_pos : (0 : ℝ) < ((m + 1).factorial : ℝ) :=
-      Nat.cast_pos.mpr (Nat.factorial_pos (m + 1))
-    dsimp only [F, u]
-    rw [norm_div, norm_pow, norm_neg, norm_mul, Complex.norm_natCast, div_eq_mul_inv,
-      mul_comm 2 (‖z‖ ^ (m + 1)), mul_div_assoc, mul_inv_rev, mul_comm (‖a + _‖⁻¹)]
-    calc
-      ‖z‖ ^ (m + 1) * (((m + 1).factorial : ℝ)⁻¹ * ‖a + ((m + 1 : ℕ) : ℂ)‖⁻¹)
-        ≤ ‖z‖ ^ (m + 1) * (((m + 1).factorial : ℝ)⁻¹ * 2) := by
-          gcongr
-          rw [inv_le_iff_one_le_mul₀ (by linarith)]
-          linarith
-      _ = ‖z‖ ^ (m + 1) * (2 / ((m + 1).factorial : ℝ)) := by ring
-  have hg_cont : ContinuousOn (fun a : ℂ ↦ ∑' m : ℕ, F m a) (Metric.ball (0 : ℂ) (1 / 2)) :=
-    continuousOn_tsum hF_cont hu_sum hF_bound
-  have hg_tend :
-      Tendsto (fun a : ℂ ↦ ∑' m : ℕ, F m a) (𝓝[≠] 0) (𝓝 (∑' m : ℕ, F m 0)) := by
-    have hca : ContinuousAt (fun a : ℂ ↦ ∑' m : ℕ, F m a) 0 :=
-      hg_cont.continuousAt (Metric.ball_mem_nhds (0 : ℂ) (by norm_num : (0 : ℝ) < 1 / 2))
-    exact hca.tendsto.mono_left nhdsWithin_le_nhds
-  have hsum_lim :
-      Tendsto
-        (fun a : ℂ ↦ (Complex.Gamma (a + 1) - 1) / a - (z ^ a - 1) / a -
-          z ^ a * ∑' m : ℕ, F m a)
-        (𝓝[≠] 0)
-        (𝓝 (-(Real.eulerMascheroniConstant : ℂ) - Complex.log z - 1 * ∑' m : ℕ, F m 0)) :=
-    (hGamma_slope.sub hcpow_slope).sub (hcpow_tend.mul hg_tend)
-  have hlim_eq :
-      -(Real.eulerMascheroniConstant : ℂ) - Complex.log z - 1 * ∑' m : ℕ, F m 0 =
-        -(Real.eulerMascheroniConstant : ℂ) - Complex.log z +
-          ∑' n : ℕ, (-1 : ℂ) ^ n * z ^ (n + 1) /
-            (((n + 1 : ℕ) : ℂ) * ((n + 1).factorial : ℂ)) := by
-    rw [one_mul, sub_eq_add_neg, ← tsum_neg]
-    congr 1
-    refine tsum_congr fun n ↦ ?_
-    dsimp only [F]
-    rw [zero_add, neg_pow, pow_succ, show (-1 : ℂ) ^ n * (-1 : ℂ) = -((-1 : ℂ) ^ n) by ring]
-    ring
-  rw [← hlim_eq]
-  refine hsum_lim.congr' ?_
-  have hmem : (Metric.ball (0 : ℂ) (1 / 2) ∩ {0}ᶜ) ∈ 𝓝[≠] (0 : ℂ) :=
-    inter_mem (nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℂ) (by norm_num : (0 : ℝ) < 1 / 2)))
-      self_mem_nhdsWithin
-  filter_upwards [hmem] with a ha
-  have ha0 : a ≠ 0 := by simpa using ha.2
-  have ha_ball : ‖a‖ < 1 / 2 := by simpa using Metric.mem_ball.mp ha.1
-  have ha_ne : ∀ n : ℕ, a ≠ -(n : ℂ) := by
-    intro n hn
-    cases n with
-    | zero => exact ha0 (by simpa using hn)
-    | succ k =>
-      have hnorm := congr_arg norm hn
-      rw [norm_neg, Complex.norm_natCast] at hnorm
-      have hk1 : (1 : ℝ) ≤ ((k + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos k
-      linarith only [ha_ball, hnorm, hk1]
-  have hG_ne : Complex.Gamma a ≠ 0 := Complex.Gamma_ne_zero ha_ne
-  have hT := Complex.hasSum_tricomiIncompleteGamma_of_ne_neg_natCast ha_ne z
-  have hT_mul := hT.mul_left (Complex.Gamma a)
-  have hsum_full :
-      HasSum (fun k : ℕ ↦ (-z) ^ k / ((k.factorial : ℂ) * (a + (k : ℂ))))
-        (Complex.Gamma a * Complex.tricomiIncompleteGamma a z) := by
-    refine hT_mul.congr_fun fun k ↦ ?_
-    rw [← mul_assoc, mul_inv_cancel₀ hG_ne, one_mul]
-  have hsplit := hsum_full.summable.tsum_eq_zero_add
-  rw [hsum_full.tsum_eq] at hsplit
-  have hterm0 : (-z) ^ 0 / (((0 : ℕ).factorial : ℂ) * (a + ((0 : ℕ) : ℂ))) = a⁻¹ := by
-    simp
-  rw [hterm0] at hsplit
-  have htail_eq :
-      (∑' k : ℕ, (-z) ^ (k + 1) / (((k + 1).factorial : ℂ) * (a + ((k + 1 : ℕ) : ℂ)))) =
-        ∑' m : ℕ, F m a := rfl
-  rw [htail_eq] at hsplit
-  rw [incompleteGamma_of_ne_neg_nat hz ha_ne, mul_sub, mul_one,
-    show Complex.Gamma a * (z ^ a * Complex.tricomiIncompleteGamma a z) =
-      z ^ a * (Complex.Gamma a * Complex.tricomiIncompleteGamma a z) by ring,
-    hsplit, Complex.Gamma_add_one a ha0]
-  field_simp [ha0]
-  ring
-
-private lemma differentiableAt_incompleteGamma_left_neg_nat (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
-    DifferentiableAt ℂ (fun a : ℂ ↦ incompleteGamma a z) (-(n : ℂ)) := by
-  induction n with
-  | zero =>
-    have hcont : ContinuousAt (fun a : ℂ ↦ incompleteGamma a z) 0 :=
-      continuousWithinAt_compl_self.mp (tendsto_incompleteGamma_left_zero hz)
-    have hdiff : DifferentiableOn ℂ (fun a : ℂ ↦ incompleteGamma a z)
-        (Metric.ball (0 : ℂ) 1 \ {0}) := by
-      intro a ha
-      have ha0 : a ≠ 0 := by simpa using ha.2
-      have ha_ball : ‖a‖ < 1 := by simpa using Metric.mem_ball.mp ha.1
-      have ha_ne : ∀ m : ℕ, a ≠ -(m : ℂ) := fun m hm ↦ by
-        cases m with
-        | zero => exact ha0 (by simpa using hm)
-        | succ k =>
-          have hnorm := congr_arg norm hm
-          rw [norm_neg, Complex.norm_natCast] at hnorm
-          have hk1 : (1 : ℝ) ≤ ((k + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos k
-          linarith only [ha_ball, hnorm, hk1]
-      exact (differentiableAt_incompleteGamma_left_of_ne_neg_nat hz ha_ne).differentiableWithinAt
-    have hd_ball := (Complex.differentiableOn_compl_singleton_and_continuousAt_iff
-      (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)).mp ⟨hdiff, hcont⟩
-    simpa using hd_ball.differentiableAt (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)
-  | succ k ih =>
-    have hk1 : -((k + 1 : ℕ) : ℂ) ≠ 0 :=
-      neg_ne_zero.mpr (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k))
-    have hsucc : -((k + 1 : ℕ) : ℂ) + 1 = -(k : ℂ) := by push_cast; ring
-    have hev : (fun a : ℂ ↦ incompleteGamma a z) =ᶠ[𝓝 (-((k + 1 : ℕ) : ℂ))]
-        fun a : ℂ ↦ (incompleteGamma (a + 1) z - z ^ a * Complex.exp (-z)) / a := by
-      filter_upwards [isOpen_ne.mem_nhds hk1] with a (ha0 : a ≠ 0)
-      have hrec := incompleteGamma_add_one a hz
-      rw [hrec, add_sub_cancel_right, mul_div_cancel_left₀ _ ha0]
-    have hshift : DifferentiableAt ℂ (fun a : ℂ ↦ incompleteGamma (a + 1) z)
-        (-((k + 1 : ℕ) : ℂ)) := by
-      have hid : DifferentiableAt ℂ (fun a : ℂ ↦ a + 1) (-((k + 1 : ℕ) : ℂ)) :=
-        differentiableAt_id.add_const 1
-      have hih : DifferentiableAt ℂ (fun a : ℂ ↦ incompleteGamma a z)
-          (-((k + 1 : ℕ) : ℂ) + 1) := by
-        simpa [hsucc] using ih
-      exact hih.comp (-((k + 1 : ℕ) : ℂ)) hid
-    have hcpow : DifferentiableAt ℂ (fun a : ℂ ↦ z ^ a * Complex.exp (-z))
-        (-((k + 1 : ℕ) : ℂ)) :=
-      (((Complex.hasStrictDerivAt_const_cpow
-        (Or.inl hz)).hasDerivAt).differentiableAt).mul_const _
-    exact ((hshift.fun_sub hcpow).fun_div differentiableAt_id hk1).congr_of_eventuallyEq hev
-
 /-- For every fixed `z ≠ 0`, `a ↦ incompleteGamma a z` is entire on `ℂ`. -/
 theorem differentiable_incompleteGamma_left {z : ℂ} (hz : z ≠ 0) :
     Differentiable ℂ (fun a : ℂ ↦ incompleteGamma a z) := by
-  intro a
-  by_cases ha : ∃ n : ℕ, a = -(n : ℂ)
-  · rcases ha with ⟨n, rfl⟩
-    exact differentiableAt_incompleteGamma_left_neg_nat n hz
-  · exact differentiableAt_incompleteGamma_left_of_ne_neg_nat hz (fun n hn ↦ ha ⟨n, hn⟩)
+  simpa only [incompleteGamma_eq_cont] using differentiable_incompleteGammaCont_left hz
 
 /-- For every fixed `z ≠ 0`, `a ↦ incompleteGamma a z` is complex analytic on all of `ℂ`. -/
 theorem analyticOnNhd_incompleteGamma_left {z : ℂ} (hz : z ≠ 0) :
@@ -986,7 +933,7 @@ theorem incompleteGamma_two_one : incompleteGamma 2 1 = 2 * Complex.exp (-1) := 
 
 /-- Concrete square-root monodromy witness at order `a = 1 / 2`: a single $2\pi i$ sheet shift
 negates `lowerIncompleteGammaLog (1 / 2)`. -/
-theorem lowerIncompleteGammaLog_add_two_pi_I_half_witness (w : ℂ) :
+example (w : ℂ) :
     lowerIncompleteGammaLog (1 / 2) (w + 2 * Real.pi * I) =
       -lowerIncompleteGammaLog (1 / 2) w := by
   have h := lowerIncompleteGammaLog_add_two_pi_I_mul (1 / 2) w 1

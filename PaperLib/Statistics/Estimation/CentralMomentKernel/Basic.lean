@@ -54,6 +54,8 @@ for the `k`th central moment:
   J. R. Statist. Soc. B **59** (1997), no. 4, 861–863, DOI: `10.1111/1467-9868.00102`.
 - A. W. van der Vaart, *Asymptotic Statistics*, Cambridge University Press, 1998,
   ISBN `978-0-521-78450-4`, DOI: `10.1017/cbo9780511802256`.
+* Li Tuobang, *Robust estimations from distribution structures: II. Central Moments*,
+  arXiv:2403.14570 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

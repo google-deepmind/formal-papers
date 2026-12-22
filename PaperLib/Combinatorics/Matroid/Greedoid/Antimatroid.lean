@@ -70,6 +70,11 @@ antimatroid whenever `IsPreAntimatroid E ℱ`.
 - `PaperLib.Greedoid.nonDistributiveAntimatroidFin3`,
   `PaperLib.Greedoid.strictPreAntimatroidFin3`, `PaperLib.Greedoid.nonPreAntimatroidFin2`:
   concrete non-modularity, strict pre-antimatroid, and non-pre-antimatroid separation witnesses.
+
+## References
+
+* Koyo Hayashi, Hiroshi Hirai, *Two flags in a semimodular lattice generate an antimatroid*,
+  arXiv:2204.03188 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,12 +101,12 @@ private lemma exists_eq_insert_of_subset_of_card_eq_succ [DecidableEq α] {X Y :
 
 private lemma chain_card_eq {E : Finset α} {c : Fin (E.card + 1) → Finset α}
     (hc : StrictMono c) (hsub : ∀ i, c i ⊆ E) (i : Fin (E.card + 1)) :
-    (c i).card = i.1 := by
+    (c i).card = i.val := by
   let p : LTSeries ℕ :=
     ⟨E.card, fun k ↦ (c k).card, fun k ↦ Finset.card_lt_card (hc Fin.castSucc_lt_succ)⟩
-  have h1 : p.head + i.1 ≤ p i + (0 : Fin (E.card + 1)).1 :=
+  have h1 : p.head + i.val ≤ p i + (0 : Fin (E.card + 1)).val :=
     LTSeries.apply_add_index_le_apply_add_index_nat p 0 i (Fin.zero_le i)
-  have h2 : p i + (Fin.last E.card).1 ≤ p (Fin.last E.card) + i.1 :=
+  have h2 : p i + (Fin.last E.card).val ≤ p (Fin.last E.card) + i.val :=
     LTSeries.apply_add_index_le_apply_add_index_nat p i (Fin.last E.card) (Fin.le_last i)
   have hlast : p (Fin.last E.card) ≤ E.card := Finset.card_le_card (hsub (Fin.last E.card))
   simp only [p, RelSeries.head, Fin.val_zero, add_zero, Fin.val_last] at h1 h2 hlast
@@ -238,7 +243,7 @@ theorem IsAntimatroid.isGreedoid [DecidableEq α] {E : Finset α} {ℱ : Set (Fi
   obtain ⟨Z, hZmem, hZmin⟩ := Finset.exists_min_image candidates Finset.card ⟨Y, hYmem⟩
   rcases Finset.mem_filter.mp hZmem with ⟨hZpow, hZℱ, hZnot⟩
   have hZY : Z ⊆ Y := Finset.mem_powerset.mp hZpow
-  have hZne : Z.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun h ↦
+  have hZne : Z.Nonempty := Finset.ne_empty_iff_nonempty.mp fun h ↦
     hZnot (h ▸ Finset.empty_subset X)
   obtain ⟨z, hzZ, hzerase⟩ := hA.exists_erase_mem hZℱ hZne
   have herase_sub_X : Z.erase z ⊆ X := by_contra fun hcon ↦
@@ -279,7 +284,7 @@ theorem IsAntimatroid.exists_chain [DecidableEq α] {E : Finset α} {ℱ : Set (
       c 0 = ∅ ∧
       c (Fin.last X.card) = X ∧
       (∀ i : Fin (X.card + 1), c i ∈ ℱ) ∧
-      (∀ i : Fin (X.card + 1), (c i).card = i.1) ∧
+      (∀ i : Fin (X.card + 1), (c i).card = i.val) ∧
       ∀ i : Fin X.card, ∃ x ∈ X \ c i.castSucc, c i.succ = insert x (c i.castSucc) :=
   hA.isGreedoid.exists_chain hX
 
@@ -295,34 +300,34 @@ the intersection. -/
 @[expose, instance_reducible]
 noncomputable def IsAntimatroid.lattice [DecidableEq α] {E : Finset α} {ℱ : Set (Finset α)}
     (hA : IsAntimatroid E ℱ) : Lattice ↥ℱ where
-  sup X Y := ⟨X.1 ∪ Y.1, hA.union_mem X.2 Y.2⟩
+  sup X Y := ⟨X.val ∪ Y.val, hA.union_mem X.property Y.property⟩
   le_sup_left _ _ := Finset.subset_union_left
   le_sup_right _ _ := Finset.subset_union_right
   sup_le _ _ _ hXZ hYZ := Finset.union_subset hXZ hYZ
   inf X Y :=
     ⟨let _ : DecidablePred (· ∈ ℱ) := Classical.decPred (· ∈ ℱ)
-     (E.powerset.filter fun Z ↦ Z ∈ ℱ ∧ Z ⊆ X.1 ∩ Y.1).sup id,
+     (E.powerset.filter fun Z ↦ Z ∈ ℱ ∧ Z ⊆ X.val ∩ Y.val).sup id,
      by
        let _ : DecidablePred (· ∈ ℱ) := Classical.decPred (· ∈ ℱ)
-       exact antimatroidInf_mem hA.empty_mem (fun _ _ ↦ hA.union_mem) X.1 Y.1⟩
+       exact antimatroidInf_mem hA.empty_mem (fun _ _ ↦ hA.union_mem) X.val Y.val⟩
   inf_le_left X Y := by
     let _ : DecidablePred (· ∈ ℱ) := Classical.decPred (· ∈ ℱ)
-    exact antimatroidInf_subset_left E ℱ X.1 Y.1
+    exact antimatroidInf_subset_left E ℱ X.val Y.val
   inf_le_right X Y := by
     let _ : DecidablePred (· ∈ ℱ) := Classical.decPred (· ∈ ℱ)
-    exact antimatroidInf_subset_right E ℱ X.1 Y.1
+    exact antimatroidInf_subset_right E ℱ X.val Y.val
   le_inf Z X Y hZX hZY := by
     let _ : DecidablePred (· ∈ ℱ) := Classical.decPred (· ∈ ℱ)
-    exact subset_antimatroidInf (fun _ ↦ hA.subset_ground) Z.2 hZX hZY
+    exact subset_antimatroidInf (fun _ ↦ hA.subset_ground) Z.property hZX hZY
 
 /-- An antimatroid `(E, ℱ)` equips `↥ℱ` with a `BoundedOrder` with `⊥ = ∅` and `⊤ = E`. -/
 @[expose, instance_reducible]
 def IsAntimatroid.boundedOrder [DecidableEq α] {E : Finset α} {ℱ : Set (Finset α)}
     (hA : IsAntimatroid E ℱ) : BoundedOrder ↥ℱ where
   bot := ⟨∅, hA.empty_mem⟩
-  bot_le X := Finset.empty_subset X.1
+  bot_le X := Finset.empty_subset X.val
   top := ⟨E, hA.ground_mem⟩
-  le_top X := hA.subset_ground X.2
+  le_top X := hA.subset_ground X.property
 
 /-- The bottom element of `hA.boundedOrder` has underlying `Finset α` equal to `∅`. -/
 theorem IsAntimatroid.coe_bot [DecidableEq α] {E : Finset α} {ℱ : Set (Finset α)}
@@ -339,7 +344,7 @@ theorem IsAntimatroid.coe_top [DecidableEq α] {E : Finset α} {ℱ : Set (Finse
 /-- The join in `hA.lattice` has underlying `Finset α` equal to `X.1 ∪ Y.1`. -/
 theorem IsAntimatroid.coe_sup [DecidableEq α] {E : Finset α} {ℱ : Set (Finset α)}
     (hA : IsAntimatroid E ℱ) (X Y : ↥ℱ) :
-    ((let _ := hA.lattice; X ⊔ Y : ↥ℱ) : Finset α) = X.1 ∪ Y.1 :=
+    ((let _ := hA.lattice; X ⊔ Y : ↥ℱ) : Finset α) = X.val ∪ Y.val :=
   rfl
 
 /-- The meet in `hA.lattice` has underlying `Finset α` equal to the union of all feasible subsets
@@ -347,9 +352,9 @@ of `X.1 ∩ Y.1`. -/
 theorem IsAntimatroid.coe_inf_eq_sup [DecidableEq α] {E : Finset α} {ℱ : Set (Finset α)}
     (hA : IsAntimatroid E ℱ) (X Y : ↥ℱ) [DecidablePred (· ∈ ℱ)] :
     ((let _ := hA.lattice; X ⊓ Y : ↥ℱ) : Finset α) =
-      (E.powerset.filter fun Z ↦ Z ∈ ℱ ∧ Z ⊆ X.1 ∩ Y.1).sup id := by
+      (E.powerset.filter fun Z ↦ Z ∈ ℱ ∧ Z ⊆ X.val ∩ Y.val).sup id := by
   change (let _ : DecidablePred (· ∈ ℱ) := Classical.decPred (· ∈ ℱ)
-    (E.powerset.filter fun Z ↦ Z ∈ ℱ ∧ Z ⊆ X.1 ∩ Y.1).sup id) = _
+    (E.powerset.filter fun Z ↦ Z ∈ ℱ ∧ Z ⊆ X.val ∩ Y.val).sup id) = _
   dsimp only
   congr 1
   exact Finset.filter_congr_decidable _ _ _
@@ -359,7 +364,7 @@ only if there is a feasible set `Z ∈ ℱ` with `Z ⊆ X.1 ∩ Y.1` and `a ∈ 
 theorem IsAntimatroid.mem_inf_iff [DecidableEq α] {E : Finset α} {ℱ : Set (Finset α)}
     (hA : IsAntimatroid E ℱ) (X Y : ↥ℱ) (a : α) :
     a ∈ ((let _ := hA.lattice; X ⊓ Y : ↥ℱ) : Finset α) ↔
-      ∃ Z ∈ ℱ, Z ⊆ X.1 ∩ Y.1 ∧ a ∈ Z := by
+      ∃ Z ∈ ℱ, Z ⊆ X.val ∩ Y.val ∧ a ∈ Z := by
   classical
   rw [hA.coe_inf_eq_sup, Finset.mem_sup]
   constructor
@@ -374,17 +379,18 @@ theorem IsAntimatroid.mem_inf_iff [DecidableEq α] {E : Finset α} {ℱ : Set (F
 `X ⋖ Y` if and only if `X.1 ⊂ Y.1` and `#Y.1 = #X.1 + 1`. -/
 theorem IsAntimatroid.covBy_iff [DecidableEq α] {E : Finset α} {ℱ : Set (Finset α)}
     (hA : IsAntimatroid E ℱ) (X Y : ↥ℱ) :
-    X ⋖ Y ↔ X.1 ⊂ Y.1 ∧ Y.1.card = X.1.card + 1 := by
+    X ⋖ Y ↔ X.val ⊂ Y.val ∧ Y.val.card = X.val.card + 1 := by
   constructor
   · intro hcov
     refine ⟨hcov.lt, ?_⟩
-    obtain ⟨y, hy, hins⟩ := hA.isGreedoid.augment X.2 Y.2 (Finset.card_lt_card hcov.lt)
+    obtain ⟨y, hy, hins⟩ :=
+        hA.isGreedoid.augment X.property Y.property (Finset.card_lt_card hcov.lt)
     rcases Finset.mem_sdiff.mp hy with ⟨hyY, hyX⟩
-    let Z : ↥ℱ := ⟨insert y X.1, hins⟩
+    let Z : ↥ℱ := ⟨insert y X.val, hins⟩
     have hXZ : X < Z := Finset.ssubset_insert hyX
     have hZY : Z ≤ Y := Finset.insert_subset hyY hcov.lt.le
     have hZeq : Z = Y := hZY.lt_or_eq.resolve_left (hcov.2 hXZ)
-    have hYeq : Y.1 = insert y X.1 := congrArg Subtype.val hZeq.symm
+    have hYeq : Y.val = insert y X.val := congrArg Subtype.val hZeq.symm
     rw [hYeq, Finset.card_insert_of_notMem hyX]
   · rintro ⟨hXY, hcard⟩
     refine ⟨hXY, fun Z hXZ hZY ↦ ?_⟩
@@ -401,10 +407,10 @@ theorem IsAntimatroid.isUpperModularLattice [DecidableEq α] {E : Finset α} {�
   obtain ⟨hinf_lt, hcard⟩ := (hA.covBy_iff (X ⊓ Y) X).mp hcov
   obtain ⟨x, hx, hXeq⟩ := exists_eq_insert_of_subset_of_card_eq_succ hinf_lt.le hcard
   rcases Finset.mem_sdiff.mp hx with ⟨_, _⟩
-  have hinf_sub_Y : (X ⊓ Y : ↥ℱ).1 ⊆ Y.1 := (inf_le_right : X ⊓ Y ≤ Y)
-  have hxY : x ∉ Y.1 := fun hxY ↦ hcov.lt.not_ge <| le_inf le_rfl
-    (show X.1 ⊆ Y.1 from hXeq ▸ Finset.insert_subset hxY hinf_sub_Y)
-  have hsup_eq : (X ⊔ Y : ↥ℱ).1 = insert x Y.1 := by
+  have hinf_sub_Y : (X ⊓ Y : ↥ℱ).val ⊆ Y.val := (inf_le_right : X ⊓ Y ≤ Y)
+  have hxY : x ∉ Y.val := fun hxY ↦ hcov.lt.not_ge <| le_inf le_rfl
+    (show X.val ⊆ Y.val from hXeq ▸ Finset.insert_subset hxY hinf_sub_Y)
+  have hsup_eq : (X ⊔ Y : ↥ℱ).val = insert x Y.val := by
     rw [hA.coe_sup, hXeq, Finset.insert_union, Finset.union_eq_right.mpr hinf_sub_Y]
   refine (hA.covBy_iff Y (X ⊔ Y)).mpr ⟨?_, by rw [hsup_eq, Finset.card_insert_of_notMem hxY]⟩
   rw [hsup_eq]
@@ -412,29 +418,29 @@ theorem IsAntimatroid.isUpperModularLattice [DecidableEq α] {E : Finset α} {�
 
 private lemma ltSeries_of_antimatroid_between [DecidableEq α] {E : Finset α}
     {ℱ : Set (Finset α)} (hA : IsAntimatroid E ℱ) :
-    ∀ (k : ℕ) {X Y : ↥ℱ}, X ≤ Y → Y.1.card - X.1.card = k →
+    ∀ (k : ℕ) {X Y : ↥ℱ}, X ≤ Y → Y.val.card - X.val.card = k →
       ∃ s : LTSeries ↥ℱ, s.head = X ∧ s.last = Y ∧ s.length = k
   | 0, X, Y, hXY, hdiff => by
-      have hcard : Y.1.card ≤ X.1.card := by omega
+      have hcard : Y.val.card ≤ X.val.card := by omega
       exact ⟨RelSeries.singleton _ X, rfl,
         Subtype.ext (Finset.eq_of_subset_of_card_le hXY hcard), rfl⟩
   | k + 1, X, Y, hXY, hdiff => by
-      have hlt : X.1.card < Y.1.card := by have hle := Finset.card_le_card hXY; omega
-      obtain ⟨y, hy, hins⟩ := hA.isGreedoid.augment X.2 Y.2 hlt
+      have hlt : X.val.card < Y.val.card := by have hle := Finset.card_le_card hXY; omega
+      obtain ⟨y, hy, hins⟩ := hA.isGreedoid.augment X.property Y.property hlt
       rcases Finset.mem_sdiff.mp hy with ⟨hyY, hyX⟩
-      let X' : ↥ℱ := ⟨insert y X.1, hins⟩
+      let X' : ↥ℱ := ⟨insert y X.val, hins⟩
       have hXX' : X < X' := Finset.ssubset_insert hyX
       have hX'Y : X' ≤ Y := Finset.insert_subset hyY hXY
-      have hdiff' : Y.1.card - X'.1.card = k := by
+      have hdiff' : Y.val.card - X'.val.card = k := by
         simp only [X', Finset.card_insert_of_notMem hyX]; omega
       obtain ⟨s, hshead, hslast, hslen⟩ := ltSeries_of_antimatroid_between hA k hX'Y hdiff'
       exact ⟨s.cons X (hshead ▸ hXX'), rfl, by simpa using hslast, by simp [hslen]⟩
 
 private lemma length_le_last_card {ℱ : Set (Finset α)} (p : LTSeries ↥ℱ) :
-    p.length ≤ (p.last).1.card := by
-  let q : LTSeries ℕ := p.map (fun X : ↥ℱ ↦ X.1.card) (fun _ _ h ↦ Finset.card_lt_card h)
+    p.length ≤ (p.last).val.card := by
+  let q : LTSeries ℕ := p.map (fun X : ↥ℱ ↦ X.val.card) (fun _ _ h ↦ Finset.card_lt_card h)
   have hq : q.head + q.length ≤ q.last := LTSeries.head_add_length_le_nat q
-  change (p.head).1.card + p.length ≤ (p.last).1.card at hq
+  change (p.head).val.card + p.length ≤ (p.last).val.card at hq
   omega
 
 /-- The poset `↥ℱ` of feasible sets of an antimatroid has finite Krull dimension. -/
@@ -445,21 +451,22 @@ theorem IsAntimatroid.finiteDimensionalOrder [DecidableEq α] {E : Finset α} {�
   have hle : botF ≤ topF := Finset.empty_subset E
   obtain ⟨s, _, _, hslen⟩ := ltSeries_of_antimatroid_between hA E.card hle (by simp [botF, topF])
   exact ⟨⟨s, fun y ↦ hslen ▸ (length_le_last_card y).trans
-    (Finset.card_le_card (hA.subset_ground y.last.2))⟩⟩
+    (Finset.card_le_card (hA.subset_ground y.last.property))⟩⟩
 
 /-- In the poset `↥ℱ` of feasible sets of an antimatroid, the order height of every feasible set
 `X : ↥ℱ` equals its cardinality `#X.1`. -/
 theorem IsAntimatroid.height_coe_eq_card [DecidableEq α] {E : Finset α} {ℱ : Set (Finset α)}
     (hA : IsAntimatroid E ℱ) (X : ↥ℱ) :
-    Order.height X = (X.1.card : ℕ∞) := by
+    Order.height X = (X.val.card : ℕ∞) := by
   apply le_antisymm
   · exact Order.height_le_iff.mpr fun p hlast ↦
       Nat.cast_le.mpr ((length_le_last_card p).trans (Finset.card_le_card hlast))
   · let botF : ↥ℱ := ⟨∅, hA.empty_mem⟩
-    have hle : botF ≤ X := Finset.empty_subset X.1
-    obtain ⟨s, _, hslast, hslen⟩ := ltSeries_of_antimatroid_between hA X.1.card hle (by simp [botF])
+    have hle : botF ≤ X := Finset.empty_subset X.val
+    obtain ⟨s, _, hslast, hslen⟩ :=
+        ltSeries_of_antimatroid_between hA X.val.card hle (by simp [botF])
     calc
-      (X.1.card : ℕ∞) = s.length := by rw [hslen]
+      (X.val.card : ℕ∞) = s.length := by rw [hslen]
       _ ≤ Order.height s.last := Order.length_le_height_last
       _ = Order.height X := by rw [hslast]
 
@@ -566,9 +573,9 @@ theorem isPreAntimatroid_iff_exists_ltSeries [DecidableEq α] (E : Finset α)
     refine ⟨fun _ ↦ hP.subset_ground, fun _ _ ↦ hP.union_mem,
       ⟨LTSeries.mk E.card (fun i ↦ ⟨c i, hcmem i⟩) (fun _ _ hij ↦ hc hij), rfl⟩⟩
   · rintro ⟨hsub, hunion, s, hslen⟩
-    let c : Fin (E.card + 1) → Finset α := fun i ↦ (s (Fin.cast (by rw [hslen]) i)).1
+    let c : Fin (E.card + 1) → Finset α := fun i ↦ (s (Fin.cast (by rw [hslen]) i)).val
     have hc : StrictMono c := fun i j hij ↦ s.strictMono (Fin.cast_strictMono _ hij)
-    have hcmem : ∀ i, c i ∈ ℱ := fun i ↦ (s _).2
+    have hcmem : ∀ i, c i ∈ ℱ := fun i ↦ (s _).property
     have h0 : c 0 = ∅ := chain_zero_eq_empty hc fun i ↦ hsub (hcmem i)
     have hlast : c (Fin.last E.card) = E := chain_last_eq_ground hc fun i ↦ hsub (hcmem i)
     exact ⟨hsub, h0 ▸ hcmem 0, hlast ▸ hcmem (Fin.last E.card), hunion, c, hc, hcmem⟩
@@ -619,15 +626,15 @@ theorem IsAntimatroid.maxChainUnion_eq_self [DecidableEq α] {E : Finset α}
     have hle := Finset.card_le_card (hA.subset_ground hX)
     simp only [s, RelSeries.smash_length, hs₁len, hs₂len]
     omega
-  refine ⟨fun i ↦ (s (Fin.cast (by rw [hslen]) i)).1,
-    fun _ _ hij ↦ s.strictMono (Fin.cast_strictMono _ hij), fun i ↦ (s _).2, ?_⟩
+  refine ⟨fun i ↦ (s (Fin.cast (by rw [hslen]) i)).val,
+    fun _ _ hij ↦ s.strictMono (Fin.cast_strictMono _ hij), fun i ↦ (s _).property, ?_⟩
   let idx : Fin (s.length + 1) :=
     (Fin.last s₁.length).castLE (Nat.add_le_add_right (Nat.le_add_right s₁.length s₂.length) 1)
   refine ⟨Fin.cast (congrArg (· + 1) hslen) idx, ?_⟩
   have hcast : Fin.cast (by rw [hslen]) (Fin.cast (congrArg (· + 1) hslen) idx) = idx :=
     Fin.ext rfl
   dsimp only; rw [hcast]
-  change (s ((Fin.last s₁.length).castLE _)).1 = X
+  change (s ((Fin.last s₁.length).castLE _)).val = X
   rw [RelSeries.smash_castLE]
   exact congrArg Subtype.val hs₁last
 
@@ -732,22 +739,22 @@ theorem IsPreAntimatroid.isAntimatroid_maxChainUnion [DecidableEq α] {E : Finse
       have hsub2 := Finset.card_le_card (hP.subset_ground hU)
       simp only [s, s₁₂, RelSeries.smash_length, hs₁len, hs₂len, hs₃len, hU_eq_E]
       omega
-    refine ⟨fun i ↦ (s (Fin.cast (by rw [hslen]) i)).1,
-      fun _ _ hij ↦ s.strictMono (Fin.cast_strictMono _ hij), fun i ↦ (s _).2, ?_⟩
+    refine ⟨fun i ↦ (s (Fin.cast (by rw [hslen]) i)).val,
+      fun _ _ hij ↦ s.strictMono (Fin.cast_strictMono _ hij), fun i ↦ (s _).property, ?_⟩
     let idx : Fin (s.length + 1) :=
       (Fin.last s₁₂.length).castLE (Nat.add_le_add_right (Nat.le_add_right s₁₂.length s₃.length) 1)
     refine ⟨Fin.cast (congrArg (· + 1) hslen) idx, ?_⟩
     have hcast : Fin.cast (by rw [hslen]) (Fin.cast (congrArg (· + 1) hslen) idx) = idx :=
       Fin.ext rfl
     dsimp only; rw [hcast]
-    change (s ((Fin.last s₁₂.length).castLE _)).1 = c₁ i₀ ∪ c₂ j₀
+    change (s ((Fin.last s₁₂.length).castLE _)).val = c₁ i₀ ∪ c₂ j₀
     rw [RelSeries.smash_castLE]
     exact congrArg Subtype.val hs₁₂last
   · rintro X ⟨hX, c, hc, hcmem, i, rfl⟩ hne
-    have hcard : (c i).card = i.1 :=
+    have hcard : (c i).card = i.val :=
       chain_card_eq hc (fun k ↦ hP.subset_ground (hcmem k)) i
-    have hpos : 0 < i.1 := hcard ▸ Finset.card_pos.mpr hne
-    let j : Fin E.card := ⟨i.1 - 1, by omega⟩
+    have hpos : 0 < i.val := hcard ▸ Finset.card_pos.mpr hne
+    let j : Fin E.card := ⟨i.val - 1, by omega⟩
     have hj : j.succ = i := Fin.ext (by simp [j]; omega)
     obtain ⟨e, he, hins⟩ := chain_step_insert hc (fun k ↦ hP.subset_ground (hcmem k)) j
     rw [hj] at he hins
@@ -821,8 +828,8 @@ theorem not_isModularLattice_nonDistributiveAntimatroidFin3 :
     ⟨{0, 2}, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))⟩
   have hXZ : X ≤ Z := by decide
   have hmod : (X ⊔ Y) ⊓ Z ≤ X ⊔ (Y ⊓ Z) := sup_inf_le_assoc_of_le Y hXZ
-  have hZle : Z ≤ (X ⊔ Y) ⊓ Z := le_inf (show Z.1 ⊆ X.1 ∪ Y.1 by decide) le_rfl
-  have hYZ_bot : (Y ⊓ Z).1 = ∅ := by
+  have hZle : Z ≤ (X ⊔ Y) ⊓ Z := le_inf (show Z.val ⊆ X.val ∪ Y.val by decide) le_rfl
+  have hYZ_bot : (Y ⊓ Z).val = ∅ := by
     ext a
     rw [isAntimatroid_nonDistributiveAntimatroidFin3.mem_inf_iff]
     refine ⟨fun ⟨W, hW, hWsub, haW⟩ ↦ ?_, fun ha ↦ absurd ha (Finset.notMem_empty a)⟩
@@ -831,10 +838,10 @@ theorem not_isModularLattice_nonDistributiveAntimatroidFin3 :
       · rfl
       all_goals exact absurd hWsub (by decide)
     exact absurd (hWempty ▸ haW) (Finset.notMem_empty a)
-  have hle : Z.1 ⊆ X.1 := by
-    have h1 : Z.1 ⊆ ((X ⊔ Y) ⊓ Z).1 := hZle
-    have h2 : ((X ⊔ Y) ⊓ Z).1 ⊆ (X ⊔ (Y ⊓ Z)).1 := hmod
-    have h3 : (X ⊔ (Y ⊓ Z)).1 = X.1 := by
+  have hle : Z.val ⊆ X.val := by
+    have h1 : Z.val ⊆ ((X ⊔ Y) ⊓ Z).val := hZle
+    have h2 : ((X ⊔ Y) ⊓ Z).val ⊆ (X ⊔ (Y ⊓ Z)).val := hmod
+    have h3 : (X ⊔ (Y ⊓ Z)).val = X.val := by
       rw [isAntimatroid_nonDistributiveAntimatroidFin3.coe_sup, hYZ_bot, Finset.union_empty]
     exact h1.trans (h2.trans h3.le)
   exact absurd hle (by decide)
@@ -904,13 +911,13 @@ theorem pair_one_two_notMem_maxChainUnion_strictPreAntimatroidFin3 :
     ({1, 2} : Finset (Fin 3)) ∉
       maxChainUnion (Finset.univ : Finset (Fin 3)) strictPreAntimatroidFin3 := by
   rintro ⟨_, c, hc, hcmem, i, hi⟩
-  have hcard : (c i).card = i.1 := chain_card_eq hc (fun k ↦ Finset.subset_univ (c k)) i
+  have hcard : (c i).card = i.val := chain_card_eq hc (fun k ↦ Finset.subset_univ (c k)) i
   have huniv : (Finset.univ : Finset (Fin 3)).card = 3 := by decide
-  have hi2 : i.1 = 2 := by
+  have hi2 : i.val = 2 := by
     have hcard12 : ({1, 2} : Finset (Fin 3)).card = 2 := by decide
     rw [hi, hcard12] at hcard; omega
   let idx1 : Fin ((Finset.univ : Finset (Fin 3)).card + 1) := Fin.cast (by rw [huniv]) (1 : Fin 4)
-  have h1lt2 : idx1 < i := show (1 : ℕ) < i.1 by omega
+  have h1lt2 : idx1 < i := show (1 : ℕ) < i.val by omega
   have hc1_sub : c idx1 ⊂ ({1, 2} : Finset (Fin 3)) := hi ▸ hc h1lt2
   have hc1_card : (c idx1).card = 1 := chain_card_eq hc (fun k ↦ Finset.subset_univ (c k)) idx1
   rcases hcmem idx1 with h | h | h | h | h

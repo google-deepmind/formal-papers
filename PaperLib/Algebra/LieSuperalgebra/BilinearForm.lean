@@ -37,6 +37,12 @@ and Frobenius Lie superalgebras over commutative rings, proved under standard Le
   `LieSuperalgebra.isHomogeneousBilinForm_superWedge`.
 - `LieSuperalgebra.stdSymplecticForm`, `LieSuperalgebra.stdOrthosymplecticForm`,
   `LieSuperalgebra.stdPeriplecticForm`.
+
+## References
+
+* Sofiane Bouarroudj, Ana-Maria Radu, *Lagrangian extensions and left symmetric structures on
+  the four-dimensional real Lie superalgebras*, arXiv:2410.01520 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -400,14 +406,14 @@ theorem even_finrank_zero_of_orthosymplectic [Invertible (2 : K)]
     Even (Module.finrank K (𝒱 0)) := by
   let ω₀ : LinearMap.BilinForm K (𝒱 0) := ω.restrict (𝒱 0)
   have hnd : ω₀.Nondegenerate := by
-    refine ⟨fun x hx ↦ Subtype.ext (hω.nondegenerate.1 x.1 fun z ↦ ?_),
-      fun y hy ↦ Subtype.ext (hω.nondegenerate.2 y.1 fun z ↦ ?_)⟩
-    · have h0 : ω x.1 (proj 𝒱 0 z) = 0 := hx ⟨proj 𝒱 0 z, proj_mem 𝒱 0 z⟩
+    refine ⟨fun x hx ↦ Subtype.ext (hω.nondegenerate.1 x.val fun z ↦ ?_),
+      fun y hy ↦ Subtype.ext (hω.nondegenerate.2 y.val fun z ↦ ?_)⟩
+    · have h0 : ω x.val (proj 𝒱 0 z) = 0 := hx ⟨proj 𝒱 0 z, proj_mem 𝒱 0 z⟩
       rw [← proj_zero_add_proj_one 𝒱 z, map_add, h0,
-        hω.isHomogeneous x.2 (proj_mem 𝒱 1 z) (by decide), add_zero]
-    · have h0 : ω (proj 𝒱 0 z) y.1 = 0 := hy ⟨proj 𝒱 0 z, proj_mem 𝒱 0 z⟩
+        hω.isHomogeneous x.property (proj_mem 𝒱 1 z) (by decide), add_zero]
+    · have h0 : ω (proj 𝒱 0 z) y.val = 0 := hy ⟨proj 𝒱 0 z, proj_mem 𝒱 0 z⟩
       rw [← proj_zero_add_proj_one 𝒱 z, map_add, LinearMap.add_apply, h0,
-        hω.isHomogeneous (proj_mem 𝒱 1 z) y.2 (by decide), add_zero]
+        hω.isHomogeneous (proj_mem 𝒱 1 z) y.property (by decide), add_zero]
   let b := Module.finBasis K (𝒱 0)
   let A : Matrix (Fin (Module.finrank K (𝒱 0))) (Fin (Module.finrank K (𝒱 0))) K :=
     LinearMap.BilinForm.toMatrix b ω₀
@@ -418,7 +424,7 @@ theorem even_finrank_zero_of_orthosymplectic [Invertible (2 : K)]
     change LinearMap.BilinForm.toMatrix b ω₀ j i = -(LinearMap.BilinForm.toMatrix b ω₀ i j)
     rw [LinearMap.BilinForm.toMatrix_apply, LinearMap.BilinForm.toMatrix_apply]
     simpa only [ω₀, LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply,
-      koszulSign_zero_left, one_smul] using hω.isSuperSkew (b j).2 (b i).2
+      koszulSign_zero_left, one_smul] using hω.isSuperSkew (b j).property (b i).property
   have hpow : (-1 : K) ^ Module.finrank K (𝒱 0) * A.det = A.det := by
     calc (-1 : K) ^ Module.finrank K (𝒱 0) * A.det
         = (-A).det := by rw [Matrix.det_neg, Fintype.card_fin]
@@ -446,18 +452,20 @@ theorem finrank_zero_eq_finrank_one_of_periplectic {ω : LinearMap.BilinForm K V
     (𝒱 0).subtype.dualMap.comp (LinearMap.comp ω (𝒱 1).subtype)
   have hf₀₁ : Function.Injective f₀₁ := by
     rw [injective_iff_map_eq_zero]; intro x hx
-    refine Subtype.ext (hω.nondegenerate.1 x.1 fun z ↦ ?_)
-    have hx1 : ∀ y : 𝒱 1, ω x.1 y.1 = 0 := fun y ↦ congrArg (fun φ : Module.Dual K (𝒱 1) ↦ φ y) hx
+    refine Subtype.ext (hω.nondegenerate.1 x.val fun z ↦ ?_)
+    have hx1 : ∀ y : 𝒱 1, ω x.val y.val = 0 :=
+        fun y ↦ congrArg (fun φ : Module.Dual K (𝒱 1) ↦ φ y) hx
     rw [← proj_zero_add_proj_one 𝒱 z, map_add,
-      hω.isHomogeneous x.2 (proj_mem 𝒱 0 z) (by decide),
+      hω.isHomogeneous x.property (proj_mem 𝒱 0 z) (by decide),
       hx1 ⟨proj 𝒱 1 z, proj_mem 𝒱 1 z⟩, add_zero]
   have hf₁₀ : Function.Injective f₁₀ := by
     rw [injective_iff_map_eq_zero]; intro x hx
-    refine Subtype.ext (hω.nondegenerate.1 x.1 fun z ↦ ?_)
-    have hx0 : ∀ y : 𝒱 0, ω x.1 y.1 = 0 := fun y ↦ congrArg (fun φ : Module.Dual K (𝒱 0) ↦ φ y) hx
+    refine Subtype.ext (hω.nondegenerate.1 x.val fun z ↦ ?_)
+    have hx0 : ∀ y : 𝒱 0, ω x.val y.val = 0 :=
+        fun y ↦ congrArg (fun φ : Module.Dual K (𝒱 0) ↦ φ y) hx
     rw [← proj_zero_add_proj_one 𝒱 z, map_add,
       hx0 ⟨proj 𝒱 0 z, proj_mem 𝒱 0 z⟩,
-      hω.isHomogeneous x.2 (proj_mem 𝒱 1 z) (by decide), add_zero]
+      hω.isHomogeneous x.property (proj_mem 𝒱 1 z) (by decide), add_zero]
   exact le_antisymm
     (le_trans (LinearMap.finrank_le_finrank_of_injective hf₀₁) Subspace.dual_finrank_eq.le)
     (le_trans (LinearMap.finrank_le_finrank_of_injective hf₁₀) Subspace.dual_finrank_eq.le)

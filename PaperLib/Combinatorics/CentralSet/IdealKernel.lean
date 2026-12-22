@@ -81,6 +81,11 @@ topological semigroups (along with additive transport), complementing
   `Semigroup.minimalIdempotents_rightZero`, `Semigroup.isMinimalIdeal_singleton_zero_int`,
   `Semigroup.minimalIdeal_int`, `Semigroup.zero_mem_minimalIdempotents_int`,
   `Semigroup.one_notMem_minimalIdeal_int`, `Semigroup.exists_nontrivial_minimalIdeal_witnesses`.
+
+## References
+
+* Sayan Goswami, *An infinitary Zero sum theorem*, arXiv:2202.01070 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -645,13 +650,13 @@ noncomputable def IsMinimalLeftIdeal.interPrincipalRightIdealGroup {L : Set S}
   have hR := isRightIdeal_principalRightIdeal e
   have hprinL : principalLeftIdeal e = L := hL.principalLeftIdeal_eq_of_mem heL
   have hinv := fun (u : {x : S // x ∈ principalRightIdeal e ∩ L}) ↦
-    hL.exists_left_inv_inter_principalRightIdeal heL he u.2
-  { mul := fun a b ↦ ⟨a.1 * b.1, hR.mul_mem a.2.1 b.1, hL.mul_mem a.1 b.2.2⟩
+    hL.exists_left_inv_inter_principalRightIdeal heL he u.property
+  { mul := fun a b ↦ ⟨a.val * b.val, hR.mul_mem a.property.1 b.val, hL.mul_mem a.val b.property.2⟩
     mul_assoc := fun _ _ _ ↦ Subtype.ext (mul_assoc _ _ _)
     one := ⟨e, mem_principalRightIdeal_self he, heL⟩
-    one_mul := fun x ↦ Subtype.ext (mul_eq_self_of_mem_principalRightIdeal he x.2.1)
+    one_mul := fun x ↦ Subtype.ext (mul_eq_self_of_mem_principalRightIdeal he x.property.1)
     mul_one := fun x ↦
-      Subtype.ext (mul_eq_self_of_mem_principalLeftIdeal he (hprinL.symm ▸ x.2.2))
+      Subtype.ext (mul_eq_self_of_mem_principalLeftIdeal he (hprinL.symm ▸ x.property.2))
     inv := fun u ↦ ⟨Classical.choose (hinv u), (Classical.choose_spec (hinv u)).1⟩
     inv_mul_cancel := fun u ↦ Subtype.ext (Classical.choose_spec (hinv u)).2 }
 
@@ -664,7 +669,7 @@ theorem IsMinimalLeftIdeal.coe_mul_interPrincipalRightIdeal {L : Set S}
     (hL : IsMinimalLeftIdeal S L) {e : S} (heL : e ∈ L) (he : IsIdempotentElem e)
     (a b : {x : S // x ∈ principalRightIdeal e ∩ L}) :
     (let _ := hL.interPrincipalRightIdealGroup heL he;
-      ((a * b : {x : S // x ∈ principalRightIdeal e ∩ L}) : S)) = a.1 * b.1 := rfl
+      ((a * b : {x : S // x ∈ principalRightIdeal e ∩ L}) : S)) = a.val * b.val := rfl
 
 /-- If `L` is a minimal left ideal of `S` and `e ∈ L` is idempotent, then `principalRightIdeal e`
 is a minimal right ideal of `S`. -/
@@ -679,7 +684,7 @@ theorem IsMinimalLeftIdeal.isMinimalRightIdeal_principalRightIdeal {L : Set S}
   let y : {z : S // z ∈ principalRightIdeal e ∩ L} := ⟨x * e,
     mem_principalRightIdeal_iff.mpr ⟨x * e, (mul_assoc e x e).symm.trans (congrArg (· * e) hex)⟩,
     hL.mul_mem x heL⟩
-  have he_eq : x * e * (y⁻¹ : {z : S // z ∈ principalRightIdeal e ∩ L}).1 = e := by
+  have he_eq : x * e * (y⁻¹ : {z : S // z ∈ principalRightIdeal e ∩ L}).val = e := by
     have hyinv := congrArg Subtype.val (mul_inv_cancel y)
     rwa [hL.coe_mul_interPrincipalRightIdeal heL he, hL.coe_one_interPrincipalRightIdeal heL he]
       at hyinv
@@ -839,14 +844,14 @@ noncomputable def IsMinimalRightIdeal.interMinimalLeftIdealGroup {R L : Set S}
   have hR_eq : R = principalRightIdeal e := (hR.principalRightIdeal_eq_of_mem he_spec.1.1).symm
   have hL_eq : L = principalLeftIdeal e := (hL.principalLeftIdeal_eq_of_mem he_spec.1.2).symm
   let hinv := fun (u : {x : S // x ∈ R ∩ L}) ↦
-    hR.exists_left_inv_inter hL he_spec.1 he_spec.2 u.2
-  { mul := fun a b ↦ ⟨a.1 * b.1, hR.mul_mem a.2.1 b.1, hL.mul_mem a.1 b.2.2⟩
+    hR.exists_left_inv_inter hL he_spec.1 he_spec.2 u.property
+  { mul := fun a b ↦ ⟨a.val * b.val, hR.mul_mem a.property.1 b.val, hL.mul_mem a.val b.property.2⟩
     mul_assoc := fun _ _ _ ↦ Subtype.ext (mul_assoc _ _ _)
     one := ⟨e, he_spec.1⟩
     one_mul := fun x ↦ Subtype.ext (mul_eq_self_of_mem_principalRightIdeal he_spec.2
-      (hR_eq ▸ x.2.1))
+      (hR_eq ▸ x.property.1))
     mul_one := fun x ↦ Subtype.ext (mul_eq_self_of_mem_principalLeftIdeal he_spec.2
-      (hL_eq ▸ x.2.2))
+      (hL_eq ▸ x.property.2))
     inv := fun u ↦ ⟨Classical.choose (hinv u), (Classical.choose_spec (hinv u)).1⟩
     inv_mul_cancel := fun u ↦ Subtype.ext (Classical.choose_spec (hinv u)).2 }
 
@@ -854,7 +859,7 @@ theorem IsMinimalRightIdeal.coe_mul_inter_isMinimalLeftIdeal {R L : Set S}
     (hR : IsMinimalRightIdeal S R) (hL : IsMinimalLeftIdeal S L)
     (a b : {x : S // x ∈ R ∩ L}) :
     (let _ := hR.interMinimalLeftIdealGroup hL; ((a * b : {x : S // x ∈ R ∩ L}) : S)) =
-      a.1 * b.1 := rfl
+      a.val * b.val := rfl
 
 /-- The underlying element of the identity of `R ∩ L` is idempotent. -/
 theorem IsMinimalRightIdeal.isIdempotentElem_coe_one_inter_isMinimalLeftIdeal {R L : Set S}
@@ -893,54 +898,57 @@ noncomputable def IsMinimalRightIdeal.interMinimalLeftIdealMulEquiv {R₁ R₂ L
   have he₁₂ := hR₁.isIdempotentElem_coe_one_inter_isMinimalLeftIdeal hL₂
   have he₂ := hR₂.isIdempotentElem_coe_one_inter_isMinimalLeftIdeal hL₂
   let f₁ : {x : S // x ∈ R₁ ∩ L₁} → {x : S // x ∈ R₁ ∩ L₂} :=
-    fun x ↦ ⟨x.1 * e₁₂.1, hR₁.mul_mem x.2.1 e₁₂.1, hL₂.mul_mem x.1 e₁₂.2.2⟩
+    fun x ↦ ⟨x.val * e₁₂.val, hR₁.mul_mem x.property.1 e₁₂.val, hL₂.mul_mem x.val e₁₂.property.2⟩
   let f₂ : {x : S // x ∈ R₁ ∩ L₂} → {x : S // x ∈ R₂ ∩ L₂} :=
-    fun y ↦ ⟨e₂.1 * y.1, hR₂.mul_mem e₂.2.1 y.1, hL₂.mul_mem e₂.1 y.2.2⟩
+    fun y ↦ ⟨e₂.val * y.val, hR₂.mul_mem e₂.property.1 y.val, hL₂.mul_mem e₂.val y.property.2⟩
   let φ₁ : @MulEquiv {x : S // x ∈ R₁ ∩ L₁} {x : S // x ∈ R₁ ∩ L₂}
       (hR₁.interMinimalLeftIdealGroup hL₁).toMul
       (hR₁.interMinimalLeftIdealGroup hL₂).toMul :=
     { toFun := f₁
-      invFun := fun z ↦ ⟨z.1 * e₁.1, hR₁.mul_mem z.2.1 e₁.1, hL₁.mul_mem z.1 e₁.2.2⟩
+      invFun := fun z ↦ ⟨z.val * e₁.val, hR₁.mul_mem z.property.1 e₁.val, hL₁.mul_mem z.val
+          e₁.property.2⟩
       left_inv := fun x ↦ Subtype.ext <| by
         dsimp only [f₁]; rw [mul_assoc, mul_eq_self_of_mem_principalRightIdeal he₁₂
-          ((hR₁.principalRightIdeal_eq_of_mem e₁₂.2.1).symm ▸ e₁.2.1),
+          ((hR₁.principalRightIdeal_eq_of_mem e₁₂.property.1).symm ▸ e₁.property.1),
           mul_eq_self_of_mem_principalLeftIdeal he₁
-          ((hL₁.principalLeftIdeal_eq_of_mem e₁.2.2).symm ▸ x.2.2)]
+          ((hL₁.principalLeftIdeal_eq_of_mem e₁.property.2).symm ▸ x.property.2)]
       right_inv := fun z ↦ Subtype.ext <| by
         dsimp only [f₁]; rw [mul_assoc, mul_eq_self_of_mem_principalRightIdeal he₁
-          ((hR₁.principalRightIdeal_eq_of_mem e₁.2.1).symm ▸ e₁₂.2.1),
+          ((hR₁.principalRightIdeal_eq_of_mem e₁.property.1).symm ▸ e₁₂.property.1),
           mul_eq_self_of_mem_principalLeftIdeal he₁₂
-          ((hL₂.principalLeftIdeal_eq_of_mem e₁₂.2.2).symm ▸ z.2.2)]
+          ((hL₂.principalLeftIdeal_eq_of_mem e₁₂.property.2).symm ▸ z.property.2)]
       map_mul' := fun x y ↦ Subtype.ext <| calc
-        (f₁ (x * y)).1 = (x.1 * y.1) * e₁₂.1 :=
-          congrArg (· * e₁₂.1) (hR₁.coe_mul_inter_isMinimalLeftIdeal hL₁ x y)
-        _ = x.1 * (e₁₂.1 * y.1) * e₁₂.1 := by rw [mul_eq_self_of_mem_principalRightIdeal he₁₂
-          ((hR₁.principalRightIdeal_eq_of_mem e₁₂.2.1).symm ▸ y.2.1), mul_assoc]
-        _ = (f₁ x).1 * (f₁ y).1 := by simp only [f₁, mul_assoc]
+        (f₁ (x * y)).val = (x.val * y.val) * e₁₂.val :=
+          congrArg (· * e₁₂.val) (hR₁.coe_mul_inter_isMinimalLeftIdeal hL₁ x y)
+        _ = x.val * (e₁₂.val * y.val) * e₁₂.val := by
+            rw [mul_eq_self_of_mem_principalRightIdeal he₁₂
+          ((hR₁.principalRightIdeal_eq_of_mem e₁₂.property.1).symm ▸ y.property.1), mul_assoc]
+        _ = (f₁ x).val * (f₁ y).val := by simp only [f₁, mul_assoc]
         _ = ((f₁ x * f₁ y : {z : S // z ∈ R₁ ∩ L₂}) : S) :=
           (hR₁.coe_mul_inter_isMinimalLeftIdeal hL₂ (f₁ x) (f₁ y)).symm }
   let φ₂ : @MulEquiv {x : S // x ∈ R₁ ∩ L₂} {x : S // x ∈ R₂ ∩ L₂}
       (hR₁.interMinimalLeftIdealGroup hL₂).toMul
       (hR₂.interMinimalLeftIdealGroup hL₂).toMul :=
     { toFun := f₂
-      invFun := fun w ↦ ⟨e₁₂.1 * w.1, hR₁.mul_mem e₁₂.2.1 w.1, hL₂.mul_mem e₁₂.1 w.2.2⟩
+      invFun := fun w ↦ ⟨e₁₂.val * w.val, hR₁.mul_mem e₁₂.property.1 w.val, hL₂.mul_mem e₁₂.val
+          w.property.2⟩
       left_inv := fun y ↦ Subtype.ext <| by
         dsimp only [f₂]; rw [← mul_assoc, mul_eq_self_of_mem_principalLeftIdeal he₂
-          ((hL₂.principalLeftIdeal_eq_of_mem e₂.2.2).symm ▸ e₁₂.2.2),
+          ((hL₂.principalLeftIdeal_eq_of_mem e₂.property.2).symm ▸ e₁₂.property.2),
           mul_eq_self_of_mem_principalRightIdeal he₁₂
-          ((hR₁.principalRightIdeal_eq_of_mem e₁₂.2.1).symm ▸ y.2.1)]
+          ((hR₁.principalRightIdeal_eq_of_mem e₁₂.property.1).symm ▸ y.property.1)]
       right_inv := fun w ↦ Subtype.ext <| by
         dsimp only [f₂]; rw [← mul_assoc, mul_eq_self_of_mem_principalLeftIdeal he₁₂
-          ((hL₂.principalLeftIdeal_eq_of_mem e₁₂.2.2).symm ▸ e₂.2.2),
+          ((hL₂.principalLeftIdeal_eq_of_mem e₁₂.property.2).symm ▸ e₂.property.2),
           mul_eq_self_of_mem_principalRightIdeal he₂
-          ((hR₂.principalRightIdeal_eq_of_mem e₂.2.1).symm ▸ w.2.1)]
+          ((hR₂.principalRightIdeal_eq_of_mem e₂.property.1).symm ▸ w.property.1)]
       map_mul' := fun y₁ y₂ ↦ Subtype.ext <| calc
-        (f₂ (y₁ * y₂)).1 = e₂.1 * (y₁.1 * y₂.1) :=
-          congrArg (e₂.1 * ·) (hR₁.coe_mul_inter_isMinimalLeftIdeal hL₂ y₁ y₂)
-        _ = (f₂ y₁).1 * (f₂ y₂).1 := by
-          dsimp only [f₂]; rw [mul_assoc e₂.1 y₁.1, ← mul_assoc y₁.1 e₂.1 y₂.1,
+        (f₂ (y₁ * y₂)).val = e₂.val * (y₁.val * y₂.val) :=
+          congrArg (e₂.val * ·) (hR₁.coe_mul_inter_isMinimalLeftIdeal hL₂ y₁ y₂)
+        _ = (f₂ y₁).val * (f₂ y₂).val := by
+          dsimp only [f₂]; rw [mul_assoc e₂.val y₁.val, ← mul_assoc y₁.val e₂.val y₂.val,
             mul_eq_self_of_mem_principalLeftIdeal he₂
-              ((hL₂.principalLeftIdeal_eq_of_mem e₂.2.2).symm ▸ y₁.2.2)]
+              ((hL₂.principalLeftIdeal_eq_of_mem e₂.property.2).symm ▸ y₁.property.2)]
         _ = ((f₂ y₁ * f₂ y₂ : {z : S // z ∈ R₂ ∩ L₂}) : S) :=
           (hR₂.coe_mul_inter_isMinimalLeftIdeal hL₂ (f₂ y₁) (f₂ y₂)).symm }
   exact φ₁.trans φ₂

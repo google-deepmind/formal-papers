@@ -57,6 +57,8 @@ shifts under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 * Noam Berger, Christopher Hoffman, and Vladas Sidoravicius, *Nonuniqueness for specifications in
   $\ell^{2+\epsilon}$*, Ergodic Theory and Dynamical Systems **38** (2018), no. 4, 1342–1352,
   doi:10.1017/etds.2016.101.
+* Noam Berger, Diana Conache, Anders Johansson, Anders Öberg, *Doeblin measures: uniqueness and
+  mixing properties*, arXiv:2303.13891 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

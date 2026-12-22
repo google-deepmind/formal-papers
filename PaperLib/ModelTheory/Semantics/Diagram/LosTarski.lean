@@ -114,11 +114,11 @@ theorem Theory.model_universalConsequences_iff_isSatisfiable_diagram {T : L.Theo
     let D : Finset L[[M]].Sentence := F.filter (· ∈ L.diagram M)
     let δ : L[[M]].Sentence := Formula.iInf fun φ : ↥D ↦ (φ : L[[M]].Sentence)
     have hδQF : δ.IsQF :=
-      BoundedFormula.IsQF.iInf fun φ ↦ (mem_diagram.mp (Finset.mem_filter.mp φ.2).2).1
+      BoundedFormula.IsQF.iInf fun φ ↦ (mem_diagram.mp (Finset.mem_filter.mp φ.property).2).1
     have hMδ : M ⊨ δ := by
       rw [Sentence.Realize, Formula.realize_iInf]
       intro φ
-      exact (mem_diagram.mp (Finset.mem_filter.mp φ.2).2).2
+      exact (mem_diagram.mp (Finset.mem_filter.mp φ.property).2).2
     let ψ : L.Formula M := Formula.equivSentence.symm δ
     have hψQF : ψ.IsQF := isQF_equivSentence_symm hδQF
     have hMψ : ψ.Realize (id : M → M) :=

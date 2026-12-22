@@ -40,6 +40,11 @@ on arbitrary universe-polymorphic vertex types `V : Type*`.
   `Statistics.DirectedMixedGraph.IsPairBackDoorSet`,
   `Statistics.DirectedMixedGraph.IsADMG.isPairBackDoorSet_iff_isBackDoorSet`,
   `Statistics.DirectedMixedGraph.berksonColliderADMGFinThree`
+
+## References
+
+* F. Richard Guo, Qingyuan Zhao, *Confounder selection via iterative graph expansion*,
+  arXiv:2309.06053 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -181,7 +186,7 @@ def mono {G₁ G₂ : DirectedMixedGraph V} (hle : G₁ ≤ G₂) {u v : V} : G�
     (s : G₁.Step u v) : (s.mono hle).hasTermHead = s.hasTermHead := by cases s <;> rfl
 
 /-- Embedding a mixed step in an induced mixed subgraph `G.induce S` into `G`. -/
-def ofInduce {S : Set V} {u v : S} : (G.induce S).Step u v → G.Step u.1 v.1
+def ofInduce {S : Set V} {u v : S} : (G.induce S).Step u v → G.Step u.val v.val
   | fwd h => fwd (Digraph.induce_adj.mp (G.induce_directed S ▸ h))
   | bwd h => bwd (Digraph.induce_adj.mp (G.induce_directed S ▸ h))
   | bidir h => bidir (SimpleGraph.induce_adj.mp (G.induce_bidirected S ▸ h))
@@ -419,7 +424,7 @@ def mono {G₁ G₂ : DirectedMixedGraph V} (hle : G₁ ≤ G₂) : ∀ {u v : V
       interiorSupport_cons_cons, ← mono_cons, ih])]
 
 /-- Embedding a mixed walk in `G.induce S` into `G`. -/
-def ofInduce {S : Set V} : ∀ {u v : S}, (G.induce S).Walk u v → G.Walk u.1 v.1
+def ofInduce {S : Set V} : ∀ {u v : S}, (G.induce S).Walk u v → G.Walk u.val v.val
   | _, _, nil => nil | _, _, cons s p => cons s.ofInduce p.ofInduce
 @[simp] theorem ofInduce_nil {S : Set V} {u : S} :
     (nil : (G.induce S).Walk u u).ofInduce = nil := by rfl

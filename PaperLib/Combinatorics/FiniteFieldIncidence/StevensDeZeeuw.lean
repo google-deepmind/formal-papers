@@ -20,6 +20,11 @@ cardinality bound, and a concrete prime-field witness on `ZMod 3`.
 - `FiniteFieldIncidence.exists_const_pointLineIncidences_product_le_zmod_symm`
 - `FiniteFieldIncidence.exists_const_card_richLines_le_stevensDeZeeuw`
 - `FiniteFieldIncidence.witness_zmod3_stevensDeZeeuw`
+
+## References
+
+* Giorgis Petridis, *Collinear triples and quadruples for Cartesian products in
+  $\mathbb{F}_p^2$*, arXiv:1610.05620 (2016) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

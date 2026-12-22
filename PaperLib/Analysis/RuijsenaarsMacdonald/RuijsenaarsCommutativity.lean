@@ -33,6 +33,12 @@ addition equation, and deduces the multiplicative trigonometric identity
 * `RuijsenaarsMacdonald.ruijsenaarsCommSum_trig`: multiplicative trigonometric commutativity
   identity in
   variables $z_1, \dots, z_m$ and parameters $q, t \in \mathbb{C}^\times$.
+
+## References
+
+* Masatoshi Noumi, Ayako Sano, *An infinite family of higher-order difference operators that
+  commute with Ruijsenaars operators of type A*, arXiv:2012.03135 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

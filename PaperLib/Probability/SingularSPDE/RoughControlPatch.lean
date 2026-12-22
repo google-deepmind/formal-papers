@@ -100,7 +100,7 @@ theorem pVarOn_self {q : ℝ} (hq : 0 < q) {X : ℝ → ℝ → E} {s : ℝ} (h0
 
 /-- Bridge between subinterval `ePVarOn` on $[a, b]$ and `ePVar` on `Set.Icc a b`. -/
 theorem ePVarOn_eq_ePVar (q : ℝ) (X : ℝ → ℝ → E) (a b : ℝ) :
-    ePVarOn q X a b = ePVar q (fun s t : Set.Icc a b ↦ X s.1 t.1) := by
+    ePVarOn q X a b = ePVar q (fun s t : Set.Icc a b ↦ X s.val t.val) := by
   rw [ePVarOn_def, ePVar_def]
   congr 1
   refine le_antisymm ?_ ?_
@@ -109,9 +109,9 @@ theorem ePVarOn_eq_ePVar (q : ℝ) (X : ℝ → ℝ → E) (a b : ℝ) :
     have ht : Monotone t := fun i j hij ↦ hu hij
     exact le_iSup_of_le m (le_iSup_of_le t (le_iSup_of_le ht le_rfl))
   · refine iSup_le fun m ↦ iSup_le fun t ↦ iSup_le fun ht ↦ ?_
-    let u : Fin (m + 1) → ℝ := fun i ↦ (t i).1
+    let u : Fin (m + 1) → ℝ := fun i ↦ (t i).val
     have hu : Monotone u := fun i j hij ↦ ht hij
-    have hm : ∀ i, u i ∈ Set.Icc a b := fun i ↦ (t i).2
+    have hm : ∀ i, u i ∈ Set.Icc a b := fun i ↦ (t i).property
     exact le_iSup_of_le m (le_iSup_of_le u (le_iSup_of_le hu (le_iSup_of_le hm le_rfl)))
 
 /-- Every ordered increment $\|X_{u, v}\|_E$ ($s \le u \le v \le t$) is bounded by `ePVarOn`. -/
@@ -207,7 +207,7 @@ theorem ePVarOn_rpow_add_le {q : ℝ} (hq : 0 < q) (X : ℝ → ℝ → E) {s r 
   rw [ENNReal.add_iSup]
   refine iSup_le fun u₂ ↦ add_iSup_prop_le hS1_le fun hu₂ ↦ add_iSup_prop_le hS1_le fun hm₂ ↦ ?_
   let w : Fin (m₁ + m₂ + 2) → ℝ := fun i ↦
-    if h : i.1 ≤ m₁ then u₁ ⟨i.1, by omega⟩ else u₂ ⟨i.1 - (m₁ + 1), by omega⟩
+    if h : i.val ≤ m₁ then u₁ ⟨i.val, by omega⟩ else u₂ ⟨i.val - (m₁ + 1), by omega⟩
   have hw_mono : Monotone w := fun i j hij ↦ by
     dsimp only [w]
     split_ifs with hi hj hj
@@ -225,9 +225,9 @@ theorem ePVarOn_rpow_add_le {q : ℝ} (hq : 0 < q) (X : ℝ → ℝ → E) {s r 
       ∑ i : Fin (m₁ + m₂ + 1), (‖X (w i.castSucc) (w i.succ)‖ₑ) ^ q := by
     let f : Fin (m₁ + m₂ + 1) → ℝ≥0∞ := fun i ↦ (‖X (w i.castSucc) (w i.succ)‖ₑ) ^ q
     let S1 : Finset (Fin (m₁ + m₂ + 1)) :=
-      Finset.univ.image (fun i : Fin m₁ ↦ ⟨i.1, by omega⟩)
+      Finset.univ.image (fun i : Fin m₁ ↦ ⟨i.val, by omega⟩)
     let S2 : Finset (Fin (m₁ + m₂ + 1)) :=
-      Finset.univ.image (fun j : Fin m₂ ↦ ⟨m₁ + 1 + j.1, by omega⟩)
+      Finset.univ.image (fun j : Fin m₂ ↦ ⟨m₁ + 1 + j.val, by omega⟩)
     have hdisj : Disjoint S1 S2 := by
       rw [Finset.disjoint_left]
       intro x hx1 hx2
@@ -239,17 +239,18 @@ theorem ePVarOn_rpow_add_le {q : ℝ} (hq : 0 < q) (X : ℝ → ℝ → E) {s r 
       rw [Finset.sum_image (fun a _ b _ hab ↦ Fin.ext (by
         have := congrArg Fin.val hab; dsimp at this; exact this))]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      simp only [f, w, Fin.val_castSucc, Fin.val_succ, show i.1 ≤ m₁ by omega,
-        show i.1 + 1 ≤ m₁ by omega, ↓reduceDIte]
+      simp only [f, w, Fin.val_castSucc, Fin.val_succ, show i.val ≤ m₁ by omega,
+        show i.val + 1 ≤ m₁ by omega, ↓reduceDIte]
       rfl
     have hsum2 : ∑ j ∈ S2, f j = ∑ j : Fin m₂, (‖X (u₂ j.castSucc) (u₂ j.succ)‖ₑ) ^ q := by
       rw [Finset.sum_image (fun a _ b _ hab ↦ Fin.ext (by
         have := congrArg Fin.val hab; dsimp at this; omega))]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       simp only [f, w, Fin.val_castSucc, Fin.val_succ,
-        show ¬ (m₁ + 1 + j.1) ≤ m₁ by omega, show ¬ (m₁ + 1 + j.1 + 1) ≤ m₁ by omega, ↓reduceDIte]
-      have h1 : m₁ + 1 + j.1 - (m₁ + 1) = j.1 := by omega
-      have h2 : m₁ + 1 + j.1 + 1 - (m₁ + 1) = j.1 + 1 := by omega
+        show ¬ (m₁ + 1 + j.val) ≤ m₁ by omega, show ¬ (m₁ + 1 + j.val + 1) ≤
+            m₁ by omega, ↓reduceDIte]
+      have h1 : m₁ + 1 + j.val - (m₁ + 1) = j.val := by omega
+      have h2 : m₁ + 1 + j.val + 1 - (m₁ + 1) = j.val + 1 := by omega
       congr 3
       · exact congrArg u₂ (Fin.ext h1)
       · exact congrArg u₂ (Fin.ext h2)
@@ -570,16 +571,17 @@ theorem ePVarOn_chen_patch {p : ℝ} (hp : 1 ≤ p) {a b s r t : ℝ}
     (hchen : ∀ u v w, a ≤ u → u ≤ b → a ≤ v → v ≤ b → a ≤ w → w ≤ b →
       tensorMul (X u v) (X v w) = X u w)
     (has : a ≤ s) (hsr : s ≤ r) (hrt : r ≤ t) (htb : t ≤ b)
-    {k : Fin (N + 1)} (hk : 1 ≤ k.1) (hkp : (k.1 : ℝ) ≤ p) :
-    ePVarOn (p / (k.1 : ℝ)) (fun u v ↦ X u v k) s t ≤
-      ePVarOn (p / (k.1 : ℝ)) (fun u v ↦ X u v k) s r +
-      ePVarOn (p / (k.1 : ℝ)) (fun u v ↦ X u v k) r t +
-      ∑ j ∈ Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1),
-        ePVarOn (p / (j.1 : ℝ)) (fun u v ↦ X u v ⟨j.1, by omega⟩) s r *
-        ePVarOn (p / ((k.1 - j.1 : ℕ) : ℝ)) (fun u v ↦ X u v ⟨k.1 - j.1, by omega⟩) r t := by
-  have hk_pos : (0 : ℝ) < (k.1 : ℝ) := Nat.cast_pos.mpr (by omega)
-  have hq : 1 ≤ p / (k.1 : ℝ) := (one_le_div hk_pos).mpr hkp
-  have hq_pos : 0 < p / (k.1 : ℝ) := zero_lt_one.trans_le hq
+    {k : Fin (N + 1)} (hk : 1 ≤ k.val) (hkp : (k.val : ℝ) ≤ p) :
+    ePVarOn (p / (k.val : ℝ)) (fun u v ↦ X u v k) s t ≤
+      ePVarOn (p / (k.val : ℝ)) (fun u v ↦ X u v k) s r +
+      ePVarOn (p / (k.val : ℝ)) (fun u v ↦ X u v k) r t +
+      ∑ j ∈ Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧ j.val < k.val),
+        ePVarOn (p / (j.val : ℝ)) (fun u v ↦ X u v ⟨j.val, by omega⟩) s r *
+        ePVarOn (p / ((k.val - j.val : ℕ) : ℝ)) (fun u v ↦ X u v ⟨k.val -
+            j.val, by omega⟩) r t := by
+  have hk_pos : (0 : ℝ) < (k.val : ℝ) := Nat.cast_pos.mpr (by omega)
+  have hq : 1 ≤ p / (k.val : ℝ) := (one_le_div hk_pos).mpr hkp
+  have hq_pos : 0 < p / (k.val : ℝ) := zero_lt_one.trans_le hq
   rw [ePVarOn_def, ENNReal.rpow_inv_le_iff hq_pos]
   refine iSup_le fun m ↦ iSup_le fun u ↦ iSup_le fun hu ↦ iSup_le fun hm ↦ ?_
   rw [← ENNReal.rpow_inv_le_iff hq_pos]
@@ -591,9 +593,10 @@ theorem ePVarOn_chen_patch {p : ℝ} (hp : 1 ≤ p) {a b s r t : ℝ}
   have huR_mem : ∀ i, uR i ∈ Set.Icc r t := fun i ↦ ⟨le_max_right _ _, max_le (hm i).2 hrt⟩
   let aF : Fin m → ℝ≥0∞ := fun i ↦ ‖X (uL i.castSucc) (uL i.succ) k‖ₑ
   let bF : Fin m → ℝ≥0∞ := fun i ↦ ‖X (uR i.castSucc) (uR i.succ) k‖ₑ
-  let crossB : ℝ≥0∞ := ∑ j ∈ Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1),
-    ePVarOn (p / (j.1 : ℝ)) (fun x y ↦ X x y ⟨j.1, by omega⟩) s r *
-    ePVarOn (p / ((k.1 - j.1 : ℕ) : ℝ)) (fun x y ↦ X x y ⟨k.1 - j.1, by omega⟩) r t
+  let crossB : ℝ≥0∞ :=
+      ∑ j ∈ Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧ j.val < k.val),
+    ePVarOn (p / (j.val : ℝ)) (fun x y ↦ X x y ⟨j.val, by omega⟩) s r *
+    ePVarOn (p / ((k.val - j.val : ℕ) : ℝ)) (fun x y ↦ X x y ⟨k.val - j.val, by omega⟩) r t
   let cF : Fin m → ℝ≥0∞ := fun i ↦
     if u i.castSucc < r ∧ r < u i.succ then crossB else 0
   have hpt : ∀ i : Fin m, ‖X (u i.castSucc) (u i.succ) k‖ₑ ≤ aF i + (bF i + cF i) := fun i ↦ by
@@ -620,41 +623,42 @@ theorem ePVarOn_chen_patch {p : ℝ} (hp : 1 ≤ p) {a b s r t : ℝ}
         have hR2 : uR i.succ = y := max_eq_left hyr.le
         have hch := congrFun (hchen x r y hxI.1 hxI.2 hrI.1 hrI.2 hyI.1 hyI.2) k
         have hnorm : ‖X x y k‖ ≤ ‖X x r k‖ + ‖X r y k‖ +
-            ∑ j ∈ Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1),
-              ‖X x r ⟨j.1, by omega⟩‖ * ‖X r y ⟨k.1 - j.1, by omega⟩‖ := by
+            ∑ j ∈ Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧ j.val < k.val),
+              ‖X x r ⟨j.val, by omega⟩‖ * ‖X r y ⟨k.val - j.val, by omega⟩‖ := by
           rw [← hch]
           refine (norm_tensorMul_apply_le (X x r) (X r y) k).trans ?_
           have h0_norm : ‖X x r 0‖ = 1 := by
             rw [hX0 x r hxI.1 hxI.2 hrI.1 hrI.2]
             refine le_antisymm ((pi_norm_le_iff_of_nonneg zero_le_one).mpr fun _ ↦ by simp) ?_
-            have := norm_le_pi_norm (fun _ : Fin (0 : Fin (N + 1)).1 → Fin d ↦ (1 : ℝ))
-              (fun i ↦ False.elim (by have := i.2; simp at this))
+            have := norm_le_pi_norm (fun _ : Fin (0 : Fin (N + 1)).val → Fin d ↦ (1 : ℝ))
+              (fun i ↦ False.elim (by have := i.isLt; simp at this))
             simpa using this
           have h0_norm' : ‖X r y 0‖ = 1 := by
             rw [hX0 r y hrI.1 hrI.2 hyI.1 hyI.2]
             refine le_antisymm ((pi_norm_le_iff_of_nonneg zero_le_one).mpr fun _ ↦ by simp) ?_
-            have := norm_le_pi_norm (fun _ : Fin (0 : Fin (N + 1)).1 → Fin d ↦ (1 : ℝ))
-              (fun i ↦ False.elim (by have := i.2; simp at this))
+            have := norm_le_pi_norm (fun _ : Fin (0 : Fin (N + 1)).val → Fin d ↦ (1 : ℝ))
+              (fun i ↦ False.elim (by have := i.isLt; simp at this))
             simpa using this
-          let g : Fin (k.1 + 1) → ℝ := fun j ↦
-            ‖X x r ⟨j.1, by omega⟩‖ * ‖X r y ⟨k.1 - j.1, by omega⟩‖
-          have hsplit : ∑ j : Fin (k.1 + 1), g j =
-              g 0 + g (Fin.last k.1) +
-              ∑ j ∈ Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1), g j := by
-            have hne : (0 : Fin (k.1 + 1)) ≠ Fin.last k.1 := fun h ↦ by
+          let g : Fin (k.val + 1) → ℝ := fun j ↦
+            ‖X x r ⟨j.val, by omega⟩‖ * ‖X r y ⟨k.val - j.val, by omega⟩‖
+          have hsplit : ∑ j : Fin (k.val + 1), g j =
+              g 0 + g (Fin.last k.val) +
+              ∑ j ∈ Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧
+                  j.val < k.val), g j := by
+            have hne : (0 : Fin (k.val + 1)) ≠ Fin.last k.val := fun h ↦ by
               have := congrArg Fin.val h; simp at this; omega
-            have hunion : (Finset.univ : Finset (Fin (k.1 + 1))) =
-                {0, Fin.last k.1} ∪
-                  Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1) := by
+            have hunion : (Finset.univ : Finset (Fin (k.val + 1))) =
+                {0, Fin.last k.val} ∪
+                  Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧ j.val < k.val) := by
               ext j; simp only [Finset.mem_univ, Finset.mem_union, Finset.mem_insert,
                 Finset.mem_singleton, Finset.mem_filter, true_and, true_iff]
-              by_cases h0j : j.1 = 0
+              by_cases h0j : j.val = 0
               · left; left; exact Fin.ext h0j
-              · by_cases hkj : j.1 = k.1
+              · by_cases hkj : j.val = k.val
                 · left; right; exact Fin.ext hkj
                 · right; omega
-            have hdisj : Disjoint ({0, Fin.last k.1} : Finset (Fin (k.1 + 1)))
-                (Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1)) := by
+            have hdisj : Disjoint ({0, Fin.last k.val} : Finset (Fin (k.val + 1)))
+                (Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧ j.val < k.val)) := by
               rw [Finset.disjoint_left]
               intro j hj1 hj2
               simp only [Finset.mem_insert, Finset.mem_singleton] at hj1
@@ -666,32 +670,33 @@ theorem ePVarOn_chen_patch {p : ℝ} (hp : 1 ≤ p) {a b s r t : ℝ}
           have hg0 : g 0 = ‖X r y k‖ := by
             dsimp only [g]
             rw [norm_tensor_congr (X x r) (Fin.ext rfl :
-                (⟨(0 : Fin (k.1 + 1)).1, _⟩ : Fin (N + 1)) = 0),
+                (⟨(0 : Fin (k.val + 1)).val, _⟩ : Fin (N + 1)) = 0),
               norm_tensor_congr (X r y) (Fin.ext (by simp) :
-                (⟨k.1 - (0 : Fin (k.1 + 1)).1, _⟩ : Fin (N + 1)) = k),
+                (⟨k.val - (0 : Fin (k.val + 1)).val, _⟩ : Fin (N + 1)) = k),
               h0_norm, one_mul]
-          have hgl : g (Fin.last k.1) = ‖X x r k‖ := by
+          have hgl : g (Fin.last k.val) = ‖X x r k‖ := by
             dsimp only [g]
             rw [norm_tensor_congr (X x r) (Fin.ext rfl :
-                (⟨(Fin.last k.1).1, _⟩ : Fin (N + 1)) = k),
+                (⟨(Fin.last k.val).val, _⟩ : Fin (N + 1)) = k),
               norm_tensor_congr (X r y) (Fin.ext (by simp) :
-                (⟨k.1 - (Fin.last k.1).1, _⟩ : Fin (N + 1)) = 0),
+                (⟨k.val - (Fin.last k.val).val, _⟩ : Fin (N + 1)) = 0),
               h0_norm', mul_one]
           rw [hg0, hgl]; linarith
         have hcross_le : ENNReal.ofReal (∑ j ∈ Finset.univ.filter
-            (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1),
-            ‖X x r ⟨j.1, by omega⟩‖ * ‖X r y ⟨k.1 - j.1, by omega⟩‖) ≤ crossB := by
+            (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧ j.val < k.val),
+            ‖X x r ⟨j.val, by omega⟩‖ * ‖X r y ⟨k.val - j.val, by omega⟩‖) ≤ crossB := by
           rw [ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ mul_nonneg (norm_nonneg _) (norm_nonneg _)]
           refine Finset.sum_le_sum fun j hj ↦ ?_
           have hj' := (Finset.mem_filter.mp hj).2
           rw [ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm, ofReal_norm]
-          have hqj : 0 < p / (j.1 : ℝ) := div_pos (zero_lt_one.trans_le hp)
+          have hqj : 0 < p / (j.val : ℝ) := div_pos (zero_lt_one.trans_le hp)
             (Nat.cast_pos.mpr (by omega))
-          have hqkj : 0 < p / ((k.1 - j.1 : ℕ) : ℝ) := div_pos (zero_lt_one.trans_le hp)
+          have hqkj : 0 < p / ((k.val - j.val : ℕ) : ℝ) := div_pos (zero_lt_one.trans_le hp)
             (Nat.cast_pos.mpr (by omega))
           exact mul_le_mul'
-            (enorm_le_ePVarOn hqj (fun u v ↦ X u v ⟨j.1, by omega⟩) (hm i.castSucc).1 hrx.le le_rfl)
-            (enorm_le_ePVarOn hqkj (fun u v ↦ X u v ⟨k.1 - j.1, by omega⟩)
+            (enorm_le_ePVarOn hqj (fun u v ↦ X u v ⟨j.val, by omega⟩)
+                (hm i.castSucc).1 hrx.le le_rfl)
+            (enorm_le_ePVarOn hqkj (fun u v ↦ X u v ⟨k.val - j.val, by omega⟩)
               le_rfl hyr.le (hm i.succ).2)
         have hcF_eq : cF i = crossB := by
           dsimp only [cF]; split_ifs with h
@@ -705,24 +710,24 @@ theorem ePVarOn_chen_patch {p : ℝ} (hp : 1 ≤ p) {a b s r t : ℝ}
           show ‖X x r k‖ₑ = aF i by simp only [aF, hL1, hL2],
           show ‖X r y k‖ₑ = bF i by simp only [bF, hR1, hR2], hcF_eq, add_assoc]
         exact add_le_add_right (add_le_add_right hcross_le _) _
-  have h1 : (∑ i : Fin m, (‖X (u i.castSucc) (u i.succ) k‖ₑ) ^ (p / (k.1 : ℝ))) ^
-        (p / (k.1 : ℝ))⁻¹ ≤
-      (∑ i : Fin m, (aF i + (bF i + cF i)) ^ (p / (k.1 : ℝ))) ^ (p / (k.1 : ℝ))⁻¹ :=
+  have h1 : (∑ i : Fin m, (‖X (u i.castSucc) (u i.succ) k‖ₑ) ^ (p / (k.val : ℝ))) ^
+        (p / (k.val : ℝ))⁻¹ ≤
+      (∑ i : Fin m, (aF i + (bF i + cF i)) ^ (p / (k.val : ℝ))) ^ (p / (k.val : ℝ))⁻¹ :=
     ENNReal.rpow_le_rpow
       (Finset.sum_le_sum fun i _ ↦ ENNReal.rpow_le_rpow (hpt i) hq_pos.le)
       (inv_nonneg.mpr hq_pos.le)
   have hm1 := ENNReal.Lp_add_le Finset.univ aF (fun i ↦ bF i + cF i) hq
   have hm2 := ENNReal.Lp_add_le Finset.univ bF cF hq
   rw [one_div] at hm1 hm2
-  have ha_le : (∑ i : Fin m, (aF i) ^ (p / (k.1 : ℝ))) ^ (p / (k.1 : ℝ))⁻¹ ≤
-      ePVarOn (p / (k.1 : ℝ)) (fun x y ↦ X x y k) s r :=
+  have ha_le : (∑ i : Fin m, (aF i) ^ (p / (k.val : ℝ))) ^ (p / (k.val : ℝ))⁻¹ ≤
+      ePVarOn (p / (k.val : ℝ)) (fun x y ↦ X x y k) s r :=
     ENNReal.rpow_le_rpow (le_iSup_of_le m (le_iSup_of_le uL (le_iSup_of_le huL_mono
       (le_iSup_of_le huL_mem le_rfl)))) (inv_nonneg.mpr hq_pos.le)
-  have hb_le : (∑ i : Fin m, (bF i) ^ (p / (k.1 : ℝ))) ^ (p / (k.1 : ℝ))⁻¹ ≤
-      ePVarOn (p / (k.1 : ℝ)) (fun x y ↦ X x y k) r t :=
+  have hb_le : (∑ i : Fin m, (bF i) ^ (p / (k.val : ℝ))) ^ (p / (k.val : ℝ))⁻¹ ≤
+      ePVarOn (p / (k.val : ℝ)) (fun x y ↦ X x y k) r t :=
     ENNReal.rpow_le_rpow (le_iSup_of_le m (le_iSup_of_le uR (le_iSup_of_le huR_mono
       (le_iSup_of_le huR_mem le_rfl)))) (inv_nonneg.mpr hq_pos.le)
-  have hc_le : (∑ i : Fin m, (cF i) ^ (p / (k.1 : ℝ))) ^ (p / (k.1 : ℝ))⁻¹ ≤ crossB :=
+  have hc_le : (∑ i : Fin m, (cF i) ^ (p / (k.val : ℝ))) ^ (p / (k.val : ℝ))⁻¹ ≤ crossB :=
     sum_rpow_le_of_at_most_one hq_pos
       (fun i ↦ by dsimp only [cF]; split_ifs <;> simp)
       (fun i j hi hj ↦ by
@@ -745,19 +750,20 @@ theorem ePVarOn_sub_chen_patch {p : ℝ} (hp : 1 ≤ p) {a b s r t : ℝ}
     (hchenY : ∀ u v w, a ≤ u → u ≤ b → a ≤ v → v ≤ b → a ≤ w → w ≤ b →
       tensorMul (Y u v) (Y v w) = Y u w)
     (has : a ≤ s) (hsr : s ≤ r) (hrt : r ≤ t) (htb : t ≤ b)
-    {k : Fin (N + 1)} (hk : 1 ≤ k.1) (hkp : (k.1 : ℝ) ≤ p) :
-    ePVarOn (p / (k.1 : ℝ)) (fun u v ↦ X u v k - Y u v k) s t ≤
-      ePVarOn (p / (k.1 : ℝ)) (fun u v ↦ X u v k - Y u v k) s r +
-      ePVarOn (p / (k.1 : ℝ)) (fun u v ↦ X u v k - Y u v k) r t +
-      ∑ j ∈ Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1),
-        (ePVarOn (p / (j.1 : ℝ)) (fun u v ↦ X u v ⟨j.1, by omega⟩ - Y u v ⟨j.1, by omega⟩) s r *
-         ePVarOn (p / ((k.1 - j.1 : ℕ) : ℝ)) (fun u v ↦ X u v ⟨k.1 - j.1, by omega⟩) r t +
-         ePVarOn (p / (j.1 : ℝ)) (fun u v ↦ Y u v ⟨j.1, by omega⟩) s r *
-         ePVarOn (p / ((k.1 - j.1 : ℕ) : ℝ))
-           (fun u v ↦ X u v ⟨k.1 - j.1, by omega⟩ - Y u v ⟨k.1 - j.1, by omega⟩) r t) := by
-  have hk_pos : (0 : ℝ) < (k.1 : ℝ) := Nat.cast_pos.mpr (by omega)
-  have hq : 1 ≤ p / (k.1 : ℝ) := (one_le_div hk_pos).mpr hkp
-  have hq_pos : 0 < p / (k.1 : ℝ) := zero_lt_one.trans_le hq
+    {k : Fin (N + 1)} (hk : 1 ≤ k.val) (hkp : (k.val : ℝ) ≤ p) :
+    ePVarOn (p / (k.val : ℝ)) (fun u v ↦ X u v k - Y u v k) s t ≤
+      ePVarOn (p / (k.val : ℝ)) (fun u v ↦ X u v k - Y u v k) s r +
+      ePVarOn (p / (k.val : ℝ)) (fun u v ↦ X u v k - Y u v k) r t +
+      ∑ j ∈ Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧ j.val < k.val),
+        (ePVarOn (p / (j.val : ℝ)) (fun u v ↦ X u v ⟨j.val, by omega⟩ -
+            Y u v ⟨j.val, by omega⟩) s r *
+         ePVarOn (p / ((k.val - j.val : ℕ) : ℝ)) (fun u v ↦ X u v ⟨k.val - j.val, by omega⟩) r t +
+         ePVarOn (p / (j.val : ℝ)) (fun u v ↦ Y u v ⟨j.val, by omega⟩) s r *
+         ePVarOn (p / ((k.val - j.val : ℕ) : ℝ))
+           (fun u v ↦ X u v ⟨k.val - j.val, by omega⟩ - Y u v ⟨k.val - j.val, by omega⟩) r t) := by
+  have hk_pos : (0 : ℝ) < (k.val : ℝ) := Nat.cast_pos.mpr (by omega)
+  have hq : 1 ≤ p / (k.val : ℝ) := (one_le_div hk_pos).mpr hkp
+  have hq_pos : 0 < p / (k.val : ℝ) := zero_lt_one.trans_le hq
   rw [ePVarOn_def, ENNReal.rpow_inv_le_iff hq_pos]
   refine iSup_le fun m ↦ iSup_le fun u ↦ iSup_le fun hu ↦ iSup_le fun hm ↦ ?_
   rw [← ENNReal.rpow_inv_le_iff hq_pos]
@@ -772,16 +778,16 @@ theorem ePVarOn_sub_chen_patch {p : ℝ} (hp : 1 ≤ p) {a b s r t : ℝ}
   let bF : Fin m → ℝ≥0∞ :=
     fun i ↦ ‖X (uR i.castSucc) (uR i.succ) k - Y (uR i.castSucc) (uR i.succ) k‖ₑ
   let crossB : ℝ≥0∞ :=
-    ∑ j ∈ Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1),
-      (ePVarOn (p / (j.1 : ℝ)) (fun x y ↦ X x y ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩ -
-          Y x y ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩) s r *
-       ePVarOn (p / ((k.1 - j.1 : ℕ) : ℝ))
-         (fun x y ↦ X x y ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩) r t +
-       ePVarOn (p / (j.1 : ℝ))
-         (fun x y ↦ Y x y ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩) s r *
-       ePVarOn (p / ((k.1 - j.1 : ℕ) : ℝ))
-         (fun x y ↦ X x y ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩ -
-           Y x y ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩) r t)
+    ∑ j ∈ Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧ j.val < k.val),
+      (ePVarOn (p / (j.val : ℝ)) (fun x y ↦ X x y ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩ -
+          Y x y ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩) s r *
+       ePVarOn (p / ((k.val - j.val : ℕ) : ℝ))
+         (fun x y ↦ X x y ⟨k.val - j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩) r t +
+       ePVarOn (p / (j.val : ℝ))
+         (fun x y ↦ Y x y ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩) s r *
+       ePVarOn (p / ((k.val - j.val : ℕ) : ℝ))
+         (fun x y ↦ X x y ⟨k.val - j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩ -
+           Y x y ⟨k.val - j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩) r t)
   let cF : Fin m → ℝ≥0∞ := fun i ↦ if u i.castSucc < r ∧ r < u i.succ then crossB else 0
   have hpt : ∀ i : Fin m, ‖X (u i.castSucc) (u i.succ) k - Y (u i.castSucc) (u i.succ) k‖ₑ ≤
       aF i + (bF i + cF i) := fun i ↦ by
@@ -821,22 +827,23 @@ theorem ePVarOn_sub_chen_patch {p : ℝ} (hp : 1 ≤ p) {a b s r t : ℝ}
         have hnorm1 : ‖X r y 0‖ = 1 := by
           rw [hX0 r y hrI.1 hrI.2 hyI.1 hyI.2]
           refine le_antisymm ((pi_norm_le_iff_of_nonneg zero_le_one).mpr fun _ ↦ by simp) ?_
-          have := norm_le_pi_norm (fun _ : Fin (0 : Fin (N + 1)).1 → Fin d ↦ (1 : ℝ))
-            (fun i ↦ False.elim (by have := i.2; simp at this))
+          have := norm_le_pi_norm (fun _ : Fin (0 : Fin (N + 1)).val → Fin d ↦ (1 : ℝ))
+            (fun i ↦ False.elim (by have := i.isLt; simp at this))
           simpa using this
         have hnorm2 : ‖Y x r 0‖ = 1 := by
           rw [hY0 x r hxI.1 hxI.2 hrI.1 hrI.2]
           refine le_antisymm ((pi_norm_le_iff_of_nonneg zero_le_one).mpr fun _ ↦ by simp) ?_
-          have := norm_le_pi_norm (fun _ : Fin (0 : Fin (N + 1)).1 → Fin d ↦ (1 : ℝ))
-            (fun i ↦ False.elim (by have := i.2; simp at this))
+          have := norm_le_pi_norm (fun _ : Fin (0 : Fin (N + 1)).val → Fin d ↦ (1 : ℝ))
+            (fun i ↦ False.elim (by have := i.isLt; simp at this))
           simpa using this
         have hnorm_tot : ‖X x y k - Y x y k‖ ≤ ‖X x r k - Y x r k‖ + ‖X r y k - Y r y k‖ +
-            ∑ j ∈ Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1),
-              (‖X x r ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩ - Y x r ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩‖ *
-                ‖X r y ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩‖ +
-               ‖Y x r ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩‖ *
-                ‖X r y ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩ -
-                  Y r y ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩‖) := by
+            ∑ j ∈ Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧ j.val < k.val),
+              (‖X x r ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩ -
+                  Y x r ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩‖ *
+                ‖X r y ⟨k.val - j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩‖ +
+               ‖Y x r ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩‖ *
+                ‖X r y ⟨k.val - j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩ -
+                  Y r y ⟨k.val - j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩‖) := by
           have hk_eq : X x y k - Y x y k =
               tensorMul (X x r - Y x r) (X r y) k + tensorMul (Y x r) (X r y - Y r y) k :=
             congrFun hdiff k
@@ -844,24 +851,25 @@ theorem ePVarOn_sub_chen_patch {p : ℝ} (hp : 1 ≤ p) {a b s r t : ℝ}
           refine (norm_add_le _ _).trans ?_
           have hA := norm_tensorMul_apply_le (X x r - Y x r) (X r y) k
           have hB := norm_tensorMul_apply_le (Y x r) (X r y - Y r y) k
-          have hsplit : ∀ g : Fin (k.1 + 1) → ℝ,
-              ∑ j : Fin (k.1 + 1), g j = g 0 + g (Fin.last k.1) +
-                ∑ j ∈ Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1), g j := by
+          have hsplit : ∀ g : Fin (k.val + 1) → ℝ,
+              ∑ j : Fin (k.val + 1), g j = g 0 + g (Fin.last k.val) +
+                ∑ j ∈ Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧
+                    j.val < k.val), g j := by
             intro g
-            have hne : (0 : Fin (k.1 + 1)) ≠ Fin.last k.1 := fun h ↦ by
+            have hne : (0 : Fin (k.val + 1)) ≠ Fin.last k.val := fun h ↦ by
               have := congrArg Fin.val h; simp at this; omega
-            have hunion : (Finset.univ : Finset (Fin (k.1 + 1))) =
-                {0, Fin.last k.1} ∪
-                  Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1) := by
+            have hunion : (Finset.univ : Finset (Fin (k.val + 1))) =
+                {0, Fin.last k.val} ∪
+                  Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧ j.val < k.val) := by
               ext j; simp only [Finset.mem_univ, Finset.mem_union, Finset.mem_insert,
                 Finset.mem_singleton, Finset.mem_filter, true_and, true_iff]
-              by_cases h0j : j.1 = 0
+              by_cases h0j : j.val = 0
               · left; left; exact Fin.ext h0j
-              · by_cases hkj : j.1 = k.1
+              · by_cases hkj : j.val = k.val
                 · left; right; exact Fin.ext hkj
                 · right; omega
-            have hdisj : Disjoint ({0, Fin.last k.1} : Finset (Fin (k.1 + 1)))
-                (Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1)) := by
+            have hdisj : Disjoint ({0, Fin.last k.val} : Finset (Fin (k.val + 1)))
+                (Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧ j.val < k.val)) := by
               rw [Finset.disjoint_left]
               intro j hj1 hj2
               simp only [Finset.mem_insert, Finset.mem_singleton] at hj1
@@ -869,38 +877,38 @@ theorem ePVarOn_sub_chen_patch {p : ℝ} (hp : 1 ≤ p) {a b s r t : ℝ}
               rcases hj1 with rfl | rfl <;> simp at hj2'
             conv_lhs => rw [hunion]
             rw [Finset.sum_union hdisj, Finset.sum_pair hne]
-          let gA : Fin (k.1 + 1) → ℝ := fun j ↦
-            ‖(X x r - Y x r) ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩‖ *
-              ‖X r y ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩‖
-          let gB : Fin (k.1 + 1) → ℝ := fun j ↦
-            ‖Y x r ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩‖ *
-              ‖(X r y - Y r y) ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩‖
-          have hA' : ‖tensorMul (X x r - Y x r) (X r y) k‖ ≤ ∑ j : Fin (k.1 + 1), gA j := hA
-          have hB' : ‖tensorMul (Y x r) (X r y - Y r y) k‖ ≤ ∑ j : Fin (k.1 + 1), gB j := hB
+          let gA : Fin (k.val + 1) → ℝ := fun j ↦
+            ‖(X x r - Y x r) ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩‖ *
+              ‖X r y ⟨k.val - j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩‖
+          let gB : Fin (k.val + 1) → ℝ := fun j ↦
+            ‖Y x r ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩‖ *
+              ‖(X r y - Y r y) ⟨k.val - j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩‖
+          have hA' : ‖tensorMul (X x r - Y x r) (X r y) k‖ ≤ ∑ j : Fin (k.val + 1), gA j := hA
+          have hB' : ‖tensorMul (Y x r) (X r y - Y r y) k‖ ≤ ∑ j : Fin (k.val + 1), gB j := hB
           rw [hsplit gA] at hA'
           rw [hsplit gB] at hB'
           have hA0 : gA 0 = 0 := by
             dsimp only [gA]
             rw [norm_tensor_congr (X x r - Y x r) (Fin.ext rfl :
-                (⟨(0 : Fin (k.1 + 1)).1, _⟩ : Fin (N + 1)) = 0), h0_eq, norm_zero, zero_mul]
-          have hAl : gA (Fin.last k.1) = ‖X x r k - Y x r k‖ := by
+                (⟨(0 : Fin (k.val + 1)).val, _⟩ : Fin (N + 1)) = 0), h0_eq, norm_zero, zero_mul]
+          have hAl : gA (Fin.last k.val) = ‖X x r k - Y x r k‖ := by
             dsimp only [gA]
             rw [norm_tensor_congr (X x r - Y x r) (Fin.ext rfl :
-                (⟨(Fin.last k.1).1, _⟩ : Fin (N + 1)) = k),
+                (⟨(Fin.last k.val).val, _⟩ : Fin (N + 1)) = k),
               norm_tensor_congr (X r y) (Fin.ext (by simp) :
-                (⟨k.1 - (Fin.last k.1).1, _⟩ : Fin (N + 1)) = 0),
+                (⟨k.val - (Fin.last k.val).val, _⟩ : Fin (N + 1)) = 0),
               hnorm1, mul_one]; rfl
           have hB0 : gB 0 = ‖X r y k - Y r y k‖ := by
             dsimp only [gB]
             rw [norm_tensor_congr (Y x r) (Fin.ext rfl :
-                (⟨(0 : Fin (k.1 + 1)).1, _⟩ : Fin (N + 1)) = 0),
+                (⟨(0 : Fin (k.val + 1)).val, _⟩ : Fin (N + 1)) = 0),
               norm_tensor_congr (X r y - Y r y) (Fin.ext (by simp) :
-                (⟨k.1 - (0 : Fin (k.1 + 1)).1, _⟩ : Fin (N + 1)) = k),
+                (⟨k.val - (0 : Fin (k.val + 1)).val, _⟩ : Fin (N + 1)) = k),
               hnorm2, one_mul]; rfl
-          have hBl : gB (Fin.last k.1) = 0 := by
+          have hBl : gB (Fin.last k.val) = 0 := by
             dsimp only [gB]
             rw [norm_tensor_congr (X r y - Y r y) (Fin.ext (by simp) :
-                (⟨k.1 - (Fin.last k.1).1, _⟩ : Fin (N + 1)) = 0),
+                (⟨k.val - (Fin.last k.val).val, _⟩ : Fin (N + 1)) = 0),
               h0_eq', norm_zero, mul_zero]
           rw [hA0, hAl, zero_add] at hA'
           rw [hB0, hBl, add_zero] at hB'
@@ -908,35 +916,36 @@ theorem ePVarOn_sub_chen_patch {p : ℝ} (hp : 1 ≤ p) {a b s r t : ℝ}
           rw [Finset.sum_add_distrib]
           linarith
         have hcross_le : ENNReal.ofReal (∑ j ∈ Finset.univ.filter
-            (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1),
-            (‖X x r ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩ - Y x r ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩‖ *
-              ‖X r y ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩‖ +
-             ‖Y x r ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩‖ *
-              ‖X r y ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩ -
-                Y r y ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩‖)) ≤ crossB := by
+            (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧ j.val < k.val),
+            (‖X x r ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩ -
+                Y x r ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩‖ *
+              ‖X r y ⟨k.val - j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩‖ +
+             ‖Y x r ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩‖ *
+              ‖X r y ⟨k.val - j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩ -
+                Y r y ⟨k.val - j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩‖)) ≤ crossB := by
           rw [ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
           refine Finset.sum_le_sum fun j hj ↦ ?_
           have hj' := (Finset.mem_filter.mp hj).2
-          have hqj : 0 < p / (j.1 : ℝ) := div_pos (zero_lt_one.trans_le hp)
+          have hqj : 0 < p / (j.val : ℝ) := div_pos (zero_lt_one.trans_le hp)
             (Nat.cast_pos.mpr (by omega))
-          have hqkj : 0 < p / ((k.1 - j.1 : ℕ) : ℝ) := div_pos (zero_lt_one.trans_le hp)
+          have hqkj : 0 < p / ((k.val - j.val : ℕ) : ℝ) := div_pos (zero_lt_one.trans_le hp)
             (Nat.cast_pos.mpr (by omega))
           rw [ENNReal.ofReal_add (by positivity) (by positivity),
             ENNReal.ofReal_mul (norm_nonneg _), ENNReal.ofReal_mul (norm_nonneg _),
             ofReal_norm, ofReal_norm, ofReal_norm, ofReal_norm]
           exact add_le_add
             (mul_le_mul'
-              (enorm_le_ePVarOn hqj (fun u v ↦ X u v ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩ -
-                Y u v ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩) (hm i.castSucc).1 hrx.le le_rfl)
+              (enorm_le_ePVarOn hqj (fun u v ↦ X u v ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩ -
+                Y u v ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩) (hm i.castSucc).1 hrx.le le_rfl)
               (enorm_le_ePVarOn hqkj
-                (fun u v ↦ X u v ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩)
+                (fun u v ↦ X u v ⟨k.val - j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩)
                 le_rfl hyr.le (hm i.succ).2))
             (mul_le_mul'
-              (enorm_le_ePVarOn hqj (fun u v ↦ Y u v ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩)
+              (enorm_le_ePVarOn hqj (fun u v ↦ Y u v ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩)
                 (hm i.castSucc).1 hrx.le le_rfl)
               (enorm_le_ePVarOn hqkj
-                (fun u v ↦ X u v ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩ -
-                  Y u v ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩)
+                (fun u v ↦ X u v ⟨k.val - j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩ -
+                  Y u v ⟨k.val - j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩)
                 le_rfl hyr.le (hm i.succ).2))
         have hcF_eq : cF i = crossB := by
           dsimp only [cF]; split_ifs with h
@@ -951,23 +960,23 @@ theorem ePVarOn_sub_chen_patch {p : ℝ} (hp : 1 ≤ p) {a b s r t : ℝ}
           show ‖X r y k - Y r y k‖ₑ = bF i by simp only [bF, hR1, hR2], hcF_eq, add_assoc]
         exact add_le_add_right (add_le_add_right hcross_le _) _
   have h1 : (∑ i : Fin m, (‖X (u i.castSucc) (u i.succ) k - Y (u i.castSucc) (u i.succ) k‖ₑ) ^
-        (p / (k.1 : ℝ))) ^ (p / (k.1 : ℝ))⁻¹ ≤
-      (∑ i : Fin m, (aF i + (bF i + cF i)) ^ (p / (k.1 : ℝ))) ^ (p / (k.1 : ℝ))⁻¹ :=
+        (p / (k.val : ℝ))) ^ (p / (k.val : ℝ))⁻¹ ≤
+      (∑ i : Fin m, (aF i + (bF i + cF i)) ^ (p / (k.val : ℝ))) ^ (p / (k.val : ℝ))⁻¹ :=
     ENNReal.rpow_le_rpow
       (Finset.sum_le_sum fun i _ ↦ ENNReal.rpow_le_rpow (hpt i) hq_pos.le)
       (inv_nonneg.mpr hq_pos.le)
   have hm1 := ENNReal.Lp_add_le Finset.univ aF (fun i ↦ bF i + cF i) hq
   have hm2 := ENNReal.Lp_add_le Finset.univ bF cF hq
   rw [one_div] at hm1 hm2
-  have ha_le : (∑ i : Fin m, (aF i) ^ (p / (k.1 : ℝ))) ^ (p / (k.1 : ℝ))⁻¹ ≤
-      ePVarOn (p / (k.1 : ℝ)) (fun x y ↦ X x y k - Y x y k) s r :=
+  have ha_le : (∑ i : Fin m, (aF i) ^ (p / (k.val : ℝ))) ^ (p / (k.val : ℝ))⁻¹ ≤
+      ePVarOn (p / (k.val : ℝ)) (fun x y ↦ X x y k - Y x y k) s r :=
     ENNReal.rpow_le_rpow (le_iSup_of_le m (le_iSup_of_le uL (le_iSup_of_le huL_mono
       (le_iSup_of_le huL_mem le_rfl)))) (inv_nonneg.mpr hq_pos.le)
-  have hb_le : (∑ i : Fin m, (bF i) ^ (p / (k.1 : ℝ))) ^ (p / (k.1 : ℝ))⁻¹ ≤
-      ePVarOn (p / (k.1 : ℝ)) (fun x y ↦ X x y k - Y x y k) r t :=
+  have hb_le : (∑ i : Fin m, (bF i) ^ (p / (k.val : ℝ))) ^ (p / (k.val : ℝ))⁻¹ ≤
+      ePVarOn (p / (k.val : ℝ)) (fun x y ↦ X x y k - Y x y k) r t :=
     ENNReal.rpow_le_rpow (le_iSup_of_le m (le_iSup_of_le uR (le_iSup_of_le huR_mono
       (le_iSup_of_le huR_mem le_rfl)))) (inv_nonneg.mpr hq_pos.le)
-  have hc_le : (∑ i : Fin m, (cF i) ^ (p / (k.1 : ℝ))) ^ (p / (k.1 : ℝ))⁻¹ ≤ crossB :=
+  have hc_le : (∑ i : Fin m, (cF i) ^ (p / (k.val : ℝ))) ^ (p / (k.val : ℝ))⁻¹ ≤ crossB :=
     sum_rpow_le_of_at_most_one hq_pos
       (fun i ↦ by dsimp only [cF]; split_ifs <;> simp)
       (fun i j hi hj ↦ by
@@ -984,31 +993,35 @@ theorem pVarOn_chen_patch {p : ℝ} (hp : 1 ≤ p) {a b s r t : ℝ}
     (hX0 : ∀ u v, a ≤ u → u ≤ b → a ≤ v → v ≤ b → X u v 0 = fun _ ↦ 1)
     (hchen : ∀ u v w, a ≤ u → u ≤ b → a ≤ v → v ≤ b → a ≤ w → w ≤ b →
       tensorMul (X u v) (X v w) = X u w)
-    (hfin : ∀ j : Fin (N + 1), 1 ≤ j.1 → ePVarOn (p / (j.1 : ℝ)) (fun u v ↦ X u v j) a b ≠ ⊤)
+    (hfin : ∀ j : Fin (N + 1), 1 ≤ j.val → ePVarOn (p / (j.val : ℝ)) (fun u v ↦ X u v j) a b ≠ ⊤)
     (has : a ≤ s) (hsr : s ≤ r) (hrt : r ≤ t) (htb : t ≤ b)
-    {k : Fin (N + 1)} (hk : 1 ≤ k.1) (hkp : (k.1 : ℝ) ≤ p) :
-    pVarOn (p / (k.1 : ℝ)) (fun u v ↦ X u v k) s t ≤
-      pVarOn (p / (k.1 : ℝ)) (fun u v ↦ X u v k) s r +
-      pVarOn (p / (k.1 : ℝ)) (fun u v ↦ X u v k) r t +
-      ∑ j ∈ Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1),
-        pVarOn (p / (j.1 : ℝ)) (fun u v ↦ X u v ⟨j.1, by omega⟩) s r *
-        pVarOn (p / ((k.1 - j.1 : ℕ) : ℝ)) (fun u v ↦ X u v ⟨k.1 - j.1, by omega⟩) r t := by
+    {k : Fin (N + 1)} (hk : 1 ≤ k.val) (hkp : (k.val : ℝ) ≤ p) :
+    pVarOn (p / (k.val : ℝ)) (fun u v ↦ X u v k) s t ≤
+      pVarOn (p / (k.val : ℝ)) (fun u v ↦ X u v k) s r +
+      pVarOn (p / (k.val : ℝ)) (fun u v ↦ X u v k) r t +
+      ∑ j ∈ Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧ j.val < k.val),
+        pVarOn (p / (j.val : ℝ)) (fun u v ↦ X u v ⟨j.val, by omega⟩) s r *
+        pVarOn (p / ((k.val - j.val : ℕ) : ℝ)) (fun u v ↦ X u v ⟨k.val - j.val, by omega⟩) r t := by
   have he := ePVarOn_chen_patch hp hX0 hchen has hsr hrt htb hk hkp
-  have hfin_sub : ∀ (j : Fin (N + 1)) (hj : 1 ≤ j.1) {u v : ℝ}, a ≤ u → v ≤ b →
-      ePVarOn (p / (j.1 : ℝ)) (fun x y ↦ X x y j) u v ≠ ⊤ := fun j hj _ _ hu hv ↦
+  have hfin_sub : ∀ (j : Fin (N + 1)) (hj : 1 ≤ j.val) {u v : ℝ}, a ≤ u → v ≤ b →
+      ePVarOn (p / (j.val : ℝ)) (fun x y ↦ X x y j) u v ≠ ⊤ := fun j hj _ _ hu hv ↦
     ne_top_of_le_ne_top (hfin j hj)
       (ePVarOn_mono_Icc (div_pos (zero_lt_one.trans_le hp) (Nat.cast_pos.mpr (by omega))) _ hu hv)
-  have hterm_ne : ∀ j ∈ Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1),
-      ePVarOn (p / (j.1 : ℝ)) (fun u v ↦ X u v ⟨j.1, by omega⟩) s r *
-      ePVarOn (p / ((k.1 - j.1 : ℕ) : ℝ)) (fun u v ↦ X u v ⟨k.1 - j.1, by omega⟩) r t ≠ ⊤ := by
+  have hterm_ne : ∀ j ∈ Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧ j.val < k.val),
+      ePVarOn (p / (j.val : ℝ)) (fun u v ↦ X u v ⟨j.val, by omega⟩) s r *
+      ePVarOn (p / ((k.val - j.val : ℕ) : ℝ)) (fun u v ↦ X u v ⟨k.val -
+          j.val, by omega⟩) r t ≠ ⊤ := by
     intro j hj
     have hj' := (Finset.mem_filter.mp hj).2
-    exact ENNReal.mul_ne_top (hfin_sub ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩ hj'.1 has (hrt.trans htb))
-      (hfin_sub ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩ (Nat.sub_pos_of_lt hj'.2)
+    exact ENNReal.mul_ne_top (hfin_sub ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩ hj'.1 has
+        (hrt.trans htb))
+      (hfin_sub ⟨k.val -
+          j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩ (Nat.sub_pos_of_lt hj'.2)
         (has.trans hsr) htb)
-  have hsum_ne : (∑ j ∈ Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1),
-      ePVarOn (p / (j.1 : ℝ)) (fun u v ↦ X u v ⟨j.1, by omega⟩) s r *
-      ePVarOn (p / ((k.1 - j.1 : ℕ) : ℝ)) (fun u v ↦ X u v ⟨k.1 - j.1, by omega⟩) r t) ≠ ⊤ :=
+  have hsum_ne : (∑ j ∈ Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧ j.val < k.val),
+      ePVarOn (p / (j.val : ℝ)) (fun u v ↦ X u v ⟨j.val, by omega⟩) s r *
+      ePVarOn (p / ((k.val - j.val : ℕ) : ℝ)) (fun u v ↦ X u v ⟨k.val -
+          j.val, by omega⟩) r t) ≠ ⊤ :=
     ENNReal.sum_ne_top.mpr hterm_ne
   have hsr_ne := hfin_sub k hk has (hrt.trans htb)
   have hrt_ne := hfin_sub k hk (has.trans hsr) htb
@@ -1029,60 +1042,64 @@ theorem pVarOn_sub_chen_patch {p : ℝ} (hp : 1 ≤ p) {a b s r t : ℝ}
       tensorMul (X u v) (X v w) = X u w)
     (hchenY : ∀ u v w, a ≤ u → u ≤ b → a ≤ v → v ≤ b → a ≤ w → w ≤ b →
       tensorMul (Y u v) (Y v w) = Y u w)
-    (hfinX : ∀ j : Fin (N + 1), 1 ≤ j.1 → ePVarOn (p / (j.1 : ℝ)) (fun u v ↦ X u v j) a b ≠ ⊤)
-    (hfinY : ∀ j : Fin (N + 1), 1 ≤ j.1 → ePVarOn (p / (j.1 : ℝ)) (fun u v ↦ Y u v j) a b ≠ ⊤)
+    (hfinX : ∀ j : Fin (N + 1), 1 ≤ j.val → ePVarOn (p / (j.val : ℝ)) (fun u v ↦ X u v j) a b ≠ ⊤)
+    (hfinY : ∀ j : Fin (N + 1), 1 ≤ j.val → ePVarOn (p / (j.val : ℝ)) (fun u v ↦ Y u v j) a b ≠ ⊤)
     (has : a ≤ s) (hsr : s ≤ r) (hrt : r ≤ t) (htb : t ≤ b)
-    {k : Fin (N + 1)} (hk : 1 ≤ k.1) (hkp : (k.1 : ℝ) ≤ p) :
-    pVarOn (p / (k.1 : ℝ)) (fun u v ↦ X u v k - Y u v k) s t ≤
-      pVarOn (p / (k.1 : ℝ)) (fun u v ↦ X u v k - Y u v k) s r +
-      pVarOn (p / (k.1 : ℝ)) (fun u v ↦ X u v k - Y u v k) r t +
-      ∑ j ∈ Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1),
-        (pVarOn (p / (j.1 : ℝ)) (fun u v ↦ X u v ⟨j.1, by omega⟩ - Y u v ⟨j.1, by omega⟩) s r *
-         pVarOn (p / ((k.1 - j.1 : ℕ) : ℝ)) (fun u v ↦ X u v ⟨k.1 - j.1, by omega⟩) r t +
-         pVarOn (p / (j.1 : ℝ)) (fun u v ↦ Y u v ⟨j.1, by omega⟩) s r *
-         pVarOn (p / ((k.1 - j.1 : ℕ) : ℝ))
-           (fun u v ↦ X u v ⟨k.1 - j.1, by omega⟩ - Y u v ⟨k.1 - j.1, by omega⟩) r t) := by
+    {k : Fin (N + 1)} (hk : 1 ≤ k.val) (hkp : (k.val : ℝ) ≤ p) :
+    pVarOn (p / (k.val : ℝ)) (fun u v ↦ X u v k - Y u v k) s t ≤
+      pVarOn (p / (k.val : ℝ)) (fun u v ↦ X u v k - Y u v k) s r +
+      pVarOn (p / (k.val : ℝ)) (fun u v ↦ X u v k - Y u v k) r t +
+      ∑ j ∈ Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧ j.val < k.val),
+        (pVarOn (p / (j.val : ℝ)) (fun u v ↦ X u v ⟨j.val, by omega⟩ -
+            Y u v ⟨j.val, by omega⟩) s r *
+         pVarOn (p / ((k.val - j.val : ℕ) : ℝ)) (fun u v ↦ X u v ⟨k.val - j.val, by omega⟩) r t +
+         pVarOn (p / (j.val : ℝ)) (fun u v ↦ Y u v ⟨j.val, by omega⟩) s r *
+         pVarOn (p / ((k.val - j.val : ℕ) : ℝ))
+           (fun u v ↦ X u v ⟨k.val - j.val, by omega⟩ - Y u v ⟨k.val - j.val, by omega⟩) r t) := by
   have he := ePVarOn_sub_chen_patch hp hX0 hY0 hchenX hchenY has hsr hrt htb hk hkp
-  have hfinX_sub : ∀ (j : Fin (N + 1)) (hj : 1 ≤ j.1) {u v : ℝ}, a ≤ u → v ≤ b →
-      ePVarOn (p / (j.1 : ℝ)) (fun x y ↦ X x y j) u v ≠ ⊤ := fun j hj _ _ hu hv ↦
+  have hfinX_sub : ∀ (j : Fin (N + 1)) (hj : 1 ≤ j.val) {u v : ℝ}, a ≤ u → v ≤ b →
+      ePVarOn (p / (j.val : ℝ)) (fun x y ↦ X x y j) u v ≠ ⊤ := fun j hj _ _ hu hv ↦
     ne_top_of_le_ne_top (hfinX j hj)
       (ePVarOn_mono_Icc (div_pos (zero_lt_one.trans_le hp) (Nat.cast_pos.mpr (by omega))) _ hu hv)
-  have hfinY_sub : ∀ (j : Fin (N + 1)) (hj : 1 ≤ j.1) {u v : ℝ}, a ≤ u → v ≤ b →
-      ePVarOn (p / (j.1 : ℝ)) (fun x y ↦ Y x y j) u v ≠ ⊤ := fun j hj _ _ hu hv ↦
+  have hfinY_sub : ∀ (j : Fin (N + 1)) (hj : 1 ≤ j.val) {u v : ℝ}, a ≤ u → v ≤ b →
+      ePVarOn (p / (j.val : ℝ)) (fun x y ↦ Y x y j) u v ≠ ⊤ := fun j hj _ _ hu hv ↦
     ne_top_of_le_ne_top (hfinY j hj)
       (ePVarOn_mono_Icc (div_pos (zero_lt_one.trans_le hp) (Nat.cast_pos.mpr (by omega))) _ hu hv)
-  have hfinD_sub : ∀ (j : Fin (N + 1)) (hj : 1 ≤ j.1) (hjp : (j.1 : ℝ) ≤ p) {u v : ℝ},
-      a ≤ u → v ≤ b → ePVarOn (p / (j.1 : ℝ)) (fun x y ↦ X x y j - Y x y j) u v ≠ ⊤ :=
+  have hfinD_sub : ∀ (j : Fin (N + 1)) (hj : 1 ≤ j.val) (hjp : (j.val : ℝ) ≤ p) {u v : ℝ},
+      a ≤ u → v ≤ b → ePVarOn (p / (j.val : ℝ)) (fun x y ↦ X x y j - Y x y j) u v ≠ ⊤ :=
     fun j hj hjp u v hu hv ↦ by
-      have hqj : 1 ≤ p / (j.1 : ℝ) := (one_le_div (Nat.cast_pos.mpr (by omega))).mpr hjp
-      have hle : ePVarOn (p / (j.1 : ℝ)) (fun x y ↦ X x y j - Y x y j) u v ≤
-          ePVarOn (p / (j.1 : ℝ)) (fun x y ↦ X x y j) u v +
-          ePVarOn (p / (j.1 : ℝ)) (fun x y ↦ Y x y j) u v := by
+      have hqj : 1 ≤ p / (j.val : ℝ) := (one_le_div (Nat.cast_pos.mpr (by omega))).mpr hjp
+      have hle : ePVarOn (p / (j.val : ℝ)) (fun x y ↦ X x y j - Y x y j) u v ≤
+          ePVarOn (p / (j.val : ℝ)) (fun x y ↦ X x y j) u v +
+          ePVarOn (p / (j.val : ℝ)) (fun x y ↦ Y x y j) u v := by
         rw [show (fun x y ↦ X x y j - Y x y j) = fun x y ↦ X x y j + -Y x y j from
           funext fun _ ↦ funext fun _ ↦ sub_eq_add_neg _ _]
         exact (ePVarOn_add_le hqj _ _ u v).trans_eq (by rw [ePVarOn_neg])
       exact ne_top_of_le_ne_top
         (ENNReal.add_ne_top.mpr ⟨hfinX_sub j hj hu hv, hfinY_sub j hj hu hv⟩) hle
-  have hterm_ne : ∀ j ∈ Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1),
-      (ePVarOn (p / (j.1 : ℝ)) (fun u v ↦ X u v ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩ -
-          Y u v ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩) s r *
-       ePVarOn (p / ((k.1 - j.1 : ℕ) : ℝ))
-         (fun u v ↦ X u v ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩) r t +
-       ePVarOn (p / (j.1 : ℝ)) (fun u v ↦ Y u v ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩) s r *
-       ePVarOn (p / ((k.1 - j.1 : ℕ) : ℝ))
-         (fun u v ↦ X u v ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩ -
-           Y u v ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩) r t) ≠ ⊤ := by
+  have hterm_ne : ∀ j ∈ Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧ j.val < k.val),
+      (ePVarOn (p / (j.val : ℝ)) (fun u v ↦ X u v ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩ -
+          Y u v ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩) s r *
+       ePVarOn (p / ((k.val - j.val : ℕ) : ℝ))
+         (fun u v ↦ X u v ⟨k.val - j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩) r t +
+       ePVarOn (p / (j.val : ℝ)) (fun u v ↦ Y u v ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩) s r *
+       ePVarOn (p / ((k.val - j.val : ℕ) : ℝ))
+         (fun u v ↦ X u v ⟨k.val - j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩ -
+           Y u v ⟨k.val - j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩) r t) ≠ ⊤ := by
     intro j hj
     have hj' := (Finset.mem_filter.mp hj).2
-    have hjp : (j.1 : ℝ) ≤ p := (Nat.cast_le.mpr hj'.2.le).trans hkp
-    have hkjp : ((k.1 - j.1 : ℕ) : ℝ) ≤ p := (Nat.cast_le.mpr (Nat.sub_le _ _)).trans hkp
+    have hjp : (j.val : ℝ) ≤ p := (Nat.cast_le.mpr hj'.2.le).trans hkp
+    have hkjp : ((k.val - j.val : ℕ) : ℝ) ≤ p := (Nat.cast_le.mpr (Nat.sub_le _ _)).trans hkp
     exact ENNReal.add_ne_top.mpr
       ⟨ENNReal.mul_ne_top
-        (hfinD_sub ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩ hj'.1 hjp has (hrt.trans htb))
-        (hfinX_sub ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩ (Nat.sub_pos_of_lt hj'.2)
+        (hfinD_sub ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩ hj'.1 hjp has (hrt.trans htb))
+        (hfinX_sub ⟨k.val -
+            j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩ (Nat.sub_pos_of_lt hj'.2)
           (has.trans hsr) htb),
-       ENNReal.mul_ne_top (hfinY_sub ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩ hj'.1 has (hrt.trans htb))
-        (hfinD_sub ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩ (Nat.sub_pos_of_lt hj'.2)
+       ENNReal.mul_ne_top (hfinY_sub ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩ hj'.1 has
+           (hrt.trans htb))
+        (hfinD_sub ⟨k.val -
+            j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩ (Nat.sub_pos_of_lt hj'.2)
           hkjp (has.trans hsr) htb)⟩
   have hsum_ne := ENNReal.sum_ne_top.mpr hterm_ne
   have hsr_ne := hfinD_sub k hk hkp has (hrt.trans htb)
@@ -1095,14 +1112,18 @@ theorem pVarOn_sub_chen_patch {p : ℝ} (hp : 1 ≤ p) {a b s r t : ℝ}
   congr 1
   refine Finset.sum_congr rfl fun j hj ↦ ?_
   have hj' := (Finset.mem_filter.mp hj).2
-  have hjp : (j.1 : ℝ) ≤ p := (Nat.cast_le.mpr hj'.2.le).trans hkp
-  have hkjp : ((k.1 - j.1 : ℕ) : ℝ) ≤ p := (Nat.cast_le.mpr (Nat.sub_le _ _)).trans hkp
+  have hjp : (j.val : ℝ) ≤ p := (Nat.cast_le.mpr hj'.2.le).trans hkp
+  have hkjp : ((k.val - j.val : ℕ) : ℝ) ≤ p := (Nat.cast_le.mpr (Nat.sub_le _ _)).trans hkp
   rw [ENNReal.toReal_add
-    (ENNReal.mul_ne_top (hfinD_sub ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩ hj'.1 hjp has (hrt.trans htb))
-      (hfinX_sub ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩ (Nat.sub_pos_of_lt hj'.2)
+    (ENNReal.mul_ne_top (hfinD_sub ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩ hj'.1 hjp has
+        (hrt.trans htb))
+      (hfinX_sub ⟨k.val -
+          j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩ (Nat.sub_pos_of_lt hj'.2)
         (has.trans hsr) htb))
-    (ENNReal.mul_ne_top (hfinY_sub ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩ hj'.1 has (hrt.trans htb))
-      (hfinD_sub ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩ (Nat.sub_pos_of_lt hj'.2)
+    (ENNReal.mul_ne_top (hfinY_sub ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩ hj'.1 has
+        (hrt.trans htb))
+      (hfinD_sub ⟨k.val -
+          j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩ (Nat.sub_pos_of_lt hj'.2)
         hkjp (has.trans hsr) htb)),
     ENNReal.toReal_mul, ENNReal.toReal_mul]
   rfl

@@ -111,6 +111,9 @@ This module builds on `PaperLib.Combinatorics.SimpleGraph.WienerIndex`
   Vertex-Distance Relations*, J. Chem. Inf. Comput. Sci. (1995), doi:10.1021/ci00025a030.
 - R. Hammack, W. Imrich, and S. Klavžar, *Handbook of Product Graphs*, CRC Press (2011),
   doi:10.1201/b10959.
+* S. Prabhu, Sandi Klavžar, M. Anitha, M. Arulperumjothi, Paul Manuel, *Wiener and Average
+  Distance of Irregular Square-Cell Configuration*, arXiv:2604.08992 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -227,14 +230,14 @@ theorem Connected.wienerIndex_boxProd {V W : Type*} [Fintype V] [Fintype W] {G :
       Fintype.card W ^ 2 * (2 * G.wienerIndex) := by
     have hinner : ∀ u₁ : V, (∑ _w₁ : W, ∑ u₂ : V, ∑ _w₂ : W, G.dist u₁ u₂) =
         Fintype.card W * (Fintype.card W * ∑ u₂ : V, G.dist u₁ u₂) := fun u₁ ↦ by
-      simp [Finset.sum_const, smul_eq_mul, Finset.mul_sum]
+      simp [Finset.sum_const, Finset.mul_sum]
     simp_rw [hinner, ← Finset.mul_sum]
     rw [← two_mul_wienerIndex_eq_sum_dist]; ring
   have hsumH : ∑ _u₁ : V, ∑ w₁ : W, ∑ _u₂ : V, ∑ w₂ : W, H.dist w₁ w₂ =
       Fintype.card V ^ 2 * (2 * H.wienerIndex) := by
     have hinner : ∀ w₁ : W, (∑ _u₂ : V, ∑ w₂ : W, H.dist w₁ w₂) =
         Fintype.card V * ∑ w₂ : W, H.dist w₁ w₂ := fun w₁ ↦ by
-      simp [Finset.sum_const, smul_eq_mul]
+      simp [Finset.sum_const]
     simp_rw [hinner, Finset.sum_const, Finset.card_univ, smul_eq_mul, ← Finset.mul_sum]
     rw [← two_mul_wienerIndex_eq_sum_dist]; ring
   have h2 : 2 * (G □ H).wienerIndex =
@@ -338,7 +341,7 @@ theorem averageDistance_top (h : 2 ≤ Fintype.card V) :
   have h2W : (2 * ((⊤ : SimpleGraph V).wienerIndex : ℚ)) =
       (Fintype.card V : ℚ) * ((Fintype.card V : ℚ) - 1) := by
     have hnat : 2 * (⊤ : SimpleGraph V).wienerIndex = Fintype.card V * (Fintype.card V - 1) := by
-      rw [two_mul_wienerIndex]; simp [transmission_top, smul_eq_mul]
+      rw [two_mul_wienerIndex]; simp [transmission_top]
     have hcast : (2 * ((⊤ : SimpleGraph V).wienerIndex : ℚ)) =
         ((Fintype.card V * (Fintype.card V - 1) : ℕ) : ℚ) := by exact_mod_cast hnat
     rw [hcast, Nat.cast_mul, Nat.cast_sub h1, Nat.cast_one]
@@ -483,14 +486,14 @@ section IsometricSubgraphs
 /-- A subset `S : Set V` is an *isometric subset* of `G` if the induced subgraph `G.induce S`
 preserves extended shortest-path distances to `G`. -/
 @[expose] def IsIsometricSet {V : Type*} (G : SimpleGraph V) (S : Set V) : Prop :=
-  ∀ u v : S, (G.induce S).edist u v = G.edist u.1 v.1
+  ∀ u v : S, (G.induce S).edist u v = G.edist u.val v.val
 
 theorem isIsometricSet_def {V : Type*} (G : SimpleGraph V) (S : Set V) :
-    IsIsometricSet G S = (∀ u v : S, (G.induce S).edist u v = G.edist u.1 v.1) := rfl
+    IsIsometricSet G S = (∀ u v : S, (G.induce S).edist u v = G.edist u.val v.val) := rfl
 
 @[grind =]
 theorem isIsometricSet_iff {V : Type*} {G : SimpleGraph V} {S : Set V} :
-    IsIsometricSet G S ↔ ∀ u v : S, (G.induce S).edist u v = G.edist u.1 v.1 := Iff.rfl
+    IsIsometricSet G S ↔ ∀ u v : S, (G.induce S).edist u v = G.edist u.val v.val := Iff.rfl
 
 /-- `S` is an isometric subset of `G` if and only if `Subtype.val : S → V` is an isometric
 embedding from `G.induce S` to `G`. -/
@@ -501,20 +504,20 @@ theorem IsIsometricSet.isIsometricEmbedding {V : Type*} {G : SimpleGraph V} {S :
     (hS : IsIsometricSet G S) : IsIsometricEmbedding (G.induce S) G Subtype.val := hS
 
 theorem IsIsometricSet.edist_eq {V : Type*} {G : SimpleGraph V} {S : Set V}
-    (hS : IsIsometricSet G S) (u v : S) : (G.induce S).edist u v = G.edist u.1 v.1 := hS u v
+    (hS : IsIsometricSet G S) (u v : S) : (G.induce S).edist u v = G.edist u.val v.val := hS u v
 
 theorem IsIsometricSet.dist_eq {V : Type*} {G : SimpleGraph V} {S : Set V}
-    (hS : IsIsometricSet G S) (u v : S) : (G.induce S).dist u v = G.dist u.1 v.1 :=
+    (hS : IsIsometricSet G S) (u v : S) : (G.induce S).dist u v = G.dist u.val v.val :=
   hS.isIsometricEmbedding.dist_eq u v
 
 @[simp]
 theorem isIsometricSet_empty {V : Type*} (G : SimpleGraph V) :
-    IsIsometricSet G (∅ : Set V) := fun u ↦ u.2.elim
+    IsIsometricSet G (∅ : Set V) := fun u ↦ u.property.elim
 
 @[simp]
 theorem isIsometricSet_singleton {V : Type*} (G : SimpleGraph V) (x : V) :
     IsIsometricSet G ({x} : Set V) := fun u v ↦ by
-  obtain rfl : u = v := Subtype.ext (u.2.trans v.2.symm); simp
+  obtain rfl : u = v := Subtype.ext (u.property.trans v.property.symm); simp
 
 @[simp]
 theorem isIsometricSet_univ {V : Type*} (G : SimpleGraph V) :
@@ -525,14 +528,14 @@ namespace Subgraph
 /-- A subgraph `H : G.Subgraph` is an *isometric subgraph* of `G` if `H.coe` has the same extended
 shortest-path distance as `G` on `H.verts`. -/
 @[expose] def IsIsometric {V : Type*} {G : SimpleGraph V} (H : G.Subgraph) : Prop :=
-  ∀ u v : H.verts, H.coe.edist u v = G.edist u.1 v.1
+  ∀ u v : H.verts, H.coe.edist u v = G.edist u.val v.val
 
 theorem isIsometric_def {V : Type*} {G : SimpleGraph V} (H : G.Subgraph) :
-    IsIsometric H = (∀ u v : H.verts, H.coe.edist u v = G.edist u.1 v.1) := rfl
+    IsIsometric H = (∀ u v : H.verts, H.coe.edist u v = G.edist u.val v.val) := rfl
 
 @[grind =]
 theorem isIsometric_iff {V : Type*} {G : SimpleGraph V} {H : G.Subgraph} :
-    IsIsometric H ↔ ∀ u v : H.verts, H.coe.edist u v = G.edist u.1 v.1 := Iff.rfl
+    IsIsometric H ↔ ∀ u v : H.verts, H.coe.edist u v = G.edist u.val v.val := Iff.rfl
 
 /-- `H : G.Subgraph` is isometric in `G` if and only if `Subtype.val : H.verts → V` is an isometric
 graph embedding from `H.coe` into `G`. -/
@@ -543,10 +546,10 @@ theorem IsIsometric.isIsometricEmbedding {V : Type*} {G : SimpleGraph V} {H : G.
     (hH : IsIsometric H) : IsIsometricEmbedding H.coe G Subtype.val := hH
 
 theorem IsIsometric.edist_eq {V : Type*} {G : SimpleGraph V} {H : G.Subgraph}
-    (hH : IsIsometric H) (u v : H.verts) : H.coe.edist u v = G.edist u.1 v.1 := hH u v
+    (hH : IsIsometric H) (u v : H.verts) : H.coe.edist u v = G.edist u.val v.val := hH u v
 
 theorem IsIsometric.dist_eq {V : Type*} {G : SimpleGraph V} {H : G.Subgraph}
-    (hH : IsIsometric H) (u v : H.verts) : H.coe.dist u v = G.dist u.1 v.1 :=
+    (hH : IsIsometric H) (u v : H.verts) : H.coe.dist u v = G.dist u.val v.val :=
   hH.isIsometricEmbedding.dist_eq u v
 
 /-- Every isometric subgraph of `G` is necessarily an induced subgraph of `G`. -/
@@ -559,7 +562,7 @@ theorem IsIsometric.isInduced {V : Type*} {G : SimpleGraph V} {H : G.Subgraph}
 @[simp, grind =]
 theorem isIsometric_induce_top_iff {V : Type*} {G : SimpleGraph V} {S : Set V} :
     IsIsometric ((⊤ : G.Subgraph).induce S) ↔ IsIsometricSet G S := by
-  change (∀ u v : S, ((⊤ : G.Subgraph).induce S).coe.edist u v = G.edist u.1 v.1) ↔ _
+  change (∀ u v : S, ((⊤ : G.Subgraph).induce S).coe.edist u v = G.edist u.val v.val) ↔ _
   rw [← G.induce_eq_coe_induce_top S]; rfl
 
 /-- A subgraph `H : G.Subgraph` is isometric in `G` if and only if `H` is induced and `H.verts` is
@@ -683,17 +686,17 @@ then `G.induce S` has the same extended shortest-path distance as `G`. -/
 theorem IsGeodesicallyConvexSet.isIsometricSet {V : Type*} {G : SimpleGraph V} {S : Set V}
     (hS : IsGeodesicallyConvexSet G S) : IsIsometricSet G S := fun u v ↦ by
   refine le_antisymm ?_ ((Embedding.induce S).toHom.edist_le u v)
-  by_cases htop : G.edist u.1 v.1 = ⊤
+  by_cases htop : G.edist u.val v.val = ⊤
   · simp [htop]
   · obtain ⟨w, hw⟩ := exists_walk_of_edist_ne_top htop
-    let w' : (G.induce S).Walk u v := w.induce S (hS u.2 v.2 w hw)
+    let w' : (G.induce S).Walk u v := w.induce S (hS u.property v.property w hw)
     have hw'_len : w'.length = w.length := by
-      have hmap := congrArg Walk.length (w.map_induce (hS u.2 v.2 w hw))
+      have hmap := congrArg Walk.length (w.map_induce (hS u.property v.property w hw))
       rwa [Walk.length_map] at hmap
     calc
       (G.induce S).edist u v ≤ (w'.length : ℕ∞) := edist_le w'
       _ = (w.length : ℕ∞) := by rw [hw'_len]
-      _ = G.edist u.1 v.1 := hw
+      _ = G.edist u.val v.val := hw
 
 /-- If `S` is geodesically convex in a preconnected graph `G`, then `G.induce S` is preconnected. -/
 theorem IsGeodesicallyConvexSet.preconnected_induce {V : Type*} {G : SimpleGraph V} {S : Set V}

@@ -26,6 +26,11 @@ Reusable online convex optimization infrastructure for anytime full-matrix sleep
 (van Erven--Koolen 2016; van Erven--Koolen--van der Hoeven 2021) on a nonempty closed bounded
 convex subset `U ⊆ EuclideanSpace ℝ (Fin d)` inside a ball of radius `σ > 0`, with directional
 range `D > 0` and gradient norm bound `G`.
+
+## References
+
+* Jack J. Mayo, *Minimax-Optimal Small-Loss Bounds for Online Linear Optimisation on $\ell_p$
+  Balls*, arXiv:2610.36097 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

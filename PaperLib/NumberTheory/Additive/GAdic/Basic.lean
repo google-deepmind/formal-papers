@@ -99,6 +99,8 @@ positive integers. All results are proved unconditionally under standard Lean ax
   ISBN `9780521823326`, `doi:10.1017/cbo9780511546563`.
 * V. Berthé and M. Rigo, *Combinatorics, Automata and Number Theory*, Cambridge University Press,
   2010, ISBN `9780521515979`, `doi:10.1017/cbo9780511777653`.
+* Melvyn B. Nathanson, *Convergent series of integers with missing digits*, arXiv:2010.06719
+  (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

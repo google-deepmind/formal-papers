@@ -47,6 +47,11 @@ mean-zero minimum bounds and finite-set $L^1$ lower bounds on `UnitAddCircle`:
   `AddCircle.expSum_equispaced_three_witness`, `AddCircle.exists_perm_shift_zero_sum_three_witness`,
   `AddCircle.min_continuous_periodic_cos_witness`, `AddCircle.mcGeheePignoSmith_three_freq_witness`:
   concrete non-vacuity witnesses on `UnitAddCircle`.
+
+## References
+
+* Markus Faulhuber, Stefan Steinerberger, *Maximal Polarization for Periodic Configurations on
+  the Real Line*, arXiv:2305.01532 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -523,8 +528,8 @@ theorem l1_lower_bound_of_trigPoly (s : Finset ℤ) (c : ℤ → ℂ) {k : ℤ} 
     have hint : ∀ j ∈ s, Integrable (fun u : UnitAddCircle ↦ c j * fourier j u) haarAddCircle :=
       fun j _ ↦ (continuous_const.mul (fourier j).continuous).integrable_of_hasCompactSupport
         (.of_compactSpace _)
-    rw [hP_sum, fourierCoeff.sum s _ hint, Finset.sum_apply]
-    simp_rw [fourierCoeff.const_mul, fourierCoeff_fourier, Pi.single_apply]
+    rw [hP_sum, fourierCoeff_sum s _ hint, Finset.sum_apply]
+    simp_rw [fourierCoeff_const_mul, fourierCoeff_fourier, Pi.single_apply]
     rw [Finset.sum_eq_single k]
     · simp
     · intro j _ hjk; simp [hjk.symm]
@@ -644,7 +649,7 @@ theorem expSum_equispaced_eq_zero {n : ℕ} (hn : 0 < n) (z : ℝ) {k : ℤ}
   have hterm : ∀ j : Fin n,
       Complex.exp (-2 * Real.pi * Complex.I * k * ((j : ℝ) / n + z)) =
         Complex.exp (-2 * Real.pi * Complex.I * k * z) * ω ^ (j : ℕ) := fun j ↦ by
-    rw [← Complex.exp_nat_mul, ← Complex.exp_add]
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_add]
     congr 1; push_cast; field_simp [hn_ne]; ring
   simp_rw [hterm, ← Finset.mul_sum, Fin.sum_univ_eq_sum_range]
   have hω_ne : ω ≠ 1 := by
@@ -667,7 +672,7 @@ theorem expSum_equispaced_eq_zero {n : ℕ} (hn : 0 < n) (z : ℝ) {k : ℤ}
     omega
   have hω_pow : ω ^ n = 1 := by
     dsimp only [ω]
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     have harg : (n : ℂ) * (-2 * Real.pi * Complex.I * k / n) =
         ((-k : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by push_cast; field_simp [hn_ne]
     rw [harg]

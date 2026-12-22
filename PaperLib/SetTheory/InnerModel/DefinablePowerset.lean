@@ -96,14 +96,14 @@ with parameters from `x`. -/
 noncomputable def definablePowerset (x : ZFSet.{u}) : ZFSet.{u} :=
   x.powerset.sep fun y ↦
     ∃ φ : Language.set.Formula ((x : ZFClass.{u}) ⊕ Fin 1),
-      ∀ z : (x : ZFClass.{u}), z.1 ∈ y ↔ φ.Realize (Sum.elim id ![z])
+      ∀ z : (x : ZFClass.{u}), z.val ∈ y ↔ φ.Realize (Sum.elim id ![z])
 
 /-- Definitional formula for `ZFSet.definablePowerset`. -/
 theorem definablePowerset_def (x : ZFSet.{u}) :
     x.definablePowerset =
       x.powerset.sep fun y ↦
         ∃ φ : Language.set.Formula ((x : ZFClass.{u}) ⊕ Fin 1),
-          ∀ z : (x : ZFClass.{u}), z.1 ∈ y ↔ φ.Realize (Sum.elim id ![z]) :=
+          ∀ z : (x : ZFClass.{u}), z.val ∈ y ↔ φ.Realize (Sum.elim id ![z]) :=
   rfl
 
 /-- Membership characterization for `ZFSet.definablePowerset`. -/
@@ -111,7 +111,7 @@ theorem definablePowerset_def (x : ZFSet.{u}) :
 theorem mem_definablePowerset_iff :
     y ∈ x.definablePowerset ↔
       y ⊆ x ∧ ∃ φ : Language.set.Formula ((x : ZFClass.{u}) ⊕ Fin 1),
-        ∀ z : (x : ZFClass.{u}), z.1 ∈ y ↔ φ.Realize (Sum.elim id ![z]) := by
+        ∀ z : (x : ZFClass.{u}), z.val ∈ y ↔ φ.Realize (Sum.elim id ![z]) := by
   rw [definablePowerset_def, mem_sep, mem_powerset]
 
 /-- Every definable subset of `x` belongs to `x.powerset`. -/
@@ -128,7 +128,7 @@ theorem subset_of_mem_definablePowerset (hy : y ∈ x.definablePowerset) : y ⊆
 theorem mem_definablePowerset_iff_boundedFormula :
     y ∈ x.definablePowerset ↔
       y ⊆ x ∧ ∃ φ : Language.set.BoundedFormula (x : ZFClass.{u}) 1,
-        ∀ z : (x : ZFClass.{u}), z.1 ∈ y ↔ φ.Realize id ![z] := by
+        ∀ z : (x : ZFClass.{u}), z.val ∈ y ↔ φ.Realize id ![z] := by
   rw [mem_definablePowerset_iff]
   refine and_congr_right fun _ ↦ ⟨?_, ?_⟩
   · rintro ⟨φ, hφ⟩
@@ -149,7 +149,7 @@ canonical $\mathcal{L}_{\in}$-structure `(x, ∈)` with all parameters from `x`.
 theorem mem_definablePowerset_iff_definable₁ :
     y ∈ x.definablePowerset ↔
       y ⊆ x ∧ (Set.univ : Set (x : ZFClass.{u})).Definable₁ Language.set
-        {z : (x : ZFClass.{u}) | z.1 ∈ y} := by
+        {z : (x : ZFClass.{u}) | z.val ∈ y} := by
   rw [mem_definablePowerset_iff, Set.Definable₁, Set.definable_iff_exists_formula_sum]
   refine and_congr_right fun _ ↦ ?_
   let e : ((Set.univ : Set (x : ZFClass.{u})) ⊕ Fin 1) ≃ ((x : ZFClass.{u}) ⊕ Fin 1) :=
@@ -177,13 +177,13 @@ ordinals `o : Ordinal.{u}` with $L_0 = \emptyset$, $L_{\alpha + 1} = \mathrm{Def
 $L_\lambda = \bigcup_{\beta < \lambda} L_\beta$ at limit ordinals $\lambda$. -/
 noncomputable def constructible (o : Ordinal.{u}) : ZFSet.{u} :=
   Ordinal.limitRecOn o ∅ (fun _ Lα ↦ definablePowerset Lα)
-    (fun a _ IH ↦ ⋃ b : Set.Iio a, IH b.1 b.2)
+    (fun a _ IH ↦ ⋃ b : Set.Iio a, IH b.val b.property)
 
 /-- Definitional formula for `ZFSet.constructible`. -/
 theorem constructible_def (o : Ordinal.{u}) :
     constructible o =
       Ordinal.limitRecOn o ∅ (fun _ Lα ↦ definablePowerset Lα)
-        (fun a _ IH ↦ ⋃ b : Set.Iio a, IH b.1 b.2) :=
+        (fun a _ IH ↦ ⋃ b : Set.Iio a, IH b.val b.property) :=
   rfl
 
 /-- Stage `0` of the constructible hierarchy is empty: $L_0 = \emptyset$. -/
@@ -200,7 +200,7 @@ theorem constructible_add_one (o : Ordinal.{u}) :
 /-- Limit stage of the constructible hierarchy: $L_o = \bigcup_{b < o} L_b$ for any limit ordinal
 `o`. -/
 theorem constructible_of_isSuccLimit (ho : IsSuccLimit o) :
-    constructible o = ⋃ b : Set.Iio o, constructible b.1 :=
+    constructible o = ⋃ b : Set.Iio o, constructible b.val :=
   Ordinal.limitRecOn_limit o _ _ _ ho
 
 /-- *Gödel's constructible universe* `constructibleClass` ($L = \bigcup_{o \in \mathrm{On}} L_o$),
@@ -242,7 +242,7 @@ theorem sdiff_self_mem_definablePowerset (hy : y ∈ x.definablePowerset) :
   obtain ⟨_, φ, hφ⟩ := mem_definablePowerset_iff.mp hy
   refine mem_definablePowerset_iff.mpr ⟨fun _ hz ↦ (mem_sdiff.mp hz).1, φ.not, fun z ↦ ?_⟩
   rw [mem_sdiff, Formula.realize_not, ← hφ z]
-  exact and_iff_right z.2
+  exact and_iff_right z.property
 
 /-- Binary union closure of `ZFSet.definablePowerset`. -/
 theorem union_mem_definablePowerset (hy₁ : y₁ ∈ x.definablePowerset)
@@ -328,7 +328,7 @@ theorem mem_definablePowerset_of_subset_of_finite (hyx : y ⊆ x)
 theorem mem_definablePowerset_of_subset_of_card_lt_aleph0 (hyx : y ⊆ x) (hfin : y.card < ℵ₀) :
     y ∈ x.definablePowerset := by
   refine mem_definablePowerset_of_subset_of_finite hyx ?_
-  rw [← Cardinal.lt_aleph0_iff_set_finite]
+  rw [← mk_set_lt_aleph0_iff]
   change #y < ℵ₀
   rwa [cardinalMk_coe_sort, Cardinal.lift_lt_aleph0]
 
@@ -370,11 +370,11 @@ theorem card_definablePowerset_le (x : ZFSet.{u}) :
   have hdef : ∀ u : Shrink.{u} x.definablePowerset,
       ∃ ψ : Language.set.Formula α,
         ∀ z : (x : ZFClass.{u}),
-          z.1 ∈ ((equivShrink.{u} x.definablePowerset).symm u).1 ↔
+          z.val ∈ ((equivShrink.{u} x.definablePowerset).symm u).val ↔
             ψ.Realize (Sum.elim id ![z] ∘ e.symm) := by
     intro u
     obtain ⟨_, φ, hφ⟩ :=
-      mem_definablePowerset_iff.mp ((equivShrink.{u} x.definablePowerset).symm u).2
+      mem_definablePowerset_iff.mp ((equivShrink.{u} x.definablePowerset).symm u).property
     refine ⟨Formula.relabel e φ, fun z ↦ (hφ z).trans ?_⟩
     rw [Formula.realize_relabel]
     refine iff_of_eq (congrArg φ.Realize ?_)
@@ -387,10 +387,10 @@ theorem card_definablePowerset_le (x : ZFSet.{u}) :
     have hfu : f u₁ = f u₂ := eq_of_heq (Sigma.mk.inj_iff.mp hu).2
     apply (equivShrink.{u} x.definablePowerset).symm.injective
     ext1
-    have hy₁ : ((equivShrink.{u} x.definablePowerset).symm u₁).1 ⊆ x :=
-      subset_of_mem_definablePowerset ((equivShrink.{u} x.definablePowerset).symm u₁).2
-    have hy₂ : ((equivShrink.{u} x.definablePowerset).symm u₂).1 ⊆ x :=
-      subset_of_mem_definablePowerset ((equivShrink.{u} x.definablePowerset).symm u₂).2
+    have hy₁ : ((equivShrink.{u} x.definablePowerset).symm u₁).val ⊆ x :=
+      subset_of_mem_definablePowerset ((equivShrink.{u} x.definablePowerset).symm u₁).property
+    have hy₂ : ((equivShrink.{u} x.definablePowerset).symm u₂).val ⊆ x :=
+      subset_of_mem_definablePowerset ((equivShrink.{u} x.definablePowerset).symm u₂).property
     ext w
     exact ⟨fun hw ↦ (hf u₂ ⟨w, hy₁ hw⟩).mpr (hfu ▸ (hf u₁ ⟨w, hy₁ hw⟩).mp hw),
       fun hw ↦ (hf u₁ ⟨w, hy₂ hw⟩).mpr (hfu.symm ▸ (hf u₂ ⟨w, hy₂ hw⟩).mp hw)⟩
@@ -428,7 +428,7 @@ theorem isTransitive_constructible (α : Ordinal.{u}) : (constructible α).IsTra
     exact ih.definablePowerset
   | limit γ hγ ih =>
     rw [constructible_of_isSuccLimit hγ]
-    exact IsTransitive.iUnion fun b ↦ ih b.1 b.2
+    exact IsTransitive.iUnion fun b ↦ ih b.val b.property
 
 /-- Every constructible stage `constructible α` is contained in the corresponding von Neumann stage
 `vonNeumann α`. -/
@@ -443,7 +443,7 @@ theorem constructible_subset_vonNeumann (α : Ordinal.{u}) :
     rw [constructible_of_isSuccLimit hγ, vonNeumann_of_isSuccPrelimit hγ.isSuccPrelimit]
     intro w hw
     obtain ⟨b, hb⟩ := mem_iUnion.mp hw
-    exact mem_iUnion.mpr ⟨b, ih b.1 b.2 hb⟩
+    exact mem_iUnion.mpr ⟨b, ih b.val b.property hb⟩
 
 /-- Strict stage membership: if `α < β`, then `constructible α ∈ constructible β`. -/
 @[gcongr]
@@ -522,14 +522,14 @@ theorem realize_thetaOrd_zfSet_iff (z : ZFSet.{u}) :
 Neumann ordinal (`ZFSet.IsOrdinal`). -/
 theorem realize_thetaOrd_iff_isOrdinal {M : ZFClass.{u}} (hM : ZFClass.IsTransitiveClass M)
     (v : Empty → M) (z : M) :
-    thetaOrd.Realize v ![z] ↔ z.1.IsOrdinal := by
+    thetaOrd.Realize v ![z] ↔ z.val.IsOrdinal := by
   have habs := isDelta0_thetaOrd.realize_subtype_iff hM v ![z]
   rw [← habs]
   have hv : Subtype.val ∘ v = Empty.elim := funext fun e ↦ e.elim
-  have hxs : Subtype.val ∘ (![z] : Fin 1 → M) = ![z.1] := funext fun i ↦ by
+  have hxs : Subtype.val ∘ (![z] : Fin 1 → M) = ![z.val] := funext fun i ↦ by
     match i with | ⟨0, _⟩ => rfl
   rw [hv, hxs]
-  exact realize_thetaOrd_zfSet_iff z.1
+  exact realize_thetaOrd_zfSet_iff z.val
 
 private lemma toZFSet_subset_and_mem_constructible_add_one (α : Ordinal.{u}) :
     α.toZFSet ⊆ constructible α ∧ α.toZFSet ∈ constructible (α + 1) := by
@@ -562,7 +562,7 @@ private lemma toZFSet_subset_and_mem_constructible_add_one (α : Ordinal.{u}) :
     refine mem_definablePowerset_iff_boundedFormula.mpr ⟨hsub, ψ, fun z ↦ ?_⟩
     have htrans : ZFClass.IsTransitiveClass (constructible γ : ZFClass.{u}) :=
       ZFClass.isTransitiveClass_coe_iff.mpr (isTransitive_constructible γ)
-    have hrel : ψ.Realize id ![z] ↔ z.1.IsOrdinal := by
+    have hrel : ψ.Realize id ![z] ↔ z.val.IsOrdinal := by
       simp only [ψ, BoundedFormula.realize_relabel, Fin.natAdd_zero, Fin.cast_refl,
         Function.comp_id]
       exact realize_thetaOrd_iff_isOrdinal htrans _ z
@@ -570,7 +570,7 @@ private lemma toZFSet_subset_and_mem_constructible_add_one (α : Ordinal.{u}) :
     refine ⟨fun hz ↦ (isOrdinal_toZFSet γ).mem hz, fun hz ↦ ?_⟩
     rw [← hz.toZFSet_rank_eq]
     exact Ordinal.toZFSet_mem_toZFSet_iff.mpr
-      (mem_vonNeumann.mp (constructible_subset_vonNeumann γ z.2))
+      (mem_vonNeumann.mp (constructible_subset_vonNeumann γ z.property))
 
 /-- For every ordinal `α`, its von Neumann ordinal `α.toZFSet` is a subset of `constructible α`. -/
 theorem toZFSet_subset_constructible (α : Ordinal.{u}) : α.toZFSet ⊆ constructible α :=
@@ -669,7 +669,7 @@ theorem constructible_omega0 :
   ext z
   simp only [mem_iUnion]
   refine exists_congr fun b ↦ ?_
-  obtain ⟨n, hn⟩ := Ordinal.lt_omega0.mp b.2
+  obtain ⟨n, hn⟩ := Ordinal.lt_omega0.mp b.property
   rw [hn, constructible_natCast]
 
 /-- Stage `ω` of the constructible hierarchy equals the set of hereditarily finite sets:
@@ -716,8 +716,8 @@ theorem card_constructible_of_omega0_le (hα : Ordinal.omega0 ≤ α) :
     · rw [constructible_of_isSuccLimit hγ]
       have hcardγ : ℵ₀ ≤ γ.card := Ordinal.aleph0_le_card.mpr hα
       let g : Shrink.{u} (Set.Iio γ) → ZFSet.{u} :=
-        fun i ↦ constructible ((equivShrink.{u} (Set.Iio γ)).symm i).1
-      have hiU : (⋃ b : Set.Iio γ, constructible b.1) = ⋃ i, g i := by
+        fun i ↦ constructible ((equivShrink.{u} (Set.Iio γ)).symm i).val
+      have hiU : (⋃ b : Set.Iio γ, constructible b.val) = ⋃ i, g i := by
         ext z
         simp only [g, mem_iUnion]
         exact ⟨fun ⟨b, hb⟩ ↦ ⟨equivShrink.{u} (Set.Iio γ) b, by simpa using hb⟩,
@@ -727,8 +727,8 @@ theorem card_constructible_of_omega0_le (hα : Ordinal.omega0 ≤ α) :
         rw [← Cardinal.lift_inj.{u, u + 1}, lift_mk_shrink'', Ordinal.cardinalMk_Iio]
       have hbound : ∀ i, (g i).card ≤ γ.card := by
         intro i
-        let β := ((equivShrink.{u} (Set.Iio γ)).symm i).1
-        have hβγ : β < γ := ((equivShrink.{u} (Set.Iio γ)).symm i).2
+        let β := ((equivShrink.{u} (Set.Iio γ)).symm i).val
+        have hβγ : β < γ := ((equivShrink.{u} (Set.Iio γ)).symm i).property
         change (constructible β).card ≤ γ.card
         rcases lt_or_ge β Ordinal.omega0 with hβfin | hβinf
         · obtain ⟨n, hn⟩ := Ordinal.lt_omega0.mp hβfin

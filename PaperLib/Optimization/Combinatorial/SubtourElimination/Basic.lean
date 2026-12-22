@@ -84,6 +84,9 @@ elimination constraints and rooted directed tours on `Option N` (with depot `non
 - U. Pferschy and R. Staněk, *Generating subtour elimination constraints for the TSP from pure
   integer solutions*, Central European Journal of Operations Research, 2017,
   `doi:10.1007/s10100-016-0437-8`.
+* Ke Shang, Felix T. S. Chan, Stephen Karungaru, Kenji Terada, Zuren Feng, et al., *Two-stage
+  robust optimization for orienteering problem with stochastic weights*, arXiv:1701.00090 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1050,17 +1053,17 @@ private lemma mtz_no_off_tour_active {N : Type*} [Fintype N]
       linarith [(hseq_prop (p + d)).2.2]
   have hcard : Fintype.card N < Fintype.card (Fin (Fintype.card N + 1)) := by simp
   obtain ⟨k₁, k₂, hkne, hkeq⟩ :=
-    Fintype.exists_ne_map_eq_of_card_lt (fun k : Fin (Fintype.card N + 1) ↦ seq k.1) hcard
+    Fintype.exists_ne_map_eq_of_card_lt (fun k : Fin (Fintype.card N + 1) ↦ seq k.val) hcard
   rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hkne) with hlt | hlt
-  · have hm := hseq_mono k₁.1 (k₂.1 - k₁.1)
+  · have hm := hseq_mono k₁.val (k₂.val - k₁.val)
     rw [Nat.add_sub_cancel' hlt.le, hkeq] at hm
-    have hpos : (1 : ℝ) ≤ ((k₂.1 - k₁.1 : ℕ) : ℝ) := by
-      exact_mod_cast (by omega : 1 ≤ k₂.1 - k₁.1)
+    have hpos : (1 : ℝ) ≤ ((k₂.val - k₁.val : ℕ) : ℝ) := by
+      exact_mod_cast (by omega : 1 ≤ k₂.val - k₁.val)
     linarith
-  · have hm := hseq_mono k₂.1 (k₁.1 - k₂.1)
+  · have hm := hseq_mono k₂.val (k₁.val - k₂.val)
     rw [Nat.add_sub_cancel' hlt.le, ← hkeq] at hm
-    have hpos : (1 : ℝ) ≤ ((k₁.1 - k₂.1 : ℕ) : ℝ) := by
-      exact_mod_cast (by omega : 1 ≤ k₁.1 - k₂.1)
+    have hpos : (1 : ℝ) ≤ ((k₁.val - k₂.val : ℕ) : ℝ) := by
+      exact_mod_cast (by omega : 1 ≤ k₁.val - k₂.val)
     linarith
 
 /-- Tour extraction (explicit form): every MTZ tour flow `(x, u)` arises as `x = tourArcFlow L`
@@ -1215,12 +1218,12 @@ theorem sum_tourArcFlow_weight {N : Type*} [Fintype N] {L : List N} (hnd : L.Nod
         else 0 := by
   classical
   let f : Fin (L.length + 1) → Option N × Option N := fun k ↦
-    ((tourNodes L)[k.1]'(by simp; omega), (tourNodes L)[k.1 + 1]'(by simp; omega))
+    ((tourNodes L)[k.val]'(by simp; omega), (tourNodes L)[k.val + 1]'(by simp; omega))
   have hf_inj : Function.Injective f := by
     intro k₁ k₂ heq
     have hfst := congrArg Prod.fst heq
     dsimp only [f] at hfst
-    rw [tourNodes_getElem_eq_dropLast L k₁.2, tourNodes_getElem_eq_dropLast L k₂.2] at hfst
+    rw [tourNodes_getElem_eq_dropLast L k₁.isLt, tourNodes_getElem_eq_dropLast L k₂.isLt] at hfst
     exact Fin.ext ((List.Nodup.getElem_inj_iff (nodup_none_cons_map_some hnd)).mp hfst)
   have hmem : ∀ p : Option N × Option N, p ∈ Finset.univ.image f ↔ IsTourArc L p.1 p.2 := by
     intro p
@@ -1228,7 +1231,7 @@ theorem sum_tourArcFlow_weight {N : Type*} [Fintype N] {L : List N} (hnd : L.Nod
     · intro hp
       obtain ⟨k, _, hkp⟩ := Finset.mem_image.mp hp
       rw [← hkp]
-      exact isTourArc_iff_getElem.mpr ⟨k.1, by simp; omega, rfl, rfl⟩
+      exact isTourArc_iff_getElem.mpr ⟨k.val, by simp; omega, rfl, rfl⟩
     · obtain ⟨i, hi, hp1, hp2⟩ := isTourArc_iff_getElem.mp hp
       rw [length_tourNodes] at hi
       refine Finset.mem_image.mpr ⟨⟨i, by omega⟩, Finset.mem_univ _, Prod.ext ?_ ?_⟩ <;>

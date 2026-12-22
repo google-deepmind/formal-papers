@@ -3,8 +3,8 @@ module
 public import PaperLib.Statistics.Dependence.Copula.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Quantile.Basic
 
-import TauCeti.MeasureTheory.Measure.Atom
 import TauCeti.MeasureTheory.Measure.Real
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 /-!
 # Bivariate CDFs, Quantile Couplings, and Sklar's Theorem
@@ -27,6 +27,11 @@ invariance theorem for bivariate probability measures with atomless marginals.
   `ProbabilityTheory.jointCdf_eq_sklarCopula`, `ProbabilityTheory.existsUnique_copula_jointCdf`,
   `ProbabilityTheory.sklarCopula_map_prodMap`: dense range of atomless CDFs and Sklar's
   representation, uniqueness, and strict monotone invariance for atomless marginals.
+
+## References
+
+* Suchandan Kayal, *Failure extropy, dynamic failure extropy and their weighted versions*,
+  arXiv:2104.13705 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -243,7 +248,7 @@ theorem isCoupling_antitheticCoupling (μ ν : Measure ℝ) [IsProbabilityMeasur
 /-- Pushforward of an atomless real measure along a strictly monotone map has null singletons. -/
 theorem nullSingletonClass_map_of_strictMono (μ : Measure ℝ) [NullSingletonClass μ] {φ : ℝ → ℝ}
     (hφ : StrictMono φ) : NullSingletonClass (μ.map φ) :=
-  nullSingletonClass_map_of_injective hφ.monotone.measurable hφ.injective
+  nullSingletonClass_map_of_injective hφ.monotone.measurable.aemeasurable hφ.injective
 
 /-- First marginal of `μ.prod ν` inherits `NullSingletonClass`. -/
 instance instNullSingletonClassFstProd (μ ν : Measure ℝ)
@@ -574,7 +579,7 @@ theorem nullSingletonClass_fst_map_prodMap (π : Measure (ℝ × ℝ)) [NullSing
     {φ ψ : ℝ → ℝ} (hφ : Measurable φ) (hφ_inj : Function.Injective φ) (hψ : Measurable ψ) :
     NullSingletonClass (π.map (Prod.map φ ψ)).fst := by
   rw [fst_map_prodMap π hφ hψ]
-  exact Measure.nullSingletonClass_map_of_injective hφ hφ_inj
+  exact Measure.nullSingletonClass_map_of_injective hφ.aemeasurable hφ_inj
 
 /-- Second marginal of `π.map (Prod.map φ ψ)` has null singletons when `π.snd` has null singletons
 and `ψ` is injective and measurable. -/
@@ -582,7 +587,7 @@ theorem nullSingletonClass_snd_map_prodMap (π : Measure (ℝ × ℝ)) [NullSing
     {φ ψ : ℝ → ℝ} (hφ : Measurable φ) (hψ : Measurable ψ) (hψ_inj : Function.Injective ψ) :
     NullSingletonClass (π.map (Prod.map φ ψ)).snd := by
   rw [snd_map_prodMap π hφ hψ]
-  exact Measure.nullSingletonClass_map_of_injective hψ hψ_inj
+  exact Measure.nullSingletonClass_map_of_injective hψ.aemeasurable hψ_inj
 
 /-- **Strict monotone invariance of Sklar's copula**: pushing a bivariate probability measure `π`
 with atomless marginals forward along `Prod.map φ ψ` for strictly monotone maps `φ, ψ : ℝ → ℝ`

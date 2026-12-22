@@ -45,6 +45,8 @@ from which `(5 / 2) / φ^2 ≤ 25 / 26 < 1` gives `Summable zhaoWeight`.
   no. 2, 242–254.
 - A. Zhai, *Fibonacci-like growth of numerical semigroups of a given genus*, Semigroup Forum **86**
   (2013), no. 3, 634–662.
+* Sogol Cyrusian, Nathan Kaplan, *Ordinarization numbers of numerical semigroups*,
+  arXiv:2506.10222 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -458,8 +460,8 @@ private theorem sum_chains_head_eq :
     rw [Finset.sum_congr rfl hconst, ← Finset.mul_sum, sum_chains_head_eq n s']
 
 private def stateOf (M : ℕ) (A : Finset ℕ) (k : Fin ((M - 1) / 2)) : Fin 3 :=
-  if k.1 + 1 ∈ A then 1
-  else if M - (k.1 + 1) ∈ A then 2
+  if k.val + 1 ∈ A then 1
+  else if M - (k.val + 1) ∈ A then 2
   else 0
 
 private theorem stateOf_injOn (M : ℕ) :
@@ -474,7 +476,7 @@ private theorem stateOf_injOn (M : ℕ) :
     have hxI := Finset.mem_Icc.mp (hB₁_sub hx)
     by_cases hle : x ≤ P
     · let k : Fin P := ⟨x - 1, by omega⟩
-      have hk1 : k.1 + 1 = x := by
+      have hk1 : k.val + 1 = x := by
         dsimp only [k]
         omega
       have hs := hst k
@@ -490,7 +492,7 @@ private theorem stateOf_injOn (M : ℕ) :
       have hMx_lt : M - x - 1 < P := by omega
       have hMx_pos : 1 ≤ M - x := by omega
       let k : Fin P := ⟨M - x - 1, hMx_lt⟩
-      have hk1 : k.1 + 1 = M - x := by
+      have hk1 : k.val + 1 = M - x := by
         dsimp only [k]
         omega
       have hM_sub : M - (M - x) = x := by omega
@@ -514,7 +516,7 @@ private theorem sum_stride_penalty_le_card_forced {M a₁ : ℕ} (ha₁ : 1 ≤ 
     (ha₁P : a₁ ≤ (M - 1) / 2) {A : Finset ℕ} (hA : A ∈ sumFreeSubsets M) (ha₁_mem : a₁ ∈ A) :
     let P := (M - 1) / 2
     let edges := ((Finset.univ : Finset (Fin P)) ×ˢ (Finset.univ : Finset (Fin P))).filter
-      (fun e ↦ e.2.1 = e.1.1 + a₁)
+      (fun e ↦ e.2.val = e.1.val + a₁)
     ∑ e ∈ edges,
       ((if stateOf M A e.1 = 1 ∧ stateOf M A e.2 ≠ 1 then 1 else 0) +
         (if stateOf M A e.1 ≠ 2 ∧ stateOf M A e.2 = 2 then 1 else 0)) ≤
@@ -537,27 +539,27 @@ private theorem sum_stride_penalty_le_card_forced {M a₁ : ℕ} (ha₁ : 1 ≤ 
   have he1 : ∑ e ∈ edges, (if stateOf M A e.1 = 1 ∧ stateOf M A e.2 ≠ 1 then 1 else 0) ≤
       ((sumForcedSet M A).filter (· ≤ P)).card := by
     rw [Finset.sum_boole, Nat.cast_id]
-    refine Finset.card_le_card_of_injOn (fun e ↦ e.2.1 + 1) ?_ ?_
+    refine Finset.card_le_card_of_injOn (fun e ↦ e.2.val + 1) ?_ ?_
     · intro e he
       rw [Finset.mem_coe, Finset.mem_filter] at he
       rcases he with ⟨he_ed, hs1, hs2⟩
       rw [Finset.mem_filter] at he_ed
-      have hr_mem : e.1.1 + 1 ∈ A := by
+      have hr_mem : e.1.val + 1 ∈ A := by
         dsimp only [stateOf] at hs1
-        by_cases h : e.1.1 + 1 ∈ A
+        by_cases h : e.1.val + 1 ∈ A
         · exact h
         · rw [ite_eq_right h] at hs1
           split_ifs at hs1
           · nomatch hs1
           · nomatch hs1
-      have hr'_not : e.2.1 + 1 ∉ A := fun h ↦ hs2 (by simp [stateOf, h])
-      have hr'_leP : e.2.1 + 1 ≤ P := e.2.2
-      have hr'_I : e.2.1 + 1 ∈ Finset.Icc 1 (M - 1) := Finset.mem_Icc.mpr ⟨by omega, by omega⟩
-      have hsum_eq : a₁ + (e.1.1 + 1) = e.2.1 + 1 := by
+      have hr'_not : e.2.val + 1 ∉ A := fun h ↦ hs2 (by simp [stateOf, h])
+      have hr'_leP : e.2.val + 1 ≤ P := e.2.isLt
+      have hr'_I : e.2.val + 1 ∈ Finset.Icc 1 (M - 1) := Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+      have hsum_eq : a₁ + (e.1.val + 1) = e.2.val + 1 := by
         have := he_ed.2
         omega
       rw [Finset.mem_coe, Finset.mem_filter, sumForcedSet, Finset.mem_filter]
-      exact ⟨⟨Finset.mem_sdiff.mpr ⟨hr'_I, hr'_not⟩, a₁, ha₁_mem, e.1.1 + 1, hr_mem,
+      exact ⟨⟨Finset.mem_sdiff.mpr ⟨hr'_I, hr'_not⟩, a₁, ha₁_mem, e.1.val + 1, hr_mem,
         hsum_eq⟩, hr'_leP⟩
     · intro e₁ he₁ e₂ he₂ heq
       dsimp only at heq
@@ -568,42 +570,42 @@ private theorem sum_stride_penalty_le_card_forced {M a₁ : ℕ} (ha₁ : 1 ≤ 
   have he2 : ∑ e ∈ edges, (if stateOf M A e.1 ≠ 2 ∧ stateOf M A e.2 = 2 then 1 else 0) ≤
       ((sumForcedSet M A).filter (fun x ↦ ¬ x ≤ P)).card := by
     rw [Finset.sum_boole, Nat.cast_id]
-    refine Finset.card_le_card_of_injOn (fun e ↦ M - (e.1.1 + 1)) ?_ ?_
+    refine Finset.card_le_card_of_injOn (fun e ↦ M - (e.1.val + 1)) ?_ ?_
     · intro e he
       rw [Finset.mem_coe, Finset.mem_filter] at he
       rcases he with ⟨he_ed, hs1, hs2⟩
       rw [Finset.mem_filter] at he_ed
-      have hk1 := e.1.2
-      have hk2 := e.2.2
-      have hr'_hi_mem : M - (e.2.1 + 1) ∈ A := by
+      have hk1 := e.1.isLt
+      have hk2 := e.2.isLt
+      have hr'_hi_mem : M - (e.2.val + 1) ∈ A := by
         dsimp only [stateOf] at hs2
-        by_cases h1 : e.2.1 + 1 ∈ A
+        by_cases h1 : e.2.val + 1 ∈ A
         · rw [ite_eq_left h1] at hs2
           nomatch hs2
         · rw [ite_eq_right h1] at hs2
-          by_cases h2 : M - (e.2.1 + 1) ∈ A
+          by_cases h2 : M - (e.2.val + 1) ∈ A
           · exact h2
           · rw [ite_eq_right h2] at hs2
             nomatch hs2
-      have hr_hi_not : M - (e.1.1 + 1) ∉ A := by
+      have hr_hi_not : M - (e.1.val + 1) ∉ A := by
         intro hmem
-        by_cases hlow : e.1.1 + 1 ∈ A
-        · exact hA.2 (e.1.1 + 1) hlow (M - (e.1.1 + 1)) hmem (by omega)
+        by_cases hlow : e.1.val + 1 ∈ A
+        · exact hA.2 (e.1.val + 1) hlow (M - (e.1.val + 1)) hmem (by omega)
         · exact hs1 (by simp [stateOf, hlow, hmem])
-      have hgtP : ¬ M - (e.1.1 + 1) ≤ P := by omega
-      have hr_hi_I : M - (e.1.1 + 1) ∈ Finset.Icc 1 (M - 1) :=
+      have hgtP : ¬ M - (e.1.val + 1) ≤ P := by omega
+      have hr_hi_I : M - (e.1.val + 1) ∈ Finset.Icc 1 (M - 1) :=
         Finset.mem_Icc.mpr ⟨by omega, by omega⟩
-      have hsum_hi : a₁ + (M - (e.2.1 + 1)) = M - (e.1.1 + 1) := by
+      have hsum_hi : a₁ + (M - (e.2.val + 1)) = M - (e.1.val + 1) := by
         have := he_ed.2
         omega
       rw [Finset.mem_coe, Finset.mem_filter, sumForcedSet, Finset.mem_filter]
-      exact ⟨⟨Finset.mem_sdiff.mpr ⟨hr_hi_I, hr_hi_not⟩, a₁, ha₁_mem, M - (e.2.1 + 1),
+      exact ⟨⟨Finset.mem_sdiff.mpr ⟨hr_hi_I, hr_hi_not⟩, a₁, ha₁_mem, M - (e.2.val + 1),
         hr'_hi_mem, hsum_hi⟩, hgtP⟩
     · intro e₁ he₁ e₂ he₂ heq
       dsimp only at heq
       rw [Finset.mem_coe, Finset.mem_filter] at he₁ he₂
-      have hk₁ := e₁.1.2
-      have hk₂ := e₂.1.2
+      have hk₁ := e₁.1.isLt
+      have hk₂ := e₂.1.isLt
       have he₁' := (Finset.mem_filter.mp he₁.1).2
       have he₂' := (Finset.mem_filter.mp he₂.1).2
       exact Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))
@@ -616,20 +618,21 @@ private theorem sum_bucket_min_le {M a₁ : ℕ} (ha₁ : 1 ≤ a₁) (ha₁P : 
   set P := (M - 1) / 2
   set bucket := (sumFreeSubsets M).filter (fun A ↦ a₁ ∈ A ∧ ∀ r < a₁, r ∉ A)
   let edges := ((Finset.univ : Finset (Fin P)) ×ˢ (Finset.univ : Finset (Fin P))).filter
-    (fun e ↦ e.2.1 = e.1.1 + a₁)
-  let nLen : Fin a₁ → ℕ := fun c ↦ (P - 1 - c.1) / a₁
-  have hidx_lt : ∀ (c : Fin a₁) (q : Fin (nLen c + 1)), c.1 + q.1 * a₁ < P := by
+    (fun e ↦ e.2.val = e.1.val + a₁)
+  let nLen : Fin a₁ → ℕ := fun c ↦ (P - 1 - c.val) / a₁
+  have hidx_lt : ∀ (c : Fin a₁) (q : Fin (nLen c + 1)), c.val + q.val * a₁ < P := by
     intro c q
-    have hc := c.2
-    have hq : q.1 * a₁ ≤ P - 1 - c.1 := (Nat.le_div_iff_mul_le ha₁).mp (Nat.le_of_lt_succ q.2)
+    have hc := c.isLt
+    have hq : q.val * a₁ ≤ P - 1 - c.val :=
+      (Nat.le_div_iff_mul_le ha₁).mp (Nat.le_of_lt_succ q.isLt)
     omega
   let headAllowed : Fin a₁ → Finset (Fin 3) :=
-    fun c ↦ if c.1 + 1 = a₁ then {1} else {0, 2}
+    fun c ↦ if c.val + 1 = a₁ then {1} else {0, 2}
   let chainFam : ∀ c : Fin a₁, Finset (Fin (nLen c + 1) → Fin 3) :=
     fun c ↦ (Finset.univ : Finset (Fin (nLen c + 1) → Fin 3)).filter
       (fun g ↦ g 0 ∈ headAllowed c)
   let Φ : Finset ℕ → ∀ c : Fin a₁, Fin (nLen c + 1) → Fin 3 :=
-    fun A c q ↦ stateOf M A ⟨c.1 + q.1 * a₁, hidx_lt c q⟩
+    fun A c q ↦ stateOf M A ⟨c.val + q.val * a₁, hidx_lt c q⟩
   have hle_pi : ∑ A ∈ bucket, ((31 : ℝ) / 50) ^ (sumForcedSet M A).card ≤
       ∑ G ∈ Fintype.piFinset chainFam,
         ∏ c : Fin a₁, ∏ t : Fin (nLen c), zhaoQ (G c t.castSucc) (G c t.succ) := by
@@ -640,17 +643,17 @@ private theorem sum_bucket_min_le {M a₁ : ℕ} (ha₁ : 1 ≤ a₁) (ha₁P : 
     · intro A₁ hA₁ A₂ hA₂ heq
       have hst : stateOf M A₁ = stateOf M A₂ := by
         funext k
-        have hk := k.2
-        have hdiv : k.1 / a₁ ≤ (P - 1 - k.1 % a₁) / a₁ := by
+        have hk := k.isLt
+        have hdiv : k.val / a₁ ≤ (P - 1 - k.val % a₁) / a₁ := by
           refine (Nat.le_div_iff_mul_le ha₁).mpr ?_
-          have hdm := Nat.div_add_mod k.1 a₁
-          have hmc : a₁ * (k.1 / a₁) = (k.1 / a₁) * a₁ := mul_comm _ _
+          have hdm := Nat.div_add_mod k.val a₁
+          have hmc : a₁ * (k.val / a₁) = (k.val / a₁) * a₁ := mul_comm _ _
           omega
-        let c : Fin a₁ := ⟨k.1 % a₁, Nat.mod_lt k.1 ha₁⟩
-        let q : Fin (nLen c + 1) := ⟨k.1 / a₁, Nat.lt_succ_of_le hdiv⟩
+        let c : Fin a₁ := ⟨k.val % a₁, Nat.mod_lt k.val ha₁⟩
+        let q : Fin (nLen c + 1) := ⟨k.val / a₁, Nat.lt_succ_of_le hdiv⟩
         have hv := congr_fun (congr_fun heq c) q
         dsimp only [Φ] at hv
-        have hk_eq : (⟨c.1 + q.1 * a₁, hidx_lt c q⟩ : Fin P) = k := Fin.ext (by
+        have hk_eq : (⟨c.val + q.val * a₁, hidx_lt c q⟩ : Fin P) = k := Fin.ext (by
           dsimp only [c, q]
           rw [mul_comm, add_comm, Nat.div_add_mod])
         rwa [hk_eq] at hv
@@ -663,18 +666,18 @@ private theorem sum_bucket_min_le {M a₁ : ℕ} (ha₁ : 1 ≤ a₁) (ha₁P : 
       rw [Finset.mem_filter]
       refine ⟨Finset.mem_univ _, ?_⟩
       dsimp only
-      have hk0 : (⟨c.1 + (0 : Fin (nLen c + 1)).1 * a₁, hidx_lt c 0⟩ : Fin P) =
-          ⟨c.1, lt_of_lt_of_le c.2 ha₁P⟩ := Fin.ext (by simp)
+      have hk0 : (⟨c.val + (0 : Fin (nLen c + 1)).val * a₁, hidx_lt c 0⟩ : Fin P) =
+          ⟨c.val, lt_of_lt_of_le c.isLt ha₁P⟩ := Fin.ext (by simp)
       rw [hk0]
-      by_cases hc_eq : c.1 + 1 = a₁
+      by_cases hc_eq : c.val + 1 = a₁
       · rw [ite_eq_left hc_eq, Finset.mem_singleton]
         dsimp only [stateOf]
         rw [hc_eq, ite_eq_left hA.2.1]
       · rw [ite_eq_right hc_eq, Finset.mem_insert, Finset.mem_singleton]
-        have hc_lt : c.1 + 1 < a₁ := by
-          have := c.2
+        have hc_lt : c.val + 1 < a₁ := by
+          have := c.isLt
           omega
-        have hnot : c.1 + 1 ∉ A := hA.2.2 (c.1 + 1) hc_lt
+        have hnot : c.val + 1 ∉ A := hA.2.2 (c.val + 1) hc_lt
         dsimp only [stateOf]
         rw [ite_eq_right hnot]
         split_ifs
@@ -694,8 +697,8 @@ private theorem sum_bucket_min_le {M a₁ : ℕ} (ha₁ : 1 ≤ a₁) (ha₁P : 
         (fun c ↦ (Finset.univ : Finset (Fin (nLen c))))]
       symm
       refine Finset.sum_bij
-        (fun s _ ↦ (⟨s.1.1 + s.2.castSucc.1 * a₁, hidx_lt s.1 s.2.castSucc⟩,
-          ⟨s.1.1 + s.2.succ.1 * a₁, hidx_lt s.1 s.2.succ⟩))
+        (fun s _ ↦ (⟨s.1.val + s.2.castSucc.val * a₁, hidx_lt s.1 s.2.castSucc⟩,
+          ⟨s.1.val + s.2.succ.val * a₁, hidx_lt s.1 s.2.succ⟩))
         ?_ ?_ ?_ (fun _ _ ↦ rfl)
       · intro s _
         rw [Finset.mem_filter]
@@ -703,37 +706,37 @@ private theorem sum_bucket_min_le {M a₁ : ℕ} (ha₁ : 1 ≤ a₁) (ha₁P : 
         dsimp only [Fin.val_castSucc, Fin.val_succ]
         ring
       · rintro ⟨c₁, t₁⟩ _ ⟨c₂, t₂⟩ _ heq
-        have hv : c₁.1 + t₁.1 * a₁ = c₂.1 + t₂.1 * a₁ :=
+        have hv : c₁.val + t₁.val * a₁ = c₂.val + t₂.val * a₁ :=
           congr_arg Fin.val (Prod.mk.inj heq).1
-        have hm₁ : (c₁.1 + t₁.1 * a₁) % a₁ = c₁.1 := by
-          rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt c₁.2]
-        have hm₂ : (c₂.1 + t₂.1 * a₁) % a₁ = c₂.1 := by
-          rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt c₂.2]
+        have hm₁ : (c₁.val + t₁.val * a₁) % a₁ = c₁.val := by
+          rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt c₁.isLt]
+        have hm₂ : (c₂.val + t₂.val * a₁) % a₁ = c₂.val := by
+          rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt c₂.isLt]
         have hc_eq : c₁ = c₂ := Fin.ext (hm₁.symm.trans ((congr_arg (· % a₁) hv).trans hm₂))
         subst hc_eq
         have ht_eq : t₁ = t₂ := Fin.ext (Nat.eq_of_mul_eq_mul_right ha₁ (by omega))
         rw [ht_eq]
       · rintro ⟨k₁, k₂⟩ he
         rw [Finset.mem_filter] at he
-        have hk₂ : k₂.1 < P := k₂.2
-        have hk2eq : k₂.1 = k₁.1 + a₁ := he.2
-        have hlt_n : k₁.1 / a₁ < (P - 1 - k₁.1 % a₁) / a₁ := by
+        have hk₂ : k₂.val < P := k₂.isLt
+        have hk2eq : k₂.val = k₁.val + a₁ := he.2
+        have hlt_n : k₁.val / a₁ < (P - 1 - k₁.val % a₁) / a₁ := by
           refine (Nat.lt_div_iff_mul_lt ha₁).mpr ?_
-          have hdm := Nat.div_add_mod k₁.1 a₁
-          have hmc : a₁ * (k₁.1 / a₁) = (k₁.1 / a₁) * a₁ := mul_comm _ _
-          have hm1 : (k₁.1 / a₁ + 1) * a₁ = (k₁.1 / a₁) * a₁ + a₁ := add_one_mul _ _
+          have hdm := Nat.div_add_mod k₁.val a₁
+          have hmc : a₁ * (k₁.val / a₁) = (k₁.val / a₁) * a₁ := mul_comm _ _
+          have hm1 : (k₁.val / a₁ + 1) * a₁ = (k₁.val / a₁) * a₁ + a₁ := add_one_mul _ _
           omega
-        let c : Fin a₁ := ⟨k₁.1 % a₁, Nat.mod_lt k₁.1 ha₁⟩
-        let t : Fin (nLen c) := ⟨k₁.1 / a₁, hlt_n⟩
+        let c : Fin a₁ := ⟨k₁.val % a₁, Nat.mod_lt k₁.val ha₁⟩
+        let t : Fin (nLen c) := ⟨k₁.val / a₁, hlt_n⟩
         refine ⟨⟨c, t⟩, Finset.mem_sigma.mpr ⟨Finset.mem_univ _, Finset.mem_univ _⟩, ?_⟩
-        have he1 : (⟨c.1 + t.castSucc.1 * a₁, hidx_lt c t.castSucc⟩ : Fin P) = k₁ := Fin.ext (by
+        have he1 : (⟨c.val + t.castSucc.val * a₁, hidx_lt c t.castSucc⟩ : Fin P) = k₁ := Fin.ext (by
           dsimp only [c, t, Fin.val_castSucc]
           rw [mul_comm, add_comm, Nat.div_add_mod])
-        have he2' : (⟨c.1 + t.succ.1 * a₁, hidx_lt c t.succ⟩ : Fin P) = k₂ := Fin.ext (by
+        have he2' : (⟨c.val + t.succ.val * a₁, hidx_lt c t.succ⟩ : Fin P) = k₂ := Fin.ext (by
           dsimp only [c, t, Fin.val_succ]
-          have hdm := Nat.div_add_mod k₁.1 a₁
-          have hmc : a₁ * (k₁.1 / a₁) = (k₁.1 / a₁) * a₁ := mul_comm _ _
-          have hm1 : (k₁.1 / a₁ + 1) * a₁ = (k₁.1 / a₁) * a₁ + a₁ := add_one_mul _ _
+          have hdm := Nat.div_add_mod k₁.val a₁
+          have hmc : a₁ * (k₁.val / a₁) = (k₁.val / a₁) * a₁ := mul_comm _ _
+          have hm1 : (k₁.val / a₁ + 1) * a₁ = (k₁.val / a₁) * a₁ + a₁ := add_one_mul _ _
           omega)
         exact Prod.ext he1 he2'
   refine hle_pi.trans ?_
@@ -743,7 +746,7 @@ private theorem sum_bucket_min_le {M a₁ : ℕ} (ha₁ : 1 ≤ a₁) (ha₁P : 
       ∑ g ∈ chainFam c, ∏ t : Fin (nLen c), zhaoQ (g t.castSucc) (g t.succ) ≤
         ((5 : ℝ) / 2) ^ (nLen c + 1) := by
     intro c
-    by_cases hc_eq : c.1 + 1 = a₁
+    by_cases hc_eq : c.val + 1 = a₁
     · have hflt : chainFam c =
           (Finset.univ : Finset (Fin (nLen c + 1) → Fin 3)).filter (fun g ↦ g 0 = 1) := by
         ext g
@@ -792,12 +795,12 @@ private theorem sum_bucket_min_le {M a₁ : ℕ} (ha₁ : 1 ≤ a₁) (ha₁P : 
       rw [← Fin.prod_univ_eq_prod_range uFn a₁]
       refine Finset.prod_congr rfl fun c _ ↦ ?_
       dsimp only [uFn]
-      rw [dite_eq_left c.2]
+      rw [dite_eq_left c.isLt]
     have hv_eq : (∏ c : Fin a₁, ((5 : ℝ) / 2) ^ (nLen c + 1)) = ∏ k ∈ Finset.range a₁, vFn k := by
       rw [← Fin.prod_univ_eq_prod_range vFn a₁]
       refine Finset.prod_congr rfl fun c _ ↦ ?_
       dsimp only [vFn]
-      rw [dite_eq_left c.2]
+      rw [dite_eq_left c.isLt]
     rw [hu_eq, hv_eq]
     refine haux a₁ uFn vFn (fun k hk ↦ ?_) (fun k hk ↦ ?_)
     · dsimp only [uFn]
@@ -817,26 +820,26 @@ private theorem sum_bucket_min_le {M a₁ : ℕ} (ha₁ : 1 ≤ a₁) (ha₁P : 
     rw [Finset.card_sigma]
     simp
   rw [hcard_sigma, ← Fintype.card_fin P, ← Finset.card_univ]
-  refine Finset.card_bij (fun s _ ↦ ⟨s.1.1 + s.2.1 * a₁, hidx_lt s.1 s.2⟩)
+  refine Finset.card_bij (fun s _ ↦ ⟨s.1.val + s.2.val * a₁, hidx_lt s.1 s.2⟩)
     (fun _ _ ↦ Finset.mem_univ _) ?_ ?_
   · rintro ⟨c₁, q₁⟩ _ ⟨c₂, q₂⟩ _ heq
-    have hv : c₁.1 + q₁.1 * a₁ = c₂.1 + q₂.1 * a₁ := congr_arg Fin.val heq
-    have hm₁ : (c₁.1 + q₁.1 * a₁) % a₁ = c₁.1 := by
-      rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt c₁.2]
-    have hm₂ : (c₂.1 + q₂.1 * a₁) % a₁ = c₂.1 := by
-      rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt c₂.2]
+    have hv : c₁.val + q₁.val * a₁ = c₂.val + q₂.val * a₁ := congr_arg Fin.val heq
+    have hm₁ : (c₁.val + q₁.val * a₁) % a₁ = c₁.val := by
+      rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt c₁.isLt]
+    have hm₂ : (c₂.val + q₂.val * a₁) % a₁ = c₂.val := by
+      rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt c₂.isLt]
     have hc_eq : c₁ = c₂ := Fin.ext (hm₁.symm.trans ((congr_arg (· % a₁) hv).trans hm₂))
     subst hc_eq
     have hq_eq : q₁ = q₂ := Fin.ext (Nat.eq_of_mul_eq_mul_right ha₁ (by omega))
     rw [hq_eq]
   · intro k _
-    have hk := k.2
-    have hdiv : k.1 / a₁ ≤ (P - 1 - k.1 % a₁) / a₁ := by
+    have hk := k.isLt
+    have hdiv : k.val / a₁ ≤ (P - 1 - k.val % a₁) / a₁ := by
       refine (Nat.le_div_iff_mul_le ha₁).mpr ?_
-      have hdm := Nat.div_add_mod k.1 a₁
-      have hmc : a₁ * (k.1 / a₁) = (k.1 / a₁) * a₁ := mul_comm _ _
+      have hdm := Nat.div_add_mod k.val a₁
+      have hmc : a₁ * (k.val / a₁) = (k.val / a₁) * a₁ := mul_comm _ _
       omega
-    refine ⟨⟨⟨k.1 % a₁, Nat.mod_lt k.1 ha₁⟩, ⟨k.1 / a₁, Nat.lt_succ_of_le hdiv⟩⟩,
+    refine ⟨⟨⟨k.val % a₁, Nat.mod_lt k.val ha₁⟩, ⟨k.val / a₁, Nat.lt_succ_of_le hdiv⟩⟩,
       Finset.mem_coe.mpr (Finset.mem_sigma.mpr ⟨Finset.mem_univ _, Finset.mem_univ _⟩), ?_⟩
     exact Fin.ext (by
       dsimp only
@@ -895,10 +898,10 @@ private theorem sum_sumFreeSubsets_le (M : ℕ) :
         rw [Finset.mem_coe, Finset.mem_filter] at hA
         rw [Finset.mem_coe, Fintype.mem_piFinset]
         intro k
-        have hk_not : k.1 + 1 ∉ A := by
+        have hk_not : k.val + 1 ∉ A := by
           intro hkA
           have hne : (A.filter (· ≤ P)).Nonempty :=
-            ⟨k.1 + 1, Finset.mem_filter.mpr ⟨hkA, k.2⟩⟩
+            ⟨k.val + 1, Finset.mem_filter.mpr ⟨hkA, k.isLt⟩⟩
           have hm0 := hA.2
           dsimp only [minIdx] at hm0
           rw [dite_eq_left hne] at hm0

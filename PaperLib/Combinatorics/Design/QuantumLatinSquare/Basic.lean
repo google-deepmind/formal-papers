@@ -60,6 +60,8 @@ cardinality (number of distinct entries up to global phase).
   Academic Press, 2015, doi:10.1016/c2014-0-03412-0.
 - R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed.,
   Cambridge University Press, 2012, doi:10.1017/cbo9781139020411.
+* Zhipeng Xu, *Three Quantum Latin Squares of Order 6 with Cardinalities 13, 15, and 17*,
+  arXiv:2605.15540 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -57,6 +57,8 @@ specializations and sharpness over `ℝ`:
 * L. Qi, *Eigenvalues of a real supersymmetric tensor*, J. Symbolic Comput. 40 (2005), 1302–1324,
   DOI: 10.1016/j.jsc.2005.05.007.
 * L. Qi and Z. Luo, *Tensor Analysis: Spectral Theory and Special Tensors*, SIAM, 2017.
+* Joshua Cooper, Zhibin Du, *Determinants of Steiner Distance Hypermatrices*, arXiv:2505.10501
+  (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -97,7 +99,7 @@ private lemma multivariateResultant_linearForms_eq_det {n : ℕ} (hn : 1 ≤ n) 
   rw [Matrix.of_apply, MvPolynomial.coeff_sum]
   refine (Fintype.sum_eq_single j fun c hne ↦ ?_).trans ?_
   · simp [MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X,
-      Finsupp.single_left_inj Nat.one_ne_zero, hne]
+      Finsupp.single_left_inj Nat.one_ne_zero, hne.symm]
   · simp [MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X]
 
 /-- **Mode-`k` congruence covariance of hyperdeterminants** (Hu–Huang–Ling–Qi 2013, *On

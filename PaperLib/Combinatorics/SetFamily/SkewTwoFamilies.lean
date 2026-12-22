@@ -54,6 +54,11 @@ specialization (`25`), and `[Nontrivial]` sharpness and counterexample witnesses
   `Finset.exists_not_isSkewCrossDisjointPairs_diag`,
   `Finset.exists_disjoint_not_isSkewCrossDisjointPairs_fin_three`: `[Nontrivial]` sharpness,
   separation from `Nat.choose (a + b) a`, and negative witnesses.
+
+## References
+
+* Benjamin Bedert, *On unique sums in Abelian groups*, arXiv:2303.15134 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -228,15 +233,15 @@ private lemma isSkewCrossDisjointPairs_erase_right
     {α ι : Type*} [DecidableEq α] {A B : ι → Finset α}
     (h : IsSkewCrossDisjointPairs A B) {x : α}
     {J : Finset ι} (hJ : ∀ j ∈ J, x ∈ B j) :
-    IsSkewCrossDisjointPairs (fun j : J ↦ A j.1) (fun j : J ↦ (B j.1).erase x) := by
-  refine ⟨fun j ↦ (h.disjoint j.1).mono_right (erase_subset x _), fun j k hjk ↦ ?_⟩
+    IsSkewCrossDisjointPairs (fun j : J ↦ A j.val) (fun j : J ↦ (B j.val).erase x) := by
+  refine ⟨fun j ↦ (h.disjoint j.val).mono_right (erase_subset x _), fun j k hjk ↦ ?_⟩
   rcases h.not_disjoint_or (Subtype.coe_ne_coe.mpr hjk) with h1 | h2
   · obtain ⟨z, hzA, hzB⟩ := not_disjoint_iff.mp h1
-    have hxA : x ∉ A j.1 := disjoint_right.mp (h.disjoint j.1) (hJ j.1 j.2)
+    have hxA : x ∉ A j.val := disjoint_right.mp (h.disjoint j.val) (hJ j.val j.property)
     exact Or.inl <| not_disjoint_iff.mpr
       ⟨z, hzA, mem_erase.mpr ⟨fun hzx ↦ hxA (hzx ▸ hzA), hzB⟩⟩
   · obtain ⟨z, hzA, hzB⟩ := not_disjoint_iff.mp h2
-    have hxA : x ∉ A k.1 := disjoint_right.mp (h.disjoint k.1) (hJ k.1 k.2)
+    have hxA : x ∉ A k.val := disjoint_right.mp (h.disjoint k.val) (hJ k.val k.property)
     exact Or.inr <| not_disjoint_iff.mpr
       ⟨z, hzA, mem_erase.mpr ⟨fun hzx ↦ hxA (hzx ▸ hzA), hzB⟩⟩
 
@@ -281,27 +286,27 @@ private lemma card_le_skewTwoFamiliesBound_aux {α : Type*} (n : ℕ) :
               #(U.filter (fun j ↦ x ∈ B j)) ≤ skewTwoFamiliesBound (a + 1) b := fun x _ ↦ by
             let J := U.filter (fun j ↦ x ∈ B j)
             have hskew : IsSkewCrossDisjointPairs
-                (fun j : J ↦ A j.1) (fun j : J ↦ (B j.1).erase x) :=
+                (fun j : J ↦ A j.val) (fun j : J ↦ (B j.val).erase x) :=
               isSkewCrossDisjointPairs_erase_right h fun j hj ↦ (mem_filter.mp hj).2
-            have hB' : ∀ j : J, #((B j.1).erase x) ≤ b := fun j ↦ by
-              have hxB : x ∈ B j.1 := (mem_filter.mp j.2).2
+            have hB' : ∀ j : J, #((B j.val).erase x) ≤ b := fun j ↦ by
+              have hxB : x ∈ B j.val := (mem_filter.mp j.property).2
               rw [card_erase_of_mem hxB]
-              have := hb j.1
+              have := hb j.val
               omega
-            have hle := ih hskew (by omega) (fun j ↦ ha j.1) hB'
+            have hle := ih hskew (by omega) (fun j ↦ ha j.val) hB'
             rwa [Fintype.card_coe] at hle
           have hfilter_right : ∀ y ∈ B i₀,
               #(U.filter (fun j ↦ y ∈ A j)) ≤ skewTwoFamiliesBound a (b + 1) := fun y _ ↦ by
             let K := U.filter (fun j ↦ y ∈ A j)
             have hskew : IsSkewCrossDisjointPairs
-                (fun j : K ↦ B j.1) (fun j : K ↦ (A j.1).erase y) :=
+                (fun j : K ↦ B j.val) (fun j : K ↦ (A j.val).erase y) :=
               isSkewCrossDisjointPairs_erase_right h.symm fun j hj ↦ (mem_filter.mp hj).2
-            have hA' : ∀ j : K, #((A j.1).erase y) ≤ a := fun j ↦ by
-              have hyA : y ∈ A j.1 := (mem_filter.mp j.2).2
+            have hA' : ∀ j : K, #((A j.val).erase y) ≤ a := fun j ↦ by
+              have hyA : y ∈ A j.val := (mem_filter.mp j.property).2
               rw [card_erase_of_mem hyA]
-              have := ha j.1
+              have := ha j.val
               omega
-            have hle := ih hskew (by omega) (fun j ↦ hb j.1) hA'
+            have hle := ih hskew (by omega) (fun j ↦ hb j.val) hA'
             rw [skewTwoFamiliesBound_comm (b + 1) a, Fintype.card_coe] at hle
             exact hle
           have hU_sub : U ⊆ (A i₀).biUnion (fun x ↦ U.filter (fun j ↦ x ∈ B j)) ∪
@@ -407,7 +412,8 @@ theorem exists_not_isSkewCrossDisjointPairs_diag :
       ∃ A B : Fin 2 → Finset (Fin 2), ¬ IsSkewCrossDisjointPairs A B := by
   refine ⟨inferInstance, fun _ ↦ {0}, fun _ ↦ {0}, ?_⟩
   intro h
-  exact singleton_ne_empty (0 : Fin 2) ((disjoint_self_iff_empty {0}).1 (h.disjoint 0))
+  exact (singleton_nonempty (0 : Fin 2)).ne_empty
+    ((disjoint_self_iff_empty {0}).1 (h.disjoint 0))
 
 /-- Nontrivial negative witness on `Fin 3` satisfying diagonal disjointness and size bounds
 `≤ 1` (`(∅, {0})`, `({0}, {1})`, `({1}, ∅)`), yet failing skew intersection between indices

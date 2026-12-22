@@ -21,8 +21,9 @@ Theorems 9.4 and 9.5).
 ## Main declarations
 
 * `ProbabilityTheory.truncBeta`, `ProbabilityTheory.truncBetaFun` — symmetric truncation
-  $T_\beta(z) = \max(-\beta, \min(\beta, z))$ on $\mathbb{R}$ and pointwise postcomposition on
-  functions $\alpha \to \mathbb{R}$, together with $1$-Lipschitz contraction, fixed-point and
+  $T_\beta(z) = \mathrm{clip}_\beta(z) = \max(-\beta, \min(\beta, z))$ on $\mathbb{R}$ and
+  pointwise postcomposition on functions $\alpha \to \mathbb{R}$, factored onto `Real.clipReal` and
+  `ProbabilityTheory.clipClass` together with $1$-Lipschitz contraction, fixed-point and
   distance-contraction properties on $[-\beta, \beta]$, continuity, measurability, and
   preservation of bounded pseudo-dimension (`ProbabilityTheory.HasPseudoDimLe.image_truncBetaFun`).
 * `ProbabilityTheory.empLpDist`, `ProbabilityTheory.IsEmpLpCover`,
@@ -44,13 +45,17 @@ Theorems 9.4 and 9.5).
 * `ProbabilityTheory.HasPseudoDimLe.empLpCoveringNumber_le` — Pollard–Haussler uniform empirical
   $L_p$ covering bound $\mathcal{N}_p(\varepsilon, \mathcal{F}, x) \le
   8 (6 (2\beta / \varepsilon)^p)^{2 \max(V, 1)}$ independent of sample size $n$.
-* `ProbabilityTheory.boolNatClass`,
-  `ProbabilityTheory.exists_nontrivial_empLpCovering_witness` — `[Nontrivial]` positive and
-  sharpness witnesses contrasting truncated affine functions on $\mathbb{R}$ with boolean
-  functions on $\mathbb{N}$.
+* `ProbabilityTheory.boolNatClass` — boolean function class on $\mathbb{N}$ witnessing unbounded
+  empirical $L_1$ covering numbers in the absence of finite pseudo-dimension.
+
+## References
+
+* Michael Kohler, Adam Krzyżak, *Analysis of the Rate of Convergence of an Over-Parametrized
+  Deep Neural Network Estimate Learned by Gradient Descent*, arXiv:2210.01443 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped BigOperators
 
@@ -60,75 +65,60 @@ namespace ProbabilityTheory
 
 section Truncation
 
-/-- Symmetric truncation at level $\beta$: $T_\beta(z) = \max(-\beta, \min(\beta, z))$. -/
-def truncBeta (β z : ℝ) : ℝ := max (-β) (min β z)
+/-- Symmetric truncation at level $\beta$: $T_\beta(z) = \mathrm{clip}_\beta(z)$. -/
+@[expose] def truncBeta (β z : ℝ) : ℝ := Real.clipReal β z
 
 /-- Definitional expansion of `truncBeta`. -/
 lemma truncBeta_def (β z : ℝ) : truncBeta β z = max (-β) (min β z) := rfl
 
 /-- Symmetric truncation at level $0$ vanishes identically. -/
-@[simp, grind =] theorem truncBeta_zero_left (z : ℝ) : truncBeta 0 z = 0 := by simp [truncBeta]
+@[simp, grind =] theorem truncBeta_zero_left (z : ℝ) : truncBeta 0 z = 0 :=
+  Real.clipReal_zero z
 
 /-- When $\beta \le 0$, $T_\beta(z) = -\beta$ is constant on $\mathbb{R}$. -/
 theorem truncBeta_of_nonpos {β : ℝ} (hβ : β ≤ 0) (z : ℝ) : truncBeta β z = -β :=
-  max_eq_left ((min_le_left β z).trans (by linarith))
+  Real.clipReal_of_nonpos hβ z
 
 /-- For $\beta \ge 0$, $|T_\beta(z)| \le \beta$ for all $z \in \mathbb{R}$. -/
 theorem abs_truncBeta_le {β : ℝ} (hβ : 0 ≤ β) (z : ℝ) : |truncBeta β z| ≤ β :=
-  abs_le.mpr ⟨le_max_left (-β) _, max_le (by linarith) (min_le_left β z)⟩
+  Real.abs_clipReal_le hβ z
 
 /-- Lower bound $-\beta \le T_\beta(z)$ valid for every $\beta, z \in \mathbb{R}$. -/
-theorem neg_le_truncBeta (β z : ℝ) : -β ≤ truncBeta β z := le_max_left (-β) (min β z)
+theorem neg_le_truncBeta (β z : ℝ) : -β ≤ truncBeta β z := Real.neg_le_clipReal β z
 
 /-- Upper bound $T_\beta(z) \le \beta$ valid whenever $0 \le \beta$. -/
 theorem truncBeta_le {β : ℝ} (hβ : 0 ≤ β) (z : ℝ) : truncBeta β z ≤ β :=
-  (le_abs_self _).trans (abs_truncBeta_le hβ z)
+  Real.clipReal_le hβ z
 
 /-- Points satisfying $|z| \le \beta$ are fixed by $T_\beta$. -/
-theorem truncBeta_eq_self {β z : ℝ} (hz : |z| ≤ β) : truncBeta β z = z := by
-  rcases abs_le.mp hz with ⟨h1, h2⟩; rw [truncBeta, min_eq_right h2, max_eq_right h1]
+theorem truncBeta_eq_self {β z : ℝ} (hz : |z| ≤ β) : truncBeta β z = z :=
+  Real.clipReal_eq_self_of_abs_le hz
 
 /-- Monotonicity of $z \mapsto T_\beta(z)$ on $\mathbb{R}$. -/
-theorem truncBeta_mono (β : ℝ) : Monotone (truncBeta β) :=
-  fun _ _ hxy ↦ max_le_max_left (-β) (min_le_min_left β hxy)
+theorem truncBeta_mono (β : ℝ) : Monotone (truncBeta β) := Real.monotone_clipReal β
 
 /-- Global $1$-Lipschitz contraction $|T_\beta(z) - T_\beta(w)| \le |z - w|$. -/
 theorem abs_truncBeta_sub_truncBeta_le (β z w : ℝ) :
-    |truncBeta β z - truncBeta β w| ≤ |z - w| := by
-  have hmin : ∀ a b : ℝ, |min β a - min β b| ≤ |a - b| := fun a b ↦ by
-    rcases le_total β a with ha | ha <;> rcases le_total β b with hb | hb
-    · rw [min_eq_left ha, min_eq_left hb, sub_self, abs_zero]; exact abs_nonneg _
-    · rw [min_eq_left ha, min_eq_right hb, abs_of_nonneg (by linarith),
-        abs_of_nonneg (by linarith)]; linarith
-    · rw [min_eq_right ha, min_eq_left hb, abs_of_nonpos (by linarith),
-        abs_of_nonpos (by linarith)]; linarith
-    · rw [min_eq_right ha, min_eq_right hb]
-  have hmax : ∀ u v : ℝ, |max (-β) u - max (-β) v| ≤ |u - v| := fun u v ↦ by
-    rcases le_total (-β) u with hu | hu <;> rcases le_total (-β) v with hv | hv
-    · rw [max_eq_right hu, max_eq_right hv]
-    · rw [max_eq_right hu, max_eq_left hv, abs_of_nonneg (by linarith),
-        abs_of_nonneg (by linarith)]; linarith
-    · rw [max_eq_left hu, max_eq_right hv, abs_of_nonpos (by linarith),
-        abs_of_nonpos (by linarith)]; linarith
-    · rw [max_eq_left hu, max_eq_left hv, sub_self, abs_zero]; exact abs_nonneg _
-  exact (hmax (min β z) (min β w)).trans (hmin z w)
+    |truncBeta β z - truncBeta β w| ≤ |z - w| :=
+  Real.abs_clipReal_sub_clipReal_le β z w
 
 /-- Truncating $z$ at level $\beta$ does not increase distance to any $y \in [-\beta, \beta]$. -/
 theorem abs_truncBeta_sub_le {β z y : ℝ} (hy : |y| ≤ β) :
     |truncBeta β z - y| ≤ |z - y| :=
-  (congr_arg (fun t ↦ |truncBeta β z - t|) (truncBeta_eq_self hy).symm).trans_le
-    (abs_truncBeta_sub_truncBeta_le β z y)
+  Real.abs_clipReal_sub_le_abs_sub hy
 
 /-- Continuity of symmetric truncation $z \mapsto T_\beta(z)$. -/
 @[fun_prop] theorem continuous_truncBeta (β : ℝ) : Continuous (truncBeta β) :=
-  continuous_const.max (continuous_const.min continuous_id)
+  Real.continuous_clipReal β
 
 /-- Borel measurability of symmetric truncation $z \mapsto T_\beta(z)$. -/
 @[fun_prop] theorem measurable_truncBeta (β : ℝ) : Measurable (truncBeta β) :=
-  (continuous_truncBeta β).measurable
+  Real.measurable_clipReal β
 
-/-- Pointwise symmetric truncation $(T_\beta f)(a) = T_\beta(f(a))$ on $\alpha \to \mathbb{R}$. -/
-def truncBetaFun {α : Type*} (β : ℝ) (f : α → ℝ) (a : α) : ℝ := truncBeta β (f a)
+/-- Pointwise symmetric truncation $(T_\beta f)(a) = \mathrm{clip}_\beta(f(a))$ on
+$\alpha \to \mathbb{R}$. -/
+@[expose] def truncBetaFun {α : Type*} (β : ℝ) (f : α → ℝ) (a : α) : ℝ :=
+  Real.clipReal β (f a)
 
 /-- Definitional expansion of `truncBetaFun`. -/
 lemma truncBetaFun_def {α : Type*} (β : ℝ) (f : α → ℝ) :
@@ -140,39 +130,24 @@ lemma truncBetaFun_def {α : Type*} (β : ℝ) (f : α → ℝ) :
 
 /-- Pointwise uniform bound $|(T_\beta f)(a)| \le \beta$ for $\beta \ge 0$. -/
 theorem abs_truncBetaFun_le {α : Type*} {β : ℝ} (hβ : 0 ≤ β) (f : α → ℝ) (a : α) :
-    |truncBetaFun β f a| ≤ β := abs_truncBeta_le hβ (f a)
+    |truncBetaFun β f a| ≤ β :=
+  Real.abs_clipReal_le hβ (f a)
 
 /-- Functions uniformly bounded by $\beta$ are fixed by `truncBetaFun β`. -/
 theorem truncBetaFun_eq_self {α : Type*} {β : ℝ} {f : α → ℝ} (hf : ∀ a, |f a| ≤ β) :
-    truncBetaFun β f = f := funext fun a ↦ truncBeta_eq_self (hf a)
+    truncBetaFun β f = f :=
+  funext fun a ↦ Real.clipReal_eq_self_of_abs_le (hf a)
 
 /-- Measurability preservation under pointwise symmetric truncation `truncBetaFun`. -/
-@[fun_prop] theorem Measurable.truncBetaFun {α : Type*} [MeasurableSpace α] (β : ℝ) {f : α → ℝ}
-    (hf : Measurable f) : Measurable (ProbabilityTheory.truncBetaFun β f) :=
-  (measurable_truncBeta β).comp hf
+@[fun_prop] theorem Measurable.truncBetaFun {α : Type*} [MeasurableSpace α] (β : ℝ)
+    {f : α → ℝ} (hf : Measurable f) : Measurable (ProbabilityTheory.truncBetaFun β f) :=
+  (Real.measurable_clipReal β).comp hf
 
 /-- Symmetric truncation $f \mapsto T_\beta \circ f$ preserves bounded pseudo-dimension. -/
 theorem HasPseudoDimLe.image_truncBetaFun {α : Type*} {ℱ : Set (α → ℝ)} {d : ℕ}
     (hpdim : HasPseudoDimLe ℱ d) (β : ℝ) :
-    HasPseudoDimLe (truncBetaFun β '' ℱ) d := by
-  refine hasPseudoDimLe_iff.mpr fun x y hshat ↦ ?_
-  have hshat' := pseudoShatters_iff.mp hshat
-  obtain ⟨_, ⟨f₀, _, rfl⟩, hf₀⟩ := hshat' (fun _ ↦ false)
-  obtain ⟨_, ⟨f₁, _, rfl⟩, hf₁⟩ := hshat' (fun _ ↦ true)
-  rcases le_or_gt β 0 with hβ | hβ
-  · have h0 : ¬ y 0 < truncBeta β (f₀ (x 0)) := by simpa using (hf₀ 0).not
-    have h1 : y 0 < truncBeta β (f₁ (x 0)) := (hf₁ 0).mpr rfl
-    linarith [truncBeta_of_nonpos hβ (f₀ (x 0)), truncBeta_of_nonpos hβ (f₁ (x 0)), not_lt.mp h0]
-  · refine hasPseudoDimLe_iff.mp hpdim x y (pseudoShatters_iff.mpr fun γ ↦ ?_)
-    obtain ⟨_, ⟨f, hf, rfl⟩, hγ⟩ := hshat' γ
-    refine ⟨f, hf, fun i ↦ ?_⟩
-    have hi : ¬ y i < truncBeta β (f₀ (x i)) := by simpa using (hf₀ i).not
-    have hy_lo : -β ≤ y i := (neg_le_truncBeta β (f₀ (x i))).trans (not_lt.mp hi)
-    have hy_hi : y i < β := ((hf₁ i).mpr rfl).trans_le (truncBeta_le hβ.le (f₁ (x i)))
-    have htrunc_iff : y i < truncBeta β (f (x i)) ↔ y i < f (x i) := by
-      simp only [truncBeta, lt_max_iff, lt_min_iff]
-      exact ⟨fun h ↦ (h.resolve_left (not_lt.mpr hy_lo)).2, fun h ↦ Or.inr ⟨hy_hi, h⟩⟩
-    exact htrunc_iff.symm.trans (hγ i)
+    HasPseudoDimLe (truncBetaFun β '' ℱ) d :=
+  hasPseudoDimLe_clipClass β hpdim
 
 end Truncation
 
@@ -184,7 +159,7 @@ variable {α : Type*}
 
 /-- Empirical $L_p$ distance on a sample $x : \mathrm{Fin}\,n \to \alpha$, equal to $0$ when
 $n = 0$ and $\bigl(n^{-1} \sum_{i=0}^{n-1} |f(x_i) - g(x_i)|^p\bigr)^{1/p}$ when $n \ge 1$. -/
-noncomputable def empLpDist (p : ℝ) {n : ℕ} (x : Fin n → α) (f g : α → ℝ) : ℝ :=
+@[expose] noncomputable def empLpDist (p : ℝ) {n : ℕ} (x : Fin n → α) (f g : α → ℝ) : ℝ :=
   if n = 0 then 0 else ((n : ℝ)⁻¹ * ∑ i : Fin n, |f (x i) - g (x i)| ^ p) ^ p⁻¹
 
 /-- Definitional expansion of `empLpDist`. -/
@@ -326,7 +301,7 @@ theorem empLpDist_div_const {p β : ℝ} (hp : 0 < p) (hβ : 0 < β) {n : ℕ} (
 /-- Strict empirical $L_p$ $\varepsilon$-cover of $\mathcal{F}$ on $x : \mathrm{Fin}\,n \to \alpha$:
 every $f \in \mathcal{F}$ lies at empirical $L_p$ distance strictly less than $\varepsilon$ from
 some $g \in C$. -/
-def IsEmpLpCover (p ε : ℝ) {n : ℕ} (ℱ : Set (α → ℝ)) (x : Fin n → α)
+@[expose] def IsEmpLpCover (p ε : ℝ) {n : ℕ} (ℱ : Set (α → ℝ)) (x : Fin n → α)
     (C : Finset (α → ℝ)) : Prop :=
   ∀ f ∈ ℱ, ∃ g ∈ C, empLpDist p x f g < ε
 
@@ -358,7 +333,7 @@ theorem IsEmpLpCover.mono_eps {p ε₁ ε₂ : ℝ} {n : ℕ} {ℱ : Set (α →
 /-- Empirical $L_p$ $\varepsilon$-covering number $\mathcal{N}_p(\varepsilon, \mathcal{F}, x) \in
 \mathbb{N}_\infty$, defined as the minimum cardinality of a finite strict empirical $L_p$
 $\varepsilon$-cover of $\mathcal{F}$ on $x$ (or $\top$ if none exists). -/
-noncomputable def empLpCoveringNumber (p ε : ℝ) {n : ℕ} (ℱ : Set (α → ℝ))
+@[expose] noncomputable def empLpCoveringNumber (p ε : ℝ) {n : ℕ} (ℱ : Set (α → ℝ))
     (x : Fin n → α) : ℕ∞ :=
   ⨅ (C : Finset (α → ℝ)) (_ : IsEmpLpCover p ε ℱ x C), (C.card : ℕ∞)
 
@@ -515,7 +490,7 @@ theorem HasPseudoDimLe.of_subset_affine_submodule_finrank_le {α : Type*}
   refine hasPseudoDimLe_iff.mpr fun x y hshat ↦ ?_
   let T : (Fin (d + 1) → ℝ) →ₗ[ℝ] Module.Dual ℝ W :=
     { toFun := fun c ↦
-        { toFun := fun g ↦ ∑ i : Fin (d + 1), c i * g.1 (x i)
+        { toFun := fun g ↦ ∑ i : Fin (d + 1), c i * g.val (x i)
           map_add' := fun g₁ g₂ ↦ by simp [mul_add, Finset.sum_add_distrib]
           map_smul' := fun r g ↦ by
             simp only [Submodule.coe_smul_of_tower, Pi.smul_apply, smul_eq_mul, RingHom.id_apply,
@@ -637,7 +612,7 @@ theorem HasVCDimLe.card_hammingSeparated_le {U : Type*} [Fintype U] [Nonempty U]
     have hpow_le : (1 - η) ^ m ≤ Real.exp (-η * (m : ℝ)) := by
       calc (1 - η) ^ m ≤ (Real.exp (-η)) ^ m :=
             pow_le_pow_left₀ (sub_nonneg.mpr hη1) (by linarith [Real.add_one_le_exp (-η)]) m
-        _ = Real.exp (-η * (m : ℝ)) := by rw [← Real.exp_nat_mul]; ring_nf
+        _ = Real.exp (-η * (m : ℝ)) := by rw [← Real.exp_natCast_mul]; ring_nf
     have hm_ge_log : Real.log (2 * (M : ℝ)) ≤ η * (m : ℝ) := by
       have hceil : x_log ≤ (m : ℝ) :=
         (Nat.le_ceil x_log).trans (by exact_mod_cast le_max_right V ⌈x_log⌉₊)
@@ -910,7 +885,7 @@ theorem HasPseudoDimLe.empLpCoveringNumber_le {α : Type*} {ℱ : Set (α → �
   · subst hℱ
     exact ⟨∅, isEmpLpCover_empty p ε x ∅, by
       simp only [Finset.card_empty, CharP.cast_eq_zero]; positivity⟩
-  obtain ⟨f_wit, _⟩ := Set.nonempty_iff_ne_empty.mpr hℱ
+  obtain ⟨f_wit, _⟩ := Set.ne_empty_iff_nonempty.mp hℱ
   by_cases hn : n = 0
   · exact ⟨{f_wit}, fun _ _ ↦
       ⟨f_wit, Finset.mem_singleton_self _, by simpa [empLpDist, hn] using hε0⟩,
@@ -1138,7 +1113,7 @@ theorem empLpCoveringNumber_truncBetaFun_affineRealClass_le {β p ε : ℝ} (hβ
     (by rintro _ ⟨f, _, rfl⟩ a; exact abs_truncBetaFun_le hβ.le f a) hp hε0 hεβ x
 
 /-- Class of $\{0, 1\}$-valued functions on $\mathbb{N}$. -/
-def boolNatClass : Set (ℕ → ℝ) := {f : ℕ → ℝ | ∀ k : ℕ, f k = 0 ∨ f k = 1}
+@[expose] def boolNatClass : Set (ℕ → ℝ) := {f : ℕ → ℝ | ∀ k : ℕ, f k = 0 ∨ f k = 1}
 
 /-- Definitional expansion of `boolNatClass`. -/
 lemma boolNatClass_def : boolNatClass = {f : ℕ → ℝ | ∀ k : ℕ, f k = 0 ∨ f k = 1} := rfl
@@ -1226,7 +1201,7 @@ theorem exists_sample_empLpCoveringNumber_boolNatClass_ge (M : ℕ) :
 /-- `[Nontrivial]` separation witness combining Dudley's vector-space bound and Pollard–Haussler
 polynomial sample-size-independent covering on $\mathbb{R}$ with unbounded empirical $L_1$
 covering numbers of uniformly bounded boolean functions on $\mathbb{N}$. -/
-theorem exists_nontrivial_empLpCovering_witness :
+private theorem exists_nontrivial_empLpCovering_witness :
     Nontrivial ℝ ∧
       HasPseudoDimLe (truncBetaFun 1 '' affineRealClass) 2 ∧
       (∀ (n : ℕ) (x : Fin n → ℝ),

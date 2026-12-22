@@ -30,6 +30,11 @@ stabilization with a fixed vector, discounted stochastic resolvents, and affine 
   `Matrix.spanSeminorm_stochResolvent_pow_mulVec_le`, `Matrix.hasSum_stochResolvent_taylor`
 * `Matrix.affineKrylovVec`, `Matrix.affineKrylovDim`, `Matrix.affineKrylovDim_eq_zero`,
   `Matrix.forall_stochResolvent_pow_mulVec_eq_iff`, `Matrix.forall_inv_one_sub_smul_mulVec_eq_iff`
+
+## References
+
+* Zhen Li, Yang Tang, Yongqing Fan, Tingwen Huang, *Formation Control with Unknown Directions
+  and General Coupling Coefficients*, arXiv:2306.02132 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -317,8 +322,8 @@ private lemma ker_pow_eq_ker_card_sub_one (P : Matrix X X K)
             (lt_of_le_of_ne (ker_pow_mono P (Nat.le_add_right m 1)) (hno m (by omega)))
         have := ih (by omega); omega
     have hne : LinearMap.ker (P ^ Fintype.card X).mulVecLin ≠ ⊤ := fun htop ↦ hw0
-      (by simpa [hPw_pow] using (htop ▸ Submodule.mem_top :
-        w ∈ LinearMap.ker (P ^ Fintype.card X).mulVecLin))
+      (by simpa only [LinearMap.mem_ker, mulVecLin_apply, hPw_pow] using
+        (htop ▸ Submodule.mem_top : w ∈ LinearMap.ker (P ^ Fintype.card X).mulVecLin))
     have : Module.finrank K (LinearMap.ker (P ^ Fintype.card X).mulVecLin) < Fintype.card X := by
       simpa [Module.finrank_fintype_fun_eq_card] using Submodule.finrank_lt hne
     have := hstrict (Fintype.card X) le_rfl; omega
@@ -344,13 +349,15 @@ theorem pow_mulVec_eq_zero_iff_forall_ge_min {P : Matrix X X K}
     (hfix : ∃ w : X → K, w ≠ 0 ∧ P *ᵥ w = w) (v : X → K) (k : ℕ) :
     P ^ k *ᵥ v = 0 ↔ ∀ t ≥ min k (Fintype.card X - 1), P ^ t *ᵥ v = 0 := by
   refine ⟨fun hk t ht ↦ ?_, fun h ↦ h k (min_le_left _ _)⟩
-  have hv_k : v ∈ LinearMap.ker (P ^ k).mulVecLin := by simpa using hk
+  have hv_k : v ∈ LinearMap.ker (P ^ k).mulVecLin := by
+    simpa only [LinearMap.mem_ker, mulVecLin_apply] using hk
   by_cases hkt : k ≤ t
   · exact ker_pow_mono P hkt hv_k
   · have htk : LinearMap.ker (P ^ t).mulVecLin = LinearMap.ker (P ^ k).mulVecLin :=
       (ker_pow_eq_ker_card_sub_one P hfix (by omega)).trans
         (ker_pow_eq_ker_card_sub_one P hfix (by omega)).symm
-    simpa using (htk ▸ hv_k : v ∈ LinearMap.ker (P ^ t).mulVecLin)
+    simpa only [LinearMap.mem_ker, mulVecLin_apply] using
+      (htk ▸ hv_k : v ∈ LinearMap.ker (P ^ t).mulVecLin)
 
 /-- Constant-vector specialization of kernel stabilization when `P *ᵥ 1 = 1`. -/
 theorem pow_mulVec_eq_smul_one_iff_forall_ge_min [Nonempty X] {P : Matrix X X K}
@@ -677,7 +684,7 @@ that the first `k` vectors of `affineKrylovVec (stochResolvent P α) v` are line
 noncomputable def affineKrylovDim (P : Matrix X X ℝ) (α : ℝ) (v : X → ℝ) : ℕ := by
   classical
   exact ((Finset.Icc 1 (Fintype.card X)).filter (fun k ↦
-    LinearIndependent ℝ (fun i : Fin k ↦ affineKrylovVec (stochResolvent P α) v i.1))).max'
+    LinearIndependent ℝ (fun i : Fin k ↦ affineKrylovVec (stochResolvent P α) v i.val))).max'
     ⟨1, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨le_rfl, Fintype.card_pos⟩, by
       rw [Fintype.linearIndependent_iff]; intro g hg i; fin_cases i
       rw [Fin.sum_univ_one, Fin.val_zero, affineKrylovVec_zero] at hg
@@ -687,14 +694,14 @@ theorem affineKrylovDim_def (P : Matrix X X ℝ) (α : ℝ) (v : X → ℝ) :
     affineKrylovDim P α v = by
       classical
       exact ((Finset.Icc 1 (Fintype.card X)).filter (fun k ↦
-        LinearIndependent ℝ (fun i : Fin k ↦ affineKrylovVec (stochResolvent P α) v i.1))).max'
+        LinearIndependent ℝ (fun i : Fin k ↦ affineKrylovVec (stochResolvent P α) v i.val))).max'
         ⟨1, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨le_rfl, Fintype.card_pos⟩, by
           rw [Fintype.linearIndependent_iff]; intro g hg i; fin_cases i
           rw [Fin.sum_univ_one, Fin.val_zero, affineKrylovVec_zero] at hg
           obtain ⟨x₀⟩ := ‹Nonempty X›; simpa using congrFun hg x₀⟩⟩ := rfl
 
 private lemma linearIndependent_affineKrylovVec_one (Q : Matrix X X ℝ) (v : X → ℝ) :
-    LinearIndependent ℝ (fun i : Fin 1 ↦ affineKrylovVec Q v i.1) := by
+    LinearIndependent ℝ (fun i : Fin 1 ↦ affineKrylovVec Q v i.val) := by
   rw [Fintype.linearIndependent_iff]; intro g hg i; fin_cases i
   rw [Fin.sum_univ_one, Fin.val_zero, affineKrylovVec_zero] at hg
   obtain ⟨x₀⟩ := ‹Nonempty X›; simpa using congrFun hg x₀
@@ -702,14 +709,14 @@ private lemma linearIndependent_affineKrylovVec_one (Q : Matrix X X ℝ) (v : X 
 private lemma affineKrylovDim_spec (P : Matrix X X ℝ) (α : ℝ) (v : X → ℝ) :
     (1 ≤ affineKrylovDim P α v ∧ affineKrylovDim P α v ≤ Fintype.card X) ∧
       LinearIndependent ℝ (fun i : Fin (affineKrylovDim P α v) ↦
-        affineKrylovVec (stochResolvent P α) v i.1) ∧
+        affineKrylovVec (stochResolvent P α) v i.val) ∧
       ∀ k : ℕ, 1 ≤ k → k ≤ Fintype.card X →
-        LinearIndependent ℝ (fun i : Fin k ↦ affineKrylovVec (stochResolvent P α) v i.1) →
+        LinearIndependent ℝ (fun i : Fin k ↦ affineKrylovVec (stochResolvent P α) v i.val) →
         k ≤ affineKrylovDim P α v := by
   classical
   unfold affineKrylovDim
   set s := (Finset.Icc 1 (Fintype.card X)).filter (fun k ↦
-    LinearIndependent ℝ (fun i : Fin k ↦ affineKrylovVec (stochResolvent P α) v i.1))
+    LinearIndependent ℝ (fun i : Fin k ↦ affineKrylovVec (stochResolvent P α) v i.val))
   have hmem := Finset.max'_mem s ⟨1, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr
     ⟨le_rfl, Fintype.card_pos⟩, linearIndependent_affineKrylovVec_one _ _⟩⟩
   exact ⟨Finset.mem_Icc.mp (Finset.mem_filter.mp hmem).1, (Finset.mem_filter.mp hmem).2,
@@ -724,12 +731,12 @@ theorem affineKrylovDim_le_card (P : Matrix X X ℝ) (α : ℝ) (v : X → ℝ) 
 
 theorem linearIndependent_affineKrylovVec_of_le (P : Matrix X X ℝ) (α : ℝ) (v : X → ℝ)
     {k : ℕ} (hk : k ≤ affineKrylovDim P α v) :
-    LinearIndependent ℝ (fun i : Fin k ↦ affineKrylovVec (stochResolvent P α) v i.1) :=
+    LinearIndependent ℝ (fun i : Fin k ↦ affineKrylovVec (stochResolvent P α) v i.val) :=
   (affineKrylovDim_spec P α v).2.1.comp (Fin.castLE hk) (Fin.castLE_injective hk)
 
 theorem not_linearIndependent_affineKrylovVec_succ (P : Matrix X X ℝ) (α : ℝ) (v : X → ℝ) :
     ¬ LinearIndependent ℝ (fun i : Fin (affineKrylovDim P α v + 1) ↦
-      affineKrylovVec (stochResolvent P α) v i.1) := fun hli ↦ by
+      affineKrylovVec (stochResolvent P α) v i.val) := fun hli ↦ by
   by_cases hlt : affineKrylovDim P α v < Fintype.card X
   · have := (affineKrylovDim_spec P α v).2.2 (affineKrylovDim P α v + 1)
       (by omega) (by omega) hli; omega
@@ -771,8 +778,8 @@ theorem two_le_affineKrylovDim_iff (P : Matrix X X ℝ) (α : ℝ) (v : X → �
 
 private lemma linearIndependent_affineKrylovVec_iff_zero {P : Matrix X X ℝ}
     (hP : P ∈ rowStochastic ℝ X) {α : ℝ} (hα : |α| < 1) (v : X → ℝ) (k : ℕ) :
-    LinearIndependent ℝ (fun i : Fin k ↦ affineKrylovVec (stochResolvent P α) v i.1) ↔
-      LinearIndependent ℝ (fun i : Fin k ↦ affineKrylovVec P v i.1) := by
+    LinearIndependent ℝ (fun i : Fin k ↦ affineKrylovVec (stochResolvent P α) v i.val) ↔
+      LinearIndependent ℝ (fun i : Fin k ↦ affineKrylovVec P v i.val) := by
   rcases k with _ | _ | m
   · simp
   · exact ⟨fun _ ↦ linearIndependent_affineKrylovVec_one _ _,
@@ -800,20 +807,20 @@ private lemma linearIndependent_affineKrylovVec_iff_zero {P : Matrix X X ℝ}
       simpa only [φ, mulVecLin_apply, mulVec_mulVec, Matrix.nonsing_inv_mul _ hB,
         one_mulVec] using congrArg ((A ^ m)⁻¹ *ᵥ ·) hxy
     have hApow : ∀ d : ℕ, A ^ d = ∑ s : Fin (d + 1),
-        ((d.choose s.1 : ℝ) * (-α) ^ s.1) • P ^ s.1 := fun d ↦ by
+        ((d.choose s.val : ℝ) * (-α) ^ s.val) • P ^ s.val := fun d ↦ by
       rw [show A = -(α • P) + 1 by simp [A]; abel, (Commute.one_right _).add_pow,
         ← Fin.sum_univ_eq_sum_range]
       refine Finset.sum_congr rfl fun s _ ↦ ?_
       rw [one_pow, Matrix.mul_one, ← neg_smul, smul_pow,
         ← map_natCast (algebraMap ℝ (Matrix X X ℝ)), Algebra.algebraMap_eq_smul_one,
         Matrix.mul_smul, Matrix.mul_one, smul_smul]
-    let f : Fin (m + 2) → X → ℝ := fun i ↦ affineKrylovVec (stochResolvent P α) v i.1
-    let g : Fin (m + 2) → X → ℝ := fun i ↦ affineKrylovVec P v i.1
-    have hφj : ∀ (j : Fin (m + 1)) (d : ℕ), m - j.1 = d →
-        φ (f j.succ) = A ^ d *ᵥ (P ^ j.1 *ᵥ v) := fun j d hd ↦ by
+    let f : Fin (m + 2) → X → ℝ := fun i ↦ affineKrylovVec (stochResolvent P α) v i.val
+    let g : Fin (m + 2) → X → ℝ := fun i ↦ affineKrylovVec P v i.val
+    have hφj : ∀ (j : Fin (m + 1)) (d : ℕ), m - j.val = d →
+        φ (f j.succ) = A ^ d *ᵥ (P ^ j.val *ᵥ v) := fun j d hd ↦ by
       simp only [φ, f, mulVecLin_apply, Fin.val_succ, affineKrylovVec_succ]
-      rw [mulVec_mulVec, show A ^ m = A ^ d * A ^ j.1 by
-        rw [← pow_add, ← hd, Nat.sub_add_cancel (Nat.le_of_lt_succ j.2)], Matrix.mul_assoc,
+      rw [mulVec_mulVec, show A ^ m = A ^ d * A ^ j.val by
+        rw [← pow_add, ← hd, Nat.sub_add_cancel (Nat.le_of_lt_succ j.isLt)], Matrix.mul_assoc,
         ← hcommAQ.mul_pow, hAQ, ← mulVec_mulVec]
     have hspan_eq :
         Submodule.span ℝ (Set.range (φ ∘ f)) = Submodule.span ℝ (Set.range g) := by
@@ -822,37 +829,37 @@ private lemma linearIndependent_affineKrylovVec_iff_zero {P : Matrix X X ℝ}
       · rcases Fin.eq_zero_or_eq_succ i with rfl | ⟨j, rfl⟩
         · exact (show (φ ∘ f) 0 = (1 - α) ^ m • g 0 from hApow1) ▸
             Submodule.smul_mem _ _ (Submodule.subset_span ⟨0, rfl⟩)
-        · change φ (f j.succ) ∈ _; rw [hφj j (m - j.1) rfl, hApow (m - j.1), sum_mulVec]
+        · change φ (f j.succ) ∈ _; rw [hφj j (m - j.val) rfl, hApow (m - j.val), sum_mulVec]
           refine Submodule.sum_mem _ fun s _ ↦ ?_
           rw [Matrix.smul_mulVec, mulVec_mulVec, ← pow_add]
           exact Submodule.smul_mem _ _
-            (Submodule.subset_span ⟨⟨s.1 + j.1 + 1, by omega⟩, rfl⟩)
+            (Submodule.subset_span ⟨⟨s.val + j.val + 1, by omega⟩, rfl⟩)
       · rcases Fin.eq_zero_or_eq_succ i with rfl | ⟨j, rfl⟩
         · rw [show g 0 = ((1 - α) ^ m)⁻¹ • (φ ∘ f) 0 by
             rw [show (φ ∘ f) 0 = (1 - α) ^ m • g 0 from hApow1, smul_smul,
               inv_mul_cancel₀ (pow_ne_zero m h1α), one_smul]]
           exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨0, rfl⟩)
-        · suffices hdown : ∀ d : ℕ, ∀ j : Fin (m + 1), m - j.1 = d →
-              g j.succ ∈ Submodule.span ℝ (Set.range (φ ∘ f)) from hdown (m - j.1) j rfl
+        · suffices hdown : ∀ d : ℕ, ∀ j : Fin (m + 1), m - j.val = d →
+              g j.succ ∈ Submodule.span ℝ (Set.range (φ ∘ f)) from hdown (m - j.val) j rfl
           intro d; induction d using Nat.strongRecOn with
           | ind d ih =>
             intro j hd; have hej := hφj j d hd
             rw [hApow d, sum_mulVec, Fin.sum_univ_succ] at hej
             simp only [Fin.val_zero, Nat.choose_zero_right, Nat.cast_one, pow_zero, one_mul,
               one_smul, one_mulVec] at hej
-            have htail : ∑ s : Fin d, (((d.choose s.succ.1 : ℝ) * (-α) ^ s.succ.1) •
-                P ^ s.succ.1) *ᵥ (P ^ j.1 *ᵥ v) = ∑ s : Fin d,
-                  ((d.choose s.succ.1 : ℝ) * (-α) ^ s.succ.1) •
-                    g ⟨s.1 + 1 + j.1 + 1, by omega⟩ := Finset.sum_congr rfl fun s _ ↦ by
+            have htail : ∑ s : Fin d, (((d.choose s.succ.val : ℝ) * (-α) ^ s.succ.val) •
+                P ^ s.succ.val) *ᵥ (P ^ j.val *ᵥ v) = ∑ s : Fin d,
+                  ((d.choose s.succ.val : ℝ) * (-α) ^ s.succ.val) •
+                    g ⟨s.val + 1 + j.val + 1, by omega⟩ := Finset.sum_congr rfl fun s _ ↦ by
               rw [Fin.val_succ, Matrix.smul_mulVec, mulVec_mulVec, ← pow_add]; rfl
             rw [htail] at hej
             have hgj : g j.succ = (φ ∘ f) j.succ - ∑ s : Fin d,
-                ((d.choose s.succ.1 : ℝ) * (-α) ^ s.succ.1) •
-                  g ⟨s.1 + 1 + j.1 + 1, by omega⟩ := eq_sub_of_add_eq hej.symm
+                ((d.choose s.succ.val : ℝ) * (-α) ^ s.succ.val) •
+                  g ⟨s.val + 1 + j.val + 1, by omega⟩ := eq_sub_of_add_eq hej.symm
             rw [hgj]
             exact Submodule.sub_mem _ (Submodule.subset_span ⟨j.succ, rfl⟩)
               (Submodule.sum_mem _ fun s _ ↦ Submodule.smul_mem _ _
-                (ih (m - (s.1 + 1 + j.1)) (by omega) ⟨s.1 + 1 + j.1, by omega⟩ rfl))
+                (ih (m - (s.val + 1 + j.val)) (by omega) ⟨s.val + 1 + j.val, by omega⟩ rfl))
     change LinearIndependent ℝ f ↔ LinearIndependent ℝ g
     rw [← φ.linearIndependent_iff hφ_ker, linearIndependent_iff_card_eq_finrank_span,
       linearIndependent_iff_card_eq_finrank_span, Set.finrank, Set.finrank, hspan_eq]
@@ -883,12 +890,12 @@ private lemma stochResolvent_pow_mulVec_eq_all_of_lt {P₁ P₂ : Matrix X X ℝ
   have hd_pos := affineKrylovDim_pos P₁ α v₁
   obtain ⟨m, hm⟩ : ∃ m : ℕ, d = m + 1 := ⟨d - 1, by omega⟩
   have hli : LinearIndependent ℝ (fun i : Fin (m + 1) ↦
-      affineKrylovVec (stochResolvent P₁ α) v₁ i.1) :=
+      affineKrylovVec (stochResolvent P₁ α) v₁ i.val) :=
     hm ▸ linearIndependent_affineKrylovVec_of_le P₁ α v₁ le_rfl
   have hnot : ¬ LinearIndependent ℝ (fun i : Fin (m + 2) ↦
-      affineKrylovVec (stochResolvent P₁ α) v₁ i.1) := by
+      affineKrylovVec (stochResolvent P₁ α) v₁ i.val) := by
     have hn : ¬ LinearIndependent ℝ (fun i : Fin (d + 1) ↦
-        affineKrylovVec (stochResolvent P₁ α) v₁ i.1) :=
+        affineKrylovVec (stochResolvent P₁ α) v₁ i.val) :=
       not_linearIndependent_affineKrylovVec_succ P₁ α v₁
     rwa [hm] at hn
   rw [Fintype.linearIndependent_iff] at hnot; push Not at hnot
@@ -901,25 +908,25 @@ private lemma stochResolvent_pow_mulVec_eq_all_of_lt {P₁ P₂ : Matrix X X ℝ
     · exact hidx h0
   let c : Fin (m + 1) → ℝ := fun i ↦ -(g (Fin.last (m + 1)))⁻¹ * g i.castSucc
   have hbase₁ : (stochResolvent P₁ α) ^ m *ᵥ v₁ = c 0 • (1 : X → ℝ) +
-      ∑ j : Fin m, c j.succ • ((stochResolvent P₁ α) ^ j.1 *ᵥ v₁) := by
+      ∑ j : Fin m, c j.succ • ((stochResolvent P₁ α) ^ j.val *ᵥ v₁) := by
     rw [Fin.sum_univ_castSucc] at hgsum
     have h2 := congrArg ((g (Fin.last (m + 1)))⁻¹ • ·) (eq_neg_of_add_eq_zero_right hgsum)
     simp only [smul_smul, inv_mul_cancel₀ hglast, one_smul, Finset.smul_sum,
       ← Finset.sum_neg_distrib, ← neg_smul] at h2
     have h3 : (stochResolvent P₁ α) ^ m *ᵥ v₁ =
-        ∑ i : Fin (m + 1), c i • affineKrylovVec (stochResolvent P₁ α) v₁ i.1 := by
+        ∑ i : Fin (m + 1), c i • affineKrylovVec (stochResolvent P₁ α) v₁ i.val := by
       simpa [c, neg_mul] using h2
     rw [h3, Fin.sum_univ_succ]; rfl
   have hbase₂ : (stochResolvent P₂ α) ^ m *ᵥ v₂ = c 0 • (1 : X → ℝ) +
-      ∑ j : Fin m, c j.succ • ((stochResolvent P₂ α) ^ j.1 *ᵥ v₂) := by
+      ∑ j : Fin m, c j.succ • ((stochResolvent P₂ α) ^ j.val *ᵥ v₂) := by
     rw [← heq m (by omega), hbase₁]
-    exact congrArg _ (Finset.sum_congr rfl fun j _ ↦ by rw [heq j.1 (by omega)])
+    exact congrArg _ (Finset.sum_congr rfl fun j _ ↦ by rw [heq j.val (by omega)])
   have hstep : ∀ {R : Matrix X X ℝ}, R ∈ rowStochastic ℝ X → ∀ (w : X → ℝ),
       (stochResolvent R α) ^ m *ᵥ w = c 0 • (1 : X → ℝ) +
-        ∑ j : Fin m, c j.succ • ((stochResolvent R α) ^ j.1 *ᵥ w) →
+        ∑ j : Fin m, c j.succ • ((stochResolvent R α) ^ j.val *ᵥ w) →
       ∀ n : ℕ, (stochResolvent R α) ^ (n + m) *ᵥ w =
         c 0 • ((1 - α)⁻¹ ^ n • (1 : X → ℝ)) +
-          ∑ j : Fin m, c j.succ • ((stochResolvent R α) ^ (n + j.1) *ᵥ w) :=
+          ∑ j : Fin m, c j.succ • ((stochResolvent R α) ^ (n + j.val) *ᵥ w) :=
     fun hR w hb n ↦ by
       rw [pow_add, ← mulVec_mulVec, hb, mulVec_add, mulVec_smul, mulVec_sum,
         stochResolvent_pow_mulVec_one hR hα n]
@@ -930,7 +937,7 @@ private lemma stochResolvent_pow_mulVec_eq_all_of_lt {P₁ P₂ : Matrix X X ℝ
     by_cases ht : t < d
     · exact heq t ht
     · rw [show t = (t - m) + m by omega, hstep hP₁ v₁ hbase₁, hstep hP₂ v₂ hbase₂]
-      exact congrArg _ (Finset.sum_congr rfl fun j _ ↦ by rw [ih ((t - m) + j.1) (by omega)])
+      exact congrArg _ (Finset.sum_congr rfl fun j _ ↦ by rw [ih ((t - m) + j.val) (by omega)])
 
 private lemma stochResolvent_pow_mulVec_eq_of_eq_all {P₁ P₂ : Matrix X X ℝ}
     (hP₁ : P₁ ∈ rowStochastic ℝ X) (hP₂ : P₂ ∈ rowStochastic ℝ X)
@@ -959,26 +966,26 @@ private lemma stochResolvent_pow_mulVec_eq_of_eq_all {P₁ P₂ : Matrix X X ℝ
   have hdet₂ := (Matrix.isUnit_iff_isUnit_det _).mp
     (isUnit_one_sub_sub_smul_stochResolvent hP₂ hα_abs hβ_abs)
   let fE : E →ₗ[ℝ] E :=
-    { toFun := fun w ↦ ⟨L₁ *ᵥ w.1, by
-        rw [show L₁ *ᵥ w.1 = w.1 - (β - α) • (Q₁ *ᵥ w.1) by
+    { toFun := fun w ↦ ⟨L₁ *ᵥ w.val, by
+        rw [show L₁ *ᵥ w.val = w.val - (β - α) • (Q₁ *ᵥ w.val) by
           simp [L₁, sub_mulVec, Matrix.smul_mulVec]]
-        exact E.sub_mem w.2 (E.smul_mem _ (hQ_mem w.1 w.2))⟩
-      map_add' := fun a b ↦ Subtype.ext (mulVec_add L₁ a.1 b.1)
-      map_smul' := fun c a ↦ Subtype.ext (mulVec_smul L₁ c a.1) }
+        exact E.sub_mem w.property (E.smul_mem _ (hQ_mem w.val w.property))⟩
+      map_add' := fun a b ↦ Subtype.ext (mulVec_add L₁ a.val b.val)
+      map_smul' := fun c a ↦ Subtype.ext (mulVec_smul L₁ c a.val) }
   have hfE_surj : Function.Surjective fE := LinearMap.injective_iff_surjective.mp fun a b hab ↦ by
-    have h1 : L₁⁻¹ *ᵥ (L₁ *ᵥ a.1) = L₁⁻¹ *ᵥ (L₁ *ᵥ b.1) :=
+    have h1 : L₁⁻¹ *ᵥ (L₁ *ᵥ a.val) = L₁⁻¹ *ᵥ (L₁ *ᵥ b.val) :=
       congrArg (L₁⁻¹ *ᵥ ·) (congrArg Subtype.val hab)
     rw [mulVec_mulVec, mulVec_mulVec, Matrix.nonsing_inv_mul _ hdet₁,
       one_mulVec, one_mulVec] at h1; exact Subtype.ext h1
   obtain ⟨u₀, hu₀⟩ := hfE_surj ⟨v₁, by simpa [E, hv_eq] using hall⟩
-  have hu₀_eq₁ : L₁ *ᵥ u₀.1 = v₁ := congrArg Subtype.val hu₀
-  have hu₀_eq₂ : L₂ *ᵥ u₀.1 = v₂ := by
+  have hu₀_eq₁ : L₁ *ᵥ u₀.val = v₁ := congrArg Subtype.val hu₀
+  have hu₀_eq₂ : L₂ *ᵥ u₀.val = v₂ := by
     rw [← hv_eq, ← hu₀_eq₁]
-    simp [L₁, L₂, sub_mulVec, Matrix.smul_mulVec, hQ_eq u₀.1 u₀.2]
+    simp [L₁, L₂, sub_mulVec, Matrix.smul_mulVec, hQ_eq u₀.val u₀.property]
   have hshift_eq : L₁⁻¹ *ᵥ v₁ = L₂⁻¹ *ᵥ v₂ := by
-    have h1 : L₁⁻¹ *ᵥ v₁ = u₀.1 := by
+    have h1 : L₁⁻¹ *ᵥ v₁ = u₀.val := by
       rw [← hu₀_eq₁, mulVec_mulVec, Matrix.nonsing_inv_mul _ hdet₁, one_mulVec]
-    have h2 : L₂⁻¹ *ᵥ v₂ = u₀.1 := by
+    have h2 : L₂⁻¹ *ᵥ v₂ = u₀.val := by
       rw [← hu₀_eq₂, mulVec_mulVec, Matrix.nonsing_inv_mul _ hdet₂, one_mulVec]
     exact h1.trans h2.symm
   have hiter : ∀ t : ℕ, (stochResolvent P₁ β) ^ t *ᵥ v₁ ∈ E ∧
@@ -988,19 +995,19 @@ private lemma stochResolvent_pow_mulVec_eq_of_eq_all {P₁ P₂ : Matrix X X ℝ
     | succ t ih =>
       let wt := (stochResolvent P₁ β) ^ t *ᵥ v₁
       obtain ⟨u, hu⟩ := hfE_surj ⟨Q₁ *ᵥ wt, hQ_mem wt ih.1⟩
-      have hu₁ : L₁ *ᵥ u.1 = Q₁ *ᵥ wt := congrArg Subtype.val hu
-      have hu₂ : L₂ *ᵥ u.1 = Q₂ *ᵥ wt := by
+      have hu₁ : L₁ *ᵥ u.val = Q₁ *ᵥ wt := congrArg Subtype.val hu
+      have hu₂ : L₂ *ᵥ u.val = Q₂ *ᵥ wt := by
         simp only [L₂, sub_mulVec, one_mulVec, Matrix.smul_mulVec,
-          ← hQ_eq u.1 u.2, ← hQ_eq wt ih.1]
+          ← hQ_eq u.val u.property, ← hQ_eq wt ih.1]
         simpa [L₁, sub_mulVec, Matrix.smul_mulVec] using hu₁
-      have h1 : stochResolvent P₁ β *ᵥ wt = u.1 := by
+      have h1 : stochResolvent P₁ β *ᵥ wt = u.val := by
         rw [stochResolvent_eq_inv_mul_stochResolvent hP₁ hα_abs hβ_abs, ← mulVec_mulVec,
           ← hu₁, mulVec_mulVec, Matrix.nonsing_inv_mul _ hdet₁, one_mulVec]
-      have h2 : stochResolvent P₂ β *ᵥ wt = u.1 := by
+      have h2 : stochResolvent P₂ β *ᵥ wt = u.val := by
         rw [stochResolvent_eq_inv_mul_stochResolvent hP₂ hα_abs hβ_abs, ← mulVec_mulVec,
           ← hu₂, mulVec_mulVec, Matrix.nonsing_inv_mul _ hdet₂, one_mulVec]
       rw [pow_succ', ← mulVec_mulVec, pow_succ', ← mulVec_mulVec, ← ih.2]
-      exact ⟨h1 ▸ u.2, h1.trans h2.symm⟩
+      exact ⟨h1 ▸ u.property, h1.trans h2.symm⟩
   exact ⟨hshift_eq, fun t ↦ (hiter t).2⟩
 
 /-- **Finite-horizon equality characterization across discount factors**: for row-stochastic

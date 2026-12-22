@@ -82,6 +82,11 @@ This module extends `PaperLib.Analysis.PositiveDefinite.HilbertKernelRidge` and
   `RKHS.not_isRegularEigenvalues_finRank_two_half`, `RKHS.not_isRegularEigenvalues_harmonic`,
   `RKHS.exists_isMercerEigenvalueSeq_not_isRegularEigenvalues`:
   examples and counterexamples for weighted KRR and regular eigenvalue sequences.
+
+## References
+
+* Cong Ma, Reese Pathak, Martin J. Wainwright, *Optimally tackling covariate shift in RKHS-based
+  nonparametric regression*, arXiv:2205.02986 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

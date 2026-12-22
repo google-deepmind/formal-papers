@@ -64,6 +64,11 @@ and the 4-strand reduced Burau representation:
   `Group.TruncatedBraidGroup.reducedBurauFour_sigma_two_coe`,
   `Group.TruncatedBraidGroup.infinite_four_four`,
   `Group.TruncatedBraidGroup.infinite_four_five`
+
+## References
+
+* Ethan Dlugie, *Braid groups and Burnside groups*, arXiv:2607.13316 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -104,7 +109,7 @@ private lemma isConj_sigma_zero_nat {n : ℕ} :
 /-- Any two elementary braid generators `σᵢ` and `σⱼ` are conjugate in `TauCeti.BraidGroup n`. -/
 theorem isConj_sigma {n : ℕ} (i j : Fin (n - 1)) :
     IsConj (TauCeti.BraidGroup.sigma i) (TauCeti.BraidGroup.sigma j) :=
-  (isConj_sigma_zero_nat i.1 i.2).symm.trans (isConj_sigma_zero_nat j.1 j.2)
+  (isConj_sigma_zero_nat i.val i.isLt).symm.trans (isConj_sigma_zero_nat j.val j.isLt)
 
 /-- For `n ≥ 2`, the normal closure of `{σᵢ ^ d | i}` equals the normal closure of the single
 relator `{σ₀ ^ d}`. -/

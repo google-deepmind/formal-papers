@@ -35,6 +35,11 @@ axioms.
   locally Lipschitz piecewise causal curve into a past-cone component `Δ_R` and a wrong-way
   future component `Δ_W` controlled linearly by the null-length excess
   `nullLength τ δ s₁ s₂ + (τ (δ s₂) - τ (δ s₁))`.
+
+## References
+
+* Gregory J. Galloway, *A note on null distance and causality encoding*, arXiv:2306.17128 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -642,10 +647,10 @@ theorem piecewise_cone_decomposition [T2Space X] [PreconnectedSpace X] [I.Bounda
         ).continuousLinearMapAt ℝ x₀ (τ_or x₀)
       c₁ * Real.sqrt (g_R.inner y v v) ≤ -g₀ T₀ (mfderiv I 𝓘(ℝ, E) (extChartAt I x₀) y v))
     (hcone_p : ∀ y ∈ U, ∀ v : TangentSpace I y,
-      IsFutureCausalVector (reverseTimeOrientation τ_or) y v →
+      IsFutureCausalVector (Lorentzian.reverseTimeOrientation τ_or) y v →
         let g₀ : E →L[ℝ] E →L[ℝ] ℝ := g.inCoordinates x₀ x₀
         let T₀ : E := (trivializationAt E (fun z : X ↦ TangentSpace I z) x₀
-          ).continuousLinearMapAt ℝ x₀ (reverseTimeOrientation τ_or x₀)
+          ).continuousLinearMapAt ℝ x₀ (Lorentzian.reverseTimeOrientation τ_or x₀)
         let w : E := mfderiv I 𝓘(ℝ, E) (extChartAt I x₀) y v
         let a₀ : ℝ := -g₀ T₀ T₀
         let α : ℝ := (-g₀ T₀ w) / a₀
@@ -669,7 +674,7 @@ theorem piecewise_cone_decomposition [T2Space X] [PreconnectedSpace X] [I.Bounda
     let T_pos : E := (trivializationAt E (fun z : X ↦ TangentSpace I z) x₀
       ).continuousLinearMapAt ℝ x₀ (τ_or x₀)
     let T_neg : E := (trivializationAt E (fun z : X ↦ TangentSpace I z) x₀
-      ).continuousLinearMapAt ℝ x₀ (reverseTimeOrientation τ_or x₀)
+      ).continuousLinearMapAt ℝ x₀ (Lorentzian.reverseTimeOrientation τ_or x₀)
     let a₀ : ℝ := -g₀ T_neg T_neg
     let M_W : ℝ := C_lip * C / 2
     let M_time : ℝ := (‖g₀ T_pos‖ + 1) * M_W / c₁
@@ -684,7 +689,7 @@ theorem piecewise_cone_decomposition [T2Space X] [PreconnectedSpace X] [I.Bounda
         (1 + ε) * Real.sqrt a₀ * ((-g₀ T_neg Δ_R) / a₀) := by
   let _ : MetricSpace (WithMetric g_R) := MetricSpace.ofRiemannianMetric I (WithMetric g_R)
   set g₀ : E →L[ℝ] E →L[ℝ] ℝ := g.inCoordinates x₀ x₀
-  set τ_neg := reverseTimeOrientation τ_or
+  set τ_neg := Lorentzian.reverseTimeOrientation τ_or
   set T_pos : E := (trivializationAt E (fun z : X ↦ TangentSpace I z) x₀
     ).continuousLinearMapAt ℝ x₀ (τ_or x₀)
   set T_neg : E := (trivializationAt E (fun z : X ↦ TangentSpace I z) x₀

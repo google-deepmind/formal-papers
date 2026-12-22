@@ -36,6 +36,11 @@ farthest point conjecture `NormedSpace.FarthestPointConjecture`.
 * `NormedSpace.IsFarthestCenter`, `NormedSpace.FarthestPointConjecture`:
   farthest centers and Klee's conjecture that every uniquely remotal subset of a real normed
   space is a singleton.
+
+## References
+
+* A. Yousef, R. Khalil, B. Mutabagani, *On the farthest point problem in Banach spaces*,
+  arXiv:1903.00294 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

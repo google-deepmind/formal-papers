@@ -59,6 +59,11 @@ diffeological Poincaré lemma on star-convex open subsets of Euclidean spaces (I
   Euclidean spaces.
 - `Diffeology.DifferentialForm.wedge_coord_ne_zero_fin_two`,
   `Diffeology.DeRhamCohomology.cup_one_one_ne_zero_real`: non-vacuity witnesses.
+
+## References
+
+* Enrique Macías-Virgós, Reihaneh Mehrabi, *Relative De Rham cohomology in diffeological
+  spaces*, arXiv:2306.06478 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -176,7 +181,7 @@ def castDeg {k l : ℕ} (h : k = l) :
 theorem castDeg_mk {k l : ℕ} (h : k = l) (α : DifferentialForm.closedForms k X V) :
     castDeg h (mk α) =
       mk ⟨DifferentialForm.castDeg h α,
-        (DifferentialForm.castDeg_mem_closedForms h).mpr α.2⟩ := by
+        (DifferentialForm.castDeg_mem_closedForms h).mpr α.property⟩ := by
   subst h
   rfl
 
@@ -255,20 +260,19 @@ def wedge {r s : ℕ} :
       map_add' := fun β₁ β₂ ↦ by
         ext n p hp z v
         simp only [add_evalPlot, Pi.add_apply, ContinuousAlternatingMap.wedge_add_right,
-          ContinuousAlternatingMap.add_apply]
+          add_apply]
       map_smul' := fun c β ↦ by
         ext n p hp z v
         simp only [smul_evalPlot, Pi.smul_apply, ContinuousAlternatingMap.wedge_smul_right,
-          RingHom.id_apply, ContinuousAlternatingMap.smul_apply] }
+          RingHom.id_apply, smul_apply] }
   map_add' α₁ α₂ := by
     ext β n p hp z v
     simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.add_apply, add_evalPlot, Pi.add_apply,
-      ContinuousAlternatingMap.wedge_add_left, ContinuousAlternatingMap.add_apply]
+      ContinuousAlternatingMap.wedge_add_left, add_apply]
   map_smul' c α := by
     ext β n p hp z v
     simp only [LinearMap.coe_mk, AddHom.coe_mk, RingHom.id_apply, LinearMap.smul_apply,
-      smul_evalPlot, Pi.smul_apply, ContinuousAlternatingMap.wedge_smul_left,
-      ContinuousAlternatingMap.smul_apply]
+      smul_evalPlot, Pi.smul_apply, ContinuousAlternatingMap.wedge_smul_left, smul_apply]
 
 /-- Definitional formula for `(wedge α β).evalPlot p hp`. -/
 theorem wedge_def {r s : ℕ} (α : RealDifferentialForm r X) (β : RealDifferentialForm s X)
@@ -318,8 +322,7 @@ theorem extDeriv_wedge {r s : ℕ} (α : RealDifferentialForm r X) (β : RealDif
     funext y
     exact ContinuousAlternatingMap.wedge_def _ _
   simp only [extDeriv_evalPlot, add_evalPlot, smul_evalPlot, Pi.add_apply, Pi.smul_apply,
-    ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
-    castDeg_evalPlot_apply, wedge_evalPlot]
+    add_apply, smul_apply, castDeg_evalPlot_apply, wedge_evalPlot]
   rw [hw, TauCeti.extDeriv_pairedWedge (ContinuousLinearMap.mul ℝ ℝ) hα hβ v]
   simp only [← ContinuousAlternatingMap.wedge_def]
 
@@ -329,8 +332,7 @@ $\beta \in \Omega^s(X)$. -/
 theorem wedge_comm {r s : ℕ} (α : RealDifferentialForm r X) (β : RealDifferentialForm s X) :
     wedge α β = (-1 : ℝ) ^ (r * s) • castDeg (Nat.add_comm s r) (wedge β α) := by
   ext n p hp z v
-  simp only [wedge_evalPlot, smul_evalPlot, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
-    castDeg_evalPlot_apply]
+  simp only [wedge_evalPlot, smul_evalPlot, Pi.smul_apply, smul_apply, castDeg_evalPlot_apply]
   exact ContinuousAlternatingMap.wedge_comm (α.evalPlot p hp z) (β.evalPlot p hp z) v
 
 /-- **Associativity of the exterior product**:
@@ -468,16 +470,17 @@ def cup {r s : ℕ} :
         Submodule.liftQ
           ((DifferentialForm.exactForms s X ℝ).comap (DifferentialForm.closedForms s X ℝ).subtype)
           (mk.comp (LinearMap.codRestrict (DifferentialForm.closedForms (r + s) X ℝ)
-            ((DifferentialForm.wedge α.1).comp (DifferentialForm.closedForms s X ℝ).subtype)
-            fun β ↦ DifferentialForm.wedge_mem_closedForms α.2 β.2))
+            ((DifferentialForm.wedge α.val).comp (DifferentialForm.closedForms s X ℝ).subtype)
+            fun β ↦ DifferentialForm.wedge_mem_closedForms α.property β.property))
           (fun _ hβ ↦ by
             rw [LinearMap.mem_ker, LinearMap.comp_apply, mk_eq_zero_iff]
-            exact DifferentialForm.wedge_mem_exactForms_right α.2 hβ)
+            exact DifferentialForm.wedge_mem_exactForms_right α.property hβ)
       map_add' := fun α₁ α₂ ↦ by
         apply LinearMap.ext
         refine mk_surjective.forall.mpr fun β ↦ ?_
-        change mk ⟨DifferentialForm.wedge (α₁.1 + α₂.1) β.1, _⟩ =
-          mk ⟨DifferentialForm.wedge α₁.1 β.1, _⟩ + mk ⟨DifferentialForm.wedge α₂.1 β.1, _⟩
+        change mk ⟨DifferentialForm.wedge (α₁.val + α₂.val) β.val, _⟩ =
+          mk ⟨DifferentialForm.wedge α₁.val β.val, _⟩ +
+            mk ⟨DifferentialForm.wedge α₂.val β.val, _⟩
         rw [← map_add]
         congr 1
         ext1
@@ -485,8 +488,8 @@ def cup {r s : ℕ} :
       map_smul' := fun c α ↦ by
         apply LinearMap.ext
         refine mk_surjective.forall.mpr fun β ↦ ?_
-        change mk ⟨DifferentialForm.wedge (c • α.1) β.1, _⟩ =
-          c • mk ⟨DifferentialForm.wedge α.1 β.1, _⟩
+        change mk ⟨DifferentialForm.wedge (c • α.val) β.val, _⟩ =
+          c • mk ⟨DifferentialForm.wedge α.val β.val, _⟩
         rw [← map_smul]
         congr 1
         ext1
@@ -495,9 +498,9 @@ def cup {r s : ℕ} :
       rw [LinearMap.mem_ker]
       apply LinearMap.ext
       refine mk_surjective.forall.mpr fun β ↦ ?_
-      change mk ⟨DifferentialForm.wedge α.1 β.1, _⟩ = 0
+      change mk ⟨DifferentialForm.wedge α.val β.val, _⟩ = 0
       rw [mk_eq_zero_iff]
-      exact DifferentialForm.wedge_mem_exactForms_left hα β.2)
+      exact DifferentialForm.wedge_mem_exactForms_left hα β.property)
 
 /-- The cup product of the cohomology classes of two closed forms is represented by their wedge
 product. -/
@@ -505,7 +508,8 @@ product. -/
 theorem cup_mk {r s : ℕ} (α : DifferentialForm.closedForms r X ℝ)
     (β : DifferentialForm.closedForms s X ℝ) :
     cup (mk α) (mk β) =
-      mk ⟨DifferentialForm.wedge α.1 β.1, DifferentialForm.wedge_mem_closedForms α.2 β.2⟩ :=
+      mk ⟨DifferentialForm.wedge α.val β.val,
+        DifferentialForm.wedge_mem_closedForms α.property β.property⟩ :=
   rfl
 
 /-- Degree transport in the left factor of a cup product pulls outside the cup product. -/
@@ -532,7 +536,7 @@ theorem cup_comm {r s : ℕ} (a : RealDeRhamCohomology r X) (b : RealDeRhamCohom
   simp only [cup_mk, castDeg_mk, ← map_smul]
   congr 1
   ext1
-  exact DifferentialForm.wedge_comm α.1 β.1
+  exact DifferentialForm.wedge_comm α.val β.val
 
 /-- **Associativity of the cup product**:
 $(a \smile b) \smile c = a \smile (b \smile c)$ up to degree reassociation. -/
@@ -545,7 +549,7 @@ theorem cup_assoc {r s t : ℕ} (a : RealDeRhamCohomology r X)
   simp only [cup_mk, castDeg_mk]
   congr 1
   ext1
-  exact DifferentialForm.wedge_assoc α.1 β.1 γ.1
+  exact DifferentialForm.wedge_assoc α.val β.val γ.val
 
 variable (X) in
 /-- The cohomological unit $1_X = [1_X] \in H^0_{\mathrm{dR}}(X)$ represented by the constant
@@ -565,7 +569,7 @@ theorem cup_one_right {r : ℕ} (a : RealDeRhamCohomology r X) :
   simp only [one_def, cup_mk]
   congr 1
   ext1
-  exact DifferentialForm.wedge_one_right α.1
+  exact DifferentialForm.wedge_one_right α.val
 
 /-- Left unit law for the cup product: $1_X \smile a = a$ up to $r = 0 + r$. -/
 @[simp]
@@ -614,7 +618,7 @@ back `α` along `Subtype.val ∘ p` for each plot `p : EuclideanSpace ℝ (Fin m
 def ofOpenContDiffOn (hU : IsOpen U)
     {α : EuclideanSpace ℝ (Fin n) → (EuclideanSpace ℝ (Fin n)) [⋀^Fin k]→L[ℝ] V}
     (hα : ContDiffOn ℝ ∞ α U) : DifferentialForm k U V where
-  evalPlot p _ z := (α (p z).1).compContinuousLinearMap (fderiv ℝ (Subtype.val ∘ p) z)
+  evalPlot p _ z := (α (p z).val).compContinuousLinearMap (fderiv ℝ (Subtype.val ∘ p) z)
   contDiff_evalPlot p hp := by
     rw [contDiff_iff_contDiffAt]
     intro z
@@ -622,7 +626,7 @@ def ofOpenContDiffOn (hU : IsOpen U)
       (TauCeti.Diffeology.isPlot_subtype_iff.mp hp).contDiff
     exact ((hp_smooth.of_le
       (by simp : (∞ : WithTop ℕ∞) + 1 ≤ ∞)).contDiffAt).differentialForm_pullback
-      (hα.contDiffAt (hU.mem_nhds (p z).2))
+      (hα.contDiffAt (hU.mem_nhds (p z).property))
   evalPlot_reparam p hp f hf z := by
     have hp_diff : DifferentiableAt ℝ (Subtype.val ∘ p) (f z) :=
       (TauCeti.Diffeology.isPlot_subtype_iff.mp hp).contDiff.differentiable (by simp) (f z)
@@ -636,7 +640,7 @@ theorem ofOpenContDiffOn_def (hU : IsOpen U)
     {α : EuclideanSpace ℝ (Fin n) → (EuclideanSpace ℝ (Fin n)) [⋀^Fin k]→L[ℝ] V}
     (hα : ContDiffOn ℝ ∞ α U) {m : ℕ} (p : EuclideanSpace ℝ (Fin m) → U) (hp : IsPlot p) :
     (ofOpenContDiffOn hU hα).evalPlot p hp =
-      fun z ↦ (α (p z).1).compContinuousLinearMap (fderiv ℝ (Subtype.val ∘ p) z) :=
+      fun z ↦ (α (p z).val).compContinuousLinearMap (fderiv ℝ (Subtype.val ∘ p) z) :=
   rfl
 
 /-- Pointwise plot evaluation of `ofOpenContDiffOn hU hα`. -/
@@ -646,7 +650,7 @@ theorem ofOpenContDiffOn_evalPlot (hU : IsOpen U)
     (hα : ContDiffOn ℝ ∞ α U) {m : ℕ} (p : EuclideanSpace ℝ (Fin m) → U) (hp : IsPlot p)
     (z : EuclideanSpace ℝ (Fin m)) :
     (ofOpenContDiffOn hU hα).evalPlot p hp z =
-      (α (p z).1).compContinuousLinearMap (fderiv ℝ (Subtype.val ∘ p) z) :=
+      (α (p z).val).compContinuousLinearMap (fderiv ℝ (Subtype.val ∘ p) z) :=
   rfl
 
 /-- Plotwise evaluation of the exterior derivative of `ofOpenContDiffOn hU hα` agrees with pulling
@@ -656,11 +660,11 @@ theorem extDeriv_ofOpenContDiffOn_evalPlot (hU : IsOpen U)
     (hα : ContDiffOn ℝ ∞ α U) {m : ℕ} (p : EuclideanSpace ℝ (Fin m) → U) (hp : IsPlot p)
     (z : EuclideanSpace ℝ (Fin m)) :
     (extDeriv (ofOpenContDiffOn hU hα)).evalPlot p hp z =
-      (_root_.extDeriv α (p z).1).compContinuousLinearMap (fderiv ℝ (Subtype.val ∘ p) z) := by
+      (_root_.extDeriv α (p z).val).compContinuousLinearMap (fderiv ℝ (Subtype.val ∘ p) z) := by
   have hp_smooth : ContDiff ℝ ∞ (Subtype.val ∘ p) :=
     (TauCeti.Diffeology.isPlot_subtype_iff.mp hp).contDiff
-  have hα_diff : DifferentiableAt ℝ α (p z).1 :=
-    (hα.contDiffAt (hU.mem_nhds (p z).2)).differentiableAt (by simp)
+  have hα_diff : DifferentiableAt ℝ α (p z).val :=
+    (hα.contDiffAt (hU.mem_nhds (p z).property)).differentiableAt (by simp)
   exact _root_.extDeriv_pullback hα_diff hp_smooth.contDiffAt
     (by simp : minSmoothness ℝ 2 ≤ (∞ : WithTop ℕ∞))
 
@@ -706,9 +710,9 @@ private def localOpenForm (α : DifferentialForm k U V) {x : EuclideanSpace ℝ 
 private lemma evalPlot_eq_localOpenForm_pullback (α : DifferentialForm k U V)
     {x : EuclideanSpace ℝ (Fin n)} {r : ℝ} (hr : 0 < r) (hball : Metric.ball x r ⊆ U)
     {m : ℕ} (q : EuclideanSpace ℝ (Fin m) → U) (hq : IsPlot q)
-    {z : EuclideanSpace ℝ (Fin m)} (hz : (q z).1 ∈ Metric.ball x r) :
+    {z : EuclideanSpace ℝ (Fin m)} (hz : (q z).val ∈ Metric.ball x r) :
     α.evalPlot q hq z =
-      (localOpenForm α hr hball (q z).1).compContinuousLinearMap
+      (localOpenForm α hr hball (q z).val).compContinuousLinearMap
         (fderiv ℝ (Subtype.val ∘ q) z) := by
   let φ := OpenPartialHomeomorph.univBall x r
   let h : EuclideanSpace ℝ (Fin m) → EuclideanSpace ℝ (Fin n) := Subtype.val ∘ q
@@ -767,7 +771,7 @@ private lemma localOpenForm_eq_on_inter (α : DifferentialForm k U V)
   let φ₂ := OpenPartialHomeomorph.univBall x₂ r₂
   have hwt₂ : w ∈ φ₂.target := (OpenPartialHomeomorph.univBall_target x₂ hr₂).symm ▸ hw₂
   have hright₂ : φ₂ (φ₂.symm w) = w := φ₂.right_inv hwt₂
-  have hval : (openBallPlot hr₂ hball₂ (φ₂.symm w)).1 = w := hright₂
+  have hval : (openBallPlot hr₂ hball₂ (φ₂.symm w)).val = w := hright₂
   have hkey := evalPlot_eq_localOpenForm_pullback α hr₁ hball₁
     (openBallPlot hr₂ hball₂) (isPlot_openBallPlot hr₂ hball₂) (hval.symm ▸ hw₁)
   have hsub : Subtype.val ∘ openBallPlot hr₂ hball₂ = φ₂ := rfl
@@ -847,8 +851,8 @@ private lemma extDeriv_toOpenForm_eq_zero (hU : IsOpen U) {α : DifferentialForm
 private lemma evalPlot_eq_toOpenForm_pullback (hU : IsOpen U) (α : DifferentialForm k U V)
     {m : ℕ} (q : EuclideanSpace ℝ (Fin m) → U) (hq : IsPlot q) (z : EuclideanSpace ℝ (Fin m)) :
     α.evalPlot q hq z =
-      (toOpenForm hU α (q z).1).compContinuousLinearMap (fderiv ℝ (Subtype.val ∘ q) z) := by
-  obtain ⟨r₀, hr₀, hball₀⟩ := Metric.isOpen_iff.mp hU (q z).1 (q z).2
+      (toOpenForm hU α (q z).val).compContinuousLinearMap (fderiv ℝ (Subtype.val ∘ q) z) := by
+  obtain ⟨r₀, hr₀, hball₀⟩ := Metric.isOpen_iff.mp hU (q z).val (q z).property
   rw [toOpenForm_eq_localOpenForm hU α hr₀ hball₀ (Metric.mem_ball_self hr₀)]
   exact evalPlot_eq_localOpenForm_pullback α hr₀ hball₀ q hq (Metric.mem_ball_self hr₀)
 
@@ -867,7 +871,7 @@ theorem mem_exactForms_of_starConvex [CompleteSpace V] (hU : IsOpen U)
     hstar.exists_contDiffOn_forall_extDeriv_eq hU (r := (⊤ : ℕ∞)) le_top hsmooth hclosed
   refine (mem_exactForms_succ_iff).mpr ⟨ofOpenContDiffOn hU hβ_smooth, ?_⟩
   ext m p hp z v
-  rw [extDeriv_ofOpenContDiffOn_evalPlot hU hβ_smooth p hp z, hβ_deriv (p z).1 (p z).2,
+  rw [extDeriv_ofOpenContDiffOn_evalPlot hU hβ_smooth p hp z, hβ_deriv (p z).val (p z).property,
     evalPlot_eq_toOpenForm_pullback hU α p hp z]
 
 end OpenForms
@@ -889,7 +893,8 @@ theorem subsingleton_of_starConvex {n k : ℕ} {U : Set (EuclideanSpace ℝ (Fin
     obtain ⟨α, rfl⟩ := mk_surjective a
     obtain ⟨β, rfl⟩ := mk_surjective b
     rw [mk_eq_mk_iff]
-    exact DifferentialForm.mem_exactForms_of_starConvex hU hstar (Submodule.sub_mem _ α.2 β.2)⟩
+    exact DifferentialForm.mem_exactForms_of_starConvex hU hstar
+      (Submodule.sub_mem _ α.property β.property)⟩
 
 private def univSubtypeDDiffeomorph (n : ℕ) :
     DDiffeomorph (univ : Set (EuclideanSpace ℝ (Fin n))) (EuclideanSpace ℝ (Fin n)) where

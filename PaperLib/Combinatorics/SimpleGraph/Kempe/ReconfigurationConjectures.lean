@@ -5,6 +5,7 @@ public import PaperLib.Combinatorics.SimpleGraph.Recoloring
 public import PaperLib.Combinatorics.SimpleGraph.DPColoring
 public import PaperLib.Probability.MarkovChain.FiniteMixing
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Data.FunLike.Fintype
 
 import Mathlib.Combinatorics.SimpleGraph.Finite
 import Mathlib.Data.Fintype.Pi
@@ -51,6 +52,12 @@ and rapid mixing posed by Cambie, Cames van Batenburg, Cranston, van den Heuvel,
   `SimpleGraph.BoundedDegTwoLinearDiamConjecture`, `SimpleGraph.DPKeyLemmaLinearDiamConjecture`,
   `SimpleGraph.boundedDegTwoLinearDiamConjecture_implies_unfrozenLinearDiamConjecture`,
   `SimpleGraph.unfrozenLinearDiamConjecture_implies_keyLemmaLinearDiamConjecture`.
+
+## References
+
+* Stijn Cambie, Wouter Cames van Batenburg, Daniel W. Cranston, Jan van den Heuvel, Ross J.
+  Kang, *Reconfiguration of List Colourings*, arXiv:2505.08020 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -82,13 +89,13 @@ lemma listColoringGraph_def (G : SimpleGraph V) (L : V → Finset α) :
 theorem listColoringGraph_adj {G : SimpleGraph V} {L : V → Finset α}
     {c₁ c₂ : {c : G.Coloring α // c.RespectsList L}} :
     (G.listColoringGraph L).Adj c₁ c₂ ↔
-      c₁.1 ≠ c₂.1 ∧ ∃ v : V, ∀ w : V, w ≠ v → c₁.1 w = c₂.1 w := Iff.rfl
+      c₁.val ≠ c₂.val ∧ ∃ v : V, ∀ w : V, w ≠ v → c₁.val w = c₂.val w := Iff.rfl
 
 /-- Graph isomorphism between list-colouring reconfiguration graphs induced by `e : G ≃g G'`. -/
 def listColoringGraphIso {G : SimpleGraph V} {G' : SimpleGraph W} (e : G ≃g G')
     (L' : W → Finset α) : G.listColoringGraph (L' ∘ e) ≃g G'.listColoringGraph L' where
-  toFun c := ⟨c.1.comap e.symm.toHom, fun w ↦ by simpa using c.2 (e.symm w)⟩
-  invFun c' := ⟨c'.1.comap e.toHom, fun v ↦ c'.2 (e v)⟩
+  toFun c := ⟨c.val.comap e.symm.toHom, fun w ↦ by simpa using c.property (e.symm w)⟩
+  invFun c' := ⟨c'.val.comap e.toHom, fun v ↦ c'.property (e v)⟩
   left_inv c := Subtype.ext (by ext v; simp)
   right_inv c' := Subtype.ext (by ext w; simp)
   map_rel_iff' {c₁ c₂} := by
@@ -122,20 +129,20 @@ theorem unfrozenListColoringGraph_adj {G : SimpleGraph V} {L : V → Finset α}
     {c₁ c₂ : {c : {c : G.Coloring α // c.RespectsList L} //
       ¬ (G.listColoringGraph L).IsIsolated c}} :
     (G.unfrozenListColoringGraph L).Adj c₁ c₂ ↔
-      c₁.1.1 ≠ c₂.1.1 ∧ ∃ v : V, ∀ w : V, w ≠ v → c₁.1.1 w = c₂.1.1 w := Iff.rfl
+      c₁.val.val ≠ c₂.val.val ∧ ∃ v : V, ∀ w : V, w ≠ v → c₁.val.val w = c₂.val.val w := Iff.rfl
 
 /-- Graph isomorphism between unfrozen list-colouring reconfiguration graphs induced by `e`. -/
 def unfrozenListColoringGraphIso {G : SimpleGraph V} {G' : SimpleGraph W} (e : G ≃g G')
     (L' : W → Finset α) :
     G.unfrozenListColoringGraph (L' ∘ e) ≃g G'.unfrozenListColoringGraph L' where
-  toFun c := ⟨listColoringGraphIso e L' c.1, fun hiso ↦
-    c.2 fun d hd ↦ hiso (listColoringGraphIso e L' d)
+  toFun c := ⟨listColoringGraphIso e L' c.val, fun hiso ↦
+    c.property fun d hd ↦ hiso (listColoringGraphIso e L' d)
       ((listColoringGraphIso e L').map_rel_iff.mpr hd)⟩
-  invFun c' := ⟨(listColoringGraphIso e L').symm c'.1, fun hiso ↦
-    c'.2 fun d' hd' ↦ hiso ((listColoringGraphIso e L').symm d')
+  invFun c' := ⟨(listColoringGraphIso e L').symm c'.val, fun hiso ↦
+    c'.property fun d' hd' ↦ hiso ((listColoringGraphIso e L').symm d')
       ((listColoringGraphIso e L').symm.map_rel_iff.mpr hd')⟩
-  left_inv c := Subtype.ext ((listColoringGraphIso e L').left_inv c.1)
-  right_inv c' := Subtype.ext ((listColoringGraphIso e L').right_inv c'.1)
+  left_inv c := Subtype.ext ((listColoringGraphIso e L').left_inv c.val)
+  right_inv c' := Subtype.ext ((listColoringGraphIso e L').right_inv c'.val)
   map_rel_iff' := (listColoringGraphIso e L').map_rel_iff'
 
 end ListReconfigGraphs
@@ -146,7 +153,7 @@ end ListReconfigGraphs
 noncomputable local instance instFintypeListColoringReconfig {V α : Type*} [Fintype V]
     (G : SimpleGraph V) (L : V → Finset α) : Fintype {c : G.Coloring α // c.RespectsList L} := by
   classical
-  exact Fintype.ofInjective (fun c (v : V) ↦ (⟨c.1 v, c.2 v⟩ : ↥(L v)))
+  exact Fintype.ofInjective (fun c (v : V) ↦ (⟨c.val v, c.property v⟩ : ↥(L v)))
     fun _ _ h ↦ Subtype.ext (by ext v; exact congrArg Subtype.val (congrFun h v))
 
 section ListGlauber
@@ -160,18 +167,18 @@ noncomputable def listGlauberStep {G : SimpleGraph V} {L : V → Finset α}
     (c : {c : G.Coloring α // c.RespectsList L}) (p : Σ v : V, ↥(L v)) :
     {c : G.Coloring α // c.RespectsList L} := by
   classical
-  exact if h : ∀ u : V, G.Adj p.1 u → c.1 u ≠ p.2.1 then
-    ⟨c.1.recolorVertex p.1 p.2.1 h, fun w ↦ by
+  exact if h : ∀ u : V, G.Adj p.1 u → c.val u ≠ p.2.val then
+    ⟨c.val.recolorVertex p.1 p.2.val h, fun w ↦ by
       by_cases hw : w = p.1
-      · subst hw; simp [p.2.2]
-      · rw [c.1.recolorVertex_of_ne p.1 p.2.1 h hw]; exact c.2 w⟩
+      · subst hw; simp [p.2.property]
+      · rw [c.val.recolorVertex_of_ne p.1 p.2.val h hw]; exact c.property w⟩
   else c
 
 /-- At the chosen vertex `p.1`, a valid Glauber step assigns `p.2.1`. -/
 theorem listGlauberStep_apply_self {G : SimpleGraph V} {L : V → Finset α}
     (c : {c : G.Coloring α // c.RespectsList L}) (p : Σ v : V, ↥(L v))
-    (h : ∀ u : V, G.Adj p.1 u → c.1 u ≠ p.2.1) :
-    (listGlauberStep c p).1 p.1 = p.2.1 := by
+    (h : ∀ u : V, G.Adj p.1 u → c.val u ≠ p.2.val) :
+    (listGlauberStep c p).val p.1 = p.2.val := by
   rw [listGlauberStep]
   split_ifs
   simp
@@ -179,16 +186,16 @@ theorem listGlauberStep_apply_self {G : SimpleGraph V} {L : V → Finset α}
 /-- Away from the chosen vertex `p.1`, a valid Glauber step leaves colours unchanged. -/
 theorem listGlauberStep_apply_of_ne {G : SimpleGraph V} {L : V → Finset α}
     (c : {c : G.Coloring α // c.RespectsList L}) (p : Σ v : V, ↥(L v))
-    (h : ∀ u : V, G.Adj p.1 u → c.1 u ≠ p.2.1) {w : V} (hw : w ≠ p.1) :
-    (listGlauberStep c p).1 w = c.1 w := by
+    (h : ∀ u : V, G.Adj p.1 u → c.val u ≠ p.2.val) {w : V} (hw : w ≠ p.1) :
+    (listGlauberStep c p).val w = c.val w := by
   rw [listGlauberStep]
   split_ifs
-  exact c.1.recolorVertex_of_ne p.1 p.2.1 h hw
+  exact c.val.recolorVertex_of_ne p.1 p.2.val h hw
 
 /-- When `p.2.1` conflicts with a neighbour of `p.1`, the Glauber step leaves `c` unchanged. -/
 theorem listGlauberStep_eq_self_of_not {G : SimpleGraph V} {L : V → Finset α}
     (c : {c : G.Coloring α // c.RespectsList L}) (p : Σ v : V, ↥(L v))
-    (h : ¬ ∀ u : V, G.Adj p.1 u → c.1 u ≠ p.2.1) :
+    (h : ¬ ∀ u : V, G.Adj p.1 u → c.val u ≠ p.2.val) :
     listGlauberStep c p = c := by
   rw [listGlauberStep]
   split_ifs
@@ -210,16 +217,16 @@ noncomputable def listGlauberMatrix [Fintype V] (G : SimpleGraph V) (L : V → F
 
 private lemma listGlauberStep_eq_iff_of_ne {G : SimpleGraph V} {L : V → Finset α}
     {c c' : {c : G.Coloring α // c.RespectsList L}} (hne : c ≠ c') (p : Σ v : V, ↥(L v)) :
-    listGlauberStep c p = c' ↔ p.2.1 = c'.1 p.1 ∧ ∀ w : V, w ≠ p.1 → c.1 w = c'.1 w := by
-  by_cases h : ∀ u : V, G.Adj p.1 u → c.1 u ≠ p.2.1
+    listGlauberStep c p = c' ↔ p.2.val = c'.val p.1 ∧ ∀ w : V, w ≠ p.1 → c.val w = c'.val w := by
+  by_cases h : ∀ u : V, G.Adj p.1 u → c.val u ≠ p.2.val
   · constructor
     · intro heq
-      have h1 : (listGlauberStep c p).1 p.1 = c'.1 p.1 :=
-        congrArg (fun d : {c : G.Coloring α // c.RespectsList L} ↦ d.1 p.1) heq
+      have h1 : (listGlauberStep c p).val p.1 = c'.val p.1 :=
+        congrArg (fun d : {c : G.Coloring α // c.RespectsList L} ↦ d.val p.1) heq
       rw [listGlauberStep_apply_self c p h] at h1
       refine ⟨h1, fun w hw ↦ ?_⟩
-      have h2 : (listGlauberStep c p).1 w = c'.1 w :=
-        congrArg (fun d : {c : G.Coloring α // c.RespectsList L} ↦ d.1 w) heq
+      have h2 : (listGlauberStep c p).val w = c'.val w :=
+        congrArg (fun d : {c : G.Coloring α // c.RespectsList L} ↦ d.val w) heq
       rw [listGlauberStep_apply_of_ne c p h hw] at h2
       exact h2
     · rintro ⟨hp, hall⟩
@@ -230,7 +237,7 @@ private lemma listGlauberStep_eq_iff_of_ne {G : SimpleGraph V} {L : V → Finset
   · refine ⟨fun heq ↦ (hne ((listGlauberStep_eq_self_of_not c p h).symm.trans heq)).elim,
       fun ⟨hp, hall⟩ ↦ (h fun u hadj hcu ↦ ?_).elim⟩
     have hu_ne : u ≠ p.1 := hadj.ne'
-    exact c'.1.valid hadj (hp.symm.trans (hcu.symm.trans (hall u hu_ne)))
+    exact c'.val.valid hadj (hp.symm.trans (hcu.symm.trans (hall u hu_ne)))
 
 /-- Symmetry of the single-site list-colouring Glauber transition matrix. -/
 theorem listGlauberMatrix_symm [Fintype V] (G : SimpleGraph V) (L : V → Finset α)
@@ -245,18 +252,18 @@ theorem listGlauberMatrix_symm [Fintype V] (G : SimpleGraph V) (L : V → Finset
     · congr 1
       refine Finset.sum_congr rfl fun v _ ↦ ?_
       congr 2
-      by_cases hall : ∀ w : V, w ≠ v → c.1 w = c'.1 w
+      by_cases hall : ∀ w : V, w ≠ v → c.val w = c'.val w
       · have hcard1 :
             (Finset.univ.filter fun a : ↥(L v) ↦ listGlauberStep c ⟨v, a⟩ = c').card = 1 := by
           rw [Finset.card_eq_one]
-          refine ⟨⟨c'.1 v, c'.2 v⟩, Finset.ext fun a ↦ ?_⟩
+          refine ⟨⟨c'.val v, c'.property v⟩, Finset.ext fun a ↦ ?_⟩
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
             listGlauberStep_eq_iff_of_ne hcc]
           exact ⟨fun ⟨ha, _⟩ ↦ Subtype.ext ha, fun ha ↦ ⟨congrArg Subtype.val ha, hall⟩⟩
         have hcard2 :
             (Finset.univ.filter fun a : ↥(L v) ↦ listGlauberStep c' ⟨v, a⟩ = c).card = 1 := by
           rw [Finset.card_eq_one]
-          refine ⟨⟨c.1 v, c.2 v⟩, Finset.ext fun a ↦ ?_⟩
+          refine ⟨⟨c.val v, c.property v⟩, Finset.ext fun a ↦ ?_⟩
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
             listGlauberStep_eq_iff_of_ne (Ne.symm hcc)]
           exact ⟨fun ⟨ha, _⟩ ↦ Subtype.ext ha,
@@ -312,7 +319,7 @@ theorem listGlauberMatrix_isStochasticMatrix [Fintype V] (G : SimpleGraph V) (L 
               _ = Fintype.card ↥(L v) := Finset.card_univ
               _ = (L v).card := Fintype.card_coe (L v)
           exact_mod_cast hnat
-        have hpos : (L v).card ≠ 0 := Finset.card_ne_zero.mpr ⟨c.1 v, c.2 v⟩
+        have hpos : (L v).card ≠ 0 := Finset.card_ne_zero.mpr ⟨c.val v, c.property v⟩
         rw [hsum, div_self (Nat.cast_ne_zero.mpr hpos)]
       simp only [hinner, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one, one_div]
       exact inv_mul_cancel₀ (Nat.cast_ne_zero.mpr h0)
@@ -399,7 +406,7 @@ lemma DPCover.unfrozenRecoloringGraph_def (C : H.DPCover g) :
 theorem DPCover.unfrozenRecoloringGraph_adj {C : H.DPCover g}
     {c₁ c₂ : {c : C.Coloring // ¬ C.recoloringGraph.IsIsolated c}} :
     C.unfrozenRecoloringGraph.Adj c₁ c₂ ↔
-      c₁.1 ≠ c₂.1 ∧ ∃ v : W, ∀ w : W, w ≠ v → c₁.1 w = c₂.1 w := Iff.rfl
+      c₁.val ≠ c₂.val ∧ ∃ v : W, ∀ w : W, w ≠ v → c₁.val w = c₂.val w := Iff.rfl
 
 /-- A correspondence colouring `c : C.Coloring` is frozen (isolated in `C.recoloringGraph`) iff
 no vertex `v` admits an alternative fiber colour `a ≠ c v` compatible with all neighbours of `v`.
@@ -613,9 +620,9 @@ theorem unfrozenLinearDiamConjecture_implies_keyLemmaLinearDiamConjecture
   have hnot_iso : ∀ c : {c : G.Coloring ℕ // c.RespectsList L},
       ¬ (G.listColoringGraph L).IsIsolated c := by
     intro c hiso
-    let used : Finset ℕ := insert (c.1 w) ((G.neighborFinset w).image c.1)
+    let used : Finset ℕ := insert (c.val w) ((G.neighborFinset w).image c.val)
     have hused : used.card ≤ G.degree w + 1 := by
-      calc used.card ≤ ((G.neighborFinset w).image c.1).card + 1 := Finset.card_insert_le _ _
+      calc used.card ≤ ((G.neighborFinset w).image c.val).card + 1 := Finset.card_insert_le _ _
         _ ≤ (G.neighborFinset w).card + 1 := Nat.add_le_add_right Finset.card_image_le 1
         _ = G.degree w + 1 := by rw [G.card_neighborFinset_eq_degree]
     have hlt : (L w ∩ used).card < (L w).card := by
@@ -625,17 +632,17 @@ theorem unfrozenLinearDiamConjecture_implies_keyLemmaLinearDiamConjecture
       (Finset.card_lt_card (Finset.inter_subset_left.ssubset_of_ne fun heq ↦ by
         rw [heq] at hlt; exact lt_irrefl _ hlt))
     have ha_used : a ∉ used := fun hm ↦ hau (Finset.mem_inter.mpr ⟨haL, hm⟩)
-    have hnbr : ∀ u : U, G.Adj w u → c.1 u ≠ a := fun u hwu hcu ↦
+    have hnbr : ∀ u : U, G.Adj w u → c.val u ≠ a := fun u hwu hcu ↦
       ha_used (Finset.mem_insert_of_mem (Finset.mem_image.mpr
         ⟨u, (G.mem_neighborFinset w u).mpr hwu, hcu⟩))
-    have hane : a ≠ c.1 w := fun heq ↦ ha_used (heq ▸ Finset.mem_insert_self _ _)
+    have hane : a ≠ c.val w := fun heq ↦ ha_used (heq ▸ Finset.mem_insert_self _ _)
     let c' : {c : G.Coloring ℕ // c.RespectsList L} :=
-      ⟨c.1.recolorVertex w a hnbr, fun x ↦ by
+      ⟨c.val.recolorVertex w a hnbr, fun x ↦ by
         by_cases hx : x = w
         · subst hx; simp [haL]
-        · rw [c.1.recolorVertex_of_ne w a hnbr hx]; exact c.2 x⟩
+        · rw [c.val.recolorVertex_of_ne w a hnbr hx]; exact c.property x⟩
     exact hiso c' ⟨fun heq ↦ hane (by simpa [c'] using congrArg (fun d ↦ d w) heq.symm),
-      w, fun x hx ↦ (c.1.recolorVertex_of_ne w a hnbr hx).symm⟩
+      w, fun x hx ↦ (c.val.recolorVertex_of_ne w a hnbr hx).symm⟩
   let e : G.unfrozenListColoringGraph L ≃g G.listColoringGraph L :=
     { toFun := Subtype.val
       invFun := fun c ↦ ⟨c, hnot_iso c⟩

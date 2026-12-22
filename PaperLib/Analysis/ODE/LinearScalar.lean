@@ -441,7 +441,7 @@ private lemma contDiffAt_succ_of_hasDerivAt {n : ℕ} {v v' : ℝ → ℝ} {t : 
   exact contDiffAt_succ_iff_hasFDerivAt.mpr
     ⟨fun τ ↦ ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (v' τ),
       ⟨u, hu, fun τ hτ ↦ (hvu τ hτ).hasFDerivAt⟩,
-      ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).contDiff.contDiffAt).comp t hv'⟩
+      ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ 1).contDiff.contDiffAt).comp t hv'⟩
 
 private lemma hasDerivAt_deriv_of_contDiffAt_two {y : ℝ → ℝ} {t : ℝ} (hy : ContDiffAt ℝ 2 y t) :
     HasDerivAt (deriv y) (iteratedDeriv 2 y t) t := by

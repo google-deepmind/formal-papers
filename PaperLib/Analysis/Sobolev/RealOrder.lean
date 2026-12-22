@@ -37,6 +37,12 @@ seminorm integrability of the highest weak derivative at remainder `σ = s - ⌊
 * `MeasureTheory.hsEnergy_mono`, `MeasureTheory.hsNorm_mono`, `MeasureTheory.MemHs.mono`,
   `MeasureTheory.MemHs.of_le_same_floor`, `MeasureTheory.MemHs.of_natCast_le`: domain antitonicity
   and lower-order monotonicity.
+
+## References
+
+* Thomas Apel, Philipp Zilk, *Isogeometric analysis of the Laplace eigenvalue problem on
+  circular sectors: Regularity properties, graded meshes & variational crimes*, arXiv:2402.16589
+  (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -301,6 +307,17 @@ theorem wkpTopSeminorm_nonneg {Ω : Opens E} :
     ∀ (k : ℕ) (w : Wkp (volume : Measure E) Ω 2 k), 0 ≤ wkpTopSeminorm k w
   | 0, w => norm_nonneg w
   | _ + 1, _ => norm_nonneg _
+
+/-- At order `0`, `MeasureTheory.wkpTopSeminorm 0 w` equals `‖w‖`. -/
+theorem wkpTopSeminorm_zero {Ω : Opens E} (w : Wkp (volume : Measure E) Ω 2 0) :
+    wkpTopSeminorm 0 w = ‖w‖ := by
+  rfl
+
+/-- At positive order `j + 1`, `MeasureTheory.wkpTopSeminorm (j + 1) w` equals
+`‖Wkp.iteratedGradient j w‖`. -/
+theorem wkpTopSeminorm_succ {Ω : Opens E} (j : ℕ) (w : Wkp (volume : Measure E) Ω 2 (j + 1)) :
+    wkpTopSeminorm (j + 1) w = ‖Wkp.iteratedGradient j w‖ := by
+  rfl
 
 /-- The real-valued top-order `H^s(Ω)` seminorm. -/
 def hsSeminorm (Ω : Opens E) (s : ℝ) (u : E → ℝ) : ℝ :=

@@ -41,6 +41,11 @@ Farb–Kisin–Wolfson Frobenius–Verschiebung torsion-freeness theorem.
   `PowerSeries.frobVerschiebung_sharp_counterexample`: nontrivial positive witness (`M = k⟦X⟧`,
   `d = 0`) and sharp `d + 1 = p` counterexample (`M = (ZMod p)⟦X⟧ ⧸ Ideal.span {X}`,
   `d = p - 1`).
+
+## References
+
+* Benson Farb, Mark Kisin, Jesse Wolfson, *Essential dimension via prismatic cohomology*,
+  arXiv:2110.05534 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -614,7 +619,7 @@ private theorem exists_minimal_X_torsion_exponent {k : Type*} [Field k]
         rw [← mul_smul, mul_comm, mul_smul, hn, smul_zero]⟩ }
   have hTfg : T.FG := IsNoetherian.noetherian T
   obtain ⟨s, hs⟩ := hTfg
-  choose n hn using fun y : s ↦ (show y.1 ∈ T from hs ▸ Submodule.subset_span y.2)
+  choose n hn using fun y : s ↦ (show y.val ∈ T from hs ▸ Submodule.subset_span y.property)
   let N : ℕ := (∑ y ∈ s.attach, n y) + 1
   have hN1 : 1 ≤ N := Nat.le_add_left 1 _
   have hN : ∀ y ∈ T, (X : k⟦X⟧) ^ N • y = 0 := by
@@ -809,7 +814,7 @@ theorem frobVerschiebung_sharp_counterexample (p : ℕ) [hp : Fact p.Prime] :
   have hX_mem : (X : (ZMod p)⟦X⟧) ∈ I := Ideal.subset_span rfl
   have hX_smul : ∀ m : M, (X : (ZMod p)⟦X⟧) • m = 0 := by
     intro m
-    refine Quotient.inductionOn' m fun f ↦ ?_
+    refine Quotient.inductionOn m fun f ↦ ?_
     change Ideal.Quotient.mk I (X * f) = 0
     rw [Ideal.Quotient.eq_zero_iff_mem]
     exact I.mul_mem_right f hX_mem

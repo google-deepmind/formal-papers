@@ -30,6 +30,11 @@ exponential homoclinic localization over the unstable Stokes wave for the Akhmed
 - `PDE.norm_akhmedievShiftedBreather_sub_pos_le`, `PDE.norm_akhmedievShiftedBreather_sub_neg_le`,
   `PDE.norm_akhmedievBreather_sub_pos_asymptote_le`,
   `PDE.norm_akhmedievBreather_sub_neg_asymptote_le`.
+
+## References
+
+* P. G. Grinevich, P. M. Santini, *The linear and nonlinear instability of the Akhmediev
+  breather*, arXiv:2011.11402 (2020) (source licensed under CC0 1.0).
 -/
 
 public section

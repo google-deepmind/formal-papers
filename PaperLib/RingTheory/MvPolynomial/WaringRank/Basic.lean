@@ -1,38 +1,42 @@
 module
 
-public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+public import PaperLib.RingTheory.MvPolynomial.Apolarity
 
-import Mathlib.Algebra.CharZero.Infinite
-import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Algebra.MvPolynomial.Variables
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
-import TauCeti.RingTheory.MvPolynomial.Polarization
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Waring Rank of Homogeneous Multivariate Polynomials
 
-This module defines the Waring rank of multivariate polynomials over a commutative semiring `R`
-and establishes its basic algebraic API, characteristic-zero finiteness via polarization, and
-sharp low-rank witnesses over `ℚ`.
+This module provides the `PaperLib.MvPolynomial` algebraic API for the degree-`d` Waring rank of
+multivariate polynomials over a commutative semiring `R`, characteristic-zero finiteness, and sharp
+low-rank witnesses over `ℚ`, backed by the canonical definitions `MvPolynomial.HasWaringRankAtMost`
+and `MvPolynomial.waringRank` in `PaperLib.RingTheory.MvPolynomial.Apolarity`.
 
 A polynomial `F : MvPolynomial σ R` has degree-`d` Waring rank at most `r`
-(`PaperLib.MvPolynomial.HasWaringRankAtMost d r F`) if it can be expressed as a weighted sum of
-`r` `d`-th powers of homogeneous linear forms,
-`F = ∑ i : Fin r, C (c i) * l i ^ d`, where each `l i` is homogeneous of degree `1`.
-The Waring rank `PaperLib.MvPolynomial.waringRank d F` is the infimum in `ℕ` of all such lengths
-`r`. Because `sInf ∅ = 0` in `ℕ`, general characterizations of `waringRank d F ≤ r` and
-`waringRank d F = 0` are guarded by the existence of a finite decomposition
-`∃ r, HasWaringRankAtMost d r F`; over a field of characteristic zero (with any variable set),
-restricting to `F.vars` and applying polarization
-(`TauCeti.MvPolynomial.span_sum_smul_X_pow_eq_homogeneousSubmodule`) supplies this existence
-hypothesis for every homogeneous polynomial of degree `d`.
+(`PaperLib.MvPolynomial.HasWaringRankAtMost d r F`, an abbreviation for
+`MvPolynomial.HasWaringRankAtMost d r F`) if it can be expressed as a weighted sum of `r` `d`-th
+powers of homogeneous linear forms, `F = ∑ i : Fin r, C (c i) * l i ^ d`, where each `l i` is
+homogeneous of degree `1`. The Waring rank `PaperLib.MvPolynomial.waringRank d F` (an abbreviation
+for `MvPolynomial.waringRank F d`) is the infimum in `ℕ` of all such lengths `r`. Because
+`sInf ∅ = 0` in `ℕ`, general characterizations of `waringRank d F ≤ r` and `waringRank d F = 0` are
+guarded by the existence of a finite decomposition `∃ r, HasWaringRankAtMost d r F`; over a field
+of characteristic zero (with any variable set), restricting to `Option F.vars` and invoking
+`MvPolynomial.exists_hasWaringDecomp` supplies this existence hypothesis for every homogeneous
+polynomial of degree `d`.
 
 ## Main declarations
 
 * `PaperLib.MvPolynomial.HasWaringRankAtMost`, `PaperLib.MvPolynomial.waringRank`: Waring rank
-  bound predicate and Waring rank function, with
-  `PaperLib.MvPolynomial.hasWaringRankAtMost_def`,
-  `PaperLib.MvPolynomial.hasWaringRankAtMost_iff`, and `PaperLib.MvPolynomial.waringRank_def`.
+  bound predicate and Waring rank function (abbreviating `MvPolynomial.HasWaringRankAtMost` and
+  `MvPolynomial.waringRank`), with `PaperLib.MvPolynomial.hasWaringRankAtMost_def`,
+  `PaperLib.MvPolynomial.hasWaringRankAtMost_iff`, `PaperLib.MvPolynomial.waringRank_def`, and
+  `PaperLib.MvPolynomial.hasWaringRankAtMost_iff_hasWaringDecomp`.
 * `PaperLib.MvPolynomial.hasWaringRankAtMost_zero_iff`,
   `PaperLib.MvPolynomial.hasWaringRankAtMost_zero_poly`,
   `PaperLib.MvPolynomial.hasWaringRankAtMost_one_of_isHomogeneous`,
@@ -83,13 +87,16 @@ hypothesis for every homogeneous polynomial of degree `d`.
   `doi:10.1007/s00013-014-0632-6`.
 * E. Carlini, E. Ventura, and C. Guo, *Real and complex Waring rank of reducible cubic forms*,
   J. Pure Appl. Algebra (2016), `doi:10.1016/j.jpaa.2016.05.007`.
+* Joshua Cooper, Grant Fickes, *Recurrence Ranks and Moment Sequences*, arXiv:2101.00302 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
 
 namespace PaperLib.MvPolynomial
 
-open _root_.MvPolynomial
+open _root_.MvPolynomial hiding HasWaringRankAtMost hasWaringRankAtMost_def
+  hasWaringRankAtMost_iff waringRank waringRank_def waringRank_zero
 
 section CommSemiring
 
@@ -99,17 +106,14 @@ variable {σ R : Type*} [CommSemiring R]
 
 /-- A polynomial `F : MvPolynomial σ R` has degree-`d` Waring rank at most `r` if it is a
 weighted sum of `r` `d`-th powers of homogeneous linear forms over `R`. -/
-@[expose]
-def HasWaringRankAtMost (d r : ℕ) (F : MvPolynomial σ R) : Prop :=
-  ∃ (c : Fin r → R) (l : Fin r → MvPolynomial σ R),
-    (∀ i, (l i).IsHomogeneous 1) ∧ ∑ i : Fin r, C (c i) * l i ^ d = F
+abbrev HasWaringRankAtMost (d r : ℕ) (F : MvPolynomial σ R) : Prop :=
+  _root_.MvPolynomial.HasWaringRankAtMost d r F
 
 /-- The degree-`d` Waring rank of a multivariate polynomial `F : MvPolynomial σ R`, defined as
 the least `r : ℕ` such that `HasWaringRankAtMost d r F` (defaulting to `0` via `sInf ∅` when no
 finite decomposition exists). -/
-@[expose]
-noncomputable def waringRank (d : ℕ) (F : MvPolynomial σ R) : ℕ :=
-  sInf {r : ℕ | HasWaringRankAtMost d r F}
+noncomputable abbrev waringRank (d : ℕ) (F : MvPolynomial σ R) : ℕ :=
+  _root_.MvPolynomial.waringRank F d
 
 /-- Definitional equality for `HasWaringRankAtMost`. -/
 theorem hasWaringRankAtMost_def (d r : ℕ) (F : MvPolynomial σ R) :
@@ -119,7 +123,6 @@ theorem hasWaringRankAtMost_def (d r : ℕ) (F : MvPolynomial σ R) :
   rfl
 
 /-- Characterization of `HasWaringRankAtMost` as an existential power-sum representation. -/
-@[grind =]
 theorem hasWaringRankAtMost_iff (d r : ℕ) (F : MvPolynomial σ R) :
     HasWaringRankAtMost d r F ↔
       ∃ (c : Fin r → R) (l : Fin r → MvPolynomial σ R),
@@ -130,6 +133,13 @@ theorem hasWaringRankAtMost_iff (d r : ℕ) (F : MvPolynomial σ R) :
 theorem waringRank_def (d : ℕ) (F : MvPolynomial σ R) :
     waringRank d F = sInf {r : ℕ | HasWaringRankAtMost d r F} :=
   rfl
+
+/-- Equivalence between `HasWaringRankAtMost` and `MvPolynomial.HasWaringDecomp` on nonempty
+finite variable types over a field. -/
+theorem hasWaringRankAtMost_iff_hasWaringDecomp {K : Type*} [Field K] [Fintype σ] [Nonempty σ]
+    (d r : ℕ) (F : MvPolynomial σ K) :
+    HasWaringRankAtMost d r F ↔ _root_.MvPolynomial.HasWaringDecomp F d r :=
+  (_root_.MvPolynomial.hasWaringDecomp_iff_hasWaringRankAtMost F d r).symm
 
 /-- A polynomial has degree-`d` Waring rank at most `0` if and only if it is `0`. -/
 @[simp high]
@@ -280,9 +290,8 @@ theorem waringRank_le_iff_of_exists {d r : ℕ} {F : MvPolynomial σ R}
     waringRank_le_of_hasWaringRankAtMost⟩
 
 /-- The zero polynomial has Waring rank `0` in every degree. -/
-@[simp]
 theorem waringRank_zero (d : ℕ) : waringRank d (0 : MvPolynomial σ R) = 0 :=
-  Nat.eq_zero_of_le_zero (waringRank_le_of_hasWaringRankAtMost (hasWaringRankAtMost_zero_poly d 0))
+  _root_.MvPolynomial.waringRank_zero d
 
 /-- When `F` admits a finite Waring decomposition, its Waring rank is `0` if and only if `F = 0`.
 -/
@@ -367,23 +376,19 @@ theorem exists_hasWaringRankAtMost_of_isHomogeneous {d : ℕ} {F : MvPolynomial 
   obtain ⟨F', hF'⟩ := exists_rename_coe_vars_eq F
   have hF'_hom : F'.IsHomogeneous d :=
     (IsHomogeneous.rename_isHomogeneous_iff Subtype.val_injective).mp (hF'.symm ▸ hF)
-  have hmem : F' ∈ Submodule.span K
-      ((fun x : F.vars → K ↦
-        (∑ i, x i • X i : MvPolynomial F.vars K) ^ d) '' Set.univ) := by
-    rw [TauCeti.MvPolynomial.span_sum_smul_X_pow_eq_homogeneousSubmodule Set.univ
-      (fun q hq ↦ _root_.MvPolynomial.funext fun x ↦ by simpa using hq x (Set.mem_univ x)) d]
-    exact (mem_homogeneousSubmodule d F').mpr hF'_hom
-  have hex' : ∃ r, HasWaringRankAtMost d r F' := by
-    refine Submodule.span_induction ?_ ⟨0, hasWaringRankAtMost_zero_poly d 0⟩
-      (fun _ _ _ _ ⟨r₁, h₁⟩ ⟨r₂, h₂⟩ ↦ ⟨r₁ + r₂, h₁.add h₂⟩)
-      (fun a _ _ ⟨r, h⟩ ↦ ⟨r, h.smul a⟩) hmem
-    rintro _ ⟨x, -, rfl⟩
-    refine ⟨1, hasWaringRankAtMost_pow_of_isHomogeneous ?_⟩
-    refine IsHomogeneous.sum _ _ _ fun i _ ↦ ?_
-    rw [smul_eq_C_mul]
-    exact isHomogeneous_C_mul_X (x i) i
-  obtain ⟨r, hr⟩ := hex'
-  exact ⟨r, hF' ▸ hr.rename Subtype.val⟩
+  have hF''_hom : (rename (some : F.vars → Option F.vars) F').IsHomogeneous d :=
+    hF'_hom.rename_isHomogeneous
+  obtain ⟨r, hr⟩ := _root_.MvPolynomial.exists_hasWaringDecomp hF''_hom
+  let g : Option F.vars → MvPolynomial σ K := fun j ↦ j.elim 0 (fun i ↦ X i.val)
+  have hg : ∀ j, (g j).IsHomogeneous 1 := by
+    rintro (_ | i)
+    · exact isHomogeneous_zero σ K 1
+    · exact isHomogeneous_X K i.val
+  have heq : aeval g (rename (some : F.vars → Option F.vars) F') = F := by
+    rw [aeval_rename]
+    have hcomp : g ∘ (some : F.vars → Option F.vars) = X ∘ Subtype.val := rfl
+    rw [hcomp, ← rename_eq_aeval, hF']
+  exact ⟨r, heq ▸ HasWaringRankAtMost.aeval_linear hg hr.hasWaringRankAtMost⟩
 
 /-- Over a field of characteristic zero, `waringRank d F ≤ r` is equivalent to
 `HasWaringRankAtMost d r F` for every degree-`d` homogeneous polynomial `F`. -/
@@ -440,87 +445,22 @@ section Witnesses
 
 /-- In `ℚ[X₀, X₁]`, the square `X₀ ^ 2` has degree-`2` Waring rank equal to `1`. -/
 theorem waringRank_X_sq_eq_one :
-    waringRank 2 ((X (0 : Fin 2) : MvPolynomial (Fin 2) ℚ) ^ 2) = 1 := by
-  have hle : waringRank 2 ((X (0 : Fin 2) : MvPolynomial (Fin 2) ℚ) ^ 2) ≤ 1 :=
-    waringRank_le_of_hasWaringRankAtMost
-      (hasWaringRankAtMost_pow_of_isHomogeneous (isHomogeneous_X ℚ 0))
-  have hne : waringRank 2 ((X (0 : Fin 2) : MvPolynomial (Fin 2) ℚ) ^ 2) ≠ 0 := by
-    intro h0
-    rw [waringRank_eq_zero_iff (isHomogeneous_X_pow (0 : Fin 2) 2)] at h0
-    have hev := congrArg (eval (fun _ : Fin 2 ↦ (1 : ℚ))) h0
-    simp at hev
-  omega
+    waringRank 2 ((X (0 : Fin 2) : MvPolynomial (Fin 2) ℚ) ^ 2) = 1 :=
+  _root_.MvPolynomial.waringRank_X_zero_sq_rat
+
+/-- In `ℚ[X₀, X₁]`, the binary quadratic form `X₀ * X₁` has degree-`2` Waring rank
+equal to `2`. -/
+theorem waringRank_X_mul_X_eq_two :
+    waringRank 2 ((X (0 : Fin 2) : MvPolynomial (Fin 2) ℚ) * X 1) = 2 :=
+  _root_.MvPolynomial.waringRank_X_zero_mul_X_one_rat
 
 /-- In `ℚ[X₀, X₁]`, the binary quadratic form `X₀ * X₁` does not have degree-`2`
 Waring rank at most `1`. -/
 theorem not_hasWaringRankAtMost_one_X_mul_X :
     ¬ HasWaringRankAtMost 2 1 ((X (0 : Fin 2) : MvPolynomial (Fin 2) ℚ) * X 1) := by
-  rintro ⟨c, l, hl, hsum⟩
-  have hlin : l 0 = (l 0).coeff (Finsupp.single 0 1) • X 0 +
-      (l 0).coeff (Finsupp.single 1 1) • X 1 := by
-    have hcomp := homogeneousComponent_one_eq_sum (l 0)
-    rw [homogeneousComponent_eq_self (hl 0), Fin.sum_univ_two] at hcomp
-    exact hcomp
-  set a : ℚ := (l 0).coeff (Finsupp.single 0 1)
-  set b : ℚ := (l 0).coeff (Finsupp.single 1 1)
-  have heq : C (c 0) * (a • X (0 : Fin 2) + b • X 1) ^ 2 =
-      (X (0 : Fin 2) : MvPolynomial (Fin 2) ℚ) * X 1 := by
-    simpa [hlin] using hsum
-  have h10 : c 0 * a ^ 2 = 0 := by
-    have := congrArg (eval ![1, 0]) heq
-    simpa [smul_eq_mul] using this
-  have h01 : c 0 * b ^ 2 = 0 := by
-    have := congrArg (eval ![0, 1]) heq
-    simpa [smul_eq_mul] using this
-  have h11 : c 0 * (a + b) ^ 2 = 1 := by
-    have := congrArg (eval ![1, 1]) heq
-    simpa [smul_eq_mul] using this
-  rcases mul_eq_zero.mp h10 with hc | ha
-  · rw [hc, zero_mul] at h11
-    exact zero_ne_one h11
-  · have ha0 : a = 0 := sq_eq_zero_iff.mp ha
-    rcases mul_eq_zero.mp h01 with hc | hb
-    · rw [hc, zero_mul] at h11
-      exact zero_ne_one h11
-    · have hb0 : b = 0 := sq_eq_zero_iff.mp hb
-      rw [ha0, hb0] at h11
-      simp at h11
-
-/-- In `ℚ[X₀, X₁]`, the binary quadratic form `X₀ * X₁` has degree-`2` Waring rank
-equal to `2`. -/
-theorem waringRank_X_mul_X_eq_two :
-    waringRank 2 ((X (0 : Fin 2) : MvPolynomial (Fin 2) ℚ) * X 1) = 2 := by
-  have h2 : HasWaringRankAtMost 2 2 ((X (0 : Fin 2) : MvPolynomial (Fin 2) ℚ) * X 1) := by
-    have hp : HasWaringRankAtMost 2 1
-        (C (1 / 4 : ℚ) * ((X (0 : Fin 2) : MvPolynomial (Fin 2) ℚ) + X 1) ^ 2) :=
-      hasWaringRankAtMost_one_of_isHomogeneous
-        ((isHomogeneous_X ℚ 0).add (isHomogeneous_X ℚ 1)) _
-    have hm : HasWaringRankAtMost 2 1
-        (C (-1 / 4 : ℚ) * ((X (0 : Fin 2) : MvPolynomial (Fin 2) ℚ) - X 1) ^ 2) :=
-      hasWaringRankAtMost_one_of_isHomogeneous
-        ((isHomogeneous_X ℚ 0).sub (isHomogeneous_X ℚ 1)) _
-    have hadd := hp.add hm
-    have hid : C (1 / 4 : ℚ) * ((X (0 : Fin 2) : MvPolynomial (Fin 2) ℚ) + X 1) ^ 2 +
-        C (-1 / 4 : ℚ) * ((X (0 : Fin 2) : MvPolynomial (Fin 2) ℚ) - X 1) ^ 2 =
-        (X (0 : Fin 2) : MvPolynomial (Fin 2) ℚ) * X 1 := by
-      have h4 : (C (4 : ℚ) : MvPolynomial (Fin 2) ℚ) * C (1 / 4 : ℚ) = 1 := by
-        rw [← map_mul]
-        norm_num
-      have hm4 : (C (-1 / 4 : ℚ) : MvPolynomial (Fin 2) ℚ) = -C (1 / 4 : ℚ) := by
-        rw [← map_neg]
-        norm_num
-      have hC4 : (C (4 : ℚ) : MvPolynomial (Fin 2) ℚ) = 4 := map_ofNat C 4
-      rw [hm4]
-      calc C (1 / 4 : ℚ) * ((X (0 : Fin 2) : MvPolynomial (Fin 2) ℚ) + X 1) ^ 2 +
-              -C (1 / 4 : ℚ) * (X 0 - X 1) ^ 2
-          = (C (4 : ℚ) * C (1 / 4 : ℚ)) * (X 0 * X 1) := by rw [hC4]; ring
-        _ = X 0 * X 1 := by rw [h4, one_mul]
-    rwa [hid] at hadd
-  have hle : waringRank 2 ((X (0 : Fin 2) : MvPolynomial (Fin 2) ℚ) * X 1) ≤ 2 :=
-    waringRank_le_of_hasWaringRankAtMost h2
-  have hnot1 : ¬ waringRank 2 ((X (0 : Fin 2) : MvPolynomial (Fin 2) ℚ) * X 1) ≤ 1 := by
-    rw [waringRank_le_iff_of_exists ⟨2, h2⟩]
-    exact not_hasWaringRankAtMost_one_X_mul_X
+  intro h
+  have hle := waringRank_le_of_hasWaringRankAtMost h
+  rw [waringRank_X_mul_X_eq_two] at hle
   omega
 
 end Witnesses

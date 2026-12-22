@@ -14,6 +14,19 @@ $3$-potency ($a^3 = a^2$), distributivity, Kleene inequality, morphisms and suba
 (`Order.NelsonLattice.IdempotentHeyting`), square congruence quotient
 (`Order.NelsonLattice.SqQuotient`), canonical filter (`Order.NelsonLattice.canonicalFilter`),
 Sendlewski's reconstruction theorem, and concrete models (`Order.AsNelson`, `Order.NelsonThree`).
+
+## References
+
+* A. Sendlewski (1990), Nelson algebras through Heyting ones: I, Studia Logica 49(1):105-126,
+  doi:10.1007/bf00401557 — missing ## References entry in NelsonLattice.lean and
+  NelsonTwist.lean.
+* S. P. Odintsov (2004), On representation of N4-lattices, Studia Logica 76(3):385-405 —
+  Odintsov's subalgebra theorem in NelsonTwist.lean lacks a bibliographic citation.
+* N. Galatos, P. Jipsen, T. Kowalski, and H. Ono (2007), Residuated Lattices: An Algebraic
+  Glimpse at Substructural Logics, Studies in Logic and the Foundations of Mathematics 151 —
+  missing ## References entry in NelsonLattice.lean for FL_ew-algebras.
+* Paula Menchón, Ricardo O. Rodriguez, *Twist-structures isomorphic to modal Nelson lattices*,
+  arXiv:2504.08109 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -443,17 +456,19 @@ lemma sneg_mem {a : A} (ha : a ∈ S) : FLewAlgebra.sneg a ∈ S :=
 
 instance instFLewAlgebraCoe : FLewAlgebra S where
   toPartialOrder := PartialOrder.lift ((↑) : S → A) Subtype.coe_injective
-  sup a b := ⟨a.1 ⊔ b.1, S.sup_mem a.2 b.2⟩; inf a b := ⟨a.1 ⊓ b.1, S.inf_mem a.2 b.2⟩
-  le_sup_left a b := le_sup_left (a := a.1) (b := b.1)
-  le_sup_right a b := le_sup_right (a := a.1) (b := b.1); sup_le _ _ _ := sup_le
-  inf_le_left a b := inf_le_left (a := a.1) (b := b.1)
-  inf_le_right a b := inf_le_right (a := a.1) (b := b.1); le_inf _ _ _ := le_inf
+  sup a b := ⟨a.val ⊔ b.val, S.sup_mem a.property b.property⟩; inf a b :=
+      ⟨a.val ⊓ b.val, S.inf_mem a.property b.property⟩
+  le_sup_left a b := le_sup_left (a := a.val) (b := b.val)
+  le_sup_right a b := le_sup_right (a := a.val) (b := b.val); sup_le _ _ _ := sup_le
+  inf_le_left a b := inf_le_left (a := a.val) (b := b.val)
+  inf_le_right a b := inf_le_right (a := a.val) (b := b.val); le_inf _ _ _ := le_inf
   top := ⟨⊤, S.top_mem⟩; le_top _ := le_top; bot := ⟨⊥, S.bot_mem⟩; bot_le _ := bot_le
   one := ⟨1, FLewAlgebra.one_eq_top (A := A) ▸ S.top_mem⟩
-  mul a b := ⟨a.1 * b.1, S.mul_mem a.2 b.2⟩; himp a b := ⟨a.1 ⇨ b.1, S.himp_mem a.2 b.2⟩
-  mul_assoc a b c := Subtype.ext (mul_assoc a.1 b.1 c.1)
-  one_mul a := Subtype.ext (one_mul a.1); mul_one a := Subtype.ext (mul_one a.1)
-  mul_comm a b := Subtype.ext (mul_comm a.1 b.1)
+  mul a b := ⟨a.val * b.val, S.mul_mem a.property b.property⟩; himp a b :=
+      ⟨a.val ⇨ b.val, S.himp_mem a.property b.property⟩
+  mul_assoc a b c := Subtype.ext (mul_assoc a.val b.val c.val)
+  one_mul a := Subtype.ext (one_mul a.val); mul_one a := Subtype.ext (mul_one a.val)
+  mul_comm a b := Subtype.ext (mul_comm a.val b.val)
   mul_le_iff_le_himp := CommResiduatedLattice.mul_le_iff_le_himp
   one_eq_top := Subtype.ext FLewAlgebra.one_eq_top
 end Mem
@@ -483,7 +498,7 @@ instance instNelsonLatticeCoe (S : NelsonSubalgebra A) : NelsonLattice S where
   sneg_sneg _ := Subtype.ext (by simp)
   nelson_ax a b := Subtype.ext (by
     rw [val_himp, val_inf, val_himp, val_himp, val_himp, val_pow, val_pow, val_sneg, val_sneg,
-      val_top]; exact NelsonLattice.nelson_ax a.1 b.1)
+      val_top]; exact NelsonLattice.nelson_ax a.val b.val)
 
 /-- Canonical inclusion homomorphism `S → A` of a `NelsonSubalgebra`. -/
 def subtype (S : NelsonSubalgebra A) : NelsonHom S A :=

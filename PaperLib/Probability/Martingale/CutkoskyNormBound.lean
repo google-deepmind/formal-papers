@@ -60,6 +60,12 @@ norms by absolute scalar partial sums while preserving the martingale-difference
 * `ProbabilityTheory.exists_nontrivial_cutkoskyNormBound_sharpness`,
   `ProbabilityTheory.exists_realSign_cutkoskyNormBound_fails`,
   `MeasureTheory.exists_nontrivial_isMartingaleDifference_cutkosky`.
+
+## References
+
+* Abdurakhmon Sadiev, Peter Richtárik, Ilyas Fatkhullin, *Second-order Optimization under
+  Heavy-Tailed Noise: Hessian Clipping and Sample Complexity Limits*, arXiv:2510.10690 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -55,6 +55,12 @@ $L^2(\Omega; \mathbb{R}^{n+1})$.
   `PaperLib.FiniteElement.anisotropicPiecewisePermeability_kInvOp_ne_id`,
   `PaperLib.FiniteElement.singularSymmMatrix_not_uniformly_posDef`:
   anisotropic discontinuous witness on $(0, 1)^2$ and singular negative witness.
+
+## References
+
+* Yerlan Amanbek, Mary F. Wheeler, *A priori error analysis for transient problems using
+  Enhanced Velocity approach in the discrete-time setting*, arXiv:1812.04809 (2018) (source
+  licensed under CC0 1.0).
 -/
 
 public section

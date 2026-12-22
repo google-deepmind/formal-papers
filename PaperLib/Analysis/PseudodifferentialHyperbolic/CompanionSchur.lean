@@ -52,6 +52,12 @@ When `w` has a two-sided inverse `wInv` (`wInv * w = 1`), we prove:
   last-row matrices.
 - `PseudodifferentialHyperbolic.not_unitary_schurCompanionTransform_two`,
   `not_exists_unitary_conj_sylvesterCompanion_eq_upperTriangularPrincipal`: non-unitarity witnesses.
+
+## References
+
+* Claudia Garetto, Bolys Sabitbek, *$C^\infty$ well-posedness of higher order hyperbolic
+  pseudo-differential equations with multiplicities*, arXiv:2405.04927 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -66,7 +72,7 @@ section SymmetricPolys
 variable {R : Type*}
 
 private def rootMultiset (k : ℕ) (lam : ℕ → R) : Multiset R :=
-  (List.ofFn fun i : Fin k ↦ lam i.1 : Multiset R)
+  (List.ofFn fun i : Fin k ↦ lam i.val : Multiset R)
 
 private theorem rootMultiset_zero (lam : ℕ → R) : rootMultiset 0 lam = 0 := by
   simp [rootMultiset]
@@ -90,7 +96,7 @@ private theorem rootMultiset_le {a b : ℕ} (hab : a ≤ b) (lam : ℕ → R) :
     exact ih.trans (Multiset.le_cons_self _ _)
 
 private theorem rootMultiset_eq_map_univ (k : ℕ) (lam : ℕ → R) :
-    rootMultiset k lam = Finset.univ.val.map fun i : Fin k ↦ lam i.1 := by
+    rootMultiset k lam = Finset.univ.val.map fun i : Fin k ↦ lam i.val := by
   rw [rootMultiset, List.ofFn_eq_map, Fin.univ_def]
   rfl
 
@@ -104,7 +110,7 @@ noncomputable def completeHomog (k d : ℕ) (lam : ℕ → R) : R :=
 /-- Bridge between `completeHomog` and `PaperLib.Multiset.hsymm`. -/
 theorem completeHomog_eq_hsymm (k d : ℕ) (lam : ℕ → R) :
     completeHomog k d lam =
-      PaperLib.Multiset.hsymm (List.ofFn fun i : Fin k ↦ lam i.1 : Multiset R) d := by
+      PaperLib.Multiset.hsymm (List.ofFn fun i : Fin k ↦ lam i.val : Multiset R) d := by
   rw [completeHomog, rootMultiset]
 
 @[simp] theorem completeHomog_zero_deg (k : ℕ) (lam : ℕ → R) :
@@ -144,7 +150,7 @@ theorem completeHomog_three_one (lam : ℕ → R) :
 `h_d(λ_0, ..., λ_{k-1}) = ∑_{0 ≤ j_0 ≤ ... ≤ j_{d-1} < k} ∏_{i < d} λ_{j_i}`. -/
 theorem completeHomog_eq_sum_monotone (k d : ℕ) (lam : ℕ → R) :
     completeHomog k d lam =
-      ∑ j : { j : Fin d → Fin k // Monotone j }, ∏ i : Fin d, lam (j.1 i : ℕ) := by
+      ∑ j : { j : Fin d → Fin k // Monotone j }, ∏ i : Fin d, lam (j.val i : ℕ) := by
   rw [completeHomog, rootMultiset_eq_map_univ,
     PaperLib.Multiset.hsymm_map_fin_eq_sum_monotone]
 
@@ -155,7 +161,7 @@ def elemSymm (k d : ℕ) (lam : ℕ → R) : R :=
 
 /-- Bridge between `elemSymm` and `Multiset.esymm`. -/
 theorem elemSymm_eq_esymm (k d : ℕ) (lam : ℕ → R) :
-    elemSymm k d lam = (List.ofFn fun i : Fin k ↦ lam i.1 : Multiset R).esymm d := by
+    elemSymm k d lam = (List.ofFn fun i : Fin k ↦ lam i.val : Multiset R).esymm d := by
   rw [elemSymm, rootMultiset]
 
 @[simp] theorem elemSymm_zero_deg (k : ℕ) (lam : ℕ → R) :

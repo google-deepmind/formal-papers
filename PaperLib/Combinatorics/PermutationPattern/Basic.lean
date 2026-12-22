@@ -373,7 +373,7 @@ def perm21EmbeddingEquiv (π : PatternPerm) :
       ⟨Finset.mem_univ _, Finset.mem_univ _, f.strictMono (by decide),
         (f.perm_apply_lt_iff ⟨1, by decide⟩ ⟨0, by decide⟩).mpr (by decide)⟩⟩
   invFun p :=
-    have hp := Finset.mem_inversions.mp p.2
+    have hp := Finset.mem_inversions.mp p.property
     perm21EmbeddingOfLt hp.2.2.1 hp.2.2.2
   left_inv f := PatternEmbedding.ext fun i ↦ by fin_cases i <;> rfl
   right_inv _ := Subtype.ext (Prod.ext rfl rfl)
@@ -1000,8 +1000,9 @@ private lemma card_Ico_size_eq_le_choose (σ π : PatternPerm) (k : ℕ) :
   · subst hk0; rw [Finset.filter_eq_empty_iff.mpr fun τ _ h0 ↦ (Nat.ne_of_gt τ.size_pos) h0]
     exact Nat.zero_le _
   · let P := Finset.powersetCard k (Finset.univ : Finset (Fin π.size))
-    refine (Finset.card_le_card (t := P.attach.image fun S ↦ π.subperm S.1
-        (Finset.card_pos.mp (by rw [(Finset.mem_powersetCard.mp S.2).2]; omega))) fun τ hτ ↦ by
+    refine (Finset.card_le_card (t := P.attach.image fun S ↦ π.subperm S.val
+        (Finset.card_pos.mp (by rw [(Finset.mem_powersetCard.mp S.property).2]; omega))) fun τ hτ
+            ↦ by
       obtain ⟨hI, hτk⟩ := Finset.mem_filter.mp hτ
       obtain ⟨S, _, rfl⟩ := le_iff_exists_subperm.mp (Finset.mem_Ico.mp hI).2.le
       exact Finset.mem_image.mpr ⟨⟨S, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ S, hτk⟩⟩,

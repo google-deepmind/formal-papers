@@ -44,6 +44,11 @@ with Borel measures `μ`, `ν` and weight density `w : ℝ → ℝ≥0∞`:
   `MeasureTheory.poincareConst_half_powerYoung_two_lt_tilde`.
 * `MeasureTheory.oneDimPoincareKernel_reflect`, `MeasureTheory.poincareRightConst_reflect`,
   `MeasureTheory.poincareTildeRightConst_reflect`.
+
+## References
+
+* Lucas Yong, *Weighted Orlicz-Poincaré inequalities in product spaces*, arXiv:2409.19102 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section

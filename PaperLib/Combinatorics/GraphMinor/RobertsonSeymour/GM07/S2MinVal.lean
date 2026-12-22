@@ -107,11 +107,11 @@ theorem not_one_pair_at_interior_vertex (hS : IsSurface S)
         have h' : (1 : ℂ) = (-1 : ℂ) := congr_arg Subtype.val h
         norm_num at h'
       have hex_ne : ∃ z ∈ C, z ≠ N.φ (N.f i₀ 1) := by
-        by_cases h1 : (e_cuff 1).1 = N.φ (N.f i₀ 1)
-        · refine ⟨(e_cuff (-1)).1, (e_cuff (-1)).2, ?_⟩
+        by_cases h1 : (e_cuff 1).val = N.φ (N.f i₀ 1)
+        · refine ⟨(e_cuff (-1)).val, (e_cuff (-1)).property, ?_⟩
           intro h2
           exact h1_ne_neg1 (e_cuff.injective (Subtype.ext (h1.trans h2.symm)))
-        · exact ⟨(e_cuff 1).1, (e_cuff 1).2, h1⟩
+        · exact ⟨(e_cuff 1).val, (e_cuff 1).property, h1⟩
       obtain ⟨z, hzC, hz_ne⟩ := hex_ne
       have hz_bdS : z ∈ bd S := hC_sub hzC
       obtain ⟨x, hx_bd, rfl⟩ := N.bd_subset_seamU hz_bdS
@@ -230,12 +230,12 @@ theorem not_one_pair_at_interior_vertex (hS : IsSurface S)
       · exact hc_inj hct
       · exfalso
         have hs1 : s = 1 := by
-          rcases eq_or_lt_of_le s.2.2 with hs1 | hs_lt
+          rcases eq_or_lt_of_le s.property.2 with hs1 | hs_lt
           · exact Subtype.ext hs1
           · exfalso
             rcases hcs with ⟨h1, _⟩ | ⟨h1, _⟩
-            · exact hc_not_Ico t₁ (Or.inl ⟨s, ⟨s.2.1, hs_lt⟩, h1.symm⟩)
-            · exact hc_not_Ico t₁ (Or.inr ⟨s, ⟨s.2.1, hs_lt⟩, h1.symm⟩)
+            · exact hc_not_Ico t₁ (Or.inl ⟨s, ⟨s.property.1, hs_lt⟩, h1.symm⟩)
+            · exact hc_not_Ico t₁ (Or.inr ⟨s, ⟨s.property.1, hs_lt⟩, h1.symm⟩)
         subst hs1
         have ht₁_not_Ioo : t₁ ∉ Ioo (0 : unitInterval) 1 := by
           intro ht₁
@@ -484,7 +484,7 @@ theorem not_one_pair_at_interior_vertex (hS : IsSurface S)
     change N.r ≤ N.r - 1 at hle
     omega
   · have hr1 : N.r = 1 := by
-      have := i₀.2
+      have := i₀.isLt
       omega
     have hall_i₀ : ∀ j : Fin N.r, j = i₀ := by
       intro j

@@ -66,6 +66,11 @@ This module formalizes partial-function forcing posets `Add(κ, I, Y)` (`Forcing
   `Forcing.not_hasCCC_levyCollapse`,
   `Forcing.exists_uncountable_isAntichain_compat_levyCollapse`: generic Lévy collapse surjection and
   failure of the countable chain condition for uncountable `X`.
+
+## References
+
+* Juan M. Santiago, Matteo Viale, *Boolean valued semantics for infinitary logics*,
+  arXiv:2112.09416 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -541,20 +546,20 @@ theorem isDirectedClosedBelow_addPoset (hκ : κ.IsRegular) :
     IsDirectedClosedBelow (AddPoset κ I Y) κ := by
   rw [isDirectedClosedBelow_iff]
   intro D _ hdir hcard
-  let U : Set I := ⋃ d : D, d.1.toPFun.Dom
+  let U : Set I := ⋃ d : D, d.val.toPFun.Dom
   have hU : #U < κ :=
-    (Cardinal.card_iUnion_lt_iff_forall_of_isRegular hκ hcard).mpr fun d ↦ d.1.card_dom_lt
+    (Cardinal.card_iUnion_lt_iff_forall_of_isRegular hκ hcard).mpr fun d ↦ d.val.card_dom_lt
   let u : AddPoset κ I Y :=
     { toPFun := fun x ↦ ⟨x ∈ U, fun hx ↦
         let d := Classical.choose (Set.mem_iUnion.mp hx)
-        d.1.toPFun.fn x (Classical.choose_spec (Set.mem_iUnion.mp hx))⟩
+        d.val.toPFun.fn x (Classical.choose_spec (Set.mem_iUnion.mp hx))⟩
       card_dom_lt := hU }
   refine ⟨u, fun d hd ↦ AddPoset.le_iff_dom_subset_and_fn_eq.mpr ⟨?_, fun x hxd hxu ↦ ?_⟩⟩
   · intro x hxd
     exact Set.mem_iUnion.mpr ⟨⟨d, hd⟩, hxd⟩
   · let d₀ := Classical.choose (Set.mem_iUnion.mp hxu)
-    have hxd₀ : x ∈ d₀.1.toPFun.Dom := Classical.choose_spec (Set.mem_iUnion.mp hxu)
-    obtain ⟨r, _, hrd₀, hrd⟩ := hdir d₀.1 d₀.2 d hd
+    have hxd₀ : x ∈ d₀.val.toPFun.Dom := Classical.choose_spec (Set.mem_iUnion.mp hxu)
+    obtain ⟨r, _, hrd₀, hrd⟩ := hdir d₀.val d₀.property d hd
     exact fn_eq_of_compat (compat_iff.mpr ⟨r, hrd₀, hrd⟩) x hxd₀ hxd
 
 /-- For every regular cardinal `κ`, `AddPoset κ I Y` is `κ`-closed. -/
@@ -743,9 +748,9 @@ theorem isDense_cohenSepSet {i j : I} (hij : i ≠ j) :
     IsDense (cohenSepSet i j) := by
   rw [isDense_iff]
   intro p
-  have hfin : p.toPFun.Dom.Finite := Cardinal.lt_aleph0_iff_set_finite.mp p.card_dom_lt
+  have hfin : p.toPFun.Dom.Finite := Cardinal.mk_set_lt_aleph0_iff.mp p.card_dom_lt
   have hB_lt : #(Prod.snd '' p.toPFun.Dom) < #(ℕ) :=
-    (Cardinal.lt_aleph0_iff_set_finite.mpr (hfin.image Prod.snd)).trans_eq
+    (Cardinal.mk_set_lt_aleph0_iff.mpr (hfin.image Prod.snd)).trans_eq
       (Cardinal.mk_denumerable ℕ).symm
   obtain ⟨n, hn⟩ := Cardinal.compl_nonempty_of_mk_lt_mk hB_lt
   have hi_not : (i, n) ∉ p.toPFun.Dom := fun h ↦ hn ⟨(i, n), h, rfl⟩
@@ -997,7 +1002,7 @@ theorem not_isOmegaClosed_cohenPoset_nat : ¬ IsOmegaClosed (CohenPoset ℕ) := 
           ext ⟨i, k⟩
           simp
         rw [hdom]
-        exact Cardinal.lt_aleph0_iff_set_finite.mpr
+        exact Cardinal.mk_set_lt_aleph0_iff.mpr
           ((Set.finite_singleton 0).prod (Set.finite_lt_nat m)) }
   have hanti : Antitone f := fun m₁ m₂ hm ↦
     AddPoset.le_iff_forall_mem.mpr fun p b hb ↦ by
@@ -1009,7 +1014,7 @@ theorem not_isOmegaClosed_cohenPoset_nat : ¬ IsOmegaClosed (CohenPoset ℕ) := 
     refine ⟨fun _ ↦ trivial, fun _ ↦ ⟨(0, k), ?_, rfl⟩⟩
     exact AddPoset.dom_subset_of_le (hq (k + 1)) ⟨rfl, Nat.lt_succ_self k⟩
   have hfin : (Prod.snd '' q.toPFun.Dom).Finite :=
-    (Cardinal.lt_aleph0_iff_set_finite.mp q.card_dom_lt).image Prod.snd
+    (Cardinal.mk_set_lt_aleph0_iff.mp q.card_dom_lt).image Prod.snd
   rw [huniv] at hfin
   exact Set.infinite_univ hfin
 

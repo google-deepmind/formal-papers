@@ -295,7 +295,7 @@ private lemma MtpCtx.exists_vitali_round (ctx : MtpCtx X) {c_L : X} (hc_L : c_L 
       ∑' i : J, ENNReal.ofReal (ctx.f (ctx.r i)) := by
     have hstep : ∀ i : J, ctx.μ (Metric.closedBall (ctx.x i) (20 * ctx.rf i)) ≤
         ENNReal.ofReal (ctx.c₂ * ctx.Cg) * ENNReal.ofReal (ctx.f (ctx.r i)) := fun i ↦ by
-      obtain ⟨-, -, hrf_η, hle_rf, hgrf, -⟩ := hm₁ i (hJI i.2).1
+      obtain ⟨-, -, hrf_η, hle_rf, hgrf, -⟩ := hm₁ i (hJI i.property).1
       have hrf_pos : 0 < ctx.rf i := (ctx.hr i).trans_le hle_rf
       have hrf_ρ : ctx.rf i ≤ ctx.ρmax := hrf_η.trans hη_le
       have h20_r0 : 20 * ctx.rf i ≤ ctx.r₀ := by
@@ -338,7 +338,7 @@ private lemma MtpCtx.exists_vitali_round (ctx : MtpCtx X) {c_L : X} (hc_L : c_L 
   obtain ⟨F, hF_gt⟩ := lt_iSup_iff.mp htarget_lt
   let G : Finset ℕ := F.map ⟨Subtype.val, Subtype.val_injective⟩
   have hGJ : (G : Set ℕ) ⊆ J := fun i hi ↦ by
-    rcases Finset.mem_map.mp (Finset.mem_coe.mp hi) with ⟨j, -, rfl⟩; exact j.2
+    rcases Finset.mem_map.mp (Finset.mem_coe.mp hi) with ⟨j, -, rfl⟩; exact j.property
   have hsum_G_eq : ∑ i ∈ G, ENNReal.ofReal (ctx.f (ctx.r i)) =
       ∑ j ∈ F, ENNReal.ofReal (ctx.f (ctx.r j)) := by
     simp [G]

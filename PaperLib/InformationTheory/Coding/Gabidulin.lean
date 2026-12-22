@@ -54,9 +54,15 @@ Roth 1991) and vector and matrix Gabidulin codes (Gabidulin 1985):
   `RankMetric.matrixGabidulinCode`, `RankMetric.finrank_gabidulinCode`,
   `RankMetric.finrank_matrixGabidulinCode`, `RankMetric.minRankDist_matrixGabidulinCode`,
   `RankMetric.isMRD_matrixGabidulinCode`.
+
+## References
+
+* Gianira N. Alfarano, Rakhi Pratihar, Adrien Vinçotte, *Code distances of matrix rank-metric
+  codes under Add-and-Remove transformations*, arXiv:2610.03460 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Matrix
 
@@ -66,10 +72,10 @@ namespace RankMetric
 
 section RankDist
 
-variable {m n R : Type*} [Fintype n] [CommRing R]
+variable {m n R : Type*} [CommRing R]
 
 /-- The rank distance `d_rk(X, Y) = rank(X - Y)` between two `m × n` matrices. -/
-noncomputable def rankDist (X Y : Matrix m n R) : ℕ :=
+@[expose] noncomputable def rankDist (X Y : Matrix m n R) : ℕ :=
   (X - Y).rank
 
 /-- Unfolding equation for `RankMetric.rankDist`. -/
@@ -85,7 +91,7 @@ theorem rankDist_zero_right (X : Matrix m n R) : rankDist X 0 = X.rank := by
 
 /-- The minimum rank distance of a matrix subset `C ⊆ Matrix m n R`, defined as the infimum of
 `rank(X - Y)` over all distinct `X, Y ∈ C`. -/
-noncomputable def minRankDist (C : Set (Matrix m n R)) : ℕ :=
+@[expose] noncomputable def minRankDist (C : Set (Matrix m n R)) : ℕ :=
   sInf {d : ℕ | ∃ X ∈ C, ∃ Y ∈ C, X ≠ Y ∧ (X - Y).rank = d}
 
 /-- Unfolding equation for `RankMetric.minRankDist`. -/
@@ -96,15 +102,15 @@ end RankDist
 
 section LinearRankCode
 
-variable {m n F : Type*} [Fintype n] [Field F]
+variable {m n F : Type*} [Field F]
 
-theorem rankDist_comm (X Y : Matrix m n F) : rankDist X Y = rankDist Y X := by
+theorem rankDist_comm [Finite n] (X Y : Matrix m n F) : rankDist X Y = rankDist Y X := by
   rw [rankDist_def, rankDist_def, ← neg_sub Y X]
   simpa using Matrix.rank_smul_of_mem_nonZeroDivisors (Y - X)
     (mem_nonZeroDivisors_of_ne_zero (neg_ne_zero.mpr (one_ne_zero (α := F))))
 
 @[simp, grind =]
-theorem rankDist_zero_left (X : Matrix m n F) : rankDist 0 X = X.rank := by
+theorem rankDist_zero_left [Finite n] (X : Matrix m n F) : rankDist 0 X = X.rank := by
   rw [rankDist_comm, rankDist_zero_right]
 
 /-- For an `F`-linear matrix code `C : Submodule F (Matrix m n F)`, the pairwise minimum rank
@@ -152,24 +158,29 @@ theorem le_minRankDist_iff_forall_ne_zero {C : Submodule F (Matrix m n F)} (hC :
   obtain ⟨X, hX, hne, hrk⟩ := exists_mem_ne_zero_rank_eq_minRankDist hC
   exact hrk ▸ h X hX hne
 
-private lemma matrix_rank_pos_of_ne_zero {X : Matrix m n F} (hX : X ≠ 0) : 1 ≤ X.rank := by
+private lemma matrix_rank_pos_of_ne_zero [Finite n] {X : Matrix m n F} (hX : X ≠ 0) :
+    1 ≤ X.rank := by
   by_contra hlt
   have hr0 : X.rank = 0 := by omega
+  have : Module.Finite F (Submodule.span F (Set.range X.col)) :=
+    Module.Finite.span_of_finite F (Set.finite_range _)
+  have hbot : Submodule.span F (Set.range X.col) = ⊥ :=
+    Submodule.finrank_eq_zero.mp (by rw [Matrix.finrank_span_range_col, hr0])
   apply hX
   ext i j
-  classical
-  have hcol : X.mulVec (Pi.single j (1 : F)) = 0 :=
-    (Submodule.mem_bot F).mp ((Submodule.finrank_eq_zero.mp hr0) ▸ ⟨Pi.single j (1 : F), rfl⟩)
-  simpa [Matrix.mulVec_single] using congr_fun hcol i
+  have hcol : X.col j = 0 :=
+    (Submodule.mem_bot F).mp (hbot ▸ Submodule.subset_span ⟨j, rfl⟩)
+  simpa using congr_fun hcol i
 
 /-- Every nonzero linear matrix code has minimum rank distance at least `1`. -/
-theorem minRankDist_pos_of_ne_bot {C : Submodule F (Matrix m n F)} (hC : C ≠ ⊥) :
+theorem minRankDist_pos_of_ne_bot [Finite n] {C : Submodule F (Matrix m n F)} (hC : C ≠ ⊥) :
     1 ≤ minRankDist (C : Set (Matrix m n F)) :=
   (le_minRankDist_iff_forall_ne_zero hC).mpr fun _ _ hne ↦ matrix_rank_pos_of_ne_zero hne
 
 /-- The minimum rank distance of a nonzero linear matrix code is at most
 `min (Fintype.card m) (Fintype.card n)`. -/
-theorem minRankDist_le_min_card [Fintype m] {C : Submodule F (Matrix m n F)} (hC : C ≠ ⊥) :
+theorem minRankDist_le_min_card [Fintype m] [Fintype n] {C : Submodule F (Matrix m n F)}
+    (hC : C ≠ ⊥) :
     minRankDist (C : Set (Matrix m n F)) ≤ min (Fintype.card m) (Fintype.card n) := by
   obtain ⟨X, hX, hne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hC
   exact (minRankDist_le_rank_of_mem hX hne).trans
@@ -188,29 +199,29 @@ end LinearRankCode
 
 section SingletonBound
 
-variable {m n F : Type*} [Fintype n] [Field F]
+variable {m n F : Type*} [Field F]
 
-private lemma rank_le_ncard_support_cols (M : Matrix m n F) (S : Set n)
+private lemma rank_le_ncard_support_cols [Finite n] (M : Matrix m n F) (S : Set n)
     (hzero : ∀ j ∉ S, M.col j = 0) : M.rank ≤ S.ncard := by
   classical
   let _ := Fintype.ofFinite S
   have hsub : Submodule.span F (Set.range M.col) ≤
-      Submodule.span F (Set.range (fun j : S ↦ M.col j.1)) := by
+      Submodule.span F (Set.range (fun j : S ↦ M.col j.val)) := by
     rw [Submodule.span_le]
     rintro _ ⟨j, rfl⟩
     by_cases hj : j ∈ S
     · exact Submodule.subset_span ⟨⟨j, hj⟩, rfl⟩
     · rw [hzero j hj]; exact Submodule.zero_mem _
-  have : Module.Finite F (Submodule.span F (Set.range (fun j : S ↦ M.col j.1))) :=
+  have : Module.Finite F (Submodule.span F (Set.range (fun j : S ↦ M.col j.val))) :=
     Module.Finite.span_of_finite F (Set.finite_range _)
   calc M.rank = Module.finrank F (Submodule.span F (Set.range M.col)) :=
-        Matrix.rank_eq_finrank_span_cols M
-    _ ≤ Module.finrank F (Submodule.span F (Set.range (fun j : S ↦ M.col j.1))) :=
+        (Matrix.finrank_span_range_col M).symm
+    _ ≤ Module.finrank F (Submodule.span F (Set.range (fun j : S ↦ M.col j.val))) :=
         Submodule.finrank_mono hsub
-    _ ≤ Fintype.card S := finrank_range_le_card (fun j : S ↦ M.col j.1)
+    _ ≤ Fintype.card S := finrank_range_le_card (fun j : S ↦ M.col j.val)
     _ = S.ncard := Set.fintypeCard_eq_ncard S
 
-variable [Fintype m]
+variable [Fintype n] [Fintype m]
 
 /-- Column-projection Singleton bound: if every nonzero matrix in `C ≤ Matrix m n F` has rank at
 least `d ≥ 1`, then `finrank F C ≤ card m * (card n - d + 1)`. -/
@@ -227,7 +238,7 @@ theorem finrank_le_card_mul_sub_of_forall_rank_ge {C : Submodule F (Matrix m n F
     obtain ⟨S, -, hScard⟩ := Set.exists_subset_card_eq hk
     let _ := Fintype.ofFinite S
     let π : C →ₗ[F] Matrix m S F :=
-      { toFun := fun X i j ↦ X.1 i j.1
+      { toFun := fun X i j ↦ X.val i j.val
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     have hinj : Function.Injective π := by
@@ -318,7 +329,7 @@ theorem minRankDist_le_singleton_bound {C : Submodule F (Matrix m n F)} (hC : C 
 
 /-- A linear matrix code `C ≤ Matrix m n F` is a **Maximum Rank Distance (MRD) code** if it is
 nonzero and attains equality in the Delsarte--Roth Singleton-like dimension bound. -/
-def IsMRD (C : Submodule F (Matrix m n F)) : Prop :=
+@[expose] def IsMRD (C : Submodule F (Matrix m n F)) : Prop :=
   C ≠ ⊥ ∧
     Module.finrank F C =
       max (Fintype.card m) (Fintype.card n) *
@@ -358,7 +369,7 @@ section DelsarteDual
 variable {m n R F : Type*}
 
 /-- Flattening linear equivalence `Matrix m n R ≃ₗ[R] (m × n → R)`. -/
-def matrixUncurryLinearEquiv (R : Type*) [Semiring R] :
+@[expose] def matrixUncurryLinearEquiv (R : Type*) [Semiring R] :
     Matrix m n R ≃ₗ[R] (m × n → R) where
   toFun X p := X p.1 p.2
   invFun f i j := f (i, j)
@@ -379,7 +390,7 @@ variable [Fintype m] [Fintype n]
 
 /-- The standard trace inner product `⟨X, Y⟩ = Tr(X Yᵀ)` on `m × n` matrices over a commutative
 semiring `R`. -/
-def traceInner [CommSemiring R] (X Y : Matrix m n R) : R :=
+@[expose] def traceInner [CommSemiring R] (X Y : Matrix m n R) : R :=
   (X * Yᵀ).trace
 
 /-- Unfolding equation for `RankMetric.traceInner`. -/
@@ -407,7 +418,7 @@ variable [Field F]
 
 /-- The **(Delsarte) dual** `C^⊥` of a linear matrix code `C ≤ Matrix m n F` with respect to the
 trace inner product `⟨X, Y⟩ = Tr(X Yᵀ)`. -/
-def delsarteDual (C : Submodule F (Matrix m n F)) : Submodule F (Matrix m n F) :=
+@[expose] def delsarteDual (C : Submodule F (Matrix m n F)) : Submodule F (Matrix m n F) :=
   ((C.map (matrixUncurryLinearEquiv F).toLinearMap).euclideanDual).comap
     (matrixUncurryLinearEquiv F).toLinearMap
 
@@ -508,7 +519,7 @@ variable {F E μ ν : Type*} [Field F] [AddCommGroup E] [Module F E]
 
 variable (F) in
 /-- The vector rank weight `wt_rk(x) = dim_F span_F {x_j | j ∈ ν}` of a vector `x : ν → E`. -/
-noncomputable def vectorRankWeight (x : ν → E) : ℕ :=
+@[expose] noncomputable def vectorRankWeight (x : ν → E) : ℕ :=
   Module.finrank F (Submodule.span F (Set.range x))
 
 /-- Unfolding equation for `RankMetric.vectorRankWeight`. -/
@@ -524,7 +535,7 @@ theorem vectorRankWeight_zero : vectorRankWeight F (0 : ν → E) = 0 := by
 
 /-- The coordinate matrix `M_γ(x) ∈ Matrix μ ν F` of a vector `x : ν → E` with respect to an
 `F`-basis `γ` of `E`, whose `(r, j)`-entry is `γ.repr (x j) r`. -/
-noncomputable def basisCoordMatrix (γ : Module.Basis μ F E) (x : ν → E) : Matrix μ ν F :=
+@[expose] noncomputable def basisCoordMatrix (γ : Module.Basis μ F E) (x : ν → E) : Matrix μ ν F :=
   fun r j ↦ γ.repr (x j) r
 
 /-- Unfolding equation for `RankMetric.basisCoordMatrix`. -/
@@ -547,7 +558,7 @@ theorem col_basisCoordMatrix (γ : Module.Basis μ F E) (x : ν → E) (j : ν) 
 
 /-- The `γ`-coordinate matrix expansion as an `F`-linear equivalence
 `(ν → E) ≃ₗ[F] Matrix μ ν F`. -/
-noncomputable def basisCoordMatrixLinearEquiv [Fintype μ] (γ : Module.Basis μ F E) :
+@[expose] noncomputable def basisCoordMatrixLinearEquiv [Fintype μ] (γ : Module.Basis μ F E) :
     (ν → E) ≃ₗ[F] Matrix μ ν F where
   toFun := basisCoordMatrix γ
   invFun M j := γ.equivFun.symm (M.col j)
@@ -568,9 +579,9 @@ theorem basisCoordMatrixLinearEquiv_apply [Fintype μ] (γ : Module.Basis μ F E
 
 /-- **Rank-metric isometry of the `γ`-coordinate matrix expansion**: for every `x : ν → E`, the
 matrix rank of `basisCoordMatrix γ x` equals `vectorRankWeight F x`. -/
-theorem rank_basisCoordMatrix [Finite μ] [Fintype ν] (γ : Module.Basis μ F E) (x : ν → E) :
+theorem rank_basisCoordMatrix [Finite μ] (γ : Module.Basis μ F E) (x : ν → E) :
     (basisCoordMatrix γ x).rank = vectorRankWeight F x := by
-  rw [Matrix.rank_eq_finrank_span_cols, vectorRankWeight_def]
+  rw [← Matrix.finrank_span_range_col, vectorRankWeight_def]
   have hrange : Set.range (basisCoordMatrix γ x).col =
       γ.equivFun.toLinearMap '' Set.range x := by
     ext v
@@ -581,10 +592,9 @@ theorem rank_basisCoordMatrix [Finite μ] [Fintype ν] (γ : Module.Basis μ F E
 
 /-- Transpose rank-metric isometry: the transpose of `basisCoordMatrix γ x` also has matrix rank
 equal to `vectorRankWeight F x`. -/
-theorem rank_transpose_basisCoordMatrix [Fintype μ] [Finite ν] (γ : Module.Basis μ F E)
+theorem rank_transpose_basisCoordMatrix [Finite μ] [Finite ν] (γ : Module.Basis μ F E)
     (x : ν → E) :
     (basisCoordMatrix γ x)ᵀ.rank = vectorRankWeight F x := by
-  cases nonempty_fintype ν
   rw [Matrix.rank_transpose, rank_basisCoordMatrix]
 
 end VectorRankAndExpansion
@@ -596,7 +606,7 @@ variable {F E μ ν : Type*} [Field F] [Fintype F] [Field E] [Algebra F E]
 variable (F) in
 /-- The `F`-linear evaluation endomorphism `x ↦ ∑_{j < κ} f_j x^{|F|^j}` on `E` associated to the
 coefficient tuple `f : Fin κ → E` of a `|F|`-linearized polynomial of `|F|`-degree `< κ`. -/
-noncomputable def qPolyEval {κ : ℕ} (f : Fin κ → E) : E →ₗ[F] E :=
+@[expose] noncomputable def qPolyEval {κ : ℕ} (f : Fin κ → E) : E →ₗ[F] E :=
   ∑ j : Fin κ,
     (LinearMap.mulLeft F (f j)).comp ((FiniteField.frobeniusAlgHom F E ^ (j : ℕ)).toLinearMap)
 
@@ -646,7 +656,7 @@ theorem finrank_ker_qPolyEval_le [FiniteDimensional F E] {κ : ℕ} (hκ : 1 ≤
       · simp
       · intro j _ hne
         rw [Polynomial.coeff_monomial_apply]
-        exact ite_eq_right (Fin.val_ne_of_ne hne)
+        exact ite_eq_right (Fin.val_ne_of_ne hne.symm)
       · intro h
         exact (h (Finset.mem_univ j₀)).elim
     rw [← hc, h0, Polynomial.coeff_zero]
@@ -660,9 +670,9 @@ theorem finrank_ker_qPolyEval_le [FiniteDimensional F E] {κ : ℕ} (hκ : 1 ≤
     rw [Polynomial.natDegree_qLinearizedMap hq hP_ne]
     exact Nat.pow_le_pow_right (by omega) hP_deg
   let K := LinearMap.ker (qPolyEval F f)
-  have hK_sub : ∀ x : K, x.1 ∈ Q.roots := fun x ↦ by
+  have hK_sub : ∀ x : K, x.val ∈ Q.roots := fun x ↦ by
     rw [Polynomial.mem_roots hQ_ne, Polynomial.IsRoot.def, ← qPolyEval_eq_eval_qLinearizedMap]
-    exact LinearMap.mem_ker.mp x.2
+    exact LinearMap.mem_ker.mp x.property
   have : Finite E := Module.finite_of_finite F
   let _ : Fintype K := Fintype.ofFinite K
   have hcard_le : Fintype.card K ≤ Q.roots.card := by
@@ -681,7 +691,7 @@ theorem finrank_ker_qPolyEval_le [FiniteDimensional F E] {κ : ℕ} (hκ : 1 ≤
 variable (F) in
 /-- The `E`-linear evaluation map `(Fin κ → E) →ₗ[E] (ν → E)` sending a coefficient tuple `f` to
 `fun j ↦ qPolyEval F f (g j)`. -/
-noncomputable def gabidulinEvalMap (g : ν → E) (κ : ℕ) : (Fin κ → E) →ₗ[E] (ν → E) where
+@[expose] noncomputable def gabidulinEvalMap (g : ν → E) (κ : ℕ) : (Fin κ → E) →ₗ[E] (ν → E) where
   toFun f j := qPolyEval F f (g j)
   map_add' f₁ f₂ := by ext j; simp [add_mul, Finset.sum_add_distrib]
   map_smul' c f := by ext j; simp [mul_assoc, Finset.mul_sum]
@@ -694,7 +704,7 @@ variable (F) in
 /-- The vector **Gabidulin code** `Gab(g, κ) ≤ (ν → E)` of dimension parameter `κ` evaluated at
 `g : ν → E`, consisting of all evaluation vectors `(f(g_j))_{j ∈ ν}` of `|F|`-linearized
 polynomials of `|F|`-degree `< κ`. -/
-noncomputable def gabidulinCode (g : ν → E) (κ : ℕ) : Submodule E (ν → E) :=
+@[expose] noncomputable def gabidulinCode (g : ν → E) (κ : ℕ) : Submodule E (ν → E) :=
   LinearMap.range (gabidulinEvalMap F g κ)
 
 /-- Unfolding equation for `RankMetric.gabidulinCode`. -/
@@ -709,8 +719,8 @@ theorem mem_gabidulinCode_iff {g : ν → E} {κ : ℕ} {x : ν → E} :
 
 /-- The matrix **Gabidulin code** `Ψ_γ(Gab(g, κ)) ≤ Matrix μ ν F` obtained by expanding
 `gabidulinCode F g κ` in an `F`-basis `γ` of `E`. -/
-noncomputable def matrixGabidulinCode [Fintype μ] (γ : Module.Basis μ F E) (g : ν → E) (κ : ℕ) :
-    Submodule F (Matrix μ ν F) :=
+@[expose] noncomputable def matrixGabidulinCode [Fintype μ] (γ : Module.Basis μ F E) (g : ν → E)
+    (κ : ℕ) : Submodule F (Matrix μ ν F) :=
   ((gabidulinCode F g κ).restrictScalars F).map (basisCoordMatrixLinearEquiv γ).toLinearMap
 
 /-- Unfolding equation for `RankMetric.matrixGabidulinCode`. -/
@@ -769,7 +779,7 @@ theorem le_vectorRankWeight_gabidulinEvalMap [FiniteDimensional F E] {g : ν →
       Submodule.span F (Set.range (gabidulinEvalMap F g κ f)) := by
     rw [hψ_eq, Fintype.range_linearCombination]
   let ι : LinearMap.ker ψ →ₗ[F] LinearMap.ker (qPolyEval F f) :=
-    { toFun := fun x ↦ ⟨G x.1, LinearMap.mem_ker.mpr (LinearMap.mem_ker.mp x.2)⟩
+    { toFun := fun x ↦ ⟨G x.val, LinearMap.mem_ker.mpr (LinearMap.mem_ker.mp x.property)⟩
       map_add' := fun _ _ ↦ by ext; simp
       map_smul' := fun _ _ ↦ by ext; simp }
   have hι_inj : Function.Injective ι := fun u v h ↦

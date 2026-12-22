@@ -67,16 +67,16 @@ open Set
 $\mathbb{N} \times \mathcal{B}$, the *countable-power list cylinder* in $\mathbb{N} \to X$ consists
 of all sequences $g$ satisfying $g(n) \in U$ for every $(n, U) \in l$. -/
 def listNatPiCylinder {X : Type*} {B : Set (Set X)} (l : List (ℕ × ↥B)) : Set (ℕ → X) :=
-  {g : ℕ → X | ∀ p ∈ l, g p.1 ∈ p.2.1}
+  {g : ℕ → X | ∀ p ∈ l, g p.1 ∈ p.2.val}
 
 /-- Definitional unfolding of `TopologicalSpace.listNatPiCylinder`. -/
 lemma listNatPiCylinder_def {X : Type*} {B : Set (Set X)} (l : List (ℕ × ↥B)) :
-    listNatPiCylinder l = {g : ℕ → X | ∀ p ∈ l, g p.1 ∈ p.2.1} :=
+    listNatPiCylinder l = {g : ℕ → X | ∀ p ∈ l, g p.1 ∈ p.2.val} :=
   rfl
 
 @[simp, grind =]
 lemma mem_listNatPiCylinder_iff {X : Type*} {B : Set (Set X)} {l : List (ℕ × ↥B)} {g : ℕ → X} :
-    g ∈ listNatPiCylinder l ↔ ∀ p ∈ l, g p.1 ∈ p.2.1 :=
+    g ∈ listNatPiCylinder l ↔ ∀ p ∈ l, g p.1 ∈ p.2.val :=
   Iff.rfl
 
 @[simp, grind =]
@@ -85,50 +85,50 @@ lemma listNatPiCylinder_nil {X : Type*} {B : Set (Set X)} :
 
 @[simp, grind =]
 lemma listNatPiCylinder_cons {X : Type*} {B : Set (Set X)} (p : ℕ × ↥B) (l : List (ℕ × ↥B)) :
-    listNatPiCylinder (p :: l) = ((fun g : ℕ → X ↦ g p.1) ⁻¹' p.2.1) ∩ listNatPiCylinder l := by
+    listNatPiCylinder (p :: l) = ((fun g : ℕ → X ↦ g p.1) ⁻¹' p.2.val) ∩ listNatPiCylinder l := by
   ext g; simp [List.mem_cons, forall_eq_or_imp]
 
 /-- For a family $\mathcal{B}$ of subsets of $X$ and a dependent pair $(n, b)$ with
 $b : \mathrm{Fin}\,n \to \mathcal{B}$, the *prefix cylinder* in $\mathbb{N} \to X$ consists of all
 sequences $g$ satisfying $g(i) \in b(i)$ for every $i : \mathrm{Fin}\,n$. -/
 def finNatPiCylinder {X : Type*} {B : Set (Set X)} (p : Σ n : ℕ, Fin n → ↥B) : Set (ℕ → X) :=
-  {g : ℕ → X | ∀ i : Fin p.1, g i.1 ∈ (p.2 i).1}
+  {g : ℕ → X | ∀ i : Fin p.1, g i.val ∈ (p.2 i).val}
 
 /-- Definitional unfolding of `TopologicalSpace.finNatPiCylinder`. -/
 lemma finNatPiCylinder_def {X : Type*} {B : Set (Set X)} (p : Σ n : ℕ, Fin n → ↥B) :
-    finNatPiCylinder p = {g : ℕ → X | ∀ i : Fin p.1, g i.1 ∈ (p.2 i).1} :=
+    finNatPiCylinder p = {g : ℕ → X | ∀ i : Fin p.1, g i.val ∈ (p.2 i).val} :=
   rfl
 
 @[simp, grind =]
 lemma mem_finNatPiCylinder_iff {X : Type*} {B : Set (Set X)} {p : Σ n : ℕ, Fin n → ↥B}
-    {g : ℕ → X} : g ∈ finNatPiCylinder p ↔ ∀ i : Fin p.1, g i.1 ∈ (p.2 i).1 :=
+    {g : ℕ → X} : g ∈ finNatPiCylinder p ↔ ∀ i : Fin p.1, g i.val ∈ (p.2 i).val :=
   Iff.rfl
 
 /-- Every prefix cylinder `finNatPiCylinder ⟨n, b⟩` belongs to the range of `listNatPiCylinder`. -/
 lemma range_finNatPiCylinder_subset_range_listNatPiCylinder {X : Type*} {B : Set (Set X)} :
     range (finNatPiCylinder (B := B)) ⊆ range (listNatPiCylinder (B := B)) := by
   rintro _ ⟨⟨n, b⟩, rfl⟩
-  let l : List (ℕ × ↥B) := (List.finRange n).map fun i ↦ (i.1, b i)
+  let l : List (ℕ × ↥B) := (List.finRange n).map fun i ↦ (i.val, b i)
   refine ⟨l, ?_⟩
   ext g
   simp only [l, mem_listNatPiCylinder_iff, mem_finNatPiCylinder_iff, List.mem_map,
     List.mem_finRange, true_and]
-  exact ⟨fun hg i ↦ hg (i.1, b i) ⟨i, rfl⟩, by rintro hg _ ⟨i, rfl⟩; exact hg i⟩
+  exact ⟨fun hg i ↦ hg (i.val, b i) ⟨i, rfl⟩, by rintro hg _ ⟨i, rfl⟩; exact hg i⟩
 
 /-- For an index type $S$, a family $\mathcal{B}_0$ of subsets of $\mathbb{R}$, and a finite list
 $l$ of pairs in $S \times \mathcal{B}_0$, the *real-power list cylinder* in $S \to \mathbb{R}$
 consists of all functions $z$ satisfying $z(s) \in U$ for every $(s, U) \in l$. -/
 def listRealCylinder {S : Type*} {B₀ : Set (Set ℝ)} (l : List (S × ↥B₀)) : Set (S → ℝ) :=
-  {z : S → ℝ | ∀ p ∈ l, z p.1 ∈ p.2.1}
+  {z : S → ℝ | ∀ p ∈ l, z p.1 ∈ p.2.val}
 
 /-- Definitional unfolding of `TopologicalSpace.listRealCylinder`. -/
 lemma listRealCylinder_def {S : Type*} {B₀ : Set (Set ℝ)} (l : List (S × ↥B₀)) :
-    listRealCylinder l = {z : S → ℝ | ∀ p ∈ l, z p.1 ∈ p.2.1} :=
+    listRealCylinder l = {z : S → ℝ | ∀ p ∈ l, z p.1 ∈ p.2.val} :=
   rfl
 
 @[simp, grind =]
 lemma mem_listRealCylinder_iff {S : Type*} {B₀ : Set (Set ℝ)} {l : List (S × ↥B₀)} {z : S → ℝ} :
-    z ∈ listRealCylinder l ↔ ∀ p ∈ l, z p.1 ∈ p.2.1 :=
+    z ∈ listRealCylinder l ↔ ∀ p ∈ l, z p.1 ∈ p.2.val :=
   Iff.rfl
 
 @[simp, grind =]
@@ -137,7 +137,7 @@ lemma listRealCylinder_nil {S : Type*} {B₀ : Set (Set ℝ)} :
 
 @[simp, grind =]
 lemma listRealCylinder_cons {S : Type*} {B₀ : Set (Set ℝ)} (p : S × ↥B₀) (l : List (S × ↥B₀)) :
-    listRealCylinder (p :: l) = ((fun z : S → ℝ ↦ z p.1) ⁻¹' p.2.1) ∩ listRealCylinder l := by
+    listRealCylinder (p :: l) = ((fun z : S → ℝ ↦ z p.1) ⁻¹' p.2.val) ∩ listRealCylinder l := by
   ext z; simp [List.mem_cons, forall_eq_or_imp]
 
 /-- Non-vacuity witness for `TopologicalSpace.listRealCylinder` on $\mathbb{N} \to \mathbb{R}$: the
@@ -169,7 +169,7 @@ lemma isOpen_listRealCylinder {S : Type*} {B₀ : Set (Set ℝ)} (hB₀ : IsTopo
     exact isOpen_univ
   | p :: l => by
     rw [listRealCylinder_cons]
-    exact ((hB₀.isOpen p.2.2).preimage (continuous_apply p.1)).inter
+    exact ((hB₀.isOpen p.2.property).preimage (continuous_apply p.1)).inter
       (isOpen_listRealCylinder hB₀ l)
 
 /-- If $\mathcal{B}_0$ is a topological basis of $\mathbb{R}$, then the family of all finite-list
@@ -183,8 +183,8 @@ lemma isTopologicalBasis_range_listRealCylinder (S : Type*) {B₀ : Set (Set ℝ
   · intro z₀ W hz₀W hWopen
     obtain ⟨I, U, hU, hsub⟩ := isOpen_pi_iff.mp hWopen z₀ hz₀W
     choose b hbB hzb hbsub using fun s : I ↦
-      hB₀.exists_subset_of_mem_open (hU s.1 s.2).2 (hU s.1 s.2).1
-    let l : List (S × ↥B₀) := I.attach.toList.map fun s ↦ (s.1, ⟨b s, hbB s⟩)
+      hB₀.exists_subset_of_mem_open (hU s.val s.property).2 (hU s.val s.property).1
+    let l : List (S × ↥B₀) := I.attach.toList.map fun s ↦ (s.val, ⟨b s, hbB s⟩)
     refine ⟨listRealCylinder l, mem_range_self l, ?_, ?_⟩
     · intro p hp
       rcases List.mem_map.mp hp with ⟨s, -, rfl⟩
@@ -244,7 +244,7 @@ $\aleph_0 \le \#D$. -/
 lemma aleph0_le_mk_of_dense [T1Space X] [Infinite X] {D : Set X} (hD : Dense D) :
     Cardinal.aleph0 ≤ #D := by
   by_contra! hlt
-  have hfin : D.Finite := Cardinal.lt_aleph0_iff_set_finite.mp hlt
+  have hfin : D.Finite := mk_set_lt_aleph0_iff.mp hlt
   have huniv : D = Set.univ := by
     rw [← hfin.isClosed.closure_eq, hD.closure_eq]
   have : Finite X := finite_univ_iff.mp (huniv ▸ hfin)
@@ -338,25 +338,26 @@ lemma isPiBase_range_finNatPiCylinder [Nonempty X] {B : Set (Set X)} (hB : IsPiB
   · rintro _ ⟨⟨n, b⟩, rfl⟩
     have hopen : IsOpen (finNatPiCylinder ⟨n, b⟩) := by
       have heq : finNatPiCylinder ⟨n, b⟩ =
-          ⋂ i : Fin n, (fun g : ℕ → X ↦ g i.1) ⁻¹' (b i).1 := by
+          ⋂ i : Fin n, (fun g : ℕ → X ↦ g i.val) ⁻¹' (b i).val := by
         ext g
         simp [finNatPiCylinder_def]
       rw [heq]
-      exact isOpen_iInter_of_finite fun i ↦ (hB.isOpen (b i).2).preimage (continuous_apply i.1)
-    choose x hx using fun i : Fin n ↦ hB.nonempty (b i).2
+      exact isOpen_iInter_of_finite fun i ↦ (hB.isOpen (b i).property).preimage
+          (continuous_apply i.val)
+    choose x hx using fun i : Fin n ↦ hB.nonempty (b i).property
     refine ⟨hopen, ⟨fun m ↦ if h : m < n then x ⟨m, h⟩ else x₀, fun i ↦ ?_⟩⟩
-    simp [i.2, hx i]
+    simp [i.isLt, hx i]
   · rintro W hWopen ⟨g₀, hg₀W⟩
     obtain ⟨I, U, hU, hsub⟩ := isOpen_pi_iff.mp hWopen g₀ hg₀W
     let n : ℕ := I.sup id + 1
-    have hVopen : ∀ i : Fin n, IsOpen (if i.1 ∈ I then U i.1 else Set.univ) := fun i ↦ by
+    have hVopen : ∀ i : Fin n, IsOpen (if i.val ∈ I then U i.val else Set.univ) := fun i ↦ by
       split_ifs with hi
-      · exact (hU i.1 hi).1
+      · exact (hU i.val hi).1
       · exact isOpen_univ
-    have hVne : ∀ i : Fin n, (if i.1 ∈ I then U i.1 else Set.univ).Nonempty := fun i ↦ by
+    have hVne : ∀ i : Fin n, (if i.val ∈ I then U i.val else Set.univ).Nonempty := fun i ↦ by
       split_ifs with hi
-      · exact ⟨g₀ i.1, (hU i.1 hi).2⟩
-      · exact ⟨g₀ i.1, trivial⟩
+      · exact ⟨g₀ i.val, (hU i.val hi).2⟩
+      · exact ⟨g₀ i.val, trivial⟩
     choose b hbB hbsub using fun i : Fin n ↦ hB.exists_subset (hVopen i) (hVne i)
     let p : Σ k : ℕ, Fin k → ↥B := ⟨n, fun i ↦ ⟨b i, hbB i⟩⟩
     refine ⟨finNatPiCylinder p, mem_range_self p, fun g hg ↦ hsub fun m hmI ↦ ?_⟩
@@ -597,7 +598,7 @@ theorem separableSpace_of_hasSigmaDisjointPiBase_of_cellularity_le_aleph0
       ((card_le_cellularity_of_isCellularFamily hcell).trans hccc)
   have hℬ_cnt : (⋃ n : ℕ, F n).Countable := countable_iUnion hF_cnt
   have : Countable ↥(⋃ n : ℕ, F n) := hℬ_cnt.to_subtype
-  choose f hf using fun U : ↥(⋃ n : ℕ, F n) ↦ hℬpi.nonempty U.2
+  choose f hf using fun U : ↥(⋃ n : ℕ, F n) ↦ hℬpi.nonempty U.property
   refine ⟨⟨range f, countable_range f, ?_⟩⟩
   rw [dense_iff_inter_open]
   intro V hVopen hVne

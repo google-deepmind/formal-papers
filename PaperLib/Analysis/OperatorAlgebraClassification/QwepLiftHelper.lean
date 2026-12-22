@@ -119,9 +119,9 @@ theorem separableSpace_topologicalClosure_adjoin_selfAdjoint
   have hqSum_L : qSum L = ∑ l ∈ s, (((pq l).1 : ℂ) + ((pq l).2 : ℂ) * Complex.I) • word l := by
     simp only [qSum, L, List.map_map, Function.comp_def]
     rw [← Multiset.sum_coe, ← Multiset.map_coe, Finset.coe_toList]; rfl
-  refine ⟨qMap L, ⟨L, rfl⟩, ?_⟩; change dist x (qMap L).1 < ε
-  have hdist2 : dist (c.sum fun l z ↦ z • word l) (qMap L).1 < ε / 2 := by
-    rw [dist_comm, dist_eq_norm, show (qMap L).1 - c.sum (fun l z ↦ z • word l) =
+  refine ⟨qMap L, ⟨L, rfl⟩, ?_⟩; change dist x (qMap L).val < ε
+  have hdist2 : dist (c.sum fun l z ↦ z • word l) (qMap L).val < ε / 2 := by
+    rw [dist_comm, dist_eq_norm, show (qMap L).val - c.sum (fun l z ↦ z • word l) =
       ∑ l ∈ s, (((pq l).1 : ℂ) + ((pq l).2 : ℂ) * Complex.I - c l) • word l by
         change qSum L - c.sum (fun l z ↦ z • word l) = _
         rw [hqSum_L, Finsupp.sum, ← Finset.sum_sub_distrib]
@@ -230,7 +230,7 @@ private lemma directSumCLM_star {H₁ H₂ : Type*} [NormedAddCommGroup H₁] [I
 
 private lemma cp_map_nonneg {A B : Type*}
     [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-    [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+    [NonUnitalCStarAlgebra B] [PartialOrder B] {_ : StarOrderedRing B}
     (φ : A →CP B) {a : A} (ha : 0 ≤ a) : 0 ≤ φ a := map_nonneg φ ha
 
 private lemma exists_wep_compression_aux {D H₁ H Y B : Type} [CStarAlgebra D]
@@ -315,7 +315,7 @@ private lemma exists_wep_compression_aux {D H₁ H Y B : Type} [CStarAlgebra D]
         rw [show T = π_u (star a) by rw [map_star, ha, star_star]]; exact hcomm_pi (star a)
     have hmem : (Φ X : H_u →L[ℂ] H_u) ∈
         (Set.range π_u ∪ star (Set.range π_u)).centralizer.centralizer := by
-      rw [← VonNeumannAlgebra.coe_adjoin]; exact (Φ X).2
+      rw [← VonNeumannAlgebra.coe_adjoin]; exact (Φ X).property
     ext v; exact (congrArg pr₂ (congr($(hmem Ftilde hFtilde_comm) (ι₂ v)))).symm
 
 /-- Given a unital $C^*$-algebra `D` with Lance's WEP and a representation `π_D` commuting with

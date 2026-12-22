@@ -57,6 +57,12 @@ Székely--Rizzo).
   `Statistics.exists_nontrivial_energyDistanceSq_pos`: nontrivial witnesses on
   `EuclideanSpace ℝ (Fin 2)` demonstrating diversity improvement over a collapsed mean forecast
   and strict properness separation between distinct empirical ensembles.
+
+## References
+
+* Eike Cramer, Leonard Paeleke, Alexander Mitsos, Manuel Dahmen, *Normalizing Flow-based
+  Day-Ahead Wind Power Scenario Generation for Profitable and Reliable Delivery Commitments by
+  Wind Farm Operators*, arXiv:2204.02242 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

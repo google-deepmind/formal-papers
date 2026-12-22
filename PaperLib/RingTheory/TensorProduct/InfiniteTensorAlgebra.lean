@@ -74,6 +74,8 @@ standard Lean axioms:
   doi:10.1007/978-1-4612-0783-2.
 * [B. E. Blackadar, *Infinite tensor products of $C^*$-algebras*][blackadar-1977], Pacific J. Math.
   72 (1977), 313–334, doi:10.2140/pjm.1977.72.313.
+* Oksana Bezushchak, *Normalized Rank- and Determinant-Preserving Mappings of Locally Matrix
+  Algebras*, arXiv:2601.06950 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -97,13 +99,13 @@ private theorem extend_update_eq {J₁ J₂ : Finset I} (h : J₁ ⊆ J₂)
     [∀ j : J₂, Decidable ((j : I) ∈ J₁)] [DecidableEq ↥J₁] [DecidableEq ↥J₂]
     (m : ∀ i : J₁, A i) (i : J₁) (u : A i) :
     (fun j : J₂ ↦ if hj : (j : I) ∈ J₁ then Function.update m i u ⟨j, hj⟩ else 1) =
-      Function.update (β := fun j : J₂ ↦ A j.1)
+      Function.update (β := fun j : J₂ ↦ A j.val)
         (fun j : J₂ ↦ if hj : (j : I) ∈ J₁ then m ⟨j, hj⟩ else 1)
-        ⟨i.1, h i.2⟩ u := by
+        ⟨i.val, h i.property⟩ u := by
   ext j
-  by_cases hji : j = ⟨i.1, h i.2⟩
+  by_cases hji : j = ⟨i.val, h i.property⟩
   · subst hji
-    simp only [i.2, ↓reduceDIte]
+    simp only [i.property, ↓reduceDIte]
     rw [Function.update_self, Function.update_self]
   · by_cases hj : (j : I) ∈ J₁
     · have hne : (⟨j, hj⟩ : J₁) ≠ i := fun h' ↦
@@ -122,12 +124,12 @@ subsets of $I$, inserting $1 \in A_j$ on indices $j \in J_2 \setminus J_1$. -/
       map_update_add' := fun m i u v ↦ by
         rw [extend_update_eq A h m i (u + v), extend_update_eq A h m i u,
           extend_update_eq A h m i v]
-        exact MultilinearMap.map_update_add (tprod F (s := fun j : J₂ ↦ A j.1))
-          (fun j : J₂ ↦ if hj : (j : I) ∈ J₁ then m ⟨j, hj⟩ else 1) ⟨i.1, h i.2⟩ u v
+        exact MultilinearMap.map_update_add (tprod F (s := fun j : J₂ ↦ A j.val))
+          (fun j : J₂ ↦ if hj : (j : I) ∈ J₁ then m ⟨j, hj⟩ else 1) ⟨i.val, h i.property⟩ u v
       map_update_smul' := fun m i c u ↦ by
         rw [extend_update_eq A h m i (c • u), extend_update_eq A h m i u]
-        exact MultilinearMap.map_update_smul (tprod F (s := fun j : J₂ ↦ A j.1))
-          (fun j : J₂ ↦ if hj : (j : I) ∈ J₁ then m ⟨j, hj⟩ else 1) ⟨i.1, h i.2⟩ c u }
+        exact MultilinearMap.map_update_smul (tprod F (s := fun j : J₂ ↦ A j.val))
+          (fun j : J₂ ↦ if hj : (j : I) ∈ J₁ then m ⟨j, hj⟩ else 1) ⟨i.val, h i.property⟩ c u }
     (by
       change tprod F (fun j : J₂ ↦ if hj : (j : I) ∈ J₁ then (1 : A j) else 1) = 1
       have hone : (fun j : J₂ ↦ if hj : (j : I) ∈ J₁ then (1 : A j) else 1) = 1 := by
@@ -136,7 +138,7 @@ subsets of $I$, inserting $1 \in A_j$ on indices $j \in J_2 \setminus J_1$. -/
       rw [hone, _root_.PiTensorProduct.one_def])
     (fun x y ↦ by
       change
-        tprod F (s := fun j : J₂ ↦ A j.1)
+        tprod F (s := fun j : J₂ ↦ A j.val)
           (fun j : J₂ ↦ if hj : (j : I) ∈ J₁ then (x * y) ⟨j, hj⟩ else 1) =
         tprod F (fun j : J₂ ↦ if hj : (j : I) ∈ J₁ then x ⟨j, hj⟩ else 1) *
           tprod F (fun j : J₂ ↦ if hj : (j : I) ∈ J₁ then y ⟨j, hj⟩ else 1)
@@ -154,7 +156,7 @@ theorem finsetTransition_tprod {J₁ J₂ : Finset I} (h : J₁ ⊆ J₂)
       tprod F (fun j : J₂ ↦ if hj : (j : I) ∈ J₁ then x ⟨j, hj⟩ else 1) := by
   dsimp only [finsetTransition]
   rw [liftAlgHom_apply, lift.tprod]
-  refine congrArg (tprod F (s := fun j : J₂ ↦ A j.1)) ?_
+  refine congrArg (tprod F (s := fun j : J₂ ↦ A j.val)) ?_
   ext j
   by_cases hj : (j : I) ∈ J₁ <;> simp [hj]
 
@@ -163,13 +165,13 @@ on elements. -/
 @[simp↓, grind =]
 theorem finsetTransition_singleAlgHom [DecidableEq I] {J₁ J₂ : Finset I} (h : J₁ ⊆ J₂)
     (i : J₁) (a : A i) :
-    finsetTransition F A h (singleAlgHom i a) = singleAlgHom ⟨i.1, h i.2⟩ a := by
+    finsetTransition F A h (singleAlgHom i a) = singleAlgHom ⟨i.val, h i.property⟩ a := by
   rw [singleAlgHom_apply, singleAlgHom_apply, finsetTransition_tprod]
   congr 1
   ext j
-  by_cases hji : j = ⟨i.1, h i.2⟩
+  by_cases hji : j = ⟨i.val, h i.property⟩
   · subst hji
-    simp [i.2]
+    simp [i.property]
   · by_cases hj : (j : I) ∈ J₁
     · have hne : (⟨j, hj⟩ : J₁) ≠ i := fun h' ↦
         hji (Subtype.ext (congrArg (Subtype.val : J₁ → I) h'))
@@ -182,7 +184,7 @@ intertwines the inclusion `J₁ ↪ J₂`. -/
 theorem finsetTransition_comp_singleAlgHom [DecidableEq I] {J₁ J₂ : Finset I} (h : J₁ ⊆ J₂)
     (i : J₁) :
     (finsetTransition F A h).comp (singleAlgHom i) =
-      singleAlgHom (R := F) (A := fun j : J₂ ↦ A j.1) ⟨i.1, h i.2⟩ :=
+      singleAlgHom (R := F) (A := fun j : J₂ ↦ A j.val) ⟨i.val, h i.property⟩ :=
   AlgHom.ext (finsetTransition_singleAlgHom F A h i)
 
 /-- The finite-subset transition map for `J ⊆ J` is the identity $F$-algebra homomorphism. -/
@@ -211,13 +213,15 @@ theorem finsetTransition_comp {J₁ J₂ J₃ : Finset I} (h₁₂ : J₁ ⊆ J�
   apply algHom_ext
   intro i
   ext a
-  have h1 : (finsetTransition F A h₁₂) (singleAlgHom i a) = singleAlgHom ⟨i.1, h₁₂ i.2⟩ a :=
+  have h1 : (finsetTransition F A h₁₂) (singleAlgHom i a) =
+      singleAlgHom ⟨i.val, h₁₂ i.property⟩ a :=
     finsetTransition_singleAlgHom F A h₁₂ i a
   have h2 :
-      (finsetTransition F A h₂₃) (singleAlgHom ⟨i.1, h₁₂ i.2⟩ a) =
-        singleAlgHom ⟨i.1, h₁₃ i.2⟩ a :=
-    finsetTransition_singleAlgHom F A h₂₃ ⟨i.1, h₁₂ i.2⟩ a
-  have h3 : (finsetTransition F A h₁₃) (singleAlgHom i a) = singleAlgHom ⟨i.1, h₁₃ i.2⟩ a :=
+      (finsetTransition F A h₂₃) (singleAlgHom ⟨i.val, h₁₂ i.property⟩ a) =
+        singleAlgHom ⟨i.val, h₁₃ i.property⟩ a :=
+    finsetTransition_singleAlgHom F A h₂₃ ⟨i.val, h₁₂ i.property⟩ a
+  have h3 : (finsetTransition F A h₁₃) (singleAlgHom i a) =
+      singleAlgHom ⟨i.val, h₁₃ i.property⟩ a :=
     finsetTransition_singleAlgHom F A h₁₃ i a
   simp only [AlgHom.comp_apply, h1, h2, h3]
 
@@ -273,17 +277,17 @@ theorem finsetTransition_injective (F : Type*) {I : Type*} (A : I → Type*) [Fi
     fun i ↦ ⟨1, (h1 i).subset_extend (Set.subset_univ _) (Set.mem_singleton 1)⟩
   have hb0 : ∀ i : I, b i (e₀ i) = 1 :=
     fun i ↦ Module.Basis.extend_apply_self (h1 i) (e₀ i)
-  let B₁ : Module.Basis (∀ i : J₁, κ i.1) F (⨂[F] i : J₁, A i) :=
-    _root_.Basis.piTensorProduct (fun i : J₁ ↦ b i.1)
-  let B₂ : Module.Basis (∀ j : J₂, κ j.1) F (⨂[F] j : J₂, A j) :=
-    _root_.Basis.piTensorProduct (fun j : J₂ ↦ b j.1)
-  let emb : (∀ i : J₁, κ i.1) → (∀ j : J₂, κ j.1) :=
-    fun p j ↦ if hj : (j : I) ∈ J₁ then p ⟨j, hj⟩ else e₀ j.1
+  let B₁ : Module.Basis (∀ i : J₁, κ i.val) F (⨂[F] i : J₁, A i) :=
+    _root_.Basis.piTensorProduct (fun i : J₁ ↦ b i.val)
+  let B₂ : Module.Basis (∀ j : J₂, κ j.val) F (⨂[F] j : J₂, A j) :=
+    _root_.Basis.piTensorProduct (fun j : J₂ ↦ b j.val)
+  let emb : (∀ i : J₁, κ i.val) → (∀ j : J₂, κ j.val) :=
+    fun p j ↦ if hj : (j : I) ∈ J₁ then p ⟨j, hj⟩ else e₀ j.val
   have hemb_inj : Function.Injective emb := by
     intro p q hpq
     ext i
-    have hval := congrFun hpq ⟨i.1, h i.2⟩
-    simp only [emb, i.2, ↓reduceDIte] at hval
+    have hval := congrFun hpq ⟨i.val, h i.property⟩
+    simp only [emb, i.property, ↓reduceDIte] at hval
     exact congrArg Subtype.val hval
   have hmap : (finsetTransition F A h).toLinearMap ∘ B₁ = B₂ ∘ emb := by
     ext p
@@ -492,19 +496,19 @@ theorem hom_ext {P : Type*} [Semiring P] [Algebra F P]
 @[expose] noncomputable def single (i : I) : A i →ₐ[F] InfiniteTensorAlgebra F A :=
   let _ : Unique ({i} : Finset I) :=
     { default := ⟨i, Finset.mem_singleton_self i⟩
-      uniq := fun j ↦ Subtype.ext (Finset.mem_singleton.mp j.2) }
+      uniq := fun j ↦ Subtype.ext (Finset.mem_singleton.mp j.property) }
   (ofFinset F A {i}).comp
-    (PaperLib.PiTensorProduct.uniqueAlgEquiv F (fun j : ({i} : Finset I) ↦ A j.1)).symm.toAlgHom
+    (PaperLib.PiTensorProduct.uniqueAlgEquiv F (fun j : ({i} : Finset I) ↦ A j.val)).symm.toAlgHom
 
 /-- Defining formula for `PaperLib.InfiniteTensorAlgebra.single`. -/
 theorem single_def (i : I) :
     single F A i =
       let _ : Unique ({i} : Finset I) :=
         { default := ⟨i, Finset.mem_singleton_self i⟩
-          uniq := fun j ↦ Subtype.ext (Finset.mem_singleton.mp j.2) }
+          uniq := fun j ↦ Subtype.ext (Finset.mem_singleton.mp j.property) }
       (ofFinset F A {i}).comp
         (PaperLib.PiTensorProduct.uniqueAlgEquiv F
-          (fun j : ({i} : Finset I) ↦ A j.1)).symm.toAlgHom :=
+          (fun j : ({i} : Finset I) ↦ A j.val)).symm.toAlgHom :=
   rfl
 
 /-- Pushing `PiTensorProduct.singleAlgHom` at `⟨i, hi⟩` forward along `ofFinset F A J` yields
@@ -513,12 +517,12 @@ theorem ofFinset_singleAlgHom [DecidableEq I] {J : Finset I} {i : I} (hi : i ∈
     ofFinset F A J (_root_.PiTensorProduct.singleAlgHom ⟨i, hi⟩ a) = single F A i a := by
   let _ : Unique ({i} : Finset I) :=
     { default := ⟨i, Finset.mem_singleton_self i⟩
-      uniq := fun j ↦ Subtype.ext (Finset.mem_singleton.mp j.2) }
+      uniq := fun j ↦ Subtype.ext (Finset.mem_singleton.mp j.property) }
   have hsub : ({i} : Finset I) ⊆ J := Finset.singleton_subset_iff.mpr hi
   have htrans :
       PaperLib.PiTensorProduct.finsetTransition F A hsub
           ((PaperLib.PiTensorProduct.uniqueAlgEquiv F
-            (fun j : ({i} : Finset I) ↦ A j.1)).symm a) =
+            (fun j : ({i} : Finset I) ↦ A j.val)).symm a) =
         _root_.PiTensorProduct.singleAlgHom ⟨i, hi⟩ a := by
     rw [PaperLib.PiTensorProduct.uniqueAlgEquiv_symm_apply,
       PaperLib.PiTensorProduct.finsetTransition_tprod, _root_.PiTensorProduct.singleAlgHom_apply]
@@ -526,7 +530,7 @@ theorem ofFinset_singleAlgHom [DecidableEq I] {J : Finset I} {i : I} (hi : i ∈
     ext j
     by_cases hji : j = ⟨i, hi⟩
     · subst hji
-      have hmem : (⟨i, hi⟩ : J).1 ∈ ({i} : Finset I) := Finset.mem_singleton_self i
+      have hmem : (⟨i, hi⟩ : J).val ∈ ({i} : Finset I) := Finset.mem_singleton_self i
       simp [hmem, Pi.mulSingle_eq_same, eqRec_eq_cast]
     · have hj : (j : I) ∉ ({i} : Finset I) :=
         fun h' ↦ hji (Subtype.ext (Finset.mem_singleton.mp h'))
@@ -583,11 +587,11 @@ theorem single_injective (i : I) :
     Function.Injective (single F A i) := by
   let _ : Unique ({i} : Finset I) :=
     { default := ⟨i, Finset.mem_singleton_self i⟩
-      uniq := fun j ↦ Subtype.ext (Finset.mem_singleton.mp j.2) }
+      uniq := fun j ↦ Subtype.ext (Finset.mem_singleton.mp j.property) }
   rw [single_def]
   exact (ofFinset_injective F A {i}).comp
     (PaperLib.PiTensorProduct.uniqueAlgEquiv F
-      (fun j : ({i} : Finset I) ↦ A j.1)).symm.injective
+      (fun j : ({i} : Finset I) ↦ A j.val)).symm.injective
 
 end Injectivity
 
@@ -686,11 +690,11 @@ theorem exists_matrixSubalgebra_prod_finset (F : Type*) [Field F] {I : Type*} (n
   have : ∀ i : I, Nontrivial (M i) := fun i ↦ instNontrivialMatrixPNat F (n i)
   let φ := ofFinset F M J
   have hφ_inj : Function.Injective φ := ofFinset_injective F M J
-  let eRange : (⨂[F] j : J, M j.1) ≃ₐ[F] φ.range :=
+  let eRange : (⨂[F] j : J, M j.val) ≃ₐ[F] φ.range :=
     AlgEquiv.ofInjective φ hφ_inj
-  let eMat : (⨂[F] j : J, M j.1) ≃ₐ[F]
+  let eMat : (⨂[F] j : J, M j.val) ≃ₐ[F]
       Matrix (Fin (∏ i ∈ J, (n i : ℕ))) (Fin (∏ i ∈ J, (n i : ℕ))) F :=
-    (PaperLib.Matrix.piTensorAlgEquiv F (fun j : J ↦ (n j.1 : ℕ))).trans
+    (PaperLib.Matrix.piTensorAlgEquiv F (fun j : J ↦ (n j.val : ℕ))).trans
       (_root_.Matrix.reindexAlgEquiv F F
         (finCongr (Finset.prod_coe_sort J (fun i ↦ (n i : ℕ)))))
   exact ⟨φ.range, ⟨eRange.symm.trans eMat⟩⟩
@@ -711,11 +715,11 @@ theorem exists_matrixSubalgebra_of_finset (F : Type*) [Field F] {I : Type*} (n :
   obtain ⟨J, hJ⟩ := exists_mem_range_ofFinset F M S
   let φ := ofFinset F M J
   have hφ_inj : Function.Injective φ := ofFinset_injective F M J
-  let eRange : (⨂[F] j : J, M j.1) ≃ₐ[F] φ.range :=
+  let eRange : (⨂[F] j : J, M j.val) ≃ₐ[F] φ.range :=
     AlgEquiv.ofInjective φ hφ_inj
-  let eMat : (⨂[F] j : J, M j.1) ≃ₐ[F]
+  let eMat : (⨂[F] j : J, M j.val) ≃ₐ[F]
       Matrix (Fin (∏ i ∈ J, (n i : ℕ))) (Fin (∏ i ∈ J, (n i : ℕ))) F :=
-    (PaperLib.Matrix.piTensorAlgEquiv F (fun j : J ↦ (n j.1 : ℕ))).trans
+    (PaperLib.Matrix.piTensorAlgEquiv F (fun j : J ↦ (n j.val : ℕ))).trans
       (_root_.Matrix.reindexAlgEquiv F F
         (finCongr (Finset.prod_coe_sort J (fun i ↦ (n i : ℕ)))))
   exact ⟨J, φ.range, hJ, ⟨eRange.symm.trans eMat⟩⟩

@@ -32,6 +32,11 @@ asymmetric extremal `Complex.stronglyStarlikeAsymExtremal` for $(2 + \sqrt{34})/
   regime `(2 + Real.sqrt 34) / 10 ≤ α ≤ 1`.
 - `Complex.exists_isStronglyStarlikeOfOrder_norm_taylorCoeff_two_mul_three_sub_four_eq`: bundled
   sharpness theorem across the entire range `0 < α ≤ 1`.
+
+## References
+
+* Pradip Das, Nabadwip Sarkar, *Directional Coefficient Inequalities for Strongly Starlike
+  Mappings in Complex Banach Spaces*, arXiv:2610.20849 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

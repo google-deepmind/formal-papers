@@ -7,7 +7,9 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.Pi
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.Transforms
 
@@ -29,6 +31,11 @@ and Gaussian integration by parts, together with `1 × 1` sharpness identities.
 * `ProbabilityTheory.integral_inf'_sup'_singleton_eq`,
   `ProbabilityTheory.integral_exp_neg_inf'_sup'_singleton_eq`:
   exact `1 × 1` Gaussian minimax and variance-gap sharpness identities.
+
+## References
+
+* Mihailo Stojnic, *Deep ReLU networks -- injectivity capacity upper bounds*, arXiv:2412.19677
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -36,7 +43,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Real
-open TauCeti.Probability (gaussian_exp_integral integrable_abs_gaussianReal)
+open TauCeti.Probability (integrable_abs_gaussianReal)
 open scoped BigOperators NNReal
 
 namespace ProbabilityTheory
@@ -1301,7 +1308,9 @@ theorem integral_exp_neg_inf'_sup'_singleton_eq {ι : Type*} [Fintype ι] (a : �
   rw [hprod_fn, integral_const_mul,
     integral_fintype_prod_eq_prod (μ := fun _ : ι ↦ gaussianReal 0 1)
       (fun k (t : ℝ) ↦ Real.exp ((-c * a k) * t))]
-  simp_rw [gaussian_exp_integral, ← Real.exp_sum, ← Real.exp_add]
+  have hgauss (r : ℝ) : ∫ t : ℝ, Real.exp (r * t) ∂gaussianReal 0 1 = Real.exp (r ^ 2 / 2) := by
+    simpa [mgf] using congrFun (mgf_id_gaussianReal (μ := 0) (v := 1)) r
+  simp_rw [hgauss, ← Real.exp_sum, ← Real.exp_add]
   congr 1
   have hsq : ∑ k : ι, (-c * a k) ^ 2 / 2 = c ^ 2 * (∑ k : ι, a k ^ 2) / 2 := by
     rw [Finset.mul_sum, Finset.sum_div]; exact Finset.sum_congr rfl fun k _ ↦ by ring

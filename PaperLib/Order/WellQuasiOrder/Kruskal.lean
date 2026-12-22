@@ -590,14 +590,14 @@ theorem _root_.WellQuasiOrdered.treeEmbed {r : α → α → Prop} (hr : WellQua
   intro hbad
   obtain ⟨f, hf_bad, hf_min⟩ := exists_minimal_measure_isBadSeq RoseTree.size hbad
   let ChildSub := {c : RoseTree α // ∃ m : ℕ, c ∈ (f m).children}
-  let childRel : ChildSub → ChildSub → Prop := fun c₁ c₂ ↦ TreeEmbed r c₁.1 c₂.1
+  let childRel : ChildSub → ChildSub → Prop := fun c₁ c₂ ↦ TreeEmbed r c₁.val c₂.val
   have hchild_wqo : WellQuasiOrdered childRel := by
     rw [wellQuasiOrdered_iff_not_exists_isBadSeq]
     rintro ⟨g, hg_bad⟩
-    choose ν hν using fun k ↦ (g k).2
+    choose ν hν using fun k ↦ (g k).property
     obtain ⟨φ, hφ⟩ := (wellQuasiOrdered_le (α := ℕ)).exists_monotone_subseq ν
     let n₀ : ℕ := ν (φ 0)
-    let splice (k : ℕ) : RoseTree α := if k < n₀ then f k else (g (φ (k - n₀))).1
+    let splice (k : ℕ) : RoseTree α := if k < n₀ then f k else (g (φ (k - n₀))).val
     have hnot_bad : ¬ IsBadSeq (TreeEmbed r) splice := by
       refine hf_min n₀ splice (fun k hk ↦ ?_) ?_
       · simp only [splice, hk, ↓reduceIte]

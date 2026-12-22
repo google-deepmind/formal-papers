@@ -68,6 +68,11 @@ pole-sharpness counterexamples along the Jacobi degree-reduction locus.
   `Polynomial.monicJacobi_symm_add_two_of_one_le`, `Polynomial.monicJacobi_symm_two`,
   `Polynomial.monicJacobi_symm_two_neg_half`,
   `Polynomial.monicJacobi_symm_three_term_pole_sharpness`.
+
+## References
+
+* Christiane Quesne, *Connecting Exceptional Orthogonal Polynomials of Different Kind*,
+  arXiv:2310.16674 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

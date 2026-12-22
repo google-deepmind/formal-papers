@@ -86,7 +86,7 @@ private lemma exists_mem_Ico_part {k : ℕ} {s : Fin (k + 2) → ℝ}
   have hm_le : s m ≤ x := (Finset.mem_filter.mp (Finset.max'_mem S hne)).2
   have hm_lt : m < Fin.last (k + 1) := by
     by_contra! hge; rw [le_antisymm (Fin.le_last m) hge, hs1] at hm_le; linarith
-  let j : Fin (k + 1) := ⟨m.1, hm_lt⟩; have hcs : j.castSucc = m := Fin.ext rfl
+  let j : Fin (k + 1) := ⟨m.val, hm_lt⟩; have hcs : j.castSucc = m := Fin.ext rfl
   refine ⟨j, hcs.symm ▸ hm_le, ?_⟩; by_contra! hle
   exact not_lt_of_ge (Finset.le_max' S j.succ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hle⟩))
     (show m < j.succ from hcs ▸ j.castSucc_lt_succ)
@@ -178,7 +178,7 @@ theorem tendsto_skorokhodStepModulus_nhdsGT_zero (f : SkorokhodD01) {ε : ℝ} (
     (Finset.lt_inf'_iff Finset.univ_nonempty).mpr fun j _ ↦ sub_pos.mpr (ht_mono j.castSucc_lt_succ)
   have hgap_le : gap ≤ 1 := by
     have h0 := Finset.inf'_le g (Finset.mem_univ (0 : Fin (k + 1)))
-    linarith [(t (0 : Fin (k + 1)).succ).2.2, (t (0 : Fin (k + 1)).castSucc).2.1]
+    linarith [(t (0 : Fin (k + 1)).succ).property.2, (t (0 : Fin (k + 1)).castSucc).property.1]
   refine ⟨gap / 2, half_pos hgap_pos, by linarith, ?_⟩
   refine (skorokhodStepModulus_le_of_partition (half_pos hε).le ht0 ht1 (fun j ↦ ?_)
     fun j u v hu1 hu2 hv1 hv2 ↦ (ht_osc j u v hu1 hu2 hv1 hv2).le).trans_lt (half_lt_self hε)
@@ -229,14 +229,14 @@ theorem skorokhodModulus3_le_of_skorokhodStepModulus_lt {f : SkorokhodD01} {δ �
   rcases eq_or_lt_of_le (unitInterval.le_one' (t := t₂)) with rfl | ht₂_lt
   · rcases eq_or_lt_of_le h2 with rfl | ht_lt
     · simpa using hε.le
-    · rcases exists_mem_Ico_part (s := fun i ↦ (p i : ℝ)) hp0' hp1' t.2.1 ht_lt with
+    · rcases exists_mem_Ico_part (s := fun i ↦ (p i : ℝ)) hp0' hp1' t.property.1 ht_lt with
         ⟨j, hj1, hj2⟩
       have hj1' : p j.castSucc ≤ t₁ := by
         by_contra! hlt
-        linarith [hgap j, show (p j.succ : ℝ) ≤ 1 from (p j.succ).2.2,
+        linarith [hgap j, show (p j.succ : ℝ) ≤ 1 from (p j.succ).property.2,
           show (t₁ : ℝ) < p j.castSucc from hlt, show (1 : ℝ) - (t₁ : ℝ) ≤ δ from hlen']
       exact (min_le_left _ _).trans (hosc j t t₁ hj1 hj2 hj1' (h1.trans_lt hj2)).le
-  · rcases exists_mem_Ico_part (s := fun i ↦ (p i : ℝ)) hp0' hp1' t.2.1
+  · rcases exists_mem_Ico_part (s := fun i ↦ (p i : ℝ)) hp0' hp1' t.property.1
         (h2.trans_lt ht₂_lt) with ⟨j, hj1, hj2⟩
     by_cases ht₁ : p j.castSucc ≤ t₁
     · exact (min_le_left _ _).trans (hosc j t t₁ hj1 hj2 ht₁ (h1.trans_lt hj2)).le
@@ -254,7 +254,7 @@ lemma abs_sub_zero_lt_of_skorokhodStepModulus_lt {f : SkorokhodD01} {δ ε : ℝ
   rcases exists_partition_of_skorokhodStepModulus_lt hδ1 h with ⟨k, p, hp0, _, hgap, hosc⟩
   intro s hs
   have h1 : δ < (p (0 : Fin (k + 1)).succ : ℝ) := by simpa [hp0] using hgap 0
-  exact hosc 0 s 0 (hp0 ▸ s.2.1) (hs.trans h1) hp0.le (by exact_mod_cast hδ0.trans h1)
+  exact hosc 0 s 0 (hp0 ▸ s.property.1) (hs.trans h1) hp0.le (by exact_mod_cast hδ0.trans h1)
 
 /-- Terminal oscillation bound $|f(s) - f(1 - \delta)| < \varepsilon$ for $s \in [1 - \delta, 1)$
 whenever $w'(f, \delta) < \varepsilon$ ($\delta \in (0, 1)$). -/
@@ -468,7 +468,8 @@ lemma stepModulus_le_of_partition {f : SkorokhodIcc 1 E} {δ c : ℝ} (hc : 0 �
       t j.castSucc ≤ u → u < t j.succ → t j.castSucc ≤ v → v < t j.succ → dist (f u) (f v) ≤ c) :
     stepModulus f δ ≤ c := by
   have hδ : δ < 1 := by
-    linarith [hgap 0, (t (0 : Fin (k + 1)).succ).2.2, (t (0 : Fin (k + 1)).castSucc).2.1]
+    linarith [hgap 0, (t (0 : Fin (k + 1)).succ).property.2, (t (0 : Fin (k +
+        1)).castSucc).property.1]
   rw [stepModulus_def, ite_eq_left_iff.mpr fun hnot ↦ (hnot hδ).elim]
   exact csInf_le ⟨0, fun _ h ↦ h.1⟩ ⟨hc, k, t, ht0, ht1, ht_mono, hgap, hosc⟩
 
@@ -627,7 +628,7 @@ private lemma exists_split_of_modulus3 (f : SkorokhodIcc 1 E) {η M : ℝ}
     have hle_b : xStar ≤ (b : ℝ) := by
       rcases hS with ⟨_, t, _, htb, rfl, _⟩
       exact (csInf_le hS_bdd ⟨t, ‹_›, htb, rfl, ‹_›⟩).trans htb
-    let tStar : I := ⟨xStar, a.2.1.trans ha_le, hle_b.trans b.2.2⟩
+    let tStar : I := ⟨xStar, a.property.1.trans ha_le, hle_b.trans b.property.2⟩
     have hleft : ∀ u : I, a ≤ u → u < tStar → dist (f u) (f a) ≤ M := fun u hau hut ↦ by
       by_contra! hgt
       exact not_lt_of_ge (csInf_le hS_bdd ⟨u, hau, hut.le.trans hle_b, rfl, hgt⟩) hut
@@ -677,11 +678,11 @@ private lemma exists_sparse_partition_from (f : SkorokhodIcc 1 E) {δ M : ℝ}
           t j.castSucc ≤ v → v < t j.succ → dist (f u) (f v) ≤ 4 * M := by
   intro n; induction n with
   | zero => intro t₀ r₀ hn hr _; have : 1 ≤ (t₀ : ℝ) := by simpa using hn
-            rcases hr with ⟨_, hlt⟩ | hgap <;> linarith [r₀.2.2]
+            rcases hr with ⟨_, hlt⟩ | hgap <;> linarith [r₀.property.2]
   | succ n ih =>
     intro t₀ r₀ hn hr hosc
     by_cases hdone : r₀ = 1 ∨ 1 - 4 * δ ≤ (t₀ : ℝ)
-    · have hgap0 : δ < 1 - (t₀ : ℝ) := by rcases hr with ⟨_, _⟩ | _ <;> linarith [r₀.2.2]
+    · have hgap0 : δ < 1 - (t₀ : ℝ) := by rcases hr with ⟨_, _⟩ | _ <;> linarith [r₀.property.2]
       refine ⟨0, ![t₀, 1], rfl, rfl, Fin.strictMono_iff_lt_succ.mpr fun j ↦ by
           fin_cases j; change (t₀ : ℝ) < 1; linarith,
         fun j ↦ by fin_cases j; simpa using hgap0, fun j u v hu1 hu2 hv1 hv2 ↦ ?_⟩
@@ -691,10 +692,10 @@ private lemma exists_sparse_partition_from (f : SkorokhodIcc 1 E) {δ M : ℝ}
           h1 u (ht1.trans hu1) hu2, h1 v (ht1.trans hv1) hv2]
     · push Not at hdone; rcases hdone with ⟨hr_ne1, ht0_lt⟩
       have hr_gap : 3 / 2 * δ ≤ (r₀ : ℝ) - (t₀ : ℝ) := hr.resolve_left fun h ↦ hr_ne1 h.1
-      let a : I := ⟨(t₀ : ℝ) + 5 / 4 * δ, by linarith [t₀.2.1], by linarith⟩
+      let a : I := ⟨(t₀ : ℝ) + 5 / 4 * δ, by linarith [t₀.property.1], by linarith⟩
       let b : I := ⟨min 1 ((a : ℝ) +
-        3 * δ), le_min zero_le_one (by linarith [a.2.1]), min_le_left _ _⟩
-      rcases exists_split_of_modulus3 f hM hw3 (show a ≤ b from le_min a.2.2 (by linarith))
+        3 * δ), le_min zero_le_one (by linarith [a.property.1]), min_le_left _ _⟩
+      rcases exists_split_of_modulus3 f hM hw3 (show a ≤ b from le_min a.property.2 (by linarith))
         (by change min 1 ((a : ℝ) + 3 * δ) - (a : ℝ) ≤ 3 * δ
             linarith [min_le_right 1 ((a : ℝ) + 3 * δ)]) with ⟨tStar, ha_le, _, hleft, hright⟩
       have hstep : ∃ t₁ r₁ : I, δ < (t₁ : ℝ) - (t₀ : ℝ) ∧ 1 - (t₁ : ℝ) ≤ (n : ℝ) * δ ∧
@@ -719,7 +720,7 @@ private lemma exists_sparse_partition_from (f : SkorokhodIcc 1 E) {δ M : ℝ}
           · by_cases hb1 : b = 1
             · exact Or.inl ⟨hb1, by linarith [show (a : ℝ) = t₀ + 5 / 4 * δ from rfl]⟩
             · have : (b : ℝ) = a + 3 * δ := min_eq_right (le_of_lt (by
-                simpa [b] using lt_of_le_of_ne b.2.2 fun h ↦ hb1 (Subtype.ext h)))
+                simpa [b] using lt_of_le_of_ne b.property.2 fun h ↦ hb1 (Subtype.ext h)))
               exact Or.inr (by linarith)
           · have ha_ge : t₀ ≤ a := by change (t₀ : ℝ) ≤ t₀ + 5 / 4 * δ; linarith
             have hbnd : ∀ w : I, t₀ ≤ w → w < tStar → dist (f w) (f a) ≤ 2 * M := fun w hw1 hw2 ↦
@@ -807,8 +808,8 @@ private lemma t0Space_skorokhodIcc_one {E : Type*} [MetricSpace E] :
   · let r : ℕ → ℝ := fun n ↦ min (1 / ((n : ℝ) + 1)) ((1 - (t₀ : ℝ)) / 2)
     have hr_pos : ∀ n, 0 < r n :=
       fun n ↦ lt_min (by positivity) (by linarith [show (t₀ : ℝ) < 1 from ht₀])
-    let s : ℕ → I := fun n ↦ ⟨(t₀ : ℝ) + r n, by linarith [t₀.2.1, hr_pos n],
-      by linarith [t₀.2.2, min_le_right (1 / ((n : ℝ) + 1)) ((1 - (t₀ : ℝ)) / 2)]⟩
+    let s : ℕ → I := fun n ↦ ⟨(t₀ : ℝ) + r n, by linarith [t₀.property.1, hr_pos n],
+      by linarith [t₀.property.2, min_le_right (1 / ((n : ℝ) + 1)) ((1 - (t₀ : ℝ)) / 2)]⟩
     choose γ hγt hγu using fun n : ℕ ↦
       hker (r n / 2) (half_pos (hr_pos n)) (1 / ((n : ℝ) + 1)) (by positivity)
     have hr_tend : Tendsto r atTop (𝓝 0) := squeeze_zero (fun n ↦ (hr_pos n).le)
@@ -877,19 +878,19 @@ private lemma partIdxIcc_one {k : ℕ} {s : Fin (k + 2) → ℝ} (hs1 : s (Fin.l
 private noncomputable def stepFunIcc {E : Type*} [TopologicalSpace E] {k : ℕ}
     {s : Fin (k + 2) → ℝ} (hs0 : s 0 = 0) (hs1 : s (Fin.last (k + 1)) = 1) (hs : StrictMono s)
     (y : Fin (k + 2) → E) : SkorokhodIcc 1 E :=
-  ⟨fun t ↦ y (partIdxIcc s t.1), by
+  ⟨fun t ↦ y (partIdxIcc s t.val), by
     classical
     refine ⟨fun t ↦ ?_, fun t ↦ ?_⟩
     · rcases eq_or_lt_of_le (unitInterval.le_one' (t := t)) with rfl | ht
       · change Tendsto _ (𝓝[>] (1 : I)) _
         rw [show Ioi (1 : I) = ∅ by ext u; simp [not_lt_of_ge (unitInterval.le_one' (t := u))],
           nhdsWithin_empty]; exact tendsto_bot
-      · rcases exists_mem_Ico_part hs0 hs1 t.2.1 ht with ⟨j, hj1, hj2⟩
-        change Tendsto (fun u : I ↦ y (partIdxIcc s u.1)) (𝓝[>] t) (𝓝 (y (partIdxIcc s t.1)))
+      · rcases exists_mem_Ico_part hs0 hs1 t.property.1 ht with ⟨j, hj1, hj2⟩
+        change Tendsto (fun u : I ↦ y (partIdxIcc s u.val)) (𝓝[>] t) (𝓝 (y (partIdxIcc s t.val)))
         rw [partIdxIcc_eq_of_mem_Ico hs j hj1 hj2]
         refine tendsto_const_nhds.congr' ?_
         filter_upwards [self_mem_nhdsWithin,
-          nhdsWithin_le_nhds ((isOpen_lt continuous_subtype_val continuous_const).mem_nhds hj2)]
+          nhdsWithin_le_nhds ((isOpen_lt continuous_subtypeVal continuous_const).mem_nhds hj2)]
           with u hu1 hu2
         rw [partIdxIcc_eq_of_mem_Ico hs j (hj1.trans (show (t : ℝ) < u from hu1).le) hu2]
     · rcases eq_or_lt_of_le (unitInterval.nonneg' (t := t)) with ht | ht
@@ -900,8 +901,9 @@ private noncomputable def stepFunIcc {E : Type*} [TopologicalSpace E] {k : ℕ}
         let m := S.max' hne; have hm_lt_t : s m < t :=
           (Finset.mem_filter.mp (Finset.max'_mem S hne)).2
         have hm_lt_last : m < Fin.last (k + 1) := by
-          by_contra! hge; rw [le_antisymm (Fin.le_last m) hge, hs1] at hm_lt_t; linarith [t.2.2]
-        let j : Fin (k + 1) := ⟨m.1, hm_lt_last⟩; have hcs : j.castSucc = m := Fin.ext rfl
+          by_contra! hge; rw [le_antisymm
+              (Fin.le_last m) hge, hs1] at hm_lt_t; linarith [t.property.2]
+        let j : Fin (k + 1) := ⟨m.val, hm_lt_last⟩; have hcs : j.castSucc = m := Fin.ext rfl
         have ht_le_succ : (t : ℝ) ≤ s j.succ := by
           by_contra! hlt
           exact not_lt_of_ge (Finset.le_max' S j.succ (Finset.mem_filter.mpr ⟨Finset.mem_univ _,
@@ -909,13 +911,13 @@ private noncomputable def stepFunIcc {E : Type*} [TopologicalSpace E] {k : ℕ}
             (show m < j.succ from hcs ▸ j.castSucc_lt_succ)
         refine ⟨y j.castSucc, tendsto_const_nhds.congr' ?_⟩
         filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds
-          ((isOpen_lt continuous_const continuous_subtype_val).mem_nhds (hcs.symm ▸ hm_lt_t))]
+          ((isOpen_lt continuous_const continuous_subtypeVal).mem_nhds (hcs.symm ▸ hm_lt_t))]
           with u h1 h2
         rw [partIdxIcc_eq_of_mem_Ico hs j h2.le ((show (u : ℝ) < t from h1).trans_le ht_le_succ)]⟩
 
 private noncomputable def pwLinVal {k : ℕ} (t s : Fin (k + 2) → ℝ) (x : ℝ) : ℝ :=
-  if h : (partIdxIcc t x).1 < k + 1 then
-    let j : Fin (k + 1) := ⟨(partIdxIcc t x).1, h⟩
+  if h : (partIdxIcc t x).val < k + 1 then
+    let j : Fin (k + 1) := ⟨(partIdxIcc t x).val, h⟩
     s j.castSucc + (s j.succ - s j.castSucc) / (t j.succ - t j.castSucc) * (x - t j.castSucc)
   else 1
 
@@ -988,14 +990,15 @@ private noncomputable def pwLinTimeChangeIcc {k : ℕ} {t s : Fin (k + 2) → �
     (ht0 : t 0 = 0) (ht1 : t (Fin.last (k + 1)) = 1) (ht : StrictMono t)
     (hs0 : s 0 = 0) (hs1 : s (Fin.last (k + 1)) = 1) (hs : StrictMono s) : TimeChange 1 :=
   have hmem : ∀ {a b : Fin (k + 2) → ℝ}, a 0 = 0 → a (Fin.last (k + 1)) = 1 → StrictMono a →
-      b 0 = 0 → b (Fin.last (k + 1)) = 1 → StrictMono b → ∀ x : I, pwLinVal a b x.1 ∈ I :=
+      b 0 = 0 → b (Fin.last (k + 1)) = 1 → StrictMono b → ∀ x : I, pwLinVal a b x.val ∈ I :=
     fun {a b} ha0 ha1 ha hb0 hb1 hb x ↦ by
       have h0 : pwLinVal a b 0 = 0 := by
         rw [pwLinVal_eq_on_Ico ha 0 ha0.le (ha0 ▸ ha (0 : Fin (k + 1)).castSucc_lt_succ)]
         simp only [Fin.castSucc_zero, ha0, hb0, sub_self, mul_zero, add_zero]
       exact ⟨h0.symm.trans_le (monotoneOn_pwLinVal ha0 ha1 ha hb1 hb ⟨le_rfl,
-        zero_le_one⟩ x.2 x.2.1),
-        (monotoneOn_pwLinVal ha0 ha1 ha hb1 hb x.2 ⟨zero_le_one, le_rfl⟩ x.2.2).trans_eq
+        zero_le_one⟩ x.property x.property.1),
+        (monotoneOn_pwLinVal ha0 ha1 ha hb1 hb x.property ⟨zero_le_one, le_rfl⟩
+            x.property.2).trans_eq
           (by simp [pwLinVal, partIdxIcc_one ha1])⟩
   have hinv : ∀ {a b : Fin (k + 2) → ℝ}, a 0 = 0 → a (Fin.last (k + 1)) = 1 → StrictMono a →
       b (Fin.last (k + 1)) = 1 → StrictMono b → ∀ x ∈ I, pwLinVal b a (pwLinVal a b x) = x :=
@@ -1008,18 +1011,18 @@ private noncomputable def pwLinTimeChangeIcc {k : ℕ} {t s : Fin (k + 2) → �
         have han := sub_ne_zero.mpr (ha j.castSucc_lt_succ).ne'
         have hbn := sub_ne_zero.mpr (hb j.castSucc_lt_succ).ne'
         field_simp [han, hbn]; ring
-  let f : I → I := fun x ↦ ⟨pwLinVal t s x.1, hmem ht0 ht1 ht hs0 hs1 hs x⟩
-  let g : I → I := fun y ↦ ⟨pwLinVal s t y.1, hmem hs0 hs1 hs ht0 ht1 ht y⟩
-  have hfg : ∀ x, g (f x) = x := fun x ↦ Subtype.ext (hinv ht0 ht1 ht hs1 hs x.1 x.2)
+  let f : I → I := fun x ↦ ⟨pwLinVal t s x.val, hmem ht0 ht1 ht hs0 hs1 hs x⟩
+  let g : I → I := fun y ↦ ⟨pwLinVal s t y.val, hmem hs0 hs1 hs ht0 ht1 ht y⟩
+  have hfg : ∀ x, g (f x) = x := fun x ↦ Subtype.ext (hinv ht0 ht1 ht hs1 hs x.val x.property)
   { toFun := f, invFun := g, left_inv := hfg,
-    right_inv := fun y ↦ Subtype.ext (hinv hs0 hs1 hs ht1 ht y.1 y.2),
+    right_inv := fun y ↦ Subtype.ext (hinv hs0 hs1 hs ht1 ht y.val y.property),
     map_rel_iff' := fun {x y} ↦
       ⟨fun h ↦ Subtype.coe_le_coe.mp (by
-          have hle := monotoneOn_pwLinVal hs0 hs1 hs ht1 ht (f x).2 (f y).2 h
-          have hx : pwLinVal s t (f x).1 = x.1 := congrArg Subtype.val (hfg x)
-          have hy : pwLinVal s t (f y).1 = y.1 := congrArg Subtype.val (hfg y)
+          have hle := monotoneOn_pwLinVal hs0 hs1 hs ht1 ht (f x).property (f y).property h
+          have hx : pwLinVal s t (f x).val = x.val := congrArg Subtype.val (hfg x)
+          have hy : pwLinVal s t (f y).val = y.val := congrArg Subtype.val (hfg y)
           rw [hx, hy] at hle; exact hle),
-        fun h ↦ monotoneOn_pwLinVal ht0 ht1 ht hs1 hs x.2 y.2 h⟩ }
+        fun h ↦ monotoneOn_pwLinVal ht0 ht1 ht hs1 hs x.property y.property h⟩ }
 
 private lemma isCadlag_of_uniform_pow_half {E : Type*} [MetricSpace E] {K₀ : Set E}
     (hK₀ : IsCompact K₀) {g : ℕ → SkorokhodIcc 1 E} {f : I → E}
@@ -1067,27 +1070,28 @@ private lemma exists_subseq_diag {P : ℕ → (ℕ → ℕ) → Prop}
   classical
   let seq : ℕ → {ψ : ℕ → ℕ // StrictMono ψ} := Nat.rec ⟨id, strictMono_id⟩ fun m ⟨ψ, hψ⟩ ↦
     ⟨ψ ∘ (hstep m ψ hψ).choose, hψ.comp (hstep m ψ hψ).choose_spec.1⟩
-  have hcomp : ∀ m k : ℕ, ∃ ρ : ℕ → ℕ, StrictMono ρ ∧ (seq (m + k)).1 = (seq m).1 ∘ ρ := by
+  have hcomp : ∀ m k : ℕ, ∃ ρ : ℕ → ℕ, StrictMono ρ ∧ (seq (m + k)).val = (seq m).val ∘ ρ := by
     intro m k; induction k with
     | zero => exact ⟨id, strictMono_id, rfl⟩
     | succ k ih =>
       rcases ih with ⟨ρ, hρ, heq⟩
-      let θ := (hstep (m + k) (seq (m + k)).1 (seq (m + k)).2).choose
-      exact ⟨ρ ∘ θ, hρ.comp (hstep (m + k) (seq (m + k)).1 (seq (m + k)).2).choose_spec.1,
-        by change (seq (m + k)).1 ∘ θ = (seq m).1 ∘ (ρ ∘ θ); rw [heq]; rfl⟩
-  let φ : ℕ → ℕ := fun n ↦ (seq n).1 n
+      let θ := (hstep (m + k) (seq (m + k)).val (seq (m + k)).property).choose
+      exact ⟨ρ ∘ θ, hρ.comp (hstep (m + k) (seq (m + k)).val (seq (m + k)).property).choose_spec.1,
+        by change (seq (m + k)).val ∘ θ = (seq m).val ∘ (ρ ∘ θ); rw [heq]; rfl⟩
+  let φ : ℕ → ℕ := fun n ↦ (seq n).val n
   have hφ_mono : StrictMono φ := strictMono_nat_of_lt_succ fun n ↦
-    (seq n).2 (lt_of_le_of_lt ((hstep n (seq n).1 (seq n).2).choose_spec.1.id_le n)
-      ((hstep n (seq n).1 (seq n).2).choose_spec.1 (Nat.lt_succ_self n)))
+    (seq n).property (lt_of_le_of_lt ((hstep n (seq n).val (seq n).property).choose_spec.1.id_le n)
+      ((hstep n (seq n).val (seq n).property).choose_spec.1 (Nat.lt_succ_self n)))
   refine ⟨φ, hφ_mono, fun m ↦ ?_⟩
   let tailIdx : ℕ → ℕ := fun n ↦ (hcomp (m + 1) n).choose (m + 1 + n)
-  have htail_eq : (fun n ↦ φ (m + 1 + n)) = (seq (m + 1)).1 ∘ tailIdx :=
+  have htail_eq : (fun n ↦ φ (m + 1 + n)) = (seq (m + 1)).val ∘ tailIdx :=
     funext fun n ↦ congrFun (hcomp (m + 1) n).choose_spec.2 (m + 1 + n)
   rw [htail_eq]
   refine hsub m (seq (m +
-    1)).1 tailIdx (fun a b hab ↦ ?_) (hstep m (seq m).1 (seq m).2).choose_spec.2
+    1)).val tailIdx (fun a b hab ↦ ?_) (hstep m (seq m).val (seq m).property).choose_spec.2
   have hlt : φ (m + 1 + a) < φ (m + 1 + b) := hφ_mono (by omega)
-  rw [congrFun htail_eq a, congrFun htail_eq b] at hlt; exact (seq (m + 1)).2.lt_iff_lt.mp hlt
+  rw [congrFun htail_eq a, congrFun htail_eq b] at hlt; exact (seq (m +
+      1)).property.lt_iff_lt.mp hlt
 
 private lemma nat_lt_of_partition_gap {k : ℕ} {t : Fin (k + 2) → I} {δ : ℝ}
     (ht0 : t 0 = 0) (ht1 : t (Fin.last (k + 1)) = 1)
@@ -1098,10 +1102,10 @@ private lemma nat_lt_of_partition_gap {k : ℕ} {t : Fin (k + 2) → I} {δ : �
     Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty fun j (_ : j ∈ Finset.univ) ↦ hgap j
   have htel : ∑ j : Fin (k + 1), ((t j.succ : ℝ) - (t j.castSucc : ℝ)) = 1 := by
     have hcongr : ∑ j : Fin (k + 1), ((t j.succ : ℝ) - (t j.castSucc : ℝ)) =
-        ∑ j : Fin (k + 1), (g (j.1 + 1) - g j.1) := Finset.sum_congr rfl fun j _ ↦ by
+        ∑ j : Fin (k + 1), (g (j.val + 1) - g j.val) := Finset.sum_congr rfl fun j _ ↦ by
       dsimp only [g]
-      rw [dite_eq_left (show j.1 + 1 < k + 2 from j.succ.isLt),
-        dite_eq_left (show j.1 < k + 2 from j.castSucc.isLt)]
+      rw [dite_eq_left (show j.val + 1 < k + 2 from j.succ.isLt),
+        dite_eq_left (show j.val < k + 2 from j.castSucc.isLt)]
       rfl
     rw [hcongr, Fin.sum_univ_eq_sum_range (fun i ↦ g (i + 1) - g i), Finset.sum_range_sub g (k + 1)]
     simp only [g, Nat.lt_succ_self, Nat.zero_lt_succ, ↓reduceDIte]
@@ -1173,13 +1177,13 @@ theorem isCompact_closure_of_compact_eval_and_stepModulus {E : Type*} [MetricSpa
       (Filter.frequently_atTop.mpr fun a ↦ by
         obtain ⟨b, hb_mem, hb_gt⟩ := (Set.infinite_coe_iff.mp hk₀_inf).exists_gt a
         exact ⟨b, hb_gt.le, congrArg Fin.val (Set.mem_singleton_iff.mp hb_mem)⟩)
-    let k : ℕ := k₀.1; have hθ₁_eq' : ∀ n, k = kn (θ₁ n) := fun n ↦ (hθ₁_eq n).symm
+    let k : ℕ := k₀.val; have hθ₁_eq' : ∀ n, k = kn (θ₁ n) := fun n ↦ (hθ₁_eq n).symm
     let t₁ : ℕ → Fin (k + 2) → I := fun n i ↦ tn (θ₁ n) (Fin.cast (by rw [hθ₁_eq' n]) i)
     obtain ⟨⟨s, y⟩, hy_mem, θ₂, hθ₂_mono, hθ₂_tend⟩ :=
       ((isCompact_univ_pi fun _ : Fin (k + 2) ↦ isCompact_Icc (a := (0 : ℝ)) (b := 1)).prod
         (isCompact_univ_pi fun _ : Fin (k + 2) ↦ hK₀)).tendsto_subseq
       (x := fun n ↦ (fun i ↦ (t₁ n i : ℝ), fun i ↦ fn (ψ (θ₁ n)) (t₁ n i)))
-      (fun n ↦ ⟨fun i _ ↦ (t₁ n i).2, fun i _ ↦ hclK₀ _ (hfn _) _⟩)
+      (fun n ↦ ⟨fun i _ ↦ (t₁ n i).property, fun i _ ↦ hclK₀ _ (hfn _) _⟩)
     have hs_tend := tendsto_pi_nhds.mp ((continuous_fst.tendsto _).comp hθ₂_tend)
     have hy_tend := tendsto_pi_nhds.mp ((continuous_snd.tendsto _).comp hθ₂_tend)
     have ht₁_prop : ∀ n, t₁ n 0 = 0 ∧ t₁ n (Fin.last (k + 1)) = 1 ∧
@@ -1214,15 +1218,15 @@ theorem isCompact_closure_of_compact_eval_and_stepModulus {E : Type*} [MetricSpa
       change fn (φ (0 + 1 + (n + m))) 1 = fn (φ (m + 1 + n)) 1; ring_nf)
   have hgm_cauchy : ∀ m₁ m₂ : ℕ, ∀ t : I,
       dist (gm m₁ t) (gm m₂ t) ≤ (1 / 2 : ℝ) ^ m₁ + (1 / 2 : ℝ) ^ m₂ := by
-    intro m₁ m₂ t; rcases eq_or_lt_of_le t.2.2 with ht1 | ht_lt
+    intro m₁ m₂ t; rcases eq_or_lt_of_le t.property.2 with ht1 | ht_lt
     · rw [show t = 1 from Subtype.ext ht1]
       change dist (ym m₁ (partIdxIcc (sm m₁) 1)) (ym m₂ (partIdxIcc (sm m₂) 1)) ≤ _
       rw [partIdxIcc_one (hsm1 m₁), partIdxIcc_one (hsm1 m₂), hym1_eq m₁, hym1_eq m₂, dist_self]
       positivity
-    · rcases exists_mem_Ico_part (hsm0 m₁) (hsm1 m₁) t.2.1 ht_lt with ⟨j₁, hj₁1, hj₁2⟩
-      rcases exists_mem_Ico_part (hsm0 m₂) (hsm1 m₂) t.2.1 ht_lt with ⟨j₂, hj₂1, hj₂2⟩
+    · rcases exists_mem_Ico_part (hsm0 m₁) (hsm1 m₁) t.property.1 ht_lt with ⟨j₁, hj₁1, hj₁2⟩
+      rcases exists_mem_Ico_part (hsm0 m₂) (hsm1 m₂) t.property.1 ht_lt with ⟨j₂, hj₂1, hj₂2⟩
       let b : ℝ := min (sm m₁ j₁.succ) (sm m₂ j₂.succ)
-      let u : I := ⟨((t : ℝ) + b) / 2, by linarith [t.2.1, lt_min hj₁2 hj₂2], by
+      let u : I := ⟨((t : ℝ) + b) / 2, by linarith [t.property.1, lt_min hj₁2 hj₂2], by
         linarith [min_le_left (sm m₁ j₁.succ) (sm m₂ j₂.succ),
           hsm1 m₁ ▸ (hsm_mono m₁).monotone (Fin.le_last j₁.succ), lt_min hj₁2 hj₂2]⟩
       have hEv (r s : ℕ) (j : Fin (km r + 1)) (h1 : sm r j.castSucc < (u : ℝ))
@@ -1247,7 +1251,7 @@ theorem isCompact_closure_of_compact_eval_and_stepModulus {E : Type*} [MetricSpa
         (by change ((t : ℝ) + b) / 2 < sm m₂ j₂.succ
             linarith [lt_min hj₁2 hj₂2, min_le_right (sm m₁ j₁.succ) (sm m₂ j₂.succ)]))).exists
       rw [show m₁ + 1 + (n + m₂) = m₂ + 1 + (n + m₁) by omega] at h1
-      change dist (ym m₁ (partIdxIcc (sm m₁) t.1)) (ym m₂ (partIdxIcc (sm m₂) t.1)) ≤ _
+      change dist (ym m₁ (partIdxIcc (sm m₁) t.val)) (ym m₂ (partIdxIcc (sm m₂) t.val)) ≤ _
       rw [partIdxIcc_eq_of_mem_Ico (hsm_mono m₁) j₁ hj₁1 hj₁2,
         partIdxIcc_eq_of_mem_Ico (hsm_mono m₂) j₂ hj₂1 hj₂2]
       linarith [dist_triangle_left (ym m₁ j₁.castSucc) (ym m₂ j₂.castSucc)
@@ -1288,23 +1292,23 @@ theorem isCompact_closure_of_compact_eval_and_stepModulus {E : Type*} [MetricSpa
     let lam : TimeChange 1 := pwLinTimeChangeIcc (hsm0 m) (hsm1 m) (hsm_mono m) htm0 htm1 htm_mono
     refine ⟨lam.symm, fun t ↦ ?_, fun t ↦ hε_sub ?_⟩
     · have hlt := (pwLinVal_sub_self_abs_le (hsm0 m) (hsm1 m) (hsm_mono m) htp
-        (lam.symm t).2).trans_lt hm1
+        (lam.symm t).property).trans_lt hm1
       change |(lam (lam.symm t) : ℝ) - (lam.symm t : ℝ)| < q₁ at hlt
       rwa [lam.apply_symm_apply, abs_sub_comm] at hlt
     · let s : I := lam.symm t
       have hgm_f : dist (gm m s) (f s) ≤ (1 / 2 : ℝ) ^ m := by rw [dist_comm]; exact hf_unif m s
       have hfn_gm : dist (fn (φ n) t) (gm m s) ≤ (1 / 2 : ℝ) ^ m := by
         rw [← hnp, show t = lam s from (lam.apply_symm_apply t).symm]
-        rcases eq_or_lt_of_le s.2.2 with hs1 | hs_lt
+        rcases eq_or_lt_of_le s.property.2 with hs1 | hs_lt
         · have hlam1 : lam 1 = 1 := TimeChange.map_right lam zero_le_one
           rw [show s = 1 from Subtype.ext hs1, hlam1]
           change dist (fn (φ (m + 1 + p)) 1) (ym m (partIdxIcc (sm m) 1)) ≤ _
           rw [partIdxIcc_one (hsm1 m), ← (htm_prop m p).2.1]
           linarith [hyp (Fin.last (km m + 1)), show (0 : ℝ) ≤ (1 / 2 : ℝ) ^ (m + 1) by positivity,
             show (1 / 2 : ℝ) ^ (m + 1) + (1 / 2 : ℝ) ^ (m + 1) = (1 / 2 : ℝ) ^ m by ring]
-        · rcases exists_mem_Ico_part (hsm0 m) (hsm1 m) s.2.1 hs_lt with ⟨j, hj1, hj2⟩
+        · rcases exists_mem_Ico_part (hsm0 m) (hsm1 m) s.property.1 hs_lt with ⟨j, hj1, hj2⟩
           have hmaps := pwLinVal_maps_Ico (hsm_mono m) htm_mono j hj1 hj2
-          change dist (fn (φ (m + 1 + p)) (lam s)) (ym m (partIdxIcc (sm m) s.1)) ≤ _
+          change dist (fn (φ (m + 1 + p)) (lam s)) (ym m (partIdxIcc (sm m) s.val)) ≤ _
           rw [partIdxIcc_eq_of_mem_Ico (hsm_mono m) j hj1 hj2]
           have hosc := (htm_prop m p).2.2.2 j (lam s) (tm m p j.castSucc)
             hmaps.1 hmaps.2 le_rfl (htm_mono j.castSucc_lt_succ)
@@ -1333,9 +1337,9 @@ theorem exists_lift_of_isCompact_range {T : ℝ} {E F : Type*} [TopologicalSpace
     ∃ y : SkorokhodIcc T F, (∀ t, y t ∈ K₀) ∧ map ι hι_cont y = x := by
   classical
   have : CompactSpace K₀ := isCompact_iff_compactSpace.mp hK₀
-  let φ : K₀ → E := fun z ↦ ι z.1
+  let φ : K₀ → E := fun z ↦ ι z.val
   have hφ_emb : Topology.IsClosedEmbedding φ :=
-    (hι_cont.comp continuous_subtype_val).isClosedEmbedding fun _ _ h ↦ Subtype.ext (hι_inj h)
+    (hι_cont.comp continuous_subtypeVal).isClosedEmbedding fun _ _ h ↦ Subtype.ext (hι_inj h)
   choose z_fun hz_eq using fun t ↦ show ∃ z : K₀, φ z = x t from
     let ⟨w, hw, hwt⟩ := hx t; ⟨⟨w, hw⟩, hwt⟩
   have hz_cadlag : IsCadlag z_fun := by
@@ -1350,8 +1354,8 @@ theorem exists_lift_of_isCompact_range {T : ℝ} {E F : Type*} [TopologicalSpace
           (Eventually.of_forall fun s ↦ ⟨z_fun s, hz_eq s⟩) with ⟨L₀, hL₀⟩
         exact ⟨L₀, hφ_emb.isEmbedding.isInducing.tendsto_nhds_iff.mpr
           (by simpa only [Function.comp_def, hz_eq, hL₀] using hL)⟩
-  exact ⟨⟨fun t ↦ (z_fun t).1, hz_cadlag.continuous_comp continuous_subtype_val⟩,
-    fun t ↦ (z_fun t).2, by ext t; exact hz_eq t⟩
+  exact ⟨⟨fun t ↦ (z_fun t).val, hz_cadlag.continuous_comp continuous_subtypeVal⟩,
+    fun t ↦ (z_fun t).property, by ext t; exact hz_eq t⟩
 
 end PathLifting
 
@@ -1373,19 +1377,19 @@ theorem eq_of_map_eq_of_isCompact_exhaustion {X Y : Type*}
     (hmap : μ.map Φ = ν.map Φ) : μ = ν := by
   have hrest : ∀ n : ℕ, μ.restrict (K n) = ν.restrict (K n) := fun n ↦ by
     have : CompactSpace (K n) := isCompact_iff_compactSpace.mp (hK_comp n)
-    let φ : K n → Y := fun z ↦ Φ z.1
+    let φ : K n → Y := fun z ↦ Φ z.val
     have hφ_memb : MeasurableEmbedding φ :=
-      ((hΦ_cont.comp continuous_subtype_val).isClosedEmbedding
+      ((hΦ_cont.comp continuous_subtypeVal).isClosedEmbedding
         fun _ _ h ↦ Subtype.ext (hΦ_inj h)).measurableEmbedding
     ext S hS
     rw [Measure.restrict_apply hS, Measure.restrict_apply hS]
     have hS'_meas : MeasurableSet ((Subtype.val : K n → X) ⁻¹' S) :=
-      continuous_subtype_val.measurable hS
+      continuous_subtypeVal.measurable hS
     have himg_meas : MeasurableSet (Φ '' (S ∩ K n)) := by
       have himg : Φ '' (S ∩ K n) = φ '' ((Subtype.val : K n → X) ⁻¹' S) := by
         ext y; constructor <;> rintro ⟨a, ha⟩
         · exact ⟨⟨a, ha.1.2⟩, ha.1.1, ha.2⟩
-        · exact ⟨a.1, ⟨ha.1, a.2⟩, ha.2⟩
+        · exact ⟨a.val, ⟨ha.1, a.property⟩, ha.2⟩
       rw [himg]; exact hφ_memb.measurableSet_image.mpr hS'_meas
     have hpre : Φ ⁻¹' (Φ '' (S ∩ K n)) = S ∩ K n := hΦ_inj.preimage_image (S ∩ K n)
     have h1 := congrArg (fun m ↦ m (Φ '' (S ∩ K n))) hmap

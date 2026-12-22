@@ -5,7 +5,6 @@ public import PaperLib.Analysis.Matrix.SymmVec
 public import PaperLib.LinearAlgebra.Matrix.GeneralizedInverse
 public import PaperLib.Statistics.HighDimensional.RestrictedIsometry
 
-import PaperLib.NumericalAnalysis.LinearAlgebra.Sparsity.Frobenius
 import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
@@ -59,6 +58,12 @@ $\ell_1$-recovery, and greedy sensing infrastructure:
 - `Matrix.exists_isUniqueBasisPursuitMinimizer_fin3`,
   `Matrix.exists_isUniqueWeightedBasisPursuitMinimizer_and_not_isBasisPursuitMinimizer_fin2`,
   `Matrix.tropp_fuchs_threshold_sharp_fin2`.
+
+## References
+
+* Simon Ruetz, Karin Schnass, *Submatrices with non-uniformly selected random supports and
+  insights into sparse approximation*, arXiv:2012.02082 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -492,15 +497,15 @@ theorem l2_opNorm_submatrix_transpose_mul_self_sub_one_le [DecidableEq K] (Φ : 
     submatrix_transpose_mul_self_sub_one Φ Subtype.val_injective
   have hrow_sum (i : I) : ∑ j : I, |H_I i j| ≤ ((I.card - 1 : ℕ) : ℝ) * μ := by
     have hdiag : H_I i i = 0 := by
-      rw [hsub_eq]; exact transpose_mul_self_sub_one_diag_eq_zero Φ hunit i.1
+      rw [hsub_eq]; exact transpose_mul_self_sub_one_diag_eq_zero Φ hunit i.val
     calc ∑ j : I, |H_I i j|
         = ∑ j ∈ Finset.univ.erase i, |H_I i j| := by
           rw [← Finset.add_sum_erase Finset.univ (fun j ↦ |H_I i j|) (Finset.mem_univ i),
             hdiag, abs_zero, zero_add]
       _ ≤ ∑ _j ∈ Finset.univ.erase i, μ := Finset.sum_le_sum fun j hj ↦ by
-          have hval : i.1 ≠ j.1 := fun h ↦ (Finset.ne_of_mem_erase hj).symm (Subtype.ext h)
+          have hval : i.val ≠ j.val := fun h ↦ (Finset.ne_of_mem_erase hj).symm (Subtype.ext h)
           rw [hsub_eq]
-          simpa [submatrix_apply, Matrix.one_apply_ne hval] using hcoh i.1 j.1 hval
+          simpa [submatrix_apply, Matrix.one_apply_ne hval] using hcoh i.val j.val hval
       _ = ((I.card - 1 : ℕ) : ℝ) * μ := by
           rw [Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ,
             Fintype.card_coe, nsmul_eq_mul]
@@ -605,28 +610,28 @@ omit [Fintype m] [Fintype n] in
 theorem submatrix_id_val_mulVec_eq_add_sdiff [DecidableEq K]
     (Φ : Matrix m K ℝ) {I J : Finset K} (hJI : J ⊆ I) (x : I → ℝ) :
     (Φ.submatrix id (Subtype.val : I → K)) *ᵥ x =
-      (Φ.submatrix id (Subtype.val : J → K)) *ᵥ (fun j ↦ x ⟨j.1, hJI j.2⟩) +
+      (Φ.submatrix id (Subtype.val : J → K)) *ᵥ (fun j ↦ x ⟨j.val, hJI j.property⟩) +
         (Φ.submatrix id (Subtype.val : ↥(I \ J) → K)) *ᵥ
-          (fun l ↦ x ⟨l.1, (Finset.mem_sdiff.mp l.2).1⟩) := by
+          (fun l ↦ x ⟨l.val, (Finset.mem_sdiff.mp l.property).1⟩) := by
   ext r
   let xExt : K → ℝ := fun k ↦ if hk : k ∈ I then x ⟨k, hk⟩ else 0
   have hI : ((Φ.submatrix id (Subtype.val : I → K)) *ᵥ x) r = ∑ k ∈ I, Φ r k * xExt k := by
-    have hs : (∑ k : I, Φ r k.1 * x k) = ∑ k : I, Φ r k.1 * xExt k.1 :=
-      Finset.sum_congr rfl fun k _ ↦ by simp [xExt, k.2]
+    have hs : (∑ k : I, Φ r k.val * x k) = ∑ k : I, Φ r k.val * xExt k.val :=
+      Finset.sum_congr rfl fun k _ ↦ by simp [xExt, k.property]
     simpa only [mulVec, dotProduct, submatrix_apply, id_eq] using
       hs.trans (Finset.sum_coe_sort I (fun k ↦ Φ r k * xExt k))
-  have hJ : ((Φ.submatrix id (Subtype.val : J → K)) *ᵥ (fun j ↦ x ⟨j.1, hJI j.2⟩)) r =
+  have hJ : ((Φ.submatrix id (Subtype.val : J → K)) *ᵥ (fun j ↦ x ⟨j.val, hJI j.property⟩)) r =
       ∑ k ∈ J, Φ r k * xExt k := by
-    have hs : (∑ j : J, Φ r j.1 * x ⟨j.1, hJI j.2⟩) = ∑ j : J, Φ r j.1 * xExt j.1 :=
-      Finset.sum_congr rfl fun j _ ↦ by simp [xExt, hJI j.2]
+    have hs : (∑ j : J, Φ r j.val * x ⟨j.val, hJI j.property⟩) = ∑ j : J, Φ r j.val * xExt j.val :=
+      Finset.sum_congr rfl fun j _ ↦ by simp [xExt, hJI j.property]
     simpa only [mulVec, dotProduct, submatrix_apply, id_eq] using
       hs.trans (Finset.sum_coe_sort J (fun k ↦ Φ r k * xExt k))
   have hL : ((Φ.submatrix id (Subtype.val : ↥(I \ J) → K)) *ᵥ
-      (fun l ↦ x ⟨l.1, (Finset.mem_sdiff.mp l.2).1⟩)) r =
+      (fun l ↦ x ⟨l.val, (Finset.mem_sdiff.mp l.property).1⟩)) r =
       ∑ k ∈ I \ J, Φ r k * xExt k := by
-    have hs : (∑ l : ↥(I \ J), Φ r l.1 * x ⟨l.1, (Finset.mem_sdiff.mp l.2).1⟩) =
-        ∑ l : ↥(I \ J), Φ r l.1 * xExt l.1 :=
-      Finset.sum_congr rfl fun l _ ↦ by simp [xExt, (Finset.mem_sdiff.mp l.2).1]
+    have hs : (∑ l : ↥(I \ J), Φ r l.val * x ⟨l.val, (Finset.mem_sdiff.mp l.property).1⟩) =
+        ∑ l : ↥(I \ J), Φ r l.val * xExt l.val :=
+      Finset.sum_congr rfl fun l _ ↦ by simp [xExt, (Finset.mem_sdiff.mp l.property).1]
     simpa only [mulVec, dotProduct, submatrix_apply, id_eq] using
       hs.trans (Finset.sum_coe_sort (I \ J) (fun k ↦ Φ r k * xExt k))
   rw [Pi.add_apply, hI, hJ, hL, add_comm, Finset.sum_sdiff hJI]
@@ -640,11 +645,11 @@ theorem sub_colRangeProj_mulVec_submatrix_eq [DecidableEq K]
     let Φ_I := Φ.submatrix id (Subtype.val : I → K)
     let Φ_J := Φ.submatrix id (Subtype.val : J → K)
     let Φ_L := Φ.submatrix id (Subtype.val : ↥(I \ J) → K)
-    let x_L : ↥(I \ J) → ℝ := fun l ↦ x ⟨l.1, (Finset.mem_sdiff.mp l.2).1⟩
+    let x_L : ↥(I \ J) → ℝ := fun l ↦ x ⟨l.val, (Finset.mem_sdiff.mp l.property).1⟩
     Φ_I *ᵥ x - colRangeProj Φ_J *ᵥ (Φ_I *ᵥ x) =
       Φ_L *ᵥ x_L - colRangeProj Φ_J *ᵥ (Φ_L *ᵥ x_L) := by
   intro Φ_I Φ_J Φ_L x_L
-  let x_J : J → ℝ := fun j ↦ x ⟨j.1, hJI j.2⟩
+  let x_J : J → ℝ := fun j ↦ x ⟨j.val, hJI j.property⟩
   have hprojJ : colRangeProj Φ_J *ᵥ (Φ_J *ᵥ x_J) = Φ_J *ᵥ x_J := by
     rw [mulVec_mulVec, colRangeProj_mul_self]
   rw [submatrix_id_val_mulVec_eq_add_sdiff Φ hJI x, mulVec_add, hprojJ]
@@ -659,7 +664,7 @@ theorem sub_colRangeProj_mulVec_submatrix_eq_of_mulVec_injective [DecidableEq K]
     let Φ_I := Φ.submatrix id (Subtype.val : I → K)
     let Φ_J := Φ.submatrix id (Subtype.val : J → K)
     let Φ_L := Φ.submatrix id (Subtype.val : ↥(I \ J) → K)
-    let x_L : ↥(I \ J) → ℝ := fun l ↦ x ⟨l.1, (Finset.mem_sdiff.mp l.2).1⟩
+    let x_L : ↥(I \ J) → ℝ := fun l ↦ x ⟨l.val, (Finset.mem_sdiff.mp l.property).1⟩
     Φ_I *ᵥ x - colRangeProj Φ_J *ᵥ (Φ_I *ᵥ x) =
       Φ_L *ᵥ x_L - Φ_J *ᵥ ((Φ_Jᵀ * Φ_J)⁻¹ *ᵥ (Φ_Jᵀ *ᵥ (Φ_L *ᵥ x_L))) := by
   intro Φ_I Φ_J Φ_L x_L
@@ -885,7 +890,7 @@ private lemma abs_real_sign_le_one (r : ℝ) : |Real.sign r| ≤ 1 := by
 omit [Fintype d] [DecidableEq K] in
 private lemma submatrix_id_val_mulVec_eq_of_support
     (Φ : Matrix d K ℝ) {I : Finset K} {u : K → ℝ} (hu : ∀ k ∉ I, u k = 0) :
-    (Φ.submatrix id (Subtype.val : I → K)) *ᵥ (fun i : I ↦ u i.1) = Φ *ᵥ u := by
+    (Φ.submatrix id (Subtype.val : I → K)) *ᵥ (fun i : I ↦ u i.val) = Φ *ᵥ u := by
   ext r
   simp only [mulVec, dotProduct, submatrix_apply, id_eq]
   rw [Finset.sum_coe_sort I (fun k ↦ Φ r k * u k)]
@@ -901,7 +906,7 @@ theorem tropp_fuchs_exact_recovery (Φ : Matrix d K ℝ) (I : Finset K) {x : K �
     (hgram : IsUnit ((Φ.submatrix id (Subtype.val : I → K))ᵀ *
       (Φ.submatrix id (Subtype.val : I → K))))
     (s : I → ℝ) (hs_abs : ∀ i : I, |s i| ≤ 1)
-    (hs_sign : ∀ i : I, x i.1 ≠ 0 → s i = Real.sign (x i.1))
+    (hs_sign : ∀ i : I, x i.val ≠ 0 → s i = Real.sign (x i.val))
     (hERC : ‖(((Φ.submatrix id (Subtype.val : ↥Iᶜ → K))ᵀ *
       (Φ.submatrix id (Subtype.val : I → K)) *
       ((Φ.submatrix id (Subtype.val : I → K))ᵀ *
@@ -939,7 +944,7 @@ theorem tropp_fuchs_exact_recovery (Φ : Matrix d K ℝ) (I : Finset K) {x : K �
   have hex_out : ∃ k ∈ Iᶜ, u k ≠ 0 := by
     by_contra hnone; push Not at hnone
     have hu_supp : ∀ k ∉ I, u k = 0 := fun k hk ↦ hnone k (Finset.mem_compl.mpr hk)
-    have hIu : Φ_I *ᵥ (fun i : I ↦ u i.1) = Φ_I *ᵥ (fun i : I ↦ x i.1) := by
+    have hIu : Φ_I *ᵥ (fun i : I ↦ u i.val) = Φ_I *ᵥ (fun i : I ↦ x i.val) := by
       rw [submatrix_id_val_mulVec_eq_of_support Φ hu_supp,
         submatrix_id_val_mulVec_eq_of_support Φ hx_supp, hu]
     have heq_I := hΦ_I_inj hIu
@@ -990,10 +995,10 @@ theorem tropp_fuchs_exact_recovery_sign (Φ : Matrix d K ℝ) (I : Finset K) {x 
       (Φ.submatrix id (Subtype.val : I → K)) *
       ((Φ.submatrix id (Subtype.val : I → K))ᵀ *
         (Φ.submatrix id (Subtype.val : I → K)))⁻¹) *ᵥ
-        (fun i : I ↦ Real.sign (x i.1)))‖ < 1) :
+        (fun i : I ↦ Real.sign (x i.val)))‖ < 1) :
     IsUniqueBasisPursuitMinimizer Φ (Φ *ᵥ x) x :=
-  tropp_fuchs_exact_recovery Φ I hx_supp hgram (fun i : I ↦ Real.sign (x i.1))
-    (fun i ↦ abs_real_sign_le_one (x i.1)) (fun _ _ ↦ rfl) hERC
+  tropp_fuchs_exact_recovery Φ I hx_supp hgram (fun i : I ↦ Real.sign (x i.val))
+    (fun i ↦ abs_real_sign_le_one (x i.val)) (fun _ _ ↦ rfl) hERC
 
 end TroppFuchsERC
 
@@ -1007,40 +1012,41 @@ private lemma submatrix_compl_transpose_mulVec_eq (Ψ Φ : Matrix d K ℝ) (I : 
     {x : K → ℝ} (hx_supp : ∀ k ∉ I, x k = 0) :
     (Ψ.submatrix id (Subtype.val : ↥Iᶜ → K))ᵀ *ᵥ (Φ *ᵥ x) =
       ((Ψᵀ * Φ - 1).submatrix (Subtype.val : ↥Iᶜ → K) (Subtype.val : I → K)) *ᵥ
-        (fun i : I ↦ x i.1) := by
+        (fun i : I ↦ x i.val) := by
   ext j
-  have hj_not : j.1 ∉ I := Finset.mem_compl.mp j.2
-  have hsub : ((Ψ.submatrix id (Subtype.val : ↥Iᶜ → K))ᵀ *ᵥ (Φ *ᵥ x)) j = ((Ψᵀ * Φ) *ᵥ x) j.1 := by
+  have hj_not : j.val ∉ I := Finset.mem_compl.mp j.property
+  have hsub : ((Ψ.submatrix id (Subtype.val : ↥Iᶜ →
+      K))ᵀ *ᵥ (Φ *ᵥ x)) j = ((Ψᵀ * Φ) *ᵥ x) j.val := by
     rw [mulVec_mulVec]; rfl
-  have hc : ∑ k ∈ Iᶜ, (Ψᵀ * Φ) j.1 k * x k = 0 :=
+  have hc : ∑ k ∈ Iᶜ, (Ψᵀ * Φ) j.val k * x k = 0 :=
     Finset.sum_eq_zero fun k hk ↦ by rw [hx_supp k (Finset.mem_compl.mp hk), mul_zero]
-  have hs : (∑ k : I, ((Ψᵀ * Φ) j.1 k.1 - (if j.1 = k.1 then 1 else 0)) * x k) =
-      ∑ k : I, (Ψᵀ * Φ) j.1 k.1 * x k.1 :=
-    Finset.sum_congr rfl fun k _ ↦ by simp [show j.1 ≠ k.1 from fun h ↦ hj_not (h ▸ k.2)]
+  have hs : (∑ k : I, ((Ψᵀ * Φ) j.val k.val - (if j.val = k.val then 1 else 0)) * x k) =
+      ∑ k : I, (Ψᵀ * Φ) j.val k.val * x k.val :=
+    Finset.sum_congr rfl fun k _ ↦ by simp [show j.val ≠ k.val from fun h ↦ hj_not (h ▸ k.property)]
   rw [hsub]
   simp only [mulVec, dotProduct, submatrix_apply, Matrix.sub_apply, Matrix.one_apply]
-  rw [← Finset.sum_add_sum_compl I (fun k ↦ (Ψᵀ * Φ) j.1 k * x k), hc, add_zero, hs,
-    Finset.sum_coe_sort I (fun k ↦ (Ψᵀ * Φ) j.1 k * x k)]
+  rw [← Finset.sum_add_sum_compl I (fun k ↦ (Ψᵀ * Φ) j.val k * x k), hc, add_zero, hs,
+    Finset.sum_coe_sort I (fun k ↦ (Ψᵀ * Φ) j.val k * x k)]
 
 private lemma submatrix_in_transpose_mulVec_eq (Ψ Φ : Matrix d K ℝ) (I : Finset K)
     {x : K → ℝ} (hx_supp : ∀ k ∉ I, x k = 0) :
     (Ψ.submatrix id (Subtype.val : I → K))ᵀ *ᵥ (Φ *ᵥ x) =
-      (fun i : I ↦ x i.1) +
+      (fun i : I ↦ x i.val) +
         ((Ψᵀ * Φ - 1).submatrix (Subtype.val : I → K) (Subtype.val : I → K)) *ᵥ
-          (fun i : I ↦ x i.1) := by
+          (fun i : I ↦ x i.val) := by
   ext i
-  have h1 : ((Ψ.submatrix id (Subtype.val : I → K))ᵀ *ᵥ (Φ *ᵥ x)) i = ((Ψᵀ * Φ) *ᵥ x) i.1 := by
+  have h1 : ((Ψ.submatrix id (Subtype.val : I → K))ᵀ *ᵥ (Φ *ᵥ x)) i = ((Ψᵀ * Φ) *ᵥ x) i.val := by
     rw [mulVec_mulVec]; rfl
-  have h2 : ((Ψᵀ * Φ) *ᵥ x) i.1 = x i.1 + ((Ψᵀ * Φ - 1) *ᵥ x) i.1 := by
+  have h2 : ((Ψᵀ * Φ) *ᵥ x) i.val = x i.val + ((Ψᵀ * Φ - 1) *ᵥ x) i.val := by
     conv_lhs => rw [(add_sub_cancel 1 (Ψᵀ * Φ)).symm, add_mulVec, one_mulVec, Pi.add_apply]
-  have hc : ∑ k ∈ Iᶜ, (Ψᵀ * Φ - (1 : Matrix K K ℝ)) i.1 k * x k = 0 :=
+  have hc : ∑ k ∈ Iᶜ, (Ψᵀ * Φ - (1 : Matrix K K ℝ)) i.val k * x k = 0 :=
     Finset.sum_eq_zero fun k hk ↦ by rw [hx_supp k (Finset.mem_compl.mp hk), mul_zero]
   rw [h1, h2, Pi.add_apply]; congr 1
   simp only [mulVec, dotProduct, submatrix_apply]
-  have hs : (∑ k : I, (Ψᵀ * Φ - (1 : Matrix K K ℝ)) i.1 k.1 * x k) =
-      ∑ k : I, (Ψᵀ * Φ - (1 : Matrix K K ℝ)) i.1 k.1 * x k.1 := rfl
-  rw [hs, Finset.sum_coe_sort I (fun k ↦ (Ψᵀ * Φ - (1 : Matrix K K ℝ)) i.1 k * x k),
-    ← Finset.sum_add_sum_compl I (fun k ↦ (Ψᵀ * Φ - (1 : Matrix K K ℝ)) i.1 k * x k),
+  have hs : (∑ k : I, (Ψᵀ * Φ - (1 : Matrix K K ℝ)) i.val k.val * x k) =
+      ∑ k : I, (Ψᵀ * Φ - (1 : Matrix K K ℝ)) i.val k.val * x k.val := rfl
+  rw [hs, Finset.sum_coe_sort I (fun k ↦ (Ψᵀ * Φ - (1 : Matrix K K ℝ)) i.val k * x k),
+    ← Finset.sum_add_sum_compl I (fun k ↦ (Ψᵀ * Φ - (1 : Matrix K K ℝ)) i.val k * x k),
     hc, add_zero]
 
 /-- **Deterministic thresholding support-separation criterion (exact vector residual form)**:
@@ -1049,18 +1055,18 @@ correlation is strictly smaller than every active correlation. -/
 theorem thresholding_recovery_of_norm_mulVec_lt (Ψ Φ : Matrix d K ℝ) (I : Finset K)
     {x : K → ℝ} (hx_supp : ∀ k ∉ I, x k = 0)
     (hlt : 2 * ‖((Ψᵀ * Φ - 1).submatrix id (Subtype.val : I → K)) *ᵥ
-      (fun i : I ↦ x i.1)‖ < vecMinAbs (fun i : I ↦ x i.1)) :
+      (fun i : I ↦ x i.val)‖ < vecMinAbs (fun i : I ↦ x i.val)) :
     ‖(Ψ.submatrix id (Subtype.val : ↥Iᶜ → K))ᵀ *ᵥ (Φ *ᵥ x)‖ <
       vecMinAbs ((Ψ.submatrix id (Subtype.val : I → K))ᵀ *ᵥ (Φ *ᵥ x)) := by
-  let x_I : I → ℝ := fun i ↦ x i.1
+  let x_I : I → ℝ := fun i ↦ x i.val
   let H_I := (Ψᵀ * Φ - 1).submatrix id (Subtype.val : I → K)
   have hCompl : ‖(Ψ.submatrix id (Subtype.val : ↥Iᶜ → K))ᵀ *ᵥ (Φ *ᵥ x)‖ ≤ ‖H_I *ᵥ x_I‖ := by
     rw [submatrix_compl_transpose_mulVec_eq Ψ Φ I hx_supp]
     refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).mpr fun j ↦ ?_
     have hpt : (((Ψᵀ * Φ - 1).submatrix (Subtype.val : ↥Iᶜ → K) (Subtype.val : I → K)) *ᵥ
-        x_I) j = (H_I *ᵥ x_I) j.1 := rfl
+        x_I) j = (H_I *ᵥ x_I) j.val := rfl
     rw [hpt, Real.norm_eq_abs]
-    simpa only [Real.norm_eq_abs] using norm_le_pi_norm (H_I *ᵥ x_I) j.1
+    simpa only [Real.norm_eq_abs] using norm_le_pi_norm (H_I *ᵥ x_I) j.val
   have hIn : vecMinAbs x_I - ‖H_I *ᵥ x_I‖ ≤
       vecMinAbs ((Ψ.submatrix id (Subtype.val : I → K))ᵀ *ᵥ (Φ *ᵥ x)) := by
     rw [submatrix_in_transpose_mulVec_eq Ψ Φ I hx_supp]
@@ -1068,9 +1074,9 @@ theorem thresholding_recovery_of_norm_mulVec_lt (Ψ Φ : Matrix d K ℝ) (I : Fi
         ‖H_I *ᵥ x_I‖ := by
       refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).mpr fun i ↦ ?_
       have hpt : (((Ψᵀ * Φ - 1).submatrix (Subtype.val : I → K) (Subtype.val : I → K)) *ᵥ
-          x_I) i = (H_I *ᵥ x_I) i.1 := rfl
+          x_I) i = (H_I *ᵥ x_I) i.val := rfl
       rw [hpt, Real.norm_eq_abs]
-      simpa only [Real.norm_eq_abs] using norm_le_pi_norm (H_I *ᵥ x_I) i.1
+      simpa only [Real.norm_eq_abs] using norm_le_pi_norm (H_I *ᵥ x_I) i.val
     linarith [vecMinAbs_sub_pi_norm_le_vecMinAbs_add x_I
       (((Ψᵀ * Φ - 1).submatrix (Subtype.val : I → K) (Subtype.val : I → K)) *ᵥ x_I)]
   linarith
@@ -1081,7 +1087,7 @@ from `Iᶜ`. -/
 theorem thresholding_recovery_of_maxRowEuclideanNorm_lt (Ψ Φ : Matrix d K ℝ) (I : Finset K)
     {x : K → ℝ} (hx_supp : ∀ k ∉ I, x k = 0)
     (hlt : 2 * ((Ψᵀ * Φ - 1).submatrix id (Subtype.val : I → K)).maxRowEuclideanNorm *
-      vecL2Norm (fun i : I ↦ x i.1) < vecMinAbs (fun i : I ↦ x i.1)) :
+      vecL2Norm (fun i : I ↦ x i.val) < vecMinAbs (fun i : I ↦ x i.val)) :
     ‖(Ψ.submatrix id (Subtype.val : ↥Iᶜ → K))ᵀ *ᵥ (Φ *ᵥ x)‖ <
       vecMinAbs ((Ψ.submatrix id (Subtype.val : I → K))ᵀ *ᵥ (Φ *ᵥ x)) :=
   thresholding_recovery_of_norm_mulVec_lt Ψ Φ I hx_supp <|
@@ -1092,10 +1098,10 @@ theorem thresholding_recovery_of_maxRowEuclideanNorm_lt (Ψ Φ : Matrix d K ℝ)
 /-- **Deterministic thresholding recovery via entrywise coherence (`entryMaxNorm`)**. -/
 theorem thresholding_recovery_of_entryMaxNorm_lt (Ψ Φ : Matrix d K ℝ) (I : Finset K)
     {x : K → ℝ} (hx_supp : ∀ k ∉ I, x k = 0)
-    (hlt : 2 * (Ψᵀ * Φ - 1).entryMaxNorm * vecL1Norm x < vecMinAbs (fun i : I ↦ x i.1)) :
+    (hlt : 2 * (Ψᵀ * Φ - 1).entryMaxNorm * vecL1Norm x < vecMinAbs (fun i : I ↦ x i.val)) :
     ‖(Ψ.submatrix id (Subtype.val : ↥Iᶜ → K))ᵀ *ᵥ (Φ *ᵥ x)‖ <
       vecMinAbs ((Ψ.submatrix id (Subtype.val : I → K))ᵀ *ᵥ (Φ *ᵥ x)) := by
-  let x_I : I → ℝ := fun i ↦ x i.1
+  let x_I : I → ℝ := fun i ↦ x i.val
   let H_I := (Ψᵀ * Φ - 1).submatrix id (Subtype.val : I → K)
   have hl1 : vecL1Norm x_I = vecL1Norm x := by
     have hc : ∑ k ∈ Iᶜ, |x k| = 0 :=
@@ -1116,7 +1122,7 @@ theorem thresholding_recovery_of_entryMaxNorm_lt (Ψ Φ : Matrix d K ℝ) (I : F
 theorem thresholding_recovery_std_of_maxRowEuclideanNorm_lt (Φ : Matrix d K ℝ) (I : Finset K)
     {x : K → ℝ} (hx_supp : ∀ k ∉ I, x k = 0)
     (hlt : 2 * ((Φᵀ * Φ - 1).submatrix id (Subtype.val : I → K)).maxRowEuclideanNorm *
-      vecL2Norm (fun i : I ↦ x i.1) < vecMinAbs (fun i : I ↦ x i.1)) :
+      vecL2Norm (fun i : I ↦ x i.val) < vecMinAbs (fun i : I ↦ x i.val)) :
     ‖(Φ.submatrix id (Subtype.val : ↥Iᶜ → K))ᵀ *ᵥ (Φ *ᵥ x)‖ <
       vecMinAbs ((Φ.submatrix id (Subtype.val : I → K))ᵀ *ᵥ (Φ *ᵥ x)) :=
   thresholding_recovery_of_maxRowEuclideanNorm_lt Φ Φ I hx_supp hlt
@@ -1149,7 +1155,7 @@ private lemma submatrix_transpose_mul_submatrix_eq_submatrix_sub_one
     (Ψ.submatrix id (Subtype.val : A → K))ᵀ * (Φ.submatrix id (Subtype.val : B → K)) =
       (Ψᵀ * Φ - 1).submatrix (Subtype.val : A → K) (Subtype.val : B → K) := by
   ext a b
-  have hab : a.1 ≠ b.1 := fun h ↦ (Finset.disjoint_left.mp hdisj a.2) (h ▸ b.2)
+  have hab : a.val ≠ b.val := fun h ↦ (Finset.disjoint_left.mp hdisj a.property) (h ▸ b.property)
   simp [Matrix.mul_apply, Matrix.one_apply_ne hab]
 
 private lemma submatrix_transpose_mul_submatrix_self_sub_one
@@ -1186,8 +1192,8 @@ theorem omp_step_recovery_of_maxRowEuclideanNorm_lt [Fintype K] (Ψ Φ : Matrix 
     (hgram_I : ‖(Φ.submatrix id (Subtype.val : I → K))ᵀ *
       (Φ.submatrix id (Subtype.val : I → K)) - 1‖ ≤ r)
     (hlt : 2 * ((Ψᵀ * Φ - 1).submatrix id (Subtype.val : I → K)).maxRowEuclideanNorm *
-      vecL2Norm (fun l : ↥(I \ J) ↦ x l.1) <
-        (1 - r) * ‖(fun l : ↥(I \ J) ↦ x l.1)‖) :
+      vecL2Norm (fun l : ↥(I \ J) ↦ x l.val) <
+        (1 - r) * ‖(fun l : ↥(I \ J) ↦ x l.val)‖) :
     let Φ_J := Φ.submatrix id (Subtype.val : J → K)
     let r_J := Φ *ᵥ x - colRangeProj Φ_J *ᵥ (Φ *ᵥ x)
     ‖(Ψ.submatrix id (Subtype.val : ↥Iᶜ → K))ᵀ *ᵥ r_J‖ <
@@ -1198,10 +1204,10 @@ theorem omp_step_recovery_of_maxRowEuclideanNorm_lt [Fintype K] (Ψ Φ : Matrix 
   let Ψ_L := Ψ.submatrix id (Subtype.val : ↥(I \ J) → K)
   let Ψ_Compl := Ψ.submatrix id (Subtype.val : ↥Iᶜ → K)
   let H_I := (Ψᵀ * Φ - 1).submatrix id (Subtype.val : I → K)
-  let x_L : ↥(I \ J) → ℝ := fun l ↦ x l.1
+  let x_L : ↥(I \ J) → ℝ := fun l ↦ x l.val
   have h1r_pos : 0 < 1 - r := sub_pos.mpr hr
-  let embJ : J → I := fun j ↦ ⟨j.1, hJI j.2⟩
-  let embL : ↥(I \ J) → I := fun l ↦ ⟨l.1, (Finset.mem_sdiff.mp l.2).1⟩
+  let embJ : J → I := fun j ↦ ⟨j.val, hJI j.property⟩
+  let embL : ↥(I \ J) → I := fun l ↦ ⟨l.val, (Finset.mem_sdiff.mp l.property).1⟩
   have hembJ : Function.Injective embJ := fun a b h ↦ Subtype.ext (by simpa [embJ] using h)
   have hembL : Function.Injective embL := fun a b h ↦ Subtype.ext (by simpa [embL] using h)
   have hgram_J : ‖Φ_Jᵀ * Φ_J - 1‖ ≤ r := by
@@ -1216,7 +1222,7 @@ theorem omp_step_recovery_of_maxRowEuclideanNorm_lt [Fintype K] (Ψ Φ : Matrix 
   have hJL_norm : ‖Φ_Jᵀ * Φ_L‖ ≤ r := by
     have hJL_sub : Φ_Jᵀ * Φ_L = (Φ_Iᵀ * Φ_I - 1).submatrix embJ embL := by
       ext j l
-      have hne : j.1 ≠ l.1 := fun h ↦ (Finset.mem_sdiff.mp l.2).2 (h ▸ j.2)
+      have hne : j.val ≠ l.val := fun h ↦ (Finset.mem_sdiff.mp l.property).2 (h ▸ j.property)
       have hne' : embJ j ≠ embL l := fun h ↦ hne (congrArg Subtype.val h)
       simp [Φ_J, Φ_L, Φ_I, embJ, embL, Matrix.mul_apply, Matrix.one_apply_ne hne']
     rw [hJL_sub]; exact (l2_opNorm_submatrix_le _ hembJ hembL).trans hgram_I
@@ -1237,7 +1243,7 @@ theorem omp_step_recovery_of_maxRowEuclideanNorm_lt [Fintype K] (Ψ Φ : Matrix 
   have hr_J_eq : r_J = Φ_L *ᵥ x_L - Φ_J *ᵥ z := by
     simp only [r_J, ← submatrix_id_val_mulVec_eq_of_support Φ hx_supp]
     simpa only [Φ_I, Φ_J, Φ_L, x_L, z] using
-      sub_colRangeProj_mulVec_submatrix_eq_of_mulVec_injective Φ hJI hJ_inj (fun i : I ↦ x i.1)
+      sub_colRangeProj_mulVec_submatrix_eq_of_mulVec_injective Φ hJI hJ_inj (fun i : I ↦ x i.val)
   have hdisjCI : Disjoint Iᶜ (I \ J) :=
     Finset.disjoint_left.mpr fun _ hk hk' ↦ (Finset.mem_compl.mp hk) (Finset.mem_sdiff.mp hk').1
   have hdisjCJ : Disjoint Iᶜ J :=
@@ -1285,8 +1291,8 @@ theorem omp_step_recovery [Fintype K] (Φ : Matrix d K ℝ) (I J : Finset K)
     (hgram_I : ‖(Φ.submatrix id (Subtype.val : I → K))ᵀ *
       (Φ.submatrix id (Subtype.val : I → K)) - 1‖ ≤ r)
     (hlt : 2 * ((Φᵀ * Φ - 1).submatrix id (Subtype.val : I → K)).maxRowEuclideanNorm *
-      vecL2Norm (fun l : ↥(I \ J) ↦ x l.1) <
-        (1 - r) * ‖(fun l : ↥(I \ J) ↦ x l.1)‖) :
+      vecL2Norm (fun l : ↥(I \ J) ↦ x l.val) <
+        (1 - r) * ‖(fun l : ↥(I \ J) ↦ x l.val)‖) :
     let Φ_J := Φ.submatrix id (Subtype.val : J → K)
     let r_J := Φ *ᵥ x - colRangeProj Φ_J *ᵥ (Φ *ᵥ x)
     (I \ J).Nonempty ∧
@@ -1302,15 +1308,15 @@ theorem omp_step_recovery [Fintype K] (Φ : Matrix d K ℝ) (I J : Finset K)
     by_contra hne
     rw [Finset.not_nonempty_iff_eq_empty] at hne
     have h0 : (Φ.submatrix id (Subtype.val : ↥(I \ J) → K))ᵀ *ᵥ r_J = 0 := by
-      ext l; exact False.elim (Finset.notMem_empty l.1 (hne ▸ l.2))
+      ext l; exact False.elim (Finset.notMem_empty l.val (hne ▸ l.property))
     rw [h0, norm_zero] at hsep
     exact absurd hsep (not_lt_of_ge (norm_nonneg _))
   refine ⟨hL_ne, hsep, hJ0, fun k hk ↦ ?_⟩
   have hlt_l : ‖(Φ.submatrix id (Subtype.val : ↥(I \ J) → K))ᵀ *ᵥ r_J‖ ≤ |(Φᵀ *ᵥ r_J) k| := by
     refine (pi_norm_le_iff_of_nonneg (abs_nonneg _)).mpr fun l ↦ ?_
-    have hptL : ((Φ.submatrix id (Subtype.val : ↥(I \ J) → K))ᵀ *ᵥ r_J) l = (Φᵀ *ᵥ r_J) l.1 := rfl
+    have hptL : ((Φ.submatrix id (Subtype.val : ↥(I \ J) → K))ᵀ *ᵥ r_J) l = (Φᵀ *ᵥ r_J) l.val := rfl
     rw [hptL, Real.norm_eq_abs]
-    exact hk l.1
+    exact hk l.val
   by_contra hkL
   rw [Finset.mem_sdiff] at hkL
   by_cases hkI : k ∈ I
@@ -1356,7 +1362,7 @@ theorem exists_isUniqueBasisPursuitMinimizer_fin3 :
         (Φ.submatrix id (Subtype.val : ({0} : Finset (Fin 3)) → Fin 3)) *
         ((Φ.submatrix id (Subtype.val : ({0} : Finset (Fin 3)) → Fin 3))ᵀ *
           (Φ.submatrix id (Subtype.val : ({0} : Finset (Fin 3)) → Fin 3)))⁻¹) *ᵥ
-          (fun i : ({0} : Finset (Fin 3)) ↦ Real.sign (x i.1)))‖ < 1 := by
+          (fun i : ({0} : Finset (Fin 3)) ↦ Real.sign (x i.val)))‖ < 1 := by
       rw [hgram_eq, inv_one, Matrix.mul_one]
       refine ((pi_norm_le_iff_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2)).mpr fun ⟨j, hj⟩ ↦ ?_)
         |>.trans_lt (by norm_num)
@@ -1421,7 +1427,7 @@ theorem tropp_fuchs_threshold_sharp_fin2 :
         (Φ.submatrix id (Subtype.val : I → Fin 2)) *
         ((Φ.submatrix id (Subtype.val : I → Fin 2))ᵀ *
           (Φ.submatrix id (Subtype.val : I → Fin 2)))⁻¹) *ᵥ
-          (fun i : I ↦ Real.sign (x i.1)))‖ = 1 ∧
+          (fun i : I ↦ Real.sign (x i.val)))‖ = 1 ∧
       IsBasisPursuitMinimizer Φ (Φ *ᵥ x) x ∧
       ¬ IsUniqueBasisPursuitMinimizer Φ (Φ *ᵥ x) x := by
   dsimp only
@@ -1435,24 +1441,24 @@ theorem tropp_fuchs_threshold_sharp_fin2 :
       (Φ.submatrix id (Subtype.val : I → Fin 2)) *
       ((Φ.submatrix id (Subtype.val : I → Fin 2))ᵀ *
         (Φ.submatrix id (Subtype.val : I → Fin 2)))⁻¹) *ᵥ
-        (fun i : I ↦ Real.sign (x i.1)))‖ = 1 := by
+        (fun i : I ↦ Real.sign (x i.val)))‖ = 1 := by
     rw [hgram_eq, inv_one, Matrix.mul_one]
     have hval (j : ↥Iᶜ) :
         (((Φ.submatrix id (Subtype.val : ↥Iᶜ → Fin 2))ᵀ *
           (Φ.submatrix id (Subtype.val : I → Fin 2))) *ᵥ
-          (fun i : I ↦ Real.sign (x i.1))) j = 1 := by
+          (fun i : I ↦ Real.sign (x i.val))) j = 1 := by
       rcases j with ⟨j, hj⟩
       have hj1 : j = 1 := by fin_cases j <;> simp_all [I]
       subst hj1
       simp only [mulVec, dotProduct, Matrix.mul_apply, transpose_apply, submatrix_apply, id_eq]
       rw [Finset.univ_unique, Finset.sum_singleton]
-      have hdef : ((default : ↥I) : Fin 2) = 0 := Finset.mem_singleton.mp (default : ↥I).2
+      have hdef : ((default : ↥I) : Fin 2) = 0 := Finset.mem_singleton.mp (default : ↥I).property
       rw [hdef]; norm_num [Φ, x]
     refine le_antisymm ((pi_norm_le_iff_of_nonneg zero_le_one).mpr fun j ↦ ?_) ?_
     · rw [hval j]; simp
     · have hc1 : (1 : Fin 2) ∈ Iᶜ := by decide
       have h1 := norm_le_pi_norm (((Φ.submatrix id (Subtype.val : ↥Iᶜ → Fin 2))ᵀ *
-        (Φ.submatrix id (Subtype.val : I → Fin 2))) *ᵥ (fun i : I ↦ Real.sign (x i.1))) ⟨1, hc1⟩
+        (Φ.submatrix id (Subtype.val : I → Fin 2))) *ᵥ (fun i : I ↦ Real.sign (x i.val))) ⟨1, hc1⟩
       rwa [hval ⟨1, hc1⟩, Real.norm_eq_abs, abs_one] at h1
   refine ⟨hgram_eq ▸ isUnit_one, hnorm, ⟨rfl, fun u hu ↦ ?_⟩, fun huniq ↦ ?_⟩
   · have hsum : u 0 + u 1 = 1 := by

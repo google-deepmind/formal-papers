@@ -203,7 +203,7 @@ private lemma map_sum_pi_stdGaussianReal (ι : Type*) [Fintype ι] :
     simp [RCLike.inner_apply, mul_comm]
   rw [Finset.prod_congr rfl fun (_ : ι) _ ↦ hfac]
   rw [Finset.prod_const, Finset.card_univ, charFun_gaussianReal,
-    charFun_gaussianReal, ← Complex.exp_nat_mul]
+    charFun_gaussianReal, ← Complex.exp_natCast_mul]
   congr 1
   simp only [Complex.ofReal_zero, mul_zero, zero_mul, NNReal.coe_one, Complex.ofReal_one,
     one_mul, zero_sub]
@@ -268,7 +268,7 @@ private lemma map_sampleMean_sampleSumSqDev_pi_stdGaussianReal
   have hind := (iIndepFun_orthogonalProjectionOnto_stdGaussian fam hfam).indepFun
     (by decide : (0 : Fin 2) ≠ 1)
   have hm1 : Measurable (fun v : fam 0 ↦ (v : EuclideanSpace ℝ ι) hi₀) :=
-    (EuclideanSpace.proj hi₀).continuous.measurable.comp continuous_subtype_val.measurable
+    (EuclideanSpace.proj hi₀).continuous.measurable.comp continuous_subtypeVal.measurable
   have hm2 : Measurable (fun v : fam 1 ↦ ‖v‖ ^ 2) :=
     continuous_norm.measurable.pow_const 2
   have hind_scalars := hind.comp hm1 hm2
@@ -303,7 +303,7 @@ private lemma map_sampleMean_sampleSumSqDev_pi_stdGaussianReal
     have hmK : Measurable (fun x : EuclideanSpace ℝ ι ↦
         (K.orthogonalProjectionOnto x : EuclideanSpace ℝ ι) hi₀) :=
       (EuclideanSpace.proj hi₀).continuous.measurable.comp
-        (continuous_subtype_val.measurable.comp K.orthogonalProjectionOnto.continuous.measurable)
+        (continuous_subtypeVal.measurable.comp K.orthogonalProjectionOnto.continuous.measurable)
     change Measure.map (fun x : EuclideanSpace ℝ ι ↦
         (K.orthogonalProjectionOnto x : EuclideanSpace ℝ ι) hi₀)
         (stdGaussian (EuclideanSpace ℝ ι)) = _
@@ -834,11 +834,11 @@ theorem map_sampleMean_sampleSumSqDev_pi_gaussianReal_two_zero_one :
   have h := map_sampleMean_sampleSumSqDev_pi_gaussianReal_fin (n := 2) (by decide : 0 < 2) 0
     (σ := 1) one_pos
   have hvar : (⟨(1 : ℝ) ^ 2, sq_nonneg (1 : ℝ)⟩ : ℝ≥0) = 1 := by
-    apply Subtype.ext
+    apply NNReal.coe_injective
     change (1 : ℝ) ^ 2 = 1
     norm_num
   have hvar2 : (⟨(1 : ℝ) ^ 2 / ((2 : ℕ) : ℝ), by positivity⟩ : ℝ≥0) = ⟨1 / 2, by norm_num⟩ := by
-    apply Subtype.ext
+    apply NNReal.coe_injective
     change (1 : ℝ) ^ 2 / ((2 : ℕ) : ℝ) = 1 / 2
     norm_num
   have hdeg : ((2 : ℕ) : ℝ) - 1 = 1 := by norm_num

@@ -91,6 +91,8 @@ block Hessians on real inner product and Hilbert spaces:
 * C. Jin, P. Netrapalli, and M. I. Jordan, *What is local optimality in nonconvex-nonconcave
   minimax optimization?*, Proc. 37th International Conference on Machine Learning (ICML 2020),
   PMLR **119**, 4880–4889, arXiv:1902.00618.
+* Geetika, Somya Tyagi, Bapi Chatterjee, *Federated Instrumental Variable Analysis via Federated
+  Generalized Method of Moments*, arXiv:2505.21012 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

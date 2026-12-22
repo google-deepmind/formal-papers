@@ -37,6 +37,12 @@ analytic removable-singularity and open-dense continuity-extension infrastructur
   `RuijsenaarsMacdonald.ruijsenaarsCommSum_eq_neg_of_dense_goodTuple`: open-dense nonvanishing loci
   and
   continuity extension from generic tuples.
+
+## References
+
+* Masatoshi Noumi, Ayako Sano, *An infinite family of higher-order difference operators that
+  commute with Ruijsenaars operators of type A*, arXiv:2012.03135 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -148,7 +154,7 @@ theorem ruijsenaarsCommSum_const_mul_exp_sq_comp_mul (f : ℂ → ℂ) {m : ℕ}
     rw [hLHS_num, hLHS_den, mul_div_mul_left _ _ (mul_ne_zero (pow_ne_zero 2 hC) hexp_den),
       mul_div_assoc]
   simp_rw [hterm, Finset.prod_mul_distrib, Finset.prod_const, hI_card, hIc_card, ← pow_mul,
-    ← Complex.exp_nat_mul]
+    ← Complex.exp_natCast_mul]
   congr 2; push_cast [Nat.cast_sub hp_le]; ring
 
 /-- Reindexing invariance of `RuijsenaarsMacdonald.ruijsenaarsCommSum` under a permutation of

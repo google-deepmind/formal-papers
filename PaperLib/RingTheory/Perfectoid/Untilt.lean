@@ -2,32 +2,32 @@ module
 
 public import PaperLib.RingTheory.Perfectoid.IntegralPermanence.Permanence
 public import PaperLib.RingTheory.Perfectoid.IntegralPermanence.PreTilt
+public import TauCeti.RingTheory.WittVector.Quotient
 
-import PaperLib.RingTheory.WittVector.Truncated
 import TauCeti.RingTheory.Teichmuller
-import TauCeti.RingTheory.WittVector.Primitive.Quotient
 
 /-!
 # Distinguished Witt Quotients, Integral Untilts, and Canonical Tilt Recovery
 
 Fix a prime `p`. For a `(ϖ)`-adically complete perfect `𝔽_p`-algebra `S` and a distinguished Witt
 vector `ξ ∈ WittVector p S` with `ξ.coeff 0 ∈ (Ideal.span {ϖ}).radical`, set
-`A := WittVector p S ⧸ Ideal.span {ξ}`. This module formalizes the bidirectional untilt and
-tilt-recovery equivalence:
+`A := WittVector p S ⧸ Ideal.span {ξ}`. Building on `TauCeti.RingTheory.WittVector.Quotient`
+(`Ideal.wittVectorQuotientPEquiv`), `TauCeti.RingTheory.Perfectoid.Integral.Tilt`
+(`IsIntegralPerfectoid.isAdicComplete_span_coeff_zero`), and
+`TauCeti.RingTheory.Perfectoid.Integral.Untilt` (`Ideal.equivPreTiltQuotient`,
+`WittVector.IsDistinguished.isIntegralPerfectoid_quotient`), this module formalizes the remaining
+unfolding, nonunit, converse-reconstruction, and witness results:
 
 1. **Radical principal completeness & `Perfection` quotient ring isomorphism**:
    `(ϖ)`-adic completeness passes to any `a ∈ (Ideal.span {ϖ}).radical`
    (`IsAdicComplete.span_singleton_of_mem_radical`), and `Perfection.quotientMulEquiv p I` upgrades
    in characteristic `p` to `Perfection.modIdealRingEquiv p I`.
-2. **Mod-`p` reduction & integral perfectoidness of `W(S) ⧸ (ξ)`**:
-   zeroth Witt coordinates induce `ModP A p ≃+* S ⧸ Ideal.span {ξ.coeff 0}`
-   (`WittVector.IsDistinguished.modPQuotientEquiv`), `(p : A)` is a unit iff `ϖ` is a unit, and `A`
-   is unconditionally integral perfectoid at `p` (`isIntegralPerfectoid_quotient`).
-3. **Canonical tilt recovery & Fontaine `θ_A` intertwining**:
-   under `[Fact ¬IsUnit (p : A)]`, `WittVector.IsDistinguished.preTiltQuotientEquiv` gives
-   `S ≃+* PreTilt A p` with `(τ_ξ s).untilt = q_ξ ([s]_p)`, lifting to `wittPreTiltQuotientEquiv`
-   with `θ_A ∘ W(τ_ξ) = q_ξ`, `ker θ_A = (W(τ_ξ) ξ)`, and `W(PreTilt A p) ⧸ ker θ_A ≃+* A`.
-4. **Converse reconstruction & nontrivial witness**:
+2. **Mod-`p` nonunit & characteristic-`p` properties of `W(S) ⧸ (ξ)`**:
+   `(p : A)` is a unit iff `ϖ` is a unit (`WittVector.IsDistinguished.isUnit_natCast_quotient_iff`),
+   `S ⧸ Ideal.span {ξ.coeff 0}` has characteristic `p` under `[Fact ¬IsUnit (p : A)]`, and
+   reduction of `I.equivPreTiltQuotient.symm` modulo `I.map constantCoeff` agrees with
+   `I.wittVectorQuotientPEquiv (PreTilt.coeff 0 x)` (`Ideal.mk_equivPreTiltQuotient_symm`).
+3. **Quotient equivalence `W(PreTilt B p) ⧸ ker θ_B ≃+* B` & converse reconstruction**:
    for integral perfectoid `B` with `¬IsUnit (p : B)` and `ker θ_B = (η)`, `PreTilt B p` is
    `(η.coeff 0)`-adically complete, `η` is distinguished, and `W(PreTilt B p) ⧸ (η) ≃+* B`,
    witnessed nontrivially in mixed characteristic on `PreTilt (powerBoundedSubring ℂ_[p]) p`.
@@ -37,25 +37,23 @@ tilt-recovery equivalence:
 * `IsAdicComplete.span_singleton_of_mem_radical`, `Perfection.modIdealRingEquiv`
 * `WittVector.IsDistinguished.span_pair_p_eq`,
   `WittVector.IsDistinguished.map_span_p_teichmuller_coeff_zero`,
-  `WittVector.IsDistinguished.modPQuotientEquiv`,
   `WittVector.IsDistinguished.isUnit_natCast_quotient_iff`,
   `WittVector.IsDistinguished.not_isUnit_natCast_quotient_iff`,
   `WittVector.IsDistinguished.not_isUnit_natCast_quotient`,
-  `WittVector.IsDistinguished.fact_not_isUnit_natCast_quotient`
-* `WittVector.IsDistinguished.charP_quotient_coeff_zero`,
-  `WittVector.IsDistinguished.preTiltQuotientEquiv`,
-  `WittVector.IsDistinguished.untilt_preTiltQuotientEquiv`,
-  `WittVector.IsDistinguished.wittPreTiltQuotientEquiv`,
-  `WittVector.IsDistinguished.fontaineTheta_wittPreTiltQuotientEquiv`,
-  `WittVector.IsDistinguished.fontaineTheta_comp_wittPreTiltQuotientEquiv`,
-  `WittVector.IsDistinguished.ker_fontaineTheta_quotient`,
-  `WittVector.IsDistinguished.isIntegralPerfectoid_quotient`,
+  `WittVector.IsDistinguished.fact_not_isUnit_natCast_quotient`,
+  `WittVector.IsDistinguished.charP_quotient_coeff_zero`,
   `WittVector.IsDistinguished.quotientKerFontaineThetaQuotientEquiv`
+* `Ideal.mk_equivPreTiltQuotient_symm`
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.quotientKerFontaineThetaEquiv`,
-  `TauCeti.Perfectoid.IsIntegralPerfectoid.isAdicComplete_preTilt_of_ker_fontaineTheta_eq_span`,
   `TauCeti.Perfectoid.IsIntegralPerfectoid.quotientSpanFontaineThetaEquiv`,
   `TauCeti.Perfectoid.IsIntegralPerfectoid.untilt_converse_of_ker_fontaineTheta_eq_span`,
   `TauCeti.Perfectoid.exists_nontrivial_untilt_and_preTilt_recovery`
+
+## References
+
+* Gessica Alecci, Ihsane Hadeg, Franziska Jahnke, Margarete Ketelsen, Isabella Negrini,
+  *Definability via the tilting correspondence*, arXiv:2605.23466 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -135,7 +133,7 @@ end QuotientRingEquiv
 
 end Perfection
 
-/-! ### Distinguished Witt quotients, integral perfectoidness, and canonical tilt recovery -/
+/-! ### Distinguished Witt quotients and canonical tilt recovery -/
 
 namespace WittVector.IsDistinguished
 
@@ -162,57 +160,22 @@ theorem map_span_p_teichmuller_coeff_zero (hξ : ξ.IsDistinguished) :
   rw [← hξ.span_pair_p_eq, map_span, Set.image_pair, Ideal.Quotient.mk_singleton_self,
     span_insert_zero, map_natCast]
 
-/-- Canonical ring isomorphism `(𝕎 S ⧸ (ξ)) ⧸ (p) ≃+* S ⧸ (ξ₀)` induced by reduction of zeroth Witt
-coordinates for any distinguished Witt vector `ξ ∈ 𝕎 S`. -/
-noncomputable def modPQuotientEquiv (hξ : ξ.IsDistinguished) :
-    ModP (𝕎 S ⧸ span {ξ}) p ≃+* S ⧸ span {ξ.coeff 0} :=
-  (quotEquivOfEq (hξ.map_span_p_teichmuller_coeff_zero.symm.trans
-      (hξ.map_span_p_teichmuller (dvd_refl _)))).trans
-    (hξ.quotientTeichmullerEquiv (dvd_refl _))
-
-/-- Explicit characterization of `WittVector.IsDistinguished.modPQuotientEquiv` as the ring
-homomorphism intertwining the double quotient map with `constantCoeff`. -/
-theorem modPQuotientEquiv_def (hξ : ξ.IsDistinguished) :
-    (hξ.modPQuotientEquiv.toRingHom.comp
-        (Ideal.Quotient.mk (span {(p : 𝕎 S ⧸ span {ξ})}))).comp (Ideal.Quotient.mk (span {ξ})) =
-      (Ideal.Quotient.mk (span {ξ.coeff 0})).comp constantCoeff := by
-  ext w
-  rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    RingHom.coe_coe, modPQuotientEquiv, RingEquiv.trans_apply, quotEquivOfEq_mk,
-    quotientTeichmullerEquiv_mk_mk, constantCoeff_apply]
-
-/-- Evaluating `hξ.modPQuotientEquiv` on the double quotient class of `w` yields the class of
-`w.coeff 0` modulo `ξ.coeff 0`. -/
-@[simp, grind =]
-theorem modPQuotientEquiv_mk_mk (hξ : ξ.IsDistinguished) (w : 𝕎 S) :
-    hξ.modPQuotientEquiv
-        (Ideal.Quotient.mk (span {(p : 𝕎 S ⧸ span {ξ})}) (Ideal.Quotient.mk (span {ξ}) w)) =
-      Ideal.Quotient.mk (span {ξ.coeff 0}) (w.coeff 0) :=
-  RingHom.congr_fun hξ.modPQuotientEquiv_def w
-
-/-- Evaluating `hξ.modPQuotientEquiv.symm` on the class of `s` modulo `ξ.coeff 0` yields the double
-quotient class of `teichmuller p s`. -/
-@[simp, grind =]
-theorem modPQuotientEquiv_symm_mk (hξ : ξ.IsDistinguished) (s : S) :
-    hξ.modPQuotientEquiv.symm (Ideal.Quotient.mk (span {ξ.coeff 0}) s) =
-      Ideal.Quotient.mk (span {(p : 𝕎 S ⧸ span {ξ})})
-        (Ideal.Quotient.mk (span {ξ}) (teichmuller p s)) := by
-  rw [RingEquiv.symm_apply_eq, modPQuotientEquiv_mk_mk, teichmuller_coeff_zero]
-
 /-- Over a `(ϖ)`-adically complete perfect `𝔽_p`-algebra `S`, `(p : 𝕎 S ⧸ (ξ))` is a unit if and
 only if `ϖ` is a unit of `S`. -/
-theorem isUnit_natCast_quotient_iff (hξ : ξ.IsDistinguished) (hξ₀ : ξ.coeff 0 ∈ (span {ϖ}).radical)
-    [IsAdicComplete (span {ϖ}) S] :
+theorem isUnit_natCast_quotient_iff (_hξ : ξ.IsDistinguished)
+    (hξ₀ : ξ.coeff 0 ∈ (span {ϖ}).radical) [IsAdicComplete (span {ϖ}) S] :
     IsUnit (p : 𝕎 S ⧸ span {ξ}) ↔ IsUnit ϖ := by
   constructor
   · intro hp
     have hsubA : Subsingleton (ModP (𝕎 S ⧸ span {ξ}) p) :=
       Ideal.Quotient.subsingleton_iff.mpr
         (Ideal.eq_top_of_isUnit_mem _ (mem_span_singleton_self _) hp)
-    have hsubS : Subsingleton (S ⧸ span {ξ.coeff 0}) :=
-      hξ.modPQuotientEquiv.symm.injective.subsingleton
+    have hsubS : Subsingleton (S ⧸ (span {ξ}).map (constantCoeff : 𝕎 S →+* S)) :=
+      (span {ξ}).wittVectorQuotientPEquiv.symm.injective.subsingleton
+    have hmap : (span {ξ}).map (constantCoeff : 𝕎 S →+* S) = span {ξ.coeff 0} := by
+      simp [Ideal.map_span]
     have hu0 : IsUnit (ξ.coeff 0) :=
-      span_singleton_eq_top.mp (Ideal.Quotient.subsingleton_iff.mp hsubS)
+      span_singleton_eq_top.mp (hmap ▸ Ideal.Quotient.subsingleton_iff.mp hsubS)
     obtain ⟨m, hm⟩ := hξ₀
     exact isUnit_of_dvd_unit (mem_span_singleton.mp hm) (hu0.pow m)
   · intro hϖ
@@ -248,236 +211,27 @@ theorem fact_not_isUnit_natCast_quotient (hξ : ξ.IsDistinguished)
     Fact ¬IsUnit (p : 𝕎 S ⧸ span {ξ}) :=
   ⟨hξ.not_isUnit_natCast_quotient hξ₀⟩
 
-/-- When `p` is not a unit in `𝕎 S ⧸ (ξ)`, `S ⧸ (ξ₀) ≅ ModP (𝕎 S ⧸ (ξ)) p` has characteristic `p`.
--/
-theorem charP_quotient_coeff_zero (hξ : ξ.IsDistinguished)
+/-- When `p` is not a unit in `𝕎 S ⧸ (ξ)`, `S ⧸ (ξ₀)` has characteristic `p`. -/
+theorem charP_quotient_coeff_zero (_hξ : ξ.IsDistinguished)
     [Fact ¬IsUnit (p : 𝕎 S ⧸ span {ξ})] :
     CharP (S ⧸ span {ξ.coeff 0}) p := by
   have : Nontrivial (ModP (𝕎 S ⧸ span {ξ}) p) := inferInstance
-  have : Nontrivial (S ⧸ span {ξ.coeff 0}) := hξ.modPQuotientEquiv.symm.toEquiv.nontrivial
+  have : Nontrivial (S ⧸ (span {ξ}).map (constantCoeff : 𝕎 S →+* S)) :=
+    (span {ξ}).wittVectorQuotientPEquiv.symm.toEquiv.nontrivial
+  have hmap : (span {ξ}).map (constantCoeff : 𝕎 S →+* S) = span {ξ.coeff 0} := by
+    simp [Ideal.map_span]
+  have : Nontrivial (S ⧸ span {ξ.coeff 0}) := hmap ▸ this
   exact (CharP.charP_iff_prime_eq_zero (Fact.out : p.Prime)).mpr
     (by rw [← map_natCast (Ideal.Quotient.mk _), CharP.cast_eq_zero S p, map_zero])
 
-/-- Canonical tilt-recovery ring isomorphism `τ_ξ : S ≃+* PreTilt (𝕎 S ⧸ (ξ)) p`, defined as the
-composite `S ≃+* Perfection S p ≃+* Perfection (S ⧸ (ξ₀)) p ≃+* PreTilt (𝕎 S ⧸ (ξ)) p`. -/
-noncomputable def preTiltQuotientEquiv (hξ : ξ.IsDistinguished)
-    (hξ₀ : ξ.coeff 0 ∈ (span {ϖ}).radical) [IsAdicComplete (span {ϖ}) S]
-    [Fact ¬IsUnit (p : 𝕎 S ⧸ span {ξ})] :
-    S ≃+* PreTilt (𝕎 S ⧸ span {ξ}) p :=
-  let : CharP (S ⧸ span {ξ.coeff 0}) p := hξ.charP_quotient_coeff_zero
-  let : IsAdicComplete (span {ξ.coeff 0}) S := IsAdicComplete.span_singleton_of_mem_radical hξ₀
-  ((PerfectionMap.id p S).equiv.trans (Perfection.modIdealRingEquiv p (span {ξ.coeff 0}))).trans
-    (Perfection.mapEquiv p hξ.modPQuotientEquiv.symm)
-
-/-- Explicit composite formula for `WittVector.IsDistinguished.preTiltQuotientEquiv` as a ring
-homomorphism. -/
-theorem preTiltQuotientEquiv_def (hξ : ξ.IsDistinguished)
-    (hξ₀ : ξ.coeff 0 ∈ (span {ϖ}).radical) [IsAdicComplete (span {ϖ}) S]
-    [Fact ¬IsUnit (p : 𝕎 S ⧸ span {ξ})] :
-    let : CharP (S ⧸ span {ξ.coeff 0}) p := hξ.charP_quotient_coeff_zero
-    let : IsAdicComplete (span {ξ.coeff 0}) S := IsAdicComplete.span_singleton_of_mem_radical hξ₀
-    (hξ.preTiltQuotientEquiv hξ₀).toRingHom =
-      (Perfection.map p hξ.modPQuotientEquiv.symm.toRingHom).comp
-        ((Perfection.modIdealRingEquiv p (span {ξ.coeff 0})).toRingHom.comp
-          (PerfectionMap.id p S).equiv.toRingHom) := by
-  let : CharP (S ⧸ span {ξ.coeff 0}) p := hξ.charP_quotient_coeff_zero
-  let : IsAdicComplete (span {ξ.coeff 0}) S := IsAdicComplete.span_singleton_of_mem_radical hξ₀
-  exact RingHom.ext fun s ↦
-    RingHom.congr_fun (Perfection.mapEquiv_toRingHom p hξ.modPQuotientEquiv.symm) _
-
-/-- The `n`-th pretilt coordinate of `hξ.preTiltQuotientEquiv hξ₀ s` is the double quotient class of
-the Teichmüller lift of the `n`-th iterated `p`-th root of `s`. -/
-@[simp, grind =]
-theorem coeff_preTiltQuotientEquiv (hξ : ξ.IsDistinguished)
-    (hξ₀ : ξ.coeff 0 ∈ (span {ϖ}).radical) [IsAdicComplete (span {ϖ}) S]
-    [Fact ¬IsUnit (p : 𝕎 S ⧸ span {ξ})] (s : S) (n : ℕ) :
-    PreTilt.coeff n (hξ.preTiltQuotientEquiv hξ₀ s) =
-      Ideal.Quotient.mk (span {(p : 𝕎 S ⧸ span {ξ})})
-        (Ideal.Quotient.mk (span {ξ})
-          (teichmuller p ((_root_.frobeniusEquiv S p).symm^[n] s))) := by
-  let : CharP (S ⧸ span {ξ.coeff 0}) p := hξ.charP_quotient_coeff_zero
-  let : IsAdicComplete (span {ξ.coeff 0}) S := IsAdicComplete.span_singleton_of_mem_radical hξ₀
-  rw [PreTilt.coeff_def]
-  exact (Perfection.coeff_mapEquiv hξ.modPQuotientEquiv.symm
-      (Perfection.modIdealRingEquiv p (span {ξ.coeff 0}) ((PerfectionMap.id p S).equiv s)) n).trans
-    (by rw [Perfection.coeff_modIdealRingEquiv, hξ.modPQuotientEquiv_symm_mk]; rfl)
-
-/-- Reducing `(hξ.preTiltQuotientEquiv hξ₀).symm x` modulo `ξ.coeff 0` agrees with
-`hξ.modPQuotientEquiv (PreTilt.coeff 0 x)`. -/
-@[simp, grind =]
-theorem mk_preTiltQuotientEquiv_symm (hξ : ξ.IsDistinguished)
-    (hξ₀ : ξ.coeff 0 ∈ (span {ϖ}).radical) [IsAdicComplete (span {ϖ}) S]
-    [Fact ¬IsUnit (p : 𝕎 S ⧸ span {ξ})] (x : PreTilt (𝕎 S ⧸ span {ξ}) p) :
-    Ideal.Quotient.mk (span {ξ.coeff 0}) ((hξ.preTiltQuotientEquiv hξ₀).symm x) =
-      hξ.modPQuotientEquiv (PreTilt.coeff 0 x) := by
-  apply hξ.modPQuotientEquiv.symm.injective
-  rw [hξ.modPQuotientEquiv_symm_mk, hξ.modPQuotientEquiv.symm_apply_apply]
-  have h := hξ.coeff_preTiltQuotientEquiv hξ₀ ((hξ.preTiltQuotientEquiv hξ₀).symm x) 0
-  rw [Function.iterate_zero_apply, RingEquiv.apply_symm_apply] at h
-  exact h.symm
-
-/-- **Untilt identity**: under the canonical tilt-recovery isomorphism `τ_ξ : S ≃+* A♭`, the untilt
-`(τ_ξ(s))♯` in `A = 𝕎 S ⧸ (ξ)` equals the quotient image `q_ξ([s]_p)` of the Teichmüller lift. -/
-@[simp, grind =]
-theorem untilt_preTiltQuotientEquiv (hξ : ξ.IsDistinguished)
-    (hξ₀ : ξ.coeff 0 ∈ (span {ϖ}).radical) [IsAdicComplete (span {ϖ}) S]
-    [Fact ¬IsUnit (p : 𝕎 S ⧸ span {ξ})]
-    [IsAdicComplete (span {(p : 𝕎 S ⧸ span {ξ})}) (𝕎 S ⧸ span {ξ})] (s : S) :
-    (hξ.preTiltQuotientEquiv hξ₀ s).untilt =
-      Ideal.Quotient.mk (span {ξ}) (teichmuller p s) := by
-  have : ExpChar S p := .prime (Fact.out : p.Prime)
-  refine Perfection.teichmuller_spec (p := p) (I := span {(p : 𝕎 S ⧸ span {ξ})}) fun n ↦ ?_
-  let rn : S := (_root_.frobeniusEquiv S p).symm^[n] s
-  refine ⟨Ideal.Quotient.mk (span {ξ}) (teichmuller p rn), ?_, ?_⟩
-  · rw [← PreTilt.coeff_def, hξ.coeff_preTiltQuotientEquiv hξ₀ s n]
-  · rw [← map_pow, ← map_pow, iterate_frobeniusEquiv_symm_pow_p_pow S p s n]
-    exact SModEq.refl _
-
-/-- Induced Witt-vector ring isomorphism `W(τ_ξ) : 𝕎 S ≃+* 𝕎 (PreTilt (𝕎 S ⧸ (ξ)) p)` acting
-coordinatewise via `preTiltQuotientEquiv`. -/
-noncomputable def wittPreTiltQuotientEquiv (hξ : ξ.IsDistinguished)
-    (hξ₀ : ξ.coeff 0 ∈ (span {ϖ}).radical) [IsAdicComplete (span {ϖ}) S]
-    [Fact ¬IsUnit (p : 𝕎 S ⧸ span {ξ})] :
-    𝕎 S ≃+* 𝕎 (PreTilt (𝕎 S ⧸ span {ξ}) p) :=
-  WittVector.mapEquiv (hξ.preTiltQuotientEquiv hξ₀)
-
-/-- Unfolding characterization of `WittVector.IsDistinguished.wittPreTiltQuotientEquiv` as
-`WittVector.map` of `preTiltQuotientEquiv`. -/
-theorem wittPreTiltQuotientEquiv_def (hξ : ξ.IsDistinguished)
-    (hξ₀ : ξ.coeff 0 ∈ (span {ϖ}).radical) [IsAdicComplete (span {ϖ}) S]
-    [Fact ¬IsUnit (p : 𝕎 S ⧸ span {ξ})] :
-    (hξ.wittPreTiltQuotientEquiv hξ₀).toRingHom =
-      WittVector.map (hξ.preTiltQuotientEquiv hξ₀).toRingHom := by rfl
-
-/-- The `n`-th Witt coordinate of `hξ.wittPreTiltQuotientEquiv hξ₀ w` is
-`hξ.preTiltQuotientEquiv hξ₀ (w.coeff n)`. -/
-@[simp, grind =]
-theorem coeff_wittPreTiltQuotientEquiv (hξ : ξ.IsDistinguished)
-    (hξ₀ : ξ.coeff 0 ∈ (span {ϖ}).radical) [IsAdicComplete (span {ϖ}) S]
-    [Fact ¬IsUnit (p : 𝕎 S ⧸ span {ξ})] (w : 𝕎 S) (n : ℕ) :
-    (hξ.wittPreTiltQuotientEquiv hξ₀ w).coeff n = hξ.preTiltQuotientEquiv hξ₀ (w.coeff n) := by rfl
-
-/-- The `n`-th Witt coordinate of `(hξ.wittPreTiltQuotientEquiv hξ₀).symm y` is
-`(hξ.preTiltQuotientEquiv hξ₀).symm (y.coeff n)`. -/
-@[simp, grind =]
-theorem coeff_wittPreTiltQuotientEquiv_symm (hξ : ξ.IsDistinguished)
-    (hξ₀ : ξ.coeff 0 ∈ (span {ϖ}).radical) [IsAdicComplete (span {ϖ}) S]
-    [Fact ¬IsUnit (p : 𝕎 S ⧸ span {ξ})] (y : 𝕎 (PreTilt (𝕎 S ⧸ span {ξ}) p)) (n : ℕ) :
-    ((hξ.wittPreTiltQuotientEquiv hξ₀).symm y).coeff n =
-      (hξ.preTiltQuotientEquiv hξ₀).symm (y.coeff n) := by rfl
-
-/-- Fontaine's homomorphism `θ_A` composed with `W(τ_ξ)` equals the quotient map
-`q_ξ : 𝕎 S →+* 𝕎 S ⧸ (ξ)` on every Witt vector `w ∈ 𝕎 S`. -/
-@[simp, grind =]
-theorem fontaineTheta_wittPreTiltQuotientEquiv (hξ : ξ.IsDistinguished)
-    (hξ₀ : ξ.coeff 0 ∈ (span {ϖ}).radical) [IsAdicComplete (span {ϖ}) S]
-    [Fact ¬IsUnit (p : 𝕎 S ⧸ span {ξ})]
-    [IsAdicComplete (span {(p : 𝕎 S ⧸ span {ξ})}) (𝕎 S ⧸ span {ξ})] (w : 𝕎 S) :
-    WittVector.fontaineTheta (𝕎 S ⧸ span {ξ}) p (hξ.wittPreTiltQuotientEquiv hξ₀ w) =
-      Ideal.Quotient.mk (span {ξ}) w := by
-  apply (IsHausdorff.eq_iff_smodEq (I := span {(p : 𝕎 S ⧸ span {ξ})})).mpr fun n ↦ ?_
-  rw [smul_eq_mul, Ideal.mul_top]
-  let qA := Ideal.Quotient.mk (span {(p : 𝕎 S ⧸ span {ξ})} ^ n)
-  suffices hq : qA.comp ((WittVector.fontaineTheta (𝕎 S ⧸ span {ξ}) p).comp
-      (hξ.wittPreTiltQuotientEquiv hξ₀).toRingHom) = qA.comp (Ideal.Quotient.mk (span {ξ})) by
-    exact SModEq.idealQuotientMk.mpr (RingHom.congr_fun hq w)
-  refine WittVector.eq_of_apply_teichmuller_eq _ _ ⟨n, ?_⟩ fun s ↦ ?_
-  · rw [← map_natCast qA, ← map_pow, Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.pow_mem_pow (mem_span_singleton_self _) n
-  · change qA (WittVector.fontaineTheta (𝕎 S ⧸ span {ξ}) p
-        (WittVector.map (hξ.preTiltQuotientEquiv hξ₀ : S →+* _) (teichmuller p s))) =
-      qA (Ideal.Quotient.mk (span {ξ}) (teichmuller p s))
-    rw [WittVector.map_teichmuller, RingEquiv.coe_toRingHom, WittVector.fontaineTheta_teichmuller,
-      hξ.untilt_preTiltQuotientEquiv hξ₀ s]
-
-/-- Commutative diagram `θ_A ∘ W(τ_ξ) = q_ξ` as an equality of ring homomorphisms. -/
-theorem fontaineTheta_comp_wittPreTiltQuotientEquiv (hξ : ξ.IsDistinguished)
-    (hξ₀ : ξ.coeff 0 ∈ (span {ϖ}).radical) [IsAdicComplete (span {ϖ}) S]
-    [Fact ¬IsUnit (p : 𝕎 S ⧸ span {ξ})]
-    [IsAdicComplete (span {(p : 𝕎 S ⧸ span {ξ})}) (𝕎 S ⧸ span {ξ})] :
-    (WittVector.fontaineTheta (𝕎 S ⧸ span {ξ}) p).comp
-        (hξ.wittPreTiltQuotientEquiv hξ₀).toRingHom =
-      Ideal.Quotient.mk (span {ξ}) :=
-  RingHom.ext (hξ.fontaineTheta_wittPreTiltQuotientEquiv hξ₀)
-
-/-- Kernel identification `ker(θ_A) = (W(τ_ξ)(ξ))` for `A = 𝕎 S ⧸ (ξ)`. -/
-theorem ker_fontaineTheta_quotient (hξ : ξ.IsDistinguished)
-    (hξ₀ : ξ.coeff 0 ∈ (span {ϖ}).radical) [IsAdicComplete (span {ϖ}) S]
-    [Fact ¬IsUnit (p : 𝕎 S ⧸ span {ξ})]
-    [IsAdicComplete (span {(p : 𝕎 S ⧸ span {ξ})}) (𝕎 S ⧸ span {ξ})] :
-    RingHom.ker (WittVector.fontaineTheta (𝕎 S ⧸ span {ξ}) p) =
-      span {hξ.wittPreTiltQuotientEquiv hξ₀ ξ} := by
-  ext y
-  rw [RingHom.mem_ker, mem_span_singleton]
-  let e := hξ.wittPreTiltQuotientEquiv hξ₀
-  have hy : WittVector.fontaineTheta (𝕎 S ⧸ span {ξ}) p y =
-      Ideal.Quotient.mk (span {ξ}) (e.symm y) := by
-    rw [← hξ.fontaineTheta_wittPreTiltQuotientEquiv hξ₀ (e.symm y), e.apply_symm_apply]
-  rw [hy, Ideal.Quotient.eq_zero_iff_mem, mem_span_singleton]
-  exact ⟨fun ⟨c, hc⟩ ↦ ⟨e c, e.symm.injective (by
-      rw [map_mul, e.symm_apply_apply, e.symm_apply_apply]; exact hc)⟩,
-    fun ⟨c, hc⟩ ↦ ⟨e.symm c, by
-      have hc' := congrArg e.symm hc
-      rwa [map_mul, e.symm_apply_apply] at hc'⟩⟩
-
-/-- **Integral perfectoidness of distinguished Witt quotients**: for any perfect `𝔽_p`-algebra `S`
-that is `(ϖ)`-adically complete and separated and any distinguished Witt vector `ξ ∈ 𝕎 S` with
-`ξ.coeff 0 ∈ (Ideal.span {ϖ}).radical`, the quotient `𝕎 S ⧸ Ideal.span {ξ}` is an integral
-perfectoid ring at `p` (with no nontriviality, domain, or torsion-freeness assumptions on `S`). -/
-theorem isIntegralPerfectoid_quotient (hξ : ξ.IsDistinguished)
-    (hξ₀ : ξ.coeff 0 ∈ (span {ϖ}).radical) [IsAdicComplete (span {ϖ}) S] :
-    TauCeti.Perfectoid.IsIntegralPerfectoid p (𝕎 S ⧸ span {ξ}) := by
-  let a : S := (_root_.frobeniusEquiv S p).symm (ξ.coeff 0)
-  have hap : a ^ p = ξ.coeff 0 := frobeniusEquiv_symm_pow_p S p (ξ.coeff 0)
-  have ha_rad : a ∈ (span {ϖ}).radical := by
-    obtain ⟨m, hm⟩ := hξ₀
-    exact ⟨p * m, by rw [pow_mul, hap]; exact hm⟩
-  have : IsAdicComplete (span {a}) S := IsAdicComplete.span_singleton_of_mem_radical ha_rad
-  let πA : 𝕎 S ⧸ span {ξ} := Ideal.Quotient.mk (span {ξ}) (teichmuller p a)
-  have ha_mem : ξ.coeff 0 ∈ (span {a}).radical :=
-    ⟨1, by
-      rw [pow_one, ← hap]
-      exact (span {a}).pow_mem_of_mem (mem_span_singleton_self a) p (Fact.out : p.Prime).pos⟩
-  have hπA_comp : IsAdicComplete (span {πA}) (𝕎 S ⧸ span {ξ}) :=
-    hξ.isAdicComplete_quotient ha_mem
-  obtain ⟨u, hu⟩ := isDistinguished_iff_exists_unit.mp hξ
-  have hπA_dvd : πA ^ p ∣ (p : 𝕎 S ⧸ span {ξ}) := by
-    refine ⟨-Ideal.Quotient.mk (span {ξ}) (↑u⁻¹ : 𝕎 S), ?_⟩
-    have hq : Ideal.Quotient.mk (span {ξ}) (teichmuller p (ξ.coeff 0)) +
-        (p : 𝕎 S ⧸ span {ξ}) * Ideal.Quotient.mk (span {ξ}) (u : 𝕎 S) = 0 := by
-      rw [← map_natCast (Ideal.Quotient.mk (span {ξ})), ← map_mul, ← map_add, ← hu,
-        Ideal.Quotient.mk_singleton_self]
-    have hu' : Ideal.Quotient.mk (span {ξ}) (u : 𝕎 S) *
-        Ideal.Quotient.mk (span {ξ}) (↑u⁻¹ : 𝕎 S) = 1 := by
-      rw [← map_mul, u.mul_inv, map_one]
-    have hπp : πA ^ p = Ideal.Quotient.mk (span {ξ}) (teichmuller p (ξ.coeff 0)) := by
-      rw [← map_pow, ← map_pow, hap]
-    rw [hπp]
-    linear_combination hq * Ideal.Quotient.mk (span {ξ}) (↑u⁻¹ : 𝕎 S) -
-      (p : 𝕎 S ⧸ span {ξ}) * hu'
-  refine {
-    exists_adic_element := ⟨πA, hπA_dvd, hπA_comp⟩
-    frobenius_surjective := fun z ↦ ?_
-    theta_kernel_principal := fun hpA hcA ↦ ?_
-  }
-  · obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (hξ.modPQuotientEquiv z)
-    let r : S := (_root_.frobeniusEquiv S p).symm s
-    refine ⟨hξ.modPQuotientEquiv.symm (Ideal.Quotient.mk (span {ξ.coeff 0}) r), ?_⟩
-    dsimp only
-    rw [← map_pow, ← map_pow, frobeniusEquiv_symm_pow_p, hs, hξ.modPQuotientEquiv.symm_apply_apply]
-  · let : Fact (¬IsUnit (p : 𝕎 S ⧸ span {ξ})) := ⟨hpA⟩
-    let := hcA
-    exact ⟨⟨hξ.wittPreTiltQuotientEquiv hξ₀ ξ, hξ.ker_fontaineTheta_quotient hξ₀⟩⟩
-
 /-- Canonical ring isomorphism `𝕎 (PreTilt A p) ⧸ ker(θ_A) ≃+* A` for `A = 𝕎 S ⧸ (ξ)`. -/
 noncomputable def quotientKerFontaineThetaQuotientEquiv (hξ : ξ.IsDistinguished)
-    (hξ₀ : ξ.coeff 0 ∈ (span {ϖ}).radical) [IsAdicComplete (span {ϖ}) S]
-    [Fact ¬IsUnit (p : 𝕎 S ⧸ span {ξ})]
+    [IsAdicComplete (span {ξ.coeff 0}) S] [Fact ¬IsUnit (p : 𝕎 S ⧸ span {ξ})]
     [IsAdicComplete (span {(p : 𝕎 S ⧸ span {ξ})}) (𝕎 S ⧸ span {ξ})] :
     𝕎 (PreTilt (𝕎 S ⧸ span {ξ}) p) ⧸
       RingHom.ker (WittVector.fontaineTheta (𝕎 S ⧸ span {ξ}) p) ≃+* 𝕎 S ⧸ span {ξ} :=
   have : TauCeti.Perfectoid.IsIntegralPerfectoid p (𝕎 S ⧸ span {ξ}) :=
-    hξ.isIntegralPerfectoid_quotient hξ₀
+    hξ.isIntegralPerfectoid_quotient
   RingHom.quotientKerEquivOfSurjective
     (TauCeti.Perfectoid.IsIntegralPerfectoid.surjective_fontaineTheta
       (p := p) (A := 𝕎 S ⧸ span {ξ}))
@@ -485,12 +239,11 @@ noncomputable def quotientKerFontaineThetaQuotientEquiv (hξ : ξ.IsDistinguishe
 /-- Unfolding characterization of
 `WittVector.IsDistinguished.quotientKerFontaineThetaQuotientEquiv`. -/
 theorem quotientKerFontaineThetaQuotientEquiv_def (hξ : ξ.IsDistinguished)
-    (hξ₀ : ξ.coeff 0 ∈ (span {ϖ}).radical) [IsAdicComplete (span {ϖ}) S]
-    [Fact ¬IsUnit (p : 𝕎 S ⧸ span {ξ})]
+    [IsAdicComplete (span {ξ.coeff 0}) S] [Fact ¬IsUnit (p : 𝕎 S ⧸ span {ξ})]
     [IsAdicComplete (span {(p : 𝕎 S ⧸ span {ξ})}) (𝕎 S ⧸ span {ξ})] :
     have : TauCeti.Perfectoid.IsIntegralPerfectoid p (𝕎 S ⧸ span {ξ}) :=
-      hξ.isIntegralPerfectoid_quotient hξ₀
-    hξ.quotientKerFontaineThetaQuotientEquiv hξ₀ =
+      hξ.isIntegralPerfectoid_quotient
+    hξ.quotientKerFontaineThetaQuotientEquiv =
       RingHom.quotientKerEquivOfSurjective
         (TauCeti.Perfectoid.IsIntegralPerfectoid.surjective_fontaineTheta
           (p := p) (A := 𝕎 S ⧸ span {ξ})) := by rfl
@@ -499,15 +252,35 @@ theorem quotientKerFontaineThetaQuotientEquiv_def (hξ : ξ.IsDistinguished)
 `WittVector.fontaineTheta (𝕎 S ⧸ span {ξ}) p y`. -/
 @[simp, grind =]
 theorem quotientKerFontaineThetaQuotientEquiv_mk (hξ : ξ.IsDistinguished)
-    (hξ₀ : ξ.coeff 0 ∈ (span {ϖ}).radical) [IsAdicComplete (span {ϖ}) S]
-    [Fact ¬IsUnit (p : 𝕎 S ⧸ span {ξ})]
+    [IsAdicComplete (span {ξ.coeff 0}) S] [Fact ¬IsUnit (p : 𝕎 S ⧸ span {ξ})]
     [IsAdicComplete (span {(p : 𝕎 S ⧸ span {ξ})}) (𝕎 S ⧸ span {ξ})]
     (y : 𝕎 (PreTilt (𝕎 S ⧸ span {ξ}) p)) :
-    hξ.quotientKerFontaineThetaQuotientEquiv hξ₀
+    hξ.quotientKerFontaineThetaQuotientEquiv
         (Ideal.Quotient.mk (RingHom.ker (WittVector.fontaineTheta (𝕎 S ⧸ span {ξ}) p)) y) =
       WittVector.fontaineTheta (𝕎 S ⧸ span {ξ}) p y := by rfl
 
 end WittVector.IsDistinguished
+
+namespace Ideal
+
+variable {p : ℕ} [Fact p.Prime] {S : Type*} [CommRing S] [CharP S p] [PerfectRing S p]
+
+/-- Reducing `I.equivPreTiltQuotient.symm x` modulo `I.map constantCoeff` agrees with
+`I.wittVectorQuotientPEquiv (PreTilt.coeff 0 x)`. -/
+@[simp, grind =]
+theorem mk_equivPreTiltQuotient_symm (I : Ideal (WittVector p S))
+    [IsAdicComplete (I.map (WittVector.constantCoeff : WittVector p S →+* S)) S]
+    [Fact ¬IsUnit (p : WittVector p S ⧸ I)] (x : PreTilt (WittVector p S ⧸ I) p) :
+    Ideal.Quotient.mk (I.map (WittVector.constantCoeff : WittVector p S →+* S))
+        (I.equivPreTiltQuotient.symm x) =
+      I.wittVectorQuotientPEquiv (PreTilt.coeff 0 x) := by
+  apply I.wittVectorQuotientPEquiv.symm.injective
+  rw [I.wittVectorQuotientPEquiv_symm_mk, I.wittVectorQuotientPEquiv.symm_apply_apply]
+  have h := I.equivPreTiltQuotient_coeff 0 (I.equivPreTiltQuotient.symm x)
+  rw [Function.iterate_zero_apply, RingEquiv.apply_symm_apply] at h
+  exact h.symm
+
+end Ideal
 
 /-! ### Converse reconstruction of integral perfectoid rings from `ker θ_B` -/
 
@@ -538,17 +311,6 @@ theorem quotientKerFontaineThetaEquiv_mk (w : WittVector p (PreTilt B p)) :
     quotientKerFontaineThetaEquiv (p := p) (B := B)
         (Ideal.Quotient.mk (RingHom.ker (WittVector.fontaineTheta B p)) w) =
       WittVector.fontaineTheta B p w := by rfl
-
-/-- For any integral perfectoid ring `B` at `p` with `¬IsUnit (p : B)` and any generator `η` of
-`RingHom.ker (WittVector.fontaineTheta B p)`, the pretilt `PreTilt B p` is `(η.coeff 0)`-adically
-complete and separated. -/
-theorem isAdicComplete_preTilt_of_ker_fontaineTheta_eq_span {η : WittVector p (PreTilt B p)}
-    (hη : RingHom.ker (WittVector.fontaineTheta B p) = span {η}) :
-    IsAdicComplete (span {η.coeff 0}) (PreTilt B p) := by
-  have hθ0 : WittVector.fontaineTheta B p η = 0 :=
-    RingHom.mem_ker.mp (hη ▸ mem_span_singleton_self η)
-  refine PreTilt.isAdicComplete_of_coeff_zero_eq_zero ?_
-  rw [← WittVector.mk_fontaineTheta, hθ0, map_zero]
 
 /-- For any integral perfectoid ring `B` at `p` with `¬IsUnit (p : B)` and any generator `η` of
 `RingHom.ker (WittVector.fontaineTheta B p)`, Fontaine's homomorphism `θ_B` induces a canonical
@@ -587,7 +349,7 @@ theorem untilt_converse_of_ker_fontaineTheta_eq_span {η : WittVector p (PreTilt
       η.IsDistinguished ∧
       ∃ e : WittVector p (PreTilt B p) ⧸ span {η} ≃+* B,
         ∀ w, e (Ideal.Quotient.mk (span {η}) w) = WittVector.fontaineTheta B p w :=
-  ⟨isAdicComplete_preTilt_of_ker_fontaineTheta_eq_span hη,
+  ⟨isAdicComplete_span_coeff_zero hη,
     isDistinguished_of_ker_fontaineTheta_eq_span hη,
     quotientSpanFontaineThetaEquiv hη, quotientSpanFontaineThetaEquiv_mk hη⟩
 
@@ -627,7 +389,7 @@ theorem exists_nontrivial_untilt_and_preTilt_recovery (p : ℕ) [Fact p.Prime] :
   have hξ_dist : ξ.IsDistinguished :=
     IsIntegralPerfectoid.isDistinguished_of_ker_fontaineTheta_eq_span hξ_ker
   have hϖ_comp : IsAdicComplete (span {ξ.coeff 0}) (PreTilt O p) :=
-    IsIntegralPerfectoid.isAdicComplete_preTilt_of_ker_fontaineTheta_eq_span hξ_ker
+    IsIntegralPerfectoid.isAdicComplete_span_coeff_zero hξ_ker
   have hξ0_rad : ξ.coeff 0 ∈ (span {ξ.coeff 0}).radical :=
     Ideal.le_radical (mem_span_singleton_self _)
   let eO : WittVector p (PreTilt O p) ⧸ span {ξ} ≃+* O :=
@@ -657,7 +419,10 @@ theorem exists_nontrivial_untilt_and_preTilt_recovery (p : ℕ) [Fact p.Prime] :
   have hpA : ¬IsUnit (p : WittVector p (PreTilt O p) ⧸ span {ξ}) :=
     hξ_dist.not_isUnit_natCast_quotient hξ0_rad
   let : Fact ¬IsUnit (p : WittVector p (PreTilt O p) ⧸ span {ξ}) := ⟨hpA⟩
+  have hmap_comp : IsAdicComplete ((span {ξ}).map (WittVector.constantCoeff :
+      WittVector p (PreTilt O p) →+* PreTilt O p)) (PreTilt O p) := by
+    simpa only [Ideal.map_span, Set.image_singleton, WittVector.constantCoeff_apply] using hϖ_comp
   exact ⟨hntS, ξ.coeff 0, ξ, hpA, hϖ_comp, hξ_dist, hξ0_rad, hξ0_ne, hntA, hpA_ne,
-    hξ_dist.isIntegralPerfectoid_quotient hξ0_rad, ⟨hξ_dist.preTiltQuotientEquiv hξ0_rad⟩⟩
+    hξ_dist.isIntegralPerfectoid_quotient, ⟨(span {ξ}).equivPreTiltQuotient⟩⟩
 
 end TauCeti.Perfectoid

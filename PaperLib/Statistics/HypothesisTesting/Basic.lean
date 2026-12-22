@@ -61,6 +61,11 @@ Jones and Tukey (2000), and equitailed pivotal confidence intervals with test–
   `Statistics.isLevelValidOn_compl_singleton_jonesTukeyProc_gaussianReal`,
   `Statistics.not_isLevelValid_jonesTukeyProc_gaussianReal`,
   `Statistics.measureReal_mem_pivotalConfInterval_gaussianReal`.
+
+## References
+
+* Aaron McDaid, Zoltán Kutalik, Valentin Rousson, *A five-decision testing procedure to infer on
+  unidimensional parameter*, arXiv:1710.06676 (2017) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

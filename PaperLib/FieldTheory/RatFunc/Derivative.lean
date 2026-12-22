@@ -31,6 +31,12 @@ non-constant $u \in K(X)$.
 - `RatFunc.deriv_X_div_X_add_one_rat`, `RatFunc.deriv_X_add_one_div_X_div_ne_deriv_X_rat`,
   `RatFunc.deriv_X_sq_zmod2`, `RatFunc.not_exists_C_X_sq_zmod2`: concrete witnesses over
   $\mathbb{Q}$ and characteristic-$2$ sharpness witness over $\mathbb{F}_2$.
+
+## References
+
+* María Ángeles García-Ferrero, David Gómez-Ullate, Robert Milson, James Munday, *Exceptional
+  Gegenbauer polynomials via isospectral deformation*, arXiv:2110.04059 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

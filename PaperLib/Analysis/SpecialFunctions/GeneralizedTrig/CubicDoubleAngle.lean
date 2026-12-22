@@ -19,6 +19,11 @@ conjugate reflection symmetry.
 * `GeneralizedTrig.sinPQ_two_three_add_sym`, `GeneralizedTrig.sinPQ_two_three_add`,
   `GeneralizedTrig.sinPQ_two_three_two_mul`: symmetric and nonsymmetric Cox–Shurman addition
   formulas and double-angle formula for $(2, 3)$.
+
+## References
+
+* Hiroki Miyakawa, Shingo Takeuchi, *Applications of a duality between generalized trigonometric
+  and hyperbolic functions*, arXiv:2011.06834 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

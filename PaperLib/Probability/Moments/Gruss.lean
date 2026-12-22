@@ -63,6 +63,11 @@ inequalities, and concrete Bernoulli probability-space separation and attainment
   `ProbabilityTheory.exists_bernoulli_grussKappa_lt_quarter_witness`,
   `ProbabilityTheory.exists_bernoulli_grussKappa_eq_quarter_witness`: Bernoulli evaluations and
   separation / attainment witnesses.
+
+## References
+
+* K. Castillo, Â. Macedo, *On a measure-theoretic reading of $β$-Grüss-type inequalities*,
+  arXiv:2607.06439 (2026) (source licensed under CC0 1.0).
 -/
 
 open MeasureTheory Set Filter
@@ -306,7 +311,7 @@ private lemma bddAbove_grussKappa_image (P : Measure Ω) :
 /-- Subtype `iSup` representation of `grussKappa P` over `{A : Set Ω // MeasurableSet A}`
 (which is unconditionally inhabited by `∅`). -/
 public theorem grussKappa_eq_iSup_subtype (P : Measure Ω) :
-    grussKappa P = ⨆ A : {A : Set Ω // MeasurableSet A}, P.real A.1 * (1 - P.real A.1) := by
+    grussKappa P = ⨆ A : {A : Set Ω // MeasurableSet A}, P.real A.val * (1 - P.real A.val) := by
   rw [grussKappa_def, sSup_image']
   rfl
 
@@ -850,7 +855,7 @@ section BernoulliWitnesses
 theorem grussKappa_bernoulliMeasure_le {Ω : Type*} [MeasurableSpace Ω]
     (x y : Ω) (p : unitInterval) :
     grussKappa (bernoulliMeasure x y p) ≤ (p : ℝ) * (1 - p) := by
-  have hprod_nn : 0 ≤ (p : ℝ) * (1 - p) := mul_nonneg p.2.1 (sub_nonneg.mpr p.2.2)
+  have hprod_nn : 0 ≤ (p : ℝ) * (1 - p) := mul_nonneg p.property.1 (sub_nonneg.mpr p.property.2)
   refine grussKappa_le_iff.mpr fun A hA ↦ ?_
   by_cases hx : x ∈ A <;> by_cases hy : y ∈ A
   · rw [bernoulliMeasure_real_apply_of_mem_of_mem p hA hx hy]; linarith

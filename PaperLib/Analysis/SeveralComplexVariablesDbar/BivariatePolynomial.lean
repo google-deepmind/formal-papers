@@ -161,7 +161,7 @@ theorem isPluriharmonicFreeBivarPoly_stdQuadBivarPoly :
   · subst h1; decide
   · by_cases h2 : a = (0, 0, 1, 1)
     · subst h2; decide
-    · exact absurd (by rw [stdQuadBivarPoly_def, Finsupp.add_apply, Finsupp.single_eq_of_ne h1,
+    · exact absurd (by rw [stdQuadBivarPoly_def, add_apply, Finsupp.single_eq_of_ne h1,
         Finsupp.single_eq_of_ne h2, add_zero]) (Finsupp.mem_support_iff.1 ha)
 /-- Negative witness: the purely holomorphic monomial $z_0^2$ fails
 `Complex.IsPluriharmonicFreeBivarPoly`. -/
@@ -616,7 +616,7 @@ theorem monomialPowerMap_monomialRootSection {a : Fin 2 → ℕ} (ha : ∀ i, 0 
   ext i; rw [monomialPowerMap_ofLp, monomialRootSection_ofLp]
   by_cases hi : uv.ofLp i = 0
   · simp [hi, zero_pow (ha i).ne']
-  · simp only [hi, ↓reduceIte, ← Complex.exp_nat_mul]
+  · simp only [hi, ↓reduceIte, ← exp_natCast_mul]
     rw [mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr (ha i).ne'), Complex.exp_log hi]
 /-- Sheared Newton–Puiseux coordinate map `(u, v) ↦ (u ^ k + τ * v ^ l, v ^ l)`. -/
 noncomputable def fsCoordMap (k l : ℕ) (τ : ℂ) (uv : EuclideanSpace ℂ (Fin 2)) :
@@ -685,7 +685,7 @@ theorem monomialPowerMap_galoisAct {a : Fin 2 → ℕ} (ha : ∀ i, 0 < a i)
     (α : (i : Fin 2) → ZMod (a i)) (uv : EuclideanSpace ℂ (Fin 2)) :
     monomialPowerMap a (galoisAct a α uv) = monomialPowerMap a uv := by
   ext i; have hne : (a i : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (ha i).ne'
-  rw [monomialPowerMap_ofLp, galoisAct_ofLp, mul_pow, ← Complex.exp_nat_mul, monomialPowerMap_ofLp,
+  rw [monomialPowerMap_ofLp, galoisAct_ofLp, mul_pow, ← exp_natCast_mul, monomialPowerMap_ofLp,
     show (a i : ℂ) * (2 * Real.pi * I * ((α i).val : ℂ) / (a i : ℂ)) =
       ((α i).val : ℕ) * (2 * Real.pi * I) by field_simp [hne],
     Complex.exp_nat_mul_two_pi_mul_I, one_mul]
@@ -705,7 +705,7 @@ theorem exists_galoisAct_eq_of_monomialPowerMap_eq {a : Fin 2 → ℕ} (ha : ∀
       have hζ_ne : ζ ≠ 0 := fun h0 ↦ by
         rw [h0, zero_pow (ha i).ne'] at hζ_pow; exact zero_ne_one hζ_pow
       obtain ⟨k, hk⟩ := Complex.exp_eq_one_iff.mp
-        (by rw [Complex.exp_nat_mul, Complex.exp_log hζ_ne, hζ_pow] :
+        (by rw [exp_natCast_mul, Complex.exp_log hζ_ne, hζ_pow] :
           Complex.exp (a i * Complex.log ζ) = 1)
       let αi : ZMod (a i) := (k : ZMod (a i))
       obtain ⟨m, hm⟩ := (ZMod.intCast_eq_intCast_iff_dvd_sub k (αi.val : ℤ) (a i)).mp

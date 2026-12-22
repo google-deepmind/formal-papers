@@ -205,14 +205,14 @@ theorem inv_mem_superclasses {𝒯 : SupercharacterTheory G} {K : Set G}
           (Setoid.eq_of_mem_eqv_class 𝒯.isPartition_superclasses.2 hD hbD hE hb ▸ ha)
         simp [Set.indicator_of_notMem, haD, hbD]
     obtain ⟨c, hc, -⟩ := 𝒯.existsUnique_supercharacter_expansion hind
-    have hval_eq : ∀ X : 𝒯.supercharBlocks, supercharacter X.1 z = supercharacter X.1 x₀⁻¹ := by
+    have hval_eq : ∀ X : 𝒯.supercharBlocks, supercharacter X.val z = supercharacter X.val x₀⁻¹ := by
       intro X
       calc
-        supercharacter X.1 z = supercharacter X.1 (z⁻¹)⁻¹ := by rw [inv_inv]
-        _ = starRingEnd ℂ (supercharacter X.1 z⁻¹) := (conj_supercharacter X.1 z⁻¹).symm
-        _ = starRingEnd ℂ (supercharacter X.1 x₀) := by
-            rw [𝒯.constant_on_superclasses X.1 X.2 C hC z⁻¹ hyC x₀ hx₀]
-        _ = supercharacter X.1 x₀⁻¹ := conj_supercharacter X.1 x₀
+        supercharacter X.val z = supercharacter X.val (z⁻¹)⁻¹ := by rw [inv_inv]
+        _ = starRingEnd ℂ (supercharacter X.val z⁻¹) := (conj_supercharacter X.val z⁻¹).symm
+        _ = starRingEnd ℂ (supercharacter X.val x₀) := by
+            rw [𝒯.constant_on_superclasses X.val X.property C hC z⁻¹ hyC x₀ hx₀]
+        _ = supercharacter X.val x₀⁻¹ := conj_supercharacter X.val x₀
     have h1 : D.indicator (fun _ ↦ (1 : ℂ)) z = D.indicator (fun _ ↦ (1 : ℂ)) x₀⁻¹ := by
       rw [hc z, hc x₀⁻¹]
       exact Finset.sum_congr rfl fun X _ ↦ by rw [hval_eq X]
@@ -255,17 +255,17 @@ private theorem coeff_setSum_mul_eq_ncard (A B : Set G) (g : G) :
   let _ : Fintype A := Fintype.ofFinite A
   let _ : Fintype B := Fintype.ofFinite B
   have hmul : (setSum ℂ A * setSum ℂ B).coeff g =
-      (((A.toFinset ×ˢ B.toFinset).filter fun p : G × G ↦ p.1 * p.2 = g).card : ℂ) := by
+      (((A.toFinset ×ˢ B.toFinset).filter fun p : G × G ↦ g = p.1 * p.2).card : ℂ) := by
     rw [setSum_def, setSum_def, Finset.sum_mul]; simp_rw [Finset.mul_sum]
-    simp only [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, MonoidAlgebra.of_apply,
+    simp only [MonoidAlgebra.coeff_sum, sum_apply, MonoidAlgebra.of_apply,
       MonoidAlgebra.single_mul_single, mul_one, MonoidAlgebra.coeff_single, Finsupp.single_apply]
     simpa only [Finset.sum_product] using
-      (Finset.sum_boole (R := ℂ) (fun p : G × G ↦ p.1 * p.2 = g) (A.toFinset ×ˢ B.toFinset))
+      (Finset.sum_boole (R := ℂ) (fun p : G × G ↦ g = p.1 * p.2) (A.toFinset ×ˢ B.toFinset))
   rw [hmul]
   congr 1
   have hset : ({p : G × G | p.1 ∈ A ∧ p.2 ∈ B ∧ p.1 * p.2 = g} : Set (G × G)) =
-      (((A.toFinset ×ˢ B.toFinset).filter fun p : G × G ↦ p.1 * p.2 = g) : Set (G × G)) := by
-    ext ⟨x, y⟩; simp [and_assoc]
+      (((A.toFinset ×ˢ B.toFinset).filter fun p : G × G ↦ g = p.1 * p.2) : Set (G × G)) := by
+    ext ⟨x, y⟩; simp [and_assoc, eq_comm]
   rw [hset, Set.ncard_coe_finset]
 
 private theorem coeff_setSum_mul_ne_zero_iff' (A B : Set G) (g : G) :
@@ -536,16 +536,16 @@ theorem isNontrivialDeltaProduct_of_forall_le_radSubgroup {𝒯 : Supercharacter
     (hrad : ∀ K ∈ 𝒯.superclasses, ¬ K ⊆ (M : Set G) → H ≤ radSubgroup K) :
     𝒯.IsNontrivialDeltaProduct := by
   let S := {K : Set G // K ∈ 𝒯.superclasses ∧ ¬ K ⊆ (M : Set G)}
-  let N : Subgroup G := M ⊓ ⨅ K : S, radSubgroup K.1
+  let N : Subgroup G := M ⊓ ⨅ K : S, radSubgroup K.val
   have hN_super : 𝒯.IsSupernormal N :=
     isSupernormal_inf hM (isSupernormal_iInf fun K ↦
-      isSupernormal_radSubgroup (isSuperclassUnion_of_mem_superclasses K.2.1))
-  have hHN : H ≤ N := le_inf hHM (le_iInf fun K ↦ hrad K.1 K.2.1 K.2.2)
+      isSupernormal_radSubgroup (isSuperclassUnion_of_mem_superclasses K.property.1))
+  have hHN : H ≤ N := le_inf hHM (le_iInf fun K ↦ hrad K.val K.property.1 K.property.2)
   have hN_bot : N ≠ ⊥ := fun hbot ↦ hH_bot (le_bot_iff.mp (hbot ▸ hHN))
   refine SupercharacterTheory.isNontrivialDeltaProduct_iff_supernormal.mpr
     ⟨N, M, inf_le_left, hN_bot, hM_top, hN_super, hM, fun K hK hKM x hx n hn ↦ ?_⟩
   have hn_rad : n ∈ radSubgroup K :=
-    (iInf_le (fun C : S ↦ radSubgroup C.1) ⟨K, hK, hKM⟩) hn.2
+    (iInf_le (fun C : S ↦ radSubgroup C.val) ⟨K, hK, hKM⟩) hn.2
   exact mem_radSubgroup_iff.mp hn_rad x hx
 
 end RadicalsAndLattice
@@ -579,8 +579,8 @@ private theorem coeff_intCastMonoidAlgebraHom (R G : Type*) [CommRing R] [Group 
       Finsupp.single_apply, Finsupp.single_apply]
     by_cases h : a = g <;> simp [h]
   | add u v hu hv =>
-    rw [map_add, MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_add, Finsupp.add_apply,
-      Finsupp.add_apply, hu, hv, Int.cast_add]
+    rw [map_add, MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_add, add_apply,
+      add_apply, hu, hv, Int.cast_add]
   | smul k u hu =>
     rw [map_zsmul, MonoidAlgebra.coeff_smul_apply, MonoidAlgebra.coeff_smul_apply,
       zsmul_eq_mul, zsmul_eq_mul, hu]
@@ -651,12 +651,12 @@ theorem isSuperclassUnion_pPowFlat {G : Type*} [CommGroup G] [Finite G]
       (Set.ncard {a ∈ A | a ^ p = g} : ZMod p) := fun g ↦ by
     rw [map_pow, intCastMonoidAlgebraHom_setSum, setSum_def, finset_sum_pow_char p]
     simp_rw [← map_pow]
-    simp only [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, MonoidAlgebra.of_apply,
+    simp only [MonoidAlgebra.coeff_sum, sum_apply, MonoidAlgebra.of_apply,
       MonoidAlgebra.coeff_single, Finsupp.single_apply]
     rw [Finset.sum_boole]
     congr 1
     have hset : ({a ∈ A | a ^ p = g} : Set G) =
-        ((A.toFinset.filter fun a : G ↦ a ^ p = g) : Set G) := by ext a; simp
+        ((A.toFinset.filter fun a : G ↦ g = a ^ p) : Set G) := by ext a; simp [eq_comm]
     rw [hset, Set.ncard_coe_finset]
   have hEq : pPowFlat p A =
       {g : G | ∃ m : ℤ, (φ_C (zℤ ^ p)).coeff g = (m : ℂ) ∧ (m : ZMod p) ≠ 0} := by
@@ -794,8 +794,8 @@ theorem card_zmodSubgroup {n d : ℕ} [NeZero n] (hd : d ∣ n) :
         rw [mem_zmodSubgroup_ofAdd_iff hd, hnd,
           ZMod.val_natCast_of_lt (hq ▸ by nlinarith [k.isLt])]
         exact dvd_mul_left q k.val⟩
-      invFun := fun x ↦ ⟨(Multiplicative.toAdd x.1).val / q, by
-        have hlt : (Multiplicative.toAdd x.1).val < d * q := hq ▸ ZMod.val_lt _
+      invFun := fun x ↦ ⟨(Multiplicative.toAdd x.val).val / q, by
+        have hlt : (Multiplicative.toAdd x.val).val < d * q := hq ▸ ZMod.val_lt _
         exact Nat.div_lt_of_lt_mul (by linarith)⟩
       left_inv := fun k ↦ by
         ext
@@ -858,9 +858,9 @@ private theorem exists_mul_setSum_of_le_radSubgroup_int {H : Type*} [CommGroup H
   classical
   let π := QuotientGroup.mk' P
   let Q : Set (H ⧸ P) := π '' U
-  let rep : Q → H := fun c ↦ c.2.choose
-  have hrep_U : ∀ c : Q, rep c ∈ U := fun c ↦ c.2.choose_spec.1
-  have hrep_π : ∀ c : Q, π (rep c) = c.1 := fun c ↦ c.2.choose_spec.2
+  let rep : Q → H := fun c ↦ c.property.choose
+  have hrep_U : ∀ c : Q, rep c ∈ U := fun c ↦ c.property.choose_spec.1
+  have hrep_π : ∀ c : Q, π (rep c) = c.val := fun c ↦ c.property.choose_spec.2
   let R : Set H := Set.range rep
   refine ⟨setSum ℤ R, ?_⟩
   let _ : Fintype R := Fintype.ofFinite R
@@ -868,7 +868,7 @@ private theorem exists_mul_setSum_of_le_radSubgroup_int {H : Type*} [CommGroup H
   ext g
   rw [coeff_setSum, setSum_def ℤ R, setSum_def ℤ (P : Set H), Finset.sum_mul]
   simp_rw [Finset.mul_sum]
-  simp only [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, MonoidAlgebra.of_apply,
+  simp only [MonoidAlgebra.coeff_sum, sum_apply, MonoidAlgebra.of_apply,
     MonoidAlgebra.single_mul_single, mul_one, MonoidAlgebra.coeff_single, Finsupp.single_apply]
   by_cases hg : g ∈ U
   · rw [ite_eq_left hg, eq_comm]
@@ -882,14 +882,14 @@ private theorem exists_mul_setSum_of_le_radSubgroup_int {H : Type*} [CommGroup H
     · rw [Finset.sum_eq_single ((rep c₀)⁻¹ * g)]
       · simp
       · intro p _ hne
-        exact ite_eq_right fun hmul ↦ hne (eq_inv_mul_of_mul_eq hmul)
+        exact ite_eq_right fun hmul ↦ hne (eq_inv_mul_of_mul_eq hmul.symm)
       · exact fun habs ↦ absurd hp₀ habs
     · intro r hr hne
       obtain ⟨c, rfl⟩ := Set.mem_toFinset.mp hr
       refine Finset.sum_eq_zero fun p hp ↦ ite_eq_right fun hmul ↦ hne ?_
       have hp1 : π p = 1 := (QuotientGroup.eq_one_iff p).mpr (Set.mem_toFinset.mp hp)
       have hπ : π (rep c) = π g := by
-        rw [← hmul, map_mul, hp1, mul_one]
+        rw [hmul, map_mul, hp1, mul_one]
       have hc : c = c₀ := Subtype.ext ((hrep_π c).symm.trans hπ)
       exact congrArg rep hc
     · exact fun habs ↦ absurd hr₀ habs
@@ -897,7 +897,7 @@ private theorem exists_mul_setSum_of_le_radSubgroup_int {H : Type*} [CommGroup H
     refine Finset.sum_eq_zero fun r hr ↦ Finset.sum_eq_zero fun p hp ↦
       ite_eq_right fun hmul ↦ hg ?_
     obtain ⟨c, rfl⟩ := Set.mem_toFinset.mp hr
-    rw [← hmul]
+    rw [hmul]
     exact mem_radSubgroup_iff.mp (h (Set.mem_toFinset.mp hp)) (rep c) (hrep_U c)
 
 /-- **Wielandt's primitivity theorem for composite cyclic groups**: if `4 ≤ n` is composite and
@@ -1092,7 +1092,7 @@ theorem exists_proper_nontrivial_isSupernormal_of_composite {n : ℕ} [NeZero n]
   have hsplit : ∀ C : Set C_n, setSum ℤ C =
       setSum ℤ (C ∩ (P : Set C_n)) + setSum ℤ (C \ (P : Set C_n)) := fun C ↦ by
     ext g
-    rw [MonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_setSum, coeff_setSum, coeff_setSum]
+    rw [MonoidAlgebra.coeff_add, add_apply, coeff_setSum, coeff_setSum, coeff_setSum]
     by_cases hgC : g ∈ C <;> by_cases hgP : g ∈ (P : Set C_n) <;> simp [hgC, hgP]
   obtain ⟨q₁, hq₁⟩ := exists_mul_setSum_of_le_radSubgroup_int (hU_rad K₁ hK₁ hK₁1)
   obtain ⟨q₂, hq₂⟩ := exists_mul_setSum_of_le_radSubgroup_int (hU_rad K' hK' hK'1)
@@ -1138,24 +1138,24 @@ theorem exists_proper_nontrivial_isSupernormal_of_composite {n : ℕ} [NeZero n]
       let _ : Fintype B₁ := Fintype.ofFinite B₁
       let _ : Fintype B₂ := Fintype.ofFinite B₂
       rw [setSum_def, setSum_def, Finset.sum_mul]; simp_rw [Finset.mul_sum]
-      simp only [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, MonoidAlgebra.of_apply,
+      simp only [MonoidAlgebra.coeff_sum, sum_apply, MonoidAlgebra.of_apply,
         MonoidAlgebra.single_mul_single, mul_one, MonoidAlgebra.coeff_single, Finsupp.single_apply]
       refine Finset.sum_eq_zero fun x hx ↦ Finset.sum_eq_zero fun y hy ↦
         ite_eq_right fun hxy ↦ hgP ?_
-      rw [← hxy]
+      rw [hxy]
       exact P.mul_mem (Set.mem_toFinset.mp hx).2 (Set.mem_toFinset.mp hy).2
     have h10 : (setSum ℤ B₁).coeff g = 0 := by
       rw [coeff_setSum, ite_eq_right fun hm ↦ hgP hm.2]
     have h20 : (setSum ℤ B₂).coeff g = 0 := by
       rw [coeff_setSum, ite_eq_right fun hm ↦ hgP hm.2]
     dsimp only [W_inner]
-    rw [MonoidAlgebra.coeff_sub, MonoidAlgebra.coeff_sub, Finsupp.sub_apply, Finsupp.sub_apply,
+    rw [MonoidAlgebra.coeff_sub, MonoidAlgebra.coeff_sub, sub_apply, sub_apply,
       MonoidAlgebra.coeff_smul_apply, MonoidAlgebra.coeff_smul_apply, hmul0, h10, h20]
     simp
   have hdvd_out : ∀ g ∉ (P : Set C_n), (p : ℤ) ∣ W.coeff g := by
     intro g hgP
     have hstep := congrArg (fun z : MonoidAlgebra ℤ C_n ↦ z.coeff g) hW_mod_p
-    rw [MonoidAlgebra.coeff_sub, Finsupp.sub_apply, MonoidAlgebra.coeff_smul_apply,
+    rw [MonoidAlgebra.coeff_sub, sub_apply, MonoidAlgebra.coeff_smul_apply,
       zsmul_eq_mul, hWinner_out g hgP, sub_zero] at hstep
     exact ⟨(q₁ * q₂ * setSum ℤ (P : Set C_n)).coeff g, hstep⟩
   let φ_C : MonoidAlgebra ℤ C_n →+* MonoidAlgebra ℂ C_n :=
@@ -1188,17 +1188,17 @@ theorem exists_proper_nontrivial_isSupernormal_of_composite {n : ℕ} [NeZero n]
       let _ : Fintype K₁ := Fintype.ofFinite K₁
       let _ : Fintype K' := Fintype.ofFinite K'
       rw [setSum_def, setSum_def, Finset.sum_mul]; simp_rw [Finset.mul_sum]
-      simp only [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, MonoidAlgebra.of_apply,
+      simp only [MonoidAlgebra.coeff_sum, sum_apply, MonoidAlgebra.of_apply,
         MonoidAlgebra.single_mul_single, mul_one, MonoidAlgebra.coeff_single, Finsupp.single_apply]
       refine Finset.sum_eq_zero fun x hx ↦ Finset.sum_eq_zero fun y hy ↦ ite_eq_right fun hxy ↦ ?_
-      have hx_inv : x = y⁻¹ := eq_inv_of_mul_eq_one_left hxy
+      have hx_inv : x = y⁻¹ := eq_inv_of_mul_eq_one_left hxy.symm
       exact hK₁_ne_K'inv (Setoid.eq_of_mem_eqv_class 𝒯.isPartition_superclasses.2
         hK₁ (Set.mem_toFinset.mp hx) (inv_mem_superclasses hK')
         (hx_inv ▸ Set.inv_mem_inv.mpr (Set.mem_toFinset.mp hy)))
     have hc1 : (setSum ℤ K₁).coeff 1 = 0 := by rw [coeff_setSum, ite_eq_right h1_not_K₁]
     have hc2 : (setSum ℤ K').coeff 1 = 0 := by rw [coeff_setSum, ite_eq_right h1_not_K']
     dsimp only [W]
-    rw [MonoidAlgebra.coeff_sub, MonoidAlgebra.coeff_sub, Finsupp.sub_apply, Finsupp.sub_apply,
+    rw [MonoidAlgebra.coeff_sub, MonoidAlgebra.coeff_sub, sub_apply, sub_apply,
       MonoidAlgebra.coeff_smul_apply, MonoidAlgebra.coeff_smul_apply, hmul1, hc1, hc2]
     simp
   have hdvd_all : ∀ g : C_n, (p : ℤ) ∣ W.coeff g := by
@@ -1214,7 +1214,7 @@ theorem exists_proper_nontrivial_isSupernormal_of_composite {n : ℕ} [NeZero n]
   have hdvd_Winner : ∀ g ∈ (P : Set C_n), (p : ℤ) ∣ W_inner.coeff g := by
     intro g _hgP
     have hstep := congrArg (fun z : MonoidAlgebra ℤ C_n ↦ z.coeff g) hW_mod_p
-    rw [MonoidAlgebra.coeff_sub, Finsupp.sub_apply, MonoidAlgebra.coeff_smul_apply,
+    rw [MonoidAlgebra.coeff_sub, sub_apply, MonoidAlgebra.coeff_smul_apply,
       zsmul_eq_mul, Int.cast_id] at hstep
     have hEq : W_inner.coeff g =
         W.coeff g - (p : ℤ) * (q₁ * q₂ * setSum ℤ (P : Set C_n)).coeff g := by linarith
@@ -1239,7 +1239,7 @@ theorem exists_proper_nontrivial_isSupernormal_of_composite {n : ℕ} [NeZero n]
     let _ : Fintype B₁ := Fintype.ofFinite B₁
     let _ : Fintype B₂ := Fintype.ofFinite B₂
     rw [setSum_def, setSum_def]
-    simp_rw [Finset.sum_mul, Finset.mul_sum, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+    simp_rw [Finset.sum_mul, Finset.mul_sum, MonoidAlgebra.coeff_sum, sum_apply]
     rw [Finset.sum_comm]
     have h1 : ∀ x ∈ B₁.toFinset, ∑ g ∈ (P : Set C_n).toFinset, ∑ y ∈ B₂.toFinset,
         (MonoidAlgebra.of ℤ C_n x * MonoidAlgebra.of ℤ C_n y).coeff g = b₂ := by
@@ -1265,7 +1265,7 @@ theorem exists_proper_nontrivial_isSupernormal_of_composite {n : ℕ} [NeZero n]
     have hterm : ∀ g : C_n, W_inner.coeff g = (setSum ℤ B₁ * setSum ℤ B₂).coeff g -
         b₁ * (setSum ℤ B₂).coeff g - b₂ * (setSum ℤ B₁).coeff g := fun g ↦ by
       dsimp only [W_inner]
-      rw [MonoidAlgebra.coeff_sub, MonoidAlgebra.coeff_sub, Finsupp.sub_apply, Finsupp.sub_apply,
+      rw [MonoidAlgebra.coeff_sub, MonoidAlgebra.coeff_sub, sub_apply, sub_apply,
         MonoidAlgebra.coeff_smul_apply, MonoidAlgebra.coeff_smul_apply, smul_eq_mul, smul_eq_mul]
     simp_rw [hterm, Finset.sum_sub_distrib, ← Finset.mul_sum]
     rw [hsum_mul_P, hsum_setSum_P B₂ Set.inter_subset_right,

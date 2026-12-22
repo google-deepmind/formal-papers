@@ -21,7 +21,7 @@ theorem, its Banach bidual-submodule specialization, and `EuclideanSpace ℝ (Fi
 
 ## Main declarations
 
-* `toWeakBilin`, `LinearMap.IsMackeyDisk`, `LinearMap.mackeySeminorm`, `mackeySeminormFamily`,
+* `LinearMap.IsMackeyDisk`, `LinearMap.mackeySeminorm`, `mackeySeminormFamily`,
   `LinearMap.mackeyTopology`, `MackeySpace`, `toMackeySpace`, `mackeyEval`, `mackeyScalarDisk`,
   `LinearMap.isMackeyDisk_mackeyScalarDisk`, `LinearMap.mackeyTopology_le_weakBilin`,
   `MackeySpace.toWeakBilinCLM`, `LinearMap.IsMackeyDisk.smul`,
@@ -36,6 +36,11 @@ theorem, its Banach bidual-submodule specialization, and `EuclideanSpace ℝ (Fi
 * `bidualSubmodulePairing`, `bidualSubmodulePairing_norm_le_mackeyTopology`,
   `bidualSubmodulePairing_mackeyTopology_top`, `bidualSubmodulePairing_norm_lt_mackeyTopology`,
   `euclideanFinTwo_mackeyDisk_witnesses`, `euclideanFinTwo_bidual_mackeyTopology_witnesses`.
+
+## References
+
+* Akshay Kumar, Varun Jindal, *The finest locally convex topology of an extended locally convex
+  space*, arXiv:2208.00389 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -43,24 +48,6 @@ noncomputable section
 
 open Filter Set Topology
 open scoped ComplexOrder NNReal Pointwise
-
-section WeakBilinEquiv
-variable {𝕜 E F : Type*} [CommSemiring 𝕜] [AddCommMonoid E] [Module 𝕜 E]
-  [AddCommMonoid F] [Module 𝕜 F] (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜)
-/-- Canonical linear equivalence identifying `E` with the weak bilinear space `WeakBilin B`. -/
-def toWeakBilin : E ≃ₗ[𝕜] WeakBilin B := LinearEquiv.refl 𝕜 E
-
-/-- Definitional unfolding of `toWeakBilin`. -/
-theorem toWeakBilin_def : toWeakBilin B = LinearEquiv.refl 𝕜 E := rfl
-
-/-- Left-inverse cancellation for `toWeakBilin`. -/
-@[simp, grind =] theorem toWeakBilin_symm_apply (x : E) :
-    (toWeakBilin B).symm (toWeakBilin B x) = x := rfl
-
-/-- Right-inverse cancellation for `toWeakBilin`. -/
-@[simp, grind =] theorem toWeakBilin_apply_symm (x : WeakBilin B) :
-    toWeakBilin B ((toWeakBilin B).symm x) = x := rfl
-end WeakBilinEquiv
 
 private lemma smul_convexHull_real_subset {𝕜 M : Type*} [RCLike 𝕜] [AddCommMonoid M] [Module 𝕜 M]
     [Module ℝ M] [IsScalarTower ℝ 𝕜 M] {S T : Set M} {c : 𝕜} (hc : c • S ⊆ T) :
@@ -79,17 +66,20 @@ variable {𝕜 E F : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E]
 /-- A subset `K ⊆ F` is a Mackey disk for `B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜` if `0 ∈ K`, `K` is `𝕜`-balanced,
 `K` is `ℝ`-convex, and `K` is compact in `(F, σ(F, E; B.flip))`. -/
 def IsMackeyDisk (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) (K : Set F) : Prop :=
-  (0 : F) ∈ K ∧ Balanced 𝕜 K ∧ Convex ℝ K ∧ IsCompact (toWeakBilin B.flip '' K)
+  (0 : F) ∈ K ∧ Balanced 𝕜 K ∧ Convex ℝ K ∧
+    IsCompact ((WeakBilin.linearEquiv B.flip 𝕜).symm '' K)
 
 /-- Definitional unfolding of `LinearMap.IsMackeyDisk`. -/
 theorem isMackeyDisk_def (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) (K : Set F) :
     B.IsMackeyDisk K =
-      ((0 : F) ∈ K ∧ Balanced 𝕜 K ∧ Convex ℝ K ∧ IsCompact (toWeakBilin B.flip '' K)) := rfl
+      ((0 : F) ∈ K ∧ Balanced 𝕜 K ∧ Convex ℝ K ∧
+        IsCompact ((WeakBilin.linearEquiv B.flip 𝕜).symm '' K)) := rfl
 
 /-- Characterization of `LinearMap.IsMackeyDisk`. -/
 @[simp, grind =] theorem isMackeyDisk_iff {B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜} {K : Set F} :
     B.IsMackeyDisk K ↔
-      (0 : F) ∈ K ∧ Balanced 𝕜 K ∧ Convex ℝ K ∧ IsCompact (toWeakBilin B.flip '' K) := Iff.rfl
+      (0 : F) ∈ K ∧ Balanced 𝕜 K ∧ Convex ℝ K ∧
+        IsCompact ((WeakBilin.linearEquiv B.flip 𝕜).symm '' K) := Iff.rfl
 
 section Projections
 variable {B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜} {K : Set F}
@@ -107,7 +97,7 @@ theorem IsMackeyDisk.convex (hK : B.IsMackeyDisk K) : Convex ℝ K := hK.2.2.1
 
 /-- Every Mackey disk is compact in the weak topology `σ(F, E; B.flip)`. -/
 theorem IsMackeyDisk.isCompact (hK : B.IsMackeyDisk K) :
-    IsCompact (toWeakBilin B.flip '' K) := hK.2.2.2
+    IsCompact ((WeakBilin.linearEquiv B.flip 𝕜).symm '' K) := hK.2.2.2
 end Projections
 
 /-- The singleton `{0}` is a Mackey disk for every bilinear pairing. -/
@@ -123,7 +113,7 @@ theorem IsMackeyDisk.nonempty_image_norm {B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜
 /-- For every Mackey disk `K` and `x : E`, `{‖B x y‖ : y ∈ K}` is compact in `ℝ`. -/
 theorem IsMackeyDisk.isCompact_image_norm {B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜} {K : Set F}
     (hK : B.IsMackeyDisk K) (x : E) : IsCompact ((fun y : F ↦ ‖B x y‖) '' K) := by
-  have h := hK.isCompact.image (WeakBilin.eval_continuous B.flip x).norm
+  have h := hK.isCompact.image (LinearMap.IsWeak.continuous_eval (WeakBilin.pairing B.flip) x).norm
   rwa [image_image] at h
 
 /-- For every Mackey disk `K` and `x : E`, `{‖B x y‖ : y ∈ K}` is bounded above in `ℝ`. -/
@@ -220,16 +210,16 @@ instance MackeySpace.instAddCommGroup (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) :
 
 /-- The family of Mackey seminorms indexed by all Mackey disks `K ⊆ F` for `B`. -/
 def mackeySeminormFamily (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) :
-    SeminormFamily 𝕜 E {K : Set F // B.IsMackeyDisk K} := fun K ↦ B.mackeySeminorm K.1 K.2
+    SeminormFamily 𝕜 E {K : Set F // B.IsMackeyDisk K} := fun K ↦ B.mackeySeminorm K.val K.property
 
 /-- Definitional unfolding of `mackeySeminormFamily`. -/
 theorem mackeySeminormFamily_def (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) :
-    mackeySeminormFamily B = fun K ↦ B.mackeySeminorm K.1 K.2 := rfl
+    mackeySeminormFamily B = fun K ↦ B.mackeySeminorm K.val K.property := rfl
 
 /-- Pointwise evaluation of `mackeySeminormFamily B`. -/
 @[simp, grind =] theorem mackeySeminormFamily_apply (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜)
     (K : {K : Set F // B.IsMackeyDisk K}) (x : E) :
-    mackeySeminormFamily B K x = B.mackeySeminorm K.1 K.2 x := rfl
+    mackeySeminormFamily B K x = B.mackeySeminorm K.val K.property x := rfl
 
 /-- The Mackey topology `μ(E, F; B)` on `E`, generated by uniform convergence on Mackey disks. -/
 @[instance_reducible] def LinearMap.mackeyTopology (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) : TopologicalSpace E :=
@@ -247,12 +237,12 @@ instance instTopologicalSpace (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) : Topolog
 /-- The family of Mackey seminorms viewed directly on `MackeySpace B`. -/
 def seminormFamily (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) :
     SeminormFamily 𝕜 (MackeySpace B) {K : Set F // B.IsMackeyDisk K} :=
-  fun K ↦ (B.mackeySeminorm K.1 K.2).comp (toMackeySpace B).symm.toLinearMap
+  fun K ↦ (B.mackeySeminorm K.val K.property).comp (toMackeySpace B).symm.toLinearMap
 
 /-- Pointwise evaluation of `MackeySpace.seminormFamily B`. -/
 @[simp, grind =] theorem seminormFamily_apply (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜)
     (K : {K : Set F // B.IsMackeyDisk K}) (x : MackeySpace B) :
-    seminormFamily B K x = B.mackeySeminorm K.1 K.2 ((toMackeySpace B).symm x) := rfl
+    seminormFamily B K x = B.mackeySeminorm K.val K.property ((toMackeySpace B).symm x) := rfl
 
 /-- `MackeySpace B` is a topological additive group. -/
 instance instIsTopologicalAddGroup (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) :
@@ -321,7 +311,8 @@ theorem LinearMap.isMackeyDisk_mackeyScalarDisk (B : E →ₗ[𝕜] F →ₗ[�
     exact (isCompact_closedBall (0 : 𝕜) 1).image <|
       WeakBilin.continuous_of_continuous_eval _ fun x ↦
         (funext fun c ↦ by change B x (c • y) = c * B x y; rw [map_smul, smul_eq_mul] :
-          (fun c : 𝕜 ↦ B.flip (toWeakBilin B.flip (c • y)) x) = fun c ↦ c * B x y) ▸
+          (fun c : 𝕜 ↦ WeakBilin.pairing B.flip
+            ((WeakBilin.linearEquiv B.flip 𝕜).symm (c • y)) x) = fun c ↦ c * B x y) ▸
           continuous_id.mul continuous_const
 
 /-- Pointwise evaluation `x ↦ B x y` is continuous on `MackeySpace B`. -/
@@ -347,13 +338,15 @@ def mackeyEval (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) : F →ₗ[𝕜] StrongD
 
 /-- The identity map `MackeySpace B →L[𝕜] WeakBilin B` as a continuous linear map. -/
 def MackeySpace.toWeakBilinCLM (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) : MackeySpace B →L[𝕜] WeakBilin B where
-  toLinearMap := LinearMap.comp (toWeakBilin B).toLinearMap (toMackeySpace B).symm.toLinearMap
+  toLinearMap :=
+    LinearMap.comp (WeakBilin.linearEquiv B 𝕜).symm.toLinearMap (toMackeySpace B).symm.toLinearMap
   cont := WeakBilin.continuous_of_continuous_eval B (MackeySpace.eval_continuous B)
 
 /-- Pointwise evaluation of `MackeySpace.toWeakBilinCLM B`. -/
 @[simp, grind =] theorem MackeySpace.toWeakBilinCLM_apply (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜)
     (x : MackeySpace B) :
-    MackeySpace.toWeakBilinCLM B x = toWeakBilin B ((toMackeySpace B).symm x) := rfl
+    MackeySpace.toWeakBilinCLM B x =
+      (WeakBilin.linearEquiv B 𝕜).symm ((toMackeySpace B).symm x) := rfl
 
 /-- The Mackey topology `μ(E, F; B)` is finer than the weak topology `σ(E, F; B)`. -/
 theorem LinearMap.mackeyTopology_le_weakBilin (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) :
@@ -370,8 +363,8 @@ theorem LinearMap.IsMackeyDisk.convexHull_union {B : E →ₗ[𝕜] F →ₗ[�
     convex_convexHull ℝ _, ?_⟩
   have : ContinuousSMul ℝ (WeakBilin B.flip) := IsScalarTower.continuousSMul 𝕜
   let : AddCommGroup (WeakBilin B.flip) := Module.addCommMonoidToAddCommGroup ℝ
-  let eR := ((toWeakBilin B.flip).restrictScalars ℝ).toLinearMap
-  have hcoe : (toWeakBilin B.flip : F → WeakBilin B.flip) = eR := rfl
+  let eR := (WeakBilin.linearEquiv B.flip ℝ).symm.toLinearMap
+  have hcoe : ((WeakBilin.linearEquiv B.flip 𝕜).symm : F → WeakBilin B.flip) = eR := rfl
   have hjoin : convexHull ℝ (eR '' K₁ ∪ eR '' K₂) =
       (fun p : ℝ × WeakBilin B.flip × WeakBilin B.flip ↦ (1 - p.1) • p.2.1 + p.1 • p.2.2) ''
         (Icc (0 : ℝ) 1 ×ˢ (eR '' K₁) ×ˢ (eR '' K₂)) := by
@@ -388,13 +381,13 @@ theorem LinearMap.IsMackeyDisk.convexHull_union {B : E →ₗ[𝕜] F →ₗ[�
 hulls. -/
 theorem LinearMap.exists_isMackeyDisk_superset_finset (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜)
     (s : Finset {K : Set F // B.IsMackeyDisk K}) :
-    ∃ K₀ : Set F, B.IsMackeyDisk K₀ ∧ ∀ K ∈ s, K.1 ⊆ K₀ := by
+    ∃ K₀ : Set F, B.IsMackeyDisk K₀ ∧ ∀ K ∈ s, K.val ⊆ K₀ := by
   classical
   induction s using Finset.induction_on with
   | empty => exact ⟨{0}, B.isMackeyDisk_singleton_zero, by simp⟩
   | insert K s _ ih =>
     obtain ⟨K₀, hK₀, hsub⟩ := ih
-    refine ⟨convexHull ℝ (K.1 ∪ K₀), K.2.convexHull_union hK₀, fun J hJ ↦ ?_⟩
+    refine ⟨convexHull ℝ (K.val ∪ K₀), K.property.convexHull_union hK₀, fun J hJ ↦ ?_⟩
     rcases Finset.mem_insert.mp hJ with rfl | hJs
     · exact subset_union_left.trans (subset_convexHull ℝ _)
     · exact (hsub J hJs).trans (subset_union_right.trans (subset_convexHull ℝ _))
@@ -414,12 +407,13 @@ theorem LinearMap.IsMackeyDisk.image [LinearMap.CompatibleSMul F F₁ ℝ 𝕜]
   · rintro c hc _ ⟨_, ⟨y, hy, rfl⟩, rfl⟩
     exact ⟨c • y, hK.balanced c hc (smul_mem_smul_set hy), L.map_smul c y⟩
   · let Lw : WeakBilin B.flip → WeakBilin B'.flip :=
-      fun y ↦ toWeakBilin B'.flip (L ((toWeakBilin B.flip).symm y))
+      fun y ↦ (WeakBilin.linearEquiv B'.flip 𝕜).symm (L (WeakBilin.linearEquiv B.flip 𝕜 y))
     have h := hK.isCompact.image (f := Lw) <|
       WeakBilin.continuous_of_continuous_eval B'.flip fun x₁ ↦
-        (funext fun y ↦ hadj x₁ ((toWeakBilin B.flip).symm y) :
-          (fun y : WeakBilin B.flip ↦ B'.flip (Lw y) x₁) = fun y ↦ B.flip y (T x₁)) ▸
-          WeakBilin.eval_continuous B.flip (T x₁)
+        (funext fun y ↦ hadj x₁ (WeakBilin.linearEquiv B.flip 𝕜 y) :
+          (fun y : WeakBilin B.flip ↦ WeakBilin.pairing B'.flip (Lw y) x₁) =
+            fun y ↦ WeakBilin.pairing B.flip y (T x₁)) ▸
+          LinearMap.IsWeak.continuous_eval (WeakBilin.pairing B.flip) (T x₁)
     rw [image_image]; rwa [image_image] at h
 
 /-- Pushing a Mackey disk `K` forward along an adjoint partner `L` satisfies
@@ -441,8 +435,8 @@ def MackeySpace.map [LinearMap.CompatibleSMul F F₁ ℝ 𝕜]
   { toLinearMap := g
     cont := WithSeminorms.continuous_of_isBounded (MackeySpace.withSeminorms B')
       (MackeySpace.withSeminorms B) g fun K ↦
-        ⟨{⟨L '' K.1, K.2.image hadj⟩}, 1, fun x₁ ↦ by
-          simpa [g] using (LinearMap.mackeySeminorm_image hadj K.2
+        ⟨{⟨L '' K.val, K.property.image hadj⟩}, 1, fun x₁ ↦ by
+          simpa [g] using (LinearMap.mackeySeminorm_image hadj K.property
             ((toMackeySpace B').symm x₁)).ge⟩ }
 
 /-- Pointwise evaluation of `MackeySpace.map T L hadj`. -/
@@ -616,28 +610,31 @@ theorem LinearMap.IsMackeyDisk.exists_mem_forall_apply_eq {B : E →ₗ[𝕜] F 
     (hφ : ∀ x : E, B.mackeySeminorm K hK x ≤ 1 → ‖φ x‖ ≤ 1) : ∃ y ∈ K, ∀ x : E, φ x = B x y := by
   let P : (E →ₗ[𝕜] 𝕜) →ₗ[𝕜] E →ₗ[𝕜] 𝕜 := (LinearMap.applyₗ (R := 𝕜) (M := E) (M₂ := 𝕜)).flip
   have : T2Space (WeakBilin P) :=
-    (WeakBilin.isEmbedding (B := P) fun _ _ h ↦ LinearMap.ext fun x ↦ congr($h x)).t2Space
+    (LinearMap.IsWeak.isEmbedding (B := WeakBilin.pairing P) fun _ _ h ↦
+      LinearMap.ext fun x ↦ congr($h x)).t2Space
   let J : WeakBilin B.flip →ₗ[𝕜] WeakBilin P :=
-    LinearMap.comp (toWeakBilin P).toLinearMap
-      (LinearMap.comp B.flip (toWeakBilin B.flip).symm.toLinearMap)
+    LinearMap.comp (WeakBilin.linearEquiv P 𝕜).symm.toLinearMap
+      (LinearMap.comp B.flip (WeakBilin.linearEquiv B.flip 𝕜).toLinearMap)
   have hJ_cont : Continuous J :=
-    WeakBilin.continuous_of_continuous_eval P fun x ↦ WeakBilin.eval_continuous B.flip x
-  let JK : Set (WeakBilin P) := J '' (toWeakBilin B.flip '' K)
+    WeakBilin.continuous_of_continuous_eval P fun x ↦
+      LinearMap.IsWeak.continuous_eval (WeakBilin.pairing B.flip) x
+  let JK : Set (WeakBilin P) := J '' ((WeakBilin.linearEquiv B.flip 𝕜).symm '' K)
   have hJK_abs : AbsConvex 𝕜 JK :=
     ⟨by rintro c hc _ ⟨_, ⟨_, ⟨y, hy, rfl⟩, rfl⟩, rfl⟩
         exact ⟨_, ⟨c • y, hK.balanced c hc (smul_mem_smul_set hy), rfl⟩, J.map_smul c _⟩,
       convex_RCLike_iff_convex_real.mpr <|
-        (hK.convex.linear_image ((toWeakBilin B.flip).restrictScalars ℝ).toLinearMap).linear_image
+        (hK.convex.linear_image (WeakBilin.linearEquiv B.flip ℝ).symm.toLinearMap).linear_image
           (J.restrictScalars ℝ)⟩
   by_contra hnot
-  have hmem : toWeakBilin P φ ∉ closure JK := by
+  have hmem : (WeakBilin.linearEquiv P 𝕜).symm φ ∉ closure JK := by
     rw [(hK.isCompact.image hJ_cont).isClosed.closure_eq]
     rintro ⟨_, ⟨y, hy, rfl⟩, hEq⟩
     exact hnot ⟨y, hy, fun x ↦
-      (DFunLike.congr_fun (congr_arg (toWeakBilin P).symm hEq : (B.flip y : E →ₗ[𝕜] 𝕜) = φ) x).symm⟩
+      (DFunLike.congr_fun
+        (congr_arg (WeakBilin.linearEquiv P 𝕜) hEq : (B.flip y : E →ₗ[𝕜] 𝕜) = φ) x).symm⟩
   have hJK_ne : JK.Nonempty := (hK.nonempty.image _).image J
   obtain ⟨f, hf_pol, hf_gt⟩ := hJK_abs.exists_mem_polar_norm_apply_gt_one hJK_ne hmem
-  obtain ⟨x₀, rfl⟩ := LinearMap.dualEmbedding_surjective P f
+  obtain ⟨x₀, rfl⟩ := LinearMap.IsCompatibleDual.toStrongDual_surjective (WeakBilin.pairing P) f
   have hpK : B.mackeySeminorm K hK x₀ ≤ 1 := (B.mackeySeminorm_le_iff hK).mpr fun y hy ↦
     hf_pol _ (mem_image_of_mem J (mem_image_of_mem _ hy))
   exact hf_gt.not_ge (hφ x₀ hpK)
@@ -655,7 +652,7 @@ theorem mackeyEval_surjective (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) : Functio
   have hφ : ∀ x : E, B.mackeySeminorm _ hK x ≤ 1 → ‖φ x‖ ≤ 1 := fun x hx ↦ by
     have hsup_le : (Finset.sup s (MackeySpace.seminormFamily B)) (toMackeySpace B x) ≤
         B.mackeySeminorm K₀ hK₀ x :=
-      (Finset.sup_le fun J hJ _ ↦ (B.mackeySeminorm_le_iff J.2).mpr fun y hy ↦
+      (Finset.sup_le fun J hJ _ ↦ (B.mackeySeminorm_le_iff J.property).mpr fun y hy ↦
         B.norm_apply_le_mackeySeminorm hK₀ _ (hsub J hJ hy) :
         Finset.sup s (MackeySpace.seminormFamily B) ≤
           (B.mackeySeminorm K₀ hK₀).comp (toMackeySpace B).symm.toLinearMap) (toMackeySpace B x)
@@ -709,20 +706,20 @@ private lemma isMackeyDisk_polar_of_compatible
     (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜)
     (hcompat : ∀ φ : E →ₗ[𝕜] 𝕜, Continuous φ ↔ ∃ y : F, ∀ x : E, φ x = B x y)
     {V : Set E} (hV : V ∈ 𝓝 (0 : E)) : B.IsMackeyDisk (B.polar V) := by
-  refine ⟨B.zero_mem_polar V, (LinearMap.polar_AbsConvex V).1,
-    (LinearMap.polar_AbsConvex V).2.lift ℝ, ?_⟩
+  refine ⟨B.zero_mem_polar V, (LinearMap.absConvex_polar V).1,
+    (LinearMap.absConvex_polar V).2.lift ℝ, ?_⟩
   let g : WeakBilin B.flip → (E → 𝕜) := fun y x ↦ B.flip y x
   let S : Set (E → 𝕜) := range (DFunLike.coe : (E →ₗ[𝕜] 𝕜) → E → 𝕜) ∩
     ⋂ v ∈ V, {f : E → 𝕜 | ‖f v‖ ≤ 1}
-  have hpre : g ⁻¹' S = toWeakBilin B.flip '' B.polar V := by
-    ext y; exact ⟨fun hy ↦ ⟨(toWeakBilin B.flip).symm y, mem_iInter₂.mp hy.2, rfl⟩,
+  have hpre : g ⁻¹' S = (WeakBilin.linearEquiv B.flip 𝕜).symm '' B.polar V := by
+    ext y; exact ⟨fun hy ↦ ⟨WeakBilin.linearEquiv B.flip 𝕜 y, mem_iInter₂.mp hy.2, rfl⟩,
       by rintro ⟨z, hz, rfl⟩; exact ⟨⟨B.flip z, rfl⟩, mem_iInter₂.mpr hz⟩⟩
   have hsub : S ⊆ range g := by
     rintro _ ⟨⟨φ, rfl⟩, hbd⟩
     obtain ⟨y, hy⟩ := (hcompat φ).mp
       (φ.clmOfExistsBoundedImage ⟨V, hV,
         (NormedSpace.image_isVonNBounded_iff 𝕜).mpr ⟨1, mem_iInter₂.mp hbd⟩⟩).continuous
-    exact ⟨toWeakBilin B.flip y, funext fun x ↦ (hy x).symm⟩
+    exact ⟨(WeakBilin.linearEquiv B.flip 𝕜).symm y, funext fun x ↦ (hy x).symm⟩
   have hclosed : IsClosed S := (LinearMap.isClosed_range_coe E 𝕜 (RingHom.id 𝕜)).inter
     (isClosed_biInter fun v _ ↦ isClosed_le (continuous_apply v).norm continuous_const)
   choose c hc_mem hc_ne using fun x : E ↦
@@ -806,14 +803,14 @@ theorem LinearMap.forall_continuous_iff_mackeyTopology_le_and_le_weakBilin
     · exact (@continuous_id_iff_le E τ (WeakBilin.instTopologicalSpace B)).mp
         (WeakBilin.continuous_of_continuous_eval B fun y ↦
           (hcompat (B.flip y)).mpr ⟨y, fun _ ↦ rfl⟩ :
-          Continuous fun x : WithTopSpace τ ↦ toWeakBilin B x)
+          Continuous fun x : WithTopSpace τ ↦ (WeakBilin.linearEquiv B 𝕜).symm x)
   · rintro ⟨hμ_le, h_le_σ⟩ φ
     refine ⟨fun hφ ↦ (B.isCompatibleTopology_mackeyTopology.continuous_iff φ).mp ?_,
       fun ⟨y, hy⟩ ↦ ?_⟩
     · rw [continuous_def] at hφ ⊢; exact fun U hU ↦ hμ_le _ (hφ U hU)
-    · have hφ_σ : Continuous (fun x : WeakBilin B ↦ φ ((toWeakBilin B).symm x)) :=
-        (funext hy : (fun x : WeakBilin B ↦ φ ((toWeakBilin B).symm x)) = fun x ↦ B x y) ▸
-          WeakBilin.eval_continuous B y
+    · have hφ_σ : Continuous (fun x : WeakBilin B ↦ φ (WeakBilin.linearEquiv B 𝕜 x)) :=
+        (funext hy : (fun x : WeakBilin B ↦ φ (WeakBilin.linearEquiv B 𝕜 x)) = fun x ↦ B x y) ▸
+          LinearMap.IsWeak.continuous_eval (WeakBilin.pairing B) y
       rw [continuous_def]; exact fun U hU ↦ h_le_σ _ (hφ_σ.isOpen_preimage U hU)
 
 /-- Bundled compatibility reformulation of the Mackey–Arens theorem for `B.IsCompatibleTopology`. -/
@@ -836,22 +833,22 @@ variable {𝕜 X : Type*} [RCLike 𝕜] [SeminormedAddCommGroup X] [NormedSpace 
 `G ≤ StrongDual 𝕜 (StrongDual 𝕜 X)` of the strong bidual. -/
 def bidualSubmodulePairing (G : Submodule 𝕜 (StrongDual 𝕜 (StrongDual 𝕜 X))) :
     StrongDual 𝕜 X →ₗ[𝕜] G →ₗ[𝕜] 𝕜 where
-  toFun φ := { toFun := fun g ↦ g.1 φ, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+  toFun φ := { toFun := fun g ↦ g.val φ, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   map_add' _ _ := by ext; simp
   map_smul' _ _ := by ext; simp
 
 /-- Evaluation of `bidualSubmodulePairing G` on `φ` and `g`. -/
 @[simp, grind =] theorem bidualSubmodulePairing_apply
     (G : Submodule 𝕜 (StrongDual 𝕜 (StrongDual 𝕜 X))) (φ : StrongDual 𝕜 X) (g : G) :
-    bidualSubmodulePairing G φ g = g.1 φ := rfl
+    bidualSubmodulePairing G φ g = g.val φ := rfl
 
 private lemma exists_norm_bound_of_isMackeyDisk_bidual
     (G : Submodule 𝕜 (StrongDual 𝕜 (StrongDual 𝕜 X))) {K : Set G}
     (hK : (bidualSubmodulePairing G).IsMackeyDisk K) :
     ∃ M : ℝ≥0, ∀ g ∈ K, ‖(g : StrongDual 𝕜 (StrongDual 𝕜 X))‖ ≤ M := by
-  obtain ⟨C, hC⟩ := banach_steinhaus (g := fun g : K ↦ (g.1 : StrongDual 𝕜 (StrongDual 𝕜 X)))
+  obtain ⟨C, hC⟩ := banach_steinhaus (g := fun g : K ↦ (g.val : StrongDual 𝕜 (StrongDual 𝕜 X)))
     fun φ ↦ ⟨(bidualSubmodulePairing G).mackeySeminorm K hK φ, fun g ↦
-      (bidualSubmodulePairing G).norm_apply_le_mackeySeminorm hK φ g.2⟩
+      (bidualSubmodulePairing G).norm_apply_le_mackeySeminorm hK φ g.property⟩
   exact ⟨⟨max C 0, le_max_right C 0⟩, fun g hg ↦ (hC ⟨g, hg⟩).trans (le_max_left C 0)⟩
 
 /-- For every submodule `G` of `StrongDual 𝕜 (StrongDual 𝕜 X)`, the operator-norm topology on
@@ -865,9 +862,9 @@ theorem bidualSubmodulePairing_norm_le_mackeyTopology
     WithSeminorms.continuous_normedSpace_dom (StrongDual 𝕜 X)
       (MackeySpace.withSeminorms (bidualSubmodulePairing G))
       (toMackeySpace (bidualSubmodulePairing G)).toLinearMap fun K ↦ ?_
-  obtain ⟨M, hM⟩ := exists_norm_bound_of_isMackeyDisk_bidual G K.2
-  exact ⟨M, fun φ ↦ ((bidualSubmodulePairing G).mackeySeminorm_le_iff K.2).mpr fun g hg ↦
-    (g.1.le_opNorm φ).trans (mul_le_mul_of_nonneg_right (hM g hg) (norm_nonneg φ))⟩
+  obtain ⟨M, hM⟩ := exists_norm_bound_of_isMackeyDisk_bidual G K.property
+  exact ⟨M, fun φ ↦ ((bidualSubmodulePairing G).mackeySeminorm_le_iff K.property).mpr fun g hg ↦
+    (g.val.le_opNorm φ).trans (mul_le_mul_of_nonneg_right (hM g hg) (norm_nonneg φ))⟩
 
 /-- When `G = ⊤` is the full strong bidual `StrongDual 𝕜 (StrongDual 𝕜 X)`, the Mackey topology
 `μ(X*, X**; B_⊤)` coincides with the operator-norm topology on `StrongDual 𝕜 X`. -/
@@ -878,16 +875,16 @@ theorem bidualSubmodulePairing_mackeyTopology_top :
   refine le_antisymm ?_ (bidualSubmodulePairing_norm_le_mackeyTopology G)
   let B₁ : Set G := (bidualSubmodulePairing G).polar (Metric.closedBall 0 1)
   have hB₁ : (bidualSubmodulePairing G).IsMackeyDisk B₁ := by
-    refine ⟨(bidualSubmodulePairing G).zero_mem_polar _, (LinearMap.polar_AbsConvex _).1,
-      (LinearMap.polar_AbsConvex _).2.lift ℝ, ?_⟩
+    refine ⟨(bidualSubmodulePairing G).zero_mem_polar _, (LinearMap.absConvex_polar _).1,
+      (LinearMap.absConvex_polar _).2.lift ℝ, ?_⟩
     let j : WeakDual 𝕜 (StrongDual 𝕜 X) → WeakBilin (bidualSubmodulePairing G).flip :=
-      fun Ψ ↦ toWeakBilin _ ⟨WeakDual.toStrongDual Ψ, Submodule.mem_top⟩
+      fun Ψ ↦ (WeakBilin.linearEquiv _ 𝕜).symm ⟨WeakDual.toStrongDual Ψ, Submodule.mem_top⟩
     have himg : j '' WeakDual.polar 𝕜 (Metric.closedBall 0 1) =
-        toWeakBilin (bidualSubmodulePairing G).flip '' B₁ := by
+        (WeakBilin.linearEquiv (bidualSubmodulePairing G).flip 𝕜).symm '' B₁ := by
       ext y; exact ⟨by rintro ⟨Ψ, hΨ, rfl⟩; exact ⟨⟨_, Submodule.mem_top⟩, hΨ, rfl⟩,
         by rintro ⟨⟨Φ, _⟩, hΦ, rfl⟩; exact ⟨StrongDual.toWeakDual Φ, hΦ, rfl⟩⟩
     exact himg ▸ (WeakDual.isCompact_polar 𝕜 (Metric.closedBall_mem_nhds 0 one_pos)).image
-      (WeakBilin.continuous_of_continuous_eval _ fun φ ↦ WeakDual.eval_continuous φ)
+      (WeakBilin.continuous_of_continuous_eval _ fun φ ↦ WeakDual.continuous_eval continuous_id φ)
   refine (@continuous_id_iff_le (StrongDual 𝕜 X) (bidualSubmodulePairing G).mackeyTopology
     inferInstance).mp <|
     WithSeminorms.continuous_normedSpace_rng (StrongDual 𝕜 X)
@@ -916,7 +913,7 @@ theorem bidualSubmodulePairing_norm_lt_mackeyTopology
     hEq ▸ Φ.toLinearMap.continuous_iff_isClosed_ker.mp Φ.continuous
   obtain ⟨g, hg⟩ := ((bidualSubmodulePairing G).isCompatibleTopology_mackeyTopology.isClosed_ker_iff
     Φ.toLinearMap).mp hker_mackey
-  exact (ContinuousLinearMap.ext hg : Φ = g.1) ▸ g.2
+  exact (ContinuousLinearMap.ext hg : Φ = g.val) ▸ g.property
 end BidualSubmodule
 
 section EuclideanWitnesses

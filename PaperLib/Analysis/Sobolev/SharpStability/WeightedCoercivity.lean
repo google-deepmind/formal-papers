@@ -80,7 +80,7 @@ theorem exists_mem_inf_ker_norm_sub_lt_of_dense {X Y : Type*}
   obtain ⟨g₀, hg₀⟩ := (L_R.toLinearMap.comp S.subtype).exists_rightInverse_of_surjective
     (LinearMap.range_eq_top.mpr hL_S_surj)
   let g : R →L[ℝ] X := (S.subtype.comp g₀).toContinuousLinearMap
-  have hg_mem_S : ∀ r : R, g r ∈ S := fun r ↦ (g₀ r).2
+  have hg_mem_S : ∀ r : R, g r ∈ S := fun r ↦ (g₀ r).property
   have hL_g : ∀ r : R, L_R (g r) = r := fun r ↦ LinearMap.congr_fun hg₀ r
   let P : X →L[ℝ] X := ContinuousLinearMap.id ℝ X - g.comp L_R
   have hPx : P x = x := by
@@ -319,34 +319,35 @@ theorem exists_flatOrigin_orthogonality_corrector {n : ℕ} {p : ℝ}
       (G : R₀ →ₗ[ℝ] flatOriginSubmodule n) (C_G : ℝ),
       0 ≤ C_G ∧
       (∀ φ : flatOriginSubmodule n,
-        L ((φ.2.1.continuous.memLp_of_hasCompactSupport (μ := volume) (p := psE) φ.2.2.1).toLp
-          φ.1) ∈ R₀) ∧
+        L ((φ.property.1.continuous.memLp_of_hasCompactSupport (μ := volume) (p :=
+            psE) φ.property.2.1).toLp
+          φ.val) ∈ R₀) ∧
       (∀ z : R₀,
-        L (((G z).2.1.continuous.memLp_of_hasCompactSupport (μ := volume) (p := psE)
-          (G z).2.2.1).toLp (G z).1) = z.1) ∧
+        L (((G z).property.1.continuous.memLp_of_hasCompactSupport (μ := volume) (p := psE)
+          (G z).property.2.1).toLp (G z).val) = z.val) ∧
       (∀ z : R₀,
-        ‖((G z).2.1.continuous.memLp_of_hasCompactSupport (μ := volume) (p := psE)
-          (G z).2.2.1).toLp (G z).1‖ ≤ C_G * ‖z‖) ∧
-      (∀ z : R₀, ∫ y : E, |talentiRadialDeriv n p ‖y‖| ^ (p - 2) * ‖gradient (G z).1 y‖ ^ 2 ≤
+        ‖((G z).property.1.continuous.memLp_of_hasCompactSupport (μ := volume) (p := psE)
+          (G z).property.2.1).toLp (G z).val‖ ≤ C_G * ‖z‖) ∧
+      (∀ z : R₀, ∫ y : E, |talentiRadialDeriv n p ‖y‖| ^ (p - 2) * ‖gradient (G z).val y‖ ^ 2 ≤
         C_G * ‖z‖ ^ 2) := by
   let E := EuclideanSpace ℝ (Fin n)
   let psE := ENNReal.ofReal (sobolevConjugate n p)
   let Y := ℝ × ℝ × (Fin n → ℝ)
   let L := talentiOrthogonalityLpCLM n p hp hpn hps2
-  have hmemLp (φ : flatOriginSubmodule n) : MemLp φ.1 psE volume :=
-    φ.2.1.continuous.memLp_of_hasCompactSupport (μ := volume) (p := psE) φ.2.2.1
+  have hmemLp (φ : flatOriginSubmodule n) : MemLp φ.val psE volume :=
+    φ.property.1.continuous.memLp_of_hasCompactSupport (μ := volume) (p := psE) φ.property.2.1
   let ιLp : flatOriginSubmodule n →ₗ[ℝ] Lp ℝ psE volume :=
-    { toFun := fun φ ↦ (hmemLp φ).toLp φ.1
+    { toFun := fun φ ↦ (hmemLp φ).toLp φ.val
       map_add' := fun φ₁ φ₂ ↦ by
         apply Lp.ext
         filter_upwards [(hmemLp (φ₁ + φ₂)).coeFn_toLp,
-          Lp.coeFn_add ((hmemLp φ₁).toLp φ₁.1) ((hmemLp φ₂).toLp φ₂.1),
+          Lp.coeFn_add ((hmemLp φ₁).toLp φ₁.val) ((hmemLp φ₂).toLp φ₂.val),
           (hmemLp φ₁).coeFn_toLp, (hmemLp φ₂).coeFn_toLp] with y h12 hadd h1 h2
         rw [h12, hadd, Pi.add_apply, h1, h2]; rfl
       map_smul' := fun c φ ↦ by
         apply Lp.ext
         filter_upwards [(hmemLp (c • φ)).coeFn_toLp,
-          Lp.coeFn_smul c ((hmemLp φ).toLp φ.1), (hmemLp φ).coeFn_toLp] with y hc hsm h1
+          Lp.coeFn_smul c ((hmemLp φ).toLp φ.val), (hmemLp φ).coeFn_toLp] with y hc hsm h1
         simp only [RingHom.id_apply]
         rw [hc, hsm, Pi.smul_apply, h1]; rfl }
   let Λ : flatOriginSubmodule n →ₗ[ℝ] Y := L.toLinearMap.comp ιLp
@@ -361,7 +362,7 @@ theorem exists_flatOrigin_orthogonality_corrector {n : ℕ} {p : ℝ}
   let coordL (i : Fin m) : R₀ →L[ℝ] ℝ := (b.coord i).toContinuousLinearMap
   let C_lp : ℝ := ∑ i : Fin m, ‖coordL i‖ * ‖ιLp (G (b i))‖
   let C_en : ℝ := (m : ℝ) * ∑ i : Fin m, ‖coordL i‖ ^ 2 *
-    ∫ y : E, |talentiRadialDeriv n p ‖y‖| ^ (p - 2) * ‖gradient (G (b i)).1 y‖ ^ 2
+    ∫ y : E, |talentiRadialDeriv n p ‖y‖| ^ (p - 2) * ‖gradient (G (b i)).val y‖ ^ 2
   let C_G : ℝ := max C_lp C_en
   have hC_lp_nn : 0 ≤ C_lp := Finset.sum_nonneg fun i _ ↦
     mul_nonneg (norm_nonneg _) (norm_nonneg _)
@@ -391,60 +392,61 @@ theorem exists_flatOrigin_orthogonality_corrector {n : ℕ} {p : ℝ}
       conv_lhs => rw [← b.sum_repr z]
       rw [map_sum]
       exact Finset.sum_congr rfl fun i _ ↦ by rw [map_smul]; rfl
-    have hgrad_sum : ∀ y : E, gradient (G z).1 y =
-        ∑ i : Fin m, (coordL i z) • gradient (G (b i)).1 y := by
+    have hgrad_sum : ∀ y : E, gradient (G z).val y =
+        ∑ i : Fin m, (coordL i z) • gradient (G (b i)).val y := by
       intro y
       rw [hz_eq]
-      have hval : (∑ i : Fin m, (coordL i z) • G (b i)).1 =
-          fun x ↦ ∑ i : Fin m, (coordL i z) * (G (b i)).1 x := by
+      have hval : (∑ i : Fin m, (coordL i z) • G (b i)).val =
+          fun x ↦ ∑ i : Fin m, (coordL i z) * (G (b i)).val x := by
         ext x; simp
       rw [hval]
       apply (InnerProductSpace.toDual ℝ E).injective
       rw [toDual_gradient, fderiv_fun_sum fun i _ ↦
-        (contDiff_const.mul (G (b i)).2.1).differentiable one_ne_zero y, map_sum]
+        (contDiff_const.mul (G (b i)).property.1).differentiable one_ne_zero y, map_sum]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [fderiv_const_mul ((G (b i)).2.1.differentiable one_ne_zero y), map_smul, toDual_gradient]
+      rw [fderiv_const_mul ((G
+          (b i)).property.1.differentiable one_ne_zero y), map_smul, toDual_gradient]
     have hcs_fin : ∀ (u : Fin m → ℝ), (∑ i : Fin m, u i) ^ 2 ≤ (m : ℝ) * ∑ i : Fin m, u i ^ 2 := by
       intro u
       have h := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (Fin m)) (fun _ ↦ (1 : ℝ)) u
       simpa using h
-    have hpt : ∀ y : E, ‖gradient (G z).1 y‖ ^ 2 ≤
-        (m : ℝ) * ∑ i : Fin m, (coordL i z) ^ 2 * ‖gradient (G (b i)).1 y‖ ^ 2 := fun y ↦ by
+    have hpt : ∀ y : E, ‖gradient (G z).val y‖ ^ 2 ≤
+        (m : ℝ) * ∑ i : Fin m, (coordL i z) ^ 2 * ‖gradient (G (b i)).val y‖ ^ 2 := fun y ↦ by
       rw [hgrad_sum y]
-      calc ‖∑ i : Fin m, (coordL i z) • gradient (G (b i)).1 y‖ ^ 2
-          ≤ (∑ i : Fin m, ‖(coordL i z) • gradient (G (b i)).1 y‖) ^ 2 :=
+      calc ‖∑ i : Fin m, (coordL i z) • gradient (G (b i)).val y‖ ^ 2
+          ≤ (∑ i : Fin m, ‖(coordL i z) • gradient (G (b i)).val y‖) ^ 2 :=
             pow_le_pow_left₀ (norm_nonneg _) (norm_sum_le _ _) 2
-        _ ≤ (m : ℝ) * ∑ i : Fin m, ‖(coordL i z) • gradient (G (b i)).1 y‖ ^ 2 :=
+        _ ≤ (m : ℝ) * ∑ i : Fin m, ‖(coordL i z) • gradient (G (b i)).val y‖ ^ 2 :=
             hcs_fin _
-        _ = (m : ℝ) * ∑ i : Fin m, (coordL i z) ^ 2 * ‖gradient (G (b i)).1 y‖ ^ 2 := by
+        _ = (m : ℝ) * ∑ i : Fin m, (coordL i z) ^ 2 * ‖gradient (G (b i)).val y‖ ^ 2 := by
             congr 1
             refine Finset.sum_congr rfl fun i _ ↦ ?_
             rw [norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
-    have hint_z := integrable_weighted_grad_sq_of_mem_flatOriginSubmodule hp hpn (G z).2
+    have hint_z := integrable_weighted_grad_sq_of_mem_flatOriginSubmodule hp hpn (G z).property
     have hint_i (i : Fin m) :=
-      integrable_weighted_grad_sq_of_mem_flatOriginSubmodule hp hpn (G (b i)).2
+      integrable_weighted_grad_sq_of_mem_flatOriginSubmodule hp hpn (G (b i)).property
     have heq_fn : (fun y : E ↦ |talentiRadialDeriv n p ‖y‖| ^ (p - 2) *
-        ((m : ℝ) * ∑ i : Fin m, (coordL i z) ^ 2 * ‖gradient (G (b i)).1 y‖ ^ 2)) =
+        ((m : ℝ) * ∑ i : Fin m, (coordL i z) ^ 2 * ‖gradient (G (b i)).val y‖ ^ 2)) =
         fun y : E ↦ ∑ i : Fin m, ((m : ℝ) * (coordL i z) ^ 2) *
-          (|talentiRadialDeriv n p ‖y‖| ^ (p - 2) * ‖gradient (G (b i)).1 y‖ ^ 2) := by
+          (|talentiRadialDeriv n p ‖y‖| ^ (p - 2) * ‖gradient (G (b i)).val y‖ ^ 2) := by
       ext y; rw [Finset.mul_sum, Finset.mul_sum]
       exact Finset.sum_congr rfl fun i _ ↦ by ring
     have hint_rhs : Integrable (fun y : E ↦ |talentiRadialDeriv n p ‖y‖| ^ (p - 2) *
-        ((m : ℝ) * ∑ i : Fin m, (coordL i z) ^ 2 * ‖gradient (G (b i)).1 y‖ ^ 2)) volume := by
+        ((m : ℝ) * ∑ i : Fin m, (coordL i z) ^ 2 * ‖gradient (G (b i)).val y‖ ^ 2)) volume := by
       rw [heq_fn]
       exact integrable_finsetSum (Finset.univ : Finset (Fin m)) fun i _ ↦ (hint_i i).const_mul _
-    calc ∫ y : E, |talentiRadialDeriv n p ‖y‖| ^ (p - 2) * ‖gradient (G z).1 y‖ ^ 2
+    calc ∫ y : E, |talentiRadialDeriv n p ‖y‖| ^ (p - 2) * ‖gradient (G z).val y‖ ^ 2
         ≤ ∫ y : E, |talentiRadialDeriv n p ‖y‖| ^ (p - 2) *
-            ((m : ℝ) * ∑ i : Fin m, (coordL i z) ^ 2 * ‖gradient (G (b i)).1 y‖ ^ 2) :=
+            ((m : ℝ) * ∑ i : Fin m, (coordL i z) ^ 2 * ‖gradient (G (b i)).val y‖ ^ 2) :=
           integral_mono hint_z hint_rhs fun y ↦
             mul_le_mul_of_nonneg_left (hpt y) (Real.rpow_nonneg (abs_nonneg _) _)
       _ = ∑ i : Fin m, ((m : ℝ) * (coordL i z) ^ 2) *
-            ∫ y : E, |talentiRadialDeriv n p ‖y‖| ^ (p - 2) * ‖gradient (G (b i)).1 y‖ ^ 2 := by
+            ∫ y : E, |talentiRadialDeriv n p ‖y‖| ^ (p - 2) * ‖gradient (G (b i)).val y‖ ^ 2 := by
           rw [heq_fn, integral_finsetSum (Finset.univ : Finset (Fin m))
             fun i _ ↦ (hint_i i).const_mul _]
           exact Finset.sum_congr rfl fun i _ ↦ integral_const_mul _ _
       _ ≤ ∑ i : Fin m, ((m : ℝ) * (‖coordL i‖ * ‖z‖) ^ 2) *
-            ∫ y : E, |talentiRadialDeriv n p ‖y‖| ^ (p - 2) * ‖gradient (G (b i)).1 y‖ ^ 2 := by
+            ∫ y : E, |talentiRadialDeriv n p ‖y‖| ^ (p - 2) * ‖gradient (G (b i)).val y‖ ^ 2 := by
           refine Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_right
             (mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg m))
             (integral_nonneg fun y ↦ mul_nonneg (Real.rpow_nonneg (abs_nonneg _) _) (sq_nonneg _))
@@ -508,63 +510,69 @@ def flatOriginToD1p0ₗ {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p < n)
     [Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal p)] :
     flatOriginSubmodule n →ₗ[ℝ]
       D1p0 (volume : Measure (EuclideanSpace ℝ (Fin n))) ⊤ (ENNReal.ofReal p) where
-  toFun φ := (exists_d1p0_of_contDiff_hasCompactSupport hp hpn φ.2.1 φ.2.2.1).choose
+  toFun φ := (exists_d1p0_of_contDiff_hasCompactSupport hp hpn φ.property.1 φ.property.2.1).choose
   map_add' φ₁ φ₂ := by
     let E := EuclideanSpace ℝ (Fin n)
     let nu : Measure E := (volume : Measure E).restrict ((⊤ : Opens E) : Set E)
     have hnu_eq : nu = volume := Measure.restrict_univ
-    let u₁ := (exists_d1p0_of_contDiff_hasCompactSupport hp hpn φ₁.2.1 φ₁.2.2.1).choose
-    let u₂ := (exists_d1p0_of_contDiff_hasCompactSupport hp hpn φ₂.2.1 φ₂.2.2.1).choose
-    let u₁₂ := (exists_d1p0_of_contDiff_hasCompactSupport hp hpn (φ₁ + φ₂).2.1
-      (φ₁ + φ₂).2.2.1).choose
-    have h₁ : (u₁ : Lp E (ENNReal.ofReal p) nu) =ᵐ[nu] gradient φ₁.1 := by
+    let u₁ := (exists_d1p0_of_contDiff_hasCompactSupport hp hpn φ₁.property.1
+        φ₁.property.2.1).choose
+    let u₂ := (exists_d1p0_of_contDiff_hasCompactSupport hp hpn φ₂.property.1
+        φ₂.property.2.1).choose
+    let u₁₂ := (exists_d1p0_of_contDiff_hasCompactSupport hp hpn (φ₁ + φ₂).property.1
+      (φ₁ + φ₂).property.2.1).choose
+    have h₁ : (u₁ : Lp E (ENNReal.ofReal p) nu) =ᵐ[nu] gradient φ₁.val := by
       rw [hnu_eq]
-      exact (exists_d1p0_of_contDiff_hasCompactSupport hp hpn φ₁.2.1 φ₁.2.2.1).choose_spec.2
-    have h₂ : (u₂ : Lp E (ENNReal.ofReal p) nu) =ᵐ[nu] gradient φ₂.1 := by
+      exact (exists_d1p0_of_contDiff_hasCompactSupport hp hpn φ₁.property.1
+          φ₁.property.2.1).choose_spec.2
+    have h₂ : (u₂ : Lp E (ENNReal.ofReal p) nu) =ᵐ[nu] gradient φ₂.val := by
       rw [hnu_eq]
-      exact (exists_d1p0_of_contDiff_hasCompactSupport hp hpn φ₂.2.1 φ₂.2.2.1).choose_spec.2
-    have h₁₂ : (u₁₂ : Lp E (ENNReal.ofReal p) nu) =ᵐ[nu] gradient (φ₁ + φ₂).1 := by
+      exact (exists_d1p0_of_contDiff_hasCompactSupport hp hpn φ₂.property.1
+          φ₂.property.2.1).choose_spec.2
+    have h₁₂ : (u₁₂ : Lp E (ENNReal.ofReal p) nu) =ᵐ[nu] gradient (φ₁ + φ₂).val := by
       rw [hnu_eq]
-      exact (exists_d1p0_of_contDiff_hasCompactSupport hp hpn (φ₁ + φ₂).2.1
-        (φ₁ + φ₂).2.2.1).choose_spec.2
+      exact (exists_d1p0_of_contDiff_hasCompactSupport hp hpn (φ₁ + φ₂).property.1
+        (φ₁ + φ₂).property.2.1).choose_spec.2
     apply Subtype.ext; apply Lp.ext
     filter_upwards [h₁₂, Lp.coeFn_add (u₁ : Lp E (ENNReal.ofReal p) nu) u₂, h₁, h₂]
       with y hy12 hadd hy1 hy2
-    change u₁₂.1 y = (u₁.1 + u₂.1 : Lp E (ENNReal.ofReal p) nu) y
+    change u₁₂.val y = (u₁.val + u₂.val : Lp E (ENNReal.ofReal p) nu) y
     rw [hy12, hadd, Pi.add_apply, hy1, hy2]
     apply (InnerProductSpace.toDual ℝ E).injective
-    have hcoe : (φ₁ + φ₂).1 = φ₁.1 + φ₂.1 := rfl
-    rw [hcoe, toDual_gradient, fderiv_add (φ₁.2.1.differentiable one_ne_zero y)
-      (φ₂.2.1.differentiable one_ne_zero y), map_add, toDual_gradient, toDual_gradient]
+    have hcoe : (φ₁ + φ₂).val = φ₁.val + φ₂.val := rfl
+    rw [hcoe, toDual_gradient, fderiv_add (φ₁.property.1.differentiable one_ne_zero y)
+      (φ₂.property.1.differentiable one_ne_zero y), map_add, toDual_gradient, toDual_gradient]
   map_smul' c φ := by
     let E := EuclideanSpace ℝ (Fin n)
     let nu : Measure E := (volume : Measure E).restrict ((⊤ : Opens E) : Set E)
     have hnu_eq : nu = volume := Measure.restrict_univ
-    let u := (exists_d1p0_of_contDiff_hasCompactSupport hp hpn φ.2.1 φ.2.2.1).choose
-    let uc := (exists_d1p0_of_contDiff_hasCompactSupport hp hpn (c • φ).2.1 (c • φ).2.2.1).choose
-    have hu : (u : Lp E (ENNReal.ofReal p) nu) =ᵐ[nu] gradient φ.1 := by
+    let u := (exists_d1p0_of_contDiff_hasCompactSupport hp hpn φ.property.1 φ.property.2.1).choose
+    let uc := (exists_d1p0_of_contDiff_hasCompactSupport hp hpn (c • φ).property.1
+        (c • φ).property.2.1).choose
+    have hu : (u : Lp E (ENNReal.ofReal p) nu) =ᵐ[nu] gradient φ.val := by
       rw [hnu_eq]
-      exact (exists_d1p0_of_contDiff_hasCompactSupport hp hpn φ.2.1 φ.2.2.1).choose_spec.2
-    have huc : (uc : Lp E (ENNReal.ofReal p) nu) =ᵐ[nu] gradient (c • φ).1 := by
+      exact (exists_d1p0_of_contDiff_hasCompactSupport hp hpn φ.property.1
+          φ.property.2.1).choose_spec.2
+    have huc : (uc : Lp E (ENNReal.ofReal p) nu) =ᵐ[nu] gradient (c • φ).val := by
       rw [hnu_eq]
-      exact (exists_d1p0_of_contDiff_hasCompactSupport hp hpn (c • φ).2.1
-        (c • φ).2.2.1).choose_spec.2
+      exact (exists_d1p0_of_contDiff_hasCompactSupport hp hpn (c • φ).property.1
+        (c • φ).property.2.1).choose_spec.2
     apply Subtype.ext; apply Lp.ext
     filter_upwards [huc, Lp.coeFn_smul c (u : Lp E (ENNReal.ofReal p) nu), hu] with y hyc hsm hy
     simp only [RingHom.id_apply]
-    change uc.1 y = (c • u.1 : Lp E (ENNReal.ofReal p) nu) y
+    change uc.val y = (c • u.val : Lp E (ENNReal.ofReal p) nu) y
     rw [hyc, hsm, Pi.smul_apply, hy]
     apply (InnerProductSpace.toDual ℝ E).injective
-    have hcoe : (c • φ).1 = c • φ.1 := rfl
-    rw [hcoe, toDual_gradient, fderiv_const_smul (φ.2.1.differentiable one_ne_zero y),
+    have hcoe : (c • φ).val = c • φ.val := rfl
+    rw [hcoe, toDual_gradient, fderiv_const_smul (φ.property.1.differentiable one_ne_zero y),
       map_smul, toDual_gradient]
 
 /-- Almost-everywhere value identification for `flatOriginToD1p0ₗ`. -/
 theorem sobolevEmbeddingL_flatOriginToD1p0ₗ_ae {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p < n)
     [Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal p)] (φ : flatOriginSubmodule n) :
     (D1p0.sobolevEmbeddingL (sobolevConjugate_inv_add_finrank_inv_of_pos (zero_lt_one.trans hp) hpn)
-      (flatOriginToD1p0ₗ hp hpn φ) : EuclideanSpace ℝ (Fin n) → ℝ) =ᵐ[volume] φ.1 :=
-  (exists_d1p0_of_contDiff_hasCompactSupport hp hpn φ.2.1 φ.2.2.1).choose_spec.1
+      (flatOriginToD1p0ₗ hp hpn φ) : EuclideanSpace ℝ (Fin n) → ℝ) =ᵐ[volume] φ.val :=
+  (exists_d1p0_of_contDiff_hasCompactSupport hp hpn φ.property.1 φ.property.2.1).choose_spec.1
 
 /-- Almost-everywhere gradient identification for `flatOriginToD1p0ₗ`. -/
 theorem coe_flatOriginToD1p0ₗ_ae {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p < n)
@@ -573,8 +581,8 @@ theorem coe_flatOriginToD1p0ₗ_ae {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p < n
       Lp (EuclideanSpace ℝ (Fin n)) (ENNReal.ofReal p)
         ((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict
           (⊤ : Opens (EuclideanSpace ℝ (Fin n))))) :
-      EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) =ᵐ[volume] gradient φ.1 :=
-  (exists_d1p0_of_contDiff_hasCompactSupport hp hpn φ.2.1 φ.2.2.1).choose_spec.2
+      EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) =ᵐ[volume] gradient φ.val :=
+  (exists_d1p0_of_contDiff_hasCompactSupport hp hpn φ.property.1 φ.property.2.1).choose_spec.2
 
 /-- **Density of `flatOriginSubmodule n` in `D^{1,p}_0(ℝⁿ)` (`1 < p < n`)**:
 every `u ∈ D^{1,p}_0(ℝⁿ)` can be approximated in norm by elements of `flatOriginSubmodule n`, by
@@ -979,16 +987,16 @@ theorem integrable_and_integral_weighted_grad_sq_d1p0_of_two_le {n : ℕ} {p : �
     (hp2 : 2 ≤ p) (hpn : p < n) [Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal p)]
     (v : D1p0 (volume : Measure (EuclideanSpace ℝ (Fin n))) ⊤ (ENNReal.ofReal p)) :
     Integrable (fun y : EuclideanSpace ℝ (Fin n) ↦
-      ‖gradient (talentiProfile p) y‖ ^ (p - 2) * ‖v.1 y‖ ^ 2) volume ∧
+      ‖gradient (talentiProfile p) y‖ ^ (p - 2) * ‖v.val y‖ ^ 2) volume ∧
       ∫ y : EuclideanSpace ℝ (Fin n),
-        ‖gradient (talentiProfile p) y‖ ^ (p - 2) * ‖v.1 y‖ ^ 2 ≤
+        ‖gradient (talentiProfile p) y‖ ^ (p - 2) * ‖v.val y‖ ^ 2 ≤
         (sharpSobolevConst n p ^ (-p)) ^ ((p - 2) / p) * ‖v‖ ^ 2 := by
   let E := EuclideanSpace ℝ (Fin n)
   have hp : 1 < p := by linarith
   have hp0 : 0 < p := zero_lt_one.trans hp
-  let gv : E → E := v.1
+  let gv : E → E := v.val
   have hgv_mem : MemLp gv (ENNReal.ofReal p) volume :=
-    (Lp.memLp v.1).mono_measure volume_le_restrict_top
+    (Lp.memLp v.val).mono_measure volume_le_restrict_top
   rcases eq_or_lt_of_le hp2 with rfl | hp2_lt
   · simp only [sub_self, Real.rpow_zero, one_mul, zero_div]
     have hi := hgv_mem.integrable_norm_rpow (by norm_num) ENNReal.ofReal_ne_top
@@ -1135,30 +1143,30 @@ theorem integrable_pLaplaceSecondVar_d1p0_of_two_le {n : ℕ} {p : ℝ}
     (hp2 : 2 ≤ p) (hpn : p < n) [Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal p)]
     (v : D1p0 (volume : Measure (EuclideanSpace ℝ (Fin n))) ⊤ (ENNReal.ofReal p)) :
     Integrable (fun y : EuclideanSpace ℝ (Fin n) ↦
-      PDE.pLaplaceSecondVar p (gradient (talentiProfile p) y) (v.1 y)) volume := by
+      PDE.pLaplaceSecondVar p (gradient (talentiProfile p) y) (v.val y)) volume := by
   let E := EuclideanSpace ℝ (Fin n)
   have hp : 1 < p := by linarith
   have hp0 : 0 < p := zero_lt_one.trans hp
   obtain ⟨hint_w, -⟩ := integrable_and_integral_weighted_grad_sq_d1p0_of_two_le hp2 hpn v
   have hmeas : AEStronglyMeasurable (fun y : E ↦ PDE.pLaplaceSecondVar p
-      (gradient (talentiProfile p) y) (v.1 y)) volume := by
+      (gradient (talentiProfile p) y) (v.val y)) volume := by
     have hae_ne : ∀ᵐ y : E ∂volume, y ≠ 0 := by
       have hn1 : 1 ≤ n := by exact_mod_cast (hp0.trans hpn)
       have : Nontrivial E :=
         Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
       rw [ae_iff]; simp
-    have hgv_meas : AEStronglyMeasurable (v.1 : E → E) volume :=
-      (Lp.aestronglyMeasurable v.1).mono_measure volume_le_restrict_top
+    have hgv_meas : AEStronglyMeasurable (v.val : E → E) volume :=
+      (Lp.aestronglyMeasurable v.val).mono_measure volume_le_restrict_top
     have hexpr_meas : AEStronglyMeasurable (fun y : E ↦
         (p / 2) * ‖gradient (talentiProfile p) y‖ ^ (p - 2) *
-          ((p - 1) * ⟪(v.1 : E → E) y, ‖y‖⁻¹ • y⟫ ^ 2 +
-            (‖(v.1 : E → E) y‖ ^ 2 - ⟪(v.1 : E → E) y, ‖y‖⁻¹ • y⟫ ^ 2))) volume := by
+          ((p - 1) * ⟪(v.val : E → E) y, ‖y‖⁻¹ • y⟫ ^ 2 +
+            (‖(v.val : E → E) y‖ ^ 2 - ⟪(v.val : E → E) y, ‖y‖⁻¹ • y⟫ ^ 2))) volume := by
       have hV_meas : Continuous (fun y : E ↦ ‖gradient (talentiProfile p) y‖ ^ (p - 2)) :=
         (continuous_gradient_talentiProfile (n := n) hp).norm.rpow_const
           fun _ ↦ Or.inr (sub_nonneg.mpr hp2)
       have her_meas : Measurable (fun y : E ↦ ‖y‖⁻¹ • y) :=
         (measurable_norm.inv).smul measurable_id
-      have hinn : AEStronglyMeasurable (fun y : E ↦ ⟪(v.1 : E → E) y, ‖y‖⁻¹ • y⟫) volume :=
+      have hinn : AEStronglyMeasurable (fun y : E ↦ ⟪(v.val : E → E) y, ‖y‖⁻¹ • y⟫) volume :=
         hgv_meas.inner her_meas.aestronglyMeasurable
       exact (continuous_const.mul hV_meas).aestronglyMeasurable.mul
         (((hinn.pow 2).const_mul (p - 1)).add ((hgv_meas.norm.pow 2).sub (hinn.pow 2)))
@@ -1169,7 +1177,7 @@ theorem integrable_pLaplaceSecondVar_d1p0_of_two_le {n : ℕ} {p : ℝ}
   refine (hint_w.const_mul (max 1 (p - 1) * (p / 2))).mono' hmeas (ae_of_all _ fun y ↦ ?_)
   rw [Real.norm_of_nonneg (PDE.pLaplaceSecondVar_nonneg hp _ _)]
   have hb := PDE.pLaplaceSecondVar_le_mul_norm_rpow_mul_norm_sq hp
-    (gradient (talentiProfile p) y) (v.1 y)
+    (gradient (talentiProfile p) y) (v.val y)
   linarith
 
 /-- Continuity of `v ↦ ∫ PDE.pLaplaceSecondVar p (∇V) (∇v)` on `D^{1,p}_0(ℝⁿ)` (`2 ≤ p < n`). -/
@@ -1179,9 +1187,9 @@ theorem tendsto_integral_pLaplaceSecondVar_of_two_le {n : ℕ} {p : ℝ}
     {w : D1p0 (volume : Measure (EuclideanSpace ℝ (Fin n))) ⊤ (ENNReal.ofReal p)}
     (hu_k_lim : Tendsto u_k atTop (𝓝 w)) :
     Tendsto (fun k ↦ ∫ y : EuclideanSpace ℝ (Fin n),
-      PDE.pLaplaceSecondVar p (gradient (talentiProfile p) y) ((u_k k).1 y)) atTop
+      PDE.pLaplaceSecondVar p (gradient (talentiProfile p) y) ((u_k k).val y)) atTop
       (𝓝 (∫ y : EuclideanSpace ℝ (Fin n),
-        PDE.pLaplaceSecondVar p (gradient (talentiProfile p) y) (w.1 y))) := by
+        PDE.pLaplaceSecondVar p (gradient (talentiProfile p) y) (w.val y))) := by
   let E := EuclideanSpace ℝ (Fin n)
   have hp : 1 < p := by linarith
   have hV_half_cont : Continuous (fun y : E ↦ ‖gradient (talentiProfile p) y‖ ^ ((p - 2) / 2)) :=
@@ -1203,8 +1211,8 @@ theorem tendsto_integral_pLaplaceSecondVar_of_two_le {n : ℕ} {p : ℝ}
     integrable_and_integral_weighted_grad_sq_d1p0_of_two_le hp2 hpn (u_k k - w)
   obtain ⟨hint_add, hbound_add⟩ :=
     integrable_and_integral_weighted_grad_sq_d1p0_of_two_le hp2 hpn (u_k k + w)
-  let g_sub : E → E := (u_k k - w).1
-  let g_add : E → E := (u_k k + w).1
+  let g_sub : E → E := (u_k k - w).val
+  let g_add : E → E := (u_k k + w).val
   let f₁ : E → ℝ := fun y ↦ ‖gradient (talentiProfile p) y‖ ^ ((p - 2) / 2) * ‖g_sub y‖
   let f₂ : E → ℝ := fun y ↦ ‖gradient (talentiProfile p) y‖ ^ ((p - 2) / 2) * ‖g_add y‖
   have hf₁_sq : (fun y ↦ f₁ y ^ 2) = fun y ↦
@@ -1217,13 +1225,13 @@ theorem tendsto_integral_pLaplaceSecondVar_of_two_le {n : ℕ} {p : ℝ}
       ← Real.rpow_mul (norm_nonneg _), show (p - 2) / 2 * (2 : ℕ) = p - 2 by push_cast; ring]
   have hf₁_mem : MemLp f₁ 2 volume := by
     have hg : AEStronglyMeasurable g_sub volume :=
-      (Lp.aestronglyMeasurable (u_k k - w).1).mono_measure volume_le_restrict_top
+      (Lp.aestronglyMeasurable (u_k k - w).val).mono_measure volume_le_restrict_top
     have hmeas : AEStronglyMeasurable f₁ volume := hV_half_cont.aestronglyMeasurable.mul hg.norm
     refine (memLp_two_iff_integrable_sq hmeas).mpr ?_
     exact hf₁_sq.symm ▸ hint_sub
   have hf₂_mem : MemLp f₂ 2 volume := by
     have hg : AEStronglyMeasurable g_add volume :=
-      (Lp.aestronglyMeasurable (u_k k + w).1).mono_measure volume_le_restrict_top
+      (Lp.aestronglyMeasurable (u_k k + w).val).mono_measure volume_le_restrict_top
     have hmeas : AEStronglyMeasurable f₂ volume := hV_half_cont.aestronglyMeasurable.mul hg.norm
     refine (memLp_two_iff_integrable_sq hmeas).mpr ?_
     exact hf₂_sq.symm ▸ hint_add
@@ -1269,14 +1277,14 @@ theorem tendsto_integral_pLaplaceSecondVar_of_two_le {n : ℕ} {p : ℝ}
           have hsq : Real.sqrt C_S * Real.sqrt C_S = C_S := Real.mul_self_sqrt hCS_nn
           linear_combination ‖u_k k - w‖ * ‖u_k k + w‖ * hsq
   have hpt_ae : ∀ᵐ y : E ∂volume,
-      |PDE.pLaplaceSecondVar p (gradient (talentiProfile p) y) ((u_k k).1 y) -
-        PDE.pLaplaceSecondVar p (gradient (talentiProfile p) y) (w.1 y)| ≤
+      |PDE.pLaplaceSecondVar p (gradient (talentiProfile p) y) ((u_k k).val y) -
+        PDE.pLaplaceSecondVar p (gradient (talentiProfile p) y) (w.val y)| ≤
       (p / 2) * max 1 (p - 1) * (f₁ y * f₂ y) := by
-    have hsub_ae : g_sub =ᵐ[volume] fun y ↦ (u_k k).1 y - w.1 y := by
-      have h := Lp.coeFn_sub (u_k k).1 w.1
+    have hsub_ae : g_sub =ᵐ[volume] fun y ↦ (u_k k).val y - w.val y := by
+      have h := Lp.coeFn_sub (u_k k).val w.val
       exact ae_restrict_iff' MeasurableSet.univ |>.mp h |>.mono fun _ hx ↦ hx trivial
-    have hadd_ae : g_add =ᵐ[volume] fun y ↦ (u_k k).1 y + w.1 y := by
-      have h := Lp.coeFn_add (u_k k).1 w.1
+    have hadd_ae : g_add =ᵐ[volume] fun y ↦ (u_k k).val y + w.val y := by
+      have h := Lp.coeFn_add (u_k k).val w.val
       exact ae_restrict_iff' MeasurableSet.univ |>.mp h |>.mono fun _ hx ↦ hx trivial
     filter_upwards [hsub_ae, hadd_ae] with y hy_sub hy_add
     refine (abs_pLaplaceSecondVar_sub_le_of_two_le hp2 (gradient (talentiProfile p) y) _ _).trans_eq
@@ -1289,12 +1297,12 @@ theorem tendsto_integral_pLaplaceSecondVar_of_two_le {n : ℕ} {p : ℝ}
       rw [← Real.rpow_add_of_nonneg (norm_nonneg _) (by linarith) (by linarith)]
       congr 1; ring
     linear_combination (p / 2) * max 1 (p - 1) *
-      ‖(u_k k).1 y - w.1 y‖ * ‖(u_k k).1 y + w.1 y‖ * hr.symm
+      ‖(u_k k).val y - w.val y‖ * ‖(u_k k).val y + w.val y‖ * hr.symm
   have hint_f12 := (hf₁_mem.integrable_mul hf₂_mem).const_mul ((p / 2) * max 1 (p - 1))
-  calc |∫ y : E, (PDE.pLaplaceSecondVar p (gradient (talentiProfile p) y) ((u_k k).1 y) -
-        PDE.pLaplaceSecondVar p (gradient (talentiProfile p) y) (w.1 y))|
-      ≤ ∫ y : E, |PDE.pLaplaceSecondVar p (gradient (talentiProfile p) y) ((u_k k).1 y) -
-        PDE.pLaplaceSecondVar p (gradient (talentiProfile p) y) (w.1 y)| :=
+  calc |∫ y : E, (PDE.pLaplaceSecondVar p (gradient (talentiProfile p) y) ((u_k k).val y) -
+        PDE.pLaplaceSecondVar p (gradient (talentiProfile p) y) (w.val y))|
+      ≤ ∫ y : E, |PDE.pLaplaceSecondVar p (gradient (talentiProfile p) y) ((u_k k).val y) -
+        PDE.pLaplaceSecondVar p (gradient (talentiProfile p) y) (w.val y)| :=
         abs_integral_le_integral_abs
     _ ≤ ∫ y : E, (p / 2) * max 1 (p - 1) * (f₁ y * f₂ y) :=
         integral_mono_ae
@@ -1378,36 +1386,36 @@ theorem talenti_secondVar_spectral_gap_d1p0_of_two_le {n : ℕ} {p : ℝ}
   have hgap_k (k : ℕ) :
       (p / 2) * talentiSpectralGap n p * talentiLinMass n p (embVol (u_k k)) ≤
         ∫ y : E, PDE.pLaplaceSecondVar p (gradient (talentiProfile p) y)
-          ((u_k k).1 y) := by
-    have hval_ae : (embVol (u_k k) : E → ℝ) =ᵐ[volume] (φ_k k).1 := by
-      have h1 : (embVol (flatOriginToD1p0ₗ hp hpn (φ_k k)) : E → ℝ) =ᵐ[volume] (φ_k k).1 :=
+          ((u_k k).val y) := by
+    have hval_ae : (embVol (u_k k) : E → ℝ) =ᵐ[volume] (φ_k k).val := by
+      have h1 : (embVol (flatOriginToD1p0ₗ hp hpn (φ_k k)) : E → ℝ) =ᵐ[volume] (φ_k k).val :=
         (hembVol_ae _).trans (sobolevEmbeddingL_flatOriginToD1p0ₗ_ae hp hpn (φ_k k))
       rwa [hφ_k k] at h1
-    have hgrad_ae : ((u_k k).1 : E → E) =ᵐ[volume] gradient (φ_k k).1 := by
+    have hgrad_ae : ((u_k k).val : E → E) =ᵐ[volume] gradient (φ_k k).val := by
       have h1 := coe_flatOriginToD1p0ₗ_ae hp hpn (φ_k k)
       rwa [hφ_k k] at h1
     have horth_φ := (talentiOrthogonalityLpCLM_apply_eq_zero_iff hp hpn hps2 (embVol (u_k k))).mp
       (hLu_k k)
     have hamp : ∫ y : E, talentiProfile p y ^ (sobolevConjugate n p - 2) *
-        talentiAmpMode p y * (φ_k k).1 y = 0 :=
+        talentiAmpMode p y * (φ_k k).val y = 0 :=
       (integral_congr_ae (hval_ae.mono fun y hy ↦ by rw [hy])).symm.trans horth_φ.1
     have hdil : ∫ y : E, talentiProfile p y ^ (sobolevConjugate n p - 2) *
-        talentiDilMode p y * (φ_k k).1 y = 0 :=
+        talentiDilMode p y * (φ_k k).val y = 0 :=
       (integral_congr_ae (hval_ae.mono fun y hy ↦ by rw [hy])).symm.trans horth_φ.2.1
     have htrans (i : Fin n) : ∫ y : E, talentiProfile p y ^ (sobolevConjugate n p - 2) *
-        talentiTransMode p i y * (φ_k k).1 y = 0 :=
+        talentiTransMode p i y * (φ_k k).val y = 0 :=
       (integral_congr_ae (hval_ae.mono fun y hy ↦ by rw [hy])).symm.trans (horth_φ.2.2 i)
-    have hmass_eq : talentiLinMass n p (embVol (u_k k)) = talentiLinMass n p (φ_k k).1 := by
+    have hmass_eq : talentiLinMass n p (embVol (u_k k)) = talentiLinMass n p (φ_k k).val := by
       rw [talentiLinMass_def, talentiLinMass_def]
       congr 1; exact integral_congr_ae (hval_ae.mono fun y hy ↦ by dsimp only; rw [hy])
     have hstiff_eq : ∫ y : E, PDE.pLaplaceSecondVar p (gradient (talentiProfile p) y)
-          ((u_k k).1 y) =
+          ((u_k k).val y) =
         ∫ y : E, PDE.pLaplaceSecondVar p (gradient (talentiProfile p) y)
-          (gradient (φ_k k).1 y) :=
+          (gradient (φ_k k).val y) :=
       integral_congr_ae (hgrad_ae.mono fun y hy ↦ by dsimp only; rw [hy])
     rw [hmass_eq, hstiff_eq]
     exact talenti_secondVar_spectral_gap_of_compactSupport_contDiff_of_two_le hp2 hpn
-      (φ_k k).2.1 (φ_k k).2.2.1 hamp hdil htrans
+      (φ_k k).property.1 (φ_k k).property.2.1 hamp hdil htrans
   have hlhs_lim : Tendsto (fun k ↦ (p / 2) * talentiSpectralGap n p *
       talentiLinMass n p (embVol (u_k k))) atTop
       (𝓝 ((p / 2) * talentiSpectralGap n p *

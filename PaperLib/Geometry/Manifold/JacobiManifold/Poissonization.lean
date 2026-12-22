@@ -38,6 +38,11 @@ theorem characterizing Jacobi brackets on `C^∞(M, ℝ)` as homogeneous Poisson
   `TauCeti.isAlternatingBiderivation_poissonizationBracket`,
   `TauCeti.poissonizationBracket_expLift`, `TauCeti.isPoissonBracket_poissonizationBracket_iff`:
   homogeneous Poissonization on `C^∞(M × ℝ, ℝ)`.
+
+## References
+
+* Adérito Araújo, Gonçalo Inocêncio Oliveira, João Nuno Mestre, *Jacobi Hamiltonian Integrators:
+  construction and applications*, arXiv:2601.20799 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -183,7 +188,9 @@ theorem IsJacobiBracket.mvfderiv_reebVectorField (hJ : J.IsJacobiBracket) (g : C
 /-- Applying `mfderiv` of `g` to `hJ.reebVectorField x` evaluates `J 1 g x`. -/
 @[simp, grind =] theorem IsJacobiBracket.mfderiv_reebVectorField (hJ : J.IsJacobiBracket)
     (g : C^∞⟮I, M; ℝ⟯) (x : M) : mfderiv I 𝓘(ℝ, ℝ) g x (hJ.reebVectorField x) = J 1 g x := by
-  rw [← mvfderiv_apply_eq_mfderiv_apply, hJ.mvfderiv_reebVectorField]
+  have h := mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (I := I) g x (hJ.reebVectorField x)
+  rw [NormedSpace.fromTangentSpace_apply, hJ.mvfderiv_reebVectorField] at h
+  exact h.symm
 
 /-- The smooth Jacobi Hamiltonian vector field `X_f` on `M` associated to `f : C^∞⟮I, M; ℝ⟯`. -/
 def IsJacobiBracket.jacobiHamiltonianVectorField (hJ : J.IsJacobiBracket) (f : C^∞⟮I, M; ℝ⟯) :
@@ -210,7 +217,10 @@ theorem IsJacobiBracket.mvfderiv_jacobiHamiltonianVectorField (hJ : J.IsJacobiBr
 @[simp, grind =] theorem IsJacobiBracket.mfderiv_jacobiHamiltonianVectorField
     (hJ : J.IsJacobiBracket) (f g : C^∞⟮I, M; ℝ⟯) (x : M) :
     mfderiv I 𝓘(ℝ, ℝ) g x (hJ.jacobiHamiltonianVectorField f x) = J f g x - J f 1 x * g x := by
-  rw [← mvfderiv_apply_eq_mfderiv_apply, hJ.mvfderiv_jacobiHamiltonianVectorField]
+  have h := mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (I := I) g x
+    (hJ.jacobiHamiltonianVectorField f x)
+  rw [NormedSpace.fromTangentSpace_apply, hJ.mvfderiv_jacobiHamiltonianVectorField] at h
+  exact h.symm
 
 /-- Under `TauCeti.firstOrderOperatorsEquivSmoothVectorFieldProd`, `J f` splits into
 `(hJ.jacobiHamiltonianVectorField f, -hJ.reebDerivation f)`. -/
@@ -378,7 +388,7 @@ private lemma contMDiff_prodVertDeriv (F : C^∞⟮I.prod 𝓘(ℝ, ℝ), M × �
       (contMDiff_tangentBundleModelSpaceHomeomorph_symm_prodMk_const 𝓘(ℝ, ℝ) (1 : ℝ) ∞)
   have hm : ContMDiff (I.prod 𝓘(ℝ, ℝ)).tangent 𝓘(ℝ, ℝ) ∞
       (fun v : TangentBundle (I.prod 𝓘(ℝ, ℝ)) (M × ℝ) ↦
-        mvfderiv (I.prod 𝓘(ℝ, ℝ)) F v.1 v.2) :=
+        mvfderiv (I.prod 𝓘(ℝ, ℝ)) F v.proj v.snd) :=
     F.contMDiff.contMDiff_mvfderiv_apply (by simp)
   refine (hm.comp hV).congr fun p ↦ ?_
   dsimp only [Function.comp_apply, prodVertDeriv]
@@ -394,7 +404,7 @@ private lemma contMDiffAt_prodHorizMvfderiv_apply {X : Π x : M, TangentSpace I 
       (T% (Manifold.prodVectorField X (0 : Π t : ℝ, TangentSpace 𝓘(ℝ, ℝ) t))) p₀ :=
     Manifold.contMDiffAt_prodVectorField hX (contMDiff_zeroSection ℝ (TangentSpace 𝓘(ℝ, ℝ)) p₀.2)
   have hm : ContMDiff (I.prod 𝓘(ℝ, ℝ)).tangent 𝓘(ℝ, ℝ) ∞
-      (fun v : TangentBundle (I.prod 𝓘(ℝ, ℝ)) (M × ℝ) ↦ mvfderiv (I.prod 𝓘(ℝ, ℝ)) F v.1 v.2) :=
+      (fun v : TangentBundle (I.prod 𝓘(ℝ, ℝ)) (M × ℝ) ↦ mvfderiv (I.prod 𝓘(ℝ, ℝ)) F v.proj v.snd) :=
     F.contMDiff.contMDiff_mvfderiv_apply (by simp)
   refine ((hm _).comp p₀ hV).congr_of_eventuallyEq (Filter.Eventually.of_forall fun p ↦ ?_)
   dsimp only [Function.comp_apply, prodHorizMvfderiv]

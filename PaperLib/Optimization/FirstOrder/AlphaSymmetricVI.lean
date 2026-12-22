@@ -63,6 +63,12 @@ sets:
   `Metric.IsFejerMonotone.tendsto_of_clusterPoint`.
 - `Optimization.exists_isAlphaSymmetricSmoothOn_not_lipschitz_witness`,
   `Optimization.exists_not_isAlphaSymmetricSmoothOn_of_rpow_bound`.
+
+## References
+
+* Zhaoyang Chu, Hongwei Liu, Yakui Huang, *Parameter-Free Adaptive Extragradient Methods for
+  Generalized-Smooth Variational Inequalities*, arXiv:2610.14839 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

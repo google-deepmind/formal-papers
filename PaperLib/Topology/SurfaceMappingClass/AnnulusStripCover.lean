@@ -75,18 +75,18 @@ theorem exists_extendAmbientIsotopy_of_open_interior {D X : Type*}
         refine continuousOn_univ.mp (hcov ▸ ContinuousOn.union_of_isClosed ?_ ?_
           (isClosed_univ.prod hcl_range) (isClosed_univ.prod hcl_out))
         · have hcont : Continuous (fun q : ↥(univ ×ˢ range ι) ↦
-              ι (Ψ.toContinuousMap (q.1.1, e.symm ⟨q.1.2, q.2.2⟩))) :=
-            hιc.comp (Ψ.continuous.comp ((continuous_fst.comp continuous_subtype_val).prodMk
+              ι (Ψ.toContinuousMap (q.val.1, e.symm ⟨q.val.2, q.property.2⟩))) :=
+            hιc.comp (Ψ.continuous.comp ((continuous_fst.comp continuous_subtypeVal).prodMk
               (e.symm.continuous.comp (Continuous.subtype_mk
-                (continuous_snd.comp continuous_subtype_val) _))))
+                (continuous_snd.comp continuous_subtypeVal) _))))
           refine continuousOn_iff_continuous_domRestrict.mpr ?_
           have heq : (univ ×ˢ range ι).domRestrict f = fun q : ↥(univ ×ˢ range ι) ↦
-              ι (Ψ.toContinuousMap (q.1.1, e.symm ⟨q.1.2, q.2.2⟩)) := by
+              ι (Ψ.toContinuousMap (q.val.1, e.symm ⟨q.val.2, q.property.2⟩)) := by
             funext ⟨⟨t, x⟩, ⟨_, hx⟩⟩; dsimp only [domRestrict_apply, f]; simp only [hx, ↓reduceDIte]
           rw [heq]; exact hcont
         · refine continuousOn_iff_continuous_domRestrict.mpr ?_
           have heq : (univ ×ˢ (ι '' Bᶜ)ᶜ).domRestrict f =
-              fun q : ↥(univ ×ˢ (ι '' Bᶜ)ᶜ) ↦ q.1.2 := by
+              fun q : ↥(univ ×ˢ (ι '' Bᶜ)ᶜ) ↦ q.val.2 := by
             funext ⟨⟨t, x⟩, ⟨_, hx⟩⟩; dsimp only [domRestrict_apply, f]
             split_ifs with hr
             · set d := e.symm ⟨x, hr⟩
@@ -95,7 +95,7 @@ theorem exists_extendAmbientIsotopy_of_open_interior {D X : Type*}
                 by_contra hnB; exact hx ⟨d, hnB, hd_eq⟩
               rw [hΨfix t d hdB, hd_eq]
             · rfl
-          rw [heq]; exact continuous_snd.comp continuous_subtype_val }
+          rw [heq]; exact continuous_snd.comp continuous_subtypeVal }
   have hsymm_fix : ∀ t : I, ∀ d ∈ B, Φ.symm.toContinuousMap (t, d) = d := fun t d hd ↦ by
     have h1 := Φ.symm_apply_apply_slice t d; rwa [hfix t d hd] at h1
   let F := mkMap Φ hfix
@@ -158,16 +158,16 @@ instance instPreconnectedSpaceAnnulusStrip : PreconnectedSpace annulusStrip :=
 
 /-- Canonical homeomorphism `annulusStrip ≃ₜ ℝ × I`. -/
 noncomputable def annulusStripEquivProd : annulusStrip ≃ₜ ℝ × I where
-  toFun z := (z.1.re, ⟨z.1.im, z.2⟩)
-  invFun p := ⟨⟨p.1, p.2.1⟩, p.2.2⟩
+  toFun z := (z.val.re, ⟨z.val.im, z.property⟩)
+  invFun p := ⟨⟨p.1, p.2.val⟩, p.2.property⟩
   left_inv z := Subtype.ext (Complex.ext rfl rfl)
   right_inv _ := rfl
-  continuous_toFun := (Complex.continuous_re.comp continuous_subtype_val).prodMk
-    (Continuous.subtype_mk (Complex.continuous_im.comp continuous_subtype_val) _)
+  continuous_toFun := (Complex.continuous_re.comp continuous_subtypeVal).prodMk
+    (Continuous.subtype_mk (Complex.continuous_im.comp continuous_subtypeVal) _)
   continuous_invFun := Continuous.subtype_mk
     (by
-      have heq : (fun p : ℝ × I ↦ (⟨p.1, p.2.1⟩ : ℂ)) =
-          fun p ↦ (p.1 : ℂ) + (p.2.1 : ℂ) * Complex.I := by
+      have heq : (fun p : ℝ × I ↦ (⟨p.1, p.2.val⟩ : ℂ)) =
+          fun p ↦ (p.1 : ℂ) + (p.2.val : ℂ) * Complex.I := by
         funext p; exact Complex.ext (by simp) (by simp)
       rw [heq]; fun_prop) _
 
@@ -179,7 +179,7 @@ noncomputable def stripToAnnulus : C(annulusStrip, CompactAnnulus) :=
 
 @[simp]
 theorem stripToAnnulus_apply (z : annulusStrip) :
-    stripToAnnulus z = ((z.1.re : AddCircle (1 : ℝ)), ⟨z.1.im, z.2⟩) := by rfl
+    stripToAnnulus z = ((z.val.re : AddCircle (1 : ℝ)), ⟨z.val.im, z.property⟩) := by rfl
 
 /-- `stripToAnnulus` is a covering map. -/
 theorem isCoveringMap_stripToAnnulus : IsCoveringMap stripToAnnulus :=
@@ -189,39 +189,39 @@ theorem isCoveringMap_stripToAnnulus : IsCoveringMap stripToAnnulus :=
 /-- Two points of `annulusStrip` project to the same point of `CompactAnnulus` iff they differ by
 an integer real shift `k : ℤ`. -/
 theorem stripToAnnulus_eq_iff {z w : annulusStrip} :
-    stripToAnnulus z = stripToAnnulus w ↔ ∃ k : ℤ, z.1 = w.1 + (k : ℂ) := by
+    stripToAnnulus z = stripToAnnulus w ↔ ∃ k : ℤ, z.val = w.val + (k : ℂ) := by
   have : Fact ((0 : ℝ) < 1) := ⟨zero_lt_one⟩
   constructor
   · intro h
-    have h1 : (z.1.re : AddCircle (1 : ℝ)) = (w.1.re : AddCircle (1 : ℝ)) := by
+    have h1 : (z.val.re : AddCircle (1 : ℝ)) = (w.val.re : AddCircle (1 : ℝ)) := by
       simpa [stripToAnnulus_apply] using congrArg Prod.fst h
-    have h2 : z.1.im = w.1.im := by
-      simpa [stripToAnnulus_apply] using congrArg (fun p : CompactAnnulus ↦ p.2.1) h
+    have h2 : z.val.im = w.val.im := by
+      simpa [stripToAnnulus_apply] using congrArg (fun p : CompactAnnulus ↦ p.2.val) h
     rw [← sub_eq_zero, ← QuotientAddGroup.mk_sub, AddCircle.coe_eq_zero_iff] at h1
     rcases h1 with ⟨k, hk⟩; rw [zsmul_eq_mul, mul_one] at hk
     exact ⟨k, Complex.ext (by simp; linarith) (by simp [h2])⟩
   · rintro ⟨k, hk⟩
-    have hre : z.1.re = w.1.re + k := by simpa using congrArg Complex.re hk
-    have him : z.1.im = w.1.im := by simpa using congrArg Complex.im hk
+    have hre : z.val.re = w.val.re + k := by simpa using congrArg Complex.re hk
+    have him : z.val.im = w.val.im := by simpa using congrArg Complex.im hk
     rw [stripToAnnulus_apply, stripToAnnulus_apply]
     refine Prod.ext ?_ (Subtype.ext him)
     rw [hre, QuotientAddGroup.mk_add]
     have hk0 : ((k : ℝ) : AddCircle (1 : ℝ)) = 0 :=
       (AddCircle.coe_eq_zero_iff (1 : ℝ)).mpr ⟨k, by rw [zsmul_eq_mul, mul_one]⟩
-    change (w.1.re : AddCircle (1 : ℝ)) + ((k : ℝ) : AddCircle (1 : ℝ)) = _
+    change (w.val.re : AddCircle (1 : ℝ)) + ((k : ℝ) : AddCircle (1 : ℝ)) = _
     rw [hk0, add_zero]
 
 /-- Shifting a point of `annulusStrip` by an integer `k : ℤ` stays in `annulusStrip`. -/
 def stripShift (k : ℤ) (z : annulusStrip) : annulusStrip :=
-  ⟨z.1 + (k : ℂ), by
-    have hz := z.2
+  ⟨z.val + (k : ℂ), by
+    have hz := z.property
     simp only [annulusStrip, mem_ofPred_eq, Complex.add_im, Complex.intCast_im, add_zero] at hz ⊢
     exact hz⟩
 
 /-- Underlying complex value of `stripShift k z`. -/
 @[simp]
 theorem stripShift_coe (k : ℤ) (z : annulusStrip) :
-    (stripShift k z : ℂ) = z.1 + (k : ℂ) := by rfl
+    (stripShift k z : ℂ) = z.val + (k : ℂ) := by rfl
 
 /-- `stripToAnnulus` is invariant under horizontal integer shifts `stripShift k`. -/
 theorem stripToAnnulus_stripShift (k : ℤ) (z : annulusStrip) :
@@ -231,7 +231,7 @@ theorem stripToAnnulus_stripShift (k : ℤ) (z : annulusStrip) :
 /-- `stripToAnnulus` maps any open subset of `ℂ` onto an open subset of `CompactAnnulus`. -/
 theorem isOpen_stripToAnnulus_image {U : Set ℂ} (hU : IsOpen U) :
     IsOpen (stripToAnnulus '' {z : annulusStrip | (z : ℂ) ∈ U}) :=
-  isCoveringMap_stripToAnnulus.isOpenMap _ (hU.preimage continuous_subtype_val)
+  isCoveringMap_stripToAnnulus.isOpenMap _ (hU.preimage continuous_subtypeVal)
 
 /-- Lift any boundary-fixing self-homeomorphism `h` of `CompactAnnulus` to a self-homeomorphism
 `H : annulusStrip ≃ₜ annulusStrip` fixing `0` and satisfying `H(z + k) = H(z) + k`. Moreover,
@@ -241,8 +241,8 @@ theorem exists_strip_lift_homeo (h : CompactAnnulus ≃ₜ CompactAnnulus)
     ∃ (H : annulusStrip ≃ₜ annulusStrip) (k : ℤ),
       (∀ z, stripToAnnulus (H z) = h (stripToAnnulus z)) ∧
       (∀ z (n : ℤ), H (stripShift n z) = stripShift n (H z)) ∧
-      (∀ z : annulusStrip, z.1.im = 0 → H z = z) ∧
-      (∀ z : annulusStrip, z.1.im = 1 → H z = stripShift k z) := by
+      (∀ z : annulusStrip, z.val.im = 0 → H z = z) ∧
+      (∀ z : annulusStrip, z.val.im = 1 → H z = stripShift k z) := by
   let z₀ : annulusStrip := ⟨0, le_rfl, zero_le_one⟩
   have h00 : h (stripToAnnulus z₀) = stripToAnnulus z₀ :=
     hbd _ ((mem_annulusBoundary_iff _).mpr (Or.inl rfl))
@@ -250,10 +250,10 @@ theorem exists_strip_lift_homeo (h : CompactAnnulus ≃ₜ CompactAnnulus)
     apply h.injective; rw [h.apply_symm_apply, h00]
   obtain ⟨F, ⟨hF0, hFcov⟩, -⟩ :=
     isCoveringMap_stripToAnnulus.existsUnique_continuousMap_lifts_of_convex convex_annulusStrip
-      ((h : C(CompactAnnulus, CompactAnnulus)).comp stripToAnnulus) z₀ z₀ h00.symm
+      (h.toContinuousMap.comp stripToAnnulus) z₀ z₀ h00.symm
   obtain ⟨G, ⟨hG0, hGcov⟩, -⟩ :=
     isCoveringMap_stripToAnnulus.existsUnique_continuousMap_lifts_of_convex convex_annulusStrip
-      ((h.symm : C(CompactAnnulus, CompactAnnulus)).comp stripToAnnulus) z₀ z₀ h00'.symm
+      (h.symm.toContinuousMap.comp stripToAnnulus) z₀ z₀ h00'.symm
   have hFcov' (w : annulusStrip) : stripToAnnulus (F w) = h (stripToAnnulus w) :=
     congrFun hFcov w
   have hGcov' (w : annulusStrip) : stripToAnnulus (G w) = h.symm (stripToAnnulus w) :=
@@ -272,7 +272,7 @@ theorem exists_strip_lift_homeo (h : CompactAnnulus ≃ₜ CompactAnnulus)
     { toFun := F, invFun := G, left_inv := hGF, right_inv := hFG,
       continuous_toFun := F.continuous, continuous_invFun := G.continuous }
   have hHcov (z : annulusStrip) : stripToAnnulus (H z) = h (stripToAnnulus z) := hFcov' z
-  have hbot : ∀ z : annulusStrip, z.1.im = 0 → H z = z := by
+  have hbot : ∀ z : annulusStrip, z.val.im = 0 → H z = z := by
     let botMap : ℝ → annulusStrip := fun x ↦ ⟨⟨x, 0⟩, le_rfl, zero_le_one⟩
     have hbc : Continuous botMap := Continuous.subtype_mk
       (by
@@ -288,12 +288,12 @@ theorem exists_strip_lift_homeo (h : CompactAnnulus ≃ₜ CompactAnnulus)
         have hb0 : botMap 0 = z₀ := Subtype.ext (Complex.ext rfl rfl)
         rw [hb0]; exact hF0)
     intro z hz
-    have hzx : z = botMap z.1.re := Subtype.ext (Complex.ext rfl hz)
-    rw [hzx]; exact congrFun heq z.1.re
+    have hzx : z = botMap z.val.re := Subtype.ext (Complex.ext rfl hz)
+    rw [hzx]; exact congrFun heq z.val.re
   let z₁ : annulusStrip := ⟨Complex.I, zero_le_one, le_rfl⟩
   obtain ⟨k, hk⟩ := stripToAnnulus_eq_iff.mp <|
     (hHcov z₁).trans (hbd _ ((mem_annulusBoundary_iff _).mpr (Or.inr rfl)))
-  have htop : ∀ z : annulusStrip, z.1.im = 1 → H z = stripShift k z := by
+  have htop : ∀ z : annulusStrip, z.val.im = 1 → H z = stripShift k z := by
     let topMap : ℝ → annulusStrip := fun x ↦ ⟨⟨x, 1⟩, zero_le_one, le_rfl⟩
     have htc : Continuous topMap := Continuous.subtype_mk
       (by
@@ -301,7 +301,7 @@ theorem exists_strip_lift_homeo (h : CompactAnnulus ≃ₜ CompactAnnulus)
           funext x; exact Complex.ext (by simp) (by simp)
         rw [heq]; fun_prop) _
     have hsc : Continuous (fun x ↦ stripShift k (topMap x)) := Continuous.subtype_mk
-      ((continuous_subtype_val.comp htc).add continuous_const) _
+      ((continuous_subtypeVal.comp htc).add continuous_const) _
     have heq := isCoveringMap_stripToAnnulus.eq_of_comp_eq (H.continuous.comp htc) hsc
       (funext fun x ↦ by
         change stripToAnnulus (H (topMap x)) = stripToAnnulus (stripShift k (topMap x))
@@ -311,11 +311,11 @@ theorem exists_strip_lift_homeo (h : CompactAnnulus ≃ₜ CompactAnnulus)
         have ht0 : topMap 0 = z₁ := Subtype.ext (Complex.ext rfl rfl)
         rw [ht0]; exact Subtype.ext hk)
     intro z hz
-    have hzx : z = topMap z.1.re := Subtype.ext (Complex.ext rfl hz)
-    rw [hzx]; exact congrFun heq z.1.re
+    have hzx : z = topMap z.val.re := Subtype.ext (Complex.ext rfl hz)
+    rw [hzx]; exact congrFun heq z.val.re
   have hequiv (z : annulusStrip) (n : ℤ) : H (stripShift n z) = stripShift n (H z) := by
     have hsc : Continuous (stripShift n) := Continuous.subtype_mk
-      (continuous_subtype_val.add continuous_const) _
+      (continuous_subtypeVal.add continuous_const) _
     exact congrFun (isCoveringMap_stripToAnnulus.eq_of_comp_eq (H.continuous.comp hsc)
       (hsc.comp H.continuous)
       (funext fun w ↦ by
@@ -338,20 +338,20 @@ theorem exists_strip_lift_ambientIsotopy (Φ : AmbientIsotopy CompactAnnulus)
         Φ.toContinuousMap (t, stripToAnnulus z)) ∧
       (∀ t z (n : ℤ), Ψ.toContinuousMap (t, stripShift n z) =
         stripShift n (Ψ.toContinuousMap (t, z))) ∧
-      (∀ t z, (z.1.im = 0 ∨ z.1.im = 1) → Ψ.toContinuousMap (t, z) = z) := by
+      (∀ t z, (z.val.im = 0 ∨ z.val.im = 1) → Ψ.toContinuousMap (t, z) = z) := by
   let S : Set (ℝ × ℂ) := Icc (0 : ℝ) 1 ×ˢ annulusStrip
   have hS_conv : Convex ℝ S := (convex_Icc 0 1).prod convex_annulusStrip
   let eS : (I × annulusStrip) ≃ₜ S :=
-    { toFun := fun p ↦ ⟨(p.1.1, p.2.1), p.1.2, p.2.2⟩
-      invFun := fun q ↦ (⟨q.1.1, q.2.1⟩, ⟨q.1.2, q.2.2⟩)
+    { toFun := fun p ↦ ⟨(p.1.val, p.2.val), p.1.property, p.2.property⟩
+      invFun := fun q ↦ (⟨q.val.1, q.property.1⟩, ⟨q.val.2, q.property.2⟩)
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       continuous_toFun := Continuous.subtype_mk
-        ((continuous_subtype_val.comp continuous_fst).prodMk
-          (continuous_subtype_val.comp continuous_snd)) _
+        ((continuous_subtypeVal.comp continuous_fst).prodMk
+          (continuous_subtypeVal.comp continuous_snd)) _
       continuous_invFun :=
-        (Continuous.subtype_mk (continuous_fst.comp continuous_subtype_val) _).prodMk
-          (Continuous.subtype_mk (continuous_snd.comp continuous_subtype_val) _) }
+        (Continuous.subtype_mk (continuous_fst.comp continuous_subtypeVal) _).prodMk
+          (Continuous.subtype_mk (continuous_snd.comp continuous_subtypeVal) _) }
   let z₀ : annulusStrip := ⟨0, le_rfl, zero_le_one⟩
   let q₀ : S := eS (0, z₀)
   have mkLift : ∀ Θ : AmbientIsotopy CompactAnnulus,
@@ -406,7 +406,7 @@ theorem exists_strip_lift_ambientIsotopy (Φ : AmbientIsotopy CompactAnnulus)
         (continuous_fst.prodMk F.continuous) (continuous_fst.prodMk G.continuous)).isHomeomorph }
   refine ⟨Ψ, hFcov, fun t z n ↦ ?_, fun t z hz ↦ ?_⟩
   · have hsc : Continuous (stripShift n) := Continuous.subtype_mk
-      (continuous_subtype_val.add continuous_const) _
+      (continuous_subtypeVal.add continuous_const) _
     exact congrFun (isCoveringMap_stripToAnnulus.eq_of_comp_eq
       (F.continuous.comp (continuous_id.prodMk continuous_const))
       (hsc.comp (F.continuous.comp (continuous_id.prodMk continuous_const)))
@@ -435,23 +435,23 @@ theorem exists_extend_filledHull_to_annulus {J : Set ℂ} (hJ : IsJordanCurve J)
       (∀ t z, stripToAnnulus (Ψ.toContinuousMap (t, z)) =
         Φ.toContinuousMap (t, stripToAnnulus z)) ∧
       (∀ t (u : filledHull J) (n : ℤ),
-        (Ψ.toContinuousMap (t, ⟨u.1 + (n : ℂ),
-          by have := hJ_im u u.2; simp [annulusStrip_def, this.1.le, this.2.le]⟩) : ℂ) =
+        (Ψ.toContinuousMap (t, ⟨u.val + (n : ℂ),
+          by have := hJ_im u u.property; simp [annulusStrip_def, this.1.le, this.2.le]⟩) : ℂ) =
           (Φ_J.toContinuousMap (t, u) : ℂ) + (n : ℂ)) ∧
-      (∀ t (z : annulusStrip), (∀ n : ℤ, z.1 - (n : ℂ) ∉ filledHull J) →
+      (∀ t (z : annulusStrip), (∀ n : ℤ, z.val - (n : ℂ) ∉ filledHull J) →
         Ψ.toContinuousMap (t, z) = z) := by
   have hCptD : CompactSpace (filledHull J) := isCompact_iff_compactSpace.mp <|
     Metric.isCompact_iff_isClosed_bounded.mpr
       ⟨hJ.isClosed.isClosed_filledHull, isBounded_filledHull.mpr hJ.isCompact.isBounded⟩
   let toStrip : filledHull J → annulusStrip :=
-    fun u ↦ ⟨u.1, (hJ_im u u.2).1.le, (hJ_im u u.2).2.le⟩
-  have htoStrip_cont : Continuous toStrip := Continuous.subtype_mk continuous_subtype_val _
+    fun u ↦ ⟨u.val, (hJ_im u u.property).1.le, (hJ_im u u.property).2.le⟩
+  have htoStrip_cont : Continuous toStrip := Continuous.subtype_mk continuous_subtypeVal _
   let ι : filledHull J → CompactAnnulus := fun u ↦ stripToAnnulus (toStrip u)
   have hιc : Continuous ι := stripToAnnulus.continuous.comp htoStrip_cont
   have hιi : Injective ι := fun u v huv ↦ by
     obtain ⟨k, hk⟩ := stripToAnnulus_eq_iff.mp huv
-    have hre : u.1.re = v.1.re + (k : ℝ) := by simpa using congrArg Complex.re hk
-    have hu := hJ_re u u.2; have hv := hJ_re v v.2
+    have hre : u.val.re = v.val.re + (k : ℝ) := by simpa using congrArg Complex.re hk
+    have hu := hJ_re u u.property; have hv := hJ_re v v.property
     have hk0 : k = 0 := by
       have h1 : (-1 : ℤ) < k := by exact_mod_cast (show (-1 : ℝ) < (k : ℝ) by linarith)
       have h2 : k < 1 := by exact_mod_cast (show (k : ℝ) < 1 by linarith)
@@ -462,20 +462,20 @@ theorem exists_extend_filledHull_to_annulus {J : Set ℂ} (hJ : IsJordanCurve J)
     have himg : ι '' Bᶜ =
         stripToAnnulus '' {z : annulusStrip | (z : ℂ) ∈ filledHull J \ J} := by
       ext p; constructor
-      · rintro ⟨u, hu, rfl⟩; exact ⟨toStrip u, ⟨u.2, hu⟩, rfl⟩
-      · rintro ⟨z, ⟨hzD, hzJ⟩, rfl⟩; exact ⟨⟨z.1, hzD⟩, hzJ, rfl⟩
+      · rintro ⟨u, hu, rfl⟩; exact ⟨toStrip u, ⟨u.property, hu⟩, rfl⟩
+      · rintro ⟨z, ⟨hzD, hzJ⟩, rfl⟩; exact ⟨⟨z.val, hzD⟩, hzJ, rfl⟩
     rw [himg]; exact isOpen_stripToAnnulus_image hJ.isClosed.isOpen_filledHull_sdiff
   obtain ⟨Φ, hΦin, hΦout⟩ :=
     @exists_extendAmbientIsotopy_of_open_interior (filledHull J) CompactAnnulus _ hCptD _ _ B
       ι hιc hιi hopen Φ_J hΦfix
   have hΦbd : ∀ t : I, ∀ p ∈ annulusBoundary, Φ.toContinuousMap (t, p) = p := fun t p hp ↦ by
     apply hΦout t
-    rintro ⟨u, rfl⟩; have := hJ_im u u.2
+    rintro ⟨u, rfl⟩; have := hJ_im u u.property
     rw [mem_annulusBoundary_iff] at hp
     rcases hp with h0 | h1
-    · have : u.1.im = 0 := by simpa [ι, toStrip, stripToAnnulus_apply] using h0
+    · have : u.val.im = 0 := by simpa [ι, toStrip, stripToAnnulus_apply] using h0
       linarith
-    · have : u.1.im = 1 := by simpa [ι, toStrip, stripToAnnulus_apply] using h1
+    · have : u.val.im = 1 := by simpa [ι, toStrip, stripToAnnulus_apply] using h1
       linarith
   obtain ⟨Ψ, hΨcov, hΨshift, -⟩ := exists_strip_lift_ambientIsotopy Φ hΦbd
   refine ⟨Φ, Ψ, hΦbd, hΨcov, fun t u n ↦ ?_, fun t z hz ↦ ?_⟩
@@ -491,16 +491,16 @@ theorem exists_extend_filledHull_to_annulus {J : Set ℂ} (hJ : IsJordanCurve J)
           change Ψ.toContinuousMap (0, toStrip u) = toStrip (Φ_J.toContinuousMap (0, u))
           rw [Ψ.map_zero_left, Φ_J.map_zero_left])) t
     have hsh := hΨshift t (toStrip u) n
-    have heq : (⟨u.1 + (n : ℂ), by
-        have := hJ_im u u.2; simp [annulusStrip_def, this.1.le, this.2.le]⟩ :
+    have heq : (⟨u.val + (n : ℂ), by
+        have := hJ_im u u.property; simp [annulusStrip_def, this.1.le, this.2.le]⟩ :
         annulusStrip) = stripShift n (toStrip u) := rfl
     rw [heq, hsh, h0]; rfl
   · have hnot : stripToAnnulus z ∉ range ι := by
       rintro ⟨u, hu⟩
       obtain ⟨k, hk⟩ := stripToAnnulus_eq_iff.mp hu.symm
       exact hz k (by
-        have : z.1 - (k : ℂ) = u.1 := sub_eq_of_eq_add hk
-        rw [this]; exact u.2)
+        have : z.val - (k : ℂ) = u.val := sub_eq_of_eq_add hk
+        rw [this]; exact u.property)
     exact congrFun (isCoveringMap_stripToAnnulus.eq_of_comp_eq
       (Ψ.continuous.comp (continuous_id.prodMk continuous_const)) continuous_const
       (funext fun s ↦ by
@@ -546,9 +546,9 @@ structure IsAnnulusSeamArc (x₀ : ℝ) (γ : Path (0 : ℂ) Complex.I) : Prop w
 /-- Every point of `range γ` for an `IsAnnulusSeamArc` lies in `annulusStrip`. -/
 theorem IsAnnulusSeamArc.mem_strip {x₀ : ℝ} {γ : Path (0 : ℂ) Complex.I}
     (hγ : IsAnnulusSeamArc x₀ γ) (t : I) : γ t ∈ annulusStrip := by
-  rcases eq_or_lt_of_le t.2.1 with ht0 | ht0
+  rcases eq_or_lt_of_le t.property.1 with ht0 | ht0
   · have : t = 0 := Subtype.ext ht0.symm; rw [this, γ.source]; exact ⟨le_rfl, zero_le_one⟩
-  · rcases eq_or_lt_of_le t.2.2 with ht1 | ht1
+  · rcases eq_or_lt_of_le t.property.2 with ht1 | ht1
     · have : t = 1 := Subtype.ext ht1; rw [this, γ.target]; exact ⟨zero_le_one, le_rfl⟩
     · exact ⟨(hγ.interior_im t ⟨ht0, ht1⟩).1.le, (hγ.interior_im t ⟨ht0, ht1⟩).2.le⟩
 
@@ -586,18 +586,18 @@ theorem horizRefl_symm_apply (z : ℂ) : horizRefl.symm z = ⟨-z.re, z.im⟩ :=
 
 /-- Horizontal reflection on `annulusStrip`. -/
 noncomputable def stripRefl : annulusStrip ≃ₜ annulusStrip where
-  toFun z := ⟨horizRefl z.1, z.2⟩
-  invFun z := ⟨horizRefl z.1, z.2⟩
-  left_inv z := Subtype.ext (horizRefl.left_inv z.1)
-  right_inv z := Subtype.ext (horizRefl.right_inv z.1)
-  continuous_toFun := Continuous.subtype_mk (horizRefl.continuous.comp continuous_subtype_val) _
-  continuous_invFun := Continuous.subtype_mk (horizRefl.continuous.comp continuous_subtype_val) _
+  toFun z := ⟨horizRefl z.val, z.property⟩
+  invFun z := ⟨horizRefl z.val, z.property⟩
+  left_inv z := Subtype.ext (horizRefl.left_inv z.val)
+  right_inv z := Subtype.ext (horizRefl.right_inv z.val)
+  continuous_toFun := Continuous.subtype_mk (horizRefl.continuous.comp continuous_subtypeVal) _
+  continuous_invFun := Continuous.subtype_mk (horizRefl.continuous.comp continuous_subtypeVal) _
 
 @[simp]
-theorem stripRefl_coe (z : annulusStrip) : (stripRefl z : ℂ) = horizRefl z.1 := by rfl
+theorem stripRefl_coe (z : annulusStrip) : (stripRefl z : ℂ) = horizRefl z.val := by rfl
 
 @[simp]
-theorem stripRefl_symm_coe (z : annulusStrip) : (stripRefl.symm z : ℂ) = horizRefl z.1 := by rfl
+theorem stripRefl_symm_coe (z : annulusStrip) : (stripRefl.symm z : ℂ) = horizRefl z.val := by rfl
 
 /-- Horizontal reflection `([x], t) ↦ ([-x], t)` on `CompactAnnulus`. -/
 noncomputable def annulusRefl : CompactAnnulus ≃ₜ CompactAnnulus where
@@ -619,7 +619,7 @@ theorem stripToAnnulus_stripRefl (w : annulusStrip) :
     stripToAnnulus (stripRefl w) = annulusRefl (stripToAnnulus w) := by
   rw [stripToAnnulus_apply, annulusRefl_apply, stripToAnnulus_apply]
   refine Prod.ext ?_ (Subtype.ext rfl)
-  exact QuotientAddGroup.mk_neg (N := AddSubgroup.zmultiples (1 : ℝ)) w.1.re
+  exact QuotientAddGroup.mk_neg (N := AddSubgroup.zmultiples (1 : ℝ)) w.val.re
 
 /-- Horizontal reflection preserves `IsAnnulusSeamArc`, sending `x₀ ↦ 1 - x₀`. -/
 theorem isAnnulusSeamArc_reflect {x₀ : ℝ} {γ : Path (0 : ℂ) Complex.I}
@@ -1010,8 +1010,10 @@ end SeamArcStubs
 def reparamIcc (a b : I) (rev : Bool) (s : I) : I :=
   let u : ℝ := if rev then 1 - (s : ℝ) else (s : ℝ)
   ⟨(1 - u) * (a : ℝ) + u * (b : ℝ),
-    ⟨by dsimp only [u]; split_ifs <;> nlinarith [s.2.1, s.2.2, a.2.1, b.2.1],
-     by dsimp only [u]; split_ifs <;> nlinarith [s.2.1, s.2.2, a.2.2, b.2.2]⟩⟩
+    ⟨by dsimp only [u]; split_ifs <;> nlinarith [s.property.1, s.property.2, a.property.1,
+        b.property.1],
+     by dsimp only [u]; split_ifs <;> nlinarith [s.property.1, s.property.2, a.property.2,
+         b.property.2]⟩⟩
 
 /-- Unfolding lemma for `reparamIcc`. -/
 theorem reparamIcc_def (a b : I) (rev : Bool) (s : I) :
@@ -1036,8 +1038,8 @@ theorem range_reparamIcc {a b : I} (hab : a < b) (rev : Bool) :
     range (reparamIcc a b rev) = Icc a b := by
   have hlt : (a : ℝ) < (b : ℝ) := hab; ext t; constructor
   · rintro ⟨s, rfl⟩; dsimp only [reparamIcc]; cases rev <;>
-      exact ⟨by change (a : ℝ) ≤ _; simp; nlinarith [s.2.1, s.2.2],
-             by change _ ≤ (b : ℝ); simp; nlinarith [s.2.1, s.2.2]⟩
+      exact ⟨by change (a : ℝ) ≤ _; simp; nlinarith [s.property.1, s.property.2],
+             by change _ ≤ (b : ℝ); simp; nlinarith [s.property.1, s.property.2]⟩
   · rintro ⟨hta, htb⟩; have hta' : (a : ℝ) ≤ t := hta; have htb' : (t : ℝ) ≤ b := htb
     let u : ℝ := ((t : ℝ) - a) / ((b : ℝ) - a)
     have hu0 : 0 ≤ u := div_nonneg (sub_nonneg.mpr hta') (sub_nonneg.mpr hlt.le)

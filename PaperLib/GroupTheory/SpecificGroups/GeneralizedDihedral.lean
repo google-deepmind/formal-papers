@@ -65,6 +65,12 @@ We establish:
 * `GeneralizedDihedral.card_zmod_three`, `GeneralizedDihedral.exists_not_commute_zmod_three`,
   `GeneralizedDihedral.card_zmod_two`, `GeneralizedDihedral.forall_commute_zmod_two`:
   nonabelian order-$6$ and abelian order-$4$ witnesses.
+
+## References
+
+* Eric Swartz, James A. Davis, John Polhill, Ken W. Smith, *Combinatorial transfer: a new method
+  for constructing infinite families of nonabelian difference sets, partial difference sets, and
+  relative difference sets*, arXiv:2407.18385 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -331,16 +337,16 @@ theorem refl_notMem_rotSubgroup (g : G) :
 
 /-- Explicit group isomorphism identifying `GeneralizedDihedral.rotSubgroup` with `G`. -/
 def rotSubgroupMulEquiv : (rotSubgroup (G := G)) ≃* G where
-  toFun x := x.1.left
+  toFun x := x.val.left
   invFun g := ⟨rot g, rot_mem_rotSubgroup g⟩
   left_inv x := by
-    obtain ⟨g, hg⟩ := mem_rotSubgroup_iff.mp x.2
+    obtain ⟨g, hg⟩ := mem_rotSubgroup_iff.mp x.property
     exact Subtype.ext (by simp [hg])
   right_inv g := rfl
   map_mul' x y := by
-    obtain ⟨g, hg⟩ := mem_rotSubgroup_iff.mp x.2
-    obtain ⟨h, hh⟩ := mem_rotSubgroup_iff.mp y.2
-    change (x.1 * y.1).left = x.1.left * y.1.left
+    obtain ⟨g, hg⟩ := mem_rotSubgroup_iff.mp x.property
+    obtain ⟨h, hh⟩ := mem_rotSubgroup_iff.mp y.property
+    change (x.val * y.val).left = x.val.left * y.val.left
     rw [hg, hh, rot_mul_rot, left_rot, left_rot, left_rot]
 
 /-- Forward evaluation of `GeneralizedDihedral.rotSubgroupMulEquiv` on a rotation. -/
@@ -526,7 +532,7 @@ def homOfIndexTwo {M : Type*} [Group M] (A : Subgroup M) (hcomm : ∀ a b : A, a
       have hne : (Multiplicative.ofAdd (1 : ZMod 2)) ≠ 1 := by decide
       have hx_inv : x⁻¹ = x := inv_eq_of_mul_eq_one_right (by rw [← sq, hx2])
       have hx_mul (a : A) : x * (a : M) = (a⁻¹ : A) * x := by
-        have hc := hconj a a.2
+        have hc := hconj a a.property
         rw [hx_inv] at hc
         calc x * (a : M) = (x * (a : M) * x) * x := by
               rw [mul_assoc (x * (a : M)), mul_assoc x, ← sq, hx2, mul_one]
@@ -580,7 +586,7 @@ theorem homOfIndexTwo_bijective {M : Type*} [Group M] (A : Subgroup M)
       have hx_mem : x ∈ A := by
         have hxa : x = ((a⁻¹ : A) : M) := by simpa using eq_inv_mul_of_mul_eq hg
         rw [hxa]
-        exact a⁻¹.2
+        exact a⁻¹.property
       exact hx hx_mem
   · intro m
     by_cases hm : m ∈ A
@@ -616,9 +622,9 @@ noncomputable def mulEquivOfIndexTwo {M : Type*} [Group M] (A : Subgroup M)
     right_inv := fun g ↦ by
       classical
       rcases eq_rot_or_refl g with ⟨a, rfl⟩ | ⟨a, rfl⟩
-      · simp [φ, a.2]
+      · simp [φ, a.property]
       · have hax : (a : M) * x ∉ A := fun hmem ↦
-          hx (by simpa using A.mul_mem a⁻¹.2 hmem)
+          hx (by simpa using A.mul_mem a⁻¹.property hmem)
         simp [φ, hax]
     map_mul' := fun m n ↦ by
       classical

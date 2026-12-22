@@ -28,7 +28,6 @@ compact interval $[a, b]$ taking values in a real Hilbert space $E$:
    double-FTC coercivity of `smoothingSplineBilin`, unique Lax--Milgram minimizer
    `smoothingSplineMinimizer`, quadratic excess identity, linear-isometry equivariance, affine
    exactness, and single-knot non-uniqueness sharpness counterexample.
-4. **Two-block weighted data-error decomposition**: exact orthogonal split $E_d^2 = E_h^2 + E_c^2$.
 
 ## Main declarations
 
@@ -52,11 +51,18 @@ compact interval $[a, b]$ taking values in a real Hilbert space $E$:
   `SmoothingSpline.smoothingSplineMinimizer_map_isometry`,
   `SmoothingSpline.smoothingSplineMinimizer_affine`,
   `SmoothingSpline.not_unique_smoothingSplineMinimizer_single_knot`
-* `SmoothingSpline.twoBlockWeights`, `SmoothingSpline.twoBlockDataErrorSq`,
-  `SmoothingSpline.twoBlockDataErrorSq_eq_add`
+
+## References
+
+* Christian H. Reinsch, *Smoothing by spline functions*, Numer. Math. 10 (1967), 177--183,
+  DOI `10.1007/bf02162161`.
+* Grace Wahba, *Spline Models for Observational Data*, CBMS-NSF Regional Conference Series in
+  Applied Mathematics 59, SIAM, 1990, DOI `10.1137/1.9781611970128`.
+* Carl de Boor, *A Practical Guide to Splines*, Applied Mathematical Sciences 27, Springer, 1978,
+  DOI `10.1007/978-1-4612-6333-3`.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -241,7 +247,8 @@ theorem integral_norm_deriv2_le (hab : a ≤ b) (u : IntervalH2 a b E) :
 
 variable [NormedSpace ℝ E]
 
-instance : SMul ℝ (IntervalH2 a b E) := ⟨fun c u ↦ ⟨c • u.valA, c • u.derivA, c • u.deriv2⟩⟩
+instance : SMul ℝ (IntervalH2 a b E) :=
+  ⟨fun c u ↦ ⟨c • u.valA, c • u.derivA, c • u.deriv2⟩⟩
 
 @[simp, grind =] theorem smul_valA (c : ℝ) (u : IntervalH2 a b E) :
     (c • u).valA = c • u.valA := rfl
@@ -269,7 +276,7 @@ section ExplicitDefs
 variable (a b : ℝ) (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- Product Hilbert-space inner product core on `IntervalH2 a b E`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def innerCore : InnerProductSpace.Core ℝ (IntervalH2 a b E) where
   inner u v := ⟪u.valA, v.valA⟫_ℝ + ⟪u.derivA, v.derivA⟫_ℝ + ⟪u.deriv2, v.deriv2⟫_ℝ
   conj_inner_symm _ _ := by simp only [conj_trivial, real_inner_comm]
@@ -292,7 +299,8 @@ end ExplicitDefs
 
 variable {a b : ℝ} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-instance : NormedAddCommGroup (IntervalH2 a b E) := (innerCore a b E).toNormedAddCommGroup
+instance : NormedAddCommGroup (IntervalH2 a b E) :=
+  (innerCore a b E).toNormedAddCommGroup
 
 instance : InnerProductSpace ℝ (IntervalH2 a b E) :=
   InnerProductSpace.ofCore (innerCore a b E).toCore
@@ -323,13 +331,13 @@ section ExplicitMaps
 variable (a b E)
 
 /-- Continuous linear projection `u ↦ u.deriv2`. -/
-def deriv2CLM : IntervalH2 a b E →L[ℝ] Lp E 2 (volume.restrict (Ioc a b)) :=
+@[expose] def deriv2CLM : IntervalH2 a b E →L[ℝ] Lp E 2 (volume.restrict (Ioc a b)) :=
   LinearMap.mkContinuous
     { toFun := fun u ↦ u.deriv2, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
     1 fun u ↦ by simpa using u.norm_deriv2_le
 
 /-- Linear isometry equivalence between `IntervalH2 a b E` and `(E ×₂ E) ×₂ L²(Ioc a b; E)`. -/
-def toProdEquiv : IntervalH2 a b E ≃ₗᵢ[ℝ]
+@[expose] def toProdEquiv : IntervalH2 a b E ≃ₗᵢ[ℝ]
     WithLp 2 (WithLp 2 (E × E) × Lp E 2 (volume.restrict (Ioc a b))) where
   toFun u := WithLp.toLp 2 (WithLp.toLp 2 (u.valA, u.derivA), u.deriv2)
   invFun p := ⟨(WithLp.ofLp (WithLp.ofLp p).1).1, (WithLp.ofLp (WithLp.ofLp p).1).2,
@@ -357,7 +365,7 @@ theorem norm_deriv2_sq_eq_integral (u : IntervalH2 a b E) :
 @[simp, grind =] theorem toProdEquiv_apply (u : IntervalH2 a b E) :
     toProdEquiv a b E u = WithLp.toLp 2 (WithLp.toLp 2 (u.valA, u.derivA), u.deriv2) := rfl
 
-instance [CompleteSpace E] : CompleteSpace (IntervalH2 a b E) :=
+@[expose] instance [CompleteSpace E] : CompleteSpace (IntervalH2 a b E) :=
   (completeSpace_congr (e := (toProdEquiv a b E).toEquiv)
     ⟨(toProdEquiv a b E).isometry.isUniformInducing, (toProdEquiv a b E).injective⟩).mpr
     inferInstance
@@ -369,10 +377,10 @@ section Evaluation
 variable {a b : ℝ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Reconstructed first derivative $u'(t) = u'(a) + \int_a^t u''(s)\,ds$. -/
-def deriv1 (u : IntervalH2 a b E) (t : ℝ) : E := u.derivA + ∫ s in a..t, u.deriv2 s
+@[expose] def deriv1 (u : IntervalH2 a b E) (t : ℝ) : E := u.derivA + ∫ s in a..t, u.deriv2 s
 
 /-- Reconstructed function value $u(t) = u(a) + \int_a^t u'(r)\,dr$. -/
-def eval (u : IntervalH2 a b E) (t : ℝ) : E := u.valA + ∫ r in a..t, u.deriv1 r
+@[expose] def eval (u : IntervalH2 a b E) (t : ℝ) : E := u.valA + ∫ r in a..t, u.deriv1 r
 
 theorem deriv1_def (u : IntervalH2 a b E) (t : ℝ) :
     u.deriv1 t = u.derivA + ∫ s in a..t, u.deriv2 s := rfl
@@ -550,7 +558,7 @@ variable {a b : ℝ} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E
 
 /-- Standard classical Sobolev $H^2$ norm
 $\sqrt{\int_a^b \|u(t)\|^2\,dt + \int_a^b \|u'(t)\|^2\,dt + \int_a^b \|u''(t)\|^2\,dt}$. -/
-def sobolevH2Norm (u : IntervalH2 a b E) : ℝ :=
+@[expose] def sobolevH2Norm (u : IntervalH2 a b E) : ℝ :=
   Real.sqrt ((∫ t in Ioc a b, ‖u.eval t‖ ^ 2) +
     (∫ t in Ioc a b, ‖u.deriv1 t‖ ^ 2) + ‖u.deriv2‖ ^ 2)
 
@@ -584,7 +592,8 @@ theorem memLp_secondDerivWithin (hab : a < b) (f : ℝ → E) (hf : ContDiffOn �
   filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht; exact hC t (Ioc_subset_Icc_self ht)
 
 /-- Canonical embedding of a $C^2([a, b]; E)$ function into `IntervalH2 a b E`. -/
-def ofContDiff (hab : a < b) (f : ℝ → E) (hf : ContDiffOn ℝ 2 f (Icc a b)) : IntervalH2 a b E :=
+@[expose] def ofContDiff (hab : a < b) (f : ℝ → E) (hf : ContDiffOn ℝ 2 f (Icc a b)) :
+    IntervalH2 a b E :=
   ⟨f a, derivWithin f (Icc a b) a, (memLp_secondDerivWithin hab f hf).toLp _⟩
 
 /-- The weak second derivative of `ofContDiff hab f hf` equals `deriv (deriv f)` a.e. -/
@@ -600,7 +609,7 @@ theorem ofContDiff_deriv2_ae_eq (hab : a < b) (f : ℝ → E) (hf : ContDiffOn �
 
 /-- Higher-order Sobolev $H^m(a, b; E)$ norm
 $\sqrt{\sum_{j=0}^m \int_a^b \|f^{(j)}(t)\|^2\,dt}$. -/
-def _root_.SmoothingSpline.intervalSobolevNorm (a b : ℝ) (m : ℕ) (f : ℝ → E) : ℝ :=
+@[expose] def _root_.SmoothingSpline.intervalSobolevNorm (a b : ℝ) (m : ℕ) (f : ℝ → E) : ℝ :=
   Real.sqrt (∑ j ∈ Finset.range (m + 1), ∫ t in Ioc a b, ‖iteratedDeriv j f t‖ ^ 2)
 
 theorem _root_.SmoothingSpline.intervalSobolevNorm_def (a b : ℝ) (m : ℕ) (f : ℝ → E) :
@@ -619,7 +628,7 @@ theorem _root_.SmoothingSpline.intervalSobolevNorm_mono (a b : ℝ) {m₁ m₂ :
       fun _ _ _ ↦ setIntegral_nonneg measurableSet_Ioc fun _ _ ↦ sq_nonneg _
 
 /-- Affine element $t \mapsto c_0 + t \cdot c_1$ in `IntervalH2 a b E`. -/
-def affine (a b : ℝ) (c₀ c₁ : E) : IntervalH2 a b E := ⟨c₀ + a • c₁, c₁, 0⟩
+@[expose] def affine (a b : ℝ) (c₀ c₁ : E) : IntervalH2 a b E := ⟨c₀ + a • c₁, c₁, 0⟩
 
 @[simp, grind =] theorem affine_valA (a b : ℝ) (c₀ c₁ : E) :
     (affine a b c₀ c₁).valA = c₀ + a • c₁ := rfl
@@ -645,11 +654,11 @@ theorem memLp_hingeSecondDeriv (a b c : ℝ) (e : E) :
   by_cases ht : t ∈ Ioi c <;> simp [ht]
 
 /-- Quadratic hinge witness $t \mapsto \max(0, t - c)^2 \cdot e$ in `IntervalH2 a b E`. -/
-def hingeQuad (a b c : ℝ) (e : E) : IntervalH2 a b E :=
+@[expose] def hingeQuad (a b c : ℝ) (e : E) : IntervalH2 a b E :=
   ⟨0, 0, (memLp_hingeSecondDeriv a b c e).toLp _⟩
 
 /-- Functorial pushforward of `IntervalH2 a b E` along a linear isometry equivalence. -/
-def mapIsometry {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+@[expose] def mapIsometry {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
     (Q : E ≃ₗᵢ[ℝ] F) : IntervalH2 a b E ≃ₗᵢ[ℝ] IntervalH2 a b F where
   toFun u :=
     ⟨Q u.valA, Q u.derivA, Q.toContinuousLinearEquiv.toContinuousLinearMap.compLp u.deriv2⟩
@@ -718,7 +727,7 @@ section SobolevNormComplete
 variable {a b : ℝ} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
 
 /-- Continuous linear point-evaluation functional $u \mapsto u(t)$ on `IntervalH2 a b E`. -/
-def evalCLM (hab : a ≤ b) (t : ℝ) (ht : t ∈ Icc a b) : IntervalH2 a b E →L[ℝ] E :=
+@[expose] def evalCLM (hab : a ≤ b) (t : ℝ) (ht : t ∈ Icc a b) : IntervalH2 a b E →L[ℝ] E :=
   LinearMap.mkContinuous
     { toFun := fun u ↦ u.eval t
       map_add' := fun u v ↦ eval_add hab u v ht
@@ -1055,7 +1064,7 @@ section SmoothingSplineBasic
 variable {a b : ℝ} {N : ℕ} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- Total sum of node weights $\sum_{i=0}^{N-1} \omega_i$. -/
-def smoothingSplineWeightSum (ω : Fin N → ℝ) : ℝ := ∑ i : Fin N, ω i
+@[expose] def smoothingSplineWeightSum (ω : Fin N → ℝ) : ℝ := ∑ i : Fin N, ω i
 
 theorem smoothingSplineWeightSum_def (ω : Fin N → ℝ) :
     smoothingSplineWeightSum ω = ∑ i : Fin N, ω i := rfl
@@ -1065,7 +1074,7 @@ theorem smoothingSplineWeightSum_pos [Nonempty (Fin N)] {ω : Fin N → ℝ} (h�
 
 /-- Weighted cubic smoothing-spline objective
 $J_\alpha(s) = (\sum_i \omega_i)^{-1} \sum_i \omega_i \|y_i - s(\mu_i)\|^2 + \alpha \|s''\|^2$. -/
-def smoothingSplineObjective (a b : ℝ) (μ ω : Fin N → ℝ) (y : Fin N → E) (α : ℝ)
+@[expose] def smoothingSplineObjective (a b : ℝ) (μ ω : Fin N → ℝ) (y : Fin N → E) (α : ℝ)
     (s : IntervalH2 a b E) : ℝ :=
   (∑ i : Fin N, ω i * ‖y i - s.eval (μ i)‖ ^ 2) / smoothingSplineWeightSum ω + α * ‖s.deriv2‖ ^ 2
 
@@ -1142,7 +1151,7 @@ theorem smoothingSplineObjective_mapIsometry {F : Type*} [NormedAddCommGroup F]
   rw [Function.comp_apply, IntervalH2.mapIsometry_eval hab Q s (hμ i), ← Q.map_sub, Q.norm_map]
 
 /-- Continuous symmetric bilinear form associated with the weighted smoothing-spline functional. -/
-def smoothingSplineBilin (hab : a ≤ b) (μ : Fin N → ℝ) (hμ : ∀ i, μ i ∈ Icc a b)
+@[expose] def smoothingSplineBilin (hab : a ≤ b) (μ : Fin N → ℝ) (hμ : ∀ i, μ i ∈ Icc a b)
     (ω : Fin N → ℝ) (α : ℝ) : IntervalH2 a b E →L[ℝ] IntervalH2 a b E →L[ℝ] ℝ :=
   (smoothingSplineWeightSum ω)⁻¹ •
       ∑ i : Fin N, ω i •
@@ -1174,7 +1183,7 @@ theorem smoothingSplineBilin_self (hab : a ≤ b) (μ : Fin N → ℝ) (hμ : �
   simp only [smoothingSplineBilin_apply, real_inner_self_eq_norm_sq]
 
 /-- Continuous linear forcing functional associated with the weighted smoothing-spline data `y`. -/
-def smoothingSplineLinear (hab : a ≤ b) (μ : Fin N → ℝ) (hμ : ∀ i, μ i ∈ Icc a b)
+@[expose] def smoothingSplineLinear (hab : a ≤ b) (μ : Fin N → ℝ) (hμ : ∀ i, μ i ∈ Icc a b)
     (ω : Fin N → ℝ) (y : Fin N → E) : StrongDual ℝ (IntervalH2 a b E) :=
   (smoothingSplineWeightSum ω)⁻¹ •
     ∑ i : Fin N, ω i • ((innerSL ℝ (y i)).comp (IntervalH2.evalCLM hab (μ i) (hμ i)))
@@ -1273,7 +1282,7 @@ variable (hab : a ≤ b) (μ : Fin N → ℝ) (hμ : ∀ i, μ i ∈ Icc a b)
 
 /-- Unique global minimizer of the weighted cubic smoothing-spline objective on `IntervalH2 a b E`,
 constructed via Lax--Milgram (`TauCeti.Analysis.InnerProductSpace.LaxMilgram`). -/
-def smoothingSplineMinimizer : IntervalH2 a b E :=
+@[expose] def smoothingSplineMinimizer : IntervalH2 a b E :=
   (isCoercive_smoothingSplineBilin hab μ hμ hdistinct ω hω hα).solutionOfFunctional
     (smoothingSplineLinear hab μ hμ ω y)
 
@@ -1430,67 +1439,5 @@ theorem smoothingSplineMinimizer_affine_eval (hab : a ≤ b) (μ : Fin N → ℝ
     IntervalH2.affine_eval c₀ c₁ ht]
 
 end SmoothingSplineTheory
-
-/-! ### 4. Two-Block Weighted Data-Error Decomposition -/
-
-section TwoBlockSplit
-
-variable {E : Type*} [NormedAddCommGroup E]
-
-/-- Two-block weight vector assigning weight `1` to the first `n_s` indices and `γ` to the
-remaining `n_c` indices. -/
-def twoBlockWeights (n_s n_c : ℕ) (γ : ℝ) : Fin (n_s + n_c) → ℝ :=
-  fun i ↦ if i.val < n_s then 1 else γ
-
-theorem twoBlockWeights_def (n_s n_c : ℕ) (γ : ℝ) (i : Fin (n_s + n_c)) :
-    twoBlockWeights n_s n_c γ i = if i.val < n_s then 1 else γ := rfl
-
-theorem twoBlockWeights_pos (n_s n_c : ℕ) {γ : ℝ} (hγ : 0 < γ) (i : Fin (n_s + n_c)) :
-    0 < twoBlockWeights n_s n_c γ i := by
-  rw [twoBlockWeights_def]; split_ifs <;> [exact one_pos; exact hγ]
-
-/-- Exact total weight sum for `twoBlockWeights`. -/
-theorem smoothingSplineWeightSum_twoBlockWeights (n_s n_c : ℕ) (γ : ℝ) :
-    smoothingSplineWeightSum (twoBlockWeights n_s n_c γ) = (n_s : ℝ) + γ * (n_c : ℝ) := by
-  rw [smoothingSplineWeightSum_def, Fin.sum_univ_add]
-  simp [twoBlockWeights_def, mul_comm]
-
-/-- Total normalized two-block weighted squared data error $E_d^2$. -/
-def twoBlockDataErrorSq (n_s n_c : ℕ) (γ : ℝ) (r : Fin (n_s + n_c) → E) : ℝ :=
-  (∑ i : Fin (n_s + n_c), twoBlockWeights n_s n_c γ i * ‖r i‖ ^ 2) /
-    smoothingSplineWeightSum (twoBlockWeights n_s n_c γ)
-
-/-- Head-block normalized squared error $E_h^2$ (indices $i < n_s$, weight $1$). -/
-def twoBlockHeadErrorSq (n_s n_c : ℕ) (γ : ℝ) (r : Fin (n_s + n_c) → E) : ℝ :=
-  (∑ i : Fin n_s, ‖r (Fin.castAdd n_c i)‖ ^ 2) / ((n_s : ℝ) + γ * (n_c : ℝ))
-
-/-- Tail-block normalized squared error $E_c^2$ (indices $i \ge n_s$, weight $\gamma$). -/
-def twoBlockTailErrorSq (n_s n_c : ℕ) (γ : ℝ) (r : Fin (n_s + n_c) → E) : ℝ :=
-  (γ * ∑ j : Fin n_c, ‖r (Fin.natAdd n_s j)‖ ^ 2) / ((n_s : ℝ) + γ * (n_c : ℝ))
-
-theorem twoBlockDataErrorSq_def (n_s n_c : ℕ) (γ : ℝ) (r : Fin (n_s + n_c) → E) :
-    twoBlockDataErrorSq n_s n_c γ r =
-      (∑ i : Fin (n_s + n_c), twoBlockWeights n_s n_c γ i * ‖r i‖ ^ 2) /
-        smoothingSplineWeightSum (twoBlockWeights n_s n_c γ) := rfl
-
-/-- Exact two-block orthogonal data-error decomposition $E_d^2 = E_h^2 + E_c^2$. -/
-theorem twoBlockDataErrorSq_eq_add (n_s n_c : ℕ) (γ : ℝ) (r : Fin (n_s + n_c) → E) :
-    twoBlockDataErrorSq n_s n_c γ r =
-      twoBlockHeadErrorSq n_s n_c γ r + twoBlockTailErrorSq n_s n_c γ r := by
-  rw [twoBlockDataErrorSq_def, smoothingSplineWeightSum_twoBlockWeights, Fin.sum_univ_add,
-    twoBlockHeadErrorSq, twoBlockTailErrorSq, ← add_div]
-  congr 1; simp [twoBlockWeights_def, Finset.mul_sum]
-
-/-- Two-block decomposition of `smoothingSplineObjective` with `twoBlockWeights`. -/
-theorem smoothingSplineObjective_twoBlockWeights [InnerProductSpace ℝ E]
-    (a b : ℝ) (n_s n_c : ℕ) (γ α : ℝ) (μ : Fin (n_s + n_c) → ℝ) (y : Fin (n_s + n_c) → E)
-    (s : IntervalH2 a b E) :
-    smoothingSplineObjective a b μ (twoBlockWeights n_s n_c γ) y α s =
-      twoBlockHeadErrorSq n_s n_c γ (fun i ↦ y i - s.eval (μ i)) +
-        twoBlockTailErrorSq n_s n_c γ (fun i ↦ y i - s.eval (μ i)) +
-        α * ‖s.deriv2‖ ^ 2 := by
-  rw [smoothingSplineObjective_def, ← twoBlockDataErrorSq_def, twoBlockDataErrorSq_eq_add]
-
-end TwoBlockSplit
 
 end SmoothingSpline

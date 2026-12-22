@@ -15,6 +15,8 @@ public import TauCeti.LinearAlgebra.Matrix.SuperdiagonalShift
 
 import PaperLib.Analysis.Matrix.SchurTriangular
 import PaperLib.LinearAlgebra.Matrix.ShiftMatrix.Basic
+import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 
@@ -72,6 +74,11 @@ triangularization), and exact entrywise Taylor-jet formulas on upper Jordan bloc
   `Matrix.entireEval_add_superdiagonalShift_apply_superdiag`: exact binomial series and Taylor-jet
   entry formulas on `r × r` upper Jordan blocks, plus `Fin 2` and `Fin 3` benchmarks for
   `Complex.sin` and `Complex.exp` and a finite-radius sharpness witness.
+
+## References
+
+* Shubhodip Mondal, *Surjectivity of maps induced on matrices by polynomials and entire
+  functions*, arXiv:1503.04209 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section

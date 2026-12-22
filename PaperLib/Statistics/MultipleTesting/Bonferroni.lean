@@ -56,6 +56,11 @@ consistency of both procedures, and concrete `[Nontrivial]` separation witnesses
   `Statistics.tendsto_prob_subset_bhRejectionSet_one_const`.
 - `Statistics.bonferroniWitness_strict_subset`,
   `Statistics.exists_fwer_bonferroni_le_and_lt_bh`.
+
+## References
+
+* G. Marrelec, A. Giron, *Inferring the finest pattern of mutual independence from data*,
+  arXiv:2306.12984 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

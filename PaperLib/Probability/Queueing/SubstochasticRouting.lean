@@ -47,6 +47,11 @@ $P \in \mathbb{R}^{K \times K}$ with nonnegative entries and spectral radius $\m
   `Matrix.IsSubstochasticRouting.exists_perron_jacksonResolv`,
   `Matrix.isSubstochasticRouting_symmTwo`, `Matrix.jacksonResolv_symmTwo`,
   `Matrix.isSubcriticalRates_symmTwo_witness`.
+
+## References
+
+* A. Puhalskii, *On tightness and exponential tightness in generalised Jackson networks*,
+  arXiv:2511.00873 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

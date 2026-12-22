@@ -4,8 +4,11 @@ public import PaperLib.Analysis.VonNeumannAlgebra.CuculescuMaximal
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.GroupTheory.FreeGroup.Basic
 public import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
+public import TauCeti.Analysis.VonNeumannAlgebra.Adjoin
+public import TauCeti.Analysis.VonNeumannAlgebra.Basic
 public import TauCeti.GroupTheory.Amenable.Basic
 
+import Mathlib.GroupTheory.FreeGroup.Center
 import TauCeti.Analysis.Normed.Lp.Diagonal.Positive
 import TauCeti.Analysis.VonNeumannAlgebra.Density
 import TauCeti.GroupTheory.Amenable.FreeGroup
@@ -26,8 +29,9 @@ injectivity of $L(G)$, and the free group factor sharpness counterexample $L(\ma
 * `VonNeumannAlgebra.IsInjective`, `VonNeumannAlgebra.isInjective_def`,
   `VonNeumannAlgebra.isInjective_iff`, `VonNeumannAlgebra.isInjective_iff_nonempty_subtype`,
   `VonNeumannAlgebra.IsAFD`, `VonNeumannAlgebra.isAFD_def`, `VonNeumannAlgebra.isAFD_iff`.
-* `VonNeumannAlgebra.mapLinearIsometryEquiv`,
+* `VonNeumannAlgebra.IsInjective.mapLinearIsometryEquiv`,
   `VonNeumannAlgebra.isInjective_mapLinearIsometryEquiv_iff`,
+  `VonNeumannAlgebra.IsAFD.mapLinearIsometryEquiv`,
   `VonNeumannAlgebra.isAFD_mapLinearIsometryEquiv_iff`.
 * `VonNeumannAlgebra.isInjective_top`, `VonNeumannAlgebra.isInjective_bot`,
   `VonNeumannAlgebra.isAFD_of_finiteDimensional`, `VonNeumannAlgebra.isAFD_bot`,
@@ -92,19 +96,19 @@ theorem isInjective_iff_nonempty_subtype {M : VonNeumannAlgebra H} :
     map_one' := E.map_one', map_mul_left' := fun b a ↦ E.map_mul_left b ⟨a, mem_top⟩
     map_mul_right' := fun a b ↦ E.map_mul_right ⟨a, mem_top⟩ b }⟩, fun ⟨E⟩ ↦ ⟨{
     toPositiveLinearMap := PositiveLinearMap.mk₀
-      { toFun := fun T ↦ E T.1, map_add' := fun T S ↦ map_add E T.1 S.1
-        map_smul' := fun c T ↦ map_smul E c T.1 }
+      { toFun := fun T ↦ E T.val, map_add' := fun T S ↦ map_add E T.val S.val
+        map_smul' := fun c T ↦ map_smul E c T.val }
       fun _ hT ↦ map_nonneg E (Subtype.coe_le_coe.mpr hT)
-    map_one' := E.map_one', map_mul_left' := fun b a ↦ E.map_mul_left b a.1
-    map_mul_right' := fun a b ↦ E.map_mul_right a.1 b }⟩⟩
+    map_one' := E.map_one', map_mul_left' := fun b a ↦ E.map_mul_left b a.val
+    map_mul_right' := fun a b ↦ E.map_mul_right a.val b }⟩⟩
 
 private lemma exists_clm_expectation {M : VonNeumannAlgebra H} (hM : M.IsInjective) :
     ∃ E : (H →L[ℂ] H) →ₗ[ℂ] M,
       (∀ T, 0 ≤ T → 0 ≤ E T) ∧ E 1 = 1 ∧
-      (∀ (b : M) (T : H →L[ℂ] H), E (b.1 * T) = b * E T) ∧
-      (∀ (T : H →L[ℂ] H) (b : M), E (T * b.1) = E T * b) := by
+      (∀ (b : M) (T : H →L[ℂ] H), E (b.val * T) = b * E T) ∧
+      (∀ (T : H →L[ℂ] H) (b : M), E (T * b.val) = E T * b) := by
   obtain ⟨E⟩ := isInjective_iff_nonempty_subtype.mp hM
-  refine ⟨{ toFun := fun T ↦ ⟨(E T).1, (E T).2⟩
+  refine ⟨{ toFun := fun T ↦ ⟨(E T).val, (E T).property⟩
             map_add' := fun T S ↦ Subtype.ext (congrArg Subtype.val (map_add E T S))
             map_smul' := fun c T ↦ Subtype.ext (congrArg Subtype.val (map_smul E c T)) },
     fun T hT ↦ Subtype.coe_le_coe.mp (Subtype.coe_le_coe.mpr (map_nonneg E hT)),
@@ -137,136 +141,72 @@ end InjectivityAndAFD
 
 section SpatialInvariance
 
-variable {H₁ H₂ H₃ : Type*}
+variable {H₁ H₂ : Type*}
   [NormedAddCommGroup H₁] [InnerProductSpace ℂ H₁] [CompleteSpace H₁]
   [NormedAddCommGroup H₂] [InnerProductSpace ℂ H₂] [CompleteSpace H₂]
-  [NormedAddCommGroup H₃] [InnerProductSpace ℂ H₃] [CompleteSpace H₃]
-
-private lemma centralizer_image_starAlgEquiv {A B : Type*} [Semiring A] [Semiring B]
-    [Algebra ℂ A] [Algebra ℂ B] [StarRing A] [StarRing B] (e : A ≃⋆ₐ[ℂ] B) (s : Set A) :
-    (e '' s).centralizer = e '' s.centralizer := by
-  ext y; constructor
-  · intro hy
-    refine ⟨e.symm y, fun a ha ↦ e.injective ?_, e.apply_symm_apply y⟩
-    rw [map_mul, map_mul]
-    change e a * e (e.symm y) = e (e.symm y) * e a
-    rw [e.apply_symm_apply]; exact hy (e a) ⟨a, ha, rfl⟩
-  · rintro ⟨x, hx, rfl⟩ _ ⟨a, ha, rfl⟩; rw [← map_mul, ← map_mul, hx a ha]
-
-/-- Spatial conjugation of a concrete von Neumann algebra `M : VonNeumannAlgebra H₁` by a unitary
-equivalence `U : H₁ ≃ₗᵢ[ℂ] H₂`, sending `T ↦ U ∘L T ∘L U⁻¹`. -/
-noncomputable def mapLinearIsometryEquiv (U : H₁ ≃ₗᵢ[ℂ] H₂) (M : VonNeumannAlgebra H₁) :
-    VonNeumannAlgebra H₂ where
-  toStarSubalgebra := M.toStarSubalgebra.map U.conjStarAlgEquiv.toStarAlgHom
-  centralizer_centralizer' := by
-    change (U.conjStarAlgEquiv '' (M : Set (H₁ →L[ℂ] H₁))).centralizer.centralizer =
-      U.conjStarAlgEquiv '' (M : Set (H₁ →L[ℂ] H₁))
-    rw [centralizer_image_starAlgEquiv, centralizer_image_starAlgEquiv, M.centralizer_centralizer]
-
-/-- Definitional unfolding of the underlying $*$-subalgebra of `mapLinearIsometryEquiv`. -/
-theorem mapLinearIsometryEquiv_def (U : H₁ ≃ₗᵢ[ℂ] H₂) (M : VonNeumannAlgebra H₁) :
-    (M.mapLinearIsometryEquiv U).toStarSubalgebra =
-      M.toStarSubalgebra.map U.conjStarAlgEquiv.toStarAlgHom := rfl
-
-/-- Membership criterion in `M.mapLinearIsometryEquiv U` via inverse unitary conjugation. -/
-@[simp, grind =] theorem mem_mapLinearIsometryEquiv_iff {U : H₁ ≃ₗᵢ[ℂ] H₂}
-    {M : VonNeumannAlgebra H₁} {T : H₂ →L[ℂ] H₂} :
-    T ∈ M.mapLinearIsometryEquiv U ↔ U.conjStarAlgEquiv.symm T ∈ M := by
-  change T ∈ M.toStarSubalgebra.map U.conjStarAlgEquiv.toStarAlgHom ↔ _
-  rw [StarSubalgebra.mem_map]
-  refine ⟨fun ⟨S, hS, hST⟩ ↦ ?_,
-    fun h ↦ ⟨U.conjStarAlgEquiv.symm T, h, U.conjStarAlgEquiv.apply_symm_apply T⟩⟩
-  change U.conjStarAlgEquiv S = T at hST
-  rw [← hST, U.conjStarAlgEquiv.symm_apply_apply]; exact hS
-
-/-- Underlying carrier set of `M.mapLinearIsometryEquiv U` as the image of `M` under unitary
-conjugation. -/
-@[simp] theorem coe_mapLinearIsometryEquiv (U : H₁ ≃ₗᵢ[ℂ] H₂) (M : VonNeumannAlgebra H₁) :
-    (M.mapLinearIsometryEquiv U : Set (H₂ →L[ℂ] H₂)) =
-      U.conjStarAlgEquiv '' (M : Set (H₁ →L[ℂ] H₁)) := rfl
-
-/-- Spatial unitary conjugation by the identity equivalence fixes `M`. -/
-@[simp] theorem mapLinearIsometryEquiv_refl (M : VonNeumannAlgebra H₁) :
-    M.mapLinearIsometryEquiv (.refl ℂ H₁) = M := by ext T; simp
-
-/-- Composition law for `mapLinearIsometryEquiv` under `LinearIsometryEquiv.trans`. -/
-theorem mapLinearIsometryEquiv_trans (U : H₁ ≃ₗᵢ[ℂ] H₂) (V : H₂ ≃ₗᵢ[ℂ] H₃)
-    (M : VonNeumannAlgebra H₁) :
-    M.mapLinearIsometryEquiv (U.trans V) = (M.mapLinearIsometryEquiv U).mapLinearIsometryEquiv V :=
-  ext fun _ ↦ by
-    simp only [mem_mapLinearIsometryEquiv_iff, LinearIsometryEquiv.conjStarAlgEquiv_trans]; rfl
-
-/-- Conjugating by `U` and then `U.symm` recovers `M`. -/
-@[simp] theorem mapLinearIsometryEquiv_symm_apply (U : H₁ ≃ₗᵢ[ℂ] H₂) (M : VonNeumannAlgebra H₁) :
-    (M.mapLinearIsometryEquiv U).mapLinearIsometryEquiv U.symm = M := by
-  rw [← mapLinearIsometryEquiv_trans, LinearIsometryEquiv.self_trans_symm,
-    mapLinearIsometryEquiv_refl]
-
-/-- Spatial unitary conjugation commutes with `VonNeumannAlgebra.adjoin`. -/
-theorem mapLinearIsometryEquiv_adjoin (U : H₁ ≃ₗᵢ[ℂ] H₂) (s : Set (H₁ →L[ℂ] H₁)) :
-    (adjoin s).mapLinearIsometryEquiv U = adjoin (U.conjStarAlgEquiv '' s) := by
-  open scoped Pointwise in
-  apply SetLike.coe_injective
-  rw [coe_mapLinearIsometryEquiv, coe_adjoin, coe_adjoin]
-  have hstar : star (U.conjStarAlgEquiv '' s) = U.conjStarAlgEquiv '' star s := by
-    ext T; simp only [Set.mem_image]
-    exact ⟨fun ⟨S, hS, hST⟩ ↦ ⟨star S, by simpa using hS, by rw [map_star, hST, star_star]⟩,
-      fun ⟨S, hS, hST⟩ ↦ ⟨star S, by simpa using hS, by rw [map_star, hST]⟩⟩
-  rw [hstar, ← Set.image_union, centralizer_image_starAlgEquiv, centralizer_image_starAlgEquiv]
 
 /-- Spatial unitary conjugation preserves injectivity of concrete von Neumann algebras. -/
 theorem IsInjective.mapLinearIsometryEquiv {M : VonNeumannAlgebra H₁} (hM : M.IsInjective)
-    (U : H₁ ≃ₗᵢ[ℂ] H₂) : (M.mapLinearIsometryEquiv U).IsInjective := by
+    (U : H₁ ≃ₗᵢ[ℂ] H₂) : (VonNeumannAlgebra.mapLinearIsometryEquiv U M).IsInjective := by
   rw [isInjective_iff_nonempty_subtype] at hM ⊢
   obtain ⟨E⟩ := hM; let e := U.conjStarAlgEquiv
-  have hmem (T : H₂ →L[ℂ] H₂) : e (E (e.symm T)).1 ∈ M.mapLinearIsometryEquiv U := by
-    rw [mem_mapLinearIsometryEquiv_iff, e.symm_apply_apply]; exact (E (e.symm T)).2
+  have hmem (T : H₂ →L[ℂ] H₂) :
+      e (E (e.symm T)).val ∈ VonNeumannAlgebra.mapLinearIsometryEquiv U M := by
+    rw [mem_mapLinearIsometryEquiv, ← LinearIsometryEquiv.symm_conjStarAlgEquiv]
+    change e.symm (e (E (e.symm T)).val) ∈ M
+    rw [e.symm_apply_apply]; exact (E (e.symm T)).property
+  have hsymm_mem {T : H₂ →L[ℂ] H₂} (hT : T ∈ VonNeumannAlgebra.mapLinearIsometryEquiv U M) :
+      e.symm T ∈ M := by
+    simpa only [e, ← LinearIsometryEquiv.symm_conjStarAlgEquiv] using
+      mem_mapLinearIsometryEquiv.mp hT
   refine ⟨{
     toPositiveLinearMap := PositiveLinearMap.mk₀
-      { toFun := fun T ↦ ⟨e (E (e.symm T)).1, hmem T⟩
+      { toFun := fun T ↦ ⟨e (E (e.symm T)).val, hmem T⟩
         map_add' := fun T S ↦ Subtype.ext <| by
-          change e (E (e.symm (T + S))).1 = e (E (e.symm T)).1 + e (E (e.symm S)).1
+          change e (E (e.symm (T + S))).val = e (E (e.symm T)).val + e (E (e.symm S)).val
           rw [map_add, map_add, AddMemClass.coe_add, map_add]
         map_smul' := fun c T ↦ Subtype.ext <| by
-          change e (E (e.symm (c • T))).1 = c • e (E (e.symm T)).1
+          change e (E (e.symm (c • T))).val = c • e (E (e.symm T)).val
           rw [map_smul, map_smul, SetLike.val_smul, map_smul] }
       fun T hT ↦ by
         rw [← Subtype.coe_le_coe, ZeroMemClass.coe_zero]
         have h1 : 0 ≤ e.symm T := map_nonneg (PositiveLinearMap.ofClass e.symm) hT
-        have h2 : (0 : H₁ →L[ℂ] H₁) ≤ (E (e.symm T)).1 := by
+        have h2 : (0 : H₁ →L[ℂ] H₁) ≤ (E (e.symm T)).val := by
           simpa only [ZeroMemClass.coe_zero] using Subtype.coe_le_coe.mpr (map_nonneg E h1)
         exact map_nonneg (PositiveLinearMap.ofClass e) h2
-    map_one' := Subtype.ext <| by change e (E (e.symm 1)).1 = 1; simp
+    map_one' := Subtype.ext <| by change e (E (e.symm 1)).val = 1; simp
     map_mul_left' := fun b a ↦ Subtype.ext <| by
-      let b' : M.toStarSubalgebra := ⟨e.symm b.1, mem_mapLinearIsometryEquiv_iff.mp b.2⟩
-      have hmul : (E (b'.1 * e.symm a)).1 = b'.1 * (E (e.symm a)).1 :=
+      let b' : M.toStarSubalgebra := ⟨e.symm b.val, hsymm_mem b.property⟩
+      have hmul : (E (b'.val * e.symm a)).val = b'.val * (E (e.symm a)).val :=
         congrArg Subtype.val (E.map_mul_left b' (e.symm a))
-      change e (E (e.symm (b.1 * a))).1 = b.1 * e (E (e.symm a)).1
-      rw [show e.symm (b.1 * a) = b'.1 * e.symm a by simp [b'], hmul, map_mul]; simp [b']
+      change e (E (e.symm (b.val * a))).val = b.val * e (E (e.symm a)).val
+      rw [show e.symm (b.val * a) = b'.val * e.symm a by simp [b'], hmul, map_mul]; simp [b']
     map_mul_right' := fun a b ↦ Subtype.ext <| by
-      let b' : M.toStarSubalgebra := ⟨e.symm b.1, mem_mapLinearIsometryEquiv_iff.mp b.2⟩
-      have hmul : (E (e.symm a * b'.1)).1 = (E (e.symm a)).1 * b'.1 :=
+      let b' : M.toStarSubalgebra := ⟨e.symm b.val, hsymm_mem b.property⟩
+      have hmul : (E (e.symm a * b'.val)).val = (E (e.symm a)).val * b'.val :=
         congrArg Subtype.val (E.map_mul_right (e.symm a) b')
-      change e (E (e.symm (a * b.1))).1 = e (E (e.symm a)).1 * b.1
-      rw [show e.symm (a * b.1) = e.symm a * b'.1 by simp [b'], hmul, map_mul]; simp [b'] }⟩
+      change e (E (e.symm (a * b.val))).val = e (E (e.symm a)).val * b.val
+      rw [show e.symm (a * b.val) = e.symm a * b'.val by simp [b'], hmul, map_mul]; simp [b'] }⟩
 
 /-- Injectivity of a concrete von Neumann algebra is invariant under spatial unitary equivalence.
 -/
 theorem isInjective_mapLinearIsometryEquiv_iff {M : VonNeumannAlgebra H₁} (U : H₁ ≃ₗᵢ[ℂ] H₂) :
-    (M.mapLinearIsometryEquiv U).IsInjective ↔ M.IsInjective :=
-  ⟨fun h ↦ by simpa using h.mapLinearIsometryEquiv U.symm, fun h ↦ h.mapLinearIsometryEquiv U⟩
+    (VonNeumannAlgebra.mapLinearIsometryEquiv U M).IsInjective ↔ M.IsInjective :=
+  ⟨fun h ↦ by simpa [← mapLinearIsometryEquiv_symm] using h.mapLinearIsometryEquiv U.symm,
+    fun h ↦ h.mapLinearIsometryEquiv U⟩
 
 /-- Spatial unitary conjugation preserves approximate finite-dimensionality. -/
 theorem IsAFD.mapLinearIsometryEquiv {M : VonNeumannAlgebra H₁} (hM : M.IsAFD)
-    (U : H₁ ≃ₗᵢ[ℂ] H₂) : (M.mapLinearIsometryEquiv U).IsAFD := by
+    (U : H₁ ≃ₗᵢ[ℂ] H₂) : (VonNeumannAlgebra.mapLinearIsometryEquiv U M).IsAFD := by
   obtain ⟨F, hmono, hfin, hadj⟩ := hM
   refine ⟨fun n ↦ (F n).map U.conjStarAlgEquiv.toStarAlgHom,
     fun _ _ h ↦ StarSubalgebra.map_mono (hmono h), fun n ↦ ?_, ?_⟩
   · have := hfin n
     let f : F n →ₗ[ℂ] (F n).map U.conjStarAlgEquiv.toStarAlgHom :=
-      { toFun := fun x ↦ ⟨U.conjStarAlgEquiv x.1, StarSubalgebra.mem_map.mpr ⟨x.1, x.2, rfl⟩⟩
-        map_add' := fun x y ↦ Subtype.ext (map_add U.conjStarAlgEquiv x.1 y.1)
-        map_smul' := fun c x ↦ Subtype.ext (map_smul U.conjStarAlgEquiv c x.1) }
+      { toFun := fun x ↦ ⟨U.conjStarAlgEquiv x.val, StarSubalgebra.mem_map.mpr ⟨x.val, x.property,
+          rfl⟩⟩
+        map_add' := fun x y ↦ Subtype.ext (map_add U.conjStarAlgEquiv x.val y.val)
+        map_smul' := fun c x ↦ Subtype.ext (map_smul U.conjStarAlgEquiv c x.val) }
     refine Module.Finite.of_surjective f fun ⟨y, hy⟩ ↦ ?_
     obtain ⟨x, hx, rfl⟩ := StarSubalgebra.mem_map.mp hy; exact ⟨⟨x, hx⟩, rfl⟩
   · have hunion : (⋃ n, ((F n).map U.conjStarAlgEquiv.toStarAlgHom : Set (H₂ →L[ℂ] H₂))) =
@@ -275,8 +215,9 @@ theorem IsAFD.mapLinearIsometryEquiv {M : VonNeumannAlgebra H₁} (hM : M.IsAFD)
 
 /-- Approximate finite-dimensionality is invariant under spatial unitary equivalence. -/
 theorem isAFD_mapLinearIsometryEquiv_iff {M : VonNeumannAlgebra H₁} (U : H₁ ≃ₗᵢ[ℂ] H₂) :
-    (M.mapLinearIsometryEquiv U).IsAFD ↔ M.IsAFD :=
-  ⟨fun h ↦ by simpa using h.mapLinearIsometryEquiv U.symm, fun h ↦ h.mapLinearIsometryEquiv U⟩
+    (VonNeumannAlgebra.mapLinearIsometryEquiv U M).IsAFD ↔ M.IsAFD :=
+  ⟨fun h ↦ by simpa [← mapLinearIsometryEquiv_symm] using h.mapLinearIsometryEquiv U.symm,
+    fun h ↦ h.mapLinearIsometryEquiv U⟩
 
 end SpatialInvariance
 
@@ -298,34 +239,34 @@ theorem isInjective_bot : (⊥ : VonNeumannAlgebra H).IsInjective := by
       have hv : ‖v‖ = 1 := by simp [v, norm_smul, inv_mul_cancel₀ (norm_ne_zero_iff.mpr hw)]
       rw [inner_self_eq_norm_sq_to_K, hv]; simp
     let φ : (⊤ : VonNeumannAlgebra H) →ₗ[ℂ] (⊥ : VonNeumannAlgebra H) :=
-      { toFun := fun T ↦ algebraMap ℂ (⊥ : VonNeumannAlgebra H) ⟪v, T.1 v⟫_ℂ
+      { toFun := fun T ↦ algebraMap ℂ (⊥ : VonNeumannAlgebra H) ⟪v, T.val v⟫_ℂ
         map_add' := fun T S ↦ by
-          change algebraMap ℂ (⊥ : VonNeumannAlgebra H) ⟪v, (T.1 + S.1) v⟫_ℂ = _
+          change algebraMap ℂ (⊥ : VonNeumannAlgebra H) ⟪v, (T.val + S.val) v⟫_ℂ = _
           rw [add_apply, inner_add_right, map_add]
         map_smul' := fun c T ↦ by
-          change algebraMap ℂ (⊥ : VonNeumannAlgebra H) ⟪v, (c • T.1) v⟫_ℂ = _
+          change algebraMap ℂ (⊥ : VonNeumannAlgebra H) ⟪v, (c • T.val) v⟫_ℂ = _
           rw [smul_apply, inner_smul_right, RingHom.id_apply,
             Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one, mul_smul] }
     refine ⟨{
       toPositiveLinearMap := PositiveLinearMap.mk₀ φ fun T hT ↦ by
-        change 0 ≤ algebraMap ℂ (⊥ : VonNeumannAlgebra H) ⟪v, T.1 v⟫_ℂ
+        change 0 ≤ algebraMap ℂ (⊥ : VonNeumannAlgebra H) ⟪v, T.val v⟫_ℂ
         rw [Algebra.algebraMap_eq_smul_one]
         exact smul_nonneg ((ContinuousLinearMap.nonneg_iff_isPositive.mp
           (Subtype.coe_le_coe.mpr hT)).inner_nonneg_right v) zero_le_one
       map_one' := by
         change algebraMap ℂ (⊥ : VonNeumannAlgebra H) ⟪v, v⟫_ℂ = 1; rw [hv_inner, map_one]
       map_mul_left' := fun b a ↦ by
-        obtain ⟨c, hc⟩ := mem_bot.mp b.2
+        obtain ⟨c, hc⟩ := mem_bot.mp b.property
         have hb : b = algebraMap ℂ (⊥ : VonNeumannAlgebra H) c := Subtype.ext hc.symm
-        change algebraMap ℂ (⊥ : VonNeumannAlgebra H) ⟪v, (b.1 * a.1) v⟫_ℂ =
-          b * algebraMap ℂ (⊥ : VonNeumannAlgebra H) ⟪v, a.1 v⟫_ℂ
+        change algebraMap ℂ (⊥ : VonNeumannAlgebra H) ⟪v, (b.val * a.val) v⟫_ℂ =
+          b * algebraMap ℂ (⊥ : VonNeumannAlgebra H) ⟪v, a.val v⟫_ℂ
         rw [← hc, Algebra.algebraMap_eq_smul_one (A := H →L[ℂ] H), smul_mul_assoc, one_mul,
           smul_apply, inner_smul_right, map_mul, ← hb]
       map_mul_right' := fun a b ↦ by
-        obtain ⟨c, hc⟩ := mem_bot.mp b.2
+        obtain ⟨c, hc⟩ := mem_bot.mp b.property
         have hb : b = algebraMap ℂ (⊥ : VonNeumannAlgebra H) c := Subtype.ext hc.symm
-        change algebraMap ℂ (⊥ : VonNeumannAlgebra H) ⟪v, (a.1 * b.1) v⟫_ℂ =
-          algebraMap ℂ (⊥ : VonNeumannAlgebra H) ⟪v, a.1 v⟫_ℂ * b
+        change algebraMap ℂ (⊥ : VonNeumannAlgebra H) ⟪v, (a.val * b.val) v⟫_ℂ =
+          algebraMap ℂ (⊥ : VonNeumannAlgebra H) ⟪v, a.val v⟫_ℂ * b
         rw [← hc, Algebra.algebraMap_eq_smul_one (A := H →L[ℂ] H), mul_smul_comm, mul_one,
           smul_apply, inner_smul_right, mul_comm, map_mul, ← hb] }⟩
   · have : Subsingleton H := not_nontrivial_iff_subsingleton.mp hH
@@ -375,40 +316,42 @@ theorem isInjective_diagVonNeumannAlgebra : diagVonNeumannAlgebra.IsInjective :=
     · subst hij; simp [e]
     · simp [e, hij]
   let pin : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))) →ₗ[ℂ] diagVonNeumannAlgebra :=
-    { toFun := fun T ↦ ⟨diagTwoStarAlgHom (fun i ↦ ⟪e i, T.1 (e i)⟫_ℂ), ⟨_, rfl⟩⟩
+    { toFun := fun T ↦ ⟨diagTwoStarAlgHom (fun i ↦ ⟪e i, T.val (e i)⟫_ℂ), ⟨_, rfl⟩⟩
       map_add' := fun T S ↦ Subtype.ext <| by
-        change diagTwoStarAlgHom (fun i ↦ ⟪e i, (T.1 + S.1) (e i)⟫_ℂ) =
-          diagTwoStarAlgHom (fun i ↦ ⟪e i, T.1 (e i)⟫_ℂ) +
-            diagTwoStarAlgHom (fun i ↦ ⟪e i, S.1 (e i)⟫_ℂ)
-        rw [show (fun i ↦ ⟪e i, (T.1 + S.1) (e i)⟫_ℂ) =
-          (fun i ↦ ⟪e i, T.1 (e i)⟫_ℂ) + (fun i ↦ ⟪e i, S.1 (e i)⟫_ℂ) by ext i; simp, map_add]
+        change diagTwoStarAlgHom (fun i ↦ ⟪e i, (T.val + S.val) (e i)⟫_ℂ) =
+          diagTwoStarAlgHom (fun i ↦ ⟪e i, T.val (e i)⟫_ℂ) +
+            diagTwoStarAlgHom (fun i ↦ ⟪e i, S.val (e i)⟫_ℂ)
+        rw [show (fun i ↦ ⟪e i, (T.val + S.val) (e i)⟫_ℂ) =
+          (fun i ↦ ⟪e i, T.val (e i)⟫_ℂ) + (fun i ↦ ⟪e i, S.val (e i)⟫_ℂ) by
+            ext i; simp [inner_add_right], map_add]
       map_smul' := fun c T ↦ Subtype.ext <| by
-        change diagTwoStarAlgHom (fun i ↦ ⟪e i, (c • T.1) (e i)⟫_ℂ) =
-          c • diagTwoStarAlgHom (fun i ↦ ⟪e i, T.1 (e i)⟫_ℂ)
-        rw [show (fun i ↦ ⟪e i, (c • T.1) (e i)⟫_ℂ) = c • (fun i ↦ ⟪e i, T.1 (e i)⟫_ℂ) by
-          ext i; simp, map_smul] }
+        change diagTwoStarAlgHom (fun i ↦ ⟪e i, (c • T.val) (e i)⟫_ℂ) =
+          c • diagTwoStarAlgHom (fun i ↦ ⟪e i, T.val (e i)⟫_ℂ)
+        rw [show (fun i ↦ ⟪e i, (c • T.val) (e i)⟫_ℂ) = c • (fun i ↦ ⟪e i, T.val (e i)⟫_ℂ) by
+          ext i; simp [inner_smul_right], map_smul] }
   have hpin_nonneg : ∀ T : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))),
       0 ≤ T → 0 ≤ pin T := fun T hT ↦ by
-    have hd : ∀ i : Fin 2, 0 ≤ ⟪e i, T.1 (e i)⟫_ℂ := fun i ↦
+    have hd : ∀ i : Fin 2, 0 ≤ ⟪e i, T.val (e i)⟫_ℂ := fun i ↦
       (ContinuousLinearMap.nonneg_iff_isPositive.mp
         (Subtype.coe_le_coe.mpr hT)).inner_nonneg_right (e i)
-    have hd_conj (i : Fin 2) : (starRingEnd ℂ) ⟪e i, T.1 (e i)⟫_ℂ = ⟪e i, T.1 (e i)⟫_ℂ :=
+    have hd_conj (i : Fin 2) : (starRingEnd ℂ) ⟪e i, T.val (e i)⟫_ℂ = ⟪e i, T.val (e i)⟫_ℂ :=
       Complex.conj_eq_iff_im.mpr (Complex.nonneg_iff.mp (hd i)).2.symm
     rw [← Subtype.coe_le_coe, ZeroMemClass.coe_zero, ContinuousLinearMap.nonneg_iff_isPositive,
       ContinuousLinearMap.isPositive_iff]
     refine ⟨?_, fun v ↦ ?_⟩
     · rw [← ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric]
-      change star (diagTwoStarAlgHom (fun i ↦ ⟪e i, T.1 (e i)⟫_ℂ)) = _
+      change star (diagTwoStarAlgHom (fun i ↦ ⟪e i, T.val (e i)⟫_ℂ)) = _
       rw [← map_star]; congr 1; ext i; exact hd_conj i
-    · change 0 ≤ ⟪diagTwoStarAlgHom (fun i ↦ ⟪e i, T.1 (e i)⟫_ℂ) v, v⟫_ℂ
+    · change 0 ≤ ⟪diagTwoStarAlgHom (fun i ↦ ⟪e i, T.val (e i)⟫_ℂ) v, v⟫_ℂ
       rw [PiLp.inner_apply]
       refine Finset.sum_nonneg fun i _ ↦ ?_
       simp only [diagTwoStarAlgHom_apply, RCLike.inner_apply, map_mul, hd_conj]
-      rw [show v i * (⟪e i, T.1 (e i)⟫_ℂ * (starRingEnd ℂ) (v i)) =
-        ⟪e i, T.1 (e i)⟫_ℂ * ((starRingEnd ℂ) (v i) * v i) by ring]
+      rw [show v i * (⟪e i, T.val (e i)⟫_ℂ * (starRingEnd ℂ) (v i)) =
+        ⟪e i, T.val (e i)⟫_ℂ * ((starRingEnd ℂ) (v i) * v i) by ring]
       exact mul_nonneg (hd i) (by simpa only [RCLike.star_def] using star_mul_self_nonneg (v i))
-  have hb_eq (b : diagVonNeumannAlgebra) : ∃ c : Fin 2 → ℂ, b.1 = diagTwoStarAlgHom c := by
-    obtain ⟨c, hc⟩ := mem_diagVonNeumannAlgebra_iff.mp b.2; exact ⟨c, by ext v i; exact hc v i⟩
+  have hb_eq (b : diagVonNeumannAlgebra) : ∃ c : Fin 2 → ℂ, b.val = diagTwoStarAlgHom c := by
+    obtain ⟨c, hc⟩ :=
+        mem_diagVonNeumannAlgebra_iff.mp b.property; exact ⟨c, by ext v i; exact hc v i⟩
   refine ⟨{
     toPositiveLinearMap := PositiveLinearMap.mk₀ pin hpin_nonneg
     map_one' := Subtype.ext <| by
@@ -416,15 +359,15 @@ theorem isInjective_diagVonNeumannAlgebra : diagVonNeumannAlgebra.IsInjective :=
       rw [show (fun i : Fin 2 ↦ ⟪e i, e i⟫_ℂ) = 1 by ext i; exact he_inner i, map_one]
     map_mul_left' := fun b a ↦ Subtype.ext <| by
       obtain ⟨c, hc⟩ := hb_eq b
-      change diagTwoStarAlgHom (fun i ↦ ⟪e i, (b.1 * a.1) (e i)⟫_ℂ) =
-        b.1 * diagTwoStarAlgHom (fun i ↦ ⟪e i, a.1 (e i)⟫_ℂ)
+      change diagTwoStarAlgHom (fun i ↦ ⟪e i, (b.val * a.val) (e i)⟫_ℂ) =
+        b.val * diagTwoStarAlgHom (fun i ↦ ⟪e i, a.val (e i)⟫_ℂ)
       rw [hc, ← map_mul]; congr 1; ext i
       rw [mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_left,
         ← ContinuousLinearMap.star_eq_adjoint, ← map_star, hdiag_e, inner_smul_left]; simp
     map_mul_right' := fun a b ↦ Subtype.ext <| by
       obtain ⟨c, hc⟩ := hb_eq b
-      change diagTwoStarAlgHom (fun i ↦ ⟪e i, (a.1 * b.1) (e i)⟫_ℂ) =
-        diagTwoStarAlgHom (fun i ↦ ⟪e i, a.1 (e i)⟫_ℂ) * b.1
+      change diagTwoStarAlgHom (fun i ↦ ⟪e i, (a.val * b.val) (e i)⟫_ℂ) =
+        diagTwoStarAlgHom (fun i ↦ ⟪e i, a.val (e i)⟫_ℂ) * b.val
       rw [hc, ← map_mul]; congr 1; ext i
       rw [mul_apply_eq_comp, hdiag_e, map_smul, inner_smul_right, mul_comm]; rfl }⟩
 
@@ -480,7 +423,7 @@ theorem isInjective_and_isAFD_top_lp_nat :
   have hE_star (i j : ℕ) : star (E i j) = E j i := by
     simp [E, ContinuousLinearMap.star_eq_adjoint, InnerProductSpace.adjoint_rankOne]
   let S : ℕ → Set (H →L[ℂ] H) := fun n ↦
-    insert (1 : H →L[ℂ] H) (Set.range fun p : Fin n × Fin n ↦ E p.1.1 p.2.1)
+    insert (1 : H →L[ℂ] H) (Set.range fun p : Fin n × Fin n ↦ E p.1.val p.2.val)
   let F : ℕ → StarSubalgebra ℂ (H →L[ℂ] H) := fun n ↦
     { carrier := (Submodule.span ℂ (S n) : Set (H →L[ℂ] H))
       add_mem' := fun ha hb ↦ Submodule.add_mem _ ha hb, zero_mem' := Submodule.zero_mem _
@@ -516,7 +459,8 @@ theorem isInjective_and_isAFD_top_lp_nat :
     fun n ↦ FiniteDimensional.span_of_finite ℂ ((Set.finite_range _).insert _), ?_⟩
   · rintro _ (rfl | ⟨⟨i, j⟩, rfl⟩)
     · exact Set.mem_insert _ _
-    · exact Set.mem_insert_of_mem _ ⟨(⟨i.1, i.2.trans_le hmn⟩, ⟨j.1, j.2.trans_le hmn⟩), rfl⟩
+    · exact Set.mem_insert_of_mem _ ⟨(⟨i.val, i.isLt.trans_le hmn⟩, ⟨j.val, j.isLt.trans_le hmn⟩),
+        rfl⟩
   · have hcomm_le : (adjoin (⋃ n, (F n : Set (H →L[ℂ] H)))).commutant ≤ ⊥ := by
       intro T hT; rw [mem_bot]
       refine ⟨⟪e 0, T (e 0)⟫_ℂ, (clm_eq_of_apply_single fun i ↦ ?_).symm⟩
@@ -756,25 +700,25 @@ theorem rightRegularCLM_mem_commutant_groupVonNeumannAlgebra {G : Type*} [Group 
 Neumann algebra $L(G)$. -/
 noncomputable def groupTrace (G : Type*) [Group G] : groupVonNeumannAlgebra G →ₚ[ℂ] ℂ :=
   PositiveLinearMap.mk₀
-    { toFun := fun x ↦ ⟪groupDelta (1 : G), x.1 (groupDelta (1 : G))⟫_ℂ
+    { toFun := fun x ↦ ⟪groupDelta (1 : G), x.val (groupDelta (1 : G))⟫_ℂ
       map_add' := fun x y ↦ by
-        change ⟪groupDelta (1 : G), (x.1 + y.1) (groupDelta 1)⟫_ℂ = _
+        change ⟪groupDelta (1 : G), (x.val + y.val) (groupDelta 1)⟫_ℂ = _
         rw [add_apply, inner_add_right]
       map_smul' := fun c x ↦ by
-        change ⟪groupDelta (1 : G), (c • x.1) (groupDelta 1)⟫_ℂ = c * _
+        change ⟪groupDelta (1 : G), (c • x.val) (groupDelta 1)⟫_ℂ = c * _
         rw [smul_apply, inner_smul_right] }
     fun _ hx ↦ (ContinuousLinearMap.nonneg_iff_isPositive.mp
       (Subtype.coe_le_coe.mpr hx)).inner_nonneg_right _
 
 /-- Evaluation formula $\tau_G(x) = \langle \delta_1, x \delta_1 \rangle$ for `groupTrace`. -/
 theorem groupTrace_apply {G : Type*} [Group G] (x : groupVonNeumannAlgebra G) :
-    groupTrace G x = ⟪groupDelta (1 : G), x.1 (groupDelta (1 : G))⟫_ℂ := rfl
+    groupTrace G x = ⟪groupDelta (1 : G), x.val (groupDelta (1 : G))⟫_ℂ := rfl
 
 /-- Evaluation of `groupTrace` using `lp.single 2 1 1` when `G` has decidable equality. -/
 theorem groupTrace_apply_single {G : Type*} [Group G] [DecidableEq G]
     (x : groupVonNeumannAlgebra G) :
     groupTrace G x =
-      ⟪lp.single (E := fun _ : G ↦ ℂ) 2 1 1, x.1 (lp.single (E := fun _ : G ↦ ℂ) 2 1 1)⟫_ℂ := by
+      ⟪lp.single (E := fun _ : G ↦ ℂ) 2 1 1, x.val (lp.single (E := fun _ : G ↦ ℂ) 2 1 1)⟫_ℂ := by
   rw [groupTrace_apply, groupDelta_eq_single]
 
 /-- The canonical trace $\tau_G$ on $L(G)$ is invariant under conjugation by every left regular
@@ -786,20 +730,21 @@ theorem groupTrace_conj_leftRegular {G : Type*} [Group G] (g : G) (x : groupVonN
       rightRegularCLM G g (groupDelta (1 : G)) := by
     rw [star_leftRegularCLM, leftRegularCLM_groupDelta, rightRegularCLM_groupDelta, mul_one,
       one_mul]
-  have hcomm : x.1 (rightRegularCLM G g (groupDelta (1 : G))) =
-      rightRegularCLM G g (x.1 (groupDelta (1 : G))) :=
+  have hcomm : x.val (rightRegularCLM G g (groupDelta (1 : G))) =
+      rightRegularCLM G g (x.val (groupDelta (1 : G))) :=
     DFunLike.congr_fun
-      (mem_commutant_iff.mp (rightRegularCLM_mem_commutant_groupVonNeumannAlgebra g) x.1 x.2)
+      (mem_commutant_iff.mp
+          (rightRegularCLM_mem_commutant_groupVonNeumannAlgebra g) x.val x.property)
       (groupDelta (1 : G))
   calc ⟪groupDelta (1 : G),
-        (leftRegularCLM G g * x.1 * star (leftRegularCLM G g)) (groupDelta (1 : G))⟫_ℂ
+        (leftRegularCLM G g * x.val * star (leftRegularCLM G g)) (groupDelta (1 : G))⟫_ℂ
       = ⟪star (leftRegularCLM G g) (groupDelta (1 : G)),
-          x.1 (star (leftRegularCLM G g) (groupDelta (1 : G)))⟫_ℂ := by
+          x.val (star (leftRegularCLM G g) (groupDelta (1 : G)))⟫_ℂ := by
         simp only [mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
           ContinuousLinearMap.adjoint_inner_left]
     _ = ⟪rightRegularCLM G g (groupDelta (1 : G)),
-          rightRegularCLM G g (x.1 (groupDelta (1 : G)))⟫_ℂ := by rw [hstar_vec, hcomm]
-    _ = ⟪groupDelta (1 : G), x.1 (groupDelta (1 : G))⟫_ℂ :=
+          rightRegularCLM G g (x.val (groupDelta (1 : G)))⟫_ℂ := by rw [hstar_vec, hcomm]
+    _ = ⟪groupDelta (1 : G), x.val (groupDelta (1 : G))⟫_ℂ :=
         (lpReindexEquiv (Equiv.mulRight g)).inner_map_map _ _
 
 /-- The canonical vector state $\tau_G$ is a tracial state on $L(G)$. -/
@@ -811,11 +756,11 @@ theorem isTracialState_groupTrace (G : Type*) [Group G] : (groupTrace G).IsTraci
   · let δ₁ := groupDelta (1 : G)
     let Tsub : StarSubalgebra ℂ (lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2) :=
       { carrier := {a | a ∈ groupVonNeumannAlgebra G ∧
-          ∀ b : groupVonNeumannAlgebra G, ⟪δ₁, (a * b.1) δ₁⟫_ℂ = ⟪δ₁, (b.1 * a) δ₁⟫_ℂ}
+          ∀ b : groupVonNeumannAlgebra G, ⟪δ₁, (a * b.val) δ₁⟫_ℂ = ⟪δ₁, (b.val * a) δ₁⟫_ℂ}
         mul_mem' := fun {a₁ a₂} ha₁ ha₂ ↦ ⟨mul_mem ha₁.1 ha₂.1, fun b ↦ by
           have h1 := ha₁.2 (⟨a₂, ha₂.1⟩ * b); have h2 := ha₂.2 (b * ⟨a₁, ha₁.1⟩)
-          change ⟪δ₁, (a₁ * (a₂ * b.1)) δ₁⟫_ℂ = ⟪δ₁, ((a₂ * b.1) * a₁) δ₁⟫_ℂ at h1
-          change ⟪δ₁, (a₂ * (b.1 * a₁)) δ₁⟫_ℂ = ⟪δ₁, ((b.1 * a₁) * a₂) δ₁⟫_ℂ at h2
+          change ⟪δ₁, (a₁ * (a₂ * b.val)) δ₁⟫_ℂ = ⟪δ₁, ((a₂ * b.val) * a₁) δ₁⟫_ℂ at h1
+          change ⟪δ₁, (a₂ * (b.val * a₁)) δ₁⟫_ℂ = ⟪δ₁, ((b.val * a₁) * a₂) δ₁⟫_ℂ at h2
           rw [mul_assoc, h1, mul_assoc, h2, mul_assoc]⟩
         one_mem' := ⟨one_mem _, fun _ ↦ by simp⟩
         add_mem' := fun {a₁ a₂} ha₁ ha₂ ↦ ⟨add_mem ha₁.1 ha₂.1, fun b ↦ by
@@ -824,18 +769,18 @@ theorem isTracialState_groupTrace (G : Type*) [Group G] : (groupTrace G).IsTraci
         algebraMap_mem' := fun c ↦ ⟨algebraMap_mem _ c, fun _ ↦ by
           simp [Algebra.algebraMap_eq_smul_one]⟩
         star_mem' := fun {a} ha ↦ ⟨star_mem ha.1, fun b ↦ by
-          have h1 : ⟪δ₁, (star a * b.1) δ₁⟫_ℂ = (starRingEnd ℂ) ⟪δ₁, (star b.1 * a) δ₁⟫_ℂ := by
+          have h1 : ⟪δ₁, (star a * b.val) δ₁⟫_ℂ = (starRingEnd ℂ) ⟪δ₁, (star b.val * a) δ₁⟫_ℂ := by
             rw [← inner_conj_symm]; congr 1
             rw [mul_apply_eq_comp, mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
               ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_left,
               ← ContinuousLinearMap.adjoint_inner_right]
-          have h2 : ⟪δ₁, (b.1 * star a) δ₁⟫_ℂ = (starRingEnd ℂ) ⟪δ₁, (a * star b.1) δ₁⟫_ℂ := by
+          have h2 : ⟪δ₁, (b.val * star a) δ₁⟫_ℂ = (starRingEnd ℂ) ⟪δ₁, (a * star b.val) δ₁⟫_ℂ := by
             rw [← inner_conj_symm]; congr 1
             rw [mul_apply_eq_comp, mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
               ContinuousLinearMap.star_eq_adjoint, ← ContinuousLinearMap.adjoint_inner_right,
               ContinuousLinearMap.adjoint_inner_left]
           have hb := ha.2 (star b)
-          change ⟪δ₁, (a * star b.1) δ₁⟫_ℂ = ⟪δ₁, (star b.1 * a) δ₁⟫_ℂ at hb
+          change ⟪δ₁, (a * star b.val) δ₁⟫_ℂ = ⟪δ₁, (star b.val * a) δ₁⟫_ℂ at hb
           rw [h1, h2, hb]⟩ }
     have hadj_le : StarAlgebra.adjoin ℂ (Set.range (leftRegularCLM G)) ≤ Tsub :=
       StarAlgebra.adjoin_le fun _ ⟨g, hg⟩ ↦ hg ▸ ⟨leftRegularCLM_mem_groupVonNeumannAlgebra g,
@@ -843,8 +788,8 @@ theorem isTracialState_groupTrace (G : Type*) [Group G] : (groupTrace G).IsTraci
           have hconj := groupTrace_conj_leftRegular g (b * leftRegularElem G g)
           have hu_star : leftRegularElem G g * (b * leftRegularElem G g) *
               star (leftRegularElem G g) = leftRegularElem G g * b := Subtype.ext <| by
-            change leftRegularCLM G g * (b.1 * leftRegularCLM G g) * star (leftRegularCLM G g) =
-              leftRegularCLM G g * b.1
+            change leftRegularCLM G g * (b.val * leftRegularCLM G g) * star (leftRegularCLM G g) =
+              leftRegularCLM G g * b.val
             rw [mul_assoc, mul_assoc, (Unitary.mem_iff.mp (leftRegularCLM_mem_unitary g)).2,
               mul_one]
           rw [hu_star, groupTrace_apply, groupTrace_apply] at hconj; exact hconj⟩
@@ -852,29 +797,29 @@ theorem isTracialState_groupTrace (G : Type*) [Group G] : (groupTrace G).IsTraci
       classical rw [show δ₁ = groupDelta (1 : G) from rfl, groupDelta_eq_single,
         lp.norm_single (by simp)]; simp
     apply eq_of_forall_dist_le; intro ε hε
-    let δ : ℝ := ε / (2 * (‖y.1‖ + 1))
-    obtain ⟨t, ht, happrox⟩ := exists_forall_norm_sub_apply_lt_of_mem_adjoin x.2
-      (fun b : Bool ↦ if b then y.1 δ₁ else δ₁) (div_pos hε (by positivity) : 0 < δ)
+    let δ : ℝ := ε / (2 * (‖y.val‖ + 1))
+    obtain ⟨t, ht, happrox⟩ := exists_forall_norm_sub_apply_lt_of_mem_adjoin x.property
+      (fun b : Bool ↦ if b then y.val δ₁ else δ₁) (div_pos hε (by positivity) : 0 < δ)
     have ht_eq := (hadj_le ht).2 y
     have hdiff : groupTrace G (x * y) - groupTrace G (y * x) =
-        ⟪δ₁, x.1 (y.1 δ₁) - t (y.1 δ₁)⟫_ℂ + ⟪y.1.adjoint δ₁, t δ₁ - x.1 δ₁⟫_ℂ := by
+        ⟪δ₁, x.val (y.val δ₁) - t (y.val δ₁)⟫_ℂ + ⟪y.val.adjoint δ₁, t δ₁ - x.val δ₁⟫_ℂ := by
       rw [groupTrace_apply, groupTrace_apply]
-      change ⟪δ₁, (x.1 * y.1) δ₁⟫_ℂ - ⟪δ₁, (y.1 * x.1) δ₁⟫_ℂ = _
+      change ⟪δ₁, (x.val * y.val) δ₁⟫_ℂ - ⟪δ₁, (y.val * x.val) δ₁⟫_ℂ = _
       simp only [mul_apply_eq_comp] at ht_eq ⊢
       rw [inner_sub_right, inner_sub_right, ContinuousLinearMap.adjoint_inner_left,
         ContinuousLinearMap.adjoint_inner_left, ht_eq]; ring
     rw [dist_eq_norm, hdiff]
-    have hbound1 : ‖⟪δ₁, x.1 (y.1 δ₁) - t (y.1 δ₁)⟫_ℂ‖ ≤ δ :=
+    have hbound1 : ‖⟪δ₁, x.val (y.val δ₁) - t (y.val δ₁)⟫_ℂ‖ ≤ δ :=
       (norm_inner_le_norm _ _).trans (by rw [hδ_norm, one_mul]; exact (happrox true).le)
-    have hbound2 : ‖⟪y.1.adjoint δ₁, t δ₁ - x.1 δ₁⟫_ℂ‖ ≤ ‖y.1‖ * δ :=
+    have hbound2 : ‖⟪y.val.adjoint δ₁, t δ₁ - x.val δ₁⟫_ℂ‖ ≤ ‖y.val‖ * δ :=
       (norm_inner_le_norm _ _).trans <|
-        (mul_le_mul_of_nonneg_right (y.1.adjoint.le_opNorm _) (norm_nonneg _)).trans <| by
+        (mul_le_mul_of_nonneg_right (y.val.adjoint.le_opNorm _) (norm_nonneg _)).trans <| by
           rw [LinearIsometryEquiv.norm_map, hδ_norm, mul_one, norm_sub_rev]
           exact mul_le_mul_of_nonneg_left (happrox false).le (norm_nonneg _)
     calc _ ≤ _ := norm_add_le _ _
-      _ ≤ δ + ‖y.1‖ * δ := add_le_add hbound1 hbound2
-      _ = (‖y.1‖ + 1) * δ := by ring
-      _ = ε / 2 := by dsimp [δ]; field_simp [(by positivity : (‖y.1‖ + 1 : ℝ) ≠ 0)]
+      _ ≤ δ + ‖y.val‖ * δ := add_le_add hbound1 hbound2
+      _ = (‖y.val‖ + 1) * δ := by ring
+      _ = ε / 2 := by dsimp [δ]; field_simp [(by positivity : (‖y.val‖ + 1 : ℝ) ≠ 0)]
       _ ≤ ε := by linarith
 
 private lemma eq_zero_of_apply_groupDelta_one {G : Type*} [Group G]
@@ -894,11 +839,11 @@ private lemma eq_zero_of_apply_groupDelta_one {G : Type*} [Group G]
 /-- The canonical vector state $\tau_G$ is faithful on $L(G)$. -/
 theorem isFaithful_groupTrace (G : Type*) [Group G] : (groupTrace G).IsFaithful := by
   intro x hx; rw [groupTrace_apply] at hx
-  have hinner : ⟪x.1 (groupDelta (1 : G)), x.1 (groupDelta (1 : G))⟫_ℂ = 0 := by
-    change ⟪groupDelta (1 : G), (star x.1 * x.1) (groupDelta (1 : G))⟫_ℂ = 0 at hx
+  have hinner : ⟪x.val (groupDelta (1 : G)), x.val (groupDelta (1 : G))⟫_ℂ = 0 := by
+    change ⟪groupDelta (1 : G), (star x.val * x.val) (groupDelta (1 : G))⟫_ℂ = 0 at hx
     simpa [mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
       ContinuousLinearMap.adjoint_inner_right] using hx
-  exact Subtype.ext (eq_zero_of_apply_groupDelta_one x.2 (inner_self_eq_zero.mp hinner))
+  exact Subtype.ext (eq_zero_of_apply_groupDelta_one x.property (inner_self_eq_zero.mp hinner))
 
 end GroupVonNeumann
 
@@ -931,7 +876,7 @@ theorem mulUCB_add (f₁ f₂ : UCB G) : mulUCB (f₁ + f₂) = mulUCB f₁ + mu
 /-- Real scalar homogeneity of `mulUCB`. -/
 theorem mulUCB_smul (c : ℝ) (f : UCB G) : mulUCB (c • f) = (c : ℂ) • mulUCB f := by
   ext ξ x
-  rw [mulUCB_apply, smul_apply, lp.coeFn_smul, Pi.smul_apply, mulUCB_apply, smul_eq_mul]
+  rw [mulUCB_apply, smul_apply, FunLike.coe_smul, Pi.smul_apply, mulUCB_apply, smul_eq_mul]
   change (((c * (f : G →ᵇ ℝ) x : ℝ) : ℂ)) * ξ x = _
   rw [Complex.ofReal_mul, mul_assoc]
 
@@ -956,12 +901,12 @@ theorem amenable_of_isInjective_groupVonNeumannAlgebra
     { toFun := fun f ↦ (groupTrace G (E (mulUCB f))).re
       map_add' := fun f₁ f₂ ↦ by
         simp only [groupTrace_apply]
-        have hadd : (E (mulUCB (f₁ + f₂))).1 = (E (mulUCB f₁)).1 + (E (mulUCB f₂)).1 := by
+        have hadd : (E (mulUCB (f₁ + f₂))).val = (E (mulUCB f₁)).val + (E (mulUCB f₂)).val := by
           rw [mulUCB_add, map_add]; rfl
         rw [hadd, add_apply, inner_add_right, Complex.add_re]
       map_smul' := fun c f ↦ by
         simp only [groupTrace_apply, RingHom.id_apply, smul_eq_mul]
-        have hsmul : (E (mulUCB (c • f))).1 = (c : ℂ) • (E (mulUCB f)).1 := by
+        have hsmul : (E (mulUCB (c • f))).val = (c : ℂ) • (E (mulUCB f)).val := by
           rw [mulUCB_smul, map_smul]; rfl
         rw [hsmul, smul_apply, inner_smul_right, Complex.mul_re, Complex.ofReal_re,
           Complex.ofReal_im, zero_mul, sub_zero] }
@@ -976,7 +921,7 @@ theorem amenable_of_isInjective_groupVonNeumannAlgebra
   change (groupTrace G (E (mulUCB (UCB.leftTranslation g f)))).re =
     (groupTrace G (E (mulUCB f))).re
   have hcov : mulUCB (UCB.leftTranslation g f) =
-      (leftRegularElem G g).1 * mulUCB f * (star (leftRegularElem G g)).1 :=
+      (leftRegularElem G g).val * mulUCB f * (star (leftRegularElem G g)).val :=
     (leftRegularCLM_mul_mulUCB_mul_star g f).symm
   rw [hcov, hE_right, hE_left, groupTrace_conj_leftRegular g]
 
@@ -1037,8 +982,7 @@ theorem isFactor_groupVonNeumannAlgebra_of_icc {G : Type*} [Group G]
     classical
     ext g
     simp only [sub_apply, Algebra.algebraMap_eq_smul_one, smul_apply, one_apply_eq_self,
-      lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, lp.coeFn_zero,
-      Pi.zero_apply, sub_eq_zero]
+      smul_eq_mul, FunLike.coe_zero, Pi.zero_apply, sub_eq_zero]
     change ξ g = ξ 1 * groupDelta (1 : G) g; rw [groupDelta_eq_single]
     by_cases hg : g = 1
     · subst hg; rw [lp.single_apply_self, mul_one]
@@ -1064,10 +1008,7 @@ theorem isFactor_groupVonNeumannAlgebra_freeGroup {α : Type*} [Nontrivial α] :
   obtain ⟨a, b, hab⟩ := exists_pair_ne α
   have hnc : ∃ c : α, ¬ Commute g (FreeGroup.of c) := by
     by_contra hall; push Not at hall
-    obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp (FreeGroup.mem_zpowers_of_of_commute (hall a))
-    obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp (FreeGroup.mem_zpowers_of_of_commute (hall b))
-    have hm0 : m = 0 := (FreeGroup.eq_of_of_zpow_eq_of_zpow hab (hm.trans hn.symm)).1
-    rw [hm0, zpow_zero] at hm; exact hg hm.symm
+    exact hg (FreeGroup.eq_one_of_commute_of_of_commute_of hab (hall a) (hall b))
   obtain ⟨c, hc⟩ := hnc
   let φ : ℤ → FreeGroup α := fun k ↦ FreeGroup.of c ^ k * g * (FreeGroup.of c ^ k)⁻¹
   have hφ_inj : Function.Injective φ := fun m n hmn ↦ by
@@ -1086,8 +1027,8 @@ theorem isFactor_groupVonNeumannAlgebra_freeGroup {α : Type*} [Nontrivial α] :
           _ = g * ((FreeGroup.of c ^ n)⁻¹ * FreeGroup.of c ^ m) := by group
           _ = g * FreeGroup.of c ^ (m - n) := by rw [sub_eq_neg_add, zpow_add, zpow_neg]
       exact h2.symm
-    exact hc (IsFreeGroup.commute_of_commute (freeGroup_of_zpow_ne_one c (sub_ne_zero.mpr hne))
-      hcomm_pow (Commute.zpow_left rfl _))
+    exact hc (IsFreeGroup.commute_trans hcomm_pow (Commute.zpow_left rfl _)
+      (freeGroup_of_zpow_ne_one c (sub_ne_zero.mpr hne)))
   exact (Set.infinite_range_of_injective hφ_inj).mono (by rintro _ ⟨k, rfl⟩; exact ⟨_, rfl⟩)
 
 /-- For every infinite group $G$, the group von Neumann algebra $L(G)$ is infinite-dimensional over
@@ -1096,7 +1037,7 @@ theorem not_finiteDimensional_groupVonNeumannAlgebra_of_infinite {G : Type*} [Gr
     [Infinite G] : ¬ FiniteDimensional ℂ (groupVonNeumannAlgebra G) := by
   intro hfin; classical
   let ev : groupVonNeumannAlgebra G →ₗ[ℂ] lp (fun _ : G ↦ ℂ) 2 :=
-    { toFun := fun x ↦ x.1 (groupDelta (1 : G)), map_add' := fun _ _ ↦ rfl,
+    { toFun := fun x ↦ x.val (groupDelta (1 : G)), map_add' := fun _ _ ↦ rfl,
       map_smul' := fun _ _ ↦ rfl }
   have hcomp : ev ∘ leftRegularElem G = fun g : G ↦ lp.single (E := fun _ : G ↦ ℂ) 2 g 1 := by
     funext g
@@ -1104,7 +1045,7 @@ theorem not_finiteDimensional_groupVonNeumannAlgebra_of_infinite {G : Type*} [Gr
     rw [leftRegularCLM_groupDelta, mul_one, groupDelta_eq_single]
   have hli : LinearIndependent ℂ (leftRegularElem G) :=
     LinearIndependent.of_comp ev (hcomp ▸ lp.linearIndependent_single_one)
-  have : Finite G := Cardinal.lt_aleph0_iff_finite.mp hli.lt_aleph0_of_finiteDimensional
+  have : Finite G := Cardinal.mk_lt_aleph0_iff.mp hli.lt_aleph0_of_finiteDimensional
   exact not_finite G
 
 /-- **Sharpness counterexample $L(\mathbb{F}_2)$.** The free group von Neumann algebra

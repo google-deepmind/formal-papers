@@ -67,6 +67,12 @@ irreducible finite-state continuous-time Markov chains (CTMCs) on `Matrix S S â„
   1994, Section 8.2 and Section 11.5.
 * J. Keilson, *Markov Chain Models: Rarity and Exponentiality*, Springer, 1979, Chapter 2.
 * S. Asmussen, *Applied Probability and Queues*, 2nd ed., Springer, 2003, Section II.4.
+
+## References
+
+* Isaac Grosof, Yige Hong, Mor Harchol-Balter, *Analysis of Markovian Arrivals and Service with
+  Applications to Intermittent Overload*, arXiv:2405.04102 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

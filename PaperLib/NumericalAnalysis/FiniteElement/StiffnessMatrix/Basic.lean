@@ -26,6 +26,12 @@ conditioning bound, and congruent preconditioning bounds.
   definiteness and spectral conditioning bound for congruent preconditioned matrices `Rᵀ K R`.
 * `Matrix.exists_galerkinStiffness_gramMass_spectralCond_witness`: non-degenerate witness on
   `EuclideanSpace ℝ (Fin 2)` computing `galerkinStiffness`, `gramMass`, and `PosDef.spectralCond`.
+
+## References
+
+* Jacek Gondzio, Matti Lassas, Salla-Maaria Latva-Äijö, Samuli Siltanen, Filippo Zanetti,
+  *Material-separating regularizer for multi-energy X-ray tomography*, arXiv:2107.03535 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

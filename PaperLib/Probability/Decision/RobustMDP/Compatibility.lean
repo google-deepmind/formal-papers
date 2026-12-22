@@ -50,6 +50,12 @@ counterexamples for finite-state discounted robust Markov decision processes.
 - Sharpness and `Fin 2` witnesses: positive and negative `Fin 2` witnesses for all eight
   predicates, `ProbabilityTheory.exists_hasStrongSASSP_not_isSRectangular_fin_two`,
   `ProbabilityTheory.not_hasStrongSSSP_empty`, and `ProbabilityTheory.not_hasStrongSASSP_empty`.
+
+## References
+
+* Julien Grand-Clément, Nian Si, Shengbo Wang, *Dynamic Programming-Compatible Uncertainty Sets
+  in Robust Markov Decision Processes*, arXiv:2411.08435 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

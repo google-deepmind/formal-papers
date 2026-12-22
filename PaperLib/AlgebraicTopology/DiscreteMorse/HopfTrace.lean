@@ -5,6 +5,7 @@ public import Mathlib.LinearAlgebra.Basis.Exact
 public import Mathlib.LinearAlgebra.Trace
 
 import Mathlib.Data.Finset.Sort
+import Mathlib.Order.Extension.Linear
 
 /-!
 # Combinatorial Hopf Trace Formula via Discrete Morse Theory
@@ -38,6 +39,12 @@ formula are proved in `PaperLib.AlgebraicTopology.DiscreteMorse.HopfTraceFormula
   the full discrete Morse basis $\widetilde{S}_q^{(V)}$ of $C_q(K; R)$.
 - `PreAbstractSimplicialComplex.FormanVectorField.boundary_criticalChain_apply_upSet`:
   vanishing of $(\partial_q(\overrightarrow{\tau}^{(V)}))_\alpha$ on up-paired simplices $\alpha$.
+
+## References
+
+* Sajal Mukherjee, Pritam Chandra Pramanik, *Combinatorial degree version of a generalized
+  $\mathbb{Z}_p$-Tucker's lemma with a combinatorial proof*, arXiv:2511.10319 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -107,7 +114,7 @@ theorem replace_apply [DecidableEq ι] (b : Module.Basis ι R M) (i₀ : ι) (ξ
     Module.Basis.coord_apply, Module.Basis.repr_self]
   by_cases hi : i = i₀
   · subst hi; rw [ite_eq_left rfl, Finsupp.single_eq_same, one_smul, add_sub_cancel]
-  · rw [ite_eq_right hi, Finsupp.single_apply, ite_eq_right hi, zero_smul, add_zero]
+  · rw [ite_eq_right hi, Finsupp.single_apply, ite_eq_right (Ne.symm hi), zero_smul, add_zero]
 
 /-- Coordinate of any vector `x` at the replaced index `i₀` in `Module.Basis.replace`. -/
 theorem replace_repr_self [DecidableEq ι] (b : Module.Basis ι R M) (i₀ : ι) (ξ : M)
@@ -116,7 +123,7 @@ theorem replace_repr_self [DecidableEq ι] (b : Module.Basis ι R M) (i₀ : ι)
   simp only [replace, Module.Basis.map_repr, LinearEquiv.trans_apply]
   change (b.repr (x + (b.repr x i₀) • (((u⁻¹ : Rˣ) : R) • (b i₀ - ξ)))) i₀ =
       ((u⁻¹ : Rˣ) : R) * b.repr x i₀
-  simp only [map_add, map_smul, map_sub, Finsupp.coe_add, Finsupp.coe_smul, Finsupp.coe_sub,
+  simp only [map_add, map_smul, map_sub, FunLike.coe_add, FunLike.coe_smul, FunLike.coe_sub,
     Pi.add_apply, Pi.smul_apply, Pi.sub_apply, Module.Basis.repr_self, Finsupp.single_eq_same,
     hu, smul_eq_mul, Units.inv_mul, mul_sub, mul_one]
   ring
@@ -129,9 +136,9 @@ theorem replace_repr_ne [DecidableEq ι] (b : Module.Basis ι R M) (i₀ : ι) (
   simp only [replace, Module.Basis.map_repr, LinearEquiv.trans_apply]
   change (b.repr (x + (b.repr x i₀) • (((u⁻¹ : Rˣ) : R) • (b i₀ - ξ)))) i =
       b.repr x i - b.repr x i₀ * ((u⁻¹ : Rˣ) : R) * b.repr ξ i
-  simp only [map_add, map_smul, map_sub, Finsupp.coe_add, Finsupp.coe_smul, Finsupp.coe_sub,
+  simp only [map_add, map_smul, map_sub, FunLike.coe_add, FunLike.coe_smul, FunLike.coe_sub,
     Pi.add_apply, Pi.smul_apply, Pi.sub_apply, Module.Basis.repr_self, Finsupp.single_apply,
-    ite_eq_right hi.symm, zero_sub, smul_eq_mul]
+    ite_eq_right hi, zero_sub, smul_eq_mul]
   ring
 
 end BasisReplace
@@ -214,7 +221,7 @@ theorem innerProd_add_right (R : Type*) [Semiring R]
     innerProd R x (y₁ + y₂) = innerProd R x y₁ + innerProd R x y₂ := by
   classical
   unfold innerProd
-  simp only [Finsupp.sum, Finsupp.add_apply, mul_add, Finset.sum_add_distrib]
+  simp only [Finsupp.sum, add_apply, mul_add, Finset.sum_add_distrib]
 
 theorem innerProd_smul_right (R : Type*) [CommSemiring R]
     {q : ℕ} (x : TauCeti.OrderedSimplicialChain K R q) (r : R)
@@ -222,7 +229,7 @@ theorem innerProd_smul_right (R : Type*) [CommSemiring R]
     innerProd R x (r • y) = r * innerProd R x y := by
   classical
   unfold innerProd
-  simp only [Finsupp.sum, Finsupp.smul_apply, smul_eq_mul, Finset.mul_sum]
+  simp only [Finsupp.sum, smul_apply, smul_eq_mul, Finset.mul_sum]
   refine Finset.sum_congr rfl fun c _ => by ring
 
 theorem innerProd_sum_right (R : Type*) [Semiring R]
@@ -259,7 +266,7 @@ variable {ι : Type*} [LinearOrder ι] {K : _root_.AbstractSimplicialComplex ι}
 theorem boundary_single_apply_incidence (R : Type*) [Ring R] {q : ℕ}
     (c : K.RealizationCell (q + 1)) (d : K.RealizationCell q) :
     TauCeti.OrderedSimplicialChain.boundary R q (Finsupp.single c 1) d =
-      K.incidence R c.1.1 d.1.1 := by
+      K.incidence R c.val.val d.val.val := by
   rw [TauCeti.OrderedSimplicialChain.boundary_single_one,
     K.incidence_eq_boundaryCell R c d]
 
@@ -267,12 +274,12 @@ theorem boundary_apply_eq_sum_incidence (R : Type*) [Ring R] {q : ℕ}
     (z : TauCeti.OrderedSimplicialChain K R (q + 1))
     (d : K.RealizationCell q) :
     TauCeti.OrderedSimplicialChain.boundary R q z d =
-      z.sum fun c a => a * K.incidence R c.1.1 d.1.1 := by
+      z.sum fun c a => a * K.incidence R c.val.val d.val.val := by
   classical
   conv_lhs => rw [← z.sum_single]
-  rw [map_finsuppSum, Finsupp.sum, Finsupp.finsetSum_apply]
+  rw [map_finsuppSum, Finsupp.sum, sum_apply]
   refine Finset.sum_congr rfl fun c _ => ?_
-  rw [← Finsupp.smul_single_one, map_smul, Finsupp.smul_apply, smul_eq_mul,
+  rw [← Finsupp.smul_single_one, map_smul, smul_apply, smul_eq_mul,
     boundary_single_apply_incidence]
 
 end BoundaryHelpers
@@ -382,30 +389,30 @@ theorem finite_realizationCell_of_finite
     (hfin : K.toPreAbstractSimplicialComplex.faces.Finite) (q : ℕ) :
     Finite (K.RealizationCell q) := by
   have : Finite K.faces := hfin
-  refine Finite.of_injective (fun c : K.RealizationCell q => c.1)
+  refine Finite.of_injective (fun c : K.RealizationCell q => c.val)
     fun _ _ h => Subtype.ext h
 
 /-- For a cell `c : K.RealizationCell q` whose face lies in `V.upSet`, the canonical partner
 `(q + 1)`-cell `V(c)`. -/
 def upCell (V : K.toPreAbstractSimplicialComplex.FormanVectorField)
-    {q : ℕ} {c : K.RealizationCell q} (hc : c.1.1 ∈ V.upSet) :
+    {q : ℕ} {c : K.RealizationCell q} (hc : c.val.val ∈ V.upSet) :
     K.RealizationCell (q + 1) :=
   let τ := (V.existsUnique_pairUp hc).choose
-  have hτ : (c.1.1, τ) ∈ V.pairs := (V.existsUnique_pairUp hc).choose_spec.1
+  have hτ : (c.val.val, τ) ∈ V.pairs := (V.existsUnique_pairUp hc).choose_spec.1
   ⟨⟨τ, V.upper_mem hτ⟩, by
     have hcard := V.card_add_one_of_mem hτ
-    have hc2 := c.2
+    have hc2 := c.property
     change τ.card = (q + 1) + 1
     omega⟩
 
 theorem upCell_paired (V : K.toPreAbstractSimplicialComplex.FormanVectorField)
-    {q : ℕ} {c : K.RealizationCell q} (hc : c.1.1 ∈ V.upSet) :
-    (c.1.1, (upCell V hc).1.1) ∈ V.pairs :=
+    {q : ℕ} {c : K.RealizationCell q} (hc : c.val.val ∈ V.upSet) :
+    (c.val.val, (upCell V hc).val.val) ∈ V.pairs :=
   (V.existsUnique_pairUp hc).choose_spec.1
 
 theorem upCell_eq_iff (V : K.toPreAbstractSimplicialComplex.FormanVectorField)
-    {q : ℕ} {c : K.RealizationCell q} (hc : c.1.1 ∈ V.upSet)
-    {τ : Finset ι} : (upCell V hc).1.1 = τ ↔ (c.1.1, τ) ∈ V.pairs :=
+    {q : ℕ} {c : K.RealizationCell q} (hc : c.val.val ∈ V.upSet)
+    {τ : Finset ι} : (upCell V hc).val.val = τ ↔ (c.val.val, τ) ∈ V.pairs :=
   ⟨fun h => h ▸ upCell_paired V hc, fun h => V.pairUp_unique (upCell_paired V hc) h⟩
 
 section WithLinearOrder
@@ -418,25 +425,26 @@ def upTilde (V : K.toPreAbstractSimplicialComplex.FormanVectorField)
     (R : Type*) [Ring R] {q : ℕ} (c : K.RealizationCell q) :
     TauCeti.OrderedSimplicialChain K R q := by
   classical
-  exact if hc : c.1.1 ∈ V.upSet then
+  exact if hc : c.val.val ∈ V.upSet then
     TauCeti.OrderedSimplicialChain.boundary R q (Finsupp.single (upCell V hc) 1)
   else 0
 
 theorem upTilde_apply_of_mem (V : K.toPreAbstractSimplicialComplex.FormanVectorField)
     {R : Type*} [Ring R] {q : ℕ} {c : K.RealizationCell q}
-    (hc : c.1.1 ∈ V.upSet) (d : K.RealizationCell q) :
-    upTilde V R c d = K.incidence R (upCell V hc).1.1 d.1.1 := by
+    (hc : c.val.val ∈ V.upSet) (d : K.RealizationCell q) :
+    upTilde V R c d = K.incidence R (upCell V hc).val.val d.val.val := by
   classical
   simp only [upTilde, dite_eq_left hc, boundary_single_apply_incidence]
 
 theorem upTilde_apply_self (V : K.toPreAbstractSimplicialComplex.FormanVectorField)
     (R : Type*) [Ring R] {q : ℕ} {c : K.RealizationCell q}
-    (hc : c.1.1 ∈ V.upSet) :
+    (hc : c.val.val ∈ V.upSet) :
     IsUnit (upTilde V R c c) := by
   rw [upTilde_apply_of_mem V hc c]
-  have hsq := K.incidence_sq_eq_one R (upCell V hc).1.2 c.1.2
-    (V.ssubset_of_mem (upCell_paired V hc)) (by rw [(upCell V hc).2, c.2])
-  exact ⟨⟨K.incidence R (upCell V hc).1.1 c.1.1, K.incidence R (upCell V hc).1.1 c.1.1,
+  have hsq := K.incidence_sq_eq_one R (upCell V hc).val.property c.val.property
+    (V.ssubset_of_mem (upCell_paired V hc)) (by rw [(upCell V hc).property, c.property])
+  exact ⟨⟨K.incidence R (upCell V hc).val.val c.val.val, K.incidence R
+      (upCell V hc).val.val c.val.val,
     hsq, hsq⟩, rfl⟩
 
 /-- Concatenate two co-`V`-trajectories whenever `Q₁.term = Q₂.init`. -/
@@ -524,7 +532,8 @@ def CoVTrajectory.trans {V : K.toPreAbstractSimplicialComplex.FormanVectorField}
 theorem CoVTrajectory.trans_init
     {V : K.toPreAbstractSimplicialComplex.FormanVectorField} {q : ℕ}
     (Q₁ Q₂ : V.CoVTrajectory q) (h : Q₁.term = Q₂.init) :
-    (CoVTrajectory.trans Q₁ Q₂ h).init = Q₁.init := by simp [CoVTrajectory.trans]
+    (CoVTrajectory.trans Q₁ Q₂ h).init = Q₁.init := by
+  simp [CoVTrajectory.init, CoVTrajectory.trans]
 
 theorem CoVTrajectory.trans_term
     {V : K.toPreAbstractSimplicialComplex.FormanVectorField} {q : ℕ}
@@ -551,19 +560,19 @@ theorem IsGradient.exists_upCell_list {V : K.toPreAbstractSimplicialComplex.Form
     (hgrad : V.IsGradient)
     (hfin : K.toPreAbstractSimplicialComplex.faces.Finite) (q : ℕ) :
     ∃ l : List (K.RealizationCell q), l.Nodup ∧
-      (∀ c : K.RealizationCell q, c ∈ l ↔ c.1.1 ∈ V.upSet) ∧
+      (∀ c : K.RealizationCell q, c ∈ l ↔ c.val.val ∈ V.upSet) ∧
       ∀ ⦃c₁ c₂ : K.RealizationCell q⦄ (_ : c₁ ∈ l) (_ : c₂ ∈ l)
-        (hup₂ : c₂.1.1 ∈ V.upSet), c₁.1.1 ⊂ (upCell V hup₂).1.1 →
+        (hup₂ : c₂.val.val ∈ V.upSet), c₁.val.val ⊂ (upCell V hup₂).val.val →
         c₁ ≠ c₂ → l.idxOf c₂ < l.idxOf c₁ := by
   classical
-  let U := {c : K.RealizationCell q // c.1.1 ∈ V.upSet}
+  let U := {c : K.RealizationCell q // c.val.val ∈ V.upSet}
   have : Finite (K.RealizationCell q) := finite_realizationCell_of_finite hfin q
   have : Finite U := Subtype.finite
   have : Fintype U := Fintype.ofFinite U
   -- We orient `ltRel a b` to mean `∃ Q, 0 < Q.len ∧ Q.init = b.1.1 ∧ Q.term = a.1.1`,
   -- so if `c₁ ⊂ V(c₂)` (`Q` from `c₁` to `c₂`), then `ltRel u₂ u₁`, hence `u₂` precedes `u₁`!
   let ltRel (a b : U) : Prop :=
-    ∃ Q : V.CoVTrajectory q, 0 < Q.len ∧ Q.init = b.1.1 ∧ Q.term = a.1.1
+    ∃ Q : V.CoVTrajectory q, 0 < Q.len ∧ Q.init = b.val.val ∧ Q.term = a.val.val
   let leRel (a b : U) : Prop := a = b ∨ ltRel a b
   have hlt_trans : ∀ {a b c : U}, ltRel a b → ltRel b c → ltRel a c := by
     rintro a b c ⟨Q₁, h1, hi1, ht1⟩ ⟨Q₂, h2, hi2, ht2⟩
@@ -588,19 +597,19 @@ theorem IsGradient.exists_upCell_list {V : K.toPreAbstractSimplicialComplex.Form
           · exact hba.symm
           · exact (hlt_irrefl a (hlt_trans hab hba)).elim }
   obtain ⟨lin, hlin, hle_lin⟩ := extend_partialOrder leRel
-  have : Std.Refl lin := ⟨hlin.1.1.1.refl⟩
-  have : IsTrans U lin := hlin.1.1.2
-  have : Std.Antisymm lin := ⟨hlin.1.2.antisymm⟩
-  have : Std.Total lin := ⟨hlin.2.total⟩
+  have : Std.Refl lin := ⟨hlin.toIsPartialOrder.toIsPreorder.toRefl.refl⟩
+  have : IsTrans U lin := hlin.toIsPartialOrder.toIsPreorder.toIsTrans
+  have : Std.Antisymm lin := ⟨hlin.toIsPartialOrder.toAntisymm.antisymm⟩
+  have : Std.Total lin := ⟨hlin.toTotal.total⟩
   let lu : List U := (Finset.univ : Finset U).sort lin
   refine ⟨lu.map Subtype.val, ?_, ?_, ?_⟩
   · exact (Finset.sort_nodup (Finset.univ : Finset U) lin).map Subtype.val_injective
   · intro c
     simp only [lu, List.mem_map, Finset.mem_sort, Finset.mem_univ, true_and]
-    exact ⟨fun ⟨a, ha⟩ => ha ▸ a.2, fun hc => ⟨⟨c, hc⟩, rfl⟩⟩
+    exact ⟨fun ⟨a, ha⟩ => ha ▸ a.property, fun hc => ⟨⟨c, hc⟩, rfl⟩⟩
   · intro c₁ c₂ hc₁ _ hup₂ hsub hne
-    have hc₁_up : c₁.1.1 ∈ V.upSet := by
-      obtain ⟨a, _, ha⟩ := List.mem_map.mp hc₁; exact ha ▸ a.2
+    have hc₁_up : c₁.val.val ∈ V.upSet := by
+      obtain ⟨a, _, ha⟩ := List.mem_map.mp hc₁; exact ha ▸ a.property
     let u₁ : U := ⟨c₁, hc₁_up⟩
     let u₂ : U := ⟨c₂, hup₂⟩
     have hmem₁ : u₁ ∈ lu := (Finset.mem_sort lin).mpr (Finset.mem_univ _)
@@ -608,14 +617,14 @@ theorem IsGradient.exists_upCell_list {V : K.toPreAbstractSimplicialComplex.Form
     have hlt_u : ltRel u₂ u₁ := by
       refine ⟨{
         len := 1
-        beta := fun i => if (i : ℕ) = 0 then c₁.1.1 else c₂.1.1
-        tau := fun _ => (upCell V hup₂).1.1
+        beta := fun i => if (i : ℕ) = 0 then c₁.val.val else c₂.val.val
+        tau := fun _ => (upCell V hup₂).val.val
         beta_mem := fun i => by
           rcases i with ⟨_ | k, hk⟩
-          · exact ⟨c₁.1.2, c₁.2⟩
+          · exact ⟨c₁.val.property, c₁.property⟩
           · have : k = 0 := by omega
-            subst this; exact ⟨c₂.1.2, c₂.2⟩
-        tau_mem := fun _ => ⟨(upCell V hup₂).1.2, (upCell V hup₂).2⟩
+            subst this; exact ⟨c₂.val.property, c₂.property⟩
+        tau_mem := fun _ => ⟨(upCell V hup₂).val.property, (upCell V hup₂).property⟩
         paired := fun _ => upCell_paired V hup₂
         facet := fun i => by rw [Fin.eq_zero i]; exact hsub
         ne_step := fun i => by
@@ -643,18 +652,18 @@ theorem IsGradient.exists_upCell_list {V : K.toPreAbstractSimplicialComplex.Form
           (List.idxOf_lt_length_iff.mpr hmem₁) (List.idxOf_lt_length_iff.mpr hmem₂) hlt_idx
         rwa [List.getElem_idxOf (List.idxOf_lt_length_iff.mpr hmem₁),
           List.getElem_idxOf (List.idxOf_lt_length_iff.mpr hmem₂)] at h12
-      exact hne_u (hlin.1.2.antisymm u₂ u₁ hlin_u hlin_rev)
+      exact hne_u (hlin.toIsPartialOrder.toAntisymm.antisymm u₂ u₁ hlin_u hlin_rev)
     have hlt1 : lu.idxOf u₁ < lu.length := List.idxOf_lt_length_iff.mpr hmem₁
     have hlt2 : lu.idxOf u₂ < lu.length := List.idxOf_lt_length_iff.mpr hmem₂
     have hnodup_map : (lu.map Subtype.val).Nodup :=
       (Finset.sort_nodup _ lin).map Subtype.val_injective
-    have hidx_map : ∀ u : U, u ∈ lu → (lu.map Subtype.val).idxOf u.1 = lu.idxOf u := by
+    have hidx_map : ∀ u : U, u ∈ lu → (lu.map Subtype.val).idxOf u.val = lu.idxOf u := by
       intro u hu
-      have hlt_u_map : (lu.map Subtype.val).idxOf u.1 < (lu.map Subtype.val).length :=
+      have hlt_u_map : (lu.map Subtype.val).idxOf u.val < (lu.map Subtype.val).length :=
         List.idxOf_lt_length_iff.mpr (List.mem_map.mpr ⟨u, hu, rfl⟩)
       have hlt_u_lu : lu.idxOf u < lu.length := List.idxOf_lt_length_iff.mpr hu
       have hget_map := List.getElem_idxOf hlt_u_map
-      have hget_lu : (lu.map Subtype.val)[lu.idxOf u]'(by simpa) = u.1 := by
+      have hget_lu : (lu.map Subtype.val)[lu.idxOf u]'(by simpa) = u.val := by
         simp [List.getElem_idxOf hlt_u_lu]
       exact hnodup_map.getElem_inj_iff.mp (hget_map.trans hget_lu.symm)
     rw [hidx_map u₁ hmem₁, hidx_map u₂ hmem₂]
@@ -676,15 +685,15 @@ theorem mem_upList_iff (V : K.toPreAbstractSimplicialComplex.FormanVectorField)
     (hgrad : V.IsGradient)
     (hfin : K.toPreAbstractSimplicialComplex.faces.Finite) (q : ℕ)
     (c : K.RealizationCell q) :
-    c ∈ upList V hgrad hfin q ↔ c.1.1 ∈ V.upSet :=
+    c ∈ upList V hgrad hfin q ↔ c.val.val ∈ V.upSet :=
   (IsGradient.exists_upCell_list hgrad hfin q).choose_spec.2.1 c
 
 theorem upList_idxOf_lt (V : K.toPreAbstractSimplicialComplex.FormanVectorField)
     (hgrad : V.IsGradient)
     (hfin : K.toPreAbstractSimplicialComplex.faces.Finite) (q : ℕ)
     {c₁ c₂ : K.RealizationCell q} (hc₁ : c₁ ∈ upList V hgrad hfin q)
-    (hc₂ : c₂ ∈ upList V hgrad hfin q) (hup₂ : c₂.1.1 ∈ V.upSet)
-    (hsub : c₁.1.1 ⊂ (upCell V hup₂).1.1) (hne : c₁ ≠ c₂) :
+    (hc₂ : c₂ ∈ upList V hgrad hfin q) (hup₂ : c₂.val.val ∈ V.upSet)
+    (hsub : c₁.val.val ⊂ (upCell V hup₂).val.val) (hne : c₁ ≠ c₂) :
     (upList V hgrad hfin q).idxOf c₂ < (upList V hgrad hfin q).idxOf c₁ :=
   (IsGradient.exists_upCell_list hgrad hfin q).choose_spec.2.2 hc₁ hc₂ hup₂ hsub hne
 
@@ -698,19 +707,20 @@ def critBasis (V : K.toPreAbstractSimplicialComplex.FormanVectorField)
   have : Finite (K.RealizationCell q) := finite_realizationCell_of_finite hfin q
   have : Fintype (K.RealizationCell q) := Fintype.ofFinite _
   let l : List (K.RealizationCell q) :=
-    (Finset.univ.filter (fun c : K.RealizationCell q => V.IsCritical c.1.1)).toList
+    (Finset.univ.filter (fun c : K.RealizationCell q => V.IsCritical c.val.val)).toList
   let b0 : Module.Basis (K.RealizationCell q) R (TauCeti.OrderedSimplicialChain K R q) :=
     Finsupp.basisSingleOne
-  refine b0.replaceList l (fun c => V.criticalChain hgrad hfin R q c.1.1) (fun _ => 1)
+  refine b0.replaceList l (fun c => V.criticalChain hgrad hfin R q c.val.val) (fun _ => 1)
     (Finset.nodup_toList _) ?_ ?_
   · intro c hc
     rw [Finset.mem_toList, Finset.mem_filter] at hc
-    change V.criticalChain hgrad hfin R q c.1.1 c = (1 : R)
-    rw [show c = (⟨⟨c.1.1, hc.2.1⟩, c.2⟩ : K.RealizationCell q) from Subtype.ext (Subtype.ext rfl)]
-    exact V.criticalChain_apply_self hgrad hfin R hc.2 c.2
+    change V.criticalChain hgrad hfin R q c.val.val c = (1 : R)
+    rw [show c = (⟨⟨c.val.val, hc.2.1⟩, c.property⟩ : K.RealizationCell q) from Subtype.ext
+        (Subtype.ext rfl)]
+    exact V.criticalChain_apply_self hgrad hfin R hc.2 c.property
   · intro c hc d hd hlt
     rw [Finset.mem_toList, Finset.mem_filter] at hc hd
-    change V.criticalChain hgrad hfin R q c.1.1 d = 0
+    change V.criticalChain hgrad hfin R q c.val.val d = 0
     by_contra hnz
     have hsupp := V.criticalChain_support_subset hgrad hfin R (Finsupp.mem_support_iff.mpr hnz)
     rcases hsupp with heq | hdown
@@ -723,16 +733,16 @@ theorem critBasis_apply (V : K.toPreAbstractSimplicialComplex.FormanVectorField)
     (hgrad : V.IsGradient)
     (hfin : K.toPreAbstractSimplicialComplex.faces.Finite)
     (R : Type*) [CommRing R] (q : ℕ) (c : K.RealizationCell q)
-    [Decidable (V.IsCritical c.1.1)] :
+    [Decidable (V.IsCritical c.val.val)] :
     critBasis V hgrad hfin R q c =
-      if V.IsCritical c.1.1 then V.criticalChain hgrad hfin R q c.1.1
+      if V.IsCritical c.val.val then V.criticalChain hgrad hfin R q c.val.val
       else Finsupp.single c 1 := by
   classical
   have : Finite (K.RealizationCell q) := finite_realizationCell_of_finite hfin q
   have : Fintype (K.RealizationCell q) := Fintype.ofFinite _
   unfold critBasis
   rw [Module.Basis.replaceList_apply]
-  by_cases hcrit : V.IsCritical c.1.1 <;>
+  by_cases hcrit : V.IsCritical c.val.val <;>
     simp [Finset.mem_toList, Finset.mem_filter, Finsupp.coe_basisSingleOne, hcrit]
 
 /-- Coordinate invariance of `critBasis` at any cell `c` outside `critSet ∪ downSet`. -/
@@ -740,7 +750,7 @@ theorem critBasis_repr_of_not_crit_not_down
     (V : K.toPreAbstractSimplicialComplex.FormanVectorField) (hgrad : V.IsGradient)
     (hfin : K.toPreAbstractSimplicialComplex.faces.Finite)
     (R : Type*) [CommRing R] {q : ℕ} (x : TauCeti.OrderedSimplicialChain K R q)
-    {c : K.RealizationCell q} (hnc : ¬ V.IsCritical c.1.1) (hnd : c.1.1 ∉ V.downSet) :
+    {c : K.RealizationCell q} (hnc : ¬ V.IsCritical c.val.val) (hnd : c.val.val ∉ V.downSet) :
     (critBasis V hgrad hfin R q).repr x c = x c := by
   classical
   have : Finite (K.RealizationCell q) := finite_realizationCell_of_finite hfin q
@@ -751,7 +761,7 @@ theorem critBasis_repr_of_not_crit_not_down
   · simp [hnc]
   · intro d hd
     rw [Finset.mem_toList, Finset.mem_filter] at hd
-    change V.criticalChain hgrad hfin R q d.1.1 c = 0
+    change V.criticalChain hgrad hfin R q d.val.val c = 0
     by_contra hnz
     rcases V.criticalChain_support_subset hgrad hfin R (Finsupp.mem_support_iff.mpr hnz) with
       heq | hdown
@@ -768,24 +778,24 @@ def morseBasis (V : K.toPreAbstractSimplicialComplex.FormanVectorField)
   classical
   let l := upList V hgrad hfin q
   let u : K.RealizationCell q → Rˣ := fun c =>
-    if hc : c.1.1 ∈ V.upSet then (upTilde_apply_self V R hc).unit else 1
+    if hc : c.val.val ∈ V.upSet then (upTilde_apply_self V R hc).unit else 1
   refine (critBasis V hgrad hfin R q).replaceList l (upTilde V R) u
     (upList_nodup V hgrad hfin q) ?_ ?_
   · intro c hc
-    have hup : c.1.1 ∈ V.upSet := (mem_upList_iff V hgrad hfin q c).mp hc
-    have hnc : ¬ V.IsCritical c.1.1 := fun hcr => V.not_isUpPaired_of_isCritical hcr hup
-    have hnd : c.1.1 ∉ V.downSet := fun hdn => V.not_isDownPaired_of_isUpPaired hup hdn
+    have hup : c.val.val ∈ V.upSet := (mem_upList_iff V hgrad hfin q c).mp hc
+    have hnc : ¬ V.IsCritical c.val.val := fun hcr => V.not_isUpPaired_of_isCritical hcr hup
+    have hnd : c.val.val ∉ V.downSet := fun hdn => V.not_isDownPaired_of_isUpPaired hup hdn
     rw [critBasis_repr_of_not_crit_not_down V hgrad hfin R _ hnc hnd]
     simp only [u, dite_eq_left hup]
     rfl
   · intro c hc d hd hlt
-    have hupc : c.1.1 ∈ V.upSet := (mem_upList_iff V hgrad hfin q c).mp hc
-    have hupd : d.1.1 ∈ V.upSet := (mem_upList_iff V hgrad hfin q d).mp hd
-    have hndc : ¬ V.IsCritical d.1.1 := fun hcr => V.not_isUpPaired_of_isCritical hcr hupd
-    have hndd : d.1.1 ∉ V.downSet := fun hdn => V.not_isDownPaired_of_isUpPaired hupd hdn
+    have hupc : c.val.val ∈ V.upSet := (mem_upList_iff V hgrad hfin q c).mp hc
+    have hupd : d.val.val ∈ V.upSet := (mem_upList_iff V hgrad hfin q d).mp hd
+    have hndc : ¬ V.IsCritical d.val.val := fun hcr => V.not_isUpPaired_of_isCritical hcr hupd
+    have hndd : d.val.val ∉ V.downSet := fun hdn => V.not_isDownPaired_of_isUpPaired hupd hdn
     rw [critBasis_repr_of_not_crit_not_down V hgrad hfin R _ hndc hndd,
       upTilde_apply_of_mem V hupc d]
-    by_cases hsub : d.1.1 ⊂ (upCell V hupc).1.1
+    by_cases hsub : d.val.val ⊂ (upCell V hupc).val.val
     · have hne : d ≠ c := fun heq => by subst heq; exact absurd hlt (lt_irrefl _)
       have hlt' : (upList V hgrad hfin q).idxOf c < (upList V hgrad hfin q).idxOf d :=
         upList_idxOf_lt V hgrad hfin q hd hc hupc hsub hne
@@ -796,8 +806,8 @@ def morseBasis (V : K.toPreAbstractSimplicialComplex.FormanVectorField)
         refine hbeq_ext _ _ fun a b => ?_
         by_cases h : a = b
         · subst h; simp
-        · have ha : a.1 ≠ b.1 := fun h' => h (Subtype.ext h')
-          change decide (a = b) = (a.1 == b.1)
+        · have ha : a.val ≠ b.val := fun h' => h (Subtype.ext h')
+          change decide (a = b) = (a.val == b.val)
           simp [h, ha]
       have hlt_l : @List.idxOf _ Subtype.instBEq d l < @List.idxOf _ Subtype.instBEq c l := by
         rw [← hbeq_eq]; exact hlt
@@ -809,20 +819,20 @@ theorem morseBasis_apply (V : K.toPreAbstractSimplicialComplex.FormanVectorField
     (hgrad : V.IsGradient)
     (hfin : K.toPreAbstractSimplicialComplex.faces.Finite)
     (R : Type*) [CommRing R] (q : ℕ) (c : K.RealizationCell q)
-    [Decidable (V.IsCritical c.1.1)] [Decidable (c.1.1 ∈ V.upSet)] :
+    [Decidable (V.IsCritical c.val.val)] [Decidable (c.val.val ∈ V.upSet)] :
     morseBasis V hgrad hfin R q c =
-      if V.IsCritical c.1.1 then V.criticalChain hgrad hfin R q c.1.1
-      else if c.1.1 ∈ V.upSet then upTilde V R c
+      if V.IsCritical c.val.val then V.criticalChain hgrad hfin R q c.val.val
+      else if c.val.val ∈ V.upSet then upTilde V R c
       else Finsupp.single c 1 := by
   classical
   unfold morseBasis
   rw [Module.Basis.replaceList_apply]
   simp only [mem_upList_iff V hgrad hfin q c, critBasis_apply]
-  by_cases hcrit : V.IsCritical c.1.1
-  · have hnup : c.1.1 ∉ V.upSet := fun h => V.not_isUpPaired_of_isCritical hcrit h
+  by_cases hcrit : V.IsCritical c.val.val
+  · have hnup : c.val.val ∉ V.upSet := fun h => V.not_isUpPaired_of_isCritical hcrit h
     rw [ite_eq_right hnup, ite_eq_left hcrit, ite_eq_left hcrit]
   · rw [ite_eq_right hcrit]
-    by_cases hup : c.1.1 ∈ V.upSet
+    by_cases hup : c.val.val ∈ V.upSet
     · rw [ite_eq_left hup]
       exact (ite_eq_right hcrit).symm
     · rw [ite_eq_right hup]
@@ -834,36 +844,36 @@ omit [LinearOrder ι]
 /-- For a cell `c : K.RealizationCell (q + 1)` whose face lies in `V.downSet`, the canonical
 partner `q`-cell `V⁻¹(c)`. -/
 def downCell (V : K.toPreAbstractSimplicialComplex.FormanVectorField)
-    {q : ℕ} {c : K.RealizationCell (q + 1)} (hc : c.1.1 ∈ V.downSet) :
+    {q : ℕ} {c : K.RealizationCell (q + 1)} (hc : c.val.val ∈ V.downSet) :
     K.RealizationCell q :=
   let α := (V.existsUnique_pairDown hc).choose
   have hne : α.Nonempty := (V.existsUnique_pairDown hc).choose_spec.1.1
-  have hα : (α, c.1.1) ∈ V.pairs := (V.existsUnique_pairDown hc).choose_spec.1.2
-  ⟨⟨α, (K.isRelLowerSet_faces c.1.2).2 (V.ssubset_of_mem hα).subset hne⟩, by
+  have hα : (α, c.val.val) ∈ V.pairs := (V.existsUnique_pairDown hc).choose_spec.1.2
+  ⟨⟨α, (K.isRelLowerSet_faces c.val.property).2 (V.ssubset_of_mem hα).subset hne⟩, by
     have hcard := V.card_add_one_of_mem hα
-    have hc2 := c.2
+    have hc2 := c.property
     change α.card = q + 1
     omega⟩
 
 theorem downCell_paired (V : K.toPreAbstractSimplicialComplex.FormanVectorField)
-    {q : ℕ} {c : K.RealizationCell (q + 1)} (hc : c.1.1 ∈ V.downSet) :
-    ((downCell V hc).1.1, c.1.1) ∈ V.pairs :=
+    {q : ℕ} {c : K.RealizationCell (q + 1)} (hc : c.val.val ∈ V.downSet) :
+    ((downCell V hc).val.val, c.val.val) ∈ V.pairs :=
   (V.existsUnique_pairDown hc).choose_spec.1.2
 
 theorem downCell_upSet (V : K.toPreAbstractSimplicialComplex.FormanVectorField)
-    {q : ℕ} {c : K.RealizationCell (q + 1)} (hc : c.1.1 ∈ V.downSet) :
-    (downCell V hc).1.1 ∈ V.upSet :=
-  ⟨(downCell V hc).1.2, c.1.1, downCell_paired V hc⟩
+    {q : ℕ} {c : K.RealizationCell (q + 1)} (hc : c.val.val ∈ V.downSet) :
+    (downCell V hc).val.val ∈ V.upSet :=
+  ⟨(downCell V hc).val.property, c.val.val, downCell_paired V hc⟩
 
 theorem upCell_downCell (V : K.toPreAbstractSimplicialComplex.FormanVectorField)
-    {q : ℕ} {c : K.RealizationCell (q + 1)} (hc : c.1.1 ∈ V.downSet) :
+    {q : ℕ} {c : K.RealizationCell (q + 1)} (hc : c.val.val ∈ V.downSet) :
     upCell V (downCell_upSet V hc) = c := by
   apply Subtype.ext; apply Subtype.ext
   exact V.pairUp_unique (upCell_paired V (downCell_upSet V hc)) (downCell_paired V hc)
 
 theorem downCell_upCell (V : K.toPreAbstractSimplicialComplex.FormanVectorField)
-    {q : ℕ} {c : K.RealizationCell q} (hc : c.1.1 ∈ V.upSet) :
-    downCell V ⟨(upCell V hc).1.2, c.1.1, (K.isRelLowerSet_faces c.1.2).1,
+    {q : ℕ} {c : K.RealizationCell q} (hc : c.val.val ∈ V.upSet) :
+    downCell V ⟨(upCell V hc).val.property, c.val.val, (K.isRelLowerSet_faces c.val.property).1,
       upCell_paired V hc⟩ = c := by
   apply Subtype.ext; apply Subtype.ext
   exact V.pairDown_unique (downCell_paired V _) (upCell_paired V hc)
@@ -963,7 +973,7 @@ theorem boundary_criticalChain_apply_upSet
     (V : K.toPreAbstractSimplicialComplex.FormanVectorField)
     (hgrad : V.IsGradient) (hfin : K.toPreAbstractSimplicialComplex.faces.Finite)
     (R : Type*) [CommRing R] {q : ℕ} {τ : Finset ι}
-    (hτ : V.IsCritical τ) (α : K.RealizationCell q) (hα : α.1.1 ∈ V.upSet) :
+    (hτ : V.IsCritical τ) (α : K.RealizationCell q) (hα : α.val.val ∈ V.upSet) :
     TauCeti.OrderedSimplicialChain.boundary R q
       (V.criticalChain hgrad hfin R (q + 1) τ) α = 0 := by
   classical
@@ -972,36 +982,36 @@ theorem boundary_criticalChain_apply_upSet
   rw [boundary_apply_eq_sum_incidence, Finsupp.sum]
   have hcc : ∀ c : K.RealizationCell (q + 1),
       V.criticalChain hgrad hfin R (q + 1) τ c =
-        ∑ P : V.VTrajectory (q + 1) with P.init = τ ∧ P.term = c.1.1, P.weight R := by
+        ∑ P : V.VTrajectory (q + 1) with P.init = τ ∧ P.term = c.val.val, P.weight R := by
     intro c
     change (∑ P : V.VTrajectory (q + 1) with P.init = τ,
       P.weight R • Finsupp.single P.termCell (1 : R)) c = _
-    simp only [Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul]
+    simp only [sum_apply, smul_apply, smul_eq_mul]
     rw [Finset.sum_filter, Finset.sum_filter]
     refine Finset.sum_congr rfl fun P _ => ?_
     by_cases hi : P.init = τ
-    · by_cases ht : P.term = c.1.1
+    · by_cases ht : P.term = c.val.val
       · have hce : P.termCell = c := Subtype.ext (Subtype.ext ht)
         rw [ite_eq_left hi, ite_eq_left ⟨hi, ht⟩, hce, Finsupp.single_eq_same, mul_one]
-      · have hne : P.termCell ≠ c := fun h => ht (congrArg (fun x => x.1.1) h)
+      · have hne : P.termCell ≠ c := fun h => ht (congrArg (fun x => x.val.val) h)
         rw [ite_eq_left hi, ite_eq_right (fun h => ht h.2), Finsupp.single_apply,
-          ite_eq_right hne, mul_zero]
+          ite_eq_right hne.symm, mul_zero]
     · rw [ite_eq_right hi, ite_eq_right (fun h => hi h.1)]
   have : Finite (K.RealizationCell (q + 1)) := finite_realizationCell_of_finite hfin (q + 1)
   let _ := Fintype.ofFinite (K.RealizationCell (q + 1))
   calc (∑ c ∈ (V.criticalChain hgrad hfin R (q + 1) τ).support,
-          V.criticalChain hgrad hfin R (q + 1) τ c * K.incidence R c.1.1 α.1.1)
+          V.criticalChain hgrad hfin R (q + 1) τ c * K.incidence R c.val.val α.val.val)
       = ∑ c : K.RealizationCell (q + 1),
-          V.criticalChain hgrad hfin R (q + 1) τ c * K.incidence R c.1.1 α.1.1 := by
+          V.criticalChain hgrad hfin R (q + 1) τ c * K.incidence R c.val.val α.val.val := by
           refine Finset.sum_subset (Finset.subset_univ _) fun c _ hc => ?_
           rw [Finsupp.notMem_support_iff.mp hc, zero_mul]
     _ = ∑ c : K.RealizationCell (q + 1),
-          (∑ P : V.VTrajectory (q + 1) with P.init = τ ∧ P.term = c.1.1,
-            P.weight R * K.incidence R c.1.1 α.1.1) := by
+          (∑ P : V.VTrajectory (q + 1) with P.init = τ ∧ P.term = c.val.val,
+            P.weight R * K.incidence R c.val.val α.val.val) := by
           refine Finset.sum_congr rfl fun c _ => ?_
           rw [hcc c, Finset.sum_mul]
     _ = ∑ P : V.VTrajectory (q + 1) with P.init = τ,
-          P.weight R * K.incidence R P.term α.1.1 := by
+          P.weight R * K.incidence R P.term α.val.val := by
           rw [Finset.sum_filter]
           simp_rw [Finset.sum_filter]
           rw [Finset.sum_comm]
@@ -1009,16 +1019,16 @@ theorem boundary_criticalChain_apply_upSet
           by_cases hinit : P.init = τ
           · rw [ite_eq_left hinit]
             rw [Finset.sum_eq_single P.termCell]
-            · have ht : P.term = P.termCell.1.1 := rfl
+            · have ht : P.term = P.termCell.val.val := rfl
               rw [ite_eq_left ⟨hinit, ht⟩]; rfl
             · intro c _ hne
-              have hnt : P.term ≠ c.1.1 := fun h => hne (Subtype.ext (Subtype.ext h.symm))
+              have hnt : P.term ≠ c.val.val := fun h => hne (Subtype.ext (Subtype.ext h.symm))
               rw [ite_eq_right (fun h => hnt h.2)]
             · intro hnot; exact (hnot (Finset.mem_univ _)).elim
           · rw [ite_eq_right hinit]
             exact Finset.sum_eq_zero fun c _ => ite_eq_right (fun h => hinit h.1)
-    _ = ∑ P : V.VTrajectory (q + 1) with P.init = τ ∧ α.1.1 ⊂ P.term,
-          P.weight R * K.incidence R P.term α.1.1 := by
+    _ = ∑ P : V.VTrajectory (q + 1) with P.init = τ ∧ α.val.val ⊂ P.term,
+          P.weight R * K.incidence R P.term α.val.val := by
           refine (Finset.sum_subset (fun P hP => by
               simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hP ⊢; exact hP.1)
             fun P hP hnot => ?_).symm
@@ -1027,37 +1037,37 @@ theorem boundary_criticalChain_apply_upSet
     _ = 0 := by
           let βcell := upCell V hα
           have hpair := upCell_paired V hα
-          have hαcard : α.1.1.card = q + 1 := α.2
-          have hsq := K.incidence_sq_eq_one R βcell.1.2 α.1.2
-            (V.ssubset_of_mem hpair) (by rw [βcell.2, α.2])
+          have hαcard : α.val.val.card = q + 1 := α.property
+          have hsq := K.incidence_sq_eq_one R βcell.val.property α.val.property
+            (V.ssubset_of_mem hpair) (by rw [βcell.property, α.property])
           let inv : V.VTrajectory (q + 1) → V.VTrajectory (q + 1) := fun P =>
-            if P.term = βcell.1.1 then
+            if P.term = βcell.val.val then
               if 0 < P.len then P.take (P.len - 1) (Nat.sub_le P.len 1) else P
             else
-              if hfac : α.1.1 ⊂ P.term then
-                if hne : P.term ≠ βcell.1.1 then
-                  P.snoc α.1.2 hαcard hpair hfac hne
+              if hfac : α.val.val ⊂ P.term then
+                if hne : P.term ≠ βcell.val.val then
+                  P.snoc α.val.property hαcard hpair hfac hne
                 else P
               else P
           have hpos_of_term : ∀ P : V.VTrajectory (q + 1),
-              P.init = τ → P.term = βcell.1.1 → 0 < P.len := by
+              P.init = τ → P.term = βcell.val.val → 0 < P.len := by
             intro P hinit hterm
             by_contra hz
             have hlen0 : P.len = 0 := by omega
-            have hτβ : τ = βcell.1.1 :=
+            have hτβ : τ = βcell.val.val :=
               hinit.symm.trans ((VTrajectory.init_eq_term_of_len_zero hlen0).trans hterm)
             exact V.not_isDownPaired_of_isCritical (hτβ ▸ hτ)
-              ⟨βcell.1.2, α.1.1, (K.isRelLowerSet_faces α.1.2).1, hpair⟩
+              ⟨βcell.val.property, α.val.val, (K.isRelLowerSet_faces α.val.property).1, hpair⟩
           refine Finset.sum_involution (fun P _ => inv P) ?_ ?_ ?_ ?_
           · intro P hP
             simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hP
             dsimp only [inv]
-            by_cases hterm : P.term = βcell.1.1
+            by_cases hterm : P.term = βcell.val.val
             · have hpos := hpos_of_term P hP.1 hterm
               rw [ite_eq_left hterm, ite_eq_left hpos]
               let P0 := P.take (P.len - 1) (Nat.sub_le P.len 1)
               let idx : Fin P.len := ⟨P.len - 1, Nat.sub_lt hpos zero_lt_one⟩
-              have hα_eq : P.alpha idx = α.1.1 := by
+              have hα_eq : P.alpha idx = α.val.val := by
                 apply V.pairDown_unique
                 · have hp := P.paired idx
                   rw [show idx.succ = Fin.last P.len from
@@ -1065,49 +1075,55 @@ theorem boundary_criticalChain_apply_upSet
                     ← VTrajectory.term_def, hterm] at hp
                   exact hp
                 · exact hpair
-              have hfac0 : α.1.1 ⊂ P0.term := by
+              have hfac0 : α.val.val ⊂ P0.term := by
                 rw [VTrajectory.take_term]
                 have hb : P.beta ⟨P.len - 1, by omega⟩ = P.beta idx.castSucc := rfl
                 rw [hb, ← hα_eq]; exact P.facet idx
-              have hne0 : P0.term ≠ βcell.1.1 := by
+              have hne0 : P0.term ≠ βcell.val.val := by
                 rw [VTrajectory.take_term, ← hterm, VTrajectory.term_def]
                 have hsucc : Fin.last P.len = idx.succ :=
                   Fin.ext (by simp only [Fin.val_last, Fin.val_succ, idx]; omega)
                 rw [hsucc]
                 exact P.ne_step idx
-              have hsnoc_eq : P0.snoc α.1.2 hαcard hpair hfac0 hne0 = P :=
-                vTrajectory_take_snoc P hpos α.1.2 hαcard hpair hterm
+              have hsnoc_eq : P0.snoc α.val.property hαcard hpair hfac0 hne0 = P :=
+                vTrajectory_take_snoc P hpos α.val.property hαcard hpair hterm
               have hwP : P.weight R =
                   P0.weight R *
-                    (- K.incidence R P0.term α.1.1 * K.incidence R βcell.1.1 α.1.1) := by
+                    (- K.incidence R P0.term α.val.val * K.incidence R βcell.val.val α.val.val) :=
+                        by
                 conv_lhs => rw [← hsnoc_eq]
-                exact vTrajectory_snoc_weight P0 α.1.2 hαcard hpair hfac0 hne0 R
+                exact vTrajectory_snoc_weight P0 α.val.property hαcard hpair hfac0 hne0 R
               rw [hwP, hterm]
-              calc P0.weight R * (-K.incidence R P0.term α.1.1 * K.incidence R βcell.1.1 α.1.1) *
-                      K.incidence R βcell.1.1 α.1.1 + P0.weight R * K.incidence R P0.term α.1.1
-                  = P0.weight R * (-K.incidence R P0.term α.1.1 *
-                      (K.incidence R βcell.1.1 α.1.1 * K.incidence R βcell.1.1 α.1.1)) +
-                      P0.weight R * K.incidence R P0.term α.1.1 := by ring
-                _ = P0.weight R * (-K.incidence R P0.term α.1.1 * 1) +
-                      P0.weight R * K.incidence R P0.term α.1.1 := by rw [hsq]
+              calc P0.weight R * (-K.incidence R P0.term α.val.val * K.incidence R βcell.val.val
+                  α.val.val) *
+                      K.incidence R βcell.val.val α.val.val +
+                          P0.weight R * K.incidence R P0.term α.val.val
+                  = P0.weight R * (-K.incidence R P0.term α.val.val *
+                      (K.incidence R βcell.val.val α.val.val * K.incidence R βcell.val.val
+                          α.val.val)) +
+                      P0.weight R * K.incidence R P0.term α.val.val := by ring
+                _ = P0.weight R * (-K.incidence R P0.term α.val.val * 1) +
+                      P0.weight R * K.incidence R P0.term α.val.val := by rw [hsq]
                 _ = 0 := by ring
             · rw [ite_eq_right hterm, dite_eq_left hP.2, dite_eq_left hterm,
                 VTrajectory.snoc_term,
-                vTrajectory_snoc_weight P α.1.2 hαcard hpair hP.2 hterm R]
-              calc P.weight R * K.incidence R P.term α.1.1 +
-                      P.weight R * (-K.incidence R P.term α.1.1 * K.incidence R βcell.1.1 α.1.1) *
-                        K.incidence R βcell.1.1 α.1.1
-                  = P.weight R * K.incidence R P.term α.1.1 + P.weight R *
-                      (-K.incidence R P.term α.1.1 *
-                        (K.incidence R βcell.1.1 α.1.1 * K.incidence R βcell.1.1 α.1.1)) := by ring
-                _ = P.weight R * K.incidence R P.term α.1.1 +
-                      P.weight R * (-K.incidence R P.term α.1.1 * 1) := by rw [hsq]
+                vTrajectory_snoc_weight P α.val.property hαcard hpair hP.2 hterm R]
+              calc P.weight R * K.incidence R P.term α.val.val +
+                      P.weight R * (-K.incidence R P.term α.val.val * K.incidence R βcell.val.val
+                          α.val.val) *
+                        K.incidence R βcell.val.val α.val.val
+                  = P.weight R * K.incidence R P.term α.val.val + P.weight R *
+                      (-K.incidence R P.term α.val.val *
+                        (K.incidence R βcell.val.val α.val.val * K.incidence R βcell.val.val
+                            α.val.val)) := by ring
+                _ = P.weight R * K.incidence R P.term α.val.val +
+                      P.weight R * (-K.incidence R P.term α.val.val * 1) := by rw [hsq]
                 _ = 0 := by ring
           · intro P hP
             simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hP
             intro _ hinv
             dsimp only [inv] at hinv
-            by_cases hterm : P.term = βcell.1.1
+            by_cases hterm : P.term = βcell.val.val
             · have hpos := hpos_of_term P hP.1 hterm
               rw [ite_eq_left hterm, ite_eq_left hpos] at hinv
               have := congrArg VTrajectory.len hinv
@@ -1119,13 +1135,13 @@ theorem boundary_criticalChain_apply_upSet
           · intro P hP
             simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hP
             dsimp only [inv]
-            by_cases hterm : P.term = βcell.1.1
+            by_cases hterm : P.term = βcell.val.val
             · have hpos := hpos_of_term P hP.1 hterm
               rw [ite_eq_left hterm, ite_eq_left hpos]
               refine Finset.mem_filter.mpr ⟨Finset.mem_univ _,
                 by rw [VTrajectory.take_init]; exact hP.1, ?_⟩
               let idx : Fin P.len := ⟨P.len - 1, Nat.sub_lt hpos zero_lt_one⟩
-              have hα_eq : P.alpha idx = α.1.1 := by
+              have hα_eq : P.alpha idx = α.val.val := by
                 apply V.pairDown_unique
                 · have hp := P.paired idx
                   rw [show idx.succ = Fin.last P.len from
@@ -1143,12 +1159,12 @@ theorem boundary_criticalChain_apply_upSet
           · intro P hP
             simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hP
             dsimp only [inv]
-            by_cases hterm : P.term = βcell.1.1
+            by_cases hterm : P.term = βcell.val.val
             · have hpos := hpos_of_term P hP.1 hterm
               rw [ite_eq_left hterm, ite_eq_left hpos]
               let P0 := P.take (P.len - 1) (Nat.sub_le P.len 1)
               let idx : Fin P.len := ⟨P.len - 1, Nat.sub_lt hpos zero_lt_one⟩
-              have hα_eq : P.alpha idx = α.1.1 := by
+              have hα_eq : P.alpha idx = α.val.val := by
                 apply V.pairDown_unique
                 · have hp := P.paired idx
                   rw [show idx.succ = Fin.last P.len from
@@ -1156,24 +1172,24 @@ theorem boundary_criticalChain_apply_upSet
                     ← VTrajectory.term_def, hterm] at hp
                   exact hp
                 · exact hpair
-              have hfac0 : α.1.1 ⊂ P0.term := by
+              have hfac0 : α.val.val ⊂ P0.term := by
                 rw [VTrajectory.take_term]
                 have hb : P.beta ⟨P.len - 1, by omega⟩ = P.beta idx.castSucc := rfl
                 rw [hb, ← hα_eq]; exact P.facet idx
-              have hne0 : P0.term ≠ βcell.1.1 := by
+              have hne0 : P0.term ≠ βcell.val.val := by
                 rw [VTrajectory.take_term, ← hterm, VTrajectory.term_def]
                 have hsucc : Fin.last P.len = idx.succ :=
                   Fin.ext (by simp only [Fin.val_last, Fin.val_succ, idx]; omega)
                 rw [hsucc]
                 exact P.ne_step idx
               rw [ite_eq_right hne0, dite_eq_left hfac0, dite_eq_left hne0]
-              exact vTrajectory_take_snoc P hpos α.1.2 hαcard hpair hterm
+              exact vTrajectory_take_snoc P hpos α.val.property hαcard hpair hterm
             · rw [ite_eq_right hterm, dite_eq_left hP.2, dite_eq_left hterm]
-              let P1 := P.snoc α.1.2 hαcard hpair hP.2 hterm
-              have ht1 : P1.term = βcell.1.1 := VTrajectory.snoc_term ..
+              let P1 := P.snoc α.val.property hαcard hpair hP.2 hterm
+              have ht1 : P1.term = βcell.val.val := VTrajectory.snoc_term ..
               have hp1 : 0 < P1.len := by simp [P1, VTrajectory.snoc_len]
               rw [ite_eq_left ht1, ite_eq_left hp1]
-              exact vTrajectory_snoc_take P α.1.2 hαcard hpair hP.2 hterm
+              exact vTrajectory_snoc_take P α.val.property hαcard hpair hP.2 hterm
 
 end WithLinearOrder
 

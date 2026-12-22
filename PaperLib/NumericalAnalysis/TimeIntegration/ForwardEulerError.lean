@@ -1,9 +1,13 @@
 module
 
 public import PaperLib.NumericalAnalysis.TimeIntegration.RungeKutta
+public import PaperLib.NumericalAnalysis.TimeIntegration.NonautonomousOneStep
 
 import PaperLib.NumericalAnalysis.TimeIntegration.DiscreteGronwall
+import PaperLib.NumericalAnalysis.TimeIntegration.ForwardEuler
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 /-!
 # Localized First-Order Convergence of the Forward Euler Method
@@ -27,8 +31,7 @@ All results hold under standard Lean axioms.
   `NumericalAnalysis.eulerRollout_one`, `NumericalAnalysis.eulerRollout_zero_step`,
   `NumericalAnalysis.eulerRollout_shift`, `NumericalAnalysis.eulerRollout_congr_on`,
   `NumericalAnalysis.eulerRollout_autonomous_eq_iterate`.
-- `NumericalAnalysis.norm_trajectory_sub_le_of_hasDerivWithinAt`,
-  `NumericalAnalysis.norm_local_euler_defect_le`,
+- `NumericalAnalysis.norm_local_euler_defect_le`,
   `NumericalAnalysis.norm_local_euler_defect_le_of_lipschitzOn`,
   `NumericalAnalysis.norm_autonomous_local_euler_defect_le`.
 - `NumericalAnalysis.norm_eulerRollout_sub_le_geom`,
@@ -38,11 +41,15 @@ All results hold under standard Lean axioms.
 - `NumericalAnalysis.norm_eulerRollout_sub_le_of_tube`,
   `NumericalAnalysis.norm_autonomous_euler_iterate_sub_le_of_tube`.
 - `NumericalAnalysis.forwardEulerStep_smul_iterate`,
-  `NumericalAnalysis.forwardEulerStep_id_iterate`,
   `NumericalAnalysis.le_norm_local_euler_defect_id`,
   `NumericalAnalysis.le_norm_global_euler_error_id_unit`,
   `NumericalAnalysis.norm_global_euler_error_id_unit_bounds`,
   `NumericalAnalysis.exists_global_euler_order_one_sharp`.
+
+## References
+
+* Alireza Mohammadi, Mark W. Spong, *Quadratic Optimization-Based Nonlinear Control for Protein
+  Conformation Prediction*, arXiv:2104.13147 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,9 +62,8 @@ section Rollout
 variable {V : Type*} [AddCommGroup V] [Module ℝ V]
 
 /-- Non-autonomous Forward Euler rollout advancing `y₀ : V` from `t₀ : ℝ` with step `h : ℝ`. -/
-def eulerRollout (f : ℝ → V → V) (t₀ h : ℝ) (y₀ : V) : ℕ → V
-  | 0 => y₀
-  | k + 1 => eulerRollout f t₀ h y₀ k + h • f (t₀ + (k : ℝ) * h) (eulerRollout f t₀ h y₀ k)
+@[expose] def eulerRollout (f : ℝ → V → V) (t₀ h : ℝ) (y₀ : V) : ℕ → V :=
+  nonautonomousRollout (nonautonomousEulerStep (fun k z ↦ f (t₀ + (k : ℝ) * h) z)) h y₀
 
 /-- Definitional case split for `eulerRollout`. -/
 lemma eulerRollout_def (f : ℝ → V → V) (t₀ h : ℝ) (y₀ : V) (k : ℕ) :
@@ -68,13 +74,12 @@ lemma eulerRollout_def (f : ℝ → V → V) (t₀ h : ℝ) (y₀ : V) (k : ℕ)
 
 /-- At step `0`, `eulerRollout` returns the initial state `y₀`. -/
 @[simp, grind =] lemma eulerRollout_zero (f : ℝ → V → V) (t₀ h : ℝ) (y₀ : V) :
-    eulerRollout f t₀ h y₀ 0 = y₀ := by rw [eulerRollout]
+    eulerRollout f t₀ h y₀ 0 = y₀ := rfl
 
 /-- Recursive step `k + 1` of `eulerRollout`. -/
 @[simp, grind =] lemma eulerRollout_succ (f : ℝ → V → V) (t₀ h : ℝ) (y₀ : V) (k : ℕ) :
     eulerRollout f t₀ h y₀ (k + 1) =
-      eulerRollout f t₀ h y₀ k + h • f (t₀ + (k : ℝ) * h) (eulerRollout f t₀ h y₀ k) := by
-  rw [eulerRollout]
+      eulerRollout f t₀ h y₀ k + h • f (t₀ + (k : ℝ) * h) (eulerRollout f t₀ h y₀ k) := rfl
 
 /-- Single-step evaluation `k = 1` of `eulerRollout`. -/
 lemma eulerRollout_one (f : ℝ → V → V) (t₀ h : ℝ) (y₀ : V) :
@@ -111,10 +116,8 @@ theorem eulerRollout_congr_on {U : Set V} {f g : ℝ → V → V} {t₀ h : ℝ}
 
 /-- Autonomous `eulerRollout` coincides with the `k`-fold iterate of `forwardEulerStep v h`. -/
 theorem eulerRollout_autonomous_eq_iterate (v : V → V) (t₀ h : ℝ) (y₀ : V) (k : ℕ) :
-    eulerRollout (fun _ y ↦ v y) t₀ h y₀ k = (forwardEulerStep v h)^[k] y₀ := by
-  induction k with
-  | zero => simp
-  | succ m ih => rw [eulerRollout_succ, ih, Function.iterate_succ_apply', forwardEulerStep_apply]
+    eulerRollout (fun _ y ↦ v y) t₀ h y₀ k = (forwardEulerStep v h)^[k] y₀ :=
+  nonautonomousRollout_const_eq_iterate (forwardEulerStep v) h y₀ k
 
 end Rollout
 
@@ -122,14 +125,6 @@ end Rollout
 
 section LocalDefect
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- Mean-value increment bound along `y'(t) = f(t, y(t))` within `[a, a + h]`. -/
-private theorem norm_trajectory_sub_le_of_hasDerivWithinAt {f : ℝ → E → E} {y : ℝ → E} {a h M : ℝ}
-    (hy_deriv : ∀ t ∈ Set.Icc a (a + h), HasDerivWithinAt y (f t (y t)) (Set.Icc a (a + h)) t)
-    (hf_bound : ∀ t ∈ Set.Icc a (a + h), ‖f t (y t)‖ ≤ M) :
-    ∀ t ∈ Set.Icc a (a + h), ‖y t - y a‖ ≤ M * (t - a) :=
-  norm_image_sub_le_of_norm_deriv_le_segment' hy_deriv
-    (fun t ht ↦ hf_bound t (Set.Ico_subset_Icc_self ht))
 
 /-- **Localized Forward Euler Local Truncation Defect Bound**: if `y` solves `y'(t) = f(t, y(t))`
 within `[a, a + h]` (`0 ≤ h`) in `U ⊆ E` with `‖f(t, y(t))‖ ≤ M` and anchored Lipschitz bound
@@ -142,7 +137,9 @@ theorem norm_local_euler_defect_le {U : Set E} {f : ℝ → E → E} {y : ℝ �
     (hf_lip : ∀ t ∈ Set.Icc a (a + h), ∀ z ∈ U,
       ‖f t z - f a (y a)‖ ≤ L_t * (t - a) + L_y * ‖z - y a‖) :
     ‖y (a + h) - (y a + h • f a (y a))‖ ≤ (L_t + L_y * M) / 2 * h ^ 2 := by
-  have hinc := norm_trajectory_sub_le_of_hasDerivWithinAt hy_deriv hf_bound
+  have hinc : ∀ t ∈ Set.Icc a (a + h), ‖y t - y a‖ ≤ M * (t - a) :=
+    norm_image_sub_le_of_norm_deriv_le_segment' hy_deriv
+      (fun t ht ↦ hf_bound t (Set.Ico_subset_Icc_self ht))
   let g : ℝ → E := fun t ↦ y t - y a - (t - a) • f a (y a)
   let B : ℝ → ℝ := fun t ↦ (L_t + L_y * M) / 2 * (t - a) ^ 2
   let B' : ℝ → ℝ := fun t ↦ (L_t + L_y * M) * (t - a)
@@ -210,17 +207,6 @@ private lemma icc_step_subset {t₀ h : ℝ} {j N : ℕ} (hh : 0 ≤ h) (hj : j 
   have hj1 : ((j : ℝ) + 1) * h ≤ (N : ℝ) * h := by gcongr; exact_mod_cast Nat.succ_le_of_lt hj
   exact ⟨by linarith [ht.1], by linarith [ht.2]⟩
 
-private lemma mul_sum_one_add_pow_eq (a : ℝ) (k : ℕ) :
-    a * (∑ j ∈ Finset.range k, (1 + a) ^ j) = (1 + a) ^ k - 1 := by
-  induction k with
-  | zero => simp
-  | succ m ih => rw [Finset.sum_range_succ, mul_add, ih, pow_succ]; ring
-
-private lemma one_add_pow_le_exp {x : ℝ} (hx : 0 ≤ 1 + x) (k : ℕ) :
-    (1 + x) ^ k ≤ Real.exp ((k : ℝ) * x) := by
-  calc (1 + x) ^ k ≤ (Real.exp x) ^ k := by gcongr; linarith [Real.add_one_le_exp x]
-    _ = Real.exp ((k : ℝ) * x) := (Real.exp_nat_mul x k).symm
-
 /-- **Localized Forward Euler Global Error Bound (Geometric-Sum Form)** (`0 ≤ L_y`). -/
 theorem norm_eulerRollout_sub_le_geom {U : Set E} {f : ℝ → E → E} {y : ℝ → E} {y₀ : E}
     {t₀ h M L_t L_y : ℝ} {N : ℕ} (hh : 0 ≤ h) (hLy : 0 ≤ L_y)
@@ -252,7 +238,8 @@ theorem norm_eulerRollout_sub_le_geom {U : Set E} {f : ℝ → E → E} {y : ℝ
         (y tj - eulerRollout f t₀ h y₀ j + h • (f tj (y tj) - f tj (eulerRollout f t₀ h y₀ j))) +
           (y (tj + h) - (y tj + h • f tj (y tj))) := by
       rw [eulerRollout_succ]; simp [smul_sub]; abel
-    dsimp [err]; rw [htime, hdecomp]
+    change ‖y (t₀ + ((j + 1 : ℕ) : ℝ) * h) - eulerRollout f t₀ h y₀ (j + 1)‖ ≤ _
+    rw [htime, hdecomp]
     calc ‖(y tj - eulerRollout f t₀ h y₀ j +
             h • (f tj (y tj) - f tj (eulerRollout f t₀ h y₀ j))) +
             (y (tj + h) - (y tj + h • f tj (y tj)))‖
@@ -300,15 +287,18 @@ theorem norm_eulerRollout_sub_le_exp {U : Set E} {f : ℝ → E → E} {y : ℝ 
     exact nonneg_of_mul_nonneg_left ((norm_nonneg _).trans h0) hh_pos
   have hcoeff_nonneg : 0 ≤ (L_t + L_y * M) / (2 * L_y) := by positivity
   have hexp_pow : (1 + h * L_y) ^ k ≤ Real.exp ((k : ℝ) * h * L_y) := by
-    simpa [mul_assoc] using one_add_pow_le_exp (x := h * L_y) (by positivity) k
+    have hp := PaperLib.NumericalAnalysis.pow_one_add_mul_le_exp hh hLy.le k
+    rwa [show L_y * ((k : ℝ) * h) = (k : ℝ) * h * L_y by ring] at hp
   have hsum_eq : (L_t + L_y * M) / 2 * h ^ 2 * (∑ j ∈ Finset.range k, (1 + h * L_y) ^ j) =
       (L_t + L_y * M) / (2 * L_y) * ((1 + h * L_y) ^ k - 1) * h := by
     have hLy_ne : L_y ≠ 0 := hLy.ne'; have hh_ne : h ≠ 0 := hh_pos.ne'
+    have hgs : (h * L_y) * ∑ j ∈ Finset.range k, (1 + h * L_y) ^ j = (1 + h * L_y) ^ k - 1 := by
+      simpa [mul_comm] using geom_sum_mul (1 + h * L_y) k
     calc (L_t + L_y * M) / 2 * h ^ 2 * (∑ j ∈ Finset.range k, (1 + h * L_y) ^ j)
         = (L_t + L_y * M) / (2 * L_y) * h *
             ((h * L_y) * ∑ j ∈ Finset.range k, (1 + h * L_y) ^ j) := by field_simp [hLy_ne, hh_ne]
       _ = (L_t + L_y * M) / (2 * L_y) * ((1 + h * L_y) ^ k - 1) * h := by
-          rw [mul_sum_one_add_pow_eq]; ring
+          rw [hgs]; ring
   rw [hsum_eq] at hgeom; refine hgeom.trans ?_; gcongr
 
 /-- **Iserles Localized Forward Euler Convergence Bound**: for `y₀ = y t₀`, common Lipschitz
@@ -354,24 +344,20 @@ theorem norm_autonomous_euler_iterate_sub_le {U : Set E} {v : E → E} {y : ℝ 
       M / 2 * (Real.exp (tStar * L) - 1) * h := by
   have htStar : 0 ≤ tStar := le_trans (mul_nonneg (Nat.cast_nonneg k) hh) hk
   have hM_nonneg : 0 ≤ M := (norm_nonneg _).trans (hv_bound (y 0) (hy_mem 0 ⟨le_rfl, htStar⟩))
-  have hsub : Set.Icc (0 : ℝ) (0 + (k : ℝ) * h) ⊆ Set.Icc 0 tStar :=
-    fun t ht ↦ ⟨ht.1, by linarith [ht.2]⟩
-  have hiter_roll : ∀ j < k, eulerRollout (fun _ z ↦ v z) 0 h (y 0) j ∈ U := fun j hj ↦ by
-    rw [eulerRollout_autonomous_eq_iterate]; exact hiter_mem j hj
-  rw [← eulerRollout_autonomous_eq_iterate v 0 h (y 0) k]
-  rcases hL.eq_or_lt with rfl | hL_pos
-  · simpa using norm_eulerRollout_sub_le_geom (f := fun _ z ↦ v z) (L_t := 0) (L_y := 0) hh le_rfl
-      (fun t ht ↦ hy_mem t (hsub ht)) (fun t ht ↦ (hy_deriv t (hsub ht)).mono hsub)
-      (fun t ht ↦ hv_bound (y t) (hy_mem t (hsub ht)))
-      (fun _ _ _ _ z₁ hz₁ z₂ hz₂ ↦ by simpa using hv_lip z₁ hz₁ z₂ hz₂) hiter_roll k le_rfl
-  · have hexp := norm_eulerRollout_sub_le_exp (f := fun _ z ↦ v z) (L_t := 0) (L_y := L) hh hL_pos
-      (fun t ht ↦ hy_mem t (hsub ht)) (fun t ht ↦ (hy_deriv t (hsub ht)).mono hsub)
-      (fun t ht ↦ hv_bound (y t) (hy_mem t (hsub ht)))
-      (fun _ _ _ _ z₁ hz₁ z₂ hz₂ ↦ by simpa using hv_lip z₁ hz₁ z₂ hz₂) hiter_roll k le_rfl
-    have hratio : (0 + L * M) / (2 * L) = M / 2 := by
-      have hne : L ≠ 0 := hL_pos.ne'; field_simp [hne]; ring
-    rw [zero_add, sub_self, norm_zero, mul_zero, zero_add, hratio] at hexp
-    refine hexp.trans ?_; gcongr
+  have hsub : Set.Icc (0 : ℝ) ((k : ℝ) * h) ⊆ Set.Icc 0 tStar :=
+    fun t ht ↦ ⟨ht.1, ht.2.trans hk⟩
+  have hbound := norm_forwardEulerStep_iterate_exact_init_sub_le_exp hh hL
+    (fun t ht ↦ hy_mem t (hsub ht)) (fun t ht ↦ (hy_deriv t (hsub ht)).mono hsub)
+    hiter_mem hv_bound hv_lip
+  rw [norm_sub_rev] at hbound
+  have hexp : Real.exp (L * ((k : ℝ) * h)) - 1 ≤ Real.exp (tStar * L) - 1 := by
+    rw [mul_comm L]
+    gcongr
+  calc
+    ‖y ((k : ℝ) * h) - (forwardEulerStep v h)^[k] (y 0)‖
+        ≤ h * M / 2 * (Real.exp (L * ((k : ℝ) * h)) - 1) := hbound
+    _ ≤ h * M / 2 * (Real.exp (tStar * L) - 1) := by gcongr
+    _ = M / 2 * (Real.exp (tStar * L) - 1) * h := by ring
 
 /-- Autonomous corollary with the unsharpened prefactor `(1 + M) / 2`. -/
 theorem norm_autonomous_euler_iterate_sub_le_iserles {U : Set E} {v : E → E} {y : ℝ → E}
@@ -495,13 +481,6 @@ theorem forwardEulerStep_smul_iterate {V : Type*} [AddCommGroup V] [Module ℝ V
       ← add_smul, pow_succ]
     congr 1; ring
 
-/-- Exact `k`-step Forward Euler formula `(forwardEulerStep id h)^[k] y₀ = (1 + h) ^ k • y₀`. -/
-private theorem forwardEulerStep_id_iterate {V : Type*} [AddCommGroup V] [Module ℝ V]
-    (h : ℝ) (y₀ : V) (k : ℕ) :
-    (forwardEulerStep id h)^[k] y₀ = (1 + h) ^ k • y₀ := by
-  have h1 := forwardEulerStep_smul_iterate (1 : ℝ) h y₀ k
-  simp only [one_smul, mul_one] at h1; exact h1
-
 private lemma half_sq_le_exp_sub_one_add {h : ℝ} (hh : 0 ≤ h) :
     h ^ 2 / 2 ≤ Real.exp h - (1 + h) := by
   have hsum := Real.sum_le_exp_of_nonneg hh 3
@@ -545,7 +524,7 @@ theorem le_norm_global_euler_error_id_unit {E : Type*} [NormedAddCommGroup E] [N
   have hgap : h ^ 2 / 2 ≤ Real.exp h - (1 + h) := half_sq_le_exp_sub_one_add hh_pos.le
   have hba : 1 + h ≤ Real.exp h := by linarith [show 0 ≤ h ^ 2 / 2 by positivity]
   have hexp_pow : (Real.exp h) ^ n = Real.exp 1 := by
-    rw [← Real.exp_nat_mul]; congr 1; dsimp [h]; field_simp [hn_pos.ne']
+    rw [← Real.exp_natCast_mul]; congr 1; dsimp [h]; field_simp [hn_pos.ne']
   have htele : (1 / 2 : ℝ) * h ≤ Real.exp 1 - (1 + h) ^ n := by
     have hstep := nat_mul_sub_le_pow_sub_pow (by linarith : 1 ≤ 1 + h) hba n
     rw [hexp_pow] at hstep
@@ -581,8 +560,10 @@ theorem norm_global_euler_error_id_unit_bounds {E : Type*} [NormedAddCommGroup E
   have hv_lip : ∀ z₁ ∈ U, ∀ z₂ ∈ U, ‖id z₁ - id z₂‖ ≤ 1 * ‖z₁ - z₂‖ := fun _ _ _ _ ↦ by simp
   have hiter_mem : ∀ j < n, (forwardEulerStep id h)^[j] (y 0) ∈ U := fun j hj ↦ by
     have hj_div : (j : ℝ) * h ≤ 1 := by rw [← hnh]; gcongr
-    have hpow_le : (1 + h) ^ j ≤ Real.exp 1 :=
-      le_trans (one_add_pow_le_exp (by positivity) j) (Real.exp_le_exp.mpr hj_div)
+    have hpow_le : (1 + h) ^ j ≤ Real.exp 1 := by
+      have hp := PaperLib.NumericalAnalysis.pow_one_add_mul_le_exp hh_nonneg zero_le_one j
+      rw [mul_one, one_mul] at hp
+      exact hp.trans (Real.exp_le_exp.mpr hj_div)
     have hy0 : y 0 = y₀ := by simp [y]
     rw [Metric.mem_closedBall, dist_zero_right, hy0, forwardEulerStep_id_iterate, norm_smul,
       Real.norm_of_nonneg (pow_nonneg (by positivity) j)]

@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.Matrix.RealSpectralSplitting
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
@@ -30,40 +31,33 @@ axioms.
 - `Dynamics.exists_pow_norm_le_of_spectralRadius_lt`,
   `Dynamics.exists_norm_pow_le_of_spectralRadius_lt`: Gelfand formula power bounds on complex
   Banach spaces.
-- `Dynamics.realMatrixSpectralRadius`,
-  `Dynamics.mem_spectrum_complexifiedEuclideanCLM_iff_hasEigenvalue`,
-  `Dynamics.realMatrixSpectralRadius_lt_of_forall_eigenvalue_lt`,
-  `Dynamics.norm_eigenvalue_le_realMatrixSpectralRadius`,
-  `Dynamics.exists_euclidean_pow_opNorm_le_of_realMatrixSpectralRadius_lt`,
-  `Dynamics.exists_euclidean_pow_norm_le_of_realMatrixSpectralRadius_lt`: complexified spectral
-  radius of a real matrix and Euclidean iterate bounds.
+- `Dynamics.mem_spectrum_complexifiedEuclideanCLM_iff_hasEigenvalue`,
+  `Dynamics.realSpectralRadius_lt_of_forall_eigenvalue_lt`,
+  `Dynamics.norm_eigenvalue_le_realSpectralRadius`,
+  `Dynamics.exists_euclidean_pow_opNorm_le_of_realSpectralRadius_lt`,
+  `Dynamics.exists_euclidean_pow_norm_le_of_realSpectralRadius_lt`: complexified eigenvalue
+  and Euclidean iterate bounds via `Matrix.realSpectralRadius`.
 - `Dynamics.ostrowski_local_linear_convergence_of_pow_norm_le`,
   `Dynamics.ostrowski_complex_local_linear_convergence`,
   `Dynamics.ostrowski_euclidean_local_linear_convergence`: Ostrowski's local linear convergence
   theorem on normed, complex Banach, and real Euclidean spaces.
 - `Dynamics.skewRotationHalfMatrix`, `Dynamics.skewRotationCubicMap`,
-  `Dynamics.ostrowski_skewRotation_finTwo_witness`,
   `Dynamics.ostrowski_unitSpectralRadius_divergence_counterexample`: planar non-real-eigenvalue
-  witness and unit-spectral-radius divergence counterexample.
+  benchmark components and unit-spectral-radius divergence counterexample.
 
-## Source correspondence
+## References
 
-- Ostrowski, *Solution of Equations and Systems of Equations* (2nd ed., Academic Press, 1966);
-  Ortega & Rheinboldt, *Iterative Solution of Nonlinear Equations in Several Variables* (Academic
-  Press, 1970, Theorem 10.1.3); Bertsekas, *Nonlinear Programming* (2nd ed., Athena Scientific,
-  2008, Proposition 4.4.1); Foucart & Rauhut, *A Mathematical Introduction to Compressive Sensing*
-  (Birkhäuser, 2013):
-  - `\label{def:ostrowski_adapted_iter_norm}`, `\label{prop:ostrowski_adapted_norm_equiv}`,
-    `\label{thm:ostrowski_adapted_contraction}`, `\label{thm:ostrowski_gelfand_power_bound}`,
-    `\label{def:ostrowski_real_matrix_spectral_radius}`,
-    `\label{thm:ostrowski_real_matrix_eigenvalue_bounds}`,
-    `\label{thm:ostrowski_real_matrix_euclidean_pow_bound}`,
-    `\label{thm:ostrowski_local_linear_convergence}`,
-    `\label{prop:ostrowski_skew_rotation_witness}`,
-    `\label{prop:ostrowski_unit_spectral_radius_counterexample}`.
+- A. M. Ostrowski, *Solution of Equations and Systems of Equations*, 2nd ed., Academic Press,
+  1966.
+- J. M. Ortega and W. C. Rheinboldt, *Iterative Solution of Nonlinear Equations in Several
+  Variables*, Academic Press, 1970, Theorem 10.1.3.
+- D. P. Bertsekas, *Nonlinear Programming*, 2nd ed., Athena Scientific, 2008, Proposition 4.4.1.
+- S. Foucart and H. Rauhut, *A Mathematical Introduction to Compressive Sensing*, Birkhäuser, 2013.
+* Jonathan Lorraine, *Scalable Nested Optimization for Deep Learning*, arXiv:2407.01526 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter
 open scoped ENNReal NNReal Topology
@@ -80,7 +74,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 /-- The Ostrowski–Ortega–Rheinboldt adapted iterate norm of `x : E` with respect to
 `L : E →L[𝕜] E`, scalar rate `r : ℝ`, and horizon `N : ℕ`, given by
 `∑ k ∈ Finset.range N, (r ^ k)⁻¹ * ‖(L ^ k) x‖`. -/
-noncomputable def adaptedIterNorm (L : E →L[𝕜] E) (r : ℝ) (N : ℕ) (x : E) : ℝ :=
+@[expose] noncomputable def adaptedIterNorm (L : E →L[𝕜] E) (r : ℝ) (N : ℕ) (x : E) : ℝ :=
   ∑ k ∈ Finset.range N, (r ^ k)⁻¹ * ‖(L ^ k) x‖
 
 theorem adaptedIterNorm_def (L : E →L[𝕜] E) (r : ℝ) (N : ℕ) (x : E) :
@@ -244,38 +238,16 @@ theorem exists_norm_pow_le_of_spectralRadius_lt {L : E →L[ℂ] E} {r : ℝ}
 
 end ComplexBanach
 
-/-! ### 3. Complexified spectral radius and Euclidean power bounds for real matrices -/
+/-! ### 3. Complexified eigenvalue bounds and Euclidean power bounds for real matrices -/
 
-section RealMatrixSpectralRadius
+section RealMatrixPowerBounds
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- The complexified spectral radius of `A : Matrix ι ι ℝ`, defined as the `ℝ`-valued complex
-spectral radius of `(A.map Complex.ofReal)` acting on `EuclideanSpace ℂ ι`. -/
-noncomputable def realMatrixSpectralRadius (A : Matrix ι ι ℝ) : ℝ :=
-  (spectralRadius ℂ ((A.map Complex.ofReal).toEuclideanLin.toContinuousLinearMap)).toReal
-
-theorem realMatrixSpectralRadius_def (A : Matrix ι ι ℝ) :
-    realMatrixSpectralRadius A =
-      (spectralRadius ℂ ((A.map Complex.ofReal).toEuclideanLin.toContinuousLinearMap)).toReal :=
-  rfl
-
-/-- `realMatrixSpectralRadius A` is nonnegative. -/
-theorem realMatrixSpectralRadius_nonneg (A : Matrix ι ι ℝ) :
-    0 ≤ realMatrixSpectralRadius A := ENNReal.toReal_nonneg
-
-@[simp]
-theorem realMatrixSpectralRadius_zero :
-    realMatrixSpectralRadius (0 : Matrix ι ι ℝ) = 0 := by simp [realMatrixSpectralRadius]
 
 private theorem toEuclideanCLM_eq_toEuclideanLin_toCLM {𝕜 : Type*} [RCLike 𝕜]
     (B : Matrix ι ι 𝕜) :
     Matrix.toEuclideanCLM (n := ι) (𝕜 := 𝕜) B = B.toEuclideanLin.toContinuousLinearMap := by
   ext x i; rfl
-
-private theorem spectralRadius_complexified_ne_top (A : Matrix ι ι ℝ) :
-    spectralRadius ℂ ((A.map Complex.ofReal).toEuclideanLin.toContinuousLinearMap) ≠ ⊤ :=
-  ne_of_lt ((spectralRadius_le_nnNorm _).trans_lt ENNReal.coe_lt_top)
 
 /-- The complex spectrum of `(A.map Complex.ofReal).toEuclideanLin.toContinuousLinearMap` coincides
 with the complex eigenvalues of `Matrix.toLin' (A.map Complex.ofReal)`. -/
@@ -288,51 +260,32 @@ theorem mem_spectrum_complexifiedEuclideanCLM_iff_hasEigenvalue (A : Matrix ι �
     rw [← toEuclideanCLM_eq_toEuclideanLin_toCLM]
     exact AlgEquiv.spectrum_eq (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℂ)).toAlgEquiv
       (A.map Complex.ofReal)
-  rw [h_spec, ← Matrix.spectrum_toLin', Module.End.hasEigenvalue_iff_mem_spectrum]
+  rw [h_spec, ← Matrix.spectrum_mulVecLin, Matrix.toLin'_apply',
+    Module.End.hasEigenvalue_iff_mem_spectrum]
 
 /-- If `0 < r` and every complex eigenvalue of `Matrix.toLin' (A.map Complex.ofReal)` has modulus
-strictly below `r`, then `realMatrixSpectralRadius A < r`. -/
-theorem realMatrixSpectralRadius_lt_of_forall_eigenvalue_lt {A : Matrix ι ι ℝ} {r : ℝ}
+strictly below `r`, then `A.realSpectralRadius < r`. -/
+theorem realSpectralRadius_lt_of_forall_eigenvalue_lt {A : Matrix ι ι ℝ} {r : ℝ}
     (hr : 0 < r)
     (h_eig : ∀ μ : ℂ, Module.End.HasEigenvalue (Matrix.toLin' (A.map Complex.ofReal)) μ →
       ‖μ‖ < r) :
-    realMatrixSpectralRadius A < r := by
-  let L_C := (A.map Complex.ofReal).toEuclideanLin.toContinuousLinearMap
-  by_cases hι : Nonempty ι
-  · have h_nontriv_space : Nontrivial (EuclideanSpace ℂ ι) := by
-      obtain ⟨i₀⟩ := hι
-      refine ⟨EuclideanSpace.single i₀ 1, 0, fun h ↦ ?_⟩
-      have hi := congr_fun (congr_arg WithLp.ofLp h) i₀
-      simp at hi
-    have h_nontriv : Nontrivial (EuclideanSpace ℂ ι →L[ℂ] EuclideanSpace ℂ ι) := by
-      obtain ⟨v, hv⟩ := exists_ne (0 : EuclideanSpace ℂ ι)
-      exact ⟨ContinuousLinearMap.id ℂ _, 0, fun h ↦ hv (by simpa using DFunLike.congr_fun h v)⟩
-    let r_nn : ℝ≥0 := ⟨r, hr.le⟩
-    have h_lt : spectralRadius ℂ L_C < (r_nn : ℝ≥0∞) :=
-      spectrum.spectralRadius_lt_of_forall_lt L_C fun z hz ↦
-        h_eig z ((mem_spectrum_complexifiedEuclideanCLM_iff_hasEigenvalue A z).mp hz)
-    have h_toReal :=
-      (ENNReal.toReal_lt_toReal (spectralRadius_complexified_ne_top A) ENNReal.coe_ne_top).mpr h_lt
-    rw [ENNReal.coe_toReal] at h_toReal
-    exact h_toReal
-  · have h_empty : IsEmpty ι := not_nonempty_iff.mp hι
-    have h_sub : Subsingleton (EuclideanSpace ℂ ι →L[ℂ] EuclideanSpace ℂ ι) :=
-      ⟨fun f g ↦ by ext x i; exact h_empty.elim i⟩
-    simpa [realMatrixSpectralRadius, L_C, spectrum.SpectralRadius.of_subsingleton L_C] using hr
+    A.realSpectralRadius < r := by
+  rcases le_or_gt A.realSpectralRadius 0 with h0 | hpos
+  · exact h0.trans_lt hr
+  · obtain ⟨μ, hμ, hnorm⟩ := Matrix.exists_mem_spectrum_norm_eq_realSpectralRadius hpos
+    rw [← hnorm]
+    refine h_eig μ ?_
+    rwa [Matrix.toLin'_apply', Module.End.hasEigenvalue_iff_mem_spectrum,
+      Matrix.spectrum_mulVecLin]
 
 /-- Every complex eigenvalue of `Matrix.toLin' (A.map Complex.ofReal)` has modulus at most
-`realMatrixSpectralRadius A`. -/
-theorem norm_eigenvalue_le_realMatrixSpectralRadius {A : Matrix ι ι ℝ} {μ : ℂ}
+`A.realSpectralRadius`. -/
+theorem norm_eigenvalue_le_realSpectralRadius {A : Matrix ι ι ℝ} {μ : ℂ}
     (hμ : Module.End.HasEigenvalue (Matrix.toLin' (A.map Complex.ofReal)) μ) :
-    ‖μ‖ ≤ realMatrixSpectralRadius A := by
-  let L_C := (A.map Complex.ofReal).toEuclideanLin.toContinuousLinearMap
-  have h_mem : μ ∈ spectrum ℂ L_C :=
-    (mem_spectrum_complexifiedEuclideanCLM_iff_hasEigenvalue A μ).mpr hμ
-  have h_le : (‖μ‖₊ : ℝ≥0∞) ≤ spectralRadius ℂ L_C := by
-    rw [spectralRadius_eq_of_unital]
-    exact le_iSup₂ (f := fun k (_ : k ∈ spectrum ℂ L_C) ↦ (‖k‖₊ : ℝ≥0∞)) μ h_mem
-  simpa [realMatrixSpectralRadius, L_C] using
-    ENNReal.toReal_mono (spectralRadius_complexified_ne_top A) h_le
+    ‖μ‖ ≤ A.realSpectralRadius := by
+  refine Matrix.norm_le_realSpectralRadius_of_mem_spectrum ?_
+  rwa [← Matrix.spectrum_mulVecLin, ← Module.End.hasEigenvalue_iff_mem_spectrum,
+    ← Matrix.toLin'_apply']
 
 /-- Compatibility of matrix powers with `toEuclideanLin.toContinuousLinearMap`. -/
 theorem toEuclideanLin_pow_toContinuousLinearMap {𝕜 : Type*} [RCLike 𝕜] (A : Matrix ι ι 𝕜)
@@ -362,14 +315,21 @@ private theorem real_toEuclideanCLM_opNorm_le_complexified (B : Matrix ι ι ℝ
       ((B.map Complex.ofReal).toEuclideanLin.toContinuousLinearMap).le_opNorm (embed x)
     _ = ‖(B.map Complex.ofReal).toEuclideanLin.toContinuousLinearMap‖ * ‖x‖ := by rw [h_iso x]
 
-/-- If `0 < r` and `realMatrixSpectralRadius A < r`, there exists `N ≥ 1` with
+/-- If `0 < r` and `A.realSpectralRadius < r`, there exists `N ≥ 1` with
 `‖(A ^ N).toEuclideanLin.toContinuousLinearMap‖ ≤ r ^ N`. -/
-theorem exists_euclidean_pow_opNorm_le_of_realMatrixSpectralRadius_lt {A : Matrix ι ι ℝ} {r : ℝ}
-    (hr : 0 < r) (hρ : realMatrixSpectralRadius A < r) :
+theorem exists_euclidean_pow_opNorm_le_of_realSpectralRadius_lt {A : Matrix ι ι ℝ} {r : ℝ}
+    (hr : 0 < r) (hρ : A.realSpectralRadius < r) :
     ∃ N ≥ 1, ‖(A ^ N).toEuclideanLin.toContinuousLinearMap‖ ≤ r ^ N := by
   let L_C := (A.map Complex.ofReal).toEuclideanLin.toContinuousLinearMap
+  have h_spec : spectrum ℂ L_C = spectrum ℂ (A.map Complex.ofRealHom) := by
+    dsimp only [L_C]
+    rw [← toEuclideanCLM_eq_toEuclideanLin_toCLM]
+    exact AlgEquiv.spectrum_eq (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℂ)).toAlgEquiv
+      (A.map Complex.ofRealHom)
+  have h_rad : spectralRadius ℂ L_C = spectralRadius ℂ (A.map Complex.ofRealHom) := by
+    rw [spectralRadius_eq_of_unital, spectralRadius_eq_of_unital, h_spec]
   have h_lt_enn : spectralRadius ℂ L_C < ENNReal.ofReal r := by
-    rw [← ENNReal.ofReal_toReal (spectralRadius_complexified_ne_top A)]
+    rw [h_rad, ← Matrix.ofReal_realSpectralRadius_eq A]
     exact (ENNReal.ofReal_lt_ofReal_iff hr).mpr hρ
   obtain ⟨N, hN, hLN⟩ := exists_pow_norm_le_of_spectralRadius_lt hr h_lt_enn
   have h_map_pow : (A ^ N).map Complex.ofReal = (A.map Complex.ofReal) ^ N :=
@@ -378,15 +338,15 @@ theorem exists_euclidean_pow_opNorm_le_of_realMatrixSpectralRadius_lt {A : Matri
   rw [h_map_pow, toEuclideanLin_pow_toContinuousLinearMap]
   exact hLN
 
-/-- If `0 < r` and `realMatrixSpectralRadius A < r`, there exist `N ≥ 1` with
+/-- If `0 < r` and `A.realSpectralRadius < r`, there exist `N ≥ 1` with
 `‖(A ^ N).toEuclideanLin.toContinuousLinearMap‖ ≤ r ^ N` and `C ≥ 1` with
 `‖(A ^ j).toEuclideanLin x‖ ≤ C * r ^ j * ‖x‖` for all `j : ℕ` and `x : EuclideanSpace ℝ ι`. -/
-theorem exists_euclidean_pow_norm_le_of_realMatrixSpectralRadius_lt {A : Matrix ι ι ℝ} {r : ℝ}
-    (hr : 0 < r) (hρ : realMatrixSpectralRadius A < r) :
+theorem exists_euclidean_pow_norm_le_of_realSpectralRadius_lt {A : Matrix ι ι ℝ} {r : ℝ}
+    (hr : 0 < r) (hρ : A.realSpectralRadius < r) :
     (∃ N ≥ 1, ‖(A ^ N).toEuclideanLin.toContinuousLinearMap‖ ≤ r ^ N) ∧
       ∃ C ≥ 1, ∀ (j : ℕ) (x : EuclideanSpace ℝ ι),
         ‖(A ^ j).toEuclideanLin x‖ ≤ C * r ^ j * ‖x‖ := by
-  obtain ⟨N, hN, hAN⟩ := exists_euclidean_pow_opNorm_le_of_realMatrixSpectralRadius_lt hr hρ
+  obtain ⟨N, hN, hAN⟩ := exists_euclidean_pow_opNorm_le_of_realSpectralRadius_lt hr hρ
   refine ⟨⟨N, hN, hAN⟩, ?_⟩
   rw [toEuclideanLin_pow_toContinuousLinearMap] at hAN
   obtain ⟨C, hC, _, h_app⟩ := exists_norm_pow_le_of_pow_norm_le hr hN hAN
@@ -395,7 +355,7 @@ theorem exists_euclidean_pow_norm_le_of_realMatrixSpectralRadius_lt {A : Matrix 
     rw [← toEuclideanLin_pow_toContinuousLinearMap]; rfl
   exact h_eq ▸ h_app j x
 
-end RealMatrixSpectralRadius
+end RealMatrixPowerBounds
 
 /-! ### 4. Ostrowski's local linear convergence theorem -/
 
@@ -532,29 +492,29 @@ theorem ostrowski_complex_local_linear_convergence
     (hr₁_lt_cap.trans_le (min_le_right _ _)) (hr₁_lt_cap.trans_le (min_le_left _ _)) hN hLN
 
 /-- **Ostrowski's Local Linear Convergence Theorem on Real Euclidean Spaces**: if `F xStar = xStar`,
-`HasFDerivAt F J.toEuclideanLin.toContinuousLinearMap xStar`, and `realMatrixSpectralRadius J < 1`,
+`HasFDerivAt F J.toEuclideanLin.toContinuousLinearMap xStar`, and `J.realSpectralRadius < 1`,
 then for every `ε > 0` there exist `δ > 0` and `C ≥ 1` such that `F^[j] x₀` converges to `xStar` at
-linear rate `realMatrixSpectralRadius J + ε` on `Metric.ball xStar δ`. -/
+linear rate `J.realSpectralRadius + ε` on `Metric.ball xStar δ`. -/
 theorem ostrowski_euclidean_local_linear_convergence
     {ι : Type*} [Fintype ι] [DecidableEq ι]
     {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
     {J : Matrix ι ι ℝ} {xStar : EuclideanSpace ℝ ι}
     (hFix : F xStar = xStar)
     (hDeriv : HasFDerivAt F J.toEuclideanLin.toContinuousLinearMap xStar)
-    (hρ : realMatrixSpectralRadius J < 1) {ε : ℝ} (hε : 0 < ε) :
+    (hρ : J.realSpectralRadius < 1) {ε : ℝ} (hε : 0 < ε) :
     ∃ δ > 0, ∃ C ≥ 1, ∀ x₀ ∈ Metric.ball xStar δ,
       (∀ j : ℕ, ‖F^[j] x₀ - xStar‖ ≤
-        C * (realMatrixSpectralRadius J + ε) ^ j * ‖x₀ - xStar‖) ∧
+        C * (J.realSpectralRadius + ε) ^ j * ‖x₀ - xStar‖) ∧
         Tendsto (fun j : ℕ ↦ F^[j] x₀) atTop (𝓝 xStar) := by
-  let ρ : ℝ := realMatrixSpectralRadius J
+  let ρ : ℝ := J.realSpectralRadius
   let r_cap : ℝ := min (ρ + ε) 1
   have hρ_lt_cap : ρ < r_cap := lt_min (by linarith) hρ
   let r₁ : ℝ := (ρ + r_cap) / 2
   have hρ_lt_r₁ : ρ < r₁ := by dsimp only [r₁]; linarith
-  have hr₁_pos : 0 < r₁ := (realMatrixSpectralRadius_nonneg J).trans_lt hρ_lt_r₁
+  have hr₁_pos : 0 < r₁ := J.realSpectralRadius_nonneg.trans_lt hρ_lt_r₁
   have hr₁_lt_cap : r₁ < r_cap := by dsimp only [r₁]; linarith
   obtain ⟨N, hN, hJN⟩ :=
-    exists_euclidean_pow_opNorm_le_of_realMatrixSpectralRadius_lt hr₁_pos hρ_lt_r₁
+    exists_euclidean_pow_opNorm_le_of_realSpectralRadius_lt hr₁_pos hρ_lt_r₁
   rw [toEuclideanLin_pow_toContinuousLinearMap] at hJN
   exact ostrowski_local_linear_convergence_of_pow_norm_le hFix hDeriv hr₁_pos.le
     (hr₁_lt_cap.trans_le (min_le_right _ _)) (hr₁_lt_cap.trans_le (min_le_left _ _)) hN hJN
@@ -567,11 +527,11 @@ section WitnessesAndSharpness
 
 /-- Planar real skew-rotation matrix `![![0, -1/2], ![1/2, 0]]` with complexified eigenvalues
 `± i / 2` and no real eigenvalues. -/
-noncomputable def skewRotationHalfMatrix : Matrix (Fin 2) (Fin 2) ℝ :=
+@[expose] noncomputable def skewRotationHalfMatrix : Matrix (Fin 2) (Fin 2) ℝ :=
   Matrix.of ![![(0 : ℝ), -(1 / 2)], ![1 / 2, 0]]
 
 /-- Planar nonlinear map `x ↦ J x + (‖x‖ ^ 2) • x` with Jacobian `skewRotationHalfMatrix` at `0`. -/
-noncomputable def skewRotationCubicMap (x : EuclideanSpace ℝ (Fin 2)) :
+@[expose] noncomputable def skewRotationCubicMap (x : EuclideanSpace ℝ (Fin 2)) :
     EuclideanSpace ℝ (Fin 2) :=
   skewRotationHalfMatrix.toEuclideanLin x + (‖x‖ ^ 2) • x
 
@@ -602,17 +562,17 @@ private theorem hasEigenvalue_skewRotationHalfMatrix_complex (s : ℂ) (hs : s ^
       _ = (2 : ℂ)⁻¹ := by rw [hs]; ring
   have hv_eq : Matrix.toLin' B v = (s / 2) • v := by
     refine funext (Fin.forall_fin_two.mpr ⟨?_, ?_⟩)
-    · simp [B, v, skewRotationHalfMatrix, Matrix.toLin'_apply, Matrix.mulVec, dotProduct,
-        Fin.sum_univ_two, div_eq_mul_inv, mul_comm]
-    · simpa [B, v, skewRotationHalfMatrix, Matrix.toLin'_apply, Matrix.mulVec, dotProduct,
+    · simp [B, v, skewRotationHalfMatrix, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
+      div_eq_mul_inv, mul_comm]
+    · simpa [B, v, skewRotationHalfMatrix, Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct,
         Fin.sum_univ_two] using h_snd.symm
   exact Module.End.hasEigenvalue_of_hasEigenvector
     (Module.End.hasEigenvector_iff.mpr ⟨Module.End.mem_eigenspace_iff.mpr hv_eq, hv_ne⟩)
 
 /-- Non-degenerate planar witness for Ostrowski's theorem: `skewRotationHalfMatrix` has no real
-eigenvalues, complexified eigenvalues `± Complex.I / 2`, and `realMatrixSpectralRadius = 1 / 2 < 1`,
+eigenvalues, complexified eigenvalues `± Complex.I / 2`, and `realSpectralRadius = 1 / 2 < 1`,
 and the nonlinear map `skewRotationCubicMap` converges locally to `0` at linear rate `3 / 4`. -/
-theorem ostrowski_skewRotation_finTwo_witness :
+example :
     (∀ x : ℝ, ¬ Module.End.HasEigenvalue (Matrix.toLin' skewRotationHalfMatrix) x) ∧
     Module.End.HasEigenvalue
       (Matrix.toLin' (skewRotationHalfMatrix.map Complex.ofReal)) (Complex.I / 2) ∧
@@ -621,8 +581,8 @@ theorem ostrowski_skewRotation_finTwo_witness :
     (∀ μ : ℂ,
       Module.End.HasEigenvalue (Matrix.toLin' (skewRotationHalfMatrix.map Complex.ofReal)) μ →
         μ = Complex.I / 2 ∨ μ = -(Complex.I / 2)) ∧
-    realMatrixSpectralRadius skewRotationHalfMatrix = 1 / 2 ∧
-    realMatrixSpectralRadius skewRotationHalfMatrix < 1 ∧
+    skewRotationHalfMatrix.realSpectralRadius = 1 / 2 ∧
+    skewRotationHalfMatrix.realSpectralRadius < 1 ∧
     skewRotationCubicMap 0 = 0 ∧
     skewRotationCubicMap ((2 : ℝ) • EuclideanSpace.single 0 1) ≠
       (2 : ℝ) • skewRotationCubicMap (EuclideanSpace.single 0 1) ∧
@@ -638,10 +598,10 @@ theorem ostrowski_skewRotation_finTwo_witness :
     rw [Module.End.hasEigenvector_iff, Module.End.mem_eigenspace_iff] at hv
     obtain ⟨hv_eq, hv_ne⟩ := hv
     have h0 : -(2⁻¹ * v 1) = x * v 0 := by
-      simpa [skewRotationHalfMatrix, Matrix.toLin'_apply, Matrix.mulVec, dotProduct,
+      simpa [skewRotationHalfMatrix, Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct,
         Fin.sum_univ_two] using congr_fun hv_eq 0
     have h1 : 2⁻¹ * v 0 = x * v 1 := by
-      simpa [skewRotationHalfMatrix, Matrix.toLin'_apply, Matrix.mulVec, dotProduct,
+      simpa [skewRotationHalfMatrix, Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct,
         Fin.sum_univ_two] using congr_fun hv_eq 1
     have h_sq : (v 0) ^ 2 + (v 1) ^ 2 = 0 := calc
       (v 0) ^ 2 + (v 1) ^ 2 = 2 * ((2⁻¹ * v 0) * v 0 - (-(2⁻¹ * v 1)) * v 1) := by ring
@@ -663,10 +623,10 @@ theorem ostrowski_skewRotation_finTwo_witness :
     rw [Module.End.hasEigenvector_iff, Module.End.mem_eigenspace_iff] at hv
     obtain ⟨hv_eq, hv_ne⟩ := hv
     have h0 : -((2 : ℂ)⁻¹ * v 1) = μ * v 0 := by
-      simpa [skewRotationHalfMatrix, Matrix.toLin'_apply, Matrix.mulVec, dotProduct,
+      simpa [skewRotationHalfMatrix, Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct,
         Fin.sum_univ_two] using congr_fun hv_eq 0
     have h1 : (2 : ℂ)⁻¹ * v 0 = μ * v 1 := by
-      simpa [skewRotationHalfMatrix, Matrix.toLin'_apply, Matrix.mulVec, dotProduct,
+      simpa [skewRotationHalfMatrix, Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct,
         Fin.sum_univ_two] using congr_fun hv_eq 1
     have h_quad : (μ - Complex.I / 2) * (μ + Complex.I / 2) = μ ^ 2 + 1 / 4 := by
       calc
@@ -688,13 +648,13 @@ theorem ostrowski_skewRotation_finTwo_witness :
     · exact (mul_eq_zero.mp hfac).imp sub_eq_zero.mp add_eq_zero_iff_eq_neg.mp
     · exact False.elim (hv_ne (funext (Fin.forall_fin_two.mpr
         ⟨(mul_eq_zero.mp h_p0).resolve_left hfac, (mul_eq_zero.mp h_p1).resolve_left hfac⟩)))
-  have h_rho_eq : realMatrixSpectralRadius skewRotationHalfMatrix = 1 / 2 := by
+  have h_rho_eq : skewRotationHalfMatrix.realSpectralRadius = 1 / 2 := by
     refine le_antisymm (le_of_forall_pos_lt_add fun ε hε ↦ ?_) ?_
-    · refine realMatrixSpectralRadius_lt_of_forall_eigenvalue_lt (by linarith) fun μ hμ ↦ ?_
+    · refine realSpectralRadius_lt_of_forall_eigenvalue_lt (by linarith) fun μ hμ ↦ ?_
       rcases h_eig_only μ hμ with rfl | rfl <;> simp <;> linarith
     · have h_norm : ‖(Complex.I / 2 : ℂ)‖ = 1 / 2 := by simp
-      exact h_norm ▸ norm_eigenvalue_le_realMatrixSpectralRadius h_eig_pos
-  have h_rho_lt_one : realMatrixSpectralRadius skewRotationHalfMatrix < 1 := by linarith [h_rho_eq]
+      exact h_norm ▸ norm_eigenvalue_le_realSpectralRadius h_eig_pos
+  have h_rho_lt_one : skewRotationHalfMatrix.realSpectralRadius < 1 := by linarith [h_rho_eq]
   have h_fix : skewRotationCubicMap 0 = 0 := by simp [skewRotationCubicMap]
   have h_nonlin : skewRotationCubicMap ((2 : ℝ) • EuclideanSpace.single 0 1) ≠
       (2 : ℝ) • skewRotationCubicMap (EuclideanSpace.single 0 1) := by
@@ -719,7 +679,7 @@ theorem ostrowski_skewRotation_finTwo_witness :
   refine ⟨h_no_real, h_eig_pos, h_eig_neg, h_eig_only, h_rho_eq, h_rho_lt_one, h_fix, h_nonlin,
     h_fderiv, δ, hδ, C, hC, fun x₀ hx₀ ↦ ?_⟩
   obtain ⟨h_rate, h_lim⟩ := h_conv x₀ hx₀
-  have h_34 : realMatrixSpectralRadius skewRotationHalfMatrix + 1 / 4 = 3 / 4 := by
+  have h_34 : skewRotationHalfMatrix.realSpectralRadius + 1 / 4 = 3 / 4 := by
     rw [h_rho_eq]; norm_num
   refine ⟨fun j ↦ ?_, h_lim⟩
   have hj := h_rate j

@@ -245,12 +245,12 @@ private lemma finFourLinearEquiv_doubleCoverMatrix_mulVec (a b : ℍ[ℝ]) (v : 
   rw [finFourLinearEquiv_symm_eq_repr, doubleCoverMatrix, hv, LinearMap.toMatrix_mulVec_repr]; rfl
 
 /-- Quaternionic double cover `unitary ℍ[ℝ] × unitary ℍ[ℝ] →* SO(4)` sending `(a, b)` to the
-matrix of `x ↦ a.1 * x * (star b).1` in the standard basis `(1, i, j, k)`. -/
+matrix of `x ↦ a.val * x * (star b).val` in the standard basis `(1, i, j, k)`. -/
 noncomputable def doubleCoverSO4 :
     unitary ℍ[ℝ] × unitary ℍ[ℝ] →* Matrix.specialOrthogonalGroup (Fin 4) ℝ where
-  toFun p := ⟨doubleCoverMatrix p.1.1 p.2.1, by
-    have ha : normSq p.1.1 = 1 := (mem_unitary_iff_normSq_eq_one p.1.1).mp p.1.2
-    have hb : normSq p.2.1 = 1 := (mem_unitary_iff_normSq_eq_one p.2.1).mp p.2.2
+  toFun p := ⟨doubleCoverMatrix p.1.val p.2.val, by
+    have ha : normSq p.1.val = 1 := (mem_unitary_iff_normSq_eq_one p.1.val).mp p.1.property
+    have hb : normSq p.2.val = 1 := (mem_unitary_iff_normSq_eq_one p.2.val).mp p.2.property
     rw [Matrix.mem_specialOrthogonalGroup_iff]
     refine ⟨orthogonal_of_dotProduct_mulVec fun v ↦ ?_, ?_⟩
     · rw [dotProduct_self_eq_normSq, finFourLinearEquiv_doubleCoverMatrix_mulVec,
@@ -264,12 +264,12 @@ noncomputable def doubleCoverSO4 :
     simp only [Prod.fst_one, Prod.snd_one, OneMemClass.coe_one, doubleCoverMatrix, star_one,
       LinearMap.mulLeft_one, LinearMap.mulRight_one, LinearMap.id_comp, LinearMap.toMatrix_id]
   map_mul' p q := Subtype.ext <| by
-    have hcomp : ((LinearMap.mulRight ℝ (star (p.2.1 * q.2.1))).comp
-          (LinearMap.mulLeft ℝ (p.1.1 * q.1.1))) =
-        ((LinearMap.mulRight ℝ (star p.2.1)).comp (LinearMap.mulLeft ℝ p.1.1)).comp
-          ((LinearMap.mulRight ℝ (star q.2.1)).comp (LinearMap.mulLeft ℝ q.1.1)) :=
+    have hcomp : ((LinearMap.mulRight ℝ (star (p.2.val * q.2.val))).comp
+          (LinearMap.mulLeft ℝ (p.1.val * q.1.val))) =
+        ((LinearMap.mulRight ℝ (star p.2.val)).comp (LinearMap.mulLeft ℝ p.1.val)).comp
+          ((LinearMap.mulRight ℝ (star q.2.val)).comp (LinearMap.mulLeft ℝ q.1.val)) :=
       LinearMap.ext fun x ↦ by simp [mul_assoc]
-    change doubleCoverMatrix (p.1.1 * q.1.1) (p.2.1 * q.2.1) = _
+    change doubleCoverMatrix (p.1.val * q.1.val) (p.2.val * q.2.val) = _
     rw [doubleCoverMatrix, hcomp,
       LinearMap.toMatrix_comp _ (QuaternionAlgebra.basisOneIJK (-1 : ℝ) 0 (-1))]; rfl
 
@@ -277,19 +277,19 @@ theorem doubleCoverSO4_def (p : unitary ℍ[ℝ] × unitary ℍ[ℝ]) :
     (doubleCoverSO4 p : Matrix (Fin 4) (Fin 4) ℝ) =
       LinearMap.toMatrix (QuaternionAlgebra.basisOneIJK (-1 : ℝ) 0 (-1))
         (QuaternionAlgebra.basisOneIJK (-1 : ℝ) 0 (-1))
-        ((LinearMap.mulRight ℝ (star p.2.1)).comp (LinearMap.mulLeft ℝ p.1.1)) := (rfl)
+        ((LinearMap.mulRight ℝ (star p.2.val)).comp (LinearMap.mulLeft ℝ p.1.val)) := (rfl)
 
-/-- Action formula for `doubleCoverSO4`: `(doubleCoverSO4 (a, b)).1 *ᵥ v` represents
-`a.1 * finFourLinearEquiv v * (star b).1`. -/
+/-- Action formula for `doubleCoverSO4`: `(doubleCoverSO4 (a, b)).val *ᵥ v` represents
+`a.val * finFourLinearEquiv v * (star b).val`. -/
 @[grind =] theorem finFourLinearEquiv_doubleCoverSO4_mulVec (a b : unitary ℍ[ℝ])
     (v : Fin 4 → ℝ) :
-    finFourLinearEquiv ((doubleCoverSO4 (a, b)).1 *ᵥ v) =
-      a.1 * finFourLinearEquiv v * (star b).1 := by
-  rw [Unitary.coe_star]; exact finFourLinearEquiv_doubleCoverMatrix_mulVec a.1 b.1 v
+    finFourLinearEquiv ((doubleCoverSO4 (a, b)).val *ᵥ v) =
+      a.val * finFourLinearEquiv v * (star b).val := by
+  rw [Unitary.coe_star]; exact finFourLinearEquiv_doubleCoverMatrix_mulVec a.val b.val v
 
 @[simp, grind =] theorem doubleCoverSO4_mulVec (a b : unitary ℍ[ℝ]) (v : Fin 4 → ℝ) :
-    (doubleCoverSO4 (a, b)).1 *ᵥ v =
-      finFourLinearEquiv.symm (a.1 * finFourLinearEquiv v * (star b).1) := by
+    (doubleCoverSO4 (a, b)).val *ᵥ v =
+      finFourLinearEquiv.symm (a.val * finFourLinearEquiv v * (star b).val) := by
   rw [← finFourLinearEquiv_doubleCoverSO4_mulVec, LinearEquiv.symm_apply_apply]
 
 @[simp, grind =] theorem doubleCoverSO4_neg_neg (a b : unitary ℍ[ℝ]) :
@@ -302,24 +302,26 @@ theorem doubleCoverSO4_def (p : unitary ℍ[ℝ] × unitary ℍ[ℝ]) :
 theorem doubleCoverSO4_eq_one_iff (p : unitary ℍ[ℝ] × unitary ℍ[ℝ]) :
     doubleCoverSO4 p = 1 ↔ p = (1, 1) ∨ p = (-1, -1) := by
   rcases p with ⟨a, b⟩; refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have hact : ∀ q : ℍ[ℝ], a.1 * q * star b.1 = q := fun q ↦ by
-      have hm : (doubleCoverSO4 (a, b)).1 *ᵥ finFourLinearEquiv.symm q =
+  · have hact : ∀ q : ℍ[ℝ], a.val * q * star b.val = q := fun q ↦ by
+      have hm : (doubleCoverSO4 (a, b)).val *ᵥ finFourLinearEquiv.symm q =
           finFourLinearEquiv.symm q := by rw [h]; simp
       have hfq := finFourLinearEquiv_doubleCoverSO4_mulVec a b (finFourLinearEquiv.symm q)
       rw [hm, LinearEquiv.apply_symm_apply, Unitary.coe_star] at hfq; exact hfq.symm
-    have hab : a.1 = b.1 := by
-      have h1 : a.1 * star b.1 = 1 := by simpa using hact 1
-      calc a.1 = (a.1 * star b.1) * b.1 := by rw [mul_assoc, Unitary.coe_star_mul_self b, mul_one]
-        _ = b.1 := by rw [h1, one_mul]
-    have hcenter : a.1 ∈ Subalgebra.center ℝ ℍ[ℝ] := Subalgebra.mem_center_iff.mpr fun q ↦ by
+    have hab : a.val = b.val := by
+      have h1 : a.val * star b.val = 1 := by simpa using hact 1
+      calc a.val = (a.val * star b.val) * b.val := by
+            rw [mul_assoc, Unitary.coe_star_mul_self b, mul_one]
+        _ = b.val := by rw [h1, one_mul]
+    have hcenter : a.val ∈ Subalgebra.center ℝ ℍ[ℝ] := Subalgebra.mem_center_iff.mpr fun q ↦ by
       have hq := hact q; rw [hab] at hq; rw [hab]
-      calc q * b.1 = (b.1 * q * star b.1) * b.1 := by rw [hq]
-        _ = b.1 * q := by rw [mul_assoc, mul_assoc, Unitary.coe_star_mul_self b, mul_one]
+      calc q * b.val = (b.val * q * star b.val) * b.val := by rw [hq]
+        _ = b.val * q := by rw [mul_assoc, mul_assoc, Unitary.coe_star_mul_self b, mul_one]
     rw [TauCeti.Quaternion.center_eq_bot (mul_right_injective₀ two_ne_zero), Algebra.mem_bot]
       at hcenter
-    obtain ⟨r, hr⟩ := hcenter; have hr_coe : (r : ℍ[ℝ]) = a.1 := by simpa using hr
+    obtain ⟨r, hr⟩ := hcenter; have hr_coe : (r : ℍ[ℝ]) = a.val := by simpa using hr
     have hnorm : r ^ 2 = 1 := by
-      have ha := (mem_unitary_iff_normSq_eq_one a.1).mp a.2; rwa [← hr_coe, normSq_coe] at ha
+      have ha := (mem_unitary_iff_normSq_eq_one a.val).mp a.property
+      rwa [← hr_coe, normSq_coe] at ha
     rcases sq_eq_one_iff.mp hnorm with rfl | rfl
     · left; have ha1 : a = 1 := Subtype.ext (by simpa using hr_coe.symm)
       exact Prod.ext ha1 (Subtype.ext (hab.symm.trans (congrArg Subtype.val ha1)))
@@ -339,47 +341,48 @@ theorem doubleCoverSO4_eq_one_iff (p : unitary ℍ[ℝ] × unitary ℍ[ℝ]) :
 /-- The kernel of `Quaternion.doubleCoverSO4` has cardinality `2`. -/
 theorem card_ker_doubleCoverSO4 : Nat.card doubleCoverSO4.ker = 2 := by
   have hne : ((1, 1) : unitary ℍ[ℝ] × unitary ℍ[ℝ]) ≠ (-1, -1) := fun h ↦ by
-    have h1 := congrArg (fun x : unitary ℍ[ℝ] × unitary ℍ[ℝ] ↦ x.1.1.re) h
+    have h1 := congrArg (fun x : unitary ℍ[ℝ] × unitary ℍ[ℝ] ↦ x.1.val.re) h
     simp only [OneMemClass.coe_one, re_one, Unitary.coe_neg, re_neg] at h1; norm_num at h1
   let e : Fin 2 ≃ doubleCoverSO4.ker :=
     { toFun := fun i ↦ if i = 0 then ⟨(1, 1), (mem_ker_doubleCoverSO4_iff _).mpr (Or.inl rfl)⟩
         else ⟨(-1, -1), (mem_ker_doubleCoverSO4_iff _).mpr (Or.inr rfl)⟩
-      invFun := fun x ↦ by classical exact if x.1 = (1, 1) then 0 else 1
+      invFun := fun x ↦ by classical exact if x.val = (1, 1) then 0 else 1
       left_inv := fun i ↦ by fin_cases i <;> simp [hne.symm]
       right_inv := fun x ↦ by
-        rcases (mem_ker_doubleCoverSO4_iff x.1).mp x.2 with hx | hx <;>
+        rcases (mem_ker_doubleCoverSO4_iff x.val).mp x.property with hx | hx <;>
           exact Subtype.ext (by simp [hx, hne.symm]) }
   simpa using Nat.card_congr e.symm
 
-/-- Fixed-point criterion: `(doubleCoverSO4 (a, b)).1 *ᵥ v = v` iff `a.1 * q = q * b.1` for
+/-- Fixed-point criterion: `(doubleCoverSO4 (a, b)).val *ᵥ v = v` iff `a.val * q = q * b.val` for
 `q = finFourLinearEquiv v`. -/
 theorem doubleCoverSO4_mulVec_eq_self_iff (a b : unitary ℍ[ℝ]) (v : Fin 4 → ℝ) :
-    (doubleCoverSO4 (a, b)).1 *ᵥ v = v ↔
-      ∃ q : ℍ[ℝ], q = finFourLinearEquiv v ∧ a.1 * q = q * b.1 := by
+    (doubleCoverSO4 (a, b)).val *ᵥ v = v ↔
+      ∃ q : ℍ[ℝ], q = finFourLinearEquiv v ∧ a.val * q = q * b.val := by
   refine ⟨fun hv ↦ ⟨finFourLinearEquiv v, rfl, ?_⟩, fun ⟨_, rfl, hq⟩ ↦ ?_⟩
   · have hfq := finFourLinearEquiv_doubleCoverSO4_mulVec a b v; rw [hv, Unitary.coe_star] at hfq
-    calc a.1 * finFourLinearEquiv v
-        = (a.1 * finFourLinearEquiv v * star b.1) * b.1 := by
+    calc a.val * finFourLinearEquiv v
+        = (a.val * finFourLinearEquiv v * star b.val) * b.val := by
           rw [mul_assoc, mul_assoc, Unitary.coe_star_mul_self b, mul_one]
-      _ = finFourLinearEquiv v * b.1 := by rw [← hfq]
+      _ = finFourLinearEquiv v * b.val := by rw [← hfq]
   · apply finFourLinearEquiv.injective
-    have hb_mul : b.1 * star b.1 = 1 := Unitary.coe_mul_star_self b
+    have hb_mul : b.val * star b.val = 1 := Unitary.coe_mul_star_self b
     rw [finFourLinearEquiv_doubleCoverSO4_mulVec, Unitary.coe_star, hq, mul_assoc, hb_mul, mul_one]
 
-/-- Reduced-trace obstruction: if `doubleCoverSO4 (a, b)` fixes `v ≠ 0`, then `a.1.re = b.1.re`. -/
+/-- Reduced-trace obstruction: if `doubleCoverSO4 (a, b)` fixes `v ≠ 0`, then
+`a.val.re = b.val.re`. -/
 theorem fixed_point_imp_re_eq {a b : unitary ℍ[ℝ]} {v : Fin 4 → ℝ} (hv : v ≠ 0)
-    (hfix : (doubleCoverSO4 (a, b)).1 *ᵥ v = v) : a.1.re = b.1.re := by
+    (hfix : (doubleCoverSO4 (a, b)).val *ᵥ v = v) : a.val.re = b.val.re := by
   obtain ⟨q, hq_eq, hq⟩ := (doubleCoverSO4_mulVec_eq_self_iff a b v).mp hfix
   have hq0 : q ≠ 0 := hq_eq ▸ finFourLinearEquiv.map_ne_zero_iff.mpr hv
-  have ha : a.1 = q * (b.1 * q⁻¹) := by
+  have ha : a.val = q * (b.val * q⁻¹) := by
     rw [← mul_assoc, ← hq, mul_assoc, mul_inv_cancel₀ hq0, mul_one]
-  rw [ha, QuaternionAlgebra.re_mul_comm (-1 : ℝ) (-1 : ℝ) q (b.1 * q⁻¹), mul_assoc,
+  rw [ha, QuaternionAlgebra.re_mul_comm (-1 : ℝ) (-1 : ℝ) q (b.val * q⁻¹), mul_assoc,
     inv_mul_cancel₀ hq0, mul_one]
 
-/-- Free-action criterion on `ℝ⁴ \ {0}`: if `a.1.re ≠ b.1.re`, then `doubleCoverSO4 (a, b)` has no
-nonzero fixed vectors. -/
-theorem doubleCoverSO4_mulVec_ne_self_of_re_ne {a b : unitary ℍ[ℝ]} (hre : a.1.re ≠ b.1.re)
-    {v : Fin 4 → ℝ} (hv : v ≠ 0) : (doubleCoverSO4 (a, b)).1 *ᵥ v ≠ v :=
+/-- Free-action criterion on `ℝ⁴ \ {0}`: if `a.val.re ≠ b.val.re`, then `doubleCoverSO4 (a, b)`
+has no nonzero fixed vectors. -/
+theorem doubleCoverSO4_mulVec_ne_self_of_re_ne {a b : unitary ℍ[ℝ]} (hre : a.val.re ≠ b.val.re)
+    {v : Fin 4 → ℝ} (hv : v ≠ 0) : (doubleCoverSO4 (a, b)).val *ᵥ v ≠ v :=
   fun hfix ↦ hre (fixed_point_imp_re_eq hv hfix)
 
 /-! ### 4. Canonical embedding `U(2) →* SO(4)` and orientation-reversing `O(4)` conjugation -/
@@ -421,9 +424,9 @@ private lemma complexMatrixToRealMatrix_mulVec (M : Matrix (Fin 2) (Fin 2) ℂ) 
 /-- Canonical injective embedding `U(2) →* SO(4)` via `finFourToFinTwoComplex`. -/
 noncomputable def u2ToSO4 :
     Matrix.unitaryGroup (Fin 2) ℂ →* Matrix.specialOrthogonalGroup (Fin 4) ℝ where
-  toFun g := ⟨complexMatrixToRealMatrix g.1, by
+  toFun g := ⟨complexMatrixToRealMatrix g.val, by
     rw [Matrix.mem_specialOrthogonalGroup_iff]
-    have hstar : g.1ᴴ * g.1 = 1 := Matrix.UnitaryGroup.star_mul_self g
+    have hstar : g.valᴴ * g.val = 1 := Matrix.UnitaryGroup.star_mul_self g
     refine ⟨orthogonal_of_dotProduct_mulVec fun v ↦ ?_, ?_⟩
     · have hn : ∀ u : Fin 4 → ℝ,
           ((u ⬝ᵥ u : ℝ) : ℂ) = star (finFourToFinTwoComplex u) ⬝ᵥ finFourToFinTwoComplex u :=
@@ -435,14 +438,14 @@ noncomputable def u2ToSO4 :
         Matrix.vecMul_one]
     · rw [complexMatrixToRealMatrix, LinearMap.det_toMatrix']
       have hconj : finFourToFinTwoComplex.symm.toLinearMap.comp
-            (((Matrix.toLin' g.1).restrictScalars ℝ).comp finFourToFinTwoComplex.toLinearMap) =
+            (((Matrix.toLin' g.val).restrictScalars ℝ).comp finFourToFinTwoComplex.toLinearMap) =
           (finFourToFinTwoComplex.symm : (Fin 2 → ℂ) →ₗ[ℝ] (Fin 4 → ℝ)) ∘ₗ
-            ((Matrix.toLin' g.1).restrictScalars ℝ) ∘ₗ
+            ((Matrix.toLin' g.val).restrictScalars ℝ) ∘ₗ
             (finFourToFinTwoComplex.symm.symm : (Fin 4 → ℝ) →ₗ[ℝ] (Fin 2 → ℂ)) :=
         LinearMap.ext fun _ ↦ rfl
       rw [hconj, LinearMap.det_conj, LinearMap.det_restrictScalars, Algebra.norm_complex_apply,
-        LinearMap.det_toLin']
-      have hdet : (g.1ᴴ * g.1).det = 1 := by rw [hstar, Matrix.det_one]
+        Matrix.toLin'_apply', Matrix.det_mulVecLin]
+      have hdet : (g.valᴴ * g.val).det = 1 := by rw [hstar, Matrix.det_one]
       rw [Matrix.det_mul, Matrix.det_conjTranspose, Complex.star_def, mul_comm, Complex.mul_conj,
         Complex.ofReal_eq_one] at hdet; exact hdet⟩
   map_one' := Subtype.ext <| Matrix.ext_of_mulVec_single fun i ↦ by
@@ -450,23 +453,24 @@ noncomputable def u2ToSO4 :
     rw [complexMatrixToRealMatrix_mulVec, Matrix.one_mulVec, LinearEquiv.symm_apply_apply,
       Matrix.one_mulVec]
   map_mul' g h := Subtype.ext <| Matrix.ext_of_mulVec_single fun i ↦ by
-    change complexMatrixToRealMatrix (g.1 * h.1) *ᵥ Pi.single i 1 =
-      (complexMatrixToRealMatrix g.1 * complexMatrixToRealMatrix h.1) *ᵥ Pi.single i 1
+    change complexMatrixToRealMatrix (g.val * h.val) *ᵥ Pi.single i 1 =
+      (complexMatrixToRealMatrix g.val * complexMatrixToRealMatrix h.val) *ᵥ Pi.single i 1
     rw [← Matrix.mulVec_mulVec, complexMatrixToRealMatrix_mulVec, complexMatrixToRealMatrix_mulVec,
       complexMatrixToRealMatrix_mulVec, LinearEquiv.apply_symm_apply, Matrix.mulVec_mulVec]
 
 theorem u2ToSO4_def (g : Matrix.unitaryGroup (Fin 2) ℂ) :
     (u2ToSO4 g : Matrix (Fin 4) (Fin 4) ℝ) =
       LinearMap.toMatrix' (finFourToFinTwoComplex.symm.toLinearMap.comp
-        (((Matrix.toLin' g.1).restrictScalars ℝ).comp finFourToFinTwoComplex.toLinearMap)) := (rfl)
+        (((Matrix.toLin' g.val).restrictScalars ℝ).comp finFourToFinTwoComplex.toLinearMap)) :=
+  (rfl)
 
 @[simp, grind =] theorem u2ToSO4_mulVec (g : Matrix.unitaryGroup (Fin 2) ℂ) (v : Fin 4 → ℝ) :
-    (u2ToSO4 g).1 *ᵥ v = finFourToFinTwoComplex.symm (g.1 *ᵥ finFourToFinTwoComplex v) :=
-  complexMatrixToRealMatrix_mulVec g.1 v
+    (u2ToSO4 g).val *ᵥ v = finFourToFinTwoComplex.symm (g.val *ᵥ finFourToFinTwoComplex v) :=
+  complexMatrixToRealMatrix_mulVec g.val v
 
 @[grind =] theorem finFourToFinTwoComplex_u2ToSO4_mulVec (g : Matrix.unitaryGroup (Fin 2) ℂ)
     (v : Fin 4 → ℝ) :
-    finFourToFinTwoComplex ((u2ToSO4 g).1 *ᵥ v) = g.1 *ᵥ finFourToFinTwoComplex v := by
+    finFourToFinTwoComplex ((u2ToSO4 g).val *ᵥ v) = g.val *ᵥ finFourToFinTwoComplex v := by
   rw [u2ToSO4_mulVec, LinearEquiv.apply_symm_apply]
 
 /-- `Quaternion.u2ToSO4` is injective. -/
@@ -478,9 +482,9 @@ theorem u2ToSO4_injective : Function.Injective u2ToSO4 := fun g h hgh ↦
     rwa [finFourToFinTwoComplex_u2ToSO4_mulVec, finFourToFinTwoComplex_u2ToSO4_mulVec,
       LinearEquiv.apply_symm_apply] at hv
 
-/-- `u2ToSO4 g` fixes a nonzero vector in `ℝ⁴` iff `det (g.1 - 1) = 0`. -/
+/-- `u2ToSO4 g` fixes a nonzero vector in `ℝ⁴` iff `det (g.val - 1) = 0`. -/
 theorem exists_u2ToSO4_mulVec_eq_self_iff (g : Matrix.unitaryGroup (Fin 2) ℂ) :
-    (∃ v : Fin 4 → ℝ, v ≠ 0 ∧ (u2ToSO4 g).1 *ᵥ v = v) ↔ (g.1 - 1).det = 0 := by
+    (∃ v : Fin 4 → ℝ, v ≠ 0 ∧ (u2ToSO4 g).val *ᵥ v = v) ↔ (g.val - 1).det = 0 := by
   rw [← Matrix.exists_mulVec_eq_zero_iff]
   refine ⟨fun ⟨v, hv, hfix⟩ ↦
     ⟨finFourToFinTwoComplex v, finFourToFinTwoComplex.map_ne_zero_iff.mpr hv, ?_⟩,
@@ -492,31 +496,33 @@ theorem exists_u2ToSO4_mulVec_eq_self_iff (g : Matrix.unitaryGroup (Fin 2) ℂ) 
     rw [finFourToFinTwoComplex_u2ToSO4_mulVec, LinearEquiv.apply_symm_apply]
     rwa [Matrix.sub_mulVec, Matrix.one_mulVec, sub_eq_zero] at hzero
 
-/-- Free-action criterion for `u2ToSO4 g` on `ℝ⁴ \ {0}` when `(g.1 - 1).det ≠ 0`. -/
+/-- Free-action criterion for `u2ToSO4 g` on `ℝ⁴ \ {0}` when `(g.val - 1).det ≠ 0`. -/
 theorem u2ToSO4_mulVec_ne_self_of_det_ne_zero {g : Matrix.unitaryGroup (Fin 2) ℂ}
-    (hdet : (g.1 - 1).det ≠ 0) {v : Fin 4 → ℝ} (hv : v ≠ 0) : (u2ToSO4 g).1 *ᵥ v ≠ v :=
+    (hdet : (g.val - 1).det ≠ 0) {v : Fin 4 → ℝ} (hv : v ≠ 0) : (u2ToSO4 g).val *ᵥ v ≠ v :=
   fun hfix ↦ hdet ((exists_u2ToSO4_mulVec_eq_self_iff g).mp ⟨v, hv, hfix⟩)
 
-/-- The `2 × 2` unitary matrix `(cos θ + i sin θ) • (unitaryEquivSpecialUnitaryGroup (star b)).1ᵀ`
-representing `(unitCircleQuat θ, b) ∈ S¹ × S³` in `U(2)`. -/
+/-- The `2 × 2` unitary matrix
+`(cos θ + i sin θ) • (unitaryEquivSpecialUnitaryGroup (star b)).valᵀ` representing
+`(unitCircleQuat θ, b) ∈ S¹ × S³` in `U(2)`. -/
 noncomputable def unitCirclePairToU2 (θ : ℝ) (b : unitary ℍ[ℝ]) :
     Matrix.unitaryGroup (Fin 2) ℂ :=
-  ⟨(⟨Real.cos θ, Real.sin θ⟩ : ℂ) • (unitaryEquivSpecialUnitaryGroup (star b)).1ᵀ, by
+  ⟨(⟨Real.cos θ, Real.sin θ⟩ : ℂ) • (unitaryEquivSpecialUnitaryGroup (star b)).valᵀ, by
     have heθ : star (⟨Real.cos θ, Real.sin θ⟩ : ℂ) * ⟨Real.cos θ, Real.sin θ⟩ = 1 := by
       apply Complex.ext
       · simp [← sq, Real.cos_sq_add_sin_sq θ]
       · simp [mul_comm]
     have hT := Matrix.mem_unitaryGroup_iff'.mp <|
-      Matrix.transpose_mem_unitaryGroup_iff.mpr (unitaryEquivSpecialUnitaryGroup (star b)).2.1
+      Matrix.transpose_mem_unitaryGroup_iff.mpr
+        (unitaryEquivSpecialUnitaryGroup (star b)).property.1
     rw [Matrix.mem_unitaryGroup_iff']
     change ((⟨Real.cos θ, Real.sin θ⟩ : ℂ) •
-      (unitaryEquivSpecialUnitaryGroup (star b)).1ᵀ)ᴴ * _ = 1
+      (unitaryEquivSpecialUnitaryGroup (star b)).valᵀ)ᴴ * _ = 1
     rw [Matrix.conjTranspose_smul, smul_mul_smul_comm, heθ, one_smul]; exact hT⟩
 
 theorem unitCirclePairToU2_def (θ : ℝ) (b : unitary ℍ[ℝ]) :
     (unitCirclePairToU2 θ b : Matrix (Fin 2) (Fin 2) ℂ) =
-      (⟨Real.cos θ, Real.sin θ⟩ : ℂ) • (toComplexMatrix (star b.1))ᵀ := by
-  change (⟨Real.cos θ, Real.sin θ⟩ : ℂ) • (unitaryEquivSpecialUnitaryGroup (star b)).1ᵀ = _
+      (⟨Real.cos θ, Real.sin θ⟩ : ℂ) • (toComplexMatrix (star b.val))ᵀ := by
+  change (⟨Real.cos θ, Real.sin θ⟩ : ℂ) • (unitaryEquivSpecialUnitaryGroup (star b)).valᵀ = _
   rw [coe_unitaryEquivSpecialUnitaryGroup_apply, Unitary.coe_star]
 
 /-- Compatibility `u2ToSO4 (unitCirclePairToU2 θ b) = doubleCoverSO4 (unitCircleQuat θ, b)`. -/
@@ -527,8 +533,8 @@ theorem u2ToSO4_unitCirclePairToU2 (θ : ℝ) (b : unitary ℍ[ℝ]) :
   have hprod : ∀ u : Fin 4 → ℝ, finFourLinearEquiv u =
       complexProdLinearEquiv (finFourToFinTwoComplex u 0, finFourToFinTwoComplex u 1) := fun u ↦ by
     rw [← finFourToComplexProd_eq_finTwo, complexProdLinearEquiv_finFourToComplexProd]
-  have hb_prod : b.1 = complexProdLinearEquiv (⟨b.1.re, b.1.imI⟩, ⟨b.1.imJ, b.1.imK⟩) :=
-    (complexProdLinearEquiv_apply ⟨b.1.re, b.1.imI⟩ ⟨b.1.imJ, b.1.imK⟩).symm
+  have hb_prod : b.val = complexProdLinearEquiv (⟨b.val.re, b.val.imI⟩, ⟨b.val.imJ, b.val.imK⟩) :=
+    (complexProdLinearEquiv_apply ⟨b.val.re, b.val.imI⟩ ⟨b.val.imJ, b.val.imK⟩).symm
   rw [finFourLinearEquiv_doubleCoverSO4_mulVec, coe_unitCircleQuat_eq_coeComplex, hprod v,
     ofComplex_mul_complexProdLinearEquiv, Unitary.coe_star, hb_prod,
     complexProdLinearEquiv_mul_star, hprod _, finFourToFinTwoComplex_u2ToSO4_mulVec]
@@ -546,7 +552,7 @@ theorem quatConjO4_def :
     (quatConjO4 : Matrix (Fin 4) (Fin 4) ℝ) = Matrix.diagonal ![1, -1, -1, -1] := (rfl)
 
 @[grind =] theorem finFourLinearEquiv_quatConjO4_mulVec (v : Fin 4 → ℝ) :
-    finFourLinearEquiv (quatConjO4.1 *ᵥ v) = star (finFourLinearEquiv v) := by
+    finFourLinearEquiv (quatConjO4.val *ᵥ v) = star (finFourLinearEquiv v) := by
   change (⟨(Matrix.diagonal ![1, -1, -1, -1] *ᵥ v) 0, (Matrix.diagonal ![1, -1, -1, -1] *ᵥ v) 1,
     (Matrix.diagonal ![1, -1, -1, -1] *ᵥ v) 2, (Matrix.diagonal ![1, -1, -1, -1] *ᵥ v) 3⟩ :
       ℍ[ℝ]) = star (⟨v 0, v 1, v 2, v 3⟩ : ℍ[ℝ])
@@ -562,7 +568,8 @@ theorem quatConjO4_def :
 
 /-- Conjugating `doubleCoverSO4 (a, b)` by `quatConjO4` swaps the two unit-quaternion factors. -/
 theorem quatConjO4_conj_doubleCoverSO4 (a b : unitary ℍ[ℝ]) :
-    quatConjO4.1 * (doubleCoverSO4 (a, b)).1 * quatConjO4.1 = (doubleCoverSO4 (b, a)).1 :=
+    quatConjO4.val * (doubleCoverSO4 (a, b)).val * quatConjO4.val =
+      (doubleCoverSO4 (b, a)).val :=
   Matrix.ext_of_mulVec_single fun _ ↦ finFourLinearEquiv.injective <| by
     rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, finFourLinearEquiv_quatConjO4_mulVec,
       finFourLinearEquiv_doubleCoverSO4_mulVec, finFourLinearEquiv_quatConjO4_mulVec,
@@ -570,37 +577,41 @@ theorem quatConjO4_conj_doubleCoverSO4 (a b : unitary ℍ[ℝ]) :
     simp [Unitary.coe_star, mul_assoc]
 
 private lemma conj_quatConjO4_mem_so4 (g : Matrix.specialOrthogonalGroup (Fin 4) ℝ) :
-    quatConjO4.1 * g.1 * quatConjO4.1 ∈ Matrix.specialOrthogonalGroup (Fin 4) ℝ := by
-  have hg := Matrix.mem_specialOrthogonalGroup_iff.mp g.2
+    quatConjO4.val * g.val * quatConjO4.val ∈ Matrix.specialOrthogonalGroup (Fin 4) ℝ := by
+  have hg := Matrix.mem_specialOrthogonalGroup_iff.mp g.property
   rw [Matrix.mem_specialOrthogonalGroup_iff]
-  refine ⟨Submonoid.mul_mem _ (Submonoid.mul_mem _ quatConjO4.2 hg.1) quatConjO4.2, ?_⟩
+  refine ⟨Submonoid.mul_mem _ (Submonoid.mul_mem _ quatConjO4.property hg.1) quatConjO4.property,
+    ?_⟩
   rw [Matrix.det_mul, Matrix.det_mul, det_quatConjO4, hg.2]; norm_num
 
 private lemma conj_quatConjO4_involutive (g : Matrix.specialOrthogonalGroup (Fin 4) ℝ) :
-    quatConjO4.1 * (quatConjO4.1 * g.1 * quatConjO4.1) * quatConjO4.1 = g.1 := by
-  have hsq : quatConjO4.1 * quatConjO4.1 = 1 := congrArg Subtype.val quatConjO4_mul_self
+    quatConjO4.val * (quatConjO4.val * g.val * quatConjO4.val) * quatConjO4.val = g.val := by
+  have hsq : quatConjO4.val * quatConjO4.val = 1 := congrArg Subtype.val quatConjO4_mul_self
   rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hsq, Matrix.one_mul, Matrix.mul_assoc, hsq,
     Matrix.mul_one]
 
 /-- Orientation-reversing conjugation by `quatConjO4` as an involutive automorphism of `SO(4)`. -/
 def orientRevConjSO4 :
     Matrix.specialOrthogonalGroup (Fin 4) ℝ ≃* Matrix.specialOrthogonalGroup (Fin 4) ℝ where
-  toFun g := ⟨quatConjO4.1 * g.1 * quatConjO4.1, conj_quatConjO4_mem_so4 g⟩
-  invFun g := ⟨quatConjO4.1 * g.1 * quatConjO4.1, conj_quatConjO4_mem_so4 g⟩
+  toFun g := ⟨quatConjO4.val * g.val * quatConjO4.val, conj_quatConjO4_mem_so4 g⟩
+  invFun g := ⟨quatConjO4.val * g.val * quatConjO4.val, conj_quatConjO4_mem_so4 g⟩
   left_inv g := Subtype.ext (conj_quatConjO4_involutive g)
   right_inv g := Subtype.ext (conj_quatConjO4_involutive g)
   map_mul' g h := Subtype.ext <| by
-    have hsq : quatConjO4.1 * quatConjO4.1 = 1 := congrArg Subtype.val quatConjO4_mul_self
-    change quatConjO4.1 * (g.1 * h.1) * quatConjO4.1 =
-      (quatConjO4.1 * g.1 * quatConjO4.1) * (quatConjO4.1 * h.1 * quatConjO4.1)
-    calc quatConjO4.1 * (g.1 * h.1) * quatConjO4.1
-        = quatConjO4.1 * (g.1 * (quatConjO4.1 * quatConjO4.1) * h.1) * quatConjO4.1 := by
+    have hsq : quatConjO4.val * quatConjO4.val = 1 := congrArg Subtype.val quatConjO4_mul_self
+    change quatConjO4.val * (g.val * h.val) * quatConjO4.val =
+      (quatConjO4.val * g.val * quatConjO4.val) * (quatConjO4.val * h.val * quatConjO4.val)
+    calc quatConjO4.val * (g.val * h.val) * quatConjO4.val
+        = quatConjO4.val * (g.val * (quatConjO4.val * quatConjO4.val) * h.val) *
+            quatConjO4.val := by
           rw [hsq, Matrix.mul_one]
-      _ = (quatConjO4.1 * g.1 * quatConjO4.1) * (quatConjO4.1 * h.1 * quatConjO4.1) := by
+      _ = (quatConjO4.val * g.val * quatConjO4.val) *
+            (quatConjO4.val * h.val * quatConjO4.val) := by
           simp only [Matrix.mul_assoc]
 
 theorem orientRevConjSO4_def (g : Matrix.specialOrthogonalGroup (Fin 4) ℝ) :
-    (orientRevConjSO4 g : Matrix (Fin 4) (Fin 4) ℝ) = quatConjO4.1 * g.1 * quatConjO4.1 := (rfl)
+    (orientRevConjSO4 g : Matrix (Fin 4) (Fin 4) ℝ) =
+      quatConjO4.val * g.val * quatConjO4.val := (rfl)
 
 @[simp, grind =] theorem orientRevConjSO4_symm : orientRevConjSO4.symm = orientRevConjSO4 := (rfl)
 
@@ -637,8 +648,8 @@ theorem quatHopfOnePoint_complexProdLinearEquiv_of_eq_zero (z₁ : ℂ) :
   rw [h1, quatHopfOnePoint_complexProdLinearEquiv_of_eq_zero]
 
 @[simp, grind =] theorem quatHopfOnePoint_jUnitary :
-    quatHopfOnePoint jUnitary.1 = ((0 : ℂ) : OnePoint ℂ) := by
-  have hj : jUnitary.1 = complexProdLinearEquiv (0, 1) := by ext <;> simp [jUnitary_def]
+    quatHopfOnePoint jUnitary.val = ((0 : ℂ) : OnePoint ℂ) := by
+  have hj : jUnitary.val = complexProdLinearEquiv (0, 1) := by ext <;> simp [jUnitary_def]
   rw [hj, quatHopfOnePoint_complexProdLinearEquiv_of_ne_zero 0 one_ne_zero, zero_div]
 
 private noncomputable def onePointAntipodeFun (p : OnePoint ℂ) : OnePoint ℂ := by
@@ -706,7 +717,7 @@ theorem quatHopfOnePoint_ofComplex_mul {w : ℂ} (hw : w ≠ 0) (q : ℍ[ℝ]) :
 
 /-- Left multiplication by `unitCircleQuat θ` fixes `Quaternion.quatHopfOnePoint`. -/
 @[simp, grind =] theorem quatHopfOnePoint_unitCircleQuat_mul (θ : ℝ) (q : ℍ[ℝ]) :
-    quatHopfOnePoint ((unitCircleQuat θ).1 * q) = quatHopfOnePoint q := by
+    quatHopfOnePoint ((unitCircleQuat θ).val * q) = quatHopfOnePoint q := by
   have heθ : (⟨Real.cos θ, Real.sin θ⟩ : ℂ) ≠ 0 := fun h0 ↦ by
     have hnorm := congrArg Complex.normSq h0
     simp only [Complex.normSq_apply, map_zero] at hnorm; linarith [Real.cos_sq_add_sin_sq θ]
@@ -714,7 +725,7 @@ theorem quatHopfOnePoint_ofComplex_mul {w : ℂ} (hw : w ≠ 0) (q : ℍ[ℝ]) :
 
 /-- Left multiplication by `jUnitary` intertwines `quatHopfOnePoint` with `onePointAntipode`. -/
 theorem quatHopfOnePoint_jUnitary_mul {q : ℍ[ℝ]} (hq : q ≠ 0) :
-    quatHopfOnePoint (jUnitary.1 * q) = onePointAntipode (quatHopfOnePoint q) := by
+    quatHopfOnePoint (jUnitary.val * q) = onePointAntipode (quatHopfOnePoint q) := by
   rcases h : complexProdLinearEquiv.symm q with ⟨z₁, z₂⟩
   have hq_eq : q = complexProdLinearEquiv (z₁, z₂) := by rw [← h, LinearEquiv.apply_symm_apply]
   have hz_ne : (z₁, z₂) ≠ (0, 0) := fun h0 ↦ hq (hq_eq.trans (h0 ▸ map_zero _))
@@ -769,84 +780,88 @@ private lemma quatHopfOnePoint_mul_eq_hopfOnePointSection_mul {q : ℍ[ℝ]} (hq
       rw [hq_eq, ofComplex_mul_complexProdLinearEquiv, mul_div_cancel₀ z₁ hz₂, mul_one]
     rw [hsec, hscale, mul_assoc, quatHopfOnePoint_ofComplex_mul hz₂]
 
-private lemma coe_unitary_ne_zero (u : unitary ℍ[ℝ]) : u.1 ≠ 0 := fun h0 ↦ by
-  have hn := (mem_unitary_iff_normSq_eq_one u.1).mp u.2; rw [h0, map_zero] at hn; norm_num at hn
+private lemma coe_unitary_ne_zero (u : unitary ℍ[ℝ]) : u.val ≠ 0 := fun h0 ↦ by
+  have hn := (mem_unitary_iff_normSq_eq_one u.val).mp u.property
+  rw [h0, map_zero] at hn; norm_num at hn
 
 /-- Fractional-linear (Möbius) action of `b : unitary ℍ[ℝ]` on `OnePoint ℂ`, satisfying
-`quatHopfOnePoint (q * (star b).1) = hopfBaseAction b (quatHopfOnePoint q)` for `q ≠ 0`. -/
+`quatHopfOnePoint (q * (star b).val) = hopfBaseAction b (quatHopfOnePoint q)` for `q ≠ 0`. -/
 noncomputable def hopfBaseAction (b : unitary ℍ[ℝ]) : OnePoint ℂ ≃ OnePoint ℂ where
-  toFun p := quatHopfOnePoint (hopfOnePointSection p * (star b).1)
-  invFun p := quatHopfOnePoint (hopfOnePointSection p * b.1)
+  toFun p := quatHopfOnePoint (hopfOnePointSection p * (star b).val)
+  invFun p := quatHopfOnePoint (hopfOnePointSection p * b.val)
   left_inv p := by
-    have hb_mul : star b.1 * b.1 = 1 := Unitary.coe_star_mul_self b; dsimp only
+    have hb_mul : star b.val * b.val = 1 := Unitary.coe_star_mul_self b; dsimp only
     rw [← quatHopfOnePoint_mul_eq_hopfOnePointSection_mul
-      (mul_ne_zero (hopfOnePointSection_ne_zero p) (coe_unitary_ne_zero (star b))) b.1,
+      (mul_ne_zero (hopfOnePointSection_ne_zero p) (coe_unitary_ne_zero (star b))) b.val,
       mul_assoc, Unitary.coe_star, hb_mul, mul_one, quatHopfOnePoint_hopfOnePointSection]
   right_inv p := by
-    have hb_mul : b.1 * star b.1 = 1 := Unitary.coe_mul_star_self b; dsimp only
+    have hb_mul : b.val * star b.val = 1 := Unitary.coe_mul_star_self b; dsimp only
     rw [← quatHopfOnePoint_mul_eq_hopfOnePointSection_mul
-      (mul_ne_zero (hopfOnePointSection_ne_zero p) (coe_unitary_ne_zero b)) (star b).1,
+      (mul_ne_zero (hopfOnePointSection_ne_zero p) (coe_unitary_ne_zero b)) (star b).val,
       mul_assoc, Unitary.coe_star, hb_mul, mul_one, quatHopfOnePoint_hopfOnePointSection]
 
-/-- Right multiplication by `(star b).1` descends along `quatHopfOnePoint` to `hopfBaseAction b`. -/
+/-- Right multiplication by `(star b).val` descends along `quatHopfOnePoint` to `hopfBaseAction b`.
+-/
 @[grind =] theorem quatHopfOnePoint_mul_star (b : unitary ℍ[ℝ]) {q : ℍ[ℝ]} (hq : q ≠ 0) :
-    quatHopfOnePoint (q * (star b).1) = hopfBaseAction b (quatHopfOnePoint q) :=
-  quatHopfOnePoint_mul_eq_hopfOnePointSection_mul hq (star b).1
+    quatHopfOnePoint (q * (star b).val) = hopfBaseAction b (quatHopfOnePoint q) :=
+  quatHopfOnePoint_mul_eq_hopfOnePointSection_mul hq (star b).val
 
 @[simp, grind =] theorem hopfBaseAction_one (p : OnePoint ℂ) : hopfBaseAction 1 p = p := by
-  change quatHopfOnePoint (hopfOnePointSection p * (star (1 : unitary ℍ[ℝ])).1) = p
+  change quatHopfOnePoint (hopfOnePointSection p * (star (1 : unitary ℍ[ℝ])).val) = p
   rw [star_one, OneMemClass.coe_one, mul_one, quatHopfOnePoint_hopfOnePointSection]
 
 @[simp, grind =] theorem hopfBaseAction_mul (b₁ b₂ : unitary ℍ[ℝ]) (p : OnePoint ℂ) :
     hopfBaseAction (b₁ * b₂) p = hopfBaseAction b₁ (hopfBaseAction b₂ p) := by
-  change quatHopfOnePoint (hopfOnePointSection p * (star (b₁ * b₂)).1) = _
+  change quatHopfOnePoint (hopfOnePointSection p * (star (b₁ * b₂)).val) = _
   rw [star_mul, Submonoid.coe_mul, ← mul_assoc, quatHopfOnePoint_mul_star b₁
     (mul_ne_zero (hopfOnePointSection_ne_zero p) (coe_unitary_ne_zero (star b₂)))]; rfl
 
 @[simp, grind =] theorem hopfBaseAction_symm (b : unitary ℍ[ℝ]) :
     (hopfBaseAction b).symm = hopfBaseAction b⁻¹ := by
-  ext p; change quatHopfOnePoint (hopfOnePointSection p * b.1) =
-    quatHopfOnePoint (hopfOnePointSection p * (star b⁻¹).1)
+  ext p; change quatHopfOnePoint (hopfOnePointSection p * b.val) =
+    quatHopfOnePoint (hopfOnePointSection p * (star b⁻¹).val)
   rw [← Unitary.star_eq_inv, star_star]
 
 private lemma complexProd_mul_star_unitary (b : unitary ℍ[ℝ]) (z₁ z₂ : ℂ) :
-    complexProdLinearEquiv (z₁, z₂) * (star b).1 =
+    complexProdLinearEquiv (z₁, z₂) * (star b).val =
       complexProdLinearEquiv
-        (star (⟨b.1.re, b.1.imI⟩ : ℂ) * z₁ + star (⟨b.1.imJ, b.1.imK⟩ : ℂ) * z₂,
-          -(⟨b.1.imJ, b.1.imK⟩ : ℂ) * z₁ + ⟨b.1.re, b.1.imI⟩ * z₂) := by
+        (star (⟨b.val.re, b.val.imI⟩ : ℂ) * z₁ + star (⟨b.val.imJ, b.val.imK⟩ : ℂ) * z₂,
+          -(⟨b.val.imJ, b.val.imK⟩ : ℂ) * z₁ + ⟨b.val.re, b.val.imI⟩ * z₂) := by
   rw [Unitary.coe_star]
-  exact complexProdLinearEquiv_mul_star z₁ z₂ ⟨b.1.re, b.1.imI⟩ ⟨b.1.imJ, b.1.imK⟩
+  exact complexProdLinearEquiv_mul_star z₁ z₂ ⟨b.val.re, b.val.imI⟩ ⟨b.val.imJ, b.val.imK⟩
 
 /-- Explicit Möbius formula for `hopfBaseAction b` on `z : ℂ` away from its pole. -/
 theorem hopfBaseAction_coe_of_ne_zero (b : unitary ℍ[ℝ]) (z : ℂ)
-    (hden : -(⟨b.1.imJ, b.1.imK⟩ : ℂ) * z + ⟨b.1.re, b.1.imI⟩ ≠ 0) :
+    (hden : -(⟨b.val.imJ, b.val.imK⟩ : ℂ) * z + ⟨b.val.re, b.val.imI⟩ ≠ 0) :
     hopfBaseAction b (z : OnePoint ℂ) =
-      ((((star (⟨b.1.re, b.1.imI⟩ : ℂ)) * z + star (⟨b.1.imJ, b.1.imK⟩ : ℂ)) /
-        (-(⟨b.1.imJ, b.1.imK⟩ : ℂ) * z + ⟨b.1.re, b.1.imI⟩) : ℂ) : OnePoint ℂ) := by
-  change quatHopfOnePoint (complexProdLinearEquiv (z, 1) * (star b).1) = _
+      ((((star (⟨b.val.re, b.val.imI⟩ : ℂ)) * z + star (⟨b.val.imJ, b.val.imK⟩ : ℂ)) /
+        (-(⟨b.val.imJ, b.val.imK⟩ : ℂ) * z + ⟨b.val.re, b.val.imI⟩) : ℂ) : OnePoint ℂ) := by
+  change quatHopfOnePoint (complexProdLinearEquiv (z, 1) * (star b).val) = _
   rw [complexProd_mul_star_unitary, mul_one, mul_one,
     quatHopfOnePoint_complexProdLinearEquiv_of_ne_zero _ hden]
 
 /-- Explicit formula for `hopfBaseAction b` at its pole in `ℂ`. -/
 theorem hopfBaseAction_coe_of_eq_zero (b : unitary ℍ[ℝ]) (z : ℂ)
-    (hden : -(⟨b.1.imJ, b.1.imK⟩ : ℂ) * z + ⟨b.1.re, b.1.imI⟩ = 0) :
+    (hden : -(⟨b.val.imJ, b.val.imK⟩ : ℂ) * z + ⟨b.val.re, b.val.imI⟩ = 0) :
     hopfBaseAction b (z : OnePoint ℂ) = ∞ := by
-  change quatHopfOnePoint (complexProdLinearEquiv (z, 1) * (star b).1) = ∞
+  change quatHopfOnePoint (complexProdLinearEquiv (z, 1) * (star b).val) = ∞
   rw [complexProd_mul_star_unitary, mul_one, mul_one, hden,
     quatHopfOnePoint_complexProdLinearEquiv_of_eq_zero]
 
-/-- Explicit formula for `hopfBaseAction b ∞` when `⟨b.1.imJ, b.1.imK⟩ = 0`. -/
-theorem hopfBaseAction_infty_of_eq_zero (b : unitary ℍ[ℝ]) (hβ : (⟨b.1.imJ, b.1.imK⟩ : ℂ) = 0) :
+/-- Explicit formula for `hopfBaseAction b ∞` when `⟨b.val.imJ, b.val.imK⟩ = 0`. -/
+theorem hopfBaseAction_infty_of_eq_zero (b : unitary ℍ[ℝ])
+    (hβ : (⟨b.val.imJ, b.val.imK⟩ : ℂ) = 0) :
     hopfBaseAction b ∞ = ∞ := by
-  change quatHopfOnePoint (complexProdLinearEquiv (1, 0) * (star b).1) = ∞
+  change quatHopfOnePoint (complexProdLinearEquiv (1, 0) * (star b).val) = ∞
   rw [complexProd_mul_star_unitary, hβ, neg_zero, zero_mul, mul_zero, add_zero, zero_add,
     mul_zero, quatHopfOnePoint_complexProdLinearEquiv_of_eq_zero]
 
-/-- Explicit formula for `hopfBaseAction b ∞` when `⟨b.1.imJ, b.1.imK⟩ ≠ 0`. -/
-theorem hopfBaseAction_infty_of_ne_zero (b : unitary ℍ[ℝ]) (hβ : (⟨b.1.imJ, b.1.imK⟩ : ℂ) ≠ 0) :
+/-- Explicit formula for `hopfBaseAction b ∞` when `⟨b.val.imJ, b.val.imK⟩ ≠ 0`. -/
+theorem hopfBaseAction_infty_of_ne_zero (b : unitary ℍ[ℝ])
+    (hβ : (⟨b.val.imJ, b.val.imK⟩ : ℂ) ≠ 0) :
     hopfBaseAction b ∞ =
-      ((-(star (⟨b.1.re, b.1.imI⟩ : ℂ)) / ⟨b.1.imJ, b.1.imK⟩ : ℂ) : OnePoint ℂ) := by
-  change quatHopfOnePoint (complexProdLinearEquiv (1, 0) * (star b).1) = _
+      ((-(star (⟨b.val.re, b.val.imI⟩ : ℂ)) / ⟨b.val.imJ, b.val.imK⟩ : ℂ) : OnePoint ℂ) := by
+  change quatHopfOnePoint (complexProdLinearEquiv (1, 0) * (star b).val) = _
   rw [complexProd_mul_star_unitary, mul_one, mul_zero, add_zero, mul_one, mul_zero, add_zero,
     quatHopfOnePoint_complexProdLinearEquiv_of_ne_zero _ (neg_ne_zero.mpr hβ), div_neg, neg_div]
 
@@ -863,7 +878,7 @@ theorem onePointAntipode_hopfBaseAction (b : unitary ℍ[ℝ]) (p : OnePoint ℂ
 /-- Full equivariance of `quatHopfOnePoint` under `doubleCoverSO4 (unitCircleQuat θ, b)`. -/
 theorem quatHopfOnePoint_doubleCoverSO4_unitCircleQuat (θ : ℝ) (b : unitary ℍ[ℝ])
     {v : Fin 4 → ℝ} (hv : v ≠ 0) :
-    quatHopfOnePoint (finFourLinearEquiv ((doubleCoverSO4 (unitCircleQuat θ, b)).1 *ᵥ v)) =
+    quatHopfOnePoint (finFourLinearEquiv ((doubleCoverSO4 (unitCircleQuat θ, b)).val *ᵥ v)) =
       hopfBaseAction b (quatHopfOnePoint (finFourLinearEquiv v)) := by
   rw [finFourLinearEquiv_doubleCoverSO4_mulVec, mul_assoc, quatHopfOnePoint_unitCircleQuat_mul,
     quatHopfOnePoint_mul_star b (finFourLinearEquiv.map_ne_zero_iff.mpr hv)]
@@ -873,7 +888,7 @@ theorem quatHopfOnePoint_doubleCoverSO4_unitCircleQuat (θ : ℝ) (b : unitary �
 theorem quatHopfOnePoint_doubleCoverSO4_unitCircleQuat_mul_jUnitary (θ : ℝ) (b : unitary ℍ[ℝ])
     {v : Fin 4 → ℝ} (hv : v ≠ 0) :
     quatHopfOnePoint
-        (finFourLinearEquiv ((doubleCoverSO4 (unitCircleQuat θ * jUnitary, b)).1 *ᵥ v)) =
+        (finFourLinearEquiv ((doubleCoverSO4 (unitCircleQuat θ * jUnitary, b)).val *ᵥ v)) =
       onePointAntipode (hopfBaseAction b (quatHopfOnePoint (finFourLinearEquiv v))) := by
   have hq : finFourLinearEquiv v ≠ 0 := finFourLinearEquiv.map_ne_zero_iff.mpr hv
   rw [finFourLinearEquiv_doubleCoverSO4_mulVec, Submonoid.coe_mul, mul_assoc, mul_assoc,

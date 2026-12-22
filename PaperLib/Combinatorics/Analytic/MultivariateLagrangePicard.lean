@@ -24,8 +24,9 @@ establishes the multivariable formal partial-derivative chain rule and Piola div
 - `MvPowerSeries.multivariateLagrange`, `MvPowerSeries.constantCoeff_multivariateLagrange`,
   `MvPowerSeries.hasSubst_multivariateLagrange`,
   `MvPowerSeries.multivariateLagrange_eq_X_mul_subst`,
-  `MvPowerSeries.eq_multivariateLagrange_iff`, `MvPowerSeries.existsUnique_eq_X_mul_subst`:
-  Picard-iteration construction and uniqueness of the implicit solution family.
+  `MvPowerSeries.eq_multivariateLagrange_iff`, `MvPowerSeries.existsUnique_eq_X_mul_subst`,
+  `MvPowerSeries.map_multivariateLagrange`, `MvPowerSeries.map_multivariateLagrange_apply`:
+  Picard-iteration construction, uniqueness, and functoriality of the implicit solution family.
 - `MvPowerSeries.goodJacobian`, `MvPowerSeries.goodJacobian_def`,
   `MvPowerSeries.goodJacobian_apply`, `MvPowerSeries.goodJacobianCol`,
   `MvPowerSeries.goodJacobianCol_def`, `MvPowerSeries.goodJacobianCol_apply`,
@@ -37,6 +38,12 @@ establishes the multivariable formal partial-derivative chain rule and Piola div
   `MvPowerSeries.sum_pderiv_adjugate_pderiv`:
   multivariable partial-derivative Leibniz, symmetry, substitution, chain-rule, and Piola
   identities.
+
+## References
+
+* Jochem Hoogendijk, Ivan Kryven, Camillo Schenone, *Gelation and localization in multicomponent
+  coagulation with multiplicative kernel through branching processes*, arXiv:2401.12844 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -230,6 +237,26 @@ theorem existsUnique_eq_X_mul_subst {σ R : Type*} [Finite σ] [CommRing R]
     ⟨constantCoeff_multivariateLagrange Φ, multivariateLagrange_eq_X_mul_subst Φ⟩,
     fun _ hw ↦ (eq_multivariateLagrange_iff Φ).2 hw⟩
 
+/-- Applying a ring homomorphism to coefficients commutes with `MvPowerSeries.multivariateLagrange`.
+-/
+theorem map_multivariateLagrange {σ R S : Type*} [Finite σ] [CommRing R] [CommRing S]
+    (f : R →+* S) (Φ : σ → MvPowerSeries σ R) :
+    (fun i ↦ (multivariateLagrange Φ i).map f) =
+      multivariateLagrange (fun i ↦ (Φ i).map f) := by
+  rw [eq_multivariateLagrange_iff]
+  refine ⟨fun i ↦ ?_, fun i ↦ ?_⟩
+  · rw [constantCoeff_map, constantCoeff_multivariateLagrange, map_zero]
+  · rw [multivariateLagrange_eq_X_mul_subst Φ i, map_mul, map_X,
+      map_subst (hasSubst_multivariateLagrange Φ)]
+
+/-- Componentwise compatibility of `MvPowerSeries.multivariateLagrange` with coefficient ring
+homomorphisms. -/
+@[simp]
+theorem map_multivariateLagrange_apply {σ R S : Type*} [Finite σ] [CommRing R] [CommRing S]
+    (f : R →+* S) (Φ : σ → MvPowerSeries σ R) (i : σ) :
+    (multivariateLagrange Φ i).map f = multivariateLagrange (fun j ↦ (Φ j).map f) i :=
+  congrFun (map_multivariateLagrange f Φ) i
+
 end Picard
 
 /-! ### Good's Jacobian matrices -/
@@ -341,7 +368,7 @@ theorem pderiv_pderiv_comm {σ R : Type*} [CommRing R] (i j : σ) (f : MvPowerSe
   ext d
   rcases eq_or_ne i j with rfl | hij
   · rfl
-  · simp only [coeff_pderiv, Finsupp.add_apply, Finsupp.single_apply, hij, ↓reduceIte,
+  · simp only [coeff_pderiv, add_apply, Finsupp.single_apply, hij, ↓reduceIte,
       add_zero, hij.symm]
     rw [add_right_comm d (single j 1) (single i 1)]
     ring

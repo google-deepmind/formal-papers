@@ -7,6 +7,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.Quotient
 import TauCeti.Analysis.Contour.Winding.Number.Rectangle
@@ -43,6 +44,12 @@ bounds, and Okayama's infinite DE-Sinc discretization error bound.
 * `Approximation.hasDEStripDecay_inv_cosh_pi_div_two_sinh`,
   `Approximation.not_hasDEStripDecay_const_one`, `Approximation.not_hasDEStripDecay_inv_sub_I`:
   `[Nontrivial]` membership and sharpness witnesses.
+
+## References
+
+* Tomoaki Okayama, Shota Ogawa, *Improvement of selection formulas of mesh size and truncation
+  numbers for the DE-Sinc approximation and its theoretical error bound*, arXiv:2303.08334
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -681,7 +688,7 @@ private lemma summable_exp_neg_mul_nat {a : ℝ} (ha : 0 < a) :
     Summable (fun j : ℕ ↦ Real.exp (-a * (j : ℝ))) :=
   (summable_geometric_of_lt_one (Real.exp_pos _).le
     (Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr ha))).congr fun j ↦ by
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
 
 private lemma exp_le_one_add_exp_sinh_rpow {α u : ℝ} (hα : 0 ≤ α) (hu : 0 ≤ u) :
     Real.exp (Real.pi * α * u) ≤ (1 + Real.exp (Real.pi * Real.sinh u)) ^ α := by
@@ -963,11 +970,6 @@ private lemma deSinc_rect_eq {F : ℂ → ℂ} {L R α β d h x b : ℝ}
       ((differentiableAt_id.sub (differentiableAt_const _)).mul
         (analyticAt_sin_pi_mul_div h hh ζ).differentiableAt)
       (mul_ne_zero hζ_ne_x hζ_sin_ne)).differentiableWithinAt
-  have hG_mero : ∀ s ∈ S, s ∈ U → MeromorphicAt (deSincKer F h x) s := fun s hs _ ↦ by
-    rcases Finset.mem_insert.mp hs with rfl | hs_img
-    · exact (deSinc_residue_at_x hF (hb.1.trans hb.2) hh hsin_x_ne).1
-    · obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp hs_img
-      exact (deSinc_residue_at_grid hF (hb.1.trans hb.2) hh hx k).1
   have hS_interior : ∀ s ∈ S, s ∈ Set.Ioo zK.re wK.re ×ℂ Set.Ioo zK.im wK.im := fun s hs ↦ by
     have hzre : zK.re = -X := by simp [zK]
     have hwre : wK.re = X := by simp [wK]
@@ -994,8 +996,8 @@ private lemma deSinc_rect_eq {F : ℂ → ℂ} {L R α β d h x b : ℝ}
         (by simp [zK, wK]; linarith [hb.1])]
       exact hS_interior _ hmem
     exact disjoint_left.1 disjoint_interior_frontier hint (Complex.rectBoundary_mem_frontier t)
-  have hres_thm := TauCeti.Contour.classicalResidueTheorem_nullHomologous hU_open hG_diff hG_mero
-    (Complex.isPiecewiseC1On_rectBoundary zK wK)
+  have hres_thm := TauCeti.Contour.classicalResidueTheorem_nullHomologous hU_open hG_diff
+    (Complex.isPiecewiseC1On_rectBoundary zK wK).absolutelyContinuousOnInterval
     (fun t _ ↦ hRect_sub (Complex.rectBoundary_mem_rectangle t)) (by simp) hoff
     (TauCeti.Contour.isNullHomologous_rectBoundary hRect_sub)
   have hx_not_img : (x : ℂ) ∉
@@ -1029,7 +1031,9 @@ private lemma deSinc_rect_eq {F : ℂ → ℂ} {L R α β d h x b : ℝ}
   have hwre : wK.re = X := by simp [wK]
   have hzim : zK.im = -b := by simp [zK]
   have hwim : wK.im = b := by simp [wK]
-  rw [hres_thm, hsum_eval, hzre, hwre, hzim, hwim] at hrect_split
+  rw [hres_thm] at hrect_split
+  simp only [smul_eq_mul] at hrect_split
+  rw [hsum_eval, hzre, hwre, hzim, hwim] at hrect_split
   have hrect_clean :
       (2 * (Real.pi : ℂ) * Complex.I) *
           (F (x : ℂ) - ∑ k ∈ Finset.Icc (-(K : ℤ)) (K : ℤ),
@@ -1039,7 +1043,7 @@ private lemma deSinc_rect_eq {F : ℂ → ℂ} {L R α β d h x b : ℝ}
           Complex.I * (∫ y in (-b)..b, deSincKer F h x ((X : ℂ) + (y : ℂ) * Complex.I)) -
           Complex.I * (∫ y in (-b)..b,
             deSincKer F h x (((-X : ℝ) : ℂ) + (y : ℂ) * Complex.I)) := by
-    simpa [sub_eq_add_neg, neg_mul, smul_eq_mul, Complex.ofReal_mul] using hrect_split
+    simpa [sub_eq_add_neg, neg_mul, Complex.ofReal_mul] using hrect_split
   rw [← hrect_clean, inv_mul_cancel_left₀ Complex.two_pi_I_ne_zero]
 
 private lemma deSinc_horiz_bound {F : ℂ → ℂ} {L R α β d h x b sgn : ℝ}

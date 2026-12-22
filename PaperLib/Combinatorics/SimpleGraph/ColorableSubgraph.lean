@@ -77,6 +77,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   2008, `doi:10.1002/9780470277331`.
 - S. Jukna, *Extremal Combinatorics*, Texts in Theoretical Computer Science, Springer-Verlag,
   Berlin, 2011, `doi:10.1007/978-3-642-17364-6`.
+* Noga Alon, Michael Krivelevich, Wojciech Samotij, *Largest subgraph from a hereditary property
+  in a random graph*, arXiv:2210.12754 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -218,7 +220,7 @@ private lemma card_filter_ne_apply_eq {V : Type*} [Fintype V] [DecidableEq V] {u
       r ^ (Fintype.card V - 2) * (r * (r - 1)) := by
   let S : Finset V := ({u, v} : Finset V)ᶜ
   let e : (V → Fin r) ≃ (Fin r × Fin r) × (S → Fin r) :=
-    { toFun := fun c ↦ ((c u, c v), fun x ↦ c x.1)
+    { toFun := fun c ↦ ((c u, c v), fun x ↦ c x.val)
       invFun := fun p x ↦
         if hxu : x = u then p.1.1 else if hxv : x = v then p.1.2 else
           p.2 ⟨x, Finset.mem_compl.mpr (by simp [hxu, hxv])⟩
@@ -232,7 +234,7 @@ private lemma card_filter_ne_apply_eq {V : Type*} [Fintype V] [DecidableEq V] {u
         refine Prod.ext (Prod.ext ?_ ?_) (funext fun x ↦ ?_)
         · simp
         · simp [huv.symm]
-        · have hx : x.1 ≠ u ∧ x.1 ≠ v := by simpa [S] using x.2
+        · have hx : x.val ≠ u ∧ x.val ≠ v := by simpa [S] using x.property
           simp [hx.1, hx.2] }
   have hcardS : Fintype.card S = Fintype.card V - 2 := by
     rw [Fintype.card_coe, Finset.card_compl, Finset.card_pair huv]
@@ -388,7 +390,7 @@ of the complete graph `⊤ : SimpleGraph (Fin n)` along the residue coloring `v 
 theorem turanGraph_eq_monochromaticDelete_top {n r : ℕ} (hr : 1 ≤ r) :
     turanGraph n r =
       monochromaticDelete (⊤ : SimpleGraph (Fin n))
-        (fun v : Fin n ↦ (⟨v.1 % r, Nat.mod_lt v.1 hr⟩ : Fin r)) := by
+        (fun v : Fin n ↦ (⟨v.val % r, Nat.mod_lt v.val hr⟩ : Fin r)) := by
   ext u v
   simp only [turanGraph_adj, monochromaticDelete_adj, top_adj, ne_eq, Fin.ext_iff]
   exact ⟨fun h ↦ ⟨fun huv ↦ h (by rw [huv]), h⟩, fun h ↦ h.2⟩

@@ -290,7 +290,7 @@ private theorem affineChordSep_handleCuff_pos {g : ℕ} (hg : 2 ≤ g) (k : Fin 
     (by positivity) (by linarith) (by linarith) (by linarith)
   by_cases hu0 : (u : ℝ) = 0
   · rw [hu0]; linarith
-  · nlinarith [sub_nonneg.2 u.2.2, lt_of_le_of_ne u.2.1 (Ne.symm hu0)]
+  · nlinarith [sub_nonneg.2 u.property.2, lt_of_le_of_ne u.property.1 (Ne.symm hu0)]
 
 private theorem affineChordSep_handleCuff_neg {g : ℕ} (hg : 2 ≤ g) (k : Fin g)
     {a b : ℕ} (hab : a < b) (hb : b ≤ g) {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε < 1 / 2)
@@ -326,7 +326,7 @@ private theorem affineChordSep_handleCuff_neg {g : ℕ} (hg : 2 ≤ g) (k : Fin 
     (hord.elim Or.inr (fun h ↦ Or.inl (by linarith)))
   by_cases hu0 : (u : ℝ) = 0
   · rw [hu0]; linarith
-  · nlinarith [sub_nonneg.2 u.2.2, lt_of_le_of_ne u.2.1 (Ne.symm hu0)]
+  · nlinarith [sub_nonneg.2 u.property.2, lt_of_le_of_ne u.property.1 (Ne.symm hu0)]
 
 private theorem affineChordSep_block_pos {g : ℕ} (hg : 2 ≤ g)
     {a₁ b₁ a₂ b₂ : ℕ} (h1 : a₁ < b₁) (_hb1 : b₁ ≤ g) (_h2 : a₂ < b₂) (hb2 : b₂ ≤ g)
@@ -352,7 +352,7 @@ private theorem affineChordSep_block_pos {g : ℕ} (hg : 2 ≤ g)
       (by positivity) (by linarith) (by linarith) hy
     by_cases hw0 : (w : ℝ) = 0
     · rw [hw0]; linarith
-    · nlinarith [sub_nonneg.2 w.2.2, lt_of_le_of_ne w.2.1 (Ne.symm hw0)]
+    · nlinarith [sub_nonneg.2 w.property.2, lt_of_le_of_ne w.property.1 (Ne.symm hw0)]
   rw [mem_blockFootprint_iff_chord] at hp
   rcases hp with ⟨w, rfl⟩ | ⟨v, hv1, hv2, ⟨w, rfl⟩⟩
   · have : 4 * (a₁ : ℝ) + 4 ≤ 4 * (b₁ : ℝ) := by exact_mod_cast (show 4 * a₁ + 4 ≤ 4 * b₁ by omega)
@@ -389,7 +389,7 @@ private theorem affineChordSep_block_neg {g : ℕ} (hg : 2 ≤ g)
       (hord.elim Or.inr (fun h ↦ Or.inl (by linarith)))
     by_cases hw0 : (w : ℝ) = 0
     · rw [hw0]; linarith
-    · nlinarith [sub_nonneg.2 w.2.2, lt_of_le_of_ne w.2.1 (Ne.symm hw0)]
+    · nlinarith [sub_nonneg.2 w.property.2, lt_of_le_of_ne w.property.1 (Ne.symm hw0)]
   have hside' : 4 * (b₁ : ℝ) ≤ 4 * (a₂ : ℝ) ∨ 4 * (b₂ : ℝ) ≤ 4 * (a₁ : ℝ) := by
     rcases hside with h | h
     · left; exact_mod_cast (show 4 * b₁ ≤ 4 * a₂ by omega)

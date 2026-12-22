@@ -81,6 +81,8 @@ standard Lean axioms.
   (1995), 847–869, `doi:10.1006/jabr.1995.1331`.
 * D. J. S. Robinson, *A Course in the Theory of Groups*, 2nd ed., Graduate Texts in Mathematics
   80, Springer-Verlag, New York, 1996, `doi:10.1007/978-1-4419-8594-1`.
+* Andrea Lucchini, *A generalization of a question asked by B. H. Neumann*, arXiv:2201.13244
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -261,17 +263,19 @@ theorem wordProb_prod (G H : Type*) [Group G] [Group H] {α : Type*} [Fintype α
   congr 2
   refine Nat.card_congr
     { toFun := fun gh ↦
-        ⟨⟨Prod.fst ∘ gh.1,
-            (FreeGroup.map_evalWord (MonoidHom.fst G H) w gh.1).symm.trans
-              (congrArg Prod.fst gh.2)⟩,
-         ⟨Prod.snd ∘ gh.1,
-            (FreeGroup.map_evalWord (MonoidHom.snd G H) w gh.1).symm.trans
-              (congrArg Prod.snd gh.2)⟩⟩
+        ⟨⟨Prod.fst ∘ gh.val,
+            (FreeGroup.map_evalWord (MonoidHom.fst G H) w gh.val).symm.trans
+              (congrArg Prod.fst gh.property)⟩,
+         ⟨Prod.snd ∘ gh.val,
+            (FreeGroup.map_evalWord (MonoidHom.snd G H) w gh.val).symm.trans
+              (congrArg Prod.snd gh.property)⟩⟩
       invFun := fun p ↦
-        ⟨fun a ↦ (p.1.1 a, p.2.1 a),
+        ⟨fun a ↦ (p.1.val a, p.2.val a),
           Prod.ext
-            ((FreeGroup.map_evalWord (MonoidHom.fst G H) w fun a ↦ (p.1.1 a, p.2.1 a)).trans p.1.2)
-            ((FreeGroup.map_evalWord (MonoidHom.snd G H) w fun a ↦ (p.1.1 a, p.2.1 a)).trans p.2.2)⟩
+            ((FreeGroup.map_evalWord (MonoidHom.fst G H) w fun a ↦
+                (p.1.val a, p.2.val a)).trans p.1.property)
+            ((FreeGroup.map_evalWord (MonoidHom.snd G H) w fun a ↦
+                (p.1.val a, p.2.val a)).trans p.2.property)⟩
       left_inv := fun gh ↦ by ext a <;> rfl
       right_inv := fun p ↦ by ext a <;> rfl }
 
@@ -287,15 +291,15 @@ theorem wordProb_eq {G H : Type*} [Group G] [Group H] (e : G ≃* H)
   congr 2
   refine Nat.card_congr
     { toFun := fun g ↦
-        ⟨e ∘ g.1, by
-          change FreeGroup.evalWord w (e.toMonoidHom ∘ g.1) = 1
-          rw [← FreeGroup.map_evalWord, g.2, map_one]⟩
+        ⟨e ∘ g.val, by
+          change FreeGroup.evalWord w (e.toMonoidHom ∘ g.val) = 1
+          rw [← FreeGroup.map_evalWord, g.property, map_one]⟩
       invFun := fun h ↦
-        ⟨e.symm ∘ h.1, by
-          change FreeGroup.evalWord w (e.symm.toMonoidHom ∘ h.1) = 1
-          rw [← FreeGroup.map_evalWord, h.2, map_one]⟩
-      left_inv := fun g ↦ by ext a; exact e.symm_apply_apply (g.1 a)
-      right_inv := fun h ↦ by ext a; exact e.apply_symm_apply (h.1 a) }
+        ⟨e.symm ∘ h.val, by
+          change FreeGroup.evalWord w (e.symm.toMonoidHom ∘ h.val) = 1
+          rw [← FreeGroup.map_evalWord, h.property, map_one]⟩
+      left_inv := fun g ↦ by ext a; exact e.symm_apply_apply (g.val a)
+      right_inv := fun h ↦ by ext a; exact e.apply_symm_apply (h.val a) }
 
 end PaperLib.MulEquiv
 
@@ -311,10 +315,10 @@ theorem wordProb_fin_two_eq (G : Type*) [Group G] (w : FreeGroup (Fin 2)) :
   rw [wordProb_def, Fintype.card_fin]
   congr 2
   refine Nat.card_congr
-    { toFun := fun g ↦ ⟨(g.1 0, g.1 1), by
-        have hfun : ![g.1 0, g.1 1] = g.1 := by ext i; fin_cases i <;> rfl
-        rw [hfun]; exact g.2⟩
-      invFun := fun p ↦ ⟨![p.1.1, p.1.2], p.2⟩
+    { toFun := fun g ↦ ⟨(g.val 0, g.val 1), by
+        have hfun : ![g.val 0, g.val 1] = g.val := by ext i; fin_cases i <;> rfl
+        rw [hfun]; exact g.property⟩
+      invFun := fun p ↦ ⟨![p.val.1, p.val.2], p.property⟩
       left_inv := fun g ↦ by ext i; fin_cases i <;> rfl
       right_inv := fun p ↦ by ext <;> rfl }
 
@@ -466,11 +470,11 @@ theorem subgroupGenProb2_congr {ℭ : GroupClass.{u}} (hℭ : IsGroupClass ℭ)
       (((Subgroup.closure ({p.1, p.2} : Set G)).equivMapOfInjective e.toMonoidHom
         e.injective).trans (MulEquiv.subgroupCongr himg))
   refine Nat.card_congr
-    { toFun := fun p ↦ ⟨(e p.1.1, e p.1.2), (hpair p.1).mp p.2⟩
-      invFun := fun q ↦ ⟨(e.symm q.1.1, e.symm q.1.2),
-        (hpair (e.symm q.1.1, e.symm q.1.2)).mpr <| by
+    { toFun := fun p ↦ ⟨(e p.val.1, e p.val.2), (hpair p.val).mp p.property⟩
+      invFun := fun q ↦ ⟨(e.symm q.val.1, e.symm q.val.2),
+        (hpair (e.symm q.val.1, e.symm q.val.2)).mpr <| by
           rw [e.apply_symm_apply, e.apply_symm_apply]
-          exact q.2⟩
+          exact q.property⟩
       left_inv := fun p ↦ by ext <;> simp
       right_inv := fun q ↦ by ext <;> simp }
 

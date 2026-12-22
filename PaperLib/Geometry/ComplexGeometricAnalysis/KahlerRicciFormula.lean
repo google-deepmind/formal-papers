@@ -11,6 +11,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Christoffel
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 
+import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Tangent.CoordChange
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
+
 /-!
 # Kähler Christoffel Symbols and Global Ricci Formula
 
@@ -101,7 +104,7 @@ theorem realTrace_eq_two_mul_re_complexTrace {ι : Type*} [Fintype ι] (b : Basi
       2 * (∑ α : ι, b.repr (T (b α)) α).re := by
   rw [Fintype.sum_prod_type]
   simp only [Fin.sum_univ_two, realBasisOfComplex_apply_zero, realBasisOfComplex_apply_one,
-    realBasisOfComplex_repr_zero, realBasisOfComplex_repr_one, hT, map_smul, Finsupp.coe_smul,
+    realBasisOfComplex_repr_zero, realBasisOfComplex_repr_one, hT, map_smul, FunLike.coe_smul,
     Pi.smul_apply, smul_eq_mul, Complex.I_mul_im, Complex.re_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun α _ ↦ ?_
   ring
@@ -160,8 +163,14 @@ theorem trivializationAt_symm_smul_I (x₀ : M) {y : M}
     (trivializationAt E (TangentSpace 𝓘(ℝ, E)) x₀).symm y (Complex.I • v) =
       SmoothAlmostComplexStructure.ofComplexManifold E M y
         ((trivializationAt E (TangentSpace 𝓘(ℝ, E)) x₀).symm y v) := by
+  have hy_inter : y ∈ (chartAt E x₀).source ∩ (chartAt E y).source :=
+    ⟨by simpa using hy, mem_chart_source E y⟩
+  have hsmul : tangentCoordChange 𝓘(ℝ, E) x₀ y y (Complex.I • v) =
+      Complex.I • tangentCoordChange 𝓘(ℝ, E) x₀ y y v := by
+    simpa only [modelWithCornersSelf_restrictScalars] using
+      𝓘(ℂ, E).tangentCoordChange_smul ℝ hy_inter Complex.I v
   rw [trivializationAt_symm_eq_tangentCoordChange x₀ hy (Complex.I • v),
-    trivializationAt_symm_eq_tangentCoordChange x₀ hy v, tangentCoordChange_smul_I hy v]
+    trivializationAt_symm_eq_tangentCoordChange x₀ hy v, hsmul]
   exact (SmoothAlmostComplexStructure.ofComplexManifold_apply (E := E) y _).symm
 
 omit [FiniteDimensional ℂ E] [T2Space M] in
@@ -176,7 +185,8 @@ theorem chartMetric_eq_inChartAt_I
     (x₀ : M) {y : M} (hy : y ∈ (extChartAt 𝓘(ℝ, E) x₀).source) (u v : E) :
     (ContMDiffNondegenerateMetric.ofRiemannianBundle 𝓘(ℝ, E) M).chartMetric x₀
         (extChartAt 𝓘(ℝ, E) x₀ y) u v =
-      RoughForm.inChartAt (I := 𝓘(ℝ, E)) σ.1 x₀ (extChartAt 𝓘(ℝ, E) x₀ y) ![u, Complex.I • v] := by
+      RoughForm.inChartAt (I :=
+          𝓘(ℝ, E)) σ.val x₀ (extChartAt 𝓘(ℝ, E) x₀ y) ![u, Complex.I • v] := by
   rw [ContMDiffNondegenerateMetric.chartMetric_extChartAt_apply _ hy,
     ContMDiffNondegenerateMetric.ofRiemannianBundle_apply, hg,
     ← trivializationAt_symm_smul_I x₀ hy v,
@@ -211,15 +221,15 @@ theorem chartHerm_eq_chartMetric
     chartMetric_eq_inChartAt_I hg x₀ hy (b α) (Complex.I • b β)]
   have hII : Complex.I • (Complex.I • b β) = -(b β) := by
     rw [smul_smul, Complex.I_mul_I, neg_one_smul]
-  have hneg : RoughForm.inChartAt (I := 𝓘(ℝ, E)) σ.1 x₀ (extChartAt 𝓘(ℝ, E) x₀ y)
+  have hneg : RoughForm.inChartAt (I := 𝓘(ℝ, E)) σ.val x₀ (extChartAt 𝓘(ℝ, E) x₀ y)
       ![b α, -(b β)] =
-      -(RoughForm.inChartAt (I := 𝓘(ℝ, E)) σ.1 x₀ (extChartAt 𝓘(ℝ, E) x₀ y) ![b α, b β]) := by
+      -(RoughForm.inChartAt (I := 𝓘(ℝ, E)) σ.val x₀ (extChartAt 𝓘(ℝ, E) x₀ y) ![b α, b β]) := by
     have h1 : (![b α, -(b β)] : Fin 2 → E) = Function.update ![b α, b β] 1 (-(b β)) := by
       ext i; fin_cases i <;> rfl
     have h2 : Function.update (![b α, b β] : Fin 2 → E) 1 (b β) = ![b α, b β] := by
       ext i; fin_cases i <;> rfl
     rw [h1]
-    exact ((RoughForm.inChartAt (I := 𝓘(ℝ, E)) σ.1 x₀
+    exact ((RoughForm.inChartAt (I := 𝓘(ℝ, E)) σ.val x₀
       (extChartAt 𝓘(ℝ, E) x₀ y)).toAlternatingMap.map_update_neg ![b α, b β] 1 (b β)).trans
       (by rw [h2]; rfl)
   rw [hII, hneg]
@@ -353,11 +363,11 @@ omit [FiniteDimensional ℂ E] [T2Space M] in
 theorem eval_I_smul_eq_of_invariant {η : SmoothTwoForm 𝓘(ℝ, E) M}
     (hinv : η.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M))
     (x : M) (u v : E) :
-    (η.1 x) ![Complex.I • u, Complex.I • v] = (η.1 x) ![u, v] := by
+    (η.val x) ![Complex.I • u, Complex.I • v] = (η.val x) ![u, v] := by
   have h := SmoothTwoForm.invariant_iff.mp hinv x u v
   have hL : η.eval₂ x (SmoothAlmostComplexStructure.ofComplexManifold E M x u)
       (SmoothAlmostComplexStructure.ofComplexManifold E M x v) =
-      (η.1 x) ![Complex.I • u, Complex.I • v] := by
+      (η.val x) ![Complex.I • u, Complex.I • v] := by
     rw [SmoothBundleForm.eval₂_apply η x]
     congr 1; ext i; fin_cases i
     · exact SmoothAlmostComplexStructure.ofComplexManifold_apply (E := E) x u
@@ -706,7 +716,7 @@ private lemma ricciTensor_symm_eq_wirtinger
         change (e.basisAt bℝ hbase).coord p (e.symm y w) = bℝ.repr w p
         rw [h1, map_sum]
         simp [Basis.coord_apply, Finsupp.single_apply]
-      rw [hrepr, hrepr, ← Finsupp.add_apply, ← map_add]
+      rw [hrepr, hrepr, ← add_apply, ← map_add]
       congr 2
       have hmv (d : E) : mvfderiv 𝓘(ℝ, E) Γ y (e.symm y d) = fderiv ℝ Γc z d :=
         mvfderiv_symm_eq_fderiv_comp_symm x₀ hy hΓ_mdiff d
@@ -760,7 +770,7 @@ private lemma ricciTensor_symm_eq_wirtinger
         exact congrArg (fun L : E →L[ℝ] ℂ ↦ L d)
           ((coord.comp ev).hasFDerivAt.comp z hΓc_diff.hasFDerivAt).fderiv
       simp only [T, LinearMap.coe_mk, AddHom.coe_mk, map_neg, map_add, map_smul,
-        Finsupp.coe_neg, Finsupp.coe_add, Finsupp.coe_smul, Pi.neg_apply, Pi.add_apply,
+        FunLike.coe_neg, FunLike.coe_add, FunLike.coe_smul, Pi.neg_apply, Pi.add_apply,
         Pi.smul_apply, smul_eq_mul, wirtingerDelBar_def, hfd_g]
       ring
     simp_rw [hterm, ← Finset.mul_sum,
@@ -789,7 +799,7 @@ private lemma ricciTensor_symm_eq_wirtinger
         Complex.I * ∑ α : ι, b.repr (T (b δ) (b γ) (b α)) α := by
       rw [Finset.mul_sum]
       exact Finset.sum_congr rfl fun α _ ↦ by
-        rw [hT_I_v, map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+        rw [hT_I_v, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     rw [hsumI, htrace, Complex.I_mul_re, neg_neg]
 
 /-- **The Kähler–Ricci coordinate formula**: in any holomorphic chart at `x₀`, the Hermitian matrix
@@ -812,7 +822,7 @@ theorem chartHerm_ricciForm {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Basi
   have hy : y ∈ (extChartAt 𝓘(ℝ, E) x₀).source := (extChartAt 𝓘(ℝ, E) x₀).map_target hz
   have hz_eq : extChartAt 𝓘(ℝ, E) x₀ y = z := (extChartAt 𝓘(ℝ, E) x₀).right_inv hz
   have hinChart (u v : E) :
-      RoughForm.inChartAt (I := 𝓘(ℝ, E)) hσ.ricciForm.1 x₀ z ![u, v] =
+      RoughForm.inChartAt (I := 𝓘(ℝ, E)) hσ.ricciForm.val x₀ z ![u, v] =
         (leviCivitaConnection 𝓘(ℝ, E) M).ricciTensor y
           ((trivializationAt E (TangentSpace 𝓘(ℝ, E)) x₀).symm y (Complex.I • u))
           ((trivializationAt E (TangentSpace 𝓘(ℝ, E)) x₀).symm y v) := by
@@ -873,21 +883,22 @@ theorem ricciForm_sub_ricciForm (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm
   let b := Module.finBasis ℂ E
   let u := logMongeAmpereRatio hσ hτ
   refine SmoothBundleForm.ext fun x₀ v ↦ ?_
-  have hsub_val : (hτ.ricciForm - hσ.ricciForm).1 x₀ = hτ.ricciForm.1 x₀ - hσ.ricciForm.1 x₀ := by
+  have hsub_val : (hτ.ricciForm - hσ.ricciForm).val x₀ =
+      hτ.ricciForm.val x₀ - hσ.ricciForm.val x₀ := by
     rw [sub_eq_add_neg, SmoothForm.add_toRoughForm, SmoothForm.neg_toRoughForm]
     exact (sub_eq_add_neg _ _).symm
   have hinv_L (v₁ v₂ : E) :
-      ((hτ.ricciForm - hσ.ricciForm).1 x₀) ![Complex.I • v₁, Complex.I • v₂] =
-        ((hτ.ricciForm - hσ.ricciForm).1 x₀) ![v₁, v₂] := by
-    rw [hsub_val, ContinuousAlternatingMap.sub_apply, ContinuousAlternatingMap.sub_apply,
+      ((hτ.ricciForm - hσ.ricciForm).val x₀) ![Complex.I • v₁, Complex.I • v₂] =
+        ((hτ.ricciForm - hσ.ricciForm).val x₀) ![v₁, v₂] := by
+    rw [hsub_val, sub_apply, sub_apply,
       eval_I_smul_eq_of_invariant hτ.invariant_ricciForm,
       eval_I_smul_eq_of_invariant hσ.invariant_ricciForm]
   have hinv_R (v₁ v₂ : E) :
-      ((-(realIDelDelBar E u)).1 x₀) ![Complex.I • v₁, Complex.I • v₂] =
-        ((-(realIDelDelBar E u)).1 x₀) ![v₁, v₂] := by
+      ((-(realIDelDelBar E u)).val x₀) ![Complex.I • v₁, Complex.I • v₂] =
+        ((-(realIDelDelBar E u)).val x₀) ![v₁, v₂] := by
     rw [SmoothForm.neg_toRoughForm]
-    change -((realIDelDelBar E u).1 x₀ ![Complex.I • v₁, Complex.I • v₂]) =
-      -((realIDelDelBar E u).1 x₀ ![v₁, v₂])
+    change -((realIDelDelBar E u).val x₀ ![Complex.I • v₁, Complex.I • v₂]) =
+      -((realIDelDelBar E u).val x₀ ![v₁, v₂])
     rw [eval_I_smul_eq_of_invariant (invariant_realIDelDelBar u)]
   refine congrFun (congrArg DFunLike.coe (eq_of_hermMatrixOfForm_eq b hinv_L hinv_R ?_)) v
   ext γ δ
@@ -896,7 +907,7 @@ theorem ricciForm_sub_ricciForm (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm
   have hz_nhds : (extChartAt 𝓘(ℝ, E) x₀).target ∈ 𝓝 z :=
     (isOpen_extChartAt_target x₀).mem_nhds hz
   have hch (η : SmoothTwoForm 𝓘(ℝ, E) M) :
-      hermMatrixOfForm b (η.1 x₀) γ δ = chartHerm b η x₀ z γ δ := by
+      hermMatrixOfForm b (η.val x₀) γ δ = chartHerm b η x₀ z γ δ := by
     rw [chartHerm_self]
   have hch_neg (η : SmoothTwoForm 𝓘(ℝ, E) M) :
       chartHerm b (-η) x₀ z γ δ = -(chartHerm b η x₀ z γ δ) := by

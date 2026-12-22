@@ -41,6 +41,11 @@ chain updates the color at $v$ to $k$; otherwise the configuration remains uncha
   `ProbabilityTheory.maxTvDist_glauberGridColoringMatrix_two_one_two`: unconditional
   sharpness theorems under standard Lean axioms showing that $2$-coloring Glauber dynamics on
   the $2 \times 1$ grid is frozen and never mixes.
+
+## References
+
+* Thomas C. Hull, Marcus Michelen, Corrine Yap, *On random locally flat-foldable origami*,
+  arXiv:2502.04279 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -62,7 +67,7 @@ def gridColoringEquivSubtype (m n q : ℕ) :
       {c : Fin m × Fin n → Fin q //
         ∀ u v, (Combinatorics.Grid.rectGridGraph m n).Adj u v → c u ≠ c v} where
   toFun c := ⟨c, fun _ _ h ↦ c.valid h⟩
-  invFun c := SimpleGraph.Coloring.mk c.1 fun h ↦ c.2 _ _ h
+  invFun c := SimpleGraph.Coloring.mk c.val fun h ↦ c.property _ _ h
   left_inv c := by ext v; rfl
   right_inv c := by ext v; rfl
 
@@ -70,7 +75,7 @@ def gridColoringEquivSubtype (m n q : ℕ) :
 lemma gridColoringEquivSubtype_def (m n q : ℕ) :
     gridColoringEquivSubtype m n q =
       { toFun := fun c ↦ ⟨c, fun _ _ h ↦ c.valid h⟩
-        invFun := fun c ↦ SimpleGraph.Coloring.mk c.1 fun h ↦ c.2 _ _ h
+        invFun := fun c ↦ SimpleGraph.Coloring.mk c.val fun h ↦ c.property _ _ h
         left_inv := fun c ↦ by ext v; rfl
         right_inv := fun c ↦ by ext v; rfl } := rfl
 
@@ -78,7 +83,7 @@ lemma gridColoringEquivSubtype_def (m n q : ℕ) :
 @[simp, grind =]
 lemma gridColoringEquivSubtype_apply {m n q : ℕ}
     (c : (Combinatorics.Grid.rectGridGraph m n).Coloring (Fin q)) (v : Fin m × Fin n) :
-    (gridColoringEquivSubtype m n q c).1 v = c v := rfl
+    (gridColoringEquivSubtype m n q c).val v = c v := rfl
 
 /-- Inverse evaluation of `ProbabilityTheory.gridColoringEquivSubtype`. -/
 @[simp, grind =]
@@ -86,7 +91,7 @@ lemma gridColoringEquivSubtype_symm_apply {m n q : ℕ}
     (c : {c : Fin m × Fin n → Fin q //
       ∀ u v, (Combinatorics.Grid.rectGridGraph m n).Adj u v → c u ≠ c v})
     (v : Fin m × Fin n) :
-    ((gridColoringEquivSubtype m n q).symm c) v = c.1 v := rfl
+    ((gridColoringEquivSubtype m n q).symm c) v = c.val v := rfl
 
 /-- Decidable equality on proper $q$-colorings of `Combinatorics.Grid.rectGridGraph` $m$ $n$. -/
 instance instDecidableEqGridColoring (m n q : ℕ) :

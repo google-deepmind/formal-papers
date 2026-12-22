@@ -80,6 +80,11 @@ spaces:
   `ProbabilityTheory.IsGaussian.measure_summable_inv_mul_inner_sq_eq_zero`,
   `ProbabilityTheory.exists_hilbertGaussian_support_eq_univ_l2Nat`,
   `ProbabilityTheory.support_dirac_zero_ne_univ`.
+
+## References
+
+* Heiko Gimperlein, Michael Oberguggenberger, *A pedestrian's approach to Bayesian methods for
+  inverse problems*, arXiv:2610.18468 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -294,7 +299,7 @@ theorem tsum_inner_centeredCovarianceOperator_eq_integral_norm_sq {ι : Type*}
     have hmeas_i (i : ι) : AEMeasurable (fun z : H ↦ ‖⟪b i, z - μ[id]⟫_ℝ‖ₑ ^ 2) μ :=
       ((((continuous_const.inner continuous_id).measurable.comp hm_sub).eNorm).pow_const
         2).aemeasurable
-    simp_rw [hterm]; rw [← lintegral_tsum hmeas_i]; simp_rw [b.tsum_enorm_sq_inner]
+    simp_rw [hterm]; rw [← lintegral_tsum hmeas_i]; simp_rw [b.tsum_eNorm_inner_sq]
     rw [ofReal_integral_eq_lintegral_ofReal hint_norm (ae_of_all _ fun _ ↦ sq_nonneg _)]
     exact lintegral_congr fun z ↦ by rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
   have hsum_real : Summable fun i ↦ ⟪centeredCovarianceOperator μ (b i), b i⟫_ℝ :=
@@ -387,7 +392,7 @@ theorem repr_hilbertBasisDiagCLM_apply (b : HilbertBasis ι ℝ H) {lam : ι →
 theorem hilbertBasisDiagCLM_apply_basis (b : HilbertBasis ι ℝ H) {lam : ι → ℝ} (h : Memℓp lam ∞)
     (i : ι) : hilbertBasisDiagCLM b lam (b i) = lam i • b i := by
   apply b.repr.injective; ext j
-  rw [repr_hilbertBasisDiagCLM_apply b h, map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+  rw [repr_hilbertBasisDiagCLM_apply b h, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
     b.repr_apply_apply]
   by_cases hji : j = i
   · subst hji; rfl
@@ -695,14 +700,15 @@ private theorem integral_cexp_karhunenLoeve_partialSum {ι : Type*} (m t : H) (�
         exp ((⟪t, m⟫_ℝ : ℂ) * I - (∑ i ∈ F, lam i * ⟪t, φ i⟫_ℝ ^ 2 : ℝ) / 2) := by
   let P : Measure (ι → ℝ) := Measure.infinitePi fun _ : ι ↦ gaussianReal 0 1
   have hind : iIndepFun
-      (fun (i : F) (ω : ι → ℝ) ↦ exp ((((√(lam i.1) * ⟪t, φ i.1⟫_ℝ) * ω i.1 : ℝ) : ℂ) * I)) P :=
+      (fun (i : F) (ω : ι →
+          ℝ) ↦ exp ((((√(lam i.val) * ⟪t, φ i.val⟫_ℝ) * ω i.val : ℝ) : ℂ) * I)) P :=
     ((TauCeti.Probability.iIndepFun_eval_infinitePi (fun _ : ι ↦ gaussianReal 0 1)).precomp
       Subtype.val_injective).comp
-      (fun (i : F) (u : ℝ) ↦ exp ((((√(lam i.1) * ⟪t, φ i.1⟫_ℝ) * u : ℝ) : ℂ) * I))
+      (fun (i : F) (u : ℝ) ↦ exp ((((√(lam i.val) * ⟪t, φ i.val⟫_ℝ) * u : ℝ) : ℂ) * I))
       (fun _ ↦ by fun_prop)
   have hpt (ω : ι → ℝ) : exp ((⟪t, m + ∑ i ∈ F, (√(lam i) * ω i) • φ i⟫_ℝ : ℂ) * I) =
       exp ((⟪t, m⟫_ℝ : ℂ) * I) *
-        ∏ i : F, exp ((((√(lam i.1) * ⟪t, φ i.1⟫_ℝ) * ω i.1 : ℝ) : ℂ) * I) := by
+        ∏ i : F, exp ((((√(lam i.val) * ⟪t, φ i.val⟫_ℝ) * ω i.val : ℝ) : ℂ) * I) := by
     simp only [inner_add_right, inner_sum, inner_smul_right]
     rw [ofReal_add, add_mul, Complex.exp_add, ← Finset.sum_attach F, ← Complex.exp_sum]
     congr 2; rw [ofReal_sum, Finset.sum_mul]
@@ -711,15 +717,15 @@ private theorem integral_cexp_karhunenLoeve_partialSum {ι : Type*} (m t : H) (�
   rw [integral_const_mul, hind.integral_fun_prod_eq_prod_integral (fun i ↦
     ((Complex.continuous_exp.comp
       ((Complex.continuous_ofReal.comp (continuous_const.mul continuous_id)).mul
-        continuous_const)).measurable.comp (measurable_pi_apply i.1)).aestronglyMeasurable)]
-  have hfac (i : F) : ∫ ω, exp ((((√(lam i.1) * ⟪t, φ i.1⟫_ℝ) * ω i.1 : ℝ) : ℂ) * I) ∂P =
-      exp (- (((lam i.1 * ⟪t, φ i.1⟫_ℝ ^ 2 : ℝ) : ℂ) / 2)) := by
-    have hcf : ∫ ω, exp ((((√(lam i.1) * ⟪t, φ i.1⟫_ℝ) * ω i.1 : ℝ) : ℂ) * I) ∂P =
-        charFun (P.map (fun ω : ι → ℝ ↦ ω i.1)) (√(lam i.1) * ⟪t, φ i.1⟫_ℝ) := by
-      rw [charFun_apply_real, integral_map (measurable_pi_apply i.1).aemeasurable (by fun_prop)]
+        continuous_const)).measurable.comp (measurable_pi_apply i.val)).aestronglyMeasurable)]
+  have hfac (i : F) : ∫ ω, exp ((((√(lam i.val) * ⟪t, φ i.val⟫_ℝ) * ω i.val : ℝ) : ℂ) * I) ∂P =
+      exp (- (((lam i.val * ⟪t, φ i.val⟫_ℝ ^ 2 : ℝ) : ℂ) / 2)) := by
+    have hcf : ∫ ω, exp ((((√(lam i.val) * ⟪t, φ i.val⟫_ℝ) * ω i.val : ℝ) : ℂ) * I) ∂P =
+        charFun (P.map (fun ω : ι → ℝ ↦ ω i.val)) (√(lam i.val) * ⟪t, φ i.val⟫_ℝ) := by
+      rw [charFun_apply_real, integral_map (measurable_pi_apply i.val).aemeasurable (by fun_prop)]
       exact integral_congr_ae (ae_of_all _ fun _ ↦ by simp [ofReal_mul])
-    rw [hcf, Measure.infinitePi_map_eval _ i.1, charFun_gaussianReal]
-    congr 1; rw [← ofReal_pow, mul_pow, Real.sq_sqrt (hlam i.1)]; push_cast; ring
+    rw [hcf, Measure.infinitePi_map_eval _ i.val, charFun_gaussianReal]
+    congr 1; rw [← ofReal_pow, mul_pow, Real.sq_sqrt (hlam i.val)]; push_cast; ring
   simp_rw [hfac]; rw [← Complex.exp_sum, ← Complex.exp_add]; congr 1
   rw [Finset.sum_coe_sort F (fun j ↦ - (((lam j * ⟪t, φ j⟫_ℝ ^ 2 : ℝ) : ℂ) / 2)),
     Finset.sum_neg_distrib, ← Finset.sum_div, ofReal_sum, sub_eq_add_neg]
@@ -763,14 +769,14 @@ theorem IsGaussian.iIndepFun_inner_sub_mean_of_pairwise_cov_zero
     (horth : Pairwise fun i j ↦ ⟪centeredCovarianceOperator μ (v i), v j⟫_ℝ = 0) :
     iIndepFun (fun i (z : H) ↦ ⟪z - μ[id], v i⟫_ℝ) μ := by
   rw [iIndepFun_iff_finset]; intro s
-  let Φ : H →L[ℝ] (s → ℝ) := ContinuousLinearMap.pi fun i : s ↦ innerSL ℝ (v i.1)
+  let Φ : H →L[ℝ] (s → ℝ) := ContinuousLinearMap.pi fun i : s ↦ innerSL ℝ (v i.val)
   have hΦ : HasGaussianLaw (fun z ↦ Φ z) μ := (IsGaussian.hasGaussianLaw_id (μ := μ)).map_fun Φ
-  have hind : iIndepFun (fun (i : s) (z : H) ↦ ⟪v i.1, z⟫_ℝ) μ :=
+  have hind : iIndepFun (fun (i : s) (z : H) ↦ ⟪v i.val, z⟫_ℝ) μ :=
     hΦ.iIndepFun_of_covariance_eq_zero fun i j hij ↦ by
       dsimp only [Φ, ContinuousLinearMap.pi_apply, innerSL_apply_apply]
       rw [← inner_centeredCovarianceOperator_eq_cov (IsGaussian.memLp_two_id (μ := μ))]
       exact horth (Subtype.coe_ne_coe.mpr hij)
-  refine (hind.comp (fun (i : s) (u : ℝ) ↦ u - ⟪v i.1, μ[id]⟫_ℝ) (fun _ ↦ by fun_prop)).congr
+  refine (hind.comp (fun (i : s) (u : ℝ) ↦ u - ⟪v i.val, μ[id]⟫_ℝ) (fun _ ↦ by fun_prop)).congr
     fun i ↦ ae_of_all _ fun z ↦ ?_
   dsimp only [Function.comp_apply, Finset.restrict_def]; rw [← inner_sub_right, real_inner_comm]
 
@@ -895,7 +901,7 @@ covariance operator `C` whenever `C` is positive and trace-class (`C.nuclearENor
 totalizes to `Measure.dirac m` otherwise. -/
 noncomputable def hilbertGaussian (m : H) (C : H →L[ℝ] H) : Measure H :=
   @dite _ (C.IsPositive ∧ C.nuclearENorm < ∞) (Classical.propDecidable _)
-    (fun h ↦ (mkHilbertGaussianAux m h.1 h.2).1) (fun _ ↦ Measure.dirac m)
+    (fun h ↦ (mkHilbertGaussianAux m h.1 h.2).val) (fun _ ↦ Measure.dirac m)
 
 @[simp]
 theorem hilbertGaussian_of_not (m : H) {C : H →L[ℝ] H}
@@ -906,16 +912,16 @@ theorem hilbertGaussian_of_not (m : H) {C : H →L[ℝ] H}
 instance instIsGaussianHilbertGaussian (m : H) (C : H →L[ℝ] H) :
     IsGaussian (hilbertGaussian m C) := by
   by_cases h : C.IsPositive ∧ C.nuclearENorm < ∞
-  · rw [show hilbertGaussian m C = (mkHilbertGaussianAux m h.1 h.2).1 from dite_eq_left h]
-    exact (mkHilbertGaussianAux m h.1 h.2).2.1
+  · rw [show hilbertGaussian m C = (mkHilbertGaussianAux m h.1 h.2).val from dite_eq_left h]
+    exact (mkHilbertGaussianAux m h.1 h.2).property.1
   · rw [hilbertGaussian_of_not m h]; infer_instance
 
 /-- The Bochner mean `(hilbertGaussian m C)[id]` equals `m` unconditionally. -/
 @[grind =]
 theorem integral_id_hilbertGaussian (m : H) (C : H →L[ℝ] H) : (hilbertGaussian m C)[id] = m := by
   by_cases h : C.IsPositive ∧ C.nuclearENorm < ∞
-  · rw [show hilbertGaussian m C = (mkHilbertGaussianAux m h.1 h.2).1 from dite_eq_left h]
-    exact (mkHilbertGaussianAux m h.1 h.2).2.2.1
+  · rw [show hilbertGaussian m C = (mkHilbertGaussianAux m h.1 h.2).val from dite_eq_left h]
+    exact (mkHilbertGaussianAux m h.1 h.2).property.2.1
   · rw [hilbertGaussian_of_not m h]; exact integral_dirac id m
 
 /-- The Bochner mean `∫ x, x ∂hilbertGaussian m C` equals `m` unconditionally. -/
@@ -933,9 +939,9 @@ theorem centeredCovarianceOperator_hilbertGaussian (m : H) {C : H →L[ℝ] H} (
     rwa [TauCeti.OperatorGauge.mem_finiteSubmodule,
       TauCeti.OperatorIdealFamily.operatorGauge_apply,
       TauCeti.OperatorIdealFamily.gauge_traceClass] at htc
-  rw [show hilbertGaussian m C = (mkHilbertGaussianAux m hpos hfin).1 from
+  rw [show hilbertGaussian m C = (mkHilbertGaussianAux m hpos hfin).val from
     dite_eq_left ⟨hpos, hfin⟩]
-  exact (mkHilbertGaussianAux m hpos hfin).2.2.2
+  exact (mkHilbertGaussianAux m hpos hfin).property.2.2
 
 /-- **Characteristic function of `hilbertGaussian m C`.** Whenever `C` is positive and trace-class,
 `charFun (hilbertGaussian m C) t = exp (⟪t, m⟫_ℝ * I - ⟪C t, t⟫_ℝ / 2)`. -/
@@ -1279,19 +1285,19 @@ theorem IsGaussian.measure_summable_inv_mul_inner_sub_mean_sq_eq_zero {μ : Meas
   have hf_nn (n : ℕ) (x : H) : 0 ≤ f n x := by rw [hf_eq]; exact sq_nonneg _
   have hlaplace (N : ℕ) :
       ∫ x, Real.exp (-(1 / 2) * ∑ n ∈ Finset.range N, f n x) ∂μ = ((√2)⁻¹) ^ N := by
-    have hind : iIndepFun (fun (n : Fin N) (x : H) ↦ Real.exp (-(1 / 2) * (Z n.1 x) ^ 2)) μ :=
+    have hind : iIndepFun (fun (n : Fin N) (x : H) ↦ Real.exp (-(1 / 2) * (Z n.val x) ^ 2)) μ :=
       ((IsGaussian.iIndepFun_inner_sub_mean_of_pairwise_ortho heig he.2).precomp
         Fin.val_injective).comp
-        (fun (n : Fin N) (u : ℝ) ↦ Real.exp (-(1 / 2) * ((√(lam n.1))⁻¹ * u) ^ 2))
+        (fun (n : Fin N) (u : ℝ) ↦ Real.exp (-(1 / 2) * ((√(lam n.val))⁻¹ * u) ^ 2))
         (fun _ ↦ by fun_prop)
     simp_rw [show ∀ x : H, Real.exp (-(1 / 2) * ∑ n ∈ Finset.range N, f n x) =
-        ∏ n : Fin N, Real.exp (-(1 / 2) * (Z n.1 x) ^ 2) from fun x ↦ by
+        ∏ n : Fin N, Real.exp (-(1 / 2) * (Z n.val x) ^ 2) from fun x ↦ by
       rw [← Real.exp_sum, ← Fin.sum_univ_eq_sum_range, Finset.mul_sum]
       exact congrArg Real.exp (Finset.sum_congr rfl fun n _ ↦ by rw [hf_eq])]
     rw [hind.integral_fun_prod_eq_prod_integral (fun _ ↦ by fun_prop)]
-    have hfac (n : Fin N) : ∫ x, Real.exp (-(1 / 2) * (Z n.1 x) ^ 2) ∂μ = (√2)⁻¹ := by
+    have hfac (n : Fin N) : ∫ x, Real.exp (-(1 / 2) * (Z n.val x) ^ 2) ∂μ = (√2)⁻¹ := by
       have hlaw := IsGaussian.hasLaw_inv_sqrt_mul_inner_sub_mean_of_eigenvector
-        (he.1 n.1) (hlam n.1) (heig n.1)
+        (he.1 n.val) (hlam n.val) (heig n.val)
       rw [← integral_map hlaw.aemeasurable
         (f := fun u : ℝ ↦ Real.exp (-(1 / 2) * u ^ 2)) (by fun_prop), hlaw.map_eq]
       exact integral_exp_neg_half_sq_gaussianReal

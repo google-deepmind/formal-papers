@@ -88,6 +88,8 @@ factorization and hypothesis-sharpness counterexamples under standard Lean axiom
   DOI `10.1017/cbo9780511566042`.
 * H. Cohen, *Number Theory, Volume I: Tools and Diophantine Equations*, Graduate Texts in
   Mathematics, vol. 239, Springer, 2007, DOI `10.1007/978-0-387-49923-9`.
+* Mircea Merca, Ken Ono, Wei-Lun Tsai, *Do perfect powers repel partition numbers?*,
+  arXiv:2501.03754 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

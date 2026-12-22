@@ -1,7 +1,7 @@
 module
 
+public import PaperLib.Analysis.Matrix.Perturbation
 public import PaperLib.NumericalAnalysis.FiniteElement.StiffnessMatrix.Basic
-public import PaperLib.NumericalAnalysis.LinearAlgebra.Conditioning
 public import PaperLib.NumericalAnalysis.LinearAlgebra.LeastSquares
 public import PaperLib.NumericalAnalysis.SaddlePoint.BlockMatrix
 
@@ -19,7 +19,7 @@ parameter-sampling foundations of projection-based reduced-basis (RB) methods fo
    `IsPetrovGalerkinReducedSol`, with residual orthogonality, symmetry/definiteness preservation,
    and unique solvability under full column rank.
 2. **Relative Euclidean residual error indicator and variational optimality**:
-   `relResidualIndicator`, bridge to `Matrix.linearResidual`, equivalence of Petrov–Galerkin
+   `relResidualIndicator`, Euclidean-space residual form, equivalence of Petrov–Galerkin
    reduction with `Matrix.IsLeastSquaresSol`, residual minimization, nested-subspace monotonicity,
    basis invariance, and an indefinite saddle-point witness where Galerkin residuals strictly
    increase under subspace enrichment.
@@ -452,13 +452,15 @@ theorem relResidualIndicator_eq_zero_iff {G : Matrix m m ℝ} {b v : m → ℝ} 
   refine ⟨fun h ↦ sub_eq_zero.mp (congrArg WithLp.ofLp (h.resolve_right hb_lp)),
     fun h ↦ Or.inl (by rw [h, sub_self, WithLp.toLp_zero])⟩
 
-/-- Bridge between `PaperLib.ReducedBasis.relResidualIndicator` and `Matrix.linearResidual`. -/
-theorem relResidualIndicator_eq_div_linearResidual [DecidableEq m] (G : Matrix m m ℝ)
+/-- Euclidean-space residual form of `PaperLib.ReducedBasis.relResidualIndicator`. -/
+theorem relResidualIndicator_eq_div_sub_toEuclideanLin [DecidableEq m] (G : Matrix m m ℝ)
     (b v : m → ℝ) :
     relResidualIndicator G b v =
-      ‖G.linearResidual (WithLp.toLp 2 b) (WithLp.toLp 2 v)‖ / ‖WithLp.toLp 2 b‖ := by
-  have hneg : WithLp.toLp 2 (G *ᵥ v - b) = -WithLp.toLp 2 (b - G *ᵥ v) := by ext i; simp
-  rw [relResidualIndicator_def, G.linearResidual_toLp b v, hneg, norm_neg]
+      ‖WithLp.toLp 2 b - G.toEuclideanLin (WithLp.toLp 2 v)‖ / ‖WithLp.toLp 2 b‖ := by
+  have hneg : WithLp.toLp 2 (G *ᵥ v - b) =
+      -(WithLp.toLp 2 b - G.toEuclideanLin (WithLp.toLp 2 v)) := by
+    ext i; change (G *ᵥ v - b) i = -(b - G *ᵥ v) i; simp
+  rw [relResidualIndicator_def, hneg, norm_neg]
 
 section LeastSquaresAndMonotonicity
 
@@ -670,10 +672,8 @@ private lemma dotProduct_transpose_mul_self_eq_norm_sq {m r : Type*} [Fintype m]
 
 private lemma norm_toEuclideanLin_le_mul {m r : Type*} [Fintype m] [Fintype r] [DecidableEq r]
     (M : Matrix m r ℝ) (x : EuclideanSpace ℝ r) :
-    ‖M.toEuclideanLin x‖ ≤ ‖M‖ * ‖x‖ := by
-  have h := M.l2_opNorm_mulVec x
-  have heq : (EuclideanSpace.equiv m ℝ).symm (M *ᵥ x.ofLp) = M.toEuclideanLin x := rfl
-  rwa [heq] at h
+    ‖M.toEuclideanLin x‖ ≤ ‖M‖ * ‖x‖ :=
+  M.l2_opNorm_mulVec x.ofLp
 
 /-- On a nonempty finite column index type `r`, the largest eigenvalue of `Mᵀ * M` equals the
 squared Euclidean operator norm `‖M‖ ^ 2`. -/

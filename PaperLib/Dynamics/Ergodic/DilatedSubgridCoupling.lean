@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.MetricSpace.Basic
 
 import PaperLib.Dynamics.Ergodic.DilatedKronecker
+import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
 import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
@@ -612,7 +613,8 @@ theorem exists_subgrid_folner_kronecker_limit {Y : Type*} [MetricSpace Y] [Compa
   have hΦ_gen : ∀ F : C(Y × Z, ℝ),
       Tendsto (fun k ↦ folnerSumAvg (Φ k) (fun g ↦ F (orbYZ g)))
         atTop (𝓝 (∫ q, F q ∂μTilde)) := fun F ↦ by
-    have hc := ((ProbabilityMeasure.continuous_integral_continuousMap F).tendsto νStar).comp hν_lim
+    have hc :=
+      ((ProbabilityMeasure.continuous_integral_of_compactSpace F).tendsto νStar).comp hν_lim
     exact hc.congr fun k ↦ integral_empiricalProbOn (hΘ_fol.nonempty (φ₁ k)) orbYZ F
   let stepYZ : Y × Z → Y × Z := fun q ↦ ((ℓ : ℤ) +ᵥ q.1, q.2 + abelianKroneckerHom α 1)
   have hstep_cont : Continuous stepYZ :=

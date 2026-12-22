@@ -16,7 +16,7 @@ import Mathlib.MeasureTheory.Measure.Sum
 import Mathlib.Topology.Algebra.InfiniteSum.ContinuousEval
 import TauCeti.Analysis.Normed.Module.Dual.Functoriality
 import TauCeti.Analysis.Normed.Module.Dual.Submodule
-import TauCeti.MeasureTheory.Function.L1Space.Dual
+import TauCeti.MeasureTheory.Function.Lp.Dual
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.One
 import TauCeti.MeasureTheory.Function.Lp.UniformConvex
@@ -53,6 +53,9 @@ $\iota_p(T) = \inf \{ \|A\| \|B\| \}$.
 
 * J. Diestel, H. Jarchow, and A. Tonge, *Absolutely Summing Operators*, Cambridge Univ. Press,
   1995, §§5.1, 5.5, 5.15.
+* M. G. Cabrera-Padilla, A. Jiménez-Vargas, D. Ruiz-Casternado, *On composition ideals and dual
+  ideals of bounded holomorphic mappings*, arXiv:2209.02956 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -466,7 +469,7 @@ theorem pIntegralNorm_comp_le {D G : Type*} [NormedAddCommGroup D] [NormedSpace 
   rw [div_le_iff₀ hRpos, div_le_iff₀' hSpos]
   let S2 : StrongDual ℂ (StrongDual ℂ F) →L[ℂ] StrongDual ℂ (StrongDual ℂ G) :=
     precomp ℂ (precomp ℂ S : StrongDual ℂ G →L[ℂ] StrongDual ℂ F)
-  have hS2 : ‖S2‖ ≤ ‖S‖ := (norm_precomp_le _).trans (norm_precomp_le _)
+  have hS2 : ‖S2‖ ≤ ‖S‖ := (norm_precomp _).le.trans (norm_precomp _).le
   have hcomp : (NormedSpace.inclusionInDoubleDual ℂ G).comp (S.comp (T.comp R)) =
       (S2.comp A).comp ((Lp.inclusionCLM ℂ μ le_top).comp (B.comp R)) := by
     ext x g
@@ -502,7 +505,7 @@ private lemma smulRight_pIntegralFactorization (p : ℝ≥0∞) [Fact (1 ≤ p)]
           rw [RingHom.id_apply, hsmul, Pi.smul_apply, hx, map_smul]) }
       ‖f‖ fun x ↦ by
         rw [LinearMap.coe_mk, AddHom.coe_mk]
-        refine Lp.norm_top_le_of_ae_bound (mul_nonneg (norm_nonneg f) (norm_nonneg x)) ?_
+        refine Lp.norm_le_of_ae_bound_top (mul_nonneg (norm_nonneg f) (norm_nonneg x)) ?_
         filter_upwards [(memLp_top_const (f x)).coeFn_toLp] with _ h
         rw [h]; exact f.le_opNorm x
   let A : Lp ℂ p μ →L[ℂ] StrongDual ℂ (StrongDual ℂ F) :=
@@ -694,7 +697,7 @@ private lemma pIntegralNorm_tsum_le_of_bound [CompleteSpace F] {p : ℝ≥0∞} 
           rw [RingHom.id_apply, hsm, Pi.smul_apply, hx, heq] }
       1 fun x ↦ by
         rw [one_mul, LinearMap.coe_mk, AddHom.coe_mk]
-        refine Lp.norm_top_le_of_ae_bound (norm_nonneg x) ?_
+        refine Lp.norm_le_of_ae_bound_top (norm_nonneg x) ?_
         filter_upwards [(hB_mem x).coeFn_toLp, hB_ae_le x] with q hq hbd
         rwa [hq]
   have hB_glued_norm : ‖B_glued‖ ≤ 1 := LinearMap.mkContinuous_norm_le _ zero_le_one _
@@ -726,7 +729,7 @@ private lemma pIntegralNorm_tsum_le_of_bound [CompleteSpace F] {p : ℝ≥0∞} 
       ∑ k ∈ K, ‖A k (slice_fun k g)‖ ≤ S * ‖g‖ := by
     rcases eq_or_ne p ∞ with rfl | hp
     · have hle_k (k : ℕ) : ‖slice_fun k g‖ ≤ ‖g‖ := by
-        refine Lp.norm_top_le_of_ae_bound (norm_nonneg g) ?_
+        refine Lp.norm_le_of_ae_bound_top (norm_nonneg g) ?_
         filter_upwards [(hslice_mem k g).coeFn_toLp,
           hslice_ae (Lp.ae_norm_le_norm_top g) k] with ω h1 h2
         rwa [h1]
@@ -1084,12 +1087,12 @@ theorem pIntegralIdeal_le_weaklyCompactIdeal (p : ℝ≥0∞) [Fact (1 ≤ p)] (
 /-- The normed operator ideal $(\mathcal{I}_p, \iota_p)$ ($1 \le p \le \infty$). -/
 def pIntegralNormedIdeal (p : ℝ≥0∞) [Fact (1 ≤ p)] : NormedOperatorIdeal.{u} where
   toOperatorIdeal := pIntegralIdeal.{u} p
-  opNorm T := T.1.pIntegralNorm p
-  opNorm_add_le S T := pIntegralNorm_add_le S.2 T.2
-  opNorm_smul c T := pIntegralNorm_smul c T.2
-  norm_le_opNorm T := norm_le_pIntegralNorm T.2
+  opNorm T := T.val.pIntegralNorm p
+  opNorm_add_le S T := pIntegralNorm_add_le S.property T.property
+  opNorm_smul c T := pIntegralNorm_smul c T.property
+  norm_le_opNorm T := norm_le_pIntegralNorm T.property
   opNorm_smulRight f y := pIntegralNorm_smulRight p f y
-  opNorm_comp_le S T R := pIntegralNorm_comp_le S T.2 R
+  opNorm_comp_le S T R := pIntegralNorm_comp_le S T.property R
 
 @[simp]
 theorem pIntegralNormedIdeal_toOperatorIdeal (p : ℝ≥0∞) [Fact (1 ≤ p)] :
@@ -1100,7 +1103,7 @@ theorem pIntegralNormedIdeal_opNorm (p : ℝ≥0∞) [Fact (1 ≤ p)]
     {E F : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
     [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
     (T : (pIntegralIdeal.{u} p).component E F) :
-    (pIntegralNormedIdeal.{u} p).opNorm T = T.1.pIntegralNorm p := rfl
+    (pIntegralNormedIdeal.{u} p).opNorm T = T.val.pIntegralNorm p := rfl
 
 /-- The Banach operator ideal $(\mathcal{I}_p, \iota_p)$ ($1 \le p \le \infty$). -/
 def pIntegralBanachIdeal (p : ℝ≥0∞) [Fact (1 ≤ p)] : BanachOperatorIdeal.{u} where
@@ -1179,7 +1182,7 @@ theorem pIntegralBanachIdeal_opNorm (p : ℝ≥0∞) [Fact (1 ≤ p)]
     {E F : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
     [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
     (T : (pIntegralIdeal.{u} p).component E F) :
-    (pIntegralBanachIdeal.{u} p).opNorm T = T.1.pIntegralNorm p := rfl
+    (pIntegralBanachIdeal.{u} p).opNorm T = T.val.pIntegralNorm p := rfl
 
 private lemma isPIntegralOperator_one_precomp {E : Type u} {F : Type v}
     [NormedAddCommGroup E] [NormedSpace ℂ E] [NormedAddCommGroup F] [NormedSpace ℂ F]
@@ -1194,7 +1197,7 @@ private lemma isPIntegralOperator_one_precomp {E : Type u} {F : Type v}
       (precomp ℂ T : StrongDual ℂ F →L[ℂ] StrongDual ℂ E).IsPIntegralOperator 1 ∧
         (precomp ℂ T : StrongDual ℂ F →L[ℂ] StrongDual ℂ E).pIntegralNorm 1 ≤ ‖A‖ * ‖B‖ := by
     let B' : StrongDual ℂ F →L[ℂ] Lp ℂ ∞ μ :=
-      ((Lp.dualOneEquiv ℂ μ).symm.toLinearIsometry.toContinuousLinearMap).comp
+      ((Lp.dualEquiv ℂ μ ∞ 1 ENNReal.one_ne_top).symm.toLinearIsometry.toContinuousLinearMap).comp
         ((precomp ℂ A).comp (NormedSpace.inclusionInDoubleDual ℂ (StrongDual ℂ F)))
     let A' : Lp ℂ 1 μ →L[ℂ] StrongDual ℂ (StrongDual ℂ (StrongDual ℂ E)) :=
       (NormedSpace.inclusionInDoubleDual ℂ (StrongDual ℂ E)).comp
@@ -1217,25 +1220,30 @@ private lemma isPIntegralOperator_one_precomp {E : Type u} {F : Type v}
       rw [hcongr, ← Lp.toDual_apply (q := ∞) (q' := 1)]
       have heq : (Lp.toDual ℂ μ ∞ 1 (B' yStar))
           (Lp.inclusionCLM ℂ μ (le_top : (1 : ℝ≥0∞) ≤ ∞) (B x)) =
-          A (Lp.inclusionCLM ℂ μ (le_top : (1 : ℝ≥0∞) ≤ ∞) (B x)) yStar :=
-        DFunLike.congr_fun
-          (Lp.toDual_dualOneEquiv_symm
-            ((precomp ℂ A) (NormedSpace.inclusionInDoubleDual ℂ (StrongDual ℂ F) yStar)))
-          (Lp.inclusionCLM ℂ μ (le_top : (1 : ℝ≥0∞) ≤ ∞) (B x))
+          A (Lp.inclusionCLM ℂ μ (le_top : (1 : ℝ≥0∞) ≤ ∞) (B x)) yStar := by
+        have hdual : Lp.toDual ℂ μ ∞ 1 (B' yStar) =
+            (precomp ℂ A) (NormedSpace.inclusionInDoubleDual ℂ (StrongDual ℂ F) yStar) := by
+          dsimp only [B', comp_apply]
+          rw [← Lp.coe_dualEquiv (𝕜 := ℂ) (μ := μ) (p := ∞) (q := 1) ENNReal.one_ne_top]
+          exact (Lp.dualEquiv ℂ μ ∞ 1 ENNReal.one_ne_top).apply_symm_apply _
+        exact DFunLike.congr_fun hdual (Lp.inclusionCLM ℂ μ (le_top : (1 : ℝ≥0∞) ≤ ∞) (B x))
       have hxy := DFunLike.congr_fun (DFunLike.congr_fun h x) yStar
       exact (heq.trans hxy.symm).symm
     have hB' : ‖B'‖ ≤ ‖A‖ := by
-      calc ‖B'‖ ≤ ‖(Lp.dualOneEquiv ℂ μ).symm.toLinearIsometry.toContinuousLinearMap‖ *
+      calc ‖B'‖ ≤
+            ‖(Lp.dualEquiv ℂ μ ∞ 1
+              ENNReal.one_ne_top).symm.toLinearIsometry.toContinuousLinearMap‖ *
             ‖(precomp ℂ A).comp (NormedSpace.inclusionInDoubleDual ℂ (StrongDual ℂ F))‖ :=
           opNorm_comp_le _ _
         _ ≤ 1 * (‖(precomp ℂ A : _ →L[ℂ] StrongDual ℂ (Lp ℂ 1 μ))‖ *
             ‖NormedSpace.inclusionInDoubleDual ℂ (StrongDual ℂ F)‖) := by
           gcongr
-          · exact (Lp.dualOneEquiv ℂ μ).symm.toLinearIsometry.norm_toContinuousLinearMap_le
+          · exact (Lp.dualEquiv ℂ μ ∞ 1
+              ENNReal.one_ne_top).symm.toLinearIsometry.norm_toContinuousLinearMap_le
           · exact opNorm_comp_le _ _
         _ ≤ 1 * (‖A‖ * 1) := by
           gcongr
-          · exact norm_precomp_le A
+          · exact (norm_precomp A).le
           · exact NormedSpace.inclusionInDoubleDual_norm_le ℂ (StrongDual ℂ F)
         _ = ‖A‖ := by ring
     have hA' : ‖A'‖ ≤ ‖B‖ := by
@@ -1249,7 +1257,7 @@ private lemma isPIntegralOperator_one_precomp {E : Type u} {F : Type v}
           · exact opNorm_comp_le _ _
         _ ≤ 1 * (‖B‖ * 1) := by
           gcongr
-          · exact norm_precomp_le B
+          · exact (norm_precomp B).le
           · exact (Lp.toDual ℂ μ 1 ∞).norm_toContinuousLinearMap_le
         _ = ‖B‖ := by ring
     refine ⟨IsPIntegralOperator.of_probabilityMeasure μ A' B' hfac', ?_⟩

@@ -9,8 +9,10 @@ public import TauCeti.Topology.FilledIn
 import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Analysis.Contour.Curve.Integrability
 import TauCeti.Analysis.Contour.Cycle.Grid
 import TauCeti.Analysis.Contour.Cycle.Residue
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.Topology.ConnectedComponents
 
 /-!
@@ -184,7 +186,7 @@ end Definitions
 section PolePushing
 
 private lemma approx_curve_integral_le {K : Set ℂ} (hK : IsCompact K) {f : ℂ → ℂ} {γ : ℝ → ℂ}
-    {a b : ℝ} (hab : a ≤ b) (hγ : TauCeti.IsPiecewiseC1On γ a b)
+    {a b : ℝ} (hab : a ≤ b) (hγ : AbsolutelyContinuousOnInterval γ a b)
     (hf : ContinuousOn f (γ '' uIcc a b)) (hdisj : Disjoint (γ '' uIcc a b) K)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ (P : Finset ℂ) (c : ℂ → ℂ), (↑P : Set ℂ) ⊆ γ '' uIcc a b ∧
@@ -258,8 +260,8 @@ private lemma approx_curve_integral_le {K : Set ℂ} (hK : IsCompact K) {f : ℂ
       intro k hk
       have hsubI : uIcc (node k) (node (k + 1)) ⊆ uIcc a b :=
         uIcc_subset_uIcc (hnode_mem k hk.le) (hnode_mem (k + 1) hk)
-      have hit := (hγ.mono hsubI).intervalIntegrable_deriv_smul_comp_of_mapsTo hcont_z
-        (fun t ht ↦ mem_image_of_mem γ (hsubI ht))
+      have hit := AbsolutelyContinuousOnInterval.intervalIntegrable_deriv_smul_comp_of_mapsTo
+        (hγ.mono hsubI) hcont_z (fun t ht ↦ mem_image_of_mem γ (hsubI ht))
       exact hit.congr fun t _ ↦ by simp only [div_eq_mul_inv]
     have hint_adj := intervalIntegral.sum_integral_adjacent_intervals hint_sub
     rw [hnode_zero, hnode_N] at hint_adj
@@ -282,7 +284,7 @@ private lemma approx_curve_integral_le {K : Set ℂ} (hK : IsCompact K) {f : ℂ
       have hsubI : uIcc (node k) (node (k + 1)) ⊆ uIcc a b :=
         uIcc_subset_uIcc (hnode_mem k hk'.le) (hnode_mem (k + 1) hk')
       have hd_k : IntervalIntegrable (fun t ↦ deriv γ t) volume (node k) (node (k + 1)) :=
-        (hγ.mono hsubI).intervalIntegrable_deriv
+        AbsolutelyContinuousOnInterval.intervalIntegrable_deriv_of_finiteDimensional (hγ.mono hsubI)
       rw [hw_eq k hk', ← intervalIntegral.integral_sub (hint_sub k hk')
         (hd_k.mul_const (Φ (node k, z)))]
       refine intervalIntegral.integral_congr fun t _ ↦ ?_
@@ -296,7 +298,7 @@ private lemma approx_curve_integral_le {K : Set ℂ} (hK : IsCompact K) {f : ℂ
       have hsubI : uIcc (node k) (node (k + 1)) ⊆ uIcc a b :=
         uIcc_subset_uIcc (hnode_mem k hk'.le) (hnode_mem (k + 1) hk')
       have hd_k : IntervalIntegrable (fun t ↦ deriv γ t) volume (node k) (node (k + 1)) :=
-        (hγ.mono hsubI).intervalIntegrable_deriv
+        AbsolutelyContinuousOnInterval.intervalIntegrable_deriv_of_finiteDimensional (hγ.mono hsubI)
       calc ‖∫ t in node k..node (k + 1), deriv γ t * (Φ (t, z) - Φ (node k, z))‖
           ≤ ∫ t in node k..node (k + 1), ‖deriv γ t * (Φ (t, z) - Φ (node k, z))‖ :=
             intervalIntegral.norm_integral_le_integral_norm (hnode_le k)
@@ -325,8 +327,8 @@ private lemma approx_curve_integral_le {K : Set ℂ} (hK : IsCompact K) {f : ℂ
     have hnorm_adj : ∑ k ∈ Finset.range N, ∫ t in node k..node (k + 1), ‖deriv γ t‖ =
         ∫ t in a..b, ‖deriv γ t‖ := by
       have hadj := intervalIntegral.sum_integral_adjacent_intervals fun k hk ↦
-        (hγ.mono (uIcc_subset_uIcc (hnode_mem k hk.le)
-          (hnode_mem (k + 1) hk))).intervalIntegrable_deriv.norm
+        (AbsolutelyContinuousOnInterval.intervalIntegrable_deriv_of_finiteDimensional
+          (hγ.mono (uIcc_subset_uIcc (hnode_mem k hk.le) (hnode_mem (k + 1) hk)))).norm
       rwa [hnode_zero, hnode_N] at hadj
     calc ‖∑ k ∈ Finset.range N, ∫ t in node k..node (k + 1),
           deriv γ t * (Φ (t, z) - Φ (node k, z))‖
@@ -343,7 +345,7 @@ private lemma approx_curve_integral_le {K : Set ℂ} (hK : IsCompact K) {f : ℂ
       _ = ε := div_mul_cancel₀ ε hL_pos.ne'
 
 private lemma approx_curve_integral {K : Set ℂ} (hK : IsCompact K) {f : ℂ → ℂ} {γ : ℝ → ℂ}
-    {a b : ℝ} (hγ : TauCeti.IsPiecewiseC1On γ a b)
+    {a b : ℝ} (hγ : AbsolutelyContinuousOnInterval γ a b)
     (hf : ContinuousOn f (γ '' uIcc a b)) (hdisj : Disjoint (γ '' uIcc a b) K)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ (P : Finset ℂ) (c : ℂ → ℂ), (↑P : Set ℂ) ⊆ γ '' uIcc a b ∧
@@ -351,7 +353,7 @@ private lemma approx_curve_integral {K : Set ℂ} (hK : IsCompact K) {f : ℂ �
         ∑ p ∈ P, c p * (z - p)⁻¹‖ < ε := by
   rcases le_total a b with hab | hba
   · exact approx_curve_integral_le hK hab hγ hf hdisj hε
-  · have hγ' : TauCeti.IsPiecewiseC1On γ b a := hγ.symm
+  · have hγ' : AbsolutelyContinuousOnInterval γ b a := hγ.symm
     have hf' : ContinuousOn f (γ '' uIcc b a) := by rwa [uIcc_comm]
     have hdisj' : Disjoint (γ '' uIcc b a) K := by rwa [uIcc_comm]
     obtain ⟨P, c, hP, hc⟩ := approx_curve_integral_le hK hba hγ' hf' hdisj' hε
@@ -379,9 +381,9 @@ theorem exists_finset_sum_inv_sub_norm_sub_lt {K U : Set ℂ} (hK : IsCompact K)
   have hΓ_U : Γ.IsIn U :=
     TauCeti.Contour.Cycle.isIn_iff.mpr
       ((TauCeti.Contour.Cycle.isIn_iff.mp hΓ_in).trans sdiff_subset)
-  let supp := FreeAbelianGroup.support Γ
+  let supp := FreeAddCommGroup.support Γ
   rcases supp.eq_empty_or_nonempty with hsupp_empty | hsupp_ne
-  · have hΓ0 : Γ = 0 := FreeAbelianGroup.support_eq_empty.mp hsupp_empty
+  · have hΓ0 : Γ = 0 := FreeAddCommGroup.support_eq_empty.mp hsupp_empty
     refine ⟨∅, 0, by simp, fun z hz ↦ ?_⟩
     exfalso
     have hw := hΓ_wind z hz
@@ -393,13 +395,13 @@ theorem exists_finset_sum_inv_sub_norm_sub_lt {K U : Set ℂ} (hK : IsCompact K)
   have heach : ∀ γ ∈ supp, ∃ (P : Finset ℂ) (c : ℂ → ℂ),
       (↑P : Set ℂ) ⊆ U \ K ∧
       ∀ z ∈ K, ‖((2 * (Real.pi : ℂ) * I)⁻¹ *
-          (FreeAbelianGroup.coeff γ Γ : ℤ) •
+          (FreeAddCommGroup.coeff γ Γ : ℤ) •
             ∫ t in γ.a..γ.b, deriv γ t • (f (γ t) / (γ t - z))) -
         ∑ p ∈ P, c p * (z - p)⁻¹‖ < ε / supp.card := by
     intro γ hγ
-    have hcoeff_ne : FreeAbelianGroup.coeff γ Γ ≠ 0 :=
-      (FreeAbelianGroup.mem_support_iff γ Γ).mp hγ
-    have hscale_pos : 0 < ‖(2 * (Real.pi : ℂ) * I)⁻¹ * (FreeAbelianGroup.coeff γ Γ : ℂ)‖ :=
+    have hcoeff_ne : FreeAddCommGroup.coeff γ Γ ≠ 0 :=
+      (FreeAddCommGroup.mem_support_iff γ Γ).mp hγ
+    have hscale_pos : 0 < ‖(2 * (Real.pi : ℂ) * I)⁻¹ * (FreeAddCommGroup.coeff γ Γ : ℂ)‖ :=
       norm_pos_iff.mpr (mul_ne_zero (inv_ne_zero hpi_ne) (Int.cast_ne_zero.mpr hcoeff_ne))
     have hγ_sub : γ '' uIcc γ.a γ.b ⊆ U \ K := fun w hw ↦
       TauCeti.Contour.Cycle.isIn_iff.mp hΓ_in
@@ -408,13 +410,13 @@ theorem exists_finset_sum_inv_sub_norm_sub_lt {K U : Set ℂ} (hK : IsCompact K)
       hf.continuousOn.mono (hγ_sub.trans sdiff_subset)
     have hdisj : Disjoint (γ '' uIcc γ.a γ.b) K :=
       disjoint_left.mpr fun w hw hwK ↦ (hγ_sub hw).2 hwK
-    obtain ⟨Pγ, cγ, hPγ, hcγ⟩ := approx_curve_integral hK γ.isPiecewiseC1On hf_cont hdisj
-      (div_pos (div_pos hε hcard_pos) hscale_pos)
-    let κ : ℂ := (2 * (Real.pi : ℂ) * I)⁻¹ * (FreeAbelianGroup.coeff γ Γ : ℂ)
+    obtain ⟨Pγ, cγ, hPγ, hcγ⟩ := approx_curve_integral hK γ.absolutelyContinuousOnInterval
+      hf_cont hdisj (div_pos (div_pos hε hcard_pos) hscale_pos)
+    let κ : ℂ := (2 * (Real.pi : ℂ) * I)⁻¹ * (FreeAddCommGroup.coeff γ Γ : ℂ)
     refine ⟨Pγ, fun p ↦ κ * cγ p, hPγ.trans hγ_sub, fun z hz ↦ ?_⟩
-    have hzsmul : (FreeAbelianGroup.coeff γ Γ •
+    have hzsmul : (FreeAddCommGroup.coeff γ Γ •
         ∫ t in γ.a..γ.b, deriv γ t • (f (γ t) / (γ t - z))) =
-        (FreeAbelianGroup.coeff γ Γ : ℂ) *
+        (FreeAddCommGroup.coeff γ Γ : ℂ) *
           ∫ t in γ.a..γ.b, deriv γ t • (f (γ t) / (γ t - z)) := by
       rw [zsmul_eq_mul]
     rw [hzsmul, ← mul_assoc]
@@ -434,7 +436,7 @@ theorem exists_finset_sum_inv_sub_norm_sub_lt {K U : Set ℂ} (hK : IsCompact K)
     rcases Finset.mem_biUnion.mp hp with ⟨γ, hγ, hpγ⟩
     exact hPγ γ hγ hpγ
   · have hfz : f z = ∑ γ ∈ supp, (2 * (Real.pi : ℂ) * I)⁻¹ *
-        (FreeAbelianGroup.coeff γ Γ •
+        (FreeAddCommGroup.coeff γ Γ •
           ∫ t in γ.a..γ.b, deriv γ t • (f (γ t) / (γ t - z))) := by
       have hoff : z ∉ TauCeti.Contour.Cycle.trace Γ := fun htr ↦
         (TauCeti.Contour.Cycle.isIn_iff.mp hΓ_in htr).2 hz
@@ -442,7 +444,7 @@ theorem exists_finset_sum_inv_sub_norm_sub_lt {K U : Set ℂ} (hK : IsCompact K)
         hU hf hΓ_U hΓ_null hoff
       rw [hΓ_wind z hz, mul_one, TauCeti.Contour.Cycle.integral_eq_sum_support] at hcauchy
       have hinv : (2 * (Real.pi : ℂ) * I)⁻¹ *
-          ∑ γ ∈ supp, FreeAbelianGroup.coeff γ Γ •
+          ∑ γ ∈ supp, FreeAddCommGroup.coeff γ Γ •
             ∫ t in γ.a..γ.b, deriv γ t • (f (γ t) / (γ t - z)) =
           (2 * (Real.pi : ℂ) * I)⁻¹ * (2 * (Real.pi : ℂ) * I * f z) :=
         congrArg ((2 * (Real.pi : ℂ) * I)⁻¹ * ·) hcauchy
@@ -460,11 +462,11 @@ theorem exists_finset_sum_inv_sub_norm_sub_lt {K U : Set ℂ} (hK : IsCompact K)
         simp [hp]
     rw [hfz, hsum_swap, ← Finset.sum_sub_distrib]
     calc ‖∑ γ ∈ supp, (((2 * (Real.pi : ℂ) * I)⁻¹ *
-            (FreeAbelianGroup.coeff γ Γ •
+            (FreeAddCommGroup.coeff γ Γ •
               ∫ t in γ.a..γ.b, deriv γ t • (f (γ t) / (γ t - z)))) -
           ∑ p ∈ Pγ γ, cγ γ p * (z - p)⁻¹)‖
         ≤ ∑ γ ∈ supp, ‖((2 * (Real.pi : ℂ) * I)⁻¹ *
-            (FreeAbelianGroup.coeff γ Γ •
+            (FreeAddCommGroup.coeff γ Γ •
               ∫ t in γ.a..γ.b, deriv γ t • (f (γ t) / (γ t - z)))) -
           ∑ p ∈ Pγ γ, cγ γ p * (z - p)⁻¹‖ := norm_sum_le _ _
       _ < ∑ _γ ∈ supp, (ε / supp.card) :=

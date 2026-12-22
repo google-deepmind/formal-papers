@@ -47,13 +47,18 @@ finite colorings of discrete intervals $\{1, \dots, n\}$, proved under standard 
 
 - I. Schur, *Jahresber. Dtsch. Math.-Ver.* 25 (1916), 114–116; R. Rado, *Math. Z.* 36 (1933),
   424–470; B. M. Landman and A. Robertson, *Ramsey Theory on the Integers*, 2nd ed., AMS, 2014,
-  Chapters 8–9 (`\label{def:lr-linear-rado}`, `\label{thm:lr-finiteness}`).
+  Chapters 8–9.
 - K. Myers and A. Robertson, *Electron. J. Combin.* 13 (2007), #R53; B. M. Landman and
   A. Robertson, *Ramsey Theory on the Integers*, 2nd ed., AMS, 2014, Theorem 9.2
-  (`\label{thm:lr-weighted-two-finiteness}`).
+.
 - S. Znám, *Mat.-Fyz. Časopis Sloven. Akad. Vied* 17 (1966), 297–307; A. Beutelspacher and
-  W. Brestovansky, *Lecture Notes in Math.* 969 (1982), 30–38 (`\label{thm:lr-znam}`,
-  `\label{cor:lr-schur-two}`).
+  W. Brestovansky, *Lecture Notes in Math.* 969 (1982), 30–38 (
+ ).
+
+## References
+
+* Collier Gaiser, Mojtaba Ramezanpour, *A sharp lower bound for some reciprocal Rado numbers*,
+  arXiv:2607.04373 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,10 +109,10 @@ theorem IsWeightedLinearRadoRamsey.mono {r k m n : ℕ} {a : Fin k → ℕ} (hmn
   refine ⟨le_trans hm.1 hmn, fun c ↦ ?_⟩
   obtain ⟨x, y, col, hx, hy, hsum⟩ :=
     (hasMonoWeightedLinearSol_iff.mp
-      (hm.2 fun z ↦ c ⟨z.1, Finset.Icc_subset_Icc le_rfl hmn z.2⟩))
+      (hm.2 fun z ↦ c ⟨z.val, Finset.Icc_subset_Icc le_rfl hmn z.property⟩))
   exact hasMonoWeightedLinearSol_iff.mpr
-    ⟨fun i ↦ ⟨(x i).1, Finset.Icc_subset_Icc le_rfl hmn (x i).2⟩,
-      ⟨y.1, Finset.Icc_subset_Icc le_rfl hmn y.2⟩, col, hx, hy, hsum⟩
+    ⟨fun i ↦ ⟨(x i).val, Finset.Icc_subset_Icc le_rfl hmn (x i).property⟩,
+      ⟨y.val, Finset.Icc_subset_Icc le_rfl hmn y.property⟩, col, hx, hy, hsum⟩
 
 /-- The 2-color weighted linear Rado number `R(a₁, ..., a_k)`, defined as the least `n ≥ 1` such
 that every 2-coloring of `{1, ..., n}` has a monochromatic solution to `∑ i, a i * x i = y`. -/
@@ -155,10 +160,10 @@ theorem IsLinearRadoRamsey.mono {r k m n : ℕ} (hmn : m ≤ n) (hm : IsLinearRa
     IsLinearRadoRamsey r k n := by
   refine ⟨le_trans hm.1 hmn, fun c ↦ ?_⟩
   obtain ⟨x, y, col, hx, hy, hsum⟩ :=
-    hasMonoLinearSol_iff.mp (hm.2 fun z ↦ c ⟨z.1, Finset.Icc_subset_Icc le_rfl hmn z.2⟩)
+    hasMonoLinearSol_iff.mp (hm.2 fun z ↦ c ⟨z.val, Finset.Icc_subset_Icc le_rfl hmn z.property⟩)
   exact hasMonoLinearSol_iff.mpr
-    ⟨fun i ↦ ⟨(x i).1, Finset.Icc_subset_Icc le_rfl hmn (x i).2⟩,
-      ⟨y.1, Finset.Icc_subset_Icc le_rfl hmn y.2⟩, col, hx, hy, hsum⟩
+    ⟨fun i ↦ ⟨(x i).val, Finset.Icc_subset_Icc le_rfl hmn (x i).property⟩,
+      ⟨y.val, Finset.Icc_subset_Icc le_rfl hmn y.property⟩, col, hx, hy, hsum⟩
 
 theorem isWeightedLinearRadoRamsey_ones_iff {r k n : ℕ} :
     IsWeightedLinearRadoRamsey r (fun _ : Fin k ↦ 1) n ↔ IsLinearRadoRamsey r k n := by
@@ -173,8 +178,8 @@ theorem isLinearRadoRamsey_iff_ambient {r k n : ℕ} (hr : 1 ≤ r) :
           (∀ i, x i ∈ Finset.Icc 1 n) ∧ y ∈ Finset.Icc 1 n ∧
             (∀ i, c (x i) = col) ∧ c y = col ∧ ∑ i : Fin k, x i = y := by
   refine ⟨fun ⟨hn, hram⟩ ↦ ⟨hn, fun c ↦ ?_⟩, fun ⟨hn, hram⟩ ↦ ⟨hn, fun c ↦ ?_⟩⟩
-  · obtain ⟨x, y, col, hx, hy, hsum⟩ := hasMonoLinearSol_iff.mp (hram fun z ↦ c z.1)
-    exact ⟨fun i ↦ (x i).1, y.1, col, fun i ↦ (x i).2, y.2, hx, hy, hsum⟩
+  · obtain ⟨x, y, col, hx, hy, hsum⟩ := hasMonoLinearSol_iff.mp (hram fun z ↦ c z.val)
+    exact ⟨fun i ↦ (x i).val, y.val, col, fun i ↦ (x i).property, y.property, hx, hy, hsum⟩
   · classical
     let c' : ℕ → Fin r := fun m ↦ if hm : m ∈ Finset.Icc 1 n then c ⟨m, hm⟩ else ⟨0, hr⟩
     obtain ⟨x, y, col, hx, hy, hcx, hcy, hsum⟩ := hram c'
@@ -209,12 +214,12 @@ theorem exists_isLinearRadoRamsey {r k : ℕ} (hk : 1 ≤ k) : ∃ n, IsLinearRa
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
   obtain ⟨N, hN, hbrauer⟩ := exists_mono_arithProg_with_diff_iccOne (κ := Fin r) hk
   refine ⟨N, isLinearRadoRamsey_iff.mpr ⟨hN, fun c ↦ hasMonoLinearSol_iff.mpr ?_⟩⟩
-  let c' : {x : ℕ // 1 ≤ x ∧ x ≤ N} → Fin r := fun z ↦ c ⟨z.1, Finset.mem_Icc.mpr z.2⟩
+  let c' : {x : ℕ // 1 ≤ x ∧ x ≤ N} → Fin r := fun z ↦ c ⟨z.val, Finset.mem_Icc.mpr z.property⟩
   obtain ⟨a₀, d, col, _, hd, hdN, _, ⟨_, hcd⟩, hprog⟩ := hbrauer c'
   obtain ⟨ha₀_mem, hca₀⟩ := hprog 0 (Nat.zero_lt_succ m)
   obtain ⟨hlast_mem, hclast⟩ := hprog m (Nat.lt_succ_self m)
   let x : Fin (m + 1) → Finset.Icc 1 N := fun i ↦
-    if i.1 = 0 then ⟨a₀, Finset.mem_Icc.mpr (by simpa using ha₀_mem)⟩
+    if i.val = 0 then ⟨a₀, Finset.mem_Icc.mpr (by simpa using ha₀_mem)⟩
     else ⟨d, Finset.mem_Icc.mpr ⟨hd, hdN⟩⟩
   refine ⟨x, ⟨a₀ + m * d, Finset.mem_Icc.mpr hlast_mem⟩, col, fun i ↦ ?_, hclast, ?_⟩
   · dsimp [x]; split_ifs with hi0
@@ -540,8 +545,8 @@ section BoundsAndBenchmarks
   · obtain ⟨x, y, _, _, _, hsum⟩ :=
       hasMonoLinearSol_iff.mp ((isLinearRadoRamsey_linearRado (r := 1) hk).2 (fun _ ↦ 0))
     have hx_ge : ∑ _ : Fin k, (1 : ℕ) ≤ ∑ i : Fin k, (x i : ℕ) :=
-      Finset.sum_le_sum fun i _ ↦ (Finset.mem_Icc.mp (x i).2).1
-    have hy_le : (y : ℕ) ≤ linearRado 1 k := (Finset.mem_Icc.mp y.2).2
+      Finset.sum_le_sum fun i _ ↦ (Finset.mem_Icc.mp (x i).property).1
+    have hy_le : (y : ℕ) ≤ linearRado 1 k := (Finset.mem_Icc.mp y.property).2
     simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one] at hx_ge
     omega
 
@@ -580,8 +585,8 @@ private lemma exists_znam_avoiding_coloring {k r : ℕ} (hk : 2 ≤ k) (hr : 1 �
     rw [hasMonoLinearSol_iff]
     rintro ⟨x, y, _, _, _, hsum⟩
     have hx1 : ∑ _ : Fin k, (1 : ℕ) ≤ ∑ i : Fin k, (x i : ℕ) :=
-      Finset.sum_le_sum fun i _ ↦ (Finset.mem_Icc.mp (x i).2).1
-    have hy1 : (y : ℕ) ≤ k - 1 := (Finset.mem_Icc.mp y.2).2
+      Finset.sum_le_sum fun i _ ↦ (Finset.mem_Icc.mp (x i).property).1
+    have hy1 : (y : ℕ) ≤ k - 1 := (Finset.mem_Icc.mp y.property).2
     simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one] at hx1
     omega
   · intro r _ ih
@@ -615,19 +620,21 @@ private lemma exists_znam_avoiding_coloring {k r : ℕ} (hk : 2 ≤ k) (hr : 1 �
     have hsub_le_M : ∀ z : ℕ, z ≤ M' → ¬ z ≤ S → z - S ≤ M := fun z hz hgt ↦ by
       rw [hM'_sum] at hz; omega
     let c' : Finset.Icc 1 M' → Fin (r + 1) := fun z ↦
-      if h1 : z.1 ≤ M then
-        Fin.castSucc (c ⟨z.1, Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp z.2).1, h1⟩⟩)
-      else if h2 : z.1 ≤ S then Fin.last r
-      else Fin.castSucc (c ⟨z.1 - S, Finset.mem_Icc.mpr
-        ⟨by omega, hsub_le_M z.1 (Finset.mem_Icc.mp z.2).2 h2⟩⟩)
+      if h1 : z.val ≤ M then
+        Fin.castSucc (c ⟨z.val, Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp z.property).1, h1⟩⟩)
+      else if h2 : z.val ≤ S then Fin.last r
+      else Fin.castSucc (c ⟨z.val - S, Finset.mem_Icc.mpr
+        ⟨by omega, hsub_le_M z.val (Finset.mem_Icc.mp z.property).2 h2⟩⟩)
     refine ⟨c', ?_⟩
     rw [hasMonoLinearSol_iff]
     rintro ⟨x, y, col, hx, hy, hsum⟩
     rcases Fin.eq_castSucc_or_eq_last col with ⟨col₀, rfl⟩ | rfl
     · have hbranch : ∀ z : Finset.Icc 1 M', c' z = Fin.castSucc col₀ →
-          (∃ h : z.1 ≤ M, c ⟨z.1, Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp z.2).1, h⟩⟩ = col₀) ∨
-          (∃ h : S < z.1, c ⟨z.1 - S, Finset.mem_Icc.mpr ⟨by omega,
-            hsub_le_M z.1 (Finset.mem_Icc.mp z.2).2 (not_le.mpr h)⟩⟩ = col₀) := fun z hz ↦ by
+          (∃ h : z.val ≤
+              M, c ⟨z.val, Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp z.property).1, h⟩⟩ = col₀) ∨
+          (∃ h : S < z.val, c ⟨z.val - S, Finset.mem_Icc.mpr ⟨by omega,
+            hsub_le_M z.val (Finset.mem_Icc.mp z.property).2 (not_le.mpr h)⟩⟩ = col₀) :=
+                fun z hz ↦ by
         dsimp [c'] at hz; split_ifs at hz with h1 h2
         · exact Or.inl ⟨h1, Fin.castSucc_injective r hz⟩
         · exact absurd hz (Fin.castSucc_ne_last _).symm
@@ -642,7 +649,7 @@ private lemma exists_znam_avoiding_coloring {k r : ℕ} (hk : 2 ≤ k) (hr : 1 �
               have hp := (Finset.sum_pair (f := fun j : Fin k ↦ (x j : ℕ)) hne.symm).symm
               rw [hp]
               exact Finset.sum_le_sum_of_subset (Finset.subset_univ _)
-            have hy_le : (y : ℕ) ≤ S + M := hM'_sum ▸ (Finset.mem_Icc.mp y.2).2
+            have hy_le : (y : ℕ) ≤ S + M := hM'_sum ▸ (Finset.mem_Icc.mp y.property).2
             omega
         have hy_gt : S < (y : ℕ) := by
           have : (x i₀ : ℕ) ≤ ∑ j : Fin k, (x j : ℕ) :=
@@ -653,10 +660,10 @@ private lemma exists_znam_avoiding_coloring {k r : ℕ} (hk : 2 ≤ k) (hr : 1 �
         rcases hbranch y hy with ⟨_, _⟩ | ⟨_, hcy⟩; · omega
         let x' : Fin k → Finset.Icc 1 M := fun i ↦
           if h : i = i₀ then ⟨(x i₀ : ℕ) - S, Finset.mem_Icc.mpr ⟨by omega,
-            hsub_le_M (x i₀).1 (Finset.mem_Icc.mp (x i₀).2).2 (not_le.mpr hi₀)⟩⟩
-          else ⟨(x i : ℕ), Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp (x i).2).1, huniq i h⟩⟩
+            hsub_le_M (x i₀).val (Finset.mem_Icc.mp (x i₀).property).2 (not_le.mpr hi₀)⟩⟩
+          else ⟨(x i : ℕ), Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp (x i).property).1, huniq i h⟩⟩
         let y' : Finset.Icc 1 M := ⟨(y : ℕ) - S, Finset.mem_Icc.mpr ⟨by omega,
-          hsub_le_M y.1 (Finset.mem_Icc.mp y.2).2 (not_le.mpr hy_gt)⟩⟩
+          hsub_le_M y.val (Finset.mem_Icc.mp y.property).2 (not_le.mpr hy_gt)⟩⟩
         apply hc; rw [hasMonoLinearSol_iff]
         refine ⟨x', y', col₀, fun i ↦ ?_, hcy, ?_⟩
         · by_cases hi : i = i₀
@@ -683,14 +690,16 @@ private lemma exists_znam_avoiding_coloring {k r : ℕ} (hk : 2 ≤ k) (hr : 1 �
           rw [hS_eq]; omega
         rcases hbranch y hy with ⟨hyM, hcy⟩ | ⟨_, _⟩
         · apply hc; rw [hasMonoLinearSol_iff]
-          refine ⟨fun i ↦ ⟨(x i : ℕ), Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp (x i).2).1, hxm i⟩⟩,
-            ⟨(y : ℕ), Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp y.2).1, hyM⟩⟩, col₀,
+          refine ⟨fun i ↦ ⟨(x i : ℕ), Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp
+              (x i).property).1, hxm i⟩⟩,
+            ⟨(y : ℕ), Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp y.property).1, hyM⟩⟩, col₀,
             fun i ↦ ?_, hcy, hsum⟩
           rcases hbranch (x i) (hx i) with ⟨_, hci⟩ | ⟨hiS, _⟩
           · exact hci
           · exact absurd hiS (not_lt.mpr (hex i))
         · omega
-    · have hc'_last : ∀ z : Finset.Icc 1 M', c' z = Fin.last r → M < z.1 ∧ z.1 ≤ S := fun z hz ↦ by
+    · have hc'_last : ∀ z : Finset.Icc 1 M', c' z = Fin.last r → M < z.val ∧ z.val ≤ S :=
+        fun z hz ↦ by
         dsimp [c'] at hz; split_ifs at hz with h1 h2
         · exact absurd hz (Fin.castSucc_ne_last _)
         · exact ⟨by omega, h2⟩

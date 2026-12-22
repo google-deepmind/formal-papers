@@ -43,6 +43,12 @@ dot-product cover equivalence, invertible row-operation invariance, and monotoni
   `Matrix.criticalNumber_one_fin_two_zmod_two`,
   `Matrix.criticalNumber_all_nonzero_fin_two_zmod_two`,
   `Matrix.criticalNumber_zero_fin_two_zmod_two`.
+
+## References
+
+* Pu Gao, Jacob Mausberg, Peter Nelson, *Evolution of random representable matroids: minors,
+  circuits, connectivity and the critical number*, arXiv:2404.17024 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,7 +92,7 @@ variable {K V}
 are `K`-linearly independent. -/
 @[simp, grind =]
 theorem projGeomMatroid_indep_iff {I : Set (ℙ K V)} :
-    (projGeomMatroid K V).Indep I ↔ LinearIndependent K (fun x : I ↦ x.1.rep) := by
+    (projGeomMatroid K V).Indep I ↔ LinearIndependent K (fun x : I ↦ x.val.rep) := by
   rw [projGeomMatroid_def, vectorMatroid_indep_iff, and_iff_right (subset_univ I)]
 
 /-- Independence in `projGeomMatroid K V` coincides with `Projectivization.Independent`. -/
@@ -102,9 +108,10 @@ theorem projGeomMatroid_eq_vectorMatroid_of_units_smul
   choose c hc using hf
   refine ext_indep rfl fun I _ ↦ ?_
   rw [vectorMatroid_indep_iff, and_iff_right (subset_univ I), projGeomMatroid_indep_iff,
-    show (fun x : I ↦ x.1.rep) = fun x : I ↦ c x.1 • f x.1 from funext fun x ↦ (hc x.1).symm]
-  exact ⟨fun h ↦ h.units_smul (fun x : I ↦ c x.1), fun h ↦ by
-    convert h.units_smul (fun x : I ↦ (c x.1)⁻¹) using 1; ext x; simp⟩
+    show (fun x : I ↦ x.val.rep) =
+        fun x : I ↦ c x.val • f x.val from funext fun x ↦ (hc x.val).symm]
+  exact ⟨fun h ↦ h.units_smul (fun x : I ↦ c x.val), fun h ↦ by
+    convert h.units_smul (fun x : I ↦ (c x.val)⁻¹) using 1; ext x; simp⟩
 
 /-- Any section `f` with `Projectivization.mk K (f x) (hne x) = x` defines `projGeomMatroid K V`.
 -/
@@ -247,15 +254,16 @@ private lemma exists_vector_repr_fin_of_simple {K : Type*} [DivisionRing K]
   refine ⟨w, hv.trans (ext_indep rfl fun I hIE ↦ ?_), fun a ha h0 ↦ ?_⟩
   · rw [vectorMatroid_ground] at hIE
     rw [vectorMatroid_indep_iff, vectorMatroid_indep_iff, and_iff_right hIE, and_iff_right hIE]
-    let fI : I → S := fun x ↦ ⟨v x, Submodule.subset_span (mem_image_of_mem v (hIE x.2))⟩
+    let fI : I → S := fun x ↦ ⟨v x, Submodule.subset_span (mem_image_of_mem v (hIE x.property))⟩
     have hvI : (fun x : I ↦ v x) = S.subtype ∘ fI := rfl
-    have hwI : (fun x : I ↦ w x) = φ ∘ fI := funext fun x ↦ by simp [w, hIE x.2, fI]
+    have hwI : (fun x : I ↦ w x) = φ ∘ fI := funext fun x ↦ by simp [w, hIE x.property, fI]
     rw [hvI, hwI, LinearMap.linearIndependent_iff S.subtype S.ker_subtype,
       LinearMap.linearIndependent_iff φ (LinearMap.ker_eq_bot.mpr hφ_inj)]
   · have hind : M.Indep {a} := M.indep_of_encard_le_two (singleton_subset_iff.mpr ha) (by simp)
     rw [hv, vectorMatroid_indep_iff] at hind
     let fS : ({a} : Set α) → S := fun x ↦
-      ⟨v x, Submodule.subset_span (mem_image_of_mem v ((mem_singleton_iff.mp x.2).symm ▸ ha))⟩
+      ⟨v x, Submodule.subset_span (mem_image_of_mem v
+          ((mem_singleton_iff.mp x.property).symm ▸ ha))⟩
     have hwa : w a = φ (fS ⟨a, mem_singleton a⟩) := by simp [w, ha, fS]
     have hfa : fS ⟨a, mem_singleton a⟩ = 0 := hφ_inj (by rw [← hwa, h0, map_zero])
     exact hind.2.ne_zero ⟨a, mem_singleton a⟩ (congr_arg Subtype.val hfa)
@@ -263,26 +271,27 @@ private lemma exists_vector_repr_fin_of_simple {K : Type*} [DivisionRing K]
 private lemma vectorMatroid_indep_iff_projGeomMatroid_image {K : Type*} [DivisionRing K]
     {α V : Type*} [AddCommGroup V] [Module K V]
     {w : α → V} {E : Set α} (hw_ne : ∀ a ∈ E, w a ≠ 0)
-    (p : E → ℙ K V) (hp : ∀ x : E, p x = Projectivization.mk K (w x.1) (hw_ne x.1 x.2))
+    (p : E → ℙ K V) (hp : ∀ x : E, p x = Projectivization.mk K (w x.val) (hw_ne x.val x.property))
     (hp_inj : Injective p) (I : Set E) :
     (vectorMatroid K w E).Indep ((↑) '' I) ↔ (projGeomMatroid K V).Indep (p '' I) := by
-  have hIE : ((↑) '' I : Set α) ⊆ E := by rintro a ⟨x, _, rfl⟩; exact x.2
+  have hIE : ((↑) '' I : Set α) ⊆ E := by rintro a ⟨x, _, rfl⟩; exact x.property
   rw [vectorMatroid_indep_iff, and_iff_right hIE, projGeomMatroid_indep_iff]
   let e₁ : I ≃ ↑((↑) '' I : Set α) := Equiv.Set.image Subtype.val I Subtype.val_injective
   let e₂ : I ≃ ↑(p '' I) := Equiv.Set.image p I hp_inj
   rw [← linearIndependent_equiv e₁, ← linearIndependent_equiv e₂]
-  have hc_fun : ∀ x : I, ∃ c : Kˣ, c • w x.1.1 = (p x.1).rep := fun x ↦ by
-    obtain ⟨c, hc⟩ := Projectivization.exists_smul_eq_mk_rep K (w x.1.1) (hw_ne x.1.1 x.1.2)
-    exact ⟨c, hc.trans (by rw [hp x.1])⟩
+  have hc_fun : ∀ x : I, ∃ c : Kˣ, c • w x.val.val = (p x.val).rep := fun x ↦ by
+    obtain ⟨c, hc⟩ :=
+        Projectivization.exists_smul_eq_mk_rep K (w x.val.val) (hw_ne x.val.val x.val.property)
+    exact ⟨c, hc.trans (by rw [hp x.val])⟩
   choose c hc using hc_fun
-  have h1 : ((fun x : ↑((↑) '' I : Set α) ↦ w x.1) ∘ e₁) = fun x : I ↦ w x.1.1 := rfl
-  have h2 : ((fun q : ↑(p '' I) ↦ q.1.rep) ∘ e₂) = fun x : I ↦ c x • w x.1.1 :=
+  have h1 : ((fun x : ↑((↑) '' I : Set α) ↦ w x.val) ∘ e₁) = fun x : I ↦ w x.val.val := rfl
+  have h2 : ((fun q : ↑(p '' I) ↦ q.val.rep) ∘ e₂) = fun x : I ↦ c x • w x.val.val :=
     funext fun x ↦ (hc x).symm
   rw [h1, h2]
   exact ⟨fun h ↦ h.units_smul c, fun h ↦ by
     have h' := h.units_smul (fun x ↦ (c x)⁻¹)
-    rw [show ((fun x : I ↦ (c x)⁻¹) • fun x : I ↦ c x • w x.1.1) = fun x : I ↦ w x.1.1 from
-      funext fun x ↦ inv_smul_smul (c x) (w x.1.1)] at h'
+    rw [show ((fun x : I ↦ (c x)⁻¹) • fun x : I ↦ c x • w x.val.val) = fun x : I ↦ w x.val.val from
+      funext fun x ↦ inv_smul_smul (c x) (w x.val.val)] at h'
     exact h'⟩
 
 /-- **Universal Property of Projective Geometry**: every finite-rank simple `K`-representable
@@ -293,14 +302,15 @@ theorem exists_isRestriction_iso_projGeomMatroid_of_simple {K : Type*} [Division
     ∃ N, N ≤r projGeomMatroid K (Fin r → K) ∧ M.IsIso N := by
   classical
   obtain ⟨w, hMw, hw_ne⟩ := exists_vector_repr_fin_of_simple hrep hsimp hrk
-  let p : M.E → ℙ K (Fin r → K) := fun x ↦ Projectivization.mk K (w x.1) (hw_ne x.1 x.2)
+  let p : M.E → ℙ K (Fin r → K) := fun x ↦ Projectivization.mk K (w x.val) (hw_ne x.val x.property)
   have hp_inj : Injective p := fun x y hxy ↦ by
     by_contra hne
-    have hxy_val : x.1 ≠ y.1 := fun h ↦ hne (Subtype.ext h)
+    have hxy_val : x.val ≠ y.val := fun h ↦ hne (Subtype.ext h)
     obtain ⟨c, hc⟩ := (Projectivization.mk_eq_mk_iff' K _ _ _ _).mp hxy
-    have hind : (vectorMatroid K w M.E).Indep {x.1, y.1} := hMw ▸ pair_indep x.2 y.2
+    have hind : (vectorMatroid K w M.E).Indep {x.val, y.val} :=
+        hMw ▸ pair_indep x.property y.property
     rw [vectorMatroid_indep_iff] at hind
-    have hli : LinearIndepOn K w {x.1, y.1} := hind.2
+    have hli : LinearIndepOn K w {x.val, y.val} := hind.2
     rw [linearIndepOn_insert (mem_singleton_iff.not.mpr hxy_val), image_singleton] at hli
     exact hli.2 (Submodule.mem_span_singleton.mpr ⟨c, hc⟩)
   let R : Set (ℙ K (Fin r → K)) := Set.range p
@@ -310,12 +320,12 @@ theorem exists_isRestriction_iso_projGeomMatroid_of_simple {K : Type*} [Division
   have hNE : N.E = R := restrict_ground_eq
   let e : M.E ≃ N.E :=
     { toFun := fun x ↦ ⟨p x, hNE.symm.subset ⟨x, rfl⟩⟩
-      invFun := fun y ↦ (hNE.subset y.2).choose
+      invFun := fun y ↦ (hNE.subset y.property).choose
       left_inv := fun x ↦ hp_inj (hNE.subset (hNE.symm.subset ⟨x, rfl⟩)).choose_spec
-      right_inv := fun y ↦ Subtype.ext (hNE.subset y.2).choose_spec }
+      right_inv := fun y ↦ Subtype.ext (hNE.subset y.property).choose_spec }
   refine Iso.ofForallIndep e fun I ↦ ?_
   have heIR : ((↑) '' (e '' I) : Set (ℙ K (Fin r → K))) ⊆ R := by
-    rintro q ⟨y, _, rfl⟩; exact hNE.subset y.2
+    rintro q ⟨y, _, rfl⟩; exact hNE.subset y.property
   have himg_eq : ((↑) '' (e '' I) : Set (ℙ K (Fin r → K))) = p '' I := by
     ext q; constructor
     · rintro ⟨_, ⟨x, hxI, rfl⟩, rfl⟩; exact ⟨x, hxI, rfl⟩
@@ -367,15 +377,16 @@ theorem exists_standard_colMatroid_iso_of_isRepresentableOver {K : Type*} [Divis
   let eB : Fin M.rank ≃ B := (Fintype.equivFinOfCardEq hBcard).symm
   let eC : Fin (M.nullity M.E) ≃ ↑(M.E \ B) := (Fintype.equivFinOfCardEq hCcard).symm
   let eE : Fin M.rank ⊕ Fin (M.nullity M.E) ≃ M.E :=
-    { toFun := Sum.elim (fun i ↦ ⟨(eB i).1, hBE (eB i).2⟩) (fun j ↦ ⟨(eC j).1, (eC j).2.1⟩)
-      invFun := fun x ↦ if hx : x.1 ∈ B then Sum.inl (eB.symm ⟨x.1, hx⟩)
-        else Sum.inr (eC.symm ⟨x.1, x.2, hx⟩)
+    { toFun := Sum.elim (fun i ↦ ⟨(eB i).val, hBE (eB i).property⟩) (fun j ↦ ⟨(eC j).val,
+        (eC j).property.1⟩)
+      invFun := fun x ↦ if hx : x.val ∈ B then Sum.inl (eB.symm ⟨x.val, hx⟩)
+        else Sum.inr (eC.symm ⟨x.val, x.property, hx⟩)
       left_inv := fun x ↦ by
         rcases x with i | j
-        · simp [(eB i).2]
-        · simp [(eC j).2.2]
+        · simp [(eB i).property]
+        · simp [(eC j).property.2]
       right_inv := fun x ↦ by
-        by_cases hx : x.1 ∈ B <;> simp [hx] }
+        by_cases hx : x.val ∈ B <;> simp [hx] }
   let S : Submodule K (M.E →₀ K) := Submodule.span K (v '' M.E)
   have hspan : Submodule.span K (v '' B) = S := by
     refine le_antisymm (Submodule.span_mono (image_mono hBE)) (Submodule.span_le.mpr ?_)
@@ -384,10 +395,10 @@ theorem exists_standard_colMatroid_iso_of_isRepresentableOver {K : Type*} [Divis
     rw [hv, mem_vectorMatroid_closure_iff, inter_eq_self_of_subset_left hBE] at ha_cl
     exact ha_cl.2
   have hBind : (vectorMatroid K v M.E).Indep B := hv ▸ hB.indep
-  have hBli : LinearIndependent K (fun i : Fin M.rank ↦ v (eB i).1) :=
+  have hBli : LinearIndependent K (fun i : Fin M.rank ↦ v (eB i).val) :=
     hBind.2.comp eB eB.injective
-  let bvec : Fin M.rank → S := fun i ↦ ⟨v (eB i).1, hspan ▸ Submodule.subset_span
-    (mem_image_of_mem v (eB i).2)⟩
+  let bvec : Fin M.rank → S := fun i ↦ ⟨v (eB i).val, hspan ▸ Submodule.subset_span
+    (mem_image_of_mem v (eB i).property)⟩
   obtain ⟨hS_basis, hS_basis_eq⟩ : ∃ b : Module.Basis (Fin M.rank) K S, ∀ i, b i = bvec i := by
     refine ⟨Module.Basis.mk (LinearIndependent.of_comp S.subtype (v := bvec) hBli)
       fun ⟨u, hu⟩ _ ↦ ?_, fun i ↦ by rw [Module.Basis.coe_mk]⟩
@@ -396,7 +407,7 @@ theorem exists_standard_colMatroid_iso_of_isRepresentableOver {K : Type*} [Divis
       rw [LinearMap.map_span, ← image_univ, ← image_comp]
       congr 1; ext z
       simp only [mem_image, mem_univ, true_and, comp_apply, Submodule.coe_subtype, bvec]
-      exact ⟨fun ⟨i, hi⟩ ↦ ⟨(eB i).1, (eB i).2, hi⟩,
+      exact ⟨fun ⟨i, hi⟩ ↦ ⟨(eB i).val, (eB i).property, hi⟩,
         fun ⟨a, haB, ha⟩ ↦ ⟨eB.symm ⟨a, haB⟩, by simpa using ha⟩⟩
     obtain ⟨w, hw, hw_eq⟩ := (hmap.symm ▸ hspan.symm ▸ hu :
       u ∈ Submodule.map S.subtype (Submodule.span K (Set.range bvec)))
@@ -404,28 +415,32 @@ theorem exists_standard_colMatroid_iso_of_isRepresentableOver {K : Type*} [Divis
   let φ : S ≃ₗ[K] (Fin M.rank → K) :=
     hS_basis.repr.trans (Finsupp.linearEquivFunOnFinite K K (Fin M.rank))
   let R : Matrix (Fin M.rank) (Fin (M.nullity M.E)) K :=
-    Matrix.of fun i j ↦ φ ⟨v (eC j).1, Submodule.subset_span (mem_image_of_mem v (eC j).2.1)⟩ i
+    Matrix.of fun i j ↦ φ ⟨v (eC j).val, Submodule.subset_span (mem_image_of_mem v
+        (eC j).property.1)⟩ i
   refine ⟨R, ⟨?_⟩⟩
   let A : Matrix (Fin M.rank) (Fin M.rank ⊕ Fin (M.nullity M.E)) K :=
     Matrix.fromCols (1 : Matrix (Fin M.rank) (Fin M.rank) K) R
   have hcol_eq : ∀ x : Fin M.rank ⊕ Fin (M.nullity M.E),
-      (fun i ↦ A i x) = φ ⟨v (eE x).1, Submodule.subset_span (mem_image_of_mem v (eE x).2)⟩ := by
+      (fun i ↦ A i x) =
+          φ ⟨v (eE x).val, Submodule.subset_span (mem_image_of_mem v (eE x).property)⟩ := by
     rintro (i | j)
     · ext k
-      have hbk : (⟨v (eB i).1, Submodule.subset_span (mem_image_of_mem v (hBE (eB i).2))⟩ : S) =
+      have hbk : (⟨v (eB i).val, Submodule.subset_span (mem_image_of_mem v (hBE
+          (eB i).property))⟩ : S) =
           hS_basis i := (hS_basis_eq i).symm
       change (1 : Matrix (Fin M.rank) (Fin M.rank) K) k i = _
-      rw [show (⟨v (eE (Sum.inl i)).1,
-        Submodule.subset_span (mem_image_of_mem v (eE (Sum.inl i)).2)⟩ : S) = hS_basis i from hbk]
+      rw [show (⟨v (eE (Sum.inl i)).val,
+        Submodule.subset_span (mem_image_of_mem v (eE (Sum.inl i)).property)⟩ : S) =
+            hS_basis i from hbk]
       simp [φ, Module.Basis.repr_self, Matrix.one_apply, Finsupp.single_apply, eq_comm]
     · ext k; rfl
   let e : M.E ≃ A.colMatroid.E :=
     { toFun := fun x ↦ ⟨eE.symm x, mem_univ _⟩
-      invFun := fun y ↦ eE y.1
+      invFun := fun y ↦ eE y.val
       left_inv := fun x ↦ eE.apply_symm_apply x
-      right_inv := fun y ↦ Subtype.ext (eE.symm_apply_apply y.1) }
+      right_inv := fun y ↦ Subtype.ext (eE.symm_apply_apply y.val) }
   refine Iso.ofForallIndep e fun I ↦ ?_
-  have hIE : ((↑) '' I : Set α) ⊆ M.E := by rintro a ⟨x, _, rfl⟩; exact x.2
+  have hIE : ((↑) '' I : Set α) ⊆ M.E := by rintro a ⟨x, _, rfl⟩; exact x.property
   have hv_indep : ∀ J : Set α, M.Indep J ↔ (vectorMatroid K v M.E).Indep J :=
     fun J ↦ iff_of_eq (congr_arg (fun N : Matroid α ↦ N.Indep J) hv)
   rw [hv_indep, vectorMatroid_indep_iff, and_iff_right hIE]
@@ -435,22 +450,22 @@ theorem exists_standard_colMatroid_iso_of_isRepresentableOver {K : Type*} [Divis
     · rintro ⟨y, hyI, rfl⟩; exact ⟨e y, ⟨y, hyI, rfl⟩, rfl⟩
   rw [himg_eq, Matrix.colMatroid_indep_iff]
   let g : ↑((↑) '' I : Set α) ≃ ↑(eE.symm '' I) :=
-    { toFun := fun a ↦ ⟨eE.symm ⟨a.1, hIE a.2⟩, by
-        rcases a.2 with ⟨x, hxI, hxa⟩
-        have hax : (⟨a.1, hIE a.2⟩ : M.E) = x := Subtype.ext hxa.symm
+    { toFun := fun a ↦ ⟨eE.symm ⟨a.val, hIE a.property⟩, by
+        rcases a.property with ⟨x, hxI, hxa⟩
+        have hax : (⟨a.val, hIE a.property⟩ : M.E) = x := Subtype.ext hxa.symm
         rw [hax]; exact ⟨x, hxI, rfl⟩⟩
-      invFun := fun y ↦ ⟨(eE y.1).1, by
-        rcases y.2 with ⟨x, hxI, hy⟩
+      invFun := fun y ↦ ⟨(eE y.val).val, by
+        rcases y.property with ⟨x, hxI, hy⟩
         rw [← hy, eE.apply_symm_apply]; exact ⟨x, hxI, rfl⟩⟩
       left_inv := fun _ ↦ Subtype.ext (by simp)
       right_inv := fun _ ↦ Subtype.ext (by simp) }
   let fI : ↑((↑) '' I : Set α) → S := fun a ↦
-    ⟨v a.1, Submodule.subset_span (mem_image_of_mem v (hIE a.2))⟩
-  have h1 : (fun a : ↑((↑) '' I : Set α) ↦ v a.1) = S.subtype ∘ fI := rfl
-  have h2 : (fun y : ↑(eE.symm '' I) ↦ fun i ↦ A i y.1) ∘ g = φ.toLinearMap ∘ fI := by
+    ⟨v a.val, Submodule.subset_span (mem_image_of_mem v (hIE a.property))⟩
+  have h1 : (fun a : ↑((↑) '' I : Set α) ↦ v a.val) = S.subtype ∘ fI := rfl
+  have h2 : (fun y : ↑(eE.symm '' I) ↦ fun i ↦ A i y.val) ∘ g = φ.toLinearMap ∘ fI := by
     ext a k
-    change A k (eE.symm ⟨a.1, hIE a.2⟩) = φ (fI a) k
-    rw [congr_fun (hcol_eq (eE.symm ⟨a.1, hIE a.2⟩)) k]
+    change A k (eE.symm ⟨a.val, hIE a.property⟩) = φ (fI a) k
+    rw [congr_fun (hcol_eq (eE.symm ⟨a.val, hIE a.property⟩)) k]
     simp [fI]
   rw [← linearIndependent_equiv g, h1, h2,
     LinearMap.linearIndependent_iff S.subtype S.ker_subtype,
@@ -481,13 +496,13 @@ theorem fromCols_one_colMatroid_contract_isIso {K : Type*} [DivisionRing K]
   let C : Set (m ⊕ n) := Sum.inl '' S
   let W : Submodule K (m → K) := Submodule.span K (v '' C)
   let π : (m → K) →ₗ[K] ({i : m // i ∉ S} → K) :=
-    { toFun := fun u i ↦ u i.1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+    { toFun := fun u i ↦ u i.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   have hW_eq_ker : W = LinearMap.ker π := by
     refine le_antisymm (Submodule.span_le.mpr ?_) fun u hu ↦ ?_
     · rintro _ ⟨_, ⟨r, hr, rfl⟩, rfl⟩
       rw [SetLike.mem_coe, LinearMap.mem_ker]
       ext q
-      have hqr : q.1 ≠ r := fun hEq ↦ q.2 (hEq ▸ hr)
+      have hqr : q.val ≠ r := fun hEq ↦ q.property (hEq ▸ hr)
       simp [π, v, A, one_apply_ne hqr]
     · have hu_eq : u = ∑ r ∈ Finset.univ.filter (· ∈ S), u r • v (Sum.inl r) := by
         ext q
@@ -509,7 +524,7 @@ theorem fromCols_one_colMatroid_contract_isIso {K : Type*} [DivisionRing K]
     Submodule.liftQ W π hW_eq_ker.le
   have hqmap_inj : Injective qmap := LinearMap.ker_eq_bot.mp (by
     rw [Submodule.ker_liftQ, ← hW_eq_ker, Submodule.mkQ_map_self])
-  let fwd : {i : m // i ∉ S} ⊕ n → m ⊕ n := Sum.elim (fun i ↦ Sum.inl i.1) Sum.inr
+  let fwd : {i : m // i ∉ S} ⊕ n → m ⊕ n := Sum.elim (fun i ↦ Sum.inl i.val) Sum.inr
   have hground : (A.colMatroid.contract C).E = Set.univ \ C := by
     rw [Matroid.contract_ground, colMatroid_ground]
   have hfwd_mem : ∀ x, fwd x ∈ (A.colMatroid.contract C).E := by
@@ -517,31 +532,31 @@ theorem fromCols_one_colMatroid_contract_isIso {K : Type*} [DivisionRing K]
     rcases x with i | j
     · refine ⟨mem_univ _, ?_⟩
       rintro ⟨r, hr, hEq⟩
-      exact i.2 (Sum.inl.inj hEq ▸ hr)
+      exact i.property (Sum.inl.inj hEq ▸ hr)
     · exact ⟨mem_univ _, by rintro ⟨r, _, hEq⟩; exact Sum.inl_ne_inr hEq⟩
   let e : (A.colMatroid.contract C).E ≃ A'.colMatroid.E :=
-    { toFun := fun x ↦ match hx : x.1 with
+    { toFun := fun x ↦ match hx : x.val with
         | .inl i => ⟨Sum.inl ⟨i, fun hiS ↦
-            (hground.subset x.2).2 ⟨i, hiS, hx.symm⟩⟩, mem_univ _⟩
+            (hground.subset x.property).2 ⟨i, hiS, hx.symm⟩⟩, mem_univ _⟩
         | .inr j => ⟨Sum.inr j, mem_univ _⟩
-      invFun := fun y ↦ ⟨fwd y.1, hfwd_mem y.1⟩
+      invFun := fun y ↦ ⟨fwd y.val, hfwd_mem y.val⟩
       left_inv := fun ⟨x, hx⟩ ↦ by rcases x with i | j <;> simp [fwd]
       right_inv := fun ⟨y, _⟩ ↦ by rcases y with i | j <;> simp [fwd] }
-  have he_inl : ∀ (z : (A.colMatroid.contract C).E) (i : m) (hi : z.1 = Sum.inl i),
-      (e z).1 = Sum.inl ⟨i, fun hiS ↦ (hground.subset z.2).2 ⟨i, hiS, hi.symm⟩⟩ := by
+  have he_inl : ∀ (z : (A.colMatroid.contract C).E) (i : m) (hi : z.val = Sum.inl i),
+      (e z).val = Sum.inl ⟨i, fun hiS ↦ (hground.subset z.property).2 ⟨i, hiS, hi.symm⟩⟩ := by
     rintro ⟨z, hz⟩ i hi
     rcases z with i' | j'
     · cases Sum.inl.inj hi; rfl
     · exact absurd hi Sum.inr_ne_inl
-  have he_inr : ∀ (z : (A.colMatroid.contract C).E) (j : n) (hj : z.1 = Sum.inr j),
-      (e z).1 = Sum.inr j := by
+  have he_inr : ∀ (z : (A.colMatroid.contract C).E) (j : n) (hj : z.val = Sum.inr j),
+      (e z).val = Sum.inr j := by
     rintro ⟨z, hz⟩ j hj
     rcases z with i' | j'
     · exact absurd hj Sum.inl_ne_inr
     · cases Sum.inr.inj hj; rfl
   refine ⟨Matroid.Iso.ofForallIndep e fun I ↦ ?_⟩
   have hI_sub : ((↑) '' I : Set (m ⊕ n)) ⊆ Set.univ \ C := by
-    rintro _ ⟨x, _, rfl⟩; exact hground.subset x.2
+    rintro _ ⟨x, _, rfl⟩; exact hground.subset x.property
   have hcon_eq : A.colMatroid.contract C =
       Matroid.vectorMatroid K (Submodule.mkQ W ∘ v) (Set.univ \ C) := by
     rw [colMatroid_def, Matroid.vectorMatroid_contract, inter_univ]
@@ -550,37 +565,37 @@ theorem fromCols_one_colMatroid_contract_isIso {K : Type*} [DivisionRing K]
     fun J ↦ by rw [hcon_eq]
   rw [hcon_indep, Matroid.vectorMatroid_indep_iff, and_iff_right hI_sub, colMatroid_indep_iff]
   let g : ↑((↑) '' I : Set (m ⊕ n)) ≃ ↑((↑) '' (e '' I) : Set ({i : m // i ∉ S} ⊕ n)) :=
-    { toFun := fun x ↦ ⟨(e ⟨x.1, hground.symm.subset (hI_sub x.2)⟩).1, by
-        rcases x.2 with ⟨z, hzI, hzx⟩
-        have hzx' : (⟨x.1, hground.symm.subset (hI_sub x.2)⟩ :
+    { toFun := fun x ↦ ⟨(e ⟨x.val, hground.symm.subset (hI_sub x.property)⟩).val, by
+        rcases x.property with ⟨z, hzI, hzx⟩
+        have hzx' : (⟨x.val, hground.symm.subset (hI_sub x.property)⟩ :
             (A.colMatroid.contract C).E) = z := Subtype.ext hzx.symm
         rw [hzx']; exact ⟨e z, ⟨z, hzI, rfl⟩, rfl⟩⟩
-      invFun := fun y ↦ ⟨fwd y.1, by
-        rcases y.2 with ⟨_, ⟨z, hzI, rfl⟩, hy⟩
-        have hfwd_eq : fwd (e z).1 = z.1 := congr_arg Subtype.val (e.left_inv z)
+      invFun := fun y ↦ ⟨fwd y.val, by
+        rcases y.property with ⟨_, ⟨z, hzI, rfl⟩, hy⟩
+        have hfwd_eq : fwd (e z).val = z.val := congr_arg Subtype.val (e.left_inv z)
         rw [← hy, hfwd_eq]; exact ⟨z, hzI, rfl⟩⟩
       left_inv := fun x ↦ Subtype.ext (by
         dsimp only
-        exact congr_arg Subtype.val (e.left_inv ⟨x.1, hground.symm.subset (hI_sub x.2)⟩))
+        exact congr_arg Subtype.val (e.left_inv ⟨x.val, hground.symm.subset (hI_sub x.property)⟩))
       right_inv := fun y ↦ Subtype.ext (by
         dsimp only
-        exact congr_arg Subtype.val (e.right_inv ⟨y.1, mem_univ _⟩)) }
+        exact congr_arg Subtype.val (e.right_inv ⟨y.val, mem_univ _⟩)) }
   have hcomp : (fun y : ↑((↑) '' (e '' I) : Set ({i : m // i ∉ S} ⊕ n)) ↦
-      fun k ↦ A' k y.1) ∘ g =
-      qmap ∘ (fun x : ↑((↑) '' I : Set (m ⊕ n)) ↦ Submodule.mkQ W (v x.1)) := by
+      fun k ↦ A' k y.val) ∘ g =
+      qmap ∘ (fun x : ↑((↑) '' I : Set (m ⊕ n)) ↦ Submodule.mkQ W (v x.val)) := by
     ext x k
-    change A' k (e ⟨x.1, hground.symm.subset (hI_sub x.2)⟩).1 = π (v x.1) k
-    have hcases : (∃ i, x.1 = Sum.inl i) ∨ (∃ j, x.1 = Sum.inr j) := by
-      cases x.1 with | inl i => exact Or.inl ⟨i, rfl⟩ | inr j => exact Or.inr ⟨j, rfl⟩
+    change A' k (e ⟨x.val, hground.symm.subset (hI_sub x.property)⟩).val = π (v x.val) k
+    have hcases : (∃ i, x.val = Sum.inl i) ∨ (∃ j, x.val = Sum.inr j) := by
+      cases x.val with | inl i => exact Or.inl ⟨i, rfl⟩ | inr j => exact Or.inr ⟨j, rfl⟩
     rcases hcases with ⟨i, hi⟩ | ⟨j, hj⟩
     · rw [he_inl _ i hi]
       simp only [hi, π, v, A, A', Matrix.fromCols_apply_inl, Matrix.one_apply,
         LinearMap.coe_mk, AddHom.coe_mk]
-      by_cases hki : k.1 = i <;> simp [hki, Subtype.ext_iff]
+      by_cases hki : k.val = i <;> simp [hki, Subtype.ext_iff]
     · rw [he_inr _ j hj]
       simp [hj, π, v, A, A']
   rw [(linearIndependent_equiv g
-      (f := fun y : ↑((↑) '' (e '' I) : Set ({i : m // i ∉ S} ⊕ n)) ↦ fun k ↦ A' k y.1)).symm,
+      (f := fun y : ↑((↑) '' (e '' I) : Set ({i : m // i ∉ S} ⊕ n)) ↦ fun k ↦ A' k y.val)).symm,
     hcomp, LinearMap.linearIndependent_iff qmap (LinearMap.ker_eq_bot.mpr hqmap_inj)]
   rfl
 
@@ -600,16 +615,16 @@ theorem fromCols_one_colMatroid_contract_fin_add_isIso {K : Type*} [DivisionRing
     omega
   let eRow : Fin r ≃ {i : Fin (k + r) // i ∉ S} :=
     { toFun := fun j ↦ ⟨Fin.natAdd k j, hnot_mem j⟩
-      invFun := fun i ↦ ⟨i.1.1 - k, by
-        have hk : k ≤ i.1.1 := by
+      invFun := fun i ↦ ⟨i.val.val - k, by
+        have hk : k ≤ i.val.val := by
           by_contra hlt
-          exact i.2 ⟨⟨i.1.1, by omega⟩, Fin.ext (by simp)⟩
+          exact i.property ⟨⟨i.val.val, by omega⟩, Fin.ext (by simp)⟩
         omega⟩
       left_inv := fun j ↦ Fin.ext (by simp)
       right_inv := fun i ↦ Subtype.ext (Fin.ext (by
-        have hk : k ≤ i.1.1 := by
+        have hk : k ≤ i.val.val := by
           by_contra hlt
-          exact i.2 ⟨⟨i.1.1, by omega⟩, Fin.ext (by simp)⟩
+          exact i.property ⟨⟨i.val.val, by omega⟩, Fin.ext (by simp)⟩
         simp [hk])) }
   let M₁ := (Matrix.fromCols (1 : Matrix {i : Fin (k + r) // i ∉ S} {i : Fin (k + r) // i ∉ S} K)
     (B.submatrix Subtype.val id)).colMatroid

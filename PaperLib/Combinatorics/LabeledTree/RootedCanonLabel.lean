@@ -38,6 +38,11 @@ theorem:
 - `SimpleGraph.CanonTree`, `SimpleGraph.canonLabel`,
   `SimpleGraph.canonLabel_eq_iff_nonempty_rootedTreeIso`
 - `SimpleGraph.rootPathLabels`, `SimpleGraph.same_orbit_rootedAut_iff_rootPathLabels_eq`
+
+## References
+
+* Benjamin Doyon, Friedrich Hübner, Takato Yoshimura, *Generalised $T\bar{T}$-deformations of
+  classical free particles*, arXiv:2312.14855 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -62,7 +67,7 @@ theorem def_eq (G₁ : SimpleGraph V₁) (r₁ : V₁) (G₂ : SimpleGraph V₂)
 
 instance instFunLike (G₁ : SimpleGraph V₁) (r₁ : V₁) (G₂ : SimpleGraph V₂) (r₂ : V₂) :
     FunLike (RootedTreeIso G₁ r₁ G₂ r₂) V₁ V₂ where
-  coe φ := φ.1
+  coe φ := φ.val
   coe_injective _ _ h := Subtype.ext (DFunLike.coe_injective h)
 
 @[ext]
@@ -72,16 +77,16 @@ theorem ext {G₁ : SimpleGraph V₁} {r₁ : V₁} {G₂ : SimpleGraph V₂} {r
 
 @[simp]
 theorem coe_val {G₁ : SimpleGraph V₁} {r₁ : V₁} {G₂ : SimpleGraph V₂} {r₂ : V₂}
-    (φ : RootedTreeIso G₁ r₁ G₂ r₂) (v : V₁) : φ.1 v = φ v := rfl
+    (φ : RootedTreeIso G₁ r₁ G₂ r₂) (v : V₁) : φ.val v = φ v := rfl
 
 @[simp, grind =]
 theorem map_root {G₁ : SimpleGraph V₁} {r₁ : V₁} {G₂ : SimpleGraph V₂} {r₂ : V₂}
-    (φ : RootedTreeIso G₁ r₁ G₂ r₂) : φ r₁ = r₂ := φ.2
+    (φ : RootedTreeIso G₁ r₁ G₂ r₂) : φ r₁ = r₂ := φ.property
 
 @[simp]
 theorem map_adj_iff {G₁ : SimpleGraph V₁} {r₁ : V₁} {G₂ : SimpleGraph V₂} {r₂ : V₂}
     (φ : RootedTreeIso G₁ r₁ G₂ r₂) (u v : V₁) : G₂.Adj (φ u) (φ v) ↔ G₁.Adj u v :=
-  φ.1.map_adj_iff
+  φ.val.map_adj_iff
 
 /-- The identity rooted isomorphism on `(G, r)`. -/
 def refl (G : SimpleGraph V) (r : V) : RootedTreeIso G r G r := ⟨Iso.refl, rfl⟩
@@ -92,17 +97,17 @@ theorem refl_apply (G : SimpleGraph V) (r v : V) : refl G r v = v := rfl
 /-- The inverse of a rooted isomorphism. -/
 def symm {G₁ : SimpleGraph V₁} {r₁ : V₁} {G₂ : SimpleGraph V₂} {r₂ : V₂}
     (φ : RootedTreeIso G₁ r₁ G₂ r₂) : RootedTreeIso G₂ r₂ G₁ r₁ :=
-  ⟨φ.1.symm, φ.1.symm_apply_eq.mpr φ.2.symm⟩
+  ⟨φ.val.symm, φ.val.symm_apply_eq.mpr φ.property.symm⟩
 
 @[simp, grind =]
 theorem symm_apply_apply {G₁ : SimpleGraph V₁} {r₁ : V₁} {G₂ : SimpleGraph V₂} {r₂ : V₂}
     (φ : RootedTreeIso G₁ r₁ G₂ r₂) (v : V₁) : φ.symm (φ v) = v :=
-  φ.1.symm_apply_apply v
+  φ.val.symm_apply_apply v
 
 @[simp, grind =]
 theorem apply_symm_apply {G₁ : SimpleGraph V₁} {r₁ : V₁} {G₂ : SimpleGraph V₂} {r₂ : V₂}
     (φ : RootedTreeIso G₁ r₁ G₂ r₂) (w : V₂) : φ (φ.symm w) = w :=
-  φ.1.apply_symm_apply w
+  φ.val.apply_symm_apply w
 
 @[simp]
 theorem symm_symm {G₁ : SimpleGraph V₁} {r₁ : V₁} {G₂ : SimpleGraph V₂} {r₂ : V₂}
@@ -114,7 +119,7 @@ def trans {G₁ : SimpleGraph V₁} {r₁ : V₁} {G₂ : SimpleGraph V₂} {r�
     {G₃ : SimpleGraph V₃} {r₃ : V₃}
     (φ : RootedTreeIso G₁ r₁ G₂ r₂) (ψ : RootedTreeIso G₂ r₂ G₃ r₃) :
     RootedTreeIso G₁ r₁ G₃ r₃ :=
-  ⟨φ.1.trans ψ.1, by change ψ.1 (φ.1 r₁) = r₃; rw [φ.2, ψ.2]⟩
+  ⟨φ.val.trans ψ.val, by change ψ.val (φ.val r₁) = r₃; rw [φ.property, ψ.property]⟩
 
 @[simp]
 theorem trans_apply {G₁ : SimpleGraph V₁} {r₁ : V₁} {G₂ : SimpleGraph V₂} {r₂ : V₂}
@@ -141,33 +146,33 @@ theorem mem_rootedAutSubgroup_iff {G : SimpleGraph V} {r : V} {φ : G ≃g G} :
 
 @[simp]
 theorem rootedAutSubgroup_map_root {G : SimpleGraph V} {r : V} (φ : rootedAutSubgroup G r) :
-    φ.1 r = r := φ.2
+    φ.val r = r := φ.property
 
 @[simp]
 theorem rootedAutSubgroup_smul_def (G : SimpleGraph V) (r : V)
-    (φ : rootedAutSubgroup G r) (v : V) : φ • v = φ.1 v := rfl
+    (φ : rootedAutSubgroup G r) (v : V) : φ • v = φ.val v := rfl
 
 theorem rootedAutSubgroup_ext {G : SimpleGraph V} {r : V}
-    {φ₁ φ₂ : rootedAutSubgroup G r} (h : ∀ v, φ₁.1 v = φ₂.1 v) : φ₁ = φ₂ :=
+    {φ₁ φ₂ : rootedAutSubgroup G r} (h : ∀ v, φ₁.val v = φ₂.val v) : φ₁ = φ₂ :=
   Subtype.ext (RelIso.ext h)
 
 /-- Equivalence between `rootedAutSubgroup G r` and `RootedTreeIso G r G r`. -/
 def rootedAutSubgroupEquivRootedTreeIso (G : SimpleGraph V) (r : V) :
     rootedAutSubgroup G r ≃ RootedTreeIso G r G r where
-  toFun φ := ⟨φ.1, φ.2⟩
-  invFun φ := ⟨φ.1, φ.2⟩
+  toFun φ := ⟨φ.val, φ.property⟩
+  invFun φ := ⟨φ.val, φ.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 @[simp]
 theorem rootedAutSubgroupEquivRootedTreeIso_apply (G : SimpleGraph V) (r : V)
     (φ : rootedAutSubgroup G r) (v : V) :
-    rootedAutSubgroupEquivRootedTreeIso G r φ v = φ.1 v := rfl
+    rootedAutSubgroupEquivRootedTreeIso G r φ v = φ.val v := rfl
 
 @[simp]
 theorem rootedAutSubgroupEquivRootedTreeIso_symm_apply (G : SimpleGraph V) (r : V)
     (φ : RootedTreeIso G r G r) (v : V) :
-    ((rootedAutSubgroupEquivRootedTreeIso G r).symm φ).1 v = φ v := rfl
+    ((rootedAutSubgroupEquivRootedTreeIso G r).symm φ).val v = φ v := rfl
 
 /-- In a tree `T` rooted at `r`, the vertex set of the rooted subtree at `v` (all vertices `w`
 whose unique path from `r` passes through `v`). -/
@@ -266,13 +271,14 @@ theorem IsTree.adj_root_and_mem_subtreeVerts_iff {T : SimpleGraph V} (hT : T.IsT
 of `subtreeVerts T hT r c`. -/
 noncomputable def IsTree.rootChildrenSubtreeSigmaEquiv {T : SimpleGraph V} (hT : T.IsTree)
     (r : V) :
-    (Σ c : T.neighborSet r, subtreeVerts T hT r c.1) ≃ {w : V // w ≠ r} where
+    (Σ c : T.neighborSet r, subtreeVerts T hT r c.val) ≃ {w : V // w ≠ r} where
   toFun p :=
-    ⟨p.2.1, fun h ↦ hT.root_notMem_subtreeVerts_neighborSet p.1.2 (by simpa [h] using p.2.2)⟩
+    ⟨p.2.val, fun h ↦
+      hT.root_notMem_subtreeVerts_neighborSet p.1.property (by simpa [h] using p.2.property)⟩
   invFun w :=
-    let h := hT.existsUnique_child_mem_subtreeVerts w.2
+    let h := hT.existsUnique_child_mem_subtreeVerts w.property
     ⟨⟨Classical.choose h, (Classical.choose_spec h).1.1⟩,
-      ⟨w.1, (Classical.choose_spec h).1.2⟩⟩
+      ⟨w.val, (Classical.choose_spec h).1.2⟩⟩
   left_inv p := by
     rcases p with ⟨⟨c, hc⟩, ⟨w, hw⟩⟩
     have hne : w ≠ r := fun h ↦ hT.root_notMem_subtreeVerts_neighborSet hc (h ▸ hw)
@@ -287,19 +293,19 @@ noncomputable def IsTree.rootChildrenSubtreeSigmaEquiv {T : SimpleGraph V} (hT :
 
 @[simp]
 theorem IsTree.rootChildrenSubtreeSigmaEquiv_apply_val {T : SimpleGraph V} (hT : T.IsTree)
-    (r : V) (p : Σ c : T.neighborSet r, subtreeVerts T hT r c.1) :
-    (hT.rootChildrenSubtreeSigmaEquiv r p).1 = p.2.1 := rfl
+    (r : V) (p : Σ c : T.neighborSet r, subtreeVerts T hT r c.val) :
+    (hT.rootChildrenSubtreeSigmaEquiv r p).val = p.2.val := rfl
 
 @[simp]
 theorem IsTree.rootChildrenSubtreeSigmaEquiv_symm_snd_val {T : SimpleGraph V} (hT : T.IsTree)
     (r : V) (w : {w : V // w ≠ r}) :
-    ((hT.rootChildrenSubtreeSigmaEquiv r).symm w).2.1 = w.1 := rfl
+    ((hT.rootChildrenSubtreeSigmaEquiv r).symm w).2.val = w.val := rfl
 
 theorem IsTree.rootChildrenSubtreeSigmaEquiv_symm_fst_val_eq {T : SimpleGraph V} (hT : T.IsTree)
     (r : V) (w : {w : V // w ≠ r}) {c : V}
-    (hc : c ∈ T.neighborSet r) (hwc : w.1 ∈ subtreeVerts T hT r c) :
-    ((hT.rootChildrenSubtreeSigmaEquiv r).symm w).1.1 = c := by
-  have h := hT.existsUnique_child_mem_subtreeVerts w.2
+    (hc : c ∈ T.neighborSet r) (hwc : w.val ∈ subtreeVerts T hT r c) :
+    ((hT.rootChildrenSubtreeSigmaEquiv r).symm w).1.val = c := by
+  have h := hT.existsUnique_child_mem_subtreeVerts w.property
   exact ((Classical.choose_spec h).2 c ⟨hc, hwc⟩).symm
 
 /-- In a tree `T` rooted at `r`, if `x ∈ subtreeVerts T hT r v`, then every child of `x` in `T`
@@ -310,13 +316,13 @@ theorem IsTree.mem_subtreeVerts_of_isChild {T : SimpleGraph V} (hT : T.IsTree)
   hT.isAncestor_trans hx hc.isAncestor
 
 theorem mem_subtreeVerts_of_eq {T : SimpleGraph V} (hT : T.IsTree) {r : V}
-    {c₁ c₂ : T.neighborSet r} (h : c₁ = c₂) {w : V} (hw : w ∈ subtreeVerts T hT r c₁.1) :
-    w ∈ subtreeVerts T hT r c₂.1 :=
+    {c₁ c₂ : T.neighborSet r} (h : c₁ = c₂) {w : V} (hw : w ∈ subtreeVerts T hT r c₁.val) :
+    w ∈ subtreeVerts T hT r c₂.val :=
   h ▸ hw
 
 theorem sigma_ext_subtreeVerts {T : SimpleGraph V} (hT : T.IsTree) {r : V}
-    {p q : Σ c : T.neighborSet r, subtreeVerts T hT r c.1}
-    (hfst : p.1 = q.1) (hsnd : p.2.1 = q.2.1) : p = q := by
+    {p q : Σ c : T.neighborSet r, subtreeVerts T hT r c.val}
+    (hfst : p.1 = q.1) (hsnd : p.2.val = q.2.val) : p = q := by
   rcases p with ⟨c₁, ⟨x₁, hx₁⟩⟩; rcases q with ⟨c₂, ⟨x₂, hx₂⟩⟩
   dsimp only at hfst hsnd; subst hfst; subst hsnd; rfl
 
@@ -325,17 +331,18 @@ theorem symm_apply_cast_subtreeVerts
     {T₂ : SimpleGraph V₂} (hT₂ : T₂.IsTree) {r₂ : V₂}
     (σ : T₁.neighborSet r₁ ≃ T₂.neighborSet r₂)
     (ψ : ∀ c : T₁.neighborSet r₁,
-      RootedTreeIso (subtreeGraph T₁ hT₁ r₁ c.1) ⟨c.1, self_mem_subtreeVerts hT₁ r₁ c.1⟩
-        (subtreeGraph T₂ hT₂ r₂ (σ c).1) ⟨(σ c).1, self_mem_subtreeVerts hT₂ r₂ (σ c).1⟩)
-    (c : T₁.neighborSet r₁) (x : subtreeVerts T₁ hT₁ r₁ c.1) :
+      RootedTreeIso (subtreeGraph T₁ hT₁ r₁ c.val) ⟨c.val, self_mem_subtreeVerts hT₁ r₁ c.val⟩
+        (subtreeGraph T₂ hT₂ r₂ (σ c).val) ⟨(σ c).val, self_mem_subtreeVerts hT₂ r₂ (σ c).val⟩)
+    (c : T₁.neighborSet r₁) (x : subtreeVerts T₁ hT₁ r₁ c.val) :
     ((ψ (σ.symm (σ c))).symm
-      ⟨(ψ c x).1, mem_subtreeVerts_of_eq hT₂ (σ.apply_symm_apply (σ c)).symm (ψ c x).2⟩).1 =
-      x.1 := by
+      ⟨(ψ c x).val,
+        mem_subtreeVerts_of_eq hT₂ (σ.apply_symm_apply (σ c)).symm (ψ c x).property⟩).val =
+      x.val := by
   have haux : ∀ (c' : T₁.neighborSet r₁) (hc' : c' = c)
-      (hp : (ψ c x).1 ∈ subtreeVerts T₂ hT₂ r₂ (σ c').1),
-      ((ψ c').symm ⟨(ψ c x).1, hp⟩).1 = x.1 := by
+      (hp : (ψ c x).val ∈ subtreeVerts T₂ hT₂ r₂ (σ c').val),
+      ((ψ c').symm ⟨(ψ c x).val, hp⟩).val = x.val := by
     intro c' hc' hp; subst hc'
-    rw [show (⟨(ψ c' x).1, hp⟩ : subtreeVerts T₂ hT₂ r₂ (σ c').1) = ψ c' x from Subtype.ext rfl]
+    rw [show (⟨(ψ c' x).val, hp⟩ : subtreeVerts T₂ hT₂ r₂ (σ c').val) = ψ c' x from Subtype.ext rfl]
     exact congrArg Subtype.val ((ψ c').symm_apply_apply x)
   exact haux (σ.symm (σ c)) (σ.symm_apply_apply c) _
 
@@ -356,33 +363,33 @@ theorem glue_adj_imp
     {T₂ : SimpleGraph V₂} (hT₂ : T₂.IsTree) {r₂ : V₂}
     (σ : T₁.neighborSet r₁ ≃ T₂.neighborSet r₂)
     (ψ : ∀ c : T₁.neighborSet r₁,
-      RootedTreeIso (subtreeGraph T₁ hT₁ r₁ c.1) ⟨c.1, self_mem_subtreeVerts hT₁ r₁ c.1⟩
-        (subtreeGraph T₂ hT₂ r₂ (σ c).1) ⟨(σ c).1, self_mem_subtreeVerts hT₂ r₂ (σ c).1⟩)
+      RootedTreeIso (subtreeGraph T₁ hT₁ r₁ c.val) ⟨c.val, self_mem_subtreeVerts hT₁ r₁ c.val⟩
+        (subtreeGraph T₂ hT₂ r₂ (σ c).val) ⟨(σ c).val, self_mem_subtreeVerts hT₂ r₂ (σ c).val⟩)
     (f : V₁ → V₂) (hf_root : f r₁ = r₂)
-    (hf_mem : ∀ (c : T₁.neighborSet r₁) (x : subtreeVerts T₁ hT₁ r₁ c.1),
-      ∃ hx : f x.1 ∈ subtreeVerts T₂ hT₂ r₂ (σ c).1,
-        (⟨f x.1, hx⟩ : subtreeVerts T₂ hT₂ r₂ (σ c).1) = ψ c x)
+    (hf_mem : ∀ (c : T₁.neighborSet r₁) (x : subtreeVerts T₁ hT₁ r₁ c.val),
+      ∃ hx : f x.val ∈ subtreeVerts T₂ hT₂ r₂ (σ c).val,
+        (⟨f x.val, hx⟩ : subtreeVerts T₂ hT₂ r₂ (σ c).val) = ψ c x)
     {u v : V₁} (huv : T₁.Adj u v) : T₂.Adj (f u) (f v) := by
   by_cases hu : u = r₁
   · let c : T₁.neighborSet r₁ := ⟨v, (mem_neighborSet T₁ r₁ v).mpr (hu ▸ huv)⟩
-    obtain ⟨_, hv_eq⟩ := hf_mem c ⟨v, self_mem_subtreeVerts hT₁ r₁ c.1⟩
-    have hv_val : f v = (σ c).1 :=
+    obtain ⟨_, hv_eq⟩ := hf_mem c ⟨v, self_mem_subtreeVerts hT₁ r₁ c.val⟩
+    have hv_val : f v = (σ c).val :=
       (congrArg Subtype.val hv_eq).trans (congrArg Subtype.val (ψ c).map_root)
     rw [hu, hf_root, hv_val]
-    exact (mem_neighborSet T₂ r₂ (σ c).1).mp (σ c).2
+    exact (mem_neighborSet T₂ r₂ (σ c).val).mp (σ c).property
   · by_cases hv : v = r₁
     · let c : T₁.neighborSet r₁ := ⟨u, (mem_neighborSet T₁ r₁ u).mpr (hv ▸ huv.symm)⟩
-      obtain ⟨_, hu_eq⟩ := hf_mem c ⟨u, self_mem_subtreeVerts hT₁ r₁ c.1⟩
-      have hu_val : f u = (σ c).1 :=
+      obtain ⟨_, hu_eq⟩ := hf_mem c ⟨u, self_mem_subtreeVerts hT₁ r₁ c.val⟩
+      have hu_val : f u = (σ c).val :=
         (congrArg Subtype.val hu_eq).trans (congrArg Subtype.val (ψ c).map_root)
       rw [hv, hf_root, hu_val]
-      exact ((mem_neighborSet T₂ r₂ (σ c).1).mp (σ c).2).symm
+      exact ((mem_neighborSet T₂ r₂ (σ c).val).mp (σ c).property).symm
     · obtain ⟨c, ⟨hc, huc⟩, _⟩ := hT₁.existsUnique_child_mem_subtreeVerts hu
       have hvc := adj_mem_subtreeVerts_of_mem_subtreeVerts hT₁ hc huc hv huv
       let c' : T₁.neighborSet r₁ := ⟨c, hc⟩
       obtain ⟨_, hu_eq⟩ := hf_mem c' ⟨u, huc⟩; obtain ⟨_, hv_eq⟩ := hf_mem c' ⟨v, hvc⟩
       have hadj := ((ψ c').map_adj_iff ⟨u, huc⟩ ⟨v, hvc⟩).mpr (show
-        (subtreeGraph T₁ hT₁ r₁ c'.1).Adj ⟨u, huc⟩ ⟨v, hvc⟩ from huv)
+        (subtreeGraph T₁ hT₁ r₁ c'.val).Adj ⟨u, huc⟩ ⟨v, hvc⟩ from huv)
       rwa [← hu_eq, ← hv_eq] at hadj
 
 /-- Gluing a bijection between root-children and rooted isomorphisms on their child subtrees
@@ -392,91 +399,94 @@ noncomputable def glueRootedTreeIso
     {T₂ : SimpleGraph V₂} (hT₂ : T₂.IsTree) {r₂ : V₂}
     (σ : T₁.neighborSet r₁ ≃ T₂.neighborSet r₂)
     (ψ : ∀ c : T₁.neighborSet r₁,
-      RootedTreeIso (subtreeGraph T₁ hT₁ r₁ c.1) ⟨c.1, self_mem_subtreeVerts hT₁ r₁ c.1⟩
-        (subtreeGraph T₂ hT₂ r₂ (σ c).1) ⟨(σ c).1, self_mem_subtreeVerts hT₂ r₂ (σ c).1⟩) :
+      RootedTreeIso (subtreeGraph T₁ hT₁ r₁ c.val) ⟨c.val, self_mem_subtreeVerts hT₁ r₁ c.val⟩
+        (subtreeGraph T₂ hT₂ r₂ (σ c).val) ⟨(σ c).val, self_mem_subtreeVerts hT₂ r₂ (σ c).val⟩) :
     RootedTreeIso T₁ r₁ T₂ r₂ := by
   classical
   let e₁ := hT₁.rootChildrenSubtreeSigmaEquiv r₁
   let e₂ := hT₂.rootChildrenSubtreeSigmaEquiv r₂
-  let eSigma : (Σ c : T₁.neighborSet r₁, subtreeVerts T₁ hT₁ r₁ c.1) ≃
-      (Σ d : T₂.neighborSet r₂, subtreeVerts T₂ hT₂ r₂ d.1) :=
-    { toFun := fun p ↦ ⟨σ p.1, (ψ p.1 p.2).1, (ψ p.1 p.2).2⟩
+  let eSigma : (Σ c : T₁.neighborSet r₁, subtreeVerts T₁ hT₁ r₁ c.val) ≃
+      (Σ d : T₂.neighborSet r₂, subtreeVerts T₂ hT₂ r₂ d.val) :=
+    { toFun := fun p ↦ ⟨σ p.1, (ψ p.1 p.2).val, (ψ p.1 p.2).property⟩
       invFun := fun q ↦ ⟨σ.symm q.1,
         ((ψ (σ.symm q.1)).symm
-          ⟨q.2.1, mem_subtreeVerts_of_eq hT₂ (σ.apply_symm_apply q.1).symm q.2.2⟩).1,
+          ⟨q.2.val, mem_subtreeVerts_of_eq hT₂ (σ.apply_symm_apply q.1).symm q.2.property⟩).val,
         ((ψ (σ.symm q.1)).symm
-          ⟨q.2.1, mem_subtreeVerts_of_eq hT₂ (σ.apply_symm_apply q.1).symm q.2.2⟩).2⟩
+          ⟨q.2.val,
+            mem_subtreeVerts_of_eq hT₂ (σ.apply_symm_apply q.1).symm q.2.property⟩).property⟩
       left_inv := fun ⟨c, x⟩ ↦ sigma_ext_subtreeVerts hT₁ (σ.symm_apply_apply c)
         (symm_apply_cast_subtreeVerts hT₁ hT₂ σ ψ c x)
       right_inv := fun ⟨d, y⟩ ↦ sigma_ext_subtreeVerts hT₂ (σ.apply_symm_apply d)
         (congrArg Subtype.val ((ψ (σ.symm d)).apply_symm_apply
-          ⟨y.1, mem_subtreeVerts_of_eq hT₂ (σ.apply_symm_apply d).symm y.2⟩)) }
+          ⟨y.val, mem_subtreeVerts_of_eq hT₂ (σ.apply_symm_apply d).symm y.property⟩)) }
   let eNonRoot := e₁.symm.trans (eSigma.trans e₂)
   let fEquiv : V₁ ≃ V₂ :=
-    { toFun := fun x ↦ if hx : x = r₁ then r₂ else (eNonRoot ⟨x, hx⟩).1
-      invFun := fun y ↦ if hy : y = r₂ then r₁ else (eNonRoot.symm ⟨y, hy⟩).1
+    { toFun := fun x ↦ if hx : x = r₁ then r₂ else (eNonRoot ⟨x, hx⟩).val
+      invFun := fun y ↦ if hy : y = r₂ then r₁ else (eNonRoot.symm ⟨y, hy⟩).val
       left_inv := fun x ↦ by
         by_cases hx : x = r₁
         · simp [hx]
-        · simp [hx, (eNonRoot ⟨x, hx⟩).2]
+        · simp [hx, (eNonRoot ⟨x, hx⟩).property]
       right_inv := fun y ↦ by
         by_cases hy : y = r₂
         · simp [hy]
-        · simp [hy, (eNonRoot.symm ⟨y, hy⟩).2] }
+        · simp [hy, (eNonRoot.symm ⟨y, hy⟩).property] }
   have hf_root : fEquiv r₁ = r₂ := by simp [fEquiv]
   have hinv_root : fEquiv.symm r₂ = r₁ := by simp [fEquiv]
-  have hf_mem : ∀ (c : T₁.neighborSet r₁) (x : subtreeVerts T₁ hT₁ r₁ c.1),
-      ∃ hx : fEquiv x.1 ∈ subtreeVerts T₂ hT₂ r₂ (σ c).1,
-        (⟨fEquiv x.1, hx⟩ : subtreeVerts T₂ hT₂ r₂ (σ c).1) = ψ c x := by
+  have hf_mem : ∀ (c : T₁.neighborSet r₁) (x : subtreeVerts T₁ hT₁ r₁ c.val),
+      ∃ hx : fEquiv x.val ∈ subtreeVerts T₂ hT₂ r₂ (σ c).val,
+        (⟨fEquiv x.val, hx⟩ : subtreeVerts T₂ hT₂ r₂ (σ c).val) = ψ c x := by
     intro c x
-    have hxne : x.1 ≠ r₁ := fun h ↦
-      hT₁.root_notMem_subtreeVerts_neighborSet c.2 (Set.mem_of_eq_of_mem h.symm x.2)
-    have hp : e₁.symm ⟨x.1, hxne⟩ = ⟨c, x⟩ := sigma_ext_subtreeVerts hT₁ (Subtype.ext
-      (hT₁.rootChildrenSubtreeSigmaEquiv_symm_fst_val_eq r₁ ⟨x.1, hxne⟩ c.2 x.2)) rfl
-    have hfx : fEquiv x.1 = (ψ c x).1 := by
-      change (if hx : x.1 = r₁ then r₂ else _) = (ψ c x).1
+    have hxne : x.val ≠ r₁ := fun h ↦
+      hT₁.root_notMem_subtreeVerts_neighborSet c.property (Set.mem_of_eq_of_mem h.symm x.property)
+    have hp : e₁.symm ⟨x.val, hxne⟩ = ⟨c, x⟩ := sigma_ext_subtreeVerts hT₁ (Subtype.ext
+      (hT₁.rootChildrenSubtreeSigmaEquiv_symm_fst_val_eq
+        r₁ ⟨x.val, hxne⟩ c.property x.property)) rfl
+    have hfx : fEquiv x.val = (ψ c x).val := by
+      change (if hx : x.val = r₁ then r₂ else _) = (ψ c x).val
       simp only [hxne, ↓reduceDIte]
-      have h1 : ∀ (q : Σ c : T₁.neighborSet r₁, subtreeVerts T₁ hT₁ r₁ c.1),
-          q = ⟨c, x⟩ → (e₂ (eSigma q)).1 = (ψ c x).1 := by rintro q rfl; rfl
+      have h1 : ∀ (q : Σ c : T₁.neighborSet r₁, subtreeVerts T₁ hT₁ r₁ c.val),
+          q = ⟨c, x⟩ → (e₂ (eSigma q)).val = (ψ c x).val := by rintro q rfl; rfl
       exact h1 _ hp
-    exact ⟨hfx ▸ (ψ c x).2, Subtype.ext hfx⟩
+    exact ⟨hfx ▸ (ψ c x).property, Subtype.ext hfx⟩
   let ψInv (d : T₂.neighborSet r₂) :
-      RootedTreeIso (subtreeGraph T₂ hT₂ r₂ d.1) ⟨d.1, self_mem_subtreeVerts hT₂ r₂ d.1⟩
-        (subtreeGraph T₁ hT₁ r₁ (σ.symm d).1)
-        ⟨(σ.symm d).1, self_mem_subtreeVerts hT₁ r₁ (σ.symm d).1⟩ :=
-    let castEquiv : subtreeVerts T₂ hT₂ r₂ d.1 ≃
-        subtreeVerts T₂ hT₂ r₂ (σ (σ.symm d)).1 :=
-      { toFun := fun y ↦ ⟨y.1, mem_subtreeVerts_of_eq hT₂ (σ.apply_symm_apply d).symm y.2⟩
-        invFun := fun y ↦ ⟨y.1, mem_subtreeVerts_of_eq hT₂ (σ.apply_symm_apply d) y.2⟩
+      RootedTreeIso (subtreeGraph T₂ hT₂ r₂ d.val) ⟨d.val, self_mem_subtreeVerts hT₂ r₂ d.val⟩
+        (subtreeGraph T₁ hT₁ r₁ (σ.symm d).val)
+        ⟨(σ.symm d).val, self_mem_subtreeVerts hT₁ r₁ (σ.symm d).val⟩ :=
+    let castEquiv : subtreeVerts T₂ hT₂ r₂ d.val ≃
+        subtreeVerts T₂ hT₂ r₂ (σ (σ.symm d)).val :=
+      { toFun := fun y ↦ ⟨y.val, mem_subtreeVerts_of_eq hT₂ (σ.apply_symm_apply d).symm y.property⟩
+        invFun := fun y ↦ ⟨y.val, mem_subtreeVerts_of_eq hT₂ (σ.apply_symm_apply d) y.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
-    ⟨{ toEquiv := castEquiv.trans (ψ (σ.symm d)).1.symm.toEquiv
-       map_rel_iff' := (ψ (σ.symm d)).1.symm.map_adj_iff },
+    ⟨{ toEquiv := castEquiv.trans (ψ (σ.symm d)).val.symm.toEquiv
+       map_rel_iff' := (ψ (σ.symm d)).val.symm.map_adj_iff },
       Subtype.ext (by
-        change ((ψ (σ.symm d)).symm ⟨d.1, _⟩).1 = (σ.symm d).1
-        rw [show (⟨d.1, mem_subtreeVerts_of_eq hT₂ (σ.apply_symm_apply d).symm
-            (self_mem_subtreeVerts hT₂ r₂ d.1)⟩ :
-            subtreeVerts T₂ hT₂ r₂ (σ (σ.symm d)).1) =
-            ⟨(σ (σ.symm d)).1, self_mem_subtreeVerts hT₂ r₂ (σ (σ.symm d)).1⟩ from
+        change ((ψ (σ.symm d)).symm ⟨d.val, _⟩).val = (σ.symm d).val
+        rw [show (⟨d.val, mem_subtreeVerts_of_eq hT₂ (σ.apply_symm_apply d).symm
+            (self_mem_subtreeVerts hT₂ r₂ d.val)⟩ :
+            subtreeVerts T₂ hT₂ r₂ (σ (σ.symm d)).val) =
+            ⟨(σ (σ.symm d)).val, self_mem_subtreeVerts hT₂ r₂ (σ (σ.symm d)).val⟩ from
           Subtype.ext (congrArg (Subtype.val : T₂.neighborSet r₂ → V₂) (σ.apply_symm_apply d).symm)]
         exact congrArg Subtype.val (ψ (σ.symm d)).symm.map_root)⟩
-  have hinv_mem : ∀ (d : T₂.neighborSet r₂) (y : subtreeVerts T₂ hT₂ r₂ d.1),
-      ∃ hy : fEquiv.symm y.1 ∈ subtreeVerts T₁ hT₁ r₁ (σ.symm d).1,
-        (⟨fEquiv.symm y.1, hy⟩ : subtreeVerts T₁ hT₁ r₁ (σ.symm d).1) = ψInv d y := by
+  have hinv_mem : ∀ (d : T₂.neighborSet r₂) (y : subtreeVerts T₂ hT₂ r₂ d.val),
+      ∃ hy : fEquiv.symm y.val ∈ subtreeVerts T₁ hT₁ r₁ (σ.symm d).val,
+        (⟨fEquiv.symm y.val, hy⟩ : subtreeVerts T₁ hT₁ r₁ (σ.symm d).val) = ψInv d y := by
     intro d y
-    have hyne : y.1 ≠ r₂ := fun h ↦
-      hT₂.root_notMem_subtreeVerts_neighborSet d.2 (Set.mem_of_eq_of_mem h.symm y.2)
-    have hp : e₂.symm ⟨y.1, hyne⟩ = ⟨d, y⟩ := sigma_ext_subtreeVerts hT₂ (Subtype.ext
-      (hT₂.rootChildrenSubtreeSigmaEquiv_symm_fst_val_eq r₂ ⟨y.1, hyne⟩ d.2 y.2)) rfl
-    have hfy : fEquiv.symm y.1 = (ψInv d y).1 := by
-      change (if hy : y.1 = r₂ then r₁ else _) = (ψInv d y).1
+    have hyne : y.val ≠ r₂ := fun h ↦
+      hT₂.root_notMem_subtreeVerts_neighborSet d.property (Set.mem_of_eq_of_mem h.symm y.property)
+    have hp : e₂.symm ⟨y.val, hyne⟩ = ⟨d, y⟩ := sigma_ext_subtreeVerts hT₂ (Subtype.ext
+      (hT₂.rootChildrenSubtreeSigmaEquiv_symm_fst_val_eq
+        r₂ ⟨y.val, hyne⟩ d.property y.property)) rfl
+    have hfy : fEquiv.symm y.val = (ψInv d y).val := by
+      change (if hy : y.val = r₂ then r₁ else _) = (ψInv d y).val
       simp only [hyne, ↓reduceDIte]
-      have h1 : ∀ (q : Σ d : T₂.neighborSet r₂, subtreeVerts T₂ hT₂ r₂ d.1),
-          q = ⟨d, y⟩ → ((ψ (σ.symm q.1)).symm ⟨q.2.1,
-            mem_subtreeVerts_of_eq hT₂ (σ.apply_symm_apply q.1).symm q.2.2⟩).1 =
-            (ψInv d y).1 := by rintro q rfl; rfl
+      have h1 : ∀ (q : Σ d : T₂.neighborSet r₂, subtreeVerts T₂ hT₂ r₂ d.val),
+          q = ⟨d, y⟩ → ((ψ (σ.symm q.1)).symm ⟨q.2.val,
+            mem_subtreeVerts_of_eq hT₂ (σ.apply_symm_apply q.1).symm q.2.property⟩).val =
+            (ψInv d y).val := by rintro q rfl; rfl
       exact h1 _ hp
-    exact ⟨hfy ▸ (ψInv d y).2, Subtype.ext hfy⟩
+    exact ⟨hfy ▸ (ψInv d y).property, Subtype.ext hfy⟩
   refine ⟨⟨fEquiv, fun {u v} ↦ ⟨fun huv ↦ ?_, glue_adj_imp hT₁ hT₂ σ ψ fEquiv hf_root hf_mem⟩⟩,
     hf_root⟩
   simpa using glue_adj_imp hT₂ hT₁ σ.symm ψInv fEquiv.symm hinv_root hinv_mem huv
@@ -487,21 +497,24 @@ theorem glueRootedTreeIso_apply_mem
     {T₂ : SimpleGraph V₂} (hT₂ : T₂.IsTree) {r₂ : V₂}
     (σ : T₁.neighborSet r₁ ≃ T₂.neighborSet r₂)
     (ψ : ∀ c : T₁.neighborSet r₁,
-      RootedTreeIso (subtreeGraph T₁ hT₁ r₁ c.1) ⟨c.1, self_mem_subtreeVerts hT₁ r₁ c.1⟩
-        (subtreeGraph T₂ hT₂ r₂ (σ c).1) ⟨(σ c).1, self_mem_subtreeVerts hT₂ r₂ (σ c).1⟩)
-    (c : T₁.neighborSet r₁) (x : subtreeVerts T₁ hT₁ r₁ c.1) :
-    glueRootedTreeIso hT₁ hT₂ σ ψ x.1 = (ψ c x).1 := by
+      RootedTreeIso (subtreeGraph T₁ hT₁ r₁ c.val) ⟨c.val, self_mem_subtreeVerts hT₁ r₁ c.val⟩
+        (subtreeGraph T₂ hT₂ r₂ (σ c).val) ⟨(σ c).val, self_mem_subtreeVerts hT₂ r₂ (σ c).val⟩)
+    (c : T₁.neighborSet r₁) (x : subtreeVerts T₁ hT₁ r₁ c.val) :
+    glueRootedTreeIso hT₁ hT₂ σ ψ x.val = (ψ c x).val := by
   classical
-  have hxne : x.1 ≠ r₁ := fun h ↦
-    hT₁.root_notMem_subtreeVerts_neighborSet c.2 (Set.mem_of_eq_of_mem h.symm x.2)
-  have hp : (hT₁.rootChildrenSubtreeSigmaEquiv r₁).symm ⟨x.1, hxne⟩ = ⟨c, x⟩ :=
+  have hxne : x.val ≠ r₁ := fun h ↦
+    hT₁.root_notMem_subtreeVerts_neighborSet c.property (Set.mem_of_eq_of_mem h.symm x.property)
+  have hp : (hT₁.rootChildrenSubtreeSigmaEquiv r₁).symm ⟨x.val, hxne⟩ = ⟨c, x⟩ :=
     sigma_ext_subtreeVerts hT₁ (Subtype.ext
-      (hT₁.rootChildrenSubtreeSigmaEquiv_symm_fst_val_eq r₁ ⟨x.1, hxne⟩ c.2 x.2)) rfl
-  change (if hx : x.1 = r₁ then r₂ else _) = (ψ c x).1
+      (hT₁.rootChildrenSubtreeSigmaEquiv_symm_fst_val_eq
+        r₁ ⟨x.val, hxne⟩ c.property x.property)) rfl
+  change (if hx : x.val = r₁ then r₂ else _) = (ψ c x).val
   simp only [hxne, ↓reduceDIte]
-  have h1 : ∀ (q : Σ c : T₁.neighborSet r₁, subtreeVerts T₁ hT₁ r₁ c.1),
-      q = ⟨c, x⟩ → (hT₂.rootChildrenSubtreeSigmaEquiv r₂ ⟨σ q.1, (ψ q.1 q.2).1, (ψ q.1 q.2).2⟩).1 =
-        (ψ c x).1 := by rintro q rfl; rfl
+  have h1 : ∀ (q : Σ c : T₁.neighborSet r₁, subtreeVerts T₁ hT₁ r₁ c.val),
+      q = ⟨c, x⟩ →
+        (hT₂.rootChildrenSubtreeSigmaEquiv r₂
+          ⟨σ q.1, (ψ q.1 q.2).val, (ψ q.1 q.2).property⟩).val =
+        (ψ c x).val := by rintro q rfl; rfl
   exact h1 _ hp
 
 @[simp]
@@ -510,11 +523,11 @@ theorem glueRootedTreeIso_apply_child
     {T₂ : SimpleGraph V₂} (hT₂ : T₂.IsTree) {r₂ : V₂}
     (σ : T₁.neighborSet r₁ ≃ T₂.neighborSet r₂)
     (ψ : ∀ c : T₁.neighborSet r₁,
-      RootedTreeIso (subtreeGraph T₁ hT₁ r₁ c.1) ⟨c.1, self_mem_subtreeVerts hT₁ r₁ c.1⟩
-        (subtreeGraph T₂ hT₂ r₂ (σ c).1) ⟨(σ c).1, self_mem_subtreeVerts hT₂ r₂ (σ c).1⟩)
+      RootedTreeIso (subtreeGraph T₁ hT₁ r₁ c.val) ⟨c.val, self_mem_subtreeVerts hT₁ r₁ c.val⟩
+        (subtreeGraph T₂ hT₂ r₂ (σ c).val) ⟨(σ c).val, self_mem_subtreeVerts hT₂ r₂ (σ c).val⟩)
     (c : T₁.neighborSet r₁) :
-    glueRootedTreeIso hT₁ hT₂ σ ψ c.1 = (σ c).1 := by
-  have h := glueRootedTreeIso_apply_mem hT₁ hT₂ σ ψ c ⟨c.1, self_mem_subtreeVerts hT₁ r₁ c.1⟩
+    glueRootedTreeIso hT₁ hT₂ σ ψ c.val = (σ c).val := by
+  have h := glueRootedTreeIso_apply_mem hT₁ hT₂ σ ψ c ⟨c.val, self_mem_subtreeVerts hT₁ r₁ c.val⟩
   simpa using h
 
 end RootedAndSubtree
@@ -816,7 +829,7 @@ noncomputable def canonLabel {V : Type*} [Finite V] (T : SimpleGraph V) (hT : T.
   let _ : DecidableRel T.Adj := Classical.decRel T.Adj
   let _ : DecidablePred (hT.IsChild r v) := Classical.decPred _
   let labels := (hT.childrenFinset r v).toList.attach.map fun c ↦
-    if _ : hT.IsChild r v c.1 then canonLabel T hT r c.1 else CanonTree.node []
+    if _ : hT.IsChild r v c.val then canonLabel T hT r c.val else CanonTree.node []
   CanonTree.node (labels.mergeSort (· ≤ ·))
 termination_by (subtreeVerts T hT r v).ncard
 decreasing_by
@@ -832,16 +845,19 @@ private lemma canonLabel_aux_eq {V : Type*} [Finite V] (T : SimpleGraph V) (hT :
   let _ := Fintype.ofFinite V
   let _ : DecidableRel T.Adj := Classical.decRel T.Adj
   let _ : DecidablePred (hT.IsChild r v) := Classical.decPred _
+  dsimp only
   rw [canonLabel]
+  dsimp only
   congr 1
   congr 1
   have hl :
       (hT.childrenFinset r v).toList.map (canonLabel T hT r) =
-      (hT.childrenFinset r v).toList.attach.map fun c ↦ canonLabel T hT r c.1 := by
+      (hT.childrenFinset r v).toList.attach.map fun c ↦ canonLabel T hT r c.val := by
     simp only [List.map_attach_eq_pmap, List.pmap_eq_map]
   rw [hl]
   refine List.map_congr_left fun c _ ↦ ?_
-  have hchild : hT.IsChild r v c.1 := (hT.mem_childrenFinset_iff).mp (Finset.mem_toList.mp c.2)
+  have hchild : hT.IsChild r v c.val :=
+    (hT.mem_childrenFinset_iff).mp (Finset.mem_toList.mp c.property)
   simp [hchild]
 
 /-- Multiset characterization of `canonLabel`: `canonLabel T hT r v` is `CanonTree.node cs`
@@ -891,10 +907,10 @@ theorem isCanon_canonLabel {V : Type*} [Finite V] (T : SimpleGraph V) (hT : T.Is
 theorem IsTree.isChild_subtreeGraph_iff {V : Type*} {T : SimpleGraph V} (hT : T.IsTree)
     (r v : V) (x y : subtreeVerts T hT r v) :
     (hT.isTree_subtreeGraph r v).IsChild ⟨v, self_mem_subtreeVerts hT r v⟩ x y ↔
-      hT.IsChild r x.1 y.1 := by
+      hT.IsChild r x.val y.val := by
   have hS := hT.isTree_subtreeGraph r v
   have hdist : ∀ z : subtreeVerts T hT r v,
-      (subtreeGraph T hT r v).dist ⟨v, self_mem_subtreeVerts hT r v⟩ z = T.dist v z.1 := by
+      (subtreeGraph T hT r v).dist ⟨v, self_mem_subtreeVerts hT r v⟩ z = T.dist v z.val := by
     intro z
     have hp : ((hS.uniquePath ⟨v, self_mem_subtreeVerts hT r v⟩ z).map
         (Embedding.induce (G := T) (subtreeVerts T hT r v)).toHom).IsPath :=
@@ -909,8 +925,8 @@ theorem IsTree.isChild_subtreeGraph_iff {V : Type*} {T : SimpleGraph V} (hT : T.
   have hdy := hdist y
   rw [hS.isChild_iff_adj_and_dist_eq, hT.isChild_iff_adj_and_dist_eq, hdx, hdy]
   simp only [induce_adj]
-  have hrv := hT.isAncestor_iff_dist_add_dist_eq.mp x.2
-  have hry := hT.isAncestor_iff_dist_add_dist_eq.mp y.2
+  have hrv := hT.isAncestor_iff_dist_add_dist_eq.mp x.property
+  have hry := hT.isAncestor_iff_dist_add_dist_eq.mp y.property
   constructor <;> rintro ⟨hadj, hd⟩ <;> exact ⟨hadj, by omega⟩
 
 /-- Canonical labeling on `subtreeGraph T hT r v` rooted at `⟨v, ...⟩` coincides with `canonLabel`
@@ -919,22 +935,22 @@ in the ambient tree `(T, r)`. -/
 theorem canonLabel_subtreeGraph {V : Type*} [Finite V] (T : SimpleGraph V) (hT : T.IsTree)
     (r v : V) (w : subtreeVerts T hT r v) :
     canonLabel (subtreeGraph T hT r v) (hT.isTree_subtreeGraph r v)
-      ⟨v, self_mem_subtreeVerts hT r v⟩ w = canonLabel T hT r w.1 := by
+      ⟨v, self_mem_subtreeVerts hT r v⟩ w = canonLabel T hT r w.val := by
   classical
   have _ := Fintype.ofFinite V
   let v₀ : subtreeVerts T hT r v := ⟨v, self_mem_subtreeVerts hT r v⟩
   let hS := hT.isTree_subtreeGraph r v
-  suffices ∀ n (w : subtreeVerts T hT r v), (subtreeVerts T hT r w.1).ncard ≤ n →
-      canonLabel (subtreeGraph T hT r v) hS v₀ w = canonLabel T hT r w.1 from this _ w le_rfl
+  suffices ∀ n (w : subtreeVerts T hT r v), (subtreeVerts T hT r w.val).ncard ≤ n →
+      canonLabel (subtreeGraph T hT r v) hS v₀ w = canonLabel T hT r w.val from this _ w le_rfl
   intro n
   induction n using Nat.strong_induction_on with
   | ind n ih =>
     intro w hle
     rw [canonLabel_eq_node_sort (subtreeGraph T hT r v) hS v₀ w,
-      canonLabel_eq_node_sort T hT r w.1]
+      canonLabel_eq_node_sort T hT r w.val]
     congr 1; apply congrArg (fun m ↦ Multiset.sort m (· ≤ ·)); ext t
     have hc1 : ∀ c : subtreeVerts T hT r v, c ∈ (hS.children v₀ w).toFinset →
-        canonLabel (subtreeGraph T hT r v) hS v₀ c = canonLabel T hT r c.1 := by
+        canonLabel (subtreeGraph T hT r v) hS v₀ c = canonLabel T hT r c.val := by
       intro c hc
       have hchild := (hT.isChild_subtreeGraph_iff r v w c).mp
         ((Set.mem_toFinset.trans hS.mem_children_iff).mp hc)
@@ -942,18 +958,18 @@ theorem canonLabel_subtreeGraph {V : Type*} [Finite V] (T : SimpleGraph V) (hT :
     simp only [Multiset.count_map]
     change ((hS.children v₀ w).toFinset.filter
         (fun x ↦ t = canonLabel (subtreeGraph T hT r v) hS v₀ x)).card =
-      ((hT.children r w.1).toFinset.filter (fun x ↦ t = canonLabel T hT r x)).card
-    refine Finset.card_bij (fun c _ ↦ c.1) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_
+      ((hT.children r w.val).toFinset.filter (fun x ↦ t = canonLabel T hT r x)).card
+    refine Finset.card_bij (fun c _ ↦ c.val) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_
     · intro c hc
       simp only [Finset.mem_filter, Set.mem_toFinset, IsTree.mem_children_iff] at hc ⊢
       refine ⟨(hT.isChild_subtreeGraph_iff r v w c).mp hc.1, ?_⟩
       rw [← hc1 c (by simpa [IsTree.mem_children_iff] using hc.1), hc.2]
     · intro c hc
       simp only [Finset.mem_filter, Set.mem_toFinset, IsTree.mem_children_iff] at hc
-      refine ⟨⟨c, hT.mem_subtreeVerts_of_isChild w.2 hc.1⟩, ?_, rfl⟩
+      refine ⟨⟨c, hT.mem_subtreeVerts_of_isChild w.property hc.1⟩, ?_, rfl⟩
       simp only [Finset.mem_filter, Set.mem_toFinset, IsTree.mem_children_iff]
       have hchildS := (hT.isChild_subtreeGraph_iff r v w
-        ⟨c, hT.mem_subtreeVerts_of_isChild w.2 hc.1⟩).mpr hc.1
+        ⟨c, hT.mem_subtreeVerts_of_isChild w.property hc.1⟩).mpr hc.1
       exact ⟨hchildS, by rw [hc1 _ (by simpa [IsTree.mem_children_iff] using hchildS)]; exact hc.2⟩
 
 private def rootedTreeIsoChildrenEquiv {V₁ V₂ : Type*}
@@ -961,26 +977,27 @@ private def rootedTreeIsoChildrenEquiv {V₁ V₂ : Type*}
     {T₂ : SimpleGraph V₂} (hT₂ : T₂.IsTree) {r₂ : V₂}
     (φ : RootedTreeIso T₁ r₁ T₂ r₂) (v : V₁) :
     hT₁.children r₁ v ≃ hT₂.children r₂ (φ v) where
-  toFun c := ⟨φ c.1, by
+  toFun c := ⟨φ c.val, by
     rw [IsTree.mem_children_iff, hT₂.isChild_iff_adj_and_dist_eq]
-    have hc := hT₁.isChild_iff_adj_and_dist_eq.mp ((hT₁.mem_children_iff).mp c.2)
-    refine ⟨(φ.map_adj_iff v c.1).mpr hc.1, ?_⟩
-    have hd1 : T₂.dist r₂ (φ c.1) = T₁.dist r₁ c.1 := by simpa [φ.map_root] using φ.1.dist_eq r₁ c.1
-    have hd2 : T₂.dist r₂ (φ v) = T₁.dist r₁ v := by simpa [φ.map_root] using φ.1.dist_eq r₁ v
+    have hc := hT₁.isChild_iff_adj_and_dist_eq.mp ((hT₁.mem_children_iff).mp c.property)
+    refine ⟨(φ.map_adj_iff v c.val).mpr hc.1, ?_⟩
+    have hd1 : T₂.dist r₂ (φ c.val) = T₁.dist r₁ c.val := by
+      simpa [φ.map_root] using φ.val.dist_eq r₁ c.val
+    have hd2 : T₂.dist r₂ (φ v) = T₁.dist r₁ v := by simpa [φ.map_root] using φ.val.dist_eq r₁ v
     rw [hd1, hd2, hc.2]⟩
-  invFun c := ⟨φ.symm c.1, by
+  invFun c := ⟨φ.symm c.val, by
     rw [IsTree.mem_children_iff, hT₁.isChild_iff_adj_and_dist_eq]
-    have hc := hT₂.isChild_iff_adj_and_dist_eq.mp ((hT₂.mem_children_iff).mp c.2)
-    have hadj : T₁.Adj v (φ.symm c.1) := by
-      simpa [φ.symm_apply_apply] using (φ.symm.map_adj_iff (φ v) c.1).mpr hc.1
+    have hc := hT₂.isChild_iff_adj_and_dist_eq.mp ((hT₂.mem_children_iff).mp c.property)
+    have hadj : T₁.Adj v (φ.symm c.val) := by
+      simpa [φ.symm_apply_apply] using (φ.symm.map_adj_iff (φ v) c.val).mpr hc.1
     refine ⟨hadj, ?_⟩
-    have hd1 : T₁.dist r₁ (φ.symm c.1) = T₂.dist r₂ c.1 := by
-      simpa [φ.symm.map_root] using φ.symm.1.dist_eq r₂ c.1
+    have hd1 : T₁.dist r₁ (φ.symm c.val) = T₂.dist r₂ c.val := by
+      simpa [φ.symm.map_root] using φ.symm.val.dist_eq r₂ c.val
     have hd2 : T₁.dist r₁ v = T₂.dist r₂ (φ v) :=
-      (by simpa [φ.map_root] using φ.1.dist_eq r₁ v : T₂.dist r₂ (φ v) = T₁.dist r₁ v).symm
+      (by simpa [φ.map_root] using φ.val.dist_eq r₁ v : T₂.dist r₂ (φ v) = T₁.dist r₁ v).symm
     rw [hd1, hd2, hc.2]⟩
-  left_inv c := Subtype.ext (φ.symm_apply_apply c.1)
-  right_inv c := Subtype.ext (φ.apply_symm_apply c.1)
+  left_inv c := Subtype.ext (φ.symm_apply_apply c.val)
+  right_inv c := Subtype.ext (φ.apply_symm_apply c.val)
 
 /-- Any rooted tree isomorphism preserves `canonLabel`. -/
 theorem canonLabel_map_rootedTreeIso {V₁ V₂ : Type*} [Finite V₁] [Finite V₂]
@@ -1000,31 +1017,32 @@ theorem canonLabel_map_rootedTreeIso {V₁ V₂ : Type*} [Finite V₁] [Finite V
     congr 1; apply congrArg (fun m ↦ Multiset.sort m (· ≤ ·)); ext t
     let e := rootedTreeIsoChildrenEquiv hT₁ hT₂ φ v
     have he_eq : ∀ c : hT₁.children r₁ v,
-        canonLabel T₂ hT₂ r₂ (φ c.1) = canonLabel T₁ hT₁ r₁ c.1 := fun c ↦
-      ih _ (lt_of_lt_of_le (ncard_subtreeVerts_lt_of_isChild hT₁ ((hT₁.mem_children_iff).mp c.2))
-        hle) c.1 le_rfl
+        canonLabel T₂ hT₂ r₂ (φ c.val) = canonLabel T₁ hT₁ r₁ c.val := fun c ↦
+      ih _ (lt_of_lt_of_le
+        (ncard_subtreeVerts_lt_of_isChild hT₁ ((hT₁.mem_children_iff).mp c.property))
+        hle) c.val le_rfl
     simp only [Multiset.count_map]
     change ((hT₂.children r₂ (φ v)).toFinset.filter (fun x ↦ t = canonLabel T₂ hT₂ r₂ x)).card =
       ((hT₁.children r₁ v).toFinset.filter (fun x ↦ t = canonLabel T₁ hT₁ r₁ x)).card
-    refine Finset.card_bij (fun y _ ↦ φ.symm y) ?_ (fun _ _ _ _ h ↦ φ.symm.1.injective h) ?_
+    refine Finset.card_bij (fun y _ ↦ φ.symm y) ?_ (fun _ _ _ _ h ↦ φ.symm.val.injective h) ?_
     · intro y hy
       simp only [Finset.mem_filter, Set.mem_toFinset] at hy ⊢
       let c : hT₁.children r₁ v := e.symm ⟨y, hy.1⟩
-      have hec : φ c.1 = y := congrArg Subtype.val (e.apply_symm_apply ⟨y, hy.1⟩)
-      exact ⟨c.2, by rw [show φ.symm y = c.1 from rfl, ← he_eq c, hec]; exact hy.2⟩
+      have hec : φ c.val = y := congrArg Subtype.val (e.apply_symm_apply ⟨y, hy.1⟩)
+      exact ⟨c.property, by rw [show φ.symm y = c.val from rfl, ← he_eq c, hec]; exact hy.2⟩
     · intro x hx
       simp only [Finset.mem_filter, Set.mem_toFinset] at hx
       let c : hT₁.children r₁ v := ⟨x, hx.1⟩
-      refine ⟨(e c).1, ?_, φ.symm_apply_apply x⟩
+      refine ⟨(e c).val, ?_, φ.symm_apply_apply x⟩
       simp only [Finset.mem_filter, Set.mem_toFinset]
-      exact ⟨(e c).2, by change t = canonLabel T₂ hT₂ r₂ (φ c.1); rw [he_eq c]; exact hx.2⟩
+      exact ⟨(e c).property, by change t = canonLabel T₂ hT₂ r₂ (φ c.val); rw [he_eq c]; exact hx.2⟩
 
 private lemma exists_neighbor_equiv_of_canonLabel_eq {V₁ V₂ : Type*} [Finite V₁] [Finite V₂]
     {T₁ : SimpleGraph V₁} (hT₁ : T₁.IsTree) {r₁ : V₁}
     {T₂ : SimpleGraph V₂} (hT₂ : T₂.IsTree) {r₂ : V₂}
     (heq : canonLabel T₁ hT₁ r₁ r₁ = canonLabel T₂ hT₂ r₂ r₂) :
     ∃ σ : T₁.neighborSet r₁ ≃ T₂.neighborSet r₂,
-      ∀ c : T₁.neighborSet r₁, canonLabel T₂ hT₂ r₂ (σ c).1 = canonLabel T₁ hT₁ r₁ c.1 := by
+      ∀ c : T₁.neighborSet r₁, canonLabel T₂ hT₂ r₂ (σ c).val = canonLabel T₁ hT₁ r₁ c.val := by
   classical
   have _ := Fintype.ofFinite V₁; have _ := Fintype.ofFinite V₂
   rw [canonLabel_eq_node_sort T₁ hT₁ r₁ r₁, canonLabel_eq_node_sort T₂ hT₂ r₂ r₂] at heq
@@ -1048,24 +1066,27 @@ private lemma exists_neighbor_equiv_of_canonLabel_eq {V₁ V₂ : Type*} [Finite
   have e_fiber : ∀ t : CanonTree, f₁ t ≃ f₂ t :=
     fun t ↦ Fintype.equivOfCardEq (by simp only [Fintype.card_coe]; exact hcard t)
   let eL : T₁.neighborSet r₁ ≃ Σ t : CanonTree, f₁ t :=
-    { toFun := fun c ↦ ⟨canonLabel T₁ hT₁ r₁ c.1, ⟨c.1, Finset.mem_filter.mpr
-        ⟨(mem_neighborFinset T₁ r₁ c.1).mpr c.2, rfl⟩⟩⟩
-      invFun := fun p ↦ ⟨p.2.1, (mem_neighborFinset T₁ r₁ _).mp (Finset.mem_filter.mp p.2.2).1⟩
+    { toFun := fun c ↦ ⟨canonLabel T₁ hT₁ r₁ c.val, ⟨c.val, Finset.mem_filter.mpr
+        ⟨(mem_neighborFinset T₁ r₁ c.val).mpr c.property, rfl⟩⟩⟩
+      invFun := fun p ↦
+        ⟨p.2.val, (mem_neighborFinset T₁ r₁ _).mp (Finset.mem_filter.mp p.2.property).1⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨t, ⟨c, hc⟩⟩ ↦ by
         have hct : canonLabel T₁ hT₁ r₁ c = t := (Finset.mem_filter.mp hc).2
         subst hct; rfl }
   let eR : (Σ t : CanonTree, f₂ t) ≃ T₂.neighborSet r₂ :=
-    { toFun := fun p ↦ ⟨p.2.1, (mem_neighborFinset T₂ r₂ _).mp (Finset.mem_filter.mp p.2.2).1⟩
-      invFun := fun d ↦ ⟨canonLabel T₂ hT₂ r₂ d.1, ⟨d.1, Finset.mem_filter.mpr
-        ⟨(mem_neighborFinset T₂ r₂ d.1).mpr d.2, rfl⟩⟩⟩
+    { toFun := fun p ↦
+        ⟨p.2.val, (mem_neighborFinset T₂ r₂ _).mp (Finset.mem_filter.mp p.2.property).1⟩
+      invFun := fun d ↦ ⟨canonLabel T₂ hT₂ r₂ d.val, ⟨d.val, Finset.mem_filter.mpr
+        ⟨(mem_neighborFinset T₂ r₂ d.val).mpr d.property, rfl⟩⟩⟩
       left_inv := fun ⟨t, ⟨d, hd⟩⟩ ↦ by
         have hdt : canonLabel T₂ hT₂ r₂ d = t := (Finset.mem_filter.mp hd).2
         subst hdt; rfl
       right_inv := fun _ ↦ rfl }
   refine ⟨eL.trans ((Equiv.sigmaCongrRight e_fiber).trans eR), fun c ↦ ?_⟩
-  exact (Finset.mem_filter.mp (e_fiber (canonLabel T₁ hT₁ r₁ c.1)
-    ⟨c.1, Finset.mem_filter.mpr ⟨(mem_neighborFinset T₁ r₁ c.1).mpr c.2, rfl⟩⟩).2).2
+  exact (Finset.mem_filter.mp (e_fiber (canonLabel T₁ hT₁ r₁ c.val)
+    ⟨c.val, Finset.mem_filter.mpr
+      ⟨(mem_neighborFinset T₁ r₁ c.val).mpr c.property, rfl⟩⟩).property).2
 
 private lemma nonempty_rootedTreeIso_of_canonLabel_eq_aux :
     ∀ n : ℕ, ∀ {W₁ W₂ : Type*} [Finite W₁] [Finite W₂]
@@ -1081,20 +1102,23 @@ private lemma nonempty_rootedTreeIso_of_canonLabel_eq_aux :
     classical
     obtain ⟨σ, hσ⟩ := exists_neighbor_equiv_of_canonLabel_eq hG₁ hG₂ hcanon
     have hsub : ∀ c : G₁.neighborSet o₁,
-        Nonempty (RootedTreeIso (subtreeGraph G₁ hG₁ o₁ c.1) ⟨c.1, self_mem_subtreeVerts hG₁ o₁ c.1⟩
-          (subtreeGraph G₂ hG₂ o₂ (σ c).1) ⟨(σ c).1, self_mem_subtreeVerts hG₂ o₂ (σ c).1⟩) := by
+        Nonempty (RootedTreeIso
+          (subtreeGraph G₁ hG₁ o₁ c.val) ⟨c.val, self_mem_subtreeVerts hG₁ o₁ c.val⟩
+          (subtreeGraph G₂ hG₂ o₂ (σ c).val)
+          ⟨(σ c).val, self_mem_subtreeVerts hG₂ o₂ (σ c).val⟩) := by
       intro c
-      have hcard_lt : Nat.card (subtreeVerts G₁ hG₁ o₁ c.1) < Nat.card W₁ :=
-        natCard_subtreeVerts_lt hG₁ c.2
+      have hcard_lt : Nat.card (subtreeVerts G₁ hG₁ o₁ c.val) < Nat.card W₁ :=
+        natCard_subtreeVerts_lt hG₁ c.property
       have hcanon_c :
-          canonLabel (subtreeGraph G₁ hG₁ o₁ c.1) (hG₁.isTree_subtreeGraph o₁ c.1)
-            ⟨c.1, self_mem_subtreeVerts hG₁ o₁ c.1⟩ ⟨c.1, self_mem_subtreeVerts hG₁ o₁ c.1⟩ =
-          canonLabel (subtreeGraph G₂ hG₂ o₂ (σ c).1) (hG₂.isTree_subtreeGraph o₂ (σ c).1)
-            ⟨(σ c).1, self_mem_subtreeVerts hG₂ o₂ (σ c).1⟩
-            ⟨(σ c).1, self_mem_subtreeVerts hG₂ o₂ (σ c).1⟩ := by
+          canonLabel (subtreeGraph G₁ hG₁ o₁ c.val) (hG₁.isTree_subtreeGraph o₁ c.val)
+            ⟨c.val, self_mem_subtreeVerts hG₁ o₁ c.val⟩
+            ⟨c.val, self_mem_subtreeVerts hG₁ o₁ c.val⟩ =
+          canonLabel (subtreeGraph G₂ hG₂ o₂ (σ c).val) (hG₂.isTree_subtreeGraph o₂ (σ c).val)
+            ⟨(σ c).val, self_mem_subtreeVerts hG₂ o₂ (σ c).val⟩
+            ⟨(σ c).val, self_mem_subtreeVerts hG₂ o₂ (σ c).val⟩ := by
         rw [canonLabel_subtreeGraph, canonLabel_subtreeGraph]; exact (hσ c).symm
       exact ih _ (lt_of_lt_of_le hcard_lt hle)
-        (hG₁.isTree_subtreeGraph o₁ c.1) (hG₂.isTree_subtreeGraph o₂ (σ c).1) le_rfl hcanon_c
+        (hG₁.isTree_subtreeGraph o₁ c.val) (hG₂.isTree_subtreeGraph o₂ (σ c).val) le_rfl hcanon_c
     exact ⟨glueRootedTreeIso hG₁ hG₂ σ fun c ↦ Classical.choice (hsub c)⟩
 
 /-- If two finite rooted trees have the same canonical label at their roots, they are
@@ -1147,9 +1171,9 @@ theorem support_uniquePath_map_iso {V₁ V₂ : Type*}
     {T₂ : SimpleGraph V₂} (hT₂ : T₂.IsTree) {r₂ : V₂}
     (φ : RootedTreeIso T₁ r₁ T₂ r₂) (v : V₁) :
     (hT₂.uniquePath r₂ (φ v)).support = (hT₁.uniquePath r₁ v).support.map φ := by
-  have hpath : ((hT₁.uniquePath r₁ v).map φ.1.toHom).IsPath :=
-    (hT₁.uniquePath_isPath r₁ v).map φ.1.injective
-  have hpath_eq : ((hT₁.uniquePath r₁ v).map φ.1.toHom).copy φ.map_root rfl =
+  have hpath : ((hT₁.uniquePath r₁ v).map φ.val.toHom).IsPath :=
+    (hT₁.uniquePath_isPath r₁ v).map φ.val.injective
+  have hpath_eq : ((hT₁.uniquePath r₁ v).map φ.val.toHom).copy φ.map_root rfl =
       hT₂.uniquePath r₂ (φ v) :=
     hT₂.uniquePath_eq_of_isPath ((Walk.isPath_copy _ _ _).mpr hpath)
   have hsupp := congrArg Walk.support hpath_eq.symm
@@ -1196,29 +1220,29 @@ private lemma rootPathLabels_cons_child {V : Type*} [Finite V] {T : SimpleGraph 
 
 private def transportSubtreeIsoRight {V : Type*} {T : SimpleGraph V} (hT : T.IsTree) {r : V}
     {c₁ c₂ c₂' : T.neighborSet r} (h : c₂ = c₂')
-    (ψ : RootedTreeIso (subtreeGraph T hT r c₁.1) ⟨c₁.1, self_mem_subtreeVerts hT r c₁.1⟩
-      (subtreeGraph T hT r c₂.1) ⟨c₂.1, self_mem_subtreeVerts hT r c₂.1⟩) :
-    RootedTreeIso (subtreeGraph T hT r c₁.1) ⟨c₁.1, self_mem_subtreeVerts hT r c₁.1⟩
-      (subtreeGraph T hT r c₂'.1) ⟨c₂'.1, self_mem_subtreeVerts hT r c₂'.1⟩ := by
+    (ψ : RootedTreeIso (subtreeGraph T hT r c₁.val) ⟨c₁.val, self_mem_subtreeVerts hT r c₁.val⟩
+      (subtreeGraph T hT r c₂.val) ⟨c₂.val, self_mem_subtreeVerts hT r c₂.val⟩) :
+    RootedTreeIso (subtreeGraph T hT r c₁.val) ⟨c₁.val, self_mem_subtreeVerts hT r c₁.val⟩
+      (subtreeGraph T hT r c₂'.val) ⟨c₂'.val, self_mem_subtreeVerts hT r c₂'.val⟩ := by
   subst h; exact ψ
 
 private lemma transportSubtreeIsoRight_val {V : Type*} {T : SimpleGraph V} (hT : T.IsTree) {r : V}
     {c₁ c₂ c₂' : T.neighborSet r} (h : c₂ = c₂')
-    (ψ : RootedTreeIso (subtreeGraph T hT r c₁.1) ⟨c₁.1, self_mem_subtreeVerts hT r c₁.1⟩
-      (subtreeGraph T hT r c₂.1) ⟨c₂.1, self_mem_subtreeVerts hT r c₂.1⟩)
-    (x : subtreeVerts T hT r c₁.1) :
-    (transportSubtreeIsoRight hT h ψ x).1 = (ψ x).1 := by
+    (ψ : RootedTreeIso (subtreeGraph T hT r c₁.val) ⟨c₁.val, self_mem_subtreeVerts hT r c₁.val⟩
+      (subtreeGraph T hT r c₂.val) ⟨c₂.val, self_mem_subtreeVerts hT r c₂.val⟩)
+    (x : subtreeVerts T hT r c₁.val) :
+    (transportSubtreeIsoRight hT h ψ x).val = (ψ x).val := by
   subst h; rfl
 
 private noncomputable def swapSubtreeChildIso {V : Type*} {T : SimpleGraph V} (hT : T.IsTree)
     {r : V} (c₁ c₂ : T.neighborSet r)
-    (ψ : RootedTreeIso (subtreeGraph T hT r c₁.1) ⟨c₁.1, self_mem_subtreeVerts hT r c₁.1⟩
-      (subtreeGraph T hT r c₂.1) ⟨c₂.1, self_mem_subtreeVerts hT r c₂.1⟩)
+    (ψ : RootedTreeIso (subtreeGraph T hT r c₁.val) ⟨c₁.val, self_mem_subtreeVerts hT r c₁.val⟩
+      (subtreeGraph T hT r c₂.val) ⟨c₂.val, self_mem_subtreeVerts hT r c₂.val⟩)
     (c : T.neighborSet r) :
-    RootedTreeIso (subtreeGraph T hT r c.1) ⟨c.1, self_mem_subtreeVerts hT r c.1⟩
-      (subtreeGraph T hT r (let _ := Classical.decEq V; Equiv.swap c₁ c₂ c).1)
-      ⟨(let _ := Classical.decEq V; Equiv.swap c₁ c₂ c).1,
-        self_mem_subtreeVerts hT r (let _ := Classical.decEq V; Equiv.swap c₁ c₂ c).1⟩ := by
+    RootedTreeIso (subtreeGraph T hT r c.val) ⟨c.val, self_mem_subtreeVerts hT r c.val⟩
+      (subtreeGraph T hT r (let _ := Classical.decEq V; Equiv.swap c₁ c₂ c).val)
+      ⟨(let _ := Classical.decEq V; Equiv.swap c₁ c₂ c).val,
+        self_mem_subtreeVerts hT r (let _ := Classical.decEq V; Equiv.swap c₁ c₂ c).val⟩ := by
   classical
   exact if h1 : c = c₁ then
     by subst h1; exact transportSubtreeIsoRight hT (Equiv.swap_apply_left c c₂).symm ψ
@@ -1230,22 +1254,22 @@ private noncomputable def swapSubtreeChildIso {V : Type*} {T : SimpleGraph V} (h
 
 private noncomputable def swapSubtreeAut {V : Type*} {T : SimpleGraph V} (hT : T.IsTree) {r : V}
     (c₁ c₂ : T.neighborSet r)
-    (ψ : RootedTreeIso (subtreeGraph T hT r c₁.1) ⟨c₁.1, self_mem_subtreeVerts hT r c₁.1⟩
-      (subtreeGraph T hT r c₂.1) ⟨c₂.1, self_mem_subtreeVerts hT r c₂.1⟩) :
+    (ψ : RootedTreeIso (subtreeGraph T hT r c₁.val) ⟨c₁.val, self_mem_subtreeVerts hT r c₁.val⟩
+      (subtreeGraph T hT r c₂.val) ⟨c₂.val, self_mem_subtreeVerts hT r c₂.val⟩) :
     rootedAutSubgroup T r :=
   let _ := Classical.decEq V
   let g := glueRootedTreeIso hT hT (Equiv.swap c₁ c₂) (swapSubtreeChildIso hT c₁ c₂ ψ)
-  ⟨g.1, g.2⟩
+  ⟨g.val, g.property⟩
 
 private lemma swapSubtreeAut_apply_mem {V : Type*} {T : SimpleGraph V} (hT : T.IsTree) {r : V}
     (c₁ c₂ : T.neighborSet r)
-    (ψ : RootedTreeIso (subtreeGraph T hT r c₁.1) ⟨c₁.1, self_mem_subtreeVerts hT r c₁.1⟩
-      (subtreeGraph T hT r c₂.1) ⟨c₂.1, self_mem_subtreeVerts hT r c₂.1⟩)
-    (x : subtreeVerts T hT r c₁.1) :
-    (swapSubtreeAut hT c₁ c₂ ψ).1 x.1 = (ψ x).1 := by
+    (ψ : RootedTreeIso (subtreeGraph T hT r c₁.val) ⟨c₁.val, self_mem_subtreeVerts hT r c₁.val⟩
+      (subtreeGraph T hT r c₂.val) ⟨c₂.val, self_mem_subtreeVerts hT r c₂.val⟩)
+    (x : subtreeVerts T hT r c₁.val) :
+    (swapSubtreeAut hT c₁ c₂ ψ).val x.val = (ψ x).val := by
   classical
   change (glueRootedTreeIso hT hT (Equiv.swap c₁ c₂)
-    (swapSubtreeChildIso hT c₁ c₂ ψ)) x.1 = (ψ x).1
+    (swapSubtreeChildIso hT c₁ c₂ ψ)) x.val = (ψ x).val
   rw [glueRootedTreeIso_apply_mem]
   simp only [swapSubtreeChildIso, ↓reduceDIte]
   exact transportSubtreeIsoRight_val hT _ ψ x
@@ -1324,7 +1348,7 @@ private lemma nonempty_rootedAut_map_of_rootPathLabels_eq_aux :
           (subtreeGraph G hG o c₂) ⟨c₂, self_mem_subtreeVerts hG o c₂⟩ :=
         ψ.trans ⟨φ₂, hφ₂_mem⟩
       let φ := swapSubtreeAut hG ⟨c₁, hc₁⟩ ⟨c₂, hc₂⟩ ψ'
-      refine ⟨φ.1, φ.2, ?_⟩
+      refine ⟨φ.val, φ.property, ?_⟩
       rw [swapSubtreeAut_apply_mem hG ⟨c₁, hc₁⟩ ⟨c₂, hc₂⟩ ψ' ⟨u, hu₁⟩]
       exact congrArg Subtype.val hφ₂_eq
 

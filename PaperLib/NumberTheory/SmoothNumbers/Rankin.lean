@@ -42,6 +42,11 @@ and reciprocal sums, following:
 - `Nat.card_smoothUpToReal_rpow_le`, `Nat.sum_smoothIcc_rpow_inv_le`,
   `Nat.sum_smoothIco_pow_inv_le`: quantitative saddle-point bounds for $|\mathcal{S}(z^u, z)|$
   and smooth reciprocal sums on $[z^u, X]$ and $[z^N, z^{N + 1})$
+
+## References
+
+* Andrew Shallue, Jonathan Webster, *Advances in Tabulating Carmichael Numbers*,
+  arXiv:2401.14495 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -601,7 +606,7 @@ theorem prod_primesLE_inv_one_sub_rpow_neg_rankinExponent_le {z u : ℝ} (hz : 3
     linarith
   have hlog3 : Real.exp (3 * Real.log (Real.log z)) = (Real.log z) ^ 3 := by
     have h3 : (3 : ℝ) * Real.log (Real.log z) = (3 : ℕ) * Real.log (Real.log z) := by norm_num
-    rw [h3, Real.exp_nat_mul, Real.exp_log hlogz_pos]
+    rw [h3, Real.exp_natCast_mul, Real.exp_log hlogz_pos]
   calc
     ∏ p ∈ Nat.primesLE ⌊z⌋₊, (1 - (p : ℝ) ^ (-σ))⁻¹
       ≤ Real.exp ((∑ p ∈ Nat.primesLE ⌊z⌋₊, (p : ℝ) ^ (-σ)) + 6) :=

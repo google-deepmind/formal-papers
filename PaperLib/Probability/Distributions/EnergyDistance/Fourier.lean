@@ -55,6 +55,8 @@ This module establishes the Fourier-analytic theory of Euclidean energy distance
 
 - G. J. Székely and M. L. Rizzo, *Energy statistics: A class of statistics based on distances*,
   J. Statist. Plann. Inference 143 (2013), 1249–1272.
+* Ian Langmore, *Moment Expansions of the Energy Distance*, arXiv:2505.20647 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -253,7 +255,7 @@ private lemma integral_abs_inner_toSphere_volume_fin_one (u : EuclideanSpace ℝ
   have hcover : ∀ θ : sphere (0 : E) 1, θ = ePos ∨ θ = eNeg := by
     intro θ
     have hsq : (θ.val 0) ^ 2 = 1 := by
-      have hn : ‖θ.val‖ ^ 2 = 1 := by simp [mem_sphere_zero_iff_norm.mp θ.2]
+      have hn : ‖θ.val‖ ^ 2 = 1 := by simp [mem_sphere_zero_iff_norm.mp θ.property]
       rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_one, Real.norm_eq_abs, sq_abs] at hn
       exact hn
     rcases sq_eq_one_iff.mp hsq with h1 | h1
@@ -377,7 +379,7 @@ private lemma integral_abs_inner_toSphere_volume_of_two_le {d : ℕ} (hd : 2 ≤
         TauCeti.Probability.uniformSphereMeasure E := U.map_uniformSphereMeasure
     conv_lhs => rw [← hmap]
     rw [integral_map (f := fun θ : sphere (0 : E) 1 ↦ |⟪θ.val, v⟫_ℝ|) hg_meas.aemeasurable
-      (continuous_subtype_val.inner continuous_const).abs.aestronglyMeasurable]
+      (continuous_subtypeVal.inner continuous_const).abs.aestronglyMeasurable]
     refine integral_congr_ae (Filter.Eventually.of_forall fun θ ↦ ?_)
     have hinner : ⟪(g θ).val, v⟫_ℝ = θ.val 0 := by
       simp only [g, Subtype.map_coe, ← hUe₀, U.inner_map_map, e₀]
@@ -388,7 +390,7 @@ private lemma integral_abs_inner_toSphere_volume_of_two_le {d : ℕ} (hd : 2 ≤
   let φ : sphere (0 : E) 1 → ℝ := fun θ ↦ (θ.val 0) ^ 2
   have hφ_meas : Measurable φ :=
     ((PiLp.continuous_apply 2 (fun _ : Fin d ↦ ℝ) 0).comp
-      continuous_subtype_val).measurable.pow_const 2
+      continuous_subtypeVal).measurable.pow_const 2
   have hbeta_eq : (TauCeti.Probability.uniformSphereMeasure E).map φ =
       betaMeasure (1 / 2) (((d : ℝ) - 1) / 2) := by
     simp [φ, E]
@@ -504,7 +506,7 @@ theorem integrable_one_sub_cos_inner_div_norm_rpow (d : ℕ) (hd : 1 ≤ d)
       have hr0 : 0 < r := mem_Ioi.mp hr
       rw [← ENNReal.ofReal_mul (pow_nonneg hr0.le _)]
       congr 1
-      have hθ : ‖θ.val‖ = 1 := mem_sphere_zero_iff_norm.mp θ.2
+      have hθ : ‖θ.val‖ = 1 := mem_sphere_zero_iff_norm.mp θ.property
       have hnorm : ‖r • θ.val‖ = r := by
         rw [norm_smul, Real.norm_of_nonneg hr0.le, hθ, mul_one]
       have hpow : r ^ (d + 1) = r ^ (d - 1) * r ^ 2 := by
@@ -527,7 +529,7 @@ theorem integrable_one_sub_cos_inner_div_norm_rpow (d : ℕ) (hd : 1 ≤ d)
         ∂(volume : Measure E).toSphere := by
     refine lintegral_mono fun θ ↦ ENNReal.ofReal_le_ofReal ?_
     refine mul_le_mul_of_nonneg_right ?_ (by positivity)
-    have hθ : ‖θ.val‖ = 1 := mem_sphere_zero_iff_norm.mp θ.2
+    have hθ : ‖θ.val‖ = 1 := mem_sphere_zero_iff_norm.mp θ.property
     simpa [hθ] using abs_real_inner_le_norm θ.val x
   refine lt_of_le_of_lt hle ?_
   rw [lintegral_const, TauCeti.toSphere_volume_apply_univ]
@@ -556,7 +558,7 @@ theorem integral_one_sub_cos_inner_div_norm_rpow (d : ℕ) (hd : 1 ≤ d)
         (1 - Real.cos (r * ⟪θ.val, x⟫_ℝ)) / r ^ 2 := by
       intro r hr
       have hr0 : 0 < r := mem_Ioi.mp hr
-      have hθ : ‖θ.val‖ = 1 := mem_sphere_zero_iff_norm.mp θ.2
+      have hθ : ‖θ.val‖ = 1 := mem_sphere_zero_iff_norm.mp θ.property
       have hnorm : ‖r • θ.val‖ = r := by
         rw [norm_smul, Real.norm_of_nonneg hr0.le, hθ, mul_one]
       have hpow : r ^ (d + 1) = r ^ (d - 1) * r ^ 2 := by

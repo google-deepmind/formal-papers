@@ -42,6 +42,11 @@ arrangements together with their basic algebraic and topological API.
 - `ToricArrangement.IsComplexified`, `ToricArrangement.IsCentered`,
   `ToricArrangement.IsCentered.isComplexified`, `ToricArrangement.centered`: complexified
   (unit-circle parameters) and centered (`param = 1`) toric arrangements.
+
+## References
+
+* Elia Saini, *Centering toric arrangements of maximal rank*, arXiv:2209.03044 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -276,7 +281,7 @@ the `i`-th subtorus is the entire torus and `A.complement` is empty. -/
 theorem isEmpty_complement_of_zero_row {A : ToricArrangement m n} (i : Fin m)
     (hrow : A.matrix i = 0) (hparam : A.param i = 1) : IsEmpty A.complement :=
   ⟨fun z ↦ by
-    have hz := (mem_complement_iff.mp z.2) i
+    have hz := (mem_complement_iff.mp z.property) i
     rw [hrow, evalCharacter_zero, hparam] at hz
     exact hz rfl⟩
 

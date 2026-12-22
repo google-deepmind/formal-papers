@@ -25,6 +25,11 @@ hyperplanes, and concrete planar tropical line witnesses on $\mathbb{R}^n$:
 - `TropicalPolynomial.twoPointConfig1D`, `TropicalPolynomial.standardTropLineConfig2D`,
   `TropicalPolynomial.standardTropicalLine`,
   `TropicalPolynomial.mem_zeroTropConfigHypersurface_standardTropLineConfig2D_iff`
+
+## References
+
+* Shelby Cox, Mark Curiel, *The tropical polytope is the set of all weighted tropical
+  Fermat-Weber points*, arXiv:2310.07732 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

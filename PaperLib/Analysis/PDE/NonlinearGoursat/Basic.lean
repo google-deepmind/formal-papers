@@ -42,6 +42,11 @@ $$
   `TauCeti.PDE.intervalIntegral_swap_of_continuousOn_banach`,
   `TauCeti.PDE.hasDerivAt_verticalIntegral_snd_banach`,
   `TauCeti.PDE.hasDerivAt_horizontalIntegral_fst_banach`: Banach-space planar calculus bridges.
+
+## References
+
+* Yongchun Bi, Jun Zheng, Guchuan Zhu, *Input-to-State Stabilization of 1-D Parabolic PDEs under
+  Output Feedback Control*, arXiv:2406.11264 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -934,9 +939,9 @@ theorem contDiffOn_succ_of_hasDerivAt_slices_banach {k : ℕ} {U : Set (ℝ × �
     rw [hsplit]
     exact (norm_add_le _ _).trans ((add_le_add hmv1 hmv2).trans_eq (by ring))
   let L₁ : E →L[ℝ] (ℝ × ℝ →L[ℝ] E) :=
-    ContinuousLinearMap.smulRightL ℝ (ℝ × ℝ) E (ContinuousLinearMap.fst ℝ ℝ ℝ)
+    ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × ℝ) E (ContinuousLinearMap.fst ℝ ℝ ℝ)
   let L₂ : E →L[ℝ] (ℝ × ℝ →L[ℝ] E) :=
-    ContinuousLinearMap.smulRightL ℝ (ℝ × ℝ) E (ContinuousLinearMap.snd ℝ ℝ ℝ)
+    ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × ℝ) E (ContinuousLinearMap.snd ℝ ℝ ℝ)
   rw [contDiffOn_succ_iff_fderiv_of_isOpen hU]
   refine ⟨fun p hp ↦ (hF_fderiv p hp).differentiableAt.differentiableWithinAt,
     fun h ↦ absurd h (by simp), ?_⟩

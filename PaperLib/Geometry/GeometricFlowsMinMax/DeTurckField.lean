@@ -7,20 +7,21 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordinate.Frame
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Coordinates
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
 
 /-!
 # DeTurck Vector Field, Lie Derivative of Metrics, and Coordinate Cancellation Identity
 
 1. **Matrix inverse calculus**: `contDiffWithinAt_matrix_det`, `contDiffWithinAt_matrix_inv_entry`,
    `fderiv_matrix_inv_entry`.
-2. **Connection difference tensor & DeTurck vector field**: `connDiff`, `deTurckField`,
-   basis-independence (`deTurckField_eq_sum_basis`), coordinate formula
-   `W^k = ∑ p q, g^{pq} (Γ(g)^k_{pq} - Γ(g₀)^k_{pq})`, and joint `C^∞` smoothness along any
+2. **DeTurck vector field**: `deTurckField` (defined over Mathlib's
+   `CovariantDerivative.difference`), basis-independence (`deTurckField_eq_sum_basis`), coordinate
+   formula `W^k = ∑ p q, g^{pq} (Γ(g)^k_{pq} - Γ(g₀)^k_{pq})`, and joint `C^∞` smoothness along any
    smooth 1-parameter metric family on `s ×ˢ univ` (`contMDiffOn_deTurckField_family`).
 3. **Lie derivative of a metric & DeTurck coordinate cancellation**: `metricLieDeriv`,
    `deTurckLowerOrder`, `contDiffOn_deTurckLowerOrder`, and `deTurck_coord_formula`, splitting
@@ -152,7 +153,7 @@ theorem fderiv_matrix_inv_entry {E' ι : Type*}
 
 end MatrixInverse
 
-/-! ### 2. Connection Difference Tensor and the DeTurck Vector Field -/
+/-! ### 2. The DeTurck Vector Field -/
 
 section DeTurckField
 
@@ -160,173 +161,44 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
 
-/-- The **connection difference tensor** `(∇^g - ∇^{g₀})(u, v)` of two smooth metrics
-`g` and `g₀`, defined intrinsically using `extend E v` and proven tensorial. -/
-def connDiff
-    (g g₀ : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
-    (x : M) (u v : TangentSpace I x) : TangentSpace I x :=
-  g.toNondegenerateMetric.leviCivitaConnection (extend E v) x u -
-    g₀.toNondegenerateMetric.leviCivitaConnection (extend E v) x u
-
-/-- The connection difference of a metric with itself vanishes. -/
-@[simp]
-theorem connDiff_self
-    (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
-    (x : M) (u v : TangentSpace I x) : connDiff g g x u v = 0 :=
-  sub_self _
-
-/-- **Tensoriality of `connDiff`**: for any differentiable vector field `Y`,
-`connDiff g g₀ x u (Y x) = ∇^g_u Y - ∇^{g₀}_u Y`. -/
-theorem connDiff_apply_section
-    (g g₀ : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
-    {Y : Π y : M, TangentSpace I y} {x : M} (hY : MDiffAt (T% Y) x) (u : TangentSpace I x) :
-    connDiff g g₀ x u (Y x) =
-      g.toNondegenerateMetric.leviCivitaConnection Y x u -
-        g₀.toNondegenerateMetric.leviCivitaConnection Y x u := by
-  let e := trivializationAt E (TangentSpace I) x
-  let b := finBasis ℝ E
-  have hx : x ∈ e.baseSet := mem_baseSet_trivializationAt _ _ x
-  let yCoord : M → E := fun y ↦ (e ⟨y, Y y⟩).2
-  have hyCoord : MDifferentiableAt I 𝓘(ℝ, E) yCoord x :=
-    (e.mdifferentiableAt_section_iff I Y hx).mp hY
-  have hev : Y =ᶠ[𝓝 x] fun y ↦ e.symm y (yCoord y) := by
-    filter_upwards [e.open_baseSet.mem_nhds hx] with y hy
-    exact (e.symm_apply_apply_mk hy (Y y)).symm
-  have hY2 : MDiffAt (T% (fun y ↦ e.symm y (yCoord y))) x :=
-    hY.congr_of_eventuallyEq (hev.mono fun y hy ↦ by simp [hy])
-  have hself (v : E) : e.symm x v = v := by
-    rw [← e.symmL_apply (R := ℝ) hx, TangentBundle.symmL_trivializationAt_eq_core
-      (mem_chart_source H x)]
-    exact tangentCoordChange_self (I := I) (x := x) (z := x) (mem_extChartAt_source x)
-  have hdiff_cov (g' : ContMDiffRiemannianMetric I ∞ E (fun y : M ↦ TangentSpace I y)) :
-      g'.toNondegenerateMetric.leviCivitaConnection Y x u =
-        e.symm x (mvfderiv I yCoord x u +
-          christoffelMap b (g'.toNondegenerateMetric.leviCivitaConnection.isCovariantDerivativeOn
-            (s := e.baseSet)) x (Y x) u) := by
-    have hcongr := (g'.toNondegenerateMetric.leviCivitaConnection.isCovariantDerivativeOn
-      (s := Set.univ)).congr_of_eventuallyEq hY hY2 Filter.univ_mem hev
-    rw [congrArg (fun L : TangentSpace I x →L[ℝ] TangentSpace I x ↦ L u) hcongr]
-    have hcomp := covariantDerivative_symm_comp_apply_symm (I := I) (e := e) b
-      (g'.toNondegenerateMetric.leviCivitaConnection.isCovariantDerivativeOn (s := e.baseSet))
-      hx hyCoord u
-    have hy_self : yCoord x = Y x := by
-      change (e ⟨x, Y x⟩).2 = Y x
-      rw [TangentBundle.trivializationAt_apply]
-      exact tangentCoordChange_self (I := I) (x := x) (z := x) (mem_extChartAt_source x)
-    simpa only [hself u, hy_self] using hcomp
-  rw [hdiff_cov g, hdiff_cov g₀]
-  have hsub (a c : E) : e.symm x a - e.symm x c = e.symm x (a - c) := by
-    simp only [← e.symmL_apply (R := ℝ) hx, map_sub]
-  have : IsManifold I (minSmoothness ℝ 2) M := by
-    rw [minSmoothness_of_isRCLikeNormedField]; exact IsManifold.of_le (n := ∞) (by simp)
-  rw [hsub, add_sub_add_left_eq_sub, ← hsub]
-  simp only [connDiff, covariantDerivative_extend_eq_christoffelMap b u (Y x), hself]
-
-/-- `connDiff g g₀ x` is symmetric in its two tangent vector arguments. -/
-theorem connDiff_comm
-    (g g₀ : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
-    (x : M) (u v : TangentSpace I x) :
-    connDiff g g₀ x u v = connDiff g g₀ x v u := by
-  let b := finBasis ℝ E
-  have : IsManifold I (minSmoothness ℝ 2) M := by
-    rw [minSmoothness_of_isRCLikeNormedField]; exact IsManifold.of_le (n := ∞) (by simp)
-  have htf (g' : ContMDiffRiemannianMetric I ∞ E (fun y : M ↦ TangentSpace I y)) :
-      g'.toNondegenerateMetric.leviCivitaConnection.IsTorsionFree :=
-    (CovariantDerivative.isTorsionFree_iff_torsion_eq_zero _).mpr
-      g'.toNondegenerateMetric.isLeviCivitaConnection_leviCivitaConnection.torsion
-  have hsym (g' : ContMDiffRiemannianMetric I ∞ E (fun y : M ↦ TangentSpace I y)) :
-      g'.toNondegenerateMetric.leviCivitaConnection (extend E v) x u =
-        g'.toNondegenerateMetric.leviCivitaConnection (extend E u) x v := by
-    rw [covariantDerivative_extend_eq_christoffelMap b u v,
-      covariantDerivative_extend_eq_christoffelMap b v u]
-    exact christoffelMap_comm (htf g') b x (mem_extChartAt_source x) v u
-  simp only [connDiff, hsym g, hsym g₀]
-
-/-- `connDiff g g₀ x` is additive in the first vector argument. -/
-theorem connDiff_add_left
-    (g g₀ : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
-    (x : M) (u₁ u₂ v : TangentSpace I x) :
-    connDiff g g₀ x (u₁ + u₂) v = connDiff g g₀ x u₁ v + connDiff g g₀ x u₂ v := by
-  simp only [connDiff, map_add]; abel
-
-/-- `connDiff g g₀ x` is scalar-linear in the first vector argument. -/
-theorem connDiff_smul_left
-    (g g₀ : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
-    (x : M) (c : ℝ) (u v : TangentSpace I x) :
-    connDiff g g₀ x (c • u) v = c • connDiff g g₀ x u v := by
-  simp only [connDiff, map_smul, smul_sub]
-
-/-- `connDiff g g₀ x` is additive in the second vector argument. -/
-theorem connDiff_add_right
-    (g g₀ : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
-    (x : M) (u v₁ v₂ : TangentSpace I x) :
-    connDiff g g₀ x u (v₁ + v₂) = connDiff g g₀ x u v₁ + connDiff g g₀ x u v₂ := by
-  rw [connDiff_comm, connDiff_add_left, connDiff_comm g g₀ x v₁, connDiff_comm g g₀ x v₂]
-
-/-- `connDiff g g₀ x` is scalar-linear in the second vector argument. -/
-theorem connDiff_smul_right
-    (g g₀ : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
-    (x : M) (c : ℝ) (u v : TangentSpace I x) :
-    connDiff g g₀ x u (c • v) = c • connDiff g g₀ x u v := by
-  rw [connDiff_comm, connDiff_smul_left, connDiff_comm]
-
-/-- `connDiff g g₀ x` as a bilinear map on `TangentSpace I x`. -/
-def connDiffBilin
-    (g g₀ : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)) (x : M) :
-    TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] TangentSpace I x :=
-  LinearMap.mk₂ ℝ (connDiff g g₀ x) (connDiff_add_left g g₀ x) (connDiff_smul_left g g₀ x)
-    (connDiff_add_right g g₀ x) (connDiff_smul_right g g₀ x)
-
-/-- Evaluation of `connDiffBilin` recovers `connDiff`. -/
-@[simp]
-theorem connDiffBilin_apply
-    (g g₀ : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
-    (x : M) (u v : TangentSpace I x) : connDiffBilin g g₀ x u v = connDiff g g₀ x u v := by
-  simp [connDiffBilin]
-
-/-- Coordinate coefficients of `connDiff g g₀` in a chart frame equal `Γ(g) - Γ(g₀)`. -/
-theorem localFrameCoeff_connDiff {ι : Type*} (b : Basis ι ℝ E)
-    (g g₀ : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
-    {x₀ y : M} (hy : y ∈ (extChartAt I x₀).source) (i j k : ι) :
-    let e := trivializationAt E (TangentSpace I) x₀
-    e.localFrameCoeff I b k y
-        (connDiff g g₀ y (e.localFrame b i y) (e.localFrame b j y)) =
-      christoffelSymbol I b e g.toNondegenerateMetric.leviCivitaConnection i j k y -
-        christoffelSymbol I b e g₀.toNondegenerateMetric.leviCivitaConnection i j k y := by
-  intro e
-  have hbase : y ∈ e.baseSet := by simpa [e] using hy
-  have hframe : MDiffAt (T% (e.localFrame b j)) y :=
-    (e.contMDiffOn_localFrame_baseSet ∞ b j |>.contMDiffAt
-      (e.open_baseSet.mem_nhds hbase)).mdifferentiableAt (by simp)
-  rw [connDiff_apply_section g g₀ hframe]
-  simp only [map_sub, christoffelSymbol_apply]
-
 /-- The **DeTurck vector field** `W(g, g₀) = tr_g (∇^g - ∇^{g₀})`: at each point `x : M`,
-`deTurckField g g₀ x = ∑ i, (∇^g - ∇^{g₀})(b_i, b_i)` for any `g`-orthonormal basis. -/
+`deTurckField g g₀ x = ∑ i, (∇^g - ∇^{g₀})(b_i, b_i)` for any `g`-orthonormal basis,
+expressed via Mathlib's `CovariantDerivative.difference`. -/
 def deTurckField
     (g g₀ : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
     (x : M) : TangentSpace I x :=
   let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
+  let _ : ContMDiffVectorBundle 1 E (TangentSpace I : M → Type _) I :=
+    ContMDiffVectorBundle.of_le (n := ∞) (by simp)
   let b := stdOrthonormalBasis ℝ (TangentSpace I x)
-  ∑ i, connDiff g g₀ x (b i) (b i)
+  ∑ i, g.toNondegenerateMetric.leviCivitaConnection.difference
+    g₀.toNondegenerateMetric.leviCivitaConnection x (b i) (b i)
 
 /-- The DeTurck vector field vanishes when `g = g₀`. -/
 @[simp]
 theorem deTurckField_self
     (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)) (x : M) :
     deTurckField g g x = 0 := by
-  simp only [deTurckField, connDiff_self, Finset.sum_const_zero]
+  let _ : ContMDiffVectorBundle 1 E (TangentSpace I : M → Type _) I :=
+    ContMDiffVectorBundle.of_le (n := ∞) (by simp)
+  simp only [deTurckField, CovariantDerivative.difference_self, Pi.zero_apply, zero_apply,
+    Finset.sum_const_zero]
 
 /-- **Basis-independent formula for `deTurckField`**: for any basis `B` of `TangentSpace I x`
 with Gram matrix `G p q = g.inner x (B p) (B q)`,
-`deTurckField g g₀ x = ∑ p, ∑ q, G⁻¹ p q • connDiff g g₀ x (B p) (B q)`. -/
+`deTurckField g g₀ x = ∑ p, ∑ q, G⁻¹ p q • (∇^g - ∇^{g₀})(B p, B q)`. -/
 theorem deTurckField_eq_sum_basis {ι : Type*} [Fintype ι] [DecidableEq ι]
     (g g₀ : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
     (x : M) (B : Basis ι ℝ (TangentSpace I x)) :
+    let _ : ContMDiffVectorBundle 1 E (TangentSpace I : M → Type _) I :=
+      ContMDiffVectorBundle.of_le (n := ∞) (by simp)
     deTurckField g g₀ x =
       ∑ p, ∑ q, (Matrix.of fun a c ↦ g.inner x (B a) (B c))⁻¹ p q •
-        connDiff g g₀ x (B p) (B q) := by
+        g.toNondegenerateMetric.leviCivitaConnection.difference
+          g₀.toNondegenerateMetric.leviCivitaConnection x (B p) (B q) := by
   let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
+  let _ : ContMDiffVectorBundle 1 E (TangentSpace I : M → Type _) I :=
+    ContMDiffVectorBundle.of_le (n := ∞) (by simp)
   let e := stdOrthonormalBasis ℝ (TangentSpace I x)
   let G : Matrix ι ι ℝ := Matrix.of fun a c ↦ g.inner x (B a) (B c)
   have hG_eq : G = Matrix.gram ℝ B := by
@@ -358,8 +230,8 @@ theorem deTurckField_eq_sum_basis {ι : Type*} [Fintype ι] [DecidableEq ι]
           conv_lhs => rw [← e.sum_repr' (B p)]
           exact Finset.sum_congr rfl fun i _ ↦ by rw [real_inner_comm]; rfl
         conv_rhs => rw [hBp, map_sum]
-        simp [Finset.sum_apply, smul_eq_mul]
-      rw [hcoord, B.repr_self, Finsupp.single_apply, eq_comm]
+        simp [smul_eq_mul]
+      simp only [hcoord, B.repr_self, Finsupp.single_apply, eq_comm (a := q) (b := p)]
     have hdet : IsUnit G.det := by
       rw [isUnit_iff_ne_zero, hG_eq]
       exact (Matrix.posDef_gram_of_linearIndependent B.linearIndependent).det_pos.ne'
@@ -368,14 +240,15 @@ theorem deTurckField_eq_sum_basis {ι : Type*} [Fintype ι] [DecidableEq ι]
       _ = G⁻¹ := by rw [hAG, Matrix.mul_one]
   dsimp only [deTurckField]
   have hexp (i : Fin (finrank ℝ (TangentSpace I x))) :
-      connDiff g g₀ x (e i) (e i) =
-        ∑ p, ∑ q, (A p i * A q i) • connDiff g g₀ x (B p) (B q) := by
-    change connDiffBilin g g₀ x (e i) (e i) = _
+      g.toNondegenerateMetric.leviCivitaConnection.difference
+          g₀.toNondegenerateMetric.leviCivitaConnection x (e i) (e i) =
+        ∑ p, ∑ q, (A p i * A q i) •
+          g.toNondegenerateMetric.leviCivitaConnection.difference
+            g₀.toNondegenerateMetric.leviCivitaConnection x (B p) (B q) := by
     rw [hB_repr i, map_sum]
-    simp only [LinearMap.sum_apply, map_smul, LinearMap.smul_apply, map_sum, Finset.smul_sum,
-      smul_smul]
+    simp only [sum_apply, map_smul, smul_apply, map_sum, Finset.smul_sum, smul_smul]
     rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ by rw [mul_comm]; rfl
+    exact Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ by rw [mul_comm]
   rw [Finset.sum_congr rfl fun i _ ↦ hexp i, Finset.sum_comm]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   rw [Finset.sum_comm]
@@ -385,12 +258,18 @@ theorem deTurckField_eq_sum_basis {ι : Type*} [Fintype ι] [DecidableEq ι]
     congrArg (fun M : Matrix ι ι ℝ ↦ M p q) hG_inv
 
 /-- For any `g`-orthonormal basis `b` of `TangentSpace I x`,
-`deTurckField g g₀ x = ∑ i, connDiff g g₀ x (b i) (b i)`. -/
+`deTurckField g g₀ x = ∑ i, (∇^g - ∇^{g₀})(b i, b i)`. -/
 theorem deTurckField_eq_sum_orthonormal {ι : Type*} [Fintype ι] [DecidableEq ι]
     (g g₀ : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
     (x : M) (b : Basis ι ℝ (TangentSpace I x))
     (hb : ∀ i j, g.inner x (b i) (b j) = if i = j then 1 else 0) :
-    deTurckField g g₀ x = ∑ i, connDiff g g₀ x (b i) (b i) := by
+    let _ : ContMDiffVectorBundle 1 E (TangentSpace I : M → Type _) I :=
+      ContMDiffVectorBundle.of_le (n := ∞) (by simp)
+    deTurckField g g₀ x =
+      ∑ i, g.toNondegenerateMetric.leviCivitaConnection.difference
+        g₀.toNondegenerateMetric.leviCivitaConnection x (b i) (b i) := by
+  let _ : ContMDiffVectorBundle 1 E (TangentSpace I : M → Type _) I :=
+    ContMDiffVectorBundle.of_le (n := ∞) (by simp)
   rw [deTurckField_eq_sum_basis g g₀ x b]
   have hG : (Matrix.of fun a c ↦ g.inner x (b a) (b c)) = (1 : Matrix ι ι ℝ) := by
     ext a c; simp [Matrix.one_apply, hb]
@@ -411,6 +290,9 @@ theorem localFrameCoeff_deTurckField {ι : Type*} [Fintype ι] [DecidableEq ι] 
         (christoffelSymbol I b e g.toNondegenerateMetric.leviCivitaConnection p q k y -
           christoffelSymbol I b e g₀.toNondegenerateMetric.leviCivitaConnection p q k y) := by
   intro e
+  let _ : ContMDiffVectorBundle 1 E (TangentSpace I : M → Type _) I :=
+    ContMDiffVectorBundle.of_le (n := ∞) (by simp)
+  have : IsManifold I 2 M := IsManifold.of_le (n := ∞) (by simp)
   have hbase : y ∈ e.baseSet := by simpa [e] using hy
   let B := e.basisAt b hbase
   have hB (i : ι) : B i = e.localFrame b i y := (e.localFrame_apply_of_mem_baseSet b hbase).symm
@@ -425,7 +307,18 @@ theorem localFrameCoeff_deTurckField {ι : Type*} [Fintype ι] [DecidableEq ι] 
   rw [deTurckField_eq_sum_basis g g₀ y B, hG]
   simp only [map_sum, map_smul, smul_eq_mul]
   refine Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ ?_
-  rw [hB, hB, localFrameCoeff_connDiff b g g₀ hy p q k]
+  congr 1
+  rw [hB, hB]
+  have htf (g' : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)) :
+      g'.toNondegenerateMetric.leviCivitaConnection.IsTorsionFree :=
+    (CovariantDerivative.isTorsionFree_iff_torsion_eq_zero _).mpr
+      g'.toNondegenerateMetric.isLeviCivitaConnection_leviCivitaConnection.torsion
+  have hframe : MDiffAt (T% (e.localFrame b q)) y :=
+    (e.contMDiffOn_localFrame_baseSet ∞ b q |>.contMDiffAt
+      (e.open_baseSet.mem_nhds hbase)).mdifferentiableAt (by simp)
+  rw [(htf g).difference_apply_comm (htf g₀) y (e.localFrame b p y) (e.localFrame b q y),
+    CovariantDerivative.difference_apply _ _ hframe, sub_apply, map_sub,
+    christoffelSymbol_apply, christoffelSymbol_apply]
 
 /-- Coordinate jet formula for `deTurckField` at interior chart points. -/
 theorem localFrameCoeff_deTurckField_eq_christoffelOfJet
@@ -716,9 +609,9 @@ theorem inner_leviCivita_localFrame_eq_sum {ι : Type*} [Fintype ι] [DecidableE
   have hcongr := (g.toNondegenerateMetric.leviCivitaConnection.isCovariantDerivativeOn
     (s := Set.univ)).congr_of_eventuallyEq hW hW2 Filter.univ_mem hev
   have hfj : e.localFrame b j y = e.symm y (b j) := by
-    rw [← symmL_basis_eq_localFrame b hbase j, e.symmL_apply hbase]
+    rw [← symmL_basis_eq_localFrame b j, e.symmL_apply hbase]
   have hfk : e.localFrame b k y = e.symm y (b k) := by
-    rw [← symmL_basis_eq_localFrame b hbase k, e.symmL_apply hbase]
+    rw [← symmL_basis_eq_localFrame b k, e.symmL_apply hbase]
   rw [congrArg (fun L : TangentSpace I y →L[ℝ] TangentSpace I y ↦
     L (e.localFrame b j y)) hcongr, hfj, hfk]
   have hcomp := covariantDerivative_symm_comp_apply_symm (I := I) (e := e) b
@@ -741,7 +634,7 @@ theorem inner_leviCivita_localFrame_eq_sum {ι : Type*} [Fintype ι] [DecidableE
     exact Finset.sum_congr rfl fun r _ ↦ mul_comm _ _
   rw [hpair]
   refine Finset.sum_congr rfl fun r _ ↦ congrArg (G k r * ·) ?_
-  rw [map_add, Finsupp.coe_add, Pi.add_apply]; congr 1
+  rw [map_add, FunLike.coe_add, Pi.add_apply]; congr 1
   · have hcoord_eq : (fun y' ↦ e.localFrameCoeff I b r y' (W y')) =ᶠ[𝓝 y]
         fun y' ↦ (b.coord r).toContinuousLinearMap (wCoord y') := by
       filter_upwards [e.open_baseSet.mem_nhds hbase] with y' hy'
@@ -753,11 +646,8 @@ theorem inner_leviCivita_localFrame_eq_sum {ι : Type*} [Fintype ι] [DecidableE
     rw [mvfderiv, mvfderiv, hL.mfderiv]; rfl
   · conv_lhs => rw [← b.sum_repr (wCoord y)]
     simp only [map_sum, map_smul, sum_apply, smul_apply]
-    change (Finsupp.lapply r : (ι →₀ ℝ) →ₗ[ℝ] ℝ) _ = _
-    rw [map_sum]
     refine Finset.sum_congr rfl fun s _ ↦ ?_
-    rw [map_smul, Finsupp.lapply_apply, smul_eq_mul,
-      (e.localFrameCoeff_eq_coeff (I := I) (b := b) (s := W) hbase).symm]
+    rw [smul_eq_mul, (e.localFrameCoeff_eq_coeff (I := I) (b := b) (s := W) hbase).symm]
     change _ * (b.coord r) _ = _
     have hlc := g.toNondegenerateMetric.isLeviCivitaConnection_leviCivitaConnection
     rw [coord_christoffelMap_apply_basis b
@@ -1253,7 +1143,8 @@ theorem deTurck_coord_formula [T2Space M] [I.Boundaryless] {ι : Type*}
       have hcomp := TauCeti.mfderiv_eq_fderiv_comp_mfderiv_extChartAt hy (f := Ainv p q) (by
         rw [hzy]
         exact ((hAinv_cd p q).differentiableAt one_ne_zero).congr_of_eventuallyEq hloc)
-      rw [mvfderiv_apply_eq_mfderiv_apply, hcomp]
+      rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hcomp,
+        NormedSpace.fromTangentSpace_apply]
       change fderiv ℝ (Ainv p q ∘ (extChartAt I x₀).symm) (extChartAt I x₀ y)
         (mfderiv I 𝓘(ℝ, E) (extChartAt I x₀) y (e.localFrame b a' y)) = _
       rw [mfderiv_extChartAt_localFrame_trivializationAt b x₀ hy a', hzy, hloc.fderiv_eq,

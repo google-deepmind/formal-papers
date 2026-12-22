@@ -13,7 +13,7 @@ import PaperLib.Analysis.Convex.ConjugateSmoothness
 import Mathlib.Analysis.Calculus.Deriv.AffineMap
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.Strong
 
 /-!
@@ -138,7 +138,7 @@ private lemma mul_pow_one_sub_sqrt_le_sq {L μ M ε : ℝ} {t : ℕ}
         Real.sqrt_one], one_mul] at hm
     have h2 := pow_le_pow_left₀ h1q
       (by linarith [Real.add_one_le_exp (-q)] : 1 - q ≤ Real.exp (-q)) t
-    rw [← Real.exp_nat_mul] at h2
+    rw [← Real.exp_natCast_mul] at h2
     have hpow : (1 - q) ^ t ≤ R⁻¹ := (h2.trans (Real.exp_le_exp.2 (by
       linarith : (t : ℝ) * -q ≤ -Real.log R))).trans_eq (by rw [Real.exp_neg, Real.exp_log hR_pos])
     refine (mul_le_mul_of_nonneg_left hpow (by positivity)).trans_eq ?_

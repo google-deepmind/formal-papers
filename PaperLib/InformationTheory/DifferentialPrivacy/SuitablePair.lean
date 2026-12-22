@@ -53,6 +53,12 @@ approximate $(\varepsilon, \delta)$-differential privacy:
   `InformationTheory.dpLowerFn_iterate_eq_dpLowerBound`: closed-form $d$-step privacy bounds.
 - `InformationTheory.exists_isSuitablePair_nontrivial`,
   `InformationTheory.exists_not_isSuitablePair`: positive and negative separation witnesses.
+
+## References
+
+* Sahel Torkamani, Javad B. Ebrahimi, Parastoo Sadeghi, Rafael G. L. D'Oliveira, Muriel Médard,
+  *Optimal Binary Differential Privacy via Graphs*, arXiv:2310.20486 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -40,6 +40,11 @@ squarefree values of quadratic and cubic polynomials:
 - `Int.erdosCubic`, `Int.erdosQuadratic`, `Int.isCoprime_three_mul_sub_one_erdosQuadratic`,
   `Int.squarefree_erdosCubic_iff`: reducible Erdős cubic, coprimality of linear and cyclotomic
   factors, and squarefree equivalence
+
+## References
+
+* Mohammed Seddik, *Index, Prime Ideal Factorization in simplest Quartic Fields and counting
+  their discriminants*, arXiv:1801.02232 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

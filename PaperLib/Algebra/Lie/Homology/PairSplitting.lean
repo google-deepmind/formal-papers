@@ -42,6 +42,11 @@ and dimension additivity, and verifies concrete witnesses on `Fin 2 → k` and `
   `LieAlgebra.finrank_quot_bracket_finTwoAxisIdeal`, `LieAlgebra.lie_top_center_heisenberg_eq_bot`,
   `LieAlgebra.finrank_pairMultiplier_heisenberg`: concrete dimension and commutator witnesses on
   `Fin 2 → k` and `TauCeti.heisenberg`.
+
+## References
+
+* Peyman Niroomand, Francesco G. Russo, *Estimations of the low dimensional homology of Lie
+  algebras with large abelian ideals*, arXiv:1302.6728 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -166,28 +171,28 @@ private lemma exteriorPower_three_sub_map_proj_mem (c₀ : L) (f : Module.Dual k
   exact hle (Submodule.mem_map_of_mem Submodule.mem_top)
 
 private noncomputable def centerPairExt (c : C) : L →ₗ[k] pairExterior k L C where
-  toFun x := Submodule.Quotient.mk ⟨exteriorPower.ιMulti k 2 ![c.1, x], by
+  toFun x := Submodule.Quotient.mk ⟨exteriorPower.ιMulti k 2 ![c.val, x], by
     rw [pairChainSubmodule_two_eq_span]; exact Submodule.subset_span ⟨c, x, rfl⟩⟩
   map_add' x₁ x₂ := by
     rw [← Submodule.Quotient.mk_add]
     exact congrArg Submodule.Quotient.mk
-      (Subtype.ext (exteriorPower.ιMulti_two_add_right c.1 x₁ x₂))
+      (Subtype.ext (exteriorPower.ιMulti_two_add_right c.val x₁ x₂))
   map_smul' r x := by
     rw [RingHom.id_apply, ← Submodule.Quotient.mk_smul]
     exact congrArg Submodule.Quotient.mk
-      (Subtype.ext (exteriorPower.ιMulti_two_smul_right c.1 x r))
+      (Subtype.ext (exteriorPower.ιMulti_two_smul_right c.val x r))
 
 private lemma centerPairExt_add (c₁ c₂ : C) (x : L) :
     centerPairExt k L C (c₁ + c₂) x = centerPairExt k L C c₁ x + centerPairExt k L C c₂ x := by
   dsimp only [centerPairExt, LinearMap.coe_mk, AddHom.coe_mk]
   rw [← Submodule.Quotient.mk_add]
   refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
-  have h : ![(c₁ + c₂).1, x] = Function.update ![c₁.1, x] 0 (c₁.1 + c₂.1) := by
+  have h : ![(c₁ + c₂).val, x] = Function.update ![c₁.val, x] 0 (c₁.val + c₂.val) := by
     ext i; fin_cases i <;> simp
-  have h1 : Function.update ![c₁.1, x] 0 c₁.1 = ![c₁.1, x] := by ext i; fin_cases i <;> rfl
-  have h2 : Function.update ![c₁.1, x] 0 c₂.1 = ![c₂.1, x] := by ext i; fin_cases i <;> rfl
-  change exteriorPower.ιMulti k 2 ![(c₁ + c₂).1, x] =
-    exteriorPower.ιMulti k 2 ![c₁.1, x] + exteriorPower.ιMulti k 2 ![c₂.1, x]
+  have h1 : Function.update ![c₁.val, x] 0 c₁.val = ![c₁.val, x] := by ext i; fin_cases i <;> rfl
+  have h2 : Function.update ![c₁.val, x] 0 c₂.val = ![c₂.val, x] := by ext i; fin_cases i <;> rfl
+  change exteriorPower.ιMulti k 2 ![(c₁ + c₂).val, x] =
+    exteriorPower.ιMulti k 2 ![c₁.val, x] + exteriorPower.ιMulti k 2 ![c₂.val, x]
   rw [h, AlternatingMap.map_update_add, h1, h2]
 
 private lemma centerPairExt_smul (r : k) (c : C) (x : L) :
@@ -195,7 +200,7 @@ private lemma centerPairExt_smul (r : k) (c : C) (x : L) :
   dsimp only [centerPairExt, LinearMap.coe_mk, AddHom.coe_mk]
   rw [← Submodule.Quotient.mk_smul]
   exact congrArg Submodule.Quotient.mk
-    (Subtype.ext (exteriorPower.ιMulti_two_smul_left c.1 x r))
+    (Subtype.ext (exteriorPower.ιMulti_two_smul_left c.val x r))
 
 private noncomputable def centerToPairExteriorBilin (hC : C ≤ center k L)
     (hdim : Module.finrank k C = 1) :
@@ -214,29 +219,29 @@ private noncomputable def centerToPairExteriorBilin (hC : C ≤ center k L)
       rw [SetLike.mem_coe, LinearMap.mem_ker]
       dsimp only [centerPairExt, LinearMap.coe_mk, AddHom.coe_mk]
       rw [Submodule.Quotient.mk_eq_zero]
-      have hz : -exteriorPower.ιMulti k 3 ![a, b, c.1] ∈ pairChainSubmodule k L C 3 := by
+      have hz : -exteriorPower.ιMulti k 3 ![a, b, c.val] ∈ pairChainSubmodule k L C 3 := by
         refine Submodule.neg_mem _ ?_
         rw [mem_pairChainSubmodule_iff, exteriorPower.map_apply_ιMulti]
-        have hmk : C.mkQ.toLinearMap ∘ ![a, b, c.1] = ![C.mkQ a, C.mkQ b, 0] := by
-          ext i; fin_cases i <;> simp [C.mkQ_eq_zero.mpr c.2]
+        have hmk : C.mkQ.toLinearMap ∘ ![a, b, c.val] = ![C.mkQ a, C.mkQ b, 0] := by
+          ext i; fin_cases i <;> simp [C.mkQ_eq_zero.mpr c.property]
         rw [hmk]
         exact (exteriorPower.ιMulti k 3).map_coord_zero 2 rfl
-      refine ⟨⟨-exteriorPower.ιMulti k 3 ![a, b, c.1], hz⟩, Subtype.ext ?_⟩
-      have hjac : ceChainDiff k L 2 (exteriorPower.ιMulti k 3 ![a, b, c.1]) =
-          jacobiRelator k a b c.1 := ceChainDiff_two_ιMulti ![a, b, c.1]
+      refine ⟨⟨-exteriorPower.ιMulti k 3 ![a, b, c.val], hz⟩, Subtype.ext ?_⟩
+      have hjac : ceChainDiff k L 2 (exteriorPower.ιMulti k 3 ![a, b, c.val]) =
+          jacobiRelator k a b c.val := ceChainDiff_two_ιMulti ![a, b, c.val]
       rw [coe_pairChainDiff, map_neg, hjac, jacobiRelator_def]
-      have hc' : c.1 ∈ center k L := hC c.2
+      have hc' : c.val ∈ center k L := hC c.property
       rw [LieModule.mem_maxTrivSubmodule] at hc'
-      have hbc : ⁅b, c.1⁆ = 0 := hc' b
-      have hca : ⁅c.1, a⁆ = 0 := by rw [← lie_skew, hc' a, neg_zero]
+      have hbc : ⁅b, c.val⁆ = 0 := hc' b
+      have hca : ⁅c.val, a⁆ = 0 := by rw [← lie_skew, hc' a, neg_zero]
       have hz1 : exteriorPower.ιMulti k 2 ![0, a] = 0 :=
         (exteriorPower.ιMulti k 2).map_coord_zero 0 rfl
       have hz2 : exteriorPower.ιMulti k 2 ![0, b] = 0 :=
         (exteriorPower.ιMulti k 2).map_coord_zero 0 rfl
       rw [hbc, hca, hz1, hz2, add_zero, add_zero]
-      have hswap : exteriorPower.ιMulti k 2 ![⁅a, b⁆, c.1] =
-          -exteriorPower.ιMulti k 2 ![c.1, ⁅a, b⁆] := by
-        have hp : ![⁅a, b⁆, c.1] = ![c.1, ⁅a, b⁆] ∘ Equiv.swap 0 1 := by
+      have hswap : exteriorPower.ιMulti k 2 ![⁅a, b⁆, c.val] =
+          -exteriorPower.ιMulti k 2 ![c.val, ⁅a, b⁆] := by
+        have hp : ![⁅a, b⁆, c.val] = ![c.val, ⁅a, b⁆] ∘ Equiv.swap 0 1 := by
           ext i; fin_cases i <;> rfl
         rw [hp, AlternatingMap.map_swap _ _ swap_two_ne_01]
       rw [hswap, neg_neg]
@@ -245,9 +250,9 @@ private noncomputable def centerToPairExteriorBilin (hC : C ≤ center k L)
       dsimp only [centerPairExt, LinearMap.coe_mk, AddHom.coe_mk]
       obtain ⟨a, ha⟩ := hc₀_span c
       obtain ⟨b, hb⟩ := hc₀_span ⟨x, hx⟩
-      have hc1 : c.1 = a • c₀.1 := by rw [← ha]; rfl
-      have hx1 : x = b • c₀.1 := congrArg Subtype.val hb.symm
-      have hzero : exteriorPower.ιMulti k 2 ![c.1, x] = 0 := by
+      have hc1 : c.val = a • c₀.val := by rw [← ha]; rfl
+      have hx1 : x = b • c₀.val := congrArg Subtype.val hb.symm
+      have hzero : exteriorPower.ιMulti k 2 ![c.val, x] = 0 := by
         rw [hc1, hx1, exteriorPower.ιMulti_two_smul_left, exteriorPower.ιMulti_two_smul_right,
           (exteriorPower.ιMulti k 2).map_eq_zero_of_eq _
             (i := 0) (j := 1) rfl swap_two_ne_01,
@@ -264,7 +269,7 @@ private noncomputable def centerToPairExteriorBilin (hC : C ≤ center k L)
 private theorem centerToPairExteriorBilin_apply_mk (hC : C ≤ center k L)
     (hdim : Module.finrank k C = 1) (c : C) (x : L) :
     centerToPairExteriorBilin k L C hC hdim c (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨exteriorPower.ιMulti k 2 ![c.1, x], by
+      Submodule.Quotient.mk ⟨exteriorPower.ιMulti k 2 ![c.val, x], by
         rw [pairChainSubmodule_two_eq_span]; exact Submodule.subset_span ⟨c, x, rfl⟩⟩ :=
   rfl
 
@@ -283,7 +288,7 @@ theorem centerTensorToPairMultiplier_tmul (hC : C ≤ center k L) (hdim : Module
     (c : C) (x : L) :
     pairMultiplierEquivPairExteriorOfLeCenter k L C hC
         (centerTensorToPairMultiplier k L C hC hdim (c ⊗ₜ[k] Submodule.Quotient.mk x)) =
-      Submodule.Quotient.mk ⟨exteriorPower.ιMulti k 2 ![c.1, x], by
+      Submodule.Quotient.mk ⟨exteriorPower.ιMulti k 2 ![c.val, x], by
         rw [pairChainSubmodule_two_eq_span]; exact Submodule.subset_span ⟨c, x, rfl⟩⟩ := by
   change (pairMultiplierEquivPairExteriorOfLeCenter k L C hC)
     ((pairMultiplierEquivPairExteriorOfLeCenter k L C hC).symm
@@ -302,17 +307,17 @@ theorem centerTensorToPairMultiplier_surjective (hC : C ≤ center k L)
     intro q _
     obtain ⟨⟨w, hw⟩, rfl⟩ := Submodule.mkQ_surjective _ q
     rw [pairChainSubmodule_two_eq_span] at hw
-    have hgen : ∀ u ∈ ({w | ∃ (c : C) (x : L), w = exteriorPower.ιMulti k 2 ![c.1, x]} :
+    have hgen : ∀ u ∈ ({w | ∃ (c : C) (x : L), w = exteriorPower.ιMulti k 2 ![c.val, x]} :
         Set (⋀[k]^2 L)),
         u ∈ Submodule.map (pairChainSubmodule k L C 2).subtype
           (Submodule.comap (LinearMap.range (pairChainDiff k L C 2)).mkQ
             (LinearMap.range
               (TensorProduct.lift (centerToPairExteriorBilin k L C hC hdim)))) := by
       rintro _ ⟨c, x, rfl⟩
-      have hmem : exteriorPower.ιMulti k 2 ![c.1, x] ∈ pairChainSubmodule k L C 2 := by
+      have hmem : exteriorPower.ιMulti k 2 ![c.val, x] ∈ pairChainSubmodule k L C 2 := by
         rw [pairChainSubmodule_two_eq_span]
         exact Submodule.subset_span ⟨c, x, rfl⟩
-      refine ⟨⟨exteriorPower.ιMulti k 2 ![c.1, x], hmem⟩, ?_, rfl⟩
+      refine ⟨⟨exteriorPower.ιMulti k 2 ![c.val, x], hmem⟩, ?_, rfl⟩
       rw [SetLike.mem_coe, Submodule.mem_comap, Submodule.mkQ_apply]
       exact ⟨c ⊗ₜ[k] Submodule.Quotient.mk x, by
         rw [TensorProduct.lift.tmul, centerToPairExteriorBilin_apply_mk]⟩
@@ -342,7 +347,7 @@ noncomputable def pairMultiplierEquivQuotOfFinrankCenterOne (hC : C ≤ center k
   have hc₀_span : ∀ w : C, ∃ a : k, a • c₀ = w :=
     (exists_basis_of_finrank_eq_one k L C hdim).choose_spec.2
   let f : Module.Dual k L := (exists_dual_eq_one k L hc₀_ne).choose
-  have hf : f c₀.1 = 1 := (exists_dual_eq_one k L hc₀_ne).choose_spec
+  have hf : f c₀.val = 1 := (exists_dual_eq_one k L hc₀_ne).choose_spec
   let I : Submodule k L := (derivedSeries k L 1 ⊔ C).toSubmodule
   let qmk : L →ₗ[k] L ⧸ I := I.mkQ
   let ω : L [⋀^Fin 2]→ₗ[k] (L ⧸ I) :=
@@ -372,11 +377,11 @@ noncomputable def pairMultiplierEquivQuotOfFinrankCenterOne (hC : C ≤ center k
   have hΩ_ιMulti : ∀ x y : L, Ω (exteriorPower.ιMulti k 2 ![x, y]) =
       f x • qmk y - f y • qmk x := fun x y ↦ by
     simp [Ω, ω]
-  let p : L →ₗ[k] L := LinearMap.id - (LinearMap.toSpanSingleton k L c₀.1).comp f
-  have hp_ker : ∀ c : C, p c.1 = 0 := by
+  let p : L →ₗ[k] L := LinearMap.id - (LinearMap.toSpanSingleton k L c₀.val).comp f
+  have hp_ker : ∀ c : C, p c.val = 0 := by
     intro c
     obtain ⟨a, ha⟩ := hc₀_span c
-    have hc1 : c.1 = a • c₀.1 := by rw [← ha]; rfl
+    have hc1 : c.val = a • c₀.val := by rw [← ha]; rfl
     simp [p, hc1, hf]
   have hp_map : ∀ w ∈ pairChainSubmodule k L C 3, exteriorPower.map 3 p w = 0 := by
     intro w hw
@@ -392,31 +397,31 @@ noncomputable def pairMultiplierEquivQuotOfFinrankCenterOne (hC : C ≤ center k
       LinearMap.ker (Ω.comp (pairChainSubmodule k L C 2).subtype) := by
     rintro _ ⟨z, rfl⟩
     rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.coe_subtype, coe_pairChainDiff]
-    have hz_span : z.1 ∈ Submodule.span k
-        {t | ∃ a b : L, t = exteriorPower.ιMulti k 3 ![a, b, c₀.1]} := by
-      have hsub := exteriorPower_three_sub_map_proj_mem k L c₀.1 f z.1
+    have hz_span : z.val ∈ Submodule.span k
+        {t | ∃ a b : L, t = exteriorPower.ιMulti k 3 ![a, b, c₀.val]} := by
+      have hsub := exteriorPower_three_sub_map_proj_mem k L c₀.val f z.val
       dsimp at hsub
-      change z.1 - exteriorPower.map 3 p z.1 ∈ _ at hsub
-      rw [hp_map z.1 z.2, sub_zero] at hsub
+      change z.val - exteriorPower.map 3 p z.val ∈ _ at hsub
+      rw [hp_map z.val z.property, sub_zero] at hsub
       exact hsub
-    have hgen : ∀ t ∈ ({t | ∃ a b : L, t = exteriorPower.ιMulti k 3 ![a, b, c₀.1]} :
+    have hgen : ∀ t ∈ ({t | ∃ a b : L, t = exteriorPower.ιMulti k 3 ![a, b, c₀.val]} :
         Set (⋀[k]^3 L)), t ∈ LinearMap.ker (Ω.comp (ceChainDiff k L 2)) := by
       rintro _ ⟨a, b, rfl⟩
-      change Ω (ceChainDiff k L 2 (exteriorPower.ιMulti k 3 ![a, b, c₀.1])) = 0
-      have hjac : ceChainDiff k L 2 (exteriorPower.ιMulti k 3 ![a, b, c₀.1]) =
-          jacobiRelator k a b c₀.1 := ceChainDiff_two_ιMulti ![a, b, c₀.1]
+      change Ω (ceChainDiff k L 2 (exteriorPower.ιMulti k 3 ![a, b, c₀.val])) = 0
+      have hjac : ceChainDiff k L 2 (exteriorPower.ιMulti k 3 ![a, b, c₀.val]) =
+          jacobiRelator k a b c₀.val := ceChainDiff_two_ιMulti ![a, b, c₀.val]
       rw [hjac, jacobiRelator_def]
-      have hc' : c₀.1 ∈ center k L := hC c₀.2
+      have hc' : c₀.val ∈ center k L := hC c₀.property
       rw [LieModule.mem_maxTrivSubmodule] at hc'
-      have hbc : ⁅b, c₀.1⁆ = 0 := hc' b
-      have hca : ⁅c₀.1, a⁆ = 0 := by rw [← lie_skew, hc' a, neg_zero]
+      have hbc : ⁅b, c₀.val⁆ = 0 := hc' b
+      have hca : ⁅c₀.val, a⁆ = 0 := by rw [← lie_skew, hc' a, neg_zero]
       have hz1 : exteriorPower.ιMulti k 2 ![0, a] = 0 :=
         (exteriorPower.ιMulti k 2).map_coord_zero 0 rfl
       have hz2 : exteriorPower.ιMulti k 2 ![0, b] = 0 :=
         (exteriorPower.ιMulti k 2).map_coord_zero 0 rfl
       rw [hbc, hca, hz1, hz2, add_zero, add_zero, hΩ_ιMulti]
-      have hq1 : qmk c₀.1 = 0 :=
-        (Submodule.Quotient.mk_eq_zero I).mpr (Submodule.mem_sup_right c₀.2)
+      have hq1 : qmk c₀.val = 0 :=
+        (Submodule.Quotient.mk_eq_zero I).mpr (Submodule.mem_sup_right c₀.property)
       have hq2 : qmk ⁅a, b⁆ = 0 := by
         refine (Submodule.Quotient.mk_eq_zero I).mpr (Submodule.mem_sup_left ?_)
         rw [← LieIdeal.toLieSubalgebra_toSubmodule, coe_derivedSeries_one_eq]
@@ -431,34 +436,34 @@ noncomputable def pairMultiplierEquivQuotOfFinrankCenterOne (hC : C ≤ center k
     intro q
     obtain ⟨⟨w, hw⟩, rfl⟩ := Submodule.mkQ_surjective _ q
     rw [pairChainSubmodule_two_eq_span] at hw
-    have hgen : ∀ u ∈ ({w | ∃ (c : C) (x : L), w = exteriorPower.ιMulti k 2 ![c.1, x]} :
+    have hgen : ∀ u ∈ ({w | ∃ (c : C) (x : L), w = exteriorPower.ιMulti k 2 ![c.val, x]} :
         Set (⋀[k]^2 L)),
         u ∈ Submodule.map (pairChainSubmodule k L C 2).subtype
           (LinearMap.eqLocus (bwd.comp (fwd.comp
             (LinearMap.range (pairChainDiff k L C 2)).mkQ))
             (LinearMap.range (pairChainDiff k L C 2)).mkQ) := by
       rintro _ ⟨c, x, rfl⟩
-      have hmem : exteriorPower.ιMulti k 2 ![c.1, x] ∈ pairChainSubmodule k L C 2 := by
+      have hmem : exteriorPower.ιMulti k 2 ![c.val, x] ∈ pairChainSubmodule k L C 2 := by
         rw [pairChainSubmodule_two_eq_span]
         exact Submodule.subset_span ⟨c, x, rfl⟩
-      refine ⟨⟨exteriorPower.ιMulti k 2 ![c.1, x], hmem⟩, ?_, rfl⟩
-      change bwd (fwd (Submodule.Quotient.mk ⟨exteriorPower.ιMulti k 2 ![c.1, x], hmem⟩)) =
-        Submodule.Quotient.mk ⟨exteriorPower.ιMulti k 2 ![c.1, x], hmem⟩
+      refine ⟨⟨exteriorPower.ιMulti k 2 ![c.val, x], hmem⟩, ?_, rfl⟩
+      change bwd (fwd (Submodule.Quotient.mk ⟨exteriorPower.ιMulti k 2 ![c.val, x], hmem⟩)) =
+        Submodule.Quotient.mk ⟨exteriorPower.ιMulti k 2 ![c.val, x], hmem⟩
       obtain ⟨a, ha⟩ := hc₀_span c
-      have hc1 : c.1 = a • c₀.1 := by rw [← ha]; rfl
-      have hqmk_c : qmk c.1 = 0 :=
-        (Submodule.Quotient.mk_eq_zero I).mpr (Submodule.mem_sup_right c.2)
-      have hfwd : fwd (Submodule.Quotient.mk ⟨exteriorPower.ιMulti k 2 ![c.1, x], hmem⟩) =
+      have hc1 : c.val = a • c₀.val := by rw [← ha]; rfl
+      have hqmk_c : qmk c.val = 0 :=
+        (Submodule.Quotient.mk_eq_zero I).mpr (Submodule.mem_sup_right c.property)
+      have hfwd : fwd (Submodule.Quotient.mk ⟨exteriorPower.ιMulti k 2 ![c.val, x], hmem⟩) =
           a • qmk x := by
-        change Ω (exteriorPower.ιMulti k 2 ![c.1, x]) = a • qmk x
+        change Ω (exteriorPower.ιMulti k 2 ![c.val, x]) = a • qmk x
         rw [hΩ_ιMulti, hqmk_c, smul_zero, sub_zero, hc1, map_smul, smul_eq_mul, hf, mul_one]
-      have hbw : bwd (qmk x) = Submodule.Quotient.mk ⟨exteriorPower.ιMulti k 2 ![c₀.1, x], by
+      have hbw : bwd (qmk x) = Submodule.Quotient.mk ⟨exteriorPower.ιMulti k 2 ![c₀.val, x], by
           rw [pairChainSubmodule_two_eq_span]; exact Submodule.subset_span ⟨c₀, x, rfl⟩⟩ :=
         centerToPairExteriorBilin_apply_mk k L C hC hdim c₀ x
       rw [hfwd, map_smul, hbw, ← Submodule.Quotient.mk_smul]
       refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
       rw [Submodule.coe_smul]
-      change a • exteriorPower.ιMulti k 2 ![c₀.1, x] = exteriorPower.ιMulti k 2 ![c.1, x]
+      change a • exteriorPower.ιMulti k 2 ![c₀.val, x] = exteriorPower.ιMulti k 2 ![c.val, x]
       rw [hc1, exteriorPower.ιMulti_two_smul_left]
     obtain ⟨w', hw', hw_eq⟩ := (Submodule.span_le.mpr hgen) hw
     have hw_sub : w' = ⟨w, pairChainSubmodule_two_eq_span k L C ▸ hw⟩ := Subtype.ext hw_eq
@@ -468,13 +473,13 @@ noncomputable def pairMultiplierEquivQuotOfFinrankCenterOne (hC : C ≤ center k
     intro y
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
     have hbw : bwd (Submodule.Quotient.mk x) =
-        Submodule.Quotient.mk ⟨exteriorPower.ιMulti k 2 ![c₀.1, x], by
+        Submodule.Quotient.mk ⟨exteriorPower.ιMulti k 2 ![c₀.val, x], by
           rw [pairChainSubmodule_two_eq_span]; exact Submodule.subset_span ⟨c₀, x, rfl⟩⟩ :=
       centerToPairExteriorBilin_apply_mk k L C hC hdim c₀ x
     rw [hbw]
-    change Ω (exteriorPower.ιMulti k 2 ![c₀.1, x]) = qmk x
-    have hqmk_c₀ : qmk c₀.1 = 0 :=
-      (Submodule.Quotient.mk_eq_zero I).mpr (Submodule.mem_sup_right c₀.2)
+    change Ω (exteriorPower.ιMulti k 2 ![c₀.val, x]) = qmk x
+    have hqmk_c₀ : qmk c₀.val = 0 :=
+      (Submodule.Quotient.mk_eq_zero I).mpr (Submodule.mem_sup_right c₀.property)
     rw [hΩ_ιMulti, hf, one_smul, hqmk_c₀, smul_zero, sub_zero]
   let eExt : pairExterior k L C ≃ₗ[k] (L ⧸ I) :=
     { fwd with
@@ -528,7 +533,7 @@ theorem mkQ_comp_pairSection : N.mkQ.comp (pairSection R L N S hNS) = LieHom.id 
   refine N.lieHom_qext fun x ↦ ?_
   obtain ⟨n, hn, s, hs, rfl⟩ := Submodule.mem_sup.mp
     (hNS.codisjoint.eq_top ▸ Submodule.mem_top (x := x))
-  have hq : N.mkQ (n + s) = LieSubmodule.Quotient.mk (⟨s, hs⟩ : S).1 := by
+  have hq : N.mkQ (n + s) = LieSubmodule.Quotient.mk (⟨s, hs⟩ : S).val := by
     rw [map_add, N.mkQ_eq_zero.mpr hn, zero_add, LieIdeal.mkQ_apply]
   rw [LieHom.comp_apply, pairSection, LieHom.comp_apply, LieHom.id_apply, hq,
     LieEquiv.coe_toLieHom, LieIdeal.quotientEquivOfIsCompl_apply_mk_coe]

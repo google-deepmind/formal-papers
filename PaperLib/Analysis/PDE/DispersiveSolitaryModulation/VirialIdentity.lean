@@ -87,6 +87,8 @@ All results are proved unconditionally under standard Lean axioms.
 * G. Fibich, *The Nonlinear Schrödinger Equation* (2015), Springer, doi:10.1007/978-3-319-12748-4.
 * F. Linares and G. Ponce, *Introduction to Nonlinear Dispersive Equations* (2014), Springer,
   doi:10.1007/978-1-4939-2181-2.
+* Kumar Abhinav, Partha Guha, *On Quasi-integrable Deformation Scheme of The KdV System*,
+  arXiv:2102.09881 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 

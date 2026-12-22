@@ -399,7 +399,7 @@ private theorem norm_radialConeFun (φ : sphere (0 : ℂ) 1 → sphere (0 : ℂ)
   by_cases hz : z = 0
   · simp [radialConeFun, hz]
   · rw [radialConeFun, dite_eq_right hz, norm_mul, Complex.norm_real,
-      Real.norm_of_nonneg (norm_nonneg z), mem_sphere_zero_iff_norm.1 (φ _).2, mul_one]
+      Real.norm_of_nonneg (norm_nonneg z), mem_sphere_zero_iff_norm.1 (φ _).property, mul_one]
 
 private theorem continuous_radialConeFun {φ : sphere (0 : ℂ) 1 → sphere (0 : ℂ) 1}
     (hφ : Continuous φ) : Continuous (radialConeFun φ) := by
@@ -410,15 +410,15 @@ private theorem continuous_radialConeFun {φ : sphere (0 : ℂ) 1 → sphere (0 
     rw [dist_eq_norm, show radialConeFun φ 0 = 0 by simp [radialConeFun], sub_zero,
       norm_radialConeFun]; simpa [dist_zero_right] using hy
   · let g : ({y : ℂ | y ≠ 0} : Set ℂ) → ℂ := fun y ↦
-      (‖(y : ℂ)‖ : ℂ) * (φ ⟨((‖(y : ℂ)‖⁻¹ : ℝ) : ℂ) * (y : ℂ), unit_vec_mem_sphere y.2⟩ : ℂ)
+      (‖(y : ℂ)‖ : ℂ) * (φ ⟨((‖(y : ℂ)‖⁻¹ : ℝ) : ℂ) * (y : ℂ), unit_vec_mem_sphere y.property⟩ : ℂ)
     have hg : Continuous g :=
-      (Complex.continuous_ofReal.comp (continuous_norm.comp continuous_subtype_val)).mul
-        (continuous_subtype_val.comp (hφ.comp (Continuous.subtype_mk
-          ((Complex.continuous_ofReal.comp ((continuous_norm.comp continuous_subtype_val).inv₀
-            fun y ↦ norm_ne_zero_iff.2 y.2)).mul continuous_subtype_val) _)))
+      (Complex.continuous_ofReal.comp (continuous_norm.comp continuous_subtypeVal)).mul
+        (continuous_subtypeVal.comp (hφ.comp (Continuous.subtype_mk
+          ((Complex.continuous_ofReal.comp ((continuous_norm.comp continuous_subtypeVal).inv₀
+            fun y ↦ norm_ne_zero_iff.2 y.property)).mul continuous_subtypeVal) _)))
     have hcont : ContinuousOn (radialConeFun φ) {y : ℂ | y ≠ 0} :=
       continuousOn_iff_continuous_domRestrict.2 (hg.congr fun y ↦ by
-        change g y = radialConeFun φ y.1; rw [radialConeFun, dite_eq_right y.2])
+        change g y = radialConeFun φ y.val; rw [radialConeFun, dite_eq_right y.property])
     exact hcont.continuousAt (isOpen_ne.mem_nhds hz)
 
 private theorem radialConeFun_comp_inv (φ : sphere (0 : ℂ) 1 ≃ₜ sphere (0 : ℂ) 1) (z : ℂ) :
@@ -444,15 +444,15 @@ radially to a homeomorphism of `closedBall (0 : ℂ) 1`. -/
 def radialConeHomeomorph (φ : sphere (0 : ℂ) 1 ≃ₜ sphere (0 : ℂ) 1) :
     closedBall (0 : ℂ) 1 ≃ₜ closedBall (0 : ℂ) 1 where
   toFun z := ⟨radialConeFun φ z, by
-    rw [mem_closedBall_zero_iff, norm_radialConeFun]; exact mem_closedBall_zero_iff.1 z.2⟩
+    rw [mem_closedBall_zero_iff, norm_radialConeFun]; exact mem_closedBall_zero_iff.1 z.property⟩
   invFun z := ⟨radialConeFun φ.symm z, by
-    rw [mem_closedBall_zero_iff, norm_radialConeFun]; exact mem_closedBall_zero_iff.1 z.2⟩
+    rw [mem_closedBall_zero_iff, norm_radialConeFun]; exact mem_closedBall_zero_iff.1 z.property⟩
   left_inv z := Subtype.ext (radialConeFun_comp_inv φ z)
   right_inv z := Subtype.ext (radialConeFun_comp_inv φ.symm z)
   continuous_toFun := ((continuous_radialConeFun φ.continuous).comp
-    continuous_subtype_val).subtype_mk _
+    continuous_subtypeVal).subtype_mk _
   continuous_invFun := ((continuous_radialConeFun φ.symm.continuous).comp
-    continuous_subtype_val).subtype_mk _
+    continuous_subtypeVal).subtype_mk _
 
 /-- On the unit circle, `radialConeHomeomorph φ` agrees with `φ`. -/
 theorem radialConeHomeomorph_apply_mem_sphere (φ : sphere (0 : ℂ) 1 ≃ₜ sphere (0 : ℂ) 1)
@@ -474,14 +474,14 @@ private def frontierHomeomorphOfDisk {n : ℕ} [NeZero n] (P : CompactConvexPoly
   have hmem : ∀ z : P.carrier, (e z : ℂ) ∈ sphere (0 : ℂ) 1 ↔ (z : ℍ) ∈ frontier P.carrier :=
     fun z ↦ (hb z).trans (by rw [hfr, Set.mem_iUnion])
   exact
-    { toFun := fun z ↦ ⟨e ⟨z, P.isClosed_carrier.frontier_subset z.2⟩, (hmem _).2 z.2⟩
-      invFun := fun w ↦ ⟨e.symm ⟨w, sphere_subset_closedBall w.2⟩, (hmem _).1 (by simp)⟩
+    { toFun := fun z ↦ ⟨e ⟨z, P.isClosed_carrier.frontier_subset z.property⟩, (hmem _).2 z.property⟩
+      invFun := fun w ↦ ⟨e.symm ⟨w, sphere_subset_closedBall w.property⟩, (hmem _).1 (by simp)⟩
       left_inv := fun z ↦ Subtype.ext (by simp)
       right_inv := fun w ↦ Subtype.ext (by simp)
-      continuous_toFun := (continuous_subtype_val.comp (e.continuous.comp
-        (continuous_subtype_val.subtype_mk _))).subtype_mk _
-      continuous_invFun := (continuous_subtype_val.comp (e.symm.continuous.comp
-        (continuous_subtype_val.subtype_mk _))).subtype_mk _ }
+      continuous_toFun := (continuous_subtypeVal.comp (e.continuous.comp
+        (continuous_subtypeVal.subtype_mk _))).subtype_mk _
+      continuous_invFun := (continuous_subtypeVal.comp (e.symm.continuous.comp
+        (continuous_subtypeVal.subtype_mk _))).subtype_mk _ }
 
 /-- **Boundary-to-interior extension for compact convex polygons**: any homeomorphism between the
 frontiers of two compact convex polygons extends to a homeomorphism between their carriers. -/
@@ -498,8 +498,8 @@ theorem CompactConvexPolygon.exists_homeomorph_of_frontierHomeomorph
   refine ⟨(eP.trans (radialConeHomeomorph ψ)).trans eQ.symm, fun z hz ↦ ?_⟩
   simp only [Homeomorph.trans_apply]
   have hrad : radialConeHomeomorph ψ (eP ⟨z, P.isClosed_carrier.frontier_subset hz⟩) =
-      eQ ⟨φ ⟨z, hz⟩, Q.isClosed_carrier.frontier_subset (φ ⟨z, hz⟩).2⟩ := Subtype.ext (by
-    rw [radialConeHomeomorph_apply_mem_sphere ψ (bP ⟨z, hz⟩).2]
+      eQ ⟨φ ⟨z, hz⟩, Q.isClosed_carrier.frontier_subset (φ ⟨z, hz⟩).property⟩ := Subtype.ext (by
+    rw [radialConeHomeomorph_apply_mem_sphere ψ (bP ⟨z, hz⟩).property]
     change (bQ (φ (bP.symm (bP ⟨z, hz⟩))) : ℂ) = _; rw [bP.symm_apply_apply]; rfl)
   rw [hrad, eQ.symm_apply_apply]
 
@@ -526,13 +526,13 @@ theorem CompactConvexPolygon.exists_homeomorph_of_sideHomeomorphs
   have hsubP : ∀ i, P.side i ⊆ frontier P.carrier := fun i ↦ hfrP ▸ Set.subset_iUnion _ i
   have hsubQ : ∀ i, Q.side i ⊆ frontier Q.carrier := fun i ↦ hfrQ ▸ Set.subset_iUnion _ i
   have hexP : ∀ z : frontier P.carrier, ∃ i, (z : ℍ) ∈ P.side i := fun z ↦
-    Set.mem_iUnion.1 (hfrP ▸ z.2)
+    Set.mem_iUnion.1 (hfrP ▸ z.property)
   have hexQ : ∀ w : frontier Q.carrier, ∃ i, (w : ℍ) ∈ Q.side (σ i) := fun w ↦
-    let ⟨j, hj⟩ := Set.mem_iUnion.1 (hfrQ.subset w.2); ⟨σ.symm j, by simpa using hj⟩
+    let ⟨j, hj⟩ := Set.mem_iUnion.1 (hfrQ.subset w.property); ⟨σ.symm j, by simpa using hj⟩
   let gFun : frontier P.carrier → frontier Q.carrier := fun z ↦
-    ⟨f (hexP z).choose ⟨z, (hexP z).choose_spec⟩, hsubQ _ (f _ _).2⟩
+    ⟨f (hexP z).choose ⟨z, (hexP z).choose_spec⟩, hsubQ _ (f _ _).property⟩
   let gInv : frontier Q.carrier → frontier P.carrier := fun w ↦
-    ⟨(f (hexQ w).choose).symm ⟨w, (hexQ w).choose_spec⟩, hsubP _ ((f _).symm _).2⟩
+    ⟨(f (hexQ w).choose).symm ⟨w, (hexQ w).choose_spec⟩, hsubP _ ((f _).symm _).property⟩
   have hgFun_eq : ∀ (i : Fin n) (z : frontier P.carrier) (hi : (z : ℍ) ∈ P.side i),
       (gFun z : ℍ) = (f i ⟨z, hi⟩ : ℍ) := fun i z hi ↦ hf _ i z (hexP z).choose_spec hi
   have hgInv_eq : ∀ (i : Fin n) (w : frontier Q.carrier) (hi : (w : ℍ) ∈ Q.side (σ i)),
@@ -541,13 +541,13 @@ theorem CompactConvexPolygon.exists_homeomorph_of_sideHomeomorphs
     { toFun := gFun, invFun := gInv
       left_inv := fun z ↦ by
         obtain ⟨i, hi⟩ := hexP z; apply Subtype.ext
-        have hm : (gFun z : ℍ) ∈ Q.side (σ i) := by rw [hgFun_eq i z hi]; exact (f i _).2
+        have hm : (gFun z : ℍ) ∈ Q.side (σ i) := by rw [hgFun_eq i z hi]; exact (f i _).property
         rw [hgInv_eq i (gFun z) hm,
           show (⟨(gFun z : ℍ), hm⟩ : Q.side (σ i)) = f i ⟨z, hi⟩ from Subtype.ext (hgFun_eq i z hi),
           Homeomorph.symm_apply_apply]
       right_inv := fun w ↦ by
         obtain ⟨i, hi⟩ := hexQ w; apply Subtype.ext
-        have hm : (gInv w : ℍ) ∈ P.side i := by rw [hgInv_eq i w hi]; exact ((f i).symm _).2
+        have hm : (gInv w : ℍ) ∈ P.side i := by rw [hgInv_eq i w hi]; exact ((f i).symm _).property
         rw [hgFun_eq i (gInv w) hm,
           show (⟨(gInv w : ℍ), hm⟩ : P.side i) = (f i).symm ⟨w, hi⟩ from
             Subtype.ext (hgInv_eq i w hi), Homeomorph.apply_symm_apply] }
@@ -561,11 +561,12 @@ theorem CompactConvexPolygon.exists_homeomorph_of_sideHomeomorphs
     have hSi_closed : IsClosed (S i) :=
       (show IsClosed (P.side i) by
         rw [P.side_def]; exact (isCompact_geodesicSegment _ _).isClosed).preimage
-        continuous_subtype_val
-    let fi : S i → frontier Q.carrier := fun z ↦ ⟨f i ⟨(z.1 : ℍ), z.2⟩, hsubQ (σ i) (f i _).2⟩
+        continuous_subtypeVal
+    let fi : S i → frontier Q.carrier :=
+      fun z ↦ ⟨f i ⟨(z.val : ℍ), z.property⟩, hsubQ (σ i) (f i _).property⟩
     have hfi_cont : Continuous fi :=
-      (continuous_subtype_val.comp ((f i).continuous.comp
-        ((continuous_subtype_val.comp continuous_subtype_val).subtype_mk _))).subtype_mk _
+      (continuous_subtypeVal.comp ((f i).continuous.comp
+        ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _))).subtype_mk _
     have hpre : (Subtype.val : S i → frontier P.carrier) '' (fi ⁻¹' C) = S i ∩ gEquiv ⁻¹' C := by
       ext z; simp only [Set.mem_image, Set.mem_preimage, Set.mem_inter_iff]
       exact ⟨fun ⟨⟨w, hw⟩, hfiw, h⟩ ↦ h ▸ ⟨hw, by rwa [show gEquiv w = fi ⟨w, hw⟩ from
@@ -585,19 +586,19 @@ def geodesicSegmentHomeomorph {z w : ℍ} (h : z ≠ w) :
     Set.Icc (0 : ℝ) 1 ≃ₜ geodesicSegment z w := by
   have hd : 0 < dist z w := dist_pos.2 h
   let fFun : Set.Icc (0 : ℝ) 1 → geodesicSegment z w := fun t ↦
-    ⟨geodesicLine (geodesicBetween z w) (t.1 * dist z w),
-      (mem_geodesicSegment_iff z w _).2 ⟨t.1 * dist z w,
-        ⟨mul_nonneg t.2.1 hd.le, by nlinarith [t.2.2]⟩, rfl⟩⟩
+    ⟨geodesicLine (geodesicBetween z w) (t.val * dist z w),
+      (mem_geodesicSegment_iff z w _).2 ⟨t.val * dist z w,
+        ⟨mul_nonneg t.property.1 hd.le, by nlinarith [t.property.2]⟩, rfl⟩⟩
   have hbij : Function.Bijective fFun :=
     ⟨fun _ _ hab ↦ Subtype.ext (mul_right_cancel₀ hd.ne' (geodesicLine_injective _
         (congrArg Subtype.val hab))),
-      fun y ↦ let ⟨s, ⟨hs0, hsd⟩, hsy⟩ := (mem_geodesicSegment_iff z w y.1).1 y.2
+      fun y ↦ let ⟨s, ⟨hs0, hsd⟩, hsy⟩ := (mem_geodesicSegment_iff z w y.val).1 y.property
         ⟨⟨s / dist z w, div_nonneg hs0 hd.le, (div_le_one hd).2 hsd⟩,
           Subtype.ext (by simp only [fFun, div_mul_cancel₀ _ hd.ne', hsy])⟩⟩
   let hIcc : CompactSpace (Set.Icc (0 : ℝ) 1) := isCompact_iff_compactSpace.1 isCompact_Icc
   exact @Continuous.homeoOfEquivCompactToT2 _ _ _ _ hIcc _ (Equiv.ofBijective fFun hbij)
     (((isometry_geodesicLine (geodesicBetween z w)).continuous.comp
-      (continuous_subtype_val.mul continuous_const)).subtype_mk _)
+      (continuous_subtypeVal.mul continuous_const)).subtype_mk _)
 
 /-- **Proportional-arclength polygon side-matching**: any two compact convex `n`-gons admit a
 homeomorphism `P.carrier ≃ₜ Q.carrier` carrying each side `P.side i` onto `Q.side i` by
@@ -619,14 +620,14 @@ theorem CompactConvexPolygon.exists_homeomorph_matching_sides
       ((eQ i).trans (Homeomorph.setCongr (Q.side_def i).symm))
   have hf_val : ∀ (i : Fin n) (t : Set.Icc (0 : ℝ) 1),
       (f i ⟨geodesicLine (geodesicBetween (P.vertex i) (P.vertex (i + 1)))
-        (t.1 * dist (P.vertex i) (P.vertex (i + 1))),
-        by rw [P.side_def]; exact (eP i t).2⟩ : ℍ) =
+        (t.val * dist (P.vertex i) (P.vertex (i + 1))),
+        by rw [P.side_def]; exact (eP i t).property⟩ : ℍ) =
       geodesicLine (geodesicBetween (Q.vertex i) (Q.vertex (i + 1)))
-        (t.1 * dist (Q.vertex i) (Q.vertex (i + 1))) := fun i t ↦ by
+        (t.val * dist (Q.vertex i) (Q.vertex (i + 1))) := fun i t ↦ by
     have hsymm : ((eP i).trans (Homeomorph.setCongr (P.side_def i).symm)).symm
         ⟨geodesicLine (geodesicBetween (P.vertex i) (P.vertex (i + 1)))
-          (t.1 * dist (P.vertex i) (P.vertex (i + 1))),
-          by rw [P.side_def]; exact (eP i t).2⟩ = t :=
+          (t.val * dist (P.vertex i) (P.vertex (i + 1))),
+          by rw [P.side_def]; exact (eP i t).property⟩ = t :=
       ((eP i).trans (Homeomorph.setCongr (P.side_def i).symm)).injective
         (by rw [Homeomorph.apply_symm_apply]; rfl)
     change ((eQ i) (((eP i).trans (Homeomorph.setCongr (P.side_def i).symm)).symm _) : ℍ) = _
@@ -672,7 +673,8 @@ theorem CompactConvexPolygon.exists_homeomorph_matching_sides
         hinv_v i (by rw [P.side_def]; exact right_mem_geodesicSegment _ _) h1 (hf_v1 i _)))
   exact ⟨Φ, fun i ↦ (hΦ i _ (by rw [P.side_def]; exact left_mem_geodesicSegment _ _)).trans
       (hf_v0 i _),
-    fun i t ht _ ↦ (hΦ i _ (by rw [P.side_def]; exact (eP i ⟨t, ht⟩).2)).trans (hf_val i ⟨t, ht⟩)⟩
+    fun i t ht _ ↦ (hΦ i _ (by rw [P.side_def]; exact (eP i ⟨t, ht⟩).property)).trans (hf_val i ⟨t,
+      ht⟩)⟩
 
 end PolygonSideMatching
 
@@ -1124,14 +1126,14 @@ def stripConvexBlend (h : ℝ ≃ₜ ℝ) (hh : StrictMono h) {B : ℝ} (hB : �
     let K : Set (ℝ × ℝ) := Set.Icc (u₀ - 1 - B) (u₀ + 1 + B) ×ˢ Set.Icc (r₀ - 1) (r₀ + 1)
     let hK_inst : CompactSpace K := isCompact_iff_compactSpace.1 (isCompact_Icc.prod isCompact_Icc)
     let eK_eq : K ≃ F '' K :=
-      { toFun := fun p ↦ ⟨F p.1, p.1, p.2, rfl⟩
-        invFun := fun q ↦ ⟨e.symm q.1, by
-          obtain ⟨p, hp, hFp⟩ := q.2
-          rwa [show e.symm q.1 = p from e.injective ((e.apply_symm_apply q.1).trans hFp.symm)]⟩
-        left_inv := fun p ↦ Subtype.ext (e.symm_apply_apply p.1)
-        right_inv := fun q ↦ Subtype.ext (e.apply_symm_apply q.1) }
+      { toFun := fun p ↦ ⟨F p.val, p.val, p.property, rfl⟩
+        invFun := fun q ↦ ⟨e.symm q.val, by
+          obtain ⟨p, hp, hFp⟩ := q.property
+          rwa [show e.symm q.val = p from e.injective ((e.apply_symm_apply q.val).trans hFp.symm)]⟩
+        left_inv := fun p ↦ Subtype.ext (e.symm_apply_apply p.val)
+        right_inv := fun q ↦ Subtype.ext (e.apply_symm_apply q.val) }
     let hK_homeo : K ≃ₜ F '' K := @Continuous.homeoOfEquivCompactToT2 _ _ _ _ hK_inst _ eK_eq
-      ((hF_cont.comp continuous_subtype_val).subtype_mk _)
+      ((hF_cont.comp continuous_subtypeVal).subtype_mk _)
     let U : Set (ℝ × ℝ) := Set.Ioo (u₀ - 1) (u₀ + 1) ×ˢ Set.Ioo (r₀ - 1) (r₀ + 1)
     have hU_sub : U ⊆ F '' K := fun q hq ↦ by
       have hFq : F (e.symm q) = q := e.apply_symm_apply q
@@ -1141,8 +1143,8 @@ def stripConvexBlend (h : ℝ ≃ₜ ℝ) (hh : StrictMono h) {B : ℝ} (hB : �
         ⟨by linarith [hq.2.1, h2], by linarith [hq.2.2, h2]⟩⟩, hFq⟩
     have hcont_on : ContinuousOn e.symm U := by
       rw [continuousOn_iff_continuous_domRestrict]
-      exact (continuous_subtype_val.comp (hK_homeo.symm.continuous.comp
-        (continuous_subtype_val.subtype_mk (fun x : U ↦ hU_sub x.2)))).congr fun _ ↦ rfl
+      exact (continuous_subtypeVal.comp (hK_homeo.symm.continuous.comp
+        (continuous_subtypeVal.subtype_mk (fun x : U ↦ hU_sub x.property)))).congr fun _ ↦ rfl
     exact hcont_on.continuousAt ((isOpen_Ioo.prod isOpen_Ioo).mem_nhds
       ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩)
   exact { toEquiv := e, continuous_toFun := hF_cont, continuous_invFun := hinv_cont }

@@ -13,8 +13,9 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.InnerProductSpace.Convex
 import TauCeti.Analysis.Convex.Differentiability
 import TauCeti.Analysis.Convex.FenchelMoreau
-import TauCeti.Analysis.Convex.Intrinsic
-import TauCeti.Analysis.Convex.SubgradientImage
+import TauCeti.Analysis.Convex.Subdifferential.Intrinsic
+import TauCeti.Analysis.Convex.Subgradient.Image
+import TauCeti.Data.EReal.Quantale
 
 /-!
 # Classical Essential Smoothness, Switching Duality, and Soloviov's Convexity Theorem
@@ -59,6 +60,11 @@ of $\Gamma_0(H)$ potentials with identical subdifferentials.
   `not_isRockafellarEssentiallySmooth_charIndicator_closedBall`,
   `exists_proper_lsc_not_convex_epigraph`,
   `exists_proper_isEssentiallySmooth_fenchelConjugate_not_convex_epigraph`.
+
+## References
+
+* Xianfu Wang, Heinz H. Bauschke, *The Bregman Proximal Average*, arXiv:2108.11440 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -87,29 +93,10 @@ private lemma sum_ereal_eq_coe {ι : Type*} (s : Finset ι) (a : ι → EReal)
         (fun j hj ↦ htop j (Finset.mem_cons_of_mem hj)),
       EReal.coe_toReal (htop i (Finset.mem_cons_self i t)) (hbot i (Finset.mem_cons_self i t))]
 
-private lemma coe_add_iSup {α : Sort*} (r : ℝ) (φ : α → EReal) :
-    (r : EReal) + (⨆ a, φ a) = ⨆ a, ((r : EReal) + φ a) := by
-  have h1 (u : EReal) : (r : EReal) + u = u - ((-r : ℝ) : EReal) := by
-    rw [sub_eq_add_neg, EReal.coe_neg, neg_neg, add_comm]
-  rw [h1, ← EReal.iSup_sub_coe]; exact iSup_congr fun a ↦ (h1 (φ a)).symm
-
-private lemma iSup_coe_add_iSup_coe {α β : Type*} [Nonempty α] [Nonempty β]
-    (p : α → ℝ) (q : β → ℝ) :
+private lemma iSup_coe_add_iSup_coe {α β : Type*} (p : α → ℝ) (q : β → ℝ) :
     (⨆ a, (p a : EReal)) + (⨆ b, (q b : EReal)) = ⨆ (a : α) (b : β), ((p a + q b : ℝ) : EReal) := by
-  set B : EReal := ⨆ b, (q b : EReal); obtain ⟨a₀⟩ := ‹Nonempty α›; obtain ⟨b₀⟩ := ‹Nonempty β›
-  have hB_bot : B ≠ ⊥ :=
-    ne_bot_of_gt ((EReal.bot_lt_coe (q b₀)).trans_le (le_iSup (fun b ↦ (q b : EReal)) b₀))
-  have hA_bot : (⨆ a, (p a : EReal)) ≠ ⊥ :=
-    ne_bot_of_gt ((EReal.bot_lt_coe (p a₀)).trans_le (le_iSup (fun a ↦ (p a : EReal)) a₀))
-  have hstep : (⨆ a, (p a : EReal)) + B = ⨆ a, ((p a : EReal) + B) := by
-    rcases eq_or_ne B ⊤ with hBt | hBt
-    · rw [hBt, EReal.add_top_of_ne_bot hA_bot]
-      exact (ciSup_const (a := (⊤ : EReal))).symm.trans
-        (iSup_congr fun a ↦ (EReal.add_top_of_ne_bot (EReal.coe_ne_bot (p a))).symm)
-    · rw [← EReal.coe_toReal hBt hB_bot, add_comm, coe_add_iSup]
-      exact iSup_congr fun _ ↦ add_comm _ _
-  rw [hstep]; exact iSup_congr fun a ↦ (coe_add_iSup (p a) fun b ↦ (q b : EReal)).trans
-    (iSup_congr fun b ↦ (EReal.coe_add (p a) (q b)).symm)
+  rw [AddQuantale.iSup_add_distrib]
+  simp only [AddQuantale.add_iSup_distrib, EReal.coe_add]
 
 private lemma sum_iSup_coe_eq_iSup_sum {ι : Type*} (D : ι → Type*) [∀ i, Nonempty (D i)]
     (s : Finset ι) (φ : ∀ i, D i → ℝ) :
@@ -133,14 +120,14 @@ private lemma sum_iSup_coe_eq_iSup_sum {ι : Type*} (D : ι → Type*) [∀ i, N
 private lemma fenchelConjugate_eq_iSup_ne_top {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] {f : H → EReal} (hbot : ∀ z, f z ≠ ⊥) (y : H) :
     fenchelConjugate (innerₗ H) f y =
-      ⨆ u : {z : H // f z ≠ ⊤}, ((⟪u.1, y⟫_ℝ - (f u.1).toReal : ℝ) : EReal) := by
+      ⨆ u : {z : H // f z ≠ ⊤}, ((⟪u.val, y⟫_ℝ - (f u.val).toReal : ℝ) : EReal) := by
   rw [TauCeti.fenchelConjugate_apply]; refine le_antisymm (iSup_le fun z ↦ ?_) (iSup_le fun u ↦ ?_)
   · rcases eq_or_ne (f z) ⊤ with hzt | hzt; · rw [hzt, EReal.sub_top]; exact bot_le
     refine le_trans ?_ (le_iSup (fun u : {z : H // f z ≠ ⊤} ↦
-      ((⟪u.1, y⟫_ℝ - (f u.1).toReal : ℝ) : EReal)) ⟨z, hzt⟩)
+      ((⟪u.val, y⟫_ℝ - (f u.val).toReal : ℝ) : EReal)) ⟨z, hzt⟩)
     rw [innerₗ_apply_apply, EReal.coe_sub, EReal.coe_toReal hzt (hbot z)]
-  · refine le_trans ?_ (le_iSup (fun z : H ↦ ((innerₗ H z y : ℝ) : EReal) - f z) u.1)
-    rw [innerₗ_apply_apply, EReal.coe_sub, EReal.coe_toReal u.2 (hbot u.1)]
+  · refine le_trans ?_ (le_iSup (fun z : H ↦ ((innerₗ H z y : ℝ) : EReal) - f z) u.val)
+    rw [innerₗ_apply_apply, EReal.coe_sub, EReal.coe_toReal u.property (hbot u.val)]
 
 private lemma tendsto_inv_add_two : Tendsto (fun k : ℕ ↦ ((k : ℝ) + 2)⁻¹) atTop (𝓝 (0 : ℝ)) :=
   (tendsto_inv_atTop_zero.comp <| (tendsto_natCast_atTop_atTop.comp
@@ -229,7 +216,7 @@ theorem fenchelConjugate_erealDomSub_sum {H : Type*} [NormedAddCommGroup H]
     rw [hsub_eq, show (∑ i, TauCeti.fenchelConjugate (innerₗ H) (f i) y) =
         ∑ i ∈ Finset.univ, ⨆ u : D i, ((⟪(u : H), y⟫_ℝ - (f i u).toReal : ℝ) : EReal) from
       Finset.sum_congr rfl fun i _ ↦ fenchelConjugate_eq_iSup_ne_top (hf i).ne_bot y,
-      sum_iSup_coe_eq_iSup_sum, coe_add_iSup]
+      sum_iSup_coe_eq_iSup_sum, AddQuantale.add_iSup_distrib]
     refine iSup_congr fun u ↦ ?_
     rw [show innerₗ H y (x₀ + ∑ i, (u i : H)) = ⟪y, x₀⟫_ℝ + ∑ i, ⟪(u i : H), y⟫_ℝ by
       rw [innerₗ_apply_apply, inner_add_right, inner_sum]
@@ -241,13 +228,18 @@ theorem fenchelConjugate_erealDomSub_sum {H : Type*} [NormedAddCommGroup H]
       (⨆ y : H, ((((innerₗ H y (x₀ + ∑ i, (u i : H)) : ℝ) : EReal) -
           TauCeti.fenchelConjugate (innerₗ H) g y) - ((∑ i, (f i (u i)).toReal : ℝ) : EReal))) =
         g (x₀ + ∑ i, (u i : H)) - ∑ i, f i (u i) := by
-    rw [EReal.iSup_sub_coe, ← TauCeti.fenchelConjugate_apply,
-      congrFun hg.biconjugate_eq (x₀ + ∑ i, (u i : H)), sum_ereal_eq_coe Finset.univ
-        (fun i ↦ f i (u i)) (fun i _ ↦ (hf i).ne_bot _) (fun i _ ↦ (u i).2)]
+    have hsub_sup : (⨆ y : H, ((((innerₗ H y (x₀ + ∑ i, (u i : H)) : ℝ) : EReal) -
+          TauCeti.fenchelConjugate (innerₗ H) g y) - ((∑ i, (f i (u i)).toReal : ℝ) : EReal))) =
+        TauCeti.fenchelConjugate (innerₗ H) (TauCeti.fenchelConjugate (innerₗ H) g)
+          (x₀ + ∑ i, (u i : H)) - ((∑ i, (f i (u i)).toReal : ℝ) : EReal) := by
+      rw [TauCeti.fenchelConjugate_apply, sub_eq_add_neg, AddQuantale.iSup_add_distrib]
+      exact iSup_congr fun _ ↦ sub_eq_add_neg _ _
+    rw [hsub_sup, congrFun hg.biconjugate_eq (x₀ + ∑ i, (u i : H)), sum_ereal_eq_coe Finset.univ
+      (fun i ↦ f i (u i)) (fun i _ ↦ (hf i).ne_bot _) (fun i _ ↦ (u i).property)]
   conv_lhs => enter [1, u]; rw [hstep2 u]
   exact le_antisymm
     (iSup_le fun u ↦ le_iSup₂ (f := fun (x : ι → H) (_ : ∀ i, f i (x i) ≠ ⊤) ↦
-      g (x₀ + ∑ i, x i) - ∑ i, f i (x i)) (fun i ↦ (u i : H)) (fun i ↦ (u i).2))
+      g (x₀ + ∑ i, x i) - ∑ i, f i (x i)) (fun i ↦ (u i : H)) (fun i ↦ (u i).property))
     (iSup₂_le fun x hx ↦ le_iSup (fun u : ∀ i, D i ↦ g (x₀ + ∑ i, (u i : H)) - ∑ i, f i (u i))
       (fun i ↦ ⟨x i, hx i⟩))
 
@@ -583,36 +575,15 @@ theorem IsEssentiallySmooth.hasGradientAt_toReal_of_mem_interior {f : H → ERea
     (hx : x ∈ interior {z : H | f z ≠ ⊤}) :
     ∃ w : H, subdifferential (innerₗ H) f x = {w} ∧
       HasGradientAt (fun z ↦ (f z).toReal) w x := by
-  classical
-  let T : H → H := fun z ↦ if h : (subdifferential (innerₗ H) f z).Nonempty then h.some else 0
-  have hT_mem {z : H} (hz : z ∈ interior {u : H | f u ≠ ⊤}) :
-      T z ∈ subdifferential (innerₗ H) f z := by
-    have hne := TauCeti.nonempty_subdifferential_of_mem_interior hf.convex_epigraph hf.ne_bot hz
-    simp only [T, hne, ↓reduceDIte]; exact hne.some_mem
-  have hT_eq {z : H} (hz : z ∈ interior {u : H | f u ≠ ⊤}) :
-      subdifferential (innerₗ H) f z = {T z} := by
-    ext y; rw [mem_singleton_iff]
-    exact ⟨fun hy ↦ hs.isAtMostSingleValued_subdifferential z hy (hT_mem hz),
-      fun hy ↦ hy ▸ hT_mem hz⟩
-  obtain ⟨r, hr, hrD⟩ := nhds_basis_closedBall.mem_iff.mp (isOpen_interior.mem_nhds hx)
-  have hG_comp := TauCeti.isCompact_setOf_mem_subdifferential hf.convex_epigraph hf.ne_bot
-    (isCompact_closedBall x r) hrD
-  have hT_cont : ContinuousAt T x := by
-    rw [ContinuousAt, tendsto_iff_seq_tendsto]; intro u hu; by_contra hnot
-    obtain ⟨V, hV_nhds, hfreq⟩ := Filter.not_tendsto_iff_exists_frequently_notMem.mp hnot
-    obtain ⟨ε, hε, hball_V⟩ := Metric.mem_nhds_iff.mp hV_nhds
-    obtain ⟨φ, hφ_mono, hφ_prop⟩ := Filter.extraction_of_frequently_atTop
-      (hfreq.and_eventually (hu.eventually (closedBall_mem_nhds x hr)))
-    obtain ⟨⟨p₁, p₂⟩, hp_mem, ψ, hψ_mono, hψ_lim⟩ := hG_comp.tendsto_subseq
-      (x := fun j ↦ (u (φ j), T (u (φ j)))) fun j ↦ ⟨(hφ_prop j).2, hT_mem (hrD (hφ_prop j).2)⟩
-    have hp₁ : p₁ = x := tendsto_nhds_unique (continuous_fst.continuousAt.tendsto.comp hψ_lim)
-      (hu.comp (hφ_mono.comp hψ_mono).tendsto_atTop)
-    subst p₁; have hp₂ : p₂ = T x := mem_singleton_iff.mp (hT_eq hx ▸ hp_mem.2); subst p₂
-    obtain ⟨j, hj⟩ := ((continuous_snd.continuousAt.tendsto.comp hψ_lim).eventually
-      (ball_mem_nhds (T x) hε)).exists
-    exact (hφ_prop (ψ j)).1 (hball_V hj)
-  exact ⟨T x, hT_eq hx, TauCeti.hasGradientAt_toReal_of_continuousAt_subgradient hT_cont <|
-    Filter.eventually_of_mem (isOpen_interior.mem_nhds hx) fun _ hz ↦ hT_mem hz⟩
+  have hd : DifferentiableAt ℝ (fun z ↦ (f z).toReal) x :=
+    (TauCeti.differentiableAt_toReal_iff_subsingleton_subdifferential hf.convex_epigraph
+      hf.ne_bot hx).mpr (hs.isAtMostSingleValued_subdifferential x)
+  have hmem : gradient (fun z ↦ (f z).toReal) x ∈ subdifferential (innerₗ H) f x :=
+    TauCeti.gradient_toReal_mem_subdifferential hf.convex_epigraph hf.ne_bot
+      (interior_subset hx) hd
+  refine ⟨gradient (fun z ↦ (f z).toReal) x, ?_, hd.hasGradientAt⟩
+  ext y; rw [mem_singleton_iff]
+  exact ⟨fun hy ↦ hs.isAtMostSingleValued_subdifferential x hy hmem, fun hy ↦ hy ▸ hmem⟩
 
 /-- In finite dimensions, if $f \in \Gamma_0(H)$ is essentially smooth, then
 $z \mapsto (f(z))_{\mathbb{R}}$ is Fréchet differentiable on $\mathrm{int}(\mathrm{dom}\,f)$. -/
@@ -680,31 +651,8 @@ interior of the effective domain of a convex function $g > -\infty$ has a nonemp
 subdifferential: $\mathrm{ri}(\mathrm{dom}\,g) \subseteq \mathrm{dom}(\partial g)$. -/
 theorem intrinsicInterior_effDom_subset_effectiveDomain_subdifferential {g : H → EReal}
     (hg_conv : Convex ℝ {p : H × ℝ | g p.1 ≤ (p.2 : EReal)}) (hg_bot : ∀ x, g x ≠ ⊥) :
-    intrinsicInterior ℝ {x : H | g x ≠ ⊤} ⊆ effectiveDomain (subdifferential (innerₗ H) g) := by
-  intro x₀ hx₀; let D : Set H := {x : H | g x ≠ ⊤}
-  have hx₀_D : x₀ ∈ D := intrinsicInterior_subset hx₀
-  let V : Submodule ℝ H := (affineSpan ℝ D).direction
-  let g₀ : V → EReal := fun v ↦ g (x₀ + (v : H))
-  have hg₀_conv : Convex ℝ {p : V × ℝ | g₀ p.1 ≤ (p.2 : EReal)} := by
-    intro ⟨v₁, t₁⟩ h₁ ⟨v₂, t₂⟩ h₂ a b ha hb hab
-    simp only [mem_ofPred_eq, Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul, g₀, Submodule.coe_add,
-      Submodule.coe_smul_of_tower] at h₁ h₂ ⊢
-    have hc := hg_conv (x := (x₀ + (v₁ : H), t₁)) (y := (x₀ + (v₂ : H), t₂)) h₁ h₂ ha hb hab
-    simp only [mem_ofPred_eq, Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul] at hc
-    rwa [show a • (x₀ + (v₁ : H)) + b • (x₀ + (v₂ : H)) = x₀ + (a • (v₁ : H) + b • (v₂ : H)) by
-      rw [smul_add, smul_add, add_add_add_comm, ← add_smul, hab, one_smul]] at hc
-  obtain ⟨w, hw⟩ := TauCeti.nonempty_subdifferential_of_mem_interior hg₀_conv
-    (fun v ↦ hg_bot (x₀ + (v : H)))
-    (mem_interior_iff_mem_nhds.mpr (TauCeti.setOf_add_mem_mem_nhds_of_mem_intrinsicInterior hx₀))
-  refine ⟨(w : H), (TauCeti.mem_subdifferential_iff_forall_toReal_add_le (innerₗ H) hg_bot
-    hx₀_D).mpr fun z hz ↦ ?_⟩
-  let v : V := ⟨z - x₀,
-    AffineSubspace.vsub_mem_direction (subset_affineSpan ℝ D hz) (subset_affineSpan ℝ D hx₀_D)⟩
-  have hsub := TauCeti.toReal_add_le_toReal_of_mem_subdifferential (innerₗ V) hw
-    (show g₀ v ≠ ⊤ by dsimp only [g₀, v]; rwa [add_sub_cancel])
-  simp only [innerₗ_apply_apply, sub_zero, Submodule.coe_inner, g₀, v, Submodule.coe_zero,
-    add_zero, add_sub_cancel] at hsub
-  simpa only [innerₗ_apply_apply] using hsub
+    intrinsicInterior ℝ {x : H | g x ≠ ⊤} ⊆ effectiveDomain (subdifferential (innerₗ H) g) :=
+  fun x hx ↦ TauCeti.nonempty_subdifferential_of_mem_intrinsicInterior hg_conv (hg_bot x) hx
 
 /-- `InGamma0` specialization of relative-interior subdifferentiability:
 $\mathrm{ri}(\mathrm{dom}\,g) \subseteq \mathrm{dom}(\partial g)$. -/
@@ -809,7 +757,8 @@ theorem biconjugate_eq_of_isEssentiallySmooth_fenchelConjugate {f : H → EReal}
     hDg_conv.openSegment_intrinsicInterior_intrinsicClosure_subset_intrinsicInterior
       hx₀_ri (subset_intrinsicClosure hgx_D) ⟨t n, 1 - t n, ht_pos n, h1t_pos n, by ring, rfl⟩
   have hu_eq (n : ℕ) : f (u n) = g (u n) := (heq_on_sub
-    (hg.intrinsicInterior_effDom_subset_effectiveDomain_subdifferential (hu_ri n))).symm
+    (TauCeti.nonempty_subdifferential_of_mem_intrinsicInterior hg.convex_epigraph (hg.ne_bot _)
+      (hu_ri n))).symm
   have hu_lim : Tendsto u atTop (𝓝 x) := by
     simpa [u, sub_zero, zero_smul, one_smul, zero_add] using (tendsto_inv_add_two.smul_const x₀).add
       (((tendsto_const_nhds (x := (1 : ℝ))).sub tendsto_inv_add_two).smul_const x)
@@ -881,17 +830,17 @@ theorem lowerSemicontinuous_and_isStronglyConvexWith_of_eq_iSup_add_sub
   let Dk : Type _ := {z : H // TauCeti.fenchelConjugate (innerₗ H) k z ≠ ⊤}
   obtain ⟨y₀, hy₀⟩ := hg.exists_ne_top; obtain ⟨w₀, hw₀⟩ := hk.fenchelConjugate.exists_ne_top
   have : Nonempty Dg := ⟨⟨y₀, hy₀⟩⟩; have : Nonempty Dk := ⟨⟨w₀, hw₀⟩⟩
-  let c : Dg × Dk → ℝ := fun p ↦ ⟪p.1.1, p.2.1⟫_ℝ + qlam p.1.1 - (g p.1.1).toReal -
-    (TauCeti.fenchelConjugate (innerₗ H) k p.2.1).toReal
-  let slope : Dg × Dk → H := fun p ↦ p.2.1 + lam • p.1.1
+  let c : Dg × Dk → ℝ := fun p ↦ ⟪p.1.val, p.2.val⟫_ℝ + qlam p.1.val - (g p.1.val).toReal -
+    (TauCeti.fenchelConjugate (innerₗ H) k p.2.val).toReal
+  let slope : Dg × Dk → H := fun p ↦ p.2.val + lam • p.1.val
   let ξ : H → EReal := fun x ↦ ⨆ p : Dg × Dk, ((⟪x, slope p⟫_ℝ + c p : ℝ) : EReal)
   have hξ_bot (x : H) : ξ x ≠ ⊥ := ne_bot_of_gt ((EReal.bot_lt_coe _).trans_le
     (le_iSup (fun p : Dg × Dk ↦ ((⟪x, slope p⟫_ℝ + c p : ℝ) : EReal)) (⟨y₀, hy₀⟩, ⟨w₀, hw₀⟩)))
   have hf_decomp (x : H) : f x = ξ x + (qlam x : EReal) := by
     rw [heq x]
     have hterm (y : H) (hy : g y ≠ ⊤) : h (x + y) - g y =
-        (qlam x : EReal) + ⨆ z : Dk, ((⟪x, z.1 + lam • y⟫_ℝ + (⟪y, z.1⟫_ℝ + qlam y -
-          (g y).toReal - (TauCeti.fenchelConjugate (innerₗ H) k z.1).toReal) : ℝ) : EReal) := by
+        (qlam x : EReal) + ⨆ z : Dk, ((⟪x, z.val + lam • y⟫_ℝ + (⟪y, z.val⟫_ℝ + qlam y -
+          (g y).toReal - (TauCeti.fenchelConjugate (innerₗ H) k z.val).toReal) : ℝ) : EReal) := by
       have hh_eq : h (x + y) = TauCeti.fenchelConjugate (innerₗ H)
           (TauCeti.fenchelConjugate (innerₗ H) k) (x + y) + (qlam (x + y) : EReal) := by
         rw [congrFun hk.biconjugate_eq (x + y)]; exact EReal.sub_add_cancel.symm
@@ -901,21 +850,23 @@ theorem lowerSemicontinuous_and_isStronglyConvexWith_of_eq_iSup_add_sub
       have hgy_eq : g y = (rgy : EReal) := (EReal.coe_toReal hy (hg.ne_bot y)).symm
       rw [hh_eq, hgy_eq, sub_eq_add_neg, add_assoc, ← EReal.coe_neg, ← EReal.coe_add,
         fenchelConjugate_eq_iSup_ne_top hk.fenchelConjugate.ne_bot (x + y),
-        add_comm _ ((qlam (x + y) + -rgy : ℝ) : EReal), coe_add_iSup, coe_add_iSup]
+        add_comm _ ((qlam (x + y) + -rgy : ℝ) : EReal), AddQuantale.add_iSup_distrib,
+        AddQuantale.add_iSup_distrib]
       refine iSup_congr fun z ↦ ?_
       rw [← EReal.coe_add, ← EReal.coe_add, EReal.coe_eq_coe_iff, hqlam_add,
-        inner_add_right, real_inner_comm x z.1, real_inner_comm y z.1, inner_add_right]; ring
+        inner_add_right, real_inner_comm x z.val, real_inner_comm y z.val, inner_add_right]; ring
     have hsup_eq :
-        (⨆ (y : H) (_ : g y ≠ ⊤), (h (x + y) - g y)) = ⨆ u : Dg, (h (x + u.1) - g u.1) :=
-      le_antisymm (iSup₂_le fun y hy ↦ le_iSup (fun u : Dg ↦ h (x + u.1) - g u.1) ⟨y, hy⟩)
-        (iSup_le fun u ↦ le_iSup₂ (f := fun (y : H) (_ : g y ≠ ⊤) ↦ h (x + y) - g y) u.1 u.2)
-    rw [hsup_eq]; conv_lhs => enter [1, u]; rw [hterm u.1 u.2]
-    rw [← coe_add_iSup, add_comm]; congr 1
+        (⨆ (y : H) (_ : g y ≠ ⊤), (h (x + y) - g y)) = ⨆ u : Dg, (h (x + u.val) - g u.val) :=
+      le_antisymm (iSup₂_le fun y hy ↦ le_iSup (fun u : Dg ↦ h (x + u.val) - g u.val) ⟨y, hy⟩)
+        (iSup_le fun u ↦ le_iSup₂ (f :=
+            fun (y : H) (_ : g y ≠ ⊤) ↦ h (x + y) - g y) u.val u.property)
+    rw [hsup_eq]; conv_lhs => enter [1, u]; rw [hterm u.val u.property]
+    rw [← AddQuantale.add_iSup_distrib, add_comm]; congr 1
     exact le_antisymm
       (iSup₂_le fun u z ↦ le_iSup (fun p : Dg × Dk ↦ ((⟪x, slope p⟫_ℝ + c p : ℝ) : EReal)) (u, z))
       (iSup_le fun ⟨u, z⟩ ↦ le_iSup₂ (f := fun (u : Dg) (z : Dk) ↦
-        ((⟪x, z.1 + lam • u.1⟫_ℝ + (⟪u.1, z.1⟫_ℝ + qlam u.1 - (g u.1).toReal -
-          (TauCeti.fenchelConjugate (innerₗ H) k z.1).toReal) : ℝ) : EReal)) u z)
+        ((⟪x, z.val + lam • u.val⟫_ℝ + (⟪u.val, z.val⟫_ℝ + qlam u.val - (g u.val).toReal -
+          (TauCeti.fenchelConjugate (innerₗ H) k z.val).toReal) : ℝ) : EReal)) u z)
   have hξ_lsc : LowerSemicontinuous ξ := lowerSemicontinuous_iSup fun _ ↦
     (continuous_coe_real_ereal.comp
       ((continuous_id.inner continuous_const).add continuous_const)).lowerSemicontinuous

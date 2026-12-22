@@ -28,6 +28,11 @@ first variation of the fractional `s`-perimeter.
   vector field `X ∈ C¹(ℝⁿ, ℝⁿ)` producing bi-Lipschitz orientation-preserving `C¹` diffeomorphisms.
 * `TauCeti.PDE.integral_regularized_divergence_split`: Gauss–Green divergence splitting for the
   regularized kernel `(‖x - y‖² + ε²) ^ (-(n + s) / 2)`.
+
+## References
+
+* Vesa Julin, Giampiero Palatucci, *A counterexample to the fractional Michael-Simon
+  inequality*, arXiv:2610.27973 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -171,8 +176,10 @@ lemma exists_cutoff_c1_diffeomorph_family
   refine ⟨Y, R, δ, L, hR_pos, by positivity, hR₀.trans (Metric.ball_subset_ball (le_max_left _ _)),
     hY_cd, χ.hasCompactSupport.smul_right, hL,
     fun x hx ↦ by simp [Y, χ.one_of_mem_closedBall (Metric.ball_subset_closedBall hx)],
-    fun t ht ↦ ⟨ContDiff.exists_diffeomorph_apply_eq_add_of_lipschitzWith
-      (hY_cd.const_smul t) le_rfl (hlip t) (hlt_one t ht), fun x ↦ ?_, fun x y ↦ ?_⟩⟩
+    fun t ht ↦ ⟨⟨(hlip t).idAddDiffeomorph (hlt_one t ht) (hY_cd.const_smul t) le_rfl,
+      fun x ↦ congrFun
+        ((hlip t).coe_idAddDiffeomorph (hlt_one t ht) (hY_cd.const_smul t) le_rfl) x⟩,
+      fun x ↦ ?_, fun x y ↦ ?_⟩⟩
   · have hY_diff : DifferentiableAt ℝ Y x := hY_cd.differentiable one_ne_zero x
     rw [det_fderiv_eq_det_jacTranspose, jacTranspose_id_add_smul hY_diff t]
     let g : ℝ → ℝ := fun s ↦ (1 + s • jacTranspose Y x).det

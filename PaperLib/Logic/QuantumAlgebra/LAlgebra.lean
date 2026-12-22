@@ -695,15 +695,15 @@ lemma lMul_mem (S : Subalgebra X) {x y : X} (hx : x ∈ S) (hy : y ∈ S) : lMul
 instance instLAlgebra (S : Subalgebra X) : LAlgebra S where
   one := ⟨1, S.one_mem⟩
   le x y := (x : X) ≤ (y : X)
-  lMul x y := ⟨lMul x.1 y.1, S.lMul_mem x.2 y.2⟩
-  one_lMul x := by exact Subtype.ext (one_lMul x.1)
-  lMul_one x := by exact Subtype.ext (lMul_one x.1)
-  lMul_self x := by exact Subtype.ext (lMul_self x.1)
-  cycloid x y z := by exact Subtype.ext (cycloid x.1 y.1 z.1)
+  lMul x y := ⟨lMul x.val y.val, S.lMul_mem x.property y.property⟩
+  one_lMul x := by exact Subtype.ext (one_lMul x.val)
+  lMul_one x := by exact Subtype.ext (lMul_one x.val)
+  lMul_self x := by exact Subtype.ext (lMul_self x.val)
+  cycloid x y z := by exact Subtype.ext (cycloid x.val y.val z.val)
   lMul_antisymm {x y} h1 h2 := by
     exact Subtype.ext (lMul_antisymm (congrArg Subtype.val h1) (congrArg Subtype.val h2))
   le_iff_lMul_eq_one x y := by
-    refine (le_iff_lMul_eq_one x.1 y.1).trans ?_
+    refine (le_iff_lMul_eq_one x.val y.val).trans ?_
     exact ⟨fun h ↦ Subtype.ext h, fun h ↦ congrArg Subtype.val h⟩
 
 @[simp, norm_cast]
@@ -734,14 +734,14 @@ instance instKLAlgebra {X : Type*} [KLAlgebra X] (S : Subalgebra X) : KLAlgebra 
   lMul_lMul_self x y := by
     apply Subtype.ext
     rw [coe_lMul, coe_lMul, coe_one]
-    exact KLAlgebra.lMul_lMul_self x.1 y.1
+    exact KLAlgebra.lMul_lMul_self x.val y.val
 
 /-- Subalgebra of a `CKLAlgebra` is a `CKLAlgebra`. -/
 instance instCKLAlgebra {X : Type*} [CKLAlgebra X] (S : Subalgebra X) : CKLAlgebra S where
   lMul_left_comm x y z := by
     apply Subtype.ext
     rw [coe_lMul, coe_lMul, coe_lMul, coe_lMul]
-    exact CKLAlgebra.lMul_left_comm x.1 y.1 z.1
+    exact CKLAlgebra.lMul_left_comm x.val y.val z.val
 
 /-- Subalgebra of a `HilbertAlgebra` is a `HilbertAlgebra`. -/
 instance instHilbertAlgebra {X : Type*} [HilbertAlgebra X] (S : Subalgebra X) :
@@ -749,7 +749,7 @@ instance instHilbertAlgebra {X : Type*} [HilbertAlgebra X] (S : Subalgebra X) :
   lMul_self_distrib x y z := by
     apply Subtype.ext
     rw [coe_lMul, coe_lMul, coe_lMul, coe_lMul, coe_lMul]
-    exact HilbertAlgebra.lMul_self_distrib x.1 y.1 z.1
+    exact HilbertAlgebra.lMul_self_distrib x.val y.val z.val
 
 end LAlgebra.Subalgebra
 

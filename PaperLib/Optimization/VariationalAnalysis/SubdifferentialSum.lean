@@ -49,6 +49,9 @@ standard Lean axioms.
   4147–4161, `doi:10.1090/s0002-9947-1995-1307998-0`.
 - J.-P. Penot, *Calculus Without Derivatives*, Graduate Texts in Mathematics, vol. 266, Springer,
   New York, 2012, `doi:10.1007/978-1-4614-4538-8`.
+* M. Ivanov, M. Konstantinov, N. Zlateva, *Subdifferential determination of a primal lower
+  regular function on a Banach space*, arXiv:2502.13466 (2025) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -202,7 +205,7 @@ theorem clarkeRockafellarSubdiff_add_coe_subset {E : Type*} [NormedAddCommGroup 
   -- Step 4: Extend `0` from `⊥` via Hahn--Banach and bound `‖q‖ ≤ K + ‖p‖`.
   obtain ⟨q₀, _, hq₀⟩ := exists_extension_of_le_sublinear
     (LinearMap.toPMap (0 : E →ₗ[ℝ] ℝ) ⊥) θ hθ_hom hθ_add fun z ↦ by
-      have hz : (z : E) = 0 := (Submodule.mem_bot ℝ).1 z.2
+      have hz : (z : E) = 0 := (Submodule.mem_bot ℝ).1 z.property
       change (0 : ℝ) ≤ θ (z : E); rw [hz, hθ_zero]
   let q : E →L[ℝ] ℝ := q₀.mkContinuous (K + ‖p‖) fun w ↦ by
     rw [Real.norm_eq_abs, abs_le]
@@ -307,7 +310,8 @@ theorem isClosed_preimage_toStrongDual_clarkeRockafellarSubdiff {E : Type*}
     exact ⟨fun ⟨_, _, h⟩ i ↦ h i, fun h ↦ ⟨hbot, htop, h⟩⟩
   rw [heq]
   exact isClosed_iInter fun h ↦
-    isClosed_le (continuous_coe_real_ereal.comp (WeakDual.eval_continuous h)) continuous_const
+    isClosed_le (continuous_coe_real_ereal.comp (WeakDual.continuous_eval continuous_id h))
+      continuous_const
 
 /-- The Clarke--Rockafellar subdifferential $\partial f(x)$ is convex in $E^*$. -/
 theorem convex_clarkeRockafellarSubdiff {E : Type*} [SeminormedAddCommGroup E]

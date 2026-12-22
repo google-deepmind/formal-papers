@@ -64,6 +64,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Cambridge University Press (2006), doi:10.1017/cbo9780511755149.
 * Y. Zhao, *Graph Theory and Additive Combinatorics*, Cambridge University Press (2023),
   doi:10.1017/9781009310956.
+* Jacob Fox, Sammy Luo, Huy Tuan Pham, Yunkun Zhou, *Small subsets with large sumset: Beyond the
+  Cauchy--Davenport bound*, arXiv:2210.07196 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -152,7 +154,7 @@ private lemma exists_greedy_saturation_list {G : Type*} [AddCommGroup G] [Decida
 
 private lemma toFinset_map_subset_image_getElem {α β : Type*} [DecidableEq β]
     (L : List α) (f : α → β) :
-    (L.map f).toFinset ⊆ univ.image (fun i : Fin L.length ↦ f L[i.1]) := by
+    (L.map f).toFinset ⊆ univ.image (fun i : Fin L.length ↦ f L[i.val]) := by
   intro b hb
   simp only [List.mem_toFinset, List.mem_map] at hb
   rcases hb with ⟨q, hq, rfl⟩
@@ -171,10 +173,10 @@ private lemma exists_semiDiag_saturation_pairs {G : Type*} [AddCommGroup G] [Dec
   obtain ⟨L, hinv, hempty⟩ :=
     exists_greedy_saturation_list S T (greedyUncovered S T []).card [] hinv0 rfl
   let m := L.length
-  let s : Fin m → G := fun i ↦ (L[i.1]).1
-  let t : Fin m → G := fun i ↦ (L[i.1]).2
+  let s : Fin m → G := fun i ↦ (L[i.val]).1
+  let t : Fin m → G := fun i ↦ (L[i.val]).2
   have hmem : ∀ i : Fin m, s i ∈ S ∧ t i ∈ T := fun i ↦
-    hinv.1 (L[i.1]) (List.getElem_mem i.2)
+    hinv.1 (L[i.val]) (List.getElem_mem i.isLt)
   have hs_sub : univ.image s ⊆ S := image_subset_iff.mpr fun i _ ↦ (hmem i).1
   have ht_sub : univ.image t ⊆ T := image_subset_iff.mpr fun i _ ↦ (hmem i).2
   -- Step 2: Show the resulting coordinate projections saturate `S + T`.
@@ -196,24 +198,24 @@ private lemma exists_semiDiag_saturation_pairs {G : Type*} [AddCommGroup G] [Dec
   · intro i j k heq
     by_contra hlt
     push Not at hlt
-    have hj_take : t j ∈ ((L.take k.1).map Prod.snd).toFinset := by
+    have hj_take : t j ∈ ((L.take k.val).map Prod.snd).toFinset := by
       simp only [List.mem_toFinset, List.mem_map, List.mem_take_iff_getElem]
-      exact ⟨L[j.1], ⟨j.1, by omega, rfl⟩, rfl⟩
-    have hbad : (L[k.1]).1 + (L[k.1]).2 ∈ S + ((L.take k.1).map Prod.snd).toFinset := by
+      exact ⟨L[j.val], ⟨j.val, by omega, rfl⟩, rfl⟩
+    have hbad : (L[k.val]).1 + (L[k.val]).2 ∈ S + ((L.take k.val).map Prod.snd).toFinset := by
       change s k + t k ∈ _
       rw [← heq]
       exact mem_add.mpr ⟨s i, (hmem i).1, t j, hj_take, rfl⟩
-    exact hinv.2 k.1 k.2 (mem_union_right _ hbad)
+    exact hinv.2 k.val k.isLt (mem_union_right _ hbad)
   · have hcol_lt : ∀ a b : Fin m, a < b → s a = s b → False := by
       intro a b hab hsab
-      have ha_take : s a ∈ ((L.take b.1).map Prod.fst).toFinset := by
+      have ha_take : s a ∈ ((L.take b.val).map Prod.fst).toFinset := by
         simp only [List.mem_toFinset, List.mem_map, List.mem_take_iff_getElem]
-        exact ⟨L[a.1], ⟨a.1, by omega, rfl⟩, rfl⟩
-      have hbad : (L[b.1]).1 + (L[b.1]).2 ∈ ((L.take b.1).map Prod.fst).toFinset + T := by
+        exact ⟨L[a.val], ⟨a.val, by omega, rfl⟩, rfl⟩
+      have hbad : (L[b.val]).1 + (L[b.val]).2 ∈ ((L.take b.val).map Prod.fst).toFinset + T := by
         change s b + t b ∈ _
         rw [← hsab]
         exact mem_add.mpr ⟨s a, ha_take, t b, (hmem b).2, rfl⟩
-      exact hinv.2 b.1 b.2 (mem_union_left _ hbad)
+      exact hinv.2 b.val b.isLt (mem_union_left _ hbad)
     intro i k heq
     have hsi_eq : s i = s k := add_right_cancel heq
     rcases lt_trichotomy i k with hik | rfl | hki
@@ -501,12 +503,14 @@ theorem exists_subset_add_eq_union_card_le_rpow {p : ℕ} (hp : p.Prime) {lam : 
     LinearEquiv.ofFinrankEq H (Fin d → ZMod p) (by simp [d])
   have hS₀_in_H : ∀ x ∈ S₀, x ∈ H := fun x hx ↦ Submodule.subset_span (hS₀_sub_W hx)
   have hT₀_in_H : ∀ y ∈ T₀, y ∈ H := fun y hy ↦ Submodule.subset_span (hT₀_sub_W hy)
-  let SH : Finset (Fin d → ZMod p) := S₀.attach.image (fun x ↦ e ⟨x.1, hS₀_in_H x.1 x.2⟩)
-  let TH : Finset (Fin d → ZMod p) := T₀.attach.image (fun y ↦ e ⟨y.1, hT₀_in_H y.1 y.2⟩)
+  let SH : Finset (Fin d → ZMod p) :=
+    S₀.attach.image (fun x ↦ e ⟨x.val, hS₀_in_H x.val x.property⟩)
+  let TH : Finset (Fin d → ZMod p) :=
+    T₀.attach.image (fun y ↦ e ⟨y.val, hT₀_in_H y.val y.property⟩)
   obtain ⟨SH', hSH'_sub, TH', hTH'_sub, hHT_cov, hHT_card⟩ :=
     exists_subset_add_eq_union_card_le_pow hp SH TH
   -- Step 4: Pull the saturating subsets `SH'`, `TH'` back to `S'`, `T'` and deduce the bound.
-  let lift : (Fin d → ZMod p) → (Fin n → ZMod p) := fun u ↦ (e.symm u).1
+  let lift : (Fin d → ZMod p) → (Fin n → ZMod p) := fun u ↦ (e.symm u).val
   let S' : Finset (Fin n → ZMod p) := SH'.image (fun u ↦ lift u + s₀)
   let T' : Finset (Fin n → ZMod p) := TH'.image (fun v ↦ lift v + t₀)
   have hS'_sub : S' ⊆ S := by
@@ -546,11 +550,11 @@ theorem exists_subset_add_eq_union_card_le_rpow {p : ℕ} (hp : p.Prime) {lam : 
         t₁, ht₁, ?_⟩)
       have he_eq : e.symm (u' + e ⟨t₁ - t₀, hT₀_in_H _ hy⟩) = e.symm (u₀ + v₀) :=
         congrArg e.symm huv_eq
-      have hval : (e.symm u').1 + (t₁ - t₀) = (s - s₀) + (t - t₀) := by
+      have hval : (e.symm u').val + (t₁ - t₀) = (s - s₀) + (t - t₀) := by
         simpa [map_add, Submodule.coe_add, u₀, v₀] using congrArg Subtype.val he_eq
       dsimp only [lift]
-      calc (e.symm u').1 + s₀ + t₁
-          = ((e.symm u').1 + (t₁ - t₀)) + (s₀ + t₀) := by abel
+      calc (e.symm u').val + s₀ + t₁
+          = ((e.symm u').val + (t₁ - t₀)) + (s₀ + t₀) := by abel
         _ = ((s - s₀) + (t - t₀)) + (s₀ + t₀) := by rw [hval]
         _ = s + t := by abel
     · rcases mem_add.mp h2 with ⟨u, hu, v', hv', huv_eq⟩
@@ -560,11 +564,11 @@ theorem exists_subset_add_eq_union_card_le_rpow {p : ℕ} (hp : p.Prime) {lam : 
         lift v' + t₀, mem_image.mpr ⟨v', hv', rfl⟩, ?_⟩)
       have he_eq : e.symm (e ⟨s₁ - s₀, hS₀_in_H _ hx⟩ + v') = e.symm (u₀ + v₀) :=
         congrArg e.symm huv_eq
-      have hval : (s₁ - s₀) + (e.symm v').1 = (s - s₀) + (t - t₀) := by
+      have hval : (s₁ - s₀) + (e.symm v').val = (s - s₀) + (t - t₀) := by
         simpa [map_add, Submodule.coe_add, u₀, v₀] using congrArg Subtype.val he_eq
       dsimp only [lift]
-      calc s₁ + ((e.symm v').1 + t₀)
-          = ((s₁ - s₀) + (e.symm v').1) + (s₀ + t₀) := by abel
+      calc s₁ + ((e.symm v').val + t₀)
+          = ((s₁ - s₀) + (e.symm v').val) + (s₀ + t₀) := by abel
         _ = ((s - s₀) + (t - t₀)) + (s₀ + t₀) := by rw [hval]
         _ = s + t := by abel
   refine ⟨S', hS'_sub, T', hT'_sub, hST_cov, ?_⟩

@@ -1,6 +1,6 @@
 module
 
-public import PaperLib.NumericalAnalysis.FloatingPoint.Binade
+public import PaperLib.NumericalAnalysis.FloatingPoint.ErrorFreeTransform
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -12,16 +12,17 @@ import Mathlib.Tactic.Ring
 /-!
 # Error-Free Transformations and Compensated Summation Algorithms
 
-This module develops error-free floating-point transformations (`fast2Sum` and `twoSum`) on the
-radix-2 precision-`p` grid `FloatingPoint.IsBinaryFloat`, together with standard relative-error
-analysis of `fast2SumRound` and recursive Kahan compensated summation (`kahanSum`) following
-Dekker (1971), Knuth (1969), and Goldberg (1991, Theorem 8):
+This module develops error-free floating-point summation transformations (`fast2Sum` and `twoSum`)
+on the radix-2 precision-`p` grid `FloatingPoint.IsBinaryFloat`, building on
+`PaperLib.NumericalAnalysis.FloatingPoint.ErrorFreeTransform`, together with standard
+relative-error analysis of `fast2SumRound` and recursive Kahan compensated summation (`kahanSum`)
+following Dekker (1971), Knuth (1969), and Goldberg (1991, Theorem 8):
 
 1. **Error-free transformations (`fast2Sum`, `twoSum`)**: definitions, evaluation and zero-operand
    APIs, scaling and negation equivariance.
-2. **Dekker/Sterbenz exactness of `fast2Sum`**: `fast2Sum_exact_of_binadeExponent_le` (for `1 ≤ p`
-   and `a = 0 ∨ b = 0 ∨ binadeExponent b ≤ binadeExponent a`), corollary `fast2Sum_exact` under
-   `|b| ≤ |a|`, and sharpness witnesses (`exists_fast2Sum_not_exact`,
+2. **Dekker/Sterbenz exactness of `fast2Sum`**: `fast2Sum_snd_eq_fastTwoSumErr` and
+   `fast2Sum_exact_of_binadeExponent_le` (delegating to `ErrorFreeTransform`), corollary
+   `fast2Sum_exact` under `|b| ≤ |a|`, and sharpness witnesses (`exists_fast2Sum_not_exact`,
    `exists_fast2Sum_exact_of_abs_lt`) showing that `binadeExponent b ≤ binadeExponent a` is
    strictly sharper than `|b| ≤ |a|` and fails if reversed.
 3. **Knuth's `TwoSum` exactness (`twoSum_exact`)**: unconditional exactness `(s, t) = twoSum p a b`
@@ -33,7 +34,8 @@ Dekker (1971), Knuth (1969), and Goldberg (1991, Theorem 8):
 
 ## Main declarations
 
-- `FloatingPoint.fast2Sum`, `FloatingPoint.fast2Sum_exact_of_binadeExponent_le`,
+- `FloatingPoint.fast2Sum`, `FloatingPoint.fast2Sum_snd_eq_fastTwoSumErr`,
+  `FloatingPoint.fast2Sum_exact_of_binadeExponent_le`,
   `FloatingPoint.fast2Sum_exact`, `FloatingPoint.exists_fast2Sum_not_exact`,
   `FloatingPoint.exists_fast2Sum_exact_of_abs_lt`.
 - `FloatingPoint.twoSum`, `FloatingPoint.twoSum_exact`, `FloatingPoint.twoSum_comm`.
@@ -42,9 +44,14 @@ Dekker (1971), Knuth (1969), and Goldberg (1991, Theorem 8):
 - `FloatingPoint.kahanSumStep`, `FloatingPoint.kahanSum`,
   `FloatingPoint.abs_kahanSum_fst_add_snd_sub_sum_le`, `FloatingPoint.abs_kahanSum_snd_le`,
   `FloatingPoint.abs_kahanSum_fst_sub_sum_le`.
+
+## References
+
+* Longfei Gao, Kevin Harms, *Half precision wave simulation*, arXiv:2310.00236 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace FloatingPoint
 
@@ -54,7 +61,7 @@ section Definitions
 
 /-- Dekker's Fast2Sum transformation returning `(s, t)` where `s = rnBinade p (a + b)`,
 `z = rnBinade p (s - a)`, and `t = rnBinade p (b - z)`. -/
-noncomputable def fast2Sum (p : ℕ) (a b : ℝ) : ℝ × ℝ :=
+@[expose] noncomputable def fast2Sum (p : ℕ) (a b : ℝ) : ℝ × ℝ :=
   let s := rnBinade p (a + b)
   let z := rnBinade p (s - a)
   (s, rnBinade p (b - z))
@@ -113,7 +120,7 @@ theorem fast2Sum_zero_right_of_isBinaryFloat {p : ℕ} (hp : 1 ≤ p) {a : ℝ}
 /-- Knuth's TwoSum transformation returning `(s, t)` via six rounded additions/subtractions,
 recovering the exact rounding remainder `t = a + b - s` without ordering assumptions on `a` and `b`.
 -/
-noncomputable def twoSum (p : ℕ) (a b : ℝ) : ℝ × ℝ :=
+@[expose] noncomputable def twoSum (p : ℕ) (a b : ℝ) : ℝ × ℝ :=
   let s := rnBinade p (a + b)
   let pa := rnBinade p (s - b)
   let pb := rnBinade p (s - pa)
@@ -184,388 +191,18 @@ theorem twoSum_zero_right_of_isBinaryFloat {p : ℕ} (hp : 1 ≤ p) {a : ℝ}
 
 end Definitions
 
-/-! ### Grid helper lemmas and exactness of Fast2Sum and TwoSum -/
+/-! ### Exactness of Fast2Sum and TwoSum via `ErrorFreeTransform` -/
 
 section ExactTransformations
 
-private lemma isBinaryFloat_int_mul_zpow_of_natAbs_le {p : ℕ} (hp : 1 ≤ p) {k : ℤ} {r : ℤ}
-    (hk : k.natAbs ≤ 2 ^ p) : IsBinaryFloat p ((k : ℝ) * (2 : ℝ) ^ r) := by
-  by_cases hk0 : k = 0
-  · subst hk0; simp
-  · have hpos : 1 ≤ k.natAbs := Int.natAbs_pos.mpr hk0
-    rcases hk.eq_or_lt with hEq | hLt
-    · have hk_eq : k = (2 ^ p : ℤ) ∨ k = -(2 ^ p : ℤ) := by
-        rcases Int.natAbs_eq k with h1 | h1
-        · left; rw [h1, hEq]; rfl
-        · right; rw [h1, hEq]; rfl
-      rcases hk_eq with rfl | rfl
-      · have hval : ((2 ^ p : ℤ) : ℝ) * (2 : ℝ) ^ r = (2 : ℝ) ^ (r + (p : ℤ)) := by
-          push_cast; rw [← zpow_natCast, ← zpow_add₀ (by norm_num : (2 : ℝ) ≠ 0), add_comm]
-        rw [hval]
-        exact isBinaryFloat_zpow_two hp (r + (p : ℤ))
-      · have hval : ((-(2 ^ p : ℤ) : ℤ) : ℝ) * (2 : ℝ) ^ r = -((2 : ℝ) ^ (r + (p : ℤ))) := by
-          rw [Int.cast_neg, Int.cast_pow, Int.cast_ofNat, neg_mul, ← zpow_natCast,
-            ← zpow_add₀ (by norm_num : (2 : ℝ) ≠ 0), add_comm]
-        rw [hval]
-        exact (isBinaryFloat_zpow_two hp (r + (p : ℤ))).neg
-    · have hlog_lo : 2 ^ Nat.log 2 k.natAbs ≤ k.natAbs :=
-        Nat.pow_log_le_self 2 (by omega)
-      have hk_lt : Nat.log 2 k.natAbs < p := by
-        by_contra hle
-        have hle' : p ≤ Nat.log 2 k.natAbs := Nat.le_of_not_lt hle
-        have hpow : 2 ^ p ≤ 2 ^ Nat.log 2 k.natAbs := Nat.pow_le_pow_right (by norm_num) hle'
-        omega
-      set j : ℕ := (p - 1) - Nat.log 2 k.natAbs
-      have hj_add : Nat.log 2 k.natAbs + j = p - 1 := by omega
-      have hlog_hi : k.natAbs < 2 ^ (Nat.log 2 k.natAbs + 1) :=
-        Nat.lt_pow_succ_log_self (by norm_num) k.natAbs
-      set m' : ℤ := k * ((2 ^ j : ℕ) : ℤ)
-      have hm'_abs : m'.natAbs = k.natAbs * 2 ^ j := by simp [m', Int.natAbs_mul]
-      have hm'_lo : 2 ^ (p - 1) ≤ m'.natAbs := by
-        rw [hm'_abs, ← hj_add, pow_add]
-        exact Nat.mul_le_mul_right (2 ^ j) hlog_lo
-      have hm'_hi : m'.natAbs < 2 ^ p := by
-        rw [hm'_abs, show p = (Nat.log 2 k.natAbs + 1) + j by omega, pow_add]
-        exact Nat.mul_lt_mul_of_pos_right hlog_hi (by positivity)
-      rw [isBinaryFloat_iff]
-      refine Or.inr ⟨r + (p : ℤ) - 1 - (j : ℤ), m', hm'_lo, hm'_hi, ?_⟩
-      have hpow : (2 : ℝ) ^ (r + (p : ℤ) - 1 - (j : ℤ) + 1 - (p : ℤ)) =
-          (2 : ℝ) ^ (r - (j : ℤ)) := by
-        congr 1; ring
-      rw [hpow]
-      have h2 : (2 : ℝ) ≠ 0 := by norm_num
-      calc (k : ℝ) * (2 : ℝ) ^ r
-          = (k : ℝ) * (2 : ℝ) ^ (j : ℤ) * (2 : ℝ) ^ (r - (j : ℤ)) := by
-              rw [mul_assoc, ← zpow_add₀ h2, add_sub_cancel]
-        _ = (m' : ℝ) * (2 : ℝ) ^ (r - (j : ℤ)) := by simp [m', zpow_natCast]
-
-private lemma exists_int_mul_zpow_of_isBinaryFloat {p : ℕ} {x : ℝ} (hp : 1 ≤ p)
-    (hx : IsBinaryFloat p x) (hne : x ≠ 0) :
-    ∃ m : ℤ, m.natAbs < 2 ^ p ∧ x = (m : ℝ) * (2 : ℝ) ^ (binadeExponent x + 1 - (p : ℤ)) := by
-  rw [isBinaryFloat_iff] at hx
-  rcases hx with rfl | ⟨e, m, hlo, hhi, rfl⟩
-  · exact False.elim (hne rfl)
-  · have hu_pos : (0 : ℝ) < (2 : ℝ) ^ (e + 1 - (p : ℤ)) := by positivity
-    have hexp : binadeExponent ((m : ℝ) * (2 : ℝ) ^ (e + 1 - (p : ℤ))) = e := by
-      rw [binadeExponent_eq_iff hne, abs_mul, abs_of_pos hu_pos,
-        show |(m : ℝ)| = (m.natAbs : ℝ) by rw [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]]
-      refine ⟨?_, ?_⟩
-      · have h1 : (2 : ℝ) ^ (p - 1) ≤ (m.natAbs : ℝ) := by exact_mod_cast hlo
-        calc (2 : ℝ) ^ e
-            = (2 : ℝ) ^ (p - 1) * (2 : ℝ) ^ (e + 1 - (p : ℤ)) := by
-              rw [← zpow_natCast, show ((p - 1 : ℕ) : ℤ) = (p : ℤ) - 1 by omega,
-                ← zpow_add₀ (by norm_num : (2 : ℝ) ≠ 0)]
-              congr 1; ring
-          _ ≤ (m.natAbs : ℝ) * (2 : ℝ) ^ (e + 1 - (p : ℤ)) :=
-              mul_le_mul_of_nonneg_right h1 hu_pos.le
-      · have h2 : (m.natAbs : ℝ) < (2 : ℝ) ^ p := by exact_mod_cast hhi
-        calc (m.natAbs : ℝ) * (2 : ℝ) ^ (e + 1 - (p : ℤ))
-            < (2 : ℝ) ^ p * (2 : ℝ) ^ (e + 1 - (p : ℤ)) :=
-              mul_lt_mul_of_pos_right h2 hu_pos
-          _ = (2 : ℝ) ^ (e + 1) := by
-              rw [← zpow_natCast, ← zpow_add₀ (by norm_num : (2 : ℝ) ≠ 0)]
-              congr 1; ring
-    exact ⟨m, hhi, by rw [hexp]⟩
-
-private lemma exists_int_mul_zpow_of_le_binadeExponent {p : ℕ} (hp : 1 ≤ p) {x : ℝ}
-    (hx : IsBinaryFloat p x) {e : ℤ} (he : x = 0 ∨ e ≤ binadeExponent x) :
-    ∃ k : ℤ, x = (k : ℝ) * (2 : ℝ) ^ (e + 1 - (p : ℤ)) := by
-  by_cases hx0 : x = 0
-  · exact ⟨0, by simp [hx0]⟩
-  · have hle : e ≤ binadeExponent x := he.resolve_left hx0
-    obtain ⟨m, _, hm_eq⟩ := exists_int_mul_zpow_of_isBinaryFloat hp hx hx0
-    set d : ℕ := (binadeExponent x - e).toNat
-    have hd : (d : ℤ) = binadeExponent x - e := Int.toNat_of_nonneg (by omega)
-    refine ⟨m * (2 ^ d : ℤ), ?_⟩
-    conv_lhs => rw [hm_eq]
-    push_cast
-    rw [mul_assoc, ← zpow_natCast, hd, ← zpow_add₀ (by norm_num : (2 : ℝ) ≠ 0)]
-    congr 2; ring
-
-private lemma abs_le_sub_ulp_of_isBinaryFloat {p : ℕ} (hp : 1 ≤ p) {x : ℝ}
-    (hx : IsBinaryFloat p x) (hne : x ≠ 0) :
-    |x| ≤ (2 : ℝ) ^ (binadeExponent x + 1) -
-      (2 : ℝ) ^ (binadeExponent x + 1 - (p : ℤ)) := by
-  obtain ⟨m, hm_hi, hm_eq⟩ := exists_int_mul_zpow_of_isBinaryFloat hp hx hne
-  have hm_le : |(m : ℝ)| ≤ (2 : ℝ) ^ p - 1 := by
-    have hm_nat : m.natAbs ≤ 2 ^ p - 1 := Nat.le_pred_of_lt hm_hi
-    have hpos : 1 ≤ 2 ^ p := Nat.one_le_pow _ 2 (by norm_num)
-    have hcast : (m.natAbs : ℝ) ≤ ((2 ^ p - 1 : ℕ) : ℝ) := by exact_mod_cast hm_nat
-    rw [Nat.cast_sub hpos, Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one] at hcast
-    rw [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
-    exact hcast
-  have hu_pos : (0 : ℝ) < (2 : ℝ) ^ (binadeExponent x + 1 - (p : ℤ)) := by positivity
-  conv_lhs => rw [hm_eq, abs_mul, abs_of_pos hu_pos]
-  calc |(m : ℝ)| * (2 : ℝ) ^ (binadeExponent x + 1 - (p : ℤ))
-      ≤ ((2 : ℝ) ^ p - 1) * (2 : ℝ) ^ (binadeExponent x + 1 - (p : ℤ)) :=
-        mul_le_mul_of_nonneg_right hm_le hu_pos.le
-    _ = (2 : ℝ) ^ (binadeExponent x + 1) -
-          (2 : ℝ) ^ (binadeExponent x + 1 - (p : ℤ)) := by
-        rw [sub_mul, one_mul, ← zpow_natCast, ← zpow_add₀ (by norm_num : (2 : ℝ) ≠ 0)]
-        congr 2; ring
-
-private lemma rnBinade_eq_self_of_eq_int_mul_ulp {p : ℕ} {x : ℝ} (hne : x ≠ 0) (k : ℤ)
-    (hk : x = (k : ℝ) * binadeUlp p x) : rnBinade p x = x := by
-  have hu_pos : 0 < binadeUlp p x := binadeUlp_pos p hne
-  have hdiv : x / binadeUlp p x = (k : ℝ) := by
-    conv_lhs => arg 1; rw [hk]
-    exact mul_div_cancel_right₀ _ hu_pos.ne'
-  rw [rnBinade_of_ne_zero p hne, hdiv, roundEven_intCast, ← hk]
-
-private lemma two_mul_zpow_two (e : ℤ) : (2 : ℝ) ^ e + (2 : ℝ) ^ e = (2 : ℝ) ^ (e + 1) := by
-  rw [← two_mul, mul_comm]
-  conv_lhs => arg 2; rw [← zpow_one (2 : ℝ)]
-  rw [← zpow_add₀ (by norm_num : (2 : ℝ) ≠ 0)]
-
-private lemma exists_int_mul_ulp_rnBinade (p : ℕ) {x : ℝ} (hne : x ≠ 0) :
-    ∃ k : ℤ, rnBinade p x = (k : ℝ) * (2 : ℝ) ^ (binadeExponent x + 1 - (p : ℤ)) := by
-  refine ⟨roundEven (x / binadeUlp p x), ?_⟩
-  rw [rnBinade_of_ne_zero p hne, binadeUlp_of_ne_zero p hne]
-
-private lemma exists_int_mul_ulp_rnBinade_of_le (p : ℕ) {x : ℝ} (hne : x ≠ 0) {e : ℤ}
-    (he : e ≤ binadeExponent x) :
-    ∃ k : ℤ, rnBinade p x = (k : ℝ) * (2 : ℝ) ^ (e + 1 - (p : ℤ)) := by
-  obtain ⟨m, hm_eq⟩ := exists_int_mul_ulp_rnBinade p hne
-  set d : ℕ := (binadeExponent x - e).toNat
-  have hd : (d : ℤ) = binadeExponent x - e := Int.toNat_of_nonneg (by omega)
-  refine ⟨m * (2 ^ d : ℤ), ?_⟩
-  rw [hm_eq]
-  push_cast
-  rw [mul_assoc, ← zpow_natCast, hd, ← zpow_add₀ (by norm_num : (2 : ℝ) ≠ 0)]
-  congr 2; ring
-
-private lemma isBinaryFloat_of_eq_int_mul_zpow_of_abs_le {p : ℕ} (hp : 1 ≤ p) {y : ℝ}
-    {e k : ℤ} (hy : y = (k : ℝ) * (2 : ℝ) ^ (e + 1 - (p : ℤ)))
-    (habs : |y| ≤ (2 : ℝ) ^ (e + 1)) : IsBinaryFloat p y := by
-  have hu_pos : (0 : ℝ) < (2 : ℝ) ^ (e + 1 - (p : ℤ)) := by positivity
-  have hle_real : (k.natAbs : ℝ) * (2 : ℝ) ^ (e + 1 - (p : ℤ)) ≤
-      (2 : ℝ) ^ p * (2 : ℝ) ^ (e + 1 - (p : ℤ)) := by
-    have h1 : |y| = (k.natAbs : ℝ) * (2 : ℝ) ^ (e + 1 - (p : ℤ)) := by
-      rw [hy, abs_mul, abs_of_pos hu_pos, ← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
-    have h2 : (2 : ℝ) ^ (e + 1) = (2 : ℝ) ^ p * (2 : ℝ) ^ (e + 1 - (p : ℤ)) := by
-      rw [← zpow_natCast, ← zpow_add₀ (by norm_num : (2 : ℝ) ≠ 0)]
-      congr 1; ring
-    linarith
-  have hk_real : (k.natAbs : ℝ) ≤ ((2 ^ p : ℕ) : ℝ) := by
-    simpa [Nat.cast_pow] using le_of_mul_le_mul_right hle_real hu_pos
-  have hk_nat : k.natAbs ≤ 2 ^ p := by exact_mod_cast hk_real
-  rw [hy]
-  exact isBinaryFloat_int_mul_zpow_of_natAbs_le hp hk_nat
-
-private lemma zpow_binadeExponent_le_abs_rnBinade {p : ℕ} (hp : 1 ≤ p) {x : ℝ}
-    (hx : x ≠ 0) : (2 : ℝ) ^ binadeExponent x ≤ |rnBinade p x| := by
-  have h2pow : IsBinaryFloat p ((2 : ℝ) ^ binadeExponent x) :=
-    isBinaryFloat_zpow_two hp (binadeExponent x)
-  have hfix : rnBinade p ((2 : ℝ) ^ binadeExponent x) = (2 : ℝ) ^ binadeExponent x :=
-    rnBinade_eq_self_of_isBinaryFloat hp h2pow
-  rcases lt_trichotomy x 0 with hneg | rfl | hpos
-  · have hle : (2 : ℝ) ^ binadeExponent x ≤ -x := by
-      simpa [abs_of_neg hneg] using zpow_binadeExponent_le_abs hx
-    have hm := rnBinade_mono hp hle
-    rw [rnBinade_neg, hfix] at hm
-    have hnn : 0 ≤ -rnBinade p x := le_trans (by positivity) hm
-    rwa [← abs_neg, abs_of_nonneg hnn]
-  · exact False.elim (hx rfl)
-  · have hle : (2 : ℝ) ^ binadeExponent x ≤ x := by
-      simpa [abs_of_pos hpos] using zpow_binadeExponent_le_abs hx
-    have hm := rnBinade_mono hp hle
-    rw [hfix] at hm
-    have hnn : 0 ≤ rnBinade p x := le_trans (by positivity) hm
-    rwa [abs_of_nonneg hnn]
-
-private lemma binadeExponent_le_binadeExponent_rnBinade {p : ℕ} (hp : 1 ≤ p) {x : ℝ}
-    (hx : x ≠ 0) : binadeExponent x ≤ binadeExponent (rnBinade p x) := by
-  have hle_abs := zpow_binadeExponent_le_abs_rnBinade hp hx
-  have hrn_ne : rnBinade p x ≠ 0 := by
-    intro h0
-    rw [h0, abs_zero] at hle_abs
-    linarith [show (0 : ℝ) < (2 : ℝ) ^ binadeExponent x by positivity]
-  have hlt_pow : (2 : ℝ) ^ binadeExponent x < (2 : ℝ) ^ (binadeExponent (rnBinade p x) + 1) :=
-    lt_of_le_of_lt hle_abs (abs_lt_zpow_binadeExponent_add_one hrn_ne)
-  have hexp_lt : binadeExponent x < binadeExponent (rnBinade p x) + 1 :=
-    (zpow_lt_zpow_iff_right₀ (by norm_num : (1 : ℝ) < 2)).mp hlt_pow
-  omega
-
-private lemma binadeExponent_add_le_add_one {a b : ℝ} (ha0 : a ≠ 0) (hb0 : b ≠ 0)
-    (hab0 : a + b ≠ 0) (hba : binadeExponent b ≤ binadeExponent a) :
-    binadeExponent (a + b) ≤ binadeExponent a + 1 := by
-  set ea := binadeExponent a
-  have hpow_le : (2 : ℝ) ^ (binadeExponent b + 1) ≤ (2 : ℝ) ^ (ea + 1) :=
-    zpow_le_zpow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (by omega)
-  have hab_lt : |a + b| < (2 : ℝ) ^ (ea + 2) := by
-    calc |a + b| ≤ |a| + |b| := abs_add_le a b
-      _ < (2 : ℝ) ^ (ea + 1) + (2 : ℝ) ^ (binadeExponent b + 1) :=
-          add_lt_add (abs_lt_zpow_binadeExponent_add_one ha0)
-            (abs_lt_zpow_binadeExponent_add_one hb0)
-      _ ≤ (2 : ℝ) ^ (ea + 1) + (2 : ℝ) ^ (ea + 1) := by linarith
-      _ = (2 : ℝ) ^ (ea + 2) := by rw [two_mul_zpow_two, add_assoc]; norm_num
-  have hpow_lt : (2 : ℝ) ^ binadeExponent (a + b) < (2 : ℝ) ^ (ea + 2) :=
-    lt_of_le_of_lt (zpow_binadeExponent_le_abs hab0) hab_lt
-  have : binadeExponent (a + b) < ea + 2 :=
-    (zpow_lt_zpow_iff_right₀ (by norm_num : (1 : ℝ) < 2)).mp hpow_lt
-  omega
-
-private lemma abs_rnBinade_sub_le_two_pow (p : ℕ) {x : ℝ} (hx : x ≠ 0) :
-    |rnBinade p x - x| ≤ (2 : ℝ) ^ (binadeExponent x - (p : ℤ)) := by
-  have hhalf := abs_rnBinade_sub_le_half_ulp p x
-  rw [binadeUlp_of_ne_zero p hx] at hhalf
-  have heq : (2 : ℝ) ^ (binadeExponent x + 1 - (p : ℤ)) / 2 =
-      (2 : ℝ) ^ (binadeExponent x - (p : ℤ)) := by
-    rw [show binadeExponent x + 1 - (p : ℤ) = (binadeExponent x - (p : ℤ)) + 1 by ring,
-      ← two_mul_zpow_two]; ring
-  rwa [heq] at hhalf
-
-private lemma rnBinade_add_eq_self_of_exp_le {p : ℕ} (hp : 1 ≤ p) {a b : ℝ}
-    (ha : IsBinaryFloat p a) (hb : IsBinaryFloat p b)
-    (hba : binadeExponent b ≤ binadeExponent a) (hab0 : a + b ≠ 0)
-    (hsb : binadeExponent (a + b) ≤ binadeExponent b) :
-    rnBinade p (a + b) = a + b := by
-  obtain ⟨ka, hka⟩ := exists_int_mul_zpow_of_le_binadeExponent hp ha (Or.inr (le_trans hsb hba))
-  obtain ⟨kb, hkb⟩ := exists_int_mul_zpow_of_le_binadeExponent hp hb (Or.inr hsb)
-  refine rnBinade_eq_self_of_eq_int_mul_ulp hab0 (ka + kb) ?_
-  rw [binadeUlp_of_ne_zero p hab0, Int.cast_add, add_mul, ← hka, ← hkb]
-
-private lemma isBinaryFloat_rnBinade_add_sub_left_core {p : ℕ} (hp : 1 ≤ p) {a b : ℝ}
-    (ha : IsBinaryFloat p a) (hb : IsBinaryFloat p b) (ha0 : a ≠ 0) (hb0 : b ≠ 0)
-    (hba : binadeExponent b ≤ binadeExponent a) (hab0 : a + b ≠ 0)
-    (hbs : binadeExponent b < binadeExponent (a + b)) :
-    IsBinaryFloat p (rnBinade p (a + b) - a) := by
-  set s := rnBinade p (a + b)
-  set ea := binadeExponent a
-  set eb := binadeExponent b
-  set es := binadeExponent (a + b)
-  have hes_le : es ≤ ea + 1 := binadeExponent_add_le_add_one ha0 hb0 hab0 hba
-  have herr : |s - (a + b)| ≤ (2 : ℝ) ^ (es - (p : ℤ)) :=
-    abs_rnBinade_sub_le_two_pow p hab0
-  rcases lt_or_ge es ea with hlt | hge
-  · obtain ⟨ks, hks⟩ := exists_int_mul_ulp_rnBinade p hab0
-    obtain ⟨ka, hka⟩ := exists_int_mul_zpow_of_le_binadeExponent hp ha (Or.inr hlt.le)
-    have hdiff_eq : s - a = ((ks - ka : ℤ) : ℝ) * (2 : ℝ) ^ (es + 1 - (p : ℤ)) := by
-      rw [Int.cast_sub, sub_mul, ← hks, ← hka]
-    have habs : |s - a| ≤ (2 : ℝ) ^ (es + 1) := by
-      have hb_lt : |b| < (2 : ℝ) ^ (eb + 1) := abs_lt_zpow_binadeExponent_add_one hb0
-      have heb_le : (2 : ℝ) ^ (eb + 1) ≤ (2 : ℝ) ^ es :=
-        zpow_le_zpow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (by omega)
-      have herr_le : (2 : ℝ) ^ (es - (p : ℤ)) ≤ (2 : ℝ) ^ (es - 1) :=
-        zpow_le_zpow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (by omega)
-      have htri : |s - a| ≤ |s - (a + b)| + |b| := by
-        rw [show s - a = (s - (a + b)) + b by ring]
-        exact abs_add_le _ _
-      have hhalf2 : (2 : ℝ) ^ (es - 1) + (2 : ℝ) ^ es ≤ (2 : ℝ) ^ (es + 1) := by
-        have h1 : (2 : ℝ) ^ (es - 1) + (2 : ℝ) ^ (es - 1) = (2 : ℝ) ^ es := by
-          rw [two_mul_zpow_two, sub_add_cancel]
-        have h2 : (2 : ℝ) ^ es + (2 : ℝ) ^ es = (2 : ℝ) ^ (es + 1) := two_mul_zpow_two es
-        have hpos : (0 : ℝ) < (2 : ℝ) ^ (es - 1) := by positivity
-        linarith
-      linarith
-    exact isBinaryFloat_of_eq_int_mul_zpow_of_abs_le hp hdiff_eq habs
-  · obtain ⟨ks, hks⟩ := exists_int_mul_ulp_rnBinade_of_le p hab0 hge
-    obtain ⟨ka, hka⟩ := exists_int_mul_zpow_of_le_binadeExponent hp ha (Or.inr le_rfl)
-    have hdiff_eq : s - a = ((ks - ka : ℤ) : ℝ) * (2 : ℝ) ^ (ea + 1 - (p : ℤ)) := by
-      rw [Int.cast_sub, sub_mul, ← hks, ← hka]
-    have habs : |s - a| ≤ (2 : ℝ) ^ (ea + 1) := by
-      have hb_sub : |b| ≤ (2 : ℝ) ^ (eb + 1) - (2 : ℝ) ^ (eb + 1 - (p : ℤ)) :=
-        abs_le_sub_ulp_of_isBinaryFloat hp hb hb0
-      have hb_le : |b| ≤ (2 : ℝ) ^ (ea + 1) - (2 : ℝ) ^ (ea + 1 - (p : ℤ)) := by
-        have hfact : (2 : ℝ) ^ (eb + 1) - (2 : ℝ) ^ (eb + 1 - (p : ℤ)) =
-            ((2 : ℝ) ^ p - 1) * (2 : ℝ) ^ (eb + 1 - (p : ℤ)) := by
-          rw [sub_mul, one_mul, ← zpow_natCast, ← zpow_add₀ (by norm_num : (2 : ℝ) ≠ 0)]
-          congr 2; ring
-        have hfact_a : (2 : ℝ) ^ (ea + 1) - (2 : ℝ) ^ (ea + 1 - (p : ℤ)) =
-            ((2 : ℝ) ^ p - 1) * (2 : ℝ) ^ (ea + 1 - (p : ℤ)) := by
-          rw [sub_mul, one_mul, ← zpow_natCast, ← zpow_add₀ (by norm_num : (2 : ℝ) ≠ 0)]
-          congr 2; ring
-        have hcoeff : 0 ≤ (2 : ℝ) ^ p - 1 := by
-          have : (1 : ℝ) ≤ (2 : ℝ) ^ p := one_le_pow₀ (by norm_num)
-          linarith
-        have hpow : (2 : ℝ) ^ (eb + 1 - (p : ℤ)) ≤ (2 : ℝ) ^ (ea + 1 - (p : ℤ)) :=
-          zpow_le_zpow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (by omega)
-        linarith [mul_le_mul_of_nonneg_left hpow hcoeff]
-      have herr_a : |s - (a + b)| ≤ (2 : ℝ) ^ (ea + 1 - (p : ℤ)) :=
-        le_trans herr (zpow_le_zpow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (by omega))
-      have htri : |s - a| ≤ |s - (a + b)| + |b| := by
-        rw [show s - a = (s - (a + b)) + b by ring]
-        exact abs_add_le _ _
-      linarith
-    exact isBinaryFloat_of_eq_int_mul_zpow_of_abs_le hp hdiff_eq habs
-
-private lemma abs_add_sub_rnBinade_le_of_binadeExponent_le {p : ℕ} (hp : 1 ≤ p) {a b : ℝ}
-    (ha : IsBinaryFloat p a) (ha0 : a ≠ 0) (hb0 : b ≠ 0)
-    (hba : binadeExponent b ≤ binadeExponent a) (hab0 : a + b ≠ 0) :
-    |a + b - rnBinade p (a + b)| ≤ |b| := by
-  set ea := binadeExponent a
-  set es := binadeExponent (a + b)
-  rcases le_or_gt es ea with hle | hgt
-  · obtain ⟨ka, hka⟩ := exists_int_mul_zpow_of_le_binadeExponent hp ha (Or.inr hle)
-    have hu_pos : 0 < binadeUlp p (a + b) := binadeUlp_pos p hab0
-    have hnear := roundEven_nearest ((a + b) / binadeUlp p (a + b)) ka
-    have hmul := mul_le_mul_of_nonneg_right hnear hu_pos.le
-    have hlhs_eq : ((a + b) / binadeUlp p (a + b) -
-        (roundEven ((a + b) / binadeUlp p (a + b)) : ℝ)) * binadeUlp p (a + b) =
-        a + b - rnBinade p (a + b) := by
-      rw [sub_mul, div_mul_cancel₀ _ hu_pos.ne', ← rnBinade_of_ne_zero p hab0]
-    have hrhs_eq : ((a + b) / binadeUlp p (a + b) - (ka : ℝ)) * binadeUlp p (a + b) = b := by
-      rw [sub_mul, div_mul_cancel₀ _ hu_pos.ne', binadeUlp_of_ne_zero p hab0, ← hka]; ring
-    have hlhs : |(a + b) / binadeUlp p (a + b) -
-        (roundEven ((a + b) / binadeUlp p (a + b)) : ℝ)| * binadeUlp p (a + b) =
-        |a + b - rnBinade p (a + b)| := by
-      calc |(a + b) / binadeUlp p (a + b) -
-            (roundEven ((a + b) / binadeUlp p (a + b)) : ℝ)| * binadeUlp p (a + b)
-          = |((a + b) / binadeUlp p (a + b) -
-              (roundEven ((a + b) / binadeUlp p (a + b)) : ℝ)) * binadeUlp p (a + b)| := by
-            rw [abs_mul, abs_of_pos hu_pos]
-        _ = |a + b - rnBinade p (a + b)| := by rw [hlhs_eq]
-    have hrhs : |(a + b) / binadeUlp p (a + b) - (ka : ℝ)| * binadeUlp p (a + b) = |b| := by
-      calc |(a + b) / binadeUlp p (a + b) - (ka : ℝ)| * binadeUlp p (a + b)
-          = |((a + b) / binadeUlp p (a + b) - (ka : ℝ)) * binadeUlp p (a + b)| := by
-            rw [abs_mul, abs_of_pos hu_pos]
-        _ = |b| := by rw [hrhs_eq]
-    linarith
-  · have hes_le : es ≤ ea + 1 := binadeExponent_add_le_add_one ha0 hb0 hab0 hba
-    have hes_eq : es = ea + 1 := by omega
-    have ha_le : |a| ≤ (2 : ℝ) ^ (ea + 1) - (2 : ℝ) ^ (ea + 1 - (p : ℤ)) :=
-      abs_le_sub_ulp_of_isBinaryFloat hp ha ha0
-    have hab_ge : (2 : ℝ) ^ (ea + 1) ≤ |a + b| := by
-      rw [← hes_eq]; exact zpow_binadeExponent_le_abs hab0
-    have hb_ge : (2 : ℝ) ^ (ea + 1 - (p : ℤ)) ≤ |b| := by
-      have htri : |a + b| ≤ |a| + |b| := abs_add_le a b
-      linarith
-    have herr := abs_rnBinade_sub_le_two_pow p hab0
-    change |rnBinade p (a + b) - (a + b)| ≤ (2 : ℝ) ^ (es - (p : ℤ)) at herr
-    rw [hes_eq, show ea + 1 - (p : ℤ) = ea + 1 - (p : ℤ) by rfl] at herr
-    rw [abs_sub_comm]
-    linarith
-
-private lemma isBinaryFloat_add_sub_rnBinade_core {p : ℕ} (hp : 1 ≤ p) {a b : ℝ}
+/-- Bridge between `fast2Sum` and canonical `ErrorFreeTransform.fastTwoSumErr`: under `1 ≤ p`,
+`a, b ∈ IsBinaryFloat p`, and `a = 0 ∨ b = 0 ∨ binadeExponent b ≤ binadeExponent a`,
+`(fast2Sum p a b).2 = fastTwoSumErr p a b`. -/
+theorem fast2Sum_snd_eq_fastTwoSumErr {p : ℕ} (hp : 1 ≤ p) {a b : ℝ}
     (ha : IsBinaryFloat p a) (hb : IsBinaryFloat p b)
     (hord : a = 0 ∨ b = 0 ∨ binadeExponent b ≤ binadeExponent a) :
-    IsBinaryFloat p (a + b - rnBinade p (a + b)) := by
-  rcases hord with rfl | rfl | hba
-  · rw [zero_add, rnBinade_eq_self_of_isBinaryFloat hp hb, sub_self]
-    exact isBinaryFloat_zero p
-  · rw [add_zero, rnBinade_eq_self_of_isBinaryFloat hp ha, sub_self]
-    exact isBinaryFloat_zero p
-  · by_cases ha0 : a = 0
-    · subst ha0; rw [zero_add, rnBinade_eq_self_of_isBinaryFloat hp hb, sub_self]
-      exact isBinaryFloat_zero p
-    · by_cases hb0 : b = 0
-      · subst hb0; rw [add_zero, rnBinade_eq_self_of_isBinaryFloat hp ha, sub_self]
-        exact isBinaryFloat_zero p
-      · by_cases hab0 : a + b = 0
-        · rw [hab0, rnBinade_zero, sub_zero]; exact isBinaryFloat_zero p
-        · rcases le_or_gt (binadeExponent (a + b)) (binadeExponent b) with hsb | hbs
-          · rw [rnBinade_add_eq_self_of_exp_le hp ha hb hba hab0 hsb, sub_self]
-            exact isBinaryFloat_zero p
-          · obtain ⟨ka, hka⟩ := exists_int_mul_zpow_of_le_binadeExponent hp ha (Or.inr hba)
-            obtain ⟨kb, hkb⟩ := exists_int_mul_zpow_of_le_binadeExponent hp hb (Or.inr le_rfl)
-            obtain ⟨ks, hks⟩ := exists_int_mul_ulp_rnBinade_of_le p hab0 hbs.le
-            have hrem_eq : a + b - rnBinade p (a + b) =
-                ((ka + kb - ks : ℤ) : ℝ) * (2 : ℝ) ^ (binadeExponent b + 1 - (p : ℤ)) := by
-              rw [Int.cast_sub, Int.cast_add, sub_mul, add_mul, ← hka, ← hkb, ← hks]
-            have habs : |a + b - rnBinade p (a + b)| ≤ (2 : ℝ) ^ (binadeExponent b + 1) :=
-              le_trans (abs_add_sub_rnBinade_le_of_binadeExponent_le hp ha ha0 hb0 hba hab0)
-                (abs_lt_zpow_binadeExponent_add_one hb0).le
-            exact isBinaryFloat_of_eq_int_mul_zpow_of_abs_le hp hrem_eq habs
+    (fast2Sum p a b).2 = fastTwoSumErr p a b :=
+  rnBinade_fastTwoSum_eval_of_binadeExponent_le hp ha hb hord
 
 /-- **Dekker's Fast2Sum exactness theorem (binade-exponent ordering)**: for any precision `p ≥ 1`,
 binary floats `a, b`, and `a = 0 ∨ b = 0 ∨ binadeExponent b ≤ binadeExponent a`, `fast2Sum p a b`
@@ -577,32 +214,13 @@ theorem fast2Sum_exact_of_binadeExponent_le {p : ℕ} (hp : 1 ≤ p) {a b : ℝ}
     (fast2Sum p a b).1 + (fast2Sum p a b).2 = a + b ∧
       (fast2Sum p a b).2 = a + b - (fast2Sum p a b).1 ∧
       IsBinaryFloat p (fast2Sum p a b).2 := by
-  have hrem_grid : IsBinaryFloat p (a + b - rnBinade p (a + b)) :=
-    isBinaryFloat_add_sub_rnBinade_core hp ha hb hord
-  have hz_eq : rnBinade p (rnBinade p (a + b) - a) = rnBinade p (a + b) - a := by
-    rcases hord with rfl | rfl | hba
-    · simp [rnBinade_eq_self_of_isBinaryFloat hp hb]
-    · simp [rnBinade_eq_self_of_isBinaryFloat hp ha]
-    · by_cases ha0 : a = 0
-      · subst ha0; simp [rnBinade_eq_self_of_isBinaryFloat hp hb]
-      · by_cases hb0 : b = 0
-        · subst hb0; simp [rnBinade_eq_self_of_isBinaryFloat hp ha]
-        · by_cases hab0 : a + b = 0
-          · rw [hab0, rnBinade_zero, zero_sub, rnBinade_neg,
-              rnBinade_eq_self_of_isBinaryFloat hp ha]
-          · rcases le_or_gt (binadeExponent (a + b)) (binadeExponent b) with hsb | hbs
-            · rw [rnBinade_add_eq_self_of_exp_le hp ha hb hba hab0 hsb,
-                show a + b - a = b by ring]
-              exact rnBinade_eq_self_of_isBinaryFloat hp hb
-            · exact rnBinade_eq_self_of_isBinaryFloat hp
-                (isBinaryFloat_rnBinade_add_sub_left_core hp ha hb ha0 hb0 hba hab0 hbs)
-  have ht_eq : (fast2Sum p a b).2 = a + b - (fast2Sum p a b).1 := by
-    rw [fast2Sum_snd, fast2Sum_fst, hz_eq,
-      show b - (rnBinade p (a + b) - a) = a + b - rnBinade p (a + b) by ring]
-    exact rnBinade_eq_self_of_isBinaryFloat hp hrem_grid
-  refine ⟨by linarith, ht_eq, ?_⟩
-  rw [ht_eq, fast2Sum_fst]
-  exact hrem_grid
+  have ht : (fast2Sum p a b).2 = fastTwoSumErr p a b :=
+    fast2Sum_snd_eq_fastTwoSumErr hp ha hb hord
+  have hgrid : IsBinaryFloat p (fastTwoSumErr p a b) :=
+    isBinaryFloat_fastTwoSumErr_of_binadeExponent_le hp ha hb hord
+  refine ⟨?_, ?_, ht ▸ hgrid⟩
+  · rw [fast2Sum_fst, ht, rnBinade_add_add_fastTwoSumErr]
+  · rw [fast2Sum_fst, ht, fastTwoSumErr_def]; ring
 
 /-- Corollary of Dekker's theorem under magnitude ordering `|b| ≤ |a|`:
 for `1 ≤ p` and binary floats `a, b` with `|b| ≤ |a|`,
@@ -614,8 +232,7 @@ theorem fast2Sum_exact {p : ℕ} (hp : 1 ≤ p) {a b : ℝ}
       IsBinaryFloat p (fast2Sum p a b).2 := by
   refine fast2Sum_exact_of_binadeExponent_le hp ha hb ?_
   by_cases ha0 : a = 0
-  · have hb0 : b = 0 := by simpa [ha0] using hle
-    left; exact ha0
+  · left; exact ha0
   · by_cases hb0 : b = 0
     · right; left; exact hb0
     · right; right
@@ -715,7 +332,7 @@ private lemma isBinaryFloat_sub_rnBinade_sub_core {p : ℕ} (hp : 1 ≤ p) {a b 
       have hpa_err : |pa - (s - b)| ≤ (2 : ℝ) ^ (esb - (p : ℤ)) :=
         abs_rnBinade_sub_le_two_pow p hsb0
       obtain ⟨kpa, hkpa⟩ := exists_int_mul_ulp_rnBinade p hsb0
-      obtain ⟨ka, hka⟩ := exists_int_mul_zpow_of_le_binadeExponent hp ha (Or.inr hesb_hi)
+      obtain ⟨ka, hka⟩ := isBinaryFloat_exists_int_mul_zpow_le hp ha (fun _ ↦ hesb_hi)
       have hdiff : a - pa = ((ka - kpa : ℤ) : ℝ) * (2 : ℝ) ^ (esb + 1 - (p : ℤ)) := by
         rw [Int.cast_sub, sub_mul, ← hka, ← hkpa]
       have habs : |a - pa| ≤ (2 : ℝ) ^ (esb + 1) := by
@@ -735,29 +352,19 @@ private lemma isBinaryFloat_sub_rnBinade_sub_core {p : ℕ} (hp : 1 ≤ p) {a b 
           have hpos : (0 : ℝ) < (2 : ℝ) ^ esb := by positivity
           linarith
         linarith
-      exact isBinaryFloat_of_eq_int_mul_zpow_of_abs_le hp hdiff habs
+      exact isBinaryFloat_of_int_mul_zpow_of_abs_le hp hdiff habs
     · have hes_eq : es = ea + 1 := by omega
       rcases eq_or_lt_of_le hp with rfl | hp2
       · have hm_a : |a| = (2 : ℝ) ^ ea := by
-          obtain ⟨m, hm_hi, hm_eq⟩ := exists_int_mul_zpow_of_isBinaryFloat (by norm_num) ha ha0
-          have hm_ne : m ≠ 0 := by
-            intro hm0; rw [hm0] at hm_eq; simp only [Int.cast_zero, zero_mul] at hm_eq
-            exact ha0 hm_eq
-          have hm1 : m.natAbs = 1 := by
-            have := Int.natAbs_pos.mpr hm_ne
-            omega
+          obtain ⟨m, hlo, hhi, hm_eq⟩ := exists_int_mul_zpow_of_isBinaryFloat (by norm_num) ha ha0
+          have hm1 : m.natAbs = 1 := by omega
           have hm_abs : |(m : ℝ)| = 1 := by
             rw [← Int.cast_abs, Int.abs_eq_natAbs, hm1]; simp
           conv_lhs => rw [hm_eq, abs_mul, hm_abs, one_mul]
           simp [ea]
         have hm_b_le : |b| ≤ (2 : ℝ) ^ ea := by
-          obtain ⟨m, hm_hi, hm_eq⟩ := exists_int_mul_zpow_of_isBinaryFloat (by norm_num) hb hb0
-          have hm_ne : m ≠ 0 := by
-            intro hm0; rw [hm0] at hm_eq; simp only [Int.cast_zero, zero_mul] at hm_eq
-            exact hb0 hm_eq
-          have hm1 : m.natAbs = 1 := by
-            have := Int.natAbs_pos.mpr hm_ne
-            omega
+          obtain ⟨m, hlo, hhi, hm_eq⟩ := exists_int_mul_zpow_of_isBinaryFloat (by norm_num) hb hb0
+          have hm1 : m.natAbs = 1 := by omega
           have hm_abs : |(m : ℝ)| = 1 := by
             rw [← Int.cast_abs, Int.abs_eq_natAbs, hm1]; simp
           have hpow : (2 : ℝ) ^ (binadeExponent b + 1 - (1 : ℕ)) ≤ (2 : ℝ) ^ ea :=
@@ -798,8 +405,8 @@ private lemma isBinaryFloat_sub_rnBinade_sub_core {p : ℕ} (hp : 1 ≤ p) {a b 
             · rw [hp']; exact isBinaryFloat_zpow_two hp (ea + 1)
             · rw [hn']; exact (isBinaryFloat_zpow_two hp (ea + 1)).neg
           have hpa_eq : pa = s - b := rnBinade_eq_self_of_isBinaryFloat hp hsb_grid
-          rw [hpa_eq, show a - (s - b) = a + b - rnBinade p (a + b) by dsimp [s]; ring]
-          exact isBinaryFloat_add_sub_rnBinade_core hp ha hb (Or.inr (Or.inr hba))
+          rw [hpa_eq, show a - (s - b) = b - (rnBinade p (a + b) - a) by dsimp [s]; ring]
+          exact isBinaryFloat_fastTwoSumErr_of_binadeExponent_le hp ha hb (Or.inr (Or.inr hba))
         · have hsb_lo : (2 : ℝ) ^ (ea - 1) ≤ |s - b| := by
             have htri : |a| ≤ |s - b| + |(s - b) - a| := by
               calc |a| = |(s - b) - ((s - b) - a)| := by congr 1; ring
@@ -823,7 +430,7 @@ private lemma isBinaryFloat_sub_rnBinade_sub_core {p : ℕ} (hp : 1 ≤ p) {a b 
           have hpa_err : |pa - (s - b)| ≤ (2 : ℝ) ^ (esb - (p : ℤ)) :=
             abs_rnBinade_sub_le_two_pow p hsb0
           obtain ⟨kpa, hkpa⟩ := exists_int_mul_ulp_rnBinade p hsb0
-          obtain ⟨ka, hka⟩ := exists_int_mul_zpow_of_le_binadeExponent hp ha (Or.inr hesb_hi)
+          obtain ⟨ka, hka⟩ := isBinaryFloat_exists_int_mul_zpow_le hp ha (fun _ ↦ hesb_hi)
           have hdiff : a - pa = ((ka - kpa : ℤ) : ℝ) * (2 : ℝ) ^ (esb + 1 - (p : ℤ)) := by
             rw [Int.cast_sub, sub_mul, ← hka, ← hkpa]
           have habs : |a - pa| ≤ (2 : ℝ) ^ (esb + 1) := by
@@ -836,7 +443,7 @@ private lemma isBinaryFloat_sub_rnBinade_sub_core {p : ℕ} (hp : 1 ≤ p) {a b 
               zpow_le_zpow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (by omega)
             have h3 : (2 : ℝ) ^ esb + (2 : ℝ) ^ esb = (2 : ℝ) ^ (esb + 1) := two_mul_zpow_two esb
             linarith
-          exact isBinaryFloat_of_eq_int_mul_zpow_of_abs_le hp hdiff habs
+          exact isBinaryFloat_of_int_mul_zpow_of_abs_le hp hdiff habs
 
 /-- **Knuth's TwoSum exactness theorem**: for every precision `1 ≤ p` and all binary floats `a, b`
 (with no ordering hypothesis), `(s, t) = twoSum p a b` satisfies `s + t = a + b`, `t = a + b - s`,
@@ -879,8 +486,11 @@ theorem twoSum_exact {p : ℕ} (hp : 1 ≤ p) {a b : ℝ}
         rw [twoSum_fst, show rnBinade p (a + b) = s by rfl, hs0, ht, hab0]
         exact ⟨by ring, by ring, isBinaryFloat_zero p⟩
       · rcases le_or_gt (binadeExponent b) (binadeExponent a) with hba | hab_exp
-        · have hrem_grid : IsBinaryFloat p (a + b - s) :=
-            isBinaryFloat_add_sub_rnBinade_core hp ha hb (Or.inr (Or.inr hba))
+        · have hrem_grid : IsBinaryFloat p (a + b - s) := by
+            have h :=
+              isBinaryFloat_fastTwoSumErr_of_binadeExponent_le hp ha hb (Or.inr (Or.inr hba))
+            rwa [fastTwoSumErr_def,
+              show b - (rnBinade p (a + b) - a) = a + b - s by dsimp [s]; ring] at h
           rcases le_or_gt (binadeExponent (a + b)) (binadeExponent b) with hsb | hbs
           · have hs_eq : s = a + b :=
               rnBinade_add_eq_self_of_exp_le hp ha hb hba hab0 hsb
@@ -897,32 +507,16 @@ theorem twoSum_exact {p : ℕ} (hp : 1 ≤ p) {a b : ℝ}
             exact ⟨by ring, by ring, isBinaryFloat_zero p⟩
           · have hexp_s : binadeExponent b < binadeExponent s :=
               lt_of_lt_of_le hbs (binadeExponent_le_binadeExponent_rnBinade hp hab0)
-            have hs0 : s ≠ 0 := by
-              intro h0
-              have hle := zpow_binadeExponent_le_abs_rnBinade hp hab0
-              change rnBinade p (a + b) = 0 at h0
-              rw [h0, abs_zero] at hle
-              linarith [show (0 : ℝ) < (2 : ℝ) ^ binadeExponent (a + b) by positivity]
             have hfast_sb := fast2Sum_exact_of_binadeExponent_le hp hs_grid hb.neg
               (Or.inr (Or.inr (by simpa using hexp_s.le)))
             have hpb_eq : pb = s - pa := by
-              rcases eq_or_ne (s + (-b)) 0 with hsb0 | hsb_ne
-              · have hpa0 : pa = 0 := by simp [pa, show s - b = 0 by linarith]
-                rw [show pb = rnBinade p (s - pa) by rfl, hpa0, sub_zero,
-                  rnBinade_eq_self_of_isBinaryFloat hp hs_grid]
-              · have hexp_neg : binadeExponent (-b) ≤ binadeExponent s := by
+              have hspb_grid : IsBinaryFloat p (pa - s) := by
+                have hexp_neg : binadeExponent (-b) ≤ binadeExponent s := by
                   simpa using hexp_s.le
-                have hspb_grid : IsBinaryFloat p (pa - s) := by
-                  rcases le_or_gt (binadeExponent (s + (-b))) (binadeExponent (-b)) with h1 | h2
-                  · have heq := rnBinade_add_eq_self_of_exp_le hp hs_grid hb.neg hexp_neg hsb_ne h1
-                    have hpa_eq : pa = s - b := by
-                      change rnBinade p (s - b) = s - b
-                      simpa [sub_eq_add_neg] using heq
-                    rw [hpa_eq, show s - b - s = -b by ring]
-                    exact hb.neg
-                  · exact isBinaryFloat_rnBinade_add_sub_left_core hp hs_grid hb.neg hs0
-                      (neg_ne_zero.mpr hb0) hexp_neg hsb_ne h2
-                exact rnBinade_eq_self_of_isBinaryFloat hp (by simpa using hspb_grid.neg)
+                have h := isBinaryFloat_rnBinade_add_sub_of_binadeExponent_le hp hs_grid hb.neg
+                  (Or.inr (Or.inr hexp_neg))
+                simpa [pa, sub_eq_add_neg] using h
+              exact rnBinade_eq_self_of_isBinaryFloat hp (by simpa using hspb_grid.neg)
             have hdb_eq : db = b - pb := by
               have hdb_grid : IsBinaryFloat p (b - pb) := by
                 rw [hpb_eq, show b - (s - pa) = -(s + (-b) - pa) by ring]
@@ -943,17 +537,14 @@ theorem twoSum_exact {p : ℕ} (hp : 1 ≤ p) {a b : ℝ}
             exact ⟨by ring, rfl, hrem_grid⟩
         · have hba_swap : binadeExponent a ≤ binadeExponent b := hab_exp.le
           have hrem_grid : IsBinaryFloat p (a + b - s) := by
-            rw [add_comm a b]
-            simpa [s, add_comm a b] using
-              isBinaryFloat_add_sub_rnBinade_core hp hb ha (Or.inr (Or.inr hba_swap))
+            have h := isBinaryFloat_fastTwoSumErr_of_binadeExponent_le hp hb ha
+              (Or.inr (Or.inr hba_swap))
+            rwa [fastTwoSumErr_def,
+              show a - (rnBinade p (b + a) - b) = a + b - s by dsimp [s]; ring] at h
           have hsb_grid : IsBinaryFloat p (s - b) := by
-            rcases le_or_gt (binadeExponent (b + a)) (binadeExponent a) with h1 | h2
-            · have heq := rnBinade_add_eq_self_of_exp_le hp hb ha hba_swap (by rwa [add_comm]) h1
-              rw [show s = b + a by simpa [s, add_comm] using heq, add_sub_cancel_left]
-              exact ha
-            · simpa [s, add_comm] using
-                isBinaryFloat_rnBinade_add_sub_left_core hp hb ha hb0 ha0 hba_swap
-                  (by rwa [add_comm]) h2
+            have h := isBinaryFloat_rnBinade_add_sub_of_binadeExponent_le hp hb ha
+              (Or.inr (Or.inr hba_swap))
+            simpa [s, add_comm] using h
           have hpa_eq : pa = s - b := rnBinade_eq_self_of_isBinaryFloat hp hsb_grid
           have hpb_eq : pb = b := by
             rw [show pb = rnBinade p (s - pa) by rfl, hpa_eq, show s - (s - b) = b by ring,
@@ -988,7 +579,7 @@ section KahanSummation
 
 /-- Standard relative-error model of `fast2Sum` with explicit elementary rounding perturbations
 `δ₁, δ₂, δ₃`: `s = flAdd a b δ₁`, `z = flSub s a δ₂`, `t = flSub b z δ₃`. -/
-def fast2SumRound (a b δ₁ δ₂ δ₃ : ℝ) : ℝ × ℝ :=
+@[expose] def fast2SumRound (a b δ₁ δ₂ δ₃ : ℝ) : ℝ × ℝ :=
   let s := flAdd a b δ₁
   let z := flSub s a δ₂
   (s, flSub b z δ₃)
@@ -1052,7 +643,7 @@ theorem abs_fast2SumRound_sub_le {a b δ₁ δ₂ δ₃ u : ℝ} (hu : 0 ≤ u)
 
 /-- Single step of Kahan compensated summation updating `(s, c)` with summand `x` via
 `y = flAdd x c η` and `(s', c') = fast2SumRound s y δ₁ δ₂ δ₃`. -/
-def kahanSumStep (sc : ℝ × ℝ) (x η δ₁ δ₂ δ₃ : ℝ) : ℝ × ℝ :=
+@[expose] def kahanSumStep (sc : ℝ × ℝ) (x η δ₁ δ₂ δ₃ : ℝ) : ℝ × ℝ :=
   fast2SumRound sc.1 (flAdd x sc.2 η) δ₁ δ₂ δ₃
 
 theorem kahanSumStep_def (sc : ℝ × ℝ) (x η δ₁ δ₂ δ₃ : ℝ) :
@@ -1060,7 +651,7 @@ theorem kahanSumStep_def (sc : ℝ × ℝ) (x η δ₁ δ₂ δ₃ : ℝ) :
 
 /-- Recursive Kahan compensated summation of `x : Fin n → ℝ` with rounding schedules
 `η, δ₁, δ₂, δ₃ : Fin n → ℝ`, returning `(s, c)`. -/
-def kahanSum : {n : ℕ} → (Fin n → ℝ) → (Fin n → ℝ) → (Fin n → ℝ) →
+@[expose] def kahanSum : {n : ℕ} → (Fin n → ℝ) → (Fin n → ℝ) → (Fin n → ℝ) →
     (Fin n → ℝ) → (Fin n → ℝ) → ℝ × ℝ
   | 0, _, _, _, _, _ => (0, 0)
   | _ + 1, x, η, δ₁, δ₂, δ₃ =>

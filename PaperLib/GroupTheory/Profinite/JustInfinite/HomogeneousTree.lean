@@ -63,6 +63,11 @@ positive and negative witnesses.
   `PaperLib.Group.isBranchGroup_treeAut`, `PaperLib.Group.not_isBranchGroup_unit`,
   `PaperLib.Group.not_isBranchGroup_multiplicative_int`,
   `PaperLib.Group.not_isBranchGroup_dihedralGroup_zero`
+
+## References
+
+* Alexey Talambutsa, *On the word problem for just infinite groups*, arXiv:2512.24266 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,105 +91,104 @@ instance instDecidableEq (m : ℕ → ℕ) : DecidableEq (Vertex m) :=
 
 /-- Extensionality for `HomogeneousTree.Vertex m` via equality of underlying lists. -/
 @[ext]
-theorem ext {m : ℕ → ℕ} {u v : Vertex m} (h : u.1 = v.1) : u = v := Subtype.ext h
+theorem ext {m : ℕ → ℕ} {u v : Vertex m} (h : u.val = v.val) : u = v := Subtype.ext h
 
 /-- The root vertex `[]` of `HomogeneousTree.Vertex m`. -/
 def root (m : ℕ → ℕ) : Vertex m := ⟨[], fun _ hi ↦ by simp at hi⟩
 
 /-- Underlying list of `Vertex.root m` is `[]`. -/
-@[simp] theorem root_val (m : ℕ → ℕ) : (root m).1 = [] := by rfl
+@[simp] theorem root_val (m : ℕ → ℕ) : (root m).val = [] := by rfl
 
 /-- Inhabited instance on `HomogeneousTree.Vertex m`, witnessed by `Vertex.root m`. -/
 instance instInhabited (m : ℕ → ℕ) : Inhabited (Vertex m) := ⟨root m⟩
 
 /-- Depth (list length) of a vertex `v : HomogeneousTree.Vertex m`. -/
-def length {m : ℕ → ℕ} (v : Vertex m) : ℕ := v.1.length
+def length {m : ℕ → ℕ} (v : Vertex m) : ℕ := v.val.length
 
 /-- Definitional unfolding of `Vertex.length`. -/
-theorem length_def {m : ℕ → ℕ} (v : Vertex m) : v.length = v.1.length := by rfl
+theorem length_def {m : ℕ → ℕ} (v : Vertex m) : v.length = v.val.length := by rfl
 /-- The root vertex has length `0`. -/
 @[simp] theorem length_root (m : ℕ → ℕ) : (root m).length = 0 := by rfl
 
-/-- Characterization of `v = Vertex.root m` via `v.1 = []`. -/
+/-- Characterization of `v = Vertex.root m` via `v.val = []`. -/
 @[simp]
-theorem eq_root_iff {m : ℕ → ℕ} {v : Vertex m} : v = root m ↔ v.1 = [] :=
+theorem eq_root_iff {m : ℕ → ℕ} {v : Vertex m} : v = root m ↔ v.val = [] :=
   ⟨fun h ↦ h ▸ rfl, fun h ↦ ext h⟩
 
-/-- Prefix order on `HomogeneousTree.Vertex m`: `u.IsPrefix v` holds iff `u.1 <+: v.1`. -/
-def IsPrefix {m : ℕ → ℕ} (u v : Vertex m) : Prop := u.1 <+: v.1
+/-- Prefix order on `HomogeneousTree.Vertex m`: `u.IsPrefix v` holds iff `u.val <+: v.val`. -/
+def IsPrefix {m : ℕ → ℕ} (u v : Vertex m) : Prop := u.val <+: v.val
 
 /-- Definitional unfolding of `Vertex.IsPrefix`. -/
-theorem isPrefix_def {m : ℕ → ℕ} (u v : Vertex m) : u.IsPrefix v = (u.1 <+: v.1) := by rfl
-/-- `u.IsPrefix v` holds iff `u.1 <+: v.1`. -/
-@[simp] theorem isPrefix_iff {m : ℕ → ℕ} {u v : Vertex m} : u.IsPrefix v ↔ u.1 <+: v.1 := Iff.rfl
+theorem isPrefix_def {m : ℕ → ℕ} (u v : Vertex m) : u.IsPrefix v = (u.val <+: v.val) := by rfl
+/-- `u.IsPrefix v` holds iff `u.val <+: v.val`. -/
+@[simp] theorem isPrefix_iff {m : ℕ → ℕ} {u v : Vertex m} : u.IsPrefix v ↔ u.val <+: v.val := .rfl
 /-- The root vertex is a prefix of every vertex. -/
 theorem root_isPrefix {m : ℕ → ℕ} (v : Vertex m) : (root m).IsPrefix v := List.nil_prefix
 
 /-- Truncate a vertex `v : HomogeneousTree.Vertex m` to its prefix of length at most `k`. -/
 def take {m : ℕ → ℕ} (v : Vertex m) (k : ℕ) : Vertex m :=
-  ⟨v.1.take k, fun i hi ↦ by
-    rw [List.getElem_take]
-    exact v.2 i (lt_of_lt_of_le hi (List.length_take_le' _ _))⟩
+  ⟨v.val.take k, fun i hi ↦ by
+    rw [List.getElem_take]; exact v.property i (lt_of_lt_of_le hi (List.length_take_le' _ _))⟩
 
-/-- Underlying list of `v.take k` is `v.1.take k`. -/
-@[simp] theorem take_val {m : ℕ → ℕ} (v : Vertex m) (k : ℕ) : (v.take k).1 = v.1.take k := by rfl
+/-- Underlying list of `v.take k` is `v.val.take k`. -/
+@[simp] theorem take_val {m : ℕ → ℕ} (v : Vertex m) (k : ℕ) :
+    (v.take k).val = v.val.take k := by rfl
 
-/-- Length of `v.take k` when `k ≤ v.1.length`. -/
-theorem length_take_of_le {m : ℕ → ℕ} (v : Vertex m) {k : ℕ} (hk : k ≤ v.1.length) :
-    (v.take k).1.length = k := by
-  rw [take_val, List.length_take, Nat.min_eq_left hk]
+/-- Length of `v.take k` when `k ≤ v.val.length`. -/
+theorem length_take_of_le {m : ℕ → ℕ} (v : Vertex m) {k : ℕ} (hk : k ≤ v.val.length) :
+    (v.take k).val.length = k := by rw [take_val, List.length_take, Nat.min_eq_left hk]
 
 /-- `v.take k` is a prefix of `v`. -/
-theorem take_prefix {m : ℕ → ℕ} (v : Vertex m) (k : ℕ) : (v.take k).1 <+: v.1 :=
-  List.take_prefix k v.1
+theorem take_prefix {m : ℕ → ℕ} (v : Vertex m) (k : ℕ) : (v.take k).val <+: v.val :=
+  List.take_prefix k v.val
 
 end Vertex
 
 /-- Level-$n$ vertices of the spherically homogeneous rooted tree $T_m$. -/
-@[expose] def LevelVertex (m : ℕ → ℕ) (n : ℕ) : Type :=
-  { v : Vertex m // v.1.length = n }
+@[expose] def LevelVertex (m : ℕ → ℕ) (n : ℕ) : Type := { v : Vertex m // v.val.length = n }
 
 namespace LevelVertex
 
 /-- Decidable equality on `HomogeneousTree.LevelVertex m n`. -/
 instance instDecidableEq (m : ℕ → ℕ) (n : ℕ) : DecidableEq (LevelVertex m n) :=
-  inferInstanceAs (DecidableEq { v : Vertex m // v.1.length = n })
+  inferInstanceAs (DecidableEq { v : Vertex m // v.val.length = n })
 
 /-- Extensionality for `HomogeneousTree.LevelVertex m n`. -/
 @[ext]
-theorem ext {m : ℕ → ℕ} {n : ℕ} {u v : LevelVertex m n} (h : u.1 = v.1) : u = v := Subtype.ext h
+theorem ext {m : ℕ → ℕ} {n : ℕ} {u v : LevelVertex m n} (h : u.val = v.val) : u = v := Subtype.ext h
 
 /-- Underlying list length of a level-`n` vertex equals `n`. -/
-@[simp] theorem val_length {m : ℕ → ℕ} {n : ℕ} (v : LevelVertex m n) : v.1.1.length = n := v.2
+@[simp] theorem val_length {m : ℕ → ℕ} {n : ℕ} (v : LevelVertex m n) :
+    v.val.val.length = n := v.property
 
 end LevelVertex
 
 /-- Canonical bijection identifying `LevelVertex m n` with `∀ i : Fin n, Fin (m i)`. -/
 def levelVertexEquivPiFin (m : ℕ → ℕ) (n : ℕ) : LevelVertex m n ≃ ∀ i : Fin n, Fin (m i) where
-  toFun v i := ⟨v.1.1[i.1]'(v.2.symm ▸ i.2), v.1.2 i.1 (v.2.symm ▸ i.2)⟩
+  toFun v i :=
+    ⟨v.val.val[i.val]'(v.property.symm ▸ i.isLt), v.val.property i.val (v.property.symm ▸ i.isLt)⟩
   invFun f :=
-    ⟨⟨List.ofFn (fun i : Fin n ↦ (f i).1), fun i hi ↦ by
+    ⟨⟨List.ofFn (fun i : Fin n ↦ (f i).val), fun i hi ↦ by
         have hlt : i < n := by simpa only [List.length_ofFn] using hi
-        rw [List.getElem_ofFn]; exact (f ⟨i, hlt⟩).2⟩,
+        rw [List.getElem_ofFn]; exact (f ⟨i, hlt⟩).isLt⟩,
       List.length_ofFn⟩
   left_inv v := LevelVertex.ext <| Vertex.ext <| List.ext_getElem (by simp) fun i _ _ ↦ by simp
   right_inv f := funext fun i ↦ Fin.ext (by simp)
 
 /-- Evaluation of `levelVertexEquivPiFin m n` at coordinate `i`. -/
-@[simp]
-theorem levelVertexEquivPiFin_apply (m : ℕ → ℕ) (n : ℕ) (v : LevelVertex m n) (i : Fin n) :
-    (levelVertexEquivPiFin m n v i).1 = v.1.1[i.1]'(v.2.symm ▸ i.2) := by rfl
+@[simp] theorem levelVertexEquivPiFin_apply (m : ℕ → ℕ) (n : ℕ) (v : LevelVertex m n) (i : Fin n) :
+    (levelVertexEquivPiFin m n v i).val = v.val.val[i.val]'(v.property.symm ▸ i.isLt) := by rfl
 
 /-- Definitional unfolding of `HomogeneousTree.levelVertexEquivPiFin`. -/
 theorem levelVertexEquivPiFin_def (m : ℕ → ℕ) (n : ℕ) (v : LevelVertex m n) :
-    levelVertexEquivPiFin m n v =
-      fun i : Fin n ↦ ⟨v.1.1[i.1]'(v.2.symm ▸ i.2), v.1.2 i.1 (v.2.symm ▸ i.2)⟩ := by rfl
+    levelVertexEquivPiFin m n v = fun i : Fin n ↦
+      ⟨v.val.val[i.val]'(v.property.symm ▸ i.isLt),
+        v.val.property i.val (v.property.symm ▸ i.isLt)⟩ := by rfl
 
 /-- Underlying vertex coordinate list of `(levelVertexEquivPiFin m n).symm f`. -/
-@[simp]
-theorem levelVertexEquivPiFin_symm_apply_val (m : ℕ → ℕ) (n : ℕ)
+@[simp] theorem levelVertexEquivPiFin_symm_apply_val (m : ℕ → ℕ) (n : ℕ)
     (f : ∀ i : Fin n, Fin (m i)) :
-    ((levelVertexEquivPiFin m n).symm f).1.1 = List.ofFn (fun i : Fin n ↦ (f i).1) := by rfl
+    ((levelVertexEquivPiFin m n).symm f).val.val = List.ofFn (fun i : Fin n ↦ (f i).val) := by rfl
 
 /-- `Fintype` instance on `HomogeneousTree.LevelVertex m n`. -/
 instance instFintypeLevelVertex (m : ℕ → ℕ) (n : ℕ) : Fintype (LevelVertex m n) :=
@@ -193,7 +197,7 @@ instance instFintypeLevelVertex (m : ℕ → ℕ) (n : ℕ) : Fintype (LevelVert
 /-- Whenever `∀ k, 0 < m k`, `LevelVertex m n` is nonempty at every level `n`. -/
 theorem nonempty_levelVertex {m : ℕ → ℕ} (hm : ∀ k, 0 < m k) (n : ℕ) :
     Nonempty (LevelVertex m n) :=
-  ⟨(levelVertexEquivPiFin m n).symm (fun i ↦ ⟨0, hm i.1⟩)⟩
+  ⟨(levelVertexEquivPiFin m n).symm (fun i ↦ ⟨0, hm i.val⟩)⟩
 
 /-- Cardinality of level $n$ in $T_m$: `Fintype.card (LevelVertex m n) = ∏ i : Fin n, m i`. -/
 theorem card_levelVertex (m : ℕ → ℕ) (n : ℕ) :
@@ -207,28 +211,28 @@ theorem two_pow_le_card_levelVertex {m : ℕ → ℕ} (hm : ∀ k, 2 ≤ m k) (n
   rw [card_levelVertex]
   calc
     2 ^ n = ∏ _ : Fin n, 2 := by simp
-    _ ≤ ∏ i : Fin n, m i := Finset.prod_le_prod fun i _ ↦ hm i.1
+    _ ≤ ∏ i : Fin n, m i := Finset.prod_le_prod fun i _ ↦ hm i.val
 
 /-! ### 2. Rooted Tree Automorphisms of $T_m$ -/
 
 /-- A permutation `g : Equiv.Perm (Vertex m)` is a rooted tree automorphism of $T_m$ if it
 preserves vertex lengths and prefixes. -/
 @[expose] def IsTreeAutPerm (m : ℕ → ℕ) (g : Equiv.Perm (Vertex m)) : Prop :=
-  (∀ v : Vertex m, (g v).1.length = v.1.length) ∧
-    ∀ ⦃u v : Vertex m⦄, u.1 <+: v.1 → (g u).1 <+: (g v).1
+  (∀ v : Vertex m, (g v).val.length = v.val.length) ∧
+    ∀ ⦃u v : Vertex m⦄, u.val <+: v.val → (g u).val <+: (g v).val
 
 /-- Definitional unfolding of `IsTreeAutPerm m g`. -/
 theorem isTreeAutPerm_def (m : ℕ → ℕ) (g : Equiv.Perm (Vertex m)) :
     IsTreeAutPerm m g =
-      ((∀ v : Vertex m, (g v).1.length = v.1.length) ∧
-        ∀ ⦃u v : Vertex m⦄, u.1 <+: v.1 → (g u).1 <+: (g v).1) := rfl
+      ((∀ v : Vertex m, (g v).val.length = v.val.length) ∧
+        ∀ ⦃u v : Vertex m⦄, u.val <+: v.val → (g u).val <+: (g v).val) := rfl
 
 /-- Characterization of `IsTreeAutPerm m g`. -/
 @[grind =]
 theorem isTreeAutPerm_iff {m : ℕ → ℕ} {g : Equiv.Perm (Vertex m)} :
     IsTreeAutPerm m g ↔
-      (∀ v : Vertex m, (g v).1.length = v.1.length) ∧
-        ∀ ⦃u v : Vertex m⦄, u.1 <+: v.1 → (g u).1 <+: (g v).1 := Iff.rfl
+      (∀ v : Vertex m, (g v).val.length = v.val.length) ∧
+        ∀ ⦃u v : Vertex m⦄, u.val <+: v.val → (g u).val <+: (g v).val := Iff.rfl
 
 /-- The identity permutation of `Vertex m` is a rooted tree automorphism. -/
 theorem isTreeAutPerm_one (m : ℕ → ℕ) : IsTreeAutPerm m (1 : Equiv.Perm (Vertex m)) :=
@@ -242,18 +246,18 @@ prefix-preserving permutations of `Vertex m`. -/
   mul_mem' hg hh := ⟨fun v ↦ (hg.1 _).trans (hh.1 v), fun _ _ huv ↦ hg.2 (hh.2 huv)⟩
   inv_mem' {g} hg := by
     refine ⟨fun v ↦ by simpa using (hg.1 (g⁻¹ v)).symm, fun v w hvw ↦ ?_⟩
-    have hlen_v : (g⁻¹ v).1.length = v.1.length := by simpa using (hg.1 (g⁻¹ v)).symm
-    have hle : (g⁻¹ v).1.length ≤ (g⁻¹ w).1.length := by
-      rw [hlen_v, show (g⁻¹ w).1.length = w.1.length by simpa using (hg.1 (g⁻¹ w)).symm]
+    have hlen_v : (g⁻¹ v).val.length = v.val.length := by simpa using (hg.1 (g⁻¹ v)).symm
+    have hle : (g⁻¹ v).val.length ≤ (g⁻¹ w).val.length := by
+      rw [hlen_v, show (g⁻¹ w).val.length = w.val.length by simpa using (hg.1 (g⁻¹ w)).symm]
       exact hvw.length_le
-    let u : Vertex m := (g⁻¹ w).take (g⁻¹ v).1.length
-    have hgu_pref : (g u).1 <+: w.1 :=
-      by simpa [u] using hg.2 ((g⁻¹ w).take_prefix (g⁻¹ v).1.length)
+    let u : Vertex m := (g⁻¹ w).take (g⁻¹ v).val.length
+    have hgu_pref : (g u).val <+: w.val :=
+      by simpa [u] using hg.2 ((g⁻¹ w).take_prefix (g⁻¹ v).val.length)
     have hgu_eq : g u = v := Vertex.ext <| by
       rw [List.prefix_iff_eq_take.mp hgu_pref, hg.1, Vertex.take_val, List.length_take,
         Nat.min_eq_left hle, hlen_v, ← List.prefix_iff_eq_take.mp hvw]
     exact (show u = g⁻¹ v from g.injective (by simpa using hgu_eq)) ▸
-      (g⁻¹ w).take_prefix (g⁻¹ v).1.length
+      (g⁻¹ w).take_prefix (g⁻¹ v).val.length
 
 /-- Membership characterization for `autSubgroup m`. -/
 @[simp]
@@ -276,10 +280,10 @@ instance instInhabited : Inhabited (Aut m) := ⟨1⟩
 
 /-- Equivalence-like coercion of `HomogeneousTree.Aut m` to permutations of `Vertex m`. -/
 instance instEquivLike : EquivLike (Aut m) (Vertex m) (Vertex m) where
-  coe g := g.1
-  inv g := g.1.symm
-  left_inv g := g.1.left_inv
-  right_inv g := g.1.right_inv
+  coe g := g.val
+  inv g := g.val.symm
+  left_inv g := g.val.left_inv
+  right_inv g := g.val.right_inv
   coe_injective' _ _ heq _ := Subtype.ext (Equiv.ext (congrFun heq))
 
 /-- Function-like coercion of `HomogeneousTree.Aut m` to `Vertex m → Vertex m`. -/
@@ -289,7 +293,7 @@ instance instFunLike : FunLike (Aut m) (Vertex m) (Vertex m) := EquivLike.toFunL
 def toPerm (m : ℕ → ℕ) : Aut m →* Equiv.Perm (Vertex m) := (autSubgroup m).subtype
 
 /-- Definitional unfolding of `Aut.toPerm`. -/
-theorem toPerm_def (g : Aut m) : toPerm m g = g.1 := by rfl
+theorem toPerm_def (g : Aut m) : toPerm m g = g.val := by rfl
 /-- Evaluation of `Aut.toPerm` at `v`. -/
 @[simp] theorem toPerm_apply (g : Aut m) (v : Vertex m) : toPerm m g v = g v := by rfl
 
@@ -313,26 +317,28 @@ theorem smul_vertex_def (g : Aut m) (v : Vertex m) : g • v = g v := rfl
 /-- Multiplication in `Aut m` acts by composition. -/
 @[simp] theorem mul_apply (g h : Aut m) (v : Vertex m) : (g * h) v = g (h v) := rfl
 /-- Left inverse cancellation for `Aut m`. -/
-@[simp] theorem inv_apply_self (g : Aut m) (v : Vertex m) : g⁻¹ (g v) = v := g.1.symm_apply_apply v
+@[simp] theorem inv_apply_self (g : Aut m) (v : Vertex m) :
+    g⁻¹ (g v) = v := g.val.symm_apply_apply v
 /-- Right inverse cancellation for `Aut m`. -/
-@[simp] theorem apply_inv_self (g : Aut m) (v : Vertex m) : g (g⁻¹ v) = v := g.1.apply_symm_apply v
+@[simp] theorem apply_inv_self (g : Aut m) (v : Vertex m) :
+    g (g⁻¹ v) = v := g.val.apply_symm_apply v
 /-- Equivalence `g⁻¹ u = v ↔ u = g v` for `Aut m`. -/
-theorem inv_apply_eq_iff (g : Aut m) {u v : Vertex m} : g⁻¹ u = v ↔ u = g v := g.1.symm_apply_eq
+theorem inv_apply_eq_iff (g : Aut m) {u v : Vertex m} : g⁻¹ u = v ↔ u = g v := g.val.symm_apply_eq
 /-- Automorphisms in `Aut m` preserve vertex length. -/
-@[simp] theorem length_apply (g : Aut m) (v : Vertex m) : (g v).1.length = v.1.length := g.2.1 v
+@[simp] theorem length_apply (g : Aut m) (v : Vertex m) :
+    (g v).val.length = v.val.length := g.property.1 v
 
 /-- Automorphisms in `Aut m` fix the root vertex. -/
-@[simp]
-theorem apply_root (g : Aut m) : g (Vertex.root m) = Vertex.root m :=
+@[simp] theorem apply_root (g : Aut m) : g (Vertex.root m) = Vertex.root m :=
   Vertex.ext <| List.length_eq_zero_iff.mp <| by rw [length_apply, Vertex.root_val, List.length_nil]
 
 /-- Every automorphism in `Aut m` preserves prefixes. -/
-theorem isPrefix_apply (g : Aut m) {u v : Vertex m} (h : u.1 <+: v.1) : (g u).1 <+: (g v).1 :=
-  g.2.2 h
+theorem isPrefix_apply (g : Aut m) {u v : Vertex m} (h : u.val <+: v.val) :
+    (g u).val <+: (g v).val := g.property.2 h
 
 /-- Automorphisms in `Aut m` preserve and reflect prefixes. -/
 @[simp]
-theorem prefix_iff (g : Aut m) {u v : Vertex m} : (g u).1 <+: (g v).1 ↔ u.1 <+: v.1 :=
+theorem prefix_iff (g : Aut m) {u v : Vertex m} : (g u).val <+: (g v).val ↔ u.val <+: v.val :=
   ⟨fun h ↦ by simpa using g⁻¹.isPrefix_apply h, fun h ↦ g.isPrefix_apply h⟩
 
 /-- Every automorphism in `Aut m` is bijective on `Vertex m`. -/
@@ -341,17 +347,16 @@ theorem bijective (g : Aut m) : Function.Bijective g := EquivLike.bijective g
 /-- Level-$n$ action homomorphism `Aut m →* Equiv.Perm (LevelVertex m n)`. -/
 @[expose] def levelHom (m : ℕ → ℕ) (n : ℕ) : Aut m →* Equiv.Perm (LevelVertex m n) where
   toFun g :=
-    { toFun := fun v ↦ ⟨g v.1, (g.length_apply v.1).trans v.2⟩
-      invFun := fun v ↦ ⟨g⁻¹ v.1, (g⁻¹.length_apply v.1).trans v.2⟩
-      left_inv := fun v ↦ LevelVertex.ext (inv_apply_self g v.1)
-      right_inv := fun v ↦ LevelVertex.ext (apply_inv_self g v.1) }
+    { toFun := fun v ↦ ⟨g v.val, (g.length_apply v.val).trans v.property⟩
+      invFun := fun v ↦ ⟨g⁻¹ v.val, (g⁻¹.length_apply v.val).trans v.property⟩
+      left_inv := fun v ↦ LevelVertex.ext (inv_apply_self g v.val)
+      right_inv := fun v ↦ LevelVertex.ext (apply_inv_self g v.val) }
   map_one' := by ext1 v; rfl
   map_mul' _ _ := by ext1 v; rfl
 
-/-- Underlying vertex of `Aut.levelHom m n g v` is `g v.1`. -/
-@[simp]
-theorem levelHom_apply_val (n : ℕ) (g : Aut m) (v : LevelVertex m n) :
-    (levelHom m n g v).1 = g v.1 := rfl
+/-- Underlying vertex of `Aut.levelHom m n g v` is `g v.val`. -/
+@[simp] theorem levelHom_apply_val (n : ℕ) (g : Aut m) (v : LevelVertex m n) :
+    (levelHom m n g v).val = g v.val := rfl
 
 /-- Natural left action of `Aut m` on level-`n` vertices `LevelVertex m n`. -/
 instance instMulActionLevelVertex (n : ℕ) : MulAction (Aut m) (LevelVertex m n) where
@@ -359,41 +364,41 @@ instance instMulActionLevelVertex (n : ℕ) : MulAction (Aut m) (LevelVertex m n
   one_smul _ := rfl
   mul_smul _ _ _ := rfl
 
-/-- Underlying vertex of `g • v` on `LevelVertex m n` is `g v.1`. -/
-@[simp]
-theorem smul_levelVertex_val {n : ℕ} (g : Aut m) (v : LevelVertex m n) : (g • v).1 = g v.1 := rfl
+/-- Underlying vertex of `g • v` on `LevelVertex m n` is `g v.val`. -/
+@[simp] theorem smul_levelVertex_val {n : ℕ} (g : Aut m) (v : LevelVertex m n) :
+    (g • v).val = g v.val := rfl
 
 /-- Coordinate-wise list map permuting the `k`-th entry by `σ : Equiv.Perm (Fin (m k))`. -/
 def coordMap (m : ℕ → ℕ) (k : ℕ) (σ : Equiv.Perm (Fin (m k))) (l : List ℕ) : List ℕ :=
-  l.mapIdx fun i a ↦ if h : i = k ∧ a < m k then (σ ⟨a, h.2⟩).1 else a
+  l.mapIdx fun i a ↦ if h : i = k ∧ a < m k then (σ ⟨a, h.2⟩).val else a
 
 /-- `coordMap` preserves vertex coordinate bounds. -/
 theorem coordMap_spec (m : ℕ → ℕ) (k : ℕ) (σ : Equiv.Perm (Fin (m k))) (v : Vertex m) :
-    ∀ (i : ℕ) (hi : i < (coordMap m k σ v.1).length), (coordMap m k σ v.1)[i] < m i := by
+    ∀ (i : ℕ) (hi : i < (coordMap m k σ v.val).length), (coordMap m k σ v.val)[i] < m i := by
   intro i hi
   simp only [coordMap, List.length_mapIdx] at hi
   simp only [coordMap, List.getElem_mapIdx]
   split_ifs with h
-  · exact h.1 ▸ (σ ⟨v.1[i], h.2⟩).2
-  · exact v.2 i hi
+  · exact h.1 ▸ (σ ⟨v.val[i], h.2⟩).isLt
+  · exact v.property i hi
 
 /-- `coordMap m k σ⁻¹` is left-inverse to `coordMap m k σ` on `Vertex m`. -/
 theorem coordMap_inv (m : ℕ → ℕ) (k : ℕ) (σ : Equiv.Perm (Fin (m k))) (v : Vertex m) :
-    coordMap m k σ⁻¹ (coordMap m k σ v.1) = v.1 := by
+    coordMap m k σ⁻¹ (coordMap m k σ v.val) = v.val := by
   refine List.ext_getElem (by simp [coordMap]) fun i _ hi₂ ↦ ?_
   simp only [coordMap, List.getElem_mapIdx]
   by_cases hik : i = k
-  · subst hik; have hvi : v.1[i] < m i := v.2 i hi₂; simp [hvi, (σ ⟨v.1[i], hvi⟩).2]
+  · subst hik; have hvi : v.val[i] < m i := v.property i hi₂; simp [hvi, (σ ⟨v.val[i], hvi⟩).isLt]
   · simp [hik]
 
 /-- `coordMap` preserves prefixes of vertices. -/
 theorem isPrefix_coordMap (m : ℕ → ℕ) (k : ℕ) (σ : Equiv.Perm (Fin (m k)))
-    {u v : Vertex m} (huv : u.1 <+: v.1) : coordMap m k σ u.1 <+: coordMap m k σ v.1 := by
-  have hlen_le : u.1.length ≤ v.1.length := huv.length_le
+    {u v : Vertex m} (huv : u.val <+: v.val) : coordMap m k σ u.val <+: coordMap m k σ v.val := by
+  have hlen_le : u.val.length ≤ v.val.length := huv.length_le
   obtain ⟨t, ht⟩ := huv; rw [List.prefix_iff_eq_take]
   refine List.ext_getElem (by simp [coordMap, hlen_le]) fun i hi₁ _ ↦ ?_
-  have hlen : i < u.1.length := by simpa [coordMap] using hi₁
-  have hget : v.1[i]'(lt_of_lt_of_le hlen hlen_le) = u.1[i] := by
+  have hlen : i < u.val.length := by simpa [coordMap] using hi₁
+  have hget : v.val[i]'(lt_of_lt_of_le hlen hlen_le) = u.val[i] := by
     have hq := congrArg (fun s : List ℕ ↦ s[i]?) ht
     rw [List.getElem?_append_left hlen, List.getElem?_eq_getElem hlen,
       List.getElem?_eq_getElem (lt_of_lt_of_le hlen hlen_le)] at hq
@@ -403,19 +408,19 @@ theorem isPrefix_coordMap (m : ℕ → ℕ) (k : ℕ) (σ : Equiv.Perm (Fin (m k
 /-- Coordinate-wise tree automorphism permuting the `k`-th letter of every vertex of length `> k`
 according to `σ : Equiv.Perm (Fin (m k))`. -/
 def coordPerm (m : ℕ → ℕ) (k : ℕ) (σ : Equiv.Perm (Fin (m k))) : Aut m :=
-  ⟨{ toFun := fun v ↦ ⟨coordMap m k σ v.1, coordMap_spec m k σ v⟩
-     invFun := fun v ↦ ⟨coordMap m k σ⁻¹ v.1, coordMap_spec m k σ⁻¹ v⟩
+  ⟨{ toFun := fun v ↦ ⟨coordMap m k σ v.val, coordMap_spec m k σ v⟩
+     invFun := fun v ↦ ⟨coordMap m k σ⁻¹ v.val, coordMap_spec m k σ⁻¹ v⟩
      left_inv := fun v ↦ Vertex.ext (coordMap_inv m k σ v)
      right_inv := fun v ↦ Vertex.ext (coordMap_inv m k σ⁻¹ v) },
-    fun v ↦ by change (coordMap m k σ v.1).length = v.1.length; simp [coordMap],
+    fun v ↦ by change (coordMap m k σ v.val).length = v.val.length; simp [coordMap],
     fun {_ _} huv ↦ isPrefix_coordMap m k σ huv⟩
 
-/-- Evaluating `coordPerm m k σ` at index `i < v.1.length`. -/
+/-- Evaluating `coordPerm m k σ` at index `i < v.val.length`. -/
 theorem coordPerm_apply_getElem? (k : ℕ) (σ : Equiv.Perm (Fin (m k))) (v : Vertex m) (i : ℕ)
-    (hi : i < v.1.length) :
-    (coordPerm m k σ v).1[i]? =
-      some (if h : i = k ∧ v.1[i] < m k then (σ ⟨v.1[i], h.2⟩).1 else v.1[i]) := by
-  change (coordMap m k σ v.1)[i]? = _
+    (hi : i < v.val.length) :
+    (coordPerm m k σ v).val[i]? =
+      some (if h : i = k ∧ v.val[i] < m k then (σ ⟨v.val[i], h.2⟩).val else v.val[i]) := by
+  change (coordMap m k σ v.val)[i]? = _
   rw [List.getElem?_eq_getElem (by simpa [coordMap] using hi)]; simp [coordMap]
 
 end Aut
@@ -478,13 +483,13 @@ theorem levelStabilizer_def (ρ : G →* Aut m) (n : ℕ) :
 /-- Membership in `levelStabilizer ρ n` holds iff `ρ g` fixes every level-`n` vertex. -/
 @[grind =]
 theorem mem_levelStabilizer_iff {ρ : G →* Aut m} {n : ℕ} {g : G} :
-    g ∈ levelStabilizer ρ n ↔ ∀ v : LevelVertex m n, ρ g v.1 = v.1 := by
+    g ∈ levelStabilizer ρ n ↔ ∀ v : LevelVertex m n, ρ g v.val = v.val := by
   rw [levelStabilizer_def, MonoidHom.mem_ker, MonoidHom.comp_apply, Equiv.ext_iff]
   simp only [Equiv.Perm.one_apply, LevelVertex.ext_iff, Aut.levelHom_apply_val]
 
 /-- The level-$n$ stabilizer is the intersection of all level-$n$ vertex stabilizers. -/
 theorem levelStabilizer_eq_iInf (ρ : G →* Aut m) (n : ℕ) :
-    levelStabilizer ρ n = ⨅ v : LevelVertex m n, vertexStabilizer ρ v.1 := by
+    levelStabilizer ρ n = ⨅ v : LevelVertex m n, vertexStabilizer ρ v.val := by
   ext g; simp [mem_levelStabilizer_iff, Subgroup.mem_iInf]
 
 /-- The level-`0` stabilizer is `⊤`. -/
@@ -493,7 +498,7 @@ theorem levelStabilizer_zero (ρ : G →* Aut m) : levelStabilizer ρ 0 = ⊤ :=
   ext g
   simp only [mem_levelStabilizer_iff, Subgroup.mem_top, iff_true]
   intro v
-  have hv : v.1 = Vertex.root m := Vertex.eq_root_iff.mpr (List.length_eq_zero_iff.mp v.2)
+  have hv : v.val = Vertex.root m := Vertex.eq_root_iff.mpr (List.length_eq_zero_iff.mp v.property)
   rw [hv, Aut.apply_root]
 
 /-- Every level stabilizer `levelStabilizer ρ n` is normal in `G`. -/
@@ -506,10 +511,10 @@ instance instFiniteIndexLevelStabilizer (ρ : G →* Aut m) (n : ℕ) :
   rw [levelStabilizer_def]; infer_instance
 
 private theorem Aut.apply_self_of_forall_not_prefix {g : Aut m} {v : Vertex m}
-    (hg : ∀ u : Vertex m, ¬ v.1 <+: u.1 → g u = u) : g v = v := by
+    (hg : ∀ u : Vertex m, ¬ v.val <+: u.val → g u = u) : g v = v := by
   by_contra hne
   have hinv_ne : g⁻¹ v ≠ v := fun h ↦ hne (by simpa using (congrArg g h).symm)
-  have hnot_pref : ¬ v.1 <+: (g⁻¹ v).1 := fun ⟨t, ht⟩ ↦ hinv_ne <| Vertex.ext <| by
+  have hnot_pref : ¬ v.val <+: (g⁻¹ v).val := fun ⟨t, ht⟩ ↦ hinv_ne <| Vertex.ext <| by
     have ht0 : t = [] := by
       have hlen := congrArg List.length ht
       rw [List.length_append, g⁻¹.length_apply] at hlen
@@ -521,13 +526,13 @@ private theorem Aut.apply_self_of_forall_not_prefix {g : Aut m} {v : Vertex m}
 $\mathrm{Rist}_G(v) := \{g \in G \mid \forall u \in V(T_m),\; v \not\le_{\mathrm{pref}} u \implies
 \rho(g)(u) = u\} \le G$. -/
 @[expose] def rigidVertexStabilizer (ρ : G →* Aut m) (v : Vertex m) : Subgroup G where
-  carrier := { g | ∀ u : Vertex m, ¬ v.1 <+: u.1 → ρ g u = u }
+  carrier := { g | ∀ u : Vertex m, ¬ v.val <+: u.val → ρ g u = u }
   one_mem' _ _ := by simp
   mul_mem' {g₁ g₂} hg₁ hg₂ u hu := by
     simp only [map_mul, Aut.mul_apply, hg₂ u hu, hg₁ u hu]
   inv_mem' {g} hg u hu := by
     have hv : ρ g v = v := Aut.apply_self_of_forall_not_prefix hg
-    have hnot : ¬ v.1 <+: (ρ g⁻¹ u).1 := fun hp ↦ hu <| by
+    have hnot : ¬ v.val <+: (ρ g⁻¹ u).val := fun hp ↦ hu <| by
       simpa [hv] using (ρ g).isPrefix_apply hp
     have hfix : ρ g (ρ g⁻¹ u) = ρ g⁻¹ u := hg (ρ g⁻¹ u) hnot
     simpa [← Aut.mul_apply, ← map_mul] using hfix.symm
@@ -535,12 +540,12 @@ $\mathrm{Rist}_G(v) := \{g \in G \mid \forall u \in V(T_m),\; v \not\le_{\mathrm
 /-- Definitional unfolding of `rigidVertexStabilizer ρ v`. -/
 theorem rigidVertexStabilizer_def (ρ : G →* Aut m) (v : Vertex m) :
     (rigidVertexStabilizer ρ v : Set G) =
-      { g | ∀ u : Vertex m, ¬ v.1 <+: u.1 → ρ g u = u } := rfl
+      { g | ∀ u : Vertex m, ¬ v.val <+: u.val → ρ g u = u } := rfl
 
 /-- Membership characterization for `rigidVertexStabilizer ρ v`. -/
 @[grind =]
 theorem mem_rigidVertexStabilizer_iff {ρ : G →* Aut m} {v : Vertex m} {g : G} :
-    g ∈ rigidVertexStabilizer ρ v ↔ ∀ u : Vertex m, ¬ v.1 <+: u.1 → ρ g u = u := Iff.rfl
+    g ∈ rigidVertexStabilizer ρ v ↔ ∀ u : Vertex m, ¬ v.val <+: u.val → ρ g u = u := Iff.rfl
 
 /-- The rigid vertex stabilizer of the root vertex is `⊤`. -/
 @[simp]
@@ -553,8 +558,8 @@ theorem rigidVertexStabilizer_le_vertexStabilizer (ρ : G →* Aut m) (v : Verte
     rigidVertexStabilizer ρ v ≤ vertexStabilizer ρ v :=
   fun _ hg ↦ Aut.apply_self_of_forall_not_prefix hg
 
-private theorem not_both_prefix_of_incomparable {u v z : Vertex m} (huv : ¬ u.1 <+: v.1)
-    (hvu : ¬ v.1 <+: u.1) (huz : u.1 <+: z.1) (hvz : v.1 <+: z.1) : False := by
+private theorem not_both_prefix_of_incomparable {u v z : Vertex m} (huv : ¬ u.val <+: v.val)
+    (hvu : ¬ v.val <+: u.val) (huz : u.val <+: z.val) (hvz : v.val <+: z.val) : False := by
   obtain ⟨t, ht⟩ := huz
   obtain ⟨s, hs⟩ := hvz
   rcases List.append_eq_append_iff.mp (ht.trans hs.symm) with ⟨r, hr, _⟩ | ⟨r, hr, _⟩
@@ -564,20 +569,20 @@ private theorem not_both_prefix_of_incomparable {u v z : Vertex m} (huv : ¬ u.1
 /-- Images under `ρ` of elements in rigid vertex stabilizers of prefix-incomparable vertices
 commute in `Aut m`. -/
 theorem commute_apply_of_mem_rigidVertexStabilizer_of_not_prefix {ρ : G →* Aut m}
-    {u v : Vertex m} (huv : ¬ u.1 <+: v.1) (hvu : ¬ v.1 <+: u.1) {g h : G}
+    {u v : Vertex m} (huv : ¬ u.val <+: v.val) (hvu : ¬ v.val <+: u.val) {g h : G}
     (hg : g ∈ rigidVertexStabilizer ρ u) (hh : h ∈ rigidVertexStabilizer ρ v) :
     Commute (ρ g) (ρ h) := by
   have hgu : ρ g u = u := rigidVertexStabilizer_le_vertexStabilizer ρ u hg
   have hhv : ρ h v = v := rigidVertexStabilizer_le_vertexStabilizer ρ v hh
   rw [commute_iff_eq]
   ext1 z
-  by_cases huz : u.1 <+: z.1
-  · have hvz : ¬ v.1 <+: z.1 := fun hv ↦ not_both_prefix_of_incomparable huv hvu huz hv
-    have hvgz : ¬ v.1 <+: (ρ g z).1 :=
+  by_cases huz : u.val <+: z.val
+  · have hvz : ¬ v.val <+: z.val := fun hv ↦ not_both_prefix_of_incomparable huv hvu huz hv
+    have hvgz : ¬ v.val <+: (ρ g z).val :=
       fun hv ↦ not_both_prefix_of_incomparable huv hvu (hgu ▸ (ρ g).isPrefix_apply huz) hv
     simp [hh z hvz, hh (ρ g z) hvgz]
-  · by_cases hvz : v.1 <+: z.1
-    · have huhz : ¬ u.1 <+: (ρ h z).1 :=
+  · by_cases hvz : v.val <+: z.val
+    · have huhz : ¬ u.val <+: (ρ h z).val :=
         fun hu ↦ not_both_prefix_of_incomparable huv hvu hu (hhv ▸ (ρ h).isPrefix_apply hvz)
       simp [hg (ρ h z) huhz, hg z huz]
     · simp [hh z hvz, hg z huz]
@@ -586,7 +591,7 @@ theorem commute_apply_of_mem_rigidVertexStabilizer_of_not_prefix {ρ : G →* Au
 prefix-incomparable, elements of `rigidVertexStabilizer ρ u` and `rigidVertexStabilizer ρ v`
 commute. -/
 theorem commute_of_mem_rigidVertexStabilizer_of_not_prefix {ρ : G →* Aut m}
-    (hρ : Function.Injective ρ) {u v : Vertex m} (huv : ¬ u.1 <+: v.1) (hvu : ¬ v.1 <+: u.1)
+    (hρ : Function.Injective ρ) {u v : Vertex m} (huv : ¬ u.val <+: v.val) (hvu : ¬ v.val <+: u.val)
     {g h : G} (hg : g ∈ rigidVertexStabilizer ρ u) (hh : h ∈ rigidVertexStabilizer ρ v) :
     Commute g h := by
   rw [commute_iff_eq]
@@ -596,13 +601,13 @@ theorem commute_of_mem_rigidVertexStabilizer_of_not_prefix {ρ : G →* Aut m}
 
 /-- Distinct vertices at the same level `n` have prefix-incomparable underlying lists. -/
 theorem not_prefix_of_levelVertex_ne {n : ℕ} {u v : LevelVertex m n} (huv : u ≠ v) :
-    ¬ u.1.1 <+: v.1.1 := by
+    ¬ u.val.val <+: v.val.val := by
   rintro ⟨t, ht⟩
   apply huv
   refine LevelVertex.ext <| Vertex.ext ?_
   have ht0 : t = [] := by
     have hlen := congrArg List.length ht
-    rw [List.length_append, u.2, v.2] at hlen
+    rw [List.length_append, u.property, v.property] at hlen
     exact List.length_eq_zero_iff.mp (by omega)
   simpa [ht0] using ht
 
@@ -610,7 +615,7 @@ theorem not_prefix_of_levelVertex_ne {n : ℕ} {u v : LevelVertex m n} (huv : u 
 `ρ` is injective. -/
 theorem commute_of_mem_rigidVertexStabilizer_of_ne {ρ : G →* Aut m} (hρ : Function.Injective ρ)
     {n : ℕ} {u v : LevelVertex m n} (huv : u ≠ v) {g h : G}
-    (hg : g ∈ rigidVertexStabilizer ρ u.1) (hh : h ∈ rigidVertexStabilizer ρ v.1) :
+    (hg : g ∈ rigidVertexStabilizer ρ u.val) (hh : h ∈ rigidVertexStabilizer ρ v.val) :
     Commute g h :=
   commute_of_mem_rigidVertexStabilizer_of_not_prefix hρ
     (not_prefix_of_levelVertex_ne huv) (not_prefix_of_levelVertex_ne huv.symm) hg hh
@@ -637,9 +642,9 @@ theorem rigidVertexStabilizer_conj (ρ : G →* Aut m) (g : G) (v : Vertex m) :
 whenever `Function.Injective ρ`. -/
 theorem rigidVertexStabilizer_inf_eq_bot_of_ne {ρ : G →* Aut m} (hρ : Function.Injective ρ)
     {n : ℕ} {u v : LevelVertex m n} (huv : u ≠ v) :
-    rigidVertexStabilizer ρ u.1 ⊓ rigidVertexStabilizer ρ v.1 = ⊥ := by
+    rigidVertexStabilizer ρ u.val ⊓ rigidVertexStabilizer ρ v.val = ⊥ := by
   rw [eq_bot_iff]; rintro g ⟨hgu, hgv⟩; rw [Subgroup.mem_bot]; apply hρ; rw [map_one]; ext1 z
-  by_cases huz : u.1.1 <+: z.1
+  by_cases huz : u.val.val <+: z.val
   · exact hgv z fun hv ↦ not_both_prefix_of_incomparable
       (not_prefix_of_levelVertex_ne huv) (not_prefix_of_levelVertex_ne huv.symm) huz hv
   · exact hgu z huz
@@ -647,16 +652,16 @@ theorem rigidVertexStabilizer_inf_eq_bot_of_ne {ρ : G →* Aut m} (hρ : Functi
 /-- Rigid level-$n$ stabilizer $\mathrm{Rist}_G(n) := \bigvee_{v \in L_n} \mathrm{Rist}_G(v) \le G$.
 -/
 @[expose] def rigidLevelStabilizer (ρ : G →* Aut m) (n : ℕ) : Subgroup G :=
-  ⨆ v : LevelVertex m n, rigidVertexStabilizer ρ v.1
+  ⨆ v : LevelVertex m n, rigidVertexStabilizer ρ v.val
 
 /-- Definitional unfolding of `rigidLevelStabilizer ρ n`. -/
 theorem rigidLevelStabilizer_def (ρ : G →* Aut m) (n : ℕ) :
-    rigidLevelStabilizer ρ n = ⨆ v : LevelVertex m n, rigidVertexStabilizer ρ v.1 := rfl
+    rigidLevelStabilizer ρ n = ⨆ v : LevelVertex m n, rigidVertexStabilizer ρ v.val := rfl
 
 /-- Every level-$n$ rigid vertex stabilizer is contained in `rigidLevelStabilizer ρ n`. -/
 theorem rigidVertexStabilizer_le_rigidLevelStabilizer (ρ : G →* Aut m) {n : ℕ}
-    (v : LevelVertex m n) : rigidVertexStabilizer ρ v.1 ≤ rigidLevelStabilizer ρ n :=
-  le_iSup (fun w : LevelVertex m n ↦ rigidVertexStabilizer ρ w.1) v
+    (v : LevelVertex m n) : rigidVertexStabilizer ρ v.val ≤ rigidLevelStabilizer ρ n :=
+  le_iSup (fun w : LevelVertex m n ↦ rigidVertexStabilizer ρ w.val) v
 
 /-- The level-`0` rigid level stabilizer is `⊤`. -/
 @[simp]
@@ -670,8 +675,8 @@ theorem rigidLevelStabilizer_le_levelStabilizer (ρ : G →* Aut m) (n : ℕ) :
     rigidLevelStabilizer ρ n ≤ levelStabilizer ρ n := by
   refine iSup_le fun v g hg ↦ ?_; rw [mem_levelStabilizer_iff]; intro w
   by_cases hwv : w = v
-  · subst hwv; exact rigidVertexStabilizer_le_vertexStabilizer ρ w.1 hg
-  · exact hg w.1 (not_prefix_of_levelVertex_ne (Ne.symm hwv))
+  · subst hwv; exact rigidVertexStabilizer_le_vertexStabilizer ρ w.val hg
+  · exact hg w.val (not_prefix_of_levelVertex_ne (Ne.symm hwv))
 
 /-- Every rigid level-$n$ stabilizer `rigidLevelStabilizer ρ n` is normal in `G`. -/
 instance rigidLevelStabilizer_normal (ρ : G →* Aut m) (n : ℕ) :
@@ -695,24 +700,25 @@ theorem rigidLevelStabilizer_infinite_of_finiteIndex [Infinite G] (ρ : G →* A
 
 /-- Independence of level-`n` rigid vertex stabilizers when `ρ` is injective. -/
 theorem iSupIndep_rigidVertexStabilizer {ρ : G →* Aut m} (hρ : Function.Injective ρ) (n : ℕ) :
-    iSupIndep (fun v : LevelVertex m n ↦ rigidVertexStabilizer ρ v.1) := by
+    iSupIndep (fun v : LevelVertex m n ↦ rigidVertexStabilizer ρ v.val) := by
   intro v; rw [disjoint_iff, eq_bot_iff]; rintro g ⟨hgv, hgsup⟩; rw [Subgroup.mem_bot]
   let fixSubtree : Subgroup G :=
-    { carrier := { x | ∀ z : Vertex m, v.1.1 <+: z.1 → ρ x z = z }
+    { carrier := { x | ∀ z : Vertex m, v.val.val <+: z.val → ρ x z = z }
       one_mem' := fun _ _ ↦ by simp
       mul_mem' := fun hx hy z hz ↦ by simp [hy z hz, hx z hz]
       inv_mem' := fun {x} hx z hz ↦ by
         simpa [← Aut.mul_apply, ← map_mul] using (congrArg (ρ x⁻¹) (hx z hz)).symm }
-  have hle : (⨆ (w : LevelVertex m n) (_ : w ≠ v), rigidVertexStabilizer ρ w.1) ≤ fixSubtree :=
+  have hle : (⨆ (w : LevelVertex m n) (_ : w ≠ v), rigidVertexStabilizer ρ w.val) ≤ fixSubtree :=
     iSup₂_le fun w hw x hx z hz ↦ hx z fun hp ↦ not_both_prefix_of_incomparable
       (not_prefix_of_levelVertex_ne hw) (not_prefix_of_levelVertex_ne hw.symm) hp hz
-  exact hρ (by rw [map_one]; ext1 z; exact if hz : v.1.1 <+: z.1 then hle hgsup z hz else hgv z hz)
+  exact hρ (by
+    rw [map_one]; ext1 z; exact if hz : v.val.val <+: z.val then hle hgsup z hz else hgv z hz)
 
 /-- Internal direct product decomposition
 $\prod_{|v|=n} \mathrm{Rist}_G(v) \xrightarrow{\sim} \mathrm{Rist}_G(n)$ when `ρ` is injective. -/
 noncomputable def rigidLevelStabilizerMulEquiv {ρ : G →* Aut m} (hρ : Function.Injective ρ)
     (n : ℕ) :
-    (∀ v : LevelVertex m n, rigidVertexStabilizer ρ v.1) ≃* rigidLevelStabilizer ρ n :=
+    (∀ v : LevelVertex m n, rigidVertexStabilizer ρ v.val) ≃* rigidLevelStabilizer ρ n :=
   (MonoidHom.ofInjective
     (Subgroup.injective_noncommPiCoprod_of_iSupIndep (iSupIndep_rigidVertexStabilizer hρ n) :
       Function.Injective
@@ -735,7 +741,7 @@ theorem rigidLevelStabilizerMulEquiv_def {ρ : G →* Aut m} (hρ : Function.Inj
 `Subgroup.noncommPiCoprod`. -/
 @[simp, grind =]
 theorem coe_rigidLevelStabilizerMulEquiv_apply {ρ : G →* Aut m} (hρ : Function.Injective ρ)
-    (n : ℕ) (f : ∀ v : LevelVertex m n, rigidVertexStabilizer ρ v.1) :
+    (n : ℕ) (f : ∀ v : LevelVertex m n, rigidVertexStabilizer ρ v.val) :
     ((rigidLevelStabilizerMulEquiv hρ n f : rigidLevelStabilizer ρ n) : G) =
       Subgroup.noncommPiCoprod
         (fun (_ _ : LevelVertex m n) huv _ _ hx hy ↦
@@ -746,9 +752,9 @@ theorem coe_rigidLevelStabilizerMulEquiv_apply {ρ : G →* Aut m} (hρ : Functi
 @[simp, grind =]
 theorem rigidLevelStabilizerMulEquiv_apply_mulSingle {ρ : G →* Aut m}
     (hρ : Function.Injective ρ) {n : ℕ} (v : LevelVertex m n)
-    (x : rigidVertexStabilizer ρ v.1) :
+    (x : rigidVertexStabilizer ρ v.val) :
     rigidLevelStabilizerMulEquiv hρ n (Pi.mulSingle v x) =
-      ⟨x.1, rigidVertexStabilizer_le_rigidLevelStabilizer ρ v x.2⟩ :=
+      ⟨x.val, rigidVertexStabilizer_le_rigidLevelStabilizer ρ v x.property⟩ :=
   Subtype.ext <| (coe_rigidLevelStabilizerMulEquiv_apply hρ n (Pi.mulSingle v x)).trans
     (Subgroup.noncommPiCoprod_mulSingle
       (hcomm := fun (_ _ : LevelVertex m n) huv _ _ hx hy ↦
@@ -759,9 +765,9 @@ vertex stabilizer element. -/
 @[simp, grind =]
 theorem rigidLevelStabilizerMulEquiv_symm_apply_mulSingle {ρ : G →* Aut m}
     (hρ : Function.Injective ρ) {n : ℕ} (v : LevelVertex m n)
-    (x : rigidVertexStabilizer ρ v.1) :
+    (x : rigidVertexStabilizer ρ v.val) :
     (rigidLevelStabilizerMulEquiv hρ n).symm
-        ⟨x.1, rigidVertexStabilizer_le_rigidLevelStabilizer ρ v x.2⟩ =
+        ⟨x.val, rigidVertexStabilizer_le_rigidLevelStabilizer ρ v x.property⟩ =
       Pi.mulSingle v x :=
   (rigidLevelStabilizerMulEquiv hρ n).symm_apply_eq.mpr
     (rigidLevelStabilizerMulEquiv_apply_mulSingle hρ v x).symm
@@ -817,56 +823,55 @@ variable {m : ℕ → ℕ}
 /-- The full automorphism group `HomogeneousTree.Aut m` acts spherically transitively on $T_m$. -/
 theorem isSphericallyTransitive_id (m : ℕ → ℕ) :
     IsSphericallyTransitive (MonoidHom.id (Aut m)) := by
-  rw [isSphericallyTransitive_iff]
-  intro n u v
-  have hstep : ∀ k ≤ n, ∃ g : Aut m, ∀ i < k, (g u.1).1[i]? = v.1.1[i]? := fun k hk ↦ by
+  rw [isSphericallyTransitive_iff]; intro n u v
+  have hstep : ∀ k ≤ n, ∃ g : Aut m, ∀ i < k, (g u.val).val[i]? = v.val.val[i]? := fun k hk ↦ by
     induction k with
     | zero => exact ⟨1, fun _ hi ↦ by omega⟩
     | succ k ih =>
       obtain ⟨g, hg⟩ := ih (Nat.le_of_succ_le hk)
-      have hku : k < (g u.1).1.length := by simpa [u.2] using hk
-      have hkv : k < v.1.1.length := by simpa [v.2] using hk
-      let a : Fin (m k) := ⟨(g u.1).1[k]'hku, (g u.1).2 k hku⟩
-      let b : Fin (m k) := ⟨v.1.1[k]'hkv, v.1.2 k hkv⟩
+      have hku : k < (g u.val).val.length := by simpa [u.property] using hk
+      have hkv : k < v.val.val.length := by simpa [v.property] using hk
+      let a : Fin (m k) := ⟨(g u.val).val[k]'hku, (g u.val).property k hku⟩
+      let b : Fin (m k) := ⟨v.val.val[k]'hkv, v.val.property k hkv⟩
       refine ⟨coordPerm m k (Equiv.swap a b) * g, fun i hi ↦ ?_⟩
-      have higu : i < (g u.1).1.length := by rw [length_apply, u.2]; omega
-      change (coordPerm m k (Equiv.swap a b) (g u.1)).1[i]? = v.1.1[i]?
-      rw [coordPerm_apply_getElem? k (Equiv.swap a b) (g u.1) i higu]
+      have higu : i < (g u.val).val.length := by rw [length_apply, u.property]; omega
+      change (coordPerm m k (Equiv.swap a b) (g u.val)).val[i]? = v.val.val[i]?
+      rw [coordPerm_apply_getElem? k (Equiv.swap a b) (g u.val) i higu]
       split_ifs with hc
       · obtain ⟨rfl, _⟩ := hc
         rw [congrArg Fin.val (Equiv.swap_apply_left a b), ← List.getElem?_eq_getElem hkv]
       · rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hik | rfl
         · rw [← List.getElem?_eq_getElem higu]; exact hg i hik
-        · exact absurd ⟨rfl, (g u.1).2 i hku⟩ hc
+        · exact absurd ⟨rfl, (g u.val).property i hku⟩ hc
   obtain ⟨g, hg⟩ := hstep n le_rfl
   refine ⟨g, LevelVertex.ext <| Vertex.ext <| List.ext_getElem? fun i ↦ ?_⟩
-  change (g u.1).1[i]? = v.1.1[i]?
+  change (g u.val).val[i]? = v.val.val[i]?
   by_cases hin : i < n
   · exact hg i hin
-  · rw [List.getElem?_eq_none (by rw [length_apply, u.2]; omega),
-      List.getElem?_eq_none (by rw [v.2]; omega)]
+  · rw [List.getElem?_eq_none (by rw [length_apply, u.property]; omega),
+      List.getElem?_eq_none (by rw [v.property]; omega)]
 
 private noncomputable def restrictAt (g : Aut m) (v : Vertex m) (hgv : g v = v) : Aut m :=
   let _ := Classical.propDecidable
-  ⟨{ toFun := fun u ↦ if v.1 <+: u.1 then g u else u
-     invFun := fun u ↦ if v.1 <+: u.1 then g⁻¹ u else u
+  ⟨{ toFun := fun u ↦ if v.val <+: u.val then g u else u
+     invFun := fun u ↦ if v.val <+: u.val then g⁻¹ u else u
      left_inv := fun u ↦ by
-       by_cases hu : v.1 <+: u.1
+       by_cases hu : v.val <+: u.val
        · simp [hu, hgv ▸ g.isPrefix_apply hu]
        · simp [hu]
      right_inv := fun u ↦ by
        have hginv : g⁻¹ v = v := by rw [inv_apply_eq_iff, hgv]
-       by_cases hu : v.1 <+: u.1
+       by_cases hu : v.val <+: u.val
        · simp [hu, hginv ▸ g⁻¹.isPrefix_apply hu]
        · simp [hu] },
-    fun u ↦ by by_cases hu : v.1 <+: u.1 <;> simp [hu],
+    fun u ↦ by by_cases hu : v.val <+: u.val <;> simp [hu],
     fun {u₁ u₂} hu ↦ by
-      by_cases h₁ : v.1 <+: u₁.1
+      by_cases h₁ : v.val <+: u₁.val
       · simp [h₁, h₁.trans hu, g.isPrefix_apply hu]
-      · by_cases h₂ : v.1 <+: u₂.1
+      · by_cases h₂ : v.val <+: u₂.val
         · simp only [Equiv.coe_fn_mk, h₁, ↓reduceIte, h₂]
           have ⟨t, ht⟩ := hu; have ⟨s, hs⟩ := h₂
-          have hu₁v : u₁.1 <+: v.1 := by
+          have hu₁v : u₁.val <+: v.val := by
             rcases List.append_eq_append_iff.mp (ht.trans hs.symm) with ⟨r, hr, _⟩ | ⟨r, hr, _⟩
             · exact ⟨r, hr.symm⟩
             · exact absurd ⟨r, hr.symm⟩ h₁
@@ -874,13 +879,14 @@ private noncomputable def restrictAt (g : Aut m) (v : Vertex m) (hgv : g v = v) 
         · simp [h₁, h₂, hu]⟩
 
 private theorem restrictAt_apply (g : Aut m) (v : Vertex m) (hgv : g v = v) (u : Vertex m) :
-    restrictAt g v hgv u = @ite _ (v.1 <+: u.1) (Classical.propDecidable _) (g u) u := rfl
+    restrictAt g v hgv u = @ite _ (v.val <+: u.val) (Classical.propDecidable _) (g u) u := rfl
 
 private theorem noncommProd_rigid_apply {n : ℕ} (s : Finset (LevelVertex m n))
-    (f : LevelVertex m n → Aut m) (hf : ∀ v, f v ∈ rigidVertexStabilizer (MonoidHom.id (Aut m)) v.1)
+    (f : LevelVertex m n → Aut m)
+    (hf : ∀ v, f v ∈ rigidVertexStabilizer (MonoidHom.id (Aut m)) v.val)
     (hcomm : (↑s : Set (LevelVertex m n)).Pairwise fun u v ↦ Commute (f u) (f v)) (u : Vertex m) :
-    ((∀ v ∈ s, ¬ v.1.1 <+: u.1) → s.noncommProd f hcomm u = u) ∧
-      (∀ v₀ ∈ s, v₀.1.1 <+: u.1 → s.noncommProd f hcomm u = f v₀ u) := by
+    ((∀ v ∈ s, ¬ v.val.val <+: u.val) → s.noncommProd f hcomm u = u) ∧
+      (∀ v₀ ∈ s, v₀.val.val <+: u.val → s.noncommProd f hcomm u = f v₀ u) := by
   classical
   induction s using Finset.induction with
   | empty => simp
@@ -899,7 +905,8 @@ private theorem noncommProd_rigid_apply {n : ℕ} (s : Finset (LevelVertex m n))
         have hne : a ≠ v₀ := fun h ↦ ha (h ▸ hv₀s)
         exact hf a (f v₀ u) fun hap ↦ not_both_prefix_of_incomparable
           (not_prefix_of_levelVertex_ne hne) (not_prefix_of_levelVertex_ne hne.symm)
-          hap (rigidVertexStabilizer_le_vertexStabilizer _ v₀.1 (hf v₀) ▸ (f v₀).isPrefix_apply hp)
+          hap (rigidVertexStabilizer_le_vertexStabilizer _ v₀.val (hf v₀) ▸
+            (f v₀).isPrefix_apply hp)
 
 /-- When `∀ k, 1 ≤ m k`, the level-`n` rigid level stabilizer of `Aut m` coincides with its
 level-`n` stabilizer. -/
@@ -907,40 +914,39 @@ theorem rigidLevelStabilizer_eq_levelStabilizer (hm : ∀ k, 1 ≤ m k) (n : ℕ
     rigidLevelStabilizer (MonoidHom.id (Aut m)) n = levelStabilizer (MonoidHom.id (Aut m)) n := by
   refine le_antisymm (rigidLevelStabilizer_le_levelStabilizer _ n) fun g hg ↦ ?_
   rw [mem_levelStabilizer_iff] at hg
-  have hle_n : ∀ u : Vertex m, u.1.length ≤ n → g u = u := fun u hu ↦ by
+  have hle_n : ∀ u : Vertex m, u.val.length ≤ n → g u = u := fun u hu ↦ by
     let w : LevelVertex m n :=
-      ⟨⟨u.1 ++ List.replicate (n - u.1.length) 0, fun i hi ↦ by
+      ⟨⟨u.val ++ List.replicate (n - u.val.length) 0, fun i hi ↦ by
           rw [List.length_append, List.length_replicate] at hi
-          by_cases hiu : i < u.1.length
-          · rw [List.getElem_append_left hiu]; exact u.2 i hiu
+          by_cases hiu : i < u.val.length
+          · rw [List.getElem_append_left hiu]; exact u.property i hiu
           · rw [List.getElem_append_right (Nat.le_of_not_lt hiu), List.getElem_replicate]
             exact hm i⟩,
         by rw [List.length_append, List.length_replicate]; omega⟩
     obtain ⟨t, ht⟩ := (congrArg Subtype.val (hg w)) ▸
-      g.isPrefix_apply (v := w.1) (List.prefix_append u.1 _)
-    have hgu_len : (g u).1.length = u.1.length := length_apply g u
-    have htake := congrArg (List.take u.1.length) ht
+      g.isPrefix_apply (v := w.val) (List.prefix_append u.val _)
+    have hgu_len : (g u).val.length = u.val.length := length_apply g u
+    have htake := congrArg (List.take u.val.length) ht
     rw [List.take_append_of_le_length hgu_len.ge,
-      show (g u).1.take u.1.length = (g u).1 from List.take_of_length_le hgu_len.le,
+      show (g u).val.take u.val.length = (g u).val from List.take_of_length_le hgu_len.le,
       List.take_left] at htake
     exact Vertex.ext htake
-  let f : LevelVertex m n → Aut m := fun v ↦ restrictAt g v.1 (hg v)
-  have hf_mem : ∀ v, f v ∈ rigidVertexStabilizer (MonoidHom.id (Aut m)) v.1 := fun v u hu ↦ by
-    rw [show (MonoidHom.id (Aut m)) (f v) u = restrictAt g v.1 (hg v) u from rfl,
-      restrictAt_apply]
-    simp [hu]
+  let f : LevelVertex m n → Aut m := fun v ↦ restrictAt g v.val (hg v)
+  have hf_mem : ∀ v, f v ∈ rigidVertexStabilizer (MonoidHom.id (Aut m)) v.val := fun v u hu ↦ by
+    rw [show (MonoidHom.id (Aut m)) (f v) u = restrictAt g v.val (hg v) u from rfl,
+      restrictAt_apply]; simp [hu]
   have hcomm : (↑(Finset.univ : Finset (LevelVertex m n)) : Set (LevelVertex m n)).Pairwise
       fun u v ↦ Commute (f u) (f v) := fun _ _ _ _ huv ↦
     commute_of_mem_rigidVertexStabilizer_of_ne Function.injective_id huv (hf_mem _) (hf_mem _)
   have hprod_eq : Finset.univ.noncommProd f hcomm = g := by
-    ext1 u; by_cases hun : u.1.length < n
+    ext1 u; by_cases hun : u.val.length < n
     · exact ((noncommProd_rigid_apply Finset.univ f hf_mem hcomm u).1 fun v _ hv ↦ by
-        have := hv.length_le; rw [v.2] at this; omega).trans (hle_n u hun.le).symm
+        have := hv.length_le; rw [v.property] at this; omega).trans (hle_n u hun.le).symm
     · let v₀ : LevelVertex m n := ⟨u.take n, Vertex.length_take_of_le u (Nat.le_of_not_lt hun)⟩
       rw [(noncommProd_rigid_apply Finset.univ f hf_mem hcomm u).2 v₀
         (Finset.mem_univ v₀) (u.take_prefix n)]
-      rw [show f v₀ u = restrictAt g v₀.1 (hg v₀) u from rfl, restrictAt_apply]
-      simp [show v₀.1.1 <+: u.1 from u.take_prefix n]
+      rw [show f v₀ u = restrictAt g v₀.val (hg v₀) u from rfl, restrictAt_apply]
+      simp [show v₀.val.val <+: u.val from u.take_prefix n]
   rw [← hprod_eq]
   exact Subgroup.noncommProd_mem _ hcomm fun v _ ↦
     rigidVertexStabilizer_le_rigidLevelStabilizer _ v (hf_mem v)
@@ -1050,39 +1056,39 @@ theorem not_isBranchGroup_of_isVirtuallyAbelian {G : Type*} [Group G]
   obtain ⟨w, hw⟩ : ∃ w : HomogeneousTree.Vertex m, ρ x₀ w ≠ w := by
     by_contra hfix; push Not at hfix
     exact hx₀_ne (hρ_inj (by simpa using HomogeneousTree.Aut.ext hfix))
-  let n : ℕ := w.1.length; let u : HomogeneousTree.LevelVertex m n := ⟨w, rfl⟩
+  let n : ℕ := w.val.length; let u : HomogeneousTree.LevelVertex m n := ⟨w, rfl⟩
   have hux₀ : ρ x₀ • u ≠ u := fun heq ↦ hw (congrArg Subtype.val heq)
-  have hdisj : A ⊓ HomogeneousTree.rigidVertexStabilizer ρ u.1 = ⊥ := by
+  have hdisj : A ⊓ HomogeneousTree.rigidVertexStabilizer ρ u.val = ⊥ := by
     rw [eq_bot_iff]; rintro h ⟨hhA, hhu⟩; rw [Subgroup.mem_bot]
     have hmul := congrArg Subtype.val (hA_comm.is_comm.comm ⟨x₀, hx₀A⟩ ⟨h, hhA⟩)
     have hcomm : x₀ * h * x₀⁻¹ = h := by
       simp only [Subgroup.coe_mul] at hmul; rw [hmul, mul_inv_cancel_right]
-    have hconj : h ∈ HomogeneousTree.rigidVertexStabilizer ρ (ρ x₀ • u.1) := by
+    have hconj : h ∈ HomogeneousTree.rigidVertexStabilizer ρ (ρ x₀ • u.val) := by
       rw [← hcomm, ← MulAut.conj_apply, ← HomogeneousTree.rigidVertexStabilizer_conj]
       exact ⟨h, hhu, rfl⟩
-    have hmem : h ∈ HomogeneousTree.rigidVertexStabilizer ρ u.1 ⊓
-        HomogeneousTree.rigidVertexStabilizer ρ (ρ x₀ • u).1 := ⟨hhu, hconj⟩
+    have hmem : h ∈ HomogeneousTree.rigidVertexStabilizer ρ u.val ⊓
+        HomogeneousTree.rigidVertexStabilizer ρ (ρ x₀ • u).val := ⟨hhu, hconj⟩
     rwa [HomogeneousTree.rigidVertexStabilizer_inf_eq_bot_of_ne hρ_inj hux₀.symm,
       Subgroup.mem_bot] at hmem
-  have hfin_u : Finite (HomogeneousTree.rigidVertexStabilizer ρ u.1) := by
+  have hfin_u : Finite (HomogeneousTree.rigidVertexStabilizer ρ u.val) := by
     have : Finite (G ⧸ A) := @Subgroup.finite_quotient_of_finiteIndex G _ A hA_fi
     exact Finite.of_injective
-      (fun h : HomogeneousTree.rigidVertexStabilizer ρ u.1 ↦ (QuotientGroup.mk h.1 : G ⧸ A))
+      (fun h : HomogeneousTree.rigidVertexStabilizer ρ u.val ↦ (QuotientGroup.mk h.val : G ⧸ A))
       fun h₁ h₂ heq ↦ Subtype.ext <| by
-        have hm : h₁.1⁻¹ * h₂.1 ∈ A ⊓ HomogeneousTree.rigidVertexStabilizer ρ u.1 :=
-          ⟨QuotientGroup.eq.mp heq, Subgroup.mul_mem _ (Subgroup.inv_mem _ h₁.2) h₂.2⟩
+        have hm : h₁.val⁻¹ * h₂.val ∈ A ⊓ HomogeneousTree.rigidVertexStabilizer ρ u.val :=
+          ⟨QuotientGroup.eq.mp heq, Subgroup.mul_mem _ (Subgroup.inv_mem _ h₁.property) h₂.property⟩
         rwa [hdisj, Subgroup.mem_bot, inv_mul_eq_one] at hm
   have hfin_all : ∀ v : HomogeneousTree.LevelVertex m n,
-      Finite (HomogeneousTree.rigidVertexStabilizer ρ v.1) := fun v ↦ by
+      Finite (HomogeneousTree.rigidVertexStabilizer ρ v.val) := fun v ↦ by
     obtain ⟨g, hg⟩ := htrans.exists_smul_eq u v
-    have hconj : (HomogeneousTree.rigidVertexStabilizer ρ u.1).map
-        (MulAut.conj g).toMonoidHom = HomogeneousTree.rigidVertexStabilizer ρ v.1 := by
+    have hconj : (HomogeneousTree.rigidVertexStabilizer ρ u.val).map
+        (MulAut.conj g).toMonoidHom = HomogeneousTree.rigidVertexStabilizer ρ v.val := by
       rw [HomogeneousTree.rigidVertexStabilizer_conj]
       exact congrArg (fun x : HomogeneousTree.LevelVertex m n ↦
-        HomogeneousTree.rigidVertexStabilizer ρ x.1) hg
-    exact Finite.of_equiv (HomogeneousTree.rigidVertexStabilizer ρ u.1)
+        HomogeneousTree.rigidVertexStabilizer ρ x.val) hg
+    exact Finite.of_equiv (HomogeneousTree.rigidVertexStabilizer ρ u.val)
       (((_root_.MulEquiv.subgroupCongr hconj).symm.trans
-        (Subgroup.equivMapOfInjective (HomogeneousTree.rigidVertexStabilizer ρ u.1)
+        (Subgroup.equivMapOfInjective (HomogeneousTree.rigidVertexStabilizer ρ u.val)
           (MulAut.conj g).toMonoidHom (MulAut.conj g).injective).symm).toEquiv.symm)
   have : Finite (HomogeneousTree.rigidLevelStabilizer ρ n) :=
     Finite.of_equiv _ (HomogeneousTree.rigidLevelStabilizerMulEquiv hρ_inj n).toEquiv
@@ -1119,40 +1125,40 @@ variable (X : Type*) [Fintype X]
 noncomputable def vertexEquiv :
     List X ≃ HomogeneousTree.Vertex (fun _ ↦ Fintype.card X) where
   toFun l :=
-    ⟨l.map (fun x ↦ (Fintype.equivFin X x).1), fun i hi ↦ by
+    ⟨l.map (fun x ↦ (Fintype.equivFin X x).val), fun i hi ↦ by
       simp only [List.length_map] at hi
       rw [List.getElem_map]
-      exact (Fintype.equivFin X l[i]).2⟩
-  invFun v := List.ofFn (fun i : Fin v.1.length ↦
-    (Fintype.equivFin X).symm ⟨v.1[i.1], v.2 i.1 i.2⟩)
+      exact (Fintype.equivFin X l[i]).isLt⟩
+  invFun v := List.ofFn (fun i : Fin v.val.length ↦
+    (Fintype.equivFin X).symm ⟨v.val[i.val], v.property i.val i.isLt⟩)
   left_inv l := List.ext_getElem (by simp) fun i _ _ ↦ by simp
   right_inv v := HomogeneousTree.Vertex.ext <| List.ext_getElem (by simp) fun i _ _ ↦ by simp
 
 /-- Underlying list of `TreeAut.vertexEquiv X l`. -/
 @[simp]
 theorem vertexEquiv_apply_val (l : List X) :
-    (vertexEquiv X l).1 = l.map (fun x ↦ (Fintype.equivFin X x).1) := by rfl
+    (vertexEquiv X l).val = l.map (fun x ↦ (Fintype.equivFin X x).val) := by rfl
 
 /-- Definitional unfolding of `TreeAut.vertexEquiv`. -/
 theorem vertexEquiv_def (l : List X) :
     vertexEquiv X l =
-      ⟨l.map (fun x ↦ (Fintype.equivFin X x).1), fun i hi ↦ by
+      ⟨l.map (fun x ↦ (Fintype.equivFin X x).val), fun i hi ↦ by
         simp only [List.length_map] at hi; rw [List.getElem_map]
-        exact (Fintype.equivFin X l[i]).2⟩ := by rfl
+        exact (Fintype.equivFin X l[i]).isLt⟩ := by rfl
 
 /-- Inverse evaluation of `TreeAut.vertexEquiv X`. -/
 theorem vertexEquiv_symm_apply
     (v : HomogeneousTree.Vertex (fun _ ↦ Fintype.card X)) :
     (vertexEquiv X).symm v =
-      List.ofFn (fun i : Fin v.1.length ↦
-        (Fintype.equivFin X).symm ⟨v.1[i.1], v.2 i.1 i.2⟩) := by rfl
+      List.ofFn (fun i : Fin v.val.length ↦
+        (Fintype.equivFin X).symm ⟨v.val[i.val], v.property i.val i.isLt⟩) := by rfl
 
 /-- `TreeAut.vertexEquiv X` preserves word lengths. -/
-theorem length_vertexEquiv (l : List X) : (vertexEquiv X l).1.length = l.length := by simp
+theorem length_vertexEquiv (l : List X) : (vertexEquiv X l).val.length = l.length := by simp
 
 /-- `TreeAut.vertexEquiv X` preserves and reflects prefixes. -/
 theorem prefix_vertexEquiv_iff {l₁ l₂ : List X} :
-    (vertexEquiv X l₁).1 <+: (vertexEquiv X l₂).1 ↔ l₁ <+: l₂ := by
+    (vertexEquiv X l₁).val <+: (vertexEquiv X l₂).val ↔ l₁ <+: l₂ := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.map _⟩
   induction l₁ generalizing l₂ with
   | nil => exact List.nil_prefix
@@ -1168,7 +1174,7 @@ theorem prefix_vertexEquiv_iff {l₁ l₂ : List X} :
 @[simp]
 theorem prefix_vertexEquiv_symm_iff
     {u v : HomogeneousTree.Vertex (fun _ ↦ Fintype.card X)} :
-    (vertexEquiv X).symm u <+: (vertexEquiv X).symm v ↔ u.1 <+: v.1 := by
+    (vertexEquiv X).symm u <+: (vertexEquiv X).symm v ↔ u.val <+: v.val := by
   rw [← prefix_vertexEquiv_iff (X := X)]
   simp only [Equiv.apply_symm_apply]
 
@@ -1177,16 +1183,16 @@ theorem prefix_vertexEquiv_symm_iff
 noncomputable def levelVertexEquiv (n : ℕ) :
     List.Vector X n ≃ HomogeneousTree.LevelVertex (fun _ ↦ Fintype.card X) n where
   toFun v := ⟨vertexEquiv X v.toList, by simp [v.toList_length]⟩
-  invFun v := ⟨(vertexEquiv X).symm v.1, by
-    have h := length_vertexEquiv X ((vertexEquiv X).symm v.1)
-    rw [Equiv.apply_symm_apply, v.2] at h; exact h.symm⟩
+  invFun v := ⟨(vertexEquiv X).symm v.val, by
+    have h := length_vertexEquiv X ((vertexEquiv X).symm v.val)
+    rw [Equiv.apply_symm_apply, v.property] at h; exact h.symm⟩
   left_inv v := List.Vector.eq _ _ (by simp)
   right_inv v := HomogeneousTree.LevelVertex.ext (by simp)
 
 /-- Underlying vertex of `TreeAut.levelVertexEquiv X n v`. -/
 @[simp]
 theorem levelVertexEquiv_apply_val (n : ℕ) (v : List.Vector X n) :
-    (levelVertexEquiv X n v).1 = vertexEquiv X v.toList := by rfl
+    (levelVertexEquiv X n v).val = vertexEquiv X v.toList := by rfl
 
 /-- Definitional unfolding of `TreeAut.levelVertexEquiv`. -/
 theorem levelVertexEquiv_def (n : ℕ) (v : List.Vector X n) :
@@ -1196,7 +1202,7 @@ theorem levelVertexEquiv_def (n : ℕ) (v : List.Vector X n) :
 @[simp]
 theorem levelVertexEquiv_symm_apply_val (n : ℕ)
     (v : HomogeneousTree.LevelVertex (fun _ ↦ Fintype.card X) n) :
-    ((levelVertexEquiv X n).symm v).1 = (vertexEquiv X).symm v.1 := by rfl
+    ((levelVertexEquiv X n).symm v).val = (vertexEquiv X).symm v.val := by rfl
 
 /-- Canonical group isomorphism `TreeAut X ≃* HomogeneousTree.Aut (fun _ ↦ Fintype.card X)`. -/
 noncomputable def toHomogeneousAutEquiv :
@@ -1231,7 +1237,7 @@ noncomputable def toHomogeneousAutEquiv :
 
 /-- Definitional unfolding of `TreeAut.toHomogeneousAutEquiv` on the underlying permutation. -/
 theorem toHomogeneousAutEquiv_def (g : TreeAut X) :
-    ((toHomogeneousAutEquiv X g : HomogeneousTree.Aut (fun _ ↦ Fintype.card X)).1 :
+    ((toHomogeneousAutEquiv X g : HomogeneousTree.Aut (fun _ ↦ Fintype.card X)).val :
       Equiv.Perm (HomogeneousTree.Vertex (fun _ ↦ Fintype.card X))) =
       (vertexEquiv X).permCongr (_root_.TreeAut.toPerm g) := by rfl
 
@@ -1308,7 +1314,7 @@ theorem subgroupOf_rigidVertexStabilizer_eq {X : Type*} [Fintype X]
   refine ⟨fun ⟨_, hfix⟩ u hu ↦ ?_, fun hfix ↦ ⟨hg, fun u hu ↦ ?_⟩⟩
   · obtain ⟨l, rfl⟩ := (vertexEquiv X).surjective u
     rw [prefix_vertexEquiv_iff] at hu; simp [hfix l hu]
-  · have hu' : ¬ (vertexEquiv X v).1 <+: (vertexEquiv X u).1 := by rwa [prefix_vertexEquiv_iff]
+  · have hu' : ¬ (vertexEquiv X v).val <+: (vertexEquiv X u).val := by rwa [prefix_vertexEquiv_iff]
     have h := hfix (vertexEquiv X u) hu'
     simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, toHomogeneousAut_apply_vertexEquiv] at h
     exact (vertexEquiv X).injective h
@@ -1390,8 +1396,8 @@ private theorem noncommProd_rigidLift_singleton_apply {X : Type*} [DecidableEq X
 
 private theorem branchingLayer_le_iSup_rigidVertexStabilizer {X : Type*} [Finite X]
     {G K : Subgroup (TreeAut X)} (hK : IsRegularBranchOver G K) :
-    ∀ n, branchingLayer K n ≤ ⨆ v : List.Vector X n, rigidVertexStabilizer K v.1
-  | 0 => fun _ hg ↦ (le_iSup (fun v : List.Vector X 0 ↦ rigidVertexStabilizer K v.1) ⟨[], rfl⟩)
+    ∀ n, branchingLayer K n ≤ ⨆ v : List.Vector X n, rigidVertexStabilizer K v.val
+  | 0 => fun _ hg ↦ (le_iSup (fun v : List.Vector X 0 ↦ rigidVertexStabilizer K v.val) ⟨[], rfl⟩)
       (by simpa [branchingLayer] using hg)
   | n + 1 => fun g hg ↦ by
     classical
@@ -1411,12 +1417,12 @@ private theorem branchingLayer_le_iSup_rigidVertexStabilizer {X : Type*} [Finite
         rw [noncommProd_rigidLift_singleton_apply Finset.univ _ hcomm x₀ t]
         simp only [Finset.mem_univ, ↓reduceIte]; rw [apply_cons, hg1, Equiv.Perm.one_apply]
     rw [← hprod]; refine Subgroup.noncommProd_mem _ hcomm fun x _ ↦ ?_
-    have hle_comap : (⨆ w : List.Vector X n, rigidVertexStabilizer K w.1) ≤
-        (⨆ v : List.Vector X (n + 1), rigidVertexStabilizer K v.1).comap (rigidLift [x]) :=
+    have hle_comap : (⨆ w : List.Vector X n, rigidVertexStabilizer K w.val) ≤
+        (⨆ v : List.Vector X (n + 1), rigidVertexStabilizer K v.val).comap (rigidLift [x]) :=
       iSup_le fun w ↦ Subgroup.map_le_iff_le_comap.mp <| by
         rintro _ ⟨h, hh, rfl⟩
-        exact (le_iSup (fun v : List.Vector X (n + 1) ↦ rigidVertexStabilizer K v.1)
-          (List.Vector.cons x w)) (rigidLift_singleton_mem_rigidVertexStabilizer hK x w.1 hh)
+        exact (le_iSup (fun v : List.Vector X (n + 1) ↦ rigidVertexStabilizer K v.val)
+          (List.Vector.cons x w)) (rigidLift_singleton_mem_rigidVertexStabilizer hK x w.val hh)
     exact hle_comap (branchingLayer_le_iSup_rigidVertexStabilizer hK n (hg.2 x))
 
 /-- Every regular branch subgroup `G ≤ TreeAut X` over a finite alphabet `X` with
@@ -1428,12 +1434,12 @@ theorem IsRegularBranch.isBranchGroup {X : Type*} [Fintype X] (hX : 2 ≤ Fintyp
     (toHomogeneousAut_injective X).comp G.subtype_injective,
     (isLevelTransitive_iff_isSphericallyTransitive G).mp hK.isLevelTransitive, fun n ↦ ?_⟩⟩
   let R := HomogeneousTree.rigidLevelStabilizer ((toHomogeneousAut X).comp G.subtype) n
-  have hle_Rmap : ⨆ v : List.Vector X n, rigidVertexStabilizer K v.1 ≤ R.map G.subtype :=
+  have hle_Rmap : ⨆ v : List.Vector X n, rigidVertexStabilizer K v.val ≤ R.map G.subtype :=
     iSup_le fun v ↦ by
-      have hv_le : rigidVertexStabilizer K v.1 ≤ rigidVertexStabilizer G v.1 :=
+      have hv_le : rigidVertexStabilizer K v.val ≤ rigidVertexStabilizer G v.val :=
         fun _ hx ↦ ⟨hK.le hx.1, hx.2⟩
       refine hv_le.trans fun g hg ↦ ?_
-      have hg_sub : (⟨g, hg.1⟩ : G) ∈ (rigidVertexStabilizer G v.1).subgroupOf G := hg
+      have hg_sub : (⟨g, hg.1⟩ : G) ∈ (rigidVertexStabilizer G v.val).subgroupOf G := hg
       rw [subgroupOf_rigidVertexStabilizer_eq] at hg_sub
       exact ⟨⟨g, hg.1⟩, HomogeneousTree.rigidVertexStabilizer_le_rigidLevelStabilizer
         ((toHomogeneousAut X).comp G.subtype) (levelVertexEquiv X n v) hg_sub, rfl⟩
@@ -1474,7 +1480,7 @@ theorem not_isBranchGroup_dihedralGroup_zero : ¬ IsBranchGroup (DihedralGroup 0
       mul_mem' := by rintro _ _ ⟨i, rfl⟩ ⟨j, rfl⟩; exact ⟨i + j, DihedralGroup.r_mul_r i j⟩
       inv_mem' := by rintro _ ⟨i, rfl⟩; exact ⟨-i, rfl⟩ }
   have hcomm : IsMulCommutative rot := ⟨⟨fun x y ↦ Subtype.ext <| by
-    obtain ⟨i, hi⟩ := x.2; obtain ⟨j, hj⟩ := y.2
+    obtain ⟨i, hi⟩ := x.property; obtain ⟨j, hj⟩ := y.property
     simp only [Subgroup.coe_mul, hi, hj, DihedralGroup.r_mul_r, add_comm]⟩⟩
   have hq_fin : Finite (DihedralGroup 0 ⧸ rot) := Finite.of_surjective
     (fun b : Bool ↦ QuotientGroup.mk (if b then DihedralGroup.r 0 else DihedralGroup.sr 0))

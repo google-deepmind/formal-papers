@@ -20,6 +20,12 @@ $1 < r \le s$ and $1/r - 1/s \le 2/3$.
 
 * `FourierMultiplier.satisfiesLizorkinSymbolBound_kpEmbedSym0_of_mem_Icc`
 * `FourierMultiplier.exists_isEuclideanLpMultiplier_kpEmbedSym0_of_le`
+
+## References
+
+* Claudianor O. Alves, Rui Ding, Chao Ji, *Existence and multiplicity of normalized solutions
+  for the generalized Kadomtsev-Petviashvili equation in $\mathbb{R}^2$*, arXiv:2506.04967
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

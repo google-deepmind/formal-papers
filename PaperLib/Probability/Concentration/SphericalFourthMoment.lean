@@ -6,7 +6,8 @@ public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 import PaperLib.Geometry.MeasureTheory.SphericalPoincare.Smooth
 import PaperLib.Probability.Distributions.UniformSphere
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox
+import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
+import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.FDeriv
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Probability.Distributions.Uniform.Sphere.Moments
 import TauCeti.Probability.Distributions.Uniform.Sphere.OneDimensional
@@ -93,6 +94,12 @@ closed-ball shift-and-scale bounds, `ProbabilityTheory.HasLaw` interfaces, and s
   `ProbabilityTheory.sqrt_integral_sub_mean_pow_four_fin_three_coord`,
   `ProbabilityTheory.one_point_three_four_lt_three_div_sqrt_five`: concrete witnesses and scaling
   sharpness.
+
+## References
+
+* Vasilii Novitskii, Alexander Gasnikov, *Improved Exploiting Higher Order Smoothness in
+  Derivative-free Optimization and Continuous Bandit*, arXiv:2101.03821 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -182,17 +189,18 @@ private lemma lipschitzOnWith_toNNReal_iff {E : Type*} [NormedAddCommGroup E] {f
 
 private lemma continuous_restrict_sphere_of_lipschitzOnWith {E : Type*} [NormedAddCommGroup E]
     {K : ℝ≥0} {f : E → ℝ} (hf : LipschitzOnWith K f (sphere (0 : E) 1)) :
-    Continuous (fun e : sphere (0 : E) 1 ↦ f e.1) :=
-  hf.continuousOn.comp_continuous continuous_subtype_val fun e ↦ e.2
+    Continuous (fun e : sphere (0 : E) 1 ↦ f e.val) :=
+  hf.continuousOn.comp_continuous continuous_subtypeVal fun e ↦ e.property
 
 private lemma abs_sub_le_two_mul_of_lipschitzOnWith {E : Type*} [NormedAddCommGroup E] {K : ℝ≥0}
     {f : E → ℝ} (hf : LipschitzOnWith K f (sphere (0 : E) 1)) (x y : sphere (0 : E) 1) :
-    |f x.1 - f y.1| ≤ 2 * (K : ℝ) := by
-  have hdist := hf.dist_le_mul x.1 x.2 y.1 y.2
+    |f x.val - f y.val| ≤ 2 * (K : ℝ) := by
+  have hdist := hf.dist_le_mul x.val x.property y.val y.property
   rw [Real.dist_eq, dist_eq_norm] at hdist
-  have hnorm : ‖x.1 - y.1‖ ≤ 2 := by
-    calc ‖x.1 - y.1‖ ≤ ‖x.1‖ + ‖y.1‖ := norm_sub_le x.1 y.1
-      _ = 1 + 1 := by rw [mem_sphere_zero_iff_norm.mp x.2, mem_sphere_zero_iff_norm.mp y.2]
+  have hnorm : ‖x.val - y.val‖ ≤ 2 := by
+    calc ‖x.val - y.val‖ ≤ ‖x.val‖ + ‖y.val‖ := norm_sub_le x.val y.val
+      _ = 1 + 1 := by
+          rw [mem_sphere_zero_iff_norm.mp x.property, mem_sphere_zero_iff_norm.mp y.property]
       _ = 2 := by norm_num
   exact hdist.trans ((mul_le_mul_of_nonneg_left hnorm K.coe_nonneg).trans_eq (by ring))
 
@@ -213,14 +221,14 @@ private lemma lipschitzOnWith_shift_smul_sphere {E : Type*} [NormedAddCommGroup 
 private lemma norm_tangentialGrad_sq_le_of_lipschitzWith {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [CompleteSpace E] {K : ℝ≥0} {g : E → ℝ} (hg : LipschitzWith K g)
     (e : sphere (0 : E) 1) :
-    ‖tangentialGrad g e.1‖ ^ 2 ≤ (K : ℝ) ^ 2 := by
-  have hgrad : ‖∇ g e.1‖ ≤ (K : ℝ) := by
+    ‖tangentialGrad g e.val‖ ^ 2 ≤ (K : ℝ) ^ 2 := by
+  have hgrad : ‖∇ g e.val‖ ≤ (K : ℝ) := by
     rw [TauCeti.norm_gradient_eq_norm_fderiv]
     exact norm_fderiv_le_of_lipschitz ℝ hg
-  have hgrad_sq : ‖∇ g e.1‖ ^ 2 ≤ (K : ℝ) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hgrad 2
+  have hgrad_sq : ‖∇ g e.val‖ ^ 2 ≤ (K : ℝ) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hgrad 2
   have hpyth := norm_gradient_sq_eq_inner_sq_add_norm_tangentialGrad_sq g
-    (mem_sphere_zero_iff_norm.mp e.2)
-  nlinarith [sq_nonneg ⟪∇ g e.1, e.1⟫_ℝ]
+    (mem_sphere_zero_iff_norm.mp e.property)
+  nlinarith [sq_nonneg ⟪∇ g e.val, e.val⟫_ℝ]
 
 private lemma tangentialGrad_sq_eq {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [CompleteSpace E] {u : E → ℝ} {x : E} (hu : DifferentiableAt ℝ u x) :
@@ -245,18 +253,18 @@ private lemma exists_smooth_lipschitz_approx_sphere {E : Type*} [NormedAddCommGr
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] (hn : 1 ≤ finrank ℝ E) {K : ℝ≥0} {f : E → ℝ}
     (hf : LipschitzOnWith K f (sphere (0 : E) 1)) {ε : ℝ} (hε : 0 < ε) :
     ∃ g : E → ℝ, ContDiff ℝ 2 g ∧ LipschitzWith K g ∧
-      ∀ e : sphere (0 : E) 1, |g e.1 - f e.1| ≤ ε := by
+      ∀ e : sphere (0 : E) 1, |g e.val - f e.val| ≤ ε := by
   obtain ⟨e₀⟩ := nonempty_unitSphere_of_one_le_finrank (E := E) hn
-  have hab : f e₀.1 - 2 * (K : ℝ) ≤ f e₀.1 + 2 * (K : ℝ) := by linarith [K.coe_nonneg]
+  have hab : f e₀.val - 2 * (K : ℝ) ≤ f e₀.val + 2 * (K : ℝ) := by linarith [K.coe_nonneg]
   have hmem : ∀ x ∈ sphere (0 : E) 1,
-      f x ∈ Icc (f e₀.1 - 2 * (K : ℝ)) (f e₀.1 + 2 * (K : ℝ)) := fun x hx ↦ by
+      f x ∈ Icc (f e₀.val - 2 * (K : ℝ)) (f e₀.val + 2 * (K : ℝ)) := fun x hx ↦ by
     have hbd := abs_sub_le_two_mul_of_lipschitzOnWith hf ⟨x, hx⟩ e₀
     rw [abs_le] at hbd
     exact ⟨by linarith [hbd.1], by linarith [hbd.2]⟩
   obtain ⟨g, hg_cd, hg_lip, -, hg_dist⟩ :=
     hf.exists_contDiff_lipschitzWith_mem_Icc_dist_lt hab hmem hε
   refine ⟨g, hg_cd.of_le (by simp), hg_lip, fun e ↦ ?_⟩
-  simpa [Real.dist_eq] using (hg_dist e.1 e.2).le
+  simpa [Real.dist_eq] using (hg_dist e.val e.property).le
 
 end PureHelpers
 
@@ -284,16 +292,16 @@ private lemma toSphere_real_univ_pos_of_nontrivial [Nontrivial E] :
 
 private lemma abs_sub_mean_le_two_mul_of_lipschitzOnWith (hn : 1 ≤ finrank ℝ E) {K : ℝ≥0}
     {f : E → ℝ} (hf : LipschitzOnWith K f (sphere (0 : E) 1)) (e : sphere (0 : E) 1) :
-    |f e.1 - ∫ e' : sphere (0 : E) 1, f e'.1 ∂uniformSphereMeasure E| ≤ 2 * (K : ℝ) := by
+    |f e.val - ∫ e' : sphere (0 : E) 1, f e'.val ∂uniformSphereMeasure E| ≤ 2 * (K : ℝ) := by
   have : Nontrivial E := nontrivial_of_one_le_finrank hn
-  have hf_int : Integrable (fun e' : sphere (0 : E) 1 ↦ f e'.1) (uniformSphereMeasure E) :=
+  have hf_int : Integrable (fun e' : sphere (0 : E) 1 ↦ f e'.val) (uniformSphereMeasure E) :=
     integrable_sphere_of_continuous (continuous_restrict_sphere_of_lipschitzOnWith hf)
-  have hdiff : f e.1 - ∫ e' : sphere (0 : E) 1, f e'.1 ∂uniformSphereMeasure E =
-      ∫ e' : sphere (0 : E) 1, (f e.1 - f e'.1) ∂uniformSphereMeasure E := by
-    rw [integral_sub (integrable_const (f e.1)) hf_int, integral_const, probReal_univ, one_smul]
+  have hdiff : f e.val - ∫ e' : sphere (0 : E) 1, f e'.val ∂uniformSphereMeasure E =
+      ∫ e' : sphere (0 : E) 1, (f e.val - f e'.val) ∂uniformSphereMeasure E := by
+    rw [integral_sub (integrable_const (f e.val)) hf_int, integral_const, probReal_univ, one_smul]
   rw [hdiff, ← Real.norm_eq_abs]
-  calc ‖∫ e' : sphere (0 : E) 1, (f e.1 - f e'.1) ∂uniformSphereMeasure E‖
-      ≤ ∫ e' : sphere (0 : E) 1, ‖f e.1 - f e'.1‖ ∂uniformSphereMeasure E :=
+  calc ‖∫ e' : sphere (0 : E) 1, (f e.val - f e'.val) ∂uniformSphereMeasure E‖
+      ≤ ∫ e' : sphere (0 : E) 1, ‖f e.val - f e'.val‖ ∂uniformSphereMeasure E :=
         norm_integral_le_integral_norm _
     _ ≤ ∫ _e' : sphere (0 : E) 1, (2 * (K : ℝ)) ∂uniformSphereMeasure E := by
         refine integral_mono ((integrable_const _).sub hf_int).norm (integrable_const _) fun e' ↦ ?_
@@ -302,30 +310,30 @@ private lemma abs_sub_mean_le_two_mul_of_lipschitzOnWith (hn : 1 ≤ finrank ℝ
 
 private lemma abs_centered_sub_le_of_approx (hn : 1 ≤ finrank ℝ E) {K : ℝ≥0} {f g : E → ℝ}
     (hf : LipschitzOnWith K f (sphere (0 : E) 1)) (hg : LipschitzWith K g) {ε : ℝ}
-    (hdist : ∀ e : sphere (0 : E) 1, |g e.1 - f e.1| ≤ ε) (e : sphere (0 : E) 1) :
-    |(f e.1 - ∫ e' : sphere (0 : E) 1, f e'.1 ∂uniformSphereMeasure E) -
-        (g e.1 - ∫ e' : sphere (0 : E) 1, g e'.1 ∂uniformSphereMeasure E)| ≤ 2 * ε := by
+    (hdist : ∀ e : sphere (0 : E) 1, |g e.val - f e.val| ≤ ε) (e : sphere (0 : E) 1) :
+    |(f e.val - ∫ e' : sphere (0 : E) 1, f e'.val ∂uniformSphereMeasure E) -
+        (g e.val - ∫ e' : sphere (0 : E) 1, g e'.val ∂uniformSphereMeasure E)| ≤ 2 * ε := by
   have : Nontrivial E := nontrivial_of_one_le_finrank hn
-  have hf_int : Integrable (fun e' : sphere (0 : E) 1 ↦ f e'.1) (uniformSphereMeasure E) :=
+  have hf_int : Integrable (fun e' : sphere (0 : E) 1 ↦ f e'.val) (uniformSphereMeasure E) :=
     integrable_sphere_of_continuous (continuous_restrict_sphere_of_lipschitzOnWith hf)
-  have hg_int : Integrable (fun e' : sphere (0 : E) 1 ↦ g e'.1) (uniformSphereMeasure E) :=
+  have hg_int : Integrable (fun e' : sphere (0 : E) 1 ↦ g e'.val) (uniformSphereMeasure E) :=
     integrable_sphere_of_continuous
       (continuous_restrict_sphere_of_lipschitzOnWith hg.lipschitzOnWith)
-  have hm_diff : |∫ e' : sphere (0 : E) 1, g e'.1 ∂uniformSphereMeasure E -
-      ∫ e' : sphere (0 : E) 1, f e'.1 ∂uniformSphereMeasure E| ≤ ε := by
+  have hm_diff : |∫ e' : sphere (0 : E) 1, g e'.val ∂uniformSphereMeasure E -
+      ∫ e' : sphere (0 : E) 1, f e'.val ∂uniformSphereMeasure E| ≤ ε := by
     rw [← integral_sub hg_int hf_int, ← Real.norm_eq_abs]
-    calc ‖∫ e' : sphere (0 : E) 1, (g e'.1 - f e'.1) ∂uniformSphereMeasure E‖
-        ≤ ∫ e' : sphere (0 : E) 1, ‖g e'.1 - f e'.1‖ ∂uniformSphereMeasure E :=
+    calc ‖∫ e' : sphere (0 : E) 1, (g e'.val - f e'.val) ∂uniformSphereMeasure E‖
+        ≤ ∫ e' : sphere (0 : E) 1, ‖g e'.val - f e'.val‖ ∂uniformSphereMeasure E :=
           norm_integral_le_integral_norm _
       _ ≤ ∫ _e' : sphere (0 : E) 1, ε ∂uniformSphereMeasure E :=
           integral_mono (hg_int.sub hf_int).norm (integrable_const _) fun e' ↦ by
             simpa [Real.norm_eq_abs] using hdist e'
       _ = ε := by rw [integral_const, probReal_univ, one_smul]
-  have h_fg : |f e.1 - g e.1| ≤ ε := by rw [abs_sub_comm]; exact hdist e
-  have hsplit : (f e.1 - ∫ e', f e'.1 ∂uniformSphereMeasure E) -
-      (g e.1 - ∫ e', g e'.1 ∂uniformSphereMeasure E) =
-      (f e.1 - g e.1) + (∫ e', g e'.1 ∂uniformSphereMeasure E -
-        ∫ e', f e'.1 ∂uniformSphereMeasure E) := by ring
+  have h_fg : |f e.val - g e.val| ≤ ε := by rw [abs_sub_comm]; exact hdist e
+  have hsplit : (f e.val - ∫ e', f e'.val ∂uniformSphereMeasure E) -
+      (g e.val - ∫ e', g e'.val ∂uniformSphereMeasure E) =
+      (f e.val - g e.val) + (∫ e', g e'.val ∂uniformSphereMeasure E -
+        ∫ e', f e'.val ∂uniformSphereMeasure E) := by ring
   rw [hsplit]
   exact (abs_add_le _ _).trans (by linarith)
 
@@ -334,10 +342,10 @@ private lemma integral_centered_pow_le_of_contDiff_bound (hn : 1 ≤ finrank ℝ
     {B : ℝ}
     (hB : ∀ g : E → ℝ, ContDiff ℝ 2 g → LipschitzWith K g →
       ∫ e : sphere (0 : E) 1,
-        (g e.1 - ∫ e' : sphere (0 : E) 1, g e'.1 ∂uniformSphereMeasure E) ^ p
+        (g e.val - ∫ e' : sphere (0 : E) 1, g e'.val ∂uniformSphereMeasure E) ^ p
         ∂uniformSphereMeasure E ≤ B) :
     ∫ e : sphere (0 : E) 1,
-      (f e.1 - ∫ e' : sphere (0 : E) 1, f e'.1 ∂uniformSphereMeasure E) ^ p
+      (f e.val - ∫ e' : sphere (0 : E) 1, f e'.val ∂uniformSphereMeasure E) ^ p
       ∂uniformSphereMeasure E ≤ B := by
   have : Nontrivial E := nontrivial_of_one_le_finrank hn
   set μS := uniformSphereMeasure E
@@ -348,8 +356,8 @@ private lemma integral_centered_pow_le_of_contDiff_bound (hn : 1 ≤ finrank ℝ
   have hε : 0 < ε := div_pos hη hC_pos
   obtain ⟨g, hg_cd, hg_lip, hg_dist⟩ := exists_smooth_lipschitz_approx_sphere hn hf hε
   have hg_bound := hB g hg_cd hg_lip
-  set uf : sphere (0 : E) 1 → ℝ := fun e ↦ f e.1 - ∫ e', f e'.1 ∂μS
-  set ug : sphere (0 : E) 1 → ℝ := fun e ↦ g e.1 - ∫ e', g e'.1 ∂μS
+  set uf : sphere (0 : E) 1 → ℝ := fun e ↦ f e.val - ∫ e', f e'.val ∂μS
+  set ug : sphere (0 : E) 1 → ℝ := fun e ↦ g e.val - ∫ e', g e'.val ∂μS
   have huf_cont : Continuous uf :=
     (continuous_restrict_sphere_of_lipschitzOnWith hf).sub continuous_const
   have hug_cont : Continuous ug :=
@@ -426,15 +434,15 @@ theorem poincare_uniformSphereMeasure_of_contDiff (hn : 2 ≤ finrank ℝ E) {u 
     (hu : ContDiff ℝ 2 u) :
     ((finrank ℝ E : ℝ) - 1) *
         ∫ e : sphere (0 : E) 1,
-          (u e.1 - ∫ e' : sphere (0 : E) 1, u e'.1 ∂uniformSphereMeasure E) ^ 2
+          (u e.val - ∫ e' : sphere (0 : E) 1, u e'.val ∂uniformSphereMeasure E) ^ 2
           ∂uniformSphereMeasure E ≤
-      ∫ e : sphere (0 : E) 1, ‖tangentialGrad u e.1‖ ^ 2 ∂uniformSphereMeasure E := by
+      ∫ e : sphere (0 : E) 1, ‖tangentialGrad u e.val‖ ^ 2 ∂uniformSphereMeasure E := by
   have : Nontrivial E := nontrivial_of_one_le_finrank (by omega)
   set σ := (volume : Measure E).toSphere
   have hσ_pos : 0 < σ.real univ := toSphere_real_univ_pos_of_nontrivial
   have hpoinc := MeasureTheory.poincare_toSphere_of_contDiff hn hu
-  have hm : ∫ e' : sphere (0 : E) 1, u e'.1 ∂uniformSphereMeasure E =
-      ⨍ e' : sphere (0 : E) 1, u e'.1 ∂σ := by
+  have hm : ∫ e' : sphere (0 : E) 1, u e'.val ∂uniformSphereMeasure E =
+      ⨍ e' : sphere (0 : E) 1, u e'.val ∂σ := by
     rw [integral_uniformSphereMeasure_eq_mul_toSphere, average_eq, smul_eq_mul]
   rw [hm, integral_uniformSphereMeasure_eq_mul_toSphere,
     integral_uniformSphereMeasure_eq_mul_toSphere, ← mul_assoc,
@@ -446,7 +454,7 @@ theorem poincare_uniformSphereMeasure_of_contDiff (hn : 2 ≤ finrank ℝ E) {u 
 theorem integral_sub_mean_sq_uniformSphereMeasure_le_of_lipschitzOnWith (hn : 2 ≤ finrank ℝ E)
     {K : ℝ≥0} {f : E → ℝ} (hf : LipschitzOnWith K f (sphere (0 : E) 1)) :
     ∫ e : sphere (0 : E) 1,
-        (f e.1 - ∫ e' : sphere (0 : E) 1, f e'.1 ∂uniformSphereMeasure E) ^ 2
+        (f e.val - ∫ e' : sphere (0 : E) 1, f e'.val ∂uniformSphereMeasure E) ^ 2
         ∂uniformSphereMeasure E ≤
       (K : ℝ) ^ 2 / ((finrank ℝ E : ℝ) - 1) := by
   have : Nontrivial E := nontrivial_of_one_le_finrank (by omega)
@@ -457,12 +465,12 @@ theorem integral_sub_mean_sq_uniformSphereMeasure_le_of_lipschitzOnWith (hn : 2 
     fun g hg_cd hg_lip ↦ ?_
   rw [le_div_iff₀ hn1_pos, mul_comm]
   refine (poincare_uniformSphereMeasure_of_contDiff hn hg_cd).trans ?_
-  have hgrad_int : Integrable (fun e : sphere (0 : E) 1 ↦ ‖tangentialGrad g e.1‖ ^ 2)
+  have hgrad_int : Integrable (fun e : sphere (0 : E) 1 ↦ ‖tangentialGrad g e.val‖ ^ 2)
       (uniformSphereMeasure E) :=
     integrable_sphere_of_continuous
-      (((hg_cd.continuous_gradient (by simp)).comp continuous_subtype_val).sub
-        (((hg_cd.continuous_gradient (by simp)).comp continuous_subtype_val).inner
-          continuous_subtype_val |>.smul continuous_subtype_val) |>.norm.pow 2)
+      (((hg_cd.continuous_gradient (by simp)).comp continuous_subtypeVal).sub
+        (((hg_cd.continuous_gradient (by simp)).comp continuous_subtypeVal).inner
+          continuous_subtypeVal |>.smul continuous_subtypeVal) |>.norm.pow 2)
   exact (integral_mono hgrad_int (integrable_const _) fun e ↦
     norm_tangentialGrad_sq_le_of_lipschitzWith hg_lip e).trans_eq
       (by rw [integral_const, probReal_univ, one_smul])
@@ -475,7 +483,7 @@ theorem poincare_uniformSphereMeasure_of_lipschitzOnWith (hn : 2 ≤ finrank ℝ
     {f : E → ℝ} (hf : LipschitzOnWith K f (sphere (0 : E) 1)) :
     ((finrank ℝ E : ℝ) - 1) *
         ∫ e : sphere (0 : E) 1,
-          (f e.1 - ∫ e' : sphere (0 : E) 1, f e'.1 ∂uniformSphereMeasure E) ^ 2
+          (f e.val - ∫ e' : sphere (0 : E) 1, f e'.val ∂uniformSphereMeasure E) ^ 2
           ∂uniformSphereMeasure E ≤ (K : ℝ) ^ 2 := by
   have hn1_pos : 0 < (finrank ℝ E : ℝ) - 1 := by
     have h2 : (2 : ℝ) ≤ (finrank ℝ E : ℝ) := by exact_mod_cast hn
@@ -488,7 +496,7 @@ constant `0 ≤ G` on `sphere (0 : E) 1` for `2 ≤ Module.finrank ℝ E`. -/
 theorem integral_sub_mean_sq_uniformSphereMeasure_le (hn : 2 ≤ finrank ℝ E) {G : ℝ} (hG : 0 ≤ G)
     {f : E → ℝ} (hf : ∀ x ∈ sphere (0 : E) 1, ∀ y ∈ sphere (0 : E) 1, |f x - f y| ≤ G * ‖x - y‖) :
     ∫ e : sphere (0 : E) 1,
-        (f e.1 - ∫ e' : sphere (0 : E) 1, f e'.1 ∂uniformSphereMeasure E) ^ 2
+        (f e.val - ∫ e' : sphere (0 : E) 1, f e'.val ∂uniformSphereMeasure E) ^ 2
         ∂uniformSphereMeasure E ≤
       G ^ 2 / ((finrank ℝ E : ℝ) - 1) := by
   simpa [Real.coe_toNNReal G hG] using
@@ -508,7 +516,7 @@ private lemma mul_integral_sub_mean_pow_four_le_five_of_contDiff (hn : 2 ≤ fin
     {g : E → ℝ} (hg_cd : ContDiff ℝ 2 g) (hg_lip : LipschitzWith K g) :
     ((finrank ℝ E : ℝ) - 1) ^ 2 *
         ∫ e : sphere (0 : E) 1,
-          (g e.1 - ∫ e' : sphere (0 : E) 1, g e'.1 ∂uniformSphereMeasure E) ^ 4
+          (g e.val - ∫ e' : sphere (0 : E) 1, g e'.val ∂uniformSphereMeasure E) ^ 4
           ∂uniformSphereMeasure E ≤ 5 * (K : ℝ) ^ 4 := by
   have : Nontrivial E := nontrivial_of_one_le_finrank (by omega)
   set μS := uniformSphereMeasure E
@@ -516,14 +524,14 @@ private lemma mul_integral_sub_mean_pow_four_le_five_of_contDiff (hn : 2 ≤ fin
   have hn1_pos : 0 < n1 := by
     have h2 : (2 : ℝ) ≤ (finrank ℝ E : ℝ) := by exact_mod_cast hn
     linarith
-  set m : ℝ := ∫ e' : sphere (0 : E) 1, g e'.1 ∂μS
+  set m : ℝ := ∫ e' : sphere (0 : E) 1, g e'.val ∂μS
   let u : E → ℝ := fun x ↦ g x - m
   have hu_cd : ContDiff ℝ 2 u := hg_cd.sub contDiff_const
   have hu_lip : LipschitzWith K u := by
     rw [lipschitzWith_iff_dist_le_mul]
     exact fun x y ↦ by simpa [u, Real.dist_eq] using hg_lip.dist_le_mul x y
-  set V₂ : ℝ := ∫ e : sphere (0 : E) 1, (u e.1) ^ 2 ∂μS
-  set M₄ : ℝ := ∫ e : sphere (0 : E) 1, (u e.1) ^ 4 ∂μS
+  set V₂ : ℝ := ∫ e : sphere (0 : E) 1, (u e.val) ^ 2 ∂μS
+  set M₄ : ℝ := ∫ e : sphere (0 : E) 1, (u e.val) ^ 4 ∂μS
   have hV₂_nonneg : 0 ≤ V₂ := integral_nonneg fun _ ↦ sq_nonneg _
   have hV₂_bound : n1 * V₂ ≤ (K : ℝ) ^ 2 :=
     poincare_uniformSphereMeasure_of_lipschitzOnWith hn hg_lip.lipschitzOnWith
@@ -534,31 +542,33 @@ private lemma mul_integral_sub_mean_pow_four_le_five_of_contDiff (hn : 2 ≤ fin
   let w : E → ℝ := fun x ↦ (u x) ^ 2
   have hw_cd : ContDiff ℝ 2 w := hu_cd.pow 2
   have hw_poinc := poincare_uniformSphereMeasure_of_contDiff hn hw_cd
-  have hu2_int : Integrable (fun e : sphere (0 : E) 1 ↦ (u e.1) ^ 2) μS :=
-    integrable_sphere_of_continuous ((hu_cd.continuous.comp continuous_subtype_val).pow 2)
-  have hu4_int : Integrable (fun e : sphere (0 : E) 1 ↦ (u e.1) ^ 4) μS :=
-    integrable_sphere_of_continuous ((hu_cd.continuous.comp continuous_subtype_val).pow 4)
-  have hw_grad_le : ∫ e : sphere (0 : E) 1, ‖tangentialGrad w e.1‖ ^ 2 ∂μS ≤
+  have hu2_int : Integrable (fun e : sphere (0 : E) 1 ↦ (u e.val) ^ 2) μS :=
+    integrable_sphere_of_continuous ((hu_cd.continuous.comp continuous_subtypeVal).pow 2)
+  have hu4_int : Integrable (fun e : sphere (0 : E) 1 ↦ (u e.val) ^ 4) μS :=
+    integrable_sphere_of_continuous ((hu_cd.continuous.comp continuous_subtypeVal).pow 4)
+  have hw_grad_le : ∫ e : sphere (0 : E) 1, ‖tangentialGrad w e.val‖ ^ 2 ∂μS ≤
       4 * (K : ℝ) ^ 2 * V₂ := by
-    have hpt : ∀ e : sphere (0 : E) 1, ‖tangentialGrad w e.1‖ ^ 2 ≤
-        4 * (K : ℝ) ^ 2 * (u e.1) ^ 2 := fun e ↦ by
-      have hdiff : DifferentiableAt ℝ u e.1 := (hu_cd.differentiable (by simp)) e.1
-      change ‖tangentialGrad (fun y ↦ (u y) ^ 2) e.1‖ ^ 2 ≤ 4 * (K : ℝ) ^ 2 * (u e.1) ^ 2
+    have hpt : ∀ e : sphere (0 : E) 1, ‖tangentialGrad w e.val‖ ^ 2 ≤
+        4 * (K : ℝ) ^ 2 * (u e.val) ^ 2 := fun e ↦ by
+      have hdiff : DifferentiableAt ℝ u e.val := (hu_cd.differentiable (by simp)) e.val
+      change ‖tangentialGrad (fun y ↦ (u y) ^ 2) e.val‖ ^ 2 ≤ 4 * (K : ℝ) ^ 2 * (u e.val) ^ 2
       rw [tangentialGrad_sq_eq hdiff, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
       exact (mul_le_mul_of_nonneg_left (norm_tangentialGrad_sq_le_of_lipschitzWith hu_lip e)
         (sq_nonneg _)).trans_eq (by ring)
-    have hgrad_int : Integrable (fun e : sphere (0 : E) 1 ↦ ‖tangentialGrad w e.1‖ ^ 2) μS :=
+    have hgrad_int : Integrable (fun e : sphere (0 : E) 1 ↦ ‖tangentialGrad w e.val‖ ^ 2) μS :=
       integrable_sphere_of_continuous
-        (((hw_cd.continuous_gradient (by simp)).comp continuous_subtype_val).sub
-          (((hw_cd.continuous_gradient (by simp)).comp continuous_subtype_val).inner
-            continuous_subtype_val |>.smul continuous_subtype_val) |>.norm.pow 2)
+        (((hw_cd.continuous_gradient (by simp)).comp continuous_subtypeVal).sub
+          (((hw_cd.continuous_gradient (by simp)).comp continuous_subtypeVal).inner
+            continuous_subtypeVal |>.smul continuous_subtypeVal) |>.norm.pow 2)
     exact (integral_mono hgrad_int (hu2_int.const_mul _) hpt).trans_eq (integral_const_mul _ _)
-  have hw_var_eq : ∫ e : sphere (0 : E) 1, (w e.1 - ∫ e', w e'.1 ∂μS) ^ 2 ∂μS = M₄ - V₂ ^ 2 := by
-    have hexp : (fun e : sphere (0 : E) 1 ↦ ((u e.1) ^ 2 - V₂) ^ 2) =
-        fun e ↦ ((u e.1) ^ 4 - 2 * V₂ * (u e.1) ^ 2) + V₂ ^ 2 := by ext e; ring
-    have hint1 : Integrable (fun e : sphere (0 : E) 1 ↦ (u e.1) ^ 4 - 2 * V₂ * (u e.1) ^ 2) μS :=
+  have hw_var_eq :
+      ∫ e : sphere (0 : E) 1, (w e.val - ∫ e', w e'.val ∂μS) ^ 2 ∂μS = M₄ - V₂ ^ 2 := by
+    have hexp : (fun e : sphere (0 : E) 1 ↦ ((u e.val) ^ 2 - V₂) ^ 2) =
+        fun e ↦ ((u e.val) ^ 4 - 2 * V₂ * (u e.val) ^ 2) + V₂ ^ 2 := by ext e; ring
+    have hint1 :
+        Integrable (fun e : sphere (0 : E) 1 ↦ (u e.val) ^ 4 - 2 * V₂ * (u e.val) ^ 2) μS :=
       hu4_int.sub (hu2_int.const_mul (2 * V₂))
-    change ∫ e : sphere (0 : E) 1, ((u e.1) ^ 2 - V₂) ^ 2 ∂μS = M₄ - V₂ ^ 2
+    change ∫ e : sphere (0 : E) 1, ((u e.val) ^ 2 - V₂) ^ 2 ∂μS = M₄ - V₂ ^ 2
     rw [hexp, integral_add hint1 (integrable_const (V₂ ^ 2)),
       integral_sub hu4_int (hu2_int.const_mul (2 * V₂)), integral_const_mul, integral_const,
       probReal_univ, one_smul]
@@ -581,7 +591,7 @@ private lemma mul_integral_sub_mean_pow_four_le_five_of_contDiff (hn : 2 ≤ fin
 theorem integral_sub_mean_pow_four_uniformSphereMeasure_le_five_div (hn : 2 ≤ finrank ℝ E)
     {K : ℝ≥0} {f : E → ℝ} (hf : LipschitzOnWith K f (sphere (0 : E) 1)) :
     ∫ e : sphere (0 : E) 1,
-        (f e.1 - ∫ e' : sphere (0 : E) 1, f e'.1 ∂uniformSphereMeasure E) ^ 4
+        (f e.val - ∫ e' : sphere (0 : E) 1, f e'.val ∂uniformSphereMeasure E) ^ 4
         ∂uniformSphereMeasure E ≤
       5 * (K : ℝ) ^ 4 / ((finrank ℝ E : ℝ) - 1) ^ 2 := by
   have hn1_sq : 0 < ((finrank ℝ E : ℝ) - 1) ^ 2 := by
@@ -600,7 +610,7 @@ theorem mul_integral_sub_mean_pow_four_uniformSphereMeasure_le_five (hn : 2 ≤ 
     {K : ℝ≥0} {f : E → ℝ} (hf : LipschitzOnWith K f (sphere (0 : E) 1)) :
     ((finrank ℝ E : ℝ) - 1) ^ 2 *
         ∫ e : sphere (0 : E) 1,
-          (f e.1 - ∫ e' : sphere (0 : E) 1, f e'.1 ∂uniformSphereMeasure E) ^ 4
+          (f e.val - ∫ e' : sphere (0 : E) 1, f e'.val ∂uniformSphereMeasure E) ^ 4
           ∂uniformSphereMeasure E ≤ 5 * (K : ℝ) ^ 4 := by
   have hn1_sq : 0 < ((finrank ℝ E : ℝ) - 1) ^ 2 := by
     have h2 : (2 : ℝ) ≤ (finrank ℝ E : ℝ) := by exact_mod_cast hn
@@ -611,7 +621,7 @@ theorem mul_integral_sub_mean_pow_four_uniformSphereMeasure_le_five (hn : 2 ≤ 
 private lemma integral_sub_mean_pow_four_le_of_four_le (hn : 4 ≤ finrank ℝ E) {K : ℝ≥0}
     {f : E → ℝ} (hf : LipschitzOnWith K f (sphere (0 : E) 1)) :
     ∫ e : sphere (0 : E) 1,
-        (f e.1 - ∫ e' : sphere (0 : E) 1, f e'.1 ∂uniformSphereMeasure E) ^ 4
+        (f e.val - ∫ e' : sphere (0 : E) 1, f e'.val ∂uniformSphereMeasure E) ^ 4
         ∂uniformSphereMeasure E ≤
       (80 / 9) * (K : ℝ) ^ 4 / (finrank ℝ E : ℝ) ^ 2 := by
   have h4 : (4 : ℝ) ≤ (finrank ℝ E : ℝ) := by exact_mod_cast hn
@@ -622,7 +632,7 @@ private lemma integral_sub_mean_pow_four_le_of_four_le (hn : 4 ≤ finrank ℝ E
         = ((3 / 4 : ℝ) * (finrank ℝ E : ℝ)) ^ 2 := by ring
       _ ≤ ((finrank ℝ E : ℝ) - 1) ^ 2 := pow_le_pow_left₀ (by positivity) hratio 2
   set M₄ : ℝ := ∫ e : sphere (0 : E) 1,
-      (f e.1 - ∫ e' : sphere (0 : E) 1, f e'.1 ∂uniformSphereMeasure E) ^ 4
+      (f e.val - ∫ e' : sphere (0 : E) 1, f e'.val ∂uniformSphereMeasure E) ^ 4
       ∂uniformSphereMeasure E
   have hM₄_nonneg : 0 ≤ M₄ := integral_nonneg fun _ ↦ by positivity
   have hfive := mul_integral_sub_mean_pow_four_uniformSphereMeasure_le_five (by omega) hf
@@ -656,17 +666,17 @@ private lemma integral_two_point_dirac {α : Type*} [MeasurableSpace α] [Measur
 /-- **Exact one-dimensional spherical fourth-moment identity.**
 In any `1`-dimensional real inner product space (`Module.finrank ℝ E = 1`), for any unit vector
 `e₀ : sphere (0 : E) 1` and any function `f : E → ℝ`, the centered fourth moment of `f` under
-`uniformSphereMeasure E` equals `(f e₀.1 - f (-e₀.1)) ^ 4 / 16`. -/
+`uniformSphereMeasure E` equals `(f e₀.val - f (-e₀.val)) ^ 4 / 16`. -/
 theorem integral_sub_mean_pow_four_uniformSphereMeasure_of_finrank_eq_one
     (hdim : finrank ℝ E = 1) (e₀ : sphere (0 : E) 1) (f : E → ℝ) :
     ∫ e : sphere (0 : E) 1,
-        (f e.1 - ∫ e' : sphere (0 : E) 1, f e'.1 ∂uniformSphereMeasure E) ^ 4
+        (f e.val - ∫ e' : sphere (0 : E) 1, f e'.val ∂uniformSphereMeasure E) ^ 4
         ∂uniformSphereMeasure E =
-      (f e₀.1 - f (-e₀.1)) ^ 4 / 16 := by
+      (f e₀.val - f (-e₀.val)) ^ 4 / 16 := by
   rw [uniformSphereMeasure_eq_of_finrank_eq_one hdim e₀,
-    integral_two_point_dirac e₀ (-e₀) (fun e : sphere (0 : E) 1 ↦ f e.1),
+    integral_two_point_dirac e₀ (-e₀) (fun e : sphere (0 : E) 1 ↦ f e.val),
     integral_two_point_dirac e₀ (-e₀)]
-  have hneg : ((-e₀ : sphere (0 : E) 1) : E) = -e₀.1 := rfl
+  have hneg : ((-e₀ : sphere (0 : E) 1) : E) = -e₀.val := rfl
   rw [hneg]
   ring
 
@@ -676,33 +686,34 @@ theorem integral_sub_mean_pow_four_uniformSphereMeasure_le_of_finrank_eq_one
     (hdim : finrank ℝ E = 1) {K : ℝ≥0} {f : E → ℝ}
     (hf : LipschitzOnWith K f (sphere (0 : E) 1)) :
     ∫ e : sphere (0 : E) 1,
-        (f e.1 - ∫ e' : sphere (0 : E) 1, f e'.1 ∂uniformSphereMeasure E) ^ 4
+        (f e.val - ∫ e' : sphere (0 : E) 1, f e'.val ∂uniformSphereMeasure E) ^ 4
         ∂uniformSphereMeasure E ≤ (K : ℝ) ^ 4 := by
   obtain ⟨e₀⟩ := nonempty_unitSphere_of_one_le_finrank (E := E) (by omega)
   rw [integral_sub_mean_pow_four_uniformSphereMeasure_of_finrank_eq_one hdim e₀ f]
-  have hbd : |f e₀.1 - f (-e₀.1)| ≤ 2 * (K : ℝ) :=
+  have hbd : |f e₀.val - f (-e₀.val)| ≤ 2 * (K : ℝ) :=
     abs_sub_le_two_mul_of_lipschitzOnWith hf e₀ (-e₀)
-  have hpow : (f e₀.1 - f (-e₀.1)) ^ 4 ≤ (2 * (K : ℝ)) ^ 4 := by
-    calc (f e₀.1 - f (-e₀.1)) ^ 4 = |f e₀.1 - f (-e₀.1)| ^ 4 := by
+  have hpow : (f e₀.val - f (-e₀.val)) ^ 4 ≤ (2 * (K : ℝ)) ^ 4 := by
+    calc (f e₀.val - f (-e₀.val)) ^ 4 = |f e₀.val - f (-e₀.val)| ^ 4 := by
           rw [show (4 : ℕ) = 2 * 2 by rfl, pow_mul, pow_mul, sq_abs]
       _ ≤ (2 * (K : ℝ)) ^ 4 := pow_le_pow_left₀ (abs_nonneg _) hbd 4
   linarith [show (2 * (K : ℝ)) ^ 4 = 16 * (K : ℝ) ^ 4 by ring]
 
 /-- **Expected squared chord length on the unit sphere.**
 For any `1 ≤ Module.finrank ℝ E` and `x : sphere (0 : E) 1`, the mean squared Euclidean chord
-length `∫ e, ‖x.1 - e.1‖ ^ 2` under `uniformSphereMeasure E` equals `2`. -/
+length `∫ e, ‖x.val - e.val‖ ^ 2` under `uniformSphereMeasure E` equals `2`. -/
 theorem integral_norm_sub_sq_uniformSphereMeasure (hn : 1 ≤ finrank ℝ E) (x : sphere (0 : E) 1) :
-    ∫ e : sphere (0 : E) 1, ‖x.1 - e.1‖ ^ 2 ∂uniformSphereMeasure E = 2 := by
+    ∫ e : sphere (0 : E) 1, ‖x.val - e.val‖ ^ 2 ∂uniformSphereMeasure E = 2 := by
   have : Nontrivial E := nontrivial_of_one_le_finrank hn
   set μS := uniformSphereMeasure E
-  have hpt : (fun e : sphere (0 : E) 1 ↦ ‖x.1 - e.1‖ ^ 2) =
-      fun e ↦ (2 : ℝ) - 2 * ⟪x.1, e.1⟫_ℝ := by
+  have hpt : (fun e : sphere (0 : E) 1 ↦ ‖x.val - e.val‖ ^ 2) =
+      fun e ↦ (2 : ℝ) - 2 * ⟪x.val, e.val⟫_ℝ := by
     ext e
-    rw [norm_sub_sq_real, mem_sphere_zero_iff_norm.mp x.2, mem_sphere_zero_iff_norm.mp e.2]
+    rw [norm_sub_sq_real, mem_sphere_zero_iff_norm.mp x.property,
+      mem_sphere_zero_iff_norm.mp e.property]
     ring
-  have hinner_int : Integrable (fun e : sphere (0 : E) 1 ↦ ⟪x.1, e.1⟫_ℝ) μS :=
-    integrable_sphere_of_continuous (continuous_const.inner continuous_subtype_val)
-  have hmean_zero : ∫ e : sphere (0 : E) 1, ⟪x.1, e.1⟫_ℝ ∂μS = 0 := by
+  have hinner_int : Integrable (fun e : sphere (0 : E) 1 ↦ ⟪x.val, e.val⟫_ℝ) μS :=
+    integrable_sphere_of_continuous (continuous_const.inner continuous_subtypeVal)
+  have hmean_zero : ∫ e : sphere (0 : E) 1, ⟪x.val, e.val⟫_ℝ ∂μS = 0 := by
     rw [integral_inner ((memLp_coe_uniformSphereMeasure 1).integrable le_rfl),
       integral_coe_uniformSphereMeasure, inner_zero_right]
   rw [hpt, integral_sub (integrable_const 2) (hinner_int.const_mul 2), integral_const,
@@ -710,40 +721,41 @@ theorem integral_norm_sub_sq_uniformSphereMeasure (hn : 1 ≤ finrank ℝ E) (x 
 
 /-- **Expected chord length upper bound (`≤ √2`) on the unit sphere.**
 For any `1 ≤ Module.finrank ℝ E` and `x : sphere (0 : E) 1`,
-`∫ e, ‖x.1 - e.1‖ ∂uniformSphereMeasure E ≤ Real.sqrt 2`. -/
+`∫ e, ‖x.val - e.val‖ ∂uniformSphereMeasure E ≤ Real.sqrt 2`. -/
 theorem integral_norm_sub_uniformSphereMeasure_le_sqrt_two (hn : 1 ≤ finrank ℝ E)
     (x : sphere (0 : E) 1) :
-    ∫ e : sphere (0 : E) 1, ‖x.1 - e.1‖ ∂uniformSphereMeasure E ≤ Real.sqrt 2 := by
+    ∫ e : sphere (0 : E) 1, ‖x.val - e.val‖ ∂uniformSphereMeasure E ≤ Real.sqrt 2 := by
   have : Nontrivial E := nontrivial_of_one_le_finrank hn
   set μS := uniformSphereMeasure E
-  have hcont : Continuous (fun e : sphere (0 : E) 1 ↦ ‖x.1 - e.1‖) :=
-    (continuous_const.sub continuous_subtype_val).norm
+  have hcont : Continuous (fun e : sphere (0 : E) 1 ↦ ‖x.val - e.val‖) :=
+    (continuous_const.sub continuous_subtypeVal).norm
   have hsq := sq_integral_le_integral_sq_of_prob
     (integrable_sphere_of_continuous hcont (μ := μS))
     (integrable_sphere_of_continuous (hcont.pow 2) (μ := μS))
   rw [integral_norm_sub_sq_uniformSphereMeasure hn x] at hsq
-  have hnonneg : 0 ≤ ∫ e : sphere (0 : E) 1, ‖x.1 - e.1‖ ∂μS :=
+  have hnonneg : 0 ≤ ∫ e : sphere (0 : E) 1, ‖x.val - e.val‖ ∂μS :=
     integral_nonneg fun _ ↦ norm_nonneg _
   rw [← Real.sqrt_sq hnonneg]
   exact Real.sqrt_le_sqrt hsq
 
 private lemma abs_sub_mean_le_mul_chord_integral (hn : 1 ≤ finrank ℝ E) {K : ℝ≥0} {f : E → ℝ}
     (hf : LipschitzOnWith K f (sphere (0 : E) 1)) (x : sphere (0 : E) 1) :
-    |f x.1 - ∫ e' : sphere (0 : E) 1, f e'.1 ∂uniformSphereMeasure E| ≤
-      (K : ℝ) * ∫ e : sphere (0 : E) 1, ‖x.1 - e.1‖ ∂uniformSphereMeasure E := by
+    |f x.val - ∫ e' : sphere (0 : E) 1, f e'.val ∂uniformSphereMeasure E| ≤
+      (K : ℝ) * ∫ e : sphere (0 : E) 1, ‖x.val - e.val‖ ∂uniformSphereMeasure E := by
   have : Nontrivial E := nontrivial_of_one_le_finrank hn
   set μS := uniformSphereMeasure E
-  have hf_int : Integrable (fun e : sphere (0 : E) 1 ↦ f e.1) μS :=
+  have hf_int : Integrable (fun e : sphere (0 : E) 1 ↦ f e.val) μS :=
     integrable_sphere_of_continuous (continuous_restrict_sphere_of_lipschitzOnWith hf)
-  have hchord_int : Integrable (fun e : sphere (0 : E) 1 ↦ ‖x.1 - e.1‖) μS :=
-    integrable_sphere_of_continuous ((continuous_const.sub continuous_subtype_val).norm)
-  have hdiff : f x.1 - ∫ e' : sphere (0 : E) 1, f e'.1 ∂μS =
-      ∫ e : sphere (0 : E) 1, (f x.1 - f e.1) ∂μS := by
-    rw [integral_sub (integrable_const (f x.1)) hf_int, integral_const, probReal_univ, one_smul]
+  have hchord_int : Integrable (fun e : sphere (0 : E) 1 ↦ ‖x.val - e.val‖) μS :=
+    integrable_sphere_of_continuous ((continuous_const.sub continuous_subtypeVal).norm)
+  have hdiff : f x.val - ∫ e' : sphere (0 : E) 1, f e'.val ∂μS =
+      ∫ e : sphere (0 : E) 1, (f x.val - f e.val) ∂μS := by
+    rw [integral_sub (integrable_const (f x.val)) hf_int, integral_const, probReal_univ, one_smul]
   rw [hdiff, ← Real.norm_eq_abs, ← integral_const_mul]
   refine (norm_integral_le_integral_norm _).trans
     (integral_mono ((integrable_const _).sub hf_int).norm (hchord_int.const_mul _) fun e ↦ ?_)
-  simpa [Real.norm_eq_abs, Real.dist_eq, dist_eq_norm] using hf.dist_le_mul x.1 x.2 e.1 e.2
+  simpa [Real.norm_eq_abs, Real.dist_eq, dist_eq_norm] using
+    hf.dist_le_mul x.val x.property e.val e.property
 
 /-- **Two-dimensional spherical fourth-moment bound (`≤ 2 * K ^ 4`).**
 In any `2`-dimensional real inner product space (`Module.finrank ℝ E = 2`), any `f : E → ℝ` that
@@ -753,12 +765,12 @@ theorem integral_sub_mean_pow_four_uniformSphereMeasure_le_of_finrank_eq_two
     (hdim : finrank ℝ E = 2) {K : ℝ≥0} {f : E → ℝ}
     (hf : LipschitzOnWith K f (sphere (0 : E) 1)) :
     ∫ e : sphere (0 : E) 1,
-        (f e.1 - ∫ e' : sphere (0 : E) 1, f e'.1 ∂uniformSphereMeasure E) ^ 4
+        (f e.val - ∫ e' : sphere (0 : E) 1, f e'.val ∂uniformSphereMeasure E) ^ 4
         ∂uniformSphereMeasure E ≤ 2 * (K : ℝ) ^ 4 := by
   have hn1 : 1 ≤ finrank ℝ E := by omega
   have hn2 : 2 ≤ finrank ℝ E := by omega
   set μS := uniformSphereMeasure E
-  set u : sphere (0 : E) 1 → ℝ := fun e ↦ f e.1 - ∫ e', f e'.1 ∂μS
+  set u : sphere (0 : E) 1 → ℝ := fun e ↦ f e.val - ∫ e', f e'.val ∂μS
   have hu_cont : Continuous u :=
     (continuous_restrict_sphere_of_lipschitzOnWith hf).sub continuous_const
   have hpt : ∀ e : sphere (0 : E) 1, (u e) ^ 4 ≤ 2 * (K : ℝ) ^ 2 * (u e) ^ 2 := fun e ↦ by
@@ -819,23 +831,23 @@ private lemma intervalIntegral_sqrt_two_sub_two_mul :
 
 /-- **Archimedes expected chord length in dimension `3` (`= 4 / 3`).**
 In any `3`-dimensional real inner product space (`Module.finrank ℝ E = 3`), for every unit vector
-`x : sphere (0 : E) 1`, the expected Euclidean chord length `∫ e, ‖x.1 - e.1‖` under
+`x : sphere (0 : E) 1`, the expected Euclidean chord length `∫ e, ‖x.val - e.val‖` under
 `uniformSphereMeasure E` equals `4 / 3`. -/
 theorem integral_norm_sub_uniformSphereMeasure_of_finrank_eq_three (hdim : finrank ℝ E = 3)
     (x : sphere (0 : E) 1) :
-    ∫ e : sphere (0 : E) 1, ‖x.1 - e.1‖ ∂uniformSphereMeasure E = 4 / 3 := by
-  have hx : ‖x.1‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
-  have hpt : (fun e : sphere (0 : E) 1 ↦ ‖x.1 - e.1‖) =
-      fun e ↦ Real.sqrt (2 - 2 * ⟪x.1, e.1⟫_ℝ) := by
+    ∫ e : sphere (0 : E) 1, ‖x.val - e.val‖ ∂uniformSphereMeasure E = 4 / 3 := by
+  have hx : ‖x.val‖ = 1 := mem_sphere_zero_iff_norm.mp x.property
+  have hpt : (fun e : sphere (0 : E) 1 ↦ ‖x.val - e.val‖) =
+      fun e ↦ Real.sqrt (2 - 2 * ⟪x.val, e.val⟫_ℝ) := by
     ext e
-    rw [← Real.sqrt_sq (norm_nonneg (x.1 - e.1)), norm_sub_sq_real, hx,
-      mem_sphere_zero_iff_norm.mp e.2]
+    rw [← Real.sqrt_sq (norm_nonneg (x.val - e.val)), norm_sub_sq_real, hx,
+      mem_sphere_zero_iff_norm.mp e.property]
     ring_nf
   have hmap := map_inner_uniformSphereMeasure_of_finrank_eq_three hdim hx
   have hphi_cont : Continuous (fun t : ℝ ↦ Real.sqrt (2 - 2 * t)) := by fun_prop
   have hm := integral_map (μ := uniformSphereMeasure E)
     (f := fun t : ℝ ↦ Real.sqrt (2 - 2 * t))
-    (by fun_prop : Measurable (fun e : sphere (0 : E) 1 ↦ ⟪x.1, e.1⟫_ℝ)).aemeasurable
+    (by fun_prop : Measurable (fun e : sphere (0 : E) 1 ↦ ⟪x.val, e.val⟫_ℝ)).aemeasurable
     hphi_cont.aestronglyMeasurable
   rw [hmap] at hm
   rw [hpt, ← hm, integral_uniformMeasure (by norm_num : (-1 : ℝ) ≤ 1),
@@ -850,12 +862,12 @@ theorem integral_sub_mean_pow_four_uniformSphereMeasure_le_of_finrank_eq_three
     (hdim : finrank ℝ E = 3) {K : ℝ≥0} {f : E → ℝ}
     (hf : LipschitzOnWith K f (sphere (0 : E) 1)) :
     ∫ e : sphere (0 : E) 1,
-        (f e.1 - ∫ e' : sphere (0 : E) 1, f e'.1 ∂uniformSphereMeasure E) ^ 4
+        (f e.val - ∫ e' : sphere (0 : E) 1, f e'.val ∂uniformSphereMeasure E) ^ 4
         ∂uniformSphereMeasure E ≤ (8 / 9) * (K : ℝ) ^ 4 := by
   have hn1 : 1 ≤ finrank ℝ E := by omega
   have hn2 : 2 ≤ finrank ℝ E := by omega
   set μS := uniformSphereMeasure E
-  set u : sphere (0 : E) 1 → ℝ := fun e ↦ f e.1 - ∫ e', f e'.1 ∂μS
+  set u : sphere (0 : E) 1 → ℝ := fun e ↦ f e.val - ∫ e', f e'.val ∂μS
   have hu_cont : Continuous u :=
     (continuous_restrict_sphere_of_lipschitzOnWith hf).sub continuous_const
   have hpt : ∀ e : sphere (0 : E) 1, (u e) ^ 4 ≤ (16 / 9) * (K : ℝ) ^ 2 * (u e) ^ 2 := fun e ↦ by
@@ -897,7 +909,7 @@ theorem integral_sub_mean_pow_four_uniformSphereMeasure_le_of_lipschitzOnWith
     (hn : 1 ≤ finrank ℝ E) {K : ℝ≥0} {f : E → ℝ}
     (hf : LipschitzOnWith K f (sphere (0 : E) 1)) :
     ∫ e : sphere (0 : E) 1,
-        (f e.1 - ∫ e' : sphere (0 : E) 1, f e'.1 ∂uniformSphereMeasure E) ^ 4
+        (f e.val - ∫ e' : sphere (0 : E) 1, f e'.val ∂uniformSphereMeasure E) ^ 4
         ∂uniformSphereMeasure E ≤
       (80 / 9) * (K : ℝ) ^ 4 / (finrank ℝ E : ℝ) ^ 2 := by
   have hk4 : 0 ≤ (K : ℝ) ^ 4 := by positivity
@@ -917,7 +929,7 @@ form).** -/
 theorem integral_sub_mean_pow_four_uniformSphereMeasure_le_of_lipschitzWith
     (hn : 1 ≤ finrank ℝ E) {K : ℝ≥0} {f : E → ℝ} (hf : LipschitzWith K f) :
     ∫ e : sphere (0 : E) 1,
-        (f e.1 - ∫ e' : sphere (0 : E) 1, f e'.1 ∂uniformSphereMeasure E) ^ 4
+        (f e.val - ∫ e' : sphere (0 : E) 1, f e'.val ∂uniformSphereMeasure E) ^ 4
         ∂uniformSphereMeasure E ≤
       (80 / 9) * (K : ℝ) ^ 4 / (finrank ℝ E : ℝ) ^ 2 :=
   integral_sub_mean_pow_four_uniformSphereMeasure_le_of_lipschitzOnWith hn hf.lipschitzOnWith
@@ -927,7 +939,7 @@ theorem integral_sub_mean_pow_four_uniformSphereMeasure_le_of_toNNReal
     (hn : 1 ≤ finrank ℝ E) {G : ℝ} (hG : 0 ≤ G) {f : E → ℝ}
     (hf : LipschitzOnWith (Real.toNNReal G) f (sphere (0 : E) 1)) :
     ∫ e : sphere (0 : E) 1,
-        (f e.1 - ∫ e' : sphere (0 : E) 1, f e'.1 ∂uniformSphereMeasure E) ^ 4
+        (f e.val - ∫ e' : sphere (0 : E) 1, f e'.val ∂uniformSphereMeasure E) ^ 4
         ∂uniformSphereMeasure E ≤
       (80 / 9) * G ^ 4 / (finrank ℝ E : ℝ) ^ 2 := by
   simpa [Real.coe_toNNReal G hG] using
@@ -938,7 +950,7 @@ theorem integral_sub_mean_pow_four_uniformSphereMeasure_le (hn : 1 ≤ finrank �
     (hG : 0 ≤ G) {f : E → ℝ}
     (hf : ∀ x ∈ sphere (0 : E) 1, ∀ y ∈ sphere (0 : E) 1, |f x - f y| ≤ G * ‖x - y‖) :
     ∫ e : sphere (0 : E) 1,
-        (f e.1 - ∫ e' : sphere (0 : E) 1, f e'.1 ∂uniformSphereMeasure E) ^ 4
+        (f e.val - ∫ e' : sphere (0 : E) 1, f e'.val ∂uniformSphereMeasure E) ^ 4
         ∂uniformSphereMeasure E ≤
       (80 / 9) * G ^ 4 / (finrank ℝ E : ℝ) ^ 2 :=
   integral_sub_mean_pow_four_uniformSphereMeasure_le_of_toNNReal hn hG
@@ -948,12 +960,12 @@ theorem integral_sub_mean_pow_four_uniformSphereMeasure_le (hn : 1 ≤ finrank �
 form).**
 For every `1 ≤ Module.finrank ℝ E` and `f : E → ℝ` satisfying
 `LipschitzOnWith K f (sphere (0 : E) 1)`,
-`√(∫ e, (f e.1 - ∫ e', f e'.1 ∂μS) ^ 4 ∂μS) ≤ shamirSphereConst * (K : ℝ) ^ 2 / finrank ℝ E`. -/
+`√(∫ e, (f e.val - ∫ e', f e'.val ∂μS) ^ 4 ∂μS) ≤ shamirSphereConst * (K : ℝ) ^ 2 / finrank ℝ E`. -/
 theorem sqrt_integral_sub_mean_pow_four_uniformSphereMeasure_le_of_lipschitzOnWith
     (hn : 1 ≤ finrank ℝ E) {K : ℝ≥0} {f : E → ℝ}
     (hf : LipschitzOnWith K f (sphere (0 : E) 1)) :
     Real.sqrt (∫ e : sphere (0 : E) 1,
-        (f e.1 - ∫ e' : sphere (0 : E) 1, f e'.1 ∂uniformSphereMeasure E) ^ 4
+        (f e.val - ∫ e' : sphere (0 : E) 1, f e'.val ∂uniformSphereMeasure E) ^ 4
         ∂uniformSphereMeasure E) ≤
       shamirSphereConst * (K : ℝ) ^ 2 / (finrank ℝ E : ℝ) := by
   have hn_pos : 0 < (finrank ℝ E : ℝ) := by exact_mod_cast hn
@@ -972,7 +984,7 @@ form).** -/
 theorem sqrt_integral_sub_mean_pow_four_uniformSphereMeasure_le_of_lipschitzWith
     (hn : 1 ≤ finrank ℝ E) {K : ℝ≥0} {f : E → ℝ} (hf : LipschitzWith K f) :
     Real.sqrt (∫ e : sphere (0 : E) 1,
-        (f e.1 - ∫ e' : sphere (0 : E) 1, f e'.1 ∂uniformSphereMeasure E) ^ 4
+        (f e.val - ∫ e' : sphere (0 : E) 1, f e'.val ∂uniformSphereMeasure E) ^ 4
         ∂uniformSphereMeasure E) ≤
       shamirSphereConst * (K : ℝ) ^ 2 / (finrank ℝ E : ℝ) :=
   sqrt_integral_sub_mean_pow_four_uniformSphereMeasure_le_of_lipschitzOnWith hn hf.lipschitzOnWith
@@ -983,7 +995,7 @@ theorem sqrt_integral_sub_mean_pow_four_uniformSphereMeasure_le_of_toNNReal
     (hn : 1 ≤ finrank ℝ E) {G : ℝ} (hG : 0 ≤ G) {f : E → ℝ}
     (hf : LipschitzOnWith (Real.toNNReal G) f (sphere (0 : E) 1)) :
     Real.sqrt (∫ e : sphere (0 : E) 1,
-        (f e.1 - ∫ e' : sphere (0 : E) 1, f e'.1 ∂uniformSphereMeasure E) ^ 4
+        (f e.val - ∫ e' : sphere (0 : E) 1, f e'.val ∂uniformSphereMeasure E) ^ 4
         ∂uniformSphereMeasure E) ≤
       shamirSphereConst * G ^ 2 / (finrank ℝ E : ℝ) := by
   simpa [Real.coe_toNNReal G hG] using
@@ -992,12 +1004,12 @@ theorem sqrt_integral_sub_mean_pow_four_uniformSphereMeasure_le_of_toNNReal
 /-- **Shamir's universal spherical fourth-moment inequality (explicit metric square-root form).**
 For every `1 ≤ Module.finrank ℝ E`, `0 ≤ G`, and `f : E → ℝ` satisfying
 `|f x - f y| ≤ G * ‖x - y‖` for all `x, y ∈ sphere (0 : E) 1`,
-`√(∫ e, (f e.1 - ∫ e', f e'.1 ∂μS) ^ 4 ∂μS) ≤ shamirSphereConst * G ^ 2 / finrank ℝ E`. -/
+`√(∫ e, (f e.val - ∫ e', f e'.val ∂μS) ^ 4 ∂μS) ≤ shamirSphereConst * G ^ 2 / finrank ℝ E`. -/
 theorem sqrt_integral_sub_mean_pow_four_uniformSphereMeasure_le (hn : 1 ≤ finrank ℝ E) {G : ℝ}
     (hG : 0 ≤ G) {f : E → ℝ}
     (hf : ∀ x ∈ sphere (0 : E) 1, ∀ y ∈ sphere (0 : E) 1, |f x - f y| ≤ G * ‖x - y‖) :
     Real.sqrt (∫ e : sphere (0 : E) 1,
-        (f e.1 - ∫ e' : sphere (0 : E) 1, f e'.1 ∂uniformSphereMeasure E) ^ 4
+        (f e.val - ∫ e' : sphere (0 : E) 1, f e'.val ∂uniformSphereMeasure E) ^ 4
         ∂uniformSphereMeasure E) ≤
       shamirSphereConst * G ^ 2 / (finrank ℝ E : ℝ) :=
   sqrt_integral_sub_mean_pow_four_uniformSphereMeasure_le_of_toNNReal hn hG
@@ -1015,26 +1027,26 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- **Antipodal two-point spherical difference second-moment bound (`LipschitzOnWith K` form).**
 For every `1 ≤ Module.finrank ℝ E` and `f : E → ℝ` satisfying
 `LipschitzOnWith K f (sphere (0 : E) 1)`,
-`∫ e, (f e.1 - f (-e.1)) ^ 2 ∂μS ≤ 4 * shamirSphereConst * (K : ℝ) ^ 2 / finrank ℝ E`. -/
+`∫ e, (f e.val - f (-e.val)) ^ 2 ∂μS ≤ 4 * shamirSphereConst * (K : ℝ) ^ 2 / finrank ℝ E`. -/
 theorem integral_sub_neg_sq_uniformSphereMeasure_le_of_lipschitzOnWith (hn : 1 ≤ finrank ℝ E)
     {K : ℝ≥0} {f : E → ℝ} (hf : LipschitzOnWith K f (sphere (0 : E) 1)) :
-    ∫ e : sphere (0 : E) 1, (f e.1 - f (-e.1)) ^ 2 ∂uniformSphereMeasure E ≤
+    ∫ e : sphere (0 : E) 1, (f e.val - f (-e.val)) ^ 2 ∂uniformSphereMeasure E ≤
       4 * shamirSphereConst * (K : ℝ) ^ 2 / (finrank ℝ E : ℝ) := by
   have : Nontrivial E := nontrivial_of_one_le_finrank hn
   set μS := uniformSphereMeasure E
-  set m : ℝ := ∫ e' : sphere (0 : E) 1, f e'.1 ∂μS
-  set u : sphere (0 : E) 1 → ℝ := fun e ↦ f e.1 - m
+  set m : ℝ := ∫ e' : sphere (0 : E) 1, f e'.val ∂μS
+  set u : sphere (0 : E) 1 → ℝ := fun e ↦ f e.val - m
   have hu_cont : Continuous u :=
     (continuous_restrict_sphere_of_lipschitzOnWith hf).sub continuous_const
   have huneg_cont : Continuous (fun e : sphere (0 : E) 1 ↦ u (-e)) := hu_cont.comp continuous_neg
-  have hdiff_cont : Continuous (fun e : sphere (0 : E) 1 ↦ (f e.1 - f (-e.1)) ^ 2) :=
+  have hdiff_cont : Continuous (fun e : sphere (0 : E) 1 ↦ (f e.val - f (-e.val)) ^ 2) :=
     ((continuous_restrict_sphere_of_lipschitzOnWith hf).sub
       ((continuous_restrict_sphere_of_lipschitzOnWith hf).comp continuous_neg)).pow 2
   have hpt : ∀ e : sphere (0 : E) 1,
-      (f e.1 - f (-e.1)) ^ 2 ≤ 2 * (u e) ^ 2 + 2 * (u (-e)) ^ 2 := fun e ↦ by
-    have heq : f e.1 - f (-e.1) = u e - u (-e) := by
-      change f e.1 - f (-e.1) = (f e.1 - m) - (f ((-e : sphere (0 : E) 1).1) - m)
-      have hcoe : ((-e : sphere (0 : E) 1).1 : E) = -e.1 := rfl
+      (f e.val - f (-e.val)) ^ 2 ≤ 2 * (u e) ^ 2 + 2 * (u (-e)) ^ 2 := fun e ↦ by
+    have heq : f e.val - f (-e.val) = u e - u (-e) := by
+      change f e.val - f (-e.val) = (f e.val - m) - (f ((-e : sphere (0 : E) 1).val) - m)
+      have hcoe : ((-e : sphere (0 : E) 1).val : E) = -e.val := rfl
       rw [hcoe]; ring
     rw [heq]; nlinarith [sq_nonneg (u e + u (-e))]
   have hsymm : ∫ e, (u (-e)) ^ 2 ∂μS = ∫ e, (u e) ^ 2 ∂μS :=
@@ -1045,8 +1057,8 @@ theorem integral_sub_neg_sq_uniformSphereMeasure_le_of_lipschitzOnWith (hn : 1 �
     integrable_sphere_of_continuous (huneg_cont.pow 2)
   have hu4_int : Integrable (fun e ↦ (u e) ^ 4) μS :=
     integrable_sphere_of_continuous (hu_cont.pow 4)
-  have h_l2_le_four : ∫ e, (f e.1 - f (-e.1)) ^ 2 ∂μS ≤ 4 * ∫ e, (u e) ^ 2 ∂μS := by
-    calc ∫ e, (f e.1 - f (-e.1)) ^ 2 ∂μS
+  have h_l2_le_four : ∫ e, (f e.val - f (-e.val)) ^ 2 ∂μS ≤ 4 * ∫ e, (u e) ^ 2 ∂μS := by
+    calc ∫ e, (f e.val - f (-e.val)) ^ 2 ∂μS
         ≤ ∫ e, (2 * (u e) ^ 2 + 2 * (u (-e)) ^ 2) ∂μS :=
           integral_mono (integrable_sphere_of_continuous hdiff_cont)
             ((hu2_int.const_mul 2).add (huneg2_int.const_mul 2)) hpt
@@ -1068,7 +1080,7 @@ theorem integral_sub_neg_sq_uniformSphereMeasure_le_of_lipschitzOnWith (hn : 1 �
 /-- **Antipodal two-point spherical difference second-moment bound (explicit metric form).** -/
 theorem integral_sub_neg_sq_uniformSphereMeasure_le (hn : 1 ≤ finrank ℝ E) {G : ℝ} (hG : 0 ≤ G)
     {f : E → ℝ} (hf : ∀ x ∈ sphere (0 : E) 1, ∀ y ∈ sphere (0 : E) 1, |f x - f y| ≤ G * ‖x - y‖) :
-    ∫ e : sphere (0 : E) 1, (f e.1 - f (-e.1)) ^ 2 ∂uniformSphereMeasure E ≤
+    ∫ e : sphere (0 : E) 1, (f e.val - f (-e.val)) ^ 2 ∂uniformSphereMeasure E ≤
       4 * shamirSphereConst * G ^ 2 / (finrank ℝ E : ℝ) := by
   simpa [Real.coe_toNNReal G hG] using
     integral_sub_neg_sq_uniformSphereMeasure_le_of_lipschitzOnWith hn
@@ -1077,27 +1089,27 @@ theorem integral_sub_neg_sq_uniformSphereMeasure_le (hn : 1 ≤ finrank ℝ E) {
 /-- **Antipodal two-point spherical difference fourth-moment root bound.**
 For every `1 ≤ Module.finrank ℝ E`, `0 ≤ G`, and `f : E → ℝ` satisfying
 `|f x - f y| ≤ G * ‖x - y‖` on `sphere (0 : E) 1`,
-`√(∫ e, (f e.1 - f (-e.1)) ^ 4 ∂μS) ≤ 4 * shamirSphereConst * G ^ 2 / finrank ℝ E`. -/
+`√(∫ e, (f e.val - f (-e.val)) ^ 4 ∂μS) ≤ 4 * shamirSphereConst * G ^ 2 / finrank ℝ E`. -/
 theorem sqrt_integral_sub_neg_pow_four_uniformSphereMeasure_le (hn : 1 ≤ finrank ℝ E) {G : ℝ}
     (hG : 0 ≤ G) {f : E → ℝ}
     (hf : ∀ x ∈ sphere (0 : E) 1, ∀ y ∈ sphere (0 : E) 1, |f x - f y| ≤ G * ‖x - y‖) :
-    Real.sqrt (∫ e : sphere (0 : E) 1, (f e.1 - f (-e.1)) ^ 4 ∂uniformSphereMeasure E) ≤
+    Real.sqrt (∫ e : sphere (0 : E) 1, (f e.val - f (-e.val)) ^ 4 ∂uniformSphereMeasure E) ≤
       4 * shamirSphereConst * G ^ 2 / (finrank ℝ E : ℝ) := by
   have hlip := (lipschitzOnWith_toNNReal_iff hG).mpr hf
   set μS := uniformSphereMeasure E
-  set m : ℝ := ∫ e' : sphere (0 : E) 1, f e'.1 ∂μS
-  set u : sphere (0 : E) 1 → ℝ := fun e ↦ f e.1 - m
+  set m : ℝ := ∫ e' : sphere (0 : E) 1, f e'.val ∂μS
+  set u : sphere (0 : E) 1 → ℝ := fun e ↦ f e.val - m
   have hu_cont : Continuous u :=
     (continuous_restrict_sphere_of_lipschitzOnWith hlip).sub continuous_const
   have huneg_cont : Continuous (fun e : sphere (0 : E) 1 ↦ u (-e)) := hu_cont.comp continuous_neg
-  have hdiff4_cont : Continuous (fun e : sphere (0 : E) 1 ↦ (f e.1 - f (-e.1)) ^ 4) :=
+  have hdiff4_cont : Continuous (fun e : sphere (0 : E) 1 ↦ (f e.val - f (-e.val)) ^ 4) :=
     ((continuous_restrict_sphere_of_lipschitzOnWith hlip).sub
       ((continuous_restrict_sphere_of_lipschitzOnWith hlip).comp continuous_neg)).pow 4
   have hpt : ∀ e : sphere (0 : E) 1,
-      (f e.1 - f (-e.1)) ^ 4 ≤ 8 * (u e) ^ 4 + 8 * (u (-e)) ^ 4 := fun e ↦ by
-    have heq : f e.1 - f (-e.1) = u e - u (-e) := by
-      change f e.1 - f (-e.1) = (f e.1 - m) - (f ((-e : sphere (0 : E) 1).1) - m)
-      have hcoe : ((-e : sphere (0 : E) 1).1 : E) = -e.1 := rfl
+      (f e.val - f (-e.val)) ^ 4 ≤ 8 * (u e) ^ 4 + 8 * (u (-e)) ^ 4 := fun e ↦ by
+    have heq : f e.val - f (-e.val) = u e - u (-e) := by
+      change f e.val - f (-e.val) = (f e.val - m) - (f ((-e : sphere (0 : E) 1).val) - m)
+      have hcoe : ((-e : sphere (0 : E) 1).val : E) = -e.val := rfl
       rw [hcoe]; ring
     rw [heq]
     have h1 : (u e - u (-e)) ^ 2 ≤ 2 * ((u e) ^ 2 + (u (-e)) ^ 2) := by
@@ -1111,8 +1123,8 @@ theorem sqrt_integral_sub_neg_pow_four_uniformSphereMeasure_le (hn : 1 ≤ finra
     integrable_sphere_of_continuous (hu_cont.pow 4)
   have huneg4_int : Integrable (fun e ↦ (u (-e)) ^ 4) μS :=
     integrable_sphere_of_continuous (huneg_cont.pow 4)
-  have h16 : ∫ e, (f e.1 - f (-e.1)) ^ 4 ∂μS ≤ 16 * ∫ e, (u e) ^ 4 ∂μS := by
-    calc ∫ e, (f e.1 - f (-e.1)) ^ 4 ∂μS
+  have h16 : ∫ e, (f e.val - f (-e.val)) ^ 4 ∂μS ≤ 16 * ∫ e, (u e) ^ 4 ∂μS := by
+    calc ∫ e, (f e.val - f (-e.val)) ^ 4 ∂μS
         ≤ ∫ e, (8 * (u e) ^ 4 + 8 * (u (-e)) ^ 4) ∂μS :=
           integral_mono (integrable_sphere_of_continuous hdiff4_cont)
             ((hu4_int.const_mul 8).add (huneg4_int.const_mul 8)) hpt
@@ -1120,7 +1132,7 @@ theorem sqrt_integral_sub_neg_pow_four_uniformSphereMeasure_le (hn : 1 ≤ finra
           rw [integral_add (hu4_int.const_mul 8) (huneg4_int.const_mul 8), integral_const_mul,
             integral_const_mul]
       _ = 16 * ∫ e, (u e) ^ 4 ∂μS := by rw [hsymm]; ring
-  calc Real.sqrt (∫ e, (f e.1 - f (-e.1)) ^ 4 ∂μS)
+  calc Real.sqrt (∫ e, (f e.val - f (-e.val)) ^ 4 ∂μS)
       ≤ Real.sqrt (16 * ∫ e, (u e) ^ 4 ∂μS) := Real.sqrt_le_sqrt h16
     _ = 4 * Real.sqrt (∫ e, (u e) ^ 4 ∂μS) := by
         rw [Real.sqrt_mul (by norm_num), show Real.sqrt 16 = 4 by
@@ -1131,12 +1143,13 @@ theorem sqrt_integral_sub_neg_pow_four_uniformSphereMeasure_le (hn : 1 ≤ finra
 
 /-- **Local closed-ball shift-and-scale centered fourth-moment bound.**
 If `f : E → ℝ` is `G`-Lipschitz on `Metric.closedBall x |δ|` (`0 ≤ G`, `1 ≤ Module.finrank ℝ E`),
-then `e ↦ f (x + δ • e.1)` satisfies Shamir's fourth-moment bound with scale `δ ^ 2 * G ^ 2`. -/
+then `e ↦ f (x + δ • e.val)` satisfies Shamir's fourth-moment bound with scale `δ ^ 2 * G ^ 2`. -/
 theorem sqrt_integral_shift_sub_mean_pow_four_uniformSphereMeasure_le (hn : 1 ≤ finrank ℝ E)
     (x : E) (δ : ℝ) {G : ℝ} (hG : 0 ≤ G) {f : E → ℝ}
     (hf : ∀ y ∈ closedBall x |δ|, ∀ z ∈ closedBall x |δ|, |f y - f z| ≤ G * ‖y - z‖) :
     Real.sqrt (∫ e : sphere (0 : E) 1,
-        (f (x + δ • e.1) - ∫ e' : sphere (0 : E) 1, f (x + δ • e'.1) ∂uniformSphereMeasure E) ^ 4
+        (f (x + δ • e.val) -
+          ∫ e' : sphere (0 : E) 1, f (x + δ • e'.val) ∂uniformSphereMeasure E) ^ 4
         ∂uniformSphereMeasure E) ≤
       shamirSphereConst * δ ^ 2 * G ^ 2 / (finrank ℝ E : ℝ) := by
   have hb := sqrt_integral_sub_mean_pow_four_uniformSphereMeasure_le_of_toNNReal hn
@@ -1148,17 +1161,18 @@ theorem sqrt_integral_shift_sub_mean_pow_four_uniformSphereMeasure_le (hn : 1 �
 /-- **Local closed-ball shift-and-scale symmetric difference second-moment bound.**
 If `f : E → ℝ` satisfies `|f y - f z| ≤ G * ‖y - z‖` for all `y, z ∈ Metric.closedBall x |δ|`
 (`0 ≤ G`, `1 ≤ Module.finrank ℝ E`), then
-`∫ e, (f (x + δ • e.1) - f (x - δ • e.1)) ^ 2 ∂μS ≤ 4 * shamirSphereConst * δ ^ 2 * G ^ 2 / n`. -/
+`∫ e, (f (x + δ • e.val) - f (x - δ • e.val)) ^ 2 ∂μS ≤ 4 * shamirSphereConst * δ ^ 2 * G ^ 2 / n`.
+-/
 theorem integral_shift_sub_sq_uniformSphereMeasure_le (hn : 1 ≤ finrank ℝ E) (x : E) (δ : ℝ)
     {G : ℝ} (hG : 0 ≤ G) {f : E → ℝ}
     (hf : ∀ y ∈ closedBall x |δ|, ∀ z ∈ closedBall x |δ|, |f y - f z| ≤ G * ‖y - z‖) :
-    ∫ e : sphere (0 : E) 1, (f (x + δ • e.1) - f (x - δ • e.1)) ^ 2 ∂uniformSphereMeasure E ≤
+    ∫ e : sphere (0 : E) 1, (f (x + δ • e.val) - f (x - δ • e.val)) ^ 2 ∂uniformSphereMeasure E ≤
       4 * shamirSphereConst * δ ^ 2 * G ^ 2 / (finrank ℝ E : ℝ) := by
   have hb := integral_sub_neg_sq_uniformSphereMeasure_le_of_lipschitzOnWith hn
     (lipschitzOnWith_shift_smul_sphere hG hf)
   rw [Real.coe_toNNReal (|δ| * G) (mul_nonneg (abs_nonneg δ) hG)] at hb
-  have hfun : (fun e : sphere (0 : E) 1 ↦ (f (x + δ • e.1) - f (x + δ • (-e.1))) ^ 2) =
-      fun e ↦ (f (x + δ • e.1) - f (x - δ • e.1)) ^ 2 := by
+  have hfun : (fun e : sphere (0 : E) 1 ↦ (f (x + δ • e.val) - f (x + δ • (-e.val))) ^ 2) =
+      fun e ↦ (f (x + δ • e.val) - f (x - δ • e.val)) ^ 2 := by
     ext e; rw [smul_neg, ← sub_eq_add_neg]
   have hsq : 4 * shamirSphereConst * (|δ| * G) ^ 2 / (finrank ℝ E : ℝ) =
       4 * shamirSphereConst * δ ^ 2 * G ^ 2 / (finrank ℝ E : ℝ) := by rw [mul_pow, sq_abs]; ring
@@ -1169,7 +1183,7 @@ theorem integral_shift_sub_sq_uniformSphereMeasure_le (hn : 1 ≤ finrank ℝ E)
 theorem integral_shift_sub_sq_uniformSphereMeasure_le_of_lipschitzOnWith (hn : 1 ≤ finrank ℝ E)
     (x : E) (δ : ℝ) {G : ℝ} (hG : 0 ≤ G) {f : E → ℝ}
     (hf : LipschitzOnWith (Real.toNNReal G) f (closedBall x |δ|)) :
-    ∫ e : sphere (0 : E) 1, (f (x + δ • e.1) - f (x - δ • e.1)) ^ 2 ∂uniformSphereMeasure E ≤
+    ∫ e : sphere (0 : E) 1, (f (x + δ • e.val) - f (x - δ • e.val)) ^ 2 ∂uniformSphereMeasure E ≤
       4 * shamirSphereConst * δ ^ 2 * G ^ 2 / (finrank ℝ E : ℝ) :=
   integral_shift_sub_sq_uniformSphereMeasure_le hn x δ hG
     ((lipschitzOnWith_toNNReal_iff hG).mp hf)
@@ -1193,13 +1207,13 @@ private lemma HasLaw.integral_sphere_comp (hX : HasLaw X (uniformSphereMeasure E
 theorem HasLaw.integral_sub_mean_pow_four_le (hX : HasLaw X (uniformSphereMeasure E) P)
     (hn : 1 ≤ finrank ℝ E) {G : ℝ} (hG : 0 ≤ G) {f : E → ℝ}
     (hf : ∀ x ∈ sphere (0 : E) 1, ∀ y ∈ sphere (0 : E) 1, |f x - f y| ≤ G * ‖x - y‖) :
-    ∫ ω, (f (X ω).1 - ∫ ω', f (X ω').1 ∂P) ^ 4 ∂P ≤
+    ∫ ω, (f (X ω).val - ∫ ω', f (X ω').val ∂P) ^ 4 ∂P ≤
       (80 / 9) * G ^ 4 / (finrank ℝ E : ℝ) ^ 2 := by
   have hf_cont := continuous_restrict_sphere_of_lipschitzOnWith
     ((lipschitzOnWith_toNNReal_iff hG).mpr hf)
-  rw [hX.integral_sphere_comp (g := fun e' : sphere (0 : E) 1 ↦ f e'.1) hf_cont,
+  rw [hX.integral_sphere_comp (g := fun e' : sphere (0 : E) 1 ↦ f e'.val) hf_cont,
     hX.integral_sphere_comp
-      (g := fun e : sphere (0 : E) 1 ↦ (f e.1 - ∫ e', f e'.1 ∂uniformSphereMeasure E) ^ 4)
+      (g := fun e : sphere (0 : E) 1 ↦ (f e.val - ∫ e', f e'.val ∂uniformSphereMeasure E) ^ 4)
       ((hf_cont.sub continuous_const).pow 4)]
   exact integral_sub_mean_pow_four_uniformSphereMeasure_le hn hG hf
 
@@ -1208,13 +1222,13 @@ theorem HasLaw.integral_sub_mean_pow_four_le (hX : HasLaw X (uniformSphereMeasur
 theorem HasLaw.sqrt_integral_sub_mean_pow_four_le (hX : HasLaw X (uniformSphereMeasure E) P)
     (hn : 1 ≤ finrank ℝ E) {G : ℝ} (hG : 0 ≤ G) {f : E → ℝ}
     (hf : ∀ x ∈ sphere (0 : E) 1, ∀ y ∈ sphere (0 : E) 1, |f x - f y| ≤ G * ‖x - y‖) :
-    Real.sqrt (∫ ω, (f (X ω).1 - ∫ ω', f (X ω').1 ∂P) ^ 4 ∂P) ≤
+    Real.sqrt (∫ ω, (f (X ω).val - ∫ ω', f (X ω').val ∂P) ^ 4 ∂P) ≤
       shamirSphereConst * G ^ 2 / (finrank ℝ E : ℝ) := by
   have hf_cont := continuous_restrict_sphere_of_lipschitzOnWith
     ((lipschitzOnWith_toNNReal_iff hG).mpr hf)
-  rw [hX.integral_sphere_comp (g := fun e' : sphere (0 : E) 1 ↦ f e'.1) hf_cont,
+  rw [hX.integral_sphere_comp (g := fun e' : sphere (0 : E) 1 ↦ f e'.val) hf_cont,
     hX.integral_sphere_comp
-      (g := fun e : sphere (0 : E) 1 ↦ (f e.1 - ∫ e', f e'.1 ∂uniformSphereMeasure E) ^ 4)
+      (g := fun e : sphere (0 : E) 1 ↦ (f e.val - ∫ e', f e'.val ∂uniformSphereMeasure E) ^ 4)
       ((hf_cont.sub continuous_const).pow 4)]
   exact sqrt_integral_sub_mean_pow_four_uniformSphereMeasure_le hn hG hf
 
@@ -1223,7 +1237,7 @@ theorem HasLaw.sqrt_integral_sub_mean_pow_four_le (hX : HasLaw X (uniformSphereM
 theorem HasLaw.sqrt_integral_sub_mean_pow_four_le_of_lipschitzOnWith
     (hX : HasLaw X (uniformSphereMeasure E) P) (hn : 1 ≤ finrank ℝ E) {G : ℝ} (hG : 0 ≤ G)
     {f : E → ℝ} (hf : LipschitzOnWith (Real.toNNReal G) f (sphere (0 : E) 1)) :
-    Real.sqrt (∫ ω, (f (X ω).1 - ∫ ω', f (X ω').1 ∂P) ^ 4 ∂P) ≤
+    Real.sqrt (∫ ω, (f (X ω).val - ∫ ω', f (X ω').val ∂P) ^ 4 ∂P) ≤
       shamirSphereConst * G ^ 2 / (finrank ℝ E : ℝ) :=
   hX.sqrt_integral_sub_mean_pow_four_le hn hG ((lipschitzOnWith_toNNReal_iff hG).mp hf)
 
@@ -1231,13 +1245,14 @@ theorem HasLaw.sqrt_integral_sub_mean_pow_four_le_of_lipschitzOnWith
 theorem HasLaw.integral_sub_neg_sq_le (hX : HasLaw X (uniformSphereMeasure E) P)
     (hn : 1 ≤ finrank ℝ E) {G : ℝ} (hG : 0 ≤ G) {f : E → ℝ}
     (hf : ∀ x ∈ sphere (0 : E) 1, ∀ y ∈ sphere (0 : E) 1, |f x - f y| ≤ G * ‖x - y‖) :
-    ∫ ω, (f (X ω).1 - f (-(X ω).1)) ^ 2 ∂P ≤
+    ∫ ω, (f (X ω).val - f (-(X ω).val)) ^ 2 ∂P ≤
       4 * shamirSphereConst * G ^ 2 / (finrank ℝ E : ℝ) := by
   have hf_cont := continuous_restrict_sphere_of_lipschitzOnWith
     ((lipschitzOnWith_toNNReal_iff hG).mpr hf)
-  have hdiff_cont : Continuous (fun e : sphere (0 : E) 1 ↦ (f e.1 - f (-e.1)) ^ 2) :=
+  have hdiff_cont : Continuous (fun e : sphere (0 : E) 1 ↦ (f e.val - f (-e.val)) ^ 2) :=
     (hf_cont.sub (hf_cont.comp continuous_neg)).pow 2
-  rw [hX.integral_sphere_comp (g := fun e : sphere (0 : E) 1 ↦ (f e.1 - f (-e.1)) ^ 2) hdiff_cont]
+  rw [hX.integral_sphere_comp
+    (g := fun e : sphere (0 : E) 1 ↦ (f e.val - f (-e.val)) ^ 2) hdiff_cont]
   exact integral_sub_neg_sq_uniformSphereMeasure_le hn hG hf
 
 /-- **Local closed-ball shift-and-scale second-moment bound for a random unit vector `X` with
@@ -1245,26 +1260,26 @@ uniform law.** -/
 theorem HasLaw.integral_shift_sub_sq_le (hX : HasLaw X (uniformSphereMeasure E) P)
     (hn : 1 ≤ finrank ℝ E) (x : E) (δ : ℝ) {G : ℝ} (hG : 0 ≤ G) {f : E → ℝ}
     (hf : ∀ y ∈ closedBall x |δ|, ∀ z ∈ closedBall x |δ|, |f y - f z| ≤ G * ‖y - z‖) :
-    ∫ ω, (f (x + δ • (X ω).1) - f (x - δ • (X ω).1)) ^ 2 ∂P ≤
+    ∫ ω, (f (x + δ • (X ω).val) - f (x - δ • (X ω).val)) ^ 2 ∂P ≤
       4 * shamirSphereConst * δ ^ 2 * G ^ 2 / (finrank ℝ E : ℝ) := by
   have hh_cont := continuous_restrict_sphere_of_lipschitzOnWith
     (lipschitzOnWith_shift_smul_sphere hG hf)
   have hdiff_cont :
-      Continuous (fun e : sphere (0 : E) 1 ↦ (f (x + δ • e.1) - f (x - δ • e.1)) ^ 2) := by
-    have heq : (fun e : sphere (0 : E) 1 ↦ (f (x + δ • e.1) - f (x - δ • e.1)) ^ 2) =
-        fun e : sphere (0 : E) 1 ↦ (f (x + δ • e.1) - f (x + δ • (-e).1)) ^ 2 := by
-      ext e; change _ = (f (x + δ • e.1) - f (x + δ • (-e.1))) ^ 2
+      Continuous (fun e : sphere (0 : E) 1 ↦ (f (x + δ • e.val) - f (x - δ • e.val)) ^ 2) := by
+    have heq : (fun e : sphere (0 : E) 1 ↦ (f (x + δ • e.val) - f (x - δ • e.val)) ^ 2) =
+        fun e : sphere (0 : E) 1 ↦ (f (x + δ • e.val) - f (x + δ • (-e).val)) ^ 2 := by
+      ext e; change _ = (f (x + δ • e.val) - f (x + δ • (-e.val))) ^ 2
       rw [smul_neg, ← sub_eq_add_neg]
     rw [heq]; exact (hh_cont.sub (hh_cont.comp continuous_neg)).pow 2
   rw [hX.integral_sphere_comp
-    (g := fun e : sphere (0 : E) 1 ↦ (f (x + δ • e.1) - f (x - δ • e.1)) ^ 2) hdiff_cont]
+    (g := fun e : sphere (0 : E) 1 ↦ (f (x + δ • e.val) - f (x - δ • e.val)) ^ 2) hdiff_cont]
   exact integral_shift_sub_sq_uniformSphereMeasure_le hn x δ hG hf
 
 /-- `LipschitzOnWith` form of `HasLaw.integral_shift_sub_sq_le` on `Metric.closedBall x |δ|`. -/
 theorem HasLaw.integral_shift_sub_sq_le_of_lipschitzOnWith
     (hX : HasLaw X (uniformSphereMeasure E) P) (hn : 1 ≤ finrank ℝ E) (x : E) (δ : ℝ) {G : ℝ}
     (hG : 0 ≤ G) {f : E → ℝ} (hf : LipschitzOnWith (Real.toNNReal G) f (closedBall x |δ|)) :
-    ∫ ω, (f (x + δ • (X ω).1) - f (x - δ • (X ω).1)) ^ 2 ∂P ≤
+    ∫ ω, (f (x + δ • (X ω).val) - f (x - δ • (X ω).val)) ^ 2 ∂P ≤
       4 * shamirSphereConst * δ ^ 2 * G ^ 2 / (finrank ℝ E : ℝ) :=
   hX.integral_shift_sub_sq_le hn x δ hG ((lipschitzOnWith_toNNReal_iff hG).mp hf)
 
@@ -1292,18 +1307,19 @@ theorem sqrt_integral_sub_mean_pow_four_fin_one_coord {G : ℝ} (hG : 0 ≤ G) :
     let f : EuclideanSpace ℝ (Fin 1) → ℝ := fun x ↦ G * x 0
     let μS := uniformSphereMeasure (EuclideanSpace ℝ (Fin 1))
     LipschitzWith (Real.toNNReal G) f ∧
-      ∫ e : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1, (f e.1 - ∫ e', f e'.1 ∂μS) ^ 4 ∂μS = G ^ 4 ∧
+      ∫ e : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1,
+          (f e.val - ∫ e', f e'.val ∂μS) ^ 4 ∂μS = G ^ 4 ∧
       Real.sqrt (∫ e : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1,
-        (f e.1 - ∫ e', f e'.1 ∂μS) ^ 4 ∂μS) = G ^ 2 := by
+        (f e.val - ∫ e', f e'.val ∂μS) ^ 4 ∂μS) = G ^ 2 := by
   intro f μS
   have hdim : finrank ℝ (EuclideanSpace ℝ (Fin 1)) = 1 := by simp
   let e₀ : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1 :=
     ⟨EuclideanSpace.single 0 1, mem_sphere_zero_iff_norm.mpr (by simp)⟩
-  have hm4 : ∫ e : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1, (f e.1 - ∫ e', f e'.1 ∂μS) ^ 4 ∂μS =
+  have hm4 : ∫ e : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1, (f e.val - ∫ e', f e'.val ∂μS) ^ 4 ∂μS =
       G ^ 4 := by
     rw [integral_sub_mean_pow_four_uniformSphereMeasure_of_finrank_eq_one hdim e₀ f]
-    have he₀ : f e₀.1 = G := by simp [f, e₀]
-    have hne₀ : f (-e₀.1) = -G := by simp [f, e₀]
+    have he₀ : f e₀.val = G := by simp [f, e₀]
+    have hne₀ : f (-e₀.val) = -G := by simp [f, e₀]
     rw [he₀, hne₀]; ring
   refine ⟨lipschitzWith_coord_mul 0 hG, hm4, ?_⟩
   rw [hm4, show G ^ 4 = (G ^ 2) ^ 2 by ring, Real.sqrt_sq (sq_nonneg G)]
@@ -1315,7 +1331,7 @@ Any constant `c : ℝ` bounding the square-rooted spherical fourth moment on
 theorem one_le_of_forall_sqrt_integral_sub_mean_pow_four_le {c : ℝ}
     (hc : ∀ f : EuclideanSpace ℝ (Fin 1) → ℝ, LipschitzWith 1 f →
       Real.sqrt (∫ e : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1,
-          (f e.1 - ∫ e', f e'.1 ∂uniformSphereMeasure (EuclideanSpace ℝ (Fin 1))) ^ 4
+          (f e.val - ∫ e', f e'.val ∂uniformSphereMeasure (EuclideanSpace ℝ (Fin 1))) ^ 4
           ∂uniformSphereMeasure (EuclideanSpace ℝ (Fin 1))) ≤
         c / (finrank ℝ (EuclideanSpace ℝ (Fin 1)) : ℝ)) :
     1 ≤ c := by
@@ -1329,16 +1345,16 @@ theorem one_le_of_forall_sqrt_integral_sub_mean_pow_four_le {c : ℝ}
 
 /-- **Exact fourth moment of linear observables in dimension `3` via Archimedes' theorem.**
 In any `3`-dimensional real inner product space (`Module.finrank ℝ E = 3`), for every `v : E`,
-`√(∫ e, (⟪v, e.1⟫ - ∫ e', ⟪v, e'.1⟫ ∂μS) ^ 4 ∂μS) = ‖v‖ ^ 2 / √5`. -/
+`√(∫ e, (⟪v, e.val⟫ - ∫ e', ⟪v, e'.val⟫ ∂μS) ^ 4 ∂μS) = ‖v‖ ^ 2 / √5`. -/
 theorem sqrt_integral_sub_mean_pow_four_inner_of_finrank_eq_three {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
     [BorelSpace E] (hdim : finrank ℝ E = 3) (v : E) :
     Real.sqrt (∫ e : sphere (0 : E) 1,
-        (⟪v, e.1⟫_ℝ - ∫ e' : sphere (0 : E) 1, ⟪v, e'.1⟫_ℝ ∂uniformSphereMeasure E) ^ 4
+        (⟪v, e.val⟫_ℝ - ∫ e' : sphere (0 : E) 1, ⟪v, e'.val⟫_ℝ ∂uniformSphereMeasure E) ^ 4
         ∂uniformSphereMeasure E) =
       ‖v‖ ^ 2 / Real.sqrt 5 := by
   set μS := uniformSphereMeasure E
-  have hmean : ∫ e' : sphere (0 : E) 1, ⟪v, e'.1⟫_ℝ ∂μS = 0 := by
+  have hmean : ∫ e' : sphere (0 : E) 1, ⟪v, e'.val⟫_ℝ ∂μS = 0 := by
     rw [integral_inner ((memLp_coe_uniformSphereMeasure 1).integrable le_rfl),
       integral_coe_uniformSphereMeasure, inner_zero_right]
   rw [hmean]
@@ -1350,8 +1366,8 @@ theorem sqrt_integral_sub_mean_pow_four_inner_of_finrank_eq_three {E : Type*}
     rw [norm_smul, Real.norm_eq_abs, abs_inv, abs_norm, inv_mul_cancel₀ (norm_ne_zero_iff.mpr hv)]
   have hm4_u := integral_pow_four_eq_of_Icc_neg_one_one
     (isUniform_inner_uniformSphereMeasure_of_finrank_eq_three hdim hu_norm)
-  have hpt : (fun e : sphere (0 : E) 1 ↦ ⟪v, e.1⟫_ℝ ^ 4) =
-      fun e ↦ ‖v‖ ^ 4 * ⟪u, e.1⟫_ℝ ^ 4 := by
+  have hpt : (fun e : sphere (0 : E) 1 ↦ ⟪v, e.val⟫_ℝ ^ 4) =
+      fun e ↦ ‖v‖ ^ 4 * ⟪u, e.val⟫_ℝ ^ 4 := by
     ext e
     have hv_eq : v = ‖v‖ • u := by simp [u, smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr hv)]
     conv_lhs => rw [hv_eq]
@@ -1380,7 +1396,7 @@ theorem sqrt_integral_sub_mean_pow_four_fin_three_coord {G : ℝ} (hG : 0 ≤ G)
     let μS := uniformSphereMeasure (EuclideanSpace ℝ (Fin 3))
     LipschitzWith (Real.toNNReal G) f ∧
       Real.sqrt (∫ e : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-        (f e.1 - ∫ e', f e'.1 ∂μS) ^ 4 ∂μS) =
+        (f e.val - ∫ e', f e'.val ∂μS) ^ 4 ∂μS) =
         (3 / Real.sqrt 5) * G ^ 2 / (finrank ℝ (EuclideanSpace ℝ (Fin 3)) : ℝ) := by
   intro f μS
   have hdim : finrank ℝ (EuclideanSpace ℝ (Fin 3)) = 3 := by simp

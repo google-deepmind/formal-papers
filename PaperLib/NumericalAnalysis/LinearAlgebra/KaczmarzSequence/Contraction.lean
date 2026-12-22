@@ -20,6 +20,11 @@ contraction and zero-row sharpness witnesses.
 - `Matrix.norm_kaczmarzSeqApply_le_of_contraction`
 - `Matrix.exists_kaczmarzSeq_fin_two_witness`
 - `Matrix.not_kaczmarzSeq_contraction_zero_row_fin_two`
+
+## References
+
+* Erin George, Yotam Yaniv, Deanna Needell, *Multi-Randomized Kaczmarz for Latent Class
+  Regression*, arXiv:2212.03962 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

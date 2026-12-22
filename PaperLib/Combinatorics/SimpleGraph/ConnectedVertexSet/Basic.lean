@@ -71,6 +71,8 @@ and path graphs, and concrete witnesses for the failure of edge-addition monoton
   DOI `10.1016/j.aam.2004.07.002`.
 - J. Haslegrave, *Extremal results on average subtree density of series-reduced trees*, J. Combin.
   Theory Ser. B 107 (2014), 26–41, DOI `10.1016/j.jctb.2014.02.003`.
+* Andrew Vince, *The Average Size of a Connected Vertex Set of a $k$-connected Graph*,
+  arXiv:2105.12565 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -237,25 +239,25 @@ variable {V V' : Type*} [Fintype V] [Fintype V'] {G : SimpleGraph V} {G' : Simpl
 
 /-- A graph isomorphism `φ : G ≃g G'` induces a bijection between connected vertex set families. -/
 noncomputable def connectedSetsEquiv (φ : G ≃g G') : connectedSets G ≃ (connectedSets G') where
-  toFun U := ⟨U.1.map φ.toEquiv.toEmbedding, by
-    let f : {x : V // x ∈ (U.1 : Set V)} →
-        {y : V' // y ∈ ((U.1.map φ.toEquiv.toEmbedding : Finset V') : Set V')} :=
-      fun x ↦ ⟨φ x.1, Finset.mem_coe.mpr (Finset.mem_map_of_mem _ x.2)⟩
+  toFun U := ⟨U.val.map φ.toEquiv.toEmbedding, by
+    let f : {x : V // x ∈ (U.val : Set V)} →
+        {y : V' // y ∈ ((U.val.map φ.toEquiv.toEmbedding : Finset V') : Set V')} :=
+      fun x ↦ ⟨φ x.val, Finset.mem_coe.mpr (Finset.mem_map_of_mem _ x.property)⟩
     have hf : Function.Bijective f := ⟨fun _ _ h ↦ Subtype.ext (φ.injective (Subtype.ext_iff.mp h)),
       fun ⟨_, hy⟩ ↦ let ⟨a, ha, h⟩ := Finset.mem_map.mp hy; ⟨⟨a, ha⟩, Subtype.ext h⟩⟩
     exact mem_connectedSets.mpr ((_root_.SimpleGraph.Iso.connected_iff
       { toEquiv := Equiv.ofBijective f hf, map_rel_iff' := φ.map_rel_iff }).mp
-        (mem_connectedSets.mp U.2))⟩
-  invFun U := ⟨U.1.map φ.symm.toEquiv.toEmbedding, by
-    let f : {y : V' // y ∈ (U.1 : Set V')} →
-        {x : V // x ∈ ((U.1.map φ.symm.toEquiv.toEmbedding : Finset V) : Set V)} :=
-      fun y ↦ ⟨φ.symm y.1, Finset.mem_coe.mpr (Finset.mem_map_of_mem _ y.2)⟩
+        (mem_connectedSets.mp U.property))⟩
+  invFun U := ⟨U.val.map φ.symm.toEquiv.toEmbedding, by
+    let f : {y : V' // y ∈ (U.val : Set V')} →
+        {x : V // x ∈ ((U.val.map φ.symm.toEquiv.toEmbedding : Finset V) : Set V)} :=
+      fun y ↦ ⟨φ.symm y.val, Finset.mem_coe.mpr (Finset.mem_map_of_mem _ y.property)⟩
     have hf : Function.Bijective f :=
       ⟨fun _ _ h ↦ Subtype.ext (φ.symm.injective (Subtype.ext_iff.mp h)),
         fun ⟨_, hx⟩ ↦ let ⟨a, ha, h⟩ := Finset.mem_map.mp hx; ⟨⟨a, ha⟩, Subtype.ext h⟩⟩
     exact mem_connectedSets.mpr ((_root_.SimpleGraph.Iso.connected_iff
       { toEquiv := Equiv.ofBijective f hf, map_rel_iff' := φ.symm.map_rel_iff }).mp
-        (mem_connectedSets.mp U.2))⟩
+        (mem_connectedSets.mp U.property))⟩
   left_inv U := by
     ext x; simp only [Finset.mem_map, RelIso.coe_fn_toEquiv, Function.Embedding.coeFn_mk]
     exact ⟨fun ⟨_, ⟨z, hz, hzy⟩, hyx⟩ ↦ by
@@ -268,26 +270,27 @@ noncomputable def connectedSetsEquiv (φ : G ≃g G') : connectedSets G ≃ (con
       fun hy ↦ ⟨φ.symm y, ⟨y, hy, rfl⟩, RelIso.apply_symm_apply φ y⟩⟩
 
 @[simp] theorem connectedSetsEquiv_apply (φ : G ≃g G') (U : connectedSets G) :
-    (Iso.connectedSetsEquiv φ U).1 = U.1.map φ.toEquiv.toEmbedding := by rfl
+    (Iso.connectedSetsEquiv φ U).val = U.val.map φ.toEquiv.toEmbedding := by rfl
 
 @[simp] theorem connectedSetsEquiv_symm_apply (φ : G ≃g G') (U : connectedSets G') :
-    ((Iso.connectedSetsEquiv φ).symm U).1 = U.1.map φ.symm.toEquiv.toEmbedding := by rfl
+    ((Iso.connectedSetsEquiv φ).symm U).val = U.val.map φ.symm.toEquiv.toEmbedding := by rfl
 
 theorem card_connectedSetsEquiv (φ : G ≃g G') (U : connectedSets G) :
-    (Iso.connectedSetsEquiv φ U).1.card = U.1.card := Finset.card_map _
+    (Iso.connectedSetsEquiv φ U).val.card = U.val.card := Finset.card_map _
 
 /-- A graph isomorphism `φ : G ≃g G'` induces a bijection between rooted connected vertex set
 families at `i` and at `φ i`. -/
 noncomputable def rootedConnectedSetsEquiv (φ : G ≃g G') (i : V) :
     (rootedConnectedSets G) i ≃ (rootedConnectedSets G') (φ i) where
-  toFun U := ⟨U.1.map φ.toEquiv.toEmbedding, by
-    obtain ⟨hconn, hi⟩ := mem_rootedConnectedSets_iff_mem_connectedSets.mp U.2
+  toFun U := ⟨U.val.map φ.toEquiv.toEmbedding, by
+    obtain ⟨hconn, hi⟩ := mem_rootedConnectedSets_iff_mem_connectedSets.mp U.property
     exact mem_rootedConnectedSets_iff_mem_connectedSets.mpr
-      ⟨(Iso.connectedSetsEquiv φ ⟨U.1, hconn⟩).2, Finset.mem_map.mpr ⟨i, hi, rfl⟩⟩⟩
-  invFun U := ⟨U.1.map φ.symm.toEquiv.toEmbedding, by
-    obtain ⟨hconn, hi⟩ := mem_rootedConnectedSets_iff_mem_connectedSets.mp U.2
+      ⟨(Iso.connectedSetsEquiv φ ⟨U.val, hconn⟩).property, Finset.mem_map.mpr ⟨i, hi, rfl⟩⟩⟩
+  invFun U := ⟨U.val.map φ.symm.toEquiv.toEmbedding, by
+    obtain ⟨hconn, hi⟩ := mem_rootedConnectedSets_iff_mem_connectedSets.mp U.property
     exact mem_rootedConnectedSets_iff_mem_connectedSets.mpr
-      ⟨(Iso.connectedSetsEquiv φ.symm ⟨U.1, hconn⟩).2, Finset.mem_map.mpr ⟨φ i, hi, φ.left_inv i⟩⟩⟩
+      ⟨(Iso.connectedSetsEquiv φ.symm ⟨U.val, hconn⟩).property, Finset.mem_map.mpr ⟨φ i, hi,
+        φ.left_inv i⟩⟩⟩
   left_inv U := by
     ext x; simp only [Finset.mem_map, RelIso.coe_fn_toEquiv, Function.Embedding.coeFn_mk]
     exact ⟨fun ⟨_, ⟨z, hz, hzy⟩, hyx⟩ ↦ by
@@ -300,14 +303,14 @@ noncomputable def rootedConnectedSetsEquiv (φ : G ≃g G') (i : V) :
       fun hy ↦ ⟨φ.symm y, ⟨y, hy, rfl⟩, RelIso.apply_symm_apply φ y⟩⟩
 
 @[simp] theorem rootedConnectedSetsEquiv_apply (φ : G ≃g G') (i : V) (U : rootedConnectedSets G i) :
-    (Iso.rootedConnectedSetsEquiv φ i U).1 = U.1.map φ.toEquiv.toEmbedding := by rfl
+    (Iso.rootedConnectedSetsEquiv φ i U).val = U.val.map φ.toEquiv.toEmbedding := by rfl
 
 @[simp] theorem rootedConnectedSetsEquiv_symm_apply (φ : G ≃g G') (i : V)
     (U : rootedConnectedSets G' (φ i)) :
-    ((Iso.rootedConnectedSetsEquiv φ i).symm U).1 = U.1.map φ.symm.toEquiv.toEmbedding := by rfl
+    ((Iso.rootedConnectedSetsEquiv φ i).symm U).val = U.val.map φ.symm.toEquiv.toEmbedding := by rfl
 
 theorem card_rootedConnectedSetsEquiv (φ : G ≃g G') (i : V) (U : rootedConnectedSets G i) :
-    (Iso.rootedConnectedSetsEquiv φ i U).1.card = U.1.card := Finset.card_map _
+    (Iso.rootedConnectedSetsEquiv φ i U).val.card = U.val.card := Finset.card_map _
 
 /-- Isomorphic finite graphs have equal connected vertex set counts. -/
 theorem connectedSetCount_eq (φ : G ≃g G') : connectedSetCount G = connectedSetCount G' := by
@@ -318,7 +321,7 @@ theorem connectedSetCount_eq (φ : G ≃g G') : connectedSetCount G = connectedS
 theorem connectedSetSizeSum_eq (φ : G ≃g G') : connectedSetSizeSum G = connectedSetSizeSum G' := by
   rw [connectedSetSizeSum_def, connectedSetSizeSum_def,
     ← Finset.sum_coe_sort (connectedSets G), ← Finset.sum_coe_sort (connectedSets G')]
-  exact (((Iso.connectedSetsEquiv φ).sum_comp (fun U ↦ U.1.card)).symm.trans
+  exact (((Iso.connectedSetsEquiv φ).sum_comp (fun U ↦ U.val.card)).symm.trans
     (Fintype.sum_congr _ _ fun U ↦ (card_connectedSetsEquiv φ) U)).symm
 
 /-- Isomorphic finite graphs have equal average connected vertex set sizes. -/
@@ -342,7 +345,7 @@ theorem rootedConnectedSetSizeSum_eq (φ : G ≃g G') (i : V) :
   rw [rootedConnectedSetSizeSum_def, rootedConnectedSetSizeSum_def,
     ← Finset.sum_coe_sort (rootedConnectedSets G i),
     ← Finset.sum_coe_sort (rootedConnectedSets G' (φ i))]
-  exact (((Iso.rootedConnectedSetsEquiv φ i).sum_comp (fun U ↦ U.1.card)).symm.trans
+  exact (((Iso.rootedConnectedSetsEquiv φ i).sum_comp (fun U ↦ U.val.card)).symm.trans
     (Fintype.sum_congr _ _ fun U ↦ (card_rootedConnectedSetsEquiv φ) i U)).symm
 
 /-- Isomorphic finite graphs have equal rooted average connected vertex set sizes. -/
@@ -355,7 +358,7 @@ theorem rootedAverageConnectedSetSize_eq (φ : G ≃g G') (i : V) :
 theorem sum_connectedSets_card_sq_eq (φ : G ≃g G') :
     ∑ U ∈ connectedSets G, U.card ^ 2 = ∑ U ∈ connectedSets G', U.card ^ 2 := by
   rw [← Finset.sum_coe_sort (connectedSets G), ← Finset.sum_coe_sort (connectedSets G')]
-  exact (((Iso.connectedSetsEquiv φ).sum_comp (fun U ↦ U.1.card ^ 2)).symm.trans
+  exact (((Iso.connectedSetsEquiv φ).sum_comp (fun U ↦ U.val.card ^ 2)).symm.trans
     (Fintype.sum_congr _ _ fun U ↦ by rw [(card_connectedSetsEquiv φ) U])).symm
 end Equiv
 end Iso
@@ -498,63 +501,64 @@ variable {V : Type*} [Fintype V] (G : SimpleGraph V) (W : Set V) [Fintype W]
 /-- Connected vertex sets of `G.induce W` correspond bijectively to those of `G` inside `W`. -/
 noncomputable def connectedSetsInduceEquiv :
     (connectedSets (G.induce W)) ≃ {U : Finset V // U ∈ connectedSets G ∧ (U : Set V) ⊆ W} where
-  toFun U := ⟨U.1.map (Function.Embedding.subtype _), by
-    refine ⟨?_, fun x hx ↦ by obtain ⟨w, -, rfl⟩ := Finset.mem_map.mp hx; exact w.2⟩
+  toFun U := ⟨U.val.map (Function.Embedding.subtype _), by
+    refine ⟨?_, fun x hx ↦ by obtain ⟨w, -, rfl⟩ := Finset.mem_map.mp hx; exact w.property⟩
     rw [mem_connectedSets, Finset.coe_map, Function.Embedding.coe_subtype,
       ← induce_induce_connected_iff]
-    exact mem_connectedSets.mp U.2⟩
-  invFun U := ⟨@Finset.filter W (fun w ↦ w.1 ∈ U.1) (Classical.decPred _) Finset.univ, by
-    have hcoe : ((@Finset.filter W (fun w ↦ w.1 ∈ U.1) (Classical.decPred _) Finset.univ :
-        Finset W) : Set W) = Subtype.val ⁻¹' (U.1 : Set V) := by ext w; simp
-    rw [mem_connectedSets, hcoe, ← induce_connected_iff_of_subset U.2.2]
-    exact mem_connectedSets.mp U.2.1⟩
+    exact mem_connectedSets.mp U.property⟩
+  invFun U := ⟨@Finset.filter W (fun w ↦ w.val ∈ U.val) (Classical.decPred _) Finset.univ, by
+    have hcoe : ((@Finset.filter W (fun w ↦ w.val ∈ U.val) (Classical.decPred _) Finset.univ :
+        Finset W) : Set W) = Subtype.val ⁻¹' (U.val : Set V) := by ext w; simp
+    rw [mem_connectedSets, hcoe, ← induce_connected_iff_of_subset U.property.2]
+    exact mem_connectedSets.mp U.property.1⟩
   left_inv U := by ext w; simp
   right_inv U := by
     ext x; simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
       Function.Embedding.coe_subtype]
-    exact ⟨fun ⟨w, hw, hwx⟩ ↦ hwx ▸ hw, fun hx ↦ ⟨⟨x, U.2.2 hx⟩, hx, rfl⟩⟩
+    exact ⟨fun ⟨w, hw, hwx⟩ ↦ hwx ▸ hw, fun hx ↦ ⟨⟨x, U.property.2 hx⟩, hx, rfl⟩⟩
 
 @[simp] theorem connectedSetsInduceEquiv_apply_coe (U : connectedSets (G.induce W)) :
-    (connectedSetsInduceEquiv G W U).1 = U.1.map (Function.Embedding.subtype _) := by rfl
+    (connectedSetsInduceEquiv G W U).val = U.val.map (Function.Embedding.subtype _) := by rfl
 
 theorem card_connectedSetsInduceEquiv (U : connectedSets (G.induce W)) :
-    (connectedSetsInduceEquiv G W U).1.card = U.1.card := Finset.card_map _
+    (connectedSetsInduceEquiv G W U).val.card = U.val.card := Finset.card_map _
 
 /-- Rooted connected vertex sets of `G.induce W` at `i : W` lift to those of `G` inside `W`. -/
 noncomputable def rootedConnectedSetsInduceEquiv (i : W) :
     (rootedConnectedSets (G.induce W)) i ≃
-      {U : Finset V // U ∈ rootedConnectedSets G i.1 ∧ (U : Set V) ⊆ W} where
-  toFun U := ⟨U.1.map (Function.Embedding.subtype _), by
-    obtain ⟨hconn, hi⟩ := mem_rootedConnectedSets_iff_mem_connectedSets.mp U.2
-    have hlift := (connectedSetsInduceEquiv G W ⟨U.1, hconn⟩).2
+      {U : Finset V // U ∈ rootedConnectedSets G i.val ∧ (U : Set V) ⊆ W} where
+  toFun U := ⟨U.val.map (Function.Embedding.subtype _), by
+    obtain ⟨hconn, hi⟩ := mem_rootedConnectedSets_iff_mem_connectedSets.mp U.property
+    have hlift := (connectedSetsInduceEquiv G W ⟨U.val, hconn⟩).property
     exact ⟨mem_rootedConnectedSets_iff_mem_connectedSets.mpr
       ⟨hlift.1, Finset.mem_map.mpr ⟨i, hi, rfl⟩⟩, hlift.2⟩⟩
-  invFun U := ⟨@Finset.filter W (fun w ↦ w.1 ∈ U.1) (Classical.decPred _) Finset.univ, by
-    obtain ⟨hconn, hi⟩ := mem_rootedConnectedSets_iff_mem_connectedSets.mp U.2.1
+  invFun U := ⟨@Finset.filter W (fun w ↦ w.val ∈ U.val) (Classical.decPred _) Finset.univ, by
+    obtain ⟨hconn, hi⟩ := mem_rootedConnectedSets_iff_mem_connectedSets.mp U.property.1
     exact mem_rootedConnectedSets_iff_mem_connectedSets.mpr
-      ⟨((connectedSetsInduceEquiv G W).symm ⟨U.1, hconn, U.2.2⟩).2, by simp [hi]⟩⟩
+      ⟨((connectedSetsInduceEquiv G W).symm ⟨U.val, hconn, U.property.2⟩).property, by simp [hi]⟩⟩
   left_inv U := by ext w; simp
   right_inv U := by
     ext x; simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
       Function.Embedding.coe_subtype]
-    exact ⟨fun ⟨w, hw, hwx⟩ ↦ hwx ▸ hw, fun hx ↦ ⟨⟨x, U.2.2 hx⟩, hx, rfl⟩⟩
+    exact ⟨fun ⟨w, hw, hwx⟩ ↦ hwx ▸ hw, fun hx ↦ ⟨⟨x, U.property.2 hx⟩, hx, rfl⟩⟩
 
 @[simp] theorem rootedConnectedSetsInduceEquiv_apply_coe (i : W)
     (U : rootedConnectedSets (G.induce W) i) :
-    (rootedConnectedSetsInduceEquiv G W i U).1 = U.1.map (Function.Embedding.subtype _) := by rfl
+    (rootedConnectedSetsInduceEquiv G W i U).val = U.val.map (Function.Embedding.subtype _) := by
+      rfl
 
 theorem card_rootedConnectedSetsInduceEquiv (i : W) (U : rootedConnectedSets (G.induce W) i) :
-    (rootedConnectedSetsInduceEquiv G W i U).1.card = U.1.card := Finset.card_map _
+    (rootedConnectedSetsInduceEquiv G W i U).val.card = U.val.card := Finset.card_map _
 end InduceEquiv
 
 private noncomputable def mapInduceIso {A B : Type*} (e : A ↪ B) {G : SimpleGraph A}
     {H : SimpleGraph B} (hadj : ∀ x y, H.Adj (e x) (e y) ↔ G.Adj x y) (U : Finset A) :
     G.induce (U : Set A) ≃g H.induce ((U.map e : Finset B) : Set B) :=
   let f : {x : A // x ∈ (U : Set A)} → {z : B // z ∈ ((U.map e : Finset B) : Set B)} :=
-    fun x ↦ ⟨e x.1, Finset.mem_coe.mpr (Finset.mem_map_of_mem _ x.2)⟩
+    fun x ↦ ⟨e x.val, Finset.mem_coe.mpr (Finset.mem_map_of_mem _ x.property)⟩
   { toEquiv := Equiv.ofBijective f ⟨fun _ _ h ↦ Subtype.ext (e.injective (Subtype.ext_iff.mp h)),
       fun ⟨_, hz⟩ ↦ let ⟨a, ha, h⟩ := Finset.mem_map.mp hz; ⟨⟨a, ha⟩, Subtype.ext h⟩⟩
-    map_rel_iff' := fun {x y} ↦ hadj x.1 y.1 }
+    map_rel_iff' := fun {x y} ↦ hadj x.val y.val }
 
 private lemma connectedSets_sum_disjUnion {V₁ V₂ : Type*} [Fintype V₁] [Fintype V₂]
     (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V₂) :
@@ -660,8 +664,8 @@ theorem mem_connectedSets_bot_iff {U : Finset V} :
     ⟨fun hx ↦ Finset.mem_singleton.mpr (congrArg Subtype.val (hsub.elim ⟨x, hx⟩ ⟨v, hv⟩)),
       fun hx ↦ (Finset.mem_singleton.mp hx) ▸ hv⟩⟩, fun h1 ↦ ?_⟩
   obtain ⟨v, rfl⟩ := Finset.card_eq_one.mp h1
-  exact ⟨⟨fun a b ↦ Subtype.ext ((Finset.mem_singleton.mp a.2).trans
-    (Finset.mem_singleton.mp b.2).symm)⟩, ⟨⟨v, Finset.mem_singleton_self v⟩⟩⟩
+  exact ⟨⟨fun a b ↦ Subtype.ext ((Finset.mem_singleton.mp a.property).trans
+    (Finset.mem_singleton.mp b.property).symm)⟩, ⟨⟨v, Finset.mem_singleton_self v⟩⟩⟩
 
 private lemma connectedSets_bot_eq_map :
     (connectedSets (⊥ : SimpleGraph V)) =
@@ -718,7 +722,7 @@ theorem mem_connectedSets_top_iff {U : Finset V} :
     (connectedSetCount (⊤ : SimpleGraph V)) = 2 ^ Fintype.card V - 1 := by
   classical
   have heq : connectedSets (⊤ : SimpleGraph V) = Finset.univ.erase ∅ := by
-    ext U; rw [mem_connectedSets_top_iff, Finset.mem_erase, Finset.nonempty_iff_ne_empty]; simp
+    ext U; rw [mem_connectedSets_top_iff, Finset.mem_erase, ← Finset.ne_empty_iff_nonempty]; simp
   rw [connectedSetCount_def, heq, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ,
     Fintype.card_finset]
 
@@ -859,9 +863,10 @@ private lemma reachable_induce_Icc_pathGraph {n : ℕ} {a b : Fin n} :
 
 private lemma connected_induce_Icc_pathGraph {n : ℕ} {a b : Fin n} (hab : a ≤ b) :
     ((pathGraph n).induce (Finset.Icc a b : Set (Fin n))).Connected where
-  preconnected u v := (le_total u.1 v.1).elim
-    (fun huv ↦ reachable_induce_Icc_pathGraph (v.1.val - u.1.val) u.2 v.2 huv rfl)
-    (fun hvu ↦ (reachable_induce_Icc_pathGraph (u.1.val - v.1.val) v.2 u.2 hvu rfl).symm)
+  preconnected u v := (le_total u.val v.val).elim
+    (fun huv ↦ reachable_induce_Icc_pathGraph (v.val.val - u.val.val) u.property v.property huv rfl)
+    (fun hvu ↦ (reachable_induce_Icc_pathGraph (u.val.val -
+      v.val.val) v.property u.property hvu rfl).symm)
   nonempty := ⟨⟨a, Finset.left_mem_Icc.mpr hab⟩⟩
 
 /-- On `pathGraph n`, the connected vertex sets are the intervals `Finset.Icc a b` (`a ≤ b`). -/
@@ -876,8 +881,8 @@ theorem mem_connectedSets_pathGraph_iff {n : ℕ} {U : Finset (Fin n)} :
   obtain ⟨hak, hkb⟩ := Finset.mem_Icc.mp hk
   obtain ⟨w⟩ := (mem_connectedSets.mp hU) ⟨a, U.min'_mem hne⟩ ⟨b, U.max'_mem hne⟩
   have hmem : k ∈ (w.map (Embedding.induce _).toHom).support :=
-    Walk.mem_support_hasse_of_ge_of_le (Fin n) (w.map (Embedding.induce _).toHom) hak hkb
-  rw [Walk.support_map] at hmem; obtain ⟨u, -, rfl⟩ := List.mem_map.mp hmem; exact u.2
+    Walk.mem_support_hasse_of_ge_of_le (w.map (Embedding.induce _).toHom) hak hkb
+  rw [Walk.support_map] at hmem; obtain ⟨u, -, rfl⟩ := List.mem_map.mp hmem; exact u.property
 
 theorem mem_rootedConnectedSets_pathGraph_iff {n : ℕ} {i : Fin n} {U : Finset (Fin n)} :
     U ∈ rootedConnectedSets (pathGraph n) i ↔
@@ -1263,10 +1268,10 @@ private lemma filter_notMem_zero_pawFourGraph :
           cases w with
           | nil => exact hv3 rfl
           | @cons _ y _ hadj _ =>
-              have hpaw : pawFourGraph.Adj 3 y.1 := hadj
+              have hpaw : pawFourGraph.Adj 3 y.val := hadj
               rcases hpaw with (⟨h, _⟩ | ⟨hy, _⟩) | ⟨h, _⟩ | ⟨h, _⟩
               · exact absurd h (by decide)
-              · exact h0 (hy ▸ y.2)
+              · exact h0 (hy ▸ y.property)
               · exact absurd h (by decide)
               · exact absurd h (by decide)),
           fun hv ↦ (Finset.mem_singleton.mp hv) ▸ h3⟩
@@ -1277,7 +1282,7 @@ private lemma filter_notMem_zero_pawFourGraph :
           ({1, 2} : Finset (Fin 4)).powerset.erase ∅ := by decide
       have hmem12 : U ∈ ({{1}, {2}, {1, 2}} : Finset (Finset (Fin 4))) := by
         rw [hpow, Finset.mem_erase, Finset.mem_powerset]
-        exact ⟨Finset.nonempty_iff_ne_empty.mp (nonempty_of_mem_connectedSets hU), hsub⟩
+        exact ⟨Finset.ne_empty_iff_nonempty.mpr (nonempty_of_mem_connectedSets hU), hsub⟩
       simp only [Finset.mem_insert, Finset.mem_singleton] at hmem12 ⊢
       rcases hmem12 with rfl | rfl | rfl <;> simp
   · simp only [Finset.mem_insert, Finset.mem_singleton] at hmem

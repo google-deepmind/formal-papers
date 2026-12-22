@@ -56,6 +56,12 @@ integral linear programming attainment over bounded totally unimodular polyhedra
   `Optimization.exists_binary_isMinOn_k22_matching`,
   `Optimization.oddCycleFracPolytope_lp_lt_int`,
   `Matrix.exists_nontrivial_rowPartition_tu_separation`.
+
+## References
+
+* Concepción Domínguez, Juan de Dios Jaime-Alcántara, *Stable formulations for the Capacitated
+  Facility Location Problem with Customer Preferences*, arXiv:2507.21944 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

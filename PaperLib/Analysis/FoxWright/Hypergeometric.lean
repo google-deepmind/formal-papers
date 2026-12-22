@@ -32,6 +32,12 @@ function `₂F₁` via rising-Pochhammer duplication.
   `Complex.genWright_two_half_eq_ordinaryHypergeometric`,
   `Complex.genWright_two_three_halves_eq_ordinaryHypergeometric`: generalized hypergeometric
   ${}_p F_q$ reduction and Legendre-duplication ${}_1\Psi_1 \to {}_2 F_1$ bridges.
+
+## References
+
+* S A Dar, M Kamarujjama, R B Paris, *A note on a generalisation of a definite integral
+  involving the Bessel function of the first kind*, arXiv:2205.03161 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

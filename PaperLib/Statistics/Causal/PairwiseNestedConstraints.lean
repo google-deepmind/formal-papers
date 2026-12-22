@@ -31,6 +31,11 @@ finite vertex types under standard Lean axioms.
   `ProbabilityTheory.MixedGraph.directedEdgeGraphFinTwo`,
   `ProbabilityTheory.MixedGraph.correlatedFinTwoDist`,
   `ProbabilityTheory.MixedGraph.directedEdgeGraphFinTwo_not_isNestedMarkov_bot`
+
+## References
+
+* Robin J. Evans, *Dependency in DAG models with Hidden Variables*, arXiv:2106.07523 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -433,10 +438,10 @@ section PairwiseConstraintsBase
 variable {V : Type*}
 
 private lemma induce_dir_adj {G : MixedGraph V} {S : Set V} {x y : S} :
-    (G.induce S).dir.Adj x y ↔ G.dir.Adj x.1 y.1 := by rw [dir_induce, Digraph.induce_adj]
+    (G.induce S).dir.Adj x y ↔ G.dir.Adj x.val y.val := by rw [dir_induce, Digraph.induce_adj]
 
 private lemma induce_bidir_adj {G : MixedGraph V} {S : Set V} {x y : S} :
-    (G.induce S).bidir.Adj x y ↔ G.bidir.Adj x.1 y.1 := by rw [bidir_induce]; rfl
+    (G.induce S).bidir.Adj x y ↔ G.bidir.Adj x.val y.val := by rw [bidir_induce]; rfl
 
 private lemma walk_fixSet_compl_to_induce {G : MixedGraph V} {S : Set V} {a b : V} (ha : a ∈ S)
     (p : (G.fixSet Sᶜ).bidir.Walk a b) :
@@ -950,8 +955,8 @@ theorem correlatedFinTwoDist_def :
 
 /-- Single-arc ADMG on `Fin 2` with sole directed edge `0 → 1` and empty bidirected graph. -/
 def directedEdgeGraphFinTwo : MixedGraph (Fin 2) where
-  dir := ⟨fun u v ↦ u = 0 ∧ v = 1⟩
-  bidir := ⊥
+  directed := ⟨fun u v ↦ u = 0 ∧ v = 1⟩
+  bidirected := ⊥
 
 private lemma correlatedFinTwoDist_eq_indepPairDist :
     correlatedFinTwoDist = indepPairDist (0 : Fin 2) 1 correlatedBoolPairDist := by
@@ -981,15 +986,15 @@ theorem directedEdgeGraphFinTwo_not_isNestedMarkov_bot :
     have hnd : ¬ (⊥ : MixedGraph (Fin 2)).DenselyConnected 0 1 := by
       rw [denselyConnected_iff]
       rintro ⟨_, hpa1 | hpa0 | hconn⟩
-      · rw [vertexClosure_bot, parentSet_singleton, mem_parents_iff] at hpa1; exact hpa1
-      · rw [vertexClosure_bot, parentSet_singleton, mem_parents_iff] at hpa0; exact hpa0
+      · rw [vertexClosure_bot, parentSet_singleton, mem_parents_iff, dir_bot] at hpa1; exact hpa1
+      · rw [vertexClosure_bot, parentSet_singleton, mem_parents_iff, dir_bot] at hpa0; exact hpa0
       · have h0 : (0 : Fin 2) ∈ (⊥ : MixedGraph (Fin 2)).closure {0, 1} :=
           (⊥ : MixedGraph (Fin 2)).subset_closure {0, 1} (by simp)
         have h1 : (1 : Fin 2) ∈ (⊥ : MixedGraph (Fin 2)).closure {0, 1} :=
           (⊥ : MixedGraph (Fin 2)).subset_closure {0, 1} (by simp)
         obtain ⟨w⟩ := (isBidirectedConnected_iff.mp hconn).2 h0 h1
         cases w with
-        | @cons _ _ _ hadj' _ => exact False.elim hadj'
+        | @cons _ _ _ hadj' _ => simp at hadj'
     have hind := isADMG_bot.indep_of_not_denselyConnected (by decide) hnd
       isProbDist_correlatedBoolPairDist correlatedBoolPairDist_pos hbot true true
     norm_num [correlatedBoolPairDist] at hind

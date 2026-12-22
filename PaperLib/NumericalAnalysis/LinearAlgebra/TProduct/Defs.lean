@@ -60,6 +60,12 @@ third-order tensors represented directly on the canonical frontal-slice carrier
   `Matrix.exists_isTSymmetric_fin_two`, `Matrix.exists_not_isTSymmetric_fin_two`,
   `Matrix.exists_isFDiagonal_fin_three_two`, `Matrix.exists_not_isFDiagonal_fin_three_two`,
   `Matrix.exists_tMul_ne_comm_fin_two`, `Matrix.exists_tConcat2_tMul_tConcat1_fin_three`.
+
+## References
+
+* Salman Ahmadi-Asl, Naeim Rezaeian, Cesar F. Caiafa, Andre L. F. de Almeidad, *Efficient
+  Techniques for Low-Rank Tensor Approximation and Applications in Robust Object Detection*,
+  arXiv:2412.02598 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

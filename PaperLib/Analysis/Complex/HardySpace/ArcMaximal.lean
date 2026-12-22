@@ -37,6 +37,11 @@ on $G$.
   `MeasureTheory.ae_forall_setIntegral_mul_poissonKernel_le_toReal_maximalFunction_circleArcMeasure`
   give the layer-cake Poisson-by-maximal estimate on $G$ (both unconditionally in
   $\mathbb{R}_{\ge 0}^\infty$ and almost everywhere in $\mathbb{R}$).
+
+## References
+
+* Roman Bessonov, *On rate of convergence for universality limits*, arXiv:2306.13722 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -205,7 +210,7 @@ private lemma circleArcMeasure_apply (ζ : Circle) (R : ℝ)
     circleArcMeasure ζ R s =
       (circleLebesgueMeasure (closedBall ζ R))⁻¹ * circleLebesgueMeasure (Subtype.val '' s) := by
   have hemb : MeasurableEmbedding (Subtype.val : {ξ : Circle // ξ ∈ closedBall ζ R} → Circle) :=
-    MeasurableEmbedding.subtype_coe isClosed_closedBall.measurableSet
+    MeasurableEmbedding.subtypeVal isClosed_closedBall.measurableSet
   rw [circleArcMeasure_def, smul_apply, smul_eq_mul, hemb.comap_apply]
 
 private lemma circleLebesgueMeasure_closedBall_pos_ne_top (ζ : Circle) {R : ℝ} (hR0 : 0 < R) :
@@ -233,7 +238,7 @@ theorem isFiniteMeasure_circleArcMeasure (ζ : Circle) {R : ℝ} (hR0 : 0 < R) :
 private lemma exists_closedBall_quarter_subset_arc_inter (ζ : Circle) {R : ℝ} (hR1 : R ≤ 1)
     (x : {ξ : Circle // ξ ∈ closedBall ζ R}) {r : ℝ} (hr0 : 0 < r) (hr2 : r ≤ 2 * R) :
     ∃ y : Circle, closedBall y (r / 4) ⊆ closedBall (x : Circle) r ∩ closedBall ζ R := by
-  have hdx : dist (x : Circle) ζ ≤ R := mem_closedBall.mp x.2
+  have hdx : dist (x : Circle) ζ ≤ R := mem_closedBall.mp x.property
   rcases le_or_gt (dist (x : Circle) ζ) (R - r / 4) with hinside | hnear
   · refine ⟨(x : Circle), fun u hu ↦ ?_⟩
     rw [mem_closedBall] at hu
@@ -408,8 +413,9 @@ theorem isDoublingMeasureWith_circleArcMeasure (ζ : Circle) {R : ℝ} (hR1 : R 
       _ ≤ ((64 : ℝ≥0) : ℝ≥0∞) * μ (closedBall (x : Circle) r ∩ closedBall ζ R) :=
         mul_le_mul_right (measure_mono hy) _
   · have hsub : closedBall ζ R ⊆ closedBall (x : Circle) r ∩ closedBall ζ R := fun u hu ↦
-      ⟨mem_closedBall.mpr ((dist_triangle u ζ (x : Circle)).trans
-        (by linarith [mem_closedBall.mp hu, mem_closedBall.mp x.2, dist_comm ζ (x : Circle)])), hu⟩
+      ⟨mem_closedBall.mpr ((dist_triangle u ζ (x : Circle)).trans (by
+        linarith [mem_closedBall.mp hu, mem_closedBall.mp x.property,
+          dist_comm ζ (x : Circle)])), hu⟩
     have hge1 : (1 : ℝ≥0∞) ≤ ((64 : ℝ≥0) : ℝ≥0∞) := by norm_num
     calc μ (closedBall (x : Circle) (2 * r) ∩ closedBall ζ R)
       _ ≤ μ (closedBall ζ R) := measure_mono inter_subset_right
@@ -441,7 +447,7 @@ for `h : Circle → ℝ` nonnegative and `circleLebesgueMeasure`-integrable,
 `ζ : Circle`, `0 < R ≤ 1`, `ξ ∈ closedBall ζ R`, and `ρ ∈ Ico 0 1`,
 `ENNReal.ofReal (∫ u in closedBall ζ R, h u * poissonKernel 0 ((ρ : ℂ) * (ξ : ℂ)) (u : ℂ)
   ∂circleLebesgueMeasure) ≤
-  TauCeti.maximalFunction (circleArcMeasure ζ R) (fun x ↦ h x.1) ⟨ξ, hξ⟩`. -/
+  TauCeti.maximalFunction (circleArcMeasure ζ R) (fun x ↦ h x.val) ⟨ξ, hξ⟩`. -/
 theorem ofReal_setIntegral_mul_poissonKernel_le_maximalFunction_circleArcMeasure
     (ζ : Circle) {R : ℝ} (hR0 : 0 < R) (hR1 : R ≤ 1) {h : Circle → ℝ} (hh0 : ∀ u, 0 ≤ h u)
     (hh_int : Integrable h circleLebesgueMeasure)
@@ -449,7 +455,7 @@ theorem ofReal_setIntegral_mul_poissonKernel_le_maximalFunction_circleArcMeasure
     ENNReal.ofReal (∫ u in closedBall ζ R,
         h u * poissonKernel 0 ((ρ : ℂ) * (ξ : ℂ)) (u : ℂ) ∂circleLebesgueMeasure) ≤
       TauCeti.maximalFunction (circleArcMeasure ζ R)
-        (fun x : {u : Circle // u ∈ closedBall ζ R} ↦ h x.1) ⟨ξ, hξ⟩ := by
+        (fun x : {u : Circle // u ∈ closedBall ζ R} ↦ h x.val) ⟨ξ, hξ⟩ := by
   let μ := circleLebesgueMeasure
   let ν := circleArcMeasure ζ R
   let G := {u : Circle // u ∈ closedBall ζ R}
@@ -462,7 +468,7 @@ theorem ofReal_setIntegral_mul_poissonKernel_le_maximalFunction_circleArcMeasure
       rw [norm_mul, norm_real, Real.norm_of_nonneg hρ0, ξ.norm_coe, mul_one] at hn
       linarith
     exact (TauCeti.continuousOn_poissonKernel hw).comp_continuous
-      continuous_subtype_val fun u ↦ mem_sphere_zero_iff_norm.mpr u.norm_coe
+      continuous_subtypeVal fun u ↦ mem_sphere_zero_iff_norm.mpr u.norm_coe
   have hK_nn : ∀ u : Circle, 0 ≤ K u := fun u ↦
     TauCeti.poissonKernel_nonneg (by
       rw [sub_zero, sub_zero, norm_mul, norm_real, Real.norm_of_nonneg hρ0, ξ.norm_coe,
@@ -485,16 +491,16 @@ theorem ofReal_setIntegral_mul_poissonKernel_le_maximalFunction_circleArcMeasure
       (ae_of_all _ fun u ↦ mul_nonneg (hh0 u) (hK_nn u))
   rw [h_eq_lintegral]
   have hemb : MeasurableEmbedding (Subtype.val : G → Circle) :=
-    MeasurableEmbedding.subtype_coe isClosed_closedBall.measurableSet
+    MeasurableEmbedding.subtypeVal isClosed_closedBall.measurableSet
   have h_pull : ∀ g : Circle → ℝ≥0∞,
-      ∫⁻ u in closedBall ζ R, g u ∂μ = μ (closedBall ζ R) * ∫⁻ x : G, g x.1 ∂ν := fun g ↦ by
+      ∫⁻ u in closedBall ζ R, g u ∂μ = μ (closedBall ζ R) * ∫⁻ x : G, g x.val ∂ν := fun g ↦ by
     obtain ⟨hpos, htop⟩ := circleLebesgueMeasure_closedBall_pos_ne_top ζ hR0
-    have hc : ∫⁻ x : G, g x.1 ∂(μ.comap Subtype.val) = ∫⁻ u in closedBall ζ R, g u ∂μ := by
-      rw [← hemb.lintegral_map, map_comap_subtype_coe isClosed_closedBall.measurableSet]
+    have hc : ∫⁻ x : G, g x.val ∂(μ.comap Subtype.val) = ∫⁻ u in closedBall ζ R, g u ∂μ := by
+      rw [← hemb.lintegral_map, map_comap_subtypeVal isClosed_closedBall.measurableSet]
     dsimp [ν]
     rw [circleArcMeasure_def, lintegral_smul_measure, hc, smul_eq_mul, ← mul_assoc,
       ENNReal.mul_inv_cancel hpos.ne' htop, one_mul]
-  have hK_lint_le : μ (closedBall ζ R) * ∫⁻ x : G, ENNReal.ofReal (K x.1) ∂ν ≤ 1 := by
+  have hK_lint_le : μ (closedBall ζ R) * ∫⁻ x : G, ENNReal.ofReal (K x.val) ∂ν ≤ 1 := by
     rw [← h_pull (fun u ↦ ENNReal.ofReal (K u))]
     have hK_int_one : Integrable K μ :=
       hK_cont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
@@ -502,64 +508,66 @@ theorem ofReal_setIntegral_mul_poissonKernel_le_maximalFunction_circleArcMeasure
       rw [← ofReal_integral_eq_lintegral_ofReal hK_int_one (ae_of_all _ hK_nn), hK_int,
         ENNReal.ofReal_one]
     exact (setLIntegral_le_lintegral _ _).trans_eq h1
-  have h_aem_hG : AEMeasurable (fun x : G ↦ h x.1) ν := by
+  have h_aem_hG : AEMeasurable (fun x : G ↦ h x.val) ν := by
     have h1 : AEMeasurable h (μ.restrict (closedBall ζ R)) := hh_int.aemeasurable.restrict
-    rw [← map_comap_subtype_coe isClosed_closedBall.measurableSet] at h1
-    have hcomap : AEMeasurable (fun x : G ↦ h x.1) (μ.comap Subtype.val) :=
+    rw [← map_comap_subtypeVal isClosed_closedBall.measurableSet] at h1
+    have hcomap : AEMeasurable (fun x : G ↦ h x.val) (μ.comap Subtype.val) :=
       h1.comp_measurable hemb.measurable
     dsimp [ν]
     rw [circleArcMeasure_def]
     exact hcomap.smul_measure _
-  have h_fubini : ∫⁻ x : G, ENNReal.ofReal (h x.1 * K x.1) ∂ν =
-      ∫⁻ t in Ioi (0 : ℝ), ∫⁻ x : G in {x : G | t < K x.1}, ENNReal.ofReal (h x.1) ∂ν := by
-    let S : Set (G × ℝ) := {p | p.2 < K p.1.1}
+  have h_fubini : ∫⁻ x : G, ENNReal.ofReal (h x.val * K x.val) ∂ν =
+      ∫⁻ t in Ioi (0 : ℝ), ∫⁻ x : G in {x : G | t < K x.val}, ENNReal.ofReal (h x.val) ∂ν := by
+    let S : Set (G × ℝ) := {p | p.2 < K p.1.val}
     have hS_open : IsOpen S :=
-      isOpen_lt continuous_snd (hK_cont.comp (continuous_subtype_val.comp continuous_fst))
-    let Φ : G → ℝ → ℝ≥0∞ := fun x t ↦ if t < K x.1 then ENNReal.ofReal (h x.1) else 0
+      isOpen_lt continuous_snd (hK_cont.comp (continuous_subtypeVal.comp continuous_fst))
+    let Φ : G → ℝ → ℝ≥0∞ := fun x t ↦ if t < K x.val then ENNReal.ofReal (h x.val) else 0
     have hΦ_meas : AEMeasurable (Function.uncurry Φ) (ν.prod (volume.restrict (Ioi 0))) := by
-      have heq : Function.uncurry Φ = S.indicator fun p : G × ℝ ↦ ENNReal.ofReal (h p.1.1) := by
+      have heq : Function.uncurry Φ =
+          S.indicator fun p : G × ℝ ↦ ENNReal.ofReal (h p.1.val) := by
         ext ⟨x, t⟩; simp [Φ, S, indicator]
       rw [heq]
       exact ((h_aem_hG.comp_quasiMeasurePreserving
         Measure.quasiMeasurePreserving_fst).ennreal_ofReal).indicator hS_open.measurableSet
     have h_swap := lintegral_lintegral_swap hΦ_meas
     have hlhs : ∫⁻ x : G, ∫⁻ t : ℝ in Ioi 0, Φ x t ∂volume ∂ν =
-        ∫⁻ x : G, ENNReal.ofReal (h x.1 * K x.1) ∂ν := by
+        ∫⁻ x : G, ENNReal.ofReal (h x.val * K x.val) ∂ν := by
       refine lintegral_congr_ae (ae_of_all _ fun x ↦ ?_)
       have h_ind : (fun t : ℝ ↦ Φ x t) =
-          (Iio (K x.1)).indicator fun _ ↦ ENNReal.ofReal (h x.1) := by
+          (Iio (K x.val)).indicator fun _ ↦ ENNReal.ofReal (h x.val) := by
         ext t; simp [Φ, indicator]
-      change ∫⁻ t : ℝ in Ioi 0, Φ x t = ENNReal.ofReal (h x.1 * K x.1)
+      change ∫⁻ t : ℝ in Ioi 0, Φ x t = ENNReal.ofReal (h x.val * K x.val)
       rw [h_ind, lintegral_indicator measurableSet_Iio, Measure.restrict_restrict measurableSet_Iio,
         Iio_inter_Ioi, setLIntegral_const, Real.volume_Ioo, sub_zero,
-        ← ENNReal.ofReal_mul (hh0 x.1), mul_comm]
+        ← ENNReal.ofReal_mul (hh0 x.val), mul_comm]
     have hrhs : ∫⁻ t : ℝ in Ioi 0, ∫⁻ x : G, Φ x t ∂ν ∂volume =
-        ∫⁻ t in Ioi (0 : ℝ), ∫⁻ x : G in {x : G | t < K x.1}, ENNReal.ofReal (h x.1) ∂ν := by
+        ∫⁻ t in Ioi (0 : ℝ), ∫⁻ x : G in {x : G | t < K x.val}, ENNReal.ofReal (h x.val) ∂ν := by
       refine lintegral_congr_ae (ae_of_all _ fun t ↦ ?_)
       have h_ind : (fun x : G ↦ Φ x t) =
-          {x : G | t < K x.1}.indicator fun x ↦ ENNReal.ofReal (h x.1) := by
+          {x : G | t < K x.val}.indicator fun x ↦ ENNReal.ofReal (h x.val) := by
         ext x; simp [Φ, indicator]
-      have hset : MeasurableSet {x : G | t < K x.1} :=
-        (isOpen_lt continuous_const (hK_cont.comp continuous_subtype_val)).measurableSet
-      change ∫⁻ x : G, Φ x t ∂ν = ∫⁻ x : G in {x : G | t < K x.1}, ENNReal.ofReal (h x.1) ∂ν
+      have hset : MeasurableSet {x : G | t < K x.val} :=
+        (isOpen_lt continuous_const (hK_cont.comp continuous_subtypeVal)).measurableSet
+      change ∫⁻ x : G, Φ x t ∂ν =
+        ∫⁻ x : G in {x : G | t < K x.val}, ENNReal.ofReal (h x.val) ∂ν
       rw [h_ind, lintegral_indicator hset]
     rw [← hlhs, h_swap, hrhs]
-  have h_fubini_K : ∫⁻ x : G, ENNReal.ofReal (K x.1) ∂ν =
-      ∫⁻ t in Ioi (0 : ℝ), ν {x : G | t < K x.1} :=
-    MeasureTheory.lintegral_eq_lintegral_meas_lt ν (ae_of_all _ fun x ↦ hK_nn x.1)
-      (hK_cont.comp continuous_subtype_val).measurable.aemeasurable
+  have h_fubini_K : ∫⁻ x : G, ENNReal.ofReal (K x.val) ∂ν =
+      ∫⁻ t in Ioi (0 : ℝ), ν {x : G | t < K x.val} :=
+    MeasureTheory.lintegral_eq_lintegral_meas_lt ν (ae_of_all _ fun x ↦ hK_nn x.val)
+      (hK_cont.comp continuous_subtypeVal).measurable.aemeasurable
   have h_ball_le : ∀ s : ℝ, 0 < s → ν (ball x₀ s) ≠ 0 →
-      ∫⁻ x : G in ball x₀ s, ENNReal.ofReal (h x.1) ∂ν ≤
-        ν (ball x₀ s) * TauCeti.maximalFunction ν (fun x : G ↦ h x.1) x₀ := fun s hs hν0 ↦ by
-    calc ∫⁻ x in ball x₀ s, ENNReal.ofReal (h x.1) ∂ν
-      _ = ν (ball x₀ s) * ⨍⁻ x in ball x₀ s, ‖h x.1‖ₑ ∂ν := by
+      ∫⁻ x : G in ball x₀ s, ENNReal.ofReal (h x.val) ∂ν ≤
+        ν (ball x₀ s) * TauCeti.maximalFunction ν (fun x : G ↦ h x.val) x₀ := fun s hs hν0 ↦ by
+    calc ∫⁻ x in ball x₀ s, ENNReal.ofReal (h x.val) ∂ν
+      _ = ν (ball x₀ s) * ⨍⁻ x in ball x₀ s, ‖h x.val‖ₑ ∂ν := by
         rw [MeasureTheory.setLAverage_eq, ENNReal.mul_div_cancel' (fun h0 ↦ absurd h0 hν0)
           (fun htop ↦ absurd htop (measure_ne_top _ _))]
         refine lintegral_congr_ae (ae_of_all _ fun x ↦ ?_)
-        change ENNReal.ofReal (h x.1) = ‖h x.1‖ₑ
-        rw [Real.eNorm_eq_ofReal_abs, abs_of_nonneg (hh0 x.1)]
-      _ ≤ ν (ball x₀ s) * TauCeti.maximalFunction ν (fun x : G ↦ h x.1) x₀ :=
-        mul_le_mul_right (TauCeti.setLAverage_le_maximalFunction ν (fun x : G ↦ h x.1) x₀ hs) _
+        change ENNReal.ofReal (h x.val) = ‖h x.val‖ₑ
+        rw [Real.eNorm_eq_ofReal_abs, abs_of_nonneg (hh0 x.val)]
+      _ ≤ ν (ball x₀ s) * TauCeti.maximalFunction ν (fun x : G ↦ h x.val) x₀ :=
+        mul_le_mul_right (TauCeti.setLAverage_le_maximalFunction ν (fun x : G ↦ h x.val) x₀ hs) _
   have hν_ball_pos : ∀ s : ℝ, 0 < s → ν (ball x₀ s) ≠ 0 := fun s hs ↦
     ((isDoublingMeasureWith_circleArcMeasure ζ hR1).measure_ball_pos
       ⟨x₀, 3, by norm_num, by
@@ -568,53 +576,53 @@ theorem ofReal_setIntegral_mul_poissonKernel_le_maximalFunction_circleArcMeasure
           calc dist x x₀ = dist (x : Circle) ξ := Subtype.dist_eq x x₀
             _ = ‖((x : Circle) : ℂ) - (ξ : ℂ)‖ := dist_circle_eq_norm (x : Circle) ξ
             _ ≤ ‖((x : Circle) : ℂ)‖ + ‖(ξ : ℂ)‖ := norm_sub_le _ _
-            _ = 2 := by rw [x.1.norm_coe, ξ.norm_coe]; norm_num
+            _ = 2 := by rw [x.val.norm_coe, ξ.norm_coe]; norm_num
             _ ≤ 3 := by norm_num, (isProbabilityMeasure_circleArcMeasure ζ hR0).measure_univ]
         exact zero_lt_one⟩ x₀ hs).ne'
   have h_superlevel : ∀ t : ℝ, 0 < t →
-      ∫⁻ x : G in {x : G | t < K x.1}, ENNReal.ofReal (h x.1) ∂ν ≤
-        ν {x : G | t < K x.1} * TauCeti.maximalFunction ν (fun x : G ↦ h x.1) x₀ := by
+      ∫⁻ x : G in {x : G | t < K x.val}, ENNReal.ofReal (h x.val) ∂ν ≤
+        ν {x : G | t < K x.val} * TauCeti.maximalFunction ν (fun x : G ↦ h x.val) x₀ := by
     intro t ht
-    by_cases hempty : {x : G | t < K x.1} = ∅
+    by_cases hempty : {x : G | t < K x.val} = ∅
     · rw [hempty, Measure.restrict_empty, lintegral_zero_measure, measure_empty, zero_mul]
-    obtain ⟨y, hy⟩ := Set.nonempty_iff_ne_empty.mpr hempty
-    have hy' : t < K y.1 := hy
+    obtain ⟨y, hy⟩ := Set.ne_empty_iff_nonempty.mp hempty
+    have hy' : t < K y.val := hy
     rcases eq_or_lt_of_le hρ0 with rfl | hρ_pos
     · have hK1 : ∀ u : Circle, K u = 1 := fun u ↦ by simp [K, poissonKernel_def]
-      have hall : {x : G | t < K x.1} = ball x₀ 3 := by
+      have hall : {x : G | t < K x.val} = ball x₀ 3 := by
         ext x
         simp only [mem_ofPred_eq, hK1, mem_ball]
         have hlt3 : dist x x₀ < 3 := by
           calc dist x x₀ = dist (x : Circle) ξ := Subtype.dist_eq x x₀
             _ = ‖((x : Circle) : ℂ) - (ξ : ℂ)‖ := dist_circle_eq_norm (x : Circle) ξ
             _ ≤ ‖((x : Circle) : ℂ)‖ + ‖(ξ : ℂ)‖ := norm_sub_le _ _
-            _ = 2 := by rw [x.1.norm_coe, ξ.norm_coe]; norm_num
+            _ = 2 := by rw [x.val.norm_coe, ξ.norm_coe]; norm_num
             _ < 3 := by norm_num
         exact ⟨fun _ ↦ hlt3, fun _ ↦ by simpa [hK1] using hy'⟩
       rw [hall]
       exact h_ball_le 3 (by norm_num) (hν_ball_pos 3 (by norm_num))
     · have h_num_pos : 0 < (1 - ρ ^ 2) / t - (1 - ρ) ^ 2 := by
-        have hKy := poissonKernel_circle_eq y.1 ξ hρ0
-        have hy_lt : t < (1 - ρ ^ 2) / ((1 - ρ) ^ 2 + ρ * ‖(y.1 : ℂ) - (ξ : ℂ)‖ ^ 2) := by
+        have hKy := poissonKernel_circle_eq y.val ξ hρ0
+        have hy_lt : t < (1 - ρ ^ 2) / ((1 - ρ) ^ 2 + ρ * ‖(y.val : ℂ) - (ξ : ℂ)‖ ^ 2) := by
           simpa [K, hKy] using hy'
-        have hden : 0 < (1 - ρ) ^ 2 + ρ * ‖(y.1 : ℂ) - (ξ : ℂ)‖ ^ 2 := by positivity
-        have h1 : (1 - ρ) ^ 2 + ρ * ‖(y.1 : ℂ) - (ξ : ℂ)‖ ^ 2 < (1 - ρ ^ 2) / t :=
+        have hden : 0 < (1 - ρ) ^ 2 + ρ * ‖(y.val : ℂ) - (ξ : ℂ)‖ ^ 2 := by positivity
+        have h1 : (1 - ρ) ^ 2 + ρ * ‖(y.val : ℂ) - (ξ : ℂ)‖ ^ 2 < (1 - ρ ^ 2) / t :=
           (lt_div_iff₀ ht).mpr ((mul_comm _ t) ▸ (lt_div_iff₀ hden).mp hy_lt)
-        nlinarith [mul_nonneg hρ_pos.le (sq_nonneg ‖(y.1 : ℂ) - (ξ : ℂ)‖)]
+        nlinarith [mul_nonneg hρ_pos.le (sq_nonneg ‖(y.val : ℂ) - (ξ : ℂ)‖)]
       set s2 : ℝ := ((1 - ρ ^ 2) / t - (1 - ρ) ^ 2) / ρ
       have hs2_pos : 0 < s2 := div_pos h_num_pos hρ_pos
       set s : ℝ := Real.sqrt s2
       have hs_pos : 0 < s := Real.sqrt_pos.mpr hs2_pos
       have hs_sq : s ^ 2 = s2 := Real.sq_sqrt hs2_pos.le
-      have hball_eq : {x : G | t < K x.1} = ball x₀ s := by
+      have hball_eq : {x : G | t < K x.val} = ball x₀ s := by
         ext x
         simp only [mem_ofPred_eq, mem_ball]
-        have hKx := poissonKernel_circle_eq x.1 ξ hρ0
-        have hden : 0 < (1 - ρ) ^ 2 + ρ * ‖(x.1 : ℂ) - (ξ : ℂ)‖ ^ 2 := by positivity
-        have hdx : dist x x₀ = ‖(x.1 : ℂ) - (ξ : ℂ)‖ := by
+        have hKx := poissonKernel_circle_eq x.val ξ hρ0
+        have hden : 0 < (1 - ρ) ^ 2 + ρ * ‖(x.val : ℂ) - (ξ : ℂ)‖ ^ 2 := by positivity
+        have hdx : dist x x₀ = ‖(x.val : ℂ) - (ξ : ℂ)‖ := by
           rw [Subtype.dist_eq x x₀, dist_circle_eq_norm (x : Circle) ξ]
-        rw [show K x.1 = (1 - ρ ^ 2) / ((1 - ρ) ^ 2 + ρ * ‖(x.1 : ℂ) - (ξ : ℂ)‖ ^ 2) from hKx]
-        have h_eq : t < (1 - ρ ^ 2) / ((1 - ρ) ^ 2 + ρ * ‖(x.1 : ℂ) - (ξ : ℂ)‖ ^ 2) ↔
+        rw [show K x.val = (1 - ρ ^ 2) / ((1 - ρ) ^ 2 + ρ * ‖(x.val : ℂ) - (ξ : ℂ)‖ ^ 2) from hKx]
+        have h_eq : t < (1 - ρ ^ 2) / ((1 - ρ) ^ 2 + ρ * ‖(x.val : ℂ) - (ξ : ℂ)‖ ^ 2) ↔
             dist x x₀ ^ 2 < s ^ 2 := by
           rw [lt_div_iff₀ hden, mul_comm, ← lt_div_iff₀ ht, hs_sq, hdx]
           have hs2_mul : ρ * s2 = (1 - ρ ^ 2) / t - (1 - ρ) ^ 2 :=
@@ -633,41 +641,41 @@ theorem ofReal_setIntegral_mul_poissonKernel_le_maximalFunction_circleArcMeasure
       exact h_ball_le s hs_pos (hν_ball_pos s hs_pos)
   rw [h_pull (fun u ↦ ENNReal.ofReal (h u * K u)), h_fubini]
   calc μ (closedBall ζ R) *
-        ∫⁻ t in Ioi (0 : ℝ), ∫⁻ x : G in {x : G | t < K x.1}, ENNReal.ofReal (h x.1) ∂ν
+        ∫⁻ t in Ioi (0 : ℝ), ∫⁻ x : G in {x : G | t < K x.val}, ENNReal.ofReal (h x.val) ∂ν
     _ ≤ μ (closedBall ζ R) *
         ∫⁻ t in Ioi (0 : ℝ),
-          ν {x : G | t < K x.1} * TauCeti.maximalFunction ν (fun x : G ↦ h x.1) x₀ := by
+          ν {x : G | t < K x.val} * TauCeti.maximalFunction ν (fun x : G ↦ h x.val) x₀ := by
       refine mul_le_mul_right (setLIntegral_mono_ae' measurableSet_Ioi
         (ae_of_all _ fun t ht ↦ h_superlevel t ht)) _
     _ = μ (closedBall ζ R) *
-        ((∫⁻ t in Ioi (0 : ℝ), ν {x : G | t < K x.1}) *
-          TauCeti.maximalFunction ν (fun x : G ↦ h x.1) x₀) := by
+        ((∫⁻ t in Ioi (0 : ℝ), ν {x : G | t < K x.val}) *
+          TauCeti.maximalFunction ν (fun x : G ↦ h x.val) x₀) := by
       rw [lintegral_mul_const'' _ (Antitone.measurable (fun _ _ hst ↦
         measure_mono fun _ h ↦ lt_of_le_of_lt hst h)).aemeasurable]
-    _ = (μ (closedBall ζ R) * ∫⁻ x : G, ENNReal.ofReal (K x.1) ∂ν) *
-          TauCeti.maximalFunction ν (fun x : G ↦ h x.1) x₀ := by
+    _ = (μ (closedBall ζ R) * ∫⁻ x : G, ENNReal.ofReal (K x.val) ∂ν) *
+          TauCeti.maximalFunction ν (fun x : G ↦ h x.val) x₀ := by
       rw [h_fubini_K, mul_assoc]
-    _ ≤ 1 * TauCeti.maximalFunction ν (fun x : G ↦ h x.1) x₀ :=
+    _ ≤ 1 * TauCeti.maximalFunction ν (fun x : G ↦ h x.val) x₀ :=
       mul_le_mul_left hK_lint_le _
-    _ = TauCeti.maximalFunction ν (fun x : G ↦ h x.1) x₀ := one_mul _
+    _ = TauCeti.maximalFunction ν (fun x : G ↦ h x.val) x₀ := one_mul _
 
 /-- **Layer-cake Poisson-by-maximal estimate on closed arcs (`ℝ` form, assuming finiteness of the
 maximal function)**: for `h : Circle → ℝ` nonnegative and integrable, `ζ : Circle`, `0 < R ≤ 1`,
 `ξ ∈ closedBall ζ R`, and `ρ ∈ Ico 0 1`, whenever `maximalFunction (circleArcMeasure ζ R)
-(fun x ↦ h x.1) ⟨ξ, hξ⟩ ≠ ⊤`,
+(fun x ↦ h x.val) ⟨ξ, hξ⟩ ≠ ⊤`,
 `∫ u in closedBall ζ R, h u * poissonKernel 0 ((ρ : ℂ) * (ξ : ℂ)) (u : ℂ)
   ∂circleLebesgueMeasure ≤
-  ENNReal.toReal (TauCeti.maximalFunction (circleArcMeasure ζ R) (fun x ↦ h x.1) ⟨ξ, hξ⟩)`. -/
+  ENNReal.toReal (TauCeti.maximalFunction (circleArcMeasure ζ R) (fun x ↦ h x.val) ⟨ξ, hξ⟩)`. -/
 theorem setIntegral_mul_poissonKernel_le_toReal_maximalFunction_circleArcMeasure
     (ζ : Circle) {R : ℝ} (hR0 : 0 < R) (hR1 : R ≤ 1) {h : Circle → ℝ} (hh0 : ∀ u, 0 ≤ h u)
     (hh_int : Integrable h circleLebesgueMeasure)
     {ξ : Circle} (hξ : ξ ∈ closedBall ζ R) {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1)
     (hfin : TauCeti.maximalFunction (circleArcMeasure ζ R)
-      (fun x : {u : Circle // u ∈ closedBall ζ R} ↦ h x.1) ⟨ξ, hξ⟩ ≠ ⊤) :
+      (fun x : {u : Circle // u ∈ closedBall ζ R} ↦ h x.val) ⟨ξ, hξ⟩ ≠ ⊤) :
     ∫ u in closedBall ζ R,
         h u * poissonKernel 0 ((ρ : ℂ) * (ξ : ℂ)) (u : ℂ) ∂circleLebesgueMeasure ≤
       ENNReal.toReal (TauCeti.maximalFunction (circleArcMeasure ζ R)
-        (fun x : {u : Circle // u ∈ closedBall ζ R} ↦ h x.1) ⟨ξ, hξ⟩) :=
+        (fun x : {u : Circle // u ∈ closedBall ζ R} ↦ h x.val) ⟨ξ, hξ⟩) :=
   (ENNReal.ofReal_le_iff_le_toReal hfin).mp
     (ofReal_setIntegral_mul_poissonKernel_le_maximalFunction_circleArcMeasure
       ζ hR0 hR1 hh0 hh_int hξ hρ0 hρ1)
@@ -676,29 +684,29 @@ theorem setIntegral_mul_poissonKernel_le_toReal_maximalFunction_circleArcMeasure
 for `h : Circle → ℝ` nonnegative and integrable, `ζ : Circle`, and `0 < R ≤ 1`, for
 `(circleArcMeasure ζ R)`-almost every `x : {u : Circle // u ∈ closedBall ζ R}` and EVERY
 `ρ ∈ Ico 0 1`,
-`∫ u in closedBall ζ R, h u * poissonKernel 0 ((ρ : ℂ) * (x.1 : ℂ)) (u : ℂ)
+`∫ u in closedBall ζ R, h u * poissonKernel 0 ((ρ : ℂ) * (x.val : ℂ)) (u : ℂ)
   ∂circleLebesgueMeasure ≤
-  ENNReal.toReal (TauCeti.maximalFunction (circleArcMeasure ζ R) (fun y ↦ h y.1) x)`. -/
+  ENNReal.toReal (TauCeti.maximalFunction (circleArcMeasure ζ R) (fun y ↦ h y.val) x)`. -/
 theorem ae_forall_setIntegral_mul_poissonKernel_le_toReal_maximalFunction_circleArcMeasure
     (ζ : Circle) {R : ℝ} (hR0 : 0 < R) (hR1 : R ≤ 1) {h : Circle → ℝ} (hh0 : ∀ u, 0 ≤ h u)
     (hh_int : Integrable h circleLebesgueMeasure) :
     ∀ᵐ x ∂(circleArcMeasure ζ R), ∀ ρ : ℝ, 0 ≤ ρ → ρ < 1 →
       ∫ u in closedBall ζ R,
-          h u * poissonKernel 0 ((ρ : ℂ) * (x.1 : ℂ)) (u : ℂ) ∂circleLebesgueMeasure ≤
+          h u * poissonKernel 0 ((ρ : ℂ) * (x.val : ℂ)) (u : ℂ) ∂circleLebesgueMeasure ≤
         ENNReal.toReal (TauCeti.maximalFunction (circleArcMeasure ζ R)
-          (fun y : {u : Circle // u ∈ closedBall ζ R} ↦ h y.1) x) := by
+          (fun y : {u : Circle // u ∈ closedBall ζ R} ↦ h y.val) x) := by
   let μ := circleLebesgueMeasure
   let ν := circleArcMeasure ζ R
   let G := {u : Circle // u ∈ closedBall ζ R}
   obtain ⟨hpos, _⟩ := circleLebesgueMeasure_closedBall_pos_ne_top ζ hR0
   have hemb : MeasurableEmbedding (Subtype.val : G → Circle) :=
-    MeasurableEmbedding.subtype_coe isClosed_closedBall.measurableSet
-  have h_lint_fin : ∫⁻ y : G, ‖h y.1‖ₑ ∂ν ≠ ⊤ := by
-    have hc : ∫⁻ y : G, ‖h y.1‖ₑ ∂(μ.comap Subtype.val) =
+    MeasurableEmbedding.subtypeVal isClosed_closedBall.measurableSet
+  have h_lint_fin : ∫⁻ y : G, ‖h y.val‖ₑ ∂ν ≠ ⊤ := by
+    have hc : ∫⁻ y : G, ‖h y.val‖ₑ ∂(μ.comap Subtype.val) =
         ∫⁻ u in closedBall ζ R, ‖h u‖ₑ ∂μ := by
       have h1 := (hemb.lintegral_map (f := fun u : Circle ↦ ‖h u‖ₑ)
         (μ := μ.comap Subtype.val)).symm
-      rw [map_comap_subtype_coe isClosed_closedBall.measurableSet] at h1
+      rw [map_comap_subtypeVal isClosed_closedBall.measurableSet] at h1
       exact h1
     dsimp [ν]
     rw [circleArcMeasure_def, lintegral_smul_measure, hc]
@@ -709,7 +717,7 @@ theorem ae_forall_setIntegral_mul_poissonKernel_le_toReal_maximalFunction_circle
     h_lint_fin
   filter_upwards [hae] with x hx ρ hρ0 hρ1
   exact setIntegral_mul_poissonKernel_le_toReal_maximalFunction_circleArcMeasure
-    ζ hR0 hR1 hh0 hh_int x.2 hρ0 hρ1 hx.ne
+    ζ hR0 hR1 hh0 hh_int x.property hρ0 hρ1 hx.ne
 
 end LayerCakePoissonMaximal
 

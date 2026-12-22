@@ -43,6 +43,11 @@ dimension $n = \dim_F V$:
   `GrassmannScheme.poincare_normAdjOp`.
 - `GrassmannScheme.adjEigenvalue_two_four_two_eval`,
   `GrassmannScheme.exists_adj_eigen_witness_zmod_two_fin_four`.
+
+## References
+
+* Yuval Filmus, Anqi Li, Dor Minzer, *An FKN Theorem for the Binary Grassmann Scheme*,
+  arXiv:2608.11320 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

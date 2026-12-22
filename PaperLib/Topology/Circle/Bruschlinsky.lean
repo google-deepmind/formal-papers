@@ -629,13 +629,13 @@ theorem HasPhaseLift.div {f g : C(X, Circle)} (hf : f.HasPhaseLift) (hg : g.HasP
 theorem HasPhaseLift.pow {f : C(X, Circle)} (hf : f.HasPhaseLift) (n : ℕ) :
     (f ^ n).HasPhaseLift :=
   hasPhaseLift_iff.mpr ⟨n • hf.phaseLift, fun x ↦ by
-    rw [ContinuousMap.nsmul_apply, Circle.exp_nsmul, hf.exp_phaseLift, ContinuousMap.pow_apply]⟩
+    rw [smul_apply, Circle.exp_nsmul, hf.exp_phaseLift, pow_apply]⟩
 
 /-- Integer powers preserve `ContinuousMap.HasPhaseLift`. -/
 theorem HasPhaseLift.zpow {f : C(X, Circle)} (hf : f.HasPhaseLift) (z : ℤ) :
     (f ^ z).HasPhaseLift :=
   hasPhaseLift_iff.mpr ⟨z • hf.phaseLift, fun x ↦ by
-    rw [ContinuousMap.zsmul_apply, Circle.exp_zsmul, hf.exp_phaseLift, ContinuousMap.zpow_apply]⟩
+    rw [smul_apply, Circle.exp_zsmul, hf.exp_phaseLift, pow_apply]⟩
 
 /-- Precomposition by `g : C(X', X)` preserves `ContinuousMap.HasPhaseLift`. -/
 theorem HasPhaseLift.comp {f : C(X, Circle)} (hf : f.HasPhaseLift) (g : C(X', X)) :
@@ -685,7 +685,7 @@ theorem existsUnique_int_eq_add_const_of_exp_comp_eq [PreconnectedSpace X] [None
   obtain ⟨m, hm⟩ := exists_int_eq_add_const_of_exp_comp_eq h₁ h₂
   refine ⟨m, hm, fun k hk ↦ ?_⟩
   have hx := congr($hk x₀).symm.trans congr($hm x₀)
-  simp only [ContinuousMap.add_apply, ContinuousMap.const_apply, add_right_inj] at hx
+  simp only [add_apply, ContinuousMap.const_apply, add_right_inj] at hx
   exact_mod_cast mul_left_cancel₀ Real.two_pi_pos.ne' hx
 
 /-! ### Slit-plane lifting and the global antipodal-free homotopy theorem -/
@@ -856,7 +856,7 @@ theorem mem_ker_expPostcompHom_iff {X : Type*} [TopologicalSpace X] [Preconnecte
     exact ⟨m, fun x ↦ by simpa using hm x⟩
   · rintro ⟨m, hm⟩
     ext x
-    rw [ContinuousMap.comp_apply, hm x, Circle.exp_two_pi_mul_int, ContinuousMap.one_apply]
+    rw [ContinuousMap.comp_apply, hm x, Circle.exp_two_pi_mul_int, one_apply]
 
 end Circle
 

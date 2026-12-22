@@ -50,6 +50,11 @@ permutation $\sigma \in \mathfrak{S}_\alpha = \mathrm{Perm}(\alpha)$ under
 - `Equiv.Perm.isTranspositionLipschitz_fixedPointCount`,
   `Equiv.Perm.isTranspositionLipschitz_fixedPointCount_fin_three`,
   `Equiv.Perm.not_isTranspositionLipschitz_one_fixedPointCount_fin_three`.
+
+## References
+
+* Stijn Cambie, Ian M. Wanless, *Avoiding a partial Latin square with an isotope of a given
+  Latin square*, arXiv:2610.20008 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

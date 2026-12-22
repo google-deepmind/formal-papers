@@ -607,58 +607,60 @@ noncomputable def sequentialScheduleEquiv {V : Type*} [Fintype V] :
   toFun e := ⟨sequentialSchedule e, isSequential_sequentialSchedule e⟩
   invFun s :=
     { toFun := fun i ↦
-        have hi : i.1 < s.1.blocks.length := by
-          have hp := (PeriodicSchedule.isSequential_iff_period_eq_card.mp s.2).2
+        have hi : i.val < s.val.blocks.length := by
+          have hp := (PeriodicSchedule.isSequential_iff_period_eq_card.mp s.property).2
           rw [PeriodicSchedule.period_eq_length] at hp
           omega
-        Classical.choose (s.1.nonempty _ (List.getElem_mem hi))
+        Classical.choose (s.val.nonempty _ (List.getElem_mem hi))
       invFun := fun v ↦
-        ⟨s.1.blockIdx s.2.1 v, by
-          have hp := (PeriodicSchedule.isSequential_iff_period_eq_card.mp s.2).2
+        ⟨s.val.blockIdx s.property.1 v, by
+          have hp := (PeriodicSchedule.isSequential_iff_period_eq_card.mp s.property).2
           rw [PeriodicSchedule.period_eq_length] at hp
           rw [← hp]
-          exact s.1.blockIdx_lt s.2.1 v⟩
+          exact s.val.blockIdx_lt s.property.1 v⟩
       left_inv := fun i ↦ by
-        have hi : i.1 < s.1.blocks.length := by
-          have hp := (PeriodicSchedule.isSequential_iff_period_eq_card.mp s.2).2
+        have hi : i.val < s.val.blocks.length := by
+          have hp := (PeriodicSchedule.isSequential_iff_period_eq_card.mp s.property).2
           rw [PeriodicSchedule.period_eq_length] at hp
           omega
         have hv :
-            Classical.choose (s.1.nonempty _ (List.getElem_mem hi)) ∈ s.1.blocks[i.1]'hi :=
-          Classical.choose_spec (s.1.nonempty _ (List.getElem_mem hi))
+            Classical.choose (s.val.nonempty _ (List.getElem_mem hi)) ∈ s.val.blocks[i.val]'hi :=
+          Classical.choose_spec (s.val.nonempty _ (List.getElem_mem hi))
         ext
-        exact (s.1.blockIdx_eq_iff s.2.1 hi).mp hv
+        exact (s.val.blockIdx_eq_iff s.property.1 hi).mp hv
       right_inv := fun v ↦ by
-        have hk : s.1.blockIdx s.2.1 v < s.1.blocks.length := s.1.blockIdx_lt s.2.1 v
+        have hk : s.val.blockIdx s.property.1 v < s.val.blocks.length :=
+            s.val.blockIdx_lt s.property.1 v
         have hmem1 :
-            Classical.choose (s.1.nonempty _ (List.getElem_mem hk)) ∈
-              s.1.blocks[s.1.blockIdx s.2.1 v]'hk :=
-          Classical.choose_spec (s.1.nonempty _ (List.getElem_mem hk))
-        have hmem2 : v ∈ s.1.blocks[s.1.blockIdx s.2.1 v]'hk := s.1.mem_block_blockIdx s.2.1 v
-        have hcard1 : (s.1.blocks[s.1.blockIdx s.2.1 v]'hk).card = 1 :=
-          s.2.2 _ (List.getElem_mem hk)
+            Classical.choose (s.val.nonempty _ (List.getElem_mem hk)) ∈
+              s.val.blocks[s.val.blockIdx s.property.1 v]'hk :=
+          Classical.choose_spec (s.val.nonempty _ (List.getElem_mem hk))
+        have hmem2 : v ∈ s.val.blocks[s.val.blockIdx s.property.1 v]'hk :=
+            s.val.mem_block_blockIdx s.property.1 v
+        have hcard1 : (s.val.blocks[s.val.blockIdx s.property.1 v]'hk).card = 1 :=
+          s.property.2 _ (List.getElem_mem hk)
         exact Finset.card_le_one.mp hcard1.le _ hmem1 _ hmem2 }
   left_inv e := by
     ext i
     dsimp only
-    have hi : i.1 < (sequentialSchedule e).blocks.length := by
+    have hi : i.val < (sequentialSchedule e).blocks.length := by
       simp [sequentialSchedule]
-    have hmem : ∀ x, x ∈ (sequentialSchedule e).blocks[i.1]'hi → x = e i := by
+    have hmem : ∀ x, x ∈ (sequentialSchedule e).blocks[i.val]'hi → x = e i := by
       simp [sequentialSchedule]
     exact hmem _ (Classical.choose_spec ((sequentialSchedule e).nonempty _ (List.getElem_mem hi)))
   right_inv s := by
     apply Subtype.ext
     ext1
-    have hp := (PeriodicSchedule.isSequential_iff_period_eq_card.mp s.2).2
+    have hp := (PeriodicSchedule.isSequential_iff_period_eq_card.mp s.property).2
     rw [PeriodicSchedule.period_eq_length] at hp
     refine List.ext_getElem (by simp [sequentialSchedule, hp]) fun k hk1 hk2 ↦ ?_
     simp only [sequentialSchedule, List.getElem_map, List.getElem_finRange]
     have hmem :
-        Classical.choose (s.1.nonempty _ (List.getElem_mem hk2)) ∈ s.1.blocks[k]'hk2 :=
-      Classical.choose_spec (s.1.nonempty _ (List.getElem_mem hk2))
-    have hcard1 : (s.1.blocks[k]'hk2).card = 1 := s.2.2 _ (List.getElem_mem hk2)
+        Classical.choose (s.val.nonempty _ (List.getElem_mem hk2)) ∈ s.val.blocks[k]'hk2 :=
+      Classical.choose_spec (s.val.nonempty _ (List.getElem_mem hk2))
+    have hcard1 : (s.val.blocks[k]'hk2).card = 1 := s.property.2 _ (List.getElem_mem hk2)
     have hsing :
-        {Classical.choose (s.1.nonempty _ (List.getElem_mem hk2))} = s.1.blocks[k]'hk2 :=
+        {Classical.choose (s.val.nonempty _ (List.getElem_mem hk2))} = s.val.blocks[k]'hk2 :=
       (Finset.eq_singleton_iff_unique_mem.mpr
         ⟨hmem, fun y hy ↦ Finset.card_le_one.mp hcard1.le _ hy _ hmem⟩).symm
     exact hsing
@@ -673,7 +675,7 @@ theorem sequentialScheduleEquiv_apply {V : Type*} [Fintype V] (e : Fin (Fintype.
 @[simp]
 theorem sequentialScheduleEquiv_symm_apply {V : Type*} [Fintype V]
     (s : {δ : PeriodicSchedule V // δ.IsSequential}) (v : V) :
-    ((sequentialScheduleEquiv.symm s).symm v : ℕ) = s.1.blockIdx s.2.1 v :=
+    ((sequentialScheduleEquiv.symm s).symm v : ℕ) = s.val.blockIdx s.property.1 v :=
   rfl
 
 /-- `Fintype` instance on sequential schedules `{δ : PeriodicSchedule V // δ.IsSequential}`,
@@ -968,7 +970,7 @@ theorem card_sequences_eq_one_iff_isSequential [Nonempty V] (σ : BlockParallelS
     obtain ⟨S, hSeq⟩ := Finset.card_eq_one.mp hcard
     have hcanon : σ.canonicalPeriod = S.length := by
       classical
-      simp only [canonicalPeriod, hSeq, Finset.singleton_ne_empty, ↓reduceIte,
+      simp only [canonicalPeriod, hSeq, (Finset.singleton_nonempty S).ne_empty, ↓reduceIte,
         Finset.lcm_singleton, normalize_eq]
     have hlen : σ.toPeriodicSchedule.blocks.length = S.length := by
       rw [← PeriodicSchedule.period_eq_length, toPeriodicSchedule_period, hcanon]
@@ -1005,7 +1007,7 @@ theorem card_sequences_eq_card_iff_eq_parallelSchedule [Fintype V]
   rcases isEmpty_or_nonempty V with hempty | hne
   · have hemp : σ.sequences = ∅ := by
       by_contra hne'
-      obtain ⟨S, hS⟩ := Finset.nonempty_iff_ne_empty.mpr hne'
+      obtain ⟨S, hS⟩ := Finset.ne_empty_iff_nonempty.mp hne'
       have hne_nil := σ.nonempty S hS
       obtain ⟨v, _⟩ := List.exists_mem_of_ne_nil S hne_nil
       exact isEmptyElim v
@@ -1093,21 +1095,21 @@ theorem isBlockParallel_and_isBlockSequential_iff {V : Type*} (δ : PeriodicSche
     · classical
       let p := δ.blocks.length
       have hcpos : 0 < c := forall_card_eq_of_equicardinal_blocks hc hpos
-      let psi : ∀ k : Fin p, Fin c ≃ δ.blocks[k.1]'k.isLt := fun k ↦
+      let psi : ∀ k : Fin p, Fin c ≃ δ.blocks[k.val]'k.isLt := fun k ↦
         (Fintype.equivFinOfCardEq (by
           rw [Fintype.card_coe]
           exact hc _ (List.getElem_mem k.isLt))).symm
-      let S : Fin c → List V := fun j ↦ (List.finRange p).map fun k ↦ (psi k j).1
+      let S : Fin c → List V := fun j ↦ (List.finRange p).map fun k ↦ (psi k j).val
       have hS_len : ∀ j, (S j).length = p := fun j ↦ by simp [S]
       have hS_nodup : ∀ j, (S j).Nodup := fun j ↦ by
         refine (List.nodup_finRange p).map ?_
         intro k₁ k₂ heq
         by_contra hne
-        have hk_ne : k₁.1 ≠ k₂.1 := Fin.val_ne_of_ne hne
+        have hk_ne : k₁.val ≠ k₂.val := Fin.val_ne_of_ne hne
         have hdisj := hseq.disjoint_getElem k₁.isLt k₂.isLt hk_ne
-        have hm₁ : (psi k₁ j).1 ∈ δ.blocks[k₁.1]'k₁.isLt := (psi k₁ j).2
-        have hm₂ : (psi k₂ j).1 ∈ δ.blocks[k₂.1]'k₂.isLt := (psi k₂ j).2
-        have hveq : (psi k₁ j).1 = (psi k₂ j).1 := heq
+        have hm₁ : (psi k₁ j).val ∈ δ.blocks[k₁.val]'k₁.isLt := (psi k₁ j).property
+        have hm₂ : (psi k₂ j).val ∈ δ.blocks[k₂.val]'k₂.isLt := (psi k₂ j).property
+        have hveq : (psi k₁ j).val = (psi k₂ j).val := heq
         rw [hveq] at hm₁
         exact Finset.disjoint_left.mp hdisj hm₁ hm₂
       let σ : BlockParallelSchedule V :=
@@ -1132,7 +1134,8 @@ theorem isBlockParallel_and_isBlockSequential_iff {V : Type*} (δ : PeriodicSche
             have hk_eq : k₁ = k₂ := by
               by_contra hkne
               have hdisj := hseq.disjoint_getElem k₁.isLt k₂.isLt (Fin.val_ne_of_ne hkne)
-              exact Finset.disjoint_left.mp hdisj (hk₁ ▸ (psi k₁ j₁).2) (hk₂ ▸ (psi k₂ j₂).2)
+              exact Finset.disjoint_left.mp hdisj (hk₁ ▸ (psi k₁ j₁).property) (hk₂ ▸
+                  (psi k₂ j₂).property)
             subst hk_eq
             have hj_eq : j₁ = j₂ := (psi k₁).injective (Subtype.ext (hk₁.trans hk₂.symm))
             exact hj_ne hj_eq
@@ -1166,8 +1169,9 @@ theorem isBlockParallel_and_isBlockSequential_iff {V : Type*} (δ : PeriodicSche
       refine Finset.ext fun v ↦ ?_
       rw [σ.mem_toPeriodicSchedule_blocks_getElem_iff hk2 v]
       have hpsi : ∀ (j' : Fin c) (h : k < (List.finRange p).length),
-          (psi ((List.finRange p)[k]'h) j').1 = (psi ⟨k, hk1⟩ j').1 :=
-        fun j' h ↦ congrArg (fun idx ↦ (psi idx j').1) (by simp : (List.finRange p)[k]'h = ⟨k, hk1⟩)
+          (psi ((List.finRange p)[k]'h) j').val = (psi ⟨k, hk1⟩ j').val :=
+        fun j' h ↦ congrArg (fun idx ↦ (psi idx j').val) (by simp : (List.finRange p)[k]'h =
+            ⟨k, hk1⟩)
       constructor
       · intro hv
         let k' : Fin p := ⟨k, hk1⟩
@@ -1180,7 +1184,7 @@ theorem isBlockParallel_and_isBlockSequential_iff {V : Type*} (δ : PeriodicSche
         obtain ⟨j, -, rfl⟩ := Finset.mem_image.mp hT
         have hkmod : k % (S j).length = k := Nat.mod_eq_of_lt ((hS_len j).symm ▸ hk1)
         simp only [S, hkmod, List.getElem_map, hpsi] at hTv
-        exact hTv ▸ (psi ⟨k, hk1⟩ j).2
+        exact hTv ▸ (psi ⟨k, hk1⟩ j).property
 
 /-- On every finite node type `V`, there exists a schedule that is both block-parallel and
 block-sequential. -/

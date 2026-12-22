@@ -484,7 +484,7 @@ lemma maxUniformWitnessCard_le {b : ℕ}
   rw [maxUniformWitnessCard_def]
   set S : Set ℕ := {n : ℕ | ∃ W : Set α, M.IsUniformWitness s W ∧ W.ncard = n}
   rcases S.eq_empty_or_nonempty with hEmp | hNe
-  · rw [hEmp, csSup_empty]; exact Nat.zero_le b
+  · rw [hEmp, sSup_empty]; exact Nat.zero_le b
   · exact csSup_le hNe (by rintro _ ⟨W, hW, rfl⟩; exact hb W hW)
 
 /-- Attainment of `M.maxUniformWitnessCard s`: whenever `0 < M.maxUniformWitnessCard s` in a finite
@@ -497,7 +497,7 @@ theorem exists_isUniformWitness_ncard_eq [M.Finite] (hpos : 0 < M.maxUniformWitn
   have hne : S.Nonempty := by
     by_contra hEmpty
     rw [Set.not_nonempty_iff_eq_empty] at hEmpty
-    rw [hEmpty, csSup_empty, Nat.bot_eq_zero] at hpos
+    rw [hEmpty, sSup_empty, Nat.bot_eq_zero] at hpos
     omega
   exact Nat.sSup_mem hne (bddAbove_uniformWitnessCard_set M s)
 
@@ -561,7 +561,7 @@ theorem exists_isUniformWitness_and_not (α : Type*) [Nontrivial α] :
   obtain ⟨x, hxW⟩ := hne
   have hind := hW.indep_of_subset (singleton_subset_iff.mpr hxW) (by simp)
   rw [loopyOn_indep_iff] at hind
-  exact singleton_ne_empty x hind
+  exact (singleton_nonempty x).ne_empty hind
 
 end UniformWitness
 

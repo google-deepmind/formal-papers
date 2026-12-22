@@ -27,6 +27,11 @@ one-sided semiring forms, together with positive and sharpness concrete witnesse
 - `QAnalogue.burge_sum_range_pos_witness`, `QAnalogue.not_burge_sum_range_neg_exp_witness`:
   positive evaluation of `QAnalogue.burge_sum_range` and sharpness witness for its one-sided
   range constraint $j + \alpha \le 0 \lor \beta \le j$.
+
+## References
+
+* Alexander Berkovich, *Bressoud's identities for even moduli. New companions and related
+  positivity results*, arXiv:2111.13994 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

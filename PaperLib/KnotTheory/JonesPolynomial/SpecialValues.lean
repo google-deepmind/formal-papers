@@ -23,14 +23,11 @@ unity) for the closed-braid Jones polynomial `TauCeti.MarkovBraid.jonesPolynomia
   `TauCeti.halfExponentCompress_eval₂_sq`, `TauCeti.eval₂_C_genericUnit_sq_injective`,
   `TauCeti.eval₂_sq_halfExponentCompress_of_coeff_two_mul_add_one_eq_zero`, and
   `TauCeti.exists_eval₂_sq_iff_coeff_two_mul_add_one_eq_zero`.
-- `TauCeti.MarkovBraid.componentCount_sigma_mul_eq_sigma_inv_mul`,
-  `TauCeti.MarkovBraid.componentCount_mul_sigma_mul_eq_mul_sigma_inv_mul`,
-  `TauCeti.MarkovBraid.neg_one_pow_componentCount_sigma_mul_sub_one`,
+- `TauCeti.MarkovBraid.neg_one_pow_componentCount_sigma_mul_sub_one`,
   `TauCeti.MarkovBraid.even_componentCount_sigma_mul_iff`,
   `TauCeti.MarkovBraid.odd_componentCount_sigma_mul_iff`,
-  `TauCeti.MarkovBraid.neg_one_pow_componentCount_strandIncl_sub_one`: invariance of the closure
-  component count under crossing-sign reversal and parity flip under single crossing insertion or
-  strand inclusion.
+  `TauCeti.MarkovBraid.neg_one_pow_componentCount_strandIncl_sub_one`: parity flip of the closure
+  component count under single crossing insertion or strand inclusion.
 - `TauCeti.MarkovBraid.rescale_neg_one_jonesPolynomial`,
   `TauCeti.MarkovBraid.eval₂_neg_jonesPolynomial`,
   `TauCeti.MarkovBraid.coeff_jonesPolynomial_eq_zero_of_not_even_iff`: sign-substitution law
@@ -64,21 +61,19 @@ unity) for the closed-braid Jones polynomial `TauCeti.MarkovBraid.jonesPolynomia
 
 ## Source correspondence
 
-- `\label{sec:exponent_parity_and_evaluations}`:
+-
   `TauCeti.halfExponentCompress`, `TauCeti.MarkovBraid.rescale_neg_one_jonesPolynomial`,
   `TauCeti.MarkovBraid.eval₂_one_jonesPolynomial`,
   `TauCeti.MarkovBraid.eval₂_neg_one_jonesPolynomial`,
   `TauCeti.MarkovBraid.eval₂_jonesPolynomial_eq_eval₂_conwayPolynomial`,
   `TauCeti.MarkovBraid.eval₂_jonesPolynomial_of_sq_add_add_one_eq_zero`,
   `TauCeti.MarkovBraid.eval₂_jonesPolynomial_of_sq_sub_add_one_eq_zero`.
-- `\label{thm:jones_exponent_parity}`:
+-
   `TauCeti.halfExponentCompress`, `TauCeti.halfExponentCompress_def`,
   `TauCeti.coeff_halfExponentCompress`, `TauCeti.halfExponentCompress_eval₂_sq`,
   `TauCeti.eval₂_C_genericUnit_sq_injective`,
   `TauCeti.eval₂_sq_halfExponentCompress_of_coeff_two_mul_add_one_eq_zero`,
   `TauCeti.exists_eval₂_sq_iff_coeff_two_mul_add_one_eq_zero`,
-  `TauCeti.MarkovBraid.componentCount_sigma_mul_eq_sigma_inv_mul`,
-  `TauCeti.MarkovBraid.componentCount_mul_sigma_mul_eq_mul_sigma_inv_mul`,
   `TauCeti.MarkovBraid.neg_one_pow_componentCount_sigma_mul_sub_one`,
   `TauCeti.MarkovBraid.even_componentCount_sigma_mul_iff`,
   `TauCeti.MarkovBraid.odd_componentCount_sigma_mul_iff`,
@@ -99,7 +94,7 @@ unity) for the closed-braid Jones polynomial `TauCeti.MarkovBraid.jonesPolynomia
   `TauCeti.MarkovBraid.odd_componentCount_iff_rescale_neg_one`,
   `TauCeti.MarkovBraid.even_componentCount_iff_rescale_neg_one`,
   `TauCeti.MarkovBraid.odd_componentCount_iff_exists_eval₂_sq`.
-- `\label{thm:jones_special_evaluations}`:
+-
   `TauCeti.MarkovBraid.eval₂_one_jonesPolynomial`,
   `TauCeti.MarkovBraid.eval₂_neg_one_jonesPolynomial`,
   `TauCeti.MarkovBraid.sum_coeff_jonesPolynomial`,
@@ -194,7 +189,7 @@ theorem halfExponentCompress_T_two_mul (k : ℤ) :
 theorem halfExponentCompress_T_two_mul_add_one (k : ℤ) :
     halfExponentCompress (T (2 * k + 1) : R[T;T⁻¹]) = 0 := by
   ext m
-  rw [coeff_halfExponentCompress, T_apply, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero,
+  rw [coeff_halfExponentCompress, T_apply, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero,
     Pi.zero_apply]
   split_ifs with h
   · omega
@@ -299,28 +294,6 @@ open BraidGroup LaurentPolynomial
 
 /-! ### Component-count parity under crossing changes and strand inclusion -/
 
-/-- Reversing the sign of a front elementary crossing does not change the closure component count,
-since the underlying adjacent transposition has order $2$. -/
-theorem componentCount_sigma_mul_eq_sigma_inv_mul {n : ℕ} (c : BraidGroup (n + 1)) (i : Fin n) :
-    componentCount ⟨n, sigma (n := n + 1) i * c⟩ =
-      componentCount ⟨n, (sigma (n := n + 1) i)⁻¹ * c⟩ := by
-  rw [componentCount_eq_orbitCount, componentCount_eq_orbitCount]
-  simp only [map_mul, map_inv, permHom_sigma,
-    inv_eq_of_mul_eq_one_right (transposition_mul_self (n := n + 1) i)]
-
-/-- Reversing the sign of an elementary crossing in any two-sided braid context preserves the
-closure component count. -/
-theorem componentCount_mul_sigma_mul_eq_mul_sigma_inv_mul {n : ℕ} (b c : BraidGroup (n + 1))
-    (i : Fin n) :
-    componentCount ⟨n, b * sigma (n := n + 1) i * c⟩ =
-      componentCount ⟨n, b * (sigma (n := n + 1) i)⁻¹ * c⟩ := by
-  have hconj (g : BraidGroup (n + 1)) :
-      componentCount ⟨n, b * g * c⟩ = componentCount ⟨n, g * (c * b)⟩ := by
-    rw [← componentCount_conj (g * (c * b)) b]
-    congr 2
-    group
-  rw [hconj, hconj, componentCount_sigma_mul_eq_sigma_inv_mul]
-
 private theorem neg_one_pow_componentCount_sigma_mul_sub_one_int {n : ℕ} (c : BraidGroup (n + 1))
     (i : Fin n) :
     (-1 : ℤ) ^ (componentCount ⟨n, sigma (n := n + 1) i * c⟩ - 1) =
@@ -409,18 +382,6 @@ theorem neg_one_pow_componentCount_strandIncl_sub_one {R : Type*} [Ring R] {n : 
 
 /-! ### Sign-substitution law and Laurent exponent parity -/
 
-private theorem rescale_neg_one_T_even (k : ℤ) :
-    LaurentPolynomial.rescale ℤ (-1 : ℤˣ) (T (2 * k)) = T (2 * k) := by
-  have hpow : ((-1 : ℤˣ) ^ (2 * k) : ℤˣ) = 1 := by
-    rw [zpow_mul, show (-1 : ℤˣ) ^ (2 : ℤ) = 1 by decide, one_zpow]
-  rw [rescale_T, hpow, Units.val_one, map_one, one_mul]
-
-private theorem rescale_neg_one_T_odd (k : ℤ) :
-    LaurentPolynomial.rescale ℤ (-1 : ℤˣ) (T (2 * k + 1)) = -T (2 * k + 1) := by
-  have hpow : ((-1 : ℤˣ) ^ (2 * k + 1) : ℤˣ) = -1 := by
-    rw [zpow_add, zpow_mul, show (-1 : ℤˣ) ^ (2 : ℤ) = 1 by decide, one_zpow, one_mul, zpow_one]
-  rw [rescale_T, hpow, Units.val_neg, Units.val_one, map_neg, map_one, neg_one_mul]
-
 /-- Sign-substitution law for the closed-braid Jones polynomial: substituting $T \mapsto -T$ via
 `LaurentPolynomial.rescale ℤ (-1)` multiplies `β.jonesPolynomial` by $(-1)^{c(\beta) - 1}$. -/
 @[simp]
@@ -446,8 +407,11 @@ theorem rescale_neg_one_jonesPolynomial (β : MarkovBraid) :
     simp only [smul_eq_mul, hx, hxinv]
     linear_combination hs
   · have hs := jonesPolynomial_skein 1 c i
+    have hcc : componentCount ⟨n, (sigma (n := n + 1) i)⁻¹ * c⟩ =
+        componentCount ⟨n, sigma (n := n + 1) i * c⟩ := by
+      simpa only [one_mul] using componentCount_mul_sigma_inv_mul 1 c i
     simp only [one_mul] at hs
-    simp only [smul_eq_mul, hx, hxinv, ← componentCount_sigma_mul_eq_sigma_inv_mul c i]
+    simp only [smul_eq_mul, hx, hxinv, hcc]
     have hpar : (-1 : ℤ[T;T⁻¹]) ^ (componentCount ⟨n, sigma (n := n + 1) i * c⟩ - 1) =
         -((-1 : ℤ[T;T⁻¹]) ^ (componentCount ⟨n, c⟩ - 1)) :=
       neg_one_pow_componentCount_sigma_mul_sub_one c i
@@ -491,28 +455,16 @@ theorem eval₂_neg_jonesPolynomial {R : Type*} [CommRing R] (β : MarkovBraid) 
 private theorem coeff_rescale_neg_one (P : ℤ[T;T⁻¹]) (d : ℤ) :
     (LaurentPolynomial.rescale ℤ (-1 : ℤˣ) P).coeff d =
       (if Even d then (1 : ℤ) else -1) * P.coeff d := by
-  induction P using LaurentPolynomial.induction_on' with
-  | add p q hp hq =>
-    rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply,
-      AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply, hp, hq]
-    ring
-  | C_mul_T n a =>
-    obtain ⟨k, rfl | rfl⟩ := Int.even_or_odd' n
-    · rw [map_mul (LaurentPolynomial.rescale ℤ (-1 : ℤˣ)), rescale_C, rescale_neg_one_T_even,
-        ← single_eq_C_mul_T, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-      by_cases hd : 2 * k = d
-      · subst hd
-        simp
-      · simp [hd]
-    · rw [map_mul (LaurentPolynomial.rescale ℤ (-1 : ℤˣ)), rescale_C, rescale_neg_one_T_odd,
-        mul_neg, ← neg_mul, ← RingHom.map_neg, ← single_eq_C_mul_T, ← single_eq_C_mul_T,
-        AddMonoidAlgebra.coeff_single, AddMonoidAlgebra.coeff_single, Finsupp.single_apply,
-        Finsupp.single_apply]
-      by_cases hd : 2 * k + 1 = d
-      · subst hd
-        have hnot : ¬ Even (2 * k + 1 : ℤ) := Int.not_even_iff_odd.mpr ⟨k, rfl⟩
-        simp [hnot]
-      · simp [hd]
+  rw [LaurentPolynomial.coeff_rescale]
+  congr 1
+  obtain ⟨k, rfl | rfl⟩ := Int.even_or_odd' d
+  · have hpow : ((-1 : ℤˣ) ^ (2 * k) : ℤˣ) = 1 := by
+      rw [zpow_mul, show (-1 : ℤˣ) ^ (2 : ℤ) = 1 by decide, one_zpow]
+    simp [hpow]
+  · have hpow : ((-1 : ℤˣ) ^ (2 * k + 1) : ℤˣ) = -1 := by
+      rw [zpow_add, zpow_mul, show (-1 : ℤˣ) ^ (2 : ℤ) = 1 by decide, one_zpow, one_mul, zpow_one]
+    have hnot : ¬ Even (2 * k + 1 : ℤ) := Int.not_even_iff_odd.mpr ⟨k, rfl⟩
+    simp [hpow, hnot]
 
 /-- Exponent-parity vanishing law: every Laurent coefficient $[T^d] V(\beta)$ whose exponent parity
 differs from that of $c(\beta) - 1$ vanishes. -/
@@ -525,7 +477,7 @@ theorem coeff_jonesPolynomial_eq_zero_of_not_even_iff {β : MarkovBraid} {d : �
     have hcast : (-1 : ℤ[T;T⁻¹]) ^ (β.componentCount - 1) =
         C ((-1 : ℤ) ^ (β.componentCount - 1)) := by
       rw [map_pow, map_neg, map_one]
-    rw [hcast, ← smul_eq_C_mul, AddMonoidAlgebra.coeff_smul, Finsupp.coe_smul, Pi.smul_apply,
+    rw [hcast, ← smul_eq_C_mul, AddMonoidAlgebra.coeff_smul, FunLike.coe_smul, Pi.smul_apply,
       smul_eq_mul]
   rw [coeff_rescale_neg_one, hrhs] at h
   by_cases he : Even (β.componentCount - 1)
@@ -633,7 +585,10 @@ theorem eval₂_one_jonesPolynomial {R : Type*} [CommRing R] (β : MarkovBraid) 
     simp only [one_mul, map_sub, map_mul, eval₂_T, one_zpow, Units.val_one, sub_self,
       zero_mul] at hs
     simpa only [Units.val_one, inv_one, one_smul, zero_smul] using hs
-  · simp [componentCount_sigma_mul_eq_sigma_inv_mul]
+  · have hcc : componentCount ⟨n, (sigma (n := n + 1) i)⁻¹ * c⟩ =
+        componentCount ⟨n, sigma (n := n + 1) i * c⟩ := by
+      simpa only [one_mul] using componentCount_mul_sigma_inv_mul 1 c i
+    simp [hcc]
   · rw [jonesPolynomial_strandIncl, map_mul, map_neg, map_add, eval₂_T, eval₂_T, one_zpow,
       one_zpow, Units.val_one, smul_eq_mul]
     ring
@@ -737,8 +692,8 @@ theorem odd_componentCount_iff_rescale_neg_one (β : MarkovBraid) :
   apply jonesPolynomial_ne_zero β
   ext d
   have hd := congrArg (fun P : ℤ[T;T⁻¹] ↦ P.coeff d) h
-  simp only [AddMonoidAlgebra.coeff_neg, Finsupp.coe_neg, Pi.neg_apply,
-    AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] at hd ⊢
+  simp only [AddMonoidAlgebra.coeff_neg, FunLike.coe_neg, Pi.neg_apply,
+    AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply] at hd ⊢
   omega
 
 /-- The Jones polynomial of `β` is negated by $T \mapsto -T$ if and only if `β` has an even number
@@ -753,8 +708,8 @@ theorem even_componentCount_iff_rescale_neg_one (β : MarkovBraid) :
   apply jonesPolynomial_ne_zero β
   ext d
   have hd := congrArg (fun P : ℤ[T;T⁻¹] ↦ P.coeff d) h
-  simp only [AddMonoidAlgebra.coeff_neg, Finsupp.coe_neg, Pi.neg_apply,
-    AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] at hd ⊢
+  simp only [AddMonoidAlgebra.coeff_neg, FunLike.coe_neg, Pi.neg_apply,
+    AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply] at hd ⊢
   omega
 
 /-- A Markov braid `β` has an odd number of closure components if and only if `β.jonesPolynomial`

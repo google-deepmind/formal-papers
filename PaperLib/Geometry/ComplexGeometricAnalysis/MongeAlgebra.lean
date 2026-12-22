@@ -10,7 +10,9 @@ public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.LinearAlgebra.Complex.Orientation
-public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow
+public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Basic
+public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Esymm
+public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Trace
 
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv

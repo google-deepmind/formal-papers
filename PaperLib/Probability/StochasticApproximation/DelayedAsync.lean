@@ -1,9 +1,9 @@
 module
 
-public import PaperLib.Probability.StochasticApproximation.RobbinsSiegmund
-public import PaperLib.Probability.StochasticApproximation.StepSize
+public import Mathlib.Probability.Martingale.Basic
 
-import PaperLib.Probability.StochasticApproximation.VarianceReduction
+import PaperLib.Probability.StochasticApproximation.AsynchronousContraction
+import PaperLib.Probability.StochasticApproximation.StepSize
 
 /-!
 # Delayed Asynchronous Stochastic Approximation and Sup-Norm Contractions
@@ -64,9 +64,15 @@ sharpness witnesses:
 * `ProbabilityTheory.exists_nontrivial_delayedAsync_ae_tendsto`,
   `ProbabilityTheory.exists_delayedAsync_not_tendsto_of_summable_step`,
   `ProbabilityTheory.not_isMaxContraction_id`: positive and negative witnesses.
+
+## References
+
+* Zhizuo Chen, Theodore T. Allen, *Non-stationary and Varying-discounting Markov Decision
+  Processes for Reinforcement Learning*, arXiv:2511.17598 (2025) (source licensed under CC BY
+  4.0).
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory Filter Finset Set
 open scoped NNReal ENNReal Topology MeasureTheory ProbabilityTheory
@@ -80,8 +86,9 @@ section Definitions
 variable {ι L : Type*}
 
 /-- Componentwise sup-norm contraction of a family of delayed matrix operators
-`F : ι → (ι → L → ℝ) → ℝ` around a fixed point `xStar : ι → ℝ` with modulus `β ∈ [0, 1)`. -/
-def IsMaxContraction [Fintype ι] [Nonempty ι] [Fintype L] [Nonempty L]
+`F : ι → (ι → L → ℝ) → ℝ` around a fixed point `xStar : ι → ℝ` with modulus
+`β ∈ [0, 1)`. -/
+@[expose] def IsMaxContraction [Fintype ι] [Nonempty ι] [Fintype L] [Nonempty L]
     (F : ι → (ι → L → ℝ) → ℝ) (xStar : ι → ℝ) (β : ℝ) : Prop :=
   0 ≤ β ∧ β < 1 ∧
     ∀ (i : ι) (X : ι → L → ℝ),
@@ -95,7 +102,8 @@ lemma isMaxContraction_def [Fintype ι] [Nonempty ι] [Fintype L] [Nonempty L]
       (0 ≤ β ∧ β < 1 ∧
         ∀ (i : ι) (X : ι → L → ℝ),
           |F i X - xStar i| ≤
-            β * Finset.univ.sup' Finset.univ_nonempty (fun p : ι × L ↦ |X p.1 p.2 - xStar p.1|)) :=
+            β * Finset.univ.sup' Finset.univ_nonempty
+              (fun p : ι × L ↦ |X p.1 p.2 - xStar p.1|)) :=
   rfl
 
 /-- Characterization of `ProbabilityTheory.IsMaxContraction` in terms of entrywise bounds. -/
@@ -105,12 +113,14 @@ lemma isMaxContraction_iff [Fintype ι] [Nonempty ι] [Fintype L] [Nonempty L]
       0 ≤ β ∧ β < 1 ∧
         ∀ (i : ι) (X : ι → L → ℝ),
           |F i X - xStar i| ≤
-            β * Finset.univ.sup' Finset.univ_nonempty (fun p : ι × L ↦ |X p.1 p.2 - xStar p.1|) :=
+            β * Finset.univ.sup' Finset.univ_nonempty
+              (fun p : ι × L ↦ |X p.1 p.2 - xStar p.1|) :=
   Iff.rfl
 
 /-- Delayed history matrix `X_k^i(u, v) = x_{τ(i, u, v)}(u)` assembled from past iterates
 `x : ℕ → ι → ℝ` and delay indices `τ : ι → ι → L → ℕ`. -/
-def delayedAsyncMatrix (x : ℕ → ι → ℝ) (τ : ι → ι → L → ℕ) (i : ι) : ι → L → ℝ :=
+@[expose] def delayedAsyncMatrix (x : ℕ → ι → ℝ) (τ : ι → ι → L → ℕ) (i : ι) :
+    ι → L → ℝ :=
   fun u v ↦ x (τ i u v) u
 
 /-- Definitional unfolding of `ProbabilityTheory.delayedAsyncMatrix`. -/
@@ -120,14 +130,16 @@ lemma delayedAsyncMatrix_def (x : ℕ → ι → ℝ) (τ : ι → ι → L → 
 
 /-- Entrywise evaluation of `ProbabilityTheory.delayedAsyncMatrix`. -/
 @[simp, grind =]
-lemma delayedAsyncMatrix_apply (x : ℕ → ι → ℝ) (τ : ι → ι → L → ℕ) (i u : ι) (v : L) :
+lemma delayedAsyncMatrix_apply (x : ℕ → ι → ℝ) (τ : ι → ι → L → ℕ)
+    (i u : ι) (v : L) :
     delayedAsyncMatrix x τ i u v = x (τ i u v) u :=
   rfl
 
 /-- Constructive trajectory of a delayed asynchronous stochastic approximation recursion starting
 from `x₀ : ι → ℝ` (clamping out-of-range delay indices `τ k i u v > k` to `k`). -/
-def delayedAsyncIter (F : ι → (ι → L → ℝ) → ℝ) (α : ℕ → ι → ℝ)
-    (τ : ℕ → ι → ι → L → ℕ) (w : ℕ → ι → ℝ) (x₀ : ι → ℝ) (k : ℕ) : ι → ℝ :=
+@[expose] def delayedAsyncIter (F : ι → (ι → L → ℝ) → ℝ) (α : ℕ → ι → ℝ)
+    (τ : ℕ → ι → ι → L → ℕ) (w : ℕ → ι → ℝ) (x₀ : ι → ℝ) (k : ℕ) :
+    ι → ℝ :=
   (Nat.rec (motive := fun _ ↦ ℕ → ι → ℝ) (fun _ ↦ x₀) (fun n hist m ↦
     if m ≤ n then hist m
     else fun i ↦
@@ -143,8 +155,8 @@ lemma delayedAsyncIter_zero (F : ι → (ι → L → ℝ) → ℝ) (α : ℕ �
 /-- One-step update equation for `ProbabilityTheory.delayedAsyncIter` when delays satisfy
 `τ k i u v ≤ k`. -/
 lemma delayedAsyncIter_succ (F : ι → (ι → L → ℝ) → ℝ) (α : ℕ → ι → ℝ)
-    (τ : ℕ → ι → ι → L → ℕ) (w : ℕ → ι → ℝ) (x₀ : ι → ℝ) (k : ℕ) (i : ι)
-    (hτ : ∀ u v, τ k i u v ≤ k) :
+    (τ : ℕ → ι → ι → L → ℕ) (w : ℕ → ι → ℝ) (x₀ : ι → ℝ) (k : ℕ)
+    (i : ι) (hτ : ∀ u v, τ k i u v ≤ k) :
     delayedAsyncIter F α τ w x₀ (k + 1) i =
       delayedAsyncIter F α τ w x₀ k i +
         α k i * (F i (delayedAsyncMatrix (delayedAsyncIter F α τ w x₀) (τ k) i) -
@@ -212,7 +224,7 @@ private lemma stronglyMeasurable_finset_sup' {Ω α : Type*} {m : MeasurableSpac
       (ih fun b hb ↦ hf b (Finset.mem_cons_of_mem hb))
 
 /-- Scalar step-weighted noise recursion `W_0 = 0`, `W_{k+1} = (1 - α_k) W_k + α_k w_k`. -/
-def scalarWeightedNoiseIter (α w : ℕ → ℝ) : ℕ → ℝ
+@[expose] def scalarWeightedNoiseIter (α w : ℕ → ℝ) : ℕ → ℝ
   | 0 => 0
   | k + 1 => (1 - α k) * scalarWeightedNoiseIter α w k + α k * w k
 
@@ -231,7 +243,7 @@ lemma scalarWeightedNoiseIter_succ (α w : ℕ → ℝ) (k : ℕ) :
 
 /-- Shifted scalar step-weighted noise recursion starting at `0` at index `k₀` and satisfying the
 same one-step recurrence as `scalarWeightedNoiseIter` for `k ≥ k₀`. -/
-def scalarWeightedNoiseIterFrom (α w : ℕ → ℝ) (k₀ : ℕ) (k : ℕ) : ℝ :=
+@[expose] def scalarWeightedNoiseIterFrom (α w : ℕ → ℝ) (k₀ : ℕ) (k : ℕ) : ℝ :=
   scalarWeightedNoiseIter α w k -
     (∏ m ∈ Finset.Ico k₀ k, (1 - α m)) * scalarWeightedNoiseIter α w k₀
 
@@ -249,51 +261,11 @@ lemma scalarWeightedNoiseIterFrom_succ (α w : ℕ → ℝ) {k₀ k : ℕ} (hk :
     Finset.prod_Ico_succ_top hk]
   ring
 
-private lemma stronglyAdapted_and_memLp_two_scalarWeightedNoiseIter
-    {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ]
-    {ℱ : Filtration ℕ mΩ} {α w : ℕ → Ω → ℝ}
-    (hα_meas : StronglyAdapted ℱ α) (hα_bnd : ∀ k ω, 0 ≤ α k ω ∧ α k ω ≤ 1)
-    (hw_meas : ∀ k, StronglyMeasurable[ℱ (k + 1)] (w k))
-    (hw_L2 : ∀ k, MemLp (w k) 2 μ) :
-    StronglyAdapted ℱ (fun k ω ↦ scalarWeightedNoiseIter (fun n ↦ α n ω) (fun n ↦ w n ω) k) ∧
-      ∀ k, MemLp (fun ω ↦ scalarWeightedNoiseIter (fun n ↦ α n ω) (fun n ↦ w n ω) k) 2 μ := by
-  let W : ℕ → Ω → ℝ := fun k ω ↦ scalarWeightedNoiseIter (fun n ↦ α n ω) (fun n ↦ w n ω) k
-  have h1m_bdd : ∀ k, ∃ C : ℝ, ∀ ω, ‖1 - α k ω‖ ≤ C := fun k ↦ ⟨1, fun ω ↦ by
-    rw [Real.norm_eq_abs, abs_of_nonneg (by linarith [(hα_bnd k ω).2])]
-    linarith [(hα_bnd k ω).1]⟩
-  have hα_bdd : ∀ k, ∃ C : ℝ, ∀ ω, ‖α k ω‖ ≤ C := fun k ↦ ⟨1, fun ω ↦ by
-    rw [Real.norm_eq_abs, abs_of_nonneg (hα_bnd k ω).1]
-    exact (hα_bnd k ω).2⟩
-  have hW_meas : StronglyAdapted ℱ W := by
-    intro k
-    induction k with
-    | zero => exact stronglyMeasurable_const
-    | succ m ih =>
-      have h1m : StronglyMeasurable[ℱ (m + 1)] (fun ω ↦ 1 - α m ω) :=
-        stronglyMeasurable_const.sub ((hα_meas m).mono (ℱ.mono (Nat.le_succ m)))
-      have hαm : StronglyMeasurable[ℱ (m + 1)] (α m) :=
-        (hα_meas m).mono (ℱ.mono (Nat.le_succ m))
-      exact (h1m.mul (ih.mono (ℱ.mono (Nat.le_succ m)))).add (hαm.mul (hw_meas m))
-  have hW_L2 : ∀ k, MemLp (W k) 2 μ := by
-    intro k
-    induction k with
-    | zero => exact memLp_const 0
-    | succ m ih =>
-      have h1m_aesm : AEStronglyMeasurable (fun ω ↦ 1 - α m ω) μ :=
-        (stronglyMeasurable_const.sub ((hα_meas m).mono (ℱ.le m))).aestronglyMeasurable
-      have hα_aesm : AEStronglyMeasurable (α m) μ :=
-        ((hα_meas m).mono (ℱ.le m)).aestronglyMeasurable
-      obtain ⟨C1, hC1⟩ := h1m_bdd m
-      obtain ⟨C2, hC2⟩ := hα_bdd m
-      exact (memLp_mul_of_bdd h1m_aesm (ae_of_all _ hC1) ih).add
-        (memLp_mul_of_bdd hα_aesm (ae_of_all _ hC2) (hw_L2 m))
-  exact ⟨hW_meas, hW_L2⟩
-
 /-- **Robbins–Siegmund convergence of scalar step-weighted martingale-difference averages**:
 on a finite measure space, if `α_k ∈ [0, 1]` is `ℱ_k`-adapted, `w_k ∈ L^2(μ)` is
-`ℱ_{k+1}`-measurable with `𝔼[w_k | ℱ_k] = 0` and `𝔼[w_k^2 | ℱ_k] ≤ K` a.s., then on the event
-`{∑_k α_k = ∞} ∩ {∑_k α_k^2 < ∞}`, the recursion `W_{k+1} = (1 - α_k) W_k + α_k w_k` converges
-to `0` almost everywhere. -/
+`ℱ_{k+1}`-measurable with `𝔼[w_k | ℱ_k] = 0` and `𝔼[w_k^2 | ℱ_k] ≤ K` a.s., then
+on `{∑_k α_k = ∞} ∩ {∑_k α_k^2 < ∞}`, the recursion
+`W_{k+1} = (1 - α_k) W_k + α_k w_k` converges to `0` almost everywhere. -/
 theorem tendsto_scalarWeightedNoiseIter_zero_of_bounded_condVar
     {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ]
     {ℱ : Filtration ℕ mΩ} {α w : ℕ → Ω → ℝ} {K : ℝ} (hK : 0 ≤ K)
@@ -305,111 +277,10 @@ theorem tendsto_scalarWeightedNoiseIter_zero_of_bounded_condVar
     ∀ᵐ ω ∂μ, ¬ Summable (fun k ↦ α k ω) → Summable (fun k ↦ α k ω ^ 2) →
       Tendsto (fun k ↦ scalarWeightedNoiseIter (fun n ↦ α n ω) (fun n ↦ w n ω) k)
         atTop (𝓝 0) := by
-  let W : ℕ → Ω → ℝ := fun k ω ↦ scalarWeightedNoiseIter (fun n ↦ α n ω) (fun n ↦ w n ω) k
-  obtain ⟨hW_meas, hW_L2⟩ :=
-    stronglyAdapted_and_memLp_two_scalarWeightedNoiseIter hα_meas hα_bnd hw_meas hw_L2
-  let V : ℕ → Ω → ℝ := fun k ω ↦ W k ω ^ 2
-  let D : ℕ → Ω → ℝ := fun k ω ↦ α k ω * W k ω ^ 2
-  let ξ : ℕ → Ω → ℝ := fun k ω ↦ K * α k ω ^ 2
-  have hV_meas : StronglyAdapted ℱ V := fun k ↦ (hW_meas k).pow 2
-  have hD_meas : StronglyAdapted ℱ D := fun k ↦ (hα_meas k).mul ((hW_meas k).pow 2)
-  have hξ_meas : StronglyAdapted ℱ ξ := fun k ↦ stronglyMeasurable_const.mul ((hα_meas k).pow 2)
-  have hV_int : ∀ k, Integrable (V k) μ := fun k ↦
-    ((hW_L2 k).integrable_norm_pow (by norm_num)).congr (ae_of_all _ fun ω ↦ by simp [V, W])
-  have hasm : IsAlmostSupermartingale V 0 D ξ ℱ μ := by
-    refine isAlmostSupermartingale_iff.mpr ⟨hV_meas, fun _ ↦ stronglyMeasurable_const, hD_meas,
-      hξ_meas, hV_int,
-      fun _ ↦ ae_of_all _ fun _ ↦ sq_nonneg _,
-      fun _ ↦ EventuallyLE.rfl,
-      fun k ↦ ae_of_all _ fun ω ↦ mul_nonneg (hα_bnd k ω).1 (sq_nonneg _),
-      fun k ↦ ae_of_all _ fun ω ↦ mul_nonneg hK (sq_nonneg _),
-      fun k ↦ ?_⟩
-    let X : Ω → ℝ := fun ω ↦ (1 - α k ω) * W k ω
-    let Y : Ω → ℝ := fun ω ↦ α k ω * w k ω
-    have hX_meas : StronglyMeasurable[ℱ k] X :=
-      (stronglyMeasurable_const.sub (hα_meas k)).mul (hW_meas k)
-    have hX_L2 : MemLp X 2 μ := memLp_mul_of_bdd (C := 1)
-      ((stronglyMeasurable_const.sub (hα_meas k)).mono (ℱ.le k)).aestronglyMeasurable
-      (ae_of_all _ fun ω ↦ by
-        rw [Real.norm_eq_abs, abs_of_nonneg (by linarith [(hα_bnd k ω).2])]
-        linarith [(hα_bnd k ω).1])
-      (hW_L2 k)
-    have hY_L2 : MemLp Y 2 μ := memLp_mul_of_bdd (C := 1)
-      ((hα_meas k).mono (ℱ.le k)).aestronglyMeasurable
-      (ae_of_all _ fun ω ↦ by
-        rw [Real.norm_eq_abs, abs_of_nonneg (hα_bnd k ω).1]
-        exact (hα_bnd k ω).2)
-      (hw_L2 k)
-    have hY_int : Integrable Y μ := hY_L2.integrable one_le_two
-    have hw_int : Integrable (w k) μ := (hw_L2 k).integrable one_le_two
-    have hY_zero : μ[Y | ℱ k] =ᵐ[μ] 0 := by
-      have hpull : μ[Y | ℱ k] =ᵐ[μ] fun ω ↦ α k ω * μ[w k | ℱ k] ω :=
-        condExp_mul_of_stronglyMeasurable_left (hα_meas k) hY_int hw_int
-      filter_upwards [hpull, hw_zero k] with ω hp hz
-      rw [Pi.zero_apply, hp, hz, Pi.zero_apply, mul_zero]
-    have hw_sq_int : Integrable (fun ω ↦ w k ω ^ 2) μ := by
-      simpa using (hw_L2 k).integrable_norm_pow (by norm_num)
-    have hY_sq_int : Integrable (fun ω ↦ Y ω ^ 2) μ := by
-      simpa using hY_L2.integrable_norm_pow (by norm_num)
-    have hY_var : μ[fun ω ↦ Y ω ^ 2 | ℱ k] ≤ᵐ[μ] ξ k := by
-      have heq_fn : (fun ω ↦ Y ω ^ 2) = fun ω ↦ α k ω ^ 2 * w k ω ^ 2 := by
-        ext ω; dsimp [Y]; ring
-      have hpull : μ[fun ω ↦ α k ω ^ 2 * w k ω ^ 2 | ℱ k] =ᵐ[μ]
-          fun ω ↦ α k ω ^ 2 * μ[fun ω' ↦ w k ω' ^ 2 | ℱ k] ω :=
-        condExp_mul_of_stronglyMeasurable_left ((hα_meas k).pow 2)
-          (hY_sq_int.congr (ae_of_all _ fun ω ↦ congrFun heq_fn ω)) hw_sq_int
-      filter_upwards [condExp_congr_ae (ae_of_all _ fun ω ↦ congrFun heq_fn ω), hpull,
-        hw_var k] with ω h1 h2 h3
-      dsimp [ξ]
-      rw [h1, h2]
-      calc α k ω ^ 2 * μ[fun ω' ↦ w k ω' ^ 2 | ℱ k] ω
-          ≤ α k ω ^ 2 * K := mul_le_mul_of_nonneg_left h3 (sq_nonneg _)
-        _ = K * α k ω ^ 2 := mul_comm _ _
-    have hY_norm_var : μ[fun ω ↦ ‖Y ω‖ ^ 2 | ℱ k] ≤ᵐ[μ] ξ k := by
-      have hce : μ[fun ω ↦ ‖Y ω‖ ^ 2 | ℱ k] =ᵐ[μ] μ[fun ω ↦ Y ω ^ 2 | ℱ k] :=
-        condExp_congr_ae (ae_of_all _ fun ω ↦ sq_abs (Y ω))
-      filter_upwards [hce, hY_var] with ω h1 h2
-      rw [h1]
-      exact h2
-    have hstep := condExp_norm_add_sq_ae_le_of_condExp_zero
-      (E := ℝ) hX_meas hX_L2 hY_L2 hY_zero EventuallyEq.rfl hY_norm_var
-    have hV_eq : V (k + 1) = fun ω ↦ ‖X ω + Y ω‖ ^ 2 := by
-      ext ω; simp [V, W, X, Y, Real.norm_eq_abs, sq_abs]
-    filter_upwards [condExp_congr_ae (ae_of_all _ fun ω ↦ congrFun hV_eq ω), hstep] with ω hc hs
-    rw [hc]
-    refine hs.trans ?_
-    dsimp [X, V, D, ξ]
-    rw [sq_abs, mul_pow]
-    have hsq : (1 - α k ω) ^ 2 ≤ 1 - α k ω := by
-      nlinarith [(hα_bnd k ω).1, (hα_bnd k ω).2]
-    nlinarith [sq_nonneg (W k ω)]
-  filter_upwards [hasm.ae_summable_and_exists_tendsto_on_event] with ω hω hα_not_sum hα_sq_sum
-  obtain ⟨hD_sum, v, hv0, hv_tendsto⟩ := hω summable_zero (hα_sq_sum.mul_left K)
-  have hv_zero : v = 0 := by
-    by_contra hv_ne
-    have hv_pos : 0 < v := lt_of_le_of_ne hv0 (Ne.symm hv_ne)
-    obtain ⟨N, hN⟩ := eventually_atTop.mp
-      (hv_tendsto.eventually (Ioi_mem_nhds (half_lt_self hv_pos)))
-    have htail_sum : Summable (fun m ↦ α (m + N) ω) := by
-      refine Summable.of_nonneg_of_le (fun m ↦ (hα_bnd (m + N) ω).1) (fun m ↦ ?_)
-        (((summable_nat_add_iff N).mpr hD_sum).mul_left (2 / v))
-      have hVm : v / 2 ≤ V (m + N) ω := le_of_lt (hN (m + N) (Nat.le_add_left N m))
-      have hmul : (v / 2) * α (m + N) ω ≤ D (m + N) ω := by
-        calc (v / 2) * α (m + N) ω
-            ≤ V (m + N) ω * α (m + N) ω :=
-              mul_le_mul_of_nonneg_right hVm (hα_bnd (m + N) ω).1
-          _ = D (m + N) ω := by dsimp [V, D]; ring
-      calc α (m + N) ω = (2 / v) * ((v / 2) * α (m + N) ω) := by field_simp
-        _ ≤ (2 / v) * D (m + N) ω := mul_le_mul_of_nonneg_left hmul (by positivity)
-    exact hα_not_sum ((summable_nat_add_iff N).mp htail_sum)
-  subst hv_zero
-  rw [tendsto_zero_iff_norm_tendsto_zero] at hv_tendsto ⊢
-  have hsqrt : Tendsto (fun k ↦ Real.sqrt ‖V k ω‖) atTop (𝓝 (Real.sqrt 0)) :=
-    (Real.continuous_sqrt.tendsto 0).comp hv_tendsto
-  rw [Real.sqrt_zero] at hsqrt
-  refine hsqrt.congr fun k ↦ ?_
-  dsimp [V, W]
-  rw [abs_sq, ← sq_abs, Real.sqrt_sq (abs_nonneg _)]
+  exact ae_tendsto_zero_noise_accumulator_on_event
+    (W := fun k ω ↦ scalarWeightedNoiseIter (fun n ↦ α n ω) (fun n ↦ w n ω) k)
+    hK hα_meas (fun k ↦ ae_of_all _ (hα_bnd k)) hw_meas hw_L2 hw_zero hw_var
+    stronglyMeasurable_const MemLp.zero (fun _ ↦ EventuallyEq.rfl)
 
 /-- Shifted version of `tendsto_scalarWeightedNoiseIter_zero_of_bounded_condVar` starting from an
 arbitrary deterministic index `k₀ : ℕ`. -/
@@ -432,7 +303,8 @@ theorem tendsto_scalarWeightedNoiseIterFrom_zero_of_bounded_condVar
       (fun m ↦ (hα_bnd m ω).1) hα_not_sum (c := 1) zero_lt_one (m := k₀)
       (fun k _ ↦ by simpa using (hα_bnd k ω).2)
     simpa only [one_mul] using hzero
-  have hsub : (fun k ↦ scalarWeightedNoiseIterFrom (fun n ↦ α n ω) (fun n ↦ w n ω) k₀ k) =
+  have hsub :
+      (fun k ↦ scalarWeightedNoiseIterFrom (fun n ↦ α n ω) (fun n ↦ w n ω) k₀ k) =
       fun k ↦ scalarWeightedNoiseIter (fun n ↦ α n ω) (fun n ↦ w n ω) k -
         (∏ m ∈ Finset.Ico k₀ k, (1 - α m ω)) *
           scalarWeightedNoiseIter (fun n ↦ α n ω) (fun n ↦ w n ω) k₀ := rfl
@@ -463,7 +335,8 @@ private lemma vecSupAbs_le {ι : Type*} [Fintype ι] [Nonempty ι] {x : ι → �
 
 private def runningBound {ι : Type*} [Fintype ι] [Nonempty ι]
     (G₀ : ℝ) (x : ℕ → ι → ℝ) (k : ℕ) : ℝ :=
-  max G₀ ((Finset.Iic k).sup' ⟨0, Finset.mem_Iic.mpr (Nat.zero_le k)⟩ (fun m ↦ vecSupAbs (x m)))
+  max G₀ ((Finset.Iic k).sup' ⟨0, Finset.mem_Iic.mpr (Nat.zero_le k)⟩
+    (fun m ↦ vecSupAbs (x m)))
 
 private lemma runningBound_ge_G₀ {ι : Type*} [Fintype ι] [Nonempty ι]
     (G₀ : ℝ) (x : ℕ → ι → ℝ) (k : ℕ) : G₀ ≤ runningBound G₀ x k :=
@@ -539,7 +412,8 @@ private lemma contraction_envelope_bound {ι L : Type*} [Fintype ι] [Nonempty �
         ≤ |x (τ i p.1 p.2) p.1| + |xStar p.1| := abs_sub _ _
       _ ≤ runningBound G₀ x k + vecSupAbs xStar :=
           add_le_add (runningBound_ge_abs G₀ x (hτ i p.1 p.2) p.1) (abs_le_vecSupAbs xStar p.1)
-  have h3 : |F i (delayedAsyncMatrix x τ i)| ≤ γ * runningBound G₀ x k + (β - γ) * G₀ + D := by
+  have h3 :
+      |F i (delayedAsyncMatrix x τ i)| ≤ γ * runningBound G₀ x k + (β - γ) * G₀ + D := by
     have htri : |F i (delayedAsyncMatrix x τ i)| ≤
         |F i (delayedAsyncMatrix x τ i) - xStar i| + |xStar i| := by
       have : F i (delayedAsyncMatrix x τ i) =
@@ -561,18 +435,21 @@ private lemma contraction_envelope_bound {ι L : Type*} [Fintype ι] [Nonempty �
   linarith
 
 /-- **Tsitsiklis delayed asynchronous boundedness theorem**: under componentwise sup-norm
-contraction, step sizes `α_k(i) ∈ [0, 1]` with `∑_k α_k(i) = ∞` and `∑_k α_k(i)^2 < ∞` a.s.,
-delays `τ_k(i, u, v) ≤ k`, and `L^2` martingale-difference noise with quadratic history-norm
-conditional variance bound, the iterates `(x_k)_{k ∈ ℕ}` are almost surely uniformly bounded. -/
+contraction, step sizes `α_k(i) ∈ [0, 1]` with `∑_k α_k(i) = ∞` and `∑_k α_k(i)^2 < ∞`
+a.s., delays `τ_k(i, u, v) ≤ k`, and `L^2` martingale-difference noise with quadratic
+history-norm conditional variance bound, the iterates `(x_k)_{k ∈ ℕ}` are almost surely
+uniformly bounded. -/
 theorem ae_bddAbove_norm_delayedAsync
     {Ω ι L : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ]
     [Fintype ι] [Nonempty ι] [Fintype L] [Nonempty L]
-    {ℱ : Filtration ℕ mΩ} {F : ι → (ι → L → ℝ) → ℝ} {xStar : ι → ℝ} {β : ℝ}
+    {ℱ : Filtration ℕ mΩ} {F : ι → (ι → L → ℝ) → ℝ}
+    {xStar : ι → ℝ} {β : ℝ}
     (hF : IsMaxContraction F xStar β)
     {x : ℕ → Ω → ι → ℝ} {α : ℕ → Ω → ι → ℝ}
     {τ : ℕ → Ω → ι → ι → L → ℕ} {w : ℕ → Ω → ι → ℝ}
     (hrec : ∀ k ω i, x (k + 1) ω i =
-      x k ω i + α k ω i * (F i (delayedAsyncMatrix (fun m ↦ x m ω) (τ k ω) i) - x k ω i + w k ω i))
+      x k ω i + α k ω i *
+        (F i (delayedAsyncMatrix (fun m ↦ x m ω) (τ k ω) i) - x k ω i + w k ω i))
     (hτ_le : ∀ k ω i u v, τ k ω i u v ≤ k)
     (hα_bnd : ∀ k ω i, 0 ≤ α k ω i ∧ α k ω i ≤ 1)
     (hα_div : ∀ i, ∀ᵐ ω ∂μ, ¬ Summable (fun k ↦ α k ω i))
@@ -661,12 +538,14 @@ theorem ae_bddAbove_norm_delayedAsync
         condExp_congr_ae (ae_of_all _ fun ω ↦ by dsimp [w_tilde]; rw [div_eq_inv_mul])
       filter_upwards [hce, hpull, hw_zero k i] with ω h1 h2 h3
       rw [Pi.zero_apply, h1, h2, h3, Pi.zero_apply, mul_zero]
-    have hw_tilde_var : ∀ k, μ[fun ω ↦ w_tilde k ω ^ 2 | ℱ k] ≤ᵐ[μ] fun _ ↦ K_tilde := fun k ↦ by
+    have hw_tilde_var :
+        ∀ k, μ[fun ω ↦ w_tilde k ω ^ 2 | ℱ k] ≤ᵐ[μ] fun _ ↦ K_tilde := fun k ↦ by
       have hw_sq_int : Integrable (fun ω ↦ w k ω i ^ 2) μ := by
         simpa using (hw_L2 k i).integrable_norm_pow (by norm_num)
       have hwt_sq_int : Integrable (fun ω ↦ w_tilde k ω ^ 2) μ := by
         simpa using (hw_tilde_L2 k).integrable_norm_pow (by norm_num)
-      have heq_fn : (fun ω ↦ w_tilde k ω ^ 2) = fun ω ↦ (M k ω)⁻¹ ^ 2 * w k ω i ^ 2 := by
+      have heq_fn :
+          (fun ω ↦ w_tilde k ω ^ 2) = fun ω ↦ (M k ω)⁻¹ ^ 2 * w k ω i ^ 2 := by
         ext ω; dsimp [w_tilde]; rw [div_eq_inv_mul, mul_pow]
       have hpull : μ[fun ω ↦ (M k ω)⁻¹ ^ 2 * w k ω i ^ 2 | ℱ k] =ᵐ[μ]
           fun ω ↦ (M k ω)⁻¹ ^ 2 * μ[fun ω' ↦ w k ω' i ^ 2 | ℱ k] ω :=
@@ -689,7 +568,8 @@ theorem ae_bddAbove_norm_delayedAsync
       have hvar_le : μ[fun ω' ↦ w k ω' i ^ 2 | ℱ k] ω ≤ A + B * M k ω ^ 2 :=
         h3.trans (add_le_add_right (mul_le_mul_of_nonneg_left hsup_le hB) A)
       calc (M k ω)⁻¹ ^ 2 * μ[fun ω' ↦ w k ω' i ^ 2 | ℱ k] ω
-          ≤ (M k ω)⁻¹ ^ 2 * (A + B * M k ω ^ 2) := mul_le_mul_of_nonneg_left hvar_le (by positivity)
+          ≤ (M k ω)⁻¹ ^ 2 * (A + B * M k ω ^ 2) :=
+            mul_le_mul_of_nonneg_left hvar_le (by positivity)
         _ = A / M k ω ^ 2 + B := by field_simp
         _ ≤ A / G₀ ^ 2 + B := add_le_add_left
             (div_le_div_of_nonneg_left hA (sq_pos_of_pos hG₀_pos)
@@ -702,7 +582,8 @@ theorem ae_bddAbove_norm_delayedAsync
   let ε : ℝ := (1 - γ) / 4
   have hε_pos : 0 < ε := by dsimp [ε, γ]; linarith
   have hk₀_ex : ∀ i : ι, ∃ Kᵢ : ℕ, ∀ k ≥ Kᵢ,
-      |scalarWeightedNoiseIter (fun n ↦ α n ω i) (fun n ↦ w n ω i / M n ω) k| ≤ ε / 2 := by
+      |scalarWeightedNoiseIter (fun n ↦ α n ω i) (fun n ↦ w n ω i / M n ω) k| ≤
+        ε / 2 := by
     intro i
     obtain ⟨Kᵢ, hKᵢ⟩ := eventually_atTop.mp
       ((hWω i).eventually (Metric.closedBall_mem_nhds 0 (half_pos hε_pos)))
@@ -710,7 +591,8 @@ theorem ae_bddAbove_norm_delayedAsync
   choose K_map hK_map using hk₀_ex
   let k₀ : ℕ := Finset.univ.sup K_map
   have hW_small : ∀ i : ι, ∀ k ≥ k₀,
-      |scalarWeightedNoiseIterFrom (fun n ↦ α n ω i) (fun n ↦ w n ω i / M n ω) k₀ k| ≤ ε := by
+      |scalarWeightedNoiseIterFrom (fun n ↦ α n ω i)
+        (fun n ↦ w n ω i / M n ω) k₀ k| ≤ ε := by
     intro i k hk
     have hk₀_ge : K_map i ≤ k₀ := Finset.le_sup (Finset.mem_univ i)
     have h1 := hK_map i k (hk₀_ge.trans hk)
@@ -726,9 +608,11 @@ theorem ae_bddAbove_norm_delayedAsync
               scalarWeightedNoiseIter (fun n ↦ α n ω i) (fun n ↦ w n ω i / M n ω) k₀|
         ≤ |scalarWeightedNoiseIter (fun n ↦ α n ω i) (fun n ↦ w n ω i / M n ω) k| +
             |∏ m ∈ Finset.Ico k₀ k, (1 - α m ω i)| *
-              |scalarWeightedNoiseIter (fun n ↦ α n ω i) (fun n ↦ w n ω i / M n ω) k₀| := by
+              |scalarWeightedNoiseIter (fun n ↦ α n ω i)
+                (fun n ↦ w n ω i / M n ω) k₀| := by
           rw [← abs_mul]; exact abs_sub _ _
-      _ ≤ ε / 2 + 1 * (ε / 2) := add_le_add h1 (mul_le_mul hprod_le h2 (abs_nonneg _) zero_le_one)
+      _ ≤ ε / 2 + 1 * (ε / 2) :=
+          add_le_add h1 (mul_le_mul hprod_le h2 (abs_nonneg _) zero_le_one)
       _ = ε := by ring
   let Wf : ℕ → ι → ℝ := fun k i ↦
     scalarWeightedNoiseIterFrom (fun n ↦ α n ω i) (fun n ↦ w n ω i / M n ω) k₀ k
@@ -744,7 +628,8 @@ theorem ae_bddAbove_norm_delayedAsync
     | zero =>
       intro i
       simp only [Nat.add_zero, Wf, scalarWeightedNoiseIterFrom_self, mul_zero, sub_zero]
-      have hx_le : |x k₀ ω i| ≤ M k₀ ω := runningBound_ge_abs G₀ (fun n ↦ x n ω) le_rfl i
+      have hx_le : |x k₀ ω i| ≤ M k₀ ω :=
+        runningBound_ge_abs G₀ (fun n ↦ x n ω) le_rfl i
       dsimp [R]; linarith
     | succ d ih =>
       intro i
@@ -759,7 +644,8 @@ theorem ae_bddAbove_norm_delayedAsync
         rw [hWf_succ]
         have : M m ω * (w m ω i / M m ω) = w m ω i := mul_div_cancel₀ _ hM_pos.ne'
         calc M m ω * ((1 - α m ω i) * Wf m i + α m ω i * (w m ω i / M m ω))
-            = (1 - α m ω i) * (M m ω * Wf m i) + α m ω i * (M m ω * (w m ω i / M m ω)) := by ring
+            = (1 - α m ω i) * (M m ω * Wf m i) +
+                α m ω i * (M m ω * (w m ω i / M m ω)) := by ring
           _ = (1 - α m ω i) * (M m ω * Wf m i) + α m ω i * w m ω i := by rw [this]
       have hz_eq : x (m + 1) ω i - M (m + 1) ω * Wf (m + 1) i =
           (1 - α m ω i) * (x m ω i - M m ω * Wf m i) +
@@ -818,9 +704,11 @@ theorem ae_bddAbove_norm_delayedAsync
         have hM_nn : 0 ≤ M (k₀ + d) ω :=
           hG₀_pos.le.trans (runningBound_ge_G₀ G₀ (fun n ↦ x n ω) (k₀ + d))
         have htri : |x (k₀ + d) ω i| ≤
-            |x (k₀ + d) ω i - M (k₀ + d) ω * Wf (k₀ + d) i| + M (k₀ + d) ω * |Wf (k₀ + d) i| := by
+            |x (k₀ + d) ω i - M (k₀ + d) ω * Wf (k₀ + d) i| +
+              M (k₀ + d) ω * |Wf (k₀ + d) i| := by
           have : x (k₀ + d) ω i =
-              (x (k₀ + d) ω i - M (k₀ + d) ω * Wf (k₀ + d) i) + M (k₀ + d) ω * Wf (k₀ + d) i := by
+              (x (k₀ + d) ω i - M (k₀ + d) ω * Wf (k₀ + d) i) +
+                M (k₀ + d) ω * Wf (k₀ + d) i := by
             ring
           conv_lhs => rw [this]
           exact (abs_add_le _ _).trans (by rw [abs_mul, abs_of_nonneg hM_nn])
@@ -833,9 +721,11 @@ theorem ae_bddAbove_norm_delayedAsync
               dsimp [ε, γ]
               nlinarith
       · push Not at hmk₀
-        have hx_le : |x m ω i| ≤ M k₀ ω := runningBound_ge_abs G₀ (fun n ↦ x n ω) hmk₀.le i
+        have hx_le : |x m ω i| ≤ M k₀ ω :=
+          runningBound_ge_abs G₀ (fun n ↦ x n ω) hmk₀.le i
         have h2 : M k₀ ω ≤ M k ω := hM_mono hk
-        have hM_nn : 0 ≤ M k ω := hG₀_pos.le.trans (runningBound_ge_G₀ G₀ (fun n ↦ x n ω) k)
+        have hM_nn : 0 ≤ M k ω :=
+          hG₀_pos.le.trans (runningBound_ge_G₀ G₀ (fun n ↦ x n ω) k)
         dsimp [ε, γ]
         nlinarith
     have hcoeff : 1 - (γ + 2 * ε) = (1 - γ) / 2 := by dsimp [ε]; ring
@@ -847,7 +737,8 @@ theorem ae_bddAbove_norm_delayedAsync
   by_cases hk : k₀ ≤ k
   · exact (runningBound_ge_abs G₀ (fun m ↦ x m ω) le_rfl i).trans (hM_bound k hk)
   · push Not at hk
-    have hM_nn : 0 ≤ M k₀ ω := hG₀_pos.le.trans (runningBound_ge_G₀ G₀ (fun m ↦ x m ω) k₀)
+    have hM_nn : 0 ≤ M k₀ ω :=
+      hG₀_pos.le.trans (runningBound_ge_G₀ G₀ (fun m ↦ x m ω) k₀)
     exact (runningBound_ge_abs G₀ (fun m ↦ x m ω) hk.le i).trans (by linarith)
 
 /-- Corollary of `ae_bddAbove_norm_delayedAsync` under a linear conditional-variance bound
@@ -855,12 +746,14 @@ theorem ae_bddAbove_norm_delayedAsync
 theorem ae_bddAbove_norm_delayedAsync_of_linear_condVar
     {Ω ι L : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ]
     [Fintype ι] [Nonempty ι] [Fintype L] [Nonempty L]
-    {ℱ : Filtration ℕ mΩ} {F : ι → (ι → L → ℝ) → ℝ} {xStar : ι → ℝ} {β : ℝ}
+    {ℱ : Filtration ℕ mΩ} {F : ι → (ι → L → ℝ) → ℝ}
+    {xStar : ι → ℝ} {β : ℝ}
     (hF : IsMaxContraction F xStar β)
     {x : ℕ → Ω → ι → ℝ} {α : ℕ → Ω → ι → ℝ}
     {τ : ℕ → Ω → ι → ι → L → ℕ} {w : ℕ → Ω → ι → ℝ}
     (hrec : ∀ k ω i, x (k + 1) ω i =
-      x k ω i + α k ω i * (F i (delayedAsyncMatrix (fun m ↦ x m ω) (τ k ω) i) - x k ω i + w k ω i))
+      x k ω i + α k ω i *
+        (F i (delayedAsyncMatrix (fun m ↦ x m ω) (τ k ω) i) - x k ω i + w k ω i))
     (hτ_le : ∀ k ω i u v, τ k ω i u v ≤ k)
     (hα_bnd : ∀ k ω i, 0 ≤ α k ω i ∧ α k ω i ≤ 1)
     (hα_div : ∀ i, ∀ᵐ ω ∂μ, ¬ Summable (fun k ↦ α k ω i))
@@ -890,22 +783,25 @@ theorem ae_bddAbove_norm_delayedAsync_of_linear_condVar
     have hs_nn : 0 ≤ s := vecSupAbs_nonneg (x m ω)
     have hs_le : s ≤ 1 + s ^ 2 := by nlinarith
     exact hs_le.trans (add_le_add_right
-      (Finset.le_sup' (fun n ↦ (Finset.univ.sup' Finset.univ_nonempty (fun u ↦ |x n ω u|)) ^ 2) hm)
-      1)
+      (Finset.le_sup'
+        (fun n ↦ (Finset.univ.sup' Finset.univ_nonempty (fun u ↦ |x n ω u|)) ^ 2) hm) 1)
   nlinarith
 
 /-- **Tsitsiklis delayed asynchronous convergence theorem**: under the hypotheses of
 `ae_bddAbove_norm_delayedAsync` together with almost-sure divergence of the delayed indices
-`τ_k(i, u, v) → ∞`, the iterates `x_k` converge almost surely to the unique fixed point `xStar`. -/
+`τ_k(i, u, v) → ∞`, the iterates `x_k` converge almost surely to the unique fixed point
+`xStar`. -/
 theorem ae_tendsto_delayedAsync
     {Ω ι L : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ]
     [Fintype ι] [Nonempty ι] [Fintype L] [Nonempty L]
-    {ℱ : Filtration ℕ mΩ} {F : ι → (ι → L → ℝ) → ℝ} {xStar : ι → ℝ} {β : ℝ}
+    {ℱ : Filtration ℕ mΩ} {F : ι → (ι → L → ℝ) → ℝ}
+    {xStar : ι → ℝ} {β : ℝ}
     (hF : IsMaxContraction F xStar β)
     {x : ℕ → Ω → ι → ℝ} {α : ℕ → Ω → ι → ℝ}
     {τ : ℕ → Ω → ι → ι → L → ℕ} {w : ℕ → Ω → ι → ℝ}
     (hrec : ∀ k ω i, x (k + 1) ω i =
-      x k ω i + α k ω i * (F i (delayedAsyncMatrix (fun m ↦ x m ω) (τ k ω) i) - x k ω i + w k ω i))
+      x k ω i + α k ω i *
+        (F i (delayedAsyncMatrix (fun m ↦ x m ω) (τ k ω) i) - x k ω i + w k ω i))
     (hτ_le : ∀ k ω i u v, τ k ω i u v ≤ k)
     (hτ_tendsto : ∀ i u v, ∀ᵐ ω ∂μ, Tendsto (fun k ↦ τ k ω i u v) atTop atTop)
     (hα_bnd : ∀ k ω i, 0 ≤ α k ω i ∧ α k ω i ≤ 1)
@@ -964,7 +860,8 @@ theorem ae_tendsto_delayedAsync
           fun u _ ↦ ((hx_meas m u).mono (ℱ.mono (Finset.mem_Iic.mp hm))).norm)
   have hW_trunc_conv : ∀ (N : ℕ) (i : ι), ∀ᵐ ω ∂μ,
       Tendsto (fun k ↦ scalarWeightedNoiseIter (fun n ↦ α n ω i)
-        (fun n ↦ {ω' | M₀ n ω' ≤ (N : ℝ)}.indicator (fun ω' ↦ w n ω' i) ω) k) atTop (𝓝 0) := by
+        (fun n ↦ {ω' | M₀ n ω' ≤ (N : ℝ)}.indicator (fun ω' ↦ w n ω' i) ω) k)
+        atTop (𝓝 0) := by
     intro N i
     let E : ℕ → Set Ω := fun k ↦ {ω' | M₀ k ω' ≤ (N : ℝ)}
     have hE_meas : ∀ k, MeasurableSet[ℱ k] (E k) := fun k ↦
@@ -983,7 +880,8 @@ theorem ae_tendsto_delayedAsync
       by_cases hωE : ω ∈ E k
       · simp [hωE, hz]
       · simp [hωE]
-    have hwN_var : ∀ k, μ[fun ω ↦ wN k ω ^ 2 | ℱ k] ≤ᵐ[μ] fun _ ↦ A + B * (N : ℝ) ^ 2 := by
+    have hwN_var :
+        ∀ k, μ[fun ω ↦ wN k ω ^ 2 | ℱ k] ≤ᵐ[μ] fun _ ↦ A + B * (N : ℝ) ^ 2 := by
       intro k
       have hw_sq_int : Integrable (fun ω ↦ w k ω i ^ 2) μ := by
         simpa using (hw_L2 k i).integrable_norm_pow (by norm_num)
@@ -1018,13 +916,15 @@ theorem ae_tendsto_delayedAsync
   filter_upwards [ae_bddAbove_norm_delayedAsync hF hrec hτ_le hα_bnd hα_div hα_sq hx₀_meas
     hw_meas hα_meas hτ_meas hF_meas hw_L2 hw_zero hA hB hw_var,
     ae_all_iff.mpr (fun N ↦ ae_all_iff.mpr (hW_trunc_conv N)),
-    hτ_all, ae_all_iff.mpr hα_div, ae_all_iff.mpr hα_sq] with ω ⟨M_bd, hM_bd⟩ hWN hτω hdivω hsqω
+    hτ_all, ae_all_iff.mpr hα_div, ae_all_iff.mpr hα_sq]
+    with ω ⟨M_bd, hM_bd⟩ hWN hτω hdivω hsqω
   obtain ⟨N, hN⟩ := exists_nat_ge (max 1 M_bd)
   have hM₀_le_N : ∀ k, M₀ k ω ≤ (N : ℝ) := fun k ↦ by
     refine max_le ((le_max_left 1 M_bd).trans hN) (Finset.sup'_le _ _ fun m _ ↦ ?_)
     exact (vecSupAbs_le fun i ↦ hM_bd m i).trans ((le_max_right 1 M_bd).trans hN)
   have hW_zero : ∀ i : ι, Tendsto
-      (fun k ↦ scalarWeightedNoiseIter (fun n ↦ α n ω i) (fun n ↦ w n ω i) k) atTop (𝓝 0) := by
+      (fun k ↦ scalarWeightedNoiseIter (fun n ↦ α n ω i) (fun n ↦ w n ω i) k)
+      atTop (𝓝 0) := by
     intro i
     have heq : (fun k ↦ scalarWeightedNoiseIter (fun n ↦ α n ω i) (fun n ↦ w n ω i) k) =
         fun k ↦ scalarWeightedNoiseIter (fun n ↦ α n ω i)
@@ -1041,7 +941,8 @@ theorem ae_tendsto_delayedAsync
       (fun k ↦ scalarWeightedNoiseIterFrom (fun n ↦ α n ω i) (fun n ↦ w n ω i) k₀ k)
       atTop (𝓝 0) := by
     intro i k₀
-    have hprod : Tendsto (fun k ↦ ∏ m ∈ Finset.Ico k₀ k, (1 - α m ω i)) atTop (𝓝 0) := by
+    have hprod :
+        Tendsto (fun k ↦ ∏ m ∈ Finset.Ico k₀ k, (1 - α m ω i)) atTop (𝓝 0) := by
       have hz := tendsto_prod_one_sub_mul_zero (a := fun m ↦ α m ω i)
         (fun m ↦ (hα_bnd m ω i).1) (hdivω i) (c := 1) zero_lt_one (m := k₀)
         (fun k _ ↦ by simpa using (hα_bnd k ω i).2)
@@ -1073,14 +974,16 @@ theorem ae_tendsto_delayedAsync
     let Y : ℕ → ι → ℝ := fun k i ↦
       (∏ m ∈ Finset.Ico τs k, (1 - α m ω i)) * (Ds - β * Ds) + β * Ds
     have hY_self : ∀ i, Y τs i = Ds := fun i ↦ by simp [Y]
-    have hY_succ : ∀ k ≥ τs, ∀ i, Y (k + 1) i = (1 - α k ω i) * Y k i + α k ω i * (β * Ds) := by
+    have hY_succ : ∀ k ≥ τs, ∀ i,
+        Y (k + 1) i = (1 - α k ω i) * Y k i + α k ω i * (β * Ds) := by
       intro k hk i
       dsimp [Y]
       rw [Finset.prod_Ico_succ_top hk]
       ring
     have hY_tendsto : ∀ i, Tendsto (fun k ↦ Y k i) atTop (𝓝 (β * Ds)) := by
       intro i
-      have hprod : Tendsto (fun k ↦ ∏ m ∈ Finset.Ico τs k, (1 - α m ω i)) atTop (𝓝 0) := by
+      have hprod :
+          Tendsto (fun k ↦ ∏ m ∈ Finset.Ico τs k, (1 - α m ω i)) atTop (𝓝 0) := by
         have hz := tendsto_prod_one_sub_mul_zero (a := fun m ↦ α m ω i)
           (fun m ↦ (hα_bnd m ω i).1) (hdivω i) (c := 1) zero_lt_one (m := τs)
           (fun k _ ↦ by simpa using (hα_bnd k ω i).2)
@@ -1103,7 +1006,8 @@ theorem ae_tendsto_delayedAsync
         intro i
         let m := τs + d
         have hm_ge : τs ≤ m := Nat.le_add_right τs d
-        have hF_bd : |F i (delayedAsyncMatrix (fun n ↦ x n ω) (τ m ω) i) - xStar i| ≤ β * Ds := by
+        have hF_bd :
+            |F i (delayedAsyncMatrix (fun n ↦ x n ω) (τ m ω) i) - xStar i| ≤ β * Ds := by
           refine (hF.2.2 i _).trans (mul_le_mul_of_nonneg_left ?_ hF.1)
           refine Finset.sup'_le _ _ fun p _ ↦ ?_
           exact (abs_le_vecSupAbs (fun j ↦ x (τ m ω i p.1 p.2) ω j - xStar j) p.1).trans
@@ -1137,9 +1041,11 @@ theorem ae_tendsto_delayedAsync
       have hY_ev := (hY_tendsto i).eventually (Iio_mem_nhds hY_lt)
       have hW_ev := (hWf_zero i τs).eventually (Metric.ball_mem_nhds 0 (mul_pos hδ_pos hDs))
       obtain ⟨Kᵢ, hKᵢ⟩ := eventually_atTop.mp (hY_ev.and hW_ev)
-      exact ⟨Kᵢ, fun k hk ↦ ⟨(hKᵢ k hk).1.le, by simpa [Real.dist_eq] using (hKᵢ k hk).2.le⟩⟩
+      exact ⟨Kᵢ, fun k hk ↦
+        ⟨(hKᵢ k hk).1.le, by simpa [Real.dist_eq] using (hKᵢ k hk).2.le⟩⟩
     choose K_step hK_step using hK_ex
-    refine ⟨max τs (Finset.univ.sup K_step), le_trans hτs_ge (le_max_left _ _), fun k hk ↦ ?_⟩
+    refine ⟨max τs (Finset.univ.sup K_step),
+      le_trans hτs_ge (le_max_left _ _), fun k hk ↦ ?_⟩
     obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le ((le_max_left _ _).trans hk)
     refine vecSupAbs_le fun i ↦ ?_
     have hk_ge_Ki : K_step i ≤ τs + d :=
@@ -1151,13 +1057,15 @@ theorem ae_tendsto_delayedAsync
     rw [abs_le]
     dsimp [δ, q] at *
     constructor <;> nlinarith
-  have hgeom : ∀ s : ℕ, ∃ ks : ℕ, ∀ k ≥ ks, vecSupAbs (fun i ↦ x k ω i - xStar i) ≤ q ^ s * D₀ := by
+  have hgeom : ∀ s : ℕ, ∃ ks : ℕ,
+      ∀ k ≥ ks, vecSupAbs (fun i ↦ x k ω i - xStar i) ≤ q ^ s * D₀ := by
     intro s
     induction s with
     | zero => exact ⟨0, fun k _ ↦ by simpa using hD₀_init k⟩
     | succ s ih =>
       obtain ⟨ks, hks⟩ := ih
-      obtain ⟨ks1, _, hks1⟩ := hstep_shrink ks (q ^ s * D₀) (mul_pos (pow_pos hq_pos s) hD₀_pos) hks
+      obtain ⟨ks1, _, hks1⟩ :=
+        hstep_shrink ks (q ^ s * D₀) (mul_pos (pow_pos hq_pos s) hD₀_pos) hks
       exact ⟨ks1, fun k hk ↦ by simpa [pow_succ', mul_assoc] using hks1 k hk⟩
   rw [tendsto_pi_nhds]
   intro i
@@ -1168,7 +1076,8 @@ theorem ae_tendsto_delayedAsync
   refine ⟨ks, fun k hk ↦ ?_⟩
   rw [Real.dist_eq]
   calc |x k ω i - xStar i|
-      ≤ vecSupAbs (fun j ↦ x k ω j - xStar j) := abs_le_vecSupAbs (fun j ↦ x k ω j - xStar j) i
+      ≤ vecSupAbs (fun j ↦ x k ω j - xStar j) :=
+        abs_le_vecSupAbs (fun j ↦ x k ω j - xStar j) i
     _ ≤ q ^ s * D₀ := hks k hk
     _ < (ε / D₀) * D₀ := mul_lt_mul_of_pos_right hs hD₀_pos
     _ = ε := div_mul_cancel₀ ε hD₀_pos.ne'
@@ -1177,12 +1086,14 @@ theorem ae_tendsto_delayedAsync
 theorem ae_tendsto_delayedAsync_of_linear_condVar
     {Ω ι L : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ]
     [Fintype ι] [Nonempty ι] [Fintype L] [Nonempty L]
-    {ℱ : Filtration ℕ mΩ} {F : ι → (ι → L → ℝ) → ℝ} {xStar : ι → ℝ} {β : ℝ}
+    {ℱ : Filtration ℕ mΩ} {F : ι → (ι → L → ℝ) → ℝ}
+    {xStar : ι → ℝ} {β : ℝ}
     (hF : IsMaxContraction F xStar β)
     {x : ℕ → Ω → ι → ℝ} {α : ℕ → Ω → ι → ℝ}
     {τ : ℕ → Ω → ι → ι → L → ℕ} {w : ℕ → Ω → ι → ℝ}
     (hrec : ∀ k ω i, x (k + 1) ω i =
-      x k ω i + α k ω i * (F i (delayedAsyncMatrix (fun m ↦ x m ω) (τ k ω) i) - x k ω i + w k ω i))
+      x k ω i + α k ω i *
+        (F i (delayedAsyncMatrix (fun m ↦ x m ω) (τ k ω) i) - x k ω i + w k ω i))
     (hτ_le : ∀ k ω i u v, τ k ω i u v ≤ k)
     (hτ_tendsto : ∀ i u v, ∀ᵐ ω ∂μ, Tendsto (fun k ↦ τ k ω i u v) atTop atTop)
     (hα_bnd : ∀ k ω i, 0 ≤ α k ω i ∧ α k ω i ≤ 1)
@@ -1200,8 +1111,9 @@ theorem ae_tendsto_delayedAsync_of_linear_condVar
       fun ω ↦ A + B * (Finset.Iic k).sup' ⟨0, Finset.mem_Iic.mpr (Nat.zero_le k)⟩
         (fun m ↦ Finset.univ.sup' Finset.univ_nonempty (fun u ↦ |x m ω u|))) :
     ∀ᵐ ω ∂μ, Tendsto (fun k ↦ x k ω) atTop (𝓝 xStar) := by
-  refine ae_tendsto_delayedAsync hF hrec hτ_le hτ_tendsto hα_bnd hα_div hα_sq hx₀_meas hw_meas
-    hα_meas hτ_meas hF_meas hw_L2 hw_zero (A := A + B) (B := B) (by positivity) hB fun k i ↦ ?_
+  refine ae_tendsto_delayedAsync hF hrec hτ_le hτ_tendsto hα_bnd hα_div hα_sq hx₀_meas
+    hw_meas hα_meas hτ_meas hF_meas hw_L2 hw_zero (A := A + B) (B := B)
+    (by positivity) hB fun k i ↦ ?_
   filter_upwards [hw_var k i] with ω hω
   refine hω.trans ?_
   have hsup_le : (Finset.Iic k).sup' ⟨0, Finset.mem_Iic.mpr (Nat.zero_le k)⟩
@@ -1213,8 +1125,8 @@ theorem ae_tendsto_delayedAsync_of_linear_condVar
     have hs_nn : 0 ≤ s := vecSupAbs_nonneg (x m ω)
     have hs_le : s ≤ 1 + s ^ 2 := by nlinarith
     exact hs_le.trans (add_le_add_right
-      (Finset.le_sup' (fun n ↦ (Finset.univ.sup' Finset.univ_nonempty (fun u ↦ |x n ω u|)) ^ 2) hm)
-      1)
+      (Finset.le_sup'
+        (fun n ↦ (Finset.univ.sup' Finset.univ_nonempty (fun u ↦ |x n ω u|)) ^ 2) hm) 1)
   nlinarith
 
 end TsitsiklisDelayedAsync
@@ -1258,7 +1170,8 @@ failing `¬ Summable α_k`), the noiseless deterministic delayed contraction `F(
 starting from `x₀ = 1` stays bounded away from the fixed point `xStar = 0`. -/
 theorem exists_delayedAsync_not_tendsto_of_summable_step :
     ∃ (F : Fin 2 → (Fin 2 → Fin 1 → ℝ) → ℝ) (xStar : Fin 2 → ℝ) (β : ℝ)
-      (α : ℕ → Fin 2 → ℝ) (τ : ℕ → Fin 2 → Fin 2 → Fin 1 → ℕ) (x₀ : Fin 2 → ℝ),
+      (α : ℕ → Fin 2 → ℝ) (τ : ℕ → Fin 2 → Fin 2 → Fin 1 → ℕ)
+      (x₀ : Fin 2 → ℝ),
       IsMaxContraction F xStar β ∧
       (∀ k i, 0 ≤ α k i ∧ α k i ≤ 1) ∧
       (∀ k i u v, τ k i u v ≤ k) ∧
@@ -1285,7 +1198,8 @@ theorem exists_delayedAsync_not_tendsto_of_summable_step :
       | zero => simp [x₀]; norm_num
       | succ k ih =>
         have hstep : delayedAsyncIter F α τ 0 x₀ (k + 1) 0 =
-            (1 - (1 / 2 : ℝ) * (1 / 2 : ℝ) ^ (k + 1)) * delayedAsyncIter F α τ 0 x₀ k 0 := by
+            (1 - (1 / 2 : ℝ) * (1 / 2 : ℝ) ^ (k + 1)) *
+              delayedAsyncIter F α τ 0 x₀ k 0 := by
           rw [delayedAsyncIter_succ _ _ _ _ _ _ _ (fun _ _ ↦ le_rfl)]
           simp only [F, α, τ, delayedAsyncMatrix_apply, Pi.zero_apply, add_zero]
           ring
@@ -1315,7 +1229,8 @@ size `α_k = 1 / (k + 1)` and delayed index `τ_k = k / 2` converges to `0` almo
 theorem exists_nontrivial_delayedAsync_ae_tendsto :
     ∃ (μ : Measure Bool) (_ : Filtration ℕ (⊤ : MeasurableSpace Bool))
       (F : Fin 2 → (Fin 2 → Fin 1 → ℝ) → ℝ) (xStar : Fin 2 → ℝ) (β : ℝ)
-      (x α w : ℕ → Bool → Fin 2 → ℝ) (τ : ℕ → Bool → Fin 2 → Fin 2 → Fin 1 → ℕ),
+      (x α w : ℕ → Bool → Fin 2 → ℝ)
+      (τ : ℕ → Bool → Fin 2 → Fin 2 → Fin 1 → ℕ),
       IsProbabilityMeasure μ ∧
       IsMaxContraction F xStar β ∧
       (∀ k ω i, x (k + 1) ω i =
@@ -1368,7 +1283,8 @@ theorem exists_nontrivial_delayedAsync_ae_tendsto :
       simpa [α] using (isRobbinsMonroStepSize_iff.mp isRobbinsMonroStepSize_one_div_succ).2.2)
     (fun _ ↦ hsm _) (fun _ _ ↦ hsm _) (fun _ _ ↦ hsm _)
     (fun _ _ _ _ ↦ @Measurable.of_discrete Bool ℕ ⊤ _ _ _)
-    (fun i ↦ measurable_const.mul ((measurable_pi_apply (0 : Fin 1)).comp (measurable_pi_apply i)))
+    (fun i ↦ measurable_const.mul
+      ((measurable_pi_apply (0 : Fin 1)).comp (measurable_pi_apply i)))
     (fun _ _ ↦ memLp_const 0)
     (fun k i ↦ by
       have hw0 : (fun ω : Bool ↦ w k ω i) = fun _ ↦ 0 := by

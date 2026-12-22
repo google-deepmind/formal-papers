@@ -8,6 +8,7 @@ public import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import TauCeti.Probability.Distributions.Chi.Basic
 public import TauCeti.Probability.Distributions.Weibull.Basic
 
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Chi.Moments
 import TauCeti.Probability.Distributions.Weibull.Scaling
 
@@ -77,6 +78,12 @@ sharpness witnesses.
 * `ProbabilityTheory.exists_isProbabilityMeasure_rayleighMeasure`,
   `ProbabilityTheory.not_isProbabilityMeasure_rayleighMeasure_zero`: non-vacuity and sharpness
   witnesses.
+
+## References
+
+* Rudolf Frühwirth, Roman Malina, Winfried Mitaroff, *A new discrete distribution arising from a
+  generalised random game and its asymptotic properties*, arXiv:2102.03030 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -240,7 +247,7 @@ theorem integrable_rayleighMeasure_iff (σ : ℝ) {g : ℝ → E} :
     Integrable g (rayleighMeasure σ) ↔
       Integrable (fun x ↦ rayleighPDFReal σ x • g x) := by
   rw [rayleighMeasure_def, funext (rayleighPDF_eq_ofReal σ)]
-  exact TauCeti.Probability.integrable_withDensity_ofReal_iff
+  exact TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
     (measurable_rayleighPDFReal σ).aemeasurable (ae_of_all _ (rayleighPDFReal_nonneg σ))
 
 /-- **Integral transfer.** An integral against `rayleighMeasure σ` equals the density-weighted
@@ -248,7 +255,7 @@ Lebesgue integral. -/
 theorem integral_rayleighMeasure_eq (σ : ℝ) (g : ℝ → E) :
     ∫ x, g x ∂rayleighMeasure σ = ∫ x, rayleighPDFReal σ x • g x := by
   rw [rayleighMeasure_def, funext (rayleighPDF_eq_ofReal σ)]
-  exact TauCeti.Probability.integral_withDensity_ofReal
+  exact TauCeti.MeasureTheory.integral_withDensity_ofReal
     (measurable_rayleighPDFReal σ).aemeasurable (ae_of_all _ (rayleighPDFReal_nonneg σ)) g
 
 end Transfer
@@ -261,14 +268,14 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 theorem hasPDF_of_hasLaw_rayleighMeasure (hX : HasLaw X (rayleighMeasure σ) P) :
     HasPDF X P volume := by
   rw [rayleighMeasure_def] at hX
-  exact TauCeti.Probability.hasPDF_of_hasLaw_withDensity (measurable_rayleighPDF σ).aemeasurable hX
+  exact hX.hasPDF (measurable_rayleighPDF σ).aemeasurable
 
 /-- The canonical Lebesgue density of a random variable with law `rayleighMeasure σ` agrees almost
 everywhere with `rayleighPDF σ`. -/
 theorem pdf_eq_rayleighPDF_of_hasLaw_rayleighMeasure (hX : HasLaw X (rayleighMeasure σ) P) :
     pdf X P volume =ᵐ[volume] rayleighPDF σ := by
   rw [rayleighMeasure_def] at hX
-  exact TauCeti.Probability.pdf_eq_of_hasLaw_withDensity (measurable_rayleighPDF σ).aemeasurable hX
+  exact hX.pdf_eq (measurable_rayleighPDF σ).aemeasurable
 
 /-- The Radon–Nikodym derivative of `rayleighMeasure σ` with respect to Lebesgue measure agrees
 almost everywhere with `rayleighPDF σ`. -/

@@ -32,6 +32,11 @@ rectangles.
   `Wave1D.dirichletReflect_self`: even and odd method-of-images reflection operators across $x_0$
   satisfying homogeneous Neumann ($\partial_x u(t, x_0) = 0$) and Dirichlet ($u(t, x_0) = 0$)
   conditions, together with finite-interval causal reflection builders on $[X_A, X_B]$.
+
+## References
+
+* Fei Wei, Anna Zhao, *A Non-iterative Overlapping Schwarz Waveform Relaxation Algorithm for
+  Wave Equation*, arXiv:2203.10477 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

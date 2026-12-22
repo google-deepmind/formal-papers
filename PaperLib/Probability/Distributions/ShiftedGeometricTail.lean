@@ -62,6 +62,11 @@ shifted geometric variables.
 ## Source notes
 
 None. All declarations are proved under standard Lean axioms.
+
+## References
+
+* Jason Gaitonde, Eva Tardos, *Virtues of Patience in Strategic Queuing Systems*,
+  arXiv:2011.10205 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,7 +78,7 @@ namespace ProbabilityTheory
 section MeasureAndMoments
 
 private lemma unitInterval_coe_pos {p : unitInterval} (hp : p ≠ 0) : 0 < (p : ℝ) :=
-  lt_of_le_of_ne p.2.1 (Subtype.coe_ne_coe.mpr hp).symm
+  lt_of_le_of_ne p.property.1 (Subtype.coe_ne_coe.mpr hp).symm
 
 /-- Every shifted geometric measure is a probability measure on `ℕ`. -/
 instance isProbabilityMeasure_shiftedGeometricMeasure (p : unitInterval) :
@@ -108,7 +113,7 @@ private lemma one_sub_mul_exp_lt_one {p : unitInterval} (hp : p ≠ 0) {t : ℝ}
     linarith [Real.add_one_lt_exp (neg_ne_zero.mpr (ne_of_gt hp_pos))]
   calc
     (1 - (p : ℝ)) * Real.exp t ≤ (1 - (p : ℝ)) * Real.exp (p : ℝ) :=
-      mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ht) (sub_nonneg.mpr p.2.2)
+      mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ht) (sub_nonneg.mpr p.property.2)
     _ < Real.exp (-(p : ℝ)) * Real.exp (p : ℝ) := mul_lt_mul_of_pos_right h2 (Real.exp_pos _)
     _ = 1 := by rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
 
@@ -300,7 +305,7 @@ theorem mgf_neg_sub_inv_shiftedGeometricMeasure_le {p : unitInterval} (hp : p �
   rw [integral_exp_mul_sub_inv_shiftedGeometricMeasure hp hs]
   let q : ℝ := 1 - (p : ℝ)
   let u : ℝ := t / (p : ℝ)
-  have haux := lower_mgf_aux (sub_nonneg.mpr p.2.2) (by linarith [p.2.1])
+  have haux := lower_mgf_aux (sub_nonneg.mpr p.property.2) (by linarith [p.property.1])
     (div_nonneg ht hp_pos.le : 0 ≤ u)
   have hden : 0 < 1 - q * Real.exp (-t) := by
     simpa only [q] using sub_pos.mpr (one_sub_mul_exp_lt_one hp hs)
@@ -333,7 +338,7 @@ theorem mgf_sub_inv_shiftedGeometricMeasure_le {p : unitInterval} (hp : p ≠ 0)
   let q : ℝ := 1 - (p : ℝ)
   let u : ℝ := t / (p : ℝ)
   have hu₁ : u ≤ 1 / 2 := by simp only [u]; rw [div_le_iff₀ hp_pos]; linarith
-  have haux := upper_mgf_aux (sub_nonneg.mpr p.2.2) (by linarith)
+  have haux := upper_mgf_aux (sub_nonneg.mpr p.property.2) (by linarith)
     (div_nonneg ht₀ hp_pos.le) hu₁
   have hden : 0 < 1 - q * Real.exp t := by
     simpa only [q] using sub_pos.mpr (one_sub_mul_exp_lt_one hp hs)
@@ -421,7 +426,7 @@ theorem measureReal_sum_shiftedGeometric_sub_le_neg_le {Ω : Type*} [MeasurableS
         rw [heq_f]; exact integrable_exp_mul_sub_inv_shiftedGeometricMeasure hp (by linarith)
       exact (hX i).integrable_comp hint0
     have hsum_int : Integrable (fun ω ↦ Real.exp (t * ∑ i : Fin n, Y i ω)) P :=
-      hY_indep.integrable_exp_mul_sum_of_aemeasurable (fun i _ ↦ hY_meas i) hY_int
+      hY_indep.integrable_exp_mul_fun_sum hY_int
     have hY_mgf : ∀ i ∈ (Finset.univ : Finset (Fin n)),
         mgf (Y i) P t ≤ Real.exp (t ^ 2 / (2 * (p : ℝ) ^ 2)) := fun i _ ↦ by
       have hcomp := (hX i).integral_comp (f := fun k : ℕ ↦ Real.exp (t * φ k)) (by fun_prop)
@@ -446,7 +451,7 @@ theorem measureReal_sum_shiftedGeometric_sub_le_neg_le {Ω : Type*} [MeasurableS
         mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀ (fun _ _ ↦ mgf_nonneg) hY_mgf)
           (Real.exp_nonneg _)
       _ = Real.exp (-t * δ + s * t ^ 2 / 2) := by
-        rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← Real.exp_nat_mul,
+        rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← Real.exp_natCast_mul,
           ← Real.exp_add]
         congr 1; simp only [s]; ring
       _ = Real.exp (-δ ^ 2 / (2 * s)) := by
@@ -497,7 +502,7 @@ theorem measureReal_sum_shiftedGeometric_sub_ge_le {Ω : Type*} [MeasurableSpace
         Integrable (fun ω ↦ Real.exp (t * Z i ω)) P := fun i _ ↦
       (hX i).integrable_comp (integrable_exp_mul_sub_inv_shiftedGeometricMeasure hp (by linarith))
     have hsum_int : Integrable (fun ω ↦ Real.exp (t * ∑ i : Fin n, Z i ω)) P :=
-      hZ_indep.integrable_exp_mul_sum_of_aemeasurable (fun i _ ↦ hZ_meas i) hZ_int
+      hZ_indep.integrable_exp_mul_fun_sum hZ_int
     have hZ_mgf : ∀ i ∈ (Finset.univ : Finset (Fin n)),
         mgf (Z i) P t ≤ Real.exp (t ^ 2 / (p : ℝ) ^ 2) := fun i _ ↦ by
       have hcomp := (hX i).integral_comp (f := fun k : ℕ ↦ Real.exp (t * φ k)) (by fun_prop)
@@ -518,7 +523,7 @@ theorem measureReal_sum_shiftedGeometric_sub_ge_le {Ω : Type*} [MeasurableSpace
         mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀ (fun _ _ ↦ mgf_nonneg) hZ_mgf)
           (Real.exp_nonneg _)
       _ = Real.exp (s * t ^ 2 - t * δ) := by
-        rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← Real.exp_nat_mul,
+        rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← Real.exp_natCast_mul,
           ← Real.exp_add]
         congr 1; simp only [s]; ring
       _ ≤ Real.exp (-(δ / 4) * m) := by
@@ -549,7 +554,7 @@ private lemma integrable_and_mgf_sum_mul_shiftedGeometric_le {Ω : Type*} [Measu
     (hW_mem : ∀ k < n, ∀ ω, W k ω ∈ Icc (0 : ℝ) 1)
     (hG_law : ∀ k < n, HasLaw (G k) (shiftedGeometricMeasure p) P)
     (hindep : ∀ k < n,
-      (fun ω ↦ (fun j : Fin (k + 1) ↦ W j.1 ω, fun j : Fin k ↦ G j.1 ω)) ⟂ᵢ[P] G k)
+      (fun ω ↦ (fun j : Fin (k + 1) ↦ W j.val ω, fun j : Fin k ↦ G j.val ω)) ⟂ᵢ[P] G k)
     {r B : ℝ} (hr : r ≤ (p : ℝ)) (hB_nonneg : 0 ≤ B)
     (hB : ∫ m : ℕ, Real.exp (r * ((m : ℝ) - (p : ℝ)⁻¹)) ∂shiftedGeometricMeasure p ≤ Real.exp B) :
     Integrable
@@ -574,7 +579,7 @@ private lemma integrable_and_mgf_sum_mul_shiftedGeometric_le {Ω : Type*} [Measu
     have hWk_mem : ∀ ω, W k ω ∈ Icc (0 : ℝ) 1 := hW_mem k (Nat.lt_succ_self k)
     have hGk_law : HasLaw (G k) (shiftedGeometricMeasure p) P := hG_law k (Nat.lt_succ_self k)
     let U : Ω → (Fin (k + 1) → ℝ) × (Fin k → ℕ) :=
-      fun ω ↦ (fun j : Fin (k + 1) ↦ W j.1 ω, fun j : Fin k ↦ G j.1 ω)
+      fun ω ↦ (fun j : Fin (k + 1) ↦ W j.val ω, fun j : Fin k ↦ G j.val ω)
     let Φ : (Fin (k + 1) → ℝ) × (Fin k → ℕ) → ℝ := fun u ↦
       Real.exp (r * ∑ j : Fin k, u.1 j.castSucc * ((u.2 j : ℝ) - (p : ℝ)⁻¹)) * u.1 (Fin.last k)
     have hΦ_meas : Measurable Φ := by dsimp only [Φ]; fun_prop
@@ -657,7 +662,7 @@ theorem measureReal_sum_mul_shiftedGeometric_sub_le_neg_le {Ω : Type*} [Measura
     (hW_mem : ∀ k < n, ∀ ω, W k ω ∈ Icc (0 : ℝ) 1)
     (hG_law : ∀ k < n, HasLaw (G k) (shiftedGeometricMeasure p) P)
     (hindep : ∀ k < n,
-      (fun ω ↦ (fun j : Fin (k + 1) ↦ W j.1 ω, fun j : Fin k ↦ G j.1 ω)) ⟂ᵢ[P] G k)
+      (fun ω ↦ (fun j : Fin (k + 1) ↦ W j.val ω, fun j : Fin k ↦ G j.val ω)) ⟂ᵢ[P] G k)
     {δ : ℝ} (hδ : 0 < δ) :
     P.real {ω | ∑ k ∈ Finset.range n, W k ω * ((G k ω : ℝ) - (p : ℝ)⁻¹) ≤ -δ} ≤
       Real.exp (-δ ^ 2 / (2 * ((n : ℝ) / (p : ℝ) ^ 2))) := by
@@ -703,7 +708,7 @@ theorem measureReal_sum_mul_shiftedGeometric_sub_ge_le {Ω : Type*} [MeasurableS
     (hW_mem : ∀ k < n, ∀ ω, W k ω ∈ Icc (0 : ℝ) 1)
     (hG_law : ∀ k < n, HasLaw (G k) (shiftedGeometricMeasure p) P)
     (hindep : ∀ k < n,
-      (fun ω ↦ (fun j : Fin (k + 1) ↦ W j.1 ω, fun j : Fin k ↦ G j.1 ω)) ⟂ᵢ[P] G k)
+      (fun ω ↦ (fun j : Fin (k + 1) ↦ W j.val ω, fun j : Fin k ↦ G j.val ω)) ⟂ᵢ[P] G k)
     {δ : ℝ} (hδ : 0 < δ) :
     P.real {ω | δ ≤ ∑ k ∈ Finset.range n, W k ω * ((G k ω : ℝ) - (p : ℝ)⁻¹)} ≤
       Real.exp (-(δ / 4) * min (δ / ((n : ℝ) / (p : ℝ) ^ 2)) (p : ℝ)) := by
@@ -753,11 +758,11 @@ probability space `(Ω, P)` and `P.real {ω | t ≤ |∑ j < k, Y j ω|} ≤ B` 
 theorem etemadi_maximal_inequality_fin_of_le {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [IsProbabilityMeasure P] {w : ℕ} {Y : Fin w → Ω → ℝ} (hindep : iIndepFun Y P)
     (hY : ∀ j, AEMeasurable (Y j) P) (t B : ℝ)
-    (hB : ∀ k ≤ w, P.real {ω | t ≤ |∑ j : Fin w with j.1 < k, Y j ω|} ≤ B) :
-    P.real {ω | ∃ k ≤ w, 3 * t ≤ |∑ j : Fin w with j.1 < k, Y j ω|} ≤ 3 * B := by
+    (hB : ∀ k ≤ w, P.real {ω | t ≤ |∑ j : Fin w with j.val < k, Y j ω|} ≤ B) :
+    P.real {ω | ∃ k ≤ w, 3 * t ≤ |∑ j : Fin w with j.val < k, Y j ω|} ≤ 3 * B := by
   classical
   have hB_nonneg : 0 ≤ B := measureReal_nonneg.trans (hB 0 (Nat.zero_le w))
-  let S : ℕ → Ω → ℝ := fun k ω ↦ ∑ j : Fin w with j.1 < k, Y j ω
+  let S : ℕ → Ω → ℝ := fun k ω ↦ ∑ j : Fin w with j.val < k, Y j ω
   let E : Set Ω := {ω | ∃ k ≤ w, 3 * t ≤ |S k ω|}
   by_cases hB_big : 1 / 3 ≤ B
   · exact measureReal_le_one.trans (by linarith)
@@ -801,28 +806,29 @@ theorem etemadi_maximal_inequality_fin_of_le {Ω : Type*} [MeasurableSpace Ω] {
         ((hS_aem w).sub (hS_aem k)).norm.nullMeasurableSet_preimage isClosed_Iic.measurableSet
       exact (hA_null k hk).inter hdiff
     have hAD_eq : ∀ k ≤ w, P.real (A k ∩ D k) = P.real (A k) * P.real (D k) := fun k _ ↦ by
-      let J₁ : Finset (Fin w) := {j : Fin w | j.1 < k}
-      let J₂ : Finset (Fin w) := {j : Fin w | k ≤ j.1}
+      let J₁ : Finset (Fin w) := {j : Fin w | j.val < k}
+      let J₂ : Finset (Fin w) := {j : Fin w | k ≤ j.val}
       have hdisj : Disjoint J₁ J₂ := by
         rw [Finset.disjoint_left]; intro j hj1 hj2
         simp only [J₁, J₂, Finset.mem_filter, Finset.mem_univ, true_and] at hj1 hj2; omega
       have hind_FG := hindep.indepFun_finset₀ J₁ J₂ hdisj hY
       let U_set : Set (J₁ → ℝ) := {x | 3 * t ≤ |∑ i : J₁, x i|} ∩
-        ⋂ j ∈ Finset.range k, {x : J₁ → ℝ | |∑ i : J₁ with i.1.1 < j, x i| < 3 * t}
+        ⋂ j ∈ Finset.range k, {x : J₁ → ℝ | |∑ i : J₁ with i.val.val < j, x i| < 3 * t}
       have hU_meas : MeasurableSet U_set := by
         refine (isClosed_Ici.measurableSet.preimage
           (show Measurable fun x : J₁ → ℝ ↦ |∑ i : J₁, x i| by fun_prop)).inter ?_
         exact Finset.measurableSet_biInter (Finset.range k) fun j _ ↦
           isOpen_Iio.measurableSet.preimage
-            (show Measurable fun x : J₁ → ℝ ↦ |∑ i : J₁ with i.1.1 < j, x i| by fun_prop)
-      have hA_pre : A k = (fun ω (i : J₁) ↦ Y i.1 ω) ⁻¹' U_set := by
+            (show Measurable fun x : J₁ → ℝ ↦ |∑ i : J₁ with i.val.val < j, x i| by fun_prop)
+      have hA_pre : A k = (fun ω (i : J₁) ↦ Y i.val ω) ⁻¹' U_set := by
         ext ω
         simp only [A, U_set, mem_preimage, mem_inter_iff, Finset.mem_range, mem_iInter,
           mem_ofPred, S]
         rw [Finset.sum_coe_sort J₁ (fun j ↦ Y j ω)]
         refine and_congr_right fun _ ↦ forall₂_congr fun j hj ↦ ?_
-        have hsum2 : (∑ i : J₁ with i.1.1 < j, Y i.1 ω) = ∑ m : Fin w with m.1 < j, Y m ω := by
-          refine Finset.sum_bij (fun i _ ↦ i.1)
+        have hsum2 : (∑ i : J₁ with i.val.val < j, Y i.val ω) =
+            ∑ m : Fin w with m.val < j, Y m ω := by
+          refine Finset.sum_bij (fun i _ ↦ i.val)
             (fun i hi ↦ by
               simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢; exact hi)
             (fun _ _ _ _ h ↦ Subtype.ext h) (fun m hm ↦ ?_) (fun _ _ ↦ rfl)
@@ -833,14 +839,14 @@ theorem etemadi_maximal_inequality_fin_of_le {Ω : Type*} [MeasurableSpace Ω] {
       have hV_meas : MeasurableSet V_set :=
         isOpen_Ioi.measurableSet.preimage
           (show Measurable fun y : J₂ → ℝ ↦ |∑ i : J₂, y i| by fun_prop)
-      have hD_pre : D k = (fun ω (i : J₂) ↦ Y i.1 ω) ⁻¹' V_set := by
+      have hD_pre : D k = (fun ω (i : J₂) ↦ Y i.val ω) ⁻¹' V_set := by
         ext ω; simp only [D, V_set, mem_preimage, mem_ofPred, S]
         rw [Finset.sum_coe_sort J₂ (fun j ↦ Y j ω)]
-        have huniv : ({j : Fin w | j.1 < w} : Finset (Fin w)) = J₁ ∪ J₂ := by
+        have huniv : ({j : Fin w | j.val < w} : Finset (Fin w)) = J₁ ∪ J₂ := by
           ext j
           simp only [J₁, J₂, Finset.mem_filter, Finset.mem_union, Finset.mem_univ, true_and,
-            j.2, true_iff]
-          exact lt_or_ge j.1 k
+            j.isLt, true_iff]
+          exact lt_or_ge j.val k
         rw [huniv, Finset.sum_union hdisj, add_sub_cancel_left]
       have hmeas_inter := hind_FG.meas_inter ⟨U_set, hU_meas, hA_pre.symm⟩
         ⟨V_set, hV_meas, hD_pre.symm⟩
@@ -910,8 +916,8 @@ theorem etemadi_maximal_inequality_of_le {Ω : Type*} [MeasurableSpace Ω] {P : 
     (hB : ∀ k ≤ w, P.real {ω | t ≤ |∑ j ∈ Finset.range k, Y j ω|} ≤ B) :
     P.real {ω | ∃ k ≤ w, 3 * t ≤ |∑ j ∈ Finset.range k, Y j ω|} ≤ 3 * B := by
   have hsum_eq : ∀ (k : ℕ) (_ : k ≤ w) (ω : Ω),
-      (∑ j : Fin w with j.1 < k, Y j.1 ω) = ∑ j ∈ Finset.range k, Y j ω := fun k hk ω ↦
-    Finset.sum_bij (fun (j : Fin w) _ ↦ j.1)
+      (∑ j : Fin w with j.val < k, Y j.val ω) = ∑ j ∈ Finset.range k, Y j ω := fun k hk ω ↦
+    Finset.sum_bij (fun (j : Fin w) _ ↦ j.val)
       (fun _ hj ↦ by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_range] at hj ⊢
         exact hj)
@@ -919,15 +925,16 @@ theorem etemadi_maximal_inequality_of_le {Ω : Type*} [MeasurableSpace Ω] {P : 
       (fun m hm ↦ ⟨⟨m, lt_of_lt_of_le (Finset.mem_range.mp hm) hk⟩,
         by simp [Finset.mem_range.mp hm], rfl⟩)
       (fun _ _ ↦ rfl)
-  have hind_fin : iIndepFun (fun j : Fin w ↦ Y j.1) P := hindep.precomp Fin.val_injective
-  have hB' : ∀ k ≤ w, P.real {ω | t ≤ |∑ j : Fin w with j.1 < k, Y j.1 ω|} ≤ B := fun k hk ↦ by
-    have hset : {ω | t ≤ |∑ j : Fin w with j.1 < k, Y j.1 ω|} =
+  have hind_fin : iIndepFun (fun j : Fin w ↦ Y j.val) P := hindep.precomp Fin.val_injective
+  have hB' : ∀ k ≤ w, P.real {ω | t ≤ |∑ j : Fin w with j.val < k, Y j.val ω|} ≤ B :=
+    fun k hk ↦ by
+    have hset : {ω | t ≤ |∑ j : Fin w with j.val < k, Y j.val ω|} =
         {ω | t ≤ |∑ j ∈ Finset.range k, Y j ω|} := by
       ext ω; simp only [mem_ofPred, hsum_eq k hk ω]
     rw [hset]; exact hB k hk
-  have hmain := etemadi_maximal_inequality_fin_of_le hind_fin (fun j ↦ hY j.1) t B hB'
+  have hmain := etemadi_maximal_inequality_fin_of_le hind_fin (fun j ↦ hY j.val) t B hB'
   have hset_max : {ω | ∃ k ≤ w, 3 * t ≤ |∑ j ∈ Finset.range k, Y j ω|} =
-      {ω | ∃ k ≤ w, 3 * t ≤ |∑ j : Fin w with j.1 < k, Y j.1 ω|} := by
+      {ω | ∃ k ≤ w, 3 * t ≤ |∑ j : Fin w with j.val < k, Y j.val ω|} := by
     ext ω; simp only [mem_ofPred]
     exact exists_congr fun k ↦ and_congr_right fun hk ↦ by rw [hsum_eq k hk ω]
   rwa [hset_max]
@@ -939,10 +946,10 @@ theorem etemadi_maximal_inequality {Ω : Type*} [MeasurableSpace Ω] {P : Measur
     [IsProbabilityMeasure P] {Y : ℕ → Ω → ℝ} (hindep : iIndepFun Y P)
     (hY : ∀ j, AEMeasurable (Y j) P) (w : ℕ) (t : ℝ) :
     P.real {ω | ∃ k ≤ w, 3 * t ≤ |∑ j ∈ Finset.range k, Y j ω|} ≤
-      3 * ⨆ k : Fin (w + 1), P.real {ω | t ≤ |∑ j ∈ Finset.range k.1, Y j ω|} :=
+      3 * ⨆ k : Fin (w + 1), P.real {ω | t ≤ |∑ j ∈ Finset.range k.val, Y j ω|} :=
   etemadi_maximal_inequality_of_le hindep hY w t _ fun k hk ↦
     le_ciSup
-      (f := fun idx : Fin (w + 1) ↦ P.real {ω | t ≤ |∑ j ∈ Finset.range idx.1, Y j ω|})
+      (f := fun idx : Fin (w + 1) ↦ P.real {ω | t ≤ |∑ j ∈ Finset.range idx.val, Y j ω|})
       (Finite.bddAbove_range _) ⟨k, Nat.lt_succ_of_le hk⟩
 
 /-- **Uniform maximal partial-sum concentration for an array of shifted geometric variables:** if
@@ -957,13 +964,14 @@ theorem measureReal_exists_abs_sum_shiftedGeometric_sub_ge_le {Ω : Type*} [Meas
     (hε : ε ∈ Icc (0 : ℝ) 1) :
     P.real {ω | ∃ (i : Fin n) (k : ℕ), k ≤ w ∧
       ε * (w : ℝ) / (p i : ℝ) ≤
-        |(∑ j : Fin w with j.1 < k, (G i j ω : ℝ)) - (k : ℝ) / (p i : ℝ)|} ≤
+        |(∑ j : Fin w with j.val < k, (G i j ω : ℝ)) - (k : ℝ) / (p i : ℝ)|} ≤
       6 * (n : ℝ) * Real.exp (-ε ^ 2 * (w : ℝ) / 36) := by
   by_cases hn : n = 0
   · subst hn
     have hempty : {ω : Ω | ∃ (i : Fin 0) (k : ℕ), k ≤ w ∧
         ε * (w : ℝ) / (p i : ℝ) ≤
-          |(∑ j : Fin w with j.1 < k, (G i j ω : ℝ)) - (k : ℝ) / (p i : ℝ)|} = ∅ := by ext ω; simp
+          |(∑ j : Fin w with j.val < k, (G i j ω : ℝ)) - (k : ℝ) / (p i : ℝ)|} = ∅ := by
+      ext ω; simp
     rw [hempty, measureReal_empty]; simp
   · have hn_one : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hn
     by_cases hwε : w = 0 ∨ ε = 0
@@ -977,7 +985,7 @@ theorem measureReal_exists_abs_sum_shiftedGeometric_sub_ge_le {Ω : Type*} [Meas
       let B : ℝ := 2 * Real.exp (-ε ^ 2 * (w : ℝ) / 36)
       let E_i : Fin n → Set Ω := fun i ↦
         {ω | ∃ k ≤ w, ε * (w : ℝ) / (p i : ℝ) ≤
-          |(∑ j : Fin w with j.1 < k, (G i j ω : ℝ)) - (k : ℝ) / (p i : ℝ)|}
+          |(∑ j : Fin w with j.val < k, (G i j ω : ℝ)) - (k : ℝ) / (p i : ℝ)|}
       have h_each : ∀ i : Fin n, P.real (E_i i) ≤ 3 * B := fun i ↦ by
         have hpi_pos : 0 < (p i : ℝ) := unitInterval_coe_pos (hp i)
         have hpi_ne : (p i : ℝ) ≠ 0 := ne_of_gt hpi_pos
@@ -991,21 +999,21 @@ theorem measureReal_exists_abs_sum_shiftedGeometric_sub_ge_le {Ω : Type*} [Meas
         have hind_Y : iIndepFun Y P := hind_Gi.comp (fun _ ↦ φ) (fun _ ↦ hφ_meas)
         have hY_meas : ∀ j : Fin w, AEMeasurable (Y j) P :=
           fun j ↦ hφ_meas.comp_aemeasurable (hG i j).aemeasurable
-        have hcard_lt : ∀ k ≤ w, ({j : Fin w | j.1 < k} : Finset (Fin w)).card = k :=
+        have hcard_lt : ∀ k ≤ w, ({j : Fin w | j.val < k} : Finset (Fin w)).card = k :=
           fun k hk ↦ by
-            have hbij : ({j : Fin w | j.1 < k} : Finset (Fin w)).card = (Finset.range k).card :=
-              Finset.card_bij (fun (j : Fin w) _ ↦ j.1)
+            have hbij : ({j : Fin w | j.val < k} : Finset (Fin w)).card = (Finset.range k).card :=
+              Finset.card_bij (fun (j : Fin w) _ ↦ j.val)
                 (fun _ hj ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hj).2)
                 (fun _ _ _ _ h ↦ Fin.ext h)
                 (fun m hm ↦ ⟨⟨m, lt_of_lt_of_le (Finset.mem_range.mp hm) hk⟩,
                   by simp [Finset.mem_range.mp hm], rfl⟩)
             simpa using hbij
         have hsum_Y : ∀ k ≤ w, ∀ ω : Ω,
-            (∑ j : Fin w with j.1 < k, Y j ω) =
-              (∑ j : Fin w with j.1 < k, (G i j ω : ℝ)) - (k : ℝ) / (p i : ℝ) := fun k hk ω ↦ by
+            (∑ j : Fin w with j.val < k, Y j ω) =
+              (∑ j : Fin w with j.val < k, (G i j ω : ℝ)) - (k : ℝ) / (p i : ℝ) := fun k hk ω ↦ by
           simp only [Y, φ, Finset.sum_sub_distrib, Finset.sum_const, hcard_lt k hk, nsmul_eq_mul,
             div_eq_mul_inv]
-        have hEi_eq : E_i i = {ω | ∃ k ≤ w, 3 * t ≤ |∑ j : Fin w with j.1 < k, Y j ω|} := by
+        have hEi_eq : E_i i = {ω | ∃ k ≤ w, 3 * t ≤ |∑ j : Fin w with j.val < k, Y j ω|} := by
           ext ω; simp only [E_i, mem_ofPred]
           refine exists_congr fun k ↦ and_congr_right fun hk ↦ ?_
           rw [hsum_Y k hk ω, show 3 * t = ε * (w : ℝ) / (p i : ℝ) by simp only [t]; field_simp]
@@ -1013,7 +1021,7 @@ theorem measureReal_exists_abs_sum_shiftedGeometric_sub_ge_le {Ω : Type*} [Meas
         refine etemadi_maximal_inequality_fin_of_le hind_Y hY_meas t B fun k hk ↦ ?_
         by_cases hk0 : k = 0
         · subst hk0
-          have hempty : {ω : Ω | t ≤ |∑ j : Fin w with j.1 < 0, Y j ω|} = ∅ := by
+          have hempty : {ω : Ω | t ≤ |∑ j : Fin w with j.val < 0, Y j ω|} = ∅ := by
             ext ω
             simp only [not_lt_zero, Finset.filter_false, Finset.sum_empty, abs_zero, mem_ofPred,
               mem_empty_iff_false, iff_false]
@@ -1021,7 +1029,7 @@ theorem measureReal_exists_abs_sum_shiftedGeometric_sub_ge_le {Ω : Type*} [Meas
           rw [hempty, measureReal_empty]; positivity
         · have hk_pos : 0 < (k : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hk0)
           have hkw_real : (k : ℝ) ≤ (w : ℝ) := Nat.cast_le.mpr hk
-          let emb : Fin k → Fin w := fun m ↦ ⟨m.1, lt_of_lt_of_le m.2 hk⟩
+          let emb : Fin k → Fin w := fun m ↦ ⟨m.val, lt_of_lt_of_le m.isLt hk⟩
           have hemb_inj : Function.Injective emb :=
             fun _ _ h ↦ Fin.ext (by simpa [emb] using congrArg Fin.val h)
           let Xk : Fin k → Ω → ℕ := fun m ↦ G i (emb m)
@@ -1029,10 +1037,10 @@ theorem measureReal_exists_abs_sum_shiftedGeometric_sub_ge_le {Ω : Type*} [Meas
           have hXk_law : ∀ m : Fin k, HasLaw (Xk m) (shiftedGeometricMeasure (p i)) P :=
             fun m ↦ hG i (emb m)
           have hsum_Xk : ∀ ω : Ω,
-              (∑ j : Fin w with j.1 < k, (G i j ω : ℝ)) = ∑ m : Fin k, (Xk m ω : ℝ) := fun ω ↦
-            (Finset.sum_bij (fun (m : Fin k) _ ↦ emb m) (fun m _ ↦ by simp [emb, m.2])
+              (∑ j : Fin w with j.val < k, (G i j ω : ℝ)) = ∑ m : Fin k, (Xk m ω : ℝ) := fun ω ↦
+            (Finset.sum_bij (fun (m : Fin k) _ ↦ emb m) (fun m _ ↦ by simp [emb, m.isLt])
               (fun _ _ _ _ h ↦ hemb_inj h)
-              (fun j hj ↦ ⟨⟨j.1, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, rfl⟩)
+              (fun j hj ↦ ⟨⟨j.val, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, rfl⟩)
               (fun _ _ ↦ rfl)).symm
           have hlow :=
             measureReal_sum_shiftedGeometric_sub_le_neg_le (hp i) hind_Xk hXk_law ht_pos
@@ -1062,13 +1070,13 @@ theorem measureReal_exists_abs_sum_shiftedGeometric_sub_ge_le {Ω : Type*} [Meas
                 simp only [t]; field_simp [hpi_ne]; ring
               have hε_sq : ε ^ 2 ≤ ε := by nlinarith [hε.2]
               nlinarith
-          have hsub_union : {ω : Ω | t ≤ |∑ j : Fin w with j.1 < k, Y j ω|} ⊆
+          have hsub_union : {ω : Ω | t ≤ |∑ j : Fin w with j.val < k, Y j ω|} ⊆
               {ω : Ω | (∑ m : Fin k, (Xk m ω : ℝ)) - (k : ℝ) / (p i : ℝ) ≤ -t} ∪
                 {ω : Ω | t ≤ (∑ m : Fin k, (Xk m ω : ℝ)) - (k : ℝ) / (p i : ℝ)} := fun ω hω ↦ by
             simp only [mem_ofPred, mem_union, hsum_Y k hk ω, hsum_Xk ω, le_abs] at hω ⊢
             exact hω.elim Or.inr fun h2 ↦ Or.inl (by linarith)
           calc
-            P.real {ω : Ω | t ≤ |∑ j : Fin w with j.1 < k, Y j ω|} ≤
+            P.real {ω : Ω | t ≤ |∑ j : Fin w with j.val < k, Y j ω|} ≤
                 P.real ({ω : Ω | (∑ m : Fin k, (Xk m ω : ℝ)) - (k : ℝ) / (p i : ℝ) ≤ -t} ∪
                   {ω : Ω | t ≤ (∑ m : Fin k, (Xk m ω : ℝ)) - (k : ℝ) / (p i : ℝ)}) :=
               measureReal_mono hsub_union
@@ -1084,7 +1092,7 @@ theorem measureReal_exists_abs_sum_shiftedGeometric_sub_ge_le {Ω : Type*} [Meas
       have hunion_eq :
           {ω | ∃ (i : Fin n) (k : ℕ), k ≤ w ∧
             ε * (w : ℝ) / (p i : ℝ) ≤
-              |(∑ j : Fin w with j.1 < k, (G i j ω : ℝ)) - (k : ℝ) / (p i : ℝ)|} =
+              |(∑ j : Fin w with j.val < k, (G i j ω : ℝ)) - (k : ℝ) / (p i : ℝ)|} =
             ⋃ i ∈ (Finset.univ : Finset (Fin n)), E_i i := by ext ω; simp [E_i]
       rw [hunion_eq]
       calc

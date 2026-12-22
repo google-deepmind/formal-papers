@@ -66,6 +66,12 @@ and three-vertex positive and sharpness witnesses:
   `SimpleGraph.enteringTreeOnEquivUndirTreeOn`
 - `Digraph.enteringForest_replaceOutArcs_fin_three`,
   `Digraph.not_isEnteringForest_replaceOutArcs_fin_three`
+
+## References
+
+* Vasily Buslov, *Digraphs of potential barriers: properties of their tree structure and
+  algorithm for constructing minimum spanning forests*, arXiv:2504.14484 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -810,7 +816,8 @@ theorem isEnteringTreeOn_iff_induce {D : Digraph V} {S : Set V} {q : V} {T : Dig
   · intro w hw
     exact hind.2.1 ⟨w, (hsupp hw).2⟩ (induce_adj.mpr hw)
   · intro x hx
-    have hmap : ∀ {a b : S}, ReflTransGen (T.induce S).Adj a b → ReflTransGen T.Adj a.1 b.1 := by
+    have hmap : ∀ {a b : S}, ReflTransGen (T.induce S).Adj a b →
+        ReflTransGen T.Adj a.val b.val := by
       intro a b hab
       induction hab with
       | refl => exact .refl
@@ -1083,59 +1090,59 @@ noncomputable def enteringTreeOnEquivUndirTreeOn (G : SimpleGraph V) (S : Set V)
     (hq : q ∈ S) :
     {T : Digraph V // G.toDigraph.IsEnteringTreeOn S q T} ≃
       {U : SimpleGraph V // G.IsUndirTreeOn S U} where
-  toFun T := ⟨T.1.toSimpleGraphInclusive, by
+  toFun T := ⟨T.val.toSimpleGraphInclusive, by
     refine ⟨?_, ?_, ⟨q, hq⟩, ?_⟩
     · intro u v huv
       rw [Digraph.toSimpleGraphInclusive, SimpleGraph.fromRel_adj] at huv
       rcases huv.2 with h | h
-      · exact T.2.1 h
-      · exact (T.2.1 h).symm
+      · exact T.property.1 h
+      · exact (T.property.1 h).symm
     · intro u v huv
       rw [Digraph.toSimpleGraphInclusive, SimpleGraph.fromRel_adj] at huv
       rcases huv.2 with h | h
-      · exact T.2.2.1 h
-      · exact (T.2.2.1 h).symm
-    · have hind := T.2.induce_isEnteringTreeAt
-      have hsg_eq : T.1.toSimpleGraphInclusive.induce S =
-          (T.1.induce S).toSimpleGraphInclusive := by
+      · exact T.property.2.1 h
+      · exact (T.property.2.1 h).symm
+    · have hind := T.property.induce_isEnteringTreeAt
+      have hsg_eq : T.val.toSimpleGraphInclusive.induce S =
+          (T.val.induce S).toSimpleGraphInclusive := by
         ext ⟨u, hu⟩ ⟨v, hv⟩
         simp [Digraph.toSimpleGraphInclusive, SimpleGraph.fromRel_adj]
       rw [hsg_eq]
       exact hind.isEnteringTree.isTree_toSimpleGraphInclusive⟩
-  invFun U := ⟨orientToRootOn U.1 S hq, isEnteringTreeOn_orientToRootOn U.2 hq⟩
+  invFun U := ⟨orientToRootOn U.val S hq, isEnteringTreeOn_orientToRootOn U.property hq⟩
   left_inv T := Subtype.ext <| by
     ext u v
     simp only [orientToRootOn_def, liftDigraph_adj]
     constructor
     · rintro ⟨hu, hv, hadj⟩
-      have hsg_eq : (T.1.induce S).toSimpleGraphInclusive =
-          T.1.toSimpleGraphInclusive.induce S := by
+      have hsg_eq : (T.val.induce S).toSimpleGraphInclusive =
+          T.val.toSimpleGraphInclusive.induce S := by
         ext ⟨a, ha⟩ ⟨b, hb⟩
         simp [Digraph.toSimpleGraphInclusive, SimpleGraph.fromRel_adj]
-      have hadj' : ((T.1.induce S).toSimpleGraphInclusive.orientToRoot ⟨q, hq⟩).Adj
+      have hadj' : ((T.val.induce S).toSimpleGraphInclusive.orientToRoot ⟨q, hq⟩).Adj
           ⟨u, hu⟩ ⟨v, hv⟩ := by
         simpa [hsg_eq] using hadj
-      rw [orientToRoot_toSimpleGraphInclusive T.2.induce_isEnteringTreeAt] at hadj'
+      rw [orientToRoot_toSimpleGraphInclusive T.property.induce_isEnteringTreeAt] at hadj'
       exact Digraph.induce_adj.mp hadj'
     · intro huv
-      obtain ⟨hu, hv⟩ := T.2.supportedOn huv
+      obtain ⟨hu, hv⟩ := T.property.supportedOn huv
       refine ⟨hu, hv, ?_⟩
-      have hsg_eq : (T.1.induce S).toSimpleGraphInclusive =
-          T.1.toSimpleGraphInclusive.induce S := by
+      have hsg_eq : (T.val.induce S).toSimpleGraphInclusive =
+          T.val.toSimpleGraphInclusive.induce S := by
         ext ⟨a, ha⟩ ⟨b, hb⟩
         simp [Digraph.toSimpleGraphInclusive, SimpleGraph.fromRel_adj]
       rw [← hsg_eq]
-      have hadj' : (T.1.induce S).Adj ⟨u, hu⟩ ⟨v, hv⟩ := Digraph.induce_adj.mpr huv
-      rwa [← orientToRoot_toSimpleGraphInclusive T.2.induce_isEnteringTreeAt] at hadj'
-  right_inv U := Subtype.ext (toSimpleGraphInclusive_orientToRootOn U.2 hq)
+      have hadj' : (T.val.induce S).Adj ⟨u, hu⟩ ⟨v, hv⟩ := Digraph.induce_adj.mpr huv
+      rwa [← orientToRoot_toSimpleGraphInclusive T.property.induce_isEnteringTreeAt] at hadj'
+  right_inv U := Subtype.ext (toSimpleGraphInclusive_orientToRootOn U.property hq)
 
 @[simp] theorem enteringTreeOnEquivUndirTreeOn_apply (G : SimpleGraph V) (S : Set V) {q : V}
     (hq : q ∈ S) (T : {T : Digraph V // G.toDigraph.IsEnteringTreeOn S q T}) :
-    (enteringTreeOnEquivUndirTreeOn G S hq T).1 = T.1.toSimpleGraphInclusive := rfl
+    (enteringTreeOnEquivUndirTreeOn G S hq T).val = T.val.toSimpleGraphInclusive := rfl
 
 @[simp] theorem enteringTreeOnEquivUndirTreeOn_symm_apply (G : SimpleGraph V) (S : Set V) {q : V}
     (hq : q ∈ S) (U : {U : SimpleGraph V // G.IsUndirTreeOn S U}) :
-    ((enteringTreeOnEquivUndirTreeOn G S hq).symm U).1 = orientToRootOn U.1 S hq := rfl
+    ((enteringTreeOnEquivUndirTreeOn G S hq).symm U).val = orientToRootOn U.val S hq := rfl
 
 end UndirTreesAndOrientation
 

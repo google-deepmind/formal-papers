@@ -45,6 +45,11 @@ provides identity-map sharpness counterexamples.
   and discrete maximum principle.
 - `Dynamics.not_isUniformlyHyperbolicSetWith_refl`, `Dynamics.not_isUniformlyHyperbolicSet_refl`,
   `Dynamics.not_isAxiomADiffeo_refl`: sharpness counterexamples on nontrivial manifolds.
+
+## References
+
+* Alejandro Rodriguez Sponheimer, *A Recurrence-type Strong Borel--Cantelli Lemma for Axiom A
+  Diffeomorphisms*, arXiv:2307.12928 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -690,7 +695,8 @@ private lemma exists_proj_norm_bound {Λ : Set M} (hK : IsCompact Λ)
     obtain ⟨B, hB⟩ := hcomp.exists_bound_of_continuousOn hcont
     exact ⟨max 1 B, fun x hx ↦ (hB x hx).trans (le_max_right 1 B)⟩
   choose B_of hB_of using hloc
-  let M₀ : ℝ := max 1 (s.attach.sup' (Finset.attach_nonempty_iff.mpr hs_ne) fun a ↦ B_of a.1 a.2)
+  let M₀ : ℝ := max 1 (s.attach.sup'
+      (Finset.attach_nonempty_iff.mpr hs_ne) fun a ↦ B_of a.val a.property)
   have hM₀ : 1 ≤ M₀ := le_max_left _ _
   refine ⟨K_max ^ 2 * M₀, by nlinarith [one_le_pow₀ hK_max (n := 2)], fun x hx v ↦ ?_⟩
   obtain ⟨a, ha, hxa⟩ := mem_iUnion₂.mp (hs_cov hx)
@@ -722,8 +728,8 @@ private lemma exists_proj_norm_bound {Λ : Set M} (hK : IsCompact Λ)
   have hPa : ‖Pa‖ ≤ M₀ := by
     have h1 : ‖Pa‖ ≤ B_of a ha := hB_of a ha x ⟨hx, hx_cb⟩
     have h2 : B_of a ha ≤
-        s.attach.sup' (Finset.attach_nonempty_iff.mpr hs_ne) fun b ↦ B_of b.1 b.2 :=
-      Finset.le_sup' (f := fun b : s ↦ B_of b.1 b.2) (Finset.mem_attach s ⟨a, ha⟩)
+        s.attach.sup' (Finset.attach_nonempty_iff.mpr hs_ne) fun b ↦ B_of b.val b.property :=
+      Finset.le_sup' (f := fun b : s ↦ B_of b.val b.property) (Finset.mem_attach s ⟨a, ha⟩)
     exact h1.trans (h2.trans (le_max_right 1 _))
   rw [hPx]
   calc ‖Ja.symm (Pa (Ja v))‖ ≤ K_max * ‖Pa (Ja v)‖ := hJa_symm _
@@ -1280,33 +1286,33 @@ theorem exists_exp_twoSided_separation_of_isUniformlyHyperbolicSet [I.Boundaryle
 (`f '' Λ = Λ`). -/
 noncomputable def restrictHomeomorph {X : Type*} [TopologicalSpace X] (f : X ≃ₜ X)
     {Λ : Set X} (hinv : ⇑f '' Λ = Λ) : Λ ≃ₜ Λ where
-  toFun x := ⟨f x.1, by
-    have h1 : f x.1 ∈ ⇑f '' Λ := mem_image_of_mem (⇑f) x.2
-    exact Set.ext_iff.mp hinv (f x.1) |>.mp h1⟩
-  invFun x := ⟨f.symm x.1, by
-    have hx : x.1 ∈ ⇑f '' Λ := hinv.symm ▸ x.2
+  toFun x := ⟨f x.val, by
+    have h1 : f x.val ∈ ⇑f '' Λ := mem_image_of_mem (⇑f) x.property
+    exact Set.ext_iff.mp hinv (f x.val) |>.mp h1⟩
+  invFun x := ⟨f.symm x.val, by
+    have hx : x.val ∈ ⇑f '' Λ := hinv.symm ▸ x.property
     obtain ⟨y, hy, hyx⟩ := hx
     rwa [← hyx, f.symm_apply_apply]⟩
-  left_inv x := Subtype.ext (f.symm_apply_apply x.1)
-  right_inv x := Subtype.ext (f.apply_symm_apply x.1)
-  continuous_toFun := (f.continuous.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (f.symm.continuous.comp continuous_subtype_val).subtype_mk _
+  left_inv x := Subtype.ext (f.symm_apply_apply x.val)
+  right_inv x := Subtype.ext (f.apply_symm_apply x.val)
+  continuous_toFun := (f.continuous.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (f.symm.continuous.comp continuous_subtypeVal).subtype_mk _
 
 @[simp]
 lemma restrictHomeomorph_coe_apply {X : Type*} [TopologicalSpace X] (f : X ≃ₜ X)
     {Λ : Set X} (hinv : ⇑f '' Λ = Λ) (x : Λ) :
-    ((restrictHomeomorph f hinv x : Λ) : X) = f x.1 := rfl
+    ((restrictHomeomorph f hinv x : Λ) : X) = f x.val := rfl
 
 @[simp]
 lemma restrictHomeomorph_symm_coe_apply {X : Type*} [TopologicalSpace X] (f : X ≃ₜ X)
     {Λ : Set X} (hinv : ⇑f '' Λ = Λ) (x : Λ) :
-    (((restrictHomeomorph f hinv).symm x : Λ) : X) = f.symm x.1 := rfl
+    (((restrictHomeomorph f hinv).symm x : Λ) : X) = f.symm x.val := rfl
 
 lemma restrictHomeomorph_zpow_coe_apply {X : Type*} [TopologicalSpace X] (f : X ≃ₜ X)
     {Λ : Set X} (hinv : ⇑f '' Λ = Λ) (k : ℤ) (x : Λ) :
-    (((restrictHomeomorph f hinv ^ k) x : Λ) : X) = (f ^ k) x.1 := by
+    (((restrictHomeomorph f hinv ^ k) x : Λ) : X) = (f ^ k) x.val := by
   have hnat : ∀ (g : X ≃ₜ X) (hg : ⇑g '' Λ = Λ) (n : ℕ) (y : Λ),
-      ((restrictHomeomorph g hg ^ (n : ℤ)) y : X) = (g ^ (n : ℤ)) y.1 := by
+      ((restrictHomeomorph g hg ^ (n : ℤ)) y : X) = (g ^ (n : ℤ)) y.val := by
     intro g hg n y
     rw [homeomorph_zpow_natCast_eq_iterate, homeomorph_zpow_natCast_eq_iterate]
     induction n with
@@ -1335,8 +1341,8 @@ theorem IsUniformlyHyperbolicSet.isTwoSidedExpansive_restrict [I.Boundaryless]
   obtain ⟨c, hc, C_sep, _, r, ⟨hr0, hr1⟩, hsep⟩ :=
     exists_exp_twoSided_separation_of_isUniformlyHyperbolicSet h
   refine ⟨c, hc, fun x y hxy ↦ Subtype.ext <| eq_of_dist_eq_zero <| le_antisymm ?_ dist_nonneg⟩
-  have hbound : ∀ n : ℕ, dist x.1 y.1 ≤ C_sep * r ^ n := fun n ↦
-    hsep x.1 x.2 y.1 y.2 n fun k _ ↦ by
+  have hbound : ∀ n : ℕ, dist x.val y.val ≤ C_sep * r ^ n := fun n ↦
+    hsep x.val x.property y.val y.property n fun k _ ↦ by
       have hk := hxy k
       rw [Subtype.dist_eq, restrictHomeomorph_zpow_coe_apply,
         restrictHomeomorph_zpow_coe_apply] at hk

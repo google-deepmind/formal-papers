@@ -29,6 +29,11 @@ subgraph conflict-free chromatic index $\chi'_{\mathrm{sCF}}(G)$ on canonical Ma
   `SimpleGraph.subgraphConflictFreeChromaticIndex_le_conflictFreeChromaticIndex`,
   `SimpleGraph.conflictFreeChromaticIndex_le_subgraphConflictFreeChromaticIndex_add_one`,
   `SimpleGraph.subgraphConflictFreeChromaticIndex_eq_iSup_connectedComponent`.
+
+## References
+
+* Yuxin Jin, Yuping Gao, *Conflict-free chromatic index of bipartite graphs*, arXiv:2604.24183
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -47,14 +52,15 @@ edge `e'` of `H` lying in `G.closedEdgeNeighborSet e`. -/
 def IsSubgraphConflictFreeEdgeColoring {G H : SimpleGraph V} (hHG : H ≤ G)
     (φ : H.EdgeLabeling α) : Prop :=
   ∀ e : G.edgeSet, ∃ c : α, ∃! e' : H.edgeSet,
-    (⟨e'.1, edgeSet_mono hHG e'.2⟩ : G.edgeSet) ∈ G.closedEdgeNeighborSet e ∧ φ e' = c
+    (⟨e'.val, edgeSet_mono hHG e'.property⟩ : G.edgeSet) ∈ G.closedEdgeNeighborSet e ∧ φ e' = c
 
 /-- Definitional expansion of `SimpleGraph.IsSubgraphConflictFreeEdgeColoring`. -/
 lemma isSubgraphConflictFreeEdgeColoring_def {G H : SimpleGraph V} (hHG : H ≤ G)
     (φ : H.EdgeLabeling α) :
     G.IsSubgraphConflictFreeEdgeColoring hHG φ =
       (∀ e : G.edgeSet, ∃ c : α, ∃! e' : H.edgeSet,
-        (⟨e'.1, edgeSet_mono hHG e'.2⟩ : G.edgeSet) ∈ G.closedEdgeNeighborSet e ∧ φ e' = c) := rfl
+        (⟨e'.val, edgeSet_mono hHG e'.property⟩ : G.edgeSet) ∈ G.closedEdgeNeighborSet e ∧
+            φ e' = c) := rfl
 
 /-- Logical characterization of `SimpleGraph.IsSubgraphConflictFreeEdgeColoring`. -/
 @[simp, grind =]
@@ -62,7 +68,8 @@ lemma isSubgraphConflictFreeEdgeColoring_iff {G H : SimpleGraph V} {hHG : H ≤ 
     {φ : H.EdgeLabeling α} :
     G.IsSubgraphConflictFreeEdgeColoring hHG φ ↔
       ∀ e : G.edgeSet, ∃ c : α, ∃! e' : H.edgeSet,
-        (⟨e'.1, edgeSet_mono hHG e'.2⟩ : G.edgeSet) ∈ G.closedEdgeNeighborSet e ∧ φ e' = c :=
+        (⟨e'.val, edgeSet_mono hHG e'.property⟩ : G.edgeSet) ∈ G.closedEdgeNeighborSet e ∧
+            φ e' = c :=
   Iff.rfl
 
 /-- Post-composing a subgraph conflict-free edge coloring with an injective map on colors
@@ -119,16 +126,16 @@ theorem IsSubgraphConflictFreeEdgeColorable.isConflictFreeEdgeColorable_succ {G 
   classical
   obtain ⟨H, hHG, φ, hφ⟩ := h
   let ψ : G.EdgeLabeling (Fin (k + 1)) := fun e ↦
-    if he : e.1 ∈ H.edgeSet then (φ ⟨e.1, he⟩).castSucc else Fin.last k
+    if he : e.val ∈ H.edgeSet then (φ ⟨e.val, he⟩).castSucc else Fin.last k
   refine ⟨ψ, fun e ↦ ?_⟩
   obtain ⟨c, e₀, ⟨he₀, hc⟩, huniq⟩ := hφ e
-  refine ⟨c.castSucc, ⟨e₀.1, edgeSet_mono hHG e₀.2⟩, ⟨he₀, ?_⟩, fun e' ⟨he', hcol⟩ ↦ ?_⟩
+  refine ⟨c.castSucc, ⟨e₀.val, edgeSet_mono hHG e₀.property⟩, ⟨he₀, ?_⟩, fun e' ⟨he', hcol⟩ ↦ ?_⟩
   · dsimp only [ψ]; split_ifs with hmem
     · exact congrArg Fin.castSucc hc
-    · exact False.elim (hmem e₀.2)
+    · exact False.elim (hmem e₀.property)
   · dsimp only [ψ] at hcol; split_ifs at hcol with he'H
     · exact Subtype.ext (congrArg (Subtype.val : H.edgeSet → Sym2 V)
-        (huniq ⟨e'.1, he'H⟩ ⟨he', Fin.castSucc_injective k hcol⟩))
+        (huniq ⟨e'.val, he'H⟩ ⟨he', Fin.castSucc_injective k hcol⟩))
     · exact False.elim ((Fin.castSucc_lt_last c).ne' hcol)
 
 /-- `G` is `0`-subgraph-conflict-free edge-colorable if and only if `G = ⊥`. -/
@@ -166,7 +173,7 @@ theorem isSubgraphConflictFreeEdgeColorable_one_iff (G : SimpleGraph V) :
     G.IsSubgraphConflictFreeEdgeColorable 1 ↔
       ∃ F : Set G.edgeSet, G.IsEfficientEdgeDominatingSet F := by
   refine ⟨fun ⟨H, hHG, _, hφ⟩ ↦ ?_, fun ⟨F, hF⟩ ↦ ?_⟩
-  · refine ⟨{f : G.edgeSet | f.1 ∈ H.edgeSet}, fun e ↦ ?_⟩
+  · refine ⟨{f : G.edgeSet | f.val ∈ H.edgeSet}, fun e ↦ ?_⟩
     obtain ⟨_, ⟨f₀, hf₀H⟩, ⟨hf₀_mem, _⟩, huniq⟩ := hφ e
     refine ⟨⟨f₀, edgeSet_mono hHG hf₀H⟩, ⟨hf₀_mem, hf₀H⟩, fun ⟨f', _⟩ ⟨hf'_mem, hf'H⟩ ↦ ?_⟩
     exact Subtype.ext (congrArg (Subtype.val : H.edgeSet → Sym2 V)
@@ -175,7 +182,7 @@ theorem isSubgraphConflictFreeEdgeColorable_one_iff (G : SimpleGraph V) :
     have hHG : H ≤ G := fun u v huv ↦ by
       rw [fromEdgeSet_adj] at huv; obtain ⟨⟨⟨_, he'G⟩, _, rfl⟩, _⟩ := huv
       exact G.mem_edgeSet.mp he'G
-    have hmemH : ∀ f : G.edgeSet, f.1 ∈ H.edgeSet ↔ f ∈ F := by
+    have hmemH : ∀ f : G.edgeSet, f.val ∈ H.edgeSet ↔ f ∈ F := by
       rintro ⟨f, hfG⟩; induction f using Sym2.ind with
       | _ u v =>
         rw [mem_edgeSet, fromEdgeSet_adj]
@@ -184,7 +191,7 @@ theorem isSubgraphConflictFreeEdgeColorable_one_iff (G : SimpleGraph V) :
           fun hfF ↦ ⟨⟨⟨s(u, v), hfG⟩, hfF, rfl⟩, G.ne_of_adj hfG⟩⟩
     refine ⟨H, hHG, fun _ ↦ 0, fun e ↦ ?_⟩
     obtain ⟨f₀, ⟨hf₀_nbhd, hf₀F⟩, huniq⟩ := hF e
-    refine ⟨0, ⟨f₀.1, (hmemH f₀).mpr hf₀F⟩, ⟨hf₀_nbhd, rfl⟩, fun ⟨f', hf'H⟩ ⟨hf'_nbhd, _⟩ ↦ ?_⟩
+    refine ⟨0, ⟨f₀.val, (hmemH f₀).mpr hf₀F⟩, ⟨hf₀_nbhd, rfl⟩, fun ⟨f', hf'H⟩ ⟨hf'_nbhd, _⟩ ↦ ?_⟩
     exact Subtype.ext (congrArg (Subtype.val : G.edgeSet → Sym2 V) (huniq
       ⟨f', edgeSet_mono hHG hf'H⟩ ⟨hf'_nbhd, (hmemH ⟨f', edgeSet_mono hHG hf'H⟩).mp hf'H⟩))
 
@@ -206,8 +213,8 @@ private lemma isSubgraphConflictFreeEdgeColorable_of_iso {G : SimpleGraph V} {G'
   refine ⟨H', hH'G', φ.pullback fH.toHom, fun e' ↦ ?_⟩
   obtain ⟨c, e₀, ⟨he₀, hc⟩, huniq⟩ := hφ (f.symm.toHom.mapEdgeSet e')
   let e₀' : H'.edgeSet := fH.symm.toHom.mapEdgeSet e₀
-  have hmap_val : (⟨e₀'.1, edgeSet_mono hH'G' e₀'.2⟩ : G'.edgeSet) =
-      f.toHom.mapEdgeSet ⟨e₀.1, edgeSet_mono hHG e₀.2⟩ :=
+  have hmap_val : (⟨e₀'.val, edgeSet_mono hH'G' e₀'.property⟩ : G'.edgeSet) =
+      f.toHom.mapEdgeSet ⟨e₀.val, edgeSet_mono hHG e₀.property⟩ :=
     Subtype.ext (by rcases e₀ with ⟨e₀, _⟩; induction e₀ using Sym2.ind with | _ u v => rfl)
   refine ⟨c, e₀', ⟨?_, ?_⟩, fun e₁' ⟨he₁', hcol₁⟩ ↦ ?_⟩
   · rw [hmap_val]; obtain ⟨v, hv₁, hv₂⟩ := he₀; obtain ⟨w, hw, rfl⟩ := Sym2.mem_map.mp hv₁
@@ -218,13 +225,13 @@ private lemma isSubgraphConflictFreeEdgeColorable_of_iso {G : SimpleGraph V} {G'
       induction e₀ using Sym2.ind with | _ u v => change s(f.symm (f u), f.symm (f v)) = _; simp)
     exact hinv.symm ▸ hc
   · let e₁ : H.edgeSet := fH.toHom.mapEdgeSet e₁'
-    have he₁_mem : (⟨e₁.1, edgeSet_mono hHG e₁.2⟩ : G.edgeSet) ∈
+    have he₁_mem : (⟨e₁.val, edgeSet_mono hHG e₁.property⟩ : G.edgeSet) ∈
         G.closedEdgeNeighborSet (f.symm.toHom.mapEdgeSet e') :=
       let ⟨w, hw₁, hw₂⟩ := he₁'
       ⟨f.symm w, Sym2.mem_map.mpr ⟨_, hw₁, rfl⟩, Sym2.mem_map.mpr ⟨_, hw₂, rfl⟩⟩
-    have hval : Sym2.map f.symm e₁'.1 = e₀.1 :=
+    have hval : Sym2.map f.symm e₁'.val = e₀.val :=
       congrArg (Subtype.val : H.edgeSet → Sym2 V) (huniq e₁ ⟨he₁_mem, hcol₁⟩)
-    apply Subtype.ext; change e₁'.1 = Sym2.map f e₀.1; rw [← hval]
+    apply Subtype.ext; change e₁'.val = Sym2.map f e₀.val; rw [← hval]
     rcases e₁' with ⟨e₁', _⟩; induction e₁' using Sym2.ind with | _ u' v' => simp
 
 /-- Graph isomorphisms preserve and reflect `SimpleGraph.IsSubgraphConflictFreeEdgeColorable`. -/
@@ -247,21 +254,22 @@ theorem isSubgraphConflictFreeEdgeColorable_iff_forall_connectedComponent (G : S
     refine ⟨Hc, hHc, φ.pullback homHc, fun e ↦ ?_⟩
     obtain ⟨col, e₀, ⟨he₀, hcol⟩, huniq⟩ := hφ (c.toSimpleGraph_hom.mapEdgeSet e)
     obtain ⟨e₀_c, he₀_c, he₀_map⟩ :=
-      (mem_closedEdgeNeighborSet_toSimpleGraph_hom_iff c e ⟨e₀.1, edgeSet_mono hHG e₀.2⟩).mp he₀
-    have he₀_Hc : e₀_c.1 ∈ Hc.edgeSet := by
+      (mem_closedEdgeNeighborSet_toSimpleGraph_hom_iff c e ⟨e₀.val, edgeSet_mono hHG
+          e₀.property⟩).mp he₀
+    have he₀_Hc : e₀_c.val ∈ Hc.edgeSet := by
       rcases e₀_c with ⟨e₀_c, _⟩; induction e₀_c using Sym2.ind with
       | _ u v =>
-        have hval : s(u.1, v.1) = e₀.1 := congrArg (Subtype.val : G.edgeSet → Sym2 V) he₀_map
-        exact H.mem_edgeSet.mp (hval ▸ e₀.2)
-    let e₀' : Hc.edgeSet := ⟨e₀_c.1, he₀_Hc⟩
+        have hval : s(u.val, v.val) = e₀.val := congrArg (Subtype.val : G.edgeSet → Sym2 V) he₀_map
+        exact H.mem_edgeSet.mp (hval ▸ e₀.property)
+    let e₀' : Hc.edgeSet := ⟨e₀_c.val, he₀_Hc⟩
     have hmap₀ : homHc.mapEdgeSet e₀' = e₀ :=
       Subtype.ext (congrArg (Subtype.val : G.edgeSet → Sym2 V) he₀_map)
     refine ⟨col, e₀', ⟨he₀_c, by change φ (homHc.mapEdgeSet e₀') = col; exact hmap₀.symm ▸ hcol⟩,
         fun e₁' ⟨he₁', hcol₁⟩ ↦ ?_⟩
-    have hmem₁ : (⟨(homHc.mapEdgeSet e₁').1, edgeSet_mono hHG (homHc.mapEdgeSet e₁').2⟩ :
+    have hmem₁ : (⟨(homHc.mapEdgeSet e₁').val, edgeSet_mono hHG (homHc.mapEdgeSet e₁').property⟩ :
         G.edgeSet) ∈ G.closedEdgeNeighborSet (c.toSimpleGraph_hom.mapEdgeSet e) :=
       (mem_closedEdgeNeighborSet_toSimpleGraph_hom_iff c e _).mpr
-        ⟨⟨e₁'.1, edgeSet_mono hHc e₁'.2⟩, he₁', Subtype.ext (by
+        ⟨⟨e₁'.val, edgeSet_mono hHc e₁'.property⟩, he₁', Subtype.ext (by
           rcases e₁' with ⟨e₁', _⟩; induction e₁' using Sym2.ind with | _ u v => rfl)⟩
     have heq : homHc.mapEdgeSet e₁' = homHc.mapEdgeSet e₀' :=
       (huniq (homHc.mapEdgeSet e₁') ⟨hmem₁, hcol₁⟩).trans hmap₀.symm
@@ -307,7 +315,8 @@ theorem isSubgraphConflictFreeEdgeColorable_iff_forall_connectedComponent (G : S
         (congrArg (φ_c (G.connectedComponentMk u)) (Subtype.ext Sym2.eq_swap))
     let φ : H.EdgeLabeling (Fin k) := EdgeLabeling.mk f hf_symm
     have hφ_mk : ∀ (c : G.ConnectedComponent) (u v : c) (huv : (Hc c).Adj u v),
-        φ ⟨s(u.1, v.1), (hH_iff c u.1 v.1 u.2 v.2).mpr huv⟩ = φ_c c ⟨s(u, v), huv⟩ := by
+        φ ⟨s(u.val, v.val), (hH_iff c u.val v.val u.property v.property).mpr huv⟩ =
+            φ_c c ⟨s(u, v), huv⟩ := by
       intro c ⟨u, hu⟩ ⟨v, hv⟩ huv
       rw [← EdgeLabeling.get_eq φ u v ((hH_iff c u v hu hv).mpr huv), EdgeLabeling.get_mk]
       exact hg_congr (hu : G.connectedComponentMk u = c) u v _ _ hu hv _ huv
@@ -321,7 +330,8 @@ theorem isSubgraphConflictFreeEdgeColorable_iff_forall_connectedComponent (G : S
       obtain ⟨col, ⟨e₀_c, he₀_c⟩, ⟨he₀_mem, hcol⟩, huniq⟩ := hφ_c c e_c
       induction e₀_c using Sym2.ind with
       | _ x y =>
-        let e₀H : H.edgeSet := ⟨s(x.1, y.1), (hH_iff c x.1 y.1 x.2 y.2).mpr he₀_c⟩
+        let e₀H : H.edgeSet :=
+            ⟨s(x.val, y.val), (hH_iff c x.val y.val x.property y.property).mpr he₀_c⟩
         refine ⟨col, e₀H, ⟨?_, (hφ_mk c x y he₀_c).trans hcol⟩,
             fun ⟨e₁, he₁H⟩ ⟨he₁_mem, hcol₁⟩ ↦ ?_⟩
         · rw [← hmap_e]
@@ -333,9 +343,9 @@ theorem isSubgraphConflictFreeEdgeColorable_iff_forall_connectedComponent (G : S
               ⟨e₁, edgeSet_mono hHG he₁H⟩).mp he₁_mem
           induction e₁_c using Sym2.ind with
           | _ a b =>
-            have hval : s(a.1, b.1) = e₁ := congrArg (Subtype.val : G.edgeSet → Sym2 V) he₁_map
+            have hval : s(a.val, b.val) = e₁ := congrArg (Subtype.val : G.edgeSet → Sym2 V) he₁_map
             subst hval
-            have hab_Hc : (Hc c).Adj a b := (hH_iff c a.1 b.1 a.2 b.2).mp he₁H
+            have hab_Hc : (Hc c).Adj a b := (hH_iff c a.val b.val a.property b.property).mp he₁H
             have heq_c : (⟨s(a, b), hab_Hc⟩ : (Hc c).edgeSet) = ⟨s(x, y), he₀_c⟩ :=
               huniq ⟨s(a, b), hab_Hc⟩ ⟨he₁_c_mem, (hφ_mk c a b hab_Hc).symm.trans hcol₁⟩
             exact Subtype.ext (congrArg (Sym2.map (Subtype.val : c → V))
@@ -363,7 +373,7 @@ theorem isSubgraphConflictFreeEdgeColorable_iff_subgraph (G : SimpleGraph V) (k 
       induction e₁ using Sym2.ind with | _ x y =>
         exact Subtype.ext (Sym2.map.injective Subtype.val_injective
           (congrArg (Subtype.val : H₀.edgeSet → Sym2 V)
-            (huniq ⟨s(x.1, y.1), he₁⟩ ⟨he₁_mem, hcol₁⟩)))
+            (huniq ⟨s(x.val, y.val), he₁⟩ ⟨he₁_mem, hcol₁⟩)))
   · let f : ∀ u v : V, H.spanningCoe.Adj u v → Fin k := fun u v huv ↦
       φ ⟨s(⟨u, H.edge_vert huv⟩, ⟨v, H.edge_vert huv.symm⟩), huv⟩
     have hf_symm : ∀ (u v : V) (huv : H.spanningCoe.Adj u v), f v u huv.symm = f u v huv :=
@@ -372,7 +382,7 @@ theorem isSubgraphConflictFreeEdgeColorable_iff_subgraph (G : SimpleGraph V) (k 
     obtain ⟨c, ⟨e₀, he₀⟩, ⟨he₀_mem, hc⟩, huniq⟩ := hφ e
     induction e₀ using Sym2.ind with
     | _ u v =>
-      refine ⟨c, ⟨s(u.1, v.1), he₀⟩, ⟨he₀_mem, hc⟩, fun ⟨e₁, he₁⟩ ⟨he₁_mem, hcol₁⟩ ↦ ?_⟩
+      refine ⟨c, ⟨s(u.val, v.val), he₀⟩, ⟨he₀_mem, hc⟩, fun ⟨e₁, he₁⟩ ⟨he₁_mem, hcol₁⟩ ↦ ?_⟩
       induction e₁ using Sym2.ind with | _ x y =>
         have hxy : H.Adj x y := he₁
         have heq := huniq
@@ -390,33 +400,34 @@ theorem isSubgraphConflictFreeEdgeColorable_iff_option (G : SimpleGraph V) (k : 
   classical
   refine ⟨fun ⟨H, hHG, φ, hφ⟩ ↦ ?_, fun ⟨ψ, hψ⟩ ↦ ?_⟩
   · let ψ : G.EdgeLabeling (Option (Fin k)) := fun f ↦
-      if hf : f.1 ∈ H.edgeSet then some (φ ⟨f.1, hf⟩) else none
+      if hf : f.val ∈ H.edgeSet then some (φ ⟨f.val, hf⟩) else none
     refine ⟨ψ, fun e ↦ ?_⟩
     obtain ⟨c, e₀, ⟨he₀, hc⟩, huniq⟩ := hφ e
-    refine ⟨c, ⟨e₀.1, edgeSet_mono hHG e₀.2⟩, ⟨he₀, ?_⟩, fun f ⟨hf_mem, hf_col⟩ ↦ ?_⟩
+    refine ⟨c, ⟨e₀.val, edgeSet_mono hHG e₀.property⟩, ⟨he₀, ?_⟩, fun f ⟨hf_mem, hf_col⟩ ↦ ?_⟩
     · dsimp only [ψ]; split_ifs with hmem
       · exact congrArg some hc
-      · exact False.elim (hmem e₀.2)
+      · exact False.elim (hmem e₀.property)
     · dsimp only [ψ] at hf_col; split_ifs at hf_col with hfH
       · exact Subtype.ext (congrArg (Subtype.val : H.edgeSet → Sym2 V)
-          (huniq ⟨f.1, hfH⟩ ⟨hf_mem, Option.some.inj hf_col⟩))
+          (huniq ⟨f.val, hfH⟩ ⟨hf_mem, Option.some.inj hf_col⟩))
   · let H : SimpleGraph V := SimpleGraph.fromEdgeSet {e' : Sym2 V | ∃ f : G.edgeSet,
-      f.1 = e' ∧ (ψ f).isSome}
+      f.val = e' ∧ (ψ f).isSome}
     have hHG : H ≤ G := fun u v huv ↦ by
       rw [fromEdgeSet_adj] at huv; obtain ⟨⟨⟨_, he'G⟩, rfl, _⟩, _⟩ := huv
       exact G.mem_edgeSet.mp he'G
-    have hmemH : ∀ f : G.edgeSet, f.1 ∈ H.edgeSet ↔ (ψ f).isSome := by
+    have hmemH : ∀ f : G.edgeSet, f.val ∈ H.edgeSet ↔ (ψ f).isSome := by
       rintro ⟨f, hfG⟩; induction f using Sym2.ind with | _ u v =>
         rw [mem_edgeSet, fromEdgeSet_adj]
         exact ⟨fun ⟨⟨⟨f', hf'G⟩, hval, hsome⟩, _⟩ ↦
           (Subtype.ext hval : (⟨f', hf'G⟩ : G.edgeSet) = ⟨s(u, v), hfG⟩) ▸ hsome,
           fun hsome ↦ ⟨⟨⟨s(u, v), hfG⟩, rfl, hsome⟩, G.ne_of_adj hfG⟩⟩
     let φ : H.EdgeLabeling (Fin k) := fun e' ↦
-      (ψ ⟨e'.1, edgeSet_mono hHG e'.2⟩).get ((hmemH ⟨e'.1, edgeSet_mono hHG e'.2⟩).mp e'.2)
+      (ψ ⟨e'.val, edgeSet_mono hHG e'.property⟩).get
+          ((hmemH ⟨e'.val, edgeSet_mono hHG e'.property⟩).mp e'.property)
     refine ⟨H, hHG, φ, fun e ↦ ?_⟩
     obtain ⟨c, f₀, ⟨hf₀_mem, hf₀_col⟩, huniq⟩ := hψ e
-    have hf₀H : f₀.1 ∈ H.edgeSet := (hmemH f₀).mpr (by simp [hf₀_col])
-    refine ⟨c, ⟨f₀.1, hf₀H⟩, ⟨hf₀_mem, Option.some_inj.mp (by dsimp only [φ]; simp [hf₀_col])⟩,
+    have hf₀H : f₀.val ∈ H.edgeSet := (hmemH f₀).mpr (by simp [hf₀_col])
+    refine ⟨c, ⟨f₀.val, hf₀H⟩, ⟨hf₀_mem, Option.some_inj.mp (by dsimp only [φ]; simp [hf₀_col])⟩,
         fun ⟨f', hf'H⟩ ⟨hf'_mem, hf'_col⟩ ↦ ?_⟩
     have hf'_some : ψ ⟨f', edgeSet_mono hHG hf'H⟩ = some c := by
       rw [← hf'_col]; dsimp only [φ]; exact (Option.some_get _).symm

@@ -11,23 +11,26 @@ import PaperLib.Analysis.GradientFlow.EVIFunctional.Asymptotics
 import PaperLib.Analysis.GradientFlow.EVIFunctional.Basic
 import PaperLib.Analysis.GradientFlow.EVIGeneration.Converse
 import PaperLib.Analysis.GradientFlow.EVIRegularity
-import PaperLib.Analysis.Variational.DirectMethod
 import PaperLib.Optimization.MonotoneOperator.PairMonotonicity.WeakConvergence
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.Analysis.Convex.Uniform.Basic
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Liminf
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Subdifferential Differential Inclusions, Minimal Selection, and Bruck Asymptotics
 
 Hilbert-space subdifferential gradient flows `u'(t) + ∂φ(u(t)) ∋ 0` for proper, lower
-semicontinuous, convex extended-real functionals `φ : H → EReal` (Brézis 1973, Theorems 3.1 and
+semicontinuous, convex extended-real functionals `φ: H → EReal` (Brézis 1973, Theorems 3.1 and
 3.11; Bruck 1975; Aubin–Cellina, Ch. 3.2):
 
 1. **Metric projection & `Γ₀(H)` bridges**: identification of `TauCeti.minimalSubgradient` with
@@ -52,12 +55,12 @@ semicontinuous, convex extended-real functionals `φ : H → EReal` (Brézis 197
 
 ## Main declarations
 
-- **Metric projection & `Γ₀(H)` bridges** (`\label{prop:subdiff-flow-metric-proj}`):
+- **Metric projection & `Γ₀(H)` bridges**:
   `MonotoneOperator.inGamma0_iff_isProper`, `MonotoneOperator.isProper_of_inGamma0`,
   `MonotoneOperator.minimalSubgradient_eq_metricProj`,
   `MonotoneOperator.minimalSubgradient_zero_eq_metricProj`.
 - **Contraction, uniqueness & Brézis–Komura equivalence**
-  (`\label{thm:subdiff-flow-brezis-komura}`):
+:
   `MonotoneOperator.mem_closure_ne_top_zero_of_isSubdifferentialGradientCurve`,
   `MonotoneOperator.antitoneOn_norm_sub_of_isSubdifferentialGradientCurve`,
   `MonotoneOperator.eqOn_of_isSubdifferentialGradientCurve`,
@@ -69,7 +72,7 @@ semicontinuous, convex extended-real functionals `φ : H → EReal` (Brézis 197
   `MonotoneOperator.eq_eviFlow_of_isSubdifferentialGradientCurve`,
   `MonotoneOperator.existsUnique_isSubdifferentialGradientCurve_of_mem_closure`.
 - **Minimal selection, right-continuity & Lipschitz**
-  (`\label{thm:subdiff-flow-minimal-selection}`):
+:
   `MonotoneOperator.subdifferential_nonempty_of_isEVISolution_pos`,
   `MonotoneOperator.subdifferential_nonempty_of_isEVISolution_nonneg_of_zero`,
   `MonotoneOperator.norm_sub_le_norm_minimalSubgradient_mul_of_isEVISolution`,
@@ -87,7 +90,7 @@ semicontinuous, convex extended-real functionals `φ : H → EReal` (Brézis 197
   `MonotoneOperator.continuousAt_minimalSubgradient_of_continuousAt_norm`,
   `MonotoneOperator.hasDerivAt_neg_minimalSubgradient_of_continuousAt_norm`,
   `MonotoneOperator.countable_not_hasDerivAt_of_isEVISolution`.
-- **Bruck–Brézis asymptotic convergence** (`\label{thm:subdiff-flow-bruck-asymptotics}`):
+- **Bruck–Brézis asymptotic convergence**:
   `MonotoneOperator.antitoneOn_norm_sub_of_isMin_of_isEVISolution`,
   `MonotoneOperator.tendsto_apply_iInf_of_isSubdifferentialGradientCurve`,
   `MonotoneOperator.existsUnique_tendsto_toWeakSpace_of_isEVISolution`,
@@ -95,7 +98,7 @@ semicontinuous, convex extended-real functionals `φ : H → EReal` (Brézis 197
   `MonotoneOperator.exists_tendsto_toWeakSpace_of_inGamma0`,
   `MonotoneOperator.exists_tendsto_atTop_of_properSpace_of_isEVISolution`,
   `MonotoneOperator.exists_tendsto_atTop_of_properSpace_of_inGamma0`.
-- **Nonsmooth & unattained-minimum witnesses** (`\label{prop:subdiff-flow-witnesses}`):
+- **Nonsmooth & unattained-minimum witnesses**:
   `MonotoneOperator.absPotential`, `MonotoneOperator.absPotential_def`,
   `MonotoneOperator.absPotential_apply`, `MonotoneOperator.absFlowTrajectory`,
   `MonotoneOperator.absFlowTrajectory_def`, `MonotoneOperator.absFlowTrajectory_apply`,
@@ -110,6 +113,12 @@ semicontinuous, convex extended-real functionals `φ : H → EReal` (Brézis 197
   `MonotoneOperator.isSubdifferentialGradientCurve_expNegFlowTrajectory`,
   `MonotoneOperator.isEVISolution_expNegFlowTrajectory`,
   `MonotoneOperator.expNegFlowTrajectory_divergence_witness`.
+
+## References
+
+* Gabriel P. Langlois, Akwum Onwunta, Jérôme Darbon, *Continuous-time analysis and algorithms
+  for linear and convex quadratic programs via exactly solvable differential inclusions*,
+  arXiv:2610.30300 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -355,8 +364,7 @@ private lemma exists_weak_subseq_norm_le {v : ℕ → H} {R : ℝ} (hR : ∀ n, 
     fun n ↦ mem_image_of_mem _ (mem_closedBall_zero_iff.mpr (hR n))
   refine ⟨w, k, hk, mem_closedBall_zero_iff.mp hw, fun y ↦ ?_⟩
   have heval : Tendsto (fun n ↦ ⟪y, v (k n)⟫_ℝ) atTop (𝓝 ⟪y, w⟫_ℝ) :=
-    ((WeakBilin.eval_continuous (topDualPairing ℝ H).flip (innerSL ℝ y)).tendsto
-      (toWeakSpace ℝ H w)).comp hlim
+    (TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mp hlim) (innerSL ℝ y)
   simpa only [real_inner_comm y] using heval
 
 omit [CompleteSpace H] in
@@ -985,13 +993,22 @@ private lemma opial_along_tendsto_atTop {φ : H → EReal} {u : ℝ → H}
     {τ : ℕ → ℝ} (hτ : Tendsto τ atTop atTop) :
     ∃! xStar : H, xStar ∈ {z : H | ∀ y : H, φ z ≤ φ y} ∧
       Tendsto (fun n ↦ toWeakSpace ℝ H (u (τ n))) atTop (𝓝 (toWeakSpace ℝ H xStar)) := by
-  have hwlsc := hlsc.isWeakSeqLowerSemicontinuous_of_convex_epigraph hconv
+  have hquasi : QuasiconvexOn ℝ univ φ := fun a ↦ by
+    cases a with
+    | bot => exact fun x hx ↦ False.elim (hφ.ne_bot x (le_bot_iff.mp hx.2))
+    | top => exact fun _ _ _ _ _ _ _ _ _ ↦ ⟨mem_univ _, le_top⟩
+    | coe r =>
+      intro x hx y hy s t hs ht hst
+      have hsr : s * r + t * r = r := by linear_combination r * hst
+      exact ⟨mem_univ _, by
+        simpa only [Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul, hsr, mem_ofPred_eq] using
+          hconv (x := (x, r)) (y := (y, r)) hx.2 hy.2 hs ht hst⟩
   refine PaperLib.MonotoneOperator.opial_tendsto_toWeakSpace_of_tendsto_norm_sub hS
     (x := fun n ↦ u (τ n)) (fun z hz ↦ ?_) (fun ν hν w hw_weak ↦ ?_)
   · have hant := antitoneOn_norm_sub_of_isMin_of_isEVISolution hφ hlsc hu hz
     let g : Ici (0 : ℝ) → ℝ := fun t ↦ ‖u t - z‖
     have hlim_sub : Tendsto g atTop (𝓝 (⨅ t : Ici (0 : ℝ), g t)) :=
-      tendsto_atTop_ciInf (fun a b hab ↦ hant a.2 b.2 hab)
+      tendsto_atTop_ciInf (fun a b hab ↦ hant a.property b.property hab)
         ⟨0, forall_mem_range.mpr fun _ ↦ norm_nonneg _⟩
     have hlim_all : Tendsto (fun t : ℝ ↦ ‖u t - z‖) atTop (𝓝 (⨅ t : Ici (0 : ℝ), g t)) :=
       Metric.tendsto_atTop.mpr fun ε hε ↦ by
@@ -1001,7 +1018,8 @@ private lemma opial_along_tendsto_atTop {φ : H → EReal} {u : ℝ → H}
     exact ⟨⨅ t : Ici (0 : ℝ), g t, hlim_all.comp hτ⟩
   · have hφ_sub := (hu.tendsto_apply_iInf_of_zero hlsc).comp (hτ.comp hν.tendsto_atTop)
     have hle : φ w ≤ ⨅ y : H, φ y :=
-      ((TauCeti.isWeakSeqLowerSemicontinuous_iff.mp hwlsc) hw_weak).trans_eq hφ_sub.liminf_eq
+      (hquasi.le_liminf_of_tendsto_weak (hlsc.lowerSemicontinuousWithinAt univ w)
+        (Eventually.of_forall fun _ ↦ mem_univ _) hw_weak).trans_eq hφ_sub.liminf_eq
     exact fun y ↦ hle.trans (iInf_le φ y)
 
 /-- **Bruck's weak convergence theorem (uniqueness form).** When `{z : H | ∀ y, φ z ≤ φ y}` is
@@ -1375,15 +1393,20 @@ theorem inGamma0_expNegPotential : VariationalAnalysis.InGamma0 expNegPotential 
     by rw [expNegPotential_def]
        exact (continuous_coe_real_ereal.comp
          (Real.continuous_exp.comp continuous_neg)).lowerSemicontinuous, ?_⟩
-  have hconv_exp : ConvexOn ℝ univ (fun x : ℝ ↦ Real.exp (-x)) :=
-    TauCeti.exp_neg_not_isNormCoercive_and_no_minimizer.1.convexOn
   intro ⟨x, rx⟩ hx ⟨y, ry⟩ hy a b ha hb hab
   simp only [Set.mem_ofPred_eq, expNegPotential_apply, Prod.snd_add, Prod.smul_snd, smul_eq_mul]
     at hx hy ⊢
   change ((Real.exp (-(a * x + b * y)) : ℝ) : EReal) ≤ ((a * rx + b * ry : ℝ) : EReal)
   rw [EReal.coe_le_coe_iff] at hx hy ⊢
-  exact (hconv_exp.2 trivial trivial ha hb hab).trans
-    (add_le_add (mul_le_mul_of_nonneg_left hx ha) (mul_le_mul_of_nonneg_left hy hb))
+  set z := a * x + b * y
+  have h1 := mul_le_mul_of_nonneg_left (Real.add_one_le_exp (z - x)) (Real.exp_pos (-z)).le
+  have h2 := mul_le_mul_of_nonneg_left (Real.add_one_le_exp (z - y)) (Real.exp_pos (-z)).le
+  rw [← Real.exp_add, show -z + (z - x) = -x by ring] at h1
+  rw [← Real.exp_add, show -z + (z - y) = -y by ring] at h2
+  have hcomb : a * (Real.exp (-z) * (z - x + 1)) + b * (Real.exp (-z) * (z - y + 1)) =
+      Real.exp (-z) := by linear_combination Real.exp (-z) * (z + 1) * hab
+  nlinarith [mul_le_mul_of_nonneg_left (h1.trans hx) ha,
+    mul_le_mul_of_nonneg_left (h2.trans hy) hb]
 
 private lemma neg_exp_neg_mem_subdifferential_expNegPotential (x : ℝ) :
     -Real.exp (-x) ∈ TauCeti.strongSubdifferential 0 expNegPotential x := by

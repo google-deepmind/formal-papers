@@ -73,6 +73,8 @@ types:
 - T. Lee and C. Kwon, *A short note on the robust combinatorial optimization problems with
   cardinality constrained uncertainty*, Computers & Operations Research 44 (2014), 1--4,
   DOI:10.1016/j.cor.2013.10.008.
+* Dennis Adelhütte, Frauke Liers, *Gamma counterparts for robust nonlinear combinatorial and
+  discrete optimization*, arXiv:2304.01688 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

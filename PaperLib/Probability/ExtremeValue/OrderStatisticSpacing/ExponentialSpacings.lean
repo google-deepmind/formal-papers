@@ -50,6 +50,8 @@ exact third central absolute moment of `expMeasure r`.
 * R. Pyke, *Spacings*, J. Roy. Statist. Soc. Ser. B 27 (1965), 395–449.
 * B. C. Arnold, N. Balakrishnan, and H. N. Nagaraja, *A First Course in Order Statistics*,
   Wiley, 1992, §4.6.
+* S. Daneshi, A. Nezakati, S. Tahmasebi, M. Longobardi, *Inaccuracy measures for concomitants of
+  GOS in Morgenstern family*, arXiv:2009.01800 (2020) (source licensed under CC0 1.0).
 -/
 
 public section

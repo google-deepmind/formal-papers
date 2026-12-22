@@ -50,6 +50,11 @@ multiplicative structure constants of the monic symmetric Jack polynomials `TauC
 - `TauCeti.normJackPoly`, `TauCeti.jackLRCoeff`, `TauCeti.normJackPoly_mul_eq_sum`,
   `TauCeti.sum_jackLRCoeff_eq_one`, `TauCeti.jackLRCoeff_eq_zero_of_sum_ne`,
   `TauCeti.jackLRCoeff_eq_zero_of_zero_lt`, `TauCeti.StanleyJackPositivityConjecture`.
+
+## References
+
+* Cesar Cuenca, Maciej Dołęga, *Discrete $N$-particle systems at high temperature through Jack
+  generating functions*, arXiv:2502.13098 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -158,9 +163,9 @@ theorem jackPoly_add_one {N : ℕ} {θ : ℝ} (hθ : 0 < θ) {lam : Fin N → �
         _ = shift f := by rw [hf σ]
     rw [evalCherednik_prod_X_mul, evalCherednik_jackPoly hθ hlam hshift_sym, mul_smul_comm]
     congr 1
-    have hcomp : (MvPolynomial.eval (fun i : Fin N ↦ (lam i : ℝ) - θ * (i.1 : ℝ))).comp
+    have hcomp : (MvPolynomial.eval (fun i : Fin N ↦ (lam i : ℝ) - θ * (i.val : ℝ))).comp
         shift.toRingHom =
-        MvPolynomial.eval (fun i : Fin N ↦ ((lam i + 1 : ℕ) : ℝ) - θ * (i.1 : ℝ)) := by
+        MvPolynomial.eval (fun i : Fin N ↦ ((lam i + 1 : ℕ) : ℝ) - θ * (i.val : ℝ)) := by
       refine MvPolynomial.ringHom_ext (fun r ↦ by simp [shift]) (fun i ↦ ?_)
       simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, shift, aeval_X,
         map_add, eval_X, map_one, Nat.cast_add, Nat.cast_one]
@@ -271,8 +276,8 @@ private lemma snoc_zero_cherednikOp {N : ℕ} (θ : ℝ) (i : Fin N)
     refine Finset.sum_bij (fun (j : Fin N) _ ↦ j.castSucc)
       (fun j hj ↦ mem_Iio.mpr (Fin.castSucc_lt_castSucc_iff.mpr (mem_Iio.mp hj)))
       (fun a _ b _ h ↦ Fin.castSucc_injective N h)
-      (fun j hj ↦ ⟨⟨j.1, lt_trans (Fin.lt_def.mp (mem_Iio.mp hj)) i.isLt⟩,
-        mem_Iio.mpr (Fin.lt_def.mpr (show j.1 < i.1 from Fin.lt_def.mp (mem_Iio.mp hj))), rfl⟩)
+      (fun j hj ↦ ⟨⟨j.val, lt_trans (Fin.lt_def.mp (mem_Iio.mp hj)) i.isLt⟩,
+        mem_Iio.mpr (Fin.lt_def.mpr (show j.val < i.val from Fin.lt_def.mp (mem_Iio.mp hj))), rfl⟩)
       (fun j _ ↦ by rw [snoc_zero_divDiff])
   have h2 : ∑ j > i.castSucc, φ (X j) * φ (divDiff i.castSucc j f) =
       ∑ j > i, X j * divDiff i j (φ f) := by
@@ -286,10 +291,10 @@ private lemma snoc_zero_cherednikOp {N : ℕ} (θ : ℝ) (i : Fin N)
       (fun j hj ↦ mem_erase.mpr ⟨(Fin.castSucc_lt_last j).ne,
         mem_Ioi.mpr (Fin.castSucc_lt_castSucc_iff.mpr (mem_Ioi.mp hj))⟩)
       (fun a _ b _ h ↦ Fin.castSucc_injective N h)
-      (fun j hj ↦ ⟨⟨j.1, Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp j.isLt)
+      (fun j hj ↦ ⟨⟨j.val, Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp j.isLt)
           fun h ↦ (mem_erase.mp hj).1 (Fin.ext h)⟩,
         mem_Ioi.mpr (Fin.lt_def.mpr
-          (show i.1 < j.1 from Fin.lt_def.mp (mem_Ioi.mp (mem_erase.mp hj).2))), rfl⟩)
+          (show i.val < j.val from Fin.lt_def.mp (mem_Ioi.mp (mem_erase.mp hj).2))), rfl⟩)
       (fun j _ ↦ by rw [show φ (X j.castSucc) = X j from by simp [φ], snoc_zero_divDiff])
   change φ (cherednikOp (N + 1) θ i.castSucc f) = cherednikOp N θ i (φ f)
   rw [cherednikOp_apply, cherednikOp_apply]
@@ -354,7 +359,7 @@ private lemma aeval_snoc_C_esymm {N : ℕ} (c : ℝ) (k : ℕ) :
   have hesymm_zero_of_lt : ∀ (M m : ℕ), M < m → esymm (Fin M) ℝ m = 0 := fun M m hm ↦ by
     rw [esymm_eq_sum_subtype]
     refine Finset.sum_eq_zero fun t _ ↦ ?_
-    have hcard : t.1.card ≤ M := by simpa using Finset.card_le_univ t.1
+    have hcard : t.val.card ≤ M := by simpa using Finset.card_le_univ t.val
     omega
   have hpoly : (Polynomial.X + Polynomial.C (C c : MvPolynomial (Fin N) ℝ)) *
       (∑ j ∈ Finset.range (N + 1),
@@ -387,7 +392,7 @@ private lemma aeval_snoc_C_esymm {N : ℕ} (c : ℝ) (k : ℕ) :
         aeval (Fin.snoc (X : Fin N → MvPolynomial (Fin N) ℝ) (C c))
           (esymm (Fin (N + 1)) ℝ k) := by
       rw [hcoeff_finset, Finset.sum_eq_single k]
-      · simp
+      · rw [Polynomial.coeff_C_mul_X_pow, ite_eq_left rfl]
       · intro j hj hjk
         rw [Polynomial.coeff_C_mul_X_pow, ite_eq_right_iff]
         intro heq; have hj' := Finset.mem_range.mp hj; omega
@@ -486,7 +491,7 @@ theorem aeval_snoc_zero_jackPoly {N : ℕ} {θ : ℝ} (hθ : 0 < θ) {lam : Fin 
       _ = φ (jackPoly (N + 1) θ lam0) := by rw [isSymmetric_jackPoly hθ _ σ']
   have heig : ∀ k : ℕ,
       evalCherednik N θ (esymm (Fin N) ℝ k) (φ (jackPoly (N + 1) θ lam0)) =
-        MvPolynomial.eval (fun i : Fin N ↦ (lam i : ℝ) - θ * (i.1 : ℝ)) (esymm (Fin N) ℝ k) •
+        MvPolynomial.eval (fun i : Fin N ↦ (lam i : ℝ) - θ * (i.val : ℝ)) (esymm (Fin N) ℝ k) •
           φ (jackPoly (N + 1) θ lam0) := by
     intro k
     induction k with
@@ -500,24 +505,24 @@ theorem aeval_snoc_zero_jackPoly {N : ℕ} {θ : ℝ} (hθ : 0 < θ) {lam : Fin 
         LinearMap.add_apply, mul_apply_eq_comp, map_smul] at h1
       have h2 : evalCherednik N θ (esymm (Fin N) ℝ (k' + 1)) (φ (jackPoly (N + 1) θ lam0)) +
           (-θ * (N : ℝ)) • evalCherednik N θ (esymm (Fin N) ℝ k') (φ (jackPoly (N + 1) θ lam0)) =
-          MvPolynomial.eval (fun i : Fin (N + 1) ↦ (lam0 i : ℝ) - θ * (i.1 : ℝ))
+          MvPolynomial.eval (fun i : Fin (N + 1) ↦ (lam0 i : ℝ) - θ * (i.val : ℝ))
             (esymm (Fin (N + 1)) ℝ (k' + 1)) • φ (jackPoly (N + 1) θ lam0) := by
         simpa only [Algebra.algebraMap_eq_smul_one, LinearMap.smul_apply, one_apply_eq_self]
           using h1
       have hev_split :
-          MvPolynomial.eval (fun i : Fin (N + 1) ↦ (lam0 i : ℝ) - θ * (i.1 : ℝ))
+          MvPolynomial.eval (fun i : Fin (N + 1) ↦ (lam0 i : ℝ) - θ * (i.val : ℝ))
             (esymm (Fin (N + 1)) ℝ (k' + 1)) =
-          MvPolynomial.eval (fun i : Fin N ↦ (lam i : ℝ) - θ * (i.1 : ℝ))
+          MvPolynomial.eval (fun i : Fin N ↦ (lam i : ℝ) - θ * (i.val : ℝ))
             (esymm (Fin N) ℝ (k' + 1)) +
-          (-θ * (N : ℝ)) * MvPolynomial.eval (fun i : Fin N ↦ (lam i : ℝ) - θ * (i.1 : ℝ))
+          (-θ * (N : ℝ)) * MvPolynomial.eval (fun i : Fin N ↦ (lam i : ℝ) - θ * (i.val : ℝ))
             (esymm (Fin N) ℝ k') := by
-        have hv := congrArg (MvPolynomial.eval fun i : Fin N ↦ (lam i : ℝ) - θ * (i.1 : ℝ))
+        have hv := congrArg (MvPolynomial.eval fun i : Fin N ↦ (lam i : ℝ) - θ * (i.val : ℝ))
           (aeval_snoc_C_esymm (-θ * (N : ℝ)) (k' + 1))
         simp only [eval_add, eval_mul, eval_C] at hv
         rw [← hv]
-        have hcomp : (MvPolynomial.eval (fun i : Fin N ↦ (lam i : ℝ) - θ * (i.1 : ℝ))).comp
+        have hcomp : (MvPolynomial.eval (fun i : Fin N ↦ (lam i : ℝ) - θ * (i.val : ℝ))).comp
             (aeval (Fin.snoc (X : Fin N → MvPolynomial (Fin N) ℝ) (C (-θ * (N : ℝ))))).toRingHom =
-            MvPolynomial.eval (fun i : Fin (N + 1) ↦ (lam0 i : ℝ) - θ * (i.1 : ℝ)) := by
+            MvPolynomial.eval (fun i : Fin (N + 1) ↦ (lam0 i : ℝ) - θ * (i.val : ℝ)) := by
           refine MvPolynomial.ringHom_ext (fun r ↦ by simp) (fun j ↦ ?_)
           induction j using Fin.lastCases with
           | last =>
@@ -567,16 +572,16 @@ theorem aeval_snoc_zero_jackPoly {N : ℕ} {θ : ℝ} (hθ : 0 < θ) {lam : Fin 
             rw [aeval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
               Finset.prod_eq_zero (mem_univ (Fin.last N)) (by rw [Fin.snoc_last, zero_pow hv]),
               mul_zero],
-            AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, coeff_monomial, eq_comm,
+            AddMonoidAlgebra.coeff_zero, zero_apply, coeff_monomial, eq_comm,
             ite_eq_right_iff]
           intro heq
           have hlast := DFunLike.congr_fun heq (Fin.last N)
           rw [Finsupp.mapDomain_of_notMem_range _ _
             (by rintro ⟨i, hi⟩; exact (Fin.castSucc_lt_last i).ne hi)] at hlast
-          exact absurd hlast hv
+          exact absurd hlast.symm hv
       | add p q hp hq =>
-        rw [map_add, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
-          Finsupp.add_apply, hp, hq]
+        rw [map_add, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add, add_apply,
+          add_apply, hp, hq]
     rw [hcoeff, coeff_jackPoly_self hθ hanti_snoc]
   exact eq_jackPoly_of_evalCherednik_esymm hθ hlam hsym heig hlead
 
@@ -588,11 +593,11 @@ section PartitionAndStable
 
 /-- The length-$N$ decreasing part tuple of a partition $\lambda \vdash n$, padded with zeros. -/
 @[expose] def partTuple (N : ℕ) {n : ℕ} (lam : n.Partition) : Fin N → ℕ :=
-  fun i ↦ (lam.parts.sort (· ≥ ·)).getD i.1 0
+  fun i ↦ (lam.parts.sort (· ≥ ·)).getD i.val 0
 
 /-- Definitional expansion of `TauCeti.partTuple`. -/
 theorem partTuple_def (N : ℕ) {n : ℕ} (lam : n.Partition) (i : Fin N) :
-    partTuple N lam i = (lam.parts.sort (· ≥ ·)).getD i.1 0 :=
+    partTuple N lam i = (lam.parts.sort (· ≥ ·)).getD i.val 0 :=
   rfl
 
 /-- `TauCeti.partTuple N lam` is antitone. -/
@@ -600,13 +605,13 @@ theorem antitone_partTuple (N : ℕ) {n : ℕ} (lam : n.Partition) : Antitone (p
   intro a b hab
   let l := lam.parts.sort (· ≥ ·)
   have hpair : l.Pairwise (· ≥ ·) := Multiset.pairwise_sort lam.parts (· ≥ ·)
-  change l.getD b.1 0 ≤ l.getD a.1 0
-  by_cases hb : b.1 < l.length
-  · have ha : a.1 < l.length := lt_of_le_of_lt (Fin.le_def.mp hab) hb
+  change l.getD b.val 0 ≤ l.getD a.val 0
+  by_cases hb : b.val < l.length
+  · have ha : a.val < l.length := lt_of_le_of_lt (Fin.le_def.mp hab) hb
     rw [List.getD_eq_getElem _ _ ha, List.getD_eq_getElem _ _ hb]
     rcases eq_or_lt_of_le (Fin.le_def.mp hab) with heq | hlt
     · simp [heq]
-    · exact List.pairwise_iff_getElem.mp hpair a.1 b.1 ha hb hlt
+    · exact List.pairwise_iff_getElem.mp hpair a.val b.val ha hb hlt
   · rw [List.getD_eq_default _ _ (not_lt.mp hb)]; exact Nat.zero_le _
 
 private lemma partTuple_snoc_zero (N : ℕ) {n : ℕ} (lam : n.Partition)
@@ -620,9 +625,9 @@ private lemma partTuple_snoc_zero (N : ℕ) {n : ℕ} (lam : n.Partition)
   | cast j => rw [partTuple_def, Fin.snoc_castSucc, partTuple_def, Fin.val_castSucc]
 
 private lemma sum_take_eq_sum_Iic {N : ℕ} {n : ℕ} (lam : n.Partition) (k : Fin N) :
-    ((lam.parts.sort (· ≥ ·)).take (k.1 + 1)).sum = ∑ t ∈ Iic k, partTuple N lam t := by
+    ((lam.parts.sort (· ≥ ·)).take (k.val + 1)).sum = ∑ t ∈ Iic k, partTuple N lam t := by
   let l := lam.parts.sort (· ≥ ·)
-  have htake : ∀ m : ℕ, (l.take m).sum = ∑ j : Fin m, l.getD j.1 0 := fun m ↦ by
+  have htake : ∀ m : ℕ, (l.take m).sum = ∑ j : Fin m, l.getD j.val 0 := fun m ↦ by
     induction m with
     | zero => simp
     | succ m ih =>
@@ -632,11 +637,12 @@ private lemma sum_take_eq_sum_Iic {N : ℕ} {n : ℕ} (lam : n.Partition) (k : F
           List.sum_singleton, List.getD_eq_getElem _ _ hm]
       · rw [List.take_of_length_le (by omega), List.take_of_length_le (not_lt.mp hm),
           List.getD_eq_default _ _ (not_lt.mp hm), add_zero]
-  rw [htake (k.1 + 1)]
-  refine Finset.sum_bij (fun (j : Fin (k.1 + 1)) _ ↦ (⟨j.1, lt_of_lt_of_le j.isLt k.isLt⟩ : Fin N))
+  rw [htake (k.val + 1)]
+  refine Finset.sum_bij (fun (j : Fin (k.val +
+      1)) _ ↦ (⟨j.val, lt_of_lt_of_le j.isLt k.isLt⟩ : Fin N))
     (fun j _ ↦ mem_Iic.mpr (Fin.le_def.mpr (Nat.lt_succ_iff.mp j.isLt)))
     (fun a _ b _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-    (fun t ht ↦ ⟨⟨t.1, Nat.lt_succ_of_le (Fin.le_def.mp (mem_Iic.mp ht))⟩, mem_univ _, rfl⟩)
+    (fun t ht ↦ ⟨⟨t.val, Nat.lt_succ_of_le (Fin.le_def.mp (mem_Iic.mp ht))⟩, mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)
 
 private lemma perm_partWeight_eq_partTuple (N : ℕ) {n : ℕ} (ν : n.Partition) :
@@ -646,8 +652,8 @@ private lemma perm_partWeight_eq_partTuple (N : ℕ) {n : ℕ} (ν : n.Partition
       Finsupp.equivFunOnFinite.symm (partTuple N ν) := by
   intro e; ext k
   rw [Finsupp.mapDomain_equiv_apply, partWeight_apply, YoungDiagram.rowLen_ofPartition]
-  change (ν.parts.sort (· ≥ ·)).getD (Fintype.equivFin (Fin N) (e.symm k)).1 0 = partTuple N ν k
-  have he : (Fintype.equivFin (Fin N) (e.symm k)).1 = k.1 := by
+  change (ν.parts.sort (· ≥ ·)).getD (Fintype.equivFin (Fin N) (e.symm k)).val 0 = partTuple N ν k
+  have he : (Fintype.equivFin (Fin N) (e.symm k)).val = k.val := by
     simp [e]
   rw [he, partTuple_def]
 
@@ -777,7 +783,7 @@ private lemma dominates_of_coeff_jackPolyPart_partWeight_ne_zero {N : ℕ} {θ :
 private noncomputable def jackPolyElem (N : ℕ) {θ : ℝ} (hθ : 0 < θ) (n : ℕ)
     (μ : {ν : n.Partition // ν.parts.card ≤ Fintype.card (Fin N)}) :
     symmetricHomogeneousSubmodule (Fin N) ℝ n :=
-  ⟨jackPolyPart N θ μ.1, jackPolyPart_mem_symmetricHomogeneousSubmodule hθ μ.1⟩
+  ⟨jackPolyPart N θ μ.val, jackPolyPart_mem_symmetricHomogeneousSubmodule hθ μ.val⟩
 
 open scoped PartitionLex in
 private theorem isUnit_det_jackPolyElem (N : ℕ) {θ : ℝ} (hθ : 0 < θ) (n : ℕ) :
@@ -787,13 +793,13 @@ private theorem isUnit_det_jackPolyElem (N : ℕ) {θ : ℝ} (hθ : 0 < θ) (n :
     rw [Module.Basis.toMatrix_apply, msymmBasis_repr_apply]
     by_contra hne
     have hdom := dominates_of_coeff_jackPolyPart_partWeight_ne_zero hθ
-      (by simpa using μ.2) (by simpa using ν.2) hne
+      (by simpa using μ.property) (by simpa using ν.property) hne
     exact absurd (Nat.Partition.lex_le_of_dominates hdom)
       (not_le.mpr (Subtype.coe_lt_coe.mpr hμν))
   have hdiag : ∏ ν, (msymmBasis (Fin N) ℝ n).toMatrix (jackPolyElem N hθ n) ν ν = 1 :=
     Finset.prod_eq_one fun ν _ ↦ by
       rw [Module.Basis.toMatrix_apply, msymmBasis_repr_apply]
-      exact coeff_jackPolyPart_partWeight_self hθ ν.1 (by simpa using ν.2)
+      exact coeff_jackPolyPart_partWeight_self hθ ν.val (by simpa using ν.property)
   rw [Module.Basis.det_apply, Matrix.det_of_isUpperTriangular htri, hdiag]
   exact isUnit_one
 
@@ -810,7 +816,7 @@ noncomputable def jackPolyBasis (N : ℕ) {θ : ℝ} (hθ : 0 < θ) (n : ℕ) :
 theorem coe_jackPolyBasis (N : ℕ) {θ : ℝ} (hθ : 0 < θ) (n : ℕ)
     (μ : {ν : n.Partition // ν.parts.card ≤ Fintype.card (Fin N)}) :
     ((jackPolyBasis N hθ n μ : symmetricHomogeneousSubmodule (Fin N) ℝ n) :
-      MvPolynomial (Fin N) ℝ) = jackPolyPart N θ μ.1 := by
+      MvPolynomial (Fin N) ℝ) = jackPolyPart N θ μ.val := by
   have h : jackPolyBasis N hθ n μ = jackPolyElem N hθ n μ := Module.Basis.mk_apply _ _ μ
   rw [h]; rfl
 
@@ -838,23 +844,29 @@ theorem SymmetricFunction.stableJackP_def {θ : ℝ} (hθ : 0 < θ) {n : ℕ} (l
     SymmetricFunction.stableJackP hθ lam = DirectSum.of _ n (TauCeti.stableJackP hθ lam) :=
   rfl
 
+private lemma rowLenWeight_ofPartition_eq_partTuple (n : ℕ) (μ : n.Partition) :
+    rowLenWeight n (YoungDiagram.ofPartition μ) = Finsupp.equivFunOnFinite.symm (partTuple n μ) :=
+  Finsupp.ext fun i ↦ by simp [rowLenWeight_apply, YoungDiagram.rowLen_ofPartition, partTuple_def]
+
 /-- Leading monomial coefficient of `TauCeti.stableJackP`: $[m_\lambda] P_\lambda = 1$. -/
 theorem stableMsymmBasis_repr_stableJackP_self {θ : ℝ} (hθ : 0 < θ) {n : ℕ} (lam : n.Partition) :
     (stableMsymmBasis ℝ n).repr (stableJackP hθ lam) lam = 1 := by
-  rw [stableMsymmBasis_repr_apply (le_rfl : n ≤ n), msymmBasis_repr_apply,
-    coe_stableSymmetricProj_stableJackP, partitionEquivSchurIndex_apply]
-  exact coeff_jackPolyPart_partWeight_self hθ lam lam.card_parts_le
+  rw [stableMsymmBasis_repr_apply (d := n) _ lam lam.card_parts_le,
+    coe_stableSymmetricProj_stableJackP, jackPolyPart_of_le θ lam.card_parts_le,
+    rowLenWeight_ofPartition_eq_partTuple]
+  exact coeff_jackPoly_self hθ (antitone_partTuple n lam)
 
 /-- Dominance triangularity of `TauCeti.stableJackP`: $[m_\nu] P_\lambda = 0$ unless
 $\lambda \trianglerighteq \nu$. -/
 theorem stableMsymmBasis_repr_stableJackP_eq_zero_of_not_dominates {θ : ℝ} (hθ : 0 < θ) {n : ℕ}
     {lam ν : n.Partition} (hdom : ¬ lam.Dominates ν) :
     (stableMsymmBasis ℝ n).repr (stableJackP hθ lam) ν = 0 := by
-  rw [stableMsymmBasis_repr_apply (le_rfl : n ≤ n), msymmBasis_repr_apply,
-    coe_stableSymmetricProj_stableJackP, partitionEquivSchurIndex_apply]
+  rw [stableMsymmBasis_repr_apply (d := n) _ ν ν.card_parts_le,
+    coe_stableSymmetricProj_stableJackP, jackPolyPart_of_le θ lam.card_parts_le,
+    rowLenWeight_ofPartition_eq_partTuple]
   by_contra hne
-  exact hdom (dominates_of_coeff_jackPolyPart_partWeight_ne_zero hθ lam.card_parts_le
-    ν.card_parts_le hne)
+  exact hdom (dominates_of_compDomLe_partTuple lam.card_parts_le ν.card_parts_le
+    (mem_support_jackPoly_compDomLe hθ (partTuple n lam) (mem_support_iff.mpr hne)))
 
 /-- **Stable Jack basis of degree $n$**: for $\theta > 0$, $(P_\lambda)_{\lambda \vdash n}$
 forms an $\mathbb{R}$-basis of `TauCeti.stableSymmetricSubmodule ℝ n`. -/
@@ -991,24 +1003,23 @@ private lemma coeff_toLaurentAlgHom {N : ℕ} (p : MvPolynomial (Fin N) ℝ) (m 
     rw [hmon, AddMonoidAlgebra.coeff_single, coeff_monomial]
     by_cases hnn : ∀ i, 0 ≤ m i
     · rw [ite_eq_left hnn]
-      have hiff : v.mapRange Nat.cast rfl = m ↔ v = m.mapRange Int.toNat rfl := by
+      have hiff : m = v.mapRange Nat.cast rfl ↔ m.mapRange Int.toNat rfl = v := by
         constructor
         · intro heq; ext i
           have hi := DFunLike.congr_fun heq i
-          simp only [Finsupp.mapRange_apply] at hi ⊢; rw [← hi]; exact Int.toNat_natCast (v i)
+          simp only [Finsupp.mapRange_apply] at hi ⊢; rw [hi]; exact Int.toNat_natCast (v i)
         · intro heq; ext i
           have hi := DFunLike.congr_fun heq i
-          simp only [Finsupp.mapRange_apply] at hi ⊢; rw [hi]; exact Int.toNat_of_nonneg (hnn i)
-      by_cases hv : v.mapRange Nat.cast rfl = m
-      · rw [Finsupp.single_apply, ite_eq_left hv, ite_eq_left (hiff.mp hv)]
-      · rw [Finsupp.single_apply, ite_eq_right hv, ite_eq_right (fun h ↦ hv (hiff.mpr h))]
+          simp only [Finsupp.mapRange_apply] at hi ⊢; rw [← hi, Int.toNat_of_nonneg (hnn i)]
+      rw [Finsupp.single_apply]
+      exact if_congr hiff rfl rfl
     · rw [ite_eq_right hnn, Finsupp.single_apply, ite_eq_right]
       intro heq; apply hnn; intro i
       have hi := DFunLike.congr_fun heq i
-      simp only [Finsupp.mapRange_apply] at hi; rw [← hi]; exact Int.natCast_nonneg _
+      simp only [Finsupp.mapRange_apply] at hi; rw [hi]; exact Int.natCast_nonneg _
   | add p q hp hq =>
-    rw [map_add, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
-      Finsupp.add_apply, hp, hq]
+    rw [map_add, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add, add_apply,
+      add_apply, hp, hq]
     split_ifs <;> simp
 
 private lemma coeff_prod_laurentVar_mul {N : ℕ} (e : Fin N → ℤ)
@@ -1020,15 +1031,13 @@ private lemma coeff_prod_laurentVar_mul {N : ℕ} (e : Fin N → ℤ)
   induction g using AddMonoidAlgebra.induction_linear with
   | zero => simp
   | add f₁ f₂ h₁ h₂ =>
-    rw [mul_add, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
-      Finsupp.add_apply, h₁, h₂]
+    rw [mul_add, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add, add_apply,
+      add_apply, h₁, h₂]
   | single d r =>
     rw [AddMonoidAlgebra.single_mul_single, one_mul, AddMonoidAlgebra.coeff_single,
       AddMonoidAlgebra.coeff_single, Finsupp.single_apply, Finsupp.single_apply]
-    have hiff : v + d = m ↔ d = m - v := ⟨fun h ↦ eq_sub_of_add_eq' h, fun h ↦ by rw [h]; abel⟩
-    by_cases h : v + d = m
-    · rw [ite_eq_left h, ite_eq_left (hiff.mp h)]
-    · rw [ite_eq_right h, ite_eq_right (fun h' ↦ h (hiff.mpr h'))]
+    have hiff : m = v + d ↔ m - v = d := ⟨fun h ↦ by rw [h]; abel, fun h ↦ by rw [← h]; abel⟩
+    exact if_congr hiff rfl rfl
 
 /-- Coefficient nonnegativity of `TauCeti.jackLaurent` for $\theta > 0$. -/
 theorem coeff_jackLaurent_nonneg {N : ℕ} {θ : ℝ} (hθ : 0 < θ) (lam : Fin N → ℤ)
@@ -1095,13 +1104,13 @@ theorem evalCherednik_jackLaurent_shift {N : ℕ} {θ : ℝ} (hθ : 0 < θ) {lam
     (hlam : Antitone lam) {k : ℤ} (hk : ∀ i : Fin N, 0 ≤ lam i + k)
     {f : MvPolynomial (Fin N) ℝ} (hf : f.IsSymmetric) :
     evalCherednik N θ f (jackPoly N θ fun i ↦ (lam i + k).toNat) =
-      MvPolynomial.eval (fun i : Fin N ↦ (lam i : ℝ) + (k : ℝ) - θ * (i.1 : ℝ)) f •
+      MvPolynomial.eval (fun i : Fin N ↦ (lam i : ℝ) + (k : ℝ) - θ * (i.val : ℝ)) f •
         jackPoly N θ (fun i ↦ (lam i + k).toNat) := by
   have hanti : Antitone (fun i : Fin N ↦ (lam i + k).toNat) :=
     fun a b hab ↦ Int.toNat_le_toNat (by linarith [hlam hab])
   rw [evalCherednik_jackPoly hθ hanti hf]
-  have hvec : (fun i : Fin N ↦ (((lam i + k).toNat : ℕ) : ℝ) - θ * (i.1 : ℝ)) =
-      fun i : Fin N ↦ (lam i : ℝ) + (k : ℝ) - θ * (i.1 : ℝ) := by
+  have hvec : (fun i : Fin N ↦ (((lam i + k).toNat : ℕ) : ℝ) - θ * (i.val : ℝ)) =
+      fun i : Fin N ↦ (lam i : ℝ) + (k : ℝ) - θ * (i.val : ℝ) := by
     ext i
     have hi : ((lam i + k).toNat : ℤ) = lam i + k := Int.toNat_of_nonneg (hk i)
     have hiR : (((lam i + k).toNat : ℕ) : ℝ) = (lam i : ℝ) + (k : ℝ) := by exact_mod_cast hi
@@ -1171,35 +1180,36 @@ private lemma filter_fin_map_eq_ofFn_filter {N : ℕ} (f : Fin N → ℕ) :
 
 private lemma tupleToPartition_partTuple {N n : ℕ}
     (ξ : {ν : n.Partition // ν.parts.card ≤ Fintype.card (Fin N)})
-    (hsum : ∑ i : Fin N, partTuple N ξ.1 i = n) :
-    tupleToPartition (partTuple N ξ.1) hsum = ξ := by
+    (hsum : ∑ i : Fin N, partTuple N ξ.val i = n) :
+    tupleToPartition (partTuple N ξ.val) hsum = ξ := by
   refine Subtype.ext (Nat.Partition.ext ?_)
-  have hcard : ξ.1.parts.card ≤ N := by simpa using ξ.2
-  have hlen : (ξ.1.parts.sort (· ≥ ·)).length ≤ N := by rw [Multiset.length_sort]; exact hcard
-  have hlist_eq : List.ofFn (partTuple N ξ.1) =
-      ξ.1.parts.sort (· ≥ ·) ++ List.replicate (N - (ξ.1.parts.sort (· ≥ ·)).length) 0 := by
+  have hcard : ξ.val.parts.card ≤ N := by simpa using ξ.property
+  have hlen : (ξ.val.parts.sort (· ≥ ·)).length ≤ N := by rw [Multiset.length_sort]; exact hcard
+  have hlist_eq : List.ofFn (partTuple N ξ.val) =
+      ξ.val.parts.sort (· ≥ ·) ++ List.replicate (N - (ξ.val.parts.sort (· ≥ ·)).length) 0 := by
     refine List.ext_getElem (by simp; omega) fun k hk1 _ ↦ ?_
     rw [List.getElem_ofFn, partTuple_def]
-    by_cases hk : k < (ξ.1.parts.sort (· ≥ ·)).length
+    by_cases hk : k < (ξ.val.parts.sort (· ≥ ·)).length
     · rw [List.getD_eq_getElem _ _ hk, List.getElem_append_left hk]
     · rw [List.getD_eq_default _ _ (not_lt.mp hk), List.getElem_append_right (not_lt.mp hk),
         List.getElem_replicate]
-  have hfilt : (List.ofFn (partTuple N ξ.1)).filter (0 < ·) = ξ.1.parts.sort (· ≥ ·) := by
+  have hfilt : (List.ofFn (partTuple N ξ.val)).filter (0 < ·) = ξ.val.parts.sort (· ≥ ·) := by
     rw [hlist_eq, List.filter_append, List.filter_replicate,
       List.filter_eq_self.mpr fun x hx ↦
-        decide_eq_true (ξ.1.parts_pos ((Multiset.mem_sort _).mp hx))]
+        decide_eq_true (ξ.val.parts_pos ((Multiset.mem_sort _).mp hx))]
     simp
-  change (univ.filter fun i : Fin N ↦ 0 < partTuple N ξ.1 i).val.map (partTuple N ξ.1) = ξ.1.parts
+  change (univ.filter fun i : Fin N ↦ 0 < partTuple N ξ.val i).val.map (partTuple N ξ.val) =
+      ξ.val.parts
   rw [filter_fin_map_eq_ofFn_filter, hfilt, Multiset.sort_eq]
 
 private lemma partTuple_tupleToPartition {N n : ℕ} {lam : Fin N → ℕ} (hlam : Antitone lam)
     (hsum : ∑ i : Fin N, lam i = n) :
-    partTuple N (tupleToPartition lam hsum).1 = lam := by
-  have hms : (tupleToPartition lam hsum).1.parts = ↑((List.ofFn lam).filter (0 < ·)) :=
+    partTuple N (tupleToPartition lam hsum).val = lam := by
+  have hms : (tupleToPartition lam hsum).val.parts = ↑((List.ofFn lam).filter (0 < ·)) :=
     filter_fin_map_eq_ofFn_filter lam
-  have hlist : (tupleToPartition lam hsum).1.parts.sort (· ≥ ·) =
+  have hlist : (tupleToPartition lam hsum).val.parts.sort (· ≥ ·) =
       (List.ofFn lam).filter (0 < ·) := by
-    have hperm : List.Perm ((tupleToPartition lam hsum).1.parts.sort (· ≥ ·))
+    have hperm : List.Perm ((tupleToPartition lam hsum).val.parts.sort (· ≥ ·))
         ((List.ofFn lam).filter (0 < ·)) := by
       rw [← Multiset.coe_eq_coe, Multiset.sort_eq, hms]
     have hsort2 : ((List.ofFn lam).filter (0 < ·)).Pairwise (· ≥ ·) :=
@@ -1233,28 +1243,28 @@ private lemma partTuple_tupleToPartition {N n : ℕ} {lam : Fin N → ℕ} (hlam
   ext i
   rw [partTuple_def, hlist, List.getD_eq_getElem?_getD]
   by_cases hi : 0 < lam i
-  · have hlt : i.1 < ((List.ofFn lam).filter (0 < ·)).length := by
+  · have hlt : i.val < ((List.ofFn lam).filter (0 < ·)).length := by
       rw [hcount]
       have hsub : Iic i ⊆ univ.filter fun j : Fin N ↦ 0 < lam j := fun j hj ↦
         mem_filter.mpr ⟨mem_univ _, lt_of_lt_of_le hi (hlam (mem_Iic.mp hj))⟩
-      have hcard_Iic : (Iic i).card = i.1 + 1 := by
+      have hcard_Iic : (Iic i).card = i.val + 1 := by
         rw [← Finset.card_image_of_injective _ Fin.val_injective,
-          show (Iic i).image Fin.val = Finset.range (i.1 + 1) from by
+          show (Iic i).image Fin.val = Finset.range (i.val + 1) from by
             ext a; simp only [mem_image, mem_Iic, mem_range, Fin.le_def]
             exact ⟨fun ⟨b, hb, hab⟩ ↦ by omega,
-              fun ha ↦ ⟨⟨a, lt_of_lt_of_le ha i.isLt⟩, by change a ≤ i.1; omega, rfl⟩⟩,
+              fun ha ↦ ⟨⟨a, lt_of_lt_of_le ha i.isLt⟩, by change a ≤ i.val; omega, rfl⟩⟩,
           Finset.card_range]
       have := Finset.card_le_card hsub; omega
     rw [hfilt_take, List.getElem?_take_of_lt hlt, List.getElem?_eq_getElem (by simp [i.isLt]),
       List.getElem_ofFn]; rfl
-  · have hlen : ((List.ofFn lam).filter (0 < ·)).length ≤ i.1 := by
+  · have hlen : ((List.ofFn lam).filter (0 < ·)).length ≤ i.val := by
       rw [hcount]
       have hsub : (univ.filter fun j : Fin N ↦ 0 < lam j) ⊆ Iio i := fun j hj ↦ by
         rw [mem_Iio]; by_contra hge
         have hle := hlam (not_lt.mp hge); have hjpos := (mem_filter.mp hj).2; omega
-      have hcard_Iio : (Iio i).card = i.1 := by
+      have hcard_Iio : (Iio i).card = i.val := by
         rw [← Finset.card_image_of_injective _ Fin.val_injective,
-          show (Iio i).image Fin.val = Finset.range i.1 from by
+          show (Iio i).image Fin.val = Finset.range i.val from by
             ext a; simp only [mem_image, mem_Iio, mem_range, Fin.lt_def]
             exact ⟨fun ⟨b, hb, hab⟩ ↦ by omega, fun ha ↦ ⟨⟨a, lt_trans ha i.isLt⟩, ha, rfl⟩⟩,
           Finset.card_range]
@@ -1286,21 +1296,21 @@ theorem normJackPoly_mul_eq_sum {N : ℕ} {θ : ℝ} (hθ : 0 < θ) {μ ν : Fin
     (hμ : Antitone μ) (hν : Antitone ν) :
     normJackPoly N θ μ * normJackPoly N θ ν =
       ∑ ξ : {ξ : (∑ i, μ i + ∑ i, ν i).Partition // ξ.parts.card ≤ Fintype.card (Fin N)},
-        jackLRCoeff N θ μ ν (partTuple N ξ.1) • normJackPoly N θ (partTuple N ξ.1) := by
+        jackLRCoeff N θ μ ν (partTuple N ξ.val) • normJackPoly N θ (partTuple N ξ.val) := by
   set n := ∑ i : Fin N, μ i + ∑ i : Fin N, ν i
   let prodElem : symmetricHomogeneousSubmodule (Fin N) ℝ n :=
     ⟨normJackPoly N θ μ * normJackPoly N θ ν, normJackPoly_mul_mem hθ μ ν⟩
   have hsum := congrArg Subtype.val ((jackPolyBasis N hθ n).sum_repr prodElem).symm
   rw [Submodule.coe_sum] at hsum
   refine hsum.trans (Finset.sum_congr rfl fun ξ _ ↦ ?_)
-  have hcard : ξ.1.parts.card ≤ N := by simpa using ξ.2
-  have hsum_ξ : ∑ i : Fin N, partTuple N ξ.1 i = n := sum_partTuple_eq N ξ.1 hcard
-  have hanti_ξ : Antitone (partTuple N ξ.1) := antitone_partTuple N ξ.1
-  have hcond : 0 < θ ∧ Antitone μ ∧ Antitone ν ∧ Antitone (partTuple N ξ.1) ∧
-      ∑ i : Fin N, partTuple N ξ.1 i = n := ⟨hθ, hμ, hν, hanti_ξ, hsum_ξ⟩
-  have hlr : jackLRCoeff N θ μ ν (partTuple N ξ.1) =
+  have hcard : ξ.val.parts.card ≤ N := by simpa using ξ.property
+  have hsum_ξ : ∑ i : Fin N, partTuple N ξ.val i = n := sum_partTuple_eq N ξ.val hcard
+  have hanti_ξ : Antitone (partTuple N ξ.val) := antitone_partTuple N ξ.val
+  have hcond : 0 < θ ∧ Antitone μ ∧ Antitone ν ∧ Antitone (partTuple N ξ.val) ∧
+      ∑ i : Fin N, partTuple N ξ.val i = n := ⟨hθ, hμ, hν, hanti_ξ, hsum_ξ⟩
+  have hlr : jackLRCoeff N θ μ ν (partTuple N ξ.val) =
       (jackPolyBasis N hθ n).repr prodElem ξ *
-        MvPolynomial.eval (fun _ : Fin N ↦ (1 : ℝ)) (jackPoly N θ (partTuple N ξ.1)) := by
+        MvPolynomial.eval (fun _ : Fin N ↦ (1 : ℝ)) (jackPoly N θ (partTuple N ξ.val)) := by
     rw [jackLRCoeff, dite_eq_left hcond, tupleToPartition_partTuple ξ hsum_ξ]
   rw [Submodule.coe_smul, coe_jackPolyBasis, jackPolyPart_of_le θ hcard, hlr,
     normJackPoly_def, ← smul_eq_C_mul, smul_smul, mul_assoc,
@@ -1311,12 +1321,13 @@ $\sum_\lambda c^\lambda_{\mu,\nu}(\theta) = 1$. -/
 theorem sum_jackLRCoeff_eq_one {N : ℕ} {θ : ℝ} (hθ : 0 < θ) {μ ν : Fin N → ℕ}
     (hμ : Antitone μ) (hν : Antitone ν) :
     ∑ ξ : {ξ : (∑ i, μ i + ∑ i, ν i).Partition // ξ.parts.card ≤ Fintype.card (Fin N)},
-      jackLRCoeff N θ μ ν (partTuple N ξ.1) = 1 := by
+      jackLRCoeff N θ μ ν (partTuple N ξ.val) = 1 := by
   have h := congrArg (MvPolynomial.eval fun _ : Fin N ↦ (1 : ℝ))
     (normJackPoly_mul_eq_sum hθ hμ hν)
   rw [eval_mul, eval_one_normJackPoly hθ hμ, eval_one_normJackPoly hθ hν, mul_one, map_sum] at h
   refine (Finset.sum_congr rfl fun ξ _ ↦ ?_).symm.trans h.symm
-  rw [smul_eq_C_mul, eval_mul, eval_C, eval_one_normJackPoly hθ (antitone_partTuple N ξ.1), mul_one]
+  rw [smul_eq_C_mul, eval_mul, eval_C, eval_one_normJackPoly hθ
+      (antitone_partTuple N ξ.val), mul_one]
 
 open scoped PartitionLex in
 /-- Leading-part support bound: if $c^\lambda_{\mu,\nu}(\theta) \ne 0$, then
@@ -1328,17 +1339,18 @@ theorem jackLRCoeff_eq_zero_of_zero_lt {N : ℕ} (hN : 0 < N) {θ : ℝ} (hθ : 
   by_cases hsum : ∑ i : Fin N, lam i = ∑ i : Fin N, μ i + ∑ i : Fin N, ν i
   · set n := ∑ i : Fin N, μ i + ∑ i : Fin N, ν i
     let S := Finset.univ.filter fun ξ : {ξ : n.Partition // ξ.parts.card ≤ Fintype.card (Fin N)} ↦
-      jackLRCoeff N θ μ ν (partTuple N ξ.1) ≠ 0 ∧ μ ⟨0, hN⟩ + ν ⟨0, hN⟩ < partTuple N ξ.1 ⟨0, hN⟩
+      jackLRCoeff N θ μ ν (partTuple N ξ.val) ≠ 0 ∧
+          μ ⟨0, hN⟩ + ν ⟨0, hN⟩ < partTuple N ξ.val ⟨0, hN⟩
     suffices hS : S = ∅ by
       by_contra hne
       let lamIdx := tupleToPartition lam hsum
-      have hpt : partTuple N lamIdx.1 = lam := partTuple_tupleToPartition hlam hsum
+      have hpt : partTuple N lamIdx.val = lam := partTuple_tupleToPartition hlam hsum
       have hmem : lamIdx ∈ S := mem_filter.mpr ⟨mem_univ _, hpt.symm ▸ hne, hpt.symm ▸ hlt⟩
       rw [hS] at hmem; exact notMem_empty _ hmem
     by_contra hSne
     obtain ⟨ξ₀, hξ₀_mem, hξ₀_max⟩ :=
-      S.exists_max_image (fun ξ ↦ ξ.1) (Finset.nonempty_iff_ne_empty.mpr hSne)
-    let m₀ : Fin N →₀ ℕ := Finsupp.equivFunOnFinite.symm (partTuple N ξ₀.1)
+      S.exists_max_image (fun ξ ↦ ξ.val) (Finset.ne_empty_iff_nonempty.mp hSne)
+    let m₀ : Fin N →₀ ℕ := Finsupp.equivFunOnFinite.symm (partTuple N ξ₀.val)
     have hcoeff_lhs : (normJackPoly N θ μ * normJackPoly N θ ν).coeff m₀ = 0 := by
       by_contra hnz; rw [MvPolynomial.coeff_mul] at hnz
       have hex : ∃ p ∈ Finset.antidiagonal m₀,
@@ -1355,47 +1367,46 @@ theorem jackLRCoeff_eq_zero_of_zero_lt {N : ℕ} (hN : 0 < N) {θ : ℝ} (hθ : 
         exact mem_support_iff.mpr (right_ne_zero_of_mul h2)
       have hba := (mem_support_jackPoly_bounds hθ hμ ha ⟨0, hN⟩).2
       have hbb := (mem_support_jackPoly_bounds hθ hν hb ⟨0, hN⟩).2
-      have hsum_ab : a ⟨0, hN⟩ + b ⟨0, hN⟩ = partTuple N ξ₀.1 ⟨0, hN⟩ := by
+      have hsum_ab : a ⟨0, hN⟩ + b ⟨0, hN⟩ = partTuple N ξ₀.val ⟨0, hN⟩ := by
         simpa [m₀] using DFunLike.congr_fun (Finset.mem_antidiagonal.mp hab) ⟨0, hN⟩
       have hlt₀ := (mem_filter.mp hξ₀_mem).2.2; omega
     have hcoeff_rhs := congrArg (fun p : MvPolynomial (Fin N) ℝ ↦ p.coeff m₀)
       (normJackPoly_mul_eq_sum hθ hμ hν)
     rw [hcoeff_lhs, coeff_sum] at hcoeff_rhs
     have hsingle : ∑ ξ : {ξ : n.Partition // ξ.parts.card ≤ Fintype.card (Fin N)},
-          (jackLRCoeff N θ μ ν (partTuple N ξ.1) • normJackPoly N θ (partTuple N ξ.1)).coeff m₀ =
-        jackLRCoeff N θ μ ν (partTuple N ξ₀.1) *
-          (MvPolynomial.eval (fun _ : Fin N ↦ (1 : ℝ)) (jackPoly N θ (partTuple N ξ₀.1)))⁻¹ := by
+          (jackLRCoeff N θ μ ν (partTuple N ξ.val) • normJackPoly N θ
+              (partTuple N ξ.val)).coeff m₀ =
+        jackLRCoeff N θ μ ν (partTuple N ξ₀.val) *
+          (MvPolynomial.eval (fun _ : Fin N ↦ (1 : ℝ)) (jackPoly N θ (partTuple N ξ₀.val)))⁻¹ := by
       rw [Finset.sum_eq_single ξ₀]
-      · rw [coeff_smul, smul_eq_mul, normJackPoly_def, coeff_C_mul,
-          coeff_jackPoly_self hθ (antitone_partTuple N ξ₀.1), mul_one]
+      · rw [smul_eq_C_mul, coeff_C_mul, normJackPoly_def, coeff_C_mul,
+          coeff_jackPoly_self hθ (antitone_partTuple N ξ₀.val), mul_one]
       · intro ξ _ hne_ξ
-        rw [coeff_smul, smul_eq_mul, normJackPoly_def, coeff_C_mul]
-        by_cases hc : jackLRCoeff N θ μ ν (partTuple N ξ.1) = 0
+        rw [smul_eq_C_mul, coeff_C_mul, normJackPoly_def, coeff_C_mul]
+        by_cases hc : jackLRCoeff N θ μ ν (partTuple N ξ.val) = 0
         · rw [hc, zero_mul]
-        · suffices h0 : (jackPoly N θ (partTuple N ξ.1)).coeff m₀ = 0 by rw [h0, mul_zero, mul_zero]
+        · suffices h0 : (jackPoly N θ (partTuple N ξ.val)).coeff m₀ = 0 by
+            rw [h0, mul_zero, mul_zero]
           by_contra hm₀_nz
-          have hdom_comp := mem_support_jackPoly_compDomLe hθ (partTuple N ξ.1)
+          have hdom_comp := mem_support_jackPoly_compDomLe hθ (partTuple N ξ.val)
             (mem_support_iff.mpr hm₀_nz)
-          have h0le : partTuple N ξ₀.1 ⟨0, hN⟩ ≤ partTuple N ξ.1 ⟨0, hN⟩ := by
-            have h0 := hdom_comp ⟨0, hN⟩
+          have h0le : partTuple N ξ₀.val ⟨0, hN⟩ ≤ partTuple N ξ.val ⟨0, hN⟩ := by
             have hIic0 : Iic (⟨0, hN⟩ : Fin N) = {⟨0, hN⟩} := by
               ext j; simp only [mem_Iic, mem_singleton, Fin.ext_iff, Fin.le_def]; omega
-            rw [hIic0, Finset.sum_singleton, Finset.sum_singleton,
-              show (⇑m₀ : Fin N → ℕ) = partTuple N ξ₀.1 from rfl,
-              compSortDesc_of_antitone (antitone_partTuple N ξ₀.1),
-              compSortDesc_of_antitone (antitone_partTuple N ξ.1)] at h0
-            exact h0
+            simpa [hIic0, m₀, compSortDesc_of_antitone (antitone_partTuple N ξ₀.val),
+              compSortDesc_of_antitone (antitone_partTuple N ξ.val)] using hdom_comp ⟨0, hN⟩
           have hξ_in_S : ξ ∈ S :=
             mem_filter.mpr ⟨mem_univ _, hc, lt_of_lt_of_le (mem_filter.mp hξ₀_mem).2.2 h0le⟩
-          have hdom_part : ξ.1.Dominates ξ₀.1 :=
-            dominates_of_compDomLe_partTuple (by simpa using ξ.2) (by simpa using ξ₀.2) hdom_comp
+          have hdom_part : ξ.val.Dominates ξ₀.val :=
+            dominates_of_compDomLe_partTuple
+              (by simpa using ξ.property) (by simpa using ξ₀.property) hdom_comp
           exact hne_ξ (Subtype.ext (le_antisymm (hξ₀_max ξ hξ_in_S)
             (Nat.Partition.lex_le_of_dominates hdom_part)))
       · intro hnot; exact absurd (mem_univ ξ₀) hnot
     rw [hsingle] at hcoeff_rhs
     have hinv_ne : (MvPolynomial.eval (fun _ : Fin N ↦ (1 : ℝ))
-        (jackPoly N θ (partTuple N ξ₀.1)))⁻¹ ≠ 0 :=
-      inv_ne_zero (eval_one_jackPoly_pos hθ (antitone_partTuple N ξ₀.1)).ne'
+        (jackPoly N θ (partTuple N ξ₀.val)))⁻¹ ≠ 0 :=
+      inv_ne_zero (eval_one_jackPoly_pos hθ (antitone_partTuple N ξ₀.val)).ne'
     exact (mem_filter.mp hξ₀_mem).2.1 ((mul_eq_zero.mp hcoeff_rhs.symm).resolve_right hinv_ne)
   · exact jackLRCoeff_eq_zero_of_sum_ne hsum
 
@@ -1442,22 +1453,23 @@ theorem jackLRCoeff_zero_left {N : ℕ} {θ : ℝ} (hθ : 0 < θ) {ν lam : Fin 
           jackPolyBasis N hθ n νIdx := by
       refine Subtype.ext ?_
       change normJackPoly N θ 0 * normJackPoly N θ ν = _
-      rw [hmul, Submodule.coe_smul, coe_jackPolyBasis, jackPolyPart_of_le θ (by simpa using νIdx.2),
+      rw [hmul, Submodule.coe_smul, coe_jackPolyBasis, jackPolyPart_of_le θ
+          (by simpa using νIdx.property),
         partTuple_tupleToPartition hν hsum_ν, normJackPoly_def, smul_eq_C_mul]
     have hcond : 0 < θ ∧ Antitone (0 : Fin N → ℕ) ∧ Antitone ν ∧ Antitone lam ∧
         ∑ i : Fin N, lam i = n := ⟨hθ, hanti0, hν, hlam, hsum⟩
     rw [jackLRCoeff, dite_eq_left hcond]
     change (jackPolyBasis N hθ n).repr _ lamIdx *
       MvPolynomial.eval (fun _ : Fin N ↦ (1 : ℝ)) (jackPoly N θ lam) = _
-    rw [hprod_eq, map_smul, Module.Basis.repr_self, Finsupp.smul_apply, Finsupp.single_apply,
+    rw [hprod_eq, map_smul, Module.Basis.repr_self, smul_apply, Finsupp.single_apply,
       smul_eq_mul]
-    have hidx_iff : νIdx = lamIdx ↔ lam = ν := by
+    have hidx_iff : lamIdx = νIdx ↔ lam = ν := by
       constructor
       · intro h
         have hpt := congrArg (fun ξ : {ξ : n.Partition // ξ.parts.card ≤ Fintype.card (Fin N)} ↦
-          partTuple N ξ.1) h
-        rw [partTuple_tupleToPartition hν hsum_ν, partTuple_tupleToPartition hlam hsum] at hpt
-        exact hpt.symm
+          partTuple N ξ.val) h
+        rw [partTuple_tupleToPartition hlam hsum, partTuple_tupleToPartition hν hsum_ν] at hpt
+        exact hpt
       · rintro rfl; rfl
     by_cases heq : lam = ν
     · rw [ite_eq_left (hidx_iff.mpr heq), ite_eq_left heq, heq, mul_one,

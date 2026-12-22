@@ -4,6 +4,7 @@ public import PaperLib.Analysis.SeveralComplexVariables.Reinhardt
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.Complex.PowerSeries.Polydisc
 
@@ -35,6 +36,11 @@ nontrivial membership separation witnesses.
   `Complex.exists_mem_and_notMem_monomialBoundedSet`,
   `Complex.exists_mem_and_notMem_monomialConvDomain`: Bochner's logarithmic convexity theorem and
   nontrivial membership separation witnesses.
+
+## References
+
+* Xue Zhang, *Periodic multivariate formal power series*, arXiv:2206.05525 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -260,7 +266,7 @@ private lemma exp_convex_bound {x y : ι → ℝ} {a b M₁ M₂ : ℝ} (ha : 0 
       ‖(∏ i, (Real.exp (u i) : ℂ) ^ α i) • c α‖ =
         Real.exp (∑ i, (α i : ℝ) * u i) * ‖c α‖ := by
     simp only [norm_smul, norm_prod, norm_pow, norm_real,
-      Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_nat_mul, ← Real.exp_sum]
+      Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_natCast_mul, ← Real.exp_sum]
   rw [hprod_exp]
   by_cases hc0 : c α = 0
   · rw [hc0, norm_zero, mul_zero]; positivity

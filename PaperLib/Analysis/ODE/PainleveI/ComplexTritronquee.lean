@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.ODE.PainleveI.ComplexFormal
 
 import PaperLib.Analysis.PainleveI.OscillatoryVolterra
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Complex.LocallyUniformLimit
@@ -699,15 +700,15 @@ public theorem exists_complexBoutroux_sol {M : ℕ} (hM : 1 ≤ M) :
         continuousOn_iff_continuous_domRestrict.mp (hΦ_maps u hu).1⟩
       (2 * B) (fun s₁ s₂ ↦ by
         have hle : ∀ s : boutrouxDomain R, ‖Φfn (extU u) s‖ ≤ B := fun s ↦
-          ((hΦ_maps u hu).2 s s.2).trans (mul_le_of_le_one_right hB_pos.le
-            (Real.rpow_le_one_of_one_le_of_nonpos (hnorm_ge1 s s.2) (by linarith)))
+          ((hΦ_maps u hu).2 s s.property).trans (mul_le_of_le_one_right hB_pos.le
+            (Real.rpow_le_one_of_one_le_of_nonpos (hnorm_ge1 s s.property) (by linarith)))
         rw [dist_eq_norm]
         change ‖Φfn (extU u) s₁ - Φfn (extU u) s₂‖ ≤ 2 * B
         exact (norm_sub_le _ _).trans (by linarith [hle s₁, hle s₂])),
-      fun s ↦ (hΦ_maps u hu).2 s s.2⟩
+      fun s ↦ (hΦ_maps u hu).2 s s.property⟩
   have hΦK_contract : ContractingWith (1 / 2 : NNReal) ΦK := by
     refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun ⟨u₁, hu₁⟩ ⟨u₂, hu₂⟩ ↦ ?_⟩
-    change dist (ΦK ⟨u₁, hu₁⟩).1 (ΦK ⟨u₂, hu₂⟩).1 ≤ (1 / 2 : ℝ) * dist u₁ u₂
+    change dist (ΦK ⟨u₁, hu₁⟩).val (ΦK ⟨u₂, hu₂⟩).val ≤ (1 / 2 : ℝ) * dist u₁ u₂
     rw [BoundedContinuousFunction.dist_le (by positivity)]
     intro ⟨s, hs⟩
     have hu₁' : ∀ w ∈ boutrouxDomain R, ‖extU u₁ w‖ ≤ B * ‖w‖ ^ (-p) := fun w hw ↦ by
@@ -770,15 +771,15 @@ public theorem exists_complexBoutroux_sol {M : ℕ} (hM : 1 ≤ M) :
   have : Nonempty K := ⟨⟨0, h0_mem⟩⟩
   let wK : K := hΦK_contract.fixedPoint ΦK
   have hwK_fixed : ΦK wK = wK := hΦK_contract.fixedPoint_isFixedPt
-  have htend_iter : Tendsto (fun n ↦ (ΦK^[n] ⟨0, h0_mem⟩).1) atTop (𝓝 wK.1) :=
-    continuous_subtype_val.continuousAt.tendsto.comp
+  have htend_iter : Tendsto (fun n ↦ (ΦK^[n] ⟨0, h0_mem⟩).val) atTop (𝓝 wK.val) :=
+    continuous_subtypeVal.continuousAt.tendsto.comp
       (hΦK_contract.tendsto_iterate_fixedPoint ⟨0, h0_mem⟩)
   -- Show by induction that every iterate is holomorphic on boutrouxOpenDomain R and conj-symmetric
   have hiter_props : ∀ n : ℕ,
-      DifferentiableOn ℂ (extU (ΦK^[n] ⟨0, h0_mem⟩).1) (boutrouxOpenDomain R) ∧
+      DifferentiableOn ℂ (extU (ΦK^[n] ⟨0, h0_mem⟩).val) (boutrouxOpenDomain R) ∧
       (∀ s ∈ boutrouxDomain R,
-        extU (ΦK^[n] ⟨0, h0_mem⟩).1 (starRingEnd ℂ s) =
-          starRingEnd ℂ (extU (ΦK^[n] ⟨0, h0_mem⟩).1 s)) := by
+        extU (ΦK^[n] ⟨0, h0_mem⟩).val (starRingEnd ℂ s) =
+          starRingEnd ℂ (extU (ΦK^[n] ⟨0, h0_mem⟩).val s)) := by
     intro n
     induction n with
     | zero =>
@@ -794,11 +795,11 @@ public theorem exists_complexBoutroux_sol {M : ℕ} (hM : 1 ≤ M) :
       set u := ΦK^[n] ⟨0, h0_mem⟩
       have hsucc : ΦK^[n + 1] ⟨0, h0_mem⟩ = ΦK u := Function.iterate_succ_apply' ΦK n _
       rw [hsucc]
-      have hu' : ∀ s ∈ boutrouxDomain R, ‖extU u.1 s‖ ≤ B * ‖s‖ ^ (-p) := fun s hs ↦ by
-        rw [hext_apply u.1 hs]; exact u.2 ⟨s, hs⟩
-      have hc := hRHS_cont (extU u.1) (hext_cont u.1)
-      have hb := hRHS_unif (extU u.1) hu'
-      have hdiff_rhs : DifferentiableOn ℂ (fun s ↦ complexBoutrouxRHS M s (extU u.1 s))
+      have hu' : ∀ s ∈ boutrouxDomain R, ‖extU u.val s‖ ≤ B * ‖s‖ ^ (-p) := fun s hs ↦ by
+        rw [hext_apply u.val hs]; exact u.property ⟨s, hs⟩
+      have hc := hRHS_cont (extU u.val) (hext_cont u.val)
+      have hb := hRHS_unif (extU u.val) hu'
+      have hdiff_rhs : DifferentiableOn ℂ (fun s ↦ complexBoutrouxRHS M s (extU u.val s))
           (boutrouxOpenDomain R) := by
         have hopen_slit : boutrouxOpenDomain R ⊆ Complex.slitPlane :=
           (boutrouxOpenDomain_subset_boutrouxDomain R).trans hdom_slit
@@ -807,8 +808,8 @@ public theorem exists_complexBoutroux_sol {M : ℕ} (hM : 1 ≤ M) :
         exact (((hco.1.mono hopen_slit).mul ih.1).add
           ((hco.2.1.mono hopen_slit).mul (ih.1.pow 2))).add (hco.2.2.mono hopen_slit)
       have hconj_rhs : ∀ s ∈ boutrouxDomain R,
-          complexBoutrouxRHS M (starRingEnd ℂ s) (extU u.1 (starRingEnd ℂ s)) =
-            starRingEnd ℂ (complexBoutrouxRHS M s (extU u.1 s)) := fun s hs ↦ by
+          complexBoutrouxRHS M (starRingEnd ℂ s) (extU u.val (starRingEnd ℂ s)) =
+            starRingEnd ℂ (complexBoutrouxRHS M s (extU u.val s)) := fun s hs ↦ by
         rw [ih.2 s hs, complexBoutrouxRHS_conj M (hdom_slit hs)]
       refine ⟨?_, ?_⟩
       · refine (shiftedRayOp_holomorphic_ode hc hb hdiff_rhs).1.congr fun s hs ↦ ?_
@@ -819,8 +820,8 @@ public theorem exists_complexBoutroux_sol {M : ℕ} (hM : 1 ≤ M) :
         rw [hext_apply _ hsc, hext_apply _ hs]
         exact shiftedRayOp_conj hc hb hconj_rhs hs
   -- Pass holomorphicity and conjugation symmetry to the uniform limit w := extU wK.1
-  let w : ℂ → ℂ := extU wK.1
-  have hw_unif : TendstoUniformlyOn (fun n ↦ extU (ΦK^[n] ⟨0, h0_mem⟩).1) w atTop
+  let w : ℂ → ℂ := extU wK.val
+  have hw_unif : TendstoUniformlyOn (fun n ↦ extU (ΦK^[n] ⟨0, h0_mem⟩).val) w atTop
       (boutrouxOpenDomain R) := by
     rw [Metric.tendstoUniformlyOn_iff]
     intro ε hε
@@ -829,40 +830,40 @@ public theorem exists_complexBoutroux_sol {M : ℕ} (hM : 1 ≤ M) :
     refine eventually_atTop.mpr ⟨N, fun n hn s hs ↦ ?_⟩
     have hs_dom := boutrouxOpenDomain_subset_boutrouxDomain R hs
     have hd := BoundedContinuousFunction.dist_coe_le_dist
-      (f := wK.1) (g := (ΦK^[n] ⟨0, h0_mem⟩).1) ⟨s, hs_dom⟩
-    have hlt : dist wK.1 (ΦK^[n] ⟨0, h0_mem⟩).1 < ε := by
+      (f := wK.val) (g := (ΦK^[n] ⟨0, h0_mem⟩).val) ⟨s, hs_dom⟩
+    have hlt : dist wK.val (ΦK^[n] ⟨0, h0_mem⟩).val < ε := by
       rw [dist_comm]; exact hN n hn
-    change dist (extU wK.1 s) (extU (ΦK^[n] ⟨0, h0_mem⟩).1 s) < ε
-    rw [hext_apply wK.1 hs_dom, hext_apply _ hs_dom]
+    change dist (extU wK.val s) (extU (ΦK^[n] ⟨0, h0_mem⟩).val s) < ε
+    rw [hext_apply wK.val hs_dom, hext_apply _ hs_dom]
     exact lt_of_le_of_lt hd hlt
   have hw_diff : DifferentiableOn ℂ w (boutrouxOpenDomain R) :=
     hw_unif.tendstoLocallyUniformlyOn.differentiableOn
       (Eventually.of_forall fun n ↦ (hiter_props n).1) (isOpen_boutrouxOpenDomain R)
-  have hw_cont : ContinuousOn w (boutrouxDomain R) := hext_cont wK.1
+  have hw_cont : ContinuousOn w (boutrouxDomain R) := hext_cont wK.val
   have hw_bound : ∀ s ∈ boutrouxDomain R, ‖w s‖ ≤ B * ‖s‖ ^ (-p) := fun s hs ↦ by
-    change ‖extU wK.1 s‖ ≤ B * ‖s‖ ^ (-p)
-    rw [hext_apply wK.1 hs]; exact wK.2 ⟨s, hs⟩
+    change ‖extU wK.val s‖ ≤ B * ‖s‖ ^ (-p)
+    rw [hext_apply wK.val hs]; exact wK.property ⟨s, hs⟩
   have hw_conj : ∀ s ∈ boutrouxDomain R, w (starRingEnd ℂ s) = starRingEnd ℂ (w s) := by
     intro s hs
     have hsc := conj_mem_boutrouxDomain hs
-    have ht1 : Tendsto (fun n ↦ extU (ΦK^[n] ⟨0, h0_mem⟩).1 (starRingEnd ℂ s)) atTop
+    have ht1 : Tendsto (fun n ↦ extU (ΦK^[n] ⟨0, h0_mem⟩).val (starRingEnd ℂ s)) atTop
         (𝓝 (w (starRingEnd ℂ s))) := by
       have hlim := (heval_cont ⟨starRingEnd ℂ s, hsc⟩).continuousAt.tendsto.comp htend_iter
       refine (hlim.congr fun n ↦ (hext_apply _ hsc).symm).trans ?_
-      rw [show w (starRingEnd ℂ s) = wK.1 ⟨starRingEnd ℂ s, hsc⟩ from hext_apply wK.1 hsc]
-    have ht2 : Tendsto (fun n ↦ starRingEnd ℂ (extU (ΦK^[n] ⟨0, h0_mem⟩).1 s)) atTop
+      rw [show w (starRingEnd ℂ s) = wK.val ⟨starRingEnd ℂ s, hsc⟩ from hext_apply wK.val hsc]
+    have ht2 : Tendsto (fun n ↦ starRingEnd ℂ (extU (ΦK^[n] ⟨0, h0_mem⟩).val s)) atTop
         (𝓝 (starRingEnd ℂ (w s))) := by
-      have h0 : Tendsto (fun n ↦ extU (ΦK^[n] ⟨0, h0_mem⟩).1 s) atTop (𝓝 (w s)) := by
+      have h0 : Tendsto (fun n ↦ extU (ΦK^[n] ⟨0, h0_mem⟩).val s) atTop (𝓝 (w s)) := by
         have hlim := (heval_cont ⟨s, hs⟩).continuousAt.tendsto.comp htend_iter
         refine (hlim.congr fun n ↦ (hext_apply _ hs).symm).trans ?_
-        rw [show w s = wK.1 ⟨s, hs⟩ from hext_apply wK.1 hs]
+        rw [show w s = wK.val ⟨s, hs⟩ from hext_apply wK.val hs]
       exact Complex.continuous_conj.continuousAt.tendsto.comp h0
     exact tendsto_nhds_unique ht1 (ht2.congr fun n ↦ ((hiter_props n).2 s hs).symm)
   have hw_eq_op : ∀ s ∈ boutrouxDomain R, w s = Φfn w s := by
     intro s hs
-    have hpt := congrArg (fun u : K ↦ u.1 ⟨s, hs⟩) hwK_fixed
-    change extU wK.1 s = Φfn (extU wK.1) s
-    rw [hext_apply wK.1 hs]
+    have hpt := congrArg (fun u : K ↦ u.val ⟨s, hs⟩) hwK_fixed
+    change extU wK.val s = Φfn (extU wK.val) s
+    rw [hext_apply wK.val hs]
     exact hpt.symm
   have hw_ode : ∀ s ∈ boutrouxOpenDomain R,
       deriv (deriv w) s + w s = complexBoutrouxRHS M s (w s) := by
@@ -1023,7 +1024,7 @@ public lemma mem_tritronqueeSector_of_abs_arg_le {R : ℝ} (hR : 0 < R) :
       norm_cpow_ofReal hz_ne]
   have hs_arg : s.arg = (5 / 4 : ℝ) * z.arg := by
     dsimp only [s]
-    rw [complexBoutrouxVar_def, Complex.arg_real_mul _ hc₀_pos]
+    rw [complexBoutrouxVar_def, Complex.arg_ofReal_mul hc₀_pos _]
     exact arg_cpow_ofReal hz_ne (by linarith [(abs_le.mp harg).1, Real.pi_pos])
       (by linarith [(abs_le.mp harg).2, Real.pi_pos])
   have hs_arg_le : |s.arg| ≤ 7 * Real.pi / 12 := by

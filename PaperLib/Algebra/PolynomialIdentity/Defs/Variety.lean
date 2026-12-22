@@ -409,7 +409,7 @@ instance instIsPIPi {ι : Type*} [Finite ι] {C : ι → Type*} [∀ i, Semiring
         right_inv := fun f ↦ by ext o; cases o <;> rfl
         map_mul' := fun _ _ ↦ by ext o; cases o <;> rfl
         map_add' := fun _ _ ↦ by ext o; cases o <;> rfl
-        commutes' := fun _ ↦ by ext o; cases o <;> rfl }
+        map_smul' := fun _ _ ↦ by ext o; cases o <;> rfl }
     exact ψ.isPI_iff.mp inferInstance
 
 /-- Non-vacuity / negative witness: the countably-generated free associative algebra

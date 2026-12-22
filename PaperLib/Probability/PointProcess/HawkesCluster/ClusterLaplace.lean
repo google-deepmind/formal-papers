@@ -201,23 +201,23 @@ private lemma integral_prod_range_eq_of_infinitePi {P : Measure (List ℕ → Me
       ∏ i ∈ Finset.range k, ∫ η, g i η ∂P := by
   let Q := Measure.infinitePi fun _ : ℕ ↦ P
   let X : Fin k → (ℕ → List ℕ → Measure ℝ≥0) → (List ℕ → Measure ℝ≥0) :=
-    fun i z ↦ z i.1
+    fun i z ↦ z i.val
   have hind : iIndepFun X Q :=
     iIndepFun.precomp Fin.val_injective
       (iIndepFun_infinitePi (P := fun _ : ℕ ↦ P) fun _ ↦ measurable_id)
   have hprod_eq := hind.integral_fun_prod_comp
-    (f := fun (i : Fin k) η ↦ g i.1 η)
+    (f := fun (i : Fin k) η ↦ g i.val η)
     (fun i ↦ (measurable_pi_apply (i : ℕ)).aemeasurable)
-    (fun i ↦ (hg_m i.1).aestronglyMeasurable)
+    (fun i ↦ (hg_m i.val).aestronglyMeasurable)
   have hlhs : (fun z : ℕ → List ℕ → Measure ℝ≥0 ↦ ∏ i ∈ Finset.range k, g i (z i)) =
-      fun z ↦ ∏ i : Fin k, g i.1 (X i z) := funext fun z ↦ (Fin.prod_univ_eq_prod_range
+      fun z ↦ ∏ i : Fin k, g i.val (X i z) := funext fun z ↦ (Fin.prod_univ_eq_prod_range
         (fun i ↦ g i (z i)) k).symm
   have hrhs : (∏ i ∈ Finset.range k, ∫ η, g i η ∂P) =
-      ∏ i : Fin k, ∫ z, g i.1 (X i z) ∂Q := by
+      ∏ i : Fin k, ∫ z, g i.val (X i z) ∂Q := by
     rw [← Fin.prod_univ_eq_prod_range (fun i ↦ ∫ η, g i η ∂P) k]
     refine Finset.prod_congr rfl fun i _ ↦ ?_
-    change ∫ η, g i.1 η ∂P = ∫ z, g i.1 (z i.1) ∂Q
-    rw [← integral_map (measurable_pi_apply (i : ℕ)).aemeasurable (hg_m i.1).aestronglyMeasurable,
+    change ∫ η, g i.val η ∂P = ∫ z, g i.val (z i.val) ∂Q
+    rw [← integral_map (measurable_pi_apply (i : ℕ)).aemeasurable (hg_m i.val).aestronglyMeasurable,
       Measure.infinitePi_map_eval]
   rw [hlhs, hrhs]
   exact hprod_eq
@@ -311,11 +311,11 @@ theorem clusterExcitationLaplace_eq_exp_neg_setIntegral {φ : ℝ → ℝ} (hφ 
       (hL_cont.comp (continuous_const.sub NNReal.continuous_coe)).measurable.log.neg
     have hind_int : ∀ i : ↥(Finset.range ⌊(ν univ).toNNReal⌋₊),
         Integrable (fun s : ℝ≥0 ↦ -Real.log (L (A - (s : ℝ))))
-          (Measure.dirac (ν.occurrenceTime i.1).toNNReal) := fun i ↦
+          (Measure.dirac (ν.occurrenceTime i.val).toNNReal) := fun i ↦
       integrable_dirac' hf_m.stronglyMeasurable eNorm_lt_top
     have hsum_int : Integrable (fun s : ℝ≥0 ↦ -Real.log (L (A - (s : ℝ))))
         (Measure.sum fun i : ↥(Finset.range ⌊(ν univ).toNNReal⌋₊) ↦
-          Measure.dirac (ν.occurrenceTime i.1).toNNReal) :=
+          Measure.dirac (ν.occurrenceTime i.val).toNNReal) :=
       integrable_sum_measure hind_int (Summable.of_finite)
     rw [← Measure.sum_coe_finset, integral_sum_measure hsum_int,
       tsum_fintype, ← Finset.sum_neg_distrib, ← Finset.sum_coe_sort]

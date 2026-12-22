@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 
 import Mathlib.Algebra.Lie.LieTheorem
 import TauCeti.Algebra.Lie.BaseChange.Hom
+import TauCeti.Algebra.Lie.Weights.Basic
 
 /-!
 # Flag Factorization and Solvable Linear Splitting of `LieModule.charPoly`
@@ -20,6 +21,12 @@ polynomials of solvable representations:
 3. Lie's theorem linear splitting (`LieModule.splitsLinear_charPoly_of_isTriangularizable`,
    `LieModule.splitsLinear_map_charPoly_of_isSolvable`,
    `LieModule.splitsLinear_algebraicClosure_charPoly_of_isSolvable`).
+
+## References
+
+* Amin Geng, Shoumin Liu, Xumin Wang, *Characteristic polynomials and finitely dimensional
+  representations of simple Lie Algebras*, arXiv:2211.00979 (2022) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -138,7 +145,6 @@ theorem charPoly_eq_monicLinearPoly_pow_of_lie_eq_smul [Module.Free R V] [Module
           LinearMap.toMatrix c c (toEnd R L V (B i)) j k = if j = k then χ (B i) else 0 := by
         rw [LinearMap.toMatrix_apply, toEnd_apply_apply, hχ (B i) (c k), map_smul,
           Module.Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one, Finsupp.single_apply]
-        by_cases h : j = k <;> simp [h, eq_comm]
       by_cases hjk : j = k
       · subst hjk
         simp [genericCharMatrix_apply, MvPolynomial.monicLinearPoly_def, htoMat, mul_comm]
@@ -218,7 +224,7 @@ theorem charPoly_eq_prod_of_free_flag {n : ℕ} {ι : Type*} [Fintype ι] (B : M
       let _ := (hfreeSub ⟨m, Nat.lt_succ_of_le hm⟩).1
       let _ := (hfreeSub ⟨m, Nat.lt_succ_of_le hm⟩).2
       charPoly R L (F ⟨m, Nat.lt_succ_of_le hm⟩) B = ∏ k : Fin m,
-        MvPolynomial.monicLinearPoly (fun i ↦ χ ⟨k.1, lt_of_lt_of_le k.2 hm⟩ (B i)) := by
+        MvPolynomial.monicLinearPoly (fun i ↦ χ ⟨k.val, lt_of_lt_of_le k.isLt hm⟩ (B i)) := by
     intro m; induction m with
     | zero =>
       intro hm _ _; have _ : Subsingleton (F ⟨0, Nat.lt_succ_of_le hm⟩) := by
@@ -239,7 +245,7 @@ theorem charPoly_eq_prod_of_free_flag {n : ℕ} {ι : Type*} [Fintype ι] (B : M
           change LieSubmodule.Quotient.mk' N ⁅x, v⁆ = χ k x • LieSubmodule.Quotient.mk' N v
           rw [← sub_eq_zero, ← map_smul, ← map_sub, LieSubmodule.Quotient.mk_eq_zero,
             LieSubmodule.mem_comap, LieSubmodule.incl_apply, Submodule.coe_sub,
-            LieSubmodule.coe_bracket, LieSubmodule.coe_smul]; exact hact k x v.1 v.2
+            LieSubmodule.coe_bracket, LieSubmodule.coe_smul]; exact hact k x v.val v.property
       have hQ := charPoly_eq_monicLinearPoly_of_finrank_eq_one B (χ k) hQact (hfreeQuot k).2.2
       have h_eq : (let _ := (hfreeSub ⟨m + 1, Nat.lt_succ_of_le hm⟩).1
         let _ := (hfreeSub ⟨m + 1, Nat.lt_succ_of_le hm⟩).2
@@ -294,35 +300,6 @@ section SolvableSplitting
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-/-- Triangularizability passes to quotient `LieSubmodule`s over a field. -/
-theorem isTriangularizable_quotient {K L V : Type*} [Field K] [LieRing L] [LieAlgebra K L]
-    [AddCommGroup V] [Module K V] [LieRingModule L V] [LieModule K L V]
-    [LieModule.IsTriangularizable K L V] (N : LieSubmodule K L V) :
-    LieModule.IsTriangularizable K L (V ⧸ N) := by
-  refine ⟨fun x ↦ eq_top_iff.mpr fun q _ ↦ ?_⟩
-  induction q using Submodule.Quotient.induction_on with
-  | H v =>
-    have hv : v ∈ ⨆ φ : K, (toEnd K L V x).maxGenEigenspace φ := by
-      rw [LieModule.IsTriangularizable.maxGenEigenspace_eq_top]; trivial
-    refine Submodule.iSup_induction (fun φ : K ↦ (toEnd K L V x).maxGenEigenspace φ)
-      (motive := fun w ↦
-        LieSubmodule.Quotient.mk' N w ∈ ⨆ φ : K, (toEnd K L (V ⧸ N) x).maxGenEigenspace φ)
-      hv (fun φ y hy ↦ ?_) (by simp) fun y z hy hz ↦ by
-        simpa only [map_add] using Submodule.add_mem _ hy hz
-    refine Submodule.mem_iSup_of_mem φ ?_
-    obtain ⟨k, hk⟩ := (Module.End.mem_maxGenEigenspace _ _ _).mp hy
-    rw [Module.End.mem_maxGenEigenspace]; refine ⟨k, ?_⟩
-    have hcomm : ∀ m : ℕ, ((toEnd K L (V ⧸ N) x - φ • (1 : Module.End K (V ⧸ N))) ^ m)
-        (LieSubmodule.Quotient.mk' N y) =
-        LieSubmodule.Quotient.mk' N (((toEnd K L V x - φ • (1 : Module.End K V)) ^ m) y) := by
-      intro m; induction m with
-      | zero => simp
-      | succ m ih =>
-        rw [pow_succ', pow_succ', mul_apply_eq_comp, mul_apply_eq_comp, ih]
-        simp only [LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self,
-          toEnd_apply_apply, map_sub, map_smul, (LieSubmodule.Quotient.mk' N).map_lie x _]
-    rw [hcomm k, hk, map_zero]
-
 private theorem isSolvable_range_toEnd_quotient {K L V : Type*} [Field K] [LieRing L]
     [LieAlgebra K L] [AddCommGroup V] [Module K V] [LieRingModule L V] [LieModule K L V]
     (hsolv : LieAlgebra.IsSolvable (LieHom.range (toEnd K L V))) (N : LieSubmodule K L V) :
@@ -368,7 +345,7 @@ private theorem exists_lieCharacter_charPoly_of_isSolvable_range_aux {K L : Type
     obtain ⟨v, hv0⟩ := exists_ne (0 : weightSpace V χ₀)
     have hv_ne : (v : V) ≠ 0 := fun h0 ↦ hv0 (Subtype.ext h0)
     have hv_L : ∀ x : L, ⁅x, (v : V)⁆ = χ₀ ((toEnd K L V).rangeRestrict x) • (v : V) :=
-      fun x ↦ (mem_weightSpace χ₀ (v : V)).mp v.2 ((toEnd K L V).rangeRestrict x)
+      fun x ↦ (mem_weightSpace χ₀ (v : V)).mp v.property ((toEnd K L V).rangeRestrict x)
     let ψ : LieAlgebra.LieCharacter K L :=
       { toFun := fun x ↦ χ₀ ((toEnd K L V).rangeRestrict x)
         map_add' := fun _ _ ↦ by rw [map_add, map_add]
@@ -388,13 +365,15 @@ private theorem exists_lieCharacter_charPoly_of_isSolvable_range_aux {K L : Type
           exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (Submodule.subset_span rfl)) }
     have hN_fin : Module.finrank K N = 1 := finrank_span_singleton hv_ne
     have hN_act : ∀ (x : L) (u : N), ⁅x, u⁆ = ψ x • u := fun x u ↦ by
-      obtain ⟨_, hc⟩ := Submodule.mem_span_singleton.mp u.2
+      obtain ⟨_, hc⟩ := Submodule.mem_span_singleton.mp u.property
       exact Subtype.ext (by rw [LieSubmodule.coe_bracket, LieSubmodule.coe_smul, ← hc, lie_smul,
         hv_L x, smul_comm]; rfl)
     have hQ_fin : Module.finrank K (V ⧸ N) = n := by
       have hsum := Submodule.finrank_quotient_add_finrank N.toSubmodule
       change Module.finrank K (V ⧸ N) + Module.finrank K N = Module.finrank K V at hsum; omega
-    have _ : LieModule.IsTriangularizable K L (V ⧸ N) := isTriangularizable_quotient N
+    have _ : LieModule.IsTriangularizable K L (V ⧸ N) :=
+      LieModuleHom.isTriangularizable_of_surjective (LieSubmodule.Quotient.mk' N)
+        (LieSubmodule.Quotient.surjective_mk' N)
     obtain ⟨χ', hχ'⟩ := ih (V ⧸ N) hQ_fin (isSolvable_range_toEnd_quotient hsolv N) inferInstance B
     refine ⟨Fin.cons ψ χ', ?_⟩
     rw [charPoly_eq_mul_of_exact B N,
@@ -489,10 +468,10 @@ theorem splitsLinear_map_charPoly_of_isSolvable_range {E : Type*} [Field E] [IsA
   have hrange_le : (toEnd E (E ⊗[K] L) (E ⊗[K] V)).range ≤ lift.range := by
     rw [hcomp]; rintro _ ⟨y, rfl⟩; exact ⟨proj y, rfl⟩
   let incl : ↥(toEnd E (E ⊗[K] L) (E ⊗[K] V)).range →ₗ⁅E⁆ ↥lift.range :=
-    { toFun := fun f ↦ ⟨f.1, hrange_le f.2⟩, map_add' := fun _ _ ↦ rfl,
+    { toFun := fun f ↦ ⟨f.val, hrange_le f.property⟩, map_add' := fun _ _ ↦ rfl,
       map_smul' := fun _ _ ↦ rfl, map_lie' := fun {_ _} ↦ rfl }
   have hinj : Function.Injective incl := fun _ _ h ↦
-    Subtype.ext (congrArg (fun z : ↥lift.range ↦ z.1) h)
+    Subtype.ext (congrArg (fun z : ↥lift.range ↦ z.val) h)
   have _ : LieAlgebra.IsSolvable lift.range := LieHom.isSolvable_range lift
   have hsolvE : LieAlgebra.IsSolvable (toEnd E (E ⊗[K] L) (E ⊗[K] V)).range :=
     hinj.lieAlgebra_isSolvable

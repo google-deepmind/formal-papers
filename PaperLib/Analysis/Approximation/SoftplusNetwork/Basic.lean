@@ -689,15 +689,15 @@ theorem exists_countable_pointwise_tendsto_twoLayerClass {φ : ℝ → ℝ} (hφ
           (∀ n, seq n ∈ D) ∧ ∀ x, Tendsto (fun n ↦ seq n x) atTop (nhds (u x)) := by
   obtain ⟨S, hSc, hSdense⟩ :=
     TopologicalSpace.exists_countable_dense (admissibleParams d m B_bias B_weight B_thresh)
-  refine ⟨(fun p : admissibleParams d m B_bias B_weight B_thresh ↦ eval φ p.1) '' S, ?_,
+  refine ⟨(fun p : admissibleParams d m B_bias B_weight B_thresh ↦ eval φ p.val) '' S, ?_,
     hSc.image _, ?_⟩
-  · rintro _ ⟨p, _, rfl⟩; exact ⟨p.1, p.2, rfl⟩
+  · rintro _ ⟨p, _, rfl⟩; exact ⟨p.val, p.property, rfl⟩
   · rintro u ⟨p, hp, rfl⟩
     obtain ⟨seq, hseq_mem, hseq_lim⟩ :=
       mem_closure_iff_seq_limit.mp (hSdense ⟨p, hp⟩)
-    refine ⟨fun n ↦ eval φ (seq n).1, fun n ↦ ⟨seq n, hseq_mem n, rfl⟩, fun x ↦ ?_⟩
-    have hlim' : Tendsto (fun n ↦ (seq n).1) atTop (nhds p) :=
-      continuous_subtype_val.continuousAt.tendsto.comp hseq_lim
+    refine ⟨fun n ↦ eval φ (seq n).val, fun n ↦ ⟨seq n, hseq_mem n, rfl⟩, fun x ↦ ?_⟩
+    have hlim' : Tendsto (fun n ↦ (seq n).val) atTop (nhds p) :=
+      continuous_subtypeVal.continuousAt.tendsto.comp hseq_lim
     exact ((continuous_eval_params hφ x).continuousAt.tendsto).comp hlim'
 
 /-- Countable sequential pointwise density of `sqClass φ d m B_bias B_weight B_thresh` for any

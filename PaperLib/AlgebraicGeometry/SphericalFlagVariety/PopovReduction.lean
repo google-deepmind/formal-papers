@@ -68,7 +68,7 @@ variable {t : DynkinType} {ht : t.Valid}
     (J : Set (Fin t.rank)) {n : ℕ} (g : Fin n → D.points K) : Prop :=
   Function.Surjective
     (fun p : (K ⊗[ℚ] t.lieAlgebra ht) × (Fin n → parabolicLieSubalgebra t ht J K) ↦
-      fun k : Fin n ↦ p.1 + adjointLieEquiv D K (g k) (p.2 k).1)
+      fun k : Fin n ↦ p.1 + adjointLieEquiv D K (g k) (p.2 k).val)
 
 /-- Unfolding lemma for `IsSurjectiveAdjoint`. -/
 theorem isSurjectiveAdjoint_def (D : DynkinType.ChevalleyDatum t ht) (K : Type u)
@@ -77,7 +77,7 @@ theorem isSurjectiveAdjoint_def (D : DynkinType.ChevalleyDatum t ht) (K : Type u
     IsSurjectiveAdjoint D K J g ↔
       Function.Surjective
         (fun p : (K ⊗[ℚ] t.lieAlgebra ht) × (Fin n → parabolicLieSubalgebra t ht J K) ↦
-          fun k : Fin n ↦ p.1 + adjointLieEquiv D K (g k) (p.2 k).1) :=
+          fun k : Fin n ↦ p.1 + adjointLieEquiv D K (g k) (p.2 k).val) :=
   Iff.rfl
 
 /-- Datum-independent version of `IsSurjectiveAdjoint`, parameterized by elements of
@@ -88,7 +88,7 @@ theorem isSurjectiveAdjoint_def (D : DynkinType.ChevalleyDatum t ht) (K : Type u
   Function.Surjective
     (fun p : (K ⊗[ℚ] t.lieAlgebra ht) × (Fin n → parabolicLieSubalgebra t ht J K) ↦
       fun k : Fin n ↦
-        p.1 + (φ k : LinearMap.GeneralLinearGroup K (K ⊗[ℚ] t.lieAlgebra ht)) • (p.2 k).1)
+        p.1 + (φ k : LinearMap.GeneralLinearGroup K (K ⊗[ℚ] t.lieAlgebra ht)) • (p.2 k).val)
 
 /-- Unfolding lemma for `IsSurjectiveInt`. -/
 theorem isSurjectiveInt_def (t : DynkinType) (ht : t.Valid) (K : Type u)
@@ -98,7 +98,7 @@ theorem isSurjectiveInt_def (t : DynkinType) (ht : t.Valid) (K : Type u)
       Function.Surjective
         (fun p : (K ⊗[ℚ] t.lieAlgebra ht) × (Fin n → parabolicLieSubalgebra t ht J K) ↦
           fun k : Fin n ↦
-            p.1 + (φ k : LinearMap.GeneralLinearGroup K (K ⊗[ℚ] t.lieAlgebra ht)) • (p.2 k).1) :=
+            p.1 + (φ k : LinearMap.GeneralLinearGroup K (K ⊗[ℚ] t.lieAlgebra ht)) • (p.2 k).val) :=
   Iff.rfl
 
 variable (D : DynkinType.ChevalleyDatum t ht) (K : Type u)
@@ -155,16 +155,16 @@ theorem isSurjectiveAdjoint_right_mul {J : Set (Fin t.rank)} {n : ℕ}
   constructor
   · intro hsurj Z
     obtain ⟨⟨X, Y⟩, hXY⟩ := hsurj Z
-    refine ⟨(X, fun k ↦ ⟨adjointLieEquiv D K (p k) (Y k).1,
-      adjointLieEquiv_mem_parabolicLieSubalgebra t ht (hp k) (Y k).2⟩), funext fun k ↦ ?_⟩
+    refine ⟨(X, fun k ↦ ⟨adjointLieEquiv D K (p k) (Y k).val,
+      adjointLieEquiv_mem_parabolicLieSubalgebra t ht (hp k) (Y k).property⟩), funext fun k ↦ ?_⟩
     have hk := congrFun hXY k
     dsimp only at hk ⊢
     rw [adjointLieEquiv_mul] at hk
     exact hk
   · intro hsurj Z
     obtain ⟨⟨X, Y⟩, hXY⟩ := hsurj Z
-    refine ⟨(X, fun k ↦ ⟨adjointLieEquiv D K (p k)⁻¹ (Y k).1,
-      adjointLieEquiv_mem_parabolicLieSubalgebra t ht (inv_mem (hp k)) (Y k).2⟩),
+    refine ⟨(X, fun k ↦ ⟨adjointLieEquiv D K (p k)⁻¹ (Y k).val,
+      adjointLieEquiv_mem_parabolicLieSubalgebra t ht (inv_mem (hp k)) (Y k).property⟩),
       funext fun k ↦ ?_⟩
     have hk := congrFun hXY k
     dsimp only at hk ⊢
@@ -186,10 +186,10 @@ theorem isGenericallyTransitiveOnFlag_iff_exists_isSurjectiveInt
     refine ⟨p, funext fun k ↦ ?_⟩
     simpa [adjointAction_smul] using congrFun hp k
   · rintro ⟨φ, hφ⟩
-    have hex (k : Fin n) : ∃ gk : D.points K, adjointAction D K gk = (φ k).1 := by
-      have hmem : (φ k).1 ∈ (adjointAction D K).range := by
+    have hex (k : Fin n) : ∃ gk : D.points K, adjointAction D K gk = (φ k).val := by
+      have hmem : (φ k).val ∈ (adjointAction D K).range := by
         rw [range_adjointAction_eq_elementaryIntGroup D K]
-        exact (φ k).2
+        exact (φ k).property
       exact hmem
     choose g hg using hex
     refine ⟨g, fun Z ↦ ?_⟩
@@ -394,17 +394,17 @@ theorem isGenericallyTransitiveOnFlag_diagramSymmetry_iff
     rintro ⟨φ, hφ⟩
     let eK := LieEquiv.baseChange K (t.diagramLieEquiv ht hτ)
     let eGL := LinearMap.GeneralLinearGroup.ofLinearEquiv eK.toLinearEquiv
-    refine ⟨fun k ↦ ⟨eGL * (φ k).1 * eGL⁻¹,
-      conj_diagramLieEquiv_mem_elementaryIntGroup K hτ (φ k).2⟩, fun Z ↦ ?_⟩
+    refine ⟨fun k ↦ ⟨eGL * (φ k).val * eGL⁻¹,
+      conj_diagramLieEquiv_mem_elementaryIntGroup K hτ (φ k).property⟩, fun Z ↦ ?_⟩
     obtain ⟨⟨X, Y⟩, hXY⟩ := hφ (fun k ↦ eK.symm (Z k))
-    have hYmem (k : Fin n) : eK (Y k).1 ∈ parabolicLieSubalgebra t ht (τ '' J') K := by
+    have hYmem (k : Fin n) : eK (Y k).val ∈ parabolicLieSubalgebra t ht (τ '' J') K := by
       rw [← map_parabolicLieSubalgebra_diagramLieEquiv K hτ J']
-      exact ⟨(Y k).1, (Y k).2, rfl⟩
-    refine ⟨(eK X, fun k ↦ ⟨eK (Y k).1, hYmem k⟩), funext fun k ↦ ?_⟩
+      exact ⟨(Y k).val, (Y k).property, rfl⟩
+    refine ⟨(eK X, fun k ↦ ⟨eK (Y k).val, hYmem k⟩), funext fun k ↦ ?_⟩
     have hk := congrArg eK (congrFun hXY k)
     rw [map_add, LieEquiv.apply_symm_apply] at hk
-    have hsmul : (eGL * (φ k).1 * eGL⁻¹) • eK (Y k).1 = eK ((φ k).1 • (Y k).1) := by
-      change eK ((φ k).1 • (eK.symm (eK (Y k).1))) = _
+    have hsmul : (eGL * (φ k).val * eGL⁻¹) • eK (Y k).val = eK ((φ k).val • (Y k).val) := by
+      change eK ((φ k).val • (eK.symm (eK (Y k).val))) = _
       rw [LieEquiv.symm_apply_apply]
     dsimp only
     rw [hsmul]
@@ -523,7 +523,7 @@ private theorem adjointLieEquiv_rootSubgroupPoints_one_tmul_neg_one
         ((1 : K) ⊗ₜ[ℚ] z) =
       (1 : K) ⊗ₜ[ℚ] TauCeti.expAd (K := ℚ) (-t.chevalleySystem ht β)
         (fun w ↦ ((t.isNilpotent_ad_chevalleySystem ht β).exists_pow_apply_eq_zero w).imp
-          fun _ ↦ TauCeti.ad_neg_pow_apply_eq_zero) z := by
+          fun _ ↦ TauCeti.ad_neg_pow_apply_eq_zero_iff.mpr) z := by
   let _ : LieAlgebra ℚ (K ⊗[ℚ] t.lieAlgebra ht) :=
     TauCeti.ratLieAlgebra K (K ⊗[ℚ] t.lieAlgebra ht)
   have hstep :
@@ -549,7 +549,7 @@ private theorem adjointLieEquiv_rootSubgroupPoints_one_tmul_neg_one
   rw [hexp_eq _ hn.exists_pow_apply_eq_zero hneq]
   exact expAd_one_tmul K (-t.chevalleySystem ht β) z
     (fun w ↦ ((t.isNilpotent_ad_chevalleySystem ht β).exists_pow_apply_eq_zero w).imp
-      fun _ ↦ TauCeti.ad_neg_pow_apply_eq_zero)
+      fun _ ↦ TauCeti.ad_neg_pow_apply_eq_zero_iff.mpr)
     hn.exists_pow_apply_eq_zero
 
 /-- The adjoint action of the Weyl element `D.weylElement α K 1` on `1 ⊗ₜ y` agrees with the
@@ -574,7 +574,7 @@ theorem adjointLieEquiv_weylElement_one_tmul (α : Fin t.numRoots) (y : t.lieAlg
   have hstep3 := adjointLieEquiv_rootSubgroupPoints_one_tmul_one D K α
     (TauCeti.expAd (K := ℚ) (-t.chevalleySystem ht β)
       (fun w ↦ ((t.isNilpotent_ad_chevalleySystem ht β).exists_pow_apply_eq_zero w).imp
-        fun _ ↦ TauCeti.ad_neg_pow_apply_eq_zero)
+        fun _ ↦ TauCeti.ad_neg_pow_apply_eq_zero_iff.mpr)
       (TauCeti.expAd (K := ℚ) (t.chevalleySystem ht α)
         (t.isNilpotent_ad_chevalleySystem ht α).exists_pow_apply_eq_zero y))
   have hmid := (congrArg (adjointLieEquiv D K _) hstep1).trans hstep2
@@ -755,14 +755,14 @@ theorem not_isSurjectiveAdjoint_one_one {J : Set (Fin t.rank)} {γ : Fin t.numRo
     ¬ IsSurjectiveAdjoint D K J ![1, 1] := by
   intro hsurj
   obtain ⟨⟨X, Y⟩, hXY⟩ := hsurj ![0, (1 : K) ⊗ₜ[ℚ] t.chevalleySystem ht γ]
-  have h0 : X + (Y 0).1 = 0 := by simpa [adjointLieEquiv_one] using congrFun hXY 0
-  have h1 : X + (Y 1).1 = (1 : K) ⊗ₜ[ℚ] t.chevalleySystem ht γ := by
+  have h0 : X + (Y 0).val = 0 := by simpa [adjointLieEquiv_one] using congrFun hXY 0
+  have h1 : X + (Y 1).val = (1 : K) ⊗ₜ[ℚ] t.chevalleySystem ht γ := by
     simpa [adjointLieEquiv_one] using congrFun hXY 1
   have hmem : ((1 : K) ⊗ₜ[ℚ] t.chevalleySystem ht γ) ∈ parabolicLieSubalgebra t ht J K := by
-    have heq : (1 : K) ⊗ₜ[ℚ] t.chevalleySystem ht γ = (Y 1).1 - (Y 0).1 := by
-      rw [← h1, show (Y 0).1 = -X from eq_neg_of_add_eq_zero_right h0]; abel
+    have heq : (1 : K) ⊗ₜ[ℚ] t.chevalleySystem ht γ = (Y 1).val - (Y 0).val := by
+      rw [← h1, show (Y 0).val = -X from eq_neg_of_add_eq_zero_right h0]; abel
     rw [heq]
-    exact (parabolicLieSubalgebra t ht J K).sub_mem (Y 1).2 (Y 0).2
+    exact (parabolicLieSubalgebra t ht J K).sub_mem (Y 1).property (Y 0).property
   have hrepr := (mem_parabolicLieSubalgebra_iff t ht J K _).mp hmem γ hγ
   have hb : ((chevalleyLieBasis t ht).baseChange K) (.inr γ) =
       (1 : K) ⊗ₜ[ℚ] t.chevalleySystem ht γ := by
@@ -798,14 +798,14 @@ theorem finrank_parabolicLieSubalgebra (J : Set (Fin t.rank)) :
     | .inl i => ⟨b (.inl i), by
         simpa [b, Module.Basis.baseChange_apply] using
           one_tmul_h_mem_parabolicLieSubalgebra t ht J K i⟩
-    | .inr γ => ⟨b (.inr γ.1), by
+    | .inr γ => ⟨b (.inr γ.val), by
         simpa [b, Module.Basis.baseChange_apply] using
-          one_tmul_chevalleySystem_mem_parabolicLieSubalgebra t ht K γ.2⟩
+          one_tmul_chevalleySystem_mem_parabolicLieSubalgebra t ht K γ.property⟩
   let emb : Fin t.rank ⊕ {γ : Fin t.numRoots // γ ∈ parabolicRoots t ht J} →
       Fin t.rank ⊕ Fin t.numRoots
     | .inl i => .inl i
-    | .inr γ => .inr γ.1
-  have hv_coe : ∀ idx, (v idx).1 = b (emb idx) := by
+    | .inr γ => .inr γ.val
+  have hv_coe : ∀ idx, (v idx).val = b (emb idx) := by
     rintro (i | γ) <;> rfl
   have hemb_inj : Function.Injective emb := by
     rintro (i | ⟨γ, hγ⟩) (j | ⟨δ, hδ⟩) h
@@ -824,7 +824,7 @@ theorem finrank_parabolicLieSubalgebra (J : Set (Fin t.rank)) :
     intro ⟨x, hx⟩ _
     have hx' : x = ∑ i : Fin t.rank, b.repr x (.inl i) • b (.inl i) +
         ∑ γ : {γ : Fin t.numRoots // γ ∈ parabolicRoots t ht J},
-          b.repr x (.inr γ.1) • b (.inr γ.1) := by
+          b.repr x (.inr γ.val) • b (.inr γ.val) := by
       conv_lhs => rw [← b.sum_repr x, Fintype.sum_sum_type]
       congr 1
       have hfilt : ∑ γ : Fin t.numRoots, b.repr x (.inr γ) • b (.inr γ) =
@@ -839,7 +839,7 @@ theorem finrank_parabolicLieSubalgebra (J : Set (Fin t.rank)) :
     have hsub : (⟨x, hx⟩ : parabolicLieSubalgebra t ht J K) =
         ∑ i : Fin t.rank, b.repr x (.inl i) • v (.inl i) +
           ∑ γ : {γ : Fin t.numRoots // γ ∈ parabolicRoots t ht J},
-            b.repr x (.inr γ.1) • v (.inr γ) := by
+            b.repr x (.inr γ.val) • v (.inr γ) := by
       apply Subtype.ext
       simpa [v] using hx'
     rw [hsub]
@@ -861,9 +861,12 @@ theorem dim_bound_of_isGenericallyTransitiveOnFlag
   obtain ⟨g, hsurj⟩ := hgen
   let Φ : (K ⊗[ℚ] t.lieAlgebra ht) × (Fin n → parabolicLieSubalgebra t ht J K) →ₗ[K]
       (Fin n → K ⊗[ℚ] t.lieAlgebra ht) :=
-    { toFun := fun p k ↦ p.1 + adjointLieEquiv D K (g k) (p.2 k).1
+    { toFun := fun p k ↦ p.1 + adjointLieEquiv D K (g k) (p.2 k).val
       map_add' := fun p q ↦ funext fun k ↦ by simp [map_add]; abel
       map_smul' := fun c p ↦ funext fun k ↦ by simp [map_smul] }
+  have : Module.Finite K (parabolicLieSubalgebra t ht J K) :=
+    FiniteDimensional.of_injective (parabolicLieSubalgebra t ht J K).incl.toLinearMap
+      Subtype.val_injective
   have hle : Module.finrank K (Fin n → K ⊗[ℚ] t.lieAlgebra ht) ≤
       Module.finrank K ((K ⊗[ℚ] t.lieAlgebra ht) × (Fin n → parabolicLieSubalgebra t ht J K)) :=
     LinearMap.finrank_le_finrank_of_surjective (f := Φ) hsurj
@@ -946,7 +949,7 @@ private lemma tmul_one_injective {A : Type*} [Field A] [CharZero A]
   have heq := congrArg
     ((TensorProduct.lid ℚ M).toLinearMap ∘ₗ LinearMap.rTensor M (b.coord idx)) hxy
   simp only [LinearMap.comp_apply, LinearMap.rTensor_tmul, Module.Basis.coord_apply,
-    LinearEquiv.coe_coe, TensorProduct.lid_tmul] at heq
+    LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul] at heq
   exact smul_right_injective M hidx heq
 
 /-- Any rational Lie algebra `L` of dimension `t.rank + t.numRoots` carrying a Serre system
@@ -1215,7 +1218,7 @@ theorem mem_negUnipotentSubmodule_iff (J : Set (Fin t.rank)) (x : K ⊗[ℚ] t.l
 `γ ∉ parabolicRoots t ht J` for any `DecidablePred` instance. -/
 theorem projNegUnipotent_val_eq_sum (J : Set (Fin t.rank)) (x : K ⊗[ℚ] t.lieAlgebra ht)
     [DecidablePred (fun γ : Fin t.numRoots ↦ γ ∉ parabolicRoots t ht J)] :
-    (projNegUnipotent t ht J K x).1 =
+    (projNegUnipotent t ht J K x).val =
       ∑ γ ∈ Finset.univ.filter (fun γ : Fin t.numRoots ↦ γ ∉ parabolicRoots t ht J),
         ((chevalleyLieBasis t ht).baseChange K).repr x (.inr γ) •
           ((chevalleyLieBasis t ht).baseChange K) (.inr γ) := by
@@ -1255,14 +1258,14 @@ theorem projNegUnipotent_eq_zero_iff (J : Set (Fin t.rank)) (x : K ⊗[ℚ] t.li
 /-- `projNegUnipotent t ht J K` restricts to the identity on `negUnipotentSubmodule t ht J K`. -/
 theorem projNegUnipotent_apply_mem (J : Set (Fin t.rank))
     (u : negUnipotentSubmodule t ht J K) :
-    projNegUnipotent t ht J K u.1 = u := by
+    projNegUnipotent t ht J K u.val = u := by
   classical
   let b := (chevalleyLieBasis t ht).baseChange K
-  obtain ⟨hinl, hinr⟩ := (mem_negUnipotentSubmodule_iff K J u.1).mp u.2
+  obtain ⟨hinl, hinr⟩ := (mem_negUnipotentSubmodule_iff K J u.val).mp u.property
   apply Subtype.ext
   rw [projNegUnipotent_val_eq_sum]
-  conv_rhs => rw [← b.sum_repr u.1, Fintype.sum_sum_type]
-  have h0 : (∑ i : Fin t.rank, b.repr u.1 (.inl i) • b (.inl i)) = 0 :=
+  conv_rhs => rw [← b.sum_repr u.val, Fintype.sum_sum_type]
+  have h0 : (∑ i : Fin t.rank, b.repr u.val (.inl i) • b (.inl i)) = 0 :=
     Finset.sum_eq_zero fun i _ ↦ by rw [hinl i, zero_smul]
   rw [h0, zero_add]
   refine Finset.sum_subset (Finset.filter_subset _ _) fun γ _ hγ ↦ ?_
@@ -1271,7 +1274,7 @@ theorem projNegUnipotent_apply_mem (J : Set (Fin t.rank))
 
 /-- Subtracting `projNegUnipotent t ht J K x` from `x` lies in `parabolicLieSubalgebra t ht J K`. -/
 theorem sub_projNegUnipotent_mem_parabolic (J : Set (Fin t.rank)) (x : K ⊗[ℚ] t.lieAlgebra ht) :
-    x - (projNegUnipotent t ht J K x).1 ∈ parabolicLieSubalgebra t ht J K := by
+    x - (projNegUnipotent t ht J K x).val ∈ parabolicLieSubalgebra t ht J K := by
   rw [← projNegUnipotent_eq_zero_iff, map_sub, projNegUnipotent_apply_mem, sub_self]
 
 /-- **Universal `(1, w₀)` Quotient Equivalence**: surjectivity of the adjoint map at
@@ -1283,35 +1286,35 @@ theorem isSurjectiveAdjoint_cons_one_longest_iff [IsAlgClosed K]
     IsSurjectiveAdjoint D K J (Fin.cons 1 (Fin.cons (longestWeylPoint D K) g)) ↔
       Function.Surjective
         (fun h : parabolicIntersectOpp D K J ↦ fun k : Fin r ↦
-          projNegUnipotent t ht J K (adjointLieEquiv D K (g k)⁻¹ h.1)) := by
+          projNegUnipotent t ht J K (adjointLieEquiv D K (g k)⁻¹ h.val)) := by
   let gFull : Fin (r + 2) → D.points K := Fin.cons 1 (Fin.cons (longestWeylPoint D K) g)
   constructor
   · intro hsurj Z
     let W : Fin (r + 2) → K ⊗[ℚ] t.lieAlgebra ht :=
-      Fin.cons 0 (Fin.cons 0 (fun k ↦ adjointLieEquiv D K (g k) (Z k).1))
+      Fin.cons 0 (Fin.cons 0 (fun k ↦ adjointLieEquiv D K (g k) (Z k).val))
     obtain ⟨⟨X, Y⟩, hXY⟩ := hsurj W
-    have h0 : X + (Y 0).1 = 0 := by
+    have h0 : X + (Y 0).val = 0 := by
       simpa [gFull, W, adjointLieEquiv_one] using congrFun hXY 0
-    have h1 : X + adjointLieEquiv D K (longestWeylPoint D K) (Y 1).1 = 0 := by
+    have h1 : X + adjointLieEquiv D K (longestWeylPoint D K) (Y 1).val = 0 := by
       simpa [gFull, W] using congrFun hXY 1
     have hX_P : X ∈ parabolicLieSubalgebra t ht J K := by
-      have : X = -(Y 0).1 := eq_neg_of_add_eq_zero_left h0
+      have : X = -(Y 0).val := eq_neg_of_add_eq_zero_left h0
       rw [this]
-      exact (parabolicLieSubalgebra t ht J K).neg_mem (Y 0).2
+      exact (parabolicLieSubalgebra t ht J K).neg_mem (Y 0).property
     have hX_opp : X ∈ (parabolicLieSubalgebra t ht J K).map
         (adjointLieEquiv D K (longestWeylPoint D K)).toLieHom := by
-      refine ⟨-(Y 1).1, (parabolicLieSubalgebra t ht J K).neg_mem (Y 1).2, ?_⟩
-      change adjointLieEquiv D K (longestWeylPoint D K) (-(Y 1).1) = X
+      refine ⟨-(Y 1).val, (parabolicLieSubalgebra t ht J K).neg_mem (Y 1).property, ?_⟩
+      change adjointLieEquiv D K (longestWeylPoint D K) (-(Y 1).val) = X
       rw [map_neg]
       exact (eq_neg_of_add_eq_zero_left h1).symm
     refine ⟨⟨X, hX_P, hX_opp⟩, funext fun k ↦ ?_⟩
-    have hk : X + adjointLieEquiv D K (g k) (Y k.succ.succ).1 =
-        adjointLieEquiv D K (g k) (Z k).1 := by
+    have hk : X + adjointLieEquiv D K (g k) (Y k.succ.succ).val =
+        adjointLieEquiv D K (g k) (Z k).val := by
       simpa [gFull, W] using congrFun hXY k.succ.succ
     have hk' := congrArg (adjointLieEquiv D K (g k)⁻¹) hk
     rw [map_add, adjointLieEquiv_inv_apply, adjointLieEquiv_inv_apply] at hk'
     have hproj := congrArg (projNegUnipotent t ht J K) hk'
-    rw [map_add, (projNegUnipotent_eq_zero_iff K J _).mpr (Y k.succ.succ).2, add_zero,
+    rw [map_add, (projNegUnipotent_eq_zero_iff K J _).mpr (Y k.succ.succ).property, add_zero,
       projNegUnipotent_apply_mem] at hproj
     exact hproj
   · intro hsurj W
@@ -1320,26 +1323,26 @@ theorem isSurjectiveAdjoint_cons_one_longest_iff [IsAlgClosed K]
     let X0 := W 0 + y0
     obtain ⟨h, hh⟩ := hsurj (fun k ↦ projNegUnipotent t ht J K
       (adjointLieEquiv D K (g k)⁻¹ (W k.succ.succ - X0)))
-    obtain ⟨hp0, p1, hp1, hp1_eq⟩ := h.2
-    have hp1_eq' : adjointLieEquiv D K (longestWeylPoint D K) p1 = h.1 := hp1_eq
+    obtain ⟨hp0, p1, hp1, hp1_eq⟩ := h.property
+    have hp1_eq' : adjointLieEquiv D K (longestWeylPoint D K) p1 = h.val := hp1_eq
     have hYrest (k : Fin r) :
-        adjointLieEquiv D K (g k)⁻¹ (W k.succ.succ - (X0 + h.1)) ∈
+        adjointLieEquiv D K (g k)⁻¹ (W k.succ.succ - (X0 + h.val)) ∈
           parabolicLieSubalgebra t ht J K := by
       have hhk := congrFun hh k
       dsimp only at hhk
       rw [← projNegUnipotent_eq_zero_iff, sub_add_eq_sub_sub, map_sub, map_sub,
         ← hhk, sub_self]
     let Y : Fin (r + 2) → parabolicLieSubalgebra t ht J K :=
-      Fin.cons ⟨-y0 - h.1, (parabolicLieSubalgebra t ht J K).sub_mem
+      Fin.cons ⟨-y0 - h.val, (parabolicLieSubalgebra t ht J K).sub_mem
           ((parabolicLieSubalgebra t ht J K).neg_mem hy0) hp0⟩
         (Fin.cons ⟨y1 - p1, (parabolicLieSubalgebra t ht J K).sub_mem hy1 hp1⟩
           (fun k ↦ ⟨_, hYrest k⟩))
-    refine ⟨(X0 + h.1, Y), funext fun j ↦ ?_⟩
+    refine ⟨(X0 + h.val, Y), funext fun j ↦ ?_⟩
     refine Fin.cases ?_ (fun j' ↦ Fin.cases ?_ (fun k ↦ ?_) j') j
     · simp only [Y, X0, Fin.cons_zero, adjointLieEquiv_one]
       abel
     · simp only [Y, X0, Fin.cons_succ, Fin.cons_zero, map_sub, hp1_eq']
-      calc (W 0 + y0 + h.1) + (adjointLieEquiv D K (longestWeylPoint D K) y1 - h.1)
+      calc (W 0 + y0 + h.val) + (adjointLieEquiv D K (longestWeylPoint D K) y1 - h.val)
           = W 0 + (y0 + adjointLieEquiv D K (longestWeylPoint D K) y1) := by abel
         _ = W 0 + (W 1 - W 0) := by rw [h01]
         _ = W 1 := by abel

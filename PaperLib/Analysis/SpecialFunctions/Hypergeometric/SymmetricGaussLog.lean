@@ -27,6 +27,11 @@ slit-plane continuation `Hypergeometric.symmGaussSlit` of
   ((-1) ^ (m + 1) / π) * log w * ordinaryHypergeometric (1/2 - m) (1/2 + m) 1 w + fReg w`.
 * `Hypergeometric.symmGaussLog_witness`: concrete `m = 0` check of the logarithmic decomposition
   at `w = 1/2`.
+
+## References
+
+* Guido Carlet, Francisco Hernández Iglesias, *Infinite-dimensional Dubrovin-Frobenius manifolds
+  and the Stokes phenomenon*, arXiv:2203.13142 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

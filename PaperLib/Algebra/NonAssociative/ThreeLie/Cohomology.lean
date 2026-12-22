@@ -46,6 +46,11 @@ algebras over an arbitrary commutative ring `R`:
   `ThreeLie.cochainComplex`, `ThreeLie.cocycles`, `ThreeLie.coboundaries`,
   `ThreeLie.Cohomology`, `ThreeLie.mkCohomology`: cochain complex and cohomology modules of a
   3-Lie algebra with coefficients in a representation.
+
+## References
+
+* Shuai Hou, Yunhe Sheng, *Twisted Rota-Baxter operators on 3-Lie algebras and NS-3-Lie
+  algebras*, arXiv:2107.13950 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -960,7 +965,7 @@ embedding into multilinear cochains of `WedgeLeibniz R L` and invoking
     (d R L V ρ (k + 1)).comp (d R L V ρ k) = 0 := by
   apply LinearMap.ext fun f ↦ (equivLeibniz R L V (k + 2)).injective ?_
   simp only [LinearMap.comp_apply, LinearMap.zero_apply, map_zero, d,
-    LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   exact LinearMap.congr_fun (ρ.homLeibnizBimodule.coboundary_comp_coboundary k) _
 
 variable (R L V) in
@@ -1056,14 +1061,14 @@ theorem mkCohomology_surjective (ρ : Rep R L V) (k : ℕ) :
 
 @[simp, grind =] theorem mkCohomology_eq_zero_iff (ρ : Rep R L V) (k : ℕ)
     (z : cocycles R L V ρ k) :
-    mkCohomology R L V ρ k z = 0 ↔ z.1 ∈ coboundaries R L V ρ k := by
+    mkCohomology R L V ρ k z = 0 ↔ z.val ∈ coboundaries R L V ρ k := by
   exact Submodule.Quotient.mk_eq_zero _
 
 /-- Two cocycles define the same 3-Lie cohomology class if and only if their difference is a
 coboundary. -/
 theorem mkCohomology_eq_iff (ρ : Rep R L V) (k : ℕ) (z₁ z₂ : cocycles R L V ρ k) :
     mkCohomology R L V ρ k z₁ = mkCohomology R L V ρ k z₂ ↔
-      (z₁ - z₂).1 ∈ coboundaries R L V ρ k := by
+      (z₁ - z₂).val ∈ coboundaries R L V ρ k := by
   rw [← sub_eq_zero, ← map_sub, mkCohomology_eq_zero_iff]
 
 variable (R L V) in

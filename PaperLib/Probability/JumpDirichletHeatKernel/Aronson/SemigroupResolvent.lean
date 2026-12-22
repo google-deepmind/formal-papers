@@ -886,7 +886,7 @@ theorem tendsto_postWidder_shifted {U : ℝ → H →L[ℝ] H} {ω : ℝ} (hω :
     calc (lam / μ) ^ (m + 1)
         ≤ (Real.exp (2 * (ω / lam))) ^ (m + 1) := by
           rw [h1]; exact pow_le_pow_left₀ (inv_nonneg.mpr hpos1.le) h2 (m + 1)
-      _ = Real.exp (((m + 1 : ℕ) : ℝ) * (2 * (ω / lam))) := (Real.exp_nat_mul _ _).symm
+      _ = Real.exp (((m + 1 : ℕ) : ℝ) * (2 * (ω / lam))) := (exp_natCast_mul _ _).symm
       _ = Real.exp (2 * ω * t) := by
           congr 1; rw [hm_cast]; dsimp only [lam]; field_simp [ht.ne', hlam_pos.ne']
   let mμ : ℝ := ((m : ℝ) + 1) / μ

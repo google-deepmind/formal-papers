@@ -57,6 +57,11 @@ minimum-volume sphere cross-sections:
   `Convex.isMinOn_coneSectionVolume_sphere_iff_centroid_eq_orthProj`,
   `Convex.strictMin_coneSectionVolume_sphere_of_centroid_eq_orthProj`,
   `Convex.existsUnique_min_coneSectionVolume_sphere`.
+
+## References
+
+* Oleg Mushkarov, Nikolai Nikolov, *On a geometric extremum problem for convex cones*,
+  arXiv:2502.19381 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -648,7 +653,7 @@ theorem strictConvexOn_volume_coneTruncated {K : ProperCone ℝ E}
   have hρ : 0 < ρ := lt_min hr₁ hr₂
   let p₀ : E := orthProjOriginHyperplane b₀
   let f : (ℝ ∙ b₀)ᗮ → E := fun w ↦ (w : E) + p₀
-  have hf_iso : Isometry f := (isometry_add_right p₀).comp isometry_subtype_coe
+  have hf_iso : Isometry f := (isometry_add_right p₀).comp isometry_subtypeVal
   have hp₀ : p₀ ∈ coneHyperplane b₀ := orthProjOriginHyperplane_mem_coneHyperplane hb₀_ne
   let w₀ : (ℝ ∙ b₀)ᗮ := ⟨y₀ - p₀, by
     rw [Submodule.mem_orthogonal_singleton_iff_inner_right, inner_sub_right, hy₀_k.2, hp₀,
@@ -662,7 +667,7 @@ theorem strictConvexOn_volume_coneTruncated {K : ProperCone ℝ E}
       simpa [this] using Metric.mem_ball.mp hw
     refine ⟨hr₁_ball (hdist.trans_le (min_le_left _ _)), ?_⟩
     rw [mem_coneHyperplane, inner_add_right,
-      Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.2, zero_add, hp₀]
+      Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.property, zero_add, hp₀]
   have hB_lower : ∀ y ∈ B, diff y₀ / 2 < diff y := by
     rintro y ⟨w, hw, rfl⟩
     have hdist : dist (f w) y₀ < ρ := by
@@ -683,7 +688,7 @@ theorem strictConvexOn_volume_coneTruncated {K : ProperCone ℝ E}
           simpa [this] using Metric.mem_ball.mp hw
         refine ⟨?_, hdist⟩
         rw [mem_coneHyperplane, inner_add_right,
-          Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.2, zero_add, hp₀]
+          Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.property, zero_add, hp₀]
       · have hw_orth : y - p₀ ∈ (ℝ ∙ b₀)ᗮ := by
           rw [Submodule.mem_orthogonal_singleton_iff_inner_right, inner_sub_right, hyH, hp₀,
             sub_self]
@@ -1006,7 +1011,7 @@ private lemma exists_ball_lt_volume_coneTruncated_of_notMem_strictDualCone {K : 
   let S₁ : Set (ℝ ∙ b₁)ᗮ := {w : (ℝ ∙ b₁)ᗮ | (w : E) + p₁ ∈ K}
   have hw₁_int : w₁ ∈ interior S₁ := by
     let f : (ℝ ∙ b₁)ᗮ → E := fun w ↦ (w : E) + p₁
-    have hf_cont : Continuous f := continuous_subtype_val.add continuous_const
+    have hf_cont : Continuous f := continuous_subtypeVal.add continuous_const
     have hsub : f ⁻¹' interior (K : Set E) ⊆ S₁ :=
       fun w hw ↦ interior_subset (s := (K : Set E)) hw
     exact interior_maximal hsub (isOpen_interior.preimage hf_cont)
@@ -1093,7 +1098,7 @@ private lemma exists_ball_lt_volume_coneTruncated_of_notMem_strictDualCone {K : 
           add_le_add (add_le_add h1_le h2_le) h3_le
       _ ≤ C₀ * ε := by dsimp [C₀]; nlinarith
   let f : (ℝ ∙ b₁)ᗮ → E := fun w ↦ (w : E) + p₁
-  have hf_iso : Isometry f := (isometry_add_right p₁).comp isometry_subtype_coe
+  have hf_iso : Isometry f := (isometry_add_right p₁).comp isometry_subtypeVal
   let k₁ : Set E := properConeSection K b₁
   let μy : Measure E := (μHE[n - 1] : Measure E).restrict k₁
   have hμy_fin : IsFiniteMeasure μy :=
@@ -1105,7 +1110,7 @@ private lemma exists_ball_lt_volume_coneTruncated_of_notMem_strictDualCone {K : 
     rintro y ⟨w, hw, rfl⟩
     refine ⟨hB₁_sub hw, ?_⟩
     rw [mem_coneHyperplane, inner_add_right,
-      Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.2, zero_add, hp₁]
+      Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.property, zero_add, hp₁]
   have hfB_meas : MeasurableSet fB := by
     have heq : fB = coneHyperplane b₁ ∩ Metric.ball (f c) (ε * ρ) := by
       ext y
@@ -1113,7 +1118,7 @@ private lemma exists_ball_lt_volume_coneTruncated_of_notMem_strictDualCone {K : 
       · rintro ⟨w, hw, rfl⟩
         refine ⟨?_, ?_⟩
         · rw [mem_coneHyperplane, inner_add_right,
-            Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.2, zero_add, hp₁]
+            Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.property, zero_add, hp₁]
         · simpa [hf_iso.dist_eq] using Metric.mem_ball.mp hw
       · have hw_orth : y - p₁ ∈ (ℝ ∙ b₁)ᗮ := by
           rw [Submodule.mem_orthogonal_singleton_iff_inner_right, inner_sub_right, hyH, hp₁,

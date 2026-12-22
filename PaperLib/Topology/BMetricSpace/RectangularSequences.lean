@@ -44,6 +44,11 @@ constant $s \ge 1$, under standard Lean axioms:
   `RectangularBMetric.IsRectangularBMetric.dist_div_le_liminf_le_limsup_le_mul_of_cauchySeq`.
 - `RectangularBMetric.IsRectangularBMetric.exists_tendsto_nonCauchy_subseq`,
   `RectangularBMetric.IsRectangularBMetric.exists_nonCauchy_subseq`.
+
+## References
+
+* Mohamed Rossafi, Abdelkarim Kari, *New fixed point theorems for $(\phi, F)-$contraction on
+  rectangular b-metric spaces*, arXiv:2201.05689 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

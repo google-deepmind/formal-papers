@@ -55,6 +55,12 @@ exact Wald-type cost identities, event-entry bounds, and two-stage subroutine co
   `PMF.tsum_traceEventCount_retryTracePMF`, `PMF.tsum_traceEventCount_retryTracePMF_le`,
   `PMF.tsum_traceCost_bind_inner`, `PMF.tsum_traceCost_bind_inner_of_bdd`.
 - `PMF.exists_retryTracePMF_event_entry_witness`, `PMF.exists_twoStage_bounded_step_witness`.
+
+## References
+
+* Lilith Orion Hafner, Adriano Meligrana, *Exact and Efficient Sampling from Dynamic Discrete
+  Distributions with Finite-Precision Weights*, arXiv:2506.14062 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -257,11 +263,11 @@ theorem geometricMeasure_eq_toMeasure_geometricPMF {p : unitInterval} (hp : p �
     ProbabilityTheory.geometricMeasure p =
       (geometricPMF (ENNReal.ofReal p)
         (ENNReal.ofReal_pos.mpr (unitInterval.coe_pos.mpr (unitInterval.pos_iff_ne_zero.mpr hp)))
-        (ENNReal.ofReal_le_one.mpr p.2.2)).toMeasure := by
+        (ENNReal.ofReal_le_one.mpr p.property.2)).toMeasure := by
   rw [toMeasure_geometricPMF]
   congr 1
   ext
-  rw [geometricUnitInterval_def, ENNReal.toReal_ofReal p.2.1]
+  rw [geometricUnitInterval_def, ENNReal.toReal_ofReal p.property.1]
 
 /-- Real-valued expected trial count `(k + 1)` under `PMF.geometricPMF` equals `(p.toReal)⁻¹`,
 bridging directly to `ProbabilityTheory.tsum_add_one_mul_geometricMeasure`. -/

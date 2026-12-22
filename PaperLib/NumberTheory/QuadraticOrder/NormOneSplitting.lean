@@ -40,6 +40,12 @@ factorizations.
 * `QuadraticAlgebra.existsUnique_canonPrimeSolution`: existence and uniqueness of prime solutions.
 * `QuadraticAlgebra.splitPrimeGen`, `QuadraticAlgebra.splitPrimeIdeal`: canonical prime
   generators and split prime ideals $\mathfrak{p}_p$ with $(a_p + b_p\sqrt{-D})=\mathfrak{p}_p^2$.
+
+## References
+
+* Thomas Jaklitsch, Thomas C. Martinez, Steven J. Miller, Sagnik Mukherjee, *Class Numbers and
+  Pell's Equation $x^2 + 105y^2 = z^2$*, arXiv:2203.16709 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -374,11 +380,14 @@ private theorem prime_dvd_span_intOfCoords_dichotomy {D p : ℕ} [NeZero D]
         (Ideal.map (ringOfIntegersQuadraticConj (minpoly_sqrtNegNat D)
           (adjoin_sqrtNegNat D)) 𝔭) ^ 2 := by
   classical
+  set R := 𝓞 (QuadraticAlgebra ℚ (-(D : ℚ)) 0)
   set σ := ringOfIntegersQuadraticConj (minpoly_sqrtNegNat D) (adjoin_sqrtNegNat D)
-  set I : Ideal (𝓞 (QuadraticAlgebra ℚ (-(D : ℚ)) 0)) := Ideal.span {intOfCoords D a b}
-  have hI_prod : I * Ideal.map σ I = (𝔭 * Ideal.map σ 𝔭) ^ 2 := by
+  set I : Ideal R := Ideal.span {intOfCoords D a b}
+  have hI_prod : I * Ideal.map (σ : R →+* R) I = (𝔭 * Ideal.map (σ : R →+* R) 𝔭) ^ 2 := by
     rw [hmul, Ideal.map_span, Set.image_singleton, Ideal.span_singleton_mul_span_singleton,
-      intOfCoords_mul_self_conj]
+      RingHom.coe_coe]
+    dsimp only [σ]
+    rw [intOfCoords_mul_self_conj]
     have heq : ((a : ℤ) ^ 2 + (D : ℤ) * (b : ℤ) ^ 2) = (p : ℤ) ^ 2 := by
       exact_mod_cast hsol.2.2.2.1
     rw [heq, Ideal.span_singleton_pow]; congr 1; norm_cast
@@ -386,37 +395,41 @@ private theorem prime_dvd_span_intOfCoords_dichotomy {D p : ℕ} [NeZero D]
     rw [absNorm_span_intOfCoords]; exact_mod_cast hsol.2.2.2.1
   have hI_ne : I ≠ ⊥ := fun h0 ↦ pow_ne_zero 2 hp.ne_zero (by simpa [h0] using hInorm.symm)
   have h𝔭_prime : Prime 𝔭 := Ideal.prime_of_isPrime h𝔭ne h𝔭p
-  have hσ𝔭_prime : Prime (Ideal.map σ 𝔭) := Ideal.map_prime_of_equiv σ h𝔭_prime h𝔭ne
-  have hσ𝔭_norm : Ideal.absNorm (Ideal.map σ 𝔭) = p := by
+  have hσ𝔭_prime : Prime (Ideal.map (σ : R →+* R) 𝔭) := by
+    rw [← RingEquiv.toRingHom_eq_coe]
+    exact Ideal.map_prime_of_equiv σ h𝔭_prime h𝔭ne
+  have hσ𝔭_norm : Ideal.absNorm (Ideal.map (σ : R →+* R) 𝔭) = p := by
     have hm := congrArg Ideal.absNorm hmul
     rw [map_mul, h𝔭norm, Ideal.absNorm_span_natCast, NumberField.RingOfIntegers.rank,
       finrank_eq_two, sq] at hm
     exact Nat.mul_left_cancel hp.pos hm
-  have hnot_both : ¬ (𝔭 ∣ I ∧ Ideal.map σ 𝔭 ∣ I) := by
+  have hnot_both : ¬ (𝔭 ∣ I ∧ Ideal.map (σ : R →+* R) 𝔭 ∣ I) := by
     rintro ⟨hd1, hd2⟩
     have h1m : 𝔭.IsMaximal := h𝔭p.isMaximal h𝔭ne
-    have hσ0 : Ideal.map σ 𝔭 ≠ ⊥ := hσ𝔭_prime.ne_zero
-    have h2m : (Ideal.map σ 𝔭).IsMaximal := (Ideal.isPrime_of_prime hσ𝔭_prime).isMaximal hσ0
+    have hσ0 : Ideal.map (σ : R →+* R) 𝔭 ≠ ⊥ := hσ𝔭_prime.ne_zero
+    have h2m : (Ideal.map (σ : R →+* R) 𝔭).IsMaximal :=
+      (Ideal.isPrime_of_prime hσ𝔭_prime).isMaximal hσ0
     have hcop := Ideal.isCoprime_of_isMaximal (fun h ↦ h𝔭ne_map h.symm)
-    have hdvd : Ideal.span {(p : 𝓞 (QuadraticAlgebra ℚ (-(D : ℚ)) 0))} ∣ I :=
+    have hdvd : Ideal.span {(p : R)} ∣ I :=
       hmul ▸ hcop.mul_dvd hd1 hd2
     rw [Ideal.span_singleton_dvd_span_singleton_iff_dvd, natCast_dvd_intOfCoords_iff D hsf hmod]
       at hdvd
     exact hp.not_dvd_one (hsol.coprime ▸
       Nat.dvd_gcd (Int.natCast_dvd_natCast.mp hdvd.1) (Int.natCast_dvd_natCast.mp hdvd.2))
   set n₁ := Multiset.count 𝔭 (UniqueFactorizationMonoid.normalizedFactors I)
-  set n₂ := Multiset.count (Ideal.map σ 𝔭) (UniqueFactorizationMonoid.normalizedFactors I)
+  set n₂ := Multiset.count (Ideal.map (σ : R →+* R) 𝔭)
+    (UniqueFactorizationMonoid.normalizedFactors I)
   have hfac_eq : UniqueFactorizationMonoid.normalizedFactors I =
-      Multiset.replicate n₁ 𝔭 + Multiset.replicate n₂ (Ideal.map σ 𝔭) := by
+      Multiset.replicate n₁ 𝔭 + Multiset.replicate n₂ (Ideal.map (σ : R →+* R) 𝔭) := by
     ext Q
     rw [Multiset.count_add, Multiset.count_replicate, Multiset.count_replicate]
     by_cases hQ1 : Q = 𝔭
     · subst hQ1; simp [n₁, h𝔭ne_map]
-    · by_cases hQ2 : Q = Ideal.map σ 𝔭
+    · by_cases hQ2 : Q = Ideal.map (σ : R →+* R) 𝔭
       · subst hQ2; simp [n₂, h𝔭ne_map.symm]
       · simp only [Ne.symm hQ1, Ne.symm hQ2, ↓reduceIte, add_zero]
         refine Multiset.count_eq_zero.mpr fun hmem ↦ ?_
-        have hdvdQ : Q ∣ 𝔭 ^ 2 * (Ideal.map σ 𝔭) ^ 2 := by
+        have hdvdQ : Q ∣ 𝔭 ^ 2 * (Ideal.map (σ : R →+* R) 𝔭) ^ 2 := by
           rw [← mul_pow, ← hI_prod]
           exact dvd_trans (UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors hmem)
             (dvd_mul_right _ _)
@@ -425,7 +438,7 @@ private theorem prime_dvd_span_intOfCoords_dichotomy {D p : ℕ} [NeZero D]
         · exact hQ1 (associated_iff_eq.mp (hQp.associated_of_dvd h𝔭_prime (hQp.dvd_of_dvd_pow h1)))
         · exact hQ2 (associated_iff_eq.mp
             (hQp.associated_of_dvd hσ𝔭_prime (hQp.dvd_of_dvd_pow h2)))
-  have hI_eq : I = 𝔭 ^ n₁ * (Ideal.map σ 𝔭) ^ n₂ := by
+  have hI_eq : I = 𝔭 ^ n₁ * (Ideal.map (σ : R →+* R) 𝔭) ^ n₂ := by
     rw [← Ideal.prod_normalizedFactors_eq_self hI_ne, hfac_eq, Multiset.prod_add,
       Multiset.prod_replicate, Multiset.prod_replicate]
   have hnorm_pow : p ^ 2 = p ^ (n₁ + n₂) := by
@@ -539,7 +552,10 @@ theorem existsUnique_canonPrimeSolution {D p : ℕ} [NeZero D] (hsf : Squarefree
       exact ⟨Int.natCast_dvd.mpr hqa, Int.natCast_dvd.mpr hqb⟩
     have hσ_dvd : Ideal.map σ 𝔭 ∣ 𝔭 :=
       (mul_dvd_mul_iff_left h𝔭ne).mp (by rw [← sq]; exact Ideal.dvd_iff_le.mpr hle)
-    have hσ_prime := Ideal.map_prime_of_equiv σ (Ideal.prime_of_isPrime h𝔭ne h𝔭p) h𝔭ne
+    have hσ_prime : Prime (Ideal.map (σ : 𝓞 (QuadraticAlgebra ℚ (-(D : ℚ)) 0) →+*
+        𝓞 (QuadraticAlgebra ℚ (-(D : ℚ)) 0)) 𝔭) := by
+      rw [← RingEquiv.toRingHom_eq_coe]
+      exact Ideal.map_prime_of_equiv σ (Ideal.prime_of_isPrime h𝔭ne h𝔭p) h𝔭ne
     exact h𝔭ne_map (associated_iff_eq.mp (hσ_prime.associated_of_dvd
       (Ideal.prime_of_isPrime h𝔭ne h𝔭p) hσ_dvd))
   have hsol_orig : IsNormalizedPellSolution D a.natAbs b.natAbs p := by
@@ -567,18 +583,19 @@ theorem existsUnique_canonPrimeSolution {D p : ℕ} [NeZero D] (hsf : Squarefree
       with hL | hR
     · exact ⟨1, Or.inl rfl, by simpa using hL⟩
     · refine ⟨-1, Or.inr rfl, ?_⟩
+      let R := 𝓞 (QuadraticAlgebra ℚ (-(D : ℚ)) 0)
       have hmap : Ideal.span {intOfCoords D x (-1 * y)} =
-          Ideal.map σ (Ideal.span {intOfCoords D x y}) := by
-        rw [Ideal.map_span, Set.image_singleton, ringOfIntegersQuadraticConj_intOfCoords]; simp
-      have hinv : Ideal.map σ (Ideal.map σ 𝔭) = 𝔭 := by
-        rw [← Ideal.map_coe (f := σ), ← Ideal.map_coe (f := σ) 𝔭, Ideal.map_map,
-          show (σ : 𝓞 (QuadraticAlgebra ℚ (-(D : ℚ)) 0) →+*
-              𝓞 (QuadraticAlgebra ℚ (-(D : ℚ)) 0)).comp
-            (σ : 𝓞 (QuadraticAlgebra ℚ (-(D : ℚ)) 0) →+*
-              𝓞 (QuadraticAlgebra ℚ (-(D : ℚ)) 0)) = RingHom.id _ from
+          Ideal.map (σ : R →+* R) (Ideal.span {intOfCoords D x y}) := by
+        rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe]
+        dsimp only [σ]
+        rw [ringOfIntegersQuadraticConj_intOfCoords, neg_one_mul]
+      have hinv : Ideal.map (σ : R →+* R) (Ideal.map (σ : R →+* R) 𝔭) = 𝔭 := by
+        rw [Ideal.map_map,
+          show (σ : R →+* R).comp (σ : R →+* R) = RingHom.id _ from
             RingHom.ext (fun x ↦ ringOfIntegersQuadraticConj_involutive
               (minpoly_sqrtNegNat D) (adjoin_sqrtNegNat D) x), Ideal.map_id]
-      rw [hmap, hR, Ideal.map_pow, hinv]
+      rw [hmap, hR, Ideal.map_pow]
+      exact congrArg (· ^ 2) hinv
   obtain ⟨s₁, hs₁, hsp₁⟩ := pick_sign a₁ b₁ h₁.1
   obtain ⟨s₀, hs₀, hsp₀⟩ := pick_sign a₀ b₀ hcanon.1
   obtain ⟨u, hu⟩ := Ideal.span_singleton_eq_span_singleton.mp (hsp₁.trans hsp₀.symm)
@@ -641,21 +658,21 @@ variable {D : ℕ} [NeZero D] (hsf : Squarefree D) (hmod : D % 4 = 1 ∨ D % 4 =
 
 /-- The canonical pair `(a_p, b_p)` solving `a_p^2 + D b_p^2 = p^2` at a split odd prime `p`. -/
 noncomputable def canonPrimeSol (p : {p : ℕ // IsSplitOddPrime D p}) : ℕ × ℕ :=
-  Classical.choose (existsUnique_canonPrimeSolution hsf hmod hCl p.2).exists
+  Classical.choose (existsUnique_canonPrimeSolution hsf hmod hCl p.property).exists
 
 theorem canonPrimeSol_spec (p : {p : ℕ // IsSplitOddPrime D p}) :
     IsCanonPrimeSolution D (canonPrimeSol hsf hmod hCl p).1
-      (canonPrimeSol hsf hmod hCl p).2 p.1 :=
-  Classical.choose_spec (existsUnique_canonPrimeSolution hsf hmod hCl p.2).exists
+      (canonPrimeSol hsf hmod hCl p).2 p.val :=
+  Classical.choose_spec (existsUnique_canonPrimeSolution hsf hmod hCl p.property).exists
 
 /-- The canonical prime generator `ζ_p = (a_p + b_p √(-D)) / p` in `G_D(ℚ)`. -/
 noncomputable def splitPrimeGen (p : {p : ℕ // IsSplitOddPrime D p}) :
     unitary (QuadraticAlgebra ℚ (-(D : ℚ)) 0) :=
-  ofPellSolution D (canonPrimeSol hsf hmod hCl p).1 (canonPrimeSol hsf hmod hCl p).2 p.1
+  ofPellSolution D (canonPrimeSol hsf hmod hCl p).1 (canonPrimeSol hsf hmod hCl p).2 p.val
     (canonPrimeSol_spec hsf hmod hCl p).1
 
 @[simp] theorem reducedDenom_splitPrimeGen (p : {p : ℕ // IsSplitOddPrime D p}) :
-    reducedDenom (splitPrimeGen hsf hmod hCl p : QuadraticAlgebra ℚ (-(D : ℚ)) 0) = p.1 := by
+    reducedDenom (splitPrimeGen hsf hmod hCl p : QuadraticAlgebra ℚ (-(D : ℚ)) 0) = p.val := by
   simp [splitPrimeGen]
 
 @[simp] theorem reducedRe_splitPrimeGen (p : {p : ℕ // IsSplitOddPrime D p}) :
@@ -668,37 +685,35 @@ noncomputable def splitPrimeGen (p : {p : ℕ // IsSplitOddPrime D p}) :
 
 theorem exists_splitPrimeIdeal_data (p : {p : ℕ // IsSplitOddPrime D p}) :
     ∃ 𝔭 : Ideal (𝓞 (QuadraticAlgebra ℚ (-(D : ℚ)) 0)),
-      𝔭.IsPrime ∧ 𝔭 ≠ ⊥ ∧ 𝔭.LiesOver (Ideal.span {(p.1 : ℤ)}) ∧ Ideal.absNorm 𝔭 = p.1 ∧
+      𝔭.IsPrime ∧ 𝔭 ≠ ⊥ ∧ 𝔭.LiesOver (Ideal.span {(p.val : ℤ)}) ∧ Ideal.absNorm 𝔭 = p.val ∧
         Ideal.map (ringOfIntegersQuadraticConj (minpoly_sqrtNegNat D) (adjoin_sqrtNegNat D)) 𝔭 ≠ 𝔭 ∧
         𝔭 * Ideal.map
           (ringOfIntegersQuadraticConj (minpoly_sqrtNegNat D) (adjoin_sqrtNegNat D)) 𝔭 =
-          Ideal.span {(p.1 : 𝓞 (QuadraticAlgebra ℚ (-(D : ℚ)) 0))} ∧
+          Ideal.span {(p.val : 𝓞 (QuadraticAlgebra ℚ (-(D : ℚ)) 0))} ∧
         Ideal.span (Set.singleton (intOfCoords D (canonPrimeSol hsf hmod hCl p).1
           (canonPrimeSol hsf hmod hCl p).2)) = 𝔭 ^ 2 := by
-  obtain ⟨𝔭, h𝔭p, h𝔭ne, h𝔭lo, h𝔭norm, hne_map, hmul⟩ := exists_split_prime_pair D p.1 p.2
+  obtain ⟨𝔭, h𝔭p, h𝔭ne, h𝔭lo, h𝔭norm, hne_map, hmul⟩ := exists_split_prime_pair D p.val p.property
   set σ := ringOfIntegersQuadraticConj (minpoly_sqrtNegNat D) (adjoin_sqrtNegNat D)
-  rcases prime_dvd_span_intOfCoords_dichotomy hsf hmod h𝔭p h𝔭ne h𝔭norm p.2.1 hne_map hmul
+  rcases prime_dvd_span_intOfCoords_dichotomy hsf hmod h𝔭p h𝔭ne h𝔭norm p.property.1 hne_map hmul
       (canonPrimeSol_spec hsf hmod hCl p).1 with hL | hR
   · exact ⟨𝔭, h𝔭p, h𝔭ne, h𝔭lo, h𝔭norm, hne_map, hmul, hL⟩
-  · have hσ_ne : Ideal.map σ 𝔭 ≠ ⊥ := by
+  · let R := 𝓞 (QuadraticAlgebra ℚ (-(D : ℚ)) 0)
+    have hσ_ne : Ideal.map (σ : R →+* R) 𝔭 ≠ ⊥ := by
       rw [ne_eq, Ideal.map_eq_bot_iff_of_injective σ.injective]
       exact h𝔭ne
-    have hσ_lo : (Ideal.map σ 𝔭).LiesOver (Ideal.span {(p.1 : ℤ)}) :=
-      Ideal.LiesOver.of_eq_map_equiv (Ideal.span {(p.1 : ℤ)}) σ.toIntAlgEquiv rfl
-    have hσ_norm : Ideal.absNorm (Ideal.map σ 𝔭) = p.1 := by
+    have hσ_lo : (Ideal.map (σ : R →+* R) 𝔭).LiesOver (Ideal.span {(p.val : ℤ)}) :=
+      Ideal.LiesOver.of_eq_map_equiv (Ideal.span {(p.val : ℤ)}) σ.toIntAlgEquiv rfl
+    have hσ_norm : Ideal.absNorm (Ideal.map (σ : R →+* R) 𝔭) = p.val := by
       have hm := congrArg Ideal.absNorm hmul
       rw [map_mul, h𝔭norm, Ideal.absNorm_span_natCast, NumberField.RingOfIntegers.rank,
         finrank_eq_two, sq] at hm
-      exact Nat.mul_left_cancel p.2.1.pos hm
-    have hinv : Ideal.map σ (Ideal.map σ 𝔭) = 𝔭 := by
-      rw [← Ideal.map_coe (f := σ), ← Ideal.map_coe (f := σ) 𝔭, Ideal.map_map,
-        show (σ : 𝓞 (QuadraticAlgebra ℚ (-(D : ℚ)) 0) →+*
-            𝓞 (QuadraticAlgebra ℚ (-(D : ℚ)) 0)).comp
-          (σ : 𝓞 (QuadraticAlgebra ℚ (-(D : ℚ)) 0) →+*
-            𝓞 (QuadraticAlgebra ℚ (-(D : ℚ)) 0)) = RingHom.id _ from
+      exact Nat.mul_left_cancel p.property.1.pos hm
+    have hinv : Ideal.map (σ : R →+* R) (Ideal.map (σ : R →+* R) 𝔭) = 𝔭 := by
+      rw [Ideal.map_map,
+        show (σ : R →+* R).comp (σ : R →+* R) = RingHom.id _ from
           RingHom.ext (fun x ↦ ringOfIntegersQuadraticConj_involutive
             (minpoly_sqrtNegNat D) (adjoin_sqrtNegNat D) x), Ideal.map_id]
-    exact ⟨Ideal.map σ 𝔭, inferInstance, hσ_ne, hσ_lo, hσ_norm,
+    exact ⟨Ideal.map (σ : R →+* R) 𝔭, inferInstance, hσ_ne, hσ_lo, hσ_norm,
       by rw [hinv]; exact hne_map.symm, by rw [hinv, mul_comm]; exact hmul, hR⟩
 
 /-- The chosen prime ideal `𝔭_p` above `p` satisfying `span {a_p + b_p √(-D)} = 𝔭_p ^ 2`. -/
@@ -715,11 +730,11 @@ theorem splitPrimeIdeal_ne_bot (p : {p : ℕ // IsSplitOddPrime D p}) :
   (Classical.choose_spec (exists_splitPrimeIdeal_data hsf hmod hCl p)).2.1
 
 theorem splitPrimeIdeal_liesOver (p : {p : ℕ // IsSplitOddPrime D p}) :
-    (splitPrimeIdeal hsf hmod hCl p).LiesOver (Ideal.span {(p.1 : ℤ)}) :=
+    (splitPrimeIdeal hsf hmod hCl p).LiesOver (Ideal.span {(p.val : ℤ)}) :=
   (Classical.choose_spec (exists_splitPrimeIdeal_data hsf hmod hCl p)).2.2.1
 
 @[simp] theorem absNorm_splitPrimeIdeal (p : {p : ℕ // IsSplitOddPrime D p}) :
-    Ideal.absNorm (splitPrimeIdeal hsf hmod hCl p) = p.1 :=
+    Ideal.absNorm (splitPrimeIdeal hsf hmod hCl p) = p.val :=
   (Classical.choose_spec (exists_splitPrimeIdeal_data hsf hmod hCl p)).2.2.2.1
 
 theorem map_conj_splitPrimeIdeal_ne (p : {p : ℕ // IsSplitOddPrime D p}) :
@@ -731,7 +746,7 @@ theorem splitPrimeIdeal_mul_map_conj (p : {p : ℕ // IsSplitOddPrime D p}) :
     splitPrimeIdeal hsf hmod hCl p *
       Ideal.map (ringOfIntegersQuadraticConj (minpoly_sqrtNegNat D) (adjoin_sqrtNegNat D))
         (splitPrimeIdeal hsf hmod hCl p) =
-      Ideal.span {(p.1 : 𝓞 (QuadraticAlgebra ℚ (-(D : ℚ)) 0))} :=
+      Ideal.span {(p.val : 𝓞 (QuadraticAlgebra ℚ (-(D : ℚ)) 0))} :=
   (Classical.choose_spec (exists_splitPrimeIdeal_data hsf hmod hCl p)).2.2.2.2.2.1
 
 theorem span_canonPrimeSol_eq_sq (p : {p : ℕ // IsSplitOddPrime D p}) :
@@ -754,9 +769,7 @@ theorem splitPrimeIdeal_ne_map_conj_any (p q : {p : ℕ // IsSplitOddPrime D p})
     have hm := congrArg Ideal.absNorm (splitPrimeIdeal_mul_map_conj hsf hmod hCl q)
     rw [map_mul, absNorm_splitPrimeIdeal, Ideal.absNorm_span_natCast,
       NumberField.RingOfIntegers.rank, finrank_eq_two, sq] at hm
-    have hq_norm : Ideal.absNorm (Ideal.map (ringOfIntegersQuadraticConj (minpoly_sqrtNegNat D)
-        (adjoin_sqrtNegNat D)) (splitPrimeIdeal hsf hmod hCl q)) = q.1 :=
-      Nat.mul_left_cancel q.2.1.pos hm
+    have hq_norm := Nat.mul_left_cancel q.property.1.pos hm
     rwa [absNorm_splitPrimeIdeal, hq_norm] at hn
   subst hpq
   exact (map_conj_splitPrimeIdeal_ne hsf hmod hCl p) heq.symm

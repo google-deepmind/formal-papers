@@ -78,14 +78,14 @@ theorem exists_lame_mixed_higher_lift {γ μ lam : ℝ}
       (closure_minimal hR isClosed_closedBall)
   rcases isSeparatedBoundaryPartition_iff.mp hP with ⟨_, _, _, hcover, _⟩
   have hloc : ∀ x : closure (Ω : Set (EuclideanSpace ℝ (Fin d))),
-      ∃ V : Opens (EuclideanSpace ℝ (Fin d)), x.1 ∈ (V : Set (EuclideanSpace ℝ (Fin d))) ∧
+      ∃ V : Opens (EuclideanSpace ℝ (Fin d)), x.val ∈ (V : Set (EuclideanSpace ℝ (Fin d))) ∧
         ∃ U : SobolevHkVec (Ω ⊓ V) (k + 2),
           sobolevHkVecCastLEL (show 1 ≤ k + 2 by omega) U =
             restrictVecH1 (inf_le_left : Ω ⊓ V ≤ Ω) u := fun x ↦ by
-    by_cases hxΩ : x.1 ∈ (Ω : Set (EuclideanSpace ℝ (Fin d)))
+    by_cases hxΩ : x.val ∈ (Ω : Set (EuclideanSpace ℝ (Fin d)))
     · exact interior_ball_lame_lift hP hμ hbulk f G_N_lift G_N u hGN hpde hxΩ
-    · have hfr : x.1 ∈ frontier (Ω : Set (EuclideanSpace ℝ (Fin d))) :=
-        ⟨x.2, by rwa [Ω.isOpen.interior_eq]⟩
+    · have hfr : x.val ∈ frontier (Ω : Set (EuclideanSpace ℝ (Fin d))) :=
+        ⟨x.property, by rwa [Ω.isOpen.interior_eq]⟩
       rw [← hcover] at hfr
       rcases hfr with hxD | hxN
       · exact dirichlet_chart_lame_lift hP hμ hbulk f U_D G_N_lift G_N u hGN hdir hpde hxD
@@ -98,7 +98,7 @@ theorem exists_lame_mixed_higher_lift {γ μ lam : ℝ}
     (by
       intro x hx
       exact mem_iUnion.mpr ⟨⟨x, hx⟩, hxV ⟨x, hx⟩⟩)
-  let W : s → Opens (EuclideanSpace ℝ (Fin d)) := fun i ↦ Ω ⊓ V i.1
+  let W : s → Opens (EuclideanSpace ℝ (Fin d)) := fun i ↦ Ω ⊓ V i.val
   have hle : ∀ i : s, W i ≤ Ω := fun _ ↦ inf_le_left
   have hcov : Ω ≤ ⨆ i : s, W i := by
     intro x hxΩ
@@ -110,11 +110,11 @@ theorem exists_lame_mixed_higher_lift {γ μ lam : ℝ}
       (Wkp.value (k + 2) Ua : EuclideanSpace ℝ (Fin d) → ℝ)
         =ᵐ[volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))]
           (W1p.value (u a) : EuclideanSpace ℝ (Fin d) → ℝ) := fun a ↦ by
-    obtain ⟨Ua, hUa, _, _⟩ := Wkp.exists_glue hle hcov (k + 2) (fun i : s ↦ U_loc i.1 a)
+    obtain ⟨Ua, hUa, _, _⟩ := Wkp.exists_glue hle hcov (k + 2) (fun i : s ↦ U_loc i.val a)
       (u := (W1p.value (u a) : EuclideanSpace ℝ (Fin d) → ℝ)) fun i ↦ by
-      have hcast := congrArg (fun q : SobolevH1Vec (W i) ↦ W1p.value (q a)) (hU_loc i.1)
-      have hL : W1p.value (sobolevHkVecCastLEL (show 1 ≤ k + 2 by omega) (U_loc i.1) a) =
-          Wkp.value (k + 2) (U_loc i.1 a) := by
+      have hcast := congrArg (fun q : SobolevH1Vec (W i) ↦ W1p.value (q a)) (hU_loc i.val)
+      have hL : W1p.value (sobolevHkVecCastLEL (show 1 ≤ k + 2 by omega) (U_loc i.val) a) =
+          Wkp.value (k + 2) (U_loc i.val a) := by
         rw [sobolevHkVecCastLEL_apply, ← Wkp.value_one, value_wkpCastLEL]
       rw [hL, restrictVecH1_apply] at hcast
       exact (EventuallyEq.of_eq (congrArg (fun f : Lp ℝ 2 _ ↦ (f : _ → ℝ)) hcast)).trans
@@ -281,8 +281,8 @@ private lemma exists_shift_bound_of_closed_graph
       (isClosed_iInter fun v ↦ isClosed_singleton.preimage (pdeL v).continuous)
   have hcompS : CompleteSpace S := hclosed.completeSpace_coe
   have hliftS : ∀ q : S, ∃ y : H, castH y = (pU.comp S.subtypeL) q := fun q ↦ by
-    obtain ⟨hd, hp⟩ := (hmem q.1).mp q.2
-    exact hlift q.1.1 q.1.2.1 q.1.2.2.1 q.1.2.2.2 hd hp
+    obtain ⟨hd, hp⟩ := (hmem q.val).mp q.property
+    exact hlift q.val.1 q.val.2.1 q.val.2.2.1 q.val.2.2.2 hd hp
   obtain ⟨L_clm, hL_clm⟩ := @exists_clm_section S H U _ _ hcompS _ _ _ _ _
     castH hcastH (pU.comp S.subtypeL) hliftS
   refine ⟨‖L_clm‖ + 1, by positivity, fun d₁ d₂ d₃ u hdir hpde ↦ ?_⟩

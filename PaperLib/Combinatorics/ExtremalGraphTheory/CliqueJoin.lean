@@ -46,8 +46,8 @@ monotone ordering, and deduce the corresponding extremal edge-count comparison b
   the extremal clique-join family $K_s \vee (K_a \sqcup b K_p)$.
 - `SimpleGraph.card_cliqueUnion_verts`, `SimpleGraph.card_joinCliqueUnion_verts`,
   `SimpleGraph.card_extremalJoinClique_verts`: exact vertex cardinalities.
-- `SimpleGraph.degree_join_inl`, `SimpleGraph.degree_join_inr`, `SimpleGraph.degree_sum_inl`,
-  `SimpleGraph.degree_sum_inr`, `SimpleGraph.degree_cliqueUnion`,
+- `SimpleGraph.degree_join_inl`, `SimpleGraph.degree_join_inr`,
+  `SimpleGraph.degree_cliqueUnion`,
   `SimpleGraph.degree_joinCliqueUnion_inl`, `SimpleGraph.degree_joinCliqueUnion_inr`,
   `SimpleGraph.degree_extremalJoinClique_inl`, `SimpleGraph.degree_extremalJoinClique_inr_inl`,
   `SimpleGraph.degree_extremalJoinClique_inr_inr`: exact vertex degree formulas.
@@ -72,6 +72,11 @@ monotone ordering, and deduce the corresponding extremal edge-count comparison b
 - `SimpleGraph.extremalJoinClique_witness`, `SimpleGraph.joinCliqueUnion_strict_edge_witness`,
   `SimpleGraph.joinCliqueUnion_eq_extremalJoinClique_witness`:
   concrete nontriviality and sharpness witnesses.
+
+## References
+
+* Tingyan Ma, Ligong Wang, *Distance spectral conditions for $ID$-factor-critical and fractional
+  $[a, b]$-factor of graphs*, arXiv:2310.19259 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -249,26 +254,6 @@ theorem degree_join_inr {V W : Type*} [Fintype V]
     ext (v | w') <;> simp
   rw [← card_neighborFinset_eq_degree, hnb, Finset.card_disjSum, card_neighborFinset_eq_degree,
     Finset.card_univ, add_comm]
-
-/-- The degree of a left vertex `Sum.inl u` in a disjoint sum `G ⊕g H` equals `G.degree u`. -/
-theorem degree_sum_inl {V W : Type*}
-    {G : SimpleGraph V} {H : SimpleGraph W} (u : V)
-    [Fintype ((G ⊕g H).neighborSet (.inl u))] [Fintype (G.neighborSet u)] :
-    (G ⊕g H).degree (.inl u) = G.degree u := by
-  have hnb : (G ⊕g H).neighborFinset (.inl u) = (G.neighborFinset u).disjSum ∅ := by
-    ext (v | w) <;> simp
-  rw [← card_neighborFinset_eq_degree, hnb, Finset.card_disjSum, Finset.card_empty, add_zero,
-    card_neighborFinset_eq_degree]
-
-/-- The degree of a right vertex `Sum.inr w` in a disjoint sum `G ⊕g H` equals `H.degree w`. -/
-theorem degree_sum_inr {V W : Type*}
-    {G : SimpleGraph V} {H : SimpleGraph W} (w : W)
-    [Fintype ((G ⊕g H).neighborSet (.inr w))] [Fintype (H.neighborSet w)] :
-    (G ⊕g H).degree (.inr w) = H.degree w := by
-  have hnb : (G ⊕g H).neighborFinset (.inr w) = (∅ : Finset V).disjSum (H.neighborFinset w) := by
-    ext (v | w') <;> simp
-  rw [← card_neighborFinset_eq_degree, hnb, Finset.card_disjSum, Finset.card_empty, zero_add,
-    card_neighborFinset_eq_degree]
 
 private lemma degree_top_fin {m : ℕ} (u : Fin m) : (⊤ : SimpleGraph (Fin m)).degree u = m - 1 := by
   simp [← card_neighborFinset_eq_degree, neighborFinset_top, Finset.card_compl]

@@ -8,7 +8,8 @@ import Mathlib.Algebra.Algebra.Shrink
 import Mathlib.Algebra.Field.Shrink
 import Mathlib.LinearAlgebra.Matrix.Hermitian
 import TauCeti.Algebra.CrossedProduct.BaseChange.Naturality
-import TauCeti.Algebra.Subalgebra.Center
+import TauCeti.Algebra.Subalgebra.Center.Basic
+import TauCeti.Algebra.Subalgebra.Center.DividedCommutator
 
 /-!
 # Orthogonal, Symplectic, and Unitary Involutions on Central Simple Algebras
@@ -66,8 +67,8 @@ private lemma nat_div2_ne (d : ℕ) [NeZero d] : d * (d + 1) / 2 ≠ d * (d - 1)
 
 private lemma card_lt_fin_prod (d : ℕ) :
     Fintype.card {p : Fin d × Fin d // p.1 < p.2} = d * (d - 1) / 2 := by
-  let e : {p : Fin d × Fin d // p.1 < p.2} ≃ Σ j : Fin d, Fin j.1 :=
-    ⟨fun ⟨⟨i, j⟩, h⟩ ↦ ⟨j, ⟨i.1, h⟩⟩, fun ⟨j, i⟩ ↦ ⟨(⟨i.1, i.2.trans j.2⟩, j), i.2⟩,
+  let e : {p : Fin d × Fin d // p.1 < p.2} ≃ Σ j : Fin d, Fin j.val :=
+    ⟨fun ⟨⟨i, j⟩, h⟩ ↦ ⟨j, ⟨i.val, h⟩⟩, fun ⟨j, i⟩ ↦ ⟨(⟨i.val, i.isLt.trans j.isLt⟩, j), i.isLt⟩,
      fun ⟨⟨_, _⟩, _⟩ ↦ rfl, fun ⟨_, _⟩ ↦ rfl⟩
   rw [Fintype.card_congr e, Fintype.card_sigma]; simp only [Fintype.card_fin]
   rw [Fin.sum_univ_eq_sum_range (fun n ↦ n) d, Finset.sum_range_id]
@@ -86,7 +87,7 @@ local instance instTrivialStarTransposeDim {R : Type*} [CommSemiring R] : Trivia
 theorem finrank_skewAdjoint {E : Type*} [Field E] (h2 : (2 : E) ≠ 0) (d : ℕ) :
     Module.finrank E (skewAdjoint (Matrix (Fin d) (Fin d) E)) = d * (d - 1) / 2 := by
   let e : skewAdjoint (Matrix (Fin d) (Fin d) E) ≃ₗ[E] ({p : Fin d × Fin d // p.1 < p.2} → E) :=
-    ⟨⟨⟨fun M p ↦ M.1 p.1.1 p.1.2, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩,
+    ⟨⟨⟨fun M p ↦ M.val p.val.1 p.val.2, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩,
      fun f ↦ ⟨_root_.Matrix.of fun i j ↦
        if h : i < j then f ⟨(i, j), h⟩ else if h' : j < i then -f ⟨(j, i), h'⟩ else 0, by
          rw [skewAdjoint.mem_iff]; ext i j
@@ -97,14 +98,15 @@ theorem finrank_skewAdjoint {E : Type*} [Field E] (h2 : (2 : E) ≠ 0) (d : ℕ)
          · simp [hij, not_lt_of_gt hij]
          · by_cases hji : j < i <;> simp [hij, hji]⟩,
      fun M ↦ by
-       ext i j; have hM (a b) : M.1 b a = -M.1 a b := congrFun (congrFun (M.2 : M.1ᵀ = -M.1) a) b
-       change (if h : i < j then M.1 i j else if h' : j < i then -M.1 j i else 0) = M.1 i j
+       ext i j; have hM (a b) : M.val b a = -M.val a b :=
+           congrFun (congrFun (M.property : M.valᵀ = -M.val) a) b
+       change (if h : i < j then M.val i j else if h' : j < i then -M.val j i else 0) = M.val i j
        by_cases hij : i < j; · simp [hij]
        by_cases hji : j < i; · simp [hij, hji, hM i j]
        have heq : i = j := le_antisymm (not_lt.mp hji) (not_lt.mp hij)
        subst heq; simp only [lt_irrefl, ↓reduceDIte]
        exact ((mul_eq_zero.mp (by rw [two_mul]; exact add_eq_zero_iff_eq_neg.mpr (hM i i) :
-         (2 : E) * M.1 i i = 0)).resolve_left h2).symm,
+         (2 : E) * M.val i i = 0)).resolve_left h2).symm,
      fun f ↦ by
        ext ⟨⟨i, j⟩, hij⟩
        change (if h : i < j then f ⟨(i, j), h⟩ else if h' : j < i then -f ⟨(j, i), h'⟩ else 0) = _
@@ -140,7 +142,7 @@ attribute [local instance 2000] StarRing.toStarAddMonoid StarAddMonoid.toInvolut
   InvolutiveStar.toStar
 private lemma matrix_eq_smul_of_forall_conj_eq {E : Type*} [Field E] {d : ℕ} [NeZero d]
     {U V : (Matrix (Fin d) (Fin d) E)ˣ}
-    (hUV : ∀ X : Matrix (Fin d) (Fin d) E, U.1 * Xᵀ * U⁻¹.1 = V.1 * Xᵀ * V⁻¹.1) :
+    (hUV : ∀ X : Matrix (Fin d) (Fin d) E, U.val * Xᵀ * U⁻¹.val = V.val * Xᵀ * V⁻¹.val) :
     ∃ c : Eˣ, (U : Matrix (Fin d) (Fin d) E) = (c : E) • (V : Matrix (Fin d) (Fin d) E) := by
   let eT := transposeAntiAut E (Fin d)
   have _ : Algebra.IsCentral E (Matrix (Fin d) (Fin d) E) := Algebra.IsCentral.matrix E E (Fin d)
@@ -159,38 +161,38 @@ with `Uᵀ = U` (`dim Sym = d * (d + 1) / 2`, `dim Skew = d * (d - 1) / 2`) or `
 theorem exists_unit_transpose_eq_of_starModule {E : Type*} [Field E] (h2 : (2 : E) ≠ 0)
     {d : ℕ} [NeZero d] [StarRing (Matrix (Fin d) (Fin d) E)]
     [StarModule E (Matrix (Fin d) (Fin d) E)] :
-    (∃ U : (Matrix (Fin d) (Fin d) E)ˣ, U.1ᵀ = U.1 ∧
-        (∀ X : Matrix (Fin d) (Fin d) E, star X = U.1 * Xᵀ * U⁻¹.1) ∧
+    (∃ U : (Matrix (Fin d) (Fin d) E)ˣ, U.valᵀ = U.val ∧
+        (∀ X : Matrix (Fin d) (Fin d) E, star X = U.val * Xᵀ * U⁻¹.val) ∧
         Module.finrank E (selfAdjoint (Matrix (Fin d) (Fin d) E)) = d * (d + 1) / 2 ∧
         Module.finrank E (skewAdjoint (Matrix (Fin d) (Fin d) E)) = d * (d - 1) / 2) ∨
-      (∃ U : (Matrix (Fin d) (Fin d) E)ˣ, U.1ᵀ = -U.1 ∧ Even d ∧
-        (∀ X : Matrix (Fin d) (Fin d) E, star X = U.1 * Xᵀ * U⁻¹.1) ∧
+      (∃ U : (Matrix (Fin d) (Fin d) E)ˣ, U.valᵀ = -U.val ∧ Even d ∧
+        (∀ X : Matrix (Fin d) (Fin d) E, star X = U.val * Xᵀ * U⁻¹.val) ∧
         Module.finrank E (selfAdjoint (Matrix (Fin d) (Fin d) E)) = d * (d - 1) / 2 ∧
         Module.finrank E (skewAdjoint (Matrix (Fin d) (Fin d) E)) = d * (d + 1) / 2) := by
   have _ : Algebra.IsCentral E (Matrix (Fin d) (Fin d) E) := Algebra.IsCentral.matrix E E (Fin d)
   obtain ⟨U, hU⟩ := AlgEquiv.exists_conjAntiAut_eq (transposeAntiAut E (Fin d))
     (AlgEquiv.ofStarAlg E (Matrix (Fin d) (Fin d) E))
-  have hstar (X : Matrix (Fin d) (Fin d) E) : star X = U.1 * Xᵀ * U⁻¹.1 := by
+  have hstar (X : Matrix (Fin d) (Fin d) E) : star X = U.val * Xᵀ * U⁻¹.val := by
     have h := congrArg MulOpposite.unop (AlgEquiv.congr_fun hU X)
     rwa [AlgEquiv.unop_ofStarAlg_apply, AlgEquiv.unop_conjAntiAut_apply,
       unop_transposeAntiAut_apply] at h
   let UT : (Matrix (Fin d) (Fin d) E)ˣ :=
-    ⟨U.1ᵀ, U⁻¹.1ᵀ, by rw [← transpose_mul, U.inv_mul, transpose_one],
+    ⟨U.valᵀ, U⁻¹.valᵀ, by rw [← transpose_mul, U.inv_mul, transpose_one],
      by rw [← transpose_mul, U.mul_inv, transpose_one]⟩
-  have hUT_val : UT.1 = U.1ᵀ := rfl; have hUT_inv : UT⁻¹.1 = U⁻¹.1ᵀ := rfl
-  obtain ⟨c, hUT_eq⟩ : ∃ c : Eˣ, U.1ᵀ = (c : E) • U.1 := by
+  have hUT_val : UT.val = U.valᵀ := rfl; have hUT_inv : UT⁻¹.val = U⁻¹.valᵀ := rfl
+  obtain ⟨c, hUT_eq⟩ : ∃ c : Eˣ, U.valᵀ = (c : E) • U.val := by
     refine matrix_eq_smul_of_forall_conj_eq (U := UT) (V := U) fun X ↦ ?_
-    have h1 := star_star (UT.1 * Xᵀ * UT⁻¹.1); rw [hstar (star _), hstar _] at h1
-    have htr : (U.1 * (UT.1 * Xᵀ * UT⁻¹.1)ᵀ * U⁻¹.1)ᵀ = Xᵀ := by
+    have h1 := star_star (UT.val * Xᵀ * UT⁻¹.val); rw [hstar (star _), hstar _] at h1
+    have htr : (U.val * (UT.val * Xᵀ * UT⁻¹.val)ᵀ * U⁻¹.val)ᵀ = Xᵀ := by
       simp only [transpose_mul, transpose_transpose, ← hUT_val, ← hUT_inv, mul_assoc,
         UT.inv_mul, mul_one, one_mul]
     rw [htr] at h1; exact h1.symm
-  have hU_sq : U.1 = ((c : E) ^ 2) • U.1 := by
-    calc U.1 = ((c : E) • U.1)ᵀ := by rw [← hUT_eq, transpose_transpose]
-      _ = ((c : E) ^ 2) • U.1 := by rw [transpose_smul, hUT_eq, smul_smul, sq]
+  have hU_sq : U.val = ((c : E) ^ 2) • U.val := by
+    calc U.val = ((c : E) • U.val)ᵀ := by rw [← hUT_eq, transpose_transpose]
+      _ = ((c : E) ^ 2) • U.val := by rw [transpose_smul, hUT_eq, smul_smul, sq]
   have hc_sq : (c : E) ^ 2 = 1 :=
     (sub_eq_zero.mp ((smul_eq_zero.mp (by rw [sub_smul, one_smul, ← hU_sq, sub_self] :
-      ((1 : E) - (c : E) ^ 2) • U.1 = 0)).resolve_right U.ne_zero)).symm
+      ((1 : E) - (c : E) ^ 2) • U.val = 0)).resolve_right U.ne_zero)).symm
   let instM0 : @StarModule E (Matrix (Fin d) (Fin d) E) _ _root_.Matrix.instStar _ :=
     _root_.Matrix.instStarModule
   let S0 := @selfAdjoint (Matrix (Fin d) (Fin d) E) _ _root_.Matrix.instStarRing.toStarAddMonoid
@@ -199,10 +201,11 @@ theorem exists_unit_transpose_eq_of_starModule {E : Type*} [Field E] (h2 : (2 : 
     (Matrix (Fin d) (Fin d) E) _ _ _ _root_.Matrix.instStarRing.toStarAddMonoid _ _ instM0
   let _ : Module E K0 := @skewAdjoint.instModuleSubtypeMemAddSubgroupOfStarModule E
     (Matrix (Fin d) (Fin d) E) _ _ _ _root_.Matrix.instStarRing.toStarAddMonoid _ _ instM0
-  have hshift (s c0 : E) (hc0 : U.1ᵀ = c0 • U.1) (hc0_inv : U⁻¹.1ᵀ = c0 • U⁻¹.1)
-      (Y : Matrix (Fin d) (Fin d) E) : star Y = s • Y ↔ (U⁻¹.1 * Y)ᵀ = (c0 * s) • (U⁻¹.1 * Y) := by
+  have hshift (s c0 : E) (hc0 : U.valᵀ = c0 • U.val) (hc0_inv : U⁻¹.valᵀ = c0 • U⁻¹.val)
+      (Y : Matrix (Fin d) (Fin d) E) : star Y = s • Y ↔
+          (U⁻¹.val * Y)ᵀ = (c0 * s) • (U⁻¹.val * Y) := by
     rw [hstar Y, transpose_mul, hc0_inv, mul_smul_comm]; refine ⟨fun hY ↦ ?_, fun hZ ↦ ?_⟩
-    · have h1 : Yᵀ = U⁻¹.1 * (s • Y) * U.1 := by
+    · have h1 : Yᵀ = U⁻¹.val * (s • Y) * U.val := by
         rw [← hY]; simp only [mul_assoc, U.inv_mul_cancel_left, U.inv_mul, mul_one]
       rw [h1, mul_smul_comm, smul_mul_assoc, smul_mul_assoc, mul_assoc, U.mul_inv, mul_one,
         smul_smul]
@@ -212,49 +215,50 @@ theorem exists_unit_transpose_eq_of_starModule {E : Type*} [Field E] (h2 : (2 : 
       rw [mul_assoc, smul_right_injective _ hc0_ne (hZ.trans (mul_smul ..)), mul_smul_comm,
         ← mul_assoc, U.mul_inv, one_mul]
   let mkEq (P Q : AddSubgroup (Matrix (Fin d) (Fin d) E)) [Module E P] [Module E Q]
-      (hva : ∀ (r : E) (X : P), ((r • X : P) : Matrix (Fin d) (Fin d) E) = r • X.1)
-      (hvb : ∀ (r : E) (Z : Q), ((r • Z : Q) : Matrix (Fin d) (Fin d) E) = r • Z.1)
-      (hPQ : ∀ Y : Matrix (Fin d) (Fin d) E, Y ∈ P ↔ U⁻¹.1 * Y ∈ Q) : P ≃ₗ[E] Q :=
-    ⟨⟨⟨fun Y ↦ ⟨U⁻¹.1 * Y.1, (hPQ Y.1).mp Y.2⟩, fun X Y ↦ Subtype.ext (mul_add U⁻¹.1 X.1 Y.1)⟩,
+      (hva : ∀ (r : E) (X : P), ((r • X : P) : Matrix (Fin d) (Fin d) E) = r • X.val)
+      (hvb : ∀ (r : E) (Z : Q), ((r • Z : Q) : Matrix (Fin d) (Fin d) E) = r • Z.val)
+      (hPQ : ∀ Y : Matrix (Fin d) (Fin d) E, Y ∈ P ↔ U⁻¹.val * Y ∈ Q) : P ≃ₗ[E] Q :=
+    ⟨⟨⟨fun Y ↦ ⟨U⁻¹.val * Y.val, (hPQ Y.val).mp Y.property⟩, fun X Y ↦ Subtype.ext
+        (mul_add U⁻¹.val X.val Y.val)⟩,
       fun r X ↦ Subtype.ext <| by
-        change U⁻¹.1 * ((r • X : P) : Matrix (Fin d) (Fin d) E) =
-          ((r • (⟨U⁻¹.1 * X.1, (hPQ X.1).mp X.2⟩ : Q) : Q) : Matrix (Fin d) (Fin d) E)
+        change U⁻¹.val * ((r • X : P) : Matrix (Fin d) (Fin d) E) =
+          ((r • (⟨U⁻¹.val * X.val, (hPQ X.val).mp X.property⟩ : Q) : Q) : Matrix (Fin d) (Fin d) E)
         rw [hva, hvb, mul_smul_comm]⟩,
-     fun Z ↦ ⟨U.1 * Z.1, (hPQ (U.1 * Z.1)).mpr (by simp [Z.2])⟩,
+     fun Z ↦ ⟨U.val * Z.val, (hPQ (U.val * Z.val)).mpr (by simp [Z.property])⟩,
      fun _ ↦ Subtype.ext (by simp), fun _ ↦ Subtype.ext (by simp)⟩
   rcases sq_eq_one_iff.mp hc_sq with hc1 | hcn1
   · left
-    have hsym : U.1ᵀ = U.1 := by rw [hUT_eq, hc1, one_smul]
-    have hsym_inv : U⁻¹.1ᵀ = U⁻¹.1 :=
+    have hsym : U.valᵀ = U.val := by rw [hUT_eq, hc1, one_smul]
+    have hsym_inv : U⁻¹.valᵀ = U⁻¹.val :=
       congrArg Units.val (congrArg Inv.inv (Units.ext hsym : UT = U))
     refine ⟨U, hsym, hstar, ?_, ?_⟩
     · refine (mkEq _ S0 (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) fun Y ↦ ?_).finrank_eq.trans
         (finrank_selfAdjoint h2 d)
-      change star Y = Y ↔ (U⁻¹.1 * Y)ᵀ = U⁻¹.1 * Y
+      change star Y = Y ↔ (U⁻¹.val * Y)ᵀ = U⁻¹.val * Y
       simpa using hshift 1 1 (by rw [one_smul]; exact hsym) (by rw [one_smul]; exact hsym_inv) Y
     · refine (mkEq _ K0 (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) fun Y ↦ ?_).finrank_eq.trans
         (finrank_skewAdjoint h2 d)
-      change star Y = -Y ↔ (U⁻¹.1 * Y)ᵀ = -(U⁻¹.1 * Y)
+      change star Y = -Y ↔ (U⁻¹.val * Y)ᵀ = -(U⁻¹.val * Y)
       simpa using hshift (-1) 1 (by rw [one_smul]; exact hsym) (by rw [one_smul]; exact hsym_inv) Y
   · right
-    have hskew : U.1ᵀ = -U.1 := by rw [hUT_eq, hcn1, neg_one_smul]
-    have hskew_inv : U⁻¹.1ᵀ = -U⁻¹.1 := by
+    have hskew : U.valᵀ = -U.val := by rw [hUT_eq, hcn1, neg_one_smul]
+    have hskew_inv : U⁻¹.valᵀ = -U⁻¹.val := by
       rw [← hUT_inv, show UT = -U from Units.ext hskew, inv_neg, Units.val_neg]
     have heven : Even d := by
-      by_contra hodd; have hdet := det_transpose U.1
+      by_contra hodd; have hdet := det_transpose U.val
       rw [hskew, det_neg, Fintype.card_fin, (Nat.not_even_iff_odd.mp hodd).neg_one_pow,
         neg_one_mul] at hdet
       exact (_root_.Matrix.isUnit_iff_isUnit_det _).mp U.isUnit |>.ne_zero
         ((mul_eq_zero.mp (by rw [two_mul]; exact add_eq_zero_iff_eq_neg.mpr hdet.symm :
-          (2 : E) * U.1.det = 0)).resolve_left h2)
+          (2 : E) * U.val.det = 0)).resolve_left h2)
     refine ⟨U, hskew, heven, hstar, ?_, ?_⟩
     · refine (mkEq _ K0 (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) fun Y ↦ ?_).finrank_eq.trans
         (finrank_skewAdjoint h2 d)
-      change star Y = Y ↔ (U⁻¹.1 * Y)ᵀ = -(U⁻¹.1 * Y)
+      change star Y = Y ↔ (U⁻¹.val * Y)ᵀ = -(U⁻¹.val * Y)
       simpa using hshift 1 (-1) (by simpa using hskew) (by simpa using hskew_inv) Y
     · refine (mkEq _ S0 (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) fun Y ↦ ?_).finrank_eq.trans
         (finrank_selfAdjoint h2 d)
-      change star Y = -Y ↔ (U⁻¹.1 * Y)ᵀ = U⁻¹.1 * Y
+      change star Y = -Y ↔ (U⁻¹.val * Y)ᵀ = U⁻¹.val * Y
       simpa using hshift (-1) (-1) (by simpa using hskew) (by simpa using hskew_inv) Y
 
 /-- **Uniqueness of `ε = +1`**: if `star X = U * Xᵀ * U⁻¹` on `Matrix (Fin d) (Fin d) E`
@@ -262,15 +266,16 @@ theorem exists_unit_transpose_eq_of_starModule {E : Type*} [Field E] (h2 : (2 : 
 theorem transpose_eq_iff_finrank_selfAdjoint {E : Type*} [Field E] (h2 : (2 : E) ≠ 0)
     {d : ℕ} [NeZero d] [StarRing (Matrix (Fin d) (Fin d) E)]
     [StarModule E (Matrix (Fin d) (Fin d) E)] {U : (Matrix (Fin d) (Fin d) E)ˣ}
-    (hU : ∀ X : Matrix (Fin d) (Fin d) E, star X = U.1 * Xᵀ * U⁻¹.1) :
-    U.1ᵀ = U.1 ↔ Module.finrank E (selfAdjoint (Matrix (Fin d) (Fin d) E)) = d * (d + 1) / 2 := by
+    (hU : ∀ X : Matrix (Fin d) (Fin d) E, star X = U.val * Xᵀ * U⁻¹.val) :
+    U.valᵀ = U.val ↔
+        Module.finrank E (selfAdjoint (Matrix (Fin d) (Fin d) E)) = d * (d + 1) / 2 := by
   rcases exists_unit_transpose_eq_of_starModule h2 (d := d) with
     ⟨V, hV, hVs, hdim, _⟩ | ⟨V, hV, _, hVs, hdim, _⟩ <;>
     obtain ⟨c, hUV⟩ := matrix_eq_smul_of_forall_conj_eq fun X ↦ (hU X).symm.trans (hVs X)
   · exact ⟨fun _ ↦ hdim, fun _ ↦ by rw [hUV, transpose_smul, hV]⟩
   · refine ⟨fun hUs ↦ False.elim ?_, fun hd ↦ False.elim (nat_div2_ne d (hd.symm.trans hdim))⟩
-    have hUk : U.1ᵀ = -U.1 := by rw [hUV, transpose_smul, hV, smul_neg]
-    have h2U : (2 : E) • U.1 = 0 := by
+    have hUk : U.valᵀ = -U.val := by rw [hUV, transpose_smul, hV, smul_neg]
+    have h2U : (2 : E) • U.val = 0 := by
       rw [two_smul]; exact add_eq_zero_iff_eq_neg.mpr (hUs.symm.trans hUk)
     exact U.ne_zero ((smul_eq_zero.mp h2U).resolve_left h2)
 
@@ -279,14 +284,15 @@ theorem transpose_eq_iff_finrank_selfAdjoint {E : Type*} [Field E] (h2 : (2 : E)
 theorem transpose_eq_neg_iff_finrank_selfAdjoint {E : Type*} [Field E] (h2 : (2 : E) ≠ 0)
     {d : ℕ} [NeZero d] [StarRing (Matrix (Fin d) (Fin d) E)]
     [StarModule E (Matrix (Fin d) (Fin d) E)] {U : (Matrix (Fin d) (Fin d) E)ˣ}
-    (hU : ∀ X : Matrix (Fin d) (Fin d) E, star X = U.1 * Xᵀ * U⁻¹.1) :
-    U.1ᵀ = -U.1 ↔ Module.finrank E (selfAdjoint (Matrix (Fin d) (Fin d) E)) = d * (d - 1) / 2 := by
+    (hU : ∀ X : Matrix (Fin d) (Fin d) E, star X = U.val * Xᵀ * U⁻¹.val) :
+    U.valᵀ = -U.val ↔
+        Module.finrank E (selfAdjoint (Matrix (Fin d) (Fin d) E)) = d * (d - 1) / 2 := by
   rcases exists_unit_transpose_eq_of_starModule h2 (d := d) with
     ⟨V, hV, hVs, hdim, _⟩ | ⟨V, hV, _, hVs, hdim, _⟩ <;>
     obtain ⟨c, hUV⟩ := matrix_eq_smul_of_forall_conj_eq fun X ↦ (hU X).symm.trans (hVs X)
   · refine ⟨fun hUk ↦ False.elim ?_, fun hd ↦ False.elim (nat_div2_ne d (hdim.symm.trans hd))⟩
-    have hUs : U.1ᵀ = U.1 := by rw [hUV, transpose_smul, hV]
-    have h2U : (2 : E) • U.1 = 0 := by
+    have hUs : U.valᵀ = U.val := by rw [hUV, transpose_smul, hV]
+    have h2U : (2 : E) • U.val = 0 := by
       rw [two_smul]; exact add_eq_zero_iff_eq_neg.mpr (hUs.symm.trans hUk)
     exact U.ne_zero ((smul_eq_zero.mp h2U).resolve_left h2)
   · exact ⟨fun _ ↦ hdim, fun _ ↦ by rw [hUV, transpose_smul, hV, smul_neg]⟩
@@ -344,12 +350,12 @@ def symplecticUnit (R : Type*) [Ring R] (m : ℕ) : (Matrix (Fin (2 * m)) (Fin (
 /-- Underlying matrix of `PaperLib.Matrix.symplecticUnit R m` is
 `PaperLib.Matrix.symplecticMatrix R m`. -/
 @[simp, grind =] theorem val_symplecticUnit (R : Type*) [Ring R] (m : ℕ) :
-    (symplecticUnit R m).1 = symplecticMatrix R m := (rfl)
+    (symplecticUnit R m).val = symplecticMatrix R m := (rfl)
 
 /-- Underlying matrix of `(PaperLib.Matrix.symplecticUnit R m)⁻¹` is
 `-PaperLib.Matrix.symplecticMatrix R m`. -/
 @[simp, grind =] theorem val_inv_symplecticUnit (R : Type*) [Ring R] (m : ℕ) :
-    (symplecticUnit R m)⁻¹.1 = -symplecticMatrix R m := (rfl)
+    (symplecticUnit R m)⁻¹.val = -symplecticMatrix R m := (rfl)
 
 /-- The canonical symplectic `J_m`-adjoint `StarRing` structure `X ↦ J_m * Xᵀ * J_m⁻¹`. -/
 @[instance_reducible]
@@ -370,7 +376,7 @@ def symplecticStarRing (R : Type*) [CommRing R] (m : ℕ) :
 theorem symplecticStarRing_star {R : Type*} [CommRing R] (m : ℕ)
     (X : Matrix (Fin (2 * m)) (Fin (2 * m)) R) :
     @Star.star _ (symplecticStarRing R m).toStar X =
-      (symplecticUnit R m).1 * Xᵀ * (symplecticUnit R m)⁻¹.1 := by
+      (symplecticUnit R m).val * Xᵀ * (symplecticUnit R m)⁻¹.val := by
   rw [symplecticStarRing, AlgEquiv.starRingOfAntiAut_star, AlgEquiv.unop_conjAntiAut_apply,
     unop_transposeAntiAut_apply]
 section SymplecticStarModule
@@ -483,42 +489,42 @@ private lemma skewAdjointIncl_apply {K A : Type*} [CommSemiring K] [Ring A] [Alg
 private lemma selfAdjointPart_comp_selfAdjointIncl {K A : Type*} [Field K]
     [Invertible (2 : K)] [Ring A] [Algebra K A] [StarRing A] [StarModule K A] :
     (selfAdjointPart K).comp (selfAdjointIncl K A) = LinearMap.id :=
-  LinearMap.ext fun x ↦ x.2.selfAdjointPart_apply K
+  LinearMap.ext fun x ↦ x.property.selfAdjointPart_apply K
 
 private lemma skewAdjointPart_comp_selfAdjointIncl {K A : Type*} [Field K]
     [Invertible (2 : K)] [Ring A] [Algebra K A] [StarRing A] [StarModule K A] :
     (skewAdjointPart K).comp (selfAdjointIncl K A) = 0 :=
-  LinearMap.ext fun x ↦ x.2.skewAdjointPart_apply K
+  LinearMap.ext fun x ↦ x.property.skewAdjointPart_apply K
 
 private lemma selfAdjointPart_comp_skewAdjointIncl {K A : Type*} [Field K]
     [Invertible (2 : K)] [Ring A] [Algebra K A] [StarRing A] [StarModule K A] :
     (selfAdjointPart K).comp (skewAdjointIncl K A) = 0 :=
   LinearMap.ext fun x ↦ Subtype.ext <| by
-    change (⅟2 : K) • ((x : A) + star (x : A)) = 0; rw [x.2, add_neg_cancel, smul_zero]
+    change (⅟2 : K) • ((x : A) + star (x : A)) = 0; rw [x.property, add_neg_cancel, smul_zero]
 
 private lemma skewAdjointPart_comp_skewAdjointIncl {K A : Type*} [Field K]
     [Invertible (2 : K)] [Ring A] [Algebra K A] [StarRing A] [StarModule K A] :
     (skewAdjointPart K).comp (skewAdjointIncl K A) = LinearMap.id :=
   LinearMap.ext fun x ↦ Subtype.ext <| by
     change (⅟2 : K) • ((x : A) - star (x : A)) = (x : A)
-    rw [x.2, sub_neg_eq_add, smul_add, invOf_two_smul_add_invOf_two_smul]
+    rw [x.property, sub_neg_eq_add, smul_add, invOf_two_smul_add_invOf_two_smul]
 section StarAlgCongr
 variable {K A A' : Type*} [Ring A] [StarRing A] [Ring A'] [StarRing A']
 
 /-- Restriction of `e : A ≃⋆ₐ[K] A'` to `selfAdjoint A ≃ₗ[K] selfAdjoint A'`. -/
 def selfAdjointCongr [CommSemiring K] [Algebra K A] [StarModule K A] [Algebra K A']
     [StarModule K A'] (e : A ≃⋆ₐ[K] A') : selfAdjoint A ≃ₗ[K] selfAdjoint A' :=
-  ⟨⟨⟨fun x ↦ ⟨e x.1, x.2.map e⟩, fun x y ↦ Subtype.ext (map_add e x.1 y.1)⟩,
-    fun r x ↦ Subtype.ext (map_smul e r x.1)⟩, fun y ↦ ⟨e.symm y.1, y.2.map e.symm⟩,
-   fun x ↦ Subtype.ext (e.symm_apply_apply x.1), fun y ↦ Subtype.ext (e.apply_symm_apply y.1)⟩
+  ⟨⟨⟨fun x ↦ ⟨e x.val, x.property.map e⟩, fun x y ↦ Subtype.ext (map_add e x.val y.val)⟩,
+    fun r x ↦ Subtype.ext (map_smul e r x.val)⟩, fun y ↦ ⟨e.symm y.val, y.property.map e.symm⟩,
+   fun x ↦ Subtype.ext (e.symm_apply_apply x.val), fun y ↦ Subtype.ext (e.apply_symm_apply y.val)⟩
 
 /-- Restriction of `e : A ≃⋆ₐ[K] A'` to `skewAdjoint A ≃ₗ[K] skewAdjoint A'`. -/
 def skewAdjointCongr [CommSemiring K] [Algebra K A] [StarModule K A] [Algebra K A']
     [StarModule K A'] (e : A ≃⋆ₐ[K] A') : skewAdjoint A ≃ₗ[K] skewAdjoint A' :=
-  ⟨⟨⟨fun x ↦ ⟨e x.1, by rw [skewAdjoint.mem_iff, ← map_star, x.2, map_neg]⟩,
-     fun x y ↦ Subtype.ext (map_add e x.1 y.1)⟩, fun r x ↦ Subtype.ext (map_smul e r x.1)⟩,
-   fun y ↦ ⟨e.symm y.1, by rw [skewAdjoint.mem_iff, ← map_star, y.2, map_neg]⟩,
-   fun x ↦ Subtype.ext (e.symm_apply_apply x.1), fun y ↦ Subtype.ext (e.apply_symm_apply y.1)⟩
+  ⟨⟨⟨fun x ↦ ⟨e x.val, by rw [skewAdjoint.mem_iff, ← map_star, x.property, map_neg]⟩,
+     fun x y ↦ Subtype.ext (map_add e x.val y.val)⟩, fun r x ↦ Subtype.ext (map_smul e r x.val)⟩,
+   fun y ↦ ⟨e.symm y.val, by rw [skewAdjoint.mem_iff, ← map_star, y.property, map_neg]⟩,
+   fun x ↦ Subtype.ext (e.symm_apply_apply x.val), fun y ↦ Subtype.ext (e.apply_symm_apply y.val)⟩
 
 /-- Invariance of `IsOrthogonalInvolution` under `K`-algebra `⋆`-isomorphisms `A ≃⋆ₐ[K] A'`. -/
 theorem isOrthogonalInvolution_congr [Field K] [Algebra K A] [StarModule K A] [Algebra K A']
@@ -580,11 +586,13 @@ noncomputable def baseChangeSelfAdjointEquiv (h2 : (2 : K) ≠ 0) :
     rw [selfAdjoint.mem_iff]
     refine TensorProduct.inductionOn z (fun f x ↦ ?_)
       (fun _ _ hx hy ↦ by rw [map_add, star_add, hx, hy])
-    change star (f ⊗ₜ[K] (x : A)) = f ⊗ₜ[K] (x : A); rw [baseChangeStarRing_tmul, x.2.star_eq]
+    change star (f ⊗ₜ[K] (x : A)) =
+        f ⊗ₜ[K] (x : A); rw [baseChangeStarRing_tmul, x.property.star_eq]
   let bwd : F ⊗[K] A →ₗ[F] F ⊗[K] selfAdjoint A :=
     LinearMap.baseChange F (selfAdjointPart K (A := A))
   refine ⟨⟨⟨fun z ↦ ⟨fwd z, hfwd z⟩, fun x y ↦ Subtype.ext (map_add fwd x y)⟩,
-    fun s x ↦ Subtype.ext (map_smul fwd s x)⟩, fun w ↦ bwd w.1, fun z ↦ ?_, fun w ↦ Subtype.ext ?_⟩
+    fun s x ↦ Subtype.ext
+        (map_smul fwd s x)⟩, fun w ↦ bwd w.val, fun z ↦ ?_, fun w ↦ Subtype.ext ?_⟩
   · change (bwd.comp fwd) z = z
     rw [← LinearMap.baseChange_comp, selfAdjointPart_comp_selfAdjointIncl, LinearMap.baseChange_id,
       LinearMap.id_apply]
@@ -596,8 +604,8 @@ noncomputable def baseChangeSelfAdjointEquiv (h2 : (2 : K) ≠ 0) :
         (by rw [← map_ofNat (algebraMap K F) 2, ← map_mul, mul_invOf_self, map_one])).symm
       rw [← TensorProduct.smul_tmul, _root_.Algebra.smul_def, hinv, ← TensorProduct.tmul_add,
         TensorProduct.smul_tmul', smul_eq_mul]
-    change (fwd.comp bwd) w.1 = w.1
-    rw [hproj w.1, w.2.star_eq, ← two_smul F w.1, smul_smul, invOf_mul_self, one_smul]
+    change (fwd.comp bwd) w.val = w.val
+    rw [hproj w.val, w.property.star_eq, ← two_smul F w.val, smul_smul, invOf_mul_self, one_smul]
 
 /-- Scalar extension preserves the dimension of `selfAdjoint`. -/
 theorem finrank_selfAdjoint_baseChange (h2 : (2 : K) ≠ 0) :
@@ -799,8 +807,8 @@ noncomputable def selfAdjointTensorEquiv (K A₁ A₂ : Type*) [Field K] (h2 : (
       (selfAdjoint A₁ ⊗[K] selfAdjoint A₂) × (skewAdjoint A₁ ⊗[K] skewAdjoint A₂) := by
   let _ : Invertible (2 : K) := invertibleOfNonzero h2
   refine ⟨⟨⟨fun z ↦
-      (TensorProduct.map (selfAdjointPart K (A := A₁)) (selfAdjointPart K (A := A₂)) z.1,
-       TensorProduct.map (skewAdjointPart K (A := A₁)) (skewAdjointPart K (A := A₂)) z.1),
+      (TensorProduct.map (selfAdjointPart K (A := A₁)) (selfAdjointPart K (A := A₂)) z.val,
+       TensorProduct.map (skewAdjointPart K (A := A₁)) (skewAdjointPart K (A := A₂)) z.val),
       fun _ _ ↦ by simp⟩, fun _ _ ↦ by simp⟩,
     fun p ↦ ⟨TensorProduct.map (selfAdjointIncl K A₁) (selfAdjointIncl K A₂) p.1 +
         TensorProduct.map (skewAdjointIncl K A₁) (skewAdjointIncl K A₂) p.2, by
@@ -836,11 +844,11 @@ noncomputable def selfAdjointTensorEquiv (K A₁ A₂ : Type*) [Field K] (h2 : (
         simp only [TensorProduct.add_tmul, TensorProduct.sub_tmul, TensorProduct.tmul_add,
           TensorProduct.tmul_sub, two_smul]; abel, ← mul_smul, mul_assoc, invOf_mul_self, mul_one]
     change TensorProduct.map (selfAdjointIncl K A₁) (selfAdjointIncl K A₂)
-        (TensorProduct.map (selfAdjointPart K) (selfAdjointPart K) z.1) +
+        (TensorProduct.map (selfAdjointPart K) (selfAdjointPart K) z.val) +
       TensorProduct.map (skewAdjointIncl K A₁) (skewAdjointIncl K A₂)
-        (TensorProduct.map (skewAdjointPart K) (skewAdjointPart K) z.1) = z.1
+        (TensorProduct.map (skewAdjointPart K) (skewAdjointPart K) z.val) = z.val
     rw [← LinearMap.comp_apply, ← LinearMap.comp_apply, ← TensorProduct.map_comp,
-      ← TensorProduct.map_comp, hproj z.1, z.2.star_eq, ← two_smul K z.1, ← mul_smul,
+      ← TensorProduct.map_comp, hproj z.val, z.property.star_eq, ← two_smul K z.val, ← mul_smul,
       invOf_mul_self, one_smul]
   · ext <;> [change (TensorProduct.map (selfAdjointPart K) (selfAdjointPart K)) _ = p.1;
       change (TensorProduct.map (skewAdjointPart K) (skewAdjointPart K)) _ = p.2] <;>
@@ -982,7 +990,7 @@ end SymplecticMatrixWitness
 theorem finrank_selfAdjoint_quaternionAlgebra (K : Type*) [Field K] (h2 : (2 : K) ≠ 0)
     (a b : K) : Module.finrank K (selfAdjoint ℍ[K, a, b]) = 1 := by
   let e : selfAdjoint ℍ[K, a, b] ≃ₗ[K] K :=
-    ⟨⟨⟨fun q ↦ q.1.re, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩,
+    ⟨⟨⟨fun q ↦ q.val.re, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩,
      fun r ↦ ⟨algebraMap K ℍ[K, a, b] r, by
        rw [selfAdjoint.mem_iff, _root_.QuaternionAlgebra.coe_algebraMap,
          _root_.QuaternionAlgebra.star_coe]⟩,
@@ -991,9 +999,9 @@ theorem finrank_selfAdjoint_quaternionAlgebra (K : Type*) [Field K] (h2 : (2 : K
          (mul_eq_zero.mp (by rw [two_mul]; exact add_eq_zero_iff_eq_neg.mpr hx.symm :
            (2 : K) * x = 0)).resolve_left h2
        ext <;> simp [_root_.QuaternionAlgebra.coe_algebraMap,
-         z0 (congrArg _root_.QuaternionAlgebra.imI (q.2 : star q.1 = q.1)),
-         z0 (congrArg _root_.QuaternionAlgebra.imJ (q.2 : star q.1 = q.1)),
-         z0 (congrArg _root_.QuaternionAlgebra.imK (q.2 : star q.1 = q.1))],
+         z0 (congrArg _root_.QuaternionAlgebra.imI (q.property : star q.val = q.val)),
+         z0 (congrArg _root_.QuaternionAlgebra.imJ (q.property : star q.val = q.val)),
+         z0 (congrArg _root_.QuaternionAlgebra.imK (q.property : star q.val = q.val))],
      fun r ↦ by simp [_root_.QuaternionAlgebra.coe_algebraMap]⟩
   rw [e.finrank_eq, Module.finrank_self]
 
@@ -1039,9 +1047,10 @@ private def unitaryDescentLinearMap (K L : Type*) [Field K] [Field L] [Algebra K
     (ι : L ≃ₐ[K] L) (B : Type*) [Ring B] [Algebra K B] [Algebra L B] [IsScalarTower K L B]
     [StarRing B] [IsUnitaryInvolution K L ι B] : L ⊗[K] selfAdjoint B →ₗ[L] B :=
   TensorProduct.AlgebraTensorModule.lift
-    ⟨⟨fun l ↦ ⟨⟨fun x ↦ l • (x : B), fun x y ↦ smul_add l x.1 y.1⟩, fun k x ↦ smul_comm l k x.1⟩,
-      fun l₁ l₂ ↦ LinearMap.ext fun x ↦ add_smul l₁ l₂ x.1⟩,
-     fun l₁ l₂ ↦ LinearMap.ext fun x ↦ mul_smul l₁ l₂ x.1⟩
+    ⟨⟨fun l ↦ ⟨⟨fun x ↦ l •
+        (x : B), fun x y ↦ smul_add l x.val y.val⟩, fun k x ↦ smul_comm l k x.val⟩,
+      fun l₁ l₂ ↦ LinearMap.ext fun x ↦ add_smul l₁ l₂ x.val⟩,
+     fun l₁ l₂ ↦ LinearMap.ext fun x ↦ mul_smul l₁ l₂ x.val⟩
 
 private theorem unitaryDescentLinearMap_bijective (K L : Type*) [Field K] [Field L]
     [Algebra K L] [IsGalois K L] (hdeg : Module.finrank K L = 2) {ι : L ≃ₐ[K] L}
@@ -1090,8 +1099,9 @@ private theorem unitaryDescentLinearMap_bijective (K L : Type*) [Field K] [Field
       rw [← TensorProduct.smul_tmul, ← TensorProduct.smul_tmul, ← TensorProduct.add_tmul, ← hl]
     change (1 : L) • (x₀ : B) + v • (x₁ : B) = 0 at hz; rw [one_smul] at hz
     have hstar := congrArg star hz
-    rw [star_zero, star_add, x₀.2.star_eq, IsUnitaryInvolution.star_smul_apply (K := K) (ι := ι),
-      x₁.2.star_eq] at hstar
+    rw [star_zero, star_add, x₀.property.star_eq, IsUnitaryInvolution.star_smul_apply (K :=
+        K) (ι := ι),
+      x₁.property.star_eq] at hstar
     have hsub : δ • (x₁ : B) = 0 := by
       dsimp [δ]; rw [sub_smul]; calc v • (x₁ : B) - ι v • (x₁ : B)
         _ = ((x₀ : B) + v • (x₁ : B)) - ((x₀ : B) + ι v • (x₁ : B)) := by abel

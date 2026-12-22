@@ -53,6 +53,11 @@ Hilbert ellipsoid.
   `lp.norm_diagonalMulCLM_le`, `NormedSpace.exists_isHilbertEllipsoid_superset_sq_inv_single`:
   bounded diagonal multiplier `ℓ²(ι, ℝ) →L[ℝ] ℓ¹(ι, ℝ)` and positive witness showing that
   `n ↦ ((n + 1 : ℝ) ^ 2)⁻¹ • e_n` is contained in a Hilbert ellipsoid in `ℓ¹(ℕ, ℝ)`.
+
+## References
+
+* Arkady Leiderman, Vladimir Uspenskij, *Is the free locally convex space $L(X)$ nuclear?*,
+  arXiv:2106.13413 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -117,13 +122,13 @@ theorem isHilbertEllipsoid_of_image_closedBall
   let T_K : K →L[ℝ] E := T.comp K.subtypeL
   have hTK_inj : Injective T_K := by
     intro k₁ k₂ hk
-    have hdiff : (k₁ - k₂ : K).1 ∈ kerT := by
+    have hdiff : (k₁ - k₂ : K).val ∈ kerT := by
       change T ((k₁ : H) - (k₂ : H)) = 0
       rw [map_sub, sub_eq_zero]
       exact hk
-    have hbot : (k₁ - k₂ : K).1 ∈ (⊥ : Submodule ℝ H) := by
+    have hbot : (k₁ - k₂ : K).val ∈ (⊥ : Submodule ℝ H) := by
       rw [← kerT.inf_orthogonal_eq_bot]
-      exact ⟨hdiff, (k₁ - k₂).2⟩
+      exact ⟨hdiff, (k₁ - k₂).property⟩
     exact sub_eq_zero.1 (Subtype.ext ((Submodule.mem_bot ℝ).1 hbot))
   have hK_small : Small.{u} K := small_of_injective hTK_inj
   let H' : Type u := Shrink.{u} K
@@ -240,7 +245,7 @@ theorem IsHilbertEllipsoid.isClosed {E : Type u} [NormedAddCommGroup E] [NormedS
   have hweak_closed : IsClosed (toWeakSpace ℝ E '' C) := hC.isCompact_toWeakSpace.isClosed
   have hpre : (toWeakSpaceCLM ℝ E) ⁻¹' (toWeakSpace ℝ E '' C) = C := by
     ext x
-    simp [toWeakSpaceCLM_eq_toWeakSpace]
+    simp
   rw [← hpre]
   exact hweak_closed.preimage (toWeakSpaceCLM ℝ E).continuous
 
@@ -430,7 +435,7 @@ theorem nonEllipsoidSeq_def (n : ℕ) :
 theorem nonEllipsoidSeq_apply (n k : ℕ) :
     nonEllipsoidSeq n k =
       if k = n then (Real.sqrt (Real.sqrt ((n : ℝ) + 1)))⁻¹ else 0 := by
-  rw [nonEllipsoidSeq_def, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply]
+  rw [nonEllipsoidSeq_def, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply]
   by_cases hkn : k = n
   · subst hkn
     simp [Pi.single_eq_same]
@@ -453,7 +458,7 @@ theorem norm_nonEllipsoidSeq (n : ℕ) :
 theorem nonEllipsoidSeq_ne_zero (n : ℕ) : nonEllipsoidSeq n ≠ 0 := by
   intro h0
   have h := congrArg (fun x : lp (fun _ : ℕ ↦ ℝ) 1 ↦ x n) h0
-  simp only [nonEllipsoidSeq_apply_self, lp.coeFn_zero, Pi.zero_apply] at h
+  simp only [nonEllipsoidSeq_apply_self, FunLike.coe_zero, Pi.zero_apply] at h
   have hpos : 0 < (Real.sqrt (Real.sqrt ((n : ℝ) + 1)))⁻¹ := by positivity
   exact hpos.ne' h
 
@@ -531,7 +536,7 @@ theorem not_subset_isHilbertEllipsoid_nonEllipsoidSeq
   have hcoord_norm (j : Fin N) :
       ‖(T v) (j : ℕ)‖ = (Real.sqrt (Real.sqrt ((j : ℝ) + 1)))⁻¹ := by
     rw [hTv_eq]
-    simp_rw [lp.coeFn_sum, Finset.sum_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+    simp_rw [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       nonEllipsoidSeq_apply]
     have hterm :
         ∑ i : Fin N,
@@ -635,11 +640,11 @@ def diagonalMulCLM (w : lp (fun _ : ι ↦ ℝ) 2) :
       map_add' := fun u v ↦ by
         ext i
         change w i * (u + v) i = w i * u i + w i * v i
-        rw [lp.coeFn_add, Pi.add_apply, mul_add]
+        rw [FunLike.coe_add, Pi.add_apply, mul_add]
       map_smul' := fun c u ↦ by
         ext i
         change w i * (c • u) i = c * (w i * u i)
-        rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+        rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
         ring }
     ‖w‖
     (fun u ↦ by

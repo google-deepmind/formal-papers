@@ -38,6 +38,8 @@ vector balancing theorem to control all sorted prefixes simultaneously.
 
 * A. Nikolov, *Tighter bounds for the discrepancy of boxes and polytopes*,
   Mathematika 63 (2017), no. 3, 1091–1113.
+* Balázs Maga, *On the approximation of permutons*, arXiv:2605.02298 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -50,55 +52,55 @@ namespace PaperLib.NumberTheory.Discrepancy
 /-! ### 1. Downward-Closed Prefixes and Exact 1D Discrepancy -/
 
 private lemma card_filter_lt {m r : ℕ} (hr : r ≤ m) :
-    (Finset.univ.filter fun j : Fin m ↦ j.1 < r).card = r := by
+    (Finset.univ.filter fun j : Fin m ↦ j.val < r).card = r := by
   have hbij :
       (Finset.univ : Finset (Fin r)).card =
-        (Finset.univ.filter fun j : Fin m ↦ j.1 < r).card := by
-    refine Finset.card_bij (fun k _ ↦ (⟨k.1, lt_of_lt_of_le k.2 hr⟩ : Fin m)) ?_ ?_ ?_
+        (Finset.univ.filter fun j : Fin m ↦ j.val < r).card := by
+    refine Finset.card_bij (fun k _ ↦ (⟨k.val, lt_of_lt_of_le k.isLt hr⟩ : Fin m)) ?_ ?_ ?_
     · intro k _
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.2⟩
+      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.isLt⟩
     · intro k₁ _ k₂ _ h
       exact Fin.ext (by simpa using congrArg Fin.val h)
     · intro j hj
-      exact ⟨⟨j.1, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, Fin.ext rfl⟩
+      exact ⟨⟨j.val, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, Fin.ext rfl⟩
   rw [← hbij, Finset.card_fin]
 
 private lemma filter_eq_lt_card_of_downward {m : ℕ} (S : Finset (Fin m))
     (hdown : ∀ i j : Fin m, i ≤ j → j ∈ S → i ∈ S) :
-    S = Finset.univ.filter (fun j : Fin m ↦ j.1 < S.card) := by
-  have hsub : S ⊆ Finset.univ.filter (fun j : Fin m ↦ j.1 < S.card) := by
+    S = Finset.univ.filter (fun j : Fin m ↦ j.val < S.card) := by
+  have hsub : S ⊆ Finset.univ.filter (fun j : Fin m ↦ j.val < S.card) := by
     intro j hj
     refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
     have hinj :
-        (Finset.univ : Finset (Fin (j.1 + 1))).card ≤ S.card := by
-      refine Finset.card_le_card_of_injOn (fun k : Fin (j.1 + 1) ↦ (⟨k.1, by omega⟩ : Fin m))
+        (Finset.univ : Finset (Fin (j.val + 1))).card ≤ S.card := by
+      refine Finset.card_le_card_of_injOn (fun k : Fin (j.val + 1) ↦ (⟨k.val, by omega⟩ : Fin m))
         ?_ ?_
       · intro k _
-        exact hdown ⟨k.1, by omega⟩ j (Nat.le_of_lt_succ k.2) hj
+        exact hdown ⟨k.val, by omega⟩ j (Nat.le_of_lt_succ k.isLt) hj
       · intro k₁ _ k₂ _ h
         exact Fin.ext (by simpa using congrArg Fin.val h)
     rw [Finset.card_fin] at hinj
     omega
-  have hcard : (Finset.univ.filter fun j : Fin m ↦ j.1 < S.card).card = S.card :=
+  have hcard : (Finset.univ.filter fun j : Fin m ↦ j.val < S.card).card = S.card :=
     card_filter_lt (by simpa using Finset.card_le_univ S)
   exact Finset.eq_of_subset_of_card_le hsub (le_of_eq hcard)
 
 private lemma sum_alternating_lt {m : ℕ} :
     ∀ r : ℕ, r ≤ m →
-      ∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.1 < r),
-        (if j.1 % 2 = 0 then (1 : ℝ) else -1) = if r % 2 = 0 then 0 else 1
+      ∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.val < r),
+        (if j.val % 2 = 0 then (1 : ℝ) else -1) = if r % 2 = 0 then 0 else 1
   | 0, _ => by
       simp
   | r + 1, hr => by
       let jr : Fin m := ⟨r, hr⟩
       have hset :
-          Finset.univ.filter (fun j : Fin m ↦ j.1 < r + 1) =
-            insert jr (Finset.univ.filter (fun j : Fin m ↦ j.1 < r)) := by
+          Finset.univ.filter (fun j : Fin m ↦ j.val < r + 1) =
+            insert jr (Finset.univ.filter (fun j : Fin m ↦ j.val < r)) := by
         ext j
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
           Fin.ext_iff, jr]
         omega
-      have hnotmem : jr ∉ Finset.univ.filter (fun j : Fin m ↦ j.1 < r) := by
+      have hnotmem : jr ∉ Finset.univ.filter (fun j : Fin m ↦ j.val < r) := by
         simp [jr]
       rw [hset, Finset.sum_insert hnotmem, sum_alternating_lt r (Nat.le_of_succ_le hr)]
       change (if r % 2 = 0 then (1 : ℝ) else -1) + (if r % 2 = 0 then 0 else 1) =
@@ -124,7 +126,7 @@ theorem exists_signVector_box_discrepancy_dim_one_le_one (m : ℕ) (P : Fin m �
   classical
   let σ : Fin m ≃ Fin m := Tuple.sort (fun k : Fin m ↦ P k 0)
   have hσ : Monotone ((fun k : Fin m ↦ P k 0) ∘ σ) := Tuple.monotone_sort _
-  let χ : Fin m → ℝ := fun k ↦ if (σ.symm k).1 % 2 = 0 then (1 : ℝ) else -1
+  let χ : Fin m → ℝ := fun k ↦ if (σ.symm k).val % 2 = 0 then (1 : ℝ) else -1
   have hχ : Discrepancy.IsSignVector χ := fun k ↦ by
     dsimp [χ]
     split_ifs <;> simp
@@ -134,7 +136,7 @@ theorem exists_signVector_box_discrepancy_dim_one_le_one (m : ℕ) (P : Fin m �
   have hreindex :
       ∑ k ∈ @Finset.filter (Fin m) (fun k ↦ P k ≤ t)
           (fun _ ↦ Classical.propDecidable _) Finset.univ, χ k =
-        ∑ j ∈ S, (if j.1 % 2 = 0 then (1 : ℝ) else -1) := by
+        ∑ j ∈ S, (if j.val % 2 = 0 then (1 : ℝ) else -1) := by
     refine Finset.sum_bij (fun k _ ↦ σ.symm k) ?_ ?_ ?_ ?_
     · intro k hk
       have hkt : P k ≤ t := mem_boxFilter_iff.mp hk
@@ -152,7 +154,7 @@ theorem exists_signVector_box_discrepancy_dim_one_le_one (m : ℕ) (P : Fin m �
     refine mem_boxFilter_iff.mpr (fun idx ↦ ?_)
     fin_cases idx
     exact (hσ hij).trans (hjt 0)
-  have hS : S = Finset.univ.filter (fun j : Fin m ↦ j.1 < S.card) :=
+  have hS : S = Finset.univ.filter (fun j : Fin m ↦ j.val < S.card) :=
     filter_eq_lt_card_of_downward S hdown
   rw [hreindex, hS, sum_alternating_lt S.card (by simpa using Finset.card_le_univ S)]
   split_ifs <;> norm_num
@@ -216,7 +218,7 @@ private noncomputable def pointVec {d' m L : ℕ} (P' : Fin m → Fin (d' + 1) �
 private noncomputable def boxVec (d' L : ℕ) (R : Fin d' → Fin (2 ^ L + 1)) :
     EuclideanSpace ℝ (DyadicBox d' L) :=
   WithLp.toLp 2 (fun Q : DyadicBox d' L ↦
-    if ∀ i : Fin d', Q i ∈ dyadicPrefixDecomp L (R i).1 then
+    if ∀ i : Fin d', Q i ∈ dyadicPrefixDecomp L (R i).val then
       dyadicScale d' L
     else 0)
 
@@ -269,7 +271,7 @@ private lemma norm_boxVec_le_one (d' L : ℕ) (R : Fin d' → Fin (2 ^ L + 1)) :
     ‖boxVec d' L R‖ ≤ 1 := by
   have hsq : ‖boxVec d' L R‖ ^ 2 ≤ 1 := by
     rw [EuclideanSpace.norm_sq_eq]
-    let S : Fin d' → Finset (DyadicInterval L) := fun i ↦ dyadicPrefixDecomp L (R i).1
+    let S : Fin d' → Finset (DyadicInterval L) := fun i ↦ dyadicPrefixDecomp L (R i).val
     have hsum :
         ∑ Q : DyadicBox d' L, ‖(boxVec d' L R).ofLp Q‖ ^ 2 =
           ((∏ i : Fin d', (S i).card : ℕ) : ℝ) * (dyadicScale d' L) ^ 2 := by
@@ -280,7 +282,7 @@ private lemma norm_boxVec_le_one (d' L : ℕ) (R : Fin d' → Fin (2 ^ L + 1)) :
               refine Finset.sum_congr rfl fun Q _ ↦ ?_
               have hmem :
                   Q ∈ Fintype.piFinset S ↔
-                    ∀ i : Fin d', Q i ∈ dyadicPrefixDecomp L (R i).1 := by
+                    ∀ i : Fin d', Q i ∈ dyadicPrefixDecomp L (R i).val := by
                 simp [Fintype.mem_piFinset, S]
               dsimp [boxVec]
               split_ifs with h1 h2 h2
@@ -298,7 +300,7 @@ private lemma norm_boxVec_le_one (d' L : ℕ) (R : Fin d' → Fin (2 ^ L + 1)) :
     have hprod_le : ∏ i : Fin d', (S i).card ≤ (L + 1) ^ d' := by
       calc
         ∏ i : Fin d', (S i).card ≤ ∏ _ : Fin d', (L + 1) :=
-          Finset.prod_le_prod fun i _ ↦ card_dyadicPrefixDecomp_le L (R i).1
+          Finset.prod_le_prod fun i _ ↦ card_dyadicPrefixDecomp_le L (R i).val
         _ = (L + 1) ^ d' := by simp
     have hprod_real : ((∏ i : Fin d', (S i).card : ℕ) : ℝ) ≤ ((L : ℝ) + 1) ^ d' := by
       exact_mod_cast hprod_le
@@ -312,12 +314,12 @@ private lemma norm_boxVec_le_one (d' L : ℕ) (R : Fin d' → Fin (2 ^ L + 1)) :
 private lemma inner_boxVec_pointVec {d' m L : ℕ} (P' : Fin m → Fin (d' + 1) → ℝ)
     (R : Fin d' → Fin (2 ^ L + 1)) (j : Fin m) :
     ⟪boxVec d' L R, pointVec (L := L) P' j⟫ =
-      if ∀ i : Fin d', coordRank P' i.succ j < (R i).1 then
+      if ∀ i : Fin d', coordRank P' i.succ j < (R i).val then
         (dyadicScale d' L) ^ 2
       else 0 := by
   rw [PiLp.inner_apply]
   let T : Fin d' → Finset (DyadicInterval L) := fun i ↦
-    (dyadicPrefixDecomp L (R i).1).filter fun I ↦
+    (dyadicPrefixDecomp L (R i).val).filter fun I ↦
       memDyadicInterval I (coordRank P' i.succ j)
   have hsum :
       ∑ Q : DyadicBox d' L, ⟪(boxVec d' L R).ofLp Q, (pointVec (L := L) P' j).ofLp Q⟫ =
@@ -329,7 +331,7 @@ private lemma inner_boxVec_pointVec {d' m L : ℕ} (P' : Fin m → Fin (d' + 1) 
             refine Finset.sum_congr rfl fun Q _ ↦ ?_
             have hmem :
                 Q ∈ Fintype.piFinset T ↔
-                  (∀ i : Fin d', Q i ∈ dyadicPrefixDecomp L (R i).1) ∧
+                  (∀ i : Fin d', Q i ∈ dyadicPrefixDecomp L (R i).val) ∧
                     (∀ i : Fin d', memDyadicInterval (Q i) (coordRank P' i.succ j)) := by
               simp [Fintype.mem_piFinset, T, forall_and]
             simp only [hmem]
@@ -343,8 +345,8 @@ private lemma inner_boxVec_pointVec {d' m L : ℕ} (P' : Fin m → Fin (d' + 1) 
             rw [Finset.sum_const, nsmul_eq_mul, Fintype.card_piFinset]
   rw [hsum]
   have hcard_i (i : Fin d') :
-      (T i).card = if coordRank P' i.succ j < (R i).1 then 1 else 0 := by
-    have hRle : (R i).1 ≤ 2 ^ L := Nat.lt_succ_iff.mp (R i).2
+      (T i).card = if coordRank P' i.succ j < (R i).val then 1 else 0 := by
+    have hRle : (R i).val ≤ 2 ^ L := Nat.lt_succ_iff.mp (R i).isLt
     split_ifs with hlt
     · obtain ⟨I, hI_mem, hI_in⟩ := (mem_dyadicPrefixDecomp_iff hRle).mpr hlt
       have hTeq : T i = {I} := by
@@ -615,7 +617,7 @@ private lemma exists_signVector_tusnady_box_discrepancy_succ (d' : ℕ) :
     intro i j hij hj
     have hjt : P' j 0 ≤ t 0 := (Finset.mem_filter.mp hj).2
     exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hσ hij).trans hjt⟩
-  have hS₀ : S₀ = Finset.univ.filter (fun j : Fin m ↦ j.1 < S₀.card) :=
+  have hS₀ : S₀ = Finset.univ.filter (fun j : Fin m ↦ j.val < S₀.card) :=
     filter_eq_lt_card_of_downward S₀ hdown₀
   let k₀ : ℕ := S₀.card
   have hk₀_le : k₀ ≤ m := by simpa [k₀] using Finset.card_le_univ S₀
@@ -624,7 +626,7 @@ private lemma exists_signVector_tusnady_box_discrepancy_succ (d' : ℕ) :
       Nat.lt_succ_of_le ((rankThreshold_le P' i.succ (t i.succ)).trans hm_le)⟩
   have hmem_box_iff (j : Fin m) :
       P' j ≤ t ↔
-        j.1 < k₀ ∧ ∀ i : Fin d', coordRank P' i.succ j < (R i).1 := by
+        j.val < k₀ ∧ ∀ i : Fin d', coordRank P' i.succ j < (R i).val := by
     constructor
     · intro hle
       have hj0 : j ∈ S₀ := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hle 0⟩
@@ -641,8 +643,8 @@ private lemma exists_signVector_tusnady_box_discrepancy_succ (d' : ℕ) :
   have hreindex :
       ∑ k ∈ @Finset.filter (Fin m) (fun k ↦ P k ≤ t)
           (fun _ ↦ Classical.propDecidable _) Finset.univ, χ k =
-        ∑ j ∈ (Finset.univ.filter fun j : Fin m ↦ j.1 < k₀).filter
-            (fun j ↦ ∀ i : Fin d', coordRank P' i.succ j < (R i).1), ε j := by
+        ∑ j ∈ (Finset.univ.filter fun j : Fin m ↦ j.val < k₀).filter
+            (fun j ↦ ∀ i : Fin d', coordRank P' i.succ j < (R i).val), ε j := by
     refine Finset.sum_bij (fun k _ ↦ σ.symm k) ?_ ?_ ?_ ?_
     · intro k hk
       have hkt : P' (σ.symm k) ≤ t := by
@@ -664,15 +666,15 @@ private lemma exists_signVector_tusnady_box_discrepancy_succ (d' : ℕ) :
       exact hyK R (Finset.mem_univ R)
     exact ProbabilityTheory.mem_gaussianStrip_iff.mp hyR
   have hinner_bound :
-      |⟪boxVec d' L R, ∑ j : Fin m with j.1 < k₀, ε j • pointVec (L := L) P' j⟫| ≤
+      |⟪boxVec d' L R, ∑ j : Fin m with j.val < k₀, ε j • pointVec (L := L) P' j⟫| ≤
         20000 * lam := by
     rw [← hy_eq, inner_smul_right, abs_mul, abs_of_nonneg (by norm_num)]
     linarith
   have hinner_eq :
-      ⟪boxVec d' L R, ∑ j : Fin m with j.1 < k₀, ε j • pointVec (L := L) P' j⟫ =
+      ⟪boxVec d' L R, ∑ j : Fin m with j.val < k₀, ε j • pointVec (L := L) P' j⟫ =
         (dyadicScale d' L) ^ 2 *
-          ∑ j ∈ (Finset.univ.filter fun j : Fin m ↦ j.1 < k₀).filter
-              (fun j ↦ ∀ i : Fin d', coordRank P' i.succ j < (R i).1), ε j := by
+          ∑ j ∈ (Finset.univ.filter fun j : Fin m ↦ j.val < k₀).filter
+              (fun j ↦ ∀ i : Fin d', coordRank P' i.succ j < (R i).val), ε j := by
     rw [inner_sum]
     conv_rhs => rw [Finset.sum_filter, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -680,8 +682,8 @@ private lemma exists_signVector_tusnady_box_discrepancy_succ (d' : ℕ) :
     split_ifs <;> ring
   rw [hinner_eq, abs_mul, abs_of_nonneg (sq_nonneg _)] at hinner_bound
   have hsum_le :
-      |∑ j ∈ (Finset.univ.filter fun j : Fin m ↦ j.1 < k₀).filter
-          (fun j ↦ ∀ i : Fin d', coordRank P' i.succ j < (R i).1), ε j| ≤
+      |∑ j ∈ (Finset.univ.filter fun j : Fin m ↦ j.val < k₀).filter
+          (fun j ↦ ∀ i : Fin d', coordRank P' i.succ j < (R i).val), ε j| ≤
         20000 * (((L : ℝ) + 1) ^ d') * lam := by
     have hmul := mul_le_mul_of_nonneg_left hinner_bound
       (show (0 : ℝ) ≤ ((L : ℝ) + 1) ^ d' by positivity)
@@ -689,15 +691,15 @@ private lemma exists_signVector_tusnady_box_discrepancy_succ (d' : ℕ) :
       rw [dyadicScale_sq]
       exact mul_inv_cancel₀ (by positivity)
     calc
-      |∑ j ∈ (Finset.univ.filter fun j : Fin m ↦ j.1 < k₀).filter
-            (fun j ↦ ∀ i : Fin d', coordRank P' i.succ j < (R i).1), ε j|
+      |∑ j ∈ (Finset.univ.filter fun j : Fin m ↦ j.val < k₀).filter
+            (fun j ↦ ∀ i : Fin d', coordRank P' i.succ j < (R i).val), ε j|
           = (((L : ℝ) + 1) ^ d' * (dyadicScale d' L) ^ 2) *
-              |∑ j ∈ (Finset.univ.filter fun j : Fin m ↦ j.1 < k₀).filter
-                  (fun j ↦ ∀ i : Fin d', coordRank P' i.succ j < (R i).1), ε j| := by
+              |∑ j ∈ (Finset.univ.filter fun j : Fin m ↦ j.val < k₀).filter
+                  (fun j ↦ ∀ i : Fin d', coordRank P' i.succ j < (R i).val), ε j| := by
             rw [hcancel, one_mul]
       _ = ((L : ℝ) + 1) ^ d' * ((dyadicScale d' L) ^ 2 *
-              |∑ j ∈ (Finset.univ.filter fun j : Fin m ↦ j.1 < k₀).filter
-                  (fun j ↦ ∀ i : Fin d', coordRank P' i.succ j < (R i).1), ε j|) := by
+              |∑ j ∈ (Finset.univ.filter fun j : Fin m ↦ j.val < k₀).filter
+                  (fun j ↦ ∀ i : Fin d', coordRank P' i.succ j < (R i).val), ε j|) := by
             ring
       _ ≤ ((L : ℝ) + 1) ^ d' * (20000 * lam) := hmul
       _ = 20000 * (((L : ℝ) + 1) ^ d') * lam := by ring
@@ -750,7 +752,7 @@ private theorem tusnady_box_discrepancy_dim_two_witness :
           K * (Real.log (4 : ℝ)) ^ ((2 : ℝ) - 1 / 2) := by
   obtain ⟨K, hK, hbound⟩ := exists_signVector_tusnady_box_discrepancy_le 2 (by omega)
   let P : Fin 4 → Fin 2 → ℝ := fun k i ↦
-    if i = 0 then (k.1 : ℝ) else ((k.1 % 2 : ℕ) : ℝ)
+    if i = 0 then (k.val : ℝ) else ((k.val % 2 : ℕ) : ℝ)
   have hP_inj : Function.Injective P := by
     intro k₁ k₂ h
     have h0 := congrFun h 0

@@ -67,6 +67,8 @@ proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   doi:10.1017/cbo9780511609589.
 * R. P. Stanley (2010), *A survey of alternating permutations*, Contemp. Math.,
   doi:10.1090/conm/531/10466.
+* Qiongqiong Pan, *A new combinatorial formula for alternating descent polynomials*,
+  arXiv:2207.06212 (2022) (CC BY 4.0).
 -/
 
 public section

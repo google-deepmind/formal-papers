@@ -31,6 +31,11 @@ identity in the Sobolev algebra `CircleSobolev s ℂ` (`s > 1 / 2`).
   `TauCeti.CircleSobolev.coeff_derivative_hilbertTransform_mul_derivative_neg_natCast`:
   Constantin--Lax--Majda / Hardy quadratic decomposition `(𝓗 u)_x u_x = -i (P_{>0} u_x)^2 +
   i (P_{<0} u_x)^2` and explicit positive/negative Fourier convolution formulas.
+
+## References
+
+* Yong Zhang, Fei Xu, Fengquan Li, *The singularities for a periodic transport equation*,
+  arXiv:2108.11741 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

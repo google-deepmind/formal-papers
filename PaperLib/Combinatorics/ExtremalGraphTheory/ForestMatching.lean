@@ -32,6 +32,11 @@ via the Gallai–Edmonds structure theorem.
   `SimpleGraph.exists_isExtremal_not_hasMatchingOfSize_large`
 - `SimpleGraph.forestMatching_witness_fin4`, `SimpleGraph.forestMatching_witness_fin5`,
   `SimpleGraph.forestMatching_witness_fin7`
+
+## References
+
+* John Byrne, Dheer Noal Desai, Michael Tait, *A general theorem in spectral extremal graph
+  theory*, arXiv:2401.07266 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -264,8 +269,8 @@ private lemma connected_induce_map_subtype {V : Type*} {G : SimpleGraph V} {U : 
   have hmem : ∀ {y : V}, y ∈ ((S.map (Function.Embedding.subtype _) : Finset V) : Set V) →
       ∃ hy : y ∈ U, ⟨y, hy⟩ ∈ S := fun hy ↦ by simpa [Finset.mem_coe, Finset.mem_map] using hy
   exact Iso.connected_iff
-    { toFun := fun x ↦ ⟨x.1.1, by simp⟩
-      invFun := fun y ↦ ⟨⟨y.1, (hmem y.2).1⟩, (hmem y.2).2⟩
+    { toFun := fun x ↦ ⟨x.val.val, by simp⟩
+      invFun := fun y ↦ ⟨⟨y.val, (hmem y.property).1⟩, (hmem y.property).2⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_rel_iff' := Iff.rfl } |>.mp hconn
 
 private lemma exists_pairwise_disjoint_connected_induce_of_isTree (q : ℕ) :
@@ -294,15 +299,15 @@ private lemma exists_pairwise_disjoint_connected_induce_of_isTree (q : ℕ) :
         hT.exists_connected_induce_isTree_compl hd hdeg hs hlt
       let U : Finset V := S₀ᶜ; let T' : SimpleGraph U := T.induce (U : Set V)
       have hT'_iso : T' ≃g T.induce (S₀ : Set V)ᶜ :=
-        { toFun := fun v ↦ ⟨v.1, Finset.mem_compl.mp v.2⟩
-          invFun := fun v ↦ ⟨v.1, Finset.mem_compl.mpr v.2⟩
+        { toFun := fun v ↦ ⟨v.val, Finset.mem_compl.mp v.property⟩
+          invFun := fun v ↦ ⟨v.val, Finset.mem_compl.mpr v.property⟩
           left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_rel_iff' := Iff.rfl }
       have hU_card : q' * (s * d) ≤ Fintype.card U := by
         have h1 : S₀.card + U.card = Fintype.card V := Finset.card_add_card_compl S₀
         rw [Fintype.card_coe]; have hq' : (q' + 1) * (s * d) = q' * (s * d) + s * d := by ring
         omega
       obtain ⟨S', hS'_disj, hS'_prop⟩ := ih (hT'_iso.isTree_iff.mpr hT'_tree) hd
-        (fun v ↦ ((Embedding.induce (U : Set V)).toCopy.degree_le v).trans (hdeg v.1)) hs hU_card
+        (fun v ↦ ((Embedding.induce (U : Set V)).toCopy.degree_le v).trans (hdeg v.val)) hs hU_card
       let lift : Fin q' → Finset V := fun j ↦ (S' j).map (Function.Embedding.subtype _)
       let S : Fin (q' + 1) → Finset V := Fin.cases S₀ lift
       have hdisj_lift : ∀ j x, x ∈ S₀ → x ∈ lift j → False := fun j x hx₀ hxl ↦ by
@@ -375,7 +380,7 @@ theorem isContained_matchingGraph_iff_hasMatchingOfSize {V : Type*} {G : SimpleG
     · rw [Finset.card_image_of_injective _ he_inj, Finset.card_univ, Fintype.card_fin]
   · rw [hasMatchingOfSize_iff]; rintro ⟨M, hM, hcard⟩
     let eqv : Fin m ≃ M := (Fintype.equivFinOfCardEq (by simp [hcard])).symm
-    have hex : ∀ i : Fin m, ∃ a b : V, (eqv i).1 = s(a, b) ∧ G.Adj a b := fun i ↦ by
+    have hex : ∀ i : Fin m, ∃ a b : V, (eqv i).val = s(a, b) ∧ G.Adj a b := fun i ↦ by
       obtain ⟨x, hx⟩ := eqv i; induction x using Sym2.ind with | _ a b => exact ⟨a, b, rfl, hM.1 hx⟩
     choose u v huv_eq huv_adj using hex
     let ffun : (Σ _ : Fin m, Fin 2) → V := fun x ↦ if x.2 = 0 then u x.1 else v x.1
@@ -387,10 +392,11 @@ theorem isContained_matchingGraph_iff_hasMatchingOfSize {V : Type*} {G : SimpleG
         · exact (hne_uv heq).elim
         · exact (hne_uv heq.symm).elim
         · rfl
-      · have hdisj := hM.2 (eqv i).2 (eqv j).2 (fun h ↦ hij (eqv.injective (Subtype.ext h)))
-        have ha : ffun ⟨i, a⟩ ∈ ((eqv i).1 : Set V) := by
+      · have hdisj :=
+          hM.2 (eqv i).property (eqv j).property (fun h ↦ hij (eqv.injective (Subtype.ext h)))
+        have ha : ffun ⟨i, a⟩ ∈ ((eqv i).val : Set V) := by
           rw [huv_eq i]; fin_cases a <;> simp [ffun]
-        have hb : ffun ⟨j, b⟩ ∈ ((eqv j).1 : Set V) := by
+        have hb : ffun ⟨j, b⟩ ∈ ((eqv j).val : Set V) := by
           rw [huv_eq j]; fin_cases b <;> simp [ffun]
         exact absurd (heq ▸ hb) (Set.disjoint_left.mp hdisj ha)
     refine ⟨⟨⟨ffun, ?_⟩, hfinj⟩⟩
@@ -427,11 +433,11 @@ theorem not_hasMatchingOfSize_join_top_bot (k m : ℕ) :
     · exact ⟨a, Sym2.mem_mk_left _ _⟩
     · exact ⟨b, Sym2.mem_mk_right _ _⟩
     · simp at hadj
-  let pick : M → Fin k := fun e ↦ Classical.choose (hhas e.1 e.2)
-  have hpick_mem : ∀ e : M, Sum.inl (pick e) ∈ (e.1 : Sym2 (Fin k ⊕ Fin m)) :=
-    fun e ↦ Classical.choose_spec (hhas e.1 e.2)
+  let pick : M → Fin k := fun e ↦ Classical.choose (hhas e.val e.property)
+  have hpick_mem : ∀ e : M, Sum.inl (pick e) ∈ (e.val : Sym2 (Fin k ⊕ Fin m)) :=
+    fun e ↦ Classical.choose_spec (hhas e.val e.property)
   have hle := Fintype.card_le_of_injective pick fun e₁ e₂ heq ↦ by_contra fun hne ↦
-    Set.disjoint_left.mp (hM.2 e₁.2 e₂.2 (fun h ↦ hne (Subtype.ext h)))
+    Set.disjoint_left.mp (hM.2 e₁.property e₂.property (fun h ↦ hne (Subtype.ext h)))
       (hpick_mem e₁) (heq ▸ hpick_mem e₂)
   simp only [Fintype.card_coe, Fintype.card_fin, hcard] at hle; omega
 

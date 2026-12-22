@@ -47,6 +47,12 @@ continuity for positive-definite multivariate Gaussian probability density funct
   `ProbabilityTheory.not_lipschitzWith_zero_multivariateGaussianPDFReal_fin_two_std`,
   `ProbabilityTheory.not_exists_lipschitzWith_multivariateGaussianPDFReal_fin_two_neg_one`:
   positive and negative separation witnesses on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Megan Johnson, Jae-Hun Jung, *Instability of the Betti Sequence for Persistent Homology and a
+  Stabilized Version of the Betti Sequence*, arXiv:2109.09218 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

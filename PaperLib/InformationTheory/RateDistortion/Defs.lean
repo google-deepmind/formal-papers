@@ -46,6 +46,11 @@ entropy upper bounds, and binary Hamming distortion benchmarks.
   `InformationTheory.expectedDistortion_binarySymmetricChannel_hamming`,
   `InformationTheory.rateDistortion_hamming_fin2_zero_eq`,
   `InformationTheory.rateDistortion_hamming_fin2_eq_zero_of_one_le`.
+
+## References
+
+* Dilip Arumugam, Benjamin Van Roy, *Deciding What to Learn: A Rate-Distortion Approach*,
+  arXiv:2101.06197 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -482,12 +487,12 @@ theorem convexOn_rateDistortion (p : PMF X) (d : X → Y → ℝ) :
   · rintro D₁ ⟨W₁, hW₁⟩ D₂ ⟨W₂, hW₂⟩ a b ha hb hab
     let a' : ℝ≥0 := ⟨a, ha⟩
     let b' : ℝ≥0 := ⟨b, hb⟩
-    have hab' : a' + b' = 1 := Subtype.ext hab
+    have hab' : a' + b' = 1 := Nonneg.ext hab
     exact ⟨channelMix hab' W₁ W₂, channelMix_mem_rdFeasibleChannels hab' hW₁ hW₂⟩
   · rintro D₁ hne₁ D₂ hne₂ a b ha hb hab
     let a' : ℝ≥0 := ⟨a, ha⟩
     let b' : ℝ≥0 := ⟨b, hb⟩
-    have hab' : a' + b' = 1 := Subtype.ext hab
+    have hab' : a' + b' = 1 := Nonneg.ext hab
     exact rateDistortion_mix_le p d hne₁ hne₂ hab'
 
 end RateDistortionFunction

@@ -56,6 +56,11 @@ This module develops canonical point and hyperplane indicator vectors on
   `GrassmannScheme.dualSpaceMap_point_add_hyperplaneIndicator`,
   `GrassmannScheme.dualSpaceMap_symm_point_add_hyperplaneIndicator`,
   `GrassmannScheme.dualSpaceMap_mem_inclSubspace_one`.
+
+## References
+
+* Yuval Filmus, Anqi Li, Dor Minzer, *An FKN Theorem for the Binary Grassmann Scheme*,
+  arXiv:2608.11320 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

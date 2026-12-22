@@ -46,6 +46,12 @@ inner product spaces.
 - `ProbabilityTheory.measureReal_cosSqAngle_gt_fin_two_half_lt`,
   `ProbabilityTheory.sphericalAngle_fin_six_witness`: planar $d = 2$ sharpness witness and
   concrete `EuclideanSpace ℝ (Fin 6)` non-vacuity witness.
+
+## References
+
+* Peng Wang, Min-Ge Xie, Linjun Zhang, *Finite- and Large- Sample Inference for Model and
+  Coefficients in High-dimensional Linear Regression with Repro Samples*, arXiv:2209.09299
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -924,8 +930,7 @@ private theorem one_div_le_beta_one_half_right {a : ℝ} (ha : 0 < a) :
   rw [h1]
   refine intervalIntegral.integral_mono_ae_restrict zero_le_one
     (intervalIntegral.intervalIntegrable_rpow' (by linarith))
-    (intervalIntegrable_rpow_mul_one_sub_rpow ha (by norm_num) ⟨le_rfl, zero_le_one⟩
-      ⟨zero_le_one, le_rfl⟩) ?_
+    (intervalIntegrable_rpow_mul_one_sub_rpow ha (b := 1 / 2) (by norm_num)) ?_
   have hne0 : ∀ᵐ t : ℝ ∂volume.restrict (Icc 0 1), t ≠ 0 :=
     ae_restrict_of_ae (compl_mem_ae_iff.mpr (measure_singleton (0 : ℝ)))
   have hne1 : ∀ᵐ t : ℝ ∂volume.restrict (Icc 0 1), t ≠ 1 :=
@@ -986,7 +991,7 @@ private theorem three_fifths_le_rpow_mul_beta_half :
   | 2, _, a, ha => by
     have ha_pos : 0 < a := by linarith
     have h1 : ((2 : ℕ) : ℝ) / 2 = 1 := by norm_num
-    rw [h1, show (1 : ℝ) + 1 = (2 : ℕ) by norm_num, Real.rpow_natCast, beta_one_right ha_pos]
+    rw [h1, show (1 : ℝ) + 1 = (2 : ℕ) by norm_num, Real.rpow_natCast, beta_one_right ha_pos.le]
     have : a ^ 2 * (1 / a) = a := by field_simp [ha_pos.ne']
     linarith
   | 3, _, a, ha => by
@@ -999,7 +1004,8 @@ private theorem three_fifths_le_rpow_mul_beta_half :
     have ha_pos : 0 < a := by linarith
     have h2 : ((4 : ℕ) : ℝ) / 2 = 2 := by norm_num
     rw [h2, show (2 : ℝ) + 1 = (3 : ℕ) by norm_num, Real.rpow_natCast,
-      show (2 : ℝ) = 1 + 1 by norm_num, beta_add_one_right_eq ha_pos one_pos, beta_one_right ha_pos]
+      show (2 : ℝ) = 1 + 1 by norm_num, beta_add_one_right_eq ha_pos one_pos,
+      beta_one_right ha_pos.le]
     have hval : a ^ 3 * (1 / (a + 1) * (1 / a)) = a ^ 2 / (a + 1) := by
       field_simp [ha_pos.ne', show a + 1 ≠ 0 by linarith]
     rw [hval, le_div_iff₀ (by linarith)]
@@ -1075,7 +1081,7 @@ private theorem regularizedIncompleteBeta_le_rpow_mul_rpow_of_le_three_fifths
         C * (γ ^ a / a) := by
       rw [← hpow_int, ← intervalIntegral.integral_const_mul]
       refine intervalIntegral.integral_mono_on hγ₀.le
-        (intervalIntegrable_rpow_mul_one_sub_rpow ha_pos (by norm_num) ⟨le_rfl, zero_le_one⟩ hγ_mem)
+        (intervalIntegrable_rpow_mul_one_sub_rpow ha_pos (b := 1 / 2) (by norm_num))
         ((intervalIntegral.intervalIntegrable_rpow' (by linarith)).const_mul C) fun t ht ↦ ?_
       have h1t : 2 / 5 ≤ 1 - t := by linarith [ht.2]
       have hfac : (1 - t) ^ ((1 / 2 : ℝ) - 1) ≤ C := by
@@ -1114,7 +1120,7 @@ private theorem regularizedIncompleteBeta_le_rpow_mul_rpow_of_le_three_fifths
     have hnum_le : (∫ t in (0 : ℝ)..γ, t ^ (a - 1) * (1 - t) ^ (b - 1)) ≤ γ ^ a / a := by
       rw [← hpow_int]
       refine intervalIntegral.integral_mono_on hγ₀.le
-        (intervalIntegrable_rpow_mul_one_sub_rpow ha_pos hb_pos ⟨le_rfl, zero_le_one⟩ hγ_mem)
+        (intervalIntegrable_rpow_mul_one_sub_rpow ha_pos hb_pos)
         (intervalIntegral.intervalIntegrable_rpow' (by linarith)) fun t ht ↦ ?_
       have hfac : (1 - t) ^ (b - 1) ≤ 1 :=
         Real.rpow_le_one (by linarith [ht.2, hγ₁]) (by linarith [ht.1]) (by linarith)

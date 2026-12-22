@@ -246,12 +246,12 @@ private theorem poly_of_finsupp_ne_zero_iff {u : ℕ →₀ R} :
     (AddMonoidAlgebra.ofCoeff u : R[X]) ≠ 0 ↔ u ≠ 0 :=
   ⟨fun h h0 ↦ h (by simp [h0]),
    fun h h0 ↦ h (Finsupp.ext fun n ↦ by
-      simpa only [AddMonoidAlgebra.coeff_ofCoeff, coeff_zero, Finsupp.coe_zero, Pi.zero_apply] using
+      simpa only [AddMonoidAlgebra.coeff_ofCoeff, coeff_zero, FunLike.coe_zero, Pi.zero_apply] using
         congrArg (fun p : R[X] ↦ p.coeff n) h0)⟩
 
 private theorem toFinsupp_coeff_ne_zero_iff {f : R[X]} : f.coeff ≠ 0 ↔ f ≠ 0 :=
   ⟨fun h h0 ↦ h (by simp [h0]), fun h h0 ↦ h (AddMonoidAlgebra.ext <| Finsupp.ext fun n ↦ by
-    simpa only [Finsupp.coe_zero, Pi.zero_apply, coeff_zero] using
+    simpa only [FunLike.coe_zero, Pi.zero_apply, coeff_zero] using
       DFunLike.congr_fun h0 n)⟩
 
 private theorem mul_eq_zero_iff_cauchy_finsupp {f g : R[X]} :
@@ -780,22 +780,22 @@ an associative ring `R` canonically as `he.Corner × he.one_sub.Corner` via
 `x ↦ (he.compress x, he.one_sub.compress x)` with inverse `(a, b) ↦ a.1 + b.1`. -/
 def ringEquivCornerProd : R ≃+* he.Corner × he.one_sub.Corner where
   toFun x := (he.compress x, he.one_sub.compress x)
-  invFun p := p.1.1 + p.2.1
+  invFun p := p.1.val + p.2.val
   left_inv x := by
     have hce : x * e = e * x := Subring.mem_center_iff.mp hc x
     have hc1e : x * (1 - e) = (1 - e) * x :=
       Subring.mem_center_iff.mp (Subring.sub_mem _ (Subring.one_mem _) hc) x
-    calc (he.compress x).1 + (he.one_sub.compress x).1
+    calc (he.compress x).val + (he.one_sub.compress x).val
         = e * (x * e) + (1 - e) * (x * (1 - e)) := by simp only [val_compress, mul_assoc]
       _ = (e * e) * x + ((1 - e) * (1 - e)) * x := by rw [hce, hc1e, mul_assoc, mul_assoc]
       _ = (e + (1 - e)) * x := by rw [he.eq, he.one_sub.eq, add_mul]
       _ = x := by rw [add_sub_cancel, one_mul]
   right_inv p := by
     refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
-    · have hb : e * p.2.1 = 0 := by
+    · have hb : e * p.2.val = 0 := by
         rw [← he.one_sub.mul_corner_val p.2, ← mul_assoc, he.mul_one_sub_self, zero_mul]
       simp only [val_compress, mul_add, he.mul_corner_val, he.corner_val_mul, hb, add_zero]
-    · have ha : (1 - e) * p.1.1 = 0 := by
+    · have ha : (1 - e) * p.1.val = 0 := by
         rw [← he.mul_corner_val p.1, ← mul_assoc, he.one_sub_mul_self, zero_mul]
       simp only [val_compress, mul_add, he.one_sub.mul_corner_val, he.one_sub.corner_val_mul, ha,
         zero_add]
@@ -827,7 +827,7 @@ theorem ringEquivCornerProd_def (x : R) :
 
 /-- Inverse evaluation formula for `IsIdempotentElem.ringEquivCornerProd`. -/
 @[simp, grind =] theorem ringEquivCornerProd_symm_apply (p : he.Corner × he.one_sub.Corner) :
-    (he.ringEquivCornerProd hc).symm p = p.1.1 + p.2.1 := rfl
+    (he.ringEquivCornerProd hc).symm p = p.1.val + p.2.val := rfl
 end CentralPeirceProd
 end IsIdempotentElem
 
@@ -854,7 +854,7 @@ theorem ringEquivPiCorner_def :
 
 /-- Inverse evaluation of `CompleteOrthogonalIdempotents.ringEquivPiCorner`. -/
 @[simp, grind =] theorem ringEquivPiCorner_symm_apply (f : ∀ i, (he.idem i).Corner) :
-    (he.ringEquivPiCorner hc).symm f = ∑ i, (f i).1 := rfl
+    (he.ringEquivPiCorner hc).symm f = ∑ i, (f i).val := rfl
 end CentralPeircePi
 end CompleteOrthogonalIdempotents
 

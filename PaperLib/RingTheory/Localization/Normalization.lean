@@ -73,7 +73,7 @@ variable (R A) in
 `algebraMap R A`. -/
 theorem integralClosure_eq_bot_iff_mem_range :
     integralClosure R A = ⊥ ↔ ∀ a : A, IsIntegral R a → a ∈ Set.range (algebraMap R A) := by
-  simp only [eq_bot_iff, IsConcreteLE.le_iff, mem_integralClosure_iff, Algebra.mem_bot]
+  simp only [eq_bot_iff, le_iff_mem_imp_mem, mem_integralClosure_iff, Algebra.mem_bot]
 
 variable (R A) in
 /-- `integralClosure R A = ⊥` iff every $R$-integral element of $A$ is the image of some $r : R$. -/
@@ -372,7 +372,7 @@ theorem algebraRangeSubmodule_le_normalizationSubmodule :
 @[simp, grind =] theorem normalizationSubmodule_eq_algebraRangeSubmodule_iff :
     normalizationSubmodule A = algebraRangeSubmodule A ↔ IsIntegrallyClosed A := by
   rw [le_antisymm_iff, and_iff_left (algebraRangeSubmodule_le_normalizationSubmodule A),
-    IsConcreteLE.le_iff, isIntegrallyClosed_iff (FractionRing A)]
+    le_iff_mem_imp_mem, isIntegrallyClosed_iff (FractionRing A)]
   simp only [mem_normalizationSubmodule_iff, mem_algebraRangeSubmodule_iff, Set.mem_range]
 
 /-- The normalization quotient $A$-module $\widetilde{A}/A$. -/
@@ -680,7 +680,7 @@ theorem le_conductorIdealNormalization_of_subset_range
 theorem conductorIdealNormalization_eq_top_iff_isIntegrallyClosed :
     conductorIdealNormalization A = ⊤ ↔ IsIntegrallyClosed A := by
   rw [← conductorSubmodule_eq_top_iff_isIntegrallyClosed, eq_top_iff, eq_top_iff,
-    IsConcreteLE.le_iff, IsConcreteLE.le_iff]
+    le_iff_mem_imp_mem, le_iff_mem_imp_mem]
   simp only [Submodule.mem_top, mem_conductorIdealNormalization_iff, forall_const]
 
 /-- For an integrally closed commutative ring $A$, `Ring.conductorIdealNormalization A = ⊤`. -/

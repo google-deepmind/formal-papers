@@ -11,6 +11,7 @@ public import PaperLib.Analysis.Normed.BestApproximation
 import Mathlib.Analysis.LocallyConvex.WeakSpace
 import Mathlib.Topology.UniformSpace.Equicontinuity
 import TauCeti.Analysis.Normed.Module.Annihilator
+import TauCeti.Analysis.Normed.Module.Dual.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Helly
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
@@ -23,6 +24,11 @@ This module proves Simons's convergence inequality with a distinct boundary `B �
 complex seminormed spaces, and James's full norm-attainment characterization (`iff`) of
 reflexivity for separable real and complex Banach spaces (James, 1957; Simons, 1972).
 (The non-separable converse of James (1964, 1972) is not formalized in this module.)
+
+## References
+
+* Tomasz Kiwerski, Paweł Kolwicz, *Direct sums and abstract Kadets--Klee properties*,
+  arXiv:2411.09430 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -301,22 +307,22 @@ theorem exists_mem_sub_le_limsup_of_forall_pos_hasSum_exists_isMax {Z : Type u} 
   choose nextW hnextW using hstep
   let recPair : ℕ → {S : Z → ℝ // ∃ B : ℝ, ∀ z, |S z| ≤ B} :=
     Nat.rec ⟨0, 0, fun _ ↦ by simp⟩ fun n prev ↦
-      let w := nextW n prev.1 prev.2
-      ⟨fun z ↦ prev.1 z + ((2 : ℝ)⁻¹) ^ (n + 1) * evalTail f w z, by
-        obtain ⟨B, hB⟩ := prev.2
+      let w := nextW n prev.val prev.property
+      ⟨fun z ↦ prev.val z + ((2 : ℝ)⁻¹) ^ (n + 1) * evalTail f w z, by
+        obtain ⟨B, hB⟩ := prev.property
         refine ⟨B + ((2 : ℝ)⁻¹) ^ (n + 1) * M, fun z ↦ ?_⟩
         exact (abs_add_le _ _).trans (add_le_add (hB z) (by
           rw [abs_mul, abs_of_nonneg (by positivity)]
-          exact mul_le_mul_of_nonneg_left (abs_evalTail_le hM (hnextW n prev.1 prev.2).1 z)
+          exact mul_le_mul_of_nonneg_left (abs_evalTail_le hM (hnextW n prev.val prev.property).1 z)
             (by positivity)))⟩
-  let S : ℕ → Z → ℝ := fun n ↦ (recPair n).1
-  let w : ℕ → ℕ → ℝ := fun n ↦ nextW n (recPair n).1 (recPair n).2
-  have hw (n : ℕ) : IsTailConv n (w n) := (hnextW n (recPair n).1 (recPair n).2).1
-  have hwn_pos (n : ℕ) : 0 < w n n := (hnextW n (recPair n).1 (recPair n).2).2.1
+  let S : ℕ → Z → ℝ := fun n ↦ (recPair n).val
+  let w : ℕ → ℕ → ℝ := fun n ↦ nextW n (recPair n).val (recPair n).property
+  have hw (n : ℕ) : IsTailConv n (w n) := (hnextW n (recPair n).val (recPair n).property).1
+  have hwn_pos (n : ℕ) : 0 < w n n := (hnextW n (recPair n).val (recPair n).property).2.1
   have hw_sup (n : ℕ) :
       sSup (range fun z ↦ S n z + ((2 : ℝ)⁻¹) ^ n * evalTail f (w n) z) ≤
         tailInf n (S n) + ((2 : ℝ)⁻¹) ^ n * δ n :=
-    (hnextW n (recPair n).1 (recPair n).2).2.2
+    (hnextW n (recPair n).val (recPair n).property).2.2
   have hS_zero (z : Z) : S 0 z = 0 := rfl
   have hS_succ (n : ℕ) (z : Z) :
       S (n + 1) z = S n z + ((2 : ℝ)⁻¹) ^ (n + 1) * evalTail f (w n) z := rfl
@@ -453,7 +459,7 @@ theorem exists_mem_sub_le_limsup_of_forall_pos_hasSum_exists_isMax {Z : Type u} 
         rw [mul_add, hsum_eq, hlast, pow_succ']
         ring
     obtain ⟨uK, huK, huK_eq⟩ := huK_exists K n
-    obtain ⟨B, hB⟩ := (recPair n).2
+    obtain ⟨B, hB⟩ := (recPair n).property
     have hbdd_inf : BddBelow
         ((fun v : ℕ → ℝ ↦ sSup (range fun z ↦ S n z + ((2 : ℝ)⁻¹) ^ n * evalTail f v z)) ''
           {v | IsTailConv n v}) := by
@@ -525,7 +531,7 @@ theorem exists_mem_sub_le_limsup_of_forall_pos_hasSum_exists_isMax {Z : Type u} 
       _ ≤ G 0 z₀ + η := by nlinarith
   -- Deduce `G n z₀ ≤ G (n + 1) z₀ + δ n` for every `n`.
   have hG_step (n : ℕ) : G n z₀ ≤ G (n + 1) z₀ + δ n := by
-    obtain ⟨B, hB⟩ := (recPair n).2
+    obtain ⟨B, hB⟩ := (recPair n).property
     have hbdd_wn : BddAbove
         (range fun z ↦ S n z + ((2 : ℝ)⁻¹) ^ n * evalTail f (w n) z) := by
       refine ⟨B + ((2 : ℝ)⁻¹) ^ n * M, ?_⟩
@@ -705,14 +711,14 @@ theorem csInf_sSup_image_convexHull_le_sSup_limsup_of_subset_of_pos {Z : Type u}
     sInf ((fun g : Z → ℝ ↦ sSup (g '' s)) '' convexHull ℝ (range f)) ≤
       sSup ((fun z : Z ↦ limsup (fun n ↦ f n z) atTop) '' B) := by
   have : Nonempty s := hs.to_subtype
-  let f' : ℕ → s → ℝ := fun n z ↦ f n z.1
+  let f' : ℕ → s → ℝ := fun n z ↦ f n z.val
   let B' : Set s := ((↑) : s → Z) ⁻¹' B
-  have hM' : ∀ n (z : s), |f' n z| ≤ M := fun n z ↦ hM n z.1 z.2
+  have hM' : ∀ n (z : s), |f' n z| ≤ M := fun n z ↦ hM n z.val z.property
   have hmax' : ∀ c : ℕ → ℝ, (∀ n, 0 < c n) → HasSum c 1 →
       ∃ z₀ ∈ B', ∀ z : s, (∑' n, c n * f' n z) ≤ ∑' n, c n * f' n z₀ := by
     intro c hc hsum
     obtain ⟨z₀, hz₀B, hz₀⟩ := hmax c hc hsum
-    exact ⟨⟨z₀, hBs hz₀B⟩, hz₀B, fun z ↦ hz₀ z.1 z.2⟩
+    exact ⟨⟨z₀, hBs hz₀B⟩, hz₀B, fun z ↦ hz₀ z.val z.property⟩
   have hmain := csInf_sSup_convexHull_le_sSup_limsup_of_pos (B := B') hM' hmax'
   have hrhs : ((fun z : s ↦ limsup (fun n ↦ f' n z) atTop) '' B') =
       (fun z : Z ↦ limsup (fun n ↦ f n z) atTop) '' B := by
@@ -796,29 +802,6 @@ section Forward
 
 variable {𝕜 E : Type*} [RCLike 𝕜]
 
-/-- Rotating a vector in `closedBall 0 1` upgrades `‖f x‖ = ‖f‖` to exact scalar evaluation
-`f y = (‖f‖ : 𝕜)`. -/
-theorem exists_mem_closedBall_apply_eq_norm_of_norm_eq
-    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] {f : StrongDual 𝕜 E}
-    (hf : ∃ x ∈ closedBall (0 : E) 1, ‖f x‖ = ‖f‖) :
-    ∃ y ∈ closedBall (0 : E) 1, f y = (‖f‖ : 𝕜) := by
-  obtain ⟨x, hx, hfx⟩ := hf
-  by_cases h0 : f x = 0
-  · refine ⟨0, mem_closedBall_self zero_le_one, ?_⟩
-    have : ‖f‖ = 0 := by rw [← hfx, h0, norm_zero]
-    simp [this]
-  · let u : 𝕜 := (‖f x‖ : 𝕜) * (f x)⁻¹
-    have hu_norm : ‖u‖ = 1 := by
-      rw [norm_mul, norm_inv, RCLike.norm_ofReal, abs_of_nonneg (norm_nonneg _),
-        mul_inv_cancel₀ (norm_ne_zero_iff.mpr h0)]
-    refine ⟨u • x, ?_, ?_⟩
-    · rw [mem_closedBall_zero_iff, norm_smul, hu_norm, one_mul]
-      exact mem_closedBall_zero_iff.mp hx
-    · rw [map_smul, smul_eq_mul]
-      calc
-        u * f x = (‖f x‖ : 𝕜) * ((f x)⁻¹ * f x) := by ring
-        _ = (‖f‖ : 𝕜) := by rw [inv_mul_cancel₀ h0, mul_one, hfx]
-
 /-- **Forward direction of James's theorem (exact evaluation form).**
 In a reflexive real or complex seminormed space, every continuous linear functional attains its
 operator norm on the closed unit ball as a nonnegative real scalar value. No completeness or
@@ -827,32 +810,35 @@ theorem exists_mem_closedBall_apply_eq_norm_of_surjective_inclusionInDoubleDual
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
     (hE : Surjective (inclusionInDoubleDual 𝕜 E)) (f : StrongDual 𝕜 E) :
     ∃ x ∈ closedBall (0 : E) 1, f x = (‖f‖ : 𝕜) := by
-  apply exists_mem_closedBall_apply_eq_norm_of_norm_eq
-  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
-  let : IsScalarTower ℝ 𝕜 E := .of_algebraMap_smul fun _ _ ↦ rfl
   have hcomp : IsCompact (toWeakSpace 𝕜 E '' closedBall (0 : E) 1) :=
     TauCeti.isCompact_toWeakSpace_closedBall hE 0 1
   have hne : (toWeakSpace 𝕜 E '' closedBall (0 : E) 1).Nonempty :=
     ⟨toWeakSpace 𝕜 E 0, 0, mem_closedBall_self zero_le_one, rfl⟩
-  let g : WeakSpace 𝕜 E → ℝ := fun w ↦ ‖WeakBilin.eval (topDualPairing 𝕜 E).flip f w‖
-  have hg_cont : Continuous g := (WeakBilin.eval_continuous (topDualPairing 𝕜 E).flip f).norm
+  let g : WeakSpace 𝕜 E → ℝ := fun w ↦ ‖f ((toWeakSpace 𝕜 E).symm w)‖
+  have hg_cont : Continuous g :=
+    (LinearMap.IsWeak.continuous_eval (WeakSpace.pairing 𝕜 E) f).norm
   obtain ⟨_, ⟨x₀, hx₀, rfl⟩, hmax⟩ := hcomp.exists_isMaxOn hne hg_cont.continuousOn
-  refine ⟨x₀, hx₀, le_antisymm (f.unit_le_opNorm x₀ (mem_closedBall_zero_iff.mp hx₀)) ?_⟩
-  refine ContinuousLinearMap.opNorm_le_bound f (norm_nonneg (f x₀)) fun x ↦ ?_
-  by_cases hx : ‖x‖ = 0
-  · have hfx : ‖f x‖ ≤ ‖f‖ * 0 := by simpa [hx] using f.le_opNorm x
-    have hfx0 : ‖f x‖ = 0 := le_antisymm (by linarith) (norm_nonneg _)
-    simp [hx, hfx0]
-  · have hx_pos : 0 < ‖x‖ := lt_of_le_of_ne (norm_nonneg x) (Ne.symm hx)
-    let y : E := ((‖x‖⁻¹ : ℝ) : 𝕜) • x
-    have hy : y ∈ closedBall (0 : E) 1 := by
-      rw [mem_closedBall_zero_iff, norm_smul, RCLike.norm_ofReal,
-        abs_of_nonneg (inv_nonneg.mpr hx_pos.le), inv_mul_cancel₀ hx]
-    have hle : ‖f y‖ ≤ ‖f x₀‖ := hmax (mem_image_of_mem (toWeakSpace 𝕜 E) hy)
-    have hfy : ‖f y‖ = ‖x‖⁻¹ * ‖f x‖ := by
-      rw [map_smul, norm_smul, RCLike.norm_ofReal, abs_of_nonneg (inv_nonneg.mpr hx_pos.le)]
-    rw [hfy, inv_mul_le_iff₀ hx_pos, mul_comm] at hle
-    exact hle
+  have hfx₀ : ‖f x₀‖ = ‖f‖ := by
+    refine le_antisymm (f.unit_le_opNorm x₀ (mem_closedBall_zero_iff.mp hx₀)) ?_
+    refine ContinuousLinearMap.opNorm_le_bound f (norm_nonneg (f x₀)) fun x ↦ ?_
+    by_cases hx : ‖x‖ = 0
+    · have hfx : ‖f x‖ ≤ ‖f‖ * 0 := by simpa [hx] using f.le_opNorm x
+      have hfx0 : ‖f x‖ = 0 := le_antisymm (by linarith) (norm_nonneg _)
+      simp [hx, hfx0]
+    · have hx_pos : 0 < ‖x‖ := lt_of_le_of_ne (norm_nonneg x) (Ne.symm hx)
+      let y : E := ((‖x‖⁻¹ : ℝ) : 𝕜) • x
+      have hy : y ∈ closedBall (0 : E) 1 := by
+        rw [mem_closedBall_zero_iff, norm_smul, RCLike.norm_ofReal,
+          abs_of_nonneg (inv_nonneg.mpr hx_pos.le), inv_mul_cancel₀ hx]
+      have hle : ‖f y‖ ≤ ‖f x₀‖ := by
+        simpa [g] using hmax (mem_image_of_mem (toWeakSpace 𝕜 E) hy)
+      have hfy : ‖f y‖ = ‖x‖⁻¹ * ‖f x‖ := by
+        rw [map_smul, norm_smul, RCLike.norm_ofReal, abs_of_nonneg (inv_nonneg.mpr hx_pos.le)]
+      rw [hfy, inv_mul_le_iff₀ hx_pos, mul_comm] at hle
+      exact hle
+  obtain ⟨y, hy_norm, hfy⟩ := f.exists_norm_eq_apply_eq_norm_apply x₀
+  exact ⟨y, mem_closedBall_zero_iff.mpr (hy_norm.trans_le (mem_closedBall_zero_iff.mp hx₀)),
+    hfy.trans (by rw [hfx₀])⟩
 
 /-- **Forward direction of James's theorem (norm-attaining form).**
 Every continuous linear functional on a reflexive real or complex seminormed space attains its
@@ -913,14 +899,15 @@ theorem forall_exists_norm_eq_real_of_forall_exists_norm_eq
     (hNA : ∀ f : StrongDual 𝕜 E, ∃ x ∈ closedBall (0 : E) 1, ‖f x‖ = ‖f‖)
     (g : StrongDual ℝ E) :
     ∃ x ∈ closedBall (0 : E) 1, ‖g x‖ = ‖g‖ := by
-  obtain ⟨x, hx, hgx⟩ :=
-    exists_mem_closedBall_apply_eq_norm_of_norm_eq (hNA (g.extendRCLike (𝕜 := 𝕜)))
-  refine ⟨x, hx, ?_⟩
+  let f : StrongDual 𝕜 E := g.extendRCLike
+  obtain ⟨x₀, hx₀, hfx₀⟩ := hNA f
+  obtain ⟨x, hx_norm, hfx⟩ := f.exists_norm_eq_apply_eq_norm_apply x₀
+  refine ⟨x, mem_closedBall_zero_iff.mpr (hx_norm.trans_le (mem_closedBall_zero_iff.mp hx₀)), ?_⟩
   have hre : g x = ‖g‖ := by
     calc
-      g x = re ((g.extendRCLike (𝕜 := 𝕜)) x) := by simp
-      _ = re (‖(g.extendRCLike : StrongDual 𝕜 E)‖ : 𝕜) := by rw [hgx]
-      _ = ‖(g.extendRCLike : StrongDual 𝕜 E)‖ := RCLike.ofReal_re _
+      g x = re (f x) := by simp [f]
+      _ = re (‖f‖ : 𝕜) := by rw [hfx, hfx₀]
+      _ = ‖f‖ := RCLike.ofReal_re _
       _ = ‖g‖ := StrongDual.norm_extendRCLike g
   rw [hre, Real.norm_eq_abs, abs_of_nonneg (norm_nonneg g)]
 
@@ -986,10 +973,10 @@ theorem surjective_inclusionInDoubleDual_of_separableSpace_of_forall_exists_norm
   -- Apply Simons's Inequality on `Z := closedBall (0 : E) 1`.
   let Z := closedBall (0 : E) 1
   have : Nonempty Z := ⟨⟨0, mem_closedBall_self zero_le_one⟩⟩
-  let F : ℕ → Z → ℝ := fun n z ↦ fn n z.1
+  let F : ℕ → Z → ℝ := fun n z ↦ fn n z.val
   have hF_bdd : ∀ n (z : Z), |F n z| ≤ 1 := fun n z ↦ by
     rw [← Real.norm_eq_abs]
-    exact ((fn n).unit_le_opNorm z.1 (mem_closedBall_zero_iff.mp z.2)).trans (hfn_norm n)
+    exact ((fn n).unit_le_opNorm z.val (mem_closedBall_zero_iff.mp z.property)).trans (hfn_norm n)
   have hF_max : ∀ c : ℕ → ℝ, (∀ n, 0 ≤ c n) → HasSum c 1 →
       ∃ z₀ : Z, ∀ z : Z, (∑' n, c n * F n z) ≤ ∑' n, c n * F n z₀ := by
     intro c hc hcsum
@@ -998,30 +985,32 @@ theorem surjective_inclusionInDoubleDual_of_separableSpace_of_forall_exists_norm
         rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (hc n)]
         exact mul_le_of_le_one_right (hc n) (hfn_norm n)
     let h_clm : StrongDual ℝ E := ∑' n, c n • fn n
-    obtain ⟨z₀, hz₀_ball, hz₀_eq⟩ := exists_mem_closedBall_apply_eq_norm_of_norm_eq (hNA h_clm)
+    obtain ⟨z₀', hz₀'_ball, hz₀'_norm⟩ := hNA h_clm
+    obtain ⟨z₀, hz₀_norm, hz₀_eq⟩ := h_clm.exists_norm_eq_apply_eq_norm_apply z₀'
+    have hz₀_ball : z₀ ∈ closedBall (0 : E) 1 :=
+      mem_closedBall_zero_iff.mpr (hz₀_norm.trans_le (mem_closedBall_zero_iff.mp hz₀'_ball))
     refine ⟨⟨z₀, hz₀_ball⟩, fun z ↦ ?_⟩
     have heval (x : E) : h_clm x = ∑' n, c n * fn n x := by
       simpa using (ContinuousLinearMap.apply ℝ ℝ x).map_tsum hsumm_clm
-    rw [← heval z.1, ← heval z₀, show (‖h_clm‖ : ℝ) = ‖h_clm‖ from rfl] at *
-    rw [hz₀_eq]
-    exact (le_abs_self _).trans (h_clm.unit_le_opNorm z.1 (mem_closedBall_zero_iff.mp z.2))
+    rw [← heval z.val, ← heval z₀, hz₀_eq, RCLike.ofReal_real_eq_id, id_eq, hz₀'_norm]
+    exact (le_abs_self _).trans (h_clm.unit_le_opNorm z.val (mem_closedBall_zero_iff.mp z.property))
   -- Pointwise convergence `F n z → 0` for every `z : Z` via density of `range y`.
   have hF_lim (z : Z) : limsup (fun n ↦ F n z) atTop ≤ 0 := by
     have htend : Tendsto (fun n ↦ F n z) atTop (𝓝 0) := by
       rw [Metric.tendsto_atTop]
       intro ε hε
-      have hz_cl : z.1 ∈ closure (range y) := by
+      have hz_cl : z.val ∈ closure (range y) := by
         rw [← hy]
-        exact closure_mono (subset_insert 0 D) (hDdense z.2)
+        exact closure_mono (subset_insert 0 D) (hDdense z.property)
       obtain ⟨_, ⟨k, rfl⟩, hdist⟩ := Metric.mem_closure_iff.mp hz_cl ε hε
       refine ⟨k + 1, fun n hn ↦ ?_⟩
       rw [Real.dist_eq, sub_zero]
       have hzero : fn n (y k) = 0 := hfn_zero n k (by omega)
-      have heq : F n z = fn n (z.1 - y k) := by simp [F, map_sub, hzero]
+      have heq : F n z = fn n (z.val - y k) := by simp [F, map_sub, hzero]
       rw [heq, ← Real.norm_eq_abs]
       calc
-        ‖fn n (z.1 - y k)‖ ≤ ‖fn n‖ * ‖z.1 - y k‖ := (fn n).le_opNorm _
-        _ ≤ 1 * ‖z.1 - y k‖ := mul_le_mul_of_nonneg_right (hfn_norm n) (norm_nonneg _)
+        ‖fn n (z.val - y k)‖ ≤ ‖fn n‖ * ‖z.val - y k‖ := (fn n).le_opNorm _
+        _ ≤ 1 * ‖z.val - y k‖ := mul_le_mul_of_nonneg_right (hfn_norm n) (norm_nonneg _)
         _ < ε := by simpa [dist_eq_norm] using hdist
     exact (htend.limsup_eq).le
   -- Lower bound `d / (‖φ‖ + 1) ≤ sInf` over `convexHull ℝ (range F)`.
@@ -1055,7 +1044,7 @@ theorem surjective_inclusionInDoubleDual_of_separableSpace_of_forall_exists_norm
     obtain ⟨x, hx_lt, hGx⟩ := G.exists_lt_apply_of_lt_opNorm hG_pos
     have hx_ball : x ∈ closedBall (0 : E) 1 := mem_closedBall_zero_iff.mpr hx_lt.le
     -- Either `x` or `-x` makes `G (·) ≥ ‖G x‖ > d / (‖φ‖ + 1)`.
-    have hex_sign : ∃ z : Z, d / (‖φ‖ + 1) ≤ G z.1 := by
+    have hex_sign : ∃ z : Z, d / (‖φ‖ + 1) ≤ G z.val := by
       rw [Real.norm_eq_abs] at hGx
       rcases le_total 0 (G x) with hpos | hneg
       · rw [abs_of_nonneg hpos] at hGx
@@ -1069,7 +1058,7 @@ theorem surjective_inclusionInDoubleDual_of_separableSpace_of_forall_exists_norm
         exact hGx.le
     obtain ⟨z₁, hz₁⟩ := hex_sign
     refine hz₁.trans ?_
-    have heq_z₁ : G z₁.1 = (∑ i : ι, w i • v i) z₁ := by
+    have heq_z₁ : G z₁.val = (∑ i : ι, w i • v i) z₁ := by
       simp only [G, sum_apply, smul_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [← hidx i]
@@ -1126,9 +1115,13 @@ theorem surjective_inclusionInDoubleDual_iff_forall_exists_apply_eq_norm
     Surjective (inclusionInDoubleDual 𝕜 E) ↔
       ∀ f : StrongDual 𝕜 E, ∃ x ∈ closedBall (0 : E) 1, f x = (‖f‖ : 𝕜) := by
   rw [surjective_inclusionInDoubleDual_iff_forall_exists_norm_eq]
-  refine ⟨fun h f ↦ exists_mem_closedBall_apply_eq_norm_of_norm_eq (h f), fun h f ↦ ?_⟩
-  obtain ⟨x, hx, hfx⟩ := h f
-  exact ⟨x, hx, by rw [hfx, RCLike.norm_ofReal, abs_of_nonneg (norm_nonneg f)]⟩
+  refine ⟨fun h f ↦ ?_, fun h f ↦ ?_⟩
+  · obtain ⟨x, hx, hfx⟩ := h f
+    obtain ⟨y, hy_norm, hfy⟩ := f.exists_norm_eq_apply_eq_norm_apply x
+    exact ⟨y, mem_closedBall_zero_iff.mpr (hy_norm.trans_le (mem_closedBall_zero_iff.mp hx)),
+      hfy.trans (by rw [hfx])⟩
+  · obtain ⟨x, hx, hfx⟩ := h f
+    exact ⟨x, hx, by rw [hfx, RCLike.norm_ofReal, abs_of_nonneg (norm_nonneg f)]⟩
 
 /-- **James's Norm-Attainment Theorem for separable real or complex Banach spaces
 (`IsNormAttaining` `iff` characterization).** A separable real or complex Banach space is

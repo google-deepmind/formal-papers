@@ -392,7 +392,7 @@ private lemma herglotz_deBranges_velocity_nonneg_of_probMeasure (μ : Measure Ci
       iteratedDeriv m P 0 / (m.factorial : ℂ) = 2 * circleMoment μ m := fun m hm ↦ by
     rw [hP_ev.iteratedDeriv_eq m]
     exact iteratedDeriv_herglotzTransform_zero_div_factorial μ hm
-  have hcoe : Continuous (fun ζ : Circle ↦ (ζ : ℂ)) := continuous_subtype_val
+  have hcoe : Continuous (fun ζ : Circle ↦ (ζ : ℂ)) := continuous_subtypeVal
   have hcont_S : ∀ k : ℕ, Continuous (circlePartialSum γ · k) := fun k ↦ by
     dsimp only [circlePartialSum]
     refine continuous_const.add (continuous_finsetSum _ fun j _ ↦ ?_)

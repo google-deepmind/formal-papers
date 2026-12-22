@@ -45,6 +45,11 @@ kernels (`HalfPlaneHilbert.Kernels`) on `Hardy.HalfPlaneHardy`, and develops:
   `Hardy.exists_not_mem_halfPlaneHardySubmodule`,
   `Hardy.not_isHalfPlaneInnerMultiplier_zero`,
   `Hardy.not_isHalfPlaneInnerMultiplier_halfPlaneExpInner_neg`.
+
+## References
+
+* Yuxia Liang, Jonathan R. Partington, *Cyclic nearly invariant subspaces for semigroups of
+  isometries*, arXiv:2309.08306 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,7 +75,7 @@ private abbrev LinfR := Lp ℂ ∞ (volume : Measure ℝ)
 
 private abbrev toC (t : UnitAddCircle) : ℂ := (AddCircle.toCircle t : ℂ)
 
-private lemma cont_toC : Continuous toC := continuous_subtype_val.comp AddCircle.continuous_toCircle
+private lemma cont_toC : Continuous toC := continuous_subtypeVal.comp AddCircle.continuous_toCircle
 
 private def radialSeqM (n : ℕ) : ℝ := 1 - 1 / ((n : ℝ) + 2)
 
@@ -116,14 +121,14 @@ private lemma aestronglyMeasurable_comp_cayleyBoundaryToReal' {g : ℝ → ℂ}
 private lemma memLp_top_comp_cayleyRealToCircle (a : LinfT) :
     MemLp (fun y : ℝ ↦ a (cayleyRealToCircle y)) ∞ (volume : Measure ℝ) := by
   have hm := aestronglyMeasurable_comp_cayleyRealToCircle' (Lp.aestronglyMeasurable a)
-  rw [memLp_iff, eLpNorm_exponent_top hm, eLpNormEssSup_comp_cayleyRealToCircle,
+  rw [memLp_exponent_top hm, eLpNormEssSup_comp_cayleyRealToCircle,
     ← eLpNorm_exponent_top (Lp.aestronglyMeasurable a)]
   exact Lp.eLpNorm_lt_top a
 
 private lemma memLp_top_comp_cayleyBoundaryToReal (b : LinfR) :
     MemLp (fun t : UnitAddCircle ↦ b (cayleyBoundaryToReal t)) ∞ μT := by
   have hm := aestronglyMeasurable_comp_cayleyBoundaryToReal' (Lp.aestronglyMeasurable b)
-  rw [memLp_iff, eLpNorm_exponent_top hm, ← eLpNormEssSup_comp_cayleyRealToCircle]
+  rw [memLp_exponent_top hm, ← eLpNormEssSup_comp_cayleyRealToCircle]
   simp only [cayleyBoundaryToReal_cayleyRealToCircle]
   rw [← eLpNorm_exponent_top (Lp.aestronglyMeasurable b)]
   exact Lp.eLpNorm_lt_top b
@@ -255,7 +260,7 @@ theorem cayleyL2Equiv_multiplicationOperator (a : Lp ℂ ∞ (AddCircle.haarAddC
 $\mathbb{R}$ whose multiplication operators preserve `Hardy.halfPlaneHardySubmodule`. -/
 def halfPlaneMultiplierAlgebra : Subalgebra ℂ (Lp ℂ ∞ (volume : Measure ℝ)) where
   carrier := {b | Set.MapsTo (Lp.multiplicationOperator (E := ℂ) b)
-    (halfPlaneHardySubmodule : Set _) (halfPlaneHardySubmodule : Set _)}
+    (halfPlaneHardySubmodule : Set L2R) (halfPlaneHardySubmodule : Set L2R)}
   add_mem' ha hb f hf := by
     change Lp.multiplicationOperator (_ + _) f ∈ halfPlaneHardySubmodule
     rw [Lp.multiplicationOperator_add]
@@ -370,7 +375,7 @@ theorem coe_halfPlaneToeplitz_of_mem {b : Lp ℂ ∞ (volume : Measure ℝ)}
       Lp.multiplicationOperator b (g : Lp ℂ 2 (volume : Measure ℝ)) := by
   rw [halfPlaneToeplitz_def, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
     Submodule.subtypeL_apply, ← Submodule.starProjection_apply]
-  exact Submodule.starProjection_eq_self_iff.mpr (hb g.2)
+  exact Submodule.starProjection_eq_self_iff.mpr (hb g.property)
 
 /-- For an analytic symbol $b \in H^\infty(\mathbb{C}_+)$, `halfPlaneToeplitz b` multiplies
 `halfPlaneFunction` by the holomorphic disc multiplier `(toeplitz (V⁻¹ b) e₀)((1 - s)/(1 + s))`. -/
@@ -625,11 +630,11 @@ theorem ae_halfPlaneCayleyInner :
 
 /-- Under `cayleyLinfEquiv.symm`, `halfPlaneCayleyInner` corresponds to `fourierLp (T := 1) ∞ 1`. -/
 @[simp] theorem cayleyLinfEquiv_symm_halfPlaneCayleyInner :
-    cayleyLinfEquiv.symm halfPlaneCayleyInner = fourierLp (T := 1) ∞ 1 := Lp.ext (by
+    cayleyLinfEquiv.symm halfPlaneCayleyInner = AddCircle.fourierLp (T := 1) ∞ 1 := Lp.ext (by
   filter_upwards [cayleyLinfEquiv_symm_ae halfPlaneCayleyInner,
     ae_comp_cayleyBoundaryToReal_iff.mpr ae_halfPlaneCayleyInner,
-    coeFn_fourierLp (T := 1) ∞ 1, ae_ne_half_haarAddCircle] with t hsymm hcay hfour hne
-  rw [hsymm, hcay, hfour, fourier_apply, one_zsmul]
+    AddCircle.coeFn_fourierLp (T := 1) ∞ 1, ae_ne_half_haarAddCircle] with t hsymm hcay hfour hne
+  rw [hsymm, hcay, hfour, AddCircle.fourier_apply, one_zsmul]
   have hto : (AddCircle.toCircle t : ℂ) =
       cayleyHalfPlaneToDisk (Complex.I * (cayleyBoundaryToReal t : ℂ)) := by
     conv_lhs => rw [← cayleyRealToCircle_cayleyBoundaryToReal hne]
@@ -673,10 +678,11 @@ instance nontrivial_halfPlaneHardy : Nontrivial HalfPlaneHardy :=
 /-- Negative witness: `halfPlaneHardySubmodule` is a proper subspace of `Lp ℂ 2 volume`. -/
 theorem exists_not_mem_halfPlaneHardySubmodule :
     ∃ g : Lp ℂ 2 (volume : Measure ℝ), g ∉ halfPlaneHardySubmodule := by
-  refine ⟨cayleyL2Equiv (fourierBasis (T := 1) (-1 : ℤ)), fun hmem ↦ ?_⟩
+  refine ⟨cayleyL2Equiv (AddCircle.fourierBasis (T := 1) (-1 : ℤ)), fun hmem ↦ ?_⟩
   rw [cayleyL2Equiv_mem_halfPlaneHardySubmodule_iff, mem_hardySubmodule_iff] at hmem
   have h0 := hmem (-1) (by omega)
-  rw [← fourierBasis_repr, HilbertBasis.repr_self, lp.single_apply, Pi.single_eq_same] at h0
+  rw [← AddCircle.fourierBasis_repr, HilbertBasis.repr_self, lp.single_apply, Pi.single_eq_same]
+      at h0
   exact one_ne_zero h0
 
 /-- Negative witness: `0` is not a half-plane inner multiplier. -/

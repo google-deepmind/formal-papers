@@ -59,6 +59,11 @@ matrices.
   `PaperLib.Matrix.IsHermitian.l2_opNorm_inv_hermitianFloor_le`,
   `PaperLib.Matrix.IsHermitian.l2CondNumber_hermitianFloor_le`,
   `PaperLib.Matrix.exists_small_frobenius_large_precond_and_floored_lt_one_fin_two`.
+
+## References
+
+* Jeongbin Jo, *McLachlan-projected reduced dynamics for ill-posed Schrödingerized backward
+  diffusion*, arXiv:2605.17996 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -55,6 +55,11 @@ All results are proved under standard Lean axioms.
   `Nat.models_qIOpenTheory`, `Nat.models_binaryExpSentence`, `Nat.models_qIDelta0ExpTheory`,
   `FirstOrder.Arithmetic.NonnegIntPoly.models_robinsonQ`,
   `FirstOrder.Arithmetic.NonnegIntPoly.not_models_qIOpenTheory`: soundness and separation witnesses.
+
+## References
+
+* Elliot Glazer, *A Topological Tennenbaum Theorem*, arXiv:2311.13699 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

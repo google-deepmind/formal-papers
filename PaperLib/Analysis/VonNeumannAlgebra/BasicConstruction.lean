@@ -46,6 +46,11 @@ $M_n(\mathbb{C})$ and $M_2(\mathbb{C})$.
   `Matrix.isMarkovPullDown_diagonalPinching_and_isMarkovTrace_finTwo`: normalized matrix traces and
   scalar expectations on $M_n(\mathbb{C})$ together with tracial/faithful witnesses and the
   index-$2$ basic construction on $M_2(\mathbb{C})$.
+
+## References
+
+* Mikaël Pichot, Erik Séguin, *Positive definite maps on amenable groups*, arXiv:2202.00597
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -290,7 +295,7 @@ theorem isConditionalExpectation_subtype {A : Type*} [CStarAlgebra A] [PartialOr
     N.IsConditionalExpectation (N.subtype.toLinearMap.comp E.toLinearMap) := by
   have hr : N.subtype.range = N := by
     ext x
-    exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.2, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
+    exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.property, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
   nth_rw 1 [← hr]
   exact E.isConditionalExpectation_range
 
@@ -503,10 +508,10 @@ def mulProjHom (h : N.IsBasicConstruction M E e₁) : N →⋆ₙₐ[ℂ] M₁ w
   map_add' a₁ a₂ := add_mul (a₁ : M₁) (a₂ : M₁) e₁
   map_mul' a₁ a₂ := by
     rw [MulMemClass.coe_mul, mul_assoc (a₁ : M₁) e₁ ((a₂ : M₁) * e₁),
-      ← mul_assoc e₁ (a₂ : M₁) e₁, h.commute_subalgebra a₂.2, mul_assoc (a₂ : M₁) e₁ e₁,
+      ← mul_assoc e₁ (a₂ : M₁) e₁, h.commute_subalgebra a₂.property, mul_assoc (a₂ : M₁) e₁ e₁,
       h.mul_proj_self, ← mul_assoc]
   map_star' a := by
-    rw [star_mul, h.star_proj, StarMemClass.coe_star, h.commute_subalgebra (star_mem a.2)]
+    rw [star_mul, h.star_proj, StarMemClass.coe_star, h.commute_subalgebra (star_mem a.property)]
 
 /-- Definitional unfolding of `IsBasicConstruction.mulProjHom`. -/
 lemma mulProjHom_def (h : N.IsBasicConstruction M E e₁) :
@@ -525,7 +530,8 @@ theorem cornerSet_eq_range_mulProjHom (h : N.IsBasicConstruction M E e₁) :
     (h.covariance_left x).symm.trans hx⟩, fun ⟨a, ha⟩ ↦ ?_⟩
   let x : M := StarSubalgebra.inclusion h.le a
   exact ⟨x, (h.covariance_left x).trans
-    ((congrArg (fun z : M ↦ (z : M₁) * e₁) (h.isConditionalExpectation.map_eq_self a.2)).trans ha)⟩
+    ((congrArg (fun z : M ↦ (z : M₁) * e₁)
+      (h.isConditionalExpectation.map_eq_self a.property)).trans ha)⟩
 
 /-- The corner $e_1 M e_1 = N e_1$ bundled as a non-unital $*$-subalgebra of $M_1$. -/
 def cornerStarSubalgebra (h : N.IsBasicConstruction M E e₁) : NonUnitalStarSubalgebra ℂ M₁ :=
@@ -652,9 +658,9 @@ theorem map_expectation_eq (htr : M.IsMarkovTrace e₁ β τ₁)
   apply mul_left_cancel₀ (inv_ne_zero (Complex.ofReal_ne_zero.mpr htr.pos.ne'))
   calc
     (β : ℂ)⁻¹ * τ₁ (E x : M₁) = τ₁ (e₁ * ((x : M₁) * e₁)) := by
-      rw [← htr.map_mul_proj (E x).2, ← hbc.covariance_left x, mul_assoc]
+      rw [← htr.map_mul_proj (E x).property, ← hbc.covariance_left x, mul_assoc]
     _ = (β : ℂ)⁻¹ * τ₁ (x : M₁) := by
-      rw [htr.map_mul_comm e₁, mul_assoc, hbc.mul_proj_self, htr.map_mul_proj x.2]
+      rw [htr.map_mul_comm e₁, mul_assoc, hbc.mul_proj_self, htr.map_mul_proj x.property]
 
 end IsMarkovTrace
 
@@ -717,7 +723,7 @@ theorem eq_pullDownElem_of_mul_proj_eq (hEM : M.IsMarkovPullDown e₁ β E_M) {z
     (hx : z * e₁ = (x : M₁) * e₁) : x = hEM.pullDownElem z := by
   apply Subtype.ext
   rw [coe_pullDownElem_apply, hx, map_smul,
-    hEM.isConditionalExpectation.map_mul_left x.2 e₁, hEM.map_proj, mul_smul_comm, mul_one,
+    hEM.isConditionalExpectation.map_mul_left x.property e₁, hEM.map_proj, mul_smul_comm, mul_one,
     smul_smul, mul_inv_cancel₀ (Complex.ofReal_ne_zero.mpr hEM.pos.ne'), one_smul]
 
 /-- For every $z \in \mathrm{span}_{\mathbb{C}}(M e_1 M)$, $z e_1 = \beta E_M(z e_1) e_1$. -/

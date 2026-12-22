@@ -42,6 +42,11 @@ of characteristic polynomials.
 - `Matrix.isSchurStable_iff_forall_charpoly_root_norm_lt_one`,
   `Matrix.isSchurStable_iff_isSchur_charpoly`,
   `Matrix.isSchurStable_fin3_iff_charpoly`, `Matrix.isSchurStable_fin4_iff_charpoly`
+
+## References
+
+* Xiaoliang Li, *Stability analysis of heterogeneous oligopoly games of increasing players with
+  quadratic costs*, arXiv:2112.13844 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -308,36 +313,36 @@ polynomial $p$, with $(r, c)$-entry $p_{n - (c - r)}$ when $r \le c$ and $c - r 
 otherwise. -/
 @[expose] def schurCohnUpperMatrix (p : ℝ[X]) (n i : ℕ) : Matrix (Fin i) (Fin i) ℝ :=
   Matrix.of fun r c : Fin i ↦
-    if r.1 ≤ c.1 ∧ c.1 - r.1 ≤ n then p.coeff (n - (c.1 - r.1)) else 0
+    if r.val ≤ c.val ∧ c.val - r.val ≤ n then p.coeff (n - (c.val - r.val)) else 0
 
 /-- Definitional unfolding of `Polynomial.schurCohnUpperMatrix`. -/
 theorem schurCohnUpperMatrix_def (p : ℝ[X]) (n i : ℕ) :
     schurCohnUpperMatrix p n i =
       Matrix.of fun r c : Fin i ↦
-        if r.1 ≤ c.1 ∧ c.1 - r.1 ≤ n then p.coeff (n - (c.1 - r.1)) else 0 := rfl
+        if r.val ≤ c.val ∧ c.val - r.val ≤ n then p.coeff (n - (c.val - r.val)) else 0 := rfl
 
 /-- Entrywise evaluation of `Polynomial.schurCohnUpperMatrix`. -/
 @[simp]
 theorem schurCohnUpperMatrix_apply (p : ℝ[X]) (n i : ℕ) (r c : Fin i) :
     schurCohnUpperMatrix p n i r c =
-      if r.1 ≤ c.1 ∧ c.1 - r.1 ≤ n then p.coeff (n - (c.1 - r.1)) else 0 := rfl
+      if r.val ≤ c.val ∧ c.val - r.val ≤ n then p.coeff (n - (c.val - r.val)) else 0 := rfl
 
 /-- The $i \times i$ upper-left Hankel matrix $H_i(p)$ associated with $p$, with $(r, c)$-entry
 $p_{i - 1 - (r + c)}$ for $r + c \le i - 1$ and $0$ otherwise. -/
 @[expose] def schurCohnHankelMatrix (p : ℝ[X]) (i : ℕ) : Matrix (Fin i) (Fin i) ℝ :=
-  Matrix.of fun r c : Fin i ↦ if r.1 + c.1 ≤ i - 1 then p.coeff (i - 1 - (r.1 + c.1)) else 0
+  Matrix.of fun r c : Fin i ↦ if r.val + c.val ≤ i - 1 then p.coeff (i - 1 - (r.val + c.val)) else 0
 
 /-- Definitional unfolding of `Polynomial.schurCohnHankelMatrix`. -/
 theorem schurCohnHankelMatrix_def (p : ℝ[X]) (i : ℕ) :
     schurCohnHankelMatrix p i =
       Matrix.of fun r c : Fin i ↦
-        if r.1 + c.1 ≤ i - 1 then p.coeff (i - 1 - (r.1 + c.1)) else 0 := rfl
+        if r.val + c.val ≤ i - 1 then p.coeff (i - 1 - (r.val + c.val)) else 0 := rfl
 
 /-- Entrywise evaluation of `Polynomial.schurCohnHankelMatrix`. -/
 @[simp]
 theorem schurCohnHankelMatrix_apply (p : ℝ[X]) (i : ℕ) (r c : Fin i) :
     schurCohnHankelMatrix p i r c =
-      if r.1 + c.1 ≤ i - 1 then p.coeff (i - 1 - (r.1 + c.1)) else 0 := rfl
+      if r.val + c.val ≤ i - 1 then p.coeff (i - 1 - (r.val + c.val)) else 0 := rfl
 
 /-- The $i$-th plus Schur--Cohn determinant $\Delta_i^+(p) = \det(U_i(p) + H_i(p))$. -/
 @[expose] def schurCohnDetPlus (p : ℝ[X]) (n i : ℕ) : ℝ :=

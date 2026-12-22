@@ -38,6 +38,11 @@ axioms:
   `Real.tendsto_choose_sub_two_div_pow_div_factorial`,
   `Real.isEquivalent_choose_sub_two`.
 - `TauCeti.UniformHypergraph.tendsto_binomialRandomMeasure_forall_abs_codegree_sub_le`.
+
+## References
+
+* Alexander Guterman, Shib Sankar Saha, *Characterizing uniform hypergraphs via Seidel matrix
+  and Seidel energy*, arXiv:2606.17817 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -66,7 +71,7 @@ theorem measureReal_abs_sub_ge_le_of_hasLaw_map_cast_binomial {Ω : Type*} [Meas
       rw [hX.map_eq, measure_univ] at hmap
       simpa using hmap.symm⟩
   set μ : ℝ := (p : ℝ) * (M : ℝ)
-  have hμ : 0 ≤ μ := mul_nonneg p.2.1 (Nat.cast_nonneg M)
+  have hμ : 0 ≤ μ := mul_nonneg p.property.1 (Nat.cast_nonneg M)
   have hsub : {ω | ε * μ ≤ |X ω - μ|} ⊆
       {ω | (1 + ε) * μ ≤ X ω} ∪ {ω | X ω ≤ (1 - ε) * μ} := by
     intro ω hω
@@ -179,7 +184,7 @@ theorem exists_binomial_abs_sub_gt_gt_two_mul_exp_of_one_lt :
           = (2 : ℝ) ^ (8 : ℕ) := by norm_num
         _ ≤ (Real.exp 1) ^ (8 : ℕ) :=
             pow_le_pow_left₀ (by norm_num) (by linarith [Real.add_one_le_exp (1 : ℝ)]) 8
-        _ = Real.exp 8 := by rw [← Real.exp_nat_mul]; norm_num
+        _ = Real.exp 8 := by rw [← Real.exp_natCast_mul]; norm_num
     have hexp_neg8 : Real.exp (-8 : ℝ) ≤ 1 / 256 := by
       rw [Real.exp_neg, one_div]
       exact inv_anti₀ (by norm_num) h256
@@ -358,7 +363,7 @@ theorem tendsto_binomialRandomMeasure_forall_abs_codegree_sub_le {k : ℕ} (hk :
   have hub : ∀ n : ℕ, (binomialRandomMeasure k (Fin n) p).real (good n)ᶜ ≤
       2 * (n : ℝ) ^ 2 * Real.exp (-ε ^ 2 * μ n / 3) := fun n ↦ by
     let pairs : Finset (Fin n × Fin n) := Finset.univ.filter fun q ↦ q.1 ≠ q.2
-    have hμ_nn : 0 ≤ μ n := mul_nonneg p.2.1 (Nat.cast_nonneg _)
+    have hμ_nn : 0 ≤ μ n := mul_nonneg p.property.1 (Nat.cast_nonneg _)
     have hsub : (good n)ᶜ ⊆ ⋃ q ∈ pairs,
         {H : UniformHypergraph k (Fin n) |
           ε * μ n < |(H.codegree {q.1, q.2} : ℝ) - μ n|} := by

@@ -15,6 +15,11 @@ commutative ring `R`.
 - `PreLie.alt2TermEval_swap`: Koszul sign transformation of `alt2TermEval P Q S` under swapping `Q`
   and `S`.
 - `PreLie.mnCircle_gradedRightSymm`: Koszul graded right-symmetry of `PreLie.mnCircle`.
+
+## References
+
+* Shanshan Liu, Liangyun Chen, *Deformations and abelian extensions of compatible pre-Lie
+  algebras*, arXiv:2302.07178 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

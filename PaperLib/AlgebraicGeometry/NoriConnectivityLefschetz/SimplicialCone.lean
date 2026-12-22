@@ -99,7 +99,7 @@ def mkStandardSimplex {ι : Type*} {σ : Finset ι} (x : ι →₀ ℝ)
 @[simp]
 theorem mkStandardSimplex_val {ι : Type*} {σ : Finset ι} (x : ι →₀ ℝ)
     (hnonneg : ∀ v, 0 ≤ x v) (hsum : x.sum (fun _ r ↦ r) = 1) (hsupp : x.support ⊆ σ) :
-    (mkStandardSimplex x hnonneg hsum hsupp).1 = x :=
+    (mkStandardSimplex x hnonneg hsum hsupp).val = x :=
   rfl
 
 /-- Membership in `(standardGeometricComplex K).space` from nonnegative barycentric coordinates
@@ -114,13 +114,13 @@ theorem mem_realization_of_coords {ι : Type*} {K : AbstractSimplicialComplex ι
 
 /-- Each barycentric coordinate on a standard simplex is continuous. -/
 theorem continuous_standardSimplex_coord {ι : Type*} (σ : Finset ι) (v : ι) :
-    Continuous (fun x : StandardSimplex σ ↦ x.1 v) :=
+    Continuous (fun x : StandardSimplex σ ↦ x.val v) :=
   (continuous_apply v).comp
-    (continuous_induced_dom (f := fun x : StandardSimplex σ ↦ (x.1 : ι → ℝ)))
+    (continuous_induced_dom (f := fun x : StandardSimplex σ ↦ (x.val : ι → ℝ)))
 
 /-- A map into a standard simplex is continuous if every barycentric coordinate is continuous. -/
 theorem continuous_to_standardSimplex {ι α : Type*} [TopologicalSpace α] {σ : Finset ι}
-    {f : α → StandardSimplex σ} (h : ∀ v, Continuous fun a ↦ (f a).1 v) : Continuous f :=
+    {f : α → StandardSimplex σ} (h : ∀ v, Continuous fun a ↦ (f a).val v) : Continuous f :=
   continuous_induced_rng.mpr (continuous_pi h)
 
 /-- The barycenter of a nonempty finite set `σ` as a point of `StandardSimplex σ`. -/
@@ -129,9 +129,9 @@ def simplexBarycenter {ι : Type*} {σ : Finset ι} (hσ : σ.Nonempty) : Standa
   have hcard : (0 : ℝ) < (σ.card : ℝ) := Nat.cast_pos.mpr hσ.card_pos
   let x : ι →₀ ℝ := ∑ v ∈ σ, ((σ.card : ℝ)⁻¹) • Finsupp.single v (1 : ℝ)
   have hval (w : ι) : x w = if w ∈ σ then (σ.card : ℝ)⁻¹ else 0 := by
-    change (Finsupp.applyAddHom w) x = _
+    change (FunLike.evalAddMonoidHom (ι →₀ ℝ) w) x = _
     rw [map_sum]
-    simp [Finsupp.applyAddHom_apply, Finsupp.single_apply]
+    simp [FunLike.evalAddMonoidHom_apply, Finsupp.single_apply]
   have hsupp : x.support ⊆ σ := by
     intro w hw
     rw [Finsupp.mem_support_iff, hval w] at hw
@@ -150,16 +150,17 @@ and `0` outside `σ`. -/
 @[simp]
 theorem simplexBarycenter_apply {ι : Type*} [DecidableEq ι] {σ : Finset ι} (hσ : σ.Nonempty)
     (v : ι) :
-    (simplexBarycenter hσ).1 v = if v ∈ σ then (σ.card : ℝ)⁻¹ else 0 := by
+    (simplexBarycenter hσ).val v = if v ∈ σ then (σ.card : ℝ)⁻¹ else 0 := by
   classical
-  change (Finsupp.applyAddHom v) (∑ w ∈ σ, ((σ.card : ℝ)⁻¹) • Finsupp.single w (1 : ℝ)) = _
+  change (FunLike.evalAddMonoidHom (ι →₀ ℝ) v)
+    (∑ w ∈ σ, ((σ.card : ℝ)⁻¹) • Finsupp.single w (1 : ℝ)) = _
   rw [map_sum]
-  simp [Finsupp.applyAddHom_apply, Finsupp.single_apply]
+  simp [FunLike.evalAddMonoidHom_apply, Finsupp.single_apply]
 
 /-- The support of the barycenter of a nonempty finite set `σ` is `σ`. -/
 @[simp]
 theorem support_simplexBarycenter {ι : Type*} {σ : Finset ι} (hσ : σ.Nonempty) :
-    (simplexBarycenter hσ).1.support = σ := by
+    (simplexBarycenter hσ).val.support = σ := by
   classical
   have hcard : (0 : ℝ) < (σ.card : ℝ) := Nat.cast_pos.mpr hσ.card_pos
   ext v
@@ -170,18 +171,19 @@ theorem support_simplexBarycenter {ι : Type*} {σ : Finset ι} (hσ : σ.Nonemp
 
 /-- Every point of a standard simplex has coordinates summing to `1` over `σ`. -/
 theorem sum_standardSimplex_eq_one' {ι : Type*} {σ : Finset ι} (x : StandardSimplex σ) :
-    ∑ v ∈ σ, x.1 v = 1 := by
+    ∑ v ∈ σ, x.val v = 1 := by
   rw [← Finset.sum_subset (StandardSimplex.support_subset x)
     fun _ _ hv ↦ Finsupp.notMem_support_iff.mp hv]
   exact StandardSimplex.sum_eq_one x
 
 /-- Every coordinate of a point of a standard simplex is at most `1`. -/
 theorem standardSimplex_le_one {ι : Type*} {σ : Finset ι} (x : StandardSimplex σ) (v : ι) :
-    x.1 v ≤ 1 := by
+    x.val v ≤ 1 := by
   by_cases hv : v ∈ σ
-  · calc x.1 v ≤ ∑ w ∈ σ, x.1 w := Finset.single_le_sum (fun w _ ↦ StandardSimplex.nonneg x w) hv
+  · calc x.val v ≤ ∑ w ∈ σ, x.val w :=
+    Finset.single_le_sum (fun w _ ↦ StandardSimplex.nonneg x w) hv
       _ = 1 := sum_standardSimplex_eq_one' x
-  · have h0 : x.1 v = 0 := Finsupp.notMem_support_iff.mp
+  · have h0 : x.val v = 0 := Finsupp.notMem_support_iff.mp
       fun h ↦ hv (StandardSimplex.support_subset x h)
     linarith
 
@@ -192,13 +194,13 @@ theorem exists_subcomplex_of_closed_dichotomy {ι : Type*} {S : Type*} [Topologi
     (K : AbstractSimplicialComplex ι) (Φ : Realization K ≃ₜ S)
     {T : Set S} (hT : IsClosed T)
     (hdich : ∀ σ ∈ K,
-      (∀ x : Realization K, x.1.support = σ → Φ x ∈ T) ∨
-      (∀ x : Realization K, x.1.support = σ → Φ x ∉ T)) :
+      (∀ x : Realization K, x.val.support = σ → Φ x ∈ T) ∨
+      (∀ x : Realization K, x.val.support = σ → Φ x ∉ T)) :
     ∃ P : PreAbstractSimplicialComplex ι, P ≤ K.toPreAbstractSimplicialComplex ∧
-      ∀ x : Realization K, Φ x ∈ T ↔ x.1.support ∈ P := by
+      ∀ x : Realization K, Φ x ∈ T ↔ x.val.support ∈ P := by
   classical
   let P : PreAbstractSimplicialComplex ι :=
-    { faces := {σ | σ ∈ K ∧ ∀ x : Realization K, x.1.support = σ → Φ x ∈ T}
+    { faces := {σ | σ ∈ K ∧ ∀ x : Realization K, x.val.support = σ → Φ x ∈ T}
       isRelLowerSet_faces := by
         intro σ ⟨hσK, hσT⟩
         refine ⟨(K.isRelLowerSet_faces hσK).1, fun τ hτσ hτne ↦ ?_⟩
@@ -209,20 +211,20 @@ theorem exists_subcomplex_of_closed_dichotomy {ι : Type*} {S : Type*} [Topologi
         · exfalso
           let xσ : StandardSimplex σ := simplexBarycenter (K.isRelLowerSet_faces hσK).1
           let xτ : StandardSimplex σ :=
-            mkStandardSimplex (simplexBarycenter hτne).1
+            mkStandardSimplex (simplexBarycenter hτne).val
               (StandardSimplex.nonneg _) (StandardSimplex.sum_eq_one _)
               ((StandardSimplex.support_subset _).trans hτσ)
           let γ : unitInterval → Realization K :=
             fun t ↦ faceInclusion K ⟨σ, hσK⟩ (StandardSimplex.lineMap xτ xσ t)
           have hγ_coord (t : unitInterval) (v : ι) :
-              (γ t).1 v = (1 - (t : ℝ)) * xτ.1 v + (t : ℝ) * xσ.1 v := by
+              (γ t).val v = (1 - (t : ℝ)) * xτ.val v + (t : ℝ) * xσ.val v := by
             simp only [γ, faceInclusion_val, StandardSimplex.coe_lineMap,
-              AffineMap.lineMap_apply_module, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul]
+              AffineMap.lineMap_apply_module, add_apply, smul_apply, smul_eq_mul]
           have hγ_cont : Continuous γ := by
             refine (continuous_faceInclusion K ⟨σ, hσK⟩).comp
               (continuous_to_standardSimplex fun v ↦ ?_)
-            have heq : (fun t : unitInterval ↦ (StandardSimplex.lineMap xτ xσ t).1 v) =
-                fun t : unitInterval ↦ (1 - (t : ℝ)) * xτ.1 v + (t : ℝ) * xσ.1 v := by
+            have heq : (fun t : unitInterval ↦ (StandardSimplex.lineMap xτ xσ t).val v) =
+                fun t : unitInterval ↦ (1 - (t : ℝ)) * xτ.val v + (t : ℝ) * xσ.val v := by
               ext t
               simpa [γ, faceInclusion_val] using hγ_coord t v
             rw [heq]
@@ -230,25 +232,25 @@ theorem exists_subcomplex_of_closed_dichotomy {ι : Type*} {S : Type*} [Topologi
           have hγ_mem : ∀ t : unitInterval, (t : ℝ) ≠ 0 → Φ (γ t) ∈ T := by
             intro t ht
             apply hσT
-            have htpos : 0 < (t : ℝ) := lt_of_le_of_ne t.2.1 (Ne.symm ht)
-            have h1t : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.2.2
+            have htpos : 0 < (t : ℝ) := lt_of_le_of_ne t.property.1 (Ne.symm ht)
+            have h1t : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.property.2
             ext v
             rw [Finsupp.mem_support_iff, hγ_coord t v]
-            have hτv : 0 ≤ xτ.1 v := StandardSimplex.nonneg xτ v
-            have hσv : 0 ≤ xσ.1 v := StandardSimplex.nonneg xσ v
+            have hτv : 0 ≤ xτ.val v := StandardSimplex.nonneg xτ v
+            have hσv : 0 ≤ xσ.val v := StandardSimplex.nonneg xσ v
             constructor
             · intro hne
               by_contra hv
-              have h1 : xτ.1 v = 0 := by
-                have : v ∉ xτ.1.support := fun h ↦ hv (hτσ (by simpa [xτ] using h))
+              have h1 : xτ.val v = 0 := by
+                have : v ∉ xτ.val.support := fun h ↦ hv (hτσ (by simpa [xτ] using h))
                 exact Finsupp.notMem_support_iff.mp this
-              have h2 : xσ.1 v = 0 := by
-                have : v ∉ xσ.1.support := by simpa [xσ] using hv
+              have h2 : xσ.val v = 0 := by
+                have : v ∉ xσ.val.support := by simpa [xσ] using hv
                 exact Finsupp.notMem_support_iff.mp this
               exact hne (by simp [h1, h2])
             · intro hv
-              have hσpos : 0 < xσ.1 v := by
-                have : v ∈ xσ.1.support := by simpa [xσ] using hv
+              have hσpos : 0 < xσ.val v := by
+                have : v ∈ xσ.val.support := by simpa [xσ] using hv
                 exact (StandardSimplex.nonneg xσ v).lt_of_ne' (Finsupp.mem_support_iff.mp this)
               exact (add_pos_of_nonneg_of_pos (mul_nonneg h1t hτv) (mul_pos htpos hσpos)).ne'
           have h0in : Φ (γ 0) ∈ T := by
@@ -264,7 +266,7 @@ theorem exists_subcomplex_of_closed_dichotomy {ι : Type*} {S : Type*} [Topologi
               exact (min_le_left _ _).trans_lt (half_lt_self hε)
             have hpre : IsClosed ((Φ ∘ γ) ⁻¹' T) := hT.preimage (Φ.continuous.comp hγ_cont)
             exact (closure_minimal (fun t ht ↦ hγ_mem t ht) hpre) hcl
-          have hsupp0 : (γ 0).1.support = τ := by
+          have hsupp0 : (γ 0).val.support = τ := by
             simp only [γ, faceInclusion_val, StandardSimplex.lineMap_zero, xτ,
               mkStandardSimplex_val, support_simplexBarycenter]
           exact hτout (γ 0) hsupp0 h0in }
@@ -272,7 +274,7 @@ theorem exists_subcomplex_of_closed_dichotomy {ι : Type*} {S : Type*} [Topologi
   constructor
   · intro hx
     refine ⟨support_mem K x, ?_⟩
-    rcases hdich x.1.support (support_mem K x) with hin | hout
+    rcases hdich x.val.support (support_mem K x) with hin | hout
     · exact hin
     · exact absurd hx (hout x rfl)
   · intro hx
@@ -419,12 +421,12 @@ private def attachConeOldPoint {m : ℕ} {K : AbstractSimplicialComplex (Fin m)}
     (y : Realization K) : Realization (attachCone K Q hQ) := by
   have hnotin : Fin.last m ∉ Set.range (Fin.castSucc : Fin m → Fin (m + 1)) := by
     rintro ⟨v, hv⟩; exact Fin.castSucc_ne_last v hv
-  refine ⟨Finsupp.mapDomain Fin.castSucc y.1,
-    mem_realization_of_coords (y.1.support.map Fin.castSuccEmb)
-      (Or.inl ⟨y.1.support, support_mem K y, rfl⟩) ?_ ?_ ?_⟩
+  refine ⟨Finsupp.mapDomain Fin.castSucc y.val,
+    mem_realization_of_coords (y.val.support.map Fin.castSuccEmb)
+      (Or.inl ⟨y.val.support, support_mem K y, rfl⟩) ?_ ?_ ?_⟩
   · intro w
     refine Fin.lastCases ?_ (fun v ↦ ?_) w
-    · rw [Finsupp.mapDomain_of_notMem_range y.1 (Fin.last m) hnotin]
+    · rw [Finsupp.mapDomain_of_notMem_range y.val (Fin.last m) hnotin]
     · rw [Finsupp.mapDomain_apply_of_injective (Fin.castSucc_injective m)]
       exact Realization.nonneg K y v
   · rw [Finsupp.sum_mapDomain_index (fun _ ↦ rfl) (fun _ _ _ ↦ rfl)]
@@ -433,7 +435,7 @@ private def attachConeOldPoint {m : ℕ} {K : AbstractSimplicialComplex (Fin m)}
     refine Fin.lastCases (fun hw ↦ ?_) (fun v hw ↦ ?_) w
     · exfalso
       exact Finsupp.mem_support_iff.mp hw
-        (Finsupp.mapDomain_of_notMem_range y.1 (Fin.last m) hnotin)
+        (Finsupp.mapDomain_of_notMem_range y.val (Fin.last m) hnotin)
     · rw [Finsupp.mem_support_iff,
         Finsupp.mapDomain_apply_of_injective (Fin.castSucc_injective m)] at hw
       exact Finset.mem_map.mpr ⟨v, Finsupp.mem_support_iff.mpr hw, rfl⟩
@@ -441,28 +443,30 @@ private def attachConeOldPoint {m : ℕ} {K : AbstractSimplicialComplex (Fin m)}
 /-- Form a cone point `(1 - t) • old(y) + t • apex` in `Realization (attachCone K Q hQ)`. -/
 private def attachConeJoinPoint {m : ℕ} {K : AbstractSimplicialComplex (Fin m)}
     {Q : PreAbstractSimplicialComplex (Fin m)} (hQ : Q ≤ K.toPreAbstractSimplicialComplex)
-    (t : unitInterval) (y : {y : Realization K // y.1.support ∈ Q}) :
+    (t : unitInterval) (y : {y : Realization K // y.val.support ∈ Q}) :
     Realization (attachCone K Q hQ) := by
   let x : Fin (m + 1) →₀ ℝ :=
-    (1 - (t : ℝ)) • Finsupp.mapDomain Fin.castSucc y.1.1 + (t : ℝ) • Finsupp.single (Fin.last m) 1
-  have h1t : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.2.2
+    (1 - (t : ℝ)) • Finsupp.mapDomain Fin.castSucc y.val.val +
+      (t : ℝ) • Finsupp.single (Fin.last m) 1
+  have h1t : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.property.2
   have hnotin : Fin.last m ∉ Set.range (Fin.castSucc : Fin m → Fin (m + 1)) := by
     rintro ⟨v, hv⟩; exact Fin.castSucc_ne_last v hv
   have hlast : x (Fin.last m) = (t : ℝ) := by
-    simp [x, Finsupp.mapDomain_of_notMem_range y.1.1 (Fin.last m) hnotin]
-  have hcast (v : Fin m) : x (Fin.castSucc v) = (1 - (t : ℝ)) * y.1.1 v := by
+    simp [x, Finsupp.mapDomain_of_notMem_range y.val.val (Fin.last m) hnotin]
+  have hcast (v : Fin m) : x (Fin.castSucc v) = (1 - (t : ℝ)) * y.val.val v := by
     simp [x, Finsupp.mapDomain_apply_of_injective (Fin.castSucc_injective m),
       Finsupp.single_eq_of_ne (Fin.castSucc_ne_last v)]
-  refine ⟨x, mem_realization_of_coords (insert (Fin.last m) (y.1.1.support.map Fin.castSuccEmb))
-    (Or.inr (Or.inr ⟨y.1.1.support, y.2, rfl⟩)) ?_ ?_ ?_⟩
+  refine ⟨x, mem_realization_of_coords (insert (Fin.last m) (y.val.val.support.map Fin.castSuccEmb))
+    (Or.inr (Or.inr ⟨y.val.val.support, y.property, rfl⟩)) ?_ ?_ ?_⟩
   · intro w
     refine Fin.lastCases ?_ (fun v ↦ ?_) w
-    · rw [hlast]; exact t.2.1
-    · rw [hcast v]; exact mul_nonneg h1t (Realization.nonneg K y.1 v)
+    · rw [hlast]; exact t.property.1
+    · rw [hcast v]; exact mul_nonneg h1t (Realization.nonneg K y.val v)
   · rw [Finsupp.sum_fintype _ _ (by simp), Fin.sum_univ_castSucc]
     simp_rw [hcast, hlast, ← Finset.mul_sum]
-    have hysum : ∑ v : Fin m, y.1.1 v = 1 :=
-      (Finsupp.sum_fintype y.1.1 (fun _ r ↦ r) (by simp)).symm.trans (Realization.sum_eq_one K y.1)
+    have hysum : ∑ v : Fin m, y.val.val v = 1 :=
+      (Finsupp.sum_fintype y.val.val (fun _ r ↦ r)
+        (by simp)).symm.trans (Realization.sum_eq_one K y.val)
     rw [hysum]; ring
   · intro w
     refine Fin.lastCases (fun _ ↦ Finset.mem_insert_self _ _) (fun v hw ↦ ?_) w
@@ -481,9 +485,9 @@ theorem exists_homeomorph_attachCone {m : ℕ} {Y : Type*} [TopologicalSpace Y] 
     {Q : PreAbstractSimplicialComplex (Fin m)} (hQ : Q ≤ K.toPreAbstractSimplicialComplex)
     {A B : Set Y} (Φ : Realization K ≃ₜ A)
     {p₀ : Y} (hp₀B : p₀ ∈ B) (hp₀A : p₀ ∉ A)
-    (c : unitInterval × {y : Realization K // y.1.support ∈ Q} → Y)
+    (c : unitInterval × {y : Realization K // y.val.support ∈ Q} → Y)
     (hc_cont : Continuous c)
-    (hc_zero : ∀ y, c (0, y) = (Φ y.1 : Y))
+    (hc_zero : ∀ y, c (0, y) = (Φ y.val : Y))
     (hc_one : ∀ y, c (1, y) = p₀)
     (hc_mem : ∀ t : unitInterval, 0 < (t : ℝ) → (t : ℝ) < 1 →
       ∀ y, c (t, y) ∈ B ∧ c (t, y) ∉ A ∧ c (t, y) ≠ p₀)
@@ -493,19 +497,19 @@ theorem exists_homeomorph_attachCone {m : ℕ} {Y : Type*} [TopologicalSpace Y] 
       ∃ t : unitInterval, 0 < (t : ℝ) ∧ (t : ℝ) < 1 ∧ ∃ y, c (t, y) = z) :
     ∃ Φ' : Realization (attachCone K Q hQ) ≃ₜ ↥(A ∪ B),
       (∀ τ ∈ K, ∀ x : Realization (attachCone K Q hQ),
-        x.1.support = τ.map Fin.castSuccEmb →
-        ∃ y : Realization K, y.1.support = τ ∧ (Φ' x : Y) = (Φ y : Y)) ∧
+        x.val.support = τ.map Fin.castSuccEmb →
+        ∃ y : Realization K, y.val.support = τ ∧ (Φ' x : Y) = (Φ y : Y)) ∧
       (∀ σ ∈ attachCone K Q hQ, Fin.last m ∈ σ →
-        ∀ x : Realization (attachCone K Q hQ), x.1.support = σ →
+        ∀ x : Realization (attachCone K Q hQ), x.val.support = σ →
           (Φ' x : Y) ∈ B ∧ (Φ' x : Y) ∉ A) := by
   let K' := attachCone K Q hQ
-  have hbase_mem (x : Realization K') (ht : x.1 (Fin.last m) < 1) :
-      coneBaseFinsupp x.1 (x.1 (Fin.last m)) ∈ (standardGeometricComplex K).space ∧
-      (0 < x.1 (Fin.last m) → (coneBaseFinsupp x.1 (x.1 (Fin.last m))).support ∈ Q) := by
+  have hbase_mem (x : Realization K') (ht : x.val (Fin.last m) < 1) :
+      coneBaseFinsupp x.val (x.val (Fin.last m)) ∈ (standardGeometricComplex K).space ∧
+      (0 < x.val (Fin.last m) → (coneBaseFinsupp x.val (x.val (Fin.last m))).support ∈ Q) := by
     have hsupp := support_mem K' x
-    have hsupp' := support_coneBaseFinsupp (x := x.1) ht
-    have h1 : ∀ τ ∈ K, x.1.support ⊆ insert (Fin.last m) (τ.map Fin.castSuccEmb) →
-        coneBaseFinsupp x.1 (x.1 (Fin.last m)) ∈ (standardGeometricComplex K).space := by
+    have hsupp' := support_coneBaseFinsupp (x := x.val) ht
+    have h1 : ∀ τ ∈ K, x.val.support ⊆ insert (Fin.last m) (τ.map Fin.castSuccEmb) →
+        coneBaseFinsupp x.val (x.val (Fin.last m)) ∈ (standardGeometricComplex K).space := by
       intro τ hτ hsub
       obtain ⟨hnn, hsm, hsp⟩ := coneBaseFinsupp_coords (Realization.nonneg K' x)
         (Realization.sum_eq_one K' x) hsub ht
@@ -513,15 +517,15 @@ theorem exists_homeomorph_attachCone {m : ℕ} {Y : Type*} [TopologicalSpace Y] 
     rcases (mem_attachCone_iff).mp hsupp with ⟨τ, hτ, hxeq⟩ | hxeq | ⟨τ, hτ, hxeq⟩
     · refine ⟨h1 τ hτ (hxeq ▸ Finset.subset_insert _ _), fun hpos ↦ ?_⟩
       exfalso
-      have hlast : Fin.last m ∈ x.1.support := Finsupp.mem_support_iff.mpr hpos.ne'
+      have hlast : Fin.last m ∈ x.val.support := Finsupp.mem_support_iff.mpr hpos.ne'
       rw [hxeq] at hlast
       simp [Fin.castSucc_ne_last] at hlast
     · exfalso
       have hx1 : x = vertex K' (Fin.last m) := Realization.eq_vertex_of_support_eq K' x hxeq
-      have hval : x.1 (Fin.last m) = 1 := (Realization.eq_vertex_iff K' x (Fin.last m)).mp hx1
+      have hval : x.val (Fin.last m) = 1 := (Realization.eq_vertex_iff K' x (Fin.last m)).mp hx1
       exact ht.ne hval
     · refine ⟨h1 τ (hQ hτ) (hxeq ▸ Subset.rfl), fun _ ↦ ?_⟩
-      have hmap : (coneBaseFinsupp x.1 (x.1 (Fin.last m))).support.map Fin.castSuccEmb =
+      have hmap : (coneBaseFinsupp x.val (x.val (Fin.last m))).support.map Fin.castSuccEmb =
           τ.map Fin.castSuccEmb := by
         rw [hsupp', hxeq, Finset.erase_insert]
         simp [Fin.castSucc_ne_last]
@@ -529,16 +533,16 @@ theorem exists_homeomorph_attachCone {m : ℕ} {Y : Type*} [TopologicalSpace Y] 
       exact hτ
   -- Underlying map `f : Realization K' → Y`.
   let f : Realization K' → Y := fun x ↦
-    if h1 : x.1 (Fin.last m) = 1 then p₀
-    else if h0 : x.1 (Fin.last m) = 0 then
-      (Φ ⟨coneBaseFinsupp x.1 (x.1 (Fin.last m)),
+    if h1 : x.val (Fin.last m) = 1 then p₀
+    else if h0 : x.val (Fin.last m) = 0 then
+      (Φ ⟨coneBaseFinsupp x.val (x.val (Fin.last m)),
         (hbase_mem x (lt_of_le_of_ne (Realization.le_one K' x _) h1)).1⟩ : Y)
     else
-      have hlt : x.1 (Fin.last m) < 1 := lt_of_le_of_ne (Realization.le_one K' x _) h1
-      have hpos : 0 < x.1 (Fin.last m) :=
+      have hlt : x.val (Fin.last m) < 1 := lt_of_le_of_ne (Realization.le_one K' x _) h1
+      have hpos : 0 < x.val (Fin.last m) :=
         lt_of_le_of_ne (Realization.nonneg K' x _) (Ne.symm h0)
-      c (⟨x.1 (Fin.last m), Realization.nonneg K' x _, Realization.le_one K' x _⟩,
-        ⟨⟨coneBaseFinsupp x.1 (x.1 (Fin.last m)), (hbase_mem x hlt).1⟩,
+      c (⟨x.val (Fin.last m), Realization.nonneg K' x _, Realization.le_one K' x _⟩,
+        ⟨⟨coneBaseFinsupp x.val (x.val (Fin.last m)), (hbase_mem x hlt).1⟩,
           (hbase_mem x hlt).2 hpos⟩)
   -- Continuity of `f` tested on each closed simplex of `K'`.
   have hf_cont : Continuous f := by
@@ -546,7 +550,7 @@ theorem exists_homeomorph_attachCone {m : ℕ} {Y : Type*} [TopologicalSpace Y] 
     rcases (mem_attachCone_iff).mp hσ with ⟨τ, hτ, rfl⟩ | rfl | ⟨τ, hτ, rfl⟩
     · -- Old face: `x (Fin.last m) = 0` everywhere.
       let g : StandardSimplex (τ.map Fin.castSuccEmb) → StandardSimplex τ := fun x ↦ by
-        have hlast0 : x.1 (Fin.last m) = 0 := by
+        have hlast0 : x.val (Fin.last m) = 0 := by
           refine Finsupp.notMem_support_iff.mp fun h ↦ ?_
           have := StandardSimplex.support_subset x h
           simp [Fin.castSucc_ne_last] at this
@@ -555,18 +559,18 @@ theorem exists_homeomorph_attachCone {m : ℕ} {Y : Type*} [TopologicalSpace Y] 
           ((StandardSimplex.support_subset x).trans (Finset.subset_insert _ _))
           (by rw [hlast0]; exact zero_lt_one)
         rw [hlast0] at hcoords
-        exact mkStandardSimplex (coneBaseFinsupp x.1 0) hcoords.1 hcoords.2.1 hcoords.2.2
+        exact mkStandardSimplex (coneBaseFinsupp x.val 0) hcoords.1 hcoords.2.1 hcoords.2.2
       have hg_cont : Continuous g := by
         refine continuous_to_standardSimplex fun v ↦ ?_
-        have h : (fun x : StandardSimplex (τ.map Fin.castSuccEmb) ↦ (g x).1 v) =
-            fun x ↦ x.1 (Fin.castSucc v) := by
+        have h : (fun x : StandardSimplex (τ.map Fin.castSuccEmb) ↦ (g x).val v) =
+            fun x ↦ x.val (Fin.castSucc v) := by
           ext x; simp [g, coneBaseFinsupp_apply]
         rw [h]
         exact continuous_standardSimplex_coord _ (Fin.castSucc v)
       have hcomp : f ∘ faceInclusion K' ⟨τ.map Fin.castSuccEmb, hσ⟩ =
           Subtype.val ∘ Φ ∘ faceInclusion K ⟨τ, hτ⟩ ∘ g := by
         ext x
-        have hlast0 : (faceInclusion K' ⟨τ.map Fin.castSuccEmb, hσ⟩ x).1 (Fin.last m) = 0 := by
+        have hlast0 : (faceInclusion K' ⟨τ.map Fin.castSuccEmb, hσ⟩ x).val (Fin.last m) = 0 := by
           rw [faceInclusion_val]
           refine Finsupp.notMem_support_iff.mp fun h ↦ ?_
           have := StandardSimplex.support_subset x h
@@ -575,19 +579,19 @@ theorem exists_homeomorph_attachCone {m : ℕ} {Y : Type*} [TopologicalSpace Y] 
         congr 2; apply Subtype.ext; ext v
         simp [g, faceInclusion_val, coneBaseFinsupp_apply]
       rw [hcomp]
-      exact continuous_subtype_val.comp (Φ.continuous.comp
+      exact continuous_subtypeVal.comp (Φ.continuous.comp
         ((continuous_faceInclusion K ⟨τ, hτ⟩).comp hg_cont))
     · -- Apex singleton `{Fin.last m}`: `f` is constant `p₀`.
       have hconst : f ∘ faceInclusion K' ⟨{Fin.last m}, hσ⟩ = fun _ ↦ p₀ := by
         ext x
-        have h1 : (faceInclusion K' ⟨{Fin.last m}, hσ⟩ x).1 (Fin.last m) = 1 := by
+        have h1 : (faceInclusion K' ⟨{Fin.last m}, hσ⟩ x).val (Fin.last m) = 1 := by
           have hx := StandardSimplex.support_subset x
-          have hne : x.1.support.Nonempty := by
+          have hne : x.val.support.Nonempty := by
             rw [Finsupp.support_nonempty_iff]
             intro h0
             have hsum := StandardSimplex.sum_eq_one x
             rw [h0] at hsum; simp at hsum
-          have heq : x.1.support = {Fin.last m} :=
+          have heq : x.val.support = {Fin.last m} :=
             (Finset.subset_singleton_iff.mp hx).resolve_left hne.ne_empty
           have hv : faceInclusion K' ⟨{Fin.last m}, hσ⟩ x = vertex K' (Fin.last m) :=
             Realization.eq_vertex_of_support_eq K' _ (by simpa [faceInclusion_val] using heq)
@@ -598,28 +602,28 @@ theorem exists_homeomorph_attachCone {m : ℕ} {Y : Type*} [TopologicalSpace Y] 
     · -- Cone face `insert (Fin.last m) (τ.map Fin.castSuccEmb)` (`τ ∈ Q`).
       let face := insert (Fin.last m) (τ.map Fin.castSuccEmb)
       let tMap : StandardSimplex face → unitInterval := fun x ↦
-        ⟨x.1 (Fin.last m), StandardSimplex.nonneg x _, standardSimplex_le_one x _⟩
+        ⟨x.val (Fin.last m), StandardSimplex.nonneg x _, standardSimplex_le_one x _⟩
       have htMap_cont : Continuous tMap :=
         (continuous_standardSimplex_coord face (Fin.last m)).subtype_mk _
       -- On the open set `{x | x (Fin.last m) < 1}`, `f ∘ faceInclusion` factors through `c`.
-      let qPoint (x : StandardSimplex face) (hlt : x.1 (Fin.last m) < 1) :
-          {y : Realization K // y.1.support ∈ Q} := by
+      let qPoint (x : StandardSimplex face) (hlt : x.val (Fin.last m) < 1) :
+          {y : Realization K // y.val.support ∈ Q} := by
         have hcoords := coneBaseFinsupp_coords (StandardSimplex.nonneg x)
           (StandardSimplex.sum_eq_one x) (StandardSimplex.support_subset x) hlt
         exact ⟨faceInclusion K ⟨τ, hQ hτ⟩
-          (mkStandardSimplex (coneBaseFinsupp x.1 (x.1 (Fin.last m)))
+          (mkStandardSimplex (coneBaseFinsupp x.val (x.val (Fin.last m)))
             hcoords.1 hcoords.2.1 hcoords.2.2),
           support_faceInclusion_mem hQ hτ _⟩
-      have hf_eq_c (x : StandardSimplex face) (hlt : x.1 (Fin.last m) < 1) :
+      have hf_eq_c (x : StandardSimplex face) (hlt : x.val (Fin.last m) < 1) :
           f (faceInclusion K' ⟨face, hσ⟩ x) = c (tMap x, qPoint x hlt) := by
-        have hne1 : (faceInclusion K' ⟨face, hσ⟩ x).1 (Fin.last m) ≠ 1 := by
+        have hne1 : (faceInclusion K' ⟨face, hσ⟩ x).val (Fin.last m) ≠ 1 := by
           rw [faceInclusion_val]; exact hlt.ne
-        by_cases h0 : (faceInclusion K' ⟨face, hσ⟩ x).1 (Fin.last m) = 0
+        by_cases h0 : (faceInclusion K' ⟨face, hσ⟩ x).val (Fin.last m) = 0
         · simp only [f, h0, zero_ne_one, ↓reduceDIte]
           have ht0 : tMap x = 0 := Subtype.ext (by simpa [tMap, faceInclusion_val] using h0)
           rw [ht0, hc_zero]
           congr 2; apply Subtype.ext; ext v
-          have hx0 : x.1 (Fin.last m) = 0 := by simpa [faceInclusion_val] using h0
+          have hx0 : x.val (Fin.last m) = 0 := by simpa [faceInclusion_val] using h0
           simp [qPoint, faceInclusion_val, hx0]
         · simp only [f, hne1, h0, ↓reduceDIte]
           congr 1
@@ -627,14 +631,14 @@ theorem exists_homeomorph_attachCone {m : ℕ} {Y : Type*} [TopologicalSpace Y] 
           apply Subtype.ext; apply Subtype.ext; ext v
           simp [qPoint, faceInclusion_val]
       refine continuous_iff_continuousAt.mpr fun x₀ ↦ ?_
-      by_cases hx₀ : x₀.1 (Fin.last m) = 1
+      by_cases hx₀ : x₀.val (Fin.last m) = 1
       · -- At the apex `x₀`, use compactness of `|Q|` and the generalized tube lemma.
         have hfx₀ : f (faceInclusion K' ⟨face, hσ⟩ x₀) = p₀ := by
           simp [f, faceInclusion_val, hx₀]
         rw [ContinuousAt, Function.comp_apply, hfx₀, tendsto_nhds]
         intro U hU hp₀U
-        have hQcomp : IsCompact (univ : Set {y : Realization K // y.1.support ∈ Q}) := by
-          have : CompactSpace {y : Realization K // y.1.support ∈ Q} :=
+        have hQcomp : IsCompact (univ : Set {y : Realization K // y.val.support ∈ Q}) := by
+          have : CompactSpace {y : Realization K // y.val.support ∈ Q} :=
             isCompact_iff_compactSpace.mp (isClosed_setOf_support_mem hQ).isCompact
           exact isCompact_univ
         obtain ⟨V₁, V₂, hV₁open, _, h1V₁, hunivV₂, hprod⟩ :=
@@ -648,109 +652,109 @@ theorem exists_homeomorph_attachCone {m : ℕ} {Y : Type*} [TopologicalSpace Y] 
           have : tMap x₀ = 1 := Subtype.ext hx₀
           rw [this]; exact h1V₁ rfl
         refine Filter.mem_of_superset ((hV₁open.preimage htMap_cont).mem_nhds ht₀V₁) fun x hx ↦ ?_
-        by_cases hx1 : x.1 (Fin.last m) = 1
+        by_cases hx1 : x.val (Fin.last m) = 1
         · change f (faceInclusion K' ⟨face, hσ⟩ x) ∈ U
           simp [f, faceInclusion_val, hx1, hp₀U]
-        · have hlt : x.1 (Fin.last m) < 1 := lt_of_le_of_ne (standardSimplex_le_one x _) hx1
+        · have hlt : x.val (Fin.last m) < 1 := lt_of_le_of_ne (standardSimplex_le_one x _) hx1
           change f (faceInclusion K' ⟨face, hσ⟩ x) ∈ U
           rw [hf_eq_c x hlt]
           exact hprod ⟨hx, hunivV₂ (mem_univ _)⟩
       · -- Away from the apex, `x (Fin.last m) < 1` on an open neighbourhood.
-        have hlt₀ : x₀.1 (Fin.last m) < 1 := lt_of_le_of_ne (standardSimplex_le_one x₀ _) hx₀
-        let O : Set (StandardSimplex face) := {x | x.1 (Fin.last m) < 1}
+        have hlt₀ : x₀.val (Fin.last m) < 1 := lt_of_le_of_ne (standardSimplex_le_one x₀ _) hx₀
+        let O : Set (StandardSimplex face) := {x | x.val (Fin.last m) < 1}
         have hOopen : IsOpen O := isOpen_lt
           (continuous_standardSimplex_coord face (Fin.last m)) continuous_const
         let baseMap : O → StandardSimplex τ := fun x ↦ by
-          have hcoords := coneBaseFinsupp_coords (StandardSimplex.nonneg x.1)
-            (StandardSimplex.sum_eq_one x.1) (StandardSimplex.support_subset x.1) x.2
-          exact mkStandardSimplex (coneBaseFinsupp x.1.1 (x.1.1 (Fin.last m)))
+          have hcoords := coneBaseFinsupp_coords (StandardSimplex.nonneg x.val)
+            (StandardSimplex.sum_eq_one x.val) (StandardSimplex.support_subset x.val) x.property
+          exact mkStandardSimplex (coneBaseFinsupp x.val.val (x.val.val (Fin.last m)))
             hcoords.1 hcoords.2.1 hcoords.2.2
         have hbaseMap_cont : Continuous baseMap := by
           refine continuous_to_standardSimplex fun v ↦ ?_
-          have hval : (fun x : O ↦ (baseMap x).1 v) =
-              fun x ↦ (1 - x.1.1 (Fin.last m))⁻¹ * x.1.1 (Fin.castSucc v) := rfl
+          have hval : (fun x : O ↦ (baseMap x).val v) =
+              fun x ↦ (1 - x.val.val (Fin.last m))⁻¹ * x.val.val (Fin.castSucc v) := rfl
           rw [hval]
-          have hlast : Continuous fun x : O ↦ x.1.1 (Fin.last m) :=
-            (continuous_standardSimplex_coord face (Fin.last m)).comp continuous_subtype_val
-          have hcast : Continuous fun x : O ↦ x.1.1 (Fin.castSucc v) :=
-            (continuous_standardSimplex_coord face (Fin.castSucc v)).comp continuous_subtype_val
-          exact ((continuous_const.sub hlast).inv₀ fun x ↦ (sub_pos.mpr x.2).ne').mul hcast
+          have hlast : Continuous fun x : O ↦ x.val.val (Fin.last m) :=
+            (continuous_standardSimplex_coord face (Fin.last m)).comp continuous_subtypeVal
+          have hcast : Continuous fun x : O ↦ x.val.val (Fin.castSucc v) :=
+            (continuous_standardSimplex_coord face (Fin.castSucc v)).comp continuous_subtypeVal
+          exact ((continuous_const.sub hlast).inv₀ fun x ↦ (sub_pos.mpr x.property).ne').mul hcast
         let hO : O → Y := fun x ↦
-          c (tMap x.1, ⟨faceInclusion K ⟨τ, hQ hτ⟩ (baseMap x),
+          c (tMap x.val, ⟨faceInclusion K ⟨τ, hQ hτ⟩ (baseMap x),
             support_faceInclusion_mem hQ hτ (baseMap x)⟩)
         have hhO_cont : Continuous hO :=
-          hc_cont.comp ((htMap_cont.comp continuous_subtype_val).prodMk
+          hc_cont.comp ((htMap_cont.comp continuous_subtypeVal).prodMk
             (((continuous_faceInclusion K ⟨τ, hQ hτ⟩).comp hbaseMap_cont).subtype_mk _))
         have heqOn : ContinuousOn (f ∘ faceInclusion K' ⟨face, hσ⟩) O := by
           rw [continuousOn_iff_continuous_domRestrict]
-          exact hhO_cont.congr fun x ↦ (hf_eq_c x.1 x.2).symm
+          exact hhO_cont.congr fun x ↦ (hf_eq_c x.val x.property).symm
         exact heqOn.continuousAt (hOopen.mem_nhds hlt₀)
   -- `f` maps into `A ∪ B`.
   have hf_mem (x : Realization K') : f x ∈ A ∪ B := by
-    by_cases h1 : x.1 (Fin.last m) = 1
+    by_cases h1 : x.val (Fin.last m) = 1
     · simp only [f, h1, ↓reduceDIte]; exact Or.inr hp₀B
-    · by_cases h0 : x.1 (Fin.last m) = 0
-      · simp only [f, h0, zero_ne_one, ↓reduceDIte]; exact Or.inl (Φ _).2
-      · have hlt : x.1 (Fin.last m) < 1 := lt_of_le_of_ne (Realization.le_one K' x _) h1
-        have hpos : 0 < x.1 (Fin.last m) :=
+    · by_cases h0 : x.val (Fin.last m) = 0
+      · simp only [f, h0, zero_ne_one, ↓reduceDIte]; exact Or.inl (Φ _).property
+      · have hlt : x.val (Fin.last m) < 1 := lt_of_le_of_ne (Realization.le_one K' x _) h1
+        have hpos : 0 < x.val (Fin.last m) :=
           lt_of_le_of_ne (Realization.nonneg K' x _) (Ne.symm h0)
         simp only [f, h1, h0, ↓reduceDIte]
         exact Or.inr (hc_mem _ hpos hlt _).1
   -- Injectivity of `f`.
   have hf_inj : Function.Injective f := by
     intro x₁ x₂ hEq
-    by_cases h11 : x₁.1 (Fin.last m) = 1 <;> by_cases h12 : x₂.1 (Fin.last m) = 1
+    by_cases h11 : x₁.val (Fin.last m) = 1 <;> by_cases h12 : x₂.val (Fin.last m) = 1
     · exact ((Realization.eq_vertex_iff K' x₁ (Fin.last m)).mpr h11).trans
         ((Realization.eq_vertex_iff K' x₂ (Fin.last m)).mpr h12).symm
     · exfalso
       simp only [f, h11, h12, ↓reduceDIte] at hEq
-      by_cases h02 : x₂.1 (Fin.last m) = 0
+      by_cases h02 : x₂.val (Fin.last m) = 0
       · simp only [h02, ↓reduceDIte] at hEq
-        exact hp₀A (hEq ▸ (Φ _).2)
+        exact hp₀A (hEq ▸ (Φ _).property)
       · simp only [h02, ↓reduceDIte] at hEq
-        have hlt2 : x₂.1 (Fin.last m) < 1 := lt_of_le_of_ne (Realization.le_one K' x₂ _) h12
-        have hpos2 : 0 < x₂.1 (Fin.last m) :=
+        have hlt2 : x₂.val (Fin.last m) < 1 := lt_of_le_of_ne (Realization.le_one K' x₂ _) h12
+        have hpos2 : 0 < x₂.val (Fin.last m) :=
           lt_of_le_of_ne (Realization.nonneg K' x₂ _) (Ne.symm h02)
         exact (hc_mem _ hpos2 hlt2 _).2.2 hEq.symm
     · exfalso
       simp only [f, h11, h12, ↓reduceDIte] at hEq
-      by_cases h01 : x₁.1 (Fin.last m) = 0
+      by_cases h01 : x₁.val (Fin.last m) = 0
       · simp only [h01, ↓reduceDIte] at hEq
-        exact hp₀A (hEq.symm ▸ (Φ _).2)
+        exact hp₀A (hEq.symm ▸ (Φ _).property)
       · simp only [h01, ↓reduceDIte] at hEq
-        have hlt1 : x₁.1 (Fin.last m) < 1 := lt_of_le_of_ne (Realization.le_one K' x₁ _) h11
-        have hpos1 : 0 < x₁.1 (Fin.last m) :=
+        have hlt1 : x₁.val (Fin.last m) < 1 := lt_of_le_of_ne (Realization.le_one K' x₁ _) h11
+        have hpos1 : 0 < x₁.val (Fin.last m) :=
           lt_of_le_of_ne (Realization.nonneg K' x₁ _) (Ne.symm h01)
         exact (hc_mem _ hpos1 hlt1 _).2.2 hEq
-    · have hlt1 : x₁.1 (Fin.last m) < 1 := lt_of_le_of_ne (Realization.le_one K' x₁ _) h11
-      have hlt2 : x₂.1 (Fin.last m) < 1 := lt_of_le_of_ne (Realization.le_one K' x₂ _) h12
-      by_cases h01 : x₁.1 (Fin.last m) = 0 <;> by_cases h02 : x₂.1 (Fin.last m) = 0
+    · have hlt1 : x₁.val (Fin.last m) < 1 := lt_of_le_of_ne (Realization.le_one K' x₁ _) h11
+      have hlt2 : x₂.val (Fin.last m) < 1 := lt_of_le_of_ne (Realization.le_one K' x₂ _) h12
+      by_cases h01 : x₁.val (Fin.last m) = 0 <;> by_cases h02 : x₂.val (Fin.last m) = 0
       · simp only [f, h01, h02, zero_ne_one, ↓reduceDIte] at hEq
         have hy := Φ.injective (Subtype.ext hEq)
         apply Subtype.ext; ext w
         refine Fin.lastCases (h01.trans h02.symm) (fun v ↦ ?_) w
-        have hv := congrArg (fun y : Realization K ↦ y.1 v) hy
+        have hv := congrArg (fun y : Realization K ↦ y.val v) hy
         simpa [coneBaseFinsupp_apply] using hv
       · exfalso
         simp only [f, h12, h01, h02, zero_ne_one, ↓reduceDIte] at hEq
-        have hpos2 : 0 < x₂.1 (Fin.last m) :=
+        have hpos2 : 0 < x₂.val (Fin.last m) :=
           lt_of_le_of_ne (Realization.nonneg K' x₂ _) (Ne.symm h02)
-        exact (hc_mem _ hpos2 hlt2 _).2.1 (hEq ▸ (Φ _).2)
+        exact (hc_mem _ hpos2 hlt2 _).2.1 (hEq ▸ (Φ _).property)
       · exfalso
         simp only [f, h11, h01, h02, zero_ne_one, ↓reduceDIte] at hEq
-        have hpos1 : 0 < x₁.1 (Fin.last m) :=
+        have hpos1 : 0 < x₁.val (Fin.last m) :=
           lt_of_le_of_ne (Realization.nonneg K' x₁ _) (Ne.symm h01)
-        exact (hc_mem _ hpos1 hlt1 _).2.1 (hEq.symm ▸ (Φ _).2)
+        exact (hc_mem _ hpos1 hlt1 _).2.1 (hEq.symm ▸ (Φ _).property)
       · simp only [f, h11, h12, h01, h02, ↓reduceDIte] at hEq
-        have hpos1 : 0 < x₁.1 (Fin.last m) :=
+        have hpos1 : 0 < x₁.val (Fin.last m) :=
           lt_of_le_of_ne (Realization.nonneg K' x₁ _) (Ne.symm h01)
-        have hpos2 : 0 < x₂.1 (Fin.last m) :=
+        have hpos2 : 0 < x₂.val (Fin.last m) :=
           lt_of_le_of_ne (Realization.nonneg K' x₂ _) (Ne.symm h02)
         obtain ⟨hteq, hyeq⟩ := hc_inj _ _ hpos1 hlt1 hpos2 hlt2 _ _ hEq
-        have ht : x₁.1 (Fin.last m) = x₂.1 (Fin.last m) := congrArg Subtype.val hteq
+        have ht : x₁.val (Fin.last m) = x₂.val (Fin.last m) := congrArg Subtype.val hteq
         apply Subtype.ext; ext w
         refine Fin.lastCases ht (fun v ↦ ?_) w
-        have hv := congrArg (fun y : {y : Realization K // y.1.support ∈ Q} ↦ y.1.1 v) hyeq
+        have hv := congrArg (fun y : {y : Realization K // y.val.support ∈ Q} ↦ y.val.val v) hyeq
         simp only [coneBaseFinsupp_apply, ht] at hv
         exact mul_left_cancel₀ (inv_ne_zero (sub_pos.mpr hlt2).ne') hv
   -- Surjectivity of `f` onto `A ∪ B`.
@@ -761,37 +765,39 @@ theorem exists_homeomorph_attachCone {m : ℕ} {Y : Type*} [TopologicalSpace Y] 
       refine ⟨attachConeOldPoint hQ y, ?_⟩
       have hnotin : Fin.last m ∉ Set.range (Fin.castSucc : Fin m → Fin (m + 1)) := by
         rintro ⟨v, hv⟩; exact Fin.castSucc_ne_last v hv
-      have hlast0 : (attachConeOldPoint hQ y).1 (Fin.last m) = 0 :=
-        Finsupp.mapDomain_of_notMem_range y.1 (Fin.last m) hnotin
+      have hlast0 : (attachConeOldPoint hQ y).val (Fin.last m) = 0 :=
+        Finsupp.mapDomain_of_notMem_range y.val (Fin.last m) hnotin
       simp only [f, hlast0, zero_ne_one, ↓reduceDIte]
-      have hy' : (⟨coneBaseFinsupp (attachConeOldPoint hQ y).1 0,
+      have hy' : (⟨coneBaseFinsupp (attachConeOldPoint hQ y).val 0,
           by rw [← hlast0]; exact (hbase_mem _ (by rw [hlast0]; exact zero_lt_one)).1⟩ :
           Realization K) = y := by
         apply Subtype.ext; ext v
         rw [coneBaseFinsupp_apply, sub_zero, inv_one, one_mul]
-        exact Finsupp.mapDomain_apply_of_injective (Fin.castSucc_injective m) y.1 v
-      calc (Φ ⟨coneBaseFinsupp (attachConeOldPoint hQ y).1 0, _⟩ : Y)
+        exact Finsupp.mapDomain_apply_of_injective (Fin.castSucc_injective m) y.val v
+      calc (Φ ⟨coneBaseFinsupp (attachConeOldPoint hQ y).val 0, _⟩ : Y)
           = (Φ y : Y) := congrArg (fun u : Realization K ↦ (Φ u : Y)) hy'
         _ = z := congrArg Subtype.val (Φ.apply_symm_apply ⟨z, hzA⟩)
     · have hzB : z ∈ B := hz.resolve_left hzA
       by_cases hzp : z = p₀
       · refine ⟨vertex K' (Fin.last m), ?_⟩
-        have h1 : (vertex K' (Fin.last m)).1 (Fin.last m) = 1 := by simp
+        have h1 : (vertex K' (Fin.last m)).val (Fin.last m) = 1 := by simp
         simp only [f, h1, ↓reduceDIte, hzp]
       · obtain ⟨t, ht0, ht1, y, hy⟩ := hc_surj z hzB hzA hzp
         refine ⟨attachConeJoinPoint hQ t y, ?_⟩
         have hnotin : Fin.last m ∉ Set.range (Fin.castSucc : Fin m → Fin (m + 1)) := by
           rintro ⟨v, hv⟩; exact Fin.castSucc_ne_last v hv
-        have hlast : (attachConeJoinPoint hQ t y).1 (Fin.last m) = (t : ℝ) := by
-          simp [attachConeJoinPoint, Finsupp.mapDomain_of_notMem_range y.1.1 (Fin.last m) hnotin]
-        have hne1 : (attachConeJoinPoint hQ t y).1 (Fin.last m) ≠ 1 := by rw [hlast]; exact ht1.ne
-        have hne0 : (attachConeJoinPoint hQ t y).1 (Fin.last m) ≠ 0 := by rw [hlast]; exact ht0.ne'
+        have hlast : (attachConeJoinPoint hQ t y).val (Fin.last m) = (t : ℝ) := by
+          simp [attachConeJoinPoint,
+            Finsupp.mapDomain_of_notMem_range y.val.val (Fin.last m) hnotin]
+        have hne1 : (attachConeJoinPoint hQ t y).val (Fin.last m) ≠ 1 := by rw [hlast]; exact ht1.ne
+        have hne0 : (attachConeJoinPoint hQ t y).val (Fin.last m) ≠ 0 := by
+          rw [hlast]; exact ht0.ne'
         simp only [f, hne1, hne0, ↓reduceDIte]
         convert hy using 1
         refine congrArg c (Prod.ext (Subtype.ext hlast) ?_)
         apply Subtype.ext; apply Subtype.ext; ext v
         rw [coneBaseFinsupp_apply, hlast]
-        simp only [attachConeJoinPoint, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
+        simp only [attachConeJoinPoint, add_apply, smul_apply, smul_eq_mul,
           Finsupp.mapDomain_apply_of_injective (Fin.castSucc_injective m),
           Finsupp.single_eq_of_ne (Fin.castSucc_ne_last v), mul_zero, add_zero]
         rw [← mul_assoc, inv_mul_cancel₀ (sub_pos.mpr ht1).ne', one_mul]
@@ -805,27 +811,27 @@ theorem exists_homeomorph_attachCone {m : ℕ} {Y : Type*} [TopologicalSpace Y] 
   refine ⟨Φ', ?_, ?_⟩
   · -- Old open simplices.
     intro τ hτ x hx
-    have hlast0 : x.1 (Fin.last m) = 0 := by
+    have hlast0 : x.val (Fin.last m) = 0 := by
       refine Finsupp.notMem_support_iff.mp fun h ↦ ?_
       rw [hx] at h
       simp [Fin.castSucc_ne_last] at h
-    have hlt : x.1 (Fin.last m) < 1 := by rw [hlast0]; exact zero_lt_one
-    let y : Realization K := ⟨coneBaseFinsupp x.1 (x.1 (Fin.last m)), (hbase_mem x hlt).1⟩
+    have hlt : x.val (Fin.last m) < 1 := by rw [hlast0]; exact zero_lt_one
+    let y : Realization K := ⟨coneBaseFinsupp x.val (x.val (Fin.last m)), (hbase_mem x hlt).1⟩
     refine ⟨y, ?_, ?_⟩
-    · have hmap := support_coneBaseFinsupp (x := x.1) hlt
+    · have hmap := support_coneBaseFinsupp (x := x.val) hlt
       rw [hx, Finset.erase_eq_of_notMem (by simp [Fin.castSucc_ne_last])] at hmap
       exact Finset.map_injective Fin.castSuccEmb hmap
     · change f x = (Φ y : Y)
       simp only [f, hlast0, zero_ne_one, ↓reduceDIte, y]
   · -- New open simplices containing `Fin.last m`.
     intro σ hσ hlast x hx
-    have hne0 : x.1 (Fin.last m) ≠ 0 := Finsupp.mem_support_iff.mp (hx ▸ hlast)
-    by_cases h1 : x.1 (Fin.last m) = 1
+    have hne0 : x.val (Fin.last m) ≠ 0 := Finsupp.mem_support_iff.mp (hx ▸ hlast)
+    by_cases h1 : x.val (Fin.last m) = 1
     · change f x ∈ B ∧ f x ∉ A
       simp only [f, h1, ↓reduceDIte]
       exact ⟨hp₀B, hp₀A⟩
-    · have hlt : x.1 (Fin.last m) < 1 := lt_of_le_of_ne (Realization.le_one K' x _) h1
-      have hpos : 0 < x.1 (Fin.last m) :=
+    · have hlt : x.val (Fin.last m) < 1 := lt_of_le_of_ne (Realization.le_one K' x _) h1
+      have hpos : 0 < x.val (Fin.last m) :=
         lt_of_le_of_ne (Realization.nonneg K' x _) (Ne.symm hne0)
       change f x ∈ B ∧ f x ∉ A
       simp only [f, h1, hne0, ↓reduceDIte]
@@ -858,11 +864,11 @@ standard vertices. -/
 theorem simplexBarycenter_finTwo_witness :
     let σ : Finset (Fin 2) := Finset.univ
     let b := simplexBarycenter (σ := σ) Finset.univ_nonempty
-    b.1 0 = 2⁻¹ ∧ b.1 1 = 2⁻¹ ∧
-      b.1 ≠ Finsupp.single (0 : Fin 2) 1 ∧ b.1 ≠ Finsupp.single (1 : Fin 2) 1 := by
+    b.val 0 = 2⁻¹ ∧ b.val 1 = 2⁻¹ ∧
+      b.val ≠ Finsupp.single (0 : Fin 2) 1 ∧ b.val ≠ Finsupp.single (1 : Fin 2) 1 := by
   intro σ b
-  have h0 : b.1 0 = (2 : ℝ)⁻¹ := by simp [b, σ]
-  have h1 : b.1 1 = (2 : ℝ)⁻¹ := by simp [b, σ]
+  have h0 : b.val 0 = (2 : ℝ)⁻¹ := by simp [b, σ]
+  have h1 : b.val 1 = (2 : ℝ)⁻¹ := by simp [b, σ]
   refine ⟨h0, h1, fun hEq ↦ ?_, fun hEq ↦ ?_⟩
   · have h := congrArg (fun f : Fin 2 →₀ ℝ ↦ f 0) hEq
     rw [h0, Finsupp.single_eq_same] at h

@@ -49,6 +49,11 @@ Distribution-free online conformal calibration on sequential and nonstationary d
   `ProbabilityTheory.dtaci_dynamic_regret_le`.
 - `ProbabilityTheory.exists_aci_convergence_witness`, `ProbabilityTheory.exists_dtaci_witness`,
   `ProbabilityTheory.exists_unbounded_aci_counterexample`.
+
+## References
+
+* Simone Cuonzo, Nina Deliu, *Conformal Prediction Intervals with Tail-Specific Guarantees*,
+  arXiv:2606.18199 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -722,7 +727,7 @@ theorem ae_tendsto_mean_dtaciSampleErr {Ω : Type*} {m₀ : MeasurableSpace Ω}
           ext ω; simp only [A, Set.mem_ofPred_eq, abs_mul, abs_of_nonneg (inv_nonneg.mpr hNp.le)]
           rw [← div_eq_inv_mul, le_div_iff₀ hNp, mul_comm ε (N : ℝ)]
         rw [hEq]; refine (azuma_hoeffding_abs_ge_le_of_const_bound hDm zero_le_one hDb hD0 N
-          (by positivity)).trans_eq ?_; rw [← Real.exp_nat_mul]; congr 2; field_simp [hNp.ne']
+          (by positivity)).trans_eq ?_; rw [← Real.exp_natCast_mul]; congr 2; field_simp [hNp.ne']
     have hs : Summable fun N ↦ P.real (A N) := Summable.of_nonneg_of_le (fun _ ↦ measureReal_nonneg)
       hA ((summable_geometric_of_lt_one (Real.exp_pos _).le (Real.exp_lt_one_iff.mpr
       (neg_lt_zero.mpr (by positivity)))).mul_left 2)

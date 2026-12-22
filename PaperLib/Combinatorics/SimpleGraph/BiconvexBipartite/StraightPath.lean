@@ -42,6 +42,12 @@ and strict order monotonicity along simple `S`-paths in graphs admitting a bicon
   `SimpleGraph.not_exists_isSPath_shortest_pathGraph_four`,
   `SimpleGraph.exists_biconvexSOrdering_and_not_exists_shortest_isSPath_dist_three`,
   `SimpleGraph.exists_connected_biconvexSOrdering_not_exists_shortest_isSPath`.
+
+## References
+
+* Dhanyamol Antony, Anita Das, Shirish Gosavi, Dalu Jacob, Shashanka Kulamarva, *Spanning
+  caterpillar in biconvex bipartite graphs*, arXiv:2312.10956 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -172,14 +178,14 @@ private lemma not_cross_at_length_sub_prefix [LinearOrder A] [LinearOrder B]
     (hG : G.IsBiconvexSOrdering A B) {u v : V} {p : G.Walk u v} (hp : p.length = G.dist u v)
     {i : ℕ} (hi0 : 0 < i) (hi3 : i + 3 ≤ p.length)
     {a₁ a₂ : A} {b₁ b₂ : B} (ha : a₁ < a₂) (hb : b₁ < b₂)
-    (hv0 : p.getVert i = a₁.1) (hv1 : p.getVert (i + 1) = b₂.1)
-    (hv2 : p.getVert (i + 2) = a₂.1) (hv3 : p.getVert (i + 3) = b₁.1) : False := by
+    (hv0 : p.getVert i = a₁.val) (hv1 : p.getVert (i + 1) = b₂.val)
+    (hv2 : p.getVert (i + 2) = a₂.val) (hv3 : p.getVert (i + 3) = b₁.val) : False := by
   let k : ℕ := i - 1
   have hik : i = k + 1 := by omega
   have hadj_k : G.Adj (p.getVert k) (p.getVert (k + 1)) := p.adj_getVert_succ (by omega)
-  have hk1_a1 : p.getVert (k + 1) = a₁.1 := hik ▸ hv0
+  have hk1_a1 : p.getVert (k + 1) = a₁.val := hik ▸ hv0
   have hb0_mem : p.getVert k ∈ B :=
-    hG.isBipartiteWith.mem_of_mem_adj (hk1_a1 ▸ a₁.2) hadj_k.symm
+    hG.isBipartiteWith.mem_of_mem_adj (hk1_a1 ▸ a₁.property) hadj_k.symm
   let b₀ : B := ⟨p.getVert k, hb0_mem⟩
   have hpath : p.IsPath := p.isPath_of_length_eq_dist hp
   have hb0_ne_b1 : b₀ ≠ b₁ := by
@@ -188,15 +194,15 @@ private lemma not_cross_at_length_sub_prefix [LinearOrder A] [LinearOrder B]
       simpa [b₀, hv3] using congrArg Subtype.val heq
     have hinj := hpath.getVert_injOn (by simp; omega) (by simp; omega) hval
     omega
-  have hadj_a1_b0 : G.Adj a₁.1 b₀.1 := by simpa [b₀, hk1_a1] using hadj_k.symm
-  have hadj_a1_b2 : G.Adj a₁.1 b₂.1 := by
+  have hadj_a1_b0 : G.Adj a₁.val b₀.val := by simpa [b₀, hk1_a1] using hadj_k.symm
+  have hadj_a1_b2 : G.Adj a₁.val b₂.val := by
     simpa [hv0, hv1] using p.adj_getVert_succ (i := i) (by omega)
-  have hadj_a2_b1 : G.Adj a₂.1 b₁.1 := by
+  have hadj_a2_b1 : G.Adj a₂.val b₁.val := by
     simpa [hv2, hv3] using p.adj_getVert_succ (i := i + 2) (by omega)
-  have hnot_a1_b1 : ¬ G.Adj a₁.1 b₁.1 := by
+  have hnot_a1_b1 : ¬ G.Adj a₁.val b₁.val := by
     rw [← hv0, ← hv3]
     exact not_adj_getVert_of_add_two_le hp (by omega) hi3
-  have hnot_a2_b0 : ¬ G.Adj a₂.1 b₀.1 := by
+  have hnot_a2_b0 : ¬ G.Adj a₂.val b₀.val := by
     intro hadj
     rw [← hv2] at hadj
     exact not_adj_getVert_of_add_two_le hp (r := k) (s := i + 2) (by omega) (by omega) hadj.symm
@@ -212,17 +218,17 @@ private lemma not_cross_ordered_step [LinearOrder A] [LinearOrder B]
     (hp : p.length = G.dist u v) (hne : G.dist u v ≠ 3)
     {a₁ a₂ : A} {b₁ b₂ : B} (ha : a₁ < a₂) (hb : b₁ < b₂)
     {i j : ℕ} (hij : i < j) (hj : j < p.length)
-    (hi0 : p.getVert i = a₁.1) (hi1 : p.getVert (i + 1) = b₂.1)
-    (hj_edge : s(p.getVert j, p.getVert (j + 1)) = s(a₂.1, b₁.1)) : False := by
-  have hadj_i : G.Adj a₁.1 b₂.1 := by
+    (hi0 : p.getVert i = a₁.val) (hi1 : p.getVert (i + 1) = b₂.val)
+    (hj_edge : s(p.getVert j, p.getVert (j + 1)) = s(a₂.val, b₁.val)) : False := by
+  have hadj_i : G.Adj a₁.val b₂.val := by
     simpa [hi0, hi1] using p.adj_getVert_succ (i := i) (by omega)
   rcases Sym2.eq_iff.mp hj_edge with ⟨hj0, hj1⟩ | ⟨hj0, hj1⟩
   · have hij2 : i + 2 ≤ j := by
       by_contra hlt
       have heq : j = i + 1 := by omega
-      have hcontra : a₂.1 = b₂.1 := hj0 ▸ (heq ▸ hi1)
-      exact Set.disjoint_left.mp hG.disjoint a₂.2 (hcontra ▸ b₂.2)
-    have hadj_j : G.Adj a₂.1 b₁.1 := by
+      have hcontra : a₂.val = b₂.val := hj0 ▸ (heq ▸ hi1)
+      exact Set.disjoint_left.mp hG.disjoint a₂.property (hcontra ▸ b₂.property)
+    have hadj_j : G.Adj a₂.val b₁.val := by
       simpa [hj0, hj1] using p.adj_getVert_succ (i := j) hj
     rcases hG.adj_or_adj_of_cross ha hb hadj_i hadj_j with h11 | h22
     · rw [← hi0, ← hj1] at h11
@@ -240,16 +246,16 @@ private lemma not_cross_ordered_step [LinearOrder A] [LinearOrder B]
         let i' := p.length - (i + 3)
         have hi'_pos : 0 < i' := by omega
         have hi'3 : i' + 3 ≤ q.length := by simp [q]; omega
-        have hq0 : q.getVert i' = b₁.1 := by
+        have hq0 : q.getVert i' = b₁.val := by
           simp [q, Walk.getVert_reverse, i', show p.length - (p.length - (i + 3)) = i + 3 by omega,
             hj1]
-        have hq1 : q.getVert (i' + 1) = a₂.1 := by
+        have hq1 : q.getVert (i' + 1) = a₂.val := by
           simp [q, Walk.getVert_reverse, i',
             show p.length - (p.length - (i + 3) + 1) = i + 2 by omega, hj0]
-        have hq2 : q.getVert (i' + 2) = b₂.1 := by
+        have hq2 : q.getVert (i' + 2) = b₂.val := by
           simp [q, Walk.getVert_reverse, i',
             show p.length - (p.length - (i + 3) + 2) = i + 1 by omega, hi1]
-        have hq3 : q.getVert (i' + 3) = a₁.1 := by
+        have hq3 : q.getVert (i' + 3) = a₁.val := by
           simp [q, Walk.getVert_reverse, i',
             show p.length - (p.length - (i + 3) + 3) = i by omega, hi0]
         exact not_cross_at_length_sub_prefix hG.symm hq hi'_pos hi'3 hb ha hq0 hq1 hq2 hq3
@@ -261,9 +267,9 @@ private lemma not_cross_ordered_step [LinearOrder A] [LinearOrder B]
       have hadj_i1 : G.Adj (p.getVert (i + 1)) (p.getVert (i + 2)) :=
         p.adj_getVert_succ (by omega)
       have ha2 : p.getVert (i + 2) ∈ A :=
-        hG.isBipartiteWith.mem_of_mem_adj' (hi1 ▸ b₂.2) hadj_i1.symm
-      exact Set.disjoint_left.mp hG.disjoint ha2 (hj0 ▸ b₁.2)
-    have hadj_j : G.Adj a₂.1 b₁.1 := by
+        hG.isBipartiteWith.mem_of_mem_adj' (hi1 ▸ b₂.property) hadj_i1.symm
+      exact Set.disjoint_left.mp hG.disjoint ha2 (hj0 ▸ b₁.property)
+    have hadj_j : G.Adj a₂.val b₁.val := by
       simpa [hj0, hj1] using (p.adj_getVert_succ (i := j) hj).symm
     rcases hG.adj_or_adj_of_cross ha hb hadj_i hadj_j with h11 | h22
     · rw [← hi0, ← hj0] at h11
@@ -285,7 +291,7 @@ theorem IsBiconvexSOrdering.isSPath_of_length_eq_dist_ne_three
     rintro rfl
     rcases Sym2.eq_iff.mp (hi_edge.symm.trans hj_edge) with ⟨haeq, _⟩ | ⟨habeq, _⟩
     · exact ha.ne (Subtype.ext haeq)
-    · exact Set.disjoint_left.mp hG.disjoint a₁.2 (habeq ▸ b₁.2)
+    · exact Set.disjoint_left.mp hG.disjoint a₁.property (habeq ▸ b₁.property)
   rcases lt_trichotomy i j with hij | heq | hji
   · rcases Sym2.eq_iff.mp hi_edge with ⟨hi0, hi1⟩ | ⟨hi0, hi1⟩
     · exact not_cross_ordered_step hG hp hne ha hb hij hj_len hi0 hi1 hj_edge
@@ -382,9 +388,9 @@ private lemma step_odd_of_step_even [LinearOrder A] [LinearOrder B]
     have hinj := hp.getVert_injOn (by simp; omega) (by simp; omega) (congrArg Subtype.val heq)
     omega
   have ha_lt : a₁ < a₀ := lt_of_le_of_ne (not_lt.mp hle) hne
-  have he1 : s(a₀.1, b₀.1) ∈ p.edges :=
+  have he1 : s(a₀.val, b₀.val) ∈ p.edges :=
     (Walk.mk_mem_edges_iff_exists p).mpr ⟨2 * k, by omega, Sym2.eq_swap⟩
-  have he2 : s(a₁.1, b₁.1) ∈ p.edges :=
+  have he2 : s(a₁.val, b₁.val) ∈ p.edges :=
     (Walk.mk_mem_edges_iff_exists p).mpr ⟨2 * (k + 1), by omega, Sym2.eq_swap⟩
   exact hs.not_and_mem_edges ha_lt hb_lt ⟨he2, he1⟩
 
@@ -407,9 +413,9 @@ private lemma step_even_of_step_odd [LinearOrder A] [LinearOrder B]
     have hinj := hp.getVert_injOn (by simp; omega) (by simp; omega) (congrArg Subtype.val heq)
     omega
   have hb_lt : b₂ < b₁ := lt_of_le_of_ne (not_lt.mp hle) hne
-  have he1 : s(a₀.1, b₁.1) ∈ p.edges :=
+  have he1 : s(a₀.val, b₁.val) ∈ p.edges :=
     (Walk.mk_mem_edges_iff_exists p).mpr ⟨2 * k + 1, by omega, rfl⟩
-  have he2 : s(a₁.1, b₂.1) ∈ p.edges :=
+  have he2 : s(a₁.val, b₂.val) ∈ p.edges :=
     (Walk.mk_mem_edges_iff_exists p).mpr ⟨2 * (k + 1) + 1, by omega, rfl⟩
   exact hs.not_and_mem_edges ha_lt hb_lt ⟨he1, he2⟩
 
@@ -572,9 +578,9 @@ theorem Walk.IsSPath.exists_bipartite_alternating_isSPath_even [LinearOrder A] [
       StrictMono a ∧
       b 0 = ⟨u, hu⟩ ∧
       b (Fin.last m) = ⟨v, hv⟩ ∧
-      (∀ i : Fin (m + 1), (b i).1 = p.getVert (2 * i.1)) ∧
-      (∀ i : Fin m, (a i).1 = p.getVert (2 * i.1 + 1)) ∧
-      (∀ i : Fin m, G.Adj (b i.castSucc).1 (a i).1 ∧ G.Adj (a i).1 (b i.succ).1) := by
+      (∀ i : Fin (m + 1), (b i).val = p.getVert (2 * i.val)) ∧
+      (∀ i : Fin m, (a i).val = p.getVert (2 * i.val + 1)) ∧
+      (∀ i : Fin m, G.Adj (b i.castSucc).val (a i).val ∧ G.Adj (a i).val (b i.succ).val) := by
   obtain ⟨p, hlen, hpath, hs⟩ :=
     Walk.IsSPath.exists_shortest_walk_isSPath_of_mem_right hG hr hu hv
   have hne : u ≠ v := fun h ↦ huv.ne (Subtype.ext h)
@@ -584,11 +590,11 @@ theorem Walk.IsSPath.exists_bipartite_alternating_isSPath_even [LinearOrder A] [
   have hm_eq : p.length = 2 * m := by omega
   have hm1 : 1 ≤ m := by omega
   let b : Fin (m + 1) → B := fun i ↦
-    ⟨p.getVert (2 * i.1),
-      hG.isBipartiteWith.getVert_mem_right_of_even hu (by omega) ⟨i.1, by omega⟩⟩
+    ⟨p.getVert (2 * i.val),
+      hG.isBipartiteWith.getVert_mem_right_of_even hu (by omega) ⟨i.val, by omega⟩⟩
   let a : Fin m → A := fun i ↦
-    ⟨p.getVert (2 * i.1 + 1),
-      hG.isBipartiteWith.getVert_mem_left_of_odd hu (by omega) ⟨i.1, rfl⟩⟩
+    ⟨p.getVert (2 * i.val + 1),
+      hG.isBipartiteWith.getVert_mem_left_of_odd hu (by omega) ⟨i.val, rfl⟩⟩
   obtain ⟨hb_mono, ha_mono⟩ := hG.strictMono_even_odd_of_isSPath hu hv huv hpath hs
   refine ⟨m, p, b, a, hm1, hpath, hlen, hm_eq, hs, ?_, ?_, ?_, ?_, fun _ ↦ rfl, fun _ ↦ rfl, ?_⟩
   · intro i j hij
@@ -602,9 +608,9 @@ theorem Walk.IsSPath.exists_bipartite_alternating_isSPath_even [LinearOrder A] [
     simpa [b, hm_eq] using Walk.getVert_length p
   · intro i
     refine ⟨?_, ?_⟩
-    · simpa [b, a] using p.adj_getVert_succ (i := 2 * i.1) (by omega)
-    · simpa [b, a, show 2 * (i.1 + 1) = 2 * i.1 + 1 + 1 by omega] using
-        p.adj_getVert_succ (i := 2 * i.1 + 1) (by omega)
+    · simpa [b, a] using p.adj_getVert_succ (i := 2 * i.val) (by omega)
+    · simpa [b, a, show 2 * (i.val + 1) = 2 * i.val + 1 + 1 by omega] using
+        p.adj_getVert_succ (i := 2 * i.val + 1) (by omega)
 
 end StrictMonotonicity
 

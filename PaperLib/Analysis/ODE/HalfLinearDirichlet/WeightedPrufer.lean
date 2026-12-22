@@ -55,6 +55,11 @@ $$E_\alpha(t) = \lvert\alpha v(t)\rvert^p + \lvert z(t)\rvert^{p/(p-1)} = e(t)^p
   `ODE.tendsto_weightedPruferPhase_end_atTop`:
   continuous and strictly increasing dependence of $\psi_\alpha(b)$ on $\alpha$, forward phase
   comparison, and $\lim_{\alpha \to \infty} \psi_\alpha(b) = \infty$.
+
+## References
+
+* Anderson L. A. de Araujo, *Asymptotic behavior for the radial eigenvalues of p-Laplacian in
+  certain annular domains*, arXiv:1705.05182 (2017) (source licensed under CC0 1.0).
 -/
 
 public section

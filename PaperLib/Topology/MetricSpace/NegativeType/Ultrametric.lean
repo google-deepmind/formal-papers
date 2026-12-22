@@ -54,6 +54,11 @@ negative type $\wp(X)$ built on `PaperLib.Topology.MetricSpace.NegativeType.Basi
 * `Metric.not_isPNegativeType_of_gt_two_collinear`,
   `Metric.supremalPNegativeType_le_two_of_collinear`,
   `Metric.supremalPNegativeType_real_le_two`.
+
+## References
+
+* Ian Doust, Anthony Weston, *Polygonal equalities and $p$-negative type*, arXiv:2404.06658
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -199,27 +204,27 @@ private lemma ultrametric_closedBall_sum_nonneg {X : Type*} [PseudoMetricSpace X
 
 private lemma layer_cake_telescope {L : ℕ} (a : Fin (L + 1) → ℝ) (ha0 : a 0 = 0) :
     ∀ (m : ℕ) (hm : m ≤ L),
-      (∑ ℓ : Fin L, if ℓ.1 < m then a ℓ.succ - a ℓ.castSucc else 0) = a ⟨m, by omega⟩ := by
+      (∑ ℓ : Fin L, if ℓ.val < m then a ℓ.succ - a ℓ.castSucc else 0) = a ⟨m, by omega⟩ := by
   intro m
   induction m with
   | zero => intro _; simp [ha0]
   | succ m ih =>
     intro hm
     have hsplit : ∀ ℓ : Fin L,
-        (if ℓ.1 < m + 1 then a ℓ.succ - a ℓ.castSucc else 0) =
-        (if ℓ.1 < m then a ℓ.succ - a ℓ.castSucc else 0) +
+        (if ℓ.val < m + 1 then a ℓ.succ - a ℓ.castSucc else 0) =
+        (if ℓ.val < m then a ℓ.succ - a ℓ.castSucc else 0) +
           (if ℓ = ⟨m, by omega⟩ then a (⟨m, by omega⟩ : Fin L).succ -
             a (⟨m, by omega⟩ : Fin L).castSucc else 0) := fun ℓ ↦ by
-      by_cases h1 : ℓ.1 < m
-      · have h2 : ℓ.1 < m + 1 := by omega
+      by_cases h1 : ℓ.val < m
+      · have h2 : ℓ.val < m + 1 := by omega
         have h3 : ℓ ≠ ⟨m, by omega⟩ := fun h ↦ by rw [h] at h1; exact lt_irrefl _ h1
         simp only [h1, h2, h3, ↓reduceIte, add_zero]
-      · by_cases h2 : ℓ.1 = m
+      · by_cases h2 : ℓ.val = m
         · have h3 : ℓ = ⟨m, by omega⟩ := Fin.ext h2
-          have h4 : ℓ.1 < m + 1 := by omega
+          have h4 : ℓ.val < m + 1 := by omega
           simp only [h1, h4, ↓reduceIte, zero_add]
           simp only [h3, ↓reduceIte]
-        · have h3 : ¬ ℓ.1 < m + 1 := by omega
+        · have h3 : ¬ ℓ.val < m + 1 := by omega
           have h4 : ℓ ≠ ⟨m, by omega⟩ := fun h ↦ h2 (congr_arg Fin.val h)
           simp only [h1, h3, h4, ↓reduceIte, add_zero]
     simp_rw [hsplit]
@@ -333,9 +338,9 @@ theorem isStrictPNegativeType_of_isUltrametricDist {X : Type*} [MetricSpace X]
       linarith
   let L : ℕ := rs.length - 1
   have hL_pos : 0 < L := by omega
-  let r : Fin (L + 1) → ℝ := fun k ↦ rs[k.1]'(by omega)
+  let r : Fin (L + 1) → ℝ := fun k ↦ rs[k.val]'(by omega)
   have hr_strictMono : StrictMono r := fun i j hij ↦
-    List.pairwise_iff_getElem.mp hsorted i.1 j.1 (by omega) (by omega) hij
+    List.pairwise_iff_getElem.mp hsorted i.val j.val (by omega) (by omega) hij
   have hr0 : r 0 = 0 := hrs_zero
   have hr_pos : ∀ k : Fin (L + 1), k ≠ 0 → 0 < r k := fun k hk ↦ by
     simpa only [hr0] using hr_strictMono (Fin.pos_iff_ne_zero.mpr hk)
@@ -367,9 +372,9 @@ theorem isStrictPNegativeType_of_isUltrametricDist {X : Type*} [MetricSpace X]
         simp only [a, hk0, ↓reduceIte]
     have hterm : ∀ ℓ : Fin L,
         (a ℓ.succ - a ℓ.castSucc) * (1 - if dist x y ≤ r ℓ.castSucc then (1 : ℝ) else 0) =
-        if ℓ.1 < k.1 then a ℓ.succ - a ℓ.castSucc else 0 := fun ℓ ↦ by
+        if ℓ.val < k.val then a ℓ.succ - a ℓ.castSucc else 0 := fun ℓ ↦ by
       rw [hd_eq]
-      by_cases hlt : ℓ.1 < k.1
+      by_cases hlt : ℓ.val < k.val
       · have hnotle : ¬ r k ≤ r ℓ.castSucc :=
           not_le.mpr (hr_strictMono (show ℓ.castSucc < k from hlt))
         simp [hnotle, hlt]
@@ -378,7 +383,7 @@ theorem isStrictPNegativeType_of_isUltrametricDist {X : Type*} [MetricSpace X]
         simp [hle, hlt]
     rw [hlhs]
     simp_rw [hterm]
-    exact (layer_cake_telescope a ha0 k.1 (by omega)).symm
+    exact (layer_cake_telescope a ha0 k.val (by omega)).symm
   rw [layer_cake_quad_eq r a hdistPow_eq hξ, neg_lt_zero]
   refine Finset.sum_pos' (fun ℓ _ ↦ mul_nonneg (sub_nonneg.mpr (ha_mono ℓ))
     (ultrametric_closedBall_sum_nonneg (r ℓ.castSucc) (hnonneg_rs _ (List.getElem_mem _)) ξ))
@@ -410,7 +415,8 @@ theorem supremalPNegativeType_of_isUltrametricDist (X : Type*) [MetricSpace X]
     [IsUltrametricDist X] : supremalPNegativeType X = ⊤ :=
   ENNReal.eq_top_of_forall_nnreal_le fun r ↦ by
     have hle := le_supremalPNegativeType_of_isPNegativeType
-      (isStrictPNegativeType_of_isUltrametricDist (X := X) (p := (r : ℝ)) r.2).isPNegativeType
+      (isStrictPNegativeType_of_isUltrametricDist (X := X) (p :=
+          (r : ℝ)) r.val_nonneg).isPNegativeType
     rwa [ENNReal.ofReal_coe_nnreal] at hle
 
 /-- Conversely (Faver et al.), any metric space $X$ with $\wp(X) = \infty$ is an ultrametric space
@@ -734,13 +740,13 @@ private lemma continuousOn_piecewiseLinear {m : ℕ} (hm : 1 ≤ m) (u : Fin (m 
   have hm_pos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr (by omega)
   have hsub_cont : ∀ k : Fin m,
       ContinuousOn (piecewiseLinear hm u)
-        (Set.Icc ((k.1 : ℝ) / (m : ℝ)) (((k.1 + 1 : ℕ) : ℝ) / (m : ℝ))) := fun k ↦ by
+        (Set.Icc ((k.val : ℝ) / (m : ℝ)) (((k.val + 1 : ℕ) : ℝ) / (m : ℝ))) := fun k ↦ by
     have haff : ContinuousOn
-        (fun t : ℝ ↦ (1 - ((m : ℝ) * t - (k.1 : ℝ))) * u ⟨k.1, by omega⟩ +
-          ((m : ℝ) * t - (k.1 : ℝ)) * u ⟨k.1 + 1, by omega⟩)
-        (Set.Icc ((k.1 : ℝ) / (m : ℝ)) (((k.1 + 1 : ℕ) : ℝ) / (m : ℝ))) := by
+        (fun t : ℝ ↦ (1 - ((m : ℝ) * t - (k.val : ℝ))) * u ⟨k.val, by omega⟩ +
+          ((m : ℝ) * t - (k.val : ℝ)) * u ⟨k.val + 1, by omega⟩)
+        (Set.Icc ((k.val : ℝ) / (m : ℝ)) (((k.val + 1 : ℕ) : ℝ) / (m : ℝ))) := by
       fun_prop
-    exact haff.congr fun t ht ↦ piecewiseLinear_eq_on_subinterval hm u k.1 k.2 ht.1 ht.2
+    exact haff.congr fun t ht ↦ piecewiseLinear_eq_on_subinterval hm u k.val k.isLt ht.1 ht.2
   have hunion : ∀ j : ℕ, j ≤ m →
       ContinuousOn (piecewiseLinear hm u) (Set.Icc (0 : ℝ) ((j : ℝ) / (m : ℝ))) := by
     intro j
@@ -769,17 +775,17 @@ private lemma continuousOn_piecewiseLinear {m : ℕ} (hm : 1 ≤ m) (u : Fin (m 
   simpa only [div_self hm_pos.ne'] using hunion m le_rfl
 
 private lemma piecewiseLinear_node {m : ℕ} (hm : 1 ≤ m) (u : Fin (m + 1) → ℝ) (i : Fin (m + 1)) :
-    piecewiseLinear hm u ((i.1 : ℝ) / (m : ℝ)) = u i := by
+    piecewiseLinear hm u ((i.val : ℝ) / (m : ℝ)) = u i := by
   have hm_pos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr (by omega)
-  by_cases hi : i.1 < m
-  · have h := piecewiseLinear_eq_on_subinterval hm u i.1 hi le_rfl
-      (div_le_div_of_nonneg_right (by exact_mod_cast Nat.le_succ i.1) hm_pos.le)
+  by_cases hi : i.val < m
+  · have h := piecewiseLinear_eq_on_subinterval hm u i.val hi le_rfl
+      (div_le_div_of_nonneg_right (by exact_mod_cast Nat.le_succ i.val) hm_pos.le)
     rw [h, mul_div_cancel₀ _ hm_pos.ne', sub_self]
     simp
-  · have hi_eq : i.1 = m := by omega
-    have hlo : (((m - 1 : ℕ) : ℝ) / (m : ℝ)) ≤ (i.1 : ℝ) / (m : ℝ) :=
-      div_le_div_of_nonneg_right (Nat.cast_le.mpr (by omega : m - 1 ≤ i.1)) hm_pos.le
-    have hhi : (i.1 : ℝ) / (m : ℝ) ≤ (((m - 1 + 1 : ℕ) : ℝ) / (m : ℝ)) := by
+  · have hi_eq : i.val = m := by omega
+    have hlo : (((m - 1 : ℕ) : ℝ) / (m : ℝ)) ≤ (i.val : ℝ) / (m : ℝ) :=
+      div_le_div_of_nonneg_right (Nat.cast_le.mpr (by omega : m - 1 ≤ i.val)) hm_pos.le
+    have hhi : (i.val : ℝ) / (m : ℝ) ≤ (((m - 1 + 1 : ℕ) : ℝ) / (m : ℝ)) := by
       rw [show m - 1 + 1 = m by omega, hi_eq]
     have h := piecewiseLinear_eq_on_subinterval hm u (m - 1) (by omega) hlo hhi
     rw [h, hi_eq, mul_div_cancel₀ _ hm_pos.ne']
@@ -855,30 +861,30 @@ theorem exists_isometry_continuousMap_Icc (Y : Type*) [MetricSpace Y] [Finite Y]
     let e : Fin (m + 1) ≃ Y :=
       (Fintype.equivFinOfCardEq (show Fintype.card Y = m + 1 by omega)).symm
     let Φ : Y → C(Set.Icc (0 : ℝ) 1, ℝ) := fun y ↦
-      ⟨fun t ↦ piecewiseLinear hm (fun i ↦ dist y (e i)) t.1,
+      ⟨fun t ↦ piecewiseLinear hm (fun i ↦ dist y (e i)) t.val,
         (continuousOn_piecewiseLinear hm (fun i ↦ dist y (e i))).comp_continuous
-          continuous_subtype_val fun t ↦ t.2⟩
+          continuous_subtypeVal fun t ↦ t.property⟩
     refine ⟨Φ, Isometry.of_dist_eq fun y₁ y₂ ↦ ?_⟩
     refine le_antisymm ?_ ?_
     · rw [ContinuousMap.dist_le dist_nonneg]
       intro t
       rw [Real.dist_eq]
-      change |piecewiseLinear hm (fun i ↦ dist y₁ (e i)) t.1 -
-          piecewiseLinear hm (fun i ↦ dist y₂ (e i)) t.1| ≤ dist y₁ y₂
+      change |piecewiseLinear hm (fun i ↦ dist y₁ (e i)) t.val -
+          piecewiseLinear hm (fun i ↦ dist y₂ (e i)) t.val| ≤ dist y₁ y₂
       rw [piecewiseLinear_sub]
-      exact abs_piecewiseLinear_le hm _ (fun i ↦ abs_dist_sub_le y₁ y₂ (e i)) t.2
+      exact abs_piecewiseLinear_le hm _ (fun i ↦ abs_dist_sub_le y₁ y₂ (e i)) t.property
     · let i₂ : Fin (m + 1) := e.symm y₂
-      have ht_mem : (i₂.1 : ℝ) / (m : ℝ) ∈ Set.Icc (0 : ℝ) 1 := by
+      have ht_mem : (i₂.val : ℝ) / (m : ℝ) ∈ Set.Icc (0 : ℝ) 1 := by
         refine ⟨div_nonneg (Nat.cast_nonneg _) hm_pos.le, ?_⟩
         rw [div_le_one hm_pos]
-        exact_mod_cast Nat.le_of_lt_succ i₂.2
-      let t₂ : Set.Icc (0 : ℝ) 1 := ⟨(i₂.1 : ℝ) / (m : ℝ), ht_mem⟩
+        exact_mod_cast Nat.le_of_lt_succ i₂.isLt
+      let t₂ : Set.Icc (0 : ℝ) 1 := ⟨(i₂.val : ℝ) / (m : ℝ), ht_mem⟩
       have hle := ContinuousMap.dist_apply_le_dist (f := Φ y₁) (g := Φ y₂) t₂
       have hval1 : Φ y₁ t₂ = dist y₁ y₂ := by
-        change piecewiseLinear hm (fun i ↦ dist y₁ (e i)) ((i₂.1 : ℝ) / (m : ℝ)) = dist y₁ y₂
+        change piecewiseLinear hm (fun i ↦ dist y₁ (e i)) ((i₂.val : ℝ) / (m : ℝ)) = dist y₁ y₂
         rw [piecewiseLinear_node hm, e.apply_symm_apply]
       have hval2 : Φ y₂ t₂ = 0 := by
-        change piecewiseLinear hm (fun i ↦ dist y₂ (e i)) ((i₂.1 : ℝ) / (m : ℝ)) = 0
+        change piecewiseLinear hm (fun i ↦ dist y₂ (e i)) ((i₂.val : ℝ) / (m : ℝ)) = 0
         rw [piecewiseLinear_node hm, e.apply_symm_apply, dist_self]
       rw [hval1, hval2, Real.dist_eq, sub_zero, abs_of_nonneg dist_nonneg] at hle
       exact hle
@@ -966,7 +972,7 @@ theorem supremalPNegativeType_le_two_of_collinear :
 
 /-- The real line $\mathbb{R}$ satisfies $\wp(\mathbb{R}) \le 2$. -/
 theorem supremalPNegativeType_real_le_two : supremalPNegativeType ℝ ≤ 2 :=
-  (isometry_subtype_coe (s := ({0, 1, 2} : Set ℝ))).supremalPNegativeType_le.trans
+  (isometry_subtypeVal (s := ({0, 1, 2} : Set ℝ))).supremalPNegativeType_le.trans
     supremalPNegativeType_le_two_of_collinear
 
 end Collinear

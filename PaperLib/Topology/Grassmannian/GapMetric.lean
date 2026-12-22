@@ -1,7 +1,8 @@
 module
 
 public import PaperLib.Topology.Grassmannian.Homogeneous
-public import TauCeti.Analysis.InnerProductSpace.Projection.Gap
+public import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Basic
+public import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Distance
 public import TauCeti.Topology.Grassmannian.Projectivization
 public import TauCeti.Topology.Grassmannian.Stabilization
 public import TauCeti.Topology.Grassmannian.Tautological
@@ -51,6 +52,12 @@ orthogonal projection `starProjectionMap V`. We develop:
 * `TauCeti.finiteGrassmannian.WithGap`, `toWithGap`, `ofWithGap`, `instMetricSpaceWithGap`,
   `withGapHomeomorph`, `isOpen_iff_gapDist`, `isometry_starProjectionMap_withGap`: compact metric
   carrier and `finiteGrassmannian 𝕜 1 2` witnesses.
+
+## References
+
+* Ryan A. Robinett, Lorenzo Orecchia, Samantha J. Riesenfeld, *Manifold learning and
+  optimization using tangent space proxies*, arXiv:2501.12678 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -72,8 +79,8 @@ variable {𝕜 : Type*} [Field 𝕜] [TopologicalSpace 𝕜] {N : ℕ}
 induced by an equality of ranks `r₁ = r₂`, preserving the underlying coordinate submodule. -/
 def rankCongr {r₁ r₂ : ℕ} (h : r₁ = r₂) :
     finiteGrassmannian 𝕜 r₁ N ≃ₜ finiteGrassmannian 𝕜 r₂ N where
-  toFun V := ⟨V.1, V.2.trans h⟩
-  invFun W := ⟨W.1, W.2.trans h.symm⟩
+  toFun V := ⟨V.val, V.property.trans h⟩
+  invFun W := ⟨W.val, W.property.trans h.symm⟩
   left_inv _ := rfl
   right_inv _ := rfl
   continuous_toFun := by subst h; exact continuous_id
@@ -81,11 +88,11 @@ def rankCongr {r₁ r₂ : ℕ} (h : r₁ = r₂) :
 
 /-- Definitional formula for `rankCongr h V`. -/
 theorem rankCongr_def {r₁ r₂ : ℕ} (h : r₁ = r₂) (V : finiteGrassmannian 𝕜 r₁ N) :
-    rankCongr h V = ⟨V.1, V.2.trans h⟩ := (rfl)
+    rankCongr h V = ⟨V.val, V.property.trans h⟩ := (rfl)
 
 /-- `rankCongr h` preserves the underlying coordinate submodule. -/
 @[simp, grind =] theorem coe_rankCongr {r₁ r₂ : ℕ} (h : r₁ = r₂) (V : finiteGrassmannian 𝕜 r₁ N) :
-    (rankCongr h V).1 = V.1 := (rfl)
+    (rankCongr h V).val = V.val := (rfl)
 
 /-- The inverse of `rankCongr h` is `rankCongr h.symm`. -/
 @[simp] theorem rankCongr_symm {r₁ r₂ : ℕ} (h : r₁ = r₂) :
@@ -140,8 +147,8 @@ def mapLinearIsometry (L : EuclideanSpace 𝕜 (Fin N) →ₗᵢ[𝕜] Euclidean
 /-- Underlying coordinate submodule of `mapLinearIsometry L V`. -/
 @[simp] theorem coe_mapLinearIsometry (L : EuclideanSpace 𝕜 (Fin N) →ₗᵢ[𝕜] EuclideanSpace 𝕜 (Fin M))
     (V : finiteGrassmannian 𝕜 r N) :
-    (mapLinearIsometry L V).1 =
-      V.1.map ((WithLp.linearEquiv 2 𝕜 (Fin M → 𝕜)).toLinearMap ∘ₗ
+    (mapLinearIsometry L V).val =
+      V.val.map ((WithLp.linearEquiv 2 𝕜 (Fin M → 𝕜)).toLinearMap ∘ₗ
         L.toLinearMap ∘ₗ (WithLp.linearEquiv 2 𝕜 (Fin N → 𝕜)).symm.toLinearMap) := by
   rw [mapLinearIsometry, coe_map]
 
@@ -158,7 +165,7 @@ theorem mapLinearIsometry_def (L : EuclideanSpace 𝕜 (Fin N) →ₗᵢ[𝕜] E
 /-- Coordinate membership criterion for `mapLinearIsometry L V`. -/
 theorem mem_mapLinearIsometry_iff (L : EuclideanSpace 𝕜 (Fin N) →ₗᵢ[𝕜] EuclideanSpace 𝕜 (Fin M))
     {V : finiteGrassmannian 𝕜 r N} {w : Fin M → 𝕜} :
-    w ∈ (mapLinearIsometry L V).1 ↔ ∃ v ∈ V.1, WithLp.ofLp (L (WithLp.toLp 2 v)) = w := by
+    w ∈ (mapLinearIsometry L V).val ↔ ∃ v ∈ V.val, WithLp.ofLp (L (WithLp.toLp 2 v)) = w := by
   rw [coe_mapLinearIsometry, Submodule.mem_map]; rfl
 
 /-- Transporting `mapLinearIsometry L V` to `EuclideanSpace 𝕜 (Fin M)` maps `V.toEuclidean` by `L`.
@@ -214,8 +221,8 @@ theorem ambientInclusion_eq_mapLinearIsometry (h : N ≤ M) (V : finiteGrassmann
       mapLinearIsometry (LinearIsometry.piLpExtendByZero 2 𝕜 𝕜 (Fin.castLEEmb h)) V := by
   apply Subtype.ext
   rw [coe_ambientInclusion, coe_mapLinearIsometry]
-  refine congrArg (Submodule.map · V.1) (LinearMap.ext fun v ↦ funext fun j ↦ ?_)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, WithLp.linearEquiv_symm_apply,
+  refine congrArg (Submodule.map · V.val) (LinearMap.ext fun v ↦ funext fun j ↦ ?_)
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, WithLp.linearEquiv_symm_apply,
     LinearIsometry.coe_toLinearMap, WithLp.linearEquiv_apply]
   by_cases hj : (j : ℕ) < N
   · obtain ⟨i, rfl⟩ : j ∈ range (Fin.castLE h) := by simpa [Fin.range_castLE] using hj
@@ -302,7 +309,7 @@ def orthogonal (V : finiteGrassmannian 𝕜 r N) : finiteGrassmannian 𝕜 (N - 
 
 /-- Definitional formula for the underlying coordinate submodule of `V.orthogonal`. -/
 theorem orthogonal_def (V : finiteGrassmannian 𝕜 r N) :
-    V.orthogonal.1 =
+    V.orthogonal.val =
       V.toEuclideanᗮ.comap (WithLp.linearEquiv 2 𝕜 (Fin N → 𝕜)).symm.toLinearMap := (rfl)
 
 /-- The Euclidean subspace of `V.orthogonal` is the orthogonal complement `V.toEuclideanᗮ`. -/
@@ -313,7 +320,7 @@ theorem orthogonal_def (V : finiteGrassmannian 𝕜 r N) :
 /-- Coordinate characterization of membership in `V.orthogonal`: `y` is orthogonal to every `x ∈ V`.
 -/
 theorem mem_orthogonal_iff {V : finiteGrassmannian 𝕜 r N} {y : Fin N → 𝕜} :
-    y ∈ V.orthogonal.1 ↔ ∀ x ∈ V.1, ⟪WithLp.toLp 2 x, WithLp.toLp 2 y⟫_𝕜 = 0 := by
+    y ∈ V.orthogonal.val ↔ ∀ x ∈ V.val, ⟪WithLp.toLp 2 x, WithLp.toLp 2 y⟫_𝕜 = 0 := by
   rw [← mem_toEuclidean (x := WithLp.toLp 2 y), toEuclidean_orthogonal, Submodule.mem_orthogonal]
   exact ⟨fun h x hx ↦ h (WithLp.toLp 2 x) (mem_toEuclidean.2 hx),
     fun h u hu ↦ h u.ofLp (mem_toEuclidean.1 hu)⟩
@@ -526,14 +533,14 @@ theorem hyperplaneHomeomorphProjectivization_def (N : ℕ) :
 equal to the normal line `V.orthogonal.1`. -/
 @[simp, grind =] theorem submodule_hyperplaneHomeomorphProjectivization
     (V : finiteGrassmannian 𝕜 N (N + 1)) :
-    (hyperplaneHomeomorphProjectivization 𝕜 N V).submodule = V.orthogonal.1 := by
+    (hyperplaneHomeomorphProjectivization 𝕜 N V).submodule = V.orthogonal.val := by
   rw [hyperplaneHomeomorphProjectivization_def]; simp
 
 /-- Inverse of `hyperplaneHomeomorphProjectivization`: sending a projective line `p` to its
 orthogonal hyperplane recovers `p.submodule` upon taking `orthogonal`. -/
 @[simp] theorem coe_orthogonal_hyperplaneHomeomorphProjectivization_symm
     (p : Projectivization 𝕜 (Fin (N + 1) → 𝕜)) :
-    ((hyperplaneHomeomorphProjectivization 𝕜 N).symm p).orthogonal.1 = p.submodule := by
+    ((hyperplaneHomeomorphProjectivization 𝕜 N).symm p).orthogonal.val = p.submodule := by
   simpa only [submodule_hyperplaneHomeomorphProjectivization] using
     congrArg Projectivization.submodule
       ((hyperplaneHomeomorphProjectivization 𝕜 N).apply_symm_apply p)
@@ -571,7 +578,7 @@ def tautologicalOrthogonalEquivPullback (V : finiteGrassmannian 𝕜 r N) :
 theorem coe_tautologicalOrthogonalEquivPullback_apply (V : finiteGrassmannian 𝕜 r N)
     (v : TautologicalOrthogonal 𝕜 r N V) :
     Subtype.val (tautologicalOrthogonalEquivPullback V v : Tautological 𝕜 (N - r) N V.orthogonal) =
-      v.1 := (rfl)
+      v.val := (rfl)
 
 /-- The inverse `(tautologicalOrthogonalEquivPullback V).symm` preserves the underlying ambient
 vector in `EuclideanSpace 𝕜 (Fin N)`. -/
@@ -602,7 +609,7 @@ def tautologicalOrthogonalHomeomorphPullback :
     (p : TotalSpace (Fin (N - r) → 𝕜) (TautologicalOrthogonal 𝕜 r N)) :
     tautologicalOrthogonalHomeomorphPullback 𝕜 r N p =
       TotalSpace.mk' (Fin (N - r) → 𝕜) p.proj
-        (tautologicalOrthogonalEquivPullback p.proj p.2) :=
+        (tautologicalOrthogonalEquivPullback p.proj p.snd) :=
   bundleHomeomorph_apply _ _ p
 
 /-- Evaluation of `(tautologicalOrthogonalHomeomorphPullback 𝕜 r N).symm` on a total-space point.
@@ -612,7 +619,7 @@ def tautologicalOrthogonalHomeomorphPullback :
       ((orthogonal : finiteGrassmannian 𝕜 r N → _) *ᵖ (Tautological 𝕜 (N - r) N))) :
     (tautologicalOrthogonalHomeomorphPullback 𝕜 r N).symm q =
       TotalSpace.mk' (Fin (N - r) → 𝕜) q.proj
-        ((tautologicalOrthogonalEquivPullback q.proj).symm q.2) :=
+        ((tautologicalOrthogonalEquivPullback q.proj).symm q.snd) :=
   bundleHomeomorph_symm_apply _ _ q
 
 end OrthogonalDuality
@@ -896,7 +903,7 @@ theorem mem_range_graph_iff_gapDist_lt_one (V : finiteGrassmannian 𝕜 r (r + q
       by_cases hk : (k : ℕ) < r
       · rw [show y.ofLp k = 0 from hy ⟨k, hk⟩, inner_zero_right]
       · rw [hx k (Nat.le_of_not_lt hk), inner_zero_left]
-  set B : Matrix (Fin r) (Fin r) 𝕜 := Matrix.submatrix f.1 id (Fin.castAdd q)
+  set B : Matrix (Fin r) (Fin r) 𝕜 := Matrix.submatrix f.val id (Fin.castAdd q)
   rw [← Matrix.vecMul_injective_iff_isUnit,
     (show Function.Injective (fun c ↦ Matrix.vecMul c B) ↔
       ∀ c : Fin r → 𝕜, Matrix.vecMul c B = 0 → c = 0 from
@@ -907,21 +914,21 @@ theorem mem_range_graph_iff_gapDist_lt_one (V : finiteGrassmannian 𝕜 r (r + q
     rw [mem_toEuclidean, coe_frameSpan, Submodule.mem_span_range_iff_exists_fun] at hxV
     obtain ⟨c, hc⟩ := hxV
     have hvec : Matrix.vecMul c B = 0 := funext fun j ↦ by
-      have hcj : (∑ i, c i • f.1 i) (Fin.castAdd q j) = 0 :=
+      have hcj : (∑ i, c i • f.val i) (Fin.castAdd q j) = 0 :=
         (congrFun hc (Fin.castAdd q j)).trans ((hperp x).1 hxW j)
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hcj
       exact hcj
     have hc0 : c = 0 := hinj c hvec
     ext k; simpa [hc0] using (congrFun hc k).symm
   · intro hdisj c hc
-    let v : Fin (r + q) → 𝕜 := ∑ i, c i • f.1 i
+    let v : Fin (r + q) → 𝕜 := ∑ i, c i • f.val i
     have hvV : WithLp.toLp 2 v ∈ (frameSpan f).toEuclidean := by
       rw [mem_toEuclidean, coe_frameSpan, Submodule.mem_span_range_iff_exists_fun]; exact ⟨c, rfl⟩
     have hvW : WithLp.toLp 2 v ∈ (graph (0 : Matrix (Fin r) (Fin q) 𝕜)).toEuclideanᗮ :=
       (hperp _).2 fun j ↦ by
-        have hj : ∑ i, c i * f.1 i (Fin.castAdd q j) = 0 := congrFun hc j
+        have hj : ∑ i, c i * f.val i (Fin.castAdd q j) = 0 := congrFun hc j
         simpa only [v, WithLp.ofLp_toLp, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using hj
-    exact f.2.fintypeLinearCombination_injective
+    exact f.property.fintypeLinearCombination_injective
       (by simpa [v, Fintype.linearCombination_apply] using congrArg WithLp.ofLp (hdisj _ hvV hvW))
 
 /-- The domain `(graphChart (𝕜 := 𝕜) (r := r) (q := q)).source` of the coordinate graph chart is

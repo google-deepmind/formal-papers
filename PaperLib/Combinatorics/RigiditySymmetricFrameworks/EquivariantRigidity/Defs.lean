@@ -31,6 +31,11 @@ representations, reversal-invariant edge strains, and full symmetric infinitesim
   `EuclideanGeometry.ker_symRigidityMap`, `EuclideanGeometry.symEdgeRep`,
   `EuclideanGeometry.IsSymmetricallyRigid`: reversal-invariant edge strains, corestricted rigidity
   operator, restricted edge representation, and full symmetric infinitesimal rigidity.
+
+## References
+
+* John Owen, Bernd Schulze, *Mobility of geometric constraint systems with extrusion symmetry*,
+  arXiv:2304.12740 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -214,7 +219,7 @@ sending $\omega$ and $(i, j) \in \tilde{E}_G$ to $\omega(\gamma^{-1} \cdot i, \g
 def directedEdgeRep {Γ ι : Type*} [Group Γ] [MulAction Γ ι] {G : SimpleGraph ι}
     (hG : IsGraphSymmetry Γ G) : Representation ℝ Γ ({e : ι × ι // G.Adj e.1 e.2} → ℝ) where
   toFun γ :=
-    { toFun := fun ω e ↦ ω ⟨(γ⁻¹ • e.1.1, γ⁻¹ • e.1.2), hG γ⁻¹ e.2⟩
+    { toFun := fun ω e ↦ ω ⟨(γ⁻¹ • e.val.1, γ⁻¹ • e.val.2), hG γ⁻¹ e.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   map_one' := by ext ω ⟨⟨i, j⟩, hij⟩; simp
@@ -225,7 +230,7 @@ theorem directedEdgeRep_def {Γ ι : Type*} [Group Γ] [MulAction Γ ι] {G : Si
     (hG : IsGraphSymmetry Γ G) (γ : Γ) :
     (directedEdgeRep hG γ :
       ({e : ι × ι // G.Adj e.1 e.2} → ℝ) → ({e : ι × ι // G.Adj e.1 e.2} → ℝ)) =
-      fun ω e ↦ ω ⟨(γ⁻¹ • e.1.1, γ⁻¹ • e.1.2), hG γ⁻¹ e.2⟩ := rfl
+      fun ω e ↦ ω ⟨(γ⁻¹ • e.val.1, γ⁻¹ • e.val.2), hG γ⁻¹ e.property⟩ := rfl
 
 /-- Evaluation of `EuclideanGeometry.directedEdgeRep` at $\gamma \in \Gamma$, strain $\omega$, and
 directed edge $e$. -/
@@ -233,7 +238,7 @@ directed edge $e$. -/
 theorem directedEdgeRep_apply {Γ ι : Type*} [Group Γ] [MulAction Γ ι] {G : SimpleGraph ι}
     (hG : IsGraphSymmetry Γ G) (γ : Γ) (ω : {e : ι × ι // G.Adj e.1 e.2} → ℝ)
     (e : {e : ι × ι // G.Adj e.1 e.2}) :
-    directedEdgeRep hG γ ω e = ω ⟨(γ⁻¹ • e.1.1, γ⁻¹ • e.1.2), hG γ⁻¹ e.2⟩ := rfl
+    directedEdgeRep hG γ ω e = ω ⟨(γ⁻¹ • e.val.1, γ⁻¹ • e.val.2), hG γ⁻¹ e.property⟩ := rfl
 
 /-- The reversal-invariant edge-strain submodule $\mathbb{R}^{E(G)}_{\mathrm{sym}} \subseteq
 \mathbb{R}^{\tilde{E}_G}$ consisting of directed-edge assignments satisfying $\omega(j, i) =
@@ -265,11 +270,11 @@ noncomputable def symEdgeStrainLinearEquivEdgeSet {ι : Type*} (G : SimpleGraph 
   toFun ω e := by
     classical
     exact Sym2.lift
-      ⟨fun i j ↦ if hij : G.Adj i j then ω.1 ⟨(i, j), hij⟩ else 0, fun i j ↦ by
+      ⟨fun i j ↦ if hij : G.Adj i j then ω.val ⟨(i, j), hij⟩ else 0, fun i j ↦ by
         by_cases hij : G.Adj i j
-        · simp [hij, hij.symm, ω.2 i j hij]
+        · simp [hij, hij.symm, ω.property i j hij]
         · have hji : ¬ G.Adj j i := fun h ↦ hij h.symm
-          simp [hij, hji]⟩ e.1
+          simp [hij, hji]⟩ e.val
   map_add' ω₁ ω₂ := by
     classical
     ext ⟨e, he⟩
@@ -278,7 +283,7 @@ noncomputable def symEdgeStrainLinearEquivEdgeSet {ι : Type*} (G : SimpleGraph 
     classical
     ext ⟨e, he⟩
     induction e using Sym2.ind with | _ i j => simp [G.mem_edgeSet.mp he]
-  invFun f := ⟨fun e ↦ f ⟨s(e.1.1, e.1.2), G.mem_edgeSet.mpr e.2⟩,
+  invFun f := ⟨fun e ↦ f ⟨s(e.val.1, e.val.2), G.mem_edgeSet.mpr e.property⟩,
     fun i j hij ↦ congrArg f (Subtype.ext Sym2.eq_swap)⟩
   left_inv ω := by classical ext ⟨⟨i, j⟩, hij⟩; simp [hij]
   right_inv f := by
@@ -290,7 +295,7 @@ noncomputable def symEdgeStrainLinearEquivEdgeSet {ι : Type*} (G : SimpleGraph 
 theorem symEdgeStrainLinearEquivEdgeSet_def {ι : Type*} (G : SimpleGraph ι)
     (f : G.edgeSet → ℝ) :
     ((symEdgeStrainLinearEquivEdgeSet G).symm f : {e : ι × ι // G.Adj e.1 e.2} → ℝ) =
-      fun e ↦ f ⟨s(e.1.1, e.1.2), G.mem_edgeSet.mpr e.2⟩ := rfl
+      fun e ↦ f ⟨s(e.val.1, e.val.2), G.mem_edgeSet.mpr e.property⟩ := rfl
 
 /-- Evaluation of `EuclideanGeometry.symEdgeStrainLinearEquivEdgeSet` on an undirected edge
 $s(i, j) \in E(G)$. -/
@@ -298,7 +303,7 @@ $s(i, j) \in E(G)$. -/
 theorem symEdgeStrainLinearEquivEdgeSet_apply {ι : Type*} (G : SimpleGraph ι)
     (ω : symEdgeStrainSubmodule G) (i j : ι) (hij : G.Adj i j) :
     symEdgeStrainLinearEquivEdgeSet G ω ⟨s(i, j), G.mem_edgeSet.mpr hij⟩ =
-      ω.1 ⟨(i, j), hij⟩ :=
+      ω.val ⟨(i, j), hij⟩ :=
   congr_fun (congrArg Subtype.val ((symEdgeStrainLinearEquivEdgeSet G).left_inv ω)) ⟨(i, j), hij⟩
 
 /-- Evaluation of the inverse of `EuclideanGeometry.symEdgeStrainLinearEquivEdgeSet` on a directed
@@ -308,7 +313,7 @@ theorem symEdgeStrainLinearEquivEdgeSet_symm_apply {ι : Type*} (G : SimpleGraph
     (f : G.edgeSet → ℝ) (e : {e : ι × ι // G.Adj e.1 e.2}) :
     (((symEdgeStrainLinearEquivEdgeSet G).symm f : symEdgeStrainSubmodule G) :
       {e : ι × ι // G.Adj e.1 e.2} → ℝ) e =
-      f ⟨s(e.1.1, e.1.2), G.mem_edgeSet.mpr e.2⟩ := rfl
+      f ⟨s(e.val.1, e.val.2), G.mem_edgeSet.mpr e.property⟩ := rfl
 
 /-- On a finite vertex set $\iota$, the reversal-invariant edge-strain submodule
 `symEdgeStrainSubmodule G` has real dimension equal to `Nat.card G.edgeSet`. -/
@@ -383,7 +388,7 @@ theorem coe_symEdgeRep_apply {Γ ι : Type*} [Group Γ] [MulAction Γ ι] {G : S
     (e : {e : ι × ι // G.Adj e.1 e.2}) :
     ((symEdgeRep hG γ ω : symEdgeStrainSubmodule G) :
       {e : ι × ι // G.Adj e.1 e.2} → ℝ) e =
-      ω.1 ⟨(γ⁻¹ • e.1.1, γ⁻¹ • e.1.2), hG γ⁻¹ e.2⟩ := rfl
+      ω.val ⟨(γ⁻¹ • e.val.1, γ⁻¹ • e.val.2), hG γ⁻¹ e.property⟩ := rfl
 
 /-- A $\Gamma$-symmetric bar-joint framework $(G, p, \tau)$ is fully symmetrically infinitesimally
 rigid if every $\Gamma$-symmetric infinitesimal flex is a $\Gamma$-symmetric trivial flex:

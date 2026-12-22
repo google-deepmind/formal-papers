@@ -39,6 +39,11 @@ edge-bipartition corollaries.
   bipartition of finite undirected resistor networks controlled by Foster leverage scores
   `c_e * R_eff(N; e) ≤ α`, together with Laplacian kernel preservation and two-sided Moore–Penrose
   effective-resistance bounds when `0 ≤ α < 1 / 100`.
+
+## References
+
+* Phevos Paschalidis, Ashley Zhuang, *Linear-Sized Spectral Sparsifiers and the Kadison-Singer
+  Problem*, arXiv:2308.12483 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,7 +58,7 @@ private lemma dotProduct_mulVec_le_of_le {d : Type*} [Fintype d] {A B : Matrix d
   have hq := (Matrix.le_iff.mp hle).dotProduct_mulVec_nonneg x
   simpa only [star_trivial, sub_mulVec, dotProduct_sub, sub_nonneg] using hq
 
-/-! ### 1. Spectral Partition Regimes (under standard Lean axioms)-/
+/-! ### 1. Spectral Partition Regimes (under standard Lean axioms) -/
 
 section StandardLeanAxiomsFoundations
 
@@ -127,7 +132,7 @@ theorem exists_partition_sumVecMulVec_of_one_hundredth_le {ι d : Type*} [Fintyp
 
 end StandardLeanAxiomsFoundations
 
-/-! ### 2. One-Dimensional Sharpness Obstruction (under standard Lean axioms)-/
+/-! ### 2. One-Dimensional Sharpness Obstruction (under standard Lean axioms) -/
 
 section StandardLeanAxiomsSharpness
 
@@ -292,31 +297,32 @@ theorem srivastava_spectral_partition
       (Finset.mem_univ i)
     exact sq_eq_zero_iff.mp hsq0
   let k := {j : d // 0 < lam j}
-  let u : ι → k → ℝ := fun i j ↦ (Real.sqrt (lam j.1))⁻¹ * y i j.1
+  let u : ι → k → ℝ := fun i j ↦ (Real.sqrt (lam j.val))⁻¹ * y i j.val
   have hiso_u : sumVecMulVec u = (1 : Matrix k k ℝ) := by
     ext a b
     rw [sumVecMulVec_apply]
-    have hsum_y : ∑ i : ι, y i a.1 * y i b.1 = diagonal lam a.1 b.1 := by
-      have hab := congrFun₂ hy_sum a.1 b.1
+    have hsum_y : ∑ i : ι, y i a.val * y i b.val = diagonal lam a.val b.val := by
+      have hab := congrFun₂ hy_sum a.val b.val
       simpa only [sumVecMulVec_apply, star_trivial] using hab
     calc ∑ i : ι, u i a * star (u i b)
-        = (Real.sqrt (lam a.1))⁻¹ * (Real.sqrt (lam b.1))⁻¹ * ∑ i : ι, y i a.1 * y i b.1 := by
+        = (Real.sqrt (lam a.val))⁻¹ * (Real.sqrt
+            (lam b.val))⁻¹ * ∑ i : ι, y i a.val * y i b.val := by
             simp only [u, star_trivial, Finset.mul_sum]
             refine Finset.sum_congr rfl fun i _ ↦ ?_
             ring
-      _ = (Real.sqrt (lam a.1))⁻¹ * (Real.sqrt (lam b.1))⁻¹ * diagonal lam a.1 b.1 := by
+      _ = (Real.sqrt (lam a.val))⁻¹ * (Real.sqrt (lam b.val))⁻¹ * diagonal lam a.val b.val := by
             rw [hsum_y]
       _ = (1 : Matrix k k ℝ) a b := by
             by_cases hab : a = b
             · subst hab
-              have ha_pos : 0 < lam a.1 := a.2
-              calc (Real.sqrt (lam a.1))⁻¹ * (Real.sqrt (lam a.1))⁻¹ * diagonal lam a.1 a.1
-                  = ((Real.sqrt (lam a.1))⁻¹ * (Real.sqrt (lam a.1))⁻¹) * lam a.1 := by
+              have ha_pos : 0 < lam a.val := a.property
+              calc (Real.sqrt (lam a.val))⁻¹ * (Real.sqrt (lam a.val))⁻¹ * diagonal lam a.val a.val
+                  = ((Real.sqrt (lam a.val))⁻¹ * (Real.sqrt (lam a.val))⁻¹) * lam a.val := by
                       rw [diagonal_apply_eq]
-                _ = (lam a.1)⁻¹ * lam a.1 := by rw [← mul_inv, Real.mul_self_sqrt ha_pos.le]
+                _ = (lam a.val)⁻¹ * lam a.val := by rw [← mul_inv, Real.mul_self_sqrt ha_pos.le]
                 _ = (1 : Matrix k k ℝ) a a := by
                     rw [inv_mul_cancel₀ ha_pos.ne', Matrix.one_apply_eq]
-            · have hne : a.1 ≠ b.1 := fun h ↦ hab (Subtype.ext h)
+            · have hne : a.val ≠ b.val := fun h ↦ hab (Subtype.ext h)
               rw [diagonal_apply_ne _ hne, mul_zero, Matrix.one_apply_ne hab]
   have hy_dot_x (i : ι) (x : d → ℝ) : v i ⬝ᵥ x = y i ⬝ᵥ (Uᴴ *ᵥ x) := by
     calc v i ⬝ᵥ x
@@ -335,7 +341,7 @@ theorem srivastava_spectral_partition
       simp only [dotProduct, mulVec_diagonal]
       exact Finset.sum_congr rfl fun j _ ↦ by ring
     have hsplit_k :
-        ∑ j : d, (lam j)⁻¹ * (y i j) ^ 2 = ∑ j : k, (lam j.1)⁻¹ * (y i j.1) ^ 2 := by
+        ∑ j : d, (lam j)⁻¹ * (y i j) ^ 2 = ∑ j : k, (lam j.val)⁻¹ * (y i j.val) ^ 2 := by
       rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun j : d ↦ 0 < lam j)]
       have hzero : ∑ j ∈ Finset.univ.filter (fun j : d ↦ ¬ 0 < lam j),
           (lam j)⁻¹ * (y i j) ^ 2 = 0 :=
@@ -346,13 +352,13 @@ theorem srivastava_spectral_partition
       exact Finset.sum_subtype (Finset.univ.filter fun j : d ↦ 0 < lam j)
         (fun j ↦ Finset.mem_filter.trans (and_iff_right (Finset.mem_univ j)))
         (fun j ↦ (lam j)⁻¹ * (y i j) ^ 2)
-    have hu_eq : u i ⬝ᵥ u i = ∑ j : k, (lam j.1)⁻¹ * (y i j.1) ^ 2 := by
+    have hu_eq : u i ⬝ᵥ u i = ∑ j : k, (lam j.val)⁻¹ * (y i j.val) ^ 2 := by
       simp only [dotProduct, u]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      calc ((Real.sqrt (lam j.1))⁻¹ * y i j.1) * ((Real.sqrt (lam j.1))⁻¹ * y i j.1)
-          = ((Real.sqrt (lam j.1))⁻¹ * (Real.sqrt (lam j.1))⁻¹) * (y i j.1) ^ 2 := by ring
-        _ = (lam j.1)⁻¹ * (y i j.1) ^ 2 := by
-            rw [← mul_inv, Real.mul_self_sqrt j.2.le]
+      calc ((Real.sqrt (lam j.val))⁻¹ * y i j.val) * ((Real.sqrt (lam j.val))⁻¹ * y i j.val)
+          = ((Real.sqrt (lam j.val))⁻¹ * (Real.sqrt (lam j.val))⁻¹) * (y i j.val) ^ 2 := by ring
+        _ = (lam j.val)⁻¹ * (y i j.val) ^ 2 := by
+            rw [← mul_inv, Real.mul_self_sqrt j.property.le]
     rw [hu_eq, ← hsplit_k, ← hquad_D, ← hpinv]
     exact hlev i
   obtain ⟨T₁, T₂, hdisj, hcov, hb₁_u, hb₂_u⟩ :=
@@ -384,7 +390,7 @@ theorem srivastava_spectral_partition
     simp only [star_trivial, sub_mulVec, dotProduct_sub, smul_mulVec, dotProduct_smul, smul_eq_mul,
       sub_nonneg]
     let w : d → ℝ := Uᴴ *ᵥ x
-    let wk : k → ℝ := fun j ↦ Real.sqrt (lam j.1) * w j.1
+    let wk : k → ℝ := fun j ↦ Real.sqrt (lam j.val) * w j.val
     have hvi_x (i : ι) : v i ⬝ᵥ x = u i ⬝ᵥ wk := by
       rw [hy_dot_x i x]
       change y i ⬝ᵥ w = u i ⬝ᵥ wk
@@ -397,7 +403,7 @@ theorem srivastava_spectral_partition
         (fun j ↦ Finset.mem_filter.trans (and_iff_right (Finset.mem_univ j)))
         (fun j ↦ y i j * w j)]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have hsq_ne : Real.sqrt (lam j.1) ≠ 0 := (Real.sqrt_pos.mpr j.2).ne'
+      have hsq_ne : Real.sqrt (lam j.val) ≠ 0 := (Real.sqrt_pos.mpr j.property).ne'
       dsimp [u, wk]
       field_simp [hsq_ne]
     have hlhs : x ⬝ᵥ finsetSumVecMulVec T v *ᵥ x = wk ⬝ᵥ finsetSumVecMulVec T u *ᵥ wk := by
@@ -409,13 +415,13 @@ theorem srivastava_spectral_partition
       rw [smul_mulVec, one_mulVec, dotProduct_smul, smul_eq_mul] at hq
       exact hq.trans (mul_le_mul_of_nonneg_right hconst_le (dotProduct_self_star_nonneg wk))
     have hwk_norm : wk ⬝ᵥ wk ≤ x ⬝ᵥ A *ᵥ x := by
-      have hsub : wk ⬝ᵥ wk = ∑ j : k, lam j.1 * (w j.1) ^ 2 := by
+      have hsub : wk ⬝ᵥ wk = ∑ j : k, lam j.val * (w j.val) ^ 2 := by
         simp only [dotProduct, wk]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        calc (Real.sqrt (lam j.1) * w j.1) * (Real.sqrt (lam j.1) * w j.1)
-            = (Real.sqrt (lam j.1) * Real.sqrt (lam j.1)) * (w j.1) ^ 2 := by ring
-          _ = lam j.1 * (w j.1) ^ 2 := by rw [Real.mul_self_sqrt j.2.le]
-      have hle_sum : ∑ j : k, lam j.1 * (w j.1) ^ 2 ≤ ∑ j : d, lam j * (w j) ^ 2 := by
+        calc (Real.sqrt (lam j.val) * w j.val) * (Real.sqrt (lam j.val) * w j.val)
+            = (Real.sqrt (lam j.val) * Real.sqrt (lam j.val)) * (w j.val) ^ 2 := by ring
+          _ = lam j.val * (w j.val) ^ 2 := by rw [Real.mul_self_sqrt j.property.le]
+      have hle_sum : ∑ j : k, lam j.val * (w j.val) ^ 2 ≤ ∑ j : d, lam j * (w j) ^ 2 := by
         rw [← Finset.sum_subtype (Finset.univ.filter fun j : d ↦ 0 < lam j)
           (fun j ↦ Finset.mem_filter.trans (and_iff_right (Finset.mem_univ j)))
           (fun j ↦ lam j * (w j) ^ 2)]
@@ -605,25 +611,26 @@ theorem exists_spectral_bipartition
         (N.restrictEdges E₂).laplacianMatrix ≤ (1 / 2 + 5 * Real.sqrt α) • N.laplacianMatrix) := by
   let ι : Type _ := {e : Sym2 V // e ∈ N.supportGraph.edgeFinset}
   let w : ι → V → ℝ := fun x ↦
-    Real.sqrt (N.conductanceSym2 x.1) • unitDemand x.1.out.1 x.1.out.2
+    Real.sqrt (N.conductanceSym2 x.val) • unitDemand x.val.out.1 x.val.out.2
   have hs_out (e : Sym2 V) : s(e.out.1, e.out.2) = e := Sym2.mk_fst_out_snd_out e
   have hw_outer (x : ι) :
-      Matrix.vecMulVec (w x) (star (w x)) = N.conductanceSym2 x.1 • rankOnePairSym2 x.1 := by
-    have hsq : Real.sqrt (N.conductanceSym2 x.1) * Real.sqrt (N.conductanceSym2 x.1) =
-        N.conductanceSym2 x.1 :=
-      Real.mul_self_sqrt (N.conductanceSym2_nonneg x.1)
+      Matrix.vecMulVec (w x) (star (w x)) = N.conductanceSym2 x.val • rankOnePairSym2 x.val := by
+    have hsq : Real.sqrt (N.conductanceSym2 x.val) * Real.sqrt (N.conductanceSym2 x.val) =
+        N.conductanceSym2 x.val :=
+      Real.mul_self_sqrt (N.conductanceSym2_nonneg x.val)
     have hsmul : Matrix.vecMulVec (w x) (star (w x)) =
-        N.conductanceSym2 x.1 • Matrix.vecMulVec
-          (unitDemand x.1.out.1 x.1.out.2) (unitDemand x.1.out.1 x.1.out.2) := by
+        N.conductanceSym2 x.val • Matrix.vecMulVec
+          (unitDemand x.val.out.1 x.val.out.2) (unitDemand x.val.out.1 x.val.out.2) := by
       ext i j
       simp only [w, star_trivial, Matrix.vecMulVec_apply, Pi.smul_apply, Matrix.smul_apply,
         smul_eq_mul]
-      calc Real.sqrt (N.conductanceSym2 x.1) * unitDemand x.1.out.1 x.1.out.2 i *
-            (Real.sqrt (N.conductanceSym2 x.1) * unitDemand x.1.out.1 x.1.out.2 j)
-          = (Real.sqrt (N.conductanceSym2 x.1) * Real.sqrt (N.conductanceSym2 x.1)) *
-            (unitDemand x.1.out.1 x.1.out.2 i * unitDemand x.1.out.1 x.1.out.2 j) := by ring
-        _ = N.conductanceSym2 x.1 *
-            (unitDemand x.1.out.1 x.1.out.2 i * unitDemand x.1.out.1 x.1.out.2 j) := by rw [hsq]
+      calc Real.sqrt (N.conductanceSym2 x.val) * unitDemand x.val.out.1 x.val.out.2 i *
+            (Real.sqrt (N.conductanceSym2 x.val) * unitDemand x.val.out.1 x.val.out.2 j)
+          = (Real.sqrt (N.conductanceSym2 x.val) * Real.sqrt (N.conductanceSym2 x.val)) *
+            (unitDemand x.val.out.1 x.val.out.2 i * unitDemand x.val.out.1 x.val.out.2 j) := by ring
+        _ = N.conductanceSym2 x.val *
+            (unitDemand x.val.out.1 x.val.out.2 i * unitDemand x.val.out.1 x.val.out.2 j) := by
+                rw [hsq]
         _ = _ := by ring
     rw [hsmul, ← rankOnePair_eq_vecMulVec_unitDemand, ← rankOnePairSym2_mk, hs_out]
   have hsum_w : Matrix.sumVecMulVec w = N.laplacianMatrix := by
@@ -633,14 +640,14 @@ theorem exists_spectral_bipartition
       (fun e ↦ N.conductanceSym2 e • rankOnePairSym2 e)
   have hlev_w (x : ι) :
       w x ⬝ᵥ (Matrix.sumVecMulVec w).hermitianPseudoInverse.mulVec (w x) ≤ α := by
-    have hsq : Real.sqrt (N.conductanceSym2 x.1) * Real.sqrt (N.conductanceSym2 x.1) =
-        N.conductanceSym2 x.1 :=
-      Real.mul_self_sqrt (N.conductanceSym2_nonneg x.1)
+    have hsq : Real.sqrt (N.conductanceSym2 x.val) * Real.sqrt (N.conductanceSym2 x.val) =
+        N.conductanceSym2 x.val :=
+      Real.mul_self_sqrt (N.conductanceSym2_nonneg x.val)
     rw [hsum_w]
     dsimp only [w]
     rw [Matrix.mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul, smul_eq_mul,
       ← mul_assoc, hsq, ← N.mpEffectiveResistance_def, ← N.mpEffectiveResistanceSym2_mk, hs_out]
-    exact hlev x.1 x.2
+    exact hlev x.val x.property
   obtain ⟨T₁, T₂, hdisj, hunion, hb₁, hb₂⟩ :=
     Matrix.srivastava_spectral_partition_union w hα hlev_w
   let emb : ι ↪ Sym2 V := Function.Embedding.subtype _

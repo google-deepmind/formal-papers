@@ -231,10 +231,10 @@ structure IsPosTimeSheMartingale (μ : Measure Ω) (ℱ : Filtration ℝ mΩ) (T
   /-- Borel measurability of `Z`. -/
   measurable : Measurable Z
   /-- Almost-sure $\mathcal{F}_t$-adaptedness of point evaluations $Z(t, x)$. -/
-  adapted : ∀ (t : Ioc (0 : ℝ) T) (x : ℝ), ∃ Y, Measurable[ℱ t.1] Y ∧ (fun om ↦ Z om t x) =ᵐ[μ] Y
+  adapted : ∀ (t : Ioc (0 : ℝ) T) (x : ℝ), ∃ Y, Measurable[ℱ t.val] Y ∧ (fun om ↦ Z om t x) =ᵐ[μ] Y
   /-- Uniform $L^2$ bound on every compact box $[\varepsilon, T] \times [-R, R]$. -/
   local_L2 : ∀ (ε R : ℝ), 0 < ε → 0 < R → ∃ M ≥ (0 : ℝ), ∀ (s : Ioc (0 : ℝ) T) (x : ℝ),
-    ε ≤ s.1 → |x| ≤ R → MemLp (fun om ↦ Z om s x) 2 μ ∧ ∫ om, (Z om s x) ^ 2 ∂μ ≤ M
+    ε ≤ s.val → |x| ≤ R → MemLp (fun om ↦ Z om s x) 2 μ ∧ ∫ om, (Z om s x) ^ 2 ∂μ ≤ M
   /-- Positive-time linear and compensated quadratic martingale conditions on $[\varepsilon, T]$. -/
   martingale : ∀ ε ∈ Ioo (0 : ℝ) T, ∀ φ : ℝ → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ →
     (∀ t ∈ Icc ε T, MemLp (shePosLinearMartingale α ε Z φ t) 2 μ) ∧
@@ -253,27 +253,27 @@ theorem IsNarrowWedgeSheMartingaleSolution.toPosTimeSheMartingale {μ : Measure 
     rcases hZ.growth with ⟨M, hM, hbd⟩
     refine ⟨M / (2 * Real.pi * α * ε), by positivity, fun s x hs _ ↦ ?_⟩
     refine ⟨(hbd s x).1, (hbd s x).2.trans ?_⟩
-    have hK_le : lineHeatKernel α s.1 x ≤ (2 * Real.pi * α * ε) ^ (-(1 / 2 : ℝ)) := by
-      have hspos : 0 < s.1 := hε.trans_le hs
+    have hK_le : lineHeatKernel α s.val x ≤ (2 * Real.pi * α * ε) ^ (-(1 / 2 : ℝ)) := by
+      have hspos : 0 < s.val := hε.trans_le hs
       rw [lineHeatKernel_of_pos hα hspos x]
-      calc (2 * Real.pi * α * s.1) ^ (-(1 / 2 : ℝ)) * Real.exp (-(x ^ 2) / (2 * α * s.1))
-          ≤ (2 * Real.pi * α * s.1) ^ (-(1 / 2 : ℝ)) * 1 :=
+      calc (2 * Real.pi * α * s.val) ^ (-(1 / 2 : ℝ)) * Real.exp (-(x ^ 2) / (2 * α * s.val))
+          ≤ (2 * Real.pi * α * s.val) ^ (-(1 / 2 : ℝ)) * 1 :=
             mul_le_mul_of_nonneg_left (Real.exp_le_one_iff.mpr
               (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (sq_nonneg x)) (by positivity)))
               (by positivity)
-        _ = (2 * Real.pi * α * s.1) ^ (-(1 / 2 : ℝ)) := mul_one _
+        _ = (2 * Real.pi * α * s.val) ^ (-(1 / 2 : ℝ)) := mul_one _
         _ ≤ (2 * Real.pi * α * ε) ^ (-(1 / 2 : ℝ)) :=
             Real.rpow_le_rpow_of_nonpos (by positivity)
               (mul_le_mul_of_nonneg_left hs (by positivity)) (by norm_num)
-    have hK_sq : lineHeatKernel α s.1 x ^ 2 ≤ (2 * Real.pi * α * ε)⁻¹ := by
-      calc lineHeatKernel α s.1 x ^ 2
+    have hK_sq : lineHeatKernel α s.val x ^ 2 ≤ (2 * Real.pi * α * ε)⁻¹ := by
+      calc lineHeatKernel α s.val x ^ 2
           ≤ ((2 * Real.pi * α * ε) ^ (-(1 / 2 : ℝ))) ^ 2 :=
-            pow_le_pow_left₀ (lineHeatKernel_nonneg α s.1 x) hK_le 2
+            pow_le_pow_left₀ (lineHeatKernel_nonneg α s.val x) hK_le 2
         _ = (2 * Real.pi * α * ε) ^ (-(1 / 2 : ℝ) * (2 : ℕ)) :=
             (Real.rpow_mul_natCast (by positivity) _ 2).symm
         _ = (2 * Real.pi * α * ε) ^ (-1 : ℝ) := by norm_num
         _ = (2 * Real.pi * α * ε)⁻¹ := Real.rpow_neg_one _
-    calc M * lineHeatKernel α s.1 x ^ 2 ≤ M * (2 * Real.pi * α * ε)⁻¹ :=
+    calc M * lineHeatKernel α s.val x ^ 2 ≤ M * (2 * Real.pi * α * ε)⁻¹ :=
           mul_le_mul_of_nonneg_left hK_sq hM
       _ = M / (2 * Real.pi * α * ε) := by rw [div_eq_mul_inv]
   martingale := hZ.martingale
@@ -307,9 +307,10 @@ lemma continuous_lineSpatialPairing_Icc {T : ℝ} (F : C(Icc (0 : ℝ) T, C(ℝ,
 lemma continuous_lineSpatialPairing_Ioc {T a b : ℝ} (ha : 0 < a) (hb : b ≤ T)
     (F : C(Ioc (0 : ℝ) T, C(ℝ, ℝ))) {ψ : ℝ → ℝ} (hψ : Continuous ψ) (hsupp : HasCompactSupport ψ) :
     Continuous (fun r : Icc a b ↦
-      lineSpatialPairing (F ⟨r.1, ha.trans_le r.2.1, r.2.2.trans hb⟩) ψ) := by
+      lineSpatialPairing (F ⟨r.val, ha.trans_le r.property.1, r.property.2.trans hb⟩) ψ) := by
   obtain ⟨R, _, hzero⟩ := exists_support_radius hsupp
-  let ι : Icc a b → Ioc (0 : ℝ) T := fun r ↦ ⟨r.1, ha.trans_le r.2.1, r.2.2.trans hb⟩
+  let ι : Icc a b → Ioc (0 : ℝ) T :=
+      fun r ↦ ⟨r.val, ha.trans_le r.property.1, r.property.2.trans hb⟩
   have hι : Continuous ι := by fun_prop
   have hcomp : IsCompact ((univ : Set (Icc a b)) ×ˢ Icc (-R) R) :=
     isCompact_univ.prod isCompact_Icc
@@ -343,11 +344,11 @@ theorem IsWholeLineSheMartingaleSolution.toPosTimeSheMartingale {μ : Measure Ω
   have : IsProbabilityMeasure μ := hZ.isProbabilityMeasure
   let Zp : Ω → C(Ioc (0 : ℝ) T, C(ℝ, ℝ)) := restrictContinuousToPos T ∘ Z
   refine ⟨hZ.isProbabilityMeasure, (measurable_restrictContinuousToPos T).comp hZ.measurable,
-    fun t x ↦ hZ.adapted ⟨t.1, t.2.1.le, t.2.2⟩ x, ?_, ?_⟩
+    fun t x ↦ hZ.adapted ⟨t.val, t.property.1.le, t.property.2⟩ x, ?_, ?_⟩
   · intro _ R _ _
     rcases hZ.growth with ⟨C, hC, a, ha, hbd⟩
     refine ⟨C * Real.exp (a * R), by positivity, fun s x _ hx ↦ ?_⟩
-    have h0 := hbd ⟨s.1, s.2.1.le, s.2.2⟩ x
+    have h0 := hbd ⟨s.val, s.property.1.le, s.property.2⟩ x
     exact ⟨h0.1, h0.2.trans (mul_le_mul_of_nonneg_left
       (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hx ha)) hC)⟩
   · intro ε hε φ hφ hsupp
@@ -625,7 +626,7 @@ theorem IsPosTimeSheMartingale.prod_fst {Ω' : Type*} [mΩ' : MeasurableSpace Ω
   refine ⟨inferInstance, hZ.measurable.comp measurable_fst, fun t x ↦ ?_, fun ε R hε hR ↦ ?_,
     fun ε hε φ hφ hsupp ↦ ?_⟩
   · obtain ⟨Y, hYm, hYae⟩ := hZ.adapted t x
-    exact ⟨fun p ↦ Y p.1, hYm.comp (@measurable_fst Ω Ω' (ℱ t.1) (ℱ' t.1)),
+    exact ⟨fun p ↦ Y p.1, hYm.comp (@measurable_fst Ω Ω' (ℱ t.val) (ℱ' t.val)),
       QuasiMeasurePreserving.ae_eq_comp Measure.quasiMeasurePreserving_fst hYae⟩
   · obtain ⟨M, hM, hbd⟩ := hZ.local_L2 ε R hε hR
     refine ⟨M, hM, fun s x hs hx ↦ ?_⟩
@@ -660,7 +661,7 @@ theorem martingale_nnrealAugFiltration_of_isAeMartingale {μ : Measure Ω} [IsPr
     obtain ⟨Y, hYm, hYae⟩ := hX_ad t
     exact (ℱ.measurableSet_ambientNullAugmentation_iff μ (t : ℝ) _).mpr
       ⟨hXm t hs, Y ⁻¹' s, hYm hs, hYae.preimage s⟩
-  refine ⟨fun t ↦ (had t).stronglyMeasurable, fun s t hst ↦ ?_⟩
+  refine ⟨fun t ↦ (had t).stronglyMeasurable, fun {s t} hst ↦ ?_⟩
   refine (ae_eq_condExp_of_forall_setIntegral_eq ((nnrealAugFiltration ℱ μ).le s)
     (hX_int t) (fun _ _ _ ↦ (hX_int s).integrableOn) ?_
     ((had s).stronglyMeasurable.aestronglyMeasurable)).symm
@@ -795,49 +796,50 @@ theorem exists_causal_whiteNoise_allTime :
       · simp [hz, hsupp z hle]
       · simp [hvz (not_le.mp hle)]
     let mFin : Finset (pastH t) → MeasurableSpace Ω' := fun S ↦
-      ⨆ v ∈ S, MeasurableSpace.comap (fun om : Ω' ↦ om v.1) inferInstance
+      ⨆ v ∈ S, MeasurableSpace.comap (fun om : Ω' ↦ om v.val) inferInstance
     have hInd_fin : ∀ S : Finset (pastH t),
         Indep (MeasurableSpace.comap (W' ψ) inferInstance) (mFin S) μ' := fun S ↦ by
       let I : Finset H := insert u₀ (S.image Subtype.val)
       have hI : HasGaussianLaw (fun om : Ω' ↦ I.restrict om) μ' := hgp_eval.hasGaussianLaw I
       let Llin : (I → ℝ) →ₗ[ℝ] (Unit → ℝ) × (S → ℝ) :=
         { toFun := fun x ↦ (fun _ ↦ x ⟨u₀, Finset.mem_insert_self _ _⟩,
-            fun v ↦ x ⟨v.1.1, Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ v.2)⟩)
+            fun v ↦ x ⟨v.val.val, Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ v.property)⟩)
           map_add' := fun _ _ ↦ by ext <;> rfl
           map_smul' := fun _ _ ↦ by ext <;> rfl }
       let Lc : (I → ℝ) →L[ℝ] (Unit → ℝ) × (S → ℝ) := Llin.toContinuousLinearMap
-      have hG : HasGaussianLaw (fun om : Ω' ↦ (fun _ : Unit ↦ om u₀, fun v : S ↦ om v.1.1)) μ' :=
+      have hG : HasGaussianLaw (fun om : Ω' ↦
+          (fun _ : Unit ↦ om u₀, fun v : S ↦ om v.val.val)) μ' :=
         hI.map_of_measurable Lc Lc.continuous.measurable
       have hIndFun : IndepFun (fun om : Ω' ↦ fun _ : Unit ↦ om u₀)
-          (fun om : Ω' ↦ fun v : S ↦ om v.1.1) μ' :=
+          (fun om : Ω' ↦ fun v : S ↦ om v.val.val) μ' :=
         HasGaussianLaw.indepFun_of_covariance_eval hG fun _ v ↦ by
-          rw [hcov_eval u₀ v.1.1]; exact horth v.1.1 v.1.2
+          rw [hcov_eval u₀ v.val.val]; exact horth v.val.val v.val.property
       refine indep_of_indep_of_le_right (hIndFun.comp (measurable_pi_apply ()) measurable_id) ?_
       refine iSup₂_le fun v hv ↦ ?_
-      have hproj : (fun om : Ω' ↦ om v.1) =
-          (fun f : S → ℝ ↦ f ⟨v, hv⟩) ∘ (fun om : Ω' ↦ fun w : S ↦ om w.1.1) := rfl
+      have hproj : (fun om : Ω' ↦ om v.val) =
+          (fun f : S → ℝ ↦ f ⟨v, hv⟩) ∘ (fun om : Ω' ↦ fun w : S ↦ om w.val.val) := rfl
       rw [hproj, ← MeasurableSpace.comap_comp]
       exact MeasurableSpace.comap_mono (measurable_pi_apply (⟨v, hv⟩ : S)).comap_le
     have hℱ_eq : ℱ' t = ⨆ S : Finset (pastH t), mFin S := by
       refine le_antisymm ?_ ?_
       · refine iSup₂_le fun v hv ↦ le_iSup_of_le ({⟨v, hv⟩} : Finset (pastH t)) ?_
         exact le_iSup₂ (f := fun (w : pastH t) (_ : w ∈ ({⟨v, hv⟩} : Finset (pastH t))) ↦
-          MeasurableSpace.comap (fun om : Ω' ↦ om w.1) inferInstance) ⟨v, hv⟩
+          MeasurableSpace.comap (fun om : Ω' ↦ om w.val) inferInstance) ⟨v, hv⟩
           (Finset.mem_singleton_self _)
       · refine iSup_le fun S ↦ iSup₂_le fun v _ ↦ ?_
         exact le_iSup₂ (f := fun (u : H) (_ : u ∈ pastH t) ↦
-          MeasurableSpace.comap (fun om : Ω' ↦ om u) inferInstance) v.1 v.2
+          MeasurableSpace.comap (fun om : Ω' ↦ om u) inferInstance) v.val v.property
     have hdir : Directed (· ≤ ·) mFin := fun S₁ S₂ ↦
       ⟨S₁ ∪ S₂,
         iSup₂_le fun v hv ↦ le_iSup₂ (f := fun (w : pastH t) (_ : w ∈ S₁ ∪ S₂) ↦
-          MeasurableSpace.comap (fun om : Ω' ↦ om w.1) inferInstance) v
+          MeasurableSpace.comap (fun om : Ω' ↦ om w.val) inferInstance) v
           (Finset.mem_union_left S₂ hv),
         iSup₂_le fun v hv ↦ le_iSup₂ (f := fun (w : pastH t) (_ : w ∈ S₁ ∪ S₂) ↦
-          MeasurableSpace.comap (fun om : Ω' ↦ om w.1) inferInstance) v
+          MeasurableSpace.comap (fun om : Ω' ↦ om w.val) inferInstance) v
           (Finset.mem_union_right S₁ hv)⟩
     rw [hℱ_eq]
     exact (indep_iSup_of_directed_le (fun S ↦ (hInd_fin S).symm)
-      (fun S ↦ iSup₂_le fun v _ ↦ (measurable_pi_apply v.1).comap_le)
+      (fun S ↦ iSup₂_le fun v _ ↦ (measurable_pi_apply v.val).comap_le)
       (measurable_pi_apply u₀).comap_le hdir).symm
 
 /-- On a product probability space `(Ω × Ω', μ.prod μ')`, a random variable `f ∘ Prod.snd`

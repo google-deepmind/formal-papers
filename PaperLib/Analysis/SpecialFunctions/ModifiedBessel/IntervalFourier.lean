@@ -1,6 +1,6 @@
 module
 
-public import TauCeti.Analysis.SpecialFunctions.BesselI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 
 import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.FirstKind
 import Mathlib.Analysis.SpecialFunctions.Sqrt
@@ -40,6 +40,11 @@ strict-positivity bounds.
   `Real.integral_besselI_zero_sqrt_eq_two_mul_iff`,
   `Real.two_mul_lt_integral_besselI_zero_sqrt_iff`:
   explicit `a = 1, K = 1` evaluations and `K = 0` vs `K ≠ 0` sharp dichotomy.
+
+## References
+
+* Manfred Marvin Marchione, Enzo Orsingher, *On a planar random motion with asymptotically
+  correlated components*, arXiv:2408.01825 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -33,6 +33,11 @@ Archdeacon–Dinitz–Donovan–Yazıcı existence spectrum for shiftable square
   `4 ∣ k`.
 - `BlockDesign.exists_isShiftableHeffterArray_even_two_mod_four`: shiftable `H(n; k)` for even `n`,
   `6 ≤ k ≤ n`, and `k % 4 = 2`.
+
+## References
+
+* Marco Buratti, Anita Pasotti, *Shiftable Heffter spaces*, arXiv:2412.15685 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -235,19 +240,19 @@ private noncomputable def block2x2Matrix {m l : ℕ} (_hm : 0 < m)
     (d : Fin l → ℕ) (T : Fin l → Fin 2 → Fin 2 → ℤ) :
     Matrix (Fin (2 * m)) (Fin (2 * m)) (Option ℤ) :=
   Matrix.of fun i j ↦
-    let bi : Fin m := ⟨i.1 / 2, by omega⟩
-    let bj : Fin m := ⟨j.1 / 2, by omega⟩
-    let u : Fin 2 := ⟨i.1 % 2, by omega⟩
-    let v : Fin 2 := ⟨j.1 % 2, by omega⟩
+    let bi : Fin m := ⟨i.val / 2, by omega⟩
+    let bj : Fin m := ⟨j.val / 2, by omega⟩
+    let u : Fin 2 := ⟨i.val % 2, by omega⟩
+    let v : Fin 2 := ⟨j.val % 2, by omega⟩
     if h : ∃ c : Fin l, cyclicDiag bi bj = d c then
-      some (heffterShift (4 * l * bi.1) (T h.choose u v))
+      some (heffterShift (4 * l * bi.val) (T h.choose u v))
     else
       none
 
 private lemma isSome_block2x2Matrix_iff {m l : ℕ} (hm : 0 < m)
     (d : Fin l → ℕ) (T : Fin l → Fin 2 → Fin 2 → ℤ) (i j : Fin (2 * m)) :
     (block2x2Matrix hm d T i j).isSome ↔
-      ∃ c : Fin l, cyclicDiag (⟨i.1 / 2, by omega⟩ : Fin m) ⟨j.1 / 2, by omega⟩ = d c := by
+      ∃ c : Fin l, cyclicDiag (⟨i.val / 2, by omega⟩ : Fin m) ⟨j.val / 2, by omega⟩ = d c := by
   simp only [block2x2Matrix, Matrix.of_apply]
   split_ifs with h
   · exact ⟨fun _ ↦ h, fun _ ↦ rfl⟩
@@ -256,10 +261,10 @@ private lemma isSome_block2x2Matrix_iff {m l : ℕ} (hm : 0 < m)
 private lemma block2x2Matrix_eq_some {m l : ℕ} (hm : 0 < m)
     {d : Fin l → ℕ} (hd_inj : Function.Injective d)
     (T : Fin l → Fin 2 → Fin 2 → ℤ) {i j : Fin (2 * m)} {c : Fin l}
-    (hc : cyclicDiag (⟨i.1 / 2, by omega⟩ : Fin m) ⟨j.1 / 2, by omega⟩ = d c) :
+    (hc : cyclicDiag (⟨i.val / 2, by omega⟩ : Fin m) ⟨j.val / 2, by omega⟩ = d c) :
     block2x2Matrix hm d T i j =
-      some (heffterShift (4 * l * (i.1 / 2))
-        (T c ⟨i.1 % 2, by omega⟩ ⟨j.1 % 2, by omega⟩)) := by
+      some (heffterShift (4 * l * (i.val / 2))
+        (T c ⟨i.val % 2, by omega⟩ ⟨j.val % 2, by omega⟩)) := by
   simp only [block2x2Matrix, Matrix.of_apply]
   split_ifs with h
   · congr 2
@@ -293,18 +298,18 @@ private lemma isShiftableHeffterArray_block2x2Matrix {m l : ℕ} (hm : 0 < m) (h
   have hn : 0 < 2 * m := by omega
   have hk : 0 < 2 * l := by omega
   let rowCol : Fin (2 * m) → Fin l × Fin 2 → Fin (2 * m) := fun i p ↦
-    ⟨2 * (((i.1 / 2) + d p.1) % m) + p.2.1, by
-      have := Nat.mod_lt ((i.1 / 2) + d p.1) hm
-      have := p.2.2
+    ⟨2 * (((i.val / 2) + d p.1) % m) + p.2.val, by
+      have := Nat.mod_lt ((i.val / 2) + d p.1) hm
+      have := p.2.isLt
       omega⟩
   have hrowCol_inj : ∀ i : Fin (2 * m), Function.Injective (rowCol i) := by
     intro i p₁ p₂ heq
     have hval := congrArg Fin.val heq
     dsimp only [rowCol] at hval
-    have hp2 : p₁.2 = p₂.2 := Fin.ext (by have := p₁.2.2; have := p₂.2.2; omega)
-    have hdiv : ((i.1 / 2) + d p₁.1) % m = ((i.1 / 2) + d p₂.1) % m := by
-      have := p₁.2.2; have := p₂.2.2; omega
-    let bi : Fin m := ⟨i.1 / 2, by omega⟩
+    have hp2 : p₁.2 = p₂.2 := Fin.ext (by have := p₁.2.isLt; have := p₂.2.isLt; omega)
+    have hdiv : ((i.val / 2) + d p₁.1) % m = ((i.val / 2) + d p₂.1) % m := by
+      have := p₁.2.isLt; have := p₂.2.isLt; omega
+    let bi : Fin m := ⟨i.val / 2, by omega⟩
     have hc := inj_row_colMap hd_lt hd_inj bi (Fin.ext hdiv)
     exact Prod.ext hc hp2
   have hrow_filt : ∀ i : Fin (2 * m),
@@ -312,48 +317,48 @@ private lemma isShiftableHeffterArray_block2x2Matrix {m l : ℕ} (hm : 0 < m) (h
     intro i
     ext j
     simp only [M, mem_filter, mem_univ, true_and, isSome_block2x2Matrix_iff, mem_image]
-    let bi : Fin m := ⟨i.1 / 2, by omega⟩
-    let bj : Fin m := ⟨j.1 / 2, by omega⟩
+    let bi : Fin m := ⟨i.val / 2, by omega⟩
+    let bj : Fin m := ⟨j.val / 2, by omega⟩
     refine ⟨?_, ?_⟩
     · rintro ⟨c, hc⟩
-      have hbj : bj.1 = (bi.1 + d c) % m := (cyclicDiag_col_iff bi bj (hd_lt c)).mp hc
-      refine ⟨(c, ⟨j.1 % 2, by omega⟩), ?_⟩
+      have hbj : bj.val = (bi.val + d c) % m := (cyclicDiag_col_iff bi bj (hd_lt c)).mp hc
+      refine ⟨(c, ⟨j.val % 2, by omega⟩), ?_⟩
       apply Fin.ext
       dsimp [rowCol, bi, bj] at hbj ⊢
       omega
     · rintro ⟨⟨c, v⟩, rfl⟩
-      refine ⟨c, (cyclicDiag_col_iff bi ⟨(rowCol i (c, v)).1 / 2, by omega⟩ (hd_lt c)).mpr ?_⟩
+      refine ⟨c, (cyclicDiag_col_iff bi ⟨(rowCol i (c, v)).val / 2, by omega⟩ (hd_lt c)).mpr ?_⟩
       dsimp [rowCol, bi]
-      have := v.2
+      have := v.isLt
       omega
   have hrow_eval : ∀ (i : Fin (2 * m)) (p : Fin l × Fin 2),
       (M i (rowCol i p)).getD 0 =
-        heffterShift (4 * l * (i.1 / 2)) (T p.1 ⟨i.1 % 2, by omega⟩ p.2) := by
+        heffterShift (4 * l * (i.val / 2)) (T p.1 ⟨i.val % 2, by omega⟩ p.2) := by
     intro i p
-    let bi : Fin m := ⟨i.1 / 2, by omega⟩
-    let bj : Fin m := ⟨(rowCol i p).1 / 2, by omega⟩
+    let bi : Fin m := ⟨i.val / 2, by omega⟩
+    let bj : Fin m := ⟨(rowCol i p).val / 2, by omega⟩
     have hc : cyclicDiag bi bj = d p.1 := by
       apply (cyclicDiag_col_iff bi bj (hd_lt p.1)).mpr
       dsimp [rowCol, bi, bj]
-      have := p.2.2
+      have := p.2.isLt
       omega
-    have heq_v : (⟨(rowCol i p).1 % 2, by omega⟩ : Fin 2) = p.2 :=
-      Fin.ext (by dsimp [rowCol]; have := p.2.2; omega)
+    have heq_v : (⟨(rowCol i p).val % 2, by omega⟩ : Fin 2) = p.2 :=
+      Fin.ext (by dsimp [rowCol]; have := p.2.isLt; omega)
     dsimp only [M]
     rw [block2x2Matrix_eq_some hm hd_inj T hc, heq_v, Option.getD_some]
   let colRow : Fin (2 * m) → Fin l × Fin 2 → Fin (2 * m) := fun j p ↦
-    ⟨2 * (((j.1 / 2) + m - d p.1) % m) + p.2.1, by
-      have := Nat.mod_lt ((j.1 / 2) + m - d p.1) hm
-      have := p.2.2
+    ⟨2 * (((j.val / 2) + m - d p.1) % m) + p.2.val, by
+      have := Nat.mod_lt ((j.val / 2) + m - d p.1) hm
+      have := p.2.isLt
       omega⟩
   have hcolRow_inj : ∀ j : Fin (2 * m), Function.Injective (colRow j) := by
     intro j p₁ p₂ heq
     have hval := congrArg Fin.val heq
     dsimp only [colRow] at hval
-    have hp2 : p₁.2 = p₂.2 := Fin.ext (by have := p₁.2.2; have := p₂.2.2; omega)
-    have hdiv : ((j.1 / 2) + m - d p₁.1) % m = ((j.1 / 2) + m - d p₂.1) % m := by
-      have := p₁.2.2; have := p₂.2.2; omega
-    let bj : Fin m := ⟨j.1 / 2, by omega⟩
+    have hp2 : p₁.2 = p₂.2 := Fin.ext (by have := p₁.2.isLt; have := p₂.2.isLt; omega)
+    have hdiv : ((j.val / 2) + m - d p₁.1) % m = ((j.val / 2) + m - d p₂.1) % m := by
+      have := p₁.2.isLt; have := p₂.2.isLt; omega
+    let bj : Fin m := ⟨j.val / 2, by omega⟩
     have hc := inj_col_rowMap hd_lt hd_inj bj (Fin.ext hdiv)
     exact Prod.ext hc hp2
   have hcol_filt : ∀ j : Fin (2 * m),
@@ -361,34 +366,34 @@ private lemma isShiftableHeffterArray_block2x2Matrix {m l : ℕ} (hm : 0 < m) (h
     intro j
     ext i
     simp only [M, mem_filter, mem_univ, true_and, isSome_block2x2Matrix_iff, mem_image]
-    let bi : Fin m := ⟨i.1 / 2, by omega⟩
-    let bj : Fin m := ⟨j.1 / 2, by omega⟩
+    let bi : Fin m := ⟨i.val / 2, by omega⟩
+    let bj : Fin m := ⟨j.val / 2, by omega⟩
     refine ⟨?_, ?_⟩
     · rintro ⟨c, hc⟩
-      have hbi : bi.1 = (bj.1 + m - d c) % m := (cyclicDiag_row_iff bi bj (hd_lt c)).mp hc
-      refine ⟨(c, ⟨i.1 % 2, by omega⟩), ?_⟩
+      have hbi : bi.val = (bj.val + m - d c) % m := (cyclicDiag_row_iff bi bj (hd_lt c)).mp hc
+      refine ⟨(c, ⟨i.val % 2, by omega⟩), ?_⟩
       apply Fin.ext
       dsimp [colRow, bi, bj] at hbi ⊢
       omega
     · rintro ⟨⟨c, u⟩, rfl⟩
-      refine ⟨c, (cyclicDiag_row_iff ⟨(colRow j (c, u)).1 / 2, by omega⟩ bj (hd_lt c)).mpr ?_⟩
+      refine ⟨c, (cyclicDiag_row_iff ⟨(colRow j (c, u)).val / 2, by omega⟩ bj (hd_lt c)).mpr ?_⟩
       dsimp [colRow, bj]
-      have := u.2
+      have := u.isLt
       omega
   have hcol_eval : ∀ (j : Fin (2 * m)) (p : Fin l × Fin 2),
       (M (colRow j p) j).getD 0 =
-        heffterShift (4 * l * (((j.1 / 2) + m - d p.1) % m))
-          (T p.1 p.2 ⟨j.1 % 2, by omega⟩) := by
+        heffterShift (4 * l * (((j.val / 2) + m - d p.1) % m))
+          (T p.1 p.2 ⟨j.val % 2, by omega⟩) := by
     intro j p
-    let bi : Fin m := ⟨(colRow j p).1 / 2, by omega⟩
-    let bj : Fin m := ⟨j.1 / 2, by omega⟩
-    have hbi_eq : (colRow j p).1 / 2 = ((j.1 / 2) + m - d p.1) % m := by
+    let bi : Fin m := ⟨(colRow j p).val / 2, by omega⟩
+    let bj : Fin m := ⟨j.val / 2, by omega⟩
+    have hbi_eq : (colRow j p).val / 2 = ((j.val / 2) + m - d p.1) % m := by
       dsimp [colRow]
-      have := p.2.2
+      have := p.2.isLt
       omega
     have hc : cyclicDiag bi bj = d p.1 := (cyclicDiag_row_iff bi bj (hd_lt p.1)).mpr hbi_eq
-    have heq_u : (⟨(colRow j p).1 % 2, by omega⟩ : Fin 2) = p.2 :=
-      Fin.ext (by dsimp [colRow]; have := p.2.2; omega)
+    have heq_u : (⟨(colRow j p).val % 2, by omega⟩ : Fin 2) = p.2 :=
+      Fin.ext (by dsimp [colRow]; have := p.2.isLt; omega)
     dsimp only [M]
     rw [block2x2Matrix_eq_some hm hd_inj T hc, heq_u, hbi_eq, Option.getD_some]
   refine IsShiftableHeffterArray.of_cells_surj hn hk ⟨l, by ring⟩
@@ -409,8 +414,8 @@ private lemma isShiftableHeffterArray_block2x2Matrix {m l : ℕ} (hm : 0 < m) (h
       | some y => exact False.elim (hj ⟨mem_univ j, by rw [h]; rfl⟩)
     rw [← hsub, hrow_filt i, sum_image fun p₁ _ p₂ _ heq ↦ hrowCol_inj i heq]
     simp_rw [hrow_eval i]
-    let u : Fin 2 := ⟨i.1 % 2, by omega⟩
-    let s := 4 * l * (i.1 / 2)
+    let u : Fin 2 := ⟨i.val % 2, by omega⟩
+    let s := 4 * l * (i.val / 2)
     have hpart := (sum_filter_add_sum_filter_not (univ : Finset (Fin l × Fin 2))
       (fun p ↦ 0 < T p.1 u p.2) (fun p ↦ heffterShift s (T p.1 u p.2))).symm
     have hsp : ∑ p ∈ univ.filter (fun p : Fin l × Fin 2 ↦ 0 < T p.1 u p.2),
@@ -443,16 +448,16 @@ private lemma isShiftableHeffterArray_block2x2Matrix {m l : ℕ} (hm : 0 < m) (h
     simp_rw [hcol_eval j]
     rw [Fintype.sum_prod_type]
     have hinner : ∀ c : Fin l,
-        (∑ u : Fin 2, heffterShift (4 * l * (((j.1 / 2) + m - d c) % m))
-          (T c u ⟨j.1 % 2, by omega⟩)) =
-        T c 0 ⟨j.1 % 2, by omega⟩ + T c 1 ⟨j.1 % 2, by omega⟩ := by
+        (∑ u : Fin 2, heffterShift (4 * l * (((j.val / 2) + m - d c) % m))
+          (T c u ⟨j.val % 2, by omega⟩)) =
+        T c 0 ⟨j.val % 2, by omega⟩ + T c 1 ⟨j.val % 2, by omega⟩ := by
       intro c
       rw [Fin.sum_univ_two]
-      exact heffterShift_opp_add _ (hT_col_opp c ⟨j.1 % 2, by omega⟩)
+      exact heffterShift_opp_add _ (hT_col_opp c ⟨j.val % 2, by omega⟩)
     simp_rw [hinner]
-    exact hT_col_sum ⟨j.1 % 2, by omega⟩
+    exact hT_col_sum ⟨j.val % 2, by omega⟩
   · have hfeq : (univ.filter fun j : Fin (2 * m) ↦ (M i j).isSome ∧ 0 < (M i j).getD 0) =
-        (univ.filter fun p : Fin l × Fin 2 ↦ 0 < T p.1 ⟨i.1 % 2, by omega⟩ p.2).image
+        (univ.filter fun p : Fin l × Fin 2 ↦ 0 < T p.1 ⟨i.val % 2, by omega⟩ p.2).image
           (rowCol i) := by
       ext j
       simp only [mem_filter, mem_univ, true_and, mem_image]
@@ -470,10 +475,10 @@ private lemma isShiftableHeffterArray_block2x2Matrix {m l : ℕ} (hm : 0 < m) (h
             rw [hrow_filt i]; exact mem_image_of_mem _ (mem_univ p)
           exact (mem_filter.mp this).2
         exact ⟨hjs, by rw [hrow_eval i p, heffterShift_pos_iff]; exact hpos⟩
-    rw [hfeq, card_image_of_injective _ (hrowCol_inj i), hT_row_pos ⟨i.1 % 2, by omega⟩]
+    rw [hfeq, card_image_of_injective _ (hrowCol_inj i), hT_row_pos ⟨i.val % 2, by omega⟩]
     omega
   · have hfeq : (univ.filter fun i : Fin (2 * m) ↦ (M i j).isSome ∧ 0 < (M i j).getD 0) =
-        (univ.filter fun p : Fin l × Fin 2 ↦ 0 < T p.1 p.2 ⟨j.1 % 2, by omega⟩).image
+        (univ.filter fun p : Fin l × Fin 2 ↦ 0 < T p.1 p.2 ⟨j.val % 2, by omega⟩).image
           (colRow j) := by
       ext i
       simp only [mem_filter, mem_univ, true_and, mem_image]
@@ -493,8 +498,8 @@ private lemma isShiftableHeffterArray_block2x2Matrix {m l : ℕ} (hm : 0 < m) (h
         exact ⟨his, by rw [hcol_eval j p, heffterShift_pos_iff]; exact hpos⟩
     rw [hfeq, card_image_of_injective _ (hcolRow_inj j)]
     have hcard_col :
-        #(univ.filter fun p : Fin l × Fin 2 ↦ 0 < T p.1 p.2 ⟨j.1 % 2, by omega⟩) = l := by
-      let v : Fin 2 := ⟨j.1 % 2, by omega⟩
+        #(univ.filter fun p : Fin l × Fin 2 ↦ 0 < T p.1 p.2 ⟨j.val % 2, by omega⟩) = l := by
+      let v : Fin 2 := ⟨j.val % 2, by omega⟩
       let pick : Fin l → Fin l × Fin 2 := fun c ↦
         if 0 < T c 0 v then (c, 0) else (c, 1)
       have hpick_inj : Function.Injective pick := fun c₁ c₂ heq ↦ by
@@ -528,14 +533,14 @@ private lemma isShiftableHeffterArray_block2x2Matrix {m l : ℕ} (hm : 0 < m) (h
     split_ifs at hM with h
     injection hM with hsh
     rw [← hsh]
-    have hTb := hT_bound h.choose ⟨i.1 % 2, by omega⟩ ⟨j.1 % 2, by omega⟩
-    have hnz : T h.choose ⟨i.1 % 2, by omega⟩ ⟨j.1 % 2, by omega⟩ ≠ 0 := by omega
+    have hTb := hT_bound h.choose ⟨i.val % 2, by omega⟩ ⟨j.val % 2, by omega⟩
+    have hnz : T h.choose ⟨i.val % 2, by omega⟩ ⟨j.val % 2, by omega⟩ ≠ 0 := by omega
     rw [natAbs_heffterShift _ hnz]
-    have hbi_lt : i.1 / 2 < m := by omega
+    have hbi_lt : i.val / 2 < m := by omega
     have hmul_eq : (2 * m) * (2 * l) = 4 * l * m := by ring
     rw [hmul_eq]
     refine ⟨by omega, ?_⟩
-    have hle : 4 * l * (i.1 / 2 + 1) ≤ 4 * l * m := Nat.mul_le_mul_left _ (by omega)
+    have hle : 4 * l * (i.val / 2 + 1) ≤ 4 * l * m := Nat.mul_le_mul_left _ (by omega)
     linarith
   · have hmul_eq : (2 * m) * (2 * l) = m * (4 * l) := by ring
     let a := (w - 1) / (4 * l)
@@ -548,11 +553,11 @@ private lemma isShiftableHeffterArray_block2x2Matrix {m l : ℕ} (hm : 0 < m) (h
       dsimp [a, rem]
       omega
     obtain ⟨c, u, v, hTabs⟩ := hT_surj rem (by omega) (by omega)
-    let iFin : Fin (2 * m) := ⟨2 * a + u.1, by have := u.2; omega⟩
+    let iFin : Fin (2 * m) := ⟨2 * a + u.val, by have := u.isLt; omega⟩
     let jFin : Fin (2 * m) := rowCol iFin (c, v)
-    have hi_div : iFin.1 / 2 = a := by dsimp [iFin]; have := u.2; omega
-    have hi_mod : (⟨iFin.1 % 2, by omega⟩ : Fin 2) = u :=
-      Fin.ext (by dsimp [iFin]; have := u.2; omega)
+    have hi_div : iFin.val / 2 = a := by dsimp [iFin]; have := u.isLt; omega
+    have hi_mod : (⟨iFin.val % 2, by omega⟩ : Fin 2) = u :=
+      Fin.ext (by dsimp [iFin]; have := u.isLt; omega)
     have hjs : (M iFin jFin).isSome := by
       have : jFin ∈ univ.filter (fun j ↦ (M iFin j).isSome) := by
         rw [hrow_filt iFin]; exact mem_image_of_mem _ (mem_univ (c, v))
@@ -582,7 +587,7 @@ private lemma exists_shiftable_block2x2_six {m : ℕ} (hm : 3 ≤ m) :
     ∃ A : Matrix (Fin (2 * m)) (Fin (2 * m)) (Option ℤ),
       IsShiftableHeffterArray (2 * m) 6 A ∧
         ∀ i j : Fin (2 * m), (A i j).isSome ↔
-          cyclicDiag (⟨i.1 / 2, by omega⟩ : Fin m) ⟨j.1 / 2, by omega⟩ < 3 := by
+          cyclicDiag (⟨i.val / 2, by omega⟩ : Fin m) ⟨j.val / 2, by omega⟩ < 3 := by
   let d : Fin 3 → ℕ := ![0, 1, 2]
   have hd_lt : ∀ c : Fin 3, d c < m := by intro c; fin_cases c <;> simp [d] <;> omega
   have hd_inj : Function.Injective d := by
@@ -605,9 +610,9 @@ private lemma exists_shiftable_block2x2_six {m : ℕ} (hm : 3 ≤ m) :
     fin_cases c <;> simp [d] at hc <;> omega
   · intro hlt
     have hcases :
-        cyclicDiag (⟨i.1 / 2, by omega⟩ : Fin m) ⟨j.1 / 2, by omega⟩ = 0 ∨
-        cyclicDiag (⟨i.1 / 2, by omega⟩ : Fin m) ⟨j.1 / 2, by omega⟩ = 1 ∨
-        cyclicDiag (⟨i.1 / 2, by omega⟩ : Fin m) ⟨j.1 / 2, by omega⟩ = 2 := by omega
+        cyclicDiag (⟨i.val / 2, by omega⟩ : Fin m) ⟨j.val / 2, by omega⟩ = 0 ∨
+        cyclicDiag (⟨i.val / 2, by omega⟩ : Fin m) ⟨j.val / 2, by omega⟩ = 1 ∨
+        cyclicDiag (⟨i.val / 2, by omega⟩ : Fin m) ⟨j.val / 2, by omega⟩ = 2 := by omega
     rcases hcases with h0 | h1 | h2
     · exact ⟨0, h0⟩
     · exact ⟨1, h1⟩
@@ -617,7 +622,7 @@ private lemma exists_shiftable_block2x2_four_at {m a : ℕ} (hab : a + 1 < m) :
     ∃ A : Matrix (Fin (2 * m)) (Fin (2 * m)) (Option ℤ),
       IsShiftableHeffterArray (2 * m) 4 A ∧
         ∀ i j : Fin (2 * m), (A i j).isSome ↔
-          cyclicDiag (⟨i.1 / 2, by omega⟩ : Fin m) ⟨j.1 / 2, by omega⟩ ∈
+          cyclicDiag (⟨i.val / 2, by omega⟩ : Fin m) ⟨j.val / 2, by omega⟩ ∈
             ({a, a + 1} : Finset ℕ) := by
   let d : Fin 2 → ℕ := ![a, a + 1]
   have hd_lt : ∀ c : Fin 2, d c < m := by intro c; fin_cases c <;> simp [d] <;> omega
@@ -644,7 +649,7 @@ private lemma exists_shiftable_six_add_four_mul (m : ℕ) :
       ∃ A : Matrix (Fin (2 * m)) (Fin (2 * m)) (Option ℤ),
         IsShiftableHeffterArray (2 * m) (6 + 4 * q) A ∧
           ∀ i j : Fin (2 * m), (A i j).isSome ↔
-            cyclicDiag (⟨i.1 / 2, by omega⟩ : Fin m) ⟨j.1 / 2, by omega⟩ < 3 + 2 * q
+            cyclicDiag (⟨i.val / 2, by omega⟩ : Fin m) ⟨j.val / 2, by omega⟩ < 3 + 2 * q
   | 0, hm => by
     obtain ⟨A, hA, hsupp⟩ := exists_shiftable_block2x2_six (by omega)
     exact ⟨A, by simpa using hA, by simpa using hsupp⟩

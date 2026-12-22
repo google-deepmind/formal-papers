@@ -37,9 +37,15 @@ This module complements `PaperLib.Topology.FixedPoint.JungckContraction`,
   `isSeqWeakCompatible_antonyMapT_antonyMapA`,
   `not_isSeqWeakCompatible_antonyMapA_antonyMapT`,
   `weaklyCompatible_antonyMapA_antonyMapT`, `existsUnique_isCommonFixedPt_antonyMap`.
+
+## References
+
+* Babu G. V. R., Alemayehu G. Negash, Meaza F. Bogale, *Common Fixed Points for Weakly
+  Compatible Mappings via Bivariate Auxiliary Functions*, arXiv:2508.08260 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set
 open scoped Topology
@@ -53,6 +59,7 @@ section CoincidenceAndCommonFixedPts
 variable {α β : Type*}
 
 /-- The set of coincidence points `{x | A x = T x}` of two maps `A, T : α → β`. -/
+@[expose]
 def coincidencePts (A T : α → β) : Set α := {x | IsCoincidencePt A T x}
 
 /-- Unfolding identity for `Function.coincidencePts`. -/
@@ -103,6 +110,7 @@ theorem IsCommonFixedPt.iterate {A T : α → α} {x : α}
   ⟨h.1.iterate m, h.2.iterate n⟩
 
 /-- The set of common fixed points of `A, T : α → α`. -/
+@[expose]
 def commonFixedPts (A T : α → α) : Set α := {x | IsCommonFixedPt A T x}
 
 /-- Unfolding identity for `Function.commonFixedPts`. -/
@@ -131,7 +139,7 @@ variable {α : Type*}
 /-- Equivalence between `Function.WeaklyCompatible` and `Function.AreWeaklyCompatible`. -/
 theorem weaklyCompatible_iff_areWeaklyCompatible {A T : α → α} :
     WeaklyCompatible A T ↔ AreWeaklyCompatible A T :=
-  ⟨fun h x hx ↦ h x hx.eq, fun h x hx ↦ h x hx⟩
+  Iff.rfl
 
 /-- Coincidence-value promotion under weak compatibility: if `A u = z` and `T u = z`, then `z` is
 itself a coincidence point (`A z = T z`). -/
@@ -190,7 +198,7 @@ possess a unique point of coincidence, then they possess a unique common fixed p
 theorem WeaklyCompatible.existsUnique_isCommonFixedPt {A T : α → α}
     (h : WeaklyCompatible A T) (huniq : ∃! z, IsPointOfCoincidence A T z) :
     ∃! z, IsCommonFixedPt A T z :=
-  (weaklyCompatible_iff_areWeaklyCompatible.mp h).existsUnique_common_fixedPt huniq
+  AreWeaklyCompatible.existsUnique_common_fixedPt h huniq
 
 end WeaklyCompatibleBridge
 
@@ -203,6 +211,7 @@ section SeqWeakCompatibility
 /-- Antony's sequential weak compatibility: the ordered pair `(T, A)` of self-maps on a topological
 space `X` is *sequentially weak compatible* if `A (T (u n)) → T t` whenever `A (u n) → t`,
 `T (u n) → t`, `T (A (u n)) → T t`, and `T (T (u n)) → T t`. -/
+@[expose]
 def IsSeqWeakCompatible {X : Type*} [TopologicalSpace X] (T A : X → X) : Prop :=
   ∀ (u : ℕ → X) (t : X),
     Tendsto (fun n ↦ A (u n)) atTop (nhds t) →
@@ -301,6 +310,7 @@ section AntonyCounterexample
 
 /-- First self-map in Antony's separating counterexample on `ℝ`, taking the three values
 `10 / 32`, `3 / 8`, and `1` on `(-∞, 3 / 8)`, `[3 / 8, 1 / 2)`, and `[1 / 2, ∞)` respectively. -/
+@[expose]
 noncomputable def antonyMapT (x : ℝ) : ℝ :=
   if x < 3 / 8 then 10 / 32 else if x < 1 / 2 then 3 / 8 else 1
 
@@ -340,6 +350,7 @@ theorem antonyMapT_of_inv_le {x : ℝ} (hx : 2⁻¹ ≤ x) : antonyMapT x = 1 :=
 
 /-- Second self-map in Antony's separating counterexample on `ℝ`, piecewise constant/affine on
 `(-∞, 3 / 8)`, `[3 / 8, 1 / 2)`, and `[1 / 2, ∞)`. -/
+@[expose]
 noncomputable def antonyMapA (x : ℝ) : ℝ :=
   if x < 3 / 8 then 11 / 32 else if x < 1 / 2 then (1 + x) / 4 else (1 + x) / 2
 

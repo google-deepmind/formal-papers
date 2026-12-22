@@ -52,6 +52,11 @@ summation (summation by parts), and deduces the symbol row inequalities for rigi
   `Nat.Partition.classicalSymbolD_beta_succ_le_alpha`,
   `Nat.Partition.classicalSymbolC_beta_le_alpha_of_odd_tailCounts`,
   `Nat.Partition.classicalSymbolC_alpha_le_beta_of_even_tailCounts`.
+
+## References
+
+* Bao Shou, Qiao Wu, *Construction of the Symbol Invariant of Partition*, arXiv:1708.07090
+  (2017) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

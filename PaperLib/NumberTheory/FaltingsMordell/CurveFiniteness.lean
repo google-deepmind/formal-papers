@@ -4,7 +4,13 @@ public import PaperLib.AlgebraicGeometry.RationalPoint.Basic
 public import PaperLib.Meta.Megatheorem
 public import Mathlib.Topology.Compactification.OnePoint.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
-public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Basic
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.ClosedPoints
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.EffectiveDivisors
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.FiniteCover
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.PointedPrestable
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Prestable
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.SeparatingCover
 public import TauCeti.AlgebraicGeometry.EllipticCurve.CanonicalHeight.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MordellWeil.WorkedExamples.Curve37a1
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Points
@@ -150,6 +156,8 @@ axioms):
   New York, 1977, DOI `10.1007/978-1-4757-3849-0`.
 - J. H. Silverman, *The Arithmetic of Elliptic Curves*, 2nd ed., Graduate Texts in Mathematics,
   Vol. 106, Springer, New York, 2009, DOI `10.1007/978-0-387-09494-6`.
+* Hisaaki Endo, Kazunori Iwaki, Andrei Pajitnov, *Cappell-Shaneson polynomials*,
+  arXiv:2507.10885 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -1125,11 +1133,12 @@ theorem finite_rationalPoint_of_finite (K : Type u) [Field K] [Finite K]
   choose U hU hpU using hex
   obtain ⟨s, hs⟩ := CompactSpace.elim_nhds_subcover (fun x : X ↦ (U x : Set X))
     fun x ↦ (U x).isOpen.mem_nhds (hpU x)
-  have _ (x : s) : Finite (((hU x.1).fromSpec ≫ (X ↘ Spec (.of K))).RationalPoint K) :=
-    finite_rationalPoint_affine_open (hU x.1)
-  let F : (Σ x : s, ((hU x.1).fromSpec ≫ (X ↘ Spec (.of K))).RationalPoint K) →
+  have _ (x : s) : Finite (((hU x.val).fromSpec ≫ (X ↘ Spec (.of K))).RationalPoint K) :=
+    finite_rationalPoint_affine_open (hU x.val)
+  let F : (Σ x : s, ((hU x.val).fromSpec ≫ (X ↘ Spec (.of K))).RationalPoint K) →
       (X ↘ Spec (.of K)).RationalPoint K :=
-    fun xu ↦ Scheme.Hom.RationalPoint.map (rfl : (hU xu.1.1).fromSpec ≫ (X ↘ Spec (.of K)) = _) xu.2
+    fun xu ↦ Scheme.Hom.RationalPoint.map (rfl : (hU xu.1.val).fromSpec ≫ (X ↘ Spec (.of K)) =
+        _) xu.2
   refine Finite.of_surjective F fun pt ↦ ?_
   let p := pt.hom (IsLocalRing.closedPoint K)
   have hp_mem : p ∈ ⋃ x ∈ s, (U x : Set X) := hs.symm ▸ Set.mem_univ p

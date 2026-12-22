@@ -34,6 +34,8 @@ bound.
   DOI: `10.1137/S0097539704447304`.
 * B. Garnett, *Small deviations of sums of independent random variables*, J. Combin. Theory Ser. A
   **169** (2020), 105119, Theorem 1.1, DOI: `10.1016/j.jcta.2019.105119`.
+* Pavel Yaskov, *Marchenko-Pastur law for a random tensor model*, arXiv:2111.04296 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

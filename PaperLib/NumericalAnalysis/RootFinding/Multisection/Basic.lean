@@ -80,6 +80,8 @@ counts, and concrete witnesses on $f(x) = x^2 - 2$ over $[1, 2]$.
   1994, ISBN `978-0-486-66029-5`.
 - E. Süli and D. F. Mayers, *An Introduction to Numerical Analysis*, Cambridge University Press,
   2003, DOI `10.1017/cbo9780511801181`.
+* J. S. C. Prentice, *Efficiency of the Multisection Method*, arXiv:2303.03314 (2023) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -151,7 +153,7 @@ section SignChangeSelection
 adjacent index $j \in \{0, \dots, N - 1\}$ satisfies $g(j) g(j + 1) \le 0$. -/
 theorem exists_fin_mul_le_zero_of_mul_le_zero {g : ℕ → ℝ} {N : ℕ}
     (hN : 0 < N) (hg : g 0 * g N ≤ 0) :
-    ∃ j : Fin N, g j.1 * g (j.1 + 1) ≤ 0 := by
+    ∃ j : Fin N, g j.val * g (j.val + 1) ≤ 0 := by
   by_contra hnone
   push Not at hnone
   have hpos : ∀ k : ℕ, 1 ≤ k → k ≤ N → 0 < g 0 * g k := by
@@ -191,7 +193,7 @@ private lemma multisectionIndex_set_nonempty {f : ℝ → ℝ} {N : ℕ} (hN : 0
     rwa [multisectionNode_zero, multisectionNode_self a b hN]
   obtain ⟨j, hj⟩ := exists_fin_mul_le_zero_of_mul_le_zero
     (g := fun j ↦ f (multisectionNode a b N j)) hN hg
-  exact ⟨j.1, j.2, hj⟩
+  exact ⟨j.val, j.isLt, hj⟩
 
 /-- Whenever $0 < N$, `multisectionIndex f N a b` is strictly less than $N$. -/
 theorem multisectionIndex_lt (f : ℝ → ℝ) {N : ℕ} (hN : 0 < N) (a b : ℝ) :

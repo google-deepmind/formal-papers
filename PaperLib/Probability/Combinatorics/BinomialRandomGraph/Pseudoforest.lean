@@ -55,6 +55,11 @@ minimal bicyclic obstructions, and the subcritical Erdős–Rényi pseudoforest 
   `SimpleGraph.hasPseudoforestDensity_and_not_isAcyclic_cycleGraph_four`,
   `SimpleGraph.not_hasPseudoforestDensity_diamond_fin_four`,
   `SimpleGraph.not_hasPseudoforestDensity_top_fin_four`.
+
+## References
+
+* Yihong Wu, Jiaming Xu, Sophie H. Yu, *Testing correlation of unlabeled random graphs*,
+  arXiv:2008.10097 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -125,13 +130,13 @@ theorem HasPseudoforestDensity.of_comap {G : SimpleGraph W} (f : V ↪ W)
     (hG : G.HasPseudoforestDensity) : (G.comap f).HasPseudoforestDensity := fun S ↦ by
   classical
   let eV : (S : Set V) ≃ ((S.map f : Finset W) : Set W) :=
-    { toFun := fun x ↦ ⟨f x.1, by simp⟩
+    { toFun := fun x ↦ ⟨f x.val, by simp⟩
       invFun := fun y ↦
-        ⟨Classical.choose (Finset.mem_map.mp y.2),
-          (Classical.choose_spec (Finset.mem_map.mp y.2)).1⟩
+        ⟨Classical.choose (Finset.mem_map.mp y.property),
+          (Classical.choose_spec (Finset.mem_map.mp y.property)).1⟩
       left_inv := fun x ↦ Subtype.ext (f.injective
-        (Classical.choose_spec (Finset.mem_map.mp (by simp : f x.1 ∈ S.map f))).2)
-      right_inv := fun y ↦ Subtype.ext (Classical.choose_spec (Finset.mem_map.mp y.2)).2 }
+        (Classical.choose_spec (Finset.mem_map.mp (by simp : f x.val ∈ S.map f))).2)
+      right_inv := fun y ↦ Subtype.ext (Classical.choose_spec (Finset.mem_map.mp y.property)).2 }
   let iso : (G.comap f).induce (S : Set V) ≃g G.induce ((S.map f : Finset W) : Set W) :=
     { toEquiv := eV
       map_rel_iff' := fun {_ _} ↦ Iff.rfl }
@@ -175,13 +180,13 @@ theorem hasPseudoforestDensity_of_degree_le_two [Fintype V] {G : SimpleGraph V} 
   let H := G.induce (S : Set V)
   change H.edgeSet.ncard ≤ S.card
   have hdegH : ∀ v : (S : Set V), H.degree v ≤ 2 := fun v ↦ by
-    have hsub : (H.neighborFinset v).image Subtype.val ⊆ G.neighborFinset v.1 := by
+    have hsub : (H.neighborFinset v).image Subtype.val ⊆ G.neighborFinset v.val := by
       intro w hw
       obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hw
-      exact (G.mem_neighborFinset v.1 u.1).mpr ((H.mem_neighborFinset v u).mp hu)
+      exact (G.mem_neighborFinset v.val u.val).mpr ((H.mem_neighborFinset v u).mp hu)
     rw [← card_neighborFinset_eq_degree,
       ← Finset.card_image_of_injective (H.neighborFinset v) Subtype.val_injective]
-    exact (Finset.card_le_card hsub).trans (by rw [card_neighborFinset_eq_degree]; exact hdeg v.1)
+    exact (Finset.card_le_card hsub).trans (by rw [card_neighborFinset_eq_degree]; exact hdeg v.val)
   have hhand := H.sum_degrees_eq_twice_card_edges
   have hsum : ∑ v : (S : Set V), H.degree v ≤ 2 * S.card := by
     calc ∑ v : (S : Set V), H.degree v ≤ ∑ _ : (S : Set V), 2 :=
@@ -243,11 +248,11 @@ private lemma Connected.ncard_edgeSet_induce_add_card_le [Finite W] {C : SimpleG
     induction e' using Sym2.ind with | _ x y =>
     let hhom : T₀ →g T₀' :=
       ⟨f, fun hadj ↦ ⟨f.injective.ne hadj.ne, _, _, hadj, rfl, rfl⟩⟩
-    have hreach : T₀'.Reachable x.1 y.1 := (hT₀_tree.connected x y).map hhom
-    have hle_del : T₀' ≤ T.deleteEdges {s(x.1, y.1)} := fun u v huv ↦
+    have hreach : T₀'.Reachable x.val y.val := (hT₀_tree.connected x y).map hhom
+    have hle_del : T₀' ≤ T.deleteEdges {s(x.val, y.val)} := fun u v huv ↦
       ⟨hT₀'_T huv, fun heq ↦ he_not (by
         have hmem : s(u, v) ∈ T₀'.edgeSet := huv
-        have heq' : s(u, v) = s(x.1, y.1) := heq.1
+        have heq' : s(u, v) = s(x.val, y.val) := heq.1
         rwa [heq'] at hmem)⟩
     exact isBridge_iff.mp (isAcyclic_iff_forall_isBridge.mp hT_tree.isAcyclic heT)
       (hreach.mono hle_del)
@@ -294,18 +299,19 @@ theorem hasPseudoforestDensity_iff_connectedComponent [Finite V] {G : SimpleGrap
       ← H.sum_connectedComponent_ncard_supp]
     refine Finset.sum_le_sum fun k _ ↦ ?_
     obtain ⟨x₀, hx₀⟩ := k.nonempty_supp
-    let c : G.ConnectedComponent := G.connectedComponentMk x₀.1
-    have hk_sub : ∀ y : (S : Set V), y ∈ k.supp → y.1 ∈ c.supp := fun y hy ↦
+    let c : G.ConnectedComponent := G.connectedComponentMk x₀.val
+    have hk_sub : ∀ y : (S : Set V), y ∈ k.supp → y.val ∈ c.supp := fun y hy ↦
       (ConnectedComponent.sound
         ((ConnectedComponent.exact (hx₀.trans hy.symm)).map
           (Embedding.induce (S : Set V)).toHom)).symm
-    let A : Set c.supp := {z : c.supp | ∃ y : (S : Set V), y ∈ k.supp ∧ y.1 = z.1}
+    let A : Set c.supp := {z : c.supp | ∃ y : (S : Set V), y ∈ k.supp ∧ y.val = z.val}
     let eKA : k.supp ≃ A :=
-      { toFun := fun y ↦ ⟨⟨y.1.1, hk_sub y.1 y.2⟩, ⟨y.1, y.2, rfl⟩⟩
-        invFun := fun z ↦ ⟨Classical.choose z.2, (Classical.choose_spec z.2).1⟩
+      { toFun := fun y ↦ ⟨⟨y.val.val, hk_sub y.val y.property⟩, ⟨y.val, y.property, rfl⟩⟩
+        invFun := fun z ↦ ⟨Classical.choose z.property, (Classical.choose_spec z.property).1⟩
         left_inv := fun y ↦ Subtype.ext (Subtype.ext
-          (Classical.choose_spec (⟨y.1, y.2, rfl⟩ : ∃ w : (S : Set V), w ∈ k.supp ∧ w.1 = y.1.1)).2)
-        right_inv := fun z ↦ Subtype.ext (Subtype.ext (Classical.choose_spec z.2).2) }
+          (Classical.choose_spec (⟨y.val, y.property, rfl⟩ : ∃ w : (S : Set V), w ∈ k.supp ∧
+              w.val = y.val.val)).2)
+        right_inv := fun z ↦ Subtype.ext (Subtype.ext (Classical.choose_spec z.property).2) }
     let iso : k.toSimpleGraph ≃g c.toSimpleGraph.induce A :=
       { toEquiv := eKA, map_rel_iff' := fun {_ _} ↦ Iff.rfl }
     have hbound := c.connected_toSimpleGraph.ncard_edgeSet_induce_add_card_le
@@ -363,7 +369,7 @@ theorem hasPseudoforestDensity_iff_component_exists_deleteEdges_isAcyclic [Finit
       by_contra hnot
       have : s(u, v) ∈ c.toSimpleGraph.edgeSet \ T.edgeSet := ⟨huv.1, hnot⟩
       simp [hempty] at this
-    · obtain ⟨e, he⟩ := Set.nonempty_iff_ne_empty.mpr hempty
+    · obtain ⟨e, he⟩ := Set.ne_empty_iff_nonempty.mp hempty
       have heq_s : c.toSimpleGraph.edgeSet \ T.edgeSet = {e} :=
         (Set.eq_of_subset_of_ncard_le (Set.singleton_subset_iff.mpr he)
           (by simpa using hdiff_le) (Set.toFinite _)).symm
@@ -398,12 +404,13 @@ variable {V : Type*}
 
 private lemma edgeSet_ncard_erase_vertex_add_degree {S : Finset V} [DecidableEq V]
     (B : SimpleGraph (S : Set V)) [DecidableRel B.Adj] (v : (S : Set V)) :
-    (B.comap (fun x : ((S.erase v.1 : Finset V) : Set V) ↦
-      ⟨x.1, Finset.mem_of_mem_erase x.2⟩)).edgeSet.ncard + B.degree v = B.edgeSet.ncard := by
-  let S' := S.erase v.1
+    (B.comap (fun x : ((S.erase v.val : Finset V) : Set V) ↦
+      ⟨x.val, Finset.mem_of_mem_erase x.property⟩)).edgeSet.ncard + B.degree v =
+          B.edgeSet.ncard := by
+  let S' := S.erase v.val
   let emb : (S' : Set V) ↪ (S : Set V) :=
-    ⟨fun x ↦ ⟨x.1, Finset.mem_of_mem_erase x.2⟩,
-      fun _ _ h ↦ Subtype.ext (congrArg (fun z : (S : Set V) ↦ z.1) h)⟩
+    ⟨fun x ↦ ⟨x.val, Finset.mem_of_mem_erase x.property⟩,
+      fun _ _ h ↦ Subtype.ext (congrArg (fun z : (S : Set V) ↦ z.val) h)⟩
   let B' := B.comap emb
   have hpart : B.edgeSet = (Sym2.map emb '' B'.edgeSet) ∪ B.incidenceSet v := by
     ext e; constructor
@@ -414,9 +421,11 @@ private lemma edgeSet_ncard_erase_vertex_add_degree {S : Finset V} [DecidableEq 
       · by_cases hvb : v = b
         · subst hvb; exact Or.inr ⟨hab, Sym2.mem_mk_right _ _⟩
         · left
-          have ha' : a.1 ∈ S' := Finset.mem_erase.mpr ⟨fun h ↦ hva (Subtype.ext h.symm), a.2⟩
-          have hb' : b.1 ∈ S' := Finset.mem_erase.mpr ⟨fun h ↦ hvb (Subtype.ext h.symm), b.2⟩
-          exact ⟨s(⟨a.1, ha'⟩, ⟨b.1, hb'⟩), hab, rfl⟩
+          have ha' : a.val ∈ S' :=
+              Finset.mem_erase.mpr ⟨fun h ↦ hva (Subtype.ext h.symm), a.property⟩
+          have hb' : b.val ∈ S' :=
+              Finset.mem_erase.mpr ⟨fun h ↦ hvb (Subtype.ext h.symm), b.property⟩
+          exact ⟨s(⟨a.val, ha'⟩, ⟨b.val, hb'⟩), hab, rfl⟩
     · rintro (⟨e', he', rfl⟩ | ⟨hab, _⟩)
       · induction e' using Sym2.ind with | _ x y => exact he'
       · exact hab
@@ -425,8 +434,8 @@ private lemma edgeSet_ncard_erase_vertex_add_degree {S : Finset V} [DecidableEq 
     rintro _ ⟨e', _, rfl⟩ ⟨_, hvmem⟩
     induction e' using Sym2.ind with | _ x y =>
     rcases Sym2.mem_iff.mp hvmem with h | h
-    · exact (Finset.mem_erase.mp x.2).1 (congrArg (fun z : (S : Set V) ↦ z.1) h).symm
-    · exact (Finset.mem_erase.mp y.2).1 (congrArg (fun z : (S : Set V) ↦ z.1) h).symm
+    · exact (Finset.mem_erase.mp x.property).1 (congrArg (fun z : (S : Set V) ↦ z.val) h).symm
+    · exact (Finset.mem_erase.mp y.property).1 (congrArg (fun z : (S : Set V) ↦ z.val) h).symm
   have hinc : (B.incidenceSet v).ncard = B.degree v := by
     rw [← B.card_incidenceFinset_eq_degree, ← Set.ncard_coe_finset, coe_incidenceFinset]
   change B'.edgeSet.ncard + B.degree v = B.edgeSet.ncard
@@ -478,9 +487,9 @@ theorem not_hasPseudoforestDensity_iff_exists_bicyclic_subgraph {G : SimpleGraph
       interval_cases S.card <;> simp at hchoose
     have hmindeg : ∀ v : (S : Set V), 2 ≤ B.degree v := fun v ↦ by
       by_contra hlt
-      let S' := S.erase v.1
-      let B' := B.comap (fun x : (S' : Set V) ↦ ⟨x.1, Finset.mem_of_mem_erase x.2⟩)
-      have hS'_card : S'.card = k - 1 := by rw [Finset.card_erase_of_mem v.2, hScard]
+      let S' := S.erase v.val
+      let B' := B.comap (fun x : (S' : Set V) ↦ ⟨x.val, Finset.mem_of_mem_erase x.property⟩)
+      have hS'_card : S'.card = k - 1 := by rw [Finset.card_erase_of_mem v.property, hScard]
       have hadd : B'.edgeSet.ncard + B.degree v = B.edgeSet.ncard :=
         edgeSet_ncard_erase_vertex_add_degree B v
       exact hk_min (k - 1) (by omega) ⟨S', B', hS'_card, fun _ _ h ↦ hB_le h, by omega⟩
@@ -506,13 +515,13 @@ theorem not_hasPseudoforestDensity_iff_exists_bicyclic_subgraph {G : SimpleGraph
             Set.ncard_image_of_injective _ Subtype.val_injective]
         let eC : (Sc : Set V) ≃ c.supp :=
           { toFun := fun x ↦
-              ⟨⟨x.1, by
-                  have hx : x.1 ∈ Subtype.val '' c.supp := by rw [← hSc_set]; exact x.2
-                  obtain ⟨y, _, hy⟩ := hx; exact hy ▸ y.2⟩, by
-                have hx : x.1 ∈ Subtype.val '' c.supp := by rw [← hSc_set]; exact x.2
+              ⟨⟨x.val, by
+                  have hx : x.val ∈ Subtype.val '' c.supp := by rw [← hSc_set]; exact x.property
+                  obtain ⟨y, _, hy⟩ := hx; exact hy ▸ y.property⟩, by
+                have hx : x.val ∈ Subtype.val '' c.supp := by rw [← hSc_set]; exact x.property
                 obtain ⟨y, hyc, hy⟩ := hx
-                exact (Subtype.ext hy.symm : (⟨x.1, hy ▸ y.2⟩ : (S : Set V)) = y) ▸ hyc⟩
-            invFun := fun y ↦ ⟨y.1.1, by rw [hSc_set]; exact ⟨y.1, y.2, rfl⟩⟩
+                exact (Subtype.ext hy.symm : (⟨x.val, hy ▸ y.property⟩ : (S : Set V)) = y) ▸ hyc⟩
+            invFun := fun y ↦ ⟨y.val.val, by rw [hSc_set]; exact ⟨y.val, y.property, rfl⟩⟩
             left_inv := fun _ ↦ Subtype.ext rfl
             right_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl) }
         let Bc : SimpleGraph (Sc : Set V) := c.toSimpleGraph.comap eC
@@ -603,7 +612,7 @@ private lemma walk_edgeSet_eq_range_getVert {W : Type*} {H : SimpleGraph W} {u v
     constructor
     · rintro (rfl | ⟨r, rfl⟩)
       · exact ⟨⟨0, Nat.succ_pos _⟩, by simp⟩
-      · exact ⟨⟨r.val + 1, Nat.succ_lt_succ r.2⟩, by simp⟩
+      · exact ⟨⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩, by simp⟩
     · rintro ⟨r, rfl⟩
       cases r using Fin.cases with
       | zero => left; simp
@@ -771,7 +780,7 @@ private lemma exists_bicyclicTrailGraph_le_of_not_hasPseudoforestDensity {G : Si
   obtain ⟨r₀, hr₀_s₀, hr₀_ne0, hr₀_neLast, hr₀_all⟩ := hs₀_interior
   have hr₀_pos : 0 < r₀.val := Nat.pos_of_ne_zero fun h ↦ hr₀_ne0 (Fin.ext h)
   have hr₀_lt : r₀.val < k + 1 := by
-    have := r₀.2; have hne_val : r₀.val ≠ p.length := fun h ↦ hr₀_neLast (Fin.ext h); omega
+    have := r₀.isLt; have hne_val : r₀.val ≠ p.length := fun h ↦ hr₀_neLast (Fin.ext h); omega
   let a : Fin k := ⟨r₀.val - 1, by omega⟩
   let idx : Fin k → Fin (p.length + 1) := fun i ↦
     if i.val < a.val + 1 then ⟨i.val, by omega⟩ else ⟨i.val + 1, by omega⟩
@@ -828,21 +837,21 @@ private lemma exists_bicyclicTrailGraph_le_of_not_hasPseudoforestDensity {G : Si
     (Fintype.bijective_iff_injective_and_card g).mpr
       ⟨hg_inj, by rw [Fintype.card_fin, ← Nat.card_eq_fintype_card, natCard_coe_finset]⟩
   obtain ⟨b, hb⟩ := hg_bij.2 w₀
-  let f : Fin k ↪ V := ⟨fun i ↦ (g i).1, fun _ _ h ↦ hg_inj (Subtype.ext h)⟩
-  have hv_eq : ∀ r : Fin (k + 2), bicyclicTrailVertex hk0 f a b r = (p.getVert r.val).1 := by
+  let f : Fin k ↪ V := ⟨fun i ↦ (g i).val, fun _ _ h ↦ hg_inj (Subtype.ext h)⟩
+  have hv_eq : ∀ r : Fin (k + 2), bicyclicTrailVertex hk0 f a b r = (p.getVert r.val).val := by
     intro r; unfold bicyclicTrailVertex
     split_ifs with h1 h2 h3
     · have hidx_r : (idx ⟨r.val, by omega⟩).val = r.val := by dsimp [idx]; rw [ite_eq_left h1]
-      change (p.getVert (idx ⟨r.val, by omega⟩).val).1 = _; rw [hidx_r]
+      change (p.getVert (idx ⟨r.val, by omega⟩).val).val = _; rw [hidx_r]
     · have hidx0 : (idx ⟨0, hk0⟩).val = 0 := by dsimp only [idx]; rw [ite_eq_left (Nat.succ_pos _)]
       have hr_eq : r.val = r₀.val := by dsimp [a] at h2; omega
       have hget_r₀ : p.getVert r₀.val = u₀ := (Finset.mem_filter.mp hr₀_s₀).2
-      change (p.getVert (idx ⟨0, hk0⟩).val).1 = _; rw [hidx0, Walk.getVert_zero, hr_eq, hget_r₀]
+      change (p.getVert (idx ⟨0, hk0⟩).val).val = _; rw [hidx0, Walk.getVert_zero, hr_eq, hget_r₀]
     · have hidx_r : (idx ⟨r.val - 1, by omega⟩).val = r.val := by
         dsimp only [idx]; rw [ite_eq_right (by omega : ¬ r.val - 1 < a.val + 1)]; dsimp only; omega
-      change (p.getVert (idx ⟨r.val - 1, by omega⟩).val).1 = _; rw [hidx_r]
+      change (p.getVert (idx ⟨r.val - 1, by omega⟩).val).val = _; rw [hidx_r]
     · have hr_last : r.val = p.length := by omega
-      change (g b).1 = _; rw [hb, hr_last, Walk.getVert_length]
+      change (g b).val = _; rw [hb, hr_last, Walk.getVert_length]
   have hedge_range :
       (Set.range fun r : Fin (k + 1) ↦
         s(bicyclicTrailVertex hk0 f a b ⟨r.val, by omega⟩,
@@ -1161,13 +1170,13 @@ private lemma card_filter_inter_image_eq {V : Type*} [Fintype V] [DecidableEq V]
     let mapG : {g : Fin 4 ↪ V // g ∈ S.filter (fun g ↦ Jof g = J)} →
         ((J : Set (Fin 4)) ↪ (A : Set V)) × (((Jᶜ : Finset (Fin 4)) : Set (Fin 4)) → V) :=
       fun ⟨g, hg⟩ ↦
-        (⟨fun i ↦ ⟨g i.1, (Finset.mem_filter.mp
-            (show i.1 ∈ Jof g from (Finset.mem_filter.mp hg).2 ▸ i.2)).2⟩,
-          fun _ _ hij ↦ Subtype.ext (g.injective (congrArg Subtype.val hij))⟩, fun i ↦ g i.1)
+        (⟨fun i ↦ ⟨g i.val, (Finset.mem_filter.mp
+            (show i.val ∈ Jof g from (Finset.mem_filter.mp hg).2 ▸ i.property)).2⟩,
+          fun _ _ hij ↦ Subtype.ext (g.injective (congrArg Subtype.val hij))⟩, fun i ↦ g i.val)
     have hmapG_inj : Function.Injective mapG := by
       rintro ⟨g₁, _⟩ ⟨g₂, _⟩ h; apply Subtype.ext; ext i
       by_cases hi : i ∈ J
-      · exact congrArg (fun p ↦ (p.1 ⟨i, hi⟩).1) h
+      · exact congrArg (fun p ↦ (p.1 ⟨i, hi⟩).val) h
       · exact congrArg (fun p ↦ p.2 ⟨i, Finset.mem_compl.mpr hi⟩) h
     have hcard_le := Fintype.card_le_of_injective mapG hmapG_inj
     have hcJ : Fintype.card (J : Set (Fin 4)) = m := by

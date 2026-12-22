@@ -39,6 +39,8 @@ completeness, and Szmielew-type Turing decidability (`FirstOrder.Language.Theory
 ## References
 - W. Szmielew, *Elementary properties of Abelian groups*, Fund. Math. 41 (1955), 203–271.
 - W. Hodges, *Model Theory*, Cambridge University Press (1993), Section A.2.
+* Rachel Greenfeld, Terence Tao, *Some variants of the periodic tiling conjecture*,
+  arXiv:2505.06757 (2025) (source licensed under CC BY 4.0).
 
 ## Formalization notes
 None.
@@ -272,11 +274,14 @@ def equivReducedNatPair : RatModInt ≃ {p : ℕ × ℕ // p.1 < p.2 ∧ p.1.Cop
       exact_mod_cast ((div_lt_one hd).mp (x.val.num_div_den.symm ▸ x.lt_one) :
         (x.val.num : ℚ) < x.val.den)
     exact ⟨by omega, (show x.val.num.natAbs = x.val.num.toNat by omega) ▸ x.val.reduced⟩⟩
-  invFun p := ⟨⟨(p.1.1 : ℤ), p.1.2, (Nat.zero_lt_of_lt p.2.1).ne', by simpa using p.2.2⟩,
-    Rat.num_nonneg.mp (Int.natCast_nonneg p.1.1), by
-      let q : ℚ := ⟨(p.1.1 : ℤ), p.1.2, (Nat.zero_lt_of_lt p.2.1).ne', by simpa using p.2.2⟩
-      change q < 1; rw [← q.num_div_den, div_lt_one (Nat.cast_pos.mpr (Nat.zero_lt_of_lt p.2.1))]
-      exact Nat.cast_lt.mpr p.2.1⟩
+  invFun p := ⟨⟨(p.val.1 : ℤ), p.val.2,
+      (Nat.zero_lt_of_lt p.property.1).ne', by simpa using p.property.2⟩,
+    Rat.num_nonneg.mp (Int.natCast_nonneg p.val.1), by
+      let q : ℚ := ⟨(p.val.1 : ℤ), p.val.2,
+          (Nat.zero_lt_of_lt p.property.1).ne', by simpa using p.property.2⟩
+      change q < 1; rw [← q.num_div_den, div_lt_one (Nat.cast_pos.mpr
+          (Nat.zero_lt_of_lt p.property.1))]
+      exact Nat.cast_lt.mpr p.property.1⟩
   left_inv x := by ext1; exact Rat.ext (Int.toNat_of_nonneg (Rat.num_nonneg.mpr x.nonneg)) rfl
   right_inv p := by ext <;> simp
 /-- Explicit `Primcodable` instance on `RatModInt` via reduced proper fraction pairs. -/
@@ -288,8 +293,8 @@ instance instPrimcodable : Primcodable RatModInt :=
 theorem computable_val : Computable RatModInt.val := by
   let _ : Primcodable {p : ℕ × ℕ // p.1 < p.2 ∧ p.1.Coprime p.2} :=
     Primcodable.subtype ((Primrec.nat_lt.comp Primrec.fst Primrec.snd).and Primrec.nat_coprime)
-  have hpair : Primrec fun x : RatModInt ↦ (equivReducedNatPair x).1 :=
-    Primrec.subtype_val.comp (Primrec.of_equiv (e := equivReducedNatPair))
+  have hpair : Primrec fun x : RatModInt ↦ (equivReducedNatPair x).val :=
+    Primrec.subtypeVal.comp (Primrec.of_equiv (e := equivReducedNatPair))
   refine (Computability.computable_divInt.comp
     (Computability.primrec_int_ofNat.to_comp.comp (Primrec.fst.comp hpair).to_comp)
     (Computability.primrec_int_ofNat.to_comp.comp (Primrec.snd.comp hpair).to_comp)).of_eq

@@ -49,6 +49,12 @@ proved under standard Lean axioms:
   `Optimization.resilientGreedySet_isResilientGreedyRun`,
   `Optimization.IsResilientGreedyRun.approx`, `Optimization.resilientGreedySet_approx`.
 * `Optimization.exists_resilientGreedySet_fin_three`.
+
+## References
+
+* Jayanth Bhargav, Shreyas Sundaram, Mahsa Ghasemi, *Robust Information Selection for Hypothesis
+  Testing with Misclassification Penalties*, arXiv:2502.14738 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -118,7 +124,7 @@ private lemma topSingletonSeq_spec (score : E → ℝ) (D : Finset E) :
     have hj : j < D.card := Nat.lt_of_succ_le hi
     obtain ⟨hcard_j, htop_j⟩ := ih hj.le
     have hsdiff_ne : (D \ topSingletonSeq score D j).Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro hemp
       have hcard_le : D.card ≤ (topSingletonSeq score D j).card :=
         Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hemp)
@@ -164,7 +170,7 @@ theorem sum_le_sum_of_topSingleton {score : E → ℝ} {D S₀ S₀' T : Finset 
   · subst hT
     simp only [Finset.sum_empty, mul_zero]
     exact Finset.sum_nonneg hS_nonneg
-  · have hTne : T.Nonempty := Finset.nonempty_iff_ne_empty.mpr hT
+  · have hTne : T.Nonempty := Finset.ne_empty_iff_nonempty.mp hT
     obtain ⟨y₀, hy₀, hy₀_max⟩ := T.exists_max_image score hTne
     have hy₀_pos : 0 ≤ score y₀ := hT_nonneg y₀ hy₀
     have hy₀_D : y₀ ∈ D \ S₀ := hTD hy₀
@@ -694,7 +700,7 @@ theorem IsObliviousGreedyRun.approx [Fintype E] {f : Finset E → ℝ} (hf_mono 
             have := Real.add_one_le_exp (-x)
             linarith
           have h1 := pow_le_pow_left₀ (sub_nonneg.mpr hx1) h1x_le r
-          rw [← Real.exp_nat_mul] at h1
+          rw [← Real.exp_natCast_mul] at h1
           have hexp_arg : (r : ℝ) * (-x) = -γ * ((r : ℕ) : ℝ) / ((K - A : ℕ) : ℝ) := by
             simp only [x]
             ring
@@ -1079,7 +1085,7 @@ theorem IsResilientGreedyRun.approx {g : Finset E → ℝ} (hg0 : g ∅ = 0)
         have hmax_le : max (1 - c) (resilientBalanceFactor K A) ≤ 1 :=
           max_le (by linarith) (resilientBalanceFactor_le_one hAK)
         exact (mul_le_of_le_one_left (hg_nonneg A₂) hmax_le).trans (hg_mono hA₂_sub)
-      · have hI'₂_ne : I'₂.Nonempty := Finset.nonempty_iff_ne_empty.mpr hI'₂_emp
+      · have hI'₂_ne : I'₂.Nonempty := Finset.ne_empty_iff_nonempty.mp hI'₂_emp
         have hA₁_rem_ne : (A₁ \ I'₁).Nonempty := by
           rw [← Finset.card_pos]
           have := Finset.card_pos.mpr hI'₂_ne
@@ -1293,7 +1299,7 @@ theorem exists_resilientGreedySet_fin_three :
     · subst hB0
       have hcard01 : ({0, 1} : Finset (Fin 3)).card = 2 := by decide
       simp [g, hcard01]
-    · have hB_ne : B.Nonempty := Finset.nonempty_iff_ne_empty.mpr hB0
+    · have hB_ne : B.Nonempty := Finset.ne_empty_iff_nonempty.mp hB0
       obtain ⟨b, hb⟩ := hB_ne
       have hB_eq : B = {b} := by
         have h1 : 1 ≤ B.card := Finset.card_pos.mpr ⟨b, hb⟩

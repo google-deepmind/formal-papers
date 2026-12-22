@@ -26,6 +26,11 @@ explicit nonzero gain witnesses for the 2D Hammersley `(0, m, 2)`-net
   Dick–Pillichshammer upper bounds on Owen gain coefficients for `(t, m, s)`-nets.
 - `QMC.owenGainCoeff_hammersley2D`, `QMC.owenGainCoeff_hammersley2D_pos`: explicit evaluation and
   strict positivity on the 2D Hammersley point set.
+
+## References
+
+* Yang Liu, *Integrability of weak mixed first-order derivatives and convergence rates of
+  scrambled digital nets*, arXiv:2502.02266 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -626,31 +631,33 @@ theorem owenGainCoeff_hammersley2D {b m : ℕ} (hb : 1 < b) :
       have hm_pos : 0 < m := by
         by_contra hm0; have hm' : m = 0 := by omega
         subst hm'
-        have h1 : i₁.1 < 1 := by simpa using i₁.2
-        have h2 : i₂.1 < 1 := by simpa using i₂.2
+        have h1 : i₁.val < 1 := by simpa using i₁.isLt
+        have h2 : i₂.val < 1 := by simpa using i₂.isLt
         exact heq (Fin.ext (by omega))
-      have hex : ∃ d < m, digit b i₁.1 d ≠ digit b i₂.1 d := by
+      have hex : ∃ d < m, digit b i₁.val d ≠ digit b i₂.val d := by
         by_contra hall; push Not at hall
         apply heq; refine Fin.ext (nat_eq_of_digit_eq hb fun d ↦ ?_)
         by_cases hd : d < m
         · exact hall d hd
         · push Not at hd; have hbpow : b ^ m ≤ b ^ d := Nat.pow_le_pow_right hbpos hd
-          rw [digit_eq_zero_of_lt (i₁.2.trans_le hbpow), digit_eq_zero_of_lt (i₂.2.trans_le hbpow)]
+          rw [digit_eq_zero_of_lt (i₁.isLt.trans_le hbpow), digit_eq_zero_of_lt
+              (i₂.isLt.trans_le hbpow)]
       rcases hex with ⟨d, hd, hne⟩; have ha_lt : m - 1 - d < m := by omega
       have hcd : ∀ i : Fin (b ^ m),
-          realDigit b ((i.1 : ℝ) / (b : ℝ) ^ m) (m - 1 - d) = digit b i.1 d := fun i ↦ by
+          realDigit b ((i.val : ℝ) / (b : ℝ) ^ m) (m - 1 - d) = digit b i.val d := fun i ↦ by
         have hbp : (0 : ℝ) < (b : ℝ) ^ m := by positivity
-        have hx2 : (i.1 : ℝ) / (b : ℝ) ^ m < ((i.1 + 1 : ℕ) : ℝ) / (b : ℝ) ^ m := by gcongr; omega
+        have hx2 : (i.val : ℝ) / (b : ℝ) ^ m < ((i.val + 1 : ℕ) : ℝ) / (b : ℝ) ^ m := by
+            gcongr; omega
         rw [realDigit_of_mem_cell hb ha_lt le_rfl hx2, show m - 1 - (m - 1 - d) = d by omega]
-      have hne_dig : realDigit b ((i₁.1 : ℝ) / (b : ℝ) ^ m) (m - 1 - d) ≠
-          realDigit b ((i₂.1 : ℝ) / (b : ℝ) ^ m) (m - 1 - d) := by
+      have hne_dig : realDigit b ((i₁.val : ℝ) / (b : ℝ) ^ m) (m - 1 - d) ≠
+          realDigit b ((i₂.val : ℝ) / (b : ℝ) ^ m) (m - 1 - d) := by
         rw [hcd i₁, hcd i₂]; exact hne
       rw [owenKernel1D_def]
       simp only [Nat.succ_ne_zero, ↓reduceIte,
-        show ¬ ∀ a < m + 1, realDigit b ((i₁.1 : ℝ) / (b : ℝ) ^ m) a =
-          realDigit b ((i₂.1 : ℝ) / (b : ℝ) ^ m) a from fun h ↦ hne_dig (h _ (by omega)),
-        show ¬ ∀ a < m + 1 - 1, realDigit b ((i₁.1 : ℝ) / (b : ℝ) ^ m) a =
-          realDigit b ((i₂.1 : ℝ) / (b : ℝ) ^ m) a from
+        show ¬ ∀ a < m + 1, realDigit b ((i₁.val : ℝ) / (b : ℝ) ^ m) a =
+          realDigit b ((i₂.val : ℝ) / (b : ℝ) ^ m) a from fun h ↦ hne_dig (h _ (by omega)),
+        show ¬ ∀ a < m + 1 - 1, realDigit b ((i₁.val : ℝ) / (b : ℝ) ^ m) a =
+          realDigit b ((i₂.val : ℝ) / (b : ℝ) ^ m) a from
             fun h ↦ hne_dig (h _ (by simpa using ha_lt))]
   rw [owenGainCoeff_def]
   simp only [hdiag, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Finset.sum_const,

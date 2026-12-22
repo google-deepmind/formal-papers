@@ -594,8 +594,8 @@ instance FinPartialFun.instHasKnasterCondition {I J : Type*} [Countable J] :
     have : Finite r := hr_fin.to_subtype
     obtain ⟨g, hV_unc⟩ :=
       Set.exists_uncountable_fiber_of_countable hU₀_unc
-        (fun p : FinPartialFun I J ↦ fun x : r ↦ p.toFun x.1)
-    refine ⟨{p ∈ U₀ | (fun x : r ↦ p.toFun x.1) = g},
+        (fun p : FinPartialFun I J ↦ fun x : r ↦ p.toFun x.val)
+    refine ⟨{p ∈ U₀ | (fun x : r ↦ p.toFun x.val) = g},
       (Set.sep_subset _ _).trans hU₀_sub, hV_unc, ?_⟩
     intro p hp q hq hpq
     rw [compatible_finPartialFun_iff, hU₀_pw hp.1 hq.1 hpq]

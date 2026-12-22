@@ -58,6 +58,11 @@ arbitrary finite sample index sets `S : Finset ι` under standard Lean axioms, b
 - `NumericalAnalysis.cestacDigits_perturbation_witness_fin_three`,
   `NumericalAnalysis.not_abs_cestacDigits_sub_le_of_sampleStdDev_eq_zero`,
   `NumericalAnalysis.not_abs_cestacDigits_sub_le_of_finsetSampleMean_eq_zero`.
+
+## References
+
+* Xinye Chen, *Automated Numerical Stability Analysis of Deep Learning Operators*,
+  arXiv:2607.25494 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -218,10 +223,10 @@ theorem sampleStdDev_le_rms_of_abs_le_all {S : Finset ι} {y b : ι → ℝ}
 
 private lemma sampleStdDev_eq_norm_div (S : Finset ι) (y : ι → ℝ) :
     sampleStdDev S y =
-      ‖(WithLp.toLp 2 (fun i : {i // i ∈ S} ↦ y i.1 - ProbabilityTheory.finsetSampleMean S y) :
+      ‖(WithLp.toLp 2 (fun i : {i // i ∈ S} ↦ y i.val - ProbabilityTheory.finsetSampleMean S y) :
         EuclideanSpace ℝ {i // i ∈ S})‖ / Real.sqrt ((S.card : ℝ) - 1) := by
   have hnorm :
-      ‖(WithLp.toLp 2 (fun i : {i // i ∈ S} ↦ y i.1 - ProbabilityTheory.finsetSampleMean S y) :
+      ‖(WithLp.toLp 2 (fun i : {i // i ∈ S} ↦ y i.val - ProbabilityTheory.finsetSampleMean S y) :
         EuclideanSpace ℝ {i // i ∈ S})‖ =
       Real.sqrt (∑ i ∈ S, (y i - ProbabilityTheory.finsetSampleMean S y) ^ 2) := by
     rw [EuclideanSpace.norm_eq]
@@ -236,11 +241,11 @@ private lemma sampleStdDev_eq_norm_div (S : Finset ι) (y : ι → ℝ) :
 theorem sampleStdDev_add_le (S : Finset ι) (z e : ι → ℝ) :
     sampleStdDev S (z + e) ≤ sampleStdDev S z + sampleStdDev S e := by
   let u : EuclideanSpace ℝ {i // i ∈ S} :=
-    WithLp.toLp 2 (fun i ↦ z i.1 - ProbabilityTheory.finsetSampleMean S z)
+    WithLp.toLp 2 (fun i ↦ z i.val - ProbabilityTheory.finsetSampleMean S z)
   let v : EuclideanSpace ℝ {i // i ∈ S} :=
-    WithLp.toLp 2 (fun i ↦ e i.1 - ProbabilityTheory.finsetSampleMean S e)
+    WithLp.toLp 2 (fun i ↦ e i.val - ProbabilityTheory.finsetSampleMean S e)
   let w : EuclideanSpace ℝ {i // i ∈ S} :=
-    WithLp.toLp 2 (fun i ↦ (z + e) i.1 - ProbabilityTheory.finsetSampleMean S (z + e))
+    WithLp.toLp 2 (fun i ↦ (z + e) i.val - ProbabilityTheory.finsetSampleMean S (z + e))
   have hw : w = u + v := by
     apply WithLp.ofLp_injective 2
     ext i

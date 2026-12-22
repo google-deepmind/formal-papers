@@ -45,6 +45,9 @@ $i \in \iota$.
   Mathematics and Mathematical Physics **45**, Cambridge University Press, Cambridge, 1957, Ch. I.
 - W. M. Schmidt, *Diophantine Approximation*, Lecture Notes in Mathematics **785**,
   Springer-Verlag, Berlin–Heidelberg–New York, 1980, Ch. II, §1, ISBN 3-540-09762-7.
+* Tamás Keleti, Stephen Lacina, Changshuo Liu, Mengzhen Liu, José Ramón Tuirán Rangel, *Tiling
+  of rectangles with squares and related problems via Diophantine approximation*,
+  arXiv:2201.11545 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

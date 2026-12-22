@@ -17,6 +17,12 @@ and fundamental knot-span membership lemmas.
   `BSpline.clampedBasisFun_eq_zero_of_notMem`, `BSpline.sum_clampedBasisFun_eq_one`,
   `BSpline.splineSpace`, `BSpline.IsPiecewisePolySpline`, `BSpline.exists_mem_Ico_knotSpan`,
   `BSpline.unique_mem_Ico_knotSpan`
+
+## References
+
+* Antonella Falini, Carlotta Giannelli, Tadej Kanduc, Maria Lucia Sampoli, Alessandra Sestini,
+  *An adaptive IGA-BEM with hierarchical B-splines based on quasi-interpolation quadrature
+  schemes*, arXiv:1807.03563 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

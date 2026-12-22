@@ -71,6 +71,11 @@ fractions:
 - `GenContFract.exists_continuant_reverse_ne_matrix`,
   `GenContFract.galois_reversal_rat_witness`, `GenContFract.euler_cassini_int_witness`:
   domain-authentic witnesses on `Matrix (Fin 2) (Fin 2) ℤ`, `ℚ`, and `ℤ`.
+
+## References
+
+* Gerardo González Robert, *A Complex Borel-Bernstein Theorem*, arXiv:2104.05129 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

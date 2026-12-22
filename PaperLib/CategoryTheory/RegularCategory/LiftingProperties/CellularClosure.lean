@@ -5,6 +5,7 @@ public import Mathlib.CategoryTheory.MorphismProperty.WeakFactorizationSystem
 public import Mathlib.CategoryTheory.Presentable.Finite
 public import Mathlib.CategoryTheory.SmallObject.Basic
 
+import Mathlib.CategoryTheory.MorphismProperty.RetractArgument
 import Mathlib.CategoryTheory.Presentable.Type
 
 /-!
@@ -43,7 +44,9 @@ Quillen's small object argument (`CategoryTheory.MorphismProperty.HasSmallObject
   `MorphismProperty.cellularClosure_le_of_isLeftSaturated`,
   `MorphismProperty.cellularClosure_le_iff_of_isLeftSaturated`: universal least-hull
   characterizations and boundary laws (`⊥`, `isomorphisms C`, `⊤`, `isoClosure`).
-- `MorphismProperty.instIsWeakFactorizationSystemLlpRlpOfHasSmallObjectArgument`,
+- `MorphismProperty.llp_rlp_eq_cellularClosure_of_hasFactorization`,
+  `MorphismProperty.isWeakFactorizationSystem_cellularClosure_of_hasFactorization`,
+  `MorphismProperty.instIsWeakFactorizationSystemLlpRlpOfHasSmallObjectArgument`,
   `MorphismProperty.llp_rlp_eq_cellularClosure`,
   `MorphismProperty.smallObjectCellFunctorialFactorization`,
   `MorphismProperty.instHasFunctorialFactorizationRelativeCellComplexes`,
@@ -63,8 +66,8 @@ Quillen's small object argument (`CategoryTheory.MorphismProperty.HasSmallObject
   `[Nontrivial]` positive and negative witnesses on `Type u`.
 
 ## Source correspondence (inside `namespace PaperLib.CategoryTheory`)
-- `\label{subsec:cellular-closure-small-object}`: module overview and scope.
-- `\label{def:relative-cell-complexes-and-cellular-closure}`:
+- module overview and scope.
+-
   `MorphismProperty.relativeCellComplexes`, `MorphismProperty.relativeCellComplexes_def`,
   `MorphismProperty.mem_relativeCellComplexes_iff`,
   `MorphismProperty.mem_relativeCellComplexes_of_transfiniteCompositionOfShape`,
@@ -72,7 +75,7 @@ Quillen's small object argument (`CategoryTheory.MorphismProperty.HasSmallObject
   `MorphismProperty.cellularClosure`, `MorphismProperty.cellularClosure_def`,
   `MorphismProperty.cellularClosure_eq_retracts_transfiniteCompositions`,
   `MorphismProperty.mem_cellularClosure_iff`.
-- `\label{thm:cellular-closure-and-small-object-wfs}`:
+-
   `MorphismProperty.le_pushouts_coproducts`,
   `MorphismProperty.pushouts_coproducts_le_relativeCellComplexes`,
   `MorphismProperty.le_relativeCellComplexes`,
@@ -98,6 +101,8 @@ Quillen's small object argument (`CategoryTheory.MorphismProperty.HasSmallObject
   `MorphismProperty.cellularClosure_isomorphisms`, `MorphismProperty.relativeCellComplexes_top`,
   `MorphismProperty.cellularClosure_top`, `MorphismProperty.relativeCellComplexes_isoClosure`,
   `MorphismProperty.cellularClosure_isoClosure`,
+  `MorphismProperty.llp_rlp_eq_cellularClosure_of_hasFactorization`,
+  `MorphismProperty.isWeakFactorizationSystem_cellularClosure_of_hasFactorization`,
   `MorphismProperty.instIsWeakFactorizationSystemLlpRlpOfHasSmallObjectArgument`,
   `MorphismProperty.isWeakFactorizationSystem_llp_rlp_of_hasSmallObjectArgument`,
   `MorphismProperty.llp_rlp_eq_cellularClosure`,
@@ -120,6 +125,11 @@ Quillen's small object argument (`CategoryTheory.MorphismProperty.HasSmallObject
   `MorphismProperty.exists_nontrivial_not_mem_cellularClosure`,
   `MorphismProperty.exists_nontrivial_hasSmallObjectArgument`,
   `MorphismProperty.not_isSmall_top_type`, `MorphismProperty.not_hasSmallObjectArgument_top_type`.
+
+## References
+
+* Axel Osmond, *On Diers theory of Spectrum I : Stable functors and right multi-adjoints*,
+  arXiv:2012.00853 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -452,6 +462,31 @@ lemma relativeCellComplexes_isoClosure (I : MorphismProperty C) :
 lemma cellularClosure_isoClosure (I : MorphismProperty C) :
     cellularClosure.{w} I.isoClosure = cellularClosure.{w} I := by
   rw [cellularClosure_def, relativeCellComplexes_isoClosure, ← cellularClosure_def]
+
+/-- Retract argument specialization to relative cell complexes: whenever every morphism factors as
+a relative `I`-cell complex followed by a morphism in `I.rlp`, `I.rlp.llp` equals
+`cellularClosure.{w} I`. -/
+theorem llp_rlp_eq_cellularClosure_of_hasFactorization (I : MorphismProperty C)
+    [HasFactorization (relativeCellComplexes.{w} I) I.rlp] :
+    I.rlp.llp = cellularClosure.{w} I := by
+  refine le_antisymm ?_ (cellularClosure_le_llp_rlp.{w} I)
+  intro X Z f hf
+  let d := factorizationData (relativeCellComplexes.{w} I) I.rlp f
+  have hlift : HasLiftingProperty f d.p := hf d.p d.hp
+  exact ⟨X, d.Z, d.i, RetractArrow.ofLeftLiftingProperty d.fac, d.hi⟩
+
+/-- Retract argument specialization to relative cell complexes: existence of
+`(relativeCellComplexes.{w} I, I.rlp)` factorizations makes `(cellularClosure.{w} I, I.rlp)` a
+weak factorization system on `C`. -/
+theorem isWeakFactorizationSystem_cellularClosure_of_hasFactorization (I : MorphismProperty C)
+    [HasFactorization (relativeCellComplexes.{w} I) I.rlp] :
+    IsWeakFactorizationSystem (cellularClosure.{w} I) I.rlp := by
+  have hfac : HasFactorization (cellularClosure.{w} I) I.rlp := ⟨fun f ↦
+    let d := factorizationData (relativeCellComplexes.{w} I) I.rlp f
+    ⟨{ Z := d.Z, i := d.i, p := d.p, fac := d.fac
+       hi := relativeCellComplexes_le_cellularClosure.{w} I _ d.hi, hp := d.hp }⟩⟩
+  exact { rlp := rlp_cellularClosure.{w} I
+          llp := llp_rlp_eq_cellularClosure_of_hasFactorization.{w} I }
 
 end CellularClosure
 
@@ -796,7 +831,7 @@ theorem exists_nontrivial_hasSmallObjectArgument :
 onto `Type u`, contradicting Cantor's theorem `not_small_type`). -/
 theorem not_isSmall_top_type :
     ¬ IsSmall.{u} (⊤ : MorphismProperty (Type u)) := fun h ↦ by
-  have hsurj : Function.Surjective (fun a : (⊤ : MorphismProperty (Type u)).toSet ↦ a.1.left) :=
+  have hsurj : Function.Surjective (fun a : (⊤ : MorphismProperty (Type u)).toSet ↦ a.val.left) :=
     fun X ↦ ⟨⟨Arrow.mk (𝟙 X), trivial⟩, rfl⟩
   have : Small.{u} (Type u) := small_of_surjective hsurj
   exact not_small_type.{u, u} this

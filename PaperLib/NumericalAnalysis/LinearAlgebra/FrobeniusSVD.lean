@@ -6,9 +6,12 @@ public import TauCeti.Analysis.Matrix.Frobenius
 
 import PaperLib.NumericalAnalysis.LinearAlgebra.Sparsity.Frobenius
 import PaperLib.NumericalAnalysis.LinearAlgebra.TruncatedSVD
-import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.ProjectionBounds
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Trace
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.FunctionalCalculus
+import TauCeti.Analysis.Matrix.SingularValues
 
 /-!
 # Two-Sided Orthogonal Projections, Range Orthonormalization, and Frobenius-Tail SVD Truncation
@@ -29,7 +32,7 @@ truncated singular value approximation inside `namespace Matrix`:
    (`Qᴴ * Q = 1`) of exact dimension `Module.finrank 𝕜 W` for any subspace `W ≤ (m → 𝕜)`, and
    rank-revealing thin factorization `A = Q * (Qᴴ * A)` with `Q : Matrix m (Fin A.rank) 𝕜` for
    arbitrary rectangular (including wide) matrices.
-3. **Energy identity and two-sided singular-value equivariance**: `‖A‖_F^2 = ∑ σ_j(A)^2`,
+3. **Energy identity and two-sided singular-value equivariance**:
    Pythagorean splitting `‖A‖_F^2 = ‖A.truncatedSVD k‖_F^2 + ‖A - A.truncatedSVD k‖_F^2`,
    contractions `‖A.truncatedSVD k‖_F ≤ ‖A‖_F` and `‖A - A.truncatedSVD k‖_F ≤ ‖A‖_F`, exact
    recovery `A.truncatedSVD k = A` for `A.rank ≤ k`, and singular-value/rank invariance under
@@ -52,7 +55,6 @@ truncated singular value approximation inside `namespace Matrix`:
 - `Matrix.exists_isUnitaryCols_of_submodule`, `Matrix.exists_isUnitaryCols_range_eq`.
 - `Matrix.IsUnitaryCols.singularValues_mul_conjTranspose`,
   `Matrix.IsUnitaryCols.singularValues_twoSided`, `Matrix.IsUnitaryCols.rank_twoSided`,
-  `Matrix.frobenius_norm_sq_eq_sum_singularValues_sq`,
   `Matrix.frobenius_norm_sq_truncatedSVD_add_sub`, `Matrix.frobenius_norm_truncatedSVD_le`,
   `Matrix.truncatedSVD_of_rank_le`.
 - `Matrix.frobeniusTolRank`, `Matrix.frobeniusTolSVD`, `Matrix.frobeniusTolRank_of_neg`,
@@ -63,6 +65,11 @@ truncated singular value approximation inside `namespace Matrix`:
 - `Matrix.frobeniusTolRank_diag_four_three_*`, `Matrix.frobeniusTolSVD_diag_four_three_three`,
   `Matrix.exists_isUnitaryCols_range_eq_wide_fin_two_three`,
   `Matrix.twoSidedOuterProj_witness_fin_two`.
+
+## References
+
+* Daniel Appelö, Yingda Cheng, *Robust Implicit Adaptive Low Rank Time-Stepping Methods for
+  Matrix Differential Equations*, arXiv:2402.05347 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -318,18 +325,18 @@ theorem exists_isUnitaryCols_of_submodule (W : Submodule 𝕜 (m → 𝕜)) :
   have hfin : Module.finrank 𝕜 S = Module.finrank 𝕜 W := e.finrank_map_eq W
   let b := stdOrthonormalBasis 𝕜 S
   let bW : Fin (Module.finrank 𝕜 W) → S := fun j ↦ b (Fin.cast hfin.symm j)
-  let Q : Matrix m (Fin (Module.finrank 𝕜 W)) 𝕜 := Matrix.of fun i j ↦ (bW j).1.ofLp i
+  let Q : Matrix m (Fin (Module.finrank 𝕜 W)) 𝕜 := Matrix.of fun i j ↦ (bW j).val.ofLp i
   refine ⟨Q, ?_, ?_⟩
   · rw [isUnitaryCols_iff]
     ext j k
-    have hinner : (Qᴴ * Q) j k = ⟪(bW j).1, (bW k).1⟫_𝕜 := by
+    have hinner : (Qᴴ * Q) j k = ⟪(bW j).val, (bW k).val⟫_𝕜 := by
       simp only [Matrix.mul_apply, conjTranspose_apply, Q, of_apply,
         PiLp.inner_apply, RCLike.inner_apply', RCLike.star_def]
-    have hb_eq : ⟪(bW j).1, (bW k).1⟫_𝕜 = ⟪bW j, bW k⟫_𝕜 := rfl
+    have hb_eq : ⟪(bW j).val, (bW k).val⟫_𝕜 = ⟪bW j, bW k⟫_𝕜 := rfl
     rw [hinner, hb_eq, orthonormal_iff_ite.mp b.orthonormal]
     simp [Matrix.one_apply]
   · have hmulVec (c : Fin (Module.finrank 𝕜 W) → 𝕜) :
-        Q *ᵥ c = ∑ j : Fin (Module.finrank 𝕜 W), c j • (bW j).1.ofLp := by
+        Q *ᵥ c = ∑ j : Fin (Module.finrank 𝕜 W), c j • (bW j).val.ofLp := by
       ext i
       simp only [mulVec, dotProduct, Q, of_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
       exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
@@ -339,8 +346,8 @@ theorem exists_isUnitaryCols_of_submodule (W : Submodule 𝕜 (m → 𝕜)) :
     · rintro ⟨c, rfl⟩
       rw [hmulVec]
       refine Submodule.sum_mem W fun j _ ↦ Submodule.smul_mem W _ ?_
-      obtain ⟨w₀, hw₀, hw₀_eq⟩ := (bW j).2
-      have hw₀_coe : (bW j).1.ofLp = w₀ := by simpa [e] using congrArg WithLp.ofLp hw₀_eq.symm
+      obtain ⟨w₀, hw₀, hw₀_eq⟩ := (bW j).property
+      have hw₀_coe : (bW j).val.ofLp = w₀ := by simpa [e] using congrArg WithLp.ofLp hw₀_eq.symm
       rwa [hw₀_coe]
     · intro hw
       let xS : S := ⟨e w, Submodule.mem_map_of_mem hw⟩
@@ -349,13 +356,13 @@ theorem exists_isUnitaryCols_of_submodule (W : Submodule 𝕜 (m → 𝕜)) :
       let c : Fin (Module.finrank 𝕜 W) → 𝕜 := fun j ↦ ⟪bW j, xS⟫_𝕜
       refine ⟨c, ?_⟩
       rw [hmulVec]
-      have hreindex : (∑ j : Fin (Module.finrank 𝕜 W), c j • (bW j).1) = e w := by
-        calc (∑ j : Fin (Module.finrank 𝕜 W), c j • (bW j).1)
+      have hreindex : (∑ j : Fin (Module.finrank 𝕜 W), c j • (bW j).val) = e w := by
+        calc (∑ j : Fin (Module.finrank 𝕜 W), c j • (bW j).val)
             = (∑ j : Fin (Module.finrank 𝕜 W),
-                ⟪b (Fin.cast hfin.symm j), xS⟫_𝕜 • (b (Fin.cast hfin.symm j)).1) := rfl
-          _ = ∑ j' : Fin (Module.finrank 𝕜 S), ⟪b j', xS⟫_𝕜 • (b j').1 :=
+                ⟪b (Fin.cast hfin.symm j), xS⟫_𝕜 • (b (Fin.cast hfin.symm j)).val) := rfl
+          _ = ∑ j' : Fin (Module.finrank 𝕜 S), ⟪b j', xS⟫_𝕜 • (b j').val :=
               Fintype.sum_equiv (finCongr hfin.symm) _ _ fun _ ↦ rfl
-          _ = xS.1 := by
+          _ = xS.val := by
               simpa only [Submodule.coe_sum, SetLike.val_smul] using
                 congrArg Subtype.val hrepr.symm
           _ = e w := rfl
@@ -369,8 +376,9 @@ theorem exists_isUnitaryCols_range_eq (A : Matrix m n 𝕜) :
       Q.IsUnitaryCols ∧
       LinearMap.range Q.mulVecLin = LinearMap.range A.mulVecLin ∧
       Q * (Qᴴ * A) = A := by
-  obtain ⟨(Q : Matrix m (Fin A.rank) 𝕜), hQ, hrange⟩ :=
-    exists_isUnitaryCols_of_submodule (LinearMap.range A.mulVecLin)
+  have h := exists_isUnitaryCols_of_submodule (LinearMap.range A.mulVecLin)
+  rw [A.finrank_range_mulVecLin] at h
+  obtain ⟨Q, hQ, hrange⟩ := h
   refine ⟨Q, hQ, hrange, ?_⟩
   rw [← Matrix.mul_assoc]
   exact hQ.mul_conjTranspose_mul_eq_self (le_of_eq hrange.symm)
@@ -420,14 +428,6 @@ section TruncatedSVDEnergy
 open scoped Matrix.Norms.Frobenius
 
 variable {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] [DecidableEq n]
-
-/-- **Frobenius norm–singular-value energy identity:** `‖A‖_F^2 = ∑_j σ_j(A)^2`. -/
-theorem frobenius_norm_sq_eq_sum_singularValues_sq (A : Matrix m n 𝕜) :
-    ‖A‖ ^ 2 = ∑ j : Fin (min (Fintype.card n) (Fintype.card m)),
-      ((toEuclideanLin A).singularValues j) ^ 2 := by
-  have h := frobenius_norm_sub_truncatedSVD_sq A 0
-  rw [truncatedSVD_zero, sub_zero] at h
-  simpa only [Nat.zero_le, Finset.filter_true] using h
 
 /-- **Truncated SVD Frobenius energy:** `‖A.truncatedSVD k‖_F^2 = ∑_{j < k} σ_j(A)^2`. -/
 private theorem frobenius_norm_truncatedSVD_sq (A : Matrix m n 𝕜) (k : ℕ) :
@@ -484,8 +484,8 @@ private theorem frobenius_norm_truncatedSVD_sq (A : Matrix m n 𝕜) (k : ℕ) :
 `‖A‖_F^2 = ‖A.truncatedSVD k‖_F^2 + ‖A - A.truncatedSVD k‖_F^2`. -/
 theorem frobenius_norm_sq_truncatedSVD_add_sub (A : Matrix m n 𝕜) (k : ℕ) :
     ‖A‖ ^ 2 = ‖A.truncatedSVD k‖ ^ 2 + ‖A - A.truncatedSVD k‖ ^ 2 := by
-  rw [frobenius_norm_sq_eq_sum_singularValues_sq, frobenius_norm_truncatedSVD_sq,
-    frobenius_norm_sub_truncatedSVD_sq]
+  rw [frobenius_norm_sq_eq_sum_sq_singularValues, min_comm, ← Fin.sum_univ_eq_sum_range,
+    frobenius_norm_truncatedSVD_sq, frobenius_norm_sub_truncatedSVD_sq]
   simpa only [← not_lt] using
     (Finset.sum_filter_add_sum_filter_not (Finset.univ : Finset (Fin _))
       (fun j ↦ (j : ℕ) < k) (fun j ↦ ((toEuclideanLin A).singularValues j) ^ 2)).symm
@@ -1001,7 +1001,7 @@ theorem exists_isUnitaryCols_range_eq_wide_fin_two_three :
         _ ≤ 1 := (finrank_span_le_card _).trans (by simp)
     · rw [Nat.succ_le_iff, rank_eq_finrank_range_toEuclideanLin, Module.finrank_pos_iff]
       refine ⟨⟨A.toEuclideanLin (EuclideanSpace.single 0 1), ⟨_, rfl⟩⟩, 0, fun h0 ↦ ?_⟩
-      have h00 := congr_fun (congrArg (fun v : LinearMap.range A.toEuclideanLin ↦ v.1.ofLp) h0) 0
+      have h00 := congr_fun (congrArg (fun v : LinearMap.range A.toEuclideanLin ↦ v.val.ofLp) h0) 0
       simp [A, toEuclideanLin, toLpLin_apply] at h00
   exact ⟨Q, hrank, hQ, hrec⟩
 

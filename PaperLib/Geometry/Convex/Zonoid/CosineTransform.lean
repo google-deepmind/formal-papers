@@ -47,6 +47,11 @@ finite-dimensional real inner product spaces:
   `ConvexBody.isZonoid_polarBody_iff_exists_linearIsometry_Lp_one`,
   `ConvexBody.isZonoid_polarBody_iff_nonempty_linearIsometry_Lp_one_unitInterval`,
   `ConvexBody.not_nonempty_linearIsometry_Lp_one_unitCubeBody_fin_three`.
+
+## References
+
+* Dmitry Ryabogin, Artem Zvavitch, *Zonoids whose polars are zonoids: the Banach--Mazur distance
+  need not tend to one*, arXiv:2609.10852 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -116,7 +121,7 @@ private lemma innerSupportFun_closedBall_zero_body {E : Type*} [NormedAddCommGro
 private lemma sphereCosineIntegrand_continuous {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] (u : E) :
     Continuous (fun v : Metric.sphere (0 : E) 1 ↦ |⟪(v : E), u⟫_ℝ|) :=
-  (continuous_subtype_val.inner continuous_const).abs
+  (continuous_subtypeVal.inner continuous_const).abs
 
 private lemma sphereCosineIntegrand_integrable {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
@@ -157,7 +162,7 @@ private lemma zero_mem_interior_iff_forall_innerSupportFun_pos {E : Type*} [Norm
           exact (K.abs_supportFun_sub_le (toDual ℝ E u) (toDual ℝ E v)).trans_eq
             (by rw [← map_sub, LinearIsometryEquiv.norm_map]; rfl)).continuous
       obtain ⟨u₀, hu₀_S, hu₀_min⟩ := (isCompact_sphere (0 : E) 1).exists_isMinOn
-        ⟨(unitSpherePoint (E := E)).1, (unitSpherePoint (E := E)).2⟩ hcont.continuousOn
+        ⟨(unitSpherePoint (E := E)).val, (unitSpherePoint (E := E)).property⟩ hcont.continuousOn
       have hm_pos : 0 < K.innerSupportFun u₀ :=
         hpos u₀ (fun h0 ↦ by simpa [h0] using mem_sphere_zero_iff_norm.mp hu₀_S)
       have hball_le : closedBall (0 : E) _ hm_pos.le ≤ K := by
@@ -374,7 +379,7 @@ private lemma exists_fin_partition_sphere_diam_le (k : ℕ) :
     (fun x : Metric.sphere (0 : E) 1 ↦ Metric.ball x r) (fun _ ↦ isOpen_ball)
     (fun x _ ↦ Set.mem_iUnion.mpr ⟨x, Metric.mem_ball_self (inv_pos.mpr (by positivity))⟩)
   let e : Fin t.card ≃ t := t.equivFin.symm
-  let U : Fin t.card → Set (Metric.sphere (0 : E) 1) := fun j ↦ Metric.ball (e j).1 r
+  let U : Fin t.card → Set (Metric.sphere (0 : E) 1) := fun j ↦ Metric.ball (e j).val r
   let B : Fin t.card → Set (Metric.sphere (0 : E) 1) := fun j ↦ U j \ ⋃ i ∈ Finset.Iio j, U i
   refine ⟨t.card, B, fun _ ↦ measurableSet_ball.diff
     (Finset.measurableSet_biUnion _ fun _ _ ↦ measurableSet_ball), fun i j hij ↦ ?_, ?_, ?_⟩
@@ -396,7 +401,7 @@ private lemma exists_fin_partition_sphere_diam_le (k : ℕ) :
   · intro j v hv w hw
     have hk : (k : ℝ) + 1 ≠ 0 := by positivity
     calc dist (v : E) (w : E) = dist v w := rfl
-      _ ≤ dist v (e j).1 + dist w (e j).1 := by rw [dist_comm w]; exact dist_triangle _ _ _
+      _ ≤ dist v (e j).val + dist w (e j).val := by rw [dist_comm w]; exact dist_triangle _ _ _
       _ ≤ r + r := (add_lt_add hv.1 hw.1).le
       _ = ((k : ℝ) + 1)⁻¹ := by dsimp [r]; field_simp [hk]; ring
 
@@ -528,23 +533,23 @@ private lemma exists_pos_const_sphereCosineTransform_volume [Nontrivial E] :
       ∀ u : E, sphereCosineTransform (volume : Measure E).toSphere u = c * ‖u‖ := by
   let sphVol : Measure (Metric.sphere (0 : E) 1) := (volume : Measure E).toSphere
   let e₀ : Metric.sphere (0 : E) 1 := unitSpherePoint
-  let c : ℝ := sphereCosineTransform sphVol e₀.1
+  let c : ℝ := sphereCosineTransform sphVol e₀.val
   have hsphVol_inv := Convex.toSphere_volume_isGroupInvariantMeasure (E := E) ⊤
   have hc_pos : 0 < c := by
     let U : Set (Metric.sphere (0 : E) 1) := {v | (1 / 2 : ℝ) < ⟪(v : E), (e₀ : E)⟫_ℝ}
     have hUo : IsOpen U :=
-      isOpen_lt continuous_const (continuous_subtype_val.inner continuous_const)
+      isOpen_lt continuous_const (continuous_subtypeVal.inner continuous_const)
     have he₀U : e₀ ∈ U := by
       change (1 / 2 : ℝ) < ⟪(e₀ : E), (e₀ : E)⟫_ℝ
       rw [real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere e₀, one_pow]; norm_num
     have h1 := (by rw [setIntegral_const, smul_eq_mul, mul_comm] :
         (1 / 2 : ℝ) * sphVol.real U = ∫ _ in U, (1 / 2 : ℝ) ∂sphVol).trans_le
       (setIntegral_mono_on (integrableOn_const (measure_ne_top sphVol U))
-        (sphereCosineIntegrand_integrable sphVol e₀.1).integrableOn hUo.measurableSet
+        (sphereCosineIntegrand_integrable sphVol e₀.val).integrableOn hUo.measurableSet
         fun _ hv ↦ (hv : (1 / 2 : ℝ) < _).le.trans (le_abs_self _))
     exact lt_of_lt_of_le (mul_pos (by norm_num) (ENNReal.toReal_pos
       (hUo.measure_pos sphVol ⟨e₀, he₀U⟩).ne' (measure_ne_top sphVol U)))
-      (h1.trans (setIntegral_le_integral (sphereCosineIntegrand_integrable sphVol e₀.1)
+      (h1.trans (setIntegral_le_integral (sphereCosineIntegrand_integrable sphVol e₀.val)
         (Filter.Eventually.of_forall fun _ ↦ abs_nonneg _)))
   refine ⟨c, hc_pos, fun u ↦ ?_⟩
   by_cases hu : u = 0
@@ -555,9 +560,9 @@ private lemma exists_pos_const_sphereCosineTransform_volume [Nontrivial E] :
         inv_mul_cancel₀ hupos.ne'])
     have hTw : sphereCosineTransform sphVol w = c := by
       rw [sphereCosineTransform_def, ← hT, show (fun v : Metric.sphere (0 : E) 1 ↦
-          |⟪(v : E), T e₀.1⟫_ℝ|) = fun v ↦
-            |⟪(Convex.toHomeomorphSphere T.symm v : E), e₀.1⟫_ℝ| from funext fun v ↦ by
-          rw [Convex.toHomeomorphSphere_apply, ← T.symm.inner_map_map v.1 (T e₀.1),
+          |⟪(v : E), T e₀.val⟫_ℝ|) = fun v ↦
+            |⟪(Convex.toHomeomorphSphere T.symm v : E), e₀.val⟫_ℝ| from funext fun v ↦ by
+          rw [Convex.toHomeomorphSphere_apply, ← T.symm.inner_map_map v.val (T e₀.val),
             T.symm_apply_apply]]
       exact hsphVol_inv.integral_comp_toHomeomorphSphere (g := T.symm) trivial
         (fun v : Metric.sphere (0 : E) 1 ↦ |⟪(v : E), (e₀ : E)⟫_ℝ|)
@@ -635,7 +640,7 @@ private lemma exists_bounded_zonotope_sphere_measures [Nontrivial E] {Z : Convex
     fun k u ↦ by
     have hZ_bd : Z.innerSupportFun (u : E) ≤ sSup ((‖·‖) '' (Z : Set E)) := by
       obtain ⟨x, hx, hxu⟩ := Z.exists_mem_inner_eq_innerSupportFun (u : E)
-      exact hxu ▸ ((real_inner_le_norm x u.1).trans_eq (by
+      exact hxu ▸ ((real_inner_le_norm x u.val).trans_eq (by
         rw [norm_eq_of_mem_sphere u, mul_one])).trans
           (le_csSup (Z.isCompact.image continuous_norm).bddAbove ⟨x, hx, rfl⟩)
     have hdiff := abs_innerSupportFun_sub_le_dist_body (P k) Z (u : E)
@@ -649,8 +654,8 @@ private lemma exists_bounded_zonotope_sphere_measures [Nontrivial E] {Z : Convex
   have := hν_fin k
   let F : Metric.sphere (0 : E) 1 → Metric.sphere (0 : E) 1 → ℝ := fun v u ↦ |⟪(v : E), (u : E)⟫_ℝ|
   have hF_int : Integrable (uncurry F) ((ν k).prod sphVol) := Integrable.of_bound
-    ((continuous_subtype_val.comp continuous_fst).inner
-      (continuous_subtype_val.comp continuous_snd)).abs.aestronglyMeasurable 1
+    ((continuous_subtypeVal.comp continuous_fst).inner
+      (continuous_subtypeVal.comp continuous_snd)).abs.aestronglyMeasurable 1
     (Filter.Eventually.of_forall fun p ↦ by
       dsimp only [uncurry, F]; rw [Real.norm_eq_abs, abs_abs]
       exact (abs_real_inner_le_norm _ _).trans_eq
@@ -667,7 +672,7 @@ private lemma exists_bounded_zonotope_sphere_measures [Nontrivial E] {Z : Convex
       rw [show (fun u : Metric.sphere (0 : E) 1 ↦ (P k).innerSupportFun (u : E)) =
           fun u : Metric.sphere (0 : E) 1 ↦ sphereCosineTransform (ν k) (u : E) from
         funext fun u ↦ (hν_transform k (u : E)).symm]
-      exact continuous_sphereCosineTransform.comp continuous_subtype_val
+      exact continuous_sphereCosineTransform.comp continuous_subtypeVal
     rw [show (fun u : Metric.sphere (0 : E) 1 ↦ ∫ v, F v u ∂(ν k)) =
         fun u : Metric.sphere (0 : E) 1 ↦ (P k).innerSupportFun (u : E) from
       funext fun u ↦ by dsimp [F]; rw [← sphereCosineTransform_def, hν_transform k (u : E)]]
@@ -700,9 +705,18 @@ theorem isZonoid_iff_exists_even_measure_sphere {Z : ConvexBody E} :
       isCompact_iff_compactSpace.mp (isCompact_sphere (0 : E) 1)
     obtain ⟨P, ν, C, hP_lim, hν_fin, hν_mass, hν_transform⟩ :=
       exists_bounded_zonotope_sphere_measures hZ
-    obtain ⟨μ₀, U, hUle, _, _, hweakU⟩ := TauCeti.finite_measure_cluster_limit ν C hν_mass
-      (isTightMeasureSet_iff_exists_isCompact_measure_compl_le.mpr fun _ _ ↦
-        ⟨Set.univ, isCompact_univ, fun _ _ ↦ by simp⟩)
+    let νFM : ℕ → FiniteMeasure (Metric.sphere (0 : E) 1) := fun k ↦ ⟨ν k, hν_fin k⟩
+    let U : Ultrafilter ℕ := Ultrafilter.of (atTop : Filter ℕ)
+    have hUle : (U : Filter ℕ) ≤ atTop := Ultrafilter.of_le atTop
+    obtain ⟨μ₀FM, _, hweakU⟩ :=
+      TauCeti.exists_tendsto_finiteMeasure_of_eventually_measure_compl_eq_zero (U := U)
+        (μs := νFM) (C := (C : ℝ)) isCompact_univ
+        (Eventually.of_forall fun k ↦ ⟨by simp, by
+          have := hν_fin k
+          rw [measureReal_def]
+          exact ENNReal.toReal_le_of_le_ofReal C.coe_nonneg
+            (by simpa [νFM, ENNReal.ofReal_coe_nnreal] using hν_mass k)⟩)
+    let μ₀ : Measure (Metric.sphere (0 : E) 1) := μ₀FM.toMeasure
     let μ := (2 : ℝ≥0∞)⁻¹ • (μ₀ + Measure.map Neg.neg μ₀)
     have : IsFiniteMeasure (Measure.map Neg.neg μ₀) := ⟨by
       rw [Measure.map_apply measurable_neg MeasurableSet.univ, Set.preimage_univ]
@@ -727,7 +741,7 @@ theorem isZonoid_iff_exists_even_measure_sphere {Z : ConvexBody E} :
               mul_lt_mul_of_pos_left (hK k hk) hupos)⟩) hUle
     have h2 : Tendsto (fun k ↦ (P k).innerSupportFun u) (U : Filter ℕ)
         (𝓝 (sphereCosineTransform μ₀ u)) := by
-      have hw := hweakU g_u
+      have hw := FiniteMeasure.tendsto_iff_forall_integral_tendsto.mp hweakU g_u
       change Tendsto (fun k ↦ ∫ x : Metric.sphere (0 : E) 1, g_u x ∂(ν k)) (U : Filter ℕ)
           (𝓝 (sphereCosineTransform μ₀ u)) at hw
       rwa [show (fun k ↦ ∫ x : Metric.sphere (0 : E) 1, g_u x ∂(ν k)) =
@@ -777,7 +791,7 @@ theorem existsUnique_isZonoid_innerSupportFun_eq_integral {Ω : Type*} [Measurab
       · have hp : 0 < ‖V' ω‖ := norm_pos_iff.mpr h
         exact mem_sphere_zero_iff_norm.mpr (by
           rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hp.le), inv_mul_cancel₀ hp.ne'])
-      · exact (unitSpherePoint (E := E)).2
+      · exact (unitSpherePoint (E := E)).property
     let π : Ω → Metric.sphere (0 : E) 1 := fun ω ↦ ⟨πVal ω, hπVal_mem ω⟩
     have hπ_meas : Measurable π := Measurable.subtype_mk
       (Measurable.ite hΩpos_meas (hV'_meas.norm.inv.smul hV'_meas) measurable_const)
@@ -995,7 +1009,7 @@ private lemma nonempty_linearIsometry_Lp_one_unitInterval_of_sphere_measure [Non
   let φ : Convex.MinkowskiNormedSpace (Z.polarBody hZ0 : Set E) hZpolar → Ω → ℝ :=
     fun u p ↦ μ.real Set.univ * ⟪(p.1 : E), u.ofMinkowski⟫_ℝ
   have hφ_int : ∀ u, Integrable (φ u) ρ := fun u ↦ Integrable.of_bound
-    ((continuous_const.mul ((continuous_subtype_val.comp continuous_fst).inner
+    ((continuous_const.mul ((continuous_subtypeVal.comp continuous_fst).inner
       continuous_const)).aestronglyMeasurable) (μ.real Set.univ * ‖u.ofMinkowski‖)
     (Filter.Eventually.of_forall fun p ↦ by
       rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg measureReal_nonneg]

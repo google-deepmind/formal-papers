@@ -30,7 +30,11 @@ This module proves Nikoghosyan's generalized $\mathrm{CD}_\lambda$-cycle dominat
    combining the unconditional regimes with `ExtCycle.IsLongest.mul_le_order_of_main_regime`, and
    derives Theorem 1 (`ExtCycle.IsLongest.extCircumference_delete_le_of_isVertexConnected`),
    `ExtCycle.IsLongest.isCDCycle_of_isVertexConnected`, and `vertexConnectivity` corollaries.
--/
+
+## References
+
+* Zhora Nikoghosyan, *A Note on Large Cycles in Graphs Around Conjectures of Bondy and Jung*,
+  arXiv:2211.16446 (2022) (source licensed under CC BY 4.0). -/
 
 public section
 
@@ -45,18 +49,14 @@ section ConnectivityAndDuality
 universe u
 
 /-- On a finite simple graph, `lam`-vertex-connectivity with `1 ≤ lam` implies `lam ≤ G.minDegree`
-via Whitney's inequality and `IsEdgeConnected.le_degree`. -/
+via Whitney's inequality and `IsEdgeConnected.le_minDegree`. -/
 theorem IsVertexConnected.le_minDegree {V : Type u} [Fintype V] {G : SimpleGraph V}
     [DecidableRel G.Adj] {lam : ℕ} (hlam : 1 ≤ lam) (hconn : G.IsVertexConnected lam) :
     lam ≤ G.minDegree := by
   have hcard : lam + 1 ≤ Nat.card V := hconn.add_one_le_natCard
   rw [Nat.card_eq_fintype_card] at hcard
   have : Nontrivial V := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
-  have : Nonempty V := inferInstance
-  have hedge := hconn.isEdgeConnected
-  obtain ⟨v, hv⟩ := G.exists_minimal_degree_vertex
-  rw [hv]
-  exact_mod_cast hedge.le_degree (u := v)
+  exact_mod_cast hconn.isEdgeConnected.le_minDegree
 
 /-- For `lam ≤ δ`, the real inequality `(n + 2) / (lam + 1) + lam - 2 ≤ δ` is equivalent to the
 integer product bound `n + 2 ≤ (δ - lam + 2) * (lam + 1)`. -/
@@ -193,8 +193,8 @@ private lemma twoK4_cycle_not_both_sides {u : Fin 7} {c : twoK4SharingVertexGrap
   have ha0 : 3 < a.val := ha
   have hb0 : b.val < 3 := hb
   have hconn2 := hc.isVertexConnected_two_toSubgraph
-  have hs_lt : ({x : c.toSubgraph.verts | x.1 = 3} : Set c.toSubgraph.verts).encard < 2 := by
-    have hsub : ({x : c.toSubgraph.verts | x.1 = 3} : Set c.toSubgraph.verts).Subsingleton :=
+  have hs_lt : ({x : c.toSubgraph.verts | x.val = 3} : Set c.toSubgraph.verts).encard < 2 := by
+    have hsub : ({x : c.toSubgraph.verts | x.val = 3} : Set c.toSubgraph.verts).Subsingleton :=
       fun _ hx _ hy ↦ Subtype.ext (hx.trans hy.symm)
     exact (Set.encard_le_one_iff_subsingleton.mpr hsub).trans_lt (by norm_num)
   have hpre := (isVertexConnected_iff.mp hconn2).2 hs_lt
@@ -211,7 +211,7 @@ private lemma twoK4_cycle_not_both_sides {u : Fin 7} {c : twoK4SharingVertexGrap
   obtain ⟨y, hy, hy3⟩ := h3_mem
   rw [List.mem_map] at hy
   obtain ⟨z, _, rfl⟩ := hy
-  exact z.2 hy3
+  exact z.property hy3
 
 private lemma twoK4_isVertexConnected_one : twoK4SharingVertexGraph.IsVertexConnected 1 := by
   rw [isVertexConnected_one]
@@ -256,49 +256,26 @@ private lemma twoK4_longest_verts_side (C : twoK4SharingVertexGraph.ExtCycle)
 private lemma twoK4_delete_extCircumference_ge_three
     {C : twoK4SharingVertexGraph.ExtCycle} (hC : C.IsLongest) :
     3 ≤ (twoK4SharingVertexGraph.induce C.vertsᶜ).extCircumference := by
+  have htri : ∀ {a b c : Fin 7}, a ∈ C.vertsᶜ → b ∈ C.vertsᶜ → c ∈ C.vertsᶜ →
+      twoK4SharingVertexGraph.Adj a b → twoK4SharingVertexGraph.Adj b c →
+      twoK4SharingVertexGraph.Adj c a →
+      3 ≤ (twoK4SharingVertexGraph.induce C.vertsᶜ).extCircumference := by
+    intro a b c ha hb hc hab hbc hca
+    let q : (twoK4SharingVertexGraph.induce C.vertsᶜ).Walk ⟨b, hb⟩ ⟨a, ha⟩ :=
+      Walk.cons (v := ⟨c, hc⟩) (induce_adj.mpr hbc) (Walk.cons (induce_adj.mpr hca) .nil)
+    let cyc : (twoK4SharingVertexGraph.induce C.vertsᶜ).Walk ⟨a, ha⟩ ⟨a, ha⟩ :=
+      Walk.cons (induce_adj.mpr hab) q
+    have hcyc : cyc.IsCycle := by
+      rw [Walk.cons_isCycle_iff]
+      exact ⟨by simp [q, Walk.isPath_def, hbc.ne, hab.ne.symm, hca.ne],
+        by simp [q, hbc.ne, hca.ne.symm]⟩
+    exact (((twoK4SharingVertexGraph.induce C.vertsᶜ).hasExtCycleOfLength_iff 3).mpr
+      ⟨.cycle cyc hcyc, by rw [ExtCycle.order_cycle]; rfl⟩).le_extCircumference
   rcases twoK4_longest_verts_side C hC with hleft | hright
-  · have h4 : (4 : Fin 7) ∈ C.vertsᶜ := fun h ↦ by have := hleft 4 h; omega
-    have h5 : (5 : Fin 7) ∈ C.vertsᶜ := fun h ↦ by have := hleft 5 h; omega
-    have h6 : (6 : Fin 7) ∈ C.vertsᶜ := fun h ↦ by have := hleft 6 h; omega
-    have a45 : twoK4SharingVertexGraph.Adj 4 5 := by decide
-    have a56 : twoK4SharingVertexGraph.Adj 5 6 := by decide
-    have a64 : twoK4SharingVertexGraph.Adj 6 4 := by decide
-    let h45 : (twoK4SharingVertexGraph.induce C.vertsᶜ).Adj ⟨4, h4⟩ ⟨5, h5⟩ := induce_adj.mpr a45
-    let h56 : (twoK4SharingVertexGraph.induce C.vertsᶜ).Adj ⟨5, h5⟩ ⟨6, h6⟩ := induce_adj.mpr a56
-    let h64 : (twoK4SharingVertexGraph.induce C.vertsᶜ).Adj ⟨6, h6⟩ ⟨4, h4⟩ := induce_adj.mpr a64
-    let q : (twoK4SharingVertexGraph.induce C.vertsᶜ).Walk ⟨5, h5⟩ ⟨4, h4⟩ :=
-      Walk.cons h56 (Walk.cons h64 .nil)
-    let cyc : (twoK4SharingVertexGraph.induce C.vertsᶜ).Walk ⟨4, h4⟩ ⟨4, h4⟩ :=
-      Walk.cons h45 q
-    have hcyc : cyc.IsCycle := by
-      rw [Walk.cons_isCycle_iff]
-      refine ⟨by simp [q, Walk.isPath_def], ?_⟩
-      simp [q]
-    have hex : (twoK4SharingVertexGraph.induce C.vertsᶜ).HasExtCycleOfLength 3 :=
-      ((twoK4SharingVertexGraph.induce C.vertsᶜ).hasExtCycleOfLength_iff 3).mpr
-        ⟨.cycle cyc hcyc, by rw [ExtCycle.order_cycle]; rfl⟩
-    exact hex.le_extCircumference
-  · have h0 : (0 : Fin 7) ∈ C.vertsᶜ := fun h ↦ by have := hright 0 h; omega
-    have h1 : (1 : Fin 7) ∈ C.vertsᶜ := fun h ↦ by have := hright 1 h; omega
-    have h2 : (2 : Fin 7) ∈ C.vertsᶜ := fun h ↦ by have := hright 2 h; omega
-    have a01 : twoK4SharingVertexGraph.Adj 0 1 := by decide
-    have a12 : twoK4SharingVertexGraph.Adj 1 2 := by decide
-    have a20 : twoK4SharingVertexGraph.Adj 2 0 := by decide
-    let h01 : (twoK4SharingVertexGraph.induce C.vertsᶜ).Adj ⟨0, h0⟩ ⟨1, h1⟩ := induce_adj.mpr a01
-    let h12 : (twoK4SharingVertexGraph.induce C.vertsᶜ).Adj ⟨1, h1⟩ ⟨2, h2⟩ := induce_adj.mpr a12
-    let h20 : (twoK4SharingVertexGraph.induce C.vertsᶜ).Adj ⟨2, h2⟩ ⟨0, h0⟩ := induce_adj.mpr a20
-    let q : (twoK4SharingVertexGraph.induce C.vertsᶜ).Walk ⟨1, h1⟩ ⟨0, h0⟩ :=
-      Walk.cons h12 (Walk.cons h20 .nil)
-    let cyc : (twoK4SharingVertexGraph.induce C.vertsᶜ).Walk ⟨0, h0⟩ ⟨0, h0⟩ :=
-      Walk.cons h01 q
-    have hcyc : cyc.IsCycle := by
-      rw [Walk.cons_isCycle_iff]
-      refine ⟨by simp [q, Walk.isPath_def], ?_⟩
-      simp [q]
-    have hex : (twoK4SharingVertexGraph.induce C.vertsᶜ).HasExtCycleOfLength 3 :=
-      ((twoK4SharingVertexGraph.induce C.vertsᶜ).hasExtCycleOfLength_iff 3).mpr
-        ⟨.cycle cyc hcyc, by rw [ExtCycle.order_cycle]; rfl⟩
-    exact hex.le_extCircumference
+  · exact htri (fun h ↦ by have := hleft 4 h; omega) (fun h ↦ by have := hleft 5 h; omega)
+      (fun h ↦ by have := hleft 6 h; omega) (by decide) (by decide) (by decide)
+  · exact htri (fun h ↦ by have := hright 0 h; omega) (fun h ↦ by have := hright 1 h; omega)
+      (fun h ↦ by have := hright 2 h; omega) (by decide) (by decide) (by decide)
 
 /-- **Sharpness of `2`-vertex-connectivity in Nikoghosyan Theorem 1 (under standard Lean axioms)**:
 weakening `G.IsVertexConnected 2` to `G.IsVertexConnected 1` at `λ = 2` allows a counterexample on
@@ -403,6 +380,41 @@ private lemma pairThreeEdges_walk_div_two_eq {a b : Fin 8} (w : pairThreeEdgesGr
     rcases List.mem_cons.mp hz with rfl | hz'
     · rfl
     · exact (ih (fun u hu ↦ hw u (List.mem_cons_of_mem _ hu)) z hz').trans hxy_div.symm
+
+private lemma pairThreeEdges_cycle_blocks_of_not_mem {u : Fin 8} {c : pairThreeEdgesGraph.Walk u u}
+    (hc : c.IsCycle) (d e : Fin 8) (hd : d.val < 2) (he : e.val < 2) (hde : d ≠ e)
+    (he_not : e ∉ c.support) :
+    ∃ k₁ k₂ : ℕ, ∀ z ∈ c.support, 2 ≤ z.val → z.val / 2 = k₁ ∨ z.val / 2 = k₂ := by
+  have hde_val : d.val ≠ e.val := Fin.val_ne_of_ne hde
+  have hs_lt : ({x : c.toSubgraph.verts | x.val = d} : Set c.toSubgraph.verts).encard < 2 := by
+    have hsub : ({x : c.toSubgraph.verts | x.val = d} : Set c.toSubgraph.verts).Subsingleton :=
+      fun _ hx _ hy ↦ Subtype.ext (hx.trans hy.symm)
+    exact (Set.encard_le_one_iff_subsingleton.mpr hsub).trans_lt (by norm_num)
+  have hpre := (isVertexConnected_iff.mp hc.isVertexConnected_two_toSubgraph).2 hs_lt
+  by_cases hne : ∃ a ∈ c.support, 2 ≤ a.val
+  · obtain ⟨a, ha_mem, ha2⟩ := hne
+    refine ⟨a.val / 2, a.val / 2, fun z hz hz2 ↦ .inl ?_⟩
+    have hzd : z ≠ d := fun h ↦ by subst h; omega
+    have had : a ≠ d := fun h ↦ by subst h; omega
+    obtain ⟨p⟩ := hpre ⟨⟨z, c.mem_verts_toSubgraph.mpr hz⟩, by simp [hzd]⟩
+      ⟨⟨a, c.mem_verts_toSubgraph.mpr ha_mem⟩, by simp [had]⟩
+    let q : pairThreeEdgesGraph.Walk z a :=
+      (p.map (Embedding.induce _).toHom).map c.toSubgraph.hom
+    have hq2 : ∀ w ∈ q.support, 2 ≤ w.val := fun w hw ↦ by
+      change w ∈ ((p.map (Embedding.induce _).toHom).map c.toSubgraph.hom).support at hw
+      rw [Walk.support_map, Walk.support_map, List.mem_map] at hw
+      obtain ⟨y, hy, rfl⟩ := hw
+      rw [List.mem_map] at hy
+      obtain ⟨x, _, rfl⟩ := hy
+      have hw_c : x.val.val ∈ c.support := c.mem_verts_toSubgraph.mp x.val.property
+      have hwd : x.val.val.val ≠ d.val := Fin.val_ne_of_ne x.property
+      have hwe : x.val.val.val ≠ e.val :=
+        Fin.val_ne_of_ne (fun h' : x.val.val = e ↦ he_not (h' ▸ hw_c))
+      change 2 ≤ x.val.val.val
+      omega
+    exact (pairThreeEdges_walk_div_two_eq q hq2 a q.end_mem_support).symm
+  · push Not at hne
+    exact ⟨0, 0, fun z hz hz2 ↦ absurd (hne z hz) (by omega)⟩
 
 private lemma pairThreeEdges_cycle_blocks {u : Fin 8} {c : pairThreeEdgesGraph.Walk u u}
     (hc : c.IsCycle) :
@@ -515,64 +527,8 @@ private lemma pairThreeEdges_cycle_blocks {u : Fin 8} {c : pairThreeEdgesGraph.W
         rcases hz_tail with hzp | hzq
         · exact .inl (hk₁ z hzp hz2)
         · exact .inr (hk₂ z (List.mem_of_mem_tail hzq) hz2)
-    · have hconn2 := hc.isVertexConnected_two_toSubgraph
-      have hs_lt : ({x : c.toSubgraph.verts | x.1 = 0} : Set c.toSubgraph.verts).encard < 2 := by
-        have hsub : ({x : c.toSubgraph.verts | x.1 = 0} : Set c.toSubgraph.verts).Subsingleton :=
-          fun _ hx _ hy ↦ Subtype.ext (hx.trans hy.symm)
-        exact (Set.encard_le_one_iff_subsingleton.mpr hsub).trans_lt (by norm_num)
-      have hpre := (isVertexConnected_iff.mp hconn2).2 hs_lt
-      by_cases hne : ∃ a ∈ c.support, 2 ≤ a.val
-      · obtain ⟨a, ha_mem, ha2⟩ := hne
-        refine ⟨a.val / 2, a.val / 2, fun z hz hz2 ↦ .inl ?_⟩
-        have hza : z ≠ 0 := by intro h; subst h; omega
-        have ha0 : a ≠ 0 := by intro h; subst h; omega
-        obtain ⟨p⟩ := hpre ⟨⟨z, c.mem_verts_toSubgraph.mpr hz⟩, by simp [hza]⟩
-          ⟨⟨a, c.mem_verts_toSubgraph.mpr ha_mem⟩, by simp [ha0]⟩
-        let q : pairThreeEdgesGraph.Walk z a :=
-          (p.map (Embedding.induce _).toHom).map c.toSubgraph.hom
-        have hq2 : ∀ w ∈ q.support, 2 ≤ w.val := fun w hw ↦ by
-          change w ∈ ((p.map (Embedding.induce _).toHom).map c.toSubgraph.hom).support at hw
-          rw [Walk.support_map, Walk.support_map, List.mem_map] at hw
-          obtain ⟨y, hy, rfl⟩ := hw
-          rw [List.mem_map] at hy
-          obtain ⟨x, _, rfl⟩ := hy
-          have hw_c : x.1.1 ∈ c.support := c.mem_verts_toSubgraph.mp x.1.2
-          have hw0 : x.1.1.val ≠ 0 := Fin.val_ne_of_ne x.2
-          have hw1 : x.1.1.val ≠ 1 := Fin.val_ne_of_ne (fun h1' : x.1.1 = 1 ↦ h1 (h1' ▸ hw_c))
-          change 2 ≤ x.1.1.val
-          omega
-        exact (pairThreeEdges_walk_div_two_eq q hq2 a q.end_mem_support).symm
-      · push Not at hne
-        exact ⟨0, 0, fun z hz hz2 ↦ absurd (hne z hz) (by omega)⟩
-  · have hconn2 := hc.isVertexConnected_two_toSubgraph
-    have hs_lt : ({x : c.toSubgraph.verts | x.1 = 1} : Set c.toSubgraph.verts).encard < 2 := by
-      have hsub : ({x : c.toSubgraph.verts | x.1 = 1} : Set c.toSubgraph.verts).Subsingleton :=
-        fun _ hx _ hy ↦ Subtype.ext (hx.trans hy.symm)
-      exact (Set.encard_le_one_iff_subsingleton.mpr hsub).trans_lt (by norm_num)
-    have hpre := (isVertexConnected_iff.mp hconn2).2 hs_lt
-    by_cases hne : ∃ a ∈ c.support, 2 ≤ a.val
-    · obtain ⟨a, ha_mem, ha2⟩ := hne
-      refine ⟨a.val / 2, a.val / 2, fun z hz hz2 ↦ .inl ?_⟩
-      have hz1 : z ≠ 1 := by intro h; subst h; omega
-      have ha1 : a ≠ 1 := by intro h; subst h; omega
-      obtain ⟨p⟩ := hpre ⟨⟨z, c.mem_verts_toSubgraph.mpr hz⟩, by simp [hz1]⟩
-        ⟨⟨a, c.mem_verts_toSubgraph.mpr ha_mem⟩, by simp [ha1]⟩
-      let q : pairThreeEdgesGraph.Walk z a :=
-        (p.map (Embedding.induce _).toHom).map c.toSubgraph.hom
-      have hq2 : ∀ w ∈ q.support, 2 ≤ w.val := fun w hw ↦ by
-        change w ∈ ((p.map (Embedding.induce _).toHom).map c.toSubgraph.hom).support at hw
-        rw [Walk.support_map, Walk.support_map, List.mem_map] at hw
-        obtain ⟨y, hy, rfl⟩ := hw
-        rw [List.mem_map] at hy
-        obtain ⟨x, _, rfl⟩ := hy
-        have hw_c : x.1.1 ∈ c.support := c.mem_verts_toSubgraph.mp x.1.2
-        have hw1 : x.1.1.val ≠ 1 := Fin.val_ne_of_ne x.2
-        have hw0 : x.1.1.val ≠ 0 := Fin.val_ne_of_ne (fun h0' : x.1.1 = 0 ↦ h0 (h0' ▸ hw_c))
-        change 2 ≤ x.1.1.val
-        omega
-      exact (pairThreeEdges_walk_div_two_eq q hq2 a q.end_mem_support).symm
-    · push Not at hne
-      exact ⟨0, 0, fun z hz hz2 ↦ absurd (hne z hz) (by omega)⟩
+    · exact pairThreeEdges_cycle_blocks_of_not_mem hc 0 1 (by decide) (by decide) (by decide) h1
+  · exact pairThreeEdges_cycle_blocks_of_not_mem hc 1 0 (by decide) (by decide) (by decide) h0
 
 private lemma pairThreeEdges_cycle_six : pairThreeEdgesGraph.HasExtCycleOfLength 6 := by
   rw [pairThreeEdgesGraph.hasExtCycleOfLength_iff]
@@ -821,7 +777,7 @@ private theorem mul_le_length_of_exists_path_block
     have hv' : v ∈ List.map (Embedding.induce (G := G) (X : Set V)ᶜ).toHom w.support := by
       rwa [← Walk.support_map]
     obtain ⟨y, _, rfl⟩ := List.mem_map.mp hv'
-    exact y.2
+    exact y.property
   obtain ⟨a, b, P, haA, hbB, hPpath, hPint, hPdisj⟩ :=
     (SimpleGraph.forall_exists_walk_iff_exists_paths AD BC lam).mp hmenger_hyp
   have hidx_ex : ∀ i : Fin lam, ∃ k : Fin c.length, cycleVert c k = b i :=
@@ -1093,29 +1049,29 @@ theorem ExtCycle.IsLongest.mul_le_order_of_two_mul_sub_le_extCircumference
           | vertex _ => simp at hDlen
           | @edge u v huv => exact ⟨u, v, huv⟩
           | cycle p hp => have := hp.three_le_length; simp at hDlen; omega
-        have huv_ne : u.1 ≠ v.1 := fun h ↦ huv.ne (Subtype.ext h)
-        refine ⟨{u.1, v.1}, ?_, ?_, ?_⟩
+        have huv_ne : u.val ≠ v.val := fun h ↦ huv.ne (Subtype.ext h)
+        refine ⟨{u.val, v.val}, ?_, ?_, ?_⟩
         · rw [Finset.card_pair huv_ne]; omega
         · intro x hx
           simp only [Finset.mem_insert, Finset.mem_singleton] at hx
           rcases hx with rfl | rfl
-          · exact fun h ↦ u.2 ((hC_verts _).mpr h)
-          · exact fun h ↦ v.2 ((hC_verts _).mpr h)
+          · exact fun h ↦ u.property ((hC_verts _).mpr h)
+          · exact fun h ↦ v.property ((hC_verts _).mpr h)
         · intro x hx y hy hxy
           simp only [Finset.mem_insert, Finset.mem_singleton] at hx hy
-          have huvG : G.Adj u.1 v.1 := huv
+          have huvG : G.Adj u.val v.val := huv
           rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
           · exact (hxy rfl).elim
           · refine ⟨Walk.cons huvG .nil, Walk.IsPath.cons Walk.IsPath.nil (by simp [huv_ne]),
               by change q ≤ 1; omega, fun z hz ↦ ?_⟩
-            change z ∈ ([u.1, v.1] : List V) at hz
+            change z ∈ ([u.val, v.val] : List V) at hz
             simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
             simp only [Finset.mem_insert, Finset.mem_singleton]
             exact hz
           · refine ⟨Walk.cons huvG.symm .nil,
               Walk.IsPath.cons Walk.IsPath.nil (by simp [huv_ne.symm]),
               by change q ≤ 1; omega, fun z hz ↦ ?_⟩
-            change z ∈ ([v.1, u.1] : List V) at hz
+            change z ∈ ([v.val, u.val] : List V) at hz
             simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
             simp only [Finset.mem_insert, Finset.mem_singleton]
             exact hz.symm
@@ -1139,7 +1095,7 @@ theorem ExtCycle.IsLongest.mul_le_order_of_two_mul_sub_le_extCircumference
           rw [Walk.support_map, List.mem_map] at hmem
           obtain ⟨y, _, hy⟩ := hmem
           rw [← hy]
-          exact fun h ↦ y.2 ((hC_verts y.1).mpr h)
+          exact fun h ↦ y.property ((hC_verts y.val).mpr h)
         refine ⟨AD, by omega, hAD_disj, ?_⟩
         intro x hx y hy hxy
         obtain ⟨ix, _, rfl⟩ := Finset.mem_image.mp hx
@@ -1257,10 +1213,10 @@ theorem ExtCycle.IsLongest.mul_le_order_of_exists_block_except_one_ge_sub
       SimpleGraph.exists_isCycle_length_ge_min_of_isVertexConnected_two_except_one
         (G := B) hB_2conn c₀ hq2 hdeg
     let fBH : B →g G.induce ((ExtCycle.cycle c hc).vertsᶜ : Set V) :=
-      { toFun := fun x ↦ ⟨x.1, hS_disj x.1 x.2⟩
+      { toFun := fun x ↦ ⟨x.val, hS_disj x.val x.property⟩
         map_rel' := fun h ↦ h }
     have hfBH_inj : Function.Injective fBH := fun _ _ h ↦
-      Subtype.ext (congrArg (fun z : ↥((ExtCycle.cycle c hc).vertsᶜ : Set V) ↦ z.1) h)
+      Subtype.ext (congrArg (fun z : ↥((ExtCycle.cycle c hc).vertsᶜ : Set V) ↦ z.val) h)
     have hcB_le :
         cB.length ≤ (G.induce ((ExtCycle.cycle c hc).vertsᶜ : Set V)).extCircumference := by
       let cH := cB.map fBH
@@ -1289,7 +1245,7 @@ theorem ExtCycle.IsLongest.mul_le_order_of_exists_block_except_one_ge_sub
       refine ⟨PGc, hPG_copy_path, hPG_copy_len ▸ hPB_len, fun z hz ↦ ?_⟩
       rw [hPG_copy_supp, Walk.support_map] at hz
       obtain ⟨y', _, rfl⟩ := List.mem_map.mp hz
-      exact y'.2
+      exact y'.property
     rw [hC_order]
     exact mul_le_length_of_exists_path_block hc hc_max hlam hconn (by omega)
       S hS_card (fun x hx hxc ↦ hS_disj x hx ((hC_verts x).mpr hxc)) hS_path
@@ -1311,11 +1267,7 @@ theorem ExtCycle.IsLongest.mul_le_order_of_duality
       mu * (G.minDegree - mu + 2) ≤ C.order) :
     lam * (G.minDegree - lam + 2) ≤ C.order := by
   set mu := G.minDegree - lam + 2
-  have hmu_le_lam : (mu : ℕ∞) ≤ (lam : ℕ∞) := by exact_mod_cast le_of_lt hdual
-  have hconn_mu : G.IsVertexConnected mu := by
-    rw [SimpleGraph.isVertexConnected_iff] at hconn ⊢
-    refine ⟨le_trans (add_le_add hmu_le_lam le_rfl) hconn.1,
-      fun s hs ↦ hconn.2 (lt_of_lt_of_le hs hmu_le_lam)⟩
+  have hconn_mu : G.IsVertexConnected mu := hconn.anti (by exact_mod_cast le_of_lt hdual)
   have hres := hstep mu (by omega) hdual (by omega) hconn_mu (by omega)
   have heq : lam * (G.minDegree - lam + 2) = mu * (G.minDegree - mu + 2) := by
     have h1 : G.minDegree - mu + 2 = lam := by omega

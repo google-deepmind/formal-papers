@@ -32,6 +32,12 @@ $(\delta_k)_{k \in \mathbb{N}}$, built on `CensoredConsensusStep` and
   `tendsto_ccAdmmIter_isConsensusMin`.
 * **Non-vacuity & sharpness witnesses**: `exists_ccAdmm_convergent_fin2`,
   `exists_ccAdmm_disconnected_nonconsensus_fin4`, `exists_not_isConsensusKKT_fin2`.
+
+## References
+
+* Abhishek Bhardwaj, Wilhiam de Carvalho, Nanduni Nimalsiri, Elizabeth Ratnam, Norak Rin,
+  *Communication-Censored-ADMM for Electric Vehicle Charging in Unbalanced Distribution Grids*,
+  arXiv:2207.12664 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

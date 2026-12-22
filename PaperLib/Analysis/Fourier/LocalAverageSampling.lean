@@ -3,8 +3,8 @@ module
 public import PaperLib.Analysis.Fourier.BandLimitedSinc
 
 import PaperLib.Analysis.Fourier.DuffinSchaeffer
-import PaperLib.Analysis.Fourier.SpectralBernstein
 import PaperLib.Analysis.SeipSamplingInterpolation.HilbertFrame
+import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
@@ -23,7 +23,7 @@ across separated partitions $(t_k)_{k \in \mathbb{Z}}$ of $\mathbb{R}$:
    norm bounds.
 2. **Gröchenig's contraction and iterative reconstruction**:
    combining compact-interval midpoint Wirtinger bounds (`BandLimitedSinc`) with the $L^2$
-   Bernstein derivative inequality (`SpectralBernstein`) to establish the sharp contraction estimate
+   Bernstein derivative inequality to establish the sharp contraction estimate
    $\|f - S_{\sigma, t}(L_t f)\|_{L^2(\mathbb{R})} \le \frac{T_{\max}\sigma}{\pi}\|f\|_{L^2}$,
    Neumann-series iterative reconstruction `MeasureTheory.localAverageIter`, geometric convergence
    under the sub-Nyquist gap condition $T_{\max}\sigma < \pi$, $\ell^2$-perturbation stability,
@@ -55,6 +55,11 @@ All declarations are proved under standard Lean axioms.
   `MeasureTheory.norm_sub_localAverageIter_of_perturbed_le`
 * `MeasureTheory.isSeparatedSamplingGrid_uniform_half_nyquist`,
   `MeasureTheory.exists_separatedSamplingGrid_contraction_witness`
+
+## References
+
+* Dorian Florescu, Ayush Bhandari, *Time Encoding via Unlimited Sampling: Theory, Algorithms and
+  Hardware Validation*, arXiv:2208.10234 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -591,6 +596,7 @@ private lemma sincMidpointSynthesis_properties {σ Tmin Tmax : ℝ} (hσ : 0 < �
       dsimp only [sincMidpointAtom] at *
       rw [hu1, hu2, RCLike.inner_apply, conj_trivial, mul_comm]
     rw [hL2, hrep, mul_comm]
+    rfl
   have hg_eq : g = sincMidpointSynthesis σ t a := by
     ext x
     have hgx := integral_mul_bandlimitedSinc_sub hσ hg_cont hg_bl x
@@ -718,6 +724,133 @@ end SamplingGridAndSynthesis
 
 section GrochenigContractionAndIteration
 
+private lemma integrable_and_integral_deriv_sq_le_of_isRealBandLimited {σ : ℝ} (hσ : 0 ≤ σ)
+    {r : ℝ → ℝ} (hr_cont : Continuous r) (hr : IsRealBandLimited σ r) :
+    Integrable (fun x : ℝ ↦ (deriv r x) ^ 2) volume ∧
+      ∫ x : ℝ, (deriv r x) ^ 2 ≤ σ ^ 2 * ‖hr.memLp_two.toLp r‖ ^ 2 := by
+  let rC : ℝ → ℂ := fun x ↦ (r x : ℂ)
+  have hrC : IsBandLimited σ rC := hr.toIsBandLimited
+  have hrC_cont : Continuous rC := Complex.continuous_ofReal.comp hr_cont
+  let rLpC : Lp ℂ 2 (volume : Measure ℝ) := hrC.memLp_two.toLp rC
+  let F : Lp ℂ 2 (volume : Measure ℝ) := Lp.bochnerPlancherelEquiv ℝ ℂ rLpC
+  have hF_supp : ∀ᵐ k ∂volume, σ < ‖k‖ → F k = 0 :=
+    Lp.isBandLimited_iff.mp hrC.lp_isBandLimited
+  have hF_int : Integrable (F : ℝ → ℂ) volume :=
+    hrC.lp_isBandLimited.integrable_bochnerPlancherelEquiv
+  have hrC_eq : ∀ x : ℝ, rC x = bochnerFourierInv (F : ℝ → ℂ) x := by
+    have hae : rC =ᵐ[volume] bochnerFourierInv (F : ℝ → ℂ) :=
+      hrC.memLp_two.coeFn_toLp.symm.trans hrC.lp_isBandLimited.coeFn_ae_eq_bochnerFourierInv
+    have hcont : Continuous (bochnerFourierInv (F : ℝ → ℂ)) := by
+      rw [funext (bochnerFourierInv_eq_smul_fourierInv (F : ℝ → ℂ))]
+      exact (hF_int.continuous_fourierInv.comp (continuous_const_smul _)).const_smul _
+    exact congrFun ((hrC_cont.ae_eq_iff_eq volume hcont).mp hae)
+  let G : ℝ → ℂ := Set.indicator (Set.Icc (-σ) σ) fun k ↦ (Complex.I * (k : ℂ)) * F k
+  have hG_meas : AEStronglyMeasurable G volume :=
+    ((continuous_const.mul Complex.continuous_ofReal).aestronglyMeasurable.mul
+      (Lp.aestronglyMeasurable F)).indicator measurableSet_Icc
+  have hG_norm : ∀ k : ℝ, ‖G k‖ ≤ σ * ‖F k‖ := fun k ↦ by
+    dsimp only [G]
+    by_cases hk : k ∈ Set.Icc (-σ) σ
+    · rw [Set.indicator_of_mem hk, norm_mul, norm_mul, Complex.norm_I, one_mul,
+        Complex.norm_real, Real.norm_eq_abs]
+      exact mul_le_mul_of_nonneg_right (abs_le.mpr hk) (norm_nonneg _)
+    · rw [Set.indicator_of_notMem hk, norm_zero]
+      exact mul_nonneg hσ (norm_nonneg _)
+  have hG_int : Integrable G volume :=
+    (hF_int.norm.const_mul σ).mono' hG_meas (.of_forall hG_norm)
+  have hG_mem : MemLp G 2 volume :=
+    ((Lp.memLp F).norm.const_mul σ).mono' hG_meas (.of_forall hG_norm)
+  have hderiv_rC : ∀ x : ℝ, HasDerivAt rC (bochnerFourierInv G x) x := fun x ↦ by
+    let H : ℝ → ℝ → ℂ := fun t k ↦ Complex.exp ((⟪k, t⟫_ℝ : ℂ) * Complex.I) • F k
+    let H' : ℝ → ℝ → ℂ := fun t k ↦ Complex.exp ((⟪k, t⟫_ℝ : ℂ) * Complex.I) • G k
+    have hH_meas : ∀ᶠ t in 𝓝 x, AEStronglyMeasurable (H t) volume :=
+      Eventually.of_forall fun t ↦
+        (by fun_prop : Continuous fun k : ℝ ↦ Complex.exp ((⟪k, t⟫_ℝ : ℂ) * Complex.I))
+          |>.aestronglyMeasurable.smul (Lp.aestronglyMeasurable F)
+    have hH_int : Integrable (H x) volume :=
+      hF_int.norm.mono'
+        ((by fun_prop : Continuous fun k : ℝ ↦ Complex.exp ((⟪k, x⟫_ℝ : ℂ) * Complex.I))
+          |>.aestronglyMeasurable.smul (Lp.aestronglyMeasurable F))
+        (.of_forall fun k ↦ by
+          dsimp only [H]
+          rw [norm_smul, Complex.norm_exp_ofReal_mul_I, one_mul])
+    have hH'_meas : AEStronglyMeasurable (H' x) volume :=
+      (by fun_prop : Continuous fun k : ℝ ↦ Complex.exp ((⟪k, x⟫_ℝ : ℂ) * Complex.I))
+        |>.aestronglyMeasurable.smul hG_meas
+    have h_bound : ∀ᵐ k ∂volume, ∀ t ∈ Metric.ball x 1, ‖H' t k‖ ≤ ‖G k‖ :=
+      .of_forall fun k t _ ↦ by
+        dsimp only [H']
+        rw [norm_smul, Complex.norm_exp_ofReal_mul_I, one_mul]
+    have h_diff : ∀ᵐ k ∂volume, ∀ t ∈ Metric.ball x 1, HasDerivAt (H · k) (H' t k) t := by
+      filter_upwards [hF_supp] with k hk t _
+      by_cases hk_mem : k ∈ Set.Icc (-σ) σ
+      · have hlin : HasDerivAt (fun u : ℝ ↦ ((⟪k, u⟫_ℝ : ℂ) * Complex.I))
+            ((k : ℂ) * Complex.I) t := by
+          have hmul : HasDerivAt (fun u : ℝ ↦ u * k) k t := by
+            simpa using (hasDerivAt_id t).mul_const k
+          simpa [RCLike.inner_apply, conj_trivial] using hmul.ofReal_comp.mul_const Complex.I
+        have hexp : HasDerivAt (H · k)
+            ((Complex.exp ((⟪k, t⟫_ℝ : ℂ) * Complex.I) * ((k : ℂ) * Complex.I)) • F k) t :=
+          hlin.cexp.smul_const (F k)
+        have heq : (Complex.exp ((⟪k, t⟫_ℝ : ℂ) * Complex.I) * ((k : ℂ) * Complex.I)) • F k =
+            H' t k := by
+          dsimp only [H', G]
+          rw [Set.indicator_of_mem hk_mem]
+          simp only [smul_eq_mul]
+          ring
+        rwa [heq] at hexp
+      · have hlt : σ < ‖k‖ := by
+          rw [Set.mem_Icc, ← abs_le] at hk_mem
+          simpa [Real.norm_eq_abs] using lt_of_not_ge hk_mem
+        have hFk : F k = 0 := hk hlt
+        have hGk : G k = 0 := Set.indicator_of_notMem hk_mem _
+        have hH0 : (H · k) = fun _ ↦ 0 := by ext u; simp [H, hFk]
+        rw [hH0]
+        simpa [H', hGk] using hasDerivAt_const t (0 : ℂ)
+    have h_int_deriv := (hasDerivAt_integral_of_dominated_loc_of_deriv_le
+      (Metric.ball_mem_nhds x zero_lt_one) hH_meas hH_int hH'_meas h_bound hG_int.norm h_diff).2
+    have h_smul := h_int_deriv.const_smul
+      (((2 * Real.pi) ^ (-(Module.finrank ℝ ℝ : ℝ) / 2) : ℝ))
+    exact h_smul.congr_of_eventuallyEq (.of_forall hrC_eq)
+  have hr_diff : Differentiable ℝ r :=
+    (hr.contDiff_of_continuous hr_cont 1).differentiable one_ne_zero
+  have hderiv_eq : ∀ x : ℝ, ((deriv r x : ℝ) : ℂ) = bochnerFourierInv G x := fun x ↦
+    ((hr_diff x).hasDerivAt.ofReal_comp).unique (hderiv_rC x)
+  let uLp : Lp ℂ 2 (volume : Measure ℝ) := (Lp.bochnerPlancherelEquiv ℝ ℂ).symm (hG_mem.toLp G)
+  have hu_ae : (fun x : ℝ ↦ (deriv r x) ^ 2) =ᵐ[volume] fun x : ℝ ↦ ‖uLp x‖ ^ 2 := by
+    filter_upwards [hG_int.coeFn_bochnerPlancherelEquiv_symm_toLp hG_mem] with x hx
+    rw [hx, ← hderiv_eq x, Complex.norm_real, Real.norm_eq_abs, sq_abs]
+  have hu_int : Integrable (fun x : ℝ ↦ ‖uLp x‖ ^ 2) volume :=
+    (memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable uLp)).mp (Lp.memLp uLp)
+  refine ⟨hu_int.congr hu_ae.symm, ?_⟩
+  have hF_sq : Integrable (fun k : ℝ ↦ ‖F k‖ ^ 2) volume :=
+    (memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable F)).mp (Lp.memLp F)
+  have hG_sq : Integrable (fun k : ℝ ↦ ‖G k‖ ^ 2) volume :=
+    (memLp_two_iff_integrable_sq_norm hG_mem.aestronglyMeasurable).mp hG_mem
+  have hr_norm : ‖rLpC‖ ^ 2 = ‖hr.memLp_two.toLp r‖ ^ 2 := by
+    rw [lp_complex_norm_sq_eq_integral, lp_real_norm_sq_eq_integral]
+    refine integral_congr_ae ?_
+    filter_upwards [hrC.memLp_two.coeFn_toLp, hr.memLp_two.coeFn_toLp] with x h1 h2
+    rw [h1, h2]
+    dsimp only [rC]
+    rw [Complex.norm_real, Real.norm_eq_abs, sq_abs]
+  calc ∫ x : ℝ, (deriv r x) ^ 2
+      = ∫ x : ℝ, ‖uLp x‖ ^ 2 := integral_congr_ae hu_ae
+    _ = ‖uLp‖ ^ 2 := (lp_complex_norm_sq_eq_integral uLp).symm
+    _ = ‖hG_mem.toLp G‖ ^ 2 := by
+        rw [LinearIsometryEquiv.norm_map]
+    _ = ∫ k : ℝ, ‖G k‖ ^ 2 := by
+        rw [lp_complex_norm_sq_eq_integral]
+        exact integral_congr_ae (hG_mem.coeFn_toLp.mono fun k hk ↦ by dsimp only; rw [hk])
+    _ ≤ ∫ k : ℝ, σ ^ 2 * ‖F k‖ ^ 2 := by
+        refine integral_mono hG_sq (hF_sq.const_mul (σ ^ 2)) fun k ↦ ?_
+        calc ‖G k‖ ^ 2 ≤ (σ * ‖F k‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (hG_norm k) 2
+          _ = σ ^ 2 * ‖F k‖ ^ 2 := mul_pow _ _ 2
+    _ = σ ^ 2 * ∫ k : ℝ, ‖F k‖ ^ 2 := integral_const_mul _ _
+    _ = σ ^ 2 * ‖F‖ ^ 2 := by rw [lp_complex_norm_sq_eq_integral]
+    _ = σ ^ 2 * ‖rLpC‖ ^ 2 := by rw [Lp.norm_bochnerPlancherelEquiv]
+    _ = σ ^ 2 * ‖hr.memLp_two.toLp r‖ ^ 2 := by rw [hr_norm]
+
 /-- **Gröchenig's local-average contraction estimate**: for `0 < σ`, a `(Tmin, Tmax)`-separated
 sampling grid `t`, and a continuous real `σ`-band-limited function `f : ℝ → ℝ`,
 `‖f - S_{σ, t} (L_t f)‖_{L²} ≤ (Tmax * σ / π) * ‖f‖_{L²}`. -/
@@ -772,20 +905,8 @@ theorem norm_sub_sincMidpointSynthesis_localAverageSeq_le {σ Tmin Tmax : ℝ} (
     exact False.elim (hr0 (by rw [hrLp0, norm_zero]))
   have hr_pos : 0 < ‖rLp‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hr0)
   have hf_pos : 0 < ‖fLp‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hf0)
-  have hdr_bl : IsRealBandLimited σ (deriv r) := hr_bl.deriv hσ.le hr_cont
-  have hderiv_int : Integrable (fun x : ℝ ↦ (deriv r x) ^ 2) volume :=
-    hdr_bl.memLp_two.integrable_sq
-  have hderiv_le : ∫ x : ℝ, (deriv r x) ^ 2 ≤ σ ^ 2 * ‖rLp‖ ^ 2 := by
-    have hbern := hr_bl.norm_deriv_lp_le hσ.le hr_cont
-    have hsq_le : ‖hdr_bl.memLp_two.toLp (deriv r)‖ ^ 2 ≤ σ ^ 2 * ‖rLp‖ ^ 2 := by
-      calc ‖hdr_bl.memLp_two.toLp (deriv r)‖ ^ 2
-          ≤ (σ * ‖rLp‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hbern 2
-        _ = σ ^ 2 * ‖rLp‖ ^ 2 := mul_pow _ _ 2
-    have hint_eq : ∫ x : ℝ, (deriv r x) ^ 2 = ‖hdr_bl.memLp_two.toLp (deriv r)‖ ^ 2 := by
-      rw [lp_real_norm_sq_eq_integral]
-      exact integral_congr_ae (hdr_bl.memLp_two.coeFn_toLp.mono fun x hx ↦ by
-        dsimp only; rw [hx])
-    rwa [hint_eq]
+  obtain ⟨hderiv_int, hderiv_le⟩ :=
+    integrable_and_integral_deriv_sq_le_of_isRealBandLimited hσ.le hr_cont hr_bl
   have hfr_int : Integrable (fun u : ℝ ↦ f u * r u) volume :=
     (L2.integrable_inner fLp rLp).congr (by
       filter_upwards [hf.memLp_two.coeFn_toLp, hr_bl.memLp_two.coeFn_toLp] with u h1 h2

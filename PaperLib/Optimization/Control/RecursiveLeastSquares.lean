@@ -35,6 +35,12 @@ theory in `PaperLib.LinearAlgebra.Matrix.Woodbury`.
   `Matrix.rlsCost_eq_quad_add_min`, `Matrix.rlsCost_rlsThetaSeq_le`, `Matrix.rlsCost_eq_min_iff`,
   `Matrix.isMinOn_rlsCost_iff`, `Matrix.existsUnique_isMinOn_rlsCost`.
 * **Sharpness counterexample**: `Matrix.exists_rlsCost_unbounded_below_of_indefinite_prior`.
+
+## References
+
+* Parham Oveissi, Mohammad Mirtaba, Ankit Goel, *Learning-based Attitude Estimation with Noisy
+  Measurements and Unknown Gyro Bias*, arXiv:2401.13092 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 namespace Matrix

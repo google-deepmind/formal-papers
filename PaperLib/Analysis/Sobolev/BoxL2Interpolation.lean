@@ -35,6 +35,12 @@ box), together with non-vacuity and sharpness of the exponent $2m/(2m+d)$.
   `MeasureTheory.exists_sup_le_setIntegral_sq_rpow_of_memSobolevBall`
 * `MeasureTheory.exists_nonconst_memSobolevBall`,
   `MeasureTheory.not_exists_sup_le_l2_rpow_of_exponent_gt`
+
+## References
+
+* Ruofan Wu, Jiawei Qiao, Mingzhe Wu, Wen Yu, Ming Zheng, et al., *Neural Frailty Machine:
+  Beyond proportional hazard assumption in neural survival regressions*, arXiv:2303.10358 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -643,7 +649,7 @@ private lemma l2Norm_mollify_le {d : ℕ} {a b : Fin d → ℝ} {g : EuclideanSp
     refine hyoung.trans ?_; rw [hρ1, mul_one]
     exact mul_le_of_le_one_left zero_le hL1
   have hconv_lp : MemLp (ρ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] g0) 2 volume :=
-    memLp_iff.mpr (hconv_elp.trans_lt hg0_lp.eLpNorm_lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).mpr (hconv_elp.trans_lt hg0_lp.eLpNorm_lt_top)
   have hsq_eq : ∀ {u : EuclideanSpace ℝ (Fin d) → ℝ}, MemLp u 2 volume →
       (eLpNorm u 2 volume).toReal ^ 2 = ∫ x, (u x) ^ 2 := fun {u} hu ↦ by
     have hle_eq : (∫⁻ x, ‖u x‖ₑ ^ (2 : ℝ)) = ENNReal.ofReal (∫ x, (u x) ^ 2) := by

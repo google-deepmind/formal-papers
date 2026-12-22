@@ -46,6 +46,11 @@ and spherical inversions.
   `MeasureTheory.conformalModulusExt_pushforward_similarity`,
   `MeasureTheory.conformalModulusExt_pushforward_inversion`: $C^1$ diffeomorphism quasi-invariance
   and conformal invariance of similarities and spherical inversions.
+
+## References
+
+* Jack Burkart, Alastair N. Fletcher, Daniel A. Nicks, *Interpolating quasiregular power
+  mappings*, arXiv:2411.10190 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -142,7 +147,7 @@ theorem image_domRestrict_Icc_pushforwardCurveFamily_congr {X Y : Type*} {f g : 
     (Icc (0 : ℝ) 1).domRestrict '' pushforwardCurveFamily f Γ =
       (Icc (0 : ℝ) 1).domRestrict '' pushforwardCurveFamily g Γ := by
   rw [pushforwardCurveFamily_def, pushforwardCurveFamily_def, image_image, image_image]
-  exact image_congr fun γ hγ ↦ funext fun t ↦ hfg (hΓ γ hγ t.2)
+  exact image_congr fun γ hγ ↦ funext fun t ↦ hfg (hΓ γ hγ t.property)
 
 /-- Pushing forward a curve family supported in $U$ along $f : U \to V$ yields a curve family
 supported in $V$. -/
@@ -193,8 +198,9 @@ theorem image_domRestrict_Icc_pushforwardCurveFamily_connectingCurves [Nonempty 
     (hbij.mapsTo.mono_left hD).image_subset δ hδ
   rcases mem_connectingCurves_iff.mp hδ with ⟨hc, ⟨x0, hx0, hδ0⟩, ⟨x1, hx1, hδ1⟩, hint⟩
   let p : ℝ → ℝ := fun t ↦ (Set.projIcc (0 : ℝ) 1 zero_le_one t : ℝ)
-  have hp_cont : Continuous p := continuous_subtype_val.comp continuous_projIcc
-  have hp_maps : MapsTo p (Icc 0 1) (Icc 0 1) := fun t _ ↦ (Set.projIcc (0 : ℝ) 1 zero_le_one t).2
+  have hp_cont : Continuous p := continuous_subtypeVal.comp continuous_projIcc
+  have hp_maps : MapsTo p (Icc 0 1) (Icc 0 1) :=
+    fun t _ ↦ (Set.projIcc (0 : ℝ) 1 zero_le_one t).property
   have hp_id : ∀ t ∈ Icc (0 : ℝ) 1, p t = t :=
     fun t ht ↦ congrArg Subtype.val (projIcc_of_mem zero_le_one ht)
   let γ : ℝ → X := fun t ↦ Function.invFunOn f U (δ (p t))
@@ -395,17 +401,17 @@ theorem isQuasiconformalMapOn_iff_exists_homeomorph {n : ℕ} {K : ℝ}
   · rintro ⟨hK, hU, hV, hbij, hcf, hcg, hmod⟩
     have hinv := hbij.invOn_invFunOn
     refine ⟨hK, hU, hV, ⟨{
-      toFun := fun x ↦ ⟨f x, hbij.mapsTo x.2⟩
-      invFun := fun y ↦ ⟨Function.invFunOn f U y, hbij.surjOn.mapsTo_invFunOn y.2⟩
-      left_inv := fun x ↦ Subtype.ext (hinv.1 x.2)
-      right_inv := fun y ↦ Subtype.ext (hinv.2 y.2)
+      toFun := fun x ↦ ⟨f x, hbij.mapsTo x.property⟩
+      invFun := fun y ↦ ⟨Function.invFunOn f U y, hbij.surjOn.mapsTo_invFunOn y.property⟩
+      left_inv := fun x ↦ Subtype.ext (hinv.1 x.property)
+      right_inv := fun y ↦ Subtype.ext (hinv.2 y.property)
       continuous_toFun := (continuousOn_iff_continuous_domRestrict.mp hcf).subtype_mk _
       continuous_invFun := (continuousOn_iff_continuous_domRestrict.mp hcg).subtype_mk _
     }, fun _ ↦ rfl⟩, hmod⟩
   · rintro ⟨hK, hU, hV, ⟨h, hcoe⟩, hmod⟩
     have hbij : BijOn f U V := by
-      refine ⟨fun x hx ↦ hcoe ⟨x, hx⟩ ▸ (h ⟨x, hx⟩).2, fun x₁ hx₁ x₂ hx₂ heq ↦ ?_,
-        fun y hy ↦ ⟨h.symm ⟨y, hy⟩, (h.symm ⟨y, hy⟩).2, ?_⟩⟩
+      refine ⟨fun x hx ↦ hcoe ⟨x, hx⟩ ▸ (h ⟨x, hx⟩).property, fun x₁ hx₁ x₂ hx₂ heq ↦ ?_,
+        fun y hy ↦ ⟨h.symm ⟨y, hy⟩, (h.symm ⟨y, hy⟩).property, ?_⟩⟩
       · exact congrArg Subtype.val (h.injective
           (Subtype.ext ((hcoe ⟨x₁, hx₁⟩).trans (heq.trans (hcoe ⟨x₂, hx₂⟩).symm))))
       · rw [← hcoe (h.symm ⟨y, hy⟩), h.apply_symm_apply]
@@ -413,16 +419,17 @@ theorem isQuasiconformalMapOn_iff_exists_homeomorph {n : ℕ} {K : ℝ}
       rw [continuousOn_iff_continuous_domRestrict]
       have hdom : U.domRestrict f = fun x : U ↦ (h x : EuclideanSpace ℝ (Fin n)) :=
         funext fun x ↦ (hcoe x).symm
-      rw [hdom]; exact continuous_subtype_val.comp h.continuous
+      rw [hdom]; exact continuous_subtypeVal.comp h.continuous
     have hcg : ContinuousOn (Function.invFunOn f U) V := by
       rw [continuousOn_iff_continuous_domRestrict]
       have hdom : V.domRestrict (Function.invFunOn f U) =
           fun y : V ↦ (h.symm y : EuclideanSpace ℝ (Fin n)) := funext fun y ↦ by
         have hy : f (h.symm y) = y := by rw [← hcoe (h.symm y), h.apply_symm_apply]
-        have hex : ∃ a ∈ U, f a = (y : EuclideanSpace ℝ (Fin n)) := ⟨h.symm y, (h.symm y).2, hy⟩
-        exact hbij.injOn (Function.invFunOn_mem hex) (h.symm y).2
+        have hex : ∃ a ∈ U, f a = (y : EuclideanSpace ℝ (Fin n)) :=
+          ⟨h.symm y, (h.symm y).property, hy⟩
+        exact hbij.injOn (Function.invFunOn_mem hex) (h.symm y).property
           ((Function.invFunOn_eq hex).trans hy.symm)
-      rw [hdom]; exact continuous_subtype_val.comp h.symm.continuous
+      rw [hdom]; exact continuous_subtypeVal.comp h.symm.continuous
     exact ⟨hK, hU, hV, hbij, hcf, hcg, hmod⟩
 
 /-- A mapping $f$ of $U$ onto $V$ is quasiconformal if it is $K$-quasiconformal for some
@@ -587,7 +594,7 @@ theorem conformalModulusExt_le_mul_of_contDiffOn {n : ℕ} (hn : 0 < n)
   have hρ_meas : Measurable ρ := by
     refine measurable_of_restrict_of_restrict_compl hU.measurableSet ?_ ?_
     · have h1 : U.domRestrict ρ = fun x : U ↦ σ (f x) * ENNReal.ofReal ‖fderiv ℝ f x‖ := by
-        ext x; exact indicator_of_mem x.2 (fun y ↦ σ (f y) * ENNReal.ofReal ‖fderiv ℝ f y‖)
+        ext x; exact indicator_of_mem x.property (fun y ↦ σ (f y) * ENNReal.ofReal ‖fderiv ℝ f y‖)
       rw [h1]
       have hcf : Continuous fun x : U ↦ f x :=
         continuousOn_iff_continuous_domRestrict.mp hf.continuousOn
@@ -596,7 +603,8 @@ theorem conformalModulusExt_le_mul_of_contDiffOn {n : ℕ} (hn : 0 < n)
           (hf.continuousOn_fderiv_of_isOpen hU le_rfl).norm
       exact (hσ_meas.comp hcf.measurable).mul hcfd.measurable.ennreal_ofReal
     · have h2 : Uᶜ.domRestrict ρ = fun _ : (Uᶜ : Set E) ↦ (0 : ℝ≥0∞) := by
-        ext x; exact indicator_of_notMem x.2 (fun y ↦ σ (f y) * ENNReal.ofReal ‖fderiv ℝ f y‖)
+        ext x; exact indicator_of_notMem x.property (fun y ↦
+          σ (f y) * ENNReal.ofReal ‖fderiv ℝ f y‖)
       rw [h2]; exact measurable_const
   have hρ_adm : ρ ∈ admissibleDensities Γ := by
     refine mem_admissibleDensities_iff.mpr ⟨hρ_meas, fun γ hγ hrect ↦ ?_⟩

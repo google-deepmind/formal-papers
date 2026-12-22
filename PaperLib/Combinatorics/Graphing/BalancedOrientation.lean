@@ -34,6 +34,11 @@ $K_2$/$K_3$ witnesses, following Lovász (*Flows on measurable spaces*, GAFA 202
   `SimpleGraph.isBalancedOrientation_cycleThreeCirc`,
   `SimpleGraph.isBalancedOrientation_cycleThreeGraphing`:
   finite-graph bridges and $K_2$ / $K_3$ witnesses.
+
+## References
+
+* Gábor Kun, László Márton Tóth, *Graphings with few circulations*, arXiv:2512.17071 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -52,6 +52,11 @@ immediately characterizes uniform exponential stability for arbitrary indexed fa
   `ofBounded_neg_one_id_complex_isUniformlyExponentiallyStable`,
   `not_id_complex_isUniformlyExponentiallyStable`, and
   `exists_and_exists_not_isUniformlyFamilyExponentiallyStable`.
+
+## References
+
+* Fathi Hassine, Nadia Souayeh, *Stability for coupled waves with locally disturbed Kelvin-Voigt
+  damping*, arXiv:1909.09838 (2019) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -130,7 +135,8 @@ open right half-plane `{z : ℂ | 0 < z.re}`. -/
 theorem norm_resolvent_complexGenerator_le_of_imag
     (S : StronglyContinuousSemigroup X) (hS : S.IsComplexLinear) {M K : ℝ}
     (hb : S.HasGrowthBound 0 M) (hK : 0 ≤ K)
-    (hmem : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ LinearPMap.resolventSet (S.complexGenerator hS))
+    (hmem : ∀ ω : ℝ,
+      ((ω : ℂ) * Complex.I) ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS))
     (hbound : ∀ ω : ℝ,
       ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * Complex.I)‖ ≤ K)
     {z : ℂ} (hz : 0 < z.re) :
@@ -239,7 +245,7 @@ private lemma dampedOrbit_memLp_two
     have hnorm : ‖S.realOperator t x‖ ≤ M * ‖x‖ :=
       norm_realOperator_apply_le_of_hasGrowthBound_zero hb ht.le x
     have hexp : Real.exp (-(σ * t)) ^ 2 = Real.exp ((-2 * σ) * t) := by
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
     calc (Real.exp (-(σ * t)) * ‖S.realOperator t x‖) ^ 2
         = Real.exp (-(σ * t)) ^ 2 * ‖S.realOperator t x‖ ^ 2 := mul_pow _ _ 2
       _ ≤ Real.exp ((-2 * σ) * t) * (M * ‖x‖) ^ 2 := by
@@ -294,10 +300,10 @@ private lemma setIntegral_exp_norm_sq_le
       bochnerFourier_dampedOrbit_eq S hS hb (by linarith) x ω]
     set lam : ℂ := (σ : ℂ) + (ω : ℂ) * Complex.I
     set mu : ℂ := ((σ + 1 : ℝ) : ℂ) + (ω : ℂ) * Complex.I
-    have hlam_mem : lam ∈ LinearPMap.resolventSet (S.complexGenerator hS) :=
-      S.mem_resolventSet_complexGenerator hS hb (by simp [lam, hσ])
-    have hmu_mem : mu ∈ LinearPMap.resolventSet (S.complexGenerator hS) :=
-      S.mem_resolventSet_complexGenerator hS hb (by simp [mu]; linarith)
+    have hlam_mem : lam ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS) :=
+      S.mem_continuousResolventSet_complexGenerator hS hb (by simp [lam, hσ])
+    have hmu_mem : mu ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS) :=
+      S.mem_continuousResolventSet_complexGenerator hS hb (by simp [mu]; linarith)
     have hsub : mu - lam = 1 := by
       dsimp only [lam, mu]
       push_cast
@@ -348,7 +354,7 @@ private lemma setIntegral_exp_norm_sq_le
     · simp only [f, Set.indicator_of_mem ht, norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _),
         mul_pow]
       congr 1
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       congr 1
       ring
     · simp [f, Set.indicator_of_notMem ht]
@@ -361,7 +367,7 @@ private lemma setIntegral_exp_norm_sq_le
       · simp only [g, Set.indicator_of_mem ht, norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _),
           mul_pow]
         congr 1
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         congr 1
         ring
       · simp [g, Set.indicator_of_notMem ht]
@@ -377,7 +383,7 @@ private lemma setIntegral_exp_norm_sq_le
         · simp only [g, Set.indicator_of_mem ht, norm_smul,
             Real.norm_of_nonneg (Real.exp_nonneg _), mul_pow]
           congr 1
-          rw [← Real.exp_nat_mul]
+          rw [← Real.exp_natCast_mul]
           congr 1
           ring
         · simp [g, Set.indicator_of_notMem ht]] at h1
@@ -439,7 +445,7 @@ private lemma setIntegral_Ioc_norm_sq_le
         · simp only [Set.indicator_of_mem ht, norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _),
             mul_pow]
           congr 1
-          rw [← Real.exp_nat_mul]
+          rw [← Real.exp_natCast_mul]
           congr 1
           ring
         · simp [Set.indicator_of_notMem ht]] at h2
@@ -540,7 +546,7 @@ private lemma hasGrowthBound_of_norm_realOperator_le_half
   have hpow_le : (1 / 2 : ℝ) ^ n ≤ 2 * Real.exp (-(Real.log 2 / T₀) * t) := by
     have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
     have h1 : (1 / 2 : ℝ) ^ n = Real.exp (-((n : ℝ) * Real.log 2)) := by
-      rw [one_div, inv_pow, Real.exp_neg, Real.exp_nat_mul, Real.exp_log (by norm_num)]
+      rw [one_div, inv_pow, Real.exp_neg, Real.exp_natCast_mul, Real.exp_log (by norm_num)]
     have h2 : 2 * Real.exp (-(Real.log 2 / T₀) * t) =
         Real.exp (Real.log 2 - (Real.log 2 / T₀) * t) := by
       rw [Real.exp_sub, Real.exp_log (by norm_num), neg_mul, Real.exp_neg, ← div_eq_mul_inv]
@@ -584,7 +590,8 @@ explicit exponential decay bound with constants depending solely on `(M, K)`. -/
 theorem hasGrowthBound_of_resolvent_bounded_imag
     (S : StronglyContinuousSemigroup H) (hS : S.IsComplexLinear) {M K : ℝ}
     (hb : S.HasGrowthBound 0 M) (hK : 0 ≤ K)
-    (hmem : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ LinearPMap.resolventSet (S.complexGenerator hS))
+    (hmem : ∀ ω : ℝ,
+      ((ω : ℂ) * Complex.I) ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS))
     (hbound : ∀ ω : ℝ,
       ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * Complex.I)‖ ≤ K) :
     S.HasGrowthBound
@@ -607,13 +614,15 @@ theorem isUniformlyExponentiallyStable_iff_resolvent_bounded_imag
     (S : StronglyContinuousSemigroup H) (hS : S.IsComplexLinear) {M : ℝ}
     (hb : S.HasGrowthBound 0 M) :
     S.IsUniformlyExponentiallyStable ↔
-      (∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ LinearPMap.resolventSet (S.complexGenerator hS)) ∧
+      (∀ ω : ℝ,
+        ((ω : ℂ) * Complex.I) ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS)) ∧
         ∃ K : ℝ, ∀ ω : ℝ,
           ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * Complex.I)‖ ≤ K := by
   constructor
   · intro hstab
     obtain ⟨ε, hε, M₀, hb₀⟩ := S.isUniformlyExponentiallyStable_iff.mp hstab
-    refine ⟨fun ω ↦ S.mem_resolventSet_complexGenerator hS hb₀ (by simp [hε]), M₀ / ε, fun ω ↦ ?_⟩
+    refine ⟨fun ω ↦ S.mem_continuousResolventSet_complexGenerator hS hb₀ (by simp [hε]),
+      M₀ / ε, fun ω ↦ ?_⟩
     simpa [sub_neg_eq_add] using S.norm_resolvent_complexGenerator_le hS hb₀
       (lambda := (ω : ℂ) * Complex.I) (by simp [hε])
   · rintro ⟨hmem, K, hbound⟩
@@ -635,7 +644,8 @@ theorem isUniformlyExponentiallyStable_iff_resolvent_bddAbove_imag
     (S : StronglyContinuousSemigroup H) (hS : S.IsComplexLinear) {M : ℝ}
     (hb : S.HasGrowthBound 0 M) :
     S.IsUniformlyExponentiallyStable ↔
-      (∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ LinearPMap.resolventSet (S.complexGenerator hS)) ∧
+      (∀ ω : ℝ,
+        ((ω : ℂ) * Complex.I) ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS)) ∧
         BddAbove (Set.range fun ω : ℝ ↦
           ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * Complex.I)‖) := by
   rw [S.isUniformlyExponentiallyStable_iff_resolvent_bounded_imag hS hb]
@@ -645,7 +655,8 @@ theorem isUniformlyExponentiallyStable_iff_resolvent_bddAbove_imag
 
 private lemma bddAbove_resolvent_imag_of_limsup_lt_top
     (S : StronglyContinuousSemigroup H) (hS : S.IsComplexLinear)
-    (hmem : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ LinearPMap.resolventSet (S.complexGenerator hS))
+    (hmem : ∀ ω : ℝ,
+      ((ω : ℂ) * Complex.I) ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS))
     (hlim : Filter.limsup (fun ω : ℝ ↦
       (‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * Complex.I)‖ : EReal))
       (Filter.cocompact ℝ) < ⊤) :
@@ -672,7 +683,7 @@ private lemma bddAbove_resolvent_imag_of_limsup_lt_top
   have hcont_res : Continuous (fun ω : ℝ ↦
       LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * Complex.I)) := by
     have hcontOn : ContinuousOn (LinearPMap.resolvent (S.complexGenerator hS))
-        (LinearPMap.resolventSet (S.complexGenerator hS)) :=
+        (LinearPMap.continuousResolventSet (S.complexGenerator hS)) :=
       (LinearPMap.analyticOnNhd_resolvent (S.complexGenerator hS)).continuousOn
     exact hcontOn.comp_continuous (Complex.continuous_ofReal.mul continuous_const) hmem
   have hcont_f : Continuous f := hcont_res.norm
@@ -699,7 +710,8 @@ theorem isUniformlyExponentiallyStable_iff_resolvent_limsup_imag
     (S : StronglyContinuousSemigroup H) (hS : S.IsComplexLinear) {M : ℝ}
     (hb : S.HasGrowthBound 0 M) :
     S.IsUniformlyExponentiallyStable ↔
-      (∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ LinearPMap.resolventSet (S.complexGenerator hS)) ∧
+      (∀ ω : ℝ,
+        ((ω : ℂ) * Complex.I) ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS)) ∧
         Filter.limsup (fun ω : ℝ ↦
           (‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * Complex.I)‖ : EReal))
           (Filter.cocompact ℝ) < ⊤ := by
@@ -720,13 +732,16 @@ theorem isUniformlyExponentiallyStable_resolvent_tfae
     (hb : S.HasGrowthBound 0 M) :
     List.TFAE
       [ S.IsUniformlyExponentiallyStable,
-        (∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ LinearPMap.resolventSet (S.complexGenerator hS)) ∧
+        (∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈
+            LinearPMap.continuousResolventSet (S.complexGenerator hS)) ∧
           ∃ K : ℝ, ∀ ω : ℝ,
             ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * Complex.I)‖ ≤ K,
-        (∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ LinearPMap.resolventSet (S.complexGenerator hS)) ∧
+        (∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈
+            LinearPMap.continuousResolventSet (S.complexGenerator hS)) ∧
           BddAbove (Set.range fun ω : ℝ ↦
             ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * Complex.I)‖),
-        (∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ LinearPMap.resolventSet (S.complexGenerator hS)) ∧
+        (∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈
+            LinearPMap.continuousResolventSet (S.complexGenerator hS)) ∧
           Filter.limsup (fun ω : ℝ ↦
             (‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * Complex.I)‖ : EReal))
             (Filter.cocompact ℝ) < ⊤ ] := by
@@ -747,7 +762,8 @@ theorem ContractionSemigroup.isUniformlyExponentiallyStable_iff_resolvent_bounde
     (S : ContractionSemigroup H) (hS : S.toStronglyContinuousSemigroup.IsComplexLinear) :
     S.toStronglyContinuousSemigroup.IsUniformlyExponentiallyStable ↔
       (∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈
-          LinearPMap.resolventSet (S.toStronglyContinuousSemigroup.complexGenerator hS)) ∧
+          LinearPMap.continuousResolventSet
+            (S.toStronglyContinuousSemigroup.complexGenerator hS)) ∧
         ∃ K : ℝ, ∀ ω : ℝ,
           ‖LinearPMap.resolvent (S.toStronglyContinuousSemigroup.complexGenerator hS)
             ((ω : ℂ) * Complex.I)‖ ≤ K :=
@@ -771,13 +787,14 @@ theorem isUniformlyFamilyExponentiallyStable_iff_resolvent_bounded_imag
     {M : ℝ} (hb : ∀ i, (S i).HasGrowthBound 0 M) :
     IsUniformlyFamilyExponentiallyStable S ↔
       (∀ (i : ι) (ω : ℝ),
-        ((ω : ℂ) * Complex.I) ∈ LinearPMap.resolventSet ((S i).complexGenerator (hS i))) ∧
+        ((ω : ℂ) * Complex.I) ∈
+          LinearPMap.continuousResolventSet ((S i).complexGenerator (hS i))) ∧
         ∃ K : ℝ, ∀ (i : ι) (ω : ℝ),
           ‖LinearPMap.resolvent ((S i).complexGenerator (hS i)) ((ω : ℂ) * Complex.I)‖ ≤ K := by
   constructor
   · rintro ⟨M₀, -, ω₀, hω₀, hb₀⟩
-    refine ⟨fun i ω ↦ (S i).mem_resolventSet_complexGenerator (hS i) (hb₀ i) (by simp [hω₀]),
-      M₀ / ω₀, fun i ω ↦ ?_⟩
+    refine ⟨fun i ω ↦ (S i).mem_continuousResolventSet_complexGenerator (hS i) (hb₀ i)
+      (by simp [hω₀]), M₀ / ω₀, fun i ω ↦ ?_⟩
     simpa [sub_neg_eq_add] using (S i).norm_resolvent_complexGenerator_le (hS i) (hb₀ i)
       (lambda := (ω : ℂ) * Complex.I) (by simp [hω₀])
   · rintro ⟨hmem, K, hbound⟩
@@ -803,7 +820,8 @@ theorem ContractionSemigroup.isUniformlyFamilyExponentiallyStable_iff_resolvent_
     IsUniformlyFamilyExponentiallyStable (fun i ↦ (S i).toStronglyContinuousSemigroup) ↔
       (∀ (i : ι) (ω : ℝ),
         ((ω : ℂ) * Complex.I) ∈
-          LinearPMap.resolventSet ((S i).toStronglyContinuousSemigroup.complexGenerator (hS i))) ∧
+          LinearPMap.continuousResolventSet
+            ((S i).toStronglyContinuousSemigroup.complexGenerator (hS i))) ∧
         ∃ K : ℝ, ∀ (i : ι) (ω : ℝ),
           ‖LinearPMap.resolvent ((S i).toStronglyContinuousSemigroup.complexGenerator (hS i))
             ((ω : ℂ) * Complex.I)‖ ≤ K :=

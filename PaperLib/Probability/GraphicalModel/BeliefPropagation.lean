@@ -33,6 +33,12 @@ consistency and the Kullback–Leibler decomposition of Chow–Liu tree projecti
   `ProbabilityTheory.discreteMultiInfo`, `ProbabilityTheory.discreteMultiInfo_eq_discreteKLDiv`,
   `ProbabilityTheory.edgeMutualInfo`, `ProbabilityTheory.discreteKLDiv_treeProjection`: Chow–Liu
   tree projection and Kullback–Leibler identity via `InformationTheory.discreteKLDiv`.
+
+## References
+
+* F. Herrera, U. A. Rozikov, M. V. Velasco, *Ising Models with Hidden Markov Structure:
+  Applications to Probabilistic Inference in Machine Learning*, arXiv:2504.13927 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -247,19 +253,19 @@ noncomputable def subtreeMessage (G : SimpleGraph V) (φ : ∀ v, α v → ℝ)
     (ψ : ∀ u v, α u → α v → ℝ) (hψ : IsSymmPairPotential ψ) (u v : V) (b : α v) : ℝ := by
   classical
   exact if huv : u = v then 0 else
-    ∑ y : ∀ w : subtreeSet G u v, α w.1, ψ u v (y ⟨u, mem_subtreeSet_self_of_ne huv⟩) b *
-      pairwiseWeight (G.induce (subtreeSet G u v)) (fun w ↦ φ w.1)
-        (fun w₁ w₂ ↦ ψ w₁.1 w₂.1) (hψ.comp Subtype.val) y
+    ∑ y : ∀ w : subtreeSet G u v, α w.val, ψ u v (y ⟨u, mem_subtreeSet_self_of_ne huv⟩) b *
+      pairwiseWeight (G.induce (subtreeSet G u v)) (fun w ↦ φ w.val)
+        (fun w₁ w₂ ↦ ψ w₁.val w₂.val) (hψ.comp Subtype.val) y
 
 /-- Explicit formula for `subtreeMessage G φ ψ hψ u v b` with explicit decidability and
 finiteness instances. -/
 lemma subtreeMessage_def (G : SimpleGraph V) (φ : ∀ v, α v → ℝ) (ψ : ∀ u v, α u → α v → ℝ)
     (hψ : IsSymmPairPotential ψ) (u v : V) [Decidable (u = v)] [Fintype (subtreeSet G u v)]
-    [iF : Fintype (∀ w : subtreeSet G u v, α w.1)] (b : α v) : subtreeMessage G φ ψ hψ u v b =
-      if huv : u = v then 0 else ∑ y : ∀ w : subtreeSet G u v, α w.1,
+    [iF : Fintype (∀ w : subtreeSet G u v, α w.val)] (b : α v) : subtreeMessage G φ ψ hψ u v b =
+      if huv : u = v then 0 else ∑ y : ∀ w : subtreeSet G u v, α w.val,
         ψ u v (y ⟨u, mem_subtreeSet_self_of_ne huv⟩) b *
-          pairwiseWeight (G.induce (subtreeSet G u v)) (fun w ↦ φ w.1)
-            (fun w₁ w₂ ↦ ψ w₁.1 w₂.1) (hψ.comp Subtype.val) y := by
+          pairwiseWeight (G.induce (subtreeSet G u v)) (fun w ↦ φ w.val)
+            (fun w₁ w₂ ↦ ψ w₁.val w₂.val) (hψ.comp Subtype.val) y := by
   dsimp only [subtreeMessage]; split_ifs with huv
   · rfl
   · refine (congrArg (fun inst ↦ @Finset.sum _ ℝ _ (@Finset.univ _ inst) _)
@@ -343,25 +349,25 @@ private lemma mem_subEdges_iff [Fintype V] {G : SimpleGraph V} {U : Finset V} {e
     e ∈ subEdges G U ↔ e ∈ G.edgeSet ∧ ∀ z ∈ e, z ∈ U := by dsimp only [subEdges]; simp
 
 private noncomputable def subEdgeVal {α : V → Type*} (ψ : ∀ u v, α u → α v → ℝ)
-    (hψ : IsSymmPairPotential ψ) (U : Finset V) (y : ∀ z : ↥U, α z.1) (e : Sym2 V) : ℝ := by
+    (hψ : IsSymmPairPotential ψ) (U : Finset V) (y : ∀ z : ↥U, α z.val) (e : Sym2 V) : ℝ := by
   classical
   exact Sym2.lift ⟨fun z₁ z₂ ↦
       if h : z₁ ∈ U ∧ z₂ ∈ U then ψ z₁ z₂ (y ⟨z₁, h.1⟩) (y ⟨z₂, h.2⟩) else 1, fun z₁ z₂ ↦ by
       dsimp only; by_cases h₁ : z₁ ∈ U <;> by_cases h₂ : z₂ ∈ U <;> simp [h₁, h₂, hψ.eq]⟩ e
 
 private lemma subEdgeVal_mk {α : V → Type*} (ψ : ∀ u v, α u → α v → ℝ) (hψ : IsSymmPairPotential ψ)
-    {U : Finset V} (y : ∀ z : ↥U, α z.1) {z₁ z₂ : V} (hz₁ : z₁ ∈ U) (hz₂ : z₂ ∈ U) :
+    {U : Finset V} (y : ∀ z : ↥U, α z.val) {z₁ z₂ : V} (hz₁ : z₁ ∈ U) (hz₂ : z₂ ∈ U) :
     subEdgeVal ψ hψ U y s(z₁, z₂) = ψ z₁ z₂ (y ⟨z₁, hz₁⟩) (y ⟨z₂, hz₂⟩) := by
   dsimp only [subEdgeVal]; simp [hz₁, hz₂]
 
 private noncomputable def subsetWeight [Fintype V] {α : V → Type*} (G : SimpleGraph V)
     (φ : ∀ v, α v → ℝ) (ψ : ∀ u v, α u → α v → ℝ) (hψ : IsSymmPairPotential ψ) (U : Finset V)
-    (y : ∀ z : ↥U, α z.1) : ℝ :=
-  (∏ z ∈ U.attach, φ z.1 (y z)) * ∏ e ∈ subEdges G U, subEdgeVal ψ hψ U y e
+    (y : ∀ z : ↥U, α z.val) : ℝ :=
+  (∏ z ∈ U.attach, φ z.val (y z)) * ∏ e ∈ subEdges G U, subEdgeVal ψ hψ U y e
 
 private lemma subsetWeight_singleton [Fintype V] {α : V → Type*} (G : SimpleGraph V)
     (φ : ∀ v, α v → ℝ) (ψ : ∀ u v, α u → α v → ℝ) (hψ : IsSymmPairPotential ψ) (r : V)
-    (y : ∀ z : ↥({r} : Finset V), α z.1) :
+    (y : ∀ z : ↥({r} : Finset V), α z.val) :
     subsetWeight G φ ψ hψ {r} y = φ r (y ⟨r, Finset.mem_singleton_self r⟩) := by
   have hsub : subEdges G {r} = ∅ := by ext e; induction e using Sym2.ind with | _ z₁ z₂ =>
       simp only [mem_subEdges_iff, Sym2.mem_iff, forall_eq_or_imp, forall_eq, Finset.mem_singleton,
@@ -369,24 +375,25 @@ private lemma subsetWeight_singleton [Fintype V] {α : V → Type*} (G : SimpleG
       rintro hadj rfl rfl; exact G.loopless.irrefl _ hadj
   rw [subsetWeight, hsub, Finset.prod_empty, mul_one]
   exact Finset.prod_eq_single (⟨r, Finset.mem_singleton_self r⟩ : ↥({r} : Finset V))
-    (fun z _ hz ↦ False.elim (hz (Subtype.ext (Finset.mem_singleton.mp z.2))))
+    (fun z _ hz ↦ False.elim (hz (Subtype.ext (Finset.mem_singleton.mp z.property))))
     (fun h ↦ False.elim (h (Finset.mem_attach _ _)))
 
 private def piFinsetUnionEquiv [DecidableEq V] {α : V → Type*} {A B : Finset V}
-    (hAB : Disjoint A B) : ((∀ z : ↥A, α z.1) × (∀ z : ↥B, α z.1)) ≃ (∀ z : ↥(A ∪ B), α z.1) where
-  toFun p z := if hz : z.1 ∈ A then p.1 ⟨z.1, hz⟩
-    else p.2 ⟨z.1, (Finset.mem_union.mp z.2).resolve_left hz⟩
-  invFun y := (fun z ↦ y ⟨z.1, Finset.mem_union_left B z.2⟩,
-    fun z ↦ y ⟨z.1, Finset.mem_union_right A z.2⟩)
-  left_inv p := Prod.ext (funext fun z ↦ by simp [z.2])
-    (funext fun z ↦ by simp [Finset.disjoint_right.mp hAB z.2])
-  right_inv y := funext fun z ↦ by by_cases hz : z.1 ∈ A <;> simp [hz]
+    (hAB : Disjoint A B) : ((∀ z : ↥A, α z.val) × (∀ z : ↥B, α z.val)) ≃
+        (∀ z : ↥(A ∪ B), α z.val) where
+  toFun p z := if hz : z.val ∈ A then p.1 ⟨z.val, hz⟩
+    else p.2 ⟨z.val, (Finset.mem_union.mp z.property).resolve_left hz⟩
+  invFun y := (fun z ↦ y ⟨z.val, Finset.mem_union_left B z.property⟩,
+    fun z ↦ y ⟨z.val, Finset.mem_union_right A z.property⟩)
+  left_inv p := Prod.ext (funext fun z ↦ by simp [z.property])
+    (funext fun z ↦ by simp [Finset.disjoint_right.mp hAB z.property])
+  right_inv y := funext fun z ↦ by by_cases hz : z.val ∈ A <;> simp [hz]
 
 private lemma subsetWeight_union_bridge [Fintype V] [DecidableEq V] {α : V → Type*}
     (G : SimpleGraph V) (φ : ∀ v, α v → ℝ) (ψ : ∀ u v, α u → α v → ℝ) (hψ : IsSymmPairPotential ψ)
     {A B : Finset V} (hAB : Disjoint A B) {w r : V} (hw : w ∈ A) (hr : r ∈ B) (hadj : G.Adj w r)
     (hedges : ∀ ⦃z₁ z₂ : V⦄, G.Adj z₁ z₂ → z₁ ∈ A → z₂ ∈ B → z₁ = w ∧ z₂ = r)
-    (yA : ∀ z : ↥A, α z.1) (yB : ∀ z : ↥B, α z.1) :
+    (yA : ∀ z : ↥A, α z.val) (yB : ∀ z : ↥B, α z.val) :
     subsetWeight G φ ψ hψ (A ∪ B) (piFinsetUnionEquiv hAB (yA, yB)) = ψ w r (yA ⟨w, hw⟩)
       (yB ⟨r, hr⟩) * subsetWeight G φ ψ hψ A yA * subsetWeight G φ ψ hψ B yB := by
   set y := piFinsetUnionEquiv hAB (yA, yB)
@@ -394,11 +401,11 @@ private lemma subsetWeight_union_bridge [Fintype V] [DecidableEq V] {α : V → 
     simp [y, piFinsetUnionEquiv, hz]
   have hyB (z : V) (hz : z ∈ B) : y ⟨z, Finset.mem_union_right A hz⟩ = yB ⟨z, hz⟩ := by
     simp [y, piFinsetUnionEquiv, Finset.disjoint_right.mp hAB hz]
-  have h1 (U : Finset V) (f : ∀ z : ↥U, α z.1) : (∏ z ∈ U.attach, φ z.1 (f z)) =
+  have h1 (U : Finset V) (f : ∀ z : ↥U, α z.val) : (∏ z ∈ U.attach, φ z.val (f z)) =
       ∏ x ∈ U, if hx : x ∈ U then φ x (f ⟨x, hx⟩) else 1 := by
-    rw [← Finset.prod_attach U]; exact Finset.prod_congr rfl fun z _ ↦ by simp [z.2]
-  have hnode : (∏ z ∈ (A ∪ B).attach, φ z.1 (y z)) =
-      (∏ z ∈ A.attach, φ z.1 (yA z)) * (∏ z ∈ B.attach, φ z.1 (yB z)) := by
+    rw [← Finset.prod_attach U]; exact Finset.prod_congr rfl fun z _ ↦ by simp [z.property]
+  have hnode : (∏ z ∈ (A ∪ B).attach, φ z.val (y z)) =
+      (∏ z ∈ A.attach, φ z.val (yA z)) * (∏ z ∈ B.attach, φ z.val (yB z)) := by
     rw [h1, h1, h1, Finset.prod_union hAB]; exact congrArg₂ _
       (Finset.prod_congr rfl fun x hx ↦ by simp [Finset.mem_union_left B hx, hx, hyA x hx])
       (Finset.prod_congr rfl fun x hx ↦ by simp [Finset.mem_union_right A hx, hx, hyB x hx])
@@ -425,7 +432,7 @@ private lemma subsetWeight_union_bridge [Fintype V] [DecidableEq V] {α : V → 
     fun e heA heB ↦ by induction e using Sym2.ind with | _ z₁ z₂ =>
       exact Finset.disjoint_left.mp hAB ((mem_subEdges_iff.mp heA).2 z₁ (Sym2.mem_mk_left z₁ z₂))
         ((mem_subEdges_iff.mp heB).2 z₁ (Sym2.mem_mk_left z₁ z₂))
-  have hcongr_E (U : Finset V) (hsub : U ⊆ A ∪ B) (f : ∀ z : ↥U, α z.1)
+  have hcongr_E (U : Finset V) (hsub : U ⊆ A ∪ B) (f : ∀ z : ↥U, α z.val)
       (hf : ∀ z (hz : z ∈ U), y ⟨z, hsub hz⟩ = f ⟨z, hz⟩) :
       (∏ e ∈ subEdges G U, subEdgeVal ψ hψ (A ∪ B) y e) =
         ∏ e ∈ subEdges G U, subEdgeVal ψ hψ U f e := Finset.prod_congr rfl fun e he ↦ by
@@ -442,7 +449,7 @@ private lemma subsetWeight_union_bridge [Fintype V] [DecidableEq V] {α : V → 
 private lemma pairwiseWeight_eq_subsetWeight_of_univ [Fintype V] {α : V → Type*} (G : SimpleGraph V)
     (φ : ∀ v, α v → ℝ) (ψ : ∀ u v, α u → α v → ℝ) (hψ : IsSymmPairPotential ψ) {U : Finset V}
     (hU : ∀ v, v ∈ U) (x : ∀ v, α v) :
-    pairwiseWeight G φ ψ hψ x = subsetWeight G φ ψ hψ U (fun z ↦ x z.1) := by
+    pairwiseWeight G φ ψ hψ x = subsetWeight G φ ψ hψ U (fun z ↦ x z.val) := by
   classical
   rw [pairwiseWeight_def, subsetWeight]
   let eV : V ≃ ↥U := ⟨fun v ↦ ⟨v, hU v⟩, Subtype.val, fun _ ↦ rfl, fun _ ↦ rfl⟩
@@ -456,43 +463,44 @@ variable {V : Type*} [Fintype V] {α : V → Type*} [∀ v, Fintype (α v)]
 private lemma subtreeMessage_eq_sum_subsetWeight [DecidableEq V] (G : SimpleGraph V)
     (φ : ∀ v, α v → ℝ) (ψ : ∀ u v, α u → α v → ℝ) (hψ : IsSymmPairPotential ψ) {u v : V}
     (huv : u ≠ v) (hu : u ∈ subtreeFinset G u v) (b : α v) :
-    subtreeMessage G φ ψ hψ u v b = ∑ y : ∀ z : ↥(subtreeFinset G u v), α z.1,
+    subtreeMessage G φ ψ hψ u v b = ∑ y : ∀ z : ↥(subtreeFinset G u v), α z.val,
       ψ u v (y ⟨u, hu⟩) b * subsetWeight G φ ψ hψ (subtreeFinset G u v) y := by
   classical
   rw [subtreeMessage_def, dite_eq_right_of_eq_false (eq_false huv)]
-  let eY : (∀ w : subtreeSet G u v, α w.1) ≃ (∀ z : ↥(subtreeFinset G u v), α z.1) :=
-    ⟨fun y z ↦ y ⟨z.1, mem_subtreeFinset_iff.mp z.2⟩,
-      fun y z ↦ y ⟨z.1, mem_subtreeFinset_iff.mpr z.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  let eY : (∀ w : subtreeSet G u v, α w.val) ≃ (∀ z : ↥(subtreeFinset G u v), α z.val) :=
+    ⟨fun y z ↦ y ⟨z.val, mem_subtreeFinset_iff.mp z.property⟩,
+      fun y z ↦ y ⟨z.val, mem_subtreeFinset_iff.mpr z.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   let eW : subtreeSet G u v ≃ ↥(subtreeFinset G u v) :=
-    ⟨fun w ↦ ⟨w.1, mem_subtreeFinset_iff.mpr w.2⟩,
-      fun z ↦ ⟨z.1, mem_subtreeFinset_iff.mp z.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun w ↦ ⟨w.val, mem_subtreeFinset_iff.mpr w.property⟩,
+      fun z ↦ ⟨z.val, mem_subtreeFinset_iff.mp z.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   refine Fintype.sum_equiv eY _ _ fun y ↦ congrArg (_ * ·) ?_; rw [pairwiseWeight_def, subsetWeight]
   refine congrArg₂ _ (Finset.prod_equiv eW (by simp) fun _ _ ↦ rfl)
     (Finset.prod_bij (fun e' _ ↦ Sym2.map Subtype.val e') ?_
       (fun _ _ _ _ h ↦ Sym2.map.injective Subtype.val_injective h) ?_ ?_)
   · intro e' he'; induction e' using Sym2.ind with | _ w₁ w₂ =>
       exact mem_subEdges_iff.mpr ⟨(G.induce _).mem_edgeFinset.mp he',
-        by simp [mem_subtreeFinset_iff.mpr w₁.2, mem_subtreeFinset_iff.mpr w₂.2]⟩
+        by simp [mem_subtreeFinset_iff.mpr w₁.property, mem_subtreeFinset_iff.mpr w₂.property]⟩
   · intro e he; induction e using Sym2.ind with | _ z₁ z₂ =>
       obtain ⟨hadj, hz⟩ := mem_subEdges_iff.mp he
       exact ⟨s(⟨z₁, mem_subtreeFinset_iff.mp (hz z₁ (Sym2.mem_mk_left z₁ z₂))⟩,
         ⟨z₂, mem_subtreeFinset_iff.mp (hz z₂ (Sym2.mem_mk_right z₁ z₂))⟩),
         (G.induce _).mem_edgeFinset.mpr hadj, by simp⟩
   · intro e' _; induction e' using Sym2.ind with | _ w₁ w₂ => simp [eY,
-      subEdgeVal_mk ψ hψ _ (mem_subtreeFinset_iff.mpr w₁.2) (mem_subtreeFinset_iff.mpr w₂.2)]
+      subEdgeVal_mk ψ hψ _ (mem_subtreeFinset_iff.mpr w₁.property)
+          (mem_subtreeFinset_iff.mpr w₂.property)]
 
 private lemma sum_subsetWeight_congr [DecidableEq V] (G : SimpleGraph V) (φ : ∀ v, α v → ℝ)
     (ψ : ∀ u v, α u → α v → ℝ) (hψ : IsSymmPairPotential ψ) {U₁ U₂ : Finset V} (hU : U₁ = U₂)
     {r : V} (hr₁ : r ∈ U₁) [DecidableEq (α r)] (a : α r) :
-    (∑ y : ∀ z : ↥U₁, α z.1, if y ⟨r, hr₁⟩ = a then subsetWeight G φ ψ hψ U₁ y else 0) =
-    (∑ y : ∀ z : ↥U₂, α z.1, if y ⟨r, hU ▸ hr₁⟩ = a then subsetWeight G φ ψ hψ U₂ y else 0) := by
+    (∑ y : ∀ z : ↥U₁, α z.val, if y ⟨r, hr₁⟩ = a then subsetWeight G φ ψ hψ U₁ y else 0) =
+    (∑ y : ∀ z : ↥U₂, α z.val, if y ⟨r, hU ▸ hr₁⟩ = a then subsetWeight G φ ψ hψ U₂ y else 0) := by
   subst hU; rfl
 
 private lemma sum_subsetWeight_insert_biUnion [DecidableEq V] {G : SimpleGraph V}
     [DecidableRel G.Adj] (hG : G.IsAcyclic) (φ : ∀ v, α v → ℝ) (ψ : ∀ u v, α u → α v → ℝ)
     (hψ : IsSymmPairPotential ψ) (r : V) [DecidableEq (α r)] {I : Finset V}
     (hI : I ⊆ G.neighborFinset r) (a : α r) :
-    (∑ y : ∀ z : ↥(insert r (I.biUnion fun w ↦ subtreeFinset G w r)), α z.1,
+    (∑ y : ∀ z : ↥(insert r (I.biUnion fun w ↦ subtreeFinset G w r)), α z.val,
       if y ⟨r, Finset.mem_insert_self r _⟩ = a then
         subsetWeight G φ ψ hψ (insert r (I.biUnion fun w ↦ subtreeFinset G w r)) y else 0) =
       φ r a * ∏ w ∈ I, subtreeMessage G φ ψ hψ w r a := by
@@ -501,8 +509,8 @@ private lemma sum_subsetWeight_insert_biUnion [DecidableEq V] {G : SimpleGraph V
     rw [Finset.prod_empty, mul_one, sum_subsetWeight_congr G φ ψ hψ
       (by simp : insert r ((∅ : Finset V).biUnion fun w ↦ subtreeFinset G w r) = {r})
       (Finset.mem_insert_self r _) a]
-    let hequiv : α r ≃ (∀ z : ↥({r} : Finset V), α z.1) :=
-      ⟨fun b z ↦ (Finset.mem_singleton.mp z.2).symm ▸ b,
+    let hequiv : α r ≃ (∀ z : ↥({r} : Finset V), α z.val) :=
+      ⟨fun b z ↦ (Finset.mem_singleton.mp z.property).symm ▸ b,
         fun y ↦ y ⟨r, Finset.mem_singleton_self r⟩, fun _ ↦ rfl,
         fun y ↦ by funext ⟨z, hz⟩; obtain rfl := Finset.mem_singleton.mp hz; rfl⟩
     rw [← hequiv.sum_comp]; simp_rw [show ∀ b : α r, hequiv b ⟨r, Finset.mem_singleton_self r⟩ = b
@@ -539,11 +547,11 @@ private lemma sum_subsetWeight_insert_biUnion [DecidableEq V] {G : SimpleGraph V
           hzw' ▸ hw'I))
     rw [sum_subsetWeight_congr G φ ψ hψ hU_eq (Finset.mem_insert_self r _) a,
       ← (piFinsetUnionEquiv hAB).sum_comp, Fintype.sum_prod_type]
-    simp_rw [show ∀ (yA : ∀ z : ↥A, α z.1) (yB : ∀ z : ↥B, α z.1) (hrU : r ∈ A ∪ B),
+    simp_rw [show ∀ (yA : ∀ z : ↥A, α z.val) (yB : ∀ z : ↥B, α z.val) (hrU : r ∈ A ∪ B),
         piFinsetUnionEquiv hAB (yA, yB) ⟨r, hrU⟩ = yB ⟨r, hrB⟩ from
         fun _ _ _ ↦ by simp [piFinsetUnionEquiv, Finset.disjoint_right.mp hAB hrB],
       subsetWeight_union_bridge G φ ψ hψ hAB hwA hrB hwr.symm hedges]; rw [Finset.sum_comm]
-    have hinner (yB : ∀ z : ↥B, α z.1) : (∑ yA : ∀ z : ↥A, α z.1, if yB ⟨r, hrB⟩ = a then
+    have hinner (yB : ∀ z : ↥B, α z.val) : (∑ yA : ∀ z : ↥A, α z.val, if yB ⟨r, hrB⟩ = a then
         ψ w r (yA ⟨w, hwA⟩) (yB ⟨r, hrB⟩) * subsetWeight G φ ψ hψ A yA * subsetWeight G φ ψ hψ B yB
         else 0) = subtreeMessage G φ ψ hψ w r a *
           if yB ⟨r, hrB⟩ = a then subsetWeight G φ ψ hψ B yB else 0 := by
@@ -556,7 +564,7 @@ private lemma sum_subsetWeight_insert_biUnion [DecidableEq V] {G : SimpleGraph V
 private lemma sum_subsetWeight_subtreeFinset_eq [DecidableEq V] {G : SimpleGraph V}
     [DecidableRel G.Adj] (hG : G.IsAcyclic) (φ : ∀ v, α v → ℝ) (ψ : ∀ u v, α u → α v → ℝ)
     (hψ : IsSymmPairPotential ψ) {u v : V} (hadj : G.Adj u v) [DecidableEq (α u)]
-    (hu : u ∈ subtreeFinset G u v) (a : α u) : (∑ y : ∀ z : ↥(subtreeFinset G u v), α z.1,
+    (hu : u ∈ subtreeFinset G u v) (a : α u) : (∑ y : ∀ z : ↥(subtreeFinset G u v), α z.val,
       if y ⟨u, hu⟩ = a then subsetWeight G φ ψ hψ (subtreeFinset G u v) y else 0) =
       φ u a * ∏ w ∈ (G.neighborFinset u).filter (· ≠ v), subtreeMessage G φ ψ hψ w u a := by
   have hS : subtreeFinset G u v =
@@ -625,8 +633,8 @@ theorem nodeBelief_sumProductFixedPoint_eq_sum {T : SimpleGraph V} (hT : T.IsTre
     Finset.prod_congr rfl fun u hu ↦ congrFun (sumProductFixedPoint_eq_subtreeMessage hT.isAcyclic
       φ hψ ((SimpleGraph.mem_neighborFinset T r u).mp hu).symm) a,
     ← sum_subsetWeight_insert_biUnion hT.isAcyclic φ ψ hψ r Finset.Subset.rfl a]
-  let eU : (∀ v, α v) ≃ (∀ z : ↥U, α z.1) :=
-    ⟨fun x z ↦ x z.1, fun y v ↦ y ⟨v, hU v⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  let eU : (∀ v, α v) ≃ (∀ z : ↥U, α z.val) :=
+    ⟨fun x z ↦ x z.val, fun y v ↦ y ⟨v, hU v⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   symm; refine Fintype.sum_equiv eU _ _ fun x ↦ by
     by_cases hxr : x r = a <;> simp [U, eU, hxr, pairwiseWeight_eq_subsetWeight_of_univ T φ ψ hψ hU]
 
@@ -672,22 +680,22 @@ theorem edgeBelief_sumProductFixedPoint_eq_sum {T : SimpleGraph V} (hT : T.IsTre
     · exact False.elim (Finset.disjoint_left.mp hAB
         (mem_subtreeFinset_iff.mpr (mem_subtreeSet_of_adj hz₁A hzad hz₂v))
         (mem_subtreeFinset_iff.mpr hz₂B))
-  let eAB : (∀ w, α w) ≃ (∀ z : ↥(A ∪ B), α z.1) :=
-    ⟨fun x z ↦ x z.1, fun y w ↦ y ⟨w, hU w⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  let eAB : (∀ w, α w) ≃ (∀ z : ↥(A ∪ B), α z.val) :=
+    ⟨fun x z ↦ x z.val, fun y w ↦ y ⟨w, hU w⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   have hsum_eq : (∑ x : ∀ w, α w, if x u = a ∧ x v = c then pairwiseWeight T φ ψ hψ x else 0) =
-      ∑ y : ∀ z : ↥(A ∪ B), α z.1, if y ⟨u, Finset.mem_union_left B huA⟩ = a ∧
+      ∑ y : ∀ z : ↥(A ∪ B), α z.val, if y ⟨u, Finset.mem_union_left B huA⟩ = a ∧
         y ⟨v, Finset.mem_union_right A hvB⟩ = c then subsetWeight T φ ψ hψ (A ∪ B) y else 0 :=
     Fintype.sum_equiv eAB _ _ fun x ↦ by by_cases hx : x u = a ∧ x v = c <;>
       simp [eAB, hx, pairwiseWeight_eq_subsetWeight_of_univ T φ ψ hψ hU x]
   rw [hsum_eq, ← (piFinsetUnionEquiv hAB).sum_comp, Fintype.sum_prod_type]
-  simp_rw [show ∀ (yA : ∀ z : ↥A, α z.1) (yB : ∀ z : ↥B, α z.1),
+  simp_rw [show ∀ (yA : ∀ z : ↥A, α z.val) (yB : ∀ z : ↥B, α z.val),
       piFinsetUnionEquiv hAB (yA, yB) ⟨u, Finset.mem_union_left B huA⟩ = yA ⟨u, huA⟩ from
         fun _ _ ↦ by simp [piFinsetUnionEquiv, huA],
-    show ∀ (yA : ∀ z : ↥A, α z.1) (yB : ∀ z : ↥B, α z.1),
+    show ∀ (yA : ∀ z : ↥A, α z.val) (yB : ∀ z : ↥B, α z.val),
       piFinsetUnionEquiv hAB (yA, yB) ⟨v, Finset.mem_union_right A hvB⟩ = yB ⟨v, hvB⟩ from
         fun _ _ ↦ by simp [piFinsetUnionEquiv, Finset.disjoint_right.mp hAB hvB],
     subsetWeight_union_bridge T φ ψ hψ hAB huA hvB hadj hedges]
-  have hfactor (yA : ∀ z : ↥A, α z.1) (yB : ∀ z : ↥B, α z.1) :
+  have hfactor (yA : ∀ z : ↥A, α z.val) (yB : ∀ z : ↥B, α z.val) :
       (if yA ⟨u, huA⟩ = a ∧ yB ⟨v, hvB⟩ = c then
         ψ u v (yA ⟨u, huA⟩) (yB ⟨v, hvB⟩) * subsetWeight T φ ψ hψ A yA * subsetWeight T φ ψ hψ B yB
       else 0) = (ψ u v a c * if yA ⟨u, huA⟩ = a then subsetWeight T φ ψ hψ A yA else 0) *

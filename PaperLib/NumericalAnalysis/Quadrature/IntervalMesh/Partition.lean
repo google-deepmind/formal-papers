@@ -72,7 +72,7 @@ namespace Partition1D
 /-- Extensionality for `Partition1D a b`: equal cell counts and matching nodes yield equality. -/
 @[ext (iff := false)]
 theorem ext {a b : ℝ} {P Q : Partition1D a b} (hn : P.n = Q.n)
-    (hnode : ∀ i : Fin (P.n + 1), P.node i = Q.node ⟨i.1, hn ▸ i.2⟩) : P = Q := by
+    (hnode : ∀ i : Fin (P.n + 1), P.node i = Q.node ⟨i.val, hn ▸ i.isLt⟩) : P = Q := by
   rcases P with ⟨n₁, node₁, sm₁, z₁, l₁⟩
   rcases Q with ⟨n₂, node₂, sm₂, z₂, l₂⟩
   dsimp only at hn hnode
@@ -82,7 +82,7 @@ theorem ext {a b : ℝ} {P Q : Partition1D a b} (hn : P.n = Q.n)
 
 /-- Extensionality characterization for `Partition1D a b`. -/
 theorem ext_iff {a b : ℝ} {P Q : Partition1D a b} :
-    P = Q ↔ ∃ hn : P.n = Q.n, ∀ i : Fin (P.n + 1), P.node i = Q.node ⟨i.1, hn ▸ i.2⟩ :=
+    P = Q ↔ ∃ hn : P.n = Q.n, ∀ i : Fin (P.n + 1), P.node i = Q.node ⟨i.val, hn ▸ i.isLt⟩ :=
   ⟨fun h ↦ h ▸ ⟨rfl, fun _ ↦ rfl⟩, fun ⟨hn, hnode⟩ ↦ ext hn hnode⟩
 
 /-- Any partition of `[a, b]` witnesses `a ≤ b`. -/
@@ -207,15 +207,15 @@ theorem iUnion_cell_eq_Ico {a b : ℝ} (P : Partition1D a b) :
   have hne : s.Nonempty := ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_univ _, P.node_zero.symm ▸ hax⟩⟩
   let k := s.max' hne
   have hk_le : P.node k ≤ x := (Finset.mem_filter.mp (Finset.max'_mem s hne)).2
-  have hk_lt : k.1 < P.n := by
+  have hk_lt : k.val < P.n := by
     by_contra h
     have hkeq : k = Fin.last P.n := Fin.ext (by simp; omega)
     rw [hkeq, P.node_last] at hk_le; linarith
-  refine ⟨⟨k.1, hk_lt⟩, hk_le, ?_⟩
+  refine ⟨⟨k.val, hk_lt⟩, hk_le, ?_⟩
   by_contra hxge; push Not at hxge; rw [right_def] at hxge
-  have hle := Finset.le_max' s ((⟨k.1, hk_lt⟩ : Fin P.n).succ)
+  have hle := Finset.le_max' s ((⟨k.val, hk_lt⟩ : Fin P.n).succ)
     (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hxge⟩)
-  change k.1 + 1 ≤ k.1 at hle; omega
+  change k.val + 1 ≤ k.val at hle; omega
 
 /-! ### Telescoping Sums, Integral Decomposition, and Variation Additivity -/
 
@@ -256,8 +256,8 @@ theorem integral_eq_sum {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   rw [h0, hn] at h
   rw [← h, ← Fin.sum_univ_eq_sum_range (fun k ↦ ∫ x in extNode k..extNode (k + 1), f x)]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hi2 : i.1 + 1 ≤ P.n := Nat.succ_le_of_lt i.2
-  simp only [extNode, i.2.le, hi2, ↓reduceDIte, left_def, right_def]; rfl
+  have hi2 : i.val + 1 ≤ P.n := Nat.succ_le_of_lt i.isLt
+  simp only [extNode, i.isLt.le, hi2, ↓reduceDIte, left_def, right_def]; rfl
 
 /-- Exact additivity of total variation (`eVariationOn`) across the closed cells of `P`. -/
 theorem sum_eVariationOn_Icc {E : Type*} [PseudoEMetricSpace E] {a b : ℝ}
@@ -466,7 +466,7 @@ theorem eq_of_range_eq {a b : ℝ} {P Q : Partition1D a b}
   refine ext hn fun i ↦ ?_
   let eP : Fin (P.n + 1) ↪o ℝ := OrderEmbedding.ofStrictMono P.node P.strictMono
   let eQ : Fin (P.n + 1) ↪o ℝ :=
-    OrderEmbedding.ofStrictMono (fun k ↦ Q.node ⟨k.1, hn ▸ k.2⟩)
+    OrderEmbedding.ofStrictMono (fun k ↦ Q.node ⟨k.val, hn ▸ k.isLt⟩)
       (fun j k hjk ↦ Q.strictMono (Fin.mk_lt_mk.mpr hjk))
   have hrange : Set.range eP = Set.range eQ := by
     ext x
@@ -474,9 +474,9 @@ theorem eq_of_range_eq {a b : ℝ} {P Q : Partition1D a b}
     constructor
     · rintro ⟨j, hj⟩
       obtain ⟨k, hk⟩ : x ∈ Set.range Q.node := h ▸ ⟨j, hj⟩
-      exact ⟨⟨k.1, hn.symm ▸ k.2⟩, hk⟩
+      exact ⟨⟨k.val, hn.symm ▸ k.isLt⟩, hk⟩
     · rintro ⟨k, hk⟩
-      obtain ⟨j, hj⟩ : x ∈ Set.range P.node := h.symm ▸ ⟨⟨k.1, hn ▸ k.2⟩, hk⟩
+      obtain ⟨j, hj⟩ : x ∈ Set.range P.node := h.symm ▸ ⟨⟨k.val, hn ▸ k.isLt⟩, hk⟩
       exact ⟨j, hj⟩
   exact congrArg (fun f : Fin (P.n + 1) ↪o ℝ ↦ f i) (OrderEmbedding.eq_of_range_eq hrange)
 
@@ -494,15 +494,15 @@ theorem meshSize_le_of_refines {a b : ℝ} {Q P : Partition1D a b} (hQP : Q.Refi
     ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_univ _, P.node_zero.symm ▸ (Q.left_mem_Icc j).1⟩⟩
   let k := s.max' hne
   have hk_le : P.node k ≤ Q.left j := (Finset.mem_filter.mp (Finset.max'_mem s hne)).2
-  have hk_lt : k.1 < P.n := by
+  have hk_lt : k.val < P.n := by
     by_contra h
     have hkeq : k = Fin.last P.n := Fin.ext (by simp; omega)
     rw [hkeq, P.node_last] at hk_le; linarith [Q.left_lt_right j, (Q.right_mem_Icc j).2]
-  let idx : Fin P.n := ⟨k.1, hk_lt⟩
+  let idx : Fin P.n := ⟨k.val, hk_lt⟩
   have hnext_gt : Q.left j < P.right idx := by
     by_contra hle; push Not at hle; rw [right_def] at hle
     have hmax := Finset.le_max' s idx.succ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hle⟩)
-    change k.1 + 1 ≤ k.1 at hmax; omega
+    change k.val + 1 ≤ k.val at hmax; omega
   obtain ⟨m, hm⟩ : ∃ m : Fin (Q.n + 1), Q.node m = P.right idx := hQP ⟨idx.succ, rfl⟩
   have hjm : j.castSucc < m := by
     by_contra hle
@@ -575,7 +575,7 @@ end Partition1D
 noncomputable def uniformPartition1D (a b : ℝ) (N : ℕ) (hab : a < b) (hN : 0 < N) :
     Partition1D a b where
   n := N
-  node i := a + (i.1 : ℝ) * ((b - a) / N)
+  node i := a + (i.val : ℝ) * ((b - a) / N)
   strictMono := fun _ _ hij ↦ by
     have hstep : 0 < (b - a) / (N : ℝ) := div_pos (sub_pos.mpr hab) (Nat.cast_pos.mpr hN)
     have hlt : (_ : ℝ) < _ := Nat.cast_lt.mpr hij
@@ -590,7 +590,7 @@ noncomputable def uniformPartition1D (a b : ℝ) (N : ℕ) (hab : a < b) (hN : 0
 
 @[simp, grind =] theorem uniformPartition1D_node (a b : ℝ) (N : ℕ) (hab : a < b) (hN : 0 < N)
     (i : Fin ((uniformPartition1D a b N hab hN).n + 1)) :
-    (uniformPartition1D a b N hab hN).node i = a + (i.1 : ℝ) * ((b - a) / N) := rfl
+    (uniformPartition1D a b N hab hN).node i = a + (i.val : ℝ) * ((b - a) / N) := rfl
 
 @[simp, grind =] theorem uniformPartition1D_stepLen (a b : ℝ) (N : ℕ) (hab : a < b) (hN : 0 < N)
     (i : Fin (uniformPartition1D a b N hab hN).n) :
@@ -795,7 +795,8 @@ private theorem eLpNorm_le_of_cell_bounds {E F : Type*} [NormedAddCommGroup E]
     rw [h0]; simp
   by_cases htop : eLpNorm h p (volume.restrict (Set.Icc a b)) = ⊤
   · rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.mpr hC).ne']; exact le_top
-  have hmem : MemLp h p (volume.restrict (Set.Icc a b)) := lt_top_iff_ne_top.mpr htop
+  have hmem : MemLp h p (volume.restrict (Set.Icc a b)) :=
+    (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).mpr (lt_top_iff_ne_top.mpr htop)
   by_cases hp_top : p = ⊤
   · subst hp_top
     rw [eLpNorm_exponent_top hg, eLpNorm_exponent_top hh]
@@ -967,7 +968,8 @@ theorem eLpNorm_sub_cellAverage_le_of_integral_deriv {E : Type*} [NormedAddCommG
   by_cases htop : eLpNorm f' p (volume.restrict (Set.Icc a b)) = ⊤
   · rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.mpr (P.meshSize_pos_of_pos_n hpos_n)).ne']
     exact le_top
-  have hmem' : MemLp f' p (volume.restrict (Set.Icc a b)) := lt_top_iff_ne_top.mpr htop
+  have hmem' : MemLp f' p (volume.restrict (Set.Icc a b)) :=
+    (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).mpr (lt_top_iff_ne_top.mpr htop)
   have hfi'_all : IntegrableOn f' (Set.Icc a b) volume := hmem'.integrable hp
   have hf_int_cell : ∀ i : Fin P.n, IntervalIntegrable f volume (P.left i) (P.right i) := by
     intro i

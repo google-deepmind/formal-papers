@@ -73,7 +73,7 @@ private lemma eq_of_locallyConstant_punctured {g : ℝ → ℕ} {T : Set ℝ} (h
   classical
   let gtilde : ℝ → ℕ := fun t ↦
     if h : t ∈ T ∧ t ∈ Set.Icc (0 : ℝ) 1 then (hpunct t h.1 h.2).choose else g t
-  have hgtilde_loc : IsLocallyConstant (fun x : Set.Icc (0 : ℝ) 1 ↦ gtilde x.1) := by
+  have hgtilde_loc : IsLocallyConstant (fun x : Set.Icc (0 : ℝ) 1 ↦ gtilde x.val) := by
     rw [IsLocallyConstant.iff_eventually_eq]
     intro ⟨t, ht⟩
     by_cases htT : t ∈ T
@@ -86,7 +86,7 @@ private lemma eq_of_locallyConstant_punctured {g : ℝ → ℕ} {T : Set ℝ} (h
         rw [hball_eq, Set.sdiff_eq]
         exact Filter.inter_mem (Metric.ball_mem_nhds t hδpos)
           ((hfin_other.isClosed.isOpen_compl).mem_nhds (fun h ↦ h.2 rfl))
-      filter_upwards [continuous_subtype_val.continuousAt.preimage_mem_nhds hopen_nhds] with
+      filter_upwards [continuous_subtypeVal.continuousAt.preimage_mem_nhds hopen_nhds] with
         ⟨s, hs⟩ hmem
       rcases eq_or_ne s t with rfl | hne
       · rfl
@@ -104,7 +104,7 @@ private lemma eq_of_locallyConstant_punctured {g : ℝ → ℕ} {T : Set ℝ} (h
         rw [hball_eq, Set.sdiff_eq]
         exact Filter.inter_mem (Metric.ball_mem_nhds t hδpos)
           ((hTfin.isClosed.isOpen_compl).mem_nhds htT)
-      filter_upwards [continuous_subtype_val.continuousAt.preimage_mem_nhds hopen_nhds] with
+      filter_upwards [continuous_subtypeVal.continuousAt.preimage_mem_nhds hopen_nhds] with
         ⟨s, hs⟩ hmem
       have hgt_s : gtilde s = g s := by
         dsimp only [gtilde]; rw [dite_eq_right_iff]; intro h; exact (hmem.2 h.1).elim
@@ -136,7 +136,7 @@ private lemma seg_image_Ioo (a b : ℂ) :
 private lemma seg_range (a b : ℂ) : Set.range (_root_.Path.segment a b) = segment ℝ a b := by
   ext z; constructor
   · rintro ⟨t, rfl⟩
-    refine ⟨1 - (t : ℝ), (t : ℝ), sub_nonneg.mpr t.2.2, t.2.1, by ring, ?_⟩
+    refine ⟨1 - (t : ℝ), (t : ℝ), sub_nonneg.mpr t.property.2, t.property.1, by ring, ?_⟩
     rw [_root_.Path.segment_apply, AffineMap.lineMap_apply_module]
   · rintro ⟨s, t, hs, ht, hst, rfl⟩
     have ht1 : t ≤ 1 := by linarith
@@ -314,7 +314,7 @@ private lemma exists_base_count_one [Finite V] {G : SimpleGraph V}
     · by_cases ht1 : t = 1
       · subst ht1; rw [_root_.Path.target] at ht; exact hm₀_not_vert b ht.symm
       · have htioo : t ∈ Set.Ioo (0 : unitInterval) 1 :=
-          ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 ht1⟩
+          ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0), lt_of_le_of_ne t.property.2 ht1⟩
         exact Set.disjoint_left.mp (hD.disjoint_image_Ioo hab hadj0 hne)
           ⟨t, htioo, ht⟩ hm_ioo
   -- For every F ∈ faces with F ≠ F₀, m₀ ∉ polyClosed ν F!
@@ -767,7 +767,7 @@ private lemma count_eq_along_generic_segment [Finite V] {G : SimpleGraph V}
                 have hq1 : q ≠ 1 := fun h1 ↦
                   hs_not_vert t _ (by rw [← hq, h1, _root_.Path.target])
                 have hqioo : q ∈ Set.Ioo (0 : unitInterval) 1 :=
-                  ⟨lt_of_le_of_ne q.2.1 (Ne.symm hq0), lt_of_le_of_ne q.2.2 hq1⟩
+                  ⟨lt_of_le_of_ne q.property.1 (Ne.symm hq0), lt_of_le_of_ne q.property.2 hq1⟩
                 exact Set.disjoint_left.mp (hD.disjoint_image_Ioo hadjF huv hne_s)
                   ⟨q, hqioo, hq⟩ (by rw [seg_image_Ioo]; exact hopen_uv)
               have hdirF : hasDirEdge F F[i.val]
@@ -1011,22 +1011,22 @@ theorem convexFacePartition_of_edgeIncidence [Finite V] {G : SimpleGraph V}
         | Sum.inl (Sum.inr _) => p0'
         | Sum.inr (Sum.inl (Sum.inl _)) => p
         | Sum.inr (Sum.inl (Sum.inr (Sum.inl _))) => p0'
-        | Sum.inr (Sum.inl (Sum.inr (Sum.inr e))) => ν e.1.1
+        | Sum.inr (Sum.inl (Sum.inr (Sum.inr e))) => ν e.val.1
         | Sum.inr (Sum.inr _) => p
       let lineD : idx → ℂ := fun k ↦ match k with
         | Sum.inl (Sum.inl v) => ν v - p
         | Sum.inl (Sum.inr v) => ν v - p0'
-        | Sum.inr (Sum.inl (Sum.inl e)) => ν e.1.2 - ν e.1.1
-        | Sum.inr (Sum.inl (Sum.inr (Sum.inl e))) => ν e.1.2 - ν e.1.1
-        | Sum.inr (Sum.inl (Sum.inr (Sum.inr e))) => ν e.1.2 - ν e.1.1
+        | Sum.inr (Sum.inl (Sum.inl e)) => ν e.val.2 - ν e.val.1
+        | Sum.inr (Sum.inl (Sum.inr (Sum.inl e))) => ν e.val.2 - ν e.val.1
+        | Sum.inr (Sum.inl (Sum.inr (Sum.inr e))) => ν e.val.2 - ν e.val.1
         | Sum.inr (Sum.inr _) => p0' - p
       have hlineD : ∀ k : idx, lineD k ≠ 0 := fun k ↦ by
         rcases k with (v | v) | (e | (e | e)) | u
         · exact sub_ne_zero.mpr (fun h ↦ hp_E (Or.inl (Set.mem_iUnion.mpr ⟨v, h.symm⟩)))
         · exact sub_ne_zero.mpr (fun h ↦ hp0'_E (Or.inl (Set.mem_iUnion.mpr ⟨v, h.symm⟩)))
-        · exact sub_ne_zero.mpr (hD.injective_vertex.ne e.2.ne.symm)
-        · exact sub_ne_zero.mpr (hD.injective_vertex.ne e.2.ne.symm)
-        · exact sub_ne_zero.mpr (hD.injective_vertex.ne e.2.ne.symm)
+        · exact sub_ne_zero.mpr (hD.injective_vertex.ne e.property.ne.symm)
+        · exact sub_ne_zero.mpr (hD.injective_vertex.ne e.property.ne.symm)
+        · exact sub_ne_zero.mpr (hD.injective_vertex.ne e.property.ne.symm)
         · exact sub_ne_zero.mpr (Ne.symm hp_eq)
       obtain ⟨m, hm_o, hm_avoid⟩ := exists_mem_open_notMem_lines (isOpen_polyOpen ν outer)
         houter_p.polyOpen_nonempty lineP lineD hlineD
@@ -1079,14 +1079,14 @@ theorem convexFacePartition_of_edgeIncidence [Finite V] {G : SimpleGraph V}
     let idx := V ⊕ {e : V × V // G.Adj e.1 e.2}
     let lineP : idx → ℂ := fun k ↦ match k with
       | Sum.inl v => ν v
-      | Sum.inr e => ν e.1.1
+      | Sum.inr e => ν e.val.1
     let lineD : idx → ℂ := fun k ↦ match k with
       | Sum.inl _ => 1
-      | Sum.inr e => ν e.1.2 - ν e.1.1
+      | Sum.inr e => ν e.val.2 - ν e.val.1
     have hlineD : ∀ k : idx, lineD k ≠ 0 := fun k ↦ by
       rcases k with v | e
       · exact one_ne_zero
-      · exact sub_ne_zero.mpr (hD.injective_vertex.ne e.2.ne.symm)
+      · exact sub_ne_zero.mpr (hD.injective_vertex.ne e.property.ne.symm)
     obtain ⟨p, hpU, hpav⟩ := exists_mem_open_notMem_lines hUopen hUne lineP lineD hlineD
     refine ⟨p, hpU, ?_⟩
     rintro (hvm | hem)

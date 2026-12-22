@@ -1,13 +1,11 @@
 module
-
 public import PaperLib.Analysis.SpecialFunctions.Racah
 
-import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Balanced
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Kummer
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Discrete Hahn Orthogonal Polynomials
-
 Algebraic and discrete orthogonal polynomial theory of the discrete Hahn polynomials
 `Polynomial.hahnPoly ξ η N n` in `K[X]` over a field `K` (and characteristic-zero fields for
 factorial, Rodrigues, orthogonality, and Christoffel theory):
@@ -41,7 +39,9 @@ built on `Hypergeometric.terminatingGeneralized`, `Hypergeometric.generalized`, 
 * `Polynomial.eval_neg_hahnPoly_sub_one`, `Polynomial.hahnPoly_christoffel`,
   `Polynomial.hahnPoly_christoffel_eval_ratio`, `Polynomial.hahnPoly_christoffelDarboux`.
 * `Polynomial.hahnPoly_witness_ortho_rat`, `Polynomial.not_hahnPoly_degree_witness_rat`.
--/
+## References
+* Luc Vinet, Meri Zaimi, Alexei Zhedanov, *$R_I$ biorthogonal polynomials of Hahn
+  type*, arXiv:2209.07433 (2022) (CC BY 4.0). -/
 
 @[expose] public section
 
@@ -51,17 +51,6 @@ open scoped Nat
 namespace Polynomial
 
 /-! ### Private Helpers -/
-
-private lemma ascPochhammer_eval_neg_natCast_eq {R : Type*} [CommRing R] (n k : ℕ) :
-    (ascPochhammer R k).eval (-(n : R)) = (-1 : R) ^ k * (k ! : R) * (n.choose k : R) := by
-  rw [ascPochhammer_eval_neg_eq_descPochhammer, descPochhammer_eval_eq_descFactorial,
-    Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul, mul_assoc]
-
-private lemma ascPochhammer_eval_neg_natCast_ne_zero_of_le {K : Type*} [Field K] [CharZero K]
-    {k N : ℕ} (hk : k ≤ N) : (ascPochhammer K k).eval (-(N : K)) ≠ 0 := by
-  rw [ascPochhammer_eval_neg_natCast_eq]
-  exact mul_ne_zero (mul_ne_zero (pow_ne_zero _ (by norm_num))
-    (Nat.cast_ne_zero.mpr k.factorial_ne_zero)) (Nat.cast_ne_zero.mpr (Nat.choose_pos hk).ne')
 
 private lemma map_ascPochhammer_eval' {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S)
     (k : ℕ) (a : R) : f ((ascPochhammer R k).eval a) = (ascPochhammer S k).eval (f a) := by
@@ -397,7 +386,7 @@ theorem coeff_hahnPoly_self [CharZero K] (ξ η : K) (N n : ℕ) :
         ((ascPochhammer K n).eval (-(N : K)) * (ascPochhammer K n).eval (ξ + 1)) := by
   rw [hahnPoly_eq_sum_hahnCoeff, coeff_sum_C_mul_ascPochhammer_comp_neg_X]
   have hneg : (ascPochhammer K n).eval (-(n : K)) = (-1 : K) ^ n * (n ! : K) := by
-    rw [ascPochhammer_eval_neg_natCast_eq, Nat.choose_self, Nat.cast_one, mul_one]
+    rw [TauCeti.ascPochhammer_eval_neg_natCast, Nat.choose_self, Nat.cast_one, mul_one]
   have hnf : (n ! : K) ≠ 0 := Nat.cast_ne_zero.mpr n.factorial_ne_zero
   dsimp only [hahnCoeff]; rw [hneg]
   by_cases hden : (ascPochhammer K n).eval (-(N : K)) * (ascPochhammer K n).eval (ξ + 1) = 0
@@ -412,7 +401,7 @@ theorem hahnPoly_degree [CharZero K] (ξ η : K) {N n : ℕ} (hn : n ≤ N)
     (hahnPoly ξ η N n).degree = n := by
   refine le_antisymm (hahnPoly_degree_le ξ η N n) (le_degree_of_ne_zero ?_)
   rw [coeff_hahnPoly_self]
-  exact div_ne_zero hξη (mul_ne_zero (ascPochhammer_eval_neg_natCast_ne_zero_of_le hn) hξ)
+  exact div_ne_zero hξη (mul_ne_zero (TauCeti.ascPochhammer_eval_neg_natCast_ne_zero hn) hξ)
 
 /-- Over a characteristic-zero field, in the pole-free regime `n ≤ N` and `(ξ + 1)_n ≠ 0`,
 `hahnPoly ξ η N n` has exact degree `n` if and only if `(n + ξ + η + 1)_n ≠ 0`. -/
@@ -449,11 +438,11 @@ theorem hahnPoly_degree_of_add_eq_neg_natCast [CharZero K] (ξ η : K) {N n m : 
   rw [htrunc, coeff_sum_C_mul_ascPochhammer_comp_neg_X]
   dsimp only [hahnCoeff]; rw [hξη]
   exact mul_ne_zero (div_ne_zero
-    (mul_ne_zero (ascPochhammer_eval_neg_natCast_ne_zero_of_le hmn)
-      (ascPochhammer_eval_neg_natCast_ne_zero_of_le le_rfl))
+    (mul_ne_zero (TauCeti.ascPochhammer_eval_neg_natCast_ne_zero hmn)
+      (TauCeti.ascPochhammer_eval_neg_natCast_ne_zero le_rfl))
     (mul_ne_zero (mul_ne_zero (Nat.cast_ne_zero.mpr m.factorial_ne_zero)
-      (ascPochhammer_eval_neg_natCast_ne_zero_of_le (hmn.trans hn)))
-      (Hypergeometric.ascPochhammer_eval_ne_zero_of_le hmn hξ)))
+      (TauCeti.ascPochhammer_eval_neg_natCast_ne_zero (hmn.trans hn)))
+      (TauCeti.ascPochhammer_eval_ne_zero_of_le hmn hξ)))
     (pow_ne_zero m (by norm_num))
 
 /-- Over a characteristic-zero field, when `n ≤ N`, `(ξ + 1)_n ≠ 0`, and `(n + ξ + η + 1)_n ≠ 0`,
@@ -498,7 +487,7 @@ theorem hahnMonicFactor_ne_zero [CharZero K] (ξ η : K) {N n : ℕ} (hn : n ≤
     (hξη : (ascPochhammer K n).eval ((n : K) + ξ + η + 1) ≠ 0) :
     hahnMonicFactor ξ η N n ≠ 0 := by
   rw [hahnMonicFactor_def]
-  exact div_ne_zero (mul_ne_zero (ascPochhammer_eval_neg_natCast_ne_zero_of_le hn) hξ) hξη
+  exact div_ne_zero (mul_ne_zero (TauCeti.ascPochhammer_eval_neg_natCast_ne_zero hn) hξ) hξη
 
 /-- Monicity of `C (hahnMonicFactor ξ η N n) * hahnPoly ξ η N n` when `n ≤ N`, `(ξ + 1)_n ≠ 0`,
 and `(n + ξ + η + 1)_n ≠ 0`. -/
@@ -508,7 +497,7 @@ theorem monic_hahnMonicFactor_mul_hahnPoly [CharZero K] (ξ η : K) {N n : ℕ} 
     (C (hahnMonicFactor ξ η N n) * hahnPoly ξ η N n).Monic := by
   rw [Monic, leadingCoeff_mul, leadingCoeff_C, hahnPoly_leadingCoeff ξ η hn hξ hξη,
     hahnMonicFactor_def]
-  have hN := ascPochhammer_eval_neg_natCast_ne_zero_of_le (K := K) hn; field_simp [hξη, hN, hξ]
+  have hN := TauCeti.ascPochhammer_eval_neg_natCast_ne_zero (R := K) hn; field_simp [hξη, hN, hξ]
 
 end Degree
 
@@ -598,8 +587,8 @@ theorem hahnNormSq_eq_kls (ξ η : K) {N n : ℕ} (hn : n ≤ N)
       (ascPochhammer K n).eval ((n : K) + ξ + η + 1) *
         ((2 * (n : K) + ξ + η + 1) *
           (ascPochhammer K (N - n)).eval (2 * (n : K) + ξ + η + 2)) := by
-    have h1 := Hypergeometric.ascPochhammer_eval_add n (1 + (N - n)) ((n : K) + ξ + η + 1)
-    have h2 := Hypergeometric.ascPochhammer_eval_succ_left (N - n) (2 * (n : K) + ξ + η + 1)
+    have h1 := TauCeti.ascPochhammer_add_eval ((n : K) + ξ + η + 1) n (1 + (N - n))
+    have h2 := TauCeti.ascPochhammer_succ_eval_left (N - n) (2 * (n : K) + ξ + η + 1)
     rw [show n + (1 + (N - n)) = N + 1 by omega] at h1
     rw [show ((n : K) + ξ + η + 1) + (n : K) = 2 * (n : K) + ξ + η + 1 by ring] at h1
     rw [show 2 * (n : K) + ξ + η + 1 + 1 = 2 * (n : K) + ξ + η + 2 by ring,
@@ -625,7 +614,7 @@ theorem hahnNormSq_ne_zero [CharZero K] (ξ η : K) {N n : ℕ} (hn : n ≤ N)
   exact div_ne_zero
     (mul_ne_zero (mul_ne_zero (mul_ne_zero (mul_ne_zero (pow_ne_zero _ (by norm_num)) hη)
       (Nat.cast_ne_zero.mpr n.factorial_ne_zero)) h1) h2)
-    (mul_ne_zero (mul_ne_zero hξ (ascPochhammer_eval_neg_natCast_ne_zero_of_le hn))
+    (mul_ne_zero (mul_ne_zero hξ (TauCeti.ascPochhammer_eval_neg_natCast_ne_zero hn))
       (Nat.cast_ne_zero.mpr N.factorial_ne_zero))
 
 private lemma hahnWeight_shift_curr [CharZero K] (ξ η : K) {N x : ℕ} (hN : 1 ≤ N) (hx : x ≤ N) :
@@ -644,11 +633,11 @@ private lemma hahnWeight_shift_curr [CharZero K] (ξ η : K) {N x : ℕ} (hN : 1
           rw [show N - 1 - x + 1 = N - x by omega, Nat.cast_sub hx]]
     have hpx : (ξ + 1) * (ascPochhammer K x).eval ((ξ + 1) + 1) =
         (ascPochhammer K x).eval (ξ + 1) * (ξ + 1 + (x : K)) := by
-      rw [← Hypergeometric.ascPochhammer_eval_succ_left x (ξ + 1), ascPochhammer_succ_eval]
+      rw [← TauCeti.ascPochhammer_succ_eval_left x (ξ + 1), ascPochhammer_succ_eval]
     have hpy : (1 + η) * (ascPochhammer K (N - 1 - x)).eval ((η + 1) + 1) =
         (ascPochhammer K (N - x)).eval (η + 1) := by
       rw [show N - x = (N - 1 - x) + 1 by omega,
-        Hypergeometric.ascPochhammer_eval_succ_left (N - 1 - x) (η + 1), add_comm 1 η]
+        TauCeti.ascPochhammer_succ_eval_left (N - 1 - x) (η + 1), add_comm 1 η]
     rw [hahnWeight_def, ite_eq_left hxle, hahnWeight_def, ite_eq_left hx]
     field_simp [hxf, hn1xf, hnxf]
     rw [show (ξ + 1) * (1 + η) * (ascPochhammer K x).eval (ξ + 1 + 1) *
@@ -671,12 +660,12 @@ private lemma hahnWeight_shift_prev [CharZero K] (ξ η : K) {N x : ℕ} (hN : 1
       rw [Nat.factorial_succ, Nat.cast_mul]
     have hpx : (ξ + 1) * (ascPochhammer K y).eval ((ξ + 1) + 1) =
         (ascPochhammer K (y + 1)).eval (ξ + 1) :=
-      (Hypergeometric.ascPochhammer_eval_succ_left y (ξ + 1)).symm
+      (TauCeti.ascPochhammer_succ_eval_left y (ξ + 1)).symm
     have hpy : (1 + η) * (ascPochhammer K (N - 1 - y)).eval ((η + 1) + 1) =
         (ascPochhammer K (N - (y + 1))).eval (η + 1) *
           (η + 1 + (N : K) - ((y + 1 : ℕ) : K)) := by
       rw [show N - (y + 1) = N - 1 - y by omega, add_comm 1 η,
-        ← Hypergeometric.ascPochhammer_eval_succ_left (N - 1 - y) (η + 1),
+        ← TauCeti.ascPochhammer_succ_eval_left (N - 1 - y) (η + 1),
         ascPochhammer_succ_eval, Nat.cast_sub hyN, Nat.cast_sub hN]
       congr 1; push_cast; ring
     simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte, Nat.add_sub_cancel]
@@ -698,27 +687,27 @@ private lemma rodrigues_coeff_part1 [CharZero K] (ξ η : K) {N k j : ℕ} (hk :
         ((j ! : K) * (ascPochhammer K j).eval (-(N : K)) * (ascPochhammer K j).eval (ξ + 1))) := by
   have hN1 : 1 ≤ N := by omega
   have hξ2 : (ascPochhammer K k).eval (ξ + 2) ≠ 0 := by
-    have h := right_ne_zero_of_mul (Hypergeometric.ascPochhammer_eval_succ_left k (ξ + 1) ▸ hξ)
+    have h := right_ne_zero_of_mul (TauCeti.ascPochhammer_succ_eval_left k (ξ + 1) ▸ hξ)
     rwa [show ξ + 1 + 1 = ξ + 2 by ring] at h
   have hN1k : (ascPochhammer K k).eval (-((N - 1 : ℕ) : K)) ≠ 0 :=
-    ascPochhammer_eval_neg_natCast_ne_zero_of_le (Nat.le_pred_of_lt hk)
+    TauCeti.ascPochhammer_eval_neg_natCast_ne_zero (Nat.le_pred_of_lt hk)
   have hjf : (j ! : K) ≠ 0 := Nat.cast_ne_zero.mpr j.factorial_ne_zero
   have hNj : (ascPochhammer K j).eval (-(N : K)) ≠ 0 :=
-    ascPochhammer_eval_neg_natCast_ne_zero_of_le (le_trans hjk hk.le)
-  have hN1j := Hypergeometric.ascPochhammer_eval_ne_zero_of_le hjk hN1k
-  have hξj := Hypergeometric.ascPochhammer_eval_ne_zero_of_le (Nat.le_succ_of_le hjk) hξ
+    TauCeti.ascPochhammer_eval_neg_natCast_ne_zero (le_trans hjk hk.le)
+  have hN1j := TauCeti.ascPochhammer_eval_ne_zero_of_le hjk hN1k
+  have hξj := TauCeti.ascPochhammer_eval_ne_zero_of_le (Nat.le_succ_of_le hjk) hξ
   have hξ2j : (ascPochhammer K j).eval ((ξ + 1) + 1) ≠ 0 := by
     simpa only [show ξ + 2 = (ξ + 1) + 1 by ring] using
-      Hypergeometric.ascPochhammer_eval_ne_zero_of_le hjk hξ2
+      TauCeti.ascPochhammer_eval_ne_zero_of_le hjk hξ2
   have hrelN : (ascPochhammer K j).eval (-(N : K)) * ((N : K) - (j : K)) =
       (N : K) * (ascPochhammer K j).eval (-((N - 1 : ℕ) : K)) := by
-    have h := (Hypergeometric.ascPochhammer_eval_succ_left j (-(N : K))).symm.trans
+    have h := (TauCeti.ascPochhammer_succ_eval_left j (-(N : K))).symm.trans
       (ascPochhammer_succ_eval j (-(N : K)))
     rw [show -(N : K) + 1 = -((N - 1 : ℕ) : K) by rw [Nat.cast_sub hN1]; push_cast; ring] at h
     rw [show (N : K) - (j : K) = -(-(N : K) + (j : K)) by ring, mul_neg, ← h]; ring
   have hrelξ : (ascPochhammer K j).eval (ξ + 1) * (ξ + 1 + (j : K)) =
       (ξ + 1) * (ascPochhammer K j).eval ((ξ + 1) + 1) := by
-    rw [← Hypergeometric.ascPochhammer_eval_succ_left, ascPochhammer_succ_eval]
+    rw [← TauCeti.ascPochhammer_succ_eval_left, ascPochhammer_succ_eval]
   dsimp only [hahnCoeff]
   rw [show (k : K) + (ξ + 1) + (η + 1) + 1 = (k : K) + ξ + η + 3 by ring]
   field_simp [hjf, hN1j, hNj, hξj, hξ2j]
@@ -738,27 +727,27 @@ private lemma rodrigues_coeff_part2 [CharZero K] (ξ η : K) {N k j : ℕ} (hk :
             (ascPochhammer K (j + 1)).eval (ξ + 1))) := by
   have hN1 : 1 ≤ N := by omega
   have hξ2 : (ascPochhammer K k).eval (ξ + 2) ≠ 0 := by
-    have h := right_ne_zero_of_mul (Hypergeometric.ascPochhammer_eval_succ_left k (ξ + 1) ▸ hξ)
+    have h := right_ne_zero_of_mul (TauCeti.ascPochhammer_succ_eval_left k (ξ + 1) ▸ hξ)
     rwa [show ξ + 1 + 1 = ξ + 2 by ring] at h
   have hNk1 : (ascPochhammer K (k + 1)).eval (-(N : K)) ≠ 0 :=
-    ascPochhammer_eval_neg_natCast_ne_zero_of_le (Nat.succ_le_of_lt hk)
+    TauCeti.ascPochhammer_eval_neg_natCast_ne_zero (Nat.succ_le_of_lt hk)
   have hN1k : (ascPochhammer K k).eval (-((N - 1 : ℕ) : K)) ≠ 0 :=
-    ascPochhammer_eval_neg_natCast_ne_zero_of_le (Nat.le_pred_of_lt hk)
+    TauCeti.ascPochhammer_eval_neg_natCast_ne_zero (Nat.le_pred_of_lt hk)
   have hjf : (j ! : K) ≠ 0 := Nat.cast_ne_zero.mpr j.factorial_ne_zero
   have hj1f : ((j + 1)! : K) ≠ 0 := Nat.cast_ne_zero.mpr (j + 1).factorial_ne_zero
-  have hNj1 := Hypergeometric.ascPochhammer_eval_ne_zero_of_le (Nat.succ_le_succ hjk) hNk1
-  have hN1j := Hypergeometric.ascPochhammer_eval_ne_zero_of_le hjk hN1k
-  have hξj1 := Hypergeometric.ascPochhammer_eval_ne_zero_of_le (Nat.succ_le_succ hjk) hξ
+  have hNj1 := TauCeti.ascPochhammer_eval_ne_zero_of_le (Nat.succ_le_succ hjk) hNk1
+  have hN1j := TauCeti.ascPochhammer_eval_ne_zero_of_le hjk hN1k
+  have hξj1 := TauCeti.ascPochhammer_eval_ne_zero_of_le (Nat.succ_le_succ hjk) hξ
   have hξ2j : (ascPochhammer K j).eval ((ξ + 1) + 1) ≠ 0 := by
     simpa only [show ξ + 2 = (ξ + 1) + 1 by ring] using
-      Hypergeometric.ascPochhammer_eval_ne_zero_of_le hjk hξ2
+      TauCeti.ascPochhammer_eval_ne_zero_of_le hjk hξ2
   have hrelN : (ascPochhammer K (j + 1)).eval (-(N : K)) =
       -(N : K) * (ascPochhammer K j).eval (-((N - 1 : ℕ) : K)) := by
-    rw [Hypergeometric.ascPochhammer_eval_succ_left,
+    rw [TauCeti.ascPochhammer_succ_eval_left,
       show -(N : K) + 1 = -((N - 1 : ℕ) : K) by rw [Nat.cast_sub hN1]; push_cast; ring]
   have hrelξ : (ascPochhammer K (j + 1)).eval (ξ + 1) =
       (ξ + 1) * (ascPochhammer K j).eval ((ξ + 1) + 1) :=
-    Hypergeometric.ascPochhammer_eval_succ_left j (ξ + 1)
+    TauCeti.ascPochhammer_succ_eval_left j (ξ + 1)
   have hfacj : ((j + 1)! : K) = ((j + 1 : ℕ) : K) * (j ! : K) := by
     rw [Nat.factorial_succ, Nat.cast_mul]
   dsimp only [hahnCoeff]
@@ -772,7 +761,7 @@ private lemma rodrigues_poly_step [CharZero K] (ξ η : K) {N k : ℕ} (hk : k <
         t * (η + 1 + (N : K) - t) * (hahnPoly (ξ + 1) (η + 1) (N - 1) k).eval (t - 1) =
       (N : K) * (ξ + 1) * (hahnPoly ξ η N (k + 1)).eval t := by
   have hNk1 : (ascPochhammer K (k + 1)).eval (-(N : K)) ≠ 0 :=
-    ascPochhammer_eval_neg_natCast_ne_zero_of_le (Nat.succ_le_of_lt hk)
+    TauCeti.ascPochhammer_eval_neg_natCast_ne_zero (Nat.succ_le_of_lt hk)
   rw [eval_hahnPoly_eq_sum_hahnCoeff, eval_hahnPoly_eq_sum_hahnCoeff, mul_sum, mul_sum,
     ← sum_sub_distrib]
   have hterm : ∀ j ∈ range (k + 1),
@@ -786,7 +775,7 @@ private lemma rodrigues_poly_step [CharZero K] (ξ η : K) {N k : ℕ} (hk : k <
             (ascPochhammer K (j + 1)).eval (-t) := fun j _ ↦ by
     have hshift : t * (ascPochhammer K j).eval (-(t - 1)) =
         -(ascPochhammer K (j + 1)).eval (-t) := by
-      rw [Hypergeometric.ascPochhammer_eval_succ_left, show -(t - 1) = -t + 1 by ring]; ring
+      rw [TauCeti.ascPochhammer_succ_eval_left, show -(t - 1) = -t + 1 by ring]; ring
     have hsucc : (ascPochhammer K (j + 1)).eval (-t) =
         (ascPochhammer K j).eval (-t) * (-t + (j : K)) := ascPochhammer_succ_eval j (-t)
     calc _ = hahnCoeff (ξ + 1) (η + 1) (N - 1) k j * ((ξ + 1 + t) * ((N : K) - t) *
@@ -831,16 +820,16 @@ private lemma rodrigues_poly_step [CharZero K] (ξ η : K) {N k : ℕ} (hk : k <
   | zero => simp
   | succ j =>
     have hj1f : ((j + 1)! : K) ≠ 0 := Nat.cast_ne_zero.mpr (j + 1).factorial_ne_zero
-    have hNj1 := Hypergeometric.ascPochhammer_eval_ne_zero_of_le hmk1 hNk1
-    have hξj1 := Hypergeometric.ascPochhammer_eval_ne_zero_of_le hmk1 hξ
+    have hNj1 := TauCeti.ascPochhammer_eval_ne_zero_of_le hmk1 hNk1
+    have hξj1 := TauCeti.ascPochhammer_eval_ne_zero_of_le hmk1 hξ
     have hk_succ := ascPochhammer_succ_eval j (-(k : K))
     have hk1_succ : (ascPochhammer K (j + 1)).eval (-((k + 1 : ℕ) : K)) =
         -((k + 1 : ℕ) : K) * (ascPochhammer K j).eval (-(k : K)) := by
-      rw [Hypergeometric.ascPochhammer_eval_succ_left]; congr 2; push_cast; ring
+      rw [TauCeti.ascPochhammer_succ_eval_left]; congr 2; push_cast; ring
     have hmid_succ := ascPochhammer_succ_eval j ((k : K) + ξ + η + 3)
     have hmid1_succ : (ascPochhammer K (j + 1)).eval (((k + 1 : ℕ) : K) + ξ + η + 1) =
         ((k : K) + ξ + η + 2) * (ascPochhammer K j).eval ((k : K) + ξ + η + 3) := by
-      rw [Hypergeometric.ascPochhammer_eval_succ_left,
+      rw [TauCeti.ascPochhammer_succ_eval_left,
         show ((k + 1 : ℕ) : K) + ξ + η + 1 = (k : K) + ξ + η + 2 by push_cast; ring,
         show (k : K) + ξ + η + 2 + 1 = (k : K) + ξ + η + 3 by ring]
     simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte, Nat.add_sub_cancel]
@@ -860,7 +849,7 @@ theorem hahnWeight_mul_hahnPoly_bwdDiff_cleared [CharZero K] (ξ η : K) {N k : 
   have hN1 : 1 ≤ N := by omega
   by_cases hx : x ≤ N
   · have hξ1 : ξ + 1 ≠ 0 :=
-      left_ne_zero_of_mul (Hypergeometric.ascPochhammer_eval_succ_left k (ξ + 1) ▸ hξ)
+      left_ne_zero_of_mul (TauCeti.ascPochhammer_succ_eval_left k (ξ + 1) ▸ hξ)
     have hcurr := hahnWeight_shift_curr ξ η hN1 hx
     have hprev := hahnWeight_shift_prev ξ η hN1 hx
     have hpoly := rodrigues_poly_step ξ η hk hξ (x : K)
@@ -929,7 +918,7 @@ private lemma sum_hahnWeight_mul_hahnPoly_mul_eval_eq_iter_fwdDiff [CharZero K] 
     have hN1 : 1 ≤ N := Nat.le_trans (Nat.succ_pos k) hkN
     have hNne : (N : K) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hN1)
     have hξ_step : (ascPochhammer K k).eval ((ξ + 1) + 1) ≠ 0 :=
-      right_ne_zero_of_mul (Hypergeometric.ascPochhammer_eval_succ_left k (ξ + 1) ▸ hξ)
+      right_ne_zero_of_mul (TauCeti.ascPochhammer_succ_eval_left k (ξ + 1) ▸ hξ)
     have hkN1 : k ≤ N - 1 := Nat.le_pred_of_lt hkN
     let f : ℕ → K := fun x ↦
       hahnWeight (ξ + 1) (η + 1) (N - 1) x * (hahnPoly (ξ + 1) (η + 1) (N - 1) k).eval (x : K)
@@ -949,14 +938,14 @@ private lemma sum_hahnWeight_mul_hahnPoly_mul_eval_eq_iter_fwdDiff [CharZero K] 
       exact sum_congr rfl fun x _ ↦ by rw [eval_fwdDiff, Nat.cast_add, Nat.cast_one, mul_assoc]
     rw [hdiff, sum_hahnWeight_mul_hahnPoly_mul_eval_eq_iter_fwdDiff k (N - 1) (ξ + 1) (η + 1)
       hkN1 hξ_step (fwdDiff Q)]
-    have hN1k := ascPochhammer_eval_neg_natCast_ne_zero_of_le (K := K) hkN1
+    have hN1k := TauCeti.ascPochhammer_eval_neg_natCast_ne_zero (R := K) hkN1
     have hrelN : (ascPochhammer K (k + 1)).eval (-(N : K)) =
         -(N : K) * (ascPochhammer K k).eval (-((N - 1 : ℕ) : K)) := by
-      rw [Hypergeometric.ascPochhammer_eval_succ_left,
+      rw [TauCeti.ascPochhammer_succ_eval_left,
         show -(N : K) + 1 = -((N - 1 : ℕ) : K) by rw [Nat.cast_sub hN1]; push_cast; ring]
     have hrelη : (ascPochhammer K (k + 1)).eval (η + 1) =
         (1 + η) * (ascPochhammer K k).eval ((η + 1) + 1) := by
-      rw [Hypergeometric.ascPochhammer_eval_succ_left, add_comm 1 η]
+      rw [TauCeti.ascPochhammer_succ_eval_left, add_comm 1 η]
     rw [← Function.iterate_succ_apply fwdDiff k Q, show N - 1 - k = N - (k + 1) by omega,
       show ξ + 1 + (k : K) = ξ + ((k + 1 : ℕ) : K) by push_cast; ring,
       show η + 1 + (k : K) = η + ((k + 1 : ℕ) : K) by push_cast; ring,
@@ -1023,10 +1012,10 @@ theorem sum_hahnWeight_mul_hahnPoly_sq (ξ η : K) {N n : ℕ} (hn : n ≤ N)
   simp_rw [eval_C, ← sum_mul]; rw [sum_hahnWeight (ξ + n) (η + n) (N - n), hahnNormSq_def]
   have hNf : (N ! : K) ≠ 0 := Nat.cast_ne_zero.mpr N.factorial_ne_zero
   have hnxf : ((N - n)! : K) ≠ 0 := Nat.cast_ne_zero.mpr (N - n).factorial_ne_zero
-  have hNn := ascPochhammer_eval_neg_natCast_ne_zero_of_le (K := K) hn
+  have hNn := TauCeti.ascPochhammer_eval_neg_natCast_ne_zero (R := K) hn
   have hdesc : (ascPochhammer K n).eval (-(N : K)) * ((N - n)! : K) =
       (-1 : K) ^ n * (N ! : K) := by
-    rw [ascPochhammer_eval_neg_natCast_eq, mul_assoc, mul_assoc]; congr 1; rw [← mul_assoc]
+    rw [TauCeti.ascPochhammer_eval_neg_natCast, mul_assoc, mul_assoc]; congr 1; rw [← mul_assoc]
     exact_mod_cast (by rw [mul_comm (n !), Nat.choose_mul_factorial_mul_factorial hn])
   rw [show ξ + (n : K) + (η + (n : K)) + 2 = 2 * (n : K) + ξ + η + 2 by ring]
   field_simp [hξ, hNn, hNf, hnxf]
@@ -1050,26 +1039,24 @@ theorem eval_neg_hahnPoly_sub_one (ξ η : K) {N m : ℕ} (hm : m ≤ N)
       (-1 : K) ^ m * (ascPochhammer K m).eval ((N : K) + ξ + η + 1) /
         (ascPochhammer K m).eval (-(N : K)) := by
   have hNm : (ascPochhammer K m).eval (-(N : K)) ≠ 0 :=
-    ascPochhammer_eval_neg_natCast_ne_zero_of_le hm
+    TauCeti.ascPochhammer_eval_neg_natCast_ne_zero hm
   rw [eval_hahnPoly, eq_div_iff hNm, sum_mul]
-  have hchu := sum_choose_neg_one_pow_ascPochhammer (-(N : K) - (m : K) - ξ - η) (-(N : K)) m
-  have harg1 : -(N : K) - (-(N : K) - (m : K) - ξ - η) = (m : K) + (ξ - 1) + η + 1 := by ring
-  have harg2 : (ascPochhammer K m).eval (-(N : K) - (m : K) - ξ - η) =
-      (-1 : K) ^ m * (ascPochhammer K m).eval ((N : K) + ξ + η + 1) := by
-    rw [show -(N : K) - (m : K) - ξ - η = 1 - ((N : K) + ξ + η + 1) - (m : K) by ring,
-      Hypergeometric.ascPochhammer_eval_one_sub_sub_nat]
-  rw [harg1, harg2] at hchu; rw [← hchu]; refine sum_congr rfl fun k hk ↦ ?_
+  have hchu := TauCeti.sum_neg_one_pow_mul_choose_ascPochhammer m
+    ((m : K) + (ξ - 1) + η + 1) (-(N : K))
+  rw [show -(N : K) - ((m : K) + (ξ - 1) + η + 1) = -((N : K) + ξ + η + 1) - (m : K) + 1 by ring,
+    TauCeti.ascPochhammer_eval_neg_sub_add_one] at hchu
+  rw [← hchu]; refine sum_congr rfl fun k hk ↦ ?_
   have hkm : k ≤ m := Nat.lt_succ_iff.mp (mem_range.mp hk)
   have hkf : (k ! : K) ≠ 0 := Nat.cast_ne_zero.mpr k.factorial_ne_zero
-  have hNk := Hypergeometric.ascPochhammer_eval_ne_zero_of_le hkm hNm
-  have hξk := Hypergeometric.ascPochhammer_eval_ne_zero_of_le hkm hξ
+  have hNk := TauCeti.ascPochhammer_eval_ne_zero_of_le hkm hNm
+  have hξk := TauCeti.ascPochhammer_eval_ne_zero_of_le hkm hξ
   have hneg_m : (ascPochhammer K k).eval (-(m : K)) =
       (-1 : K) ^ k * (m.choose k : K) * (k ! : K) := by
-    rw [ascPochhammer_eval_neg_natCast_eq]; ring
+    rw [TauCeti.ascPochhammer_eval_neg_natCast]; ring
   have hsplitN : (ascPochhammer K m).eval (-(N : K)) =
       (ascPochhammer K k).eval (-(N : K)) *
         (ascPochhammer K (m - k)).eval (-(N : K) + (k : K)) := by
-    rw [← Hypergeometric.ascPochhammer_eval_add, Nat.add_sub_of_le hkm]
+    rw [← TauCeti.ascPochhammer_add_eval, Nat.add_sub_of_le hkm]
   rw [neg_neg, sub_add_cancel, hneg_m, hsplitN]; field_simp [hkf, hNk, hξk]
 
 private lemma christoffel_coeff_top (ξ η : K) {N k : ℕ} (hk : k < N)
@@ -1077,22 +1064,22 @@ private lemma christoffel_coeff_top (ξ η : K) {N k : ℕ} (hk : k < N)
     (2 * (k : K) + ξ + η + 1) * (-hahnCoeff ξ η N k k) =
       ξ * (-((N : K) - (k : K)) * hahnCoeff (ξ - 1) η N (k + 1) (k + 1)) := by
   have hξ1 : (ascPochhammer K k).eval (ξ + 1) ≠ 0 :=
-    right_ne_zero_of_mul (Hypergeometric.ascPochhammer_eval_succ_left k ξ ▸ hξ)
-  have hNk1 := ascPochhammer_eval_neg_natCast_ne_zero_of_le (K := K) (Nat.succ_le_of_lt hk)
-  have hNk := Hypergeometric.ascPochhammer_eval_ne_zero_of_le (Nat.le_succ k) hNk1
+    right_ne_zero_of_mul (TauCeti.ascPochhammer_succ_eval_left k ξ ▸ hξ)
+  have hNk1 := TauCeti.ascPochhammer_eval_neg_natCast_ne_zero (R := K) (Nat.succ_le_of_lt hk)
+  have hNk := TauCeti.ascPochhammer_eval_ne_zero_of_le (Nat.le_succ k) hNk1
   have hkf : (k ! : K) ≠ 0 := Nat.cast_ne_zero.mpr k.factorial_ne_zero
   have hk1f : ((k + 1)! : K) ≠ 0 := Nat.cast_ne_zero.mpr (k + 1).factorial_ne_zero
   have hrelξ : (ascPochhammer K (k + 1)).eval ((ξ - 1) + 1) =
       ξ * (ascPochhammer K k).eval (ξ + 1) := by
-    rw [sub_add_cancel, Hypergeometric.ascPochhammer_eval_succ_left]
+    rw [sub_add_cancel, TauCeti.ascPochhammer_succ_eval_left]
   have hrelN : (ascPochhammer K (k + 1)).eval (-(N : K)) =
       (ascPochhammer K k).eval (-(N : K)) * (-((N : K) - (k : K))) := by
     rw [ascPochhammer_succ_eval]; congr 1; ring
   have hneg_k : (ascPochhammer K k).eval (-(k : K)) = (-1 : K) ^ k * (k ! : K) := by
-    rw [ascPochhammer_eval_neg_natCast_eq, Nat.choose_self, Nat.cast_one, mul_one]
+    rw [TauCeti.ascPochhammer_eval_neg_natCast, Nat.choose_self, Nat.cast_one, mul_one]
   have hneg_k1 : (ascPochhammer K (k + 1)).eval (-((k + 1 : ℕ) : K)) =
       (-1 : K) ^ (k + 1) * ((k + 1)! : K) := by
-    rw [ascPochhammer_eval_neg_natCast_eq, Nat.choose_self, Nat.cast_one, mul_one]
+    rw [TauCeti.ascPochhammer_eval_neg_natCast, Nat.choose_self, Nat.cast_one, mul_one]
   have hmid_k1 : (ascPochhammer K (k + 1)).eval (((k + 1 : ℕ) : K) + (ξ - 1) + η + 1) =
       (ascPochhammer K k).eval ((k : K) + ξ + η + 1) * (2 * (k : K) + ξ + η + 1) := by
     rw [show ((k + 1 : ℕ) : K) + (ξ - 1) + η + 1 = (k : K) + ξ + η + 1 by push_cast; ring,
@@ -1114,16 +1101,16 @@ private lemma christoffel_coeff_mid (ξ η : K) {N n k : ℕ} (hn : n < N) (hk :
       ξ * (-((N : K) - (n : K)) * hahnCoeff (ξ - 1) η N (n + 1) (k + 1) +
         ((N : K) + (n : K) + ξ + η + 1) * hahnCoeff (ξ - 1) η N n (k + 1)) := by
   have hξ1 : (ascPochhammer K n).eval (ξ + 1) ≠ 0 :=
-    right_ne_zero_of_mul (Hypergeometric.ascPochhammer_eval_succ_left n ξ ▸ hξ)
-  have hNn1 := ascPochhammer_eval_neg_natCast_ne_zero_of_le (K := K) (Nat.succ_le_of_lt hn)
+    right_ne_zero_of_mul (TauCeti.ascPochhammer_succ_eval_left n ξ ▸ hξ)
+  have hNn1 := TauCeti.ascPochhammer_eval_neg_natCast_ne_zero (R := K) (Nat.succ_le_of_lt hn)
   have hkf : (k ! : K) ≠ 0 := Nat.cast_ne_zero.mpr k.factorial_ne_zero
   have hk1f : ((k + 1)! : K) ≠ 0 := Nat.cast_ne_zero.mpr (k + 1).factorial_ne_zero
-  have hNk1 := Hypergeometric.ascPochhammer_eval_ne_zero_of_le (by omega : k + 1 ≤ n + 1) hNn1
-  have hNk := Hypergeometric.ascPochhammer_eval_ne_zero_of_le (Nat.le_succ k) hNk1
-  have hξk1 := Hypergeometric.ascPochhammer_eval_ne_zero_of_le (by omega : k + 1 ≤ n + 1) hξ
-  have hξk := Hypergeometric.ascPochhammer_eval_ne_zero_of_le hk.le hξ1
-  have hξ1k1 := Hypergeometric.ascPochhammer_eval_ne_zero_of_le hk hξ1
-  have hrelξ := Hypergeometric.ascPochhammer_eval_succ_left k ξ
+  have hNk1 := TauCeti.ascPochhammer_eval_ne_zero_of_le (by omega : k + 1 ≤ n + 1) hNn1
+  have hNk := TauCeti.ascPochhammer_eval_ne_zero_of_le (Nat.le_succ k) hNk1
+  have hξk1 := TauCeti.ascPochhammer_eval_ne_zero_of_le (by omega : k + 1 ≤ n + 1) hξ
+  have hξk := TauCeti.ascPochhammer_eval_ne_zero_of_le hk.le hξ1
+  have hξ1k1 := TauCeti.ascPochhammer_eval_ne_zero_of_le hk hξ1
+  have hrelξ := TauCeti.ascPochhammer_succ_eval_left k ξ
   have hrelN := ascPochhammer_succ_eval k (-(N : K))
   have hrelξ1 := ascPochhammer_succ_eval k (ξ + 1)
   have hfac : ((k + 1)! : K) = ((k + 1 : ℕ) : K) * (k ! : K) := by
@@ -1131,7 +1118,7 @@ private lemma christoffel_coeff_mid (ξ η : K) {N n k : ℕ} (hn : n < N) (hk :
   have hneg_n := ascPochhammer_succ_eval k (-(n : K))
   have hneg_n1 : (ascPochhammer K (k + 1)).eval (-((n + 1 : ℕ) : K)) =
       -((n + 1 : ℕ) : K) * (ascPochhammer K k).eval (-(n : K)) := by
-    rw [Hypergeometric.ascPochhammer_eval_succ_left]; congr 2; push_cast; ring
+    rw [TauCeti.ascPochhammer_succ_eval_left]; congr 2; push_cast; ring
   have hmid_n := ascPochhammer_succ_eval k ((n : K) + ξ + η + 1)
   have hmid_n1 : (ascPochhammer K (k + 1)).eval (((n + 1 : ℕ) : K) + (ξ - 1) + η + 1) =
       (ascPochhammer K k).eval ((n : K) + ξ + η + 1) * ((n : K) + ξ + η + 1 + (k : K)) := by
@@ -1140,7 +1127,7 @@ private lemma christoffel_coeff_mid (ξ η : K) {N n k : ℕ} (hn : n < N) (hk :
   have hmid_sub : (ascPochhammer K (k + 1)).eval ((n : K) + (ξ - 1) + η + 1) =
       ((n : K) + ξ + η) * (ascPochhammer K k).eval ((n : K) + ξ + η + 1) := by
     rw [show (n : K) + (ξ - 1) + η + 1 = (n : K) + ξ + η by ring,
-      Hypergeometric.ascPochhammer_eval_succ_left]
+      TauCeti.ascPochhammer_succ_eval_left]
   have hNnk : -(N : K) + (k : K) ≠ 0 := right_ne_zero_of_mul (hrelN ▸ hNk1)
   have hξ0 : ξ ≠ 0 := left_ne_zero_of_mul (hrelξ ▸ hξk1)
   have hξk1' : ξ + 1 + (k : K) ≠ 0 := right_ne_zero_of_mul (hrelξ1 ▸ hξ1k1)
@@ -1241,8 +1228,8 @@ theorem hahnPoly_christoffel (ξ η : K) {N n : ℕ} (hn : n < N)
     rwa [show (n : K) + ξ + η + 1 + (n : K) = 2 * (n : K) + ξ + η + 1 by ring] at h
   have hκn := left_ne_zero_of_mul (ascPochhammer_succ_eval n ((n : K) + ξ + η + 1) ▸ hκ)
   have hξ1 : (ascPochhammer K n).eval (ξ + 1) ≠ 0 :=
-    right_ne_zero_of_mul (Hypergeometric.ascPochhammer_eval_succ_left n ξ ▸ hξ)
-  have hNn := ascPochhammer_eval_neg_natCast_ne_zero_of_le (K := K) hn.le
+    right_ne_zero_of_mul (TauCeti.ascPochhammer_succ_eval_left n ξ ▸ hξ)
+  have hNn := TauCeti.ascPochhammer_eval_neg_natCast_ne_zero (R := K) hn.le
   have hNsub : (N : K) - (n : K) ≠ 0 := fun h0 ↦
     hn.ne (Nat.cast_injective (sub_eq_zero.mp h0).symm)
   have hκ_ratio : hahnMonicFactor (ξ - 1) η N (n + 1) / hahnMonicFactor ξ η N n =
@@ -1252,7 +1239,7 @@ theorem hahnPoly_christoffel (ξ η : K) {N n : ℕ} (hn : n < N)
       rw [ascPochhammer_succ_eval]; congr 1; ring
     have h2 : (ascPochhammer K (n + 1)).eval ((ξ - 1) + 1) =
         ξ * (ascPochhammer K n).eval (ξ + 1) := by
-      rw [sub_add_cancel, Hypergeometric.ascPochhammer_eval_succ_left]
+      rw [sub_add_cancel, TauCeti.ascPochhammer_succ_eval_left]
     have h3 : (ascPochhammer K (n + 1)).eval (((n + 1 : ℕ) : K) + (ξ - 1) + η + 1) =
         (ascPochhammer K n).eval ((n : K) + ξ + η + 1) * (2 * (n : K) + ξ + η + 1) := by
       rw [show ((n + 1 : ℕ) : K) + (ξ - 1) + η + 1 = (n : K) + ξ + η + 1 by push_cast; ring,
@@ -1294,10 +1281,10 @@ theorem hahnPoly_christoffel_eval_ratio (ξ η : K) {N n : ℕ} (hn : n < N)
     (hNξη : (ascPochhammer K n).eval ((N : K) + ξ + η + 1) ≠ 0) :
     ((N : K) + (n : K) + ξ + η + 1) / ((N : K) - (n : K)) =
       (hahnPoly (ξ - 1) η N (n + 1)).eval (-ξ) / (hahnPoly (ξ - 1) η N n).eval (-ξ) := by
-  have hξn := Hypergeometric.ascPochhammer_eval_ne_zero_of_le (Nat.le_succ n) hξ
+  have hξn := TauCeti.ascPochhammer_eval_ne_zero_of_le (Nat.le_succ n) hξ
   rw [eval_neg_hahnPoly_sub_one ξ η (Nat.succ_le_of_lt hn) hξ,
     eval_neg_hahnPoly_sub_one ξ η hn.le hξn]
-  have hNn := ascPochhammer_eval_neg_natCast_ne_zero_of_le (K := K) hn.le
+  have hNn := TauCeti.ascPochhammer_eval_neg_natCast_ne_zero (R := K) hn.le
   have hNsub : (N : K) - (n : K) ≠ 0 := fun h0 ↦
     hn.ne (Nat.cast_injective (sub_eq_zero.mp h0).symm)
   have hNneg : -((N : K) - (n : K)) ≠ 0 := neg_ne_zero.mpr hNsub
@@ -1316,7 +1303,7 @@ private lemma hahnWeight_mul_xi_eq (ξ η : K) (N x : ℕ) :
     have hnxf : ((N - x)! : K) ≠ 0 := Nat.cast_ne_zero.mpr (N - x).factorial_ne_zero
     have hpx : ξ * (ascPochhammer K x).eval (ξ + 1) =
         (ascPochhammer K x).eval ξ * ((x : K) + ξ) := by
-      rw [← Hypergeometric.ascPochhammer_eval_succ_left, ascPochhammer_succ_eval]; congr 1; ring
+      rw [← TauCeti.ascPochhammer_succ_eval_left, ascPochhammer_succ_eval]; congr 1; ring
     rw [hahnWeight_def, ite_eq_left hx, hahnWeight_def, ite_eq_left hx, sub_add_cancel]
     field_simp [hxf, hnxf]; rw [hpx]; ring
   · have hlt : N < x := Nat.lt_of_not_ge hx
@@ -1336,12 +1323,12 @@ theorem hahnPoly_christoffelDarboux (ξ η : K) {N n : ℕ} (hn : n ≤ N)
           C ((hahnPoly (ξ - 1) η N k).eval (-ξ) / hahnNormSq (ξ - 1) η N k) *
             hahnPoly (ξ - 1) η N k := by
   have hξn : (ascPochhammer K n).eval ξ ≠ 0 :=
-    Hypergeometric.ascPochhammer_eval_ne_zero_of_le (Nat.le_succ n) hξ
+    TauCeti.ascPochhammer_eval_ne_zero_of_le (Nat.le_succ n) hξ
   have hξ1 : (ascPochhammer K n).eval (ξ + 1) ≠ 0 :=
-    right_ne_zero_of_mul (Hypergeometric.ascPochhammer_eval_succ_left n ξ ▸ hξ)
+    right_ne_zero_of_mul (TauCeti.ascPochhammer_succ_eval_left n ξ ▸ hξ)
   have hdeg_sub : ∀ k ≤ n, (hahnPoly (ξ - 1) η N k).degree = (k : WithBot ℕ) := fun k hk ↦ by
     have hξk : (ascPochhammer K k).eval ((ξ - 1) + 1) ≠ 0 := by
-      rw [sub_add_cancel]; exact Hypergeometric.ascPochhammer_eval_ne_zero_of_le hk hξn
+      rw [sub_add_cancel]; exact TauCeti.ascPochhammer_eval_ne_zero_of_le hk hξn
     have hmidk : (ascPochhammer K k).eval ((k : K) + (ξ - 1) + η + 1) ≠ 0 := fun h0 ↦
       hnorm k hk (by rw [hahnNormSq_def, h0, mul_zero, zero_mul, zero_div])
     exact hahnPoly_degree (ξ - 1) η (le_trans hk hn) hξk hmidk
@@ -1355,7 +1342,7 @@ theorem hahnPoly_christoffelDarboux (ξ η : K) {N n : ℕ} (hn : n ≤ N)
     rw [finsetSum_coeff, sum_eq_single n] at hcoeff
     · rw [coeff_C_mul, coeff_hahnPoly_self, coeff_hahnPoly_self, sub_add_cancel,
         show (n : K) + (ξ - 1) + η + 1 = (n : K) + ξ + η by ring] at hcoeff
-      have hNn := ascPochhammer_eval_neg_natCast_ne_zero_of_le (K := K) hn
+      have hNn := TauCeti.ascPochhammer_eval_neg_natCast_ne_zero (R := K) hn
       rw [hahnMonicFactor_def, hahnMonicFactor_def, sub_add_cancel,
         show (n : K) + (ξ - 1) + η + 1 = (n : K) + ξ + η by ring]
       rw [← mul_div_assoc] at hcoeff
@@ -1371,7 +1358,7 @@ theorem hahnPoly_christoffelDarboux (ξ η : K) {N n : ℕ} (hn : n ≤ N)
   have hck : ∀ k ≤ n, c k * hahnNormSq (ξ - 1) η N k = (hahnPoly (ξ - 1) η N k).eval (-ξ) * S := by
     intro k hk
     have hξk : (ascPochhammer K k).eval ((ξ - 1) + 1) ≠ 0 := by
-      rw [sub_add_cancel]; exact Hypergeometric.ascPochhammer_eval_ne_zero_of_le hk hξn
+      rw [sub_add_cancel]; exact TauCeti.ascPochhammer_eval_ne_zero_of_le hk hξn
     obtain ⟨Q, hQ⟩ := (X_sub_C_dvd_sub_C_eval : X - C (-ξ) ∣
       hahnPoly (ξ - 1) η N k - C ((hahnPoly (ξ - 1) η N k).eval (-ξ)))
     have hQeq : hahnPoly (ξ - 1) η N k =
@@ -1423,7 +1410,7 @@ theorem hahnPoly_christoffelDarboux (ξ η : K) {N n : ℕ} (hn : n ≤ N)
         have hjN : j ≤ N := le_trans (Nat.lt_succ_iff.mp (mem_range.mp hj)) hn
         have hξj : (ascPochhammer K j).eval ((ξ - 1) + 1) ≠ 0 := by
           rw [sub_add_cancel]
-          exact Hypergeometric.ascPochhammer_eval_ne_zero_of_le
+          exact TauCeti.ascPochhammer_eval_ne_zero_of_le
             (Nat.lt_succ_iff.mp (mem_range.mp hj)) hξn
         have hpull : ∑ x ∈ range (N + 1), hahnWeight (ξ - 1) η N x *
               (c j * (hahnPoly (ξ - 1) η N j).eval (x : K)) *

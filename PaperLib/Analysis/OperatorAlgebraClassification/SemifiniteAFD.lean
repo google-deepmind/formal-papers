@@ -33,7 +33,7 @@ private lemma blockUnitInr_diag_trace {τ : M →ₚ[ℂ] ℂ} (hτ : τ.IsTraci
     (D : MatrixBundle M) (f : D.ι) (l : Fin D.L) (hrem : D.rem f l ≠ 0)
     (r : Fin (D.blockSize (Sum.inr ⟨(f, l), hrem⟩))) :
     (τ (D.blockUnit (Sum.inr ⟨(f, l), hrem⟩) r r)).re = (τ (D.rem f l)).re := by
-  let r' : Fin (D.k l) := ⟨r.1, r.2⟩
+  let r' : Fin (D.k l) := ⟨r.val, r.isLt⟩
   have hr_eq : D.blockUnit (Sum.inr ⟨(f, l), hrem⟩) r r = D.blockUnitInr f l r' r' := rfl
   rw [hr_eq]
   rw [MatrixBundle.blockUnitInr_def]
@@ -220,7 +220,7 @@ private lemma matrixBundle_rem_norm {τ : M →ₚ[ℂ] ℂ} (hτ : τ.IsTracial
     have hterm : ∀ x : { fl : D.ι × Fin D.L // D.rem fl.1 fl.2 ≠ 0 },
         (τ (∑ r : Fin (D.blockSize (Sum.inr x)),
           D.blockUnit (Sum.inr x) r r)).re =
-        (D.k x.1.2 : ℝ) * (τ (D.rem x.1.1 x.1.2)).re := fun ⟨⟨f, l⟩, hx⟩ ↦ by
+        (D.k x.val.2 : ℝ) * (τ (D.rem x.val.1 x.val.2)).re := fun ⟨⟨f, l⟩, hx⟩ ↦ by
       rw [map_sum, Complex.re_sum]
       simp_rw [blockUnitInr_diag_trace hτ D f l hx, Finset.sum_const, Finset.card_univ,
         Fintype.card_fin, nsmul_eq_mul]
@@ -230,7 +230,7 @@ private lemma matrixBundle_rem_norm {τ : M →ₚ[ℂ] ℂ} (hτ : τ.IsTracial
     have hg_nn : ∀ fl, 0 ≤ g fl := fun fl ↦
       mul_nonneg (Nat.cast_nonneg _)
         (positiveLinearMap_map_proj_nonneg_im_zero τ (D.rem_isStarProjection fl.1 fl.2)).1
-    have hsub : ∑ x : { fl : D.ι × Fin D.L // D.rem fl.1 fl.2 ≠ 0 }, g x.1 ≤
+    have hsub : ∑ x : { fl : D.ι × Fin D.L // D.rem fl.1 fl.2 ≠ 0 }, g x.val ≤
         ∑ fl : D.ι × Fin D.L, g fl := by
       rw [← Finset.sum_subtype (Finset.univ.filter fun fl : D.ι × Fin D.L ↦
         D.rem fl.1 fl.2 ≠ 0) (by simp) g]
@@ -575,30 +575,31 @@ private lemma matrixBundle_corner_approx_step
           ∑ l' : Fin L', ∑ r : Fin (k' l'), ∑ s : Fin (k' l'),
             c (j, i₁, i₂) l' r s • e' l' r s)‖ < η) := by
   let gp := isStarProjection_coe hg_p
-  let Mf := cornerVonNeumannAlgebra M g.2 gp
-  let ιf := cornerEmbed M g.2 gp
+  let Mf := cornerVonNeumannAlgebra M g.property gp
+  let ιf := cornerEmbed M g.property gp
   have hc₀_pos : 0 < (τ g).re⁻¹ := inv_pos.mpr hg_pos
   let xf : Fin n × If × If → Mf := fun q ↦
-    ⟨compressOp g.1 (star (uf q.2.1) * x q.1 * uf q.2.2).1,
-      compressOp_mem_cornerVonNeumannAlgebra g.2 gp (star (uf q.2.1) * x q.1 * uf q.2.2).2⟩
+    ⟨compressOp g.val (star (uf q.2.1) * x q.1 * uf q.2.2).val,
+      compressOp_mem_cornerVonNeumannAlgebra g.property gp (star
+          (uf q.2.1) * x q.1 * uf q.2.2).property⟩
   have hxι : ∀ j i₁ i₂, ιf (xf (j, i₁, i₂)) = star (uf i₁) * x j * uf i₂ := fun j i₁ i₂ ↦ by
     have hug₁ : g * star (uf i₁) = star (uf i₁) := by
       have hst := congrArg star (hu_g i₁)
       rwa [star_mul, hg_p.isSelfAdjoint.star_eq] at hst
     apply Subtype.ext
-    change liftCornerOp g.1 (compressOp g.1 (star (uf i₁) * x j * uf i₂).1) = _
+    change liftCornerOp g.val (compressOp g.val (star (uf i₁) * x j * uf i₂).val) = _
     rw [liftCornerOp_compressOp gp]
-    change (g * (star (uf i₁) * x j * uf i₂) * g : M).1 = _
+    change (g * (star (uf i₁) * x j * uf i₂) * g : M).val = _
     congr 1
     calc g * (star (uf i₁) * x j * uf i₂) * g
         = ((g * star (uf i₁)) * x j) * (uf i₂ * g) := by simp only [mul_assoc]
       _ = star (uf i₁) * x j * uf i₂ := by rw [hug₁, hu_g i₂]
   exact matrixBundle_corner_approx_abstract Mf ιf
-    (hM.cornerVonNeumannAlgebra g.2 gp) (no_abelian_corner hno_ab g.2 gp) hg_pos
-    (cornerEmbed_one_eq g.2 gp)
+    (hM.cornerVonNeumannAlgebra g.property gp) (no_abelian_corner hno_ab g.property gp) hg_pos
+    (cornerEmbed_one_eq g.property gp)
     (isTracialState_scaledPullback_corner hτ hg_p hg_pos)
-    (isFaithful_scaledPullback_corner hfaith g.2 gp hc₀_pos)
-    (isUltraweakNormLimit_scaledPullback_corner hτ_ul g.2 gp hc₀_pos.le)
+    (isFaithful_scaledPullback_corner hfaith g.property gp hc₀_pos)
+    (isUltraweakNormLimit_scaledPullback_corner hτ_ul g.property gp hc₀_pos.le)
     x uf xf hxι hη
 
 private lemma MatrixSumStage.refine
@@ -641,8 +642,8 @@ private lemma MatrixSumStage.refine
   have _ : (0 : ℝ) < F_nz.card := Nat.cast_pos.mpr (Finset.Nonempty.card_pos hF_ne)
   have happrox_f : ∀ f : F_nz, ∃ (L' : ℕ) (k' : Fin L' → ℕ)
       (e' : (l' : Fin L') → Fin (k' l') → Fin (k' l') → M)
-      (c : Fin n × (Σ l : Fin S.L, Fin (f.1 l).1 × Fin (S.k l)) ×
-          (Σ l : Fin S.L, Fin (f.1 l).1 × Fin (S.k l)) →
+      (c : Fin n × (Σ l : Fin S.L, Fin (f.val l).val × Fin (S.k l)) ×
+          (Σ l : Fin S.L, Fin (f.val l).val × Fin (S.k l)) →
         (l' : Fin L') → Fin (k' l') → Fin (k' l') → ℂ),
       (∀ l', 0 < k' l') ∧
       (∀ l' r s, star (e' l' r s) = e' l' s r) ∧
@@ -656,9 +657,9 @@ private lemma MatrixSumStage.refine
           ∑ l' : Fin L', ∑ r : Fin (k' l'), ∑ s : Fin (k' l'),
             c (j, i₁, i₂) l' r s • e' l' r s)‖ <
           ε / (2 * (F_nz.card : ℝ) *
-            ((Fintype.card (Σ l : Fin S.L, Fin (f.1 l).1 × Fin (S.k l)) : ℝ) ^ 2))) := by
+            ((Fintype.card (Σ l : Fin S.L, Fin (f.val l).val × Fin (S.k l)) : ℝ) ^ 2))) := by
     intro f
-    let If := Σ l : Fin S.L, Fin (f.1 l).1 × Fin (S.k l)
+    let If := Σ l : Fin S.L, Fin (f.val l).val × Fin (S.k l)
     let uf : If → M := fun i ↦ S.e i.1 i.2.2 ⟨0, S.hk i.1⟩ * v f i.1 i.2.1
     have _ : Nonempty If := by
       obtain ⟨l, hl⟩ := hf_pos_coord f; exact ⟨⟨l, ⟨0, hl⟩, ⟨0, S.hk l⟩⟩⟩
@@ -671,11 +672,11 @@ private lemma MatrixSumStage.refine
     { ι := F_nz
       L := S.L, k := S.k, e := S.e, hk := S.hk, he_star := S.he_star,
       he_mul := S.he_mul, he_orth := S.he_orth, he_sum := S.he_sum
-      w := fun f ↦ w f.1, hw_cent := fun f ↦ hw_cent f.1,
-      hw_orth := fun f₁ f₂ hf ↦ hw_orth f₁.1 f₂.1 (Subtype.coe_ne_coe.mpr hf),
+      w := fun f ↦ w f.val, hw_cent := fun f ↦ hw_cent f.val,
+      hw_orth := fun f₁ f₂ hf ↦ hw_orth f₁.val f₂.val (Subtype.coe_ne_coe.mpr hf),
       hw_sum := by simpa only [Finset.sum_coe_sort] using hsum_F_nz
       g₀ := g₀, hg₀_p := fun f ↦ (hg₀ f).1, hwg₀ := fun f ↦ (hg₀ f).2.1
-      m := fun f l ↦ (f.1 l).1, hm_pos := hf_pos_coord
+      m := fun f l ↦ (f.val l).val, hm_pos := hf_pos_coord
       p := p, hp_p := fun f l t ↦ (hp_le f l t).1,
       hp_le := fun f l t ↦ (hp_le f l t).2, hp_orth := hp_o
       v := v, hv := hv
@@ -688,7 +689,7 @@ private lemma MatrixSumStage.refine
     hdiag' ⟨f₀, hf₀⟩ (hg₀ ⟨f₀, hf₀⟩).2.2
     (by
       change (∑ f : F_nz, ∑ l : Fin S.L,
-          (S.k l : ℝ) * (τ (w f.1 * S.e l ⟨0, S.hk l⟩ ⟨0, S.hk l⟩ - ∑ t, p f l t)).re) ≤
+          (S.k l : ℝ) * (τ (w f.val * S.e l ⟨0, S.hk l⟩ ⟨0, S.hk l⟩ - ∑ t, p f l t)).re) ≤
         ((∑ l : Fin S.L, S.k l : ℕ) : ℝ) / K
       rw [Nat.cast_sum]; exact hrem_bd)
     x hε X_sum
@@ -716,7 +717,7 @@ lemma exists_matrixStageSeq
       (∀ n, 0 < (S n).L) ∧
       (∀ n, (S n).subalgM ≤ (S (n + 1)).subalgM ∧
         ∀ i : Fin (n + 1), ∃ y ∈ (S (n + 1)).subalgM,
-          ‖τ.toGNS (seq i.1 - y)‖ < (n + 1 : ℝ)⁻¹) := by
+          ‖τ.toGNS (seq i.val - y)‖ < (n + 1 : ℝ)⁻¹) := by
   let S₀ : MatrixSumStage M τ :=
     { L := 1
       k := fun _ ↦ 1
@@ -729,17 +730,17 @@ lemma exists_matrixStageSeq
       hdiag_pos := fun _ _ ↦ by rw [hτ.map_one, Complex.one_re]; norm_num }
   let step : ∀ (n : ℕ) (prev : { S : MatrixSumStage M τ // 0 < S.L }),
       { S' : MatrixSumStage M τ //
-        0 < S'.L ∧ prev.1.subalgM ≤ S'.subalgM ∧
-        ∀ i : Fin (n + 1), ∃ y ∈ S'.subalgM, ‖τ.toGNS (seq i.1 - y)‖ < (n + 1 : ℝ)⁻¹ } :=
+        0 < S'.L ∧ prev.val.subalgM ≤ S'.subalgM ∧
+        ∀ i : Fin (n + 1), ∃ y ∈ S'.subalgM, ‖τ.toGNS (seq i.val - y)‖ < (n + 1 : ℝ)⁻¹ } :=
     fun n prev ↦
-      let h := prev.1.refine hno_ab hM hτ hfaith hτ_ul prev.2
-        (fun i : Fin (n + 1) ↦ seq i.1) (ε := (n + 1 : ℝ)⁻¹) (by positivity)
+      let h := prev.val.refine hno_ab hM hτ hfaith hτ_ul prev.property
+        (fun i : Fin (n + 1) ↦ seq i.val) (ε := (n + 1 : ℝ)⁻¹) (by positivity)
       ⟨h.choose, h.choose_spec⟩
   let P : ℕ → { S : MatrixSumStage M τ // 0 < S.L } :=
     Nat.rec ⟨S₀, Nat.zero_lt_one⟩ fun n prev ↦
-      ⟨(step n prev).1, (step n prev).2.1⟩
-  refine ⟨fun n ↦ (P n).1, fun n ↦ (P n).2, fun n ↦ ?_⟩
-  exact (step n (P n)).2.2
+      ⟨(step n prev).val, (step n prev).property.1⟩
+  refine ⟨fun n ↦ (P n).val, fun n ↦ (P n).property, fun n ↦ ?_⟩
+  exact (step n (P n)).property.2
 
 private lemma subalg_le_of_subalgM_le {τ : M →ₚ[ℂ] ℂ} {S₁ S₂ : MatrixSumStage M τ}
     (h : S₁.subalgM ≤ S₂.subalgM) : S₁.subalg ≤ S₂.subalg := by
@@ -766,7 +767,7 @@ theorem IsAFD.of_finite_tracial_no_abelian [SeparableSpace H]
   obtain ⟨D, hD_cnt, hD_dense⟩ := TopologicalSpace.exists_countable_dense τ.GNS
   have _ : Countable D := hD_cnt.to_subtype
   choose a ha using fun (p : D × ℕ) ↦
-    Metric.denseRange_iff.mp τ.denseRange_toGNS p.1.1 ((p.2 + 1 : ℝ)⁻¹) (by positivity)
+    Metric.denseRange_iff.mp τ.denseRange_toGNS p.1.val ((p.2 + 1 : ℝ)⁻¹) (by positivity)
   let seq0 : Option (D × ℕ) → M := fun o ↦ match o with
     | none => 0
     | some p => a p
@@ -820,20 +821,21 @@ lemma isAbelianProjection_cornerEmbed {M : VonNeumannAlgebra H}
   let ι := cornerEmbed M hpM hp
   refine ⟨isStarProjection_cornerEmbed hq.1, fun x y ↦ ?_⟩
   let cx : cornerVonNeumannAlgebra M hpM hp :=
-    ⟨compressOp p x.1, compressOp_mem_cornerVonNeumannAlgebra hpM hp x.2⟩
+    ⟨compressOp p x.val, compressOp_mem_cornerVonNeumannAlgebra hpM hp x.property⟩
   let cy : cornerVonNeumannAlgebra M hpM hp :=
-    ⟨compressOp p y.1, compressOp_mem_cornerVonNeumannAlgebra hpM hp y.2⟩
+    ⟨compressOp p y.val, compressOp_mem_cornerVonNeumannAlgebra hpM hp y.property⟩
   have hmul : ∀ z : M, ι q * z * ι q =
-      ι (q * ⟨compressOp p z.1, compressOp_mem_cornerVonNeumannAlgebra hpM hp z.2⟩ * q) := by
+      ι (q * ⟨compressOp p z.val,
+        compressOp_mem_cornerVonNeumannAlgebra hpM hp z.property⟩ * q) := by
     intro z
     have hqp1 : ι q * ⟨p, hpM⟩ = ι q := by
       rw [← cornerEmbed_one_eq hpM hp, ← nu_map_mul, mul_one]
     have h1pq : ⟨p, hpM⟩ * ι q = ι q := by
       rw [← cornerEmbed_one_eq hpM hp, ← nu_map_mul, one_mul]
     have hcomp : ⟨p, hpM⟩ * z * ⟨p, hpM⟩ =
-        ι ⟨compressOp p z.1, compressOp_mem_cornerVonNeumannAlgebra hpM hp z.2⟩ := by
+        ι ⟨compressOp p z.val, compressOp_mem_cornerVonNeumannAlgebra hpM hp z.property⟩ := by
       apply Subtype.ext
-      exact (liftCornerOp_compressOp hp z.1).symm
+      exact (liftCornerOp_compressOp hp z.val).symm
     rw [nu_map_mul, nu_map_mul, ← hcomp]
     calc ι q * z * ι q = (ι q * ⟨p, hpM⟩) * z * (⟨p, hpM⟩ * ι q) := by rw [hqp1, h1pq]
       _ = ι q * (⟨p, hpM⟩ * z * ⟨p, hpM⟩) * ι q := by simp only [mul_assoc]
@@ -853,16 +855,19 @@ theorem IsAFD.of_finite_tracial [SeparableSpace H]
   · obtain ⟨q₀, hq₀_ab, hq₀0, hq₀_le⟩ := hAb
     obtain ⟨w, hw_cent, hw0, hw_le_c0, hw_afd⟩ :=
       exists_central_isAFD_of_abelian_proj hq₀_ab hq₀0
-    have hc0_le_z : StarProjection.ProjLe (centralSupport M q₀) z :=
+    have
+      hc0_le_z
+      : StarProjection.ProjLe
+      (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M q₀) z :=
       projLe_central_of_mul_eq_self M hz
         (hq₀_le.mul_eq_right hq₀_ab.isStarProjection hz.isStarProjection)
     exact ⟨w, hw_cent, hw0, hw_le_c0.trans hc0_le_z, hw_afd⟩
   · push Not at hAb
     let zp := isStarProjection_coe hz.isStarProjection
-    let Mz := cornerVonNeumannAlgebra M z.2 zp
-    let ιz := cornerEmbed M z.2 zp
-    have _ : SeparableSpace (cornerSubspace z.1) := separableSpace_cornerSubspace z.1
-    have hMz_inj : Mz.IsInjective := hM.cornerVonNeumannAlgebra z.2 zp
+    let Mz := cornerVonNeumannAlgebra M z.property zp
+    let ιz := cornerEmbed M z.property zp
+    have _ : SeparableSpace (cornerSubspace z.val) := separableSpace_cornerSubspace z.val
+    have hMz_inj : Mz.IsInjective := hM.cornerVonNeumannAlgebra z.property zp
     have hz_pos : 0 < (τ z).re := by
       have hre_nn := (positiveLinearMap_map_proj_nonneg_im_zero τ hz.isStarProjection).1
       have him := (positiveLinearMap_map_proj_nonneg_im_zero τ hz.isStarProjection).2
@@ -875,20 +880,20 @@ theorem IsAFD.of_finite_tracial [SeparableSpace H]
     let τz : Mz →ₚ[ℂ] ℂ := scaledPullbackState τ ιz hc₀_pos.le
     have hτz_tr : τz.IsTracialState :=
       isTracialState_scaledPullback_corner hτ hz.isStarProjection hz_pos
-    have hτz_fa : τz.IsFaithful := isFaithful_scaledPullback_corner hfaith z.2 zp hc₀_pos
+    have hτz_fa : τz.IsFaithful := isFaithful_scaledPullback_corner hfaith z.property zp hc₀_pos
     have hτz_ul : IsUltraweakNormLimit τz :=
-      isUltraweakNormLimit_scaledPullback_corner hτ_ul z.2 zp hc₀_pos.le
+      isUltraweakNormLimit_scaledPullback_corner hτ_ul z.property zp hc₀_pos.le
     have hMz_noab : ∀ q : Mz, StarProjection.IsAbelianProjection q → q = 0 := fun q hq ↦ by
       by_contra hq0
       have hq_ab : StarProjection.IsAbelianProjection (ιz q) :=
-        isAbelianProjection_cornerEmbed z.2 zp hq
+        isAbelianProjection_cornerEmbed z.property zp hq
       have hq_le : StarProjection.ProjLe (ιz q) z := by
         rw [StarProjection.projLe_iff]
         have h1 := congrArg ιz (mul_one q)
-        rw [nu_map_mul, cornerEmbed_one_eq z.2 zp] at h1
+        rw [nu_map_mul, cornerEmbed_one_eq z.property zp] at h1
         exact h1
       exact hAb (ιz q) hq_ab
-        (fun h0 ↦ hq0 (cornerEmbed_injective M z.2 zp (h0.trans (map_zero ιz).symm))) hq_le
+        (fun h0 ↦ hq0 (cornerEmbed_injective M z.property zp (h0.trans (map_zero ιz).symm))) hq_le
     exact ⟨z, hz, hz0, StarProjection.projLe_refl hz.isStarProjection,
       IsAFD.of_finite_tracial_no_abelian hMz_noab hMz_inj hτz_tr hτz_fa hτz_ul⟩
 

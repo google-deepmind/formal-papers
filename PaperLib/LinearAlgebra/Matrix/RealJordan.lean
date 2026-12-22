@@ -57,6 +57,11 @@ Horn–Johnson real Jordan canonical form theorem for semisimple real matrices.
   `Matrix.realJordanFin_fin3_witness`, `Matrix.not_isSemisimple_shearFinTwo`,
   `Matrix.not_isComplexificationDiagonalizable_shearFinTwo`,
   `Matrix.not_exists_realJordanFin_shearFinTwo`.
+
+## References
+
+* Wei Miao, Gong Cheng, Jr-Shin Li, *On Uniform Ensemble Controllability of Diagonalizable
+  Linear Ensemble Systems*, arXiv:2112.14301 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -637,10 +642,10 @@ noncomputable def realJordanUnitaryGL (r l : ℕ) :
     realJordanUnitary_mul_conjTranspose r l, conjTranspose_mul_realJordanUnitary r l⟩
 
 @[simp] theorem coe_realJordanUnitaryGL (r l : ℕ) :
-    (realJordanUnitaryGL r l).1 = realJordanUnitary r l := rfl
+    (realJordanUnitaryGL r l).val = realJordanUnitary r l := rfl
 
 @[simp] theorem coe_inv_realJordanUnitaryGL (r l : ℕ) :
-    (realJordanUnitaryGL r l)⁻¹.1 = (realJordanUnitary r l)ᴴ := rfl
+    (realJordanUnitaryGL r l)⁻¹.val = (realJordanUnitary r l)ᴴ := rfl
 
 /-- Sum-indexed unitary diagonalization of `realJordanSum lam α ω` over `ℂ`. -/
 theorem conjTranspose_mul_realJordanSum_mul {r l : ℕ} (lam : Fin r → ℝ) (α ω : Fin l → ℝ) :
@@ -675,8 +680,8 @@ theorem conjTranspose_mul_realJordanSum_mul {r l : ℕ} (lam : Fin r → ℝ) (�
 /-- Explicit unitary complex diagonalization of `realJordanFin lam α ω`:
 `P⁻¹ * (realJordanFin lam α ω)_ℂ * P = Matrix.diagonal (realJordanEigenvalues lam α ω)`. -/
 theorem inv_mul_realJordanFin_mul {r l : ℕ} (lam : Fin r → ℝ) (α ω : Fin l → ℝ) :
-    (realJordanUnitaryGL r l)⁻¹.1 * (realJordanFin lam α ω).map Complex.ofReal *
-        (realJordanUnitaryGL r l).1 =
+    (realJordanUnitaryGL r l)⁻¹.val * (realJordanFin lam α ω).map Complex.ofReal *
+        (realJordanUnitaryGL r l).val =
       Matrix.diagonal (realJordanEigenvalues lam α ω) := by
   have hmap : (realJordanFin lam α ω).map Complex.ofReal =
       ((realJordanSum lam α ω).map Complex.ofReal).reindex
@@ -691,32 +696,31 @@ theorem inv_mul_realJordanFin_mul {r l : ℕ} (lam : Fin r → ℝ) (α ω : Fin
 `P⁻¹ * ((realJordanFin lam α ω)ᵀ)_ℂ * P` equals
 `Matrix.diagonal (star (realJordanEigenvalues lam α ω))`. -/
 theorem inv_mul_transpose_realJordanFin_mul {r l : ℕ} (lam : Fin r → ℝ) (α ω : Fin l → ℝ) :
-    (realJordanUnitaryGL r l)⁻¹.1 * ((realJordanFin lam α ω)ᵀ).map Complex.ofReal *
-        (realJordanUnitaryGL r l).1 =
+    (realJordanUnitaryGL r l)⁻¹.val * ((realJordanFin lam α ω)ᵀ).map Complex.ofReal *
+        (realJordanUnitaryGL r l).val =
       Matrix.diagonal (star (realJordanEigenvalues lam α ω)) := by
   rw [transpose_realJordanFin, inv_mul_realJordanFin_mul, realJordanEigenvalues_neg_right]
 
 private def conjByGLAlgEquiv {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
     (P : Matrix.GeneralLinearGroup n R) : Matrix n n R ≃ₐ[R] Matrix n n R where
-  toFun M := P⁻¹.1 * M * P.1
-  invFun M := P.1 * M * P⁻¹.1
-  left_inv M := by simp [Matrix.mul_assoc, ← Matrix.mul_assoc P.1]
+  toFun M := P⁻¹.val * M * P.val
+  invFun M := P.val * M * P⁻¹.val
+  left_inv M := by simp [Matrix.mul_assoc, ← Matrix.mul_assoc P.val]
   right_inv M := by
-    calc P⁻¹.1 * (P.1 * M * P⁻¹.1) * P.1 = (P⁻¹.1 * P.1) * M * (P⁻¹.1 * P.1) := by
+    calc P⁻¹.val * (P.val * M * P⁻¹.val) * P.val = (P⁻¹.val * P.val) * M * (P⁻¹.val * P.val) := by
           simp [Matrix.mul_assoc]
       _ = M := by simp
   map_mul' M N := by
-    calc P⁻¹.1 * (M * N) * P.1 = (P⁻¹.1 * M * (P.1 * P⁻¹.1)) * N * P.1 := by
+    calc P⁻¹.val * (M * N) * P.val = (P⁻¹.val * M * (P.val * P⁻¹.val)) * N * P.val := by
           simp [Matrix.mul_assoc]
-      _ = (P⁻¹.1 * M * P.1) * (P⁻¹.1 * N * P.1) := by simp [Matrix.mul_assoc]
+      _ = (P⁻¹.val * M * P.val) * (P⁻¹.val * N * P.val) := by simp [Matrix.mul_assoc]
   map_add' M N := by simp [mul_add, add_mul]
-  commutes' r := by
-    rw [Algebra.algebraMap_eq_smul_one, Matrix.mul_smul, Matrix.smul_mul, mul_one, Units.inv_mul]
+  map_smul' r M := by simp
 
 /-- Explicit unitary complex diagonalization of powers `(realJordanFin lam α ω) ^ k`. -/
 theorem inv_mul_realJordanFin_pow_mul {r l : ℕ} (lam : Fin r → ℝ) (α ω : Fin l → ℝ) (k : ℕ) :
-    (realJordanUnitaryGL r l)⁻¹.1 * ((realJordanFin lam α ω) ^ k).map Complex.ofReal *
-        (realJordanUnitaryGL r l).1 =
+    (realJordanUnitaryGL r l)⁻¹.val * ((realJordanFin lam α ω) ^ k).map Complex.ofReal *
+        (realJordanUnitaryGL r l).val =
       Matrix.diagonal (realJordanEigenvalues lam α ω ^ k) := by
   have hpow : ((realJordanFin lam α ω) ^ k).map Complex.ofReal =
       ((realJordanFin lam α ω).map Complex.ofReal) ^ k :=
@@ -725,8 +729,8 @@ theorem inv_mul_realJordanFin_pow_mul {r l : ℕ} (lam : Fin r → ℝ) (α ω :
   change conjByGLAlgEquiv (realJordanUnitaryGL r l)
       (((realJordanFin lam α ω).map Complex.ofReal) ^ k) = _
   rw [map_pow]
-  change ((realJordanUnitaryGL r l)⁻¹.1 * (realJordanFin lam α ω).map Complex.ofReal *
-      (realJordanUnitaryGL r l).1) ^ k = _
+  change ((realJordanUnitaryGL r l)⁻¹.val * (realJordanFin lam α ω).map Complex.ofReal *
+      (realJordanUnitaryGL r l).val) ^ k = _
   rw [inv_mul_realJordanFin_mul, Matrix.diagonal_pow]
 
 /-- Exact complex spectrum of `realJordanFin lam α ω`: the union of the real diagonal entries
@@ -738,8 +742,8 @@ theorem spectrum_map_ofReal_realJordanFin {r l : ℕ} (lam : Fin r → ℝ) (α 
         (Set.range fun j ↦ (α j : ℂ) - Complex.I * ω j) := by
   have hspec := AlgEquiv.spectrum_eq (conjByGLAlgEquiv (realJordanUnitaryGL r l))
     ((realJordanFin lam α ω).map Complex.ofReal)
-  change spectrum ℂ ((realJordanUnitaryGL r l)⁻¹.1 *
-      (realJordanFin lam α ω).map Complex.ofReal * (realJordanUnitaryGL r l).1) =
+  change spectrum ℂ ((realJordanUnitaryGL r l)⁻¹.val *
+      (realJordanFin lam α ω).map Complex.ofReal * (realJordanUnitaryGL r l).val) =
     spectrum ℂ ((realJordanFin lam α ω).map Complex.ofReal) at hspec
   rw [← hspec, inv_mul_realJordanFin_mul, _root_.spectrum_diagonal]
   refine Set.ext fun z ↦ ⟨?_, ?_⟩
@@ -829,18 +833,18 @@ complexification `A.map Complex.ofReal` is diagonalizable by similarity in
 `Matrix.GeneralLinearGroup n ℂ`. -/
 def IsComplexificationDiagonalizable (A : Matrix n n ℝ) : Prop :=
   ∃ (P : Matrix.GeneralLinearGroup n ℂ) (d : n → ℂ),
-    P⁻¹.1 * A.map Complex.ofReal * P.1 = Matrix.diagonal d
+    P⁻¹.val * A.map Complex.ofReal * P.val = Matrix.diagonal d
 
 /-- Definitional expansion of `Matrix.IsComplexificationDiagonalizable`. -/
 theorem isComplexificationDiagonalizable_def (A : Matrix n n ℝ) :
     IsComplexificationDiagonalizable A ↔
       ∃ (P : Matrix.GeneralLinearGroup n ℂ) (d : n → ℂ),
-        P⁻¹.1 * A.map Complex.ofReal * P.1 = Matrix.diagonal d := Iff.rfl
+        P⁻¹.val * A.map Complex.ofReal * P.val = Matrix.diagonal d := Iff.rfl
 
 @[grind =] theorem isComplexificationDiagonalizable_iff {A : Matrix n n ℝ} :
     IsComplexificationDiagonalizable A ↔
       ∃ (P : Matrix.GeneralLinearGroup n ℂ) (d : n → ℂ),
-        P⁻¹.1 * A.map Complex.ofReal * P.1 = Matrix.diagonal d := Iff.rfl
+        P⁻¹.val * A.map Complex.ofReal * P.val = Matrix.diagonal d := Iff.rfl
 
 private def ofRealMatrixAlgHom : Matrix n n ℝ →ₐ[ℝ] Matrix n n ℂ :=
   { Complex.ofRealHom.mapMatrix with
@@ -905,7 +909,7 @@ private lemma aeval_diagonal {K : Type*} [CommRing K] (d : n → K) (p : K[X]) :
 private lemma exists_gl_conj_eq_toMatrix {K : Type*} [CommRing K] (M : Matrix n n K)
     (b : Module.Basis n K (n → K)) :
     ∃ P : Matrix.GeneralLinearGroup n K,
-      P⁻¹.1 * M * P.1 = LinearMap.toMatrix b b M.mulVecLin := by
+      P⁻¹.val * M * P.val = LinearMap.toMatrix b b M.mulVecLin := by
   let st : Module.Basis n K (n → K) := Pi.basisFun K n
   let P_mat : Matrix n n K := LinearMap.toMatrix b st LinearMap.id
   let Q_mat : Matrix n n K := LinearMap.toMatrix st b LinearMap.id
@@ -939,13 +943,13 @@ theorem isComplexificationDiagonalizable_iff_squarefree_minpoly {A : Matrix n n 
       · simp [hij]
     have hconj :=
       (Polynomial.aeval_algHom_apply (conjByGLAlgEquiv P) (A.map Complex.ofReal) f).symm
-    change P⁻¹.1 * Polynomial.aeval (A.map Complex.ofReal) f * P.1 =
-      Polynomial.aeval (P⁻¹.1 * A.map Complex.ofReal * P.1) f at hconj
+    change P⁻¹.val * Polynomial.aeval (A.map Complex.ofReal) f * P.val =
+      Polynomial.aeval (P⁻¹.val * A.map Complex.ofReal * P.val) f at hconj
     rw [hP, hdiag0] at hconj
     have haev0 : Polynomial.aeval (A.map Complex.ofReal) f = 0 := by
       calc Polynomial.aeval (A.map Complex.ofReal) f
-          = P.1 * (P⁻¹.1 * Polynomial.aeval (A.map Complex.ofReal) f * P.1) * P⁻¹.1 := by
-            simp [Matrix.mul_assoc, ← Matrix.mul_assoc P.1]
+          = P.val * (P⁻¹.val * Polynomial.aeval (A.map Complex.ofReal) f * P.val) * P⁻¹.val := by
+            simp [Matrix.mul_assoc, ← Matrix.mul_assoc P.val]
         _ = 0 := by rw [hconj, mul_zero, zero_mul]
     have hsq_C : Squarefree (minpoly ℂ (A.map Complex.ofReal)) :=
       hf_sep.squarefree.squarefree_of_dvd (minpoly.dvd ℂ (A.map Complex.ofReal) haev0)
@@ -1005,14 +1009,14 @@ theorem IsComplexificationDiagonalizable.reindex {m : Type*} [Fintype m] [Decida
     IsComplexificationDiagonalizable (A.reindex e e) := by
   obtain ⟨P, d, hP⟩ := hA
   let Q : Matrix.GeneralLinearGroup m ℂ :=
-    ⟨(P.1).reindex e e, (P⁻¹.1).reindex e e,
+    ⟨(P.val).reindex e e, (P⁻¹.val).reindex e e,
       by rw [Matrix.reindex_apply, Matrix.reindex_apply, Matrix.submatrix_mul_equiv,
           Units.mul_inv, Matrix.submatrix_one_equiv],
       by rw [Matrix.reindex_apply, Matrix.reindex_apply, Matrix.submatrix_mul_equiv,
           Units.inv_mul, Matrix.submatrix_one_equiv]⟩
   refine ⟨Q, d ∘ e.symm, ?_⟩
   have hmap : (A.reindex e e).map Complex.ofReal = (A.map Complex.ofReal).reindex e e := rfl
-  change (P⁻¹.1).reindex e e * (A.reindex e e).map Complex.ofReal * (P.1).reindex e e =
+  change (P⁻¹.val).reindex e e * (A.reindex e e).map Complex.ofReal * (P.val).reindex e e =
     Matrix.diagonal (d ∘ e.symm)
   rw [hmap, Matrix.reindex_apply, Matrix.reindex_apply, Matrix.reindex_apply,
     Matrix.submatrix_mul_equiv, Matrix.submatrix_mul_equiv, ← Matrix.reindex_apply, hP,
@@ -1022,22 +1026,23 @@ theorem IsComplexificationDiagonalizable.reindex {m : Type*} [Fintype m] [Decida
 `IsComplexificationDiagonalizable`. -/
 theorem IsComplexificationDiagonalizable.conj {A : Matrix n n ℝ}
     (hA : IsComplexificationDiagonalizable A) (T : Matrix.GeneralLinearGroup n ℝ) :
-    IsComplexificationDiagonalizable (T⁻¹.1 * A * T.1) := by
+    IsComplexificationDiagonalizable (T⁻¹.val * A * T.val) := by
   obtain ⟨P, d, hP⟩ := hA
   let Tc : Matrix.GeneralLinearGroup n ℂ := Units.map ofRealMatrixAlgHom.toMonoidHom T
   let Q : Matrix.GeneralLinearGroup n ℂ := Tc⁻¹ * P
   refine ⟨Q, d, ?_⟩
-  have hmap : (T⁻¹.1 * A * T.1).map Complex.ofReal = Tc⁻¹.1 * A.map Complex.ofReal * Tc.1 := by
+  have hmap : (T⁻¹.val * A * T.val).map Complex.ofReal =
+    Tc⁻¹.val * A.map Complex.ofReal * Tc.val := by
     rw [← ofRealMatrixAlgHom_apply, map_mul, map_mul]; rfl
-  have hQinv : Q⁻¹.1 = P⁻¹.1 * Tc.1 := by
+  have hQinv : Q⁻¹.val = P⁻¹.val * Tc.val := by
     have hinv : Q⁻¹ = P⁻¹ * Tc := by simp [Q]
     rw [hinv]; rfl
   rw [hmap, hQinv]
-  change (P⁻¹.1 * Tc.1) * (Tc⁻¹.1 * A.map Complex.ofReal * Tc.1) * (Tc⁻¹.1 * P.1) = _
-  calc (P⁻¹.1 * Tc.1) * (Tc⁻¹.1 * A.map Complex.ofReal * Tc.1) * (Tc⁻¹.1 * P.1)
-      = P⁻¹.1 * (Tc.1 * Tc⁻¹.1) * A.map Complex.ofReal * (Tc.1 * Tc⁻¹.1) * P.1 := by
+  change (P⁻¹.val * Tc.val) * (Tc⁻¹.val * A.map Complex.ofReal * Tc.val) * (Tc⁻¹.val * P.val) = _
+  calc (P⁻¹.val * Tc.val) * (Tc⁻¹.val * A.map Complex.ofReal * Tc.val) * (Tc⁻¹.val * P.val)
+      = P⁻¹.val * (Tc.val * Tc⁻¹.val) * A.map Complex.ofReal * (Tc.val * Tc⁻¹.val) * P.val := by
         simp [Matrix.mul_assoc]
-    _ = P⁻¹.1 * A.map Complex.ofReal * P.1 := by simp
+    _ = P⁻¹.val * A.map Complex.ofReal * P.val := by simp
     _ = Matrix.diagonal d := hP
 
 end ComplexDiagonalizable
@@ -1322,7 +1327,7 @@ theorem exists_realJordanFin_pos_of_isSemisimple {n : ℕ} {A : Matrix (Fin n) (
     (hA : Module.End.IsSemisimple A.mulVecLin) :
     ∃ (r l : ℕ) (h : r + 2 * l = n) (lam : Fin r → ℝ) (α ω : Fin l → ℝ)
       (T : Matrix.GeneralLinearGroup (Fin n) ℝ), (∀ j, 0 < ω j) ∧
-      T⁻¹.1 * A * T.1 = (realJordanFin lam α ω).reindex (finCongr h) (finCongr h) := by
+      T⁻¹.val * A * T.val = (realJordanFin lam α ω).reindex (finCongr h) (finCongr h) := by
   obtain ⟨r, l, h₀, lam, α, ω, b₀, hω, hb₀⟩ :=
     exists_basis_realJordanSum_aux n (Module.finrank_fin_fun ℝ) hA
   let b := (b₀.reindex (realJordanIndexEquiv r l)).reindex (finCongr h₀)
@@ -1335,7 +1340,7 @@ theorem exists_realJordanFin_of_isSemisimple {n : ℕ} {A : Matrix (Fin n) (Fin 
     (hA : Module.End.IsSemisimple A.mulVecLin) :
     ∃ (r l : ℕ) (h : r + 2 * l = n) (lam : Fin r → ℝ) (α ω : Fin l → ℝ)
       (T : Matrix.GeneralLinearGroup (Fin n) ℝ),
-      T⁻¹.1 * A * T.1 = (realJordanFin lam α ω).reindex (finCongr h) (finCongr h) := by
+      T⁻¹.val * A * T.val = (realJordanFin lam α ω).reindex (finCongr h) (finCongr h) := by
   obtain ⟨r, l, h, lam, α, ω, T, -, hT⟩ := exists_realJordanFin_pos_of_isSemisimple hA
   exact ⟨r, l, h, lam, α, ω, T, hT⟩
 
@@ -1345,7 +1350,7 @@ theorem exists_realJordanFin_pos_of_isComplexificationDiagonalizable {n : ℕ}
     {A : Matrix (Fin n) (Fin n) ℝ} (hA : IsComplexificationDiagonalizable A) :
     ∃ (r l : ℕ) (h : r + 2 * l = n) (lam : Fin r → ℝ) (α ω : Fin l → ℝ)
       (T : Matrix.GeneralLinearGroup (Fin n) ℝ), (∀ j, 0 < ω j) ∧
-      T⁻¹.1 * A * T.1 = (realJordanFin lam α ω).reindex (finCongr h) (finCongr h) :=
+      T⁻¹.val * A * T.val = (realJordanFin lam α ω).reindex (finCongr h) (finCongr h) :=
   exists_realJordanFin_pos_of_isSemisimple
     (isComplexificationDiagonalizable_iff_isSemisimple.mp hA)
 
@@ -1355,7 +1360,7 @@ theorem exists_realJordanFin_of_isComplexificationDiagonalizable {n : ℕ}
     {A : Matrix (Fin n) (Fin n) ℝ} (hA : IsComplexificationDiagonalizable A) :
     ∃ (r l : ℕ) (h : r + 2 * l = n) (lam : Fin r → ℝ) (α ω : Fin l → ℝ)
       (T : Matrix.GeneralLinearGroup (Fin n) ℝ),
-      T⁻¹.1 * A * T.1 = (realJordanFin lam α ω).reindex (finCongr h) (finCongr h) :=
+      T⁻¹.val * A * T.val = (realJordanFin lam α ω).reindex (finCongr h) (finCongr h) :=
   exists_realJordanFin_of_isSemisimple (isComplexificationDiagonalizable_iff_isSemisimple.mp hA)
 
 /-- Full equivalence: `A : Matrix (Fin n) (Fin n) ℝ` is complexification-diagonalizable if and
@@ -1365,13 +1370,13 @@ theorem isComplexificationDiagonalizable_iff_exists_realJordanFin {n : ℕ}
     IsComplexificationDiagonalizable A ↔
       ∃ (r l : ℕ) (h : r + 2 * l = n) (lam : Fin r → ℝ) (α ω : Fin l → ℝ)
         (T : Matrix.GeneralLinearGroup (Fin n) ℝ),
-        T⁻¹.1 * A * T.1 = (realJordanFin lam α ω).reindex (finCongr h) (finCongr h) := by
+        T⁻¹.val * A * T.val = (realJordanFin lam α ω).reindex (finCongr h) (finCongr h) := by
   refine ⟨exists_realJordanFin_of_isComplexificationDiagonalizable, ?_⟩
   rintro ⟨r, l, h, lam, α, ω, T, hT⟩
-  have hRJ : IsComplexificationDiagonalizable (T⁻¹.1 * A * T.1) := by
+  have hRJ : IsComplexificationDiagonalizable (T⁻¹.val * A * T.val) := by
     rw [hT]; exact (isComplexificationDiagonalizable_realJordanFin lam α ω).reindex (finCongr h)
-  have hA_eq : A = (T⁻¹)⁻¹.1 * (T⁻¹.1 * A * T.1) * (T⁻¹).1 := by
-    rw [inv_inv]; simp [Matrix.mul_assoc, ← Matrix.mul_assoc T.1]
+  have hA_eq : A = (T⁻¹)⁻¹.val * (T⁻¹.val * A * T.val) * (T⁻¹).val := by
+    rw [inv_inv]; simp [Matrix.mul_assoc, ← Matrix.mul_assoc T.val]
   rw [hA_eq]; exact hRJ.conj T⁻¹
 
 /-- Full equivalence: `Module.End.IsSemisimple A.mulVecLin` holds if and only if `A` is
@@ -1380,7 +1385,7 @@ theorem isSemisimple_mulVecLin_iff_exists_realJordanFin {n : ℕ} {A : Matrix (F
     Module.End.IsSemisimple A.mulVecLin ↔
       ∃ (r l : ℕ) (h : r + 2 * l = n) (lam : Fin r → ℝ) (α ω : Fin l → ℝ)
         (T : Matrix.GeneralLinearGroup (Fin n) ℝ),
-        T⁻¹.1 * A * T.1 = (realJordanFin lam α ω).reindex (finCongr h) (finCongr h) := by
+        T⁻¹.val * A * T.val = (realJordanFin lam α ω).reindex (finCongr h) (finCongr h) := by
   rw [← isComplexificationDiagonalizable_iff_isSemisimple,
     isComplexificationDiagonalizable_iff_exists_realJordanFin]
 
@@ -1397,7 +1402,7 @@ theorem realJordanFin_fin3_witness :
       spectrum ℂ (A.map Complex.ofReal) =
         ({(2 : ℂ)} ∪ {(1 : ℂ) + Complex.I * 3} ∪ {(1 : ℂ) - Complex.I * 3}) ∧
       ¬ ∃ (Q : Matrix.GeneralLinearGroup (Fin 3) ℝ) (d : Fin 3 → ℝ),
-          Q⁻¹.1 * A * Q.1 = Matrix.diagonal d := by
+          Q⁻¹.val * A * Q.val = Matrix.diagonal d := by
   intro A
   have hndiag : ¬ A.IsDiag := fun h ↦ by
     have h12 := h (by decide : realJordanIndexEquiv 1 1 (Sum.inr (0, 0)) ≠
@@ -1414,12 +1419,12 @@ theorem realJordanFin_fin3_witness :
   refine ⟨hndiag, hcd, hss, hspec, ?_⟩
   rintro ⟨Q, d, hQ⟩
   let Qc : Matrix.GeneralLinearGroup (Fin 3) ℂ := Units.map ofRealMatrixAlgHom.toMonoidHom Q
-  have hQc : Qc⁻¹.1 * A.map Complex.ofReal * Qc.1 = Matrix.diagonal (fun i ↦ (d i : ℂ)) := by
+  have hQc : Qc⁻¹.val * A.map Complex.ofReal * Qc.val = Matrix.diagonal (fun i ↦ (d i : ℂ)) := by
     have hmap := congr_arg ofRealMatrixAlgHom hQ
     rw [map_mul, map_mul] at hmap
     exact hmap.trans (by ext i j; by_cases hij : i = j <;> simp [ofRealMatrixAlgHom_apply, hij])
   have hspec_eq := AlgEquiv.spectrum_eq (conjByGLAlgEquiv Qc) (A.map Complex.ofReal)
-  change spectrum ℂ (Qc⁻¹.1 * A.map Complex.ofReal * Qc.1) =
+  change spectrum ℂ (Qc⁻¹.val * A.map Complex.ofReal * Qc.val) =
     spectrum ℂ (A.map Complex.ofReal) at hspec_eq
   rw [hQc, _root_.spectrum_diagonal, hspec] at hspec_eq
   obtain ⟨i, hi⟩ : (1 : ℂ) + Complex.I * 3 ∈ Set.range (fun i : Fin 3 ↦ (d i : ℂ)) :=
@@ -1457,7 +1462,7 @@ matrix `realJordanFin lam α ω`. -/
 theorem not_exists_realJordanFin_shearFinTwo :
     ¬ ∃ (r l : ℕ) (h : r + 2 * l = 2) (lam : Fin r → ℝ) (α ω : Fin l → ℝ)
         (T : Matrix.GeneralLinearGroup (Fin 2) ℝ),
-        T⁻¹.1 * Matrix.of ![![(1 : ℝ), 1], ![0, 1]] * T.1 =
+        T⁻¹.val * Matrix.of ![![(1 : ℝ), 1], ![0, 1]] * T.val =
           (realJordanFin lam α ω).reindex (finCongr h) (finCongr h) :=
   mt isComplexificationDiagonalizable_iff_exists_realJordanFin.mpr
     not_isComplexificationDiagonalizable_shearFinTwo

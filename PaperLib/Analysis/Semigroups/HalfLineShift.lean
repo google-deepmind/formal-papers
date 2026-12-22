@@ -41,6 +41,8 @@ $W^{1,1}_0((0, \infty), \mathbb{R}) = \{\phi \in W^{1,1}((0, \infty), \mathbb{R}
 
 * K.-J. Engel and R. Nagel, *One-Parameter Semigroups for Linear Evolution Equations*,
   Section I.4.c and Example II.2.10.
+* Jacques Demongeot, Pierre Magal, *Population dynamics model for aging*, arXiv:2309.17106
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -373,10 +375,10 @@ private lemma tendsto_rightShift_boundedContinuous
     intro a ha
     have ha0 : 0 < a := ha.1
     have hev : ∀ᶠ t : ℝ≥0 in 𝓝 0, (t : ℝ) < a :=
-      (continuous_subtype_val.tendsto 0).eventually (Iio_mem_nhds ha0)
+      (Nonneg.continuous_val.tendsto 0).eventually (Iio_mem_nhds ha0)
     have hcont : Tendsto (fun t : ℝ≥0 ↦ ‖g (a - (t : ℝ)) - g a‖) (𝓝 0) (𝓝 0) := by
       have hc : Continuous (fun t : ℝ≥0 ↦ ‖g (a - (t : ℝ)) - g a‖) :=
-        ((g.continuous.comp (continuous_const.sub continuous_subtype_val)).sub
+        ((g.continuous.comp (continuous_const.sub Nonneg.continuous_val)).sub
           continuous_const).norm
       simpa using hc.tendsto 0
     refine hcont.congr' ?_
@@ -408,9 +410,9 @@ private lemma tendsto_rightShift_boundedContinuous
     rwa [Real.dist_eq, sub_zero, abs_of_nonneg (setIntegral_nonneg measurableSet_Ioc
       fun _ _ ↦ norm_nonneg _)] at ht
   have ht1_ev : ∀ᶠ t : ℝ≥0 in 𝓝 0, (t : ℝ) ≤ 1 :=
-    (continuous_subtype_val.tendsto 0).eventually (Iic_mem_nhds zero_lt_one)
+    (Nonneg.continuous_val.tendsto 0).eventually (Iic_mem_nhds zero_lt_one)
   filter_upwards [hdom_ev, ht1_ev] with t hdom_t ht1
-  have ht0 : 0 ≤ (t : ℝ) := t.2
+  have ht0 : 0 ≤ (t : ℝ) := t.val_nonneg
   rw [dist_eq_norm, L1.norm_eq_integral_norm]
   have hae_diff : ((rightShiftHalfLineL1CLM t (hg.toLp g) - hg.toLp g : HalfLineL1Space) : ℝ → ℝ)
       =ᵐ[HalfLineMeas] fun a ↦ shiftRaw t g a - g a := by
@@ -516,11 +518,11 @@ noncomputable def rightShiftHalfLineL1Semigroup :
         exact rightShiftHalfLineL1CLM_of_nonpos le_rfl)
       (fun s t ↦ by
         rw [NNReal.coe_add]
-        exact rightShiftHalfLineL1CLM_add s.2 t.2)
+        exact rightShiftHalfLineL1CLM_add s.val_nonneg t.val_nonneg)
       ⟨1, zero_lt_one, 1, fun t _ ↦ by
         refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun φ ↦ ?_
         rw [one_mul]
-        exact (norm_rightShiftHalfLineL1CLM_apply t.2 φ).le⟩
+        exact (norm_rightShiftHalfLineL1CLM_apply t.val_nonneg φ).le⟩
       dense_boundedContinuous_halfLineL1
       (by
         rintro _ ⟨g, hg, rfl⟩
@@ -531,7 +533,7 @@ noncomputable def rightShiftHalfLineL1Semigroup :
     refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun φ ↦ ?_
     change ‖(StronglyContinuousSemigroup.ofDense _ _ _ _ _ _ t) φ‖ ≤ 1 * ‖φ‖
     rw [StronglyContinuousSemigroup.ofDense_apply, one_mul]
-    exact (norm_rightShiftHalfLineL1CLM_apply t.2 φ).le
+    exact (norm_rightShiftHalfLineL1CLM_apply t.val_nonneg φ).le
 
 /-- The semigroup operator of `rightShiftHalfLineL1Semigroup` at time `t : ℝ≥0` is
 `rightShiftHalfLineL1CLM t`. -/

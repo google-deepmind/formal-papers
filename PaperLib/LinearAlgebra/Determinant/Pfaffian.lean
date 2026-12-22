@@ -2,7 +2,8 @@ module
 
 public import PaperLib.LinearAlgebra.Alternating.DividedPower
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
-public import TauCeti.LinearAlgebra.Matrix.Alternating
+public import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
+public import TauCeti.LinearAlgebra.Matrix.Alternating.ModIdeal
 
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.Determinant.Basic
@@ -201,7 +202,7 @@ theorem isAlternating_ofStrictUpper [LinearOrder I] (b : {p : I × I // p.1 < p.
 /-- Every alternating matrix on a linearly ordered index type is uniquely recovered as the
 strict-upper completion of its entries strictly above the diagonal. -/
 theorem IsAlternating.ofStrictUpper_eq [LinearOrder I] {M : Matrix I I R} (hM : M.IsAlternating) :
-    ofStrictUpper (fun p ↦ M p.1.1 p.1.2) = M :=
+    ofStrictUpper (fun p ↦ M p.val.1 p.val.2) = M :=
   ext_of_lt_of_transpose_eq_neg (transpose_ofStrictUpper _) hM.1 (ofStrictUpper_apply_diag _) hM.2
     fun a b hab ↦ ofStrictUpper_apply_of_lt _ ⟨(a, b), hab⟩
 
@@ -502,7 +503,7 @@ theorem IsAlternating.pfaffian_congr {m : ℕ} {M : Matrix (Fin (2 * m)) (Fin (2
       ← mulVec_mulVec, dotProduct_mulVec, vecMul_transpose]
   have htop := AlternatingMap.compLinearMap_eq_det_smul (Pi.basisFun R (Fin (2 * m)))
     (dividedPow hM.toAlternatingMap m) P.mulVecLin
-  have hdet : LinearMap.det P.mulVecLin = P.det := LinearMap.det_toLin' P
+  have hdet : LinearMap.det P.mulVecLin = P.det := Matrix.det_mulVecLin P
   rw [pfaffian_def, hpull, ← dividedPow_compLinearMap, htop, hdet, smul_apply, smul_eq_mul,
     ← pfaffian_def]
 
@@ -662,9 +663,9 @@ theorem blockDiagEven_apply {R : Type*} [Zero R] {m₁ m₂ : ℕ}
   obtain ⟨y, rfl⟩ := e.surjective j
   rw [blockDiagEven_def, reindex_apply, submatrix_apply, e.symm_apply_apply, e.symm_apply_apply]
   rcases x with a | a <;> rcases y with b | b
-  · simp [e, a.2, b.2]
-  · simp [e, a.2, show ¬ (2 * m₁ + (b : ℕ) < 2 * m₁) by omega]
-  · simp [e, show ¬ (2 * m₁ + (a : ℕ) < 2 * m₁) by omega, b.2]
+  · simp [e, a.isLt, b.isLt]
+  · simp [e, a.isLt, show ¬ (2 * m₁ + (b : ℕ) < 2 * m₁) by omega]
+  · simp [e, show ¬ (2 * m₁ + (a : ℕ) < 2 * m₁) by omega, b.isLt]
   · simp only [e, Equiv.trans_apply, finCongr_apply, Fin.val_cast, finSumFinEquiv_apply_right,
       Fin.val_natAdd, fromBlocks_apply₂₂, show ¬ (2 * m₁ + (a : ℕ) < 2 * m₁) by omega,
       show ¬ (2 * m₁ + (b : ℕ) < 2 * m₁) by omega, ↓reduceDIte]
@@ -701,7 +702,7 @@ theorem IsAlternating.pfaffian_blockDiagEven {R : Type*} [CommRing R] {m₁ m₂
         ((hM₁.blockDiagEven hM₂).submatrix (Fin.cast hdim)).pfaffian :=
       pfaffian_eq_of_eq _ _ hdeg fun i j ↦ by simp
     rw [hlhs, pfaffian_succ, hM₁.pfaffian_succ, Finset.sum_mul]
-    let emb : Fin (2 * m₁ + 1) → Fin (2 * (m₁ + m₂) + 1) := fun k ↦ ⟨k.1, by omega⟩
+    let emb : Fin (2 * m₁ + 1) → Fin (2 * (m₁ + m₂) + 1) := fun k ↦ ⟨k.val, by omega⟩
     have hemb : Function.Injective emb := fun a b h ↦ Fin.ext (Fin.mk.inj_iff.mp h)
     rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image emb)),
       Finset.sum_image fun a _ b _ h ↦ hemb h]
@@ -709,7 +710,7 @@ theorem IsAlternating.pfaffian_blockDiagEven {R : Type*} [CommRing R] {m₁ m₂
     · intro x _ hx
       have hge : 2 * m₁ + 1 ≤ (x : ℕ) := by
         by_contra hlt
-        exact hx (Finset.mem_image.mpr ⟨⟨x.1, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+        exact hx (Finset.mem_image.mpr ⟨⟨x.val, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩)
       have h0x : ((Matrix.blockDiagEven M₁ M₂).submatrix (Fin.cast hdim) (Fin.cast hdim)) 0
           (Fin.cast (by omega) x.succ) = 0 := by
         simp only [submatrix_apply, Matrix.blockDiagEven_apply, Fin.val_cast, Fin.val_zero,
@@ -744,8 +745,8 @@ theorem IsAlternating.pfaffian_blockDiagEven {R : Type*} [CommRing R] {m₁ m₂
               ((emb k).succAbove x : ℕ) + 1 = (k.succAbove ⟨x, hx⟩ : ℕ) + 1) ∧
             (∀ hx : ¬ (x : ℕ) < 2 * m₁,
               (((emb k).succAbove x : ℕ) + 1) - 2 * (m₁ + 1) = (x : ℕ) - 2 * m₁) := by
-        have hk_lt : (k : ℕ) < 2 * m₁ + 1 := k.2
-        have hx_lt : (x : ℕ) < 2 * (m₁ + m₂) := x.2
+        have hk_lt : (k : ℕ) < 2 * m₁ + 1 := k.isLt
+        have hx_lt : (x : ℕ) < 2 * (m₁ + m₂) := x.isLt
         have hsa1 : ((emb k).succAbove x : ℕ) =
             if (x : ℕ) < (k : ℕ) then (x : ℕ) else (x : ℕ) + 1 := by
           simp only [Fin.succAbove, Fin.lt_def, Fin.val_castSucc, hkval]
@@ -804,10 +805,10 @@ private theorem map_ofStrictUpper_X {Idx : Type*} [LinearOrder Idx] {R₀ : Type
     {M : Matrix Idx Idx R₀} (hM : M.IsAlternating) :
     (ofStrictUpper (MvPolynomial.X : {p : Idx × Idx // p.1 < p.2} →
       MvPolynomial {p : Idx × Idx // p.1 < p.2} ℤ)).map
-        (MvPolynomial.eval₂Hom (Int.castRingHom R₀) (fun p ↦ M p.1.1 p.1.2)) = M := by
+        (MvPolynomial.eval₂Hom (Int.castRingHom R₀) (fun p ↦ M p.val.1 p.val.2)) = M := by
   calc (ofStrictUpper (MvPolynomial.X : {p : Idx × Idx // p.1 < p.2} → _)).map
-        (MvPolynomial.eval₂Hom (Int.castRingHom R₀) (fun p ↦ M p.1.1 p.1.2))
-      = ofStrictUpper (fun p : {p : Idx × Idx // p.1 < p.2} ↦ M p.1.1 p.1.2) := by
+        (MvPolynomial.eval₂Hom (Int.castRingHom R₀) (fun p ↦ M p.val.1 p.val.2))
+      = ofStrictUpper (fun p : {p : Idx × Idx // p.1 < p.2} ↦ M p.val.1 p.val.2) := by
         ext i j
         rcases lt_trichotomy i j with hij | rfl | hji
         · simp [ofStrictUpper_apply, hij]
@@ -830,7 +831,7 @@ theorem IsAlternating.pfaffian_sq_eq_det {m : ℕ} {M : Matrix (Fin (2 * m)) (Fi
   have hU_det_ne : U.det ≠ 0 := by
     intro h0
     let φZ : A →+* ℤ := MvPolynomial.eval₂Hom (Int.castRingHom ℤ)
-      (fun p : Idx ↦ symplecticBlockDiag m ℤ p.1.1 p.1.2)
+      (fun p : Idx ↦ symplecticBlockDiag m ℤ p.val.1 p.val.2)
     have hmapZ : φZ.mapMatrix U = symplecticBlockDiag m ℤ :=
       map_ofStrictUpper_X (isAlternating_symplecticBlockDiag m ℤ)
     have hdetZ := congrArg φZ h0
@@ -865,7 +866,7 @@ theorem IsAlternating.pfaffian_sq_eq_det {m : ℕ} {M : Matrix (Fin (2 * m)) (Fi
   have hA_sq : hU.pfaffian ^ 2 = U.det := by
     apply IsFractionRing.injective A F
     rw [map_pow, ← hU.map_pfaffian ι, ι.map_det]; exact hF_sq
-  let ψ : A →+* R := MvPolynomial.eval₂Hom (Int.castRingHom R) (fun p : Idx ↦ M p.1.1 p.1.2)
+  let ψ : A →+* R := MvPolynomial.eval₂Hom (Int.castRingHom R) (fun p : Idx ↦ M p.val.1 p.val.2)
   have hU_psi : U.map ψ = M := map_ofStrictUpper_X hM
   have hpf_psi : (hU.map ψ).pfaffian = hM.pfaffian :=
     pfaffian_eq_of_eq (hU.map ψ) hM rfl fun i j ↦ congrFun (congrFun hU_psi i) j
@@ -909,7 +910,7 @@ theorem IsAlternating.det_eq_zero_of_odd [Fintype I] [DecidableEq I] {M : Matrix
       have hc := congrArg (MvPolynomial.constantCoeff (R := ℤ) (σ := Idx)) h0
       simp only [map_ofNat, _root_.map_zero] at hc; omega
     exact (mul_eq_zero.mp h2).resolve_left h2ne
-  let ψ : B →+* R := MvPolynomial.eval₂Hom (Int.castRingHom R) (fun p : Idx ↦ N p.1.1 p.1.2)
+  let ψ : B →+* R := MvPolynomial.eval₂Hom (Int.castRingHom R) (fun p : Idx ↦ N p.val.1 p.val.2)
   have hU_psi : ψ.mapMatrix U = N := map_ofStrictUpper_X hN
   have h := congrArg ψ hU_zero
   rw [_root_.map_zero, ψ.map_det, hU_psi] at h

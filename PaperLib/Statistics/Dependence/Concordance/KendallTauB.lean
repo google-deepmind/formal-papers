@@ -62,6 +62,8 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   DOI: 10.1093/biomet/33.3.239.
 - M. Hollander, D. A. Wolfe, and E. Chicken, *Nonparametric Statistical Methods*, 3rd ed.,
   John Wiley & Sons, 2015. DOI: 10.1002/9781119196037.
+* Leszek Szczecinski, *Ranking by points and ordinal models*, arXiv:2608.23859 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

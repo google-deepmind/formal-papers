@@ -8,7 +8,9 @@ module
 public import TauCeti.NumberTheory.NumberField.Monogenic
 
 import Mathlib.FieldTheory.Finite.GaloisField
-import TauCeti.Algebra.Polynomial.MapZMod
+import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
+import Mathlib.NumberTheory.Padics.PadicVal.Basic
+import TauCeti.Algebra.Polynomial.Map.ZMod
 
 /-!
 # Intrinsic Field Index and Hensel's Common Index Divisor Criterion
@@ -42,8 +44,9 @@ $\mathbb{F}_p$.
   and nonvanishing of $i(K)$.
 * `PaperLib.NumberField.dvd_fieldIndex_iff`, `PaperLib.NumberField.fieldIndex_dvd_index`:
   universal divisibility characterization of $i(K)$.
-* `PaperLib.NumberField.isCommonIndexDivisor_iff_dvd_fieldIndex`: $p$ is a common index divisor
-  of $K$ if and only if $p \mid i(K)$.
+* `PaperLib.NumberField.isCommonIndexDivisor_iff_dvd_fieldIndex`,
+  `PaperLib.NumberField.fieldIndex_eq_one_iff`: $p$ is a common index divisor of $K$ if and only
+  if $p \mid i(K)$, and $i(K) = 1$ if and only if $K$ has no prime common index divisor.
 * `PaperLib.NumberField.padicValNat_fieldIndex_le`,
   `PaperLib.NumberField.exists_padicValNat_index_eq_fieldIndex`,
   `PaperLib.NumberField.padicValNat_fieldIndex_eq_iff`: $p$-adic valuation characterization of
@@ -52,10 +55,17 @@ $\mathbb{F}_p$.
   `PaperLib.NumberField.not_isMonogenic_of_fieldIndex_ne_one`: monogenicity forces $i(K) = 1$.
 * `PaperLib.NumberField.fieldIndex_rat`, `PaperLib.NumberField.fieldIndex_cyclotomicField_four`:
   concrete evaluations $i(\mathbb{Q}) = 1$ and $i(\mathbb{Q}(i)) = 1$.
-* `PaperLib.NumberField.isCommonIndexDivisor_iff_exists_ncard_lt_ncard`: Hensel's common index
-  divisor criterion.
-* `PaperLib.NumberField.not_dvd_fieldIndex_iff_forall_ncard_le`: field-index formulation of
+* `PaperLib.NumberField.isCommonIndexDivisor_iff_exists_ncard_lt_ncard`,
+  `PaperLib.NumberField.not_isCommonIndexDivisor_of_forall_ncard_le`: Hensel's common index
+  divisor criterion and its sufficiency direction.
+* `PaperLib.NumberField.not_dvd_fieldIndex_iff_forall_ncard_le`,
+  `PaperLib.NumberField.dvd_fieldIndex_iff_exists_ncard_lt`: field-index formulations of
   Hensel's criterion.
+
+## References
+
+* Lhoussain El Fadil, István Gaál, *On the monogenity of quartic number fields defined by
+  $x^4+ax^2+b$*, arXiv:2204.03226 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -144,6 +154,17 @@ theorem fieldIndex_ne_zero : fieldIndex K ≠ 0 :=
 theorem isCommonIndexDivisor_iff_dvd_fieldIndex {p : ℕ} :
     IsCommonIndexDivisor p K ↔ p ∣ fieldIndex K := by
   rw [isCommonIndexDivisor_iff, dvd_fieldIndex_iff]
+
+/-- The field index equals `1` if and only if `K` has no prime common index divisor. -/
+theorem fieldIndex_eq_one_iff :
+    fieldIndex K = 1 ↔ ∀ p : ℕ, p.Prime → ¬ IsCommonIndexDivisor p K := by
+  constructor
+  · intro h1 p hp hcid
+    exact hp.ne_one (Nat.dvd_one.mp (h1 ▸ isCommonIndexDivisor_iff_dvd_fieldIndex.mp hcid))
+  · intro hno
+    by_contra hne
+    obtain ⟨p, hp, hdvd⟩ := Nat.exists_prime_and_dvd hne
+    exact hno p hp (isCommonIndexDivisor_iff_dvd_fieldIndex.mpr hdvd)
 
 /-- For every prime `p` and every integral primitive element `θ`, the `p`-adic valuation of
 `fieldIndex K` is at most the `p`-adic valuation of `θ.index`. -/
@@ -310,133 +331,133 @@ private lemma aeval_add_eq_add_mul_add_sq {R : Type*} [CommRing R] (F : ℤ[X]) 
   exact heval
 
 private lemma natCast_mem_of_mem_primesOver {K : Type*} [Field K]
-    {p : ℕ} (P : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K)) : (p : 𝓞 K) ∈ P.1 := by
-  have hover := P.2.2
-  have hmem : (p : ℤ) ∈ Ideal.under ℤ P.1 := by
-    rw [← P.1.over_def (Ideal.span {(p : ℤ)})]
+    {p : ℕ} (P : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K)) : (p : 𝓞 K) ∈ P.val := by
+  have hover := P.property.2
+  have hmem : (p : ℤ) ∈ Ideal.under ℤ P.val := by
+    rw [← P.val.over_def (Ideal.span {(p : ℤ)})]
     exact Ideal.mem_span_singleton_self (p : ℤ)
   simpa [Ideal.mem_under] using hmem
 
 private lemma charP_quotient_of_liesOver {K : Type*} [Field K] [_root_.NumberField K]
     {p : ℕ} [hp : Fact p.Prime] (P : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K)) :
-    CharP (𝓞 K ⧸ P.1) p := by
-  have hP0 : P.1 ≠ ⊥ := Ideal.ne_bot_of_mem_primesOver (by simpa using hp.out.ne_zero) P.2
-  have hmax : P.1.IsMaximal := P.2.1.isMaximal hP0
-  have hnt : Nontrivial (𝓞 K ⧸ P.1) := Ideal.Quotient.nontrivial_iff.mpr hmax.ne_top
+    CharP (𝓞 K ⧸ P.val) p := by
+  have hP0 : P.val ≠ ⊥ := Ideal.ne_bot_of_mem_primesOver (by simpa using hp.out.ne_zero) P.property
+  have hmax : P.val.IsMaximal := P.property.1.isMaximal hP0
+  have hnt : Nontrivial (𝓞 K ⧸ P.val) := Ideal.Quotient.nontrivial_iff.mpr hmax.ne_top
   refine (CharP.charP_iff_prime_eq_zero hp.out).mpr ?_
   simpa using (Ideal.Quotient.eq_zero_iff_mem).mpr (natCast_mem_of_mem_primesOver P)
 
 private lemma finrank_quotient_eq_inertiaDeg {K : Type*} [Field K] [_root_.NumberField K]
     {p : ℕ} [hp : Fact p.Prime] (P : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K)) :
-    let _ : CharP (𝓞 K ⧸ P.1) p := charP_quotient_of_liesOver P
-    let _ : Algebra (ZMod p) (𝓞 K ⧸ P.1) := ZMod.algebra (𝓞 K ⧸ P.1) p
-    Module.finrank (ZMod p) (𝓞 K ⧸ P.1) = P.1.inertiaDeg ℤ := by
+    let _ : CharP (𝓞 K ⧸ P.val) p := charP_quotient_of_liesOver P
+    let _ : Algebra (ZMod p) (𝓞 K ⧸ P.val) := ZMod.algebra (𝓞 K ⧸ P.val) p
+    Module.finrank (ZMod p) (𝓞 K ⧸ P.val) = P.val.inertiaDeg ℤ := by
   classical
-  have hP0 : P.1 ≠ ⊥ := Ideal.ne_bot_of_mem_primesOver (by simpa using hp.out.ne_zero) P.2
-  have hfin : Finite (𝓞 K ⧸ P.1) := Ideal.finiteQuotientOfFreeOfNeBot P.1 hP0
-  let _ : CharP (𝓞 K ⧸ P.1) p := charP_quotient_of_liesOver P
-  let _ : Algebra (ZMod p) (𝓞 K ⧸ P.1) := ZMod.algebra (𝓞 K ⧸ P.1) p
-  let _ : Module.Finite (ZMod p) (𝓞 K ⧸ P.1) := Module.Finite.of_finite
-  have hover := P.2.2
-  have hcard1 : Nat.card (𝓞 K ⧸ P.1) = p ^ P.1.inertiaDeg ℤ := by
-    rw [← Submodule.cardQuot_apply, ← Ideal.absNorm_apply, Ideal.pow_inertiaDeg p P.1]
-  have hcard2 : Nat.card (𝓞 K ⧸ P.1) = p ^ Module.finrank (ZMod p) (𝓞 K ⧸ P.1) := by
+  have hP0 : P.val ≠ ⊥ := Ideal.ne_bot_of_mem_primesOver (by simpa using hp.out.ne_zero) P.property
+  have hfin : Finite (𝓞 K ⧸ P.val) := Ideal.finiteQuotientOfFreeOfNeBot P.val hP0
+  let _ : CharP (𝓞 K ⧸ P.val) p := charP_quotient_of_liesOver P
+  let _ : Algebra (ZMod p) (𝓞 K ⧸ P.val) := ZMod.algebra (𝓞 K ⧸ P.val) p
+  let _ : Module.Finite (ZMod p) (𝓞 K ⧸ P.val) := Module.Finite.of_finite
+  have hover := P.property.2
+  have hcard1 : Nat.card (𝓞 K ⧸ P.val) = p ^ P.val.inertiaDeg ℤ := by
+    rw [← Submodule.cardQuot_apply, ← Ideal.absNorm_apply, Ideal.pow_inertiaDeg p P.val]
+  have hcard2 : Nat.card (𝓞 K ⧸ P.val) = p ^ Module.finrank (ZMod p) (𝓞 K ⧸ P.val) := by
     rw [Module.natCard_eq_pow_finrank (K := ZMod p), Nat.card_zmod]
   exact (Nat.pow_right_injective hp.out.one_lt (hcard2.symm.trans hcard1))
 
 private lemma exists_root_and_notMem_sq {K : Type*} [Field K] [_root_.NumberField K]
     {p : ℕ} [hp : Fact p.Prime] (P : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K))
     {φ : (ZMod p)[X]} (hφirr : Irreducible φ)
-    (hφdeg : φ.natDegree = P.1.inertiaDeg ℤ) {Φ : ℤ[X]}
+    (hφdeg : φ.natDegree = P.val.inertiaDeg ℤ) {Φ : ℤ[X]}
     (hΦmap : Φ.map (Int.castRingHom (ZMod p)) = φ) :
-    ∃ α : 𝓞 K, aeval α Φ ∈ P.1 ∧ aeval α Φ ∉ P.1 ^ 2 := by
+    ∃ α : 𝓞 K, aeval α Φ ∈ P.val ∧ aeval α Φ ∉ P.val ^ 2 := by
   classical
-  have hP0 : P.1 ≠ ⊥ := Ideal.ne_bot_of_mem_primesOver (by simpa using hp.out.ne_zero) P.2
-  have hmax : P.1.IsMaximal := P.2.1.isMaximal hP0
-  let _ : Field (𝓞 K ⧸ P.1) := Ideal.Quotient.field P.1
-  let _ : CharP (𝓞 K ⧸ P.1) p := charP_quotient_of_liesOver P
-  let _ : Algebra (ZMod p) (𝓞 K ⧸ P.1) := ZMod.algebra (𝓞 K ⧸ P.1) p
+  have hP0 : P.val ≠ ⊥ := Ideal.ne_bot_of_mem_primesOver (by simpa using hp.out.ne_zero) P.property
+  have hmax : P.val.IsMaximal := P.property.1.isMaximal hP0
+  let _ : Field (𝓞 K ⧸ P.val) := Ideal.Quotient.field P.val
+  let _ : CharP (𝓞 K ⧸ P.val) p := charP_quotient_of_liesOver P
+  let _ : Algebra (ZMod p) (𝓞 K ⧸ P.val) := ZMod.algebra (𝓞 K ⧸ P.val) p
   let _ : Fact (Irreducible φ) := ⟨hφirr⟩
-  have hfinQ : Finite (𝓞 K ⧸ P.1) := Ideal.finiteQuotientOfFreeOfNeBot P.1 hP0
+  have hfinQ : Finite (𝓞 K ⧸ P.val) := Ideal.finiteQuotientOfFreeOfNeBot P.val hP0
   have hfinL : Finite (AdjoinRoot φ) := by
     let pb := AdjoinRoot.powerBasis (K := ZMod p) hφirr.ne_zero
     exact Finite.of_equiv _ pb.basis.equivFun.toEquiv.symm
-  let _ : Fintype (𝓞 K ⧸ P.1) := Fintype.ofFinite _
+  let _ : Fintype (𝓞 K ⧸ P.val) := Fintype.ofFinite _
   let _ : Fintype (AdjoinRoot φ) := Fintype.ofFinite _
-  have hcard : Fintype.card (AdjoinRoot φ) = Fintype.card (𝓞 K ⧸ P.1) := by
+  have hcard : Fintype.card (AdjoinRoot φ) = Fintype.card (𝓞 K ⧸ P.val) := by
     rw [Fintype.card_eq_nat_card, Fintype.card_eq_nat_card]
     have hL : Nat.card (AdjoinRoot φ) = p ^ φ.natDegree := by
       have hdim : Module.finrank (ZMod p) (AdjoinRoot φ) = φ.natDegree :=
         finrank_quotient_span_eq_natDegree
       have hmodfin : Module.Finite (ZMod p) (AdjoinRoot φ) := Module.Finite.of_finite
       rw [Module.natCard_eq_pow_finrank (K := ZMod p), Nat.card_zmod, hdim]
-    have hQ : Nat.card (𝓞 K ⧸ P.1) = p ^ P.1.inertiaDeg ℤ := by
-      have hover := P.2.2
-      rw [← Submodule.cardQuot_apply, ← Ideal.absNorm_apply, Ideal.pow_inertiaDeg p P.1]
+    have hQ : Nat.card (𝓞 K ⧸ P.val) = p ^ P.val.inertiaDeg ℤ := by
+      have hover := P.property.2
+      rw [← Submodule.cardQuot_apply, ← Ideal.absNorm_apply, Ideal.pow_inertiaDeg p P.val]
     rw [hL, hQ, hφdeg]
-  let e : AdjoinRoot φ ≃ₐ[ZMod p] (𝓞 K ⧸ P.1) := FiniteField.algEquivOfCardEq p hcard
-  let x₀ : 𝓞 K ⧸ P.1 := e (AdjoinRoot.root φ)
+  let e : AdjoinRoot φ ≃ₐ[ZMod p] (𝓞 K ⧸ P.val) := FiniteField.algEquivOfCardEq p hcard
+  let x₀ : 𝓞 K ⧸ P.val := e (AdjoinRoot.root φ)
   obtain ⟨α₀, hα₀⟩ := Ideal.Quotient.mk_surjective x₀
   have hrootφ : aeval x₀ φ = 0 := by
     have h0 : aeval (AdjoinRoot.root φ) φ = 0 := by
       rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]
     have hev := Polynomial.aeval_algHom_apply
-      (e : AdjoinRoot φ →ₐ[ZMod p] 𝓞 K ⧸ P.1) (AdjoinRoot.root φ) φ
+      (e : AdjoinRoot φ →ₐ[ZMod p] 𝓞 K ⧸ P.val) (AdjoinRoot.root φ) φ
     rw [h0, map_zero] at hev
     simpa [x₀] using hev
   have hrootΦ : aeval x₀ Φ = 0 := by
-    have hcomp : (algebraMap (ZMod p) (𝓞 K ⧸ P.1)).comp (Int.castRingHom (ZMod p)) =
-        algebraMap ℤ (𝓞 K ⧸ P.1) := RingHom.ext_int _ _
+    have hcomp : (algebraMap (ZMod p) (𝓞 K ⧸ P.val)).comp (Int.castRingHom (ZMod p)) =
+        algebraMap ℤ (𝓞 K ⧸ P.val) := RingHom.ext_int _ _
     have haev : aeval x₀ Φ = aeval x₀ (Φ.map (Int.castRingHom (ZMod p))) := by
       rw [aeval_def, aeval_def, eval₂_map, hcomp]
     rw [haev, hΦmap, hrootφ]
-  have hmem0 : aeval α₀ Φ ∈ P.1 := by
+  have hmem0 : aeval α₀ Φ ∈ P.val := by
     rw [← Ideal.Quotient.eq_zero_iff_mem]
-    have hhom := Polynomial.hom_eval₂ Φ (algebraMap ℤ (𝓞 K)) (Ideal.Quotient.mk P.1) α₀
-    have hcomp : (Ideal.Quotient.mk P.1).comp (algebraMap ℤ (𝓞 K)) = algebraMap ℤ (𝓞 K ⧸ P.1) :=
+    have hhom := Polynomial.hom_eval₂ Φ (algebraMap ℤ (𝓞 K)) (Ideal.Quotient.mk P.val) α₀
+    have hcomp : (Ideal.Quotient.mk P.val).comp (algebraMap ℤ (𝓞 K)) = algebraMap ℤ (𝓞 K ⧸ P.val) :=
       RingHom.ext_int _ _
     rw [aeval_def, hhom, hcomp, hα₀]
     exact hrootΦ
-  by_cases hmem2 : aeval α₀ Φ ∈ P.1 ^ 2
-  · obtain ⟨π, hπP, hπP2⟩ := Ideal.exists_mem_pow_notMem_pow_succ P.1 hP0 hmax.ne_top 1
+  by_cases hmem2 : aeval α₀ Φ ∈ P.val ^ 2
+  · obtain ⟨π, hπP, hπP2⟩ := Ideal.exists_mem_pow_notMem_pow_succ P.val hP0 hmax.ne_top 1
     rw [pow_one] at hπP
     refine ⟨α₀ + π, ?_, ?_⟩
     · obtain ⟨q, hq⟩ := aeval_add_eq_add_mul_add_sq Φ α₀ π
       rw [hq]
-      refine P.1.add_mem (P.1.add_mem hmem0 (P.1.mul_mem_left _ hπP)) ?_
+      refine P.val.add_mem (P.val.add_mem hmem0 (P.val.mul_mem_left _ hπP)) ?_
       rw [sq, mul_assoc]
-      exact P.1.mul_mem_right _ hπP
+      exact P.val.mul_mem_right _ hπP
     · obtain ⟨q, hq⟩ := aeval_add_eq_add_mul_add_sq Φ α₀ π
       rw [hq]
-      have hderiv_notMem : aeval α₀ Φ.derivative ∉ P.1 := by
+      have hderiv_notMem : aeval α₀ Φ.derivative ∉ P.val := by
         have hsep : φ.Separable := PerfectField.separable_of_irreducible hφirr
         rw [Polynomial.separable_def] at hsep
         obtain ⟨A, B, hAB⟩ := hsep
         have hABeval := congrArg (aeval x₀) hAB
         simp only [map_add, map_mul, map_one, hrootφ, mul_zero, zero_add] at hABeval
-        have hcomp : (algebraMap (ZMod p) (𝓞 K ⧸ P.1)).comp (Int.castRingHom (ZMod p)) =
-            algebraMap ℤ (𝓞 K ⧸ P.1) := RingHom.ext_int _ _
-        have hderiv_eq : Ideal.Quotient.mk P.1 (aeval α₀ Φ.derivative) =
+        have hcomp : (algebraMap (ZMod p) (𝓞 K ⧸ P.val)).comp (Int.castRingHom (ZMod p)) =
+            algebraMap ℤ (𝓞 K ⧸ P.val) := RingHom.ext_int _ _
+        have hderiv_eq : Ideal.Quotient.mk P.val (aeval α₀ Φ.derivative) =
             aeval x₀ (derivative φ) := by
           have hhom := Polynomial.hom_eval₂ Φ.derivative (algebraMap ℤ (𝓞 K))
-            (Ideal.Quotient.mk P.1) α₀
-          have hcomp' : (Ideal.Quotient.mk P.1).comp (algebraMap ℤ (𝓞 K)) =
-              algebraMap ℤ (𝓞 K ⧸ P.1) := RingHom.ext_int _ _
+            (Ideal.Quotient.mk P.val) α₀
+          have hcomp' : (Ideal.Quotient.mk P.val).comp (algebraMap ℤ (𝓞 K)) =
+              algebraMap ℤ (𝓞 K ⧸ P.val) := RingHom.ext_int _ _
           rw [aeval_def, hhom, hcomp', hα₀, ← hΦmap, Polynomial.derivative_map,
             aeval_def, eval₂_map, hcomp]
         intro hmemd
         rw [← Ideal.Quotient.eq_zero_iff_mem, hderiv_eq] at hmemd
         rw [hmemd, mul_zero] at hABeval
         exact zero_ne_one hABeval
-      have hmid : aeval α₀ Φ.derivative * π ∉ P.1 ^ 2 := by
+      have hmid : aeval α₀ Φ.derivative * π ∉ P.val ^ 2 := by
         intro hmul
-        rcases Ideal.IsPrime.mul_mem_pow P.1 hmul with hd | hpi
+        rcases Ideal.IsPrime.mul_mem_pow P.val hmul with hd | hpi
         · exact hderiv_notMem hd
         · exact hπP2 hpi
-      have hsq : π ^ 2 * q ∈ P.1 ^ 2 := Ideal.mul_mem_right q _ (Ideal.pow_mem_pow hπP 2)
+      have hsq : π ^ 2 * q ∈ P.val ^ 2 := Ideal.mul_mem_right q _ (Ideal.pow_mem_pow hπP 2)
       intro htot
       apply hmid
-      have hdiff := (P.1 ^ 2).sub_mem ((P.1 ^ 2).sub_mem htot hsq) hmem2
+      have hdiff := (P.val ^ 2).sub_mem ((P.val ^ 2).sub_mem htot hsq) hmem2
       convert hdiff using 1
       ring
   · exact ⟨α₀, hmem0, hmem2⟩
@@ -444,42 +465,42 @@ private lemma exists_root_and_notMem_sq {K : Type*} [Field K] [_root_.NumberFiel
 private lemma exists_sub_mem_of_aeval_mem {K : Type*} [Field K] [_root_.NumberField K]
     {p : ℕ} [hp : Fact p.Prime] (P : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K))
     {φ : (ZMod p)[X]} (hφm : φ.Monic) (hφirr : Irreducible φ)
-    (hφdeg : φ.natDegree = P.1.inertiaDeg ℤ) {Φ : ℤ[X]}
+    (hφdeg : φ.natDegree = P.val.inertiaDeg ℤ) {Φ : ℤ[X]}
     (hΦmap : Φ.map (Int.castRingHom (ZMod p)) = φ)
-    {θ : 𝓞 K} (hθ : aeval θ Φ ∈ P.1) :
-    ∀ x : 𝓞 K, ∃ a ∈ Algebra.adjoin ℤ ({θ} : Set (𝓞 K)), x - a ∈ P.1 := by
+    {θ : 𝓞 K} (hθ : aeval θ Φ ∈ P.val) :
+    ∀ x : 𝓞 K, ∃ a ∈ Algebra.adjoin ℤ ({θ} : Set (𝓞 K)), x - a ∈ P.val := by
   classical
-  have hP0 : P.1 ≠ ⊥ := Ideal.ne_bot_of_mem_primesOver (by simpa using hp.out.ne_zero) P.2
-  have hmax : P.1.IsMaximal := P.2.1.isMaximal hP0
-  let _ : Field (𝓞 K ⧸ P.1) := Ideal.Quotient.field P.1
-  let _ : CharP (𝓞 K ⧸ P.1) p := charP_quotient_of_liesOver P
-  let _ : Algebra (ZMod p) (𝓞 K ⧸ P.1) := ZMod.algebra (𝓞 K ⧸ P.1) p
-  let xBar : 𝓞 K ⧸ P.1 := Ideal.Quotient.mk P.1 θ
-  have hcomp : (algebraMap (ZMod p) (𝓞 K ⧸ P.1)).comp (Int.castRingHom (ZMod p)) =
-      algebraMap ℤ (𝓞 K ⧸ P.1) := RingHom.ext_int _ _
+  have hP0 : P.val ≠ ⊥ := Ideal.ne_bot_of_mem_primesOver (by simpa using hp.out.ne_zero) P.property
+  have hmax : P.val.IsMaximal := P.property.1.isMaximal hP0
+  let _ : Field (𝓞 K ⧸ P.val) := Ideal.Quotient.field P.val
+  let _ : CharP (𝓞 K ⧸ P.val) p := charP_quotient_of_liesOver P
+  let _ : Algebra (ZMod p) (𝓞 K ⧸ P.val) := ZMod.algebra (𝓞 K ⧸ P.val) p
+  let xBar : 𝓞 K ⧸ P.val := Ideal.Quotient.mk P.val θ
+  have hcomp : (algebraMap (ZMod p) (𝓞 K ⧸ P.val)).comp (Int.castRingHom (ZMod p)) =
+      algebraMap ℤ (𝓞 K ⧸ P.val) := RingHom.ext_int _ _
   have hroot : aeval xBar φ = 0 := by
-    have h0 : Ideal.Quotient.mk P.1 (aeval θ Φ) = 0 := (Ideal.Quotient.eq_zero_iff_mem).mpr hθ
-    have hhom := Polynomial.hom_eval₂ Φ (algebraMap ℤ (𝓞 K)) (Ideal.Quotient.mk P.1) θ
-    have hcomp' : (Ideal.Quotient.mk P.1).comp (algebraMap ℤ (𝓞 K)) =
-        algebraMap ℤ (𝓞 K ⧸ P.1) := RingHom.ext_int _ _
+    have h0 : Ideal.Quotient.mk P.val (aeval θ Φ) = 0 := (Ideal.Quotient.eq_zero_iff_mem).mpr hθ
+    have hhom := Polynomial.hom_eval₂ Φ (algebraMap ℤ (𝓞 K)) (Ideal.Quotient.mk P.val) θ
+    have hcomp' : (Ideal.Quotient.mk P.val).comp (algebraMap ℤ (𝓞 K)) =
+        algebraMap ℤ (𝓞 K ⧸ P.val) := RingHom.ext_int _ _
     rw [aeval_def, hhom, hcomp'] at h0
     rwa [← hΦmap, aeval_def, eval₂_map, hcomp]
   have hmin : minpoly (ZMod p) xBar = φ :=
     (minpoly.eq_of_irreducible_of_monic hφirr hroot hφm).symm
-  have hfin : Module.Finite (ZMod p) (𝓞 K ⧸ P.1) := by
-    have hfinQ : Finite (𝓞 K ⧸ P.1) := Ideal.finiteQuotientOfFreeOfNeBot P.1 hP0
+  have hfin : Module.Finite (ZMod p) (𝓞 K ⧸ P.val) := by
+    have hfinQ : Finite (𝓞 K ⧸ P.val) := Ideal.finiteQuotientOfFreeOfNeBot P.val hP0
     exact Module.Finite.of_finite
-  have hadj_fin : Module.finrank (ZMod p) (Algebra.adjoin (ZMod p) ({xBar} : Set (𝓞 K ⧸ P.1))) =
-      Module.finrank (ZMod p) (𝓞 K ⧸ P.1) := by
+  have hadj_fin : Module.finrank (ZMod p) (Algebra.adjoin (ZMod p) ({xBar} : Set (𝓞 K ⧸ P.val))) =
+      Module.finrank (ZMod p) (𝓞 K ⧸ P.val) := by
     have hpb := (Algebra.adjoin.powerBasis' (IsIntegral.of_finite (ZMod p) xBar)).finrank
     simp only [Algebra.adjoin.powerBasis'_dim] at hpb
     rw [hmin, hφdeg] at hpb
     exact hpb.trans (finrank_quotient_eq_inertiaDeg P).symm
-  have hadj_top : Algebra.adjoin (ZMod p) ({xBar} : Set (𝓞 K ⧸ P.1)) = ⊤ := by
+  have hadj_top : Algebra.adjoin (ZMod p) ({xBar} : Set (𝓞 K ⧸ P.val)) = ⊤ := by
     rw [← Algebra.toSubmodule_eq_top]
     exact Submodule.eq_top_of_finrank_eq hadj_fin
   intro x
-  have hxmem : Ideal.Quotient.mk P.1 x ∈ Algebra.adjoin (ZMod p) ({xBar} : Set (𝓞 K ⧸ P.1)) :=
+  have hxmem : Ideal.Quotient.mk P.val x ∈ Algebra.adjoin (ZMod p) ({xBar} : Set (𝓞 K ⧸ P.val)) :=
     hadj_top ▸ Algebra.mem_top
   rw [Algebra.adjoin_singleton_eq_range_aeval, AlgHom.mem_range] at hxmem
   obtain ⟨g, hg⟩ := hxmem
@@ -488,10 +509,10 @@ private lemma exists_sub_mem_of_aeval_mem {K : Type*} [Field K] [_root_.NumberFi
   · rw [Algebra.adjoin_singleton_eq_range_aeval, AlgHom.mem_range]
     exact ⟨G, rfl⟩
   · rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub]
-    have hhom := Polynomial.hom_eval₂ G (algebraMap ℤ (𝓞 K)) (Ideal.Quotient.mk P.1) θ
-    have hcomp' : (Ideal.Quotient.mk P.1).comp (algebraMap ℤ (𝓞 K)) =
-        algebraMap ℤ (𝓞 K ⧸ P.1) := RingHom.ext_int _ _
-    have heq : Ideal.Quotient.mk P.1 (aeval θ G) =
+    have hhom := Polynomial.hom_eval₂ G (algebraMap ℤ (𝓞 K)) (Ideal.Quotient.mk P.val) θ
+    have hcomp' : (Ideal.Quotient.mk P.val).comp (algebraMap ℤ (𝓞 K)) =
+        algebraMap ℤ (𝓞 K ⧸ P.val) := RingHom.ext_int _ _
+    have heq : Ideal.Quotient.mk P.val (aeval θ G) =
         aeval xBar (G.map (Int.castRingHom (ZMod p))) := by
       rw [aeval_def, hhom, hcomp', aeval_def, eval₂_map, hcomp]
     rw [heq, hg, sub_self]
@@ -554,20 +575,21 @@ private lemma exists_sub_mem_span_natCast {K : Type*} [Field K] [_root_.NumberFi
     (hφirr : ∀ P, Irreducible ((Φ P).map (Int.castRingHom (ZMod p))))
     (hφm : ∀ P, ((Φ P).map (Int.castRingHom (ZMod p))).Monic)
     (hinj : Function.Injective fun P ↦ (Φ P).map (Int.castRingHom (ZMod p)))
-    (hmemP : ∀ P : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K), aeval θ (Φ P) ∈ P.1)
-    (hnotP2 : ∀ P : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K), aeval θ (Φ P) ∉ P.1 ^ 2)
+    (hmemP : ∀ P : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K), aeval θ (Φ P) ∈ P.val)
+    (hnotP2 : ∀ P : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K), aeval θ (Φ P) ∉ P.val ^ 2)
     (h1 : ∀ P : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K),
-      ∀ x : 𝓞 K, ∃ a ∈ Algebra.adjoin ℤ ({θ} : Set (𝓞 K)), x - a ∈ P.1) :
+      ∀ x : 𝓞 K, ∃ a ∈ Algebra.adjoin ℤ ({θ} : Set (𝓞 K)), x - a ∈ P.val) :
     ∀ x : 𝓞 K, ∃ a ∈ Algebra.adjoin ℤ ({θ} : Set (𝓞 K)), x - a ∈ Ideal.span {(p : 𝓞 K)} := by
   classical
   have hpZ : (Ideal.span {(p : ℤ)} : Ideal ℤ) ≠ ⊥ := by
     simpa [Ideal.span_singleton_eq_bot] using hp.out.ne_zero
   let A := Algebra.adjoin ℤ ({θ} : Set (𝓞 K))
   have hnot_other : ∀ P Q : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K),
-      Q ≠ P → aeval θ (Φ Q) ∉ P.1 := by
+      Q ≠ P → aeval θ (Φ Q) ∉ P.val := by
     intro P Q hQP hmem
-    have hP0 : P.1 ≠ ⊥ := Ideal.ne_bot_of_mem_primesOver (by simpa using hp.out.ne_zero) P.2
-    have hmax : P.1.IsMaximal := P.2.1.isMaximal hP0
+    have hP0 : P.val ≠ ⊥ :=
+        Ideal.ne_bot_of_mem_primesOver (by simpa using hp.out.ne_zero) P.property
+    have hmax : P.val.IsMaximal := P.property.1.isMaximal hP0
     have hdvd := Polynomial.map_zmod_dvd_map_of_aeval_mem θ hmax.ne_top
       (natCast_mem_of_mem_primesOver P) (hφirr P) (hmemP P) hmem
     exact hQP (hinj (eq_of_monic_of_associated (hφm P) (hφm Q)
@@ -577,44 +599,45 @@ private lemma exists_sub_mem_span_natCast {K : Type*} [Field K] [_root_.NumberFi
     rw [Algebra.adjoin_singleton_eq_range_aeval]
     exact ⟨G, rfl⟩
   let t : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K) → 𝓞 K := fun P ↦
-    ∏ Q ∈ Finset.univ.erase P, aeval θ (Φ Q) ^ Q.1.ramificationIdx ℤ
+    ∏ Q ∈ Finset.univ.erase P, aeval θ (Φ Q) ^ Q.val.ramificationIdx ℤ
   have htA : ∀ P, t P ∈ A := fun P ↦
     Subalgebra.prod_mem A fun Q _ ↦ Subalgebra.pow_mem A (haeval_mem (Φ Q)) _
-  have ht_notMem : ∀ P, t P ∉ P.1 := by
+  have ht_notMem : ∀ P, t P ∉ P.val := by
     intro P hmem
-    obtain ⟨Q, hQ, hQP⟩ := P.2.1.prod_mem_iff.mp hmem
-    exact hnot_other P Q (Finset.mem_erase.mp hQ).1 (P.2.1.mem_of_pow_mem _ hQP)
-  have ht_mem_other : ∀ P Q, Q ≠ P → t P ∈ Q.1 ^ Q.1.ramificationIdx ℤ := by
+    obtain ⟨Q, hQ, hQP⟩ := P.property.1.prod_mem_iff.mp hmem
+    exact hnot_other P Q (Finset.mem_erase.mp hQ).1 (P.property.1.mem_of_pow_mem _ hQP)
+  have ht_mem_other : ∀ P Q, Q ≠ P → t P ∈ Q.val ^ Q.val.ramificationIdx ℤ := by
     intro P Q hQP
     have hQmem : Q ∈ Finset.univ.erase P := Finset.mem_erase.mpr ⟨hQP, Finset.mem_univ Q⟩
     dsimp only [t]
     rw [← Finset.mul_prod_erase (Finset.univ.erase P) _ hQmem]
     exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow (hmemP Q) _)
   have exists_E : ∀ P : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K),
-      ∃ E ∈ A, 1 - E ∈ P.1 ^ P.1.ramificationIdx ℤ ∧
+      ∃ E ∈ A, 1 - E ∈ P.val ^ P.val.ramificationIdx ℤ ∧
         ∀ Q : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K),
-          Q ≠ P → E ∈ Q.1 ^ Q.1.ramificationIdx ℤ := by
+          Q ≠ P → E ∈ Q.val ^ Q.val.ramificationIdx ℤ := by
     intro P
-    have hP0 : P.1 ≠ ⊥ := Ideal.ne_bot_of_mem_primesOver (by simpa using hp.out.ne_zero) P.2
-    have hmax : P.1.IsMaximal := P.2.1.isMaximal hP0
-    let _ : Field (𝓞 K ⧸ P.1) := Ideal.Quotient.field P.1
-    have ht0 : Ideal.Quotient.mk P.1 (t P) ≠ 0 := by
+    have hP0 : P.val ≠ ⊥ :=
+        Ideal.ne_bot_of_mem_primesOver (by simpa using hp.out.ne_zero) P.property
+    have hmax : P.val.IsMaximal := P.property.1.isMaximal hP0
+    let _ : Field (𝓞 K ⧸ P.val) := Ideal.Quotient.field P.val
+    have ht0 : Ideal.Quotient.mk P.val (t P) ≠ 0 := by
       rw [Ne, Ideal.Quotient.eq_zero_iff_mem]
       exact ht_notMem P
-    obtain ⟨z, hz⟩ := Ideal.Quotient.mk_surjective (Ideal.Quotient.mk P.1 (t P))⁻¹
-    have hzt : 1 - z * t P ∈ P.1 := by
+    obtain ⟨z, hz⟩ := Ideal.Quotient.mk_surjective (Ideal.Quotient.mk P.val (t P))⁻¹
+    have hzt : 1 - z * t P ∈ P.val := by
       rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_one, map_mul, hz,
         inv_mul_cancel₀ ht0, sub_self]
     obtain ⟨u, huA, hzu⟩ := h1 P z
     let r := 1 - u * t P
     have hrA : r ∈ A := A.sub_mem A.one_mem (A.mul_mem huA (htA P))
-    have hrP : r ∈ P.1 := by
+    have hrP : r ∈ P.val := by
       have hrewrite : r = (1 - z * t P) + (z - u) * t P := by
         simp only [r]
         ring
       rw [hrewrite]
-      exact P.1.add_mem hzt (P.1.mul_mem_right (t P) hzu)
-    let e := P.1.ramificationIdx ℤ
+      exact P.val.add_mem hzt (P.val.mul_mem_right (t P) hzu)
+    let e := P.val.ramificationIdx ℤ
     refine ⟨1 - r ^ e, A.sub_mem A.one_mem (A.pow_mem hrA e), ?_, fun Q hQP ↦ ?_⟩
     · simpa only [sub_sub_cancel] using Ideal.pow_mem_pow hrP e
     · have hdvd : u * t P ∣ 1 - r ^ e := by
@@ -628,13 +651,13 @@ private lemma exists_sub_mem_span_natCast {K : Type*} [Field K] [_root_.NumberFi
   choose E hEA hEP hEQ using exists_E
   intro x
   have ha_each : ∀ P : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K),
-      ∃ a ∈ A, x - a ∈ P.1 ^ P.1.ramificationIdx ℤ := fun P ↦
-    exists_sub_mem_pow (Ideal.ne_bot_of_mem_primesOver (by simpa using hp.out.ne_zero) P.2)
-      P.2.1 (haeval_mem (Φ P)) (hmemP P) (hnotP2 P) (h1 P) (P.1.ramificationIdx ℤ) x
+      ∃ a ∈ A, x - a ∈ P.val ^ P.val.ramificationIdx ℤ := fun P ↦
+    exists_sub_mem_pow (Ideal.ne_bot_of_mem_primesOver (by simpa using hp.out.ne_zero) P.property)
+      P.property.1 (haeval_mem (Φ P)) (hmemP P) (hnotP2 P) (h1 P) (P.val.ramificationIdx ℤ) x
   choose a haA haP using ha_each
   refine ⟨∑ P, a P * E P, Subalgebra.sum_mem A fun P _ ↦ A.mul_mem (haA P) (hEA P), ?_⟩
   have hspan_eq : Ideal.span {(p : 𝓞 K)} =
-      ∏ P : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K), P.1 ^ P.1.ramificationIdx ℤ := by
+      ∏ P : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K), P.val ^ P.val.ramificationIdx ℤ := by
     have hmap : Ideal.map (algebraMap ℤ (𝓞 K)) (Ideal.span {(p : ℤ)}) =
         Ideal.span {(p : 𝓞 K)} := by
       simp [Ideal.map_span]
@@ -642,15 +665,17 @@ private lemma exists_sub_mem_span_natCast {K : Type*} [Field K] [_root_.NumberFi
     refine (Finset.prod_coe_sort _ _).symm.trans ?_
     exact Fintype.prod_equiv (Equiv.subtypeEquivRight fun _ ↦ Set.mem_toFinset) _ _ fun _ ↦ rfl
   have hprod_inf : (∏ P : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K),
-      P.1 ^ P.1.ramificationIdx ℤ) =
-      ⨅ P : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K), P.1 ^ P.1.ramificationIdx ℤ := by
+      P.val ^ P.val.ramificationIdx ℤ) =
+      ⨅ P : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K), P.val ^ P.val.ramificationIdx ℤ := by
     rw [Ideal.prod_eq_iInf_of_pairwise_isCoprime]
     · simp only [Finset.mem_univ, iInf_pos]
     · intro P _ Q _ hPQ
       exact Ideal.isCoprime_iff_sup_eq.mpr (Ideal.pow_sup_pow_eq_top
         (Ideal.IsMaximal.coprime_of_ne
-          (P.2.1.isMaximal (Ideal.ne_bot_of_mem_primesOver (by simpa using hp.out.ne_zero) P.2))
-          (Q.2.1.isMaximal (Ideal.ne_bot_of_mem_primesOver (by simpa using hp.out.ne_zero) Q.2))
+          (P.property.1.isMaximal (Ideal.ne_bot_of_mem_primesOver
+              (by simpa using hp.out.ne_zero) P.property))
+          (Q.property.1.isMaximal (Ideal.ne_bot_of_mem_primesOver
+              (by simpa using hp.out.ne_zero) Q.property))
           (Subtype.coe_injective.ne hPQ)))
   rw [hspan_eq, hprod_inf, Ideal.mem_iInf]
   intro Q
@@ -659,14 +684,14 @@ private lemma exists_sub_mem_span_natCast {K : Type*} [Field K] [_root_.NumberFi
     rw [← Finset.add_sum_erase Finset.univ (fun P ↦ a P * E P) (Finset.mem_univ Q)]
     ring
   rw [hsplit]
-  refine (Q.1 ^ Q.1.ramificationIdx ℤ).sub_mem
-    ((Q.1 ^ Q.1.ramificationIdx ℤ).add_mem (haP Q) (Ideal.mul_mem_left _ (a Q) (hEP Q))) ?_
+  refine (Q.val ^ Q.val.ramificationIdx ℤ).sub_mem
+    ((Q.val ^ Q.val.ramificationIdx ℤ).add_mem (haP Q) (Ideal.mul_mem_left _ (a Q) (hEP Q))) ?_
   exact Ideal.sum_mem _ fun P hP ↦
     Ideal.mul_mem_left _ (a P) (hEQ P Q (Finset.mem_erase.mp hP).1.symm)
 
 private lemma not_dvd_index_of_adjoin_sup_span_eq_top {K : Type*} [Field K] [_root_.NumberField K]
     {p : ℕ} [hp : Fact p.Prime] (θ : IntegralPrimitiveElement K)
-    (h : ∀ x : 𝓞 K, ∃ a ∈ Algebra.adjoin ℤ ({θ.1} : Set (𝓞 K)), x - a ∈ Ideal.span {(p : 𝓞 K)}) :
+    (h : ∀ x : 𝓞 K, ∃ a ∈ Algebra.adjoin ℤ ({θ.val} : Set (𝓞 K)), x - a ∈ Ideal.span {(p : 𝓞 K)}) :
     ¬ p ∣ θ.index := by
   classical
   intro hdvd
@@ -721,7 +746,7 @@ theorem isCommonIndexDivisor_iff_exists_ncard_lt_ncard
       · have hempty : primesOverOfInertiaDeg K p 0 = ∅ := by
           ext Q
           simp only [mem_primesOverOfInertiaDeg_iff, Set.mem_empty_iff_false, iff_false]
-          exact (Ideal.inertiaDeg_pos Q.1 ℤ).ne'
+          exact (Ideal.inertiaDeg_pos Q.val ℤ).ne'
         rw [hempty, Set.ncard_empty]
         exact Nat.zero_le _
       · exact hno d hd
@@ -742,23 +767,23 @@ theorem isCommonIndexDivisor_iff_exists_ncard_lt_ncard
       exact ⟨emb, emb.injective⟩
     choose f hf_inj using hex_inj
     let φ : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K) → (ZMod p)[X] :=
-      fun P ↦ (f (P.1.inertiaDeg ℤ) ⟨P, by simp⟩).1
-    have hφ_prop : ∀ P, (φ P).Monic ∧ Irreducible (φ P) ∧ (φ P).natDegree = P.1.inertiaDeg ℤ :=
-      fun P ↦ (mem_monicIrreduciblesOfDegree_iff).mp (f (P.1.inertiaDeg ℤ) ⟨P, by simp⟩).2
+      fun P ↦ (f (P.val.inertiaDeg ℤ) ⟨P, by simp⟩).val
+    have hφ_prop : ∀ P, (φ P).Monic ∧ Irreducible (φ P) ∧ (φ P).natDegree = P.val.inertiaDeg ℤ :=
+      fun P ↦ (mem_monicIrreduciblesOfDegree_iff).mp (f (P.val.inertiaDeg ℤ) ⟨P, by simp⟩).property
     have hφ_inj : Function.Injective φ := by
       intro P Q hPQ
-      have hdeg : P.1.inertiaDeg ℤ = Q.1.inertiaDeg ℤ := by
+      have hdeg : P.val.inertiaDeg ℤ = Q.val.inertiaDeg ℤ := by
         rw [← (hφ_prop P).2.2, ← (hφ_prop Q).2.2, hPQ]
       have hinj_aux : ∀ d₁ d₂ : ℕ, d₁ = d₂ →
           ∀ (x : primesOverOfInertiaDeg K p d₁) (y : primesOverOfInertiaDeg K p d₂),
-            (f d₁ x).1 = (f d₂ y).1 → x.1 = y.1 := by
+            (f d₁ x).val = (f d₂ y).val → x.val = y.val := by
         rintro d _ rfl x y hxy
         exact congrArg Subtype.val (hf_inj d (Subtype.ext hxy))
       exact hinj_aux _ _ hdeg ⟨P, by simp⟩ ⟨Q, by simp⟩ hPQ
     have hΦ_ex : ∀ P, ∃ Φ : ℤ[X], Φ.Monic ∧ Φ.map (Int.castRingHom (ZMod p)) = φ P :=
       fun P ↦ exists_monic_map_zmod_eq (hφ_prop P).1
     choose Φ _hΦm hΦmap using hΦ_ex
-    have hα_ex : ∀ P, ∃ α : 𝓞 K, aeval α (Φ P) ∈ P.1 ∧ aeval α (Φ P) ∉ P.1 ^ 2 :=
+    have hα_ex : ∀ P, ∃ α : 𝓞 K, aeval α (Φ P) ∈ P.val ∧ aeval α (Φ P) ∉ P.val ^ 2 :=
       fun P ↦ exists_root_and_notMem_sq P (hφ_prop P).2.1 (hφ_prop P).2.2 (hΦmap P)
     choose α hαP hαP2 using hα_ex
     let s := ((Ideal.span {(p : ℤ)}).primesOver (𝓞 K)).toFinset
@@ -767,50 +792,50 @@ theorem isCommonIndexDivisor_iff_exists_ncard_lt_ncard
       (fun P hP ↦ Ideal.prime_of_mem_primesOver (by simpa using hp.out.ne_zero)
         (Set.mem_toFinset.mp hP))
       (fun P _ Q _ hPQ ↦ hPQ)
-      (fun P ↦ α ⟨P.1, Set.mem_toFinset.mp P.2⟩)
+      (fun P ↦ α ⟨P.val, Set.mem_toFinset.mp P.property⟩)
     obtain ⟨γ⟩ := nonempty_integralPrimitiveElement K
     have hp2_ne : ((p : ℤ) ^ 2) ≠ 0 := pow_ne_zero 2 (Int.natCast_ne_zero.mpr hp.out.ne_zero)
-    obtain ⟨m, hm⟩ := exists_nat_primitive_add_mul β γ.2 hp2_ne
+    obtain ⟨m, hm⟩ := exists_nat_primitive_add_mul β γ.property hp2_ne
     let θ : IntegralPrimitiveElement K :=
-      ⟨β + (((p : ℤ) ^ 2 : ℤ) : 𝓞 K) * (m : 𝓞 K) * γ.1, hm⟩
+      ⟨β + (((p : ℤ) ^ 2 : ℤ) : 𝓞 K) * (m : 𝓞 K) * γ.val, hm⟩
     have hθ_sub : ∀ P : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K),
-        θ.1 - α P ∈ P.1 ^ 2 := by
+        θ.val - α P ∈ P.val ^ 2 := by
       intro P
-      have hPs : P.1 ∈ s := Set.mem_toFinset.mpr P.2
-      have hβP : β - α P ∈ P.1 ^ 2 := by
-        simpa using hβ P.1 hPs
-      have hp2P : (((p : ℤ) ^ 2 : ℤ) : 𝓞 K) * (m : 𝓞 K) * γ.1 ∈ P.1 ^ 2 := by
-        have h1 : (((p : ℤ) ^ 2 : ℤ) : 𝓞 K) ∈ P.1 ^ 2 := by
+      have hPs : P.val ∈ s := Set.mem_toFinset.mpr P.property
+      have hβP : β - α P ∈ P.val ^ 2 := by
+        simpa using hβ P.val hPs
+      have hp2P : (((p : ℤ) ^ 2 : ℤ) : 𝓞 K) * (m : 𝓞 K) * γ.val ∈ P.val ^ 2 := by
+        have h1 : (((p : ℤ) ^ 2 : ℤ) : 𝓞 K) ∈ P.val ^ 2 := by
           simpa using Ideal.pow_mem_pow (natCast_mem_of_mem_primesOver P) 2
         exact Ideal.mul_mem_right _ _ (Ideal.mul_mem_right _ _ h1)
-      have heq : θ.1 - α P = (β - α P) + (((p : ℤ) ^ 2 : ℤ) : 𝓞 K) * (m : 𝓞 K) * γ.1 := by
+      have heq : θ.val - α P = (β - α P) + (((p : ℤ) ^ 2 : ℤ) : 𝓞 K) * (m : 𝓞 K) * γ.val := by
         simp only [θ]
         ring
       rw [heq]
-      exact (P.1 ^ 2).add_mem hβP hp2P
-    have hθP : ∀ P : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K), aeval θ.1 (Φ P) ∈ P.1 := by
+      exact (P.val ^ 2).add_mem hβP hp2P
+    have hθP : ∀ P : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K), aeval θ.val (Φ P) ∈ P.val := by
       intro P
-      obtain ⟨q, hq⟩ := Polynomial.sub_dvd_eval_sub θ.1 (α P) ((Φ P).map (algebraMap ℤ (𝓞 K)))
-      have hdiff : aeval θ.1 (Φ P) - aeval (α P) (Φ P) ∈ P.1 := by
-        have hsub : aeval θ.1 (Φ P) - aeval (α P) (Φ P) = (θ.1 - α P) * q := by
+      obtain ⟨q, hq⟩ := Polynomial.sub_dvd_eval_sub θ.val (α P) ((Φ P).map (algebraMap ℤ (𝓞 K)))
+      have hdiff : aeval θ.val (Φ P) - aeval (α P) (Φ P) ∈ P.val := by
+        have hsub : aeval θ.val (Φ P) - aeval (α P) (Φ P) = (θ.val - α P) * q := by
           simpa [aeval_def, eval₂_eq_eval_map] using hq
         rw [hsub]
-        have hle1 : P.1 ^ 2 ≤ P.1 := by
-          simpa only [pow_one] using Ideal.pow_le_pow_right (I := P.1) (by decide : 1 ≤ 2)
-        exact P.1.mul_mem_right q (hle1 (hθ_sub P))
-      simpa using P.1.add_mem hdiff (hαP P)
-    have hθP2 : ∀ P : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K), aeval θ.1 (Φ P) ∉ P.1 ^ 2 := by
+        have hle1 : P.val ^ 2 ≤ P.val := by
+          simpa only [pow_one] using Ideal.pow_le_pow_right (I := P.val) (by decide : 1 ≤ 2)
+        exact P.val.mul_mem_right q (hle1 (hθ_sub P))
+      simpa using P.val.add_mem hdiff (hαP P)
+    have hθP2 : ∀ P : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K), aeval θ.val (Φ P) ∉ P.val ^ 2 := by
       intro P hmem
-      obtain ⟨q, hq⟩ := Polynomial.sub_dvd_eval_sub θ.1 (α P) ((Φ P).map (algebraMap ℤ (𝓞 K)))
-      have hdiff : aeval θ.1 (Φ P) - aeval (α P) (Φ P) ∈ P.1 ^ 2 := by
-        have hsub : aeval θ.1 (Φ P) - aeval (α P) (Φ P) = (θ.1 - α P) * q := by
+      obtain ⟨q, hq⟩ := Polynomial.sub_dvd_eval_sub θ.val (α P) ((Φ P).map (algebraMap ℤ (𝓞 K)))
+      have hdiff : aeval θ.val (Φ P) - aeval (α P) (Φ P) ∈ P.val ^ 2 := by
+        have hsub : aeval θ.val (Φ P) - aeval (α P) (Φ P) = (θ.val - α P) * q := by
           simpa [aeval_def, eval₂_eq_eval_map] using hq
         rw [hsub]
-        exact (P.1 ^ 2).mul_mem_right q (hθ_sub P)
+        exact (P.val ^ 2).mul_mem_right q (hθ_sub P)
       apply hαP2 P
-      simpa using (P.1 ^ 2).sub_mem hmem hdiff
+      simpa using (P.val ^ 2).sub_mem hmem hdiff
     have h1 : ∀ P : (Ideal.span {(p : ℤ)}).primesOver (𝓞 K),
-        ∀ x : 𝓞 K, ∃ a ∈ Algebra.adjoin ℤ ({θ.1} : Set (𝓞 K)), x - a ∈ P.1 :=
+        ∀ x : 𝓞 K, ∃ a ∈ Algebra.adjoin ℤ ({θ.val} : Set (𝓞 K)), x - a ∈ P.val :=
       fun P x ↦ exists_sub_mem_of_aeval_mem P (hφ_prop P).1 (hφ_prop P).2.1 (hφ_prop P).2.2
         (hΦmap P) (hθP P) x
     have hspan := exists_sub_mem_span_natCast
@@ -836,6 +861,31 @@ theorem not_dvd_fieldIndex_iff_forall_ncard_le
     isCommonIndexDivisor_iff_exists_ncard_lt_ncard]
   push Not
   rfl
+
+/-- **Hensel's criterion (sufficiency direction).** If for every positive integer `d`, the number of
+primes of `𝓞 K` above `p` of residue degree `d` is at most the number of monic irreducible
+polynomials of degree `d` over `𝔽_p`, then `p` is not a common index divisor of `K`. -/
+theorem not_isCommonIndexDivisor_of_forall_ncard_le
+    (p : ℕ) [Fact p.Prime] (K : Type*) [Field K] [_root_.NumberField K]
+    (h : ∀ d : ℕ, 0 < d →
+      (primesOverOfInertiaDeg K p d).ncard ≤
+        (monicIrreduciblesOfDegree (ZMod p) d).ncard) :
+    ¬ IsCommonIndexDivisor p K :=
+  isCommonIndexDivisor_iff_dvd_fieldIndex.not.mpr
+    ((not_dvd_fieldIndex_iff_forall_ncard_le p K).mpr h)
+
+/-- **Hensel's criterion for divisibility of the field index.** A rational prime `p` divides
+`fieldIndex K` if and only if for some positive residue degree `d`, `𝓞 K` has strictly more primes
+above `p` of residue degree `d` than there are monic irreducible polynomials of degree `d` over
+`𝔽_p`. -/
+theorem dvd_fieldIndex_iff_exists_ncard_lt
+    (p : ℕ) [Fact p.Prime] (K : Type*) [Field K] [_root_.NumberField K] :
+    p ∣ fieldIndex K ↔
+      ∃ d : ℕ, 0 < d ∧
+        (monicIrreduciblesOfDegree (ZMod p) d).ncard <
+          (primesOverOfInertiaDeg K p d).ncard :=
+  isCommonIndexDivisor_iff_dvd_fieldIndex.symm.trans
+    (isCommonIndexDivisor_iff_exists_ncard_lt_ncard p K)
 
 end HenselCriterion
 

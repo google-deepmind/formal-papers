@@ -293,7 +293,7 @@ theorem hankelTransform1D_eq_hankelIntegral1D_of_boundedSupport {α : ℝ} (hα 
       refine (hf1.norm.const_mul (Ck * Real.exp ((R / δ) * ξ.val))).mono'
         (((Lp.aestronglyMeasurable f).mul
           ((Complex.continuous_ofReal.measurable.comp ((measurable_hankelKernel1D α).comp
-            (continuous_subtype_val.measurable.mul_const ξ.val))).aestronglyMeasurable)).norm) ?_
+            (continuous_subtypeVal.measurable.mul_const ξ.val))).aestronglyMeasurable)).norm) ?_
       filter_upwards [hae_le] with x hx
       rwa [Real.norm_of_nonneg (norm_nonneg _)]
     calc ‖∫ x : PosHalfLine, f x * (hankelKernel1D α (x.val * ξ.val) : ℂ)
@@ -312,12 +312,12 @@ theorem hankelTransform1D_eq_hankelIntegral1D_of_boundedSupport {α : ℝ} (hα 
           (f p.2 * (hankelKernel1D α (p.2.val * p.1.val) : ℂ)))
         ((besselMeasure1DSub α).prod (besselMeasure1DSub α)) :=
       ((Complex.continuous_ofReal.comp ((continuous_laguerreBesselFun α n).comp
-        (continuous_subtype_val.comp continuous_fst))).aestronglyMeasurable).mul
+        (continuous_subtypeVal.comp continuous_fst))).aestronglyMeasurable).mul
         (((Lp.aestronglyMeasurable f).comp_quasiMeasurePreserving
             Measure.quasiMeasurePreserving_snd).mul
           ((Complex.continuous_ofReal.measurable.comp ((measurable_hankelKernel1D α).comp
-            ((continuous_subtype_val.comp continuous_snd).measurable.mul
-              (continuous_subtype_val.comp continuous_fst).measurable))).aestronglyMeasurable))
+            ((continuous_subtypeVal.comp continuous_snd).measurable.mul
+              (continuous_subtypeVal.comp continuous_fst).measurable))).aestronglyMeasurable))
     have hdom_ξ := integrable_abs_laguerreBesselFun_mul_exp hα n (R / δ)
     have hbd_prod (x ξ : PosHalfLine) (hleR : x.val ≤ R) :
         ‖(laguerreBesselFun α n ξ.val : ℂ) *
@@ -332,10 +332,10 @@ theorem hankelTransform1D_eq_hankelIntegral1D_of_boundedSupport {α : ℝ} (hα 
         (laguerreBesselFun α n ξ.val : ℂ) *
           (f x * (hankelKernel1D α (x.val * ξ.val) : ℂ))) (besselMeasure1DSub α) :=
       ((Complex.continuous_ofReal.comp ((continuous_laguerreBesselFun α n).comp
-        continuous_subtype_val)).aestronglyMeasurable).mul
+        continuous_subtypeVal)).aestronglyMeasurable).mul
         (aestronglyMeasurable_const.mul (Complex.continuous_ofReal.measurable.comp
           ((measurable_hankelKernel1D α).comp
-            (measurable_const.mul continuous_subtype_val.measurable))).aestronglyMeasurable)
+            (measurable_const.mul continuous_subtypeVal.measurable))).aestronglyMeasurable)
     rw [integrable_prod_iff' hsm]
     refine ⟨?_, ?_⟩
     · filter_upwards [hsupp] with x hx
@@ -373,7 +373,7 @@ theorem hankelTransform1D_eq_hankelIntegral1D_of_boundedSupport {α : ℝ} (hα 
     have hinv : AEStronglyMeasurable (fun ξ : PosHalfLine ↦
         (laguerreBesselFun α 0 ξ.val : ℂ)⁻¹) (besselMeasure1DSub α) :=
       ((Complex.continuous_ofReal.measurable.comp ((measurable_laguerreBesselFun α 0).comp
-        continuous_subtype_val.measurable)).inv).aestronglyMeasurable
+        continuous_subtypeVal.measurable)).inv).aestronglyMeasurable
     refine (hinv.mul hm).congr (ae_of_all _ fun ξ ↦ ?_)
     dsimp only [Pi.mul_apply]
     rw [integral_const_mul, ← mul_assoc, inv_mul_cancel₀ (laguerreBesselFun_zero_ne_zero hα ξ.val),
@@ -446,7 +446,7 @@ theorem hankelTransform1D_eq_hankelIntegral1D_of_nonneg {α : ℝ} (hα : 0 ≤ 
       (hf1.norm.const_mul Ck).mono'
         (((Lp.aestronglyMeasurable f).mul
           ((Complex.continuous_ofReal.measurable.comp ((measurable_hankelKernel1D α).comp
-            (continuous_subtype_val.measurable.mul_const ξ.val))).aestronglyMeasurable)).norm)
+            (continuous_subtypeVal.measurable.mul_const ξ.val))).aestronglyMeasurable)).norm)
         (ae_of_all _ fun x ↦ by rw [Real.norm_of_nonneg (norm_nonneg _)]; exact hpt_bd x ξ)
     calc ‖∫ x : PosHalfLine, f x * (hankelKernel1D α (x.val * ξ.val) : ℂ)
             ∂(besselMeasure1DSub α)‖
@@ -464,12 +464,12 @@ theorem hankelTransform1D_eq_hankelIntegral1D_of_nonneg {α : ℝ} (hα : 0 ≤ 
           (f p.2 * (hankelKernel1D α (p.2.val * p.1.val) : ℂ)))
         ((besselMeasure1DSub α).prod (besselMeasure1DSub α)) :=
       ((Complex.continuous_ofReal.comp ((continuous_laguerreBesselFun α n).comp
-        (continuous_subtype_val.comp continuous_fst))).aestronglyMeasurable).mul
+        (continuous_subtypeVal.comp continuous_fst))).aestronglyMeasurable).mul
         (((Lp.aestronglyMeasurable f).comp_quasiMeasurePreserving
             Measure.quasiMeasurePreserving_snd).mul
           ((Complex.continuous_ofReal.measurable.comp ((measurable_hankelKernel1D α).comp
-            ((continuous_subtype_val.comp continuous_snd).measurable.mul
-              (continuous_subtype_val.comp continuous_fst).measurable))).aestronglyMeasurable))
+            ((continuous_subtypeVal.comp continuous_snd).measurable.mul
+              (continuous_subtypeVal.comp continuous_fst).measurable))).aestronglyMeasurable))
     have hL1_norm : Integrable (fun ξ : PosHalfLine ↦ |laguerreBesselFun α n ξ.val|)
         (besselMeasure1DSub α) := by
       simpa using integrable_abs_laguerreBesselFun_mul_exp hα' n 0
@@ -486,10 +486,10 @@ theorem hankelTransform1D_eq_hankelIntegral1D_of_nonneg {α : ℝ} (hα : 0 ≤ 
         (laguerreBesselFun α n ξ.val : ℂ) *
           (f x * (hankelKernel1D α (x.val * ξ.val) : ℂ))) (besselMeasure1DSub α) :=
       ((Complex.continuous_ofReal.comp ((continuous_laguerreBesselFun α n).comp
-        continuous_subtype_val)).aestronglyMeasurable).mul
+        continuous_subtypeVal)).aestronglyMeasurable).mul
         (aestronglyMeasurable_const.mul (Complex.continuous_ofReal.measurable.comp
           ((measurable_hankelKernel1D α).comp
-            (measurable_const.mul continuous_subtype_val.measurable))).aestronglyMeasurable)
+            (measurable_const.mul continuous_subtypeVal.measurable))).aestronglyMeasurable)
     rw [integrable_prod_iff' hsm]
     refine ⟨ae_of_all _ fun x ↦
       (hL1_norm.const_mul (Ck * ‖f x‖)).mono' (hsm_sl x) (ae_of_all _ fun ξ ↦ hbd_prod x ξ), ?_⟩
@@ -514,7 +514,7 @@ theorem hankelTransform1D_eq_hankelIntegral1D_of_nonneg {α : ℝ} (hα : 0 ≤ 
     have hinv : AEStronglyMeasurable (fun ξ : PosHalfLine ↦
         (laguerreBesselFun α 0 ξ.val : ℂ)⁻¹) (besselMeasure1DSub α) :=
       ((Complex.continuous_ofReal.measurable.comp ((measurable_laguerreBesselFun α 0).comp
-        continuous_subtype_val.measurable)).inv).aestronglyMeasurable
+        continuous_subtypeVal.measurable)).inv).aestronglyMeasurable
     refine (hinv.mul hm).congr (ae_of_all _ fun ξ ↦ ?_)
     dsimp only [Pi.mul_apply]
     rw [integral_const_mul, ← mul_assoc, inv_mul_cancel₀ (laguerreBesselFun_zero_ne_zero hα' ξ.val),
@@ -954,7 +954,7 @@ theorem unnormalizedHankel_not_isometry_zero :
   have hI_pos : 0 < ∫ x in Set.Ioi (0 : ℝ), (Real.exp (-x ^ 2 / 2)) ^ 2 := by
     have heq : (fun x : ℝ ↦ (Real.exp (-x ^ 2 / 2)) ^ 2) =
         fun x ↦ x ^ (0 : ℝ) * Real.exp (-(1 : ℝ) * x ^ 2) := by
-      ext x; rw [Real.rpow_zero, one_mul, ← Real.exp_nat_mul]; congr 1; ring
+      ext x; rw [Real.rpow_zero, one_mul, ← Real.exp_natCast_mul]; congr 1; ring
     rw [heq, integral_rpow_mul_exp_neg_mul_sq_Ioi (by norm_num : (-1 : ℝ) < 0) zero_lt_one]
     simp only [zero_add, Real.Gamma_one_half_eq, Real.one_rpow]
     positivity

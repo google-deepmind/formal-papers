@@ -87,6 +87,11 @@ negative witnesses on `Bool`.
   `PaperLib.TopologicalSpace.isSubmaximalSpace_bool_sierpinski`,
   `PaperLib.TopologicalSpace.not_isSubmaximalSpace_bool_indiscrete`:
   nontrivial positive and negative concrete witnesses on `Bool`.
+
+## References
+
+* Samer Al Ghour, Zanyar A. Ameen, *Soft Maximal Topologies*, arXiv:2208.07691 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -139,9 +144,9 @@ theorem isOpen_simpleExtension_iff {t : TopologicalSpace X} {A W : Set X} :
     | sUnion 𝒮 _ ih =>
       classical
       choose U V hU hV heq using fun W (hW : W ∈ 𝒮) ↦ ih W hW
-      refine ⟨⋃ W : 𝒮, U W.1 W.2, ⋃ W : 𝒮, V W.1 W.2,
-        @isOpen_iUnion X 𝒮 t _ (fun W ↦ hU W.1 W.2),
-        @isOpen_iUnion X 𝒮 t _ (fun W ↦ hV W.1 W.2), ?_⟩
+      refine ⟨⋃ W : 𝒮, U W.val W.property, ⋃ W : 𝒮, V W.val W.property,
+        @isOpen_iUnion X 𝒮 t _ (fun W ↦ hU W.val W.property),
+        @isOpen_iUnion X 𝒮 t _ (fun W ↦ hV W.val W.property), ?_⟩
       ext x
       simp only [Set.mem_sUnion, Set.mem_union, Set.mem_inter_iff, Set.mem_iUnion, Subtype.exists]
       constructor
@@ -260,7 +265,7 @@ induces the original subspace topology on `Y`. -/
 theorem simpleExtension_subtype_of_subset [t : TopologicalSpace X] {Y A : Set X} (hYA : Y ⊆ A) :
     induced (Subtype.val : Y → X) (simpleExtension t A) = instTopologicalSpaceSubtype := by
   have hpre : (Subtype.val : Y → X) ⁻¹' A = Set.univ :=
-    Set.eq_univ_iff_forall.mpr fun y ↦ hYA y.2
+    Set.eq_univ_iff_forall.mpr fun y ↦ hYA y.property
   rw [simpleExtension_induced, hpre, simpleExtension_univ]
   rfl
 
@@ -271,7 +276,7 @@ theorem simpleExtension_subtype_compl_of_subset [t : TopologicalSpace X] {Y A : 
     induced (Subtype.val : (Yᶜ : Set X) → X) (simpleExtension t A) =
       instTopologicalSpaceSubtype := by
   have hpre : (Subtype.val : (Yᶜ : Set X) → X) ⁻¹' A = ∅ :=
-    Set.eq_empty_iff_forall_notMem.mpr fun y hy ↦ y.2 (hAY hy)
+    Set.eq_empty_iff_forall_notMem.mpr fun y hy ↦ y.property (hAY hy)
   rw [simpleExtension_induced, hpre, simpleExtension_empty]
   rfl
 
@@ -281,7 +286,7 @@ theorem simpleExtension_subtype_of_disjoint [t : TopologicalSpace X] {Y A : Set 
     (hdisj : Disjoint Y A) :
     induced (Subtype.val : Y → X) (simpleExtension t A) = instTopologicalSpaceSubtype := by
   have hpre : (Subtype.val : Y → X) ⁻¹' A = ∅ :=
-    Set.eq_empty_iff_forall_notMem.mpr fun y hy ↦ Set.disjoint_left.mp hdisj y.2 hy
+    Set.eq_empty_iff_forall_notMem.mpr fun y hy ↦ Set.disjoint_left.mp hdisj y.property hy
   rw [simpleExtension_induced, hpre, simpleExtension_empty]
   rfl
 
@@ -564,7 +569,7 @@ private lemma not_isOpen_top_singleton_true_bool :
     ¬ IsOpen[(⊤ : TopologicalSpace Bool)] ({true} : Set Bool) := by
   intro hopen
   rcases (isOpen_top_iff _).mp hopen with h1 | h1
-  · exact Set.singleton_ne_empty true h1
+  · exact (Set.singleton_nonempty true).ne_empty h1
   · exact Bool.false_ne_true (Set.mem_singleton_iff.mp (h1 ▸ Set.mem_univ false))
 
 private lemma bot_lt_top_bool : (⊥ : TopologicalSpace Bool) < ⊤ := by

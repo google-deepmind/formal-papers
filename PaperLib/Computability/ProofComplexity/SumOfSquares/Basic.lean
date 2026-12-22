@@ -1,10 +1,8 @@
 module
 
-public import CslibFrontier.Logics.Propositional.Algebraic.SumOfSquares.Basic
 public import Mathlib.Algebra.MvPolynomial.Variables
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.ENat.Basic
-import CslibFrontier.Foundations.Data.Finsupp.OddSupport
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Algebra.MvPolynomial.Degrees
@@ -50,7 +48,7 @@ under variable and polynomial substitutions, under standard Lean axioms.
   at most `d` vanishing on `{0, 1}^σ` is a sum `∑ i, q i * (X i ^ 2 - X i)` with every summand of
   total degree at most `d`.
 * `PaperLib.ProofComplexity.sosRefutableInDegree_iff_cslib`: equivalence between unweighted real
-  `SosRefutableInDegree` and `Cslib.Logic.PL.SOS.RefutableInDegree`.
+  `SosRefutableInDegree` and weighted `SOS.RefutableInDegree`.
 * `PaperLib.ProofComplexity.sosRefuteDeg_atomSubst_le`,
   `PaperLib.ProofComplexity.sosRefuteSize_atomSubst_le`,
   `PaperLib.ProofComplexity.twinVarSubst_refuteDeg_and_size_le`: variable substitutions do not
@@ -75,7 +73,6 @@ public section
 namespace PaperLib.ProofComplexity
 
 open MvPolynomial Finset
-open Cslib.Logic.PL
 
 /-! ### Boolean Hypercube Ideal and Degree-Preserving Multilinearization -/
 
@@ -337,19 +334,19 @@ theorem monomial_sub_multilin [Fintype σ] (m : σ →₀ ℕ) (c : R) :
         ext j
         by_cases hj : j = i₀
         · subst hj
-          simp only [r, Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
+          simp only [r, add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
         · simp [r, hj]
       have hm'_eq : r + Finsupp.single i₀ 1 = m' := by
         ext j
         by_cases hj : j = i₀
         · subst hj
-          simp only [r, m', Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
+          simp only [r, m', add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
         · simp [r, m', hj]
       have hm'_add : m' + Finsupp.single i₀ 1 = m := by
         ext j
         by_cases hj : j = i₀
         · subst hj
-          simp only [m', Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
+          simp only [m', add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
         · simp [m', hj]
       have hm'_deg : (m'.sum fun _ e ↦ e) + 1 = (m.sum fun _ e ↦ e) := by
         rw [← hm'_add, Finsupp.sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl),
@@ -602,8 +599,99 @@ theorem SosRefutableInSize.mono {F : List (MvPolynomial σ ℝ)} {s s' : ℕ}
   let ⟨π, hπ⟩ := h
   ⟨π, hπ.trans hs⟩
 
-/-- Equivalence between unweighted real `SosRefutableInDegree` and upstream
-`Cslib.Logic.PL.SOS.RefutableInDegree`. -/
+namespace SOS
+
+/-- A weighted degree-`d` Sum-of-Squares refutation of a polynomial system `F` over an ordered
+commutative ring `R`. -/
+structure Refutation {σ R : Type*} [CommRing R] [LinearOrder R]
+    (F : List (MvPolynomial σ R)) (d : ℕ) where
+  /-- Ideal multipliers for each axiom in `F`. -/
+  mult : Fin F.length → MvPolynomial σ R
+  /-- Nonnegatively weighted square-root polynomials. -/
+  squares : List (R × MvPolynomial σ R)
+  /-- Algebraic certificate `∑ i, mult i * F[i] + ∑ (w, s), w * s^2 = -1`. -/
+  eq : (∑ i : Fin F.length, mult i * F.get i) +
+      (squares.map fun p ↦ C p.1 * p.2 ^ 2).sum = -1
+  /-- Degree bound on every ideal summand. -/
+  totalDegree_mul_le : ∀ i, (mult i * F.get i).totalDegree ≤ d
+  /-- Nonnegativity of all square weights. -/
+  weight_nonneg : ∀ p ∈ squares, 0 ≤ p.1
+  /-- Degree bound on every squared polynomial. -/
+  two_mul_totalDegree_le : ∀ p ∈ squares, 2 * p.2.totalDegree ≤ d
+
+/-- `F` admits a weighted degree-`d` Sum-of-Squares refutation. -/
+@[expose] def RefutableInDegree {σ R : Type*} [CommRing R] [LinearOrder R]
+    (F : List (MvPolynomial σ R)) (d : ℕ) : Prop :=
+  Nonempty (Refutation F d)
+
+/-- Characterization of `SOS.RefutableInDegree` via `Nonempty (SOS.Refutation F d)`. -/
+theorem refutableInDegree_iff {σ R : Type*} [CommRing R] [LinearOrder R]
+    {F : List (MvPolynomial σ R)} {d : ℕ} :
+    RefutableInDegree F d ↔ Nonempty (Refutation F d) := Iff.rfl
+
+/-- Promote a concrete `SOS.Refutation` to `SOS.RefutableInDegree`. -/
+theorem Refutation.refutableInDegree {σ R : Type*} [CommRing R] [LinearOrder R]
+    {F : List (MvPolynomial σ R)} {d : ℕ} (r : Refutation F d) : RefutableInDegree F d := ⟨r⟩
+
+/-- Soundness of weighted SoS refutations over any strictly ordered commutative ring. -/
+theorem RefutableInDegree.not_exists_eval_eq_zero {σ R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {F : List (MvPolynomial σ R)} {d : ℕ} (h : RefutableInDegree F d) :
+    ¬ ∃ x : σ → R, ∀ f ∈ F, eval x f = 0 := by
+  rintro ⟨x, hx⟩
+  obtain ⟨r⟩ := h
+  have hev := congrArg (eval x) r.eq
+  simp only [map_add, map_sum, map_mul, map_list_sum, List.map_map, map_neg, map_one] at hev
+  have h1 : (∑ i : Fin F.length, eval x (r.mult i) * eval x (F.get i)) = 0 :=
+    Finset.sum_eq_zero fun i _ ↦ by rw [hx _ (List.get_mem F i), mul_zero]
+  have h2 : 0 ≤ (r.squares.map (eval x ∘ fun p ↦ C p.1 * p.2 ^ 2)).sum := by
+    refine List.sum_nonneg fun y hy ↦ ?_
+    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hy
+    simpa [Function.comp_apply] using mul_nonneg (r.weight_nonneg p hp) (sq_nonneg (eval x p.2))
+  rw [h1, zero_add] at hev
+  have hneg : (-1 : R) < 0 := neg_lt_zero.mpr zero_lt_one
+  exact not_lt_of_ge h2 (hev.symm ▸ hneg)
+
+/-- Construct a weighted degree-`d` SoS refutation from a list of `(multiplier, axiom)` pairs and
+weighted squares. -/
+theorem RefutableInDegree.of_list {σ R : Type*} [CommRing R] [LinearOrder R]
+    {F : List (MvPolynomial σ R)} {d : ℕ}
+    (L : List (MvPolynomial σ R × MvPolynomial σ R))
+    (hL : ∀ p ∈ L, p.2 ∈ F ∧ (p.1 * p.2).totalDegree ≤ d)
+    (squares : List (R × MvPolynomial σ R))
+    (hw : ∀ p ∈ squares, 0 ≤ p.1) (hsq : ∀ p ∈ squares, 2 * p.2.totalDegree ≤ d)
+    (heq : (L.map fun p ↦ p.1 * p.2).sum + (squares.map fun p ↦ C p.1 * p.2 ^ 2).sum = -1) :
+    RefutableInDegree F d := by
+  classical
+  choose idx hidx using fun i : Fin L.length ↦ List.mem_iff_get.mp (hL _ (List.get_mem L i)).1
+  let mult : Fin F.length → MvPolynomial σ R :=
+    fun j ↦ ∑ i ∈ Finset.univ.filter (idx · = j), (L.get i).1
+  have hmul (j : Fin F.length) :
+      mult j * F.get j = ∑ i ∈ Finset.univ.filter (idx · = j), (L.get i).1 * (L.get i).2 := by
+    rw [Finset.sum_mul]
+    exact Finset.sum_congr rfl fun i hi ↦ by rw [← (Finset.mem_filter.mp hi).2, hidx i]
+  refine ⟨⟨mult, squares, ?_, fun j ↦ ?_, hw, hsq⟩⟩
+  · rw [Finset.sum_congr rfl fun j _ ↦ hmul j, Finset.sum_fiberwise, ← heq]
+    congr 1; rw [← List.sum_ofFn]; exact congrArg List.sum (List.ext_getElem (by simp) (by simp))
+  · rw [hmul]
+    exact totalDegree_finsetSum_le fun i _ ↦ (hL _ (List.get_mem L i)).2
+
+/-- A degree-`d` Sum-of-Squares pseudo-expectation vanishing on the degree-`d` ideal of `F`. -/
+structure PseudoExpectation {σ R : Type*} [CommRing R] [LinearOrder R]
+    (F : List (MvPolynomial σ R)) (d : ℕ) where
+  /-- Underlying `R`-linear functional on polynomials. -/
+  toLinearMap : MvPolynomial σ R →ₗ[R] R
+  /-- Normalization `Ẽ[1] = 1`. -/
+  map_one : toLinearMap 1 = 1
+  /-- Positivity on degree-`≤ d` squares. -/
+  map_sq_nonneg : ∀ s : MvPolynomial σ R, 2 * s.totalDegree ≤ d → 0 ≤ toLinearMap (s ^ 2)
+  /-- Ideal vanishing up to degree `d`. -/
+  map_mul_eq_zero : ∀ f ∈ F, ∀ q : MvPolynomial σ R,
+    (q * f).totalDegree ≤ d → toLinearMap (q * f) = 0
+
+end SOS
+
+/-- Equivalence between unweighted real `SosRefutableInDegree` and weighted
+`SOS.RefutableInDegree`. -/
 theorem sosRefutableInDegree_iff_cslib {F : List (MvPolynomial σ ℝ)} {d : ℕ} :
     SosRefutableInDegree F d ↔ SOS.RefutableInDegree F d := by
   rw [SOS.refutableInDegree_iff]
@@ -850,87 +938,56 @@ theorem SosRefutation.degree_eq_zero_of_size_le_one {F : List (MvPolynomial σ �
 abbrev AtomSubst (σ τ : Type*) : Type _ := σ → Bool ⊕ τ
 
 /-- Polynomial assigned to `i : σ` by `ρ : AtomSubst σ τ`. -/
-@[expose]
-noncomputable def AtomSubst.toPoly (ρ : AtomSubst σ τ) (i : σ) : MvPolynomial τ ℝ :=
-  match ρ i with
-  | .inl false => 0
-  | .inl true => 1
-  | .inr j => X j
-
-@[simp]
-theorem AtomSubst.toPoly_of_false {ρ : AtomSubst σ τ} {i : σ} (h : ρ i = .inl false) :
+@[expose] noncomputable def AtomSubst.toPoly (ρ : AtomSubst σ τ) (i : σ) : MvPolynomial τ ℝ :=
+  match ρ i with | .inl false => 0 | .inl true => 1 | .inr j => X j
+@[simp] theorem AtomSubst.toPoly_of_false {ρ : AtomSubst σ τ} {i : σ} (h : ρ i = .inl false) :
     ρ.toPoly i = 0 := by simp [AtomSubst.toPoly, h]
-
-@[simp]
-theorem AtomSubst.toPoly_of_true {ρ : AtomSubst σ τ} {i : σ} (h : ρ i = .inl true) :
+@[simp] theorem AtomSubst.toPoly_of_true {ρ : AtomSubst σ τ} {i : σ} (h : ρ i = .inl true) :
     ρ.toPoly i = 1 := by simp [AtomSubst.toPoly, h]
-
-@[simp]
-theorem AtomSubst.toPoly_of_inr {ρ : AtomSubst σ τ} {i : σ} {j : τ} (h : ρ i = .inr j) :
+@[simp] theorem AtomSubst.toPoly_of_inr {ρ : AtomSubst σ τ} {i : σ} {j : τ} (h : ρ i = .inr j) :
     ρ.toPoly i = X j := by simp [AtomSubst.toPoly, h]
-
 theorem AtomSubst.toPoly_eq_match (ρ : AtomSubst σ τ) (i : σ) :
     ρ.toPoly i = match ρ i with | .inl false => 0 | .inl true => 1 | .inr j => X j := rfl
 
 /-- Induced algebra homomorphism `MvPolynomial σ ℝ →ₐ[ℝ] MvPolynomial τ ℝ`. -/
-@[expose]
-noncomputable def AtomSubst.evalHom (ρ : AtomSubst σ τ) :
-    MvPolynomial σ ℝ →ₐ[ℝ] MvPolynomial τ ℝ :=
-  aeval ρ.toPoly
-
+@[expose] noncomputable def AtomSubst.evalHom (ρ : AtomSubst σ τ) :
+    MvPolynomial σ ℝ →ₐ[ℝ] MvPolynomial τ ℝ := aeval ρ.toPoly
 theorem AtomSubst.evalHom_eq_aeval (ρ : AtomSubst σ τ) : ρ.evalHom = aeval ρ.toPoly := rfl
-
-@[simp]
-theorem AtomSubst.evalHom_X (ρ : AtomSubst σ τ) (i : σ) : ρ.evalHom (X i) = ρ.toPoly i :=
+@[simp] theorem AtomSubst.evalHom_X (ρ : AtomSubst σ τ) (i : σ) : ρ.evalHom (X i) = ρ.toPoly i :=
   aeval_X ρ.toPoly i
-
 theorem AtomSubst.evalHom_C (ρ : AtomSubst σ τ) (c : ℝ) : ρ.evalHom (C c) = C c :=
   aeval_C ρ.toPoly c
-
-@[simp]
-theorem AtomSubst.evalHom_boolAxiom (ρ : AtomSubst σ τ) (i : σ) :
-    ρ.evalHom (boolAxiom ℝ i) = ρ.toPoly i ^ 2 - ρ.toPoly i :=
-  aeval_boolAxiom ρ.toPoly i
-
+@[simp] theorem AtomSubst.evalHom_boolAxiom (ρ : AtomSubst σ τ) (i : σ) :
+    ρ.evalHom (boolAxiom ℝ i) = ρ.toPoly i ^ 2 - ρ.toPoly i := aeval_boolAxiom ρ.toPoly i
 /-- Image of a monomial under `ρ.evalHom`. -/
 theorem AtomSubst.evalHom_monomial_eq (ρ : AtomSubst σ τ) (m : σ →₀ ℕ) (c : ℝ) :
     ρ.evalHom (monomial m c) = C c * m.prod fun i k ↦ ρ.toPoly i ^ k := by
   rw [AtomSubst.evalHom, aeval_monomial, algebraMap_eq]
 
 /-- Restrict an equation system `F` by `ρ : AtomSubst σ τ`, removing `0 = 0` equations. -/
-@[expose]
-noncomputable def AtomSubst.restrictSystem (ρ : AtomSubst σ τ)
+@[expose] noncomputable def AtomSubst.restrictSystem (ρ : AtomSubst σ τ)
     (F : List (MvPolynomial σ ℝ)) : List (MvPolynomial τ ℝ) := by
-  classical
-  exact (F.map ρ.evalHom).filter (· ≠ 0)
-
+  classical exact (F.map ρ.evalHom).filter (· ≠ 0)
 theorem AtomSubst.restrictSystem_eq_filter [DecidableEq (MvPolynomial τ ℝ)]
     (ρ : AtomSubst σ τ) (F : List (MvPolynomial σ ℝ)) :
     ρ.restrictSystem F = (F.map ρ.evalHom).filter (· ≠ 0) := by
   unfold AtomSubst.restrictSystem; congr 1; funext p; congr 1
-
 /-- Membership in `ρ.restrictSystem F`: nonzero images of polynomials in `F`. -/
 theorem AtomSubst.mem_restrictSystem_iff (ρ : AtomSubst σ τ)
     {F : List (MvPolynomial σ ℝ)} {g : MvPolynomial τ ℝ} :
     g ∈ ρ.restrictSystem F ↔ (∃ f ∈ F, ρ.evalHom f = g) ∧ g ≠ 0 := by
-  classical
-  simp [AtomSubst.restrictSystem]
-
-@[simp]
-theorem AtomSubst.restrictSystem_append (ρ : AtomSubst σ τ)
+  classical simp [AtomSubst.restrictSystem]
+@[simp] theorem AtomSubst.restrictSystem_append (ρ : AtomSubst σ τ)
     (F G : List (MvPolynomial σ ℝ)) :
     ρ.restrictSystem (F ++ G) = ρ.restrictSystem F ++ ρ.restrictSystem G := by
-  classical
-  simp [AtomSubst.restrictSystem, List.filter_append]
-
+  classical simp [AtomSubst.restrictSystem, List.filter_append]
 /-- Each variable maps to a polynomial of total degree at most `1`. -/
 theorem AtomSubst.totalDegree_toPoly_le (ρ : AtomSubst σ τ) (i : σ) :
     (ρ.toPoly i).totalDegree ≤ 1 := by
   rcases h : ρ i with (_ | _) | j
   · simp [AtomSubst.toPoly, h]
   · simp [AtomSubst.toPoly, h]
-  · simp only [AtomSubst.toPoly, h]
-    exact totalDegree_var_le j
+  · simp only [AtomSubst.toPoly, h]; exact totalDegree_var_le j
 
 private theorem AtomSubst.evalHom_monomial (ρ : AtomSubst σ τ) (m : σ →₀ ℕ) (c : ℝ) :
     ρ.evalHom (monomial m c) = 0 ∨ ∃ m' : τ →₀ ℕ, ρ.evalHom (monomial m c) = monomial m' c := by
@@ -1031,31 +1088,31 @@ theorem AtomSubst.mapRefutation (ρ : AtomSubst σ τ) {F : List (MvPolynomial �
     simp only [H, AtomSubst.restrictSystem, List.mem_filter, decide_eq_true_eq]
     exact ⟨List.get_mem G i, hne⟩
   choose idx hidx using fun p : {i : Fin G.length // G.get i ≠ 0} ↦
-    List.mem_iff_get.mp (hmem p.1 p.2)
+    List.mem_iff_get.mp (hmem p.val p.property)
   let multH : Fin H.length → MvPolynomial τ ℝ :=
-    fun j ↦ ∑ p ∈ Finset.univ.filter (idx · = j), multG p.1
+    fun j ↦ ∑ p ∈ Finset.univ.filter (idx · = j), multG p.val
   have hmulH (j : Fin H.length) :
-      multH j * H.get j = ∑ p ∈ Finset.univ.filter (idx · = j), multG p.1 * G.get p.1 := by
+      multH j * H.get j = ∑ p ∈ Finset.univ.filter (idx · = j), multG p.val * G.get p.val := by
     rw [Finset.sum_mul]
     exact Finset.sum_congr rfl fun p hp ↦ by rw [← (Finset.mem_filter.mp hp).2, hidx p]
   refine ⟨⟨multH, sqG, ?_⟩, SosProof.degree_le_iff.mpr ⟨fun j ↦ ?_, fun s hs ↦ ?_⟩, ?_⟩
   · rw [Finset.sum_congr rfl fun j _ ↦ hmulH j, Finset.sum_fiberwise, ← heqG]
     congr 1
     rw [← Finset.sum_filter_ne_zero (s := Finset.univ)
-      (f := fun p : {i : Fin G.length // G.get i ≠ 0} ↦ multG p.1 * G.get p.1)]
+      (f := fun p : {i : Fin G.length // G.get i ≠ 0} ↦ multG p.val * G.get p.val)]
     symm
     rw [← Finset.sum_filter_ne_zero (s := Finset.univ) (f := fun i : Fin G.length ↦
       multG i * G.get i)]
     exact Finset.sum_bij (fun i hi ↦ ⟨i, right_ne_zero_of_mul (Finset.mem_filter.mp hi).2⟩)
       (fun i hi ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hi).2⟩)
       (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun p hp ↦ ⟨p.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hp).2⟩,
+      (fun p hp ↦ ⟨p.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hp).2⟩,
         Subtype.ext rfl⟩)
       (fun _ _ ↦ rfl)
   · rw [hmulH]
     refine totalDegree_finsetSum_le fun p _ ↦ ?_
-    have hget : multG p.1 * G.get p.1 =
-        ρ.evalHom (π.mult (p.1.cast hlen) * F.get (p.1.cast hlen)) := by
+    have hget : multG p.val * G.get p.val =
+        ρ.evalHom (π.mult (p.val.cast hlen) * F.get (p.val.cast hlen)) := by
       simp [G, multG, map_mul]
     rw [hget]
     exact (ρ.totalDegree_evalHom_le _).trans (hd1 _)
@@ -1065,10 +1122,10 @@ theorem AtomSubst.mapRefutation (ρ : AtomSubst σ τ) {F : List (MvPolynomial �
     · calc
         ∑ j : Fin H.length, (multH j).support.card
             ≤ ∑ j : Fin H.length,
-                ∑ p ∈ Finset.univ.filter (idx · = j), (multG p.1).support.card :=
+                ∑ p ∈ Finset.univ.filter (idx · = j), (multG p.val).support.card :=
           Finset.sum_le_sum fun j _ ↦
             (Finset.card_le_card support_sum).trans Finset.card_biUnion_le
-        _ = ∑ p : {i : Fin G.length // G.get i ≠ 0}, (multG p.1).support.card :=
+        _ = ∑ p : {i : Fin G.length // G.get i ≠ 0}, (multG p.val).support.card :=
           Finset.sum_fiberwise _ _ _
         _ = ∑ i ∈ Finset.univ.filter (fun i : Fin G.length ↦ G.get i ≠ 0),
               (multG i).support.card :=
@@ -1181,77 +1238,46 @@ theorem SosRefutableInDegree.polySubst {F : List (MvPolynomial σ ℝ)} {d k : �
 abbrev Lit (V : Type*) : Type _ := V × Bool
 
 /-- Positive literal `x_v`. -/
-@[expose]
-def Lit.pos {V : Type*} (v : V) : Lit V := (v, false)
-
+@[expose] def Lit.pos {V : Type*} (v : V) : Lit V := (v, false)
 /-- Negated ("bar") literal `x̄_v`. -/
-@[expose]
-def Lit.neg {V : Type*} (v : V) : Lit V := (v, true)
-
+@[expose] def Lit.neg {V : Type*} (v : V) : Lit V := (v, true)
 @[simp] theorem Lit.pos_fst {V : Type*} (v : V) : (Lit.pos v).1 = v := rfl
-
 @[simp] theorem Lit.pos_snd {V : Type*} (v : V) : (Lit.pos v).2 = false := rfl
-
 @[simp] theorem Lit.neg_fst {V : Type*} (v : V) : (Lit.neg v).1 = v := rfl
-
 @[simp] theorem Lit.neg_snd {V : Type*} (v : V) : (Lit.neg v).2 = true := rfl
-
 /-- Pair representation `(v, false)` of `Lit.pos v`. -/
 theorem Lit.pos_eq_pair {V : Type*} (v : V) : Lit.pos v = (v, false) := rfl
-
 /-- Pair representation `(v, true)` of `Lit.neg v`. -/
 theorem Lit.neg_eq_pair {V : Type*} (v : V) : Lit.neg v = (v, true) := rfl
-
 /-- Formal complement involution swapping `x_v` and `x̄_v`. -/
-@[expose]
-def Lit.compl {V : Type*} (l : Lit V) : Lit V := (l.1, !l.2)
-
-@[simp]
-theorem Lit.compl_pair {V : Type*} (v : V) (b : Bool) : Lit.compl (v, b) = (v, !b) := rfl
-
+@[expose] def Lit.compl {V : Type*} (l : Lit V) : Lit V := (l.1, !l.2)
+@[simp] theorem Lit.compl_pair {V : Type*} (v : V) (b : Bool) : Lit.compl (v, b) = (v, !b) := rfl
 theorem Lit.compl_pos {V : Type*} (v : V) : Lit.compl (Lit.pos v) = Lit.neg v := rfl
-
 theorem Lit.compl_neg {V : Type*} (v : V) : Lit.compl (Lit.neg v) = Lit.pos v := rfl
-
 theorem Lit.compl_eq_pair {V : Type*} (l : Lit V) : Lit.compl l = (l.1, !l.2) := rfl
-
-@[simp]
-theorem Lit.compl_compl {V : Type*} (l : Lit V) : Lit.compl (Lit.compl l) = l := by
+@[simp] theorem Lit.compl_compl {V : Type*} (l : Lit V) : Lit.compl (Lit.compl l) = l := by
   cases l; simp
 
 /-- Extend `a : V → Bool` to `Lit V → Bool` sending `x_v ↦ a v` and `x̄_v ↦ !(a v)`. -/
-@[expose]
-def Lit.evalBool {V : Type*} (a : V → Bool) (l : Lit V) : Bool :=
+@[expose] def Lit.evalBool {V : Type*} (a : V → Bool) (l : Lit V) : Bool :=
   if l.2 then !(a l.1) else a l.1
-
 theorem Lit.evalBool_eq_ite {V : Type*} (a : V → Bool) (l : Lit V) :
     Lit.evalBool a l = if l.2 then !(a l.1) else a l.1 := rfl
-
-@[simp]
-theorem Lit.evalBool_false {V : Type*} (a : V → Bool) (v : V) :
+@[simp] theorem Lit.evalBool_false {V : Type*} (a : V → Bool) (v : V) :
     Lit.evalBool a (v, false) = a v := rfl
-
-@[simp]
-theorem Lit.evalBool_true {V : Type*} (a : V → Bool) (v : V) :
+@[simp] theorem Lit.evalBool_true {V : Type*} (a : V → Bool) (v : V) :
     Lit.evalBool a (v, true) = !(a v) := rfl
-
-@[simp]
-theorem Lit.evalBool_pos {V : Type*} (a : V → Bool) (v : V) :
+@[simp] theorem Lit.evalBool_pos {V : Type*} (a : V → Bool) (v : V) :
     Lit.evalBool a (Lit.pos v) = a v := rfl
-
-@[simp]
-theorem Lit.evalBool_neg {V : Type*} (a : V → Bool) (v : V) :
+@[simp] theorem Lit.evalBool_neg {V : Type*} (a : V → Bool) (v : V) :
     Lit.evalBool a (Lit.neg v) = !(a v) := rfl
-
-@[simp]
-theorem Lit.evalBool_compl {V : Type*} (a : V → Bool) (l : Lit V) :
+@[simp] theorem Lit.evalBool_compl {V : Type*} (a : V → Bool) (l : Lit V) :
     Lit.evalBool a l.compl = !(Lit.evalBool a l) := by
   rcases l with ⟨v, _ | _⟩ <;> simp [Lit.evalBool, Lit.compl]
 
 /-- Standard twin Boolean and complementation axioms over a finite variable set `V`:
 `x_v ^ 2 - x_v`, `x̄_v ^ 2 - x̄_v`, and `1 - x_v - x̄_v` for every `v : V`. -/
-@[expose]
-noncomputable def twinBoolAxioms (V : Type*) [Fintype V] :
+@[expose] noncomputable def twinBoolAxioms (V : Type*) [Fintype V] :
     List (MvPolynomial (Lit V) ℝ) :=
   Finset.univ.toList.flatMap fun v ↦
     [boolAxiom ℝ (Lit.pos v), boolAxiom ℝ (Lit.neg v),
@@ -1296,73 +1322,49 @@ theorem eval_twinBoolAxioms_eq_zero {V : Type*} [Fintype V] (a : V → Bool)
 abbrev TwinVarSubst (V : Type*) : Type _ := V → Bool ⊕ Lit V
 
 /-- Extend `ρ : TwinVarSubst V` to a complement-respecting `AtomSubst (Lit V) (Lit V)`. -/
-@[expose]
-def TwinVarSubst.toAtomSubst {V : Type*} (ρ : TwinVarSubst V) : AtomSubst (Lit V) (Lit V)
+@[expose] def TwinVarSubst.toAtomSubst {V : Type*} (ρ : TwinVarSubst V) :
+    AtomSubst (Lit V) (Lit V)
   | (v, false) => ρ v
-  | (v, true) =>
-    match ρ v with
-    | .inl b => .inl (!b)
-    | .inr l => .inr l.compl
+  | (v, true) => match ρ v with | .inl b => .inl (!b) | .inr l => .inr l.compl
 
-@[simp]
-theorem TwinVarSubst.toAtomSubst_false {V : Type*} (ρ : TwinVarSubst V) (v : V) :
+@[simp] theorem TwinVarSubst.toAtomSubst_false {V : Type*} (ρ : TwinVarSubst V) (v : V) :
     ρ.toAtomSubst (v, false) = ρ v := rfl
-
-@[simp]
-theorem TwinVarSubst.toAtomSubst_pos {V : Type*} (ρ : TwinVarSubst V) (v : V) :
+@[simp] theorem TwinVarSubst.toAtomSubst_pos {V : Type*} (ρ : TwinVarSubst V) (v : V) :
     ρ.toAtomSubst (Lit.pos v) = ρ v := rfl
-
 theorem TwinVarSubst.toAtomSubst_true_eq {V : Type*} (ρ : TwinVarSubst V) (v : V) :
     ρ.toAtomSubst (v, true) = match ρ v with | .inl b => .inl (!b) | .inr l => .inr l.compl := rfl
-
 theorem TwinVarSubst.toAtomSubst_neg_eq {V : Type*} (ρ : TwinVarSubst V) (v : V) :
     ρ.toAtomSubst (Lit.neg v) = match ρ v with | .inl b => .inl (!b) | .inr l => .inr l.compl := rfl
-
 theorem TwinVarSubst.toAtomSubst_eq_match {V : Type*} (ρ : TwinVarSubst V) (l : Lit V) :
     ρ.toAtomSubst l = match l with
       | (v, false) => ρ v
       | (v, true) => match ρ v with | .inl b => .inl (!b) | .inr l' => .inr l'.compl := by
   rcases l with ⟨v, _ | _⟩ <;> rfl
-
-@[simp]
-theorem TwinVarSubst.toAtomSubst_true_of_inl {V : Type*} {ρ : TwinVarSubst V} {v : V} {b : Bool}
-    (h : ρ v = .inl b) : ρ.toAtomSubst (v, true) = .inl (!b) := by
+@[simp] theorem TwinVarSubst.toAtomSubst_true_of_inl {V : Type*} {ρ : TwinVarSubst V} {v : V}
+    {b : Bool} (h : ρ v = .inl b) : ρ.toAtomSubst (v, true) = .inl (!b) := by
   simp [TwinVarSubst.toAtomSubst, h]
-
-@[simp]
-theorem TwinVarSubst.toAtomSubst_true_of_inr {V : Type*} {ρ : TwinVarSubst V} {v : V} {l : Lit V}
-    (h : ρ v = .inr l) : ρ.toAtomSubst (v, true) = .inr l.compl := by
+@[simp] theorem TwinVarSubst.toAtomSubst_true_of_inr {V : Type*} {ρ : TwinVarSubst V} {v : V}
+    {l : Lit V} (h : ρ v = .inr l) : ρ.toAtomSubst (v, true) = .inr l.compl := by
   simp [TwinVarSubst.toAtomSubst, h]
-
-@[simp]
-theorem TwinVarSubst.toAtomSubst_neg_of_inl {V : Type*} {ρ : TwinVarSubst V} {v : V} {b : Bool}
-    (h : ρ v = .inl b) : ρ.toAtomSubst (Lit.neg v) = .inl (!b) :=
+@[simp] theorem TwinVarSubst.toAtomSubst_neg_of_inl {V : Type*} {ρ : TwinVarSubst V} {v : V}
+    {b : Bool} (h : ρ v = .inl b) : ρ.toAtomSubst (Lit.neg v) = .inl (!b) :=
   TwinVarSubst.toAtomSubst_true_of_inl h
-
-@[simp]
-theorem TwinVarSubst.toAtomSubst_neg_of_inr {V : Type*} {ρ : TwinVarSubst V} {v : V} {l : Lit V}
-    (h : ρ v = .inr l) : ρ.toAtomSubst (Lit.neg v) = .inr l.compl :=
+@[simp] theorem TwinVarSubst.toAtomSubst_neg_of_inr {V : Type*} {ρ : TwinVarSubst V} {v : V}
+    {l : Lit V} (h : ρ v = .inr l) : ρ.toAtomSubst (Lit.neg v) = .inr l.compl :=
   TwinVarSubst.toAtomSubst_true_of_inr h
 
 /-- Evaluate `ρ : TwinVarSubst V` on a base variable `v : V` under a total assignment
 `σ : V → Bool`. -/
-@[expose]
-def TwinVarSubst.evalBool {V : Type*} (ρ : TwinVarSubst V) (σ : V → Bool) (v : V) : Bool :=
-  match ρ v with
-  | .inl b => b
-  | .inr l => Lit.evalBool σ l
-
+@[expose] def TwinVarSubst.evalBool {V : Type*} (ρ : TwinVarSubst V) (σ : V → Bool) (v : V) :
+    Bool :=
+  match ρ v with | .inl b => b | .inr l => Lit.evalBool σ l
 theorem TwinVarSubst.evalBool_eq_match {V : Type*} (ρ : TwinVarSubst V) (σ : V → Bool) (v : V) :
     ρ.evalBool σ v = match ρ v with | .inl b => b | .inr l => Lit.evalBool σ l := rfl
-
-@[simp]
-theorem TwinVarSubst.evalBool_of_inl {V : Type*} {ρ : TwinVarSubst V} (σ : V → Bool) {v : V}
-    {b : Bool} (h : ρ v = .inl b) : ρ.evalBool σ v = b := by
+@[simp] theorem TwinVarSubst.evalBool_of_inl {V : Type*} {ρ : TwinVarSubst V} (σ : V → Bool)
+    {v : V} {b : Bool} (h : ρ v = .inl b) : ρ.evalBool σ v = b := by
   simp [TwinVarSubst.evalBool, h]
-
-@[simp]
-theorem TwinVarSubst.evalBool_of_inr {V : Type*} {ρ : TwinVarSubst V} (σ : V → Bool) {v : V}
-    {l : Lit V} (h : ρ v = .inr l) : ρ.evalBool σ v = Lit.evalBool σ l := by
+@[simp] theorem TwinVarSubst.evalBool_of_inr {V : Type*} {ρ : TwinVarSubst V} (σ : V → Bool)
+    {v : V} {l : Lit V} (h : ρ v = .inr l) : ρ.evalBool σ v = Lit.evalBool σ l := by
   simp [TwinVarSubst.evalBool, h]
 
 /-- Evaluating a restricted polynomial `ρ.toAtomSubst.evalHom p` at `boolPoint ℝ (Lit.evalBool σ)`

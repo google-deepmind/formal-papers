@@ -45,35 +45,35 @@ private lemma smoothMixedIntegral_comp_perm_fix_zero {n : ℕ} (hn : 1 ≤ n)
   refine congrArg₂ (· * ·) rfl ?_
   let e_orth := finCongr (finrank_orth_span_sphere hn u)
   let σ' : Equiv.Perm (Fin (n - 1)) :=
-    { toFun := fun k ↦ ⟨(σ ⟨k.1 + 1, by omega⟩).1 - 1, by
-        have hne : σ ⟨k.1 + 1, by omega⟩ ≠ ⟨0, hn⟩ := fun h ↦ by
+    { toFun := fun k ↦ ⟨(σ ⟨k.val + 1, by omega⟩).val - 1, by
+        have hne : σ ⟨k.val + 1, by omega⟩ ≠ ⟨0, hn⟩ := fun h ↦ by
           have := σ.injective (h.trans hσ.symm); simp at this
-        have hpos : 0 < (σ ⟨k.1 + 1, by omega⟩).1 :=
+        have hpos : 0 < (σ ⟨k.val + 1, by omega⟩).val :=
           Nat.pos_of_ne_zero fun h ↦ hne (Fin.ext h)
         omega⟩
-      invFun := fun k ↦ ⟨(σ.symm ⟨k.1 + 1, by omega⟩).1 - 1, by
-        have hne : σ.symm ⟨k.1 + 1, by omega⟩ ≠ ⟨0, hn⟩ := fun h ↦ by
+      invFun := fun k ↦ ⟨(σ.symm ⟨k.val + 1, by omega⟩).val - 1, by
+        have hne : σ.symm ⟨k.val + 1, by omega⟩ ≠ ⟨0, hn⟩ := fun h ↦ by
           have := (congrArg σ h).trans hσ; simp at this
-        have hpos : 0 < (σ.symm ⟨k.1 + 1, by omega⟩).1 :=
+        have hpos : 0 < (σ.symm ⟨k.val + 1, by omega⟩).val :=
           Nat.pos_of_ne_zero fun h ↦ hne (Fin.ext h)
         omega⟩
       left_inv := fun k ↦ Fin.ext (by
         dsimp
-        have hne : σ ⟨k.1 + 1, by omega⟩ ≠ ⟨0, hn⟩ := fun h ↦ by
+        have hne : σ ⟨k.val + 1, by omega⟩ ≠ ⟨0, hn⟩ := fun h ↦ by
           have := σ.injective (h.trans hσ.symm); simp at this
-        have hpos : 0 < (σ ⟨k.1 + 1, by omega⟩).1 :=
+        have hpos : 0 < (σ ⟨k.val + 1, by omega⟩).val :=
           Nat.pos_of_ne_zero fun h ↦ hne (Fin.ext h)
-        have heq : (⟨(σ ⟨k.1 + 1, by omega⟩).1 - 1 + 1, by omega⟩ : Fin n) =
-            σ ⟨k.1 + 1, by omega⟩ := Fin.ext (by dsimp; omega)
+        have heq : (⟨(σ ⟨k.val + 1, by omega⟩).val - 1 + 1, by omega⟩ : Fin n) =
+            σ ⟨k.val + 1, by omega⟩ := Fin.ext (by dsimp; omega)
         rw [heq, σ.symm_apply_apply]; simp)
       right_inv := fun k ↦ Fin.ext (by
         dsimp
-        have hne : σ.symm ⟨k.1 + 1, by omega⟩ ≠ ⟨0, hn⟩ := fun h ↦ by
+        have hne : σ.symm ⟨k.val + 1, by omega⟩ ≠ ⟨0, hn⟩ := fun h ↦ by
           have := (congrArg σ h).trans hσ; simp at this
-        have hpos : 0 < (σ.symm ⟨k.1 + 1, by omega⟩).1 :=
+        have hpos : 0 < (σ.symm ⟨k.val + 1, by omega⟩).val :=
           Nat.pos_of_ne_zero fun h ↦ hne (Fin.ext h)
-        have heq : (⟨(σ.symm ⟨k.1 + 1, by omega⟩).1 - 1 + 1, by omega⟩ : Fin n) =
-            σ.symm ⟨k.1 + 1, by omega⟩ := Fin.ext (by dsimp; omega)
+        have heq : (⟨(σ.symm ⟨k.val + 1, by omega⟩).val - 1 + 1, by omega⟩ : Fin n) =
+            σ.symm ⟨k.val + 1, by omega⟩ := Fin.ext (by dsimp; omega)
         rw [heq, σ.apply_symm_apply]; simp) }
   let τ : Equiv.Perm (Fin (Module.finrank ℝ (ℝ ∙ (u : E))ᗮ)) :=
     e_orth.trans (σ'.symm.trans e_orth.symm)
@@ -81,41 +81,41 @@ private lemma smoothMixedIntegral_comp_perm_fix_zero {n : ℕ} (hn : 1 ≤ n)
   congr 1; funext j; rw [Function.comp_apply, Function.comp_apply]
   refine congrArg (fun B : ConvexBody E ↦ tangentialHessian B.innerSupportFun (u : E)) ?_
   have he : e_orth (τ j) = σ'.symm (e_orth j) := e_orth.apply_symm_apply _
-  have hval : (tailIdx hn u (τ j)).1 = (σ'.symm (e_orth j)).1 + 1 := by
+  have hval : (tailIdx hn u (τ j)).val = (σ'.symm (e_orth j)).val + 1 := by
     rw [val_tailIdx]; exact congrArg (· + 1) (congrArg Fin.val he)
-  have ht : (⟨(e_orth j).1 + 1, by omega⟩ : Fin n) = tailIdx hn u j :=
+  have ht : (⟨(e_orth j).val + 1, by omega⟩ : Fin n) = tailIdx hn u j :=
     Fin.ext (val_tailIdx hn u j).symm
   have hne : σ.symm (tailIdx hn u j) ≠ ⟨0, hn⟩ := fun h ↦ by
     have := (congrArg σ h).trans hσ; rw [σ.apply_symm_apply] at this
     have := congrArg Fin.val this; simp at this
-  have hpos : 0 < (σ.symm (tailIdx hn u j)).1 :=
+  have hpos : 0 < (σ.symm (tailIdx hn u j)).val :=
     Nat.pos_of_ne_zero fun h ↦ hne (Fin.ext h)
   have hts : tailIdx hn u (τ j) = σ.symm (tailIdx hn u j) := Fin.ext (by
     rw [hval]
-    change (σ.symm ⟨(e_orth j).1 + 1, by omega⟩).1 - 1 + 1 = (σ.symm (tailIdx hn u j)).1
+    change (σ.symm ⟨(e_orth j).val + 1, by omega⟩).val - 1 + 1 = (σ.symm (tailIdx hn u j)).val
     rw [ht]; omega)
   rw [hts, σ.apply_symm_apply]
 
 private lemma smoothMixedIntegral_update_add {n : ℕ} (hn : 1 ≤ n)
     {T : Fin n → ConvexBody (EuclideanSpace ℝ (Fin n))} (i : Fin n)
     {A B : ConvexBody (EuclideanSpace ℝ (Fin n))}
-    (hT : ∀ r : Fin n, r.1 ≠ 0 → r ≠ i → (T r).IsC2Plus)
-    (hA : i.1 ≠ 0 → A.IsC2Plus) (hB : i.1 ≠ 0 → B.IsC2Plus) :
+    (hT : ∀ r : Fin n, r.val ≠ 0 → r ≠ i → (T r).IsC2Plus)
+    (hA : i.val ≠ 0 → A.IsC2Plus) (hB : i.val ≠ 0 → B.IsC2Plus) :
     smoothMixedIntegral hn (Function.update T i (A + B)) =
       smoothMixedIntegral hn (Function.update T i A) +
         smoothMixedIntegral hn (Function.update T i B) := by
   let E := EuclideanSpace ℝ (Fin n)
-  have htail_A (r : Fin n) (hr : r.1 ≠ 0) : (Function.update T i A r).IsC2Plus := by
+  have htail_A (r : Fin n) (hr : r.val ≠ 0) : (Function.update T i A r).IsC2Plus := by
     by_cases hri : r = i; · subst hri; simpa using hA hr
     · rw [Function.update_of_ne hri]; exact hT r hr hri
-  have htail_B (r : Fin n) (hr : r.1 ≠ 0) : (Function.update T i B r).IsC2Plus := by
+  have htail_B (r : Fin n) (hr : r.val ≠ 0) : (Function.update T i B r).IsC2Plus := by
     by_cases hri : r = i; · subst hri; simpa using hB hr
     · rw [Function.update_of_ne hri]; exact hT r hr hri
   rw [smoothMixedIntegral_def, smoothMixedIntegral_def, smoothMixedIntegral_def, ← mul_add,
     ← integral_add (integrable_smoothMixedIntegrand hn htail_A)
       (integrable_smoothMixedIntegrand hn htail_B)]
   congr 1; refine integral_congr_ae (ae_of_all _ fun u ↦ ?_); dsimp only
-  by_cases hi0 : i.1 = 0
+  by_cases hi0 : i.val = 0
   · have hi_eq : i = ⟨0, hn⟩ := Fin.ext hi0; subst hi_eq
     have hne (j : Fin (Module.finrank ℝ (ℝ ∙ (u : E))ᗮ)) : tailIdx hn u j ≠ ⟨0, hn⟩ :=
       fun h ↦ by have := congrArg Fin.val h; simp at this
@@ -128,9 +128,9 @@ private lemma smoothMixedIntegral_update_add {n : ℕ} (hn : 1 ≤ n)
     simp_rw [Function.update_of_ne hi_ne]
     rw [← mul_add]; congr 1
     let j₀ : Fin (Module.finrank ℝ (ℝ ∙ (u : E))ᗮ) :=
-      (finCongr (finrank_orth_span_sphere hn u)).symm ⟨i.1 - 1, by omega⟩
+      (finCongr (finrank_orth_span_sphere hn u)).symm ⟨i.val - 1, by omega⟩
     have hj₀_tail : tailIdx hn u j₀ = i := Fin.ext (by
-      rw [val_tailIdx]; change (i.1 - 1) + 1 = i.1; omega)
+      rw [val_tailIdx]; change (i.val - 1) + 1 = i.val; omega)
     have hupd (X : ConvexBody E) :
         (fun j ↦ tangentialHessian
             (Function.update T i X (tailIdx hn u j)).innerSupportFun (u : E)) =
@@ -155,13 +155,13 @@ private lemma smoothMixedIntegral_update_add {n : ℕ} (hn : 1 ≤ n)
 private lemma smoothMixedIntegral_update_smul_pos {n : ℕ} (hn : 1 ≤ n)
     {T : Fin n → ConvexBody (EuclideanSpace ℝ (Fin n))} (i : Fin n)
     {A : ConvexBody (EuclideanSpace ℝ (Fin n))} {c : ℝ} (hc : 0 < c)
-    (hA : i.1 ≠ 0 → A.IsC2Plus) :
+    (hA : i.val ≠ 0 → A.IsC2Plus) :
     smoothMixedIntegral hn (Function.update T i (c • A)) =
       c * smoothMixedIntegral hn (Function.update T i A) := by
   let E := EuclideanSpace ℝ (Fin n)
   rw [smoothMixedIntegral_def, smoothMixedIntegral_def, mul_left_comm, ← integral_const_mul c]
   congr 1; refine integral_congr_ae (ae_of_all _ fun u ↦ ?_); dsimp only
-  by_cases hi0 : i.1 = 0
+  by_cases hi0 : i.val = 0
   · have hi_eq : i = ⟨0, hn⟩ := Fin.ext hi0; subst hi_eq
     have hne (j : Fin (Module.finrank ℝ (ℝ ∙ (u : E))ᗮ)) : tailIdx hn u j ≠ ⟨0, hn⟩ :=
       fun h ↦ by have := congrArg Fin.val h; simp at this
@@ -174,9 +174,9 @@ private lemma smoothMixedIntegral_update_smul_pos {n : ℕ} (hn : 1 ≤ n)
     simp_rw [Function.update_of_ne hi_ne]
     rw [mul_left_comm]; congr 1
     let j₀ : Fin (Module.finrank ℝ (ℝ ∙ (u : E))ᗮ) :=
-      (finCongr (finrank_orth_span_sphere hn u)).symm ⟨i.1 - 1, by omega⟩
+      (finCongr (finrank_orth_span_sphere hn u)).symm ⟨i.val - 1, by omega⟩
     have hj₀_tail : tailIdx hn u j₀ = i := Fin.ext (by
-      rw [val_tailIdx]; change (i.1 - 1) + 1 = i.1; omega)
+      rw [val_tailIdx]; change (i.val - 1) + 1 = i.val; omega)
     have hupd (X : ConvexBody E) :
         (fun j ↦ tangentialHessian
             (Function.update T i X (tailIdx hn u j)).innerSupportFun (u : E)) =
@@ -201,24 +201,24 @@ private lemma smoothMixedIntegral_update_smul_pos {n : ℕ} (hn : 1 ≤ n)
 private lemma smoothMixedIntegral_vadd_all {n : ℕ} (hn : 2 ≤ n)
     (x : Fin n → EuclideanSpace ℝ (Fin n))
     {T : Fin n → ConvexBody (EuclideanSpace ℝ (Fin n))}
-    (hT : ∀ r : Fin n, r.1 ≠ 0 → (T r).IsC2Plus) :
+    (hT : ∀ r : Fin n, r.val ≠ 0 → (T r).IsC2Plus) :
     smoothMixedIntegral (by omega) (fun i ↦ x i +ᵥ T i) =
       smoothMixedIntegral (by omega) T := by
   have hn1 : 1 ≤ n := by omega
   have h1 : (fun i ↦ x i +ᵥ T i) =
-      Function.update (fun i ↦ if i.1 = 0 then T i else x i +ᵥ T i) ⟨0, hn1⟩
+      Function.update (fun i ↦ if i.val = 0 then T i else x i +ᵥ T i) ⟨0, hn1⟩
         (x ⟨0, hn1⟩ +ᵥ T ⟨0, hn1⟩) := by
     funext i; by_cases hi : i = ⟨0, hn1⟩
     · subst hi; simp
     · rw [Function.update_of_ne hi]
-      have hi0 : i.1 ≠ 0 := fun h ↦ hi (Fin.ext h)
+      have hi0 : i.val ≠ 0 := fun h ↦ hi (Fin.ext h)
       simp [hi0]
   rw [h1, smoothMixedIntegral_vadd_first hn (x ⟨0, hn1⟩) fun r hr ↦ by
     simp only [hr, ↓reduceIte]; exact (hT r hr).vadd (x r)]
   rw [smoothMixedIntegral_def, smoothMixedIntegral_def]; congr 1
   refine integral_congr_ae (ae_of_all _ fun u ↦ ?_); dsimp only
   rw [Function.update_self]; congr 1; congr 1; funext j
-  have hj0 : (tailIdx hn1 u j).1 ≠ 0 := by simp
+  have hj0 : (tailIdx hn1 u j).val ≠ 0 := by simp
   rw [Function.update_of_ne (fun h ↦ hj0 (congrArg Fin.val h))]
   simp only [hj0, ↓reduceIte]
   exact tangentialHessian_vadd (isC2Plus_iff.mp (hT _ hj0)).1 _ (sphere_val_ne_zero u)
@@ -227,7 +227,7 @@ private lemma smoothMixedIntegral_two_body_le {n : ℕ} (hn : 2 ≤ n)
     {K L : ConvexBody (EuclideanSpace ℝ (Fin n))} (hK : K.IsC2Plus) (hL : L.IsC2Plus) :
     smoothMixedIntegral (by omega) (Function.update (fun _ ↦ K) ⟨0, by omega⟩ L) ≤
       smoothMixedIntegral (by omega)
-        (fun i ↦ if i.1 = 0 then K else if i.1 = 1 then L else K) := by
+        (fun i ↦ if i.val = 0 then K else if i.val = 1 then L else K) := by
   let E := EuclideanSpace ℝ (Fin n); have hn1 : 1 ≤ n := by omega
   obtain ⟨xK, hxK⟩ := K.nonempty; obtain ⟨xL, hxL⟩ := L.nonempty
   let K₀ : ConvexBody E := (-xK) +ᵥ K; let L₀ : ConvexBody E := (-xL) +ᵥ L
@@ -237,10 +237,10 @@ private lemma smoothMixedIntegral_two_body_le {n : ℕ} (hn : 2 ≤ n)
   have h0L : (0 : E) ∈ (L₀ : Set E) := by
     rw [coe_vadd, Set.mem_vadd_set]; exact ⟨xL, hxL, neg_add_cancel xL⟩
   have hmem_int (A : ConvexBody E) (h0A : (0 : E) ∈ (A : Set E)) {ε : ℝ} (hε : 0 < ε) :
-      (0 : E) ∈ interior ((A + ε • unitBall n : ConvexBody E) : Set E) := by
+      (0 : E) ∈ interior ((A + ε • closedUnitBall E : ConvexBody E) : Set E) := by
     rw [mem_interior_iff_mem_nhds]
     refine Filter.mem_of_superset (Metric.closedBall_mem_nhds 0 hε) fun y hy ↦ ?_
-    rw [coe_add, coe_smul, coe_unitBall]
+    rw [coe_add, coe_smul, coe_closedUnitBall]
     refine ⟨0, h0A, y, ?_, zero_add y⟩
     rw [Set.mem_smul_set]
     refine ⟨ε⁻¹ • y, ?_, smul_inv_smul₀ hε.ne' y⟩
@@ -249,13 +249,13 @@ private lemma smoothMixedIntegral_two_body_le {n : ℕ} (hn : 2 ≤ n)
     exact hy
   have hpoly_lim : ∀ (A : Fin n → ConvexBody E) (hA : ∀ i, (A i).IsC2Plus),
       Tendsto (fun k : ℕ ↦ smoothMixedIntegral hn1
-          (fun i ↦ A i + ((k : ℝ) + 1)⁻¹ • unitBall n))
+          (fun i ↦ A i + ((k : ℝ) + 1)⁻¹ • closedUnitBall E))
         atTop (𝓝 (smoothMixedIntegral hn1 A)) := by
     have hinv : Tendsto (fun k : ℕ ↦ ((k : ℝ) + 1)⁻¹) atTop (𝓝 (0 : ℝ)) :=
       tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
     have hgen : ∀ (s : Finset (Fin n)) (A : Fin n → ConvexBody E), (∀ i, (A i).IsC2Plus) →
         Tendsto (fun k : ℕ ↦ smoothMixedIntegral hn1
-            (fun i ↦ if i ∈ s then A i + ((k : ℝ) + 1)⁻¹ • unitBall n else A i))
+            (fun i ↦ if i ∈ s then A i + ((k : ℝ) + 1)⁻¹ • closedUnitBall E else A i))
           atTop (𝓝 (smoothMixedIntegral hn1 A)) := by
       intro s
       induction s using Finset.induction_on with
@@ -265,23 +265,25 @@ private lemma smoothMixedIntegral_two_body_le {n : ℕ} (hn : 2 ≤ n)
         intro A hA
         have hstep (k : ℕ) :
             smoothMixedIntegral hn1
-                (fun i ↦ if i ∈ insert r t then A i + ((k : ℝ) + 1)⁻¹ • unitBall n else A i) =
+                (fun i ↦ if i ∈ insert r t then
+                  A i + ((k : ℝ) + 1)⁻¹ • closedUnitBall E else A i) =
               smoothMixedIntegral hn1
-                (fun i ↦ if i ∈ t then A i + ((k : ℝ) + 1)⁻¹ • unitBall n else A i) +
+                (fun i ↦ if i ∈ t then A i + ((k : ℝ) + 1)⁻¹ • closedUnitBall E else A i) +
               ((k : ℝ) + 1)⁻¹ * smoothMixedIntegral hn1
                 (fun i ↦ if i ∈ t then
-                  (Function.update A r (unitBall n) i) + ((k : ℝ) + 1)⁻¹ • unitBall n
-                else Function.update A r (unitBall n) i) := by
+                  (Function.update A r (closedUnitBall E) i) +
+                    ((k : ℝ) + 1)⁻¹ • closedUnitBall E
+                else Function.update A r (closedUnitBall E) i) := by
           have hk_pos : 0 < ((k : ℝ) + 1)⁻¹ := by positivity
           let G : Fin n → ConvexBody E :=
-            fun i ↦ if i ∈ t then A i + ((k : ℝ) + 1)⁻¹ • unitBall n else A i
+            fun i ↦ if i ∈ t then A i + ((k : ℝ) + 1)⁻¹ • closedUnitBall E else A i
           have hG_c2 (i : Fin n) : (G i).IsC2Plus := by
             dsimp only [G]; split_ifs
-            · exact (hA i).add ((isC2Plus_unitBall n).smul hk_pos)
+            · exact (hA i).add ((isC2Plus_closedUnitBall n).smul hk_pos)
             · exact hA i
           have hlhs : (fun i ↦ if i ∈ insert r t then
-                A i + ((k : ℝ) + 1)⁻¹ • unitBall n else A i) =
-              Function.update G r (A r + ((k : ℝ) + 1)⁻¹ • unitBall n) := by
+                A i + ((k : ℝ) + 1)⁻¹ • closedUnitBall E else A i) =
+              Function.update G r (A r + ((k : ℝ) + 1)⁻¹ • closedUnitBall E) := by
             funext i; by_cases hir : i = r
             · subst hir; simp
             · rw [Function.update_of_ne hir]; simp [G, hir]
@@ -289,27 +291,27 @@ private lemma smoothMixedIntegral_two_body_le {n : ℕ} (hn : 2 ≤ n)
             funext i; by_cases hir : i = r
             · subst hir; simp [G, hrt]
             · rw [Function.update_of_ne hir]
-          have hg2 : Function.update G r (unitBall n) =
+          have hg2 : Function.update G r (closedUnitBall E) =
               fun i ↦ if i ∈ t then
-                Function.update A r (unitBall n) i + ((k : ℝ) + 1)⁻¹ • unitBall n
-              else Function.update A r (unitBall n) i := by
+                Function.update A r (closedUnitBall E) i + ((k : ℝ) + 1)⁻¹ • closedUnitBall E
+              else Function.update A r (closedUnitBall E) i := by
             funext i; by_cases hir : i = r
             · subst hir; simp [hrt]
             · rw [Function.update_of_ne hir]; simp [G, Function.update_of_ne hir]
           rw [hlhs, smoothMixedIntegral_update_add hn1 r (fun i _ _ ↦ hG_c2 i)
-              (fun _ ↦ hA r) (fun _ ↦ (isC2Plus_unitBall n).smul hk_pos),
-            smoothMixedIntegral_update_smul_pos hn1 r hk_pos (fun _ ↦ isC2Plus_unitBall n),
+              (fun _ ↦ hA r) (fun _ ↦ (isC2Plus_closedUnitBall n).smul hk_pos),
+            smoothMixedIntegral_update_smul_pos hn1 r hk_pos (fun _ ↦ isC2Plus_closedUnitBall n),
             hg1, hg2]
         simp_rw [hstep]
-        have hA' : ∀ i, (Function.update A r (unitBall n) i).IsC2Plus := fun i ↦ by
+        have hA' : ∀ i, (Function.update A r (closedUnitBall E) i).IsC2Plus := fun i ↦ by
           by_cases hir : i = r
-          · subst hir; simpa using isC2Plus_unitBall n
+          · subst hir; simpa using isC2Plus_closedUnitBall n
           · rw [Function.update_of_ne hir]; exact hA i
-        simpa using (ih A hA).add (hinv.mul (ih (Function.update A r (unitBall n)) hA'))
+        simpa using (ih A hA).add (hinv.mul (ih (Function.update A r (closedUnitBall E)) hA'))
     intro A hA
     simpa using hgen Finset.univ A hA
   let A_L : Fin n → ConvexBody E := Function.update (fun _ ↦ K₀) ⟨0, hn1⟩ L₀
-  let A_R : Fin n → ConvexBody E := fun i ↦ if i.1 = 0 then K₀ else if i.1 = 1 then L₀ else K₀
+  let A_R : Fin n → ConvexBody E := fun i ↦ if i.val = 0 then K₀ else if i.val = 1 then L₀ else K₀
   have hAL_c2 (i : Fin n) : (A_L i).IsC2Plus := by
     by_cases hi : i = ⟨0, hn1⟩; · subst hi; simpa [A_L] using hL₀
     · rw [show A_L i = K₀ from Function.update_of_ne hi _ _]; exact hK₀
@@ -319,20 +321,20 @@ private lemma smoothMixedIntegral_two_body_le {n : ℕ} (hn : 2 ≤ n)
       (Filter.Eventually.of_forall fun k ↦ ?_)
     dsimp only
     have hk_pos : 0 < ((k : ℝ) + 1)⁻¹ := by positivity
-    have hL_eq : (fun i ↦ A_L i + ((k : ℝ) + 1)⁻¹ • unitBall n) =
-        Function.update (fun _ ↦ K₀ + ((k : ℝ) + 1)⁻¹ • unitBall n) ⟨0, hn1⟩
-          (L₀ + ((k : ℝ) + 1)⁻¹ • unitBall n) := by
+    have hL_eq : (fun i ↦ A_L i + ((k : ℝ) + 1)⁻¹ • closedUnitBall E) =
+        Function.update (fun _ ↦ K₀ + ((k : ℝ) + 1)⁻¹ • closedUnitBall E) ⟨0, hn1⟩
+          (L₀ + ((k : ℝ) + 1)⁻¹ • closedUnitBall E) := by
       funext i; by_cases hi : i = ⟨0, hn1⟩; · subst hi; simp [A_L]
       · simp [A_L, Function.update_of_ne hi]
-    have hR_eq : (fun i ↦ A_R i + ((k : ℝ) + 1)⁻¹ • unitBall n) =
-        fun i ↦ if i.1 = 0 then K₀ + ((k : ℝ) + 1)⁻¹ • unitBall n
-          else if i.1 = 1 then L₀ + ((k : ℝ) + 1)⁻¹ • unitBall n
-          else K₀ + ((k : ℝ) + 1)⁻¹ • unitBall n := by
+    have hR_eq : (fun i ↦ A_R i + ((k : ℝ) + 1)⁻¹ • closedUnitBall E) =
+        fun i ↦ if i.val = 0 then K₀ + ((k : ℝ) + 1)⁻¹ • closedUnitBall E
+          else if i.val = 1 then L₀ + ((k : ℝ) + 1)⁻¹ • closedUnitBall E
+          else K₀ + ((k : ℝ) + 1)⁻¹ • closedUnitBall E := by
       funext i; dsimp only [A_R]; split_ifs <;> rfl
     rw [hL_eq, hR_eq]
     exact smoothMixedIntegral_two_body_le_of_zero_mem_interior hn
-      (hK₀.add ((isC2Plus_unitBall n).smul hk_pos))
-      (hL₀.add ((isC2Plus_unitBall n).smul hk_pos))
+      (hK₀.add ((isC2Plus_closedUnitBall n).smul hk_pos))
+      (hL₀.add ((isC2Plus_closedUnitBall n).smul hk_pos))
       (hmem_int K₀ h0K hk_pos) (hmem_int L₀ h0L hk_pos)
   have hL_vadd : smoothMixedIntegral hn1 A_L =
       smoothMixedIntegral hn1 (Function.update (fun _ ↦ K) ⟨0, hn1⟩ L) := by
@@ -345,9 +347,9 @@ private lemma smoothMixedIntegral_two_body_le {n : ℕ} (hn : 2 ≤ n)
     exact smoothMixedIntegral_vadd_all hn _ fun i hi ↦ by
       rw [Function.update_of_ne (fun h ↦ hi (congrArg Fin.val h))]; exact hK
   have hR_vadd : smoothMixedIntegral hn1 A_R =
-      smoothMixedIntegral hn1 (fun i ↦ if i.1 = 0 then K else if i.1 = 1 then L else K) := by
-    have heq : A_R = fun i ↦ (if i.1 = 0 then -xK else if i.1 = 1 then -xL else -xK) +ᵥ
-        (if i.1 = 0 then K else if i.1 = 1 then L else K) := by
+      smoothMixedIntegral hn1 (fun i ↦ if i.val = 0 then K else if i.val = 1 then L else K) := by
+    have heq : A_R = fun i ↦ (if i.val = 0 then -xK else if i.val = 1 then -xL else -xK) +ᵥ
+        (if i.val = 0 then K else if i.val = 1 then L else K) := by
       funext i; dsimp only [A_R, K₀, L₀]; split_ifs <;> rfl
     rw [heq]
     exact smoothMixedIntegral_vadd_all hn _ fun i _ ↦ by split_ifs <;> assumption
@@ -424,7 +426,7 @@ private lemma exists_isC2Plus_smul_eq_add {n : ℕ} (hn : 2 ≤ n)
     have hp_mem : ((u : E), w) ∈ S2 :=
       ⟨norm_eq_of_mem_sphere u, hw_norm, by
         simp [w, real_inner_smul_right,
-          Submodule.mem_orthogonal_singleton_iff_inner_right.mp v.2]⟩
+          Submodule.mem_orthogonal_singleton_iff_inner_right.mp v.property]⟩
     have hM_lb : qM p₀ * ‖(v : E)‖ ^ 2 ≤
         ⟪fderiv ℝ (gradient M.innerSupportFun) (u : E) (v : E), (v : E)⟫ := by
       have h1 : qM p₀ ≤ qM ((u : E), w) := hp₀_min hp_mem
@@ -442,7 +444,7 @@ private lemma exists_isC2Plus_smul_eq_add {n : ℕ} (hn : 2 ≤ n)
           ((fderiv ℝ (gradient Y.innerSupportFun) (u : E)).le_opNorm _) (norm_nonneg _))
       have h2 : ‖fderiv ℝ (gradient Y.innerSupportFun) (u : E)‖ * ‖(v : E)‖ ^ 2 ≤
           B₂ * ‖(v : E)‖ ^ 2 :=
-        mul_le_mul_of_nonneg_right ((hC₂ u.1 u.2).trans (le_max_left C₂ 0)) (sq_nonneg _)
+        mul_le_mul_of_nonneg_right ((hC₂ u.val u.property).trans (le_max_left C₂ 0)) (sq_nonneg _)
       nlinarith
     have hhess_h : ⟪fderiv ℝ (gradient h) (u : E) (v : E), (v : E)⟫ =
         c * ⟪fderiv ℝ (gradient M.innerSupportFun) (u : E) (v : E), (v : E)⟫ -
@@ -483,7 +485,7 @@ private lemma smoothMixedIntegral_two_body_eq {n : ℕ} (hn : 2 ≤ n)
     {M Y : ConvexBody (EuclideanSpace ℝ (Fin n))} (hM : M.IsC2Plus) (hY : Y.IsC2Plus) :
     smoothMixedIntegral (by omega) (Function.update (fun _ ↦ M) ⟨0, by omega⟩ Y) =
       smoothMixedIntegral (by omega)
-        (fun i ↦ if i.1 = 0 then M else if i.1 = 1 then Y else M) := by
+        (fun i ↦ if i.val = 0 then M else if i.val = 1 then Y else M) := by
   have hn1 : 1 ≤ n := by omega
   obtain ⟨c, Z, hc_pos, hZ, hcM⟩ := exists_isC2Plus_smul_eq_add hn hM hY
   have hle_Y := smoothMixedIntegral_two_body_le hn hM hY
@@ -497,16 +499,16 @@ private lemma smoothMixedIntegral_two_body_eq {n : ℕ} (hn : 2 ≤ n)
       ← hcM, smoothMixedIntegral_update_smul_pos hn1 ⟨0, hn1⟩ hc_pos (fun h ↦ (h rfl).elim)]
     congr 2; funext i; by_cases hi : i = ⟨0, hn1⟩ <;> simp [hi]
   have hsum_R :
-      smoothMixedIntegral hn1 (fun i ↦ if i.1 = 0 then M else if i.1 = 1 then Y else M) +
-        smoothMixedIntegral hn1 (fun i ↦ if i.1 = 0 then M else if i.1 = 1 then Z else M) =
+      smoothMixedIntegral hn1 (fun i ↦ if i.val = 0 then M else if i.val = 1 then Y else M) +
+        smoothMixedIntegral hn1 (fun i ↦ if i.val = 0 then M else if i.val = 1 then Z else M) =
       c * smoothMixedIntegral hn1 (fun _ ↦ M) := by
     have hupd (X : ConvexBody (EuclideanSpace ℝ (Fin n))) :
-        (fun i : Fin n ↦ if i.1 = 0 then M else if i.1 = 1 then X else M) =
+        (fun i : Fin n ↦ if i.val = 0 then M else if i.val = 1 then X else M) =
           Function.update (fun _ ↦ M) ⟨1, hn⟩ X := by
       funext i; by_cases hi : i = ⟨1, hn⟩
       · subst hi; simp
       · rw [Function.update_of_ne hi]
-        have hi1 : i.1 ≠ 1 := fun h ↦ hi (Fin.ext h)
+        have hi1 : i.val ≠ 1 := fun h ↦ hi (Fin.ext h)
         simp [hi1]
     rw [hupd Y, hupd Z, ← smoothMixedIntegral_update_add hn1 ⟨1, hn⟩ (fun _ _ _ ↦ hM)
         (fun _ ↦ hY) (fun _ ↦ hZ),
@@ -611,17 +613,17 @@ private lemma smoothMixedIntegral_swap_zero_one_const_tail {n : ℕ} (hn : 2 ≤
     {Y A M : ConvexBody (EuclideanSpace ℝ (Fin n))}
     (hY : Y.IsC2Plus) (hA : A.IsC2Plus) (hM : M.IsC2Plus) :
     smoothMixedIntegral (by omega)
-        (fun i ↦ if i.1 = 0 then Y else if i.1 = 1 then A else M) =
+        (fun i ↦ if i.val = 0 then Y else if i.val = 1 then A else M) =
       smoothMixedIntegral (by omega)
-        (fun i ↦ if i.1 = 0 then A else if i.1 = 1 then Y else M) := by
+        (fun i ↦ if i.val = 0 then A else if i.val = 1 then Y else M) := by
   let E := EuclideanSpace ℝ (Fin n); have hn1 : 1 ≤ n := by omega
   by_cases hn2 : n = 2
   · subst hn2
-    have hL : (fun i : Fin 2 ↦ if i.1 = 0 then Y else if i.1 = 1 then A else M) =
+    have hL : (fun i : Fin 2 ↦ if i.val = 0 then Y else if i.val = 1 then A else M) =
         Function.update (fun _ ↦ A) ⟨0, hn1⟩ Y := by
       funext i; fin_cases i <;> simp
-    have hR : (fun i : Fin 2 ↦ if i.1 = 0 then A else if i.1 = 1 then Y else M) =
-        fun i : Fin 2 ↦ if i.1 = 0 then A else if i.1 = 1 then Y else A := by
+    have hR : (fun i : Fin 2 ↦ if i.val = 0 then A else if i.val = 1 then Y else M) =
+        fun i : Fin 2 ↦ if i.val = 0 then A else if i.val = 1 then Y else A := by
       funext i; fin_cases i <;> simp
     rw [hL, hR]
     exact smoothMixedIntegral_two_body_eq (by omega) hA hY
@@ -634,15 +636,16 @@ private lemma smoothMixedIntegral_swap_zero_one_const_tail {n : ℕ} (hn : 2 ≤
       have := congrArg Fin.val h; simp at this
     have hlin_rel (X Z : ConvexBody E) (hX : X.IsC2Plus) (hZ : Z.IsC2Plus) :
         ((n : ℝ) - 1) * smoothMixedIntegral hn1
-            (fun i ↦ if i.1 = 0 then X else if i.1 = 1 then Z else M) -
+            (fun i ↦ if i.val = 0 then X else if i.val = 1 then Z else M) -
           smoothMixedIntegral hn1
-            (fun i ↦ if i.1 = 0 then Z else if i.1 = 1 then X else M) =
+            (fun i ↦ if i.val = 0 then Z else if i.val = 1 then X else M) =
         ((n : ℝ) - 2) * smoothMixedIntegral hn1
-            (fun i ↦ if i.1 = 0 then M else if i.1 = 1 then X else if i.1 = 2 then Z else M) := by
+            (fun i ↦ if i.val = 0 then M else if i.val = 1 then X else if i.val =
+                2 then Z else M) := by
       let sL : Finset (Fin n) := Finset.univ.erase ⟨0, hn1⟩
       let BL : Fin n → ConvexBody E := Function.update (fun _ ↦ M) ⟨0, hn1⟩ X
       let sR : Finset (Fin n) := Finset.univ.erase ⟨1, hn⟩
-      let BR : Fin n → ConvexBody E := fun i ↦ if i.1 = 0 then M else if i.1 = 1 then X else M
+      let BR : Fin n → ConvexBody E := fun i ↦ if i.val = 0 then M else if i.val = 1 then X else M
       have hBL_c2 (i : Fin n) : (BL i).IsC2Plus := by
         by_cases hi : i = ⟨0, hn1⟩; · subst hi; simpa [BL] using hX
         · rw [show BL i = M from Function.update_of_ne hi _ _]; exact hM
@@ -658,20 +661,20 @@ private lemma smoothMixedIntegral_swap_zero_one_const_tail {n : ℕ} (hn : 2 ≤
             funext i; by_cases hi : i = ⟨0, hn1⟩; · subst hi; simp [sL, BL]
             · rw [Function.update_of_ne hi]; simp [sL, BL, hi]
           have h2 : (fun i ↦ if i ∈ sR then BR i + t • Z else BR i) =
-              fun i ↦ if i.1 = 0 then M + t • Z else if i.1 = 1 then X else M + t • Z := by
+              fun i ↦ if i.val = 0 then M + t • Z else if i.val = 1 then X else M + t • Z := by
             funext i; by_cases hi1 : i = ⟨1, hn⟩; · subst hi1; simp [sR, BR]
-            · have hv1 : i.1 ≠ 1 := fun h ↦ hi1 (Fin.ext h)
-              by_cases hi0 : i.1 = 0 <;> simp [sR, BR, hi1, hv1, hi0]
+            · have hv1 : i.val ≠ 1 := fun h ↦ hi1 (Fin.ext h)
+              by_cases hi0 : i.val = 0 <;> simp [sR, BR, hi1, hv1, hi0]
           rw [h1, h2]
           exact smoothMixedIntegral_two_body_eq hn (hM.add (hZ.smul ht)) hX)
       have hsumL : (∑ r ∈ sL, smoothMixedIntegral hn1
             (fun i ↦ if i ∈ ({r} : Finset _) then Z else BL i)) =
           ((n : ℝ) - 1) * smoothMixedIntegral hn1
-            (fun i ↦ if i.1 = 0 then X else if i.1 = 1 then Z else M) := by
+            (fun i ↦ if i.val = 0 then X else if i.val = 1 then Z else M) := by
         have hr_eq : ∀ r ∈ sL, smoothMixedIntegral hn1
             (fun i ↦ if i ∈ ({r} : Finset _) then Z else BL i) =
           smoothMixedIntegral hn1
-            (fun i ↦ if i.1 = 0 then X else if i.1 = 1 then Z else M) := by
+            (fun i ↦ if i.val = 0 then X else if i.val = 1 then Z else M) := by
           intro r hr
           have hr0 : r ≠ ⟨0, hn1⟩ := Finset.ne_of_mem_erase hr
           let σ : Equiv.Perm (Fin n) := Equiv.swap ⟨1, hn⟩ r
@@ -680,10 +683,10 @@ private lemma smoothMixedIntegral_swap_zero_one_const_tail {n : ℕ} (hn : 2 ≤
           congr 1; funext i; simp only [Function.comp_apply, Finset.mem_singleton]
           by_cases hi0 : i = ⟨0, hn1⟩
           · subst hi0; rw [hσ0]; simp [hr0.symm, BL]
-          · have hv0 : i.1 ≠ 0 := fun h ↦ hi0 (Fin.ext h)
+          · have hv0 : i.val ≠ 0 := fun h ↦ hi0 (Fin.ext h)
             by_cases hi1 : i = ⟨1, hn⟩
             · subst hi1; simp [σ]
-            · have hv1 : i.1 ≠ 1 := fun h ↦ hi1 (Fin.ext h)
+            · have hv1 : i.val ≠ 1 := fun h ↦ hi1 (Fin.ext h)
               by_cases hir : i = r
               · subst i; rw [show σ r = ⟨1, hn⟩ from Equiv.swap_apply_right _ _]
                 by_cases hr1 : (⟨1, hn⟩ : Fin n) = r
@@ -697,22 +700,23 @@ private lemma smoothMixedIntegral_swap_zero_one_const_tail {n : ℕ} (hn : 2 ≤
       have hsumR : (∑ r ∈ sR, smoothMixedIntegral hn1
             (fun i ↦ if i ∈ ({r} : Finset _) then Z else BR i)) =
           smoothMixedIntegral hn1
-            (fun i ↦ if i.1 = 0 then Z else if i.1 = 1 then X else M) +
+            (fun i ↦ if i.val = 0 then Z else if i.val = 1 then X else M) +
           ((n : ℝ) - 2) * smoothMixedIntegral hn1
-            (fun i ↦ if i.1 = 0 then M else if i.1 = 1 then X else if i.1 = 2 then Z else M) := by
+            (fun i ↦ if i.val = 0 then M else if i.val = 1 then X else if i.val =
+                2 then Z else M) := by
         have h0_mem : (⟨0, hn1⟩ : Fin n) ∈ sR := Finset.mem_erase.mpr ⟨h01, Finset.mem_univ _⟩
         rw [← Finset.add_sum_erase _ _ h0_mem]
         refine congrArg₂ (· + ·) ?_ ?_
         · congr 1; funext i; simp only [Finset.mem_singleton]
           by_cases hi0 : i = ⟨0, hn1⟩
           · subst hi0; simp
-          · have hv0 : i.1 ≠ 0 := fun h ↦ hi0 (Fin.ext h)
+          · have hv0 : i.val ≠ 0 := fun h ↦ hi0 (Fin.ext h)
             simp [hi0, hv0, BR]
         · have hr_eq : ∀ r ∈ sR.erase ⟨0, hn1⟩, smoothMixedIntegral hn1
               (fun i ↦ if i ∈ ({r} : Finset _) then Z else BR i) =
             smoothMixedIntegral hn1
-              (fun i ↦ if i.1 = 0 then M else if i.1 = 1 then X
-                else if i.1 = 2 then Z else M) := by
+              (fun i ↦ if i.val = 0 then M else if i.val = 1 then X
+                else if i.val = 2 then Z else M) := by
             intro r hr
             have hr0 : r ≠ ⟨0, hn1⟩ := Finset.ne_of_mem_erase hr
             have hr1 : r ≠ ⟨1, hn⟩ := Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hr)
@@ -723,13 +727,13 @@ private lemma smoothMixedIntegral_swap_zero_one_const_tail {n : ℕ} (hn : 2 ≤
             congr 1; funext i; simp only [Function.comp_apply, Finset.mem_singleton]
             by_cases hi0 : i = ⟨0, hn1⟩
             · subst hi0; rw [hσ0]; simp [hr0.symm, BR]
-            · have hv0 : i.1 ≠ 0 := fun h ↦ hi0 (Fin.ext h)
+            · have hv0 : i.val ≠ 0 := fun h ↦ hi0 (Fin.ext h)
               by_cases hi1 : i = ⟨1, hn⟩
               · subst hi1; rw [hσ1]; simp [hr1.symm, BR]
-              · have hv1 : i.1 ≠ 1 := fun h ↦ hi1 (Fin.ext h)
+              · have hv1 : i.val ≠ 1 := fun h ↦ hi1 (Fin.ext h)
                 by_cases hi2 : i = ⟨2, hn3⟩
                 · subst hi2; simp [σ, hv0, hv1]
-                · have hv2 : i.1 ≠ 2 := fun h ↦ hi2 (Fin.ext h)
+                · have hv2 : i.val ≠ 2 := fun h ↦ hi2 (Fin.ext h)
                   by_cases hir : i = r
                   · subst i; rw [show σ r = ⟨2, hn3⟩ from Equiv.swap_apply_right _ _]
                     have h2r : (⟨2, hn3⟩ : Fin n) ≠ r := Ne.symm hi2
@@ -747,9 +751,10 @@ private lemma smoothMixedIntegral_swap_zero_one_const_tail {n : ℕ} (hn : 2 ≤
     have h2 := hlin_rel A Y hA hY
     have hsym_tail :
         smoothMixedIntegral hn1
-          (fun i ↦ if i.1 = 0 then M else if i.1 = 1 then Y else if i.1 = 2 then A else M) =
+          (fun i ↦ if i.val = 0 then M else if i.val = 1 then Y else if i.val = 2 then A else M) =
         smoothMixedIntegral hn1
-          (fun i ↦ if i.1 = 0 then M else if i.1 = 1 then A else if i.1 = 2 then Y else M) := by
+          (fun i ↦ if i.val = 0 then M else if i.val = 1 then A else if i.val =
+              2 then Y else M) := by
       let σ : Equiv.Perm (Fin n) := Equiv.swap ⟨1, hn⟩ ⟨2, hn3⟩
       have hσ0 : σ ⟨0, hn1⟩ = ⟨0, hn1⟩ := Equiv.swap_apply_of_ne_of_ne h01 h02
       rw [← smoothMixedIntegral_comp_perm_fix_zero hn1 _ hσ0]
@@ -759,8 +764,8 @@ private lemma smoothMixedIntegral_swap_zero_one_const_tail {n : ℕ} (hn : 2 ≤
       · by_cases hi2 : i = ⟨2, hn3⟩
         · subst hi2; simp [σ]
         · rw [Equiv.swap_apply_of_ne_of_ne hi1 hi2]
-          have hv1 : i.1 ≠ 1 := fun h ↦ hi1 (Fin.ext h)
-          have hv2 : i.1 ≠ 2 := fun h ↦ hi2 (Fin.ext h)
+          have hv1 : i.val ≠ 1 := fun h ↦ hi1 (Fin.ext h)
+          have hv2 : i.val ≠ 2 := fun h ↦ hi2 (Fin.ext h)
           simp [hv1, hv2]
     rw [hsym_tail] at h1
     have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
@@ -777,33 +782,33 @@ private lemma smoothMixedIntegral_swap_zero_one {n : ℕ} (hn : 2 ≤ n)
       ∀ (G : Fin n → ConvexBody E) (M : ConvexBody E),
         (∀ i, (G i).IsC2Plus) → M.IsC2Plus →
         smoothMixedIntegral hn1
-          ((fun i : Fin n ↦ if 2 + k ≤ i.1 then M else G i) ∘
+          ((fun i : Fin n ↦ if 2 + k ≤ i.val then M else G i) ∘
             Equiv.swap ⟨0, hn1⟩ ⟨1, hn⟩) =
         smoothMixedIntegral hn1
-          (fun i : Fin n ↦ if 2 + k ≤ i.1 then M else G i) := by
+          (fun i : Fin n ↦ if 2 + k ≤ i.val then M else G i) := by
     intro k
     induction k with
     | zero =>
       intro _ G M hG hM
-      have hL : ((fun i : Fin n ↦ if 2 + 0 ≤ i.1 then M else G i) ∘
+      have hL : ((fun i : Fin n ↦ if 2 + 0 ≤ i.val then M else G i) ∘
           Equiv.swap ⟨0, hn1⟩ ⟨1, hn⟩) =
-          fun i : Fin n ↦ if i.1 = 0 then G ⟨1, hn⟩ else if i.1 = 1 then G ⟨0, hn1⟩ else M := by
+          fun i : Fin n ↦ if i.val = 0 then G ⟨1, hn⟩ else if i.val = 1 then G ⟨0, hn1⟩ else M := by
         funext i; rw [Function.comp_apply]
         by_cases h0 : i = ⟨0, hn1⟩; · subst h0; simp
         by_cases h1 : i = ⟨1, hn⟩; · subst h1; simp
         rw [Equiv.swap_apply_of_ne_of_ne h0 h1]
-        have hv0 : i.1 ≠ 0 := fun h ↦ h0 (Fin.ext h)
-        have hv1 : i.1 ≠ 1 := fun h ↦ h1 (Fin.ext h)
-        have hv2 : 2 + 0 ≤ i.1 := by omega
+        have hv0 : i.val ≠ 0 := fun h ↦ h0 (Fin.ext h)
+        have hv1 : i.val ≠ 1 := fun h ↦ h1 (Fin.ext h)
+        have hv2 : 2 + 0 ≤ i.val := by omega
         simp [hv0, hv1, hv2]
-      have hR : (fun i : Fin n ↦ if 2 + 0 ≤ i.1 then M else G i) =
-          fun i : Fin n ↦ if i.1 = 0 then G ⟨0, hn1⟩ else if i.1 = 1 then G ⟨1, hn⟩ else M := by
+      have hR : (fun i : Fin n ↦ if 2 + 0 ≤ i.val then M else G i) =
+          fun i : Fin n ↦ if i.val = 0 then G ⟨0, hn1⟩ else if i.val = 1 then G ⟨1, hn⟩ else M := by
         funext i
         by_cases h0 : i = ⟨0, hn1⟩; · subst h0; simp
         by_cases h1 : i = ⟨1, hn⟩; · subst h1; simp
-        have hv0 : i.1 ≠ 0 := fun h ↦ h0 (Fin.ext h)
-        have hv1 : i.1 ≠ 1 := fun h ↦ h1 (Fin.ext h)
-        have hv2 : 2 + 0 ≤ i.1 := by omega
+        have hv0 : i.val ≠ 0 := fun h ↦ h0 (Fin.ext h)
+        have hv1 : i.val ≠ 1 := fun h ↦ h1 (Fin.ext h)
+        have hv2 : 2 + 0 ≤ i.val := by omega
         simp [hv0, hv1, hv2]
       rw [hL, hR]
       exact smoothMixedIntegral_swap_zero_one_const_tail hn (hG ⟨1, hn⟩) (hG ⟨0, hn1⟩) hM
@@ -814,19 +819,19 @@ private lemma smoothMixedIntegral_swap_zero_one {n : ℕ} (hn : 2 ≤ n)
       have hZ : Z.IsC2Plus := hG r
       let F (X Y B : ConvexBody E) : Fin n → ConvexBody E :=
         Function.update
-          (fun i : Fin n ↦ if i.1 = 0 then X else if i.1 = 1 then Y
-            else if 2 + (k + 1) ≤ i.1 then M else G i)
+          (fun i : Fin n ↦ if i.val = 0 then X else if i.val = 1 then Y
+            else if 2 + (k + 1) ≤ i.val then M else G i)
           r B
-      let s_up : Finset (Fin n) := Finset.univ.filter (fun i ↦ 2 + k ≤ i.1)
+      let s_up : Finset (Fin n) := Finset.univ.filter (fun i ↦ 2 + k ≤ i.val)
       let B₀ (X Y : ConvexBody E) : Fin n → ConvexBody E :=
-        fun i ↦ if i.1 = 0 then X else if i.1 = 1 then Y else if 2 + k ≤ i.1 then M else G i
+        fun i ↦ if i.val = 0 then X else if i.val = 1 then Y else if 2 + k ≤ i.val then M else G i
       have hB₀_c2 (X Y : ConvexBody E) (hX : X.IsC2Plus) (hY : Y.IsC2Plus) (i : Fin n) :
           (B₀ X Y i).IsC2Plus := by
         dsimp only [B₀]; split_ifs <;> [exact hX; exact hY; exact hM; exact hG i]
       have hc1 (X Y : ConvexBody E) (a : Fin n) (ha : a ∈ s_up) :
           smoothMixedIntegral hn1 (fun i ↦ if i ∈ ({a} : Finset _) then Z else B₀ X Y i) =
             smoothMixedIntegral hn1 (F X Y Z) := by
-        have ha_ge : 2 + k ≤ a.1 := (Finset.mem_filter.mp ha).2
+        have ha_ge : 2 + k ≤ a.val := (Finset.mem_filter.mp ha).2
         let σ : Equiv.Perm (Fin n) := Equiv.swap r a
         have hσ0 : σ ⟨0, hn1⟩ = ⟨0, hn1⟩ :=
           Equiv.swap_apply_of_ne_of_ne
@@ -836,21 +841,21 @@ private lemma smoothMixedIntegral_swap_zero_one {n : ℕ} (hn : 2 ≤ n)
         congr 1; funext i; simp only [Function.comp_apply, Finset.mem_singleton]
         by_cases hir : i = r
         · subst hir; simp [σ, F]
-        · have hvr : i.1 ≠ 2 + k := fun h ↦ hir (Fin.ext h)
+        · have hvr : i.val ≠ 2 + k := fun h ↦ hir (Fin.ext h)
           dsimp only [F]; rw [Function.update_of_ne hir]
           by_cases hia : i = a
           · subst i; rw [show σ a = r from Equiv.swap_apply_right _ _]
             have har : r ≠ a := Ne.symm hir
-            have hv0 : a.1 ≠ 0 := by omega
-            have hv1 : a.1 ≠ 1 := by omega
-            have hv_ge : 2 + (k + 1) ≤ a.1 := by omega
+            have hv0 : a.val ≠ 0 := by omega
+            have hv1 : a.val ≠ 1 := by omega
+            have hv_ge : 2 + (k + 1) ≤ a.val := by omega
             have hr1 : 2 + k ≠ 1 := by omega
             simp [har, B₀, r, hr1, hv0, hv1, hv_ge]
           · rw [Equiv.swap_apply_of_ne_of_ne hir hia]
             simp only [hia, ↓reduceIte, B₀]
-            by_cases h0 : i.1 = 0; · simp [h0]
-            by_cases h1 : i.1 = 1; · simp [h1]
-            have hiff : (2 + k ≤ i.1) ↔ (2 + (k + 1) ≤ i.1) := by omega
+            by_cases h0 : i.val = 0; · simp [h0]
+            by_cases h1 : i.val = 1; · simp [h1]
+            have hiff : (2 + k ≤ i.val) ↔ (2 + (k + 1) ≤ i.val) := by omega
             simp [h0, h1, hiff]
       have hd_eq := sum_singleton_eq_of_powerset_poly_eq s_up s_up
         (fun J ↦ smoothMixedIntegral hn1
@@ -870,14 +875,14 @@ private lemma smoothMixedIntegral_swap_zero_one {n : ℕ} (hn : 2 ≤ n)
           · by_cases h0 : i = ⟨0, hn1⟩; · subst h0; simp [hnot1]
             by_cases h1 : i = ⟨1, hn⟩; · subst h1; simp [hnot0]; omega
             rw [Equiv.swap_apply_of_ne_of_ne h0 h1]
-            have hv0 : i.1 ≠ 0 := fun h ↦ h0 (Fin.ext h)
-            have hv1 : i.1 ≠ 1 := fun h ↦ h1 (Fin.ext h)
-            by_cases hge : 2 + k ≤ i.1 <;> simp [hv0, hv1, hge]
+            have hv0 : i.val ≠ 0 := fun h ↦ h0 (Fin.ext h)
+            have hv1 : i.val ≠ 1 := fun h ↦ h1 (Fin.ext h)
+            by_cases hge : 2 + k ≤ i.val <;> simp [hv0, hv1, hge]
           · by_cases h0 : i = ⟨0, hn1⟩; · subst h0; simp [hnot0]
             by_cases h1 : i = ⟨1, hn⟩; · subst h1; simp [hnot1]
-            have hv0 : i.1 ≠ 0 := fun h ↦ h0 (Fin.ext h)
-            have hv1 : i.1 ≠ 1 := fun h ↦ h1 (Fin.ext h)
-            by_cases hge : 2 + k ≤ i.1 <;> simp [hv0, hv1, hge])
+            have hv0 : i.val ≠ 0 := fun h ↦ h0 (Fin.ext h)
+            have hv1 : i.val ≠ 1 := fun h ↦ h1 (Fin.ext h)
+            by_cases hge : 2 + k ≤ i.val <;> simp [hv0, hv1, hge])
       rw [Finset.sum_congr rfl (hc1 (G ⟨1, hn⟩) (G ⟨0, hn1⟩)),
         Finset.sum_congr rfl (hc1 (G ⟨0, hn1⟩) (G ⟨1, hn⟩)),
         Finset.sum_const, Finset.sum_const, nsmul_eq_mul, nsmul_eq_mul] at hd_eq
@@ -897,28 +902,28 @@ private lemma smoothMixedIntegral_swap_zero_one {n : ℕ} (hn : 2 ≤ n)
           have hr1 : r ≠ ⟨1, hn⟩ := fun h ↦ by
             have := congrArg Fin.val h; dsimp [r] at this; omega
           rw [Equiv.swap_apply_of_ne_of_ne hr0 hr1, Function.update_self]
-          have hnot : ¬(2 + (k + 1) ≤ r.1) := by dsimp [r]; omega
+          have hnot : ¬(2 + (k + 1) ≤ r.val) := by dsimp [r]; omega
           simp [hnot, Z]
         · rw [Function.update_of_ne hir]
           by_cases h0 : i = ⟨0, hn1⟩; · subst h0; simp [hnot1']
           by_cases h1 : i = ⟨1, hn⟩; · subst h1; simp [hnot0']
           rw [Equiv.swap_apply_of_ne_of_ne h0 h1]
-          have hv0 : i.1 ≠ 0 := fun h ↦ h0 (Fin.ext h)
-          have hv1 : i.1 ≠ 1 := fun h ↦ h1 (Fin.ext h)
+          have hv0 : i.val ≠ 0 := fun h ↦ h0 (Fin.ext h)
+          have hv1 : i.val ≠ 1 := fun h ↦ h1 (Fin.ext h)
           simp [hv0, hv1]
       · by_cases hir : i = r
         · subst hir; rw [Function.update_self]
-          have hnot : ¬(2 + (k + 1) ≤ r.1) := by dsimp [r]; omega
+          have hnot : ¬(2 + (k + 1) ≤ r.val) := by dsimp [r]; omega
           simp [hnot, Z]
         · rw [Function.update_of_ne hir]
           by_cases h0 : i = ⟨0, hn1⟩; · subst h0; simp [hnot0']
           by_cases h1 : i = ⟨1, hn⟩; · subst h1; simp [hnot1']
-          have hv0 : i.1 ≠ 0 := fun h ↦ h0 (Fin.ext h)
-          have hv1 : i.1 ≠ 1 := fun h ↦ h1 (Fin.ext h)
+          have hv0 : i.val ≠ 0 := fun h ↦ h0 (Fin.ext h)
+          have hv1 : i.val ≠ 1 := fun h ↦ h1 (Fin.ext h)
           simp [hv0, hv1]
   have hfull := hrec (n - 2) le_rfl T (T ⟨0, hn1⟩) hT (hT ⟨0, hn1⟩)
-  have heqT : (fun i : Fin n ↦ if 2 + (n - 2) ≤ i.1 then T ⟨0, hn1⟩ else T i) = T := by
-    funext i; have : ¬(2 + (n - 2) ≤ i.1) := by omega
+  have heqT : (fun i : Fin n ↦ if 2 + (n - 2) ≤ i.val then T ⟨0, hn1⟩ else T i) = T := by
+    funext i; have : ¬(2 + (n - 2) ≤ i.val) := by omega
     simp [this]
   rwa [heqT] at hfull
 
@@ -952,8 +957,8 @@ private lemma smoothMixedIntegral_comp_perm {n : ℕ} (hn : 1 ≤ n)
     subst hn1
     congr 1; funext i; rw [Function.comp_apply, Subsingleton.elim (σ i) i]
 
-/-- **Smooth Mixed-Volume Spherical Integral Formula** (`\label{thm:mv-basic-properties}` (i)):
-for `1 ≤ n` and `C²_+` convex bodies `K : Fin n → ConvexBody (EuclideanSpace ℝ (Fin n))`,
+/-- **Smooth Mixed-Volume Spherical Integral Formula** ( (i)):
+for `1 ≤ n` and `C²_+` convex bodies `K: Fin n → ConvexBody (EuclideanSpace ℝ (Fin n))`,
 $$V(K_1, \dots, K_n) = \frac{1}{n} \int_{S^{n-1}} h_{K_1}(u)
   D\bigl(H_{K_2}(u), \dots, H_{K_n}(u)\bigr)\, d\sigma(u).$$ -/
 theorem IsC2Plus.mixedVolume_eq_integral {n : ℕ} (hn : 1 ≤ n)
@@ -1007,7 +1012,7 @@ private lemma continuous_innerSupportFun_sphere {n : ℕ}
     funext fun u ↦ innerSupportFun_eq_supportFun_toDual B (u : E)
   rw [hfn]
   exact hlip.continuous.comp
-    ((InnerProductSpace.toDual ℝ E).continuous.comp continuous_subtype_val)
+    ((InnerProductSpace.toDual ℝ E).continuous.comp continuous_subtypeVal)
 
 private lemma tendsto_sphere_integral_innerSupportFun_mul {n : ℕ}
     {A : ℕ → ConvexBody (EuclideanSpace ℝ (Fin n))}
@@ -1057,12 +1062,12 @@ private lemma tendsto_sphere_integral_innerSupportFun_mul {n : ℕ}
       exact (abs_innerSupportFun_sub_le_dist _ _ u).trans_lt (hN (k + N₀) (by omega))⟩
 
 /-- **Mixed-Volume Spherical Integral Formula with One Nonsmooth Body**
-(`\label{thm:mv-basic-properties}` (i)): for `1 ≤ n`, if `K i` is `C²_+` for every `i.1 ≠ 0` while
+( (i)): for `1 ≤ n`, if `K i` is `C²_+` for every `i.1 ≠ 0` while
 `K ⟨0, hn⟩` is an arbitrary convex body, the spherical mixed-discriminant integral formula still
 holds. -/
 theorem mixedVolume_eq_integral_of_isC2Plus {n : ℕ} (hn : 1 ≤ n)
     {K : Fin n → ConvexBody (EuclideanSpace ℝ (Fin n))}
-    (hK : ∀ i : Fin n, i.1 ≠ 0 → (K i).IsC2Plus) :
+    (hK : ∀ i : Fin n, i.val ≠ 0 → (K i).IsC2Plus) :
     mixedVolume K =
       (1 / (n : ℝ)) *
         ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
@@ -1075,7 +1080,7 @@ theorem mixedVolume_eq_integral_of_isC2Plus {n : ℕ} (hn : 1 ≤ n)
   have hex (k : ℕ) : ∃ A : ConvexBody E, A.IsC2Plus ∧ dist A (K ⟨0, hn⟩) < ((k : ℝ) + 1)⁻¹ :=
     exists_isC2Plus_dist_lt (K ⟨0, hn⟩) (by positivity)
   choose A hA_c2 hA_dist using hex
-  let K_seq (k : ℕ) : Fin n → ConvexBody E := fun i ↦ if i.1 = 0 then A k else K i
+  let K_seq (k : ℕ) : Fin n → ConvexBody E := fun i ↦ if i.val = 0 then A k else K i
   have hK_seq_c2 (k : ℕ) (i : Fin n) : (K_seq k i).IsC2Plus := by
     dsimp only [K_seq]; split_ifs with hi
     · exact hA_c2 k
@@ -1090,18 +1095,18 @@ theorem mixedVolume_eq_integral_of_isC2Plus {n : ℕ} (hn : 1 ≤ n)
     exact this.le
   have hK_lim : Tendsto K_seq atTop (𝓝 K) := by
     rw [tendsto_pi_nhds]; intro i; dsimp only [K_seq]
-    by_cases hi : i.1 = 0
+    by_cases hi : i.val = 0
     · have hi0 : i = ⟨0, hn⟩ := Fin.ext hi; subst hi0; simpa using hA_lim
     · simp only [hi, ↓reduceIte]; exact tendsto_const_nhds
   have hLHS : Tendsto (fun k : ℕ ↦ mixedVolume (K_seq k)) atTop (𝓝 (mixedVolume K)) :=
     continuous_mixedVolume.continuousAt.tendsto.comp hK_lim
-  let F_tail : Fin (n - 1) → E → ℝ := fun r ↦ (K ⟨r.1 + 1, by omega⟩).innerSupportFun
+  let F_tail : Fin (n - 1) → E → ℝ := fun r ↦ (K ⟨r.val + 1, by omega⟩).innerSupportFun
   let D_fn (u : S) : ℝ :=
     LinearMap.mixedDiscriminant
       (fun j ↦ tangentialHessian (F_tail (finCongr (finrank_orth_span_sphere hn u) j)) (u : E))
   have hD_cont : Continuous D_fn :=
     continuous_mixedDiscriminant_tangentialHessian hn
-      (fun r ↦ (isC2Plus_iff.mp (hK ⟨r.1 + 1, by omega⟩ (by simp))).1)
+      (fun r ↦ (isC2Plus_iff.mp (hK ⟨r.val + 1, by omega⟩ (by simp))).1)
       (fun r x c hc ↦ (K _).innerSupportFun_smul_of_nonneg x hc)
   have hD_eq (u : S) : D_fn u =
       LinearMap.mixedDiscriminant

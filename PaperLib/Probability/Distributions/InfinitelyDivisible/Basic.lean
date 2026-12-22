@@ -81,6 +81,11 @@ measurable additive monoids, groups, and real inner product spaces:
   `PaperLib.ProbabilityTheory.isInfinitelyDivisible_compoundPoisson_dirac_one`,
   `PaperLib.ProbabilityTheory.exists_isInfinitelyDivisible_not_separated`,
   `PaperLib.ProbabilityTheory.exists_diffusePart_eq_zero_convolutionPower_zero`.
+
+## References
+
+* I. A. Alexeev, A. A. Khartov, *Spectral representations of characteristic functions of
+  discrete probability laws*, arXiv:2101.06038 (2021) (source licensed under CC0 1.0).
 -/
 
 public section

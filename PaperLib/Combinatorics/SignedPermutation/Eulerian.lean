@@ -30,6 +30,11 @@ and strict positivity $E^B_{n, k} > 0$ for all $0 \le k \le n$.
 - `SignedPerm.eulerianB_pos_of_le`, `SignedPerm.eulerianB_pos_iff`,
   `SignedPerm.eulerianB_eq_zero_iff`: strict positivity $0 < E^B_{n, k}$ for $k \le n$ and exact
   support characterization of the type-$B$ Eulerian triangle.
+
+## References
+
+* Eli Bagno, David Garber, *Type-B analogue of Bell numbers using Rota's Umbral calculus
+  approach*, arXiv:2406.16393 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

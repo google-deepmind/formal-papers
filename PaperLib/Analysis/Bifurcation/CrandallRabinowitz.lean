@@ -29,6 +29,11 @@ branch.
   `Bifurcation.IsCrandallRabinowitzAt.isBifurcationPoint`,
   `Bifurcation.eventuallyEq_of_crandallRabinowitz_branch`,
   `Bifurcation.exists_crandallRabinowitz_branch_planarTranscriticalMap`.
+
+## References
+
+* Dawit Denu, Sedar Ngoma, Rachidi B. Salako, *Analysis of a time-delayed HIV/AIDS epidemic
+  model with education campaigns*, arXiv:2101.05925 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -225,7 +230,7 @@ along `crandallRabinowitzState`. -/
   rw [crandallRabinowitzState_def, map_add, map_smul, map_smul,
     crandallRabinowitzDomDual_apply_self,
     crandallRabinowitzDomDual_apply_of_mem h.ne_zero hZ_cl hZ_compl
-      (crandallRabinowitzCompl hU hmem hk hF h hZ_cl hZ_compl s).2]
+      (crandallRabinowitzCompl hU hmem hk hF h hZ_cl hZ_compl s).property]
   simp
 
 /-- For every nonzero amplitude $s \ne 0$, `crandallRabinowitzState` is nonzero. -/
@@ -495,7 +500,7 @@ theorem eventuallyEq_of_crandallRabinowitz_branch {F : ℝ × E → Y} {U : Set 
   let γ₁ : ℝ → ℝ × E := fun s ↦ (μ₁ s, s • v₀ + s • (z₁ s : E))
   have hγ₁_cont : ContinuousAt γ₁ 0 := hμ₁_cont.prodMk
     ((continuousAt_id.smul continuousAt_const).add
-      (continuousAt_id.smul (continuous_subtype_val.continuousAt.comp hz₁_cont)))
+      (continuousAt_id.smul (continuous_subtypeVal.continuousAt.comp hz₁_cont)))
   have hγ₁_W : ∀ᶠ s in 𝓝 (0 : ℝ), γ₁ s ∈ W :=
     hγ₁_cont.preimage_mem_nhds (by simpa [γ₁, hμ₁_0, hz₁_0] using hW_open.mem_nhds hmW)
   have hpunc : ∀ᶠ s in 𝓝[≠] (0 : ℝ), μ₁ s = μ s ∧ z₁ s = z s := by
@@ -503,7 +508,7 @@ theorem eventuallyEq_of_crandallRabinowitz_branch {F : ℝ × E → Y} {U : Set 
     have hmem_zero : γ₁ s ∈ {q ∈ W | F q = 0} := ⟨hsW, hsF⟩
     rw [hset] at hmem_zero
     have hφ_γ₁ : φ₀ (γ₁ s).2 = s := by
-      simp [γ₁, φ₀, crandallRabinowitzDomDual_apply_of_mem h.ne_zero hZ_cl hZ_compl (z₁ s).2]
+      simp [γ₁, φ₀, crandallRabinowitzDomDual_apply_of_mem h.ne_zero hZ_cl hZ_compl (z₁ s).property]
     rcases hmem_zero with ⟨_, hy0⟩ | ⟨t, _, ht_eq⟩
     · exfalso; rw [hy0, map_zero] at hφ_γ₁; exact hs_ne hφ_γ₁.symm
     · have hst : t = s := by

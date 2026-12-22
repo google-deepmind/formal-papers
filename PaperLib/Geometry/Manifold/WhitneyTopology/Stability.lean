@@ -47,6 +47,11 @@ characterizations, unconditional base cases, and concrete nontrivial witnesses o
 - Concrete witnesses on `ℝ → ℝ`: `Manifold.isSmoothlyStable_id_real`,
   `Manifold.isTopologicallyStable_id_real`, `Manifold.not_isTopologicallyStable_zero_real`,
   `Manifold.not_isSmoothlyStable_zero_real`.
+
+## References
+
+* Shunsuke Ichiki, *Non-density of $C^0$-stable mappings on non-compact manifolds*,
+  arXiv:2301.01553 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -330,15 +335,15 @@ private theorem exists_open_nhds_forall_iff_exists_jetBasicOpen
 
 private theorem exists_open_nhds_properSmoothMap_iff [SigmaCompactSpace N]
     (P : C^∞⟮IM, M; IN, N⟯ → Prop) (f : ProperSmoothMap IM IN M N) :
-    (∃ U : Set C^∞⟮IM, M; IN, N⟯, IsOpen U ∧ f.1 ∈ U ∧ ∀ g ∈ U, P g) ↔
-      ∃ U : Set (ProperSmoothMap IM IN M N), IsOpen U ∧ f ∈ U ∧ ∀ g ∈ U, P g.1 := by
+    (∃ U : Set C^∞⟮IM, M; IN, N⟯, IsOpen U ∧ f.val ∈ U ∧ ∀ g ∈ U, P g) ↔
+      ∃ U : Set (ProperSmoothMap IM IN M N), IsOpen U ∧ f ∈ U ∧ ∀ g ∈ U, P g.val := by
   constructor
   · rintro ⟨U, hU, hfU, hP⟩
-    exact ⟨Subtype.val ⁻¹' U, hU.preimage continuous_subtype_val, hfU, fun g hg ↦ hP g.1 hg⟩
+    exact ⟨Subtype.val ⁻¹' U, hU.preimage continuous_subtypeVal, hfU, fun g hg ↦ hP g.val hg⟩
   · rintro ⟨U, hU, hfU, hP⟩
     obtain ⟨W, hW, rfl⟩ := isOpen_induced_iff.mp hU
     refine ⟨W ∩ { g : C^∞⟮IM, M; IN, N⟯ | IsProperMap g },
-      hW.inter isOpen_setOf_isProperMap, ⟨hfU, f.2⟩, fun g ⟨hgW, hg_prop⟩ ↦ ?_⟩
+      hW.inter isOpen_setOf_isProperMap, ⟨hfU, f.property⟩, fun g ⟨hgW, hg_prop⟩ ↦ ?_⟩
     exact hP ⟨g, hg_prop⟩ hgW
 
 /-- Basis characterization of `Manifold.IsTopologicallyStable`: `f` is topologically stable
@@ -368,9 +373,9 @@ topologically stable in `C^∞⟮IM, M; IN, N⟯` if and only if it is topologic
 subspace `ProperSmoothMap IM IN M N`. -/
 theorem isTopologicallyStable_properSmoothMap_iff [SigmaCompactSpace N]
     (f : ProperSmoothMap IM IN M N) :
-    IsTopologicallyStable IM IN f.1 ↔
+    IsTopologicallyStable IM IN f.val ↔
       ∃ U : Set (ProperSmoothMap IM IN M N),
-        IsOpen U ∧ f ∈ U ∧ ∀ g ∈ U, AreTopologicallyEquivalent (f.1 : M → N) g.1 := by
+        IsOpen U ∧ f ∈ U ∧ ∀ g ∈ U, AreTopologicallyEquivalent (f.val : M → N) g.val := by
   rw [isTopologicallyStable_def]
   exact exists_open_nhds_properSmoothMap_iff _ f
 
@@ -379,9 +384,9 @@ stable in `C^∞⟮IM, M; IN, N⟯` if and only if it is smoothly stable inside 
 `ProperSmoothMap IM IN M N`. -/
 theorem isSmoothlyStable_properSmoothMap_iff [SigmaCompactSpace N]
     (f : ProperSmoothMap IM IN M N) :
-    IsSmoothlyStable IM IN f.1 ↔
+    IsSmoothlyStable IM IN f.val ↔
       ∃ U : Set (ProperSmoothMap IM IN M N),
-        IsOpen U ∧ f ∈ U ∧ ∀ g ∈ U, AreSmoothlyEquivalent IM IN ∞ (f.1 : M → N) g.1 := by
+        IsOpen U ∧ f ∈ U ∧ ∀ g ∈ U, AreSmoothlyEquivalent IM IN ∞ (f.val : M → N) g.val := by
   rw [isSmoothlyStable_def]
   exact exists_open_nhds_properSmoothMap_iff _ f
 

@@ -40,6 +40,11 @@ proved completely under standard Lean axioms:
   `Finset.val_add_val_eq_iff_union_symmDiff`, `Finset.sum_val_compLe_nsmul`.
 - `Multiset.sortedConcat_example_witness`, `Multiset.compLe_witness`,
   `Multiset.not_compLe_incomparable_witness`, `Multiset.not_compLe_card_ne_witness`.
+
+## References
+
+* Ethan Partida, *Shifted and Threshold Matroids*, arXiv:2408.07810 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

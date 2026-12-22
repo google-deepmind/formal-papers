@@ -6,7 +6,7 @@ public import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
 
-import Mathlib.Analysis.Convex.Join
+import TauCeti.Analysis.Convex.KreinMilman
 
 /-!
 # Gelfand Integration, Weak-$*$ Measurability, and Weak-$*$ Compact Convex Hulls
@@ -17,8 +17,7 @@ graph theorem, and the weak-$*$ closed convex mean-value theorem.
 
 ## Main declarations
 
-- `isCompact_convexHull_iUnion`, `extremePoints_closure_convexHull_subset`: compactness of finite
-  convex hulls of compact convex sets and Milman's converse to Krein–Milman.
+- `extremePoints_closure_convexHull_subset`: Milman's converse to Krein–Milman.
 - `WeakDual.eval`, `WeakDual.evalStrongDualEquiv`, `WeakDual.isCompact_closure_convexHull`,
   `WeakDual.extremePoints_closure_convexHull_subset`: weak-$*$ evaluation duality and compact hulls.
 - `WeakDual.cylindricalMeasurableSpace`, `MeasureTheory.IsWeakStarScalarlyMeasurable`,
@@ -34,79 +33,18 @@ graph theorem, and the weak-$*$ closed convex mean-value theorem.
 
 section MilmanConverse
 
-open Set Filter Function
-open scoped Topology
+open Set
 
 variable {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F]
   [IsTopologicalAddGroup F] [ContinuousSMul ℝ F]
-
-private lemma isCompact_convexHull_union {s t : Set F} (hs : Convex ℝ s) (ht : Convex ℝ t)
-    (hsc : IsCompact s) (htc : IsCompact t) : IsCompact (convexHull ℝ (s ∪ t)) := by
-  rcases s.eq_empty_or_nonempty with rfl | hs₀
-  · simpa [ht.convexHull_eq] using htc
-  rcases t.eq_empty_or_nonempty with rfl | ht₀
-  · simpa [hs.convexHull_eq] using hsc
-  have heq : convexJoin ℝ s t =
-      (fun p : ℝ × F × F ↦ p.2.1 + p.1 • (p.2.2 - p.2.1)) '' (Icc 0 1 ×ˢ s ×ˢ t) := by
-    ext z; simp only [mem_convexJoin, segment_eq_image', mem_image, Prod.exists, mem_prod]
-    exact ⟨fun ⟨x, hx, y, hy, θ, hθ, h⟩ ↦ ⟨θ, x, y, ⟨hθ, hx, hy⟩, h⟩,
-      fun ⟨θ, x, y, ⟨hθ, hx, hy⟩, h⟩ ↦ ⟨x, hx, y, hy, θ, hθ, h⟩⟩
-  rw [hs.convexHull_union ht hs₀ ht₀, heq]
-  exact (isCompact_Icc.prod (hsc.prod htc)).image (by fun_prop)
-
-/-- The convex hull of a finite indexed union of compact convex sets in a real TVS is compact. -/
-theorem isCompact_convexHull_iUnion {ι : Type*} [Finite ι] {K : ι → Set F}
-    (hconv : ∀ i, Convex ℝ (K i)) (hcomp : ∀ i, IsCompact (K i)) :
-    IsCompact (convexHull ℝ (⋃ i, K i)) := by
-  classical
-  cases nonempty_fintype ι
-  suffices ∀ s : Finset ι, IsCompact (convexHull ℝ (⋃ i ∈ s, K i)) by simpa using this Finset.univ
-  intro s; refine Finset.induction_on s (by simp) fun a s _ ih ↦ ?_
-  rw [Finset.set_biUnion_insert, ← convexHull_convexHull_union_right]
-  exact isCompact_convexHull_union (hconv a) (convex_convexHull ℝ _) (hcomp a) ih
 
 /-- **Milman's Theorem** (converse to Krein–Milman): in a Hausdorff locally convex real topological
 vector space, if $A$ and $\overline{\mathrm{co}}(A)$ are compact, then
 $\mathrm{ex}\,\overline{\mathrm{co}}(A) \subseteq A$. -/
 theorem extremePoints_closure_convexHull_subset [LocallyConvexSpace ℝ F] [T2Space F] {A : Set F}
     (hA : IsCompact A) (hK : IsCompact (closure (convexHull ℝ A))) :
-    (closure (convexHull ℝ A)).extremePoints ℝ ⊆ A := by
-  rcases A.eq_empty_or_nonempty with rfl | _; · simp
-  intro x₀ hx₀; rw [← hA.isClosed.closure_eq, mem_closure_iff_nhds]; intro U hU
-  have hpre : (fun v : F ↦ x₀ - v) ⁻¹' U ∈ 𝓝 (0 : F) :=
-    (continuous_const.sub continuous_id).continuousAt.preimage_mem_nhds (by simpa using hU)
-  obtain ⟨W, ⟨hW_nhds, hW_closed⟩, hW_sub⟩ := (closed_nhds_basis (0 : F)).mem_iff.mp hpre
-  obtain ⟨V₀, ⟨hV₀_nhds, hV₀_conv⟩, hV₀_sub⟩ :=
-    (LocallyConvexSpace.convex_basis_zero ℝ F).mem_iff.mp hW_nhds
-  let V : Set F := closure V₀
-  have hV_sub : V ⊆ (fun v : F ↦ x₀ - v) ⁻¹' U := (closure_minimal hV₀_sub hW_closed).trans hW_sub
-  have h0_int : (0 : F) ∈ interior V₀ := mem_interior_iff_mem_nhds.mpr hV₀_nhds
-  obtain ⟨s, hs_cov⟩ := hA.elim_finite_subcover (fun a : A ↦ (a.1 + ·) '' interior V₀)
-    (fun a ↦ (isOpenMap_add_left a.1) _ isOpen_interior)
-    (fun a ha ↦ mem_iUnion.mpr ⟨⟨a, ha⟩, 0, h0_int, by simp⟩)
-  let K : s → Set F := fun i ↦ closure (convexHull ℝ (A ∩ ((i.1.1 + ·) '' V)))
-  have hK_sub_cl : ∀ i : s, K i ⊆ closure (convexHull ℝ A) := fun _ ↦
-    closure_mono (convexHull_mono inter_subset_left)
-  have hK_comp : ∀ i : s, IsCompact (K i) := fun i ↦
-    hK.of_isClosed_subset isClosed_closure (hK_sub_cl i)
-  have hK_sub_trans : ∀ i : s, K i ⊆ (i.1.1 + ·) '' V := fun i ↦ by
-    have htr_conv : Convex ℝ ((i.1.1 + ·) '' V) := by
-      rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ a b ha hb hab
-      refine ⟨a • x + b • y, hV₀_conv.closure hx hy ha hb hab, ?_⟩
-      dsimp only; linear_combination (norm := module) -hab • i.1.1
-    exact closure_minimal (convexHull_min inter_subset_right htr_conv)
-      ((Homeomorph.addLeft i.1.1).isClosedMap _ isClosed_closure)
-  have h_hull_eq : convexHull ℝ (⋃ i : s, K i) = closure (convexHull ℝ A) := by
-    refine Subset.antisymm
-      (convexHull_min (iUnion_subset hK_sub_cl) (convex_convexHull ℝ A).closure) ?_
-    have hC_comp := isCompact_convexHull_iUnion (fun _ ↦ (convex_convexHull ℝ _).closure) hK_comp
-    refine closure_minimal (convexHull_min (fun a ha ↦ ?_) (convex_convexHull ℝ _)) hC_comp.isClosed
-    obtain ⟨i, hi_s, v, hv, rfl⟩ := mem_iUnion₂.mp (hs_cov ha)
-    exact subset_convexHull ℝ _ (mem_iUnion.mpr ⟨⟨i, hi_s⟩, subset_closure
-      (subset_convexHull ℝ _ ⟨ha, v, subset_closure (interior_subset hv), rfl⟩)⟩)
-  obtain ⟨i, hxi⟩ := mem_iUnion.mp (extremePoints_convexHull_subset (h_hull_eq ▸ hx₀))
-  obtain ⟨v, hvV, hv_eq⟩ := hK_sub_trans i hxi
-  exact ⟨i.1.1, (show x₀ - v = i.1.1 by rw [← hv_eq, add_sub_cancel_right]) ▸ hV_sub hvV, i.1.2⟩
+    (closure (convexHull ℝ A)).extremePoints ℝ ⊆ A :=
+  (TauCeti.extremePoints_closure_convexHull_subset_closure hK).trans hA.isClosed.closure_eq.subset
 
 end MilmanConverse
 
@@ -117,10 +55,11 @@ section EvalAndDuality
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
 
 /-- Evaluation at $x \in E$ as a continuous linear functional on `WeakDual ℝ E`. -/
-noncomputable def eval (x : E) : WeakDual ℝ E →L[ℝ] ℝ := WeakBilin.eval (topDualPairing ℝ E) x
+noncomputable def eval (x : E) : WeakDual ℝ E →L[ℝ] ℝ :=
+  LinearMap.IsWeak.eval (WeakDual.pairing ℝ E) x
 
 /-- Definitional equation for `WeakDual.eval`. -/
-lemma eval_def (x : E) : eval x = WeakBilin.eval (topDualPairing ℝ E) x := rfl
+lemma eval_def (x : E) : eval x = LinearMap.IsWeak.eval (WeakDual.pairing ℝ E) x := rfl
 
 /-- Pointwise extensionality for elements of `WeakDual ℝ E`. -/
 @[ext (iff := false)]
@@ -160,19 +99,21 @@ variable [SeparatingDual ℝ E]
 
 /-- Canonical linear equivalence identifying $E$ with the topological dual of `WeakDual ℝ E`. -/
 noncomputable def evalStrongDualEquiv : E ≃ₗ[ℝ] (WeakDual ℝ E →L[ℝ] ℝ) :=
-  LinearMap.rightDualEquiv (topDualPairing ℝ E) <|
-    LinearMap.separatingRight_iff_linear_flip_nontrivial.mpr fun _ hx ↦
-      SeparatingDual.eq_zero_of_forall_dual_eq_zero fun f ↦ DFunLike.congr_fun hx f
+  LinearMap.IsCompatibleDual.equiv (WeakDual.pairing ℝ E) fun _ _ h ↦
+    SeparatingDual.eq_iff_forall_dual_eq.mpr fun f ↦
+      DFunLike.congr_fun h (StrongDual.toWeakDual f)
 
 /-- Definitional equation for `WeakDual.evalStrongDualEquiv`. -/
 lemma evalStrongDualEquiv_def :
-    evalStrongDualEquiv (E := E) = LinearMap.rightDualEquiv (topDualPairing ℝ E)
-      (LinearMap.separatingRight_iff_linear_flip_nontrivial.mpr fun _ hx ↦
-        SeparatingDual.eq_zero_of_forall_dual_eq_zero fun f ↦ DFunLike.congr_fun hx f) := rfl
+    evalStrongDualEquiv (E := E) =
+      LinearMap.IsCompatibleDual.equiv (WeakDual.pairing ℝ E) fun _ _ h ↦
+        SeparatingDual.eq_iff_forall_dual_eq.mpr fun f ↦
+          DFunLike.congr_fun h (StrongDual.toWeakDual f) := rfl
 
 /-- Applying `WeakDual.evalStrongDualEquiv x` to `xStar` evaluates `xStar` at `x`. -/
 @[simp, grind =] lemma evalStrongDualEquiv_apply (x : E) (xStar : WeakDual ℝ E) :
-    evalStrongDualEquiv x xStar = xStar x := rfl
+    evalStrongDualEquiv x xStar = xStar x :=
+  LinearMap.IsCompatibleDual.equiv_apply_apply _ x xStar
 
 /-- Evaluating `xStar` at `WeakDual.evalStrongDualEquiv.symm Λ` recovers `Λ xStar`. -/
 @[simp, grind =] lemma apply_evalStrongDualEquiv_symm (Λ : WeakDual ℝ E →L[ℝ] ℝ)
@@ -181,7 +122,9 @@ lemma evalStrongDualEquiv_def :
 
 /-- `WeakDual.evalStrongDualEquiv.symm` sends `WeakDual.eval x` back to `x`. -/
 @[simp, grind =] lemma evalStrongDualEquiv_symm_eval (x : E) :
-    evalStrongDualEquiv.symm (eval x) = x := evalStrongDualEquiv.symm_apply_eq.mpr rfl
+    evalStrongDualEquiv.symm (eval x) = x :=
+  evalStrongDualEquiv.symm_apply_eq.mpr <|
+    ContinuousLinearMap.ext fun xStar ↦ (evalStrongDualEquiv_apply x xStar).symm
 
 end EvalAndDuality
 
@@ -336,7 +279,7 @@ measurable. -/
 lemma IsWeakStarScalarlyMeasurable.indicator (hf : IsWeakStarScalarlyMeasurable f) {s : Set α}
     (hs : MeasurableSet s) : IsWeakStarScalarlyMeasurable (s.indicator f) := fun x ↦
   (show (fun t ↦ s.indicator f t x) = s.indicator (fun t ↦ f t x) from
-    funext fun t ↦ by by_cases ht : t ∈ s <;> simp [ht, WeakDual.zero_apply']) ▸ (hf x).indicator hs
+    funext fun t ↦ by by_cases ht : t ∈ s <;> simp [ht]) ▸ (hf x).indicator hs
 
 end MeasureTheory
 
@@ -363,19 +306,19 @@ variable (E) in
 /-- Evaluation on the dual closed ball of radius $r$ in `WeakDual ℝ E` along `denseSeq E`. -/
 noncomputable def WeakDual.closedBallDenseEval (r : ℝ)
     (xStar : WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual ℝ E) r) : ℕ → ℝ :=
-  fun n ↦ xStar.1 (denseSeq E n)
+  fun n ↦ xStar.val (denseSeq E n)
 
 variable (E) in
 /-- Definitional equation for `WeakDual.closedBallDenseEval`. -/
 lemma WeakDual.closedBallDenseEval_def (r : ℝ)
     (xStar : WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual ℝ E) r) :
-    WeakDual.closedBallDenseEval E r xStar = fun n ↦ xStar.1 (denseSeq E n) := rfl
+    WeakDual.closedBallDenseEval E r xStar = fun n ↦ xStar.val (denseSeq E n) := rfl
 
 /-- Applying `WeakDual.closedBallDenseEval E r xStar` at index `n` evaluates `xStar` at
 `denseSeq E n`. -/
 @[simp, grind =] lemma WeakDual.closedBallDenseEval_apply (r : ℝ)
     (xStar : WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual ℝ E) r) (n : ℕ) :
-    WeakDual.closedBallDenseEval E r xStar n = xStar.1 (denseSeq E n) := rfl
+    WeakDual.closedBallDenseEval E r xStar n = xStar.val (denseSeq E n) := rfl
 
 /-- On each dual norm closed ball $B_r \subseteq E^*$, evaluation along `denseSeq E` is a closed
 topological embedding into $\mathbb{R}^{\mathbb{N}}$. -/
@@ -384,9 +327,9 @@ theorem WeakDual.isClosedEmbedding_closedBallDenseEval (r : ℝ) :
   have : CompactSpace (WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual ℝ E) r) :=
     isCompact_iff_compactSpace.mp (WeakDual.isCompact_closedBall 0 r)
   have hcont : Continuous (WeakDual.closedBallDenseEval E r) :=
-    continuous_pi fun n ↦ (WeakDual.eval_continuous (denseSeq E n)).comp continuous_subtype_val
+    continuous_pi fun n ↦ WeakDual.continuous_eval continuous_subtypeVal (denseSeq E n)
   exact hcont.isClosedEmbedding fun xStar yStar hxy ↦ Subtype.ext <| DFunLike.ext' <|
-    (map_continuous xStar.1).ext_on (denseRange_denseSeq E) (map_continuous yStar.1)
+    (map_continuous xStar.val).ext_on (denseRange_denseSeq E) (map_continuous yStar.val)
       (Set.eqOn_range.mpr hxy)
 
 /-- Each dual norm closed ball in `WeakDual ℝ E` is a Polish space when $E$ is separable. -/
@@ -470,7 +413,7 @@ theorem WeakDual.borel_eq_cylindricalMeasurableSpace :
         MeasurableSpace.comap (WeakDual.eval x) inferInstance) (denseSeq E n))
     exact heval.comp (Measurable.of_comap_le le_rfl)
   obtain ⟨T, hT_meas, hT_eq⟩ := hsub_borel _
-    (MeasurableSpace.GenerateMeasurable.basic _ (hU.preimage continuous_subtype_val))
+    (MeasurableSpace.GenerateMeasurable.basic _ (hU.preimage continuous_subtypeVal))
   have h_inter : U ∩ B m = T ∩ B m := Set.ext fun xStar ↦
     ⟨fun ⟨hxU, hxB⟩ ↦ ⟨show (⟨xStar, hxB⟩ : B m) ∈ Subtype.val ⁻¹' T by rwa [hT_eq], hxB⟩,
       fun ⟨hxT, hxB⟩ ↦ ⟨show (⟨xStar, hxB⟩ : B m) ∈ Subtype.val ⁻¹' U by rwa [← hT_eq], hxB⟩⟩
@@ -516,7 +459,7 @@ theorem WeakDual.comap_toStrongDual_borel_eq_borel [SeparableSpace (StrongDual �
   let S := {p : ℕ × ℕ |
     Metric.closedBall (denseSeq (StrongDual ℝ E) p.1) (1 / ((p.2 : ℝ) + 1)) ⊆ U}
   have hU_eq : U = ⋃ p : S,
-      Metric.closedBall (denseSeq (StrongDual ℝ E) p.1.1) (1 / ((p.1.2 : ℝ) + 1)) := by
+      Metric.closedBall (denseSeq (StrongDual ℝ E) p.val.1) (1 / ((p.val.2 : ℝ) + 1)) := by
     ext y; simp only [mem_iUnion, Subtype.exists]
     refine ⟨fun hy ↦ ?_, fun ⟨_, hp, hy⟩ ↦ hp hy⟩
     obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hU y hy
@@ -614,7 +557,7 @@ integrable. -/
 lemma IsWeakStarScalarlyIntegrable.indicator (hf : IsWeakStarScalarlyIntegrable f μ) {s : Set α}
     (hs : MeasurableSet s) : IsWeakStarScalarlyIntegrable (s.indicator f) μ := fun x ↦
   (show (fun t ↦ s.indicator f t x) = s.indicator (fun t ↦ f t x) from
-    funext fun t ↦ by by_cases ht : t ∈ s <;> simp [ht, WeakDual.zero_apply']) ▸ (hf x).indicator hs
+    funext fun t ↦ by by_cases ht : t ∈ s <;> simp [ht]) ▸ (hf x).indicator hs
 
 /-- On a finite measure space, every constant map into `WeakDual ℝ E` is weak-$*$ scalarly
 integrable. -/
@@ -796,7 +739,7 @@ theorem norm_toStrongDual_gelfandIntegral_le_integral_norm
 /-- The Gelfand integral of the zero map is `0`. -/
 @[simp, grind =] lemma gelfandIntegral_zero (μ : Measure α) :
     gelfandIntegral μ (0 : α → WeakDual ℝ E) = 0 := by
-  ext x; simp [gelfandIntegral_apply (isWeakStarScalarlyIntegrable_zero μ), WeakDual.zero_apply']
+  ext x; simp [gelfandIntegral_apply (isWeakStarScalarlyIntegrable_zero μ)]
 
 /-- Additivity of `MeasureTheory.gelfandIntegral` on weak-$*$ scalarly integrable maps. -/
 lemma gelfandIntegral_add (hf : IsWeakStarScalarlyIntegrable f μ)
@@ -861,7 +804,7 @@ theorem setGelfandIntegral_of_measure_eq_zero (f : α → WeakDual ℝ E) (hs : 
     setGelfandIntegral μ f s = 0 := by
   rw [setGelfandIntegral, Measure.restrict_eq_zero.mpr hs]
   have hf0 : IsWeakStarScalarlyIntegrable f (0 : Measure α) := fun _ ↦ integrable_zero_measure
-  ext x; simp [gelfandIntegral_apply hf0, WeakDual.zero_apply']
+  ext x; simp [gelfandIntegral_apply hf0]
 
 /-- The set Gelfand integral over the empty set is `0`. -/
 @[simp, grind =] lemma setGelfandIntegral_empty (μ : Measure α) (f : α → WeakDual ℝ E) :

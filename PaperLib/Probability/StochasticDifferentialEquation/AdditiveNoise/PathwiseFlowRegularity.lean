@@ -12,8 +12,8 @@ import Mathlib.Analysis.Normed.Ring.Units
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Calculus.ContinuousMap.Local
-import TauCeti.Analysis.Calculus.ImplicitFunctionTheorem
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # Spatial Smoothness of Pathwise Additive-Noise Flows and Smooth Mollifications
@@ -163,31 +163,32 @@ private lemma contDiff_pathwiseFlow_left_of_small {n : ℕ} {φ₁ : E → E} {K
   intro x₀
   let φc : C(E, E) := ⟨φ₁, hφ_lip.continuous⟩
   let ξ : C(Icc (0 : ℝ) 1, E) :=
-    ⟨fun s ↦ w (t * s.1) - w 0, (hw.comp (continuous_const.mul continuous_subtype_val)).sub
+    ⟨fun s ↦ w (t * s.val) - w 0, (hw.comp (continuous_const.mul continuous_subtypeVal)).sub
       continuous_const⟩
   let q₀ : C(Icc (0 : ℝ) 1, E) :=
-    ⟨fun s ↦ pathwiseFlow φ₁ w x₀ (t * s.1),
-      (continuous_pathwiseFlow φ₁ hw x₀).comp (continuous_const.mul continuous_subtype_val)⟩
+    ⟨fun s ↦ pathwiseFlow φ₁ w x₀ (t * s.val),
+      (continuous_pathwiseFlow φ₁ hw x₀).comp (continuous_const.mul continuous_subtypeVal)⟩
   let R := forcedPicardResidual φc t ξ
   have hR_smooth : ContDiff ℝ (n + 1) R := contDiff_forcedPicardResidual φc hφ_smooth t ξ
   have hR_zero : R (x₀, q₀) = 0 := by
     ext s
-    simp only [R, forcedPicardResidual, ContinuousMap.sub_apply, ContinuousMap.const_apply,
-      ContinuousMap.smul_apply, ContinuousMap.unitIntervalIntegral_apply, ContinuousMap.comp_apply,
-      ContinuousMap.coe_mk, ContinuousMap.zero_apply, φc, ξ, q₀]
-    have heq := pathwiseFlow_eq_integral hφ_lip hw x₀ (t * s.1)
-    have hchg : ∫ u in (0 : ℝ)..(t * s.1), φ₁ (pathwiseFlow φ₁ w x₀ u) =
-        t • ∫ r in (0 : ℝ)..s.1, φ₁ (pathwiseFlow φ₁ w x₀ (t * (projIcc 0 1 zero_le_one r).1)) := by
+    simp only [R, forcedPicardResidual, sub_apply, ContinuousMap.const_apply,
+      smul_apply, ContinuousMap.unitIntervalIntegral_apply, ContinuousMap.comp_apply,
+      ContinuousMap.coe_mk, zero_apply, φc, ξ, q₀]
+    have heq := pathwiseFlow_eq_integral hφ_lip hw x₀ (t * s.val)
+    have hchg : ∫ u in (0 : ℝ)..(t * s.val), φ₁ (pathwiseFlow φ₁ w x₀ u) =
+        t • ∫ r in (0 : ℝ)..s.val, φ₁ (pathwiseFlow φ₁ w x₀ (t *
+            (projIcc 0 1 zero_le_one r).val)) := by
       rcases eq_or_ne t 0 with rfl | ht0
       · simp
       · have hmul := intervalIntegral.smul_integral_comp_mul_left
-          (fun u ↦ φ₁ (pathwiseFlow φ₁ w x₀ u)) t (a := 0) (b := s.1)
+          (fun u ↦ φ₁ (pathwiseFlow φ₁ w x₀ u)) t (a := 0) (b := s.val)
         simp only [mul_zero] at hmul
         rw [← hmul]
         congr 1
         refine intervalIntegral.integral_congr fun r hr ↦ ?_
-        rw [uIcc_of_le s.2.1] at hr
-        simp [projIcc_of_mem zero_le_one ⟨hr.1, hr.2.trans s.2.2⟩]
+        rw [uIcc_of_le s.property.1] at hr
+        simp [projIcc_of_mem zero_le_one ⟨hr.1, hr.2.trans s.property.2⟩]
     rw [heq, hchg]; abel
   have hinv := isInvertible_fderiv_forcedPicardResidual_snd hφ_lip
     (hφ_smooth.of_le (by exact_mod_cast Nat.le_add_left 1 n)) t ht ξ x₀ q₀
@@ -211,9 +212,9 @@ private lemma contDiff_pathwiseFlow_left_of_small {n : ℕ} {φ₁ : E → E} {K
           (w (t * r) - w 0) := by
     intro r hr
     have hs0 := congrArg (fun f : C(Icc (0 : ℝ) 1, E) ↦ f ⟨r, hr⟩) hx
-    simp only [R, forcedPicardResidual, ContinuousMap.sub_apply, ContinuousMap.const_apply,
-      ContinuousMap.smul_apply, ContinuousMap.unitIntervalIntegral_apply, ContinuousMap.comp_apply,
-      ContinuousMap.coe_mk, ContinuousMap.zero_apply, φc, ξ] at hs0
+    simp only [R, forcedPicardResidual, sub_apply, ContinuousMap.const_apply,
+      smul_apply, ContinuousMap.unitIntervalIntegral_apply, ContinuousMap.comp_apply,
+      ContinuousMap.coe_mk, zero_apply, φc, ξ] at hs0
     rw [projIcc_of_mem zero_le_one hr]
     rw [sub_eq_zero] at hs0
     rw [eq_add_of_sub_eq (eq_add_of_sub_eq hs0)]; abel
@@ -483,11 +484,11 @@ private lemma norm_second_diff_pathwiseFlow_le {φ₁ : E → E} {K : ℝ≥0} {
   have hD_cont : ContinuousOn (fun q ↦ ‖D q‖) (Icc 0 t) :=
     ((((continuous_pathwiseFlow φ₁ hw _).sub (continuous_pathwiseFlow φ₁ hw _)).sub
       (continuous_pathwiseFlow φ₁ hw _)).add (continuous_pathwiseFlow φ₁ hw _)).norm.continuousOn
-  intro r hr
-  refine (TauCeti.le_mul_exp_of_le_add_mul_integral (a := 0) (b := t)
-    (c := M₂ * h ^ 2 * ‖u‖ * ‖v‖ * t * Real.exp (2 * K * t)) (K := K)
-    hD_cont K.coe_nonneg (fun q hq ↦ ?_) r hr).trans ?_
-  · have hi : ∀ z, IntervalIntegrable (fun p ↦ φ₁ (pathwiseFlow φ₁ w z p)) volume 0 q :=
+  have hbound : ∀ q ∈ Icc 0 t,
+      ‖D q‖ ≤ M₂ * h ^ 2 * ‖u‖ * ‖v‖ * t * Real.exp (2 * K * t) +
+        (K : ℝ) * ∫ p in (0 : ℝ)..q, ‖D p‖ := by
+    intro q hq
+    have hi : ∀ z, IntervalIntegrable (fun p ↦ φ₁ (pathwiseFlow φ₁ w z p)) volume 0 q :=
       fun z ↦ (hφ_lip.continuous.comp (continuous_pathwiseFlow φ₁ hw z)).intervalIntegrable 0 q
     have hint_eq : D q = ∫ p in (0 : ℝ)..q,
         (φ₁ (pathwiseFlow φ₁ w (x + h • u + h • v) p) - φ₁ (pathwiseFlow φ₁ w (x + h • u) p) -
@@ -550,12 +551,17 @@ private lemma norm_second_diff_pathwiseFlow_le {φ₁ : E → E} {K : ℝ≥0} {
             (K : ℝ) * ∫ p in (0 : ℝ)..q, ‖D p‖ := by
           have hCs : C₀ * q ≤ C₀ * t := mul_le_mul_of_nonneg_left hq.2 hC₀_nn
           dsimp only [C₀] at hCs ⊢; linarith
-  · rw [sub_zero]
-    calc (M₂ * h ^ 2 * ‖u‖ * ‖v‖ * t * Real.exp (2 * K * t)) * Real.exp (K * r)
-        ≤ (M₂ * h ^ 2 * ‖u‖ * ‖v‖ * t * Real.exp (2 * K * t)) * Real.exp (K * t) := by
-          gcongr; exact hr.2
-      _ = M₂ * h ^ 2 * ‖u‖ * ‖v‖ * t * Real.exp (3 * K * t) := by
-          rw [show 3 * (K : ℝ) * t = 2 * K * t + K * t by ring, Real.exp_add]; ring
+  intro r hr
+  refine (TauCeti.le_mul_exp_of_le_add_mul_integral (a := 0) (b := t)
+    (c := M₂ * h ^ 2 * ‖u‖ * ‖v‖ * t * Real.exp (2 * K * t)) (K := K)
+    hD_cont.integrableOn_Icc K.coe_nonneg
+    (ae_restrict_of_forall_mem measurableSet_Icc hbound) hr (hbound r hr)).trans ?_
+  rw [sub_zero]
+  calc (M₂ * h ^ 2 * ‖u‖ * ‖v‖ * t * Real.exp (2 * K * t)) * Real.exp (K * r)
+      ≤ (M₂ * h ^ 2 * ‖u‖ * ‖v‖ * t * Real.exp (2 * K * t)) * Real.exp (K * t) := by
+        gcongr; exact hr.2
+    _ = M₂ * h ^ 2 * ‖u‖ * ‖v‖ * t * Real.exp (3 * K * t) := by
+        rw [show 3 * (K : ℝ) * t = 2 * K * t + K * t by ring, Real.exp_add]; ring
 
 /-- **Deterministic second spatial Fréchet derivative bound (`w`-independent)**: if `φ₁` is
 `K`-Lipschitz and `ContDiff ℝ 2` with `∀ y, ‖iteratedFDeriv ℝ 2 φ₁ y‖ ≤ M₂` (`0 ≤ M₂`), then for

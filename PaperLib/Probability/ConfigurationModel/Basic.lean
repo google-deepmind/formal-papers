@@ -213,13 +213,13 @@ instance instUniqueOfIsEmpty [IsEmpty α] : Unique (FixedPointFreeInvolution α)
 pairing $a$ with $b$. -/
 def extendPair [DecidableEq α] (a b : α) (hab : b ≠ a)
     (τ : FixedPointFreeInvolution {x : α // x ≠ a ∧ x ≠ b}) : FixedPointFreeInvolution α :=
-  ofFun (fun x ↦ if hxa : x = a then b else if hxb : x = b then a else (τ ⟨x, hxa, hxb⟩).1)
+  ofFun (fun x ↦ if hxa : x = a then b else if hxb : x = b then a else (τ ⟨x, hxa, hxb⟩).val)
     (fun x ↦ by
       by_cases hxa : x = a
       · rw [hxa]; simp [hab]
       · by_cases hxb : x = b
         · rw [hxb]; simp [hab]
-        · simp [hxa, hxb, (τ ⟨x, hxa, hxb⟩).2.1, (τ ⟨x, hxa, hxb⟩).2.2])
+        · simp [hxa, hxb, (τ ⟨x, hxa, hxb⟩).property.1, (τ ⟨x, hxa, hxb⟩).property.2])
     (fun x ↦ by
       by_cases hxa : x = a
       · simp only [hxa, ↓reduceDIte]; exact hab
@@ -239,20 +239,20 @@ def extendPair [DecidableEq α] (a b : α) (hab : b ≠ a)
 
 @[simp] theorem extendPair_apply_of_ne [DecidableEq α] (a b : α) (hab : b ≠ a)
     (τ : FixedPointFreeInvolution {x : α // x ≠ a ∧ x ≠ b})
-    {x : α} (hx : x ≠ a ∧ x ≠ b) : extendPair a b hab τ x = (τ ⟨x, hx⟩).1 := by
+    {x : α} (hx : x ≠ a ∧ x ≠ b) : extendPair a b hab τ x = (τ ⟨x, hx⟩).val := by
   simp [extendPair, hx.1, hx.2]
 
 /-- Peeling equivalence decomposing a fixed-point-free involution on $\alpha$ into the partner
 $b \ne a_0$ of $a_0$ and a fixed-point-free involution on $\alpha \setminus \{a_0, b\}$. -/
 def peelEquiv [DecidableEq α] (a₀ : α) :
     FixedPointFreeInvolution α ≃
-      Σ b : {x : α // x ≠ a₀}, FixedPointFreeInvolution {x : α // x ≠ a₀ ∧ x ≠ b.1} where
+      Σ b : {x : α // x ≠ a₀}, FixedPointFreeInvolution {x : α // x ≠ a₀ ∧ x ≠ b.val} where
   toFun σ := ⟨⟨σ a₀, σ.apply_ne_self a₀⟩,
-    ofFun (fun x ↦ ⟨σ x.1, ⟨fun h ↦ x.2.2 (σ.apply_eq_iff.mp h).symm,
-        fun h ↦ x.2.1 (σ.injective h)⟩⟩)
-      (fun x ↦ Subtype.ext (σ.apply_apply x.1))
-      (fun x h ↦ σ.apply_ne_self x.1 (congrArg Subtype.val h))⟩
-  invFun := fun ⟨b, τ⟩ ↦ extendPair a₀ b.1 b.2 τ
+    ofFun (fun x ↦ ⟨σ x.val, ⟨fun h ↦ x.property.2 (σ.apply_eq_iff.mp h).symm,
+        fun h ↦ x.property.1 (σ.injective h)⟩⟩)
+      (fun x ↦ Subtype.ext (σ.apply_apply x.val))
+      (fun x h ↦ σ.apply_ne_self x.val (congrArg Subtype.val h))⟩
+  invFun := fun ⟨b, τ⟩ ↦ extendPair a₀ b.val b.property τ
   left_inv σ := by
     ext x; by_cases hx0 : x = a₀
     · subst hx0; simp
@@ -264,15 +264,15 @@ def peelEquiv [DecidableEq α] (a₀ : α) :
     have hheq : ∀ {P Q : α → Prop} (hPQ : P = Q)
         (σ₁ : FixedPointFreeInvolution {x : α // P x})
         (σ₂ : FixedPointFreeInvolution {x : α // Q x}),
-        (∀ x hxP hxQ, (σ₁ ⟨x, hxP⟩).1 = (σ₂ ⟨x, hxQ⟩).1) → σ₁ ≍ σ₂ := by
+        (∀ x hxP hxQ, (σ₁ ⟨x, hxP⟩).val = (σ₂ ⟨x, hxQ⟩).val) → σ₁ ≍ σ₂ := by
       intro P Q hPQ σ₁ σ₂ hval; subst hPQ
       exact heq_of_eq (ext fun ⟨x, hx⟩ ↦ Subtype.ext (hval x hx hx))
     refine hheq (by simp) _ _ fun x hxP hxQ ↦ ?_
-    simp only [ofFun_apply]; exact extendPair_apply_of_ne a₀ b.1 b.2 τ hxQ
+    simp only [ofFun_apply]; exact extendPair_apply_of_ne a₀ b.val b.property τ hxQ
 
 @[simp] theorem peelEquiv_symm_apply [DecidableEq α] (a₀ : α)
-    (b : {x : α // x ≠ a₀}) (τ : FixedPointFreeInvolution {x : α // x ≠ a₀ ∧ x ≠ b.1}) :
-    (peelEquiv a₀).symm ⟨b, τ⟩ = extendPair a₀ b.1 b.2 τ := rfl
+    (b : {x : α // x ≠ a₀}) (τ : FixedPointFreeInvolution {x : α // x ≠ a₀ ∧ x ≠ b.val}) :
+    (peelEquiv a₀).symm ⟨b, τ⟩ = extendPair a₀ b.val b.property τ := rfl
 
 private theorem card_subtype_ne [Fintype α] [DecidableEq α] (a₀ : α) :
     Fintype.card {x : α // x ≠ a₀} = Fintype.card α - 1 := by
@@ -280,12 +280,12 @@ private theorem card_subtype_ne [Fintype α] [DecidableEq α] (a₀ : α) :
 
 /-- Cardinality of $\alpha \setminus \{a_0, b\}$. -/
 theorem card_compl_pair [Fintype α] [DecidableEq α] (a₀ : α) (b : {x : α // x ≠ a₀}) :
-    Fintype.card {x : α // x ≠ a₀ ∧ x ≠ b.1} = Fintype.card α - 2 := by
+    Fintype.card {x : α // x ≠ a₀ ∧ x ≠ b.val} = Fintype.card α - 2 := by
   rw [Fintype.card_congr
       ({ toFun := fun ⟨x, hx0, hxb⟩ ↦ ⟨⟨x, hx0⟩, fun h ↦ hxb (congrArg Subtype.val h)⟩
          invFun := fun ⟨⟨x, hx0⟩, hxb⟩ ↦ ⟨x, hx0, fun h ↦ hxb (Subtype.ext h)⟩
          left_inv := fun ⟨_, _, _⟩ ↦ rfl, right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl } :
-        {x : α // x ≠ a₀ ∧ x ≠ b.1} ≃ {y : {x : α // x ≠ a₀} // y ≠ b}),
+        {x : α // x ≠ a₀ ∧ x ≠ b.val} ≃ {y : {x : α // x ≠ a₀} // y ≠ b}),
     card_subtype_ne, card_subtype_ne, Nat.sub_sub]
 
 /-- On any finite type $\alpha$ of size $2m$, the number of fixed-point-free involutions equals
@@ -301,7 +301,7 @@ theorem card_of_card_eq_two_mul (m : ℕ) {α : Type*} [Fintype α] [DecidableEq
     obtain ⟨a₀⟩ := Fintype.card_pos_iff.mp (by omega : 0 < Fintype.card α)
     rw [Fintype.card_congr (peelEquiv a₀), Fintype.card_sigma]
     simp_rw [show ∀ b : {x : α // x ≠ a₀},
-        Fintype.card (FixedPointFreeInvolution {x : α // x ≠ a₀ ∧ x ≠ b.1}) = pairingCount m from
+        Fintype.card (FixedPointFreeInvolution {x : α // x ≠ a₀ ∧ x ≠ b.val}) = pairingCount m from
         fun b ↦ ih (by rw [card_compl_pair, hcard]; omega),
       sum_const, card_univ, smul_eq_mul, card_subtype_ne, hcard]
     rw [show 2 * (m + 1) - 1 = 2 * m + 1 by omega, pairingCount_succ]
@@ -331,23 +331,24 @@ theorem sum_fixedPointFreeInvolution_eq_sum_partner {α M : Type*} [Fintype α] 
     [AddCommMonoid M] (a : α) (f : FixedPointFreeInvolution α → M) :
     ∑ σ : FixedPointFreeInvolution α, f σ =
       ∑ b ∈ (Finset.univ.erase a).attach,
-        ∑ τ : FixedPointFreeInvolution {x : α // x ≠ a ∧ x ≠ b.1},
-          f (FixedPointFreeInvolution.extendPair a b.1 (Finset.ne_of_mem_erase b.2) τ) := by
+        ∑ τ : FixedPointFreeInvolution {x : α // x ≠ a ∧ x ≠ b.val},
+          f (FixedPointFreeInvolution.extendPair a b.val (Finset.ne_of_mem_erase b.property) τ)
+            := by
   have h1 : ∑ σ : FixedPointFreeInvolution α, f σ =
-      ∑ b : {x : α // x ≠ a}, ∑ τ : FixedPointFreeInvolution {x : α // x ≠ a ∧ x ≠ b.1},
-        f (FixedPointFreeInvolution.extendPair a b.1 b.2 τ) := by
+      ∑ b : {x : α // x ≠ a}, ∑ τ : FixedPointFreeInvolution {x : α // x ≠ a ∧ x ≠ b.val},
+        f (FixedPointFreeInvolution.extendPair a b.val b.property τ) := by
     rw [← (Fintype.sum_equiv (FixedPointFreeInvolution.peelEquiv a) (fun σ ↦ f σ)
       (fun p ↦ f ((FixedPointFreeInvolution.peelEquiv a).symm p)) (fun σ ↦ by simp)).symm,
       Fintype.sum_sigma]; rfl
   have h2 : ∑ b : {x : α // x ≠ a},
-      ∑ τ : FixedPointFreeInvolution {x : α // x ≠ a ∧ x ≠ b.1},
-        f (FixedPointFreeInvolution.extendPair a b.1 b.2 τ) =
+      ∑ τ : FixedPointFreeInvolution {x : α // x ≠ a ∧ x ≠ b.val},
+        f (FixedPointFreeInvolution.extendPair a b.val b.property τ) =
       ∑ b : ↥(Finset.univ.erase a),
-        ∑ τ : FixedPointFreeInvolution {x : α // x ≠ a ∧ x ≠ b.1},
-          f (FixedPointFreeInvolution.extendPair a b.1 (Finset.ne_of_mem_erase b.2) τ) :=
+        ∑ τ : FixedPointFreeInvolution {x : α // x ≠ a ∧ x ≠ b.val},
+          f (FixedPointFreeInvolution.extendPair a b.val (Finset.ne_of_mem_erase b.property) τ) :=
     Fintype.sum_equiv
-      ({ toFun := fun b ↦ ⟨b.1, Finset.mem_erase.mpr ⟨b.2, Finset.mem_univ _⟩⟩
-         invFun := fun b ↦ ⟨b.1, Finset.ne_of_mem_erase b.2⟩
+      ({ toFun := fun b ↦ ⟨b.val, Finset.mem_erase.mpr ⟨b.property, Finset.mem_univ _⟩⟩
+         invFun := fun b ↦ ⟨b.val, Finset.ne_of_mem_erase b.property⟩
          left_inv := fun ⟨_, _⟩ ↦ rfl, right_inv := fun ⟨_, _⟩ ↦ rfl } :
         {x : α // x ≠ a} ≃ ↥(Finset.univ.erase a)) _ _ fun ⟨_, _⟩ ↦ rfl
   rw [h1, h2, Finset.univ_eq_attach]
@@ -390,16 +391,16 @@ noncomputable def restrictPrescribedEquiv [Fintype ι] [DecidableEq α]
     {σ : FixedPointFreeInvolution α // ∀ i : ι, σ (f i).1 = (f i).2} ≃
       FixedPointFreeInvolution {a : α // ∀ i : ι, a ≠ (f i).1 ∧ a ≠ (f i).2} where
   toFun := fun ⟨σ, hσ⟩ ↦
-    ofFun (fun a ↦ ⟨σ a.1, fun i ↦
-        ⟨fun h ↦ (a.2 i).2 (by rw [← hσ i, ← h, σ.apply_apply]),
-         fun h ↦ (a.2 i).1 (σ.injective (h.trans (hσ i).symm))⟩⟩)
-      (fun a ↦ Subtype.ext (σ.apply_apply a.1))
-      (fun a h ↦ σ.apply_ne_self a.1 (congrArg Subtype.val h))
+    ofFun (fun a ↦ ⟨σ a.val, fun i ↦
+        ⟨fun h ↦ (a.property i).2 (by rw [← hσ i, ← h, σ.apply_apply]),
+         fun h ↦ (a.property i).1 (σ.injective (h.trans (hσ i).symm))⟩⟩)
+      (fun a ↦ Subtype.ext (σ.apply_apply a.val))
+      (fun a h ↦ σ.apply_ne_self a.val (congrArg Subtype.val h))
   invFun τ :=
     let g : α → α := fun a ↦
       if h1 : ∃ i : ι, a = (f i).1 then (f h1.choose).2
       else if h2 : ∃ i : ι, a = (f i).2 then (f h2.choose).1
-      else (τ ⟨a, fun i ↦ ⟨fun h ↦ h1 ⟨i, h⟩, fun h ↦ h2 ⟨i, h⟩⟩⟩).1
+      else (τ ⟨a, fun i ↦ ⟨fun h ↦ h1 ⟨i, h⟩, fun h ↦ h2 ⟨i, h⟩⟩⟩).val
     have ⟨hf1, hf2, hf12⟩ := (injective_pairEndpoints_iff f).mp hf
     have hg1 : ∀ i, g (f i).1 = (f i).2 := fun i ↦ by
       have h1 : ∃ j, (f i).1 = (f j).1 := ⟨i, rfl⟩
@@ -408,7 +409,7 @@ noncomputable def restrictPrescribedEquiv [Fintype ι] [DecidableEq α]
       have h1 : ¬ ∃ j, (f i).2 = (f j).1 := fun ⟨j, hj⟩ ↦ hf12 j i hj.symm
       have h2 : ∃ j, (f i).2 = (f j).2 := ⟨i, rfl⟩
       simp only [g, h1, h2, ↓reduceDIte]; rw [hf2 h2.choose_spec.symm]
-    have hg3 : ∀ a ha, g a = (τ ⟨a, ha⟩).1 := fun a ha ↦ by
+    have hg3 : ∀ a ha, g a = (τ ⟨a, ha⟩).val := fun a ha ↦ by
       simp only [g, show ¬ ∃ i, a = (f i).1 from fun ⟨i, hi⟩ ↦ (ha i).1 hi,
         show ¬ ∃ i, a = (f i).2 from fun ⟨i, hi⟩ ↦ (ha i).2 hi, ↓reduceDIte]
     ⟨ofFun g (fun a ↦ by
@@ -418,7 +419,8 @@ noncomputable def restrictPrescribedEquiv [Fintype ι] [DecidableEq α]
           · obtain ⟨i, rfl⟩ := h2; rw [hg2, hg1]
           · have ha : ∀ i, a ≠ (f i).1 ∧ a ≠ (f i).2 :=
               fun i ↦ ⟨fun h ↦ h1 ⟨i, h⟩, fun h ↦ h2 ⟨i, h⟩⟩
-            rw [hg3 a ha, hg3 _ (τ ⟨a, ha⟩).2]; exact congrArg Subtype.val (τ.apply_apply ⟨a, ha⟩))
+            rw [hg3 a ha, hg3 _ (τ ⟨a, ha⟩).property]; exact congrArg Subtype.val (τ.apply_apply ⟨a,
+              ha⟩))
       (fun a ↦ by
         by_cases h1 : ∃ i, a = (f i).1
         · obtain ⟨i, rfl⟩ := h1; rw [hg1]; exact (hf12 i i).symm

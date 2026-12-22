@@ -41,6 +41,11 @@ and exterior values.
   `Complex.punctureLemma_fin_of_contDiffOn`: quantitative Puncture Lemma (Ganny, Lemma 2.1) for
   locally finite and finite collections of pairwise disjoint discs with explicit numerical constant
   `c = 3 / 16`.
+
+## References
+
+* Adi Glücksam, Leticia Pardo-Simón, *Simply Connected Wandering Domains of Small Order Entire
+  Functions*, arXiv:2511.23343 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

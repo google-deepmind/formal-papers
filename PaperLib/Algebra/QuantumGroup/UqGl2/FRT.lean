@@ -36,6 +36,11 @@ All declarations below live in `namespace QuantumGroup.UqGl2`:
   `instHopfAlgebraFrt`, `frtToUqGl2BialgHom`, `frtBialgEquivUqGl2`,
   `instNontrivialFrt`: Hopf algebra structure on `Frt 𝕜 q`, Hopf algebra isomorphism with
   `UqGl2 𝕜 q`, and nontriviality.
+
+## References
+
+* Pascal Baseilhac, *Freidel-Maillet type presentations of $U_q(sl_2)$*, arXiv:2106.11715 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

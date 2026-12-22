@@ -79,20 +79,20 @@ with $1$ on the subdiagonal ($i = j + 1$ for $j + 1 < n$), $-p_i$ in the final c
 @[expose]
 def companion (n : ℕ) (p : R[X]) : Matrix (Fin n) (Fin n) R :=
   Matrix.of fun i j ↦
-    if j.1 + 1 < n then (if i.1 = j.1 + 1 then 1 else 0) else -p.coeff i.1
+    if j.val + 1 < n then (if i.val = j.val + 1 then 1 else 0) else -p.coeff i.val
 
 /-- Definitional unfolding of `Matrix.companion`. -/
 lemma companion_def (n : ℕ) (p : R[X]) :
     companion n p =
       Matrix.of fun i j ↦
-        if j.1 + 1 < n then (if i.1 = j.1 + 1 then 1 else 0) else -p.coeff i.1 :=
+        if j.val + 1 < n then (if i.val = j.val + 1 then 1 else 0) else -p.coeff i.val :=
   rfl
 
 /-- Entrywise evaluation of `Matrix.companion`. -/
 @[simp, grind =]
 lemma companion_apply (n : ℕ) (p : R[X]) (i j : Fin n) :
     companion n p i j =
-      if j.1 + 1 < n then (if i.1 = j.1 + 1 then 1 else 0) else -p.coeff i.1 :=
+      if j.val + 1 < n then (if i.val = j.val + 1 then 1 else 0) else -p.coeff i.val :=
   rfl
 
 /-- Entries in a non-final column `j.castSucc` of `Matrix.companion (d + 1) p` form the standard
@@ -100,14 +100,14 @@ subdiagonal shift. -/
 @[simp high]
 lemma companion_castSucc_apply (d : ℕ) (p : R[X]) (i : Fin (d + 1)) (j : Fin d) :
     companion (d + 1) p i j.castSucc = if i = j.succ then 1 else 0 := by
-  rw [companion_apply, Fin.val_castSucc, ite_eq_left (Nat.add_lt_add_right j.2 1)]
+  rw [companion_apply, Fin.val_castSucc, ite_eq_left (Nat.add_lt_add_right j.isLt 1)]
   simp only [Fin.ext_iff, Fin.val_succ]
 
 /-- Entries in the final column `Fin.last d` of `Matrix.companion (d + 1) p` equal the negated
 polynomial coefficients `-p.coeff i.1`. -/
 @[simp high]
 lemma companion_last_apply (d : ℕ) (p : R[X]) (i : Fin (d + 1)) :
-    companion (d + 1) p i (Fin.last d) = -p.coeff i.1 := by
+    companion (d + 1) p i (Fin.last d) = -p.coeff i.val := by
   rw [companion_apply, Fin.val_last, ite_eq_right (Nat.lt_irrefl (d + 1))]
 
 /-- `Matrix.companion (d + 1) p` shifts each standard basis vector `Pi.single j.castSucc 1` to
@@ -124,7 +124,7 @@ theorem companion_mulVec_single_castSucc (d : ℕ) (p : R[X]) (j : Fin d) :
 to the negated coefficient vector `fun i ↦ -p.coeff i.1`. -/
 @[simp high]
 theorem companion_mulVec_single_last (d : ℕ) (p : R[X]) :
-    companion (d + 1) p *ᵥ Pi.single (Fin.last d) 1 = fun i ↦ -p.coeff i.1 := by
+    companion (d + 1) p *ᵥ Pi.single (Fin.last d) 1 = fun i ↦ -p.coeff i.val := by
   ext i
   rw [mulVec, dotProduct,
     Fintype.sum_eq_single (Fin.last d) fun k hk ↦ by rw [Pi.single_eq_of_ne hk, mul_zero],
@@ -172,7 +172,7 @@ the right by the final coordinate `x (Fin.last d)`. -/
 theorem companion_sub_companion_mulVec (d : ℕ) (f g : R[X]) (x : Fin (d + 1) → R)
     (i : Fin (d + 1)) :
     ((companion (d + 1) f - companion (d + 1) g) *ᵥ x) i =
-      (g.coeff i.1 - f.coeff i.1) * x (Fin.last d) := by
+      (g.coeff i.val - f.coeff i.val) * x (Fin.last d) := by
   rw [mulVec, dotProduct, Fin.sum_univ_castSucc]
   have hzero : ∑ j : Fin d,
       (companion (d + 1) f - companion (d + 1) g) i j.castSucc * x j.castSucc = 0 := by
@@ -206,23 +206,23 @@ unit `u : Rˣ`. -/
 @[expose]
 def companionInv (d : ℕ) (p : R[X]) (u : Rˣ) : Matrix (Fin (d + 1)) (Fin (d + 1)) R :=
   Matrix.of fun i j ↦
-    if j.1 = 0 then (if i.1 < d then -p.coeff (i.1 + 1) * (↑u⁻¹ : R) else -(↑u⁻¹ : R))
-    else (if i.1 + 1 = j.1 then 1 else 0)
+    if j.val = 0 then (if i.val < d then -p.coeff (i.val + 1) * (↑u⁻¹ : R) else -(↑u⁻¹ : R))
+    else (if i.val + 1 = j.val then 1 else 0)
 
 /-- Definitional unfolding of `Matrix.companionInv`. -/
 lemma companionInv_def (d : ℕ) (p : R[X]) (u : Rˣ) :
     companionInv d p u =
       Matrix.of fun i j ↦
-        if j.1 = 0 then (if i.1 < d then -p.coeff (i.1 + 1) * (↑u⁻¹ : R) else -(↑u⁻¹ : R))
-        else (if i.1 + 1 = j.1 then 1 else 0) :=
+        if j.val = 0 then (if i.val < d then -p.coeff (i.val + 1) * (↑u⁻¹ : R) else -(↑u⁻¹ : R))
+        else (if i.val + 1 = j.val then 1 else 0) :=
   rfl
 
 /-- Entrywise evaluation of `Matrix.companionInv`. -/
 @[simp, grind =]
 lemma companionInv_apply (d : ℕ) (p : R[X]) (u : Rˣ) (i j : Fin (d + 1)) :
     companionInv d p u i j =
-      if j.1 = 0 then (if i.1 < d then -p.coeff (i.1 + 1) * (↑u⁻¹ : R) else -(↑u⁻¹ : R))
-      else (if i.1 + 1 = j.1 then 1 else 0) :=
+      if j.val = 0 then (if i.val < d then -p.coeff (i.val + 1) * (↑u⁻¹ : R) else -(↑u⁻¹ : R))
+      else (if i.val + 1 = j.val then 1 else 0) :=
   rfl
 
 /-- The last row of `Matrix.companionInv d p u` has `-(↑u⁻¹ : R)` in column `0` and `0` in all
@@ -234,8 +234,8 @@ lemma companionInv_last_apply (d : ℕ) (p : R[X]) (u : Rˣ) (j : Fin (d + 1)) :
   by_cases hj : j = 0
   · subst hj
     rw [Fin.val_zero, ite_eq_left rfl, ite_eq_right (Nat.lt_irrefl d), ite_eq_left rfl]
-  · have hj0 : j.1 ≠ 0 := fun h ↦ hj (Fin.ext h)
-    have hne : d + 1 ≠ j.1 := Nat.ne_of_gt j.2
+  · have hj0 : j.val ≠ 0 := fun h ↦ hj (Fin.ext h)
+    have hne : d + 1 ≠ j.val := Nat.ne_of_gt j.isLt
     rw [ite_eq_right hj0, ite_eq_right hne, ite_eq_right hj]
 
 /-- `Matrix.companionInv d p u` shifts each standard basis vector `Pi.single j.succ 1` backward to
@@ -247,7 +247,7 @@ theorem companionInv_mulVec_single_succ (d : ℕ) (p : R[X]) (u : Rˣ) (j : Fin 
   rw [mulVec, dotProduct,
     Fintype.sum_eq_single j.succ fun k hk ↦ by rw [Pi.single_eq_of_ne hk, mul_zero],
     companionInv_apply, Pi.single_eq_same, mul_one, Fin.val_succ,
-    ite_eq_right (Nat.succ_ne_zero j.1), Pi.single_apply]
+    ite_eq_right (Nat.succ_ne_zero j.val), Pi.single_apply]
   simp only [Nat.add_right_cancel_iff, Fin.ext_iff, Fin.val_castSucc]
 
 /-- The last coordinate of `companionInv d p u *ᵥ x` equals `-(↑u⁻¹ : R) * x 0`. -/
@@ -285,9 +285,9 @@ theorem companion_mul_companionInv {d : ℕ} {p : R[X]} {u : Rˣ} (hu : p.coeff 
     rw [hsum, companionInv_apply, Fin.val_castSucc, Fin.val_succ]
     by_cases hj : j = 0
     · subst hj
-      rw [Fin.val_zero, ite_eq_left rfl, ite_eq_left m.2, ite_eq_left rfl, neg_mul_neg, neg_mul,
+      rw [Fin.val_zero, ite_eq_left rfl, ite_eq_left m.isLt, ite_eq_left rfl, neg_mul_neg, neg_mul,
         neg_add_cancel, Matrix.one_apply_ne (Fin.succ_ne_zero m)]
-    · have hj0 : j.1 ≠ 0 := fun h ↦ hj (Fin.ext h)
+    · have hj0 : j.val ≠ 0 := fun h ↦ hj (Fin.ext h)
       rw [ite_eq_right hj0, ite_eq_right hj, mul_zero, add_zero, Matrix.one_apply]
       simp only [Fin.ext_iff, Fin.val_succ]
 
@@ -307,26 +307,26 @@ theorem companionInv_mul_companion {d : ℕ} {p : R[X]} {u : Rˣ} (hu : p.coeff 
         refine Finset.sum_eq_zero fun r _ ↦ ?_
         rw [companionInv_last_apply, ite_eq_right (Fin.succ_ne_zero r), zero_mul]
       rw [hsum, add_zero, Matrix.one_apply_eq]
-    · rw [Fin.val_castSucc, ite_eq_left s.2, neg_mul, mul_neg, neg_mul, neg_neg, mul_assoc,
+    · rw [Fin.val_castSucc, ite_eq_left s.isLt, neg_mul, mul_neg, neg_mul, neg_neg, mul_assoc,
         Units.inv_mul, mul_one]
       have hsum : ∑ r : Fin d,
           companionInv d p u s.castSucc r.succ * companion (d + 1) p r.succ (Fin.last d) =
-            -p.coeff (s.1 + 1) := by
+            -p.coeff (s.val + 1) := by
         rw [Finset.sum_eq_single s]
         · rw [companionInv_apply, Fin.val_castSucc, Fin.val_succ,
-            ite_eq_right (Nat.succ_ne_zero s.1), ite_eq_left rfl, one_mul, companion_last_apply,
+            ite_eq_right (Nat.succ_ne_zero s.val), ite_eq_left rfl, one_mul, companion_last_apply,
             Fin.val_succ]
         · intro r _ hrs
-          have hne : s.1 + 1 ≠ r.1 + 1 := Nat.succ_ne_succ_iff.mpr (Fin.val_ne_of_ne hrs.symm)
+          have hne : s.val + 1 ≠ r.val + 1 := Nat.succ_ne_succ_iff.mpr (Fin.val_ne_of_ne hrs.symm)
           rw [companionInv_apply, Fin.val_castSucc, Fin.val_succ,
-            ite_eq_right (Nat.succ_ne_zero r.1), ite_eq_right hne, zero_mul]
+            ite_eq_right (Nat.succ_ne_zero r.val), ite_eq_right hne, zero_mul]
         · intro hs
           exact absurd (Finset.mem_univ s) hs
       rw [hsum, add_neg_cancel, Matrix.one_apply_ne (Fin.castSucc_lt_last s).ne]
   · rw [Matrix.mul_apply, Fintype.sum_eq_single m.succ fun k hk ↦ by
         rw [companion_castSucc_apply, ite_eq_right hk, mul_zero],
       companion_castSucc_apply, ite_eq_left rfl, mul_one, companionInv_apply, Fin.val_succ,
-      ite_eq_right (Nat.succ_ne_zero m.1), Matrix.one_apply]
+      ite_eq_right (Nat.succ_ne_zero m.val), Matrix.one_apply]
     simp only [Nat.add_right_cancel_iff, Fin.ext_iff, Fin.val_castSucc]
 
 /-- Explicit element of `GL (Fin (d + 1)) R` lifting `Matrix.companion (d + 1) p` with explicit
@@ -406,7 +406,7 @@ theorem charpoly_companion_succ (d : ℕ) (p : R[X]) :
     simp [charpoly, companion_apply]
   | succ m =>
     rw [charpoly, det_succ_row_zero, Fin.sum_univ_succ, Fin.sum_univ_castSucc]
-    have h0 : (-1 : R[X]) ^ (0 : Fin (m + 2)).1 * (companion (m + 2) p).charmatrix 0 0 *
+    have h0 : (-1 : R[X]) ^ (0 : Fin (m + 2)).val * (companion (m + 2) p).charmatrix 0 0 *
         ((companion (m + 2) p).charmatrix.submatrix Fin.succ (0 : Fin (m + 2)).succAbove).det =
           X * (companion (m + 1) p.divX).charpoly := by
       have hsub : (companion (m + 2) p).charmatrix.submatrix Fin.succ
@@ -418,26 +418,26 @@ theorem charpoly_companion_succ (d : ℕ) (p : R[X]) :
           rw [charmatrix_apply_eq, charmatrix_apply_eq]
           congr 2
           rw [companion_apply, companion_apply, Fin.val_succ]
-          by_cases hr : r.1 + 1 < m + 1
+          by_cases hr : r.val + 1 < m + 1
           · rw [ite_eq_left (Nat.add_lt_add_right hr 1), ite_eq_left hr,
               ite_eq_right (Nat.ne_of_lt (Nat.lt_succ_self _)),
               ite_eq_right (Nat.ne_of_lt (Nat.lt_succ_self _))]
-          · have hr' : ¬ (r.1 + 1 + 1 < m + 2) := fun h ↦ hr (Nat.lt_of_add_lt_add_right h)
+          · have hr' : ¬ (r.val + 1 + 1 < m + 2) := fun h ↦ hr (Nat.lt_of_add_lt_add_right h)
             rw [ite_eq_right hr', ite_eq_right hr, Polynomial.coeff_divX]
         · have hrs' : r.succ ≠ s.succ := Fin.succ_inj.ne.mpr hrs
           rw [charmatrix_apply_ne _ _ _ hrs', charmatrix_apply_ne _ _ _ hrs]
           congr 2
           rw [companion_apply, companion_apply, Fin.val_succ, Fin.val_succ]
-          by_cases hs : s.1 + 1 < m + 1
+          by_cases hs : s.val + 1 < m + 1
           · rw [ite_eq_left (Nat.add_lt_add_right hs 1), ite_eq_left hs]
             simp only [Nat.add_right_cancel_iff]
-          · have hs' : ¬ (s.1 + 1 + 1 < m + 2) := fun h ↦ hs (Nat.lt_of_add_lt_add_right h)
+          · have hs' : ¬ (s.val + 1 + 1 < m + 2) := fun h ↦ hs (Nat.lt_of_add_lt_add_right h)
             rw [ite_eq_right hs', ite_eq_right hs, Polynomial.coeff_divX]
       have hc00 : companion (m + 2) p 0 0 = 0 := by simp
       rw [Fin.val_zero, pow_zero, one_mul, charmatrix_apply_eq, hc00, map_zero, sub_zero, hsub,
         charpoly]
     have hmid : ∑ r : Fin m,
-        (-1 : R[X]) ^ r.castSucc.succ.1 * (companion (m + 2) p).charmatrix 0 r.castSucc.succ *
+        (-1 : R[X]) ^ r.castSucc.succ.val * (companion (m + 2) p).charmatrix 0 r.castSucc.succ *
           ((companion (m + 2) p).charmatrix.submatrix Fin.succ
             r.castSucc.succ.succAbove).det = 0 := by
       refine Finset.sum_eq_zero fun r _ ↦ ?_
@@ -447,7 +447,7 @@ theorem charpoly_companion_succ (d : ℕ) (p : R[X]) :
         simp only [Fin.val_succ, Fin.val_castSucc]
       rw [charmatrix_apply_ne _ _ _ hne, heq, companion_castSucc_apply,
         ite_eq_right (Fin.succ_ne_zero _).symm, map_zero, neg_zero, mul_zero, zero_mul]
-    have hlast : (-1 : R[X]) ^ (Fin.last m).succ.1 *
+    have hlast : (-1 : R[X]) ^ (Fin.last m).succ.val *
         (companion (m + 2) p).charmatrix 0 (Fin.last m).succ *
           ((companion (m + 2) p).charmatrix.submatrix Fin.succ
             (Fin.last m).succ.succAbove).det = C (p.coeff 0) := by
@@ -457,10 +457,10 @@ theorem charpoly_companion_succ (d : ℕ) (p : R[X]) :
       have htri : ((companion (m + 2) p).charmatrix.submatrix Fin.succ
           Fin.castSucc).IsUpperTriangular := by
         intro r s hsr
-        have hlt : s.1 < r.1 := hsr
+        have hlt : s.val < r.val := hsr
         have hne : r.succ ≠ s.castSucc := by
           intro h
-          have hv : r.1 + 1 = s.1 := congrArg Fin.val h
+          have hv : r.val + 1 = s.val := congrArg Fin.val h
           omega
         have hne' : r.succ ≠ s.succ := Fin.succ_inj.ne.mpr (Fin.ne_of_gt hsr)
         rw [Matrix.submatrix_apply, charmatrix_apply_ne _ _ _ hne, companion_castSucc_apply,
@@ -483,15 +483,15 @@ theorem charpoly_companion_succ (d : ℕ) (p : R[X]) :
 /-- Closed-form polynomial expansion of `(companion n p).charpoly` in terms of the first `n`
 coefficients of `p`. -/
 theorem charpoly_companion_eq (n : ℕ) (p : R[X]) :
-    (companion n p).charpoly = X ^ n + ∑ k : Fin n, C (p.coeff k.1) * X ^ k.1 := by
+    (companion n p).charpoly = X ^ n + ∑ k : Fin n, C (p.coeff k.val) * X ^ k.val := by
   induction n generalizing p with
   | zero =>
     rw [charpoly_isEmpty, pow_zero, Finset.univ_eq_empty, Finset.sum_empty, add_zero]
   | succ d ih =>
     rw [charpoly_companion_succ, ih p.divX, Fin.sum_univ_succ, Fin.val_zero, pow_zero, mul_one,
       mul_add, Finset.mul_sum]
-    have hsum : ∑ i : Fin d, X * (C (p.divX.coeff i.1) * X ^ i.1) =
-        ∑ i : Fin d, C (p.coeff i.succ.1) * X ^ i.succ.1 := by
+    have hsum : ∑ i : Fin d, X * (C (p.divX.coeff i.val) * X ^ i.val) =
+        ∑ i : Fin d, C (p.coeff i.succ.val) * X ^ i.succ.val := by
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [Polynomial.coeff_divX, Fin.val_succ, pow_succ]
       ring
@@ -501,7 +501,7 @@ theorem charpoly_companion_eq (n : ℕ) (p : R[X]) :
 /-- Over any commutative ring `R`, the `i`-th coefficient of the truncated polynomial sum
 `∑ j : Fin n, C (r j) * X ^ j.1` equals `r ⟨i, h⟩` when `h : i < n` and `0` otherwise. -/
 lemma coeff_sum_fin_C_mul_X_pow {n : ℕ} (r : Fin n → R) (i : ℕ) :
-    (∑ j : Fin n, C (r j) * X ^ j.1).coeff i = if h : i < n then r ⟨i, h⟩ else 0 := by
+    (∑ j : Fin n, C (r j) * X ^ j.val).coeff i = if h : i < n then r ⟨i, h⟩ else 0 := by
   rw [finsetSum_coeff]
   simp_rw [coeff_C_mul, coeff_X_pow, mul_ite, mul_one, mul_zero]
   split_ifs with hi
@@ -549,22 +549,23 @@ theorem det_companion_eq_eval_zero (d : ℕ) (p : R[X]) :
 
 private lemma aeval_companion_sum_fin_mulVec_single_zero (d : ℕ) (p : R[X])
     (f : Fin (d + 1) → R) :
-    (Polynomial.aeval (companion (d + 1) p) (∑ k : Fin (d + 1), C (f k) * X ^ k.1)) *ᵥ
+    (Polynomial.aeval (companion (d + 1) p) (∑ k : Fin (d + 1), C (f k) * X ^ k.val)) *ᵥ
       Pi.single 0 1 = f := by
   ext i
-  have hmat : Polynomial.aeval (companion (d + 1) p) (∑ k : Fin (d + 1), C (f k) * X ^ k.1) =
-      ∑ k : Fin (d + 1), f k • companion (d + 1) p ^ k.1 := by
+  have hmat : Polynomial.aeval (companion (d + 1) p) (∑ k : Fin (d + 1), C (f k) * X ^ k.val) =
+      ∑ k : Fin (d + 1), f k • companion (d + 1) p ^ k.val := by
     rw [map_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [map_mul, aeval_C, map_pow, aeval_X, Algebra.algebraMap_eq_smul_one, smul_mul_assoc,
       one_mul]
   rw [hmat, mulVec, dotProduct]
   have hrow : ∀ j : Fin (d + 1),
-      (∑ k : Fin (d + 1), f k • companion (d + 1) p ^ k.1) i j *
+      (∑ k : Fin (d + 1), f k • companion (d + 1) p ^ k.val) i j *
           Pi.single (M := fun _ : Fin (d + 1) ↦ R) 0 1 j =
         ∑ k : Fin (d + 1),
           f k *
-            ((companion (d + 1) p ^ k.1) i j * Pi.single (M := fun _ : Fin (d + 1) ↦ R) 0 1 j) := by
+            ((companion (d + 1) p ^ k.val) i j * Pi.single (M :=
+              fun _ : Fin (d + 1) ↦ R) 0 1 j) := by
     intro j
     rw [Matrix.sum_apply, Finset.sum_mul]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -573,11 +574,11 @@ private lemma aeval_companion_sum_fin_mulVec_single_zero (d : ℕ) (p : R[X])
   rw [Finset.sum_comm]
   simp_rw [← Finset.mul_sum]
   rw [Finset.sum_eq_single i]
-  · have hv := congrFun (companion_pow_mulVec_single_zero d p i.2) i
+  · have hv := congrFun (companion_pow_mulVec_single_zero d p i.isLt) i
     rw [mulVec, dotProduct, Pi.single_eq_same] at hv
     rw [hv, mul_one]
   · intro k _ hki
-    have hv := congrFun (companion_pow_mulVec_single_zero d p k.2) i
+    have hv := congrFun (companion_pow_mulVec_single_zero d p k.isLt) i
     rw [mulVec, dotProduct, Pi.single_eq_of_ne hki.symm] at hv
     rw [hv, mul_zero]
   · intro hi
@@ -588,8 +589,8 @@ private lemma aeval_companion_sum_fin_mulVec_single_zero (d : ℕ) (p : R[X])
 recovers the coefficient vector `fun i ↦ q.coeff i.1`. -/
 theorem aeval_companion_mulVec_single_zero_of_degree_lt {d : ℕ} (p : R[X]) {q : R[X]}
     (hq : q.degree < (d + 1 : ℕ)) (i : Fin (d + 1)) :
-    ((Polynomial.aeval (companion (d + 1) p) q) *ᵥ Pi.single 0 1) i = q.coeff i.1 := by
-  have hq_eq : q = ∑ k : Fin (d + 1), C (q.coeff k.1) * X ^ k.1 := by
+    ((Polynomial.aeval (companion (d + 1) p) q) *ᵥ Pi.single 0 1) i = q.coeff i.val := by
+  have hq_eq : q = ∑ k : Fin (d + 1), C (q.coeff k.val) * X ^ k.val := by
     ext m
     rw [coeff_sum_fin_C_mul_X_pow]
     split_ifs with hm
@@ -597,7 +598,7 @@ theorem aeval_companion_mulVec_single_zero_of_degree_lt {d : ℕ} (p : R[X]) {q 
     · exact coeff_eq_zero_of_degree_lt
         (lt_of_lt_of_le hq (WithBot.coe_le_coe.mpr (Nat.not_lt.mp hm)))
   conv_lhs => rw [hq_eq]
-  exact congrFun (aeval_companion_sum_fin_mulVec_single_zero d p fun k ↦ q.coeff k.1) i
+  exact congrFun (aeval_companion_sum_fin_mulVec_single_zero d p fun k ↦ q.coeff k.val) i
 
 /-- The initial standard basis vector `Pi.single 0 1` is cyclic for `Matrix.companion (d + 1) p`
 over any commutative ring `R`: the evaluation map $q \mapsto q(C(p)) e_0$ is surjective onto
@@ -605,7 +606,7 @@ over any commutative ring `R`: the evaluation map $q \mapsto q(C(p)) e_0$ is sur
 theorem surjective_aeval_companion_mulVec_single_zero (d : ℕ) (p : R[X]) :
     Function.Surjective (fun q : R[X] ↦
       (Polynomial.aeval (companion (d + 1) p) q) *ᵥ Pi.single 0 1) :=
-  fun v ↦ ⟨∑ k : Fin (d + 1), C (v k) * X ^ k.1,
+  fun v ↦ ⟨∑ k : Fin (d + 1), C (v k) * X ^ k.val,
     aeval_companion_sum_fin_mulVec_single_zero d p v⟩
 
 /-- Over a nontrivial commutative ring `R`, a monic polynomial $p$ of degree $d + 1$ generates the

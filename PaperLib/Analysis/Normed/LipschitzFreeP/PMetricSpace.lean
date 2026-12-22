@@ -70,6 +70,8 @@ theory of Lipschitz-free `p`-spaces (`0 < p ≤ 1`):
   DOI `10.1016/j.jfa.2019.108354`.
 * N. J. Kalton, N. T. Peck, and J. W. Roberts, *An F-space Sampler*, Cambridge Univ. Press, 1984,
   DOI `10.1017/cbo9780511662447`.
+* Marek Cúth, Tomáš Raunig, *Canonical embedding of Lipschitz-free $p$-spaces*, arXiv:2311.02920
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -250,7 +252,7 @@ theorem IsPMetric.comp_injective {N : Type*} (h : IsPMetric p d) {f : N → M}
 /-- Restricting a `p`-metric `d` on `M` to a subset `S : Set M` yields a `p`-metric on the subtype
 `{x : M // x ∈ S}`. -/
 theorem IsPMetric.restrict (h : IsPMetric p d) (S : Set M) :
-    IsPMetric p (fun x y : {x : M // x ∈ S} ↦ d x.1 y.1) :=
+    IsPMetric p (fun x y : {x : M // x ∈ S} ↦ d x.val y.val) :=
   h.comp_injective Subtype.val_injective
 
 /-- The snowflaked `MetricSpace M` structure associated to a `p`-metric `d`, with distance
@@ -726,14 +728,14 @@ theorem not_isQuasiComplete_c00LpTop : ¬ IsQuasiComplete c00LpTop := by
   have htend_l : Filter.Tendsto (fun N ↦ (u N : lp (fun _ : ℕ ↦ ℝ) ∞))
       Filter.atTop (𝓝 (l : lp (fun _ : ℕ ↦ ℝ) ∞)) := by
     have hl' := quasiTendsto_iff_tendsto_normed.mp hl
-    exact continuous_subtype_val.continuousAt.tendsto.comp hl'
+    exact continuous_subtypeVal.continuousAt.tendsto.comp hl'
   have hlg : (l : lp (fun _ : ℕ ↦ ℝ) ∞) = g := tendsto_nhds_unique htend_l htend_g
   have hsupp_univ : {n : ℕ | (l : lp (fun _ : ℕ ↦ ℝ) ∞) n ≠ 0} = Set.univ := by
     rw [hlg]
     ext n
     simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true]
     exact pow_ne_zero n (by norm_num)
-  have hfin : Set.Finite (Set.univ : Set ℕ) := hsupp_univ ▸ l.2
+  have hfin : Set.Finite (Set.univ : Set ℕ) := hsupp_univ ▸ l.property
   exact Set.infinite_univ hfin
 
 /-- Negative witness: the nontrivial incomplete real normed space `c00LpTop` is not a `p`-Banach

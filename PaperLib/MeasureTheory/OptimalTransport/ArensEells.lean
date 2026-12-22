@@ -36,6 +36,10 @@ $1$-Wasserstein spaces, and formalizes $C$-Lipschitz barycenters.
 - `OptimalTransport.IsLipschitzBarycenter`, `OptimalTransport.HasLipschitzBarycenter`,
   `OptimalTransport.linearBarycenter`, `OptimalTransport.isLipschitzBarycenter_linearBarycenter`,
   `OptimalTransport.hasLipschitzBarycenter_normedSpace`.
+
+## References
+
+* Bart Jacobs, *Drawing with Distance*, arXiv:2405.18182 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -323,7 +327,7 @@ private theorem krSet_bddAbove (ν : ZeroMassSignedMeasure X) :
     BddAbove {r : ℝ | ∃ f : X → ℝ, LipschitzWith 1 f ∧ |ν.integral f| = r} := by
   by_cases h0 : ν.toFun.support = ∅
   · exact ⟨0, by rintro _ ⟨_, -, rfl⟩; simp [integral_def, Finsupp.sum, h0]⟩
-  · obtain ⟨x₀, -⟩ := Finset.nonempty_iff_ne_empty.2 h0
+  · obtain ⟨x₀, -⟩ := Finset.ne_empty_iff_nonempty.1 h0
     refine ⟨∑ x ∈ ν.toFun.support, |ν.toFun x| * dist x x₀, ?_⟩
     rintro _ ⟨f, hf, rfl⟩; rw [← ν.integral_sub_const f (f x₀), integral_def, Finsupp.sum]
     exact (Finset.abs_sum_le_sum_abs _ _).trans <| Finset.sum_le_sum fun x _ ↦ by
@@ -365,7 +369,7 @@ theorem krNorm_neg (ν : ZeroMassSignedMeasure X) : krNorm (-ν) = krNorm ν := 
 theorem eq_zero_of_krNorm_eq_zero {ν : ZeroMassSignedMeasure X} (h : krNorm ν = 0) : ν = 0 := by
   classical
   by_contra hne
-  obtain ⟨x, hx⟩ : ν.toFun.support.Nonempty := Finset.nonempty_iff_ne_empty.2 fun hemp ↦
+  obtain ⟨x, hx⟩ : ν.toFun.support.Nonempty := Finset.ne_empty_iff_nonempty.1 fun hemp ↦
     hne (ZeroMassSignedMeasure.ext (Finsupp.support_eq_empty.1 hemp))
   have hnx : ν.toFun x ≠ 0 := Finsupp.mem_support_iff.1 hx
   have hT : (ν.toFun.support.erase x).Nonempty := by
@@ -481,19 +485,19 @@ theorem convex_range_toZeroMass (x₀ : X) : Convex ℝ (Set.range (toZeroMass x
   refine ⟨μ.convexComb ν hb (by linarith), ?_⟩
   ext x; simp only [toZeroMass_def, ZeroMassSignedMeasure.ofSub_toFun,
     ZeroMassSignedMeasure.add_toFun, ZeroMassSignedMeasure.smul_toFun, convexComb_toFun,
-    Finsupp.sub_apply, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul]
+    sub_apply, add_apply, smul_apply, smul_eq_mul]
   rw [show a = 1 - b by linarith]; ring
 
 private theorem sum_single_eq_toFun {S : Finset X} (ρ : FiniteProbMeasure X)
-    (hρ : ρ.support ⊆ S) (w : {x : X // x ∈ S} → ℝ) (hw : ∀ i, w i = ρ.toFun i.1) :
-    ∑ i : {x : X // x ∈ S}, Finsupp.single i.1 (w i) = ρ.toFun := by
-  classical ext x; rw [Finsupp.finsetSum_apply]; simp only [Finsupp.single_apply]
+    (hρ : ρ.support ⊆ S) (w : {x : X // x ∈ S} → ℝ) (hw : ∀ i, w i = ρ.toFun i.val) :
+    ∑ i : {x : X // x ∈ S}, Finsupp.single i.val (w i) = ρ.toFun := by
+  classical ext x; rw [sum_apply]; simp only [Finsupp.single_apply]
   by_cases hx : x ∈ S
   · rw [Finset.sum_eq_single (⟨x, hx⟩ : {x : X // x ∈ S})
-      (fun i _ hi ↦ by simp [show i.1 ≠ x from fun h ↦ hi (Subtype.ext h)])
+      (fun i _ hi ↦ ite_eq_right fun h ↦ hi (Subtype.ext h.symm))
       (fun h ↦ absurd (Finset.mem_univ _) h)]; simp [hw]
   · rw [Finsupp.notMem_support_iff.1 (fun h ↦ hx (hρ h))]
-    exact Finset.sum_eq_zero fun i _ ↦ by simp [show i.1 ≠ x from fun h ↦ hx (h ▸ i.2)]
+    exact Finset.sum_eq_zero fun i _ ↦ ite_eq_right fun (h : x = i.val) ↦ hx (h.symm ▸ i.property)
 end Coupling
 
 section Wasserstein
@@ -538,34 +542,34 @@ theorem wassersteinDist_eq_krNorm_sub (μ ν : FiniteProbMeasure X) :
     fun _ ⟨π, hπ, hr⟩ ↦ hr ▸ krNorm_ofSub_le_coupling_cost hπ)
   let S : Finset X := μ.support ∪ ν.support; let ι := {x : X // x ∈ S}
   have hsum_one (ρ : FiniteProbMeasure X) (hρ : ρ.support ⊆ S) :
-      ∑ i : ι, ENNReal.ofReal (ρ.toFun i.1) = 1 := by
-    rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ ↦ ρ.nonneg i.1),
+      ∑ i : ι, ENNReal.ofReal (ρ.toFun i.val) = 1 := by
+    rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ ↦ ρ.nonneg i.val),
       Finset.sum_coe_sort S (fun x ↦ ρ.toFun x),
       ← Finset.sum_subset hρ (fun x _ hx ↦ Finsupp.notMem_support_iff.1 hx),
       ρ.sum_support_eq_one, ENNReal.ofReal_one]
   let μS : PMF ι := PMF.ofFintype _ (hsum_one μ Finset.subset_union_left)
   let νS : PMF ι := PMF.ofFintype _ (hsum_one ν Finset.subset_union_right)
-  let c : ι × ι → ℝ := fun p ↦ dist p.1.1 p.2.1
+  let c : ι × ι → ℝ := fun p ↦ dist p.1.val p.2.val
   obtain ⟨A, φ, ψ, -, hfeas, hdual_eq⟩ := TauCeti.exists_cost_eq_finiteDualValue c μS νS
-  let π : X × X →₀ ℝ := ∑ i : ι, ∑ j : ι, Finsupp.single (i.1, j.1) (A.toRealFun (i, j))
+  let π : X × X →₀ ℝ := ∑ i : ι, ∑ j : ι, Finsupp.single (i.val, j.val) (A.toRealFun (i, j))
   have hcollapse (a : X) (w : ι → ℝ) :
       ∑ k : ι, Finsupp.single a (w k) = Finsupp.single a (∑ k : ι, w k) :=
     (map_sum (Finsupp.singleAddHom a) w Finset.univ).symm
   have hπ_cpl : IsCoupling μ ν π := ⟨fun p ↦ by
-      simp only [π, Finsupp.finsetSum_apply]
+      simp only [π, sum_apply]
       refine Finset.sum_nonneg fun i _ ↦ Finset.sum_nonneg fun j _ ↦ ?_
       rw [Finsupp.single_apply]; split_ifs; exacts [A.toRealFun_nonneg (i, j), le_rfl],
     by simp only [π, Finsupp.mapDomain_finsetSum, Finsupp.mapDomain_single, hcollapse]
        exact sum_single_eq_toFun μ Finset.subset_union_left _ fun i ↦ by
-         rw [A.sum_toRealFun_row i]; exact ENNReal.toReal_ofReal (μ.nonneg i.1),
+         rw [A.sum_toRealFun_row i]; exact ENNReal.toReal_ofReal (μ.nonneg i.val),
     by simp only [π, Finsupp.mapDomain_finsetSum, Finsupp.mapDomain_single]
        rw [Finset.sum_comm]; simp only [hcollapse]
        exact sum_single_eq_toFun ν Finset.subset_union_right _ fun j ↦ by
-         rw [A.sum_toRealFun_col j]; exact ENNReal.toReal_ofReal (ν.nonneg j.1)⟩
+         rw [A.sum_toRealFun_col j]; exact ENNReal.toReal_ofReal (ν.nonneg j.val)⟩
   have hπ_cost : π.sum (fun p w ↦ w * dist p.1 p.2) = A.cost c := by
     let h : X × X → ℝ → ℝ := fun p w ↦ w * dist p.1 p.2
     change π.sum h = A.cost c
-    rw [show π.sum h = ∑ i : ι, ∑ j : ι, A.toRealFun (i, j) * dist i.1 j.1 by
+    rw [show π.sum h = ∑ i : ι, ∑ j : ι, A.toRealFun (i, j) * dist i.val j.val by
       rw [← Finsupp.sum_finsetSum_index (h := h) (fun _ ↦ zero_mul _) (fun _ _ _ ↦ add_mul _ _ _)]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [← Finsupp.sum_finsetSum_index (h := h) (fun _ ↦ zero_mul _) (fun _ _ _ ↦ add_mul _ _ _)]
@@ -574,21 +578,22 @@ theorem wassersteinDist_eq_krNorm_sub (μ ν : FiniteProbMeasure X) :
     exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
   have : Nonempty ι := ⟨⟨μ.support_nonempty.choose,
     Finset.mem_union_left _ μ.support_nonempty.choose_spec⟩⟩
-  let g : ι → ℝ := fun i ↦ ⨅ j : ι, (dist i.1 j.1 - ψ j)
-  have hbdd (i : ι) : BddBelow (range fun j : ι ↦ dist i.1 j.1 - ψ j) := Finite.bddBelow_range _
+  let g : ι → ℝ := fun i ↦ ⨅ j : ι, (dist i.val j.val - ψ j)
+  have hbdd (i : ι) : BddBelow (range fun j : ι ↦ dist i.val j.val - ψ j) := Finite.bddBelow_range _
   have hg_lip : LipschitzWith 1 g := LipschitzWith.of_le_add fun i i' ↦ by
     rw [← sub_le_iff_le_add, Subtype.dist_eq]
-    exact le_ciInf fun j ↦ by linarith [ciInf_le (hbdd i) j, dist_triangle i.1 i'.1 j.1]
+    exact le_ciInf fun j ↦ by linarith [ciInf_le (hbdd i) j, dist_triangle i.val i'.val j.val]
   let gRaw : X → ℝ := fun x ↦ if hx : x ∈ (S : Set X) then g ⟨x, hx⟩ else 0
   obtain ⟨f, hf_lip, hfg⟩ := (lipschitzOnWith_iff_restrict.2 <|
     show LipschitzWith 1 ((S : Set X).domRestrict gRaw) by
-      rwa [show (S : Set X).domRestrict gRaw = g from funext fun y ↦ dite_eq_left y.2]).extend_real
+      rwa [show (S : Set X).domRestrict gRaw =
+        g from funext fun y ↦ dite_eq_left y.property]).extend_real
   have hsum_int (ρ : FiniteProbMeasure X) (hρ : ρ.support ⊆ S) :
-      ∑ i : ι, (ENNReal.ofReal (ρ.toFun i.1)).toReal * g i = ρ.integral f := by
-    rw [show ∑ i : ι, (ENNReal.ofReal (ρ.toFun i.1)).toReal * g i =
-        ∑ i : ι, ρ.toFun i.1 * f i.1 from Finset.sum_congr rfl fun i _ ↦ by
-      rw [show f i.1 = g i by simpa [gRaw, Finset.mem_coe, i.2] using
-        (hfg (Finset.mem_coe.2 i.2)).symm, ENNReal.toReal_ofReal (ρ.nonneg i.1)],
+      ∑ i : ι, (ENNReal.ofReal (ρ.toFun i.val)).toReal * g i = ρ.integral f := by
+    rw [show ∑ i : ι, (ENNReal.ofReal (ρ.toFun i.val)).toReal * g i =
+        ∑ i : ι, ρ.toFun i.val * f i.val from Finset.sum_congr rfl fun i _ ↦ by
+      rw [show f i.val = g i by simpa [gRaw, Finset.mem_coe, i.property] using
+        (hfg (Finset.mem_coe.2 i.property)).symm, ENNReal.toReal_ofReal (ρ.nonneg i.val)],
       Finset.sum_coe_sort S (fun x ↦ ρ.toFun x * f x),
       ← Finset.sum_subset hρ (fun x _ hx ↦ by rw [Finsupp.notMem_support_iff.1 hx, zero_mul])]; rfl
   have hdual_le : A.cost c ≤ ∑ i : ι, (μS i).toReal * g i + ∑ j : ι, (νS j).toReal * (-g j) := by

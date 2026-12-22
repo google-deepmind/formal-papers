@@ -78,10 +78,10 @@ theorem isPairwiseIndepSet_iff_primalGraph {H : Hypergraph V} {S : Set V} :
     H.IsPairwiseIndepSet S ↔ S ⊆ V(H) ∧ H.primalGraph.IsIndepSet S := by
   rw [isPairwiseIndepSet_iff, SimpleGraph.isIndepSet_iff]
   refine and_congr_right fun _ ↦ ⟨fun h u hu v hv huv hadj ↦ ?_, fun h e he u hu v hv ↦ ?_⟩
-  · obtain ⟨e, he, hue, hve⟩ := hadj.2
+  · obtain ⟨-, e, he, hue, hve⟩ := hadj.2
     exact huv (h e he ⟨hue, hu⟩ ⟨hve, hv⟩)
   · by_contra hne
-    exact h hu.2 hv.2 hne ⟨hne, e, he, hu.1, hv.1⟩
+    exact h hu.2 hv.2 hne ⟨hne, hne, e, he, hu.1, hv.1⟩
 
 /-- A vertex map `c : V → C` is a *rainbow coloring* (strong vertex coloring) of `H` if any two
 distinct vertices belonging to the same hyperedge of `H` receive distinct colors. -/
@@ -147,10 +147,10 @@ theorem IsRainbowColoring.comp_of_injOn {C C' : Type*} {H : Hypergraph V} {c : V
 theorem isRainbowColoring_iff_primalGraph_valid {C : Type*} {H : Hypergraph V} {c : V → C} :
     H.IsRainbowColoring c ↔ ∀ ⦃u v : V⦄, H.primalGraph.Adj u v → c u ≠ c v := by
   refine ⟨fun hc u v hadj ↦ ?_, fun h e he u hu v hv heq ↦ ?_⟩
-  · obtain ⟨hne, e, he, hue, hve⟩ := hadj
+  · obtain ⟨hne, -, e, he, hue, hve⟩ := hadj
     exact hc.ne_of_mem_edge he hue hve hne
   · by_contra hne
-    exact h ⟨hne, e, he, hu, hv⟩ heq
+    exact h ⟨hne, hne, e, he, hu, hv⟩ heq
 
 /-- On a `k`-uniform hypergraph, `c` is a rainbow coloring if and only if `c` is a
 `(k, k)`-constrained coloring. -/
@@ -546,7 +546,7 @@ theorem le_achromaticNumber {H : Hypergraph V} {k t : ℕ} (hV : V(H).Finite)
 theorem achromaticNumber_le_of_forall {H : Hypergraph V} {k t : ℕ}
     (h : ∀ s : ℕ, H.HasCompleteColoring k s → s ≤ t) : H.achromaticNumber k ≤ t := by
   rcases Set.eq_empty_or_nonempty {s : ℕ | H.HasCompleteColoring k s} with hemp | hne
-  · rw [achromaticNumber_def, hemp, csSup_empty, Nat.bot_eq_zero]
+  · rw [achromaticNumber_def, hemp, sSup_empty, Nat.bot_eq_zero]
     exact Nat.zero_le _
   · exact csSup_le hne h
 
@@ -581,7 +581,7 @@ theorem achromaticNumber_eq_zero_of_not_exists {H : Hypergraph V} {k : ℕ}
     (h : ¬ ∃ t : ℕ, H.HasCompleteColoring k t) : H.achromaticNumber k = 0 := by
   have hemp : {t : ℕ | H.HasCompleteColoring k t} = ∅ := Set.eq_empty_iff_forall_notMem.mpr
     fun t ht ↦ h ⟨t, ht⟩
-  rw [achromaticNumber_def, hemp, csSup_empty, Nat.bot_eq_zero]
+  rw [achromaticNumber_def, hemp, sSup_empty, Nat.bot_eq_zero]
 
 /-- When `V(H)` is finite and `H` admits a complete coloring, `H.strongChromaticNumber ≤
 H.achromaticNumber k`. -/
@@ -877,7 +877,8 @@ private lemma harary_induction :
         let V' := {x : V // x ≠ v}
         let G' : SimpleGraph V' :=
           { Adj := fun x y ↦
-              x ≠ y ∧ (G.Adj x.1 y.1 ∨ (x.1 = u ∧ G.Adj v y.1) ∨ (y.1 = u ∧ G.Adj x.1 v))
+              x ≠ y ∧ (G.Adj x.val y.val ∨ (x.val = u ∧ G.Adj v y.val) ∨ (y.val = u ∧
+                  G.Adj x.val v))
             symm := ⟨fun x y ⟨hne, h⟩ ↦ ⟨hne.symm, by
               rcases h with h | ⟨hx, hy⟩ | ⟨hy, hx⟩
               · exact Or.inl h.symm
@@ -903,11 +904,11 @@ private lemma harary_induction :
               exact ⟨fun h ↦ hxu (congrArg Subtype.val h), Or.inr (Or.inr ⟨rfl, hyv ▸ hxy⟩)⟩
             · rw [hlift_apply_ne hxv, hlift_apply_ne hyv]
               exact ⟨fun h ↦ G.ne_of_adj hxy (congrArg Subtype.val h), Or.inl hxy⟩
-        have hcr' : G'.IsCompleteColoring r (fun x : V' ↦ cr x.1) := by
-          have hrange' : Set.range (fun x : V' ↦ cr x.1) = Set.range cr := by
+        have hcr' : G'.IsCompleteColoring r (fun x : V' ↦ cr x.val) := by
+          have hrange' : Set.range (fun x : V' ↦ cr x.val) = Set.range cr := by
             ext a
             simp only [Set.mem_range]
-            refine ⟨fun ⟨x, hx⟩ ↦ ⟨x.1, hx⟩, fun ⟨x, hx⟩ ↦ ?_⟩
+            refine ⟨fun ⟨x, hx⟩ ↦ ⟨x.val, hx⟩, fun ⟨x, hx⟩ ↦ ?_⟩
             by_cases hxv : x = v
             · exact ⟨u', hcuv.trans (hxv ▸ hx)⟩
             · exact ⟨⟨x, hxv⟩, hx⟩
@@ -936,12 +937,12 @@ private lemma harary_induction :
           let χ := G.chromaticNumber.toNat
           let CG' : G'.Coloring (Fin (χ + 1)) :=
             SimpleGraph.Coloring.mk
-              (fun x : V' ↦ if x.1 = u then Fin.last χ else (CG x.1).castSucc)
+              (fun x : V' ↦ if x.val = u then Fin.last χ else (CG x.val).castSucc)
               fun {x y} ⟨hne, hxy⟩ ↦ by
                 split_ifs with hx hy hy
                 · exact absurd (Subtype.ext (hx.trans hy.symm)) hne
-                · exact (Fin.castSucc_lt_last (CG y.1)).ne'
-                · exact (Fin.castSucc_lt_last (CG x.1)).ne
+                · exact (Fin.castSucc_lt_last (CG y.val)).ne'
+                · exact (Fin.castSucc_lt_last (CG x.val)).ne
                 · rcases hxy with h | ⟨hxu, _⟩ | ⟨hyu, _⟩
                   · exact (Fin.castSucc_injective _).ne (CG.valid h)
                   · exact absurd hxu hx
@@ -958,7 +959,8 @@ private lemma harary_induction :
         · have hrange_d : Set.range (fun x ↦ d' (lift x)) = Set.range d' := by
             ext a
             simp only [Set.mem_range]
-            refine ⟨fun ⟨x, hx⟩ ↦ ⟨lift x, hx⟩, fun ⟨x, hx⟩ ↦ ⟨x.1, by rw [hlift_apply_ne x.2, hx]⟩⟩
+            refine ⟨fun ⟨x, hx⟩ ↦ ⟨lift x, hx⟩, fun ⟨x, hx⟩ ↦ ⟨x.val, by rw [hlift_apply_ne
+                x.property, hx]⟩⟩
           rw [hrange_d]
           exact hd'.1
         · intro a ha b hb hab
@@ -968,15 +970,15 @@ private lemma harary_induction :
             obtain ⟨x, rfl⟩ := hb; exact ⟨lift x, rfl⟩
           obtain ⟨x', y', hx'y', hdx, hdy⟩ := hd'.2.2 a ha' b hb' hab
           rcases hx'y'.2 with h | ⟨hx'u, hy'v⟩ | ⟨hy'u, hx'v⟩
-          · refine ⟨x'.1, y'.1, h, ?_, ?_⟩
-            · dsimp only; rw [hlift_apply_ne x'.2]; exact hdx
-            · dsimp only; rw [hlift_apply_ne y'.2]; exact hdy
-          · refine ⟨v, y'.1, hy'v, ?_, ?_⟩
+          · refine ⟨x'.val, y'.val, h, ?_, ?_⟩
+            · dsimp only; rw [hlift_apply_ne x'.property]; exact hdx
+            · dsimp only; rw [hlift_apply_ne y'.property]; exact hdy
+          · refine ⟨v, y'.val, hy'v, ?_, ?_⟩
             · dsimp only; rw [hlift_v]
               rwa [show x' = u' from Subtype.ext hx'u] at hdx
-            · dsimp only; rw [hlift_apply_ne y'.2]; exact hdy
-          · refine ⟨x'.1, v, hx'v, ?_, ?_⟩
-            · dsimp only; rw [hlift_apply_ne x'.2]; exact hdx
+            · dsimp only; rw [hlift_apply_ne y'.property]; exact hdy
+          · refine ⟨x'.val, v, hx'v, ?_, ?_⟩
+            · dsimp only; rw [hlift_apply_ne x'.property]; exact hdx
             · dsimp only; rw [hlift_v]
               rwa [show y' = u' from Subtype.ext hy'u] at hdy
 

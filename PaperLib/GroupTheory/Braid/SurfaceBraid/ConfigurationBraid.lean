@@ -3,7 +3,8 @@ module
 public import PaperLib.GroupTheory.Braid.SurfaceBraid.SurfaceConfigurationConnected
 public import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 public import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
-public import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph
+public import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Basic
+public import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Path
 public import TauCeti.Topology.Homotopy.Covering
 public import TauCeti.Topology.Homotopy.Monodromy.Basic
 
@@ -52,6 +53,11 @@ configuration spaces:
   `Topology.SurfaceBraidGroup.permHom_fundamentalGroupMulEquivOfPath`,
   `Topology.SurfaceBraidGroup.permHom_surjective_of_isSurfaceWithBoundary`,
   `Topology.SurfaceBraidGroup.index_range_pureToFull_of_isSurfaceWithBoundary`
+
+## References
+
+* R. M. de A. Cruz, *Intermediate subgroups of braid groups are not bi-orderable*,
+  arXiv:2510.24947 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -243,7 +249,7 @@ theorem permHom_apply_eq_iff {X : Type*} [TopologicalSpace X] [T2Space X] {n : �
     (τ : Equiv.Perm (Fin n)) :
     permHom p₀ γ = τ ↔
       τ⁻¹ • p₀ =
-        (UnorderedConfigurationSpace.isCoveringMap_mk.monodromy γ.asHom ⟨p₀, rfl⟩).1 := by
+        (UnorderedConfigurationSpace.isCoveringMap_mk.monodromy γ.asHom ⟨p₀, rfl⟩).val := by
   let hcov := UnorderedConfigurationSpace.isQuotientCoveringMap_mk (X := X) (I := Fin n)
   rw [permHom_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     ← (mulOppositeInvEquiv n).eq_symm_apply]
@@ -253,7 +259,7 @@ theorem permHom_apply_eq_iff {X : Type*} [TopologicalSpace X] [T2Space X] {n : �
 `(monodromy γ.asHom ⟨p₀, rfl⟩).1 i = p₀ (permHom p₀ γ i)`. -/
 theorem monodromy_eval_eq_permHom {X : Type*} [TopologicalSpace X] [T2Space X] {n : ℕ}
     (p₀ : OrderedConfigurationSpace X (Fin n)) (γ : SurfaceBraidGroup X p₀) (i : Fin n) :
-    (UnorderedConfigurationSpace.isCoveringMap_mk.monodromy γ.asHom ⟨p₀, rfl⟩).1 i =
+    (UnorderedConfigurationSpace.isCoveringMap_mk.monodromy γ.asHom ⟨p₀, rfl⟩).val i =
       p₀ (permHom p₀ γ i) := by
   have h := (permHom_apply_eq_iff γ (permHom p₀ γ)).mp rfl
   rw [← h, OrderedConfigurationSpace.perm_smul_apply, inv_inv]
@@ -383,12 +389,12 @@ theorem permHom_mapOfEmbedding {Y X : Type*} [TopologicalSpace Y] [TopologicalSp
     UnorderedConfigurationSpace.isCoveringMap_mk
   set τ := permHom p₀ γ
   set p₁ := OrderedConfigurationSpace.mapOfEmbedding hf p₀
-  have hτ : τ⁻¹ • p₀ = (qY.monodromy γ.asHom ⟨p₀, rfl⟩).1 :=
+  have hτ : τ⁻¹ • p₀ = (qY.monodromy γ.asHom ⟨p₀, rfl⟩).val :=
     (permHom_apply_eq_iff γ τ).mp rfl
   have hsmul : τ⁻¹ • p₁ = OrderedConfigurationSpace.mapOfEmbedding hf (τ⁻¹ • p₀) := by
     ext i; simp [p₁]
   rw [permHom_apply_eq_iff]
-  have hgoal : τ⁻¹ • p₁ = (qX.monodromy (mapOfEmbedding hf p₀ γ).asHom ⟨p₁, rfl⟩).1 := by
+  have hgoal : τ⁻¹ • p₁ = (qX.monodromy (mapOfEmbedding hf p₀ γ).asHom ⟨p₁, rfl⟩).val := by
     rw [hsmul, hτ]
     obtain ⟨γq⟩ := γ
     induction γq using Path.Homotopic.Quotient.ind with | _ γp =>
@@ -402,10 +408,10 @@ theorem permHom_mapOfEmbedding {Y X : Type*} [TopologicalSpace Y] [TopologicalSp
             ((γp.map G.continuous).cast (UnorderedConfigurationSpace.mapOfEmbedding_mk hf p₀).symm
               (UnorderedConfigurationSpace.mapOfEmbedding_mk hf p₀).symm) := by
       rw [mapOfEmbedding_def, FundamentalGroup.mapOfEq_apply]; rfl
-    change F (qY.monodromy (Path.Homotopic.Quotient.mk γp) ⟨p₀, rfl⟩).1 =
+    change F (qY.monodromy (Path.Homotopic.Quotient.mk γp) ⟨p₀, rfl⟩).val =
       (qX.monodromy
         (mapOfEmbedding hf p₀ (CategoryTheory.End.of (Path.Homotopic.Quotient.mk γp))).asHom
-        ⟨p₁, rfl⟩).1
+        ⟨p₁, rfl⟩).val
     rw [hmap, qY.coe_monodromy_mk, qX.coe_monodromy_mk]
     let ΓY : C(unitInterval, OrderedConfigurationSpace Y (Fin n)) :=
       qY.liftPath γp.toContinuousMap p₀ (γp.source.trans rfl)
@@ -466,13 +472,13 @@ theorem permHom_fundamentalGroupMulEquivOfPath {X : Type*} [TopologicalSpace X] 
   let qX : IsCoveringMap (UnorderedConfigurationSpace.mk (X := X) (I := Fin n)) :=
     UnorderedConfigurationSpace.isCoveringMap_mk
   set τ := permHom p₀ γ
-  have hτ : τ⁻¹ • p₀ = (qX.monodromy γ.asHom ⟨p₀, rfl⟩).1 :=
+  have hτ : τ⁻¹ • p₀ = (qX.monodromy γ.asHom ⟨p₀, rfl⟩).val :=
     (permHom_apply_eq_iff γ τ).mp rfl
   rw [permHom_apply_eq_iff]
   have hgoal : τ⁻¹ • p₁ =
       (qX.monodromy
         (FundamentalGroup.fundamentalGroupMulEquivOfPath
-          (Γ.map UnorderedConfigurationSpace.continuous_mk) γ).asHom ⟨p₁, rfl⟩).1 := by
+          (Γ.map UnorderedConfigurationSpace.continuous_mk) γ).asHom ⟨p₁, rfl⟩).val := by
     set Γq : Path.Homotopic.Quotient p₀ p₁ := .mk Γ
     let mkC : C(OrderedConfigurationSpace X (Fin n), UnorderedConfigurationSpace X (Fin n)) :=
       ⟨UnorderedConfigurationSpace.mk, qX.continuous⟩
@@ -523,7 +529,9 @@ theorem congrMulEquiv_apply {Y X : Type*} [TopologicalSpace Y] [TopologicalSpace
   rw [congrMulEquiv, FundamentalGroup.homeomorphMulEquivOfEq_apply, mapOfEmbedding_def]
   refine FundamentalGroup.mapOfEq_congr (ContinuousMap.ext fun c ↦ ?_) _ _ γ
   induction c using UnorderedConfigurationSpace.inductionOn with | h p =>
-  rw [ContinuousMap.coe_mk, UnorderedConfigurationSpace.congrHomeomorph_mk,
+  change (UnorderedConfigurationSpace.congrHomeomorph h) (UnorderedConfigurationSpace.mk p) =
+    (UnorderedConfigurationSpace.mapOfEmbedding h.isEmbedding) (UnorderedConfigurationSpace.mk p)
+  rw [UnorderedConfigurationSpace.congrHomeomorph_mk,
     UnorderedConfigurationSpace.mapOfEmbedding_mk]
   congr 1; ext i; simp
 

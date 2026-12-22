@@ -532,7 +532,7 @@ theorem IsAcutePointSet.card_le_two_pow {n : ℕ} {S : Finset (EuclideanSpace �
     refine eq_top_iff.mpr fun z _ ↦ ?_
     let v : V := e.symm z
     have hpv : (v : EuclideanSpace ℝ (Fin n)) +ᵥ p₀ ∈ A :=
-      AffineSubspace.vadd_mem_of_mem_direction v.2 (subset_affineSpan ℝ _ hp₀)
+      AffineSubspace.vadd_mem_of_mem_direction v.property (subset_affineSpan ℝ _ hp₀)
     refine ⟨(v : EuclideanSpace ℝ (Fin n)) +ᵥ p₀, hpv, ?_⟩
     change L ((v : EuclideanSpace ℝ (Fin n)) + p₀ - p₀) = z
     rw [add_sub_cancel_right]

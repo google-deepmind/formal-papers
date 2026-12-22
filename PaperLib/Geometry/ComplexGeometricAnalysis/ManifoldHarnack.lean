@@ -11,8 +11,14 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 
 import Mathlib.MeasureTheory.Integral.CompactlySupported
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
+import TauCeti.Analysis.PDE.Ellipticity.PosDef
+import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Regularity.Harnack
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 
 /-!
@@ -50,7 +56,7 @@ private lemma euclidean_weak_harnack_one {d : ℕ} (hd : 1 ≤ d)
           0 ≤ TauCeti.PDE.energyFormH1 a 0 0 u
             (w : TauCeti.W1p volume ⟨ball y₀ (R / 2), isOpen_ball⟩ 2)) →
         (∀ᵐ y ∂volume.restrict (ball y₀ (R / 2)), 0 ≤ TauCeti.W1p.value u y) →
-        ball y₀ (8 * √(Fintype.card (Fin d)) * r) ⊆ ball y₀ (R / 2) →
+        ball y₀ (2 * r) ⊆ ball y₀ (R / 2) →
         IntegrableOn (fun y ↦ TauCeti.W1p.value u y ^ (1 : ℝ)) (ball y₀ r) volume ∧
           ∀ᵐ y ∂volume.restrict (ball y₀ r),
             (⨍ z in ball y₀ r, TauCeti.W1p.value u z ^ (1 : ℝ)) ^ (1 : ℝ)⁻¹ ≤
@@ -102,16 +108,16 @@ private lemma gradient_quadBarrier {ι : Type*} [Fintype ι]
   rw [inner_gradient_left, h3.fderiv]
   simp [innerSL_apply_apply, inner_smul_left, inner_sub_left]
 
-omit [I.Boundaryless] [IsManifold I ∞ M] [T2Space M]
+omit [I.Boundaryless] [T2Space M]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- The pointwise divergence `-div(chartDivCoeff p · ∇q)` for the quadratic barrier
+/-- The pointwise divergence `-div(SobolevH1.chartMatrix p · ∇q)` for the quadratic barrier
 `q(y) = A * (R ^ 2 - ‖y - y₀‖ ^ 2)`. -/
 private def quadBarrierDiv (p : M)
     (y₀ : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) (A : ℝ)
     (y : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) : ℝ :=
-  2 * A * (∑ i : Fin (Module.finrank ℝ E), chartDivCoeff (I := I) p y i i +
+  2 * A * (∑ i : Fin (Module.finrank ℝ E), SobolevH1.chartMatrix (I := I) p y i i +
     ∑ i : Fin (Module.finrank ℝ E), ∑ j : Fin (Module.finrank ℝ E),
-      fderiv ℝ (fun z ↦ chartDivCoeff (I := I) p z i j) y
+      fderiv ℝ (fun z ↦ SobolevH1.chartMatrix (I := I) p z i j) y
         (EuclideanSpace.single i (1 : ℝ)) * (y - y₀) j)
 
 omit [I.Boundaryless] [T2Space M] in
@@ -121,17 +127,18 @@ private lemma quadBarrierDiv_properties (hdim : 1 ≤ Module.finrank ℝ E) (p :
     (hR₀_pos : 0 < R₀) (hR_pos : 0 < R) (hR_le_half : R ≤ R₀ / 2)
     (hR_le_err : R ≤ lam / (2 * ((Module.finrank ℝ E : ℝ) * M_da + 1)))
     (hM_da_nn : 0 ≤ M_da) (hM_ρ_pos : 0 < M_ρ)
-    (hclR₀ : MapsTo (finBasisToEuclidean E).symm (closedBall y₀ R₀) (extChartAt I p).target)
+    (hclR₀ : MapsTo (Module.finBasis ℝ E).euclideanEquivL.symm
+      (closedBall y₀ R₀) (extChartAt I p).target)
     (hell_R₀ : TauCeti.PDE.UniformlyEllipticOn (closedBall y₀ R₀)
-      (chartDivCoeff (I := I) p) lam Lam)
+      (SobolevH1.chartMatrix (I := I) p) lam Lam)
     (hM_da : ∀ (i j : Fin (Module.finrank ℝ E)), ∀ y ∈ closedBall y₀ (R₀ / 2),
-      ‖fderiv ℝ (fun z ↦ chartDivCoeff (I := I) p z i j) y‖ ≤ M_da)
+      ‖fderiv ℝ (fun z ↦ SobolevH1.chartMatrix (I := I) p z i j) y‖ ≤ M_da)
     (hM_ρ_le : ∀ y ∈ closedBall y₀ (R₀ / 2),
-      chartVolumeDensity (I := I) p (chartInv (I := I) p y) ≤ M_ρ) :
+      chartVolumeDensity (I := I) p (chartInvMap (I := I) p y) ≤ M_ρ) :
     let A := M_ρ / ((Module.finrank ℝ E : ℝ) * lam)
     ContinuousOn (quadBarrierDiv (I := I) p y₀ A) (closedBall y₀ (R / 2)) ∧
       ∀ y ∈ ball y₀ (R / 2),
-        chartVolumeDensity (I := I) p (chartInv (I := I) p y) ≤
+        chartVolumeDensity (I := I) p (chartInvMap (I := I) p y) ≤
           quadBarrierDiv (I := I) p y₀ A y := by
   let _ : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.of_le (n := ∞) (natCast_le_infty 1)
@@ -140,8 +147,8 @@ private lemma quadBarrierDiv_properties (hdim : 1 ≤ Module.finrank ℝ E) (p :
   let A : ℝ := M_ρ / ((d : ℝ) * lam)
   have hA_pos : 0 < A := div_pos hM_ρ_pos (mul_pos (Nat.cast_pos.2 hd_pos) hell_R₀.pos)
   have ha_smooth : ∀ i j : Fin d,
-      ContDiffOn ℝ ∞ (fun z ↦ chartDivCoeff (I := I) p z i j) (ball y₀ R₀) :=
-    fun i j ↦ contDiffOn_chartDivCoeff_entry (I := I) p
+      ContDiffOn ℝ ∞ (fun z ↦ SobolevH1.chartMatrix (I := I) p z i j) (ball y₀ R₀) :=
+    fun i j ↦ SobolevH1.contDiffOn_chartMatrix (I := I) p
       (fun z hz ↦ hclR₀ (ball_subset_closedBall hz)) i j
   have hcl_sub_half : closedBall y₀ (R / 2) ⊆ closedBall y₀ (R₀ / 2) :=
     closedBall_subset_closedBall (by linarith)
@@ -149,10 +156,10 @@ private lemma quadBarrierDiv_properties (hdim : 1 ≤ Module.finrank ℝ E) (p :
     closedBall_subset_ball (by linarith)
   have hgq_cont : ContinuousOn (quadBarrierDiv (I := I) p y₀ A) (closedBall y₀ (R / 2)) := by
     have ha_c : ∀ i j : Fin d,
-        ContinuousOn (fun y ↦ chartDivCoeff (I := I) p y i j) (closedBall y₀ (R / 2)) :=
+        ContinuousOn (fun y ↦ SobolevH1.chartMatrix (I := I) p y i j) (closedBall y₀ (R / 2)) :=
       fun i j ↦ ((ha_smooth i j).continuousOn).mono hcl_sub_ball
     have hda_c : ∀ i j : Fin d,
-        ContinuousOn (fun y ↦ fderiv ℝ (fun z ↦ chartDivCoeff (I := I) p z i j) y
+        ContinuousOn (fun y ↦ fderiv ℝ (fun z ↦ SobolevH1.chartMatrix (I := I) p z i j) y
           (EuclideanSpace.single i (1 : ℝ))) (closedBall y₀ (R / 2)) := fun i j ↦
       ((((ha_smooth i j).of_le (natCast_le_infty 1)).continuousOn_fderiv_of_isOpen
         isOpen_ball le_rfl |>.mono hcl_sub_ball).clm_apply continuousOn_const)
@@ -165,32 +172,33 @@ private lemma quadBarrierDiv_properties (hdim : 1 ≤ Module.finrank ℝ E) (p :
   have hy_half : y ∈ closedBall y₀ (R₀ / 2) := hcl_sub_half (ball_subset_closedBall hy)
   have hy_R₀ : y ∈ closedBall y₀ R₀ :=
     closedBall_subset_closedBall (half_le_self hR₀_pos.le) hy_half
-  have hρy : chartVolumeDensity (I := I) p (chartInv (I := I) p y) ≤ M_ρ := hM_ρ_le y hy_half
-  have htrace : (d : ℝ) * lam ≤ ∑ i : Fin d, chartDivCoeff (I := I) p y i i := by
-    have hterm : ∀ i : Fin d, lam ≤ chartDivCoeff (I := I) p y i i := fun i ↦ by
+  have hρy : chartVolumeDensity (I := I) p (chartInvMap (I := I) p y) ≤ M_ρ := hM_ρ_le y hy_half
+  have htrace : (d : ℝ) * lam ≤ ∑ i : Fin d, SobolevH1.chartMatrix (I := I) p y i i := by
+    have hterm : ∀ i : Fin d, lam ≤ SobolevH1.chartMatrix (I := I) p y i i := fun i ↦ by
       have h := hell_R₀.lower_bound hy_R₀ (EuclideanSpace.single i (1 : ℝ))
       simpa [Matrix.toQuadraticForm'_apply, dotProduct, Matrix.mulVec, PiLp.single_apply,
         Pi.single_apply] using h
     calc (d : ℝ) * lam = ∑ _i : Fin d, lam := by
           simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-      _ ≤ ∑ i : Fin d, chartDivCoeff (I := I) p y i i := Finset.sum_le_sum fun i _ ↦ hterm i
+      _ ≤ ∑ i : Fin d, SobolevH1.chartMatrix (I := I) p y i i :=
+        Finset.sum_le_sum fun i _ ↦ hterm i
   have herr : |∑ i : Fin d, ∑ j : Fin d,
-      fderiv ℝ (fun z ↦ chartDivCoeff (I := I) p z i j) y (EuclideanSpace.single i (1 : ℝ)) *
-        (y - y₀) j| ≤ (d : ℝ) * lam / 2 := by
+      fderiv ℝ (fun z ↦ SobolevH1.chartMatrix (I := I) p z i j) y
+        (EuclideanSpace.single i (1 : ℝ)) * (y - y₀) j| ≤ (d : ℝ) * lam / 2 := by
     have hyR : ‖y - y₀‖ ≤ R :=
       (mem_ball.1 (ball_subset_ball (half_lt_self hR_pos).le hy)).le
     have hterm : ∀ i j : Fin d,
-        |fderiv ℝ (fun z ↦ chartDivCoeff (I := I) p z i j) y
+        |fderiv ℝ (fun z ↦ SobolevH1.chartMatrix (I := I) p z i j) y
             (EuclideanSpace.single i (1 : ℝ)) *
           (y - y₀) j| ≤ M_da * R := fun i j ↦ by
       rw [abs_mul]
-      have h1 : |fderiv ℝ (fun z ↦ chartDivCoeff (I := I) p z i j) y
+      have h1 : |fderiv ℝ (fun z ↦ SobolevH1.chartMatrix (I := I) p z i j) y
           (EuclideanSpace.single i (1 : ℝ))| ≤ M_da := by
-        calc |fderiv ℝ (fun z ↦ chartDivCoeff (I := I) p z i j) y
+        calc |fderiv ℝ (fun z ↦ SobolevH1.chartMatrix (I := I) p z i j) y
                 (EuclideanSpace.single i (1 : ℝ))|
-            = ‖fderiv ℝ (fun z ↦ chartDivCoeff (I := I) p z i j) y
+            = ‖fderiv ℝ (fun z ↦ SobolevH1.chartMatrix (I := I) p z i j) y
                 (EuclideanSpace.single i (1 : ℝ))‖ := (Real.norm_eq_abs _).symm
-          _ ≤ ‖fderiv ℝ (fun z ↦ chartDivCoeff (I := I) p z i j) y‖ *
+          _ ≤ ‖fderiv ℝ (fun z ↦ SobolevH1.chartMatrix (I := I) p z i j) y‖ *
                 ‖EuclideanSpace.single i (1 : ℝ)‖ := ContinuousLinearMap.le_opNorm _ _
           _ ≤ M_da * 1 := by
               have hsn : ‖EuclideanSpace.single i (1 : ℝ)‖ = 1 := by simp
@@ -212,10 +220,10 @@ private lemma quadBarrierDiv_properties (hdim : 1 ≤ Module.finrank ℝ E) (p :
               (half_pos hell_R₀.pos).le
         _ = lam / 2 := mul_one _
     calc |∑ i : Fin d, ∑ j : Fin d,
-            fderiv ℝ (fun z ↦ chartDivCoeff (I := I) p z i j) y
+            fderiv ℝ (fun z ↦ SobolevH1.chartMatrix (I := I) p z i j) y
               (EuclideanSpace.single i (1 : ℝ)) * (y - y₀) j|
         ≤ ∑ i : Fin d, ∑ j : Fin d,
-            |fderiv ℝ (fun z ↦ chartDivCoeff (I := I) p z i j) y
+            |fderiv ℝ (fun z ↦ SobolevH1.chartMatrix (I := I) p z i j) y
               (EuclideanSpace.single i (1 : ℝ)) * (y - y₀) j| :=
           (Finset.abs_sum_le_sum_abs _ _).trans
             (Finset.sum_le_sum fun i _ ↦ Finset.abs_sum_le_sum_abs _ _)
@@ -227,12 +235,12 @@ private lemma quadBarrierDiv_properties (hdim : 1 ≤ Module.finrank ℝ E) (p :
       _ ≤ (d : ℝ) * (lam / 2) := mul_le_mul_of_nonneg_left hmul (Nat.cast_nonneg d)
       _ = (d : ℝ) * lam / 2 := by ring
   have hlow : (d : ℝ) * lam / 2 ≤
-      ∑ i : Fin d, chartDivCoeff (I := I) p y i i +
+      ∑ i : Fin d, SobolevH1.chartMatrix (I := I) p y i i +
         ∑ i : Fin d, ∑ j : Fin d,
-          fderiv ℝ (fun z ↦ chartDivCoeff (I := I) p z i j) y
+          fderiv ℝ (fun z ↦ SobolevH1.chartMatrix (I := I) p z i j) y
             (EuclideanSpace.single i (1 : ℝ)) * (y - y₀) j := by
     have := neg_abs_le (∑ i : Fin d, ∑ j : Fin d,
-      fderiv ℝ (fun z ↦ chartDivCoeff (I := I) p z i j) y
+      fderiv ℝ (fun z ↦ SobolevH1.chartMatrix (I := I) p z i j) y
         (EuclideanSpace.single i (1 : ℝ)) * (y - y₀) j)
     linarith
   have h2A : 2 * A * ((d : ℝ) * lam / 2) = M_ρ := by
@@ -250,7 +258,8 @@ omit [I.Boundaryless] [T2Space M] in
 private lemma exists_quadBarrier_W1p_ibp (p : M)
     {y₀ : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))} {R₀ R A : ℝ}
     (hR_pos : 0 < R) (hR_le_half : R ≤ R₀ / 2)
-    (hclR₀ : MapsTo (finBasisToEuclidean E).symm (closedBall y₀ R₀) (extChartAt I p).target) :
+    (hclR₀ : MapsTo (Module.finBasis ℝ E).euclideanEquivL.symm
+      (closedBall y₀ R₀) (extChartAt I p).target) :
     let Ω : Opens (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) :=
       ⟨ball y₀ (R / 2), isOpen_ball⟩
     let q : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) → ℝ :=
@@ -258,7 +267,7 @@ private lemma exists_quadBarrier_W1p_ibp (p : M)
     ∃ Q_W1p : TauCeti.W1p volume Ω 2,
       TauCeti.W1p.value Q_W1p =ᵐ[volume.restrict (Ω : Set _)] q ∧
       ∀ φ : 𝓓(Ω, ℝ),
-        TauCeti.PDE.energyFormH1 (chartDivCoeff (I := I) p) 0 0 Q_W1p
+        TauCeti.PDE.energyFormH1 (SobolevH1.chartMatrix (I := I) p) 0 0 Q_W1p
           (TauCeti.W1p.ofTestFunctionₗ volume Ω 2 φ) =
         ∫ y in Ω, quadBarrierDiv (I := I) p y₀ A y * φ y := by
   let _ : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
@@ -269,8 +278,8 @@ private lemma exists_quadBarrier_W1p_ibp (p : M)
   have hq_smooth : ContDiff ℝ ∞ q :=
     contDiff_const.mul (contDiff_const.sub ((contDiff_id.sub contDiff_const).norm_sq ℝ))
   have ha_smooth : ∀ i j : Fin d,
-      ContDiffOn ℝ ∞ (fun z ↦ chartDivCoeff (I := I) p z i j) (ball y₀ R₀) :=
-    fun i j ↦ contDiffOn_chartDivCoeff_entry (I := I) p
+      ContDiffOn ℝ ∞ (fun z ↦ SobolevH1.chartMatrix (I := I) p z i j) (ball y₀ R₀) :=
+    fun i j ↦ SobolevH1.contDiffOn_chartMatrix (I := I) p
       (fun z hz ↦ hclR₀ (ball_subset_closedBall hz)) i j
   have hΩ_sub_R₀ : (Ω : Set _) ⊆ ball y₀ R₀ := ball_subset_ball (by linarith)
   have hcl_sub_R₀ : closedBall y₀ (R / 2) ⊆ ball y₀ R₀ :=
@@ -285,12 +294,12 @@ private lemma exists_quadBarrier_W1p_ibp (p : M)
     (φ.contDiff.of_le (natCast_le_infty 1)).lipschitzWith_of_hasCompactSupport
       φ.hasCompactSupport one_ne_zero
   rw [TauCeti.PDE.energyFormH1_zero_zero_eq_setIntegral]
-  have h1 : ∫ y in Ω, TauCeti.PDE.matrixBilinearForm (chartDivCoeff (I := I) p y)
+  have h1 : ∫ y in Ω, TauCeti.PDE.matrixBilinearForm (SobolevH1.chartMatrix (I := I) p y)
         (TauCeti.W1p.gradient (TauCeti.W1p.ofTestFunctionₗ volume Ω 2 φ) y)
         (TauCeti.W1p.gradient Q_W1p y) =
       ∫ y in Ω, ∑ i : Fin d,
         lineDeriv ℝ (φ : _ → ℝ) y (EuclideanSpace.single i (1 : ℝ)) *
-          (∑ j : Fin d, chartDivCoeff (I := I) p y i j * (-2 * A * (y - y₀) j)) := by
+          (∑ j : Fin d, SobolevH1.chartMatrix (I := I) p y i j * (-2 * A * (y - y₀) j)) := by
     refine integral_congr_ae ?_
     filter_upwards [hQg, TauCeti.gradientTestFunctionLp_apply_ae (mu := volume) (Omega := Ω) 2 φ]
       with y hQgy hφy
@@ -307,7 +316,7 @@ private lemma exists_quadBarrier_W1p_ibp (p : M)
   rw [h1]
   have hterm_int : ∀ i : Fin d, Integrable (fun y ↦
       lineDeriv ℝ (φ : _ → ℝ) y (EuclideanSpace.single i (1 : ℝ)) *
-        (∑ j : Fin d, chartDivCoeff (I := I) p y i j * (-2 * A * (y - y₀) j)))
+        (∑ j : Fin d, SobolevH1.chartMatrix (I := I) p y i j * (-2 * A * (y - y₀) j)))
       (volume.restrict (Ω : Set _)) := fun i ↦ by
     have hld : Continuous (fun y ↦
         lineDeriv ℝ (φ : _ → ℝ) y (EuclideanSpace.single i (1 : ℝ))) := by
@@ -318,7 +327,7 @@ private lemma exists_quadBarrier_W1p_ibp (p : M)
       exact (φ.contDiff.continuous_fderiv (by simp)).clm_apply continuous_const
     have hcont_i : ContinuousOn (fun y ↦
         lineDeriv ℝ (φ : _ → ℝ) y (EuclideanSpace.single i (1 : ℝ)) *
-          (∑ j : Fin d, chartDivCoeff (I := I) p y i j * (-2 * A * (y - y₀) j)))
+          (∑ j : Fin d, SobolevH1.chartMatrix (I := I) p y i j * (-2 * A * (y - y₀) j)))
         (closedBall y₀ (R / 2)) :=
       hld.continuousOn.mul (continuousOn_finsetSum _ fun j _ ↦
         ((ha_smooth i j).continuousOn.mono hcl_sub_R₀).mul
@@ -331,14 +340,14 @@ private lemma exists_quadBarrier_W1p_ibp (p : M)
   have hstep : ∀ i : Fin d,
       ∫ y in Ω,
           lineDeriv ℝ (φ : _ → ℝ) y (EuclideanSpace.single i (1 : ℝ)) *
-            (∑ j : Fin d, chartDivCoeff (I := I) p y i j * (-2 * A * (y - y₀) j)) =
+            (∑ j : Fin d, SobolevH1.chartMatrix (I := I) p y i j * (-2 * A * (y - y₀) j)) =
         ∫ y in Ω,
-          (2 * A * (chartDivCoeff (I := I) p y i i +
+          (2 * A * (SobolevH1.chartMatrix (I := I) p y i i +
             ∑ j : Fin d,
-              fderiv ℝ (fun z ↦ chartDivCoeff (I := I) p z i j) y
+              fderiv ℝ (fun z ↦ SobolevH1.chartMatrix (I := I) p z i j) y
                 (EuclideanSpace.single i (1 : ℝ)) * (y - y₀) j)) * φ y := fun i ↦ by
     let Fi : EuclideanSpace ℝ (Fin d) → ℝ :=
-      fun z ↦ ∑ j : Fin d, chartDivCoeff (I := I) p z i j * (-2 * A * (z - y₀) j)
+      fun z ↦ ∑ j : Fin d, SobolevH1.chartMatrix (I := I) p z i j * (-2 * A * (z - y₀) j)
     have hFi_c1 : ContDiffOn ℝ 1 Fi Ω := by
       refine ContDiffOn.sum fun j _ ↦
         (((ha_smooth i j).mono hΩ_sub_R₀).of_le (natCast_le_infty 1)).mul
@@ -362,12 +371,13 @@ private lemma exists_quadBarrier_W1p_ibp (p : M)
     refine setIntegral_congr_fun Ω.isOpen.measurableSet fun y hy ↦ ?_
     let pj : Fin d → (EuclideanSpace ℝ (Fin d) →L[ℝ] ℝ) := fun j ↦ EuclideanSpace.proj j
     have hdiff_term : ∀ j : Fin d, HasFDerivAt
-        (fun z ↦ chartDivCoeff (I := I) p z i j * (-2 * A * (z - y₀) j))
-        (chartDivCoeff (I := I) p y i j • ((-2 * A) • pj j) +
-          (-2 * A * (y - y₀) j) • fderiv ℝ (fun z ↦ chartDivCoeff (I := I) p z i j) y) y :=
+        (fun z ↦ SobolevH1.chartMatrix (I := I) p z i j * (-2 * A * (z - y₀) j))
+        (SobolevH1.chartMatrix (I := I) p y i j • ((-2 * A) • pj j) +
+          (-2 * A * (y - y₀) j) •
+            fderiv ℝ (fun z ↦ SobolevH1.chartMatrix (I := I) p z i j) y) y :=
       fun j ↦ by
-      have hda : HasFDerivAt (fun z ↦ chartDivCoeff (I := I) p z i j)
-          (fderiv ℝ (fun z ↦ chartDivCoeff (I := I) p z i j) y) y :=
+      have hda : HasFDerivAt (fun z ↦ SobolevH1.chartMatrix (I := I) p z i j)
+          (fderiv ℝ (fun z ↦ SobolevH1.chartMatrix (I := I) p z i j) y) y :=
         (((ha_smooth i j).of_le (natCast_le_infty 1)).contDiffAt
           (isOpen_ball.mem_nhds (hΩ_sub_R₀ hy))).differentiableAt one_ne_zero |>.hasFDerivAt
       have hlin : HasFDerivAt (fun z : EuclideanSpace ℝ (Fin d) ↦ -2 * A * (z - y₀) j)
@@ -380,18 +390,20 @@ private lemma exists_quadBarrier_W1p_ibp (p : M)
       exact hda.fun_mul hlin
     have hFi_fderiv : fderiv ℝ Fi y =
         ∑ j : Fin d,
-          (chartDivCoeff (I := I) p y i j • ((-2 * A) • pj j) +
-            (-2 * A * (y - y₀) j) • fderiv ℝ (fun z ↦ chartDivCoeff (I := I) p z i j) y) :=
+          (SobolevH1.chartMatrix (I := I) p y i j • ((-2 * A) • pj j) +
+            (-2 * A * (y - y₀) j) •
+              fderiv ℝ (fun z ↦ SobolevH1.chartMatrix (I := I) p z i j) y) :=
       (HasFDerivAt.fun_sum fun j _ ↦ hdiff_term j).fderiv
     rw [hFi_fderiv, sum_apply]
     have hsum_val :
         ∑ j : Fin d,
-          ((chartDivCoeff (I := I) p y i j • ((-2 * A) • pj j) +
-              (-2 * A * (y - y₀) j) • fderiv ℝ (fun z ↦ chartDivCoeff (I := I) p z i j) y)
+          ((SobolevH1.chartMatrix (I := I) p y i j • ((-2 * A) • pj j) +
+              (-2 * A * (y - y₀) j) •
+                fderiv ℝ (fun z ↦ SobolevH1.chartMatrix (I := I) p z i j) y)
             (EuclideanSpace.single i (1 : ℝ))) =
-        -2 * A * (chartDivCoeff (I := I) p y i i +
+        -2 * A * (SobolevH1.chartMatrix (I := I) p y i i +
           ∑ j : Fin d,
-            fderiv ℝ (fun z ↦ chartDivCoeff (I := I) p z i j) y
+            fderiv ℝ (fun z ↦ SobolevH1.chartMatrix (I := I) p z i j) y
               (EuclideanSpace.single i (1 : ℝ)) * (y - y₀) j) := by
       have hpj : ∀ j : Fin d, pj j (EuclideanSpace.single i (1 : ℝ)) = if j = i then 1 else 0 :=
         fun j ↦ by simp [pj, PiLp.single_apply]
@@ -410,10 +422,11 @@ private lemma exists_quadBarrier_W1p_ibp (p : M)
     simp only [quadBarrierDiv, ← Finset.sum_mul, ← Finset.mul_sum, Finset.sum_add_distrib]
     rfl
   · intro i _
-    have h1 : ContinuousOn (fun y ↦ chartDivCoeff (I := I) p y i i) (closedBall y₀ (R / 2)) :=
+    have h1 : ContinuousOn (fun y ↦ SobolevH1.chartMatrix (I := I) p y i i)
+        (closedBall y₀ (R / 2)) :=
       (ha_smooth i i).continuousOn.mono hcl_sub_R₀
     have h2 : ContinuousOn (fun y ↦ ∑ j : Fin d,
-        fderiv ℝ (fun z ↦ chartDivCoeff (I := I) p z i j) y
+        fderiv ℝ (fun z ↦ SobolevH1.chartMatrix (I := I) p z i j) y
           (EuclideanSpace.single i (1 : ℝ)) * (y - y₀) j) (closedBall y₀ (R / 2)) :=
       continuousOn_finsetSum _ fun j _ ↦
         (((((ha_smooth i j).of_le (natCast_le_infty 1)).continuousOn_fderiv_of_isOpen
@@ -444,53 +457,51 @@ private lemma local_moser_L1_of_barrier (p : M)
     (hR₀_pos : 0 < R₀) (hR_pos : 0 < R) (hR_le_half : R ≤ R₀ / 2)
     (hr_pos : 0 < r) (hr_le : r ≤ R / 2)
     (hM_ρ_pos : 0 < M_ρ) (hA_pos : 0 < A) (hC_H_pos : 0 < C_H)
-    (hclR₀ : MapsTo (finBasisToEuclidean E).symm (closedBall y₀ R₀) (extChartAt I p).target)
-    (hρ_cont : ContinuousOn (fun y ↦ chartVolumeDensity (I := I) p (chartInv (I := I) p y))
+    (hclR₀ : MapsTo (Module.finBasis ℝ E).euclideanEquivL.symm
+      (closedBall y₀ R₀) (extChartAt I p).target)
+    (hρ_cont : ContinuousOn (fun y ↦ chartVolumeDensity (I := I) p (chartInvMap (I := I) p y))
       (closedBall y₀ (R₀ / 2)))
     (hM_ρ_le : ∀ y ∈ closedBall y₀ (R₀ / 2),
-      chartVolumeDensity (I := I) p (chartInv (I := I) p y) ≤ M_ρ)
-    (h8r_sub :
-      ball y₀ (8 * √(Fintype.card (Fin (Module.finrank ℝ E))) * r) ⊆ ball y₀ (R / 2))
+      chartVolumeDensity (I := I) p (chartInvMap (I := I) p y) ≤ M_ρ)
+    (h2r_sub : ball y₀ (2 * r) ⊆ ball y₀ (R / 2))
     (hr_sub_Ω : ball y₀ r ⊆ ball y₀ (R / 2))
-    (hcoeffΩ : MemLp (fun y ↦ TauCeti.PDE.energyIntegrand (chartDivCoeff (I := I) p y) 0 0)
+    (hcoeffΩ : MemLp
+      (fun y ↦ TauCeti.PDE.energyIntegrand (SobolevH1.chartMatrix (I := I) p y) 0 0)
       ⊤ (volume.restrict (ball y₀ (R / 2))))
     (Q_W1p : TauCeti.W1p volume ⟨ball y₀ (R / 2), isOpen_ball⟩ 2)
     (hQv : TauCeti.W1p.value Q_W1p =ᵐ[volume.restrict (ball y₀ (R / 2))]
       fun y ↦ A * (R ^ 2 - ‖y - y₀‖ ^ 2))
     (hQ_ibp : ∀ φ : 𝓓(⟨ball y₀ (R / 2), isOpen_ball⟩, ℝ),
-      TauCeti.PDE.energyFormH1 (chartDivCoeff (I := I) p) 0 0 Q_W1p
+      TauCeti.PDE.energyFormH1 (SobolevH1.chartMatrix (I := I) p) 0 0 Q_W1p
         (TauCeti.W1p.ofTestFunctionₗ volume ⟨ball y₀ (R / 2), isOpen_ball⟩ 2 φ) =
       ∫ y in ball y₀ (R / 2), quadBarrierDiv (I := I) p y₀ A y * φ y)
     (hgq_cont : ContinuousOn (quadBarrierDiv (I := I) p y₀ A) (closedBall y₀ (R / 2)))
     (hgq_ge : ∀ y ∈ ball y₀ (R / 2),
-      chartVolumeDensity (I := I) p (chartInv (I := I) p y) ≤
+      chartVolumeDensity (I := I) p (chartInvMap (I := I) p y) ≤
         quadBarrierDiv (I := I) p y₀ A y)
     (hHarnack : ∀ {u : TauCeti.W1p volume ⟨ball y₀ (R / 2), isOpen_ball⟩ 2},
       (∀ w : TauCeti.W1p0 volume ⟨ball y₀ (R / 2), isOpen_ball⟩ 2,
         (∀ᵐ y ∂volume.restrict (ball y₀ (R / 2)),
           0 ≤ TauCeti.W1p.value
             (w : TauCeti.W1p volume ⟨ball y₀ (R / 2), isOpen_ball⟩ 2) y) →
-        0 ≤ TauCeti.PDE.energyFormH1 (chartDivCoeff (I := I) p) 0 0 u
+        0 ≤ TauCeti.PDE.energyFormH1 (SobolevH1.chartMatrix (I := I) p) 0 0 u
           (w : TauCeti.W1p volume ⟨ball y₀ (R / 2), isOpen_ball⟩ 2)) →
       (∀ᵐ y ∂volume.restrict (ball y₀ (R / 2)), 0 ≤ TauCeti.W1p.value u y) →
-      ball y₀ (8 * √(Fintype.card (Fin (Module.finrank ℝ E))) * r) ⊆ ball y₀ (R / 2) →
+      ball y₀ (2 * r) ⊆ ball y₀ (R / 2) →
       IntegrableOn (fun y ↦ TauCeti.W1p.value u y ^ (1 : ℝ)) (ball y₀ r) volume ∧
         ∀ᵐ y ∂volume.restrict (ball y₀ r),
           (⨍ z in ball y₀ r, TauCeti.W1p.value u z ^ (1 : ℝ)) ^ (1 : ℝ)⁻¹ ≤
             C_H * TauCeti.W1p.value u y)
     {v : M → ℝ} (hv : ContMDiff I 𝓘(ℝ) 2 v) (hv_nn : ∀ x, 0 ≤ v x)
     (hv_lap : ∀ x, laplaceBeltrami I v x ≤ 1)
-    {x : M} (hxU : x ∈ (extChartAt I p).source ∩
-      extChartAt I p ⁻¹' ((finBasisToEuclidean E).symm '' ball y₀ r)) :
-    ∫ z in ((extChartAt I p).source ∩
-        extChartAt I p ⁻¹' ((finBasisToEuclidean E).symm '' ball y₀ r)),
-        v z ∂riemannianVolume I M ≤
+    {x : M} (hxU : x ∈ chartSet (I := I) p ⟨ball y₀ r, isOpen_ball⟩) :
+    ∫ z in chartSet (I := I) p ⟨ball y₀ r, isOpen_ball⟩, v z ∂riemannianVolume I M ≤
       (M_ρ * (volume : Measure (EuclideanSpace ℝ (Fin (Module.finrank ℝ E)))).real
           (ball y₀ r) * C_H) * v x +
       M_ρ * (volume : Measure (EuclideanSpace ℝ (Fin (Module.finrank ℝ E)))).real
           (ball y₀ r) * C_H * (A * R ^ 2) := by
   let d := Module.finrank ℝ E
-  let L := finBasisToEuclidean E
+  let L := (Module.finBasis ℝ E).euclideanEquivL
   let Ω : Opens (EuclideanSpace ℝ (Fin d)) := ⟨ball y₀ (R / 2), isOpen_ball⟩
   let q : EuclideanSpace ℝ (Fin d) → ℝ := fun y ↦ A * (R ^ 2 - ‖y - y₀‖ ^ 2)
   have hq_smooth : ContDiff ℝ ∞ q :=
@@ -510,39 +521,37 @@ private lemma local_moser_L1_of_barrier (p : M)
     exact mul_nonneg hA_pos.le (sub_nonneg.2 (by nlinarith [norm_nonneg (y - y₀)]))
   have hq_le : ∀ y ∈ (Ω : Set _), q y ≤ A * R ^ 2 := fun y _ ↦ by
     nlinarith [sq_nonneg ‖y - y₀‖, hA_pos]
-  have hv_cd : ContDiffOn ℝ 1 (v ∘ chartInv (I := I) p) (ball y₀ R) := by
-    rw [chartInv_eq]
-    exact (((hv.of_le one_le_two).comp_contMDiffOn
-      ((contMDiffOn_extChartAt_symm (I := I) p).of_le (natCast_le_infty 1))).contDiffOn).comp
-      (L.symm.contDiff.of_le (natCast_le_infty 1)).contDiffOn hB_R_t
+  have hv_cd : ContDiffOn ℝ 1 (v ∘ chartInvMap (I := I) p) (ball y₀ R) :=
+    ((hv.of_le one_le_two).comp_contMDiffOn
+      ((contMDiffOn_chartInvMap (I := I) p hB_R_t).of_le (natCast_le_infty 1))).contDiffOn
   obtain ⟨V_W1p, hVv, hVg⟩ := TauCeti.W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact
     (mu := volume) (Omega := Ω) (p := 2) isOpen_ball hv_cd
     (isCompact_closedBall y₀ (R / 2)) ball_subset_closedBall
     (closedBall_subset_ball (half_lt_self hR_pos))
   let W_W1p : TauCeti.W1p volume Ω 2 := V_W1p + Q_W1p
   have hWv : TauCeti.W1p.value W_W1p =ᵐ[volume.restrict (Ω : Set _)]
-      fun y ↦ v (chartInv (I := I) p y) + q y := by
+      fun y ↦ v (chartInvMap (I := I) p y) + q y := by
     filter_upwards [TauCeti.W1p.value_add_ae V_W1p Q_W1p, hVv, hQv] with y h1 h2 h3
     rw [h1, Pi.add_apply, h2, h3, Function.comp_apply]
   let rhs : EuclideanSpace ℝ (Fin d) → ℝ := fun y ↦
-    -(chartVolumeDensity (I := I) p (chartInv (I := I) p y) *
-      laplaceBeltrami I v (chartInv (I := I) p y)) + quadBarrierDiv (I := I) p y₀ A y
-  have hinv_cl : ContinuousOn (chartInv (I := I) p) (closedBall y₀ (R / 2)) :=
-    continuousOn_chartInv (fun y hy ↦ hclR₀ (hclΩ_sub_R₀ hy))
+    -(chartVolumeDensity (I := I) p (chartInvMap (I := I) p y) *
+      laplaceBeltrami I v (chartInvMap (I := I) p y)) + quadBarrierDiv (I := I) p y₀ A y
+  have hinv_cl : ContinuousOn (chartInvMap (I := I) p) (closedBall y₀ (R / 2)) :=
+    continuousOn_chartInvMap (I := I) p (fun y hy ↦ hclR₀ (hclΩ_sub_R₀ hy))
   have hW_test : ∀ φ : 𝓓(Ω, ℝ),
-      TauCeti.PDE.energyFormH1 (chartDivCoeff (I := I) p) 0 0 W_W1p
+      TauCeti.PDE.energyFormH1 (SobolevH1.chartMatrix (I := I) p) 0 0 W_W1p
         (TauCeti.W1p.ofTestFunctionₗ volume Ω 2 φ) = ∫ y in Ω, rhs y * φ y := fun φ ↦ by
     dsimp only [W_W1p]
     rw [TauCeti.PDE.energyFormH1_add_left (b := 0) (c := 0) hcoeffΩ V_W1p
       (TauCeti.W1p.ofTestFunctionₗ volume Ω 2 φ) Q_W1p]
     obtain ⟨ψ, hψ_tsupp, hψ_eq, hψ_grad⟩ :=
       exists_smooth_lift_testFunction (I := I) p hΩ_t φ
-    have hV_term : TauCeti.PDE.energyFormH1 (chartDivCoeff (I := I) p) 0 0 V_W1p
+    have hV_term : TauCeti.PDE.energyFormH1 (SobolevH1.chartMatrix (I := I) p) 0 0 V_W1p
         (TauCeti.W1p.ofTestFunctionₗ volume Ω 2 φ) =
-        ∫ y in Ω, -(chartVolumeDensity (I := I) p (chartInv (I := I) p y) *
-          laplaceBeltrami I v (chartInv (I := I) p y)) * φ y := by
+        ∫ y in Ω, -(chartVolumeDensity (I := I) p (chartInvMap (I := I) p y) *
+          laplaceBeltrami I v (chartInvMap (I := I) p y)) * φ y := by
       rw [← integral_inner_mgradient_eq_energyFormH1 (I := I) p hΩ_t
-        (hv.of_le one_le_two) V_W1p hVg φ ψ hψ_tsupp hψ_grad]
+        V_W1p hVg φ ψ hψ_tsupp hψ_grad]
       have hgreen := integral_mul_laplaceBeltrami
         (ψ.contMDiff.of_le (natCast_le_infty 1))
         (HasCompactSupport.of_compactSpace _) hv
@@ -552,24 +561,24 @@ private lemma local_moser_L1_of_barrier (p : M)
       have hgreen' : ∫ z, inner ℝ (mgradient I ψ z) (mgradient I v z) ∂riemannianVolume I M =
           -∫ z, ψ z * laplaceBeltrami I v z ∂riemannianVolume I M := by linarith [hgreen]
       rw [hs, hgreen', ← integral_neg]
-      have hsupp : Function.support (fun z ↦ -(ψ z * laplaceBeltrami I v z)) ⊆
-          (extChartAt I p).source ∩ extChartAt I p ⁻¹' (L.symm '' (Ω : Set _)) := by
+      have hsupp : ∀ z, z ∉ chartSet (I := I) p Ω → -(ψ z * laplaceBeltrami I v z) = 0 := by
         intro z hz
-        exact hψ_tsupp (subset_tsupport (ψ : M → ℝ) (fun h0 ↦ hz (by simp [h0])))
-      rw [integral_riemannianVolume_eq_coord (I := I) p hΩ_t hsupp]
+        have hnt : z ∉ tsupport (ψ : M → ℝ) := fun h ↦ hz (hψ_tsupp h)
+        rw [image_eq_zero_of_notMem_tsupport hnt, zero_mul, neg_zero]
+      rw [integral_riemannianVolume_eq_setIntegral_chartWeighted (I := I) p hΩ_t hsupp]
       refine setIntegral_congr_fun Ω.isOpen.measurableSet fun y hy ↦ ?_
-      rw [hψ_eq y hy]
+      rw [chartWeighted_apply, hψ_eq y hy]
       ring
     rw [hV_term, hQ_ibp φ]
     have hcont1 : ContinuousOn (fun y ↦
-        -(chartVolumeDensity (I := I) p (chartInv (I := I) p y) *
-          laplaceBeltrami I v (chartInv (I := I) p y)) * φ y) (closedBall y₀ (R / 2)) :=
+        -(chartVolumeDensity (I := I) p (chartInvMap (I := I) p y) *
+          laplaceBeltrami I v (chartInvMap (I := I) p y)) * φ y) (closedBall y₀ (R / 2)) :=
       (((hρ_cont.mono hclΩ_sub_half).mul
         ((continuous_laplaceBeltrami hv).comp_continuousOn hinv_cl)).neg).mul
         φ.continuous.continuousOn
     have hint1 : IntegrableOn (fun y ↦
-        -(chartVolumeDensity (I := I) p (chartInv (I := I) p y) *
-          laplaceBeltrami I v (chartInv (I := I) p y)) * φ y) (ball y₀ (R / 2)) volume :=
+        -(chartVolumeDensity (I := I) p (chartInvMap (I := I) p y) *
+          laplaceBeltrami I v (chartInvMap (I := I) p y)) * φ y) (ball y₀ (R / 2)) volume :=
       (hcont1.integrableOn_compact (isCompact_closedBall y₀ (R / 2))).mono_set
         ball_subset_closedBall
     have hint2 : IntegrableOn (fun y ↦ quadBarrierDiv (I := I) p y₀ A y * φ y)
@@ -589,20 +598,20 @@ private lemma local_moser_L1_of_barrier (p : M)
       Ω.isOpen.measurableSet ball_subset_closedBall 2
   let W_sub : TauCeti.W1p volume Ω 2 := TauCeti.W1p.restrictL (le_refl Ω) W_W1p
   have hWsub_v : TauCeti.W1p.value W_sub =ᵐ[volume.restrict (Ω : Set _)]
-      fun y ↦ v (chartInv (I := I) p y) + q y :=
+      fun y ↦ v (chartInvMap (I := I) p y) + q y :=
     (TauCeti.W1p.value_restrictL_ae (le_refl Ω) W_W1p).trans hWv
   have hWsub_super : ∀ u : TauCeti.W1p0 volume Ω 2,
       (∀ᵐ y ∂volume.restrict (Ω : Set _),
         0 ≤ TauCeti.W1p.value (u : TauCeti.W1p volume Ω 2) y) →
-        0 ≤ TauCeti.PDE.energyFormH1 (chartDivCoeff (I := I) p) 0 0 W_sub
+        0 ≤ TauCeti.PDE.energyFormH1 (SobolevH1.chartMatrix (I := I) p) 0 0 W_sub
           (u : TauCeti.W1p volume Ω 2) := fun u hu0 ↦ by
     rw [TauCeti.PDE.forall_energyFormH1_restrictL_eq_setIntegral (le_refl Ω) hcoeffΩ hW_test
       hrhs_mem u]
     refine integral_nonneg_of_ae ?_
     filter_upwards [hu0, ae_restrict_mem Ω.isOpen.measurableSet] with y huy hyΩ
-    have h1 : chartVolumeDensity (I := I) p (chartInv (I := I) p y) *
-        laplaceBeltrami I v (chartInv (I := I) p y) ≤
-        chartVolumeDensity (I := I) p (chartInv (I := I) p y) := by
+    have h1 : chartVolumeDensity (I := I) p (chartInvMap (I := I) p y) *
+        laplaceBeltrami I v (chartInvMap (I := I) p y) ≤
+        chartVolumeDensity (I := I) p (chartInvMap (I := I) p y) := by
       simpa only [mul_one] using
         mul_le_mul_of_nonneg_left (hv_lap _) (chartVolumeDensity_nonneg _ _)
     have hrhs_nn : 0 ≤ rhs y := by
@@ -614,65 +623,66 @@ private lemma local_moser_L1_of_barrier (p : M)
     filter_upwards [hWsub_v, ae_restrict_mem Ω.isOpen.measurableSet] with y hy hyΩ
     rw [hy]
     exact add_nonneg (hv_nn _) (hq_nonneg y hyΩ)
-  obtain ⟨_, hae_H⟩ := hHarnack hWsub_super hWsub_nn h8r_sub
+  obtain ⟨_, hae_H⟩ := hHarnack hWsub_super hWsub_nn h2r_sub
   have hWsub_v_r : TauCeti.W1p.value W_sub =ᵐ[volume.restrict (ball y₀ r)]
-      fun y ↦ v (chartInv (I := I) p y) + q y :=
+      fun y ↦ v (chartInvMap (I := I) p y) + q y :=
     ae_restrict_of_ae_restrict_of_subset hr_sub_Ω hWsub_v
   have havg_eq : ⨍ y in ball y₀ r, TauCeti.W1p.value W_sub y ^ (1 : ℝ) =
-      ⨍ y in ball y₀ r, (v (chartInv (I := I) p y) + q y) := by
+      ⨍ y in ball y₀ r, (v (chartInvMap (I := I) p y) + q y) := by
     refine average_congr ?_
     filter_upwards [hWsub_v_r] with y hy
     rw [hy, Real.rpow_one]
   have hae_cont : ∀ᵐ y ∂volume.restrict (ball y₀ r),
-      ⨍ z in ball y₀ r, (v (chartInv (I := I) p z) + q z) ≤
-        C_H * (v (chartInv (I := I) p y) + q y) := by
+      ⨍ z in ball y₀ r, (v (chartInvMap (I := I) p z) + q z) ≤
+        C_H * (v (chartInvMap (I := I) p y) + q y) := by
     filter_upwards [hae_H, hWsub_v_r] with y hy1 hy2
     rw [havg_eq, inv_one, Real.rpow_one, hy2] at hy1
     exact hy1
   have hpt_r : ∀ y ∈ ball y₀ r,
-      ⨍ z in ball y₀ r, (v (chartInv (I := I) p z) + q z) ≤
-        C_H * (v (chartInv (I := I) p y) + q y) := by
+      ⨍ z in ball y₀ r, (v (chartInvMap (I := I) p z) + q z) ≤
+        C_H * (v (chartInvMap (I := I) p y) + q y) := by
     intro y hy
     by_contra hlt
     push Not at hlt
-    let avgV : ℝ := ⨍ z in ball y₀ r, (v (chartInv (I := I) p z) + q z)
-    have hcont_f : ContinuousOn (fun w ↦ C_H * (v (chartInv (I := I) p w) + q w)) (ball y₀ r) :=
+    let avgV : ℝ := ⨍ z in ball y₀ r, (v (chartInvMap (I := I) p z) + q z)
+    have hcont_f :
+        ContinuousOn (fun w ↦ C_H * (v (chartInvMap (I := I) p w) + q w)) (ball y₀ r) :=
       continuousOn_const.mul
         ((hv.continuous.comp_continuousOn
           (hinv_cl.mono (hr_sub_Ω.trans ball_subset_closedBall))).add
           hq_smooth.continuous.continuousOn)
     have hopen_bad :
-        IsOpen {w ∈ ball y₀ r | C_H * (v (chartInv (I := I) p w) + q w) < avgV} :=
+        IsOpen {w ∈ ball y₀ r | C_H * (v (chartInvMap (I := I) p w) + q w) < avgV} :=
       hcont_f.isOpen_inter_preimage isOpen_ball isOpen_Iio
     have hpos : (0 : ENNReal) <
-        volume {w ∈ ball y₀ r | C_H * (v (chartInv (I := I) p w) + q w) < avgV} :=
+        volume {w ∈ ball y₀ r | C_H * (v (chartInvMap (I := I) p w) + q w) < avgV} :=
       hopen_bad.measure_pos volume ⟨y, hy, hlt⟩
     have hzero :
-        volume {w ∈ ball y₀ r | C_H * (v (chartInv (I := I) p w) + q w) < avgV} = 0 := by
+        volume {w ∈ ball y₀ r | C_H * (v (chartInvMap (I := I) p w) + q w) < avgV} = 0 := by
       have h1 : (volume.restrict (ball y₀ r))
-          {w | ¬ avgV ≤ C_H * (v (chartInv (I := I) p w) + q w)} = 0 :=
-        ae_iff.1 hae_cont
+          {w | ¬ avgV ≤ C_H * (v (chartInvMap (I := I) p w) + q w)} = 0 :=
+        MeasureTheory.ae_iff.1 hae_cont
       rw [Measure.restrict_apply' isOpen_ball.measurableSet] at h1
-      have hset : {w ∈ ball y₀ r | C_H * (v (chartInv (I := I) p w) + q w) < avgV} =
-          {w | ¬ avgV ≤ C_H * (v (chartInv (I := I) p w) + q w)} ∩ ball y₀ r := by
+      have hset : {w ∈ ball y₀ r | C_H * (v (chartInvMap (I := I) p w) + q w) < avgV} =
+          {w | ¬ avgV ≤ C_H * (v (chartInvMap (I := I) p w) + q w)} ∩ ball y₀ r := by
         ext w
         exact ⟨fun ⟨hw, hlt'⟩ ↦ ⟨not_le.2 hlt', hw⟩,
           fun ⟨hn, hw⟩ ↦ ⟨hw, not_le.1 hn⟩⟩
       rwa [hset]
     exact hpos.ne' hzero
-  obtain ⟨hx_src, yx, hyx_r, hyx_eq⟩ := hxU
-  have hchart_yx : chartInv (I := I) p yx = x := by
-    rw [chartInv_apply, hyx_eq]
-    exact (extChartAt I p).left_inv hx_src
-  have hv_int_r : IntegrableOn (fun z ↦ v (chartInv (I := I) p z)) (ball y₀ r) volume :=
+  obtain ⟨hx_src, hyx_r⟩ := mem_chartSet_iff.1 hxU
+  let yx := L (extChartAt I p x)
+  have hchart_yx : chartInvMap (I := I) p yx = x :=
+    chartInvMap_euclideanEquivL_extChartAt hx_src
+  have hv_int_r : IntegrableOn (fun z ↦ v (chartInvMap (I := I) p z)) (ball y₀ r) volume :=
     ((hv.continuous.comp_continuousOn
       (hinv_cl.mono (closedBall_subset_closedBall hr_le))).integrableOn_compact
       (isCompact_closedBall y₀ r)).mono_set ball_subset_closedBall
   have hq_int_r : IntegrableOn q (ball y₀ r) volume :=
     (hq_smooth.continuous.continuousOn.integrableOn_compact
       (isCompact_closedBall y₀ r)).mono_set ball_subset_closedBall
-  have hle_avg : ⨍ z in ball y₀ r, v (chartInv (I := I) p z) ≤
-      ⨍ z in ball y₀ r, (v (chartInv (I := I) p z) + q z) := by
+  have hle_avg : ⨍ z in ball y₀ r, v (chartInvMap (I := I) p z) ≤
+      ⨍ z in ball y₀ r, (v (chartInvMap (I := I) p z) + q z) := by
     rw [setAverage_eq, setAverage_eq, smul_eq_mul, smul_eq_mul]
     refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 measureReal_nonneg)
     exact setIntegral_mono_on hv_int_r (hv_int_r.add hq_int_r) isOpen_ball.measurableSet
@@ -681,12 +691,12 @@ private lemma local_moser_L1_of_barrier (p : M)
   have hvolBr_pos : 0 < volBr :=
     ENNReal.toReal_pos (isOpen_ball.measure_pos _ ⟨y₀, mem_ball_self hr_pos⟩).ne'
       measure_ball_lt_top.ne
-  have hint_v_r : ∫ z in ball y₀ r, v (chartInv (I := I) p z) ≤
+  have hint_v_r : ∫ z in ball y₀ r, v (chartInvMap (I := I) p z) ≤
       volBr * (C_H * (v x + A * R ^ 2)) := by
-    have h1 : ⨍ z in ball y₀ r, v (chartInv (I := I) p z) ≤ C_H * (v x + A * R ^ 2) := by
-      calc ⨍ z in ball y₀ r, v (chartInv (I := I) p z)
-          ≤ ⨍ z in ball y₀ r, (v (chartInv (I := I) p z) + q z) := hle_avg
-        _ ≤ C_H * (v (chartInv (I := I) p yx) + q yx) := hpt_r yx hyx_r
+    have h1 : ⨍ z in ball y₀ r, v (chartInvMap (I := I) p z) ≤ C_H * (v x + A * R ^ 2) := by
+      calc ⨍ z in ball y₀ r, v (chartInvMap (I := I) p z)
+          ≤ ⨍ z in ball y₀ r, (v (chartInvMap (I := I) p z) + q z) := hle_avg
+        _ ≤ C_H * (v (chartInvMap (I := I) p yx) + q yx) := hpt_r yx hyx_r
         _ ≤ C_H * (v x + A * R ^ 2) := by
             rw [hchart_yx]
             gcongr
@@ -695,75 +705,60 @@ private lemma local_moser_L1_of_barrier (p : M)
     have := mul_le_mul_of_nonneg_left h1 hvolBr_pos.le
     rwa [← mul_assoc, mul_inv_cancel₀ hvolBr_pos.ne', one_mul] at this
   have hρv_int : IntegrableOn
-      (fun z ↦ chartVolumeDensity (I := I) p (chartInv (I := I) p z) * v (chartInv (I := I) p z))
+      (fun z ↦ chartVolumeDensity (I := I) p (chartInvMap (I := I) p z) *
+        v (chartInvMap (I := I) p z))
       (ball y₀ r) volume :=
     (((hρ_cont.mono hclΩ_sub_half).mul
       (hv.continuous.comp_continuousOn hinv_cl)).integrableOn_compact
       (isCompact_closedBall y₀ (R / 2))).mono_set (hr_sub_Ω.trans ball_subset_closedBall)
   have hρ_bound : ∫ z in ball y₀ r,
-      chartVolumeDensity (I := I) p (chartInv (I := I) p z) * v (chartInv (I := I) p z) ≤
-      M_ρ * ∫ z in ball y₀ r, v (chartInv (I := I) p z) := by
+      chartVolumeDensity (I := I) p (chartInvMap (I := I) p z) *
+        v (chartInvMap (I := I) p z) ≤
+      M_ρ * ∫ z in ball y₀ r, v (chartInvMap (I := I) p z) := by
     rw [← integral_const_mul]
     refine setIntegral_mono_on hρv_int (hv_int_r.const_mul M_ρ) isOpen_ball.measurableSet
       fun z hz ↦ mul_le_mul_of_nonneg_right
         (hM_ρ_le z (hclΩ_sub_half (ball_subset_closedBall (hr_sub_Ω hz)))) (hv_nn _)
   let Ur : Opens (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) := ⟨ball y₀ r, isOpen_ball⟩
-  have hfinal : ∫ z in ((extChartAt I p).source ∩
-        extChartAt I p ⁻¹' ((finBasisToEuclidean E).symm '' ball y₀ r)),
-        v z ∂riemannianVolume I M ≤
+  have hfinal : ∫ z in chartSet (I := I) p Ur, v z ∂riemannianVolume I M ≤
       M_ρ * (volBr * (C_H * (v x + A * R ^ 2))) := by
-    calc ∫ z in ((extChartAt I p).source ∩
-            extChartAt I p ⁻¹' ((finBasisToEuclidean E).symm '' (Ur : Set _))),
-            v z ∂riemannianVolume I M
-        = ∫ z in (Ur : Set _),
-            chartVolumeDensity (I := I) p (chartInv (I := I) p z) *
-              v (chartInv (I := I) p z) :=
-          setIntegral_riemannianVolume_eq_coord (I := I) p (Ω := Ur)
-            (fun z hz ↦ hΩ_t (hr_sub_Ω hz)) v
-      _ ≤ M_ρ * ∫ z in ball y₀ r, v (chartInv (I := I) p z) := hρ_bound
+    calc ∫ z in chartSet (I := I) p Ur, v z ∂riemannianVolume I M
+        = ∫ z in (Ur : Set _), chartWeighted (I := I) p v z :=
+          setIntegral_chartSet_riemannianVolume_eq_setIntegral_chartWeighted (I := I) p
+            (Ω := Ur) (fun z hz ↦ hΩ_t (hr_sub_Ω hz)) v
+      _ = ∫ z in ball y₀ r,
+            chartVolumeDensity (I := I) p (chartInvMap (I := I) p z) *
+              v (chartInvMap (I := I) p z) := by
+          simp only [Ur, Opens.coe_mk, chartWeighted_apply]
+      _ ≤ M_ρ * ∫ z in ball y₀ r, v (chartInvMap (I := I) p z) := hρ_bound
       _ ≤ M_ρ * (volBr * (C_H * (v x + A * R ^ 2))) :=
           mul_le_mul_of_nonneg_left hint_v_r hM_ρ_pos.le
   linarith
 
 omit [I.Boundaryless] [T2Space M] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
-/-- Continuity of the chart volume density composed with `chartInv` on any set mapping into the
-extended chart target. -/
-private lemma continuousOn_chartVolumeDensity_comp_chartInv (p : M)
-    {s : Set (EuclideanSpace ℝ (Fin (Module.finrank ℝ E)))}
-    (hs : MapsTo (finBasisToEuclidean E).symm s (extChartAt I p).target) :
-    ContinuousOn (fun y ↦ chartVolumeDensity (I := I) p (chartInv (I := I) p y)) s := by
-  let _ : IsManifold I ((∞ : WithTop ℕ∞) + 1) M := by
-    have h : (∞ : WithTop ℕ∞) + 1 = ∞ := by norm_cast
-    simpa only [h] using (inferInstance : IsManifold I ∞ M)
-  have hinv := contMDiffOn_chartInv (I := I) (p := p) hs
-  have hmaps : MapsTo (chartInv (I := I) p) s (trivializationAt E (TangentSpace I) p).baseSet :=
-    fun y hy ↦ by
-      simpa only [TangentBundle.trivializationAt_baseSet] using chartInv_mem_source (hs hy)
-  exact ((contMDiffOn_chartVolumeDensity (I := I) (n := ∞) p).comp hinv hmaps).continuousOn
-
-omit [I.Boundaryless] [T2Space M] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
-/-- Uniform bound on `fderiv` of entries of `chartDivCoeff p` on `closedBall y₀ (R₀ / 2)`. -/
-private lemma exists_bound_fderiv_chartDivCoeff (hdim : 1 ≤ Module.finrank ℝ E) (p : M)
+/-- Uniform bound on `fderiv` of entries of `SobolevH1.chartMatrix p` on
+`closedBall y₀ (R₀ / 2)`. -/
+private lemma exists_bound_fderiv_chartMatrix (hdim : 1 ≤ Module.finrank ℝ E) (p : M)
     {y₀ : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))} {R₀ : ℝ} (hR₀_pos : 0 < R₀)
-    (hclR₀ : MapsTo (finBasisToEuclidean E).symm (closedBall y₀ R₀) (extChartAt I p).target) :
+    (hclR₀ : MapsTo (Module.finBasis ℝ E).euclideanEquivL.symm
+      (closedBall y₀ R₀) (extChartAt I p).target) :
     ∃ M_da : ℝ, 0 ≤ M_da ∧
       ∀ (i j : Fin (Module.finrank ℝ E)), ∀ y ∈ closedBall y₀ (R₀ / 2),
-        ‖fderiv ℝ (fun z ↦ chartDivCoeff (I := I) p z i j) y‖ ≤ M_da := by
+        ‖fderiv ℝ (fun z ↦ SobolevH1.chartMatrix (I := I) p z i j) y‖ ≤ M_da := by
   have : Nonempty (Fin (Module.finrank ℝ E)) := ⟨⟨0, hdim⟩⟩
   let _ : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.of_le (n := ∞) (natCast_le_infty 1)
   have ha_smooth_R₀ : ∀ i j : Fin (Module.finrank ℝ E),
-      ContDiffOn ℝ ∞ (fun z ↦ chartDivCoeff (I := I) p z i j) (ball y₀ R₀) :=
-    fun i j ↦ contDiffOn_chartDivCoeff_entry (I := I) p
+      ContDiffOn ℝ ∞ (fun z ↦ SobolevH1.chartMatrix (I := I) p z i j) (ball y₀ R₀) :=
+    fun i j ↦ SobolevH1.contDiffOn_chartMatrix (I := I) p
       (fun z hz ↦ hclR₀ (ball_subset_closedBall hz)) i j
   have hex : ∀ p' : Fin (Module.finrank ℝ E) × Fin (Module.finrank ℝ E), ∃ M : ℝ,
       ∀ y ∈ closedBall y₀ (R₀ / 2),
-        ‖fderiv ℝ (fun z ↦ chartDivCoeff (I := I) p z p'.1 p'.2) y‖ ≤ M := by
+        ‖fderiv ℝ (fun z ↦ SobolevH1.chartMatrix (I := I) p z p'.1 p'.2) y‖ ≤ M := by
     rintro ⟨i, j⟩
     have hcont : ContinuousOn
-        (fun y ↦ ‖fderiv ℝ (fun z ↦ chartDivCoeff (I := I) p z i j) y‖)
+        (fun y ↦ ‖fderiv ℝ (fun z ↦ SobolevH1.chartMatrix (I := I) p z i j) y‖)
         (closedBall y₀ (R₀ / 2)) :=
       (((ha_smooth_R₀ i j).of_le (natCast_le_infty 1)).continuousOn_fderiv_of_isOpen
         isOpen_ball le_rfl |>.mono (closedBall_subset_ball (half_lt_self hR₀_pos))).norm
@@ -786,27 +781,28 @@ private lemma exists_local_moser_L1_bound (hdim : 1 ≤ Module.finrank ℝ E) (p
         ∀ x ∈ U, ∫ z in U, v z ∂riemannianVolume I M ≤ α * v x + β := by
   have hd_pos : 0 < Module.finrank ℝ E := hdim
   have : Nonempty (Fin (Module.finrank ℝ E)) := ⟨⟨0, hd_pos⟩⟩
+  let L := (Module.finBasis ℝ E).euclideanEquivL
   obtain ⟨y₀, hy₀_eq⟩ : ∃ y₀ : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)),
-      y₀ = finBasisToEuclidean E (extChartAt I p p) := ⟨_, rfl⟩
-  have hpre_open : IsOpen ((finBasisToEuclidean E).symm ⁻¹' (extChartAt I p).target) :=
-    (isOpen_extChartAt_target p).preimage (finBasisToEuclidean E).symm.continuous
-  have hy₀_mem : y₀ ∈ (finBasisToEuclidean E).symm ⁻¹' (extChartAt I p).target := by
+      y₀ = L (extChartAt I p p) := ⟨_, rfl⟩
+  have hpre_open : IsOpen (L.symm ⁻¹' (extChartAt I p).target) :=
+    (isOpen_extChartAt_target p).preimage L.symm.continuous
+  have hy₀_mem : y₀ ∈ L.symm ⁻¹' (extChartAt I p).target := by
     simp only [mem_preimage, hy₀_eq, ContinuousLinearEquiv.symm_apply_apply]
     exact mem_extChartAt_target (I := I) p
   obtain ⟨R₀, hR₀_pos, hclR₀⟩ :=
     Metric.nhds_basis_closedBall.mem_iff.1 (hpre_open.mem_nhds hy₀_mem)
-  obtain ⟨lam, Lam, hell_R₀⟩ := exists_uniformlyEllipticOn_of_continuousOn_posDef
-    (isCompact_closedBall y₀ R₀) (continuousOn_chartDivCoeff (I := I) p hclR₀)
-    fun y hy ↦ posDef_chartDivCoeff (I := I) p (hclR₀ hy)
+  obtain ⟨lam, Lam, hell_R₀⟩ := TauCeti.PDE.exists_uniformlyEllipticOn_of_isCompact_of_posDef
+    (isCompact_closedBall y₀ R₀) (SobolevH1.continuousOn_chartMatrix (I := I) p hclR₀)
+    fun y hy ↦ SobolevH1.posDef_chartMatrix (I := I) p (hclR₀ hy)
   obtain ⟨M_da, hM_da_nn, hM_da⟩ :=
-    exists_bound_fderiv_chartDivCoeff (I := I) hdim p hR₀_pos hclR₀
-  have hρ_cont : ContinuousOn (fun y ↦ chartVolumeDensity (I := I) p (chartInv (I := I) p y))
+    exists_bound_fderiv_chartMatrix (I := I) hdim p hR₀_pos hclR₀
+  have hρ_cont : ContinuousOn (fun y ↦ chartVolumeDensity (I := I) p (chartInvMap (I := I) p y))
       (closedBall y₀ (R₀ / 2)) :=
-    continuousOn_chartVolumeDensity_comp_chartInv (I := I) p
+    continuousOn_chartVolumeDensity_chartInvMap (I := I) p
       (fun y hy ↦ hclR₀ (closedBall_subset_closedBall (half_le_self hR₀_pos.le) hy))
   obtain ⟨M_ρ, hM_ρ_pos, hM_ρ_le⟩ : ∃ M_ρ : ℝ, 0 < M_ρ ∧
       ∀ y ∈ closedBall y₀ (R₀ / 2),
-        chartVolumeDensity (I := I) p (chartInv (I := I) p y) ≤ M_ρ := by
+        chartVolumeDensity (I := I) p (chartInvMap (I := I) p y) ≤ M_ρ := by
     obtain ⟨M_ρ₀, hM_ρ₀⟩ :=
       ((isCompact_closedBall y₀ (R₀ / 2)).image_of_continuousOn hρ_cont).bddAbove
     exact ⟨max 1 M_ρ₀, lt_of_lt_of_le zero_lt_one (le_max_left _ _),
@@ -823,7 +819,7 @@ private lemma exists_local_moser_L1_bound (hdim : 1 ≤ Module.finrank ℝ E) (p
   obtain ⟨hgq_cont, hgq_ge⟩ :
       ContinuousOn (quadBarrierDiv (I := I) p y₀ A) (closedBall y₀ (R / 2)) ∧
       ∀ y ∈ ball y₀ (R / 2),
-        chartVolumeDensity (I := I) p (chartInv (I := I) p y) ≤
+        chartVolumeDensity (I := I) p (chartInvMap (I := I) p y) ≤
           quadBarrierDiv (I := I) p y₀ A y := by
     rw [hA_eq]
     exact quadBarrierDiv_properties (I := I) hdim p hR₀_pos hR_pos hR_le_half
@@ -835,55 +831,37 @@ private lemma exists_local_moser_L1_bound (hdim : 1 ≤ Module.finrank ℝ E) (p
   have hcl_comp : IsCompact (closure (ball y₀ (R / 2))) :=
     (isCompact_closedBall y₀ (R / 2)).of_isClosed_subset isClosed_closure
       closure_ball_subset_closedBall
-  have ha_cont_cl : ContinuousOn (chartDivCoeff (I := I) p) (closure (ball y₀ (R / 2))) :=
-    (continuousOn_chartDivCoeff (I := I) p hclR₀).mono
+  have ha_cont_cl : ContinuousOn (SobolevH1.chartMatrix (I := I) p) (closure (ball y₀ (R / 2))) :=
+    (SobolevH1.continuousOn_chartMatrix (I := I) p hclR₀).mono
       (closure_ball_subset_closedBall.trans hclΩ_sub_R₀)
   let Ω : Opens (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) :=
     ⟨ball y₀ (R / 2), isOpen_ball⟩
-  have hcoeffΩ : MemLp (fun y ↦ TauCeti.PDE.energyIntegrand (chartDivCoeff (I := I) p y) 0 0)
+  have hcoeffΩ : MemLp
+      (fun y ↦ TauCeti.PDE.energyIntegrand (SobolevH1.chartMatrix (I := I) p y) 0 0)
       ⊤ (volume.restrict (ball y₀ (R / 2))) :=
     TauCeti.PDE.memLp_energyIntegrand_of_continuousOn (Omega := Ω) hcl_comp ha_cont_cl
       continuousOn_const continuousOn_const
   have hellΩ : TauCeti.PDE.UniformlyEllipticOn (ball y₀ (R / 2))
-      (chartDivCoeff (I := I) p) lam Lam :=
+      (SobolevH1.chartMatrix (I := I) p) lam Lam :=
     hell_R₀.mono_set (ball_subset_closedBall.trans hclΩ_sub_R₀)
-  have ha_meas : AEStronglyMeasurable (chartDivCoeff (I := I) p)
+  have ha_meas : AEStronglyMeasurable (SobolevH1.chartMatrix (I := I) p)
       (volume.restrict (ball y₀ (R / 2))) :=
     ContinuousOn.aestronglyMeasurable
       (β := Fin (Module.finrank ℝ E) → Fin (Module.finrank ℝ E) → ℝ)
       (ha_cont_cl.mono subset_closure) isOpen_ball.measurableSet
-  obtain ⟨r, hr_pos, hr_le, h8r_sub, hr_sub_Ω⟩ : ∃ r : ℝ, 0 < r ∧ r ≤ R / 2 ∧
-      ball y₀ (8 * √(Fintype.card (Fin (Module.finrank ℝ E))) * r) ⊆ ball y₀ (R / 2) ∧
-      ball y₀ r ⊆ ball y₀ (R / 2) := by
-    let r₀ : ℝ := (R / 2) / (8 * √(Module.finrank ℝ E : ℝ) + 1)
-    have hr₀_pos : 0 < r₀ := div_pos (half_pos hR_pos) (by positivity)
-    have hr₀_le : r₀ ≤ R / 2 :=
-      div_le_self (half_pos hR_pos).le (le_add_of_nonneg_left (by positivity))
-    have h8 : ball y₀ (8 * √(Fintype.card (Fin (Module.finrank ℝ E))) * r₀) ⊆
-        ball y₀ (R / 2) := by
-      refine ball_subset_ball ?_
-      simp only [Fintype.card_fin, r₀]
-      have hden : 0 < 8 * √(Module.finrank ℝ E : ℝ) + 1 := by positivity
-      rw [mul_div_assoc', div_le_iff₀ hden]
-      nlinarith [half_pos hR_pos]
-    have hrsub : ball y₀ r₀ ⊆ ball y₀ (R / 2) := by
-      refine (ball_subset_ball ?_).trans h8
-      have hsqrt : 1 ≤ √(Fintype.card (Fin (Module.finrank ℝ E)) : ℝ) :=
-        Real.one_le_sqrt.2 (Nat.one_le_cast.2 (by simpa using hdim))
-      nlinarith
-    exact ⟨r₀, hr₀_pos, hr₀_le, h8, hrsub⟩
+  let r : ℝ := R / 4
+  have hr_pos : 0 < r := by positivity
+  have hr_le : r ≤ R / 2 := by simp only [r]; linarith
+  have h2r_sub : ball y₀ (2 * r) ⊆ ball y₀ (R / 2) := ball_subset_ball (by simp only [r]; linarith)
+  have hr_sub_Ω : ball y₀ r ⊆ ball y₀ (R / 2) := ball_subset_ball hr_le
   obtain ⟨C_H, hC_H_pos, hHarnack⟩ := euclidean_weak_harnack_one hdim (r := r) hellΩ ha_meas
-  obtain ⟨U, hU_eq⟩ : ∃ U : Set M,
-      U = (extChartAt I p).source ∩
-        extChartAt I p ⁻¹' ((finBasisToEuclidean E).symm '' ball y₀ r) := ⟨_, rfl⟩
-  have hU_open : IsOpen U := by
-    rw [hU_eq]
-    exact isOpen_extChartAt_preimage' p
-      ((finBasisToEuclidean E).symm.toHomeomorph.isOpenMap _ isOpen_ball)
-  have hpU : p ∈ U := by
-    rw [hU_eq]
-    exact ⟨mem_extChartAt_source (I := I) p, y₀, mem_ball_self hr_pos,
-      by rw [hy₀_eq, ContinuousLinearEquiv.symm_apply_apply]⟩
+  let Ur : Opens (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) := ⟨ball y₀ r, isOpen_ball⟩
+  let U : Set M := chartSet (I := I) p Ur
+  have hU_open : IsOpen U := isOpen_chartSet (I := I) p Ur
+  have hpU : p ∈ U := mem_chartSet_self (I := I) p (by
+    change L (extChartAt I p p) ∈ ball y₀ r
+    rw [← hy₀_eq]
+    exact mem_ball_self hr_pos)
   obtain ⟨volBr, hvolBr_eq, hvolBr_pos⟩ : ∃ volBr : ℝ,
       volBr = (volume : Measure (EuclideanSpace ℝ (Fin (Module.finrank ℝ E)))).real
         (ball y₀ r) ∧
@@ -895,10 +873,9 @@ private lemma exists_local_moser_L1_bound (hdim : 1 ≤ Module.finrank ℝ E) (p
     mul_nonneg hα_pos.le (mul_nonneg hA_pos.le (sq_nonneg R))
   refine ⟨U, hU_open, hpU, M_ρ * volBr * C_H, M_ρ * volBr * C_H * (A * R ^ 2),
     hα_pos, hβ_nn, fun v hv hv_nn hv_lap x hxU ↦ ?_⟩
-  rw [hU_eq] at hxU ⊢
   rw [hvolBr_eq]
   exact local_moser_L1_of_barrier (I := I) p hR₀_pos hR_pos hR_le_half hr_pos hr_le
-    hM_ρ_pos hA_pos hC_H_pos hclR₀ hρ_cont hM_ρ_le h8r_sub hr_sub_Ω hcoeffΩ Q_W1p hQv
+    hM_ρ_pos hA_pos hC_H_pos hclR₀ hρ_cont hM_ρ_le h2r_sub hr_sub_Ω hcoeffΩ Q_W1p hQv
     hQ_ibp hgq_cont hgq_ge hHarnack hv hv_nn hv_lap hxU
 
 /-- **Global Moser `L¹` bound on a compact connected Riemannian manifold.** When
@@ -920,7 +897,7 @@ theorem exists_integral_neg_le_of_laplaceBeltrami_ge [PreconnectedSpace M]
   · refine ⟨1, zero_lt_one, fun K hK u _ _ ⟨x₀, _⟩ _ ↦ ?_⟩
     have hx₀ := hs (mem_univ x₀)
     simp [hs_empty] at hx₀
-  have hs_ne : s.Nonempty := Finset.nonempty_iff_ne_empty.2 hs_empty
+  have hs_ne : s.Nonempty := Finset.ne_empty_iff_nonempty.1 hs_empty
   set α_max : ℝ := s.sup' hs_ne α
   set β_max : ℝ := s.sup' hs_ne β
   have hα_max_pos : 0 < α_max := by

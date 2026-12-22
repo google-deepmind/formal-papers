@@ -126,7 +126,7 @@ theorem Connected.isCutVertex_iff_not_preconnected {G : SimpleGraph V} (hG : G.C
       hall (p.map (Embedding.induce ({v}ᶜ : Set V)).toHom)
     rw [Walk.support_map, List.mem_map] at hv
     obtain ⟨y, _, hyv⟩ := hv
-    exact y.2 hyv
+    exact y.property hyv
   · intro hnot
     have hex : ∃ u w : ({v}ᶜ : Set V), ¬ (G.induce {v}ᶜ).Reachable u w := by
       by_contra hall; push Not at hall; exact hnot hall
@@ -216,8 +216,8 @@ theorem exists_cutVertex_separation_of_isCutVertex [Finite V] {G : SimpleGraph V
     obtain ⟨w₂, hw₂⟩ := hne₂
     rw [Nat.card_coe_set_eq, ← Set.ncard_univ]
     refine Set.ncard_lt_ncard ⟨Set.subset_univ U₁, fun huniv ↦ ?_⟩ Set.finite_univ
-    rcases huniv (Set.mem_univ w₂.1) with hzv | ⟨w₁, hw₁, heq⟩
-    · exact w₂.2 hzv
+    rcases huniv (Set.mem_univ w₂.val) with hzv | ⟨w₁, hw₁, heq⟩
+    · exact w₂.property hzv
     · exact Set.disjoint_left.mp hWdisj hw₁ ((Subtype.ext heq : w₁ = w₂) ▸ hw₂)
   · have hne₁ : W₁.Nonempty := by
       by_contra hmt
@@ -228,8 +228,8 @@ theorem exists_cutVertex_separation_of_isCutVertex [Finite V] {G : SimpleGraph V
     obtain ⟨w₁, hw₁⟩ := hne₁
     rw [Nat.card_coe_set_eq, ← Set.ncard_univ]
     refine Set.ncard_lt_ncard ⟨Set.subset_univ U₂, fun huniv ↦ ?_⟩ Set.finite_univ
-    rcases huniv (Set.mem_univ w₁.1) with hzv | ⟨w₂, hw₂, heq⟩
-    · exact w₁.2 hzv
+    rcases huniv (Set.mem_univ w₁.val) with hzv | ⟨w₂, hw₂, heq⟩
+    · exact w₁.property hzv
     · exact Set.disjoint_left.mp hWdisj hw₁ ((Subtype.ext heq.symm : w₁ = w₂) ▸ hw₂)
 
 /-- Every finite nonempty graph that is not biconnected admits a separation `(U₁, U₂)` meeting in
@@ -273,21 +273,22 @@ theorem Connected.induce_inter_of_nonempty_of_inter_subset_singleton {H : Simple
   classical
   have : Nonempty ↑(A ∩ U₁) := hne.to_subtype
   by_cases hv : v ∈ A ∩ U₁
-  · let r : A → ↑(A ∩ U₁) := fun x ↦ if hx : x.1 ∈ U₁ then ⟨x.1, x.2, hx⟩ else ⟨v, hv⟩
-    have hstep : ∀ {x y : A}, H.Adj x.1 y.1 → (H.induce (A ∩ U₁)).Reachable (r x) (r y) := by
+  · let r : A → ↑(A ∩ U₁) := fun x ↦ if hx : x.val ∈ U₁ then ⟨x.val, x.property, hx⟩ else ⟨v, hv⟩
+    have hstep : ∀ {x y : A}, H.Adj x.val y.val → (H.induce (A ∩ U₁)).Reachable (r x) (r y) := by
       intro x y hadj
-      by_cases hx : x.1 ∈ U₁ <;> by_cases hy : y.1 ∈ U₁
+      by_cases hx : x.val ∈ U₁ <;> by_cases hy : y.val ∈ U₁
       · simp only [r, hx, hy, ↓reduceDIte]; exact Adj.reachable hadj
-      · have hx₂ : x.1 ∈ U₂ := by
-          by_contra hx₂; exact hno x.1 ⟨hx, hx₂⟩ y.1 ⟨(hA y.2).resolve_left hy, hy⟩ hadj
-        have hxv : x.1 = v := hinter ⟨hx, hx₂⟩
+      · have hx₂ : x.val ∈ U₂ := by
+          by_contra hx₂; exact hno x.val ⟨hx, hx₂⟩ y.val ⟨(hA y.property).resolve_left hy, hy⟩ hadj
+        have hxv : x.val = v := hinter ⟨hx, hx₂⟩
         simp only [r, hx, hy, ↓reduceDIte]
-        rw [show (⟨x.1, x.2, hx⟩ : ↑(A ∩ U₁)) = ⟨v, hv⟩ from Subtype.ext hxv]
-      · have hy₂ : y.1 ∈ U₂ := by
-          by_contra hy₂; exact hno y.1 ⟨hy, hy₂⟩ x.1 ⟨(hA x.2).resolve_left hx, hx⟩ hadj.symm
-        have hyv : y.1 = v := hinter ⟨hy, hy₂⟩
+        rw [show (⟨x.val, x.property, hx⟩ : ↑(A ∩ U₁)) = ⟨v, hv⟩ from Subtype.ext hxv]
+      · have hy₂ : y.val ∈ U₂ := by
+          by_contra hy₂; exact hno y.val ⟨hy, hy₂⟩ x.val ⟨(hA x.property).resolve_left hx, hx⟩
+              hadj.symm
+        have hyv : y.val = v := hinter ⟨hy, hy₂⟩
         simp only [r, hx, hy, ↓reduceDIte]
-        rw [show (⟨y.1, y.2, hy⟩ : ↑(A ∩ U₁)) = ⟨v, hv⟩ from Subtype.ext hyv]
+        rw [show (⟨y.val, y.property, hy⟩ : ↑(A ∩ U₁)) = ⟨v, hv⟩ from Subtype.ext hyv]
       · simp only [r, hx, hy, ↓reduceDIte, Reachable.rfl]
     have hwalk : ∀ {x y : A}, (H.induce A).Walk x y →
         (H.induce (A ∩ U₁)).Reachable (r x) (r y) := by
@@ -295,9 +296,9 @@ theorem Connected.induce_inter_of_nonempty_of_inter_subset_singleton {H : Simple
       | nil => exact .rfl
       | cons hadj _ ih => exact (hstep hadj).trans ih
     refine ⟨fun a b ↦ ?_⟩
-    have ha : r ⟨a.1, a.2.1⟩ = a := by simp [r, a.2.2]
-    have hb : r ⟨b.1, b.2.1⟩ = b := by simp [r, b.2.2]
-    obtain ⟨p⟩ := hconn.preconnected ⟨a.1, a.2.1⟩ ⟨b.1, b.2.1⟩
+    have ha : r ⟨a.val, a.property.1⟩ = a := by simp [r, a.property.2]
+    have hb : r ⟨b.val, b.property.1⟩ = b := by simp [r, b.property.2]
+    obtain ⟨p⟩ := hconn.preconnected ⟨a.val, a.property.1⟩ ⟨b.val, b.property.1⟩
     rw [← ha, ← hb]; exact hwalk p
   · have hno_cross : ∀ x ∈ A ∩ U₁, ∀ y ∈ A \ U₁, ¬ H.Adj x y := fun x hx y hy hadj ↦ by
       have hx₂ : x ∈ U₂ := by
@@ -348,11 +349,13 @@ private lemma IsEdgePumpkinModel.induce_inter_of_branch_subset_sdiff {G : Simple
   have hisoA₁ : M.spanningCoe.induce (A ∩ U₁) ≃g M₁.spanningCoe.induce (A ∩ U₁) :=
     { toEquiv := Equiv.refl _
       map_rel_iff' := @fun x y ↦
-        ⟨fun h ↦ h.2.2, fun h ↦ ⟨⟨hAU x.2.1, x.2.2⟩, ⟨hAU y.2.1, y.2.2⟩, h⟩⟩ }
+        ⟨fun h ↦ h.2.2, fun h ↦ ⟨⟨hAU x.property.1, x.property.2⟩, ⟨hAU y.property.1,
+            y.property.2⟩, h⟩⟩ }
   have hisoB₁ : M.spanningCoe.induce B ≃g M₁.spanningCoe.induce B :=
     { toEquiv := Equiv.refl _
       map_rel_iff' := @fun x y ↦
-        ⟨fun h ↦ h.2.2, fun h ↦ ⟨⟨hBU x.2, hBU₁ x.2⟩, ⟨hBU y.2, hBU₁ y.2⟩, h⟩⟩ }
+        ⟨fun h ↦ h.2.2, fun h ↦ ⟨⟨hBU x.property, hBU₁ x.property⟩, ⟨hBU y.property, hBU₁
+            y.property⟩, h⟩⟩ }
   refine ⟨A ∩ U₁, B, hM₁_verts, ⟨a₀, ha₀⟩, hBne, hdisj.mono_left Set.inter_subset_left,
     (subgraph_induce_connected_iff_spanningCoe M₁ (A ∩ U₁)).mpr
       ((Iso.connected_iff hisoA₁).mp hconnA₁_span),
@@ -489,9 +492,9 @@ theorem pumpkinEdgePack_induce_union_eq_add_of_inter_subset_singleton [Finite V]
     intro U I hI
     let e : Fin I.card ≃ I := (Finset.equivFin I).symm
     let f : G.induce U →g G := (Embedding.induce U).toHom
-    refine ⟨fun j ↦ ((M (e j).1).induce ((M (e j).1).verts ∩ U)).comap f,
-      fun j ↦ (hI _ (e j).2).comap_induce Set.inter_subset_right, fun j₁ j₂ hj ↦ ?_⟩
-    have hne : (e j₁).1 ≠ (e j₂).1 := fun h ↦ hj (e.injective (Subtype.ext h))
+    refine ⟨fun j ↦ ((M (e j).val).induce ((M (e j).val).verts ∩ U)).comap f,
+      fun j ↦ (hI _ (e j).property).comap_induce Set.inter_subset_right, fun j₁ j₂ hj ↦ ?_⟩
+    have hne : (e j₁).val ≠ (e j₂).val := fun h ↦ hj (e.injective (Subtype.ext h))
     dsimp only
     rw [Set.disjoint_left]; intro eg he₁ he₂
     induction eg using Sym2.ind with
@@ -534,11 +537,11 @@ theorem pumpkinEdgeCover_le_add_of_inter_subset_singleton [Finite V] (G : Simple
         hM₁ | hM₂
       · obtain ⟨e₁, he₁F, he₁M⟩ := hF₁.2 _ (hM₁.comap_induce Set.inter_subset_right)
         induction e₁ using Sym2.ind with
-        | _ x y => exact ⟨s(x.1, y.1), Or.inl ⟨s(x, y), he₁F, rfl⟩,
+        | _ x y => exact ⟨s(x.val, y.val), Or.inl ⟨s(x, y), he₁F, rfl⟩,
             Subgraph.mem_edgeSet.mpr he₁M.2.2.2⟩
       · obtain ⟨e₂, he₂F, he₂M⟩ := hF₂.2 _ (hM₂.comap_induce Set.inter_subset_right)
         induction e₂ using Sym2.ind with
-        | _ x y => exact ⟨s(x.1, y.1), Or.inr ⟨s(x, y), he₂F, rfl⟩,
+        | _ x y => exact ⟨s(x.val, y.val), Or.inr ⟨s(x, y), he₂F, rfl⟩,
             Subgraph.mem_edgeSet.mpr he₂M.2.2.2⟩
   calc pumpkinEdgeCover G r ≤ F.ncard := hhit.pumpkinEdgeCover_le
     _ ≤ (g₁ '' F₁).ncard + (g₂ '' F₂).ncard := Set.ncard_union_le _ _
@@ -570,10 +573,12 @@ theorem pumpkinEdgeCover_eq_add_of_inter_subset_singleton [Finite V] (G : Simple
     rw [Set.disjoint_left]
     rintro _ ⟨e₁, he₁, rfl⟩ ⟨e₂, he₂, heq⟩
     induction e₁ using Sym2.ind with | _ x₁ y₁ => induction e₂ using Sym2.ind with | _ x₂ y₂ =>
-      have hxy : x₁.1 ≠ y₁.1 := G.ne_of_adj he₁.2
+      have hxy : x₁.val ≠ y₁.val := G.ne_of_adj he₁.2
       rcases Sym2.eq_iff.mp heq with ⟨hx, hy⟩ | ⟨hx, hy⟩
-      · exact hxy ((hinter ⟨x₁.2, hx ▸ x₂.2⟩).trans (hinter ⟨y₁.2, hy ▸ y₂.2⟩).symm)
-      · exact hxy ((hinter ⟨x₁.2, hy ▸ y₂.2⟩).trans (hinter ⟨y₁.2, hx ▸ x₂.2⟩).symm)
+      · exact hxy ((hinter ⟨x₁.property, hx ▸ x₂.property⟩).trans
+          (hinter ⟨y₁.property, hy ▸ y₂.property⟩).symm)
+      · exact hxy ((hinter ⟨x₁.property, hy ▸ y₂.property⟩).trans
+          (hinter ⟨y₁.property, hx ▸ x₂.property⟩).symm)
   have hsub_F : (g₁ '' F₁) ∪ (g₂ '' F₂) ⊆ F := by
     rintro _ (⟨_, he₁, rfl⟩ | ⟨_, he₂, rfl⟩) <;> [exact he₁.1; exact he₂.1]
   calc pumpkinEdgeCover (G.induce U₁) r + pumpkinEdgeCover (G.induce U₂) r
@@ -639,10 +644,10 @@ theorem not_isBiconnected_pathGraph_three : ¬ (pathGraph 3).IsBiconnected := by
   obtain ⟨p⟩ := hpre ⟨0, h0⟩ ⟨2, h2⟩
   cases p with
   | @cons _ w _ hadj _ =>
-    have h0w : (pathGraph 3).Adj 0 w.1 := hadj
+    have h0w : (pathGraph 3).Adj 0 w.val := hadj
     rw [pathGraph_adj] at h0w
-    have hw1 : w.1 = 1 := by omega
-    exact w.2 hw1
+    have hw1 : w.val = 1 := by omega
+    exact w.property hw1
 
 /-- `[Nontrivial]` separation witness on `Fin 3` for `SimpleGraph.IsBiconnected`. -/
 theorem exists_nontrivial_isBiconnected_and_not :

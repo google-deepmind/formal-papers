@@ -63,6 +63,8 @@ full-rank (`3 × 8`) and rank-deficient (`2 × 3`) integer witnesses.
   Springer, 1993, §2.4.2 (Theorem 2.4.3), doi:10.1007/978-3-662-02945-9, ISBN 978-3-642-08142-2.
 * C. C. MacDuffee, *The Theory of Matrices*, Springer-Verlag, Berlin, 1933,
   doi:10.1007/978-3-642-99234-6, ISBN 978-3-642-99234-6.
+* Per Berglund, Yang-Hui He, Elli Heyes, Edward Hirst, Vishnu Jejjala, et al., *New Calabi-Yau
+  Manifolds from Genetic Algorithms*, arXiv:2306.06159 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -369,7 +371,7 @@ private lemma isLeadingEntry_imp_of_intRowSpace_eq {m n : ℕ}
     intro X Y hX hY hset i hi ih c hXc
     obtain ⟨iY, hYc⟩ := (hset c).mp ⟨⟨i, hi⟩, hXc⟩
     rcases lt_trichotomy iY ⟨i, hi⟩ with hlt | rfl | hgt
-    · have hXc' : X.IsLeadingEntry iY c := (ih iY.1 hlt iY.2 c).mpr hYc
+    · have hXc' : X.IsLeadingEntry iY c := (ih iY.val hlt iY.isLt c).mpr hYc
       exact absurd
         (PaperLib.Matrix.IsRowEchelon.lt_of_isLeadingEntry hX.isRowEchelon hlt hXc' hXc)
         (lt_irrefl c)
@@ -386,7 +388,7 @@ private lemma isLeadingEntry_imp_of_intRowSpace_eq {m n : ℕ}
         · exact absurd
             (PaperLib.Matrix.IsRowEchelon.lt_of_isLeadingEntry hX.isRowEchelon hgt' hXc hXc')
             (lt_asymm hcc')
-      have hYc'_iX' : Y.IsLeadingEntry iX' c' := (ih iX'.1 hiX'_lt iX'.2 c').mp hXc'
+      have hYc'_iX' : Y.IsLeadingEntry iX' c' := (ih iX'.val hiX'_lt iX'.isLt c').mp hXc'
       exact absurd
         (PaperLib.Matrix.IsRowEchelon.lt_of_isLeadingEntry hY.isRowEchelon hiX'_lt hYc'_iX' hYc')
         (lt_irrefl c')
@@ -403,7 +405,7 @@ theorem IsRowHNF.eq_of_intRowSpace_eq {m n : ℕ} {A B : Matrix (Fin m) (Fin n) 
     (hA : A.IsRowHNF) (hB : B.IsRowHNF)
     (hspan : intRowSpace A = intRowSpace B) : A = B := by
   have hlead_iff : ∀ (i : Fin m) (c : Fin n), A.IsLeadingEntry i c ↔ B.IsLeadingEntry i c :=
-    fun i c ↦ isLeadingEntry_imp_of_intRowSpace_eq hA hB hspan i.1 i.2 c
+    fun i c ↦ isLeadingEntry_imp_of_intRowSpace_eq hA hB hspan i.val i.isLt c
   have hpiv_dvd : ∀ {X Y : Matrix (Fin m) (Fin n) ℤ},
       Y.IsRowHNF →
       intRowSpace X = intRowSpace Y →
@@ -927,7 +929,7 @@ section ConcreteWitnesses
 `2, 3, 5` in columns `0, 2, 5` and reduced nonnegative entries above each pivot. -/
 @[expose]
 def hnfWitnessFullRank : Matrix (Fin 3) (Fin 8) ℤ :=
-  Matrix.of fun i j ↦ match i.1, j.1 with
+  Matrix.of fun i j ↦ match i.val, j.val with
     | 0, 0 => 2 | 0, 1 => 1 | 0, 3 => 2 | 0, 4 => -1 | 0, 5 => 1 | 0, 6 => 3 | 0, 7 => -2
     | 1, 2 => 3 | 1, 3 => 1 | 1, 4 => 2 | 1, 5 => 2 | 1, 6 => -1 | 1, 7 => 4
     | 2, 5 => 5 | 2, 6 => 2 | 2, 7 => -3
@@ -946,9 +948,9 @@ theorem rowHermiteNormalForm_hnfWitnessFullRank :
 `3 × 8` matrix whose canonical row-style Hermite normal form is `hnfWitnessFullRank`. -/
 theorem rowHermiteNormalForm_scrambledFullRank :
     let U : GL (Fin 3) ℤ :=
-      { val := Matrix.of fun i j ↦ match i.1, j.1 with
+      { val := Matrix.of fun i j ↦ match i.val, j.val with
           | 0, 0 => 1 | 0, 1 => 2 | 0, 2 => -1 | 1, 1 => 1 | 1, 2 => 3 | 2, 2 => 1 | _, _ => 0
-        inv := Matrix.of fun i j ↦ match i.1, j.1 with
+        inv := Matrix.of fun i j ↦ match i.val, j.val with
           | 0, 0 => 1 | 0, 1 => -2 | 0, 2 => 7 | 1, 1 => 1 | 1, 2 => -3 | 2, 2 => 1 | _, _ => 0
         val_inv := by decide, inv_val := by decide }
     (U.val * hnfWitnessFullRank).rowHermiteNormalForm = hnfWitnessFullRank := by
@@ -958,7 +960,7 @@ theorem rowHermiteNormalForm_scrambledFullRank :
 normal form. -/
 @[expose]
 def hnfWitnessRankDeficient : Matrix (Fin 2) (Fin 3) ℤ :=
-  Matrix.of fun i j ↦ match i.1, j.1 with
+  Matrix.of fun i j ↦ match i.val, j.val with
     | 0, 0 => 2 | 0, 1 => -1 | 0, 2 => 3 | _, _ => 0
 
 /-- `Matrix.hnfWitnessRankDeficient` is in row-style Hermite normal form. -/
@@ -974,14 +976,14 @@ theorem rowHermiteNormalForm_hnfWitnessRankDeficient :
 `Matrix.rowHermiteNormalForm` to `hnfWitnessRankDeficient`. -/
 theorem rowHermiteNormalForm_scrambledRankDeficient :
     let A : Matrix (Fin 2) (Fin 3) ℤ :=
-      Matrix.of fun i j ↦ match i.1, j.1 with
+      Matrix.of fun i j ↦ match i.val, j.val with
         | 0, 0 => 4 | 0, 1 => -2 | 0, 2 => 6 | 1, 0 => 6 | 1, 1 => -3 | 1, 2 => 9 | _, _ => 0
     A.rowHermiteNormalForm = hnfWitnessRankDeficient := by
   intro A
   let U : GL (Fin 2) ℤ :=
-    { val := Matrix.of fun i j ↦ match i.1, j.1 with
+    { val := Matrix.of fun i j ↦ match i.val, j.val with
         | 0, 0 => -1 | 0, 1 => 1 | 1, 0 => -3 | 1, 1 => 2 | _, _ => 0
-      inv := Matrix.of fun i j ↦ match i.1, j.1 with
+      inv := Matrix.of fun i j ↦ match i.val, j.val with
         | 0, 0 => 2 | 0, 1 => -1 | 1, 0 => 3 | 1, 1 => -1 | _, _ => 0
       val_inv := by decide, inv_val := by decide }
   have hmul : U.val * A = hnfWitnessRankDeficient := by
@@ -993,7 +995,7 @@ theorem rowHermiteNormalForm_scrambledRankDeficient :
 positive pivots, yet fails `Matrix.IsRowHNF` because `3 ≥ 2` above the second
 pivot. -/
 theorem not_isRowHermiteNormalForm_unreduced :
-    ¬ (Matrix.of fun (i j : Fin 2) ↦ match i.1, j.1 with
+    ¬ (Matrix.of fun (i j : Fin 2) ↦ match i.val, j.val with
       | 0, 0 => (2 : ℤ) | 0, 1 => 3 | 1, 1 => 2 | _, _ => 0).IsRowHNF := by decide
 
 end ConcreteWitnesses

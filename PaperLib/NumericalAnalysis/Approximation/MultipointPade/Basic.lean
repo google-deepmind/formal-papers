@@ -46,6 +46,11 @@ power series expansions at `∞` via reciprocal polynomials, the complex big-`O`
   `RatFunc.im_evalAt_ofReal_eq_zero_of_isMultipointPade`,
   `RatFunc.exists_ne_isMultipointPade_underdetermined`: multi-point Padé uniqueness, automorphism
   and complex-conjugation invariance, and sharpness witness at `p + n_inf = 2 * M - 1`.
+
+## References
+
+* Alexey Kuznetsov, Armin Mohammadioroojeh, *Approximating functions on ${\mathbb R}^+$ by
+  exponential sums*, arXiv:2508.19095 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -61,12 +66,12 @@ section PolesAndEval
 variable {K L : Type*} [Field K] [Field L]
 
 private lemma num_neg_eq (R : RatFunc K) : (-R).num = -R.num := by
-  refine ((num_eq_and_denom_eq_iff_eq_div (z := -R) (p := -R.num) (q := R.denom)
+  refine ((TauCeti.RatFunc.num_eq_and_denom_eq_iff_eq_div (z := -R) (p := -R.num) (q := R.denom)
     (isCoprime_num_denom R).neg_left R.monic_denom).mpr ?_).1
   rw [map_neg, neg_div, num_div_denom]
 
 private lemma denom_neg_eq (R : RatFunc K) : (-R).denom = R.denom := by
-  refine ((num_eq_and_denom_eq_iff_eq_div (z := -R) (p := -R.num) (q := R.denom)
+  refine ((TauCeti.RatFunc.num_eq_and_denom_eq_iff_eq_div (z := -R) (p := -R.num) (q := R.denom)
     (isCoprime_num_denom R).neg_left R.monic_denom).mpr ?_).2
   rw [map_neg, neg_div, num_div_denom]
 
@@ -167,7 +172,8 @@ private lemma num_denom_div_of_isCoprime {p q : K[X]} (hpq : IsCoprime p q) (hq 
   have hlci : q.leadingCoeff⁻¹ ≠ 0 := inv_ne_zero hlc
   have hmonic : (Polynomial.C q.leadingCoeff⁻¹ * q).Monic :=
     mul_comm (Polynomial.C q.leadingCoeff⁻¹) q ▸ Polynomial.monic_mul_leadingCoeff_inv hq
-  refine (num_eq_and_denom_eq_iff_eq_div (isCoprime_C_mul_inv hpq hlc) hmonic).mpr ?_
+  refine (TauCeti.RatFunc.num_eq_and_denom_eq_iff_eq_div
+    (isCoprime_C_mul_inv hpq hlc) hmonic).mpr ?_
   rw [map_mul, map_mul, mul_div_mul_left _ _ (algebraMap_ne_zero (Polynomial.C_ne_zero.mpr hlci))]
 
 /-- For coprime `p, q : K[X]` with `q ≠ 0`, `p / q` has a pole at `z` iff `q.eval z = 0`. -/
@@ -558,7 +564,7 @@ private lemma coeff_sum_range_monomial {R : Type*} [Semiring R] (d : ℕ) (f : �
   by_cases hk : k ≤ d
   · rw [ite_eq_left hk, Finset.sum_eq_single k]
     · simp
-    · exact fun i _ hik ↦ ite_eq_right hik
+    · exact fun i _ hik ↦ ite_eq_right hik.symm
     · exact fun hmem ↦ absurd (Finset.mem_range.mpr (by omega)) hmem
   · rw [ite_eq_right hk]
     refine Finset.sum_eq_zero fun i hi ↦ ite_eq_right ?_
@@ -645,7 +651,7 @@ private lemma revPoly_monomial {d r : ℕ} (hr : r ≤ d) (a : K) :
     revPoly d (Polynomial.monomial r a) = Polynomial.monomial (d - r) a := by
   ext k; rw [coeff_revPoly, Polynomial.coeff_monomial_apply, Polynomial.coeff_monomial_apply]
   by_cases hk : k ≤ d
-  · rw [ite_eq_left hk]; by_cases hkr : d - r = k
+  · rw [ite_eq_left hk]; by_cases hkr : k = d - r
     · rw [ite_eq_left (by omega), ite_eq_left hkr]
     · rw [ite_eq_right (by omega), ite_eq_right hkr]
   · rw [ite_eq_right hk, ite_eq_right (by omega)]
@@ -1172,32 +1178,32 @@ theorem isBigO_evalAt_sub_sum_range_iff (R : RatFunc ℂ) (N : ℕ) (γ : ℕ �
 
 /-- Strictly proper shifted asymptotic equivalence over `ℂ` (`γ 0 = 0`, `γ (j + 1) = ξ j` with
 `ξ : ℕ → ℂ`): `R(z) - ∑_{j < n_inf} ξ_j z^{-(j+1)} = O(‖z‖^{-(n_inf+1)})` holds iff
-`R.num.degree < R.denom.degree` and `(R.inftySeries).coeff (j.1 + 1) = ξ j` for all
+`R.num.degree < R.denom.degree` and `(R.inftySeries).coeff (j.val + 1) = ξ j` for all
 `j : Fin n_inf`. -/
 theorem isBigO_evalAt_sub_sum_range_succ_iff (R : RatFunc ℂ) (n_inf : ℕ) (ξ : ℕ → ℂ) :
     (fun z : ℂ ↦ evalAt z R - ∑ j ∈ Finset.range n_inf, ξ j * (z ^ (j + 1))⁻¹) =O[
       Filter.cocompact ℂ] (fun z : ℂ ↦ (‖z‖ ^ (n_inf + 1))⁻¹) ↔
       R.num.degree < R.denom.degree ∧
-        ∀ j : Fin n_inf, (R.inftySeries).coeff (j.1 + 1) = ξ j := by
+        ∀ j : Fin n_inf, (R.inftySeries).coeff (j.val + 1) = ξ j := by
   let γ : ℕ → ℂ := fun k ↦ match k with | 0 => 0 | j + 1 => ξ j
   have hsum_eq : (fun z : ℂ ↦ evalAt z R - ∑ j ∈ Finset.range n_inf, ξ j * (z ^ (j + 1))⁻¹) =
       (fun z : ℂ ↦ evalAt z R - ∑ k ∈ Finset.range (n_inf + 1), γ k * (z ^ k)⁻¹) := by
     funext z; rw [Finset.sum_range_succ']; simp [γ]
   rw [hsum_eq, isBigO_evalAt_sub_sum_range_iff]
   refine ⟨fun ⟨hdeg, hγ⟩ ↦ ⟨(coeff_zero_inftySeries_eq_zero_iff hdeg).mp (hγ 0 (Nat.zero_le _)),
-    fun j ↦ hγ (j.1 + 1) (Nat.succ_le_of_lt j.isLt)⟩, fun ⟨hlt, hξ⟩ ↦ ⟨hlt.le, fun k hk ↦ ?_⟩⟩
+    fun j ↦ hγ (j.val + 1) (Nat.succ_le_of_lt j.isLt)⟩, fun ⟨hlt, hξ⟩ ↦ ⟨hlt.le, fun k hk ↦ ?_⟩⟩
   rcases k with _ | j
   · exact (coeff_zero_inftySeries_eq_zero_iff hlt.le).mpr hlt
   · exact hξ ⟨j, by omega⟩
 
 /-- Strictly proper shifted asymptotic equivalence over `ℂ` indexed by `ξ : Fin n_inf → ℂ`. -/
 theorem isBigO_evalAt_sub_sum_fin_iff (R : RatFunc ℂ) {n_inf : ℕ} (ξ : Fin n_inf → ℂ) :
-    (fun z : ℂ ↦ evalAt z R - ∑ j : Fin n_inf, ξ j * (z ^ (j.1 + 1))⁻¹) =O[Filter.cocompact ℂ]
+    (fun z : ℂ ↦ evalAt z R - ∑ j : Fin n_inf, ξ j * (z ^ (j.val + 1))⁻¹) =O[Filter.cocompact ℂ]
       (fun z : ℂ ↦ (‖z‖ ^ (n_inf + 1))⁻¹) ↔
       R.num.degree < R.denom.degree ∧
-        ∀ j : Fin n_inf, (R.inftySeries).coeff (j.1 + 1) = ξ j := by
+        ∀ j : Fin n_inf, (R.inftySeries).coeff (j.val + 1) = ξ j := by
   let ξ_nat : ℕ → ℂ := fun j ↦ if h : j < n_inf then ξ ⟨j, h⟩ else 0
-  have hsum : (fun z : ℂ ↦ evalAt z R - ∑ j : Fin n_inf, ξ j * (z ^ (j.1 + 1))⁻¹) =
+  have hsum : (fun z : ℂ ↦ evalAt z R - ∑ j : Fin n_inf, ξ j * (z ^ (j.val + 1))⁻¹) =
       (fun z : ℂ ↦ evalAt z R - ∑ j ∈ Finset.range n_inf, ξ_nat j * (z ^ (j + 1))⁻¹) := by
     funext z; congr 1
     rw [← Fin.sum_univ_eq_sum_range (fun j ↦ ξ_nat j * (z ^ (j + 1))⁻¹)]
@@ -1220,14 +1226,14 @@ def IsMultipointPade (M : ℕ) {p n_inf : ℕ} (z a : Fin p → K) (ξ : Fin n_i
     (R : RatFunc K) : Prop :=
   R.denom.natDegree ≤ M ∧ R.num.degree < R.denom.degree ∧
     (∀ j : Fin p, ¬ R.HasPoleAt (z j) ∧ evalAt (z j) R = a j) ∧
-    (∀ k : Fin n_inf, (R.inftySeries).coeff (k.1 + 1) = ξ k)
+    (∀ k : Fin n_inf, (R.inftySeries).coeff (k.val + 1) = ξ k)
 
 theorem isMultipointPade_def (M : ℕ) {p n_inf : ℕ} (z a : Fin p → K) (ξ : Fin n_inf → K)
     (R : RatFunc K) :
     IsMultipointPade M z a ξ R =
       (R.denom.natDegree ≤ M ∧ R.num.degree < R.denom.degree ∧
         (∀ j : Fin p, ¬ R.HasPoleAt (z j) ∧ evalAt (z j) R = a j) ∧
-        (∀ k : Fin n_inf, (R.inftySeries).coeff (k.1 + 1) = ξ k)) := rfl
+        (∀ k : Fin n_inf, (R.inftySeries).coeff (k.val + 1) = ξ k)) := rfl
 
 @[simp, grind =]
 theorem isMultipointPade_iff (M : ℕ) {p n_inf : ℕ} (z a : Fin p → K) (ξ : Fin n_inf → K)
@@ -1235,7 +1241,7 @@ theorem isMultipointPade_iff (M : ℕ) {p n_inf : ℕ} (z a : Fin p → K) (ξ :
     IsMultipointPade M z a ξ R ↔
       R.denom.natDegree ≤ M ∧ R.num.degree < R.denom.degree ∧
         (∀ j : Fin p, ¬ R.HasPoleAt (z j) ∧ evalAt (z j) R = a j) ∧
-        (∀ k : Fin n_inf, (R.inftySeries).coeff (k.1 + 1) = ξ k) := Iff.rfl
+        (∀ k : Fin n_inf, (R.inftySeries).coeff (k.val + 1) = ξ k) := Iff.rfl
 
 private lemma degree_mul_lt_of_degree_lt {P Q : K[X]} {d₁ d₂ : ℕ}
     (hP : P.degree < (d₁ : WithBot ℕ)) (hQ0 : Q ≠ 0) (hQ : Q.natDegree = d₂) :

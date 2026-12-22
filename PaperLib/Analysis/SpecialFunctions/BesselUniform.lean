@@ -30,6 +30,12 @@ All results are proved under standard Lean axioms without auxiliary axioms.
   `1 ≤ ν < x`.
 * `Real.abs_besselJ_natCast_le_turning`: natural-order specialization
   `|J_r(x)| ≤ C (x ^ 2 - r ^ 2) ^ (-1 / 4)` for `1 ≤ r < x`.
+
+## References
+
+* Mohamed Jebalia, Abderrazek Karoui, *A Stable Jacobi polynomials based least squares
+  regression estimator associated with an ANOVA decomposition model*, arXiv:2208.02891 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

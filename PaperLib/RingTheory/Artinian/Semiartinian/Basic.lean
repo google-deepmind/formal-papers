@@ -141,7 +141,7 @@ theorem loewyStep_mono {N₁ N₂ : Submodule R M} (h : N₁ ≤ N₂) : loewySt
 theorem isSemisimpleModule_quotient_loewyStep (N : Submodule R M) :
     IsSemisimpleModule R (loewyStep N ⧸ N.comap (loewyStep N).subtype) := by
   let f : loewyStep N →ₗ[R] TauCeti.socle R (M ⧸ N) :=
-    (N.mkQ.comp (loewyStep N).subtype).codRestrict (TauCeti.socle R (M ⧸ N)) fun x ↦ x.2
+    (N.mkQ.comp (loewyStep N).subtype).codRestrict (TauCeti.socle R (M ⧸ N)) fun x ↦ x.property
   have hker : N.comap (loewyStep N).subtype = LinearMap.ker f := by
     ext x; change (x : M) ∈ N ↔ f x = 0; rw [Subtype.ext_iff]; exact (Quotient.mk_eq_zero N).symm
   refine IsSemisimpleModule.of_injective (liftQ (N.comap (loewyStep N).subtype) f hker.le) ?_
@@ -261,7 +261,7 @@ theorem comap_loewyNat_of_injective {M' : Type w} [AddCommGroup M'] [Module R M'
     refine Submodule.le_loewyStep_iff_isSemisimpleModule.mpr ?_
     let q : K →ₗ[R] M' ⧸ loewyNat R M' n := (loewyNat R M' n).mkQ.comp (f.comp K.subtype)
     have : IsSemisimpleModule R (LinearMap.range q) :=
-      TauCeti.le_socle_iff_isSemisimpleModule.mp (by rintro _ ⟨y, rfl⟩; exact y.2)
+      TauCeti.le_socle_iff_isSemisimpleModule.mp (by rintro _ ⟨y, rfl⟩; exact y.property)
     have hker : LinearMap.ker q ≤ (loewyNat R M n).comap K.subtype := fun y hy ↦ by
       have hfy : f y ∈ loewyNat R M' n :=
         (Submodule.Quotient.mk_eq_zero (loewyNat R M' n)).mp (LinearMap.mem_ker.mp hy)
@@ -341,7 +341,7 @@ theorem HasFiniteLoewyLength.of_submodule_and_quotient {N : Submodule R M}
 private noncomputable def prodQuotInlEquiv (M' : Type w) [AddCommGroup M'] [Module R M'] :
     ((M × M') ⧸ LinearMap.range (LinearMap.inl R M M')) ≃ₗ[R] M' := by
   have hker : LinearMap.ker (LinearMap.snd R M M') = LinearMap.range (LinearMap.inl R M M') := by
-    ext ⟨x, y⟩; simp [LinearMap.mem_ker, LinearMap.mem_range, eq_comm]
+    ext ⟨x, y⟩; simp [LinearMap.mem_ker, eq_comm]
   exact (Submodule.quotEquivOfEq _ _ hker.symm).trans
     ((LinearMap.snd R M M').quotKerEquivOfSurjective fun y ↦ ⟨(0, y), rfl⟩)
 
@@ -482,7 +482,7 @@ instance IsSemiartinian.instSubmodule [IsSemiartinian R M] (N : Submodule R M) :
       rw [← LinearMap.ker_eq_bot, eq_bot_iff]
       intro x hx
       have hxP : (x : M ⧸ L) ∈ P := (Submodule.Quotient.mk_eq_zero P).mp hx
-      exact Subtype.ext (Submodule.disjoint_def.mp hPmax.prop x x.2 hxP)
+      exact Subtype.ext (Submodule.disjoint_def.mp hPmax.prop x x.property hxP)
     let ψ : N →ₗ[R] M ⧸ L := L.mkQ.comp N.subtype
     have hkerψ : LinearMap.ker ψ = K := by
       ext ⟨y, hy⟩
@@ -531,7 +531,7 @@ theorem IsSemiartinian.of_isArtinian [IsArtinian R M] : IsSemiartinian R M where
   socle_quotient_ne_bot N hN := by
     have : IsArtinian R (M ⧸ N) := isArtinian_of_surjective M N.mkQ N.mkQ_surjective
     have : Nontrivial (M ⧸ N) := Submodule.Quotient.nontrivial_iff.mpr hN
-    have : IsStronglyAtomic (Submodule R (M ⧸ N)) := instIsStronglyAtomicOfWellFoundedLT
+    have : IsStronglyAtomic (Submodule R (M ⧸ N)) := WellFoundedLT.isStronglyAtomic
     obtain ⟨S, hS⟩ := IsAtomic.exists_atom (Submodule R (M ⧸ N))
     exact fun hbot ↦
       hS.1 (le_bot_iff.mp (hbot ▸ TauCeti.le_socle (isSimpleModule_iff_isAtom.mpr hS)))
@@ -575,7 +575,7 @@ theorem isSemiartinian_iSup {ι : Type*} (p : ι → Submodule R M)
       refine hK (top_unique fun x _ ↦ ?_)
       have hle : (⨆ i, p i) ≤ K.map (⨆ j, p j).subtype :=
         iSup_le fun i y hy ↦ ⟨⟨y, le_iSup p i hy⟩, hall i hy, rfl⟩
-      obtain ⟨y, hyK, hyx⟩ := hle x.2
+      obtain ⟨y, hyK, hyx⟩ := hle x.property
       exact (Subtype.ext hyx) ▸ hyK
     obtain ⟨i, hi⟩ := hnotAll
     have : IsSemiartinian R (p i) := hp i
@@ -589,7 +589,7 @@ theorem isSemiartinian_iSup {ι : Type*} (p : ι → Submodule R M)
 theorem isSemiartinian_sSup (s : Set (Submodule R M))
     (hs : ∀ N ∈ s, IsSemiartinian R N) : IsSemiartinian R ↥(sSup s) := by
   have : IsSemiartinian R ↥(⨆ N : s, (N : Submodule R M)) :=
-    isSemiartinian_iSup (fun N : s ↦ (N : Submodule R M)) fun N ↦ hs N.1 N.2
+    isSemiartinian_iSup (fun N : s ↦ (N : Submodule R M)) fun N ↦ hs N.val N.property
   exact IsSemiartinian.of_linearEquiv (LinearEquiv.ofEq _ _ (sSup_eq_iSup' s).symm)
 
 /-- The join of two semiartinian submodules is semiartinian. -/

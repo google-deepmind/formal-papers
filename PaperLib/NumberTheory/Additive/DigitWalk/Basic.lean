@@ -9,7 +9,7 @@ import Mathlib.Data.Nat.Squarefree
 # Constrained Digit Walks, Rooted Walk Trees, and Dead Ends
 
 This module develops the combinatorics and elementary arithmetic of base-$b$ digit-appending walks
-constrained to a predicate $P : \mathbb{N} \to \mathrm{Prop}$, rooted digit-walk trees of valid
+constrained to a predicate $P: \mathbb{N} \to \mathrm{Prop}$, rooted digit-walk trees of valid
 digit words, Kőnig's infinity lemma for finitely branching digit-walk trees, dead ends, and the
 specialization to square-free integers culminating in the canonical `Prop` statement of the
 Miller–Peng–Popescu–Şiktar–Wattanawanichkul Infinite Square-Free Digit Walk Conjecture.
@@ -62,24 +62,29 @@ Every declaration in this module is proved in Lean under standard Lean axioms.
 
 ## Source correspondence
 
-Corresponds to Section `\label{sec:nt-digit-walk}`:
-- `\label{subsec:dw-digit-append}`, `\label{def:dw-digit-append}`,
-  `\label{prop:dw-digit-append-basic}`, `\label{prop:dw-digit-append-inv}`:
+Corresponds to Section:
+-
+:
   `PaperLib.Nat.digitAppend` and its Euclidean inversion, monotonicity, positivity, and injectivity
   API.
-- `\label{subsec:dw-walks-konig}`, `\label{def:dw-walks}`, `\label{prop:dw-walks-basic}`,
-  `\label{def:dw-tree}`, `\label{prop:dw-tree-basic}`, `\label{thm:dw-konig}`:
+-
+:
   `PaperLib.Nat.IsDigitWalkStep`, `PaperLib.Nat.HasFiniteDigitWalk`,
   `PaperLib.Nat.IsInfiniteDigitWalk`, `PaperLib.Nat.HasInfiniteDigitWalk`,
   `PaperLib.Nat.digitWalkTree`, and Kőnig's infinity lemma equivalences.
-- `\label{subsec:dw-dead-ends}`, `\label{def:dw-dead-end}`, `\label{prop:dw-dead-end-props}`:
+-:
   `PaperLib.Nat.IsDigitWalkDeadEnd` and its finite-walk, walk-tree, and infinite-walk
   characterizations.
-- `\label{subsec:dw-squarefree}`, `\label{def:dw-sqfree-dead-end}`,
-  `\label{prop:dw-sqfree-benchmarks}`, `\label{conj:dw-sqfree-walk}`,
-  `\label{thm:dw-sqfree-conjecture-props}`:
+-
+
+:
   `PaperLib.Nat.IsSquarefreeDeadEnd`, concrete base-$2$ and base-$10$ benchmarks, and
   `PaperLib.Nat.SquarefreeDigitWalkConjecture`.
+
+## References
+
+* Evan Chen, Chris Cummins, Ben Eltschig, Dejan Grubisic, Leopold Haller, et al., *Dead ends in
+  square-free digit walks*, arXiv:2602.05095 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -461,7 +466,7 @@ theorem HasInfiniteDigitWalk.hasFiniteDigitWalk {P : ℕ → Prop} {b n₀ : ℕ
     (h : HasInfiniteDigitWalk P b n₀) (k : ℕ) : HasFiniteDigitWalk P b k n₀ := by
   obtain ⟨N, rfl, hP, hstep⟩ := h
   rw [hasFiniteDigitWalk_def]
-  exact ⟨fun i ↦ N i.1, rfl, fun i ↦ hP i.1, fun i ↦ hstep i.1⟩
+  exact ⟨fun i ↦ N i.val, rfl, fun i ↦ hP i.val, fun i ↦ hstep i.val⟩
 
 /-- Covariance of `PaperLib.Nat.HasInfiniteDigitWalk` in the predicate `P`. -/
 theorem HasInfiniteDigitWalk.mono_pred {P Q : ℕ → Prop} (hPQ : ∀ n, P n → Q n) {b n₀ : ℕ}
@@ -561,11 +566,11 @@ theorem exists_mem_digitWalkTree_length_iff_hasFiniteDigitWalk {P : ℕ → Prop
 /-- Finiteness of the set of all base-`b` digit words of length strictly less than `k`. -/
 theorem finite_digitWords_lt_length (b k : ℕ) :
     {ds : List ℕ | ds.length < k ∧ ∀ d ∈ ds, d < b}.Finite := by
-  let F : ((i : Fin k) × (Fin i.1 → Fin b)) → List ℕ :=
-    fun p ↦ List.ofFn (fun j ↦ (p.2 j).1)
+  let F : ((i : Fin k) × (Fin i.val → Fin b)) → List ℕ :=
+    fun p ↦ List.ofFn (fun j ↦ (p.2 j).val)
   refine (Set.finite_range F).subset ?_
   rintro ds ⟨hlen, hdig⟩
-  refine ⟨⟨⟨ds.length, hlen⟩, fun j ↦ ⟨ds[j.1], hdig ds[j.1] (List.getElem_mem j.2)⟩⟩, ?_⟩
+  refine ⟨⟨⟨ds.length, hlen⟩, fun j ↦ ⟨ds[j.val], hdig ds[j.val] (List.getElem_mem j.isLt)⟩⟩, ?_⟩
   simp [F]
 
 /-- **Kőnig's infinity lemma for constrained digit walks**: from a root `n₀`, an infinite
@@ -580,25 +585,27 @@ theorem hasInfiniteDigitWalk_iff_forall_hasFiniteDigitWalk {P : ℕ → Prop} {b
     let S : ℕ → Prop := fun m ↦ ∀ k : ℕ, HasFiniteDigitWalk P b k m
     have hstep : ∀ m, S m → ∃ d < b, S (digitAppend b d m) := by
       intro m hm
-      have hsucc : ∀ k : ℕ, ∃ d : Fin b, HasFiniteDigitWalk P b k (digitAppend b d.1 m) := by
+      have hsucc : ∀ k : ℕ, ∃ d : Fin b, HasFiniteDigitWalk P b k (digitAppend b d.val m) := by
         intro k
         obtain ⟨-, d, hd, hwk⟩ := hasFiniteDigitWalk_succ_iff.mp (hm (k + 1))
         exact ⟨⟨d, hd⟩, hwk⟩
       let f : ℕ → Fin b := fun k ↦ (hsucc k).choose
-      have hf : ∀ k : ℕ, HasFiniteDigitWalk P b k (digitAppend b (f k).1 m) :=
+      have hf : ∀ k : ℕ, HasFiniteDigitWalk P b k (digitAppend b (f k).val m) :=
         fun k ↦ (hsucc k).choose_spec
       obtain ⟨d₀, hd₀_inf⟩ := Finite.exists_infinite_fiber f
       have hd₀_set : (f ⁻¹' {d₀}).Infinite := Set.infinite_coe_iff.mp hd₀_inf
-      refine ⟨d₀.1, d₀.2, fun k₁ ↦ ?_⟩
+      refine ⟨d₀.val, d₀.isLt, fun k₁ ↦ ?_⟩
       obtain ⟨k₂, hk₂_mem, hk₁_lt⟩ := hd₀_set.exists_gt k₁
       have hfk₂ : f k₂ = d₀ := by simpa using hk₂_mem
-      have hwk₂ : HasFiniteDigitWalk P b k₂ (digitAppend b d₀.1 m) := hfk₂ ▸ hf k₂
+      have hwk₂ : HasFiniteDigitWalk P b k₂ (digitAppend b d₀.val m) := hfk₂ ▸ hf k₂
       exact hwk₂.mono_length (Nat.le_of_lt hk₁_lt)
     let ks : ℕ → {m : ℕ // S m} :=
       Nat.rec ⟨n₀, h_all⟩ fun _ s ↦
-        ⟨digitAppend b (hstep s.1 s.2).choose s.1, (hstep s.1 s.2).choose_spec.2⟩
-    refine ⟨fun k ↦ (ks k).1, rfl, fun k ↦ ((ks k).2 0).root, fun k ↦ ?_⟩
-    exact ⟨(hstep (ks k).1 (ks k).2).choose, (hstep (ks k).1 (ks k).2).choose_spec.1, rfl⟩
+        ⟨digitAppend b (hstep s.val s.property).choose s.val,
+          (hstep s.val s.property).choose_spec.2⟩
+    refine ⟨fun k ↦ (ks k).val, rfl, fun k ↦ ((ks k).property 0).root, fun k ↦ ?_⟩
+    exact ⟨(hstep (ks k).val (ks k).property).choose,
+      (hstep (ks k).val (ks k).property).choose_spec.1, rfl⟩
 
 /-- **Kőnig's infinity lemma (tree form)**: the rooted `P`-constrained base-`b` digit-walk tree at
 `n₀` is infinite if and only if `n₀` admits an infinite `P`-constrained base-`b` digit walk. -/

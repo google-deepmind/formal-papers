@@ -143,11 +143,11 @@ private lemma quadCongCount_mul_of_odd_left {D : ℤ} {m n : ℕ} (hm : 0 < m) (
     rw [Finset.mem_product, quadCongCount_mem_iff, quadCongCount_mem_iff] at hp
     rcases hp with ⟨⟨h1lt, h1dvd⟩, ⟨h2lt, h2dvd⟩⟩
     let cr := Nat.chineseRemainder hm2n p.1 p.2
-    have hcr_lt : cr.1 < 2 * (m * n) := by
+    have hcr_lt : cr.val < 2 * (m * n) := by
       have h := Nat.chineseRemainder_lt_mul hm2n p.1 p.2 (by omega) (by omega)
       linarith
-    have hcr_m : cr.1 ≡ p.1 [MOD m] := cr.2.1
-    have hcr_2n : cr.1 ≡ p.2 [MOD 2 * n] := cr.2.2
+    have hcr_m : cr.val ≡ p.1 [MOD m] := cr.property.1
+    have hcr_2n : cr.val ≡ p.2 [MOD 2 * n] := cr.property.2
     have hpar12 : p.1 % 2 = p.2 % 2 := by
       have h41 : (4 : ℤ) ∣ (p.1 : ℤ) ^ 2 - D := dvd_trans ⟨(m : ℤ), by ring⟩ h1dvd
       have h42 : (4 : ℤ) ∣ (p.2 : ℤ) ^ 2 - D := dvd_trans ⟨(n : ℤ), by ring⟩ h2dvd
@@ -156,22 +156,22 @@ private lemma quadCongCount_mul_of_odd_left {D : ℤ} {m n : ℕ} (hm : 0 < m) (
         have h24 : (2 : ℤ) ∣ 4 := by norm_num
         exact dvd_trans h24 (by convert this using 1; ring)
       exact mod_two_eq_of_sq_sub_dvd h2
-    have hcr_2 : cr.1 ≡ p.1 [MOD 2] := by
+    have hcr_2 : cr.val ≡ p.1 [MOD 2] := by
       have h2 := Nat.ModEq.of_mul_right n hcr_2n
       rw [Nat.ModEq] at h2 ⊢
       omega
-    have hcr_2m : cr.1 ≡ p.1 [MOD 2 * m] :=
+    have hcr_2m : cr.val ≡ p.1 [MOD 2 * m] :=
       (Nat.modEq_and_modEq_iff_modEq_mul hm2.symm).mp ⟨hcr_2, hcr_m⟩
-    have hd1 : (4 * (m : ℤ)) ∣ (cr.1 : ℤ) ^ 2 - D := sq_sub_dvd_of_modEq hcr_2m h1dvd
-    have hd2 : (4 * (n : ℤ)) ∣ (cr.1 : ℤ) ^ 2 - D := sq_sub_dvd_of_modEq hcr_2n h2dvd
-    have hdm : (m : ℤ) ∣ (cr.1 : ℤ) ^ 2 - D := dvd_trans ⟨4, by ring⟩ hd1
+    have hd1 : (4 * (m : ℤ)) ∣ (cr.val : ℤ) ^ 2 - D := sq_sub_dvd_of_modEq hcr_2m h1dvd
+    have hd2 : (4 * (n : ℤ)) ∣ (cr.val : ℤ) ^ 2 - D := sq_sub_dvd_of_modEq hcr_2n h2dvd
+    have hdm : (m : ℤ) ∣ (cr.val : ℤ) ^ 2 - D := dvd_trans ⟨4, by ring⟩ hd1
     have hcop_int : IsCoprime (m : ℤ) (4 * (n : ℤ)) := by
       have h := (Nat.isCoprime_iff_coprime (m := m) (n := 4 * n)).mpr hm4n
       simpa using h
-    have hdmn : (4 * ((m * n : ℕ) : ℤ)) ∣ (cr.1 : ℤ) ^ 2 - D := by
+    have hdmn : (4 * ((m * n : ℕ) : ℤ)) ∣ (cr.val : ℤ) ^ 2 - D := by
       have hprod := hcop_int.mul_dvd hdm hd2
       convert hprod using 1; push_cast; ring
-    refine ⟨cr.1, quadCongCount_mem_iff.mpr ⟨hcr_lt, hdmn⟩, Prod.ext ?_ ?_⟩
+    refine ⟨cr.val, quadCongCount_mem_iff.mpr ⟨hcr_lt, hdmn⟩, Prod.ext ?_ ?_⟩
     · rw [Nat.ModEq] at hcr_2m
       rw [hcr_2m, Nat.mod_eq_of_lt h1lt]
     · rw [Nat.ModEq] at hcr_2n

@@ -571,7 +571,7 @@ theorem offDiagSymplecticGroup_def (m : ℕ) :
     (offDiagSymplecticGroup m : Set ((Fin m → ZMod 2) ≃ₗ[ZMod 2] (Fin m → ZMod 2))) =
       {K | ∀ u v : Fin m → ZMod 2,
         offDiagSymplecticForm m (K u) (K v) = offDiagSymplecticForm m u v} := by
-  ext K; exact LinearMap.BilinForm.mem_isometryGroup_iff
+  ext K; exact LinearMap.mem_isometryGroup_iff
 
 /-- A linear automorphism $K$ belongs to `BooleanFunction.offDiagSymplecticGroup` if and only if
 it preserves `BooleanFunction.offDiagSymplecticForm`. -/
@@ -579,7 +579,7 @@ it preserves `BooleanFunction.offDiagSymplecticForm`. -/
 theorem mem_offDiagSymplecticGroup_iff {K : (Fin m → ZMod 2) ≃ₗ[ZMod 2] (Fin m → ZMod 2)} :
     K ∈ offDiagSymplecticGroup m ↔
       ∀ u v : Fin m → ZMod 2, offDiagSymplecticForm m (K u) (K v) = offDiagSymplecticForm m u v :=
-  LinearMap.BilinForm.mem_isometryGroup_iff
+  LinearMap.mem_isometryGroup_iff
 
 private lemma weightModFourBool_comp_add_polarization {i₁ i₂ : ZMod 4}
     (hi : i₁ - i₂ = 1 ∨ i₁ - i₂ = 3) (K : (Fin m → ZMod 2) ≃ₗ[ZMod 2] (Fin m → ZMod 2))

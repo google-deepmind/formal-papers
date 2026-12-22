@@ -48,6 +48,11 @@ path-length filtration.
   `Quiver.PathCoalgebra.exists_isGroupLikeElem_lineQuiver_two`,
   `Quiver.PathCoalgebra.exists_ne_zero_not_isGroupLikeElem_lineQuiver_two`:
   cocommutativity self-loop obstruction and `[Nontrivial]` cocommutativity and group-like witnesses.
+
+## References
+
+* Yang Mo, *The structure of simply colored coalgebras*, arXiv:2301.08462 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -181,13 +186,13 @@ theorem comul_mem_grade {n : ℕ} {z : PathCoalgebra R V} (hz : z ∈ grade R V 
   span_basis_image_map_mem _ (Coalgebra.comul (R := R)) _
     (fun x hx ↦ by
       subst hx; rw [comul_ofPath]
-      refine Submodule.sum_mem _ fun ij _ ↦ mem_finset_sum_submodule ij.2 ?_
+      refine Submodule.sum_mem _ fun ij _ ↦ mem_finset_sum_submodule ij.property ?_
       rw [TensorProduct.range_mapIncl]
       exact Submodule.apply_mem_map₂ _
-        (ofPath_mem_grade_of_length (x.length_deconcatLeft ij.1.1 ij.1.2
-          (Finset.mem_antidiagonal.mp ij.2)))
-        (ofPath_mem_grade_of_length (x.length_deconcatRight ij.1.1 ij.1.2
-          (Finset.mem_antidiagonal.mp ij.2)))) hz
+        (ofPath_mem_grade_of_length (x.length_deconcatLeft ij.val.1 ij.val.2
+          (Finset.mem_antidiagonal.mp ij.property)))
+        (ofPath_mem_grade_of_length (x.length_deconcatRight ij.val.1 ij.val.2
+          (Finset.mem_antidiagonal.mp ij.property)))) hz
 
 /-- Coalgebra filtration law on `lengthFiltration R V n`: `Coalgebra.comul` maps
 `lengthFiltration R V n` into the antidiagonal sum of
@@ -202,13 +207,14 @@ theorem comul_mem_lengthFiltration {n : ℕ} {z : PathCoalgebra R V}
     (fun x hx ↦ by
       rw [comul_ofPath]
       refine Submodule.sum_mem _ fun pq _ ↦ ?_
-      have hpq : pq.1.1 + pq.1.2 = x.2.2.length := Finset.mem_antidiagonal.mp pq.2
+      have hpq : pq.val.1 + pq.val.2 = x.2.2.length := Finset.mem_antidiagonal.mp pq.property
       refine mem_finset_sum_submodule
-        (a := (pq.1.1, n - pq.1.1)) (Finset.mem_antidiagonal.mpr (by omega)) ?_
+        (a := (pq.val.1, n - pq.val.1)) (Finset.mem_antidiagonal.mpr (by omega)) ?_
       rw [TensorProduct.range_mapIncl]
       exact Submodule.apply_mem_map₂ _
-        (ofPath_mem_lengthFiltration (by rw [x.length_deconcatLeft pq.1.1 pq.1.2 hpq]))
-        (ofPath_mem_lengthFiltration (by rw [x.length_deconcatRight pq.1.1 pq.1.2 hpq]; omega))) hz
+        (ofPath_mem_lengthFiltration (by rw [x.length_deconcatLeft pq.val.1 pq.val.2 hpq]))
+        (ofPath_mem_lengthFiltration
+            (by rw [x.length_deconcatRight pq.val.1 pq.val.2 hpq]; omega))) hz
 
 end CommSemiring
 
@@ -238,17 +244,17 @@ noncomputable def map (φ : V ⥤q W) : PathCoalgebra R V →ₗc[R] PathCoalgeb
       comul_ofPath, comul_ofPath, map_sum]
     simp only [TensorProduct.map_tmul, hconstr]
     refine Finset.sum_bij
-      (fun ij _ ↦ ⟨ij.1, Finset.mem_antidiagonal.mpr
-        ((Finset.mem_antidiagonal.mp ij.2).trans (φ.length_mapTotalPath x).symm)⟩)
+      (fun ij _ ↦ ⟨ij.val, Finset.mem_antidiagonal.mpr
+        ((Finset.mem_antidiagonal.mp ij.property).trans (φ.length_mapTotalPath x).symm)⟩)
       (fun _ _ ↦ Finset.mem_attach _ _)
       (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-      (fun ij _ ↦ ⟨⟨ij.1, Finset.mem_antidiagonal.mpr
-        ((Finset.mem_antidiagonal.mp ij.2).trans (φ.length_mapTotalPath x))⟩,
+      (fun ij _ ↦ ⟨⟨ij.val, Finset.mem_antidiagonal.mpr
+        ((Finset.mem_antidiagonal.mp ij.property).trans (φ.length_mapTotalPath x))⟩,
           Finset.mem_attach _ _, rfl⟩)
       fun ij _ ↦ ?_
-    have hij := Finset.mem_antidiagonal.mp ij.2; dsimp only
-    rw [TauCeti.Quiver.TotalPath.mapTotalPath_deconcatLeft φ x ij.1.1 ij.1.2 hij,
-      TauCeti.Quiver.TotalPath.mapTotalPath_deconcatRight φ x ij.1.1 ij.1.2 hij]
+    have hij := Finset.mem_antidiagonal.mp ij.property; dsimp only
+    rw [TauCeti.Quiver.TotalPath.mapTotalPath_deconcatLeft φ x ij.val.1 ij.val.2 hij,
+      TauCeti.Quiver.TotalPath.mapTotalPath_deconcatRight φ x ij.val.1 ij.val.2 hij]
 
 /-- Defining equation for the underlying linear map of `Quiver.PathCoalgebra.map`. -/
 theorem map_def (φ : V ⥤q W) :
@@ -318,7 +324,7 @@ noncomputable def mapEquiv (φ : V ⥤q W) (ψ : W ⥤q V)
 /-- The underlying coalgebra homomorphism of `mapEquiv R φ ψ hφψ hψφ` is `map R φ`. -/
 theorem mapEquiv_def (φ : V ⥤q W) (ψ : W ⥤q V)
     (hφψ : φ.comp ψ = Prefunctor.id V) (hψφ : ψ.comp φ = Prefunctor.id W) :
-    (mapEquiv R φ ψ hφψ hψφ : PathCoalgebra R V →ₗc[R] PathCoalgebra R W) = map R φ := rfl
+    (mapEquiv R φ ψ hφψ hψφ).toCoalgHom = map R φ := rfl
 
 /-- Applying `mapEquiv R φ ψ hφψ hψφ` evaluates `map R φ`. -/
 @[simp, grind =] theorem mapEquiv_apply (φ : V ⥤q W) (ψ : W ⥤q V)
@@ -404,7 +410,7 @@ instance instIsCocommEmpty (R : Type w) (V : Type u) [CommSemiring R] :
     obtain ⟨a, b, p⟩ := x
     cases p with
     | nil =>
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, basis_apply, ← ofVertex_def,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, basis_apply, ← ofVertex_def,
         comul_ofVertex, TensorProduct.comm_tmul]
     | cons _ e => exact e.elim
 

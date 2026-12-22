@@ -79,6 +79,8 @@ graphs:
   2015, `doi:10.1201/b19731`.
 * J. A. Bondy and U. S. R. Murty, *Graph Theory*, Graduate Texts in Mathematics **244**,
   Springer, 2007, `doi:10.1007/978-1-84628-970-5`.
+* S. Prabhu, D. Sagaya Rani Jeba, Paul Manuel, Akbar Davoodi, *Metric Dimension of Villarceau
+  Grids*, arXiv:2410.08662 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

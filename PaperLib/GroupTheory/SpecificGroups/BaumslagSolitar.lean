@@ -5,7 +5,11 @@ public import PaperLib.NumberTheory.ArithmeticInterpretability.BaumslagSolitar
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
 
 import TauCeti.Data.ZMod.Units
-import TauCeti.GroupTheory.Solvable
+import TauCeti.GroupTheory.Solvable.Basic
+import TauCeti.GroupTheory.Solvable.Composition.Length
+import TauCeti.GroupTheory.Solvable.Composition.Series
+import TauCeti.GroupTheory.Solvable.DerivedLength
+import TauCeti.GroupTheory.Solvable.Radical
 
 /-!
 # Baumslag–Solitar Groups: Universal Presentation, Unit-Parameter Hopficity, and Non-Hopfianity
@@ -38,6 +42,11 @@ non-Hopfian and non-residually-finite theorem via a Euclidean-division shift rep
   `BaumslagSolitar.not_isHopfian`, `BaumslagSolitar.not_residuallyFinite`,
   `BaumslagSolitar.not_isHopfian_two_three`, `BaumslagSolitar.not_residuallyFinite_two_three`:
   the Baumslag–Solitar non-Hopfian theorem and $(2, 3)$ specialization.
+
+## References
+
+* Eduardo Silva, *Subshifts and colorings on ascending HNN-extensions of finitely generated
+  abelian groups*, arXiv:2103.04414 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -146,9 +155,10 @@ satisfying `h * g ^ m * h⁻¹ = g ^ n` via evaluation at `(a m n, t m n)`. -/
     (BaumslagSolitar m n →* G) ≃ {p : G × G // p.2 * p.1 ^ m * p.2⁻¹ = p.1 ^ n} where
   toFun φ := ⟨(φ (a m n), φ (t m n)), by
     simpa only [map_mul, map_zpow, map_inv] using congrArg φ (conj_t_a_zpow m n)⟩
-  invFun p := lift p.1.1 p.1.2 p.2
+  invFun p := lift p.val.1 p.val.2 p.property
   left_inv φ := by ext <;> simp
-  right_inv p := Subtype.ext (Prod.ext (lift_a p.1.1 p.1.2 p.2) (lift_t p.1.1 p.1.2 p.2))
+  right_inv p := Subtype.ext (Prod.ext (lift_a p.val.1 p.val.2 p.property)
+      (lift_t p.val.1 p.val.2 p.property))
 
 /-- Underlying pair of `BaumslagSolitar.homEquiv m n G φ`. -/
 @[simp, grind =] theorem homEquiv_apply (m n : ℤ) {G : Type*} [Group G]
@@ -157,12 +167,12 @@ satisfying `h * g ^ m * h⁻¹ = g ^ n` via evaluation at `(a m n, t m n)`. -/
 /-- Evaluation of `(BaumslagSolitar.homEquiv m n G).symm p` on `a m n`. -/
 @[simp, grind =] theorem homEquiv_symm_apply_a (m n : ℤ) {G : Type*} [Group G]
     (p : {p : G × G // p.2 * p.1 ^ m * p.2⁻¹ = p.1 ^ n}) :
-    (homEquiv m n G).symm p (a m n) = p.1.1 := lift_a p.1.1 p.1.2 p.2
+    (homEquiv m n G).symm p (a m n) = p.val.1 := lift_a p.val.1 p.val.2 p.property
 
 /-- Evaluation of `(BaumslagSolitar.homEquiv m n G).symm p` on `t m n`. -/
 @[simp, grind =] theorem homEquiv_symm_apply_t (m n : ℤ) {G : Type*} [Group G]
     (p : {p : G × G // p.2 * p.1 ^ m * p.2⁻¹ = p.1 ^ n}) :
-    (homEquiv m n G).symm p (t m n) = p.1.2 := lift_t p.1.1 p.1.2 p.2
+    (homEquiv m n G).symm p (t m n) = p.val.2 := lift_t p.val.1 p.val.2 p.property
 
 /-- Parameter-negation isomorphism `BaumslagSolitar (-m) (-n) ≃* BaumslagSolitar m n` fixing `a`
 and `t`. -/

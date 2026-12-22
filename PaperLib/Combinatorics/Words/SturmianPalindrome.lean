@@ -47,6 +47,11 @@ This module develops two structural bridges in the combinatorics of binary Sturm
   for irrational `α ∈ Set.Ioo 0 1` and `1 ≤ L`.
 - `InfiniteWord.oneSidedPalindromeComplexity_fibonacciWord`:
   specialization to `List.fibonacciWord`.
+
+## References
+
+* Duaa Abdullah, Jasem Hamoud, *The Density of Zero and One in Fibonacci Word for Subwords and
+  Their Palindromes*, arXiv:2507.19351 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -479,7 +484,7 @@ private lemma one_sub_le_fract_iff_fract_add_lt {α : ℝ} (hα0 : 0 < α) (hα1
     simp [not_le.mpr hle, hfr]
 
 private noncomputable def sturmianFactorWord (α x : ℝ) (L : ℕ) : List Bool :=
-  List.ofFn fun j : Fin L ↦ decide (Int.fract (x + ((j.1 + 1 : ℕ) : ℝ) * α) < α)
+  List.ofFn fun j : Fin L ↦ decide (Int.fract (x + ((j.val + 1 : ℕ) : ℝ) * α) < α)
 
 private lemma infSlice_characteristicSturmian_eq_factorWord {α : ℝ}
     (hα : α ∈ Set.Ioo (0 : ℝ) 1) (i L : ℕ) :
@@ -691,8 +696,9 @@ private lemma sturmianFactorWord_eq_of_no_cut {α : ℝ} (L : ℕ)
 private lemma exists_interval_of_mem_Ico {α : ℝ} (hα_irr : Irrational α) (L : ℕ)
     {x : ℝ} (hx : x ∈ Set.Ico (0 : ℝ) 1) :
     ∃ m : Fin (L + 1),
-      (sturmianCutPoints α L)[m.1]'(by rw [length_sturmianCutPoints hα_irr L]; omega) ≤ x ∧
-      x < (sturmianCutPoints α L)[m.1 + 1]'(by rw [length_sturmianCutPoints hα_irr L]; omega) := by
+      (sturmianCutPoints α L)[m.val]'(by rw [length_sturmianCutPoints hα_irr L]; omega) ≤ x ∧
+      x < (sturmianCutPoints α L)[m.val +
+          1]'(by rw [length_sturmianCutPoints hα_irr L]; omega) := by
   classical
   let P : ℕ → Prop := fun m ↦ ∃ hm : m < L + 2,
     (sturmianCutPoints α L)[m]'(by rw [length_sturmianCutPoints hα_irr L]; omega) ≤ x
@@ -714,56 +720,56 @@ private lemma exists_interval_of_mem_Ico {α : ℝ} (hα_irr : Irrational α) (L
     omega
 
 private noncomputable def sturmianIntervalMid (α : ℝ) (L : ℕ) (m : Fin (L + 1)) : ℝ :=
-  ((sturmianCutPoints α L)[m.1]! + (sturmianCutPoints α L)[m.1 + 1]!) / 2
+  ((sturmianCutPoints α L)[m.val]! + (sturmianCutPoints α L)[m.val + 1]!) / 2
 
 private lemma sturmianIntervalMid_mem_Ioo {α : ℝ} (hα_irr : Irrational α) (L : ℕ)
     (m : Fin (L + 1)) :
-    (sturmianCutPoints α L)[m.1]'(by rw [length_sturmianCutPoints hα_irr L]; omega) <
+    (sturmianCutPoints α L)[m.val]'(by rw [length_sturmianCutPoints hα_irr L]; omega) <
         sturmianIntervalMid α L m ∧
       sturmianIntervalMid α L m <
-        (sturmianCutPoints α L)[m.1 + 1]'(by rw [length_sturmianCutPoints hα_irr L]; omega) := by
-  have hm1 : m.1 < (sturmianCutPoints α L).length := by
+        (sturmianCutPoints α L)[m.val + 1]'(by rw [length_sturmianCutPoints hα_irr L]; omega) := by
+  have hm1 : m.val < (sturmianCutPoints α L).length := by
     rw [length_sturmianCutPoints hα_irr L]; omega
-  have hm2 : m.1 + 1 < (sturmianCutPoints α L).length := by
+  have hm2 : m.val + 1 < (sturmianCutPoints α L).length := by
     rw [length_sturmianCutPoints hα_irr L]; omega
-  have hlt := sturmianCutPoints_getElem_lt L (Nat.lt_succ_self m.1) hm2
-  rw [sturmianIntervalMid, getElem!_pos (sturmianCutPoints α L) m.1 hm1,
-    getElem!_pos (sturmianCutPoints α L) (m.1 + 1) hm2]
+  have hlt := sturmianCutPoints_getElem_lt L (Nat.lt_succ_self m.val) hm2
+  rw [sturmianIntervalMid, getElem!_pos (sturmianCutPoints α L) m.val hm1,
+    getElem!_pos (sturmianCutPoints α L) (m.val + 1) hm2]
   constructor <;> linarith
 
 private lemma sturmianIntervalMid_mem_Ioo_zero_one {α : ℝ} (hα_irr : Irrational α) (L : ℕ)
     (m : Fin (L + 1)) :
     sturmianIntervalMid α L m ∈ Set.Ioo (0 : ℝ) 1 := by
   obtain ⟨h1, h2⟩ := sturmianIntervalMid_mem_Ioo hα_irr L m
-  have h0 := sturmianCutPoints_getElem_nonneg hα_irr L (by omega : m.1 < L + 2)
-  have h3 := sturmianCutPoints_getElem_le_one hα_irr L (by omega : m.1 + 1 < L + 2)
+  have h0 := sturmianCutPoints_getElem_nonneg hα_irr L (by omega : m.val < L + 2)
+  have h3 := sturmianCutPoints_getElem_le_one hα_irr L (by omega : m.val + 1 < L + 2)
   exact ⟨by linarith, by linarith⟩
 
 private lemma sturmianIntervalMid_not_mem_cut {α : ℝ} (hα_irr : Irrational α) (L : ℕ)
     (m : Fin (L + 1)) :
     sturmianIntervalMid α L m ∉ sturmianCutFinset α L := by
   obtain ⟨h1, h2⟩ := sturmianIntervalMid_mem_Ioo hα_irr L m
-  exact sturmianCutPoints_no_cut_in_Ioo hα_irr L m.2 h1 h2
+  exact sturmianCutPoints_no_cut_in_Ioo hα_irr L m.isLt h1 h2
 
 private lemma sturmianFactorWord_eq_mid_of_mem_Ioo {α : ℝ} (hα_irr : Irrational α) (L : ℕ)
     (m : Fin (L + 1)) {x : ℝ}
     (hx1 :
-      (sturmianCutPoints α L)[m.1]'(by rw [length_sturmianCutPoints hα_irr L]; omega) ≤ x)
+      (sturmianCutPoints α L)[m.val]'(by rw [length_sturmianCutPoints hα_irr L]; omega) ≤ x)
     (hx2 :
-      x < (sturmianCutPoints α L)[m.1 + 1]'(by rw [length_sturmianCutPoints hα_irr L]; omega)) :
+      x < (sturmianCutPoints α L)[m.val + 1]'(by rw [length_sturmianCutPoints hα_irr L]; omega)) :
     sturmianFactorWord α x L = sturmianFactorWord α (sturmianIntervalMid α L m) L := by
-  have h0 := sturmianCutPoints_getElem_nonneg hα_irr L (by omega : m.1 < L + 2)
-  have h3 := sturmianCutPoints_getElem_le_one hα_irr L (by omega : m.1 + 1 < L + 2)
+  have h0 := sturmianCutPoints_getElem_nonneg hα_irr L (by omega : m.val < L + 2)
+  have h3 := sturmianCutPoints_getElem_le_one hα_irr L (by omega : m.val + 1 < L + 2)
   have hx_Ico : x ∈ Set.Ico (0 : ℝ) 1 := ⟨by linarith, by linarith⟩
   have hmid_Ioo := sturmianIntervalMid_mem_Ioo_zero_one hα_irr L m
   have hmid_Ico : sturmianIntervalMid α L m ∈ Set.Ico (0 : ℝ) 1 := ⟨hmid_Ioo.1.le, hmid_Ioo.2⟩
   obtain ⟨hm1, hm2⟩ := sturmianIntervalMid_mem_Ioo hα_irr L m
   rcases le_total x (sturmianIntervalMid α L m) with hle | hge
   · refine sturmianFactorWord_eq_of_no_cut L hx_Ico hmid_Ico hle fun k hk ⟨hk1, hk2⟩ ↦
-      sturmianCutPoints_no_cut_in_Ioo hα_irr L m.2 (by linarith) (by linarith)
+      sturmianCutPoints_no_cut_in_Ioo hα_irr L m.isLt (by linarith) (by linarith)
         (Finset.mem_image.mpr ⟨k, Finset.mem_range.mpr (by omega), rfl⟩)
   · refine (sturmianFactorWord_eq_of_no_cut L hmid_Ico hx_Ico hge fun k hk ⟨hk1, hk2⟩ ↦
-      sturmianCutPoints_no_cut_in_Ioo hα_irr L m.2 (by linarith) (by linarith)
+      sturmianCutPoints_no_cut_in_Ioo hα_irr L m.isLt (by linarith) (by linarith)
         (Finset.mem_image.mpr ⟨k, Finset.mem_range.mpr (by omega), rfl⟩)).symm
 
 private noncomputable def sturmianIntervalWord (α : ℝ) (L : ℕ) (m : Fin (L + 1)) : List Bool :=
@@ -996,11 +1002,11 @@ section DroubayPirillo
 private lemma sturmianReflect_eq_const_sub_on_interval {α : ℝ} (hα_irr : Irrational α) (L : ℕ)
     (m : Fin (L + 1)) {x₁ x₂ : ℝ}
     (hx₁ : x₁ ∈ Set.Ioo
-      ((sturmianCutPoints α L)[m.1]'(by rw [length_sturmianCutPoints hα_irr L]; omega))
-      ((sturmianCutPoints α L)[m.1 + 1]'(by rw [length_sturmianCutPoints hα_irr L]; omega)))
+      ((sturmianCutPoints α L)[m.val]'(by rw [length_sturmianCutPoints hα_irr L]; omega))
+      ((sturmianCutPoints α L)[m.val + 1]'(by rw [length_sturmianCutPoints hα_irr L]; omega)))
     (hx₂ : x₂ ∈ Set.Ioo
-      ((sturmianCutPoints α L)[m.1]'(by rw [length_sturmianCutPoints hα_irr L]; omega))
-      ((sturmianCutPoints α L)[m.1 + 1]'(by rw [length_sturmianCutPoints hα_irr L]; omega))) :
+      ((sturmianCutPoints α L)[m.val]'(by rw [length_sturmianCutPoints hα_irr L]; omega))
+      ((sturmianCutPoints α L)[m.val + 1]'(by rw [length_sturmianCutPoints hα_irr L]; omega))) :
     ⌊-(L : ℝ) * α - x₁⌋ = ⌊-(L : ℝ) * α - x₂⌋ := by
   wlog hle : x₁ ≤ x₂ generalizing x₁ x₂
   · exact (this hx₂ hx₁ (le_of_not_ge hle)).symm
@@ -1018,29 +1024,29 @@ private lemma sturmianReflect_eq_const_sub_on_interval {α : ℝ} (hα_irr : Irr
   set x' : ℝ := -(L : ℝ) * α - (z : ℝ)
   have hx'1 : x₁ ≤ x' := by dsimp [x']; linarith
   have hx'2 : x' < x₂ := by dsimp [x']; linarith
-  have h0 := sturmianCutPoints_getElem_nonneg hα_irr L (by omega : m.1 < L + 2)
-  have h3 := sturmianCutPoints_getElem_le_one hα_irr L (by omega : m.1 + 1 < L + 2)
+  have h0 := sturmianCutPoints_getElem_nonneg hα_irr L (by omega : m.val < L + 2)
+  have h3 := sturmianCutPoints_getElem_le_one hα_irr L (by omega : m.val + 1 < L + 2)
   have hx'_mem : x' ∈ sturmianCutFinset α L := by
     refine Finset.mem_image.mpr ⟨L, Finset.mem_range.mpr (Nat.lt_succ_self L), ?_⟩
     refine Int.fract_eq_iff.mpr
       ⟨by linarith [h0, hx₁.1, hx'1], by linarith [h3, hx₂.2, hx'2], ⟨z, ?_⟩⟩
     dsimp [x']; ring
-  exact sturmianCutPoints_no_cut_in_Ioo hα_irr L m.2 (lt_of_lt_of_le hx₁.1 hx'1)
+  exact sturmianCutPoints_no_cut_in_Ioo hα_irr L m.isLt (lt_of_lt_of_le hx₁.1 hx'1)
     (lt_trans hx'2 hx₂.2) hx'_mem
 
 private lemma sturmianReflectInterval_self_iff {α : ℝ} (hα : α ∈ Set.Ioo (0 : ℝ) 1)
     (hα_irr : Irrational α) (L : ℕ) (m : Fin (L + 1)) :
     sturmianReflectInterval hα_irr L m = m ↔
       ∃ x ∈ Set.Ioo
-        ((sturmianCutPoints α L)[m.1]'(by rw [length_sturmianCutPoints hα_irr L]; omega))
-        ((sturmianCutPoints α L)[m.1 + 1]'(by rw [length_sturmianCutPoints hα_irr L]; omega)),
+        ((sturmianCutPoints α L)[m.val]'(by rw [length_sturmianCutPoints hα_irr L]; omega))
+        ((sturmianCutPoints α L)[m.val + 1]'(by rw [length_sturmianCutPoints hα_irr L]; omega)),
         sturmianReflect α L x = x := by
-  set a := (sturmianCutPoints α L)[m.1]'(by rw [length_sturmianCutPoints hα_irr L]; omega)
-  set b := (sturmianCutPoints α L)[m.1 + 1]'(by rw [length_sturmianCutPoints hα_irr L]; omega)
+  set a := (sturmianCutPoints α L)[m.val]'(by rw [length_sturmianCutPoints hα_irr L]; omega)
+  set b := (sturmianCutPoints α L)[m.val + 1]'(by rw [length_sturmianCutPoints hα_irr L]; omega)
   set x₀ := sturmianIntervalMid α L m
   have hx₀_Ioo : x₀ ∈ Set.Ioo a b := sturmianIntervalMid_mem_Ioo hα_irr L m
-  have ha0 : 0 ≤ a := sturmianCutPoints_getElem_nonneg hα_irr L (by omega : m.1 < L + 2)
-  have hb1 : b ≤ 1 := sturmianCutPoints_getElem_le_one hα_irr L (by omega : m.1 + 1 < L + 2)
+  have ha0 : 0 ≤ a := sturmianCutPoints_getElem_nonneg hα_irr L (by omega : m.val < L + 2)
+  have hb1 : b ≤ 1 := sturmianCutPoints_getElem_le_one hα_irr L (by omega : m.val + 1 < L + 2)
   constructor
   · intro heq
     set y₀ := sturmianReflect α L x₀
@@ -1052,9 +1058,9 @@ private lemma sturmianReflectInterval_self_iff {α : ℝ} (hα : α ∈ Set.Ioo 
         (exists_interval_of_mem_Ico hα_irr L ⟨hy_prop.1.1.le, hy_prop.1.2⟩).choose_spec
       set r := sturmianReflectInterval hα_irr L m
       have hr : r = m := heq
-      have hr1 : (sturmianCutPoints α L)[r.1]'(by
+      have hr1 : (sturmianCutPoints α L)[r.val]'(by
           rw [length_sturmianCutPoints hα_irr L]; omega) ≤ y₀ := hspec.1
-      have hr2 : y₀ < (sturmianCutPoints α L)[r.1 + 1]'(by
+      have hr2 : y₀ < (sturmianCutPoints α L)[r.val + 1]'(by
           rw [length_sturmianCutPoints hα_irr L]; omega) := hspec.2
       have hle_a : a ≤ y₀ := by simpa [a, hr] using hr1
       have hlt_b : y₀ < b := by simpa [b, hr] using hr2
@@ -1083,7 +1089,7 @@ private lemma sturmianReflectInterval_self_iff {α : ℝ} (hα : α ∈ Set.Ioo 
   · rintro ⟨x, hx_Ioo, hx_fix⟩
     have hword_x := sturmianFactorWord_eq_mid_of_mem_Ioo hα_irr L m hx_Ioo.1.le hx_Ioo.2
     have hx_Ioo01 : x ∈ Set.Ioo (0 : ℝ) 1 := ⟨by linarith [hx_Ioo.1], by linarith [hx_Ioo.2]⟩
-    have hx_not_cut := sturmianCutPoints_no_cut_in_Ioo hα_irr L m.2 hx_Ioo.1 hx_Ioo.2
+    have hx_not_cut := sturmianCutPoints_no_cut_in_Ioo hα_irr L m.isLt hx_Ioo.1 hx_Ioo.2
     have hrev := sturmianFactorWord_reflect hα L hx_Ioo01 hx_not_cut
     rw [hx_fix, hword_x] at hrev
     change sturmianIntervalWord α L m = (sturmianIntervalWord α L m).reverse at hrev
@@ -1093,11 +1099,11 @@ private lemma sturmianReflectInterval_self_iff {α : ℝ} (hα : α ∈ Set.Ioo 
 private lemma sturmianReflect_fixed_eq_of_mem_Ioo {α : ℝ} (hα_irr : Irrational α) (L : ℕ)
     (m : Fin (L + 1)) {x₁ x₂ : ℝ}
     (hx₁ : x₁ ∈ Set.Ioo
-      ((sturmianCutPoints α L)[m.1]'(by rw [length_sturmianCutPoints hα_irr L]; omega))
-      ((sturmianCutPoints α L)[m.1 + 1]'(by rw [length_sturmianCutPoints hα_irr L]; omega)))
+      ((sturmianCutPoints α L)[m.val]'(by rw [length_sturmianCutPoints hα_irr L]; omega))
+      ((sturmianCutPoints α L)[m.val + 1]'(by rw [length_sturmianCutPoints hα_irr L]; omega)))
     (hx₂ : x₂ ∈ Set.Ioo
-      ((sturmianCutPoints α L)[m.1]'(by rw [length_sturmianCutPoints hα_irr L]; omega))
-      ((sturmianCutPoints α L)[m.1 + 1]'(by rw [length_sturmianCutPoints hα_irr L]; omega)))
+      ((sturmianCutPoints α L)[m.val]'(by rw [length_sturmianCutPoints hα_irr L]; omega))
+      ((sturmianCutPoints α L)[m.val + 1]'(by rw [length_sturmianCutPoints hα_irr L]; omega)))
     (hf₁ : sturmianReflect α L x₁ = x₁) (hf₂ : sturmianReflect α L x₂ = x₂) :
     x₁ = x₂ := by
   have hfl := sturmianReflect_eq_const_sub_on_interval hα_irr L m hx₁ hx₂
@@ -1273,14 +1279,14 @@ theorem oneSidedPalindromeComplexity_characteristicSturmian_eq {α : ℝ}
     Finset.univ.filter (fun m : Fin (L + 1) ↦ sturmianReflectInterval hα_irr L m = m)
   let pick : Fin (L + 1) → ℝ := fun m ↦
     if h : ∃ x ∈ Set.Ioo
-        ((sturmianCutPoints α L)[m.1]'(by rw [length_sturmianCutPoints hα_irr L]; omega))
-        ((sturmianCutPoints α L)[m.1 + 1]'(by rw [length_sturmianCutPoints hα_irr L]; omega)),
+        ((sturmianCutPoints α L)[m.val]'(by rw [length_sturmianCutPoints hα_irr L]; omega))
+        ((sturmianCutPoints α L)[m.val + 1]'(by rw [length_sturmianCutPoints hα_irr L]; omega)),
         sturmianReflect α L x = x
       then h.choose else 0
   have hpick_eq : ∀ (m : Fin (L + 1))
       (hex : ∃ x ∈ Set.Ioo
-        ((sturmianCutPoints α L)[m.1]'(by rw [length_sturmianCutPoints hα_irr L]; omega))
-        ((sturmianCutPoints α L)[m.1 + 1]'(by rw [length_sturmianCutPoints hα_irr L]; omega)),
+        ((sturmianCutPoints α L)[m.val]'(by rw [length_sturmianCutPoints hα_irr L]; omega))
+        ((sturmianCutPoints α L)[m.val + 1]'(by rw [length_sturmianCutPoints hα_irr L]; omega)),
         sturmianReflect α L x = x), pick m = hex.choose := fun m hex ↦ by
       simp only [pick, hex, ↓reduceDIte]
   have hbij : P_idx.card = (sturmianReflectFixedSet α L).card := by
@@ -1290,11 +1296,11 @@ theorem oneSidedPalindromeComplexity_characteristicSturmian_eq {α : ℝ}
       have hex := (sturmianReflectInterval_self_iff hα hα_irr L m).mp hm.2
       rw [hpick_eq m hex]
       rcases hex.choose_spec with ⟨hx_Ioo, hx_fix⟩
-      have ha0 := sturmianCutPoints_getElem_nonneg hα_irr L (by omega : m.1 < L + 2)
-      have hb1 := sturmianCutPoints_getElem_le_one hα_irr L (by omega : m.1 + 1 < L + 2)
+      have ha0 := sturmianCutPoints_getElem_nonneg hα_irr L (by omega : m.val < L + 2)
+      have hb1 := sturmianCutPoints_getElem_le_one hα_irr L (by omega : m.val + 1 < L + 2)
       exact (mem_sturmianReflectFixedSet_iff hα_irr hL).mpr
         ⟨⟨by linarith [hx_Ioo.1], by linarith [hx_Ioo.2]⟩,
-          sturmianCutPoints_no_cut_in_Ioo hα_irr L m.2 hx_Ioo.1 hx_Ioo.2, hx_fix⟩
+          sturmianCutPoints_no_cut_in_Ioo hα_irr L m.isLt hx_Ioo.1 hx_Ioo.2, hx_fix⟩
     · intro m₁ hm₁ m₂ hm₂ heq
       rw [Finset.mem_filter] at hm₁ hm₂
       have hex₁ := (sturmianReflectInterval_self_iff hα hα_irr L m₁).mp hm₁.2
@@ -1305,20 +1311,20 @@ theorem oneSidedPalindromeComplexity_characteristicSturmian_eq {α : ℝ}
       rw [← heq] at hx₂
       by_contra hne
       rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-      · have hle : (sturmianCutPoints α L)[m₁.1 + 1]'(by
+      · have hle : (sturmianCutPoints α L)[m₁.val + 1]'(by
             rw [length_sturmianCutPoints hα_irr L]; omega) ≤
-            (sturmianCutPoints α L)[m₂.1]'(by
+            (sturmianCutPoints α L)[m₂.val]'(by
               rw [length_sturmianCutPoints hα_irr L]; omega) := by
-          rcases eq_or_lt_of_le (show m₁.1 + 1 ≤ m₂.1 by omega) with he | hlt'
+          rcases eq_or_lt_of_le (show m₁.val + 1 ≤ m₂.val by omega) with he | hlt'
           · simp [he]
           · exact (sturmianCutPoints_getElem_lt L hlt'
               (by rw [length_sturmianCutPoints hα_irr L]; omega)).le
         linarith [hx₁.2, hx₂.1]
-      · have hle : (sturmianCutPoints α L)[m₂.1 + 1]'(by
+      · have hle : (sturmianCutPoints α L)[m₂.val + 1]'(by
             rw [length_sturmianCutPoints hα_irr L]; omega) ≤
-            (sturmianCutPoints α L)[m₁.1]'(by
+            (sturmianCutPoints α L)[m₁.val]'(by
               rw [length_sturmianCutPoints hα_irr L]; omega) := by
-          rcases eq_or_lt_of_le (show m₂.1 + 1 ≤ m₁.1 by omega) with he | hlt'
+          rcases eq_or_lt_of_le (show m₂.val + 1 ≤ m₁.val by omega) with he | hlt'
           · simp [he]
           · exact (sturmianCutPoints_getElem_lt L hlt'
               (by rw [length_sturmianCutPoints hα_irr L]; omega)).le
@@ -1326,24 +1332,24 @@ theorem oneSidedPalindromeComplexity_characteristicSturmian_eq {α : ℝ}
     · intro x hx
       rcases (mem_sturmianReflectFixedSet_iff hα_irr hL).mp hx with ⟨hx_Ioo, hx_cut, hx_fix⟩
       obtain ⟨m, hm1, hm2⟩ := exists_interval_of_mem_Ico hα_irr L ⟨hx_Ioo.1.le, hx_Ioo.2⟩
-      have hm_lt : x ≠ (sturmianCutPoints α L)[m.1]'(by
+      have hm_lt : x ≠ (sturmianCutPoints α L)[m.val]'(by
           rw [length_sturmianCutPoints hα_irr L]; omega) := fun heq ↦ by
-        have hmem := List.getElem_mem (l := sturmianCutPoints α L) (n := m.1)
+        have hmem := List.getElem_mem (l := sturmianCutPoints α L) (n := m.val)
           (by rw [length_sturmianCutPoints hα_irr L]; omega)
         rw [← heq] at hmem
         rcases List.mem_append.mp hmem with h_sort | h_one
         · exact hx_cut ((Finset.mem_sort (· ≤ ·)).mp h_sort)
         · linarith [hx_Ioo.2, List.mem_singleton.mp h_one]
       have hx_open : x ∈ Set.Ioo
-          ((sturmianCutPoints α L)[m.1]'(by rw [length_sturmianCutPoints hα_irr L]; omega))
-          ((sturmianCutPoints α L)[m.1 + 1]'(by rw [length_sturmianCutPoints hα_irr L]; omega)) :=
+          ((sturmianCutPoints α L)[m.val]'(by rw [length_sturmianCutPoints hα_irr L]; omega))
+          ((sturmianCutPoints α L)[m.val + 1]'(by rw [length_sturmianCutPoints hα_irr L]; omega)) :=
         ⟨lt_of_le_of_ne hm1 hm_lt.symm, hm2⟩
       have hm_fix : sturmianReflectInterval hα_irr L m = m :=
         (sturmianReflectInterval_self_iff hα hα_irr L m).mpr ⟨x, hx_open, hx_fix⟩
       refine ⟨m, Finset.mem_filter.mpr ⟨Finset.mem_univ m, hm_fix⟩, ?_⟩
       have hex : ∃ y ∈ Set.Ioo
-          ((sturmianCutPoints α L)[m.1]'(by rw [length_sturmianCutPoints hα_irr L]; omega))
-          ((sturmianCutPoints α L)[m.1 + 1]'(by rw [length_sturmianCutPoints hα_irr L]; omega)),
+          ((sturmianCutPoints α L)[m.val]'(by rw [length_sturmianCutPoints hα_irr L]; omega))
+          ((sturmianCutPoints α L)[m.val + 1]'(by rw [length_sturmianCutPoints hα_irr L]; omega)),
           sturmianReflect α L y = y := ⟨x, hx_open, hx_fix⟩
       rw [hpick_eq m hex]
       exact sturmianReflect_fixed_eq_of_mem_Ioo hα_irr L m hex.choose_spec.1 hx_open

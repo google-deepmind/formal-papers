@@ -46,6 +46,11 @@ counts $|C(G)|$ for cyclic, dihedral, generalized quaternion, and semidihedral g
   `SemidihedralGroup.natCard_cyclicSubgroups`: exact cyclic-subgroup counts for canonical families.
 * `DihedralGroup.natCard_cyclicSubgroups_four`, `QuaternionGroup.natCard_cyclicSubgroups_two`,
   `SemidihedralGroup.natCard_cyclicSubgroups_zero`: concrete witnesses.
+
+## References
+
+* Iulia Cătălina Pleşca, Marius Tărnăuceanu, *Finite groups with integer harmonic mean of
+  element orders*, arXiv:2310.00181 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -113,13 +118,13 @@ variable {G H : Type*} [Group G] [Group H]
 /-- A group isomorphism induces a bijection on sets of cyclic subgroups. -/
 @[expose] def cyclicSubgroupsEquiv (e : G ≃* H) :
     Group.cyclicSubgroups G ≃ Group.cyclicSubgroups H where
-  toFun K := ⟨K.1.map e.toMonoidHom, Group.mem_cyclicSubgroups_iff.mpr <| by
-    have : IsCyclic K.1 := Group.mem_cyclicSubgroups_iff.mp K.2
-    let eK := Subgroup.equivMapOfInjective K.1 e.toMonoidHom e.injective
+  toFun K := ⟨K.val.map e.toMonoidHom, Group.mem_cyclicSubgroups_iff.mpr <| by
+    have : IsCyclic K.val := Group.mem_cyclicSubgroups_iff.mp K.property
+    let eK := Subgroup.equivMapOfInjective K.val e.toMonoidHom e.injective
     exact isCyclic_of_surjective eK eK.surjective⟩
-  invFun L := ⟨L.1.map e.symm.toMonoidHom, Group.mem_cyclicSubgroups_iff.mpr <| by
-    have : IsCyclic L.1 := Group.mem_cyclicSubgroups_iff.mp L.2
-    let eL := Subgroup.equivMapOfInjective L.1 e.symm.toMonoidHom e.symm.injective
+  invFun L := ⟨L.val.map e.symm.toMonoidHom, Group.mem_cyclicSubgroups_iff.mpr <| by
+    have : IsCyclic L.val := Group.mem_cyclicSubgroups_iff.mp L.property
+    let eL := Subgroup.equivMapOfInjective L.val e.symm.toMonoidHom e.symm.injective
     exact isCyclic_of_surjective eL eL.surjective⟩
   left_inv K := Subtype.ext <| by
     ext x
@@ -131,7 +136,7 @@ variable {G H : Type*} [Group G] [Group H]
 /-- Evaluation of `MulEquiv.cyclicSubgroupsEquiv`. -/
 @[simp, grind =]
 theorem cyclicSubgroupsEquiv_apply (e : G ≃* H) (K : Group.cyclicSubgroups G) :
-    (e.cyclicSubgroupsEquiv K : Subgroup H) = K.1.map e.toMonoidHom := rfl
+    (e.cyclicSubgroupsEquiv K : Subgroup H) = K.val.map e.toMonoidHom := rfl
 
 /-- Isomorphic groups have the same number of cyclic subgroups. -/
 theorem natCard_cyclicSubgroups_eq (e : G ≃* H) :
@@ -141,16 +146,16 @@ theorem natCard_cyclicSubgroups_eq (e : G ≃* H) :
 /-- A group isomorphism induces a bijection on cyclic subgroups of each fixed order $d$. -/
 @[expose] def cyclicSubgroupsOfOrderEquiv (d : ℕ) (e : G ≃* H) :
     Group.cyclicSubgroupsOfOrder d G ≃ Group.cyclicSubgroupsOfOrder d H where
-  toFun K := ⟨K.1.map e.toMonoidHom, by
-    have : IsCyclic K.1 := K.2.1
-    let eK := Subgroup.equivMapOfInjective K.1 e.toMonoidHom e.injective
+  toFun K := ⟨K.val.map e.toMonoidHom, by
+    have : IsCyclic K.val := K.property.1
+    let eK := Subgroup.equivMapOfInjective K.val e.toMonoidHom e.injective
     refine ⟨isCyclic_of_surjective eK eK.surjective, ?_⟩
-    rw [← Nat.card_congr eK.toEquiv, K.2.2]⟩
-  invFun L := ⟨L.1.map e.symm.toMonoidHom, by
-    have : IsCyclic L.1 := L.2.1
-    let eL := Subgroup.equivMapOfInjective L.1 e.symm.toMonoidHom e.symm.injective
+    rw [← Nat.card_congr eK.toEquiv, K.property.2]⟩
+  invFun L := ⟨L.val.map e.symm.toMonoidHom, by
+    have : IsCyclic L.val := L.property.1
+    let eL := Subgroup.equivMapOfInjective L.val e.symm.toMonoidHom e.symm.injective
     refine ⟨isCyclic_of_surjective eL eL.surjective, ?_⟩
-    rw [← Nat.card_congr eL.toEquiv, L.2.2]⟩
+    rw [← Nat.card_congr eL.toEquiv, L.property.2]⟩
   left_inv K := Subtype.ext <| by
     ext x
     simp [Subgroup.mem_map]
@@ -162,7 +167,7 @@ theorem natCard_cyclicSubgroups_eq (e : G ≃* H) :
 @[simp, grind =]
 theorem cyclicSubgroupsOfOrderEquiv_apply (d : ℕ) (e : G ≃* H)
     (K : Group.cyclicSubgroupsOfOrder d G) :
-    (e.cyclicSubgroupsOfOrderEquiv d K : Subgroup H) = K.1.map e.toMonoidHom := rfl
+    (e.cyclicSubgroupsOfOrderEquiv d K : Subgroup H) = K.val.map e.toMonoidHom := rfl
 
 /-- Isomorphic groups have the same number of cyclic subgroups of each order $d$. -/
 theorem natCard_cyclicSubgroupsOfOrder_eq (d : ℕ) (e : G ≃* H) :
@@ -204,7 +209,7 @@ theorem natCard_orderSlice_eq_totient_mul_natCard_cyclicSubgroupsOfOrder (d : �
       exact (orderOf_pos x).ne'
     rw [h1, Nat.totient_zero, zero_mul, Nat.card_coe_set_eq, Set.ncard_empty]
   · let e : Monoid.orderSlice d G ≃
-        Σ H : cyclicSubgroupsOfOrder d G, Monoid.orderSlice d H.1 :=
+        Σ H : cyclicSubgroupsOfOrder d G, Monoid.orderSlice d H.val :=
       { toFun := fun ⟨x, hx⟩ ↦
           ⟨⟨Subgroup.zpowers x, isCyclic_zpowers x, by rw [Nat.card_zpowers]; exact hx⟩,
             ⟨⟨x, Subgroup.mem_zpowers x⟩, by
@@ -227,7 +232,7 @@ theorem natCard_orderSlice_eq_totient_mul_natCard_cyclicSubgroupsOfOrder (d : �
     let _ : Fintype (cyclicSubgroupsOfOrder d G) := Fintype.ofFinite _
     rw [Nat.card_congr e, Nat.card_sigma]
     have hfib : ∀ H : cyclicSubgroupsOfOrder d G,
-        Nat.card (Monoid.orderSlice d H.1) = d.totient := by
+        Nat.card (Monoid.orderSlice d H.val) = d.totient := by
       rintro ⟨H, hHcyc, hHcard⟩
       have h := card_orderSlice_cyclic_self H
       rwa [hHcard] at h
@@ -243,7 +248,7 @@ theorem natCard_cyclicSubgroups_eq_sum_divisors :
   have hfinSub : Finite (Subgroup G) :=
     Finite.of_injective (fun H : Subgroup G ↦ (H : Set G)) SetLike.coe_injective
   let e : cyclicSubgroups G ≃
-      Σ d : (Nat.card G).divisors, cyclicSubgroupsOfOrder d.1 G :=
+      Σ d : (Nat.card G).divisors, cyclicSubgroupsOfOrder d.val G :=
     { toFun := fun ⟨H, hH⟩ ↦
         ⟨⟨Nat.card H, Nat.mem_divisors.mpr ⟨H.card_subgroup_dvd_card, Nat.card_pos.ne'⟩⟩,
           ⟨H, mem_cyclicSubgroups_iff.mp hH, rfl⟩⟩
@@ -422,7 +427,7 @@ private lemma isCyclic_not_le_rotations_iff {m : ℕ} (hm : 0 < m)
         simpa only [Subgroup.coe_zpow, hg_eq] using hval
       · rintro ⟨k, rfl⟩
         rw [← hg_eq]
-        exact Subgroup.zpow_mem H g.2 k
+        exact Subgroup.zpow_mem H g.property k
   · rintro ⟨i, rfl⟩
     exact isCyclic_zpowers (sr i)
 
@@ -460,7 +465,7 @@ theorem natCard_cyclicSubgroups {m : ℕ} (hm : 0 < m) :
         cases s with
         | inl H =>
           dsimp only
-          have hle : H.1 ≤ TauCeti.dihedralRotations m := H.2
+          have hle : H.val ≤ TauCeti.dihedralRotations m := H.property
           exact dite_eq_left hle
         | inr i =>
           have hnot : ¬ Subgroup.zpowers (sr i) ≤ TauCeti.dihedralRotations m := fun hle ↦ by
@@ -607,7 +612,7 @@ theorem natCard_cyclicSubgroups {m : ℕ} (hm : 0 < m) :
             have hval := congrArg Subtype.val hk
             simpa only [Subgroup.coe_zpow, hg_eq] using hval
           · rintro ⟨k, rfl⟩
-            rw [← hg_eq]; exact Subgroup.zpow_mem H g.2 k
+            rw [← hg_eq]; exact Subgroup.zpow_mem H g.property k
         refine ⟨(i.val : ZMod m), hH_eq.trans ?_⟩
         rw [zpowers_xa_eq_iff hm]
         have hi_lt : i.val < 2 * m := i.val_lt
@@ -648,7 +653,7 @@ theorem natCard_cyclicSubgroups {m : ℕ} (hm : 0 < m) :
         cases s with
         | inl H =>
           dsimp only
-          have hle : H.1 ≤ TauCeti.quaternionRotations m := H.2
+          have hle : H.val ≤ TauCeti.quaternionRotations m := H.property
           exact dite_eq_left hle
         | inr j =>
           have hnot : ¬ Subgroup.zpowers (xa (j.val : ZMod (2 * m))) ≤
@@ -817,10 +822,10 @@ theorem natCard_cyclicSubgroups (k : ℕ) :
   have hpow34 : 2 ^ (k + 3) = 4 * 2 ^ (k + 1) := by ring
   have hcard_notB : ∀ H : Subgroup (SemidihedralGroup k), IsCyclic H → ¬ H ≤ B →
       (Nat.card H = 2 ∧ ∃ j : Fin (2 ^ (k + 2)),
-        H = Subgroup.zpowers ⟨Multiplicative.ofAdd ((2 * j.1 : ℕ) : ZMod (2 ^ (k + 3))),
+        H = Subgroup.zpowers ⟨Multiplicative.ofAdd ((2 * j.val : ℕ) : ZMod (2 ^ (k + 3))),
           Multiplicative.ofAdd 1⟩) ∨
       (Nat.card H = 4 ∧ ∃ j : Fin (2 ^ (k + 1)),
-        H = Subgroup.zpowers ⟨Multiplicative.ofAdd ((2 * j.1 + 1 : ℕ) : ZMod (2 ^ (k + 3))),
+        H = Subgroup.zpowers ⟨Multiplicative.ofAdd ((2 * j.val + 1 : ℕ) : ZMod (2 ^ (k + 3))),
           Multiplicative.ofAdd 1⟩) := by
     intro H hcyc hnot
     obtain ⟨g, hg⟩ := hcyc.exists_generator
@@ -831,7 +836,7 @@ theorem natCard_cyclicSubgroups (k : ℕ) :
       obtain ⟨t, ht⟩ := hg ⟨x, hxH⟩
       have hx_eq : x = (g : SemidihedralGroup k) ^ t := congrArg Subtype.val ht.symm
       rw [hx_eq]
-      exact Subgroup.zpow_mem B ((mem_baseSubgroup_iff k g.1).mpr h1) t
+      exact Subgroup.zpow_mem B ((mem_baseSubgroup_iff k g.val).mpr h1) t
     have hgr : (g : SemidihedralGroup k).right = Multiplicative.ofAdd (1 : ZMod 2) := by
       have : ∀ u : Multiplicative (ZMod 2), u = 1 ∨ u = Multiplicative.ofAdd 1 := by decide
       exact (this _).resolve_left hgr_ne
@@ -848,7 +853,7 @@ theorem natCard_cyclicSubgroups (k : ℕ) :
         have hval := congrArg Subtype.val ht
         simpa only [Subgroup.coe_zpow, hg_eq] using hval
       · rintro ⟨t, rfl⟩
-        rw [← hg_eq]; exact Subgroup.zpow_mem H g.2 t
+        rw [← hg_eq]; exact Subgroup.zpow_mem H g.property t
     rcases Nat.even_or_odd i.val with hi_even | hi_odd
     · left
       refine ⟨by rw [hH_eq, Nat.card_zpowers, orderOf_coset_of_even k hi_even], ?_⟩
@@ -880,27 +885,27 @@ theorem natCard_cyclicSubgroups (k : ℕ) :
         have hsum : 2 * (q - 2 ^ (k + 1)) + 1 + 2 ^ (k + 2) = i.val := by omega
         rw [← ZMod.natCast_zmod_val i, ← hsum, Nat.cast_add, Nat.cast_pow, Nat.cast_ofNat]
   let evenSub (j : Fin (2 ^ (k + 2))) : Subgroup (SemidihedralGroup k) :=
-    Subgroup.zpowers ⟨Multiplicative.ofAdd ((2 * j.1 : ℕ) : ZMod (2 ^ (k + 3))),
+    Subgroup.zpowers ⟨Multiplicative.ofAdd ((2 * j.val : ℕ) : ZMod (2 ^ (k + 3))),
       Multiplicative.ofAdd 1⟩
   let oddSub (j : Fin (2 ^ (k + 1))) : Subgroup (SemidihedralGroup k) :=
-    Subgroup.zpowers ⟨Multiplicative.ofAdd ((2 * j.1 + 1 : ℕ) : ZMod (2 ^ (k + 3))),
+    Subgroup.zpowers ⟨Multiplicative.ofAdd ((2 * j.val + 1 : ℕ) : ZMod (2 ^ (k + 3))),
       Multiplicative.ofAdd 1⟩
   have heven_val : ∀ j : Fin (2 ^ (k + 2)),
-      ((2 * j.1 : ℕ) : ZMod (2 ^ (k + 3))).val = 2 * j.1 := fun j ↦ by
-    have hj : j.1 < 2 ^ (k + 2) := j.2
+      ((2 * j.val : ℕ) : ZMod (2 ^ (k + 3))).val = 2 * j.val := fun j ↦ by
+    have hj : j.val < 2 ^ (k + 2) := j.isLt
     rw [ZMod.val_natCast, Nat.mod_eq_of_lt (by omega)]
   have hodd_val : ∀ j : Fin (2 ^ (k + 1)),
-      ((2 * j.1 + 1 : ℕ) : ZMod (2 ^ (k + 3))).val = 2 * j.1 + 1 := fun j ↦ by
-    have hj : j.1 < 2 ^ (k + 1) := j.2
+      ((2 * j.val + 1 : ℕ) : ZMod (2 ^ (k + 3))).val = 2 * j.val + 1 := fun j ↦ by
+    have hj : j.val < 2 ^ (k + 1) := j.isLt
     rw [ZMod.val_natCast, Nat.mod_eq_of_lt (by omega)]
   have heven_notB : ∀ j, ¬ evenSub j ≤ B := fun j hle ↦
     coset_elem_right_ne_one k _ ((mem_baseSubgroup_iff k _).mp (hle (Subgroup.mem_zpowers _)))
   have hodd_notB : ∀ j, ¬ oddSub j ≤ B := fun j hle ↦
     coset_elem_right_ne_one k _ ((mem_baseSubgroup_iff k _).mp (hle (Subgroup.mem_zpowers _)))
   have heven_card : ∀ j, Nat.card (evenSub j) = 2 := fun j ↦ by
-    rw [Nat.card_zpowers, orderOf_coset_of_even k (by rw [heven_val j]; exact ⟨j.1, by omega⟩)]
+    rw [Nat.card_zpowers, orderOf_coset_of_even k (by rw [heven_val j]; exact ⟨j.val, by omega⟩)]
   have hodd_card : ∀ j, Nat.card (oddSub j) = 4 := fun j ↦ by
-    rw [Nat.card_zpowers, orderOf_coset_of_odd k (by rw [hodd_val j]; exact ⟨j.1, rfl⟩)]
+    rw [Nat.card_zpowers, orderOf_coset_of_odd k (by rw [hodd_val j]; exact ⟨j.val, rfl⟩)]
   let e : Group.cyclicSubgroups (SemidihedralGroup k) ≃
       Set.Iic B ⊕ (Fin (2 ^ (k + 2)) ⊕ Fin (2 ^ (k + 1))) :=
     { toFun := fun ⟨H, hH⟩ ↦
@@ -941,7 +946,7 @@ theorem natCard_cyclicSubgroups (k : ℕ) :
             ((hcard_notB (evenSub j) (isCyclic_zpowers _) (heven_notB j)).resolve_right
               (fun h ↦ by rw [heven_card j] at h; omega)).2.choose_spec
           have heq := (zpowers_coset_even_eq_iff k
-            (by rw [heven_val j']; exact ⟨j'.1, by omega⟩)).mp hspec
+            (by rw [heven_val j']; exact ⟨j'.val, by omega⟩)).mp hspec
           have hval := congrArg ZMod.val heq
           rw [heven_val j, heven_val j'] at hval
           exact Fin.ext (by omega)
@@ -954,16 +959,16 @@ theorem natCard_cyclicSubgroups (k : ℕ) :
             ((hcard_notB (oddSub j) (isCyclic_zpowers _) (hodd_notB j)).resolve_left
               (fun h ↦ by rw [hodd_card j] at h; omega)).2.choose_spec
           have heq := (zpowers_coset_odd_eq_iff k
-            (by rw [hodd_val j]; exact ⟨j.1, rfl⟩)
-            (by rw [hodd_val j']; exact ⟨j'.1, rfl⟩)).mp hspec
+            (by rw [hodd_val j]; exact ⟨j.val, rfl⟩)
+            (by rw [hodd_val j']; exact ⟨j'.val, rfl⟩)).mp hspec
           rcases heq with h1 | h2
           · have hval := congrArg ZMod.val h1
             rw [hodd_val j, hodd_val j'] at hval
             exact Fin.ext (by omega)
           · exfalso
-            have hsum : ((2 * j'.1 + 1 : ℕ) : ZMod (2 ^ (k + 3))) +
+            have hsum : ((2 * j'.val + 1 : ℕ) : ZMod (2 ^ (k + 3))) +
                 (2 : ZMod (2 ^ (k + 3))) ^ (k + 2) =
-                ((2 * j'.1 + 1 + 2 ^ (k + 2) : ℕ) : ZMod (2 ^ (k + 3))) := by push_cast; rfl
+                ((2 * j'.val + 1 + 2 ^ (k + 2) : ℕ) : ZMod (2 ^ (k + 3))) := by push_cast; rfl
             rw [hsum] at h2
             have hval := congrArg ZMod.val h2
             rw [hodd_val j, ZMod.val_natCast, Nat.mod_eq_of_lt (by omega)] at hval

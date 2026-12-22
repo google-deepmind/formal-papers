@@ -39,6 +39,12 @@ property of open-map fiber maps:
   criteria, closeness transfer, and uniform equicontinuity of induced hyperspace maps.
 - `TopologicalSpace.NonemptyCompacts.isClosedEmbedding_nonemptyCompactFiberMap`: closed embedding
   of `Y` into `NonemptyCompacts X` via fibers of an open continuous surjection.
+
+## References
+
+* María Isabel Cortez, Till Hauser, *Induced dynamics and quasifactors for minimal
+  equicontinuous actions on Stone spaces*, arXiv:2602.11034 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 open Filter Set TopologicalSpace Topology UniformSpace
@@ -84,10 +90,10 @@ public theorem zeroDimensionalSpace [ZeroDimensionalSpace X] :
       x (U i) (hUo i) hxi
     exact ⟨C, hCcl, hxC, i, hCU⟩
   choose Cx hCx_cl hxCx hiCx hCxU using hcover
-  have hKcov : (K : Set X) ⊆ ⋃ x : (K : Set X), Cx x.1 x.2 := fun x hxK ↦
+  have hKcov : (K : Set X) ⊆ ⋃ x : (K : Set X), Cx x.val x.property := fun x hxK ↦
     mem_iUnion.mpr ⟨⟨x, hxK⟩, hxCx x hxK⟩
-  obtain ⟨t, ht⟩ := K.isCompact.elim_finite_subcover (fun x : (K : Set X) ↦ Cx x.1 x.2)
-    (fun x ↦ (hCx_cl x.1 x.2).isOpen) hKcov
+  obtain ⟨t, ht⟩ := K.isCompact.elim_finite_subcover (fun x : (K : Set X) ↦ Cx x.val x.property)
+    (fun x ↦ (hCx_cl x.val x.property).isOpen) hKcov
   have hhit : ∀ i : Fin k, ∃ D : Set X,
       IsClopen D ∧ ((K : Set X) ∩ D).Nonempty ∧ D ⊆ U i := by
     intro i
@@ -98,7 +104,7 @@ public theorem zeroDimensionalSpace [ZeroDimensionalSpace X] :
   choose Di hDi_cl hDi_hit hDiU using hhit
   obtain ⟨tfin, f_t, -, hf_t_eq⟩ := t.finite_toSet.fin_param
   let m : ℕ := tfin + k
-  let C : Fin m → Set X := Fin.append (fun j ↦ Cx (f_t j).1 (f_t j).2) Di
+  let C : Fin m → Set X := Fin.append (fun j ↦ Cx (f_t j).val (f_t j).property) Di
   have hC_cl : ∀ j, IsClopen (C j) := Fin.addCases
     (fun j ↦ by simp only [C, Fin.append_left]; exact hCx_cl _ _)
     (fun i ↦ by simp only [C, Fin.append_right]; exact hDi_cl i)
@@ -111,7 +117,7 @@ public theorem zeroDimensionalSpace [ZeroDimensionalSpace X] :
       exact mem_iUnion.mpr ⟨Fin.castAdd k j, by simpa [C, Fin.append_left] using hxy⟩
     · intro j
       simp only [C, Fin.append_left]
-      exact ⟨(f_t j).1, (f_t j).2, hxCx _ _⟩
+      exact ⟨(f_t j).val, (f_t j).property, hxCx _ _⟩
     · intro i
       simp only [C, Fin.append_right]
       exact hDi_hit i

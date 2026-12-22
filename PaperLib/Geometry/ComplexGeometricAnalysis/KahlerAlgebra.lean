@@ -8,9 +8,11 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm
-public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow
+public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
+public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Basic
+public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Esymm
+public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Trace
 
-import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
@@ -19,7 +21,6 @@ import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 Foundational integration and multilinear algebra identities for Kähler geometry:
 
 1. **Riemannian volume-form integration**:
-   `TauCeti.integralTopForm_smul_riemannianVolumeForm_eq_integral`,
    `TauCeti.topFormRatio`, `TauCeti.continuous_topFormRatio`, and
    `TauCeti.integralTopForm_eq_integral_topFormRatio`.
 2. **Diagonal wedge master formula and corollaries**:
@@ -49,139 +50,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)]
   {m : ℕ}
 
-attribute [local instance] TauCeti.extChartAtMeasurableSpaceE TauCeti.extChartAtBorelSpaceE
-
-omit [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)] in
-private lemma riemannianVolumeForm_inChartAt_finBasis (l : Manifold.OrientationLift I M (Fin m))
-    (hm : Module.finrank ℝ E = m) {α x : M} (hx : x ∈ (extChartAt I α).source) :
-    let σ : Fin (Module.finrank ℝ E) ≃ Fin m := finCongr hm
-    let b : Module.Basis (Fin m) ℝ E := (Module.finBasis ℝ E).reindex σ
-    (_root_.Orientation.signBasis l.modelOrientation b : ℝ) *
-        (riemannianVolumeForm (Manifold.Orientation.mk l)).signedInChartAt b α
-          (fun y ↦ l.signAt α y) (extChartAt I α x) =
-      chartVolumeDensity (I := I) α x := by
-  intro σ b
-  have hx' : x ∈ (chartAt H α).source := by simpa only [extChartAt_source] using hx
-  have hxbase : x ∈ (trivializationAt E (TangentSpace I) α).baseSet := by
-    simpa only [TangentBundle.trivializationAt_baseSet (I := I)] using hx'
-  rw [RoughForm.signedInChartAt_apply_of_mem_source _ b α _ hx, ← mul_assoc]
-  set e := trivializationAt E (TangentSpace I) α
-  have hin : (riemannianVolumeForm (Manifold.Orientation.mk l)).inChartAt α
-        (extChartAt I α x) b =
-      riemannianVolumeForm (Manifold.Orientation.mk l) x (e.basisAt b hxbase) := by
-    rw [RoughForm.inChartAt_apply, (extChartAt I α).left_inv hx]
-    congr 1; funext i
-    rw [← TangentBundle.symmL_trivializationAt hx', Trivialization.basisAt,
-      Module.Basis.map_apply]
-    exact e.symmL_apply (R := ℝ) hxbase (b i)
-  rw [hin]
-  let _ := (Manifold.Orientation.mk l).fact_finrank_tangentSpace x
-  have hdet : (Matrix.gram ℝ (e.basisAt b hxbase)).det =
-      (Riemannian.Tensor.chartGramMatrix (I := I) α x).det := by
-    rw [Riemannian.Tensor.gram_basisAt_finBasis_reindex, Matrix.det_submatrix_equiv_self]
-  have hor : (e.basisAt b hxbase).orientation =
-        (Manifold.Orientation.mk l).orientationAt x ↔
-      b.orientation = e.mapOrientation (Fin m) hxbase (l.orientationAt x) := by
-    rw [Trivialization.basisAt, Module.Basis.orientation_map, Trivialization.mapOrientation_apply,
-      ← _root_.Orientation.map_symm, Equiv.symm_apply_eq,
-      Manifold.Orientation.orientationAt_mk]
-  have hmap : e.mapOrientation (Fin m) hxbase (l.orientationAt x) =
-      if l.sign α ⟨x, hx'⟩ = 1 then l.modelOrientation else -l.modelOrientation := by
-    rw [l.mapOrientation_orientationAt hx', l.chartOrientation_eq_ite α ⟨x, hx'⟩]
-  rw [riemannianVolumeForm_apply, chartVolumeDensity_def, ← hdet, l.signAt_of_mem hx']
-  have hsne : (-1 : ℤˣ) ≠ 1 := by decide
-  rcases Int.units_eq_one_or (l.sign α ⟨x, hx'⟩) with hs | hs <;>
-    rcases b.orientation_eq_or_eq_neg l.modelOrientation with hbo | hbo
-  · have hpos : (e.basisAt b hxbase).orientation = (Manifold.Orientation.mk l).orientationAt x :=
-      hor.mpr (by simp only [hmap, hs, ite_true, hbo])
-    rw [hs, hbo, _root_.Orientation.signBasis_orientation]
-    simp only [Units.val_one, Int.cast_one, mul_one, one_mul]
-    exact ((Manifold.Orientation.mk l).orientationAt x).volumeForm_apply_eq_sqrt_det_gram _ hpos
-  · have hneg : (e.basisAt b hxbase).orientation ≠ (Manifold.Orientation.mk l).orientationAt x := by
-      intro h; have h1 := hor.mp h; simp only [hmap, hs, ite_true, hbo] at h1
-      exact Module.Ray.ne_neg_self b.orientation h1
-    rw [hs, hbo, _root_.Orientation.signBasis_neg, _root_.Orientation.signBasis_orientation]
-    simp only [Units.val_one, Int.cast_one, Units.val_neg, Int.cast_neg, mul_one, neg_one_mul]
-    rw [((Manifold.Orientation.mk l).orientationAt x).volumeForm_apply_eq_neg_sqrt_det_gram _ hneg,
-      neg_neg]
-  · have hneg : (e.basisAt b hxbase).orientation ≠ (Manifold.Orientation.mk l).orientationAt x := by
-      intro h; have h1 := hor.mp h; simp only [hmap, hs, hsne, ite_false, hbo] at h1
-      exact Module.Ray.ne_neg_self b.orientation h1
-    rw [hs, hbo, _root_.Orientation.signBasis_orientation]
-    simp only [Units.val_one, Int.cast_one, Units.val_neg, Int.cast_neg, one_mul, neg_one_mul]
-    rw [((Manifold.Orientation.mk l).orientationAt x).volumeForm_apply_eq_neg_sqrt_det_gram _ hneg,
-      neg_neg]
-  · have hpos : (e.basisAt b hxbase).orientation = (Manifold.Orientation.mk l).orientationAt x :=
-      hor.mpr (by simp only [hmap, hs, hsne, ite_false, hbo, neg_neg])
-    rw [hs, hbo, _root_.Orientation.signBasis_neg, _root_.Orientation.signBasis_orientation]
-    simp only [Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one, neg_mul, one_mul, neg_neg]
-    exact ((Manifold.Orientation.mk l).orientationAt x).volumeForm_apply_eq_sqrt_det_gram _ hpos
-
-/-- On a compact oriented Riemannian manifold, integrating `f • riemannianVolumeForm o` as a top
-form equals the Bochner integral of `f` with respect to `riemannianVolume I M`. -/
-theorem integralTopForm_smul_riemannianVolumeForm_eq_integral
-    [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
-    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-    (o : Manifold.Orientation I M (Fin m)) {f : M → ℝ} (hf : Continuous f) :
-    integralTopForm o (fun x ↦ f x • riemannianVolumeForm o x) =
-      ∫ x, f x ∂riemannianVolume I M := by
-  let _ : IsManifold I ((0 : WithTop ℕ∞) + 1) M := by
-    simpa only [zero_add] using (inferInstance : IsManifold I 1 M)
-  obtain ⟨l, rfl⟩ := o.exists_lift
-  have hm : Module.finrank ℝ E = m := by simpa using l.card_eq.symm
-  let σ : Fin (Module.finrank ℝ E) ≃ Fin m := finCongr hm
-  let b : Module.Basis (Fin m) ℝ E := (Module.finBasis ℝ E).reindex σ
-  obtain ⟨N, α, s, hcm, hsub, hdisj, hunion, hpart⟩ :=
-    exists_chart_partition_integralTopForm l b
-  have hvol_cont : IsSmoothForm I (0 : WithTop ℕ∞)
-      (riemannianVolumeForm (Manifold.Orientation.mk l)) :=
-    isSmoothForm_riemannianVolumeForm (n := 0) (Manifold.Orientation.mk l)
-  let φ : RoughForm I M ℝ m := fun x ↦ f x • riemannianVolumeForm (Manifold.Orientation.mk l) x
-  have hf_cont : IsSmoothForm I (0 : WithTop ℕ∞) φ := by
-    rw [isSmoothForm_iff_forall_contMDiffAt_trivializationAt_apply] at hvol_cont ⊢
-    intro x v
-    have hv := hvol_cont x v
-    have hfm : ContMDiffAt I 𝓘(ℝ) 0 f x := (contMDiff_zero_iff.mpr hf).contMDiffAt
-    exact (hfm.mul hv).congr_of_eventuallyEq (.of_forall fun y ↦ by
-      simp [φ, ContinuousAlternatingMap.smul_apply, smul_eq_mul])
-  have hint_top : IntegrableTopForm φ :=
-    hf_cont.integrableTopForm (isClosed_tsupport _).isCompact b
-  change integralTopForm (Manifold.Orientation.mk l) φ = _
-  rw [hpart φ hint_top, Finset.mul_sum]
-  have hmeas (i : Fin N) : MeasurableSet (s i) := by
-    have h := (hcm i).measurableSet_inter_preimage (Q := id) (D := univ)
-      continuousOn_id MeasurableSet.univ (α i) (hsub i)
-    simpa only [Set.univ_inter, preimage_id] using h
-  have hhaar : b.addHaar = (Module.finBasis ℝ E).addHaar := Module.Basis.addHaar_reindex _ _
-  have hpiece (i : Fin N) :
-      (_root_.Orientation.signBasis l.modelOrientation b : ℝ) *
-          ∫ y in (extChartAt I (α i)) '' s i,
-            φ.signedInChartAt b (α i) (fun x ↦ l.signAt (α i) x) y ∂b.addHaar =
-        ∫ x in s i, f x ∂riemannianVolume I M := by
-    have hsub' : s i ⊆ (chartAt H (α i)).source := by simpa only [extChartAt_source] using hsub i
-    rw [setIntegral_riemannianVolume_of_subset hsub' (hmeas i) f, hhaar,
-      ← integral_const_mul]
-    refine setIntegral_congr_fun ((hcm i).image_extChartAt (α i) (hsub i)) ?_
-    rintro y ⟨x, hx, rfl⟩
-    have hxsrc : x ∈ (extChartAt I (α i)).source := hsub i hx
-    dsimp only
-    rw [(extChartAt I (α i)).left_inv hxsrc, smul_eq_mul]
-    have hsmul :
-        φ.signedInChartAt b (α i) (fun z ↦ l.signAt (α i) z) (extChartAt I (α i) x) =
-          f x * (riemannianVolumeForm (Manifold.Orientation.mk l)).signedInChartAt
-            b (α i) (fun z ↦ l.signAt (α i) z) (extChartAt I (α i) x) := by
-      rw [RoughForm.signedInChartAt_apply_of_mem_source _ _ _ _ hxsrc,
-        RoughForm.signedInChartAt_apply_of_mem_source _ _ _ _ hxsrc,
-        RoughForm.inChartAt_apply, RoughForm.inChartAt_apply, (extChartAt I (α i)).left_inv hxsrc]
-      dsimp only [φ]
-      rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul]; ring
-    rw [hsmul, mul_left_comm, riemannianVolumeForm_inChartAt_finBasis l hm hxsrc, mul_comm]
-  simp_rw [hpiece]
-  have hf_int : Integrable f (riemannianVolume I M) :=
-    hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  rw [← integral_iUnion_fintype hmeas hdisj (fun i ↦ hf_int.integrableOn), hunion,
-    Measure.restrict_univ]
-
 omit [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)] in
 /-- The pointwise ratio `Ω / dVol_g` of a rough top form to the Riemannian volume form, defined by
 evaluating `Ω` on a reindexed standard orthonormal frame with orientation sign. -/
@@ -204,7 +72,7 @@ omit [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)] in
 theorem topFormRatio_smul (o : Manifold.Orientation I M (Fin m)) (c : ℝ)
     (Ω : RoughForm I M ℝ m) (x : M) :
     topFormRatio o (c • Ω) x = c * topFormRatio o Ω x := by
-  simp only [topFormRatio, Pi.smul_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+  simp only [topFormRatio, Pi.smul_apply, smul_apply, smul_eq_mul]
   split_ifs <;> ring
 
 omit [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)] in
@@ -219,11 +87,11 @@ theorem eq_topFormRatio_smul_riemannianVolumeForm (o : Manifold.Orientation I M 
   have htop : ∀ η₁ η₂ : TangentSpace I x [⋀^Fin m]→L[ℝ] ℝ, η₁ b = η₂ b → η₁ = η₂ := by
     intro η₁ η₂ h
     have h0 : (η₁ - η₂) b.toBasis = 0 := by
-      simp only [ContinuousAlternatingMap.sub_apply, OrthonormalBasis.coe_toBasis, h, sub_self]
+      simp only [sub_apply, OrthonormalBasis.coe_toBasis, h, sub_self]
     exact sub_eq_zero.mp ((ContinuousAlternatingMap.map_basis_eq_zero_iff (η₁ - η₂) b.toBasis).mp
       h0)
   refine htop _ _ ?_
-  rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+  rw [smul_apply, smul_eq_mul]
   dsimp only [topFormRatio]
   split_ifs with h
   · rw [riemannianVolumeForm_apply_orthonormal o x b h, mul_one]
@@ -237,7 +105,7 @@ theorem topFormRatio_eq_apply_of_orthonormal (o : Manifold.Orientation I M (Fin 
     topFormRatio o Ω x = Ω x b := by
   have h := congrArg (fun (η : TangentSpace I x [⋀^Fin m]→L[ℝ] ℝ) ↦ η b)
     (eq_topFormRatio_smul_riemannianVolumeForm o Ω x)
-  rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+  rw [smul_apply, smul_eq_mul,
     riemannianVolumeForm_apply_orthonormal o x b hb, mul_one] at h
   exact h.symm
 
@@ -276,7 +144,7 @@ theorem continuous_topFormRatio (o : Manifold.Orientation I M (Fin m))
   have hval := congrArg (fun (η : TangentSpace I y [⋀^Fin m]→L[ℝ] ℝ) ↦
       η (fun i ↦ Riemannian.Tensor.chartLocalFrame (I := I) x (σ.symm i) y))
     (eq_topFormRatio_smul_riemannianVolumeForm o Ω y)
-  rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul, hy] at hval
+  rw [smul_apply, smul_eq_mul, hy] at hval
   have hdne : c * chartVolumeDensity (I := I) x y ≠ 0 :=
     mul_ne_zero hcne (chartVolumeDensity_pos (I := I) x hys).ne'
   change (Ω y (fun i ↦ Riemannian.Tensor.chartLocalFrame (I := I) x (σ.symm i) y)) /
@@ -294,7 +162,8 @@ theorem integralTopForm_eq_integral_topFormRatio [CompactSpace M]
   have heq : Ω = fun x ↦ topFormRatio o Ω x • riemannianVolumeForm o x :=
     funext fun x ↦ eq_topFormRatio_smul_riemannianVolumeForm o Ω x
   conv_lhs => rw [heq]
-  exact integralTopForm_smul_riemannianVolumeForm_eq_integral o (continuous_topFormRatio o hΩ)
+  exact integralTopForm_smul_riemannianVolumeForm o (continuous_topFormRatio o hΩ)
+    (HasCompactSupport.of_compactSpace _)
 
 end VolumeIntegration
 
@@ -389,7 +258,7 @@ private theorem isDiagTwoForm_eq_sum [FiniteDimensional ℝ V] [IsTopologicalAdd
   have hLR : mkBilin η = mkBilin θ := b.ext fun p ↦ b.ext fun q ↦ by
     rcases p with ⟨j, a⟩; rcases q with ⟨k, c⟩
     change η ![b (j, a), b (k, c)] = θ ![b (j, a), b (k, c)]
-    simp only [θ, ContinuousAlternatingMap.sum_apply, ContinuousAlternatingMap.smul_apply,
+    simp only [θ, sum_apply, smul_apply,
       smul_eq_mul, pairedWedge_basisCoordOneForm_apply, Module.Basis.coord_apply,
       Module.Basis.repr_self, Finsupp.single_apply, Prod.mk.injEq]
     fin_cases a <;> fin_cases c <;> simp only [Fin.zero_eta, Fin.mk_one]
@@ -403,8 +272,8 @@ private theorem isDiagTwoForm_eq_sum [FiniteDimensional ℝ V] [IsTopologicalAdd
         symm
         refine Finset.sum_eq_zero fun i _ ↦ ?_
         by_cases hij : i = j
-        · subst hij; simp [Ne.symm hjk]
-        · simp [Ne.symm hij]
+        · subst hij; simp [hjk]
+        · simp [hij]
     · have hskew : η ![b (j, 1), b (k, 0)] = -η ![b (k, 0), b (j, 1)] := by
         have h := η.map_swap ![b (k, 0), b (j, 1)] (show (0 : Fin 2) ≠ 1 by decide)
         change η.toAlternatingMap ![b (j, 1), b (k, 0)] = -η.toAlternatingMap ![b (k, 0), b (j, 1)]
@@ -418,8 +287,8 @@ private theorem isDiagTwoForm_eq_sum [FiniteDimensional ℝ V] [IsTopologicalAdd
         symm
         refine Finset.sum_eq_zero fun i _ ↦ ?_
         by_cases hik : i = k
-        · subst hik; simp [Ne.symm hkj]
-        · simp [Ne.symm hik]
+        · subst hik; simp [hkj]
+        · simp [hik]
     · simp [hη.2.1 j k]
   ext w
   rw [show w = ![w 0, w 1] from (FinVec.etaExpand_eq w).symm]
@@ -484,9 +353,9 @@ theorem pairedWedge_isDiag_apply_interleave [FiniteDimensional ℝ V] [IsTopolog
         (interleave b ∘ Fin.cast (by omega : 2 + 2 * m = 2 * (m + 1))) =
       ∑ i : Fin (m + 1), ν i * Ω (interleave fun p : Fin m × Fin 2 ↦ b (i.succAbove p.1, p.2)) := by
   have hηsum := isDiagTwoForm_eq_sum b hη
-  rw [hηsum, ContinuousAlternatingMap.pairedWedge_sum_left, ContinuousAlternatingMap.sum_apply]
+  rw [hηsum, ContinuousAlternatingMap.pairedWedge_sum_left, sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [ContinuousAlternatingMap.pairedWedge_smul_left, ContinuousAlternatingMap.smul_apply,
+  rw [ContinuousAlternatingMap.pairedWedge_smul_left, smul_apply,
     smul_eq_mul]
   congr 1
   set ψ := ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
@@ -519,10 +388,10 @@ theorem pairedWedge_isDiag_apply_interleave [FiniteDimensional ℝ V] [IsTopolog
       Equiv.prodCongr_apply]
     set q := finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 (m + 1))
       (Fin.cast (by omega : 2 + 2 * m = 2 * (m + 1)) r))
-    have hq_val : 2 * q.1.1 + q.2.1 = r.1 := by
-      have h1 : (finProdFinEquiv q).1 = r.1 := by
+    have hq_val : 2 * q.1.val + q.2.val = r.val := by
+      have h1 : (finProdFinEquiv q).val = r.val := by
         rw [finProdFinEquiv.apply_symm_apply]; rfl
-      change q.2.1 + 2 * q.1.1 = r.1 at h1
+      change q.2.val + 2 * q.1.val = r.val at h1
       omega
     rcases q with ⟨j, a⟩
     dsimp only at hq_val
@@ -541,31 +410,31 @@ theorem pairedWedge_isDiag_apply_interleave [FiniteDimensional ℝ V] [IsTopolog
     | zero =>
       simp only [Fin.val_zero] at hq_val
       fin_cases a
-      · have hr0 : r.1 = 0 := by dsimp at hq_val; omega
+      · have hr0 : r.val = 0 := by dsimp at hq_val; omega
         have hrf : Fin.cast (by omega : 2 + 2 * m = 2 * m + 1 + 1) r = 0 := Fin.ext hr0
         rw [moveToFrontPerm_zero, Fin.cast_cast, hrf]; rfl
-      · have hr1 : r.1 = 1 := by
+      · have hr1 : r.val = 1 := by
           dsimp at hq_val; omega
         have hrf : Fin.cast (by omega : 2 + 2 * m = 2 * m + 1 + 1) r = 1 := Fin.ext (by
-          change r.1 = 1 % (2 * m + 1 + 1)
+          change r.val = 1 % (2 * m + 1 + 1)
           rw [Nat.mod_eq_of_lt (by omega)]; exact hr1)
         rw [moveToFrontPerm_zero, Fin.cast_cast, hrf]; rfl
     | succ j' =>
       simp only [Fin.val_succ] at hq_val
-      have hj' : j'.1 < m := j'.isLt
-      have ha : a.1 < 2 := a.isLt
-      have hr2 : r.1 = 2 * j'.1 + a.1 + 2 := by omega
-      have hlt : 2 * j'.1 + a.1 < 2 * m := by omega
+      have hj' : j'.val < m := j'.isLt
+      have ha : a.val < 2 := a.isLt
+      have hr2 : r.val = 2 * j'.val + a.val + 2 := by omega
+      have hlt : 2 * j'.val + a.val < 2 * m := by omega
       have hrf : Fin.cast (by omega : 2 + 2 * m = 2 * m + 1 + 1) r =
-          Fin.succ (Fin.succ ⟨2 * j'.1 + a.1, hlt⟩) := Fin.ext (by simp [hr2])
+          Fin.succ (Fin.succ ⟨2 * j'.val + a.val, hlt⟩) := Fin.ext (by simp [hr2])
       rw [moveToFrontPerm_succ, Fin.cast_cast, hrf]
       change b (i.succAbove j', a) =
-        b' (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 m) ⟨2 * j'.1 + a.1, hlt⟩))
-      have hpair : finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 m) ⟨2 * j'.1 + a.1, hlt⟩) =
+        b' (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 m) ⟨2 * j'.val + a.val, hlt⟩))
+      have hpair : finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 m) ⟨2 * j'.val + a.val, hlt⟩) =
           (j', a) := by
         apply finProdFinEquiv.injective
         rw [finProdFinEquiv.apply_symm_apply]
-        ext; change 2 * j'.1 + a.1 = a.1 + 2 * j'.1; omega
+        ext; change 2 * j'.val + a.val = a.val + 2 * j'.val; omega
       rw [hpair]
   rw [hcomp]
   have hassoc := ContinuousAlternatingMap.pairedWedge_assoc
@@ -597,18 +466,18 @@ theorem pairedWedge_isDiag_apply_interleave [FiniteDimensional ℝ V] [IsTopolog
     generalize h : Fin.cast (Nat.add_comm 1 (1 + 2 * m)) r = k
     cases k using Fin.cases with
     | zero =>
-      have hr : r.1 = 0 := by have := congrArg Fin.val h; simpa using this
+      have hr : r.val = 0 := by have := congrArg Fin.val h; simpa using this
       have hc : Fin.cast (by omega : 1 + (1 + 2 * m) = 2 * m + 1 + 1) r = 0 := Fin.ext hr
       rw [hc, Matrix.cons_val_zero, Matrix.cons_val_zero]
     | succ r' =>
-      have hr : r.1 = r'.1 + 1 := by have := congrArg Fin.val h; simpa using this
+      have hr : r.val = r'.val + 1 := by have := congrArg Fin.val h; simpa using this
       have hc : Fin.cast (by omega : 1 + (1 + 2 * m) = 2 * m + 1 + 1) r =
           (Fin.cast (Nat.add_comm 1 (2 * m)) r').succ := Fin.ext (by simp [hr])
       rw [hc, Matrix.cons_val_succ, Matrix.cons_val_succ]
       rfl
   rw [hcast1, ContinuousAlternatingMap.pairedWedge_apply_vecCons_of_forall]
   · have hcoord (p q : Fin (m + 1) × Fin 2) :
-        basisCoordOneForm b p ![b q] = if q = p then 1 else 0 := by
+        basisCoordOneForm b p ![b q] = if p = q then 1 else 0 := by
       simp only [basisCoordOneForm, ContinuousAlternatingMap.ofSubsingleton_apply_apply,
         LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply, Matrix.cons_val_zero,
         Module.Basis.repr_self, Finsupp.single_apply]
@@ -629,7 +498,7 @@ theorem pairedWedge_isDiag_apply_interleave [FiniteDimensional ℝ V] [IsTopolog
     · simp only [Matrix.cons_val_zero, basisCoordOneForm,
         ContinuousAlternatingMap.ofSubsingleton_apply_apply,
         LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply, Module.Basis.repr_self,
-        Finsupp.single_apply, Prod.mk.injEq, one_ne_zero, and_false, ite_false]
+        Finsupp.single_apply, Prod.mk.injEq, zero_ne_one, and_false, ite_false]
     · intro r'
       simp only [Matrix.cons_val_succ, interleave, b']
       change basisCoordOneForm b (i, 0) ![b (i.succAbove _, _)] = 0
@@ -649,10 +518,10 @@ private lemma comp_finProdFinEquiv_symm_succ {m : ℕ} (b : Fin (m + 1) × Fin 2
               (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 m) r)).2))) := by
   funext r
   set q := finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 (m + 1)) r)
-  have hq : 2 * q.1.1 + q.2.1 = r.1 := by
-    have h1 : (finProdFinEquiv q).1 = r.1 := by
+  have hq : 2 * q.1.val + q.2.val = r.val := by
+    have h1 : (finProdFinEquiv q).val = r.val := by
       rw [finProdFinEquiv.apply_symm_apply]; rfl
-    change q.2.1 + 2 * q.1.1 = r.1 at h1
+    change q.2.val + 2 * q.1.val = r.val at h1
     omega
   rcases q with ⟨j, a⟩
   dsimp only at hq
@@ -664,25 +533,25 @@ private lemma comp_finProdFinEquiv_symm_succ {m : ℕ} (b : Fin (m + 1) × Fin 2
       rw [hr0]; rfl
     · have hr1 : r = 1 := Fin.ext (by
         dsimp at hq
-        change r.1 = 1 % (2 * (m + 1))
+        change r.val = 1 % (2 * (m + 1))
         rw [Nat.mod_eq_of_lt (by omega)]; omega)
       rw [hr1]; rfl
   | succ j' =>
     simp only [Fin.val_succ] at hq
-    have hj' : j'.1 < m := j'.isLt
-    have ha : a.1 < 2 := a.isLt
-    have hr2 : r.1 = 2 * j'.1 + a.1 + 2 := by omega
-    have hlt : 2 * j'.1 + a.1 < 2 * m := by omega
-    have hrf : r = Fin.succ (Fin.succ ⟨2 * j'.1 + a.1, hlt⟩) := Fin.ext (by simp [hr2])
+    have hj' : j'.val < m := j'.isLt
+    have ha : a.val < 2 := a.isLt
+    have hr2 : r.val = 2 * j'.val + a.val + 2 := by omega
+    have hlt : 2 * j'.val + a.val < 2 * m := by omega
+    have hrf : r = Fin.succ (Fin.succ ⟨2 * j'.val + a.val, hlt⟩) := Fin.ext (by simp [hr2])
     rw [hrf]
     change b (j'.succ, a) =
-      b ((finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 m) ⟨2 * j'.1 + a.1, hlt⟩)).1.succ,
-        (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 m) ⟨2 * j'.1 + a.1, hlt⟩)).2)
-    have hpair : finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 m) ⟨2 * j'.1 + a.1, hlt⟩) =
+      b ((finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 m) ⟨2 * j'.val + a.val, hlt⟩)).1.succ,
+        (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 m) ⟨2 * j'.val + a.val, hlt⟩)).2)
+    have hpair : finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 m) ⟨2 * j'.val + a.val, hlt⟩) =
         (j', a) := by
       apply finProdFinEquiv.injective
       rw [finProdFinEquiv.apply_symm_apply]
-      ext; change 2 * j'.1 + a.1 = a.1 + 2 * j'.1; omega
+      ext; change 2 * j'.val + a.val = a.val + 2 * j'.val; omega
     rw [hpair]
 
 /-- The `n`-th wedge power of a diagonal `2`-form `η` with eigenvalues `ν` evaluates to

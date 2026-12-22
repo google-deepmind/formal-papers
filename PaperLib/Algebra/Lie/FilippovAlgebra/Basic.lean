@@ -4,7 +4,7 @@ public import PaperLib.Algebra.Lie.NambuPoisson.Lie3
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.Algebra.Lie.ExteriorPower
 public import TauCeti.LinearAlgebra.Alternating.Derivation
-public import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
+public import Mathlib.LinearAlgebra.ExteriorPower.BaseChange
 import Mathlib.LinearAlgebra.Alternating.Uncurry.Fin
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.Matrix.Adjugate
@@ -34,6 +34,11 @@ every slot `k : Fin n`.
   `FilippovAlgebra.baseChangeHom`, `FilippovHom.baseChange`, `FilippovAlgebra.ofLieAlgebra`,
   `ToLieAlgebra`, `FilippovAlgebra.ofIsLie3Algebra`, `FilippovAlgebra.toIsLie3Algebra`,
   `ToLie3Algebra`, `FilippovAlgebra.detBracket`, `DetFilippov`, `DetFilippov.exists_bracket_ne_zero`
+
+## References
+
+* Shuai Hou, Yunhe Sheng, *Reynolds $n$-Lie algebras and NS-$n$-Lie algebras*, arXiv:2108.04407
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -491,7 +496,7 @@ def ofLinearEquiv {R : Type*} {n : ℕ} {L₁ L₂ : Type*} [CommRing R]
   bracket := e.toLinearMap.compAlternatingMap ((bracket R).compLinearMap e.symm.toLinearMap)
   filippov_top x y k := by
     simp only [LinearMap.compAlternatingMap_apply, AlternatingMap.compLinearMap_apply,
-      LinearEquiv.coe_coe, comp_update ⇑e.symm, e.symm_apply_apply]
+      LinearEquiv.coe_toLinearMap, comp_update ⇑e.symm, e.symm_apply_apply]
     have hy : (fun i ↦ e.symm (y i)) = e.symm ∘ y := rfl
     rw [hy, filippov R (e.symm ∘ x) (e.symm ∘ y) k, map_sum]; rfl
 
@@ -722,13 +727,13 @@ noncomputable instance instTensorProduct [FilippovAlgebra R n L] :
   bracket :=
     exteriorPower.alternatingMapLinearEquiv.symm
       (((exteriorBracket R n L).baseChange S).comp
-        (TauCeti.exteriorPower.equivBaseChange S n).toLinearMap)
+        (exteriorPower.baseChangeEquiv R L S n).symm.toLinearMap)
   filippov_top x y k := by
     rcases n with _ | m; · exact k.elim0
     set ω : (S ⊗[R] L) [⋀^Fin (m + 1)]→ₗ[S] (S ⊗[R] L) :=
       exteriorPower.alternatingMapLinearEquiv.symm
         (((exteriorBracket R (m + 1) L).baseChange S).comp
-          (TauCeti.exteriorPower.equivBaseChange S (m + 1)).toLinearMap)
+          (exteriorPower.baseChangeEquiv R L S (m + 1)).symm.toLinearMap)
     have hω (z : Fin (m + 1) → L) :
         ω (fun j ↦ (1 : S) ⊗ₜ[R] z j) = (1 : S) ⊗ₜ[R] bracket R z := by simp [ω]
     suffices hsnoc : ∀ x' : Fin m → S ⊗[R] L, ω (Fin.snoc x' (ω y)) =
@@ -772,7 +777,7 @@ noncomputable instance instTensorProduct [FilippovAlgebra R n L] :
 @[simp] theorem bracket_tmul [FilippovAlgebra R n L] (s : Fin n → S) (x : Fin n → L) :
     bracket S (fun i ↦ s i ⊗ₜ[R] x i) = (∏ i : Fin n, s i) ⊗ₜ[R] bracket R x := by
   change (exteriorPower.alternatingMapLinearEquiv.symm (((exteriorBracket R n L).baseChange S).comp
-    (TauCeti.exteriorPower.equivBaseChange S n).toLinearMap)) (fun i ↦ s i ⊗ₜ[R] x i) = _
+    (exteriorPower.baseChangeEquiv R L S n).symm.toLinearMap)) (fun i ↦ s i ⊗ₜ[R] x i) = _
   simp
 
 /-- Evaluating the scalar-extended bracket on pure unit-scalar tensors `1 ⊗ₜ x i`. -/

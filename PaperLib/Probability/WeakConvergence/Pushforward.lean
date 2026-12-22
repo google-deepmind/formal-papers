@@ -7,6 +7,7 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.ContinuousMap.Bounded.Normed
+import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
 # Weak Convergence of Pushforwards Along Compactly Converging Maps
@@ -15,11 +16,7 @@ This module proves that weak convergence of Borel probability measures on an ope
 proper metric space is preserved under pushforward along continuous maps converging uniformly on
 compact subsets of `D`, along any filter:
 
-1. **Compact uniform composition (`MeasureTheory.tendstoUniformlyOn_comp_of_isCompact`)**:
-   if `f i → f₀` uniformly on a compact set `K` along an arbitrary filter `l`, `f₀` is continuous
-   on `K`, and `g` is continuous on the target metric space, then `g ∘ f i → g ∘ f₀` uniformly
-   on `K` along `l`.
-2. **Metric open-set cutoff exhaustion and pushforward stability**:
+1. **Metric open-set cutoff exhaustion and pushforward stability**:
    - `MeasureTheory.exists_cutoff_exhaustion_isOpen`: compact cutoff exhaustion of an open
      subset `D` of a proper metric space by bounded continuous functions `0 ≤ χ k ≤ 1`.
    - `MeasureTheory.ProbabilityMeasure.tendsto_map_of_tendstoUniformlyOn_compact`: if
@@ -36,12 +33,17 @@ compact subsets of `D`, along any filter:
 
 ## Main declarations
 
-* `MeasureTheory.tendstoUniformlyOn_comp_of_isCompact`
 * `MeasureTheory.exists_cutoff_exhaustion_isOpen`
 * `MeasureTheory.ProbabilityMeasure.tendsto_map_of_tendstoUniformlyOn_compact`
 * `MeasureTheory.ProbabilityMeasure.tendsto_map_of_tendstoUniformlyOn_compact_subset`
 * `MeasureTheory.ProbabilityMeasure.tendsto_map_of_tendstoUniformlyOn_compact_univ`
 * `MeasureTheory.ProbabilityMeasure.tendsto_map_prod_of_tendstoUniformlyOn_compact`
+
+## References
+
+* Hiroki Kondo, Sachiko Nakajima, Makiko Sasada, *Ultra-Discretization of Yang-Baxter Maps,
+  Probability Distributions and Independence Preserving Property*, arXiv:2504.21359 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -50,56 +52,6 @@ open Filter
 open scoped BoundedContinuousFunction Topology
 
 namespace MeasureTheory
-
-/-- Post-composing a family of maps converging uniformly on a compact set `K` along an arbitrary
-filter `l` with a continuous map `g` preserves uniform convergence on `K`. -/
-theorem tendstoUniformlyOn_comp_of_isCompact {ι X Y Z : Type*}
-    [TopologicalSpace X] [MetricSpace Y] [MetricSpace Z] {l : Filter ι}
-    {K : Set X} (hK : IsCompact K) {f : ι → X → Y} {f₀ : X → Y}
-    (hf₀ : ContinuousOn f₀ K) (hlim : TendstoUniformlyOn f f₀ l K)
-    {g : Y → Z} (hg : Continuous g) :
-    TendstoUniformlyOn (fun i x ↦ g (f i x)) (fun x ↦ g (f₀ x)) l K := by
-  rw [Metric.tendstoUniformlyOn_iff] at hlim ⊢
-  intro ε hε
-  rcases K.eq_empty_or_nonempty with rfl | hKne
-  · exact Eventually.of_forall fun _ _ hx ↦ False.elim hx
-  choose r hr_pos hr_bound using
-    fun y : Y ↦ Metric.continuousAt_iff.mp (hg.continuousAt (x := y)) (ε / 2) (half_pos hε)
-  have hcover : ∀ x : K, ∃ U : Set X, IsOpen U ∧ x.1 ∈ U ∧
-      ∀ x' ∈ U ∩ K, dist (f₀ x') (f₀ x.1) < r (f₀ x.1) / 2 := fun x ↦ by
-    obtain ⟨U, hU_open, hxU, hUf⟩ :=
-      mem_nhdsWithin.mp (hf₀ x.1 x.2 (Metric.ball_mem_nhds (f₀ x.1) (half_pos (hr_pos (f₀ x.1)))))
-    exact ⟨U, hU_open, hxU, fun x' hx' ↦ Metric.mem_ball.mp (hUf hx')⟩
-  choose U hU_open hxU hUf using hcover
-  obtain ⟨t, ht⟩ := hK.elim_finite_subcover U hU_open
-    fun y hy ↦ Set.mem_iUnion.mpr ⟨⟨y, hy⟩, hxU ⟨y, hy⟩⟩
-  have ht_ne : t.Nonempty := by
-    obtain ⟨y₀, hy₀⟩ := hKne
-    obtain ⟨x₀, hx₀t, _⟩ := Set.mem_iUnion₂.mp (ht hy₀)
-    exact ⟨x₀, hx₀t⟩
-  set δ : ℝ := t.inf' ht_ne fun x ↦ r (f₀ x.1) / 2
-  have hδ_pos : 0 < δ :=
-    (Finset.lt_inf'_iff ht_ne).mpr fun x _ ↦ half_pos (hr_pos (f₀ x.1))
-  filter_upwards [hlim δ hδ_pos] with i hi x' hx'
-  obtain ⟨x, hxt, hx'U⟩ := Set.mem_iUnion₂.mp (ht hx')
-  have h1 : dist (f₀ x') (f₀ x.1) < r (f₀ x.1) / 2 := hUf x x' (Set.mem_inter hx'U hx')
-  have h2 : dist (g (f₀ x')) (g (f₀ x.1)) < ε / 2 :=
-    hr_bound (f₀ x.1) (lt_trans h1 (half_lt_self (hr_pos (f₀ x.1))))
-  have h3 : dist (f i x') (f₀ x.1) < r (f₀ x.1) := by
-    calc dist (f i x') (f₀ x.1)
-        ≤ dist (f i x') (f₀ x') + dist (f₀ x') (f₀ x.1) := dist_triangle _ _ _
-      _ = dist (f₀ x') (f i x') + dist (f₀ x') (f₀ x.1) := by rw [dist_comm]
-      _ < δ + r (f₀ x.1) / 2 := add_lt_add (hi x' hx') h1
-      _ ≤ r (f₀ x.1) / 2 + r (f₀ x.1) / 2 :=
-          add_le_add (Finset.inf'_le (fun y : K ↦ r (f₀ y.1) / 2) hxt) le_rfl
-      _ = r (f₀ x.1) := add_halves _
-  have h4 : dist (g (f i x')) (g (f₀ x.1)) < ε / 2 := hr_bound (f₀ x.1) h3
-  calc dist (g (f₀ x')) (g (f i x'))
-      ≤ dist (g (f₀ x')) (g (f₀ x.1)) + dist (g (f₀ x.1)) (g (f i x')) := dist_triangle _ _ _
-    _ = dist (g (f₀ x')) (g (f₀ x.1)) + dist (g (f i x')) (g (f₀ x.1)) := by
-        rw [dist_comm (g (f₀ x.1))]
-    _ < ε / 2 + ε / 2 := add_lt_add h2 h4
-    _ = ε := add_halves ε
 
 /-- Every open subset `D` of a proper metric space `E` admits a sequence of compact subsets
 `K k ⊆ D` and bounded continuous cutoff functions `χ k : E →ᵇ ℝ` with `0 ≤ χ k ≤ 1`,
@@ -139,7 +91,7 @@ theorem exists_cutoff_exhaustion_isOpen {E : Type*} [MetricSpace E] [ProperSpace
       have hmin : min (1 : ℝ) (((k : ℝ) + 1) - dist x x₀) = 1 :=
         min_eq_left (by linarith)
       rw [hmin, max_eq_right zero_le_one]
-  · have hDc_ne : Dᶜ.Nonempty := Set.nonempty_iff_ne_empty.mpr hDc
+  · have hDc_ne : Dᶜ.Nonempty := Set.ne_empty_iff_nonempty.mp hDc
     refine ⟨fun k ↦ Metric.closedBall x₀ ((k : ℝ) + 1) ∩
         {x : E | ((k : ℝ) + 1)⁻¹ ≤ Metric.infDist x Dᶜ},
       fun k ↦ BoundedContinuousFunction.ofNormedAddCommGroup
@@ -233,12 +185,12 @@ theorem tendsto_map_of_tendstoUniformlyOn_compact {ι E Y : Type*}
       exact zero_ne_one huniv
     obtain ⟨x₀⟩ := hD_ne
     obtain ⟨K, χ, hK_comp, hK_sub, hχ_nonneg, hχ_le_one, hχ_zero, hχ_lim⟩ :=
-      exists_cutoff_exhaustion_isOpen hD x₀.1
+      exists_cutoff_exhaustion_isOpen hD x₀.val
     let oneSubChi : ℕ → D →ᵇ ℝ := fun k ↦
-      BoundedContinuousFunction.ofNormedAddCommGroup (fun x : D ↦ 1 - χ k x.1)
+      BoundedContinuousFunction.ofNormedAddCommGroup (fun x : D ↦ 1 - χ k x.val)
         (by fun_prop) 1 (fun x ↦ by
-          rw [Real.norm_of_nonneg (sub_nonneg.mpr (hχ_le_one k x.1))]
-          linarith [hχ_nonneg k x.1])
+          rw [Real.norm_of_nonneg (sub_nonneg.mpr (hχ_le_one k x.val))]
+          linarith [hχ_nonneg k x.val])
     have hone_lim : Tendsto (fun k ↦ ∫ x : D, oneSubChi k x ∂(μ : Measure D)) atTop (𝓝 0) := by
       have hzero_int : (∫ _ : D, (0 : ℝ) ∂(μ : Measure D)) = 0 :=
         integral_zero (α := D) (G := ℝ)
@@ -247,17 +199,18 @@ theorem tendsto_map_of_tendstoUniformlyOn_compact {ι E Y : Type*}
         (fun k ↦ (oneSubChi k).continuous.aestronglyMeasurable) (integrable_const (1 : ℝ))
         (fun k ↦ ae_of_all _ fun x ↦ by
           simp only [oneSubChi, BoundedContinuousFunction.coe_ofNormedAddCommGroup,
-            Real.norm_of_nonneg (sub_nonneg.mpr (hχ_le_one k x.1))]
-          linarith [hχ_nonneg k x.1])
+            Real.norm_of_nonneg (sub_nonneg.mpr (hχ_le_one k x.val))]
+          linarith [hχ_nonneg k x.val])
         (ae_of_all _ fun x ↦ by
           simp only [oneSubChi, BoundedContinuousFunction.coe_ofNormedAddCommGroup]
-          simpa only [sub_self] using (tendsto_const_nhds (x := (1 : ℝ))).sub (hχ_lim x.1 x.2))
+          simpa only [sub_self] using (tendsto_const_nhds (x :=
+            (1 : ℝ))).sub (hχ_lim x.val x.property))
     set M : ℝ := ‖g‖ + 1
     have hM_pos : 0 < M := by positivity
     obtain ⟨k, hk⟩ := (Metric.tendsto_nhds.mp hone_lim (ε / (8 * M)) (by positivity)).exists
     have hk_bound : ∫ x : D, oneSubChi k x ∂(μ : Measure D) < ε / (8 * M) := by
       have hnn : 0 ≤ ∫ x : D, oneSubChi k x ∂(μ : Measure D) :=
-        integral_nonneg fun x ↦ sub_nonneg.mpr (hχ_le_one k x.1)
+        integral_nonneg fun x ↦ sub_nonneg.mpr (hχ_le_one k x.val)
       rw [Real.dist_eq, sub_zero, abs_of_nonneg hnn] at hk
       exact hk
     have hμ_chi : ∀ᶠ i in l, ∫ x : D, oneSubChi k x ∂(μs i : Measure D) < ε / (4 * M) := by
@@ -274,8 +227,8 @@ theorem tendsto_map_of_tendstoUniformlyOn_compact {ι E Y : Type*}
     set KD : Set D := ((↑) : D → E) ⁻¹' K k
     have hKD_comp : IsCompact KD :=
       Topology.IsInducing.subtypeVal.isCompact_preimage' (hK_comp k) (by simpa using hK_sub k)
-    have hcomp_unif := tendstoUniformlyOn_comp_of_isCompact hKD_comp hf₀.continuousOn
-      (hf_lim KD hKD_comp) g.continuous
+    have hcomp_unif := (hKD_comp.image_of_continuousOn hf₀.continuousOn).comp_tendstoUniformlyOn
+      (fun _ _ ↦ g.continuous.continuousAt) (hf_lim KD hKD_comp)
     have hunif_ev : ∀ᶠ i in l, ∀ x ∈ KD, dist (g (f₀ x)) (g (f i x)) < ε / 2 :=
       (Metric.tendstoUniformlyOn_iff.mp hcomp_unif) (ε / 2) (half_pos hε)
     filter_upwards [hμ_chi, hunif_ev] with i hi_chi hi_unif
@@ -294,21 +247,21 @@ theorem tendsto_map_of_tendstoUniformlyOn_compact {ι E Y : Type*}
         fun x ↦ ?_)
       simp only [Real.norm_eq_abs, oneSubChi, BoundedContinuousFunction.coe_ofNormedAddCommGroup]
       have hsplit : |g (f i x) - g (f₀ x)| =
-          χ k x.1 * |g (f i x) - g (f₀ x)| + (1 - χ k x.1) * |g (f i x) - g (f₀ x)| := by
+          χ k x.val * |g (f i x) - g (f₀ x)| + (1 - χ k x.val) * |g (f i x) - g (f₀ x)| := by
         ring
       rw [hsplit]
-      have hterm1 : χ k x.1 * |g (f i x) - g (f₀ x)| ≤ ε / 2 := by
+      have hterm1 : χ k x.val * |g (f i x) - g (f₀ x)| ≤ ε / 2 := by
         by_cases hxKD : x ∈ KD
         · have hdist : |g (f i x) - g (f₀ x)| < ε / 2 := by
             simpa only [Real.dist_eq, abs_sub_comm] using hi_unif x hxKD
-          calc χ k x.1 * |g (f i x) - g (f₀ x)|
+          calc χ k x.val * |g (f i x) - g (f₀ x)|
               ≤ 1 * (ε / 2) :=
-                mul_le_mul (hχ_le_one k x.1) hdist.le (abs_nonneg _) zero_le_one
+                mul_le_mul (hχ_le_one k x.val) hdist.le (abs_nonneg _) zero_le_one
             _ = ε / 2 := one_mul _
-        · have hxK : x.1 ∉ K k := hxKD
-          rw [hχ_zero k x.1 hxK, zero_mul]
+        · have hxK : x.val ∉ K k := hxKD
+          rw [hχ_zero k x.val hxK, zero_mul]
           exact (half_pos hε).le
-      have hterm2 : (1 - χ k x.1) * |g (f i x) - g (f₀ x)| ≤ 2 * M * (1 - χ k x.1) := by
+      have hterm2 : (1 - χ k x.val) * |g (f i x) - g (f₀ x)| ≤ 2 * M * (1 - χ k x.val) := by
         have hfg : |g (f i x) - g (f₀ x)| ≤ 2 * M := by
           calc |g (f i x) - g (f₀ x)|
               ≤ |g (f i x)| + |g (f₀ x)| := abs_sub _ _
@@ -316,7 +269,7 @@ theorem tendsto_map_of_tendstoUniformlyOn_compact {ι E Y : Type*}
                 add_le_add (g.norm_coe_le_norm (f i x)) (g.norm_coe_le_norm (f₀ x))
             _ ≤ 2 * M := by linarith
         rw [mul_comm (2 * M)]
-        exact mul_le_mul_of_nonneg_left hfg (sub_nonneg.mpr (hχ_le_one k x.1))
+        exact mul_le_mul_of_nonneg_left hfg (sub_nonneg.mpr (hχ_le_one k x.val))
       exact add_le_add hterm1 hterm2
     have hrhs_lt : ∫ x : D, (ε / 2 + 2 * M * oneSubChi k x) ∂(μs i : Measure D) < ε := by
       rw [integral_add (integrable_const (ε / 2)) ((oneSubChi k).integrable _ |>.const_mul (2 * M)),
@@ -352,10 +305,10 @@ theorem tendsto_map_of_tendstoUniformlyOn_compact_subset {ι E Y : Type*}
     (hf_lim : ∀ K : Set E, IsCompact K → K ⊆ D → TendstoUniformlyOn f f₀ l ((↑) ⁻¹' K)) :
     Tendsto (fun i ↦ (μs i).map (f i)) l (𝓝 (μ.map f₀)) := by
   refine tendsto_map_of_tendstoUniformlyOn_compact hD hμ hf hf₀ fun KD hKD ↦ ?_
-  have himg_comp : IsCompact (((↑) : D → E) '' KD) := hKD.image continuous_subtype_val
+  have himg_comp : IsCompact (((↑) : D → E) '' KD) := hKD.image continuous_subtypeVal
   have himg_sub : ((↑) : D → E) '' KD ⊆ D := by
     rintro _ ⟨x, -, rfl⟩
-    exact x.2
+    exact x.property
   exact (hf_lim _ himg_comp himg_sub).mono (Set.subset_preimage_image _ _)
 
 /-- Global version of `tendsto_map_of_tendstoUniformlyOn_compact` on `ProbabilityMeasure E` for a

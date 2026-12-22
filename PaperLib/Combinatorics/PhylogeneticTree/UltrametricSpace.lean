@@ -21,6 +21,7 @@ pendant leaf lengths and strictly positive internal branch lengths.
 
 - `PhylogeneticTree.IsDissimilarityMap`, `PhylogeneticTree.IsThreePointUltrametric`,
   `PhylogeneticTree.isThreePointUltrametric_iff_three_point`,
+  `PhylogeneticTree.shiftDist`, `PhylogeneticTree.IsThreePointUltrametric.shiftDist`,
   `PhylogeneticTree.isThreePointUltrametric_add_offDiag`,
   `PhylogeneticTree.isThreePointUltrametric_tropSup'`,
   `PhylogeneticTree.isThreePointUltrametric_tropMinNeg'`
@@ -41,7 +42,13 @@ pendant leaf lengths and strictly positive internal branch lengths.
   `PhylogeneticTree.EquidistantTree.treeDist_eq_sum_edges_of_isPath`,
   `PhylogeneticTree.EquidistantTree.isThreePointUltrametric_treeDist`,
   `PhylogeneticTree.EquidistantTree.hasRootedTriple_treeDist_iff`,
-  `PhylogeneticTree.EquidistantTree.shiftInternalHeight`
+  `PhylogeneticTree.EquidistantTree.shiftInternalHeight`,
+  `PhylogeneticTree.EquidistantTree.shiftInternalHeight_treeDist`
+
+## References
+
+* Shelby Cox, Mark Curiel, *The tropical polytope is the set of all weighted tropical
+  Fermat-Weber points*, arXiv:2310.07732 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -175,14 +182,48 @@ theorem isThreePointUltrametric_of_offDiag_eq_add {d d' : ι → ι → ℝ}
   rw [h i k hik, h i j hij, h j k hjk, max_add_add_right]
   exact add_le_add (hd.triangle_max_of_ne hij hik hjk) le_rfl
 
+/-- Shift all off-diagonal values of `d` by `c : ℝ`, preserving `0` on the diagonal. -/
+@[expose] def shiftDist [DecidableEq ι] (d : ι → ι → ℝ) (c : ℝ) (a b : ι) : ℝ :=
+  if a = b then 0 else d a b + c
+
+theorem shiftDist_def [DecidableEq ι] (d : ι → ι → ℝ) (c : ℝ) (a b : ι) :
+    shiftDist d c a b = if a = b then 0 else d a b + c := rfl
+
+@[simp, grind =] theorem shiftDist_self [DecidableEq ι] (d : ι → ι → ℝ) (c : ℝ) (a : ι) :
+    shiftDist d c a a = 0 := by simp [shiftDist]
+
+@[simp, grind =] theorem shiftDist_of_ne [DecidableEq ι] (d : ι → ι → ℝ) (c : ℝ) {a b : ι}
+    (hab : a ≠ b) : shiftDist d c a b = d a b + c := by simp [shiftDist, hab]
+
+theorem shiftDist_zero [DecidableEq ι] {d : ι → ι → ℝ} (hdiag : ∀ a, d a a = 0) :
+    shiftDist d 0 = d := by ext a b; by_cases hab : a = b <;> simp [hab, hdiag]
+
+theorem shiftDist_shiftDist [DecidableEq ι] (d : ι → ι → ℝ) (c₁ c₂ : ℝ) :
+    shiftDist (shiftDist d c₁) c₂ = shiftDist d (c₁ + c₂) := by
+  ext a b; by_cases hab : a = b <;> simp [hab, add_assoc]
+
+/-- Off-diagonal shifting preserves `IsThreePointUltrametric` unconditionally. -/
+theorem IsThreePointUltrametric.shiftDist [DecidableEq ι] {d : ι → ι → ℝ}
+    (hd : IsThreePointUltrametric d) (c : ℝ) :
+    IsThreePointUltrametric (PhylogeneticTree.shiftDist d c) := by
+  refine isThreePointUltrametric_of_offDiag_eq_add hd ⟨fun i ↦ by simp, fun i j ↦ ?_⟩ c
+    fun a b hab ↦ by simp [hab]
+  by_cases hij : i = j <;> [simp [hij]; simp [hij, Ne.symm hij, hd.symm i j]]
+
+theorem isThreePointUltrametric_shiftDist_iff [DecidableEq ι] (d : ι → ι → ℝ) (c : ℝ)
+    (hdiag : ∀ a, d a a = 0) :
+    IsThreePointUltrametric (shiftDist d c) ↔ IsThreePointUltrametric d :=
+  ⟨fun h ↦ by
+    have h0 := h.shiftDist (-c)
+    rwa [shiftDist_shiftDist, add_neg_cancel, shiftDist_zero hdiag] at h0,
+   fun hd ↦ hd.shiftDist c⟩
+
 /-- Shifting all off-diagonal entries of a three-point ultrametric by any real constant `c`
 preserves the three-point ultrametric property unconditionally. -/
 theorem isThreePointUltrametric_add_offDiag [DecidableEq ι] {d : ι → ι → ℝ}
     (hd : IsThreePointUltrametric d) (c : ℝ) :
-    IsThreePointUltrametric (fun i j ↦ if i = j then 0 else d i j + c) := by
-  refine isThreePointUltrametric_of_offDiag_eq_add hd ⟨fun i ↦ by simp, fun i j ↦ ?_⟩ c
-    fun a b hab ↦ by simp [hab]
-  by_cases hij : i = j <;> [simp [hij]; simp [hij, Ne.symm hij, hd.symm i j]]
+    IsThreePointUltrametric (fun i j ↦ if i = j then 0 else d i j + c) :=
+  hd.shiftDist c
 
 /-- Nonnegative scalar multiplication preserves three-point ultrametrics. -/
 theorem isThreePointUltrametric_smul {d : ι → ι → ℝ} (hd : IsThreePointUltrametric d)
@@ -463,11 +504,16 @@ theorem hasRootedTriple_iff_of_offDiag_eq_add {d d' : ι → ι → ℝ} (c : �
     have h1 := h i j hij <;> have h2 := h i k hik <;> have h3 := h j k hjk <;>
     exact ⟨hij, hik, hjk, by linarith, by linarith⟩
 
+/-- Rooted triples are invariant under `shiftDist`. -/
+theorem hasRootedTriple_shiftDist [DecidableEq ι] (d : ι → ι → ℝ) (c : ℝ) (i j k : ι) :
+    HasRootedTriple (shiftDist d c) i j k ↔ HasRootedTriple d i j k :=
+  hasRootedTriple_iff_of_offDiag_eq_add c (fun _ _ hab ↦ shiftDist_of_ne d c hab) i j k
+
 /-- Rooted triples are invariant under adding a constant `c` off the diagonal. -/
 theorem hasRootedTriple_add_offDiag [DecidableEq ι] (d : ι → ι → ℝ) (c : ℝ) (i j k : ι) :
     HasRootedTriple (fun a b ↦ if a = b then 0 else d a b + c) i j k ↔
       HasRootedTriple d i j k :=
-  hasRootedTriple_iff_of_offDiag_eq_add c (fun a b hab ↦ by simp [hab]) i j k
+  hasRootedTriple_shiftDist d c i j k
 
 /-- **Pareto property on max-tropical combinations**: if every summand `d r` (`r ∈ s`) displays
 the rooted triple `ij|k`, then any map `dC` agreeing off-diagonally with the max-tropical
@@ -686,18 +732,18 @@ section Basic
 variable {ι : Type u} {V : Type v} {V₁ : Type v} {V₂ : Type w}
 
 /-- The identity isomorphism on a phylogenetic tree graph. -/
-def Iso.refl (T : PhylogeneticTreeGraph ι V) : T.Iso T where
+@[expose] def Iso.refl (T : PhylogeneticTreeGraph ι V) : T.Iso T where
   graphIso := SimpleGraph.Iso.refl; map_root := rfl; map_leaf _ := rfl
 
 /-- The inverse of a phylogenetic tree graph isomorphism. -/
-def Iso.symm {T₁ : PhylogeneticTreeGraph ι V₁} {T₂ : PhylogeneticTreeGraph ι V₂}
+@[expose] def Iso.symm {T₁ : PhylogeneticTreeGraph ι V₁} {T₂ : PhylogeneticTreeGraph ι V₂}
     (e : T₁.Iso T₂) : T₂.Iso T₁ where
   graphIso := e.graphIso.symm
   map_root := e.graphIso.symm_apply_eq.mpr e.map_root.symm
   map_leaf i := e.graphIso.symm_apply_eq.mpr (e.map_leaf i).symm
 
 /-- Composition of phylogenetic tree graph isomorphisms. -/
-def Iso.trans {V₃ : Type*} {T₁ : PhylogeneticTreeGraph ι V₁}
+@[expose] def Iso.trans {V₃ : Type*} {T₁ : PhylogeneticTreeGraph ι V₁}
     {T₂ : PhylogeneticTreeGraph ι V₂} {T₃ : PhylogeneticTreeGraph ι V₃}
     (e₁ : T₁.Iso T₂) (e₂ : T₂.Iso T₃) : T₁.Iso T₃ where
   graphIso := e₁.graphIso.trans e₂.graphIso
@@ -1416,6 +1462,14 @@ theorem shiftInternalHeight_treeDist_of_ne (T : EquidistantTree ι V) (c : ℝ) 
     shiftInternalHeight_toGraph,
     T.shiftInternalHeight_height_of_notMem c (T.toGraph.lca_notMem_range_leaf_of_ne hij)]
   ring
+
+@[simp]
+theorem shiftInternalHeight_treeDist [DecidableEq ι] (T : EquidistantTree ι V) (c : ℝ) :
+    (T.shiftInternalHeight c).treeDist = shiftDist T.treeDist (2 * c) := by
+  ext i j
+  by_cases hij : i = j
+  · subst hij; simp
+  · rw [shiftInternalHeight_treeDist_of_ne T c hij, shiftDist_of_ne _ _ hij]
 
 end EquidistantTree
 

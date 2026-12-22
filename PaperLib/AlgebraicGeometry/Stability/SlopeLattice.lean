@@ -52,7 +52,7 @@ class IsModularRank {L : Type*} [Lattice L] [BoundedOrder L] (rk : L → ℕ) : 
 lemma isModularRank_iff {L : Type*} [Lattice L] [BoundedOrder L] {rk : L → ℕ} :
     IsModularRank rk ↔
       rk ⊥ = 0 ∧ StrictMono rk ∧ ∀ x y : L, rk (x ⊔ y) + rk (x ⊓ y) = rk x + rk y :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun h ↦ ⟨h.1, h.2.1, h.2.2⟩⟩
+  ⟨fun h ↦ ⟨h.rk_bot, h.strictMono, h.rk_sup_add_rk_inf⟩, fun h ↦ ⟨h.1, h.2.1, h.2.2⟩⟩
 
 namespace IsModularRank
 
@@ -94,20 +94,20 @@ lemma rk_sub_rk_inf_pos_of_not_le {x y : L} (hxy : ¬ x ≤ y) : 0 < rk x - rk (
   Nat.sub_pos_of_lt (IsModularRank.strictMono (inf_lt_left.mpr hxy))
 
 /-- Restricting a modular rank `rk` to `Set.Icc a b` (`a ≤ b`) via `z ↦ rk z.1 - rk a`. -/
-lemma icc {a b : L} [Fact (a ≤ b)] : IsModularRank (fun z : Set.Icc a b ↦ rk z.1 - rk a) where
+lemma icc {a b : L} [Fact (a ≤ b)] : IsModularRank (fun z : Set.Icc a b ↦ rk z.val - rk a) where
   rk_bot := Nat.sub_self (rk a)
   strictMono x y hxy := by
     dsimp only
-    have := IsModularRank.monotone (rk := rk) x.2.1
+    have := IsModularRank.monotone (rk := rk) x.property.1
     have := IsModularRank.strictMono (rk := rk) hxy
     omega
   rk_sup_add_rk_inf x y := by
     dsimp only [Set.Icc.coe_sup, Set.Icc.coe_inf]
-    have := IsModularRank.monotone (rk := rk) x.2.1
-    have := IsModularRank.monotone (rk := rk) y.2.1
-    have := IsModularRank.monotone (rk := rk) (le_inf x.2.1 y.2.1)
-    have := IsModularRank.monotone (rk := rk) (x.2.1.trans le_sup_left : a ≤ x.1 ⊔ y.1)
-    have := IsModularRank.rk_sup_add_rk_inf (rk := rk) x.1 y.1
+    have := IsModularRank.monotone (rk := rk) x.property.1
+    have := IsModularRank.monotone (rk := rk) y.property.1
+    have := IsModularRank.monotone (rk := rk) (le_inf x.property.1 y.property.1)
+    have := IsModularRank.monotone (rk := rk) (x.property.1.trans le_sup_left : a ≤ x.val ⊔ y.val)
+    have := IsModularRank.rk_sup_add_rk_inf (rk := rk) x.val y.val
     omega
 
 end Lattice
@@ -152,7 +152,7 @@ class IsConcaveDegree {L G : Type*} [Lattice L] [BoundedOrder L] [AddCommMonoid 
 lemma isConcaveDegree_iff {L G : Type*} [Lattice L] [BoundedOrder L] [AddCommMonoid G]
     [Preorder G] {deg : L → G} :
     IsConcaveDegree deg ↔ deg ⊥ = 0 ∧ ∀ x y : L, deg x + deg y ≤ deg (x ⊔ y) + deg (x ⊓ y) :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+  ⟨fun h ↦ ⟨h.deg_bot, h.deg_add_le_sup_inf⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
 /-- A map `deg : L → G` on a bounded lattice is a *modular degree* if `deg ⊥ = 0` and
 `deg (x ⊔ y) + deg (x ⊓ y) = deg x + deg y` for all `x, y : L`. -/
@@ -167,7 +167,7 @@ class IsModularDegree {L G : Type*} [Lattice L] [BoundedOrder L] [AddCommMonoid 
 lemma isModularDegree_iff {L G : Type*} [Lattice L] [BoundedOrder L] [AddCommMonoid G]
     {deg : L → G} :
     IsModularDegree deg ↔ deg ⊥ = 0 ∧ ∀ x y : L, deg (x ⊔ y) + deg (x ⊓ y) = deg x + deg y :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+  ⟨fun h ↦ ⟨h.deg_bot, h.deg_sup_add_deg_inf⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
 /-- Every modular degree on a bounded lattice is a concave degree. -/
 instance IsModularDegree.instIsConcaveDegree {L G : Type*} [Lattice L] [BoundedOrder L]
@@ -177,15 +177,15 @@ instance IsModularDegree.instIsConcaveDegree {L G : Type*} [Lattice L] [BoundedO
 /-- Restricting a concave degree `deg` to `Set.Icc a b` (`a ≤ b`) via `z ↦ deg z.1 - deg a`. -/
 lemma IsConcaveDegree.icc {L G : Type*} [Lattice L] [BoundedOrder L] [AddCommGroup G]
     [PartialOrder G] [IsOrderedAddMonoid G] {deg : L → G} [IsConcaveDegree deg] {a b : L}
-    [Fact (a ≤ b)] : IsConcaveDegree (fun z : Set.Icc a b ↦ deg z.1 - deg a) where
+    [Fact (a ≤ b)] : IsConcaveDegree (fun z : Set.Icc a b ↦ deg z.val - deg a) where
   deg_bot := sub_self (deg a)
   deg_add_le_sup_inf x y := by
     dsimp only [Set.Icc.coe_sup, Set.Icc.coe_inf]
-    have hc := IsConcaveDegree.deg_add_le_sup_inf (deg := deg) x.1 y.1
-    calc deg x.1 - deg a + (deg y.1 - deg a)
-        = deg x.1 + deg y.1 - (deg a + deg a) := by abel
-      _ ≤ deg (x.1 ⊔ y.1) + deg (x.1 ⊓ y.1) - (deg a + deg a) := sub_le_sub_right hc _
-      _ = deg (x.1 ⊔ y.1) - deg a + (deg (x.1 ⊓ y.1) - deg a) := by abel
+    have hc := IsConcaveDegree.deg_add_le_sup_inf (deg := deg) x.val y.val
+    calc deg x.val - deg a + (deg y.val - deg a)
+        = deg x.val + deg y.val - (deg a + deg a) := by abel
+      _ ≤ deg (x.val ⊔ y.val) + deg (x.val ⊓ y.val) - (deg a + deg a) := sub_le_sub_right hc _
+      _ = deg (x.val ⊔ y.val) - deg a + (deg (x.val ⊓ y.val) - deg a) := by abel
 
 /-- Meet-rank valuation `x ↦ (rk (x ⊓ c) : G)` is a concave degree on any bounded lattice. -/
 lemma IsConcaveDegree.of_rk_inf {L G : Type*} [Lattice L] [BoundedOrder L] [CommRing G]
@@ -208,15 +208,15 @@ lemma IsConcaveDegree.of_rk_inf {L G : Type*} [Lattice L] [BoundedOrder L] [Comm
 /-- Restricting a modular degree `deg` to `Set.Icc a b` (`a ≤ b`) via `z ↦ deg z.1 - deg a`. -/
 lemma IsModularDegree.icc {L G : Type*} [Lattice L] [BoundedOrder L] [AddCommGroup G]
     {deg : L → G} [IsModularDegree deg] {a b : L} [Fact (a ≤ b)] :
-    IsModularDegree (fun z : Set.Icc a b ↦ deg z.1 - deg a) where
+    IsModularDegree (fun z : Set.Icc a b ↦ deg z.val - deg a) where
   deg_bot := sub_self (deg a)
   deg_sup_add_deg_inf x y := by
-    have h := IsModularDegree.deg_sup_add_deg_inf (deg := deg) x.1 y.1
+    have h := IsModularDegree.deg_sup_add_deg_inf (deg := deg) x.val y.val
     dsimp only [Set.Icc.coe_sup, Set.Icc.coe_inf]
-    calc deg (x.1 ⊔ y.1) - deg a + (deg (x.1 ⊓ y.1) - deg a)
-        = deg (x.1 ⊔ y.1) + deg (x.1 ⊓ y.1) - (deg a + deg a) := by abel
-      _ = deg x.1 + deg y.1 - (deg a + deg a) := by rw [h]
-      _ = deg x.1 - deg a + (deg y.1 - deg a) := by abel
+    calc deg (x.val ⊔ y.val) - deg a + (deg (x.val ⊓ y.val) - deg a)
+        = deg (x.val ⊔ y.val) + deg (x.val ⊓ y.val) - (deg a + deg a) := by abel
+      _ = deg x.val + deg y.val - (deg a + deg a) := by rw [h]
+      _ = deg x.val - deg a + (deg y.val - deg a) := by abel
 
 section SlopeDet
 variable {L G : Type*} [CommRing G]
@@ -335,18 +335,20 @@ lemma slopeDet_sup_add_slopeDet_inf [IsModularRank rk] [IsModularDegree deg] (x 
 /-- On a closed interval `Set.Icc a b`, the restricted global slope determinant agrees with
 `Order.relSlopeDet` based at `a`. -/
 lemma slopeDet_icc [IsModularRank rk] {a b : L} (u v : Set.Icc a b) :
-    slopeDet (fun z : Set.Icc a b ↦ rk z.1 - rk a) (fun z : Set.Icc a b ↦ deg z.1 - deg a) u v =
-      relSlopeDet rk deg a u.1 a v.1 := by
+    slopeDet (fun z : Set.Icc a b ↦ rk z.val - rk a) (fun z : Set.Icc a b ↦ deg z.val - deg a) u v =
+      relSlopeDet rk deg a u.val a v.val := by
   simp only [slopeDet_def, relSlopeDet_def,
-    Nat.cast_sub (IsModularRank.monotone u.2.1), Nat.cast_sub (IsModularRank.monotone v.2.1)]
+    Nat.cast_sub (IsModularRank.monotone u.property.1),
+      Nat.cast_sub (IsModularRank.monotone v.property.1)]
 
 /-- Restricting rank and degree to `Set.Icc a b` leaves `Order.relSlopeDet` unchanged. -/
 lemma relSlopeDet_icc [IsModularRank rk] {a b : L} (x₁ x₂ y₁ y₂ : Set.Icc a b) :
-    relSlopeDet (fun z : Set.Icc a b ↦ rk z.1 - rk a) (fun z : Set.Icc a b ↦ deg z.1 - deg a)
-      x₁ x₂ y₁ y₂ = relSlopeDet rk deg x₁.1 x₂.1 y₁.1 y₂.1 := by
-  simp only [relSlopeDet_def, Nat.cast_sub (IsModularRank.monotone x₁.2.1),
-    Nat.cast_sub (IsModularRank.monotone x₂.2.1), Nat.cast_sub (IsModularRank.monotone y₁.2.1),
-    Nat.cast_sub (IsModularRank.monotone y₂.2.1)]
+    relSlopeDet (fun z : Set.Icc a b ↦ rk z.val - rk a) (fun z : Set.Icc a b ↦ deg z.val - deg a)
+      x₁ x₂ y₁ y₂ = relSlopeDet rk deg x₁.val x₂.val y₁.val y₂.val := by
+  simp only [relSlopeDet_def, Nat.cast_sub (IsModularRank.monotone x₁.property.1),
+    Nat.cast_sub (IsModularRank.monotone x₂.property.1),
+      Nat.cast_sub (IsModularRank.monotone y₁.property.1),
+    Nat.cast_sub (IsModularRank.monotone y₂.property.1)]
   ring
 
 end BoundedSlopeDet
@@ -545,25 +547,26 @@ lemma isLatticeStable_iff_slopeDet [IsConcaveDegree deg] :
 /-- Global slope-semistability of the restricted interval `Set.Icc a b` is equivalent to interval
 slope-semistability of `[a, b]`. -/
 lemma isLatticeSemistable_icc_iff {a b : L} [Fact (a ≤ b)] :
-    IsLatticeSemistable (L := Set.Icc a b) (fun z ↦ rk z.1 - rk a) (fun z ↦ deg z.1 - deg a) ↔
+    IsLatticeSemistable (L := Set.Icc a b) (fun z ↦ rk z.val - rk a) (fun z ↦ deg z.val - deg a) ↔
       IsIntervalSemistable rk deg a b := by
   rw [isLatticeSemistable_iff, isIntervalSemistable_iff, ← Subtype.coe_lt_coe,
     Set.Icc.coe_bot, Set.Icc.coe_top]
   refine and_congr_right' ⟨fun h x hax hxb ↦ ?_, fun h z ↦ ?_⟩
   · simpa only [relSlopeDet_icc, Set.Icc.coe_bot, Set.Icc.coe_top] using h ⟨x, hax, hxb⟩
-  · simpa only [relSlopeDet_icc, Set.Icc.coe_bot, Set.Icc.coe_top] using h z.1 z.2.1 z.2.2
+  · simpa only [relSlopeDet_icc, Set.Icc.coe_bot,
+    Set.Icc.coe_top] using h z.val z.property.1 z.property.2
 
 /-- Global slope-stability of the restricted interval `Set.Icc a b` is equivalent to interval
 slope-stability of `[a, b]`. -/
 lemma isLatticeStable_icc_iff {a b : L} [Fact (a ≤ b)] :
-    IsLatticeStable (L := Set.Icc a b) (fun z ↦ rk z.1 - rk a) (fun z ↦ deg z.1 - deg a) ↔
+    IsLatticeStable (L := Set.Icc a b) (fun z ↦ rk z.val - rk a) (fun z ↦ deg z.val - deg a) ↔
       IsIntervalStable rk deg a b := by
   rw [isLatticeStable_iff, isIntervalStable_iff, ← Subtype.coe_lt_coe,
     Set.Icc.coe_bot, Set.Icc.coe_top]
   refine and_congr_right' ⟨fun h x hax hxb ↦ ?_, fun h z hbz hzt ↦ ?_⟩
   · simpa only [relSlopeDet_icc, Set.Icc.coe_bot, Set.Icc.coe_top] using
       h ⟨x, hax.le, hxb.le⟩ hax hxb
-  · simpa only [relSlopeDet_icc, Set.Icc.coe_bot, Set.Icc.coe_top] using h z.1 hbz hzt
+  · simpa only [relSlopeDet_icc, Set.Icc.coe_bot, Set.Icc.coe_top] using h z.val hbz hzt
 
 end SemistabilityBridges
 

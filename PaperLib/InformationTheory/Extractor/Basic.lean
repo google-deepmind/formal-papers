@@ -34,6 +34,11 @@ reductions, and the impossibility of deterministic (seedless) extraction.
 - `not_exists_isWeakExtractor_singleton_seed`, `exists_nontrivial_isAvgStrongExtractor`,
   `exists_nontrivial_isWeakExtractor`, `exists_nontrivial_isStrongExtractor`,
   `not_exists_isWeakExtractor_fin_two_bool`.
+
+## References
+
+* Swastik Kopparty, Vishvajeet N, *Extracting Mergers and Projections of Partitions*,
+  arXiv:2306.16915 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

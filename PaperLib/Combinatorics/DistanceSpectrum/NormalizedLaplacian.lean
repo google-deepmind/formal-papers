@@ -8,6 +8,7 @@ public import PaperLib.Analysis.Matrix.Interlacing
 public import PaperLib.Combinatorics.DistanceSpectrum.SignlessLaplacian
 
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # The Distance Normalized Laplacian, Variational Bounds, and Complete-Graph Rigidity
@@ -54,6 +55,11 @@ bounds, connected-component monotonicity, complete-graph rigidity, and explicit 
   `normDistLapSpectralRadius_ge_induce_component`,
   `normDistLapSpectralRadius_gt_of_not_connected_of_ne_bot`,
   `normDistLapSpectralRadius_eq_card_div_sub_one_iff_eq_top`, and finite benchmarks.
+
+## References
+
+* Jacob Johnston, Michael Tait, *Extremal values for the spectral radius of the normalized
+  distance Laplacian*, arXiv:2302.11459 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -822,7 +828,7 @@ private lemma inner_withLp_eq_dotProduct {α : Type*} [Fintype α] (u : Euclidea
 
 /-- Existence of a harmonic eigenvector attaining `G.normDistLapEigenvalue i` for `0 < i.1`. -/
 theorem Connected.exists_harmonicEigenvector_normDistLapEigenvalue [DecidableEq V] [Nontrivial V]
-    {G : SimpleGraph V} (hG : G.Connected) (i : Fin (Fintype.card V)) (hi : 0 < i.1) :
+    {G : SimpleGraph V} (hG : G.Connected) (i : Fin (Fintype.card V)) (hi : 0 < i.val) :
     ∃ y : V → ℝ, y ≠ 0 ∧
       G.normDistLapMatrix *ᵥ (G.sqrtTransmissionMatrix *ᵥ y) =
         G.normDistLapEigenvalue i • (G.sqrtTransmissionMatrix *ᵥ y) ∧
@@ -836,7 +842,7 @@ theorem Connected.exists_harmonicEigenvector_normDistLapEigenvalue [DecidableEq 
   let k : Fin (Fintype.card V) := i.rev
   have hk_ne : k ≠ k_last := fun heq ↦ by
     have hval := congrArg Fin.val heq
-    simp only [k, Fin.val_rev, k_last] at hval; have := i.2; omega
+    simp only [k, Fin.val_rev, k_last] at hval; have := i.isLt; omega
   let x : V → ℝ := (b k).ofLp
   let y : V → ℝ := G.invSqrtTransmissionMatrix *ᵥ x
   have ht_pos : ∀ v : V, 0 < Real.sqrt (G.transmission v) := fun v ↦
@@ -926,8 +932,8 @@ theorem Connected.normDistLapEigenvalue_one_le_of_sum_mul_transmission_eq_zero [
     · refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
       rw [G.normDistLapEigenvalue_def, Matrix.IsHermitian.eigenvaluesInc_def]
       refine G.isHermitian_normDistLapMatrix.eigenvalues₀_antitone ?_
-      have hk_lt : k.1 < Fintype.card V - 1 := by
-        have hk2 := k.2; have hne : k.1 ≠ k_last.1 := fun h ↦ hk (Fin.ext h)
+      have hk_lt : k.val < Fintype.card V - 1 := by
+        have hk2 := k.isLt; have hne : k.val ≠ k_last.val := fun h ↦ hk (Fin.ext h)
         simp only [k_last] at hne; omega
       rw [Fin.le_def, Fin.val_rev]; dsimp; omega
   rw [G.normDistLapRayleigh_eq_rayleighQuotient_sqrtTransmission, Matrix.rayleighQuotient_def]
@@ -1085,11 +1091,11 @@ private lemma normDistLapRayleigh_top_eq_of_sum_mul_transmission_eq_zero [Nontri
   rw [normDistLapRayleigh_def, hnum, hden, mul_div_mul_right _ _ hy_sq_pos.ne']
 
 /-- Positive-index distance normalized Laplacian eigenvalues of `⊤` equal `|V| / (|V| - 1)`. -/
-theorem normDistLapEigenvalue_top_of_pos (i : Fin (Fintype.card V)) (hi : 0 < i.1) :
+theorem normDistLapEigenvalue_top_of_pos (i : Fin (Fintype.card V)) (hi : 0 < i.val) :
     (⊤ : SimpleGraph V).normDistLapEigenvalue i =
       (Fintype.card V : ℝ) / ((Fintype.card V : ℝ) - 1) := by
   classical
-  have hcard : 1 < Fintype.card V := by have := i.2; omega
+  have hcard : 1 < Fintype.card V := by have := i.isLt; omega
   have : Nontrivial V := Fintype.one_lt_card_iff_nontrivial.mp hcard
   have hconn := connected_top (V := V)
   have h1 : (⊤ : SimpleGraph V).normDistLapEigenvalue ⟨1, hcard⟩ =
@@ -1106,7 +1112,7 @@ theorem normDistLapEigenvalue_top_of_pos (i : Fin (Fintype.card V)) (hi : 0 < i.
   linarith [(⊤ : SimpleGraph V).normDistLapEigenvalue_mono
     (Fin.le_def.mpr (by dsimp; omega) : ⟨1, hcard⟩ ≤ i),
     (⊤ : SimpleGraph V).normDistLapEigenvalue_mono
-      (Fin.le_def.mpr (by have := i.2; dsimp; omega) :
+      (Fin.le_def.mpr (by have := i.isLt; dsimp; omega) :
         i ≤ ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩)]
 
 /-- On `2 ≤ Fintype.card V`, `(⊤ : SimpleGraph V)` has spectral radius `|V| / (|V| - 1)`. -/
@@ -1130,7 +1136,7 @@ theorem normDistLapEigenvalue_one_le_card_div_card_sub_one (G : SimpleGraph V)
       ∑ i ∈ S, G.normDistLapEigenvalue i := by
     rw [← card_erase_zero_fin hn, ← nsmul_eq_mul, ← Finset.sum_const]
     refine Finset.sum_le_sum fun i hi ↦ G.normDistLapEigenvalue_mono ?_
-    have hne : i.1 ≠ 0 := fun h ↦ (Finset.mem_erase.mp hi).1 (Fin.ext h)
+    have hne : i.val ≠ 0 := fun h ↦ (Finset.mem_erase.mp hi).1 (Fin.ext h)
     exact Fin.le_def.mpr (by dsimp; omega)
   have htr : ∑ i ∈ S, G.normDistLapEigenvalue i ≤ (Fintype.card V : ℝ) := by
     rw [← zero_add (∑ i ∈ S, G.normDistLapEigenvalue i), ← G.normDistLapEigenvalue_zero,
@@ -1155,7 +1161,7 @@ theorem Connected.card_div_card_sub_one_le_normDistLapSpectralRadius {G : Simple
     calc ∑ i ∈ S, G.normDistLapEigenvalue i
         ≤ ∑ _i ∈ S, G.normDistLapSpectralRadius := Finset.sum_le_sum fun i _ ↦ by
           rw [G.normDistLapSpectralRadius_eq_last_eigenvalue]
-          exact G.normDistLapEigenvalue_mono (Fin.le_def.mpr (by have := i.2; dsimp; omega))
+          exact G.normDistLapEigenvalue_mono (Fin.le_def.mpr (by have := i.isLt; dsimp; omega))
       _ = ((Fintype.card V : ℝ) - 1) * G.normDistLapSpectralRadius := by
           rw [Finset.sum_const, nsmul_eq_mul, card_erase_zero_fin hn]
   rw [div_le_iff₀ hsub_pos, mul_comm]; linarith [hG.sum_erase_zero_normDistLapEigenvalue hn]
@@ -1168,7 +1174,7 @@ private lemma induce_component_transmission_eq {G : SimpleGraph V}
     (Finset.sum_subset (Finset.subset_univ s) fun v _ hv ↦ dist_eq_zero_of_mem_supp_of_notMem c hu
       fun hvc ↦ hv (Finset.mem_map.mpr ⟨⟨v, hvc⟩, Finset.mem_univ _, rfl⟩)).symm
   rw [transmission_def, transmission_def, hsub, Finset.sum_map]
-  exact Finset.sum_congr rfl fun v _ ↦ induce_component_dist_eq c hu v.2
+  exact Finset.sum_congr rfl fun v _ ↦ induce_component_dist_eq c hu v.property
 
 /-- **Connected-component spectral monotonicity**: any connected component has spectral radius at
 most `G.normDistLapSpectralRadius`. -/
@@ -1182,10 +1188,10 @@ theorem normDistLapSpectralRadius_ge_induce_component (G : SimpleGraph V)
       c.connected_toSimpleGraph.exists_harmonicEigenvector_normDistLapSpectralRadius
     let y : V → ℝ := fun v ↦ if hv : v ∈ c.supp then y₀ ⟨v, hv⟩ else 0
     have hy_neg : ∀ z, z ∉ c.supp → y z = 0 := fun z hz ↦ dite_eq_right_iff.mpr (absurd · hz)
-    have hy_pos : ∀ z : c.supp, y z.1 = y₀ z := fun z ↦ by
+    have hy_pos : ∀ z : c.supp, y z.val = y₀ z := fun z ↦ by
       dsimp only [y]; split_ifs with h
       · exact congrArg y₀ (Subtype.ext rfl)
-      · exact absurd z.2 h
+      · exact absurd z.property h
     let s : Finset V := (Finset.univ : Finset c.supp).map ⟨Subtype.val, Subtype.val_injective⟩
     have hmems : ∀ v : V, v ∈ s ↔ v ∈ c.supp := fun v ↦
       ⟨fun h ↦ by obtain ⟨⟨w, hw⟩, _, rfl⟩ := Finset.mem_map.mp h; exact hw,
@@ -1203,13 +1209,13 @@ theorem normDistLapSpectralRadius_ge_induce_component (G : SimpleGraph V)
         (Finset.sum_subset (Finset.subset_univ s) fun _ _ hu ↦ hout _ hu).symm
       rw [hsub1, Finset.sum_map]; simp only [Function.Embedding.coeFn_mk]
       refine Finset.sum_congr rfl fun u _ ↦ ?_
-      have hsub2 : ∑ v : V, (G.dist u.1 v : ℝ) * (y u.1 - y v) ^ 2 =
-          ∑ v ∈ s, (G.dist u.1 v : ℝ) * (y u.1 - y v) ^ 2 :=
+      have hsub2 : ∑ v : V, (G.dist u.val v : ℝ) * (y u.val - y v) ^ 2 =
+          ∑ v ∈ s, (G.dist u.val v : ℝ) * (y u.val - y v) ^ 2 :=
         (Finset.sum_subset (Finset.subset_univ s) fun v _ hv ↦ by
-          simp [dist_eq_zero_of_mem_supp_of_notMem c u.2 ((hmems v).not.mp hv)]).symm
+          simp [dist_eq_zero_of_mem_supp_of_notMem c u.property ((hmems v).not.mp hv)]).symm
       rw [hsub2, Finset.sum_map]; simp only [Function.Embedding.coeFn_mk]
       exact Finset.sum_congr rfl fun v _ ↦ by
-        simp [hy_pos u, hy_pos v, induce_component_dist_eq c u.2 v.2]
+        simp [hy_pos u, hy_pos v, induce_component_dist_eq c u.property v.property]
     have hden : ∑ v : V, y v ^ 2 * (G.transmission v : ℝ) =
         ∑ v : c.supp, y₀ v ^ 2 * ((G.induce c.supp).transmission v : ℝ) := by
       have hsub : ∑ v : V, y v ^ 2 * (G.transmission v : ℝ) =
@@ -1218,7 +1224,7 @@ theorem normDistLapSpectralRadius_ge_induce_component (G : SimpleGraph V)
           fun v _ hv ↦ by simp [hy_neg v ((hmems v).not.mp hv)]).symm
       rw [hsub, Finset.sum_map]; simp only [Function.Embedding.coeFn_mk]
       exact Finset.sum_congr rfl fun v _ ↦ by
-        simp [hy_pos v, induce_component_transmission_eq c v.2]
+        simp [hy_pos v, induce_component_transmission_eq c v.property]
     calc (G.induce c.supp).normDistLapSpectralRadius
         = (G.induce c.supp).normDistLapRayleigh y₀ := hray₀.symm
       _ = G.normDistLapRayleigh y := by
@@ -1253,8 +1259,9 @@ theorem normDistLapSpectralRadius_gt_of_not_connected_of_ne_bot (G : SimpleGraph
     have hk_r : (2 : ℝ) ≤ Fintype.card c.supp := by exact_mod_cast hk_ge
     have hlt_r : (Fintype.card c.supp : ℝ) < Fintype.card V := by exact_mod_cast hk_lt
     rw [div_lt_div_iff₀ (by linarith) (by linarith)]; nlinarith
+  have hc_conn : (G.induce c.supp).Connected := c.connected_toSimpleGraph
   exact hstrict.trans_le
-    ((c.connected_toSimpleGraph.card_div_card_sub_one_le_normDistLapSpectralRadius hk_ge).trans
+    ((hc_conn.card_div_card_sub_one_le_normDistLapSpectralRadius hk_ge).trans
       (G.normDistLapSpectralRadius_ge_induce_component c))
 
 private lemma Connected.eq_top_of_normDistLapSpectralRadius_eq {G : SimpleGraph V}
@@ -1275,13 +1282,13 @@ private lemma Connected.eq_top_of_normDistLapSpectralRadius_eq {G : SimpleGraph 
     rw [hG.sum_erase_zero_normDistLapEigenvalue hn, Finset.sum_const, nsmul_eq_mul,
       card_erase_zero_fin hn]
     exact (mul_div_cancel₀ _ hsub_pos.ne').symm
-  have heig_all : ∀ i : Fin (Fintype.card V), 0 < i.1 → G.normDistLapEigenvalue i = μ := by
+  have heig_all : ∀ i : Fin (Fintype.card V), 0 < i.val → G.normDistLapEigenvalue i = μ := by
     intro i hi
     have hiS : i ∈ S :=
       Finset.mem_erase.mpr ⟨fun h ↦ hi.ne' (congrArg Fin.val h), Finset.mem_univ i⟩
     have hle : ∀ j ∈ S, G.normDistLapEigenvalue j ≤ μ := fun j _ ↦ by
       dsimp only [μ]; rw [← heq, G.normDistLapSpectralRadius_eq_last_eigenvalue]
-      exact G.normDistLapEigenvalue_mono (Fin.le_def.mpr (by have := j.2; dsimp; omega))
+      exact G.normDistLapEigenvalue_mono (Fin.le_def.mpr (by have := j.isLt; dsimp; omega))
     by_contra hne_i
     exact (Finset.sum_lt_sum hle ⟨i, hiS, lt_of_le_of_ne (hle i hiS) hne_i⟩).ne hsum_eq
   let hT := Matrix.isSymmetric_toEuclideanLin_iff.mpr G.isHermitian_normDistLapMatrix
@@ -1304,8 +1311,8 @@ private lemma Connected.eq_top_of_normDistLapSpectralRadius_eq {G : SimpleGraph 
         refine Finset.sum_congr rfl fun k _ ↦ ?_; rw [map_smul]
         by_cases hk : k = k_last
         · subst hk; simp [hrepr_last]
-        · have hk_lt : k.1 < Fintype.card V - 1 := by
-            have hk2 := k.2; have hne : k.1 ≠ k_last.1 := fun h ↦ hk (Fin.ext h)
+        · have hk_lt : k.val < Fintype.card V - 1 := by
+            have hk2 := k.isLt; have hne : k.val ≠ k_last.val := fun h ↦ hk (Fin.ext h)
             simp only [k_last] at hne; omega
           have hrev := heig_all k.rev (by rw [Fin.val_rev]; omega)
           rw [G.normDistLapEigenvalue_def, Matrix.IsHermitian.eigenvaluesInc_def,

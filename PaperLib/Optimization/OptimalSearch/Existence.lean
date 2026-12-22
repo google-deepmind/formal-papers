@@ -22,6 +22,11 @@ nested open balls centered at the origin.
 
 - `Optimization.OptimalSearch.exists_uniformlyOptimalPlan_euclidean`
 - `Optimization.OptimalSearch.exists_uniformlyOptimalPlan_euclidean_of_isEffortSchedule`
+
+## References
+
+* Liang Hong, *The true detection probability versus the subjective detection probability of a
+  uniformly optimal search plan*, arXiv:2601.00350 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,12 +183,12 @@ private lemma sup_lagrangeVal_rat_ge_eq {X : Type*} [MeasureSpace X] {s : Set X}
     ⟨lagrangeVal π d x lam y_c, by rintro _ ⟨y, hy, rfl⟩; exact hy_c_global y hy⟩
   have hb_rat : BddAbove (range fun q : {q : ℚ // c ≤ (q : ℝ)} ↦
       lagrangeVal π d x lam (q : ℝ)) :=
-    ⟨lagrangeVal π d x lam y_c, by rintro _ ⟨q, rfl⟩; exact hy_c_global (q : ℝ) q.2⟩
+    ⟨lagrangeVal π d x lam y_c, by rintro _ ⟨q, rfl⟩; exact hy_c_global (q : ℝ) q.property⟩
   have hsup_eq : sSup (lagrangeVal π d x lam '' Ici c) = lagrangeVal π d x lam y_c :=
     le_antisymm (csSup_le (nonempty_Ici.image _) (by rintro _ ⟨y, hy, rfl⟩; exact hy_c_global y hy))
       (le_csSup hb_sup ⟨y_c, hy_c_mem.1, rfl⟩)
   rw [hsup_eq]
-  refine le_antisymm (ciSup_le fun q ↦ hy_c_global (q : ℝ) q.2) ?_
+  refine le_antisymm (ciSup_le fun q ↦ hy_c_global (q : ℝ) q.property) ?_
   obtain ⟨u, _, hu_gt, hu_lim⟩ := Real.exists_seq_rat_strictAnti_tendsto y_c
   have hcont_at : ContinuousWithinAt (lagrangeVal π d x lam) (Ici y_c) y_c :=
     (continuousWithinAt_const.mul (hd_rcont x hx y_c (hc.trans hy_c_mem.1))).sub (by fun_prop)
@@ -208,12 +213,12 @@ private lemma sup_lagrangeVal_rat_Icc_eq {X : Type*} {s : Set X} {π : X → ℝ
     ⟨lagrangeVal π d x lam y_c, by rintro _ ⟨y, hy, rfl⟩; exact hy_c_max hy⟩
   have hb_rat : BddAbove (range fun q : {q : ℚ // (q : ℝ) ∈ Icc 0 c} ↦
       lagrangeVal π d x lam (q : ℝ)) :=
-    ⟨lagrangeVal π d x lam y_c, by rintro _ ⟨q, rfl⟩; exact hy_c_max q.2⟩
+    ⟨lagrangeVal π d x lam y_c, by rintro _ ⟨q, rfl⟩; exact hy_c_max q.property⟩
   have hsup_eq : sSup (lagrangeVal π d x lam '' Icc 0 c) = lagrangeVal π d x lam y_c :=
     le_antisymm (csSup_le ((nonempty_Icc.mpr hc).image _)
       (by rintro _ ⟨y, hy, rfl⟩; exact hy_c_max hy)) (le_csSup hb_sup ⟨y_c, hy_c_mem, rfl⟩)
   rw [hsup_eq]
-  refine le_antisymm (max_le (hy_c_max ⟨hc, le_rfl⟩) (ciSup_le fun q ↦ hy_c_max q.2)) ?_
+  refine le_antisymm (max_le (hy_c_max ⟨hc, le_rfl⟩) (ciSup_le fun q ↦ hy_c_max q.property)) ?_
   rcases eq_or_lt_of_le hy_c_mem.2 with rfl | hlt_c
   · exact le_max_left _ _
   · refine le_trans ?_ (le_max_right _ _)
@@ -296,13 +301,14 @@ private lemma aestronglyMeasurable_yMinus_and_yPlus {X : Type*} [MeasureSpace X]
       (hπ.integrable_restrict.aemeasurable.mul (hd_meas y hy).aemeasurable).sub_const (lam * y)
   let supGe : ℝ → X → ℝ := fun c x ↦ ⨆ q : {q : ℚ // c ≤ (q : ℝ)}, lagrangeVal π d x lam (q : ℝ)
   have hsupGe_meas : ∀ c ≥ 0, AEMeasurable (supGe c) (volume.restrict s) :=
-    fun c hc ↦ AEMeasurable.iSup (fun q : {q : ℚ // c ≤ (q : ℝ)} ↦ hL_meas (q : ℝ) (hc.trans q.2))
+    fun c hc ↦ AEMeasurable.iSup (fun q : {q : ℚ // c ≤
+      (q : ℝ)} ↦ hL_meas (q : ℝ) (hc.trans q.property))
   let supLe : ℝ → X → ℝ := fun c x ↦
     max (lagrangeVal π d x lam c)
       (⨆ q : {q : ℚ // (q : ℝ) ∈ Icc 0 c}, lagrangeVal π d x lam (q : ℝ))
   have hsupLe_meas : ∀ c ≥ 0, AEMeasurable (supLe c) (volume.restrict s) :=
     fun c hc ↦ (hL_meas c hc).max
-      (AEMeasurable.iSup (fun q : {q : ℚ // (q : ℝ) ∈ Icc 0 c} ↦ hL_meas (q : ℝ) q.2.1))
+      (AEMeasurable.iSup (fun q : {q : ℚ // (q : ℝ) ∈ Icc 0 c} ↦ hL_meas (q : ℝ) q.property.1))
   have hsup0_meas := hsupGe_meas 0 le_rfl
   let s0 := hsup0_meas.mk (supGe 0)
   have hs0_m : Measurable s0 := hsup0_meas.measurable_mk
@@ -331,17 +337,17 @@ private lemma aestronglyMeasurable_yMinus_and_yPlus {X : Type*} [MeasureSpace X]
   let π_m : X → ℝ := hπ.integrable_restrict.aemeasurable.mk π
   have hπ_m : Measurable π_m := hπ.integrable_restrict.aemeasurable.measurable_mk
   let termP : {q : ℚ // 0 ≤ (q : ℝ)} → X → ℝ := fun q x ↦
-    if s0 x ≤ gGe q.1 x ∧ (q.1 : ℝ) ≤ max 0 (π_m x / lam) then (q.1 : ℝ) else 0
+    if s0 x ≤ gGe q.val x ∧ (q.val : ℝ) ≤ max 0 (π_m x / lam) then (q.val : ℝ) else 0
   let termM : {q : ℚ // 0 ≤ (q : ℝ)} → X → ℝ := fun q x ↦
-    if s0 x ≤ gLe q.1 x then (q.1 : ℝ) else max 0 (π_m x / lam) + 1
+    if s0 x ≤ gLe q.val x then (q.val : ℝ) else max 0 (π_m x / lam) + 1
   let yP_rep : X → ℝ := fun x ↦ ⨆ q, termP q x
   let yM_rep : X → ℝ := fun x ↦ ⨅ q, termM q x
   have hyP_rep_m : Measurable yP_rep := Measurable.iSup fun q ↦ Measurable.ite
-    ((measurableSet_le hs0_m (hgGe_m q.1)).inter
+    ((measurableSet_le hs0_m (hgGe_m q.val)).inter
       (measurableSet_le measurable_const (measurable_const.max (hπ_m.div_const lam))))
     measurable_const measurable_const
   have hyM_rep_m : Measurable yM_rep := Measurable.iInf fun q ↦ Measurable.ite
-    (measurableSet_le hs0_m (hgLe_m q.1)) measurable_const
+    (measurableSet_le hs0_m (hgLe_m q.val)) measurable_const
     ((measurable_const.max (hπ_m.div_const lam)).add_const 1)
   refine ⟨hyM_rep_m.aestronglyMeasurable.congr ?_, hyP_rep_m.aestronglyMeasurable.congr ?_⟩
   · filter_upwards [ae_restrict_mem hs, hsup0_meas.ae_eq_mk, hgLe_ae,
@@ -355,17 +361,17 @@ private lemma aestronglyMeasurable_yMinus_and_yPlus {X : Type*} [MeasureSpace X]
       hs0x.symm.trans (sup_lagrangeVal_rat_ge_eq hπ hd hd_mono hd_rcont hx hlam le_rfl)
     have hb_inf : BddBelow (range fun q ↦ termM q x) := ⟨0, by
       rintro _ ⟨q, rfl⟩; dsimp only [termM]; split_ifs
-      · exact q.2
+      · exact q.property
       · rw [hmax_eq]; linarith [div_nonneg (hπ.1 x hx) hlam.le]⟩
     refine (le_antisymm ?_ ?_).symm
     · refine le_ciInf fun q ↦ ?_
       dsimp only [termM]; split_ifs with hcond
-      · rw [hs0_val, hgLex q.1 q.2] at hcond
+      · rw [hs0_val, hgLex q.val q.property] at hcond
         change sSup (lagrangeVal π d x lam '' Ici 0) ≤
-          max (lagrangeVal π d x lam (q.1 : ℝ))
-            (⨆ r : {r : ℚ // (r : ℝ) ∈ Icc 0 (q.1 : ℝ)}, lagrangeVal π d x lam (r : ℝ)) at hcond
-        rw [sup_lagrangeVal_rat_Icc_eq hπ.1 hd_mono hd_rcont hx lam q.2] at hcond
-        exact (yMinus_le_c_iff hπ hd hd_mono hd_rcont hx hlam q.2).mpr hcond
+          max (lagrangeVal π d x lam (q.val : ℝ))
+            (⨆ r : {r : ℚ // (r : ℝ) ∈ Icc 0 (q.val : ℝ)}, lagrangeVal π d x lam (r : ℝ)) at hcond
+        rw [sup_lagrangeVal_rat_Icc_eq hπ.1 hd_mono hd_rcont hx lam q.property] at hcond
+        exact (yMinus_le_c_iff hπ hd hd_mono hd_rcont hx hlam q.property).mpr hcond
       · rw [hmax_eq]; linarith
     · by_contra hlt
       obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn (not_le.mp hlt)
@@ -420,11 +426,11 @@ private lemma aestronglyMeasurable_yMinus_and_yPlus {X : Type*} [MeasureSpace X]
     · refine ciSup_le fun q ↦ ?_
       dsimp only [termP]; split_ifs with hcond
       · have hc_cond := hcond.1
-        rw [hs0_val, hgGex q.1 q.2] at hc_cond
+        rw [hs0_val, hgGex q.val q.property] at hc_cond
         change sSup (lagrangeVal π d x lam '' Ici 0) ≤
-          ⨆ r : {r : ℚ // (q.1 : ℝ) ≤ (r : ℝ)}, lagrangeVal π d x lam (r : ℝ) at hc_cond
-        rw [sup_lagrangeVal_rat_ge_eq hπ hd hd_mono hd_rcont hx hlam q.2] at hc_cond
-        exact (c_le_yPlus_iff hπ hd hd_mono hd_rcont hx hlam q.2).mpr hc_cond
+          ⨆ r : {r : ℚ // (q.val : ℝ) ≤ (r : ℝ)}, lagrangeVal π d x lam (r : ℝ) at hc_cond
+        rw [sup_lagrangeVal_rat_ge_eq hπ hd hd_mono hd_rcont hx hlam q.property] at hc_cond
+        exact (c_le_yPlus_iff hπ hd hd_mono hd_rcont hx hlam q.property).mpr hc_cond
       · exact hyP0
 
 private noncomputable def qMinus {X : Type*} [MeasureSpace X] (s : Set X) (π : X → ℝ)

@@ -24,6 +24,12 @@ domains, proved via upper triangularization over the algebraic closure of the fr
 * `Matrix.charpoly_kronecker_of_splits`, `Matrix.charpoly_kroneckerSum_of_splits`,
   `Matrix.charpoly_kronecker_sub_of_splits`: split root-product factorizations for Kronecker
   products, Kronecker sums, and Kronecker differences over arbitrary integral domains.
+
+## References
+
+* Jacek Gondzio, Matti Lassas, Salla-Maaria Latva-Äijö, Samuli Siltanen, Filippo Zanetti,
+  *Material-separating regularizer for multi-energy X-ray tomography*, arXiv:2107.03535 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

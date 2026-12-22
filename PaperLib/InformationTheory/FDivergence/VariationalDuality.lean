@@ -54,6 +54,11 @@ $D_f(P \Vert Q)$ under standard Lean axioms.
 * `InformationTheory.fDiv_half_sub_one_sq_bernoulli_three_quarters_half`,
   `InformationTheory.fDiv_half_sub_one_sq_dirac_not_ac_sharpness`: Bernoulli attainment, strict
   suboptimality, and singular-measure sharpness witnesses on `Bool`.
+
+## References
+
+* Yang Hu, Tianyi Chen, Na Li, Kai Wang, Bo Dai, *Primal-Dual Spectral Representation for
+  Off-policy Evaluation*, arXiv:2410.17538 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -100,7 +105,7 @@ theorem nonnegFenchelConjugate_eq_fenchelConjugate (f : ℝ → ℝ) (u : ℝ) :
       (fun t ↦ if 0 ≤ t then (f t : EReal) else ⊤) u := by
   rw [nonnegFenchelConjugate_apply, TauCeti.fenchelConjugate_apply]; apply le_antisymm
   · refine iSup_le fun t ↦ le_iSup_of_le (t : ℝ) ?_
-    have ht0 : 0 ≤ (t : ℝ) := Set.mem_Ici.mp t.2
+    have ht0 : 0 ≤ (t : ℝ) := Set.mem_Ici.mp t.property
     rw [ite_eq_left_iff.mpr fun h ↦ (h ht0).elim, LinearMap.mul_apply', ← EReal.coe_sub]
   · refine iSup_le fun t ↦ ?_
     by_cases ht : 0 ≤ t

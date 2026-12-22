@@ -44,6 +44,12 @@ bounded-degree hardware minor-embedding limits.
   `HopfieldNet.energy_updateNeuron_sub`, `HopfieldNet.energy_updateNeuron_sub_of_ne`,
   `HopfieldNet.energy_updateNeuron_le`, `HopfieldNet.energy_updateNeuron_lt`,
   `HopfieldNet.energy_updateSubset_le_of_pairwise_zero`.
+
+## References
+
+* David Biesner, Thore Gerlach, Christian Bauckhage, Bernd Kliem, Rafet Sifa, *Solving Subset
+  Sum Problems using Quantum Inspired Optimization Algorithms with Applications in Auditing and
+  Financial Data Analysis*, arXiv:2211.02653 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -214,8 +220,8 @@ theorem card_completeMinor_le {V : Type*} [Fintype V]
           have hmem₂ : p₁.2 ∈ ({p₂.1, p₂.2} : Finset (Fin n)) :=
             heq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
           simp only [Finset.mem_insert, Finset.mem_singleton] at hmem₁ hmem₂
-          have h1 : p₁.1.1 < p₁.2.1 := hp₁.2
-          have h2 : p₂.1.1 < p₂.2.1 := hp₂.2
+          have h1 : p₁.1.val < p₁.2.val := hp₁.2
+          have h2 : p₂.1.val < p₂.2.val := hp₂.2
           rcases hmem₁ with ha | ha <;> rcases hmem₂ with hb | hb
           · exfalso; rw [ha, hb] at h1; omega
           · exact Prod.ext ha hb

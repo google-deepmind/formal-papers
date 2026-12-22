@@ -56,7 +56,7 @@ variable {R : Type*} [CommSemiring R] {f : R} {M : Type*} [AddCommMonoid M] [Mod
 /-- Elementwise characterization of `Module.HasBoundedPowTorsion`. -/
 theorem hasBoundedPowTorsion_iff_forall_smul_eq_zero : HasBoundedPowTorsion R f M ↔
     ∃ k₀ : ℕ, ∀ (n : ℕ) (m : M), f ^ n • m = 0 → f ^ k₀ • m = 0 := by
-  simp only [hasBoundedPowTorsion_iff, IsConcreteLE.le_iff, Submodule.mem_torsionBy_iff]
+  simp only [hasBoundedPowTorsion_iff, le_iff_mem_imp_mem, Submodule.mem_torsionBy_iff]
 
 /-- Transfer of `Module.HasBoundedPowTorsion` across an `R`-linear equivalence. -/
 theorem HasBoundedPowTorsion.congr {N : Type*} [AddCommMonoid N] [Module R N] (e : M ≃ₗ[R] N)
@@ -185,7 +185,7 @@ theorem principalZeroEquivKerAway_def (f : R) (M : ModuleCat.{u} R) :
 @[simp] theorem principalZeroEquivKerAway_symm_apply_coe (f : R) (M : ModuleCat.{u} R)
     (x : LinearMap.ker (LocalizedModule.mkLinearMap (Submonoid.powers f) M)) :
     zeroObjLinearEquiv (Ideal.span {f}) M ((principalZeroEquivKerAway f M).symm x) =
-      ⟨x.1, (Ideal.powerTorsion_span_singleton_eq_ker_away f M).symm ▸ x.2⟩ :=
+      ⟨x.val, (Ideal.powerTorsion_span_singleton_eq_ker_away f M).symm ▸ x.property⟩ :=
   Subtype.ext <| (coe_principalZeroEquivKerAway_apply f M _).symm.trans <|
     congrArg Subtype.val ((principalZeroEquivKerAway f M).apply_symm_apply x)
 
@@ -226,7 +226,7 @@ theorem powSyzygyComplex_w (f : R) (n : ℕ) :
       (f ^ n • 𝟙 (ModuleCat.of R R) : (powSyzygyComplex f n).X 0 ⟶ ModuleCat.of R R) = 0 := by
   apply ModuleCat.hom_ext; apply LinearMap.ext; intro x
   change f ^ n • (((principalKerPowResolution f n).π.f 0 ≫
-    (HomologicalComplex.singleObjXSelf _ 0 _).hom) x).1 = 0
+    (HomologicalComplex.singleObjXSelf _ 0 _).hom) x).val = 0
   rw [smul_eq_mul]; exact (((principalKerPowResolution f n).π.f 0 ≫
     (HomologicalComplex.singleObjXSelf _ 0 _).hom) x).property
 
@@ -305,7 +305,7 @@ theorem principalPowComplex_d_one_zero (f : R) (n : ℕ) :
 private noncomputable abbrev powExtIso (f : R) (n i : ℕ) (M : ModuleCat.{u} R) :
     (evalDiagram (Ideal.span {f}) i M).obj (op (op n)) ≅
       ((principalPowComplex f n).linearYonedaObj R M).homology i :=
-  (principalPowProjectiveResolution f n).isoExt i M
+  (principalPowProjectiveResolution f n).extIsoHomologyLinearYonedaObj M i
 
 private lemma powExtIso_hom_naturality_left (f : R) (n d i : ℕ) (M : ModuleCat.{u} R)
     (φ : principalPowComplex f (n + d) ⟶ principalPowComplex f n)
@@ -315,29 +315,34 @@ private lemma powExtIso_hom_naturality_left (f : R) (n d i : ℕ) (M : ModuleCat
           (homOfLE (Nat.le_add_right n d)).op) :
     (evalDiagram (Ideal.span {f}) i M).map ((homOfLE (Nat.le_add_right n d)).op).op ≫
       (powExtIso f (n + d) i M).hom = (powExtIso f n i M).hom ≫
-        HomologicalComplex.homologyMap ((homComplexFunctorMap φ).app M) i :=
-  isoExt_hom_naturality_left
+        HomologicalComplex.homologyMap
+          (K := (principalPowComplex f n).linearYonedaObj R M)
+          (L := (principalPowComplex f (n + d)).linearYonedaObj R M)
+          ((TauCeti.ChainComplex.linearYonedaFunctor R M).map φ.op) i := by
+  ext x
+  exact ProjectiveResolution.extIsoHomologyLinearYonedaObj_hom_mk₀_comp
     ((ringModIdeals (idealPowersDiagram (Ideal.span {f}))).map (homOfLE (Nat.le_add_right n d)).op)
     (principalPowProjectiveResolution f (n + d))
-    (principalPowProjectiveResolution f n) φ comm i M
+    (principalPowProjectiveResolution f n) φ comm i x
 
 private lemma powExtIso_hom_naturality_right (f : R) (n i : ℕ) {M N : ModuleCat.{u} R}
     (g : M ⟶ N) :
     (Functor.whiskerLeft (diagram (idealPowersDiagram (Ideal.span {f})) i)
         ((evaluation _ _).map g)).app (op (op n)) ≫ (powExtIso f n i N).hom =
       (powExtIso f n i M).hom ≫
-        HomologicalComplex.homologyMap ((homComplexFunctor (principalPowComplex f n)).map g) i :=
-  isoExt_hom_naturality_right (principalPowProjectiveResolution f n) i g
+        HomologicalComplex.homologyMap ((principalPowComplex f n).linearYonedaObjMap R g) i :=
+  extIsoHomologyLinearYonedaObj_hom_naturality_right (principalPowProjectiveResolution f n) i g
 
 private noncomputable def kerPowTransition (f : R) (n d : ℕ) :
     ModuleCat.of R (LinearMap.ker (LinearMap.mulLeft R (f ^ (n + d)))) ⟶
       ModuleCat.of R (LinearMap.ker (LinearMap.mulLeft R (f ^ n))) :=
   ModuleCat.ofHom
-    { toFun := fun x ↦ ⟨f ^ d * x.1, by
-        have hx := x.2; rw [LinearMap.mem_ker, LinearMap.mulLeft_apply] at hx ⊢
+    { toFun := fun x ↦ ⟨f ^ d * x.val, by
+        have hx := x.property; rw [LinearMap.mem_ker, LinearMap.mulLeft_apply] at hx ⊢
         rw [← mul_assoc, ← pow_add, hx]⟩
-      map_add' := fun x y ↦ Subtype.ext (mul_add (f ^ d) x.1 y.1)
-      map_smul' := fun c x ↦ Subtype.ext (by change f ^ d * (c * x.1) = c * (f ^ d * x.1); ring) }
+      map_add' := fun x y ↦ Subtype.ext (mul_add (f ^ d) x.val y.val)
+      map_smul' := fun c x ↦ Subtype.ext (by
+        change f ^ d * (c * x.val) = c * (f ^ d * x.val); ring) }
 
 private noncomputable abbrev kerPowLiftMap (f : R) (n d : ℕ) :
     (principalKerPowResolution f (n + d)).complex ⟶ (principalKerPowResolution f n).complex :=
@@ -394,7 +399,7 @@ private noncomputable def principalPowZeroTailMap (f : R) (n : ℕ) {k₀ : ℕ}
         rw [zero_comp]; apply Eq.symm; apply ModuleCat.hom_ext; apply LinearMap.ext; intro x
         let u := ((principalKerPowResolution f (n + k₀)).π.f 0 ≫
           (HomologicalComplex.singleObjXSelf _ 0 _).hom) x
-        have hu : u.1 ∈ Submodule.torsionBy R R (f ^ (n + k₀)) := by
+        have hu : u.val ∈ Submodule.torsionBy R R (f ^ (n + k₀)) := by
           rw [Submodule.mem_torsionBy_iff, smul_eq_mul]; exact u.property
         exact (Submodule.mem_torsionBy_iff _ _).mp (hk₀ (n + k₀) hu)
     | _ + 3, _ + 2, rfl => by rw [zero_comp, comp_zero]
@@ -442,14 +447,14 @@ private lemma toCycles_comp_cyclesToCokerAway (f : R) (M : ModuleCat.{u} R) (n :
 private noncomputable def homologyOneToCokerAway (f : R) (M : ModuleCat.{u} R) (n : ℕ) :
     ((principalPowComplex f n).linearYonedaObj R M).homology 1 ⟶ cokerAwayObj f M :=
   (CokernelCofork.IsColimit.desc' (HomologicalComplex.homologyIsCokernel _ 0 1 (by simp))
-    (cyclesToCokerAway f M n) (toCycles_comp_cyclesToCokerAway f M n)).1
+    (cyclesToCokerAway f M n) (toCycles_comp_cyclesToCokerAway f M n)).val
 
 @[simp]
 private lemma homologyπ_comp_homologyOneToCokerAway (f : R) (M : ModuleCat.{u} R) (n : ℕ) :
     ((principalPowComplex f n).linearYonedaObj R M).homologyπ 1 ≫ homologyOneToCokerAway f M n =
       cyclesToCokerAway f M n :=
   (CokernelCofork.IsColimit.desc' (HomologicalComplex.homologyIsCokernel _ 0 1 (by simp))
-    (cyclesToCokerAway f M n) (toCycles_comp_cyclesToCokerAway f M n)).2
+    (cyclesToCokerAway f M n) (toCycles_comp_cyclesToCokerAway f M n)).property
 
 private lemma homologyπ_eq_zero_of_smul (f : R) (M : ModuleCat.{u} R) (n : ℕ)
     (z : ((principalPowComplex f n).linearYonedaObj R M).cycles 1)
@@ -480,7 +485,7 @@ private lemma spanOneCochain_lift_w (f : R) (M : ModuleCat.{u} R) (n : ℕ) (x :
     apply ModuleCat.hom_ext; apply LinearMap.ext; intro y
     let u := ((principalKerPowResolution f n).π.f 0 ≫
       (HomologicalComplex.singleObjXSelf _ 0 _).hom) y
-    exact hx u.1 u.property
+    exact hx u.val u.property
   apply ModuleCat.hom_ext; apply LinearMap.ext; intro (a : R)
   change ((principalPowComplex f n).linearYonedaObj R M).d 1 2 (a • spanOneCochain f M n x) = 0
   rw [map_smul, hd, smul_zero]
@@ -511,22 +516,28 @@ private lemma stageOneToCokerAway_add (f : R) (M : ModuleCat.{u} R) (n d : ℕ) 
     stageOneToCokerAway f M (op (op n)) := by
   have hnat := powExtIso_hom_naturality_left f n d 1 M
     (principalPowTransition f n d) (id_comp_π_zero_eq_map f n d)
+  let ψ : (principalPowComplex f n).linearYonedaObj R M ⟶
+      (principalPowComplex f (n + d)).linearYonedaObj R M :=
+    (TauCeti.ChainComplex.linearYonedaFunctor R M).map (principalPowTransition f n d).op
+  have hnat' : (evalDiagram (Ideal.span {f}) 1 M).map ((homOfLE (Nat.le_add_right n d)).op).op ≫
+      (powExtIso f (n + d) 1 M).hom =
+    (powExtIso f n 1 M).hom ≫ HomologicalComplex.homologyMap ψ 1 := hnat
   dsimp only [stageOneToCokerAway]
   change (evalDiagram (Ideal.span {f}) 1 M).map ((homOfLE (Nat.le_add_right n d)).op).op ≫
       (powExtIso f (n + d) 1 M).hom ≫ homologyOneToCokerAway f M (n + d) =
     (powExtIso f n 1 M).hom ≫ homologyOneToCokerAway f M n
-  rw [← Category.assoc, hnat, Category.assoc]; congr 1
+  rw [← Category.assoc, hnat', Category.assoc]; congr 1
   rw [← cancel_epi (((principalPowComplex f n).linearYonedaObj R M).homologyπ 1),
     HomologicalComplex.homologyπ_naturality_assoc, homologyπ_comp_homologyOneToCokerAway,
     homologyπ_comp_homologyOneToCokerAway]
   apply ModuleCat.hom_ext; apply LinearMap.ext; intro z
-  let ψ := (homComplexFunctorMap (principalPowTransition f n d)).app M
   change cyclesToCokerAway f M (n + d) (HomologicalComplex.cyclesMap ψ 1 z) =
     cyclesToCokerAway f M n z
   rw [cyclesToCokerAway_apply, cyclesToCokerAway_apply]
   have hcyc : cycleHom f M (n + d) (HomologicalComplex.cyclesMap ψ 1 z) =
       (f ^ d • 𝟙 (ModuleCat.of R R)) ≫ cycleHom f M n z :=
-    ConcreteCategory.congr_hom (HomologicalComplex.cyclesMap_i ψ 1) z
+    TauCeti.ChainComplex.iCycles_cyclesMap_linearYonedaFunctor_map_apply
+      (principalPowTransition f n d) 1 z
   have hone : (cycleHom f M (n + d) (HomologicalComplex.cyclesMap ψ 1 z)).hom (1 : R) =
       f ^ d • (cycleHom f M n z).hom (1 : R) := by rw [hcyc]; simp
   rw [hone]; congr 1
@@ -606,11 +617,11 @@ theorem principalOneToCokerAway_map (f : R) {M N : ModuleCat.{u} R} (g : M ⟶ N
     HomologicalComplex.homologyπ_naturality_assoc, homologyπ_comp_homologyOneToCokerAway,
     ← Category.assoc, homologyπ_comp_homologyOneToCokerAway]
   apply ModuleCat.hom_ext; apply LinearMap.ext; intro c
-  let c' := (HomologicalComplex.cyclesMap ((homComplexFunctor (principalPowComplex f n)).map g) 1) c
+  let c' := (HomologicalComplex.cyclesMap ((principalPowComplex f n).linearYonedaObjMap R g) 1) c
   change cyclesToCokerAway f N n c' = Qmap (cyclesToCokerAway f M n c)
   rw [cyclesToCokerAway_apply, cyclesToCokerAway_apply]
-  have hcyc : cycleHom f N n c' = cycleHom f M n c ≫ g := ConcreteCategory.congr_hom
-    (HomologicalComplex.cyclesMap_i ((homComplexFunctor (principalPowComplex f n)).map g) 1) c
+  have hcyc : cycleHom f N n c' = cycleHom f M n c ≫ g :=
+    (principalPowComplex f n).iCycles_cyclesMap_linearYonedaObjMap_apply R g 1 c
   have hone : (cycleHom f N n c').hom (1 : R) = g ((cycleHom f M n c).hom (1 : R)) := by
     rw [hcyc]; rfl
   rw [hone]; exact (cokerAwayMap_mk f g _ _).symm
@@ -652,7 +663,9 @@ theorem principalOneToCokerAway_injective (f : R) (M : ModuleCat.{u} R) :
       (powExtIso f (n + s) 1 M).hom).mp inferInstance).injective
     rw [((powExtIso f (n + s) 1 M).hom.hom).map_zero]
     refine (LinearMap.congr_fun (ModuleCat.hom_ext_iff.mp htrans) x).trans ?_
-    let ψ := (homComplexFunctorMap (principalPowTransition f n s)).app M
+    let ψ : (principalPowComplex f n).linearYonedaObj R M ⟶
+        (principalPowComplex f (n + s)).linearYonedaObj R M :=
+      (TauCeti.ChainComplex.linearYonedaFunctor R M).map (principalPowTransition f n s).op
     let c' : ((principalPowComplex f (n + s)).linearYonedaObj R M).cycles 1 :=
       (HomologicalComplex.cyclesMap ψ 1) c
     change HomologicalComplex.homologyMap ψ 1 ((powExtIso f n 1 M).hom x) = 0
@@ -663,7 +676,8 @@ theorem principalOneToCokerAway_injective (f : R) (M : ModuleCat.{u} R) :
       ConcreteCategory.congr_hom (HomologicalComplex.homologyπ_naturality ψ 1) c
     refine hnatπ.trans (homologyπ_eq_zero_of_smul f M (n + s) c' (y := y) ?_)
     have hcomp : cycleHom f M (n + s) c' = (f ^ s • 𝟙 (ModuleCat.of R R)) ≫ cycleHom f M n c :=
-      ConcreteCategory.congr_hom (HomologicalComplex.cyclesMap_i ψ 1) c
+      TauCeti.ChainComplex.iCycles_cyclesMap_linearYonedaFunctor_map_apply
+        (principalPowTransition f n s) 1 c
     rw [hcomp]; simpa using hs
   rw [hzt, ιLocalCohomology_def]
   have hcol : colimit.ι (evalDiagram (Ideal.span {f}) 1 M) (op (op n)) x = 0 := by
@@ -721,7 +735,7 @@ theorem principalOneToCokerAway_surjective {f : R} (hf : Module.HasBoundedPowTor
     (LinearMap.range (LocalizedModule.mkLinearMap (Submonoid.powers f) M)) q
   induction p using LocalizedModule.induction_on with
   | h m s =>
-    obtain ⟨n, hn⟩ := s.2
+    obtain ⟨n, hn⟩ := s.property
     rw [show s = ⟨f ^ n, ⟨n, rfl⟩⟩ from Subtype.ext hn.symm]
     exact ⟨liftFracToOne f M hk₀ n m, principalOneToCokerAway_liftFracToOne f M hk₀ n m⟩
 
@@ -818,7 +832,7 @@ theorem exact_principalZeroToMod_mkLinearMap (f : R) (M : ModuleCat.{u} R) :
   ⟨fun hm ↦ ⟨(principalZeroEquivKerAway f M).symm ⟨m, hm⟩,
       (principalZeroToMod_apply _ _ _).trans <|
         congrArg Subtype.val ((principalZeroEquivKerAway f M).apply_symm_apply ⟨m, hm⟩)⟩,
-    fun ⟨z, hz⟩ ↦ hz ▸ (principalZeroEquivKerAway f M z).2⟩
+    fun ⟨z, hz⟩ ↦ hz ▸ (principalZeroEquivKerAway f M z).property⟩
 
 /-- **Four-term exact sequence (exactness at `M_f`):** under `Module.HasBoundedPowTorsion R f R`,
 `Function.Exact (LocalizedModule.mkLinearMap (Submonoid.powers f) M) (toPrincipalOne hf M)`. -/
@@ -847,7 +861,9 @@ theorem isZero_principal_add_two {f : R} (hf : Module.HasBoundedPowTorsion R f R
   let w : (op (op n) : (ℕᵒᵖ)ᵒᵖ) ⟶ op (op (n + k₀)) := ((homOfLE (Nat.le_add_right n k₀)).op).op
   have htrans := powExtIso_hom_naturality_left f n k₀ (i + 2) M
     (principalPowZeroTailMap f n hk₀) (id_comp_π_zero_eq_map f n k₀)
-  let ψ := (homComplexFunctorMap (principalPowZeroTailMap f n hk₀)).app M
+  let ψ : (principalPowComplex f n).linearYonedaObj R M ⟶
+      (principalPowComplex f (n + k₀)).linearYonedaObj R M :=
+    (TauCeti.ChainComplex.linearYonedaFunctor R M).map (principalPowZeroTailMap f n hk₀).op
   have hmap_zero : HomologicalComplex.homologyMap ψ (i + 2) = 0 := by
     rw [← cancel_epi (((principalPowComplex f n).linearYonedaObj R M).homologyπ (i + 2)),
       HomologicalComplex.homologyπ_naturality, comp_zero]
@@ -856,8 +872,8 @@ theorem isZero_principal_add_two {f : R} (hf : Module.HasBoundedPowTorsion R f R
         zero_comp, HomologicalComplex.cyclesMap_i]
       have hf_zero : ψ.f (i + 2) = 0 := by
         apply ModuleCat.hom_ext; apply LinearMap.ext; intro g
-        exact (zero_comp : (0 : (principalPowComplex f (n + k₀)).X (i + 2) ⟶
-          (principalPowComplex f n).X (i + 2)) ≫ g = 0)
+        change (principalPowZeroTailMap f n hk₀).f (i + 2) ≫ g = 0
+        rw [show (principalPowZeroTailMap f n hk₀).f (i + 2) = 0 from rfl, zero_comp]
       rw [hf_zero, comp_zero]
     rw [hcyc_zero, zero_comp]
   have htrans0 : (evalDiagram (Ideal.span {f}) (i + 2) M).map w ≫

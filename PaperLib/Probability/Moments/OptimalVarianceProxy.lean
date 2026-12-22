@@ -64,6 +64,12 @@ and the variance.
   `ProbabilityTheory.isStrictlySubgaussian_rademacher_witness`,
   `ProbabilityTheory.exists_subgaussian_not_isStrictlySubgaussian`:
   canonical Gaussian, exponential, Rademacher, and asymmetric Bernoulli separation witnesses.
+
+## References
+
+* Mathias Barreto, Olivier Marchal, Julyan Arbel, *Optimal sub-Gaussian variance proxy for
+  truncated Gaussian and exponential random variables*, arXiv:2403.08628 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -201,7 +207,8 @@ theorem optimalVarianceProxy_zero_measure :
 theorem optimalVarianceProxy_zero [IsZeroOrProbabilityMeasure μ] :
     optimalVarianceProxy (0 : Ω → ℝ) μ = 0 := by
   rw [← nonpos_iff_eq_zero]
-  exact hasSubgaussianMGF_sub_integral_iff_optimalVarianceProxy_le.mp (by simp)
+  exact hasSubgaussianMGF_sub_integral_iff_optimalVarianceProxy_le.mp
+    (by rcases isZeroOrProbabilityMeasure_iff.mp ‹_› with h | h <;> simp [h])
 
 @[simp]
 theorem optimalVarianceProxy_const [IsProbabilityMeasure μ] (a : ℝ) :
@@ -935,17 +942,17 @@ private lemma bernoulliQuarterMeasure_not_strict :
     have h1 : (2.7 : ℝ) < Real.exp 1 := lt_trans (by norm_num) Real.exp_one_gt_d9
     have h3 : (2.7 : ℝ) ^ 3 < (Real.exp 1) ^ 3 := by gcongr
     have heq : (Real.exp 1) ^ 3 = Real.exp 3 := by
-      rw [← Real.exp_nat_mul]
+      rw [← exp_natCast_mul]
       norm_num
     linarith [show (16 : ℝ) < (2.7 : ℝ) ^ 3 by norm_num]
   have hexp32_gt : (4 : ℝ) < Real.exp (3 / 2) := by
     have hsq : Real.exp (3 / 2) ^ 2 = Real.exp 3 := by
-      rw [← Real.exp_nat_mul]
+      rw [← exp_natCast_mul]
       norm_num
     nlinarith [Real.exp_pos (3 / 2)]
   have heq : (3 / 16 : ℝ) * 4 ^ 2 / 2 = 3 / 2 := by norm_num
   have hsq : Real.exp 3 = Real.exp (3 / 2) ^ 2 := by
-    rw [← Real.exp_nat_mul]
+    rw [← exp_natCast_mul]
     norm_num
   rw [heq, hsq] at hmgf
   have hexp_neg : 0 < (3 / 4 : ℝ) * Real.exp (-1) := by positivity

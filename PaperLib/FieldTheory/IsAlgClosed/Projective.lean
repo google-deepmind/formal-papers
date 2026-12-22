@@ -8,7 +8,7 @@ public import Mathlib.RingTheory.Nullstellensatz
 import PaperLib.FieldTheory.IsAlgClosed.Nullstellensatz
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import TauCeti.RingTheory.KrullDimension.FiniteType
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
@@ -442,7 +442,9 @@ theorem zeroLocus_real_sum_two_sq_eq_singleton_zero :
       refine Set.mem_singleton_iff.mpr <| funext fun i ↦ ?_
       fin_cases i <;> assumption
     · simp [I, zeroLocus_span]
-  refine ⟨?_, fun htop ↦ Set.singleton_ne_empty (0 : Fin 2 → ℝ) (by simpa [htop] using hzero.symm),
+  refine ⟨?_,
+    fun htop ↦ (Set.singleton_nonempty (0 : Fin 2 → ℝ)).ne_empty
+      (by simpa [htop] using hzero.symm),
     hzero, fun hrad ↦ ?_⟩
   · refine Ideal.homogeneous_span (homogeneousSubmodule (Fin 2) ℝ) _ fun p hp ↦ ?_
     rw [Set.mem_singleton_iff.mp hp]

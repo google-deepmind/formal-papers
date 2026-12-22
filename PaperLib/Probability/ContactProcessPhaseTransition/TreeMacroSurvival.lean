@@ -289,7 +289,7 @@ theorem macroTreeNode_suffix_of_le {k : ℕ} (hk : 1 ≤ k) (R₀ B d : ℕ) (z 
 /-- If two macro-words agree on all indices `< r`, then their `macroTreeNode` at depth `r` agree. -/
 theorem macroTreeNode_eq_of_prefix_eq {k : ℕ} (hk : 1 ≤ k) (R₀ B d : ℕ)
     {z₁ z₂ : Fin d → Fin B → Fin k} {r : ℕ} (hr : r ≤ d)
-    (heq : ∀ i : Fin d, i.1 < r → z₁ i = z₂ i) :
+    (heq : ∀ i : Fin d, i.val < r → z₁ i = z₂ i) :
     macroTreeNode hk R₀ B d z₁ r hr = macroTreeNode hk R₀ B d z₂ r hr := by
   induction r with
   | zero => rfl
@@ -336,13 +336,13 @@ theorem macroFirstDiff_le {k B d : ℕ} (z₁ z₂ : Fin d → Fin B → Fin k) 
 
 /-- `z₁` and `z₂` agree on all indices strictly below `macroFirstDiff z₁ z₂`. -/
 theorem macroFirstDiff_prefix_eq {k B d : ℕ} (z₁ z₂ : Fin d → Fin B → Fin k)
-    {i : Fin d} (hi : i.1 < macroFirstDiff z₁ z₂) : z₁ i = z₂ i := by
+    {i : Fin d} (hi : i.val < macroFirstDiff z₁ z₂) : z₁ i = z₂ i := by
   unfold macroFirstDiff at hi
   split_ifs at hi with h
   · by_contra hne
-    exact @Nat.find_min _ (Classical.decPred _) h i.1 hi ⟨i.2, hne⟩
+    exact @Nat.find_min _ (Classical.decPred _) h i.val hi ⟨i.isLt, hne⟩
   · push Not at h
-    exact h i.1 i.2
+    exact h i.val i.isLt
 
 /-- If `macroFirstDiff z₁ z₂ < d`, then `z₁` and `z₂` differ at `macroFirstDiff z₁ z₂`. -/
 theorem macroFirstDiff_ne {k B d : ℕ} (z₁ z₂ : Fin d → Fin B → Fin k)
@@ -630,22 +630,22 @@ theorem contactLocalTheta_regularHalfTreeGraph_pos_of_tube_slab {k : ℕ} (hk : 
     have hΔ_nn : ∀ j, 0 ≤ Δ j := fun _ ↦ Nat.cast_nonneg T
     -- Endpoints of slab j : Fin (2 * d) for leaf z : Ω
     let epU (z : Ω) (j : Fin (2 * d)) : RegularTreeBranch k :=
-      if hj : j.1 < d then
-        .branch 0 (macroTreeNode hk1 R₀ B d z j.1 hj.le)
+      if hj : j.val < d then
+        .branch 0 (macroTreeNode hk1 R₀ B d z j.val hj.le)
       else
-        .branch 0 (macroTreeNode hk1 R₀ B d z (2 * d - 1 - j.1 + 1) (by omega))
+        .branch 0 (macroTreeNode hk1 R₀ B d z (2 * d - 1 - j.val + 1) (by omega))
     let epV (z : Ω) (j : Fin (2 * d)) : RegularTreeBranch k :=
-      if hj : j.1 < d then
-        .branch 0 (macroTreeNode hk1 R₀ B d z (j.1 + 1) hj)
+      if hj : j.val < d then
+        .branch 0 (macroTreeNode hk1 R₀ B d z (j.val + 1) hj)
       else
-        .branch 0 (macroTreeNode hk1 R₀ B d z (2 * d - 1 - j.1) (by omega))
+        .branch 0 (macroTreeNode hk1 R₀ B d z (2 * d - 1 - j.val) (by omega))
     have hep_dist (z : Ω) (j : Fin (2 * d)) :
         (regularTreeBranchGraph k).dist (epU z j) (epV z j) = L := by
       dsimp only [epU, epV]
       split_ifs with hj
-      · rw [dist_macroTreeNode_step hk1 R₀ B d z j.1 hj, hB_add]
+      · rw [dist_macroTreeNode_step hk1 R₀ B d z j.val hj, hB_add]
       · rw [(regularTreeBranchGraph k).dist_comm,
-          dist_macroTreeNode_step hk1 R₀ B d z (2 * d - 1 - j.1) (by omega), hB_add]
+          dist_macroTreeNode_step hk1 R₀ B d z (2 * d - 1 - j.val) (by omega), hB_add]
     let tubeEv (z : Ω) (j : Fin (2 * d)) : Set (ContactGraphicalSample (RegularTreeBranch k)) :=
       {ω' | epV z j ∈ (canonicalHarrisEnv rate ω').infectedSet
         ((regularTreeBranchGraph k).subgraphOn (treeTube k (epU z j) (epV z j) R₀ : Set _))
@@ -653,13 +653,13 @@ theorem contactLocalTheta_regularHalfTreeGraph_pos_of_tube_slab {k : ℕ} (hk : 
     have htubeEv_meas (z : Ω) (j : Fin (2 * d)) : MeasurableSet (tubeEv z j) :=
       measurableSet_mem_infectedSet _ _ _ _ measurable_const
     let A (z : Ω) : Set (ContactGraphicalSample (RegularTreeBranch k)) :=
-      ⋂ j : Fin (2 * d), slabSample rate Δ j.1 ⁻¹' tubeEv z j
+      ⋂ j : Fin (2 * d), slabSample rate Δ j.val ⁻¹' tubeEv z j
     have hA_meas (z : Ω) : MeasurableSet (A z) :=
-      MeasurableSet.iInter fun j ↦ (htubeEv_meas z j).preimage (measurable_slabSample rate Δ j.1)
+      MeasurableSet.iInter fun j ↦ (htubeEv_meas z j).preimage (measurable_slabSample rate Δ j.val)
     have hslab_prob (z : Ω) (j : Fin (2 * d)) :
         (contactGraphicalMeasure (RegularTreeBranch k)).real
-          (slabSample rate Δ j.1 ⁻¹' tubeEv z j) = p₀ := by
-      have hid := identDistrib_slabSample (V := RegularTreeBranch k) rate Δ j.1
+          (slabSample rate Δ j.val ⁻¹' tubeEv z j) = p₀ := by
+      have hid := identDistrib_slabSample (V := RegularTreeBranch k) rate Δ j.val
       rw [measureReal_def, hid.measure_mem_eq (htubeEv_meas z j)]
       have hae : sampleBefore rate (T : ℝ) ⁻¹' tubeEv z j =ᵐ[contactGraphicalMeasure _]
           tubeEv z j := by
@@ -673,7 +673,7 @@ theorem contactLocalTheta_regularHalfTreeGraph_pos_of_tube_slab {k : ℕ} (hk : 
         (contactGraphicalMeasure (RegularTreeBranch k)).real (A z) = p₀ ^ (2 * d) := by
       have hind := iIndepFun_slabSample (V := RegularTreeBranch k) rate Δ (2 * d)
       have hA_eq : A z = ⋂ j ∈ (Finset.univ : Finset (Fin (2 * d))),
-          slabSample rate Δ j.1 ⁻¹' tubeEv z j := by
+          slabSample rate Δ j.val ⁻¹' tubeEv z j := by
         ext ω; simp [A]
       rw [hA_eq, measureReal_def,
         (iIndepFun_iff_measure_inter_preimage_eq_mul.mp hind) Finset.univ
@@ -708,7 +708,7 @@ theorem contactLocalTheta_regularHalfTreeGraph_pos_of_tube_slab {k : ℕ} (hk : 
               ≤ 1 * p₀ ^ (2 * d) := mul_le_mul hsq_le hle measureReal_nonneg zero_le_one
           _ = p₀ ^ (2 * d) := one_mul _
       · have hInter : A z₁ ∩ A z₂ = ⋂ j ∈ (Finset.univ : Finset (Fin (2 * d))),
-            slabSample rate Δ j.1 ⁻¹' (tubeEv z₁ j ∩ tubeEv z₂ j) := by
+            slabSample rate Δ j.val ⁻¹' (tubeEv z₁ j ∩ tubeEv z₂ j) := by
           ext ω; simp [A, forall_and]
         have hind := iIndepFun_slabSample (V := RegularTreeBranch k) rate Δ (2 * d)
         rw [hInter, measureReal_def,
@@ -717,10 +717,10 @@ theorem contactLocalTheta_regularHalfTreeGraph_pos_of_tube_slab {k : ℕ} (hk : 
           ENNReal.toReal_prod]
         simp_rw [← measureReal_def]
         let sep : Finset (Fin (2 * d)) :=
-          Finset.univ.filter fun j : Fin (2 * d) ↦ r₀ + 1 ≤ j.1 ∧ j.1 < 2 * d - 1 - r₀
+          Finset.univ.filter fun j : Fin (2 * d) ↦ r₀ + 1 ≤ j.val ∧ j.val < 2 * d - 1 - r₀
         have hsep_card : sep.card = 2 * d - 2 * r₀ - 2 := by
           have hbij : sep.card = (Finset.Ico (r₀ + 1) (2 * d - 1 - r₀)).card := by
-            refine Finset.card_bij (fun j _ ↦ j.1) ?_ ?_ ?_
+            refine Finset.card_bij (fun j _ ↦ j.val) ?_ ?_ ?_
             · intro j hj
               simp only [sep, Finset.mem_filter, Finset.mem_univ, true_and] at hj
               exact Finset.mem_Ico.mpr hj
@@ -737,7 +737,7 @@ theorem contactLocalTheta_regularHalfTreeGraph_pos_of_tube_slab {k : ℕ} (hk : 
           omega
         have hfactor_le : ∀ j : Fin (2 * d),
             (contactGraphicalMeasure (RegularTreeBranch k)).real
-              (slabSample rate Δ j.1 ⁻¹' (tubeEv z₁ j ∩ tubeEv z₂ j)) ≤
+              (slabSample rate Δ j.val ⁻¹' (tubeEv z₁ j ∩ tubeEv z₂ j)) ≤
               if j ∈ sep then p₀ ^ 2 else p₀ := by
           intro j
           split_ifs with hj
@@ -745,7 +745,7 @@ theorem contactLocalTheta_regularHalfTreeGraph_pos_of_tube_slab {k : ℕ} (hk : 
             have hdisj : Disjoint
                 (treeTube k (epU z₁ j) (epV z₁ j) R₀ : Set (RegularTreeBranch k))
                 (treeTube k (epU z₂ j) (epV z₂ j) R₀ : Set (RegularTreeBranch k)) := by
-              by_cases hjd : j.1 < d
+              by_cases hjd : j.val < d
               · dsimp only [epU, epV]
                 simp only [hjd, ↓reduceDIte]
                 exact disjoint_macroTreeNode_tubes hk1 R₀ B d (by omega) hjd
@@ -763,19 +763,19 @@ theorem contactLocalTheta_regularHalfTreeGraph_pos_of_tube_slab {k : ℕ} (hk : 
             have hv2 : epV z₂ j ∈ (treeTube k (epU z₂ j) (epV z₂ j) R₀ : Set _) := by
               rw [Finset.mem_coe, mem_treeTube_iff]; simp
             have hmul := slabSample_inter_tube_measure_eq_mul (regularTreeBranchGraph k)
-              (rate := rate) Δ j.1 hdisj hu1 hv1 hu2 hv2
+              (rate := rate) Δ j.val hdisj hu1 hv1 hu2 hv2
             dsimp only at hmul
             rw [hmul, hslab_prob z₁ j, hslab_prob z₂ j, sq]
           · calc
               (contactGraphicalMeasure (RegularTreeBranch k)).real
-                  (slabSample rate Δ j.1 ⁻¹' (tubeEv z₁ j ∩ tubeEv z₂ j))
+                  (slabSample rate Δ j.val ⁻¹' (tubeEv z₁ j ∩ tubeEv z₂ j))
                   ≤ (contactGraphicalMeasure (RegularTreeBranch k)).real
-                      (slabSample rate Δ j.1 ⁻¹' tubeEv z₁ j) :=
+                      (slabSample rate Δ j.val ⁻¹' tubeEv z₁ j) :=
                     measureReal_mono (Set.preimage_mono Set.inter_subset_left)
               _ = p₀ := hslab_prob z₁ j
         have hprod_le :
             ∏ j : Fin (2 * d), (contactGraphicalMeasure (RegularTreeBranch k)).real
-              (slabSample rate Δ j.1 ⁻¹' (tubeEv z₁ j ∩ tubeEv z₂ j)) ≤
+              (slabSample rate Δ j.val ⁻¹' (tubeEv z₁ j ∩ tubeEv z₂ j)) ≤
               ∏ j : Fin (2 * d), if j ∈ sep then p₀ ^ 2 else p₀ :=
           Finset.prod_le_prod₀ (fun _ _ ↦ measureReal_nonneg) fun j _ ↦ hfactor_le j
         have hprod_eval :
@@ -789,7 +789,7 @@ theorem contactLocalTheta_regularHalfTreeGraph_pos_of_tube_slab {k : ℕ} (hk : 
           omega
         calc
           p₀ ^ 2 * ∏ j : Fin (2 * d), (contactGraphicalMeasure (RegularTreeBranch k)).real
-              (slabSample rate Δ j.1 ⁻¹' (tubeEv z₁ j ∩ tubeEv z₂ j))
+              (slabSample rate Δ j.val ⁻¹' (tubeEv z₁ j ∩ tubeEv z₂ j))
               ≤ p₀ ^ 2 * p₀ ^ (4 * d - 2 * r₀ - 2) := by
                 rw [← hprod_eval]
                 exact mul_le_mul_of_nonneg_left hprod_le (sq_nonneg p₀)
@@ -804,9 +804,9 @@ theorem contactLocalTheta_regularHalfTreeGraph_pos_of_tube_slab {k : ℕ} (hk : 
       let Target := (Fin r → Fin B → Fin k) × (Fin (d - r) → Fin B → Fin k) ×
         (Fin (d - r) → Fin B → Fin k)
       let φ : Ω × Ω → Target := fun p ↦
-        (fun i ↦ p.1 ⟨i.1, lt_of_lt_of_le i.2 hr_le⟩,
-         fun i ↦ p.1 ⟨r + i.1, by omega⟩,
-         fun i ↦ p.2 ⟨r + i.1, by omega⟩)
+        (fun i ↦ p.1 ⟨i.val, lt_of_lt_of_le i.isLt hr_le⟩,
+         fun i ↦ p.1 ⟨r + i.val, by omega⟩,
+         fun i ↦ p.2 ⟨r + i.val, by omega⟩)
       have hinj : Set.InjOn φ
           ((Finset.univ.filter fun p : Ω × Ω ↦ macroFirstDiff p.1 p.2 = r) : Set (Ω × Ω)) := by
         intro p₁ hp₁ p₂ hp₂ hφ
@@ -815,22 +815,22 @@ theorem contactLocalTheta_regularHalfTreeGraph_pos_of_tube_slab {k : ℕ} (hk : 
         have h2 : (φ p₁).2.1 = (φ p₂).2.1 := congr_arg (fun t ↦ t.2.1) hφ
         have h3 : (φ p₁).2.2 = (φ p₂).2.2 := congr_arg (fun t ↦ t.2.2) hφ
         apply Prod.ext <;> funext i j
-        · by_cases hi : i.1 < r
-          · exact congr_fun (congr_fun h1 ⟨i.1, hi⟩) j
-          · have hsub : i.1 - r < d - r := by omega
-            have hidx : (⟨r + (i.1 - r), by omega⟩ : Fin d) = i := by
+        · by_cases hi : i.val < r
+          · exact congr_fun (congr_fun h1 ⟨i.val, hi⟩) j
+          · have hsub : i.val - r < d - r := by omega
+            have hidx : (⟨r + (i.val - r), by omega⟩ : Fin d) = i := by
               apply Fin.ext; dsimp only; omega
-            have := congr_fun (congr_fun h2 ⟨i.1 - r, hsub⟩) j
+            have := congr_fun (congr_fun h2 ⟨i.val - r, hsub⟩) j
             simpa only [φ, hidx] using this
-        · by_cases hi : i.1 < r
+        · by_cases hi : i.val < r
           · have hp1_eq := macroFirstDiff_prefix_eq p₁.1 p₁.2 (i := i) (hp₁ ▸ hi)
             have hp2_eq := macroFirstDiff_prefix_eq p₂.1 p₂.2 (i := i) (hp₂ ▸ hi)
-            have h1ij := congr_fun (congr_fun h1 ⟨i.1, hi⟩) j
+            have h1ij := congr_fun (congr_fun h1 ⟨i.val, hi⟩) j
             simpa only [φ, hp1_eq, hp2_eq] using h1ij
-          · have hsub : i.1 - r < d - r := by omega
-            have hidx : (⟨r + (i.1 - r), by omega⟩ : Fin d) = i := by
+          · have hsub : i.val - r < d - r := by omega
+            have hidx : (⟨r + (i.val - r), by omega⟩ : Fin d) = i := by
               apply Fin.ext; dsimp only; omega
-            have := congr_fun (congr_fun h3 ⟨i.1 - r, hsub⟩) j
+            have := congr_fun (congr_fun h3 ⟨i.val - r, hsub⟩) j
             simpa only [φ, hidx] using this
       have hcard_le : (Finset.univ.filter fun p : Ω × Ω ↦ macroFirstDiff p.1 p.2 = r).card ≤
           Fintype.card Target := by
@@ -946,20 +946,20 @@ theorem contactLocalTheta_regularHalfTreeGraph_pos_of_tube_slab {k : ℕ} (hk : 
               (regularHalfTreeGraph k) rate {buf} (((2 * d * T : ℕ) : ℝ)) := by
       have hall : ∀ᵐ ω ∂(contactGraphicalMeasure (RegularTreeBranch k)),
           ∀ (z : Ω) (j : Fin (2 * d)),
-            (canonicalHarrisEnv rate (slabSample rate Δ j.1 ω)).HasOpenPath
+            (canonicalHarrisEnv rate (slabSample rate Δ j.val ω)).HasOpenPath
               ((regularTreeBranchGraph k).subgraphOn (treeTube k (epU z j) (epV z j) R₀ : Set _))
               rate 0 (epU z j) (T : ℝ) (epV z j) →
             (canonicalHarrisEnv rate ω).HasOpenPath
               ((regularTreeBranchGraph k).subgraphOn (treeTube k (epU z j) (epV z j) R₀ : Set _))
-              rate (∑ i ∈ Finset.range j.1, Δ i) (epU z j)
-              ((∑ i ∈ Finset.range j.1, Δ i) + (T : ℝ)) (epV z j) := by
+              rate (∑ i ∈ Finset.range j.val, Δ i) (epU z j)
+              ((∑ i ∈ Finset.range j.val, Δ i) + (T : ℝ)) (epV z j) := by
         rw [ae_all_iff]
         intro z
         rw [ae_all_iff]
         intro j
         filter_upwards [ae_slabSample_hasOpenPath_iff
           ((regularTreeBranchGraph k).subgraphOn (treeTube k (epU z j) (epV z j) R₀ : Set _))
-          hr hΔ_nn j.1] with ω hω hp
+          hr hΔ_nn j.val] with ω hω hp
         simpa only [add_zero, Δ] using (hω 0 (T : ℝ) (epU z j) (epV z j) le_rfl le_rfl).mp hp
       filter_upwards [hall,
         ae_noArrival_at_contactGraphicalMeasure (V := RegularTreeBranch k) hr 0]
@@ -989,7 +989,7 @@ theorem contactLocalTheta_regularHalfTreeGraph_pos_of_tube_slab {k : ℕ} (hk : 
           intro hm
           have hprev := ih (Nat.le_of_succ_le hm)
           let j : Fin (2 * d) := ⟨m, hm⟩
-          have hzj : ω ∈ slabSample rate Δ j.1 ⁻¹' tubeEv z j := Set.mem_iInter.mp hz j
+          have hzj : ω ∈ slabSample rate Δ j.val ⁻¹' tubeEv z j := Set.mem_iInter.mp hz j
           obtain ⟨u1, hu1, hp_slab⟩ := hzj
           simp only [Set.mem_singleton_iff] at hu1
           rcases hu1 with rfl

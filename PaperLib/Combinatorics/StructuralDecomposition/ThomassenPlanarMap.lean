@@ -2,9 +2,11 @@ module
 
 public import PaperLib.Combinatorics.RibbonGraph.Contraction
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.VertexConnectivity
-public import TauCeti.Combinatorics.SimpleGraph.Dart
+public import TauCeti.Combinatorics.SimpleGraph.Dart.Basic
+public import TauCeti.Combinatorics.SimpleGraph.Dart.Matrix
 
 import TauCeti.GroupTheory.Perm.Splice
+import TauCeti.GroupTheory.Perm.SumCongr
 import TauCeti.GroupTheory.Perm.SwapFactors
 
 /-!
@@ -78,76 +80,25 @@ theorem isPerfectMatching_dartSymmPerm {V : Type*} (G : SimpleGraph V) :
   TauCeti.isPerfectMatching_iff.mpr ⟨G.involutive_dartSymmPerm, G.dartSymmPerm_ne_self⟩
 
 theorem sumCongr_zpow (σ₁ : Perm A) (σ₂ : Perm B) (k : ℤ) :
-    (σ₁.sumCongr σ₂) ^ k = (σ₁ ^ k).sumCongr (σ₂ ^ k) := by
-  let f : Perm A × Perm B →* Perm (A ⊕ B) :=
-    { toFun := fun p ↦ p.1.sumCongr p.2
-      map_one' := Equiv.ext fun x ↦ by cases x <;> rfl
-      map_mul' := fun _ _ ↦ Equiv.ext fun x ↦ by cases x <;> rfl }
-  have h := map_zpow f (σ₁, σ₂) k
-  simpa [f] using h.symm
+    (σ₁.sumCongr σ₂) ^ k = (σ₁ ^ k).sumCongr (σ₂ ^ k) :=
+  Equiv.Perm.sumCongr_zpow σ₁ σ₂ k
 
 theorem sameCycle_sumCongr_inl {σ₁ : Perm A} {σ₂ : Perm B} {a₁ a₂ : A} :
-    (σ₁.sumCongr σ₂).SameCycle (Sum.inl a₁) (Sum.inl a₂) ↔ σ₁.SameCycle a₁ a₂ := by
-  constructor
-  · rintro ⟨k, hk⟩
-    refine ⟨k, ?_⟩
-    rw [sumCongr_zpow] at hk
-    exact Sum.inl.inj hk
-  · rintro ⟨k, hk⟩
-    refine ⟨k, ?_⟩
-    rw [sumCongr_zpow]
-    exact congrArg Sum.inl hk
+    (σ₁.sumCongr σ₂).SameCycle (Sum.inl a₁) (Sum.inl a₂) ↔ σ₁.SameCycle a₁ a₂ :=
+  Equiv.Perm.sameCycle_sumCongr_inl
 
 theorem sameCycle_sumCongr_inr {σ₁ : Perm A} {σ₂ : Perm B} {b₁ b₂ : B} :
-    (σ₁.sumCongr σ₂).SameCycle (Sum.inr b₁) (Sum.inr b₂) ↔ σ₂.SameCycle b₁ b₂ := by
-  constructor
-  · rintro ⟨k, hk⟩
-    refine ⟨k, ?_⟩
-    rw [sumCongr_zpow] at hk
-    exact Sum.inr.inj hk
-  · rintro ⟨k, hk⟩
-    refine ⟨k, ?_⟩
-    rw [sumCongr_zpow]
-    exact congrArg Sum.inr hk
+    (σ₁.sumCongr σ₂).SameCycle (Sum.inr b₁) (Sum.inr b₂) ↔ σ₂.SameCycle b₁ b₂ :=
+  Equiv.Perm.sameCycle_sumCongr_inr
 
 theorem not_sameCycle_sumCongr_inl_inr (σ₁ : Perm A) (σ₂ : Perm B) (a : A) (b : B) :
-    ¬ (σ₁.sumCongr σ₂).SameCycle (Sum.inl a) (Sum.inr b) := by
-  rintro ⟨k, hk⟩
-  rw [sumCongr_zpow] at hk
-  exact Sum.inl_ne_inr hk
+    ¬ (σ₁.sumCongr σ₂).SameCycle (Sum.inl a) (Sum.inr b) :=
+  Equiv.Perm.not_sameCycle_sumCongr_inl_inr σ₁ σ₂ a b
 
 /-- Orbit count is additive under disjoint sums of permutations `Equiv.Perm.sumCongr`. -/
 theorem orbitCount_sumCongr [Finite A] [Finite B] (σ₁ : Perm A) (σ₂ : Perm B) :
-    TauCeti.orbitCount (σ₁.sumCongr σ₂) = TauCeti.orbitCount σ₁ + TauCeti.orbitCount σ₂ := by
-  let φ : Quotient (SameCycle.setoid σ₁) ⊕ Quotient (SameCycle.setoid σ₂) →
-      Quotient (SameCycle.setoid (σ₁.sumCongr σ₂)) :=
-    Sum.elim
-      (Quotient.map Sum.inl fun _ _ h ↦ sameCycle_sumCongr_inl.mpr h)
-      (Quotient.map Sum.inr fun _ _ h ↦ sameCycle_sumCongr_inr.mpr h)
-  have hinj : Function.Injective φ := by
-    rintro (q₁ | q₁) (q₂ | q₂) h
-    · induction q₁ using Quotient.inductionOn with | _ a₁ =>
-      induction q₂ using Quotient.inductionOn with | _ a₂ =>
-      exact congrArg Sum.inl (Quotient.sound (sameCycle_sumCongr_inl.mp (Quotient.exact h)))
-    · induction q₁ using Quotient.inductionOn with | _ a₁ =>
-      induction q₂ using Quotient.inductionOn with | _ b₂ =>
-      exact (not_sameCycle_sumCongr_inl_inr σ₁ σ₂ a₁ b₂ (Quotient.exact h)).elim
-    · induction q₁ using Quotient.inductionOn with | _ b₁ =>
-      induction q₂ using Quotient.inductionOn with | _ a₂ =>
-      exact (not_sameCycle_sumCongr_inl_inr σ₁ σ₂ a₂ b₁ (Quotient.exact h).symm).elim
-    · induction q₁ using Quotient.inductionOn with | _ b₁ =>
-      induction q₂ using Quotient.inductionOn with | _ b₂ =>
-      exact congrArg Sum.inr (Quotient.sound (sameCycle_sumCongr_inr.mp (Quotient.exact h)))
-  have hsurj : Function.Surjective φ := by
-    intro q
-    induction q using Quotient.inductionOn with | _ x =>
-    rcases x with a | b
-    · exact ⟨Sum.inl (Quotient.mk _ a), rfl⟩
-    · exact ⟨Sum.inr (Quotient.mk _ b), rfl⟩
-  have hcard := Nat.card_congr (Equiv.ofBijective φ ⟨hinj, hsurj⟩)
-  rw [Nat.card_sum] at hcard
-  rw [TauCeti.orbitCount_def, TauCeti.orbitCount_def, TauCeti.orbitCount_def]
-  exact hcard.symm
+    TauCeti.orbitCount (σ₁.sumCongr σ₂) = TauCeti.orbitCount σ₁ + TauCeti.orbitCount σ₂ :=
+  Equiv.Perm.orbitCount_sumCongr σ₁ σ₂
 
 /-- `dartEulerChar` is additive under `Equiv.Perm.sumCongr`. -/
 theorem dartEulerChar_sumCongr [Fintype A] [Fintype B] (ρ₁ α₁ : Perm A) (ρ₂ α₂ : Perm B) :
@@ -156,8 +107,8 @@ theorem dartEulerChar_sumCongr [Fintype A] [Fintype B] (ρ₁ α₁ : Perm A) (�
   have hmul : (α₁.sumCongr α₂) * (ρ₁.sumCongr ρ₂) = (α₁ * ρ₁).sumCongr (α₂ * ρ₂) :=
     Equiv.ext fun x ↦ by cases x <;> rfl
   rw [TauCeti.dartEulerChar_eq_sum_sub_card, TauCeti.dartEulerChar_eq_sum_sub_card,
-    TauCeti.dartEulerChar_eq_sum_sub_card, hmul, orbitCount_sumCongr, orbitCount_sumCongr,
-    orbitCount_sumCongr, Fintype.card_sum]
+    TauCeti.dartEulerChar_eq_sum_sub_card, hmul, Equiv.Perm.orbitCount_sumCongr,
+    Equiv.Perm.orbitCount_sumCongr, Equiv.Perm.orbitCount_sumCongr, Fintype.card_sum]
   omega
 
 /-- `dartEulerChar` splits additively across any `(ρ, α)`-invariant predicate `P`. -/
@@ -610,7 +561,7 @@ theorem isVertexConnected_two_iff_card [Fintype V] (G : SimpleGraph V) :
         exact ⟨z, hz.1, hz.2⟩
       obtain ⟨p⟩ := (h z).preconnected ⟨a, Ne.symm hza⟩ ⟨b, Ne.symm hzb⟩
       let φ : G.induce ({z}ᶜ : Set V) →g G.induce (∅ᶜ : Set V) :=
-        ⟨fun x ↦ ⟨x.1, by simp⟩, fun hadj ↦ hadj⟩
+        ⟨fun x ↦ ⟨x.val, by simp⟩, fun hadj ↦ hadj⟩
       exact ⟨p.map φ⟩
     · have hseq : s = {v} :=
         Set.Subset.antisymm (fun x hx ↦ hsub hx hv) (Set.singleton_subset_iff.mpr hv)
@@ -674,7 +625,7 @@ theorem isVertexConnected_three_iff_pair [Fintype V] (G : SimpleGraph V) :
     obtain ⟨u, v, hsub, hauv, hbuv⟩ := hsub_pair
     obtain ⟨p⟩ := (h u v).preconnected ⟨a, hauv⟩ ⟨b, hbuv⟩
     let φ : G.induce ({u, v}ᶜ : Set V) →g G.induce sᶜ :=
-      ⟨fun x ↦ ⟨x.1, fun hx ↦ x.2 (hsub hx)⟩, fun hadj ↦ hadj⟩
+      ⟨fun x ↦ ⟨x.val, fun hx ↦ x.property (hsub hx)⟩, fun hadj ↦ hadj⟩
     exact ⟨p.map φ⟩
 
 /-- Every vertex in a finite `2`-vertex-connected graph has degree at least `2`. -/
@@ -702,8 +653,8 @@ theorem IsVertexConnected.two_le_degree_of_two [Fintype V] {G : SimpleGraph V}
   cases p with
   | nil => exact (hwv rfl).elim
   | @cons _ z _ hadj _ =>
-    have hzu : z.1 ≠ u := z.2
-    have hsub : ({u, z.1} : Finset V) ⊆ G.neighborFinset v := by
+    have hzu : z.val ≠ u := z.property
+    have hsub : ({u, z.val} : Finset V) ⊆ G.neighborFinset v := by
       intro x hx
       simp only [Finset.mem_insert, Finset.mem_singleton] at hx
       rw [mem_neighborFinset]
@@ -711,7 +662,7 @@ theorem IsVertexConnected.two_le_degree_of_two [Fintype V] {G : SimpleGraph V}
       · exact hvu
       · exact hadj
     calc
-      2 = ({u, z.1} : Finset V).card := (Finset.card_pair (Ne.symm hzu)).symm
+      2 = ({u, z.val} : Finset V).card := (Finset.card_pair (Ne.symm hzu)).symm
       _ ≤ (G.neighborFinset v).card := Finset.card_le_card hsub
       _ = G.degree v := rfl
 
@@ -731,16 +682,16 @@ theorem IsVertexConnected.induce_compl_singleton_of_three [Finite V] {G : Simple
     have h1 : Fintype.card ({v} : Set V) = 1 := Fintype.card_unique
     omega
   · let e : ((G.induce ({v}ᶜ : Set V)).induce ({w}ᶜ : Set ({v}ᶜ : Set V))) ≃g
-        (G.induce ({v, w.1}ᶜ : Set V)) :=
-      { toFun := fun x ↦ ⟨x.1.1, by
+        (G.induce ({v, w.val}ᶜ : Set V)) :=
+      { toFun := fun x ↦ ⟨x.val.val, by
           simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
-          exact ⟨x.1.2, fun h ↦ x.2 (Subtype.ext h)⟩⟩
-        invFun := fun y ↦ ⟨⟨y.1, fun h ↦ y.2 (Or.inl h)⟩,
-          fun h ↦ y.2 (Or.inr (congrArg Subtype.val h))⟩
+          exact ⟨x.val.property, fun h ↦ x.property (Subtype.ext h)⟩⟩
+        invFun := fun y ↦ ⟨⟨y.val, fun h ↦ y.property (Or.inl h)⟩,
+          fun h ↦ y.property (Or.inr (congrArg Subtype.val h))⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_rel_iff' := Iff.rfl }
-    exact e.symm.connected_iff.mp (hpair v w.1)
+    exact e.symm.connected_iff.mp (hpair v w.val)
 
 /-- In a finite `2`-vertex-connected graph, deleting one vertex leaves no isolated vertices. -/
 theorem IsVertexConnected.exists_adj_compl_of_two [Finite V] {G : SimpleGraph V}
@@ -859,16 +810,16 @@ theorem PlanarMap.eq_of_sameFace_of_fst_eq [Finite V] {G : SimpleGraph V}
     exact hn
   -- Lift a walk in `G - w` from `x.fst` to `y.fst` into an `H'`-orbit connection from `x` to `y`.
   have hwalk_orbit : ∀ {u v : ({w}ᶜ : Set V)} (p : (G.induce ({w}ᶜ : Set V)).Walk u v)
-      (dx dy : G.Dart), dx.fst = u.1 → dy.fst = v.1 → ∃ g : H', g • dx = dy := by
+      (dx dy : G.Dart), dx.fst = u.val → dy.fst = v.val → ∃ g : H', g • dx = dy := by
     intro u v p
     induction p with
     | @nil u =>
       intro dx dy hdx hdy
-      exact hsame_away dx dy (hdx.symm ▸ u.2) (hdx.trans hdy.symm)
+      exact hsame_away dx dy (hdx.symm ▸ u.property) (hdx.trans hdy.symm)
     | @cons u c v hadj q ih =>
       intro dx dy hdx hdy
-      let e : G.Dart := ⟨(u.1, c.1), hadj⟩
-      obtain ⟨g₁, hg₁⟩ := hsame_away dx e (hdx.symm ▸ u.2) hdx
+      let e : G.Dart := ⟨(u.val, c.val), hadj⟩
+      obtain ⟨g₁, hg₁⟩ := hsame_away dx e (hdx.symm ▸ u.property) hdx
       obtain ⟨g₂, hg₂⟩ := hα_orbit e
       obtain ⟨g₃, hg₃⟩ := ih (α e) dy rfl hdy
       refine ⟨g₃ * g₂ * g₁, ?_⟩
@@ -887,15 +838,15 @@ variable {V : Type*}
 
 /-- Canonical inclusion of darts of `G.induce ({v}ᶜ : Set V)` into `G.Dart`. -/
 def dartInclCompl {G : SimpleGraph V} (v : V) (d : (G.induce ({v}ᶜ : Set V)).Dart) : G.Dart :=
-  ⟨(d.fst.1, d.snd.1), d.adj⟩
+  ⟨(d.fst.val, d.snd.val), d.adj⟩
 
 @[simp]
 theorem dartInclCompl_fst {G : SimpleGraph V} (v : V) (d : (G.induce ({v}ᶜ : Set V)).Dart) :
-    (dartInclCompl v d).fst = d.fst.1 := rfl
+    (dartInclCompl v d).fst = d.fst.val := rfl
 
 @[simp]
 theorem dartInclCompl_snd {G : SimpleGraph V} (v : V) (d : (G.induce ({v}ᶜ : Set V)).Dart) :
-    (dartInclCompl v d).snd = d.snd.1 := rfl
+    (dartInclCompl v d).snd = d.snd.val := rfl
 
 @[simp]
 theorem dartInclCompl_symm {G : SimpleGraph V} (v : V) (d : (G.induce ({v}ᶜ : Set V)).Dart) :
@@ -922,7 +873,7 @@ theorem dartInclCompl_dartLiftCompl {G : SimpleGraph V} (v : V) (d : G.Dart)
 @[simp]
 theorem dartLiftCompl_dartInclCompl {G : SimpleGraph V} (v : V)
     (d : (G.induce ({v}ᶜ : Set V)).Dart) :
-    dartLiftCompl v (dartInclCompl v d) d.fst.2 d.snd.2 = d := by
+    dartLiftCompl v (dartInclCompl v d) d.fst.property d.snd.property = d := by
   cases d with | mk p h => cases p; rfl
 
 theorem rot_rot_snd_ne_of_snd_eq {G : SimpleGraph V} (M : PlanarMap G) {v : V}
@@ -954,16 +905,16 @@ noncomputable def deleteVertexRot {G : SimpleGraph V} (M : PlanarMap G) (v : V) 
         let e := dartInclCompl v d
         if h : (M.rot e).snd = v then
           dartLiftCompl v (M.rot (M.rot e))
-            (by rw [M.rot_fst, M.rot_fst]; exact d.fst.2)
-            (rot_rot_snd_ne_of_snd_eq M d.snd.2 h)
-        else dartLiftCompl v (M.rot e) (by rw [M.rot_fst]; exact d.fst.2) h
+            (by rw [M.rot_fst, M.rot_fst]; exact d.fst.property)
+            (rot_rot_snd_ne_of_snd_eq M d.snd.property h)
+        else dartLiftCompl v (M.rot e) (by rw [M.rot_fst]; exact d.fst.property) h
       invFun := fun d ↦
         let e := dartInclCompl v d
         if h : (M.rot⁻¹ e).snd = v then
           dartLiftCompl v (M.rot⁻¹ (M.rot⁻¹ e))
-            (by rw [hfst_inv, hfst_inv]; exact d.fst.2)
-            (rot_inv_rot_inv_snd_ne_of_snd_eq M d.snd.2 h)
-        else dartLiftCompl v (M.rot⁻¹ e) (by rw [hfst_inv]; exact d.fst.2) h
+            (by rw [hfst_inv, hfst_inv]; exact d.fst.property)
+            (rot_inv_rot_inv_snd_ne_of_snd_eq M d.snd.property h)
+        else dartLiftCompl v (M.rot⁻¹ e) (by rw [hfst_inv]; exact d.fst.property) h
       left_inv := fun d ↦ by
         apply dartInclCompl_injective v; dsimp only
         split_ifs with h1 h2 h2
@@ -973,7 +924,7 @@ noncomputable def deleteVertexRot {G : SimpleGraph V} (M : PlanarMap G) (v : V) 
           exact (h2 h1).elim
         · simp only [dartInclCompl_dartLiftCompl, Equiv.Perm.coe_inv,
             Equiv.symm_apply_apply] at h2
-          exact (d.snd.2 h2).elim
+          exact (d.snd.property h2).elim
         · simp
       right_inv := fun d ↦ by
         apply dartInclCompl_injective v; dsimp only
@@ -984,7 +935,7 @@ noncomputable def deleteVertexRot {G : SimpleGraph V} (M : PlanarMap G) (v : V) 
           exact (h2 h1).elim
         · simp only [Equiv.Perm.coe_inv, dartInclCompl_dartLiftCompl,
             Equiv.apply_symm_apply] at h2
-          exact (d.snd.2 h2).elim
+          exact (d.snd.property h2).elim
         · simp }
 
 theorem dartInclCompl_deleteVertexRot_of_snd_ne {G : SimpleGraph V} (M : PlanarMap G) {v : V}
@@ -1004,7 +955,7 @@ theorem dartInclCompl_deleteVertexRot_of_snd_eq {G : SimpleGraph V} (M : PlanarM
 theorem deleteVertexRot_fst {G : SimpleGraph V} (M : PlanarMap G) (v : V)
     (d : (G.induce ({v}ᶜ : Set V)).Dart) : (deleteVertexRot M v d).fst = d.fst := by
   apply Subtype.ext
-  change (dartInclCompl v (deleteVertexRot M v d)).fst = d.fst.1
+  change (dartInclCompl v (deleteVertexRot M v d)).fst = d.fst.val
   by_cases h : (M.rot (dartInclCompl v d)).snd = v
   · rw [dartInclCompl_deleteVertexRot_of_snd_eq M h, M.rot_fst, M.rot_fst]; rfl
   · rw [dartInclCompl_deleteVertexRot_of_snd_ne M h, M.rot_fst]; rfl
@@ -1030,7 +981,7 @@ theorem deleteVertexRot_sameCycle_of_fst_eq [Finite V] {G : SimpleGraph V}
     · by_cases hsnd : (M.rot (dartInclCompl v a)).snd = v
       · rcases m with _ | m
         · simp only [pow_succ, pow_zero, one_mul] at hm
-          exact (b.snd.2 (by change (dartInclCompl v b).snd = v; rw [← hm]; exact hsnd)).elim
+          exact (b.snd.property (by change (dartInclCompl v b).snd = v; rw [← hm]; exact hsnd)).elim
         · have hstep : (M.rot ^ m) (dartInclCompl v (deleteVertexRot M v a)) =
               dartInclCompl v b := by
             rw [dartInclCompl_deleteVertexRot_of_snd_eq M hsnd]
@@ -1110,12 +1061,12 @@ private theorem deleteVertexFace_seg_to_first [Finite V] {G : SimpleGraph V}
           rw [zpow_natCast, show j + 3 = (j + 2) + 1 by omega, pow_succ, Perm.mul_apply,
             pow_succ', pow_succ', Perm.mul_apply, Perm.mul_apply]
         have heq_e := M.eq_of_sameFace_of_fst_eq hG hsc2 hfst2
-        have hne1 : j + 1 ≠ m := fun h1 ↦ d.snd.2 <| by
+        have hne1 : j + 1 ≠ m := fun h1 ↦ d.snd.property <| by
           have h2 : (M.facePerm ^ m) (M.facePerm e) =
               M.facePerm (dartInclCompl v ((φH ^ j) fa)) := by
             rw [← h1, pow_succ', Perm.mul_apply, hprev]
           rw [hm] at h2; change (dartInclCompl v d).snd = v; rw [h2]; exact hs
-        have hne2 : j + 2 ≠ m := fun h1 ↦ d.fst.2 <| by
+        have hne2 : j + 2 ≠ m := fun h1 ↦ d.fst.property <| by
           have h2 : (M.facePerm ^ m) (M.facePerm e) = e := by
             rw [← h1, pow_succ', pow_succ', Perm.mul_apply, Perm.mul_apply]; exact heq_e
           rw [hm] at h2; change (dartInclCompl v d).fst = v; rw [h2]; exact he
@@ -1234,8 +1185,8 @@ theorem PlanarMap.deleteVertex_euler_eq_two [Finite V] {G : SimpleGraph V}
       rw [← card_neighborSet_eq_degree, Fintype.card_congr (G.dartFstEquivNeighborSet v)]
     omega
   let firstDart : Ev → H.Dart := fun e ↦
-    let hd := M.facePerm_disjoint_of_fst_eq hG e.2
-    dartLiftCompl v (M.facePerm e.1) hd.1 hd.2
+    let hd := M.facePerm_disjoint_of_fst_eq hG e.property
+    dartLiftCompl v (M.facePerm e.val) hd.1 hd.2
   let NonV : G.Dart → Prop := fun d ↦ ∀ e : G.Dart, M.SameFace d e → e.fst ≠ v
   have hNonV_iff : ∀ d₁ d₂ : G.Dart, M.SameFace d₁ d₂ → (NonV d₁ ↔ NonV d₂) := fun d₁ d₂ h ↦
     ⟨fun h1 e he ↦ h1 e (h.trans he), fun h2 e he ↦ h2 e (h.symm.trans he)⟩
@@ -1271,7 +1222,7 @@ theorem PlanarMap.deleteVertex_euler_eq_two [Finite V] {G : SimpleGraph V}
       (Quotient.lift
         (fun d : H.Dart ↦
           if NonV (dartInclCompl v d) then Quotient.mk _ (dartInclCompl v d)
-          else Quotient.mk _ e₀.1)
+          else Quotient.mk _ e₀.val)
         fun d₁ d₂ hsc ↦ by
           by_cases h1 : NonV (dartInclCompl v d₁)
           · have hface := (hSameCycle_nonV d₁ d₂ h1).mp hsc
@@ -1280,7 +1231,7 @@ theorem PlanarMap.deleteVertex_euler_eq_two [Finite V] {G : SimpleGraph V}
           · have h2 : ¬ NonV (dartInclCompl v d₂) := fun h2' ↦
               h1 ((hNonV_iff _ _ ((hSameCycle_nonV d₂ d₁ h2').mp hsc.symm)).mp h2')
             simp only [h1, h2, ↓reduceIte])
-      (fun e ↦ Quotient.mk _ e.1.1)
+      (fun e ↦ Quotient.mk _ e.val.val)
   have hψ_inj : Function.Injective ψ := by
     rintro (q₁ | ⟨e₁, he₁⟩) (q₂ | ⟨e₂, he₂⟩) h
     · induction q₁ using Quotient.inductionOn with | _ d₁ =>
@@ -1289,8 +1240,9 @@ theorem PlanarMap.deleteVertex_euler_eq_two [Finite V] {G : SimpleGraph V}
       by_cases h1 : NonV (dartInclCompl v d₁) <;> by_cases h2 : NonV (dartInclCompl v d₂)
       · simp only [h1, h2, ↓reduceIte] at h
         exact congrArg Sum.inl (Quotient.sound ((hSameCycle_nonV d₁ d₂ h1).mpr (Quotient.exact h)))
-      · simp only [h1, h2, ↓reduceIte] at h; exact (h1 e₀.1 (Quotient.exact h) e₀.2).elim
-      · simp only [h1, h2, ↓reduceIte] at h; exact (h2 e₀.1 (Quotient.exact h).symm e₀.2).elim
+      · simp only [h1, h2, ↓reduceIte] at h; exact (h1 e₀.val (Quotient.exact h) e₀.property).elim
+      · simp only [h1, h2, ↓reduceIte] at h; exact (h2 e₀.val
+          (Quotient.exact h).symm e₀.property).elim
       · simp only [h1, h2, ↓reduceIte] at h; dsimp only [NonV] at h1 h2; push Not at h1 h2
         obtain ⟨a₁, ha₁, ha₁v⟩ := h1; obtain ⟨a₂, ha₂, ha₂v⟩ := h2
         exact congrArg Sum.inl (Quotient.sound
@@ -1300,19 +1252,22 @@ theorem PlanarMap.deleteVertex_euler_eq_two [Finite V] {G : SimpleGraph V}
     · induction q₁ using Quotient.inductionOn with | _ d₁ =>
       dsimp only [ψ, Sum.elim_inl, Sum.elim_inr, Quotient.lift_mk] at h
       by_cases h1 : NonV (dartInclCompl v d₁)
-      · simp only [h1, ↓reduceIte] at h; exact (h1 e₂.1 (Quotient.exact h) e₂.2).elim
+      · simp only [h1, ↓reduceIte] at h; exact (h1 e₂.val (Quotient.exact h) e₂.property).elim
       · simp only [h1, ↓reduceIte] at h
-        have heq := M.eq_of_sameFace_of_fst_eq hG (Quotient.exact h) (e₀.2.trans e₂.2.symm)
+        have heq := M.eq_of_sameFace_of_fst_eq hG (Quotient.exact h)
+            (e₀.property.trans e₂.property.symm)
         exact (he₂ (Subtype.ext heq.symm)).elim
     · induction q₂ using Quotient.inductionOn with | _ d₂ =>
       dsimp only [ψ, Sum.elim_inl, Sum.elim_inr, Quotient.lift_mk] at h
       by_cases h2 : NonV (dartInclCompl v d₂)
-      · simp only [h2, ↓reduceIte] at h; exact (h2 e₁.1 (Quotient.exact h).symm e₁.2).elim
+      · simp only [h2, ↓reduceIte] at h; exact (h2 e₁.val (Quotient.exact h).symm e₁.property).elim
       · simp only [h2, ↓reduceIte] at h
-        have heq := M.eq_of_sameFace_of_fst_eq hG (Quotient.exact h) (e₁.2.trans e₀.2.symm)
+        have heq := M.eq_of_sameFace_of_fst_eq hG (Quotient.exact h)
+            (e₁.property.trans e₀.property.symm)
         exact (he₁ (Subtype.ext heq)).elim
     · dsimp only [ψ, Sum.elim_inr] at h
-      have heq := M.eq_of_sameFace_of_fst_eq hG (Quotient.exact h) (e₁.2.trans e₂.2.symm)
+      have heq := M.eq_of_sameFace_of_fst_eq hG (Quotient.exact h)
+          (e₁.property.trans e₂.property.symm)
       exact congrArg Sum.inr (Subtype.ext (Subtype.ext heq))
   have hψ_surj : Function.Surjective ψ := by
     intro q
@@ -1324,7 +1279,7 @@ theorem PlanarMap.deleteVertex_euler_eq_two [Finite V] {G : SimpleGraph V}
       by_cases he0 : (⟨e, hev⟩ : Ev) = e₀
       · refine ⟨Sum.inl (Quotient.mk _ (firstDart e₀)), ?_⟩
         have hnot : ¬ NonV (dartInclCompl v (firstDart e₀)) := fun hnv ↦
-          hnv e₀.1 (M.sameFace_symm ⟨1, by simp [firstDart]⟩) e₀.2
+          hnv e₀.val (M.sameFace_symm ⟨1, by simp [firstDart]⟩) e₀.property
         simp only [ψ, Sum.elim_inl, Quotient.lift_mk, hnot, ↓reduceIte]
         exact Quotient.sound (he0 ▸ hde.symm)
       · exact ⟨Sum.inr ⟨⟨e, hev⟩, he0⟩, Quotient.sound hde.symm⟩
@@ -1369,19 +1324,20 @@ theorem PlanarMap.deleteVertex_euler_eq_two [Finite V] {G : SimpleGraph V}
     omega
   have hD_card : Fintype.card G.Dart = Fintype.card H.Dart + 2 * Fintype.card Ev := by
     let θ : H.Dart ⊕ (Ev ⊕ Ev) → G.Dart :=
-      Sum.elim (dartInclCompl v) (Sum.elim (fun e ↦ e.1) (fun e ↦ e.1.symm))
+      Sum.elim (dartInclCompl v) (Sum.elim (fun e ↦ e.val) (fun e ↦ e.val.symm))
     have hinj : Function.Injective θ := by
       rintro (d₁ | (e₁ | e₁)) (d₂ | (e₂ | e₂)) h
       · exact congrArg Sum.inl (dartInclCompl_injective v h)
-      · exact (d₁.fst.2 ((congrArg (fun d : G.Dart ↦ d.fst) h).trans e₂.2)).elim
-      · exact (d₁.snd.2 ((congrArg (fun d : G.Dart ↦ d.snd) h).trans e₂.2)).elim
-      · exact (d₂.fst.2 ((congrArg (fun d : G.Dart ↦ d.fst) h.symm).trans e₁.2)).elim
+      · exact (d₁.fst.property ((congrArg (fun d : G.Dart ↦ d.fst) h).trans e₂.property)).elim
+      · exact (d₁.snd.property ((congrArg (fun d : G.Dart ↦ d.snd) h).trans e₂.property)).elim
+      · exact (d₂.fst.property ((congrArg (fun d : G.Dart ↦ d.fst) h.symm).trans e₁.property)).elim
       · exact congrArg (Sum.inr ∘ Sum.inl) (Subtype.ext h)
-      · exact (e₁.1.adj.ne
-          (e₁.2.trans ((congrArg (fun d : G.Dart ↦ d.snd) h).trans e₂.2).symm)).elim
-      · exact (d₂.snd.2 ((congrArg (fun d : G.Dart ↦ d.snd) h.symm).trans e₁.2)).elim
-      · exact (e₂.1.adj.ne
-          (e₂.2.trans ((congrArg (fun d : G.Dart ↦ d.snd) h.symm).trans e₁.2).symm)).elim
+      · exact (e₁.val.adj.ne
+          (e₁.property.trans ((congrArg (fun d : G.Dart ↦ d.snd) h).trans e₂.property).symm)).elim
+      · exact (d₂.snd.property ((congrArg (fun d : G.Dart ↦ d.snd) h.symm).trans e₁.property)).elim
+      · exact (e₂.val.adj.ne
+          (e₂.property.trans ((congrArg
+              (fun d : G.Dart ↦ d.snd) h.symm).trans e₁.property).symm)).elim
       · exact congrArg (Sum.inr ∘ Sum.inr) (Subtype.ext (by simpa [θ] using congrArg Dart.symm h))
     have hsurj : Function.Surjective θ := by
       intro d

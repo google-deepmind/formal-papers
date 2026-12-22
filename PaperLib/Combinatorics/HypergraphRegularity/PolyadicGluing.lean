@@ -52,54 +52,54 @@ section ColoringEncoders
 
 /-- Packs a pair `(x, y) : Fin a × Fin b` into `Fin (a * b)`. -/
 def packFin {a b : ℕ} (x : Fin a) (y : Fin b) : Fin (a * b) :=
-  ⟨x.1 * b + y.1, by
-    have h1 : (x.1 + 1) * b ≤ a * b := Nat.mul_le_mul_right b x.2
+  ⟨x.val * b + y.val, by
+    have h1 : (x.val + 1) * b ≤ a * b := Nat.mul_le_mul_right b x.isLt
     rw [Nat.add_mul, one_mul] at h1
     omega⟩
 
 /-- First projection out of `Fin (a * b)`. -/
 def unpackFst {a b : ℕ} (z : Fin (a * b)) : Fin a :=
-  ⟨z.1 / b, Nat.div_lt_of_lt_mul (lt_of_lt_of_eq z.2 (mul_comm a b))⟩
+  ⟨z.val / b, Nat.div_lt_of_lt_mul (lt_of_lt_of_eq z.isLt (mul_comm a b))⟩
 
 /-- Second projection out of `Fin (a * b)` (when `0 < b`). -/
 def unpackSnd {a b : ℕ} (hb : 0 < b) (z : Fin (a * b)) : Fin b :=
-  ⟨z.1 % b, Nat.mod_lt z.1 hb⟩
+  ⟨z.val % b, Nat.mod_lt z.val hb⟩
 
 @[simp]
 lemma unpackFst_packFin {a b : ℕ} (x : Fin a) (y : Fin b) :
     unpackFst (packFin x y) = x := by
-  have hb : 0 < b := Nat.lt_of_le_of_lt (Nat.zero_le _) y.2
+  have hb : 0 < b := Nat.lt_of_le_of_lt (Nat.zero_le _) y.isLt
   apply Fin.ext
   simp only [unpackFst, packFin]
-  rw [mul_comm x.1 b, Nat.mul_add_div hb, Nat.div_eq_of_lt y.2, add_zero]
+  rw [mul_comm x.val b, Nat.mul_add_div hb, Nat.div_eq_of_lt y.isLt, add_zero]
 
 @[simp]
 lemma unpackSnd_packFin {a b : ℕ} (hb : 0 < b) (x : Fin a) (y : Fin b) :
     unpackSnd hb (packFin x y) = y := by
   apply Fin.ext
   simp only [unpackSnd, packFin]
-  rw [mul_comm x.1 b, Nat.mul_add_mod, Nat.mod_eq_of_lt y.2]
+  rw [mul_comm x.val b, Nat.mul_add_mod, Nat.mod_eq_of_lt y.isLt]
 
 lemma packFin_injective {a b : ℕ} {x₁ x₂ : Fin a} {y₁ y₂ : Fin b}
     (h : packFin x₁ y₁ = packFin x₂ y₂) : x₁ = x₂ ∧ y₁ = y₂ := by
-  have hb : 0 < b := Nat.lt_of_le_of_lt (Nat.zero_le _) y₁.2
+  have hb : 0 < b := Nat.lt_of_le_of_lt (Nat.zero_le _) y₁.isLt
   exact ⟨by simpa using congrArg unpackFst h, by simpa using congrArg (unpackSnd hb) h⟩
 
 /-- Underlying natural value of `packFin x y`. -/
 lemma packFin_val {a b : ℕ} (x : Fin a) (y : Fin b) :
-    (packFin x y).1 = x.1 * b + y.1 := rfl
+    (packFin x y).val = x.val * b + y.val := rfl
 
 /-- Underlying natural value of `unpackFst z`. -/
 lemma unpackFst_val {a b : ℕ} (z : Fin (a * b)) :
-    (unpackFst z).1 = z.1 / b := rfl
+    (unpackFst z).val = z.val / b := rfl
 
 /-- Encodes a bitvector `f : Fin m → Bool` into `Fin (2 ^ m)`. -/
 def encodeBits : ∀ {m : ℕ}, (Fin m → Bool) → Fin (2 ^ m)
   | 0, _ => ⟨0, by simp⟩
   | m + 1, f =>
     let lo := encodeBits (fun i : Fin m ↦ f i.castSucc)
-    ⟨lo.1 + if f (Fin.last m) then 2 ^ m else 0, by
-      have hlo := lo.2
+    ⟨lo.val + if f (Fin.last m) then 2 ^ m else 0, by
+      have hlo := lo.isLt
       rw [pow_succ]
       split_ifs <;> omega⟩
 
@@ -113,8 +113,8 @@ lemma encodeBits_injective : ∀ {m : ℕ}, Function.Injective (encodeBits (m :=
     simp only [encodeBits] at hval
     set lo₁ := encodeBits (fun i : Fin m ↦ f₁ i.castSucc)
     set lo₂ := encodeBits (fun i : Fin m ↦ f₂ i.castSucc)
-    have hlo₁ : lo₁.1 < 2 ^ m := lo₁.2
-    have hlo₂ : lo₂.1 < 2 ^ m := lo₂.2
+    have hlo₁ : lo₁.val < 2 ^ m := lo₁.isLt
+    have hlo₂ : lo₂.val < 2 ^ m := lo₂.isLt
     have hlast : f₁ (Fin.last m) = f₂ (Fin.last m) := by
       cases h1 : f₁ (Fin.last m) <;> cases h2 : f₂ (Fin.last m)
       · rfl
@@ -438,7 +438,7 @@ lemma cellIdx_eq_of_mem_cell {k T s : ℕ} {a : ℕ → ℕ}
     (hs : s ∈ Icc 2 (k - 1)) {Phat : Finset (Finset V)}
     (hPhat : Phat ∈ polyads P₁ cell a (s - 1)) {c : ℕ} (hc : c < a s)
     {f : Finset V} (hf : f ∈ cell s Phat c) :
-    (cellIdx P₁ cell a T hT s f).1 = c := by
+    (cellIdx P₁ cell a T hT s f).val = c := by
   classical
   have hFamU := isPolyadicPartitionFamily_iff.mp hFam
   have has_le : a s ≤ T :=
@@ -476,7 +476,7 @@ lemma mem_cell_of_cellIdx_eq {k T s : ℕ} {a : ℕ → ℕ}
     (hs : s ∈ Icc 2 (k - 1)) {Phat : Finset (Finset V)}
     (hPhat : Phat ∈ polyads P₁ cell a (s - 1)) {c : ℕ}
     {f : Finset V} (hfK : f ∈ polyadSupportedCliques P₁ s Phat)
-    (hidx : (cellIdx P₁ cell a T hT s f).1 = c) :
+    (hidx : (cellIdx P₁ cell a T hT s f).val = c) :
     f ∈ cell s Phat c := by
   have hFamU := isPolyadicPartitionFamily_iff.mp hFam
   rw [← (hFamU.2.2.2.2 s hs Phat hPhat).1] at hfK
@@ -861,7 +861,8 @@ theorem coarse_polyad_refinement {k k' T m : ℕ} {q : ℕ → ℕ}
       have hs_k : s ∈ Icc 2 (k - 1) := mem_Icc.mpr ⟨hs2, by omega⟩
       have hf₀_cell : f₀ ∈ cell s PhatS c₀ := hCeq_s ▸ he₀_in_C S hSI (by omega) (by omega)
       have hidx_f₀ := cellIdx_eq_of_mem_cell hFam hT ha hs_k hPhatS hc₀_s hf₀_cell
-      have hidx_f : (cellIdx P₁ cell a T hT s f).1 = c₀ := (congrArg Fin.val hidx_eq).trans hidx_f₀
+      have hidx_f : (cellIdx P₁ cell a T hT s f).val = c₀ :=
+          (congrArg Fin.val hidx_eq).trans hidx_f₀
       rw [hCeq_s]
       exact mem_cell_of_cellIdx_eq hFam hT ha hs_k hPhatS (by simpa only [hScard] using hf_K) hidx_f
   -- Assemble `e ∈ K_m(Phat)` via `hmem_iff`.

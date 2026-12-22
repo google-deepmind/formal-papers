@@ -44,6 +44,11 @@ on both fixed and converging time horizons (Vinter, *Optimal Control*, Theorem 2
   trajectory compactness (`S > 0`).
 * `Dynamics.exists_subseq_oscillatingControl_tendstoUniformlyOn`: concrete non-vacuity witness on
   $\mathbb{R}$ with oscillating controls in $[0, 1]$ converging uniformly to $t \mapsto t / 2$.
+
+## References
+
+* Bogna Jaszczak, Łukasz Płociniczak, *Optimal strategy for trail running with nutrition and
+  fatigue factors*, arXiv:2401.02919 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -222,7 +227,7 @@ theorem exists_subseq_weak_tendsto_mem_convex {m : ℕ} {a b : ℝ} (hab : a ≤
     let g := hg_memLp.toLp _
     let f : StrongDual ℝ (Lp (EuclideanSpace ℝ (Fin m)) 2 μ) := InnerProductSpace.toDual ℝ _ g
     have hf_lim : Tendsto (fun r ↦ f (v (φ r))) atTop (𝓝 (f w)) :=
-      ((WeakBilin.eval_continuous (topDualPairing ℝ _).flip f).tendsto _).comp hφ_lim
+      ((LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ _) f).tendsto _).comp hφ_lim
     have hfv : ∀ j, f (v j) = ∫ t in a..b, u j t k * ψ t := fun j ↦ by
       change ⟪g, v j⟫_ℝ = _
       rw [L2.inner_def, ← integral_Icc_eq_intervalIntegral hab]
@@ -503,30 +508,30 @@ private lemma exists_subseq_tendstoUniformlyOn_of_lipschitz {S R L : ℝ} (hS : 
       exact hy_lip j s hs t ht).continuousOn
   let Y (j : ℕ) : BoundedContinuousFunction (Icc (0 : ℝ) S) E :=
     BoundedContinuousFunction.mkOfCompact
-      ⟨fun t : Icc (0 : ℝ) S ↦ y j t.1,
-        (hy_cont j).comp_continuous continuous_subtype_val Subtype.prop⟩
+      ⟨fun t : Icc (0 : ℝ) S ↦ y j t.val,
+        (hy_cont j).comp_continuous continuous_subtypeVal Subtype.prop⟩
   have hY_compact : IsCompact (closure (range Y)) := by
     refine BoundedContinuousFunction.arzela_ascoli (Metric.closedBall (0 : E) R)
       (isCompact_closedBall 0 R) (range Y) ?_ ?_
     · rintro _ t ⟨j, rfl⟩
-      rw [Metric.mem_closedBall, dist_zero_right]; exact hy_bdd j t.1 t.2
+      rw [Metric.mem_closedBall, dist_zero_right]; exact hy_bdd j t.val t.property
     · rw [Equicontinuous]; intro t₀; rw [Metric.equicontinuousAt_iff_pair]
       intro ε hε
       set δ : ℝ := ε / (2 * (L + 1))
       refine ⟨Metric.ball t₀ δ, Metric.ball_mem_nhds t₀ (div_pos hε (by positivity)),
         fun t₁ ht₁ t₂ ht₂ ⟨_, j, rfl⟩ ↦ ?_⟩
-      change dist (y j t₁.1) (y j t₂.1) < ε
+      change dist (y j t₁.val) (y j t₂.val) < ε
       rw [dist_eq_norm]
-      have h1 : |t₁.1 - t₀.1| < δ := by
+      have h1 : |t₁.val - t₀.val| < δ := by
         simpa [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq] using ht₁
-      have h2 : |t₂.1 - t₀.1| < δ := by
+      have h2 : |t₂.val - t₀.val| < δ := by
         simpa [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq] using ht₂
-      have htri : |t₁.1 - t₂.1| ≤ |t₁.1 - t₀.1| + |t₂.1 - t₀.1| := by
-        simpa only [sub_sub_sub_cancel_right] using abs_sub (t₁.1 - t₀.1) (t₂.1 - t₀.1)
-      have hdist : |t₁.1 - t₂.1| < 2 * δ := by linarith
-      calc ‖y j t₁.1 - y j t₂.1‖
-        _ ≤ L * |t₁.1 - t₂.1| := hy_lip j t₂.1 t₂.2 t₁.1 t₁.2
-        _ ≤ (L + 1) * |t₁.1 - t₂.1| := by nlinarith [abs_nonneg (t₁.1 - t₂.1)]
+      have htri : |t₁.val - t₂.val| ≤ |t₁.val - t₀.val| + |t₂.val - t₀.val| := by
+        simpa only [sub_sub_sub_cancel_right] using abs_sub (t₁.val - t₀.val) (t₂.val - t₀.val)
+      have hdist : |t₁.val - t₂.val| < 2 * δ := by linarith
+      calc ‖y j t₁.val - y j t₂.val‖
+        _ ≤ L * |t₁.val - t₂.val| := hy_lip j t₂.val t₂.property t₁.val t₁.property
+        _ ≤ (L + 1) * |t₁.val - t₂.val| := by nlinarith [abs_nonneg (t₁.val - t₂.val)]
         _ < (L + 1) * (2 * δ) := mul_lt_mul_of_pos_left hdist (by positivity)
         _ = ε := by dsimp only [δ]; field_simp
   obtain ⟨Y_lim, _, ψ, hψ_mono, hψ_lim⟩ := hY_compact.isSeqCompact fun j ↦

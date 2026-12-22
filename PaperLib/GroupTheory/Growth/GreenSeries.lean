@@ -62,6 +62,8 @@ infinite witnesses, all proved under standard Lean axioms.
   Cambridge University Press, 2000, doi:10.1017/cbo9780511470967.
 * R. P. Stanley, *Enumerative Combinatorics, Vol. 2*, Cambridge Studies in Advanced Mathematics 62,
   Cambridge University Press, 1999, doi:10.1017/cbo9780511609589.
+* Corentin Bodart, *A virtually nilpotent group whose Green series is not D-finite*,
+  arXiv:2409.13395 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -68,6 +68,12 @@ arbitrary (possibly empty or infinite) vertex types, permitting self-loops:
   `Digraph.isWeaklySymmetric_cycleFinThree`, `Digraph.not_isSymmetric_cycleFinThree`,
   `Digraph.not_isWeaklySymmetric_outStarFinThree`,
   `Digraph.exists_fin_three_isWeaklySymmetric_and_not_isSymmetric`
+
+## References
+
+* Hani Abdelwahab, Elisabete Barreiro, Antonio J. Calderón, José M. Sánchez, *Decompositions of
+  linear operators on pre-euclidean spaces by means of graphs*, arXiv:2401.12916 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -298,21 +304,21 @@ component `W : D.WCC` is strongly connected. -/
 theorem isWeaklySymmetric_induce_wcc (D : Digraph V) (W : D.WCC) (h : D.IsWeaklySymmetric) :
     (D.induce W.carrier).IsStronglyConnected := by
   intro u v
-  have hscc : D.toSCC u.1 = D.toSCC v.1 :=
-    isWeaklySymmetric_iff_forall_toWCC_eq_toSCC.mp h u.1 v.1 (u.2.trans v.2.symm)
-  let C : D.SCC := D.toSCC u.1
+  have hscc : D.toSCC u.val = D.toSCC v.val :=
+    isWeaklySymmetric_iff_forall_toWCC_eq_toSCC.mp h u.val v.val (u.property.trans v.property.symm)
+  let C : D.SCC := D.toSCC u.val
   have hCW : C.carrier ⊆ W.carrier := by
     intro x hx
     have hxW : x ∈ C.toWCC.carrier := C.carrier_subset_toWCC_carrier hx
-    have hW : C.toWCC = W := (SCC.toWCC_toSCC D u.1).trans u.2
+    have hW : C.toWCC = W := (SCC.toWCC_toSCC D u.val).trans u.property
     exact hW ▸ hxW
   have hmap : ∀ {a b : C.carrier}, ReflTransGen (D.induce C.carrier).Adj a b →
-      ReflTransGen (D.induce W.carrier).Adj ⟨a.1, hCW a.2⟩ ⟨b.1, hCW b.2⟩ := by
+      ReflTransGen (D.induce W.carrier).Adj ⟨a.val, hCW a.property⟩ ⟨b.val, hCW b.property⟩ := by
     intro a b hab
     induction hab with
     | refl => exact .refl
     | tail _ hbc ih => exact ih.tail (by simpa only [induce_adj] using hbc)
-  exact hmap (isStronglyConnected_induce_scc C ⟨u.1, rfl⟩ ⟨v.1, hscc.symm⟩)
+  exact hmap (isStronglyConnected_induce_scc C ⟨u.val, rfl⟩ ⟨v.val, hscc.symm⟩)
 
 /-- Dot-notation alias for `Digraph.isWeaklySymmetric_induce_wcc`. -/
 theorem IsWeaklySymmetric.isStronglyConnected_induce_wcc {D : Digraph V} (h : D.IsWeaklySymmetric)

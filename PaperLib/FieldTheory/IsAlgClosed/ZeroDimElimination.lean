@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.RingTheory.Trace.Defs
 
 import PaperLib.LinearAlgebra.Charpoly.Algebraic
-import PaperLib.LinearAlgebra.Jordan.JordanChevalley.Invariants
 import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.FieldTheory.Perfect
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
@@ -19,6 +18,7 @@ import Mathlib.LinearAlgebra.Trace
 import Mathlib.RingTheory.Artinian.Module
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import Mathlib.RingTheory.TensorProduct.Quotient
+import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 import TauCeti.LinearAlgebra.Trace.Pi
 
 /-!
@@ -71,6 +71,11 @@ and an algebraically closed extension `Ω / K`:
   `MvPolynomial.autQuotientEquivGalEliminantOfSplits`,
   `MvPolynomial.exists_separating_linearForm`: univariate elimination, Galois groups, and
   separating linear forms.
+
+## References
+
+* Jordy Lopez Garcia, Kelly Maluccio, Frank Sottile, Thomas Yahl, *Real solutions to systems of
+  polynomial equations in Macaulay2*, arXiv:2208.05576 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,11 +94,12 @@ variable {K Ω σ : Type*} [CommRing K] [CommRing Ω] [Algebra K Ω]
 
 private lemma map_includeRight_map_algebraTensorAlgEquiv (I : Ideal (MvPolynomial σ K)) :
     I.map (MvPolynomial.map (algebraMap K Ω)) =
-      (I.map (Algebra.TensorProduct.includeRight (R := K) (A := Ω) (B := MvPolynomial σ K))).map
+      (I.map (Algebra.TensorProduct.includeRightRingHom (R := K) (A := Ω)
+        (B := MvPolynomial σ K))).map
         (algebraTensorAlgEquiv (σ := σ) K Ω : (Ω ⊗[K] MvPolynomial σ K) →+* MvPolynomial σ Ω) := by
   have heq : ∀ p : MvPolynomial σ K,
       (algebraTensorAlgEquiv (σ := σ) K Ω)
-        (Algebra.TensorProduct.includeRight (R := K) (A := Ω) (B := MvPolynomial σ K) p) =
+        (Algebra.TensorProduct.includeRightRingHom (R := K) (A := Ω) (B := MvPolynomial σ K) p) =
         MvPolynomial.map (algebraMap K Ω) p := fun p ↦ by
     change (algebraTensorAlgEquiv (σ := σ) K Ω) (1 ⊗ₜ[K] p) = _
     rw [algebraTensorAlgEquiv_tmul, one_smul]
@@ -106,7 +112,7 @@ private lemma map_includeRight_map_algebraTensorAlgEquiv (I : Ideal (MvPolynomia
     intro p hp
     rw [Ideal.mem_comap, Ideal.mem_comap]
     change (algebraTensorAlgEquiv (σ := σ) K Ω)
-      (Algebra.TensorProduct.includeRight (R := K) (A := Ω) (B := MvPolynomial σ K) p) ∈ _
+      (Algebra.TensorProduct.includeRightRingHom (R := K) (A := Ω) (B := MvPolynomial σ K) p) ∈ _
     rw [heq p]
     exact Ideal.mem_map_of_mem _ hp
 
@@ -282,48 +288,25 @@ private lemma isNilpotent_sub_of_ker {ε : A →ₐ[Ω] Ω}
 
 variable [FiniteDimensional Ω A]
 
-private lemma charpoly_smul_id (c : Ω) :
-    (c • (LinearMap.id : Module.End Ω A)).charpoly =
-      (Polynomial.X - Polynomial.C c) ^ Module.finrank Ω A := by
-  classical
-  let b := Module.Free.chooseBasis Ω A
-  rw [← LinearMap.charpoly_toMatrix _ b]
-  have hM : LinearMap.toMatrix b b (c • (LinearMap.id : Module.End Ω A)) =
-      Matrix.diagonal (fun _ ↦ c) := by
-    ext i j
-    simp [LinearMap.toMatrix_apply, Matrix.diagonal_apply, Finsupp.single_apply, eq_comm]
-  rw [hM, Matrix.charpoly_diagonal, Finset.prod_const, Finset.card_univ,
-    Module.finrank_eq_card_chooseBasisIndex]
-
 /-- If `a - algebraMap Ω A c` is nilpotent in a finite-dimensional commutative `Ω`-algebra `A`,
 then `(Algebra.lmul Ω A a).charpoly = (X - C c) ^ Module.finrank Ω A`. -/
 theorem charpoly_lmul_of_isNilpotent_sub (a : A) (c : Ω)
     (hn : IsNilpotent (a - algebraMap Ω A c)) :
     (Algebra.lmul Ω A a).charpoly = (Polynomial.X - Polynomial.C c) ^ Module.finrank Ω A := by
-  have hdec : Algebra.lmul Ω A a =
-      Algebra.lmul Ω A (a - algebraMap Ω A c) + c • (LinearMap.id : Module.End Ω A) := by
-    refine LinearMap.ext fun x ↦ ?_
-    simp [Algebra.smul_def]
-  have hcomm : Commute (Algebra.lmul Ω A (a - algebraMap Ω A c))
-      (c • (LinearMap.id : Module.End Ω A)) := by
-    rw [commute_iff_eq]
-    ext x
-    simp
-  rw [hdec,
-    PaperLib.Module.End.charpoly_add_of_isNilpotent_of_commute (hn.map (Algebra.lmul Ω A)) hcomm,
-    charpoly_smul_id]
+  refine LinearMap.charpoly_eq_pow_of_isNilpotent_sub_smul _ _ ?_
+  convert hn.map (Algebra.lmul Ω A) using 1
+  ext x
+  simp [Algebra.smul_def]
 
 /-- If `a - algebraMap Ω A c` is nilpotent in a finite-dimensional commutative `Ω`-algebra `A`,
 then `Algebra.trace Ω A a = (Module.finrank Ω A : Ω) * c`. -/
 theorem trace_of_isNilpotent_sub (a : A) (c : Ω) (hn : IsNilpotent (a - algebraMap Ω A c)) :
     Algebra.trace Ω A a = (Module.finrank Ω A : Ω) * c := by
-  have hdec : Algebra.lmul Ω A a =
-      Algebra.lmul Ω A (a - algebraMap Ω A c) + c • (LinearMap.id : Module.End Ω A) := by
-    refine LinearMap.ext fun x ↦ ?_
-    simp [Algebra.smul_def]
-  rw [Algebra.trace_apply, hdec,
-    PaperLib.Module.End.trace_add_of_isNilpotent (hn.map (Algebra.lmul Ω A)),
-    map_smul, LinearMap.trace_id, smul_eq_mul, mul_comm]
+  have h0 : LinearMap.trace Ω A (Algebra.lmul Ω A (a - algebraMap Ω A c)) = 0 :=
+    IsReduced.eq_zero _ (LinearMap.isNilpotent_trace_of_isNilpotent (hn.map (Algebra.lmul Ω A)))
+  rw [map_sub, map_sub, sub_eq_zero] at h0
+  rw [Algebra.trace_apply, h0, Algebra.algebraMap_eq_smul_one, map_smul, map_one, map_smul,
+    Module.End.one_eq_id, LinearMap.trace_id, smul_eq_mul, mul_comm]
 
 /-- **Local nilpotent-flag characteristic polynomial**: for any finite-dimensional commutative
 `Ω`-algebra `A` and `ε : A →ₐ[Ω] Ω` with nilpotent kernel,
@@ -451,7 +434,7 @@ theorem mem_zeroLocusEquivMaximalSpectrum_asIdeal_iff (I : Ideal (MvPolynomial �
 `eval z.1 p = 0`. -/
 theorem mk_mem_zeroLocusEquivMaximalSpectrum_asIdeal_iff (I : Ideal (MvPolynomial σ Ω))
     (z : zeroLocus Ω I) (p : MvPolynomial σ Ω) :
-    Ideal.Quotient.mk I p ∈ (zeroLocusEquivMaximalSpectrum I z).asIdeal ↔ eval z.1 p = 0 := by
+    Ideal.Quotient.mk I p ∈ (zeroLocusEquivMaximalSpectrum I z).asIdeal ↔ eval z.val p = 0 := by
   simp [aeval_eq_eval]
 
 /-- Membership of `Ideal.Quotient.mk I p` in a maximal ideal `M` is equivalent to vanishing of `p`
@@ -459,7 +442,7 @@ at `(zeroLocusEquivMaximalSpectrum I).symm M`. -/
 theorem zeroLocusEquivMaximalSpectrum_symm_mem_iff (I : Ideal (MvPolynomial σ Ω))
     (M : MaximalSpectrum (MvPolynomial σ Ω ⧸ I)) (p : MvPolynomial σ Ω) :
     Ideal.Quotient.mk I p ∈ M.asIdeal ↔
-      eval ((zeroLocusEquivMaximalSpectrum I).symm M).1 p = 0 := by
+      eval ((zeroLocusEquivMaximalSpectrum I).symm M).val p = 0 := by
   rw [← mk_mem_zeroLocusEquivMaximalSpectrum_asIdeal_iff I
     ((zeroLocusEquivMaximalSpectrum I).symm M) p, Equiv.apply_symm_apply]
 
@@ -514,10 +497,10 @@ def pointMultiplicity (I : Ideal (MvPolynomial σ Ω)) (z : σ → Ω) : ℕ :=
 `Module.finrank Ω (localFactor I z)`. -/
 theorem pointMultiplicity_eq_finrank_localFactor (I : Ideal (MvPolynomial σ Ω))
     [hfd : FiniteDimensional Ω (MvPolynomial σ Ω ⧸ I)] (z : zeroLocus Ω I) :
-    pointMultiplicity I z.1 = Module.finrank Ω (localFactor I z) := by
+    pointMultiplicity I z.val = Module.finrank Ω (localFactor I z) := by
   unfold pointMultiplicity
   rw [dite_eq_left]
-  exact ⟨z.2, hfd⟩
+  exact ⟨z.property, hfd⟩
 
 /-- Every point `z ∈ zeroLocus Ω I` of a finite-dimensional quotient has strictly positive
 multiplicity. -/
@@ -600,7 +583,7 @@ theorem sum_pointMultiplicity_eq_finrank (I : Ideal (MvPolynomial σ Ω))
   rw [(artinianProdEquiv I).toLinearEquiv.finrank_eq, Module.finrank_pi_fintype,
     ← Finset.sum_coe_sort hfin.toFinset (pointMultiplicity I)]
   refine Fintype.sum_equiv (Equiv.subtypeEquivRight fun z ↦ hfin.mem_toFinset) _ _ fun z ↦ ?_
-  exact pointMultiplicity_eq_finrank_localFactor I ⟨z.1, hfin.mem_toFinset.mp z.2⟩
+  exact pointMultiplicity_eq_finrank_localFactor I ⟨z.val, hfin.mem_toFinset.mp z.property⟩
 
 end ArtinianDecomposition
 

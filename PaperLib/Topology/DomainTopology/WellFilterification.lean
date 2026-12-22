@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Topology.Convenient.CoreCompactGenerated
+public import PaperLib.Topology.DomainTopology.CoSober
 public import PaperLib.Topology.DomainTopology.HSober
 public import PaperLib.Topology.DomainTopology.OmegaWellFiltered
 public import PaperLib.Topology.DomainTopology.OpenWellFiltered
@@ -33,6 +34,11 @@ their $T_0$, local compactness, and well-filteredness instances.
   `TopologicalSpace.instIsWellFilteredSpaceSmythPowerSpace`: the Smyth power space $P_S(X)$ of
   nonempty compact saturated subsets with the upper Vietoris topology, its $T_0$ separation, local
   compactness (Schalk), and preservation of well-filteredness (Xu--Xi--Zhao).
+
+## References
+
+* Qingguo Li, Hualin Miao, *The core compactly generated topology*, arXiv:2305.00372 (2023)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -264,7 +270,7 @@ section SmythPower
 /-- The Smyth power space $P_S(X) = Q(X)$ of a topological space $X$, consisting of all nonempty
 compact saturated subsets of $X$ equipped with the upper Vietoris topology. -/
 abbrev SmythPowerSpace (X : Type*) [TopologicalSpace X] : Type _ :=
-  UpperVietorisSpace {K : Set X | K.Nonempty ∧ IsCompactSaturated K}
+  UpperVietorisSpace (nonemptyCompactSaturateds X)
 
 /-- The Smyth power space $P_S(X)$ is always a $T_0$ space. -/
 instance instT0SpaceSmythPowerSpace (X : Type*) [TopologicalSpace X] :
@@ -288,8 +294,7 @@ instance instLocallyCompactSpaceSmythPowerSpace (X : Type*) [TopologicalSpace X]
   let Qpt : SmythPowerSpace X := ⟨Q, hQne, hQcs⟩
   have hspec_iff : ∀ A B : SmythPowerSpace X, A ⤳ B ↔ A.carrier ⊆ B.carrier :=
     fun _ _ ↦ UpperVietorisSpace.specializes_iff_subset
-      (𝒢 := {K : Set X | K.Nonempty ∧ IsCompactSaturated K})
-      fun _ h ↦ h.2.stableUnderGeneralization
+      (𝒢 := nonemptyCompactSaturateds X) fun _ h ↦ h.2.stableUnderGeneralization
   refine ⟨nhdsKer ({Qpt} : Set (SmythPowerSpace X)), ?_, ?_, isCompact_singleton.nhdsKer⟩
   · refine mem_of_superset
       ((UpperVietorisSpace.isOpen_upperBox isOpen_interior).mem_nhds hK₀intQ) fun K' hK' ↦ ?_

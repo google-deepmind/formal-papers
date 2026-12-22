@@ -41,6 +41,12 @@ zero-seed ($I(0) \to 0^+$) Lambert $W_0$ forms.
   `ODE.sirFinalSize_div_sub_strictAntiOn`, `ODE.sirFinalSize_nonvacuous_witness`: zero-seed SIR
   final size $\phi(x) = 1 - x + \mathcal{R}_0^{-1} W_0(-\mathcal{R}_0(1-x)e^{-\mathcal{R}_0(1-x)})$
   and its complete analytical API.
+
+## References
+
+* Irena Papst, Kevin P. O'Keeffe, Steven H. Strogatz, *Modeling the interplay between seasonal
+  flu outcomes and individual vaccination decisions*, arXiv:2101.07926 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

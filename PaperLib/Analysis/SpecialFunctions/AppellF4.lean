@@ -29,6 +29,11 @@ $$F_4(a_1, a_2; c_1, c_2; \xi_1, \xi_2)
   $\sqrt{|\xi_1|} + \sqrt{|\xi_2|} < 1$ for $c_1, c_2 \notin -\mathbb{N}$.
 * `SpecialFunctions.not_summable_appellF4Term_ones_of_one_lt`: divergence of
   $F_4(1, 1; 1, 1; \xi_1, \xi_2)$ for $\xi_1, \xi_2 \ge 0$ with $\sqrt{\xi_1} + \sqrt{\xi_2} > 1$.
+
+## References
+
+* K. B. Alkalaev, Semyon Mandrygin, *Multipoint conformal integrals in $D$ dimensions. Part II:
+  Polygons and basis functions*, arXiv:2507.01904 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

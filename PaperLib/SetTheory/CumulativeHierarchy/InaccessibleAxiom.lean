@@ -75,6 +75,8 @@ realizations in `Cardinal.{u + 1}` / `ZFSet.{u + 1}` alongside countable sharpne
   Springer-Verlag, Berlin, 1972, `doi:10.1007/bfb0061319`.
 - Akihiro Kanamori, *The Higher Infinite*, Springer-Verlag, Berlin, 1997, §1,
   `doi:10.1007/978-3-662-13167-1`.
+* Samuele Maschio, *Implicative models of intuitionistic set theory*, arXiv:2301.11740 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -456,11 +458,12 @@ theorem GrothendieckUniverseAxiom.exists_satisfiesZFC_mem (h : GrothendieckUnive
 theorem card_ulift (x : _root_.ZFSet.{u}) :
     (ulift.{u} x).card = _root_.Cardinal.lift.{u + 1, u} x.card := by
   let e : x ≃ ulift.{u} x :=
-    { toFun := fun y ↦ ⟨ulift.{u} y.1, ulift_mem_ulift_iff.mpr y.2⟩
-      invFun := fun z ↦ ⟨(mem_ulift_iff.mp z.2).choose, (mem_ulift_iff.mp z.2).choose_spec.1⟩
+    { toFun := fun y ↦ ⟨ulift.{u} y.val, ulift_mem_ulift_iff.mpr y.property⟩
+      invFun := fun z ↦ ⟨(mem_ulift_iff.mp z.property).choose,
+          (mem_ulift_iff.mp z.property).choose_spec.1⟩
       left_inv := fun y ↦ Subtype.ext <| ulift_injective <|
-        (mem_ulift_iff.mp (ulift_mem_ulift_iff.mpr y.2)).choose_spec.2
-      right_inv := fun z ↦ Subtype.ext (mem_ulift_iff.mp z.2).choose_spec.2 }
+        (mem_ulift_iff.mp (ulift_mem_ulift_iff.mpr y.property)).choose_spec.2
+      right_inv := fun z ↦ Subtype.ext (mem_ulift_iff.mp z.property).choose_spec.2 }
   have hmk : _root_.Cardinal.lift.{u + 1, u + 2} (_root_.Cardinal.mk ↥(ulift.{u} x)) =
       _root_.Cardinal.lift.{u + 2, u + 1} (_root_.Cardinal.mk ↥x) :=
     _root_.Cardinal.lift_mk_eq'.mpr ⟨e.symm⟩

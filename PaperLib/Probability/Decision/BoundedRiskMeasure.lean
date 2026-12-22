@@ -58,6 +58,12 @@ Formalized under standard Lean axioms (`propext`, `Classical.choice`, `Quot.soun
 * `ProbabilityTheory.exists_bounded_strict_gap_subinterval_rockafellarUryasev`,
   `ProbabilityTheory.not_exists_binary_dualDensity_uniformOn_bool`: sharpness witnesses for compact
   threshold localization and fractional atom splitting.
+
+## References
+
+* Raghav Bongole, Tobias J. Oechtering, Mikael Skoglund, *Instantiating Bayesian CVaR lower
+  bounds in Interactive Decision Making Problems*, arXiv:2604.12519 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

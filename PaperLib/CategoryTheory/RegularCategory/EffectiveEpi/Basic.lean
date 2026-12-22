@@ -59,6 +59,11 @@ across all four steps of the epimorphism hierarchy.
   `PaperLib.CategoryTheory.exists_effectiveEpi_not_isRegularEpi`,
   `PaperLib.CategoryTheory.exists_isRegularEpi_not_isSplitEpi`: surjectivity criteria and hierarchy
   separations.
+
+## References
+
+* George Janelidze, Manuela Sobral, *Strict monadic topology II: descent for closure spaces*,
+  arXiv:2310.16636 (2023) (source licensed under CC0 1.0).
 -/
 
 public section

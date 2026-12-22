@@ -47,6 +47,12 @@ counts, face polynomials, and sharpness witnesses on `EuclideanSpace ℝ (Fin 2)
   `Convex.isKFace_zero_euclideanBox_iff`, `Convex.exists_mem_extremePoints_of_isKFace_zero_piBox`,
   `Convex.exists_mem_extremePoints_of_isKFace_zero_euclideanBox`,
   `Convex.euclideanBox_unitSquare_fin_two`, `Convex.euclideanBox_degenerateSegment_fin_two`.
+
+## References
+
+* Evie Nielen, Oliver Tse, Karen Veroy, *Polytope Division Method: A Scalable Sampling Method
+  for Problems with High-dimensional Parameters*, arXiv:2410.17938 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -492,7 +498,7 @@ theorem affineDim_piBox {l u : ι → ℝ} (hl : ∀ i, l i ≤ u i) :
     affineDim (piBox l u) = (Finset.univ.filter fun i ↦ l i < u i).card := by
   classical
   set S : Finset ι := Finset.univ.filter fun i ↦ l i < u i
-  let e : S → (ι → ℝ) := fun i ↦ Pi.single i.1 (1 : ℝ)
+  let e : S → (ι → ℝ) := fun i ↦ Pi.single i.val (1 : ℝ)
   have hli : LinearIndependent ℝ e :=
     (Pi.linearIndependent_single_one ι ℝ).comp Subtype.val Subtype.val_injective
   have hspan : vectorSpan ℝ (piBox l u) = Submodule.span ℝ (Set.range e) := by
@@ -514,16 +520,17 @@ theorem affineDim_piBox {l u : ι → ℝ} (hl : ∀ i, l i ≤ u i) :
       rw [hdecomp, ← Finset.sum_attach S]
       exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
     · rintro _ ⟨i, rfl⟩
-      have hlt : l i.1 < u i.1 := (Finset.mem_filter.mp i.2).2
-      have hne : u i.1 - l i.1 ≠ 0 := sub_ne_zero.mpr hlt.ne'
+      have hlt : l i.val < u i.val := (Finset.mem_filter.mp i.property).2
+      have hne : u i.val - l i.val ≠ 0 := sub_ne_zero.mpr hlt.ne'
       have hl_mem : l ∈ piBox l u := fun j ↦ ⟨le_rfl, hl j⟩
-      have hupd_mem : Function.update l i.1 (u i.1) ∈ piBox l u := fun j ↦ by
-        rcases eq_or_ne j i.1 with rfl | hji <;> simp [*, hl _]
-      have hdiff : Function.update l i.1 (u i.1) -ᵥ l = (u i.1 - l i.1) • e i := by
-        ext j; rcases eq_or_ne j i.1 with rfl | hji <;> simp [e, *]
+      have hupd_mem : Function.update l i.val (u i.val) ∈ piBox l u := fun j ↦ by
+        rcases eq_or_ne j i.val with rfl | hji <;> simp [*, hl _]
+      have hdiff : Function.update l i.val (u i.val) -ᵥ l = (u i.val - l i.val) • e i := by
+        ext j; rcases eq_or_ne j i.val with rfl | hji <;> simp [e, *]
       have hmem := vsub_mem_vectorSpan ℝ hupd_mem hl_mem
       rw [hdiff] at hmem
-      simpa [inv_smul_smul₀ hne] using (vectorSpan ℝ (piBox l u)).smul_mem (u i.1 - l i.1)⁻¹ hmem
+      simpa [inv_smul_smul₀ hne] using (vectorSpan ℝ (piBox l u)).smul_mem (u i.val -
+          l i.val)⁻¹ hmem
   rw [affineDim_def, hspan, finrank_span_eq_card hli, Fintype.card_coe]
 
 /-- When `∀ i, l i ≤ u i`, `affineDim (euclideanBox l u)` equals the number of coordinates with
@@ -1115,7 +1122,7 @@ theorem ncard_isFacet_piBox_of_le {l u : ι → ℝ} (hl : ∀ i, l i ≤ u i) :
   have := Fintype.ofFinite ι
   set S : Finset ι := Finset.univ.filter fun i ↦ l i < u i
   let f : S ⊕ S → Set (ι → ℝ) :=
-    Sum.elim (fun i ↦ piBoxLowerSlice l u i.1) (fun i ↦ piBoxUpperSlice l u i.1)
+    Sum.elim (fun i ↦ piBoxLowerSlice l u i.val) (fun i ↦ piBoxUpperSlice l u i.val)
   have hrange : Set.range f = {F | IsFacet (piBox l u) F} := by
     ext F
     simp only [Set.mem_range, Sum.exists, f, Sum.elim_inl, Sum.elim_inr, Set.mem_ofPred_eq,

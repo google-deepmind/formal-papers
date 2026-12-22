@@ -718,7 +718,7 @@ private noncomputable def modSubgroupCharRestrict (N : ℕ) [NeZero N] (A : Matr
 private noncomputable def dualExpVec (N : ℕ) [NeZero N] (A : Matrix ι ι ℤ)
     (D Dstar : Finset (ι → ZMod N)) (k : D) : EuclideanSpace ℂ Dstar :=
   WithLp.toLp 2 fun m : Dstar ↦
-    ((Real.sqrt Dstar.card : ℝ) : ℂ)⁻¹ * ZMod.piAddChar N m.1 (modMulVec N A k.1)
+    ((Real.sqrt Dstar.card : ℝ) : ℂ)⁻¹ * ZMod.piAddChar N m.val (modMulVec N A k.val)
 
 end ModularAnnihilatorHelpers
 
@@ -821,14 +821,14 @@ theorem sum_piAddChar_dualTransversal_of_mem_modSubgroup {A B : Matrix ι ι ℤ
     rw [Fintype.card_coe, hDstar_card, natCard_modSubgroup_eq_natAbs_det hAtBt,
       Matrix.det_transpose, AddChar.card_eq, ← Nat.card_eq_fintype_card,
       natCard_modSubgroup_eq_natAbs_det hAB]
-  let f : Dstar → AddChar (modSubgroup N A) ℂ := fun m ↦ modSubgroupCharRestrict N A m.1
+  let f : Dstar → AddChar (modSubgroup N A) ℂ := fun m ↦ modSubgroupCharRestrict N A m.val
   have hfinj : Function.Injective f := by
     intro m₁ m₂ hEq
-    have hsub : m₁.1 - m₂.1 ∈ (modSubgroupCharRestrict N A).ker := by
+    have hsub : m₁.val - m₂.val ∈ (modSubgroupCharRestrict N A).ker := by
       rw [AddMonoidHom.mem_ker, map_sub, sub_eq_zero]
       exact hEq
     rw [ker_modSubgroupCharRestrict hAB, AddMonoidHom.mem_ker, map_sub, sub_eq_zero] at hsub
-    exact Subtype.ext (hDstar_inj m₁.2 m₂.2 hsub)
+    exact Subtype.ext (hDstar_inj m₁.property m₂.property hsub)
   let e : Dstar ≃ AddChar (modSubgroup N A) ℂ :=
     Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).mpr ⟨hfinj, hcard_eq⟩)
   have hsum :
@@ -885,27 +885,29 @@ private lemma orthonormal_dualExpVec {A B : Matrix ι ι ℤ}
   have hsum :
       ∑ m : Dstar, ⟪dualExpVec N A D Dstar k₁ m, dualExpVec N A D Dstar k₂ m⟫_ℂ =
         (Dstar.card : ℂ)⁻¹ *
-          ∑ m ∈ Dstar, ZMod.piAddChar N m (modMulVec N A k₂.1 - modMulVec N A k₁.1) := by
+          ∑ m ∈ Dstar, ZMod.piAddChar N m (modMulVec N A k₂.val - modMulVec N A k₁.val) := by
     rw [← Finset.sum_coe_sort Dstar
-      (fun m ↦ ZMod.piAddChar N m (modMulVec N A k₂.1 - modMulVec N A k₁.1)),
+      (fun m ↦ ZMod.piAddChar N m (modMulVec N A k₂.val - modMulVec N A k₁.val)),
       Finset.mul_sum]
     refine Finset.sum_congr rfl fun m _ ↦ ?_
-    change (((Real.sqrt Dstar.card : ℝ) : ℂ)⁻¹ * ZMod.piAddChar N m.1 (modMulVec N A k₂.1)) *
-        star (((Real.sqrt Dstar.card : ℝ) : ℂ)⁻¹ * ZMod.piAddChar N m.1 (modMulVec N A k₁.1)) = _
+    change (((Real.sqrt Dstar.card : ℝ) : ℂ)⁻¹ * ZMod.piAddChar N m.val (modMulVec N A k₂.val)) *
+        star (((Real.sqrt Dstar.card : ℝ) : ℂ)⁻¹ * ZMod.piAddChar N m.val
+            (modMulVec N A k₁.val)) = _
     rw [star_mul, star_inv₀, RCLike.star_def, Complex.conj_ofReal, ← RCLike.star_def,
       ZMod.star_piAddChar]
     have hchar :
-        ZMod.piAddChar N m.1 (modMulVec N A k₂.1) * ZMod.piAddChar N (-m.1) (modMulVec N A k₁.1) =
-          ZMod.piAddChar N m.1 (modMulVec N A k₂.1 - modMulVec N A k₁.1) := by
+        ZMod.piAddChar N m.val (modMulVec N A k₂.val) * ZMod.piAddChar N (-m.val)
+            (modMulVec N A k₁.val) =
+          ZMod.piAddChar N m.val (modMulVec N A k₂.val - modMulVec N A k₁.val) := by
       rw [ZMod.piAddChar_apply, ZMod.piAddChar_apply, ZMod.piAddChar_apply,
         ← AddChar.map_add_eq_mul, neg_dotProduct, ← dotProduct_neg, ← dotProduct_add,
         sub_eq_add_neg]
     rw [← hscale, ← hchar]
     ring
-  rw [hsum, sum_piAddChar_dualTransversal hAB hD_inj hDstar_inj hDstar_card k₂.2 k₁.2]
+  rw [hsum, sum_piAddChar_dualTransversal hAB hD_inj hDstar_inj hDstar_card k₂.property k₁.property]
   by_cases h : k₁ = k₂
   · subst h; simp [inv_mul_cancel₀ hcard_ne]
-  · have hne : k₂.1 ≠ k₁.1 := fun hEq ↦ h (Subtype.ext hEq.symm)
+  · have hne : k₂.val ≠ k₁.val := fun hEq ↦ h (Subtype.ext hEq.symm)
     simp [h, hne]
 
 /-- The dual exponential orthonormal basis of `EuclideanSpace ℂ Dstar` indexed by a coset
@@ -942,7 +944,7 @@ theorem dualExpOrthonormalBasis_def {A B : Matrix ι ι ℤ}
     (hDstar_card : Dstar.card = Nat.card (modSubgroup N Aᵀ)) (k : D) :
     dualExpOrthonormalBasis hAB hD_inj hD_card hDstar_inj hDstar_card k =
       WithLp.toLp 2 (fun m : Dstar ↦
-        ((Real.sqrt Dstar.card : ℝ) : ℂ)⁻¹ * ZMod.piAddChar N m.1 (modMulVec N A k.1)) := by
+        ((Real.sqrt Dstar.card : ℝ) : ℂ)⁻¹ * ZMod.piAddChar N m.val (modMulVec N A k.val)) := by
   have _ : Nonempty D := ⟨k⟩
   rw [dualExpOrthonormalBasis, Module.Basis.coe_toOrthonormalBasis,
     coe_basisOfLinearIndependentOfCardEqFinrank]
@@ -957,7 +959,7 @@ theorem dualExpOrthonormalBasis_apply {A B : Matrix ι ι ℤ}
     (hDstar_inj : Set.InjOn (modMulVec N Aᵀ) (Dstar : Set (ι → ZMod N)))
     (hDstar_card : Dstar.card = Nat.card (modSubgroup N Aᵀ)) (k : D) (m : Dstar) :
     (dualExpOrthonormalBasis hAB hD_inj hD_card hDstar_inj hDstar_card k) m =
-      ((Real.sqrt Dstar.card : ℝ) : ℂ)⁻¹ * ZMod.piAddChar N m.1 (modMulVec N A k.1) := by
+      ((Real.sqrt Dstar.card : ℝ) : ℂ)⁻¹ * ZMod.piAddChar N m.val (modMulVec N A k.val) := by
   rw [dualExpOrthonormalBasis_def, PiLp.toLp_apply]
 
 end ModularAnnihilatorAndDualBasis

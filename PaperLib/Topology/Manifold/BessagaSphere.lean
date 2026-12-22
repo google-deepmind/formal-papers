@@ -189,7 +189,7 @@ private lemma finsupp_sum_smul {c : ℕ → ℝ} (r : ℝ) (t : ℕ →₀ ℝ) 
     Finsupp.sum_of_support_subset _ Finsupp.support_smul _ (fun _ _ ↦ by simp)
   rw [h1, Finsupp.sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  simp only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, abs_mul]
+  simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, abs_mul]
   ring
 
 private lemma exists_bessagaData {H : Type u} [NormedAddCommGroup H] [NormedSpace ℝ H]
@@ -306,7 +306,7 @@ private lemma exists_bessagaData {H : Type u} [NormedAddCommGroup H] [NormedSpac
       have hle_M : (m + 1 : ℝ)⁻¹ ≤ 1 / ((M : ℝ) + 1) := by rw [one_div]; gcongr
       exact lt_of_lt_of_le (hlt_inv m) (hle_M.trans hM.le)
     have hx_Y : x ∈ (Y : Set H) :=
-      hY_closed.mem_of_tendsto htend_lcomb (Eventually.of_forall fun m ↦ (lcombY (tm m)).2)
+      hY_closed.mem_of_tendsto htend_lcomb (Eventually.of_forall fun m ↦ (lcombY (tm m)).property)
     let xY : Y := ⟨x, hx_Y⟩
     have hx_fk : ∀ k : ℕ, sb.coord k xY = 0 := fun k ↦ by
       have htend_fk : Tendsto (fun m ↦ sb.coord k (lcombY (tm m))) atTop (𝓝 (sb.coord k xY)) :=
@@ -502,11 +502,11 @@ private lemma bessagaCurve_contOn {H : Type u} [NormedAddCommGroup H] [NormedSpa
   have h2N : (2 : ℝ) ^ (-(N : ℤ)) < t := by
     simpa [inv_zpow, zpow_natCast, one_div] using hN
   let g_fin : Set.Ioi (0 : ℝ) → H := fun u ↦ ∑ n ∈ Finset.range N,
-    (max 0 (min 1 ((2 : ℝ) ^ (n + 1 : ℤ) * ((2 : ℝ) ^ (-(n : ℤ)) - u.1))) * d.a n) • d.e n
+    (max 0 (min 1 ((2 : ℝ) ^ (n + 1 : ℤ) * ((2 : ℝ) ^ (-(n : ℤ)) - u.val))) * d.a n) • d.e n
   have hg_cont : Continuous g_fin := by fun_prop
   have hev : (Set.Ioi (0 : ℝ)).domRestrict (bessagaCurve d) =ᶠ[nhds ⟨t, ht⟩] g_fin := by
-    have hopen : IsOpen { u : Set.Ioi (0 : ℝ) | (2 : ℝ) ^ (-(N : ℤ)) < u.1 } :=
-      isOpen_lt continuous_const continuous_subtype_val
+    have hopen : IsOpen { u : Set.Ioi (0 : ℝ) | (2 : ℝ) ^ (-(N : ℤ)) < u.val } :=
+      isOpen_lt continuous_const continuous_subtypeVal
     filter_upwards [hopen.mem_nhds h2N] with u hu
     exact bessagaCurve_fin d N (le_of_lt hu)
   exact hg_cont.continuousAt.congr hev.symm
@@ -633,13 +633,13 @@ private noncomputable def mkPointDeletingHomeo {H : Type u} [NormedAddCommGroup 
       rw [hseq_eq, heq0]
       exact hL0_tend y
   let G (y : H) (t : Set.Ici (0 : ℝ)) : Set.Ici (0 : ℝ) :=
-    if ht : 0 < t.1 then ⟨d.ω (y + bessagaCurve d t.1), hd.hω_nonneg _⟩
+    if ht : 0 < t.val then ⟨d.ω (y + bessagaCurve d t.val), hd.hω_nonneg _⟩
     else ⟨L0 y, (hL0_pos y).le⟩
   have hG_lip : ∀ (y : H) (t₁ t₂ : Set.Ici (0 : ℝ)),
       dist (G y t₁) (G y t₂) ≤ (1 / 2 : ℝ) * dist t₁ t₂ := by
     intro y ⟨t₁, ht₁⟩ ⟨t₂, ht₂⟩
     change
-      |((G y ⟨t₁, ht₁⟩).1) - ((G y ⟨t₂, ht₂⟩).1)| ≤ (1 / 2 : ℝ) * |t₁ - t₂|
+      |((G y ⟨t₁, ht₁⟩).val) - ((G y ⟨t₂, ht₂⟩).val)| ≤ (1 / 2 : ℝ) * |t₁ - t₂|
     by_cases h1 : 0 < t₁ <;> by_cases h2 : 0 < t₂
     · simp only [G, h1, h2, ↓reduceDIte]
       refine (hd.hω_sub_abs _ _).trans ?_
@@ -694,15 +694,15 @@ private noncomputable def mkPointDeletingHomeo {H : Type u} [NormedAddCommGroup 
   let _ : Nonempty (Set.Ici (0 : ℝ)) := ⟨⟨0, Set.mem_Ici.mpr (le_refl 0)⟩⟩
   let _ : CompleteSpace (Set.Ici (0 : ℝ)) := isClosed_Ici.completeSpace_coe
   let τ_sub (y : H) : Set.Ici (0 : ℝ) := (hG_contr y).fixedPoint (G y)
-  let τ (y : H) : ℝ := (τ_sub y).1
+  let τ (y : H) : ℝ := (τ_sub y).val
   have hτ_fixed : ∀ y : H, G y (τ_sub y) = τ_sub y := fun y ↦
     (hG_contr y).fixedPoint_isFixedPt
   have hτ_pos : ∀ y : H, 0 < τ y := fun y ↦ by
-    rcases lt_or_eq_of_le (show (0 : ℝ) ≤ (τ_sub y).1 from (τ_sub y).2) with hpos | heq0
+    rcases lt_or_eq_of_le (show (0 : ℝ) ≤ (τ_sub y).val from (τ_sub y).property) with hpos | heq0
     · exact hpos
     · exfalso
       have h0 := congr_arg Subtype.val (hτ_fixed y)
-      have ht0 : ¬ (0 < (τ_sub y).1) := by linarith
+      have ht0 : ¬ (0 < (τ_sub y).val) := by linarith
       simp only [G, ht0, ↓reduceDIte] at h0
       linarith [hL0_pos y]
   have hτ_eq : ∀ y : H, d.ω (y + bessagaCurve d (τ y)) = τ y := fun y ↦ by
@@ -733,7 +733,7 @@ private noncomputable def mkPointDeletingHomeo {H : Type u} [NormedAddCommGroup 
         calc |τ y' - τ y| ≤ 2 * ‖y' - y‖ := hτ_lip y' y
           _ < 2 * (ε / 2) := by linarith
           _ = ε := by ring⟩
-  { toFun := fun w ↦ w.1 - bessagaCurve d (d.ω w.1)
+  { toFun := fun w ↦ w.val - bessagaCurve d (d.ω w.val)
     invFun := fun y ↦ ⟨y + bessagaCurve d (τ y), fun h0 ↦ by
       have h1 := hτ_eq y
       rw [h0, hd.hω_zero] at h1
@@ -756,17 +756,17 @@ private noncomputable def mkPointDeletingHomeo {H : Type u} [NormedAddCommGroup 
       abel
     right_inv := fun y ↦ by dsimp only; rw [hτ_eq y]; abel
     continuous_toFun := by
-      refine continuous_subtype_val.sub
-        ((bessagaCurve_contOn d).comp_continuous (hd.hω_cont.comp continuous_subtype_val) ?_)
+      refine continuous_subtypeVal.sub
+        ((bessagaCurve_contOn d).comp_continuous (hd.hω_cont.comp continuous_subtypeVal) ?_)
       intro ⟨w, hw⟩
       exact lt_of_le_of_ne (hd.hω_nonneg w) (fun h0 ↦ hw (hd.hω_eq_zero w h0.symm))
     continuous_invFun := Continuous.subtype_mk
       (continuous_id.add ((bessagaCurve_contOn d).comp_continuous hτ_cont fun y ↦ hτ_pos y)) _ }
 
 private lemma bessagaΦ_id {H : Type u} [NormedAddCommGroup H] [NormedSpace ℝ H]
-    {d : BessagaData H} (hd : IsBessagaData d) (w : { w : H // w ≠ 0 }) (hw : 1 ≤ d.ω w.1) :
-    mkPointDeletingHomeo hd w = w.1 := by
-  change w.1 - bessagaCurve d (d.ω w.1) = w.1
+    {d : BessagaData H} (hd : IsBessagaData d) (w : { w : H // w ≠ 0 }) (hw : 1 ≤ d.ω w.val) :
+    mkPointDeletingHomeo hd w = w.val := by
+  change w.val - bessagaCurve d (d.ω w.val) = w.val
   rw [bessagaCurve_ge_one d hw, sub_zero]
 
 private lemma bessagaΦ_symm_id {H : Type u} [NormedAddCommGroup H] [NormedSpace ℝ H]
@@ -832,38 +832,38 @@ private noncomputable def bessagaSouth {H : Type u} [NormedAddCommGroup H] [Norm
 private lemma bessagaNS_ne {H : Type u} [NormedAddCommGroup H] [NormedSpace ℝ H]
     {d : BessagaData H} (hd : IsBessagaData d) : bessagaNorth hd ≠ bessagaSouth hd := by
   intro h
-  have := congr_arg (fun z : BessagaSphere d ↦ z.1.2) h
+  have := congr_arg (fun z : BessagaSphere d ↦ z.val.2) h
   norm_num [bessagaNorth, bessagaSouth] at this
 
 private lemma bessagaSphere_sq {H : Type u} (d : BessagaData H) (z : BessagaSphere d) :
-    d.ω z.1.1 ^ 2 + z.1.2 ^ 2 = 1 := by
+    d.ω z.val.1 ^ 2 + z.val.2 ^ 2 = 1 := by
   rcases z with ⟨⟨y, t⟩, hz⟩
   have := congr_arg (fun r : ℝ ↦ r ^ 2) hz
   dsimp [bessagaPairNorm] at this
   rwa [Real.sq_sqrt (by positivity), one_pow] at this
 
 private lemma bessagaSphere_snd_le {H : Type u} (d : BessagaData H) (z : BessagaSphere d) :
-    |z.1.2| ≤ 1 := by
-  have ht2 : z.1.2 ^ 2 ≤ 1 := by linarith [bessagaSphere_sq d z, sq_nonneg (d.ω z.1.1)]
+    |z.val.2| ≤ 1 := by
+  have ht2 : z.val.2 ^ 2 ≤ 1 := by linarith [bessagaSphere_sq d z, sq_nonneg (d.ω z.val.1)]
   rw [← sq_abs] at ht2
-  nlinarith [abs_nonneg z.1.2]
+  nlinarith [abs_nonneg z.val.2]
 
 private lemma bessagaSphere_eq_north {H : Type u} [NormedAddCommGroup H] [NormedSpace ℝ H]
-    {d : BessagaData H} (hd : IsBessagaData d) (z : BessagaSphere d) (ht : z.1.2 = 1) :
+    {d : BessagaData H} (hd : IsBessagaData d) (z : BessagaSphere d) (ht : z.val.2 = 1) :
     z = bessagaNorth hd := by
   have hsq := bessagaSphere_sq d z
   rw [ht, one_pow] at hsq
-  have hy0 : z.1.1 = 0 :=
-    hd.hω_eq_zero z.1.1 (by nlinarith [sq_nonneg (d.ω z.1.1), hd.hω_nonneg z.1.1])
+  have hy0 : z.val.1 = 0 :=
+    hd.hω_eq_zero z.val.1 (by nlinarith [sq_nonneg (d.ω z.val.1), hd.hω_nonneg z.val.1])
   ext <;> simp [bessagaNorth, hy0, ht]
 
 private lemma bessagaSphere_eq_south {H : Type u} [NormedAddCommGroup H] [NormedSpace ℝ H]
-    {d : BessagaData H} (hd : IsBessagaData d) (z : BessagaSphere d) (ht : z.1.2 = -1) :
+    {d : BessagaData H} (hd : IsBessagaData d) (z : BessagaSphere d) (ht : z.val.2 = -1) :
     z = bessagaSouth hd := by
   have hsq := bessagaSphere_sq d z
   rw [ht] at hsq
-  have hy0 : z.1.1 = 0 :=
-    hd.hω_eq_zero z.1.1 (by nlinarith [sq_nonneg (d.ω z.1.1), hd.hω_nonneg z.1.1])
+  have hy0 : z.val.1 = 0 :=
+    hd.hω_eq_zero z.val.1 (by nlinarith [sq_nonneg (d.ω z.val.1), hd.hω_nonneg z.val.1])
   ext <;> simp [bessagaSouth, hy0, ht]
 
 private noncomputable def radialSphereEquiv {E : Type u} {H : Type v}
@@ -872,18 +872,18 @@ private noncomputable def radialSphereEquiv {E : Type u} {H : Type v}
     {d : BessagaData H} (hd : IsBessagaData d) (eH : E ≃L[ℝ] H × ℝ) :
     Metric.sphere (0 : E) 1 ≃ₜ BessagaSphere d where
   toFun x :=
-    have hx0 : x.1 ≠ 0 := fun h0 ↦ by have := x.2; simp [h0] at this
-    have hex0 : eH x.1 ≠ 0 := fun h0 ↦ hx0 (eH.injective (by simpa using h0))
-    have hpos : 0 < bessagaPairNorm d (eH x.1) := bessagaPairNorm_pos hd hex0
-    ⟨(bessagaPairNorm d (eH x.1))⁻¹ • eH x.1, by
+    have hx0 : x.val ≠ 0 := fun h0 ↦ by have := x.property; simp [h0] at this
+    have hex0 : eH x.val ≠ 0 := fun h0 ↦ hx0 (eH.injective (by simpa using h0))
+    have hpos : 0 < bessagaPairNorm d (eH x.val) := bessagaPairNorm_pos hd hex0
+    ⟨(bessagaPairNorm d (eH x.val))⁻¹ • eH x.val, by
       rw [bessagaPairNorm_smul hd, abs_of_pos (inv_pos.mpr hpos), inv_mul_cancel₀ hpos.ne']⟩
   invFun z :=
-    have hz0 : z.1 ≠ 0 := fun h0 ↦ by
-      have : bessagaPairNorm d z.1 = 0 := by rw [h0]; exact bessagaPairNorm_zero hd
-      linarith [z.2]
-    have hn : 0 < ‖eH.symm z.1‖ :=
+    have hz0 : z.val ≠ 0 := fun h0 ↦ by
+      have : bessagaPairNorm d z.val = 0 := by rw [h0]; exact bessagaPairNorm_zero hd
+      linarith [z.property]
+    have hn : 0 < ‖eH.symm z.val‖ :=
       norm_pos_iff.mpr fun h0 ↦ hz0 (by simpa using congr_arg eH h0)
-    ⟨‖eH.symm z.1‖⁻¹ • eH.symm z.1, by simp [norm_smul, inv_mul_cancel₀ hn.ne']⟩
+    ⟨‖eH.symm z.val‖⁻¹ • eH.symm z.val, by simp [norm_smul, inv_mul_cancel₀ hn.ne']⟩
   left_inv := fun ⟨x, hx⟩ ↦ by
     ext
     dsimp only
@@ -911,26 +911,26 @@ private noncomputable def radialSphereEquiv {E : Type u} {H : Type v}
   continuous_toFun := by
     refine Continuous.subtype_mk ?_ _
     refine Continuous.smul (Continuous.inv₀
-      (f := fun x : Metric.sphere (0 : E) 1 ↦ bessagaPairNorm d (eH x.1))
-      ((bessagaPairNorm_cont hd).comp (eH.continuous.comp continuous_subtype_val)) fun x ↦ ?_)
-      (eH.continuous.comp continuous_subtype_val)
-    have hx0 : x.1 ≠ 0 := fun h0 ↦ by have := x.2; simp [h0] at this
+      (f := fun x : Metric.sphere (0 : E) 1 ↦ bessagaPairNorm d (eH x.val))
+      ((bessagaPairNorm_cont hd).comp (eH.continuous.comp continuous_subtypeVal)) fun x ↦ ?_)
+      (eH.continuous.comp continuous_subtypeVal)
+    have hx0 : x.val ≠ 0 := fun h0 ↦ by have := x.property; simp [h0] at this
     exact (bessagaPairNorm_pos hd fun h0 ↦ hx0 (eH.injective (by simpa using h0))).ne'
   continuous_invFun := by
     refine Continuous.subtype_mk ?_ _
     refine Continuous.smul (Continuous.inv₀
-      (f := fun z : BessagaSphere d ↦ ‖eH.symm z.1‖)
-      (continuous_norm.comp (eH.symm.continuous.comp continuous_subtype_val)) fun z ↦ ?_)
-      (eH.symm.continuous.comp continuous_subtype_val)
-    have hz0 : z.1 ≠ 0 := fun h0 ↦ by
-      have : bessagaPairNorm d z.1 = 0 := by rw [h0]; exact bessagaPairNorm_zero hd
-      linarith [z.2]
+      (f := fun z : BessagaSphere d ↦ ‖eH.symm z.val‖)
+      (continuous_norm.comp (eH.symm.continuous.comp continuous_subtypeVal)) fun z ↦ ?_)
+      (eH.symm.continuous.comp continuous_subtypeVal)
+    have hz0 : z.val ≠ 0 := fun h0 ↦ by
+      have : bessagaPairNorm d z.val = 0 := by rw [h0]; exact bessagaPairNorm_zero hd
+      linarith [z.property]
     exact norm_ne_zero_iff.mpr fun h0 ↦ hz0 (by simpa using congr_arg eH h0)
 
 private noncomputable def stereoNorthEquiv {H : Type u} [NormedAddCommGroup H] [NormedSpace ℝ H]
     {d : BessagaData H} (hd : IsBessagaData d) :
     { z : BessagaSphere d // z ≠ bessagaNorth hd } ≃ₜ H where
-  toFun := fun ⟨z, _⟩ ↦ (1 - z.1.2)⁻¹ • z.1.1
+  toFun := fun ⟨z, _⟩ ↦ (1 - z.val.2)⁻¹ • z.val.1
   invFun w :=
     let den : ℝ := d.ω w ^ 2 + 1
     have hden : 0 < den := add_pos_of_nonneg_of_pos (sq_nonneg _) zero_lt_one
@@ -940,7 +940,7 @@ private noncomputable def stereoNorthEquiv {H : Type u} [NormedAddCommGroup H] [
       have heq : ((2 / den) * d.ω w) ^ 2 + ((d.ω w ^ 2 - 1) / den) ^ 2 = 1 := by
         field_simp [den]; ring
       rw [heq, Real.sqrt_one]⟩, fun h ↦ by
-      have := congr_arg (fun z : BessagaSphere d ↦ z.1.2) h
+      have := congr_arg (fun z : BessagaSphere d ↦ z.val.2) h
       have h1 : (d.ω w ^ 2 - 1) / den = 1 := by simpa [bessagaNorth] using this
       rw [div_eq_iff hden.ne'] at h1
       linarith⟩
@@ -971,10 +971,10 @@ private noncomputable def stereoNorthEquiv {H : Type u} [NormedAddCommGroup H] [
     rw [hc, smul_smul, inv_mul_cancel₀ (div_pos (by norm_num) hden).ne', one_smul]
   continuous_toFun := by
     refine Continuous.smul ?_
-      (continuous_fst.comp (continuous_subtype_val.comp continuous_subtype_val))
+      (continuous_fst.comp (continuous_subtypeVal.comp continuous_subtypeVal))
     refine Continuous.inv₀
       (continuous_const.sub
-        (continuous_snd.comp (continuous_subtype_val.comp continuous_subtype_val)))
+        (continuous_snd.comp (continuous_subtypeVal.comp continuous_subtypeVal)))
       ?_
     rintro ⟨z, hz⟩ h0
     exact hz (bessagaSphere_eq_north hd z (by linarith))
@@ -991,7 +991,7 @@ private noncomputable def stereoNorthEquiv {H : Type u} [NormedAddCommGroup H] [
 private noncomputable def stereoSouthEquiv {H : Type u} [NormedAddCommGroup H] [NormedSpace ℝ H]
     {d : BessagaData H} (hd : IsBessagaData d) :
     { z : BessagaSphere d // z ≠ bessagaSouth hd } ≃ₜ H where
-  toFun := fun ⟨z, _⟩ ↦ (1 + z.1.2)⁻¹ • z.1.1
+  toFun := fun ⟨z, _⟩ ↦ (1 + z.val.2)⁻¹ • z.val.1
   invFun w :=
     let den : ℝ := d.ω w ^ 2 + 1
     have hden : 0 < den := add_pos_of_nonneg_of_pos (sq_nonneg _) zero_lt_one
@@ -1001,7 +1001,7 @@ private noncomputable def stereoSouthEquiv {H : Type u} [NormedAddCommGroup H] [
       have heq : ((2 / den) * d.ω w) ^ 2 + ((1 - d.ω w ^ 2) / den) ^ 2 = 1 := by
         field_simp [den]; ring
       rw [heq, Real.sqrt_one]⟩, fun h ↦ by
-      have := congr_arg (fun z : BessagaSphere d ↦ z.1.2) h
+      have := congr_arg (fun z : BessagaSphere d ↦ z.val.2) h
       have h1 : (1 - d.ω w ^ 2) / den = -1 := by simpa [bessagaSouth] using this
       rw [div_eq_iff hden.ne'] at h1
       linarith⟩
@@ -1032,10 +1032,10 @@ private noncomputable def stereoSouthEquiv {H : Type u} [NormedAddCommGroup H] [
     rw [hc, smul_smul, inv_mul_cancel₀ (div_pos (by norm_num) hden).ne', one_smul]
   continuous_toFun := by
     refine Continuous.smul ?_
-      (continuous_fst.comp (continuous_subtype_val.comp continuous_subtype_val))
+      (continuous_fst.comp (continuous_subtypeVal.comp continuous_subtypeVal))
     refine Continuous.inv₀
       (continuous_const.add
-        (continuous_snd.comp (continuous_subtype_val.comp continuous_subtype_val)))
+        (continuous_snd.comp (continuous_subtypeVal.comp continuous_subtypeVal)))
       ?_
     rintro ⟨z, hz⟩ h0
     exact hz (bessagaSphere_eq_south hd z (by linarith))
@@ -1057,7 +1057,7 @@ private lemma stereoSouth_north {H : Type u} [NormedAddCommGroup H] [NormedSpace
 private lemma stereoSouth_zero_iff {H : Type u} [NormedAddCommGroup H] [NormedSpace ℝ H]
     {d : BessagaData H} (hd : IsBessagaData d)
     (z : { z : BessagaSphere d // z ≠ bessagaSouth hd }) :
-    stereoSouthEquiv hd z = 0 ↔ z.1 = bessagaNorth hd := by
+    stereoSouthEquiv hd z = 0 ↔ z.val = bessagaNorth hd := by
   rcases z with ⟨z, hzs⟩
   constructor
   · intro h0
@@ -1072,7 +1072,7 @@ private lemma stereoSouth_zero_iff {H : Type u} [NormedAddCommGroup H] [NormedSp
 
 private lemma stereoSouth_le_zero {H : Type u} [NormedAddCommGroup H] [NormedSpace ℝ H]
     {d : BessagaData H} (hd : IsBessagaData d)
-    (z : { z : BessagaSphere d // z ≠ bessagaSouth hd }) (ht : z.1.1.2 ≤ 0) :
+    (z : { z : BessagaSphere d // z ≠ bessagaSouth hd }) (ht : z.val.val.2 ≤ 0) :
     1 ≤ d.ω (stereoSouthEquiv hd z) := by
   rcases z with ⟨⟨⟨y, t⟩, hz⟩, hzs⟩
   have hsq := bessagaSphere_sq d ⟨⟨y, t⟩, hz⟩
@@ -1096,10 +1096,10 @@ private noncomputable def stereoGlueFun {H : Type u} [NormedAddCommGroup H] [Nor
     {d : BessagaData H} (hd : IsBessagaData d)
     (u : { z : BessagaSphere d // z ≠ bessagaNorth hd }) : BessagaSphere d := by
   classical
-  exact if hu : u.1 = bessagaSouth hd then bessagaSouth hd
+  exact if hu : u.val = bessagaSouth hd then bessagaSouth hd
     else ((stereoSouthEquiv hd).symm (mkPointDeletingHomeo hd
-      ⟨stereoSouthEquiv hd ⟨u.1, hu⟩,
-        fun h0 ↦ u.2 ((stereoSouth_zero_iff hd ⟨u.1, hu⟩).mp h0)⟩)).1
+      ⟨stereoSouthEquiv hd ⟨u.val, hu⟩,
+        fun h0 ↦ u.property ((stereoSouth_zero_iff hd ⟨u.val, hu⟩).mp h0)⟩)).val
 
 private noncomputable def stereoGlueInv {H : Type u} [NormedAddCommGroup H] [NormedSpace ℝ H]
     {d : BessagaData H} (hd : IsBessagaData d)
@@ -1108,28 +1108,28 @@ private noncomputable def stereoGlueInv {H : Type u} [NormedAddCommGroup H] [Nor
   exact if hv : v = bessagaSouth hd then ⟨bessagaSouth hd, (bessagaNS_ne hd).symm⟩
     else
       let w0 := (mkPointDeletingHomeo hd).symm (stereoSouthEquiv hd ⟨v, hv⟩)
-      ⟨((stereoSouthEquiv hd).symm w0.1).1, fun hpn ↦ by
-        have h1 := (stereoSouth_zero_iff hd ((stereoSouthEquiv hd).symm w0.1)).mpr hpn
-        have h2 : stereoSouthEquiv hd ((stereoSouthEquiv hd).symm w0.1) = w0.1 :=
-          (stereoSouthEquiv hd).apply_symm_apply w0.1
-        exact w0.2 (h2.symm.trans h1)⟩
+      ⟨((stereoSouthEquiv hd).symm w0.val).val, fun hpn ↦ by
+        have h1 := (stereoSouth_zero_iff hd ((stereoSouthEquiv hd).symm w0.val)).mpr hpn
+        have h2 : stereoSouthEquiv hd ((stereoSouthEquiv hd).symm w0.val) = w0.val :=
+          (stereoSouthEquiv hd).apply_symm_apply w0.val
+        exact w0.property (h2.symm.trans h1)⟩
 
 private lemma stereoGlueFun_eq_id {H : Type u} [NormedAddCommGroup H] [NormedSpace ℝ H]
     {d : BessagaData H} (hd : IsBessagaData d)
-    (u : { z : BessagaSphere d // z ≠ bessagaNorth hd }) (hu : u.1.1.2 ≤ 0) :
-    stereoGlueFun hd u = u.1 := by
+    (u : { z : BessagaSphere d // z ≠ bessagaNorth hd }) (hu : u.val.val.2 ≤ 0) :
+    stereoGlueFun hd u = u.val := by
   classical
-  by_cases hus : u.1 = bessagaSouth hd
+  by_cases hus : u.val = bessagaSouth hd
   · simp [stereoGlueFun, hus]
   · simp only [stereoGlueFun, hus, ↓reduceDIte]
-    rw [bessagaΦ_id hd ⟨stereoSouthEquiv hd ⟨u.1, hus⟩,
-        fun h0 ↦ u.2 ((stereoSouth_zero_iff hd ⟨u.1, hus⟩).mp h0)⟩
-      (stereoSouth_le_zero hd ⟨u.1, hus⟩ hu),
+    rw [bessagaΦ_id hd ⟨stereoSouthEquiv hd ⟨u.val, hus⟩,
+        fun h0 ↦ u.property ((stereoSouth_zero_iff hd ⟨u.val, hus⟩).mp h0)⟩
+      (stereoSouth_le_zero hd ⟨u.val, hus⟩ hu),
       (stereoSouthEquiv hd).symm_apply_apply]
 
 private lemma stereoGlueInv_eq_id {H : Type u} [NormedAddCommGroup H] [NormedSpace ℝ H]
-    {d : BessagaData H} (hd : IsBessagaData d) (v : BessagaSphere d) (hv : v.1.2 ≤ 0) :
-    (stereoGlueInv hd v).1 = v := by
+    {d : BessagaData H} (hd : IsBessagaData d) (v : BessagaSphere d) (hv : v.val.2 ≤ 0) :
+    (stereoGlueInv hd v).val = v := by
   classical
   by_cases hvs : v = bessagaSouth hd
   · simp [stereoGlueInv, hvs]
@@ -1143,24 +1143,24 @@ private lemma stereoGlueFun_left_inv {H : Type u} [NormedAddCommGroup H] [Normed
     stereoGlueInv hd (stereoGlueFun hd u) = u := by
   classical
   apply Subtype.ext
-  by_cases hus : u.1 = bessagaSouth hd
+  by_cases hus : u.val = bessagaSouth hd
   · simp [stereoGlueFun, stereoGlueInv, hus]
   · simp only [stereoGlueFun, hus, ↓reduceDIte]
     set z := (stereoSouthEquiv hd).symm (mkPointDeletingHomeo hd
-      ⟨stereoSouthEquiv hd ⟨u.1, hus⟩,
-        fun h0 ↦ u.2 ((stereoSouth_zero_iff hd ⟨u.1, hus⟩).mp h0)⟩)
-    have hzs : z.1 ≠ bessagaSouth hd := z.2
-    have hinv_eq : (stereoGlueInv hd z.1).1 =
+      ⟨stereoSouthEquiv hd ⟨u.val, hus⟩,
+        fun h0 ↦ u.property ((stereoSouth_zero_iff hd ⟨u.val, hus⟩).mp h0)⟩)
+    have hzs : z.val ≠ bessagaSouth hd := z.property
+    have hinv_eq : (stereoGlueInv hd z.val).val =
         ((stereoSouthEquiv hd).symm
-          ((mkPointDeletingHomeo hd).symm (stereoSouthEquiv hd ⟨z.1, hzs⟩)).1).1 := by
+          ((mkPointDeletingHomeo hd).symm (stereoSouthEquiv hd ⟨z.val, hzs⟩)).val).val := by
       simp [stereoGlueInv, hzs]
     rw [hinv_eq]
-    have h1 : stereoSouthEquiv hd ⟨z.1, hzs⟩ = mkPointDeletingHomeo hd
-        ⟨stereoSouthEquiv hd ⟨u.1, hus⟩,
-          fun h0 ↦ u.2 ((stereoSouth_zero_iff hd ⟨u.1, hus⟩).mp h0)⟩ :=
+    have h1 : stereoSouthEquiv hd ⟨z.val, hzs⟩ = mkPointDeletingHomeo hd
+        ⟨stereoSouthEquiv hd ⟨u.val, hus⟩,
+          fun h0 ↦ u.property ((stereoSouth_zero_iff hd ⟨u.val, hus⟩).mp h0)⟩ :=
       (stereoSouthEquiv hd).apply_symm_apply _
     rw [h1, (mkPointDeletingHomeo hd).symm_apply_apply]
-    change ((stereoSouthEquiv hd).symm (stereoSouthEquiv hd ⟨u.1, hus⟩)).1 = u.1
+    change ((stereoSouthEquiv hd).symm (stereoSouthEquiv hd ⟨u.val, hus⟩)).val = u.val
     rw [(stereoSouthEquiv hd).symm_apply_apply]
 
 private lemma stereoGlueFun_right_inv {H : Type u} [NormedAddCommGroup H] [NormedSpace ℝ H]
@@ -1171,23 +1171,23 @@ private lemma stereoGlueFun_right_inv {H : Type u} [NormedAddCommGroup H] [Norme
   · simp [stereoGlueFun, stereoGlueInv, hvs]
   · simp only [stereoGlueInv, hvs, ↓reduceDIte]
     set w0 := (mkPointDeletingHomeo hd).symm (stereoSouthEquiv hd ⟨v, hvs⟩)
-    set z := (stereoSouthEquiv hd).symm w0.1
-    have hzs : z.1 ≠ bessagaSouth hd := z.2
-    have hzn : z.1 ≠ bessagaNorth hd := fun hpn ↦
-      w0.2 (((stereoSouthEquiv hd).apply_symm_apply w0.1).symm.trans
+    set z := (stereoSouthEquiv hd).symm w0.val
+    have hzs : z.val ≠ bessagaSouth hd := z.property
+    have hzn : z.val ≠ bessagaNorth hd := fun hpn ↦
+      w0.property (((stereoSouthEquiv hd).apply_symm_apply w0.val).symm.trans
         ((stereoSouth_zero_iff hd z).mpr hpn))
-    have hfun_eq : stereoGlueFun hd ⟨z.1, hzn⟩ =
+    have hfun_eq : stereoGlueFun hd ⟨z.val, hzn⟩ =
         ((stereoSouthEquiv hd).symm (mkPointDeletingHomeo hd
-          ⟨stereoSouthEquiv hd ⟨z.1, hzs⟩,
-            fun h0 ↦ hzn ((stereoSouth_zero_iff hd ⟨z.1, hzs⟩).mp h0)⟩)).1 := by
+          ⟨stereoSouthEquiv hd ⟨z.val, hzs⟩,
+            fun h0 ↦ hzn ((stereoSouth_zero_iff hd ⟨z.val, hzs⟩).mp h0)⟩)).val := by
       simp [stereoGlueFun, hzs]
     rw [hfun_eq]
-    have h1 : stereoSouthEquiv hd ⟨z.1, hzs⟩ = w0.1 := (stereoSouthEquiv hd).apply_symm_apply _
-    have hsub : (⟨stereoSouthEquiv hd ⟨z.1, hzs⟩,
-        fun h0 ↦ hzn ((stereoSouth_zero_iff hd ⟨z.1, hzs⟩).mp h0)⟩ :
+    have h1 : stereoSouthEquiv hd ⟨z.val, hzs⟩ = w0.val := (stereoSouthEquiv hd).apply_symm_apply _
+    have hsub : (⟨stereoSouthEquiv hd ⟨z.val, hzs⟩,
+        fun h0 ↦ hzn ((stereoSouth_zero_iff hd ⟨z.val, hzs⟩).mp h0)⟩ :
         { w : H // w ≠ 0 }) = w0 := Subtype.ext h1
     rw [hsub, (mkPointDeletingHomeo hd).apply_symm_apply]
-    change ((stereoSouthEquiv hd).symm (stereoSouthEquiv hd ⟨v, hvs⟩)).1 = v
+    change ((stereoSouthEquiv hd).symm (stereoSouthEquiv hd ⟨v, hvs⟩)).val = v
     rw [(stereoSouthEquiv hd).symm_apply_apply]
 
 private lemma stereoGlueFun_cont {H : Type u} [NormedAddCommGroup H] [NormedSpace ℝ H]
@@ -1195,28 +1195,28 @@ private lemma stereoGlueFun_cont {H : Type u} [NormedAddCommGroup H] [NormedSpac
   classical
   rw [continuous_iff_continuousAt]
   intro u
-  by_cases hu_neg : u.1.1.2 < 0
-  · have hopen : IsOpen { x : { z : BessagaSphere d // z ≠ bessagaNorth hd } | x.1.1.2 < 0 } :=
-      isOpen_lt (continuous_snd.comp (continuous_subtype_val.comp continuous_subtype_val))
+  by_cases hu_neg : u.val.val.2 < 0
+  · have hopen : IsOpen { x : { z : BessagaSphere d // z ≠ bessagaNorth hd } | x.val.val.2 < 0 } :=
+      isOpen_lt (continuous_snd.comp (continuous_subtypeVal.comp continuous_subtypeVal))
         continuous_const
     have hev : stereoGlueFun hd =ᶠ[nhds u] Subtype.val := by
       filter_upwards [hopen.mem_nhds hu_neg] with x hx
       exact stereoGlueFun_eq_id hd x hx.le
-    exact continuous_subtype_val.continuousAt.congr hev.symm
-  · have hu_ne : u.1 ≠ bessagaSouth hd := fun h ↦ hu_neg (by rw [h]; norm_num [bessagaSouth])
-    let U : Set { z : BessagaSphere d // z ≠ bessagaNorth hd } := { x | x.1 ≠ bessagaSouth hd }
+    exact continuous_subtypeVal.continuousAt.congr hev.symm
+  · have hu_ne : u.val ≠ bessagaSouth hd := fun h ↦ hu_neg (by rw [h]; norm_num [bessagaSouth])
+    let U : Set { z : BessagaSphere d // z ≠ bessagaNorth hd } := { x | x.val ≠ bessagaSouth hd }
     have hU : IsOpen U :=
-      (isClosed_singleton (x := bessagaSouth hd)).isOpen_compl.preimage continuous_subtype_val
+      (isClosed_singleton (x := bessagaSouth hd)).isOpen_compl.preimage continuous_subtypeVal
     let emb : U → BessagaSphere d := fun x ↦
       ((stereoSouthEquiv hd).symm (mkPointDeletingHomeo hd
-        ⟨stereoSouthEquiv hd ⟨x.1.1, x.2⟩,
-          fun h0 ↦ x.1.2 ((stereoSouth_zero_iff hd ⟨x.1.1, x.2⟩).mp h0)⟩)).1
+        ⟨stereoSouthEquiv hd ⟨x.val.val, x.property⟩,
+          fun h0 ↦ x.val.property ((stereoSouth_zero_iff hd ⟨x.val.val, x.property⟩).mp h0)⟩)).val
     have hemb_cont : Continuous emb := by
-      refine continuous_subtype_val.comp
+      refine continuous_subtypeVal.comp
         ((stereoSouthEquiv hd).symm.continuous.comp ((mkPointDeletingHomeo hd).continuous.comp ?_))
       refine Continuous.subtype_mk ?_ _
       exact (stereoSouthEquiv hd).continuous.comp
-        (Continuous.subtype_mk (continuous_subtype_val.comp continuous_subtype_val) _)
+        (Continuous.subtype_mk (continuous_subtypeVal.comp continuous_subtypeVal) _)
     have hfU : ContinuousOn (stereoGlueFun hd) U := by
       rw [continuousOn_iff_continuous_domRestrict]
       refine hemb_cont.congr ?_
@@ -1233,16 +1233,16 @@ private lemma stereoGlueInv_cont {H : Type u} [NormedAddCommGroup H] [NormedSpac
   classical
   rw [continuous_iff_continuousAt]
   intro v
-  by_cases hv_neg : v.1.2 < 0
-  · have hopen : IsOpen { y : BessagaSphere d | y.1.2 < 0 } :=
-      isOpen_lt (continuous_snd.comp continuous_subtype_val) continuous_const
-    have h_val_cont : ContinuousAt (fun y : BessagaSphere d ↦ (stereoGlueInv hd y).1) v := by
-      have hev : (fun y : BessagaSphere d ↦ (stereoGlueInv hd y).1) =ᶠ[nhds v] id := by
+  by_cases hv_neg : v.val.2 < 0
+  · have hopen : IsOpen { y : BessagaSphere d | y.val.2 < 0 } :=
+      isOpen_lt (continuous_snd.comp continuous_subtypeVal) continuous_const
+    have h_val_cont : ContinuousAt (fun y : BessagaSphere d ↦ (stereoGlueInv hd y).val) v := by
+      have hev : (fun y : BessagaSphere d ↦ (stereoGlueInv hd y).val) =ᶠ[nhds v] id := by
         filter_upwards [hopen.mem_nhds hv_neg] with y hy
         exact stereoGlueInv_eq_id hd y hy.le
       exact continuousAt_id.congr hev.symm
-    change ContinuousAt (Set.codRestrict (fun y ↦ (stereoGlueInv hd y).1)
-      { z | z ≠ bessagaNorth hd } fun y ↦ (stereoGlueInv hd y).2) v
+    change ContinuousAt (Set.codRestrict (fun y ↦ (stereoGlueInv hd y).val)
+      { z | z ≠ bessagaNorth hd } fun y ↦ (stereoGlueInv hd y).property) v
     rw [continuousAt_codRestrict_iff]
     exact h_val_cont
   · have hv_ne : v ≠ bessagaSouth hd := fun h ↦ hv_neg (by rw [h]; norm_num [bessagaSouth])
@@ -1250,22 +1250,22 @@ private lemma stereoGlueInv_cont {H : Type u} [NormedAddCommGroup H] [NormedSpac
     have hV : IsOpen V := (isClosed_singleton (x := bessagaSouth hd)).isOpen_compl
     let emb : V → BessagaSphere d := fun y ↦
       ((stereoSouthEquiv hd).symm
-        ((mkPointDeletingHomeo hd).symm (stereoSouthEquiv hd ⟨y.1, y.2⟩)).1).1
+        ((mkPointDeletingHomeo hd).symm (stereoSouthEquiv hd ⟨y.val, y.property⟩)).val).val
     have hemb_cont : Continuous emb := by
-      refine continuous_subtype_val.comp ((stereoSouthEquiv hd).symm.continuous.comp ?_)
-      exact continuous_subtype_val.comp ((mkPointDeletingHomeo hd).symm.continuous.comp
-        ((stereoSouthEquiv hd).continuous.comp (Continuous.subtype_mk continuous_subtype_val _)))
-    have hgV : ContinuousOn (fun y : BessagaSphere d ↦ (stereoGlueInv hd y).1) V := by
+      refine continuous_subtypeVal.comp ((stereoSouthEquiv hd).symm.continuous.comp ?_)
+      exact continuous_subtypeVal.comp ((mkPointDeletingHomeo hd).symm.continuous.comp
+        ((stereoSouthEquiv hd).continuous.comp (Continuous.subtype_mk continuous_subtypeVal _)))
+    have hgV : ContinuousOn (fun y : BessagaSphere d ↦ (stereoGlueInv hd y).val) V := by
       rw [continuousOn_iff_continuous_domRestrict]
       refine hemb_cont.congr ?_
       rintro ⟨y, hy⟩
-      change emb ⟨y, hy⟩ = (stereoGlueInv hd y).1
+      change emb ⟨y, hy⟩ = (stereoGlueInv hd y).val
       dsimp only [stereoGlueInv, emb]
       split_ifs with h
       · exact absurd h hy
       · rfl
-    change ContinuousAt (Set.codRestrict (fun y ↦ (stereoGlueInv hd y).1)
-      { z | z ≠ bessagaNorth hd } fun y ↦ (stereoGlueInv hd y).2) v
+    change ContinuousAt (Set.codRestrict (fun y ↦ (stereoGlueInv hd y).val)
+      { z | z ≠ bessagaNorth hd } fun y ↦ (stereoGlueInv hd y).property) v
     rw [continuousAt_codRestrict_iff]
     exact hgV.continuousAt (hV.mem_nhds hv_ne)
 
@@ -1305,26 +1305,26 @@ private noncomputable def cleKerProdReal {E : Type u} [NormedAddCommGroup E] [No
             change φ (x - φ x • u) = 0
             rw [map_sub, map_smul, hu, smul_eq_mul, mul_one, sub_self])).prodMk φ.continuous
       continuous_invFun :=
-        (continuous_subtype_val.comp continuous_fst).add
+        (continuous_subtypeVal.comp continuous_fst).add
           (continuous_snd.smul continuous_const) }
 
 private noncomputable def sphereHomeomorphUnitSphere {E : Type u} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (x₀ : E) {r : ℝ} (hr : 0 < r) :
     Metric.sphere x₀ r ≃ₜ Metric.sphere (0 : E) 1 where
-  toFun x := ⟨r⁻¹ • (x.1 - x₀), by
-    have hx : ‖x.1 - x₀‖ = r := by simpa [Metric.mem_sphere, dist_eq_norm] using x.2
+  toFun x := ⟨r⁻¹ • (x.val - x₀), by
+    have hx : ‖x.val - x₀‖ = r := by simpa [Metric.mem_sphere, dist_eq_norm] using x.property
     rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_of_nonneg (inv_pos.mpr hr).le,
       hx, inv_mul_cancel₀ hr.ne']⟩
-  invFun y := ⟨x₀ + r • y.1, by
-    have hy : ‖y.1‖ = 1 := mem_sphere_zero_iff_norm.mp y.2
+  invFun y := ⟨x₀ + r • y.val, by
+    have hy : ‖y.val‖ = 1 := mem_sphere_zero_iff_norm.mp y.property
     rw [Metric.mem_sphere, dist_eq_norm, add_sub_cancel_left, norm_smul,
       Real.norm_of_nonneg hr.le, hy, mul_one]⟩
   left_inv x := by ext; simp [smul_smul, mul_inv_cancel₀ hr.ne']
   right_inv y := by ext; simp [smul_smul, inv_mul_cancel₀ hr.ne']
   continuous_toFun := Continuous.subtype_mk
-    (continuous_const.smul (continuous_subtype_val.sub continuous_const)) _
+    (continuous_const.smul (continuous_subtypeVal.sub continuous_const)) _
   continuous_invFun := Continuous.subtype_mk
-    (continuous_const.add (continuous_const.smul continuous_subtype_val)) _
+    (continuous_const.add (continuous_const.smul continuous_subtypeVal)) _
 
 end SphereHyperplane
 
@@ -1353,8 +1353,8 @@ theorem nonempty_compl_singleton_homeomorph_of_not_finiteDimensional
     hE (Module.Finite.of_restrictScalars_finite ℝ 𝕜 E)
   obtain ⟨e⟩ := nonempty_compl_zero_homeomorph_of_not_finiteDimensional hE_real
   let trans : ({x₀}ᶜ : Set E) ≃ₜ { y : E // y ≠ 0 } :=
-    { toFun := fun x ↦ ⟨x.1 - x₀, sub_ne_zero.mpr x.2⟩
-      invFun := fun y ↦ ⟨y.1 + x₀, by simpa using y.2⟩
+    { toFun := fun x ↦ ⟨x.val - x₀, sub_ne_zero.mpr x.property⟩
+      invFun := fun y ↦ ⟨y.val + x₀, by simpa using y.property⟩
       left_inv := fun ⟨x, _⟩ ↦ by ext; simp
       right_inv := fun ⟨y, _⟩ ↦ by ext; simp
       continuous_toFun := by fun_prop
@@ -1448,7 +1448,7 @@ theorem not_nonempty_compl_zero_homeomorph_real :
       isConnected_univ.image e.symm e.symm.continuous.continuousOn
   have hsub :
       IsPreconnected ((Subtype.val '' (Set.univ : Set ({(0 : ℝ)}ᶜ : Set ℝ))) : Set ℝ) :=
-    hconn.isPreconnected.image Subtype.val continuous_subtype_val.continuousOn
+    hconn.isPreconnected.image Subtype.val continuous_subtypeVal.continuousOn
   have himg :
       Subtype.val '' (Set.univ : Set ({(0 : ℝ)}ᶜ : Set ℝ)) = ({(0 : ℝ)}ᶜ : Set ℝ) := by
     ext x; simp
@@ -1478,7 +1478,7 @@ theorem not_nonempty_sphere_homeomorph_ker_real :
   have hker :
       ∀ y : LinearMap.ker ((ContinuousLinearMap.id ℝ ℝ : StrongDual ℝ ℝ) :
         ℝ →ₗ[ℝ] ℝ),
-        y = 0 := fun y ↦ Subtype.ext (by simpa [LinearMap.mem_ker] using y.2)
+        y = 0 := fun y ↦ Subtype.ext (by simpa [LinearMap.mem_ker] using y.property)
   have heq : e ⟨1, h1⟩ = e ⟨-1, hm1⟩ := (hker _).trans (hker _).symm
   have hinj := congr_arg Subtype.val (e.injective heq)
   norm_num at hinj

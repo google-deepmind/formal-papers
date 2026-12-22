@@ -37,6 +37,11 @@ sequences `(x_n)` for `H_∞ᗮ` and `(y_n)` for `H_∞`, and interleaves them a
   `nontrivialTailInftySeq_of_not_even`, `nontrivialTailInftySeq_two_mul_sub_one`,
   `isTotalFamily_nontrivialTailInftySeq`, `nontrivial_tailInfty_nontrivialTailInftySeq`,
   `nontrivial_orthogonal_tailInfty_nontrivialTailInftySeq`
+
+## References
+
+* Narutaka Ozawa, *Total sequences and the lower frame inequality*, arXiv:2507.04899 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -569,7 +574,7 @@ theorem hasSum_inner_smul_interleavedOrthoSeq {v : ℕ+ → H} (hv : IsTotalFami
   let u := interleavedOrthoSeq 𝕜 v
   let S : Set ℕ+ := {n : ℕ+ | u n ≠ 0}
   have hu_ortho : Orthonormal 𝕜 (fun s : S ↦ u s) :=
-    ⟨fun s ↦ (norm_interleavedOrthoSeq_eq_zero_or_one v s.1).resolve_left s.2,
+    ⟨fun s ↦ (norm_interleavedOrthoSeq_eq_zero_or_one v s.val).resolve_left s.property,
      fun s t hst ↦ inner_interleavedOrthoSeq_eq_zero v (Subtype.coe_ne_coe.mpr hst)⟩
   have hu_bot : (Submodule.span 𝕜 (Set.range fun s : S ↦ u s))ᗮ = ⊥ := by
     rw [Submodule.eq_bot_iff]; intro w hw

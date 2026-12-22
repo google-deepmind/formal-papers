@@ -31,6 +31,11 @@ of `L` over any infinite field.
   finite-dimensional Lie algebra (`LieAlgebra.engelElementIdeal_le_hypercenter`).
 * Concrete witnesses on `TauCeti.LieAlgebra.AffineLine`, `LieAlgebra.Engel`, and
   `LieAlgebra.JordanSolvable3Ext`.
+
+## References
+
+* David Towers, Ismael Gutierrez, Luis Fernandez, *The nilpotent graph of a finite0-dimensional
+  Lie algebra*, arXiv:2506.19758 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -329,7 +334,7 @@ private theorem comap_incl_le_ucs (K : LieSubalgebra R L) (J : LieIdeal R L) {m 
       rw [mem_ucs_succ_iff] at hx
       rw [LieSubmodule.ucs_succ, LieSubmodule.mem_normalizer]
       intro y
-      exact ih ⁅y, x⁆ (hx y.1)
+      exact ih ⁅y, x⁆ (hx y.val)
   exact fun x hx ↦ mono_incl m x (hJ (LieIdeal.mem_comap.mp hx))
 
 private theorem isNilpotent_of_isNilpotent_quot_ucs
@@ -442,8 +447,8 @@ theorem isNilpotent_lieSpan_insert_hypercenter [IsNoetherian R L] (x : L) :
     have hab : IsLieAbelian S := by
       constructor
       intro a b
-      have ha : (a : L) ∈ Submodule.span R ({x} : Set L) := hS_span ▸ a.2
-      have hb : (b : L) ∈ Submodule.span R ({x} : Set L) := hS_span ▸ b.2
+      have ha : (a : L) ∈ Submodule.span R ({x} : Set L) := hS_span ▸ a.property
+      have hb : (b : L) ∈ Submodule.span R ({x} : Set L) := hS_span ▸ b.property
       obtain ⟨r₁, hr₁⟩ := Submodule.mem_span_singleton.mp ha
       obtain ⟨r₂, hr₂⟩ := Submodule.mem_span_singleton.mp hb
       ext

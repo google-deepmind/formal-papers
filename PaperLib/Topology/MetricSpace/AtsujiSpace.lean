@@ -43,6 +43,11 @@ Kundu--Jain), $G$-Cauchy sequences, strong $G$-completeness, and weak $G$-comple
   `CompactSpace.isAtsujiSpace`, `CompactSpace.isWeakGCompleteSpace`.
 - `Metric.not_isStrongGCompleteSpace_Icc_zero_one`, `Metric.isAtsujiSpace_nat`,
   `Metric.not_isWeakGCompleteSpace_real`.
+
+## References
+
+* Sugata Adhya, A. Deb Ray, *On a Generalization of Quasi-metric Space*, arXiv:2308.09580 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -901,7 +906,7 @@ theorem not_isStrongGCompleteSpace_Icc_zero_one :
     linarith
   obtain ⟨c, hc⟩ := hstrong hx_gc
   have hc_real : Tendsto (fun n ↦ (x n : ℝ)) atTop (𝓝 (c : ℝ)) :=
-    continuous_subtype_val.continuousAt.tendsto.comp hc
+    continuous_subtypeVal.continuousAt.tendsto.comp hc
   have hs_tendsto : Tendsto s atTop atTop :=
     Real.tendsto_sum_range_one_div_nat_succ_atTop
   have hhit : ∀ (M : ℕ) (offset : ℝ), ∃ n ≥ M, ∃ m : ℕ,

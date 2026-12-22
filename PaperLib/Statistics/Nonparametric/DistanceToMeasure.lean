@@ -53,6 +53,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   doi:10.1007/s10208-011-9098-0.
 * O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Probability Theory and Stochastic
   Modelling **99**, Springer, Cham, 2021, doi:10.1007/978-3-030-61871-1, ISBN 978-3-030-61870-4.
+* Xiaoyi Gu, Leman Akoglu, Alessandro Rinaldo, *Statistical Analysis of Nearest Neighbor Methods
+  for Anomaly Detection*, arXiv:1907.03813 (2019) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -493,7 +495,8 @@ theorem distanceToMeasure_mono_exponent {P : Measure α} [IsProbabilityMeasure P
     distanceToMeasure P m q₁ x ≤ distanceToMeasure P m q₂ x := by
   have : IsProbabilityMeasure (dtmRefMeasure m) := isProbabilityMeasure_dtmRefMeasure hm0
   rw [distanceToMeasure_def, distanceToMeasure_def]
-  exact ENNReal.toReal_mono (memLp_nnRadius hm1 q₂ x).ne (eLpNorm_le_eLpNorm_of_exponent_le hq)
+  exact ENNReal.toReal_mono (memLp_nnRadius hm1 q₂ x).eLpNorm_ne_top
+    (eLpNorm_le_eLpNorm_of_exponent_le hq)
 
 /-- Upper bound `distanceToMeasure P m q x ≤ nnRadius P m x` for all $q \in [0, \infty]$. -/
 theorem distanceToMeasure_le_nnRadius {P : Measure α} [IsProbabilityMeasure P] {m : ℝ}
@@ -521,8 +524,9 @@ private lemma abs_toReal_eLpNorm_sub_le {ν : Measure ℝ} {q : ℝ≥0∞} (hq 
       have huv : MemLp (u - v) q ν := hu.sub hv
       have hle : eLpNorm u q ν ≤ eLpNorm v q ν + eLpNorm (u - v) q ν := by
         simpa only [add_sub_cancel] using eLpNorm_add_le (f := v) (g := u - v) hq
-      have hto := ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hv.ne, huv.ne⟩) hle
-      rw [ENNReal.toReal_add hv.ne huv.ne] at hto; linarith
+      have hto := ENNReal.toReal_mono
+        (ENNReal.add_ne_top.mpr ⟨hv.eLpNorm_ne_top, huv.eLpNorm_ne_top⟩) hle
+      rw [ENNReal.toReal_add hv.eLpNorm_ne_top huv.eLpNorm_ne_top] at hto; linarith
   refine abs_sub_le_iff.mpr ⟨hstep hf hg, ?_⟩
   have hba := hstep hg hf
   rwa [← neg_sub f g, eLpNorm_neg] at hba
@@ -544,7 +548,7 @@ theorem ofReal_abs_distanceToMeasure_sub_le_of_pointwise {P Q : Measure α}
   have hmemQ := memLp_nnRadius hm1 q x (P := Q)
   have hdiff := abs_toReal_eLpNorm_sub_le hq hmemP hmemQ
   rw [← distanceToMeasure_def, ← distanceToMeasure_def] at hdiff
-  exact ((ENNReal.ofReal_le_iff_le_toReal (hmemP.sub hmemQ).ne).mpr hdiff).trans hf_le
+  exact ((ENNReal.ofReal_le_iff_le_toReal (hmemP.sub hmemQ).eLpNorm_ne_top).mpr hdiff).trans hf_le
 
 /-- Pointwise $L^q(\nu_m)$ stability bound for `distanceToMeasure` between two probability
 measures `P` and `Q`. -/
@@ -554,7 +558,7 @@ theorem abs_distanceToMeasure_sub_le_of_pointwise {P Q : Measure α} [IsProbabil
     (h : ∀ p ∈ Set.Ioo 0 m, |nnRadius P p x - nnRadius Q p x| ≤ f p) :
     |distanceToMeasure P m q x - distanceToMeasure Q m q x| ≤
       (eLpNorm f q (dtmRefMeasure m)).toReal :=
-  (ENNReal.ofReal_le_iff_le_toReal hf.ne).mp
+  (ENNReal.ofReal_le_iff_le_toReal hf.eLpNorm_ne_top).mp
     (ofReal_abs_distanceToMeasure_sub_le_of_pointwise hm1 hq x h)
 
 /-- Constant pointwise perturbation stability bound for `distanceToMeasure`. -/
@@ -680,10 +684,10 @@ theorem sum_knnSet_eq_sum_orderStatistic {k : ℕ} (hk : k ≤ Fintype.card κ) 
     exact injective_knnCloserOrEqualCount_of_injective_dist hinj (by omega)
   · intro j _
     have hmem : (j : ℕ) + 1 ∈ Finset.Icc 1 (Fintype.card κ) :=
-      Finset.mem_Icc.mpr ⟨Nat.succ_pos _, Nat.succ_le_of_lt (lt_of_lt_of_le j.2 hk)⟩
+      Finset.mem_Icc.mpr ⟨Nat.succ_pos _, Nat.succ_le_of_lt (lt_of_lt_of_le j.isLt hk)⟩
     rw [← image_knnCloserOrEqualCount_eq_Icc hinj] at hmem
     obtain ⟨i, -, hi⟩ := Finset.mem_image.mp hmem
-    exact ⟨i, mem_knnSet_iff.mpr (hi ▸ Nat.succ_le_of_lt j.2), by ext; simp [hi]⟩
+    exact ⟨i, mem_knnSet_iff.mpr (hi ▸ Nat.succ_le_of_lt j.isLt), by ext; simp [hi]⟩
   · intro i hi
     exact congrArg f (dist_eq_orderStatistic_of_injective_dist X x hinj i
       (lt_of_lt_of_le (hrank_lt i hi) hk))
@@ -846,7 +850,7 @@ theorem distanceToMeasure_empirical_eq_sum_of_mul [OpensMeasurableSpace α] (X :
     (k : ℝ)⁻¹ * ∑ j ∈ Finset.range k, g j by rw [hm_val]; field_simp [hn_pos.ne']]
   congr 2; rw [← Fin.sum_univ_eq_sum_range g]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  dsimp only [g]; congr 2; ext; exact Nat.min_eq_left (Nat.le_pred_of_lt (j.2.trans hkn))
+  dsimp only [g]; congr 2; ext; exact Nat.min_eq_left (Nat.le_pred_of_lt (j.isLt.trans hkn))
 
 /-- Under pairwise distinct distances from `x`, empirical DTM with $m |\kappa| = k$ and
 $1 \le k < |\kappa|$ equals the $L^q$ mean over `knnSet k X x`. -/

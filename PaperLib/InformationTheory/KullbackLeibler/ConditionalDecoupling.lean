@@ -57,6 +57,11 @@ unconditioned and conditional decoupling inequalities (the CD lemma) built on
   `InformationTheory.invFenchelConj_rademacher_uniformBoolMeasure_log_two`,
   `InformationTheory.exists_conditionalDecoupling_xor_witness`,
   `InformationTheory.exists_conditionalDecoupling_two_var_witness`.
+
+## References
+
+* Ruida Zhou, Chao Tian, Tie Liu, *Individually Conditional Individual Mutual Information Bound
+  on Generalization Error*, arXiv:2012.09922 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -441,7 +446,7 @@ theorem measurable_invFenchelConj_sampleCondCGF {F : Ω → ℝ} {U : Ω → γ}
     Measurable (fun u ↦ invFenchelConj (fun lam ↦ sampleCondCGF F U P lam u) (η u)) := by
   have heq : (fun u ↦ invFenchelConj (fun lam ↦ sampleCondCGF F U P lam u) (η u)) =
       fun u ↦ ⨅ q : {q : ℚ // (0 : ℚ) < q},
-        (η u + sampleCondCGF F U P q.1 u) / ENNReal.ofReal q.1 := by
+        (η u + sampleCondCGF F U P q.val u) / ENNReal.ofReal q.val := by
     funext u; simp_rw [sampleCondCGF_def]
     rw [invFenchelConj_centeredCGF_eq_iInf_rat (μ := condDistrib F U P u)
         measurable_id.aemeasurable, iInf_subtype']

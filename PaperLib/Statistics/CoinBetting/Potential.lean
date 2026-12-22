@@ -42,6 +42,11 @@ monotonicity, and bridges to `binaryKL`.
   `ProbabilityTheory.mul_binaryKL_sampleMean_le_coinCumLogPotential`,
   `ProbabilityTheory.coinCumLogPotential_eq_mul_binaryKL_of_binary`,
   `ProbabilityTheory.exists_nontrivial_coinLogPotential_pos_and_top`.
+
+## References
+
+* Eugenio Clerico, Hamish E Flynn, Patrick Rebeschini, *Uniform mean estimation for monotonic
+  processes*, arXiv:2502.01244 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -734,7 +739,7 @@ theorem coinLogPotential_eq_zero_iff {z : Fin T → ℝ}
     coinLogPotential z μ = 0 ↔ μ = sampleMean z := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ coinLogPotential_sampleMean hT hz⟩
   have hle := binaryKL_sampleMean_le_coinLogPotential hT hz ⟨μ, hμ⟩
-  rw [h, le_zero_iff, binaryKL_eq_zero_iff] at hle; exact (congrArg Subtype.val hle).symm
+  rw [h, nonpos_iff_eq_zero, binaryKL_eq_zero_iff] at hle; exact (congrArg Subtype.val hle).symm
 
 /-- Vanishing characterization of `coinCumLogPotential`. -/
 theorem coinCumLogPotential_eq_zero_iff {z : Fin T → ℝ}

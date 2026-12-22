@@ -33,6 +33,11 @@ convergence theorem for Ritz values of the real Hermitian three-term Lanczos ite
   `Matrix.IsHermitian.sub_eigenvalues₀_lanczosT_le_chebyshev`,
   `Matrix.IsHermitian.sub_eigenvalues₀_lanczosT_le_chebyshev_linear`.
 - `Matrix.exists_kanielPaigeSaad_fin_two`, `Matrix.exists_kanielPaigeSaad_fin_three`.
+
+## References
+
+* Haibo Li, *Characterizing GSVD by singular value expansion of linear operators and its
+  computation*, arXiv:2404.00655 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,7 +66,7 @@ theorem IsHermitian.eigenvalues₀_lanczosT_le {A : Matrix I I ℝ} (hA : A.IsHe
     {v : EuclideanSpace ℝ I} {k : ℕ}
     (hdim : Module.finrank ℝ (Module.End.krylovSubspace A.toEuclideanLin v k) = k) (i : Fin k) :
     (isHermitian_lanczosT hA v k).eigenvalues₀ (Fin.cast (Fintype.card_fin k).symm i) ≤
-      hA.eigenvalues₀ ⟨i.1, Nat.lt_of_lt_of_le i.2 (by
+      hA.eigenvalues₀ ⟨i.val, Nat.lt_of_lt_of_le i.isLt (by
         calc k = Module.finrank ℝ (Module.End.krylovSubspace A.toEuclideanLin v k) := hdim.symm
           _ ≤ Module.finrank ℝ (EuclideanSpace ℝ I) := Submodule.finrank_le _
           _ = Fintype.card I := finrank_euclideanSpace)⟩ := by
@@ -76,13 +81,13 @@ theorem IsHermitian.eigenvalues₀_lanczosT_le {A : Matrix I I ℝ} (hA : A.IsHe
   have hlhs : hT_comp.eigenvaluesInc i0.rev = hT.eigenvalues₀ i0 := by
     rw [congrFun hcongr i0.rev, hT.eigenvaluesInc_rev_eq_eigenvalues₀]
   have hrhs : hA.eigenvaluesInc
-      ⟨i0.rev.1 + (Fintype.card I - Fintype.card (Fin k)), by
-        have := i0.rev.2; have := hinter.card_le; omega⟩ =
-      hA.eigenvalues₀ ⟨i.1, Nat.lt_of_lt_of_le i.2 hkI⟩ := by
+      ⟨i0.rev.val + (Fintype.card I - Fintype.card (Fin k)), by
+        have := i0.rev.isLt; have := hinter.card_le; omega⟩ =
+      hA.eigenvalues₀ ⟨i.val, Nat.lt_of_lt_of_le i.isLt hkI⟩ := by
     rw [IsHermitian.eigenvaluesInc_def]
     refine congrArg hA.eigenvalues₀ (Fin.ext ?_)
     simp only [Fin.val_rev, Fin.val_cast, Fintype.card_fin, i0]
-    have hi : i.1 < k := i.2
+    have hi : i.val < k := i.isLt
     omega
   rwa [hlhs, hrhs] at hrev_le
 
@@ -162,14 +167,14 @@ private lemma lanczos_ritz_orthog_and_rayleigh {A : Matrix I I ℝ} (hA : A.IsHe
     {v : EuclideanSpace ℝ I} {k : ℕ}
     (hdim : Module.finrank ℝ (Module.End.krylovSubspace A.toEuclideanLin v k) = k)
     (i : Fin k) {r : ℝ[X]} (hr_deg : r.natDegree < k)
-    (hroots : ∀ j : Fin k, j.1 < i.1 →
+    (hroots : ∀ j : Fin k, j.val < i.val →
       r.eval ((isHermitian_lanczosT hA v k).eigenvalues₀
         (Fin.cast (Fintype.card_fin k).symm j)) = 0) :
     let w := aeval A.toEuclideanLin r v
     let νi := (isHermitian_lanczosT hA v k).eigenvalues₀ (Fin.cast (Fintype.card_fin k).symm i)
     inner ℝ w (A.toEuclideanLin w) ≤ νi * ‖w‖ ^ 2 := by
   intro w νi
-  have hk_pos : 0 < k := Nat.lt_of_le_of_lt (Nat.zero_le _) i.2
+  have hk_pos : 0 < k := Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt
   have : NeZero k := ⟨hk_pos.ne'⟩
   let hT := isHermitian_lanczosT hA v k
   let eT := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card (Fin k)))
@@ -233,7 +238,7 @@ private lemma lanczos_ritz_orthog_and_rayleigh {A : Matrix I I ℝ} (hA : A.IsHe
         ← Matrix.mul_assoc, hQTQ]
     dsimp only [z]
     rw [← LinearMap.adjoint_inner_right, ← toEuclideanLin_conjTranspose_eq_adjoint, hcomp]
-  have hz_orth_w : ∀ j : Fin k, j.1 < i.1 → inner ℝ (z j) w = 0 := fun j hj ↦ by
+  have hz_orth_w : ∀ j : Fin k, j.val < i.val → inner ℝ (z j) w = 0 := fun j hj ↦ by
     rw [hw_eq_Qu, hQ_inner]
     have hu_eq : u = ‖v‖ • aeval (lanczosT A v k).toEuclideanLin r
         (WithLp.toLp 2 (Pi.single 0 1)) := by
@@ -266,7 +271,7 @@ private lemma lanczos_ritz_orthog_and_rayleigh {A : Matrix I I ℝ} (hA : A.IsHe
     · intro hj; exact absurd (Finset.mem_univ j) hj
   rw [hray_w, hnorm_w, Finset.mul_sum]
   refine Finset.sum_le_sum fun j _ ↦ ?_
-  by_cases hj : j.1 < i.1
+  by_cases hj : j.val < i.val
   · simp [hz_orth_w j hj]
   · have hij : i ≤ j := Fin.le_def.mpr (Nat.le_of_not_lt hj)
     have hν_le : ν j ≤ νi := hT.eigenvalues₀_antitone (by
@@ -290,31 +295,31 @@ separation `μ_i < ν_j` (`j < i`), and `⟪φ_i, v⟫ ≠ 0`, we have
 theorem IsHermitian.sub_eigenvalues₀_lanczosT_le_chebyshev_frac {A : Matrix I I ℝ}
     (hA : A.IsHermitian) {v : EuclideanSpace ℝ I} {k : ℕ}
     (hdim : Module.finrank ℝ (Module.End.krylovSubspace A.toEuclideanLin v k) = k)
-    {n : ℕ} (hn : Fintype.card I = n) (hn_pos : 0 < n) (i : Fin k) (hi1 : i.1 + 1 < n)
-    (hsep : hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.1 + 1, hi1⟩) <
-      hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.1, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩))
+    {n : ℕ} (hn : Fintype.card I = n) (hn_pos : 0 < n) (i : Fin k) (hi1 : i.val + 1 < n)
+    (hsep : hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.val + 1, hi1⟩) <
+      hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.val, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩))
     (hbot : hA.eigenvalues₀ (Fin.cast hn.symm ⟨n - 1, Nat.sub_lt hn_pos Nat.one_pos⟩) <
-      hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.1 + 1, hi1⟩))
-    (hritz : ∀ j : Fin k, j.1 < i.1 →
-      hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.1, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩) <
+      hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.val + 1, hi1⟩))
+    (hritz : ∀ j : Fin k, j.val < i.val →
+      hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.val, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩) <
         (isHermitian_lanczosT hA v k).eigenvalues₀ (Fin.cast (Fintype.card_fin k).symm j))
     (hproj : inner ℝ
       (hA.eigenvectorBasis (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card I))
-        (Fin.cast hn.symm ⟨i.1, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩))) v ≠ 0) :
+        (Fin.cast hn.symm ⟨i.val, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩))) v ≠ 0) :
     let μ : Fin n → ℝ := fun j ↦ hA.eigenvalues₀ (Fin.cast hn.symm j)
     let ν : Fin k → ℝ := fun j ↦
       (isHermitian_lanczosT hA v k).eigenvalues₀ (Fin.cast (Fintype.card_fin k).symm j)
-    let i0 : Fin n := ⟨i.1, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩
-    let ip1 : Fin n := ⟨i.1 + 1, hi1⟩
+    let i0 : Fin n := ⟨i.val, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩
+    let ip1 : Fin n := ⟨i.val + 1, hi1⟩
     let last : Fin n := ⟨n - 1, Nat.sub_lt hn_pos Nat.one_pos⟩
     let φ_i : EuclideanSpace ℝ I :=
       hA.eigenvectorBasis (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card I))
         (Fin.cast hn.symm i0))
     let γ_i := (μ i0 - μ ip1) / (μ ip1 - μ last)
-    let κ_i := ∏ j ∈ Finset.univ.filter (fun j : Fin k ↦ j.1 < i.1),
+    let κ_i := ∏ j ∈ Finset.univ.filter (fun j : Fin k ↦ j.val < i.val),
       (ν j - μ last) / (ν j - μ i0)
     let tanSq_i := (‖v‖ ^ 2 - (inner ℝ φ_i v) ^ 2) / (inner ℝ φ_i v) ^ 2
-    let chebVal := (Polynomial.Chebyshev.T ℝ ((k - (i.1 + 1) : ℕ) : ℤ)).eval (1 + 2 * γ_i)
+    let chebVal := (Polynomial.Chebyshev.T ℝ ((k - (i.val + 1) : ℕ) : ℤ)).eval (1 + 2 * γ_i)
     let x := κ_i * Real.sqrt tanSq_i / chebVal
     0 ≤ μ i0 - ν i ∧ μ i0 - ν i ≤ (μ ⟨0, hn_pos⟩ - μ last) * (x ^ 2 / (1 + x ^ 2)) := by
   intro μ ν i0 ip1 last φ_i γ_i κ_i tanSq_i chebVal x
@@ -329,9 +334,9 @@ theorem IsHermitian.sub_eigenvalues₀_lanczosT_le_chebyshev_frac {A : Matrix I 
     simpa [b, OrthonormalBasis.reindex_apply] using toEuclideanLin_eigenvectorBasis_apply hA m
   let m_i : Fin (Fintype.card I) := Fin.cast hn.symm i0
   have hφ_eq : b m_i = φ_i := by simp [b, m_i, φ_i, e]
-  let S : Finset (Fin k) := Finset.univ.filter (fun j : Fin k ↦ j.1 < i.1)
+  let S : Finset (Fin k) := Finset.univ.filter (fun j : Fin k ↦ j.val < i.val)
   let q : ℝ[X] := ∏ j ∈ S, (X - C (ν j))
-  let degP : ℕ := k - (i.1 + 1)
+  let degP : ℕ := k - (i.val + 1)
   have hden_pos : 0 < μ ip1 - μ last := sub_pos.mpr hbot
   have hγ_pos : 0 < γ_i := div_pos (sub_pos.mpr hsep) hden_pos
   have hcheb_ge_one : 1 ≤ chebVal :=
@@ -349,18 +354,18 @@ theorem IsHermitian.sub_eigenvalues₀_lanczosT_le_chebyshev_frac {A : Matrix I 
     calc q.natDegree ≤ ∑ j ∈ S, (X - C (ν j)).natDegree := natDegree_prod_le S _
       _ = ∑ _j ∈ S, 1 := Finset.sum_congr rfl fun _ _ ↦ natDegree_X_sub_C _
       _ = S.card := by simp
-  have hS_card : S.card = i.1 := by
-    have him : S = Finset.map ⟨fun t : Fin i.1 ↦ ⟨t.1, Nat.lt_trans t.2 i.2⟩,
+  have hS_card : S.card = i.val := by
+    have him : S = Finset.map ⟨fun t : Fin i.val ↦ ⟨t.val, Nat.lt_trans t.isLt i.isLt⟩,
         fun a b h ↦ Fin.ext (by simpa using congrArg Fin.val h)⟩ Finset.univ := by
       ext j
       simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
-      exact ⟨fun hj ↦ ⟨⟨j.1, hj⟩, Fin.ext rfl⟩, fun ⟨t, ht⟩ ↦ ht ▸ t.2⟩
+      exact ⟨fun hj ↦ ⟨⟨j.val, hj⟩, Fin.ext rfl⟩, fun ⟨t, ht⟩ ↦ ht ▸ t.isLt⟩
     rw [him, Finset.card_map, Finset.card_univ, Fintype.card_fin]
   have hr_deg : r.natDegree < k := by
-    have hi_lt : i.1 < k := i.2
+    have hi_lt : i.val < k := i.isLt
     have hsum : r.natDegree ≤ q.natDegree + p.natDegree := natDegree_mul_le
     omega
-  have hr_roots : ∀ j : Fin k, j.1 < i.1 → r.eval (ν j) = 0 := fun j hj ↦ by
+  have hr_roots : ∀ j : Fin k, j.val < i.val → r.eval (ν j) = 0 := fun j hj ↦ by
     have hjS : j ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩
     rw [eval_mul, show q.eval (ν j) = 0 by
       rw [eval_prod]; exact Finset.prod_eq_zero hjS (by simp), zero_mul]
@@ -374,9 +379,9 @@ theorem IsHermitian.sub_eigenvalues₀_lanczosT_le_chebyshev_frac {A : Matrix I 
     rw [hray_sum, hnorm_sum, Finset.mul_sum, ← Finset.sum_sub_distrib] at hsub
     exact le_trans (le_of_eq (Finset.sum_congr rfl fun m _ ↦ by ring)) hsub
   let above : Finset (Fin (Fintype.card I)) :=
-    Finset.univ.filter (fun m : Fin (Fintype.card I) ↦ m.1 < i.1)
+    Finset.univ.filter (fun m : Fin (Fintype.card I) ↦ m.val < i.val)
   let below : Finset (Fin (Fintype.card I)) :=
-    Finset.univ.filter (fun m : Fin (Fintype.card I) ↦ i.1 < m.1)
+    Finset.univ.filter (fun m : Fin (Fintype.card I) ↦ i.val < m.val)
   have hsplit_all :
       (μ i0 - ν i) * (inner ℝ (b m_i) w) ^ 2 ≤
         ∑ m ∈ above, (ν i - hA.eigenvalues₀ m) * (inner ℝ (b m) w) ^ 2 +
@@ -387,7 +392,7 @@ theorem IsHermitian.sub_eigenvalues₀_lanczosT_le_chebyshev_frac {A : Matrix I 
     have hunion : insert m_i (above ∪ below) = Finset.univ := by
       ext m
       simp only [Finset.mem_insert, Finset.mem_union, Finset.mem_univ, iff_true]
-      rcases lt_trichotomy m.1 i.1 with hlt | heq | hgt
+      rcases lt_trichotomy m.val i.val with hlt | heq | hgt
       · exact Or.inr (Or.inl (Finset.mem_filter.mpr ⟨Finset.mem_univ m, hlt⟩))
       · exact Or.inl (Fin.ext (by simp [m_i, i0, heq]))
       · exact Or.inr (Or.inr (Finset.mem_filter.mpr ⟨Finset.mem_univ m, hgt⟩))
@@ -420,7 +425,7 @@ theorem IsHermitian.sub_eigenvalues₀_lanczosT_le_chebyshev_frac {A : Matrix I 
         (ν i - hA.eigenvalues₀ m) * (inner ℝ (b m) w) ^ 2 ≤
           (ν i - μ last) * (inner ℝ (b m) w) ^ 2 := fun m _ ↦ by
       have hlast_le : μ last ≤ hA.eigenvalues₀ m := hA.eigenvalues₀_antitone (Fin.le_def.mpr (by
-        have := m.2; simp only [Fin.val_cast, last]; omega))
+        have := m.isLt; simp only [Fin.val_cast, last]; omega))
       exact mul_le_mul_of_nonneg_right (by linarith) (sq_nonneg _)
     exact (Finset.sum_le_sum hterm).trans_eq (by rw [← Finset.mul_sum])
   have hFB_ineq : (μ i0 - ν i) * (F + B) ≤ (μ ⟨0, hn_pos⟩ - μ last) * B := by
@@ -474,11 +479,11 @@ theorem IsHermitian.sub_eigenvalues₀_lanczosT_le_chebyshev_frac {A : Matrix I 
   have hB_bound : B ≤ M_num ^ 2 * (‖v‖ ^ 2 - (inner ℝ φ_i v) ^ 2) := by
     have hterm : ∀ m ∈ below,
         (inner ℝ (b m) w) ^ 2 ≤ M_num ^ 2 * (inner ℝ (b m) v) ^ 2 := fun m hm ↦ by
-      have hm_gt : i.1 < m.1 := (Finset.mem_filter.mp hm).2
+      have hm_gt : i.val < m.val := (Finset.mem_filter.mp hm).2
       have hμ_le_ip1 : hA.eigenvalues₀ m ≤ μ ip1 := hA.eigenvalues₀_antitone (Fin.le_def.mpr (by
         simp only [Fin.val_cast, ip1]; omega))
       have hlast_le_μ : μ last ≤ hA.eigenvalues₀ m := hA.eigenvalues₀_antitone (Fin.le_def.mpr (by
-        have := m.2; simp only [Fin.val_cast, last]; omega))
+        have := m.isLt; simp only [Fin.val_cast, last]; omega))
       have hψ_mem : ψ.eval (hA.eigenvalues₀ m) ∈ Set.Icc (-1 : ℝ) 1 := by
         have hev : ψ.eval (hA.eigenvalues₀ m) =
             (2 * hA.eigenvalues₀ m - (μ ip1 + μ last)) / (μ ip1 - μ last) := by
@@ -574,42 +579,42 @@ under the hypotheses of `sub_eigenvalues₀_lanczosT_le_chebyshev_frac`,
 theorem IsHermitian.sub_eigenvalues₀_lanczosT_le_chebyshev {A : Matrix I I ℝ}
     (hA : A.IsHermitian) {v : EuclideanSpace ℝ I} {k : ℕ}
     (hdim : Module.finrank ℝ (Module.End.krylovSubspace A.toEuclideanLin v k) = k)
-    {n : ℕ} (hn : Fintype.card I = n) (hn_pos : 0 < n) (i : Fin k) (hi1 : i.1 + 1 < n)
-    (hsep : hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.1 + 1, hi1⟩) <
-      hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.1, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩))
+    {n : ℕ} (hn : Fintype.card I = n) (hn_pos : 0 < n) (i : Fin k) (hi1 : i.val + 1 < n)
+    (hsep : hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.val + 1, hi1⟩) <
+      hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.val, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩))
     (hbot : hA.eigenvalues₀ (Fin.cast hn.symm ⟨n - 1, Nat.sub_lt hn_pos Nat.one_pos⟩) <
-      hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.1 + 1, hi1⟩))
-    (hritz : ∀ j : Fin k, j.1 < i.1 →
-      hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.1, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩) <
+      hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.val + 1, hi1⟩))
+    (hritz : ∀ j : Fin k, j.val < i.val →
+      hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.val, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩) <
         (isHermitian_lanczosT hA v k).eigenvalues₀ (Fin.cast (Fintype.card_fin k).symm j))
     (hproj : inner ℝ
       (hA.eigenvectorBasis (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card I))
-        (Fin.cast hn.symm ⟨i.1, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩))) v ≠ 0) :
-    0 ≤ hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.1, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩) -
+        (Fin.cast hn.symm ⟨i.val, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩))) v ≠ 0) :
+    0 ≤ hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.val, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩) -
         (isHermitian_lanczosT hA v k).eigenvalues₀ (Fin.cast (Fintype.card_fin k).symm i) ∧
-      hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.1, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩) -
+      hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.val, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩) -
         (isHermitian_lanczosT hA v k).eigenvalues₀ (Fin.cast (Fintype.card_fin k).symm i) ≤
         (hA.eigenvalues₀ (Fin.cast hn.symm ⟨0, hn_pos⟩) -
           hA.eigenvalues₀ (Fin.cast hn.symm ⟨n - 1, Nat.sub_lt hn_pos Nat.one_pos⟩)) *
-          ((∏ j ∈ Finset.univ.filter (fun j : Fin k ↦ j.1 < i.1),
+          ((∏ j ∈ Finset.univ.filter (fun j : Fin k ↦ j.val < i.val),
               ((isHermitian_lanczosT hA v k).eigenvalues₀
                   (Fin.cast (Fintype.card_fin k).symm j) -
                 hA.eigenvalues₀ (Fin.cast hn.symm ⟨n - 1, Nat.sub_lt hn_pos Nat.one_pos⟩)) /
               ((isHermitian_lanczosT hA v k).eigenvalues₀
                   (Fin.cast (Fintype.card_fin k).symm j) -
                 hA.eigenvalues₀
-                  (Fin.cast hn.symm ⟨i.1, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩))) *
+                  (Fin.cast hn.symm ⟨i.val, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩))) *
             Real.sqrt ((‖v‖ ^ 2 - (inner ℝ (hA.eigenvectorBasis
                 (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card I))
-                  (Fin.cast hn.symm ⟨i.1, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩))) v) ^ 2) /
+                  (Fin.cast hn.symm ⟨i.val, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩))) v) ^ 2) /
               (inner ℝ (hA.eigenvectorBasis
                 (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card I))
-                  (Fin.cast hn.symm ⟨i.1, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩))) v) ^ 2) /
-            (Polynomial.Chebyshev.T ℝ ((k - (i.1 + 1) : ℕ) : ℤ)).eval
+                  (Fin.cast hn.symm ⟨i.val, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩))) v) ^ 2) /
+            (Polynomial.Chebyshev.T ℝ ((k - (i.val + 1) : ℕ) : ℤ)).eval
               (1 + 2 * ((hA.eigenvalues₀
-                  (Fin.cast hn.symm ⟨i.1, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩) -
-                  hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.1 + 1, hi1⟩)) /
-                (hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.1 + 1, hi1⟩) -
+                  (Fin.cast hn.symm ⟨i.val, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩) -
+                  hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.val + 1, hi1⟩)) /
+                (hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.val + 1, hi1⟩) -
                   hA.eigenvalues₀
                     (Fin.cast hn.symm ⟨n - 1, Nat.sub_lt hn_pos Nat.one_pos⟩))))) ^ 2 := by
   have hbase := hA.sub_eigenvalues₀_lanczosT_le_chebyshev_frac hdim hn hn_pos i hi1 hsep hbot hritz
@@ -623,31 +628,31 @@ directly from `x^2 / (1 + x^2) ≤ x` for `x ≥ 0`. -/
 theorem IsHermitian.sub_eigenvalues₀_lanczosT_le_chebyshev_linear {A : Matrix I I ℝ}
     (hA : A.IsHermitian) {v : EuclideanSpace ℝ I} {k : ℕ}
     (hdim : Module.finrank ℝ (Module.End.krylovSubspace A.toEuclideanLin v k) = k)
-    {n : ℕ} (hn : Fintype.card I = n) (hn_pos : 0 < n) (i : Fin k) (hi1 : i.1 + 1 < n)
-    (hsep : hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.1 + 1, hi1⟩) <
-      hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.1, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩))
+    {n : ℕ} (hn : Fintype.card I = n) (hn_pos : 0 < n) (i : Fin k) (hi1 : i.val + 1 < n)
+    (hsep : hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.val + 1, hi1⟩) <
+      hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.val, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩))
     (hbot : hA.eigenvalues₀ (Fin.cast hn.symm ⟨n - 1, Nat.sub_lt hn_pos Nat.one_pos⟩) <
-      hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.1 + 1, hi1⟩))
-    (hritz : ∀ j : Fin k, j.1 < i.1 →
-      hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.1, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩) <
+      hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.val + 1, hi1⟩))
+    (hritz : ∀ j : Fin k, j.val < i.val →
+      hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.val, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩) <
         (isHermitian_lanczosT hA v k).eigenvalues₀ (Fin.cast (Fintype.card_fin k).symm j))
     (hproj : inner ℝ
       (hA.eigenvectorBasis (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card I))
-        (Fin.cast hn.symm ⟨i.1, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩))) v ≠ 0) :
+        (Fin.cast hn.symm ⟨i.val, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩))) v ≠ 0) :
     let μ := fun j : Fin n ↦ hA.eigenvalues₀ (Fin.cast hn.symm j)
     let ν := fun j : Fin k ↦
       (isHermitian_lanczosT hA v k).eigenvalues₀ (Fin.cast (Fintype.card_fin k).symm j)
     let φ_i := hA.eigenvectorBasis (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card I))
-      (Fin.cast hn.symm ⟨i.1, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩))
-    let γ_i := (μ ⟨i.1, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩ - μ ⟨i.1 + 1, hi1⟩) /
-      (μ ⟨i.1 + 1, hi1⟩ - μ ⟨n - 1, Nat.sub_lt hn_pos Nat.one_pos⟩)
-    let κ_i := ∏ j ∈ Finset.univ.filter (fun j : Fin k ↦ j.1 < i.1),
+      (Fin.cast hn.symm ⟨i.val, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩))
+    let γ_i := (μ ⟨i.val, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩ - μ ⟨i.val + 1, hi1⟩) /
+      (μ ⟨i.val + 1, hi1⟩ - μ ⟨n - 1, Nat.sub_lt hn_pos Nat.one_pos⟩)
+    let κ_i := ∏ j ∈ Finset.univ.filter (fun j : Fin k ↦ j.val < i.val),
       (ν j - μ ⟨n - 1, Nat.sub_lt hn_pos Nat.one_pos⟩) /
-        (ν j - μ ⟨i.1, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩)
+        (ν j - μ ⟨i.val, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩)
     let tanSq_i := (‖v‖ ^ 2 - (inner ℝ φ_i v) ^ 2) / (inner ℝ φ_i v) ^ 2
-    let chebVal := (Polynomial.Chebyshev.T ℝ ((k - (i.1 + 1) : ℕ) : ℤ)).eval (1 + 2 * γ_i)
-    0 ≤ μ ⟨i.1, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩ - ν i ∧
-      μ ⟨i.1, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩ - ν i ≤
+    let chebVal := (Polynomial.Chebyshev.T ℝ ((k - (i.val + 1) : ℕ) : ℤ)).eval (1 + 2 * γ_i)
+    0 ≤ μ ⟨i.val, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩ - ν i ∧
+      μ ⟨i.val, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩ - ν i ≤
         (μ ⟨0, hn_pos⟩ - μ ⟨n - 1, Nat.sub_lt hn_pos Nat.one_pos⟩) *
           (κ_i * Real.sqrt tanSq_i / chebVal) := by
   have hbase := hA.sub_eigenvalues₀_lanczosT_le_chebyshev_frac hdim hn hn_pos i hi1 hsep hbot hritz
@@ -655,21 +660,22 @@ theorem IsHermitian.sub_eigenvalues₀_lanczosT_le_chebyshev_linear {A : Matrix 
   have hspread : 0 ≤ hA.eigenvalues₀ (Fin.cast hn.symm ⟨0, hn_pos⟩) -
       hA.eigenvalues₀ (Fin.cast hn.symm ⟨n - 1, Nat.sub_lt hn_pos Nat.one_pos⟩) :=
     sub_nonneg.mpr (hA.eigenvalues₀_antitone (Fin.le_def.mpr (by simp)))
-  have hγ_pos : 0 < (hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.1,
-      Nat.lt_trans (Nat.lt_succ_self _) hi1⟩) - hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.1 + 1, hi1⟩)) /
-      (hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.1 + 1, hi1⟩) -
+  have hγ_pos : 0 < (hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.val,
+      Nat.lt_trans (Nat.lt_succ_self _) hi1⟩) - hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.val +
+          1, hi1⟩)) /
+      (hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.val + 1, hi1⟩) -
         hA.eigenvalues₀ (Fin.cast hn.symm ⟨n - 1, Nat.sub_lt hn_pos Nat.one_pos⟩)) :=
     div_pos (sub_pos.mpr hsep) (sub_pos.mpr hbot)
-  have hcheb : 0 < (Polynomial.Chebyshev.T ℝ ((k - (i.1 + 1) : ℕ) : ℤ)).eval (1 + 2 * _) :=
+  have hcheb : 0 < (Polynomial.Chebyshev.T ℝ ((k - (i.val + 1) : ℕ) : ℤ)).eval (1 + 2 * _) :=
     zero_lt_one.trans_le (Polynomial.Chebyshev.one_le_eval_T_real _ (by linarith))
-  have hκ : 0 ≤ ∏ j ∈ Finset.univ.filter (fun j : Fin k ↦ j.1 < i.1),
+  have hκ : 0 ≤ ∏ j ∈ Finset.univ.filter (fun j : Fin k ↦ j.val < i.val),
       ((isHermitian_lanczosT hA v k).eigenvalues₀ (Fin.cast (Fintype.card_fin k).symm j) -
         hA.eigenvalues₀ (Fin.cast hn.symm ⟨n - 1, Nat.sub_lt hn_pos Nat.one_pos⟩)) /
       ((isHermitian_lanczosT hA v k).eigenvalues₀ (Fin.cast (Fintype.card_fin k).symm j) -
-        hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.1, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩)) :=
+        hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.val, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩)) :=
     Finset.prod_nonneg fun j hj ↦ by
       have hlast_le : hA.eigenvalues₀ (Fin.cast hn.symm ⟨n - 1, Nat.sub_lt hn_pos Nat.one_pos⟩) ≤
-          hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.1, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩) :=
+          hA.eigenvalues₀ (Fin.cast hn.symm ⟨i.val, Nat.lt_trans (Nat.lt_succ_self _) hi1⟩) :=
         hA.eigenvalues₀_antitone (Fin.le_def.mpr (by simp only [Fin.val_cast]; omega))
       have hlt' := hritz j (Finset.mem_filter.mp hj).2
       exact div_nonneg (by linarith) (by linarith)
@@ -718,7 +724,7 @@ private lemma eigenvalues₀_diagonal_antitone {n : ℕ} (d : Fin n → ℝ) (hd
   rw [← h1, ← h2, hinter, h3]
   refine congrArg d (Fin.ext ?_)
   simp only [Fin.val_rev, Fin.val_cast, Fintype.card_fin]
-  have hj : j.1 < n := by simpa only [Fintype.card_fin] using j.2
+  have hj : j.val < n := by simpa only [Fintype.card_fin] using j.isLt
   omega
 
 /-- Non-vacuity and sharpness witness on `Fin 2`:
@@ -801,7 +807,7 @@ theorem exists_kanielPaigeSaad_fin_three :
     simp only [toEuclideanLin, toLpLin_apply, mulVec_diagonal, A, v]
     fin_cases idx <;> simp [d]
   have hdim : Module.finrank ℝ (Module.End.krylovSubspace A.toEuclideanLin v 2) = 2 := by
-    have hli : LinearIndependent ℝ (fun j : Fin 2 ↦ (A.toEuclideanLin ^ j.1) v) := by
+    have hli : LinearIndependent ℝ (fun j : Fin 2 ↦ (A.toEuclideanLin ^ j.val) v) := by
       rw [Fintype.linearIndependent_iff]
       intro c hc j
       have h0 := congrFun (congrArg WithLp.ofLp hc) 0
@@ -822,11 +828,11 @@ theorem exists_kanielPaigeSaad_fin_three :
       · exact hc0
       · exact hc1
     have hspan : Module.End.krylovSubspace A.toEuclideanLin v 2 =
-        Submodule.span ℝ (Set.range fun j : Fin 2 ↦ (A.toEuclideanLin ^ j.1) v) := by
+        Submodule.span ℝ (Set.range fun j : Fin 2 ↦ (A.toEuclideanLin ^ j.val) v) := by
       rw [Module.End.krylovSubspace_def]
       congr 1; ext x
       simp only [Set.mem_image, Set.mem_Iio, Set.mem_range]
-      exact ⟨fun ⟨m, hm, hx⟩ ↦ ⟨⟨m, hm⟩, hx⟩, fun ⟨m, hx⟩ ↦ ⟨m.1, m.2, hx⟩⟩
+      exact ⟨fun ⟨m, hm, hx⟩ ↦ ⟨⟨m, hm⟩, hx⟩, fun ⟨m, hx⟩ ↦ ⟨m.val, m.isLt, hx⟩⟩
     rw [hspan, finrank_span_eq_card hli, Fintype.card_fin]
   have hsep : hA.eigenvalues₀ ⟨1, by simp⟩ < hA.eigenvalues₀ ⟨0, by simp⟩ := by
     rw [hμ, hμ]; norm_num [d]
@@ -930,10 +936,10 @@ theorem exists_kanielPaigeSaad_fin_three :
         by nlinarith [sq_nonneg (z0 1), sq_nonneg (z0 2)]⟩
     rw [Module.End.krylovSubspace_def] at hz0_in_span
     have hspan2 : Submodule.span ℝ ((fun j ↦ (A.toEuclideanLin ^ j) v) '' Set.Iio 2) =
-        Submodule.span ℝ (Set.range fun j : Fin 2 ↦ (A.toEuclideanLin ^ j.1) v) := by
+        Submodule.span ℝ (Set.range fun j : Fin 2 ↦ (A.toEuclideanLin ^ j.val) v) := by
       congr 1; ext x
       simp only [Set.mem_image, Set.mem_Iio, Set.mem_range]
-      exact ⟨fun ⟨m, hm, hx⟩ ↦ ⟨⟨m, hm⟩, hx⟩, fun ⟨m, hx⟩ ↦ ⟨m.1, m.2, hx⟩⟩
+      exact ⟨fun ⟨m, hm, hx⟩ ↦ ⟨⟨m, hm⟩, hx⟩, fun ⟨m, hx⟩ ↦ ⟨m.val, m.isLt, hx⟩⟩
     rw [hspan2, Submodule.mem_span_range_iff_exists_fun] at hz0_in_span
     obtain ⟨c, hc⟩ := hz0_in_span
     have hc0_coord := congrFun (congrArg WithLp.ofLp hc) 0

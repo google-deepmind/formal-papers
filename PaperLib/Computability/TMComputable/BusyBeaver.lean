@@ -424,8 +424,8 @@ output tape $\widehat{n}$. -/
 def finitaryWriteUnaryTM (n : ℕ) : FinitaryTM n where
   initState := if h : 0 < n then .work ⟨0, h⟩ else .halt
   trans i _ :=
-    if h : i.1 + 1 < n then
-      (.work ⟨i.1 + 1, h⟩, true, .right)
+    if h : i.val + 1 < n then
+      (.work ⟨i.val + 1, h⟩, true, .right)
     else
       (.halt, true, .right)
 
@@ -434,8 +434,8 @@ lemma finitaryWriteUnaryTM_def (n : ℕ) :
     finitaryWriteUnaryTM n =
       { initState := if h : 0 < n then .work ⟨0, h⟩ else .halt
         trans := fun i _ ↦
-          if h : i.1 + 1 < n then
-            (.work ⟨i.1 + 1, h⟩, true, .right)
+          if h : i.val + 1 < n then
+            (.work ⟨i.val + 1, h⟩, true, .right)
           else
             (.halt, true, .right) } :=
   rfl
@@ -450,8 +450,8 @@ lemma finitaryWriteUnaryTM_initState (n : ℕ) :
 @[simp, grind =]
 lemma finitaryWriteUnaryTM_trans (n : ℕ) (i : Fin n) (b : Bool) :
     (finitaryWriteUnaryTM n).trans i b =
-      if h : i.1 + 1 < n then
-        (.work ⟨i.1 + 1, h⟩, true, .right)
+      if h : i.val + 1 < n then
+        (.work ⟨i.val + 1, h⟩, true, .right)
       else
         (.halt, true, .right) :=
   rfl

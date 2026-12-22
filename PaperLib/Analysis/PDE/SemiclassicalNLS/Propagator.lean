@@ -40,6 +40,11 @@ with gluing on `TauCeti.CircleSobolev s ℂ`.
   `TauCeti.PDE.exists_local_circleSobolev_mild`, `TauCeti.PDE.exists_glue_circleDuhamel`:
   Duhamel fixed-point operator, local mild existence in `CircleSobolev s ℂ` ($s > 1/2$), and
   interval gluing for mild solutions.
+
+## References
+
+* D. Bambusi, A. Carati, T. Penati, *Boundary effects on the dynamics of chains of coupled
+  oscillators*, arXiv:0802.2211 (2008) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -374,15 +379,15 @@ theorem toContinuousMap_circleConj (T : ℝ) [Fact (0 < T)] (hs : 1 / 2 < s)
     (a : CircleSobolev s ℂ) (x : AddCircle T) :
     toContinuousMap T hs (circleConj a) x = star (toContinuousMap T hs a x) := by
   rw [toContinuousMap_apply, toContinuousMap_apply]
-  have hsum : HasSum (fun k : ℤ ↦ fourier k x • a.coeff k)
-      (∑' k : ℤ, fourier k x • a.coeff k) :=
+  have hsum : HasSum (fun k : ℤ ↦ AddCircle.fourier k x • a.coeff k)
+      (∑' k : ℤ, AddCircle.fourier k x • a.coeff k) :=
     ((summable_norm_coeff hs a).of_norm_bounded fun k ↦ by
-      rw [norm_smul, fourier_apply, Circle.norm_coe, one_mul]).hasSum
+      rw [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]).hasSum
   have hneg := (Equiv.neg ℤ).hasSum_iff.2 (hsum.mapL (Complex.conjCLE : ℂ →L[ℝ] ℂ))
   exact (hneg.congr_fun fun k ↦ by
     simp only [Equiv.neg_apply, Function.comp_apply, smul_eq_mul, coeff_circleConj,
-      Complex.star_def, fourier_neg, ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply,
-      map_mul, RingHomCompTriple.comp_apply, RingHom.id_apply]).tsum_eq
+      Complex.star_def, ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply, map_mul,
+      AddCircle.fourier_neg, starRingEnd_self_apply]).tsum_eq
 
 /-- The cubic NLS nonlinearity $a \mapsto |a|^2 a$ on `CircleSobolev s ℂ` for $s > 1/2$. -/
 def circleCubic [Fact (1 / 2 < s)] (a : CircleSobolev s ℂ) : CircleSobolev s ℂ :=
@@ -414,7 +419,7 @@ theorem toContinuousMap_circleCubic_apply (T : ℝ) [Fact (0 < T)] [hs : Fact (1
     (a : CircleSobolev s ℂ) (x : AddCircle T) :
     toContinuousMap T hs.out (circleCubic a) x =
       ((‖toContinuousMap T hs.out a x‖ ^ 2 : ℝ) : ℂ) * toContinuousMap T hs.out a x := by
-  simp only [circleCubic_def, toContinuousMap_mul, ContinuousMap.mul_apply,
+  simp only [circleCubic_def, toContinuousMap_mul, mul_apply,
     toContinuousMap_circleConj, Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq]
 
 private lemma norm_triple_mul_le [Fact (1 / 2 < s)] (x y z : CircleSobolev s ℂ) :
@@ -726,8 +731,8 @@ def circleDuhamel (ε lam t₀ t₁ : ℝ) (ht : t₀ ≤ t₁) (u₀ : CircleSo
     (u : C(Set.Icc t₀ t₁, CircleSobolev s ℂ)) :
     C(Set.Icc t₀ t₁, CircleSobolev s ℂ) where
   toFun t :=
-    circleSchrodinger ε (t.1 - t₀) u₀ - (Complex.I * (lam : ℂ)) •
-      circleSchrodinger ε t.1 (∫ τ in t₀..t.1,
+    circleSchrodinger ε (t.val - t₀) u₀ - (Complex.I * (lam : ℂ)) •
+      circleSchrodinger ε t.val (∫ τ in t₀..t.val,
         circleSchrodinger ε (-τ) (circleCubic (u (Set.projIcc t₀ t₁ ht τ))))
   continuous_toFun := by
     have hg : Continuous fun τ : ℝ ↦
@@ -739,22 +744,22 @@ def circleDuhamel (ε lam t₀ t₁ : ℝ) (ht : t₀ ≤ t₁) (u₀ : CircleSo
         circleSchrodinger ε (-τ) (circleCubic (u (Set.projIcc t₀ t₁ ht τ))) :=
       continuous_iff_continuousAt.2 fun r ↦
         (hg.integral_hasStrictDerivAt t₀ r).hasDerivAt.continuousAt
-    have hlin : Continuous fun t : Set.Icc t₀ t₁ ↦ circleSchrodinger ε (t.1 - t₀) u₀ :=
+    have hlin : Continuous fun t : Set.Icc t₀ t₁ ↦ circleSchrodinger ε (t.val - t₀) u₀ :=
       (continuous_circleSchrodinger_apply ε u₀).comp
-        (continuous_subtype_val.sub continuous_const)
+        (continuous_subtypeVal.sub continuous_const)
     have hnl : Continuous fun t : Set.Icc t₀ t₁ ↦
-        circleSchrodinger ε t.1 (∫ τ in t₀..t.1,
+        circleSchrodinger ε t.val (∫ τ in t₀..t.val,
           circleSchrodinger ε (-τ) (circleCubic (u (Set.projIcc t₀ t₁ ht τ)))) :=
       (continuous_circleSchrodinger_uncurry ε).comp
-        (continuous_subtype_val.prodMk (hint.comp continuous_subtype_val))
+        (continuous_subtypeVal.prodMk (hint.comp continuous_subtypeVal))
     exact hlin.sub (hnl.const_smul (Complex.I * (lam : ℂ)))
 
 @[simp]
 theorem circleDuhamel_apply (ε lam t₀ t₁ : ℝ) (ht : t₀ ≤ t₁) (u₀ : CircleSobolev s ℂ)
     (u : C(Set.Icc t₀ t₁, CircleSobolev s ℂ)) (t : Set.Icc t₀ t₁) :
     circleDuhamel ε lam t₀ t₁ ht u₀ u t =
-      circleSchrodinger ε (t.1 - t₀) u₀ - (Complex.I * (lam : ℂ)) •
-        circleSchrodinger ε t.1 (∫ τ in t₀..t.1,
+      circleSchrodinger ε (t.val - t₀) u₀ - (Complex.I * (lam : ℂ)) •
+        circleSchrodinger ε t.val (∫ τ in t₀..t.val,
           circleSchrodinger ε (-τ) (circleCubic (u (Set.projIcc t₀ t₁ ht τ)))) := (rfl)
 
 /-- Explicit local-in-time existence horizon for the Duhamel contraction on `CircleSobolev s ℂ`. -/
@@ -798,7 +803,7 @@ theorem exists_local_circleSobolev_mild (ε lam t₀ t₁ : ℝ) (ht : t₀ ≤ 
   have hself : ∀ u ∈ S, circleDuhamel ε lam t₀ t₁ ht u₀ u ∈ S := fun u hu ↦ by
     rw [Metric.mem_closedBall, dist_zero_right] at hu ⊢
     rw [ContinuousMap.norm_le _ hR.le]; intro t
-    have hbd : ∀ τ ∈ Set.uIoc t₀ t.1,
+    have hbd : ∀ τ ∈ Set.uIoc t₀ t.val,
         ‖circleSchrodinger ε (-τ) (circleCubic (u (Set.projIcc t₀ t₁ ht τ)))‖ ≤
           mulConst s ^ 2 * R ^ 3 := fun τ _ ↦ by
       rw [norm_circleSchrodinger]
@@ -806,22 +811,22 @@ theorem exists_local_circleSobolev_mild (ε lam t₀ t₁ : ℝ) (ht : t₀ ≤ 
         (ContinuousMap.norm_coe_le_norm u _).trans hu
       exact (norm_circleCubic_le _).trans (by gcongr)
     have hint := intervalIntegral.norm_integral_le_of_norm_le_const hbd
-    have hdt : |t.1 - t₀| ≤ t₁ - t₀ := by
-      rw [abs_of_nonneg (sub_nonneg.mpr t.2.1)]; linarith [t.2.2]
-    have hnl : ‖(Complex.I * (lam : ℂ)) • circleSchrodinger ε t.1 (∫ τ in t₀..t.1,
+    have hdt : |t.val - t₀| ≤ t₁ - t₀ := by
+      rw [abs_of_nonneg (sub_nonneg.mpr t.property.1)]; linarith [t.property.2]
+    have hnl : ‖(Complex.I * (lam : ℂ)) • circleSchrodinger ε t.val (∫ τ in t₀..t.val,
         circleSchrodinger ε (-τ) (circleCubic (u (Set.projIcc t₀ t₁ ht τ))))‖ ≤
         R / 8 := by
       rw [norm_smul, hnorm_I, norm_circleSchrodinger]
-      calc |lam| * ‖∫ τ in t₀..t.1, _‖
-          ≤ |lam| * (mulConst s ^ 2 * R ^ 3 * |t.1 - t₀|) :=
+      calc |lam| * ‖∫ τ in t₀..t.val, _‖
+          ≤ |lam| * (mulConst s ^ 2 * R ^ 3 * |t.val - t₀|) :=
             mul_le_mul_of_nonneg_left hint (abs_nonneg _)
         _ ≤ |lam| * (mulConst s ^ 2 * R ^ 3 * (t₁ - t₀)) := by gcongr
         _ = (|lam| * mulConst s ^ 2 * R ^ 2 * (t₁ - t₀)) * R := by ring
         _ ≤ (1 / 8) * R := mul_le_mul_of_nonneg_right hmul_le hR.le
         _ = R / 8 := by ring
     calc ‖circleDuhamel ε lam t₀ t₁ ht u₀ u t‖
-        ≤ ‖circleSchrodinger ε (t.1 - t₀) u₀‖ +
-            ‖(Complex.I * (lam : ℂ)) • circleSchrodinger ε t.1 (∫ τ in t₀..t.1,
+        ≤ ‖circleSchrodinger ε (t.val - t₀) u₀‖ +
+            ‖(Complex.I * (lam : ℂ)) • circleSchrodinger ε t.val (∫ τ in t₀..t.val,
               circleSchrodinger ε (-τ) (circleCubic (u (Set.projIcc t₀ t₁ ht τ))))‖ :=
           norm_sub_le _ _
       _ ≤ ‖u₀‖ + R / 8 := by rw [norm_circleSchrodinger]; linarith
@@ -833,19 +838,19 @@ theorem exists_local_circleSobolev_mild (ε lam t₀ t₁ : ℝ) (ht : t₀ ≤ 
       rw [ContinuousMap.dist_le hd0]; intro t
       have hg (w : C(Set.Icc t₀ t₁, CircleSobolev s ℂ)) :
           IntervalIntegrable (fun τ ↦ circleSchrodinger ε (-τ)
-            (circleCubic (w (Set.projIcc t₀ t₁ ht τ)))) volume t₀ t.1 :=
+            (circleCubic (w (Set.projIcc t₀ t₁ ht τ)))) volume t₀ t.val :=
         ((continuous_circleSchrodinger_uncurry ε).comp (continuous_neg.prodMk
           (continuous_circleCubic.comp (w.continuous.comp continuous_projIcc)))).intervalIntegrable
           _ _
       have hdiff : circleDuhamel ε lam t₀ t₁ ht u₀ u t -
             circleDuhamel ε lam t₀ t₁ ht u₀ v t =
-          (Complex.I * (lam : ℂ)) • circleSchrodinger ε t.1 (∫ τ in t₀..t.1,
+          (Complex.I * (lam : ℂ)) • circleSchrodinger ε t.val (∫ τ in t₀..t.val,
             circleSchrodinger ε (-τ) (circleCubic (v (Set.projIcc t₀ t₁ ht τ)) -
               circleCubic (u (Set.projIcc t₀ t₁ ht τ)))) := by
         simp only [circleDuhamel, ContinuousMap.coe_mk, sub_sub_sub_cancel_left, ← smul_sub,
           ← map_sub, ← intervalIntegral.integral_sub (hg v) (hg u)]
       rw [dist_eq_norm, hdiff, norm_smul, hnorm_I, norm_circleSchrodinger]
-      have hbd : ∀ τ ∈ Set.uIoc t₀ t.1,
+      have hbd : ∀ τ ∈ Set.uIoc t₀ t.val,
           ‖circleSchrodinger ε (-τ) (circleCubic (v (Set.projIcc t₀ t₁ ht τ)) -
             circleCubic (u (Set.projIcc t₀ t₁ ht τ)))‖ ≤
             mulConst s ^ 2 * (3 * R ^ 2) * dist u v := fun τ _ ↦ by
@@ -868,10 +873,10 @@ theorem exists_local_circleSobolev_mild (ε lam t₀ t₁ : ℝ) (ht : t₀ ≤ 
           _ ≤ mulConst s ^ 2 * (R ^ 2 + R * R + R ^ 2) * dist u v := by gcongr
           _ = mulConst s ^ 2 * (3 * R ^ 2) * dist u v := by ring
       have hint := intervalIntegral.norm_integral_le_of_norm_le_const hbd
-      have hdt : |t.1 - t₀| ≤ t₁ - t₀ := by
-        rw [abs_of_nonneg (sub_nonneg.mpr t.2.1)]; linarith [t.2.2]
-      calc |lam| * ‖∫ τ in t₀..t.1, _‖
-          ≤ |lam| * (mulConst s ^ 2 * (3 * R ^ 2) * dist u v * |t.1 - t₀|) :=
+      have hdt : |t.val - t₀| ≤ t₁ - t₀ := by
+        rw [abs_of_nonneg (sub_nonneg.mpr t.property.1)]; linarith [t.property.2]
+      calc |lam| * ‖∫ τ in t₀..t.val, _‖
+          ≤ |lam| * (mulConst s ^ 2 * (3 * R ^ 2) * dist u v * |t.val - t₀|) :=
             mul_le_mul_of_nonneg_left hint (abs_nonneg _)
         _ ≤ |lam| * (mulConst s ^ 2 * (3 * R ^ 2) * dist u v * (t₁ - t₀)) := by gcongr
         _ = 3 * (|lam| * mulConst s ^ 2 * R ^ 2 * (t₁ - t₀)) * dist u v := by ring
@@ -881,7 +886,7 @@ theorem exists_local_circleSobolev_mild (ε lam t₀ t₁ : ℝ) (ht : t₀ ≤ 
   have hmaps : Set.MapsTo (circleDuhamel ε lam t₀ t₁ ht u₀) S S := fun x hx ↦ hself x hx
   have hcontr : ContractingWith (1 / 2 : ℝ≥0)
       (hmaps.restrict (circleDuhamel ε lam t₀ t₁ ht u₀) S S) :=
-    ⟨by norm_num, fun x y ↦ hlip x.2 y.2⟩
+    ⟨by norm_num, fun x y ↦ hlip x.property y.property⟩
   obtain ⟨u, _, hfix, _⟩ := ContractingWith.exists_fixedPoint'
     (s := S) (Metric.isClosed_closedBall.isComplete) hmaps hcontr
     (x := (0 : C(Set.Icc t₀ t₁, CircleSobolev s ℂ)))
@@ -901,28 +906,28 @@ theorem exists_glue_circleDuhamel {ε lam t₁ t₂ : ℝ} (ht₁ : 0 ≤ t₁) 
     have h := congrArg (fun f : C(Set.Icc t₁ t₂, CircleSobolev s ℂ) ↦ f ⟨t₁, le_rfl, ht₁₂⟩) hu₂
     simpa [circleDuhamel_apply] using h
   let u : C(Set.Icc 0 t₂, CircleSobolev s ℂ) :=
-    ⟨fun t ↦ if t.1 ≤ t₁ then u₁ (Set.projIcc 0 t₁ ht₁ t.1)
-        else u₂ (Set.projIcc t₁ t₂ ht₁₂ t.1), by
+    ⟨fun t ↦ if t.val ≤ t₁ then u₁ (Set.projIcc 0 t₁ ht₁ t.val)
+        else u₂ (Set.projIcc t₁ t₂ ht₁₂ t.val), by
       refine Continuous.if_le
-        (u₁.continuous.comp (continuous_projIcc.comp continuous_subtype_val))
-        (u₂.continuous.comp (continuous_projIcc.comp continuous_subtype_val))
-        continuous_subtype_val continuous_const fun t ht ↦ ?_
-      have h1 : Set.projIcc 0 t₁ ht₁ t.1 = ⟨t₁, ht₁, le_rfl⟩ := by ext; simp [ht]
-      have h2 : Set.projIcc t₁ t₂ ht₁₂ t.1 = ⟨t₁, le_rfl, ht₁₂⟩ := by ext; simp [ht]
+        (u₁.continuous.comp (continuous_projIcc.comp continuous_subtypeVal))
+        (u₂.continuous.comp (continuous_projIcc.comp continuous_subtypeVal))
+        continuous_subtypeVal continuous_const fun t ht ↦ ?_
+      have h1 : Set.projIcc 0 t₁ ht₁ t.val = ⟨t₁, ht₁, le_rfl⟩ := by ext; simp [ht]
+      have h2 : Set.projIcc t₁ t₂ ht₁₂ t.val = ⟨t₁, le_rfl, ht₁₂⟩ := by ext; simp [ht]
       rw [h1, h2, hmatch]⟩
   have hu_le : ∀ τ ∈ Set.Icc 0 t₁,
       u (Set.projIcc 0 t₂ (ht₁.trans ht₁₂) τ) = u₁ (Set.projIcc 0 t₁ ht₁ τ) := fun τ hτ ↦ by
     have hmem : τ ∈ Set.Icc 0 t₂ := ⟨hτ.1, hτ.2.trans ht₁₂⟩
     have hproj : Set.projIcc 0 t₂ (ht₁.trans ht₁₂) τ = ⟨τ, hmem⟩ :=
       Set.projIcc_of_mem (ht₁.trans ht₁₂) hmem
-    change (if (Set.projIcc 0 t₂ (ht₁.trans ht₁₂) τ).1 ≤ t₁ then _ else _) = _
+    change (if (Set.projIcc 0 t₂ (ht₁.trans ht₁₂) τ).val ≤ t₁ then _ else _) = _
     simp only [hproj, hτ.2, ↓reduceIte]
   have hu_ge : ∀ τ ∈ Set.Icc t₁ t₂,
       u (Set.projIcc 0 t₂ (ht₁.trans ht₁₂) τ) = u₂ (Set.projIcc t₁ t₂ ht₁₂ τ) := fun τ hτ ↦ by
     have hmem : τ ∈ Set.Icc 0 t₂ := ⟨ht₁.trans hτ.1, hτ.2⟩
     have hproj : Set.projIcc 0 t₂ (ht₁.trans ht₁₂) τ = ⟨τ, hmem⟩ :=
       Set.projIcc_of_mem (ht₁.trans ht₁₂) hmem
-    change (if (Set.projIcc 0 t₂ (ht₁.trans ht₁₂) τ).1 ≤ t₁ then _ else _) = _
+    change (if (Set.projIcc 0 t₂ (ht₁.trans ht₁₂) τ).val ≤ t₁ then _ else _) = _
     rw [hproj]
     by_cases hle : τ ≤ t₁
     · have hτeq : τ = t₁ := le_antisymm hle hτ.1
@@ -933,24 +938,26 @@ theorem exists_glue_circleDuhamel {ε lam t₁ t₂ : ℝ} (ht₁ : 0 ≤ t₁) 
       simp only [hτeq, le_rfl, ↓reduceIte, h1, h2, hmatch]
     · simp only [hle, ↓reduceIte]
   refine ⟨u, ContinuousMap.ext fun t ↦ ?_⟩
-  by_cases ht : t.1 ≤ t₁
-  · have h1 := congrArg (fun f : C(Set.Icc 0 t₁, CircleSobolev s ℂ) ↦ f ⟨t.1, t.2.1, ht⟩) hu₁
-    have hproj : Set.projIcc 0 t₁ ht₁ t.1 = ⟨t.1, t.2.1, ht⟩ :=
-      Set.projIcc_of_mem ht₁ ⟨t.2.1, ht⟩
-    change (if t.1 ≤ t₁ then u₁ (Set.projIcc 0 t₁ ht₁ t.1) else _) = _
+  by_cases ht : t.val ≤ t₁
+  · have h1 := congrArg (fun f : C(Set.Icc 0 t₁, CircleSobolev s ℂ) ↦ f ⟨t.val, t.property.1,
+    ht⟩) hu₁
+    have hproj : Set.projIcc 0 t₁ ht₁ t.val = ⟨t.val, t.property.1, ht⟩ :=
+      Set.projIcc_of_mem ht₁ ⟨t.property.1, ht⟩
+    change (if t.val ≤ t₁ then u₁ (Set.projIcc 0 t₁ ht₁ t.val) else _) = _
     simp only [ht, ↓reduceIte, hproj]
     rw [h1]
     simp only [circleDuhamel_apply, sub_zero]
     congr 3
     refine intervalIntegral.integral_congr fun τ hτ ↦ ?_
-    rw [Set.uIcc_of_le t.2.1] at hτ
+    rw [Set.uIcc_of_le t.property.1] at hτ
     rw [hu_le τ ⟨hτ.1, hτ.2.trans ht⟩]
-  · have hgt : t₁ ≤ t.1 := le_of_not_ge ht
-    have h2 := congrArg (fun f : C(Set.Icc t₁ t₂, CircleSobolev s ℂ) ↦ f ⟨t.1, hgt, t.2.2⟩) hu₂
+  · have hgt : t₁ ≤ t.val := le_of_not_ge ht
+    have h2 := congrArg (fun f : C(Set.Icc t₁ t₂, CircleSobolev s ℂ) ↦ f ⟨t.val, hgt,
+      t.property.2⟩) hu₂
     have h1 := congrArg (fun f : C(Set.Icc 0 t₁, CircleSobolev s ℂ) ↦ f ⟨t₁, ht₁, le_rfl⟩) hu₁
-    have hproj : Set.projIcc t₁ t₂ ht₁₂ t.1 = ⟨t.1, hgt, t.2.2⟩ :=
-      Set.projIcc_of_mem ht₁₂ ⟨hgt, t.2.2⟩
-    change (if t.1 ≤ t₁ then _ else u₂ (Set.projIcc t₁ t₂ ht₁₂ t.1)) = _
+    have hproj : Set.projIcc t₁ t₂ ht₁₂ t.val = ⟨t.val, hgt, t.property.2⟩ :=
+      Set.projIcc_of_mem ht₁₂ ⟨hgt, t.property.2⟩
+    change (if t.val ≤ t₁ then _ else u₂ (Set.projIcc t₁ t₂ ht₁₂ t.val)) = _
     simp only [ht, ↓reduceIte, hproj]
     rw [h2, h1]
     simp only [circleDuhamel_apply, sub_zero, map_sub, map_smul, ← circleSchrodinger_add,
@@ -965,15 +972,15 @@ theorem exists_glue_circleDuhamel {ε lam t₁ t₂ : ℝ} (ht₁ : 0 ≤ t₁) 
           circleSchrodinger ε (-τ) (circleCubic (u (Set.projIcc 0 t₂ (ht₁.trans ht₁₂) τ))) :=
       intervalIntegral.integral_congr fun τ hτ ↦ by
         rw [Set.uIcc_of_le ht₁] at hτ; rw [hu_le τ hτ]
-    have hint2 : ∫ τ in t₁..t.1,
+    have hint2 : ∫ τ in t₁..t.val,
           circleSchrodinger ε (-τ) (circleCubic (u₂ (Set.projIcc t₁ t₂ ht₁₂ τ))) =
-        ∫ τ in t₁..t.1,
+        ∫ τ in t₁..t.val,
           circleSchrodinger ε (-τ) (circleCubic (u (Set.projIcc 0 t₂ (ht₁.trans ht₁₂) τ))) :=
       intervalIntegral.integral_congr fun τ hτ ↦ by
-        rw [Set.uIcc_of_le hgt] at hτ; rw [hu_ge τ ⟨hτ.1, hτ.2.trans t.2.2⟩]
+        rw [Set.uIcc_of_le hgt] at hτ; rw [hu_ge τ ⟨hτ.1, hτ.2.trans t.property.2⟩]
     rw [hint1, hint2, sub_sub, ← smul_add, ← map_add,
       intervalIntegral.integral_add_adjacent_intervals
-        (hg_cont.intervalIntegrable 0 t₁) (hg_cont.intervalIntegrable t₁ t.1)]
+        (hg_cont.intervalIntegrable 0 t₁) (hg_cont.intervalIntegrable t₁ t.val)]
 
 end LocalMild
 
@@ -993,14 +1000,14 @@ theorem circleSchrodinger_and_circleCubic_single_witness (s : ℝ) [Fact (1 / 2 
   refine ⟨by simp [e], ?_, ?_⟩
   · rw [norm_circleSchrodinger]; simp [e]
   · have he_eval (x : AddCircle (2 * Real.pi)) :
-        toContinuousMap (2 * Real.pi) (Fact.out : 1 / 2 < s) e x = fourier k x := by
+        toContinuousMap (2 * Real.pi) (Fact.out : 1 / 2 < s) e x = AddCircle.fourier k x := by
       rw [toContinuousMap_apply, tsum_eq_single k]
       · simp [e]
       · intro n hn; simp [e, hn]
     have hcubic : toContinuousMap (2 * Real.pi) (Fact.out : 1 / 2 < s) (circleCubic e) =
         toContinuousMap (2 * Real.pi) (Fact.out : 1 / 2 < s) e := by
       ext x
-      rw [toContinuousMap_circleCubic_apply, he_eval x, fourier_apply, Circle.norm_coe]
+      rw [toContinuousMap_circleCubic_apply, he_eval x, AddCircle.fourier_apply, Circle.norm_coe]
       simp
     have hcoeff := fourierCoeff_toContinuousMap (2 * Real.pi) (Fact.out : 1 / 2 < s)
       (circleCubic e) k

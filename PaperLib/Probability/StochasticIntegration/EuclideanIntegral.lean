@@ -4,12 +4,13 @@ public import PaperLib.Probability.StochasticCalculus.ItoIntegral.Basic
 public import PaperLib.Probability.StochasticIntegration.PoissonIntegral.Process
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
+import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import PaperLib.Probability.FunctionalLimit.Donsker
 import PaperLib.Probability.Martingale.ContinuousLpDoob
 import PaperLib.Probability.StochasticCalculus.ItoIntegral.DoobMaximal
 import PaperLib.Probability.StochasticCalculus.ItoIntegral.Elementary
 import PaperLib.Probability.StochasticIntegration.PoissonIntegral.Measure
-import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.MeasureTheory.Measure.NNReal
 import TauCeti.Probability.BrownianMotion.Filtered
 
 /-!
@@ -78,6 +79,11 @@ integrating coordinatewise in `ℝ`:
 * `ProbabilityTheory.exists_nontrivial_euclideanItoIntegral_witness`,
   `ProbabilityTheory.exists_nontrivial_euclideanCompensatedPoissonIntegral_witness`,
   `ProbabilityTheory.exists_euclideanIto_not_integrable`.
+
+## References
+
+* Anas Dheyab Khalaf, Xiangjun Wang, *Stochastic Volterra integral equations with jumps and
+  non-Lipschitz coefficients*, arXiv:2009.06449 (2020) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -125,21 +131,8 @@ theorem stronglyMeasurable_euclideanSpace_iff [Finite ι] {f : α → EuclideanS
 coordinate function belongs to `Lp`. -/
 theorem memLp_euclideanSpace_iff [Fintype ι] {μ : Measure α} {p : ℝ≥0∞}
     {f : α → EuclideanSpace ℝ ι} :
-    MemLp f p μ ↔ ∀ i : ι, MemLp (fun x ↦ f x i) p μ := by
-  classical
-  refine ⟨fun hf i ↦ (EuclideanSpace.proj (𝕜 := ℝ) i).comp_memLp' hf, fun hf ↦ ?_⟩
-  have heq : f = fun x ↦ ∑ i : ι, f x i • EuclideanSpace.single i (1 : ℝ) :=
-    funext fun x ↦ euclideanSpace_eq_sum_single (f x)
-  rw [heq]
-  refine Finset.induction_on (Finset.univ : Finset ι) ?_ ?_
-  · rw [show (fun x ↦ ∑ i ∈ (∅ : Finset ι), f x i • EuclideanSpace.single i (1 : ℝ)) = 0 by
-      ext x j; simp]
-    exact MemLp.zero
-  · intro i s his ih
-    simp_rw [Finset.sum_insert his]
-    let L : ℝ →L[ℝ] EuclideanSpace ℝ ι :=
-      (ContinuousLinearMap.id ℝ ℝ).smulRight (EuclideanSpace.single i (1 : ℝ))
-    exact (L.comp_memLp' (hf i)).add ih
+    MemLp f p μ ↔ ∀ i : ι, MemLp (fun x ↦ f x i) p μ :=
+  memLp_piLp_iff
 
 end EuclideanCoord
 
@@ -210,11 +203,11 @@ theorem euclideanBrownianIntegrable_iff_memLp [Fintype ι] {ℱ : Filtration ℝ
   · intro h
     refine ⟨stronglyMeasurable_euclideanSpace_iff (m := ℱ.predictable).mpr fun i ↦
       (h i).isStronglyPredictable,
-      fun T ↦ memLp_euclideanSpace_iff.mpr fun i ↦ (h i).memLp_timeMeasure T⟩
+      fun T ↦ memLp_piLp_iff.mpr fun i ↦ (h i).memLp_timeMeasure T⟩
   · rintro ⟨hp, hm⟩ i
     refine ⟨stronglyMeasurable_euclideanSpace_iff (m := ℱ.predictable).mp hp i, fun T ↦ ?_⟩
-    rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
-    exact memLp_euclideanSpace_iff.mp (hm T) i
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
+    exact memLp_piLp_iff.mp (hm T) i
 
 namespace EuclideanBrownianIntegrable
 
@@ -251,7 +244,7 @@ theorem congr [Finite ι] (hH : EuclideanBrownianIntegrable ℱ P H) (hK : IsStr
   have hKi : IsStronglyPredictable ℱ (fun t ω ↦ K t ω i) :=
     stronglyMeasurable_euclideanSpace_iff (m := ℱ.predictable).mp hK i
   refine (hH i).congr hKi fun T ↦ ?_
-  rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
   exact (heq T).mono fun ⟨t, ω⟩ hp ↦ by simp only [Function.uncurry_apply_pair] at hp ⊢; rw [hp]
 
 end EuclideanBrownianIntegrable
@@ -388,7 +381,7 @@ theorem martingale_euclideanItoIntegral (hW : IsFilteredPreBrownianReal ℱ W P)
 theorem memLp_euclideanItoIntegral (hW : IsFilteredPreBrownianReal ℱ W P)
     (hc : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω)) (hH : EuclideanBrownianIntegrable ℱ P H)
     (t : ℝ≥0) : MemLp (euclideanItoIntegral hW H t) 2 P :=
-  memLp_euclideanSpace_iff.mpr fun i ↦ hW.memLp_itoIntegral hc (hH i) t
+  memLp_piLp_iff.mpr fun i ↦ hW.memLp_itoIntegral hc (hH i) t
 
 /-- `euclideanItoIntegral` has zero Bochner expectation at every time `t`. -/
 theorem integral_euclideanItoIntegral_eq_zero (hW : IsFilteredPreBrownianReal ℱ W P)
@@ -481,10 +474,10 @@ theorem isEuclideanCompensatedPoissonIntegrable_iff_memLp [Fintype ι] {ℱ : Fi
   · intro h
     refine ⟨stronglyMeasurable_euclideanSpace_iff (m := ℱ.predictable.prod inferInstance).mpr
       fun i ↦ (h i).stronglyMeasurable,
-      fun T ↦ memLp_euclideanSpace_iff.mpr fun i ↦ (h i).memLp T⟩
+      fun T ↦ memLp_piLp_iff.mpr fun i ↦ (h i).memLp T⟩
   · rintro ⟨hs, hm⟩ i
     exact ⟨stronglyMeasurable_euclideanSpace_iff (m := ℱ.predictable.prod inferInstance).mp hs i,
-      fun T ↦ memLp_euclideanSpace_iff.mp (hm T) i⟩
+      fun T ↦ memLp_piLp_iff.mp (hm T) i⟩
 
 namespace IsEuclideanCompensatedPoissonIntegrable
 
@@ -708,7 +701,7 @@ theorem memLp_euclideanCompensatedPoissonIntegral
     (hN : IsFilteredPoissonRandomMeasure ℱ N ν P)
     (hH : IsEuclideanCompensatedPoissonIntegrable ℱ ν P H) (t : ℝ≥0) :
     MemLp (euclideanCompensatedPoissonIntegral ℱ N ν P H t) 2 P :=
-  memLp_euclideanSpace_iff.mpr fun i ↦ memLp_compensatedPoissonIntegral hN (hH i) t
+  memLp_piLp_iff.mpr fun i ↦ memLp_compensatedPoissonIntegral hN (hH i) t
 
 /-- `euclideanCompensatedPoissonIntegral` has zero Bochner expectation at every time `t`. -/
 theorem integral_euclideanCompensatedPoissonIntegral_eq_zero

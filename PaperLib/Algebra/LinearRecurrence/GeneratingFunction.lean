@@ -68,6 +68,11 @@ above both `Q.natDegree` and `P.degree` constructs an explicit `LinearRecurrence
 * `thm:rational-power-series-c-finite`: `LinearRecurrence.isSolution_of_coe_mul_mk_eq_coe`,
   `LinearRecurrence.exists_isSolution_of_coe_mul_mk_eq_coe`,
   `LinearRecurrence.exists_isSolution_iff_exists_isUnit_coeff_zero_mul_mk_eq`
+
+## References
+
+* Joshua Cooper, Grant Fickes, *Recurrence Ranks and Moment Sequences*, arXiv:2101.00302 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 open Polynomial
@@ -99,7 +104,7 @@ theorem denomPoly_coeff_zero (E : LinearRecurrence R) : E.denomPoly.coeff 0 = 1 
     rw [this, sub_zero]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
   rw [coeff_monomial, Finsupp.single_apply, ite_eq_right]
-  exact Nat.sub_ne_zero_of_lt i.isLt
+  exact (Nat.sub_ne_zero_of_lt i.isLt).symm
 
 /-- For `0 < k ≤ E.order`, the degree-`k` coefficient of `E.denomPoly` is
 `-E.coeffs ⟨E.order - k, _⟩`. -/
@@ -140,19 +145,19 @@ theorem denomPoly_eq_reflect (E : LinearRecurrence R) :
   rw [denomPoly_def, charPoly, coeff_reflect, coeff_sub, coeff_sub, coeff_one, coeff_monomial,
     Finsupp.single_apply, finsetSum_coeff, finsetSum_coeff]
   congr 1
-  · have hiff : (k = 0) ↔ (E.order = revAt E.order k) := by
+  · have hiff : (k = 0) ↔ (revAt E.order k = E.order) := by
       constructor
       · rintro rfl
-        exact (revAt_zero E.order).symm
+        exact revAt_zero E.order
       · intro h
         have h' := congrArg (revAt E.order) h
-        simpa [revAt_le le_rfl] using h'.symm
+        simpa [revAt_le le_rfl] using h'
     simp only [hiff]
   · refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [coeff_monomial, coeff_monomial, Finsupp.single_apply, Finsupp.single_apply]
-    have hiff : (E.order - (i : ℕ) = k) ↔ ((i : ℕ) = revAt E.order k) := by
+    have hiff : (k = E.order - (i : ℕ)) ↔ (revAt E.order k = (i : ℕ)) := by
       rw [← revAt_le i.isLt.le]
-      exact ⟨fun h ↦ by rw [← h, revAt_invol], fun h ↦ by rw [h, revAt_invol]⟩
+      exact ⟨fun h ↦ by rw [h, revAt_invol], fun h ↦ by rw [← h, revAt_invol]⟩
     simp only [hiff]
 
 /-- Coerced to a formal power series, `E.denomPoly` has constant coefficient `1`. -/

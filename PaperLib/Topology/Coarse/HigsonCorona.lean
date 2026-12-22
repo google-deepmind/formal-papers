@@ -87,7 +87,7 @@ def higsonEvalMap (X : Type*) [TopologicalSpace X] [CoarseSpace X] :
     C(X, HigsonCompactification X) :=
   let g : X → WeakDual ℂ (higsonStarSubalgebra X) := fun x ↦ StrongDual.toWeakDual
     { toFun := fun f ↦ (f : X →ᵇ ℂ) x, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
-      cont := (BoundedContinuousFunction.evalCLM ℂ x).continuous.comp continuous_subtype_val }
+      cont := (BoundedContinuousFunction.evalCLM ℂ x).continuous.comp continuous_subtypeVal }
   { toFun := fun x ↦ ⟨g x, by
       rw [WeakDual.CharacterSpace.eq_set_map_one_map_mul]; exact ⟨rfl, fun _ _ ↦ rfl⟩⟩
     continuous_toFun := Continuous.subtype_mk
@@ -203,7 +203,7 @@ induced by precomposition with a continuous coarse map `φ : X → Y`. -/
 def higsonPullbackAlgHom (𝕜 : Type*) [NormedField 𝕜] {φ : X → Y} (hφ_cont : Continuous φ)
     (hφ_coarse : IsCoarseMap φ) : higsonSubalgebra Y 𝕜 →ₐ[𝕜] higsonSubalgebra X 𝕜 where
   toFun f := ⟨(f : Y →ᵇ 𝕜).compContinuous ⟨φ, hφ_cont⟩,
-    (mem_higsonSubalgebra_iff.mp f.2).comp_continuous_isCoarseMap hφ_cont hφ_coarse⟩
+    (mem_higsonSubalgebra_iff.mp f.property).comp_continuous_isCoarseMap hφ_cont hφ_coarse⟩
   map_one' := by ext x; rfl
   map_mul' _ _ := by ext x; rfl
   map_zero' := by ext x; rfl
@@ -253,7 +253,7 @@ C_h(X, \mathbb{C})$ induced by precomposition with a continuous coarse map `φ :
 def higsonPullbackStarAlgHom {φ : X → Y} (hφ_cont : Continuous φ) (hφ_coarse : IsCoarseMap φ) :
     higsonStarSubalgebra Y →⋆ₐ[ℂ] higsonStarSubalgebra X where
   toFun f := ⟨(f : Y →ᵇ ℂ).compContinuous ⟨φ, hφ_cont⟩,
-    (mem_higsonStarSubalgebra_iff.mp f.2).comp_continuous_isCoarseMap hφ_cont hφ_coarse⟩
+    (mem_higsonStarSubalgebra_iff.mp f.property).comp_continuous_isCoarseMap hφ_cont hφ_coarse⟩
   map_one' := by ext x; rfl
   map_mul' _ _ := by ext x; rfl
   map_zero' := by ext x; rfl
@@ -426,7 +426,7 @@ theorem higsonPullbackAlgHom_sub_mem_higsonVanishingIdeal (𝕜 : Type*) [Normed
     higsonPullbackAlgHom 𝕜 hφ_cont hφ_coarse f -
       higsonPullbackAlgHom 𝕜 hψ_cont hψ_coarse f ∈ higsonVanishingIdeal X 𝕜 :=
   vanishesAtCoarseInfinity_sub_comp_of_isCoarseMap_of_isCoarselyClose
-    hφ_cont hφ_coarse hψ_cont hψ_coarse hclose (mem_higsonSubalgebra_iff.mp f.2)
+    hφ_cont hφ_coarse hψ_cont hψ_coarse hclose (mem_higsonSubalgebra_iff.mp f.property)
 
 /-- Complex $*$-algebra counterpart of `higsonPullbackAlgHom_sub_mem_higsonVanishingIdeal`. -/
 theorem higsonPullbackStarAlgHom_sub_mem_higsonStarVanishingIdeal {X Y : Type*}
@@ -436,7 +436,7 @@ theorem higsonPullbackStarAlgHom_sub_mem_higsonStarVanishingIdeal {X Y : Type*}
     higsonPullbackStarAlgHom hφ_cont hφ_coarse f -
       higsonPullbackStarAlgHom hψ_cont hψ_coarse f ∈ higsonStarVanishingIdeal X :=
   vanishesAtCoarseInfinity_sub_comp_of_isCoarseMap_of_isCoarselyClose
-    hφ_cont hφ_coarse hψ_cont hψ_coarse hclose (mem_higsonStarSubalgebra_iff.mp f.2)
+    hφ_cont hφ_coarse hψ_cont hψ_coarse hclose (mem_higsonStarSubalgebra_iff.mp f.property)
 
 /-- Coarsely close continuous coarse maps induce identical quotient algebra homomorphisms
 $C_h(Y, \mathbb{K}) / C_0^{\mathcal{E}}(Y, \mathbb{K}) \to
@@ -478,7 +478,7 @@ theorem higsonExtension_def (f : higsonStarSubalgebra X) :
 /-- Precomposing `higsonExtension f` with `higsonEvalMap X` recovers `f` as a continuous
 complex-valued function on `X`. -/
 theorem higsonExtension_comp_higsonEvalMap (f : higsonStarSubalgebra X) :
-    (higsonExtension f).comp (higsonEvalMap X) = (f : C(X, ℂ)) := rfl
+    (higsonExtension f).comp (higsonEvalMap X) = (f : X →ᵇ ℂ).toContinuousMap := rfl
 
 /-- `CoarseSpace.higsonExtension` preserves supremum norms (`‖higsonExtension f‖ = ‖f‖`). -/
 theorem norm_higsonExtension (f : higsonStarSubalgebra X) : ‖higsonExtension f‖ = ‖f‖ :=
@@ -513,7 +513,7 @@ theorem denseRange_higsonUnit : DenseRange (higsonUnit (X := X)) := by
   have hgχ_one : g χ = 1 := by
     change (g₀ χ : ℂ) = 1; rw [hg₀_χ (mem_singleton χ), Pi.one_apply, Complex.ofReal_one]
   have hgχ_zero : g χ = 0 := by
-    rw [← hf_ext, hf_zero, higsonExtension_def, map_zero, ContinuousMap.zero_apply]
+    rw [← hf_ext, hf_zero, higsonExtension_def, map_zero, zero_apply]
   exact one_ne_zero (hgχ_one.symm.trans hgχ_zero)
 
 /-- Uniqueness of continuous extensions across `higsonUnit`: any `g ∈ C(HigsonCompactification X,
@@ -535,7 +535,7 @@ theorem isHigsonFunction_iff_exists_continuous_extension {f : X →ᵇ ℂ} :
   have hh_ext : higsonExtension h = g :=
     (gelfandStarTransform (higsonStarSubalgebra X)).apply_symm_apply g
   have hfh : f = (h : X →ᵇ ℂ) := by ext x; rw [← hg x, ← hh_ext, higsonExtension_higsonUnit]
-  exact hfh ▸ mem_higsonStarSubalgebra_iff.mp h.2
+  exact hfh ▸ mem_higsonStarSubalgebra_iff.mp h.property
 
 /-- A bounded continuous function `f : X →ᵇ ℂ` belongs to `higsonStarSubalgebra X` if and only if
 there exists a unique `g : C(HigsonCompactification X, ℂ)` extending `f` along `higsonUnit`. -/
@@ -756,11 +756,11 @@ def higsonCoronaMap {X Y : Type*} [TopologicalSpace X] [CoarseSpace X] [IsProper
     [TopologicalSpace Y] [LocallyCompactSpace Y] [T2Space Y] [CoarseSpace Y]
     [IsProperCoarseSpace Y] {φ : X → Y} (hφ_cont : Continuous φ) (hφ_coarse : IsCoarseMap φ) :
     C(higsonCorona X, higsonCorona Y) where
-  toFun χ := ⟨higsonCompactificationMap hφ_cont hφ_coarse χ.1,
-    higsonCompactificationMap_mapsTo_higsonCorona hφ_cont hφ_coarse χ.2⟩
+  toFun χ := ⟨higsonCompactificationMap hφ_cont hφ_coarse χ.val,
+    higsonCompactificationMap_mapsTo_higsonCorona hφ_cont hφ_coarse χ.property⟩
   continuous_toFun :=
     ((higsonCompactificationMap hφ_cont hφ_coarse).continuous.comp
-      continuous_subtype_val).subtype_mk _
+      continuous_subtypeVal).subtype_mk _
 
 section CoronaMapAPI
 variable {X Y : Type*} [TopologicalSpace X] [CoarseSpace X] [IsProperCoarseSpace X]
@@ -769,7 +769,7 @@ variable {X Y : Type*} [TopologicalSpace X] [CoarseSpace X] [IsProperCoarseSpace
 @[simp, grind =] theorem coe_higsonCoronaMap_apply {φ : X → Y} (hφ_cont : Continuous φ)
     (hφ_coarse : IsCoarseMap φ) (χ : higsonCorona X) :
     (higsonCoronaMap hφ_cont hφ_coarse χ : HigsonCompactification Y) =
-      higsonCompactificationMap hφ_cont hφ_coarse χ.1 := rfl
+      higsonCompactificationMap hφ_cont hφ_coarse χ.val := rfl
 end CoronaMapAPI
 
 @[simp] theorem higsonCoronaMap_id {X : Type*} [TopologicalSpace X] [LocallyCompactSpace X]
@@ -777,7 +777,7 @@ end CoronaMapAPI
     higsonCoronaMap (X := X) (Y := X) continuous_id IsCoarseMap.id =
       ContinuousMap.id (higsonCorona X) := by
   ext χ f
-  change higsonCompactificationMap continuous_id IsCoarseMap.id χ.1 f = χ.1 f
+  change higsonCompactificationMap continuous_id IsCoarseMap.id χ.val f = χ.val f
   rw [higsonCompactificationMap_id, ContinuousMap.id_apply]
 
 /-- Covariant functoriality of `higsonCoronaMap` under composition of continuous coarse maps
@@ -791,9 +791,9 @@ theorem higsonCoronaMap_comp {X Y Z : Type*} [TopologicalSpace X] [CoarseSpace X
     higsonCoronaMap (hψ_cont.comp hφ_cont) (hψ_coarse.comp hφ_coarse) =
       (higsonCoronaMap hψ_cont hψ_coarse).comp (higsonCoronaMap hφ_cont hφ_coarse) := by
   ext χ f
-  change higsonCompactificationMap (hψ_cont.comp hφ_cont) (hψ_coarse.comp hφ_coarse) χ.1 f =
+  change higsonCompactificationMap (hψ_cont.comp hφ_cont) (hψ_coarse.comp hφ_coarse) χ.val f =
     higsonCompactificationMap hψ_cont hψ_coarse
-      (higsonCompactificationMap hφ_cont hφ_coarse χ.1) f
+      (higsonCompactificationMap hφ_cont hφ_coarse χ.val) f
   rw [higsonCompactificationMap_comp, ContinuousMap.comp_apply]
 
 /-- Coarsely close continuous coarse maps induce identical continuous maps on Higson coronas. -/
@@ -804,9 +804,9 @@ theorem higsonCoronaMap_eq_of_isCoarselyClose {X Y : Type*} [TopologicalSpace X]
     (hclose : IsCoarselyClose φ ψ) :
     higsonCoronaMap hφ_cont hφ_coarse = higsonCoronaMap hψ_cont hψ_coarse := by
   ext χ f
-  change (higsonCompactificationMap hφ_cont hφ_coarse χ.1) f =
-    (higsonCompactificationMap hψ_cont hψ_coarse χ.1) f
-  rw [eqOn_higsonCorona_of_isCoarselyClose hφ_cont hφ_coarse hψ_cont hψ_coarse hclose χ.2]
+  change (higsonCompactificationMap hφ_cont hφ_coarse χ.val) f =
+    (higsonCompactificationMap hψ_cont hψ_coarse χ.val) f
+  rw [eqOn_higsonCorona_of_isCoarselyClose hφ_cont hφ_coarse hψ_cont hψ_coarse hclose χ.property]
 end CoronaFunctoriality
 
 /-! ### Compact emptiness witness and nontriviality of the Higson corona of `ℝ` -/

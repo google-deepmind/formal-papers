@@ -29,6 +29,11 @@ $h_i$, with singular-series error controlled by `Dynamics.shiftSingularSum w h`.
 ## Main declarations
 
 * `Dynamics.abs_shiftBoxAvg_gyMajorantInt_sub_one_le`.
+
+## References
+
+* Péter P. Varjú, Max Wenqiang Xu, *A random polynomial with multiplicative coefficients is
+  almost surely irreducible*, arXiv:2511.04240 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

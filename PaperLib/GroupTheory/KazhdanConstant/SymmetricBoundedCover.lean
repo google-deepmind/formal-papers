@@ -51,6 +51,11 @@ strictly increasing sequence `N : ℕ → ℕ` of bounded consecutive ratios `N 
 * `Equiv.Perm.kazhdanConstant_insert_swap_alternating_ge`
 * `Equiv.Perm.exists_expanding_generators_of_bounded_ratio_alternating`,
   `Equiv.Perm.exists_expanding_generators_of_bounded_ratio_perm`
+
+## References
+
+* Sean Eberhard, Luca Sabatini, *Expanding groups with large diameter*, arXiv:2602.13582 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -314,7 +319,7 @@ theorem closure_finRotate_swap_eq_top {n : ℕ} (hn : 2 ≤ n) :
   have hrot0 : finRotate (m + 1) ⟨0, by omega⟩ = ⟨1, by omega⟩ :=
     finRotate_of_lt (by omega : 0 < m)
   rw [← hrot0]
-  exact closure_cycle_adjacent_swap (isCycle_finRotate_of_le hn) (support_finRotate_of_le hn)
+  exact closure_cycle_adjacent_swap (isCycle_finRotate_of_le hn) (supportFinset_finRotate_of_le hn)
     ⟨0, by omega⟩
 
 /-- For every fixed threshold `N₀ : ℕ`, there exists `ε > 0` such that every `Equiv.Perm (Fin n)`
@@ -376,17 +381,17 @@ permutations by the identity outside `_root_.Set.range f` along `f : α ↪ β`.
 def alternatingViaEmbeddingHom {α : Type u} {β : Type v} [Fintype α] [DecidableEq α]
     [Fintype β] [DecidableEq β] (f : α ↪ β) : alternatingGroup α →* alternatingGroup β where
   toFun σ :=
-    ⟨σ.1.viaFintypeEmbedding f, by
+    ⟨σ.val.viaFintypeEmbedding f, by
       rw [mem_alternatingGroup, viaFintypeEmbedding_sign]
-      exact mem_alternatingGroup.mp σ.2⟩
+      exact mem_alternatingGroup.mp σ.property⟩
   map_one' := Subtype.ext (map_one (viaFintypeEmbeddingHom f))
-  map_mul' σ τ := Subtype.ext (map_mul (viaFintypeEmbeddingHom f) σ.1 τ.1)
+  map_mul' σ τ := Subtype.ext (map_mul (viaFintypeEmbeddingHom f) σ.val τ.val)
 
 @[simp]
 theorem coe_alternatingViaEmbeddingHom_apply {α : Type u} {β : Type v} [Fintype α] [DecidableEq α]
     [Fintype β] [DecidableEq β] (f : α ↪ β) (σ : alternatingGroup α) :
     ((alternatingViaEmbeddingHom f σ : alternatingGroup β) : Equiv.Perm β) =
-      σ.1.viaFintypeEmbedding f :=
+      σ.val.viaFintypeEmbedding f :=
   (rfl)
 
 private theorem mem_range_viaFintypeEmbeddingHom_of_fix_compl {α : Type u} {β : Type v}
@@ -431,7 +436,7 @@ private theorem mem_range_alternatingViaEmbeddingHom_of_fix_compl {α : Type u} 
   obtain ⟨σ, hσ⟩ := mem_range_viaFintypeEmbeddingHom_of_fix_compl f hfix
   have hsign : σ.sign = 1 := by
     rw [← viaFintypeEmbedding_sign σ f, ← viaFintypeEmbeddingHom_apply, hσ]
-    exact mem_alternatingGroup.mp τ.2
+    exact mem_alternatingGroup.mp τ.property
   exact ⟨⟨σ, mem_alternatingGroup.mpr hsign⟩, Subtype.ext hσ⟩
 
 end ViaEmbedding
@@ -439,10 +444,10 @@ end ViaEmbedding
 section BoundedRatioCover
 
 private def blockFinset (n h p : ℕ) : Finset (Fin n) :=
-  Finset.univ.filter fun x : Fin n ↦ p * h ≤ x.1 ∧ x.1 < (p + 1) * h
+  Finset.univ.filter fun x : Fin n ↦ p * h ≤ x.val ∧ x.val < (p + 1) * h
 
 private def prefixFinset (n m : ℕ) : Finset (Fin n) :=
-  Finset.univ.filter fun x : Fin n ↦ x.1 < m
+  Finset.univ.filter fun x : Fin n ↦ x.val < m
 
 private theorem disjoint_blockFinset {n h p q : ℕ} (hne : p ≠ q) :
     _root_.Disjoint (blockFinset n h p) (blockFinset n h q) := by
@@ -456,10 +461,10 @@ private theorem disjoint_blockFinset {n h p q : ℕ} (hne : p ≠ q) :
     omega
 
 private theorem card_blockFinset_le (n h p : ℕ) : (blockFinset n h p).card ≤ h := by
-  let φ : Fin n → ℕ := fun x ↦ x.1 - p * h
+  let φ : Fin n → ℕ := fun x ↦ x.val - p * h
   have hmaps : ∀ x ∈ blockFinset n h p, φ x ∈ Finset.range h := fun x hx ↦ by
     simp only [blockFinset, Finset.mem_filter, Finset.mem_univ, true_and] at hx
-    have hlt : x.1 < p * h + h := by
+    have hlt : x.val < p * h + h := by
       have heq : (p + 1) * h = p * h + h := Nat.succ_mul p h
       omega
     exact Finset.mem_range.mpr (Nat.sub_lt_left_of_lt_add hx.1 hlt)
@@ -473,8 +478,8 @@ private theorem card_blockFinset_eq {n h p : ℕ} (hle : (p + 1) * h ≤ n) :
     (blockFinset n h p).card = h := by
   have hmul_eq : (p + 1) * h = p * h + h := Nat.succ_mul p h
   let ψ : Fin h → Fin n := fun k ↦
-    ⟨p * h + k.1, by
-      have hk := k.2
+    ⟨p * h + k.val, by
+      have hk := k.isLt
       omega⟩
   have hinj : Function.Injective ψ := fun i j hij ↦ by
     have hval := congrArg Fin.val hij
@@ -483,9 +488,9 @@ private theorem card_blockFinset_eq {n h p : ℕ} (hle : (p + 1) * h ≤ n) :
   have himg : Finset.univ.image ψ = blockFinset n h p := by
     ext x
     simp only [Finset.mem_image, Finset.mem_univ, true_and, blockFinset, Finset.mem_filter]
-    refine ⟨?_, fun ⟨h1, h2⟩ ↦ ⟨⟨x.1 - p * h, by omega⟩, Fin.ext (Nat.add_sub_of_le h1)⟩⟩
+    refine ⟨?_, fun ⟨h1, h2⟩ ↦ ⟨⟨x.val - p * h, by omega⟩, Fin.ext (Nat.add_sub_of_le h1)⟩⟩
     rintro ⟨k, rfl⟩
-    have hk := k.2
+    have hk := k.isLt
     dsimp only [ψ]
     omega
   rw [← himg, Finset.card_image_of_injective _ hinj, Finset.card_fin]
@@ -493,35 +498,35 @@ private theorem card_blockFinset_eq {n h p : ℕ} (hle : (p + 1) * h ≤ n) :
 private def swapBlocksPerm {α : Type*} [DecidableEq α] {A B : Finset α}
     (hdisj : _root_.Disjoint A B) (e : A ≃ B) : Equiv.Perm α where
   toFun x :=
-    if hxA : x ∈ A then (e ⟨x, hxA⟩).1
-    else if hxB : x ∈ B then (e.symm ⟨x, hxB⟩).1
+    if hxA : x ∈ A then (e ⟨x, hxA⟩).val
+    else if hxB : x ∈ B then (e.symm ⟨x, hxB⟩).val
     else x
   invFun x :=
-    if hxA : x ∈ A then (e ⟨x, hxA⟩).1
-    else if hxB : x ∈ B then (e.symm ⟨x, hxB⟩).1
+    if hxA : x ∈ A then (e ⟨x, hxA⟩).val
+    else if hxB : x ∈ B then (e.symm ⟨x, hxB⟩).val
     else x
   left_inv x := by
     by_cases hxA : x ∈ A
-    · have hyB : (e ⟨x, hxA⟩).1 ∈ B := (e ⟨x, hxA⟩).2
-      have hyA : (e ⟨x, hxA⟩).1 ∉ A := Finset.disjoint_right.mp hdisj hyB
+    · have hyB : (e ⟨x, hxA⟩).val ∈ B := (e ⟨x, hxA⟩).property
+      have hyA : (e ⟨x, hxA⟩).val ∉ A := Finset.disjoint_right.mp hdisj hyB
       simp [hxA, hyA, hyB]
     · by_cases hxB : x ∈ B
-      · have hyA : (e.symm ⟨x, hxB⟩).1 ∈ A := (e.symm ⟨x, hxB⟩).2
+      · have hyA : (e.symm ⟨x, hxB⟩).val ∈ A := (e.symm ⟨x, hxB⟩).property
         simp [hxA, hxB, hyA]
       · simp [hxA, hxB]
   right_inv x := by
     by_cases hxA : x ∈ A
-    · have hyB : (e ⟨x, hxA⟩).1 ∈ B := (e ⟨x, hxA⟩).2
-      have hyA : (e ⟨x, hxA⟩).1 ∉ A := Finset.disjoint_right.mp hdisj hyB
+    · have hyB : (e ⟨x, hxA⟩).val ∈ B := (e ⟨x, hxA⟩).property
+      have hyA : (e ⟨x, hxA⟩).val ∉ A := Finset.disjoint_right.mp hdisj hyB
       simp [hxA, hyA, hyB]
     · by_cases hxB : x ∈ B
-      · have hyA : (e.symm ⟨x, hxB⟩).1 ∈ A := (e.symm ⟨x, hxB⟩).2
+      · have hyA : (e.symm ⟨x, hxB⟩).val ∈ A := (e.symm ⟨x, hxB⟩).property
         simp [hxA, hxB, hyA]
       · simp [hxA, hxB]
 
 private theorem swapBlocksPerm_apply_mem_left {α : Type*} [DecidableEq α] {A B : Finset α}
     (hdisj : _root_.Disjoint A B) (e : A ≃ B) {x : α} (hx : x ∈ A) :
-    swapBlocksPerm hdisj e x = (e ⟨x, hx⟩).1 := by
+    swapBlocksPerm hdisj e x = (e ⟨x, hx⟩).val := by
   simp only [swapBlocksPerm, Equiv.coe_fn_mk, hx, ↓reduceDIte]
 
 private theorem swapBlocksPerm_apply_notMem {α : Type*} [DecidableEq α] {A B : Finset α}
@@ -562,7 +567,7 @@ private theorem exists_even_block_routing_perm {n : ℕ} {I_p I_q S : Finset (Fi
     constructor
     · rintro ⟨x, hxS, rfl⟩
       by_cases hxA : x ∈ A
-      · exact Or.inr (swapBlocksPerm_apply_mem_left hdisj_AB e hxA ▸ (e ⟨x, hxA⟩).2)
+      · exact Or.inr (swapBlocksPerm_apply_mem_left hdisj_AB e hxA ▸ (e ⟨x, hxA⟩).property)
       · have hxB : x ∉ B := fun hB ↦ (Finset.mem_sdiff.mp (hB_sub hB)).2 hxS
         rw [swapBlocksPerm_apply_notMem hdisj_AB e hxA hxB]
         exact Or.inl ⟨hxS, hxA⟩
@@ -570,9 +575,9 @@ private theorem exists_even_block_routing_perm {n : ℕ} {I_p I_q S : Finset (Fi
       · have hyB : y ∉ B := fun hB ↦ (Finset.mem_sdiff.mp (hB_sub hB)).2 hyS
         exact ⟨y, hyS, swapBlocksPerm_apply_notMem hdisj_AB e hyA hyB⟩
       · let a := e.symm ⟨y, hyB⟩
-        have haS : a.1 ∈ S := (Finset.mem_inter.mp a.2).1
-        refine ⟨a.1, haS, ?_⟩
-        rw [swapBlocksPerm_apply_mem_left hdisj_AB e a.2]
+        have haS : a.val ∈ S := (Finset.mem_inter.mp a.property).1
+        refine ⟨a.val, haS, ?_⟩
+        rw [swapBlocksPerm_apply_mem_left hdisj_AB e a.property]
         exact congrArg Subtype.val (e.apply_symm_apply ⟨y, hyB⟩)
   have finish_with (τ : Equiv.Perm (Fin n)) (hsign : τ.sign = 1)
       (hfix : ∀ x : Fin n, x ∉ I_p ∪ I_q → τ x = x) (himg : S.image τ = (S \ A) ∪ B) :
@@ -794,14 +799,14 @@ theorem exists_bounded_cover_alternatingGroup {C N n : ℕ} (hC : 1 ≤ C) (hN8 
   have h3C_ge2 : 2 ≤ 3 * C := by omega
   let p0 : Fin (3 * C) := ⟨0, by omega⟩
   let p1 : Fin (3 * C) := ⟨1, by omega⟩
-  have hex_win : ∀ p q : Fin (3 * C), p.1 < q.1 →
-      ∃ W : Finset (Fin n), blockFinset n h p.1 ∪ blockFinset n h q.1 ⊆ W ∧ W.card = N := by
+  have hex_win : ∀ p q : Fin (3 * C), p.val < q.val →
+      ∃ W : Finset (Fin n), blockFinset n h p.val ∪ blockFinset n h q.val ⊆ W ∧ W.card = N := by
     intro p q hpq
     have hdisj := disjoint_blockFinset (n := n) (h := h) (Nat.ne_of_lt hpq)
-    have hcard_u : (blockFinset n h p.1 ∪ blockFinset n h q.1).card ≤ N := by
+    have hcard_u : (blockFinset n h p.val ∪ blockFinset n h q.val).card ≤ N := by
       rw [Finset.card_union_of_disjoint hdisj]
-      have hp_le := card_blockFinset_le n h p.1
-      have hq_le := card_blockFinset_le n h q.1
+      have hp_le := card_blockFinset_le n h p.val
+      have hq_le := card_blockFinset_le n h q.val
       omega
     exact Finset.exists_superset_card_eq hcard_u (by simpa [Fintype.card_fin] using hNn)
   let W_base : Finset (Fin n) := (hex_win p0 p1 Nat.zero_lt_one).choose
@@ -810,14 +815,14 @@ theorem exists_bounded_cover_alternatingGroup {C N n : ℕ} (hC : 1 ≤ C) (hN8 
   have hW_base_card : W_base.card = N :=
     (hex_win p0 p1 Nat.zero_lt_one).choose_spec.2
   let W_pair : Fin (3 * C) → Fin (3 * C) → Finset (Fin n) := fun p q ↦
-    if hpq : p.1 < q.1 then (hex_win p q hpq).choose else W_base
+    if hpq : p.val < q.val then (hex_win p q hpq).choose else W_base
   have hW_card : ∀ p q : Fin (3 * C), (W_pair p q).card = N := fun p q ↦ by
     dsimp only [W_pair]
     split_ifs with hpq
     · exact (hex_win p q hpq).choose_spec.2
     · exact hW_base_card
-  have hW_sub : ∀ p q : Fin (3 * C), p.1 < q.1 →
-      blockFinset n h p.1 ∪ blockFinset n h q.1 ⊆ W_pair p q := fun p q hpq ↦ by
+  have hW_sub : ∀ p q : Fin (3 * C), p.val < q.val →
+      blockFinset n h p.val ∪ blockFinset n h q.val ⊆ W_pair p q := fun p q hpq ↦ by
     simp only [W_pair, hpq, ↓reduceDIte]
     exact (hex_win p q hpq).choose_spec.1
   let e_idx : Fin (9 * C ^ 2) ≃ Fin (3 * C) × Fin (3 * C) :=
@@ -825,7 +830,7 @@ theorem exists_bounded_cover_alternatingGroup {C N n : ℕ} (hC : 1 ≤ C) (hN8 
   let emb : Fin (9 * C ^ 2) → (Fin N ↪ Fin n) := fun idx ↦
     let pq := e_idx idx
     let iso := (W_pair pq.1 pq.2).orderIsoOfFin (hW_card pq.1 pq.2)
-    { toFun i := (iso i).1
+    { toFun i := (iso i).val
       inj' i j hij := iso.injective (Subtype.ext hij) }
   have hemb_mono : ∀ idx : Fin (9 * C ^ 2), StrictMono (emb idx) := fun idx i j hij ↦
     ((W_pair (e_idx idx).1 (e_idx idx).2).orderIsoOfFin
@@ -839,12 +844,12 @@ theorem exists_bounded_cover_alternatingGroup {C N n : ℕ} (hC : 1 ≤ C) (hN8 
     simp only [_root_.Set.mem_range, Finset.mem_coe]
     refine ⟨?_, fun hx ↦ ⟨iso.symm ⟨x, hx⟩, congrArg Subtype.val (iso.apply_symm_apply ⟨x, hx⟩)⟩⟩
     rintro ⟨i, rfl⟩
-    exact (iso i).2
+    exact (iso i).property
   let U : Set (alternatingGroup (Fin n)) :=
     ⋃ idx : Fin (9 * C ^ 2), _root_.Set.range (alternatingViaEmbeddingHom (emb idx))
-  have hmem_U_of_pair : ∀ (p q : Fin (3 * C)), p.1 < q.1 → ∀ (τ : Equiv.Perm (Fin n))
+  have hmem_U_of_pair : ∀ (p q : Fin (3 * C)), p.val < q.val → ∀ (τ : Equiv.Perm (Fin n))
       (hsign : τ.sign = 1),
-      (∀ x : Fin n, x ∉ blockFinset n h p.1 ∪ blockFinset n h q.1 → τ x = x) →
+      (∀ x : Fin n, x ∉ blockFinset n h p.val ∪ blockFinset n h q.val → τ x = x) →
       (⟨τ, mem_alternatingGroup.mpr hsign⟩ : alternatingGroup (Fin n)) ∈ U := by
     intro p q hpq τ hsign hfix
     let idx := e_idx.symm (p, q)
@@ -861,7 +866,7 @@ theorem exists_bounded_cover_alternatingGroup {C N n : ℕ} (hC : 1 ≤ C) (hN8 
       {S₀ : Finset (Fin n)} (hS₀_sub : S₀ ⊆ prefixFinset n ((q + 1) * h))
       (hS₀_card : S₀.card = (blockFinset n h q).card) (p : ℕ) (hpq : p ≤ q),
       ∃ g ∈ U ^ p,
-        (∀ x : Fin n, (q + 1) * h ≤ x.1 → (g : Equiv.Perm (Fin n)) x = x) ∧
+        (∀ x : Fin n, (q + 1) * h ≤ x.val → (g : Equiv.Perm (Fin n)) x = x) ∧
         S₀.image (g : Equiv.Perm (Fin n)) ⊆ prefixFinset n ((q + 1) * h) ∧
         ∀ r < p, _root_.Disjoint (S₀.image (g : Equiv.Perm (Fin n))) (blockFinset n h r) := by
     intro q hq1 hqC hqn S₀ hS₀_sub hS₀_card p hpq
@@ -896,7 +901,7 @@ theorem exists_bounded_cover_alternatingGroup {C N n : ℕ} (hC : 1 ≤ C) (hN8 
           S.image τ := by
         ext y
         simp [S, τA]
-      have hfix_next : ∀ x : Fin n, (q + 1) * h ≤ x.1 →
+      have hfix_next : ∀ x : Fin n, (q + 1) * h ≤ x.val →
           ((τA * g : alternatingGroup (Fin n)) : Equiv.Perm (Fin n)) x = x := fun x hx ↦ by
         change τ ((g : Equiv.Perm (Fin n)) x) = x
         rw [hg_fix x hx]
@@ -926,9 +931,9 @@ theorem exists_bounded_cover_alternatingGroup {C N n : ℕ} (hC : 1 ≤ C) (hN8 
         · exact hτ_disj_p
   have hclear_step : ∀ {q : ℕ} (hq1 : 1 ≤ q) (hqC : q < 3 * C)
       (σ : alternatingGroup (Fin n))
-      (hfix_hi : ∀ x : Fin n, (q + 1) * h ≤ x.1 → (σ : Equiv.Perm (Fin n)) x = x),
+      (hfix_hi : ∀ x : Fin n, (q + 1) * h ≤ x.val → (σ : Equiv.Perm (Fin n)) x = x),
       ∃ g ∈ U ^ (3 * C),
-        ∀ x : Fin n, q * h ≤ x.1 →
+        ∀ x : Fin n, q * h ≤ x.val →
           ((g * σ : alternatingGroup (Fin n)) : Equiv.Perm (Fin n)) x = x := by
     intro q hq1 hqC σ hfix_hi
     by_cases hqn : q * h < n
@@ -941,9 +946,9 @@ theorem exists_bounded_cover_alternatingGroup {C N n : ℕ} (hC : 1 ≤ C) (hN8 
         simp only [blockFinset, Finset.mem_filter, Finset.mem_univ, true_and] at hxq
         simp only [prefixFinset, Finset.mem_filter, Finset.mem_univ, true_and]
         by_contra! hge
-        have hy := hfix_hi (σ.1 x) hge
-        have hne : σ.1 x ≠ x := by omega
-        exact hne (σ.1.injective hy)
+        have hy := hfix_hi (σ.val x) hge
+        have hne : σ.val x ≠ x := by omega
+        exact hne (σ.val.injective hy)
       obtain ⟨g, hg, hg_fix_hi, hsub_q, hdisj_q⟩ :=
         hroute hq1 hqC hqn hS₀_sub hS₀_card q le_rfl
       have hstab : (blockFinset n h q).image ((g * σ : alternatingGroup (Fin n)) :
@@ -959,23 +964,23 @@ theorem exists_bounded_cover_alternatingGroup {C N n : ℕ} (hC : 1 ≤ C) (hN8 
           simp only [blockFinset, Finset.mem_filter, Finset.mem_univ, true_and]
           refine ⟨?_, hy_pref⟩
           by_contra! hlt
-          have hr_lt : y.1 / h < q := Nat.div_lt_of_lt_mul (by rwa [Nat.mul_comm])
-          have hy_r : y ∈ blockFinset n h (y.1 / h) := by
+          have hr_lt : y.val / h < q := Nat.div_lt_of_lt_mul (by rwa [Nat.mul_comm])
+          have hy_r : y ∈ blockFinset n h (y.val / h) := by
             simp only [blockFinset, Finset.mem_filter, Finset.mem_univ, true_and]
             have hh_pos : 0 < h := by omega
             exact ⟨by
-              have := Nat.div_mul_le_self y.1 h
+              have := Nat.div_mul_le_self y.val h
               omega, by
               rw [Nat.succ_mul]
               exact Nat.lt_div_mul_add hh_pos⟩
-          exact Finset.disjoint_left.mp (hdisj_q (y.1 / h) hr_lt) hy hy_r
+          exact Finset.disjoint_left.mp (hdisj_q (y.val / h) hr_lt) hy hy_r
         · rw [Finset.card_image_of_injective _ (g : Equiv.Perm (Fin n)).injective, hS₀_card]
       have h0_card : 4 ≤ (blockFinset n h 0).card := by
         rw [card_blockFinset_eq (by omega)]
         exact hh4
       have hdisj_0q := disjoint_blockFinset (n := n) (h := h) (by omega : 0 ≠ q)
       obtain ⟨ρ, hρ_sign, hρ_fix, hρ_clear⟩ :=
-        exists_even_block_clear_perm h0_card hdisj_0q ((g * σ : alternatingGroup (Fin n)).1) hstab
+        exists_even_block_clear_perm h0_card hdisj_0q ((g * σ : alternatingGroup (Fin n)).val) hstab
       let ρA : alternatingGroup (Fin n) := ⟨ρ, mem_alternatingGroup.mpr hρ_sign⟩
       have hρU : ρA ∈ U :=
         hmem_U_of_pair p0 ⟨q, hqC⟩ (Nat.pos_of_ne_zero (Nat.ne_of_gt hq1)) ρ hρ_sign hρ_fix
@@ -985,13 +990,13 @@ theorem exists_bounded_cover_alternatingGroup {C N n : ℕ} (hC : 1 ≤ C) (hN8 
           exact _root_.Set.mul_mem_mul hρU hg
         exact set_pow_mono_of_one_mem h1_mem_U (by omega : q + 1 ≤ 3 * C) hmem1
       refine ⟨ρA * g, hgtot_mem, fun x hx ↦ ?_⟩
-      by_cases hx_lt : x.1 < (q + 1) * h
+      by_cases hx_lt : x.val < (q + 1) * h
       · have hxq : x ∈ blockFinset n h q := by
           simp only [blockFinset, Finset.mem_filter, Finset.mem_univ, true_and]
           exact ⟨hx, hx_lt⟩
-        change (ρ * (g * σ : alternatingGroup (Fin n)).1) x = x
+        change (ρ * (g * σ : alternatingGroup (Fin n)).val) x = x
         exact hρ_clear x hxq
-      · have hge : (q + 1) * h ≤ x.1 := by omega
+      · have hge : (q + 1) * h ≤ x.val := by omega
         change ρ ((g : Equiv.Perm (Fin n)) ((σ : Equiv.Perm (Fin n)) x)) = x
         rw [hfix_hi x hge, hg_fix_hi x hge]
         refine hρ_fix x fun hmem ↦ ?_
@@ -1005,13 +1010,13 @@ theorem exists_bounded_cover_alternatingGroup {C N n : ℕ} (hC : 1 ≤ C) (hN8 
       omega
   have hall_blocks : ∀ (σ : alternatingGroup (Fin n)) (k : ℕ), k ≤ 3 * C - 1 →
       ∃ g ∈ U ^ (k * (3 * C)),
-        ∀ x : Fin n, (3 * C - k) * h ≤ x.1 →
+        ∀ x : Fin n, (3 * C - k) * h ≤ x.val →
           ((g * σ : alternatingGroup (Fin n)) : Equiv.Perm (Fin n)) x = x := by
     intro σ k hk
     induction k with
     | zero =>
       refine ⟨1, by simp, fun x hx ↦ ?_⟩
-      exact absurd (hn_bound.trans (by simpa using hx)) (not_le_of_gt x.2)
+      exact absurd (hn_bound.trans (by simpa using hx)) (not_le_of_gt x.isLt)
     | succ k ih =>
       obtain ⟨g₁, hg₁, hfix₁⟩ := ih (Nat.le_of_succ_le hk)
       let q : ℕ := 3 * C - 1 - k
@@ -1030,8 +1035,8 @@ theorem exists_bounded_cover_alternatingGroup {C N n : ℕ} (hC : 1 ≤ C) (hN8 
   have h1_eq : 3 * C - (3 * C - 1) = 1 := by omega
   rw [h1_eq, one_mul] at hfix_all
   have hbase_mem : g_all * σ ∈ U := by
-    refine hmem_U_of_pair p0 p1 Nat.zero_lt_one (g_all * σ).1
-      (mem_alternatingGroup.mp (g_all * σ).2) fun x hx ↦ ?_
+    refine hmem_U_of_pair p0 p1 Nat.zero_lt_one (g_all * σ).val
+      (mem_alternatingGroup.mp (g_all * σ).property) fun x hx ↦ ?_
     refine hfix_all x ?_
     by_contra! hlt
     exact hx (Finset.mem_union_left _ (by simp [blockFinset, p0, hlt]))
@@ -1063,7 +1068,7 @@ private theorem coe_mem_pow_viaFintypeEmbedding {C N n : ℕ}
     obtain ⟨a, ha, b, ⟨_, ⟨i, rfl⟩, x, rfl⟩, rfl⟩ := hg
     rw [pow_succ]
     exact _root_.Set.mul_mem_mul (coe_mem_pow_viaFintypeEmbedding f ha)
-      (_root_.Set.mem_iUnion.mpr ⟨i, x.1, rfl⟩)
+      (_root_.Set.mem_iUnion.mpr ⟨i, x.val, rfl⟩)
 
 /-- **Bounded-ratio symmetric-group subgroup cover.** Whenever `8 ≤ N ≤ n ≤ C * N` (`1 ≤ C`),
 `Equiv.Perm (Fin n)` is generated in word length at most `9 * C ^ 2 + 1` by `9 * C ^ 2`

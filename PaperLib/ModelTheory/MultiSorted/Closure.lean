@@ -382,7 +382,7 @@ def acl : ClosureOperator (∀ s, Set (M s)) where
       have : ∀ p : (Σ r, BVar Δ r), Finite ↥(Y p.1 p.2) := fun p ↦ (hYfin p.1 p.2).to_subtype
       have : Finite Idx := Pi.finite
       let fiber : Idx → Set (M s) := fun idx ↦
-        let ys : ∀ r, BVar Δ r → M r := fun r u ↦ (idx ⟨r, u⟩).1
+        let ys : ∀ r, BVar Δ r → M r := fun r u ↦ (idx ⟨r, u⟩).val
         { x : M s | θ.Realize (fun _ ↦ Empty.elim)
             (fun ⦃r⦄ u ↦ BVar.appendVals ys (fun _ w ↦ BVar.cons x BVar.elimNil w) r u) ∧
           (atMostCardFormula F.card θ).Realize (fun _ ↦ Empty.elim)
@@ -394,7 +394,8 @@ def acl : ClosureOperator (∀ s, Set (M s)) where
           have : Infinite ↥(fiber idx) := Set.infinite_coe_iff.mpr hinf
           let emb := Infinite.natEmbedding ↥(fiber idx)
           exact realize_atMostCardFormula_imp_not_injective F.card θ
-            (fun r u ↦ (idx ⟨r, u⟩).1) x₀ hat₀ (fun j ↦ (emb j.1).1) (fun j ↦ (emb j.1).2.1)
+            (fun r u ↦ (idx ⟨r, u⟩).val) x₀ hat₀ (fun j ↦ (emb j.val).val) (fun j ↦
+                (emb j.val).property.1)
             (fun _ _ heq ↦ Fin.ext (emb.injective (Subtype.ext heq)))
         · rw [Set.not_nonempty_iff_eq_empty.mp hne]; exact Set.finite_empty
       refine (Set.finite_iUnion hfib).subset fun x hx ↦ ?_
@@ -589,7 +590,8 @@ private lemma ElementaryEmbedding.forall_realize_mem_image_of_finite (f : M ↪�
   have hcovN : (finiteCoverFormula l ψ₀).Realize
       (fun r z ↦ z.elim (fun u ↦ f r (c r u)) (fun ⟨a, hr⟩ ↦ hr ▸ f s a)) BVar.elimNil :=
     Eq.mp (congrArg₂ (MSBoundedFormula.Realize (finiteCoverFormula l ψ₀))
-      (funext fun _ ↦ funext fun z ↦ by cases z with | inl _ => rfl | inr p => cases p.2; rfl)
+      (funext fun _ ↦ funext fun z ↦ by
+        cases z with | inl _ => rfl | inr p => cases p.property; rfl)
       (bvarVal_ext fun q ↦ nomatch q))
       ((f.map_boundedFormula (finiteCoverFormula l ψ₀) _ BVar.elimNil).mpr hcovM)
   intro b hb
@@ -698,9 +700,9 @@ theorem ElementaryEmbedding.image_acl (f : M ↪ₑ[L] N) (A : ∀ s, Set (M s))
     L.acl M E.carrier = E.carrier := by
   refine le_antisymm (fun s b hb ↦ ?_) (le_acl E.carrier)
   have himg : E.carrier = fun r ↦ E.subtype r '' (Set.univ : Set (E.Carrier r)) := by
-    funext r; ext x; exact ⟨fun hx ↦ ⟨⟨x, hx⟩, trivial, rfl⟩, fun ⟨y, _, hy⟩ ↦ hy ▸ y.2⟩
+    funext r; ext x; exact ⟨fun hx ↦ ⟨⟨x, hx⟩, trivial, rfl⟩, fun ⟨y, _, hy⟩ ↦ hy ▸ y.property⟩
   rw [himg, ← E.subtype.image_acl (fun _ ↦ Set.univ) s] at hb
-  obtain ⟨y, _, rfl⟩ := hb; exact y.2
+  obtain ⟨y, _, rfl⟩ := hb; exact y.property
 
 /-- Every elementary substructure `E` of `M` is `dcl`-closed (`L.dcl M E.carrier = E.carrier`). -/
 @[simp] theorem ElementarySubstructure.dcl_eq (E : L.ElementarySubstructure M) :

@@ -80,6 +80,8 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 * J. D. Maitland Wright, "Jordan $C^*$-algebras", *Michigan Mathematical Journal* **24** (1977),
   291–302. DOI: `10.1307/mmj/1029001946`.
 * K. McCrimmon, *A Taste of Jordan Algebras*, Springer, 2004. DOI: `10.1007/b97489`.
+* Amir Ghasem Ghazanfari, Somayeh Malekinejad, *An extension of the weighted geometric mean in
+  unital $JB$-algebras*, arXiv:2306.06685 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -557,24 +559,26 @@ theorem quadOpCLM_apply (a b : A) : quadOpCLM a b = _root_.CommJordan.quadOp ℝ
 `A ≃L[ℝ] A` for every Jordan-invertible element `a : A` (Alfsen–Shultz Lemma 1.23). -/
 @[expose] def quadOpCLE {a : A} (ha : _root_.CommJordan.IsJordanInvertible ℝ a) :
     A ≃L[ℝ] A :=
-  ContinuousLinearEquiv.equivOfInverse (quadOpCLM a) (quadOpCLM ha.inv)
-    (fun b ↦ by
-      rw [quadOpCLM_apply, quadOpCLM_apply, ← _root_.mul_apply_eq_comp,
-        ha.quadOp_inv_mul_quadOp, one_apply_eq_self])
-    (fun b ↦ by
-      rw [quadOpCLM_apply, quadOpCLM_apply, ← _root_.mul_apply_eq_comp,
+  ContinuousLinearEquiv.ofContinuousLinearMap (quadOpCLM a) (quadOpCLM ha.inv)
+    (ContinuousLinearMap.ext fun b ↦ by
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        quadOpCLM_apply, quadOpCLM_apply, ← _root_.mul_apply_eq_comp,
         ha.quadOp_mul_quadOp_inv, one_apply_eq_self])
+    (ContinuousLinearMap.ext fun b ↦ by
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        quadOpCLM_apply, quadOpCLM_apply, ← _root_.mul_apply_eq_comp,
+        ha.quadOp_inv_mul_quadOp, one_apply_eq_self])
 
 @[simp, grind =]
 theorem quadOpCLE_apply {a : A} (ha : _root_.CommJordan.IsJordanInvertible ℝ a) (b : A) :
     quadOpCLE ha b = _root_.CommJordan.quadOp ℝ a b := by
-  rw [quadOpCLE, ContinuousLinearEquiv.equivOfInverse_apply, quadOpCLM_apply]
+  rw [quadOpCLE, ContinuousLinearEquiv.coe_ofContinuousLinearMap, quadOpCLM_apply]
 
 @[simp, grind =]
 theorem quadOpCLE_symm_apply {a : A} (ha : _root_.CommJordan.IsJordanInvertible ℝ a) (b : A) :
     (quadOpCLE ha).symm b = _root_.CommJordan.quadOp ℝ ha.inv b := by
-  rw [quadOpCLE, ContinuousLinearEquiv.symm_equivOfInverse,
-    ContinuousLinearEquiv.equivOfInverse_apply, quadOpCLM_apply]
+  rw [quadOpCLE, ContinuousLinearEquiv.symm_ofContinuousLinearMap,
+    ContinuousLinearEquiv.coe_ofContinuousLinearMap, quadOpCLM_apply]
 
 end QuadraticInverses
 
@@ -592,11 +596,11 @@ section API
 variable {𝕜 A : Type*} [RCLike 𝕜] [JordanBanachAlgebra 𝕜 A]
 
 /-- View a `ClosedJordanSubalgebra 𝕜 A` as its underlying `Submodule 𝕜 A`. -/
-@[expose] def toSubmodule (S : ClosedJordanSubalgebra 𝕜 A) : Submodule 𝕜 A := S.1
+@[expose] def toSubmodule (S : ClosedJordanSubalgebra 𝕜 A) : Submodule 𝕜 A := S.val
 
 /-- `SetLike` instance viewing `S : ClosedJordanSubalgebra 𝕜 A` as a subset of `A`. -/
 instance instSetLike : SetLike (ClosedJordanSubalgebra 𝕜 A) A where
-  coe S := (S.1 : Set A)
+  coe S := (S.val : Set A)
   coe_injective _ _ h := Subtype.ext (SetLike.coe_injective h)
 
 @[simp, grind =]
@@ -609,25 +613,25 @@ theorem mem_toSubmodule {S : ClosedJordanSubalgebra 𝕜 A} {a : A} :
 theorem ext {S T : ClosedJordanSubalgebra 𝕜 A} (h : ∀ a : A, a ∈ S ↔ a ∈ T) : S = T :=
   SetLike.ext h
 
-theorem zero_mem (S : ClosedJordanSubalgebra 𝕜 A) : (0 : A) ∈ S := S.1.zero_mem
+theorem zero_mem (S : ClosedJordanSubalgebra 𝕜 A) : (0 : A) ∈ S := S.val.zero_mem
 
-theorem one_mem (S : ClosedJordanSubalgebra 𝕜 A) : (1 : A) ∈ S := S.2.1
+theorem one_mem (S : ClosedJordanSubalgebra 𝕜 A) : (1 : A) ∈ S := S.property.1
 
 theorem add_mem {S : ClosedJordanSubalgebra 𝕜 A} {a b : A} (ha : a ∈ S) (hb : b ∈ S) :
-    a + b ∈ S := S.1.add_mem ha hb
+    a + b ∈ S := S.val.add_mem ha hb
 
-theorem neg_mem {S : ClosedJordanSubalgebra 𝕜 A} {a : A} (ha : a ∈ S) : -a ∈ S := S.1.neg_mem ha
+theorem neg_mem {S : ClosedJordanSubalgebra 𝕜 A} {a : A} (ha : a ∈ S) : -a ∈ S := S.val.neg_mem ha
 
 theorem sub_mem {S : ClosedJordanSubalgebra 𝕜 A} {a b : A} (ha : a ∈ S) (hb : b ∈ S) :
-    a - b ∈ S := S.1.sub_mem ha hb
+    a - b ∈ S := S.val.sub_mem ha hb
 
 theorem smul_mem (S : ClosedJordanSubalgebra 𝕜 A) (c : 𝕜) {a : A} (ha : a ∈ S) :
-    c • a ∈ S := S.1.smul_mem c ha
+    c • a ∈ S := S.val.smul_mem c ha
 
 theorem mul_mem {S : ClosedJordanSubalgebra 𝕜 A} {a b : A} (ha : a ∈ S) (hb : b ∈ S) :
-    a * b ∈ S := S.2.2.1 a ha b hb
+    a * b ∈ S := S.property.2.1 a ha b hb
 
-theorem isClosed (S : ClosedJordanSubalgebra 𝕜 A) : IsClosed (S : Set A) := S.2.2.2
+theorem isClosed (S : ClosedJordanSubalgebra 𝕜 A) : IsClosed (S : Set A) := S.property.2.2
 
 instance instAddSubgroupClass : AddSubgroupClass (ClosedJordanSubalgebra 𝕜 A) A where
   add_mem := fun {S _ _} ha hb ↦ S.add_mem ha hb
@@ -655,7 +659,7 @@ instance instCompleteSpace (S : ClosedJordanSubalgebra 𝕜 A) : CompleteSpace S
 instance instOne (S : ClosedJordanSubalgebra 𝕜 A) : One S := ⟨⟨1, S.one_mem⟩⟩
 
 instance instMul (S : ClosedJordanSubalgebra 𝕜 A) : Mul S :=
-  ⟨fun x y ↦ ⟨x.1 * y.1, S.mul_mem x.2 y.2⟩⟩
+  ⟨fun x y ↦ ⟨x.val * y.val, S.mul_mem x.property y.property⟩⟩
 
 theorem natCast_mem (S : ClosedJordanSubalgebra 𝕜 A) (n : ℕ) : (n : A) ∈ S := by
   induction n with
@@ -705,40 +709,40 @@ theorem norm_coe (S : ClosedJordanSubalgebra 𝕜 A) (x : S) : ‖(x : A)‖ = �
 `S : ClosedJordanSubalgebra 𝕜 A`. -/
 instance instNonAssocCommRing (S : ClosedJordanSubalgebra 𝕜 A) : NonAssocCommRing S where
   __ := instNormedAddCommGroup S
-  left_distrib x y z := Subtype.ext (left_distrib x.1 y.1 z.1)
-  right_distrib x y z := Subtype.ext (right_distrib x.1 y.1 z.1)
-  zero_mul x := Subtype.ext (zero_mul x.1)
-  mul_zero x := Subtype.ext (mul_zero x.1)
-  one_mul x := Subtype.ext (one_mul x.1)
-  mul_one x := Subtype.ext (mul_one x.1)
-  mul_comm x y := Subtype.ext (mul_comm x.1 y.1)
+  left_distrib x y z := Subtype.ext (left_distrib x.val y.val z.val)
+  right_distrib x y z := Subtype.ext (right_distrib x.val y.val z.val)
+  zero_mul x := Subtype.ext (zero_mul x.val)
+  mul_zero x := Subtype.ext (mul_zero x.val)
+  one_mul x := Subtype.ext (one_mul x.val)
+  mul_one x := Subtype.ext (mul_one x.val)
+  mul_comm x y := Subtype.ext (mul_comm x.val y.val)
   natCast_zero := Subtype.ext Nat.cast_zero
   natCast_succ n := Subtype.ext (Nat.cast_succ n)
   intCast_ofNat n := Subtype.ext (Int.cast_natCast n)
   intCast_negSucc n := Subtype.ext (Int.cast_negSucc n)
 
 instance instSMulCommClass (S : ClosedJordanSubalgebra 𝕜 A) : SMulCommClass 𝕜 S S where
-  smul_comm c x y := Subtype.ext (smul_comm c x.1 y.1)
+  smul_comm c x y := Subtype.ext (smul_comm c x.val y.val)
 
 instance instIsScalarTower (S : ClosedJordanSubalgebra 𝕜 A) : IsScalarTower 𝕜 S S where
-  smul_assoc c x y := Subtype.ext (smul_assoc c x.1 y.1)
+  smul_assoc c x y := Subtype.ext (smul_assoc c x.val y.val)
 
 instance instIsCommJordan (S : ClosedJordanSubalgebra 𝕜 A) : IsCommJordan S where
-  lmul_comm_rmul_rmul x y := Subtype.ext (IsCommJordan.lmul_comm_rmul_rmul x.1 y.1)
+  lmul_comm_rmul_rmul x y := Subtype.ext (IsCommJordan.lmul_comm_rmul_rmul x.val y.val)
 
 /-- A closed unital Jordan subalgebra inherits `JordanBanachAlgebra 𝕜`. -/
 instance instJordanBanachAlgebra (S : ClosedJordanSubalgebra 𝕜 A) :
     JordanBanachAlgebra 𝕜 S where
   lmul_comm_rmul_rmul := IsCommJordan.lmul_comm_rmul_rmul
-  norm_mul_le x y := JordanBanachAlgebra.norm_mul_le x.1 y.1
+  norm_mul_le x y := JordanBanachAlgebra.norm_mul_le x.val y.val
 
 /-- A closed unital Jordan subalgebra of a JB-algebra is itself a `JBAlgebra`. -/
 instance instJBAlgebra {B : Type*} [JBAlgebra B] (S : ClosedJordanSubalgebra ℝ B) :
     JBAlgebra S where
   lmul_comm_rmul_rmul := IsCommJordan.lmul_comm_rmul_rmul
-  norm_mul_le x y := JordanBanachAlgebra.norm_mul_le x.1 y.1
-  norm_mul_self x := JBAlgebra.norm_mul_self x.1
-  norm_mul_self_le_add x y := JBAlgebra.norm_mul_self_le_add x.1 y.1
+  norm_mul_le x y := JordanBanachAlgebra.norm_mul_le x.val y.val
+  norm_mul_self x := JBAlgebra.norm_mul_self x.val
+  norm_mul_self_le_add x y := JBAlgebra.norm_mul_self_le_add x.val y.val
 
 /-- Canonical unital inclusion `S →+* A` from a closed Jordan subalgebra. -/
 @[expose] def subtype (S : ClosedJordanSubalgebra 𝕜 A) : S →+* A where
@@ -844,20 +848,21 @@ variable {B : Type*} [CStarAlgebra B]
 unital `CStarAlgebra`. -/
 scoped instance CStarSelfAdjoint.instMulSelfAdjoint : Mul (selfAdjoint B) where
   mul x y :=
-    ⟨(1 / 2 : ℝ) • (x.1 * y.1 + y.1 * x.1), by
-      change star ((1 / 2 : ℝ) • (x.1 * y.1 + y.1 * x.1)) =
-        (1 / 2 : ℝ) • (x.1 * y.1 + y.1 * x.1)
-      rw [star_smul, star_trivial, star_add, star_mul, star_mul, x.2.star_eq, y.2.star_eq,
+    ⟨(1 / 2 : ℝ) • (x.val * y.val + y.val * x.val), by
+      change star ((1 / 2 : ℝ) • (x.val * y.val + y.val * x.val)) =
+        (1 / 2 : ℝ) • (x.val * y.val + y.val * x.val)
+      rw [star_smul, star_trivial, star_add, star_mul, star_mul, x.property.star_eq,
+          y.property.star_eq,
         add_comm]⟩
 
 attribute [local instance] CStarSelfAdjoint.instMulSelfAdjoint
 
 private lemma selfAdjoint_mul_val (x y : selfAdjoint B) :
-    (x * y).1 = (1 / 2 : ℝ) • (x.1 * y.1 + y.1 * x.1) := rfl
+    (x * y).val = (1 / 2 : ℝ) • (x.val * y.val + y.val * x.val) := rfl
 
 private lemma selfAdjoint_mul_self_val (x : selfAdjoint B) :
-    (x * x).1 = x.1 * x.1 := by
-  rw [selfAdjoint_mul_val, ← two_smul ℝ (x.1 * x.1), smul_smul]; norm_num
+    (x * x).val = x.val * x.val := by
+  rw [selfAdjoint_mul_val, ← two_smul ℝ (x.val * x.val), smul_smul]; norm_num
 
 /-- The self-adjoint part `selfAdjoint B` of any unital `CStarAlgebra B` (in particular, complex
 Hermitian matrices `selfAdjoint (Matrix (Fin n) (Fin n) ℂ)` and real symmetric matrices
@@ -867,18 +872,18 @@ instance instJBAlgebraSelfAdjoint [PartialOrder B] [StarOrderedRing B] :
     JBAlgebra (selfAdjoint B) where
   mul := (· * ·)
   one_mul x := Subtype.ext <| by
-    rw [selfAdjoint_mul_val, selfAdjoint.val_one, one_mul, mul_one, ← two_smul ℝ x.1, smul_smul]
+    rw [selfAdjoint_mul_val, selfAdjoint.val_one, one_mul, mul_one, ← two_smul ℝ x.val, smul_smul]
     norm_num
   mul_one x := Subtype.ext <| by
-    rw [selfAdjoint_mul_val, selfAdjoint.val_one, mul_one, one_mul, ← two_smul ℝ x.1, smul_smul]
+    rw [selfAdjoint_mul_val, selfAdjoint.val_one, mul_one, one_mul, ← two_smul ℝ x.val, smul_smul]
     norm_num
   left_distrib x y z := Subtype.ext <| by
-    change (1 / 2 : ℝ) • (x.1 * (y.1 + z.1) + (y.1 + z.1) * x.1) =
-      (1 / 2 : ℝ) • (x.1 * y.1 + y.1 * x.1) + (1 / 2 : ℝ) • (x.1 * z.1 + z.1 * x.1)
+    change (1 / 2 : ℝ) • (x.val * (y.val + z.val) + (y.val + z.val) * x.val) =
+      (1 / 2 : ℝ) • (x.val * y.val + y.val * x.val) + (1 / 2 : ℝ) • (x.val * z.val + z.val * x.val)
     rw [mul_add, add_mul, ← smul_add]; congr 1; abel
   right_distrib x y z := Subtype.ext <| by
-    change (1 / 2 : ℝ) • ((x.1 + y.1) * z.1 + z.1 * (x.1 + y.1)) =
-      (1 / 2 : ℝ) • (x.1 * z.1 + z.1 * x.1) + (1 / 2 : ℝ) • (y.1 * z.1 + z.1 * y.1)
+    change (1 / 2 : ℝ) • ((x.val + y.val) * z.val + z.val * (x.val + y.val)) =
+      (1 / 2 : ℝ) • (x.val * z.val + z.val * x.val) + (1 / 2 : ℝ) • (y.val * z.val + z.val * y.val)
     rw [add_mul, mul_add, ← smul_add]; congr 1; abel
   zero_mul x := Subtype.ext <| by simp [selfAdjoint_mul_val]
   mul_zero x := Subtype.ext <| by simp [selfAdjoint_mul_val]
@@ -892,45 +897,48 @@ instance instJBAlgebraSelfAdjoint [PartialOrder B] [StarOrderedRing B] :
   toNormedSpace := inferInstance
   toCompleteSpace := (isClosed_eq continuous_star continuous_id).completeSpace_coe
   smul_comm r x y := Subtype.ext <| by
-    change (r • (x * y)).1 = (x * (r • y)).1
+    change (r • (x * y)).val = (x * (r • y)).val
     rw [selfAdjoint.val_smul, selfAdjoint_mul_val, selfAdjoint_mul_val, selfAdjoint.val_smul,
       mul_smul_comm, smul_mul_assoc, ← smul_add, smul_comm]
   smul_assoc r x y := Subtype.ext <| by
-    change ((r • x) * y).1 = (r • (x * y)).1
+    change ((r • x) * y).val = (r • (x * y)).val
     rw [selfAdjoint_mul_val, selfAdjoint.val_smul, selfAdjoint.val_smul, selfAdjoint_mul_val,
       smul_mul_assoc, mul_smul_comm, ← smul_add, smul_comm]
   lmul_comm_rmul_rmul x y := Subtype.ext <| by
-    change (1 / 2 : ℝ) • ((1 / 2 : ℝ) • (x.1 * y.1 + y.1 * x.1) * (x * x).1 +
-        (x * x).1 * ((1 / 2 : ℝ) • (x.1 * y.1 + y.1 * x.1))) =
-      (1 / 2 : ℝ) • (x.1 * ((1 / 2 : ℝ) • (y.1 * (x * x).1 + (x * x).1 * y.1)) +
-        ((1 / 2 : ℝ) • (y.1 * (x * x).1 + (x * x).1 * y.1)) * x.1)
+    change (1 / 2 : ℝ) • ((1 / 2 : ℝ) • (x.val * y.val + y.val * x.val) * (x * x).val +
+        (x * x).val * ((1 / 2 : ℝ) • (x.val * y.val + y.val * x.val))) =
+      (1 / 2 : ℝ) • (x.val * ((1 / 2 : ℝ) • (y.val * (x * x).val + (x * x).val * y.val)) +
+        ((1 / 2 : ℝ) • (y.val * (x * x).val + (x * x).val * y.val)) * x.val)
     rw [selfAdjoint_mul_self_val, smul_mul_assoc, mul_smul_comm, mul_smul_comm, smul_mul_assoc,
       ← smul_add, ← smul_add]
     congr 2
     simp only [add_mul, mul_add, mul_assoc]
     abel
   norm_mul_le x y := by
-    change ‖(x * y).1‖ ≤ ‖x.1‖ * ‖y.1‖
+    change ‖(x * y).val‖ ≤ ‖x.val‖ * ‖y.val‖
     rw [selfAdjoint_mul_val, norm_smul, Real.norm_of_nonneg (by norm_num)]
     calc
-      (1 / 2 : ℝ) * ‖x.1 * y.1 + y.1 * x.1‖
-          ≤ (1 / 2 : ℝ) * (‖x.1 * y.1‖ + ‖y.1 * x.1‖) :=
+      (1 / 2 : ℝ) * ‖x.val * y.val + y.val * x.val‖
+          ≤ (1 / 2 : ℝ) * (‖x.val * y.val‖ + ‖y.val * x.val‖) :=
             mul_le_mul_of_nonneg_left (norm_add_le _ _) (by norm_num)
-      _ ≤ (1 / 2 : ℝ) * (‖x.1‖ * ‖y.1‖ + ‖y.1‖ * ‖x.1‖) :=
+      _ ≤ (1 / 2 : ℝ) * (‖x.val‖ * ‖y.val‖ + ‖y.val‖ * ‖x.val‖) :=
             mul_le_mul_of_nonneg_left
               (add_le_add (norm_mul_le _ _) (norm_mul_le _ _)) (by norm_num)
-      _ = ‖x.1‖ * ‖y.1‖ := by ring
+      _ = ‖x.val‖ * ‖y.val‖ := by ring
   norm_mul_self x := by
-    change ‖(x * x).1‖ = ‖x.1‖ ^ 2
-    have hxx : (x * x).1 = star x.1 * x.1 := by rw [selfAdjoint_mul_self_val, x.2.star_eq]
+    change ‖(x * x).val‖ = ‖x.val‖ ^ 2
+    have hxx : (x * x).val = star x.val * x.val := by
+        rw [selfAdjoint_mul_self_val, x.property.star_eq]
     rw [hxx, CStarRing.norm_star_mul_self, sq]
   norm_mul_self_le_add x y := by
-    change ‖(x * x).1‖ ≤ ‖(x * x).1 + (y * y).1‖
-    have hxx : (x * x).1 = star x.1 * x.1 := by rw [selfAdjoint_mul_self_val, x.2.star_eq]
-    have hyy : (y * y).1 = star y.1 * y.1 := by rw [selfAdjoint_mul_self_val, y.2.star_eq]
+    change ‖(x * x).val‖ ≤ ‖(x * x).val + (y * y).val‖
+    have hxx : (x * x).val = star x.val * x.val := by
+        rw [selfAdjoint_mul_self_val, x.property.star_eq]
+    have hyy : (y * y).val = star y.val * y.val := by
+        rw [selfAdjoint_mul_self_val, y.property.star_eq]
     rw [hxx, hyy]
     exact CStarAlgebra.norm_le_norm_of_le_of_nonneg
-      (le_add_of_nonneg_right (star_mul_self_nonneg y.1)) (star_mul_self_nonneg x.1)
+      (le_add_of_nonneg_right (star_mul_self_nonneg y.val)) (star_mul_self_nonneg x.val)
 
 end SelfAdjointCStar
 

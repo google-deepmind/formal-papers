@@ -68,6 +68,11 @@ develop:
 * `PaperLib.MeasureTheory.lowerSemicontinuous_lintegral`,
   `PaperLib.MeasureTheory.lowerSemicontinuous_lintegral_mul`,
   `PaperLib.MeasureTheory.continuous_of_lowerSemicontinuous_add`.
+
+## References
+
+* Wolfhard Hansen, *Compactness of integral operators and uniform integrability on measure
+  spaces*, arXiv:2201.09080 (2022) (source licensed under CC BY 4.0).
 -/
 
 open Filter MeasureTheory Set

@@ -36,6 +36,11 @@ probability sandwich, under standard Lean axioms.
   `ProbabilityTheory.MarkJumpProcess.markJumpClockMeasure_hittingTime_le_of_prefix_excursion`,
   `ProbabilityTheory.MarkJumpProcess.exists_excursion_witness_finThree`:
   geometric excursion survival lower bound, one-prefix exit sandwich, and finite-state witness.
+
+## References
+
+* Felipe Penafiel, Kádmo Laxa, *Metastability and phase transition in a social network model
+  with multiple opinions*, arXiv:2607.19651 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -310,10 +315,10 @@ private noncomputable def reachStateOfMarks (u : S) {j : ℕ} (σ : Fin j → ι
   Fin.foldl j (fun st k ↦ M.step (σ k) st) u
 
 private theorem stateAtStep_eq_reachStateOfMarks (u : S) (ω : JumpClockSpace ι) (j : ℕ)
-    (σ : Fin j → ι) (hσ : ∀ k : Fin j, M.markAtStep u ω k.1 = σ k) :
+    (σ : Fin j → ι) (hσ : ∀ k : Fin j, M.markAtStep u ω k.val = σ k) :
     M.stateAtStep u ω j = M.reachStateOfMarks u σ := by
   have hgen : ∀ (m : ℕ) (hm : m ≤ j), M.stateAtStep u ω m =
-      Fin.foldl m (fun st (k : Fin m) ↦ M.step (σ ⟨k.1, k.2.trans_le hm⟩) st) u := by
+      Fin.foldl m (fun st (k : Fin m) ↦ M.step (σ ⟨k.val, k.isLt.trans_le hm⟩) st) u := by
     intro m
     induction m with
     | zero => intro _; simp
@@ -334,12 +339,12 @@ theorem markJumpClockMeasure_totalRate_ge_and_holdAtStep_gt_le (u : S) (j : ℕ)
       ENNReal.ofReal (Real.exp (-Λ * s)) := by
   classical
   let Cσ : (Fin j → ι) → Set (JumpClockSpace ι) := fun σ ↦
-    {ω | ∀ k : Fin j, M.markAtStep u ω k.1 = σ k}
+    {ω | ∀ k : Fin j, M.markAtStep u ω k.val = σ k}
   have hC_pre : ∀ σ : Fin j → ι, IsPrefixMeasurableSet j (Cσ σ) := fun σ ↦ by
-    rw [show Cσ σ = ⋂ k ∈ (Finset.univ : Finset (Fin j)), {ω | M.markAtStep u ω k.1 = σ k} by
+    rw [show Cσ σ = ⋂ k ∈ (Finset.univ : Finset (Fin j)), {ω | M.markAtStep u ω k.val = σ k} by
       ext ω; simp [Cσ]]
     exact isPrefixMeasurableSet_biInter _ fun k _ ↦
-      (M.isPrefixMeasurableSet_step_mark_pred u k.1 (fun _ i ↦ i = σ k)).mono_le k.isLt
+      (M.isPrefixMeasurableSet_step_mark_pred u k.val (fun _ i ↦ i = σ k)).mono_le k.isLt
   have hC_disj : ((Finset.univ : Finset (Fin j → ι)) : Set (Fin j → ι)).PairwiseDisjoint Cσ :=
     fun σ₁ _ σ₂ _ hne ↦ Set.disjoint_left.mpr fun ω h1 h2 ↦ hne (funext fun k ↦
       (h1 k).symm.trans (h2 k))
@@ -355,7 +360,7 @@ theorem markJumpClockMeasure_totalRate_ge_and_holdAtStep_gt_le (u : S) (j : ℕ)
     simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Finset.mem_filter, Finset.mem_univ, true_and,
       Set.mem_inter_iff, Set.mem_preimage, Cσ, Bσ, Fσ, shiftJumpClock_apply, zero_add]
     refine ⟨fun ⟨hΛ, hs'⟩ ↦ ?_, fun ⟨σ, hΛ, hσ, hs'⟩ ↦ ?_⟩
-    · refine ⟨fun k ↦ M.markAtStep u ω k.1, ?_, fun _ ↦ rfl, ?_⟩
+    · refine ⟨fun k ↦ M.markAtStep u ω k.val, ?_, fun _ ↦ rfl, ?_⟩
       · rwa [← M.stateAtStep_eq_reachStateOfMarks u ω j _ fun _ ↦ rfl]
       · rwa [← M.stateAtStep_eq_reachStateOfMarks u ω j _ fun _ ↦ rfl, ← M.holdAtStep_apply]
     · have hst := M.stateAtStep_eq_reachStateOfMarks u ω j σ hσ
@@ -395,7 +400,7 @@ theorem markJumpClockMeasure_totalRate_ge_and_holdAtStep_gt_le (u : S) (j : ℕ)
         ext ω
         simp only [Set.mem_iUnion, Finset.mem_univ, Set.mem_univ, exists_true_left, iff_true, Cσ,
           Set.mem_ofPred_eq]
-        exact ⟨fun k ↦ M.markAtStep u ω k.1, fun _ ↦ rfl⟩
+        exact ⟨fun k ↦ M.markAtStep u ω k.val, fun _ ↦ rfl⟩
       rw [← measure_biUnion_finset hC_disj fun σ _ ↦ (hC_pre σ).measurableSet, huniv, measure_univ]
     _ = ENNReal.ofReal (Real.exp (-Λ * s)) := one_mul _
 
@@ -643,17 +648,17 @@ private theorem avoidWithin_excursion_bound
   · have hKn : K ≤ n := Nat.le_of_not_lt hnK
     let stateOfMarks : (Fin K → ι) → S := fun σ ↦ M.reachStateOfMarks v σ
     let Rσ : (Fin K → ι) → Set (JumpClockSpace ι) := fun σ ↦
-      R_exc v ∩ ⋂ j : Fin K, {ω | M.markAtStep v ω j.1 = σ j}
+      R_exc v ∩ ⋂ j : Fin K, {ω | M.markAtStep v ω j.val = σ j}
     have hR_union : R_exc v = ⋃ σ ∈ (Finset.univ : Finset (Fin K → ι)), Rσ σ := by
       ext ω
       simp only [Set.mem_iUnion, Finset.mem_univ, Set.mem_inter_iff, Set.mem_iInter,
         Set.mem_ofPred_eq, exists_true_left, Rσ]
-      exact ⟨fun h ↦ ⟨fun j ↦ M.markAtStep v ω j.1, h, fun _ ↦ rfl⟩, fun ⟨_, h, _⟩ ↦ h⟩
+      exact ⟨fun h ↦ ⟨fun j ↦ M.markAtStep v ω j.val, h, fun _ ↦ rfl⟩, fun ⟨_, h, _⟩ ↦ h⟩
     have hRσ_pre : ∀ σ, IsPrefixMeasurableSet K (Rσ σ) := fun σ ↦ by
       have hi : IsPrefixMeasurableSet K (⋂ j ∈ (Finset.univ : Finset (Fin K)),
-          {ω : JumpClockSpace ι | M.markAtStep v ω j.1 = σ j}) :=
+          {ω : JumpClockSpace ι | M.markAtStep v ω j.val = σ j}) :=
         isPrefixMeasurableSet_biInter _ fun j _ ↦
-          (M.isPrefixMeasurableSet_step_mark_pred v j.1 (fun _ i ↦ i = σ j)).mono_le j.isLt
+          (M.isPrefixMeasurableSet_step_mark_pred v j.val (fun _ i ↦ i = σ j)).mono_le j.isLt
       simpa [Rσ] using hR_pre.inter hi
     have hdisj_R : ((Finset.univ : Finset (Fin K → ι)) : Set (Fin K → ι)).PairwiseDisjoint Rσ :=
       fun σ₁ _ σ₂ _ hne ↦ Set.disjoint_left.mpr fun ω h1 h2 ↦ hne (funext fun j ↦
@@ -793,7 +798,7 @@ private theorem avoidWithin_step_bound
           Prod.map (fun p ↦ p 0) id
         have hψ : Measurable ψ := (measurable_pi_apply 0).prodMap measurable_id
         have hpre : Measurable fun ω : JumpClockSpace ι ↦ fun j : Fin 1 ↦ ω j :=
-          Measurable.of_eval fun j : Fin 1 ↦ measurable_pi_apply j.1
+          Measurable.of_eval fun j : Fin 1 ↦ measurable_pi_apply j.val
         rw [show φ = ψ ∘ (fun ω ↦ (fun j : Fin 1 ↦ ω j, shiftJumpClock 1 ω)) from rfl,
           ← Measure.map_map hψ (hpre.prodMk (measurable_shiftJumpClock 1)),
           map_prefix_prod_shiftJumpClock (ι := ι) 1,

@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.Quaternion.SliceRegular.Basic
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.Liouville
 
 /-!
@@ -31,6 +32,11 @@ of `PaperLib.Analysis.Quaternion.SliceRegular.Basic`:
   `Quaternion.eqOn_of_isLeftSliceRegularOn_of_eqOn_real`: Identity Principle.
 - `Quaternion.leftSliceRegular_representation_formula`: Gentili--Struppa Representation Formula.
 - `Quaternion.spherical_zeros_dichotomy_of_isLeftSliceRegularOn`: Spherical Zeros Dichotomy.
+
+## References
+
+* Amedeo Altavilla, Samuele Mongodi, *Slice regular functions as covering maps and global
+  $\star$-roots*, arXiv:2109.06920 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

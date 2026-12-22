@@ -8,6 +8,7 @@ import PaperLib.NumberTheory.SelbergClass.HurwitzChebyshev
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.SpecialFunctions.Gamma.Log
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # Kaczorowski–Perelli Classification of Admissible Gamma Factors by Basic Invariants
@@ -33,6 +34,11 @@ $\log\Gamma(\lambda \sigma + \mu)$ along $(0, \infty)$.
 * `SelbergClass.exists_admissible_ne_omega_same_q_hInvariant`,
   `SelbergClass.exists_admissible_ne_q_same_omega_hInvariant`: sharpness witnesses showing that
   neither $\omega^*$ nor $q$ can be omitted from the basic invariant family.
+
+## References
+
+* Jerzy Kaczorowski, Alberto Perelli, *A note on the invariants of the $L$-functions*,
+  arXiv:2603.13889 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -255,15 +261,13 @@ private lemma deriv_deriv_logEval {g : GammaFactor} (hg : g.IsAdmissible) {s : �
   refine ((hasDerivAt_multiset_sum g.factors fun p hp ↦ ?_).const_add _).deriv
   have hre : 0 < ((p.1 : ℂ) * s + p.2).re := by
     simpa using add_pos_of_pos_of_nonneg (mul_pos (hg.scale_pos hp) hs) (hg.shift_re_nonneg hp)
-  have hnz : ∀ k : ℕ, (p.1 : ℂ) * s + p.2 + k ≠ 0 := fun k hk ↦ by
+  have hnz : ∀ k : ℕ, (p.1 : ℂ) * s + p.2 ≠ -(k : ℂ) := fun k hk ↦ by
     have hrem := congr_arg Complex.re hk
-    rw [Complex.add_re, Complex.natCast_re, Complex.zero_re] at hrem
+    rw [Complex.neg_re, Complex.natCast_re] at hrem
     linarith [Nat.cast_nonneg (α := ℝ) k]
   have hdig_deriv : HasDerivAt Complex.digamma (Complex.polygamma 1 ((p.1 : ℂ) * s + p.2))
       ((p.1 : ℂ) * s + p.2) := by
-    rw [Complex.polygamma_one]
-    exact ((Complex.differentiableAt_polygamma 0 hnz).congr_of_eventuallyEq
-      (Eventually.of_forall fun w ↦ (Complex.polygamma_zero w).symm)).hasDerivAt
+    simpa only [Complex.polygamma_zero] using Complex.hasDerivAt_polygamma 0 hnz
   have hlin : HasDerivAt (fun w : ℂ ↦ (p.1 : ℂ) * w + p.2) (p.1 : ℂ) s := by
     simpa using ((hasDerivAt_id' s).const_mul (p.1 : ℂ)).add_const p.2
   exact ((hdig_deriv.comp s hlin).const_mul (p.1 : ℂ)).congr_deriv (by ring)
@@ -288,11 +292,11 @@ private lemma psiKernel_term_comp_mul {lam : ℝ} (hlam : 0 < lam) (mu s : ℂ) 
   have hden_ne' : Complex.exp (-(u : ℂ)) - 1 ≠ 0 := fun h0 ↦ hden_ne (by linear_combination -h0)
   rw [pow_one]
   field_simp [hden_ne, hden_ne']
-  rw [show -((lam : ℂ) * (u : ℂ) * Complex.exp (-((u : ℂ) * mu)) *
-      Complex.exp (-((lam : ℂ) * (u : ℂ) * s)) * (1 - Complex.exp (-(u : ℂ)))) =
-      (lam : ℂ) * (u : ℂ) * (Complex.exp (-(u : ℂ)) - 1) * (Complex.exp (-((u : ℂ) * mu)) *
-        Complex.exp (-((lam : ℂ) * (u : ℂ) * s))) by ring, ← Complex.exp_add]
-  congr 3
+  rw [show -(Complex.exp (-((u : ℂ) * mu)) * Complex.exp (-((lam : ℂ) * (u : ℂ) * s)) *
+      (1 - Complex.exp (-(u : ℂ)))) = (Complex.exp (-(u : ℂ)) - 1) *
+      (Complex.exp (-((u : ℂ) * mu)) * Complex.exp (-((lam : ℂ) * (u : ℂ) * s))) by ring,
+    ← Complex.exp_add]
+  congr 2
   ring
 
 private lemma deriv_deriv_logEval_eq_integral {g : GammaFactor} (hg : g.IsAdmissible) {s : ℂ}
@@ -394,9 +398,10 @@ private lemma tendsto_logGamma_stirling_real {lam : ℝ} (hlam : 0 < lam) (mu : 
       norm_nonneg _) ?_ ((tendsto_const_nhds (x := (2 : ℝ))).div_atTop hz_norm_top))
     filter_upwards [hz_re_pos] with σ hσ
     have hne : z σ ≠ 0 := fun h ↦ by rw [h, Complex.zero_re] at hσ; exact lt_irrefl 0 hσ
-    have hbd := TauCeti.norm_logGamma_sub_stirling_le (half_pos Real.pi_pos) (half_lt_self
-      Real.pi_pos) (by linarith [Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hσ)]) hne
-    rwa [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hbd
+    have hbd := TauCeti.norm_stirlingRemainder_lt_of_re_nonneg hσ.le hne
+    rw [TauCeti.stirlingRemainder_def] at hbd
+    exact hbd.le.trans ((div_le_div_iff₀ (by positivity) (norm_pos_iff.mpr hne)).mpr
+      (by linarith [norm_pos_iff.mpr hne]))
   let φ : ℂ → ℂ := fun w ↦ Complex.log (1 + mu * w)
   have hφ : HasDerivAt φ mu 0 := by
     have h1 : HasDerivAt (fun w : ℂ ↦ 1 + mu * w) mu 0 := by

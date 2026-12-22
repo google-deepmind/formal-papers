@@ -85,6 +85,12 @@ axioms:
     `exists_f2_supersingular_and_ordinary_elliptic_pRank`: the $\mathbb{F}_p$-vector space
     $A(\overline{K})[p]$, the geometric $p$-rank $f(A)$, and concrete supersingular/ordinary
     elliptic witnesses over $\mathbb{F}_2$.
+
+## References
+
+* Gilberto B. Almeida Filho, Saeed Tafazolian, Stéfani C. Vieira, *$a$-Numbers, higher Cartier
+  ranks and maximality of van der Geer-van der Vlugt curves*, arXiv:2610.17476 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -536,10 +542,7 @@ private theorem basis_repr_pow_gen {R : Type u} [CommRing R] (p : ℕ) [Fact p.P
     (i : Fin p) {r : ℕ} (hr : r < p) :
     (basis (R := R) p).repr ((gen (R := R) p) ^ r) i = if i.val = r then 1 else 0 := by
   rw [← basis_apply (R := R) p ⟨r, hr⟩, Module.Basis.repr_self, Finsupp.single_apply]
-  by_cases hir : i.val = r
-  · have hfin : (⟨r, hr⟩ : Fin p) = i := Fin.ext hir.symm
-    simp [hir, hfin]
-  · simp [hir, show (⟨r, hr⟩ : Fin p) ≠ i from fun h ↦ hir (congrArg Fin.val h).symm]
+  simp [Fin.ext_iff]
 
 /-- **Primitive elements of `AlphaP.CoordinateRing p` over a field.** Over a field `K` of prime
 characteristic `p`, every element `z ∈ 𝒪(α_{p, K}) ≅ K[t]/(t^p)` satisfying `ε(z) = 0` and
@@ -958,7 +961,7 @@ instance instModuleZModGeometricPTorsion (p : ℕ) (A : AbelianVariety K) :
     Module (ZMod p) ↥(geometricPTorsion p A) :=
   AddCommGroup.zmodModule fun x ↦ Subtype.ext (by
     rw [AddSubgroup.coe_nsmul, AddSubgroup.coe_zero]
-    exact mem_geometricPTorsion_iff.mp x.2)
+    exact mem_geometricPTorsion_iff.mp x.property)
 
 @[simp, grind =]
 theorem coe_smul_geometricPTorsion {p : ℕ} [NeZero p] {A : AbelianVariety K} (c : ZMod p)
@@ -983,9 +986,10 @@ homomorphism `f : A ⟶ B` of abelian varieties over `K`. -/
 def geometricPTorsionMap (p : ℕ) [Fact p.Prime] {A B : AbelianVariety K} (f : A ⟶ B) :
     ↥(geometricPTorsion p A) →ₗ[ZMod p] ↥(geometricPTorsion p B) :=
   (AddMonoidHom.mk'
-    (fun x ↦ ⟨RationalPoints.map (Hom.baseChange f (AlgebraicClosure K)) x.1, by
-      rw [mem_geometricPTorsion_iff, ← map_nsmul, mem_geometricPTorsion_iff.mp x.2, map_zero]⟩)
-    (fun x y ↦ Subtype.ext (map_add _ x.1 y.1))).toZModLinearMap p
+    (fun x ↦ ⟨RationalPoints.map (Hom.baseChange f (AlgebraicClosure K)) x.val, by
+      rw [mem_geometricPTorsion_iff, ← map_nsmul, mem_geometricPTorsion_iff.mp x.property,
+          map_zero]⟩)
+    (fun x y ↦ Subtype.ext (map_add _ x.val y.val))).toZModLinearMap p
 
 @[simp, grind =]
 theorem coe_geometricPTorsionMap_apply (p : ℕ) [Fact p.Prime] {A B : AbelianVariety K}
@@ -1114,16 +1118,17 @@ def geometricPTorsionProdLinearEquiv (p : ℕ) [Fact p.Prime] (A B : AbelianVari
     ⟨fun x y h ↦ Subtype.ext <|
       (rationalPointsBaseChangeProdAddEquiv A B (AlgebraicClosure K)).injective <|
         Prod.ext
-          (by simpa [rationalPointsBaseChangeProdAddEquiv] using congrArg (fun q ↦ q.1.1) h)
-          (by simpa [rationalPointsBaseChangeProdAddEquiv] using congrArg (fun q ↦ q.2.1) h),
+          (by simpa [rationalPointsBaseChangeProdAddEquiv] using congrArg (fun q ↦ q.1.val) h)
+          (by simpa [rationalPointsBaseChangeProdAddEquiv] using congrArg (fun q ↦ q.2.val) h),
     fun q ↦ by
-      refine ⟨⟨(rationalPointsBaseChangeProdAddEquiv A B (AlgebraicClosure K)).symm (q.1.1, q.2.1),
+      refine ⟨⟨(rationalPointsBaseChangeProdAddEquiv A B (AlgebraicClosure K)).symm
+          (q.1.val, q.2.val),
         by
           rw [mem_geometricPTorsion_iff, ← map_nsmul, Prod.smul_mk,
-            mem_geometricPTorsion_iff.mp q.1.2, mem_geometricPTorsion_iff.mp q.2.2,
+            mem_geometricPTorsion_iff.mp q.1.property, mem_geometricPTorsion_iff.mp q.2.property,
             Prod.mk_zero_zero, map_zero]⟩, ?_⟩
       have hr := (rationalPointsBaseChangeProdAddEquiv A B (AlgebraicClosure K)).apply_symm_apply
-        (q.1.1, q.2.1)
+        (q.1.val, q.2.val)
       exact Prod.ext (Subtype.ext (congrArg Prod.fst hr)) (Subtype.ext (congrArg Prod.snd hr))⟩
 
 @[simp, grind =]
@@ -1192,8 +1197,10 @@ theorem exists_f2_supersingular_and_ordinary_elliptic_pRank :
           calc (1 : L) = (y - (-y - 0 * x - 1)) - (2 : L) * y := by ring
             _ = 0 := by rw [← hy', sub_self, h2L, zero_mul, sub_zero]
         exact False.elim (one_ne_zero h10)
-    have hu := hzero (e_ss u.1) (by rw [← map_nsmul, mem_geometricPTorsion_iff.mp u.2, map_zero])
-    have hv := hzero (e_ss v.1) (by rw [← map_nsmul, mem_geometricPTorsion_iff.mp v.2, map_zero])
+    have hu := hzero (e_ss u.val)
+        (by rw [← map_nsmul, mem_geometricPTorsion_iff.mp u.property, map_zero])
+    have hv := hzero (e_ss v.val)
+        (by rw [← map_nsmul, mem_geometricPTorsion_iff.mp v.property, map_zero])
     exact hu.trans hv.symm
   have hpRank_ss : pRank 2 E_ss = 0 := by
     rw [pRank_def]
@@ -1254,8 +1261,8 @@ theorem exists_f2_supersingular_and_ordinary_elliptic_pRank :
     nomatch hP0
   have hspan_ord : ∀ w : geometricPTorsion 2 E_ord, ∃ c : ZMod 2, c • v₀ = w := by
     intro w
-    rcases hclass_ord (e_ord w.1)
-      (by rw [← map_nsmul, mem_geometricPTorsion_iff.mp w.2, map_zero]) with hw0 | hwP
+    rcases hclass_ord (e_ord w.val)
+      (by rw [← map_nsmul, mem_geometricPTorsion_iff.mp w.property, map_zero]) with hw0 | hwP
     · refine ⟨0, Subtype.ext ?_⟩
       rw [zero_smul, AddSubgroup.coe_zero]
       exact e_ord.injective (by simpa using hw0.symm)

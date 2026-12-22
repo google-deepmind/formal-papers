@@ -5,12 +5,12 @@ public import TauCeti.Algebra.Star.PartialIsometry
 public import TauCeti.Analysis.Fredholm.Basic
 public import TauCeti.NoncommutativeGeometry.FredholmModule.Basic
 
-import PaperLib.Analysis.KasparovAssembly.IndexPairing.Toeplitz
 import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 import TauCeti.Analysis.Fredholm.CompactPerturbation
 import TauCeti.Analysis.Fredholm.Prod
 import TauCeti.Analysis.InnerProductSpace.PartialIsometry
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.IdempotentRange
 
 /-!
 # Even Chiral Off-Diagonal Fredholm Index Pairing
@@ -71,17 +71,11 @@ private def orthoRangeEquiv {H : Type*} [NormedAddCommGroup H] [NormedSpace ℂ 
       LinearMap.range (P : H →ₗ[ℂ] H) × LinearMap.range (Q : H →ₗ[ℂ] H) :=
   let RP := LinearMap.range (P : H →ₗ[ℂ] H); let RQ := LinearMap.range (Q : H →ₗ[ℂ] H)
   let RR := LinearMap.range (R : H →ₗ[ℂ] H)
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (((P.codRestrict RP (fun x ↦ ⟨x, rfl⟩)).comp RR.subtypeL).prod
       ((Q.codRestrict RQ (fun x ↦ ⟨x, rfl⟩)).comp RR.subtypeL))
     ((R.codRestrict RR (fun x ↦ ⟨x, rfl⟩)).comp (RP.subtypeL.coprod RQ.subtypeL))
-    (fun z ↦ Subtype.ext <| by
-      have hR_idem : IsIdempotentElem R := hR ▸ hP.add hQ (by rw [hPQ, hQP, add_zero])
-      have hRz : P (z : H) + Q (z : H) = (z : H) := by
-        simpa only [hR, add_apply] using IsIdempotentElem.apply_coe_range hR_idem z
-      change R (P (z : H) + Q (z : H)) = (z : H)
-      rw [hRz, IsIdempotentElem.apply_coe_range hR_idem z])
-    (fun ⟨x, y⟩ ↦ by
+    (ContinuousLinearMap.ext fun ⟨x, y⟩ ↦ by
       have hPx := IsIdempotentElem.apply_coe_range hP x
       have hQy := IsIdempotentElem.apply_coe_range hQ y
       have hPy : P (y : H) = 0 := by rw [← hQy, ← mul_apply_eq_comp, hPQ, zero_apply]
@@ -91,6 +85,12 @@ private def orthoRangeEquiv {H : Type*} [NormedAddCommGroup H] [NormedSpace ℂ 
       refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
       · change P (R ((x : H) + (y : H))) = (x : H); rw [hsum, map_add, hPx, hPy, add_zero]
       · change Q (R ((x : H) + (y : H))) = (y : H); rw [hsum, map_add, hQx, hQy, zero_add])
+    (ContinuousLinearMap.ext fun z ↦ Subtype.ext <| by
+      have hR_idem : IsIdempotentElem R := hR ▸ hP.add hQ (by rw [hPQ, hQP, add_zero])
+      have hRz : P (z : H) + Q (z : H) = (z : H) := by
+        simpa only [hR, add_apply] using IsIdempotentElem.apply_coe_range hR_idem z
+      change R (P (z : H) + Q (z : H)) = (z : H)
+      rw [hRz, IsIdempotentElem.apply_coe_range hR_idem z])
 
 private lemma coe_orthoRangeEquiv_fst {H : Type*} [NormedAddCommGroup H] [NormedSpace ℂ H]
     {R P Q : H →L[ℂ] H} (hR : R = P + Q) (hP : IsIdempotentElem P) (hQ : IsIdempotentElem Q)
@@ -109,10 +109,11 @@ private def rangeEquivOfMutualInverse {H H' : Type*} [NormedAddCommGroup H] [Nor
       LinearMap.range (P : H →ₗ[ℂ] H)) (hleft : ∀ x : LinearMap.range (P : H →ₗ[ℂ] H), W' (W x) = x)
     (hright : ∀ y : LinearMap.range (Q : H' →ₗ[ℂ] H'), W (W' y) = y) :
     LinearMap.range (P : H →ₗ[ℂ] H) ≃L[ℂ] LinearMap.range (Q : H' →ₗ[ℂ] H') :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     ((W.comp (LinearMap.range (P : H →ₗ[ℂ] H)).subtypeL).codRestrict _ hWP)
     ((W'.comp (LinearMap.range (Q : H' →ₗ[ℂ] H')).subtypeL).codRestrict _ hW'Q)
-    (fun x ↦ Subtype.ext (hleft x)) (fun y ↦ Subtype.ext (hright y))
+    (ContinuousLinearMap.ext fun y ↦ Subtype.ext (hright y))
+    (ContinuousLinearMap.ext fun x ↦ Subtype.ext (hleft x))
 
 @[local simp] private lemma coe_rangeEquivOfMutualInverse_apply {H H' : Type*}
     [NormedAddCommGroup H] [NormedSpace ℂ H] [NormedAddCommGroup H'] [NormedSpace ℂ H']
@@ -298,24 +299,24 @@ theorem evenIndexPairing_def (M : EvenFredholmModule A H) (p : A) :
 /-- For a self-adjoint projection `p`, `M.repPosProj p` is a self-adjoint projection. -/
 theorem isStarProjection_repPosProj (M : EvenFredholmModule A H) {p : A} (hp : IsStarProjection p) :
     IsStarProjection (M.repPosProj p) :=
-  (M.isStarProjection_rep hp).mul M.isStarProjection_posGradingProj
+  (hp.map M.rep).mul M.isStarProjection_posGradingProj
     (M.commute_posGradingProj_rep p).symm
 
 /-- For a self-adjoint projection `p`, `M.repNegProj p` is a self-adjoint projection. -/
 theorem isStarProjection_repNegProj (M : EvenFredholmModule A H) {p : A} (hp : IsStarProjection p) :
     IsStarProjection (M.repNegProj p) :=
-  (M.isStarProjection_rep hp).mul M.isStarProjection_negGradingProj
+  (hp.map M.rep).mul M.isStarProjection_negGradingProj
     (M.commute_negGradingProj_rep p).symm
 
 /-- The positive graded subspace `M.posSubspace p` is complete for any projection `p`. -/
 theorem completeSpace_posSubspace (M : EvenFredholmModule A H) {p : A} (hp : IsStarProjection p) :
-  CompleteSpace (M.posSubspace p) := completeSpace_range_of_isStarProjection _
-  (M.isStarProjection_repPosProj hp)
+    CompleteSpace (M.posSubspace p) :=
+  (M.isStarProjection_repPosProj hp).isIdempotentElem.completeSpace_range
 
 /-- The negative graded subspace `M.negSubspace p` is complete for any projection `p`. -/
 theorem completeSpace_negSubspace (M : EvenFredholmModule A H) {p : A} (hp : IsStarProjection p) :
-  CompleteSpace (M.negSubspace p) := completeSpace_range_of_isStarProjection _
-  (M.isStarProjection_repNegProj hp)
+    CompleteSpace (M.negSubspace p) :=
+  (M.isStarProjection_repNegProj hp).isIdempotentElem.completeSpace_range
 
 /-- Adjoint duality $(D_p^+)^\dagger = D_p^-$ for any self-adjoint projection $p \in A$. -/
 theorem adjoint_chiralPlus (M : EvenFredholmModule A H) {p : A} (hp : IsStarProjection p) :
@@ -339,18 +340,20 @@ private lemma isCompactOperator_chiral_comp_sub_one (M : EvenFredholmModule A H)
       LinearMap.range ((M.rep p * G₁ : H →L[ℂ] H) : H →ₗ[ℂ] H)}
     (hT : ∀ x, (T x : H) = (M.rep p * G₁) (M.operator ((M.rep p * G₂) (M.operator x)))) :
     IsCompactOperator ⇑(T - 1) := by
+  let U := LinearMap.range ((M.rep p * G₁ : H →L[ℂ] H) : H →ₗ[ℂ] H)
   set K : H →L[ℂ] H := (-(M.operator * (M.operator * M.rep p - M.rep p * M.operator) * M.rep p) +
     (M.operator * M.operator - 1) * M.rep p) * G₁
-  have heq : T - 1 = toeplitzCompress (M.rep p * G₁) K := by
+  have heq : T - 1 =
+      ((M.rep p * G₁).codRestrict U (fun x ↦ ⟨x, rfl⟩)).comp (K.comp U.subtypeL) := by
     ext x
     have hid := DFunLike.congr_fun
       (chiral_defect_identity (by rw [← map_mul, hp.isIdempotentElem.eq]) hG₁ hc₁ hFG) (x : H)
     have hx : M.rep p (G₁ x) = (x : H) := IsIdempotentElem.apply_coe_range hP₁ x
     simp only [sub_apply, mul_apply_eq_comp] at hid; rw [hx] at hid
-    rw [coe_toeplitzCompress_apply]
-    simpa only [sub_apply, one_apply_eq_self, Submodule.coe_sub, hT, K, mul_apply_eq_comp] using hid
+    change (T x : H) - (x : H) = (M.rep p * G₁) (K (x : H))
+    simpa only [hT, K, mul_apply_eq_comp] using hid
   rw [heq]
-  exact isCompactOperator_toeplitzCompress hP₁ ((((((M.isCompactOperator_commutator p).mul_left
+  exact isCompactOperator_proj_sandwich U hP₁ ((((((M.isCompactOperator_commutator p).mul_left
     M.operator).mul_right (M.rep p)).neg).add (M.isCompactOperator_mul_self_sub_one_mul
     p)).mul_right _)
 
@@ -617,7 +620,7 @@ theorem evenIndexPairing_eq_of_partialIsometry (M : EvenFredholmModule A H) {v p
   have hWQ : W * W' = M.rep q := by simp only [W', W, ← map_star, ← map_mul, hvq]
   have hW_pi : W.IsPartialIsometry := by
     rw [isPartialIsometry_iff_isStarProjection_adjoint_comp_self, ← star_eq_adjoint, ← mul_def]
-    exact hWP ▸ M.isStarProjection_rep hp
+    exact hWP ▸ hp.map M.rep
   have hQ_proj : IsStarProjection (M.rep q) := by
     rw [← hWQ]; simpa only [W', mul_def, star_eq_adjoint] using hW_pi.isStarProjection_comp_adjoint
   have hQ_pos : IsStarProjection (M.repPosProj q) := repPosProj_def M q ▸
@@ -625,8 +628,8 @@ theorem evenIndexPairing_eq_of_partialIsometry (M : EvenFredholmModule A H) {v p
   have hQ_neg : IsStarProjection (M.repNegProj q) := repNegProj_def M q ▸
     hQ_proj.mul M.isStarProjection_negGradingProj (M.commute_negGradingProj_rep q).symm
   let _ := M.completeSpace_posSubspace hp
-  let _ := completeSpace_range_of_isStarProjection _ hQ_neg
-  have hW_starpi := isPartialIsometry_iff_starMul.mp hW_pi
+  let _ := hQ_neg.isIdempotentElem.completeSpace_range
+  have hW_starpi := isPartialIsometry_iff_isStarPartialIsometry.mp hW_pi
   have hWWW : W * W' * W = W := hW_starpi.mul_star_mul_self
   have hW'WW' : W' * W * W' = W' := by simpa [star_star] using hW_starpi.star.mul_star_mul_self
   have hint {G : H →L[ℂ] H} (hc : ∀ a, G * M.rep a = M.rep a * G) : (M.rep q * G) * W = W * (M.rep p
@@ -667,9 +670,9 @@ theorem evenIndexPairing_eq_of_partialIsometry (M : EvenFredholmModule A H) {v p
     isCompactOperator_proj_sandwich (M.posSubspace p) hQ_neg.isIdempotentElem
     (M.isCompactOperator_commutator v))
 
-/-- Partial-isometry invariance (`TauCeti.IsPartialIsometry` form) for $v^* v = p, v v^* = q$. -/
+/-- Partial-isometry invariance (`IsStarPartialIsometry` form) for $v^* v = p, v v^* = q$. -/
 theorem evenIndexPairing_eq_of_isPartialIsometry (M : EvenFredholmModule A H) {v p q : A} (hv :
-  TauCeti.IsPartialIsometry v) (hvp : star v * v = p) (hvq : v * star v = q) : M.evenIndexPairing p
+  IsStarPartialIsometry v) (hvp : star v * v = p) (hvq : v * star v = q) : M.evenIndexPairing p
   = M.evenIndexPairing q := M.evenIndexPairing_eq_of_partialIsometry (hvp ▸
   hv.isStarProjection_star_mul_self.isIdempotentElem) hvp hvq
 

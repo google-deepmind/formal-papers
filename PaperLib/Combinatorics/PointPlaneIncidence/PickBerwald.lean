@@ -11,7 +11,12 @@ import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.RingTheory.Polynomial.GaussLemma
 import Mathlib.RingTheory.UniqueFactorizationDomain.Basic
 import Mathlib.Tactic
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 /-!
@@ -136,7 +141,7 @@ private lemma X2_dvd_of_evalZ_zero_eqMod {K : Type*} [CommRing K] {e : ℕ}
             · intro heq
               have h0' := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) heq
               have h1' := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) heq
-              simp only [m2_def, Finsupp.add_apply, Finsupp.single_eq_same,
+              simp only [m2_def, add_apply, Finsupp.single_eq_same,
                 Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1),
                 Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0),
                 add_zero, zero_add] at h0' h1'
@@ -149,7 +154,7 @@ private lemma X2_dvd_of_evalZ_zero_eqMod {K : Type*} [CommRing K] {e : ℕ}
             · intro h; rw [h]
           by_cases heq : v = u
           · subst heq; simp
-          · simp [heq, show m2 (v 0) (v 1) ≠ m2 (u 0) (u 1) from fun h ↦ heq (hiff.mp h)]
+          · simp [heq, show m2 (u 0) (u 1) ≠ m2 (v 0) (v 1) from fun h ↦ heq (hiff.mp h.symm)]
         · rw [zero_pow hv2, mul_zero, mul_zero]
           have hvne : v ≠ u := fun h ↦ hv2 (h ▸ hu20)
           simp [hvne]
@@ -295,21 +300,21 @@ public theorem not_dvd_surfABC_of_irreducible {K : Type*} [Field K] [IsAlgClosed
   rw [hsub] at hQ20 hQ11 hQ02
   have hfe : EqMod e f 0 := by
     intro s hs
-    simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+    simp only [AddMonoidAlgebra.coeff_zero, zero_apply]
     by_cases h1 : s 0 + s 1 ≤ 1
     · simpa using hf1 s h1
     · have hs_eq : s = m2 (s 0) (s 1) := by ext i; fin_cases i <;> simp [m2_def]
       by_cases ha : 2 ≤ s 0
       · have hq := hQ20 (m2 (s 0 - 2) (s 1)) (by simp [m2_def]; omega)
         rw [coeff_graphQ20, Nat.sub_add_cancel ha] at hq
-        simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hq
+        simp only [AddMonoidAlgebra.coeff_zero, zero_apply] at hq
         rw [hs_eq]
         exact (mul_eq_zero.mp hq).resolve_left
           (choose_two_ne_zero ha (hchar.imp id fun h ↦ by omega))
       · by_cases hb : 2 ≤ s 1
         · have hq := hQ02 (m2 (s 0) (s 1 - 2)) (by simp [m2_def]; omega)
           rw [coeff_graphQ02, Nat.sub_add_cancel hb] at hq
-          simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hq
+          simp only [AddMonoidAlgebra.coeff_zero, zero_apply] at hq
           rw [hs_eq]
           exact (mul_eq_zero.mp hq).resolve_left
             (choose_two_ne_zero hb (hchar.imp id fun h ↦ by omega))
@@ -481,7 +486,7 @@ private lemma eqMod_eval₂_of_coeff_zero {K : Type*} [CommRing K] {N : ℕ}
   rw [MvPolynomial.eval₂_sum]
   intro s hs
   rw [MvPolynomial.coeff_sum]
-  simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+  simp only [AddMonoidAlgebra.coeff_zero, zero_apply]
   exact Finset.sum_eq_zero fun u hu ↦ by simpa using hterm u hu s hs
 
 private lemma evalZ_xyMat {K : Type*} [CommRing K] (p q r s : K)
@@ -563,7 +568,7 @@ private lemma irreducible_quadric_xy_zw {K : Type*} [Field K] :
       by_contra hlt
       have hu0 : u 0 = 0 := by omega
       have hcoeff := congrArg (fun P ↦ P.coeff u) hπs0
-      rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hcoeff
+      rw [AddMonoidAlgebra.coeff_zero, zero_apply] at hcoeff
       have hcalc : (π s).coeff u = s.coeff u := by
         conv_lhs => rw [s.as_sum]
         rw [map_sum, MvPolynomial.coeff_sum]
@@ -587,7 +592,7 @@ private lemma irreducible_quadric_xy_zw {K : Type*} [Field K] :
             rw [hm, MvPolynomial.coeff_monomial]
             by_cases heq : v = u
             · subst heq; simp
-            · simp [heq]
+            · simp [heq, Ne.symm heq]
           · rw [zero_pow hv0, zero_mul, zero_mul, mul_zero]
             have hne' : v ≠ u := fun h ↦ hv0 (h ▸ hu0)
             simp [hne']
@@ -657,7 +662,7 @@ private lemma coeff_X0_mul_X1 {K : Type*} [CommRing K] (a b : ℕ) :
     · rintro ⟨rfl, rfl⟩; rfl
   by_cases hab : a = 1 ∧ b = 1
   · simp [hab, hiff.mpr hab]
-  · simp [hab, show m2 1 1 ≠ m2 a b from fun h ↦ hab (hiff.mp h)]
+  · simp [hab, show m2 a b ≠ m2 1 1 from fun h ↦ hab (hiff.mp h.symm)]
 
 private lemma graphQ30_Q03_eqMod_zero_of_xy {K : Type*} [Field K] {e N M : ℕ}
     (hMN : M + 3 ≤ N)
@@ -698,7 +703,7 @@ private lemma graphQ30_Q03_eqMod_zero_of_xy {K : Type*} [Field K] {e N M : ℕ}
         have h1 := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) h
         exact ⟨by simpa [m2_def] using h0, by simpa [m2_def] using h1⟩
       have hnot11 : ¬ (s 0 + 1 = 1 ∧ s 1 + 1 = 1) := fun h ↦ hs0 ⟨by omega, by omega⟩
-      simp only [hnot11, ↓reduceIte, mul_zero, MvPolynomial.coeff_one, Ne.symm hne]
+      simp only [hnot11, ↓reduceIte, mul_zero, MvPolynomial.coeff_one, hne]
   have hB2_AC : EqMod M (graphQ11 f ^ 2 - graphQ20 f * graphQ02 f) 1 := by
     have h1 := eqMod_pow hQ11 2
     have h2 := eqMod_mul hQ20 hQ02
@@ -762,7 +767,7 @@ private lemma eqMod_cubic_xy_low {K : Type*} [CommRing K] (c : K) (i j : ℕ) (h
     have h0 := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) h
     have h1 := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) h
     simp [m2_def] at h0 h1; omega
-  simp [hne]
+  simp [hne.symm]
 
 private lemma evalZ_xy_eq_zero_of_eqMod {K : Type*} [CommRing K] {e : ℕ}
     {g : MvPolynomial (Fin 4) K} (hg : g.IsHomogeneous e)
@@ -770,7 +775,7 @@ private lemma evalZ_xy_eq_zero_of_eqMod {K : Type*} [CommRing K] {e : ℕ}
     evalZ (MvPolynomial.X 0 * MvPolynomial.X 1) g = 0 := by
   apply MvPolynomial.ext
   intro s
-  simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+  simp only [AddMonoidAlgebra.coeff_zero, zero_apply]
   by_cases hs : s 0 + s 1 ≤ 2 * e
   · simpa using h0 s hs
   · conv_lhs => rw [g.as_sum]
@@ -797,7 +802,7 @@ private lemma evalZ_xy_eq_zero_of_eqMod {K : Type*} [CommRing K] {e : ℕ}
       have h0' := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) h
       have h1' := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) h
       simp [m2_def] at h0' h1'; omega
-    simp [hne]
+    simp [hne.symm]
 
 /-- **Case B (Pick–Berwald / Salmon–Cayley non-vanishing)**: on an irreducible homogeneous surface
 `V(g)` of degree `e ≥ 3` (with `p = 0 ∨ 10 * e < p`, `∂₂ g ≠ 0`, and `¬ g ∣ surfDisc g`), `g`
@@ -936,7 +941,7 @@ public theorem not_dvd_surfMinors_of_irreducible {K : Type*} [Field K] [IsAlgClo
           refine congrArg (fun m ↦ MvPolynomial.monomial m c) ?_
           ext i; fin_cases i <;> simp [m2_def]
         rw [hm20, hm11, hm02, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add,
-          Finsupp.add_apply, Finsupp.add_apply, MvPolynomial.coeff_monomial,
+          add_apply, add_apply, MvPolynomial.coeff_monomial,
           MvPolynomial.coeff_monomial, MvPolynomial.coeff_monomial]
         have hn1 : m2 2 0 ≠ s := fun h ↦ by
           have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp [m2_def] at this; omega
@@ -945,7 +950,7 @@ public theorem not_dvd_surfMinors_of_irreducible {K : Type*} [Field K] [IsAlgClo
           have h1' := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp [m2_def] at h0 h1'; omega
         have hn3 : m2 0 2 ≠ s := fun h ↦ by
           have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp [m2_def] at this; omega
-        simp [hn1, hn2, hn3]
+        simp [hn1.symm, hn2.symm, hn3.symm]
       rw [h0]; simp
     · have hs_eq : s = m2 (s 0) (s 1) := by ext i; fin_cases i <;> simp [m2_def]
       have hm20 : MvPolynomial.C a * MvPolynomial.X (0 : Fin 2) ^ 2 =
@@ -963,22 +968,22 @@ public theorem not_dvd_surfMinors_of_irreducible {K : Type*} [Field K] [IsAlgClo
         refine congrArg (fun m ↦ MvPolynomial.monomial m c) ?_
         ext i; fin_cases i <;> simp [m2_def]
       rw [hm20, hm11, hm02, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add,
-        Finsupp.add_apply, Finsupp.add_apply, MvPolynomial.coeff_monomial,
+        add_apply, add_apply, MvPolynomial.coeff_monomial,
         MvPolynomial.coeff_monomial, MvPolynomial.coeff_monomial]
       have hcases : (s 0 = 2 ∧ s 1 = 0) ∨ (s 0 = 1 ∧ s 1 = 1) ∨ (s 0 = 0 ∧ s 1 = 2) := by omega
       rcases hcases with ⟨h0, h1'⟩ | ⟨h0, h1'⟩ | ⟨h0, h1'⟩
       · have hs' : s = m2 2 0 := by rw [hs_eq, h0, h1']
         rw [hs']
-        simp [a, m2_ne (Or.inl (by omega) : 1 ≠ 2 ∨ 1 ≠ 0),
-          m2_ne (Or.inl (by omega) : 0 ≠ 2 ∨ 2 ≠ 0)]
+        simp [a, m2_ne (Or.inl (by omega) : 2 ≠ 1 ∨ 0 ≠ 1),
+          m2_ne (Or.inl (by omega) : 2 ≠ 0 ∨ 0 ≠ 2)]
       · have hs' : s = m2 1 1 := by rw [hs_eq, h0, h1']
         rw [hs']
-        simp [b, m2_ne (Or.inl (by omega) : 2 ≠ 1 ∨ 0 ≠ 1),
-          m2_ne (Or.inl (by omega) : 0 ≠ 1 ∨ 2 ≠ 1)]
+        simp [b, m2_ne (Or.inl (by omega) : 1 ≠ 2 ∨ 1 ≠ 0),
+          m2_ne (Or.inl (by omega) : 1 ≠ 0 ∨ 1 ≠ 2)]
       · have hs' : s = m2 0 2 := by rw [hs_eq, h0, h1']
         rw [hs']
-        simp [c, m2_ne (Or.inl (by omega) : 2 ≠ 0 ∨ 0 ≠ 2),
-          m2_ne (Or.inl (by omega) : 1 ≠ 0 ∨ 1 ≠ 2)]
+        simp [c, m2_ne (Or.inl (by omega) : 0 ≠ 2 ∨ 2 ≠ 0),
+          m2_ne (Or.inl (by omega) : 0 ≠ 1 ∨ 2 ≠ 1)]
   have hf₃_xy2 : EqMod 2 f₃ (MvPolynomial.X 0 * MvPolynomial.X 1) := by
     have hev := eqMod_eval₂_of_coeff_zero hv₃0 hv₃1 hf₃_eq2
     have hdiag : MvPolynomial.eval₂ MvPolynomial.C v₃
@@ -1031,7 +1036,7 @@ public theorem not_dvd_surfMinors_of_irreducible {K : Type*} [Field K] [IsAlgClo
       rw [mul_assoc, MvPolynomial.X, MvPolynomial.X_pow_eq_monomial,
         MvPolynomial.monomial_mul_monomial, mul_one, MvPolynomial.C_mul_monomial, mul_one]; rfl
     rw [hm21, hm12, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add,
-      Finsupp.add_apply, Finsupp.add_apply,
+      add_apply, add_apply,
       MvPolynomial.coeff_monomial, MvPolynomial.coeff_monomial]
     by_cases h2 : s 0 + s 1 ≤ 2
     · have hn1 : m2 2 1 ≠ s := fun h ↦ by
@@ -1040,7 +1045,7 @@ public theorem not_dvd_surfMinors_of_irreducible {K : Type*} [Field K] [IsAlgClo
       have hn2 : m2 1 2 ≠ s := fun h ↦ by
         have h0 := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) h
         have h1' := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp [m2_def] at h0 h1'; omega
-      simp [hn1, hn2, hf₃_xy2 s h2]
+      simp [hn1.symm, hn2.symm, hf₃_xy2 s h2]
     · have hs_eq : s = m2 (s 0) (s 1) := by ext i; fin_cases i <;> simp [m2_def]
       have hxy0 : (MvPolynomial.X (0 : Fin 2) * MvPolynomial.X 1 :
           MvPolynomial (Fin 2) K).coeff s = 0 := by
@@ -1051,14 +1056,14 @@ public theorem not_dvd_surfMinors_of_irreducible {K : Type*} [Field K] [IsAlgClo
       rcases hcases with ⟨h0, h1'⟩ | ⟨h0, h1'⟩ | ⟨h0, h1'⟩ | ⟨h0, h1'⟩
       · have hs' : s = m2 3 0 := by rw [hs_eq, h0, h1']
         rw [hs', hf₃_30]
-        simp [m2_ne (Or.inl (by omega) : 2 ≠ 3 ∨ 1 ≠ 0), m2_ne (Or.inl (by omega) : 1 ≠ 3 ∨ 2 ≠ 0)]
+        simp [m2_ne (Or.inl (by omega) : 3 ≠ 2 ∨ 0 ≠ 1), m2_ne (Or.inl (by omega) : 3 ≠ 1 ∨ 0 ≠ 2)]
       · have hs' : s = m2 2 1 := by rw [hs_eq, h0, h1']
-        rw [hs']; simp [c21, m2_ne (Or.inl (by omega) : 1 ≠ 2 ∨ 2 ≠ 1)]
+        rw [hs']; simp [c21, m2_ne (Or.inl (by omega) : 2 ≠ 1 ∨ 1 ≠ 2)]
       · have hs' : s = m2 1 2 := by rw [hs_eq, h0, h1']
-        rw [hs']; simp [c12, m2_ne (Or.inl (by omega) : 2 ≠ 1 ∨ 1 ≠ 2)]
+        rw [hs']; simp [c12, m2_ne (Or.inl (by omega) : 1 ≠ 2 ∨ 2 ≠ 1)]
       · have hs' : s = m2 0 3 := by rw [hs_eq, h0, h1']
         rw [hs', hf₃_03]
-        simp [m2_ne (Or.inl (by omega) : 2 ≠ 0 ∨ 1 ≠ 3), m2_ne (Or.inl (by omega) : 1 ≠ 0 ∨ 2 ≠ 3)]
+        simp [m2_ne (Or.inl (by omega) : 0 ≠ 2 ∨ 3 ≠ 1), m2_ne (Or.inl (by omega) : 0 ≠ 1 ∨ 3 ≠ 2)]
   let T₄ := shearMat c21 c12 0
   have hT₄ : IsUnit T₄.det := by rw [det_shearMat]; exact isUnit_one
   let g₄ := MvPolynomial.linearSubst T₄ g₃
@@ -1161,7 +1166,7 @@ public theorem not_dvd_surfMinors_of_irreducible {K : Type*} [Field K] [IsAlgClo
   have hf₄_40 : f₄.coeff (m2 4 0) = 0 := by
     have h := hQ30_4 (m2 1 0) (by simp [m2_def])
     rw [coeff_graphQ30] at h
-    simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at h
+    simp only [AddMonoidAlgebra.coeff_zero, zero_apply] at h
     exact (mul_eq_zero.mp h).resolve_left
       (choose_three_ne_zero (a := 4) (by omega) (hchar.imp id fun h' ↦ by omega))
   have hf₄_31 : f₄.coeff (m2 3 1) = 0 := by
@@ -1173,7 +1178,7 @@ public theorem not_dvd_surfMinors_of_irreducible {K : Type*} [Field K] [IsAlgClo
   have hf₄_04 : f₄.coeff (m2 0 4) = 0 := by
     have h := hQ03_4 (m2 0 1) (by simp [m2_def])
     rw [coeff_graphQ03] at h
-    simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at h
+    simp only [AddMonoidAlgebra.coeff_zero, zero_apply] at h
     exact (mul_eq_zero.mp h).resolve_left
       (choose_three_ne_zero (a := 4) (by omega) (hchar.imp id fun h' ↦ by omega))
   set c22 := f₄.coeff (m2 2 2)
@@ -1184,12 +1189,12 @@ public theorem not_dvd_surfMinors_of_irreducible {K : Type*} [Field K] [IsAlgClo
         MvPolynomial.monomial (m2 2 2) c22 := by
       rw [mul_assoc, MvPolynomial.X_pow_eq_monomial, MvPolynomial.X_pow_eq_monomial,
         MvPolynomial.monomial_mul_monomial, mul_one, MvPolynomial.C_mul_monomial, mul_one]; rfl
-    rw [hm22, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_monomial]
+    rw [hm22, AddMonoidAlgebra.coeff_add, add_apply, MvPolynomial.coeff_monomial]
     by_cases h3 : s 0 + s 1 ≤ 3
     · have hn : m2 2 2 ≠ s := fun h ↦ by
         have h0 := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) h
         have h1' := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp [m2_def] at h0 h1'; omega
-      simp [hn, hf₄_xy3 s h3]
+      simp [hn.symm, hf₄_xy3 s h3]
     · have hs_eq : s = m2 (s 0) (s 1) := by ext i; fin_cases i <;> simp [m2_def]
       have hxy0 : (MvPolynomial.X (0 : Fin 2) * MvPolynomial.X 1 :
           MvPolynomial (Fin 2) K).coeff s = 0 := by
@@ -1198,11 +1203,11 @@ public theorem not_dvd_surfMinors_of_irreducible {K : Type*} [Field K] [IsAlgClo
       have hcases : (s 0 = 4 ∧ s 1 = 0) ∨ (s 0 = 3 ∧ s 1 = 1) ∨ (s 0 = 2 ∧ s 1 = 2) ∨
           (s 0 = 1 ∧ s 1 = 3) ∨ (s 0 = 0 ∧ s 1 = 4) := by omega
       rcases hcases with ⟨h0, h1'⟩ | ⟨h0, h1'⟩ | ⟨h0, h1'⟩ | ⟨h0, h1'⟩ | ⟨h0, h1'⟩
-      · rw [hs_eq, h0, h1', hf₄_40]; simp [m2_ne (Or.inl (by omega) : 2 ≠ 4 ∨ 2 ≠ 0)]
-      · rw [hs_eq, h0, h1', hf₄_31]; simp [m2_ne (Or.inl (by omega) : 2 ≠ 3 ∨ 2 ≠ 1)]
+      · rw [hs_eq, h0, h1', hf₄_40]; simp [m2_ne (Or.inl (by omega) : 4 ≠ 2 ∨ 0 ≠ 2)]
+      · rw [hs_eq, h0, h1', hf₄_31]; simp [m2_ne (Or.inl (by omega) : 3 ≠ 2 ∨ 1 ≠ 2)]
       · rw [hs_eq, h0, h1']; simp [c22]
-      · rw [hs_eq, h0, h1', hf₄_13]; simp [m2_ne (Or.inl (by omega) : 2 ≠ 1 ∨ 2 ≠ 3)]
-      · rw [hs_eq, h0, h1', hf₄_04]; simp [m2_ne (Or.inl (by omega) : 2 ≠ 0 ∨ 2 ≠ 4)]
+      · rw [hs_eq, h0, h1', hf₄_13]; simp [m2_ne (Or.inl (by omega) : 1 ≠ 2 ∨ 3 ≠ 2)]
+      · rw [hs_eq, h0, h1', hf₄_04]; simp [m2_ne (Or.inl (by omega) : 0 ≠ 2 ∨ 4 ≠ 2)]
   let T₅ := shearMat 0 0 c22
   have hT₅ : IsUnit T₅.det := by rw [det_shearMat]; exact isUnit_one
   let g₅ := MvPolynomial.linearSubst T₅ g₄
@@ -1315,13 +1320,13 @@ public theorem not_dvd_surfMinors_of_irreducible {K : Type*} [Field K] [IsAlgClo
           rcases hsplit with ha | hb
           · have hq := hQ30_k (m2 (s 0 - 3) (s 1)) (by simp [m2_def]; omega)
             rw [coeff_graphQ30, Nat.sub_add_cancel ha] at hq
-            simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hq
+            simp only [AddMonoidAlgebra.coeff_zero, zero_apply] at hq
             rw [hs_eq]
             exact (mul_eq_zero.mp hq).resolve_left
               (choose_three_ne_zero ha (hchar.imp id fun h ↦ by omega))
           · have hq := hQ03_k (m2 (s 0) (s 1 - 3)) (by simp [m2_def]; omega)
             rw [coeff_graphQ03, Nat.sub_add_cancel hb] at hq
-            simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hq
+            simp only [AddMonoidAlgebra.coeff_zero, zero_apply] at hq
             rw [hs_eq]
             exact (mul_eq_zero.mp hq).resolve_left
               (choose_three_ne_zero hb (hchar.imp id fun h ↦ by omega))

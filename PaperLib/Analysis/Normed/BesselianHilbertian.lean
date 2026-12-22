@@ -8,6 +8,7 @@ public import Mathlib.Analysis.Normed.Module.Dual
 public import Mathlib.Analysis.Normed.Operator.Banach
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import TauCeti.Analysis.Normed.Lp.Basis
+public import TauCeti.Analysis.Normed.Lp.L2Norm
 public import TauCeti.Analysis.Normed.Module.Bases.Basic
 public import TauCeti.Analysis.Normed.Module.Bases.Dual.Basic
 public import TauCeti.Analysis.Normed.Module.Bases.Dual.BoundedlyComplete
@@ -24,7 +25,10 @@ import Mathlib.Analysis.PSeries
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Lp.Schur
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Dual
 
 /-!
@@ -65,6 +69,12 @@ and Besselian/Hilbertian Schauder basis theory including Holub's duality theorem
 - `SchauderBasis.isBesselian_lp_two`, `SchauderBasis.isHilbertian_lp_two`,
   `SchauderBasis.not_isBoundedlyComplete_c0`, `SchauderBasis.not_isBesselian_c0`,
   `SchauderBasis.exists_lp_two_not_isBesselian_not_isHilbertian`.
+
+## References
+
+* Ewa M. Bednarczuk, Krzysztof W. Leśniewski, Krzysztof E. Rutkowski, *Abadie condition for
+  infinite programming problems under Relaxed Constant Rank Constraint Qualification Plus*,
+  arXiv:2112.07460 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -475,7 +485,8 @@ theorem isBoundedlyComplete_tfae [CompleteSpace X] (b : SchauderBasis ℝ X) :
     obtain ⟨x, hx⟩ := cauchySeq_tendsto_of_complete hs_cauchy
     have hhs : HasSum (fun i ↦ a i • b i) x (SummationFilter.conditional ℕ) := by
       rwa [HasSum, SummationFilter.conditional_filter_eq_map_range, tendsto_map'_iff]
-    exact ⟨x, fun i ↦ b.coord_eq_of_hasSum hhs i⟩
+    exact ⟨x, fun i ↦
+      b.coord_eq_of_hasSum hhs i (SummationFilter.support_eq_univ (.conditional ℕ) ▸ trivial)⟩
   tfae_finish
 
 /-- For a boundedly-complete Schauder basis `b` of a real Banach space `X`, `b.evalToDualBasisDual`
@@ -522,7 +533,8 @@ theorem isBesselian_iff_forall_hasSum (b : SchauderBasis ℝ X) :
         Summable fun n ↦ (a n) ^ 2 := by
   constructor
   · intro hb a x hx
-    have hcoord : ∀ n, a n = b.coord n x := fun n ↦ (b.coord_eq_of_hasSum hx n).symm
+    have hcoord : ∀ n, a n = b.coord n x := fun n ↦
+      (b.coord_eq_of_hasSum hx n (SummationFilter.support_eq_univ (.conditional ℕ) ▸ trivial)).symm
     simpa only [hcoord] using hb x
   · intro h x
     exact h (fun n ↦ b.coord n x) x (b.expansion x)
@@ -551,16 +563,11 @@ theorem isHilbertian_iff_forall_exists_coord (b : SchauderBasis ℝ X) :
   constructor
   · intro hb a ha
     obtain ⟨x, hx⟩ := hb a ha
-    exact ⟨x, fun n ↦ b.coord_eq_of_hasSum hx n⟩
+    exact ⟨x, fun n ↦
+      b.coord_eq_of_hasSum hx n (SummationFilter.support_eq_univ (.conditional ℕ) ▸ trivial)⟩
   · intro h a ha
     obtain ⟨x, hx⟩ := h a ha
     exact ⟨x, by simpa only [hx] using b.expansion x⟩
-
-/-- Equivalence between `Memℓp a 2` and `Summable (fun n ↦ (a n)^2)` for real sequences. -/
-theorem memℓp_two_iff_summable_sq (a : ℕ → ℝ) :
-    Memℓp a 2 ↔ Summable fun n ↦ (a n) ^ 2 := by
-  rw [memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)]
-  simp [Real.norm_eq_abs, sq_abs]
 
 /-- Every strictly increasing subsequence of a Besselian Schauder basis is Besselian. -/
 theorem IsBesselian.subsequence {b : SchauderBasis ℝ X} (hb : b.IsBesselian)
@@ -606,17 +613,19 @@ theorem IsHilbertian.subsequence {b : SchauderBasis ℝ X} (hb : b.IsHilbertian)
           · intro l _; rw [zeroPad_apply u hu]
       _ ≤ ∑' l, (a l) ^ 2 := ha.sum_le_tsum s' fun _ _ ↦ sq_nonneg _
   obtain ⟨x, hx⟩ := hb (zeroPad u a) hzero
+  have hcoord_x : ∀ k, b.coord k x = zeroPad u a k := fun k ↦
+    b.coord_eq_of_hasSum hx k (SummationFilter.support_eq_univ (.conditional ℕ) ▸ trivial)
   have hsum_eq := subsequence_zeroPad_partialSum_eq b u hu a
   have hx_mem : x ∈ (Submodule.span ℝ (range fun i ↦ b (u i))).topologicalClosure := by
     refine mem_closure_of_tendsto (b.tendsto_proj x) (Eventually.of_forall fun N ↦ ?_)
     rw [SetLike.mem_coe, proj_apply]
-    simp only [b.coord_eq_of_hasSum hx]
+    simp only [hcoord_x]
     obtain ⟨M, hM⟩ := hsum_eq N
     rw [hM]
     exact Submodule.sum_mem _ fun l _ ↦
       Submodule.smul_mem _ _ (Submodule.subset_span (mem_range_self l))
   refine ⟨⟨x, hx_mem⟩, fun l ↦ ?_⟩
-  simp only [subsequence_coord_apply, b.coord_eq_of_hasSum hx, zeroPad_apply u hu a l]
+  simp only [subsequence_coord_apply, hcoord_x, zeroPad_apply u hu]
 
 section CompleteBesselianHilbertian
 
@@ -627,10 +636,11 @@ Banach space, obtained by the Closed Graph Theorem. -/
 def IsBesselian.analysisCLM {b : SchauderBasis ℝ X} (hb : b.IsBesselian) :
     X →L[ℝ] ℓ^2(ℕ, ℝ) := by
   let Tlin : X →ₗ[ℝ] ℓ^2(ℕ, ℝ) :=
-    { toFun := fun x ↦ ⟨fun n ↦ b.coord n x, (memℓp_two_iff_summable_sq _).mpr (hb x)⟩
-      map_add' := fun x y ↦ by ext n; simp only [lp.coeFn_add, Pi.add_apply, map_add]
-      map_smul' := fun c x ↦ by ext n; simp only [lp.coeFn_smul, Pi.smul_apply, map_smul,
-        RingHom.id_apply] }
+    { toFun := fun x ↦ ⟨fun n ↦ b.coord n x, TauCeti.memℓp_two_iff_summable_sq.mpr (hb x)⟩
+      map_add' := fun x y ↦ by
+        ext n; simp only [FunLike.coe_add, Pi.add_apply, lp.coe_mk, map_add]
+      map_smul' := fun c x ↦ by
+        ext n; simp only [FunLike.coe_smul, Pi.smul_apply, lp.coe_mk, map_smul, RingHom.id_apply] }
   have hgraph : IsClosed (Tlin.graph : Set (X × ℓ^2(ℕ, ℝ))) := by
     rw [← isSeqClosed_iff_isClosed]
     intro u l hu hlim
@@ -657,7 +667,7 @@ def IsHilbertian.synthesisCLM {b : SchauderBasis ℝ X} (hb : b.IsHilbertian) :
     ℓ^2(ℕ, ℝ) →L[ℝ] X := by
   have hsum : ∀ y : ℓ^2(ℕ, ℝ),
       ∃ x : X, HasSum (fun n ↦ y n • b n) x (SummationFilter.conditional ℕ) :=
-    fun y ↦ hb y ((memℓp_two_iff_summable_sq y).mp y.property)
+    fun y ↦ hb y (TauCeti.memℓp_two_iff_summable_sq.mp y.memℓp)
   let Slin : ℓ^2(ℕ, ℝ) →ₗ[ℝ] X :=
     { toFun := fun y ↦ (hsum y).choose
       map_add' := fun y₁ y₂ ↦ (hsum (y₁ + y₂)).choose_spec.unique (by
@@ -666,6 +676,7 @@ def IsHilbertian.synthesisCLM {b : SchauderBasis ℝ X} (hb : b.IsHilbertian) :
         simpa [mul_smul] using (hsum y).choose_spec.const_smul c) }
   have hcoord : ∀ (y : ℓ^2(ℕ, ℝ)) (n : ℕ), b.coord n (Slin y) = y n := fun y n ↦
     b.coord_eq_of_hasSum (hsum y).choose_spec n
+      (SummationFilter.support_eq_univ (.conditional ℕ) ▸ trivial)
   have hgraph : IsClosed (Slin.graph : Set (ℓ^2(ℕ, ℝ) × X)) := by
     rw [← isSeqClosed_iff_isClosed]
     intro u l hu hlim
@@ -690,12 +701,13 @@ def IsHilbertian.synthesisCLM {b : SchauderBasis ℝ X} (hb : b.IsHilbertian) :
 theorem IsHilbertian.hasSum_synthesisCLM {b : SchauderBasis ℝ X} (hb : b.IsHilbertian)
     (y : ℓ^2(ℕ, ℝ)) :
     HasSum (fun n ↦ y n • b n) (hb.synthesisCLM y) (SummationFilter.conditional ℕ) :=
-  (hb y ((memℓp_two_iff_summable_sq y).mp y.property)).choose_spec
+  (hb y (TauCeti.memℓp_two_iff_summable_sq.mp y.memℓp)).choose_spec
 
 @[simp, grind =]
 theorem IsHilbertian.coord_synthesisCLM {b : SchauderBasis ℝ X} (hb : b.IsHilbertian)
     (y : ℓ^2(ℕ, ℝ)) (n : ℕ) : b.coord n (hb.synthesisCLM y) = y n :=
   b.coord_eq_of_hasSum (hb.hasSum_synthesisCLM y) n
+    (SummationFilter.support_eq_univ (.conditional ℕ) ▸ trivial)
 
 @[simp, grind =]
 theorem IsHilbertian.synthesisCLM_single {b : SchauderBasis ℝ X} (hb : b.IsHilbertian) (n : ℕ) :
@@ -713,13 +725,14 @@ theorem IsHilbertian.synthesisCLM_single {b : SchauderBasis ℝ X} (hb : b.IsHil
 topological isomorphism `X ≃L[ℝ] ℓ²(ℕ, ℝ)` sending `b n` to the `n`-th unit vector. -/
 def equivLpTwo {b : SchauderBasis ℝ X} (hB : b.IsBesselian) (hH : b.IsHilbertian) :
     X ≃L[ℝ] ℓ^2(ℕ, ℝ) :=
-  ContinuousLinearEquiv.equivOfInverse hB.analysisCLM hH.synthesisCLM
-    (fun x ↦ by
+  ContinuousLinearEquiv.ofContinuousLinearMap hB.analysisCLM hH.synthesisCLM
+    (by ext y n; simp)
+    (by
+      ext x
       have h1 := b.expansion (hH.synthesisCLM (hB.analysisCLM x))
       have h2 := b.expansion x
       simp only [hH.coord_synthesisCLM, hB.analysisCLM_apply] at h1
       exact h1.unique h2)
-    (fun y ↦ by ext n; simp)
 
 @[simp]
 theorem equivLpTwo_apply {b : SchauderBasis ℝ X} (hB : b.IsBesselian) (hH : b.IsHilbertian)
@@ -782,7 +795,7 @@ theorem isBesselian_iff_isHilbertian_dualBasis (b : SchauderBasis ℝ X) :
     b.IsBesselian ↔ b.dualBasis.IsHilbertian := by
   constructor
   · intro hB a ha
-    let aLp : ℓ^2(ℕ, ℝ) := ⟨a, (memℓp_two_iff_summable_sq a).mpr ha⟩
+    let aLp : ℓ^2(ℕ, ℝ) := ⟨a, TauCeti.memℓp_two_iff_summable_sq.mpr ha⟩
     let T := hB.analysisCLM
     let φ : StrongDual ℝ X :=
       ((InnerProductSpace.toDual ℝ ℓ^2(ℕ, ℝ) aLp) : StrongDual ℝ ℓ^2(ℕ, ℝ)).comp T
@@ -818,7 +831,7 @@ theorem isBesselian_iff_isHilbertian_dualBasis (b : SchauderBasis ℝ X) :
             have hkn : k ≠ n := fun h ↦ hn (h ▸ Finset.mem_range.mp hk)
             simp [b.ortho, hkn]
         have hsub_lp : ∀ n, (aLp - eLp.proj N aLp) n = if n < N then 0 else a n := fun n ↦ by
-          simp only [lp.coeFn_sub, Pi.sub_apply, eLp,
+          simp only [FunLike.coe_sub, Pi.sub_apply, eLp,
             UnconditionalSchauderBasis.toSchauderBasis_proj,
             lp.unconditionalBasis_proj_apply, Finset.mem_range]
           by_cases hn : n < N <;> simp [aLp, hn]
@@ -826,12 +839,12 @@ theorem isBesselian_iff_isHilbertian_dualBasis (b : SchauderBasis ℝ X) :
           have := lp.summable_inner (𝕜 := ℝ) aLp (T x)
           refine this.congr fun n ↦ ?_
           simp only [RCLike.inner_apply, conj_trivial, aLp, T, IsBesselian.analysisCLM_apply,
-            mul_comm]
+            lp.coe_mk, mul_comm]
         have hsum_p : Summable (fun n ↦ a n * b.coord n (b.proj N x)) := by
           have := lp.summable_inner (𝕜 := ℝ) aLp (T (b.proj N x))
           refine this.congr fun n ↦ ?_
           simp only [RCLike.inner_apply, conj_trivial, aLp, T, IsBesselian.analysisCLM_apply,
-            mul_comm]
+            lp.coe_mk, mul_comm]
         have heq : (φ - φ.comp (b.proj N)) x =
             @inner ℝ ℓ^2(ℕ, ℝ) _ (aLp - eLp.proj N aLp) (T x) := by
           have hsub_val : (φ - φ.comp (b.proj N)) x = φ x - φ (b.proj N x) := rfl
@@ -1049,8 +1062,7 @@ theorem isBesselian_lp_two :
     (lp.unconditionalBasis (ι := ℕ) (𝕜 := ℝ) (p := 2)
       (by norm_num)).toSchauderBasis.IsBesselian := by
   intro x
-  have h := (memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)).mp x.property
-  simpa [Real.rpow_two, Real.norm_eq_abs, sq_abs] using h
+  simpa using TauCeti.memℓp_two_iff_summable_sq.mp x.memℓp
 
 /-- The canonical Schauder basis of `ℓ²(ℕ, ℝ)` is Hilbertian. -/
 theorem isHilbertian_lp_two :

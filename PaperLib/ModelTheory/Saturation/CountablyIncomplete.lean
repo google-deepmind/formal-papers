@@ -5,6 +5,7 @@ public import PaperLib.ModelTheory.Saturation.NonstandardExtension
 import PaperLib.ModelTheory.Saturation.Basic
 import PaperLib.ModelTheory.Saturation.UltrapowerEquivalence
 import Mathlib.Order.Filter.Ultrafilter.Basic
+import TauCeti.Data.Set.Lattice
 
 /-!
 # Countably Incomplete Ultrafilters, Ultraproduct Saturation, and Classical $\omega$-Saturation
@@ -57,6 +58,11 @@ expanded-model definition of $\omega$-saturation (`FirstOrder.Language.IsOmegaSa
   `Ultrafilter.not_isOmegaSaturated_ultrapower_pure_constantsOn_nat`,
   `Ultrafilter.not_isLambdaSaturated_ultrapower_pure_constantsOn_nat_aleph0`: non-vacuity and
   sharpness witnesses for $\omega$-saturation and countable incompleteness.
+
+## References
+
+* Raul Fervari, Santiago Figueira, Gabriel Goren-Roig, Leonardo Torres, *Basic Model Theory for
+  Path Predicate Modal Logic*, arXiv:2607.20183 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -212,36 +218,11 @@ theorem exists_forall_eventually_mem {I : Type u} {U : Ultrafilter I}
     (R : ℕ → ∀ i, Set (M i))
     (hR : ∀ k : ℕ, ∀ᶠ i in U.toFilter, ∃ m : M i, ∀ n ≤ k, m ∈ R n i) :
     ∃ g : ∀ i, M i, ∀ n : ℕ, ∀ᶠ i in U.toFilter, g i ∈ R n i := by
-  classical
   obtain ⟨S, hSanti, hSmem, hSinter⟩ :=
     Ultrafilter.isCountablyIncomplete_iff_exists_antitone_seq.mp hU
-  have hnot : ∀ i : I, ∃ n : ℕ, i ∉ S n := fun i ↦ by
-    by_contra hall
-    push Not at hall
-    have hi : i ∈ ⋂ n, S n := Set.mem_iInter.mpr hall
-    rwa [hSinter] at hi
-  let N : I → ℕ := fun i ↦ Nat.find (hnot i)
-  have hN_gt : ∀ k : ℕ, ∀ᶠ i in U.toFilter, k < N i := fun k ↦
-    Filter.mem_of_superset (hSmem k) fun i hi ↦ by
-      change k < N i
-      by_contra hle
-      push Not at hle
-      exact Nat.find_spec (hnot i) (hSanti hle hi)
-  let P : ℕ → I → Prop := fun k i ↦ ∃ m : M i, ∀ n ≤ k, m ∈ R n i
-  let K : I → Finset ℕ := fun i ↦ (Finset.range (N i)).filter fun k ↦ P k i
-  have hK_mem : ∀ k : ℕ, ∀ᶠ i in U.toFilter, k ∈ K i := fun k ↦
-    ((hN_gt k).and (hR k)).mono fun i ⟨hlt, hP⟩ ↦
-      Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hlt, hP⟩
-  have hch : ∀ i : I, ∃ m : M i, ∀ hne : (K i).Nonempty, ∀ n ≤ (K i).max' hne, m ∈ R n i := by
-    intro i
-    by_cases hne : (K i).Nonempty
-    · obtain ⟨m, hm⟩ := (Finset.mem_filter.mp (Finset.max'_mem (K i) hne)).2
-      exact ⟨m, fun _ ↦ hm⟩
-    · exact ⟨Classical.arbitrary (M i), fun h' ↦ (hne h').elim⟩
-  choose g hg using hch
-  refine ⟨g, fun n ↦ (hK_mem n).mono fun i hni ↦ ?_⟩
-  have hne : (K i).Nonempty := ⟨n, hni⟩
-  exact hg i hne n (Finset.le_max' (K i) n hni)
+  obtain ⟨g, hg⟩ := TauCeti.exists_forall_of_antitone hSanti hSinter (fun n i m ↦ m ∈ R n i)
+  exact ⟨g, fun n ↦ ((Filter.eventually_mem_set.mpr (hSmem n)).and (hR n)).mono fun i hi ↦
+    hg n i hi.1 hi.2⟩
 
 /-- Over any countably incomplete ultrafilter $\mathcal{U}$ on an arbitrary index type $I$, the
 ultraproduct is directed-saturated for $(\mathbb{N}, \alpha)$ for any carrier $\alpha$. -/
@@ -328,8 +309,8 @@ theorem isLambdaSaturated_aleph_one_of_isCountablyIncomplete
   have : Countable J := mk_le_aleph0_iff.mp (lt_aleph_one_iff.mp hJ)
   have : Nonempty ↥p := ⟨⟨⊤, h_top⟩⟩
   obtain ⟨e, he⟩ := exists_surjective_nat ↥p
-  let φ : ℕ → L.Formula (J ⊕ Unit) := fun n ↦ (e n).1
-  have hφ_mem : ∀ n : ℕ, φ n ∈ p := fun n ↦ (e n).2
+  let φ : ℕ → L.Formula (J ⊕ Unit) := fun n ↦ (e n).val
+  have hφ_mem : ∀ n : ℕ, φ n ∈ p := fun n ↦ (e n).property
   let f : J → ∀ i, M i := fun j ↦ Quotient.out (a j)
   have ha_eq : (fun j ↦ (f j : (U : Filter I).Product M)) = a :=
     funext fun j ↦ Quotient.out_eq (a j)
@@ -483,7 +464,7 @@ theorem isOmegaSaturated_iff_isLambdaSaturated_aleph0
     · intro hω
       rw [isLambdaSaturated_iff]
       intro N _ e I hI a b
-      have : Finite I := lt_aleph0_iff_finite.mp hI
+      have : Finite I := mk_lt_aleph0_iff.mp hI
       let Y : Set M := Set.range a
       have hY : Y.Finite := Set.finite_range a
       let NY := e.toEmbedding.withConstants Y
@@ -566,7 +547,7 @@ theorem isOmegaSaturated_iff_isLambdaSaturated_aleph0
         exact hM.symm.trans ((realize_iff_of_model_completeTheory M N _).symm.trans hN)
       have : Finite ↥Y := hY.to_subtype
       obtain ⟨c, hc⟩ := hsat.exists_elementarilyEquivalentOnTuples_extend (κ := Unit)
-        (lt_aleph0_of_finite ↥Y) a b hab d
+        (mk_lt_aleph0 ↥Y) a b hab d
       refine ⟨c, fun φ hφ ↦ ?_⟩
       have hsent : N ⊨ Formula.equivSentence φ := hN_Γ.realize_of_mem _ ⟨φ, hφ, rfl⟩
       have hφN : φ.Realize (fun _ : Unit ↦ d) := by
@@ -727,7 +708,7 @@ private def ultrapowerPureEquiv {L : Language.{u₁, u₂}} {I : Type u} (i₀ :
   toFun := Ultrapower.const (pure i₀)
   invFun := Quotient.lift (fun f : I → M ↦ f i₀) fun _ _ h ↦ Filter.eventually_pure.mp h
   left_inv _ := rfl
-  right_inv x := Quotient.inductionOn' x fun f ↦
+  right_inv x := Quotient.inductionOn x fun f ↦
     Quotient.sound' (show ∀ᶠ i in (pure i₀ : Ultrafilter I).toFilter, f i₀ = f i from
       Filter.eventually_pure.mpr rfl)
   map_fun' {_} f xs := by

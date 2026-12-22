@@ -52,6 +52,11 @@ Dirichlet energy and critical `L^{pₙ}` norm.
   `TauCeti.integral_inner_gradient_bubble_mul_eq`, `TauCeti.integral_norm_fderiv_bubble_mul_sq_eq`,
   `TauCeti.tendsto_integral_norm_fderiv_cutoff_bubble_mul_sq`,
   `TauCeti.tendsto_integral_abs_rpow_cutoff_bubble_mul`.
+
+## References
+
+* Juncheng Wei, Zetian Yan, Zikai Ye, *Sharp improved Sobolev inequalities on $\mathbb{S}^n$*,
+  arXiv:2610.23069 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -384,8 +389,8 @@ theorem integral_inner_gradient_bubble_mul_eq (hn : 2 < n) (v : sphere (0 : E) 1
       (hprod_cs.gradient.mono' fun _ hy ↦ subset_tsupport _ fun h0 ↦ hy (by simp [h0]))
   have h_ibp : ∫ y, ⟪∇ U y, ∇ (fun z ↦ U z * u' z * φ' z) y⟫_ℝ =
       ∫ y, (2 / (1 + ‖y‖ ^ 2)) ^ n * (((n : ℝ) * (n - 2) / 4) * u' y * φ' y) := by
-    rw [integral_inner_gradient_eq_neg_integral_mul_laplacian hU_smooth hprod_c1 hprod_cs,
-      ← integral_neg]
+    rw [integral_inner_gradient_eq_neg_integral_mul_laplacian
+      (fun _ _ ↦ hU_smooth.contDiffAt) hprod_c1 hprod_cs, ← integral_neg]
     refine integral_congr_ae (Filter.Eventually.of_forall fun y ↦ ?_)
     have hlap := Yamabe.laplacian_bubble (E := EuclideanSpace ℝ (Fin n)) one_pos 0 y
     rw [finrank_euclideanSpace_fin] at hlap

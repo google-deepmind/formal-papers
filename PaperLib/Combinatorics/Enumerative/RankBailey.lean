@@ -39,6 +39,11 @@ Watson's rank Bailey pair relative to `(1, q)`:
 * `QCalculus.isBaileyPair_rank`, `QCalculus.isBaileyPair_rank_laurentSeries`,
   `QCalculus.isBaileyPair_rank_rat_witness`: Bailey pair verification over arbitrary fields,
   `(RatFunc ℚ)⸨X⸩`, and `ℚ`.
+
+## References
+
+* Renrong Mao, Ernest X. W. Xia, *A proof of a conjecture of Mao on Beck's partition statistics
+  modulo 8*, arXiv:2307.09853 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -215,7 +220,7 @@ private lemma sum_durfee_fiber (n d : ℕ) (hd : d ^ 2 ≤ n) (z : Rˣ) :
     apply YoungDiagram.ofPartition_injective
     have heq := congrArg
       (fun x : {α : YoungDiagram // α.rowLen 0 ≤ d} × {β : YoungDiagram // β.rowLen 0 ≤ d} ↦
-        ((YoungDiagram.durfeeDecompEquiv d).symm x).1)
+        ((YoungDiagram.durfeeDecompEquiv d).symm x).val)
       (show (⟨(YoungDiagram.ofPartition p₁).durfeeRightArm,
           (YoungDiagram.ofPartition p₁).durfeeRightArm_rowLen_zero_le.trans_eq hdur₁⟩,
          ⟨(YoungDiagram.ofPartition p₁).durfeeBottomLeg,
@@ -226,12 +231,12 @@ private lemma sum_durfee_fiber (n d : ℕ) (hd : d ^ 2 ≤ n) (z : Rˣ) :
           (YoungDiagram.ofPartition p₂).durfeeBottomLeg_rowLen_zero_le.trans_eq hdur₂⟩) by
         ext1 <;> ext1 <;> [exact h1; exact h2])
     have hl1 : ((YoungDiagram.durfeeDecompEquiv d).symm
-        (YoungDiagram.durfeeDecompEquiv d ⟨YoungDiagram.ofPartition p₁, hdur₁⟩)).1 =
+        (YoungDiagram.durfeeDecompEquiv d ⟨YoungDiagram.ofPartition p₁, hdur₁⟩)).val =
         YoungDiagram.ofPartition p₁ :=
       congrArg Subtype.val ((YoungDiagram.durfeeDecompEquiv d).left_inv
         ⟨YoungDiagram.ofPartition p₁, hdur₁⟩)
     have hl2 : ((YoungDiagram.durfeeDecompEquiv d).symm
-        (YoungDiagram.durfeeDecompEquiv d ⟨YoungDiagram.ofPartition p₂, hdur₂⟩)).1 =
+        (YoungDiagram.durfeeDecompEquiv d ⟨YoungDiagram.ofPartition p₂, hdur₂⟩)).val =
         YoungDiagram.ofPartition p₂ :=
       congrArg Subtype.val ((YoungDiagram.durfeeDecompEquiv d).left_inv
         ⟨YoungDiagram.ofPartition p₂, hdur₂⟩)
@@ -365,7 +370,7 @@ end PowerSeries
 namespace QCalculus
 
 open TauCeti (qPochhammer qPochhammer_def qPochhammer_zero qPochhammer_one qPochhammer_succ
-  qPochhammer_succ_left qPochhammer_add)
+  qPochhammer_add)
 
 section WatsonRankPair
 
@@ -455,7 +460,7 @@ private lemma prod_Ico_one_sub_div_pow {q : K} (hq0 : q ≠ 0) :
       have : (t + 2) * (t + 3) = (t + 1) * (t + 2) + 2 * (t + 2) := by ring
       omega
     have ht2 : t + 1 + 1 = t + 2 := rfl
-    rw [ht2, hsplit, ih (by omega), qPochhammer_succ (a := q) (q := q) (m := t + 1),
+    rw [ht2, hsplit, ih (by omega), qPochhammer_succ (x := q) (q := q) (n := t + 1),
       ← pow_succ', hexp, pow_add, mul_inv, pow_succ (-1 : K)]
     have hq_ne : q ^ (t + 2) ≠ 0 := pow_ne_zero _ hq0
     field_simp
@@ -506,7 +511,7 @@ private lemma prod_Ico_pow_sub {q : K} :
       have : (t + 2) * (t + 1) = (t + 1) * t + 2 * (t + 1) := by ring
       omega
     have ht2 : t + 1 + 1 = t + 2 := rfl
-    rw [ht2, hsplit, ih (by omega), qPochhammer_succ (a := q) (q := q) (m := t + 1), ← pow_succ',
+    rw [ht2, hsplit, ih (by omega), qPochhammer_succ (x := q) (q := q) (n := t + 1), ← pow_succ',
       show (t + 2) - 1 = t + 1 by omega, show (t + 1) - 1 = t by omega, hexp, pow_add,
       pow_succ (-1 : K)]
     ring
@@ -969,8 +974,8 @@ theorem isBaileyPair_rank_laurentSeries :
     rw [hq_eq, HahnSeries.single_pow, nsmul_eq_mul, mul_one, one_pow,
       HahnSeries.coeff_single_of_ne (by omega)]
   have hq_ne : ∀ m : ℕ, qPochhammer q q m ≠ 0 := fun m ↦ by
-    rw [TauCeti.qPochhammer_ne_zero_iff]
-    intro k _ h0
+    rw [ne_eq, TauCeti.qPochhammer_eq_zero_iff]
+    rintro ⟨k, _, h0⟩
     have hcoeff := congrArg (fun x : F ↦ x.coeff 0) h0
     rw [← pow_succ', hq_pow (k + 1) (by omega), HahnSeries.coeff_one] at hcoeff
     simp at hcoeff
@@ -980,8 +985,8 @@ theorem isBaileyPair_rank_laurentSeries :
     simp [z, RatFunc.X_ne_zero] at hc
   have hC_mul_q : ∀ (a : RatFunc ℚ) (m : ℕ), qPochhammer (HahnSeries.C a * q) q m ≠ 0 :=
     fun a m ↦ by
-      rw [TauCeti.qPochhammer_ne_zero_iff]
-      intro k _ h0
+      rw [ne_eq, TauCeti.qPochhammer_eq_zero_iff]
+      rintro ⟨k, _, h0⟩
       have hcoeff := congrArg (fun x : F ↦ x.coeff 0) h0
       have hq1 : (HahnSeries.C a * q * q ^ k).coeff 0 = 0 := by
         rw [mul_assoc, ← pow_succ', hq_eq, HahnSeries.single_pow, nsmul_eq_mul, mul_one, one_pow,
@@ -1003,8 +1008,8 @@ theorem isBaileyPair_rank_rat_witness :
       rankBaileyAlpha (3 : ℚ) (1 / 2) 1 ≠ 0 := by
   have hpow_ne : ∀ (a : ℚ) (ha : ∀ k : ℕ, a * (1 / 2 : ℚ) ^ k ≠ 1) (m : ℕ),
       qPochhammer a (1 / 2) m ≠ 0 := fun a ha m ↦ by
-    rw [TauCeti.qPochhammer_ne_zero_iff]
-    intro k _ h0
+    rw [ne_eq, TauCeti.qPochhammer_eq_zero_iff]
+    rintro ⟨k, _, h0⟩
     exact ha k h0
   have h1 : ∀ k : ℕ, (1 / 2 : ℚ) * (1 / 2 : ℚ) ^ k ≠ 1 := fun k hk ↦ by
     have hle : (1 / 2 : ℚ) ^ k ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)

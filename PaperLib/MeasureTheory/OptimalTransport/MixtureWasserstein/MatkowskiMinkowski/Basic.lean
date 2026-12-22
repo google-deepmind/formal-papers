@@ -7,14 +7,15 @@ import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.Topology.Order.MonotoneContinuity
-import TauCeti.Analysis.Convex.Midpoint
+import TauCeti.Analysis.Convex.Midpoint.Basic
+import TauCeti.Analysis.Convex.Midpoint.Continuity
 
 /-!
 # Matkowski–Minkowski Metric-Preserving Generators: Core API and Inequalities
 
 This module develops the core theory of Matkowski–Minkowski metric-preserving generator functions
-`φ : ℝ → ℝ` on `[0, ∞)` (`Real.IsMatkowskiMinkowski`) for generalized Minkowski inequalities and
-$\varphi$-Wasserstein distances. Given an increasing bijection `φ : [0, ∞) → [0, ∞)` with
+`φ: ℝ → ℝ` on `[0, ∞)` (`Real.IsMatkowskiMinkowski`) for generalized Minkowski inequalities and
+$\varphi$-Wasserstein distances. Given an increasing bijection `φ: [0, ∞) → [0, ∞)` with
 nonnegative inverse `Real.invNonneg φ`, `φ` belongs to `Real.IsMatkowskiMinkowski` when its
 conjugate addition `Real.matkowskiConjAdd φ (u, v) = φ (invNonneg φ u + invNonneg φ v)` is
 concave on `[0, ∞) × [0, ∞)`.
@@ -57,18 +58,24 @@ concave on `[0, ∞) × [0, ∞)`.
 
 ## Source correspondence
 
--Companion TeX fragment (`\label{sec:mm-basic}`):
-  - `\label{def:mm-class}` & `\label{prop:mm-basic-properties}`: `Real.invNonneg`,
+-Companion TeX fragment:
+  - &: `Real.invNonneg`,
     `Real.matkowskiConjAdd`, `Real.IsMatkowskiMinkowski`, inversion, continuity, divergence,
     extended-nonnegative lifts, and convexity on `[0, ∞)`.
-  - `\label{thm:mm-discrete}`: `Real.IsMatkowskiMinkowski.invNonneg_sum_add_le` and
+  - `Real.IsMatkowskiMinkowski.invNonneg_sum_add_le` and
     `Real.isMatkowskiMinkowski_of_invNonneg_sum_add_le`.
-  - `\label{thm:mm-integral}`: `Real.IsMatkowskiMinkowski.integrable_add`,
+  - `Real.IsMatkowskiMinkowski.integrable_add`,
     `Real.IsMatkowskiMinkowski.invNonneg_integral_add_le`, and
     `Real.IsMatkowskiMinkowski.invENNReal_lintegral_add_le`.
 - J. Matkowski, *The converse of the Minkowski's inequality theorem and its generalization*, Proc.
   Amer. Math. Soc. 109 (1990), 663–675.
 - G. H. Hardy, J. E. Littlewood, and G. Pólya, *Inequalities*, Cambridge Univ. Press, 1964, §3.16.
+
+## References
+
+* Songyan Luo, Yunxin Zhang, *Minkowski-Type Wasserstein Metrics and Barycenters for
+  Location-Scale Mixtures with Application to Domain Adaptation*, arXiv:2606.26482 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

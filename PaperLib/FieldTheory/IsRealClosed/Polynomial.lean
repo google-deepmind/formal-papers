@@ -76,6 +76,11 @@ from ordered positivity, sum-of-squares, and extremal theorems over
 - `Polynomial.exists_forall_eval_le_of_even_natDegree`
 - `Polynomial.real_quartic_pos_sum_two_sq_and_min`
 - `Polynomial.rat_forall_eval_nonneg_and_not_sum_two_sq`
+
+## References
+
+* Labib Haddad, *A propos des nombres de Conway: Lettre à un ami*, arXiv:2101.11790 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

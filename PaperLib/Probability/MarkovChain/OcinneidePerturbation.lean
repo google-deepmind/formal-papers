@@ -44,6 +44,12 @@ This module develops three foundational tools for finite-state Markov chains:
 * Concrete `[Nontrivial]` witnesses on `Fin 2`:
   `Matrix.exists_isInArborescence_fin_two`, `Matrix.exists_not_isInArborescence_fin_two`,
   `Matrix.ocinneide_fin_two_sharp_witness`.
+
+## References
+
+* Bruno Hideki Fukushima-Kimura, Yoshinori Kamijima, Kazushi Kawamura, Akira Sakai, *Stochastic
+  optimization: Glauber dynamics versus stochastic cellular automata*, arXiv:2211.06809 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -306,12 +312,12 @@ lemma arborescenceWeight_nonneg [Fintype S] [DecidableEq S] {P : Matrix S S ℝ}
 /-- Total weight $\tau_P(r)$ of all in-arborescences rooted at $r \in S$. -/
 noncomputable def treeWeightSum [Fintype S] [DecidableEq S] (P : Matrix S S ℝ) (r : S) : ℝ := by
   classical
-  exact ∑ f : {f : S → S // IsInArborescence r f}, arborescenceWeight P r f.1
+  exact ∑ f : {f : S → S // IsInArborescence r f}, arborescenceWeight P r f.val
 
 lemma treeWeightSum_def [Fintype S] [DecidableEq S] (P : Matrix S S ℝ) (r : S) :
     treeWeightSum P r =
       let _ := Classical.decPred (IsInArborescence r)
-      ∑ f : {f : S → S // IsInArborescence r f}, arborescenceWeight P r f.1 := by
+      ∑ f : {f : S → S // IsInArborescence r f}, arborescenceWeight P r f.val := by
   classical
   unfold treeWeightSum
   congr 1
@@ -321,7 +327,7 @@ lemma treeWeightSum_nonneg [Fintype S] [DecidableEq S] {P : Matrix S S ℝ}
     0 ≤ treeWeightSum P r := by
   classical
   rw [treeWeightSum_def]
-  exact sum_nonneg fun f _ ↦ arborescenceWeight_nonneg hP r f.1
+  exact sum_nonneg fun f _ ↦ arborescenceWeight_nonneg hP r f.val
 
 /-! #### Anantharam–Tsoucas bijection for the Markov Chain Tree Theorem -/
 
@@ -428,13 +434,13 @@ private lemma cyclePred_eq_of_reach {j : S} {g : S → S} (hg : IsCycleAt j g) {
 private noncomputable def cycleWeightSum [Fintype S] [DecidableEq S] (P : Matrix S S ℝ) (j : S) :
     ℝ := by
   classical
-  exact ∑ g : {g : S → S // IsCycleAt j g}, (∏ x : S, P x (g.1 x))
+  exact ∑ g : {g : S → S // IsCycleAt j g}, (∏ x : S, P x (g.val x))
 
 private lemma sum_cycle_eq_left [Fintype S] [DecidableEq S] (P : Matrix S S ℝ) (j : S) :
     cycleWeightSum P j = ∑ i ∈ univ.erase j, treeWeightSum P i * P i j := by
   classical
   unfold cycleWeightSum
-  let L := Σ i : {i : S // i ≠ j}, {f : S → S // IsInArborescence i.1 f}
+  let L := Σ i : {i : S // i ≠ j}, {f : S → S // IsInArborescence i.val f}
   let C := {g : S → S // IsCycleAt j g}
   let e : L ≃ C :=
     { toFun := fun ⟨⟨i, hij⟩, ⟨f, hf⟩⟩ ↦ ⟨Function.update f i j, isCycleAt_update_left hij hf⟩
@@ -465,18 +471,18 @@ private lemma sum_cycle_eq_left [Fintype S] [DecidableEq S] (P : Matrix S S ℝ)
         by_cases hxi : x = cyclePred hg
         · subst hxi; rw [Function.update_self, (cyclePred_spec hg).2.1]
         · rw [Function.update_of_ne hxi] }
-  have hsum : ∑ g : C, (∏ x : S, P x (g.1 x)) = ∑ p : L, (∏ x : S, P x ((e p).1 x)) :=
-    (Fintype.sum_equiv e (fun p : L ↦ ∏ x : S, P x ((e p).1 x))
-      (fun g : C ↦ ∏ x : S, P x (g.1 x)) (fun _ ↦ rfl)).symm
+  have hsum : ∑ g : C, (∏ x : S, P x (g.val x)) = ∑ p : L, (∏ x : S, P x ((e p).val x)) :=
+    (Fintype.sum_equiv e (fun p : L ↦ ∏ x : S, P x ((e p).val x))
+      (fun g : C ↦ ∏ x : S, P x (g.val x)) (fun _ ↦ rfl)).symm
   have hinner (i : {i : S // i ≠ j}) :
-      ∑ f : {f : S → S // IsInArborescence i.1 f}, (∏ x : S, P x ((e ⟨i, f⟩).1 x)) =
-        treeWeightSum P i.1 * P i.1 j := by
+      ∑ f : {f : S → S // IsInArborescence i.val f}, (∏ x : S, P x ((e ⟨i, f⟩).val x)) =
+        treeWeightSum P i.val * P i.val j := by
     rw [treeWeightSum_def, sum_mul]
     refine sum_congr rfl fun ⟨f, hf⟩ _ ↦ ?_
-    change (∏ x : S, P x (Function.update f i.1 j x)) = arborescenceWeight P i.1 f * P i.1 j
-    rw [arborescenceWeight_def, ← mul_prod_erase univ (fun x ↦ P x ((Function.update f i.1 j) x))
-      (mem_univ i.1), Function.update_self, mul_comm]
-    exact congrArg (· * P i.1 j) (prod_congr rfl fun x hx ↦
+    change (∏ x : S, P x (Function.update f i.val j x)) = arborescenceWeight P i.val f * P i.val j
+    rw [arborescenceWeight_def, ← mul_prod_erase univ (fun x ↦ P x ((Function.update f i.val j) x))
+      (mem_univ i.val), Function.update_self, mul_comm]
+    exact congrArg (· * P i.val j) (prod_congr rfl fun x hx ↦
       by rw [Function.update_of_ne (ne_of_mem_erase hx)])
   refine Eq.trans (by convert rfl) (hsum.trans ?_)
   rw [Fintype.sum_sigma, sum_congr rfl fun i _ ↦ hinner i]
@@ -505,18 +511,18 @@ private lemma sum_cycle_eq_right [Fintype S] [DecidableEq S] (P : Matrix S S ℝ
         by_cases hxj : x = j
         · subst hxj; rw [Function.update_self]
         · rw [Function.update_of_ne hxj] }
-  have hsum : ∑ g : C, (∏ x : S, P x (g.1 x)) = ∑ p : R, (∏ x : S, P x ((e p).1 x)) :=
-    (Fintype.sum_equiv e (fun p : R ↦ ∏ x : S, P x ((e p).1 x))
-      (fun g : C ↦ ∏ x : S, P x (g.1 x)) (fun _ ↦ rfl)).symm
+  have hsum : ∑ g : C, (∏ x : S, P x (g.val x)) = ∑ p : R, (∏ x : S, P x ((e p).val x)) :=
+    (Fintype.sum_equiv e (fun p : R ↦ ∏ x : S, P x ((e p).val x))
+      (fun g : C ↦ ∏ x : S, P x (g.val x)) (fun _ ↦ rfl)).symm
   have hinner (k : {k : S // k ≠ j}) :
-      ∑ h : {h : S → S // IsInArborescence j h}, (∏ x : S, P x ((e (k, h)).1 x)) =
-        treeWeightSum P j * P j k.1 := by
+      ∑ h : {h : S → S // IsInArborescence j h}, (∏ x : S, P x ((e (k, h)).val x)) =
+        treeWeightSum P j * P j k.val := by
     rw [treeWeightSum_def, sum_mul]
     refine sum_congr rfl fun ⟨h, hh⟩ _ ↦ ?_
-    change (∏ x : S, P x (Function.update h j k.1 x)) = arborescenceWeight P j h * P j k.1
-    rw [arborescenceWeight_def, ← mul_prod_erase univ (fun x ↦ P x ((Function.update h j k.1) x))
+    change (∏ x : S, P x (Function.update h j k.val x)) = arborescenceWeight P j h * P j k.val
+    rw [arborescenceWeight_def, ← mul_prod_erase univ (fun x ↦ P x ((Function.update h j k.val) x))
       (mem_univ j), Function.update_self, mul_comm]
-    exact congrArg (· * P j k.1) (prod_congr rfl fun x hx ↦
+    exact congrArg (· * P j k.val) (prod_congr rfl fun x hx ↦
       by rw [Function.update_of_ne (ne_of_mem_erase hx)])
   refine Eq.trans (by convert rfl) (hsum.trans ?_)
   rw [Fintype.sum_prod_type, sum_congr rfl fun k _ ↦ hinner k]
@@ -610,7 +616,7 @@ theorem treeWeightSum_pos_of_isIrreducible [Fintype S] [DecidableEq S] {P : Matr
     prod_pos fun x hx ↦ (hf_step (ne_of_mem_erase hx)).1
   rw [treeWeightSum_def]
   exact Finset.sum_pos'
-    (fun g _ ↦ arborescenceWeight_nonneg hIrr.nonneg r g.1)
+    (fun g _ ↦ arborescenceWeight_nonneg hIrr.nonneg r g.val)
     ⟨⟨f, hf_arb⟩, mem_univ _, hf_wt⟩
 
 /-- Explicit Markov Chain Tree formula for the unique stationary probability distribution of an

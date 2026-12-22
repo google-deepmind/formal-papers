@@ -37,6 +37,11 @@ trigonometric diagonalization, and the universal tangency-curvature identity.
   `Dynamics.confocal_tangency_curvature_hyperbola`, `Dynamics.ellipseImpactTime`,
   `Dynamics.ellipseImpactPoint`, `Dynamics.ellipseImpactPoint_mem_axisEllipseBoundary`,
   `Dynamics.ellipseImpactPoint_on_ray`, `Dynamics.ellipseImpactPoint_dot_normal`.
+
+## References
+
+* Gil Bor, Mark Spivakovsky, Serge Tabachnikov, *Cusps of caustics by reflection in ellipses*,
+  arXiv:2406.11074 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

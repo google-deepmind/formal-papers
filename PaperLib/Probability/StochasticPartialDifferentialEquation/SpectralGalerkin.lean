@@ -50,7 +50,7 @@ private lemma summable_repr_sq {H : Type*} [NormedAddCommGroup H] [InnerProductS
 
 private lemma tsum_repr_sq {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
     (b : HilbertBasis ℕ ℝ H) (x : H) : (∑' k, (b.repr x k) ^ 2) = ‖x‖ ^ 2 := by
-  rw [← b.tsum_norm_sq_inner x]
+  rw [← b.tsum_norm_inner_sq x]
   exact tsum_congr fun k ↦ by rw [b.repr_apply_apply, Real.norm_eq_abs, sq_abs]
 
 private lemma tendsto_tsum_zero_of_dominated_nat {α : Type*} {l : Filter α}
@@ -66,7 +66,8 @@ private lemma tendsto_tsum_zero_of_dominated_nat {α : Type*} {l : Filter α}
     simpa using tendsto_finsetSum s fun k _ ↦ hpt k
   filter_upwards [hnn, hdom, hfin.eventually (gt_mem_nhds (half_pos hε))] with t ht0 htdom htfin
   have hsumm := Summable.of_nonneg_of_le ht0 htdom hg
-  have htail := (hsumm.subtype _).tsum_le_tsum (fun k : {k : ℕ // k ∉ s} ↦ htdom k.1) (hg.subtype _)
+  have htail := (hsumm.subtype _).tsum_le_tsum (fun k : {k : ℕ // k ∉ s} ↦ htdom k.val)
+      (hg.subtype _)
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (tsum_nonneg ht0),
     ← hsumm.sum_add_tsum_subtype_compl s]; linarith
 
@@ -239,8 +240,8 @@ theorem galerkinProj_comp_spectralMultiplier (N : ℕ) {f : ℕ → ℝ} (hf : �
 theorem galerkinProj_eq_sum (N : ℕ) (x : H) :
     b.galerkinProj N x = ∑ k ∈ Finset.range N, b.repr x k • b k := by
   apply b.repr.injective; ext j
-  simp only [repr_galerkinProj, map_sum, map_smul, lp.coeFn_sum, Finset.sum_apply,
-    lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, b.repr_self, lp.single_apply, Pi.single_apply]
+  simp only [repr_galerkinProj, map_sum, map_smul, FunLike.coe_sum, Finset.sum_apply,
+    FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, b.repr_self, lp.single_apply, Pi.single_apply]
   by_cases hj : j < N
   · rw [ite_eq_left_iff.mpr (fun h ↦ absurd hj h), one_mul, Finset.sum_eq_single j]
     · simp
@@ -1212,7 +1213,10 @@ theorem memLp_two_mul_of_integrable_exp_norm_sq {E : Type*} [NormedAddCommGroup 
     (hint : Integrable (fun ω ↦ Real.exp (μ * ‖W ω‖ ^ 2)) P) (p : ℕ) :
     MemLp W (2 * p : ℝ≥0∞) P := by
   rcases eq_or_ne p 0 with rfl | hp
-  · simpa using memLp_zero_iff_aestronglyMeasurable.mpr hW
+  · have h1 : Integrable (fun _ : Ω ↦ (1 : ℝ)) P := by
+      simpa using integrable_norm_pow_two_mul_of_integrable_exp_norm_sq hW hμ hint 0
+    have : IsFiniteMeasure P := (integrable_const_iff.mp h1).resolve_left one_ne_zero
+    simpa using memLp_zero_iff.mpr ⟨hW, measure_lt_top P _⟩
   · have hp2 : (2 * p : ℝ≥0∞) ≠ 0 := by simp [hp]
     have hp_top : (2 * p : ℝ≥0∞) ≠ ∞ :=
       ENNReal.mul_ne_top ENNReal.ofNat_ne_top (ENNReal.natCast_ne_top p)

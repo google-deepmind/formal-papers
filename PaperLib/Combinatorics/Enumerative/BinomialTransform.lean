@@ -1,6 +1,6 @@
 module
 
-public import Mathlib.Algebra.BigOperators.GroupWithZero.Action
+public import PaperLib.Combinatorics.Enumerative.BinomialTransform.Basic
 public import Mathlib.Order.Interval.Finset.Nat
 
 import Mathlib.Algebra.Module.BigOperators
@@ -13,8 +13,13 @@ This module develops the self-inverse alternating binomial transform on sequence
 taking values in an additive commutative group `M`, verified under standard Lean axioms:
 $$
   (\mathrm{altBinomialTransform}\; f)\; n
-  = \sum_{k=0}^{n} \left((-1)^k \binom{n}{k}\right) \bullet f(k).
+  = \sum_{k=0}^{n} \left((-1)^k \binom{n}{k}\right) \bullet f(k)
+  = (-1)^n \bullet (\mathrm{invBinomialTransform}\; f)\; n.
 $$
+
+It is factored onto `PaperLib.Combinatorics.invBinomialTransform` and
+`PaperLib.Combinatorics.binomialTransform` from
+`PaperLib.Combinatorics.Enumerative.BinomialTransform.Basic`.
 
 ## Main definitions
 
@@ -25,6 +30,11 @@ $$
 
 ## Main results
 
+- `PaperLib.Combinatorics.altBinomialTransform_eq_neg_one_pow_smul_invBinomialTransform`,
+  `PaperLib.Combinatorics.invBinomialTransform_eq_neg_one_pow_smul_altBinomialTransform`,
+  `PaperLib.Combinatorics.altBinomialTransform_eq_binomialTransform_neg_one_pow_smul`:
+  bridges to `PaperLib.Combinatorics.invBinomialTransform` and
+  `PaperLib.Combinatorics.binomialTransform`.
 - `PaperLib.Combinatorics.altBinomialTransform_zero`,
   `PaperLib.Combinatorics.altBinomialTransform_one`,
   `PaperLib.Combinatorics.altBinomialTransform_two`,
@@ -73,6 +83,8 @@ $$
   no. 1, 142–150, doi:10.1016/j.jnt.2006.07.015.
 - Khristo N. Boyadzhiev, *Notes on the Binomial Transform*, World Scientific, 2017,
   doi:10.1142/10848.
+* Kunle Adegoke, Robert Frontczak, *Some notes on an identity of Frisch*, arXiv:2405.10978
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,28 +98,61 @@ section AddCommGroup
 variable {M : Type*} [AddCommGroup M]
 
 /-- The **alternating binomial transform** of a sequence `f : ℕ → M` into an additive commutative
-group `M`, given at index `n` by
+group `M`, defined via `PaperLib.Combinatorics.invBinomialTransform` by
+`altBinomialTransform f n = (-1 : ℤ) ^ n • invBinomialTransform f n`, which expands to
 `∑ k ∈ Finset.range (n + 1), ((-1 : ℤ) ^ k * (n.choose k : ℤ)) • f k`. -/
 @[expose]
 def altBinomialTransform (f : ℕ → M) (n : ℕ) : M :=
-  ∑ k ∈ Finset.range (n + 1), ((-1 : ℤ) ^ k * (n.choose k : ℤ)) • f k
+  (-1 : ℤ) ^ n • invBinomialTransform f n
+
+/-- Bridge between `PaperLib.Combinatorics.altBinomialTransform` and
+`PaperLib.Combinatorics.invBinomialTransform`. -/
+theorem altBinomialTransform_eq_neg_one_pow_smul_invBinomialTransform
+    (f : ℕ → M) (n : ℕ) :
+    altBinomialTransform f n = (-1 : ℤ) ^ n • invBinomialTransform f n :=
+  rfl
+
+/-- Recovering `PaperLib.Combinatorics.invBinomialTransform` from
+`PaperLib.Combinatorics.altBinomialTransform`. -/
+theorem invBinomialTransform_eq_neg_one_pow_smul_altBinomialTransform
+    (f : ℕ → M) (n : ℕ) :
+    invBinomialTransform f n = (-1 : ℤ) ^ n • altBinomialTransform f n := by
+  rw [altBinomialTransform_eq_neg_one_pow_smul_invBinomialTransform, smul_smul, ← pow_add,
+    ← two_mul, pow_mul]
+  simp
+
+/-- Pointwise definitional expansion of `PaperLib.Combinatorics.altBinomialTransform`. -/
+theorem altBinomialTransform_apply (f : ℕ → M) (n : ℕ) :
+    altBinomialTransform f n =
+      ∑ k ∈ Finset.range (n + 1), ((-1 : ℤ) ^ k * (n.choose k : ℤ)) • f k := by
+  rw [altBinomialTransform_eq_neg_one_pow_smul_invBinomialTransform,
+    invBinomialTransform_zsmul_apply, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+  rw [smul_smul]
+  congr 1
+  rw [← mul_assoc, ← pow_add, show n + (n - k) = 2 * (n - k) + k by omega, pow_add, pow_mul]
+  simp
 
 /-- Function-level definitional expansion of `PaperLib.Combinatorics.altBinomialTransform`. -/
 theorem altBinomialTransform_def (f : ℕ → M) :
     altBinomialTransform f =
       fun n ↦ ∑ k ∈ Finset.range (n + 1), ((-1 : ℤ) ^ k * (n.choose k : ℤ)) • f k :=
-  rfl
+  funext (altBinomialTransform_apply f)
 
-/-- Pointwise definitional expansion of `PaperLib.Combinatorics.altBinomialTransform`. -/
-theorem altBinomialTransform_apply (f : ℕ → M) (n : ℕ) :
-    altBinomialTransform f n =
-      ∑ k ∈ Finset.range (n + 1), ((-1 : ℤ) ^ k * (n.choose k : ℤ)) • f k :=
-  rfl
+/-- Bridge expressing `PaperLib.Combinatorics.altBinomialTransform` as the forward
+`PaperLib.Combinatorics.binomialTransform` of the sign-alternating sequence `k ↦ (-1) ^ k • f k`. -/
+theorem altBinomialTransform_eq_binomialTransform_neg_one_pow_smul
+    (f : ℕ → M) (n : ℕ) :
+    altBinomialTransform f n = binomialTransform (fun k ↦ (-1 : ℤ) ^ k • f k) n := by
+  rw [altBinomialTransform_apply, binomialTransform_nsmul_apply]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [← natCast_zsmul, smul_smul, mul_comm]
 
 /-- At index `0`, the binomial transform returns `f 0`. -/
 @[simp, grind =]
 theorem altBinomialTransform_zero (f : ℕ → M) : altBinomialTransform f 0 = f 0 := by
-  simp [altBinomialTransform_apply]
+  simp [altBinomialTransform, invBinomialTransform_zero_index]
 
 /-- At index `1`, the binomial transform evaluates to `f 0 - f 1`. -/
 @[simp, grind =]
@@ -126,38 +171,35 @@ theorem altBinomialTransform_two (f : ℕ → M) :
 @[simp, grind =]
 theorem altBinomialTransform_zero_fun (n : ℕ) :
     altBinomialTransform (fun _ : ℕ ↦ (0 : M)) n = 0 := by
-  simp [altBinomialTransform_apply]
+  simp [altBinomialTransform, show (fun _ : ℕ ↦ (0 : M)) = 0 from rfl, invBinomialTransform_zero]
 
 /-- Additivity of `PaperLib.Combinatorics.altBinomialTransform` in the sequence `f`. -/
 theorem altBinomialTransform_add (f g : ℕ → M) (n : ℕ) :
     altBinomialTransform (f + g) n = altBinomialTransform f n + altBinomialTransform g n := by
-  simp only [altBinomialTransform_apply, Pi.add_apply, smul_add, Finset.sum_add_distrib]
+  simp only [altBinomialTransform, invBinomialTransform_add, Pi.add_apply, smul_add]
 
 /-- Compatibility of `PaperLib.Combinatorics.altBinomialTransform` with pointwise negation. -/
 theorem altBinomialTransform_neg (f : ℕ → M) (n : ℕ) :
     altBinomialTransform (-f) n = -altBinomialTransform f n := by
-  simp only [altBinomialTransform_apply, Pi.neg_apply, smul_neg, Finset.sum_neg_distrib]
+  simp only [altBinomialTransform, invBinomialTransform_neg, Pi.neg_apply, smul_neg]
 
 /-- Compatibility of `PaperLib.Combinatorics.altBinomialTransform` with pointwise subtraction. -/
 theorem altBinomialTransform_sub (f g : ℕ → M) (n : ℕ) :
     altBinomialTransform (f - g) n = altBinomialTransform f n - altBinomialTransform g n := by
-  simp only [altBinomialTransform_apply, Pi.sub_apply, smul_sub, Finset.sum_sub_distrib]
+  simp only [altBinomialTransform, invBinomialTransform_sub, Pi.sub_apply, smul_sub]
 
 /-- Compatibility of `PaperLib.Combinatorics.altBinomialTransform` with any distributive scalar
 action `[DistribSMul R M]`. -/
 theorem altBinomialTransform_smul {R : Type*} [DistribSMul R M] (c : R) (f : ℕ → M) (n : ℕ) :
     altBinomialTransform (c • f) n = c • altBinomialTransform f n := by
-  simp only [altBinomialTransform_apply, Pi.smul_apply]
-  rw [Finset.smul_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  exact (map_zsmul (DistribSMul.toAddMonoidHom M c) _ (f k)).symm
+  rw [altBinomialTransform, invBinomialTransform_smul, Pi.smul_apply]
+  exact (map_zsmul (DistribSMul.toAddMonoidHom M c) _ _).symm
 
 /-- Congruence of `PaperLib.Combinatorics.altBinomialTransform`: `(altBinomialTransform f) n`
 depends only on `f k` for `k ≤ n`. -/
 theorem altBinomialTransform_congr {f g : ℕ → M} {n : ℕ} (h : ∀ k ≤ n, f k = g k) :
     altBinomialTransform f n = altBinomialTransform g n := by
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  rw [h k (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk))]
+  rw [altBinomialTransform, invBinomialTransform_congr h, altBinomialTransform]
 
 /-- Splitting the `k = 0` term out of `PaperLib.Combinatorics.altBinomialTransform` expresses it as
 `f 0` plus a sum over `Finset.Icc 1 n`. -/
@@ -177,59 +219,16 @@ theorem altBinomialTransform_eq_sum_Icc_of_zero {f : ℕ → M} (hf0 : f 0 = 0) 
 
 /-! ### Involution theorem and bounded inversion -/
 
-private lemma sum_Ico_neg_one_pow_choose_mul_choose {j n : ℕ} (hjn : j ≤ n) :
-    (∑ k ∈ Finset.Ico j (n + 1),
-      ((-1 : ℤ) ^ k * (n.choose k : ℤ)) * ((-1 : ℤ) ^ j * (k.choose j : ℤ))) =
-      if j = n then 1 else 0 := by
-  rw [Finset.sum_Ico_eq_sum_range, show n + 1 - j = n - j + 1 by omega]
-  have hterm : ∀ m ∈ Finset.range (n - j + 1),
-      ((-1 : ℤ) ^ (j + m) * (n.choose (j + m) : ℤ)) *
-        ((-1 : ℤ) ^ j * ((j + m).choose j : ℤ)) =
-        (n.choose j : ℤ) * ((-1 : ℤ) ^ m * ((n - j).choose m : ℤ)) := by
-    intro m _
-    have hch : n.choose (j + m) * (j + m).choose j = n.choose j * (n - j).choose m := by
-      simpa [Nat.add_sub_cancel_left] using Nat.choose_mul (n := n) (Nat.le_add_right j m)
-    have hchZ : (n.choose (j + m) : ℤ) * ((j + m).choose j : ℤ) =
-        (n.choose j : ℤ) * ((n - j).choose m : ℤ) := by exact_mod_cast hch
-    have hsign : (-1 : ℤ) ^ (j + m) * (-1 : ℤ) ^ j = (-1 : ℤ) ^ m := by
-      calc
-        (-1 : ℤ) ^ (j + m) * (-1 : ℤ) ^ j
-            = ((-1 : ℤ) ^ j * (-1 : ℤ) ^ j) * (-1 : ℤ) ^ m := by rw [pow_add]; ring
-        _ = (-1 : ℤ) ^ (2 * j) * (-1 : ℤ) ^ m := by rw [← pow_add, two_mul]
-        _ = (-1 : ℤ) ^ m := by simp [pow_mul]
-    calc
-      ((-1 : ℤ) ^ (j + m) * (n.choose (j + m) : ℤ)) *
-          ((-1 : ℤ) ^ j * ((j + m).choose j : ℤ))
-          = ((-1 : ℤ) ^ (j + m) * (-1 : ℤ) ^ j) *
-              ((n.choose (j + m) : ℤ) * ((j + m).choose j : ℤ)) := by ring
-      _ = (-1 : ℤ) ^ m * ((n.choose j : ℤ) * ((n - j).choose m : ℤ)) := by rw [hsign, hchZ]
-      _ = (n.choose j : ℤ) * ((-1 : ℤ) ^ m * ((n - j).choose m : ℤ)) := by ring
-  rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum, Int.alternating_sum_range_choose]
-  split_ifs with hsub hjn_eq
-  · simp [show j = n by omega]
-  · omega
-  · omega
-  · simp
-
 /-- Pointwise involution property of `PaperLib.Combinatorics.altBinomialTransform`: applying the
 transform twice returns `f n` for every additive commutative group `M` and index `n`. -/
 @[simp, grind =]
 theorem altBinomialTransform_altBinomialTransform (f : ℕ → M) (n : ℕ) :
     altBinomialTransform (altBinomialTransform f) n = f n := by
-  simp only [altBinomialTransform_apply, Finset.smul_sum, smul_smul]
-  rw [Finset.sum_comm' (t' := Finset.range (n + 1)) (s' := fun j ↦ Finset.Ico j (n + 1))
-    (fun k j ↦ by simp only [Finset.mem_range, Finset.mem_Ico]; omega)]
-  have hinner : ∀ j ∈ Finset.range (n + 1),
-      (∑ k ∈ Finset.Ico j (n + 1),
-        (((-1 : ℤ) ^ k * (n.choose k : ℤ)) * ((-1 : ℤ) ^ j * (k.choose j : ℤ))) • f j) =
-        if j = n then f n else 0 := by
-    intro j hj
-    have hjn : j ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-    rw [← Finset.sum_smul, sum_Ico_neg_one_pow_choose_mul_choose hjn]
-    split_ifs with hjn_eq
-    · subst hjn_eq; simp
-    · simp
-  rw [Finset.sum_congr rfl hinner, Finset.sum_ite_eq']
+  rw [altBinomialTransform_eq_neg_one_pow_smul_invBinomialTransform]
+  have hinner : altBinomialTransform f = binomialTransform (fun k ↦ (-1 : ℤ) ^ k • f k) :=
+    funext (altBinomialTransform_eq_binomialTransform_neg_one_pow_smul f)
+  rw [hinner, invBinomialTransform_binomialTransform, smul_smul, ← pow_add, ← two_mul,
+    pow_mul]
   simp
 
 /-- Function-level involution property of `PaperLib.Combinatorics.altBinomialTransform`. -/
@@ -440,8 +439,8 @@ private lemma sum_range_neg_one_pow_choose_mul_natCast (n : ℕ) :
 returns `c` at `n = 0` and `0` for `n ≠ 0`. -/
 theorem altBinomialTransform_const {M : Type*} [AddCommGroup M] (c : M) (n : ℕ) :
     altBinomialTransform (fun _ ↦ c) n = if n = 0 then c else 0 := by
-  rw [altBinomialTransform_apply, ← Finset.sum_smul, Int.alternating_sum_range_choose]
-  split_ifs <;> simp
+  rw [altBinomialTransform_eq_neg_one_pow_smul_invBinomialTransform, invBinomialTransform_const]
+  split_ifs with hn <;> simp [hn]
 
 /-- Binomial transform of the impulse sequence `fun k ↦ if k = 0 then c else 0` is the
 constant sequence `c`. -/
@@ -478,11 +477,10 @@ theorem altBinomialTransform_natCast_id {R : Type*} [Ring R] (n : ℕ) :
 `(1 - x) ^ n`. -/
 theorem altBinomialTransform_one_sub {R : Type*} [Ring R] (x : R) (n : ℕ) :
     altBinomialTransform (fun k ↦ x ^ k) n = (1 - x) ^ n := by
-  rw [altBinomialTransform_ring_apply, sub_eq_add_neg, add_comm 1 (-x),
-    (Commute.one_right (-x)).add_pow n]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [one_pow, mul_one, neg_eq_neg_one_mul x, (Commute.neg_one_left x).mul_pow, mul_assoc,
-    Nat.cast_comm (n.choose k) (x ^ k), ← mul_assoc]
+  rw [altBinomialTransform_eq_neg_one_pow_smul_invBinomialTransform, invBinomialTransform_pow,
+    zsmul_eq_mul, Int.cast_pow, Int.cast_neg, Int.cast_one,
+    ← (Commute.neg_one_left (x - 1)).mul_pow n]
+  simp [neg_sub]
 
 /-- Specialization of `PaperLib.Combinatorics.altBinomialTransform_one_sub` at `x = 2`:
 `altBinomialTransform (fun k ↦ (2 : R) ^ k) n = (-1 : R) ^ n` over any ring `R`. -/

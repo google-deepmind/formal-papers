@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.NumberTheory.Cyclotomic.PrimaryPart
+public import PaperLib.RingTheory.RootsOfUnity.MinimalVanishingSum
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Data.Finset.Sort
 public import Mathlib.NumberTheory.Primorial
@@ -11,25 +12,30 @@ import PaperLib.RingTheory.RootsOfUnity.VanishingSum
 /-!
 # Minimal Vanishing Sums of Roots of Unity, Mann's Theorem, and Rational Angles
 
-This module develops the structure theory of vanishing and minimal vanishing sums of roots of unity
-in characteristic-zero integral domains and fields, proves Mann's primorial rotation theorem under
-standard Lean axioms, and bridges multiplicative vanishing sums on `Circle` / `ℂ` with additive
-rational angles in `ℚ ⧸ AddSubgroup.zmultiples (1 : ℚ)` (`ℚ/ℤ`).
+This module builds on the canonical minimal vanishing sum carrier
+`rootsOfUnity.IsMinimalVanishingSum` and Mann's order bound
+`rootsOfUnity.mann_minimalVanishingSum_pow_eq_one`
+(`PaperLib.RingTheory.RootsOfUnity.MinimalVanishingSum`) under standard Lean axioms to provide
+unit-coefficient `Fin n` conveniences and bridge multiplicative vanishing sums on `Circle` / `ℂ`
+with additive rational angles in `ℚ ⧸ AddSubgroup.zmultiples (1 : ℚ)` (`ℚ/ℤ`).
 
 1. **Multiplicative primary parts of commuting products (`Monoid.pPart_mul`,
    `Monoid.pComplPart_mul`)**: canonical `p`-part and `p'`-part multiplicativity for finite-order
    elements in arbitrary commutative monoids.
 2. **Vanishing and minimal vanishing sums (`rootsOfUnity.IsVanishingRootSum`,
-   `rootsOfUnity.IsMinimalVanishingRootSum`)**: rotation invariance by finite-order multipliers,
-   reindexing and ring-homomorphism transport, prime geometric-sum minimality, and equivalence
-   between vanishing sums and partitions of `Fin n` into minimal vanishing subsums.
-3. **Mann's theorem (H. B. Mann, *Mathematika* 12 (1965), 107–117; cf. J. H. Conway and A. J. Jones,
-   *Acta Arith.* 30 (1976), 229–240)**: for every minimal vanishing sum `ζ : Fin n → K` in a
-   characteristic-zero integral domain `K`, there exists a nonzero root of unity `ρ : K` such that
-   `(ρ * ζ i) ^ primorial n = 1` for all `i : Fin n` (`exists_rotation_pow_primorial_eq_one`,
-   `exists_squarefree_rotation_pow_eq_one`), together with unrotated primorial annihilation whenever
-   one entry already has order dividing `primorial n` and equality of `Monoid.pPart p (ζ i)` at all
-   primes `p > n`.
+   `rootsOfUnity.IsMinimalVanishingRootSum`, `rootsOfUnity.isMinimalVanishingSum_unit_iff`)**:
+   unit-coefficient `Fin n` specialization factored onto `rootsOfUnity.IsMinimalVanishingSum`,
+   rotation invariance by finite-order multipliers, reindexing and ring-homomorphism transport,
+   prime geometric-sum minimality, and equivalence between vanishing sums and partitions of
+   `Fin n` into minimal vanishing subsums.
+3. **Mann's theorem corollaries (H. B. Mann, *Mathematika* 12 (1965), 107–117; cf. J. H. Conway
+   and A. J. Jones, *Acta Arith.* 30 (1976), 229–240)**: for every minimal vanishing sum
+   `ζ : Fin n → K` in a characteristic-zero integral domain `K`, derived directly from
+   `rootsOfUnity.mann_minimalVanishingSum_pow_eq_one`, there exists a nonzero root of unity
+   `ρ : K` such that `(ρ * ζ i) ^ primorial n = 1` for all `i : Fin n`
+   (`exists_rotation_pow_primorial_eq_one`, `exists_squarefree_rotation_pow_eq_one`), together
+   with unrotated primorial annihilation whenever one entry already has order dividing
+   `primorial n` and equality of `Monoid.pPart p (ζ i)` at all primes `p > n`.
 4. **Additive circle of rational angles (`AddCircle.RatModInt.toCircle`,
    `rootsOfUnity.IsRatAngleVanishingSum`, `rootsOfUnity.IsMinimalRatAngleVanishingSum`)**: the
    injective character `ℚ ⧸ AddSubgroup.zmultiples (1 : ℚ) → Circle` sending `q mod ℤ` to
@@ -42,6 +48,7 @@ rational angles in `ℚ ⧸ AddSubgroup.zmultiples (1 : ℚ)` (`ℚ/ℤ`).
 - `Monoid.pPart_mul`, `Monoid.pComplPart_mul`: multiplicativity of `Monoid.pPart` and
   `Monoid.pComplPart` on finite-order elements of commutative monoids.
 - `rootsOfUnity.IsVanishingRootSum`, `rootsOfUnity.IsMinimalVanishingRootSum`,
+  `rootsOfUnity.isMinimalVanishingSum_unit_iff`,
   `rootsOfUnity.isVanishingRootSum_mul_left_iff`,
   `rootsOfUnity.isMinimalVanishingRootSum_mul_left_iff`,
   `rootsOfUnity.isVanishingRootSum_iff_exists_partition`,
@@ -66,6 +73,11 @@ rational angles in `ℚ ⧸ AddSubgroup.zmultiples (1 : ℚ)` (`ℚ/ℤ`).
 ## Formalization notes
 
 None.
+
+## References
+
+* Rachel Greenfeld, Terence Tao, *Some variants of the periodic tiling conjecture*,
+  arXiv:2505.06757 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -259,58 +271,83 @@ theorem isVanishingRootSum_map_iff {K L : Type*} [CommRing K] [CommRing L] {f : 
   · exact hf (by rw [map_sum, hsum, map_zero])
 
 /-- A tuple `ζ : Fin n → K` in a commutative ring `K` is a **minimal vanishing sum of roots of
-unity** if it is a vanishing sum of roots of unity and no nonempty proper subset of indices has
-vanishing subsum. -/
+unity** if (whenever `n > 0`) it satisfies the canonical unit-coefficient predicate
+`rootsOfUnity.IsMinimalVanishingSum K (fun _ ↦ 1) ζ`. Equivalently, it is a vanishing sum of
+roots of unity and no nonempty proper subset of indices has vanishing subsum. -/
 def IsMinimalVanishingRootSum {K : Type*} [CommRing K] {n : ℕ} (ζ : Fin n → K) : Prop :=
-  IsVanishingRootSum ζ ∧ ∀ s : Finset (Fin n), s.Nonempty → s ≠ Finset.univ → ∑ i ∈ s, ζ i ≠ 0
+  Nonempty (Fin n) → IsMinimalVanishingSum K (fun _ : Fin n ↦ (1 : ℤ)) ζ
 
-/-- Definitional unfolding of `rootsOfUnity.IsMinimalVanishingRootSum`. -/
-theorem isMinimalVanishingRootSum_def {K : Type*} [CommRing K] {n : ℕ} :
-    IsMinimalVanishingRootSum (K := K) (n := n) =
-      fun ζ ↦ IsVanishingRootSum ζ ∧
-        ∀ s : Finset (Fin n), s.Nonempty → s ≠ Finset.univ → ∑ i ∈ s, ζ i ≠ 0 := by rfl
+/-- Bridge between the canonical predicate `rootsOfUnity.IsMinimalVanishingSum` with unit
+coefficients on `Fin n` and `rootsOfUnity.IsMinimalVanishingRootSum`. -/
+theorem isMinimalVanishingSum_unit_iff {K : Type*} [CommRing K] {n : ℕ} {ζ : Fin n → K} :
+    IsMinimalVanishingSum K (fun _ : Fin n ↦ (1 : ℤ)) ζ ↔
+      Nonempty (Fin n) ∧ IsMinimalVanishingRootSum ζ :=
+  ⟨fun h ↦ ⟨((isMinimalVanishingSum_iff K _ ζ).mp h).1, fun _ ↦ h⟩, fun ⟨hne, h⟩ ↦ h hne⟩
 
 @[simp, grind =]
 theorem isMinimalVanishingRootSum_iff {K : Type*} [CommRing K] {n : ℕ} {ζ : Fin n → K} :
     IsMinimalVanishingRootSum ζ ↔
       IsVanishingRootSum ζ ∧
-        ∀ s : Finset (Fin n), s.Nonempty → s ≠ Finset.univ → ∑ i ∈ s, ζ i ≠ 0 := by rfl
+        ∀ s : Finset (Fin n), s.Nonempty → s ≠ Finset.univ → ∑ i ∈ s, ζ i ≠ 0 := by
+  constructor
+  · intro h
+    rcases Nat.eq_zero_or_pos n with rfl | hn
+    · exact ⟨isVanishingRootSum_fin_zero ζ, fun _ ⟨i, _⟩ _ ↦ i.elim0⟩
+    · obtain ⟨_, _, hord, hsum, hsub⟩ := (isMinimalVanishingSum_iff K _ ζ).mp (h ⟨⟨0, hn⟩⟩)
+      refine ⟨⟨fun i ↦ isOfFinOrder_iff_pow_eq_one.mpr (hord i), ?_⟩, fun s hs hne ↦ ?_⟩
+      · simpa only [Int.cast_one, one_mul] using hsum
+      · simpa only [Int.cast_one, one_mul] using hsub s hs hne
+  · rintro ⟨⟨hfin, hsum⟩, hsub⟩ hne
+    refine (isMinimalVanishingSum_iff K _ ζ).mpr
+      ⟨hne, fun _ ↦ one_ne_zero, fun i ↦ isOfFinOrder_iff_pow_eq_one.mp (hfin i), ?_, ?_⟩
+    · simpa only [Int.cast_one, one_mul] using hsum
+    · intro s hs hsuniv
+      simpa only [Int.cast_one, one_mul] using hsub s hs hsuniv
+
+/-- Definitional unfolding of `rootsOfUnity.IsMinimalVanishingRootSum`. -/
+theorem isMinimalVanishingRootSum_def {K : Type*} [CommRing K] {n : ℕ} :
+    IsMinimalVanishingRootSum (K := K) (n := n) =
+      fun ζ ↦ IsVanishingRootSum ζ ∧
+        ∀ s : Finset (Fin n), s.Nonempty → s ≠ Finset.univ → ∑ i ∈ s, ζ i ≠ 0 := by
+  funext ζ
+  exact propext isMinimalVanishingRootSum_iff
 
 /-- Every minimal vanishing sum of roots of unity is a vanishing sum of roots of unity. -/
 theorem IsMinimalVanishingRootSum.isVanishingRootSum {K : Type*} [CommRing K] {n : ℕ}
     {ζ : Fin n → K} (h : IsMinimalVanishingRootSum ζ) : IsVanishingRootSum ζ :=
-  h.1
+  (isMinimalVanishingRootSum_iff.mp h).1
 
 /-- In a minimal vanishing sum of roots of unity, every nonempty proper subset has nonzero sum. -/
 theorem IsMinimalVanishingRootSum.sum_ne_zero {K : Type*} [CommRing K] {n : ℕ} {ζ : Fin n → K}
     (h : IsMinimalVanishingRootSum ζ) {s : Finset (Fin n)} (hs : s.Nonempty)
     (hne : s ≠ Finset.univ) : ∑ i ∈ s, ζ i ≠ 0 :=
-  h.2 s hs hne
+  (isMinimalVanishingRootSum_iff.mp h).2 s hs hne
 
 /-- If a nonempty subset of a minimal vanishing sum has zero sum, it is all of `Finset.univ`. -/
 theorem IsMinimalVanishingRootSum.eq_univ_of_sum_eq_zero {K : Type*} [CommRing K] {n : ℕ}
     {ζ : Fin n → K} (h : IsMinimalVanishingRootSum ζ) {s : Finset (Fin n)} (hs : s.Nonempty)
     (hsum : ∑ i ∈ s, ζ i = 0) : s = Finset.univ := by
   by_contra hne
-  exact h.2 s hs hne hsum
+  exact h.sum_ne_zero hs hne hsum
 
 /-- The empty tuple `Fin 0 → K` is vacuously a minimal vanishing sum of roots of unity. -/
 theorem isMinimalVanishingRootSum_fin_zero {K : Type*} [CommRing K] (ζ : Fin 0 → K) :
     IsMinimalVanishingRootSum ζ :=
-  ⟨isVanishingRootSum_fin_zero ζ, fun _ ⟨i, _⟩ _ ↦ i.elim0⟩
+  fun ⟨i⟩ ↦ i.elim0
 
 /-- Over a nontrivial commutative ring `K`, no singleton tuple `Fin 1 → K` is a minimal vanishing
 sum of roots of unity. -/
 theorem not_isMinimalVanishingRootSum_fin_one {K : Type*} [CommRing K] [Nontrivial K]
     (ζ : Fin 1 → K) : ¬ IsMinimalVanishingRootSum ζ :=
-  fun h ↦ not_isVanishingRootSum_fin_one ζ h.1
+  fun h ↦ not_isVanishingRootSum_fin_one ζ h.isVanishingRootSum
 
 /-- Multiplying every entry of `ζ` on the left by a finite-order element `u` preserves
 `rootsOfUnity.IsMinimalVanishingRootSum`. -/
 theorem IsMinimalVanishingRootSum.mul_left {K : Type*} [CommRing K] {n : ℕ} {ζ : Fin n → K}
     (h : IsMinimalVanishingRootSum ζ) {u : K} (hu : IsOfFinOrder u) :
     IsMinimalVanishingRootSum (fun i ↦ u * ζ i) := by
-  refine ⟨h.1.mul_left hu, fun s hs hne hsum ↦ h.2 s hs hne ?_⟩
+  refine isMinimalVanishingRootSum_iff.mpr ⟨h.isVanishingRootSum.mul_left hu, fun s hs hne hsum ↦
+    h.sum_ne_zero hs hne ?_⟩
   rw [← Finset.mul_sum] at hsum
   exact hu.isUnit.mul_right_eq_zero.mp hsum
 
@@ -335,7 +372,8 @@ theorem isMinimalVanishingRootSum_mul_left_iff {K : Type*} [CommRing K] {n : ℕ
 theorem IsMinimalVanishingRootSum.comp_equiv {K : Type*} [CommRing K] {m n : ℕ}
     (e : Fin m ≃ Fin n) {ζ : Fin n → K} (h : IsMinimalVanishingRootSum ζ) :
     IsMinimalVanishingRootSum (ζ ∘ e) := by
-  refine ⟨h.1.comp_equiv e, fun s hs hne hsum ↦ ?_⟩
+  refine isMinimalVanishingRootSum_iff.mpr
+    ⟨h.isVanishingRootSum.comp_equiv e, fun s hs hne hsum ↦ ?_⟩
   have hs' : (s.map e.toEmbedding).Nonempty := hs.map
   have hne' : s.map e.toEmbedding ≠ Finset.univ := fun heq ↦ hne <| by
     ext i
@@ -344,7 +382,7 @@ theorem IsMinimalVanishingRootSum.comp_equiv {K : Type*} [CommRing K] {m n : ℕ
     simpa using Finset.mem_map_equiv.mp hi
   have hsum' : ∑ j ∈ s.map e.toEmbedding, ζ j = 0 := by
     rwa [Finset.sum_map]
-  exact h.2 _ hs' hne' hsum'
+  exact h.sum_ne_zero hs' hne' hsum'
 
 /-- Reindexing equivalence for `rootsOfUnity.IsMinimalVanishingRootSum`. -/
 theorem isMinimalVanishingRootSum_comp_equiv_iff {K : Type*} [CommRing K] {m n : ℕ}
@@ -417,7 +455,7 @@ theorem isVanishingRootSum_iff_exists_partition {K : Type*} [CommRing K] {n : �
           obtain ⟨s, hs_ne, hs_univ, hs_sum⟩ := hex
           set t : Finset (Fin n) := sᶜ
           have ht_ne : t.Nonempty := by
-            rw [Finset.nonempty_iff_ne_empty]
+            rw [← Finset.ne_empty_iff_nonempty]
             intro ht0
             apply hs_univ
             ext i
@@ -543,14 +581,14 @@ theorem isVanishingRootSum_iff_exists_partition {K : Type*} [CommRing K] {n : �
       obtain ⟨S, hS, hiS⟩ := Finset.mem_biUnion.mp hi
       let j : Fin #S := (S.orderIsoOfFin rfl).symm ⟨i, hiS⟩
       have hj : S.orderEmbOfFin rfl j = i := orderEmbOfFin_symm_orderIsoOfFin S hiS
-      simpa [Function.comp_def, hj] using (hP_min S hS).1.1 j
+      simpa [Function.comp_def, hj] using (hP_min S hS).isVanishingRootSum.1 j
     · calc ∑ i : Fin n, ζ i
           = ∑ i ∈ P.biUnion id, ζ i := by rw [hP_union]
         _ = ∑ S ∈ P, ∑ i ∈ S, ζ i := Finset.sum_biUnion hP_disj
         _ = ∑ S ∈ P, 0 := by
             refine Finset.sum_congr rfl fun S hS ↦ ?_
             rw [← sum_comp_orderEmbOfFin]
-            exact (hP_min S hS).1.2
+            exact (hP_min S hS).isVanishingRootSum.2
         _ = 0 := Finset.sum_const_zero
 
 end rootsOfUnity
@@ -563,7 +601,8 @@ theorem isMinimalVanishingRootSum_pow_prime {K : Type*} [CommRing K] [IsDomain K
     {p : ℕ} (hp : p.Prime) {ω : K} (hω : IsPrimitiveRoot ω p) :
     rootsOfUnity.IsMinimalVanishingRootSum (fun j : Fin p ↦ ω ^ j.val) := by
   have hω_fin : IsOfFinOrder ω := isOfFinOrder_iff_pow_eq_one.mpr ⟨p, hp.pos, hω.pow_eq_one⟩
-  refine ⟨⟨fun j ↦ hω_fin.pow, ?_⟩, fun s hs hne ↦ ?_⟩
+  refine rootsOfUnity.isMinimalVanishingRootSum_iff.mpr
+    ⟨⟨fun j ↦ hω_fin.pow, ?_⟩, fun s hs hne ↦ ?_⟩
   · rw [Fin.sum_univ_eq_sum_range (fun k ↦ ω ^ k) p]
     exact hω.geom_sum_eq_zero hp.one_lt
   · have hs_pos : 0 < #s := Finset.card_pos.mpr hs
@@ -584,254 +623,6 @@ section MannTheorem
 
 namespace rootsOfUnity
 
-private lemma sum_pow_add_sub_eq_prime {R : Type*} [CommRing R] [IsDomain R] {p : ℕ} {η : R}
-    (hp : p.Prime) (hη : IsPrimitiveRoot η p) (b b₀ : Fin p) :
-    ∑ t : Fin p, η ^ (t.val * (b.val + (p - b₀.val))) = if b = b₀ then (p : R) else 0 := by
-  split_ifs with hbb
-  · subst hbb
-    have hp_add : b.val + (p - b.val) = p := by omega
-    simp only [hp_add, mul_comm _ p, pow_mul, hη.pow_eq_one, one_pow, Finset.sum_const,
-      Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
-  · set q := b.val + (p - b₀.val)
-    have hndvd : ¬ p ∣ q := by
-      rintro ⟨_ | _ | k, hk⟩
-      · omega
-      · exact Fin.val_ne_of_ne hbb (by omega)
-      · have hring : p * (k + 1 + 1) = p + p + p * k := by ring
-        omega
-    have hcop : q.Coprime p := ((Nat.Prime.coprime_iff_not_dvd hp).mpr hndvd).symm
-    have hηq : IsPrimitiveRoot (η ^ q) p := hη.pow_of_coprime q hcop
-    rw [Fin.sum_univ_eq_sum_range (fun t ↦ η ^ (t * q)) p]
-    have hrew : ∑ t ∈ Finset.range p, η ^ (t * q) = ∑ t ∈ Finset.range p, (η ^ q) ^ t :=
-      Finset.sum_congr rfl fun t _ ↦ by rw [mul_comm, pow_mul]
-    rw [hrew]
-    exact hηq.geom_sum_eq_zero hp.one_lt
-
-private lemma natCast_mul_sum_fiber_eq {K : Type*} [CommRing K] [IsDomain K] {d p n : ℕ} {ω : K}
-    (hd : d ≠ 0) (hp : p.Prime) (hdvd : p ∣ d) (hω : IsPrimitiveRoot ω d) (e : Fin n → ℕ)
-    (b₀ : Fin p) :
-    ∑ t : Fin p, (∑ i : Fin n, ω ^ e i * (ω ^ (d / p)) ^ (t.val * (e i % p))) *
-        (ω ^ (d / p)) ^ (t.val * (p - b₀.val)) =
-      (p : K) * ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ e i % p = b₀.val), ω ^ e i := by
-  set m := d / p
-  have hm_mul : m * p = d := Nat.div_mul_cancel hdvd
-  have hη : IsPrimitiveRoot (ω ^ m) p := hω.pow (Nat.pos_of_ne_zero hd) hm_mul.symm
-  simp_rw [Finset.sum_mul, mul_assoc, ← pow_add, ← left_distrib]
-  rw [Finset.sum_comm]
-  have hinner : ∀ i : Fin n,
-      ∑ t : Fin p, ω ^ e i * (ω ^ m) ^ (t.val * (e i % p + (p - b₀.val))) =
-        if e i % p = b₀.val then (p : K) * ω ^ e i else 0 := by
-    intro i
-    rw [← Finset.mul_sum]
-    let bi : Fin p := ⟨e i % p, Nat.mod_lt _ hp.pos⟩
-    have hbi : bi = b₀ ↔ e i % p = b₀.val := Fin.ext_iff
-    rw [sum_pow_add_sub_eq_prime hp hη bi b₀]
-    simp only [hbi]
-    split_ifs
-    · exact mul_comm _ _
-    · exact mul_zero _
-  simp_rw [hinner, ← Finset.sum_filter, Finset.mul_sum]
-
-private lemma twist_sum_eq_zero_of_not_dvd {K : Type*} [CommRing K] [IsDomain K] [CharZero K]
-    {d p n : ℕ} {ω : K} (hd : d ≠ 0) (hp : p.Prime) (hdvd : p ∣ d) (hω : IsPrimitiveRoot ω d)
-    {e : Fin n → ℕ} (hsum : ∑ i : Fin n, ω ^ e i = 0) (t : Fin p)
-    (hpt : ¬ p ∣ 1 + t.val * (d / p)) :
-    ∑ i : Fin n, ω ^ e i * (ω ^ (d / p)) ^ (t.val * (e i % p)) = 0 := by
-  set m := d / p
-  have hm_mul : m * p = d := Nat.div_mul_cancel hdvd
-  have hη : IsPrimitiveRoot (ω ^ m) p := hω.pow (Nat.pos_of_ne_zero hd) hm_mul.symm
-  have hcop_m : (1 + t.val * m).Coprime m := by simp
-  have hcop_p : (1 + t.val * m).Coprime p :=
-    ((Nat.Prime.coprime_iff_not_dvd hp).mpr hpt).symm
-  have hcop_d : (1 + t.val * m).Coprime d := hm_mul ▸ hcop_m.mul_right hcop_p
-  have hω_k : IsPrimitiveRoot (ω ^ (1 + t.val * m)) d := hω.pow_of_coprime _ hcop_d
-  have h0 : ∑ i : Fin n, (ω ^ (1 + t.val * m)) ^ e i = 0 :=
-    (hω.sum_pow_eq_zero_iff hd hω_k e).mp hsum
-  refine (Finset.sum_congr rfl fun i _ ↦ ?_).trans h0
-  have hmod : e i = p * (e i / p) + e i % p := (Nat.div_add_mod (e i) p).symm
-  have hη_mod : (ω ^ m) ^ (t.val * e i) = (ω ^ m) ^ (t.val * (e i % p)) := by
-    conv_lhs => rw [hmod]
-    rw [left_distrib, ← mul_assoc, mul_comm t.val p, mul_assoc, pow_add, pow_mul,
-      hη.pow_eq_one, one_pow, one_mul]
-  rw [← hη_mod, ← pow_mul, ← pow_mul, ← pow_add]
-  congr 1
-  ring
-
-private lemma not_dvd_sub_mul_of_lt_prime {p m a b : ℕ} (hp : p.Prime) (hpm : ¬ p ∣ m)
-    (hlt : a < b) (hbp : b < p) (ha : p ∣ 1 + a * m) (hb : p ∣ 1 + b * m) : False := by
-  have hsub : p ∣ (1 + b * m) - (1 + a * m) := Nat.dvd_sub hb ha
-  rw [Nat.add_sub_add_left, ← Nat.sub_mul] at hsub
-  rcases hp.dvd_mul.mp hsub with hd1 | hd2
-  · exact absurd (Nat.le_of_dvd (by omega) hd1) (by omega)
-  · exact hpm hd2
-
-private lemma sum_fiber_eq_zero_of_dvd_div {K : Type*} [CommRing K] [IsDomain K] [CharZero K]
-    {d p n : ℕ} {ω : K} (hd : d ≠ 0) (hp : p.Prime) (hdvd : p ∣ d) (hpm : p ∣ d / p)
-    (hω : IsPrimitiveRoot ω d) {e : Fin n → ℕ} (hsum : ∑ i : Fin n, ω ^ e i = 0) (b : Fin p) :
-    ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ e i % p = b.val), ω ^ e i = 0 := by
-  have hfour := natCast_mul_sum_fiber_eq hd hp hdvd hω e b
-  have hlhs : ∑ t : Fin p, (∑ i : Fin n, ω ^ e i * (ω ^ (d / p)) ^ (t.val * (e i % p))) *
-      (ω ^ (d / p)) ^ (t.val * (p - b.val)) = 0 := by
-    refine Finset.sum_eq_zero fun t _ ↦ ?_
-    have hT : ∑ i : Fin n, ω ^ e i * (ω ^ (d / p)) ^ (t.val * (e i % p)) = 0 := by
-      refine twist_sum_eq_zero_of_not_dvd hd hp hdvd hω hsum t fun ht ↦ ?_
-      have h1 : p ∣ (1 + t.val * (d / p)) - t.val * (d / p) :=
-        Nat.dvd_sub ht (dvd_mul_of_dvd_right hpm t.val)
-      rw [Nat.add_sub_cancel] at h1
-      exact hp.not_dvd_one h1
-    rw [hT, zero_mul]
-  rw [hlhs] at hfour
-  exact (mul_eq_zero.mp hfour.symm).resolve_left (Nat.cast_ne_zero.mpr hp.ne_zero)
-
-private lemma sum_fiber_eq_zero_of_exists_fiber_eq_zero {K : Type*} [CommRing K] [IsDomain K]
-    [CharZero K] {d p n : ℕ} {ω : K} (hd : d ≠ 0) (hp : p.Prime) (hdvd : p ∣ d)
-    (hω : IsPrimitiveRoot ω d) {e : Fin n → ℕ} (hsum : ∑ i : Fin n, ω ^ e i = 0) {b₁ : Fin p}
-    (hb₁ : ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ e i % p = b₁.val), ω ^ e i = 0)
-    (b : Fin p) :
-    ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ e i % p = b.val), ω ^ e i = 0 := by
-  set m := d / p
-  let T : Fin p → K := fun t ↦ ∑ i : Fin n, ω ^ e i * (ω ^ m) ^ (t.val * (e i % p))
-  have hTall : ∀ t : Fin p, T t = 0 := fun t₀ ↦ by
-    by_contra hT_ne
-    have ht₀ : p ∣ 1 + t₀.val * m := by
-      by_contra hndvd
-      exact hT_ne (twist_sum_eq_zero_of_not_dvd hd hp hdvd hω hsum t₀ hndvd)
-    have hpm : ¬ p ∣ m := fun hpm ↦ by
-      have h1 : p ∣ (1 + t₀.val * m) - t₀.val * m :=
-        Nat.dvd_sub ht₀ (dvd_mul_of_dvd_right hpm t₀.val)
-      rw [Nat.add_sub_cancel] at h1
-      exact hp.not_dvd_one h1
-    have hT_other : ∀ t : Fin p, t ≠ t₀ → T t = 0 := fun t htt₀ ↦
-      twist_sum_eq_zero_of_not_dvd hd hp hdvd hω hsum t fun ht ↦ by
-        rcases lt_or_gt_of_ne (Fin.val_ne_of_ne htt₀) with hlt | hgt
-        · exact not_dvd_sub_mul_of_lt_prime hp hpm hlt t₀.isLt ht ht₀
-        · exact not_dvd_sub_mul_of_lt_prime hp hpm hgt t.isLt ht₀ ht
-    have hfour := natCast_mul_sum_fiber_eq hd hp hdvd hω e b₁
-    rw [hb₁, mul_zero] at hfour
-    have hsingle : ∑ t : Fin p, T t * (ω ^ m) ^ (t.val * (p - b₁.val)) =
-        T t₀ * (ω ^ m) ^ (t₀.val * (p - b₁.val)) :=
-      Finset.sum_eq_single t₀ (fun t _ htt₀ ↦ by rw [hT_other t htt₀, zero_mul])
-        (fun hmem ↦ absurd (Finset.mem_univ t₀) hmem)
-    rw [hsingle, ← pow_mul] at hfour
-    exact hT_ne ((mul_eq_zero.mp hfour).resolve_right (pow_ne_zero _ (hω.ne_zero hd)))
-  have hfour := natCast_mul_sum_fiber_eq hd hp hdvd hω e b
-  have hlhs : ∑ t : Fin p, T t * (ω ^ m) ^ (t.val * (p - b.val)) = 0 :=
-    Finset.sum_eq_zero fun t _ ↦ by rw [hTall t, zero_mul]
-  rw [hlhs] at hfour
-  exact (mul_eq_zero.mp hfour.symm).resolve_left (Nat.cast_ne_zero.mpr hp.ne_zero)
-
-private lemma exists_prime_dvd_div_or_gt_of_not_dvd_primorial {d n : ℕ} (hd : d ≠ 0)
-    (hndvd : ¬ d ∣ primorial n) :
-    ∃ p : ℕ, p.Prime ∧ p ∣ d ∧ (p ∣ d / p ∨ n < p) := by
-  by_contra! hall
-  apply hndvd
-  rw [← Nat.factorization_le_iff_dvd hd (primorial_ne_zero n)]
-  intro p
-  by_cases hp : p.Prime
-  · by_cases hpd : p ∣ d
-    · have hp_prim : p ∣ primorial n := hp.dvd_primorial_iff.mpr (hall p hp hpd).2
-      have h1 : d.factorization p ≤ 1 := by
-        by_contra hgt1
-        have hpp : p ^ 2 ∣ d :=
-          (Nat.pow_dvd_pow p (by omega : 2 ≤ d.factorization p)).trans (Nat.ordProj_dvd d p)
-        rw [sq] at hpp
-        obtain ⟨k, hk⟩ := hpp
-        have hp_div : p ∣ d / p := by
-          refine ⟨k, ?_⟩
-          apply Nat.eq_of_mul_eq_mul_left hp.pos
-          rw [Nat.mul_div_cancel' hpd, hk, mul_assoc]
-        exact (hall p hp hpd).1 hp_div
-      have h2 : 1 ≤ (primorial n).factorization p :=
-        hp.factorization_pos_of_dvd (primorial_ne_zero n) hp_prim
-      omega
-    · simp [Nat.factorization_eq_zero_of_not_dvd hpd]
-  · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
-
-private lemma exists_rotation_pow_primorial_of_pow_eq_one {K : Type*} [CommRing K] [IsDomain K]
-    [CharZero K] {n : ℕ} (hn : 0 < n) :
-    ∀ N : ℕ, N ≠ 0 → ∀ {ζ : Fin n → K}, IsMinimalVanishingRootSum ζ →
-      (∀ i, ζ i ^ N = 1) →
-      ∃ ρ : K, IsOfFinOrder ρ ∧ ∀ i : Fin n, (ρ * ζ i) ^ primorial n = 1 := by
-  intro N
-  induction N using Nat.strong_induction_on with
-  | ind N ih =>
-    intro hN ζ hmin hpow
-    obtain ⟨d, hd_ne, hd_dvd, ω, hω, hexp⟩ := exists_isPrimitiveRoot_dvd_of_pow_eq_one (R := K) hN
-    choose e he_lt he_eq using fun i ↦ hexp (ζ i) (hpow i)
-    by_cases hd_prim : d ∣ primorial n
-    · refine ⟨1, IsOfFinOrder.one, fun i ↦ ?_⟩
-      obtain ⟨k, hk⟩ := hd_prim
-      rw [one_mul, ← he_eq i, ← pow_mul, hk, ← mul_assoc, mul_comm (e i) d, mul_assoc, pow_mul,
-        hω.pow_eq_one, one_pow]
-    · obtain ⟨p, hp, hpd, hcase⟩ := exists_prime_dvd_div_or_gt_of_not_dvd_primorial hd_ne hd_prim
-      have hsum_ω : ∑ i : Fin n, ω ^ e i = 0 := by
-        simpa only [he_eq] using hmin.1.2
-      have hfib_zero : ∀ b : Fin p,
-          ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ e i % p = b.val), ω ^ e i = 0 := by
-        rcases hcase with hp_div | hgt
-        · exact sum_fiber_eq_zero_of_dvd_div hd_ne hp hpd hp_div hω hsum_ω
-        · let f : Fin n → Fin p := fun i ↦ ⟨e i % p, Nat.mod_lt _ hp.pos⟩
-          have hnot_surj : ¬ Function.Surjective f := fun hsurj ↦ by
-            have hcard := Fintype.card_le_of_surjective f hsurj
-            simp only [Fintype.card_fin] at hcard
-            omega
-          rw [Function.Surjective] at hnot_surj
-          push Not at hnot_surj
-          obtain ⟨b₁, hb₁⟩ := hnot_surj
-          have hempty : Finset.univ.filter (fun i : Fin n ↦ e i % p = b₁.val) = ∅ := by
-            ext i
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty,
-              iff_false]
-            intro hmod
-            exact hb₁ i (Fin.ext hmod)
-          have hsum_b₁ :
-              ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ e i % p = b₁.val), ω ^ e i = 0 := by
-            rw [hempty, Finset.sum_empty]
-          exact sum_fiber_eq_zero_of_exists_fiber_eq_zero hd_ne hp hpd hω hsum_ω hsum_b₁
-      let i₀ : Fin n := ⟨0, hn⟩
-      let b₀ : Fin p := ⟨e i₀ % p, Nat.mod_lt _ hp.pos⟩
-      let S₀ : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ e i % p = b₀.val)
-      have hS₀_ne : S₀.Nonempty := ⟨i₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩⟩
-      have hS₀_sum : ∑ i ∈ S₀, ζ i = 0 := by
-        simpa only [S₀, he_eq] using hfib_zero b₀
-      have hS₀_univ : S₀ = Finset.univ := hmin.eq_univ_of_sum_eq_zero hS₀_ne hS₀_sum
-      have hmod_all : ∀ i : Fin n, e i % p = b₀.val := fun i ↦ by
-        have hiS₀ : i ∈ S₀ := by rw [hS₀_univ]; exact Finset.mem_univ i
-        exact (Finset.mem_filter.mp hiS₀).2
-      have hω_fin : IsOfFinOrder ω :=
-        isOfFinOrder_iff_pow_eq_one.mpr ⟨d, Nat.pos_of_ne_zero hd_ne, hω.pow_eq_one⟩
-      let u : K := ω ^ (d - b₀.val)
-      have hu : IsOfFinOrder u := hω_fin.pow
-      have hmin' : IsMinimalVanishingRootSum (fun i ↦ u * ζ i) := hmin.mul_left hu
-      have hd_le_N : d ≤ N := Nat.le_of_dvd (Nat.pos_of_ne_zero hN) hd_dvd
-      have hp_le_d : p ≤ d := Nat.le_of_dvd (Nat.pos_of_ne_zero hd_ne) hpd
-      have hb₀_le_d : b₀.val ≤ d := b₀.isLt.le.trans hp_le_d
-      have hdiv_pos : 0 < d / p := Nat.div_pos hp_le_d hp.pos
-      have hdiv_lt : d / p < N := (Nat.div_lt_self (Nat.pos_of_ne_zero hd_ne) hp.one_lt).trans_le
-        hd_le_N
-      have hpow' : ∀ i : Fin n, (u * ζ i) ^ (d / p) = 1 := fun i ↦ by
-        have he_div : e i = p * (e i / p) + b₀.val := by
-          have h := (Nat.div_add_mod (e i) p).symm
-          rwa [hmod_all i] at h
-        have hmul_eq : u * ζ i = (ω ^ p) ^ (e i / p) := by
-          calc u * ζ i
-              = ω ^ (d - b₀.val) * ω ^ (p * (e i / p) + b₀.val) := by
-                rw [← he_eq i, ← he_div]
-            _ = ω ^ ((d - b₀.val + b₀.val) + p * (e i / p)) := by
-                rw [← pow_add]; congr 1; omega
-            _ = ω ^ d * (ω ^ p) ^ (e i / p) := by
-                rw [Nat.sub_add_cancel hb₀_le_d, pow_add, pow_mul]
-            _ = (ω ^ p) ^ (e i / p) := by rw [hω.pow_eq_one, one_mul]
-        have hexp_d : p * (e i / p * (d / p)) = d * (e i / p) := by
-          calc p * (e i / p * (d / p))
-              = (d / p * p) * (e i / p) := by ring
-            _ = d * (e i / p) := by rw [Nat.div_mul_cancel hpd]
-        rw [hmul_eq, ← pow_mul, ← pow_mul, hexp_d, pow_mul, hω.pow_eq_one, one_pow]
-      obtain ⟨ρ', hρ', hρ'_pow⟩ := ih (d / p) hdiv_lt hdiv_pos.ne' hmin' hpow'
-      refine ⟨ρ' * u, (Commute.all ρ' u).isOfFinOrder_mul hρ' hu, fun i ↦ ?_⟩
-      rw [mul_assoc]
-      exact hρ'_pow i
-
 /-- **Mann's theorem (1965)**: for any minimal vanishing sum of roots of unity `ζ : Fin n → K` in a
 characteristic-zero integral domain `K`, there exists a nonzero finite-order root of unity `ρ : K`
 such that `(ρ * ζ i) ^ primorial n = 1` for every `i : Fin n`, where `primorial n` is the product
@@ -841,15 +632,21 @@ theorem exists_rotation_pow_primorial_eq_one {K : Type*} [CommRing K] [IsDomain 
     ∃ ρ : K, IsOfFinOrder ρ ∧ ρ ≠ 0 ∧ ∀ i : Fin n, (ρ * ζ i) ^ primorial n = 1 := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · exact ⟨1, IsOfFinOrder.one, one_ne_zero, fun i ↦ i.elim0⟩
-  · let N : ℕ := Finset.univ.lcm fun i : Fin n ↦ orderOf (ζ i)
-    have hN : N ≠ 0 := by
-      refine Finset.lcm_ne_zero_iff.mpr fun i _ ↦ ?_
-      exact (hζ.1.1 i).orderOf_pos.ne'
-    have hpow : ∀ i : Fin n, ζ i ^ N = 1 := fun i ↦ by
-      rw [← orderOf_dvd_iff_pow_eq_one]
-      exact Finset.dvd_lcm (Finset.mem_univ i)
-    obtain ⟨ρ, hρ, hρ_pow⟩ := exists_rotation_pow_primorial_of_pow_eq_one hn N hN hζ hpow
-    exact ⟨ρ, hρ, hρ.isUnit.ne_zero, hρ_pow⟩
+  · let i₀ : Fin n := ⟨0, hn⟩
+    have hmin : IsMinimalVanishingSum K (fun _ : Fin n ↦ (1 : ℤ)) ζ := hζ ⟨i₀⟩
+    obtain ⟨m, hm_pos, hm_pow⟩ := ((isMinimalVanishingSum_iff K _ ζ).mp hmin).2.2.1 i₀
+    let ρ : K := ζ i₀ ^ (m - 1)
+    have hρ_mul : ρ * ζ i₀ = 1 := by
+      calc ρ * ζ i₀ = ζ i₀ ^ ((m - 1) + 1) := by rw [pow_add, pow_one]
+        _ = ζ i₀ ^ m := by congr 1; omega
+        _ = 1 := hm_pow
+    have hρ_fin : IsOfFinOrder ρ :=
+      isOfFinOrder_iff_pow_eq_one.mpr
+        ⟨m, hm_pos, by rw [← pow_mul, mul_comm, pow_mul, hm_pow, one_pow]⟩
+    refine ⟨ρ, hρ_fin, hρ_fin.isUnit.ne_zero, fun i ↦ ?_⟩
+    have hpow : ζ i ^ primorial n = ζ i₀ ^ primorial n := by
+      simpa only [Fintype.card_fin] using mann_minimalVanishingSum_pow_eq_one hmin i₀ i
+    rw [mul_pow, hpow, ← mul_pow, hρ_mul, one_pow]
 
 /-- **Mann's squarefree exponent theorem**: for any minimal vanishing sum of roots of unity
 `ζ : Fin n → K` in a characteristic-zero integral domain `K`, there exist a squarefree natural
@@ -896,7 +693,7 @@ theorem IsMinimalVanishingRootSum.pPart_eq_of_gt {K : Type*} [CommRing K] [IsDom
     simp [Nat.factorization_eq_zero_of_not_dvd hnot_dvd]
   have hpPart_mul_one : ∀ k : Fin n, Monoid.pPart p ρ * Monoid.pPart p (ζ k) = 1 := fun k ↦ by
     have h1 := Monoid.pPart_pow_ordProj_eq_one hp (primorial_ne_zero n) (hpow k)
-    rwa [hordProj, pow_one, Monoid.pPart_mul hp hρ (hζ.1.1 k)] at h1
+    rwa [hordProj, pow_one, Monoid.pPart_mul hp hρ (hζ.isVanishingRootSum.1 k)] at h1
   have hne : Monoid.pPart p ρ ≠ 0 := Monoid.pPart_ne_zero p hρ
   exact mul_left_cancel₀ hne ((hpPart_mul_one i).trans (hpPart_mul_one j).symm)
 

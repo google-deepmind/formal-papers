@@ -40,6 +40,12 @@ integral reductions.
   `Asymptotics.integral_hyperterminant_double_eq_single`,
   `Asymptotics.integral_hyperterminant_double_eq_single_neg`: Legendre duplication matching ratio
   and Fubini variable-change reduction for two-parameter hyperterminant integrals.
+
+## References
+
+* Josh Shelton, Samuel Crew, Philippe H. Trinh, *Exponential asymptotics and higher-order Stokes
+  phenomenon in singularly perturbed ODEs*, arXiv:2303.07866 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

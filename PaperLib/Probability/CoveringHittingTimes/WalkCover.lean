@@ -136,9 +136,10 @@ theorem meanCoverAfter_insert_self (A : Set S) (x : S) :
   rw [meanCoverAfter_def, meanCoverAfter_def]
   refine lintegral_congr_ae ?_
   filter_upwards [κ.ae_eval_zero_eq_self x] with ω hω
+  refine congrArg ENat.toENNReal ?_
   rw [coverAfter_insert]
-  have hhit0 : hittingAfter (fun n ω ↦ ω n) {x} 0 ω = ((0 : ℕ) : WithTop ℕ) :=
-    le_bot_iff.mp (hittingAfter_le_of_mem le_rfl (Set.mem_singleton_iff.mpr hω))
+  have hhit0 : Function.hittingAfter (fun n ↦ ω n) {x} 0 = ((0 : ℕ) : WithTop ℕ) :=
+    le_bot_iff.mp (Function.hittingAfter_le_of_mem le_rfl (Set.mem_singleton_iff.mpr hω))
   rw [hhit0, sup_eq_right.mpr (le_coverAfter _ A 0 ω)]
 
 /-- Removing the starting state `x` from `A` does not change `κ.meanCoverAfter` from `x`. -/
@@ -237,12 +238,12 @@ namespace ProbabilityTheory.Kernel
 section WaypointPath
 
 private noncomputable def waypointTime {S : Type*} (w : ℕ → S) : ℕ → (ℕ → S) → WithTop ℕ
-  | 0, ω => hittingAfter (fun n x ↦ x n) {w 0} 0 ω
+  | 0, ω => Function.hittingAfter ω {w 0} 0
   | i + 1, ω =>
     if waypointTime w i ω = ⊤ then ⊤
     else waypointTime w i ω +
-      hittingAfter (fun n x ↦ x n) {w (i + 1)} 0
-        (stoppedValue (fun t ↦ (shift S)^[t]) (waypointTime w i) ω)
+      Function.hittingAfter
+        (stoppedValue (fun t ↦ (shift S)^[t]) (waypointTime w i) ω) {w (i + 1)} 0
 
 private lemma waypointTime_succ_of_eq_top {S : Type*} (w : ℕ → S) (i : ℕ) {ω : ℕ → S}
     (h : waypointTime w i ω = ⊤) : waypointTime w (i + 1) ω = ⊤ :=
@@ -251,16 +252,16 @@ private lemma waypointTime_succ_of_eq_top {S : Type*} (w : ℕ → S) (i : ℕ) 
 private lemma waypointTime_succ_of_ne_top {S : Type*} (w : ℕ → S) (i : ℕ) {ω : ℕ → S}
     (h : waypointTime w i ω ≠ ⊤) :
     waypointTime w (i + 1) ω = waypointTime w i ω +
-      hittingAfter (fun n x ↦ x n) {w (i + 1)} 0
-        (stoppedValue (fun t ↦ (shift S)^[t]) (waypointTime w i) ω) :=
+      Function.hittingAfter
+        (stoppedValue (fun t ↦ (shift S)^[t]) (waypointTime w i) ω) {w (i + 1)} 0 :=
   ite_eq_right_of_eq_false _ _ (eq_false h)
 
 private lemma waypointTime_succ_toENNReal {S : Type*} (w : ℕ → S) (i : ℕ) (ω : ℕ → S) :
     ENat.toENNReal (waypointTime w (i + 1) ω) =
       ENat.toENNReal (waypointTime w i ω) +
         {ω' : ℕ → S | waypointTime w i ω' ≠ ⊤}.indicator
-          (fun ω' ↦ ENat.toENNReal (hittingAfter (fun n x ↦ x n) {w (i + 1)} 0
-            (stoppedValue (fun t ↦ (shift S)^[t]) (waypointTime w i) ω'))) ω := by
+          (fun ω' ↦ ENat.toENNReal (Function.hittingAfter
+            (stoppedValue (fun t ↦ (shift S)^[t]) (waypointTime w i) ω') {w (i + 1)} 0)) ω := by
   by_cases htop : waypointTime w i ω = ⊤
   · have hnot : ω ∉ {ω' : ℕ → S | waypointTime w i ω' ≠ ⊤} := by simp [htop]
     rw [Set.indicator_of_notMem hnot, add_zero, waypointTime_succ_of_eq_top w i htop, htop]
@@ -273,7 +274,7 @@ private lemma waypointTime_visits_and_end {S : Type*} (w : ℕ → S) (i : ℕ) 
       ∀ r ≤ i, ∃ j ≤ (waypointTime w i ω).untopA, ω j = w r := by
   induction i with
   | zero =>
-    have hmem := Set.mem_singleton_iff.mp (hittingAfter_mem_set_of_ne_top hfin)
+    have hmem := Set.mem_singleton_iff.mp (Function.hittingAfter_mem_of_ne_top hfin)
     refine ⟨hmem, fun r hr ↦ ?_⟩
     rw [Nat.le_zero.mp hr]
     exact ⟨(waypointTime w 0 ω).untopA, le_rfl, hmem⟩
@@ -283,7 +284,7 @@ private lemma waypointTime_visits_and_end {S : Type*} (w : ℕ → S) (i : ℕ) 
     obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.mp hfin_i
     have hstop : stoppedValue (fun t ↦ (shift S)^[t]) (waypointTime w i) ω = (shift S)^[m] ω := by
       simp only [stoppedValue, ← hm]; rfl
-    have hfin_hit : hittingAfter (fun n x ↦ x n) {w (i + 1)} 0 ((shift S)^[m] ω) ≠ ⊤ :=
+    have hfin_hit : Function.hittingAfter ((shift S)^[m] ω) {w (i + 1)} 0 ≠ ⊤ :=
       fun htop_hit ↦ hfin (by
         rw [waypointTime_succ_of_ne_top w i hfin_i, hstop, htop_hit, WithTop.add_top])
     obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.mp hfin_hit
@@ -292,9 +293,9 @@ private lemma waypointTime_visits_and_end {S : Type*} (w : ℕ → S) (i : ℕ) 
     have huntop_i : (waypointTime w i ω).untopA = m := by rw [← hm]; rfl
     have huntop_succ : (waypointTime w (i + 1) ω).untopA = m + s := by rw [hval_succ]; rfl
     have hmem_s : ω (m + s) = w (i + 1) := by
-      have hm_hit := Set.mem_singleton_iff.mp (hittingAfter_mem_set_of_ne_top hfin_hit)
-      have hs_untop : (hittingAfter (fun n x ↦ x n) {w (i + 1)} 0
-          ((shift S)^[m] ω)).untopA = s := by rw [← hs]; rfl
+      have hm_hit := Set.mem_singleton_iff.mp (Function.hittingAfter_mem_of_ne_top hfin_hit)
+      have hs_untop : (Function.hittingAfter ((shift S)^[m] ω) {w (i + 1)} 0).untopA = s := by
+        rw [← hs]; rfl
       rw [hs_untop, shift_iterate_apply, Nat.add_comm s m] at hm_hit
       exact hm_hit
     obtain ⟨_, ih_all⟩ := ih hfin_i
@@ -336,7 +337,7 @@ private lemma isStoppingTime_waypointTime (w : ℕ → S) :
     have hset : {ω : ℕ → S | waypointTime w (i + 1) ω ≤ (n : WithTop ℕ)} =
         ⋃ m ∈ Finset.range (n + 1),
           ({ω | waypointTime w i ω = (m : WithTop ℕ)} ∩
-            (shift S)^[m] ⁻¹' {ω | hittingAfter (fun k x ↦ x k) {w (i + 1)} 0 ω ≤
+            (shift S)^[m] ⁻¹' {ω | Function.hittingAfter ω {w (i + 1)} 0 ≤
               ((n - m : ℕ) : WithTop ℕ)}) := by
       ext ω
       simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Finset.mem_range, Set.mem_inter_iff,
@@ -350,7 +351,7 @@ private lemma isStoppingTime_waypointTime (w : ℕ → S) :
           have hstop : stoppedValue (fun t ↦ (shift S)^[t]) (waypointTime w i) ω =
               (shift S)^[m] ω := by simp only [stoppedValue, ← hm]; rfl
           rw [← hm, hstop] at hle
-          cases hh : hittingAfter (fun k x ↦ x k) {w (i + 1)} 0 ((shift S)^[m] ω) with
+          cases hh : Function.hittingAfter ((shift S)^[m] ω) {w (i + 1)} 0 with
           | top => simp [hh] at hle
           | coe r =>
             rw [hh] at hle
@@ -360,7 +361,7 @@ private lemma isStoppingTime_waypointTime (w : ℕ → S) :
         have hstop : stoppedValue (fun t ↦ (shift S)^[t]) (waypointTime w i) ω =
             (shift S)^[m] ω := by simp only [stoppedValue, hm]; rfl
         rw [waypointTime_succ_of_ne_top w i (by simp [hm]), hm, hstop]
-        cases hh : hittingAfter (fun k x ↦ x k) {w (i + 1)} 0 ((shift S)^[m] ω) with
+        cases hh : Function.hittingAfter ((shift S)^[m] ω) {w (i + 1)} 0 with
         | top => simp [hh] at hhit
         | coe r =>
           rw [hh, Nat.cast_withTop, WithTop.coe_le_coe] at hhit
@@ -371,14 +372,14 @@ private lemma isStoppingTime_waypointTime (w : ℕ → S) :
     refine MeasurableSet.biUnion (Finset.range (n + 1)).countable_toSet fun m hm ↦ ?_
     have hmn : m ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)
     have hhit_st : MeasurableSet[Filtration.piLE (n - m)]
-        {ω : ℕ → S | hittingAfter (fun k x ↦ x k) {w (i + 1)} 0 ω ≤ ((n - m : ℕ) : WithTop ℕ)} :=
+        {ω : ℕ → S | Function.hittingAfter ω {w (i + 1)} 0 ≤ ((n - m : ℕ) : WithTop ℕ)} :=
       (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0)
         (measurableSet_singleton (w (i + 1)))) (n - m)
     rw [Filtration.piLE_eq_comap_prefix] at hhit_st
     obtain ⟨B, hB, hBeq⟩ := hhit_st
     refine (Filtration.mono _ hmn _ (hTi.measurableSet_eq m)).inter ?_
     rw [Filtration.piLE_eq_comap_prefix, ← hBeq]
-    refine ⟨(fun (u : Fin (n + 1) → S) (j : Fin (n - m + 1)) ↦ u ⟨j.1 + m, by omega⟩) ⁻¹' B,
+    refine ⟨(fun (u : Fin (n + 1) → S) (j : Fin (n - m + 1)) ↦ u ⟨j.val + m, by omega⟩) ⁻¹' B,
       hB.preimage (by fun_prop), ?_⟩
     ext ω; simp [shift_iterate_apply]
 
@@ -399,7 +400,7 @@ private lemma lintegral_waypointTime_le (w : ℕ → S) :
     have hθ : Measurable (stoppedValue (fun t ↦ (shift S)^[t]) (waypointTime w i)) :=
       measurable_stoppedValue_of_countable (fun t ↦ measurable_shift_iterate t) hTi.measurable'
     have hhit_meas : Measurable fun ω : ℕ → S ↦
-        ENat.toENNReal (hittingAfter (fun n x ↦ x n) {w (i + 1)} 0 ω) :=
+        ENat.toENNReal (Function.hittingAfter ω {w (i + 1)} 0) :=
       (measurable_of_countable (fun t : WithTop ℕ ↦ ENat.toENNReal t)).comp
         (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0)
           (measurableSet_singleton (w (i + 1)))).measurable'
@@ -410,8 +411,8 @@ private lemma lintegral_waypointTime_le (w : ℕ → S) :
     have hEm : MeasurableSet {ω' : ℕ → S | waypointTime w i ω' ≠ ⊤} :=
       hTi.measurableSet_eq_top.compl
     have hstep : ∫⁻ ω, {ω' : ℕ → S | waypointTime w i ω' ≠ ⊤}.indicator
-        (fun ω' ↦ ENat.toENNReal (hittingAfter (fun n x ↦ x n) {w (i + 1)} 0
-          (stoppedValue (fun t ↦ (shift S)^[t]) (waypointTime w i) ω'))) ω ∂P ≤
+        (fun ω' ↦ ENat.toENNReal (Function.hittingAfter
+          (stoppedValue (fun t ↦ (shift S)^[t]) (waypointTime w i) ω') {w (i + 1)} 0)) ω ∂P ≤
         κ.meanHittingTime (w i) (w (i + 1)) := by
       rw [lintegral_indicator hEm, ← MeasureTheory.lintegral_map hhit_meas hθ, hlaw,
         lintegral_smul_measure, smul_eq_mul, ← meanSetHittingTime_def, ← meanHittingTime_def]

@@ -2,9 +2,9 @@ module
 
 public import PaperLib.Combinatorics.GirthRamseyTheory.BernoulliGraph
 public import PaperLib.Combinatorics.HypergraphRegularity.RandomRamseyRado
-public import PaperLib.Meta.Megatheorem
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Combinatorics.SimpleGraph.Regularity.Uniform
+public import Mathlib.Combinatorics.SimpleGraph.Star
 
 import PaperLib.Combinatorics.HypergraphRegularity.KlrContainerProof
 import Mathlib.Combinatorics.SimpleGraph.Regularity.Equitabilise
@@ -30,7 +30,7 @@ and establishes base cases under standard Lean axioms and hypothesis-sharpness c
 - Probabilistic KŁR theorem: `SimpleGraph.IsKlrGoodOutcome`, `SimpleGraph.klrGoodProb`,
   `SimpleGraph.probabilistic_klr`, `SimpleGraph.probabilistic_klr_triangle`.
 - Base cases (under standard Lean axioms) & sharpness: `SimpleGraph.isKlrGoodOutcome_of_n_eq_one`,
-  `SimpleGraph.starGraphFin3`, `SimpleGraph.isKlrGoodOutcome_starGraphFin3`,
+  `SimpleGraph.isKlrGoodOutcome_starGraph_fin3`,
   `SimpleGraph.not_isKlrGoodOutcome_of_one_le_beta`,
   `SimpleGraph.not_isKlrGoodOutcome_of_d_le_beta`,
   `SimpleGraph.not_probabilistic_klr_forall_beta`, `SimpleGraph.not_isKlrGoodOutcome_zero_d`,
@@ -628,35 +628,37 @@ private lemma exists_sparse_energy_increment [DecidableEq V] (G : SimpleGraph V)
     exact ⟨m, fun A hA ↦ let ⟨U, hU, hAU⟩ := Finpartition.mem_bind.mp hA
       (hchunk_exists U hU).choose_spec.1 A hAU⟩
   have hRcard : #R.parts = t * L := by
-    rw [Finpartition.card_bind, sum_congr rfl fun U _ ↦ (hchunk_exists U.1 U.2).choose_spec.2.1,
+    rw [Finpartition.card_bind, sum_congr rfl fun U _ ↦
+        (hchunk_exists U.val U.property).choose_spec.2.1,
       sum_const, card_attach, smul_eq_mul]
   have hR_sum : ∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach,
-        (if U.1 ≠ W.1 then ∑ A ∈ (Rpart U.1 U.2).parts, ∑ B ∈ (Rpart W.1 W.2).parts,
+        (if U.val ≠ W.val then ∑ A ∈ (Rpart U.val U.property).parts, ∑ B ∈
+            (Rpart W.val W.property).parts,
             (#A : ℝ) * (#B : ℝ) * (G.sparseDensity p A B) ^ 2 else 0) ≤
       ∑ A ∈ R.parts, ∑ B ∈ R.parts,
         if A ≠ B then (#A : ℝ) * (#B : ℝ) * (G.sparseDensity p A B) ^ 2 else 0 := by
     have hdisj : Set.PairwiseDisjoint (P.parts.attach : Set {U // U ∈ P.parts})
-        (fun U ↦ (Rpart U.1 U.2).parts) := fun U _ W _ hne ↦ by
+        (fun U ↦ (Rpart U.val U.property).parts) := fun U _ W _ hne ↦ by
       rw [Function.onFun, Finset.disjoint_left]; intro A hAU hAW
-      obtain ⟨x, hxA⟩ := (Rpart U.1 U.2).nonempty_of_mem_parts hAU
-      exact hne (Subtype.ext (P.eq_of_mem_parts U.2 W.2
-        ((Rpart U.1 U.2).le hAU hxA) ((Rpart W.1 W.2).le hAW hxA)))
+      obtain ⟨x, hxA⟩ := (Rpart U.val U.property).nonempty_of_mem_parts hAU
+      exact hne (Subtype.ext (P.eq_of_mem_parts U.property W.property
+        ((Rpart U.val U.property).le hAU hxA) ((Rpart W.val W.property).le hAW hxA)))
     rw [show ∑ A ∈ R.parts, ∑ B ∈ R.parts,
           (if A ≠ B then (#A : ℝ) * (#B : ℝ) * (G.sparseDensity p A B) ^ 2 else 0) =
         ∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach,
-          ∑ A ∈ (Rpart U.1 U.2).parts, ∑ B ∈ (Rpart W.1 W.2).parts,
+          ∑ A ∈ (Rpart U.val U.property).parts, ∑ B ∈ (Rpart W.val W.property).parts,
             if A ≠ B then (#A : ℝ) * (#B : ℝ) * (G.sparseDensity p A B) ^ 2 else 0 by
-      change ∑ A ∈ P.parts.attach.biUnion fun U ↦ (Rpart U.1 U.2).parts,
-        ∑ B ∈ P.parts.attach.biUnion fun U ↦ (Rpart U.1 U.2).parts, _ = _
+      change ∑ A ∈ P.parts.attach.biUnion fun U ↦ (Rpart U.val U.property).parts,
+        ∑ B ∈ P.parts.attach.biUnion fun U ↦ (Rpart U.val U.property).parts, _ = _
       rw [sum_biUnion hdisj]
       exact sum_congr rfl fun U _ ↦ by rw [sum_congr rfl fun A _ ↦ sum_biUnion hdisj, sum_comm]]
     refine sum_le_sum fun U _ ↦ sum_le_sum fun W _ ↦ ?_
     split_ifs with hne
     · refine sum_le_sum fun A hA ↦ sum_le_sum fun B hB ↦ ?_
       rw [ite_eq_left fun hEq ↦ by
-        obtain ⟨x, hx⟩ := (Rpart U.1 U.2).nonempty_of_mem_parts hA
-        exact Finset.disjoint_left.mp (P.disjoint U.2 W.2 hne)
-          ((Rpart U.1 U.2).le hA hx) ((Rpart W.1 W.2).le (hEq ▸ hB) hx)]
+        obtain ⟨x, hx⟩ := (Rpart U.val U.property).nonempty_of_mem_parts hA
+        exact Finset.disjoint_left.mp (P.disjoint U.property W.property hne)
+          ((Rpart U.val U.property).le hA hx) ((Rpart W.val W.property).le (hEq ▸ hB) hx)]
     · exact sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ by split_ifs <;> positivity
   have hηpos : 0 < η := by rw [hη_eq]; positivity
   have htpos : (0 : ℝ) < (t : ℝ) := Nat.cast_pos.mpr (by omega)
@@ -793,28 +795,30 @@ private lemma exists_sparse_energy_increment [DecidableEq V] (G : SimpleGraph V)
   let f : Finset V → Finset V → ℝ := fun U W ↦
     if (U, W) ∈ G.irregularSparsePairs ε p P then (ε ^ 4 / 16) * ((#U : ℝ) * (#W : ℝ)) else 0
   have hsum_P : ∑ U ∈ P.parts, ∑ W ∈ P.parts, g U W =
-      ∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach, g U.1 W.1 := by
+      ∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach, g U.val W.val := by
     rw [← sum_attach P.parts]; exact sum_congr rfl fun _ _ ↦ (sum_attach P.parts _).symm
-  have hsum_all : (∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach, g U.1 W.1) +
-      (∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach, f U.1 W.1) ≤
+  have hsum_all : (∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach, g U.val W.val) +
+      (∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach, f U.val W.val) ≤
       ∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach,
-        (if U.1 ≠ W.1 then ∑ A ∈ (Rpart U.1 U.2).parts, ∑ B ∈ (Rpart W.1 W.2).parts,
+        (if U.val ≠ W.val then ∑ A ∈ (Rpart U.val U.property).parts, ∑ B ∈
+            (Rpart W.val W.property).parts,
             (#A : ℝ) * (#B : ℝ) * (G.sparseDensity p A B) ^ 2 else 0) := by
     simp_rw [← sum_add_distrib]; refine sum_le_sum fun U _ ↦ sum_le_sum fun W _ ↦ ?_
-    dsimp only [g, f]; by_cases hne : U.1 ≠ W.1
+    dsimp only [g, f]; by_cases hne : U.val ≠ W.val
     · rw [ite_eq_left hne, ite_eq_left hne]; split_ifs with hm
-      · exact hpair_bump U.1 U.2 W.1 W.2 hne (mem_irregularSparsePairs_iff.mp hm).2
+      · exact hpair_bump U.val U.property W.val W.property hne
+          (mem_irregularSparsePairs_iff.mp hm).2
       · rw [add_zero]
-        exact mul_sparseDensity_sq_le_sum G p (P.nonempty_of_mem_parts U.2)
-          (P.nonempty_of_mem_parts W.2) (Rpart U.1 U.2) (Rpart W.1 W.2)
-    · have hnot : (U.1, W.1) ∉ G.irregularSparsePairs ε p P := fun hm ↦
+        exact mul_sparseDensity_sq_le_sum G p (P.nonempty_of_mem_parts U.property)
+          (P.nonempty_of_mem_parts W.property) (Rpart U.val U.property) (Rpart W.val W.property)
+    · have hnot : (U.val, W.val) ∉ G.irregularSparsePairs ε p P := fun hm ↦
         hne (mem_offDiag.mp (mem_irregularSparsePairs_iff.mp hm).1).2.2
       rw [ite_eq_right hne, ite_eq_right hnot, ite_eq_right hne, add_zero]
   have hsum_bump : (ε ^ 5 / 128) * (n : ℝ) ^ 2 ≤
-      ∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach, f U.1 W.1 := by
-    rw [show ∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach, f U.1 W.1 =
+      ∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach, f U.val W.val := by
+    rw [show ∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach, f U.val W.val =
         ∑ x ∈ G.irregularSparsePairs ε p P, (ε ^ 4 / 16) * ((#x.1 : ℝ) * (#x.2 : ℝ)) by
-      rw [sum_congr rfl fun U _ ↦ sum_attach P.parts (f U.1),
+      rw [sum_congr rfl fun U _ ↦ sum_attach P.parts (f U.val),
         sum_attach P.parts (fun U ↦ ∑ W ∈ P.parts, f U W), ← sum_product', ← sum_filter]
       refine sum_congr (Finset.ext fun ⟨U, W⟩ ↦ ?_) fun _ _ ↦ rfl
       rw [mem_filter, mem_product, mem_irregularSparsePairs_iff, mem_offDiag]; tauto]
@@ -1122,7 +1126,7 @@ theorem isKlrGoodOutcome_of_n_eq_one {m : ℕ} (F : SimpleGraph (Fin m)) {ε d �
   have hEq : H.edgeFinset ⊆ H'.edgeFinset := sdiff_eq_empty_iff_subset.mp <| by
     by_contra h0
     have h1 : (1 : ℝ) ≤ (#(H.edgeFinset \ H'.edgeFinset) : ℝ) := by
-      exact_mod_cast Nat.succ_le_of_lt (card_pos.mpr (nonempty_iff_ne_empty.mpr h0))
+      exact_mod_cast Nat.succ_le_of_lt (card_pos.mpr (ne_empty_iff_nonempty.mp h0))
     simp only [Nat.cast_one, one_pow, mul_one] at hdel; linarith only [h1, hdel, hβp]
   refine ⟨f, hf, fun i j hij ↦ ?_⟩
   have hdens := (hreg i j hij).2
@@ -1148,38 +1152,20 @@ theorem klrGoodProb_complete_fin3_one :
     (⊤ : SimpleGraph (Fin 3)).klrGoodProb 1 (1 / 2) (1 / 2) 1 1 = 1 :=
   klrGoodProb_one_eq_one_of_isKlrGoodOutcome isKlrGoodOutcome_complete_fin3
 
-/-- The 2-edge star `K_{1, 2}` on `Fin 3` with center `0` and edges `{0, 1}` and `{0, 2}`. -/
-def starGraphFin3 : SimpleGraph (Fin 3) where
-  Adj i j := (i = 0 ∧ j = 1) ∨ (i = 1 ∧ j = 0) ∨ (i = 0 ∧ j = 2) ∨ (i = 2 ∧ j = 0)
-  symm := ⟨fun _ _ h ↦ by rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp⟩
-  loopless := ⟨fun i h ↦ by fin_cases i <;> simp at h⟩
-
-/-- Decidability of adjacency for the 2-edge star `starGraphFin3`. -/
-scoped instance instDecidableRelStarGraphFin3 : DecidableRel starGraphFin3.Adj := fun i j ↦
-  inferInstanceAs (Decidable ((i = 0 ∧ j = 1) ∨ (i = 1 ∧ j = 0) ∨
-    (i = 0 ∧ j = 2) ∨ (i = 2 ∧ j = 0)))
-
-/-- Adjacency characterization for `starGraphFin3`. -/
-lemma starGraphFin3_adj {i j : Fin 3} :
-    starGraphFin3.Adj i j ↔ (i = 0 ∧ j = 1) ∨ (i = 1 ∧ j = 0) ∨
-      (i = 0 ∧ j = 2) ∨ (i = 2 ∧ j = 0) := Iff.rfl
-
-/-- `starGraphFin3` has exactly `2` edges. -/
-lemma card_edgeFinset_starGraphFin3 : #starGraphFin3.edgeFinset = 2 := by
-  have heq : starGraphFin3.edgeFinset = {s(0, 1), s(0, 2)} := by
-    ext e; induction e using Sym2.ind with
-    | _ u v =>
-      simp only [mem_edgeFinset, mem_insert, mem_singleton, mem_edgeSet]
-      fin_cases u <;> fin_cases v <;> decide
-  rw [heq]; decide
+/-- The 2-edge star `starGraph (0 : Fin 3)` has exactly `2` edges. -/
+lemma card_edgeFinset_starGraph_fin3 : #(starGraph (0 : Fin 3)).edgeFinset = 2 := by
+  have h := (isTree_starGraph (0 : Fin 3)).card_edgeFinset
+  rw [Fintype.card_fin] at h
+  omega
 
 /-- Base case (under standard Lean axioms) 2 (deterministic KŁR theorem for `K_{1, 2}`): for all `1
   ≤
 n`, `0 < p`,
-`ε ≤ 1 / 2`, `β < (d - ε) / 2`, and every host graph `G`, `starGraphFin3.IsKlrGoodOutcome` holds. -/
-theorem isKlrGoodOutcome_starGraphFin3 {ε d β p : ℝ} {n : ℕ} (hn : 1 ≤ n) (hp : 0 < p)
+`ε ≤ 1 / 2`, `β < (d - ε) / 2`, and every host graph `G`, `(starGraph (0 : Fin 3)).IsKlrGoodOutcome`
+holds. -/
+theorem isKlrGoodOutcome_starGraph_fin3 {ε d β p : ℝ} {n : ℕ} (hn : 1 ≤ n) (hp : 0 < p)
     (hε_half : ε ≤ 1 / 2) (hβ : β < (d - ε) / 2) (G : SimpleGraph (Fin (3 * n))) :
-    starGraphFin3.IsKlrGoodOutcome ε d β n p G := by
+    (starGraph (0 : Fin 3)).IsKlrGoodOutcome ε d β n p G := by
   classical
   intro V hdisj hcard H _ _ hreg H' _ _ hdel
   have hnpos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
@@ -1192,11 +1178,15 @@ theorem isKlrGoodOutcome_starGraphFin3 {ε d β p : ℝ} {n : ℕ} (hn : 1 ≤ n
   have hcover : ∀ v ∈ V 0, (∀ w ∈ V 1, ¬ H'.Adj v w) ∨ (∀ w ∈ V 2, ¬ H'.Adj v w) := fun v hv ↦ by
     by_contra hboth; push Not at hboth; obtain ⟨⟨w₁, hw₁, h1⟩, ⟨w₂, hw₂, h2⟩⟩ := hboth
     refine hno ⟨![v, w₁, w₂], fun i ↦ by fin_cases i <;> assumption, fun i j hij ↦ ?_⟩
-    rcases starGraphFin3_adj.mp hij with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · exact h1
-    · exact h1.symm
-    · exact h2
-    · exact h2.symm
+    rcases starGraph_adj.mp hij with ⟨hne, rfl | rfl⟩
+    · fin_cases j
+      · exact absurd rfl hne
+      · exact h1
+      · exact h2
+    · fin_cases i
+      · exact absurd rfl hne
+      · exact h1.symm
+      · exact h2.symm
   let A₁ := (V 0).filter fun v ↦ ∀ w ∈ V 1, ¬ H'.Adj v w
   let A₂ := (V 0).filter fun v ↦ ∀ w ∈ V 2, ¬ H'.Adj v w
   have hsum_real : (n : ℝ) ≤ (#A₁ : ℝ) + (#A₂ : ℝ) := by
@@ -1205,7 +1195,7 @@ theorem isKlrGoodOutcome_starGraphFin3 {ε d β p : ℝ} {n : ℕ} (hn : 1 ≤ n
           (fun h1 ↦ mem_union_left _ (mem_filter.mpr ⟨hv, h1⟩))
           (fun h2 ↦ mem_union_right _ (mem_filter.mpr ⟨hv, h2⟩))
       _ ≤ #A₁ + #A₂ := card_union_le A₁ A₂)
-  have hcontra : ∀ {k : Fin 3} (hk : starGraphFin3.Adj 0 k) {A : Finset (Fin (3 * n))},
+  have hcontra : ∀ {k : Fin 3} (hk : (starGraph (0 : Fin 3)).Adj 0 k) {A : Finset (Fin (3 * n))},
       A ⊆ V 0 → (n : ℝ) / 2 ≤ (#A : ℝ) → (∀ v ∈ A, ∀ w ∈ V k, ¬ H'.Adj v w) → False := by
     intro k hk A hA_sub hA_ge hno_adj; obtain ⟨hsp, hdens⟩ := hreg 0 k hk
     have hd_ge : d - ε ≤ H.sparseDensity p A (V k) := by
@@ -1241,19 +1231,19 @@ theorem isKlrGoodOutcome_starGraphFin3 {ε d β p : ℝ} {n : ℕ} (hn : 1 ≤ n
       exact_mod_cast hinj
     nlinarith only [hcard_inter, hinj_real, hdel, hβ, hpn2]
   rcases le_or_gt ((n : ℝ) / 2) (#A₁ : ℝ) with h1 | h1
-  · exact hcontra (k := 1) (starGraphFin3_adj.mpr (Or.inl ⟨rfl, rfl⟩))
+  · exact hcontra (k := 1) (starGraph_center_adj (by decide))
       (filter_subset _ _) h1 fun v hv ↦ (mem_filter.mp hv).2
-  · exact hcontra (k := 2) (starGraphFin3_adj.mpr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))
+  · exact hcontra (k := 2) (starGraph_center_adj (by decide))
       (filter_subset _ _) (by linarith only [hsum_real, h1]) fun v hv ↦ (mem_filter.mp hv).2
 
 /-- Base case (under standard Lean axioms) 2b: the 2-edge star `K_{1, 2}` has `klrGoodProb = 1` for
 all `1 ≤ n`,
 `0 < p`, `ε ≤ 1 / 2`, and `β < (d - ε) / 2`. -/
-theorem klrGoodProb_starGraphFin3_eq_one {ε d β p : ℝ} {n : ℕ} (hn : 1 ≤ n) (hp : 0 < p)
+theorem klrGoodProb_starGraph_fin3_eq_one {ε d β p : ℝ} {n : ℕ} (hn : 1 ≤ n) (hp : 0 < p)
     (hε_half : ε ≤ 1 / 2) (hβ : β < (d - ε) / 2) :
-    starGraphFin3.klrGoodProb ε d β n p = 1 := by
+    (starGraph (0 : Fin 3)).klrGoodProb ε d β n p = 1 := by
   rw [klrGoodProb_def, sum_congr rfl fun E _ ↦
-    Set.indicator_of_mem (isKlrGoodOutcome_starGraphFin3 hn hp hε_half hβ (edgeSampleGraph E)) _,
+    Set.indicator_of_mem (isKlrGoodOutcome_starGraph_fin3 hn hp hε_half hβ (edgeSampleGraph E)) _,
     Finset.sum_bernoulliWeight_powerset]
 
 end BaseCases
@@ -1264,7 +1254,7 @@ section SharpnessCounterexamples
 
 private def canonicalBlocks (m n : ℕ) (i : Fin m) : Finset (Fin (m * n)) :=
   (Finset.univ : Finset (Fin n)).map
-    ⟨fun k ↦ ⟨i.1 * n + k.1, by nlinarith [i.2, k.2]⟩,
+    ⟨fun k ↦ ⟨i.val * n + k.val, by nlinarith [i.isLt, k.isLt]⟩,
       fun _ _ h ↦ Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega)⟩
 
 private lemma canonicalBlocks_card (m n : ℕ) (i : Fin m) : #(canonicalBlocks m n i) = n := by
@@ -1274,10 +1264,10 @@ private lemma canonicalBlocks_pairwise_disjoint (m n : ℕ) :
     Pairwise (fun i j ↦ Disjoint (canonicalBlocks m n i) (canonicalBlocks m n j)) := by
   intro i j hij; rw [Finset.disjoint_left]; intro x hx hx'
   rcases mem_map.mp hx with ⟨a, _, rfl⟩; rcases mem_map.mp hx' with ⟨b, _, hEq⟩
-  have hn : 0 < n := Nat.pos_of_ne_zero fun h ↦ by subst h; exact Nat.not_lt_zero _ a.2
-  have h1 := congrArg (· / n) (show j.1 * n + b.1 = i.1 * n + a.1 from congrArg Fin.val hEq)
-  rw [mul_comm j.1 n, Nat.mul_add_div hn, Nat.div_eq_of_lt b.2, add_zero,
-    mul_comm i.1 n, Nat.mul_add_div hn, Nat.div_eq_of_lt a.2, add_zero] at h1
+  have hn : 0 < n := Nat.pos_of_ne_zero fun h ↦ by subst h; exact Nat.not_lt_zero _ a.isLt
+  have h1 := congrArg (· / n) (show j.val * n + b.val = i.val * n + a.val from congrArg Fin.val hEq)
+  rw [mul_comm j.val n, Nat.mul_add_div hn, Nat.div_eq_of_lt b.isLt, add_zero,
+    mul_comm i.val n, Nat.mul_add_div hn, Nat.div_eq_of_lt a.isLt, add_zero] at h1
   exact hij (Fin.ext h1.symm)
 
 /-- Sharpness 1a: whenever `F` has an edge `F.Adj i₀ j₀`, `1 ≤ n`, `0 < ε`, `d ≤ 1`, and `1 ≤ β`,
@@ -1333,34 +1323,34 @@ theorem not_isKlrGoodOutcome_of_d_le_beta {β : ℝ} (hβ : (1 / 2 : ℝ) ≤ β
   intro hgood
   let V : Fin 3 → Finset (Fin (3 * 2)) := canonicalBlocks 3 2
   let H : SimpleGraph (Fin (3 * 2)) :=
-    { Adj := fun u v ↦ u.1 / 2 ≠ v.1 / 2 ∧ u.1 % 2 = v.1 % 2
+    { Adj := fun u v ↦ u.val / 2 ≠ v.val / 2 ∧ u.val % 2 = v.val % 2
       symm := ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.symm⟩⟩
       loopless := ⟨fun _ h ↦ h.1 rfl⟩ }
-  have hmem_V : ∀ (i : Fin 3) (x : Fin (3 * 2)), x ∈ V i ↔ x.1 / 2 = i.1 := fun i x ↦ by
+  have hmem_V : ∀ (i : Fin 3) (x : Fin (3 * 2)), x ∈ V i ↔ x.val / 2 = i.val := fun i x ↦ by
     simp only [V, canonicalBlocks, mem_map, mem_univ, true_and]
-    refine ⟨fun ⟨k, hk⟩ ↦ ?_, fun h ↦ ⟨⟨x.1 % 2, Nat.mod_lt _ (by decide)⟩, ?_⟩⟩
-    · have := congrArg Fin.val hk; change i.1 * 2 + k.1 = x.1 at this; omega
-    · exact Fin.ext (show i.1 * 2 + x.1 % 2 = x.1 by omega)
+    refine ⟨fun ⟨k, hk⟩ ↦ ?_, fun h ↦ ⟨⟨x.val % 2, Nat.mod_lt _ (by decide)⟩, ?_⟩⟩
+    · have := congrArg Fin.val hk; change i.val * 2 + k.val = x.val at this; omega
+    · exact Fin.ext (show i.val * 2 + x.val % 2 = x.val by omega)
   have hreg : ∀ i j : Fin 3, (⊤ : SimpleGraph (Fin 3)).Adj i j →
       H.IsSparseRegular (1 / 2) 1 (V i) (V j) ∧ 1 / 2 ≤ H.sparseDensity 1 (V i) (V j) := by
     intro i j hij
     have hcard_inter : #(H.interedges (V i) (V j)) = 2 := by
       have hbij : #(H.interedges (V i) (V j)) = #(Finset.univ : Finset (Fin 2)) :=
-        card_bij (fun e _ ↦ ⟨e.1.1 % 2, Nat.mod_lt _ (by decide)⟩) (fun _ _ ↦ mem_univ _)
+        card_bij (fun e _ ↦ ⟨e.1.val % 2, Nat.mod_lt _ (by decide)⟩) (fun _ _ ↦ mem_univ _)
           (fun ⟨u₁, v₁⟩ h₁ ⟨u₂, v₂⟩ h₂ hEq ↦ by
             rcases H.mem_interedges_iff.mp h₁ with ⟨hu₁, hv₁, _, hm₁⟩
             rcases H.mem_interedges_iff.mp h₂ with ⟨hu₂, hv₂, _, hm₂⟩
-            change u₁.1 % 2 = v₁.1 % 2 at hm₁; change u₂.1 % 2 = v₂.1 % 2 at hm₂
-            have hmod : u₁.1 % 2 = u₂.1 % 2 := congrArg Fin.val hEq
+            change u₁.val % 2 = v₁.val % 2 at hm₁; change u₂.val % 2 = v₂.val % 2 at hm₂
+            have hmod : u₁.val % 2 = u₂.val % 2 := congrArg Fin.val hEq
             exact Prod.ext
-              (Fin.ext (by rw [← Nat.div_add_mod u₁.1 2, ← Nat.div_add_mod u₂.1 2,
+              (Fin.ext (by rw [← Nat.div_add_mod u₁.val 2, ← Nat.div_add_mod u₂.val 2,
                 (hmem_V i u₁).mp hu₁, (hmem_V i u₂).mp hu₂, hmod]))
-              (Fin.ext (by rw [← Nat.div_add_mod v₁.1 2, ← Nat.div_add_mod v₂.1 2,
+              (Fin.ext (by rw [← Nat.div_add_mod v₁.val 2, ← Nat.div_add_mod v₂.val 2,
                 (hmem_V j v₁).mp hv₁, (hmem_V j v₂).mp hv₂, ← hm₁, ← hm₂, hmod])))
-          (fun k _ ↦ ⟨(⟨i.1 * 2 + k.1, by omega⟩, ⟨j.1 * 2 + k.1, by omega⟩),
+          (fun k _ ↦ ⟨(⟨i.val * 2 + k.val, by omega⟩, ⟨j.val * 2 + k.val, by omega⟩),
             H.mem_interedges_iff.mpr ⟨(hmem_V i _).mpr (by dsimp; omega),
               (hmem_V j _).mpr (by dsimp; omega),
-              by dsimp [H]; have : i.1 ≠ j.1 := Fin.val_ne_of_ne hij; omega⟩,
+              by dsimp [H]; have : i.val ≠ j.val := Fin.val_ne_of_ne hij; omega⟩,
             Fin.ext (by dsimp; omega)⟩)
       simpa using hbij
     have hd_full : (H.edgeDensity (V i) (V j) : ℝ) = 1 / 2 := by
@@ -1375,14 +1365,14 @@ theorem not_isKlrGoodOutcome_of_d_le_beta {β : ℝ} (hβ : (1 / 2 : ℝ) ≤ β
   have hdel_card : (#(H.edgeFinset \ H'.edgeFinset) : ℝ) ≤ β * 1 * ((2 : ℕ) : ℝ) ^ 2 := by
     have hsub : H.edgeFinset \ H'.edgeFinset ⊆
         (Finset.univ : Finset (Fin 2)).image fun k ↦
-          s(⟨k.1, by omega⟩, ⟨2 + k.1, by omega⟩) := fun e he ↦ by
+          s(⟨k.val, by omega⟩, ⟨2 + k.val, by omega⟩) := fun e he ↦ by
       rcases mem_sdiff.mp he with ⟨heH, heNot⟩; rw [mem_edgeFinset] at heH heNot
       have heBad : e ∈ badEdges := by
         by_contra hnb; exact heNot (by rw [edgeSet_deleteEdges]; exact ⟨heH, hnb⟩)
       rcases heBad with ⟨u, hu, v, hv, rfl⟩
       have hu0 := (hmem_V 0 u).mp hu; have hv1 := (hmem_V 1 v).mp hv
-      have hmod : u.1 % 2 = v.1 % 2 := heH.2
-      refine mem_image.mpr ⟨⟨u.1 % 2, Nat.mod_lt _ (by decide)⟩, mem_univ _, ?_⟩
+      have hmod : u.val % 2 = v.val % 2 := heH.2
+      refine mem_image.mpr ⟨⟨u.val % 2, Nat.mod_lt _ (by decide)⟩, mem_univ _, ?_⟩
       congr 1 <;> exact Fin.ext (by dsimp; omega)
     have hreal : (#(H.edgeFinset \ H'.edgeFinset) : ℝ) ≤ 2 := by
       exact_mod_cast (card_le_card hsub).trans (card_image_le.trans (by simp))

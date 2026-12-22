@@ -14,22 +14,22 @@ This module develops the Baez–Dolan / Blandín–Díaz rational cardinality th
 action groupoids over `ℚ`:
 
 1. **Isomorphism classes, connected components, and representative-free vertex weights**
-   (`\label{prop:groupoid-iso-class-weight}`, `\label{def:groupoid-rational-cardinality}`,
-   `\label{prop:groupoid-ratcard-positivity}`): we introduce `CategoryTheory.IsomorphismClasses C`
+   (
+ ): we introduce `CategoryTheory.IsomorphismClasses C`
    for `_root_.Quotient (isIsomorphicSetoid C)`, construct the choice-free bijection
-   `Groupoid.connectedComponentsEquivIsomorphismClasses : ConnectedComponents C ≃
-   IsomorphismClasses C`, lift `fun a : C ↦ ((Nat.card (a ⟶ a) : ℚ))⁻¹` via `Quotient.lift` without
+   `Groupoid.connectedComponentsEquivIsomorphismClasses: ConnectedComponents C ≃
+   IsomorphismClasses C`, lift `fun a: C ↦ ((Nat.card (a ⟶ a): ℚ))⁻¹` via `Quotient.lift` without
    `Classical.choice` to `Groupoid.isoClassWeight`, define `Groupoid.ratCard C` via `finsum` (`∑ᶠ`)
    with no finiteness binders on its signature, and establish finite-sum rewritings, unconditional
    nonnegativity, vanishing criteria, and strict positivity.
 2. **Categorical equivalence invariance and structural operations**
-   (`\label{thm:groupoid-ratcard-structural}`): we prove unconditional invariance
+: we prove unconditional invariance
    `Groupoid.ratCard_congr` under `C ≌ D` (and `Grpd` isomorphisms), evaluate `Groupoid.ratCard` on
    `Discrete X` and `SingleObj G`, and prove additivity over `Σ i, C i` and `C ⊕ D` as well as
    multiplicativity on `C × D`.
 3. **Burnside / orbit–stabilizer action groupoid cardinality and sharpness witnesses**
-   (`\label{thm:action-groupoid-ratcard}`, `\label{prop:action-groupoid-ratcard-witnesses}`): we
-   identify vertex weights in `ActionCategory G X` with `((Nat.card (MulAction.stabilizer G x) :
+: we
+   identify vertex weights in `ActionCategory G X` with `((Nat.card (MulAction.stabilizer G x):
    ℚ))⁻¹`, prove `ActionCategory.ratCard_eq` and `ActionCategory.ratCard_eq_fintypeCard_div`,
    establish the coarse orbit bound and freeness rigidity, and verify three witnesses in Lean with
    standard axioms: `Multiplicative (ZMod 2)` on `Fin 3` via `Equiv.swap 0 1` (`2` classes of
@@ -60,6 +60,11 @@ action groupoids over `ℚ`:
   `CategoryTheory.Groupoid.ratCard_singleObj_perm_fin_three`,
   `CategoryTheory.ActionCategory.ratCard_multiplicative_int`,
   `CategoryTheory.ActionCategory.ratCard_multiplicative_int_ne_natCard_div`.
+
+## References
+
+* Rafael Díaz, *Continuous Analogues for the Pochhammer Symbol*, arXiv:2401.10004 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

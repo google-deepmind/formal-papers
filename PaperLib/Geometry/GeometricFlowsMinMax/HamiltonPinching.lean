@@ -158,7 +158,8 @@ private theorem mvfderiv_norm_sq_mgradient {f : M → ℝ} (hf : ContMDiff I �
     (FiberBundle.extend E v) (hG x) (hG x)
   dsimp only at hmc
   rw [FiberBundle.extend_apply_self] at hmc
-  rw [hmc, real_inner_comm (mgradient I f x), ← two_mul, hessian_def, real_inner_comm]
+  rw [hmc, real_inner_comm (mgradient I f x), ← two_mul,
+    I.hessian_eq_inner_leviCivitaConnection_mgradient, real_inner_comm]
 
 omit [T2Space M] in
 /-- Cauchy-Schwarz inequality for the Hessian evaluated on `(w, w)`:
@@ -178,11 +179,13 @@ private theorem hessian_self_sq_le {ι : Type*} [Fintype ι] {f : M → ℝ}
     have hbil1 : ∀ u : TangentSpace I x,
         hessian I f x (∑ i, inner ℝ (b i) w • b i) u =
           ∑ i, inner ℝ (b i) w * hessian I f x (b i) u := fun u ↦ by
-      simp only [hessian_def, map_sum, map_smul, sum_inner, real_inner_smul_left]
+      simp only [I.hessian_eq_inner_leviCivitaConnection_mgradient, map_sum, map_smul, sum_inner,
+        real_inner_smul_left]
     have hbil2 : ∀ u : TangentSpace I x,
         hessian I f x u (∑ j, inner ℝ (b j) w • b j) =
           ∑ j, inner ℝ (b j) w * hessian I f x u (b j) := fun u ↦ by
-      simp only [hessian_def, inner_sum, real_inner_smul_right]
+      simp only [I.hessian_eq_inner_leviCivitaConnection_mgradient, inner_sum,
+        real_inner_smul_right]
     rw [hbil1]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [hbil2, Finset.mul_sum]
@@ -251,20 +254,20 @@ theorem IsSmoothRicciFlowOn.hasDerivAt_metricGradScalarNormSq {ι : Type*} [Fint
     rwa [hR_deriv_all] at hd
   have hu_diff : DifferentiableAt ℝ u t :=
     (DifferentiableAt.clm_inverse_of_completeSpace hG_deriv.differentiableAt
-      ((g t).toNondegenerateMetric.isInvertible x)).clm_apply hα_deriv.differentiableAt
+      ((g t).toNondegenerateMetric.isStrong.isInvertible x)).clm_apply hα_deriv.differentiableAt
   have hsc_t : metricScalarCurvature (g t) = Rfn :=
     funext fun y ↦ metricScalarCurvature_eq_scalarCurvature (g t) hgt y
   have hut_eq : u t = mgradient I Rfn x := by
     refine ext_inner_right ℝ fun v ↦ ?_
     have hinv := congrArg (fun L : TangentSpace I x →L[ℝ] ℝ ↦ L v)
-      (((g t).toNondegenerateMetric.isInvertible x).self_apply_inverse (α t))
+      (((g t).toNondegenerateMetric.isStrong.isInvertible x).self_apply_inverse (α t))
     have h1 : inner ℝ (u t) v = α t v := by
       change (g t).toNondegenerateMetric x (u t) v = _ at hinv
       rwa [(g t).toNondegenerateMetric_apply, hgt] at hinv
     rw [h1]; dsimp only [α]; rw [hsc_t, inner_mgradient]
   have hGu_eq : ∀ r : ℝ, G r (u r) (u t) = α r (u t) := fun r ↦
     congrArg (fun L : TangentSpace I x →L[ℝ] ℝ ↦ L (u t))
-      (((g r).toNondegenerateMetric.isInvertible x).self_apply_inverse (α r))
+      (((g r).toNondegenerateMetric.isStrong.isInvertible x).self_apply_inverse (α r))
   have hd_Gu : HasDerivAt (fun r ↦ G r (u r) (u t))
       ((-2 : ℝ) * (leviCivitaConnection I M).ricciTensor x (u t) (u t) +
         inner ℝ (deriv u t) (u t)) t := by
@@ -292,7 +295,7 @@ theorem IsSmoothRicciFlowOn.hasDerivAt_metricGradScalarNormSq {ι : Type*} [Fint
           (mgradient I Rfn x) := by
     have h1 : MDiffAt (laplaceBeltrami I Rfn) x :=
       (contMDiff_laplaceBeltrami (n := 1) (m := ∞) (k := ∞) (by simp) (by simp)
-        ((leviCivitaConnection I M).contMDiff_scalarCurvature.of_le (by simp))
+        (((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)).of_le (by simp))
         ).mdifferentiable (by simp) x
     have h2 : MDiffAt (fun y ↦ 2 * bilinTensorNormSq I M (ricciTensorCLM I M y)) x :=
       ((contMDiff_const.mul (contMDiff_bilinTensorNormSq (contMDiff_ricciTensorCLM I M))
@@ -464,7 +467,7 @@ private theorem laplaceBeltrami_grad_test_fn
   let Gfn : M → ℝ := fun z ↦ ‖mgradient I Rfn z‖ ^ 2
   let Zfn : M → ℝ := fun z ↦ bilinTensorNormSq I M (tracelessRicciCLM I M z)
   have hRy : 0 < Rfn y := hR_pos y
-  have hR_inf := (leviCivitaConnection I M).contMDiff_scalarCurvature
+  have hR_inf := (leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)
   have hR_c2 : ContMDiff I 𝓘(ℝ) 2 Rfn := hR_inf.of_le (by simp)
   have hG_c2 : ContMDiff I 𝓘(ℝ) 2 Gfn := contMDiff_norm_sq_mgradient_two hR_inf
   have hZ_c2 : ContMDiff I 𝓘(ℝ) 2 Zfn :=
@@ -570,7 +573,7 @@ private theorem grad_estimate_test_pde_le
   let H2 := ∑ i, ∑ j, hessian I Rfn y (bv i) (bv j) ^ 2
   let N := ∑ k, bilinTensorNormSq I M (bilinTensorConn I M (tracelessRicciCLM I M) y (bv k))
   have hRy : 0 < Rfn y := hR_pos y
-  have hR_inf := (leviCivitaConnection I M).contMDiff_scalarCurvature
+  have hR_inf := (leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)
   have hR_c2 : ContMDiff I 𝓘(ℝ) 2 Rfn := hR_inf.of_le (by simp)
   have hZ_c2 : ContMDiff I 𝓘(ℝ) 2 Zfn :=
     (contMDiff_bilinTensorNormSq contMDiff_tracelessRicciCLM).of_le (by simp)
@@ -736,7 +739,7 @@ theorem IsSmoothRicciFlowOn.ricci_grad_scalar_bound_on_Ico (hdim : finrank ℝ E
       (fun t ht y ↦ ?_) ⟨0, fun _ _ _ _ ↦ by simp⟩
     · exact hbound b ⟨hb.1, le_rfl⟩ x
     · let _ : RiemannianBundle (fun z : M ↦ TangentSpace I z) := ⟨(g t).toRiemannianMetric⟩
-      have hR_inf := (leviCivitaConnection I M).contMDiff_scalarCurvature
+      have hR_inf := (leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)
       have hR_sm : ContMDiff I 𝓘(ℝ) 2 (fun y ↦ metricScalarCurvature (g t) y) := by
         rw [show (fun y ↦ metricScalarCurvature (g t) y) =
             (leviCivitaConnection I M).scalarCurvature from
@@ -1036,7 +1039,7 @@ private theorem IsSmoothRicciFlowOn.scalarCurvature_le_riccati_on_Ico
     rw [show (fun y ↦ metricScalarCurvature (g t) y) =
         (leviCivitaConnection I M).scalarCurvature from
       funext fun y ↦ metricScalarCurvature_eq_scalarCurvature (g t) (fun _ _ _ ↦ rfl) y]
-    exact (leviCivitaConnection I M).contMDiff_scalarCurvature.of_le (by simp)
+    exact ((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)).of_le (by simp)
   · let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨(g t).toRiemannianMetric⟩
     exact ((hg.mono Ioo_subset_Ico_self).hasDerivAt_scalarCurvature isOpen_Ioo
       ⟨ht.1, lt_of_le_of_lt ht.2 hbc⟩ (fun _ _ _ ↦ rfl) x).hasDerivWithinAt

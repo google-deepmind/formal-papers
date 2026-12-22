@@ -22,6 +22,11 @@ and formalizes the inductive analytical Suslin hierarchy `SuslinPredK`, `IsSusli
 - `SuslinPredK`, `IsSuslinFunctionalK`, `isSuslinFunctionalK_one_iff`, `suslinFunctionalK`,
   `isSuslinFunctionalK_suslinFunctionalK`, `suslinStep`,
   `IsKleeneExists3.isSuslinFunctionalK_suslinStep`.
+
+## References
+
+* Jeffry L. Hirst, Carl Mummert, *Banach's theorem in higher order reverse mathematics*,
+  arXiv:2303.05355 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

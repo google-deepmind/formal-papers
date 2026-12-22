@@ -273,7 +273,7 @@ instance instNontrivialAntidiagSet : Nontrivial AntidiagSet :=
   ⟨⟨(0, 1), by norm_num [AntidiagSet]⟩, ⟨(1, 0), by norm_num [AntidiagSet]⟩, by
     intro h
     have hfst : ((0 : ℝ), (1 : ℝ)).1 = ((1 : ℝ), (0 : ℝ)).1 :=
-      congrArg (fun z : AntidiagSet ↦ z.1.1) h
+      congrArg (fun z : AntidiagSet ↦ z.val.1) h
     norm_num at hfst⟩
 
 /-- On `AntidiagSet`, the induced product partial order coincides with equality. -/
@@ -281,8 +281,8 @@ theorem antidiagSet_le_iff_eq {p q : AntidiagSet} : p ≤ q ↔ p = q := by
   constructor
   · intro hpq
     rcases hpq with ⟨h1, h2⟩
-    have hp : p.1.1 + p.1.2 = 1 := p.2
-    have hq : q.1.1 + q.1.2 = 1 := q.2
+    have hp : p.val.1 + p.val.2 = 1 := p.property
+    have hq : q.val.1 + q.val.2 = 1 := q.property
     apply Subtype.ext
     ext <;> linarith
   · rintro rfl
@@ -303,7 +303,7 @@ theorem exists_nontrivial_nonunique_ordered_fixedPoint :
     subst hxy
     simp
   · intro h
-    have hfst := congrArg (fun z : AntidiagSet ↦ z.1.1) h
+    have hfst := congrArg (fun z : AntidiagSet ↦ z.val.1) h
     norm_num at hfst
 
 /-- Positive and negative `[Nontrivial]` witnesses for `IsOrderedContraction` on `ℝ`. -/

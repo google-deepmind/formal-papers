@@ -70,6 +70,11 @@ linearly ordered topological spaces (`OrderTopology`):
   `TopologicalSpace.exists_nontrivial_compact_connected_orderTopology_not_metrizableSpace`,
   `Order.exists_nontrivial_isLinearContinuum`, `Order.exists_nontrivial_not_isLinearContinuum`:
   separation and non-vacuity witnesses.
+
+## References
+
+* Sachin B Bhalekar, *Simple way to prove compactness of closed intervals in simply ordered set
+  with order topology*, arXiv:1903.12390 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -325,11 +330,11 @@ private noncomputable def completeLinearOrderIcc {α : Type*} [LinearOrder α]
     {a b : α} (hab : a ≤ b) : CompleteLinearOrder (Icc a b) :=
   completeLinearOrderOfForallExistsIsLUB fun S ↦ by
     rcases S.eq_empty_or_nonempty with rfl | hS
-    · exact ⟨⟨a, left_mem_Icc.2 hab⟩, by simp, fun x _ ↦ x.2.1⟩
-    · obtain ⟨s, hs⟩ := hLUB (hS.image Subtype.val) ⟨b, fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2.2⟩
+    · exact ⟨⟨a, left_mem_Icc.2 hab⟩, by simp, fun x _ ↦ x.property.1⟩
+    · obtain ⟨s, hs⟩ := hLUB (hS.image Subtype.val) ⟨b, fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property.2⟩
       obtain ⟨c, hc⟩ := hS
       have hs_mem : s ∈ Icc a b :=
-        ⟨c.2.1.trans (hs.1 ⟨c, hc, rfl⟩), hs.2 fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2.2⟩
+        ⟨c.property.1.trans (hs.1 ⟨c, hc, rfl⟩), hs.2 fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property.2⟩
       exact ⟨⟨s, hs_mem⟩, .of_image Subtype.coe_le_coe hs⟩
 
 end CompleteLinearOrderAux
@@ -348,20 +353,20 @@ theorem CompactIccSpace.exists_isLUB [CompactIccSpace α] {A : Set α}
   obtain ⟨b₀, hb₀⟩ := hbdd
   have hle₀ : a₀ ≤ b₀ := hb₀ ha₀
   let P : Type _ := { p : α × α // p.1 ∈ A ∧ p.2 ∈ upperBounds A }
-  let F : P → Set α := fun p ↦ Icc p.1.1 p.1.2
+  let F : P → Set α := fun p ↦ Icc p.val.1 p.val.2
   have hclosed : ∀ p, IsClosed (F p) := fun _ ↦ isClosed_Icc
   obtain ⟨s, -, hsF⟩ := (isCompact_Icc (a := a₀) (b := b₀)).inter_iInter_nonempty F hclosed
     fun t ↦ by
       rcases t.eq_empty_or_nonempty with rfl | ht
       · exact ⟨a₀, ⟨le_rfl, hle₀⟩, by simp⟩
-      · obtain ⟨pa, -, ha_eq⟩ := t.exists_mem_eq_sup' ht (fun p ↦ p.1.1)
-        obtain ⟨pu, -, hu_eq⟩ := t.exists_mem_eq_inf' ht (fun p ↦ p.1.2)
-        let x := max a₀ pa.1.1
-        have hx_le_b₀ : x ≤ b₀ := max_le hle₀ (hb₀ pa.2.1)
-        have hx_le_u : x ≤ pu.1.2 := max_le (pu.2.2 ha₀) (pu.2.2 pa.2.1)
+      · obtain ⟨pa, -, ha_eq⟩ := t.exists_mem_eq_sup' ht (fun p ↦ p.val.1)
+        obtain ⟨pu, -, hu_eq⟩ := t.exists_mem_eq_inf' ht (fun p ↦ p.val.2)
+        let x := max a₀ pa.val.1
+        have hx_le_b₀ : x ≤ b₀ := max_le hle₀ (hb₀ pa.property.1)
+        have hx_le_u : x ≤ pu.val.2 := max_le (pu.property.2 ha₀) (pu.property.2 pa.property.1)
         refine ⟨x, ⟨le_max_left _ _, hx_le_b₀⟩, mem_iInter₂.2 fun p hp ↦ ⟨?_, ?_⟩⟩
-        · exact (Finset.le_sup' (fun q : P ↦ q.1.1) hp).trans (ha_eq.le.trans (le_max_right _ _))
-        · exact (hx_le_u.trans hu_eq.symm.le).trans (Finset.inf'_le (fun q : P ↦ q.1.2) hp)
+        · exact (Finset.le_sup' (fun q : P ↦ q.val.1) hp).trans (ha_eq.le.trans (le_max_right _ _))
+        · exact (hx_le_u.trans hu_eq.symm.le).trans (Finset.inf'_le (fun q : P ↦ q.val.2) hp)
   exact ⟨s, fun a ha ↦ (mem_iInter.1 hsF ⟨(a, b₀), ha, hb₀⟩).1,
     fun u hu ↦ (mem_iInter.1 hsF ⟨(a₀, u), ha₀, hu⟩).2⟩
 
@@ -585,7 +590,7 @@ theorem Order.IsLinearContinuum.isPreconnected_Icc [Order.IsLinearContinuum α] 
     have instDense : DenselyOrdered (Icc a b) :=
       ⟨fun x y hxy ↦ by
         obtain ⟨z, hxz, hzy⟩ := exists_between (Subtype.coe_lt_coe.2 hxy)
-        exact ⟨⟨z, x.2.1.trans hxz.le, hzy.le.trans y.2.2⟩, hxz, hzy⟩⟩
+        exact ⟨⟨z, x.property.1.trans hxz.le, hzy.le.trans y.property.2⟩, hxz, hzy⟩⟩
     have instOT : OrderTopology (Icc a b) := orderTopology_of_ordConnected
     exact @ordered_connected_space (Icc a b) _
       instCLO.toConditionallyCompleteLinearOrderBot.toConditionallyCompleteLinearOrder instOT
@@ -732,7 +737,7 @@ private lemma isCountablyGenerated_nhdsGE (p : LexUnitSquare) :
       · obtain ⟨d, hdD, hyd, hdu⟩ := hDd.exists_mem_open isOpen_Ioo (nonempty_Ioo.2 hlt)
         exact ⟨d, ⟨hdD, hyd⟩, Ico_subset_Ico_right (le_iff.2 (.inr ⟨heq, hdu.le⟩))⟩
     exact HasCountableBasis.isCountablyGenerated ⟨hbasis, hDc.mono fun _ hd ↦ hd.1⟩
-  · have hy1 : p.snd = 1 := le_antisymm p.snd.2.2 (not_lt.1 hy)
+  · have hy1 : p.snd = 1 := le_antisymm p.snd.property.2 (not_lt.1 hy)
     by_cases hx : p.fst < 1
     · have htop_p : p < mk 1 0 := lt_iff.2 (.inl hx)
       have hbasis : (𝓝[≥] p).HasBasis (fun d : Set.Icc (0 : ℝ) 1 ↦ d ∈ D ∧ p.fst < d)
@@ -743,9 +748,9 @@ private lemma isCountablyGenerated_nhdsGE (p : LexUnitSquare) :
         · obtain ⟨d, hdD, hxd, hdu⟩ := hDd.exists_mem_open isOpen_Ioo (nonempty_Ioo.2 hlt)
           exact ⟨d, ⟨hdD, hxd⟩, Ico_subset_Ico_right (le_iff.2 (.inl hdu))⟩
         · rw [hy1] at hlt
-          exact absurd hlt (not_lt_of_ge u.snd.2.2)
+          exact absurd hlt (not_lt_of_ge u.snd.property.2)
       exact HasCountableBasis.isCountablyGenerated ⟨hbasis, hDc.mono fun _ hd ↦ hd.1⟩
-    · have hp_top : p = ⊤ := ext (le_antisymm p.fst.2.2 (not_lt.1 hx)) hy1
+    · have hp_top : p = ⊤ := ext (le_antisymm p.fst.property.2 (not_lt.1 hx)) hy1
       rw [hp_top, Ici_top, nhdsWithin_singleton]
       exact isCountablyGenerated_pure ⊤
 

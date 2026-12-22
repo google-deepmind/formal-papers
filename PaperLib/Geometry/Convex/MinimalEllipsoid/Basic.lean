@@ -3,6 +3,7 @@ module
 public import PaperLib.Geometry.Convex.JohnUniqueness
 
 import Mathlib.Analysis.InnerProductSpace.Spectrum
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Topology.Algebra.Module.Determinant
 
@@ -26,11 +27,14 @@ geometry in finite-dimensional real normed and inner product spaces, extending
   `center_closedBall`, `center_closedBall_one`, `center_image_affineEquiv`, `center_mem`,
   `center_mem_interior`, `interior_eq_image_ball`, `frontier_eq_image_sphere`,
   `mem_frontier_image_affineEquiv_closedBall_iff`, `existsUnique_pos_add_smul_mem_frontier`.
-- `PaperLib.Convex.isAffineLownerPosition_iff`, `isAffineLownerPosition_closedBall_one`,
-  `isAffineLownerPosition_closedBall_iff`, `isAffineLownerPosition_image_linearIsometryEquiv_iff`,
-  `isAffineLownerPosition_neg_iff`, `isAffineLownerPosition_convexHull_iff`,
-  `isAffineLownerPosition_closure_iff`.
+- `PaperLib.Convex.isAffineLownerPosition_iff`,
+  `PaperLib.Convex.isAffineLownerPosition_iff_forall_affineEquiv`,
+  `isAffineLownerPosition_closedBall_one`, `isAffineLownerPosition_closedBall_iff`,
+  `isAffineLownerPosition_map_linearIsometryEquiv_iff`,
+  `isAffineLownerPosition_image_linearIsometryEquiv_iff`, `isAffineLownerPosition_neg_iff`,
+  `isAffineLownerPosition_convexHull_iff`, `isAffineLownerPosition_closure_iff`.
 - `PaperLib.Convex.isMinimalEllipsoid_iff`, `isMinimalEllipsoid_image_affineEquiv_iff`,
+  `isMinimalEllipsoid_map_linearIsometryEquiv_iff`,
   `isMinimalEllipsoid_image_linearIsometryEquiv_iff`, `isMinimalEllipsoid_convexHull_iff`,
   `isMinimalEllipsoid_closure_iff`, `isMinimalEllipsoid_closedBall_one_iff`,
   `isMinimalEllipsoid_iff_minimal_volume`.
@@ -39,7 +43,10 @@ geometry in finite-dimensional real normed and inner product spaces, extending
   `PaperLib.Convex.exists_isMinimalEllipsoid_of_isCompact`,
   `PaperLib.Convex.IsMinimalEllipsoid.eq_of_isMinimalEllipsoid`,
   `PaperLib.Convex.existsUnique_isMinimalEllipsoid`,
-  `PaperLib.Convex.existsUnique_isMinimalEllipsoid_of_isCompact`.
+  `PaperLib.Convex.existsUnique_isMinimalEllipsoid_of_isCompact`,
+  `PaperLib.Convex.IsMinimalEllipsoid.neg_eq_of_neg_eq`,
+  `PaperLib.Convex.IsMinimalEllipsoid.center_eq_zero_of_neg_eq`,
+  `PaperLib.Convex.IsMinimalEllipsoid.exists_linearEquiv_of_neg_eq`.
 
 ## References
 
@@ -52,6 +59,8 @@ geometry in finite-dimensional real normed and inner product spaces, extending
   DOI: `10.1017/cbo9780511526282`.
 - Peter M. Gruber, *Convex and Discrete Geometry*, Springer, 2007.
   DOI: `10.1007/978-3-540-71133-9`.
+* Mikhail Nevskii, *On a Simplex Inscribed in a Ball*, arXiv:2505.15739 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -92,15 +101,9 @@ private theorem homothetyAddEquiv_image_closedBall {E : Type*} [NormedAddCommGro
   · rw [smul_smul, mul_inv_cancel₀ hr.ne', one_smul, sub_add_cancel]
 
 private theorem abs_det_le_one_of_opNorm_le_one {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {S : E →L[ℝ] E} (hS : ‖S‖ ≤ 1) : |S.det| ≤ 1 := by
-  by_cases hfin : FiniteDimensional ℝ E
-  · exact S.abs_det_le_opNorm_pow.trans ((pow_le_pow_left₀ (norm_nonneg S) hS _).trans_eq
-      (one_pow _))
-  · classical
-    have hno : ¬ ∃ s : Finset E, Nonempty (Basis s ℝ E) := fun ⟨s, ⟨b⟩⟩ ↦
-      hfin (Module.Finite.of_basis b)
-    rw [ContinuousLinearMap.det, show (S : E →ₗ[ℝ] E).det = 1 from by
-      rw [LinearMap.coe_det, dite_eq_right hno]; rfl, abs_one]
+    [NormedSpace ℝ E] {S : E →L[ℝ] E} (hS : ‖S‖ ≤ 1) : |S.det| ≤ 1 :=
+  (Real.norm_eq_abs S.det ▸ S.norm_det_le_opNorm_pow).trans
+    ((pow_le_pow_left₀ (norm_nonneg S) hS _).trans_eq (one_pow _))
 
 private theorem abs_det_linearIsometryEquiv {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (U : E ≃ₗᵢ[ℝ] E) : |(U.toContinuousLinearEquiv : E →L[ℝ] E).det| = 1 := by
@@ -316,6 +319,65 @@ theorem IsAffineLownerPosition.abs_det_le_one {K : Set E} (hK : IsAffineLownerPo
 theorem IsAffineLownerPosition.isBounded {K : Set E} (hK : IsAffineLownerPosition K) :
     Bornology.IsBounded K := isBounded_closedBall.subset hK.subset_closedBall
 
+/-- Affine Löwner position is equivalently characterized by `1 ≤ |det e.linear|` for every
+affine equivalence `e` whose image of `closedBall 0 1` contains `K`. -/
+theorem isAffineLownerPosition_iff_forall_affineEquiv {K : Set E} :
+    IsAffineLownerPosition K ↔
+      K ⊆ closedBall (0 : E) 1 ∧
+        ∀ e : E ≃ᵃ[ℝ] E, K ⊆ e '' closedBall (0 : E) 1 → 1 ≤ |(e.linear : E →ₗ[ℝ] E).det| := by
+  by_cases hfin : FiniteDimensional ℝ E
+  · have : FiniteDimensional ℝ E := hfin
+    constructor
+    · intro hK
+      refine ⟨hK.subset_closedBall, fun e he ↦ ?_⟩
+      let S : E →L[ℝ] E := e.symm.linear.toContinuousLinearMap
+      have hmaps : MapsTo (fun x ↦ S x + e.symm 0) K (closedBall (0 : E) 1) := by
+        intro x hx
+        obtain ⟨y, hy, rfl⟩ := he hx
+        have happly : S (e y) + e.symm 0 = y := by
+          change e.symm.linear (e y) + e.symm 0 = y
+          rw [← affineEquiv_apply_eq e.symm (e y), e.symm_apply_apply]
+        dsimp only
+        rwa [happly]
+      have hSdet : |S.det| ≤ 1 := hK.abs_det_le_one hmaps
+      have hcomp : (S : E →ₗ[ℝ] E).comp (e.linear : E →ₗ[ℝ] E) = LinearMap.id := by
+        ext x; exact e.symm.linear.apply_symm_apply x
+      have hprod : |S.det| * |(e.linear : E →ₗ[ℝ] E).det| = 1 := by
+        rw [← abs_mul, ContinuousLinearMap.det, ← LinearMap.det_comp, hcomp, LinearMap.det_id,
+          abs_one]
+      have hpos : 0 < |(e.linear : E →ₗ[ℝ] E).det| :=
+        abs_pos.2 e.linear.isUnit_det'.ne_zero
+      nlinarith
+    · rintro ⟨hsub, hdet⟩
+      refine ⟨hsub, fun S v hmaps ↦ ?_⟩
+      by_cases hS0 : S.det = 0
+      · rw [hS0, abs_zero]; exact zero_le_one
+      · let T : E ≃L[ℝ] E := S.toContinuousLinearEquivOfDetNeZero hS0
+        let f : E ≃ᵃ[ℝ] E := T.toLinearEquiv.toAffineEquiv.trans (AffineEquiv.constVAdd ℝ E v)
+        have hf_apply (x : E) : f x = S x + v := by
+          change v +ᵥ T x = S x + v
+          rw [vadd_eq_add, add_comm]
+          rfl
+        have hKe : K ⊆ f.symm '' closedBall (0 : E) 1 := by
+          intro x hx
+          exact ⟨f x, by rw [hf_apply]; exact hmaps hx, f.symm_apply_apply x⟩
+        have h1 : 1 ≤ |(f.symm.linear : E →ₗ[ℝ] E).det| := hdet f.symm hKe
+        have hcomp : (f.symm.linear : E →ₗ[ℝ] E).comp (S : E →ₗ[ℝ] E) = LinearMap.id := by
+          ext x
+          change f.linear.symm (f.linear x) = x
+          exact f.linear.symm_apply_apply x
+        have hprod : |(f.symm.linear : E →ₗ[ℝ] E).det| * |S.det| = 1 := by
+          rw [← abs_mul, ContinuousLinearMap.det, ← LinearMap.det_comp, hcomp, LinearMap.det_id,
+            abs_one]
+        have hpos : 0 < |S.det| := abs_pos.2 hS0
+        nlinarith
+  · classical
+    have hno : ¬ ∃ s : Finset E, Nonempty (Basis s ℝ E) := fun ⟨s, ⟨b⟩⟩ ↦
+      hfin (Module.Finite.of_basis b)
+    have hdet_one (L : E →ₗ[ℝ] E) : L.det = 1 := by
+      rw [LinearMap.coe_det, dite_eq_right hno]; rfl
+    simp [isAffineLownerPosition_iff, ContinuousLinearMap.det, hdet_one]
+
 /-- Positive witness: `closedBall (0 : E) 1` is in affine Löwner position. -/
 @[simp]
 theorem isAffineLownerPosition_closedBall_one : IsAffineLownerPosition (closedBall (0 : E) 1) := by
@@ -327,22 +389,42 @@ theorem isAffineLownerPosition_closedBall_one : IsAffineLownerPosition (closedBa
   rw [show (S x + v) - (S (-x) + v) = (2 : ℝ) • S x by rw [map_neg, two_smul]; abel,
     norm_smul, Real.norm_of_nonneg (by positivity)] at hsub; linarith
 
+private theorem isAffineLownerPosition_map_linearIsometryEquiv {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (V : E ≃ₗᵢ[ℝ] F) {S : Set E}
+    (hS : IsAffineLownerPosition S) : IsAffineLownerPosition (V '' S) := by
+  refine ⟨fun _ ⟨x, hx, h⟩ ↦ by
+      rw [← h, mem_closedBall_zero_iff, V.norm_map]
+      exact mem_closedBall_zero_iff.1 (hS.subset_closedBall hx),
+    fun T v hmaps ↦ ?_⟩
+  let T' : E →L[ℝ] E := (V.symm.toContinuousLinearEquiv : F →L[ℝ] E).comp
+    (T.comp (V.toContinuousLinearEquiv : E →L[ℝ] F))
+  have hmaps' : MapsTo (fun x ↦ T' x + V.symm v) S (closedBall (0 : E) 1) := by
+    intro x hx
+    have hmx : T (V x) + v ∈ closedBall (0 : F) 1 := hmaps ⟨x, hx, rfl⟩
+    rw [mem_closedBall_zero_iff] at hmx ⊢
+    have heq : T' x + V.symm v = V.symm (T (V x) + v) := by simp [T', map_add]
+    dsimp only
+    rw [heq, V.symm.norm_map]
+    exact hmx
+  have hdet := hS.abs_det_le_one hmaps'
+  have hconj : T'.det = T.det := by
+    change LinearMap.det (V.symm.toLinearEquiv.conj (T : F →ₗ[ℝ] F)) =
+      LinearMap.det (T : F →ₗ[ℝ] F)
+    exact LinearMap.det_conj (T : F →ₗ[ℝ] F) V.symm.toLinearEquiv
+  rwa [hconj] at hdet
+
+/-- Linear isometry equivalences between real normed spaces transport affine Löwner position. -/
+theorem isAffineLownerPosition_map_linearIsometryEquiv_iff {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (U : E ≃ₗᵢ[ℝ] F) (K : Set E) :
+    IsAffineLownerPosition (U '' K) ↔ IsAffineLownerPosition K := by
+  refine ⟨fun h ↦ ?_, isAffineLownerPosition_map_linearIsometryEquiv U⟩
+  simpa [← image_comp] using isAffineLownerPosition_map_linearIsometryEquiv U.symm h
+
 /-- Linear isometry equivalences preserve affine Löwner position. -/
 @[grind =]
 theorem isAffineLownerPosition_image_linearIsometryEquiv_iff (U : E ≃ₗᵢ[ℝ] E) (K : Set E) :
-    IsAffineLownerPosition (U '' K) ↔ IsAffineLownerPosition K := by
-  have himg (V : E ≃ₗᵢ[ℝ] E) {A : Set E} (hA : IsAffineLownerPosition A) :
-      IsAffineLownerPosition (V '' A) := by
-    refine ⟨fun _ ⟨x, hx, h⟩ ↦ by
-        rw [← h, mem_closedBall_zero_iff, V.norm_map]
-        exact mem_closedBall_zero_iff.1 (hA.subset_closedBall hx),
-      fun S v hmaps ↦ ?_⟩
-    set S' : E →L[ℝ] E := S.comp (V.toContinuousLinearEquiv : E →L[ℝ] E)
-    have hdet := hA.abs_det_le_one (S := S') (v := v) (fun x hx ↦ hmaps ⟨x, hx, rfl⟩)
-    rwa [show S'.det = S.det * (V.toContinuousLinearEquiv : E →L[ℝ] E).det from
-      LinearMap.det_comp _ _, abs_mul, abs_det_linearIsometryEquiv V, mul_one] at hdet
-  refine ⟨fun h ↦ ?_, himg U⟩
-  simpa [← image_comp] using himg U.symm h
+    IsAffineLownerPosition (U '' K) ↔ IsAffineLownerPosition K :=
+  isAffineLownerPosition_map_linearIsometryEquiv_iff U K
 
 /-- Central reflection preserves affine Löwner position. -/
 @[grind =]
@@ -494,6 +576,36 @@ theorem IsMinimalEllipsoid.image_affineEquiv {K S : Set E} (h : IsMinimalEllipso
     (f : E ≃ᵃ[ℝ] E) : IsMinimalEllipsoid (f '' K) (f '' S) :=
   (isMinimalEllipsoid_image_affineEquiv_iff f K S).2 h
 
+private theorem isMinimalEllipsoid_map_linearIsometryEquiv {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (V : E ≃ₗᵢ[ℝ] F) {K' S' : Set E}
+    (h : IsMinimalEllipsoid K' S') : IsMinimalEllipsoid (V '' K') (V '' S') := by
+  obtain ⟨e, he, rfl⟩ := isMinimalEllipsoid_iff.1 h
+  let f : F ≃ᵃ[ℝ] F := V.symm.toLinearEquiv.toAffineEquiv.trans
+    (e.trans V.toLinearEquiv.toAffineEquiv)
+  have hf_symm (z : F) : f.symm z = V (e.symm (V.symm z)) := rfl
+  refine isMinimalEllipsoid_iff.2 ⟨f, ?_, ?_⟩
+  · have himgK : f '' (V '' K') = V '' (e '' K') := by
+      ext y; simp [f]
+    rw [himgK, isAffineLownerPosition_map_linearIsometryEquiv_iff]
+    exact he
+  · ext y; simp only [mem_image]
+    constructor
+    · rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩
+      exact ⟨V x, by rw [mem_closedBall_zero_iff, V.norm_map]; exact mem_closedBall_zero_iff.1 hx,
+        by rw [hf_symm, V.symm_apply_apply]⟩
+    · rintro ⟨z, hz, rfl⟩
+      refine ⟨e.symm (V.symm z), ⟨V.symm z, ?_, rfl⟩, (hf_symm z).symm⟩
+      rw [mem_closedBall_zero_iff, V.symm.norm_map]
+      exact mem_closedBall_zero_iff.1 hz
+
+/-- Linear isometry equivalences between real normed spaces transport minimal circumscribed
+ellipsoids. -/
+theorem isMinimalEllipsoid_map_linearIsometryEquiv_iff {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (g : E ≃ₗᵢ[ℝ] F) (K S : Set E) :
+    IsMinimalEllipsoid (g '' K) (g '' S) ↔ IsMinimalEllipsoid K S := by
+  refine ⟨fun h ↦ ?_, isMinimalEllipsoid_map_linearIsometryEquiv g⟩
+  simpa [← image_comp] using isMinimalEllipsoid_map_linearIsometryEquiv g.symm h
+
 /-- Minimal circumscribed ellipsoids are equivariant under linear isometry equivalences. -/
 @[simp, grind =]
 theorem isMinimalEllipsoid_image_linearIsometryEquiv_iff (g : E ≃ₗᵢ[ℝ] E) (K S : Set E) :
@@ -541,7 +653,7 @@ private theorem linearIsometryEquiv_of_symm_image_closedBall {e : E ≃ᵃ[ℝ] 
     rwa [mem_closedBall_zero_iff, map_smul, norm_smul,
       Real.norm_of_nonneg (inv_nonneg.2 hxpos.le), inv_mul_le_one₀ hxpos] at hmem
   have hiso (x : E) : ‖e.symm.linear x‖ = ‖x‖ := by
-    refine le_antisymm (hunit _ (by simpa [LinearEquiv.coe_coe] using himg.subset) x) ?_
+    refine le_antisymm (hunit _ (by simpa [LinearEquiv.coe_toLinearMap] using himg.subset) x) ?_
     simpa using hunit (e.symm.linear.symm : E →ₗ[ℝ] E) (fun _ ⟨y, hy, h⟩ ↦ by
       obtain ⟨z, hz, hzy⟩ := himg.symm.subset hy; simpa [← h, ← hzy] using hz) (e.symm.linear x)
   exact ⟨{ e.symm.linear with norm_map' := hiso }, fun x ↦ (he_lin x).symm⟩
@@ -998,6 +1110,48 @@ theorem existsUnique_isMinimalEllipsoid_of_isCompact {K : Set E} (hK_comp : IsCo
     (hK_int : (interior K).Nonempty) : ∃! S, IsMinimalEllipsoid K S :=
   let ⟨S, hS⟩ := exists_isMinimalEllipsoid_of_isCompact hK_comp hK_int
   ⟨S, hS, fun _ hS' ↦ hS'.eq_of_isMinimalEllipsoid hS⟩
+
+/-- The minimal circumscribed ellipsoid of an origin-symmetric set (`-K = K`) is itself
+origin-symmetric (`-S = S`). -/
+theorem IsMinimalEllipsoid.neg_eq_of_neg_eq {K S : Set E}
+    (hKsym : -K = K) (hS : IsMinimalEllipsoid K S) : -S = S := by
+  have hneg : IsMinimalEllipsoid (-K) (-S) := by
+    simpa [image_neg_eq_neg] using
+      hS.image_linearIsometryEquiv (LinearIsometryEquiv.neg ℝ)
+  rw [hKsym] at hneg
+  exact hneg.eq_of_isMinimalEllipsoid hS
+
+/-- The minimal circumscribed ellipsoid of an origin-symmetric set (`-K = K`) is centered at the
+origin. -/
+theorem IsMinimalEllipsoid.center_eq_zero_of_neg_eq {K S : Set E}
+    (hKsym : -K = K) (hS : IsMinimalEllipsoid K S) :
+    IsEllipsoid.center hS.isEllipsoid = 0 := by
+  have hSneg : -S = S := hS.neg_eq_of_neg_eq hKsym
+  let negIso : E ≃ₗᵢ[ℝ] E := LinearIsometryEquiv.neg ℝ
+  have himg : negIso '' S = S := by simpa [negIso, image_neg_eq_neg] using hSneg
+  have hc := IsEllipsoid.center_image_affineEquiv hS.isEllipsoid
+    negIso.toLinearEquiv.toAffineEquiv
+  have hce : IsEllipsoid.center (hS.isEllipsoid.image_affineEquiv
+      negIso.toLinearEquiv.toAffineEquiv) = IsEllipsoid.center hS.isEllipsoid :=
+    IsEllipsoid.center_eq_of_eq _ _ himg
+  rw [hce] at hc
+  have hnegc : IsEllipsoid.center hS.isEllipsoid = -IsEllipsoid.center hS.isEllipsoid := by
+    simpa [negIso] using hc
+  have h2c : (2 : ℝ) • IsEllipsoid.center hS.isEllipsoid = 0 := by
+    rw [two_smul]; exact add_eq_zero_iff_eq_neg.2 hnegc
+  exact (smul_eq_zero.1 h2c).resolve_left two_ne_zero
+
+/-- The minimal circumscribed ellipsoid of an origin-symmetric set (`-K = K`) is the image of
+`closedBall 0 1` under a linear equivalence `A : E ≃ₗ[ℝ] E`. -/
+theorem IsMinimalEllipsoid.exists_linearEquiv_of_neg_eq {K S : Set E}
+    (hKsym : -K = K) (hS : IsMinimalEllipsoid K S) :
+    ∃ A : E ≃ₗ[ℝ] E, S = A '' closedBall (0 : E) 1 := by
+  obtain ⟨e, he⟩ := isEllipsoid_iff.1 hS.isEllipsoid
+  have he0 : e 0 = 0 := by
+    rw [← IsEllipsoid.center_eq_of_image_closedBall_eq hS.isEllipsoid he.symm]
+    exact hS.center_eq_zero_of_neg_eq hKsym
+  refine ⟨e.linear, he.trans ?_⟩
+  congr 1; ext x; rw [affineEquiv_apply_eq, he0, add_zero]
 
 end Uniqueness
 

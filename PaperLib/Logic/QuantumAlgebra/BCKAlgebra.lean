@@ -44,6 +44,18 @@ and negative finite benchmark models (`Bool` and the three-element Gödel chain
 - `Bool.instBCKAlgebra`, `Bool.instBoundedBCKAlgebra`, `Bool.instIntegralQuantumBAlgebra`,
   `Bool.isSupComm`, `Bool.isSelfDistributive`, `ThreeElemGodelBCK`,
   `not_isSupComm_threeElemGodelBCK`: concrete positive and negative benchmark models.
+
+## References
+
+* Lavinia Corina Ciungu (2023), "Quantum-Wajsberg algebras", arXiv:2303.16481 — originating
+  paper for QuantumWajsbergAlgebra, m-BE equivalences, and Wajsberg/QMV structural bridges;
+  completely uncited in PaperLib and annotations.
+* Roberto Giuntini (1995/1996) & Stanley Gudder — classical literature for quantum-MV (QMV)
+  algebras and supplement (S-)algebras named in QuantumMVAlgebra.lean docstrings with empty
+  annotation metadata.
+* Afrodita Iorgulescu (2008), Andrzej Walendziak (2008), & Wolfgang Rump / Y. C. Yang (2014) —
+  classical sources for BE/BCK characterizations, join-commutative BE algebras, and quantum
+  B-algebras named in BCKAlgebra.lean without annotation citations.
 -/
 
 @[expose] public section
@@ -274,9 +286,9 @@ def equivBEAlgebraSubtype (X : Type*) :
             @One.one X A.toOne) ∧
           ∀ ⦃x y : X⦄, @LE.le X A.toLE x y → @LE.le X A.toLE y x → x = y } where
   toFun A := ⟨@BCKAlgebra.toBEAlgebra X A, @bckImp_trans X A, @BCKAlgebra.le_antisymm X A⟩
-  invFun A := @BEAlgebra.toBCKAlgebra X A.1 A.2.1 A.2.2
+  invFun A := @BEAlgebra.toBCKAlgebra X A.val A.property.1 A.property.2
   left_inv A := toBEAlgebra_toBCKAlgebra A (@bckImp_trans X A) (@BCKAlgebra.le_antisymm X A)
-  right_inv A := Subtype.ext (@BEAlgebra.toBCKAlgebra_toBEAlgebra X A.1 A.2.1 A.2.2)
+  right_inv A := Subtype.ext (@BEAlgebra.toBCKAlgebra_toBEAlgebra X A.val A.property.1 A.property.2)
 
 @[simp]
 theorem equivBEAlgebraSubtype_apply {X : Type*} (A : BCKAlgebra X) :
@@ -292,7 +304,7 @@ theorem equivBEAlgebraSubtype_symm_apply {X : Type*}
           (@BEAlgebra.imp X A (@BEAlgebra.imp X A y z) (@BEAlgebra.imp X A x z)) =
           @One.one X A.toOne) ∧
         ∀ ⦃x y : X⦄, @LE.le X A.toLE x y → @LE.le X A.toLE y x → x = y }) :
-    (equivBEAlgebraSubtype X).symm A = @BEAlgebra.toBCKAlgebra X A.1 A.2.1 A.2.2 :=
+    (equivBEAlgebraSubtype X).symm A = @BEAlgebra.toBCKAlgebra X A.val A.property.1 A.property.2 :=
   rfl
 
 end BCKAlgebra
@@ -798,11 +810,12 @@ def equivCommIntegralQuantumBAlgebra (X : Type*) :
         @QuantumBAlgebra.IsCommutative X A.toQuantumBAlgebra } where
   toFun A :=
     ⟨@toIntegralQuantumBAlgebra X A, @isCommutative_toIntegralQuantumBAlgebra X A⟩
-  invFun A := @IntegralQuantumBAlgebra.toBCKAlgebraOfIsCommutative X A.1 A.2
+  invFun A := @IntegralQuantumBAlgebra.toBCKAlgebraOfIsCommutative X A.val A.property
   left_inv A := toIntegralQuantumBAlgebra_toBCKAlgebraOfIsCommutative A
     (@isCommutative_toIntegralQuantumBAlgebra X A)
   right_inv A := Subtype.ext
-    (@IntegralQuantumBAlgebra.toBCKAlgebraOfIsCommutative_toIntegralQuantumBAlgebra X A.1 A.2)
+    (@IntegralQuantumBAlgebra.toBCKAlgebraOfIsCommutative_toIntegralQuantumBAlgebra X A.val
+      A.property)
 
 @[simp]
 theorem equivCommIntegralQuantumBAlgebra_apply {X : Type*} (A : BCKAlgebra X) :
@@ -815,7 +828,7 @@ theorem equivCommIntegralQuantumBAlgebra_symm_apply {X : Type*}
     (A : { A : IntegralQuantumBAlgebra X //
       @QuantumBAlgebra.IsCommutative X A.toQuantumBAlgebra }) :
     (equivCommIntegralQuantumBAlgebra X).symm A =
-      @IntegralQuantumBAlgebra.toBCKAlgebraOfIsCommutative X A.1 A.2 :=
+      @IntegralQuantumBAlgebra.toBCKAlgebraOfIsCommutative X A.val A.property :=
   rfl
 
 end BCKAlgebra

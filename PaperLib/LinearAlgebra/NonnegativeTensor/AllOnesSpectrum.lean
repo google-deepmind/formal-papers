@@ -50,6 +50,11 @@ standard Lean axioms:
   `Hypermatrix.charPoly_unitTensor_fin_two_ne_charPoly_allOnesTensor`.
 * `Hypermatrix.charPoly_allOnesTensor`.
 * `Hypermatrix.pow_charPoly_allOnesTensor_eq_prod_multinomial`.
+
+## References
+
+* Joshua Cooper, Zhibin Du, *Note on the Spectra of Steiner Distance Hypermatrices*,
+  arXiv:2403.02287 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -334,12 +339,13 @@ private lemma card_filter_hist_eq_multinomial {m n : ℕ}
             simp_rw [MvPolynomial.X]
             rw [← MvPolynomial.monomial_sum_one]
             refine congrArg (fun s ↦ MvPolynomial.monomial s 1) (Finsupp.ext fun j ↦ ?_)
-            simp only [Finsupp.coe_finsetSum, Finset.sum_apply,
+            simp only [FunLike.coe_sum, Finset.sum_apply,
               Finsupp.equivFunOnFinite_symm_apply_apply, Finsupp.single_apply, hist,
               Finset.card_filter, eq_comm]
     rw [hP, MvPolynomial.coeff_sum]
     dsimp only [s_r]
-    simp_rw [MvPolynomial.coeff_monomial, Finsupp.equivFunOnFinite.symm.injective.eq_iff]
+    simp_rw [MvPolynomial.coeff_monomial, Finsupp.equivFunOnFinite.symm.injective.eq_iff,
+      eq_comm (a := r)]
     rw [← Finset.card_filter]
   have h2 : P.coeff s_r = Nat.multinomial Finset.univ r := by
     have hP : P = ∑ q ∈ Finset.piAntidiag Finset.univ n,
@@ -358,7 +364,7 @@ private lemma card_filter_hist_eq_multinomial {m n : ℕ}
     rw [hP, MvPolynomial.coeff_sum]
     dsimp only [s_r]
     simp_rw [MvPolynomial.coeff_monomial, Finsupp.equivFunOnFinite.symm.injective.eq_iff]
-    rw [Finset.sum_ite_eq']
+    rw [Finset.sum_ite_eq]
     exact ite_eq_left_iff.mpr fun h ↦ absurd hr h
   exact h1.symm.trans h2
 
@@ -677,23 +683,23 @@ private lemma prod_erase_X_eq_monomial (m : ℕ) (a₀ : Fin m) :
   simp_rw [MvPolynomial.X]
   rw [← MvPolynomial.monomial_sum_one]
   refine congrArg (fun s ↦ MvPolynomial.monomial s (1 : ℂ)) (Finsupp.ext fun a ↦ ?_)
-  rw [Finsupp.coe_finsetSum, Finset.sum_apply]
+  rw [FunLike.coe_sum, Finset.sum_apply]
   simp only [Finsupp.single_apply, multilinErase, Finsupp.equivFunOnFinite_symm_apply_apply]
   by_cases ha : a = a₀
   · subst ha
     simp only [↓reduceIte]
     exact Finset.sum_eq_zero fun x hx ↦
-      ite_eq_right_iff.mpr fun h ↦ absurd h (Finset.mem_erase.mp hx).1
+      ite_eq_right_iff.mpr fun h ↦ absurd h.symm (Finset.mem_erase.mp hx).1
   · simp only [ha, ↓reduceIte]
     rw [Finset.sum_eq_single a]
     · simp
-    · intro x _ hxa; simp [hxa]
+    · intro x _ hxa; simp [hxa.symm]
     · intro hmem; exact absurd (Finset.mem_erase.mpr ⟨ha, Finset.mem_univ a⟩) hmem
 
 private lemma coeff_multilinMon_qLead (m r : ℕ) (g : Fin (m + 1) → Fin r) :
     (qLead m r g).coeff (multilinMon m) = 1 := by
   dsimp only [qLead]
-  rw [MvPolynomial.coeff_sub, prod_X_eq_monomial, MvPolynomial.coeff_monomial]
+  rw [AddMonoidAlgebra.coeff_sub_apply, prod_X_eq_monomial, MvPolynomial.coeff_monomial]
   simp only [↓reduceIte, MvPolynomial.coeff_sum]
   have hz :
       (∑ a₀ : Fin m,
@@ -701,15 +707,15 @@ private lemma coeff_multilinMon_qLead (m r : ℕ) (g : Fin (m + 1) → Fin r) :
           ∏ a ∈ Finset.univ.erase a₀, MvPolynomial.X a).coeff (multilinMon m)) = 0 := by
     refine Finset.sum_eq_zero fun a₀ _ ↦ ?_
     rw [prod_erase_X_eq_monomial, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_monomial,
-      ite_eq_right_iff.mpr fun h ↦ absurd h (multilinMon_ne_multilinErase m a₀).symm, mul_zero]
+      ite_eq_right_iff.mpr fun h ↦ absurd h (multilinMon_ne_multilinErase m a₀), mul_zero]
   rw [hz, sub_zero]
 
 private lemma coeff_multilinErase_qLead (m r : ℕ) (g : Fin (m + 1) → Fin r) (a₀ : Fin m) :
     (qLead m r g).coeff (multilinErase m a₀) =
       -(Complex.exp (2 * Real.pi * Complex.I / (r : ℂ)) ^ (g a₀.succ : ℕ)) := by
   dsimp only [qLead]
-  rw [MvPolynomial.coeff_sub, prod_X_eq_monomial, MvPolynomial.coeff_monomial,
-    ite_eq_right_iff.mpr fun h ↦ absurd h (multilinMon_ne_multilinErase m a₀), zero_sub,
+  rw [AddMonoidAlgebra.coeff_sub_apply, prod_X_eq_monomial, MvPolynomial.coeff_monomial,
+    ite_eq_right_iff.mpr fun h ↦ absurd h (multilinMon_ne_multilinErase m a₀).symm, zero_sub,
     MvPolynomial.coeff_sum]
   congr 1
   rw [Finset.sum_eq_single a₀]
@@ -717,7 +723,7 @@ private lemma coeff_multilinErase_qLead (m r : ℕ) (g : Fin (m + 1) → Fin r) 
     simp
   · intro b _ hba
     rw [prod_erase_X_eq_monomial, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_monomial,
-      ite_eq_right_iff.mpr fun h ↦ absurd (multilinErase_inj m h) hba, mul_zero]
+      ite_eq_right_iff.mpr fun h ↦ absurd (multilinErase_inj m h.symm) hba, mul_zero]
   · intro ha₀; exact absurd (Finset.mem_univ a₀) ha₀
 
 private lemma qLead_ne_zero (m r : ℕ) (g : Fin (m + 1) → Fin r) : qLead m r g ≠ 0 := by
@@ -790,7 +796,7 @@ private lemma natDegree_finSuccEquiv_allOnesParamRes (m r : ℕ) (hr : 1 ≤ r) 
     rw [heq, Polynomial.natDegree_C]
   have h_var (v : PaperLib.MvPolynomial.ResultantVar (m + 1) (fun _ ↦ r)) :
       (ψ (MvPolynomial.X v)).natDegree ≤ r * PaperLib.MvPolynomial.resultantRowWeight 0 v := by
-    have hψv : ψ (MvPolynomial.X v) = e₀ ((F v.1).coeff v.2.1) := by simp [ψ]
+    have hψv : ψ (MvPolynomial.X v) = e₀ ((F v.1).coeff v.2.val) := by simp [ψ]
     rw [hψv]
     have hsum_map :
         (∑ j : Fin (m + 1), (MvPolynomial.X j : MvPolynomial (Fin (m + 1)) S)) ^ r =
@@ -798,16 +804,16 @@ private lemma natDegree_finSuccEquiv_allOnesParamRes (m r : ℕ) (hr : 1 ≤ r) 
             ((∑ j : Fin (m + 1), (MvPolynomial.X j : MvPolynomial (Fin (m + 1)) ℂ)) ^ r) := by
       simp only [map_pow, map_sum, MvPolynomial.map_X]
     have hcoeff_F :
-        (F v.1).coeff v.2.1 =
-          (if Finsupp.single v.1 r = v.2.1 then MvPolynomial.X v.1 ^ r else 0) -
+        (F v.1).coeff v.2.val =
+          (if v.2.val = Finsupp.single v.1 r then MvPolynomial.X v.1 ^ r else 0) -
             MvPolynomial.C
               (((∑ j : Fin (m + 1),
-                (MvPolynomial.X j : MvPolynomial (Fin (m + 1)) ℂ)) ^ r).coeff v.2.1) := by
-      simp only [F, allOnesParamForm, MvPolynomial.coeff_sub, hsum_map, MvPolynomial.coeff_map,
-        MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X_pow]
+                (MvPolynomial.X j : MvPolynomial (Fin (m + 1)) ℂ)) ^ r).coeff v.2.val) := by
+      simp only [F, allOnesParamForm, AddMonoidAlgebra.coeff_sub_apply, hsum_map,
+        MvPolynomial.coeff_map, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X_pow]
       split_ifs <;> simp
     have hdeg1 :
-        (e₀ (if Finsupp.single v.1 r = v.2.1 then MvPolynomial.X v.1 ^ r else 0)).natDegree ≤
+        (e₀ (if v.2.val = Finsupp.single v.1 r then MvPolynomial.X v.1 ^ r else 0)).natDegree ≤
           r * PaperLib.MvPolynomial.resultantRowWeight 0 v := by
       rw [PaperLib.MvPolynomial.resultantRowWeight_def]
       split_ifs with hsing hv0
@@ -820,7 +826,7 @@ private lemma natDegree_finSuccEquiv_allOnesParamRes (m r : ℕ) (hr : 1 ≤ r) 
     have hdeg2 :
         (e₀ (MvPolynomial.C
           (((∑ j : Fin (m + 1),
-            (MvPolynomial.X j : MvPolynomial (Fin (m + 1)) ℂ)) ^ r).coeff v.2.1))).natDegree =
+            (MvPolynomial.X j : MvPolynomial (Fin (m + 1)) ℂ)) ^ r).coeff v.2.val))).natDegree =
           0 := by
       rw [← MvPolynomial.algebraMap_eq, AlgEquiv.commutes, Polynomial.algebraMap_apply,
         MvPolynomial.algebraMap_eq, Polynomial.natDegree_C]
@@ -1122,35 +1128,34 @@ private lemma coeff_zero_finSuccEquiv_allOnesParamRes (m r : ℕ) (hr : 1 ≤ r)
       simp [M, hi0, hne]]
     exact Finset.prod_eq_one fun i _ ↦ by by_cases hi : i = 0 <;> simp [M, hi]
   have haeval_M :
-      (fun i ↦ MvPolynomial.aeval (PaperLib.MvPolynomial.linearForms M) (F_diag i)) =
+      (fun i ↦ MvPolynomial.linearSubst M (F_diag i)) =
         fun i : Fin (m + 1) ↦ (MvPolynomial.X i : MvPolynomial (Fin (m + 1)) B) ^ r := by
-    have hl0 : PaperLib.MvPolynomial.linearForms M 0 =
+    have hl0 : MvPolynomial.linearSubst M (MvPolynomial.X 0) =
         MvPolynomial.X 0 - ∑ a : Fin m, MvPolynomial.X a.succ := by
-      rw [PaperLib.MvPolynomial.linearForms_apply, Fin.sum_univ_succ]
+      rw [MvPolynomial.linearSubst_X, Fin.sum_univ_succ]
       simp [M, Fin.succ_ne_zero, sub_eq_add_neg, Finset.sum_neg_distrib]
     have hla (a : Fin m) :
-        PaperLib.MvPolynomial.linearForms M a.succ = MvPolynomial.X a.succ := by
-      rw [PaperLib.MvPolynomial.linearForms_apply, Finset.sum_eq_single a.succ]
+        MvPolynomial.linearSubst M (MvPolynomial.X a.succ) = MvPolynomial.X a.succ := by
+      rw [MvPolynomial.linearSubst_X, Finset.sum_eq_single a.succ]
       · simp [M, Fin.succ_ne_zero a]
       · intro j _ hja; simp [M, Fin.succ_ne_zero a, hja.symm]
       · intro ha'; exact absurd (Finset.mem_univ _) ha'
-    have h0 : MvPolynomial.aeval (PaperLib.MvPolynomial.linearForms M) (F_diag 0) =
+    have h0 : MvPolynomial.linearSubst M (F_diag 0) =
         (MvPolynomial.X 0 : MvPolynomial (Fin (m + 1)) B) ^ r := by
       dsimp only [F_diag, Fin.cases_zero, Ssum]
       rw [map_pow, map_sum, Fin.sum_univ_succ]
-      simp only [MvPolynomial.aeval_X, hl0, hla, sub_add_cancel]
+      simp only [hl0, hla, sub_add_cancel]
     have ha (a : Fin m) :
-        MvPolynomial.aeval (PaperLib.MvPolynomial.linearForms M) (F_diag a.succ) =
+        MvPolynomial.linearSubst M (F_diag a.succ) =
           (MvPolynomial.X a.succ : MvPolynomial (Fin (m + 1)) B) ^ r := by
-      change
-        MvPolynomial.aeval (PaperLib.MvPolynomial.linearForms M) (MvPolynomial.X a.succ ^ r) = _
-      rw [map_pow, MvPolynomial.aeval_X, hla]
+      change MvPolynomial.linearSubst M (MvPolynomial.X a.succ ^ r) = _
+      rw [map_pow, hla]
     funext i
     exact Fin.cases h0 ha i
   have h_diag :
       PaperLib.MvPolynomial.multivariateResultant (Nat.succ_pos m) (d := fun _ ↦ r) (fun _ ↦ hr)
         F_diag = 1 := by
-    have hlin := PaperLib.MvPolynomial.multivariateResultant_aeval_linearForms (Nat.succ_pos m)
+    have hlin := PaperLib.MvPolynomial.multivariateResultant_linearSubst (Nat.succ_pos m)
       (d := fun _ ↦ r) (fun _ ↦ hr) M F_diag
     rw [haeval_M, PaperLib.MvPolynomial.multivariateResultant_X_pow, hM_det, one_pow,
       one_mul] at hlin

@@ -27,6 +27,12 @@ space `lp (fun _ : ι ↦ 𝕜) 2` over any `[RCLike 𝕜]` scalar field under s
   `LinearPMap.nat_lpRealDiagOp_strict_domain_separation`,
   `LinearPMap.nat_succ_lpRealDiagOp_strict_domain_separation`: strict domain separation
   `D(A) < D(A^{1/2}) < ⊤` whenever `d` is bounded below by `α > 0` and unbounded above.
+
+## References
+
+* Nana Dikhaminjia, Jemal Rogava, Mikheil Tsiklauri, *Parallel Type Decomposition Scheme for
+  Quasi-Linear Abstract Hyperbolic Equation*, arXiv:2202.12381 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -48,7 +54,7 @@ private lemma memℓp_ofReal_mul {w : ι → ℝ} {C : ℝ} (hw : ∀ i, |w i| �
       ext i
       simp
     rw [hsmul]
-    exact f.2.const_smul ((max C 0 : ℝ) : 𝕜)
+    exact f.memℓp.const_smul ((max C 0 : ℝ) : 𝕜)
   · intro i
     rw [norm_mul, norm_mul, RCLike.norm_ofReal, RCLike.norm_ofReal,
       abs_of_nonneg (le_max_right C 0)]
@@ -69,7 +75,7 @@ private lemma lp_norm_sq_eq_tsum (f : lp (fun _ : ι ↦ 𝕜) 2) :
 private lemma summable_norm_sq_lp (f : lp (fun _ : ι ↦ 𝕜) 2) :
     Summable fun i ↦ ‖f i‖ ^ 2 := by
   have hp : (0 : ℝ) < (2 : ℝ≥0∞).toReal := by norm_num
-  have hs := (memℓp_gen_iff hp).mp f.2
+  have hs := (memℓp_gen_iff hp).mp f.memℓp
   simpa using hs
 
 private noncomputable def lpDiagLinearMap (w : ι → ℝ) {C : ℝ} (hw : ∀ i, |w i| ≤ C) :
@@ -78,10 +84,9 @@ private noncomputable def lpDiagLinearMap (w : ι → ℝ) {C : ℝ} (hw : ∀ i
   map_add' f g := by
     ext i
     simp [mul_add]
-    rfl
   map_smul' c f := by
     ext i
-    simp [lp.coeFn_smul, mul_left_comm]
+    simp [mul_left_comm]
 
 /-- Bounded diagonal multiplication operator `(lpDiagCLM w hw f) i = (w i : 𝕜) * f i` on
 `lp (fun _ : ι ↦ 𝕜) 2` for a uniformly bounded multiplier `w : ι → ℝ`. -/
@@ -181,21 +186,20 @@ noncomputable def lpRealDiagOp (d : ι → ℝ) :
         change Memℓp (fun i ↦ (d i : 𝕜) * (c • f) i) 2
         have hsmul : (fun i ↦ (d i : 𝕜) * (c • f) i) = c • (fun i ↦ (d i : 𝕜) * f i) := by
           ext i
-          simp [lp.coeFn_smul, mul_left_comm]
+          simp [mul_left_comm]
         rw [hsmul]
         exact hf.const_smul c }
   toFun :=
-    { toFun := fun u ↦ ⟨fun i ↦ (d i : 𝕜) * (u : lp (fun _ : ι ↦ 𝕜) 2) i, u.2⟩
+    { toFun := fun u ↦ ⟨fun i ↦ (d i : 𝕜) * (u : lp (fun _ : ι ↦ 𝕜) 2) i, u.property⟩
       map_add' := fun u v ↦ by
         ext i
         change (d i : 𝕜) * (u + v : lp (fun _ : ι ↦ 𝕜) 2) i = _
         simp [mul_add]
-        rfl
       map_smul' := fun c u ↦ by
         ext i
         change (d i : 𝕜) * (c • (u : lp (fun _ : ι ↦ 𝕜) 2)) i =
           (c : 𝕜) * ((d i : 𝕜) * (u : lp (fun _ : ι ↦ 𝕜) 2) i)
-        simp [lp.coeFn_smul, mul_left_comm] }
+        simp [mul_left_comm] }
 
 @[simp]
 theorem mem_lpRealDiagOp_domain_iff (d : ι → ℝ) (f : lp (fun _ : ι ↦ 𝕜) 2) :
@@ -230,7 +234,7 @@ theorem lpRealDiagOp_apply_single [DecidableEq ι] (d : ι → ℝ) (i : ι) (a 
         lp_single_mem_lpRealDiagOp_domain d i a⟩ =
       (d i : 𝕜) • lp.single (E := fun _ : ι ↦ 𝕜) 2 i a := by
   ext j
-  rw [lpRealDiagOp_apply_coord, lp.coeFn_smul, Pi.smul_apply, lp.single_apply, Pi.single_apply]
+  rw [lpRealDiagOp_apply_coord, FunLike.coe_smul, Pi.smul_apply, lp.single_apply, Pi.single_apply]
   split_ifs with h
   · subst h
     simp
@@ -305,7 +309,7 @@ theorem isSelfAdjoint_lpRealDiagOp (d : ι → ℝ) {α : ℝ} (hbd : ∀ i, α 
     exact memℓp_ofReal_mul hw_mul y
   refine ⟨⟨x, hx_mem⟩, ?_⟩
   ext i
-  rw [lp.coeFn_sub, Pi.sub_apply, lp.coeFn_smul, Pi.smul_apply, lpRealDiagOp_apply_coord]
+  rw [FunLike.coe_sub, Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply, lpRealDiagOp_apply_coord]
   change (d i : 𝕜) * x i - (μ : 𝕜) * x i = y i
   have hp : d i - μ ≠ 0 := by linarith [hdiff_ge i]
   have hid : (d i : 𝕜) * ((d i - μ)⁻¹ : ℝ) - (μ : 𝕜) * ((d i - μ)⁻¹ : ℝ) = 1 := by
@@ -341,7 +345,7 @@ theorem posDefInv_lpRealDiagOp (d : ι → ℝ) {α : ℝ} (hα : 0 < α) (hbd :
       have hp : (d j : 𝕜) ≠ 0 := by exact_mod_cast (hα.trans_le (hbd j)).ne'
       simp [lpDiagCLM_apply, ← mul_assoc, mul_inv_cancel₀ hp]
     rw [heq]
-    exact y.2
+    exact y.memℓp
   have happ : lpRealDiagOp (𝕜 := 𝕜) d ⟨lpDiagCLM (fun i ↦ (d i)⁻¹) hw y, hy_mem⟩ = y := by
     ext j
     have hp : (d j : 𝕜) ≠ 0 := by exact_mod_cast (hα.trans_le (hbd j)).ne'
@@ -447,7 +451,7 @@ private lemma summable_extend_zero_of_comp {g : ℕ → ℝ} {k : ℕ → ι} (h
   have h2 : Summable (fun x : ↑(Set.range k)ᶜ ↦ f x) := by
     have hzero : (fun x : ↑(Set.range k)ᶜ ↦ f x) = 0 := by
       ext x
-      exact Function.extend_apply' g (0 : ι → ℝ) x.1 x.2
+      exact Function.extend_apply' g (0 : ι → ℝ) x.val x.property
     rw [hzero]
     exact summable_zero
   exact summable_subtype_and_compl.mp ⟨h1, h2⟩

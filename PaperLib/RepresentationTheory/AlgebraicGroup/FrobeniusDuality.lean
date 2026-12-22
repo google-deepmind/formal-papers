@@ -349,15 +349,15 @@ theorem pointsMulEquiv_mapDomain_transitionBialgHom {r m : ℕ} (hrm : r ≤ m)
 /-- The `r`-th Frobenius homomorphism `α_{p^{r+s}}(A) →* α_{p^s}(A)` sending `a ↦ a ^ (p ^ r)`. -/
 noncomputable def frobeniusTowerHom (r s : ℕ) :
     pPowNilpotent (R := R) p (r + s) (A := A) →* pPowNilpotent (R := R) p s (A := A) where
-  toFun a := ⟨Multiplicative.ofAdd ((Multiplicative.toAdd a.1) ^ (p ^ r)), by
+  toFun a := ⟨Multiplicative.ofAdd ((Multiplicative.toAdd a.val) ^ (p ^ r)), by
     rw [mem_pPowNilpotent_iff, toAdd_ofAdd, ← pow_mul, ← pow_add]
-    exact (mem_pPowNilpotent_iff (R := R) p (r + s) a.1).mp a.2⟩
+    exact (mem_pPowNilpotent_iff (R := R) p (r + s) a.val).mp a.property⟩
   map_one' := Subtype.ext <| Multiplicative.toAdd.injective <| by
-    change (Multiplicative.toAdd (1 : pPowNilpotent (R := R) p (r + s) (A := A)).1) ^ (p ^ r) = 0
+    change (Multiplicative.toAdd (1 : pPowNilpotent (R := R) p (r + s) (A := A)).val) ^ (p ^ r) = 0
     rw [Subgroup.coe_one, toAdd_one, zero_pow (pow_ne_zero r (Fact.out : p.Prime).ne_zero)]
   map_mul' a b := Subtype.ext <| Multiplicative.toAdd.injective <| by
-    change (Multiplicative.toAdd a.1 + Multiplicative.toAdd b.1) ^ (p ^ r) =
-      Multiplicative.toAdd a.1 ^ (p ^ r) + Multiplicative.toAdd b.1 ^ (p ^ r)
+    change (Multiplicative.toAdd a.val + Multiplicative.toAdd b.val) ^ (p ^ r) =
+      Multiplicative.toAdd a.val ^ (p ^ r) + Multiplicative.toAdd b.val ^ (p ^ r)
     nontriviality A; have : CharP A p := CharP.of_ringHom_of_ne_zero
       ((algebraMap R A).comp (ZMod.castHom dvd_rfl R)) p (Fact.out : p.Prime).ne_zero
     exact add_pow_char_pow _ _ p r
@@ -365,14 +365,14 @@ noncomputable def frobeniusTowerHom (r s : ℕ) :
 /-- Additive value of `frobeniusTowerHom p r s a` is `(Multiplicative.toAdd a.1) ^ (p ^ r)`. -/
 @[grind =] theorem toAdd_coe_frobeniusTowerHom (r s : ℕ)
     (a : pPowNilpotent (R := R) p (r + s) (A := A)) :
-    Multiplicative.toAdd (frobeniusTowerHom (R := R) p r s a).1 =
-      (Multiplicative.toAdd a.1) ^ (p ^ r) := by rfl
+    Multiplicative.toAdd (frobeniusTowerHom (R := R) p r s a).val =
+      (Multiplicative.toAdd a.val) ^ (p ^ r) := by rfl
 
 /-- Exactness criterion: `a ∈ ker(frobeniusTowerHom p r s)` iff `a ∈ α_{p^r}(A)`. -/
 @[grind =] theorem mem_ker_frobeniusTowerHom_iff (r s : ℕ)
     (a : pPowNilpotent (R := R) p (r + s) (A := A)) :
     a ∈ (frobeniusTowerHom (R := R) (A := A) p r s).ker ↔
-      a.1 ∈ pPowNilpotent (R := R) p r (A := A) := by
+      a.val ∈ pPowNilpotent (R := R) p r (A := A) := by
   rw [MonoidHom.mem_ker, Subtype.ext_iff, ← Multiplicative.toAdd.injective.eq_iff,
     toAdd_coe_frobeniusTowerHom, Subgroup.coe_one, toAdd_one, mem_pPowNilpotent_iff]
 
@@ -380,7 +380,7 @@ noncomputable def frobeniusTowerHom (r s : ℕ) :
 theorem ker_frobeniusTowerHom_eq (r s : ℕ) : (frobeniusTowerHom (R := R) (A := A) p r s).ker =
     (Subgroup.inclusion (pPowNilpotent_mono (R := R) (A := A) p (Nat.le_add_right r s))).range := by
   ext a; rw [mem_ker_frobeniusTowerHom_iff, MonoidHom.mem_range]
-  exact ⟨fun ha ↦ ⟨⟨a.1, ha⟩, rfl⟩, fun ⟨b, hb⟩ ↦ hb ▸ b.2⟩
+  exact ⟨fun ha ↦ ⟨⟨a.val, ha⟩, rfl⟩, fun ⟨b, hb⟩ ↦ hb ▸ b.property⟩
 end Points
 /-- Nontrivial witness on `(ZMod p)[X] / (X ^ (p ^ 2))` separating `α_{p^2}` from `α_p`. -/
 theorem exists_mem_pPowNilpotent_two_notMem_one :
@@ -756,9 +756,7 @@ noncomputable def dualGen : ConvolutionDual R (CoordinateRing (R := R) p) :=
     (dualBasis (R := R) p j).ofConv ((gen (R := R) p) ^ m) = if j.val = m then 1 else 0 := by
   rw [← basis_apply (R := R) p ⟨m, hm⟩, dualBasis, ofConv_toConv, Module.Basis.coord_apply,
     Module.Basis.repr_self, Finsupp.single_apply]
-  by_cases hjm : j.val = m
-  · have hfin : (⟨m, hm⟩ : Fin p) = j := Fin.ext hjm.symm; simp [hjm, hfin]
-  · simp [hjm, show (⟨m, hm⟩ : Fin p) ≠ j from fun h ↦ hjm (congrArg Fin.val h).symm]
+  simp only [Fin.ext_iff]
 
 /-- For `m < p`, `(dualGen p).ofConv ((gen p) ^ m)` equals `1` if `m = 1` and `0` otherwise. -/
 theorem ofConv_dualGen_pow_gen {m : ℕ} (hm : m < p) :
@@ -884,6 +882,7 @@ noncomputable def selfDualBialgEquiv :
           (dualBasis (R := R) p j).ofConv (basis (R := R) p m)
         rw [Module.Basis.dualBasis_apply_self, dualBasis, ofConv_toConv, Module.Basis.coord_apply,
           Module.Basis.repr_self, Finsupp.single_apply]
+        exact if_congr eq_comm rfl rfl
     have hself : ∀ j : Fin p, (selfDualBialgHom (R := R) p).toLinearMap (basis (R := R) p j) =
         (j.val.factorial : R) • bD j := fun j ↦ by
       change selfDualBialgHom (R := R) p (basis (R := R) p j) = _
@@ -967,26 +966,28 @@ theorem eq_zero_of_comul_eq_prim_monoidAlgebra {S G : Type*} [CommSemiring S] [I
   classical
   have hdiag : ∀ g : G, z.coeff g = if g = 1 then z.coeff 1 + z.coeff 1 else 0 := fun g ↦ by
     let cg : MonoidAlgebra S G →ₗ[S] S :=
-      (Finsupp.lapply g).comp (MonoidAlgebra.coeffLinearEquiv S).toLinearMap
+      (FunLike.evalLinearMap S _ g).comp (MonoidAlgebra.coeffLinearEquiv S).toLinearMap
     let φ : MonoidAlgebra S G ⊗[S] MonoidAlgebra S G →ₗ[S] S :=
       LinearMap.mul' S S ∘ₗ TensorProduct.map cg cg
     have hφ : ∀ w : MonoidAlgebra S G, φ (Coalgebra.comul (R := S) w) = w.coeff g := fun w ↦
       MonoidAlgebra.induction_linear w (by simp) (fun _ _ hx hy ↦ by
-          rw [map_add, map_add, hx, hy, MonoidAlgebra.coeff_add, Finsupp.add_apply]) fun x r ↦ by
+          rw [map_add, map_add, hx, hy, MonoidAlgebra.coeff_add, add_apply]) fun x r ↦ by
         rw [show MonoidAlgebra.single x r = r • MonoidAlgebra.single x (1 : S) by simp, map_smul,
           MonoidAlgebra.comul_single, Bialgebra.comul_one, Algebra.TensorProduct.one_def,
           TensorProduct.map_tmul, map_smul, LinearMap.comp_apply, TensorProduct.map_tmul,
-          LinearMap.mul'_apply]; simp only [cg, LinearMap.comp_apply, LinearEquiv.coe_coe,
-          MonoidAlgebra.coeffLinearEquiv_apply, Finsupp.lapply_apply, MonoidAlgebra.lsingle_apply,
-          MonoidAlgebra.coeff_single, Finsupp.single_apply, smul_eq_mul]
-        by_cases hxg : x = g <;> simp [hxg]
+          LinearMap.mul'_apply]; simp only [cg, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+          MonoidAlgebra.coeffLinearEquiv_apply, FunLike.evalLinearMap_apply,
+          MonoidAlgebra.lsingle_apply, MonoidAlgebra.coeff_single, Finsupp.single_apply,
+          smul_eq_mul]
+        by_cases hxg : g = x <;> simp [hxg]
     have hrhs : φ (z ⊗ₜ[S] 1 + 1 ⊗ₜ[S] z) = if g = 1 then z.coeff 1 + z.coeff 1 else 0 := by
       simp only [φ, cg, map_add, LinearMap.comp_apply, TensorProduct.map_tmul, LinearMap.mul'_apply,
-        LinearEquiv.coe_coe, MonoidAlgebra.coeffLinearEquiv_apply, Finsupp.lapply_apply,
-        MonoidAlgebra.one_def, MonoidAlgebra.coeff_single, Finsupp.single_apply]
+        LinearEquiv.coe_toLinearMap, MonoidAlgebra.coeffLinearEquiv_apply,
+        FunLike.evalLinearMap_apply, MonoidAlgebra.one_def, MonoidAlgebra.coeff_single,
+        Finsupp.single_apply]
       by_cases hg1 : g = 1
       · subst hg1; simp
-      · simp [Ne.symm hg1, hg1]
+      · simp [hg1]
     exact (hφ z).symm.trans ((congrArg φ hz).trans hrhs)
   apply MonoidAlgebra.ext; ext g; by_cases hg1 : g = 1
   · subst hg1; simpa using add_left_cancel (a := z.coeff 1) (by simpa using (hdiag 1).symm)

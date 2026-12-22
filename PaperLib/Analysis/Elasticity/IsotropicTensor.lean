@@ -58,6 +58,12 @@ transfer to `Sym++(n)`, and Frobenius/Euclidean monotonicity predicates.
   `Elasticity.IsStrongHilbertMonotone`, `Elasticity.IsVectorMonotone`,
   `Elasticity.IsStrictVectorMonotone`, `Elasticity.IsStrongVectorMonotone`:
   matrix and vector monotonicity predicates, with `Fin 3` non-vacuity and sharpness witnesses.
+
+## References
+
+* Ionel-Dumitrel Ghiba, Franz Gmeineder, Sebastian Holthausen, Robert J. Martin, Patrizio Neff,
+  *The Biot stress -- right stretch relation for the compressible Neo-Hooke-Ciarlet-Geymonat
+  model and Rivlin's cube problem*, arXiv:2408.03821 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -72,7 +78,7 @@ local instance instContinuousSMulSelfAdjoint {n : ℕ} :
     ContinuousSMul ℝ (selfAdjoint (Matrix (Fin n) (Fin n) ℝ)) where
   continuous_smul := by
     rw [Topology.IsInducing.subtypeVal.continuous_iff]
-    exact continuous_fst.smul (continuous_subtype_val.comp continuous_snd)
+    exact continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)
 
 /-! ### Section 1: Domains, Permutation Symmetry, and Canonical Spectral Tensor Functions -/
 section DomainsAndDefs
@@ -611,13 +617,13 @@ def symmConjCLE {n : ℕ} (Q : Matrix (Fin n) (Fin n) ℝ)
   LinearEquiv.toContinuousLinearEquiv
     { toFun := fun S ↦ ⟨Qᵀ * S.val * Q, isSelfAdjoint_iff_isSymm.mpr <| by
         rw [Matrix.IsSymm, Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_transpose,
-          (isSelfAdjoint_iff_isSymm.mp S.2).eq, Matrix.mul_assoc]⟩
+          (isSelfAdjoint_iff_isSymm.mp S.property).eq, Matrix.mul_assoc]⟩
       map_add' := fun A B ↦ Subtype.ext <| by
         simp [AddSubgroup.coe_add, Matrix.mul_add, Matrix.add_mul]
       map_smul' := fun r A ↦ Subtype.ext <| by simp
       invFun := fun S ↦ ⟨Q * S.val * Qᵀ, isSelfAdjoint_iff_isSymm.mpr <| by
         rw [Matrix.IsSymm, Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_transpose,
-          (isSelfAdjoint_iff_isSymm.mp S.2).eq, Matrix.mul_assoc]⟩
+          (isSelfAdjoint_iff_isSymm.mp S.property).eq, Matrix.mul_assoc]⟩
       left_inv := fun S ↦ Subtype.ext <| by
         change Q * (Qᵀ * S.val * Q) * Qᵀ = S.val
         simp only [← Matrix.mul_assoc, hL, Matrix.one_mul]
@@ -833,7 +839,7 @@ theorem fderiv_symmTensorMap_offDiag_of_eq_of_mem_nhds {n : ℕ}
     {x : Fin n → ℝ} (hx_nhds : Dv ∈ 𝓝 x) (hf_diff : DifferentiableAt ℝ f x)
     (hS_diff : DifferentiableAt ℝ (symmTensorMap f) (symmDiagCLM n x))
     (hHeig : ∀ᶠ S : selfAdjoint (Matrix (Fin n) (Fin n) ℝ) in 𝓝 (symmDiagCLM n x),
-      (Matrix.isHermitian_iff_isSelfAdjoint.mpr S.2).eigenvalues ∈ Dv)
+      (Matrix.isHermitian_iff_isSelfAdjoint.mpr S.property).eigenvalues ∈ Dv)
     {i j : Fin n} (hij : i ≠ j) (hxeq : x i = x j) :
     let δ : Fin n → ℝ := Pi.single i 1 - Pi.single j 1
     fderiv ℝ f x δ = (fderiv ℝ f x δ i) • δ ∧
@@ -902,7 +908,7 @@ theorem fderiv_symmTensorMap_offDiag_of_eq_of_mem_nhds {n : ℕ}
     filter_upwards [hHeig] with S hS
     apply Subtype.ext; simp only [Function.comp_apply, coe_symmTensorMap, coe_symmConjCLE]
     exact isotropicTensorFun_conj_orthogonal hf_symm hDv
-      (Matrix.isHermitian_iff_isSelfAdjoint.mpr S.2) hS hQ
+      (Matrix.isHermitian_iff_isSelfAdjoint.mpr S.property) hS hQ
   have hS_at : HasFDerivAt (symmTensorMap f) (fderiv ℝ (symmTensorMap f) (symmDiagCLM n x))
       (symmConjCLE Q hQ (symmDiagCLM n x)) := by
     rw [hQ_x]; exact hS_diff.hasFDerivAt
@@ -927,7 +933,7 @@ theorem symm_decomp_diag_offDiag {n : ℕ} (H : selfAdjoint (Matrix (Fin n) (Fin
     H = symmDiagCLM n (fun i ↦ H.val i i) +
       ∑ p ∈ Finset.univ.filter (fun p : Fin n × Fin n ↦ p.1 < p.2),
         H.val p.1 p.2 • offDiagSymm p.1 p.2 := by
-  have hH : H.val.IsSymm := isSelfAdjoint_iff_isSymm.mp H.2
+  have hH : H.val.IsSymm := isSelfAdjoint_iff_isSymm.mp H.property
   apply Subtype.ext; ext a b
   have hcoe_sum : ∀ (s : Finset (Fin n × Fin n))
       (g : Fin n × Fin n → selfAdjoint (Matrix (Fin n) (Fin n) ℝ)),
@@ -1036,7 +1042,7 @@ private lemma isInvertible_fderiv_symmTensorMap {n : ℕ} {f : (Fin n → ℝ) �
       exact Finset.sum_eq_zero fun p hp ↦ by rw [hoff_zero p hp, zero_smul]
     exact ⟨(LinearEquiv.ofBijective L.toLinearMap
         ⟨hinj, LinearMap.injective_iff_surjective.mp hinj⟩).toContinuousLinearEquiv, by ext y; rfl⟩
-  set hUH : U.val.IsHermitian := Matrix.isHermitian_iff_isSelfAdjoint.mpr U.2
+  set hUH : U.val.IsHermitian := Matrix.isHermitian_iff_isSelfAdjoint.mpr U.property
   let Q₀ : Matrix (Fin n) (Fin n) ℝ := (hUH.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℝ)ᵀ
   have hQ₀ := orthogonal_transpose_mem hUH.eigenvectorUnitary.prop
   have hU_eq : symmConjCLE Q₀ hQ₀ (symmDiagCLM n hUH.eigenvalues) = U :=
@@ -1045,7 +1051,7 @@ private lemma isInvertible_fderiv_symmTensorMap {n : ℕ} {f : (Fin n → ℝ) �
       (symmConjCLE Q₀ hQ₀) ∘ (symmTensorMap f) := funext fun S ↦ Subtype.ext <| by
     simp only [Function.comp_apply, coe_symmTensorMap, coe_symmConjCLE]
     exact isotropicTensorFun_conj_orthogonal hf_symm (fun _ _ _ ↦ trivial)
-      (Matrix.isHermitian_iff_isSelfAdjoint.mpr S.2) trivial hQ₀
+      (Matrix.isHermitian_iff_isSelfAdjoint.mpr S.property) trivial hQ₀
   have hU_at : HasFDerivAt (symmTensorMap f) (fderiv ℝ (symmTensorMap f) U)
       (symmConjCLE Q₀ hQ₀ (symmDiagCLM n hUH.eigenvalues)) := by
     rw [hU_eq]; exact (hcont.differentiable one_ne_zero U).hasFDerivAt
@@ -1103,7 +1109,7 @@ theorem isContDiffDiffeomorph_symmTensorMap {n : ℕ} {f : (Fin n → ℝ) → (
     Metric.isBounded_closedBall).exists_norm_le
   rw [isBounded_iff_forall_norm_le]; refine ⟨Real.sqrt n * max M 0, fun U hU ↦ ?_⟩
   have hnorm_fU : ‖symmTensorMap f U‖ ≤ max R 0 := (hR _ hU).trans (le_max_left R 0)
-  set hUH : U.val.IsHermitian := Matrix.isHermitian_iff_isSelfAdjoint.mpr U.2
+  set hUH : U.val.IsHermitian := Matrix.isHermitian_iff_isSelfAdjoint.mpr U.property
   let Q₀ : Matrix (Fin n) (Fin n) ℝ := (hUH.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℝ)ᵀ
   have hQ₀ : Q₀ ∈ Matrix.orthogonalGroup (Fin n) ℝ :=
     orthogonal_transpose_mem hUH.eigenvectorUnitary.prop
@@ -1139,15 +1145,15 @@ def symmExpMap {n : ℕ} (S : selfAdjoint (Matrix (Fin n) (Fin n) ℝ)) :
     selfAdjoint (Matrix (Fin n) (Fin n) ℝ) :=
   ⟨NormedSpace.exp S.val,
     Matrix.isHermitian_iff_isSelfAdjoint.mp
-      (Matrix.IsHermitian.exp (Matrix.isHermitian_iff_isSelfAdjoint.mpr S.2))⟩
+      (Matrix.IsHermitian.exp (Matrix.isHermitian_iff_isSelfAdjoint.mpr S.property))⟩
 lemma symmExpMap_def {n : ℕ} (S : selfAdjoint (Matrix (Fin n) (Fin n) ℝ)) :
     symmExpMap S = ⟨NormedSpace.exp S.val, Matrix.isHermitian_iff_isSelfAdjoint.mp
-      (Matrix.IsHermitian.exp (Matrix.isHermitian_iff_isSelfAdjoint.mpr S.2))⟩ := rfl
+      (Matrix.IsHermitian.exp (Matrix.isHermitian_iff_isSelfAdjoint.mpr S.property))⟩ := rfl
 @[simp, grind =] lemma coe_symmExpMap {n : ℕ} (S : selfAdjoint (Matrix (Fin n) (Fin n) ℝ)) :
     (symmExpMap S : Matrix (Fin n) (Fin n) ℝ) = NormedSpace.exp S.val := rfl
 /-- The matrix exponential of any symmetric matrix is symmetric positive-definite. -/
 theorem posDef_symmExpMap {n : ℕ} (S : selfAdjoint (Matrix (Fin n) (Fin n) ℝ)) :
-    (symmExpMap S).val.PosDef := (Matrix.isHermitian_iff_isSelfAdjoint.mpr S.2).posDef_exp
+    (symmExpMap S).val.PosDef := (Matrix.isHermitian_iff_isSelfAdjoint.mpr S.property).posDef_exp
 /-- Hencky matrix logarithm on `selfAdjoint (Matrix (Fin n) (Fin n) ℝ)` via `cfc Real.log`. -/
 def symmLogMap {n : ℕ} (U : selfAdjoint (Matrix (Fin n) (Fin n) ℝ)) :
     selfAdjoint (Matrix (Fin n) (Fin n) ℝ) :=
@@ -1159,7 +1165,7 @@ lemma symmLogMap_def {n : ℕ} (U : selfAdjoint (Matrix (Fin n) (Fin n) ℝ)) :
 /-- Left-inverse identity `log (exp S) = S` on `selfAdjoint (Matrix (Fin n) (Fin n) ℝ)`. -/
 @[simp, grind =] theorem symmLogMap_symmExpMap {n : ℕ}
     (S : selfAdjoint (Matrix (Fin n) (Fin n) ℝ)) : symmLogMap (symmExpMap S) = S :=
-  Subtype.ext (Matrix.isHermitian_iff_isSelfAdjoint.mpr S.2).cfc_log_exp
+  Subtype.ext (Matrix.isHermitian_iff_isSelfAdjoint.mpr S.property).cfc_log_exp
 /-- Right-inverse identity `exp (log U) = U` for positive-definite `U`. -/
 theorem symmExpMap_symmLogMap {n : ℕ} {U : selfAdjoint (Matrix (Fin n) (Fin n) ℝ)}
     (hU : U.val.PosDef) : symmExpMap (symmLogMap U) = U := Subtype.ext hU.exp_cfc_log
@@ -1188,7 +1194,8 @@ private lemma contDiff_symmExpMap {n : ℕ} {k : ℕ∞ω} : ContDiff ℝ k (sym
     fromPi.contDiff.comp (hexp_pi.comp toPi.contDiff)
   rwa [show (fromPi ∘ (fun M : Fin n → Fin n → ℝ ↦
       (fun i j ↦ NormedSpace.exp (Matrix.of M) i j)) ∘ toPi) = symmExpMap from
-    funext fun S ↦ Subtype.ext (congrArg Subtype.val ((symmExpMap S).2.selfAdjointPart_apply ℝ))]
+    funext fun S ↦ Subtype.ext (congrArg Subtype.val
+        ((symmExpMap S).property.selfAdjointPart_apply ℝ))]
     at hcomp
 /-- Spectral composition identity for `symmExpMap`. -/
 theorem symmTensorMap_symmExpMap {n : ℕ} {f : (Fin n → ℝ) → (Fin n → ℝ)}
@@ -1197,7 +1204,7 @@ theorem symmTensorMap_symmExpMap {n : ℕ} {f : (Fin n → ℝ) → (Fin n → �
     symmTensorMap f (symmExpMap S) = symmTensorMap (f ∘ fun x i ↦ Real.exp (x i)) S := by
   have hf_exp : IsPermSymmVec (f ∘ fun x i ↦ Real.exp (x i)) Set.univ := fun σ x _ ↦
     hf σ (fun i ↦ Real.exp (x i)) fun i ↦ Real.exp_pos (x i)
-  set hSH : S.val.IsHermitian := Matrix.isHermitian_iff_isSelfAdjoint.mpr S.2
+  set hSH : S.val.IsHermitian := Matrix.isHermitian_iff_isSelfAdjoint.mpr S.property
   let Q : Matrix (Fin n) (Fin n) ℝ := (hSH.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℝ)ᵀ
   have hQ := orthogonal_transpose_mem hSH.eigenvectorUnitary.prop
   have hS_eq : S.val = Qᵀ * Matrix.diagonal hSH.eigenvalues * Q := spectral_decomp_real hSH
@@ -1396,7 +1403,7 @@ theorem IsStrictVectorMonotone.isVectorMonotone {n : ℕ}
 private lemma symmTensorMap_id_eq {n : ℕ} :
     symmTensorMap (id : (Fin n → ℝ) → (Fin n → ℝ)) = id := by
   funext S; apply Subtype.ext; change isotropicTensorFun id S.val = S.val
-  have hSH : S.val.IsHermitian := Matrix.isHermitian_iff_isSelfAdjoint.mpr S.2
+  have hSH : S.val.IsHermitian := Matrix.isHermitian_iff_isSelfAdjoint.mpr S.property
   have hQ := orthogonal_transpose_mem hSH.eigenvectorUnitary.prop
   have h := isotropicTensorFun_conj_orthogonal_diagonal
     (show IsPermSymmVec (id : (Fin n → ℝ) → (Fin n → ℝ)) Set.univ from fun _ _ _ ↦ rfl)
@@ -1442,7 +1449,7 @@ theorem isContDiffDiffeomorph_and_not_monotone_neg_id_fin3 :
   have hneg_symm : IsPermSymmVec (fun v : Fin 3 → ℝ ↦ -v) Set.univ := fun _ _ _ ↦ rfl
   have hmap_neg : symmTensorMap (fun v : Fin 3 → ℝ ↦ -v) = fun S ↦ -S := by
     funext S; apply Subtype.ext; change isotropicTensorFun (fun v : Fin 3 → ℝ ↦ -v) S.val = -S.val
-    have hSH : S.val.IsHermitian := Matrix.isHermitian_iff_isSelfAdjoint.mpr S.2
+    have hSH : S.val.IsHermitian := Matrix.isHermitian_iff_isSelfAdjoint.mpr S.property
     have hQ := orthogonal_transpose_mem hSH.eigenvectorUnitary.prop
     rw [spectral_decomp_real hSH, isotropicTensorFun_conj_orthogonal_diagonal hneg_symm
       (fun _ _ _ ↦ trivial) hQ trivial,

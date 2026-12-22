@@ -2,6 +2,8 @@ module
 
 public import PaperLib.NumericalAnalysis.Approximation.Dubiner
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
@@ -34,6 +36,12 @@ and concrete sharpness and failure witnesses.
   `Polynomial.Chebyshev.not_exists_const_subperiodic_trig_chebyshevZeroPoints_self`: degree-$1$
   equality witness for Videnskii's inequality and $m = 1$ mesh failure witness on
   $[-\pi / 2, \pi / 2]$.
+
+## References
+
+* Leokadia Bialas-Ciez, Dimitri Jordan Kenne, Alvise Sommariva, Marco Vianello, *Chebyshev
+  admissible meshes and Lebesgue constants of complex polynomial projections*, arXiv:2311.06511
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,7 +105,7 @@ private lemma exp_two_mul_arctan_mul_I (t : ℝ) :
     norm_num at hre
   rw [show Complex.I * ((2 * Real.arctan t : ℝ) : ℂ) =
       (2 : ℕ) * (Complex.I * (Real.arctan t : ℝ)) by push_cast; ring,
-    Complex.exp_nat_mul, hexp, div_pow, ← Complex.ofReal_pow, Real.sq_sqrt hsq.le]
+    Complex.exp_natCast_mul, hexp, div_pow, ← Complex.ofReal_pow, Real.sq_sqrt hsq.le]
   have hid : (1 - Complex.I * (t : ℂ)) * (1 + Complex.I * (t : ℂ)) = ((1 + t ^ 2 : ℝ) : ℂ) := by
     push_cast; linear_combination -t ^ 2 * Complex.I_sq
   rw [← hid]; field_simp [hdenom]
@@ -446,7 +454,8 @@ private lemma videnskii_blaschke_psi {α M : ℝ} {ν : ℕ} {T : ℝ → ℝ}
          ((a k + Complex.I * b k) / 2) * Complex.exp (Complex.I * (τ φ : ℝ)) ^ (-k : ℤ)) := by
       rw [hTab (τ φ)]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [← Complex.exp_nat_mul, ← Complex.exp_int_mul, Complex.cos, Complex.sin]; push_cast
+      rw [← Complex.exp_natCast_mul, ← Complex.exp_intCast_mul, Complex.cos, Complex.sin]
+      push_cast
       rw [show (k : ℂ) * (Complex.I * (τ φ : ℂ)) = (k : ℂ) * (τ φ : ℂ) * Complex.I by ring,
         show -(k : ℂ) * (Complex.I * (τ φ : ℂ)) = -((k : ℂ) * (τ φ : ℂ)) * Complex.I by ring]
       ring

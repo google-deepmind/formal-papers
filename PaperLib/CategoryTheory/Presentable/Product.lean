@@ -48,6 +48,11 @@ that when `ι` has cardinality strictly smaller than a regular cardinal `κ`:
   product of finite types is finitely presentable, together with a sharpness counterexample for
   `HasCardinalLT ι κ` showing that in `ℕ → Type 0` the constant singleton `fun _ ↦ PUnit` is not
   finitely presentable.
+
+## References
+
+* Leonid Positselski, *The categories of corings and coalgebras over a ring are locally
+  countably presentable*, arXiv:2401.02928 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -457,8 +462,8 @@ theorem isCardinalAccessibleCategory {κ : Cardinal.{w}} (hι : HasCardinalLT ι
   have hP_sub_small : ObjectProperty.Small.{w} P := by
     change Small.{w} (Subtype P)
     let e : Subtype P ≃ ∀ i, Subtype (P_i i) :=
-      { toFun := fun X i ↦ ⟨X.1 i, X.2 i⟩
-        invFun := fun f ↦ ⟨fun i ↦ (f i).1, fun i ↦ (f i).2⟩
+      { toFun := fun X i ↦ ⟨X.val i, X.property i⟩
+        invFun := fun f ↦ ⟨fun i ↦ (f i).val, fun i ↦ (f i).property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     exact small_of_injective e.injective
@@ -711,7 +716,10 @@ theorem isCardinalPresentable_iff {κ : Cardinal.{w}} (X : C₁ × C₂) [Fact �
         { pt := (X.1, c.pt)
           ι :=
             { app := fun j ↦ (𝟙 X.1, c.ι.app j)
-              naturality := fun _ _ u ↦ by ext <;> simp [G] } }
+              naturality := fun _ _ u ↦ by
+                change (𝟙 X.1 ≫ 𝟙 X.1, F.map u ≫ c.ι.app _) =
+                  (𝟙 X.1 ≫ 𝟙 X.1, c.ι.app _ ≫ 𝟙 c.pt)
+                simp } }
       have hcG : IsColimit cG := by
         refine isColimitOfPair cG ?_
           (IsColimit.ofIsoColimit hc (Cocone.ext (Iso.refl _) fun _ ↦ by simp [cG]))
@@ -793,8 +801,8 @@ theorem isCardinalAccessibleCategory (κ : Cardinal.{w}) [Fact κ.IsRegular]
   have hP_sub_small : ObjectProperty.Small.{w} P := by
     change Small.{w} (Subtype P)
     let e : Subtype P ≃ Subtype P₁ × Subtype P₂ :=
-      { toFun := fun X ↦ (⟨X.1.1, X.2.1⟩, ⟨X.1.2, X.2.2⟩)
-        invFun := fun p ↦ ⟨(p.1.1, p.2.1), p.1.2, p.2.2⟩
+      { toFun := fun X ↦ (⟨X.val.1, X.property.1⟩, ⟨X.val.2, X.property.2⟩)
+        invFun := fun p ↦ ⟨(p.1.val, p.2.val), p.1.property, p.2.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     exact small_of_injective e.injective

@@ -12,22 +12,36 @@ import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
-# Inner Parallel Bodies and the Euclidean Inner Parallel Coarea Formula
+# Minkowski Erosion, Inner Parallel Bodies, and the Euclidean Coarea Formula
 
-Minkowski erosion calculus of inner parallel sets `Convex.innerParallel` and bundled inner parallel
-bodies `Convex.innerParallelBody` (monoid/semigroup, topological, isometric/affine equivariance,
+General Minkowski erosion `PaperLib.Set.minkowskiErosion`
+(`A ⊖ B = {z | ∀ b ∈ B, z + b ∈ A}`) and its structural, topological, adjunction, convexity,
+semigroup, scaling, and fiber properties,
+together with its metric specialization `Convex.innerParallel` and bundled inner parallel bodies
+`Convex.innerParallelBody` (monoid/semigroup, topological, isometric/affine equivariance,
 inclusion concavity, incenter-homothety, interior superlevel, and metric inradius erosion laws),
-together with the Euclidean inner parallel coarea formula expressing
-`volume.real (innerParallel t A)` as the integral of boundary Hausdorff measures
-`(μHE[n - 1] (frontier (innerParallel s A))).toReal`.
+and the Euclidean inner parallel coarea formula expressing `volume.real (innerParallel t A)` as the
+integral of boundary Hausdorff measures `(μHE[n - 1] (frontier (innerParallel s A))).toReal`.
 
 ## Main declarations
 
-- `Convex.innerParallel`, `Convex.innerParallelBody`: Minkowski erosion set and bundled
-  `ConvexBody`, with `Convex.innerParallel_def`, `Convex.mem_innerParallel`,
-  `Convex.innerParallel_zero`, `Convex.innerParallelBody_def`, `Convex.coe_innerParallelBody`, and
+- **Minkowski erosion (`PaperLib.Set`)**: `PaperLib.Set.minkowskiErosion`,
+  `PaperLib.Set.minkowskiErosion_def`, `PaperLib.Set.mem_minkowskiErosion_iff`,
+  `PaperLib.Set.minkowskiErosion_eq_iInter`, `PaperLib.Set.minkowskiErosion_mono_left`,
+  `PaperLib.Set.minkowskiErosion_anti_right`, `PaperLib.Set.empty_minkowskiErosion_of_nonempty`,
+  `PaperLib.Set.minkowskiErosion_empty`, `PaperLib.Set.univ_minkowskiErosion`,
+  `PaperLib.Set.minkowskiErosion_add_subset`, `PaperLib.Set.subset_add_minkowskiErosion`,
+  `PaperLib.Set.isClosed_minkowskiErosion`, `PaperLib.Set.minkowskiErosion_subset_of_zero_mem`,
+  `PaperLib.Set.vadd_minkowskiErosion`,
+  `PaperLib.Set.preimage_prodMk_minkowskiErosion_prod_singleton`,
+  `PaperLib.Set.minkowskiErosion_minkowskiErosion`, `PaperLib.Set.convex_minkowskiErosion`,
+  `PaperLib.Set.smul_minkowskiErosion`.
+- **Inner parallel sets and bodies (`Convex`)**: `Convex.innerParallel`,
+  `Convex.innerParallelBody`, with `Convex.innerParallel_def`, `Convex.mem_innerParallel`,
+  `Convex.innerParallel_zero`, `Convex.innerParallel_eq_minkowskiErosion`,
+  `Convex.innerParallelBody_def`, `Convex.coe_innerParallelBody`, and
   `Convex.mem_innerParallelBody`.
-- Algebraic, topological, concavity, and inradius laws: `Convex.innerParallel_of_neg`,
+- **Algebraic, topological, concavity, and inradius laws**: `Convex.innerParallel_of_neg`,
   `Convex.innerParallel_mono_set`, `Convex.innerParallel_antitone_radius`,
   `Convex.innerParallel_image_isometryEquiv`, `Convex.innerParallel_vadd`,
   `Convex.isClosed_innerParallel`, `Convex.isCompact_innerParallel`, `Convex.convex_innerParallel`,
@@ -39,24 +53,182 @@ together with the Euclidean inner parallel coarea formula expressing
   `Convex.inradius_pos_of_isCompact_convex_nonempty_interior`,
   `Convex.innerParallel_nonempty_iff_le_inradius`, `Convex.innerParallel_eq_empty_of_inradius_lt`,
   `Convex.interior_innerParallel_eq`, `Convex.inradius_innerParallel`.
-- Euclidean inner parallel coarea formulas:
+- **Euclidean inner parallel coarea formulas**:
   `Convex.volume_real_innerParallel_eq_zero_of_inradius_le`,
   `Convex.volume_real_innerParallel_eq_integral_frontier`,
   `Convex.volume_real_eq_integral_frontier_innerParallel`.
-- Non-vacuity and non-tautology witness on `EuclideanSpace ℝ (Fin 2)`:
-  `Convex.innerParallel_unitDisk_finTwo_witness`.
+
+## References
+
+* Kostiantyn Drach, Kateryna Tatarko, *Stability of reverse isoperimetric inequalities in the
+  plane: Area, Cheeger, and inradius*, arXiv:2410.06096 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
 
-noncomputable section
-
 open Filter MeasureTheory Metric Module Set TopologicalSpace
 open scoped ENNReal Pointwise RealInnerProductSpace Topology
 
+/-! ### 1. General Minkowski Erosion (`PaperLib.Set.minkowskiErosion`) -/
+
+namespace PaperLib.Set
+
+section Add
+
+variable {E : Type*} [Add E]
+
+/-- The Minkowski erosion `A ⊖ B = {z | ∀ b ∈ B, z + b ∈ A}` of a set `A` by a structuring
+set `B` in a type with addition. -/
+@[expose] def minkowskiErosion (A B : Set E) : Set E :=
+  {z | ∀ b ∈ B, z + b ∈ A}
+
+theorem minkowskiErosion_def (A B : Set E) :
+    minkowskiErosion A B = {z | ∀ b ∈ B, z + b ∈ A} := rfl
+
+@[grind =]
+theorem mem_minkowskiErosion_iff {A B : Set E} {z : E} :
+    z ∈ minkowskiErosion A B ↔ ∀ b ∈ B, z + b ∈ A := Iff.rfl
+
+/-- Minkowski erosion is the intersection over `b ∈ B` of the right-translation preimages
+`(fun z ↦ z + b) ⁻¹' A`. -/
+theorem minkowskiErosion_eq_iInter (A B : Set E) :
+    minkowskiErosion A B = ⋂ b ∈ B, (fun z ↦ z + b) ⁻¹' A := by
+  ext z; simp [mem_minkowskiErosion_iff]
+
+/-- Minkowski erosion is monotone in its left argument. -/
+theorem minkowskiErosion_mono_left {A₁ A₂ B : Set E} (h : A₁ ⊆ A₂) :
+    minkowskiErosion A₁ B ⊆ minkowskiErosion A₂ B := fun _ hz b hb ↦ h (hz b hb)
+
+/-- Minkowski erosion is antitone in its right argument. -/
+theorem minkowskiErosion_anti_right {A B₁ B₂ : Set E} (h : B₁ ⊆ B₂) :
+    minkowskiErosion A B₂ ⊆ minkowskiErosion A B₁ := fun _ hz b hb ↦ hz b (h hb)
+
+/-- Eroding the empty set by a nonempty set yields the empty set. -/
+@[simp]
+theorem empty_minkowskiErosion_of_nonempty {B : Set E} (hB : B.Nonempty) :
+    minkowskiErosion (∅ : Set E) B = ∅ := by
+  obtain ⟨b, hb⟩ := hB; ext z
+  simp only [mem_minkowskiErosion_iff, mem_empty_iff_false, iff_false, not_forall]
+  exact ⟨b, hb, id⟩
+
+/-- Eroding any set by the empty set yields `Set.univ`. -/
+@[simp]
+theorem minkowskiErosion_empty (A : Set E) : minkowskiErosion A ∅ = Set.univ := by
+  ext z; simp [mem_minkowskiErosion_iff]
+
+/-- Eroding `Set.univ` by any set yields `Set.univ`. -/
+@[simp]
+theorem univ_minkowskiErosion (B : Set E) :
+    minkowskiErosion (Set.univ : Set E) B = Set.univ := by
+  ext z; simp [mem_minkowskiErosion_iff]
+
+/-- Adding `B` to `minkowskiErosion A B` stays inside `A`. -/
+theorem minkowskiErosion_add_subset (A B : Set E) : minkowskiErosion A B + B ⊆ A := by
+  rintro _ ⟨z, hz, b, hb, rfl⟩; exact hz b hb
+
+/-- Every set `A` is contained in the erosion `minkowskiErosion (A + B) B`. -/
+theorem subset_add_minkowskiErosion (A B : Set E) : A ⊆ minkowskiErosion (A + B) B :=
+  fun a ha b hb ↦ ⟨a, ha, b, hb, rfl⟩
+
+end Add
+
+section AddSemigroup
+
+/-- Iterated Minkowski erosion in an additive semigroup satisfies
+`minkowskiErosion (minkowskiErosion A B₁) B₂ = minkowskiErosion A (B₂ + B₁)`. -/
+theorem minkowskiErosion_minkowskiErosion {E : Type*} [AddSemigroup E] (A B₁ B₂ : Set E) :
+    minkowskiErosion (minkowskiErosion A B₁) B₂ = minkowskiErosion A (B₂ + B₁) := by
+  ext z
+  simp only [mem_minkowskiErosion_iff, Set.mem_add]
+  refine ⟨fun h _ ⟨b₂, hb₂, b₁, hb₁, hadd⟩ ↦ ?_, fun h b₂ hb₂ b₁ hb₁ ↦ ?_⟩
+  · exact hadd ▸ (add_assoc z b₂ b₁ ▸ h b₂ hb₂ b₁ hb₁)
+  · exact add_assoc z b₂ b₁ ▸
+      h (b₂ + b₁) ⟨b₂, hb₂, b₁, hb₁, rfl⟩
+
+end AddSemigroup
+
+section TopologicalAdd
+
+/-- If addition is continuous and `A` is closed, then `minkowskiErosion A B` is closed for any set
+`B`. -/
+theorem isClosed_minkowskiErosion {E : Type*} [TopologicalSpace E] [Add E] [ContinuousAdd E]
+    {A : Set E} (hA : IsClosed A) (B : Set E) :
+    IsClosed (minkowskiErosion A B) := by
+  rw [minkowskiErosion_eq_iInter]
+  exact isClosed_biInter fun b _ ↦ hA.preimage (continuous_id.add continuous_const)
+
+end TopologicalAdd
+
+section AddZeroAndGroup
+
+/-- If `0 ∈ B`, then `minkowskiErosion A B ⊆ A`. -/
+theorem minkowskiErosion_subset_of_zero_mem {E : Type*} [AddZeroClass E] {A B : Set E}
+    (h0 : (0 : E) ∈ B) : minkowskiErosion A B ⊆ A := fun z hz ↦ by simpa using hz 0 h0
+
+/-- Left translation commutes with Minkowski erosion in an additive group. -/
+theorem vadd_minkowskiErosion {E : Type*} [AddGroup E] (c : E) (A B : Set E) :
+    minkowskiErosion (c +ᵥ A) B = c +ᵥ minkowskiErosion A B := by
+  ext z; simp only [mem_minkowskiErosion_iff, mem_vadd_set, vadd_eq_add]; constructor
+  · intro h; refine ⟨-c + z, fun b hb ↦ ?_, add_neg_cancel_left c z⟩
+    obtain ⟨a, ha, hab⟩ := h b hb; rwa [add_assoc, ← hab, neg_add_cancel_left]
+  · rintro ⟨w, hw, rfl⟩ b hb; exact ⟨w + b, hw b hb, (add_assoc c w b).symm⟩
+
+/-- For any set `E ⊆ E₁ × E₂`, structuring set `Q ⊆ E₁`, and base point `z : E₁`, the
+`z`-fiber of `minkowskiErosion E (Q ×ˢ {0})` is the intersection over `q ∈ Q` of the
+`(z + q)`-fibers of `E`. -/
+theorem preimage_prodMk_minkowskiErosion_prod_singleton {E₁ E₂ : Type*} [Add E₁]
+    [AddZeroClass E₂] (E : Set (E₁ × E₂)) (Q : Set E₁) (z : E₁) :
+    Prod.mk z ⁻¹' (minkowskiErosion E (Q ×ˢ {(0 : E₂)})) =
+      ⋂ q ∈ Q, Prod.mk (z + q) ⁻¹' E := by
+  ext x
+  simp only [mem_preimage, mem_minkowskiErosion_iff, mem_prod, mem_singleton_iff, Prod.forall,
+    and_imp, mem_iInter]
+  exact ⟨fun h q hq ↦ by simpa only [Prod.mk_add_mk, add_zero] using h q 0 hq rfl,
+    fun h q _ hq hb ↦ by subst hb; simpa only [Prod.mk_add_mk, add_zero] using h q hq⟩
+
+end AddZeroAndGroup
+
+section ConvexAndScaling
+
+/-- Minkowski erosion preserves convexity in a module over a partially ordered
+semiring. -/
+theorem convex_minkowskiErosion {𝕜 E : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E]
+    [Module 𝕜 E] {A : Set E} (hA : Convex 𝕜 A) (B : Set E) :
+    Convex 𝕜 (minkowskiErosion A B) := by
+  intro x hx y hy a b ha hb hab v hv
+  have hcomb : a • x + b • y + v = a • (x + v) + b • (y + v) := by
+    calc a • x + b • y + v = a • x + b • y + (a + b) • v := by rw [hab, one_smul]
+      _ = a • (x + v) + b • (y + v) := by rw [add_smul, smul_add, smul_add]; abel
+  exact hcomb ▸ hA (hx v hv) (hy v hv) ha hb hab
+
+/-- Scalar dilation equivariance of Minkowski erosion by a nonzero unit scalar. -/
+theorem smul_minkowskiErosion {𝕜 E : Type*} [GroupWithZero 𝕜] [AddCommMonoid E]
+    [DistribMulAction 𝕜 E] {c : 𝕜} (hc : c ≠ 0) (A B : Set E) :
+    minkowskiErosion (c • A) (c • B) = c • minkowskiErosion A B := by
+  ext z
+  simp only [mem_minkowskiErosion_iff, mem_smul_set]
+  constructor
+  · intro hz
+    refine ⟨c⁻¹ • z, fun b hb ↦ ?_, smul_inv_smul₀ hc z⟩
+    rcases hz (c • b) ⟨b, hb, rfl⟩ with ⟨a, ha, hca⟩
+    have hsum : c • (c⁻¹ • z + b) = c • a := by
+      rw [smul_add, smul_inv_smul₀ hc, hca]
+    have heq : c⁻¹ • z + b = a := by
+      simpa only [inv_smul_smul₀ hc] using congrArg (c⁻¹ • ·) hsum
+    exact heq ▸ ha
+  · rintro ⟨x, hx, rfl⟩ _ ⟨b, hb, rfl⟩
+    exact ⟨x + b, hx b hb, smul_add c x b⟩
+
+end ConvexAndScaling
+
+end PaperLib.Set
+
+noncomputable section
+
 namespace Convex
 
-/-! ### 1. Inner Parallel Sets: Algebraic, Topological, and Equivariance Laws -/
+/-! ### 2. Inner Parallel Sets: Algebraic, Topological, and Equivariance Laws -/
 
 section PseudoMetricSpace
 variable {E : Type*} [PseudoMetricSpace E]
@@ -119,9 +291,12 @@ end MetricSpace
 section SeminormedAddCommGroup
 variable {E : Type*} [SeminormedAddCommGroup E]
 
-private lemma mem_innerParallel_iff_forall_closedBall_zero {t : ℝ} {A : Set E} {x : E} :
-    x ∈ innerParallel t A ↔ ∀ v ∈ Metric.closedBall (0 : E) t, x + v ∈ A := by
-  rw [mem_innerParallel]
+/-- In a seminormed additive group, `Convex.innerParallel t A` is the Minkowski erosion of `A` by
+the centered closed ball `Metric.closedBall (0 : E) t`. -/
+theorem innerParallel_eq_minkowskiErosion (t : ℝ) (A : Set E) :
+    innerParallel t A = PaperLib.Set.minkowskiErosion A (Metric.closedBall (0 : E) t) := by
+  ext x
+  rw [mem_innerParallel, PaperLib.Set.mem_minkowskiErosion_iff]
   refine ⟨fun hx v hv ↦ hx (by simpa [dist_eq_norm, mem_closedBall_zero_iff] using hv),
     fun hx y hy ↦ ?_⟩
   simpa only [add_sub_cancel] using
@@ -130,17 +305,14 @@ private lemma mem_innerParallel_iff_forall_closedBall_zero {t : ℝ} {A : Set E}
 /-- Translation equivariance of `innerParallel` in a seminormed additive group. -/
 theorem innerParallel_vadd (v : E) (t : ℝ) (A : Set E) :
     innerParallel t (v +ᵥ A) = v +ᵥ innerParallel t A := by
-  ext y; rw [mem_innerParallel_iff_forall_closedBall_zero, mem_vadd_set_iff_neg_vadd_mem,
-    mem_innerParallel_iff_forall_closedBall_zero]
-  exact forall₂_congr fun w _ ↦ by
-    rw [mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, vadd_eq_add, add_assoc]
+  rw [innerParallel_eq_minkowskiErosion, innerParallel_eq_minkowskiErosion,
+    PaperLib.Set.vadd_minkowskiErosion]
 
 /-- If `A` is closed in a seminormed group, then `innerParallel t A` is closed for every `t : ℝ`. -/
 theorem isClosed_innerParallel (t : ℝ) {A : Set E} (hA : IsClosed A) :
     IsClosed (innerParallel t A) := by
-  have heq : innerParallel t A = ⋂ v ∈ Metric.closedBall (0 : E) t, (· + v) ⁻¹' A := by
-    ext x; rw [mem_innerParallel_iff_forall_closedBall_zero, mem_iInter₂]; rfl
-  exact heq ▸ isClosed_biInter fun v _ ↦ hA.preimage (continuous_id.add continuous_const)
+  rw [innerParallel_eq_minkowskiErosion]
+  exact PaperLib.Set.isClosed_minkowskiErosion hA _
 
 section SeminormedSpace
 variable [NormedSpace ℝ E]
@@ -148,19 +320,17 @@ variable [NormedSpace ℝ E]
 /-- Minkowski erosion-dilation adjunction (`0 ≤ t`). -/
 theorem innerParallel_add_smul_closedBall_subset {t : ℝ} (ht : 0 ≤ t) (A : Set E) :
     innerParallel t A + t • Metric.closedBall (0 : E) 1 ⊆ A := by
-  rintro _ ⟨x, hx, _, ⟨u, hu, rfl⟩, rfl⟩; refine hx (Metric.mem_closedBall.mpr ?_)
-  rw [dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht]
+  rw [innerParallel_eq_minkowskiErosion]
+  refine (Set.add_subset_add_left ?_).trans (PaperLib.Set.minkowskiErosion_add_subset A _)
+  rintro _ ⟨u, hu, rfl⟩
+  rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg ht]
   exact mul_le_of_le_one_right ht (mem_closedBall_zero_iff.mp hu)
 
 /-- Convexity of `A` is preserved by `innerParallel t` for every `t : ℝ`. -/
 theorem convex_innerParallel (t : ℝ) {A : Set E} (hA : Convex ℝ A) :
     Convex ℝ (innerParallel t A) := by
-  intro x hx y hy a b ha hb hab
-  rw [mem_innerParallel_iff_forall_closedBall_zero] at hx hy ⊢; intro v hv
-  have hcomb : a • x + b • y + v = a • (x + v) + b • (y + v) := by
-    calc a • x + b • y + v = a • x + b • y + (a + b) • v := by rw [hab, one_smul]
-      _ = a • (x + v) + b • (y + v) := by rw [add_smul, smul_add, smul_add]; abel
-  exact hcomb ▸ hA (hx v hv) (hy v hv) ha hb hab
+  rw [innerParallel_eq_minkowskiErosion]
+  exact PaperLib.Set.convex_minkowskiErosion hA _
 end SeminormedSpace
 end SeminormedAddCommGroup
 
@@ -184,48 +354,58 @@ private lemma exists_mem_unitClosedBall_of_mem_closedBall {x w : E} {r : ℝ} (h
       inv_mul_le_iff₀ hr_pos, mul_one, ← dist_eq_norm]
     exact Metric.mem_closedBall.mp hw
 
-/-- Semigroup law for iterated Minkowski erosions (`0 ≤ s`, `0 ≤ t`). -/
-theorem innerParallel_innerParallel {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) (A : Set E) :
-    innerParallel s (innerParallel t A) = innerParallel (t + s) A := by
-  ext x; simp only [mem_innerParallel_iff_forall_closedBall_zero]; constructor
-  · intro hx u hu
-    rcases (add_nonneg ht hs).eq_or_lt with hts0 | hts_pos
-    · simpa [show u = 0 by simpa [← hts0] using hu] using
-        hx 0 (by simp [show s = 0 by linarith]) 0 (by simp [show t = 0 by linarith])
-    · have hu_norm : ‖u‖ ≤ t + s := mem_closedBall_zero_iff.mp hu
-      have hv : (s / (t + s)) • u ∈ Metric.closedBall (0 : E) s := by
-        rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (div_nonneg hs hts_pos.le)]
-        exact (mul_le_mul_of_nonneg_left hu_norm (div_nonneg hs hts_pos.le)).trans_eq
-          (div_mul_cancel₀ s hts_pos.ne')
-      have hw : (t / (t + s)) • u ∈ Metric.closedBall (0 : E) t := by
-        rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (div_nonneg ht hts_pos.le)]
-        exact (mul_le_mul_of_nonneg_left hu_norm (div_nonneg ht hts_pos.le)).trans_eq
-          (div_mul_cancel₀ t hts_pos.ne')
-      have hsum : x + (s / (t + s)) • u + (t / (t + s)) • u = x + u := by
-        rw [add_assoc, ← add_smul, show s / (t + s) + t / (t + s) = 1 by
-          field_simp [hts_pos.ne']; ring, one_smul]
-      exact hsum ▸ hx _ hv _ hw
-  · intro hx v hv w hw; rw [add_assoc]; refine hx (v + w) (mem_closedBall_zero_iff.mpr ?_)
+private lemma closedBall_zero_add_closedBall_zero {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) :
+    Metric.closedBall (0 : E) s + Metric.closedBall (0 : E) t =
+      Metric.closedBall (0 : E) (t + s) := by
+  ext u
+  rw [Set.mem_add]
+  constructor
+  · rintro ⟨v, hv, w, hw, rfl⟩
+    rw [mem_closedBall_zero_iff]
     exact ((norm_add_le v w).trans
       (add_le_add (mem_closedBall_zero_iff.mp hv) (mem_closedBall_zero_iff.mp hw))).trans_eq
       (add_comm s t)
+  · intro hu
+    rcases (add_nonneg ht hs).eq_or_lt with hts0 | hts_pos
+    · refine ⟨0, by simp [show s = 0 by linarith], 0, by simp [show t = 0 by linarith], ?_⟩
+      have hu0 : u = 0 := by simpa [← hts0] using hu
+      simp [hu0]
+    · have hu_norm : ‖u‖ ≤ t + s := mem_closedBall_zero_iff.mp hu
+      refine ⟨(s / (t + s)) • u, ?_, (t / (t + s)) • u, ?_, ?_⟩
+      · rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (div_nonneg hs hts_pos.le)]
+        exact (mul_le_mul_of_nonneg_left hu_norm (div_nonneg hs hts_pos.le)).trans_eq
+          (div_mul_cancel₀ s hts_pos.ne')
+      · rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (div_nonneg ht hts_pos.le)]
+        exact (mul_le_mul_of_nonneg_left hu_norm (div_nonneg ht hts_pos.le)).trans_eq
+          (div_mul_cancel₀ t hts_pos.ne')
+      · rw [← add_smul, show s / (t + s) + t / (t + s) = 1 by
+          field_simp [hts_pos.ne']; ring, one_smul]
+
+/-- Semigroup law for iterated Minkowski erosions (`0 ≤ s`, `0 ≤ t`). -/
+theorem innerParallel_innerParallel {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) (A : Set E) :
+    innerParallel s (innerParallel t A) = innerParallel (t + s) A := by
+  rw [innerParallel_eq_minkowskiErosion, innerParallel_eq_minkowskiErosion,
+    innerParallel_eq_minkowskiErosion, PaperLib.Set.minkowskiErosion_minkowskiErosion,
+    closedBall_zero_add_closedBall_zero hs ht]
+
+private lemma smul_closedBall_zero {c : ℝ} (hc : 0 < c) (t : ℝ) :
+    c • Metric.closedBall (0 : E) t = Metric.closedBall (0 : E) (c * t) := by
+  ext z
+  simp only [mem_smul_set, mem_closedBall_zero_iff]
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    rw [norm_smul, Real.norm_of_nonneg hc.le]
+    exact mul_le_mul_of_nonneg_left hx hc.le
+  · intro hz
+    refine ⟨c⁻¹ • z, ?_, smul_inv_smul₀ hc.ne' z⟩
+    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hc.le), inv_mul_le_iff₀ hc]
+    exact hz
 
 /-- Positive scalar dilation equivariance (`0 < c`). -/
 theorem innerParallel_smul_pos {c : ℝ} (hc : 0 < c) (t : ℝ) (A : Set E) :
     innerParallel (c * t) (c • A) = c • innerParallel t A := by
-  ext y; simp only [mem_innerParallel, mem_smul_set]; constructor
-  · intro hy; refine ⟨c⁻¹ • y, fun x hx ↦ ?_, smul_inv_smul₀ hc.ne' y⟩
-    have hcx : c • x ∈ Metric.closedBall y (c * t) := by
-      rw [Metric.mem_closedBall, dist_eq_norm,
-        show c • x - y = c • (x - c⁻¹ • y) by rw [smul_sub, smul_inv_smul₀ hc.ne'],
-        norm_smul, Real.norm_of_nonneg hc.le]
-      exact mul_le_mul_of_nonneg_left (by simpa [dist_eq_norm] using hx) hc.le
-    rcases hy hcx with ⟨a, ha, hax⟩; rwa [← smul_right_inj hc.ne' |>.mp hax]
-  · rintro ⟨x, hx, rfl⟩ z hz; refine ⟨c⁻¹ • z, hx ?_, smul_inv_smul₀ hc.ne' z⟩
-    rw [Metric.mem_closedBall, dist_eq_norm,
-      show c⁻¹ • z - x = c⁻¹ • (z - c • x) by rw [smul_sub, inv_smul_smul₀ hc.ne'],
-      norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hc.le), inv_mul_le_iff₀ hc, ← dist_eq_norm]
-    exact Metric.mem_closedBall.mp hz
+  rw [innerParallel_eq_minkowskiErosion, innerParallel_eq_minkowskiErosion,
+    ← smul_closedBall_zero hc t, PaperLib.Set.smul_minkowskiErosion hc.ne']
 
 /-- Inclusion concavity of inner parallel sets for convex `A`, `0 ≤ s`, `0 ≤ t`, `θ ∈ [0, 1]`. -/
 theorem smul_innerParallel_add_smul_innerParallel_subset {A : Set E} (hA : Convex ℝ A)
@@ -414,7 +594,7 @@ end NontrivialNormedSpace
 end RealNormedSpace
 end NormedSpace
 
-/-! ### 2. Euclidean Inner Parallel Coarea Formula -/
+/-! ### 3. Euclidean Inner Parallel Coarea Formula -/
 
 section Coarea
 
@@ -432,7 +612,7 @@ theorem volume_real_innerParallel_eq_zero_of_inradius_le {n : ℕ} (hn : 1 ≤ n
   have hint_empty : interior (innerParallel t A) = ∅ := by
     by_contra hne
     have hpos := inradius_pos_of_isCompact_convex_nonempty_interior
-      (isCompact_innerParallel hAc ht0) (Set.nonempty_iff_ne_empty.mpr hne)
+      (isCompact_innerParallel hAc ht0) (Set.ne_empty_iff_nonempty.mp hne)
     rcases ht.eq_or_lt with rfl | hlt
     · rw [inradius_innerParallel hAc ⟨SpaceForm.inradius_nonneg A, le_rfl⟩, sub_self] at hpos
       exact lt_irrefl 0 hpos
@@ -581,14 +761,11 @@ theorem volume_real_eq_integral_frontier_innerParallel {n : ℕ} (hn : 1 ≤ n)
   simpa only [innerParallel_zero] using
     volume_real_innerParallel_eq_integral_frontier hn hAc hA ⟨le_rfl, SpaceForm.inradius_nonneg A⟩
 end Coarea
-/-! ### 3. Non-Vacuity and Non-Tautology Witnesses -/
+/-! ### 4. Non-Vacuity and Non-Tautology Witnesses -/
 
 section Witnesses
 
-/-- Positive and negative membership witnesses for `Convex.innerParallel` on the closed unit disk
-in `EuclideanSpace ℝ (Fin 2)`: `0` lies in the `1`-inner-parallel set, whereas `0` does not lie in
-the `2`-inner-parallel set (which is empty). -/
-theorem innerParallel_unitDisk_finTwo_witness :
+example :
     let D : Set (EuclideanSpace ℝ (Fin 2)) :=
       Metric.closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1
     (0 : EuclideanSpace ℝ (Fin 2)) ∈ innerParallel 1 D ∧

@@ -6,7 +6,11 @@ public import Mathlib.Probability.Distributions.Uniform
 import Mathlib.Combinatorics.SetFamily.LYM
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Data.Nat.Choose.Central
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Uniform Boolean Cube Measure and the Littlewood–Offord Lemma
@@ -46,6 +50,11 @@ and proves the classical Littlewood–Offord anti-concentration inequality via S
 - `ProbabilityTheory.littlewood_offord_fin2_witness`,
   `ProbabilityTheory.littlewood_offord_zero_sharpness_witness`: concrete `[Nontrivial]` positive
   and hypothesis-sharpness witnesses on `Fin 2`.
+
+## References
+
+* I. A. Alexeev, A. A. Khartov, *Spectral representations of characteristic functions of
+  discrete probability laws*, arXiv:2101.06038 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -181,15 +190,15 @@ section LittlewoodOfford
 private lemma sum_bool_sub_of_subset {ι G : Type*} [Fintype ι] [AddCommGroup G]
     [LinearOrder G] [IsOrderedAddMonoid G] {v : ι → G} {S : Finset ι}
     (hvS : ∀ j, j ∈ S ↔ v j ≠ 0) {x₁ x₂ : ι → Bool}
-    (hsub : Finset.univ.filter (fun j : S ↦ if 0 < v j.1 then x₁ j.1 else !x₁ j.1) ⊂
-      Finset.univ.filter (fun j : S ↦ if 0 < v j.1 then x₂ j.1 else !x₂ j.1)) :
+    (hsub : Finset.univ.filter (fun j : S ↦ if 0 < v j.val then x₁ j.val else !x₁ j.val) ⊂
+      Finset.univ.filter (fun j : S ↦ if 0 < v j.val then x₂ j.val else !x₂ j.val)) :
     (0 : G) < (∑ j, if x₂ j then v j else 0) - ∑ j, if x₁ j then v j else 0 := by
   classical
-  let A := Finset.univ.filter (fun j : S ↦ if 0 < v j.1 then x₁ j.1 else !x₁ j.1)
-  let B := Finset.univ.filter (fun j : S ↦ if 0 < v j.1 then x₂ j.1 else !x₂ j.1)
+  let A := Finset.univ.filter (fun j : S ↦ if 0 < v j.val then x₁ j.val else !x₁ j.val)
+  let B := Finset.univ.filter (fun j : S ↦ if 0 < v j.val then x₂ j.val else !x₂ j.val)
   change A ⊂ B at hsub
   have hdiff : (∑ j, if x₂ j then v j else 0) - (∑ j, if x₁ j then v j else 0) =
-      ∑ j : S, ((if x₂ j.1 then v j.1 else 0) - (if x₁ j.1 then v j.1 else 0)) := by
+      ∑ j : S, ((if x₂ j.val then v j.val else 0) - (if x₁ j.val then v j.val else 0)) := by
     rw [← Finset.sum_sub_distrib, ← Finset.sum_filter_add_sum_filter_not Finset.univ (· ∈ S)]
     have hzero : ∑ j ∈ Finset.univ.filter (· ∉ S),
         ((if x₂ j then v j else 0) - (if x₁ j then v j else 0)) = 0 := by
@@ -199,23 +208,23 @@ private lemma sum_bool_sub_of_subset {ι G : Type*} [Fintype ι] [AddCommGroup G
     rw [hzero, add_zero, Finset.filter_mem_eq_inter, Finset.univ_inter, ← Finset.sum_coe_sort S]
   rw [hdiff]
   have hterm : ∀ j : S,
-      (if x₂ j.1 then v j.1 else 0) - (if x₁ j.1 then v j.1 else 0) =
-        if j ∈ B \ A then |v j.1| else 0 := by
+      (if x₂ j.val then v j.val else 0) - (if x₁ j.val then v j.val else 0) =
+        if j ∈ B \ A then |v j.val| else 0 := by
     intro j
-    have hvne : v j.1 ≠ 0 := (hvS j.1).mp j.2
+    have hvne : v j.val ≠ 0 := (hvS j.val).mp j.property
     have hjAB : j ∈ A → j ∈ B := fun h ↦ hsub.subset h
-    by_cases hpos : 0 < v j.1
-    · have hjA : j ∈ A ↔ x₁ j.1 = true := by simp [A, hpos]
-      have hjB : j ∈ B ↔ x₂ j.1 = true := by simp [B, hpos]
-      cases hx₁ : x₁ j.1 <;> cases hx₂ : x₂ j.1
+    by_cases hpos : 0 < v j.val
+    · have hjA : j ∈ A ↔ x₁ j.val = true := by simp [A, hpos]
+      have hjB : j ∈ B ↔ x₂ j.val = true := by simp [B, hpos]
+      cases hx₁ : x₁ j.val <;> cases hx₂ : x₂ j.val
       · simp [hjA, hjB, hx₁, hx₂]
       · simp [hjA, hjB, hx₁, hx₂, abs_of_pos hpos]
       · exfalso; exact absurd (hjAB (hjA.mpr hx₁)) (by simp [hjB, hx₂])
       · simp [hjA, hjB, hx₁, hx₂]
-    · have hneg : v j.1 < 0 := lt_of_le_of_ne (not_lt.mp hpos) hvne
-      have hjA : j ∈ A ↔ x₁ j.1 = false := by simp [A, hpos]
-      have hjB : j ∈ B ↔ x₂ j.1 = false := by simp [B, hpos]
-      cases hx₁ : x₁ j.1 <;> cases hx₂ : x₂ j.1
+    · have hneg : v j.val < 0 := lt_of_le_of_ne (not_lt.mp hpos) hvne
+      have hjA : j ∈ A ↔ x₁ j.val = false := by simp [A, hpos]
+      have hjB : j ∈ B ↔ x₂ j.val = false := by simp [B, hpos]
+      cases hx₁ : x₁ j.val <;> cases hx₂ : x₂ j.val
       · simp [hjA, hjB, hx₁, hx₂]
       · exfalso; exact absurd (hjAB (hjA.mpr hx₁)) (by simp [hjB, hx₂])
       · simp [hjA, hjB, hx₁, hx₂, abs_of_neg hneg]
@@ -225,7 +234,7 @@ private lemma sum_bool_sub_of_subset {ι G : Type*} [Fintype ι] [AddCommGroup G
   have hne : (B \ A).Nonempty := ⟨j₀, Finset.mem_sdiff.mpr ⟨hj₀B, hj₀A⟩⟩
   have hfilter : Finset.univ.filter (· ∈ B \ A) = B \ A := by ext j; simp
   rw [hfilter]
-  exact Finset.sum_pos (fun j _ ↦ abs_pos.mpr ((hvS j.1).mp j.2)) hne
+  exact Finset.sum_pos (fun j _ ↦ abs_pos.mpr ((hvS j.val).mp j.property)) hne
 
 /-- Counting Littlewood–Offord bound via Sperner's theorem: for any `v : ι → G` into a linearly
 ordered additive commutative group and any `a : G`, the number of vertices `x : ι → Bool` with
@@ -251,9 +260,9 @@ theorem ncard_boolCube_sum_eq_le_choose {ι G : Type*} [Fintype ι] [AddCommGrou
     ext x
     simp [T]
   rw [hTcard, ← hScard]
-  let outside : (ι → Bool) → ({j : ι // j ∉ S} → Bool) := fun x j ↦ x j.1
+  let outside : (ι → Bool) → ({j : ι // j ∉ S} → Bool) := fun x j ↦ x j.val
   let toSubset : (ι → Bool) → Finset S :=
-    fun x ↦ Finset.univ.filter (fun j : S ↦ if 0 < v j.1 then x j.1 else !x j.1)
+    fun x ↦ Finset.univ.filter (fun j : S ↦ if 0 < v j.val then x j.val else !x j.val)
   have hfiber : ∀ y : {j : ι // j ∉ S} → Bool,
       (T.filter (fun x ↦ outside x = y)).card ≤ S.card.choose (S.card / 2) := by
     intro y

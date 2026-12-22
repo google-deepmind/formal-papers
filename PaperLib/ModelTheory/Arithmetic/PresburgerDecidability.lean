@@ -72,6 +72,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   `doi:10.1016/c2009-0-22107-6`, `ISBN 9780122384523`.
 * D. Marker, *Model Theory: An Introduction*, Graduate Texts in Mathematics, vol. 217, Springer,
   2002, `ISBN 9780387989600`.
+* Łukasz Kamiński, *Definable sets in Skolem arithmetic*, arXiv:2510.02062 (2025) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -307,13 +309,13 @@ folding over `List.finRange d`, avoiding the noncomputable choice ordering of
 @[expose]
 def computableEuclideanDivSentence (d : ℕ) : Language.orderedPresburger.Sentence :=
   ∀' (((List.finRange d).map fun r : Fin d ↦
-    ∃' ((&0).bdEqual (d • &1 + (r.1 : Language.orderedPresburger.Term _)))).foldr (· ⊔ ·) ⊥)
+    ∃' ((&0).bdEqual (d • &1 + (r.val : Language.orderedPresburger.Term _)))).foldr (· ⊔ ·) ⊥)
 
 /-- Definitional equation unfolding `computableEuclideanDivSentence`. -/
 theorem computableEuclideanDivSentence_def (d : ℕ) :
     computableEuclideanDivSentence d =
       ∀' (((List.finRange d).map fun r : Fin d ↦
-        ∃' ((&0).bdEqual (d • &1 + (r.1 : Language.orderedPresburger.Term _)))).foldr
+        ∃' ((&0).bdEqual (d • &1 + (r.val : Language.orderedPresburger.Term _)))).foldr
           (· ⊔ ·) ⊥) := rfl
 
 /-- Semantics of `computableEuclideanDivSentence d` in a compatible `AddMonoidWithOne` structure.
@@ -321,7 +323,7 @@ theorem computableEuclideanDivSentence_def (d : ℕ) :
 @[simp, grind =] theorem realize_computableEuclideanDivSentence {M : Type*} [AddMonoidWithOne M]
     [LE M] [CompatibleOrderedPresburger M] (d : ℕ) :
     M ⊨ computableEuclideanDivSentence d ↔
-      ∀ x : M, ∃ r : Fin d, ∃ q : M, x = d • q + (r.1 : M) := by
+      ∀ x : M, ∃ r : Fin d, ∃ q : M, x = d • q + (r.val : M) := by
   simp [computableEuclideanDivSentence, Sentence.Realize, Formula.Realize,
     BoundedFormula.realize_foldr_sup, Fin.snoc]
 

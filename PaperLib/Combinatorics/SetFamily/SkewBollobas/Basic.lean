@@ -3,14 +3,18 @@ module
 public import PaperLib.Combinatorics.SetFamily.SkewBollobas.Defs
 
 import PaperLib.LinearAlgebra.FiniteDimensional.GeneralPositionMap
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Finset.Powerset
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import Mathlib.Tactic.Ring
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
-# Lovász's and Frankl's Skew Bollobás Theorems
+# Lovász's, Frankl's, and Tuza's Skew Bollobás Theorems
 
-This module proves Lovász's (1977) skew Bollobás theorem for subspaces and Frankl's (1982) skew
-set-pairs theorem, together with concrete sharpness constructions:
+This module proves Lovász's (1977) skew Bollobás theorem for subspaces, Frankl's (1982) skew
+set-pairs theorem, and Tuza's (1985) weighted skew set-pairs inequality, together with concrete
+sharpness constructions:
 
 1. **Lovász's Skew Bollobás Theorem for Subspaces**:
    - `Submodule.card_le_choose_add_of_isSkewBollobasSystem_of_infinite`: over an infinite field
@@ -27,7 +31,12 @@ set-pairs theorem, together with concrete sharpness constructions:
    - `Finset.card_le_choose_add_of_isOrderedSkewBollobas`: for any ground type `α` (without
      finiteness or decidable equality on `α`), any `Fin m`-indexed ordered skew Bollobás set system
      with `#(A i) ≤ a` and `#(B i) ≤ b` satisfies `m ≤ (a + b).choose a`.
-3. **Sharpness constructions**:
+3. **Tuza's Weighted Skew Set-Pairs Inequality**:
+   - `PaperLib.Finset.sum_pow_mul_one_sub_pow_le_one_of_isSkewCrossDisjointPairs` and
+     `PaperLib.Finset.sum_pow_mul_one_sub_pow_le_one_of_isOrderedSkewBollobas`: for any finite
+     skew cross-disjoint (or ordered skew Bollobás) set-pair system `(A, B)` and any `p ∈ [0, 1]`
+     in a linearly ordered commutative ring `𝕜`, `∑ i, p ^ #(A i) * (1 - p) ^ #(B i) ≤ 1`.
+4. **Sharpness constructions**:
    - Concrete extremal families attaining `m = (2 + 2).choose 2 = 6` on `Fin 4`
      (`Finset.exists_isOrderedSkewBollobas_card_eq_choose_fin_four`) and `Fin 4 → F`
      (`Submodule.exists_isSkewBollobasSystem_card_eq_choose_fin_four`).
@@ -43,9 +52,17 @@ set-pairs theorem, together with concrete sharpness constructions:
   subspace theorems over arbitrary fields and vector spaces.
 - `Finset.card_le_choose_add_of_isOrderedSkewBollobas`,
   `Finset.fintypeCard_le_choose_add_of_isOrderedSkewBollobas`: Frankl's skew set-pairs theorem.
+- `PaperLib.Finset.sum_pow_mul_one_sub_pow_le_one_of_isSkewCrossDisjointPairs`,
+  `PaperLib.Finset.sum_pow_mul_one_sub_pow_le_one_of_isOrderedSkewBollobas`: Tuza's weighted skew
+  set-pairs inequality.
 - `Finset.exists_isOrderedSkewBollobas_card_eq_choose_fin_four`,
   `Submodule.exists_isSkewBollobasSystem_card_eq_choose_fin_four`: sharpness witnesses for
   Frankl's and Lovász's theorems.
+
+## References
+
+* Erfei Yue, Benjian Lv, Péter Sziklai, Kaishun Wang, *A Bollob\'ass-type theorem on singular
+  linear spaces*, arXiv:2408.05630 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -136,12 +153,12 @@ private lemma card_le_choose_finrank_of_isSkewBollobasSystem_eq
     have hβ_li : LinearIndependent F (β i) :=
       (bB i).linearIndependent.map' (B i).subtype (Submodule.ker_subtype _)
     exact linearIndependent_finAppend_of_disjoint (h.disjoint i) hα_li hβ_li
-      (fun k ↦ (bA i k).2) (fun k ↦ (bB i k).2)
+      (fun k ↦ (bA i k).property) (fun k ↦ (bB i k).property)
   · rw [hmul_eq, ZeroMemClass.coe_eq_zero]
     by_contra hne
     have hli := (exteriorPower.ιMulti_ne_zero_iff (Fin.append (α i) (β j))).1 hne
     exact not_linearIndependent_finAppend_of_not_disjoint (hA i) (hB j) (h.not_disjoint hij)
-      (fun k ↦ (bA i k).2) (fun k ↦ (bB j k).2) hli
+      (fun k ↦ (bA i k).property) (fun k ↦ (bB j k).property) hli
 
 private lemma pad_skewBollobas_eq_of_le
     {F V : Type*} [Field F] [AddCommGroup V] [Module F V]
@@ -155,13 +172,13 @@ private lemma pad_skewBollobas_eq_of_le
         (∀ i, FiniteDimensional F (B' i) ∧ Module.finrank F (B' i) = b) := by
   let embA (i : Fin m) : {t // t ∈ Finset.range (a - Module.finrank F (A i))} ↪
       Fin m × Bool × Fin (a + b) :=
-    ⟨fun t ↦ (i, false, ⟨t.1, by have := Finset.mem_range.1 t.2; omega⟩),
+    ⟨fun t ↦ (i, false, ⟨t.val, by have := Finset.mem_range.1 t.property; omega⟩),
       fun t₁ t₂ ht ↦ Subtype.ext (by
         have h3 := congrArg (fun p : Fin m × Bool × Fin (a + b) ↦ (p.2.2 : ℕ)) ht
         exact h3)⟩
   let embB (i : Fin m) : {t // t ∈ Finset.range (b - Module.finrank F (B i))} ↪
       Fin m × Bool × Fin (a + b) :=
-    ⟨fun t ↦ (i, true, ⟨t.1, by have := Finset.mem_range.1 t.2; omega⟩),
+    ⟨fun t ↦ (i, true, ⟨t.val, by have := Finset.mem_range.1 t.property; omega⟩),
       fun t₁ t₂ ht ↦ Subtype.ext (by
         have h3 := congrArg (fun p : Fin m × Bool × Fin (a + b) ↦ (p.2.2 : ℕ)) ht
         exact h3)⟩
@@ -226,7 +243,7 @@ private lemma linearIndependent_map_ringHom
   have hreprF : bF.repr (exteriorPower.ιMulti F d v) ≠ 0 :=
     fun h0 ↦ hneF (bF.repr.injective (by simpa using h0))
   obtain ⟨s, hs⟩ := Finsupp.ne_iff.1 hreprF
-  rw [Finsupp.zero_apply, exteriorPower.basis_repr_apply,
+  rw [zero_apply, exteriorPower.basis_repr_apply,
     exteriorPower.ιMultiDual_apply_ιMulti] at hs
   simp only [Module.Basis.coord_apply, Pi.basisFun_repr] at hs
   have hsK : bK.repr (exteriorPower.ιMulti K d (fun j k ↦ σ (v j k))) s ≠ 0 := by
@@ -300,7 +317,7 @@ private lemma exists_skewBollobas_map_ringHom
     fun i ↦ ?_, fun i ↦ ?_⟩
   · have hcatF : LinearIndependent F (Fin.append (αF i) (βF i)) :=
       linearIndependent_finAppend_of_disjoint (h.disjoint i) (hαF_li i) (hβF_li i)
-        (fun r ↦ (bA i r).2) (fun r ↦ (bB i r).2)
+        (fun r ↦ (bA i r).property) (fun r ↦ (bB i r).property)
     have hcat_eq : (fun t k ↦ σ (Fin.append (αF i) (βF i) t k)) = Fin.append (αK i) (βK i) := by
       ext t k
       exact Fin.addCases (fun _ ↦ by simp [αK]) (fun _ ↦ by simp [βK]) t
@@ -450,7 +467,7 @@ theorem fintypeCard_le_choose_add_of_isSkewBollobasSystem
     Fintype.card ι ≤ (a + b).choose a := by
   let e : Fin (Fintype.card ι) ≃o ↥(Finset.univ : Finset ι) :=
     (Finset.univ : Finset ι).orderIsoOfFin (Finset.card_univ)
-  let g : Fin (Fintype.card ι) → ι := fun k ↦ (e k).1
+  let g : Fin (Fintype.card ι) → ι := fun k ↦ (e k).val
   have hg : StrictMono g := fun _ _ hlt ↦ Subtype.mk_lt_mk.1 (e.strictMono hlt)
   have : ∀ k, FiniteDimensional F ((A ∘ g) k) :=
     fun k ↦ inferInstanceAs (FiniteDimensional F (A (g k)))
@@ -553,7 +570,7 @@ theorem fintypeCard_le_choose_add_of_isOrderedSkewBollobas
     Fintype.card ι ≤ (a + b).choose a := by
   let e : Fin (Fintype.card ι) ≃o ↥(Finset.univ : Finset ι) :=
     (Finset.univ : Finset ι).orderIsoOfFin (Finset.card_univ)
-  let g : Fin (Fintype.card ι) → ι := fun k ↦ (e k).1
+  let g : Fin (Fintype.card ι) → ι := fun k ↦ (e k).val
   have hg : StrictMono g := fun _ _ hlt ↦ Subtype.mk_lt_mk.1 (e.strictMono hlt)
   exact card_le_choose_add_of_isOrderedSkewBollobas (h.comp_strictMono hg)
     (fun k ↦ hA (g k)) (fun k ↦ hB (g k))
@@ -561,6 +578,165 @@ theorem fintypeCard_le_choose_add_of_isOrderedSkewBollobas
 end FranklTheorem
 
 end Finset
+
+namespace PaperLib.Finset
+
+section TuzaInequality
+
+/-- Helper identity: summing `p ^ #S * (1 - p) ^ #(U \ S)` over all subsets `S ⊆ U` equals `1`. -/
+private lemma sum_powerset_binomial_weight {α 𝕜 : Type*} [DecidableEq α] [CommRing 𝕜]
+    (U : _root_.Finset α) (p : 𝕜) :
+    ∑ S ∈ U.powerset, p ^ #S * (1 - p) ^ #(U \ S) = 1 := by
+  induction U using _root_.Finset.induction_on with
+  | empty => simp
+  | insert a U ha ih =>
+    rw [_root_.Finset.powerset_insert, _root_.Finset.sum_union]
+    · have h1 : ∑ S ∈ U.powerset, p ^ #S * (1 - p) ^ #(insert a U \ S) =
+          (1 - p) * ∑ S ∈ U.powerset, p ^ #S * (1 - p) ^ #(U \ S) := by
+        rw [_root_.Finset.mul_sum]
+        refine _root_.Finset.sum_congr rfl fun S hS ↦ ?_
+        have haS : a ∉ S := fun h ↦ ha (_root_.Finset.mem_powerset.mp hS h)
+        have haUS : a ∉ U \ S := fun h ↦ ha (_root_.Finset.mem_sdiff.mp h).1
+        rw [_root_.Finset.insert_sdiff_of_notMem U haS, _root_.Finset.card_insert_of_notMem haUS,
+          pow_succ]
+        ring
+      have h2 : ∑ S ∈ U.powerset.image (insert a), p ^ #S * (1 - p) ^ #(insert a U \ S) =
+          p * ∑ S ∈ U.powerset, p ^ #S * (1 - p) ^ #(U \ S) := by
+        rw [_root_.Finset.sum_image]
+        · rw [_root_.Finset.mul_sum]
+          refine _root_.Finset.sum_congr rfl fun S hS ↦ ?_
+          have haS : a ∉ S := fun h ↦ ha (_root_.Finset.mem_powerset.mp hS h)
+          have hsd : insert a U \ insert a S = U \ S := by
+            ext x
+            simp only [_root_.Finset.mem_sdiff, _root_.Finset.mem_insert, not_or]
+            exact ⟨fun ⟨hx, hne, hS⟩ ↦ ⟨hx.resolve_left hne, hS⟩,
+              fun ⟨hU, hS⟩ ↦ ⟨Or.inr hU, fun h ↦ ha (h ▸ hU), hS⟩⟩
+          rw [_root_.Finset.card_insert_of_notMem haS, hsd, pow_succ]
+          ring
+        · intro S₁ hS₁ S₂ hS₂ hEq
+          have ha1 : a ∉ S₁ := fun h ↦ ha (_root_.Finset.mem_powerset.mp hS₁ h)
+          have ha2 : a ∉ S₂ := fun h ↦ ha (_root_.Finset.mem_powerset.mp hS₂ h)
+          rw [← _root_.Finset.erase_insert ha1, ← _root_.Finset.erase_insert ha2, hEq]
+      rw [h1, h2, ih]
+      ring
+    · rw [_root_.Finset.disjoint_left]
+      intro S hS hSim
+      obtain ⟨T, _, rfl⟩ := _root_.Finset.mem_image.mp hSim
+      exact ha (_root_.Finset.mem_powerset.mp hS (_root_.Finset.mem_insert_self a T))
+
+/-- **Tuza's Weighted Skew Set-Pairs Inequality**: for any finite index type `ι`, any (possibly
+infinite) ground type `α` (without decidable equality), any skew cross-disjoint set-pair family
+`(A, B)` (`Disjoint (A i) (B i)` and for distinct `i ≠ j` at least one of `(A i, B j)` or
+`(A j, B i)` is not disjoint), and any `p ∈ [0, 1]` in a linearly ordered commutative ring `𝕜`,
+`∑ i : ι, p ^ #(A i) * (1 - p) ^ #(B i) ≤ 1`. -/
+theorem sum_pow_mul_one_sub_pow_le_one_of_isSkewCrossDisjointPairs
+    {α ι 𝕜 : Type*} [Fintype ι]
+    [CommRing 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    {A B : ι → _root_.Finset α} (h : _root_.Finset.IsSkewCrossDisjointPairs A B)
+    {p : 𝕜} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+    ∑ i : ι, p ^ #(A i) * (1 - p) ^ #(B i) ≤ 1 := by
+  classical
+  let U : _root_.Finset α := _root_.Finset.univ.biUnion fun i ↦ A i ∪ B i
+  let w : _root_.Finset α → 𝕜 := fun S ↦ p ^ #S * (1 - p) ^ #(U \ S)
+  let E : ι → _root_.Finset (_root_.Finset α) := fun i ↦
+    U.powerset.filter fun S ↦ A i ⊆ S ∧ Disjoint (B i) S
+  have hE_disj : ((_root_.Finset.univ : _root_.Finset ι) : Set ι).PairwiseDisjoint E := by
+    intro i _ j _ hij
+    rw [Function.onFun, _root_.Finset.disjoint_left]
+    intro S hSi hSj
+    rw [_root_.Finset.mem_filter] at hSi hSj
+    rcases h.not_disjoint_or hij with hnd | hnd
+    · obtain ⟨x, hxA, hxB⟩ := _root_.Finset.not_disjoint_iff.mp hnd
+      exact _root_.Finset.disjoint_left.mp hSj.2.2 hxB (hSi.2.1 hxA)
+    · obtain ⟨x, hxA, hxB⟩ := _root_.Finset.not_disjoint_iff.mp hnd
+      exact _root_.Finset.disjoint_left.mp hSi.2.2 hxB (hSj.2.1 hxA)
+  have hE_sum : ∀ i : ι, ∑ S ∈ E i, w S = p ^ #(A i) * (1 - p) ^ #(B i) := by
+    intro i
+    let V : _root_.Finset α := U \ (A i ∪ B i)
+    have hAsub : A i ⊆ U := fun x hx ↦
+      _root_.Finset.mem_biUnion.mpr ⟨i, _root_.Finset.mem_univ i,
+        _root_.Finset.mem_union_left (B i) hx⟩
+    have hBsub : B i ⊆ U := fun x hx ↦
+      _root_.Finset.mem_biUnion.mpr ⟨i, _root_.Finset.mem_univ i,
+        _root_.Finset.mem_union_right (A i) hx⟩
+    have hdisjAV : ∀ T ⊆ V, Disjoint (A i) T := fun T hTV ↦ _root_.Finset.disjoint_left.mpr
+      fun x hxA hxT ↦ (_root_.Finset.mem_sdiff.mp (hTV hxT)).2
+        (_root_.Finset.mem_union_left (B i) hxA)
+    have hE_eq : E i = V.powerset.image (A i ∪ ·) := by
+      ext S
+      simp only [E, _root_.Finset.mem_filter, _root_.Finset.mem_powerset, _root_.Finset.mem_image]
+      constructor
+      · rintro ⟨hSU, hAS, hBS⟩
+        refine ⟨S \ A i, fun x hx ↦ _root_.Finset.mem_sdiff.mpr
+          ⟨hSU (_root_.Finset.mem_sdiff.mp hx).1,
+            fun hu ↦ (_root_.Finset.mem_union.mp hu).elim (_root_.Finset.mem_sdiff.mp hx).2
+              fun hxB ↦ _root_.Finset.disjoint_left.mp hBS hxB
+                (_root_.Finset.mem_sdiff.mp hx).1⟩,
+          _root_.Finset.union_sdiff_of_subset hAS⟩
+      · rintro ⟨T, hTV, rfl⟩
+        exact ⟨_root_.Finset.union_subset hAsub (hTV.trans _root_.Finset.sdiff_subset),
+          _root_.Finset.subset_union_left,
+          _root_.Finset.disjoint_union_right.mpr ⟨(h.disjoint i).symm,
+            _root_.Finset.disjoint_left.mpr fun x hxB hxT ↦
+              (_root_.Finset.mem_sdiff.mp (hTV hxT)).2
+                (_root_.Finset.mem_union_right (A i) hxB)⟩⟩
+    rw [hE_eq, _root_.Finset.sum_image]
+    · have hrewrite : ∑ T ∈ V.powerset, w (A i ∪ T) =
+          (p ^ #(A i) * (1 - p) ^ #(B i)) *
+            ∑ T ∈ V.powerset, p ^ #T * (1 - p) ^ #(V \ T) := by
+        rw [_root_.Finset.mul_sum]
+        refine _root_.Finset.sum_congr rfl fun T hT ↦ ?_
+        have hTV : T ⊆ V := _root_.Finset.mem_powerset.mp hT
+        have hdBVT : Disjoint (B i) (V \ T) := _root_.Finset.disjoint_left.mpr fun x hxB hx ↦
+          (_root_.Finset.mem_sdiff.mp (_root_.Finset.mem_sdiff.mp hx).1).2
+            (_root_.Finset.mem_union_right (A i) hxB)
+        have hUsdiff : U \ (A i ∪ T) = B i ∪ (V \ T) := by
+          ext x
+          simp only [V, _root_.Finset.mem_sdiff, _root_.Finset.mem_union, not_or]
+          constructor
+          · rintro ⟨hxU, hxA, hxT⟩
+            by_cases hxB : x ∈ B i
+            · exact Or.inl hxB
+            · exact Or.inr ⟨⟨hxU, hxA, hxB⟩, hxT⟩
+          · rintro (hxB | ⟨⟨hxU, hxA, _⟩, hxT⟩)
+            · exact ⟨hBsub hxB, fun hxA ↦ _root_.Finset.disjoint_left.mp (h.disjoint i) hxA hxB,
+                fun hxT ↦ (_root_.Finset.mem_sdiff.mp (hTV hxT)).2
+                  (_root_.Finset.mem_union_right (A i) hxB)⟩
+            · exact ⟨hxU, hxA, hxT⟩
+        dsimp only [w]
+        rw [_root_.Finset.card_union_of_disjoint (hdisjAV T hTV), hUsdiff,
+          _root_.Finset.card_union_of_disjoint hdBVT, pow_add, pow_add]
+        ring
+      rw [hrewrite, sum_powerset_binomial_weight V p, mul_one]
+    · intro T₁ hT₁ T₂ hT₂ hEq
+      rw [← _root_.Finset.union_sdiff_cancel_left (hdisjAV T₁ (_root_.Finset.mem_powerset.mp hT₁)),
+        ← _root_.Finset.union_sdiff_cancel_left (hdisjAV T₂ (_root_.Finset.mem_powerset.mp hT₂))]
+      exact congrArg (· \ A i) hEq
+  calc
+    ∑ i : ι, p ^ #(A i) * (1 - p) ^ #(B i)
+        = ∑ i : ι, ∑ S ∈ E i, w S := _root_.Finset.sum_congr rfl fun i _ ↦ (hE_sum i).symm
+    _ = ∑ S ∈ _root_.Finset.univ.biUnion E, w S :=
+          (_root_.Finset.sum_biUnion fun i hi j hj hij ↦ hE_disj hi hj hij).symm
+    _ ≤ ∑ S ∈ U.powerset, w S := _root_.Finset.sum_le_sum_of_subset_of_nonneg
+          (fun S hS ↦
+            (_root_.Finset.mem_filter.mp (_root_.Finset.mem_biUnion.mp hS).choose_spec.2).1)
+          (fun S _ _ ↦ mul_nonneg (pow_nonneg hp0 _) (pow_nonneg (sub_nonneg.mpr hp1) _))
+    _ = 1 := sum_powerset_binomial_weight U p
+
+/-- **Tuza's Weighted Skew Set-Pairs Inequality (Ordered Skew Form)**: for any finite linearly
+ordered index type `ι`, any ordered skew Bollobás family `(A, B)`, and any `p ∈ [0, 1]` in a
+linearly ordered commutative ring `𝕜`, `∑ i : ι, p ^ #(A i) * (1 - p) ^ #(B i) ≤ 1`. -/
+theorem sum_pow_mul_one_sub_pow_le_one_of_isOrderedSkewBollobas
+    {α ι 𝕜 : Type*} [Fintype ι] [LinearOrder ι]
+    [CommRing 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    {A B : ι → _root_.Finset α} (h : _root_.Finset.IsOrderedSkewBollobas A B)
+    {p : 𝕜} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+    ∑ i : ι, p ^ #(A i) * (1 - p) ^ #(B i) ≤ 1 :=
+  sum_pow_mul_one_sub_pow_le_one_of_isSkewCrossDisjointPairs h.isSkewCrossDisjointPairs hp0 hp1
+
+end TuzaInequality
+
+end PaperLib.Finset
 
 section SharpnessWitnesses
 

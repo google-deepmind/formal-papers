@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Probability.Combinatorics.RandomPermutation.AvoidCyclesAsymptotics
+public import PaperLib.Probability.Combinatorics.RandomPermutation.PoissonDomination
 public import PaperLib.Probability.StatisticalMechanics.LocalSpecification
 
 import Mathlib.Algebra.Order.Floor.Semifield
@@ -35,6 +36,11 @@ recurrence and generating-layer method of Arratia and Tavaré (1992).
   `Equiv.Perm.tendsto_log_poissonCycleTvBound_div`.
 - `Equiv.Perm.poissonCycleTvBound_zero`, `Equiv.Perm.poissonCycleTvBound_ten_lt_one`,
   `Equiv.Perm.probTvDist_cyclePrefixLaw_two_one_pos`.
+
+## References
+
+* Vered Paslev, Wasim Huleihel, *Testing Dependency of Unlabeled Databases*, arXiv:2311.05874
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -45,10 +51,6 @@ open scoped ENNReal Finset Topology
 namespace Equiv.Perm
 
 section CyclePrefixAndPoisson
-
-private lemma measurable_of_finite_singleton {α β : Type*} [Finite α] [MeasurableSpace α]
-    [MeasurableSingletonClass α] [MeasurableSpace β] (f : α → β) : Measurable f :=
-  fun s _ ↦ (_root_.Set.toFinite (f ⁻¹' s)).measurableSet
 
 private lemma summable_measureReal_singleton {α : Type*} [MeasurableSpace α] [Countable α]
     [MeasurableSingletonClass α] (μ : Measure α) [IsFiniteMeasure μ] :
@@ -62,14 +64,15 @@ private lemma summable_measureReal_singleton {α : Type*} [MeasurableSpace α] [
 
 private lemma measureReal_eq_tsum_subtype_singleton {α : Type*} [MeasurableSpace α]
     [Countable α] [MeasurableSingletonClass α] (μ : Measure α) [IsFiniteMeasure μ]
-    (s : _root_.Set α) : μ.real s = ∑' x : s, μ.real {x.1} := by
-  have hs : s = ⋃ x : s, ({x.1} : _root_.Set α) := by ext y; simp
-  have hmeas : μ s = ∑' x : s, μ {x.1} := by
+    (s : _root_.Set α) : μ.real s = ∑' x : s, μ.real {x.val} := by
+  have hs : s = ⋃ x : s, ({x.val} : _root_.Set α) := by ext y; simp
+  have hmeas : μ s = ∑' x : s, μ {x.val} := by
     conv_lhs => rw [hs]
     exact measure_iUnion
       (fun _ _ hxy ↦ _root_.Set.disjoint_singleton.mpr (Subtype.coe_ne_coe.mpr hxy))
-      fun x ↦ measurableSet_singleton x.1
-  have htsum := ENNReal.tsum_toReal_eq (f := fun x : s ↦ μ {x.1}) (fun x ↦ measure_ne_top μ {x.1})
+      fun x ↦ measurableSet_singleton x.val
+  have htsum := ENNReal.tsum_toReal_eq (f :=
+      fun x : s ↦ μ {x.val}) (fun x ↦ measure_ne_top μ {x.val})
   rw [measureReal_def, hmeas, htsum]
   simp_rw [measureReal_def]
 
@@ -78,39 +81,39 @@ $\sigma \mapsto \bigl(N_1(\sigma), \dots, N_k(\sigma)\bigr)$ under the uniform p
 measure on $\mathrm{Perm}(\mathrm{Fin}\ n)$. -/
 @[expose] noncomputable def cyclePrefixLaw (n k : ℕ) [MeasurableSpace (Perm (Fin n))] :
     Measure (Fin k → ℕ) :=
-  (uniformMeasure (Fin n)).map (fun σ (i : Fin k) ↦ σ.cycleCount (i.1 + 1))
+  (uniformMeasure (Fin n)).map (cycleVec k)
 
 /-- Definitional unfolding of `Equiv.Perm.cyclePrefixLaw`. -/
 theorem cyclePrefixLaw_def (n k : ℕ) [MeasurableSpace (Perm (Fin n))] :
     cyclePrefixLaw n k =
-      (uniformMeasure (Fin n)).map (fun σ (i : Fin k) ↦ σ.cycleCount (i.1 + 1)) :=
-  rfl
+      (uniformMeasure (Fin n)).map (fun σ (i : Fin k) ↦ σ.cycleCount (i.val + 1)) := by
+  rw [cyclePrefixLaw]
+  congr 1
+  ext σ i
+  exact cycleVec_apply k σ i
 
 /-- `cyclePrefixLaw n k` is a probability measure whenever singletons in `Perm (Fin n)` are
 measurable. -/
 instance instIsProbabilityMeasureCyclePrefixLaw (n k : ℕ) [MeasurableSpace (Perm (Fin n))]
-    [MeasurableSingletonClass (Perm (Fin n))] : IsProbabilityMeasure (cyclePrefixLaw n k) := by
-  rw [cyclePrefixLaw_def]
-  exact (Measure.isProbabilityMeasure_map_iff
-    (measurable_of_finite_singleton _).aemeasurable).mpr inferInstance
+    [MeasurableSingletonClass (Perm (Fin n))] : IsProbabilityMeasure (cyclePrefixLaw n k) :=
+  (Measure.isProbabilityMeasure_map_iff (measurable_of_countable _).aemeasurable).mpr
+    inferInstance
 
 /-- Exact singleton mass of `cyclePrefixLaw n k` at $c : \mathrm{Fin}\ k \to \mathbb{N}$. -/
 @[simp, grind =]
 theorem cyclePrefixLaw_real_singleton (n k : ℕ) [MeasurableSpace (Perm (Fin n))]
     [MeasurableSingletonClass (Perm (Fin n))] (c : Fin k → ℕ) :
     (cyclePrefixLaw n k).real {c} =
-      if ∑ i : Fin k, (i.1 + 1) * c i ≤ n then
-        (∏ i : Fin k, ((((i.1 : ℝ) + 1) ^ c i) * ((c i).factorial : ℝ))⁻¹) *
-          avoidCyclesProb (n - ∑ i : Fin k, (i.1 + 1) * c i) k
+      if ∑ i : Fin k, (i.val + 1) * c i ≤ n then
+        (∏ i : Fin k, ((((i.val : ℝ) + 1) ^ c i) * ((c i).factorial : ℝ))⁻¹) *
+          avoidCyclesProb (n - ∑ i : Fin k, (i.val + 1) * c i) k
       else 0 := by
-  have hmeas : Measurable (fun σ : Perm (Fin n) ↦ fun i : Fin k ↦ σ.cycleCount (i.1 + 1)) :=
-    measurable_of_finite_singleton _
-  have hpre :
-      (fun σ : Perm (Fin n) ↦ fun i : Fin k ↦ σ.cycleCount (i.1 + 1)) ⁻¹' {c} =
-        {σ : Perm (Fin n) | ∀ i : Fin k, σ.cycleCount (i.1 + 1) = c i} := by
+  have hpre : cycleVec k ⁻¹' {c} =
+      {σ : Perm (Fin n) | ∀ i : Fin k, σ.cycleCount (i.val + 1) = c i} := by
     ext σ
-    simp [funext_iff]
-  rw [cyclePrefixLaw_def, measureReal_def, Measure.map_apply hmeas (measurableSet_singleton c),
+    simp [funext_iff, cycleVec_apply]
+  rw [cyclePrefixLaw, measureReal_def,
+    Measure.map_apply (measurable_of_countable _) (measurableSet_singleton c),
     hpre, ← measureReal_def, uniformMeasure_real_cycleCount_fin_eq]
 
 /-- Relabelling invariance of the cycle-prefix distribution: for any finite type $\alpha$ of
@@ -120,82 +123,61 @@ theorem cyclePrefixLaw_eq_map_uniformMeasure (α : Type*) [Fintype α] [Decidabl
     [MeasurableSpace (Perm α)] [MeasurableSingletonClass (Perm α)] (n : ℕ)
     (hα : Fintype.card α = n) (k : ℕ)
     [MeasurableSpace (Perm (Fin n))] [MeasurableSingletonClass (Perm (Fin n))] :
-    (uniformMeasure α).map (fun σ (i : Fin k) ↦ σ.cycleCount (i.1 + 1)) =
+    (uniformMeasure α).map (fun σ (i : Fin k) ↦ σ.cycleCount (i.val + 1)) =
       cyclePrefixLaw n k := by
-  have _ : IsProbabilityMeasure
-      ((uniformMeasure α).map (fun σ (i : Fin k) ↦ σ.cycleCount (i.1 + 1))) :=
-    (Measure.isProbabilityMeasure_map_iff
-      (measurable_of_finite_singleton _).aemeasurable).mpr inferInstance
+  have hfunα : (fun (σ : Perm α) (i : Fin k) ↦ σ.cycleCount (i.val + 1)) = cycleVec k := by
+    ext σ i
+    exact (cycleVec_apply k σ i).symm
+  rw [hfunα, cyclePrefixLaw]
+  have _ : IsProbabilityMeasure ((uniformMeasure α).map (cycleVec k)) :=
+    (Measure.isProbabilityMeasure_map_iff (measurable_of_countable _).aemeasurable).mpr
+      inferInstance
+  have _ : IsProbabilityMeasure ((uniformMeasure (Fin n)).map (cycleVec k)) :=
+    (Measure.isProbabilityMeasure_map_iff (measurable_of_countable _).aemeasurable).mpr
+      inferInstance
   refine Measure.ext_of_singleton fun c ↦ ?_
-  have hmeas_α : Measurable (fun σ : Perm α ↦ fun i : Fin k ↦ σ.cycleCount (i.1 + 1)) :=
-    measurable_of_finite_singleton _
-  have hmeas_fin :
-      Measurable (fun σ : Perm (Fin n) ↦ fun i : Fin k ↦ σ.cycleCount (i.1 + 1)) :=
-    measurable_of_finite_singleton _
-  rw [cyclePrefixLaw_def, Measure.map_apply hmeas_α (measurableSet_singleton c),
-    Measure.map_apply hmeas_fin (measurableSet_singleton c)]
-  have hbij :
-      #((Finset.univ : Finset (Perm α)).filter
-          fun σ ↦ (fun i : Fin k ↦ σ.cycleCount (i.1 + 1)) = c) =
-        #((Finset.univ : Finset (Perm (Fin n))).filter
-          fun σ ↦ (fun i : Fin k ↦ σ.cycleCount (i.1 + 1)) = c) := by
-    let e := Fintype.equivFinOfCardEq hα
-    refine Finset.card_bij (fun σ _ ↦ e.permCongr σ) (fun σ hσ ↦ ?_)
-      (fun σ₁ _ σ₂ _ h ↦ e.permCongr.injective h) (fun τ hτ ↦ ?_)
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hσ ⊢
-      ext i
-      rw [cycleCount_permCongr]
-      exact congrFun hσ i
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hτ
-      refine ⟨e.symm.permCongr τ, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
-      · ext i
-        rw [cycleCount_permCongr]
-        exact congrFun hτ i
-      · ext x
-        simp
-  have hfin : ((Finset.univ.filter fun σ : Perm α ↦
-      (fun i : Fin k ↦ σ.cycleCount (i.1 + 1)) = c) : _root_.Set (Perm α)) =
-        (fun σ : Perm α ↦ fun i : Fin k ↦ σ.cycleCount (i.1 + 1)) ⁻¹' {c} := by
-    ext σ; simp
-  have hfin' : ((Finset.univ.filter fun σ : Perm (Fin n) ↦
-      (fun i : Fin k ↦ σ.cycleCount (i.1 + 1)) = c) : _root_.Set (Perm (Fin n))) =
-        (fun σ : Perm (Fin n) ↦ fun i : Fin k ↦ σ.cycleCount (i.1 + 1)) ⁻¹' {c} := by
-    ext σ; simp
-  rw [← ENNReal.ofReal_toReal (measure_ne_top (uniformMeasure α) _),
+  have hpreα : cycleVec k ⁻¹' {c} = {σ : Perm α | cycleVec k σ = c} := rfl
+  have hpref : cycleVec k ⁻¹' {c} = {σ : Perm (Fin n) | cycleVec k σ = c} := rfl
+  rw [Measure.map_apply (measurable_of_countable _) (measurableSet_singleton c),
+    Measure.map_apply (measurable_of_countable _) (measurableSet_singleton c),
+    hpreα, hpref, ← ENNReal.ofReal_toReal (measure_ne_top (uniformMeasure α) _),
     ← ENNReal.ofReal_toReal (measure_ne_top (uniformMeasure (Fin n)) _),
-    ← measureReal_def, ← measureReal_def, ← hfin, ← hfin',
-    uniformMeasure_real_finset, uniformMeasure_real_finset, hbij, hα, Fintype.card_fin]
+    ← measureReal_def, ← measureReal_def]
+  congr 1
+  by_cases hr : ∑ j : Fin k, (j.val + 1) * c j ≤ n
+  · rw [uniformMeasure_real_cycleVec_eq_of_le α (by omega),
+      uniformMeasure_real_cycleVec_eq_of_le (Fin n) (by rwa [Fintype.card_fin]),
+      hα, Fintype.card_fin]
+  · rw [uniformMeasure_real_cycleVec_eq_zero_of_lt α (by omega),
+      uniformMeasure_real_cycleVec_eq_zero_of_lt (Fin n) (by rw [Fintype.card_fin]; omega)]
 
 /-- The product of $k$ independent Poisson distributions with rates $1 / (i + 1)$ for
 $0 \le i < k$. -/
 @[expose] noncomputable def poissonCycleProduct (k : ℕ) : Measure (Fin k → ℕ) :=
-  Measure.pi fun i : Fin k ↦
-    ProbabilityTheory.poissonMeasure ⟨((i.1 : ℝ) + 1)⁻¹, by positivity⟩
+  poissonCycleMeasure k
 
 /-- Definitional unfolding of `Equiv.Perm.poissonCycleProduct`. -/
 theorem poissonCycleProduct_def (k : ℕ) :
     poissonCycleProduct k =
       Measure.pi fun i : Fin k ↦
-        ProbabilityTheory.poissonMeasure ⟨((i.1 : ℝ) + 1)⁻¹, by positivity⟩ :=
-  rfl
+        ProbabilityTheory.poissonMeasure ⟨((i.val : ℝ) + 1)⁻¹, by positivity⟩ := by
+  rw [poissonCycleProduct, poissonCycleMeasure_def]
+  congr 1
 
 /-- `poissonCycleProduct k` is a probability measure on `Fin k → ℕ`. -/
 instance instIsProbabilityMeasurePoissonCycleProduct (k : ℕ) :
     IsProbabilityMeasure (poissonCycleProduct k) := by
-  rw [poissonCycleProduct_def]
-  have _ : ∀ i : Fin k, IsProbabilityMeasure
-      (ProbabilityTheory.poissonMeasure ⟨((i.1 : ℝ) + 1)⁻¹, by positivity⟩) :=
-    fun i ↦ ProbabilityTheory.instIsProbabilityMeasureNatPoissonMeasure
-      ⟨((i.1 : ℝ) + 1)⁻¹, by positivity⟩
-  exact Measure.pi.instIsProbabilityMeasure _
+  rw [poissonCycleProduct]
+  infer_instance
 
 /-- Exact singleton mass of `poissonCycleProduct k` at $c : \mathrm{Fin}\ k \to \mathbb{N}$. -/
 @[simp, grind =]
 theorem poissonCycleProduct_real_singleton_eq (k : ℕ) (c : Fin k → ℕ) :
     (poissonCycleProduct k).real {c} =
       Real.exp (-(harmonic k : ℝ)) *
-        ∏ i : Fin k, ((((i.1 : ℝ) + 1) ^ c i) * ((c i).factorial : ℝ))⁻¹ := by
-  rw [poissonCycleProduct_def, poissonCycleProduct_real_singleton]
+        ∏ i : Fin k, ((((i.val : ℝ) + 1) ^ c i) * ((c i).factorial : ℝ))⁻¹ := by
+  rw [poissonCycleProduct, poissonCycleMeasure_real_singleton]
+  simp_rw [one_div]
 
 /-- Explicit monotone decreasing envelope bounding the total-variation distance between
 `cyclePrefixLaw n k` and `poissonCycleProduct k` as a function of $x = n / k$. -/
@@ -306,202 +288,54 @@ end TvBoundProperties
 
 section PoissonWeightLayers
 
-private def cycleWeight {k : ℕ} (c : Fin k → ℕ) : ℕ :=
-  ∑ i : Fin k, (i.1 + 1) * c i
-
-private lemma cycleWeight_le_finset_finite (k b : ℕ) :
-    ({c : Fin k → ℕ | cycleWeight c ≤ b} : _root_.Set (Fin k → ℕ)).Finite := by
-  have hfin : Finite {c : Fin k → ℕ // cycleWeight c ≤ b} :=
+private lemma cycleSum_le_finset_finite (k b : ℕ) :
+    ({c : Fin k → ℕ | cycleSum k c ≤ b} : _root_.Set (Fin k → ℕ)).Finite := by
+  have hfin : Finite {c : Fin k → ℕ // cycleSum k c ≤ b} :=
     Finite.of_injective
-      (fun (c : {c : Fin k → ℕ // cycleWeight c ≤ b}) (i : Fin k) ↦
-        (⟨c.1 i, by
-          have hmem : (i.1 + 1) * c.1 i ≤ cycleWeight c.1 :=
-            Finset.single_le_sum (f := fun j : Fin k ↦ (j.1 + 1) * c.1 j)
+      (fun (c : {c : Fin k → ℕ // cycleSum k c ≤ b}) (i : Fin k) ↦
+        (⟨c.val i, by
+          have hmem : (i.val + 1) * c.val i ≤ cycleSum k c.val := by
+            rw [cycleSum_def]
+            exact Finset.single_le_sum (f := fun j : Fin k ↦ (j.val + 1) * c.val j)
               (fun j _ ↦ Nat.zero_le _) (Finset.mem_univ i)
-          have h1 : c.1 i ≤ (i.1 + 1) * c.1 i := Nat.le_mul_of_pos_left _ (Nat.succ_pos _)
-          exact Nat.lt_succ_of_le (h1.trans (hmem.trans c.2))⟩ : Fin (b + 1)))
+          have h1 : c.val i ≤ (i.val + 1) * c.val i := Nat.le_mul_of_pos_left _ (Nat.succ_pos _)
+          exact Nat.lt_succ_of_le (h1.trans (hmem.trans c.property))⟩ : Fin (b + 1)))
       fun c₁ c₂ h ↦ Subtype.ext <| funext fun i ↦ congrArg Fin.val (congrFun h i)
   exact _root_.Set.finite_coe_iff.mp hfin
 
-private lemma cycleWeight_eq_finite (k s : ℕ) :
-    ({c : Fin k → ℕ | cycleWeight c = s} : _root_.Set (Fin k → ℕ)).Finite :=
-  (cycleWeight_le_finset_finite k s).subset fun _ hc ↦ le_of_eq hc
-
-private noncomputable def layerFinset (k s : ℕ) : Finset (Fin k → ℕ) :=
-  (cycleWeight_eq_finite k s).toFinset
-
-private lemma mem_layerFinset {k s : ℕ} {c : Fin k → ℕ} :
-    c ∈ layerFinset k s ↔ cycleWeight c = s := by
-  simp [layerFinset]
-
-private noncomputable def layerProb (k s : ℕ) : ℝ :=
-  (poissonCycleProduct k).real {c : Fin k → ℕ | cycleWeight c = s}
-
-private lemma layerProb_nonneg (k s : ℕ) : 0 ≤ layerProb k s :=
-  measureReal_nonneg
-
-private lemma layerProb_eq_sum (k s : ℕ) :
-    layerProb k s = ∑ c ∈ layerFinset k s, (poissonCycleProduct k).real {c} := by
-  have heq : {c : Fin k → ℕ | cycleWeight c = s} = (layerFinset k s : _root_.Set (Fin k → ℕ)) := by
-    ext c
-    exact mem_layerFinset.symm
-  rw [layerProb, heq,
-    ← MeasureTheory.sum_measureReal_singleton (μ := poissonCycleProduct k) (layerFinset k s)]
-
-private lemma mul_layerProb_eq_sum (k s : ℕ) :
-    (s : ℝ) * layerProb k s = ∑ j ∈ Finset.Icc 1 (min k s), layerProb k (s - j) := by
-  rcases Nat.eq_zero_or_pos s with rfl | hs
-  · simp
-  · rw [layerProb_eq_sum, Finset.mul_sum]
-    have hterm_eq :
-        ∑ c ∈ layerFinset k s, (s : ℝ) * (poissonCycleProduct k).real {c} =
-          ∑ c ∈ layerFinset k s,
-            ∑ i : Fin k, (((i.1 : ℝ) + 1) * (c i : ℝ)) * (poissonCycleProduct k).real {c} := by
-      refine Finset.sum_congr rfl fun c hc ↦ ?_
-      have hcw : (s : ℝ) = ∑ i : Fin k, ((i.1 : ℝ) + 1) * (c i : ℝ) := by
-        exact_mod_cast (mem_layerFinset.mp hc).symm
-      rw [hcw, Finset.sum_mul]
-    rw [hterm_eq, Finset.sum_comm]
-    have hinner : ∀ i : Fin k,
-        (∑ c ∈ layerFinset k s,
-            (((i.1 : ℝ) + 1) * (c i : ℝ)) * (poissonCycleProduct k).real {c}) =
-          if i.1 + 1 ≤ s then layerProb k (s - (i.1 + 1)) else 0 := by
-      intro i
-      split_ifs with his
-      · have hfilt :
-            ∑ c ∈ layerFinset k s,
-                (((i.1 : ℝ) + 1) * (c i : ℝ)) * (poissonCycleProduct k).real {c} =
-              ∑ c ∈ (layerFinset k s).filter (fun c ↦ 1 ≤ c i),
-                (((i.1 : ℝ) + 1) * (c i : ℝ)) * (poissonCycleProduct k).real {c} := by
-          rw [Finset.sum_filter]
-          refine Finset.sum_congr rfl fun c _ ↦ ?_
-          split_ifs with hc
-          · rfl
-          · have hc0 : c i = 0 := by omega
-            simp [hc0]
-        rw [hfilt, layerProb_eq_sum]
-        refine Finset.sum_bij (fun c _ ↦ Function.update c i (c i - 1))
-          (fun c hc ↦ ?_) (fun c₁ hc₁ c₂ hc₂ h ↦ ?_) (fun d hd ↦ ?_) (fun c hc ↦ ?_)
-        · obtain ⟨hc_mem, hci⟩ := Finset.mem_filter.mp hc
-          rw [mem_layerFinset] at hc_mem ⊢
-          have hsplit := Finset.add_sum_erase Finset.univ
-            (fun j : Fin k ↦ (j.1 + 1) * c j) (Finset.mem_univ i)
-          have hsplit' := Finset.add_sum_erase Finset.univ
-            (fun j : Fin k ↦ (j.1 + 1) * Function.update c i (c i - 1) j) (Finset.mem_univ i)
-          have hsum_er :
-              ∑ j ∈ Finset.univ.erase i, (j.1 + 1) * Function.update c i (c i - 1) j =
-                ∑ j ∈ Finset.univ.erase i, (j.1 + 1) * c j := by
-            refine Finset.sum_congr rfl fun j hj ↦ ?_
-            rw [Function.update_of_ne (Finset.mem_erase.mp hj).1]
-          dsimp only [cycleWeight] at hc_mem ⊢
-          rw [← hsplit', Function.update_self, hsum_er]
-          have hsub : (i.1 + 1) * c i = (i.1 + 1) * (c i - 1) + (i.1 + 1) := by
-            obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' hci
-            rw [hm, Nat.add_sub_cancel]
-            ring
-          omega
-        · obtain ⟨_, hc₁i⟩ := Finset.mem_filter.mp hc₁
-          obtain ⟨_, hc₂i⟩ := Finset.mem_filter.mp hc₂
-          ext j
-          rcases eq_or_ne j i with rfl | hji
-          · have h1 := congrFun h j
-            rw [Function.update_self, Function.update_self] at h1
-            omega
-          · have h1 := congrFun h j
-            rwa [Function.update_of_ne hji, Function.update_of_ne hji] at h1
-        · rw [mem_layerFinset] at hd
-          refine ⟨Function.update d i (d i + 1), Finset.mem_filter.mpr ⟨mem_layerFinset.mpr ?_, ?_⟩,
-            ?_⟩
-          · have hsplit := Finset.add_sum_erase Finset.univ
-              (fun j : Fin k ↦ (j.1 + 1) * d j) (Finset.mem_univ i)
-            have hsplit' := Finset.add_sum_erase Finset.univ
-              (fun j : Fin k ↦ (j.1 + 1) * Function.update d i (d i + 1) j) (Finset.mem_univ i)
-            have hsum_er :
-                ∑ j ∈ Finset.univ.erase i, (j.1 + 1) * Function.update d i (d i + 1) j =
-                  ∑ j ∈ Finset.univ.erase i, (j.1 + 1) * d j := by
-              refine Finset.sum_congr rfl fun j hj ↦ ?_
-              rw [Function.update_of_ne (Finset.mem_erase.mp hj).1]
-            dsimp only [cycleWeight] at hd ⊢
-            rw [← hsplit', Function.update_self, hsum_er]
-            have hadd : (i.1 + 1) * (d i + 1) = (i.1 + 1) * d i + (i.1 + 1) := by ring
-            omega
-          · simp
-          · ext j
-            rcases eq_or_ne j i with rfl | hji
-            · simp
-            · simp [Function.update_of_ne hji]
-        · obtain ⟨_, hci⟩ := Finset.mem_filter.mp hc
-          rw [poissonCycleProduct_real_singleton_eq, poissonCycleProduct_real_singleton_eq]
-          rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i),
-            ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i)]
-          have hprod_er :
-              ∏ j ∈ Finset.univ.erase i,
-                  ((((j.1 : ℝ) + 1) ^ c j) * ((c j).factorial : ℝ))⁻¹ =
-                ∏ j ∈ Finset.univ.erase i,
-                  ((((j.1 : ℝ) + 1) ^ Function.update c i (c i - 1) j) *
-                    ((Function.update c i (c i - 1) j).factorial : ℝ))⁻¹ := by
-            refine Finset.prod_congr rfl fun j hj ↦ ?_
-            rw [Function.update_of_ne (Finset.mem_erase.mp hj).1]
-          rw [← hprod_er, Function.update_self]
-          obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' hci
-          rw [hm, Nat.add_sub_cancel, pow_succ, Nat.factorial_succ]
-          push_cast
-          have h1 : (i.1 : ℝ) + 1 ≠ 0 := by positivity
-          have h2 : (m : ℝ) + 1 ≠ 0 := by positivity
-          have h3 : (m.factorial : ℝ) ≠ 0 := by positivity
-          have h4 : ((i.1 : ℝ) + 1) ^ m ≠ 0 := by positivity
-          field_simp
-      · refine Finset.sum_eq_zero fun c hc ↦ ?_
-        have hcw : cycleWeight c = s := mem_layerFinset.mp hc
-        have hmem : (i.1 + 1) * c i ≤ cycleWeight c := by
-          dsimp only [cycleWeight]
-          exact Finset.single_le_sum (f := fun j : Fin k ↦ (j.1 + 1) * c j)
-            (fun j _ ↦ Nat.zero_le _) (Finset.mem_univ i)
-        have hc0 : c i = 0 := by
-          by_contra hne
-          have hle : i.1 + 1 ≤ (i.1 + 1) * c i := Nat.le_mul_of_pos_right _ (Nat.pos_of_ne_zero hne)
-          omega
-        simp [hc0]
-    simp_rw [hinner]
-    rw [← Finset.sum_filter]
-    refine Finset.sum_bij (fun i _ ↦ i.1 + 1)
-      (fun i hi ↦ Finset.mem_Icc.mpr ⟨Nat.succ_pos _, le_min i.2 (Finset.mem_filter.mp hi).2⟩)
-      (fun i₁ _ i₂ _ h ↦ Fin.ext (by omega))
-      (fun j hj ↦ ?_) (fun _ _ ↦ rfl)
-    have hj' := Finset.mem_Icc.mp hj
-    have hj_lt : j - 1 < k := by have := le_trans hj'.2 (min_le_left _ _); omega
-    have hj_s : j - 1 + 1 ≤ s := by have := le_trans hj'.2 (min_le_right _ _); omega
-    refine ⟨⟨j - 1, hj_lt⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj_s⟩, ?_⟩
-    dsimp only
-    omega
+private lemma cycleSum_eq_finite (k s : ℕ) :
+    ({c : Fin k → ℕ | cycleSum k c = s} : _root_.Set (Fin k → ℕ)).Finite :=
+  (cycleSum_le_finset_finite k s).subset fun _ hc ↦ le_of_eq hc
 
 private lemma summable_layerProb_add (k a : ℕ) :
-    Summable (fun t : ℕ ↦ layerProb k (a + t)) ∧
-      ∑' t : ℕ, layerProb k (a + t) =
-        (poissonCycleProduct k).real {c : Fin k → ℕ | a ≤ cycleWeight c} := by
-  have hunion : {c : Fin k → ℕ | a ≤ cycleWeight c} =
-      ⋃ t : ℕ, {c : Fin k → ℕ | cycleWeight c = a + t} := by
+    Summable (fun t : ℕ ↦ (poissonCycleMeasure k).real {c : Fin k → ℕ | cycleSum k c = a + t}) ∧
+      ∑' t : ℕ, (poissonCycleMeasure k).real {c : Fin k → ℕ | cycleSum k c = a + t} =
+        (poissonCycleProduct k).real {c : Fin k → ℕ | a ≤ cycleSum k c} := by
+  have hunion : {c : Fin k → ℕ | a ≤ cycleSum k c} =
+      ⋃ t : ℕ, {c : Fin k → ℕ | cycleSum k c = a + t} := by
     ext c
     simp only [_root_.Set.mem_ofPred_eq, _root_.Set.mem_iUnion]
-    exact ⟨fun h ↦ ⟨cycleWeight c - a, by omega⟩, fun ⟨t, ht⟩ ↦ by omega⟩
+    exact ⟨fun h ↦ ⟨cycleSum k c - a, by omega⟩, fun ⟨t, ht⟩ ↦ by omega⟩
   have hdisj : Pairwise (Function.onFun _root_.Disjoint fun t : ℕ ↦
-      ({c : Fin k → ℕ | cycleWeight c = a + t} : _root_.Set (Fin k → ℕ))) := by
+      ({c : Fin k → ℕ | cycleSum k c = a + t} : _root_.Set (Fin k → ℕ))) := by
     intro t₁ t₂ hne
     rw [Function.onFun, _root_.Set.disjoint_left]
     intro c h1 h2
     simp only [_root_.Set.mem_ofPred_eq] at h1 h2
     exact hne (by omega)
   have hmeas_univ :
-      (poissonCycleProduct k) {c : Fin k → ℕ | a ≤ cycleWeight c} =
-        ∑' t : ℕ, (poissonCycleProduct k) {c : Fin k → ℕ | cycleWeight c = a + t} := by
+      (poissonCycleMeasure k) {c : Fin k → ℕ | a ≤ cycleSum k c} =
+        ∑' t : ℕ, (poissonCycleMeasure k) {c : Fin k → ℕ | cycleSum k c = a + t} := by
     rw [hunion]
-    exact measure_iUnion hdisj fun t ↦ (cycleWeight_eq_finite k (a + t)).measurableSet
-  have hsum : Summable (fun t : ℕ ↦ layerProb k (a + t)) :=
+    exact measure_iUnion hdisj fun t ↦ (cycleSum_eq_finite k (a + t)).measurableSet
+  have hsum : Summable
+      (fun t : ℕ ↦ (poissonCycleMeasure k).real {c : Fin k → ℕ | cycleSum k c = a + t}) :=
     ENNReal.summable_toReal (hmeas_univ ▸ measure_ne_top _ _)
   refine ⟨hsum, ?_⟩
   have hreal := congrArg ENNReal.toReal hmeas_univ
   rw [← measureReal_def,
-    ENNReal.tsum_toReal_eq (fun t ↦ measure_ne_top (poissonCycleProduct k) _)] at hreal
+    ENNReal.tsum_toReal_eq (fun t ↦ measure_ne_top (poissonCycleMeasure k) _)] at hreal
+  rw [poissonCycleProduct]
   exact hreal.symm
 
 private lemma tsum_finset_sum_of_summable {ι : Type*} (s : Finset ι) (f : ι → ℕ → ℝ)
@@ -518,35 +352,51 @@ private lemma tsum_finset_sum_of_summable {ι : Type*} (s : Finset ι) (f : ι �
     rw [hfa.tsum_add hsum_s, ih hfs]
 
 private noncomputable def tailProb (k r : ℕ) : ℝ :=
-  (poissonCycleProduct k).real {c : Fin k → ℕ | r ≤ cycleWeight c}
+  (poissonCycleProduct k).real {c : Fin k → ℕ | r ≤ cycleSum k c}
 
 private lemma mul_tailProb_le {k r : ℕ} (hk : 1 ≤ k) (hr : k ≤ r) :
     (r : ℝ) * tailProb k r ≤ (k : ℝ) * tailProb k (r - k) := by
   have hsum_r := (summable_layerProb_add k r).1
-  have htsum_r : tailProb k r = ∑' t : ℕ, layerProb k (r + t) :=
+  have htsum_r :
+      tailProb k r =
+        ∑' t : ℕ, (poissonCycleMeasure k).real {c : Fin k → ℕ | cycleSum k c = r + t} :=
     (summable_layerProb_add k r).2.symm
   have hpoint : ∀ t : ℕ,
-      (r : ℝ) * layerProb k (r + t) ≤ ∑ j ∈ Finset.Icc 1 k, layerProb k ((r - j) + t) := by
+      (r : ℝ) * (poissonCycleMeasure k).real {c : Fin k → ℕ | cycleSum k c = r + t} ≤
+        ∑ j ∈ Finset.Icc 1 k,
+          (poissonCycleMeasure k).real {c : Fin k → ℕ | cycleSum k c = (r - j) + t} := by
     intro t
-    have hle1 : (r : ℝ) * layerProb k (r + t) ≤ ((r + t : ℕ) : ℝ) * layerProb k (r + t) :=
-      mul_le_mul_of_nonneg_right (by exact_mod_cast (by omega : r ≤ r + t))
-        (layerProb_nonneg k (r + t))
-    rw [mul_layerProb_eq_sum] at hle1
+    have hle1 :
+        (r : ℝ) * (poissonCycleMeasure k).real {c : Fin k → ℕ | cycleSum k c = r + t} ≤
+          ((r + t : ℕ) : ℝ) *
+            (poissonCycleMeasure k).real {c : Fin k → ℕ | cycleSum k c = r + t} :=
+      mul_le_mul_of_nonneg_right (by exact_mod_cast (by omega : r ≤ r + t)) measureReal_nonneg
+    rw [mul_poissonCycleMeasure_real_cycleSum_eq k (r + t)] at hle1
     have hsub : Finset.Icc 1 (min k (r + t)) ⊆ Finset.Icc 1 k :=
       Finset.Icc_subset_Icc_right (min_le_left _ _)
-    have hle2 : ∑ j ∈ Finset.Icc 1 (min k (r + t)), layerProb k (r + t - j) ≤
-        ∑ j ∈ Finset.Icc 1 k, layerProb k (r + t - j) :=
-      Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ ↦ layerProb_nonneg _ _
-    have heq : ∑ j ∈ Finset.Icc 1 k, layerProb k (r + t - j) =
-        ∑ j ∈ Finset.Icc 1 k, layerProb k ((r - j) + t) := by
+    have hle2 :
+        ∑ j ∈ Finset.Icc 1 (min k (r + t)),
+            (poissonCycleMeasure k).real {c : Fin k → ℕ | cycleSum k c = r + t - j} ≤
+          ∑ j ∈ Finset.Icc 1 k,
+            (poissonCycleMeasure k).real {c : Fin k → ℕ | cycleSum k c = r + t - j} :=
+      Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ ↦ measureReal_nonneg
+    have heq :
+        ∑ j ∈ Finset.Icc 1 k,
+            (poissonCycleMeasure k).real {c : Fin k → ℕ | cycleSum k c = r + t - j} =
+          ∑ j ∈ Finset.Icc 1 k,
+            (poissonCycleMeasure k).real {c : Fin k → ℕ | cycleSum k c = (r - j) + t} := by
       refine Finset.sum_congr rfl fun j hj ↦ ?_
       have hj' := (Finset.mem_Icc.mp hj).2
       rw [show r + t - j = (r - j) + t by omega]
     exact (hle1.trans hle2).trans_eq heq
-  have hsum_lhs : Summable (fun t : ℕ ↦ (r : ℝ) * layerProb k (r + t)) := hsum_r.mul_left _
-  have hsum_j : ∀ j ∈ Finset.Icc 1 k, Summable (fun t : ℕ ↦ layerProb k ((r - j) + t)) :=
+  have hsum_lhs : Summable fun t : ℕ ↦
+      (r : ℝ) * (poissonCycleMeasure k).real {c : Fin k → ℕ | cycleSum k c = r + t} :=
+    hsum_r.mul_left _
+  have hsum_j : ∀ j ∈ Finset.Icc 1 k, Summable fun t : ℕ ↦
+      (poissonCycleMeasure k).real {c : Fin k → ℕ | cycleSum k c = (r - j) + t} :=
     fun j _ ↦ (summable_layerProb_add k (r - j)).1
-  have hsum_rhs : Summable (fun t : ℕ ↦ ∑ j ∈ Finset.Icc 1 k, layerProb k ((r - j) + t)) :=
+  have hsum_rhs : Summable fun t : ℕ ↦ ∑ j ∈ Finset.Icc 1 k,
+      (poissonCycleMeasure k).real {c : Fin k → ℕ | cycleSum k c = (r - j) + t} :=
     summable_sum hsum_j
   have htsum_le : (r : ℝ) * tailProb k r ≤
       ∑ j ∈ Finset.Icc 1 k, tailProb k (r - j) := by
@@ -599,15 +449,16 @@ private lemma tailProb_mul_le_factorial_inv {k : ℕ} (hk : 1 ≤ k) (m : ℕ) :
 `poissonCycleProduct k`:
 $\mathbb{P}\bigl(\sum_{i=0}^{k-1} (i + 1) C_i \ge a\bigr) \le \lfloor a / k \rfloor!^{-1}$. -/
 theorem probReal_poissonCycleProduct_ge_le (a k : ℕ) :
-    (poissonCycleProduct k).real {c : Fin k → ℕ | a ≤ ∑ i : Fin k, (i.1 + 1) * c i} ≤
+    (poissonCycleProduct k).real {c : Fin k → ℕ | a ≤ ∑ i : Fin k, (i.val + 1) * c i} ≤
       ((a / k).factorial : ℝ)⁻¹ := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · rw [Nat.div_zero, Nat.factorial_zero, Nat.cast_one, inv_one]
     exact measureReal_le_one
-  · have hmono : (poissonCycleProduct k).real {c : Fin k → ℕ | a ≤ ∑ i : Fin k, (i.1 + 1) * c i} ≤
+  · have hmono : (poissonCycleProduct k).real {c : Fin k → ℕ | a ≤ ∑ i : Fin k, (i.val + 1) * c i} ≤
         tailProb k ((a / k) * k) := by
       refine measureReal_mono (fun c hc ↦ ?_)
       simp only [_root_.Set.mem_ofPred_eq] at hc ⊢
+      rw [cycleSum_def]
       exact (Nat.div_mul_le_self a k).trans hc
     exact hmono.trans (tailProb_mul_le_factorial_inv hk (a / k))
 
@@ -615,11 +466,11 @@ theorem probReal_poissonCycleProduct_ge_le (a k : ℕ) :
 theorem sum_poissonCycleProduct_real_weight_Icc_le (a b k : ℕ) :
     (poissonCycleProduct k).real
         {c : Fin k → ℕ |
-          a ≤ ∑ i : Fin k, (i.1 + 1) * c i ∧ ∑ i : Fin k, (i.1 + 1) * c i ≤ b} ≤
+          a ≤ ∑ i : Fin k, (i.val + 1) * c i ∧ ∑ i : Fin k, (i.val + 1) * c i ≤ b} ≤
       ((a / k).factorial : ℝ)⁻¹ := by
   have hmono : (poissonCycleProduct k).real
-      {c : Fin k → ℕ | a ≤ ∑ i : Fin k, (i.1 + 1) * c i ∧ ∑ i : Fin k, (i.1 + 1) * c i ≤ b} ≤
-      (poissonCycleProduct k).real {c : Fin k → ℕ | a ≤ ∑ i : Fin k, (i.1 + 1) * c i} :=
+      {c : Fin k → ℕ | a ≤ ∑ i : Fin k, (i.val + 1) * c i ∧ ∑ i : Fin k, (i.val + 1) * c i ≤ b} ≤
+      (poissonCycleProduct k).real {c : Fin k → ℕ | a ≤ ∑ i : Fin k, (i.val + 1) * c i} :=
     measureReal_mono (fun _ hc ↦ hc.1)
   exact hmono.trans (probReal_poissonCycleProduct_ge_le a k)
 
@@ -632,18 +483,18 @@ private lemma cyclePrefixLaw_real_singleton_eq_mul (n k : ℕ)
     (c : Fin k → ℕ) :
     (cyclePrefixLaw n k).real {c} =
       (poissonCycleProduct k).real {c} *
-        if ∑ i : Fin k, (i.1 + 1) * c i ≤ n then
+        if ∑ i : Fin k, (i.val + 1) * c i ≤ n then
           Real.exp (harmonic k : ℝ) *
-            avoidCyclesProb (n - ∑ i : Fin k, (i.1 + 1) * c i) k
+            avoidCyclesProb (n - ∑ i : Fin k, (i.val + 1) * c i) k
         else 0 := by
   rw [cyclePrefixLaw_real_singleton, poissonCycleProduct_real_singleton_eq]
   split_ifs with hS
   · calc
-      (∏ i : Fin k, ((((i.1 : ℝ) + 1) ^ c i) * ((c i).factorial : ℝ))⁻¹) *
-          avoidCyclesProb (n - ∑ i : Fin k, (i.1 + 1) * c i) k
+      (∏ i : Fin k, ((((i.val : ℝ) + 1) ^ c i) * ((c i).factorial : ℝ))⁻¹) *
+          avoidCyclesProb (n - ∑ i : Fin k, (i.val + 1) * c i) k
           = (Real.exp (-(harmonic k : ℝ)) * Real.exp (harmonic k : ℝ)) *
-              ((∏ i : Fin k, ((((i.1 : ℝ) + 1) ^ c i) * ((c i).factorial : ℝ))⁻¹) *
-                avoidCyclesProb (n - ∑ i : Fin k, (i.1 + 1) * c i) k) := by
+              ((∏ i : Fin k, ((((i.val : ℝ) + 1) ^ c i) * ((c i).factorial : ℝ))⁻¹) *
+                avoidCyclesProb (n - ∑ i : Fin k, (i.val + 1) * c i) k) := by
             rw [← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul]
       _ = _ := by ring
   · rw [mul_zero]
@@ -675,8 +526,8 @@ private lemma tvDist_cyclePrefixLaw_le_of_four_le {n k : ℕ}
   have hn_pos : 1 ≤ n := by
     have : 4 * k ≤ M * k := Nat.mul_le_mul_right k hM
     omega
-  set F_n : Finset (Fin k → ℕ) := (cycleWeight_le_finset_finite k n).toFinset
-  have hmem_Fn : ∀ c : Fin k → ℕ, c ∈ F_n ↔ cycleWeight c ≤ n := fun c ↦ by simp [F_n]
+  set F_n : Finset (Fin k → ℕ) := (cycleSum_le_finset_finite k n).toFinset
+  have hmem_Fn : ∀ c : Fin k → ℕ, c ∈ F_n ↔ cycleSum k c ≤ n := fun c ↦ by simp [F_n]
   have hsum_diff :
       Summable (fun c : Fin k → ℕ ↦
         |(cyclePrefixLaw n k).real {c} - (poissonCycleProduct k).real {c}|) :=
@@ -689,63 +540,64 @@ private lemma tvDist_cyclePrefixLaw_le_of_four_le {n k : ℕ}
   have hfac_pos : (0 : ℝ) < ((M - 2).factorial : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos _)
   have hA3 :
       (∑' c : ↥(F_n : _root_.Set (Fin k → ℕ))ᶜ,
-          |(cyclePrefixLaw n k).real {c.1} - (poissonCycleProduct k).real {c.1}|) ≤
+          |(cyclePrefixLaw n k).real {c.val} - (poissonCycleProduct k).real {c.val}|) ≤
         1 * (2 : ℝ) ^ (M - 2) / ((M - 2).factorial : ℝ) := by
     have heq_p :
         (fun c : ↥(F_n : _root_.Set (Fin k → ℕ))ᶜ ↦
-            |(cyclePrefixLaw n k).real {c.1} - (poissonCycleProduct k).real {c.1}|) =
-          fun c : ↥(F_n : _root_.Set (Fin k → ℕ))ᶜ ↦ (poissonCycleProduct k).real {c.1} := by
+            |(cyclePrefixLaw n k).real {c.val} - (poissonCycleProduct k).real {c.val}|) =
+          fun c : ↥(F_n : _root_.Set (Fin k → ℕ))ᶜ ↦ (poissonCycleProduct k).real {c.val} := by
       ext c
-      have hc_not : ¬ cycleWeight c.1 ≤ n := by
-        simpa [F_n] using c.2
+      have hc_not : ¬ cycleSum k c.val ≤ n := by
+        simpa [F_n] using c.property
       rw [cyclePrefixLaw_real_singleton]
-      change |(if cycleWeight c.1 ≤ n then _ else 0) - (poissonCycleProduct k).real {c.1}| = _
+      simp_rw [← cycleSum_def]
       rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hc_not), zero_sub, abs_neg,
         abs_of_nonneg measureReal_nonneg]
     rw [heq_p]
     have hcompl_eq :
-        (F_n : _root_.Set (Fin k → ℕ))ᶜ = {c : Fin k → ℕ | n + 1 ≤ cycleWeight c} := by
+        (F_n : _root_.Set (Fin k → ℕ))ᶜ = {c : Fin k → ℕ | n + 1 ≤ cycleSum k c} := by
       ext c
       simp only [_root_.Set.mem_compl_iff, Finset.mem_coe, hmem_Fn, _root_.Set.mem_ofPred_eq]
       omega
     have hreal_compl :
-        (∑' c : ↥(F_n : _root_.Set (Fin k → ℕ))ᶜ, (poissonCycleProduct k).real {c.1}) =
-          (poissonCycleProduct k).real {c : Fin k → ℕ | n + 1 ≤ cycleWeight c} := by
+        (∑' c : ↥(F_n : _root_.Set (Fin k → ℕ))ᶜ, (poissonCycleProduct k).real {c.val}) =
+          (poissonCycleProduct k).real {c : Fin k → ℕ | n + 1 ≤ cycleSum k c} := by
       rw [← measureReal_eq_tsum_subtype_singleton, hcompl_eq]
     rw [hreal_compl]
     have hb := probReal_poissonCycleProduct_ge_le (n + 1) k
+    simp_rw [← cycleSum_def] at hb
     have hdiv_ge : M ≤ (n + 1) / k := Nat.div_le_div_right (by omega)
     have hfac_ge' : ((M - 2).factorial : ℝ) ≤ (((n + 1) / k).factorial : ℝ) :=
       Nat.cast_le.mpr (Nat.factorial_le (by omega))
     calc
-      (poissonCycleProduct k).real {c : Fin k → ℕ | n + 1 ≤ cycleWeight c}
+      (poissonCycleProduct k).real {c : Fin k → ℕ | n + 1 ≤ cycleSum k c}
           ≤ (((n + 1) / k).factorial : ℝ)⁻¹ := hb
       _ ≤ ((M - 2).factorial : ℝ)⁻¹ := inv_anti₀ hfac_pos hfac_ge'
       _ = 1 / ((M - 2).factorial : ℝ) := (one_div _).symm
       _ ≤ 1 * (2 : ℝ) ^ (M - 2) / ((M - 2).factorial : ℝ) := by
           rw [one_mul]
           exact div_le_div_of_nonneg_right hpow_ge_one hfac_pos.le
-  set F2 := F_n.filter (fun c ↦ cycleWeight c = n)
-  set F1 := F_n.filter (fun c ↦ n - 2 * k ≤ cycleWeight c ∧ cycleWeight c < n)
-  set F0 := F_n.filter (fun c ↦ cycleWeight c < n - 2 * k)
+  set F2 := F_n.filter (fun c ↦ cycleSum k c = n)
+  set F1 := F_n.filter (fun c ↦ n - 2 * k ≤ cycleSum k c ∧ cycleSum k c < n)
+  set F0 := F_n.filter (fun c ↦ cycleSum k c < n - 2 * k)
   have hsplit_Fn :
       (∑ c ∈ F_n, |(cyclePrefixLaw n k).real {c} - (poissonCycleProduct k).real {c}|) =
         (∑ c ∈ F0, |(cyclePrefixLaw n k).real {c} - (poissonCycleProduct k).real {c}|) +
           (∑ c ∈ F1, |(cyclePrefixLaw n k).real {c} - (poissonCycleProduct k).real {c}|) +
           (∑ c ∈ F2, |(cyclePrefixLaw n k).real {c} - (poissonCycleProduct k).real {c}|) := by
-    have h1 := (Finset.sum_filter_add_sum_filter_not F_n (fun c ↦ cycleWeight c = n)
+    have h1 := (Finset.sum_filter_add_sum_filter_not F_n (fun c ↦ cycleSum k c = n)
       (fun c ↦ |(cyclePrefixLaw n k).real {c} - (poissonCycleProduct k).real {c}|)).symm
     have h2 := (Finset.sum_filter_add_sum_filter_not
-      (F_n.filter (fun c ↦ ¬ cycleWeight c = n))
-      (fun c ↦ n - 2 * k ≤ cycleWeight c)
+      (F_n.filter (fun c ↦ ¬ cycleSum k c = n))
+      (fun c ↦ n - 2 * k ≤ cycleSum k c)
       (fun c ↦ |(cyclePrefixLaw n k).real {c} - (poissonCycleProduct k).real {c}|)).symm
-    have heq1 : (F_n.filter (fun c ↦ ¬ cycleWeight c = n)).filter
-        (fun c ↦ n - 2 * k ≤ cycleWeight c) = F1 := by
+    have heq1 : (F_n.filter (fun c ↦ ¬ cycleSum k c = n)).filter
+        (fun c ↦ n - 2 * k ≤ cycleSum k c) = F1 := by
       ext c
       simp only [Finset.mem_filter, hmem_Fn, F1]
       omega
-    have heq0 : (F_n.filter (fun c ↦ ¬ cycleWeight c = n)).filter
-        (fun c ↦ ¬ n - 2 * k ≤ cycleWeight c) = F0 := by
+    have heq0 : (F_n.filter (fun c ↦ ¬ cycleSum k c = n)).filter
+        (fun c ↦ ¬ n - 2 * k ≤ cycleSum k c) = F0 := by
       ext c
       simp only [Finset.mem_filter, hmem_Fn, F0]
       omega
@@ -758,12 +610,9 @@ private lemma tvDist_cyclePrefixLaw_le_of_four_le {n k : ℕ}
         |(cyclePrefixLaw n k).real {c} - (poissonCycleProduct k).real {c}| ≤
           Real.exp (harmonic k : ℝ) * (poissonCycleProduct k).real {c} := by
       intro c hc
-      have hcw : cycleWeight c = n := (Finset.mem_filter.mp hc).2
+      have hcw : cycleSum k c = n := (Finset.mem_filter.mp hc).2
       rw [cyclePrefixLaw_real_singleton_eq_mul]
-      change |(poissonCycleProduct k).real {c} *
-          (if cycleWeight c ≤ n then
-            Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - cycleWeight c) k else 0) -
-          (poissonCycleProduct k).real {c}| ≤ _
+      simp_rw [← cycleSum_def]
       rw [ite_eq_left_iff.mpr (fun h ↦ absurd hcw.le h), hcw, Nat.sub_self, avoidCyclesProb_zero,
         mul_one]
       have hharm_nn : (0 : ℚ) ≤ harmonic k :=
@@ -780,20 +629,23 @@ private lemma tvDist_cyclePrefixLaw_le_of_four_le {n k : ℕ}
           (Real.exp (harmonic k : ℝ) - 1) * (poissonCycleProduct k).real {c} := by ring
       rw [hfact, abs_of_nonneg (mul_nonneg hsub_nonneg measureReal_nonneg)]
       exact mul_le_mul_of_nonneg_right (by linarith) measureReal_nonneg
-    have hF2_eq : F2 = layerFinset k n := by
+    have hF2_set : (F2 : _root_.Set (Fin k → ℕ)) = {c : Fin k → ℕ | cycleSum k c = n} := by
       ext c
-      simp only [F2, Finset.mem_filter, hmem_Fn, mem_layerFinset]
+      simp only [F2, Finset.mem_coe, Finset.mem_filter, hmem_Fn, _root_.Set.mem_ofPred_eq]
       exact ⟨fun h ↦ h.2, fun h ↦ ⟨h.le, h⟩⟩
-    have hsum_F2 : (∑ c ∈ F2, (poissonCycleProduct k).real {c}) = layerProb k n := by
-      rw [hF2_eq, ← layerProb_eq_sum]
-    have hlayer_n : layerProb k n ≤ (n : ℝ)⁻¹ * ((M - 1).factorial : ℝ)⁻¹ := by
+    have hsum_F2 : (∑ c ∈ F2, (poissonCycleProduct k).real {c}) =
+        (poissonCycleMeasure k).real {c : Fin k → ℕ | cycleSum k c = n} := by
+      rw [MeasureTheory.sum_measureReal_singleton (μ := poissonCycleProduct k) F2, hF2_set,
+        poissonCycleProduct]
+    have hlayer_n : (poissonCycleMeasure k).real {c : Fin k → ℕ | cycleSum k c = n} ≤
+        (n : ℝ)⁻¹ * ((M - 1).factorial : ℝ)⁻¹ := by
       have hkn : k ≤ n := by
         have : 1 * k ≤ M * k := Nat.mul_le_mul_right k (by omega)
         omega
-      have hrec := mul_layerProb_eq_sum k n
+      have hrec := mul_poissonCycleMeasure_real_cycleSum_eq k n
       rw [min_eq_left hkn] at hrec
       have hdisj : (Finset.Icc 1 k : _root_.Set ℕ).PairwiseDisjoint
-          fun j ↦ {c : Fin k → ℕ | cycleWeight c = n - j} := by
+          fun j ↦ {c : Fin k → ℕ | cycleSum k c = n - j} := by
         intro j₁ hj₁ j₂ hj₂ hne
         rw [Function.onFun, _root_.Set.disjoint_left]
         intro c hc₁ hc₂
@@ -801,20 +653,23 @@ private lemma tvDist_cyclePrefixLaw_le_of_four_le {n k : ℕ}
         have hj₂' := Finset.mem_Icc.mp hj₂
         simp only [_root_.Set.mem_ofPred_eq] at hc₁ hc₂
         omega
-      have hbi : ∑ j ∈ Finset.Icc 1 k, layerProb k (n - j) =
-          (poissonCycleProduct k).real (⋃ j ∈ Finset.Icc 1 k,
-            {c : Fin k → ℕ | cycleWeight c = n - j}) := by
+      have hbi :
+          ∑ j ∈ Finset.Icc 1 k,
+              (poissonCycleMeasure k).real {c : Fin k → ℕ | cycleSum k c = n - j} =
+            (poissonCycleMeasure k).real (⋃ j ∈ Finset.Icc 1 k,
+              {c : Fin k → ℕ | cycleSum k c = n - j}) := by
         refine (MeasureTheory.measureReal_biUnion_finset hdisj
-          (fun j _ ↦ (cycleWeight_eq_finite k (n - j)).measurableSet)).symm
+          (fun j _ ↦ (cycleSum_eq_finite k (n - j)).measurableSet)).symm
       have hsub_nk :
-          (⋃ j ∈ Finset.Icc 1 k, {c : Fin k → ℕ | cycleWeight c = n - j}) ⊆
-            {c : Fin k → ℕ | n - k ≤ cycleWeight c} := by
+          (⋃ j ∈ Finset.Icc 1 k, {c : Fin k → ℕ | cycleSum k c = n - j}) ⊆
+            {c : Fin k → ℕ | n - k ≤ cycleSum k c} := by
         intro c hc
         simp only [_root_.Set.mem_iUnion, _root_.Set.mem_ofPred_eq] at hc ⊢
         obtain ⟨j, hj, hcw⟩ := hc
         have hj' := Finset.mem_Icc.mp hj
         omega
       have htail := probReal_poissonCycleProduct_ge_le (n - k) k
+      rw [poissonCycleProduct] at htail
       have hdiv_nk : (n - k) / k = M - 1 := by
         refine Nat.le_antisymm (Nat.lt_succ_iff.mp ((Nat.div_lt_iff_lt_mul hk).mpr ?_))
           ((Nat.le_div_iff_mul_le hk).mpr ?_)
@@ -824,9 +679,11 @@ private lemma tvDist_cyclePrefixLaw_le_of_four_le {n k : ℕ}
         · rw [Nat.sub_one_mul]
           omega
       rw [hdiv_nk] at htail
-      have hsum_le : (n : ℝ) * layerProb k n ≤ ((M - 1).factorial : ℝ)⁻¹ := by
+      have hsum_le :
+          (n : ℝ) * (poissonCycleMeasure k).real {c : Fin k → ℕ | cycleSum k c = n} ≤
+            ((M - 1).factorial : ℝ)⁻¹ := by
         rw [hrec, hbi]
-        exact (measureReal_mono hsub_nk).trans htail
+        exact (measureReal_mono hsub_nk).trans (by simpa [cycleSum_def] using htail)
       have hn0 : (0 : ℝ) < (n : ℝ) := by positivity
       rw [inv_mul_eq_div, le_div_iff₀' hn0]
       nlinarith
@@ -851,9 +708,11 @@ private lemma tvDist_cyclePrefixLaw_le_of_four_le {n k : ℕ}
       ∑ c ∈ F2, |(cyclePrefixLaw n k).real {c} - (poissonCycleProduct k).real {c}|
           ≤ ∑ c ∈ F2, Real.exp (harmonic k : ℝ) * (poissonCycleProduct k).real {c} :=
             Finset.sum_le_sum hterm2
-      _ = Real.exp (harmonic k : ℝ) * layerProb k n := by rw [← Finset.mul_sum, hsum_F2]
+      _ = Real.exp (harmonic k : ℝ) *
+            (poissonCycleMeasure k).real {c : Fin k → ℕ | cycleSum k c = n} := by
+            rw [← Finset.mul_sum, hsum_F2]
       _ ≤ (3 * (k : ℝ)) * ((n : ℝ)⁻¹ * ((M - 1).factorial : ℝ)⁻¹) :=
-            mul_le_mul hexp_le hlayer_n (layerProb_nonneg k n) (by positivity)
+            mul_le_mul hexp_le hlayer_n measureReal_nonneg (by positivity)
       _ = 3 * ((k : ℝ) / (n : ℝ)) * ((M - 1).factorial : ℝ)⁻¹ := by ring
       _ ≤ 3 * (M : ℝ)⁻¹ * ((M - 1).factorial : ℝ)⁻¹ := by
             refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hkn_div (by positivity))
@@ -878,22 +737,19 @@ private lemma tvDist_cyclePrefixLaw_le_of_four_le {n k : ℕ}
       intro c hc
       obtain ⟨_, hc_lo, hc_hi⟩ := Finset.mem_filter.mp hc
       rw [cyclePrefixLaw_real_singleton_eq_mul]
-      change |(poissonCycleProduct k).real {c} *
-          (if cycleWeight c ≤ n then
-            Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - cycleWeight c) k else 0) -
-          (poissonCycleProduct k).real {c}| ≤ _
+      simp_rw [← cycleSum_def]
       rw [ite_eq_left_iff.mpr (fun h ↦ absurd hc_hi.le h)]
-      have hfactor : Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - cycleWeight c) k ≤ 3 := by
-        rcases le_or_gt (n - cycleWeight c) k with hle | hgt
+      have hfactor : Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - cycleSum k c) k ≤ 3 := by
+        rcases le_or_gt (n - cycleSum k c) k with hle | hgt
         · rw [avoidCyclesProb_eq_zero_of_pos_of_le (by omega) hle, mul_zero]
           norm_num
         · rw [avoidCyclesProb_eq_inv_of_le_two_mul_add_one hgt (by omega)]
           have hexp_le := exp_harmonic_le_three_mul hk
-          have hinv_le : ((n - cycleWeight c : ℕ) : ℝ)⁻¹ ≤ ((k : ℝ) + 1)⁻¹ := by
+          have hinv_le : ((n - cycleSum k c : ℕ) : ℝ)⁻¹ ≤ ((k : ℝ) + 1)⁻¹ := by
             refine inv_anti₀ (by positivity) ?_
-            exact_mod_cast (by omega : k + 1 ≤ n - cycleWeight c)
+            exact_mod_cast (by omega : k + 1 ≤ n - cycleSum k c)
           calc
-            Real.exp (harmonic k : ℝ) * ((n - cycleWeight c : ℕ) : ℝ)⁻¹
+            Real.exp (harmonic k : ℝ) * ((n - cycleSum k c : ℕ) : ℝ)⁻¹
                 ≤ (3 * (k : ℝ)) * ((k : ℝ) + 1)⁻¹ :=
                   mul_le_mul hexp_le hinv_le (by positivity) (by positivity)
             _ ≤ (3 * ((k : ℝ) + 1)) * ((k : ℝ) + 1)⁻¹ := by
@@ -901,30 +757,31 @@ private lemma tvDist_cyclePrefixLaw_le_of_four_le {n k : ℕ}
             _ = 3 := by
                   have hk1 : (k : ℝ) + 1 ≠ 0 := by positivity
                   field_simp
-      have hpos_f : 0 ≤ Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - cycleWeight c) k :=
+      have hpos_f : 0 ≤ Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - cycleSum k c) k :=
         mul_nonneg (Real.exp_pos _).le (avoidCyclesProb_nonneg _ _)
-      have habs_f : |Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - cycleWeight c) k - 1| ≤ 2 :=
+      have habs_f : |Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - cycleSum k c) k - 1| ≤ 2 :=
         abs_le.mpr ⟨by linarith, by linarith⟩
       have hmul_abs :
           |(poissonCycleProduct k).real {c} *
-              (Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - cycleWeight c) k) -
+              (Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - cycleSum k c) k) -
             (poissonCycleProduct k).real {c}| =
             (poissonCycleProduct k).real {c} *
-              |Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - cycleWeight c) k - 1| := by
+              |Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - cycleSum k c) k - 1| := by
         rw [show (poissonCycleProduct k).real {c} *
-              (Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - cycleWeight c) k) -
+              (Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - cycleSum k c) k) -
             (poissonCycleProduct k).real {c} =
           (poissonCycleProduct k).real {c} *
-            (Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - cycleWeight c) k - 1) by ring,
+            (Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - cycleSum k c) k - 1) by ring,
           abs_mul, abs_of_nonneg measureReal_nonneg]
       rw [hmul_abs, mul_comm 2 _]
       exact mul_le_mul_of_nonneg_left habs_f measureReal_nonneg
     have hsum_F1 : (∑ c ∈ F1, (poissonCycleProduct k).real {c}) ≤
-        (poissonCycleProduct k).real {c : Fin k → ℕ | n - 2 * k ≤ cycleWeight c} := by
+        (poissonCycleProduct k).real {c : Fin k → ℕ | n - 2 * k ≤ cycleSum k c} := by
       rw [MeasureTheory.sum_measureReal_singleton (μ := poissonCycleProduct k) F1]
       refine measureReal_mono fun c hc ↦ ?_
       exact (Finset.mem_filter.mp (Finset.mem_coe.mp hc)).2.1
     have htail1 := probReal_poissonCycleProduct_ge_le (n - 2 * k) k
+    simp_rw [← cycleSum_def] at htail1
     have hdiv_n2k : (n - 2 * k) / k = M - 2 := by
       have h2k_le_M : 2 * k ≤ M * k := Nat.mul_le_mul_right k (by omega : 2 ≤ M)
       refine Nat.le_antisymm (Nat.lt_succ_iff.mp ((Nat.div_lt_iff_lt_mul hk).mpr ?_))
@@ -950,25 +807,25 @@ private lemma tvDist_cyclePrefixLaw_le_of_four_le {n k : ℕ}
       (∑ c ∈ F0, |(cyclePrefixLaw n k).real {c} - (poissonCycleProduct k).real {c}|) ≤
         6 * (2 : ℝ) ^ (M - 2) / ((M - 2).factorial : ℝ) := by
     let J : ℕ → Finset (Fin k → ℕ) := fun j ↦
-      F0.filter (fun c ↦ j * k ≤ cycleWeight c ∧ cycleWeight c ≤ (j + 1) * k - 1)
+      F0.filter (fun c ↦ j * k ≤ cycleSum k c ∧ cycleSum k c ≤ (j + 1) * k - 1)
     have hF0_sub : F0 ⊆ (Finset.range (M - 1)).biUnion J := by
       intro c hc
-      have hc_lt : cycleWeight c < n - 2 * k := (Finset.mem_filter.mp hc).2
-      have hc_lt' : cycleWeight c < (M - 1) * k := by
+      have hc_lt : cycleSum k c < n - 2 * k := (Finset.mem_filter.mp hc).2
+      have hc_lt' : cycleSum k c < (M - 1) * k := by
         rw [Nat.sub_one_mul]
         have hn_lt' : n < M * k + k := by simpa [Nat.add_mul] using hn_lt
         have hk_le_M : k ≤ M * k := by simpa using Nat.mul_le_mul_right k (by omega : 1 ≤ M)
         omega
-      have hj_lt : cycleWeight c / k < M - 1 := (Nat.div_lt_iff_lt_mul hk).mpr hc_lt'
-      refine Finset.mem_biUnion.mpr ⟨cycleWeight c / k, Finset.mem_range.mpr hj_lt, ?_⟩
+      have hj_lt : cycleSum k c / k < M - 1 := (Nat.div_lt_iff_lt_mul hk).mpr hc_lt'
+      refine Finset.mem_biUnion.mpr ⟨cycleSum k c / k, Finset.mem_range.mpr hj_lt, ?_⟩
       refine Finset.mem_filter.mpr ⟨hc, Nat.div_mul_le_self _ _, ?_⟩
-      have hhi : cycleWeight c < (cycleWeight c / k + 1) * k := by
-        have h1 := Nat.div_add_mod (cycleWeight c) k
-        have h2 := Nat.mod_lt (cycleWeight c) hk
+      have hhi : cycleSum k c < (cycleSum k c / k + 1) * k := by
+        have h1 := Nat.div_add_mod (cycleSum k c) k
+        have h2 := Nat.mod_lt (cycleSum k c) hk
         rw [Nat.add_mul, one_mul, mul_comm k _] at *
         omega
-      have hpos_prod : 1 ≤ (cycleWeight c / k + 1) * k := by
-        have : 1 * 1 ≤ (cycleWeight c / k + 1) * k := Nat.mul_le_mul (Nat.succ_pos _) hk
+      have hpos_prod : 1 ≤ (cycleSum k c / k + 1) * k := by
+        have : 1 * 1 ≤ (cycleSum k c / k + 1) * k := Nat.mul_le_mul (Nat.succ_pos _) hk
         omega
       omega
     have hJ_disj : (Finset.range (M - 1) : _root_.Set ℕ).PairwiseDisjoint J := by
@@ -1002,9 +859,9 @@ private lemma tvDist_cyclePrefixLaw_le_of_four_le {n k : ℕ}
             (6 / ((M - 2 - j).factorial : ℝ)) * (poissonCycleProduct k).real {c} := by
         intro c hc
         obtain ⟨hc0, hclo, hchi⟩ := Finset.mem_filter.mp hc
-        have hcw_lt : cycleWeight c < n - 2 * k := (Finset.mem_filter.mp hc0).2
-        have hn_sub_pos : 1 ≤ n - cycleWeight c := by omega
-        have hdiv_ge : M - 2 - j ≤ (n - cycleWeight c - 1) / k := by
+        have hcw_lt : cycleSum k c < n - 2 * k := (Finset.mem_filter.mp hc0).2
+        have hn_sub_pos : 1 ≤ n - cycleSum k c := by omega
+        have hdiv_ge : M - 2 - j ≤ (n - cycleSum k c - 1) / k := by
           rw [Nat.le_div_iff_mul_le hk]
           have h1 : (j + 1) * k - 1 + 1 = (j + 1) * k := by
             have : 1 ≤ (j + 1) * k := Nat.mul_pos (Nat.succ_pos j) hk
@@ -1017,32 +874,29 @@ private lemma tvDist_cyclePrefixLaw_le_of_four_le {n k : ℕ}
             rw [Nat.sub_one_mul]
             omega
           omega
-        have hrate := abs_exp_harmonic_mul_avoidCyclesProb_sub_one_le (n := n - cycleWeight c)
+        have hrate := abs_exp_harmonic_mul_avoidCyclesProb_sub_one_le (n := n - cycleSum k c)
           (k := k) hn_sub_pos
         have hfac_ge' :
-            ((M - 2 - j).factorial : ℝ) ≤ (((n - cycleWeight c - 1) / k).factorial : ℝ) :=
+            ((M - 2 - j).factorial : ℝ) ≤ (((n - cycleSum k c - 1) / k).factorial : ℝ) :=
           Nat.cast_le.mpr (Nat.factorial_le hdiv_ge)
         have hrate' :
-            |Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - cycleWeight c) k - 1| ≤
+            |Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - cycleSum k c) k - 1| ≤
               6 / ((M - 2 - j).factorial : ℝ) :=
           hrate.trans (div_le_div_of_nonneg_left (by norm_num) (by positivity) hfac_ge')
         rw [cyclePrefixLaw_real_singleton_eq_mul]
-        change |(poissonCycleProduct k).real {c} *
-            (if cycleWeight c ≤ n then
-              Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - cycleWeight c) k else 0) -
-            (poissonCycleProduct k).real {c}| ≤ _
+        simp_rw [← cycleSum_def]
         rw [ite_eq_left_iff.mpr (fun h ↦ absurd (by omega) h)]
         have hmul_abs :
             |(poissonCycleProduct k).real {c} *
-                (Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - cycleWeight c) k) -
+                (Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - cycleSum k c) k) -
               (poissonCycleProduct k).real {c}| =
               (poissonCycleProduct k).real {c} *
-                |Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - cycleWeight c) k - 1| := by
+                |Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - cycleSum k c) k - 1| := by
           rw [show (poissonCycleProduct k).real {c} *
-                (Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - cycleWeight c) k) -
+                (Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - cycleSum k c) k) -
               (poissonCycleProduct k).real {c} =
             (poissonCycleProduct k).real {c} *
-              (Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - cycleWeight c) k - 1) by ring,
+              (Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - cycleSum k c) k - 1) by ring,
             abs_mul, abs_of_nonneg measureReal_nonneg]
         rw [hmul_abs, mul_comm (6 / _)]
         exact mul_le_mul_of_nonneg_left hrate' measureReal_nonneg
@@ -1050,10 +904,11 @@ private lemma tvDist_cyclePrefixLaw_le_of_four_le {n k : ℕ}
         rw [MeasureTheory.sum_measureReal_singleton (μ := poissonCycleProduct k) (J j)]
         have hmono : (poissonCycleProduct k).real (J j : _root_.Set (Fin k → ℕ)) ≤
             (poissonCycleProduct k).real
-              {c : Fin k → ℕ | j * k ≤ cycleWeight c ∧ cycleWeight c ≤ (j + 1) * k - 1} := by
+              {c : Fin k → ℕ | j * k ≤ cycleSum k c ∧ cycleSum k c ≤ (j + 1) * k - 1} := by
           refine measureReal_mono fun c hc ↦ ?_
           exact (Finset.mem_filter.mp (Finset.mem_coe.mp hc)).2
         have hIcc := sum_poissonCycleProduct_real_weight_Icc_le (j * k) ((j + 1) * k - 1) k
+        simp_rw [← cycleSum_def] at hIcc
         rw [Nat.mul_div_left j hk] at hIcc
         exact hmono.trans hIcc
       calc
@@ -1094,7 +949,7 @@ private lemma tvDist_cyclePrefixLaw_le_of_four_le {n k : ℕ}
   calc
     (∑ c ∈ F_n, |(cyclePrefixLaw n k).real {c} - (poissonCycleProduct k).real {c}|) +
         ∑' c : ↥(F_n : _root_.Set (Fin k → ℕ))ᶜ,
-          |(cyclePrefixLaw n k).real {c.1} - (poissonCycleProduct k).real {c.1}|
+          |(cyclePrefixLaw n k).real {c.val} - (poissonCycleProduct k).real {c.val}|
         ≤ (6 * (2 : ℝ) ^ (M - 2) / ((M - 2).factorial : ℝ) +
             2 * (2 : ℝ) ^ (M - 2) / ((M - 2).factorial : ℝ) +
             1 * (2 : ℝ) ^ (M - 2) / ((M - 2).factorial : ℝ)) +
@@ -1408,7 +1263,7 @@ theorem probTvDist_cyclePrefixLaw_two_one_pos :
     (measurableSet_singleton (0 : Fin 1 → ℕ))
   have hcyc : (cyclePrefixLaw 2 1).real {(0 : Fin 1 → ℕ)} = 1 / 2 := by
     rw [cyclePrefixLaw_real_singleton]
-    have hS : ∑ i : Fin 1, (i.1 + 1) * (0 : Fin 1 → ℕ) i = 0 := by simp
+    have hS : ∑ i : Fin 1, (i.val + 1) * (0 : Fin 1 → ℕ) i = 0 := by simp
     rw [hS, ite_eq_left_iff.mpr (fun h ↦ absurd (Nat.zero_le 2) h), Nat.sub_zero,
       avoidCyclesProb_eq_inv_of_le_two_mul_add_one (m := 2) (k := 1) (by omega) (by omega)]
     norm_num

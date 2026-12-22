@@ -69,6 +69,12 @@ positive semidefinite matrices:
   `Matrix.isSubmodular_logDetEReal_sum_of_posSemidef`,
   `Matrix.not_monotone_and_not_isSubmodular_real_log_det_sum`,
   `Matrix.forall_const_exists_posSemidef_not_isSubmodular_log_det_ext`.
+
+## References
+
+* Mohamad H. Kazma, Ahmad F. Taha, *Multilinear Extensions in Submodular Optimization for
+  Optimal Sensor Scheduling in Nonlinear Networks*, arXiv:2408.03833 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -207,7 +213,8 @@ theorem PosSemidef.rank_add_add_finrank_inf_range {A B : Matrix n n ℝ} (hA : A
       A.rank + B.rank := by
   have h := Submodule.finrank_sup_add_finrank_inf_eq
     (LinearMap.range A.mulVecLin) (LinearMap.range B.mulVecLin)
-  rw [← hA.range_mulVecLin_add hB] at h
+  rw [← hA.range_mulVecLin_add hB, finrank_range_mulVecLin, finrank_range_mulVecLin,
+    finrank_range_mulVecLin] at h
   exact h
 
 /-- Real-valued difference form of the PSD sum rank identity:
@@ -238,6 +245,12 @@ theorem PosSemidef.range_mulVecLin_sum {V : Type*} {M : V → Matrix n n ℝ} {S
     rw [Finset.sum_insert ha, ha_psd.range_mulVecLin_add (posSemidef_sum T hT_psd),
       ih hT_psd, Finset.iSup_insert]
 
+end RangeKernelRank
+
+section RankSubmodularityFinite
+
+variable {n : Type*} [Finite n]
+
 /-- For a family of positive semidefinite matrices, `S ↦ (∑ j ∈ S, M j).rank` is monotone in `ℕ`. -/
 theorem monotone_rank_sum_of_posSemidef {V : Type*} {M : V → Matrix n n ℝ}
     (hM : ∀ j, (M j).PosSemidef) :
@@ -263,6 +276,7 @@ theorem rank_sum_union_add_inter_le {V : Type*} [DecidableEq V] {M : V → Matri
     (hM : ∀ j, (M j).PosSemidef) (S T : Finset V) :
     (∑ j ∈ S ∪ T, M j).rank + (∑ j ∈ S ∩ T, M j).rank ≤
       (∑ j ∈ S, M j).rank + (∑ j ∈ T, M j).rank := by
+  have := Fintype.ofFinite n
   have hU : LinearMap.range (∑ j ∈ S ∪ T, M j).mulVecLin =
       LinearMap.range (∑ j ∈ S, M j).mulVecLin ⊔ LinearMap.range (∑ j ∈ T, M j).mulVecLin := by
     rw [PosSemidef.range_mulVecLin_sum fun j _ ↦ hM j,
@@ -279,10 +293,8 @@ theorem rank_sum_union_add_inter_le {V : Type*} [DecidableEq V] {M : V → Matri
     (LinearMap.range (∑ j ∈ S, M j).mulVecLin) (LinearMap.range (∑ j ∈ T, M j).mulVecLin)
   rw [← hU] at hgrass
   have hmono := Submodule.finrank_mono hI
-  change Module.finrank ℝ ↥(LinearMap.range (∑ j ∈ S ∪ T, M j).mulVecLin) +
-      Module.finrank ℝ ↥(LinearMap.range (∑ j ∈ S ∩ T, M j).mulVecLin) ≤
-    Module.finrank ℝ ↥(LinearMap.range (∑ j ∈ S, M j).mulVecLin) +
-      Module.finrank ℝ ↥(LinearMap.range (∑ j ∈ T, M j).mulVecLin)
+  rw [← finrank_range_mulVecLin, ← finrank_range_mulVecLin, ← finrank_range_mulVecLin,
+    ← finrank_range_mulVecLin]
   omega
 
 /-- For a family of positive semidefinite matrices, `S ↦ (∑ j ∈ S, M j).rank` is submodular in `ℕ`.
@@ -314,7 +326,7 @@ theorem isPolymatroidFn_cast_rank_sum_of_posSemidef {V : Type*} [DecidableEq V]
     IsPolymatroidFn (fun S : Finset V ↦ ((∑ j ∈ S, M j).rank : ℝ)) :=
   ⟨by simp, monotone_cast_rank_sum_of_posSemidef hM, isSubmodular_cast_rank_sum_of_posSemidef hM⟩
 
-end RangeKernelRank
+end RankSubmodularityFinite
 
 /-! ### 3. Log-Determinant Monotonicity, Diminishing Returns, and Submodularity -/
 
@@ -586,7 +598,7 @@ theorem not_monotone_rank_sum_non_posSemidef :
         by_contra h0
         have hr0 : (diagonal (![1, 0] : Fin 2 → ℝ)).rank = 0 := by omega
         have hbot : LinearMap.range (diagonal (![1, 0] : Fin 2 → ℝ)).mulVecLin = ⊥ :=
-          Submodule.finrank_eq_zero.mp hr0
+          Submodule.finrank_eq_zero.mp (by rw [finrank_range_mulVecLin]; exact hr0)
         have hmem : (diagonal (![1, 0] : Fin 2 → ℝ)) *ᵥ ![1, 0] ∈
             LinearMap.range (diagonal (![1, 0] : Fin 2 → ℝ)).mulVecLin := ⟨![1, 0], rfl⟩
         rw [hbot, Submodule.mem_bot] at hmem

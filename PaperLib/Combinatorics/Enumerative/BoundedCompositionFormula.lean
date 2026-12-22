@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Combinatorics.Enumerative.BoundedWeakComposition
+public import PaperLib.Combinatorics.Enumerative.IntegerBinomial
 public import Mathlib.RingTheory.Binomial
 
 import Mathlib.Algebra.BigOperators.Fin
@@ -25,10 +26,10 @@ compositions indexed by an arbitrary finite type `ι`, together with the associa
 finite-difference identity over `ℤ`, under standard Lean axioms.
 
 - **Signed-lower-index binomial coefficients (`ringChoose` and `intChoose`)**: Extending
-  `Ring.choose a n` by `0` for `b < 0` yields a universal Pascal recurrence
-  `ringChoose a (b - 1) + ringChoose a b = ringChoose (a + 1) b` valid for all `b : ℤ` without
-  boundary case splits, exact integer vanishing `intChoose a b = 0 ↔ b < 0 ∨ (0 ≤ a ∧ a < b)`,
-  upper-index negation, exact reflection symmetry
+  `Ring.choose a n` by `0` for `b < 0` (factored onto `Combinatorics.zChoose`) yields a universal
+  Pascal recurrence `ringChoose a (b - 1) + ringChoose a b = ringChoose (a + 1) b` valid for all
+  `b : ℤ` without boundary case splits, exact integer vanishing
+  `intChoose a b = 0 ↔ b < 0 ∨ (0 ≤ a ∧ a < b)`, upper-index negation, exact reflection symmetry
   `intChoose a b = intChoose a (a - b) ↔ 0 ≤ a ∨ (a < b ∧ b < 0)`, and diagonal telescoping sums.
 - **Exact-sum bounded weak compositions (`card_boundedWeakCompositions_const_eq`)**: Combining
   stars-and-bars enumeration of unrestricted weak compositions with inclusion–exclusion over
@@ -85,9 +86,12 @@ finite-difference identity over `ℤ`, under standard Lean axioms.
   `Combinatorics.card_boundedWeakCompositionsLE_eq`,
   `Combinatorics.card_boundedWeakCompositionsLE_natCast_eq_sum_div`,
   `Combinatorics.sum_alternating_choose_intChoose_eq_pow`.
-- **Concrete witnesses** (`Combinatorics`):
-  `Combinatorics.exists_intChoose_witness`,
-  `Combinatorics.exists_boundedCompositionFormula_witness_fin_three`.
+
+## References
+
+* Sudhir R. Ghorpade, Rati Ludhani, *On the Minimum Distance, Minimum Weight Codewords, and the
+  Dimension of Projective Reed-Muller Codes*, arXiv:2309.10196 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -103,84 +107,67 @@ section RingChoose
 variable {R : Type*} [CommRing R] [BinomialRing R]
 
 /-- The binomial coefficient `ringChoose a b` extending `Ring.choose a n` to arbitrary signed
-lower indices `b : ℤ` by vanishing whenever `b < 0`. -/
-def ringChoose (a : R) (b : ℤ) : R :=
-  if b < 0 then 0 else Ring.choose a b.toNat
+lower indices `b : ℤ` by vanishing whenever `b < 0` (factored onto `Combinatorics.zChoose`). -/
+@[expose] def ringChoose (a : R) (b : ℤ) : R :=
+  zChoose a b
 
 /-- Explicit piecewise formula for `Combinatorics.ringChoose`. -/
 theorem ringChoose_def (a : R) (b : ℤ) :
     ringChoose a b = if b < 0 then 0 else Ring.choose a b.toNat := by
-  rfl
+  rw [ringChoose, zChoose_def]
+  split_ifs <;> first | rfl | omega
 
 /-- `ringChoose a b` vanishes whenever the lower index `b : ℤ` is negative. -/
 @[simp, grind =]
-theorem ringChoose_of_neg (a : R) {b : ℤ} (hb : b < 0) : ringChoose a b = 0 := by
-  exact ite_eq_left_iff.mpr fun h ↦ absurd hb h
+theorem ringChoose_of_neg (a : R) {b : ℤ} (hb : b < 0) : ringChoose a b = 0 :=
+  zChoose_of_neg a hb
 
 /-- For nonnegative lower indices `0 ≤ b`, `ringChoose a b` agrees with `Ring.choose a b.toNat`. -/
 theorem ringChoose_of_nonneg (a : R) {b : ℤ} (hb : 0 ≤ b) :
-    ringChoose a b = Ring.choose a b.toNat := by
-  exact ite_eq_right_iff.mpr fun h ↦ absurd hb (not_le.mpr h)
+    ringChoose a b = Ring.choose a b.toNat :=
+  zChoose_of_nonneg a hb
 
 /-- At a cast natural lower index `(n : ℤ)`, `ringChoose a (n : ℤ)` reduces to `Ring.choose a n`. -/
 @[simp, grind =]
 theorem ringChoose_natCast_right (a : R) (n : ℕ) :
-    ringChoose a (n : ℤ) = Ring.choose a n := by
-  rw [ringChoose_of_nonneg a (Int.natCast_nonneg n), Int.toNat_natCast]
+    ringChoose a (n : ℤ) = Ring.choose a n :=
+  zChoose_natCast_right a n
 
 /-- Evaluating `ringChoose a 0` yields `1`. -/
 @[simp, grind =]
-theorem ringChoose_zero_right (a : R) : ringChoose a 0 = 1 := by
-  simpa using ringChoose_natCast_right a 0
+theorem ringChoose_zero_right (a : R) : ringChoose a 0 = 1 :=
+  zChoose_zero_right a
 
 /-- Evaluating `ringChoose a 1` yields `a`. -/
 @[simp, grind =]
-theorem ringChoose_one_right (a : R) : ringChoose a 1 = a := by
-  simpa using ringChoose_natCast_right a 1
+theorem ringChoose_one_right (a : R) : ringChoose a 1 = a :=
+  zChoose_one_right a
 
 /-- Ring homomorphisms between binomial rings preserve `ringChoose`. -/
 theorem map_ringChoose {S F : Type*} [CommRing S] [BinomialRing S] [FunLike F R S]
     [RingHomClass F R S] (f : F) (a : R) (b : ℤ) :
-    f (ringChoose a b) = ringChoose (f a) b := by
-  by_cases hb : b < 0
-  · simp [ringChoose_of_neg _ hb]
-  · have hnn : 0 ≤ b := not_lt.mp hb
-    rw [ringChoose_of_nonneg a hnn, ringChoose_of_nonneg (f a) hnn, Ring.map_choose]
+    f (ringChoose a b) = ringChoose (f a) b :=
+  map_zChoose f a b
 
 /-- Universal Pascal recurrence for `ringChoose` across all signed lower indices `b : ℤ`. -/
 theorem ringChoose_sub_one_add (a : R) (b : ℤ) :
     ringChoose a (b - 1) + ringChoose a b = ringChoose (a + 1) b := by
-  rcases lt_trichotomy b 0 with hb | rfl | hb
-  · have hb1 : b - 1 < 0 := by omega
-    simp [ringChoose_of_neg _ hb, ringChoose_of_neg _ hb1]
-  · simp
-  · obtain ⟨k, rfl⟩ : ∃ k : ℕ, b = (k : ℤ) + 1 := ⟨(b - 1).toNat, by omega⟩
-    have h1 : ((k : ℤ) + 1 - 1) = (k : ℤ) := by ring
-    have h2 : ((k : ℤ) + 1) = ((k + 1 : ℕ) : ℤ) := by push_cast; ring
-    rw [h1, h2, ringChoose_natCast_right, ringChoose_natCast_right, ringChoose_natCast_right,
-      Ring.choose_succ_succ]
+  simpa [ringChoose, sub_add_cancel] using (zChoose_succ_succ a (b - 1)).symm
 
 /-- Unconditional diagonal Pascal telescoping sum for `ringChoose`. -/
 theorem ringChoose_add_sum_range (a : R) (b : ℤ) (N : ℕ) :
     ringChoose a (b - 1) + ∑ k ∈ Finset.range N, ringChoose (a + (k : R)) (b + (k : ℤ)) =
-      ringChoose (a + (N : R)) (b + (N : ℤ) - 1) := by
-  induction N with
-  | zero =>
-    simp
-  | succ N ih =>
-    rw [Finset.sum_range_succ, ← add_assoc, ih]
-    have harg : b + (N : ℤ) - 1 = (b + (N : ℤ)) - 1 := by ring
-    rw [harg, ringChoose_sub_one_add]
-    congr 1 <;> push_cast <;> ring
+      ringChoose (a + (N : R)) (b + (N : ℤ) - 1) :=
+  zChoose_add_sum_range a b N
 
 end RingChoose
 
 section IntChoose
 
 /-- The polynomial integer binomial coefficient `intChoose a b` for `a b : ℤ`, equal to `0` for
-`b < 0` and to `Ring.choose a b.toNat` for `0 ≤ b`. -/
-def intChoose (a b : ℤ) : ℤ :=
-  ringChoose a b
+`b < 0` and to `Ring.choose a b.toNat` for `0 ≤ b` (factored onto `Combinatorics.zChoose`). -/
+@[expose] def intChoose (a b : ℤ) : ℤ :=
+  zChoose a b
 
 /-- Unfolding `Combinatorics.intChoose` to `Combinatorics.ringChoose`. -/
 theorem intChoose_def (a b : ℤ) : intChoose a b = ringChoose a b := by
@@ -188,8 +175,8 @@ theorem intChoose_def (a b : ℤ) : intChoose a b = ringChoose a b := by
 
 /-- Explicit piecewise formula for `Combinatorics.intChoose`. -/
 theorem intChoose_eq_ite (a b : ℤ) :
-    intChoose a b = if b < 0 then 0 else Ring.choose a b.toNat := by
-  rfl
+    intChoose a b = if b < 0 then 0 else Ring.choose a b.toNat :=
+  ringChoose_def a b
 
 /-- `intChoose a b` vanishes whenever `b < 0`. -/
 @[simp, grind =]
@@ -218,8 +205,8 @@ theorem intChoose_one_right (a : ℤ) : intChoose a 1 = a := by
   exact ringChoose_one_right a
 
 /-- On nonnegative integer casts `(n : ℤ)` and `(k : ℤ)`, `intChoose` agrees with `Nat.choose`. -/
-theorem intChoose_natCast (n k : ℕ) : intChoose (n : ℤ) (k : ℤ) = (n.choose k : ℤ) := by
-  rw [intChoose_natCast_right, Ring.choose_natCast]
+theorem intChoose_natCast (n k : ℕ) : intChoose (n : ℤ) (k : ℤ) = (n.choose k : ℤ) :=
+  zChoose_natCast n k
 
 /-- Descending-factorial product identity `(n.factorial : ℤ) * intChoose a n = ∏ i < n, (a - i)`
 for all `a : ℤ` and `n : ℕ`. -/
@@ -606,17 +593,17 @@ theorem card_boundedWeakCompositions_const_eq {ι : Type*} [Fintype ι] (b a : �
   classical
   let U : Finset (ι → ℕ) := boundedWeakCompositions (fun _ : ι ↦ a) a
   let S : ι → Finset {x : ι → ℕ // x ∈ U} :=
-    fun i ↦ Finset.univ.filter fun x ↦ b + 1 ≤ x.1 i
+    fun i ↦ Finset.univ.filter fun x ↦ b + 1 ≤ x.val i
   have hcompl :
       #((Finset.univ : Finset ι).inf fun i ↦ (S i)ᶜ) =
         #(boundedWeakCompositions (fun _ : ι ↦ b) a) := by
-    refine Finset.card_bij (fun x _ ↦ x.1) ?_ ?_ ?_
+    refine Finset.card_bij (fun x _ ↦ x.val) ?_ ?_ ?_
     · intro x hx
-      have hx' : ∀ i : ι, x.1 i ≤ b := fun i ↦ by
+      have hx' : ∀ i : ι, x.val i ≤ b := fun i ↦ by
         have hi := Finset.mem_inf.mp hx i (Finset.mem_univ i)
-        have hnot : ¬ b + 1 ≤ x.1 i := by simpa [S] using hi
+        have hnot : ¬ b + 1 ≤ x.val i := by simpa [S] using hi
         omega
-      rcases mem_boundedWeakCompositions_iff.mp x.2 with ⟨_, hsum⟩
+      rcases mem_boundedWeakCompositions_iff.mp x.property with ⟨_, hsum⟩
       exact mem_boundedWeakCompositions_iff.mpr ⟨hx', hsum⟩
     · intro x₁ _ x₂ _ h
       exact Subtype.ext h
@@ -1097,7 +1084,7 @@ end CumulativeBoundedWeakCompositions
 3. `intChoose 2 4 = 0`, witnessing vanishing on `0 ≤ a < b`;
 4. At `m = 0`, `c = 1 > 0`, and `r = 1`, the diagonal sum `∑ s ∈ range 2, intChoose s (s + 1) = 0`
    differs from `intChoose 2 2 = 1`, witnessing sharpness of `c ≤ 0` in `sum_intChoose_add`. -/
-theorem exists_intChoose_witness :
+private theorem exists_intChoose_witness :
     intChoose (-3) 2 = 6 ∧
       intChoose (-3) (-3 - 2) = 0 ∧
       intChoose (-3) 2 ≠ intChoose (-3) (-3 - 2) ∧
@@ -1132,7 +1119,7 @@ alphabet size `q = 3` (coordinate capacity `b = 2`):
    (`20 - 3 = 17`), and `27 = 3 ^ 3` at full capacity `r = 6`;
 3. At `n = 2`, `q = 3`, and `r = -5` (where all three upper indices `-3, -6, -9` are negative),
    the alternating polynomial sum evaluates to `6 - 42 + 45 = 9 = 3 ^ 2`. -/
-theorem exists_boundedCompositionFormula_witness_fin_three :
+private theorem exists_boundedCompositionFormula_witness_fin_three :
     Nontrivial (Fin 3) ∧
       #(boundedWeakCompositions (fun _ : Fin 3 ↦ 4) 4) = 15 ∧
       #(boundedWeakCompositions (fun _ : Fin 3 ↦ 2) 4) = 6 ∧

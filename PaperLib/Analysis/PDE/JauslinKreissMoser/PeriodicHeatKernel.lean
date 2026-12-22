@@ -32,6 +32,11 @@ $\mathbb{R}$ for one-dimensional parabolic evolution:
 * `PDE.iteratedDeriv_heatCauchyPotential_periodic`,
   `PDE.continuousOn_iteratedDeriv_heatCauchyPotential`.
 * `PDE.continuousOn_heatDuhamelPotential`, `PDE.iteratedDeriv_heatDuhamelPotential_periodic`.
+
+## References
+
+* Quansen Jiu, Yuhan Cao, *Periodic Solutions to the Steady Viscous Burgers Equation: A
+  Constructive Example*, arXiv:2608.05677 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -486,10 +491,10 @@ theorem iteratedDeriv_heatDuhamelPotential_periodic {m : ℕ} {F : ℝ → ℝ �
     have hFc_cont : Continuous (Function.uncurry Fc) := by
       have hmap : Continuous fun p : ℝ × ℝ ↦
           ((projIcc 0 (σ + 1) (by linarith) p.1 : ℝ), p.2) :=
-        (continuous_subtype_val.comp (continuous_projIcc.comp continuous_fst)).prodMk continuous_snd
+        (continuous_subtypeVal.comp (continuous_projIcc.comp continuous_fst)).prodMk continuous_snd
       exact hF0_cont.comp hmap |>.congr fun _ ↦ rfl
     have hFc_bd : ∀ s z : ℝ, |Fc s z| ≤ B := fun s z ↦
-      hB _ (projIcc 0 (σ + 1) (by linarith) s).2 z
+      hB _ (projIcc 0 (σ + 1) (by linarith) s).property z
     have hcont_Fc : Continuous (TauCeti.heatDuhamelPotential Fc σ) := by
       have hc := continuousOn_heatDuhamelPotential hFc_cont hFc_bd
       exact hc.comp_continuous (continuous_const.prodMk continuous_id) fun y ↦ ⟨hσ, trivial⟩

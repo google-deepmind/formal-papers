@@ -176,31 +176,33 @@ theorem sommersDeltaB_def {n : ℕ} (ν : (2 * n + 1).Partition)
 /-- Interior interval sum `t_m` in Sommers' type-$C_n$ kernel (`def:nilp-sommers-hesselink`(2)). -/
 @[expose] noncomputable def sommersTSumC {n : ℕ} (μ : (2 * n).Partition)
     (f : μ.CalAC) (m : ℕ) : ZMod 2 := by
-  classical exact ∑ i : μ.distinctEvenParts, if i.1 ∈ μ.evenPartsEvenMult ∧
-      (if m < (sommersSortedOddC μ).length then sommersIdxC μ m < i.1 ∧ i.1 < sommersIdxC μ (m + 1)
-      else sommersIdxC μ (sommersSortedOddC μ).length < i.1) then f i else 0
+  classical exact ∑ i : μ.distinctEvenParts, if i.val ∈ μ.evenPartsEvenMult ∧
+      (if m < (sommersSortedOddC μ).length then sommersIdxC μ m < i.val ∧
+          i.val < sommersIdxC μ (m + 1)
+      else sommersIdxC μ (sommersSortedOddC μ).length < i.val) then f i else 0
 
 theorem sommersTSumC_def {n : ℕ} (μ : (2 * n).Partition) (f : μ.CalAC) (m : ℕ) :
     sommersTSumC μ f m = by
-      classical exact ∑ i : μ.distinctEvenParts, if i.1 ∈ μ.evenPartsEvenMult ∧
+      classical exact ∑ i : μ.distinctEvenParts, if i.val ∈ μ.evenPartsEvenMult ∧
           (if m < (sommersSortedOddC μ).length then
-            sommersIdxC μ m < i.1 ∧ i.1 < sommersIdxC μ (m + 1)
-          else sommersIdxC μ (sommersSortedOddC μ).length < i.1) then f i else 0 := rfl
+            sommersIdxC μ m < i.val ∧ i.val < sommersIdxC μ (m + 1)
+          else sommersIdxC μ (sommersSortedOddC μ).length < i.val) then f i else 0 := rfl
 
 /-- Interior interval sum `t_m` in Sommers' type-$B_n$ kernel (`def:nilp-sommers-hesselink`(2)). -/
 @[expose] noncomputable def sommersTSumB {n : ℕ} (ν : (2 * n + 1).Partition)
     (f : ν.distinctOddParts → ZMod 2) (m : ℕ) : ZMod 2 := by
-  classical exact ∑ i : ν.distinctOddParts, if i.1 ∈ ν.oddPartsEvenMult ∧
-      (if m < (sommersSortedOddB ν).length then sommersIdxB ν m < i.1 ∧ i.1 < sommersIdxB ν (m + 1)
-      else sommersIdxB ν (sommersSortedOddB ν).length < i.1) then f i else 0
+  classical exact ∑ i : ν.distinctOddParts, if i.val ∈ ν.oddPartsEvenMult ∧
+      (if m < (sommersSortedOddB ν).length then sommersIdxB ν m < i.val ∧
+          i.val < sommersIdxB ν (m + 1)
+      else sommersIdxB ν (sommersSortedOddB ν).length < i.val) then f i else 0
 
 theorem sommersTSumB_def {n : ℕ} (ν : (2 * n + 1).Partition)
     (f : ν.distinctOddParts → ZMod 2) (m : ℕ) :
     sommersTSumB ν f m = by
-      classical exact ∑ i : ν.distinctOddParts, if i.1 ∈ ν.oddPartsEvenMult ∧
+      classical exact ∑ i : ν.distinctOddParts, if i.val ∈ ν.oddPartsEvenMult ∧
           (if m < (sommersSortedOddB ν).length then
-            sommersIdxB ν m < i.1 ∧ i.1 < sommersIdxB ν (m + 1)
-          else sommersIdxB ν (sommersSortedOddB ν).length < i.1) then f i else 0 := rfl
+            sommersIdxB ν m < i.val ∧ i.val < sommersIdxB ν (m + 1)
+          else sommersIdxB ν (sommersSortedOddB ν).length < i.val) then f i else 0 := rfl
 
 theorem sommersDeltaC_add {n : ℕ} (μ : (2 * n).Partition) (f g : μ.CalAC) (j : ℕ) :
     sommersDeltaC μ (f + g) j = sommersDeltaC μ f j + sommersDeltaC μ g j := by
@@ -226,25 +228,13 @@ private lemma sommersDeltaC_zero {n : ℕ} (μ : (2 * n).Partition) (j : ℕ) :
 
 private lemma sommersTSumC_add {n : ℕ} (μ : (2 * n).Partition) (f g : μ.CalAC) (m : ℕ) :
     sommersTSumC μ (f + g) m = sommersTSumC μ f m + sommersTSumC μ g m := by
-  classical
-  simp only [sommersTSumC, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  by_cases h : i.1 ∈ μ.evenPartsEvenMult ∧ (if m < (sommersSortedOddC μ).length then
-      sommersIdxC μ m < i.1 ∧ i.1 < sommersIdxC μ (m + 1)
-      else sommersIdxC μ (sommersSortedOddC μ).length < i.1)
-  · rw [ite_eq_left h, ite_eq_left h, ite_eq_left h]; rfl
-  · rw [ite_eq_right h, ite_eq_right h, ite_eq_right h, add_zero]
+  classical simp only [sommersTSumC, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_; split_ifs <;> rfl
 
 private lemma sommersTSumC_smul {n : ℕ} (μ : (2 * n).Partition) (c : ZMod 2) (f : μ.CalAC)
     (m : ℕ) : sommersTSumC μ (c • f) m = c * sommersTSumC μ f m := by
-  classical
-  simp only [sommersTSumC, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  by_cases h : i.1 ∈ μ.evenPartsEvenMult ∧ (if m < (sommersSortedOddC μ).length then
-      sommersIdxC μ m < i.1 ∧ i.1 < sommersIdxC μ (m + 1)
-      else sommersIdxC μ (sommersSortedOddC μ).length < i.1)
-  · rw [ite_eq_left h, ite_eq_left h]; rfl
-  · rw [ite_eq_right h, ite_eq_right h, mul_zero]
+  classical simp only [sommersTSumC, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_; split_ifs <;> rfl
 
 private lemma sommersTSumC_zero {n : ℕ} (μ : (2 * n).Partition) (m : ℕ) :
     sommersTSumC μ 0 m = 0 := by
@@ -339,38 +329,40 @@ theorem mem_sommersKernelC_iff {n : ℕ} (μ : (2 * n).Partition) (f : μ.CalAC)
       ∀ m < (sommersSortedOddB ν).length + 1, Even m →
         (if m < (sommersSortedOddB ν).length then
           sommersIdxB ν m < a ∧ a < sommersIdxB ν (m + 1)
-        else sommersIdxB ν (sommersSortedOddB ν).length < a) → f.1 ⟨a, ha⟩ = 0) ∧
+        else sommersIdxB ν (sommersSortedOddB ν).length < a) → f.val ⟨a, ha⟩ = 0) ∧
     (∀ m < (sommersSortedOddB ν).length + 1, Odd m →
-      sommersDeltaB ν f.1 (m + 1) + sommersTSumB ν f.1 m + sommersDeltaB ν f.1 m = 0) }
+      sommersDeltaB ν f.val (m + 1) + sommersTSumB ν f.val m + sommersDeltaB ν f.val m = 0) }
   add_mem' {f g} hf hg := by
     refine ⟨fun a ha hae m hm hme hinter ↦ ?_, fun m hm hmo ↦ ?_⟩
-    · change f.1 ⟨a, ha⟩ + g.1 ⟨a, ha⟩ = 0
+    · change f.val ⟨a, ha⟩ + g.val ⟨a, ha⟩ = 0
       rw [hf.1 a ha hae m hm hme hinter, hg.1 a ha hae m hm hme hinter, add_zero]
-    · change sommersDeltaB ν (f.1 + g.1) (m + 1) + sommersTSumB ν (f.1 + g.1) m +
-        sommersDeltaB ν (f.1 + g.1) m = 0
+    · change sommersDeltaB ν (f.val + g.val) (m + 1) + sommersTSumB ν (f.val + g.val) m +
+        sommersDeltaB ν (f.val + g.val) m = 0
       rw [sommersDeltaB_add, sommersTSumB_add, sommersDeltaB_add]
       have h1 := hf.2 m hm hmo
       have h2 := hg.2 m hm hmo
-      calc sommersDeltaB ν f.1 (m + 1) + sommersDeltaB ν g.1 (m + 1) +
-            (sommersTSumB ν f.1 m + sommersTSumB ν g.1 m) +
-            (sommersDeltaB ν f.1 m + sommersDeltaB ν g.1 m)
-          = (sommersDeltaB ν f.1 (m + 1) + sommersTSumB ν f.1 m + sommersDeltaB ν f.1 m) +
-            (sommersDeltaB ν g.1 (m + 1) + sommersTSumB ν g.1 m + sommersDeltaB ν g.1 m) := by ring
+      calc sommersDeltaB ν f.val (m + 1) + sommersDeltaB ν g.val (m + 1) +
+            (sommersTSumB ν f.val m + sommersTSumB ν g.val m) +
+            (sommersDeltaB ν f.val m + sommersDeltaB ν g.val m)
+          = (sommersDeltaB ν f.val (m + 1) + sommersTSumB ν f.val m + sommersDeltaB ν f.val m) +
+            (sommersDeltaB ν g.val (m + 1) + sommersTSumB ν g.val m +
+                sommersDeltaB ν g.val m) := by ring
         _ = 0 := by rw [h1, h2, add_zero]
   zero_mem' := ⟨fun _ _ _ _ _ _ _ ↦ rfl, fun m _ _ ↦ by
     change sommersDeltaB ν 0 (m + 1) + sommersTSumB ν 0 m + sommersDeltaB ν 0 m = 0
     rw [sommersDeltaB_zero, sommersTSumB_zero, sommersDeltaB_zero, add_zero, add_zero]⟩
   smul_mem' c {f} hf := by
     refine ⟨fun a ha hae m hm hme hinter ↦ ?_, fun m hm hmo ↦ ?_⟩
-    · change c * f.1 ⟨a, ha⟩ = 0
+    · change c * f.val ⟨a, ha⟩ = 0
       rw [hf.1 a ha hae m hm hme hinter, mul_zero]
-    · change sommersDeltaB ν (c • f.1) (m + 1) + sommersTSumB ν (c • f.1) m +
-        sommersDeltaB ν (c • f.1) m = 0
+    · change sommersDeltaB ν (c • f.val) (m + 1) + sommersTSumB ν (c • f.val) m +
+        sommersDeltaB ν (c • f.val) m = 0
       rw [sommersDeltaB_smul, sommersTSumB_smul, sommersDeltaB_smul]
       have h1 := hf.2 m hm hmo
-      calc c * sommersDeltaB ν f.1 (m + 1) + c * sommersTSumB ν f.1 m + c * sommersDeltaB ν f.1 m
-          = c * (sommersDeltaB ν f.1 (m + 1) + sommersTSumB ν f.1 m +
-              sommersDeltaB ν f.1 m) := by ring
+      calc c * sommersDeltaB ν f.val (m + 1) + c * sommersTSumB ν f.val m +
+          c * sommersDeltaB ν f.val m
+          = c * (sommersDeltaB ν f.val (m + 1) + sommersTSumB ν f.val m +
+              sommersDeltaB ν f.val m) := by ring
         _ = 0 := by rw [h1, mul_zero]
 
 theorem mem_sommersKernelB_iff {n : ℕ} (ν : (2 * n + 1).Partition) (f : ν.calABSubmodule) :
@@ -380,9 +372,10 @@ theorem mem_sommersKernelB_iff {n : ℕ} (ν : (2 * n + 1).Partition) (f : ν.ca
         ∀ m < (sommersSortedOddB ν).length + 1, Even m →
           (if m < (sommersSortedOddB ν).length then
             sommersIdxB ν m < a ∧ a < sommersIdxB ν (m + 1)
-          else sommersIdxB ν (sommersSortedOddB ν).length < a) → f.1 ⟨a, ha⟩ = 0) ∧
+          else sommersIdxB ν (sommersSortedOddB ν).length < a) → f.val ⟨a, ha⟩ = 0) ∧
       (∀ m < (sommersSortedOddB ν).length + 1, Odd m →
-        sommersDeltaB ν f.1 (m + 1) + sommersTSumB ν f.1 m + sommersDeltaB ν f.1 m = 0) := Iff.rfl
+        sommersDeltaB ν f.val (m + 1) + sommersTSumB ν f.val m + sommersDeltaB ν f.val m = 0) :=
+            Iff.rfl
 
 /-- Hesselink polarization stabilizer `A_P ⊆ CalAC (μ'.cCollapse (even_two_mul n))`
 (`def:nilp-sommers-hesselink`(3), repaired per Erratum 3b: excludes `x_{d_j}` when `d_j = d_{j+1}`
@@ -451,7 +444,7 @@ theorem mem_hesselinkSubmoduleC_iff {n : ℕ} (μ' : (2 * n).Partition) (k : ℕ
     let d2 := (ν'.bCollapse.parts.sort (· ≥ ·)).getD (2 * j + 2) 0
     if h1 : d1 ∈ ν'.bCollapse.distinctOddParts then
       if h2 : d2 ∈ ν'.bCollapse.distinctOddParts then
-        if d1 = d2 then f.1 ⟨d1, h1⟩ = 0 else f.1 ⟨d1, h1⟩ = f.1 ⟨d2, h2⟩
+        if d1 = d2 then f.val ⟨d1, h1⟩ = 0 else f.val ⟨d1, h1⟩ = f.val ⟨d2, h2⟩
       else True
     else True }
   add_mem' {f g} hf hg := by
@@ -465,9 +458,9 @@ theorem mem_hesselinkSubmoduleC_iff {n : ℕ} (μ' : (2 * n).Partition) (k : ℕ
         by_cases heq : (ν'.bCollapse.parts.sort (· ≥ ·)).getD (2 * j + 1) 0 =
             (ν'.bCollapse.parts.sort (· ≥ ·)).getD (2 * j + 2) 0
         · rw [ite_eq_left heq] at hf' hg' ⊢
-          change f.1 ⟨_, h1⟩ + g.1 ⟨_, h1⟩ = 0; rw [hf', hg', add_zero]
+          change f.val ⟨_, h1⟩ + g.val ⟨_, h1⟩ = 0; rw [hf', hg', add_zero]
         · rw [ite_eq_right heq] at hf' hg' ⊢
-          change f.1 ⟨_, h1⟩ + g.1 ⟨_, h1⟩ = f.1 ⟨_, h2⟩ + g.1 ⟨_, h2⟩; rw [hf', hg']
+          change f.val ⟨_, h1⟩ + g.val ⟨_, h1⟩ = f.val ⟨_, h2⟩ + g.val ⟨_, h2⟩; rw [hf', hg']
       · rw [dite_eq_right h2]; trivial
     · rw [dite_eq_right h1]; trivial
   zero_mem' := fun _ _ ↦ by dsimp only; split_ifs <;> rfl
@@ -482,9 +475,9 @@ theorem mem_hesselinkSubmoduleC_iff {n : ℕ} (μ' : (2 * n).Partition) (k : ℕ
         by_cases heq : (ν'.bCollapse.parts.sort (· ≥ ·)).getD (2 * j + 1) 0 =
             (ν'.bCollapse.parts.sort (· ≥ ·)).getD (2 * j + 2) 0
         · rw [ite_eq_left heq] at hf' ⊢
-          change c * f.1 ⟨_, h1⟩ = 0; rw [hf', mul_zero]
+          change c * f.val ⟨_, h1⟩ = 0; rw [hf', mul_zero]
         · rw [ite_eq_right heq] at hf' ⊢
-          change c * f.1 ⟨_, h1⟩ = c * f.1 ⟨_, h2⟩; rw [hf']
+          change c * f.val ⟨_, h1⟩ = c * f.val ⟨_, h2⟩; rw [hf']
       · rw [dite_eq_right h2]; trivial
     · rw [dite_eq_right h1]; trivial
 
@@ -495,7 +488,7 @@ theorem mem_hesselinkSubmoduleB_iff {n : ℕ} (ν' : (2 * n + 1).Partition) (k :
       let d2 := (ν'.bCollapse.parts.sort (· ≥ ·)).getD (2 * j + 2) 0
       if h1 : d1 ∈ ν'.bCollapse.distinctOddParts then
         if h2 : d2 ∈ ν'.bCollapse.distinctOddParts then
-          if d1 = d2 then f.1 ⟨d1, h1⟩ = 0 else f.1 ⟨d1, h1⟩ = f.1 ⟨d2, h2⟩
+          if d1 = d2 then f.val ⟨d1, h1⟩ = 0 else f.val ⟨d1, h1⟩ = f.val ⟨d2, h2⟩
         else True
       else True := Iff.rfl
 
@@ -1131,7 +1124,7 @@ theorem sommersKernelC_le_hesselinkSubmoduleC {n : ℕ} {μ' : (2 * n).Partition
       refine Finset.sum_eq_zero fun i _ ↦ ?_
       rw [ite_eq_right (fun hc ↦ ?_)]
       rw [ite_eq_left hm_lt, hidx_m1, hidx_m2] at hc
-      exact hnone_between i.1 ((mem_distinctEvenParts μ).mp i.2).1 hc.2
+      exact hnone_between i.val ((mem_distinctEvenParts μ).mp i.property).1 hc.2
     rw [hdelta1, htsum, hdelta2, add_zero] at hsom
     have h2 : f ⟨d1, hd1_mem⟩ + f ⟨d2, hd2_mem⟩ = 0 := hsom
     have hchar : ∀ z : ZMod 2, z + z = 0 := by decide
@@ -1467,25 +1460,27 @@ theorem sommersKernelB_le_hesselinkSubmoduleB {n : ℕ} {ν' : (2 * n + 1).Parti
       have h1' := hidx1.2
       rwa [show (sommersSortedOddB ν).length - (ν.oddPartsOddMult.filter (d1 < ·)).card - 1 + 1 =
         m + 1 by change xs.length - c1 - 1 + 1 = m + 1; omega] at h1'
-    have hsom : sommersDeltaB ν f.1 (m + 1) + sommersTSumB ν f.1 m + sommersDeltaB ν f.1 m = 0 :=
+    have hsom : sommersDeltaB ν f.val (m + 1) + sommersTSumB ν f.val m +
+        sommersDeltaB ν f.val m = 0 :=
       hf.2 m hm_lt hm_odd
-    have hdelta1 : sommersDeltaB ν f.1 (m + 1) = f.1 ⟨d1, hd1_mem⟩ := by
+    have hdelta1 : sommersDeltaB ν f.val (m + 1) = f.val ⟨d1, hd1_mem⟩ := by
       simp only [sommersDeltaB, hidx_m2]
       rw [ite_eq_right (by change ¬ (m + 1 = 0 ∨ xs.length < m + 1); omega), dite_eq_left hd1_mem]
-    have hdelta2 : sommersDeltaB ν f.1 m = f.1 ⟨d2, hd2_mem⟩ := by
+    have hdelta2 : sommersDeltaB ν f.val m = f.val ⟨d2, hd2_mem⟩ := by
       simp only [sommersDeltaB, hidx_m1]
       rw [ite_eq_right (by change ¬ (m = 0 ∨ xs.length < m); omega), dite_eq_left hd2_mem]
-    have htsum : sommersTSumB ν f.1 m = 0 := by
+    have htsum : sommersTSumB ν f.val m = 0 := by
       simp only [sommersTSumB]; refine Finset.sum_eq_zero fun i _ ↦ ite_eq_right fun hc ↦ ?_
       rw [ite_eq_left (show m < (sommersSortedOddB ν).length by change m < xs.length; omega),
         hidx_m1, hidx_m2] at hc
-      exact hnone_between i.1 ((mem_distinctOddParts ν).mp i.2).1 hc.2
+      exact hnone_between i.val ((mem_distinctOddParts ν).mp i.property).1 hc.2
     rw [hdelta1, htsum, hdelta2, add_zero] at hsom
     have hchar : ∀ z : ZMod 2, z + z = 0 := by decide
-    calc f.1 ⟨d1, hd1_mem⟩ = f.1 ⟨d1, hd1_mem⟩ + (f.1 ⟨d1, hd1_mem⟩ + f.1 ⟨d2, hd2_mem⟩) := by
+    calc f.val ⟨d1, hd1_mem⟩ =
+        f.val ⟨d1, hd1_mem⟩ + (f.val ⟨d1, hd1_mem⟩ + f.val ⟨d2, hd2_mem⟩) := by
           rw [hsom, add_zero]
-      _ = (f.1 ⟨d1, hd1_mem⟩ + f.1 ⟨d1, hd1_mem⟩) + f.1 ⟨d2, hd2_mem⟩ := by ring
-      _ = f.1 ⟨d2, hd2_mem⟩ := by rw [hchar, zero_add]
+      _ = (f.val ⟨d1, hd1_mem⟩ + f.val ⟨d1, hd1_mem⟩) + f.val ⟨d2, hd2_mem⟩ := by ring
+      _ = f.val ⟨d2, hd2_mem⟩ := by rw [hchar, zero_add]
 
 end SommersHesselink
 

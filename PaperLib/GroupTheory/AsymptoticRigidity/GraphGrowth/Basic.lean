@@ -36,9 +36,7 @@ theorem:
   `SimpleGraph.HasBoundedDegree.ncard_vertexMetricBall_le_pow`,
   `SimpleGraph.HasBoundedDegree.one_le_ncard_vertexMetricBall`,
   `SimpleGraph.Iso.image_vertexMetricBall`, `SimpleGraph.Iso.ncard_vertexMetricBall_eq`,
-  `SimpleGraph.isVertexTransitive_iff_isPretransitive`,
-  `SimpleGraph.isVertexTransitive_iff_isPretransitive_top`,
-  `SimpleGraph.isVertexTransitive_of_isPretransitive`,
+* `SimpleGraph.isVertexTransitive_iff_isPretransitive_top`,
   `SimpleGraph.IsVertexTransitive.isRegularOfDegree`,
   `SimpleGraph.IsVertexTransitive.exists_hasBoundedDegree`,
   `SimpleGraph.IsVertexTransitive.ncard_vertexMetricBall_eq`,
@@ -226,27 +224,17 @@ theorem Iso.ncard_vertexMetricBall_eq {G : SimpleGraph V} {G' : SimpleGraph W} (
     (n : ℕ) (x : V) : (G'.vertexMetricBall n (φ x)).ncard = (G.vertexMetricBall n x).ncard := by
   rw [← φ.image_vertexMetricBall, Set.ncard_image_of_injective _ φ.injective]
 
-/-- Vertex-transitivity of `G` is equivalent to pretransitivity of `G ≃g G` on `V`. -/
-theorem isVertexTransitive_iff_isPretransitive (G : SimpleGraph V) :
-    G.IsVertexTransitive ↔ MulAction.IsPretransitive (G ≃g G) V :=
-  ⟨fun h ↦ ⟨h⟩, fun h u v ↦ h.exists_smul_eq u v⟩
-
 /-- Vertex-transitivity of `G` is equivalent to pretransitivity of `⊤ : Subgroup (G ≃g G)`. -/
 theorem isVertexTransitive_iff_isPretransitive_top (G : SimpleGraph V) :
     G.IsVertexTransitive ↔ MulAction.IsPretransitive (⊤ : Subgroup (G ≃g G)) V :=
-  ⟨fun h ↦ ⟨fun u v ↦ let ⟨φ, hφ⟩ := h u v; ⟨⟨φ, trivial⟩, hφ⟩⟩,
-    fun h u v ↦ let ⟨φ, hφ⟩ := h.exists_smul_eq u v; ⟨φ.1, hφ⟩⟩
-
-/-- Any graph admitting a pretransitive subgroup `H ≤ (G ≃g G)` is vertex-transitive. -/
-theorem isVertexTransitive_of_isPretransitive {G : SimpleGraph V} {H : Subgroup (G ≃g G)}
-    (hpre : MulAction.IsPretransitive H V) : G.IsVertexTransitive :=
-  fun u v ↦ let ⟨φ, hφ⟩ := hpre.exists_smul_eq u v; ⟨φ.1, hφ⟩
+  ⟨fun h ↦ ⟨fun u v ↦ let ⟨φ, hφ⟩ := isVertexTransitive_iff.mp h u v; ⟨⟨φ, trivial⟩, hφ⟩⟩,
+    fun h ↦ @IsVertexTransitive.of_subgroup _ G ⊤ h⟩
 
 /-- Every locally finite vertex-transitive simple graph containing `x₀ : V` is regular of degree
 `G.degree x₀`. -/
 theorem IsVertexTransitive.isRegularOfDegree {G : SimpleGraph V} [G.LocallyFinite]
     (hvt : G.IsVertexTransitive) (x₀ : V) : G.IsRegularOfDegree (G.degree x₀) :=
-  fun x ↦ let ⟨φ, hφ⟩ := hvt x₀ x; hφ ▸ φ.degree_eq x₀
+  fun x ↦ let ⟨φ, hφ⟩ := isVertexTransitive_iff.mp hvt x₀ x; hφ ▸ φ.degree_eq x₀
 
 /-- Every locally finite vertex-transitive simple graph has uniformly bounded vertex degree. -/
 theorem IsVertexTransitive.exists_hasBoundedDegree {G : SimpleGraph V} [G.LocallyFinite]
@@ -263,7 +251,7 @@ all vertices. -/
 theorem IsVertexTransitive.ncard_vertexMetricBall_eq {G : SimpleGraph V}
     (hvt : G.IsVertexTransitive) (n : ℕ) (x y : V) :
     (G.vertexMetricBall n x).ncard = (G.vertexMetricBall n y).ncard :=
-  let ⟨φ, hφ⟩ := hvt y x; hφ ▸ φ.ncard_vertexMetricBall_eq n y
+  let ⟨φ, hφ⟩ := isVertexTransitive_iff.mp hvt y x; hφ ▸ φ.ncard_vertexMetricBall_eq n y
 
 /-- On a locally finite vertex-transitive graph containing `x₀ : V`,
 `SimpleGraph.HasPolynomialVolumeGrowth` is equivalent to a polynomial upper bound at `x₀`. -/

@@ -47,6 +47,11 @@ are included.
   `not_mem_metricBall_one_zeroOneTwoZero_zeroOneTwoOne`,
   `edist_deBruijnGraph_zeroOneTwoZero_zeroOneTwoOne`, `edist_deBruijnGraph_zero_one_eq_four`:
   non-vacuity and sharpness witnesses in `deBruijnGraph (Fin 3) 4`.
+
+## References
+
+* Victoria Horan, *On the Existence of $t$-Identifying Codes in Undirected De Bruijn Graphs*,
+  arXiv:1508.00403 (2015) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

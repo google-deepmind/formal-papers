@@ -61,6 +61,8 @@ Analysis over real feature spaces `δ → ℝ`, proved under standard Lean axiom
   159–203, `doi:10.1111/j.2517-6161.1948.tb00008.x`.
 * T. Hastie, R. Tibshirani, and J. Friedman, *The Elements of Statistical Learning*, 2nd ed.,
   Springer, New York, 2009, `ISBN 978-0-387-84857-0`, `doi:10.1007/978-0-387-84858-7`.
+* Luis Suarez, Maria K. Cameron, William F. Fagan, Doron Levy, *A predator-prey model with
+  age-structured role reversal*, arXiv:2502.19748 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -214,11 +216,11 @@ theorem classScatter_singleton (k : ι) (X : Matrix ι δ ℝ) : classScatter {k
 
 /-- Centered class data matrix indexed by `{k : ι // k ∈ S}` with rows $X_k - \mu_S$. -/
 noncomputable def centeredClassMatrix (S : Finset ι) (X : Matrix ι δ ℝ) : Matrix S δ ℝ :=
-  Matrix.of fun k j ↦ X k.1 j - classMean S X j
+  Matrix.of fun k j ↦ X k.val j - classMean S X j
 
 @[grind =]
 theorem centeredClassMatrix_apply (S : Finset ι) (X : Matrix ι δ ℝ) (k : S) (j : δ) :
-    centeredClassMatrix S X k j = X k.1 j - classMean S X j := by rfl
+    centeredClassMatrix S X k j = X k.val j - classMean S X j := by rfl
 
 /-- Gram factorization $M_S^\top M_S = S_S$ for `classScatter S X`. -/
 theorem transpose_centeredClassMatrix_mul_self (S : Finset ι) (X : Matrix ι δ ℝ) :
@@ -529,11 +531,12 @@ theorem sum_card_smul_classMean_sub_overallMean [Fintype ι] [Fintype κ] {I : �
     sub_self]
 
 /-- Between-class scatter rank bound $\mathrm{rank}(S_b) \le |\kappa| - 1$ on nonempty `ι`. -/
-theorem rank_betweenClassScatter_le [Fintype ι] [Nonempty ι] [Fintype κ] [Fintype δ]
+theorem rank_betweenClassScatter_le [Fintype ι] [Nonempty ι] [Fintype κ] [Finite δ]
     {I : κ → Finset ι} (hdisj : Pairwise fun c₁ c₂ ↦ Disjoint (I c₁) (I c₂))
     (hcov : ∀ k : ι, ∃ c : κ, k ∈ I c) (X : Matrix ι δ ℝ) :
     (betweenClassScatter I X).rank ≤ Fintype.card κ - 1 := by
   classical
+  have : Fintype δ := Fintype.ofFinite δ
   obtain ⟨k₀⟩ := ‹Nonempty ι›
   obtain ⟨c₀, hk₀⟩ := hcov k₀
   have hc₀_ne : ((I c₀).card : ℝ) ≠ 0 :=
@@ -569,7 +572,8 @@ theorem rank_betweenClassScatter_le [Fintype ι] [Nonempty ι] [Fintype κ] [Fin
   have hspan_le : Module.finrank ℝ V ≤ S₀.card := by
     simpa using finrank_span_le_card (R := ℝ) (S₀ : Set (δ → ℝ))
   calc (betweenClassScatter I X).rank
-      = Module.finrank ℝ (LinearMap.range (betweenClassScatter I X).mulVecLin) := rfl
+      = Module.finrank ℝ (LinearMap.range (betweenClassScatter I X).mulVecLin) :=
+        (Matrix.finrank_range_mulVecLin _).symm
     _ ≤ Module.finrank ℝ V := Submodule.finrank_mono hrange
     _ ≤ S₀.card := hspan_le
     _ ≤ (Finset.univ.erase c₀).card := Finset.card_image_le
@@ -775,7 +779,7 @@ private theorem threeClass_lda_witness :
     have hsurj : Function.Surjective S_b.mulVecLin := fun y ↦
       ⟨![y 0 / 36, y 1 / 12], by
         ext i; fin_cases i <;> simp [hSb_eq, Matrix.mulVec_diagonal] <;> ring⟩
-    rw [Matrix.rank, LinearMap.range_eq_top.mpr hsurj, finrank_top,
+    rw [← Matrix.finrank_range_mulVecLin, LinearMap.range_eq_top.mpr hsurj, finrank_top,
       Module.finrank_pi, Fintype.card_fin]
   have hSb_le : S_b.rank ≤ Fintype.card (Fin 3) - 1 :=
     rank_betweenClassScatter_le (pairwise_disjoint_classFiber threeClassLabel)

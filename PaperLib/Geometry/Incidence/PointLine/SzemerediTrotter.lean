@@ -55,6 +55,11 @@ $L^2$ moment bounds, and standard square-grid witnesses:
   `AffineSubspace.incidences_gridPoints_gridLines`, `AffineSubspace.gridPt_apply_zero`,
   `AffineSubspace.gridPt_apply_one`, `AffineSubspace.gridPoints_zero`,
   `AffineSubspace.gridLines_zero`.
+
+## References
+
+* Ben Lund, Thang Pham, Vu Thi Huong Thu, *Radial projection theorems in finite spaces*,
+  arXiv:2205.07431 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

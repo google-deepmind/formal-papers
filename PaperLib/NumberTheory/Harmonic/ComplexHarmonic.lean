@@ -38,6 +38,11 @@ partial-fraction, and half-integer odd-harmonic theory.
   `Harmonic.harmonic_two_mul_sub_one`: half-integer evaluations in terms of
   `Harmonic.oddHarmonic`, logarithm-free half-integer difference identities, and dyadic parity
   formulas for classical harmonic numbers.
+
+## References
+
+* Kunle Adegoke, Robert Frontczak, *Some notes on an identity of Frisch*, arXiv:2405.10978
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -201,12 +206,12 @@ private theorem not_differentiableAt_digamma_zero : ¬DifferentiableAt ℂ digam
     simpa only [Function.comp_def, ofReal_inv, ofReal_add, ofReal_natCast, ofReal_one, ofReal_zero]
       using continuous_ofReal.continuousAt.tendsto.comp hr
   have hlim1 : Tendsto (fun n : ℕ ↦ digamma (((n : ℂ) + 1)⁻¹ + 1)) atTop (𝓝 (digamma 1)) := by
-    have h1 : ∀ k : ℕ, (1 : ℂ) + k ≠ 0 := fun k hk ↦ by
-      have hr := congrArg Complex.re hk
-      simp only [add_re, one_re, natCast_re, zero_re] at hr
-      linarith [Nat.cast_nonneg (α := ℝ) k]
+    have h1 : ∀ m : ℕ, (1 : ℂ) ≠ -(m : ℂ) := fun m hm ↦ by
+      have hr := congrArg Complex.re hm
+      simp only [one_re, neg_re, natCast_re] at hr
+      linarith [Nat.cast_nonneg (α := ℝ) m]
     have ha1 : AnalyticAt ℂ digamma 1 := by
-      simpa only [funext polygamma_zero] using analyticAt_polygamma 0 h1
+      simpa only [polygamma_zero] using analyticAt_polygamma 0 h1
     refine ha1.continuousAt.tendsto.comp ?_
     have hr : Tendsto (fun n : ℕ ↦ (((n : ℝ) + 1)⁻¹ + 1 : ℝ)) atTop (𝓝 1) := by
       simpa using (tendsto_inv_atTop_zero.comp (tendsto_atTop_add_const_right atTop (1 : ℝ)
@@ -255,11 +260,10 @@ theorem analyticAt_harmonicNumber {x : ℂ} (hx : ∀ m : ℕ, x + 1 ≠ -(m : �
     AnalyticAt ℂ harmonicNumber x := by
   have hadd : AnalyticAt ℂ (fun u : ℂ ↦ u + 1) x := by fun_prop
   have hcomp : AnalyticAt ℂ (fun u : ℂ ↦ polygamma 0 (u + 1)) x :=
-    (analyticAt_polygamma 0 (add_nat_ne_zero_of_ne_neg_nat hx)).comp
-      (f := fun u : ℂ ↦ u + 1) hadd
+    (analyticAt_polygamma 0 hx).comp (f := fun u : ℂ ↦ u + 1) hadd
   have hpg : AnalyticAt ℂ (fun u : ℂ ↦ polygamma 0 (u + 1) + Real.eulerMascheroniConstant) x :=
     hcomp.fun_add analyticAt_const
-  simpa only [funext harmonicNumber_def, funext polygamma_zero] using hpg
+  simpa only [funext harmonicNumber_def, polygamma_zero] using hpg
 
 /-- `Complex.harmonicNumber` is complex differentiable at every `x : ℂ` with
 `∀ m : ℕ, x + 1 ≠ -(m : ℂ)`. -/
@@ -272,13 +276,11 @@ theorem differentiableAt_harmonicNumber {x : ℂ} (hx : ∀ m : ℕ, x + 1 ≠ -
 `HasDerivAt harmonicNumber (polygamma 1 (x + 1)) x`. -/
 theorem hasDerivAt_harmonicNumber {x : ℂ} (hx : ∀ m : ℕ, x + 1 ≠ -(m : ℂ)) :
     HasDerivAt harmonicNumber (polygamma 1 (x + 1)) x := by
-  have hdiff : HasDerivAt (polygamma 0) (polygamma 1 (x + 1)) (x + 1) := by
-    rw [polygamma_succ]
-    exact (differentiableAt_polygamma 0 (add_nat_ne_zero_of_ne_neg_nat hx)).hasDerivAt
+  have hdiff : HasDerivAt (polygamma 0) (polygamma 1 (x + 1)) (x + 1) :=
+    hasDerivAt_polygamma 0 hx
   have hcomp := (hdiff.comp x ((hasDerivAt_id' x).add_const (1 : ℂ))).add_const
     (Real.eulerMascheroniConstant : ℂ)
-  simpa only [funext harmonicNumber_def, Function.comp_def, funext polygamma_zero, mul_one]
-    using hcomp
+  simpa only [funext harmonicNumber_def, Function.comp_def, polygamma_zero, mul_one] using hcomp
 
 /-- `Complex.harmonicNumberTwo` is complex analytic at every `x : ℂ` with
 `∀ m : ℕ, x + 1 ≠ -(m : ℂ)`. -/
@@ -287,8 +289,7 @@ theorem analyticAt_harmonicNumberTwo {x : ℂ} (hx : ∀ m : ℕ, x + 1 ≠ -(m 
     AnalyticAt ℂ harmonicNumberTwo x := by
   have hadd : AnalyticAt ℂ (fun u : ℂ ↦ u + 1) x := by fun_prop
   have hcomp : AnalyticAt ℂ (fun u : ℂ ↦ polygamma 1 (u + 1)) x :=
-    (analyticAt_polygamma 1 (add_nat_ne_zero_of_ne_neg_nat hx)).comp
-      (f := fun u : ℂ ↦ u + 1) hadd
+    (analyticAt_polygamma 1 hx).comp (f := fun u : ℂ ↦ u + 1) hadd
   have hpg : AnalyticAt ℂ (fun u : ℂ ↦ (Real.pi : ℂ) ^ 2 / 6 - polygamma 1 (u + 1)) x :=
     analyticAt_const.fun_sub hcomp
   simpa only [funext harmonicNumberTwo_def] using hpg
@@ -304,9 +305,8 @@ theorem differentiableAt_harmonicNumberTwo {x : ℂ} (hx : ∀ m : ℕ, x + 1 �
 `HasDerivAt harmonicNumberTwo (-polygamma 2 (x + 1)) x`. -/
 theorem hasDerivAt_harmonicNumberTwo {x : ℂ} (hx : ∀ m : ℕ, x + 1 ≠ -(m : ℂ)) :
     HasDerivAt harmonicNumberTwo (-polygamma 2 (x + 1)) x := by
-  have hdiff : HasDerivAt (polygamma 1) (polygamma 2 (x + 1)) (x + 1) := by
-    rw [polygamma_succ]
-    exact (differentiableAt_polygamma 1 (add_nat_ne_zero_of_ne_neg_nat hx)).hasDerivAt
+  have hdiff : HasDerivAt (polygamma 1) (polygamma 2 (x + 1)) (x + 1) :=
+    hasDerivAt_polygamma 1 hx
   have hcomp := ((hasDerivAt_const x ((Real.pi : ℂ) ^ 2 / 6)).fun_sub
     (hdiff.comp x ((hasDerivAt_id' x).add_const (1 : ℂ))))
   simpa only [funext harmonicNumberTwo_def, Function.comp_def, mul_one, zero_sub] using hcomp
@@ -361,7 +361,7 @@ theorem summable_harmonicNumberTwo_series (x : ℂ) :
     Summable fun k : ℕ ↦ 1 / ((k : ℂ) + 1) ^ 2 - 1 / (x + k + 1) ^ 2 := by
   have hp : Summable fun k : ℕ ↦ 1 / (x + k + 1) ^ 2 :=
     .of_norm <| (summable_norm_polygamma_series (le_refl 1) (x + 1)).congr fun k ↦ by
-      simp [add_right_comm x (1 : ℂ) (k : ℂ), div_eq_mul_inv]
+      simp [add_comm (k : ℂ) (x + 1), add_right_comm x (1 : ℂ) (k : ℂ), div_eq_mul_inv]
   exact hasSum_zeta_two_complex.summable.sub hp
 
 /-- `HasSum` version of the paired order-two partial-fraction expansion of
@@ -369,8 +369,8 @@ theorem summable_harmonicNumberTwo_series (x : ℂ) :
 theorem hasSum_harmonicNumberTwo {x : ℂ} (hx : ∀ m : ℕ, x + 1 ≠ -(m : ℂ)) :
     HasSum (fun k : ℕ ↦ 1 / ((k : ℂ) + 1) ^ 2 - 1 / (x + k + 1) ^ 2) (harmonicNumberTwo x) := by
   have hp : HasSum (fun k : ℕ ↦ 1 / (x + k + 1) ^ 2) (polygamma 1 (x + 1)) := by
-    refine (hasSum_polygamma (le_refl 1) (add_nat_ne_zero_of_ne_neg_nat hx)).congr_fun fun k ↦ ?_
-    simp [add_right_comm x (1 : ℂ) (k : ℂ), div_eq_mul_inv]
+    refine (hasSum_polygamma (le_refl 1) hx).congr_fun fun k ↦ ?_
+    simp [add_comm (k : ℂ) (x + 1), add_right_comm x (1 : ℂ) (k : ℂ), div_eq_mul_inv]
   rw [harmonicNumberTwo_def]
   exact hasSum_zeta_two_complex.sub hp
 

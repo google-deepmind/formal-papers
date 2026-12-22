@@ -55,6 +55,11 @@ sharpness witnesses.
 * `ODE.cosWitness`, `ODE.witness_cosWitness_properties`,
   `ODE.witness_single_one_not_isRealSymm`: positive cosine witness in `WienerPeriodic 2` and
   sharpness witness for `IsRealSymm`.
+
+## References
+
+* Ruqaya Hussein, Sergey Kryzhevich, Khosro Tajbakhsh, *Residual fertility and delay in sterile
+  insect population dynamics*, arXiv:2509.17519 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -723,12 +728,12 @@ private theorem exists_exp_ne_one_of_ne_zero {k : ℕ} (a : WienerPeriodic k)
             (Complex.exp (-Complex.I * (2 * Real.pi / (N : ℂ)))) ^ j := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [hconst _ 0, ← Complex.exp_nat_mul]
+      rw [hconst _ 0, ← Complex.exp_natCast_mul]
       congr 2; push_cast; ring
     rw [hconst_pull]
     let ζ : ℂ := Complex.exp (-Complex.I * (2 * Real.pi / (N : ℂ)))
     have hζ_pow : ζ ^ N = 1 := by
-      simp only [ζ, ← Complex.exp_nat_mul]
+      simp only [ζ, ← Complex.exp_natCast_mul]
       have hN0 : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
       have harg : (N : ℂ) * (-Complex.I * (2 * Real.pi / (N : ℂ))) =
           ((-1 : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
@@ -832,9 +837,9 @@ private theorem exists_exp_ne_one_of_ne_zero {k : ℕ} (a : WienerPeriodic k)
     have hw_eq : ∀ j : ℕ,
         Complex.exp (Complex.I * ((n - 1 : ℤ) : ℂ) *
           ((2 * Real.pi * (j : ℝ) / (N : ℝ) : ℝ) : ℂ)) = w ^ j := fun j ↦ by
-      simp only [w, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
+      simp only [w, ← Complex.exp_natCast_mul]; congr 1; push_cast; ring
     have hw_pow : w ^ N = 1 := by
-      simp only [w, ← Complex.exp_nat_mul]
+      simp only [w, ← Complex.exp_natCast_mul]
       have hN0 : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
       have harg : (N : ℂ) * (Complex.I * ((n - 1 : ℤ) : ℂ) * (2 * Real.pi / (N : ℂ))) =
           ((n - 1 : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by

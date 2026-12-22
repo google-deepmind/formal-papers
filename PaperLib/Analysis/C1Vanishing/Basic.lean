@@ -37,6 +37,12 @@ norm convergence of explicit mollification--cutoff approximants and density of t
 * `bumpTestFunction`, `ofTestFunction_bumpTestFunction_ne_zero`, `instNontrivial`,
   `not_tendsto_const_one_cocompact`, `not_exists_c1VanishingMap_eq_one`,
   `oscillatoryCounterexample_mem_c0_not_deriv_zero_at_infty`: positive and negative witnesses.
+
+## References
+
+* José Afonso Barrionuevo, Felipe Gonçalves, José Victor Medeiros, Lucas Oliveira, *On the
+  Uniqueness of the Norton-Sullivan Quasiconformal extension*, arXiv:2409.19805 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -9,7 +9,12 @@ public import Mathlib.Data.ZMod.Defs
 
 import Mathlib.Algebra.Module.ZMod
 import Mathlib.FieldTheory.ChevalleyWarning
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Finite Approximation for Elementary Abelian $p$-Groups and Coordinate-Vanishing Criteria
@@ -61,6 +66,11 @@ coordinate-kernel union criteria over Mathlib's `Subgroup.pi` / `AddSubgroup.pi`
 - **Nontrivial witnesses**:
   `AddCommGroup.exists_addSubgroup_approximation_zmod_two_prod`,
   `CommGroup.exists_subgroup_approximation_multiplicative_zmod_two_prod`.
+
+## References
+
+* Filipp D. Denissov, *Finite normal subgroups of strongly verbally closed groups*,
+  arXiv:2301.02752 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -118,8 +128,8 @@ section PolynomialSeparation
 private abbrev NormVec (m p : ℕ) : Type :=
   { v : Fin m → ZMod p // ∃ i : Fin m, (∀ j : Fin m, j < i → v j = 0) ∧ v i = 1 }
 
-private lemma normVec_ne_zero {m p : ℕ} [Fact p.Prime] (x : NormVec m p) : x.1 ≠ 0 := by
-  obtain ⟨i, _, hi⟩ := x.2
+private lemma normVec_ne_zero {m p : ℕ} [Fact p.Prime] (x : NormVec m p) : x.val ≠ 0 := by
+  obtain ⟨i, _, hi⟩ := x.property
   intro h
   have h1 : (1 : ZMod p) = 0 := by
     rw [← hi, h]
@@ -127,15 +137,15 @@ private lemma normVec_ne_zero {m p : ℕ} [Fact p.Prime] (x : NormVec m p) : x.1
   exact one_ne_zero h1
 
 private lemma normVec_eq_of_smul {m p : ℕ} [Fact p.Prime] {x y : NormVec m p} {c : ZMod p}
-    (h : c • x.1 = y.1) : x = y := by
-  obtain ⟨ix, hix_lt, hix_eq⟩ := x.2
-  obtain ⟨iy, hiy_lt, hiy_eq⟩ := y.2
+    (h : c • x.val = y.val) : x = y := by
+  obtain ⟨ix, hix_lt, hix_eq⟩ := x.property
+  obtain ⟨iy, hiy_lt, hiy_eq⟩ := y.property
   rcases lt_trichotomy ix iy with hlt | heq | hgt
   · have hc0 : c = 0 := by
       have hcoord := congrFun h ix
       simp only [Pi.smul_apply, smul_eq_mul, hix_eq, mul_one, hiy_lt ix hlt] at hcoord
       exact hcoord
-    have hy0 : y.1 = 0 := by
+    have hy0 : y.val = 0 := by
       rw [← h, hc0, zero_smul]
     exact absurd hy0 (normVec_ne_zero y)
   · subst heq
@@ -158,11 +168,11 @@ private lemma stdNormVec_injective {m p : ℕ} [Fact p.Prime] :
     Function.Injective (stdNormVec (m := m) (p := p)) := by
   intro i j hij
   by_contra hne
-  have hcoord := congrArg (fun x : NormVec m p ↦ x.1 i) hij
+  have hcoord := congrArg (fun x : NormVec m p ↦ x.val i) hij
   simp [stdNormVec, hne] at hcoord
 
 private lemma exists_normVec_of_ne_zero {m p : ℕ} [Fact p.Prime] {v : Fin m → ZMod p}
-    (hv : v ≠ 0) : ∃ (c : ZMod p) (x : NormVec m p), c ≠ 0 ∧ x.1 = c • v := by
+    (hv : v ≠ 0) : ∃ (c : ZMod p) (x : NormVec m p), c ≠ 0 ∧ x.val = c • v := by
   classical
   have hne : (Finset.univ.filter fun i : Fin m ↦ v i ≠ 0).Nonempty := by
     obtain ⟨i, hi⟩ := Function.ne_iff.mp hv
@@ -180,7 +190,7 @@ private lemma exists_normVec_of_ne_zero {m p : ℕ} [Fact p.Prime] {v : Fin m �
 
 private noncomputable def evalHomogeneousSubmodule (m p r : ℕ) :
     MvPolynomial.homogeneousSubmodule (Fin m) (ZMod p) r →ₗ[ZMod p] (NormVec m p → ZMod p) where
-  toFun P x := MvPolynomial.eval x.1 (P : MvPolynomial (Fin m) (ZMod p))
+  toFun P x := MvPolynomial.eval x.val (P : MvPolynomial (Fin m) (ZMod p))
   map_add' P Q := funext fun x ↦ by simp
   map_smul' c P := funext fun x ↦ by
     simp only [RingHom.id_apply, Pi.smul_apply, smul_eq_mul, SetLike.val_smul, Algebra.smul_def,
@@ -189,22 +199,22 @@ private noncomputable def evalHomogeneousSubmodule (m p r : ℕ) :
 private lemma exists_homogeneous_delta {m p r : ℕ} [Fact p.Prime]
     (J : Finset (NormVec m p)) (hJ : J.card ≤ r) {x₀ : NormVec m p} (hx₀ : x₀ ∈ J) :
     ∃ P : MvPolynomial (Fin m) (ZMod p),
-      P.IsHomogeneous r ∧ MvPolynomial.eval x₀.1 P = 1 ∧
-        ∀ y ∈ J, y ≠ x₀ → MvPolynomial.eval y.1 P = 0 := by
+      P.IsHomogeneous r ∧ MvPolynomial.eval x₀.val P = 1 ∧
+        ∀ y ∈ J, y ≠ x₀ → MvPolynomial.eval y.val P = 0 := by
   classical
-  obtain ⟨i₀, _, hi₀⟩ := x₀.2
+  obtain ⟨i₀, _, hi₀⟩ := x₀.property
   have hL : ∀ y : NormVec m p, ∃ L : MvPolynomial (Fin m) (ZMod p),
       L.IsHomogeneous 1 ∧
-        (y ≠ x₀ → MvPolynomial.eval y.1 L = 0 ∧ MvPolynomial.eval x₀.1 L ≠ 0) := by
+        (y ≠ x₀ → MvPolynomial.eval y.val L = 0 ∧ MvPolynomial.eval x₀.val L ≠ 0) := by
     intro y
     by_cases hy : y = x₀
     · exact ⟨MvPolynomial.X i₀, MvPolynomial.isHomogeneous_X _ i₀, fun hne ↦ absurd hy hne⟩
     · obtain ⟨a, ha⟩ := Function.ne_iff.mp (normVec_ne_zero y)
-      have hne_smul : x₀.1 ≠ (x₀.1 a * (y.1 a)⁻¹) • y.1 := fun hsmul ↦
+      have hne_smul : x₀.val ≠ (x₀.val a * (y.val a)⁻¹) • y.val := fun hsmul ↦
         hy (normVec_eq_of_smul hsmul.symm)
       obtain ⟨b, hb⟩ := Function.ne_iff.mp hne_smul
-      refine ⟨MvPolynomial.C (y.1 a) * MvPolynomial.X b -
-          MvPolynomial.C (y.1 b) * MvPolynomial.X a,
+      refine ⟨MvPolynomial.C (y.val a) * MvPolynomial.X b -
+          MvPolynomial.C (y.val b) * MvPolynomial.X a,
         (MvPolynomial.isHomogeneous_C_mul_X _ _).sub (MvPolynomial.isHomogeneous_C_mul_X _ _),
         fun _ ↦ ⟨?_, ?_⟩⟩
       · simp only [map_sub, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X]
@@ -212,12 +222,12 @@ private lemma exists_homogeneous_delta {m p r : ℕ} [Fact p.Prime]
       · simp only [map_sub, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X]
         intro hzero
         apply hb
-        have heq : y.1 a * x₀.1 b = y.1 b * x₀.1 a := sub_eq_zero.mp hzero
+        have heq : y.val a * x₀.val b = y.val b * x₀.val a := sub_eq_zero.mp hzero
         calc
-          x₀.1 b = (y.1 a)⁻¹ * (y.1 a * x₀.1 b) := by
+          x₀.val b = (y.val a)⁻¹ * (y.val a * x₀.val b) := by
             rw [← mul_assoc, inv_mul_cancel₀ ha, one_mul]
-          _ = (y.1 a)⁻¹ * (y.1 b * x₀.1 a) := by rw [heq]
-          _ = ((x₀.1 a * (y.1 a)⁻¹) • y.1) b := by simp [smul_eq_mul]; ring
+          _ = (y.val a)⁻¹ * (y.val b * x₀.val a) := by rw [heq]
+          _ = ((x₀.val a * (y.val a)⁻¹) • y.val) b := by simp [smul_eq_mul]; ring
   choose L hL_hom hL_eval using hL
   let e : ℕ := r - (J.erase x₀).card
   have herase_lt : (J.erase x₀).card < J.card := Finset.card_erase_lt_of_mem hx₀
@@ -230,16 +240,16 @@ private lemma exists_homogeneous_delta {m p r : ℕ} [Fact p.Prime]
     rw [Finset.sum_const, smul_eq_mul, mul_one] at hprod
     rw [← hdeg]
     exact hprod.mul (MvPolynomial.isHomogeneous_X_pow i₀ e)
-  have hQ_x₀ : MvPolynomial.eval x₀.1 Q ≠ 0 := by
+  have hQ_x₀ : MvPolynomial.eval x₀.val Q ≠ 0 := by
     simp only [Q, map_mul, map_prod, map_pow, MvPolynomial.eval_X]
     refine mul_ne_zero (Finset.prod_ne_zero_iff.mpr fun y hy ↦ ?_) (pow_ne_zero e (by simp [hi₀]))
     exact (hL_eval y (Finset.ne_of_mem_erase hy)).2
-  have hQ_other : ∀ y ∈ J, y ≠ x₀ → MvPolynomial.eval y.1 Q = 0 := by
+  have hQ_other : ∀ y ∈ J, y ≠ x₀ → MvPolynomial.eval y.val Q = 0 := by
     intro y hy hne
     have hy_erase : y ∈ J.erase x₀ := Finset.mem_erase.mpr ⟨hne, hy⟩
     simp only [Q, map_mul, map_prod]
     rw [Finset.prod_eq_zero hy_erase (hL_eval y hne).1, zero_mul]
-  refine ⟨MvPolynomial.C (MvPolynomial.eval x₀.1 Q)⁻¹ * Q, hQ_hom.C_mul _, ?_, fun y hy hne ↦ ?_⟩
+  refine ⟨MvPolynomial.C (MvPolynomial.eval x₀.val Q)⁻¹ * Q, hQ_hom.C_mul _, ?_, fun y hy hne ↦ ?_⟩
   · simp [inv_mul_cancel₀ hQ_x₀]
   · simp [hQ_other y hy hne]
 
@@ -259,9 +269,9 @@ private lemma evalSubmodule_sup_coordSubmodule_eq_top {m p r : ℕ} [Fact p.Prim
     obtain ⟨P, hP_hom, hP_x₀, hP_other⟩ := exists_homogeneous_delta J hJ hx₀
     refine ⟨evalHomogeneousSubmodule m p r ⟨P, hP_hom⟩, ⟨⟨P, hP_hom⟩, rfl⟩, hP_x₀, hP_other⟩
   choose δ hδ_mem hδ_self hδ_other using hdelta
-  let u : NormVec m p → ZMod p := ∑ x₀ ∈ J.attach, f x₀.1 • δ x₀.1 x₀.2
+  let u : NormVec m p → ZMod p := ∑ x₀ ∈ J.attach, f x₀.val • δ x₀.val x₀.property
   have hu_mem : u ∈ LinearMap.range (evalHomogeneousSubmodule m p r) :=
-    Submodule.sum_mem _ fun x₀ _ ↦ Submodule.smul_mem _ _ (hδ_mem x₀.1 x₀.2)
+    Submodule.sum_mem _ fun x₀ _ ↦ Submodule.smul_mem _ _ (hδ_mem x₀.val x₀.property)
   let v : NormVec m p → ZMod p := f - u
   have hv_mem : v ∈ AddSubgroup.toZModSubmodule p
       (AddSubgroup.pi (J : Set (NormVec m p)) fun _ ↦ ⊥) := by
@@ -272,8 +282,8 @@ private lemma evalSubmodule_sup_coordSubmodule_eq_top {m p r : ℕ} [Fact p.Prim
       rw [Finset.sum_eq_single ⟨y, hyJ⟩]
       · simp [hδ_self y hyJ]
       · intro z _ hzy
-        have hzy' : y ≠ z.1 := fun heq ↦ hzy (Subtype.ext heq.symm)
-        simp [hδ_other z.1 z.2 y hyJ hzy']
+        have hzy' : y ≠ z.val := fun heq ↦ hzy (Subtype.ext heq.symm)
+        simp [hδ_other z.val z.property y hyJ hzy']
       · intro hnot
         exact absurd (Finset.mem_attach J ⟨y, hyJ⟩) hnot
     simp [v, huy]
@@ -416,10 +426,10 @@ private lemma exists_zero_coord_of_mem_liftSubmodule {m p r d : ℕ} [Fact p.Pri
     ∃ x : NormVec m p, f x = 0 := by
   have hmem := (mem_liftSubmodule_iff_basis _ b f).mp hf
   choose Q hQ using fun i : Fin d ↦ hmem i
-  let F : Fin d → MvPolynomial (Fin m) (ZMod p) := fun i ↦ (Q i).1
-  have hF_hom : ∀ i : Fin d, (F i).IsHomogeneous r := fun i ↦ (Q i).2
+  let F : Fin d → MvPolynomial (Fin m) (ZMod p) := fun i ↦ (Q i).val
+  have hF_hom : ∀ i : Fin d, (F i).IsHomogeneous r := fun i ↦ (Q i).property
   have hF_eval : ∀ (i : Fin d) (x : NormVec m p),
-      MvPolynomial.eval x.1 (F i) = b.equivFun (f x) i := fun i x ↦ congrFun (hQ i) x
+      MvPolynomial.eval x.val (F i) = b.equivFun (f x) i := fun i x ↦ congrFun (hQ i) x
   have hdeg_lt : (∑ i : Fin d, (F i).totalDegree) < Fintype.card (Fin m) := by
     calc (∑ i : Fin d, (F i).totalDegree)
         ≤ ∑ _i : Fin d, r := Finset.sum_le_sum fun i _ ↦ (hF_hom i).totalDegree_le
@@ -633,13 +643,13 @@ private lemma exists_proj_of_isCompl_coordSubmodule {X A : Type*} [Finite X] [De
     · have hf1 : f - (π f : X → A) ∈ (liftSubmodule U (A := A)).toAddSubgroup := by
         simpa using (liftSubmodule U (A := A)).neg_mem (hπ_sub f)
       have hf2 : (π f : X → A) ∈ AddSubgroup.pi (J' : Set X) (fun _ ↦ (⊥ : AddSubgroup A)) :=
-        (π f).2
+        (π f).property
       rw [show f = (f - (π f : X → A)) + (π f : X → A) by abel]
       exact AddSubgroup.add_mem_sup hf1 hf2
   refine ⟨hCompl_A, π, n, hker, hπ_id, fun i a j ↦ ?_⟩
   by_cases hj : j ∈ J'
   · have h0 : (π (Pi.single i a) : X → A) j = 0 :=
-      (AddSubgroup.mem_pi _).mp (π (Pi.single i a)).2 j hj
+      (AddSubgroup.mem_pi _).mp (π (Pi.single i a)).property j hj
     simp [hj, h0]
   · have hsum : (∑ i_1 : X, n i_1 j • Pi.single i a i_1) = n i j • a := by
       rw [Finset.sum_eq_single i]
@@ -777,7 +787,7 @@ theorem exists_addSubgroup_approximation_pGroup {p : ℕ} {A : Type*} [AddCommGr
       { toFun := fun f ↦
           ⟨fun j ↦ (π_X (fun x ↦ f (eX.symm x)) : X → A) (eX j), fun j hjJ' ↦ by
             have heXj : eX j ∈ J'_X := by simpa [J'] using hjJ'
-            exact (AddSubgroup.mem_pi _).mp (π_X _).2 (eX j) heXj⟩
+            exact (AddSubgroup.mem_pi _).mp (π_X _).property (eX j) heXj⟩
         map_zero' := by
           apply Subtype.ext
           ext j
@@ -935,7 +945,7 @@ theorem exists_subgroup_approximation_pGroup {p : ℕ} {C : Type*} [CommGroup C]
           ⟨fun j ↦ ((π₀ (fun i ↦ Additive.ofMul (f i)) : Fin t → Additive C) j).toMul,
             fun j hj ↦ by
               have h0 := (AddSubgroup.mem_pi _).mp
-                (π₀ (fun i ↦ Additive.ofMul (f i))).2 j hj
+                (π₀ (fun i ↦ Additive.ofMul (f i))).property j hj
               dsimp only
               rw [AddSubgroup.mem_bot.mp h0, toMul_zero]
               exact Subgroup.one_mem _⟩

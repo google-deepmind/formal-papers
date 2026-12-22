@@ -324,21 +324,21 @@ lemma sum_one_sub_norm_le_of_finset_separated {ι : Type*} [DecidableEq ι]
         (Finset.add_sum_erase Ck h hk_in).symm
       rw [hsum_Ck]; dsimp only [C]; linarith
     -- Run greedy interval selection on subtypes of `s₁` so `A ⊆ s₁` is automatic.
-    let h' : s₁ → ℝ := fun k ↦ h k.1
-    let θ' : s₁ → ℝ := fun k ↦ θ k.1
+    let h' : s₁ → ℝ := fun k ↦ h k.val
+    let θ' : s₁ → ℝ := fun k ↦ θ k.val
     obtain ⟨S, _, hS_disj, hS_sum⟩ := greedy_disjoint_intervals h' θ' C
-      (fun k ↦ hpos k.1) (fun A k hkA hk_max ↦ by
+      (fun k ↦ hpos k.val) (fun A k hkA hk_max ↦ by
         let A' : Finset ι := A.image Subtype.val
         have hA'_sub : A' ⊆ s₁ := fun x hx ↦ by
-          rcases Finset.mem_image.mp hx with ⟨a, _, rfl⟩; exact a.2
+          rcases Finset.mem_image.mp hx with ⟨a, _, rfl⟩; exact a.property
         have hsum_eq : ∑ j ∈ A.filter (fun j ↦ |θ' j - θ' k| ≤ 2 * h' k), h' j =
-            ∑ j ∈ A'.filter (fun j ↦ |θ j - θ k.1| ≤ 2 * h k.1), h j := by
+            ∑ j ∈ A'.filter (fun j ↦ |θ j - θ k.val| ≤ 2 * h k.val), h j := by
           have himg : (A.filter (fun j ↦ |θ' j - θ' k| ≤ 2 * h' k)).image Subtype.val =
-              A'.filter (fun j ↦ |θ j - θ k.1| ≤ 2 * h k.1) := by
+              A'.filter (fun j ↦ |θ j - θ k.val| ≤ 2 * h k.val) := by
             ext x; simp [A', θ', h']
           rw [← himg, Finset.sum_image (fun _ _ _ _ heq ↦ Subtype.ext heq)]
         rw [hsum_eq]
-        exact hcluster A' k.1 (Finset.mem_image_of_mem _ hkA) (fun j hj ↦ by
+        exact hcluster A' k.val (Finset.mem_image_of_mem _ hkA) (fun j hj ↦ by
           rcases Finset.mem_image.mp hj with ⟨a, ha, rfl⟩; exact hk_max a ha) hA'_sub)
       Finset.univ
     -- Measure of pairwise disjoint open intervals `Ioo (θ k - h k) (θ k + h k) ⊆ Ioo (-2π) (2π)`.
@@ -347,11 +347,11 @@ lemma sum_one_sub_norm_le_of_finset_separated {ι : Type*} [DecidableEq ι]
           Ioo (-(2 * Real.pi)) (2 * Real.pi) := by
         intro x hx
         rcases Set.mem_iUnion₂.mp hx with ⟨k, _, hxk⟩
-        have harg_gt : -Real.pi < θ' k := Complex.neg_pi_lt_arg (z k.1)
-        have harg_le : θ' k ≤ Real.pi := Complex.arg_le_pi (z k.1)
+        have harg_gt : -Real.pi < θ' k := Complex.neg_pi_lt_arg (z k.val)
+        have harg_le : θ' k ≤ Real.pi := Complex.arg_le_pi (z k.val)
         have hhk_le : h' k ≤ 1 / 2 := by
-          dsimp only [h', h]; simp only [k.2, ↓reduceIte]
-          linarith [not_lt.mp (Finset.mem_filter.mp k.2).2]
+          dsimp only [h', h]; simp only [k.property, ↓reduceIte]
+          linarith [not_lt.mp (Finset.mem_filter.mp k.property).2]
         have hpi : (1 / 2 : ℝ) < Real.pi := by linarith [Real.pi_gt_three]
         exact ⟨by linarith [hxk.1], by linarith [hxk.2]⟩
       have hmeas_union : volume (⋃ k ∈ S, Ioo (θ' k - h' k) (θ' k + h' k)) =
@@ -366,14 +366,14 @@ lemma sum_one_sub_norm_le_of_finset_separated {ι : Type*} [DecidableEq ι]
         calc volume (⋃ k ∈ S, Ioo (θ' k - h' k) (θ' k + h' k))
             ≤ volume (Ioo (-(2 * Real.pi)) (2 * Real.pi)) := measure_mono hsub_union
           _ = ENNReal.ofReal (4 * Real.pi) := by rw [Real.volume_Ioo]; congr 1; ring
-      rw [← ENNReal.ofReal_sum_of_nonneg (fun k _ ↦ by linarith [hpos k.1])] at hle_enn
+      rw [← ENNReal.ofReal_sum_of_nonneg (fun k _ ↦ by linarith [hpos k.val])] at hle_enn
       have hsum2 : ∑ k ∈ S, 2 * h' k ≤ 4 * Real.pi :=
         (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp hle_enn
       rw [← Finset.mul_sum] at hsum2
       linarith
     have hsum_s₁_eq : ∑ k ∈ s₁, (1 - ‖z k‖) = ∑ k : s₁, h' k := by
       rw [← Finset.sum_coe_sort s₁ (fun k ↦ 1 - ‖z k‖)]
-      exact Finset.sum_congr rfl fun k _ ↦ by simp only [h', h, k.2, ↓reduceIte]
+      exact Finset.sum_congr rfl fun k _ ↦ by simp only [h', h, k.property, ↓reduceIte]
     have h2pi_le : 2 * Real.pi ≤ 7 := by linarith [Real.pi_lt_d2]
     rw [hsum_s₁_eq]
     calc ∑ k : s₁, h' k
@@ -387,8 +387,8 @@ lemma sum_one_sub_norm_le_of_finset_separated {ι : Type*} [DecidableEq ι]
 theorem tsum_one_sub_norm_le_of_isUniformlySeparatedSeq {ι : Type*} {z : ι → ℂ} {δ : ℝ}
     (hδ0 : 0 < δ) (hδ1 : δ ≤ 1) (hz : ∀ k, z k ∈ ball (0 : ℂ) 1)
     (hsep : ∀ k : ι,
-      (Multipliable fun j : {j : ι // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.1) (z k)) ∧
-        δ ≤ ∏' j : {j : ι // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.1) (z k)) :
+      (Multipliable fun j : {j : ι // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.val) (z k)) ∧
+        δ ≤ ∏' j : {j : ι // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.val) (z k)) :
     (∑' k : ι, (1 - ‖z k‖)) ≤ 8 + 232 * Real.log (1 / δ) := by
   have hz_bl : IsBlaschkeSeq z := (IsUniformlySeparatedSeq.isBlaschkeSeq ⟨hz, δ, hδ0, hsep⟩)
   refine hz_bl.2.tsum_le_of_sum_le fun s ↦ ?_
@@ -396,12 +396,13 @@ theorem tsum_one_sub_norm_le_of_isUniformlySeparatedSeq {ι : Type*} {z : ι →
   refine sum_one_sub_norm_le_of_finset_separated hδ0 hδ1
     (fun k _ ↦ mem_ball_zero_iff.mp (hz k)) fun k hk ↦ ?_
   obtain ⟨hm, hge⟩ := hsep k
-  have hprod_le : (∏' j : {j : ι // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.1) (z k)) ≤
+  have hprod_le : (∏' j : {j : ι // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.val) (z k)) ≤
       ∏ j ∈ s.erase k, TauCeti.pseudoHyperbolicExpr (z j) (z k) := by
     let s' : Finset {j : ι // j ≠ k} := (s.erase k).attach.map
-      ⟨fun j : {x // x ∈ s.erase k} ↦ (⟨j.1, Finset.ne_of_mem_erase j.2⟩ : {j : ι // j ≠ k}),
+      ⟨fun j : {x // x ∈ s.erase k} ↦
+          (⟨j.val, Finset.ne_of_mem_erase j.property⟩ : {j : ι // j ≠ k}),
         fun a b h ↦ Subtype.ext (congrArg (Subtype.val : {j : ι // j ≠ k} → ι) h)⟩
-    have hs'_eq : ∏ j ∈ s', TauCeti.pseudoHyperbolicExpr (z j.1) (z k) =
+    have hs'_eq : ∏ j ∈ s', TauCeti.pseudoHyperbolicExpr (z j.val) (z k) =
         ∏ j ∈ s.erase k, TauCeti.pseudoHyperbolicExpr (z j) (z k) := by
       simp only [s', Finset.prod_map]
       exact Finset.prod_attach (s.erase k) (fun j ↦ TauCeti.pseudoHyperbolicExpr (z j) (z k))
@@ -409,9 +410,9 @@ theorem tsum_one_sub_norm_le_of_isUniformlySeparatedSeq {ι : Type*} {z : ι →
     refine le_of_tendsto hm.hasProd ?_
     filter_upwards [Filter.eventually_ge_atTop s'] with t hst
     exact Finset.prod_le_prod_of_subset_of_le_one₀ hst
-      (fun j _ ↦ TauCeti.pseudoHyperbolicExpr_nonneg (z j.1) (z k))
+      (fun j _ ↦ TauCeti.pseudoHyperbolicExpr_nonneg (z j.val) (z k))
       (fun j _ _ ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_norm_lt_one
-        (mem_ball_zero_iff.mp (hz j.1)) (mem_ball_zero_iff.mp (hz k))).le)
+        (mem_ball_zero_iff.mp (hz j.val)) (mem_ball_zero_iff.mp (hz k))).le)
   exact hge.trans hprod_le
 
 /-- **Claim 2A (Off-zero lower bound for interpolating Blaschke products)**: if $z$ is
@@ -421,43 +422,43 @@ theorem exp_le_norm_blaschkeSeqHInfty_of_sep {ι : Type*} (u : Circle) {z : ι �
     (hδ0 : 0 < δ) (hδ1 : δ ≤ 1) (hr : 0 < r)
     (hz : ∀ k, z k ∈ ball (0 : ℂ) 1)
     (hsep : ∀ k : ι,
-      (Multipliable fun j : {j : ι // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.1) (z k)) ∧
-        δ ≤ ∏' j : {j : ι // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.1) (z k))
-    {w : ball (0 : ℂ) 1} (hfar : ∀ k : ι, r ≤ TauCeti.pseudoHyperbolicExpr w.1 (z k)) :
+      (Multipliable fun j : {j : ι // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.val) (z k)) ∧
+        δ ≤ ∏' j : {j : ι // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.val) (z k))
+    {w : ball (0 : ℂ) 1} (hfar : ∀ k : ι, r ≤ TauCeti.pseudoHyperbolicExpr w.val (z k)) :
     Real.exp (-((8 + 232 * Real.log (1 / δ)) / r)) ≤
-      ‖(blaschkeSeqHInfty u (IsUniformlySeparatedSeq.isBlaschkeSeq ⟨hz, δ, hδ0, hsep⟩)).1 w‖ := by
-  have hw1 : ‖w.1‖ < 1 := mem_ball_zero_iff.mp w.2
-  let z' : ι → ℂ := fun k ↦ (z k - w.1) / (1 - starRingEnd ℂ w.1 * z k)
+      ‖(blaschkeSeqHInfty u (IsUniformlySeparatedSeq.isBlaschkeSeq ⟨hz, δ, hδ0, hsep⟩)).val w‖ := by
+  have hw1 : ‖w.val‖ < 1 := mem_ball_zero_iff.mp w.property
+  let z' : ι → ℂ := fun k ↦ (z k - w.val) / (1 - starRingEnd ℂ w.val * z k)
   have hz'_ball : ∀ k, z' k ∈ ball (0 : ℂ) 1 := fun k ↦
     TauCeti.mapsTo_ball_unitDiscMoebiusFormula_of_norm_lt_one hw1 (hz k)
-  have hz'_norm : ∀ k, ‖z' k‖ = TauCeti.pseudoHyperbolicExpr w.1 (z k) := fun k ↦ by
+  have hz'_norm : ∀ k, ‖z' k‖ = TauCeti.pseudoHyperbolicExpr w.val (z k) := fun k ↦ by
     rw [TauCeti.pseudoHyperbolicExpr_comm, TauCeti.pseudoHyperbolicExpr_def]
   have hz'_sep : ∀ k : ι,
-      (Multipliable fun j : {j : ι // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z' j.1) (z' k)) ∧
-        δ ≤ ∏' j : {j : ι // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z' j.1) (z' k) := by
+      (Multipliable fun j : {j : ι // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z' j.val) (z' k)) ∧
+        δ ≤ ∏' j : {j : ι // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z' j.val) (z' k) := by
     intro k
-    have heq : (fun j : {j : ι // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z' j.1) (z' k)) =
-        (fun j : {j : ι // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.1) (z k)) := by
+    have heq : (fun j : {j : ι // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z' j.val) (z' k)) =
+        (fun j : {j : ι // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.val) (z k)) := by
       ext j
       exact TauCeti.pseudoHyperbolicExpr_unitDiscMoebiusFormula_of_norm_lt_one hw1
-        (hz j.1) (hz k)
+        (hz j.val) (hz k)
     rw [heq]; exact hsep k
-  have hsum_le : (∑' k : ι, (1 - TauCeti.pseudoHyperbolicExpr w.1 (z k))) ≤
+  have hsum_le : (∑' k : ι, (1 - TauCeti.pseudoHyperbolicExpr w.val (z k))) ≤
       8 + 232 * Real.log (1 / δ) := by
     have h1 := tsum_one_sub_norm_le_of_isUniformlySeparatedSeq hδ0 hδ1 hz'_ball hz'_sep
     simpa only [hz'_norm] using h1
   have hz_bl : IsBlaschkeSeq z := IsUniformlySeparatedSeq.isBlaschkeSeq ⟨hz, δ, hδ0, hsep⟩
-  have hsum_1sub : Summable (fun k : ι ↦ 1 - TauCeti.pseudoHyperbolicExpr w.1 (z k)) := by
+  have hsum_1sub : Summable (fun k : ι ↦ 1 - TauCeti.pseudoHyperbolicExpr w.val (z k)) := by
     have h1 := (IsUniformlySeparatedSeq.isBlaschkeSeq ⟨hz'_ball, δ, hδ0, hz'_sep⟩).2
     simpa only [hz'_norm] using h1
   rw [norm_blaschkeSeqHInfty_apply]
-  have hm := multipliable_pseudoHyperbolicExpr hz_bl w.2
+  have hm := multipliable_pseudoHyperbolicExpr hz_bl w.property
   refine ge_of_tendsto hm.hasProd (Eventually.of_forall fun s ↦ ?_)
   have hstep : ∀ k ∈ s,
-      Real.exp (-((1 - TauCeti.pseudoHyperbolicExpr w.1 (z k)) / r)) ≤
-        TauCeti.pseudoHyperbolicExpr w.1 (z k) := by
+      Real.exp (-((1 - TauCeti.pseudoHyperbolicExpr w.val (z k)) / r)) ≤
+        TauCeti.pseudoHyperbolicExpr w.val (z k) := by
     intro k _
-    set t := TauCeti.pseudoHyperbolicExpr w.1 (z k)
+    set t := TauCeti.pseudoHyperbolicExpr w.val (z k)
     have ht_pos : 0 < t := hr.trans_le (hfar k)
     have h1_sub_nn : 0 ≤ 1 - t := sub_nonneg.mpr
       (TauCeti.pseudoHyperbolicExpr_lt_one_of_norm_lt_one hw1 (mem_ball_zero_iff.mp (hz k))).le
@@ -470,18 +471,18 @@ theorem exp_le_norm_blaschkeSeqHInfty_of_sep {ι : Type*} (u : Circle) {z : ι �
     calc Real.exp (-((1 - t) / r))
         ≤ Real.exp (Real.log t) := Real.exp_le_exp.mpr (by linarith)
       _ = t := Real.exp_log ht_pos
-  have hs_le : (∑ k ∈ s, (1 - TauCeti.pseudoHyperbolicExpr w.1 (z k))) ≤
+  have hs_le : (∑ k ∈ s, (1 - TauCeti.pseudoHyperbolicExpr w.val (z k))) ≤
       8 + 232 * Real.log (1 / δ) :=
     (hsum_1sub.sum_le_tsum s fun k _ ↦ sub_nonneg.mpr
       (TauCeti.pseudoHyperbolicExpr_lt_one_of_norm_lt_one hw1
         (mem_ball_zero_iff.mp (hz k))).le).trans hsum_le
   calc Real.exp (-((8 + 232 * Real.log (1 / δ)) / r))
-      ≤ Real.exp (-((∑ k ∈ s, (1 - TauCeti.pseudoHyperbolicExpr w.1 (z k))) / r)) :=
+      ≤ Real.exp (-((∑ k ∈ s, (1 - TauCeti.pseudoHyperbolicExpr w.val (z k))) / r)) :=
         Real.exp_le_exp.mpr (neg_le_neg (div_le_div_of_nonneg_right hs_le hr.le))
-    _ = ∏ k ∈ s, Real.exp (-((1 - TauCeti.pseudoHyperbolicExpr w.1 (z k)) / r)) := by
+    _ = ∏ k ∈ s, Real.exp (-((1 - TauCeti.pseudoHyperbolicExpr w.val (z k)) / r)) := by
         rw [← Real.exp_sum]; congr 1
         rw [Finset.sum_neg_distrib, ← Finset.sum_div]
-    _ ≤ ∏ k ∈ s, TauCeti.pseudoHyperbolicExpr w.1 (z k) :=
+    _ ≤ ∏ k ∈ s, TauCeti.pseudoHyperbolicExpr w.val (z k) :=
         Finset.prod_le_prod₀ (fun _ _ ↦ (Real.exp_pos _).le) hstep
 
 end GreedyCarlesonPacking
@@ -564,32 +565,32 @@ lemma hyperbolic_deriv_ge_of_isUniformlySeparatedSeq {ι : Type*} (u : Circle) {
     (hδ0 : 0 < δ) (hδ1 : δ ≤ 1)
     (hz : ∀ k, z k ∈ ball (0 : ℂ) 1)
     (hsep : ∀ k : ι,
-      (Multipliable fun j : {j : ι // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.1) (z k)) ∧
-        δ ≤ ∏' j : {j : ι // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.1) (z k))
+      (Multipliable fun j : {j : ι // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.val) (z k)) ∧
+        δ ≤ ∏' j : {j : ι // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.val) (z k))
     {k : ι} {w : ball (0 : ℂ) 1}
-    (hclose : TauCeti.pseudoHyperbolicExpr w.1 (z k) ≤ δ / 8) :
-    δ / 4 ≤ (1 - ‖w.1‖ ^ 2) *
+    (hclose : TauCeti.pseudoHyperbolicExpr w.val (z k) ≤ δ / 8) :
+    δ / 4 ≤ (1 - ‖w.val‖ ^ 2) *
       ‖deriv (bcfZeroExtend (blaschkeSeqHInfty u
-        (IsUniformlySeparatedSeq.isBlaschkeSeq ⟨hz, δ, hδ0, hsep⟩)).1) w.1‖ := by
+        (IsUniformlySeparatedSeq.isBlaschkeSeq ⟨hz, δ, hδ0, hsep⟩)).val) w.val‖ := by
   let hz_bl : IsBlaschkeSeq z := IsUniformlySeparatedSeq.isBlaschkeSeq ⟨hz, δ, hδ0, hsep⟩
   let B : HInftyBanachAlg (ball (0 : ℂ) 1) := blaschkeSeqHInfty u hz_bl
   let bk : HInftyBanachAlg (ball (0 : ℂ) 1) := blaschkeSubProd u hz_bl ({k}ᶜ : Set ι)
   let α : ℂ → ℂ := normalizedBlaschkeFactor (z k)
-  let g : ℂ → ℂ := bcfZeroExtend bk.1
+  let g : ℂ → ℂ := bcfZeroExtend bk.val
   have hzk : ‖z k‖ < 1 := mem_ball_zero_iff.mp (hz k)
-  have hw1 : ‖w.1‖ < 1 := mem_ball_zero_iff.mp w.2
-  have h1w : 0 < 1 - ‖w.1‖ ^ 2 := TauCeti.one_sub_sq_norm_pos_of_norm_lt_one hw1
-  have hev : bcfZeroExtend B.1 =ᶠ[𝓝 w.1] fun ζ ↦ α ζ * g ζ := by
-    filter_upwards [isOpen_ball.mem_nhds w.2] with ζ hζ
+  have hw1 : ‖w.val‖ < 1 := mem_ball_zero_iff.mp w.property
+  have h1w : 0 < 1 - ‖w.val‖ ^ 2 := TauCeti.one_sub_sq_norm_pos_of_norm_lt_one hw1
+  have hev : bcfZeroExtend B.val =ᶠ[𝓝 w.val] fun ζ ↦ α ζ * g ζ := by
+    filter_upwards [isOpen_ball.mem_nhds w.property] with ζ hζ
     dsimp only [g]
-    rw [bcfZeroExtend_of_mem B.1 hζ, bcfZeroExtend_of_mem bk.1 hζ]
+    rw [bcfZeroExtend_of_mem B.val hζ, bcfZeroExtend_of_mem bk.val hζ]
     have hsplit := blaschkeSubProd_singleton_mul_sdiff u hz_bl (S := Set.univ) (Set.mem_univ k)
       ⟨ζ, hζ⟩
     rw [blaschkeSubProd_univ] at hsplit
     have hcompl : (Set.univ \ {k} : Set ι) = {k}ᶜ := by ext j; simp
     rw [hcompl] at hsplit
     exact hsplit
-  have hα_d : DifferentiableAt ℂ α w.1 := by
+  have hα_d : DifferentiableAt ℂ α w.val := by
     have hd : DifferentiableOn ℂ α (ball (0 : ℂ) 1) := by
       by_cases hk0 : z k = 0
       · rw [show α = id from funext fun ζ ↦ by simp [α, hk0]]
@@ -601,26 +602,27 @@ lemma hyperbolic_deriv_ge_of_isUniformlySeparatedSeq {ι : Type*} (u : Circle) {
           (((differentiableOn_const _).sub differentiableOn_id).div
             ((differentiableOn_const 1).sub ((differentiableOn_const _).mul differentiableOn_id))
             fun _ hζ ↦ TauCeti.one_sub_conj_mul_ne_zero_of_mem_ball hζ (hz k))
-    exact hd.differentiableAt (isOpen_ball.mem_nhds w.2)
+    exact hd.differentiableAt (isOpen_ball.mem_nhds w.property)
   have hg_hol : DifferentiableOn ℂ g (ball (0 : ℂ) 1) := (isBoundedHolomorphicOn_bcfZeroExtend bk).1
-  have hg_d : DifferentiableAt ℂ g w.1 := hg_hol.differentiableAt (isOpen_ball.mem_nhds w.2)
+  have hg_d : DifferentiableAt ℂ g w.val :=
+      hg_hol.differentiableAt (isOpen_ball.mem_nhds w.property)
   have hg_le : ∀ ζ ∈ ball (0 : ℂ) 1, ‖g ζ‖ ≤ 1 := fun ζ hζ ↦ by
     dsimp only [g]
-    rw [bcfZeroExtend_of_mem bk.1 hζ]
-    exact (BoundedContinuousFunction.norm_coe_le_norm bk.1 ⟨ζ, hζ⟩).trans
+    rw [bcfZeroExtend_of_mem bk.val hζ]
+    exact (BoundedContinuousFunction.norm_coe_le_norm bk.val ⟨ζ, hζ⟩).trans
       (norm_blaschkeSeqHInfty_le_one u (hz_bl.subtype _))
   -- Lower bound `‖g w.1‖ ≥ 7 δ / 8` via Schwarz–Pick on `g` between `w.1` and `z k`.
   have hgzk_ge : δ ≤ ‖g (z k)‖ := by
     dsimp only [g]
-    rw [bcfZeroExtend_of_mem bk.1 (hz k)]
+    rw [bcfZeroExtend_of_mem bk.val (hz k)]
     dsimp only [bk]
     rw [norm_blaschkeSubProd_apply]
-    have hcomm : (fun j : ({k}ᶜ : Set ι) ↦ TauCeti.pseudoHyperbolicExpr (z k) (z j.1)) =
-        (fun j : {j : ι // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.1) (z k)) := by
+    have hcomm : (fun j : ({k}ᶜ : Set ι) ↦ TauCeti.pseudoHyperbolicExpr (z k) (z j.val)) =
+        (fun j : {j : ι // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.val) (z k)) := by
       ext j; exact TauCeti.pseudoHyperbolicExpr_comm _ _
     rw [hcomm]; exact (hsep k).2
-  have hgw_ge : 7 * δ / 8 ≤ ‖g w.1‖ := by
-    by_cases hgw_lt : ‖g w.1‖ < 1
+  have hgw_ge : 7 * δ / 8 ≤ ‖g w.val‖ := by
+    by_cases hgw_lt : ‖g w.val‖ < 1
     · by_cases hgzk_lt : ‖g (z k)‖ < 1
       · have hg_maps : MapsTo g (ball (0 : ℂ) 1) (ball (0 : ℂ) 1) := by
           intro ζ hζ
@@ -631,54 +633,57 @@ lemma hyperbolic_deriv_ge_of_isUniformlySeparatedSeq {ι : Type*} (u : Circle) {
               fun u hu ↦ (hg_le u hu).trans_eq heq.symm
             have hconst := Complex.eqOn_of_isPreconnected_of_isMaxOn_norm
               (convex_ball (0 : ℂ) 1).isPreconnected isOpen_ball hg_hol hζ hmax
-            have := congrArg norm (hconst w.2)
+            have := congrArg norm (hconst w.property)
             simp only [Function.const_apply] at this; linarith
-        have hsp := TauCeti.pseudoHyperbolicExpr_map_le hg_hol hg_maps w.2 (hz k)
-        have hdiff_le : ‖g (z k)‖ - ‖g w.1‖ ≤ TauCeti.pseudoHyperbolicExpr (g w.1) (g (z k)) := by
+        have hsp := TauCeti.pseudoHyperbolicExpr_map_le hg_hol hg_maps w.property (hz k)
+        have hdiff_le : ‖g (z k)‖ - ‖g w.val‖ ≤
+            TauCeti.pseudoHyperbolicExpr (g w.val) (g (z k)) := by
           have h1 := TauCeti.abs_sub_div_one_sub_mul_le_pseudoHyperbolicExpr_of_norm_lt_one
             hgw_lt hgzk_lt
-          have hden : 1 - ‖g w.1‖ * ‖g (z k)‖ ≤ 1 := by
-            nlinarith [norm_nonneg (g w.1), norm_nonneg (g (z k))]
-          have hden_pos : 0 < 1 - ‖g w.1‖ * ‖g (z k)‖ := by
-            nlinarith [norm_nonneg (g w.1), norm_nonneg (g (z k))]
-          have h2 : |‖g w.1‖ - ‖g (z k)‖| ≤
-              TauCeti.pseudoHyperbolicExpr (g w.1) (g (z k)) * (1 - ‖g w.1‖ * ‖g (z k)‖) :=
+          have hden : 1 - ‖g w.val‖ * ‖g (z k)‖ ≤ 1 := by
+            nlinarith [norm_nonneg (g w.val), norm_nonneg (g (z k))]
+          have hden_pos : 0 < 1 - ‖g w.val‖ * ‖g (z k)‖ := by
+            nlinarith [norm_nonneg (g w.val), norm_nonneg (g (z k))]
+          have h2 : |‖g w.val‖ - ‖g (z k)‖| ≤
+              TauCeti.pseudoHyperbolicExpr (g w.val) (g (z k)) * (1 - ‖g w.val‖ * ‖g (z k)‖) :=
             (div_le_iff₀ hden_pos).mp h1
-          have h3 : ‖g (z k)‖ - ‖g w.1‖ ≤ |‖g w.1‖ - ‖g (z k)‖| := by
+          have h3 : ‖g (z k)‖ - ‖g w.val‖ ≤ |‖g w.val‖ - ‖g (z k)‖| := by
             rw [abs_sub_comm]; exact le_abs_self _
-          nlinarith [TauCeti.pseudoHyperbolicExpr_nonneg (g w.1) (g (z k))]
+          nlinarith [TauCeti.pseudoHyperbolicExpr_nonneg (g w.val) (g (z k))]
         linarith
       · have hgzk_eq : ‖g (z k)‖ = 1 := le_antisymm (hg_le (z k) (hz k)) (not_lt.mp hgzk_lt)
         have hmax : IsMaxOn (fun u ↦ ‖g u‖) (ball (0 : ℂ) 1) (z k) :=
           fun u hu ↦ (hg_le u hu).trans_eq hgzk_eq.symm
         have hconst := Complex.eqOn_of_isPreconnected_of_isMaxOn_norm
           (convex_ball (0 : ℂ) 1).isPreconnected isOpen_ball hg_hol (hz k) hmax
-        have := congrArg norm (hconst w.2)
+        have := congrArg norm (hconst w.property)
         simp only [Function.const_apply] at this; linarith
     · linarith
   -- Product rule estimate at `w.1`.
-  have hd_eq : deriv (bcfZeroExtend B.1) w.1 = deriv α w.1 * g w.1 + α w.1 * deriv g w.1 := by
-    have hmul : HasDerivAt (fun ζ ↦ α ζ * g ζ) (deriv α w.1 * g w.1 + α w.1 * deriv g w.1) w.1 :=
+  have hd_eq : deriv (bcfZeroExtend B.val) w.val =
+      deriv α w.val * g w.val + α w.val * deriv g w.val := by
+    have hmul : HasDerivAt (fun ζ ↦ α ζ * g ζ) (deriv α w.val * g w.val +
+        α w.val * deriv g w.val) w.val :=
       hα_d.hasDerivAt.mul hg_d.hasDerivAt
     rw [hev.deriv_eq, hmul.deriv]
-  have hdα_ge : (1 / 2 : ℝ) ≤ (1 - ‖w.1‖ ^ 2) * ‖deriv α w.1‖ := by
+  have hdα_ge : (1 / 2 : ℝ) ≤ (1 - ‖w.val‖ ^ 2) * ‖deriv α w.val‖ := by
     rw [norm_deriv_normalizedBlaschkeFactor hzk hw1]
-    have hsq : TauCeti.pseudoHyperbolicExpr w.1 (z k) ^ 2 ≤ (1 / 8 : ℝ) ^ 2 := by
+    have hsq : TauCeti.pseudoHyperbolicExpr w.val (z k) ^ 2 ≤ (1 / 8 : ℝ) ^ 2 := by
       exact pow_le_pow_left₀ (TauCeti.pseudoHyperbolicExpr_nonneg _ _) (by linarith) 2
     linarith
-  have hdg_le : (1 - ‖w.1‖ ^ 2) * ‖deriv g w.1‖ ≤ 1 :=
-    hyperbolic_deriv_le_one_of_norm_le_one hg_hol hg_le w.2
-  have hα_le : ‖α w.1‖ ≤ δ / 8 := by
+  have hdg_le : (1 - ‖w.val‖ ^ 2) * ‖deriv g w.val‖ ≤ 1 :=
+    hyperbolic_deriv_le_one_of_norm_le_one hg_hol hg_le w.property
+  have hα_le : ‖α w.val‖ ≤ δ / 8 := by
     dsimp only [α]; rw [norm_normalizedBlaschkeFactor_eq_pseudoHyperbolicExpr]; exact hclose
-  have htri := norm_sub_norm_le (deriv α w.1 * g w.1) (-(α w.1 * deriv g w.1))
+  have htri := norm_sub_norm_le (deriv α w.val * g w.val) (-(α w.val * deriv g w.val))
   rw [sub_neg_eq_add, norm_neg, norm_mul, norm_mul] at htri
   rw [hd_eq]
-  have h1 : (1 - ‖w.1‖ ^ 2) * (‖deriv α w.1‖ * ‖g w.1‖) ≥ (1 / 2) * (7 * δ / 8) := by
+  have h1 : (1 - ‖w.val‖ ^ 2) * (‖deriv α w.val‖ * ‖g w.val‖) ≥ (1 / 2) * (7 * δ / 8) := by
     rw [← mul_assoc]
     exact mul_le_mul hdα_ge hgw_ge (by positivity) (by positivity)
-  have h2 : (1 - ‖w.1‖ ^ 2) * (‖α w.1‖ * ‖deriv g w.1‖) ≤ δ / 8 := by
-    calc (1 - ‖w.1‖ ^ 2) * (‖α w.1‖ * ‖deriv g w.1‖)
-        = ‖α w.1‖ * ((1 - ‖w.1‖ ^ 2) * ‖deriv g w.1‖) := by ring
+  have h2 : (1 - ‖w.val‖ ^ 2) * (‖α w.val‖ * ‖deriv g w.val‖) ≤ δ / 8 := by
+    calc (1 - ‖w.val‖ ^ 2) * (‖α w.val‖ * ‖deriv g w.val‖)
+        = ‖α w.val‖ * ((1 - ‖w.val‖ ^ 2) * ‖deriv g w.val‖) := by ring
       _ ≤ (δ / 8) * 1 := mul_le_mul hα_le hdg_le (by positivity) (by positivity)
       _ = δ / 8 := mul_one _
   have h3 := mul_le_mul_of_nonneg_left htri h1w.le
@@ -688,10 +693,10 @@ lemma hyperbolic_deriv_ge_of_isUniformlySeparatedSeq {ι : Type*} (u : Circle) {
 there exist $\eta, c > 0$ such that $\|b(w)\| < \eta \implies (1 - \|w\|^2)\|b'(w)\| \ge c$. -/
 theorem exists_deriv_lower_bound_of_isInterpolatingBlaschkeElement
     {b : HInftyBanachAlg (ball (0 : ℂ) 1)} (hb : IsInterpolatingBlaschkeElement b)
-    (hzero : ∃ w : ball (0 : ℂ) 1, b.1 w = 0) :
+    (hzero : ∃ w : ball (0 : ℂ) 1, b.val w = 0) :
     ∃ η c : ℝ, 0 < η ∧ 0 < c ∧
-      ∀ w : ball (0 : ℂ) 1, ‖b.1 w‖ < η →
-        c ≤ (1 - ‖w.1‖ ^ 2) * ‖deriv (bcfZeroExtend b.1) w.1‖ := by
+      ∀ w : ball (0 : ℂ) 1, ‖b.val w‖ < η →
+        c ≤ (1 - ‖w.val‖ ^ 2) * ‖deriv (bcfZeroExtend b.val) w.val‖ := by
   -- Reduce both branches of `IsInterpolatingBlaschkeElement` to `blaschkeSeqHInfty`.
   have hseq : ∃ (ι : Type) (u : Circle) (z : ι → ℂ) (hz : IsUniformlySeparatedSeq z),
       b = blaschkeSeqHInfty u hz.isBlaschkeSeq := by
@@ -699,7 +704,7 @@ theorem exists_deriv_lower_bound_of_isInterpolatingBlaschkeElement
     · let ι : Type := {a : ℂ // a ∈ s}
       let z : ι → ℂ := Subtype.val
       have hz_ball : ∀ k : ι, z k ∈ ball (0 : ℂ) 1 := fun k ↦
-        mem_ball_zero_iff.mpr (hs k.1 k.2)
+        mem_ball_zero_iff.mpr (hs k.val k.property)
       have hz_sep : IsUniformlySeparatedSeq z :=
         isUniformlySeparatedSeq_of_finite_of_injective hz_ball Subtype.val_injective
       obtain ⟨u', hA, heq⟩ := blaschkeSeqHInfty_eq_finiteBlaschkeHInfty 1 hz_sep.isBlaschkeSeq
@@ -710,7 +715,7 @@ theorem exists_deriv_lower_bound_of_isInterpolatingBlaschkeElement
       have hmap_val : Finset.univ.val.map z = s.val := by
         simpa [Finset.map_val] using congrArg Finset.val hmap_fin
       apply Subtype.ext; ext w
-      have happ := congrArg (fun x : HInftyBanachAlg (ball (0 : ℂ) 1) ↦ x.1 w) heq
+      have happ := congrArg (fun x : HInftyBanachAlg (ball (0 : ℂ) 1) ↦ x.val w) heq
       simp only [coe_blaschkeSeqHInfty_apply, blaschkeSeqMap_def, Circle.coe_one, one_mul,
         coe_finiteBlaschkeHInfty_apply, blaschkeProduct_def, hmap_val] at happ
       simp only [coe_finiteBlaschkeHInfty_apply, blaschkeProduct_def, coe_blaschkeSeqHInfty_apply,
@@ -724,12 +729,12 @@ theorem exists_deriv_lower_bound_of_isInterpolatingBlaschkeElement
   have hδ0 : 0 < δ := lt_min hδ'_pos zero_lt_one
   have hδ1 : δ ≤ 1 := min_le_right _ _
   have hsep : ∀ k : ι,
-      (Multipliable fun j : {j : ι // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.1) (z k)) ∧
-        δ ≤ ∏' j : {j : ι // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.1) (z k) :=
+      (Multipliable fun j : {j : ι // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.val) (z k)) ∧
+        δ ≤ ∏' j : {j : ι // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.val) (z k) :=
     fun k ↦ ⟨(hsep' k).1, (min_le_left _ _).trans (hsep' k).2⟩
   let η : ℝ := Real.exp (-((8 + 232 * Real.log (1 / δ)) / (δ / 8)))
   refine ⟨η, δ / 4, Real.exp_pos _, by positivity, fun w hw ↦ ?_⟩
-  have hex_close : ∃ k : ι, TauCeti.pseudoHyperbolicExpr w.1 (z k) ≤ δ / 8 := by
+  have hex_close : ∃ k : ι, TauCeti.pseudoHyperbolicExpr w.val (z k) ≤ δ / 8 := by
     by_contra! hfar
     have hlb := exp_le_norm_blaschkeSeqHInfty_of_sep u hδ0 hδ1 (by positivity : 0 < δ / 8)
       hz_ball hsep (fun k ↦ (hfar k).le) (w := w)
@@ -751,7 +756,7 @@ private noncomputable def greedyColorBuild {K : ℕ} (adj : ℕ → ℕ → Prop
     let prev := greedyColorBuild adj hdeg n
     let used : Finset (Fin K) :=
       ((Finset.range n).filter (fun m ↦ adj m n)).attach.image
-        (fun m ↦ prev.1 m.1 (Finset.mem_range.mp (Finset.mem_filter.mp m.2).1))
+        (fun m ↦ prev.val m.val (Finset.mem_range.mp (Finset.mem_filter.mp m.property).1))
     have hcard : used.card < (Finset.univ : Finset (Fin K)).card := by
       calc used.card
           ≤ ((Finset.range n).filter (fun m ↦ adj m n)).attach.card := Finset.card_image_le
@@ -763,11 +768,11 @@ private noncomputable def greedyColorBuild {K : ℕ} (adj : ℕ → ℕ → Prop
     let col : Fin K := Classical.choose hex
     have hcol_mem : col ∈ Finset.univ \ used := Classical.choose_spec hex
     have hcol_not_used : col ∉ used := (Finset.mem_sdiff.mp hcol_mem).2
-    ⟨fun m hm ↦ if hlt : m < n then prev.1 m hlt else col, fun a ha b hb hab hadj ↦ by
+    ⟨fun m hm ↦ if hlt : m < n then prev.val m hlt else col, fun a ha b hb hab hadj ↦ by
       by_cases hbn : b < n
       · have han : a < n := hab.trans hbn
         simp only [han, hbn, ↓reduceDIte]
-        exact prev.2 a han b hbn hab hadj
+        exact prev.property a han b hbn hab hadj
       · have hbeq : b = n := by omega
         subst b
         simp only [hab, lt_irrefl, ↓reduceDIte]
@@ -781,11 +786,11 @@ private lemma exists_greedy_coloring {K : ℕ} (adj : ℕ → ℕ → Prop) [Dec
     (hdeg : ∀ n : ℕ, ((Finset.range n).filter (fun m ↦ adj m n)).card < K) :
     ∃ c : ℕ → Fin K, ∀ m n : ℕ, m < n → adj m n → c m ≠ c n := by
   let build := greedyColorBuild adj hdeg
-  refine ⟨fun n ↦ (build (n + 1)).1 n (Nat.lt_succ_self n), ?_⟩
+  refine ⟨fun n ↦ (build (n + 1)).val n (Nat.lt_succ_self n), ?_⟩
   have hagree : ∀ n₁ n₂ m (h1 : m < n₁) (h2 : m < n₂),
-      (build n₁).1 m h1 = (build n₂).1 m h2 := by
+      (build n₁).val m h1 = (build n₂).val m h2 := by
     suffices ∀ d n m (h1 : m < n) (h2 : m < n + d),
-        (build n).1 m h1 = (build (n + d)).1 m h2 by
+        (build n).val m h1 = (build (n + d)).val m h2 by
       intro n₁ n₂ m h1 h2
       rcases le_total n₁ n₂ with hle | hle
       · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hle
@@ -799,11 +804,12 @@ private lemma exists_greedy_coloring {K : ℕ} (adj : ℕ → ℕ → Prop) [Dec
       intro n m h1 h2
       have hlt : m < n + d := lt_of_lt_of_le h1 (Nat.le_add_right n d)
       rw [ih n m h1 hlt]
-      change (greedyColorBuild adj hdeg (n + d)).1 m hlt =
-        (greedyColorBuild adj hdeg ((n + d) + 1)).1 m h2
+      change (greedyColorBuild adj hdeg (n + d)).val m hlt =
+        (greedyColorBuild adj hdeg ((n + d) + 1)).val m h2
       simp only [greedyColorBuild, hlt, ↓reduceDIte]
   intro m n hmn hadj
-  have h1 := (build (n + 1)).2 m (hmn.trans (Nat.lt_succ_self n)) n (Nat.lt_succ_self n) hmn hadj
+  have h1 := (build (n +
+      1)).property m (hmn.trans (Nat.lt_succ_self n)) n (Nat.lt_succ_self n) hmn hadj
   rwa [hagree (n + 1) (m + 1) m (hmn.trans (Nat.lt_succ_self n)) (Nat.lt_succ_self m)] at h1
 
 /-- **Carleson-measure criterion for Carleson–Newman Blaschke products**: any countable Blaschke
@@ -836,12 +842,12 @@ theorem isCarlesonNewmanBlaschke_of_carleson_bound {ι : Type*} [Countable ι] (
           subst hjj
           exact ⟨i, hi, by rwa [TauCeti.pseudoHyperbolicExpr_comm]⟩
         choose fi hfi_enc hfi_ρ using hchoose
-        let F : Finset ι := insert j (S.attach.image fun m ↦ fi m.1 m.2)
-        have hj_not_in : j ∉ S.attach.image (fun m ↦ fi m.1 m.2) := by
+        let F : Finset ι := insert j (S.attach.image fun m ↦ fi m.val m.property)
+        have hj_not_in : j ∉ S.attach.image (fun m ↦ fi m.val m.property) := by
           intro hmem
           rcases Finset.mem_image.mp hmem with ⟨m, _, hm_eq⟩
-          have hm_lt : m.1 < n := Finset.mem_range.mp (Finset.mem_filter.mp m.2).1
-          have : enc j = m.1 := hm_eq ▸ hfi_enc m.1 m.2
+          have hm_lt : m.val < n := Finset.mem_range.mp (Finset.mem_filter.mp m.property).1
+          have : enc j = m.val := hm_eq ▸ hfi_enc m.val m.property
           omega
         have hF_card : F.card = S.card + 1 := by
           rw [Finset.card_insert_of_notMem hj_not_in]
@@ -850,7 +856,7 @@ theorem isCarlesonNewmanBlaschke_of_carleson_bound {ι : Type*} [Countable ι] (
           · exact Finset.card_attach
           · intro a _ b _ heq
             apply Subtype.ext
-            rw [← hfi_enc a.1 a.2, ← hfi_enc b.1 b.2]
+            rw [← hfi_enc a.val a.property, ← hfi_enc b.val b.property]
             exact congrArg enc heq
         have hsum_F : (F.card : ℝ) * (1 / 2) ≤
             ∑ k ∈ F, (1 - TauCeti.pseudoHyperbolicExpr (z j) (z k) ^ 2) := by
@@ -859,8 +865,8 @@ theorem isCarlesonNewmanBlaschke_of_carleson_bound {ι : Type*} [Countable ι] (
           rcases Finset.mem_insert.mp hk with rfl | hk'
           · rw [TauCeti.pseudoHyperbolicExpr_self]; norm_num
           · rcases Finset.mem_image.mp hk' with ⟨m, _, rfl⟩
-            have hρ := hfi_ρ m.1 m.2
-            have hnn := TauCeti.pseudoHyperbolicExpr_nonneg (z j) (z (fi m.1 m.2))
+            have hρ := hfi_ρ m.val m.property
+            have hnn := TauCeti.pseudoHyperbolicExpr_nonneg (z j) (z (fi m.val m.property))
             nlinarith
         have hsum_tsum := (summable_one_sub_pseudoHyperbolicExpr_sq hz (hz.1 j)).sum_le_tsum F
           (fun k _ ↦ by
@@ -902,48 +908,51 @@ theorem isCarlesonNewmanBlaschke_of_carleson_bound {ι : Type*} [Countable ι] (
   -- Show each color class `blaschkeSubProd 1 hz (A r)` is interpolating.
   have hinterp : ∀ r : Fin K, IsInterpolatingBlaschkeElement (blaschkeSubProd 1 hz (A r)) := by
     intro r
-    have hsep_r : IsUniformlySeparatedSeq (fun i : A r ↦ z i.1) := by
-      refine ⟨fun i ↦ hz.1 i.1, Real.exp (-(8 * M)), Real.exp_pos _, fun k ↦ ?_⟩
+    have hsep_r : IsUniformlySeparatedSeq (fun i : A r ↦ z i.val) := by
+      refine ⟨fun i ↦ hz.1 i.val, Real.exp (-(8 * M)), Real.exp_pos _, fun k ↦ ?_⟩
       have hfar : ∀ j : {j : A r // j ≠ k},
-          (1 / 4 : ℝ) ≤ TauCeti.pseudoHyperbolicExpr (z j.1.1) (z k.1) := by
+          (1 / 4 : ℝ) ≤ TauCeti.pseudoHyperbolicExpr (z j.val.val) (z k.val) := by
         intro j
         by_contra! hlt
-        have hne_idx : j.1.1 ≠ k.1 := fun h ↦ j.2 (Subtype.ext h)
-        have hne_enc : enc j.1.1 ≠ enc k.1 := fun h ↦ hne_idx (henc h)
-        have hsame_col : col (enc j.1.1) = col (enc k.1) := j.1.2.trans k.2.symm
+        have hne_idx : j.val.val ≠ k.val := fun h ↦ j.property (Subtype.ext h)
+        have hne_enc : enc j.val.val ≠ enc k.val := fun h ↦ hne_idx (henc h)
+        have hsame_col : col (enc j.val.val) = col (enc k.val) :=
+            j.val.property.trans k.property.symm
         rcases lt_or_gt_of_ne hne_enc with hlt_n | hgt_n
-        · exact hcol (enc j.1.1) (enc k.1) hlt_n ⟨j.1.1, k.1, rfl, rfl, hlt.le⟩ hsame_col
-        · exact hcol (enc k.1) (enc j.1.1) hgt_n
-            ⟨k.1, j.1.1, rfl, rfl, by rw [TauCeti.pseudoHyperbolicExpr_comm]; exact hlt.le⟩
+        · exact hcol (enc j.val.val)
+            (enc k.val) hlt_n ⟨j.val.val, k.val, rfl, rfl, hlt.le⟩ hsame_col
+        · exact hcol (enc k.val) (enc j.val.val) hgt_n
+            ⟨k.val, j.val.val, rfl, rfl, by rw [TauCeti.pseudoHyperbolicExpr_comm]; exact hlt.le⟩
             hsame_col.symm
-      have hsum_all := summable_one_sub_pseudoHyperbolicExpr_sq hz (hz.1 k.1)
-      let f_emb : {j : A r // j ≠ k} → ι := fun j ↦ j.1.1
+      have hsum_all := summable_one_sub_pseudoHyperbolicExpr_sq hz (hz.1 k.val)
+      let f_emb : {j : A r // j ≠ k} → ι := fun j ↦ j.val.val
       have hf_inj : Function.Injective f_emb := fun a b h ↦
         Subtype.ext (Subtype.ext h)
       have hsum_sub : Summable (fun j : {j : A r // j ≠ k} ↦
-          1 - TauCeti.pseudoHyperbolicExpr (z k.1) (z j.1.1) ^ 2) :=
+          1 - TauCeti.pseudoHyperbolicExpr (z k.val) (z j.val.val) ^ 2) :=
         hsum_all.comp_injective hf_inj
       have hsum_le : (∑' j : {j : A r // j ≠ k},
-            (1 - TauCeti.pseudoHyperbolicExpr (z k.1) (z j.1.1) ^ 2)) ≤ M := by
-        refine (hsum_sub.tsum_le_of_sum_le fun s ↦ ?_).trans (hcarl (z k.1) (hz.1 k.1))
-        calc ∑ j ∈ s, (1 - TauCeti.pseudoHyperbolicExpr (z k.1) (z j.1.1) ^ 2)
-            = ∑ i ∈ s.image f_emb, (1 - TauCeti.pseudoHyperbolicExpr (z k.1) (z i) ^ 2) :=
-              (Finset.sum_image (f := fun i ↦ 1 - TauCeti.pseudoHyperbolicExpr (z k.1) (z i) ^ 2)
+            (1 - TauCeti.pseudoHyperbolicExpr (z k.val) (z j.val.val) ^ 2)) ≤ M := by
+        refine (hsum_sub.tsum_le_of_sum_le fun s ↦ ?_).trans (hcarl (z k.val) (hz.1 k.val))
+        calc ∑ j ∈ s, (1 - TauCeti.pseudoHyperbolicExpr (z k.val) (z j.val.val) ^ 2)
+            = ∑ i ∈ s.image f_emb, (1 - TauCeti.pseudoHyperbolicExpr (z k.val) (z i) ^ 2) :=
+              (Finset.sum_image (f := fun i ↦ 1 - TauCeti.pseudoHyperbolicExpr (z k.val) (z i) ^ 2)
                 fun _ _ _ _ h ↦ hf_inj h).symm
-          _ ≤ ∑' i : ι, (1 - TauCeti.pseudoHyperbolicExpr (z k.1) (z i) ^ 2) :=
+          _ ≤ ∑' i : ι, (1 - TauCeti.pseudoHyperbolicExpr (z k.val) (z i) ^ 2) :=
               hsum_all.sum_le_tsum _ fun i _ ↦ by
                 have hlt := TauCeti.pseudoHyperbolicExpr_lt_one_of_norm_lt_one
-                  (mem_ball_zero_iff.mp (hz.1 k.1)) (mem_ball_zero_iff.mp (hz.1 i))
-                have hnn := TauCeti.pseudoHyperbolicExpr_nonneg (z k.1) (z i)
+                  (mem_ball_zero_iff.mp (hz.1 k.val)) (mem_ball_zero_iff.mp (hz.1 i))
+                have hnn := TauCeti.pseudoHyperbolicExpr_nonneg (z k.val) (z i)
                 nlinarith
       have hres := exp_le_tprod_pseudoHyperbolicExpr_of_tsum_le
-        (mem_ball_zero_iff.mp (hz.1 k.1))
-        (fun j : {j : A r // j ≠ k} ↦ mem_ball_zero_iff.mp (hz.1 j.1.1))
+        (mem_ball_zero_iff.mp (hz.1 k.val))
+        (fun j : {j : A r // j ≠ k} ↦ mem_ball_zero_iff.mp (hz.1 j.val.val))
         (by norm_num : (0 : ℝ) < 1 / 4)
         (fun j ↦ by rw [TauCeti.pseudoHyperbolicExpr_comm]; exact hfar j)
         hsum_sub hsum_le
-      have hcomm : (fun j : {j : A r // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.1.1) (z k.1)) =
-          (fun j : {j : A r // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z k.1) (z j.1.1)) := by
+      have hcomm : (fun j : {j : A r // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.val.val)
+          (z k.val)) =
+          (fun j : {j : A r // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z k.val) (z j.val.val)) := by
         ext j; exact TauCeti.pseudoHyperbolicExpr_comm _ _
       rw [hcomm]
       have h8 : M / (2 * (1 / 4 : ℝ) ^ 2) = 8 * M := by ring

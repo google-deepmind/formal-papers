@@ -2,7 +2,9 @@ module
 
 public import PaperLib.Analysis.Matrix.Interlacing
 
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Affine Shifts, Ascending Weyl Inequalities, and Spectral Power Convergence
@@ -11,8 +13,8 @@ For finite Hermitian matrices over `[RCLike 𝕜]`, this module extends the asce
 enumeration `Matrix.IsHermitian.eigenvaluesInc` in three directions:
 
 1. **Affine shifts and scalar multiples**: Hermiticity closure and exact ascending eigenvalue
-   formulas for `0`, `1`, `(c : 𝕜) • 1`, `(c : 𝕜) • A`, `(c₁ : 𝕜) • 1 + (c₂ : 𝕜) • A`, and
-   `(c₁ : 𝕜) • 1 - (c₂ : 𝕜) • A` (accounting for order preservation when `0 ≤ c₂` versus index
+   formulas for `0`, `1`, `(c: 𝕜) • 1`, `(c: 𝕜) • A`, `(c₁: 𝕜) • 1 + (c₂: 𝕜) • A`, and
+   `(c₁: 𝕜) • 1 - (c₂: 𝕜) • A` (accounting for order preservation when `0 ≤ c₂` versus index
    reversal `Fin.rev` when `c₂ ≤ 0`), together with cast-free specializations over `ℝ`.
 2. **Ascending Weyl additive inequalities and finite-sum extremal bounds**: upper and lower Weyl
    perturbation inequalities for `A + B` in ascending order, two-matrix extremal corollaries, and
@@ -65,13 +67,13 @@ enumeration `Matrix.IsHermitian.eigenvaluesInc` in three directions:
 
 ## Source correspondence
 
-- `\label{sec:an-matrix-ascending-weyl}`: module overview.
-- `\label{prop:an-matrix-asc-weyl-hermitian-affine}`: `IsHermitian.real_smul`,
+- module overview.
+- `IsHermitian.real_smul`,
   `IsHermitian.real_smul_one`, `IsHermitian.real_smul_one_sub_real_smul`,
   `IsHermitian.real_smul_one_add_real_smul`, `IsHermitian.smul_real`,
   `IsHermitian.smul_one_real`, `IsHermitian.smul_one_sub_smul_real`,
   `IsHermitian.smul_one_add_smul_real`, `isHermitian_sum`.
-- `\label{prop:an-matrix-asc-weyl-affine-eigs}`:
+-
   `IsHermitian.eigenvaluesInc_smul_one_add_of_nonneg`,
   `IsHermitian.eigenvaluesInc_smul_one_add_of_nonpos`,
   `IsHermitian.eigenvaluesInc_smul_one_sub_of_nonneg`,
@@ -88,19 +90,24 @@ enumeration `Matrix.IsHermitian.eigenvaluesInc` in three directions:
   `IsHermitian.eigenvaluesInc_smul_one_sub_real_of_nonneg`,
   `IsHermitian.eigenvaluesInc_smul_one_sub_real_of_nonpos`,
   `IsHermitian.eigenvaluesInc_smul_one_sub_real_of_neg`.
-- `\label{thm:an-matrix-asc-weyl-additive}`: `IsHermitian.eigenvaluesInc_add_le`,
+- `IsHermitian.eigenvaluesInc_add_le`,
   `IsHermitian.le_eigenvaluesInc_add`, `IsHermitian.eigenvaluesInc_last_add_le`,
   `IsHermitian.add_eigenvaluesInc_zero_le`.
-- `\label{cor:an-matrix-asc-weyl-finsum}`: `IsHermitian.eigenvaluesInc_last_sum_le`,
+- `IsHermitian.eigenvaluesInc_last_sum_le`,
   `IsHermitian.sum_eigenvaluesInc_zero_le`, `IsHermitian.eigenvaluesInc_last_sum_attach_le`,
   `IsHermitian.sum_attach_eigenvaluesInc_zero_le`,
   `IsHermitian.eigenvaluesInc_last_fintype_sum_le`,
   `IsHermitian.fintype_sum_eigenvaluesInc_zero_le`.
-- `\label{thm:an-matrix-asc-weyl-pow-outer}`:
+-
   `IsHermitian.tendsto_pow_vecMulVec_of_simple_eigenvalue_one`.
-- `\label{cor:an-matrix-asc-weyl-pow-const}`: `IsHermitian.tendsto_pow_const_of_mulVec_one`.
-- `\label{prop:an-matrix-asc-weyl-witnesses}`: `exists_strict_eigenvaluesInc_add_lt_fin_two`,
+- `IsHermitian.tendsto_pow_const_of_mulVec_one`.
+- `exists_strict_eigenvaluesInc_add_lt_fin_two`,
   `exists_tendsto_pow_const_fin_two`, `exists_not_tendsto_pow_swap_fin_two`.
+
+## References
+
+* Hsin-Lun Li, *The multilayer garbage disposal game*, arXiv:2412.15942 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -187,7 +194,7 @@ theorem IsHermitian.eigenvaluesInc_smul_one_add_of_nonneg {A : Matrix ι ι 𝕜
       LinearMap.smul_apply, h1, hAr, smul_smul, ← add_smul]
     simp [μ]
   have heq := LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
-    (isSymmetric_toEuclideanLin_iff.mpr hAff) finrank_euclideanSpace w
+    (isSymmetric_toEuclideanLin_iff.mpr hAff) finrank_euclideanSpace w.toBasis
     (fun _ _ hrs ↦ add_le_add_right
       (mul_le_mul_of_nonneg_left (hA.eigenvalues₀_antitone hrs) hc₂) c₁) hw
   simpa only [eigenvaluesInc_def, IsHermitian.eigenvalues₀, μ] using congrFun heq k.rev
@@ -415,14 +422,14 @@ theorem IsHermitian.eigenvaluesInc_add_le {A B : Matrix ι ι 𝕜}
 theorem IsHermitian.le_eigenvaluesInc_add {A B : Matrix ι ι 𝕜}
     (hA : A.IsHermitian) (hB : B.IsHermitian) (hAB : (A + B).IsHermitian)
     (i j : Fin (Fintype.card ι)) (hji : j ≤ i) :
-    hA.eigenvaluesInc ⟨i.val - j.val, by have := i.2; omega⟩ + hB.eigenvaluesInc j ≤
+    hA.eigenvaluesInc ⟨i.val - j.val, by have := i.isLt; omega⟩ + hB.eigenvaluesInc j ≤
       hAB.eigenvaluesInc i := by
   rw [IsHermitian.eigenvaluesInc_congr rfl hAB (hA.add hB), IsHermitian.eigenvaluesInc_def,
     IsHermitian.eigenvaluesInc_def, IsHermitian.eigenvaluesInc_def]
   exact hA.le_eigenvalues₀_add hB (by
     simp only [Fin.val_rev]
-    have hi := i.2
-    have hj := j.2
+    have hi := i.isLt
+    have hj := j.isLt
     have hji' : j.val ≤ i.val := hji
     omega)
 
@@ -492,21 +499,23 @@ theorem IsHermitian.eigenvaluesInc_last_sum_attach_le {α : Type*} (s : Finset �
     (M : α → Matrix ι ι 𝕜) (hM : ∀ a ∈ s, (M a).IsHermitian)
     (hS : (∑ a ∈ s, M a).IsHermitian) (hn : 0 < Fintype.card ι) :
     hS.eigenvaluesInc ⟨Fintype.card ι - 1, Nat.sub_lt hn zero_lt_one⟩ ≤
-      ∑ x ∈ s.attach, (hM x.1 x.2).eigenvaluesInc
+      ∑ x ∈ s.attach, (hM x.val x.property).eigenvaluesInc
         ⟨Fintype.card ι - 1, Nat.sub_lt hn zero_lt_one⟩ := by
-  have hS' : (∑ x ∈ s.attach, M x.1).IsHermitian := by rwa [Finset.sum_attach s M]
+  have hS' : (∑ x ∈ s.attach, M x.val).IsHermitian := by rwa [Finset.sum_attach s M]
   rw [IsHermitian.eigenvaluesInc_congr (Finset.sum_attach s M).symm hS hS']
-  exact IsHermitian.eigenvaluesInc_last_sum_le s.attach (fun x ↦ M x.1) (fun x ↦ hM x.1 x.2) hS' hn
+  exact IsHermitian.eigenvaluesInc_last_sum_le s.attach (fun x ↦ M x.val)
+      (fun x ↦ hM x.val x.property) hS' hn
 
 /-- Finite-sum superadditivity of the smallest ascending eigenvalue with Hermiticity assumed only
 for summands `a ∈ s` (indexed over `s.attach`). -/
 theorem IsHermitian.sum_attach_eigenvaluesInc_zero_le {α : Type*} (s : Finset α)
     (M : α → Matrix ι ι 𝕜) (hM : ∀ a ∈ s, (M a).IsHermitian)
     (hS : (∑ a ∈ s, M a).IsHermitian) (hn : 0 < Fintype.card ι) :
-    ∑ x ∈ s.attach, (hM x.1 x.2).eigenvaluesInc ⟨0, hn⟩ ≤ hS.eigenvaluesInc ⟨0, hn⟩ := by
-  have hS' : (∑ x ∈ s.attach, M x.1).IsHermitian := by rwa [Finset.sum_attach s M]
+    ∑ x ∈ s.attach, (hM x.val x.property).eigenvaluesInc ⟨0, hn⟩ ≤ hS.eigenvaluesInc ⟨0, hn⟩ := by
+  have hS' : (∑ x ∈ s.attach, M x.val).IsHermitian := by rwa [Finset.sum_attach s M]
   rw [IsHermitian.eigenvaluesInc_congr (Finset.sum_attach s M).symm hS hS']
-  exact IsHermitian.sum_eigenvaluesInc_zero_le s.attach (fun x ↦ M x.1) (fun x ↦ hM x.1 x.2) hS' hn
+  exact IsHermitian.sum_eigenvaluesInc_zero_le s.attach (fun x ↦ M x.val)
+      (fun x ↦ hM x.val x.property) hS' hn
 
 /-- Subadditivity of the largest ascending eigenvalue across a `[Fintype α]` sum `∑ a : α, M a`. -/
 theorem IsHermitian.eigenvaluesInc_last_fintype_sum_le {α : Type*} [Fintype α]

@@ -1453,14 +1453,14 @@ theorem integral_pi_update_eq_integral_integral {ι : Type*} [Fintype ι] [Decid
 `Matrix.symmElementary p.1.1 p.1.2`. -/
 theorem symmMatrixOfCoords_update {N : ℕ} (x : GoeUpTri N → ℝ) (p : GoeUpTri N) (t : ℝ) :
     symmMatrixOfCoords (Function.update x p t) =
-      symmMatrixOfCoords (Function.update x p 0) + t • Matrix.symmElementary p.1.1 p.1.2 := by
+      symmMatrixOfCoords (Function.update x p 0) + t • Matrix.symmElementary p.val.1 p.val.2 := by
   ext a b; rw [Matrix.add_apply, Matrix.smul_apply, Complex.real_smul]
   rcases le_or_gt a b with h | h
   · rw [symmMatrixOfCoords_apply_of_le _ h, symmMatrixOfCoords_apply_of_le _ h]
     let q : GoeUpTri N := ⟨(a, b), h⟩
     by_cases hqp : q = p
-    · have ha : p.1.1 = a := (congr_arg (fun r : GoeUpTri N ↦ r.1.1) hqp).symm
-      have hb : p.1.2 = b := (congr_arg (fun r : GoeUpTri N ↦ r.1.2) hqp).symm
+    · have ha : p.val.1 = a := (congr_arg (fun r : GoeUpTri N ↦ r.val.1) hqp).symm
+      have hb : p.val.2 = b := (congr_arg (fun r : GoeUpTri N ↦ r.val.2) hqp).symm
       change ((Function.update x p t) q : ℂ) = ((Function.update x p 0) q : ℂ) + _
       rw [hqp, Function.update_self, Function.update_self, Matrix.symmElementary_def]
       split_ifs with hp
@@ -1469,29 +1469,29 @@ theorem symmMatrixOfCoords_update {N : ℕ} (x : GoeUpTri N → ℝ) (p : GoeUpT
         simp [ha, hb, Ne.symm hab]
     · change ((Function.update x p t) q : ℂ) = ((Function.update x p 0) q : ℂ) + _
       rw [Function.update_of_ne hqp, Function.update_of_ne hqp, Matrix.symmElementary_def]
-      have h1 : ¬ (p.1.1 = a ∧ p.1.2 = b) := fun ⟨ha, hb⟩ ↦
+      have h1 : ¬ (p.val.1 = a ∧ p.val.2 = b) := fun ⟨ha, hb⟩ ↦
         hqp (Subtype.ext (Prod.ext ha.symm hb.symm))
       split_ifs with hp
-      · simp [show ¬ (p.1.1 = a ∧ p.1.1 = b) from fun ⟨ha, hb⟩ ↦ h1 ⟨ha, hp.symm.trans hb⟩]
-      · simp [h1, show ¬ (p.1.2 = a ∧ p.1.1 = b) from fun ⟨ha, hb⟩ ↦
-          hp (le_antisymm p.2 (by rw [ha, hb]; exact h))]
+      · simp [show ¬ (p.val.1 = a ∧ p.val.1 = b) from fun ⟨ha, hb⟩ ↦ h1 ⟨ha, hp.symm.trans hb⟩]
+      · simp [h1, show ¬ (p.val.2 = a ∧ p.val.1 = b) from fun ⟨ha, hb⟩ ↦
+          hp (le_antisymm p.property (by rw [ha, hb]; exact h))]
   · rw [symmMatrixOfCoords_apply_of_gt _ h, symmMatrixOfCoords_apply_of_gt _ h]
     let q : GoeUpTri N := ⟨(b, a), h.le⟩
     by_cases hqp : q = p
-    · have hb : p.1.1 = b := (congr_arg (fun r : GoeUpTri N ↦ r.1.1) hqp).symm
-      have ha : p.1.2 = a := (congr_arg (fun r : GoeUpTri N ↦ r.1.2) hqp).symm
+    · have hb : p.val.1 = b := (congr_arg (fun r : GoeUpTri N ↦ r.val.1) hqp).symm
+      have ha : p.val.2 = a := (congr_arg (fun r : GoeUpTri N ↦ r.val.2) hqp).symm
       change ((Function.update x p t) q : ℂ) = ((Function.update x p 0) q : ℂ) + _
       rw [hqp, Function.update_self, Function.update_self,
         Matrix.symmElementary_of_ne (by rw [hb, ha]; exact h.ne)]
       simp [ha, hb, h.ne]
     · change ((Function.update x p t) q : ℂ) = ((Function.update x p 0) q : ℂ) + _
       rw [Function.update_of_ne hqp, Function.update_of_ne hqp, Matrix.symmElementary_def]
-      have h1 : ¬ (p.1.1 = a ∧ p.1.2 = b) := fun ⟨ha, hb⟩ ↦
-        not_le_of_gt h (by rw [← ha, ← hb]; exact p.2)
-      have h2 : ¬ (p.1.2 = a ∧ p.1.1 = b) := fun ⟨ha, hb⟩ ↦
+      have h1 : ¬ (p.val.1 = a ∧ p.val.2 = b) := fun ⟨ha, hb⟩ ↦
+        not_le_of_gt h (by rw [← ha, ← hb]; exact p.property)
+      have h2 : ¬ (p.val.2 = a ∧ p.val.1 = b) := fun ⟨ha, hb⟩ ↦
         hqp (Subtype.ext (Prod.ext hb.symm ha.symm))
       split_ifs with hp
-      · simp [show ¬ (p.1.1 = a ∧ p.1.1 = b) from fun ⟨ha, hb⟩ ↦ h1 ⟨ha, hp.symm.trans hb⟩]
+      · simp [show ¬ (p.val.1 = a ∧ p.val.1 = b) from fun ⟨ha, hb⟩ ↦ h1 ⟨ha, hp.symm.trans hb⟩]
       · simp [h1, h2]
 end PiUpdateFubini
 end ProbabilityTheory

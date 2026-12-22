@@ -577,19 +577,19 @@ is monotone yet not strongly monotone. -/
 theorem exists_monotone_not_isStronglyMonotone :
     ∃ f : {x : Bool × Bool // x = (true, false) ∨ x = (false, true)} → Bool,
       Monotone f ∧ ¬ IsStronglyMonotone f := by
-  refine ⟨fun x ↦ x.1.1, fun _ _ hxy ↦ hxy.1, fun hf ↦ ?_⟩
+  refine ⟨fun x ↦ x.val.1, fun _ _ hxy ↦ hxy.1, fun hf ↦ ?_⟩
   let a : {x : Bool × Bool // x = (true, false) ∨ x = (false, true)} :=
     ⟨(false, true), Or.inr rfl⟩
   let b : {x : Bool × Bool // x = (true, false) ∨ x = (false, true)} :=
     ⟨(true, false), Or.inl rfl⟩
   obtain ⟨a', b', ha', hb', hab'⟩ := hf.exists_le (a := a) (b := b) (by decide)
-  rcases a'.2 with ha_eq | ha_eq
+  rcases a'.property with ha_eq | ha_eq
   · have htf : true = false := (congrArg Prod.fst ha_eq).symm.trans ha'
     cases htf
-  · rcases b'.2 with hb_eq | hb_eq
-    · have ha_snd : a'.1.2 = true := congrArg Prod.snd ha_eq
-      have hb_snd : b'.1.2 = false := congrArg Prod.snd hb_eq
-      have hle_snd : a'.1.2 ≤ b'.1.2 := hab'.2
+  · rcases b'.property with hb_eq | hb_eq
+    · have ha_snd : a'.val.2 = true := congrArg Prod.snd ha_eq
+      have hb_snd : b'.val.2 = false := congrArg Prod.snd hb_eq
+      have hle_snd : a'.val.2 ≤ b'.val.2 := hab'.2
       rw [ha_snd, hb_snd] at hle_snd
       exact absurd hle_snd (by decide)
     · have hft : false = true := (congrArg Prod.fst hb_eq).symm.trans hb'

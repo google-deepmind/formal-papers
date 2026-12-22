@@ -1,14 +1,19 @@
 module
 
-public import CslibFrontier.Computability.Complexity.Problems.DominatingSet
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Maps
+public import PaperLib.Combinatorics.Domination.Basic
+public import PaperLib.Computability.Complexity.KarpReduction.Basic
+public import PaperLib.Computability.Complexity.PolynomialTime.BinaryNat
 
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Length
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Membership
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Plain
+import Mathlib.Basic.Finite.Sum
+import Mathlib.Tactic.Linarith
+import PaperLib.Computability.Complexity.PolynomialTime.ArrayMachine
+import PaperLib.Computability.Complexity.PolynomialTime.Basic
+import PaperLib.Computability.Complexity.PolynomialTime.BinaryArithmetic
+import PaperLib.Computability.Complexity.PolynomialTime.BinaryNatList
+import PaperLib.Computability.Complexity.PolynomialTime.Combinators
+import PaperLib.Computability.Complexity.PolynomialTime.Composition
 
 /-!
 # Chord Diagrams, Circle Graphs, and Local Domination Subdiagrams
@@ -65,12 +70,64 @@ public section
 
 namespace PaperLib.Computability
 
-open Cslib.Complexity Turing.MultiTapeTM ComputableInPolyTime
+open _root_.Computability
+
+/-! ### 0. Finite encoded graphs and Dominating Set -/
+
+/-- A finite encoded graph specified by a vertex list and an undirected edge list over `ℕ`. -/
+@[ext]
+structure Graph where
+  /-- Declared vertex list. -/
+  vertices : List ℕ
+  /-- Undirected edge list as vertex pairs. -/
+  edges : List (ℕ × ℕ)
+  deriving DecidableEq, Repr, Inhabited
+
+/-- Underlying simple graph on `ℕ` induced by the edge list of `G` (dropping self-loops). -/
+@[expose] def Graph.toSimpleGraph (G : Graph) : SimpleGraph ℕ where
+  Adj u v := u ≠ v ∧ ((u, v) ∈ G.edges ∨ (v, u) ∈ G.edges)
+  symm := ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.symm⟩⟩
+  loopless := ⟨fun _ h ↦ h.1 rfl⟩
+
+/-- Adjacency characterization for `Graph.toSimpleGraph`. -/
+theorem Graph.toSimpleGraph_adj (G : Graph) (u v : ℕ) :
+    G.toSimpleGraph.Adj u v ↔ u ≠ v ∧ ((u, v) ∈ G.edges ∨ (v, u) ∈ G.edges) :=
+  Iff.rfl
+
+/-- Simple graph induced by `G` on its declared vertex set `{v // v ∈ G.vertices}`. -/
+@[expose] def Graph.induced (G : Graph) : SimpleGraph {v // v ∈ G.vertices} :=
+  G.toSimpleGraph.induce {v | v ∈ G.vertices}
+
+/-- Instance `(graph, bound)` of the Dominating Set decision problem. -/
+@[ext]
+structure DominatingSetInstance where
+  /-- Underlying encoded finite graph. -/
+  graph : Graph
+  /-- Dominating-set cardinality bound `k`. -/
+  bound : ℕ
+  deriving DecidableEq, Repr, Inhabited
+
+/-- **Dominating Set** on encoded finite graphs: instances `(G, k)` with
+`k ≤ |G.vertices.toFinset|` admitting a dominating set `S ⊆ G.vertices` of size at most `k`. -/
+@[expose] def DominatingSet : Set DominatingSetInstance :=
+  {I | I.bound ≤ I.graph.vertices.toFinset.card ∧
+    ∃ S : Finset ℕ, (∀ v ∈ S, v ∈ I.graph.vertices) ∧
+      (∀ v ∈ I.graph.vertices, v ∈ S ∨ ∃ s ∈ S, I.graph.toSimpleGraph.Adj v s) ∧
+      S.card ≤ I.bound}
 
 /-! ### 1. Chord diagrams and circle graphs -/
 
-/-- Named abbreviation for lists of binary-encoded chords `(l, r) ∈ ℕ × ℕ`. -/
-abbrev encChordList : List (ℕ × ℕ) ↪ List Bool := encList (encPair encNat encNat)
+/-- Binary encoding of a list of natural-number pairs as flattened binary lists. -/
+@[expose] def encChordList (cs : List (ℕ × ℕ)) : List Bool :=
+  encodeBinaryNatList (cs.flatMap fun p ↦ [p.1, p.2])
+
+/-- Binary encoding of `Graph` pairing the binary vertex list with `encChordList`. -/
+@[expose] def encGraph (G : Graph) : List (Bool ⊕ Bool) :=
+  encodeProdList encodeBinaryNatList encChordList (G.vertices, G.edges)
+
+/-- Binary encoding of `DominatingSetInstance`. -/
+@[expose] def encDominatingSet (I : DominatingSetInstance) : List ((Bool ⊕ Bool) ⊕ Bool) :=
+  encodeProdList encGraph encodeBinaryNat (I.graph, I.bound)
 
 /-- Boolean crossing test for two chords `a = (l₁, r₁)` and `b = (l₂, r₂)` on a linearized circle:
 `l₁ < l₂ < r₁ < r₂` or `l₂ < l₁ < r₂ < r₁`. -/
@@ -96,19 +153,30 @@ theorem chordsCross_self (a : ℕ × ℕ) : chordsCross a a = false := by
   omega
 
 /-- `chordsCross` is computable in polynomial time on binary chord pairs. -/
-@[fun_prop]
 theorem computableInPolyTime_chordsCross :
-    ComputableInPolyTime (fun p : (ℕ × ℕ) × (ℕ × ℕ) ↦ chordsCross p.1 p.2)
-      (encPair (encPair encNat encNat) (encPair encNat encNat)) encBool := by
-  have heq : (fun p : (ℕ × ℕ) × (ℕ × ℕ) ↦ chordsCross p.1 p.2) =
-      fun p : (ℕ × ℕ) × (ℕ × ℕ) ↦
-        ((decide (p.1.1 < p.2.1) && decide (p.2.1 < p.1.2)) && decide (p.1.2 < p.2.2)) ||
-        ((decide (p.2.1 < p.1.1) && decide (p.1.1 < p.2.2)) && decide (p.2.2 < p.1.2)) := by
-    funext p
+    ComputableInPolyTime
+      (encodeProdList (encodeProdList encodeBinaryNat encodeBinaryNat)
+        (encodeProdList encodeBinaryNat encodeBinaryNat))
+      encodeBool
+      (fun p : (ℕ × ℕ) × (ℕ × ℕ) ↦ chordsCross p.1 p.2) := by
+  let encP := encodeProdList encodeBinaryNat encodeBinaryNat
+  let encPP := encodeProdList encP encP
+  have ha1 : ComputableInPolyTime encPP encodeBinaryNat (fun p : (ℕ × ℕ) × (ℕ × ℕ) ↦ p.1.1) :=
+    (computableInPolyTime_fst encP encP).comp (computableInPolyTime_fst _ _)
+  have ha2 : ComputableInPolyTime encPP encodeBinaryNat (fun p : (ℕ × ℕ) × (ℕ × ℕ) ↦ p.1.2) :=
+    (computableInPolyTime_fst encP encP).comp (computableInPolyTime_snd _ _)
+  have hb1 : ComputableInPolyTime encPP encodeBinaryNat (fun p : (ℕ × ℕ) × (ℕ × ℕ) ↦ p.2.1) :=
+    (computableInPolyTime_snd encP encP).comp (computableInPolyTime_fst _ _)
+  have hb2 : ComputableInPolyTime encPP encodeBinaryNat (fun p : (ℕ × ℕ) × (ℕ × ℕ) ↦ p.2.2) :=
+    (computableInPolyTime_snd encP encP).comp (computableInPolyTime_snd _ _)
+  have hlt := fun {f g : (ℕ × ℕ) × (ℕ × ℕ) → ℕ}
+      (hf : ComputableInPolyTime encPP encodeBinaryNat f)
+      (hg : ComputableInPolyTime encPP encodeBinaryNat g) ↦
+    (hf.prodMk hg).comp computableInPolyTime_lt_binNat
+  exact (((hlt ha1 hb1).and (hlt hb1 ha2)).and (hlt ha2 hb2) |>.or
+    (((hlt hb1 ha1).and (hlt ha1 hb2)).and (hlt hb2 ha2))).of_eq fun p ↦ by
     apply Bool.eq_iff_iff.mpr
     simp [chordsCross_eq_true_iff, and_assoc]
-  rw [heq]
-  fun_prop
 
 /-- A finite chord diagram given by a list of endpoint pairs `(l_i, r_i) ∈ ℕ × ℕ`. -/
 @[ext]
@@ -118,10 +186,8 @@ structure ChordDiagram where
   deriving DecidableEq, Repr, Inhabited
 
 /-- Binary encoding of `ChordDiagram`. -/
-enc_structure encChordDiagram : ChordDiagram where
-  chords : encChordList
-
-attribute [fun_prop] encChordDiagram_chords_polyTime encChordDiagram_mk_polyTime
+@[expose] def encChordDiagram (D : ChordDiagram) : List Bool :=
+  encChordList D.chords
 
 /-- All `2 * |D|` chord endpoints of `D` in flat order `[l_0, r_0, l_1, r_1, …]`. -/
 @[expose] def ChordDiagram.endpoints (D : ChordDiagram) : List ℕ :=
@@ -158,66 +224,97 @@ theorem ChordDiagram.isValidBool_eq_true_iff (D : ChordDiagram) :
     · exact .inl (congrArg Fin.val (@hinj ⟨i, hi'⟩ ⟨j, hj'⟩ h))
     · exact .inr (by simpa using h)
 
+private lemma flatMap_pair_getD (L : List (ℕ × ℕ)) (k : ℕ) :
+    (L.flatMap fun c ↦ [c.1, c.2]).getD (2 * k) 0 = (L.getD k (0, 0)).1 ∧
+    (L.flatMap fun c ↦ [c.1, c.2]).getD (2 * k + 1) 0 = (L.getD k (0, 0)).2 := by
+  induction L generalizing k with
+  | nil => simp
+  | cons c tl ih =>
+    cases k with
+    | zero => simp
+    | succ k =>
+      simpa [List.flatMap_cons, show 2 * (k + 1) = 2 * k + 2 by omega,
+        show 2 * (k + 1) + 1 = (2 * k + 1) + 2 by omega] using ih k
+
 /-- `ChordDiagram.isValidBool` is computable in polynomial time. -/
-@[fun_prop]
 theorem ChordDiagram.computableInPolyTime_isValidBool :
-    ComputableInPolyTime ChordDiagram.isValidBool encChordDiagram encBool := by
-  unfold ChordDiagram.isValidBool ChordDiagram.endpoints
-  have hc : ComputableInPolyTime ChordDiagram.chords encChordDiagram encChordList :=
-    encChordDiagram_chords_polyTime id'
-  have h1 : ComputableInPolyTime
-      (fun D : ChordDiagram ↦ D.chords.all fun c ↦ decide (c.1 < c.2))
-      encChordDiagram encBool :=
-    allWithInput hc (show ComputableInPolyTime
-      (fun p : ChordDiagram × (ℕ × ℕ) ↦ decide (p.2.1 < p.2.2))
-      (encPair encChordDiagram (encPair encNat encNat)) encBool by fun_prop)
-  have hends : ComputableInPolyTime
-      (fun D : ChordDiagram ↦ D.chords.flatMap fun c ↦ [c.1, c.2])
-      encChordDiagram (encList encNat) :=
-    flatMapWithInput hc (by fun_prop)
-  let encEU := encPair encNat encUnary
-  have hz : ComputableInPolyTime
-      (fun D : ChordDiagram ↦ (D.chords.flatMap fun c ↦ [c.1, c.2]).zipIdx)
-      encChordDiagram (encList encEU) :=
-    (ComputableInPolyTime.zipIdx encNat).comp hends
-  have hz1 : ComputableInPolyTime
-      (fun p : ChordDiagram × (ℕ × ℕ) ↦ (p.1.chords.flatMap fun c ↦ [c.1, c.2]).zipIdx)
-      (encPair encChordDiagram encEU) (encList encEU) :=
-    hz.comp (fst _ _)
-  have h2 : ComputableInPolyTime
-      (fun D : ChordDiagram ↦
-        (D.chords.flatMap fun c ↦ [c.1, c.2]).zipIdx.all fun p ↦
-          (D.chords.flatMap fun c ↦ [c.1, c.2]).zipIdx.all fun q ↦
-            decide (p.2 = q.2) || !decide (p.1 = q.1))
-      encChordDiagram encBool :=
-    allWithInput hz <| allWithInput hz1 <| by
-      let encX := encPair (encPair encChordDiagram encEU) encEU
-      have heq1 : ComputableInPolyTime
-          (fun x : (ChordDiagram × (ℕ × ℕ)) × (ℕ × ℕ) ↦ decide (x.1.2.2 = x.2.2))
-          encX encBool :=
-        decide_eq'
-          (show ComputableInPolyTime (fun x : (ChordDiagram × (ℕ × ℕ)) × (ℕ × ℕ) ↦ x.1.2.2)
-            encX encUnary by fun_prop)
-          (show ComputableInPolyTime (fun x : (ChordDiagram × (ℕ × ℕ)) × (ℕ × ℕ) ↦ x.2.2)
-            encX encUnary by fun_prop)
-      have heq2 : ComputableInPolyTime
-          (fun x : (ChordDiagram × (ℕ × ℕ)) × (ℕ × ℕ) ↦ decide (x.1.2.1 = x.2.1))
-          encX encBool :=
-        decide_eq'
-          (show ComputableInPolyTime (fun x : (ChordDiagram × (ℕ × ℕ)) × (ℕ × ℕ) ↦ x.1.2.1)
-            encX encNat by fun_prop)
-          (show ComputableInPolyTime (fun x : (ChordDiagram × (ℕ × ℕ)) × (ℕ × ℕ) ↦ x.2.1)
-            encX encNat by fun_prop)
-      fun_prop
-  fun_prop
+    ComputableInPolyTime encChordDiagram encodeBool ChordDiagram.isValidBool := by
+  have hends : ComputableInPolyTime encChordDiagram encodeBinaryNatList ChordDiagram.endpoints :=
+    computableInPolyTime_of_raw (computableInPolyTime_encode_raw encChordDiagram) fun _ ↦ rfl
+  have hlenE : ComputableInPolyTime encChordDiagram unaryUnit (fun D ↦ D.endpoints.length) :=
+    hends.comp computableInPolyTime_length_binNatList
+  have hlenC : ComputableInPolyTime encChordDiagram unaryUnit (fun D ↦ D.chords.length) :=
+    (polyTime_div hlenE (computableInPolyTime_const encChordDiagram unaryUnit 2)).of_eq fun D ↦ by
+      simp [ChordDiagram.endpoints, List.length_flatMap]
+  let encDU := encodeProdList encChordDiagram unaryUnit
+  have hE1 : ComputableInPolyTime encDU encodeBinaryNatList (fun p ↦ p.1.endpoints) :=
+    (computableInPolyTime_fst _ _).comp hends
+  have hi1 : ComputableInPolyTime encDU unaryUnit Prod.snd := computableInPolyTime_snd _ _
+  have h2i : ComputableInPolyTime encDU unaryUnit (fun p ↦ 2 * p.2) :=
+    polyTime_mul (computableInPolyTime_const encDU unaryUnit 2) hi1
+  have h2i1 : ComputableInPolyTime encDU unaryUnit (fun p ↦ 2 * p.2 + 1) :=
+    polyTime_add h2i (computableInPolyTime_const encDU unaryUnit 1)
+  have h1 : ComputableInPolyTime encChordDiagram encodeBool
+      (fun D ↦ (List.range D.chords.length).all fun i ↦
+        decide (D.endpoints.getD (2 * i) 0 < D.endpoints.getD (2 * i + 1) 0)) :=
+    hlenC.forall_lt
+      ((((hE1.prodMk h2i).comp computableInPolyTime_getD_binNatList).prodMk
+        ((hE1.prodMk h2i1).comp computableInPolyTime_getD_binNatList)).comp
+        computableInPolyTime_lt_binNat)
+  let encDUU := encodeProdList encDU unaryUnit
+  have hE2 : ComputableInPolyTime encDUU encodeBinaryNatList (fun p ↦ p.1.1.endpoints) :=
+    (computableInPolyTime_fst _ _).comp hE1
+  have hi2 : ComputableInPolyTime encDUU unaryUnit (fun p ↦ p.1.2) :=
+    (computableInPolyTime_fst _ _).comp hi1
+  have hj2 : ComputableInPolyTime encDUU unaryUnit Prod.snd := computableInPolyTime_snd _ _
+  have h2 : ComputableInPolyTime encChordDiagram encodeBool
+      (fun D ↦ (List.range D.endpoints.length).all fun i ↦
+        (List.range D.endpoints.length).all fun j ↦
+          decide (i = j) || !decide (D.endpoints.getD i 0 = D.endpoints.getD j 0)) :=
+    hlenE.forall_lt <| ((computableInPolyTime_fst _ _).comp hlenE).forall_lt <|
+      (polyTime_eq hi2 hj2).or
+        ((((hE2.prodMk hi2).comp computableInPolyTime_getD_binNatList).prodMk
+          ((hE2.prodMk hj2).comp computableInPolyTime_getD_binNatList)).comp
+          computableInPolyTime_eq_binNat).not
+  exact (h1.and h2).of_eq fun D ↦ by
+    apply Bool.eq_iff_iff.mpr
+    rw [ChordDiagram.isValidBool_eq_true_iff, ChordDiagram.WellFormed]
+    simp only [Bool.and_eq_true, List.all_eq_true, List.mem_range, Bool.or_eq_true,
+      Bool.not_eq_true', decide_eq_true_eq, List.nodup_iff_injective_getElem]
+    refine and_congr ?_ ?_
+    · constructor
+      · intro h c hc
+        obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hc
+        have hlt := h i hi
+        have hg := flatMap_pair_getD D.chords i
+        rw [ChordDiagram.endpoints, hg.1, hg.2, List.getD_eq_getElem?_getD,
+          List.getElem?_eq_getElem hi] at hlt
+        exact hlt
+      · intro h i hi
+        have hg := flatMap_pair_getD D.chords i
+        rw [ChordDiagram.endpoints, hg.1, hg.2, List.getD_eq_getElem?_getD,
+          List.getElem?_eq_getElem hi]
+        exact h D.chords[i] (List.getElem_mem hi)
+    · constructor
+      · intro h ⟨i, hi⟩ ⟨j, hj⟩ heq
+        have hij := h i hi j hj
+        rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD,
+          List.getElem?_eq_getElem hi, List.getElem?_eq_getElem hj] at hij
+        exact Fin.ext (hij.resolve_right (by simpa using heq))
+      · intro hinj i hi j hj
+        rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD,
+          List.getElem?_eq_getElem hi, List.getElem?_eq_getElem hj]
+        by_cases h : D.endpoints[i] = D.endpoints[j]
+        · exact .inl (congrArg Fin.val (@hinj ⟨i, hi⟩ ⟨j, hj⟩ h))
+        · exact .inr (by simpa using h)
 
 /-- Criterion for `ChordDiagram.WellFormed` from pairwise distinct endpoint maps on
 `Fin D.chords.length`. -/
 theorem ChordDiagram.isValid_of_inj {D : ChordDiagram}
-    (hlt : ∀ i : Fin D.chords.length, (D.chords[i.1]).1 < (D.chords[i.1]).2)
-    (hll : ∀ i j : Fin D.chords.length, (D.chords[i.1]).1 = (D.chords[j.1]).1 → i = j)
-    (hrr : ∀ i j : Fin D.chords.length, (D.chords[i.1]).2 = (D.chords[j.1]).2 → i = j)
-    (hlr : ∀ i j : Fin D.chords.length, (D.chords[i.1]).1 ≠ (D.chords[j.1]).2) :
+    (hlt : ∀ i : Fin D.chords.length, (D.chords[i.val]).1 < (D.chords[i.val]).2)
+    (hll : ∀ i j : Fin D.chords.length, (D.chords[i.val]).1 = (D.chords[j.val]).1 → i = j)
+    (hrr : ∀ i j : Fin D.chords.length, (D.chords[i.val]).2 = (D.chords[j.val]).2 → i = j)
+    (hlr : ∀ i j : Fin D.chords.length, (D.chords[i.val]).1 ≠ (D.chords[j.val]).2) :
     D.WellFormed := by
   have hget : ∀ (L : List (ℕ × ℕ)) (k : ℕ) (hk : k < (L.flatMap fun c ↦ [c.1, c.2]).length),
       ∃ hq : k / 2 < L.length,
@@ -259,14 +356,14 @@ theorem ChordDiagram.isValid_of_inj {D : ChordDiagram}
 /-- Crossing simple graph of a `ChordDiagram` on `Fin D.chords.length`. -/
 @[expose] def ChordDiagram.toSimpleGraph (D : ChordDiagram)
   : SimpleGraph (Fin D.chords.length) where
-  Adj i j := chordsCross D.chords[i.1] D.chords[j.1] = true
+  Adj i j := chordsCross D.chords[i.val] D.chords[j.val] = true
   symm := ⟨fun _ _ h ↦ by rwa [chordsCross_comm]⟩
   loopless := ⟨fun i h ↦ by simp at h⟩
 
 /-- Computable decidability of adjacency in `D.toSimpleGraph`. -/
 instance ChordDiagram.instDecidableRelAdj (D : ChordDiagram) :
     DecidableRel D.toSimpleGraph.Adj :=
-  fun i j ↦ inferInstanceAs (Decidable (chordsCross D.chords[i.1] D.chords[j.1] = true))
+  fun i j ↦ inferInstanceAs (Decidable (chordsCross D.chords[i.val] D.chords[j.val] = true))
 
 /-- Explicit `Cslib.Complexity.Graph` representation of a `ChordDiagram` on vertices
 `0, …, |D| - 1`. -/
@@ -276,54 +373,74 @@ instance ChordDiagram.instDecidableRelAdj (D : ChordDiagram) :
     ((List.range D.chords.length).filter fun j ↦
       chordsCross (D.chords.getD i (0, 0)) (D.chords.getD j (0, 0))).map fun j ↦ (i, j)
 
+private lemma flatMap_filter_map_pair (l : List ℕ) (p : ℕ → Bool) (i : ℕ) :
+    (((l.filter p).map fun j ↦ (i, j)).flatMap fun e ↦ [e.1, e.2]) =
+      l.flatMap fun j ↦ if p j then [i, j] else [] := by
+  induction l with
+  | nil => rfl
+  | cons a t ih =>
+    simp only [List.filter_cons, List.flatMap_cons]
+    cases p a <;> simp [ih]
+
 /-- `ChordDiagram.toGraph` is computable in polynomial time. -/
-@[fun_prop]
 theorem ChordDiagram.computableInPolyTime_toGraph :
-    ComputableInPolyTime ChordDiagram.toGraph encChordDiagram encGraph := by
-  have hc : ComputableInPolyTime ChordDiagram.chords encChordDiagram encChordList :=
-    encChordDiagram_chords_polyTime id'
-  have hn : ComputableInPolyTime (fun D : ChordDiagram ↦ D.chords.length)
-      encChordDiagram encUnary := (length_list _).comp hc
-  have hr : ComputableInPolyTime (fun D : ChordDiagram ↦ List.range D.chords.length)
-      encChordDiagram (encList encUnary) := range.comp hn
-  have hV : ComputableInPolyTime (fun D : ChordDiagram ↦ List.range D.chords.length)
-      encChordDiagram (encList encNat) := by
-    have hm : ComputableInPolyTime
-        (fun D : ChordDiagram ↦ (List.range D.chords.length).map fun i ↦ i)
-        encChordDiagram (encList encNat) :=
-      mapWithInput hr (show ComputableInPolyTime (fun p : ChordDiagram × ℕ ↦ p.2)
-        (encPair encChordDiagram encUnary) encNat from unary_to_binary.comp (snd _ _))
-    simpa using hm
-  have hE : ComputableInPolyTime (fun D : ChordDiagram ↦ (ChordDiagram.toGraph D).edges)
-      encChordDiagram (encList (encPair encNat encNat)) := by
-    dsimp [ChordDiagram.toGraph]
-    let encDU := encPair encChordDiagram encUnary
-    let encDUU := encPair encDU encUnary
-    have hr1 : ComputableInPolyTime (fun p : ChordDiagram × ℕ ↦ List.range p.1.chords.length)
-        encDU (encList encUnary) := hr.comp (fst _ _)
-    refine flatMapWithInput hr ?_
-    refine mapWithInput (filterWithInput hr1 ?_) ?_
-    · have hc1 : ComputableInPolyTime
-          (fun x : (ChordDiagram × ℕ) × ℕ ↦ x.1.1.chords) encDUU encChordList :=
-        hc.comp ((fst _ _).comp (fst _ _))
-      have hg1 : ComputableInPolyTime
-          (fun x : (ChordDiagram × ℕ) × ℕ ↦ x.1.1.chords.getD x.1.2 (0, 0))
-          encDUU (encPair encNat encNat) := by
-        have hi : ComputableInPolyTime (fun x : (ChordDiagram × ℕ) × ℕ ↦ x.1.2)
-            encDUU encUnary := (snd _ _).comp (fst _ _)
-        fun_prop
-      have hg2 : ComputableInPolyTime
-          (fun x : (ChordDiagram × ℕ) × ℕ ↦ x.1.1.chords.getD x.2 (0, 0))
-          encDUU (encPair encNat encNat) := by
-        have hj : ComputableInPolyTime (fun x : (ChordDiagram × ℕ) × ℕ ↦ x.2)
-            encDUU encUnary := snd _ _
-        fun_prop
-      exact computableInPolyTime_chordsCross.comp (hg1.prod hg2)
-    · exact (show ComputableInPolyTime (fun x : (ChordDiagram × ℕ) × ℕ ↦ x.1.2) encDUU encNat from
-          unary_to_binary.comp (by fun_prop)).prod
-        (show ComputableInPolyTime (fun x : (ChordDiagram × ℕ) × ℕ ↦ x.2) encDUU encNat from
-          unary_to_binary.comp (snd _ _))
-  exact encGraph_mk_polyTime hV hE
+    ComputableInPolyTime encChordDiagram encGraph ChordDiagram.toGraph := by
+  have hends : ComputableInPolyTime encChordDiagram encodeBinaryNatList ChordDiagram.endpoints :=
+    computableInPolyTime_of_raw (computableInPolyTime_encode_raw encChordDiagram) fun _ ↦ rfl
+  have hlenC : ComputableInPolyTime encChordDiagram unaryUnit (fun D ↦ D.chords.length) :=
+    (polyTime_div (hends.comp computableInPolyTime_length_binNatList)
+      (computableInPolyTime_const encChordDiagram unaryUnit 2)).of_eq fun D ↦ by
+      simp [ChordDiagram.endpoints, List.length_flatMap]
+  let encDU := encodeProdList encChordDiagram unaryUnit
+  let encDUU := encodeProdList encDU unaryUnit
+  have hV : ComputableInPolyTime encChordDiagram encodeBinaryNatList
+      (fun D ↦ (ChordDiagram.toGraph D).vertices) :=
+    (computableInPolyTime_build_binNatList hlenC
+      ((computableInPolyTime_snd encChordDiagram unaryUnit).comp
+        computableInPolyTime_unary_to_bin)).of_eq fun D ↦ by
+      simp [ChordDiagram.toGraph]
+  have hEflat : ComputableInPolyTime encChordDiagram encodeBinaryNatList
+      (fun D ↦ (ChordDiagram.toGraph D).edges.flatMap fun e ↦ [e.1, e.2]) := by
+    have hE2 := ((computableInPolyTime_fst encDU unaryUnit).comp
+      (computableInPolyTime_fst encChordDiagram unaryUnit)).comp hends
+    have hi := (computableInPolyTime_fst encDU unaryUnit).comp
+      (computableInPolyTime_snd encChordDiagram unaryUnit)
+    have hj : ComputableInPolyTime encDUU unaryUnit Prod.snd := computableInPolyTime_snd _ _
+    have h2i := polyTime_mul (computableInPolyTime_const encDUU unaryUnit 2) hi
+    have h2i1 := polyTime_add h2i (computableInPolyTime_const encDUU unaryUnit 1)
+    have h2j := polyTime_mul (computableInPolyTime_const encDUU unaryUnit 2) hj
+    have h2j1 := polyTime_add h2j (computableInPolyTime_const encDUU unaryUnit 1)
+    have hci : ComputableInPolyTime encDUU (encodeProdList encodeBinaryNat encodeBinaryNat)
+        (fun x ↦ x.1.1.chords.getD x.1.2 (0, 0)) :=
+      (((hE2.prodMk h2i).comp computableInPolyTime_getD_binNatList).prodMk
+        ((hE2.prodMk h2i1).comp computableInPolyTime_getD_binNatList)).of_eq fun x ↦ by
+        have hg := flatMap_pair_getD x.1.1.chords x.1.2; exact Prod.ext hg.1 hg.2
+    have hcj : ComputableInPolyTime encDUU (encodeProdList encodeBinaryNat encodeBinaryNat)
+        (fun x ↦ x.1.1.chords.getD x.2 (0, 0)) :=
+      (((hE2.prodMk h2j).comp computableInPolyTime_getD_binNatList).prodMk
+        ((hE2.prodMk h2j1).comp computableInPolyTime_getD_binNatList)).of_eq fun x ↦ by
+        have hg := flatMap_pair_getD x.1.1.chords x.2; exact Prod.ext hg.1 hg.2
+    have hcross : ComputableInPolyTime encDUU encodeBool
+        (fun x ↦ chordsCross (x.1.1.chords.getD x.1.2 (0, 0)) (x.1.1.chords.getD x.2 (0, 0))) :=
+      (hci.prodMk hcj).comp computableInPolyTime_chordsCross
+    have hpair : ComputableInPolyTime encDUU encodeBinaryNatList (fun x ↦ [x.1.2, x.2]) :=
+      ((hi.comp computableInPolyTime_unary_to_bin).prodMk
+        ((hj.comp computableInPolyTime_unary_to_bin).comp
+          computableInPolyTime_singleton_binNatList)).comp computableInPolyTime_cons_binNatList
+    have hnil : ComputableInPolyTime encDUU encodeBinaryNatList (fun _ ↦ []) :=
+      computableInPolyTime_const encDUU encodeBinaryNatList []
+    refine (computableInPolyTime_build_flatMap_binNatList hlenC <|
+      computableInPolyTime_build_flatMap_binNatList ((computableInPolyTime_fst _ _).comp hlenC)
+        (ComputableInPolyTime.ite hcross hpair hnil)).of_eq fun D ↦ ?_
+    simp only [ChordDiagram.toGraph, List.flatMap_assoc]
+    exact List.flatMap_congr fun i _ ↦ (flatMap_filter_map_pair _ _ i).symm
+  have hE : ComputableInPolyTime encChordDiagram encChordList
+      (fun D ↦ (ChordDiagram.toGraph D).edges) :=
+    computableInPolyTime_of_raw (hEflat.comp computableInPolyTime_encodeBinaryNatList_raw)
+      fun _ ↦ rfl
+  exact computableInPolyTime_of_raw
+    ((hV.prodMk hE).comp (computableInPolyTime_encode_raw (encodeProdList encodeBinaryNatList
+      encChordList))) fun _ ↦ rfl
 
 /-- Adjacency characterization of `(D.toGraph).toSimpleGraph` on `i, j < D.chords.length`. -/
 theorem ChordDiagram.toGraph_adj_iff (D : ChordDiagram) {i j : ℕ}
@@ -346,15 +463,15 @@ theorem ChordDiagram.toGraph_adj_iff (D : ChordDiagram) {i j : ℕ}
 @[expose] def ChordDiagram.inducedIso (D : ChordDiagram) :
     D.toGraph.induced ≃g D.toSimpleGraph where
   toEquiv :=
-    { toFun := fun v ↦ ⟨v.1, List.mem_range.mp v.2⟩
-      invFun := fun i ↦ ⟨i.1, List.mem_range.mpr i.2⟩
+    { toFun := fun v ↦ ⟨v.val, List.mem_range.mp v.property⟩
+      invFun := fun i ↦ ⟨i.val, List.mem_range.mpr i.isLt⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   map_rel_iff' {u v} := by
-    have hu := List.mem_range.mp u.2
-    have hv := List.mem_range.mp v.2
-    change chordsCross (D.chords[u.1]'hu) (D.chords[v.1]'hv) = true ↔
-      D.toGraph.toSimpleGraph.Adj u.1 v.1
+    have hu := List.mem_range.mp u.property
+    have hv := List.mem_range.mp v.property
+    change chordsCross (D.chords[u.val]'hu) (D.chords[v.val]'hv) = true ↔
+      D.toGraph.toSimpleGraph.Adj u.val v.val
     exact (D.toGraph_adj_iff hu hv).symm
 
 /-- A simple graph `G` is a *circle graph* if its vertices admit real chord endpoints `l, r : V → ℝ`
@@ -403,8 +520,8 @@ theorem ChordDiagram.WellFormed.isCircleGraph_toSimpleGraph {D : ChordDiagram} (
           omega
     exact this D.chords
   have hget2 (i : Fin D.chords.length) :
-      D.endpoints[2 * i.1]'(by omega) = (D.chords[i.1]).1 ∧
-      D.endpoints[2 * i.1 + 1]'(by omega) = (D.chords[i.1]).2 := by
+      D.endpoints[2 * i.val]'(by omega) = (D.chords[i.val]).1 ∧
+      D.endpoints[2 * i.val + 1]'(by omega) = (D.chords[i.val]).2 := by
     rcases i with ⟨idx, hidx⟩
     have haux : ∀ (L : List (ℕ × ℕ)) (k : ℕ) (hk : k < L.length)
         (h0 : 2 * k < (L.flatMap fun c ↦ [c.1, c.2]).length)
@@ -432,23 +549,23 @@ theorem ChordDiagram.WellFormed.isCircleGraph_toSimpleGraph {D : ChordDiagram} (
       (by change 2 * idx < D.endpoints.length; omega)
       (by change 2 * idx + 1 < D.endpoints.length; omega)
   have hinjE := List.nodup_iff_injective_getElem.mp hnd
-  refine ⟨fun i ↦ ((D.chords[i.1]).1 : ℝ), fun i ↦ ((D.chords[i.1]).2 : ℝ),
-    fun i ↦ Nat.cast_lt.mpr (hlt _ (List.getElem_mem i.2)), ?_, fun i j _ ↦ ?_⟩
+  refine ⟨fun i ↦ ((D.chords[i.val]).1 : ℝ), fun i ↦ ((D.chords[i.val]).2 : ℝ),
+    fun i ↦ Nat.cast_lt.mpr (hlt _ (List.getElem_mem i.isLt)), ?_, fun i j _ ↦ ?_⟩
   · rintro (i | i) (j | j) h <;> simp only [Sum.elim_inl, Sum.elim_inr, Nat.cast_inj] at h
     · rw [← (hget2 i).1, ← (hget2 j).1] at h
-      have := congrArg Fin.val (@hinjE ⟨2 * i.1, by omega⟩ ⟨2 * j.1, by omega⟩ h); dsimp at this
+      have := congrArg Fin.val (@hinjE ⟨2 * i.val, by omega⟩ ⟨2 * j.val, by omega⟩ h); dsimp at this
       exact congrArg Sum.inl (Fin.ext (by omega))
     · rw [← (hget2 i).1, ← (hget2 j).2] at h
-      have := congrArg Fin.val (@hinjE ⟨2 * i.1, by omega⟩ ⟨2 * j.1 + 1, by omega⟩ h)
+      have := congrArg Fin.val (@hinjE ⟨2 * i.val, by omega⟩ ⟨2 * j.val + 1, by omega⟩ h)
       dsimp at this; omega
     · rw [← (hget2 i).2, ← (hget2 j).1] at h
-      have := congrArg Fin.val (@hinjE ⟨2 * i.1 + 1, by omega⟩ ⟨2 * j.1, by omega⟩ h)
+      have := congrArg Fin.val (@hinjE ⟨2 * i.val + 1, by omega⟩ ⟨2 * j.val, by omega⟩ h)
       dsimp at this; omega
     · rw [← (hget2 i).2, ← (hget2 j).2] at h
-      have := congrArg Fin.val (@hinjE ⟨2 * i.1 + 1, by omega⟩ ⟨2 * j.1 + 1, by omega⟩ h)
+      have := congrArg Fin.val (@hinjE ⟨2 * i.val + 1, by omega⟩ ⟨2 * j.val + 1, by omega⟩ h)
       dsimp at this
       exact congrArg Sum.inr (Fin.ext (by omega))
-  · change chordsCross D.chords[i.1] D.chords[j.1] = true ↔ _
+  · change chordsCross D.chords[i.val] D.chords[j.val] = true ↔ _
     rw [chordsCross_eq_true_iff]
     simp only [Nat.cast_lt]
 
@@ -460,16 +577,16 @@ theorem ChordDiagram.WellFormed.isCircleGraph_induced {D : ChordDiagram} (hD : D
 /-- Every edgeless finite graph is a circle graph. -/
 theorem isCircleGraph_bot {V : Type*} [Finite V] : IsCircleGraph (⊥ : SimpleGraph V) := by
   let e := Finite.equivFin V
-  refine ⟨fun v ↦ (2 * (e v).1 : ℝ), fun v ↦ (2 * (e v).1 + 1 : ℝ),
+  refine ⟨fun v ↦ (2 * (e v).val : ℝ), fun v ↦ (2 * (e v).val + 1 : ℝ),
     fun v ↦ by linarith, ?_, fun u v _ ↦ ?_⟩
   · rintro (u | u) (v | v) h <;> simp only [Sum.elim_inl, Sum.elim_inr] at h
-    · have : (2 * (e u).1 : ℕ) = 2 * (e v).1 := by exact_mod_cast h
+    · have : (2 * (e u).val : ℕ) = 2 * (e v).val := by exact_mod_cast h
       exact congrArg Sum.inl (e.injective (Fin.ext (by omega)))
-    · have : (2 * (e u).1 : ℕ) = 2 * (e v).1 + 1 := by exact_mod_cast h
+    · have : (2 * (e u).val : ℕ) = 2 * (e v).val + 1 := by exact_mod_cast h
       omega
-    · have : (2 * (e u).1 + 1 : ℕ) = 2 * (e v).1 := by exact_mod_cast h
+    · have : (2 * (e u).val + 1 : ℕ) = 2 * (e v).val := by exact_mod_cast h
       omega
-    · have : (2 * (e u).1 + 1 : ℕ) = 2 * (e v).1 + 1 := by exact_mod_cast h
+    · have : (2 * (e u).val + 1 : ℕ) = 2 * (e v).val + 1 := by exact_mod_cast h
       exact congrArg Sum.inr (e.injective (Fin.ext (by omega)))
   · simp only [SimpleGraph.bot_adj, false_iff, not_or, not_and]
     have h1 : ∀ a b : ℕ, ¬ ((2 * a : ℝ) < 2 * b ∧ (2 * b : ℝ) < 2 * a + 1) := by
@@ -477,8 +594,8 @@ theorem isCircleGraph_bot {V : Type*} [Finite V] : IsCircleGraph (⊥ : SimpleGr
       have ha' : 2 * a < 2 * b := by exact_mod_cast ha
       have hb' : 2 * b < 2 * a + 1 := by exact_mod_cast hb
       omega
-    exact ⟨fun ha hb _ ↦ h1 (e u).1 (e v).1 ⟨ha, hb⟩,
-      fun ha hb _ ↦ h1 (e v).1 (e u).1 ⟨ha, hb⟩⟩
+    exact ⟨fun ha hb _ ↦ h1 (e u).val (e v).val ⟨ha, hb⟩,
+      fun ha hb _ ↦ h1 (e v).val (e u).val ⟨ha, hb⟩⟩
 
 /-! ### 2. Decision problems: `ChordDominatingSet` and `CircleDominatingSet` -/
 
@@ -492,12 +609,8 @@ structure ChordDominatingSetInstance where
   deriving DecidableEq, Repr, Inhabited
 
 /-- Binary encoding of `ChordDominatingSetInstance`. -/
-enc_structure encChordDominatingSet : ChordDominatingSetInstance where
-  diagram : encChordDiagram,
-  bound : encNat
-
-attribute [fun_prop] encChordDominatingSet_diagram_polyTime
-  encChordDominatingSet_bound_polyTime encChordDominatingSet_mk_polyTime
+@[expose] def encChordDominatingSet (I : ChordDominatingSetInstance) : List (Bool ⊕ Bool) :=
+  encodeProdList encChordDiagram encodeBinaryNat (I.diagram, I.bound)
 
 /-- **Dominating Set on explicit chord diagrams**: valid diagrams `D` and budget `k` such that
 `(D.toGraph, k) ∈ DominatingSet`. -/
@@ -519,12 +632,12 @@ theorem mem_chordDominatingSet_iff {I : ChordDominatingSetInstance} :
   have hcard : D.toGraph.vertices.toFinset.card = n := by
     dsimp [ChordDiagram.toGraph]
     rw [List.toFinset_card_of_nodup List.nodup_range, List.length_range]
-  change (D.WellFormed ∧ (⟨D.toGraph, I.bound⟩ : DominatingSetInstance) ∈ DominatingSet) ↔ _
-  rw [mem_DominatingSet_iff_exists_card_le, hcard]
+  change (D.WellFormed ∧ I.bound ≤ D.toGraph.vertices.toFinset.card ∧ _) ↔ _
+  rw [hcard]
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ ?_
   constructor
   · rintro ⟨S, hsub, hdom, hle⟩
-    let S' : Finset (Fin n) := Finset.univ.filter fun i ↦ i.1 ∈ S
+    let S' : Finset (Fin n) := Finset.univ.filter fun i ↦ i.val ∈ S
     have hinj : Function.Injective (Fin.val : Fin n → ℕ) := Fin.val_injective
     have himg : S'.image Fin.val = S := by
       ext v; simp only [S', Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
@@ -533,44 +646,247 @@ theorem mem_chordDominatingSet_iff {I : ChordDominatingSetInstance} :
       exact ⟨⟨v, hlt⟩, hv, rfl⟩
     refine ⟨S', SimpleGraph.isDominatingSet_iff.mpr fun i ↦ ?_,
       by rw [← Finset.card_image_of_injective S' hinj, himg]; exact hle⟩
-    rcases hdom i.1 (List.mem_range.mpr i.2) with hiS | ⟨s, hsS, hadj⟩
+    rcases hdom i.val (List.mem_range.mpr i.isLt) with hiS | ⟨s, hsS, hadj⟩
     · exact .inl (Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hiS⟩))
     · have hslt : s < n := List.mem_range.mp (hsub s hsS)
       exact .inr ⟨⟨s, hslt⟩,
         Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hsS⟩),
-        (D.toGraph_adj_iff i.2 hslt).mp hadj⟩
+        (D.toGraph_adj_iff i.isLt hslt).mp hadj⟩
   · rintro ⟨S', hdom, hle⟩
     let S : Finset ℕ := S'.image Fin.val
     refine ⟨S, fun v hv ↦ by
-        obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hv; exact List.mem_range.mpr i.2,
+        obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hv; exact List.mem_range.mpr i.isLt,
       fun v hv ↦ ?_, Finset.card_image_le.trans hle⟩
     have hvlt : v < n := List.mem_range.mp hv
     rcases SimpleGraph.isDominatingSet_iff.mp hdom ⟨v, hvlt⟩ with hvS | ⟨s, hsS, hadj⟩
     · exact .inl (Finset.mem_image.mpr ⟨⟨v, hvlt⟩, Finset.mem_coe.mp hvS, rfl⟩)
-    · exact .inr ⟨s.1, Finset.mem_image.mpr ⟨s, Finset.mem_coe.mp hsS, rfl⟩,
-        (D.toGraph_adj_iff hvlt s.2).mpr hadj⟩
+    · exact .inr ⟨s.val, Finset.mem_image.mpr ⟨s, Finset.mem_coe.mp hsS, rfl⟩,
+        (D.toGraph_adj_iff hvlt s.isLt).mpr hadj⟩
+
+private lemma length_le_encodeBinaryNatList (l : List ℕ) :
+    l.length ≤ (encodeBinaryNatList l).length := by
+  induction l with
+  | nil => simp
+  | cons a t ih => rw [encodeBinaryNatList_cons]; simp only [List.length_cons,
+    List.length_append]; omega
+
+private lemma distinctCount_eq_card (l : List ℕ) (P : ℕ → Bool) :
+    ((List.range l.length).filter fun i ↦ P i &&
+      !((List.range i).any fun j ↦ P j && decide (l.getD j 0 = l.getD i 0))).length =
+    (((Finset.range l.length).filter fun i ↦ P i = true).image fun i ↦ l.getD i 0).card := by
+  rw [← List.toFinset_card_of_nodup (List.nodup_range.filter _)]
+  refine Finset.card_bij (fun i _ ↦ l.getD i 0) (fun i hi ↦ ?_) (fun i hi j hj heq ↦ ?_)
+    (fun v hv ↦ ?_)
+  · simp only [List.mem_toFinset, List.mem_filter, List.mem_range, Bool.and_eq_true] at hi
+    exact Finset.mem_image.mpr ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hi.1, hi.2.1⟩, rfl⟩
+  · simp only [List.mem_toFinset, List.mem_filter, List.mem_range, Bool.and_eq_true,
+      Bool.not_eq_true', List.any_eq_false, decide_eq_true_eq] at hi hj
+    by_contra hne
+    rcases lt_or_gt_of_ne hne with hlt | hgt
+    · exact hj.2.2 i hlt ⟨hi.2.1, heq⟩
+    · exact hi.2.2 j hgt ⟨hj.2.1, heq.symm⟩
+  · classical
+    obtain ⟨i₀, hi₀, rfl⟩ := Finset.mem_image.mp hv
+    have hex : ∃ i, i < l.length ∧ P i = true ∧ l.getD i 0 = l.getD i₀ 0 := by
+      simp only [Finset.mem_filter, Finset.mem_range] at hi₀; exact ⟨i₀, hi₀.1, hi₀.2, rfl⟩
+    have hi := Nat.find_spec hex
+    refine ⟨Nat.find hex, ?_, hi.2.2⟩
+    simp only [List.mem_toFinset, List.mem_filter, List.mem_range, Bool.and_eq_true,
+      Bool.not_eq_true', List.any_eq_false, decide_eq_true_eq]
+    exact ⟨hi.1, hi.2.1, fun j hj ⟨hp, he⟩ ↦
+      Nat.find_min hex hj ⟨hj.trans hi.1, hp, he.trans hi.2.2⟩⟩
+
+private lemma polyTime_of_enc_eq {α α' β αΓ βΓ : Type} {ea : α → List αΓ} {ea' : α' → List αΓ}
+    {eb : β → List βΓ} {π : α → α'} {g : α' → β}
+    (hg : ComputableInPolyTime ea' eb g) (hπ : ∀ x, ea x = ea' (π x)) :
+    ComputableInPolyTime ea eb (g ∘ π) := by
+  rcases computableInPolyTime_iff.mp hg with ⟨M⟩
+  exact computableInPolyTime_iff.mpr ⟨{ M with
+    outputsFun := fun x ↦ by simpa only [Function.comp_apply, hπ x] using M.outputsFun (π x) }⟩
+
+private lemma dominatingSet_inNP : InNP encDominatingSet DominatingSet := by
+  let encQ := encodeProdList encDominatingSet (id : List Bool → List Bool)
+  let encQI := encodeProdList encQ unaryUnit
+  let encQIJ := encodeProdList encQI unaryUnit
+  let encQIJK := encodeProdList encQIJ unaryUnit
+  have hI : ComputableInPolyTime encQ encDominatingSet Prod.fst := computableInPolyTime_fst _ _
+  have hw : ComputableInPolyTime encQ (id : List Bool → List Bool) Prod.snd :=
+    computableInPolyTime_snd _ _
+  have hG := hI.comp (polyTime_of_enc_eq (computableInPolyTime_fst encGraph encodeBinaryNat)
+    (π := fun I : DominatingSetInstance ↦ (I.graph, I.bound)) fun _ ↦ rfl)
+  have hk := hI.comp (polyTime_of_enc_eq (computableInPolyTime_snd encGraph encodeBinaryNat)
+    (π := fun I : DominatingSetInstance ↦ (I.graph, I.bound)) fun _ ↦ rfl)
+  have hV := hG.comp (polyTime_of_enc_eq (computableInPolyTime_fst encodeBinaryNatList encChordList)
+    (π := fun G : Graph ↦ (G.vertices, G.edges)) fun _ ↦ rfl)
+  have hE := hG.comp (computableInPolyTime_of_raw (eb := encodeBinaryNatList)
+    (f := fun G : Graph ↦ G.edges.flatMap fun e : ℕ × ℕ ↦ [e.1, e.2])
+    ((polyTime_of_enc_eq (computableInPolyTime_snd encodeBinaryNatList encChordList)
+      (π := fun G : Graph ↦ (G.vertices, G.edges)) fun _ ↦ rfl).comp
+      (computableInPolyTime_encode_raw encChordList)) fun _ ↦ rfl)
+  have hn := hV.comp computableInPolyTime_length_binNatList
+  have hm : ComputableInPolyTime encQ unaryUnit
+      (fun q : DominatingSetInstance × List Bool ↦ q.1.graph.edges.length) :=
+    (polyTime_div (hE.comp computableInPolyTime_length_binNatList)
+      (computableInPolyTime_const encQ unaryUnit 2)).of_eq fun q ↦ by simp [List.length_flatMap]
+  have hwlen := polyTime_eq (hw.comp (computableInPolyTime_length _)) hn
+  have hV1 := (computableInPolyTime_fst encQ unaryUnit).comp hV
+  have hw1 := (computableInPolyTime_fst encQ unaryUnit).comp hw
+  have hi1 : ComputableInPolyTime encQI unaryUnit Prod.snd := computableInPolyTime_snd _ _
+  have hV2 := (computableInPolyTime_fst encQI unaryUnit).comp hV1
+  have hw2 := (computableInPolyTime_fst encQI unaryUnit).comp hw1
+  have hi2 := (computableInPolyTime_fst encQI unaryUnit).comp hi1
+  have hj2 : ComputableInPolyTime encQIJ unaryUnit Prod.snd := computableInPolyTime_snd _ _
+  have hvi2 := (hV2.prodMk hi2).comp computableInPolyTime_getD_binNatList
+  have hvj2 := (hV2.prodMk hj2).comp computableInPolyTime_getD_binNatList
+  have heqij := (hvj2.prodMk hvi2).comp computableInPolyTime_eq_binNat
+  have hdistCount := hn.count_lt (hi1.exists_lt heqij).not
+  have hk_le_dist :=
+    (hk.prodMk (hdistCount.comp computableInPolyTime_unary_to_bin)).comp
+      computableInPolyTime_le_binNat
+  have hselCount := hn.count_lt ((polyTime_list_getD hw1 hi1).and
+    (hi1.exists_lt ((polyTime_list_getD hw2 hj2).and heqij)).not)
+  have hsel_le_k :=
+    ((hselCount.comp computableInPolyTime_unary_to_bin).prodMk hk).comp
+      computableInPolyTime_le_binNat
+  have hE3 := (((computableInPolyTime_fst encQIJ unaryUnit).comp
+    (computableInPolyTime_fst encQI unaryUnit)).comp (computableInPolyTime_fst encQ unaryUnit)).comp
+    hE
+  have hvi3 := (computableInPolyTime_fst encQIJ unaryUnit).comp hvi2
+  have hvj3 := (computableInPolyTime_fst encQIJ unaryUnit).comp hvj2
+  have hk3 : ComputableInPolyTime encQIJK unaryUnit Prod.snd := computableInPolyTime_snd _ _
+  have h2k := polyTime_mul (computableInPolyTime_const encQIJK unaryUnit 2) hk3
+  have h2k1 := polyTime_add h2k (computableInPolyTime_const encQIJK unaryUnit 1)
+  have he1 := (hE3.prodMk h2k).comp computableInPolyTime_getD_binNatList
+  have he2 := (hE3.prodMk h2k1).comp computableInPolyTime_getD_binNatList
+  have hedgeMatch :=
+    (((he1.prodMk hvi3).comp computableInPolyTime_eq_binNat).and
+      ((he2.prodMk hvj3).comp computableInPolyTime_eq_binNat)).or
+    (((he1.prodMk hvj3).comp computableInPolyTime_eq_binNat).and
+      ((he2.prodMk hvi3).comp computableInPolyTime_eq_binNat))
+  have hm2 := ((computableInPolyTime_fst encQI unaryUnit).comp
+    (computableInPolyTime_fst encQ unaryUnit)).comp hm
+  have hdom := hn.forall_lt <| ((computableInPolyTime_fst encQ unaryUnit).comp hn).exists_lt <|
+    (polyTime_list_getD hw2 hj2).and (heqij.or (heqij.not.and (hm2.exists_lt hedgeMatch)))
+  rw [inNP_iff]
+  refine ⟨Polynomial.X, _, ((hwlen.and hk_le_dist).and hsel_le_k).and hdom, fun I ↦ ?_⟩
+  classical
+  let vs := I.graph.vertices
+  let es := I.graph.edges
+  have hdist_eq : ((List.range I.graph.vertices.length).filter fun i ↦
+      !((List.range i).any fun j ↦
+        decide (I.graph.vertices.getD j 0 = I.graph.vertices.getD i 0))).length =
+      I.graph.vertices.toFinset.card := by
+    have h1 := distinctCount_eq_card I.graph.vertices (fun _ ↦ true)
+    simp only [Bool.true_and, Finset.filter_true] at h1
+    rw [h1]; congr 1; ext v
+    simp only [Finset.mem_image, Finset.mem_range, List.mem_toFinset]
+    exact ⟨fun ⟨i, hi, he⟩ ↦ he ▸ (by
+        rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]; exact List.getElem_mem hi),
+      fun hv ↦ let ⟨i, hi, he⟩ := List.getElem_of_mem hv
+        ⟨i, hi, by rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]; exact he⟩⟩
+  have hlen_bound : vs.length ≤ Polynomial.X.eval (encDominatingSet I).length := by
+    simp only [Polynomial.eval_X, encDominatingSet, encGraph, length_encodeProdList]
+    linarith [length_le_encodeBinaryNatList vs]
+  constructor
+  · rintro ⟨hkb, S, hSsub, hSdom, hScard⟩
+    let w : List Bool := (List.range vs.length).map fun i ↦ decide (vs.getD i 0 ∈ S)
+    have hw_len : w.length = vs.length := by simp [w]
+    have hw_get : ∀ i < vs.length, w.getD i false = decide (vs.getD i 0 ∈ S) := fun i hi ↦ by
+      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp [w, hi])]
+      simp [w]
+    refine ⟨w, hw_len.le.trans hlen_bound, ?_⟩
+    simp only [Function.comp_apply, id_eq, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
+      List.any_eq_true, List.mem_range, Bool.or_eq_true, Bool.not_eq_true']
+    rw [hdist_eq]
+    refine ⟨⟨⟨hw_len, hkb⟩, ?_⟩, ?_⟩
+    · rw [distinctCount_eq_card vs (fun i ↦ w.getD i false)]
+      refine (Finset.card_le_card fun v hv ↦ ?_).trans hScard
+      obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hv
+      simp only [Finset.mem_filter, Finset.mem_range] at hi
+      rw [hw_get i hi.1, decide_eq_true_eq] at hi; exact hi.2
+    · intro i hi
+      have hvi : vs.getD i 0 ∈ vs := by
+        rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]; exact List.getElem_mem hi
+      rcases hSdom (vs.getD i 0) hvi with hmem | ⟨s, hsS, hadj⟩
+      · exact ⟨i, hi, by rw [hw_get i hi, decide_eq_true_eq]; exact hmem, .inl rfl⟩
+      · obtain ⟨j, hj, hjs⟩ := List.getElem_of_mem (hSsub s hsS)
+        have hvj : vs.getD j 0 = s := by
+          rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj]; exact hjs
+        refine ⟨j, hj, by rw [hw_get j hj, decide_eq_true_eq, hvj]; exact hsS, .inr ⟨?_, ?_⟩⟩
+        · rw [hvj, decide_eq_false_iff_not]; exact hadj.1.symm
+        · rw [Graph.toSimpleGraph_adj] at hadj
+          rcases hadj.2 with he | he
+          · obtain ⟨k, hk, hke⟩ := List.getElem_of_mem he
+            have hg := flatMap_pair_getD es k
+            rw [show es.getD k (0, 0) = es[k] by
+              rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk]; rfl, hke] at hg
+            exact ⟨k, hk, .inl ⟨hg.1, hg.2.trans hvj.symm⟩⟩
+          · obtain ⟨k, hk, hke⟩ := List.getElem_of_mem he
+            have hg := flatMap_pair_getD es k
+            rw [show es.getD k (0, 0) = es[k] by
+              rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk]; rfl, hke] at hg
+            exact ⟨k, hk, .inr ⟨hg.1.trans hvj.symm, hg.2⟩⟩
+  · rintro ⟨w, _, hV⟩
+    simp only [Function.comp_apply, id_eq, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
+      List.any_eq_true, List.mem_range, Bool.or_eq_true, Bool.not_eq_true'] at hV
+    rw [hdist_eq] at hV
+    rcases hV with ⟨⟨⟨_, hkb⟩, hcard⟩, hdom⟩
+    let S : Finset ℕ :=
+      ((Finset.range vs.length).filter fun i ↦ w.getD i false = true).image fun i ↦ vs.getD i 0
+    refine ⟨hkb, S, fun v hv ↦ ?_, fun v hv ↦ ?_, ?_⟩
+    · obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hv
+      have hi' : i < vs.length := Finset.mem_range.mp (Finset.mem_filter.mp hi).1
+      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi']; exact List.getElem_mem hi'
+    · obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hv
+      have hvi : vs.getD i 0 = vs[i] := by
+        rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]; rfl
+      obtain ⟨j, hj, hwj, heq | ⟨hne, k, hk, hke⟩⟩ := hdom i hi
+      · exact .inl (Finset.mem_image.mpr
+          ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hj, hwj⟩, heq.trans hvi⟩)
+      · refine .inr ⟨vs.getD j 0, Finset.mem_image.mpr
+          ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hj, hwj⟩, rfl⟩, ?_⟩
+        rw [Graph.toSimpleGraph_adj, ← hvi]
+        refine ⟨Ne.symm (decide_eq_false_iff_not.mp hne), ?_⟩
+        have hg := flatMap_pair_getD es k
+        have hgk : es.getD k (0, 0) = es[k] := by
+          rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk]; rfl
+        rw [hgk] at hg
+        rcases hke with ⟨h1, h2⟩ | ⟨h1, h2⟩
+        · exact .inl ((show (vs.getD i 0, vs.getD j 0) = es[k] from
+            Prod.ext (h1.symm.trans hg.1) (h2.symm.trans hg.2)) ▸ List.getElem_mem hk)
+        · exact .inr ((show (vs.getD j 0, vs.getD i 0) = es[k] from
+            Prod.ext (h1.symm.trans hg.1) (h2.symm.trans hg.2)) ▸ List.getElem_mem hk)
+    · rwa [distinctCount_eq_card vs (fun i ↦ w.getD i false)] at hcard
 
 /-- `ChordDominatingSet` belongs to `NP`. -/
-theorem chordDominatingSet_mem_NP : ChordDominatingSet ∈ NP encChordDominatingSet := by
-  have hset : ChordDominatingSet = {I | ∃ S : Finset ℕ,
-      (∀ v ∈ S, v ∈ I.diagram.toGraph.vertices) ∧
-      (I.diagram.isValidBool = true ∧ S.card = I.bound ∧
-        ∀ v ∈ I.diagram.toGraph.vertices,
-          v ∈ S ∨ ∃ s ∈ S, I.diagram.toGraph.toSimpleGraph.Adj v s)} := by
-    ext I
-    change (I.diagram.WellFormed ∧
-        (⟨I.diagram.toGraph, I.bound⟩ : DominatingSetInstance) ∈ DominatingSet) ↔ _
-    rw [← ChordDiagram.isValidBool_eq_true_iff, mem_DominatingSet_iff]
-    exact ⟨fun ⟨hv, S, hSV, hdom, hc⟩ ↦ ⟨S, hSV, hv, hc, hdom⟩,
-      fun ⟨S, hSV, hv, hc, hdom⟩ ↦ ⟨hv, S, hSV, hdom, hc⟩⟩
-  rw [hset]
-  refine mem_NP_of_subsetWitness (encγ := encNat)
-    (vs := fun I : ChordDominatingSetInstance ↦ I.diagram.toGraph.vertices)
-    (check := fun y ↦ (y.1.diagram.isValidBool && decide (y.2.length = y.1.bound)) &&
-      DominatingSet.isDominating y.1.diagram.toGraph y.2)
-    (by fun_prop) (by fun_prop) fun I l hl _ ↦ ?_
-  simp only [Bool.and_eq_true, decide_eq_true_eq, DominatingSet.isDominating_eq_true_iff,
-    List.mem_toFinset, List.toFinset_card_of_nodup hl, and_assoc]
+theorem chordDominatingSet_mem_NP : InNP encChordDominatingSet ChordDominatingSet := by
+  have hdiag : ComputableInPolyTime encChordDominatingSet encChordDiagram
+      ChordDominatingSetInstance.diagram :=
+    polyTime_of_enc_eq (computableInPolyTime_fst encChordDiagram encodeBinaryNat)
+      (π := fun I : ChordDominatingSetInstance ↦ (I.diagram, I.bound)) fun _ ↦ rfl
+  have hbd : ComputableInPolyTime encChordDominatingSet encodeBinaryNat
+      ChordDominatingSetInstance.bound :=
+    polyTime_of_enc_eq (computableInPolyTime_snd encChordDiagram encodeBinaryNat)
+      (π := fun I : ChordDominatingSetInstance ↦ (I.diagram, I.bound)) fun _ ↦ rfl
+  have hval : InP encChordDominatingSet {I : ChordDominatingSetInstance | I.diagram.WellFormed} :=
+    inP_iff.mpr ⟨fun I ↦ I.diagram.isValidBool,
+      fun I ↦ (ChordDiagram.isValidBool_eq_true_iff I.diagram).symm,
+      hdiag.comp ChordDiagram.computableInPolyTime_isValidBool⟩
+  have hdomNP : InNP encChordDominatingSet
+      {I : ChordDominatingSetInstance | (⟨I.diagram.toGraph, I.bound⟩ : DominatingSetInstance) ∈
+        DominatingSet} :=
+    dominatingSet_inNP.of_manyOneReducible (polyTimeManyOneReducible_iff.mpr
+      ⟨fun I ↦ ⟨I.diagram.toGraph, I.bound⟩,
+        computableInPolyTime_of_raw (eb := encDominatingSet)
+          (((hdiag.comp ChordDiagram.computableInPolyTime_toGraph).prodMk hbd).comp
+            (computableInPolyTime_encode_raw (encodeProdList encGraph encodeBinaryNat)))
+          fun _ ↦ rfl,
+        fun _ ↦ Iff.rfl⟩)
+  have hset : ChordDominatingSet =
+      {I : ChordDominatingSetInstance |
+        (⟨I.diagram.toGraph, I.bound⟩ : DominatingSetInstance) ∈ DominatingSet} ∩
+      {I : ChordDominatingSetInstance | I.diagram.WellFormed} := Set.ext fun _ ↦ and_comm
+  exact hset ▸ hdomNP.inter_inP hval
 
 /-- Instance carrier for Dominating Set restricted to circle graphs. -/
 @[ext]
@@ -581,22 +897,22 @@ structure CircleDominatingSetInstance where
   isCircle : IsCircleGraph base.graph.induced
 
 /-- Binary encoding of `CircleDominatingSetInstance` inherited from `encDominatingSet`. -/
-@[expose] def encCircleDominatingSet : CircleDominatingSetInstance ↪ List Bool where
-  toFun I := encDominatingSet I.base
-  inj' _ _ h := CircleDominatingSetInstance.ext (encDominatingSet.injective h)
+@[expose] def encCircleDominatingSet (I : CircleDominatingSetInstance) :
+    List ((Bool ⊕ Bool) ⊕ Bool) :=
+  encDominatingSet I.base
 
 /-- **Dominating Set restricted to circle graphs**. -/
 @[expose] def CircleDominatingSet : Set CircleDominatingSetInstance :=
   { I | I.base ∈ DominatingSet }
 
 /-- `CircleDominatingSet` belongs to `NP`. -/
-theorem circleDominatingSet_mem_NP : CircleDominatingSet ∈ NP encCircleDominatingSet := by
-  have hval :
-      ComputableInPolyTime CircleDominatingSetInstance.base
-        encCircleDominatingSet encDominatingSet :=
-    of_eq fun _ ↦ rfl
-  exact PolyTimeReducible.mem_NP
-    ⟨CircleDominatingSetInstance.base, hval, fun _ ↦ Iff.rfl⟩ DominatingSet.mem_NP
+theorem circleDominatingSet_mem_NP : InNP encCircleDominatingSet CircleDominatingSet := by
+  have hval : ComputableInPolyTime encCircleDominatingSet encDominatingSet
+      CircleDominatingSetInstance.base :=
+    computableInPolyTime_of_raw (computableInPolyTime_encode_raw encCircleDominatingSet)
+      fun _ ↦ rfl
+  exact dominatingSet_inNP.of_manyOneReducible
+    (polyTimeManyOneReducible_iff.mpr ⟨CircleDominatingSetInstance.base, hval, fun _ ↦ Iff.rfl⟩)
 
 /-- Canonical valid chord yes-instance (`D = ∅`, `k = 0`). -/
 def chordDSYes : ChordDominatingSetInstance := ⟨⟨[]⟩, 0⟩
@@ -754,13 +1070,14 @@ diagram `D`:
 theorem chordPathCoupledUnit_domination {D : ChordDiagram} {b R₁ R₂ Rm off : ℕ}
     (h1 : b + 80 ≤ R₁) (h2 : b + 80 ≤ R₂) (hm : b + 80 ≤ Rm)
     (hoff : off + 12 ≤ D.chords.length)
-    (hslice : ∀ t : Fin 12, D.chords[off + t.1]'(by omega) = (chordPathCoupledUnit b R₁ R₂ Rm)[t.1])
-    (hiso : ∀ k : Fin D.chords.length, ¬ (off ≤ k.1 ∧ k.1 < off + 12) →
-      (D.chords[k.1]).2 ≤ b ∨ b + 80 ≤ (D.chords[k.1]).1 ∨
-        ((D.chords[k.1]).1 ≤ b ∧ b + 80 ≤ (D.chords[k.1]).2)) :
-    let g : Fin 12 → Fin D.chords.length := fun t ↦ ⟨off + t.1, by omega⟩
+    (hslice : ∀ t : Fin 12,
+      D.chords[off + t.val]'(by omega) = (chordPathCoupledUnit b R₁ R₂ Rm)[t.val])
+    (hiso : ∀ k : Fin D.chords.length, ¬ (off ≤ k.val ∧ k.val < off + 12) →
+      (D.chords[k.val]).2 ≤ b ∨ b + 80 ≤ (D.chords[k.val]).1 ∨
+        ((D.chords[k.val]).1 ≤ b ∧ b + 80 ≤ (D.chords[k.val]).2)) :
+    let g : Fin 12 → Fin D.chords.length := fun t ↦ ⟨off + t.val, by omega⟩
     let blk : Finset (Fin D.chords.length) := Finset.univ.image g
-    let isLocal : Fin 12 → Prop := fun t ↦ t.1 ≠ 3 ∧ t.1 ≠ 10 ∧ t.1 ≠ 11
+    let isLocal : Fin 12 → Prop := fun t ↦ t.val ≠ 3 ∧ t.val ≠ 10 ∧ t.val ≠ 11
     (∀ S : Finset (Fin D.chords.length),
       D.toSimpleGraph.IsDominatingSet (S : Set _) →
       3 ≤ (S ∩ blk).card ∧
@@ -775,58 +1092,58 @@ theorem chordPathCoupledUnit_domination {D : ChordDiagram} {b R₁ R₂ Rm off :
   have hginj : Function.Injective g := fun a c h ↦
     Fin.ext (by have := congrArg Fin.val h; dsimp [g] at this; omega)
   have hlocal_bd (t : Fin 12) (ht : isLocal t) :
-      b < (D.chords[(g t).1]).1 ∧ (D.chords[(g t).1]).1 < (D.chords[(g t).1]).2 ∧
-        (D.chords[(g t).1]).2 < b + 80 := by
+      b < (D.chords[(g t).val]).1 ∧ (D.chords[(g t).val]).1 < (D.chords[(g t).val]).2 ∧
+        (D.chords[(g t).val]).2 < b + 80 := by
     dsimp [g, isLocal] at ht ⊢
     rw [hslice t]
     fin_cases t <;> simp [chordPathCoupledUnit] at ht ⊢
   have hdom_in_blk {S : Finset (Fin D.chords.length)}
       (hS : D.toSimpleGraph.IsDominatingSet (S : Set _)) (t : Fin 12) (ht : isLocal t) :
       ∃ s : Fin 12, g s ∈ S ∧ (s = t ∨
-        chordsCross ((chordPathCoupledUnit b R₁ R₂ Rm)[t.1])
-          ((chordPathCoupledUnit b R₁ R₂ Rm)[s.1]) = true) := by
+        chordsCross ((chordPathCoupledUnit b R₁ R₂ Rm)[t.val])
+          ((chordPathCoupledUnit b R₁ R₂ Rm)[s.val]) = true) := by
     rcases SimpleGraph.isDominatingSet_iff.mp hS (g t) with hmem | ⟨k, hkS, hadj⟩
     · exact ⟨t, Finset.mem_coe.mp hmem, .inl rfl⟩
-    · by_cases hk : off ≤ k.1 ∧ k.1 < off + 12
-      · let s : Fin 12 := ⟨k.1 - off, by omega⟩
+    · by_cases hk : off ≤ k.val ∧ k.val < off + 12
+      · let s : Fin 12 := ⟨k.val - off, by omega⟩
         have hks : k = g s := Fin.ext (by dsimp [g, s]; omega)
         rw [hks] at hkS hadj
         refine ⟨s, Finset.mem_coe.mp hkS, .inr ?_⟩
-        change chordsCross D.chords[(g t).1] D.chords[(g s).1] = true at hadj
+        change chordsCross D.chords[(g t).val] D.chords[(g s).val] = true at hadj
         rwa [hslice t, hslice s] at hadj
-      · change chordsCross D.chords[(g t).1] D.chords[k.1] = true at hadj
+      · change chordsCross D.chords[(g t).val] D.chords[k.val] = true at hadj
         rw [chordsCross_eq_false_of_isolated (hlocal_bd t ht) (hiso k hk)] at hadj
         exact Bool.noConfusion hadj
   have hlenU : (chordPathCoupledUnit b R₁ R₂ Rm).length = 12 := rfl
   have hN1 (s : Fin 12) :
       s = 1 ∨ chordsCross ((chordPathCoupledUnit b R₁ R₂ Rm)[1]'(by omega))
-        ((chordPathCoupledUnit b R₁ R₂ Rm)[s.1]'(by omega)) = true →
+        ((chordPathCoupledUnit b R₁ R₂ Rm)[s.val]'(by omega)) = true →
       s ∈ ({1, 2, 3} : Finset (Fin 12)) := by
     fin_cases s <;> simp [chordPathCoupledUnit, chordsCross_eq_true_iff]
   have hN5 (s : Fin 12) :
       s = 5 ∨ chordsCross ((chordPathCoupledUnit b R₁ R₂ Rm)[5]'(by omega))
-        ((chordPathCoupledUnit b R₁ R₂ Rm)[s.1]'(by omega)) = true →
+        ((chordPathCoupledUnit b R₁ R₂ Rm)[s.val]'(by omega)) = true →
       s ∈ ({4, 5, 6} : Finset (Fin 12)) := by
     fin_cases s <;> first
       | (simp [chordPathCoupledUnit, chordsCross_eq_true_iff]; done)
       | (simp [chordPathCoupledUnit, chordsCross_eq_true_iff]; omega)
   have hN9 (s : Fin 12) :
       s = 9 ∨ chordsCross ((chordPathCoupledUnit b R₁ R₂ Rm)[9]'(by omega))
-        ((chordPathCoupledUnit b R₁ R₂ Rm)[s.1]'(by omega)) = true →
+        ((chordPathCoupledUnit b R₁ R₂ Rm)[s.val]'(by omega)) = true →
       s ∈ ({7, 9, 10, 11} : Finset (Fin 12)) := by
     fin_cases s <;> first
       | (simp [chordPathCoupledUnit, chordsCross_eq_true_iff]; done)
       | (simp [chordPathCoupledUnit, chordsCross_eq_true_iff]; omega)
   have hN7 (s : Fin 12) :
       s = 7 ∨ chordsCross ((chordPathCoupledUnit b R₁ R₂ Rm)[7]'(by omega))
-        ((chordPathCoupledUnit b R₁ R₂ Rm)[s.1]'(by omega)) = true →
+        ((chordPathCoupledUnit b R₁ R₂ Rm)[s.val]'(by omega)) = true →
       s ∈ ({6, 7, 8, 9, 10} : Finset (Fin 12)) := by
     fin_cases s <;> first
       | (simp [chordPathCoupledUnit, chordsCross_eq_true_iff]; done)
       | (simp [chordPathCoupledUnit, chordsCross_eq_true_iff]; omega)
   have hN4 (s : Fin 12) :
       s = 4 ∨ chordsCross ((chordPathCoupledUnit b R₁ R₂ Rm)[4]'(by omega))
-        ((chordPathCoupledUnit b R₁ R₂ Rm)[s.1]'(by omega)) = true →
+        ((chordPathCoupledUnit b R₁ R₂ Rm)[s.val]'(by omega)) = true →
       s ∈ ({2, 4, 5} : Finset (Fin 12)) := by
     fin_cases s <;> first
       | (simp [chordPathCoupledUnit, chordsCross_eq_true_iff]; done)
@@ -917,10 +1234,10 @@ theorem chordPathCoupledUnit_domination {D : ChordDiagram} {b R₁ R₂ Rm off :
       Finset.mem_inter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, h3S⟩, by decide⟩
     rw [hA1_eq] at h3_mem; simp at h3_mem
   · have hadj_of (t s : Fin 12)
-        (hc : chordsCross ((chordPathCoupledUnit b R₁ R₂ Rm)[t.1])
-          ((chordPathCoupledUnit b R₁ R₂ Rm)[s.1]) = true) :
+        (hc : chordsCross ((chordPathCoupledUnit b R₁ R₂ Rm)[t.val])
+          ((chordPathCoupledUnit b R₁ R₂ Rm)[s.val]) = true) :
         D.toSimpleGraph.Adj (g t) (g s) := by
-      change chordsCross D.chords[(g t).1] D.chords[(g s).1] = true
+      change chordsCross D.chords[(g t).val] D.chords[(g s).val] = true
       rwa [hslice t, hslice s]
     fin_cases t
     · exact .inr ⟨g 3, by simp,
@@ -944,10 +1261,10 @@ theorem chordPathCoupledUnit_domination {D : ChordDiagram} {b R₁ R₂ Rm off :
     · exact (ht.2.1 rfl).elim
     · exact (ht.2.2 rfl).elim
   · have hadj_of (t s : Fin 12)
-        (hc : chordsCross ((chordPathCoupledUnit b R₁ R₂ Rm)[t.1])
-          ((chordPathCoupledUnit b R₁ R₂ Rm)[s.1]) = true) :
+        (hc : chordsCross ((chordPathCoupledUnit b R₁ R₂ Rm)[t.val])
+          ((chordPathCoupledUnit b R₁ R₂ Rm)[s.val]) = true) :
         D.toSimpleGraph.Adj (g t) (g s) := by
-      change chordsCross D.chords[(g t).1] D.chords[(g s).1] = true
+      change chordsCross D.chords[(g t).val] D.chords[(g s).val] = true
       rwa [hslice t, hslice s]
     fin_cases t
     · exact .inr ⟨g 2, by simp,
@@ -975,11 +1292,11 @@ vertex in `[off, off + 3)`, if size `1` then it must be `off + 2`, and `{off + 2
 `0, 1`. -/
 theorem chordForcedUnit_domination {D : ChordDiagram} {b R off : ℕ}
     (hR : b + 10 ≤ R) (hoff : off + 3 ≤ D.chords.length)
-    (hslice : ∀ t : Fin 3, D.chords[off + t.1]'(by omega) = (chordForcedUnit b R)[t.1])
-    (hiso : ∀ k : Fin D.chords.length, ¬ (off ≤ k.1 ∧ k.1 < off + 3) →
-      (D.chords[k.1]).2 ≤ b ∨ b + 10 ≤ (D.chords[k.1]).1 ∨
-        ((D.chords[k.1]).1 ≤ b ∧ b + 10 ≤ (D.chords[k.1]).2)) :
-    let g : Fin 3 → Fin D.chords.length := fun t ↦ ⟨off + t.1, by omega⟩
+    (hslice : ∀ t : Fin 3, D.chords[off + t.val]'(by omega) = (chordForcedUnit b R)[t.val])
+    (hiso : ∀ k : Fin D.chords.length, ¬ (off ≤ k.val ∧ k.val < off + 3) →
+      (D.chords[k.val]).2 ≤ b ∨ b + 10 ≤ (D.chords[k.val]).1 ∨
+        ((D.chords[k.val]).1 ≤ b ∧ b + 10 ≤ (D.chords[k.val]).2)) :
+    let g : Fin 3 → Fin D.chords.length := fun t ↦ ⟨off + t.val, by omega⟩
     let blk : Finset (Fin D.chords.length) := Finset.univ.image g
     (∀ S : Finset (Fin D.chords.length),
       D.toSimpleGraph.IsDominatingSet (S : Set _) →
@@ -990,27 +1307,27 @@ theorem chordForcedUnit_domination {D : ChordDiagram} {b R off : ℕ}
     Fin.ext (by have := congrArg Fin.val h; dsimp [g] at this; omega)
   have hdom (S : Finset (Fin D.chords.length)) (hS : D.toSimpleGraph.IsDominatingSet (S : Set _))
       (t : Fin 3) (ht : t = 0 ∨ t = 1) : g t ∈ S ∨ g 2 ∈ S := by
-    have hbd : b < (D.chords[(g t).1]).1 ∧ (D.chords[(g t).1]).1 < (D.chords[(g t).1]).2 ∧
-        (D.chords[(g t).1]).2 < b + 10 := by
+    have hbd : b < (D.chords[(g t).val]).1 ∧ (D.chords[(g t).val]).1 < (D.chords[(g t).val]).2 ∧
+        (D.chords[(g t).val]).2 < b + 10 := by
       dsimp [g]; rw [hslice t]; rcases ht with rfl | rfl <;> simp [chordForcedUnit]
     rcases SimpleGraph.isDominatingSet_iff.mp hS (g t) with hmem | ⟨k, hkS, hadj⟩
     · exact .inl (Finset.mem_coe.mp hmem)
-    · by_cases hk : off ≤ k.1 ∧ k.1 < off + 3
-      · let s : Fin 3 := ⟨k.1 - off, by omega⟩
+    · by_cases hk : off ≤ k.val ∧ k.val < off + 3
+      · let s : Fin 3 := ⟨k.val - off, by omega⟩
         have hks : k = g s := Fin.ext (by dsimp [g, s]; omega)
         rw [hks] at hkS hadj
-        have hcross : chordsCross ((chordForcedUnit b R)[t.1])
-            ((chordForcedUnit b R)[s.1]) = true := by
-          change chordsCross D.chords[(g t).1] D.chords[(g s).1] = true at hadj
+        have hcross : chordsCross ((chordForcedUnit b R)[t.val])
+            ((chordForcedUnit b R)[s.val]) = true := by
+          change chordsCross D.chords[(g t).val] D.chords[(g s).val] = true at hadj
           rwa [hslice t, hslice s] at hadj
         have hfor : ∀ a c : Fin 3, a = 0 ∨ a = 1 →
-            chordsCross ((chordForcedUnit b R)[a.1]) ((chordForcedUnit b R)[c.1]) = true →
+            chordsCross ((chordForcedUnit b R)[a.val]) ((chordForcedUnit b R)[c.val]) = true →
             c = 2 := by
           intro a c ha hc
           rcases ha with rfl | rfl <;> fin_cases c <;>
             simp [chordForcedUnit, chordsCross_eq_true_iff] at hc ⊢
         exact .inr (hfor t s ht hcross ▸ Finset.mem_coe.mp hkS)
-      · change chordsCross D.chords[(g t).1] D.chords[k.1] = true at hadj
+      · change chordsCross D.chords[(g t).val] D.chords[k.val] = true at hadj
         rw [chordsCross_eq_false_of_isolated hbd (hiso k hk)] at hadj
         exact Bool.noConfusion hadj
   refine ⟨fun S hS ↦ ?_, ?_, ?_⟩
@@ -1030,9 +1347,9 @@ theorem chordForcedUnit_domination {D : ChordDiagram} {b R off : ℕ}
       Finset.mem_inter.mpr ⟨h1.resolve_right h2, Finset.mem_image_of_mem g (by simp)⟩
     have heq := Finset.card_le_one_iff.mp hc1.le hg0 hg1
     exact absurd (hginj heq) (by decide)
-  · change chordsCross D.chords[(g 0).1] D.chords[(g 2).1] = true
+  · change chordsCross D.chords[(g 0).val] D.chords[(g 2).val] = true
     rw [hslice 0, hslice 2]; simp [chordForcedUnit, chordsCross_eq_true_iff]; omega
-  · change chordsCross D.chords[(g 1).1] D.chords[(g 2).1] = true
+  · change chordsCross D.chords[(g 1).val] D.chords[(g 2).val] = true
     rw [hslice 1, hslice 2]; simp [chordForcedUnit, chordsCross_eq_true_iff]; omega
 
 /-- Domination lemma for `chordChoiceUnit b Rp Rm` embedded at offset `off`: forces at least `1`
@@ -1040,11 +1357,11 @@ vertex in `[off, off + 4)`, excludes containing both `off + 2` and `off + 3` whe
 each of `off + 2`, `off + 3` dominates both `off + 0` and `off + 1`. -/
 theorem chordChoiceUnit_domination {D : ChordDiagram} {b Rp Rm off : ℕ}
     (hp : b + 30 ≤ Rp) (hm : b + 30 ≤ Rm) (hoff : off + 4 ≤ D.chords.length)
-    (hslice : ∀ t : Fin 4, D.chords[off + t.1]'(by omega) = (chordChoiceUnit b Rp Rm)[t.1])
-    (hiso : ∀ k : Fin D.chords.length, ¬ (off ≤ k.1 ∧ k.1 < off + 4) →
-      (D.chords[k.1]).2 ≤ b ∨ b + 30 ≤ (D.chords[k.1]).1 ∨
-        ((D.chords[k.1]).1 ≤ b ∧ b + 30 ≤ (D.chords[k.1]).2)) :
-    let g : Fin 4 → Fin D.chords.length := fun t ↦ ⟨off + t.1, by omega⟩
+    (hslice : ∀ t : Fin 4, D.chords[off + t.val]'(by omega) = (chordChoiceUnit b Rp Rm)[t.val])
+    (hiso : ∀ k : Fin D.chords.length, ¬ (off ≤ k.val ∧ k.val < off + 4) →
+      (D.chords[k.val]).2 ≤ b ∨ b + 30 ≤ (D.chords[k.val]).1 ∨
+        ((D.chords[k.val]).1 ≤ b ∧ b + 30 ≤ (D.chords[k.val]).2)) :
+    let g : Fin 4 → Fin D.chords.length := fun t ↦ ⟨off + t.val, by omega⟩
     let blk : Finset (Fin D.chords.length) := Finset.univ.image g
     (∀ S : Finset (Fin D.chords.length),
       D.toSimpleGraph.IsDominatingSet (S : Set _) →
@@ -1056,54 +1373,120 @@ theorem chordChoiceUnit_domination {D : ChordDiagram} {b Rp Rm off : ℕ}
     Fin.ext (by have := congrArg Fin.val h; dsimp [g] at this; omega)
   refine ⟨fun S hS ↦ ?_, ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
   · have hpos : 1 ≤ (S ∩ blk).card := by
-      have hbd : b < (D.chords[(g 0).1]).1 ∧ (D.chords[(g 0).1]).1 < (D.chords[(g 0).1]).2 ∧
-          (D.chords[(g 0).1]).2 < b + 30 := by
-        change b < (D.chords[off + (0 : Fin 4).1]).1 ∧
-          (D.chords[off + (0 : Fin 4).1]).1 < (D.chords[off + (0 : Fin 4).1]).2 ∧
-          (D.chords[off + (0 : Fin 4).1]).2 < b + 30
+      have hbd : b < (D.chords[(g 0).val]).1 ∧ (D.chords[(g 0).val]).1 < (D.chords[(g 0).val]).2 ∧
+          (D.chords[(g 0).val]).2 < b + 30 := by
+        change b < (D.chords[off + (0 : Fin 4).val]).1 ∧
+          (D.chords[off + (0 : Fin 4).val]).1 < (D.chords[off + (0 : Fin 4).val]).2 ∧
+          (D.chords[off + (0 : Fin 4).val]).2 < b + 30
         rw [hslice 0]; simp [chordChoiceUnit]
       rcases SimpleGraph.isDominatingSet_iff.mp hS (g 0) with hmem | ⟨k, hkS, hadj⟩
       · exact Finset.one_le_card.mpr
           ⟨g 0, Finset.mem_inter.mpr ⟨Finset.mem_coe.mp hmem, Finset.mem_image_of_mem g (by simp)⟩⟩
-      · by_cases hk : off ≤ k.1 ∧ k.1 < off + 4
-        · let s : Fin 4 := ⟨k.1 - off, by omega⟩
+      · by_cases hk : off ≤ k.val ∧ k.val < off + 4
+        · let s : Fin 4 := ⟨k.val - off, by omega⟩
           have hks : k = g s := Fin.ext (by dsimp [g, s]; omega)
           exact Finset.one_le_card.mpr ⟨k, Finset.mem_inter.mpr
             ⟨Finset.mem_coe.mp hkS, hks ▸ Finset.mem_image_of_mem g (by simp)⟩⟩
-        · change chordsCross D.chords[(g 0).1] D.chords[k.1] = true at hadj
+        · change chordsCross D.chords[(g 0).val] D.chords[k.val] = true at hadj
           rw [chordsCross_eq_false_of_isolated hbd (hiso k hk)] at hadj
           exact Bool.noConfusion hadj
     refine ⟨hpos, fun hc1 h3 h2 ↦ ?_⟩
     have hm3 : g 3 ∈ S ∩ blk := Finset.mem_inter.mpr ⟨h3, Finset.mem_image_of_mem g (by simp)⟩
     have hm2 : g 2 ∈ S ∩ blk := Finset.mem_inter.mpr ⟨h2, Finset.mem_image_of_mem g (by simp)⟩
     exact absurd (hginj (Finset.card_le_one_iff.mp hc1.le hm3 hm2)) (by decide)
-  · change chordsCross D.chords[(g 0).1] D.chords[(g 2).1] = true
+  · change chordsCross D.chords[(g 0).val] D.chords[(g 2).val] = true
     rw [hslice 0, hslice 2]; simp [chordChoiceUnit, chordsCross_eq_true_iff]; omega
-  · change chordsCross D.chords[(g 1).1] D.chords[(g 2).1] = true
+  · change chordsCross D.chords[(g 1).val] D.chords[(g 2).val] = true
     rw [hslice 1, hslice 2]; simp [chordChoiceUnit, chordsCross_eq_true_iff]; omega
-  · change chordsCross D.chords[(g 0).1] D.chords[(g 3).1] = true
+  · change chordsCross D.chords[(g 0).val] D.chords[(g 3).val] = true
     rw [hslice 0, hslice 3]; simp [chordChoiceUnit, chordsCross_eq_true_iff]; omega
-  · change chordsCross D.chords[(g 1).1] D.chords[(g 3).1] = true
+  · change chordsCross D.chords[(g 1).val] D.chords[(g 3).val] = true
     rw [hslice 1, hslice 3]; simp [chordChoiceUnit, chordsCross_eq_true_iff]; omega
 
 
+private lemma polyTime_addConst_bin {α αΓ : Type} [Finite αΓ] {ea : α → List αΓ}
+    {f : α → ℕ} (hf : ComputableInPolyTime ea encodeBinaryNat f) (c : ℕ) :
+    ComputableInPolyTime ea encodeBinaryNat (fun x ↦ f x + c) :=
+  (hf.prodMk (computableInPolyTime_const ea encodeBinaryNat c)).comp computableInPolyTime_add_binNat
+
+private lemma polyTime_pair_bin {α αΓ : Type} [Finite αΓ] {ea : α → List αΓ}
+    {f g : α → ℕ} {fs : α → List ℕ}
+    (hf : ComputableInPolyTime ea encodeBinaryNat f)
+    (hg : ComputableInPolyTime ea encodeBinaryNat g)
+    (hfs : ComputableInPolyTime ea encodeBinaryNatList fs) :
+    ComputableInPolyTime ea encodeBinaryNatList (fun x ↦ f x :: g x :: fs x) :=
+  (hf.prodMk ((hg.prodMk hfs).comp computableInPolyTime_cons_binNatList)).comp
+    computableInPolyTime_cons_binNatList
+
 /-- `chordForcedUnit` is computable in polynomial time. -/
 theorem computableInPolyTime_chordForcedUnit :
-    ComputableInPolyTime (fun p : ℕ × ℕ ↦ chordForcedUnit p.1 p.2)
-      (encPair encNat encNat) encChordList := by
-  unfold chordForcedUnit; fun_prop
+    ComputableInPolyTime (encodeProdList encodeBinaryNat encodeBinaryNat) encChordList
+      (fun p : ℕ × ℕ ↦ chordForcedUnit p.1 p.2) := by
+  let enc := encodeProdList encodeBinaryNat encodeBinaryNat
+  have hb : ComputableInPolyTime enc encodeBinaryNat Prod.fst := computableInPolyTime_fst _ _
+  have hR : ComputableInPolyTime enc encodeBinaryNat Prod.snd := computableInPolyTime_snd _ _
+  have hnil := computableInPolyTime_const enc encodeBinaryNatList []
+  have hflat :=
+    polyTime_pair_bin (polyTime_addConst_bin hb 1) (polyTime_addConst_bin hb 7) <|
+    polyTime_pair_bin (polyTime_addConst_bin hb 2) (polyTime_addConst_bin hb 6) <|
+    polyTime_pair_bin (polyTime_addConst_bin hb 4) hR hnil
+  exact computableInPolyTime_of_raw (hflat.comp computableInPolyTime_encodeBinaryNatList_raw)
+    fun _ ↦ rfl
 
 /-- `chordChoiceUnit` is computable in polynomial time. -/
 theorem computableInPolyTime_chordChoiceUnit :
-    ComputableInPolyTime (fun p : (ℕ × ℕ) × ℕ ↦ chordChoiceUnit p.1.1 p.1.2 p.2)
-      (encPair (encPair encNat encNat) encNat) encChordList := by
-  unfold chordChoiceUnit; fun_prop
+    ComputableInPolyTime
+      (encodeProdList (encodeProdList encodeBinaryNat encodeBinaryNat) encodeBinaryNat)
+      encChordList
+      (fun p : (ℕ × ℕ) × ℕ ↦ chordChoiceUnit p.1.1 p.1.2 p.2) := by
+  let enc := encodeProdList (encodeProdList encodeBinaryNat encodeBinaryNat) encodeBinaryNat
+  have hb := (computableInPolyTime_fst (encodeProdList encodeBinaryNat encodeBinaryNat)
+    encodeBinaryNat).comp (computableInPolyTime_fst _ _)
+  have hRp := (computableInPolyTime_fst (encodeProdList encodeBinaryNat encodeBinaryNat)
+    encodeBinaryNat).comp (computableInPolyTime_snd _ _)
+  have hRm : ComputableInPolyTime enc encodeBinaryNat Prod.snd := computableInPolyTime_snd _ _
+  have hnil := computableInPolyTime_const enc encodeBinaryNatList []
+  have hflat :=
+    polyTime_pair_bin (polyTime_addConst_bin hb 2) (polyTime_addConst_bin hb 22) <|
+    polyTime_pair_bin (polyTime_addConst_bin hb 4) (polyTime_addConst_bin hb 20) <|
+    polyTime_pair_bin (polyTime_addConst_bin hb 10) hRp <|
+    polyTime_pair_bin (polyTime_addConst_bin hb 14) hRm hnil
+  exact computableInPolyTime_of_raw (hflat.comp computableInPolyTime_encodeBinaryNatList_raw)
+    fun _ ↦ rfl
 
 /-- `chordPathCoupledUnit` is computable in polynomial time. -/
 theorem computableInPolyTime_chordPathCoupledUnit :
     ComputableInPolyTime
-      (fun p : ((ℕ × ℕ) × ℕ) × ℕ ↦ chordPathCoupledUnit p.1.1.1 p.1.1.2 p.1.2 p.2)
-      (encPair (encPair (encPair encNat encNat) encNat) encNat) encChordList := by
-  unfold chordPathCoupledUnit; fun_prop
+      (encodeProdList
+        (encodeProdList (encodeProdList encodeBinaryNat encodeBinaryNat) encodeBinaryNat)
+        encodeBinaryNat)
+      encChordList
+      (fun p : ((ℕ × ℕ) × ℕ) × ℕ ↦ chordPathCoupledUnit p.1.1.1 p.1.1.2 p.1.2 p.2) := by
+  let enc1 := encodeProdList encodeBinaryNat encodeBinaryNat
+  let enc2 := encodeProdList enc1 encodeBinaryNat
+  let enc := encodeProdList enc2 encodeBinaryNat
+  have hb := ((computableInPolyTime_fst enc2 encodeBinaryNat).comp
+    (computableInPolyTime_fst enc1 encodeBinaryNat)).comp (computableInPolyTime_fst _ _)
+  have hR1 := ((computableInPolyTime_fst enc2 encodeBinaryNat).comp
+    (computableInPolyTime_fst enc1 encodeBinaryNat)).comp (computableInPolyTime_snd _ _)
+  have hR2 := (computableInPolyTime_fst enc2 encodeBinaryNat).comp
+    (computableInPolyTime_snd enc1 encodeBinaryNat)
+  have hRm : ComputableInPolyTime enc encodeBinaryNat Prod.snd := computableInPolyTime_snd enc2 _
+  have hnil := computableInPolyTime_const enc encodeBinaryNatList []
+  have hflat :=
+    polyTime_pair_bin (polyTime_addConst_bin hb 2) (polyTime_addConst_bin hb 26) <|
+    polyTime_pair_bin (polyTime_addConst_bin hb 4) (polyTime_addConst_bin hb 24) <|
+    polyTime_pair_bin (polyTime_addConst_bin hb 12) (polyTime_addConst_bin hb 30) <|
+    polyTime_pair_bin (polyTime_addConst_bin hb 16) hR1 <|
+    polyTime_pair_bin (polyTime_addConst_bin hb 28) (polyTime_addConst_bin hb 36) <|
+    polyTime_pair_bin (polyTime_addConst_bin hb 34) (polyTime_addConst_bin hb 42) <|
+    polyTime_pair_bin (polyTime_addConst_bin hb 40) (polyTime_addConst_bin hb 48) <|
+    polyTime_pair_bin (polyTime_addConst_bin hb 46) (polyTime_addConst_bin hb 58) <|
+    polyTime_pair_bin (polyTime_addConst_bin hb 50) (polyTime_addConst_bin hb 74) <|
+    polyTime_pair_bin (polyTime_addConst_bin hb 52) (polyTime_addConst_bin hb 72) <|
+    polyTime_pair_bin (polyTime_addConst_bin hb 56) hR2 <|
+    polyTime_pair_bin (polyTime_addConst_bin hb 66) hRm hnil
+  exact computableInPolyTime_of_raw (hflat.comp computableInPolyTime_encodeBinaryNatList_raw)
+    fun _ ↦ rfl
 
 end PaperLib.Computability

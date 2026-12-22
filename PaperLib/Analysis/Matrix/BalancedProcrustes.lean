@@ -43,6 +43,12 @@ rank-`r` balanced thin-SVD factor extraction, and rank-constrained projected gra
 * `Matrix.exists_balanced_procrustes_fin_two_witness`,
   `Matrix.not_balanced_procrustes_without_rank_bound_fin_two`: non-vacuity and sharpness
   witnesses on `Fin 2`.
+
+## References
+
+* Cong Ma, Yuanxin Li, Yuejie Chi, *Beyond Procrustes: Balancing-Free Gradient Descent for
+  Asymmetric Low-Rank Matrix Sensing*, arXiv:2101.05113 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -157,9 +163,9 @@ theorem balancedFactors_mul_transpose_eq_of_rank_le {n₁ n₂ r : ℕ} (h₁ : 
   conv_rhs =>
     rw [← Finset.sum_subset (Finset.subset_univ S) fun m _ hm ↦ hzero m hm]
   refine Finset.sum_bij (fun k _ ↦ ι k)
-    (fun k _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.2⟩)
+    (fun k _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.isLt⟩)
     (fun _ _ _ _ h ↦ Fin.castLE_injective _ h)
-    (fun m hm ↦ ⟨⟨m.1, (Finset.mem_filter.mp hm).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+    (fun m hm ↦ ⟨⟨m.val, (Finset.mem_filter.mp hm).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
     (fun _ _ ↦ rfl)
 
 private lemma inner_vecMulVec_compactSVD {n₁ n₂ r : ℕ} {D : CompactSVD n₁ n₂ r}
@@ -199,9 +205,9 @@ theorem frobenius_norm_sub_balancedFactors_eq_truncatedSVD {n₁ n₂ r : ℕ} (
     have hhead : ∑ k : Fin r, (canonicalThinSVD M).s (ι k) • E (ι k) =
         ∑ m ∈ S, (canonicalThinSVD M).s m • E m := by
       refine Finset.sum_bij (fun k _ ↦ ι k)
-        (fun k _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.2⟩)
+        (fun k _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.isLt⟩)
         (fun _ _ _ _ h ↦ Fin.castLE_injective _ h)
-        (fun m hm ↦ ⟨⟨m.1, (Finset.mem_filter.mp hm).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+        (fun m hm ↦ ⟨⟨m.val, (Finset.mem_filter.mp hm).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
         (fun _ _ ↦ rfl)
     change (∑ m : Fin (min n₁ n₂), (canonicalThinSVD M).s m • E m) -
         ∑ k : Fin r, (canonicalThinSVD M).s (ι k) • E (ι k) = _
@@ -586,7 +592,7 @@ theorem symmetric_procrustes_factor_sq_le {n r : ℕ} (hr : 1 ≤ r)
   obtain ⟨Q', hQ'⟩ :=
     symmetric_procrustes_factor_sq_le_of_isOrthonormalCols (X * D.V) hD.1 D.s hσ hd_ge
   let Qmat : Matrix (Fin r) (Fin r) ℝ := D.V * (Q' : Matrix (Fin r) (Fin r) ℝ) * D.Vᵀ
-  have hQ'_mem : (Q' : Matrix (Fin r) (Fin r) ℝ) ∈ Matrix.orthogonalGroup (Fin r) ℝ := Q'.2
+  have hQ'_mem : (Q' : Matrix (Fin r) (Fin r) ℝ) ∈ Matrix.orthogonalGroup (Fin r) ℝ := Q'.property
   have hQ_mem : Qmat ∈ Matrix.orthogonalGroup (Fin r) ℝ := by
     rw [Matrix.mem_orthogonalGroup_iff']
     have hQ'_gram : (Q' : Matrix (Fin r) (Fin r) ℝ)ᵀ * (Q' : Matrix (Fin r) (Fin r) ℝ) = 1 :=
@@ -1294,8 +1300,8 @@ private lemma rank_fin_two_of_isCompactSVD_pos {D : CompactSVD 2 2 2}
         _ = N *ᵥ (M *ᵥ y) := congrArg (N *ᵥ ·) hxy
         _ = (N * M) *ᵥ y := Matrix.mulVec_mulVec y N M
     simpa only [hNM, Matrix.one_mulVec] using hmul
-  rw [Matrix.rank, LinearMap.finrank_range_of_inj hinj, Module.finrank_fintype_fun_eq_card,
-    Fintype.card_fin]
+  rw [← Matrix.finrank_range_mulVecLin, LinearMap.finrank_range_of_inj hinj,
+    Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
 
 /-- Positive non-vacuity witness: explicit non-diagonal rank-`2` matrices `M` and `Mstar` on
 `Fin 2 × Fin 2` with `0 < ‖M - Mstar‖` and explicit compact SVDs verifying

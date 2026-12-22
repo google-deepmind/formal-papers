@@ -39,6 +39,12 @@ carrier.
   `Quandle.comp₃`: binary and ternary composition of operations on a carrier, mutual left
   distributivity, composed quandle structures, and `[Nontrivial]` witnesses on `ZMod 3` and
   `ZMod 5`.
+
+## References
+
+* V. Bardakov, B. Chuzinov, I. Emel'yanenkov, M. Ivanov, T. Kozlovskaya, et al.,
+  *Set-theoretical solutions of simplex equations*, arXiv:2206.08906 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

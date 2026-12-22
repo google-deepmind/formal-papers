@@ -36,6 +36,11 @@ $V \in C^\infty(\mathbb{R}^2)$ is spatially $1$-periodic and $g \in C_{\mathrm{p
   `PDE.hasDerivAt_periodicSchrodingerEvolution`.
 * `PDE.contDiffOn_periodicSchrodingerEvolution`.
 * `PDE.periodicSchrodingerEvolution_pos_bounds`.
+
+## References
+
+* Quansen Jiu, Yuhan Cao, *Periodic Solutions to the Steady Viscous Burgers Equation: A
+  Constructive Example*, arXiv:2608.05677 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -148,7 +153,7 @@ private lemma clamped_global_bound {H : ℝ → ℝ → ℝ}
   obtain ⟨M, hM_nn, hM⟩ := periodic_slab_exists_bound hH_cont hH_per 0 T
   refine ⟨M, hM_nn, fun s z ↦ ?_⟩
   rw [← hH_clamp s z]
-  exact hM (projIcc 0 T hT s : ℝ) (projIcc 0 T hT s).2 z
+  exact hM (projIcc 0 T hT s : ℝ) (projIcc 0 T hT s).property z
 
 /-- **Instantaneous spatial $C^\infty$ smoothing and joint continuity of spatial derivatives** for
 `PDE.periodicSchrodingerEvolution V g`: for every $\tau > 0$, `u τ` is $C^\infty$ on $\mathbb{R}$,
@@ -195,9 +200,9 @@ theorem contDiff_spatial_periodicSchrodingerEvolution {V : ℝ → ℝ → ℝ} 
         let ts : ℝ → ℝ := fun s ↦ δ + (cl s : ℝ)
         have hts_pos : ∀ s : ℝ, 0 < ts s := fun s ↦ by
           dsimp [ts]
-          linarith [(cl s).2.1]
+          linarith [(cl s).property.1]
         have hts_cont : Continuous ts :=
-          continuous_const.add (continuous_subtype_val.comp continuous_projIcc)
+          continuous_const.add (continuous_subtypeVal.comp continuous_projIcc)
         let F_cl : ℝ → ℝ → ℝ := fun s z ↦ V (ts s) z * u (ts s) z
         have hF_cd : ∀ s : ℝ, ContDiff ℝ m (F_cl s) := fun s ↦
           ((contDiff_slice_snd hV_smooth (ts s)).of_le (by simp)).mul
@@ -233,7 +238,7 @@ theorem contDiff_spatial_periodicSchrodingerEvolution {V : ℝ → ℝ → ℝ} 
         have hGm_per : ∀ s : ℝ, Function.Periodic (G_m s) 1 :=
           fun s ↦ periodic_iteratedDeriv (hF_per s) m
         have hGm_clamp : ∀ s z : ℝ, G_m (cl s : ℝ) z = G_m s z := fun s z ↦ by
-          have hcl_idem : cl (cl s : ℝ) = cl s := projIcc_of_mem hTcl_pos.le (cl s).2
+          have hcl_idem : cl (cl s : ℝ) = cl s := projIcc_of_mem hTcl_pos.le (cl s).property
           have hts_idem : ts (cl s : ℝ) = ts s := by simp [ts, hcl_idem]
           have hF_idem : F_cl (cl s : ℝ) = F_cl s := funext fun w ↦ by simp [F_cl, hts_idem]
           simp [G_m, hF_idem]
@@ -357,9 +362,9 @@ theorem hasDerivAt_iteratedDeriv_periodicSchrodingerEvolution {V : ℝ → ℝ �
   have hTcl_pos : 0 < T_cl := by positivity
   let cl : ℝ → Icc (0 : ℝ) T_cl := projIcc 0 T_cl hTcl_pos.le
   let ts : ℝ → ℝ := fun s ↦ δ + (cl s : ℝ)
-  have hts_pos : ∀ s : ℝ, 0 < ts s := fun s ↦ by dsimp [ts]; linarith [(cl s).2.1]
+  have hts_pos : ∀ s : ℝ, 0 < ts s := fun s ↦ by dsimp [ts]; linarith [(cl s).property.1]
   have hts_cont : Continuous ts :=
-    continuous_const.add (continuous_subtype_val.comp continuous_projIcc)
+    continuous_const.add (continuous_subtypeVal.comp continuous_projIcc)
   let F_cl : ℝ → ℝ → ℝ := fun s z ↦ V (ts s) z * u (ts s) z
   have hF_smooth : ∀ s : ℝ, ContDiff ℝ ∞ (F_cl s) := fun s ↦
     (contDiff_slice_snd hV_smooth (ts s)).mul (hu_smooth (ts s) (hts_pos s))
@@ -397,7 +402,7 @@ theorem hasDerivAt_iteratedDeriv_periodicSchrodingerEvolution {V : ℝ → ℝ �
   have hGm1_per : ∀ s : ℝ, Function.Periodic (G_m1 s) 1 :=
     fun s ↦ periodic_iteratedDeriv (hF_per s) (m + 1)
   have hF_clamp : ∀ s : ℝ, F_cl (projIcc 0 T_cl hTcl_pos.le s : ℝ) = F_cl s := fun s ↦ by
-    have hcl_idem : cl (cl s : ℝ) = cl s := projIcc_of_mem hTcl_pos.le (cl s).2
+    have hcl_idem : cl (cl s : ℝ) = cl s := projIcc_of_mem hTcl_pos.le (cl s).property
     ext w
     simp [F_cl, ts, cl, hcl_idem]
   obtain ⟨MG, _, hMG⟩ := clamped_global_bound hGm_cont hGm_per hTcl_pos.le

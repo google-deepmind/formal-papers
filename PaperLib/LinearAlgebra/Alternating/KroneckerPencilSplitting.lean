@@ -41,12 +41,12 @@ bilinear pencils into canonical Kronecker blocks:
 
 ## Source correspondence
 
-Companion exposition (`\label{sec:kps-main}`):
-* `\label{lem:kps-cons}`: `skewPencilEquivCons`.
-* `\label{lem:kps-poly}`: `finrank_eq_zero_of_ker_eq_bot`, `exists_nonzero_isPencilPolyKernel`.
-* `\label{lem:kps-block-solve}`: `kronecker_matA_apply`, `kronecker_matB_apply`,
+Companion exposition:
+* `skewPencilEquivCons`.
+* `finrank_eq_zero_of_ker_eq_bot`, `exists_nonzero_isPencilPolyKernel`.
+* `kronecker_matA_apply`, `kronecker_matB_apply`,
   `exists_canonical_kronecker_solution`.
-* `\label{lem:kps-iso-shift}`: `exists_isotropic_shift_coeffs`,
+* `exists_isotropic_shift_coeffs`,
   `exists_dual_vectors_of_linearIndependent`.
 -/
 
@@ -146,9 +146,9 @@ noncomputable def skewPencilEquivCons
     set w₂ : W := eW.toLinearEquiv.symm (fun j ↦ y j.succ)
     have hk₁ : k₁ ∈ K₁ := Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (hv_mem i)
     have hk₂ : k₂ ∈ K₁ := Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (hv_mem i)
-    have hFkw : F k₁ (w₂ : V) = 0 := hForth k₁ hk₁ w₂ w₂.2
+    have hFkw : F k₁ (w₂ : V) = 0 := hForth k₁ hk₁ w₂ w₂.property
     have hFwk : F (w₁ : V) k₂ = 0 := by
-      rw [isAlt_swap hF, hForth k₂ hk₂ w₁ w₁.2, neg_zero]
+      rw [isAlt_swap hF, hForth k₂ hk₂ w₁ w₁.property, neg_zero]
     have hFkk : F k₁ k₂ = dotProduct (x 0) (M *ᵥ y 0) := by
       simp only [k₁, k₂, map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply,
         smul_eq_mul, dotProduct, Matrix.mulVec, Finset.mul_sum]
@@ -318,7 +318,7 @@ theorem exists_nonzero_isPencilPolyKernel [Infinite K] [FiniteDimensional K V]
       intro h0
       have hs0 : (s : Polynomial K) = 0 :=
         IsFractionRing.injective (Polynomial K) F (h0.trans (map_zero ι).symm)
-      exact nonZeroDivisors.ne_zero s.2 hs0
+      exact nonZeroDivisors.ne_zero s.property hs0
     exact (mul_eq_zero.mp hsi).resolve_left hsne
   have hMp : M *ᵥ p = 0 := by
     funext i
@@ -417,8 +417,8 @@ private lemma kronecker_matB_mulVec_upper {M : ℕ}
 /-- Entry formula for `(kronecker M).matA`. -/
 theorem kronecker_matA_apply {M : ℕ} (i j : Fin (kronecker M : SkewPencilBlock K).dim) :
     (kronecker M : SkewPencilBlock K).matA i j =
-      if i.1 < M ∧ j.1 = M + 1 + i.1 then 1
-      else if j.1 < M ∧ i.1 = M + 1 + j.1 then -1 else 0 := by
+      if i.val < M ∧ j.val = M + 1 + i.val then 1
+      else if j.val < M ∧ i.val = M + 1 + j.val then -1 else 0 := by
   have hmul : (kronecker M : SkewPencilBlock K).matA i j =
       ((kronecker M : SkewPencilBlock K).matA *ᵥ Pi.single j (1 : K)) i := by
     simp [Matrix.mulVec, dotProduct, Pi.single_apply]
@@ -427,9 +427,9 @@ theorem kronecker_matA_apply {M : ℕ} (i j : Fin (kronecker M : SkewPencilBlock
   simp only [dim] at hi_dim
   by_cases hi : i < M
   · rw [kronecker_matA_mulVec_lt _ i hi, Pi.single_apply]
-    have h2 : ¬(j.1 < M ∧ i = M + 1 + j.1) := by omega
+    have h2 : ¬(j.val < M ∧ i = M + 1 + j.val) := by omega
     simp only [hi, true_and, h2, ↓reduceIte]
-    by_cases hij : j.1 = M + 1 + i
+    by_cases hij : j.val = M + 1 + i
     · have hjEq : (⟨M + 1 + i, by simp; omega⟩ :
           Fin (kronecker M : SkewPencilBlock K).dim) = j := Fin.ext hij.symm
       simp [hij, hjEq]
@@ -439,7 +439,7 @@ theorem kronecker_matA_apply {M : ℕ} (i j : Fin (kronecker M : SkewPencilBlock
   · by_cases him : i = M
     · subst i
       rw [kronecker_matA_mulVec_mid]
-      have h2 : ¬(j.1 < M ∧ M = M + 1 + j.1) := by omega
+      have h2 : ¬(j.val < M ∧ M = M + 1 + j.val) := by omega
       simp [h2]
     · set t := i - (M + 1)
       have ht : t < M := by omega
@@ -447,23 +447,23 @@ theorem kronecker_matA_apply {M : ℕ} (i j : Fin (kronecker M : SkewPencilBlock
           ⟨M + 1 + t, by simp; omega⟩ := Fin.ext (by simp [t]; omega)
       conv_lhs => rw [hiEq]
       rw [kronecker_matA_mulVec_upper _ t ht, Pi.single_apply]
-      have h1 : ¬(i < M ∧ j.1 = M + 1 + i) := by omega
+      have h1 : ¬(i < M ∧ j.val = M + 1 + i) := by omega
       simp only [h1, ↓reduceIte]
-      by_cases hjt : j.1 = t
+      by_cases hjt : j.val = t
       · have hjEq : (⟨t, by simp; omega⟩ :
             Fin (kronecker M : SkewPencilBlock K).dim) = j := Fin.ext hjt.symm
-        have h2 : j.1 < M ∧ i = M + 1 + j.1 := by omega
+        have h2 : j.val < M ∧ i = M + 1 + j.val := by omega
         simp [h2, hjEq]
       · have hjNe : (⟨t, by simp; omega⟩ :
             Fin (kronecker M : SkewPencilBlock K).dim) ≠ j := fun h ↦ hjt (congrArg Fin.val h).symm
-        have h2 : ¬(j.1 < M ∧ i = M + 1 + j.1) := by omega
+        have h2 : ¬(j.val < M ∧ i = M + 1 + j.val) := by omega
         simp [h2, hjNe]
 
 /-- Entry formula for `(kronecker M).matB`. -/
 theorem kronecker_matB_apply {M : ℕ} (i j : Fin (kronecker M : SkewPencilBlock K).dim) :
     (kronecker M : SkewPencilBlock K).matB i j =
-      if 0 < i.1 ∧ i.1 ≤ M ∧ j.1 + 1 = M + 1 + i.1 then 1
-      else if 0 < j.1 ∧ j.1 ≤ M ∧ i.1 + 1 = M + 1 + j.1 then -1 else 0 := by
+      if 0 < i.val ∧ i.val ≤ M ∧ j.val + 1 = M + 1 + i.val then 1
+      else if 0 < j.val ∧ j.val ≤ M ∧ i.val + 1 = M + 1 + j.val then -1 else 0 := by
   have hmul : (kronecker M : SkewPencilBlock K).matB i j =
       ((kronecker M : SkewPencilBlock K).matB *ᵥ Pi.single j (1 : K)) i := by
     simp [Matrix.mulVec, dotProduct, Pi.single_apply]
@@ -473,14 +473,14 @@ theorem kronecker_matB_apply {M : ℕ} (i j : Fin (kronecker M : SkewPencilBlock
   by_cases hi0 : i = 0
   · subst i
     rw [kronecker_matB_mulVec_zero]
-    have h2 : ¬(0 < j.1 ∧ j.1 ≤ M ∧ 0 + 1 = M + 1 + j.1) := by omega
+    have h2 : ¬(0 < j.val ∧ j.val ≤ M ∧ 0 + 1 = M + 1 + j.val) := by omega
     simp [h2]
   · by_cases hiM : i ≤ M
     · have hipos : 0 < i := Nat.pos_of_ne_zero hi0
       rw [kronecker_matB_mulVec_pos _ i hipos hiM, Pi.single_apply]
-      have h2 : ¬(0 < j.1 ∧ j.1 ≤ M ∧ i + 1 = M + 1 + j.1) := by omega
+      have h2 : ¬(0 < j.val ∧ j.val ≤ M ∧ i + 1 = M + 1 + j.val) := by omega
       simp only [hipos, hiM, true_and, h2, ↓reduceIte]
-      by_cases hij : j.1 + 1 = M + 1 + i
+      by_cases hij : j.val + 1 = M + 1 + i
       · have hjEq : (⟨M + i, by simp; omega⟩ :
             Fin (kronecker M : SkewPencilBlock K).dim) = j := Fin.ext (by dsimp; omega)
         simp [hij, hjEq]
@@ -494,16 +494,16 @@ theorem kronecker_matB_apply {M : ℕ} (i j : Fin (kronecker M : SkewPencilBlock
           ⟨M + 1 + t, by simp; omega⟩ := Fin.ext (by simp [t]; omega)
       conv_lhs => rw [hiEq]
       rw [kronecker_matB_mulVec_upper _ t ht, Pi.single_apply]
-      have h1 : ¬(0 < i ∧ i ≤ M ∧ j.1 + 1 = M + 1 + i) := by omega
+      have h1 : ¬(0 < i ∧ i ≤ M ∧ j.val + 1 = M + 1 + i) := by omega
       simp only [h1, ↓reduceIte]
-      by_cases hjt : j.1 = t + 1
+      by_cases hjt : j.val = t + 1
       · have hjEq : (⟨t + 1, by simp; omega⟩ :
             Fin (kronecker M : SkewPencilBlock K).dim) = j := Fin.ext hjt.symm
-        have h2 : 0 < j.1 ∧ j.1 ≤ M ∧ i + 1 = M + 1 + j.1 := by omega
+        have h2 : 0 < j.val ∧ j.val ≤ M ∧ i + 1 = M + 1 + j.val := by omega
         simp [h2, hjEq]
       · have hjNe : (⟨t + 1, by simp; omega⟩ :
             Fin (kronecker M : SkewPencilBlock K).dim) ≠ j := fun h ↦ hjt (congrArg Fin.val h).symm
-        have h2 : ¬(0 < j.1 ∧ j.1 ≤ M ∧ i + 1 = M + 1 + j.1) := by omega
+        have h2 : ¬(0 < j.val ∧ j.val ≤ M ∧ i + 1 = M + 1 + j.val) := by omega
         simp [h2, hjNe]
 
 /-- On a single Kronecker block `kronecker M` with `m ≤ M` and `1 ≤ m`, solve
@@ -512,8 +512,8 @@ private lemma exists_kronecker_block_solution {m M : ℕ} (hm : 1 ≤ m) (hM : m
     (rhs : Fin (m - 1) → Fin (kronecker M : SkewPencilBlock K).dim → K) :
     ∃ y : Fin m → Fin (kronecker M : SkewPencilBlock K).dim → K,
       ∀ (j : Fin (m - 1)),
-        -((kronecker M : SkewPencilBlock K).matB *ᵥ y ⟨j.1, by omega⟩) +
-          ((kronecker M : SkewPencilBlock K).matA *ᵥ y ⟨j.1 + 1, by omega⟩) = rhs j := by
+        -((kronecker M : SkewPencilBlock K).matB *ᵥ y ⟨j.val, by omega⟩) +
+          ((kronecker M : SkewPencilBlock K).matA *ᵥ y ⟨j.val + 1, by omega⟩) = rhs j := by
   let β : ℕ → ℕ → K := fun j i ↦
     if hj : j < m - 1 then
       if hi : i ≤ M then rhs ⟨j, hj⟩ ⟨i, by simp; omega⟩ else 0
@@ -528,7 +528,7 @@ private lemma exists_kronecker_block_solution {m M : ℕ} (hm : 1 ≤ m) (hM : m
     if t < j then ∑ s ∈ Finset.range (t + 1), β (j - 1 - s) (t - s)
     else -∑ s ∈ Finset.range (m - 1 - j), β (j + s) (t + 1 + s)
   let y : Fin m → Fin (kronecker M : SkewPencilBlock K).dim → K := fun j k ↦
-    if k.1 ≤ M then a j.1 k.1 else b j.1 (k.1 - (M + 1))
+    if k.val ≤ M then a j.val k.val else b j.val (k.val - (M + 1))
   refine ⟨y, fun j ↦ ?_⟩
   ext ⟨k, hk⟩
   simp only [Pi.add_apply, Pi.neg_apply]
@@ -538,9 +538,9 @@ private lemma exists_kronecker_block_solution {m M : ℕ} (hm : 1 ≤ m) (hM : m
       kronecker_matA_mulVec_lt _ 0 (by omega)]
     have hge : ¬(M + 1 + 0 ≤ M) := by omega
     simp only [y, hge, ↓reduceIte, Nat.add_sub_cancel_left]
-    have hlt : 0 < j.1 + 1 := Nat.succ_pos _
+    have hlt : 0 < j.val + 1 := Nat.succ_pos _
     simp only [b, hlt, ↓reduceIte, Nat.add_sub_cancel]
-    simp [β, j.2]
+    simp [β, j.isLt]
   · by_cases hkM : k < M
     · have hkpos : 0 < k := Nat.pos_of_ne_zero hk0
       rw [kronecker_matB_mulVec_pos _ k hkpos (le_of_lt hkM),
@@ -551,44 +551,44 @@ private lemma exists_kronecker_block_solution {m M : ℕ} (hm : 1 ≤ m) (hM : m
       have hsub1 : M + k - (M + 1) = k - 1 := by omega
       have hsub2 : M + 1 + k - (M + 1) = k := by omega
       rw [hsub1, hsub2]
-      by_cases hkj : k ≤ j.1
-      · have hlt1 : k - 1 < j.1 := by omega
-        have hlt2 : k < j.1 + 1 := by omega
+      by_cases hkj : k ≤ j.val
+      · have hlt1 : k - 1 < j.val := by omega
+        have hlt2 : k < j.val + 1 := by omega
         simp only [b, hlt1, hlt2, ↓reduceIte]
         have hk1 : k - 1 + 1 = k := by omega
         rw [hk1]
-        have hsum : ∑ s ∈ Finset.range (k + 1), β (j.1 + 1 - 1 - s) (k - s) =
-            β j.1 k + ∑ s ∈ Finset.range k, β (j.1 - 1 - s) (k - 1 - s) := by
+        have hsum : ∑ s ∈ Finset.range (k + 1), β (j.val + 1 - 1 - s) (k - s) =
+            β j.val k + ∑ s ∈ Finset.range k, β (j.val - 1 - s) (k - 1 - s) := by
           rw [Finset.sum_range_succ']
           simp only [Nat.add_sub_cancel, Nat.sub_zero]
           rw [add_comm]
           congr 1
           apply Finset.sum_congr rfl
           intro s _
-          have hs1 : j.1 - (s + 1) = j.1 - 1 - s := by omega
+          have hs1 : j.val - (s + 1) = j.val - 1 - s := by omega
           have hs2 : k - (s + 1) = k - 1 - s := by omega
           rw [hs1, hs2]
         rw [hsum]
-        have hβ : β j.1 k = rhs j ⟨k, hk⟩ := by
-          simp [β, j.2, le_of_lt hkM]
+        have hβ : β j.val k = rhs j ⟨k, hk⟩ := by
+          simp [β, j.isLt, le_of_lt hkM]
         rw [hβ]; ring
-      · have hge1 : ¬(k - 1 < j.1) := by omega
-        have hge2 : ¬(k < j.1 + 1) := by omega
+      · have hge1 : ¬(k - 1 < j.val) := by omega
+        have hge2 : ¬(k < j.val + 1) := by omega
         simp only [b, hge1, hge2, ↓reduceIte, neg_neg]
-        have hrange : m - 1 - j.1 = (m - 1 - (j.1 + 1)) + 1 := by omega
+        have hrange : m - 1 - j.val = (m - 1 - (j.val + 1)) + 1 := by omega
         rw [hrange, Finset.sum_range_succ']
-        have htail : ∑ s ∈ Finset.range (m - 1 - (j.1 + 1)),
-            β (j.1 + (s + 1)) (k - 1 + 1 + (s + 1)) =
-            ∑ s ∈ Finset.range (m - 1 - (j.1 + 1)), β (j.1 + 1 + s) (k + 1 + s) := by
+        have htail : ∑ s ∈ Finset.range (m - 1 - (j.val + 1)),
+            β (j.val + (s + 1)) (k - 1 + 1 + (s + 1)) =
+            ∑ s ∈ Finset.range (m - 1 - (j.val + 1)), β (j.val + 1 + s) (k + 1 + s) := by
           apply Finset.sum_congr rfl
           intro s _
-          have hs1 : j.1 + (s + 1) = j.1 + 1 + s := by omega
+          have hs1 : j.val + (s + 1) = j.val + 1 + s := by omega
           have hs2 : k - 1 + 1 + (s + 1) = k + 1 + s := by omega
           rw [hs1, hs2]
-        have hhead : β (j.1 + 0) (k - 1 + 1 + 0) = rhs j ⟨k, hk⟩ := by
+        have hhead : β (j.val + 0) (k - 1 + 1 + 0) = rhs j ⟨k, hk⟩ := by
           have hk' : k - 1 + 1 + 0 = k := by omega
           rw [add_zero, hk']
-          simp [β, j.2, le_of_lt hkM]
+          simp [β, j.isLt, le_of_lt hkM]
         rw [htail, hhead]; ring
     · by_cases hkEq : k = M
       · have hEqM : (⟨k, hk⟩ : Fin (kronecker M : SkewPencilBlock K).dim) =
@@ -599,21 +599,21 @@ private lemma exists_kronecker_block_solution {m M : ℕ} (hm : 1 ≤ m) (hM : m
         simp only [y, h1, ↓reduceIte]
         have hsub : M + M - (M + 1) = M - 1 := by omega
         rw [hsub]
-        have hge : ¬(M - 1 < j.1) := by omega
+        have hge : ¬(M - 1 < j.val) := by omega
         simp only [b, hge, ↓reduceIte, neg_neg]
-        have hrange : m - 1 - j.1 = (m - 1 - (j.1 + 1)) + 1 := by omega
+        have hrange : m - 1 - j.val = (m - 1 - (j.val + 1)) + 1 := by omega
         rw [hrange, Finset.sum_range_succ']
-        have hzero : ∑ s ∈ Finset.range (m - 1 - (j.1 + 1)),
-            β (j.1 + (s + 1)) (M - 1 + 1 + (s + 1)) = 0 := by
+        have hzero : ∑ s ∈ Finset.range (m - 1 - (j.val + 1)),
+            β (j.val + (s + 1)) (M - 1 + 1 + (s + 1)) = 0 := by
           apply Finset.sum_eq_zero
           intro s _
           have hgt : ¬(M - 1 + 1 + (s + 1) ≤ M) := by omega
           simp [β, hgt]
         rw [hzero, zero_add]
-        have hhead : β (j.1 + 0) (M - 1 + 1 + 0) = rhs j ⟨M, by simp; omega⟩ := by
+        have hhead : β (j.val + 0) (M - 1 + 1 + 0) = rhs j ⟨M, by simp; omega⟩ := by
           have hM' : M - 1 + 1 + 0 = M := by omega
           rw [add_zero, hM']
-          simp [β, j.2]
+          simp [β, j.isLt]
         exact hhead
       · set t := k - (M + 1)
         have ht : t < M := by
@@ -628,16 +628,16 @@ private lemma exists_kronecker_block_solution {m M : ℕ} (hm : 1 ≤ m) (hM : m
         have hle2 : t ≤ M := le_of_lt ht
         simp only [y, hle1, hle2, ↓reduceIte, a]
         rw [Finset.sum_range_succ]
-        have htail : ∑ s ∈ Finset.range j.1, α s (t + (j.1 + 1) - 1 - s) =
-            ∑ s ∈ Finset.range j.1, α s (t + 1 + j.1 - 1 - s) := by
+        have htail : ∑ s ∈ Finset.range j.val, α s (t + (j.val + 1) - 1 - s) =
+            ∑ s ∈ Finset.range j.val, α s (t + 1 + j.val - 1 - s) := by
           apply Finset.sum_congr rfl
           intro s _
           congr 1; omega
         rw [htail]
-        have hlast : α j.1 (t + (j.1 + 1) - 1 - j.1) = rhs j ⟨M + 1 + t, by simp; omega⟩ := by
-          have hs : t + (j.1 + 1) - 1 - j.1 = t := by omega
+        have hlast : α j.val (t + (j.val + 1) - 1 - j.val) = rhs j ⟨M + 1 + t, by simp; omega⟩ := by
+          have hs : t + (j.val + 1) - 1 - j.val = t := by omega
           rw [hs]
-          simp [α, j.2, ht]
+          simp [α, j.isLt, ht]
         rw [hlast]; ring
 
 /-- On a canonical pure Kronecker pencil whose blocks all have `m ≤ b.halfIndex`, solve
@@ -649,13 +649,13 @@ theorem exists_canonical_kronecker_solution {m : ℕ} (hm : 1 ≤ m)
     (ψ : Fin (m - 1) → Module.Dual K (SkewPencilCarrier K blocks)) :
     ∃ y : Fin m → SkewPencilCarrier K blocks,
       ∀ j : Fin (m - 1),
-        canonicalPencilB blocks (y ⟨j.1, by omega⟩) -
-          canonicalPencilA blocks (y ⟨j.1 + 1, by omega⟩) = ψ j := by
+        canonicalPencilB blocks (y ⟨j.val, by omega⟩) -
+          canonicalPencilA blocks (y ⟨j.val + 1, by omega⟩) = ψ j := by
   have hblock : ∀ idx : Fin blocks.length,
       ∃ y_idx : Fin m → Fin (blocks.get idx).dim → K,
         ∀ j : Fin (m - 1),
-          -((blocks.get idx).matB *ᵥ y_idx ⟨j.1, by omega⟩) +
-            ((blocks.get idx).matA *ᵥ y_idx ⟨j.1 + 1, by omega⟩) =
+          -((blocks.get idx).matB *ᵥ y_idx ⟨j.val, by omega⟩) +
+            ((blocks.get idx).matA *ᵥ y_idx ⟨j.val + 1, by omega⟩) =
               fun k ↦ ψ j (Pi.single idx (Pi.single k 1)) := by
     intro idx
     have hmem : blocks.get idx ∈ blocks := List.get_mem blocks idx
@@ -665,7 +665,8 @@ theorem exists_canonical_kronecker_solution {m : ℕ} (hm : 1 ≤ m)
         ∀ (rhs : Fin (m - 1) → Fin b.dim → K),
           ∃ y_b : Fin m → Fin b.dim → K,
             ∀ j : Fin (m - 1),
-              -(b.matB *ᵥ y_b ⟨j.1, by omega⟩) + (b.matA *ᵥ y_b ⟨j.1 + 1, by omega⟩) = rhs j := by
+              -(b.matB *ᵥ y_b ⟨j.val, by omega⟩) + (b.matA *ᵥ y_b ⟨j.val + 1, by omega⟩) =
+                  rhs j := by
       intro b hbk hble rhs
       cases b with
       | kronecker M => exact exists_kronecker_block_solution hm (by simpa using hble) rhs
@@ -708,10 +709,10 @@ theorem exists_canonical_kronecker_solution {m : ℕ} (hm : 1 ≤ m)
       simpa [Matrix.transpose_apply] using h
     rw [hji]; ring
   rw [hdot _ (blocks.get idx).transpose_matB, hdot _ (blocks.get idx).transpose_matA]
-  have hcomb : -dotProduct (x idx) ((blocks.get idx).matB *ᵥ y_idx idx ⟨j.1, by omega⟩) -
-      -dotProduct (x idx) ((blocks.get idx).matA *ᵥ y_idx idx ⟨j.1 + 1, by omega⟩) =
-      dotProduct (x idx) (-((blocks.get idx).matB *ᵥ y_idx idx ⟨j.1, by omega⟩) +
-        ((blocks.get idx).matA *ᵥ y_idx idx ⟨j.1 + 1, by omega⟩)) := by
+  have hcomb : -dotProduct (x idx) ((blocks.get idx).matB *ᵥ y_idx idx ⟨j.val, by omega⟩) -
+      -dotProduct (x idx) ((blocks.get idx).matA *ᵥ y_idx idx ⟨j.val + 1, by omega⟩) =
+      dotProduct (x idx) (-((blocks.get idx).matB *ᵥ y_idx idx ⟨j.val, by omega⟩) +
+        ((blocks.get idx).matA *ᵥ y_idx idx ⟨j.val + 1, by omega⟩)) := by
     simp only [dotProduct, Pi.add_apply, Pi.neg_apply, mul_add, mul_neg, Finset.sum_add_distrib,
       Finset.sum_neg_distrib]
     ring
@@ -734,97 +735,97 @@ theorem exists_isotropic_shift_coeffs {m : ℕ}
   let f : ℕ → ℕ → K := fun a b ↦
     ∑ t ∈ Finset.Icc (a + 1) ((a + b) / 2), (βe (t - 1) (a + b - t) - αe t (a + b - t))
   let c : Fin m → Fin (m + 1) → K := fun i k ↦
-    if i.1 ≤ (i.1 + k.1) / 2 then f i.1 k.1 else f k.1 i.1 - αe k.1 i.1
+    if i.val ≤ (i.val + k.val) / 2 then f i.val k.val else f k.val i.val - αe k.val i.val
   have h1 : ∀ i j : Fin m, c i j.castSucc - c j i.castSucc = α i j := by
     intro i j
-    rcases lt_trichotomy i.1 j.1 with hij | hij | hij
-    · have hi : i.1 ≤ (i.1 + j.1) / 2 := by omega
-      have hj : ¬(j.1 ≤ (j.1 + i.1) / 2) := by omega
+    rcases lt_trichotomy i.val j.val with hij | hij | hij
+    · have hi : i.val ≤ (i.val + j.val) / 2 := by omega
+      have hj : ¬(j.val ≤ (j.val + i.val) / 2) := by omega
       simp only [c, Fin.val_castSucc, hi, hj, ↓reduceIte]
-      have hαe : αe i.1 j.1 = α i j := by simp [αe, i.2, j.2]
+      have hαe : αe i.val j.val = α i j := by simp [αe, i.isLt, j.isLt]
       rw [hαe]; ring
     · have heq : i = j := Fin.ext hij
       subst heq
       rw [sub_self, hα_diag]
-    · have hi : ¬(i.1 ≤ (i.1 + j.1) / 2) := by omega
-      have hj : j.1 ≤ (j.1 + i.1) / 2 := by omega
+    · have hi : ¬(i.val ≤ (i.val + j.val) / 2) := by omega
+      have hj : j.val ≤ (j.val + i.val) / 2 := by omega
       simp only [c, Fin.val_castSucc, hi, hj, ↓reduceIte]
-      have hαe : αe j.1 i.1 = α j i := by simp [αe, i.2, j.2]
+      have hαe : αe j.val i.val = α j i := by simp [αe, i.isLt, j.isLt]
       rw [hαe, hα_skew i j]; ring
   have h2 : ∀ i j : Fin m, c i j.succ - c j i.succ = β i j := by
     intro i j
-    rcases lt_trichotomy i.1 j.1 with hij | hij | hij
-    · have hi : i.1 ≤ (i.1 + (j.1 + 1)) / 2 := by omega
-      by_cases hstep : j.1 = i.1 + 1
-      · have hj : j.1 ≤ (j.1 + (i.1 + 1)) / 2 := by omega
+    rcases lt_trichotomy i.val j.val with hij | hij | hij
+    · have hi : i.val ≤ (i.val + (j.val + 1)) / 2 := by omega
+      by_cases hstep : j.val = i.val + 1
+      · have hj : j.val ≤ (j.val + (i.val + 1)) / 2 := by omega
         simp only [c, Fin.val_succ, hi, hj, ↓reduceIte, f]
-        have hmid1 : (i.1 + (j.1 + 1)) / 2 = i.1 + 1 := by omega
-        have hmid2 : (j.1 + (i.1 + 1)) / 2 = i.1 + 1 := by omega
+        have hmid1 : (i.val + (j.val + 1)) / 2 = i.val + 1 := by omega
+        have hmid2 : (j.val + (i.val + 1)) / 2 = i.val + 1 := by omega
         rw [hmid1, hmid2, Finset.Icc_self, Finset.sum_singleton]
-        have hemp : Finset.Icc (j.1 + 1) (i.1 + 1) = ∅ :=
+        have hemp : Finset.Icc (j.val + 1) (i.val + 1) = ∅ :=
           Finset.Icc_eq_empty (by omega)
         rw [hemp, Finset.sum_empty, sub_zero]
-        have hs1 : i.1 + 1 - 1 = i.1 := by omega
-        have hs2 : i.1 + (j.1 + 1) - (i.1 + 1) = j.1 := by omega
+        have hs1 : i.val + 1 - 1 = i.val := by omega
+        have hs2 : i.val + (j.val + 1) - (i.val + 1) = j.val := by omega
         rw [hs1, hs2]
-        have hβe : βe i.1 j.1 = β i j := by simp [βe, i.2, j.2]
-        have hαe : αe (i.1 + 1) j.1 = 0 := by
-          have hj1 : j = ⟨i.1 + 1, by omega⟩ := Fin.ext hstep
-          simp [αe, j.2, show i.1 + 1 < m by omega, ← hj1, hα_diag]
+        have hβe : βe i.val j.val = β i j := by simp [βe, i.isLt, j.isLt]
+        have hαe : αe (i.val + 1) j.val = 0 := by
+          have hj1 : j = ⟨i.val + 1, by omega⟩ := Fin.ext hstep
+          simp [αe, j.isLt, show i.val + 1 < m by omega, ← hj1, hα_diag]
         rw [hβe, hαe, sub_zero]
-      · have hj : ¬(j.1 ≤ (j.1 + (i.1 + 1)) / 2) := by omega
+      · have hj : ¬(j.val ≤ (j.val + (i.val + 1)) / 2) := by omega
         simp only [c, Fin.val_succ, hi, hj, ↓reduceIte]
-        have hfstep : f i.1 (j.1 + 1) =
-            (βe i.1 j.1 - αe (i.1 + 1) j.1) + f (i.1 + 1) j.1 := by
+        have hfstep : f i.val (j.val + 1) =
+            (βe i.val j.val - αe (i.val + 1) j.val) + f (i.val + 1) j.val := by
           simp only [f]
-          have hsum_eq : i.1 + (j.1 + 1) = (i.1 + 1) + j.1 := by omega
+          have hsum_eq : i.val + (j.val + 1) = (i.val + 1) + j.val := by omega
           rw [hsum_eq]
-          have hle : i.1 + 1 ≤ ((i.1 + 1) + j.1) / 2 := by omega
+          have hle : i.val + 1 ≤ ((i.val + 1) + j.val) / 2 := by omega
           rw [← Finset.insert_Icc_add_one_left_eq_Icc hle,
             Finset.sum_insert (by simp)]
-          have hs1 : i.1 + 1 - 1 = i.1 := by omega
-          have hs2 : i.1 + 1 + j.1 - (i.1 + 1) = j.1 := by omega
+          have hs1 : i.val + 1 - 1 = i.val := by omega
+          have hs2 : i.val + 1 + j.val - (i.val + 1) = j.val := by omega
           rw [hs1, hs2]
         rw [hfstep]
-        have hβe : βe i.1 j.1 = β i j := by simp [βe, i.2, j.2]
+        have hβe : βe i.val j.val = β i j := by simp [βe, i.isLt, j.isLt]
         rw [hβe]; ring
     · have heq : i = j := Fin.ext hij
       subst heq
       rw [sub_self, hβ_diag]
-    · have hj : j.1 ≤ (j.1 + (i.1 + 1)) / 2 := by omega
+    · have hj : j.val ≤ (j.val + (i.val + 1)) / 2 := by omega
       have hswap : c j i.succ - c i j.succ = β j i := by
-        by_cases hstep : i.1 = j.1 + 1
-        · have hi : i.1 ≤ (i.1 + (j.1 + 1)) / 2 := by omega
+        by_cases hstep : i.val = j.val + 1
+        · have hi : i.val ≤ (i.val + (j.val + 1)) / 2 := by omega
           simp only [c, Fin.val_succ, hi, hj, ↓reduceIte, f]
-          have hmid1 : (j.1 + (i.1 + 1)) / 2 = j.1 + 1 := by omega
-          have hmid2 : (i.1 + (j.1 + 1)) / 2 = j.1 + 1 := by omega
+          have hmid1 : (j.val + (i.val + 1)) / 2 = j.val + 1 := by omega
+          have hmid2 : (i.val + (j.val + 1)) / 2 = j.val + 1 := by omega
           rw [hmid1, hmid2, Finset.Icc_self, Finset.sum_singleton]
-          have hemp : Finset.Icc (i.1 + 1) (j.1 + 1) = ∅ :=
+          have hemp : Finset.Icc (i.val + 1) (j.val + 1) = ∅ :=
             Finset.Icc_eq_empty (by omega)
           rw [hemp, Finset.sum_empty, sub_zero]
-          have hs1 : j.1 + 1 - 1 = j.1 := by omega
-          have hs2 : j.1 + (i.1 + 1) - (j.1 + 1) = i.1 := by omega
+          have hs1 : j.val + 1 - 1 = j.val := by omega
+          have hs2 : j.val + (i.val + 1) - (j.val + 1) = i.val := by omega
           rw [hs1, hs2]
-          have hβe : βe j.1 i.1 = β j i := by simp [βe, i.2, j.2]
-          have hαe : αe (j.1 + 1) i.1 = 0 := by
-            have hi1 : i = ⟨j.1 + 1, by omega⟩ := Fin.ext hstep
-            simp [αe, i.2, show j.1 + 1 < m by omega, ← hi1, hα_diag]
+          have hβe : βe j.val i.val = β j i := by simp [βe, i.isLt, j.isLt]
+          have hαe : αe (j.val + 1) i.val = 0 := by
+            have hi1 : i = ⟨j.val + 1, by omega⟩ := Fin.ext hstep
+            simp [αe, i.isLt, show j.val + 1 < m by omega, ← hi1, hα_diag]
           rw [hβe, hαe, sub_zero]
-        · have hi : ¬(i.1 ≤ (i.1 + (j.1 + 1)) / 2) := by omega
+        · have hi : ¬(i.val ≤ (i.val + (j.val + 1)) / 2) := by omega
           simp only [c, Fin.val_succ, hi, hj, ↓reduceIte]
-          have hfstep : f j.1 (i.1 + 1) =
-              (βe j.1 i.1 - αe (j.1 + 1) i.1) + f (j.1 + 1) i.1 := by
+          have hfstep : f j.val (i.val + 1) =
+              (βe j.val i.val - αe (j.val + 1) i.val) + f (j.val + 1) i.val := by
             simp only [f]
-            have hsum_eq : j.1 + (i.1 + 1) = (j.1 + 1) + i.1 := by omega
+            have hsum_eq : j.val + (i.val + 1) = (j.val + 1) + i.val := by omega
             rw [hsum_eq]
-            have hle : j.1 + 1 ≤ ((j.1 + 1) + i.1) / 2 := by omega
+            have hle : j.val + 1 ≤ ((j.val + 1) + i.val) / 2 := by omega
             rw [← Finset.insert_Icc_add_one_left_eq_Icc hle,
               Finset.sum_insert (by simp)]
-            have hs1 : j.1 + 1 - 1 = j.1 := by omega
-            have hs2 : j.1 + 1 + i.1 - (j.1 + 1) = i.1 := by omega
+            have hs1 : j.val + 1 - 1 = j.val := by omega
+            have hs2 : j.val + 1 + i.val - (j.val + 1) = i.val := by omega
             rw [hs1, hs2]
           rw [hfstep]
-          have hβe : βe j.1 i.1 = β j i := by simp [βe, i.2, j.2]
+          have hβe : βe j.val i.val = β j i := by simp [βe, i.isLt, j.isLt]
           rw [hβe]; ring
       rw [hβ_skew i j] at hswap
       linear_combination -hswap
@@ -953,9 +954,9 @@ theorem step_m_zero [FiniteDimensional K V]
               simpa [p] using (Submodule.prodEquivOfIsCompl K₁ W hcompl).apply_symm_apply x
             have hp2 : (p.2 : V) = x - (p.1 : V) := by rw [← hsum, add_sub_cancel_left]
             rw [hp2]
-            exact Submodule.sub_mem _ hx (hK₁_le μ lam p.1.2))⟩)
-        invFun := fun ⟨k, w⟩ ↦ ⟨(k : V) + (w.1 : V),
-          Submodule.add_mem _ (hK₁_le μ lam k.2) ((hL_ker_eq w.1).mp w.2)⟩
+            exact Submodule.sub_mem _ hx (hK₁_le μ lam p.1.property))⟩)
+        invFun := fun ⟨k, w⟩ ↦ ⟨(k : V) + (w.val : V),
+          Submodule.add_mem _ (hK₁_le μ lam k.property) ((hL_ker_eq w.val).mp w.property)⟩
         map_add' := fun ⟨_, _⟩ ⟨_, _⟩ ↦ by ext <;> simp
         map_smul' := fun _ ⟨_, _⟩ ↦ by ext <;> simp
         left_inv := fun ⟨x, _⟩ ↦ by
@@ -963,9 +964,9 @@ theorem step_m_zero [FiniteDimensional K V]
           simpa using (Submodule.prodEquivOfIsCompl K₁ W hcompl).apply_symm_apply x
         right_inv := fun ⟨k, w⟩ ↦ by
           ext
-          · have h := (Submodule.prodEquivOfIsCompl K₁ W hcompl).symm_apply_apply (k, w.1)
+          · have h := (Submodule.prodEquivOfIsCompl K₁ W hcompl).symm_apply_apply (k, w.val)
             exact congrArg (fun p : K₁ × W ↦ (p.1 : V)) h
-          · have h := (Submodule.prodEquivOfIsCompl K₁ W hcompl).symm_apply_apply (k, w.1)
+          · have h := (Submodule.prodEquivOfIsCompl K₁ W hcompl).symm_apply_apply (k, w.val)
             exact congrArg (fun p : K₁ × W ↦ (p.2 : V)) h }
     have hdim := LinearEquiv.finrank_eq eKer
     rw [hr μ lam hne, Module.finrank_prod, finrank_span_singleton hv₀] at hdim
@@ -983,13 +984,13 @@ theorem step_m_zero [FiniteDimensional K V]
         (fun _ : Fin (kronecker 0 : SkewPencilBlock K).dim ↦ v₀) := by
       rw [Fintype.linearIndependent_iff]
       intro g hg i
-      have hi0 : i = ⟨0, by simp⟩ := Fin.ext (by have := i.2; simp at this; omega)
+      have hi0 : i = ⟨0, by simp⟩ := Fin.ext (by have := i.isLt; simp at this; omega)
       rw [Finset.sum_eq_single i] at hg
       · exact (smul_eq_zero.mp hg).resolve_right hv₀
       · intro j _ hji
         exfalso
         apply hji
-        have hj0 : j = ⟨0, by simp⟩ := Fin.ext (by have := j.2; simp at this; omega)
+        have hj0 : j = ⟨0, by simp⟩ := Fin.ext (by have := j.isLt; simp at this; omega)
         exact hj0.trans hi0.symm
       · intro h; exact absurd (Finset.mem_univ _) h
     refine skewPencilEquivCons hA hB hcompl ?_ ?_ (fun _ ↦ v₀)
@@ -1010,8 +1011,8 @@ theorem step_m_zero [FiniteDimensional K V]
     · intro i j
       simp [hAv₀, kronecker_matA_apply]
     · intro i j
-      have hi : ¬(0 < i.1 ∧ i.1 ≤ 0 ∧ j.1 + 1 = 0 + 1 + i.1) := by omega
-      have hj : ¬(0 < j.1 ∧ j.1 ≤ 0 ∧ i.1 + 1 = 0 + 1 + j.1) := by omega
+      have hi : ¬(0 < i.val ∧ i.val ≤ 0 ∧ j.val + 1 = 0 + 1 + i.val) := by omega
+      have hj : ¬(0 < j.val ∧ j.val ≤ 0 ∧ i.val + 1 = 0 + 1 + j.val) := by omega
       rw [hBv₀, LinearMap.zero_apply, kronecker_matB_apply]
       simp only [hi, hj, ↓reduceIte]
 
@@ -1032,7 +1033,7 @@ theorem step_m_pos_assemble
     (hw''_isoA : ∀ i j : Fin m, A (w'' i) (w'' j) = 0)
     (hw''_isoB : ∀ i j : Fin m, B (w'' i) (w'' j) = 0)
     (hw''_chain_all : ∀ j : Fin (m - 1),
-      B (w'' ⟨j.1, by omega⟩) = A (w'' ⟨j.1 + 1, by omega⟩))
+      B (w'' ⟨j.val, by omega⟩) = A (w'' ⟨j.val + 1, by omega⟩))
     (hU_le_Uperp : Submodule.span K (Set.range u) ≤
       ⨅ i : Fin m, LinearMap.ker (A (u i.castSucc)))
     (hAU_perp : ∀ x ∈ Submodule.span K (Set.range u),
@@ -1065,8 +1066,8 @@ theorem step_m_pos_assemble
   let Vbar := Uperp ⧸ U'
   let q : Uperp →ₗ[K] Vbar := U'.mkQ
   let vBasis : Fin (kronecker m : SkewPencilBlock K).dim → V := fun k ↦
-    if hk : k.1 ≤ m then u ⟨k.1, by omega⟩
-    else w'' ⟨k.1 - (m + 1), by have := k.isLt; simp at this; omega⟩
+    if hk : k.val ≤ m then u ⟨k.val, by omega⟩
+    else w'' ⟨k.val - (m + 1), by have := k.isLt; simp at this; omega⟩
   let K₁ : Submodule K V := Submodule.span K (Set.range vBasis)
   let W : Submodule K V :=
     Uperp ⊓ (⨅ i : Fin m, LinearMap.ker (A (w'' i))) ⊓
@@ -1085,11 +1086,11 @@ theorem step_m_pos_assemble
   have hπ_mem : ∀ v : V, π v ∈ K₁ := by
     intro v
     have hu_mem : ∀ i : Fin (m + 1), u i ∈ K₁ := fun i ↦ by
-      refine Submodule.subset_span ⟨⟨i.1, by simp only [dim_kronecker]; omega⟩, ?_⟩
-      simp [vBasis, show i.1 ≤ m by omega]
+      refine Submodule.subset_span ⟨⟨i.val, by simp only [dim_kronecker]; omega⟩, ?_⟩
+      simp [vBasis, show i.val ≤ m by omega]
     have hw_mem : ∀ j : Fin m, w'' j ∈ K₁ := fun j ↦ by
-      refine Submodule.subset_span ⟨⟨m + 1 + j.1, by simp only [dim_kronecker]; omega⟩, ?_⟩
-      simp [vBasis, show ¬(m + 1 + j.1 ≤ m) by omega]
+      refine Submodule.subset_span ⟨⟨m + 1 + j.val, by simp only [dim_kronecker]; omega⟩, ?_⟩
+      simp [vBasis, show ¬(m + 1 + j.val ≤ m) by omega]
     exact Submodule.add_mem _
       (Submodule.add_mem _ (Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (hu_mem _))
         (Submodule.smul_mem _ _ (hu_mem _)))
@@ -1151,17 +1152,17 @@ theorem step_m_pos_assemble
     refine Submodule.span_induction ?_ (by simp) (fun a b _ _ ha hb ↦ by simp [ha, hb])
       (fun r a _ ha ↦ by simp [ha]) hx
     rintro _ ⟨k, rfl⟩
-    by_cases hk : k.1 ≤ m
+    by_cases hk : k.val ≤ m
     · simp only [vBasis, hk, ↓reduceDIte]
-      by_cases hlt : k.1 < m
-      · have hEq : (⟨k.1, by omega⟩ : Fin (m + 1)) = (⟨k.1, hlt⟩ : Fin m).castSucc := rfl
+      by_cases hlt : k.val < m
+      · have hEq : (⟨k.val, by omega⟩ : Fin (m + 1)) = (⟨k.val, hlt⟩ : Fin m).castSucc := rfl
         rw [hEq]
         simp only [π, LinearMap.coe_mk, AddHom.coe_mk,
-          show ∀ j : Fin m, φ j (u (⟨k.1, hlt⟩ : Fin m).castSucc) = 0 from fun j ↦ hAuu _ _,
+          show ∀ j : Fin m, φ j (u (⟨k.val, hlt⟩ : Fin m).castSucc) = 0 from fun j ↦ hAuu _ _,
           zero_smul, Finset.sum_const_zero, add_zero]
-        have hBm : B (w'' ⟨m - 1, by omega⟩) (u (⟨k.1, hlt⟩ : Fin m).castSucc) = 0 := by
+        have hBm : B (w'' ⟨m - 1, by omega⟩) (u (⟨k.val, hlt⟩ : Fin m).castSucc) = 0 := by
           rw [isAlt_swap hB]
-          rcases Fin.eq_zero_or_eq_succ (⟨k.1, hlt⟩ : Fin m).castSucc with h0 | ⟨i', hi'⟩
+          rcases Fin.eq_zero_or_eq_succ (⟨k.val, hlt⟩ : Fin m).castSucc with h0 | ⟨i', hi'⟩
           · rw [h0, hBu0, LinearMap.zero_apply, neg_zero]
           · rw [hi', hBu_w'']
             have hne : i' ≠ ⟨m - 1, by omega⟩ := by
@@ -1171,14 +1172,14 @@ theorem step_m_pos_assemble
               omega
             simp [hne]
         rw [hBm, neg_zero, zero_smul, add_zero]
-        rw [Finset.sum_eq_single ⟨k.1, hlt⟩]
-        · rw [isAlt_swap hA (w'' ⟨k.1, hlt⟩), hw''_dual]
+        rw [Finset.sum_eq_single ⟨k.val, hlt⟩]
+        · rw [isAlt_swap hA (w'' ⟨k.val, hlt⟩), hw''_dual]
           simp
         · intro i _ hne
           rw [isAlt_swap hA (w'' i), hw''_dual]
           simp [hne.symm]
         · intro h; exact absurd (Finset.mem_univ _) h
-      · have hkEq : (⟨k.1, by omega⟩ : Fin (m + 1)) = ⟨m, Nat.lt_succ_self m⟩ :=
+      · have hkEq : (⟨k.val, by omega⟩ : Fin (m + 1)) = ⟨m, Nat.lt_succ_self m⟩ :=
           Fin.ext (by dsimp only; omega)
         rw [hkEq]
         simp only [π, LinearMap.coe_mk, AddHom.coe_mk,
@@ -1193,7 +1194,7 @@ theorem step_m_pos_assemble
         rw [hlast, hBu_w'']
         simp
     · simp only [vBasis, hk, ↓reduceDIte]
-      let j : Fin m := ⟨k.1 - (m + 1), by have := k.isLt; simp at this; omega⟩
+      let j : Fin m := ⟨k.val - (m + 1), by have := k.isLt; simp at this; omega⟩
       change π (w'' j) = w'' j
       simp only [π, LinearMap.coe_mk, AddHom.coe_mk, hw''_isoA, hw''_isoB, neg_zero, zero_smul,
         Finset.sum_const_zero, zero_add, show ∀ i, φ i (w'' j) = if i = j then 1 else 0
@@ -1225,179 +1226,177 @@ theorem step_m_pos_assemble
     refine Submodule.span_induction ?_ (by simp) (fun a b _ _ ha hb ↦ by simp [ha, hb])
       (fun r a _ ha ↦ by simp [ha]) hx
     rintro _ ⟨k, rfl⟩
-    by_cases hk : k.1 ≤ m
+    by_cases hk : k.val ≤ m
     · simp only [vBasis, hk, ↓reduceDIte]
-      exact hAU_perp _ (Submodule.subset_span ⟨⟨k.1, by omega⟩, rfl⟩) y hy.1.1
+      exact hAU_perp _ (Submodule.subset_span ⟨⟨k.val, by omega⟩, rfl⟩) y hy.1.1
     · simp only [vBasis, hk, ↓reduceDIte]
       exact LinearMap.mem_ker.mp
-        ((Submodule.mem_iInf _).mp hy.1.2 ⟨k.1 - (m + 1), by have := k.isLt; simp at this; omega⟩)
+        ((Submodule.mem_iInf _).mp hy.1.2 ⟨k.val - (m + 1), by have := k.isLt; simp at this; omega⟩)
   have horthB : ∀ x ∈ K₁, ∀ y ∈ W, B x y = 0 := by
     intro x hx y hy
     refine Submodule.span_induction ?_ (by simp) (fun a b _ _ ha hb ↦ by simp [ha, hb])
       (fun r a _ ha ↦ by simp [ha]) hx
     rintro _ ⟨k, rfl⟩
-    by_cases hk : k.1 ≤ m
+    by_cases hk : k.val ≤ m
     · simp only [vBasis, hk, ↓reduceDIte]
-      exact hBU_perp _ (Submodule.subset_span ⟨⟨k.1, by omega⟩, rfl⟩) y hy.1.1
+      exact hBU_perp _ (Submodule.subset_span ⟨⟨k.val, by omega⟩, rfl⟩) y hy.1.1
     · simp only [vBasis, hk, ↓reduceDIte]
-      set j := k.1 - (m + 1)
+      set j := k.val - (m + 1)
       have hj : j < m := by have := k.isLt; simp at this; omega
       by_cases hlast : j = m - 1
       · have hEq : (⟨j, hj⟩ : Fin m) = ⟨m - 1, by omega⟩ := Fin.ext hlast
         rw [hEq]
         exact LinearMap.mem_ker.mp hy.2
       · have hlt : j < m - 1 := by omega
-        rw [show (⟨j, hj⟩ : Fin m) = ⟨(⟨j, hlt⟩ : Fin (m - 1)).1, by omega⟩ from rfl,
+        rw [show (⟨j, hj⟩ : Fin m) = ⟨(⟨j, hlt⟩ : Fin (m - 1)).val, by omega⟩ from rfl,
           hw''_chain_all ⟨j, hlt⟩]
         exact LinearMap.mem_ker.mp ((Submodule.mem_iInf _).mp hy.1.2 ⟨j + 1, by omega⟩)
   have hv_li : LinearIndependent K vBasis := by
     rw [Fintype.linearIndependent_iff]
     intro d hd
-    have hA_u : ∀ i : Fin m, d ⟨m + 1 + i.1, by simp only [dim_kronecker]; omega⟩ = 0 := by
+    have hA_u : ∀ i : Fin m, d ⟨m + 1 + i.val, by simp only [dim_kronecker]; omega⟩ = 0 := by
       intro i
       have h := congrArg (φ i) hd
       rw [map_sum, map_zero] at h
-      rw [Finset.sum_eq_single ⟨m + 1 + i.1, by simp only [dim_kronecker]; omega⟩] at h
-      · simp only [vBasis, show ¬(m + 1 + i.1 ≤ m) by omega, ↓reduceDIte,
+      rw [Finset.sum_eq_single ⟨m + 1 + i.val, by simp only [dim_kronecker]; omega⟩] at h
+      · simp only [vBasis, show ¬(m + 1 + i.val ≤ m) by omega, ↓reduceDIte,
           Nat.add_sub_cancel_left, map_smul, smul_eq_mul,
           show φ i (w'' i) = 1 from by simpa using hw''_dual i i, mul_one] at h
         exact h
       · intro k _ hne
-        by_cases hk : k.1 ≤ m
-        · simp [vBasis, hk, show φ i (u ⟨k.1, by omega⟩) = 0 from hAuu i.castSucc _]
+        by_cases hk : k.val ≤ m
+        · simp [vBasis, hk, show φ i (u ⟨k.val, by omega⟩) = 0 from hAuu i.castSucc _]
         · simp only [vBasis, hk, ↓reduceDIte, map_smul, smul_eq_mul]
-          have hne' : i ≠ ⟨k.1 - (m + 1), by have := k.isLt; simp at this; omega⟩ := fun heq ↦
+          have hne' : i ≠ ⟨k.val - (m + 1), by have := k.isLt; simp at this; omega⟩ := fun heq ↦
             hne (Fin.ext (by have h1 := congrArg Fin.val heq; dsimp only at h1 ⊢; omega))
-          have hφ0 : φ i (w'' ⟨k.1 - (m + 1), by have := k.isLt; simp at this; omega⟩) = 0 := by
+          have hφ0 : φ i (w'' ⟨k.val - (m + 1), by have := k.isLt; simp at this; omega⟩) = 0 := by
             change A (u i.castSucc)
-              (w'' ⟨k.1 - (m + 1), by have := k.isLt; simp at this; omega⟩) = 0
+              (w'' ⟨k.val - (m + 1), by have := k.isLt; simp at this; omega⟩) = 0
             rw [hw''_dual]; simp [hne']
           rw [hφ0, mul_zero]
       · intro h0; exact absurd (Finset.mem_univ _) h0
-    have hsumU : ∑ i : Fin (m + 1), d ⟨i.1, by simp only [dim_kronecker]; omega⟩ • u i = 0 := by
+    have hsumU : ∑ i : Fin (m + 1), d ⟨i.val, by simp only [dim_kronecker]; omega⟩ • u i = 0 := by
       rw [← hd]
       symm
       rw [← Finset.sum_filter_add_sum_filter_not Finset.univ
-        (fun k : Fin (kronecker m : SkewPencilBlock K).dim ↦ k.1 ≤ m)]
+        (fun k : Fin (kronecker m : SkewPencilBlock K).dim ↦ k.val ≤ m)]
       have hrest : ∑ k ∈ Finset.univ.filter
-          (fun k : Fin (kronecker m : SkewPencilBlock K).dim ↦ ¬k.1 ≤ m),
+          (fun k : Fin (kronecker m : SkewPencilBlock K).dim ↦ ¬k.val ≤ m),
           d k • vBasis k = 0 := by
         apply Finset.sum_eq_zero
         intro k hk
-        have hgt : ¬k.1 ≤ m := (Finset.mem_filter.mp hk).2
-        have hk' : k = ⟨m + 1 + (k.1 - (m + 1)), by have := k.isLt; simp at this; omega⟩ :=
+        have hgt : ¬k.val ≤ m := (Finset.mem_filter.mp hk).2
+        have hk' : k = ⟨m + 1 + (k.val - (m + 1)), by have := k.isLt; simp at this; omega⟩ :=
           by ext; simp; omega
-        rw [hk', hA_u ⟨k.1 - (m + 1), by have := k.isLt; simp at this; omega⟩, zero_smul]
+        rw [hk', hA_u ⟨k.val - (m + 1), by have := k.isLt; simp at this; omega⟩, zero_smul]
       rw [hrest, add_zero]
-      refine Finset.sum_bij (fun k hk ↦ ⟨k.1, by have := (Finset.mem_filter.mp hk).2; omega⟩)
+      refine Finset.sum_bij (fun k hk ↦ ⟨k.val, by have := (Finset.mem_filter.mp hk).2; omega⟩)
         (fun _ _ ↦ Finset.mem_univ _)
         (fun k₁ _ k₂ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-        (fun i _ ↦ ⟨⟨i.1, by simp only [dim_kronecker]; omega⟩,
+        (fun i _ ↦ ⟨⟨i.val, by simp only [dim_kronecker]; omega⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp only; omega⟩, by ext; simp⟩)
         (fun k hk ↦ by
-          have hle : k.1 ≤ m := (Finset.mem_filter.mp hk).2
+          have hle : k.val ≤ m := (Finset.mem_filter.mp hk).2
           simp [vBasis, hle])
     have hu_zero := Fintype.linearIndependent_iff.mp hu_li
-      (fun i ↦ d ⟨i.1, by simp only [dim_kronecker]; omega⟩) hsumU
+      (fun i ↦ d ⟨i.val, by simp only [dim_kronecker]; omega⟩) hsumU
     intro k
-    by_cases hk : k.1 ≤ m
-    · exact hu_zero ⟨k.1, by omega⟩
-    · have hk' : k = ⟨m + 1 + (k.1 - (m + 1)), by have := k.isLt; simp at this; omega⟩ :=
+    by_cases hk : k.val ≤ m
+    · exact hu_zero ⟨k.val, by omega⟩
+    · have hk' : k = ⟨m + 1 + (k.val - (m + 1)), by have := k.isLt; simp at this; omega⟩ :=
         by ext; simp; omega
       rw [hk']
-      exact hA_u ⟨k.1 - (m + 1), by have := k.isLt; simp at this; omega⟩
+      exact hA_u ⟨k.val - (m + 1), by have := k.isLt; simp at this; omega⟩
   have hvA : ∀ i j : Fin (kronecker m : SkewPencilBlock K).dim,
       A (vBasis i) (vBasis j) = (kronecker m : SkewPencilBlock K).matA i j := by
     intro i j
     simp only [kronecker_matA_apply]
-    by_cases hi : i.1 ≤ m <;> by_cases hj : j.1 ≤ m
-    · have h1 : ¬(i.1 < m ∧ j.1 = m + 1 + i.1) := by omega
-      have h2 : ¬(j.1 < m ∧ i.1 = m + 1 + j.1) := by omega
+    by_cases hi : i.val ≤ m <;> by_cases hj : j.val ≤ m
+    · have h1 : ¬(i.val < m ∧ j.val = m + 1 + i.val) := by omega
+      have h2 : ¬(j.val < m ∧ i.val = m + 1 + j.val) := by omega
       simp [vBasis, hi, hj, h1, h2, hAuu]
-    · have h2 : ¬(j.1 < m ∧ i.1 = m + 1 + j.1) := by omega
+    · have h2 : ¬(j.val < m ∧ i.val = m + 1 + j.val) := by omega
       simp only [vBasis, hi, hj, ↓reduceDIte, h2, ↓reduceIte]
-      by_cases hilt : i.1 < m
-      · have hEq : A (u ⟨i.1, by omega⟩)
-            (w'' ⟨j.1 - (m + 1), by have := j.isLt; simp at this; omega⟩) =
-            A (u (⟨i.1, hilt⟩ : Fin m).castSucc)
-              (w'' ⟨j.1 - (m + 1), by have := j.isLt; simp at this; omega⟩) := rfl
+      by_cases hilt : i.val < m
+      · have hEq : A (u ⟨i.val, by omega⟩)
+            (w'' ⟨j.val - (m + 1), by have := j.isLt; simp at this; omega⟩) =
+            A (u (⟨i.val, hilt⟩ : Fin m).castSucc)
+              (w'' ⟨j.val - (m + 1), by have := j.isLt; simp at this; omega⟩) := rfl
         rw [hEq, hw''_dual]
-        have hiff : (⟨i.1, hilt⟩ : Fin m) =
-            ⟨j.1 - (m + 1), by have := j.isLt; simp at this; omega⟩ ↔
-            i.1 < m ∧ j.1 = m + 1 + i.1 := by
+        have hiff : (⟨i.val, hilt⟩ : Fin m) =
+            ⟨j.val - (m + 1), by have := j.isLt; simp at this; omega⟩ ↔
+            i.val < m ∧ j.val = m + 1 + i.val := by
           simp only [Fin.ext_iff, hilt, true_and]
           omega
         simp [hiff]
-      · have hiEq : (⟨i.1, by omega⟩ : Fin (m + 1)) = ⟨m, Nat.lt_succ_self m⟩ :=
+      · have hiEq : (⟨i.val, by omega⟩ : Fin (m + 1)) = ⟨m, Nat.lt_succ_self m⟩ :=
           Fin.ext (by dsimp only; omega)
         simp [hiEq, hAum, hilt]
-    · have h1 : ¬(i.1 < m ∧ j.1 = m + 1 + i.1) := by omega
+    · have h1 : ¬(i.val < m ∧ j.val = m + 1 + i.val) := by omega
       simp only [vBasis, hi, hj, ↓reduceDIte, h1, ↓reduceIte]
       rw [isAlt_swap hA]
-      by_cases hjlt : j.1 < m
-      · have hEq : A (u ⟨j.1, by omega⟩)
-            (w'' ⟨i.1 - (m + 1), by have := i.isLt; simp at this; omega⟩) =
-            A (u (⟨j.1, hjlt⟩ : Fin m).castSucc)
-              (w'' ⟨i.1 - (m + 1), by have := i.isLt; simp at this; omega⟩) := rfl
+      by_cases hjlt : j.val < m
+      · have hEq : A (u ⟨j.val, by omega⟩)
+            (w'' ⟨i.val - (m + 1), by have := i.isLt; simp at this; omega⟩) =
+            A (u (⟨j.val, hjlt⟩ : Fin m).castSucc)
+              (w'' ⟨i.val - (m + 1), by have := i.isLt; simp at this; omega⟩) := rfl
         rw [hEq, hw''_dual]
-        have hiff : (⟨j.1, hjlt⟩ : Fin m) =
-            ⟨i.1 - (m + 1), by have := i.isLt; simp at this; omega⟩ ↔
-            j.1 < m ∧ i.1 = m + 1 + j.1 := by
+        have hiff : (⟨j.val, hjlt⟩ : Fin m) =
+            ⟨i.val - (m + 1), by have := i.isLt; simp at this; omega⟩ ↔
+            j.val < m ∧ i.val = m + 1 + j.val := by
           simp only [Fin.ext_iff, hjlt, true_and]
           omega
-        by_cases hc : j.1 < m ∧ i.1 = m + 1 + j.1
+        by_cases hc : j.val < m ∧ i.val = m + 1 + j.val
         · simp [hiff.mpr hc, hc]
-        · simp [show ¬(⟨j.1, hjlt⟩ : Fin m) =
-            ⟨i.1 - (m + 1), by have := i.isLt; simp at this; omega⟩ from fun h ↦ hc (hiff.mp h), hc]
-      · have hjEq : (⟨j.1, by omega⟩ : Fin (m + 1)) = ⟨m, Nat.lt_succ_self m⟩ :=
+        · simp [hiff.not.mpr hc, hc]
+      · have hjEq : (⟨j.val, by omega⟩ : Fin (m + 1)) = ⟨m, Nat.lt_succ_self m⟩ :=
           Fin.ext (by dsimp only; omega)
         simp [hjEq, hAum, hjlt]
-    · have h1 : ¬(i.1 < m ∧ j.1 = m + 1 + i.1) := by omega
-      have h2 : ¬(j.1 < m ∧ i.1 = m + 1 + j.1) := by omega
+    · have h1 : ¬(i.val < m ∧ j.val = m + 1 + i.val) := by omega
+      have h2 : ¬(j.val < m ∧ i.val = m + 1 + j.val) := by omega
       simp [vBasis, hi, hj, h1, h2, hw''_isoA]
   have hvB : ∀ i j : Fin (kronecker m : SkewPencilBlock K).dim,
       B (vBasis i) (vBasis j) = (kronecker m : SkewPencilBlock K).matB i j := by
     intro i j
     simp only [kronecker_matB_apply]
-    by_cases hi : i.1 ≤ m <;> by_cases hj : j.1 ≤ m
-    · have h1 : ¬(0 < i.1 ∧ j.1 + 1 = m + 1 + i.1) := by omega
-      have h2 : ¬(0 < j.1 ∧ i.1 + 1 = m + 1 + j.1) := by omega
+    by_cases hi : i.val ≤ m <;> by_cases hj : j.val ≤ m
+    · have h1 : ¬(0 < i.val ∧ j.val + 1 = m + 1 + i.val) := by omega
+      have h2 : ¬(0 < j.val ∧ i.val + 1 = m + 1 + j.val) := by omega
       simp [vBasis, hi, hj, h1, h2, hBuu]
     · simp only [vBasis, hi, hj, ↓reduceDIte, false_and, and_false, ↓reduceIte, true_and]
-      by_cases hipos : 0 < i.1
-      · have hEq : (⟨i.1, by omega⟩ : Fin (m + 1)) = (⟨i.1 - 1, by omega⟩ : Fin m).succ := by
+      by_cases hipos : 0 < i.val
+      · have hEq : (⟨i.val, by omega⟩ : Fin (m + 1)) = (⟨i.val - 1, by omega⟩ : Fin m).succ := by
           ext; simp; omega
         rw [hEq, hBu_w'']
-        have hiff : (⟨i.1 - 1, by omega⟩ : Fin m) =
-            ⟨j.1 - (m + 1), by have := j.isLt; simp at this; omega⟩ ↔
-            0 < i.1 ∧ j.1 + 1 = m + 1 + i.1 := by
+        have hiff : (⟨i.val - 1, by omega⟩ : Fin m) =
+            ⟨j.val - (m + 1), by have := j.isLt; simp at this; omega⟩ ↔
+            0 < i.val ∧ j.val + 1 = m + 1 + i.val := by
           simp only [Fin.ext_iff, hipos, true_and]
           omega
         simp [hiff]
-      · have hi0 : (⟨i.1, by omega⟩ : Fin (m + 1)) = 0 :=
+      · have hi0 : (⟨i.val, by omega⟩ : Fin (m + 1)) = 0 :=
           Fin.ext (by simp only [Fin.val_zero]; omega)
         simp [hi0, hBu0, hipos]
     · simp only [vBasis, hi, hj, ↓reduceDIte, false_and, and_false, ↓reduceIte, true_and]
       rw [isAlt_swap hB]
-      by_cases hjpos : 0 < j.1
-      · have hEq : (⟨j.1, by omega⟩ : Fin (m + 1)) = (⟨j.1 - 1, by omega⟩ : Fin m).succ := by
+      by_cases hjpos : 0 < j.val
+      · have hEq : (⟨j.val, by omega⟩ : Fin (m + 1)) = (⟨j.val - 1, by omega⟩ : Fin m).succ := by
           ext; simp; omega
         rw [hEq, hBu_w'']
-        have hiff : (⟨j.1 - 1, by omega⟩ : Fin m) =
-            ⟨i.1 - (m + 1), by have := i.isLt; simp at this; omega⟩ ↔
-            0 < j.1 ∧ i.1 + 1 = m + 1 + j.1 := by
+        have hiff : (⟨j.val - 1, by omega⟩ : Fin m) =
+            ⟨i.val - (m + 1), by have := i.isLt; simp at this; omega⟩ ↔
+            0 < j.val ∧ i.val + 1 = m + 1 + j.val := by
           simp only [Fin.ext_iff, hjpos, true_and]
           omega
-        by_cases hc : 0 < j.1 ∧ i.1 + 1 = m + 1 + j.1
+        by_cases hc : 0 < j.val ∧ i.val + 1 = m + 1 + j.val
         · simp [hiff.mpr hc, hc]
-        · simp [show ¬(⟨j.1 - 1, by omega⟩ : Fin m) =
-            ⟨i.1 - (m + 1), by have := i.isLt; simp at this; omega⟩ from fun h ↦ hc (hiff.mp h), hc]
-      · have hj0 : (⟨j.1, by omega⟩ : Fin (m + 1)) = 0 :=
+        · simp [hiff.not.mpr hc, hc]
+      · have hj0 : (⟨j.val, by omega⟩ : Fin (m + 1)) = 0 :=
           Fin.ext (by simp only [Fin.val_zero]; omega)
         simp [hj0, hBu0, hjpos]
     · simp [vBasis, hi, hj, hw''_isoB]
   let fW : W →ₗ[K] Vbar :=
-    { toFun := fun x ↦ q ⟨(x : V), x.2.1.1⟩
+    { toFun := fun x ↦ q ⟨(x : V), x.property.1.1⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hfW_bij : Function.Bijective fW := by
@@ -1409,11 +1408,11 @@ theorem step_m_pos_assemble
         refine Submodule.span_le.mpr ?_ hmemU
         rintro _ ⟨i, rfl⟩
         exact Submodule.subset_span
-          ⟨⟨i.1, by simp only [dim_kronecker]; omega⟩, by simp [vBasis, show i.1 ≤ m by omega]⟩
+          ⟨⟨i.val, by simp only [dim_kronecker]; omega⟩, by simp [vBasis, show i.val ≤ m by omega]⟩
       have h0 : ((x₁ - x₂ : W) : V) = 0 := by
         have hd := hcompl.disjoint
         rw [disjoint_iff, Submodule.eq_bot_iff] at hd
-        exact hd _ ⟨hmemK₁, (x₁ - x₂).2⟩
+        exact hd _ ⟨hmemK₁, (x₁ - x₂).property⟩
       exact sub_eq_zero.mp (Subtype.ext h0)
     · intro zbar
       obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective U' zbar
@@ -1421,7 +1420,7 @@ theorem step_m_pos_assemble
       change q ⟨(x : V) - π (x : V), _⟩ = q x
       have hπU : π (x : V) ∈ U := by
         have hφ0 : ∀ j : Fin m, φ j (x : V) = 0 := fun j ↦
-          LinearMap.mem_ker.mp ((Submodule.mem_iInf _).mp x.2 j)
+          LinearMap.mem_ker.mp ((Submodule.mem_iInf _).mp x.property j)
         simp only [π, LinearMap.coe_mk, AddHom.coe_mk, hφ0, zero_smul, Finset.sum_const_zero,
           add_zero]
         exact Submodule.add_mem _
@@ -1432,8 +1431,8 @@ theorem step_m_pos_assemble
         x - ⟨π (x : V), hU_le_Uperp hπU⟩ by ext; rfl, map_sub, hq0, sub_zero]
   let eWbar : SkewPencilEquiv (A.restrict W) (B.restrict W) Abar Bbar :=
     { toLinearEquiv := LinearEquiv.ofBijective fW hfW_bij
-      map_first' := fun x y ↦ hAbar_apply ⟨x, x.2.1.1⟩ ⟨y, y.2.1.1⟩
-      map_second' := fun x y ↦ hBbar_apply ⟨x, x.2.1.1⟩ ⟨y, y.2.1.1⟩ }
+      map_first' := fun x y ↦ hAbar_apply ⟨x, x.property.1.1⟩ ⟨y, y.property.1.1⟩
+      map_second' := fun x y ↦ hBbar_apply ⟨x, x.property.1.1⟩ ⟨y, y.property.1.1⟩ }
   refine ⟨kronecker m :: blocks', ?_, ⟨?_⟩⟩
   · intro b hb
     rcases List.mem_cons.mp hb with rfl | hb'

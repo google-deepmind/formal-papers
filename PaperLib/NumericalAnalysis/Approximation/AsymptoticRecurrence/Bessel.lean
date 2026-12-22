@@ -44,6 +44,8 @@ and spherical half-integer orders `ν = ±1 / 2`, zero step `d = 0`, and negativ
   doi:10.1017/cbo9780511546815.
 * [W. Gautschi, *Computational Aspects of Three-Term Recurrence Relations*][gautschi1967] (1967),
   SIAM Rev. 9, 24–82, doi:10.1137/1009002.
+* David Levin, *Behaviour Preserving Extensions of Univariate and Bivariate Functions*,
+  arXiv:2410.09423 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -361,7 +363,7 @@ theorem isLevinSidiSeq_besselJ_of_pos (ν : ℝ) {d : ℝ} (hd : 0 < d) :
               Real.pi / 4 : ℝ) : ℂ) =
               ((m * k : ℕ) : ℂ) * ((Real.pi : ℂ) * Complex.I) +
                 (-Complex.I * ((ν * Real.pi / 2 + Real.pi / 4 : ℝ) : ℂ)) by push_cast; ring,
-            Complex.exp_add, Complex.exp_nat_mul, Complex.exp_pi_mul_I]
+            Complex.exp_add, Complex.exp_natCast_mul, Complex.exp_pi_mul_I]
           push_cast
           rfl
         rw [hexp, mul_assoc, Complex.re_ofReal_mul]

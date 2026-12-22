@@ -33,6 +33,11 @@ theorem:
 * `MeasureTheory.not_isHilbertFrame_closedBall_two_pi_lattice_finOne`.
 * `MeasureTheory.not_isHilbertFrame_closedBall_four_pi_div_two_lattice_finOne`.
 * `MeasureTheory.not_isHilbertFrame_closedBall_inv_natSucc_union_lattice_finOne`.
+
+## References
+
+* Benjamin Aaron Bailey, *Sampling and Recovery of Multidimensional Bandlimited Functions via
+  Frames*, arXiv:1009.2043 (2010) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -147,7 +152,7 @@ theorem beurling_lattice_subtype_witness {d : ℕ} (hd : 0 < d) :
           (fun x : Λ ↦
             expBasisLp E
               (ne_top_of_le_ne_top (volume_closedBall_ne_top d 0 1) (measure_mono hE_sub))
-              ((2 * Real.pi)⁻¹ • x.1)) A B := by
+              ((2 * Real.pi)⁻¹ • x.val)) A B := by
   intro Λ
   obtain ⟨hsep, hcov, hframe⟩ := beurling_lattice_witness hd
   refine ⟨hsep, hcov, fun {E} hE_meas hE_sub ↦ ?_⟩
@@ -162,7 +167,7 @@ theorem beurling_lattice_subtype_witness {d : ℕ} (hd : 0 < d) :
     (v := fun x : Λ ↦
       expBasisLp E
         (ne_top_of_le_ne_top (volume_closedBall_ne_top d 0 1) (measure_mono hE_sub))
-        ((2 * Real.pi)⁻¹ • x.1)) σ).mp ?_⟩
+        ((2 * Real.pi)⁻¹ • x.val)) σ).mp ?_⟩
   exact hf
 
 end PositiveLatticeWitness
@@ -336,7 +341,7 @@ theorem not_isHilbertFrame_closedBall_two_pi_lattice_finOne :
     ∀ A B : ℝ, ¬ InnerProductSpace.IsHilbertFrame ℂ
       (fun x : Λ ↦
         expBasisLp (Metric.closedBall (0 : EuclideanSpace ℝ (Fin 1)) 1)
-          (volume_closedBall_ne_top 1 0 1) ((2 * Real.pi)⁻¹ • x.1)) A B := by
+          (volume_closedBall_ne_top 1 0 1) ((2 * Real.pi)⁻¹ • x.val)) A B := by
   intro Λ
   have hΛ_eq : Λ = (2 * Real.pi) • Set.range (zLatticeVec (d := 1)) := by
     rw [← range_zLatticeVec_finOne_eq]
@@ -371,7 +376,7 @@ theorem not_isHilbertFrame_closedBall_two_pi_lattice_finOne :
     linarith
   refine ⟨hsep, hno_cov, fun A B ↦ ?_⟩
   refine not_isHilbertFrame_closedBall_of_div_lattice (r := 1) zero_lt_one (fun x ↦ ?_) A B
-  obtain ⟨n, hn⟩ := x.2
+  obtain ⟨n, hn⟩ := x.property
   refine ⟨n, ?_⟩
   rw [← hn, PiLp.smul_apply, PiLp.smul_apply, zLatticeVec_apply, smul_eq_mul, smul_eq_mul,
     div_one, ← mul_assoc, inv_mul_cancel₀ (by positivity), one_mul]
@@ -387,7 +392,7 @@ theorem not_isHilbertFrame_closedBall_four_pi_div_two_lattice_finOne :
     ∀ A B : ℝ, ¬ InnerProductSpace.IsHilbertFrame ℂ
       (fun x : Λ ↦
         expBasisLp (Metric.closedBall (0 : EuclideanSpace ℝ (Fin 1)) 4)
-          (volume_closedBall_ne_top 1 0 4) ((2 * Real.pi)⁻¹ • x.1)) A B := by
+          (volume_closedBall_ne_top 1 0 4) ((2 * Real.pi)⁻¹ • x.val)) A B := by
   intro Λ
   have hΛ_eq : Λ = (Real.pi / 2) • Set.range (zLatticeVec (d := 1)) := by
     rw [← range_zLatticeVec_finOne_eq]
@@ -411,7 +416,7 @@ theorem not_isHilbertFrame_closedBall_four_pi_div_two_lattice_finOne :
     exact hnorm ▸ hscaled
   refine ⟨hsep, hcov, fun A B ↦ ?_⟩
   refine not_isHilbertFrame_closedBall_of_div_lattice (r := 4) (by norm_num) (fun x ↦ ?_) A B
-  obtain ⟨n, hn⟩ := x.2
+  obtain ⟨n, hn⟩ := x.property
   refine ⟨n, ?_⟩
   rw [← hn, PiLp.smul_apply, PiLp.smul_apply, zLatticeVec_apply, smul_eq_mul, smul_eq_mul]
   field_simp [Real.pi_ne_zero]
@@ -430,7 +435,7 @@ theorem not_isHilbertFrame_closedBall_inv_natSucc_union_lattice_finOne :
     ∀ A B : ℝ, ¬ InnerProductSpace.IsHilbertFrame ℂ
       (fun x : Λ ↦
         expBasisLp (Metric.closedBall (0 : EuclideanSpace ℝ (Fin 1)) 1)
-          (volume_closedBall_ne_top 1 0 1) ((2 * Real.pi)⁻¹ • x.1)) A B := by
+          (volume_closedBall_ne_top 1 0 1) ((2 * Real.pi)⁻¹ • x.val)) A B := by
   intro Λ
   let Λ₂ : Set (EuclideanSpace ℝ (Fin 1)) :=
     Set.range (fun n : ℤ ↦ (Real.pi / 4) • zLatticeVec (d := 1) (fun _ ↦ n))
@@ -487,15 +492,15 @@ theorem not_isHilbertFrame_closedBall_inv_natSucc_union_lattice_finOne :
   let seq : ℕ → Λ := fun k ↦ ⟨WithLp.toLp 2 (fun _ : Fin 1 ↦ (k + 1 : ℝ)⁻¹), Or.inl ⟨k, rfl⟩⟩
   have hseq_inj : Function.Injective seq := by
     intro m n hmn
-    have h0 := congrArg (fun z : Λ ↦ z.1 0) hmn
+    have h0 := congrArg (fun z : Λ ↦ z.val 0) hmn
     have heq : ((m : ℝ) + 1)⁻¹ = ((n : ℝ) + 1)⁻¹ := by
       simpa [seq] using h0
     exact_mod_cast add_right_cancel (inv_injective heq)
   have hsum : Summable (fun k : ℕ ↦
-      ‖⟪expBasisLp E hE_vol ((2 * Real.pi)⁻¹ • (seq k).1), f⟫_ℂ‖ ^ 2) :=
+      ‖⟪expBasisLp E hE_vol ((2 * Real.pi)⁻¹ • (seq k).val), f⟫_ℂ‖ ^ 2) :=
     (hf.isBesselFamily.summable f).comp_injective hseq_inj
   have hlim_zero : Tendsto (fun k : ℕ ↦
-      ‖⟪expBasisLp E hE_vol ((2 * Real.pi)⁻¹ • (seq k).1), f⟫_ℂ‖ ^ 2) atTop (𝓝 0) :=
+      ‖⟪expBasisLp E hE_vol ((2 * Real.pi)⁻¹ • (seq k).val), f⟫_ℂ‖ ^ 2) atTop (𝓝 0) :=
     hsum.tendsto_atTop_zero
   have hinner_fourier : ∀ ξ : EuclideanSpace ℝ (Fin 1),
       ⟪expBasisLp E hE_vol ξ, f⟫_ℂ = fourierMeasure (volume.restrict E) ξ := fun ξ ↦ by
@@ -508,7 +513,7 @@ theorem not_isHilbertFrame_closedBall_inv_natSucc_union_lattice_finOne :
       ae_restrict_mem measurableSet_closedBall] with t h_exp h_ind htE
     rw [h_exp, h_ind, Set.indicator_of_mem htE, RCLike.inner_apply, one_mul,
       ← Complex.star_def, star_expBasisFun, expBasisFun_def, neg_neg]
-  have hseq_lim : Tendsto (fun k : ℕ ↦ (2 * Real.pi)⁻¹ • (seq k).1) atTop (𝓝 0) := by
+  have hseq_lim : Tendsto (fun k : ℕ ↦ (2 * Real.pi)⁻¹ • (seq k).val) atTop (𝓝 0) := by
     rw [Metric.tendsto_atTop]
     intro ε hε
     obtain ⟨K, hK⟩ := exists_nat_one_div_lt (mul_pos hε (by positivity : 0 < 2 * Real.pi))
@@ -519,7 +524,7 @@ theorem not_isHilbertFrame_closedBall_inv_natSucc_union_lattice_finOne :
       refine (inv_le_inv₀ (by positivity) (by positivity)).mpr ?_
       exact_mod_cast Nat.add_le_add_right hn 1
     have hlt_prod : (K + 1 : ℝ)⁻¹ < ε * (2 * Real.pi) := by simpa [one_div] using hK
-    have h0_eq : |(seq n).1 0| = (n + 1 : ℝ)⁻¹ := abs_of_pos hinv_pos
+    have h0_eq : |(seq n).val 0| = (n + 1 : ℝ)⁻¹ := abs_of_pos hinv_pos
     rw [h0_eq]
     calc
       (2 * Real.pi)⁻¹ * (n + 1 : ℝ)⁻¹ ≤ (2 * Real.pi)⁻¹ * (K + 1 : ℝ)⁻¹ :=
@@ -530,7 +535,7 @@ theorem not_isHilbertFrame_closedBall_inv_natSucc_union_lattice_finOne :
       ‖fourierMeasure (volume.restrict E) ξ‖ ^ 2) :=
     ((continuous_fourierMeasure (volume.restrict E)).norm).pow 2
   have hlim_vol : Tendsto (fun k : ℕ ↦
-      ‖⟪expBasisLp E hE_vol ((2 * Real.pi)⁻¹ • (seq k).1), f⟫_ℂ‖ ^ 2)
+      ‖⟪expBasisLp E hE_vol ((2 * Real.pi)⁻¹ • (seq k).val), f⟫_ℂ‖ ^ 2)
       atTop (𝓝 ((volume E).toReal ^ 2)) := by
     simp_rw [hinner_fourier]
     have h0 : ‖fourierMeasure (volume.restrict E) 0‖ ^ 2 = (volume E).toReal ^ 2 := by

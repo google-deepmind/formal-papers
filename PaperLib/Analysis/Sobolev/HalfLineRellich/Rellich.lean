@@ -39,6 +39,8 @@ two-parameter weighted Rellich equalities and sharp inequalities on $(0, \infty)
   Differential Equations **45** (2012), 147--164, DOI: 10.1007/s00526-011-0454-3.
 - I. Kombe and M. Özaydin, *Improved Hardy and Rellich inequalities on Riemannian manifolds*,
   Trans. Amer. Math. Soc. **361** (2009), 6191--6203, DOI: 10.1090/s0002-9947-09-04642-x.
+* Yi C. Huang, Fuping Shi, *Rellich type inequalities on the half line in the framework of
+  equalities*, arXiv:2304.01061 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

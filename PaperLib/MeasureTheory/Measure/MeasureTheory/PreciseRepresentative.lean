@@ -61,6 +61,8 @@ Lebesgue points against arbitrary nonnegative $L^1$ kernels.
   `doi:10.1017/cbo9780511623813`.
 * J. Heinonen, *Lectures on Analysis on Metric Spaces*, Springer, 2001,
   `doi:10.1007/978-1-4613-0131-8`.
+* Gunther Uhlmann, Philipp Zimmermann, *Fractional Calderón problem with
+  $L^{\infty}$-conductivities*, arXiv:2610.17524 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

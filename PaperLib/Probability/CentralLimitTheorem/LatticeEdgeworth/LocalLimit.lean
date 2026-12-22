@@ -31,6 +31,11 @@ remainder for standardized independent identically distributed lattice random va
   quantitative form of the `o(n ^ (-(s - 1) / 2))` remainder.
 * `ProbabilityTheory.rademacherMeasure_edgeworth_localCLT_witness`: concrete `[Nontrivial]`
   order-`3` Edgeworth local CLT witness on `TauCeti.Probability.rademacherMeasure`.
+
+## References
+
+* Zhen Fu, Jiange Li, *Central limit theorem in Rényi divergence for lattice random variables*,
+  arXiv:2608.16144 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

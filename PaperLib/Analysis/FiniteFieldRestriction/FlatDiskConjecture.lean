@@ -39,6 +39,11 @@ $\mathbb{F}_3$ witnesses on $V_2 \subseteq \mathbb{F}_3^4$.
 * `FiniteFieldRestriction.card_flatDiskFinset_zmod3`,
   `FiniteFieldRestriction.extensionBestConst_flatDiskFinset_zmod3`: concrete non-degeneracy
   witnesses on $V_2 \subseteq \mathbb{F}_3^4$ under standard Lean axioms.
+
+## References
+
+* Doowon Koh, *Restriction estimates for the flat disks over finite fields*, arXiv:2208.07784
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,10 +69,10 @@ theorem flatDiskLift_def {F : Type*} [CommSemiring F] {m : ℕ} (u v : Fin m →
 
 private lemma flatDiskLift_cast_first {F : Type*} [CommSemiring F] {m : ℕ}
     (u v : Fin m → F) (i : Fin m) :
-    flatDiskLift u v ⟨i.1, by omega⟩ = u i := by
+    flatDiskLift u v ⟨i.val, by omega⟩ = u i := by
   rw [flatDiskLift_def]
   dsimp only [Function.comp_apply]
-  have hcast : Fin.cast (by omega : 2 * (m + 1) = (m + 1) + (m + 1)) ⟨i.1, by omega⟩ =
+  have hcast : Fin.cast (by omega : 2 * (m + 1) = (m + 1) + (m + 1)) ⟨i.val, by omega⟩ =
       Fin.castAdd (m + 1) (Fin.castSucc i) := by ext; rfl
   rw [hcast, Fin.append_left, Fin.snoc_castSucc]
 
@@ -82,11 +87,11 @@ private lemma flatDiskLift_cast_mid {F : Type*} [CommSemiring F] {m : ℕ}
 
 private lemma flatDiskLift_cast_second {F : Type*} [CommSemiring F] {m : ℕ}
     (u v : Fin m → F) (i : Fin m) :
-    flatDiskLift u v ⟨(m + 1) + i.1, by omega⟩ = v i := by
+    flatDiskLift u v ⟨(m + 1) + i.val, by omega⟩ = v i := by
   rw [flatDiskLift_def]
   dsimp only [Function.comp_apply]
   have hcast :
-      Fin.cast (by omega : 2 * (m + 1) = (m + 1) + (m + 1)) ⟨(m + 1) + i.1, by omega⟩ =
+      Fin.cast (by omega : 2 * (m + 1) = (m + 1) + (m + 1)) ⟨(m + 1) + i.val, by omega⟩ =
         Fin.natAdd (m + 1) (Fin.castSucc i) := by ext; rfl
   rw [hcast, Fin.append_right, Fin.snoc_castSucc]
 
@@ -104,10 +109,10 @@ private lemma flatDiskLift_injective {F : Type*} [CommSemiring F] {m : ℕ} :
     Function.Injective (fun p : (Fin m → F) × (Fin m → F) ↦ flatDiskLift p.1 p.2) := by
   rintro ⟨u₁, v₁⟩ ⟨u₂, v₂⟩ h
   have hu : u₁ = u₂ := funext fun i ↦ by
-    have hi := congrFun h ⟨i.1, by omega⟩
+    have hi := congrFun h ⟨i.val, by omega⟩
     simpa [flatDiskLift_cast_first] using hi
   have hv : v₁ = v₂ := funext fun i ↦ by
-    have hi := congrFun h ⟨(m + 1) + i.1, by omega⟩
+    have hi := congrFun h ⟨(m + 1) + i.val, by omega⟩
     simpa [flatDiskLift_cast_second] using hi
   exact Prod.ext hu hv
 
@@ -128,9 +133,9 @@ def flatDiskFinset (F : Type*) [CommSemiring F] [Fintype F] [DecidableEq F] :
 @[simp] theorem mem_flatDiskFinset_succ_iff {F : Type*} [CommSemiring F] [Fintype F]
     [DecidableEq F] {m : ℕ} (x : Fin (2 * (m + 1)) → F) :
     x ∈ flatDiskFinset F (m + 1) ↔
-      x ⟨m, by omega⟩ = ∑ i : Fin m, x ⟨i.1, by omega⟩ ^ 2 ∧
+      x ⟨m, by omega⟩ = ∑ i : Fin m, x ⟨i.val, by omega⟩ ^ 2 ∧
         x ⟨2 * m + 1, by omega⟩ =
-          ∑ i : Fin m, x ⟨i.1, by omega⟩ * x ⟨(m + 1) + i.1, by omega⟩ := by
+          ∑ i : Fin m, x ⟨i.val, by omega⟩ * x ⟨(m + 1) + i.val, by omega⟩ := by
   simp only [flatDiskFinset, Finset.mem_image, Finset.mem_product, Finset.mem_univ, true_and,
     Prod.exists]
   constructor
@@ -140,11 +145,12 @@ def flatDiskFinset (F : Type*) [CommSemiring F] [Fintype F] [DecidableEq F] :
     · simp only [flatDiskLift_cast_last, flatDiskLift_cast_first, flatDiskLift_cast_second,
         dotProd_def]
   · rintro ⟨h₁, h₂⟩
-    refine ⟨fun i ↦ x ⟨i.1, by omega⟩, fun i ↦ x ⟨(m + 1) + i.1, by omega⟩, ?_⟩
+    refine ⟨fun i ↦ x ⟨i.val, by omega⟩, fun i ↦ x ⟨(m + 1) + i.val, by omega⟩, ?_⟩
     ext ⟨k, hk⟩
     by_cases hkm : k < m
     · simpa [hkm] using flatDiskLift_cast_first
-        (fun i : Fin m ↦ x ⟨i.1, by omega⟩) (fun i : Fin m ↦ x ⟨(m + 1) + i.1, by omega⟩) ⟨k, hkm⟩
+        (fun i : Fin m ↦ x ⟨i.val, by omega⟩) (fun i : Fin m ↦ x ⟨(m + 1) +
+            i.val, by omega⟩) ⟨k, hkm⟩
     · by_cases hk_eq : k = m
       · subst hk_eq
         rw [flatDiskLift_cast_mid, dotProd_def, h₁]
@@ -152,9 +158,9 @@ def flatDiskFinset (F : Type*) [CommSemiring F] [Fintype F] [DecidableEq F] :
       · have hk_gt : m + 1 ≤ k := by omega
         by_cases hk_lt : k < 2 * m + 1
         · let i : Fin m := ⟨k - (m + 1), by omega⟩
-          have hpos : (m + 1) + i.1 = k := by simp [i]; omega
+          have hpos : (m + 1) + i.val = k := by simp [i]; omega
           have heq := flatDiskLift_cast_second
-            (fun j : Fin m ↦ x ⟨j.1, by omega⟩) (fun j : Fin m ↦ x ⟨(m + 1) + j.1, by omega⟩) i
+            (fun j : Fin m ↦ x ⟨j.val, by omega⟩) (fun j : Fin m ↦ x ⟨(m + 1) + j.val, by omega⟩) i
           simpa [hpos] using heq
         · have hk_last : k = 2 * m + 1 := by omega
           subst hk_last
@@ -163,9 +169,9 @@ def flatDiskFinset (F : Type*) [CommSemiring F] [Fintype F] [DecidableEq F] :
 theorem mem_flatDiskFinset_iff {F : Type*} [CommSemiring F] [Fintype F] [DecidableEq F]
     {d : ℕ} (hd : 1 ≤ d) (x : Fin (2 * d) → F) :
     x ∈ flatDiskFinset F d ↔
-      x ⟨d - 1, by omega⟩ = ∑ i : Fin (d - 1), x ⟨i.1, by omega⟩ ^ 2 ∧
+      x ⟨d - 1, by omega⟩ = ∑ i : Fin (d - 1), x ⟨i.val, by omega⟩ ^ 2 ∧
         x ⟨2 * d - 1, by omega⟩ =
-          ∑ i : Fin (d - 1), x ⟨i.1, by omega⟩ * x ⟨d + i.1, by omega⟩ := by
+          ∑ i : Fin (d - 1), x ⟨i.val, by omega⟩ * x ⟨d + i.val, by omega⟩ := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : d ≠ 0)
   exact mem_flatDiskFinset_succ_iff (F := F) (m := m) x
 
@@ -361,7 +367,7 @@ private lemma flatDiskLift_zero_add {F : Type*} [CommSemiring F] {m : ℕ}
     flatDiskLift (0 : Fin m → F) (v₁ + v₂) = flatDiskLift 0 v₁ + flatDiskLift 0 v₂ := by
   ext ⟨k, hk⟩
   by_cases hkm : k < m
-  · have hk' : (⟨k, hk⟩ : Fin (2 * (m + 1))) = ⟨(⟨k, hkm⟩ : Fin m).1, by omega⟩ := rfl
+  · have hk' : (⟨k, hk⟩ : Fin (2 * (m + 1))) = ⟨(⟨k, hkm⟩ : Fin m).val, by omega⟩ := rfl
     rw [Pi.add_apply, hk', flatDiskLift_cast_first, flatDiskLift_cast_first,
       flatDiskLift_cast_first, Pi.zero_apply, add_zero]
   · by_cases hk_eq : k = m
@@ -370,8 +376,8 @@ private lemma flatDiskLift_zero_add {F : Type*} [CommSemiring F] {m : ℕ}
         dotProd_zero_left, add_zero]
     · by_cases hk_lt : k < 2 * m + 1
       · let i : Fin m := ⟨k - (m + 1), by omega⟩
-        have hpos : (m + 1) + i.1 = k := by simp [i]; omega
-        have hk' : (⟨k, hk⟩ : Fin (2 * (m + 1))) = ⟨(m + 1) + i.1, by omega⟩ := by
+        have hpos : (m + 1) + i.val = k := by simp [i]; omega
+        have hk' : (⟨k, hk⟩ : Fin (2 * (m + 1))) = ⟨(m + 1) + i.val, by omega⟩ := by
           ext; exact hpos.symm
         rw [Pi.add_apply, hk', flatDiskLift_cast_second, flatDiskLift_cast_second,
           flatDiskLift_cast_second, Pi.add_apply]
@@ -385,7 +391,7 @@ private lemma flatDiskLift_zero_smul {F : Type*} [CommSemiring F] {m : ℕ}
     flatDiskLift (0 : Fin m → F) (c • v) = c • flatDiskLift 0 v := by
   ext ⟨k, hk⟩
   by_cases hkm : k < m
-  · have hk' : (⟨k, hk⟩ : Fin (2 * (m + 1))) = ⟨(⟨k, hkm⟩ : Fin m).1, by omega⟩ := rfl
+  · have hk' : (⟨k, hk⟩ : Fin (2 * (m + 1))) = ⟨(⟨k, hkm⟩ : Fin m).val, by omega⟩ := rfl
     rw [Pi.smul_apply, smul_eq_mul, hk', flatDiskLift_cast_first, flatDiskLift_cast_first,
       Pi.zero_apply, mul_zero]
   · by_cases hk_eq : k = m
@@ -394,8 +400,8 @@ private lemma flatDiskLift_zero_smul {F : Type*} [CommSemiring F] {m : ℕ}
         dotProd_zero_left, mul_zero]
     · by_cases hk_lt : k < 2 * m + 1
       · let i : Fin m := ⟨k - (m + 1), by omega⟩
-        have hpos : (m + 1) + i.1 = k := by simp [i]; omega
-        have hk' : (⟨k, hk⟩ : Fin (2 * (m + 1))) = ⟨(m + 1) + i.1, by omega⟩ := by
+        have hpos : (m + 1) + i.val = k := by simp [i]; omega
+        have hk' : (⟨k, hk⟩ : Fin (2 * (m + 1))) = ⟨(m + 1) + i.val, by omega⟩ := by
           ext; exact hpos.symm
         rw [Pi.smul_apply, smul_eq_mul, hk', flatDiskLift_cast_second, flatDiskLift_cast_second,
           Pi.smul_apply, smul_eq_mul]
@@ -487,7 +493,7 @@ theorem necessary_conds_of_uniform_flatDisk_extensionBestConst {d : ℕ} (hd : 2
       exact ⟨0, v, rfl⟩
     · have hH_inj : Function.Injective (fun v : Fin m → ULift.{u} (ZMod q) ↦ flatDiskLift 0 v) :=
         fun v₁ v₂ h ↦ funext fun i ↦ by
-          have hi := congrFun h ⟨(m + 1) + i.1, by omega⟩
+          have hi := congrFun h ⟨(m + 1) + i.val, by omega⟩
           simpa [flatDiskLift_cast_second] using hi
       rw [Finset.card_image_of_injective _ hH_inj, Finset.card_univ, Fintype.card_fun,
         Fintype.card_fin, hq_card, Nat.cast_pow, ← Real.rpow_natCast]

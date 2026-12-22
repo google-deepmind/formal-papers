@@ -54,6 +54,11 @@ characterization `‖1 + (I * t) • T‖ - 1 = o(t)` at `t = 0`.
 * `NormedSpace.isHermitianOperator_diagPauliZ2`,
   `NormedSpace.not_isHermitianOperator_nilpotentShift2`: concrete witnesses on
   `EuclideanSpace ℂ (Fin 2)`.
+
+## References
+
+* Shiho Oi, *ISOMETRIES AND HERMITIAN OPERATORS ON SPACES OF VECTOR-VALUED LIPSCHITZ MAPS*,
+  arXiv:2106.11546 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -61,7 +61,7 @@ private lemma sum_neg_one_pow_eq_neg_weight (R : Type*) [Ring R]
 private lemma sum_neg_one_pow_of_splitEquiv (R : Type*) [Ring R]
     {Sall SL SR : Finset (Finset (Finset α))}
     (e : {C // C ∈ Sall} ≃ {L // L ∈ SL} × {K // K ∈ SR})
-    (hcard : ∀ p, #(e.symm p).1 + 1 = #p.1.1 + #p.2.1) :
+    (hcard : ∀ p, #(e.symm p).val + 1 = #p.1.val + #p.2.val) :
     ∑ C ∈ Sall, (-1 : R) ^ #C = -((∑ L ∈ SL, (-1 : R) ^ #L) * (∑ K ∈ SR, (-1 : R) ^ #K)) := by
   rw [← sum_attach Sall, ← sum_attach SL, ← sum_attach SR, sum_mul_sum, ← sum_product',
     ← sum_neg_distrib]
@@ -224,14 +224,16 @@ ascending order; its inverse maps `X : ↥C` to its rank `#(C.filter (· ⊂ X))
 noncomputable def chainOrderIsoFin (C : Finset (Finset α))
     (hc : IsChain (· ⊆ ·) (C : Set (Finset α))) : Fin #C ≃o ↥C := by
   let rank : ↥C → Fin #C := fun X ↦
-    ⟨#(C.filter (· ⊂ X.1)), card_lt_card (Finset.ssubset_iff_subset_ne.2 ⟨filter_subset _ _,
-      fun h ↦ (mem_filter.1 (Eq.mp (congrArg (X.1 ∈ ·) h.symm) X.2)).2.false⟩)⟩
+    ⟨#(C.filter (· ⊂ X.val)), card_lt_card (Finset.ssubset_iff_subset_ne.2 ⟨filter_subset _ _,
+      fun h ↦ (mem_filter.1 (Eq.mp (congrArg (X.val ∈ ·) h.symm) X.property)).2.false⟩)⟩
   have hstrict : StrictMono rank := fun X Y hXY ↦
     card_lt_card (Finset.ssubset_iff_subset_ne.2 ⟨fun _ hZ ↦
       mem_filter.2 ⟨(mem_filter.1 hZ).1, (mem_filter.1 hZ).2.trans hXY⟩, fun heq ↦
-      (mem_filter.1 (Eq.mp (congrArg (X.1 ∈ ·) heq.symm) (mem_filter.2 ⟨X.2, hXY⟩))).2.false⟩)
+      (mem_filter.1 (Eq.mp (congrArg (X.val ∈ ·) heq.symm)
+          (mem_filter.2 ⟨X.property, hXY⟩))).2.false⟩)
   have hrel : ∀ X Y : ↥C, rank X ≤ rank Y ↔ X ≤ Y := fun X Y ↦
-    ⟨fun hle ↦ if hXY : X = Y then hXY.le else (hc X.2 Y.2 (Subtype.coe_ne_coe.2 hXY)).elim id
+    ⟨fun hle ↦ if hXY : X =
+        Y then hXY.le else (hc X.property Y.property (Subtype.coe_ne_coe.2 hXY)).elim id
         fun h ↦ (hstrict (lt_of_le_of_ne (show Y ≤ X from h) (Ne.symm hXY))).not_ge hle |>.elim,
       fun hle ↦ (lt_or_eq_of_le hle).elim (fun h ↦ (hstrict h).le) (· ▸ le_rfl)⟩
   have hbij : Function.Bijective rank := (Fintype.bijective_iff_injective_and_card rank).2
@@ -240,15 +242,15 @@ noncomputable def chainOrderIsoFin (C : Finset (Finset α))
 
 @[simp] theorem chainOrderIsoFin_symm_val (C : Finset (Finset α))
     (hc : IsChain (· ⊆ ·) (C : Set (Finset α))) (X : ↥C) :
-    ((chainOrderIsoFin C hc).symm X : ℕ) = #(C.filter (· ⊂ X.1)) := by rfl
+    ((chainOrderIsoFin C hc).symm X : ℕ) = #(C.filter (· ⊂ X.val)) := by rfl
 
 /-- The strictly-ascending list of elements of a finite subset chain `C`, ordered by `· ⊂ ·`. -/
 noncomputable def chainList (C : Finset (Finset α))
     (hc : IsChain (· ⊆ ·) (C : Set (Finset α))) : List (Finset α) :=
-  List.ofFn fun i : Fin #C ↦ (chainOrderIsoFin C hc i).1
+  List.ofFn fun i : Fin #C ↦ (chainOrderIsoFin C hc i).val
 
 theorem chainList_def (C : Finset (Finset α)) (hc : IsChain (· ⊆ ·) (C : Set (Finset α))) :
-    chainList C hc = List.ofFn fun i : Fin #C ↦ (chainOrderIsoFin C hc i).1 := by rfl
+    chainList C hc = List.ofFn fun i : Fin #C ↦ (chainOrderIsoFin C hc i).val := by rfl
 
 @[simp] theorem chainList_length (C : Finset (Finset α))
     (hc : IsChain (· ⊆ ·) (C : Set (Finset α))) : (chainList C hc).length = #C := by
@@ -257,7 +259,7 @@ theorem chainList_def (C : Finset (Finset α)) (hc : IsChain (· ⊆ ·) (C : Se
 @[simp] theorem mem_chainList {C : Finset (Finset α)} (hc : IsChain (· ⊆ ·) (C : Set (Finset α)))
     {X : Finset α} : X ∈ chainList C hc ↔ X ∈ C := by
   rw [chainList_def, List.mem_ofFn]
-  exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (chainOrderIsoFin C hc i).2,
+  exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (chainOrderIsoFin C hc i).property,
     fun hX ↦ ⟨(chainOrderIsoFin C hc).symm ⟨X, hX⟩, by simp⟩⟩
 
 @[simp] theorem chainList_toFinset (C : Finset (Finset α))
@@ -531,11 +533,11 @@ noncomputable def orderedPartitionEquivChainsWithMinMem (x₀ : α) (S : Finset 
       (fun _ hYC hn ↦ (hn ((mem_chainList hc).2 hYC)).elim), chainList_toFinset]
 
 @[simp] theorem orderedPartitionEquivChainsWithMinMem_apply (x₀ : α) (S : Finset α) (L) :
-    (orderedPartitionEquivChainsWithMinMem x₀ S L).1 = prefixUnions L.1 := by
+    (orderedPartitionEquivChainsWithMinMem x₀ S L).val = prefixUnions L.val := by
   rcases L with ⟨L, ⟨_, _, _⟩, _⟩; rfl
 
 theorem card_orderedPartitionEquivChainsWithMinMem (x₀ : α) (S : Finset α) (L) :
-    #(orderedPartitionEquivChainsWithMinMem x₀ S L).1 = L.1.length := by
+    #(orderedPartitionEquivChainsWithMinMem x₀ S L).val = L.val.length := by
   rcases L with ⟨L, ⟨hne, hpw, _⟩, _⟩
   rw [orderedPartitionEquivChainsWithMinMem_apply, prefixUnions_def,
     List.toFinset_card_of_nodup ((pairwise_ssubset_prefixUnionsAux ∅ L hne hpw
@@ -560,15 +562,15 @@ private lemma isChain_image_mono {C : Finset (Finset α)} {f : Finset α → Fin
 `chainsFromTo ∅ (B \ A)` for $A \subseteq B$. -/
 def chainsFromToEquivEmptySdiff {A B : Finset α} (hAB : A ⊆ B) :
     {C // C ∈ chainsFromTo A B} ≃ {D // D ∈ chainsFromTo ∅ (B \ A)} where
-  toFun C := ⟨C.1.image (· \ A), by
-    rcases mem_chainsFromTo.1 C.2 with ⟨hsub, hc, hA, hB⟩
+  toFun C := ⟨C.val.image (· \ A), by
+    rcases mem_chainsFromTo.1 C.property with ⟨hsub, hc, hA, hB⟩
     refine mem_chainsFromTo.2 ⟨fun _ hY ↦ ?_,
       isChain_image_mono hc fun _ _ h ↦ sdiff_subset_sdiff h Subset.rfl,
       mem_image.2 ⟨A, hA, Finset.sdiff_self A⟩, mem_image.2 ⟨B, hB, rfl⟩⟩
     rcases mem_image.1 hY with ⟨X, hXC, rfl⟩
     exact ⟨empty_subset _, sdiff_subset_sdiff (hsub X hXC).2 Subset.rfl⟩⟩
-  invFun D := ⟨D.1.image (A ∪ ·), by
-    rcases mem_chainsFromTo.1 D.2 with ⟨hsub, hc, h0, hBA⟩
+  invFun D := ⟨D.val.image (A ∪ ·), by
+    rcases mem_chainsFromTo.1 D.property with ⟨hsub, hc, h0, hBA⟩
     refine mem_chainsFromTo.2 ⟨fun _ hX ↦ ?_,
       isChain_image_mono hc fun _ _ h ↦ union_subset_union Subset.rfl h,
       mem_image.2 ⟨∅, h0, union_empty A⟩, mem_image.2 ⟨B \ A, hBA, union_sdiff_of_subset hAB⟩⟩
@@ -577,26 +579,27 @@ def chainsFromToEquivEmptySdiff {A B : Finset α} (hAB : A ⊆ B) :
   left_inv C := Subtype.ext <| by
     dsimp only; rw [image_image]
     exact (image_congr fun X hX ↦ union_sdiff_of_subset
-      ((mem_chainsFromTo.1 C.2).1 X hX).1).trans image_id'
+      ((mem_chainsFromTo.1 C.property).1 X hX).1).trans image_id'
   right_inv D := Subtype.ext <| by
     dsimp only; rw [image_image]
     exact (image_congr fun Y hY ↦ union_sdiff_cancel_left
-      (disjoint_sdiff.mono_right ((mem_chainsFromTo.1 D.2).1 Y hY).2)).trans image_id'
+      (disjoint_sdiff.mono_right ((mem_chainsFromTo.1 D.property).1 Y hY).2)).trans image_id'
 
 @[simp] theorem chainsFromToEquivEmptySdiff_apply {A B : Finset α} (hAB : A ⊆ B)
-    (C : {C // C ∈ chainsFromTo A B}) : (chainsFromToEquivEmptySdiff hAB C).1 = C.1.image (· \ A) :=
+    (C : {C // C ∈ chainsFromTo A B}) : (chainsFromToEquivEmptySdiff hAB C).val =
+        C.val.image (· \ A) :=
   by rfl
 
 @[simp] theorem chainsFromToEquivEmptySdiff_symm_apply {A B : Finset α} (hAB : A ⊆ B)
     (D : {D // D ∈ chainsFromTo ∅ (B \ A)}) :
-    ((chainsFromToEquivEmptySdiff hAB).symm D).1 = D.1.image (A ∪ ·) := by rfl
+    ((chainsFromToEquivEmptySdiff hAB).symm D).val = D.val.image (A ∪ ·) := by rfl
 
 theorem card_chainsFromToEquivEmptySdiff {A B : Finset α} (hAB : A ⊆ B)
-    (C : {C // C ∈ chainsFromTo A B}) : #(chainsFromToEquivEmptySdiff hAB C).1 = #C.1 := by
+    (C : {C // C ∈ chainsFromTo A B}) : #(chainsFromToEquivEmptySdiff hAB C).val = #C.val := by
   rw [chainsFromToEquivEmptySdiff_apply]; refine card_image_of_injOn fun X hX Y hY h ↦ ?_
   have h1 := congrArg (A ∪ ·) h
-  rwa [union_sdiff_of_subset ((mem_chainsFromTo.1 C.2).1 X hX).1,
-    union_sdiff_of_subset ((mem_chainsFromTo.1 C.2).1 Y hY).1] at h1
+  rwa [union_sdiff_of_subset ((mem_chainsFromTo.1 C.property).1 X hX).1,
+    union_sdiff_of_subset ((mem_chainsFromTo.1 C.property).1 Y hY).1] at h1
 
 private lemma isChain_union_of_split {L R : Finset (Finset α)} {M : Finset α}
     (hL : IsChain (· ⊆ ·) (L : Set (Finset α))) (hR : IsChain (· ⊆ ·) (R : Set (Finset α)))
@@ -644,13 +647,15 @@ private def mkSplitEquiv {M : Finset α} {P PL PR : Finset (Finset α) → Prop}
     (hL : ∀ {L}, PL L → (∀ X ∈ L, X ⊆ M) ∧ M ∈ L)
     (hR : ∀ {R}, PR R → (∀ Y ∈ R, M ⊆ Y) ∧ M ∈ R) :
     {C : Finset (Finset α) // P C ∧ M ∈ C} ≃ {L // PL L} × {R // PR R} where
-  toFun C := ⟨⟨C.1.filter (· ⊆ M), (hmap C.2.1 C.2.2).1⟩,
-    ⟨C.1.filter (M ⊆ ·), (hmap C.2.1 C.2.2).2⟩⟩
-  invFun p := ⟨p.1.1 ∪ p.2.1, hinv p.1.2 p.2.2⟩
-  left_inv C := Subtype.ext (union_filter_split_of_isChain (hch C.2.1) C.2.2)
+  toFun C := ⟨⟨C.val.filter (· ⊆ M), (hmap C.property.1 C.property.2).1⟩,
+    ⟨C.val.filter (M ⊆ ·), (hmap C.property.1 C.property.2).2⟩⟩
+  invFun p := ⟨p.1.val ∪ p.2.val, hinv p.1.property p.2.property⟩
+  left_inv C := Subtype.ext (union_filter_split_of_isChain (hch C.property.1) C.property.2)
   right_inv p := Prod.ext
-    (Subtype.ext (filter_union_split_left (hL p.1.2).1 (hR p.2.2).1 (hL p.1.2).2))
-    (Subtype.ext (filter_union_split_right (hL p.1.2).1 (hR p.2.2).1 (hR p.2.2).2))
+    (Subtype.ext (filter_union_split_left (hL p.1.property).1 (hR p.2.property).1
+        (hL p.1.property).2))
+    (Subtype.ext (filter_union_split_right (hL p.1.property).1 (hR p.2.property).1
+        (hR p.2.property).2))
 
 /-- Splitting equivalence for `chainsFromTo A B` passing through `M` (`A ⊆ M ⊆ B`). -/
 def splitChainsFromToAtEquiv {A M B : Finset α} (hAM : A ⊆ M) (hMB : M ⊆ B) :
@@ -675,20 +680,20 @@ def splitChainsFromToAtEquiv {A M B : Finset α} (hAM : A ⊆ M) (hMB : M ⊆ B)
   (fun hR ↦ ⟨fun _ h ↦ ((mem_chainsFromTo.1 hR).1 _ h).1, (mem_chainsFromTo.1 hR).2.2.1⟩)
 
 @[simp] theorem splitChainsFromToAtEquiv_apply_fst {A M B : Finset α} (hAM : A ⊆ M) (hMB : M ⊆ B)
-    (C) : (splitChainsFromToAtEquiv hAM hMB C).1.1 = C.1.filter (· ⊆ M) := by rfl
+    (C) : (splitChainsFromToAtEquiv hAM hMB C).1.val = C.val.filter (· ⊆ M) := by rfl
 
 @[simp] theorem splitChainsFromToAtEquiv_apply_snd {A M B : Finset α} (hAM : A ⊆ M) (hMB : M ⊆ B)
-    (C) : (splitChainsFromToAtEquiv hAM hMB C).2.1 = C.1.filter (M ⊆ ·) := by rfl
+    (C) : (splitChainsFromToAtEquiv hAM hMB C).2.val = C.val.filter (M ⊆ ·) := by rfl
 
 @[simp] theorem splitChainsFromToAtEquiv_symm_apply {A M B : Finset α} (hAM : A ⊆ M) (hMB : M ⊆ B)
-    (p) : ((splitChainsFromToAtEquiv hAM hMB).symm p).1 = p.1.1 ∪ p.2.1 := by rfl
+    (p) : ((splitChainsFromToAtEquiv hAM hMB).symm p).val = p.1.val ∪ p.2.val := by rfl
 
 theorem card_splitChainsFromToAtEquiv {A M B : Finset α} (hAM : A ⊆ M) (hMB : M ⊆ B)
     (p : {L // L ∈ chainsFromTo A M} × {R // R ∈ chainsFromTo M B}) :
-    #((splitChainsFromToAtEquiv hAM hMB).symm p).1 + 1 = #p.1.1 + #p.2.1 :=
-  card_union_of_split (fun _ h ↦ ((mem_chainsFromTo.1 p.1.2).1 _ h).2)
-    (fun _ h ↦ ((mem_chainsFromTo.1 p.2.2).1 _ h).1)
-    (mem_chainsFromTo.1 p.1.2).2.2.2 (mem_chainsFromTo.1 p.2.2).2.2.1
+    #((splitChainsFromToAtEquiv hAM hMB).symm p).val + 1 = #p.1.val + #p.2.val :=
+  card_union_of_split (fun _ h ↦ ((mem_chainsFromTo.1 p.1.property).1 _ h).2)
+    (fun _ h ↦ ((mem_chainsFromTo.1 p.2.property).1 _ h).1)
+    (mem_chainsFromTo.1 p.1.property).2.2.2 (mem_chainsFromTo.1 p.2.property).2.2.1
 
 /-- Splitting equivalence for `chainsWithMinMem x₀ S` passing through `M` (`x₀ ∈ M ⊆ S`). -/
 def splitChainsWithMinMemAtEquiv {x₀ : α} {M S : Finset α} (hxM : x₀ ∈ M) (hMS : M ⊆ S) :
@@ -712,23 +717,23 @@ def splitChainsWithMinMemAtEquiv {x₀ : α} {M S : Finset α} (hxM : x₀ ∈ M
 
 @[simp] theorem splitChainsWithMinMemAtEquiv_apply_fst {x₀ : α} {M S : Finset α}
     (hxM : x₀ ∈ M) (hMS : M ⊆ S) (C) :
-    (splitChainsWithMinMemAtEquiv hxM hMS C).1.1 = C.1.filter (· ⊆ M) := by rfl
+    (splitChainsWithMinMemAtEquiv hxM hMS C).1.val = C.val.filter (· ⊆ M) := by rfl
 
 @[simp] theorem splitChainsWithMinMemAtEquiv_apply_snd {x₀ : α} {M S : Finset α}
     (hxM : x₀ ∈ M) (hMS : M ⊆ S) (C) :
-    (splitChainsWithMinMemAtEquiv hxM hMS C).2.1 = C.1.filter (M ⊆ ·) := by rfl
+    (splitChainsWithMinMemAtEquiv hxM hMS C).2.val = C.val.filter (M ⊆ ·) := by rfl
 
 @[simp] theorem splitChainsWithMinMemAtEquiv_symm_apply {x₀ : α} {M S : Finset α}
     (hxM : x₀ ∈ M) (hMS : M ⊆ S) (p) :
-    ((splitChainsWithMinMemAtEquiv hxM hMS).symm p).1 = p.1.1 ∪ p.2.1 := by rfl
+    ((splitChainsWithMinMemAtEquiv hxM hMS).symm p).val = p.1.val ∪ p.2.val := by rfl
 
 theorem card_splitChainsWithMinMemAtEquiv {x₀ : α} {M S : Finset α}
     (hxM : x₀ ∈ M) (hMS : M ⊆ S)
     (p : {L // L ∈ chainsWithMinMem x₀ M} × {R // R ∈ chainsFromTo M S}) :
-    #((splitChainsWithMinMemAtEquiv hxM hMS).symm p).1 + 1 = #p.1.1 + #p.2.1 :=
-  card_union_of_split (fun _ h ↦ ((mem_chainsWithMinMem.1 p.1.2).1 _ h).2)
-    (fun _ h ↦ ((mem_chainsFromTo.1 p.2.2).1 _ h).1)
-    (mem_chainsWithMinMem.1 p.1.2).2.2 (mem_chainsFromTo.1 p.2.2).2.2.1
+    #((splitChainsWithMinMemAtEquiv hxM hMS).symm p).val + 1 = #p.1.val + #p.2.val :=
+  card_union_of_split (fun _ h ↦ ((mem_chainsWithMinMem.1 p.1.property).1 _ h).2)
+    (fun _ h ↦ ((mem_chainsFromTo.1 p.2.property).1 _ h).1)
+    (mem_chainsWithMinMem.1 p.1.property).2.2 (mem_chainsFromTo.1 p.2.property).2.2.1
 
 end SplitAndTranslate
 
@@ -811,12 +816,12 @@ private lemma sum_split_chainsFromTo_filter (R : Type*) [Ring R] {A M B : Finset
         {K // K ∈ (chainsFromTo M B).filter (F₂ ⊆ ·)} :=
     mkSplitEquiv
       (fun ⟨hCm, h1, h2⟩ hMC ↦
-        ⟨mem_filter.2 ⟨(e0 ⟨_, hCm, hMC⟩).1.2,
+        ⟨mem_filter.2 ⟨(e0 ⟨_, hCm, hMC⟩).1.property,
           fun _ hX ↦ mem_filter.2 ⟨h1 hX, (mem_Icc.1 (hF₁ hX)).2⟩⟩,
-         mem_filter.2 ⟨(e0 ⟨_, hCm, hMC⟩).2.2,
+         mem_filter.2 ⟨(e0 ⟨_, hCm, hMC⟩).2.property,
           fun _ hX ↦ mem_filter.2 ⟨h2 hX, (mem_Icc.1 (hF₂ hX)).1⟩⟩⟩)
       (fun hL hK ↦ let ⟨hLm, h1⟩ := mem_filter.1 hL; let ⟨hKm, h2⟩ := mem_filter.1 hK
-        let hi := (e0.symm (⟨_, hLm⟩, ⟨_, hKm⟩)).2
+        let hi := (e0.symm (⟨_, hLm⟩, ⟨_, hKm⟩)).property
         ⟨⟨hi.1, h1.trans subset_union_left, h2.trans subset_union_right⟩, hi.2⟩)
       (fun h ↦ (mem_chainsFromTo.1 h.1).2.1)
       (fun hL ↦ ⟨fun _ hX ↦ ((mem_chainsFromTo.1 (mem_filter.1 hL).1).1 _ hX).2,
@@ -825,7 +830,7 @@ private lemma sum_split_chainsFromTo_filter (R : Type*) [Ring R] {A M B : Finset
         (mem_chainsFromTo.1 (mem_filter.1 hK).1).2.2.1⟩)
   exact sum_neg_one_pow_of_splitEquiv R (e1.trans e2) fun p ↦
     card_splitChainsFromToAtEquiv hAM hMB
-      (⟨p.1.1, (mem_filter.1 p.1.2).1⟩, ⟨p.2.1, (mem_filter.1 p.2.2).1⟩)
+      (⟨p.1.val, (mem_filter.1 p.1.property).1⟩, ⟨p.2.val, (mem_filter.1 p.2.property).1⟩)
 
 /-- Single-pivot factorization of alternating chain sums over `chainsFromTo A B`. -/
 theorem sum_chainsFromTo_mem_neg_one_pow_card (R : Type*) [Ring R] {A M B : Finset α}
@@ -856,7 +861,7 @@ theorem sum_chainsFromTo_superset_neg_one_pow_card (R : Type*) [Ring R] {A B : F
     by_cases hFe : F = ∅
     · subst hFe
       simpa only [empty_subset, filter_true] using sum_chainsFromTo_neg_one_pow_card R hAB
-    · obtain ⟨M, hMF⟩ := nonempty_iff_ne_empty.2 hFe
+    · obtain ⟨M, hMF⟩ := ne_empty_iff_nonempty.1 hFe
       obtain ⟨hAM, hMB⟩ := mem_Icc.1 (hFsub hMF)
       let F₁ := F.filter (· ⊂ M); let F₂ := F.filter (M ⊂ ·)
       have hF₁s : F₁ ⊆ Icc A M := fun _ h ↦

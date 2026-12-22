@@ -109,6 +109,12 @@ for Hilbert-space nonlinear convex Tikhonov regularization:
   `ConvexTikhonov.contDiffOn_one_tikhonovValue_abs_sub_one`,
   `ConvexTikhonov.tikhonovValue_abs_sub_one_ne_min_at_half`, `ConvexTikhonov.argminSet_id_real`,
   `ConvexTikhonov.tikhonovPoint_id_real`, `ConvexTikhonov.tendsto_norm_tikhonovPoint_id_real`.
+
+## References
+
+* Hedy Attouch, Aicha Balhag, Zaki Chbani, Hassan Riahi, *Damped inertial dynamics with
+  vanishing Tikhonov regularization: strong asymptotic convergence towards the minimum norm
+  solution*, arXiv:2108.00203 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -425,9 +431,11 @@ private lemma mem_argminSet_of_tendsto_toWeakSpace_tikhonovPoint (hφ : IsProper
   intro z
   rcases eq_or_ne (φ z) ⊤ with hz | hz
   · exact hz ▸ le_top
-  have hwslsc : IsWeakSeqLowerSemicontinuous φ :=
-    hlsc.isWeakSeqLowerSemicontinuous_of_convex_epigraph hconv
-  have hliminf := isWeakSeqLowerSemicontinuous_iff.mp hwslsc hweak
+  have hwslsc : SeqLowerSemicontinuous (fun w : WeakSpace ℝ H ↦ φ ((toWeakSpace ℝ H).symm w)) :=
+    hlsc.seqLowerSemicontinuous_toWeakSpace_of_convex_epigraph hconv
+  have hliminf : φ xBar ≤ liminf (fun n ↦ φ (tikhonovPoint φ (ε n))) atTop := by
+    simpa only [Function.comp_def, LinearEquiv.symm_apply_apply] using
+      hwslsc.le_liminf (toWeakSpace ℝ H xBar) hweak
   have hub : ∀ n : ℕ, φ (tikhonovPoint φ (ε n)) ≤
       (((φ z).toReal + ε n / 2 * ‖z‖ ^ 2 : ℝ) : EReal) := fun n ↦ by
     have ht := apply_tikhonovPoint_ne_top hφ hconv hlsc (hε_pos n)

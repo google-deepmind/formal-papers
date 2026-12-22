@@ -38,6 +38,11 @@ supremum:
 4. **Nontrivial positive and negative witnesses**: `Complex.tubeHardyTestFun`,
    `Complex.isTubeHardy_tubeHardyTestFun`, `Complex.TubeHardy.instNontrivialFirstOctant`, and
    `Complex.not_isTubeHardy_const_one`.
+
+## References
+
+* Guantie Deng, Haichou Li, Tao Qian, *Hardy Space Decompositions of $L^p(\mathbb{R}^n)$ for
+  $0<p<1$ with Rational Approximation*, arXiv:1711.04918 (2017) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

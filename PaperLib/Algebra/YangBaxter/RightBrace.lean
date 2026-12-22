@@ -46,6 +46,12 @@ axioms.
   `YangBaxter.Dihedral6LeftBrace.not_rightBrace_law`,
   `YangBaxter.Dihedral6LeftBrace.not_isRightBraceCircle_ringMul`: nontrivial two-sided and
   non-two-sided witnesses.
+
+## References
+
+* Pravin Bhandari, Miguel Córdoba, Jamie Henderson, Scott Warrander, *On the extraordinary
+  construction of cycle sets by Wolfgang Rump*, arXiv:2106.05149 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

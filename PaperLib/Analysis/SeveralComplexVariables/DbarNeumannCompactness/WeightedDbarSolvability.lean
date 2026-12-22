@@ -47,6 +47,8 @@ only on the compact interior subset $K$.
 * E. J. Straube, *Lectures on the $\mathcal{L}^2$-Sobolev Theory of the
   $\overline{\partial}$-Neumann Problem*, ESI Lectures in Mathematics and Physics, European
   Mathematical Society, 2010, Ch. 4.
+* Gian Maria Dall'Ara, Samuele Mongodi, John N. Treuer, *The Levi $q$-core and Property
+  ($P_q$)*, arXiv:2505.17693 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -338,40 +340,40 @@ private lemma exists_weak_dbar_three_weight_two_region {n q : ℕ}
     (Real.exp (-ψk z) : ℂ) * weightedDelBarAdj φ₂ ψ K' z
   have hθ₁_prop (ψ : c2CompactFormsOn U (q + 1)) (K' : Finset (Fin n))
       (hK' : K' ∈ powersetCard q (Finset.univ : Finset (Fin n))) :
-      Continuous (θ₁ ψ.1 K') ∧ HasCompactSupport (θ₁ ψ.1 K') ∧ tsupport (θ₁ ψ.1 K') ⊆ U ∧
-        MemLp (θ₁ ψ.1 K') 2 ν₁ := by
+      Continuous (θ₁ ψ.val K') ∧ HasCompactSupport (θ₁ ψ.val K') ∧ tsupport (θ₁ ψ.val K') ⊆ U ∧
+        MemLp (θ₁ ψ.val K') 2 ν₁ := by
     let S : Set (Fin n → ℂ) :=
-      ⋃ j ∈ Finset.univ \ K', tsupport (ψ.1 (insert j K'))
+      ⋃ j ∈ Finset.univ \ K', tsupport (ψ.val (insert j K'))
     have hS_cpt : IsCompact S := (Finset.univ \ K').isCompact_biUnion fun j hj ↦ by
       have hI : insert j K' ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)) :=
         Finset.mem_powersetCard.2 ⟨Finset.subset_univ _, by
           rw [Finset.card_insert_of_notMem (Finset.mem_sdiff.1 hj).2,
             (Finset.mem_powersetCard.1 hK').2]⟩
-      exact (ψ.2 _ hI).2.1
+      exact (ψ.property _ hI).2.1
     have hS_sub : S ⊆ U := iUnion₂_subset fun j hj ↦ by
       have hI : insert j K' ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)) :=
         Finset.mem_powersetCard.2 ⟨Finset.subset_univ _, by
           rw [Finset.card_insert_of_notMem (Finset.mem_sdiff.1 hj).2,
             (Finset.mem_powersetCard.1 hK').2]⟩
-      exact (ψ.2 _ hI).2.2
-    have hts : tsupport (θ₁ ψ.1 K') ⊆ S :=
+      exact (ψ.property _ hI).2.2
+    have hts : tsupport (θ₁ ψ.val K') ⊆ S :=
       closure_minimal (fun z hz ↦ by
         by_contra hnot
-        have hadj0 : weightedDelBarAdj φ₂ ψ.1 K' z = 0 := by
+        have hadj0 : weightedDelBarAdj φ₂ ψ.val K' z = 0 := by
           rw [weightedDelBarAdj_def, neg_eq_zero]
           refine Finset.sum_eq_zero fun j hj ↦ ?_
-          have hjnot : z ∉ tsupport (ψ.1 (insert j K')) := fun hm ↦
+          have hjnot : z ∉ tsupport (ψ.val (insert j K')) := fun hm ↦
             hnot (mem_iUnion₂.2 ⟨j, hj, hm⟩)
-          have h0 : ψ.1 (insert j K') =ᶠ[𝓝 z] 0 := notMem_tsupport_iff_eventuallyEq.1 hjnot
+          have h0 : ψ.val (insert j K') =ᶠ[𝓝 z] 0 := notMem_tsupport_iff_eventuallyEq.1 hjnot
           rw [twistedWirtingerDeriv_def, h0.wirtingerDeriv_eq, h0.self_of_nhds,
             wirtingerDeriv_apply]; simp
         exact hz (by simp [θ₁, hadj0])) hS_cpt.isClosed
-    have hcpt : HasCompactSupport (θ₁ ψ.1 K') :=
+    have hcpt : HasCompactSupport (θ₁ ψ.val K') :=
       hS_cpt.of_isClosed_subset (isClosed_tsupport _) hts
-    have hcontOn : ContinuousOn (θ₁ ψ.1 K') U := by
+    have hcontOn : ContinuousOn (θ₁ ψ.val K') U := by
       refine (Complex.continuous_ofReal.comp_continuousOn
         (Real.continuous_exp.comp_continuousOn hψk_sm.continuousOn.neg)).mul ?_
-      rw [funext (weightedDelBarAdj_def φ₂ ψ.1 K')]
+      rw [funext (weightedDelBarAdj_def φ₂ ψ.val K')]
       refine (continuousOn_finsetSum _ fun j hj ↦ ?_).neg
       have hI : insert j K' ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)) :=
         Finset.mem_powersetCard.2 ⟨Finset.subset_univ _, by
@@ -379,8 +381,8 @@ private lemma exists_weak_dbar_three_weight_two_region {n q : ℕ}
             (Finset.mem_powersetCard.1 hK').2]⟩
       exact continuousOn_const.mul
         ((contDiffOn_twistedWirtingerDeriv_of_isOpen hU (m := 0) hφ₂_c2
-          ((ψ.2 _ hI).1.contDiffOn.of_le (by norm_num)) (by norm_num) j).continuousOn)
-    have hcont : Continuous (θ₁ ψ.1 K') := by
+          ((ψ.property _ hI).1.contDiffOn.of_le (by norm_num)) (by norm_num) j).continuousOn)
+    have hcont : Continuous (θ₁ ψ.val K') := by
       rw [continuous_iff_continuousAt]
       intro z
       by_cases hz : z ∈ S
@@ -392,13 +394,13 @@ private lemma exists_weak_dbar_three_weight_two_region {n q : ℕ}
       memLp_two_open_of_continuous_compact hU hφ₁_c2.continuousOn hcont hcpt (hts.trans hS_sub)⟩
   have hduality (ψ : c2CompactFormsOn U (q + 1)) :
       ‖∑ I ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)),
-          ∫ z in U, conj (vt I z) * ψ.1 I z * Real.exp (-φ₂ z) ∂μ‖ ≤
+          ∫ z in U, conj (vt I z) * ψ.val I z * Real.exp (-φ₂ z) ∂μ‖ ≤
         √(2 * I₀) * √(∑ K' ∈ powersetCard q (Finset.univ : Finset (Fin n)),
-          ∫ z in U, ‖θ₁ ψ.1 K' z‖ ^ 2 * Real.exp (-φ₁ z) ∂μ) := by
+          ∫ z in U, ‖θ₁ ψ.val K' z‖ ^ 2 * Real.exp (-φ₁ z) ∂μ) := by
     obtain ⟨g, hg_mem₂, hpair_eq, hg_cl, hg_adj₂⟩ :=
       exists_projected_closed_form hU hφ₂_c2 hvt_mem₂ hvt_cl ψ
     let Eθ : ℝ := ∑ K' ∈ powersetCard q (Finset.univ : Finset (Fin n)),
-      ∫ z in U, ‖θ₁ ψ.1 K' z‖ ^ 2 * Real.exp (-φ₁ z) ∂μ
+      ∫ z in U, ‖θ₁ ψ.val K' z‖ ^ 2 * Real.exp (-φ₁ z) ∂μ
     let Q (z : Fin n → ℂ) : ℝ :=
       ∑ K' ∈ powersetCard q (Finset.univ : Finset (Fin n)),
         (leviForm ρt z (signedFormSlice g K' z) (signedFormSlice g K' z)).re
@@ -564,15 +566,15 @@ private lemma exists_weak_dbar_three_weight_two_region {n q : ℕ}
           rw [Real.sqrt_mul zero_le_two, Real.sqrt_mul zero_le_two]; ring
   let T : c2CompactFormsOn U (q + 1) →ₗ[ℂ] PiLp 2 (fun _ : FormIdxTR n q ↦ Lp ℂ 2 ν₁) :=
     { toFun := fun ψ ↦ WithLp.toLp 2 fun K' : FormIdxTR n q ↦
-        (hθ₁_prop ψ K'.1 K'.2).2.2.2.toLp (θ₁ ψ.1 K'.1)
+        (hθ₁_prop ψ K'.val K'.property).2.2.2.toLp (θ₁ ψ.val K'.val)
       map_add' := fun ψ₁ ψ₂ ↦ by
         ext1 K'
         refine Lp.ext ?_
-        filter_upwards [(hθ₁_prop (ψ₁ + ψ₂) K'.1 K'.2).2.2.2.coeFn_toLp,
-          Lp.coeFn_add ((hθ₁_prop ψ₁ K'.1 K'.2).2.2.2.toLp (θ₁ ψ₁.1 K'.1))
-            ((hθ₁_prop ψ₂ K'.1 K'.2).2.2.2.toLp (θ₁ ψ₂.1 K'.1)),
-          (hθ₁_prop ψ₁ K'.1 K'.2).2.2.2.coeFn_toLp,
-          (hθ₁_prop ψ₂ K'.1 K'.2).2.2.2.coeFn_toLp] with z hz had h1 h2
+        filter_upwards [(hθ₁_prop (ψ₁ + ψ₂) K'.val K'.property).2.2.2.coeFn_toLp,
+          Lp.coeFn_add ((hθ₁_prop ψ₁ K'.val K'.property).2.2.2.toLp (θ₁ ψ₁.val K'.val))
+            ((hθ₁_prop ψ₂ K'.val K'.property).2.2.2.toLp (θ₁ ψ₂.val K'.val)),
+          (hθ₁_prop ψ₁ K'.val K'.property).2.2.2.coeFn_toLp,
+          (hθ₁_prop ψ₂ K'.val K'.property).2.2.2.coeFn_toLp] with z hz had h1 h2
         rw [hz, WithLp.ofLp_add, Pi.add_apply, WithLp.ofLp_toLp, WithLp.ofLp_toLp,
           had, Pi.add_apply, h1, h2]
         dsimp only [θ₁]
@@ -582,69 +584,71 @@ private lemma exists_weak_dbar_three_weight_two_region {n q : ℕ}
           ← Finset.sum_add_distrib]
         congr 1
         refine Finset.sum_congr rfl fun j hj ↦ ?_
-        have hI : insert j K'.1 ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)) :=
+        have hI : insert j K'.val ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)) :=
           Finset.mem_powersetCard.2 ⟨Finset.subset_univ _, by
             rw [Finset.card_insert_of_notMem (Finset.mem_sdiff.1 hj).2,
-              (Finset.mem_powersetCard.1 K'.2).2]⟩
+              (Finset.mem_powersetCard.1 K'.property).2]⟩
         rw [← mul_add]
         congr 1
-        exact twistedWirtingerDeriv_add (φ := φ₂) ((ψ₁.2 _ hI).1.differentiable (by norm_num) z)
-          ((ψ₂.2 _ hI).1.differentiable (by norm_num) z) j
+        exact twistedWirtingerDeriv_add (φ := φ₂)
+          ((ψ₁.property _ hI).1.differentiable (by norm_num) z)
+          ((ψ₂.property _ hI).1.differentiable (by norm_num) z) j
       map_smul' := fun s ψ ↦ by
         ext1 K'
         refine Lp.ext ?_
-        filter_upwards [(hθ₁_prop (s • ψ) K'.1 K'.2).2.2.2.coeFn_toLp,
-          Lp.coeFn_smul s ((hθ₁_prop ψ K'.1 K'.2).2.2.2.toLp (θ₁ ψ.1 K'.1)),
-          (hθ₁_prop ψ K'.1 K'.2).2.2.2.coeFn_toLp] with z hz hsm h1
+        filter_upwards [(hθ₁_prop (s • ψ) K'.val K'.property).2.2.2.coeFn_toLp,
+          Lp.coeFn_smul s ((hθ₁_prop ψ K'.val K'.property).2.2.2.toLp (θ₁ ψ.val K'.val)),
+          (hθ₁_prop ψ K'.val K'.property).2.2.2.coeFn_toLp] with z hz hsm h1
         rw [hz, RingHom.id_apply, WithLp.ofLp_smul, Pi.smul_apply, WithLp.ofLp_toLp,
           hsm, Pi.smul_apply, h1, smul_eq_mul]
         dsimp only [θ₁]
         have htw :
-            weightedDelBarAdj φ₂ (s • ψ).1 K'.1 z = s * weightedDelBarAdj φ₂ ψ.1 K'.1 z := by
+            weightedDelBarAdj φ₂ (s • ψ).val K'.val z =
+              s * weightedDelBarAdj φ₂ ψ.val K'.val z := by
           rw [weightedDelBarAdj_def, weightedDelBarAdj_def, mul_neg, Finset.mul_sum]
           congr 1
           refine Finset.sum_congr rfl fun j _ ↦ ?_
-          have h1' : twistedWirtingerDeriv φ₂ j (fun y ↦ s * ψ.1 (insert j K'.1) y) z =
-              s * twistedWirtingerDeriv φ₂ j (ψ.1 (insert j K'.1)) z :=
-            twistedWirtingerDeriv_const_mul φ₂ j s (ψ.1 (insert j K'.1)) z
-          change (-1 : ℂ) ^ #{i ∈ K'.1 | i < j} *
-              twistedWirtingerDeriv φ₂ j (fun y ↦ s * ψ.1 (insert j K'.1) y) z = _
+          have h1' : twistedWirtingerDeriv φ₂ j (fun y ↦ s * ψ.val (insert j K'.val) y) z =
+              s * twistedWirtingerDeriv φ₂ j (ψ.val (insert j K'.val)) z :=
+            twistedWirtingerDeriv_const_mul φ₂ j s (ψ.val (insert j K'.val)) z
+          change (-1 : ℂ) ^ #{i ∈ K'.val | i < j} *
+              twistedWirtingerDeriv φ₂ j (fun y ↦ s * ψ.val (insert j K'.val) y) z = _
           rw [h1']; ring
         rw [htw]; ring }
   have hψ_mem₂ (ψ : c2CompactFormsOn U (q + 1)) (I : Finset (Fin n))
-      (hI : I ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n))) : MemLp (ψ.1 I) 2 ν₂ :=
-    memLp_two_open_of_continuous_compact hU hφ₂_c2.continuousOn (ψ.2 I hI).1.continuous
-      (ψ.2 I hI).2.1 (ψ.2 I hI).2.2
+      (hI : I ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n))) : MemLp (ψ.val I) 2 ν₂ :=
+    memLp_two_open_of_continuous_compact hU hφ₂_c2.continuousOn (ψ.property I hI).1.continuous
+      (ψ.property I hI).2.1 (ψ.property I hI).2.2
   let L : c2CompactFormsOn U (q + 1) →ₗ[ℂ] ℂ :=
     { toFun := fun ψ ↦ ∑ I ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)),
-        ∫ z in U, conj (vt I z) * ψ.1 I z * Real.exp (-φ₂ z) ∂μ
+        ∫ z in U, conj (vt I z) * ψ.val I z * Real.exp (-φ₂ z) ∂μ
       map_add' := fun ψ₁ ψ₂ ↦ by
         rw [← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun I hI ↦ ?_
         have hi (ψ : c2CompactFormsOn U (q + 1)) :
-            IntegrableOn (fun z ↦ conj (vt I z) * ψ.1 I z * Real.exp (-φ₂ z)) U μ := by
-          have hi_eq : Integrable (fun z ↦ conj (vt I z) * ψ.1 I z) ν₂ :=
+            IntegrableOn (fun z ↦ conj (vt I z) * ψ.val I z * Real.exp (-φ₂ z)) U μ := by
+          have hi_eq : Integrable (fun z ↦ conj (vt I z) * ψ.val I z) ν₂ :=
             (L2.integrable_inner (𝕜 := ℂ) ((hvt_mem₂ I hI).toLp (vt I))
-              ((hψ_mem₂ ψ I hI).toLp (ψ.1 I))).congr
+              ((hψ_mem₂ ψ I hI).toLp (ψ.val I))).congr
               ((hvt_mem₂ I hI).coeFn_toLp.and (hψ_mem₂ ψ I hI).coeFn_toLp |>.mono
                 fun z ⟨h1, h2⟩ ↦ by
                   dsimp only; rw [h1, h2, RCLike.inner_apply, starRingEnd_apply, mul_comm])
-          have h' : Integrable (fun z ↦ conj (vt I z) * ψ.1 I z * Real.exp (-U.indicator φ₂ z))
+          have h' : Integrable (fun z ↦ conj (vt I z) * ψ.val I z * Real.exp (-U.indicator φ₂ z))
               (μ.restrict U) :=
             ((integrable_expWeightMeasure_iff hφ₂_meas).1 hi_eq).congr (.of_forall fun z ↦ by
-              change (Real.exp (-U.indicator φ₂ z) : ℝ) • (conj (vt I z) * ψ.1 I z) = _
+              change (Real.exp (-U.indicator φ₂ z) : ℝ) • (conj (vt I z) * ψ.val I z) = _
               rw [Complex.real_smul]; ring)
           exact h'.congr ((ae_restrict_iff' hU.measurableSet).2
             (.of_forall fun z hz ↦ by simp [Set.indicator_of_mem hz]))
         rw [← integral_add (hi ψ₁) (hi ψ₂)]
         exact setIntegral_congr_fun hU.measurableSet fun z _ ↦ by
-          change conj (vt I z) * (ψ₁.1 I z + ψ₂.1 I z) * _ = _; ring
+          change conj (vt I z) * (ψ₁.val I z + ψ₂.val I z) * _ = _; ring
       map_smul' := fun s ψ ↦ by
         rw [RingHom.id_apply, smul_eq_mul, Finset.mul_sum]
         refine Finset.sum_congr rfl fun I _ ↦ ?_
         rw [← integral_const_mul]
         exact setIntegral_congr_fun hU.measurableSet fun z _ ↦ by
-          change conj (vt I z) * (s * ψ.1 I z) * _ = _; ring }
+          change conj (vt I z) * (s * ψ.val I z) * _ = _; ring }
   let V := LinearMap.range T
   let Vbar := V.topologicalClosure
   let e : c2CompactFormsOn U (q + 1) →ₗ[ℂ] Vbar :=
@@ -652,16 +656,16 @@ private lemma exists_weak_dbar_three_weight_two_region {n q : ℕ}
   have he_dense : DenseRange e := fun y ↦ mem_closure_iff_nhds.2 fun W hW ↦ by
     rw [nhds_induced] at hW
     obtain ⟨W', hW'_nhds, hW'W⟩ := hW
-    obtain ⟨_, hw', ψ, rfl⟩ := mem_closure_iff_nhds.1 y.2 W' hW'_nhds
+    obtain ⟨_, hw', ψ, rfl⟩ := mem_closure_iff_nhds.1 y.property W' hW'_nhds
     exact ⟨e ψ, hW'W hw', ⟨ψ, rfl⟩⟩
   have he_norm_sq (ψ : c2CompactFormsOn U (q + 1)) :
       ‖e ψ‖ ^ 2 = ∑ K' ∈ powersetCard q (Finset.univ : Finset (Fin n)),
-        ∫ z in U, ‖θ₁ ψ.1 K' z‖ ^ 2 * Real.exp (-φ₁ z) ∂μ := by
+        ∫ z in U, ‖θ₁ ψ.val K' z‖ ^ 2 * Real.exp (-φ₁ z) ∂μ := by
     change ‖T ψ‖ ^ 2 = _
     rw [PiLp.norm_sq_eq_of_L2, ← Finset.sum_attach (powersetCard q Finset.univ)]
     refine Finset.sum_congr rfl fun K' _ ↦ ?_
-    change ‖(hθ₁_prop ψ K'.1 K'.2).2.2.2.toLp (θ₁ ψ.1 K'.1)‖ ^ 2 = _
-    rw [norm_toLp_expWeightMeasure_sq hφ₁_meas (hθ₁_prop ψ K'.1 K'.2).2.2.2]
+    change ‖(hθ₁_prop ψ K'.val K'.property).2.2.2.toLp (θ₁ ψ.val K'.val)‖ ^ 2 = _
+    rw [norm_toLp_expWeightMeasure_sq hφ₁_meas (hθ₁_prop ψ K'.val K'.property).2.2.2]
     exact setIntegral_congr_fun hU.measurableSet fun z hz ↦ by simp [Set.indicator_of_mem hz]
   have hL_bound (ψ : c2CompactFormsOn U (q + 1)) : ‖L ψ‖ ≤ √(2 * I₀) * ‖e ψ‖ := by
     rw [← Real.sqrt_sq (norm_nonneg (e ψ)), he_norm_sq ψ]
@@ -670,7 +674,7 @@ private lemma exists_weak_dbar_three_weight_two_region {n q : ℕ}
   have hℓ_norm : ‖ℓ‖ ≤ √(2 * I₀) :=
     LinearMap.opNorm_extendOfNorm_le he_dense (Real.sqrt_nonneg _) hL_bound
   let U_sub : Vbar := (InnerProductSpace.toDual ℂ Vbar).symm ℓ
-  let U_H₁ : PiLp 2 (fun _ : FormIdxTR n q ↦ Lp ℂ 2 ν₁) := U_sub.1
+  let U_H₁ : PiLp 2 (fun _ : FormIdxTR n q ↦ Lp ℂ 2 ν₁) := U_sub.val
   let u : Finset (Fin n) → (Fin n → ℂ) → ℂ :=
     fun K' ↦ if h : K' ∈ powersetCard q (Finset.univ : Finset (Fin n)) then
       (U_H₁ ⟨K', h⟩ : (Fin n → ℂ) → ℂ) else 0
@@ -689,12 +693,12 @@ private lemma exists_weak_dbar_three_weight_two_region {n q : ℕ}
           ∫ z in U, ‖u K' z‖ ^ 2 * Real.exp (-φ₁ z) ∂μ = ‖U_H₁‖ ^ 2 := by
       rw [PiLp.norm_sq_eq_of_L2, ← Finset.sum_attach (powersetCard q Finset.univ)]
       refine Finset.sum_congr rfl fun K' _ ↦ ?_
-      have hK_eq : U_H₁ K' = (hu_mem₁ K'.1 K'.2).toLp (u K'.1) := by
+      have hK_eq : U_H₁ K' = (hu_mem₁ K'.val K'.property).toLp (u K'.val) := by
         rcases K' with ⟨K', hK'⟩
         refine Lp.ext ?_
         filter_upwards [(hu_mem₁ K' hK').coeFn_toLp] with z hz
         simpa only [u, hK', ↓reduceDIte] using hz.symm
-      rw [hK_eq, norm_toLp_expWeightMeasure_sq hφ₁_meas (hu_mem₁ K'.1 K'.2)]
+      rw [hK_eq, norm_toLp_expWeightMeasure_sq hφ₁_meas (hu_mem₁ K'.val K'.property)]
       exact setIntegral_congr_fun hU.measurableSet fun z hz ↦ by simp [Set.indicator_of_mem hz]
     rw [heq]
     have hnorm : ‖U_H₁‖ ≤ √(2 * I₀) :=
@@ -702,30 +706,30 @@ private lemma exists_weak_dbar_three_weight_two_region {n q : ℕ}
     exact (pow_le_pow_left₀ (norm_nonneg _) hnorm 2).trans_eq (Real.sq_sqrt (by linarith))
   have hpair_u (ψ : c2CompactFormsOn U (q + 1)) :
       ∑ K' ∈ powersetCard q (Finset.univ : Finset (Fin n)),
-          ∫ z in U, conj (u K' z) * weightedDelBarAdj φ₂ ψ.1 K' z * Real.exp (-φ₂ z) ∂μ =
+          ∫ z in U, conj (u K' z) * weightedDelBarAdj φ₂ ψ.val K' z * Real.exp (-φ₂ z) ∂μ =
         ∑ I ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)),
-          ∫ z in U, conj (vt I z) * ψ.1 I z * Real.exp (-φ₂ z) ∂μ := by
+          ∫ z in U, conj (vt I z) * ψ.val I z * Real.exp (-φ₂ z) ∂μ := by
     have h1 : ⟪U_sub, e ψ⟫_ℂ = L ψ :=
       InnerProductSpace.toDual_symm_apply.trans
         (LinearMap.extendOfNorm_eq he_dense ⟨√(2 * I₀), hL_bound⟩ ψ)
     have hLHS : ⟪U_sub, e ψ⟫_ℂ =
         ∑ K' ∈ powersetCard q (Finset.univ : Finset (Fin n)),
-          ∫ z in U, conj (u K' z) * weightedDelBarAdj φ₂ ψ.1 K' z * Real.exp (-φ₂ z) ∂μ := by
+          ∫ z in U, conj (u K' z) * weightedDelBarAdj φ₂ ψ.val K' z * Real.exp (-φ₂ z) ∂μ := by
       change ⟪U_H₁, T ψ⟫_ℂ = _
       rw [PiLp.inner_apply, ← Finset.sum_attach (powersetCard q Finset.univ)]
       refine Finset.sum_congr rfl fun K' _ ↦ ?_
-      have hK_eq : U_H₁ K' = (hu_mem₁ K'.1 K'.2).toLp (u K'.1) := by
+      have hK_eq : U_H₁ K' = (hu_mem₁ K'.val K'.property).toLp (u K'.val) := by
         rcases K' with ⟨K', hK'⟩
         refine Lp.ext ?_
         filter_upwards [(hu_mem₁ K' hK').coeFn_toLp] with z hz
         simpa only [u, hK', ↓reduceDIte] using hz.symm
-      change ⟪U_H₁ K', (hθ₁_prop ψ K'.1 K'.2).2.2.2.toLp (θ₁ ψ.1 K'.1)⟫_ℂ = _
+      change ⟪U_H₁ K', (hθ₁_prop ψ K'.val K'.property).2.2.2.toLp (θ₁ ψ.val K'.val)⟫_ℂ = _
       rw [hK_eq, inner_toLp_expWeightMeasure hφ₁_meas]
       refine setIntegral_congr_fun hU.measurableSet fun z hz ↦ ?_
       simp only [Set.indicator_of_mem hz, θ₁]
       have he : (Real.exp (-ψk z) : ℂ) * (Real.exp (-φ₁ z) : ℂ) = (Real.exp (-φ₂ z) : ℂ) := by
         rw [← Complex.ofReal_mul, ← Real.exp_add]; congr 2; simp only [φ₁, φ₂]; ring
-      linear_combination conj (u K'.1 z) * weightedDelBarAdj φ₂ ψ.1 K'.1 z * he
+      linear_combination conj (u K'.val z) * weightedDelBarAdj φ₂ ψ.val K'.val z * he
     exact hLHS.symm.trans h1
   have hu_weak : HasWeakDelBarFormOn μ U q u vt := by
     refine ⟨fun K' hK' ↦ locallyIntegrableOn_of_weighted_l2_open hU hφ₁_c2.continuousOn
@@ -931,47 +935,47 @@ theorem exists_weak_dbar_l2_of_two_region_weight {n q : ℕ}
     exact h1.trans (Nat.le_ceil _)
   choose N hN using hN_ex
   have hu_bdd (m : ℕ) (k : ℕ) (hk : N m ≤ k) (a : FormIdxTR n q) :
-      MemLp (u_seq k a.1) 2 (μ.restrict (Kseq m)) ∧
-        ∫ z in Kseq m, ‖u_seq k a.1 z‖ ^ 2 ∂μ ≤ Real.exp B * B₀ := by
+      MemLp (u_seq k a.val) 2 (μ.restrict (Kseq m)) ∧
+        ∫ z in Kseq m, ‖u_seq k a.val z‖ ^ 2 ∂μ ≤ Real.exp B * B₀ := by
     have hK_meas : MeasurableSet (Kseq m) := (hK_cpt_s m).isClosed.measurableSet
     have hφ_on (z : Fin n → ℂ) (hz : z ∈ Kseq m) : φ_seq k z = ρt z :=
       hφ_eq k z (hK_sub_s m hz) ((hN m z hz).trans (Nat.cast_le.2 hk))
-    have hmeas : AEStronglyMeasurable (u_seq k a.1) (μ.restrict (Kseq m)) :=
-      ((hu_weak k).1 a.1 a.2).integrableOn_compact_subset (hK_sub_s m) (hK_cpt_s m)
+    have hmeas : AEStronglyMeasurable (u_seq k a.val) (μ.restrict (Kseq m)) :=
+      ((hu_weak k).1 a.val a.property).integrableOn_compact_subset (hK_sub_s m) (hK_cpt_s m)
         |>.aestronglyMeasurable
     have hint_w :
-        IntegrableOn (fun z ↦ ‖u_seq k a.1 z‖ ^ 2 * Real.exp (-φ_seq k z)) (Kseq m) μ :=
-      (hu_int k a.1 a.2).mono_set (hK_sub_s m)
-    have hsq_int : IntegrableOn (fun z ↦ ‖u_seq k a.1 z‖ ^ 2) (Kseq m) μ := by
+        IntegrableOn (fun z ↦ ‖u_seq k a.val z‖ ^ 2 * Real.exp (-φ_seq k z)) (Kseq m) μ :=
+      (hu_int k a.val a.property).mono_set (hK_sub_s m)
+    have hsq_int : IntegrableOn (fun z ↦ ‖u_seq k a.val z‖ ^ 2) (Kseq m) μ := by
       refine (hint_w.const_mul (Real.exp B)).mono' (hmeas.norm.pow 2) ?_
       refine (ae_restrict_iff' hK_meas).2 (.of_forall fun z hz ↦ ?_)
       rw [Real.norm_of_nonneg (sq_nonneg _), hφ_on z hz]
       have hexp : 1 ≤ Real.exp B * Real.exp (-ρt z) := by
         rw [← Real.exp_add]; exact Real.one_le_exp (by linarith [hρt_le_B z (hK_sub_s m hz)])
-      have h1 := mul_le_mul_of_nonneg_left hexp (sq_nonneg ‖u_seq k a.1 z‖)
+      have h1 := mul_le_mul_of_nonneg_left hexp (sq_nonneg ‖u_seq k a.val z‖)
       linarith
     refine ⟨(memLp_two_iff_integrable_sq_norm hmeas).2 hsq_int, ?_⟩
-    have hle1 : ∫ z in Kseq m, ‖u_seq k a.1 z‖ ^ 2 ∂μ ≤
-        Real.exp B * ∫ z in Kseq m, ‖u_seq k a.1 z‖ ^ 2 * Real.exp (-φ_seq k z) ∂μ := by
+    have hle1 : ∫ z in Kseq m, ‖u_seq k a.val z‖ ^ 2 ∂μ ≤
+        Real.exp B * ∫ z in Kseq m, ‖u_seq k a.val z‖ ^ 2 * Real.exp (-φ_seq k z) ∂μ := by
       rw [← integral_const_mul]
       refine setIntegral_mono_on hsq_int (hint_w.const_mul _) hK_meas fun z hz ↦ ?_
       rw [hφ_on z hz]
       have hexp : 1 ≤ Real.exp B * Real.exp (-ρt z) := by
         rw [← Real.exp_add]; exact Real.one_le_exp (by linarith [hρt_le_B z (hK_sub_s m hz)])
-      have h1 := mul_le_mul_of_nonneg_left hexp (sq_nonneg ‖u_seq k a.1 z‖)
+      have h1 := mul_le_mul_of_nonneg_left hexp (sq_nonneg ‖u_seq k a.val z‖)
       linarith
-    have hle2 : ∫ z in Kseq m, ‖u_seq k a.1 z‖ ^ 2 * Real.exp (-φ_seq k z) ∂μ ≤
-        ∫ z in U, ‖u_seq k a.1 z‖ ^ 2 * Real.exp (-φ_seq k z) ∂μ :=
-      setIntegral_mono_set (hu_int k a.1 a.2)
+    have hle2 : ∫ z in Kseq m, ‖u_seq k a.val z‖ ^ 2 * Real.exp (-φ_seq k z) ∂μ ≤
+        ∫ z in U, ‖u_seq k a.val z‖ ^ 2 * Real.exp (-φ_seq k z) ∂μ :=
+      setIntegral_mono_set (hu_int k a.val a.property)
         (.of_forall fun _ ↦ mul_nonneg (sq_nonneg _) (Real.exp_nonneg _))
         (Eventually.of_forall (hK_sub_s m))
-    have hle3 : ∫ z in U, ‖u_seq k a.1 z‖ ^ 2 * Real.exp (-φ_seq k z) ∂μ ≤ B₀ :=
+    have hle3 : ∫ z in U, ‖u_seq k a.val z‖ ^ 2 * Real.exp (-φ_seq k z) ∂μ ≤ B₀ :=
       (Finset.single_le_sum (fun _ _ ↦ setIntegral_nonneg hU.measurableSet fun _ _ ↦
-        mul_nonneg (sq_nonneg _) (Real.exp_nonneg _)) a.2).trans (hu_est k)
+        mul_nonneg (sq_nonneg _) (Real.exp_nonneg _)) a.property).trans (hu_est k)
     exact hle1.trans (mul_le_mul_of_nonneg_left (hle2.trans hle3) (Real.exp_nonneg _))
   obtain ⟨u_lim, σ, hσ_mono, hu_loc, hu_mem, hweak_K, hweak_cpt⟩ :=
     exists_weak_l2_loc_subseq (μ := μ) hU hK_mono hK_cpt_s hK_sub_s hK_union hK_cov
-      (u := fun k (a : FormIdxTR n q) ↦ u_seq k a.1) (M := fun _ ↦ Real.exp B * B₀)
+      (u := fun k (a : FormIdxTR n q) ↦ u_seq k a.val) (M := fun _ ↦ Real.exp B * B₀)
       (N := N) hu_bdd
   let u : Finset (Fin n) → (Fin n → ℂ) → ℂ :=
     fun J ↦ if h : J ∈ powersetCard q (Finset.univ : Finset (Fin n)) then u_lim ⟨J, h⟩ else 0
@@ -994,14 +998,14 @@ theorem exists_weak_dbar_l2_of_two_region_weight {n q : ℕ}
     refine Filter.eventually_atTop.2 ⟨N m, fun k hk ↦ ?_⟩
     have hσk : N m ≤ σ k := hk.trans (hσ_mono.id_le k)
     have hK_meas : MeasurableSet (Kseq m) := (hK_cpt_s m).isClosed.measurableSet
-    calc ∑ a : FormIdxTR n q, ∫ z in Kseq m, ‖u_seq (σ k) a.1 z‖ ^ 2 * Real.exp (-ρt z) ∂μ
+    calc ∑ a : FormIdxTR n q, ∫ z in Kseq m, ‖u_seq (σ k) a.val z‖ ^ 2 * Real.exp (-ρt z) ∂μ
         = ∑ a : FormIdxTR n q,
-            ∫ z in Kseq m, ‖u_seq (σ k) a.1 z‖ ^ 2 * Real.exp (-φ_seq (σ k) z) ∂μ := by
+            ∫ z in Kseq m, ‖u_seq (σ k) a.val z‖ ^ 2 * Real.exp (-φ_seq (σ k) z) ∂μ := by
           refine Finset.sum_congr rfl fun a _ ↦ setIntegral_congr_fun hK_meas fun z hz ↦ ?_
           rw [hφ_eq (σ k) z (hK_sub_s m hz) ((hN m z hz).trans (Nat.cast_le.2 hσk))]
       _ ≤ ∑ a : FormIdxTR n q,
-            ∫ z in U, ‖u_seq (σ k) a.1 z‖ ^ 2 * Real.exp (-φ_seq (σ k) z) ∂μ :=
-          Finset.sum_le_sum fun a _ ↦ setIntegral_mono_set (hu_int (σ k) a.1 a.2)
+            ∫ z in U, ‖u_seq (σ k) a.val z‖ ^ 2 * Real.exp (-φ_seq (σ k) z) ∂μ :=
+          Finset.sum_le_sum fun a _ ↦ setIntegral_mono_set (hu_int (σ k) a.val a.property)
             (.of_forall fun _ ↦ mul_nonneg (sq_nonneg _) (Real.exp_nonneg _))
             (Eventually.of_forall (hK_sub_s m))
       _ = ∑ J ∈ powersetCard q (Finset.univ : Finset (Fin n)),
@@ -1017,7 +1021,7 @@ theorem exists_weak_dbar_l2_of_two_region_weight {n q : ℕ}
         (∑ a : FormIdxTR n q, ‖u_lim a z‖ ^ 2) * Real.exp (-ρt z) := by
     congr 1
     rw [← Finset.sum_attach (powersetCard q (Finset.univ : Finset (Fin n)))]
-    exact Finset.sum_congr rfl fun a _ ↦ by simp only [u, a.2, ↓reduceDIte]
+    exact Finset.sum_congr rfl fun a _ ↦ by simp only [u, a.property, ↓reduceDIte]
   have hint_u_exp : IntegrableOn (fun z ↦
       (∑ K₀ ∈ powersetCard q (Finset.univ : Finset (Fin n)), ‖u K₀ z‖ ^ 2) * Real.exp (-ρt z))
       U μ :=
@@ -1280,8 +1284,8 @@ private lemma sum_integral_lift_sq_eq {n m : ℕ}
   refine setIntegral_congr_fun (measurableSet_image_piEquiv_tr hS) fun w _ ↦ ?_
   change ‖(v J : EuclideanSpace ℂ (Fin n) → ℂ) ((piEquiv n).symm w)‖ ^ 2 =
     ‖liftDolbeaultForm (fun K z ↦ (v K : EuclideanSpace ℂ (Fin n) → ℂ) z)
-      (orderEmbEquivPowersetCard n m J).1 w‖ ^ 2
-  have hcoe : (orderEmbEquivPowersetCard n m J).1 = orderEmbToFinset J := rfl
+      (orderEmbEquivPowersetCard n m J).val w‖ ^ 2
+  have hcoe : (orderEmbEquivPowersetCard n m J).val = orderEmbToFinset J := rfl
   rw [hcoe, liftDolbeaultForm_orderEmbToFinset]
 
 private lemma norm_sq_l2DolbeaultForm_eq_sum_setIntegral {n m : ℕ}

@@ -1,11 +1,12 @@
 module
 
+public import TauCeti.RingTheory.PowerSeries.Binomial
 public import PaperLib.Combinatorics.Enumerative.Stirling
-public import CslibFrontier.Foundations.Analysis.SpecialFunctions.BinomialSeries
 public import Mathlib.Analysis.Analytic.Binomial
 public import Mathlib.RingTheory.PowerSeries.Binomial
 public import Mathlib.RingTheory.PowerSeries.Log
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Analytic.TaylorSeries
 
@@ -26,10 +27,11 @@ corresponding convergent real and complex power series.
 - `PowerSeries.stirlingSecondPow`, `PowerSeries.stirlingSecondPow_zero`,
   `PowerSeries.stirlingSecondPow_one`: formal exponential generating series of Stirling numbers of
   the second kind.
-- `PowerSeries.derivative_binomialSeries`, `PowerSeries.coeff_binomialSeries_eq_descPochhammer`,
+- `PowerSeries.factorial_mul_coeff_binomialSeries`,
+  `PowerSeries.coeff_binomialSeries_eq_descPochhammer`,
   `PowerSeries.coeff_binomialSeries_eq_sum_signedStirlingFirst`,
-  `PowerSeries.binomialSeries_neg_natCast`: differential equation and Pochhammer/Stirling
-  coefficient formulas for `PowerSeries.binomialSeries`.
+  `PowerSeries.binomialSeries_neg_natCast`: Pochhammer/Stirling coefficient formulas and
+  negative-integer specialization for `PowerSeries.binomialSeries`.
 - `PowerSeries.subst_exp_C_mul_log`, `PowerSeries.subst_binomialSeries_exp_sub_one`,
   `PowerSeries.log_pow_eq_factorial_smul_stirlingFirstPow`,
   `PowerSeries.exp_sub_one_pow_eq_factorial_smul_stirlingSecondPow`,
@@ -38,8 +40,8 @@ corresponding convergent real and complex power series.
   identities and compositional inversions.
 - `Complex.hasSum_signedStirlingFirst_div_factorial`,
   `Complex.hasSum_stirlingSecond_div_factorial`, `Complex.hasSum_choose_mul_pow`,
-  `Real.hasSum_signedStirlingFirst_div_factorial`, `Real.hasSum_stirlingSecond_div_factorial`:
-  convergent complex and real Taylor expansions.
+  `Real.hasSum_signedStirlingFirst_div_factorial`, `Real.hasSum_stirlingSecond_div_factorial`,
+  `Real.hasSum_choose_mul_pow`: convergent complex and real Taylor expansions.
 - `PowerSeries.exists_stirling_generating_witness`: non-vacuity witness on `ℚ`.
 -/
 
@@ -165,7 +167,7 @@ theorem stirlingSecondPow_one : stirlingSecondPow R 1 = PowerSeries.exp R - 1 :=
 
 end StirlingSeries
 
-/-! ### Binomial power series differential equation and Pochhammer coefficients -/
+/-! ### Binomial power series Pochhammer coefficients and identities -/
 
 section BinomialSeries
 
@@ -178,42 +180,6 @@ private lemma smeval_descPochhammer_int {R : Type*} [CommRing R] (n : ℕ) (x : 
       Polynomial.eval_mul, ih, Polynomial.smeval_sub, Polynomial.smeval_X,
       Polynomial.smeval_natCast]
     simp
-
-/-- Differential equation $(1 + X)\, \frac{\mathrm{d}}{\mathrm{d}X} (1 + X)^x = x (1 + X)^x$ for
-`PowerSeries.binomialSeries` over any commutative binomial ring $R$. -/
-theorem derivative_binomialSeries {R : Type*} [CommRing R] [BinomialRing R] (x : R) :
-    (1 + X) * d⁄dX (binomialSeries R x) = C x * binomialSeries R x := by
-  have := BinomialRing.toHasUniqueDiv (R := R)
-  ext n
-  cases n with
-  | zero =>
-    rw [add_mul, one_mul, map_add, coeff_zero_X_mul, add_zero, coeff_derivative,
-      coeff_C_mul, binomialSeries_coeff, binomialSeries_coeff]
-    simp
-  | succ n =>
-    simp only [add_mul, one_mul, map_add, coeff_succ_X_mul, coeff_derivative,
-      binomialSeries_coeff, smul_eq_mul, mul_one, coeff_C_mul]
-    apply nsmul_right_injective (Nat.factorial_ne_zero (n + 1))
-    simp only [smul_add, nsmul_eq_mul]
-    have h1 : ((n + 1).factorial : R) * (Ring.choose x (n + 1 + 1) * (↑(n + 1) + 1)) =
-        ((n + 2).factorial • Ring.choose x (n + 2)) := by
-      rw [show n + 1 + 1 = n + 2 from rfl, Nat.factorial_succ (n + 1), nsmul_eq_mul]
-      push_cast
-      ring
-    have h2 : ((n + 1).factorial : R) * (Ring.choose x (n + 1) * (n + 1)) =
-        ((n + 1).factorial • Ring.choose x (n + 1)) * (n + 1) := by
-      rw [nsmul_eq_mul]
-      ring
-    have h3 : ((n + 1).factorial : R) * (x * Ring.choose x (n + 1)) =
-        ((n + 1).factorial • Ring.choose x (n + 1)) * x := by
-      rw [nsmul_eq_mul]
-      ring
-    rw [h1, h2, h3, ← Ring.descPochhammer_eq_factorial_smul_choose,
-      ← Ring.descPochhammer_eq_factorial_smul_choose, smeval_descPochhammer_int,
-      smeval_descPochhammer_int, descPochhammer_succ_right, Polynomial.eval_mul,
-      Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_natCast]
-    push_cast
-    ring
 
 /-- Factorial-cleared coefficient formula
 $n!\, [X^n] (1 + X)^x = x^{\underline{n}}$ for `PowerSeries.binomialSeries` over any commutative
@@ -263,49 +229,7 @@ theorem binomialSeries_neg_natCast {R : Type*} [CommRing R] [BinomialRing R] (d 
 commutative $\mathbb{Q}$-algebra binomial ring $R$. -/
 theorem subst_exp_C_mul_log {R : Type*} [CommRing R] [Algebra ℚ R] [BinomialRing R] (x : R) :
     (exp R).subst (C x * log R) = binomialSeries R x := by
-  have : HasUniqueDiv R := .of_module_rat R
-  let f : R⟦X⟧ := (exp R).subst (C x * log R)
-  let b : R⟦X⟧ := binomialSeries R (-x)
-  have hsub : HasSubst (C x * log R) := HasSubst.log.mul_right
-  have hf_deriv : (1 + X) * d⁄dX f = C x * f := by
-    dsimp [f]
-    rw [derivative_subst hsub, derivative_exp, Derivation.leibniz, derivative_C, smul_zero,
-      add_zero, smul_eq_mul]
-    calc
-      (1 + X) * ((exp R).subst (C x * log R) * (C x * d⁄dX (log R)))
-          = (exp R).subst (C x * log R) * C x * (d⁄dX (log R) * (1 + X)) := by ring
-      _ = C x * (exp R).subst (C x * log R) := by
-          rw [derivative_log_mul_one_add_X, mul_one, mul_comm]
-  have hb_deriv : (1 + X) * d⁄dX b = C (-x) * b := derivative_binomialSeries (-x)
-  have hprod_deriv : d⁄dX (f * b) = 0 := by
-    have hmul : d⁄dX (f * b) * (1 + X) = 0 := by
-      calc
-        d⁄dX (f * b) * (1 + X)
-            = (f * d⁄dX b + b * d⁄dX f) * (1 + X) := by
-              rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, add_comm]
-        _ = f * ((1 + X) * d⁄dX b) + b * ((1 + X) * d⁄dX f) := by ring
-        _ = f * (C (-x) * b) + b * (C x * f) := by rw [hb_deriv, hf_deriv]
-        _ = 0 := by
-              rw [map_neg]
-              ring
-    calc
-      d⁄dX (f * b) = d⁄dX (f * b) * (1 + X) * d⁄dX (log R) := by
-          rw [mul_assoc, mul_comm (1 + X), derivative_log_mul_one_add_X, mul_one]
-      _ = 0 := by rw [hmul, zero_mul]
-  have hprod_one : f * b = 1 := by
-    refine derivative.ext (by simp [hprod_deriv]) ?_
-    have hf0 : constantCoeff f = 1 := by
-      have h0 : MvPowerSeries.constantCoeff (C x * log R) = 0 := by
-        rw [← constantCoeff_eq, map_mul, constantCoeff_log, mul_zero]
-      dsimp [f]
-      rw [constantCoeff_eq, constantCoeff_subst_of_constantCoeff_zero h0, constantCoeff_exp,
-        map_one]
-    simp [map_mul, hf0, b]
-  calc
-    f = f * (b * binomialSeries R x) := by
-        rw [← binomialSeries_add, neg_add_cancel, binomialSeries_zero, mul_one]
-    _ = (f * b) * binomialSeries R x := by rw [mul_assoc]
-    _ = binomialSeries R x := by rw [hprod_one, one_mul]
+  rw [← smul_eq_C_mul, subst_exp_smul_log]
 
 /-- Substituting $X \mapsto e^X - 1$ into $(1 + X)^x$ recovers $e^{x X}$. -/
 theorem subst_binomialSeries_exp_sub_one {R : Type*} [CommRing R] [Algebra ℚ R] [BinomialRing R]
@@ -692,6 +616,15 @@ theorem hasSum_stirlingSecond_div_factorial (k : ℕ) (t : ℝ) :
       push_cast
       rfl
     rw [← Complex.ofReal_exp, hlim, Complex.ofReal_re]
+
+/-- Real Newton binomial series $\sum_{n=0}^{\infty} \binom{a}{n} x^n = (1 + x)^a$ on $(-1, 1)$. -/
+theorem hasSum_choose_mul_pow {a x : ℝ} (hx : |x| < 1) :
+    HasSum (fun n : ℕ ↦ Ring.choose a n * x ^ n) ((1 + x) ^ a) := by
+  have hmem : x ∈ Metric.eball (0 : ℝ) 1 := by
+    simpa [Metric.mem_eball, edist_zero_right, ← ENNReal.ofReal_one, ← ofReal_norm,
+      ENNReal.ofReal_lt_ofReal_iff zero_lt_one, Real.norm_eq_abs] using hx
+  simpa [_root_.binomialSeries, FormalMultilinearSeries.coeff_ofScalars, mul_comm] using
+    (Real.one_add_rpow_hasFPowerSeriesOnBall_zero (a := a)).hasSum_sub hmem
 
 end Real
 

@@ -347,11 +347,11 @@ theorem PlanarMap.splitAlongChord [Finite V] {G : SimpleGraph V}
   have hP₁_of_induce₁ : ∀ d : (G.induce V₁).Dart, P₁ (Sum.inl (dartIncl G V₁ d)) := by
     intro d
     by_contra hnot
-    have hfst₂ : d.fst.1 ∈ V₂ := ⟨Sum.inl (dartIncl G V₁ d), hnot, rfl⟩
-    have hsnd₂ : d.snd.1 ∈ V₂ :=
+    have hfst₂ : d.fst.val ∈ V₂ := ⟨Sum.inl (dartIncl G V₁ d), hnot, rfl⟩
+    have hsnd₂ : d.snd.val ∈ V₂ :=
       ⟨Sum.inl (dartIncl G V₁ d).symm, (hP₂_α₁ (Sum.inl (dartIncl G V₁ d))).mpr hnot, rfl⟩
-    have hf : d.fst.1 ∈ ({e.fst, e.snd} : Set V) := hinter ▸ ⟨d.fst.2, hfst₂⟩
-    have hs : d.snd.1 ∈ ({e.fst, e.snd} : Set V) := hinter ▸ ⟨d.snd.2, hsnd₂⟩
+    have hf : d.fst.val ∈ ({e.fst, e.snd} : Set V) := hinter ▸ ⟨d.fst.property, hfst₂⟩
+    have hs : d.snd.val ∈ ({e.fst, e.snd} : Set V) := hinter ▸ ⟨d.snd.property, hsnd₂⟩
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hf hs
     rcases hf with h1 | h1 <;> rcases hs with h2 | h2
     · exact d.adj.ne (Subtype.ext (h1.trans h2.symm))
@@ -365,9 +365,9 @@ theorem PlanarMap.splitAlongChord [Finite V] {G : SimpleGraph V}
   let ι₁ : (G.induce V₁).Dart ≃ {x // P₁ x} :=
     { toFun := fun d ↦ ⟨Sum.inl (dartIncl G V₁ d), hP₁_of_induce₁ d⟩
       invFun := fun x ↦
-        let d := (hP₁_inl x.1 x.2).choose
-        have hd : x.1 = Sum.inl d := (hP₁_inl x.1 x.2).choose_spec
-        have hdx : P₁ (Sum.inl d) := hd ▸ x.2
+        let d := (hP₁_inl x.val x.property).choose
+        have hd : x.val = Sum.inl d := (hP₁_inl x.val x.property).choose_spec
+        have hdx : P₁ (Sum.inl d) := hd ▸ x.property
         ⟨(⟨d.fst, ⟨Sum.inl d, hdx, rfl⟩⟩,
           ⟨d.snd, ⟨Sum.inl d.symm, (hP₁_α₁ (Sum.inl d)).mpr hdx, rfl⟩⟩), d.adj⟩
       left_inv := fun d ↦ by
@@ -376,16 +376,16 @@ theorem PlanarMap.splitAlongChord [Finite V] {G : SimpleGraph V}
         exact (Sum.inl.inj hspec).symm
       right_inv := fun x ↦ by
         apply Subtype.ext
-        exact (hP₁_inl x.1 x.2).choose_spec.symm }
+        exact (hP₁_inl x.val x.property).choose_spec.symm }
   let e₂ : (G.induce V₂).Dart := ⟨(⟨e.fst, he_fst₂⟩, ⟨e.snd, he_snd₂⟩), e.adj⟩
   have hP₂_of_induce₂ : ∀ d : (G.induce V₂).Dart,
       dartIncl G V₂ d ≠ e → dartIncl G V₂ d ≠ e.symm → P₂ (Sum.inl (dartIncl G V₂ d)) := by
     intro d hne1 hne2 hP1
-    have hfst₁ : d.fst.1 ∈ V₁ := ⟨Sum.inl (dartIncl G V₂ d), hP1, rfl⟩
-    have hsnd₁ : d.snd.1 ∈ V₁ :=
+    have hfst₁ : d.fst.val ∈ V₁ := ⟨Sum.inl (dartIncl G V₂ d), hP1, rfl⟩
+    have hsnd₁ : d.snd.val ∈ V₁ :=
       ⟨Sum.inl (dartIncl G V₂ d).symm, (hP₁_α₁ (Sum.inl (dartIncl G V₂ d))).mpr hP1, rfl⟩
-    have hf : d.fst.1 ∈ ({e.fst, e.snd} : Set V) := hinter ▸ ⟨hfst₁, d.fst.2⟩
-    have hs : d.snd.1 ∈ ({e.fst, e.snd} : Set V) := hinter ▸ ⟨hsnd₁, d.snd.2⟩
+    have hf : d.fst.val ∈ ({e.fst, e.snd} : Set V) := hinter ▸ ⟨hfst₁, d.fst.property⟩
+    have hs : d.snd.val ∈ ({e.fst, e.snd} : Set V) := hinter ▸ ⟨hsnd₁, d.snd.property⟩
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hf hs
     rcases hf with h1 | h1 <;> rcases hs with h2 | h2
     · exact d.adj.ne (Subtype.ext (h1.trans h2.symm))
@@ -432,14 +432,14 @@ theorem PlanarMap.splitAlongChord [Finite V] {G : SimpleGraph V}
             · exact (hne h1).elim
             · rfl
             · exact (h2 rfl).elim }
-  have hι₂_val : ∀ d : (G.induce V₂).Dart, (ι₂ d).1 =
+  have hι₂_val : ∀ d : (G.induce V₂).Dart, (ι₂ d).val =
       if dartIncl G V₂ d = e then Sum.inr false
       else if dartIncl G V₂ d = e.symm then Sum.inr true
       else Sum.inl (dartIncl G V₂ d) := fun d ↦ by
     dsimp only [ι₂, Equiv.coe_fn_mk]; split_ifs <;> rfl
   -- Check splitFst and α₁ intertwining under ι₁ and ι₂
-  have hι₁_fst : ∀ d : (G.induce V₁).Dart, splitFst e (ι₁ d).1 = d.fst.1 := fun _ ↦ rfl
-  have hι₂_fst : ∀ d : (G.induce V₂).Dart, splitFst e (ι₂ d).1 = d.fst.1 := fun d ↦ by
+  have hι₁_fst : ∀ d : (G.induce V₁).Dart, splitFst e (ι₁ d).val = d.fst.val := fun _ ↦ rfl
+  have hι₂_fst : ∀ d : (G.induce V₂).Dart, splitFst e (ι₂ d).val = d.fst.val := fun d ↦ by
     rw [hι₂_val]
     split_ifs with h1 h2
     · exact (congrArg (fun a : G.Dart ↦ a.fst) h1).symm
@@ -454,7 +454,7 @@ theorem PlanarMap.splitAlongChord [Finite V] {G : SimpleGraph V}
     apply Equiv.ext; intro d
     apply ι₂.injective; apply Subtype.ext
     simp only [Equiv.permCongr_apply, Equiv.apply_symm_apply, Perm.subtypePerm_apply]
-    change α₁ (ι₂ d).1 = (ι₂ d.symm).1
+    change α₁ (ι₂ d).val = (ι₂ d.symm).val
     rw [hι₂_val d, hι₂_val d.symm]
     have hne_ee : e.symm ≠ e := fun h ↦ e.adj.ne (congrArg (fun a : G.Dart ↦ a.fst) h).symm
     by_cases h1 : dartIncl G V₂ d = e
@@ -602,7 +602,7 @@ theorem PlanarMap.splitAlongChord [Finite V] {G : SimpleGraph V}
   let _ := Fintype.ofFinite (G.induce V₁).Dart
   let _ := Fintype.ofFinite (G.induce V₂).Dart
   have hsub₁_zpow : ∀ (k : ℤ) (y : {x // P₁ x}),
-      (((ρ₃.subtypePerm hP₁_ρ₃) ^ k) y).1 = (ρ₃ ^ k) y.1 := fun k ↦
+      (((ρ₃.subtypePerm hP₁_ρ₃) ^ k) y).val = (ρ₃ ^ k) y.val := fun k ↦
     Int.induction_on k (fun _ ↦ rfl)
       (fun n ih y ↦ by
         rw [zpow_add_one, zpow_add_one, Perm.mul_apply, Perm.mul_apply, ih, Perm.subtypePerm_apply])
@@ -611,7 +611,7 @@ theorem PlanarMap.splitAlongChord [Finite V] {G : SimpleGraph V}
           ← Perm.subtypePerm_inv, Perm.subtypePerm_apply]
         exact hP₁_inv _ (inv_mem hρ₃_mem))
   have hsub₂_zpow : ∀ (k : ℤ) (y : {x // P₂ x}),
-      (((ρ₃.subtypePerm hP₂_ρ₃) ^ k) y).1 = (ρ₃ ^ k) y.1 := fun k ↦
+      (((ρ₃.subtypePerm hP₂_ρ₃) ^ k) y).val = (ρ₃ ^ k) y.val := fun k ↦
     Int.induction_on k (fun _ ↦ rfl)
       (fun n ih y ↦ by
         rw [zpow_add_one, zpow_add_one, Perm.mul_apply, Perm.mul_apply, ih, Perm.subtypePerm_apply])
@@ -625,9 +625,9 @@ theorem PlanarMap.splitAlongChord [Finite V] {G : SimpleGraph V}
         apply Subtype.ext
         rw [← hι₁_fst]
         simp only [Equiv.permCongr_apply, Equiv.apply_symm_apply, Perm.subtypePerm_apply]
-        exact (hρ₃_fst (ι₁ d).1).trans (hι₁_fst d))
+        exact (hρ₃_fst (ι₁ d).val).trans (hι₁_fst d))
       (fun d₁ d₂ hfst ↦ by
-        obtain ⟨k, hk⟩ := hρ₃_sc_P₁ (ι₁ d₁).1 (ι₁ d₂).1 (ι₁ d₁).2 (ι₁ d₂).2
+        obtain ⟨k, hk⟩ := hρ₃_sc_P₁ (ι₁ d₁).val (ι₁ d₂).val (ι₁ d₁).property (ι₁ d₂).property
           (by rw [hι₁_fst, hι₁_fst, hfst])
         refine ⟨k, ?_⟩
         rw [show (ι₁.symm.permCongr (ρ₃.subtypePerm hP₁_ρ₃)) ^ k =
@@ -643,9 +643,9 @@ theorem PlanarMap.splitAlongChord [Finite V] {G : SimpleGraph V}
         apply Subtype.ext
         rw [← hι₂_fst]
         simp only [Equiv.permCongr_apply, Equiv.apply_symm_apply, Perm.subtypePerm_apply]
-        exact (hρ₃_fst (ι₂ d).1).trans (hι₂_fst d))
+        exact (hρ₃_fst (ι₂ d).val).trans (hι₂_fst d))
       (fun d₁ d₂ hfst ↦ by
-        obtain ⟨k, hk⟩ := hρ₃_sc_P₂ (ι₂ d₁).1 (ι₂ d₂).1 (ι₂ d₁).2 (ι₂ d₂).2
+        obtain ⟨k, hk⟩ := hρ₃_sc_P₂ (ι₂ d₁).val (ι₂ d₂).val (ι₂ d₁).property (ι₂ d₂).property
           (by rw [hι₂_fst, hι₂_fst, hfst])
         refine ⟨k, ?_⟩
         rw [show (ι₂.symm.permCongr (ρ₃.subtypePerm hP₂_ρ₃)) ^ k =
@@ -656,30 +656,30 @@ theorem PlanarMap.splitAlongChord [Finite V] {G : SimpleGraph V}
         rw [hsub₂_zpow]; exact hk)
       (by rw [← hα₁_conj₂, TauCeti.dartEulerChar_permCongr]; exact heuler_P₂)
   -- Face-permutation intertwining with φ₃
-  have hface₁ : ∀ d : (G.induce V₁).Dart, (ι₁ (M₁.facePerm d)).1 = φ₃ (ι₁ d).1 := fun d ↦ by
+  have hface₁ : ∀ d : (G.induce V₁).Dart, (ι₁ (M₁.facePerm d)).val = φ₃ (ι₁ d).val := fun d ↦ by
     rw [PlanarMap.facePerm_def, Perm.mul_apply]
-    change (ι₁ (ι₁.symm ((ρ₃.subtypePerm hP₁_ρ₃) (ι₁ ((G.induce V₁).dartSymmPerm d))))).1 =
-      ρ₃ (α₁ (ι₁ d).1)
+    change (ι₁ (ι₁.symm ((ρ₃.subtypePerm hP₁_ρ₃) (ι₁ ((G.induce V₁).dartSymmPerm d))))).val =
+      ρ₃ (α₁ (ι₁ d).val)
     rw [Equiv.apply_symm_apply, Perm.subtypePerm_apply, ← hα₁_conj₁, Equiv.permCongr_apply,
       Equiv.symm_symm, Equiv.apply_symm_apply, Perm.subtypePerm_apply]
-  have hface₂ : ∀ d : (G.induce V₂).Dart, (ι₂ (M₂.facePerm d)).1 = φ₃ (ι₂ d).1 := fun d ↦ by
+  have hface₂ : ∀ d : (G.induce V₂).Dart, (ι₂ (M₂.facePerm d)).val = φ₃ (ι₂ d).val := fun d ↦ by
     rw [PlanarMap.facePerm_def, Perm.mul_apply]
-    change (ι₂ (ι₂.symm ((ρ₃.subtypePerm hP₂_ρ₃) (ι₂ ((G.induce V₂).dartSymmPerm d))))).1 =
-      ρ₃ (α₁ (ι₂ d).1)
+    change (ι₂ (ι₂.symm ((ρ₃.subtypePerm hP₂_ρ₃) (ι₂ ((G.induce V₂).dartSymmPerm d))))).val =
+      ρ₃ (α₁ (ι₂ d).val)
     rw [Equiv.apply_symm_apply, Perm.subtypePerm_apply, ← hα₁_conj₂, Equiv.permCongr_apply,
       Equiv.symm_symm, Equiv.apply_symm_apply, Perm.subtypePerm_apply]
   have hface₁_pow : ∀ (n : ℕ) (d : (G.induce V₁).Dart),
-      (ι₁ ((M₁.facePerm ^ n) d)).1 = (φ₃ ^ n) (ι₁ d).1 := fun n d ↦ by
+      (ι₁ ((M₁.facePerm ^ n) d)).val = (φ₃ ^ n) (ι₁ d).val := fun n d ↦ by
     induction n with
     | zero => rfl
     | succ n ih => rw [pow_succ', pow_succ', Perm.mul_apply, Perm.mul_apply, hface₁, ih]
   have hface₂_pow : ∀ (n : ℕ) (d : (G.induce V₂).Dart),
-      (ι₂ ((M₂.facePerm ^ n) d)).1 = (φ₃ ^ n) (ι₂ d).1 := fun n d ↦ by
+      (ι₂ ((M₂.facePerm ^ n) d)).val = (φ₃ ^ n) (ι₂ d).val := fun n d ↦ by
     induction n with
     | zero => rfl
     | succ n ih => rw [pow_succ', pow_succ', Perm.mul_apply, Perm.mul_apply, hface₂, ih]
   have hsameFace₁_iff : ∀ d a : (G.induce V₁).Dart,
-      M₁.SameFace d a ↔ φ₃.SameCycle (ι₁ d).1 (ι₁ a).1 := fun d a ↦ by
+      M₁.SameFace d a ↔ φ₃.SameCycle (ι₁ d).val (ι₁ a).val := fun d a ↦ by
     constructor
     · intro h; obtain ⟨n, hn⟩ := h.exists_nat_pow_eq
       exact ⟨(n : ℤ), by rw [zpow_natCast, ← hface₁_pow, hn]⟩
@@ -688,7 +688,7 @@ theorem PlanarMap.splitAlongChord [Finite V] {G : SimpleGraph V}
       rw [zpow_natCast]
       exact ι₁.injective (Subtype.ext ((hface₁_pow n d).trans hn))
   have hsameFace₂_iff : ∀ d a : (G.induce V₂).Dart,
-      M₂.SameFace d a ↔ φ₃.SameCycle (ι₂ d).1 (ι₂ a).1 := fun d a ↦ by
+      M₂.SameFace d a ↔ φ₃.SameCycle (ι₂ d).val (ι₂ a).val := fun d a ↦ by
     constructor
     · intro h; obtain ⟨n, hn⟩ := h.exists_nat_pow_eq
       exact ⟨(n : ℤ), by rw [zpow_natCast, ← hface₂_pow, hn]⟩
@@ -778,11 +778,11 @@ theorem PlanarMap.splitAlongChord [Finite V] {G : SimpleGraph V}
     | Sum.inl d => d
     | Sum.inr false => e
     | Sum.inr true => e.symm
-  have hπ_ι₂ : ∀ d : (G.induce V₂).Dart, π (ι₂ d).1 = dartIncl G V₂ d := fun d ↦ by
+  have hπ_ι₂ : ∀ d : (G.induce V₂).Dart, π (ι₂ d).val = dartIncl G V₂ d := fun d ↦ by
     rw [hι₂_val]; split_ifs with h1 h2 <;> [exact h1.symm; exact h2.symm; rfl]
   let e₁s : (G.induce V₁).Dart := ⟨(⟨e.snd, he_snd₁⟩, ⟨e.fst, he_fst₁⟩), e.adj.symm⟩
-  have hι₁_e₁s : (ι₁ e₁s).1 = Sum.inl e.symm := rfl
-  have hι₂_e₂ : (ι₂ e₂).1 = Sum.inr false := by
+  have hι₁_e₁s : (ι₁ e₁s).val = Sum.inl e.symm := rfl
+  have hι₂_e₂ : (ι₂ e₂).val = Sum.inr false := by
     rw [hι₂_val, show dartIncl G V₂ e₂ = e from rfl]; simp
   refine ⟨{
     V₁ := V₁
@@ -806,7 +806,7 @@ theorem PlanarMap.splitAlongChord [Finite V] {G : SimpleGraph V}
           obtain ⟨k, hk⟩ := h1
           exact (hP₁_inv _ (zpow_mem hφ₃_mem k) (Sum.inl d₀)).mp (by rwa [hk])
         let d₁ := ι₁.symm ⟨Sum.inl d₀, hx₁⟩
-        have hd₁ : (ι₁ d₁).1 = Sum.inl d₀ := congrArg Subtype.val (ι₁.apply_symm_apply _)
+        have hd₁ : (ι₁ d₁).val = Sum.inl d₀ := congrArg Subtype.val (ι₁.apply_symm_apply _)
         refine Or.inl ⟨d₁, Sum.inl.inj hd₁, (hsameFace₁_iff d₁ e₁s).mpr ?_⟩
         rwa [hd₁, hι₁_e₁s]
       · have hx₂ : P₂ (Sum.inl d₀) := by
@@ -815,14 +815,14 @@ theorem PlanarMap.splitAlongChord [Finite V] {G : SimpleGraph V}
             change (φ₃ ^ k)⁻¹ (Sum.inr false) = Sum.inl d₀
             rw [← hk]; simp⟩
         let d₂ := ι₂.symm ⟨Sum.inl d₀, hx₂⟩
-        have hd₂ : (ι₂ d₂).1 = Sum.inl d₀ := congrArg Subtype.val (ι₂.apply_symm_apply _)
+        have hd₂ : (ι₂ d₂).val = Sum.inl d₀ := congrArg Subtype.val (ι₂.apply_symm_apply _)
         have hincl : dartIncl G V₂ d₂ = d₀ := by rw [← hπ_ι₂ d₂, hd₂]
         refine Or.inr ⟨d₂, hincl, (hsameFace₂_iff d₂ e₂).mpr ?_⟩
         rwa [hd₂, hι₂_e₂]
     inner₁_pow_eq := fun d hnot ↦ by
-      have hnot_sc : ∀ k : ℕ, ¬ φ₃.SameCycle (ι₁ ((M₁.facePerm ^ k) d)).1 (Sum.inl e.symm) := by
+      have hnot_sc : ∀ k : ℕ, ¬ φ₃.SameCycle (ι₁ ((M₁.facePerm ^ k) d)).val (Sum.inl e.symm) := by
         intro k h
-        have hsc : φ₃.SameCycle (ι₁ d).1 (Sum.inl e.symm) := by
+        have hsc : φ₃.SameCycle (ι₁ d).val (Sum.inl e.symm) := by
           rw [hface₁_pow] at h
           exact Perm.SameCycle.trans ⟨(k : ℤ), by rw [zpow_natCast]⟩ h
         exact hnot ((hsameFace₁_iff d e₁s).mpr (by rwa [hι₁_e₁s]))
@@ -830,8 +830,9 @@ theorem PlanarMap.splitAlongChord [Finite V] {G : SimpleGraph V}
         rcases houter_φ₃ (dartIncl G V₁ d) h with h1 | h2
         · exact hnot_sc 0 h1
         · obtain ⟨k, hk⟩ := h2
-          exact hP₂_f ((hP₁_inv _ (zpow_mem hφ₃_mem k) (ι₁ d).1).mpr (ι₁ d).2 |> fun hm ↦ by
-            rwa [show (ι₁ d).1 = Sum.inl (dartIncl G V₁ d) from rfl, hk] at hm)
+          exact hP₂_f ((hP₁_inv _ (zpow_mem hφ₃_mem k) (ι₁ d).val).mpr
+              (ι₁ d).property |> fun hm ↦ by
+            rwa [show (ι₁ d).val = Sum.inl (dartIncl G V₁ d) from rfl, hk] at hm)
       refine ⟨hnot_out, fun n ↦ ?_⟩
       induction n with
       | zero => rfl
@@ -865,14 +866,14 @@ theorem PlanarMap.splitAlongChord [Finite V] {G : SimpleGraph V}
               simp only [hm, ↓reduceIte]
               rw [Equiv.swap_apply_of_ne_of_ne (x := Sum.inr true) (by simp) (by simp),
                 Equiv.swap_apply_of_ne_of_ne (x := Sum.inr true) (by simp) (by simp)]
-            exact hP₂_t (hval ▸ (hP₁_φ₃ (ι₁ c).1).mpr (ι₁ c).2)
+            exact hP₂_t (hval ▸ (hP₁_φ₃ (ι₁ c).val).mpr (ι₁ c).property)
           have hne_m_bu : M.facePerm (dartIncl G V₁ c) ≠ b_u := fun hm ↦ by
             have hval : φ₃ (Sum.inl (dartIncl G V₁ c)) = Sum.inr false := by
               rw [hφ₃_def, Perm.mul_apply, Perm.mul_apply, hφ₁_c]
               simp only [hne_m_es, ↓reduceIte]
               rw [hm, Equiv.swap_apply_left]
               exact Equiv.swap_apply_of_ne_of_ne (by simp) (by simp)
-            exact hP₂_f (hval ▸ (hP₁_φ₃ (ι₁ c).1).mpr (ι₁ c).2)
+            exact hP₂_f (hval ▸ (hP₁_φ₃ (ι₁ c).val).mpr (ι₁ c).property)
           have hne_m_bw : M.facePerm (dartIncl G V₁ c) ≠ b_w := fun hm ↦ by
             have hval : φ₃ (Sum.inl (dartIncl G V₁ c)) = Sum.inl e.symm := by
               rw [hφ₃_def, Perm.mul_apply, Perm.mul_apply, hφ₁_c]
@@ -888,9 +889,9 @@ theorem PlanarMap.splitAlongChord [Finite V] {G : SimpleGraph V}
               (fun h ↦ hne_m_es (Sum.inl.inj h))]
         exact Sum.inl.inj ((hface₁ c).trans hstep)
     inner₂_pow_eq := fun d hnot ↦ by
-      have hnot_sc : ∀ k : ℕ, ¬ φ₃.SameCycle (ι₂ ((M₂.facePerm ^ k) d)).1 (Sum.inr false) := by
+      have hnot_sc : ∀ k : ℕ, ¬ φ₃.SameCycle (ι₂ ((M₂.facePerm ^ k) d)).val (Sum.inr false) := by
         intro k h
-        have hsc : φ₃.SameCycle (ι₂ d).1 (Sum.inr false) := by
+        have hsc : φ₃.SameCycle (ι₂ d).val (Sum.inr false) := by
           rw [hface₂_pow] at h
           exact Perm.SameCycle.trans ⟨(k : ℤ), by rw [zpow_natCast]⟩ h
         exact hnot ((hsameFace₂_iff d e₂).mpr (by rwa [hι₂_e₂]))
@@ -899,19 +900,19 @@ theorem PlanarMap.splitAlongChord [Finite V] {G : SimpleGraph V}
         · exact hnot_e (heq_e ▸ h.symm)
         · by_cases heq_es : dartIncl G V₂ d = e.symm
           · exact hnot_es (heq_es ▸ h.symm)
-          · have hx : (ι₂ d).1 = Sum.inl (dartIncl G V₂ d) := by
+          · have hx : (ι₂ d).val = Sum.inl (dartIncl G V₂ d) := by
               rw [hι₂_val]; simp only [heq_e, heq_es, ↓reduceIte]
             rcases houter_φ₃ (dartIncl G V₂ d) h with h1 | h2
             · obtain ⟨k, hk⟩ := h1
-              exact (ι₂ d).2 (hx ▸ (hP₁_inv _ (zpow_mem hφ₃_mem k) _).mp (by rwa [hk]))
+              exact (ι₂ d).property (hx ▸ (hP₁_inv _ (zpow_mem hφ₃_mem k) _).mp (by rwa [hk]))
             · exact hnot_sc 0 (hx ▸ h2)
       refine ⟨hnot_out, fun n ↦ ?_⟩
       induction n with
       | zero => rfl
       | succ n ih =>
         rw [pow_succ', pow_succ', Perm.mul_apply, Perm.mul_apply, ← ih, ← hπ_ι₂, ← hπ_ι₂, hface₂]
-        set x := (ι₂ ((M₂.facePerm ^ n) d)).1
-        have hx_P₂ : P₂ x := (ι₂ ((M₂.facePerm ^ n) d)).2
+        set x := (ι₂ ((M₂.facePerm ^ n) d)).val
+        have hx_P₂ : P₂ x := (ι₂ ((M₂.facePerm ^ n) d)).property
         have hx_not : ¬ φ₃.SameCycle x (Sum.inr false) := hnot_sc n
         have hx_ne_f : x ≠ Sum.inr false := fun h ↦ hx_not (h ▸ SameCycle.refl _ _)
         have hτ_x : Equiv.swap (Sum.inl e.symm) (Sum.inr true) x = Sum.inl (π x) := by

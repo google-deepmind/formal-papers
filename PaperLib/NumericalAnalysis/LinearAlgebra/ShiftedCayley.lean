@@ -79,6 +79,12 @@ ADI (LR-ADI) methods for continuous-time Lyapunov and Sylvester equations:
 - `Matrix.shiftedCayley_hurwitz_contraction_fin_two`,
   `Matrix.shiftedCayley_complete_annihilation_fin_two`,
   `Matrix.shiftedCayley_sharpness_fin_two`.
+
+## References
+
+* Jonas Schulze, Jens Saak, *A unifying framework for ADI-like methods for linear matrix
+  equations and beneficial consequences*, arXiv:2406.13477 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -362,9 +368,11 @@ theorem exists_mem_spectrum_eq_spectralRadius_shiftedCayley [Nonempty n] {A : Ma
       ∀ μ ∈ spectrum ℂ A, ‖μ - star α‖ / ‖μ + α‖ ≤ ‖μ₀ - star α‖ / ‖μ₀ + α‖ := by
   open scoped Matrix.Norms.L2Operator in
   have _ : CompleteSpace (Matrix n n ℂ) := FiniteDimensional.completeSpace ℂ (Matrix n n ℂ)
-  obtain ⟨z₀, hz₀_mem, hz₀_eq⟩ := spectrum.exists_nnNorm_eq_spectralRadius (A.shiftedCayley α)
+  obtain ⟨z₀, hz₀_mem, hz₀_eq⟩ := spectrum.exists_eNorm_eq_spectralRadius (A.shiftedCayley α)
   rw [spectrum_shiftedCayley hα] at hz₀_mem
   obtain ⟨μ₀, hμ₀_mem, rfl⟩ := hz₀_mem
+  dsimp only at hz₀_eq
+  rw [eNorm_eq_nnNorm] at hz₀_eq
   refine ⟨μ₀, hμ₀_mem, hz₀_eq, fun μ hμ ↦ ?_⟩
   have hle : (‖(μ - star α) / (μ + α)‖₊ : ℝ≥0∞) ≤
       (‖(μ₀ - star α) / (μ₀ + α)‖₊ : ℝ≥0∞) := by
@@ -478,7 +486,7 @@ theorem spectralRadius_shiftedCayley_lt_one {A : Matrix n n ℂ} {α : ℂ}
   have hnot : -α ∉ spectrum ℂ A := notMem_spectrum_neg_of_re_lt_zero hA hα.le
   refine ⟨hnot, ?_⟩
   rcases isEmpty_or_nonempty n with hEmpty | hNonempty
-  · simp [spectrum.SpectralRadius.of_subsingleton]
+  · simp [spectralRadius_of_subsingleton]
   · obtain ⟨μ₀, hμ₀_mem, hμ₀_eq, -⟩ := exists_mem_spectrum_eq_spectralRadius_shiftedCayley hnot
     rw [← hμ₀_eq]
     exact_mod_cast norm_div_sub_star_lt_one (hA μ₀ hμ₀_mem) hα
@@ -605,7 +613,7 @@ theorem spectralRadius_listProd_shiftedCayley_le {m : ℕ} (A : Matrix n n ℂ) 
     induction l with
     | nil =>
       rcases isEmpty_or_nonempty n with hEmpty | hNonempty
-      · simp [spectrum.SpectralRadius.of_subsingleton]
+      · simp [spectralRadius_of_subsingleton]
       · simp
     | cons a l ih =>
       simp only [List.map_cons, List.prod_cons]
@@ -628,12 +636,12 @@ theorem spectralRadius_noncommProd_shiftedCayley_le {ι : Type*} (s : Finset ι)
   induction s using Finset.cons_induction_on with
   | empty =>
     rcases isEmpty_or_nonempty n with hEmpty | hNonempty
-    · simp [spectrum.SpectralRadius.of_subsingleton]
+    · simp [spectralRadius_of_subsingleton]
     · have he :
           (∅ : Finset ι).noncommProd (fun i ↦ A.shiftedCayley (α i))
             (fun i _ j _ _ ↦ A.commute_shiftedCayley_self (α i) (α j)) = 1 :=
         Finset.noncommProd_empty _ _
-      rw [he, Finset.prod_empty, spectrum.spectralRadius_one]
+      rw [he, Finset.prod_empty, spectralRadius_one]
   | cons a s ha ih =>
     have hcons :
         (Finset.cons a s ha).noncommProd (fun i ↦ A.shiftedCayley (α i))
@@ -826,7 +834,7 @@ theorem spectralRadius_noncommProd_shiftedCayley_eq_zero {ι : Type*} (s : Finse
     s.noncommProd (fun i ↦ A.shiftedCayley (α i))
       fun i _ j _ _ ↦ A.commute_shiftedCayley_self (α i) (α j)
   rcases isEmpty_or_nonempty n with hEmpty | hNonempty
-  · exact spectrum.SpectralRadius.of_subsingleton P
+  · exact spectralRadius_of_subsingleton P
   · rw [TauCeti.spectralRadius_eq_zero_iff_spectrum_subset_singleton_zero]
     intro z hz
     have hpow_nil : P ^ Fintype.card n = 0 :=
@@ -1122,9 +1130,9 @@ theorem shiftedCayley_hurwitz_contraction_fin_two (U : Matrix (Fin 2) (Fin 2) �
       · exact ⟨-2, Or.inr rfl, by norm_num⟩
   have hrho_eq : spectralRadius ℂ (A.shiftedCayley (-1)) = ((1 / 3 : ℝ≥0) : ℝ≥0∞) := by
     rw [spectralRadius_eq_of_unital, hspec_C]
-    have hnorm0 : (‖(0 : ℂ)‖₊ : ℝ≥0∞) = 0 := by simp
-    have hnorm13 : (‖(1 / 3 : ℂ)‖₊ : ℝ≥0∞) = ((1 / 3 : ℝ≥0) : ℝ≥0∞) := by
-      congr 1; ext; norm_num
+    have hnorm0 : ‖(0 : ℂ)‖ₑ = 0 := by simp
+    have hnorm13 : ‖(1 / 3 : ℂ)‖ₑ = ((1 / 3 : ℝ≥0) : ℝ≥0∞) := by
+      rw [eNorm_eq_nnNorm]; congr 1; ext; norm_num
     rw [iSup_pair, hnorm0, hnorm13, zero_sup]
   exact ⟨hhurwitz.1, hspec_C, hrho_eq, hhurwitz.2,
     tendsto_pow_shiftedCayley_mul_conjTranspose_atTop_nhds_zero hA_re hα_re U⟩
@@ -1164,7 +1172,7 @@ theorem shiftedCayley_complete_annihilation_fin_two :
     rw [h0, h1, diagonal_mul_diagonal]
     ext i j
     fin_cases i <;> fin_cases j <;> simp
-  exact ⟨hinv, hprod, by rw [hprod, spectrum.spectralRadius_zero]⟩
+  exact ⟨hinv, hprod, by rw [hprod, spectralRadius_zero]⟩
 
 /-- **Imaginary-axis and pole sharpness witnesses on `Fin 2`**:
 - At `A = diagonal ![Complex.I, -Complex.I]` (`μ.re = 0` on `spectrum ℂ A`) and `α = -1`,
@@ -1233,9 +1241,11 @@ theorem shiftedCayley_sharpness_fin_two :
     rw [norm_div, heq, div_self hpos.ne']
   have hrho₁ : spectralRadius ℂ (A₁.shiftedCayley (-1)) = 1 := by
     rw [spectralRadius_eq_of_unital, hspecC₁, iSup_pair]
-    have h1 : (‖(Complex.I + 1) / (Complex.I - 1)‖₊ : ℝ≥0∞) = 1 := by
+    have h1 : ‖(Complex.I + 1) / (Complex.I - 1)‖ₑ = 1 := by
+      rw [eNorm_eq_nnNorm]
       exact_mod_cast (show ‖(Complex.I + 1) / (Complex.I - 1)‖₊ = 1 from NNReal.eq hnorm_i)
-    have h2 : (‖(-Complex.I + 1) / (-Complex.I - 1)‖₊ : ℝ≥0∞) = 1 := by
+    have h2 : ‖(-Complex.I + 1) / (-Complex.I - 1)‖ₑ = 1 := by
+      rw [eNorm_eq_nnNorm]
       exact_mod_cast (show ‖(-Complex.I + 1) / (-Complex.I - 1)‖₊ = 1 from NNReal.eq hnorm_negi)
     rw [h1, h2, sup_idem]
   have hspec₂ : -(1 : ℂ) ∈ spectrum ℂ A₂ := by

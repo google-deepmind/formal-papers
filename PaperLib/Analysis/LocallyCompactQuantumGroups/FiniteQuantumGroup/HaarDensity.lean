@@ -69,6 +69,11 @@ complex $C^*$-Hopf algebras:
   `WeakDual.projDist_eq_tvNorm_sub_of_mem_stateSpace`,
   `WeakDual.projDist_eq_half_l1Norm_rieszDensity_sub_of_mem_stateSpace`,
   `WeakDual.tvNorm_conv_sub_le`, `CStarHopfAlgebra.l1Norm_densityConv_le_of_isSelfAdjoint`.
+
+## References
+
+* J. P. McCarthy, *The Ergodic Theorem for Random Walks on Finite Quantum Groups*,
+  arXiv:2004.01234 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -483,7 +488,7 @@ theorem adjoint_markovSlice_faithfulStateL2 {ν : WeakDual ℂ A}
     fun w ↦ e.symm_apply_eq.mpr (CStarAlgebra.toFaithfulStateL2_ofFaithfulStateL2 _ _ _ w).symm
   ext v; refine ext_inner_left ℂ fun u ↦ ?_
   rw [LinearMap.adjoint_inner_right]; dsimp only [e]
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     CStarAlgebra.inner_faithfulStateL2_eq, CStarAlgebra.ofFaithfulStateL2_toFaithfulStateL2]
   rw [← hsymm u, ← hsymm v]
   exact haarState_star_markovSlice_mul hν (e.symm u) (e.symm v)
@@ -500,7 +505,7 @@ theorem isSymmetric_markovSlice_faithfulStateL2 {ν : WeakDual ℂ A}
       haarState_mem_stateSpace (WeakDual.isFaithful_iff.mp isFaithful_haarState) w :=
     fun w ↦ e.symm_apply_eq.mpr (CStarAlgebra.toFaithfulStateL2_ofFaithfulStateL2 _ _ _ w).symm
   dsimp only [e]
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     CStarAlgebra.inner_faithfulStateL2_eq, CStarAlgebra.ofFaithfulStateL2_toFaithfulStateL2]
   rw [← hsymm u, ← hsymm v]
   exact haarState_star_markovSlice_mul_of_antipodePullback_eq hν hsym (e.symm u) (e.symm v)

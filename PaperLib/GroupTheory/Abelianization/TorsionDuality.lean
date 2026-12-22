@@ -79,6 +79,8 @@ restriction fiber theory:
   DOI: `10.1007/978-1-4419-8638-2`.
 * W. Rudin, *Fourier Analysis on Groups*, John Wiley & Sons, New York, 1990.
   DOI: `10.1002/9781118165621`.
+* Benjamín García, Alberto G. Raggi-Cárdenas, *On fibered Burnside rings, fiber change maps and
+  cyclic fiber groups*, arXiv:2406.14513 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -137,7 +139,8 @@ theorem finite_coe_nTorsion_units (R : Type*) [CommRing R] [IsDomain R] {n : ℕ
 theorem natCard_nTorsion_units_dvd (R : Type*) [CommRing R] [IsDomain R] (n : ℕ) [NeZero n] :
     Nat.card ↥(nTorsion Rˣ n) ∣ n := by
   rw [← IsCyclic.exponent_eq_card]
-  exact Monoid.exponent_dvd_of_forall_pow_eq_one fun x ↦ Subtype.ext (mem_nTorsion_iff.mp x.2)
+  exact Monoid.exponent_dvd_of_forall_pow_eq_one fun x ↦ Subtype.ext
+      (mem_nTorsion_iff.mp x.property)
 
 /-- When $M$ has enough $n$-th roots of unity ($n \ne 0$), `nTorsion Mˣ n` is finite. -/
 theorem finite_nTorsion_units_of_hasEnoughRootsOfUnity (M : Type*) [CommMonoid M] (n : ℕ)
@@ -488,12 +491,12 @@ private def domRestrictHomKerEquivQuotientUnits {G M : Type*} [Group G] [CommMon
       (G ⧸ (H ⊔ Subgroup.exponentResidual G n) →* Mˣ) :=
   let _ := normal_sup_exponentResidual H n
   { toFun := fun χ ↦ QuotientGroup.lift (H ⊔ Subgroup.exponentResidual G n)
-      ((Subgroup.nTorsion Mˣ n).subtype.comp χ.1) (sup_le
+      ((Subgroup.nTorsion Mˣ n).subtype.comp χ.val) (sup_le
         (fun h hh ↦ by
-          have hmem := DFunLike.congr_fun (mem_ker.mp χ.2) ⟨h, hh⟩
+          have hmem := DFunLike.congr_fun (mem_ker.mp χ.property) ⟨h, hh⟩
           simpa using congrArg Subtype.val hmem)
         ((Subgroup.exponentResidual_le_ker_iff _).mpr fun g ↦
-          Subgroup.mem_nTorsion_iff.mp (χ.1 g).2))
+          Subgroup.mem_nTorsion_iff.mp (χ.val g).property))
     invFun := fun θ ↦
       ⟨(θ.comp (QuotientGroup.mk' (H ⊔ Subgroup.exponentResidual G n))).codRestrict _ fun g ↦ by
         rw [Subgroup.mem_nTorsion_iff, ← map_pow]
@@ -523,7 +526,7 @@ noncomputable def rangeDomRestrictHomNTorsionEquiv {G M : Type*} [Group G]
   let K : Subgroup Q := H.map (QuotientGroup.mk' (Subgroup.exponentResidual G n))
   let qH : H →* ↥K :=
     ((QuotientGroup.mk' (Subgroup.exponentResidual G n)).domRestrict H).codRestrict _
-      fun h ↦ Subgroup.mem_map_of_mem _ h.2
+      fun h ↦ Subgroup.mem_map_of_mem _ h.property
   let injH : (K →* Mˣ) →* (H →* ↥(Subgroup.nTorsion Mˣ n)) :=
     { toFun := fun α ↦ (α.comp qH).codRestrict _ fun h ↦ by
         rw [Subgroup.mem_nTorsion_iff, comp_apply, ← map_pow]
@@ -560,7 +563,7 @@ theorem rangeDomRestrictHomNTorsionEquiv_apply {G M : Type*} [Group G]
     [HasEnoughRootsOfUnity M n] (φ : G →* ↥(Subgroup.nTorsion Mˣ n)) (h : H) :
     rangeDomRestrictHomNTorsionEquiv H n
         ⟨φ.domRestrict H, φ, rfl⟩
-        ⟨(h.1 : G ⧸ Subgroup.exponentResidual G n), Subgroup.mem_map_of_mem _ h.2⟩ =
+        ⟨(h.val : G ⧸ Subgroup.exponentResidual G n), Subgroup.mem_map_of_mem _ h.property⟩ =
       (φ h : Mˣ) := by
   let K : Subgroup (G ⧸ Subgroup.exponentResidual G n) :=
     H.map (QuotientGroup.mk' (Subgroup.exponentResidual G n))
@@ -679,7 +682,7 @@ private lemma finsum_fiber_domRestrictHom_nTorsion_aux (H : Subgroup G) (n : ℕ
     [HasEnoughRootsOfUnity R n] (φ₀ : G →* ↥(Subgroup.nTorsion Rˣ n)) (g : G)
     [Decidable (g ∈ H ⊔ Subgroup.exponentResidual G n)] :
     (∑ᶠ φ : {φ : G →* ↥(Subgroup.nTorsion Rˣ n) // φ.domRestrict H = φ₀.domRestrict H},
-      ((φ.1 g : Rˣ) : R)) =
+      ((φ.val g : Rˣ) : R)) =
       ((φ₀ g : Rˣ) : R) *
         (if g ∈ H ⊔ Subgroup.exponentResidual G n then
           ((H ⊔ Subgroup.exponentResidual G n).index : R) else 0) := by
@@ -699,17 +702,17 @@ private lemma finsum_fiber_domRestrictHom_nTorsion_aux (H : Subgroup G) (n : ℕ
     Finite.of_equiv (Q →* Rˣ) eTotal.symm
   let _ : Fintype {φ : G →* ↥(Subgroup.nTorsion Rˣ n) // f φ = f φ₀} := Fintype.ofFinite _
   let _ : Fintype (Q →* Rˣ) := Fintype.ofFinite _
-  change (∑ᶠ φ : {φ : G →* ↥(Subgroup.nTorsion Rˣ n) // f φ = f φ₀}, ((φ.1 g : Rˣ) : R)) = _
+  change (∑ᶠ φ : {φ : G →* ↥(Subgroup.nTorsion Rˣ n) // f φ = f φ₀}, ((φ.val g : Rˣ) : R)) = _
   rw [finsum_eq_sum_of_fintype]
   have hsum :
-      (∑ φ : {φ : G →* ↥(Subgroup.nTorsion Rˣ n) // f φ = f φ₀}, ((φ.1 g : Rˣ) : R)) =
+      (∑ φ : {φ : G →* ↥(Subgroup.nTorsion Rˣ n) // f φ = f φ₀}, ((φ.val g : Rˣ) : R)) =
         ((φ₀ g : Rˣ) : R) *
           ∑ η : Q →* Rˣ,
             ((η (QuotientGroup.mk' (H ⊔ Subgroup.exponentResidual G n) g) : Rˣ) : R) := by
     rw [Finset.mul_sum]
     refine Fintype.sum_equiv eTotal _ _ fun φ ↦ ?_
     have hval : eTotal φ (QuotientGroup.mk' (H ⊔ Subgroup.exponentResidual G n) g) =
-        (φ₀ g : Rˣ)⁻¹ * (φ.1 g : Rˣ) := rfl
+        (φ₀ g : Rˣ)⁻¹ * (φ.val g : Rˣ) := rfl
     rw [hval, Units.val_mul, ← mul_assoc, Units.mul_inv_eq_one.mpr rfl, one_mul]
   have hcol := @CommGroup.sum_monoidHom_apply_eq_ite Q hfin R _ _ cQ hroots _
     (QuotientGroup.mk' (H ⊔ Subgroup.exponentResidual G n) g)
@@ -728,7 +731,7 @@ theorem finsum_fiber_domRestrictHom_nTorsion_of_mem (H : Subgroup G) (n : ℕ) [
     [HasEnoughRootsOfUnity R n] (φ₀ : G →* ↥(Subgroup.nTorsion Rˣ n)) {g : G}
     (hg : g ∈ H ⊔ Subgroup.exponentResidual G n) :
     (∑ᶠ φ : {φ : G →* ↥(Subgroup.nTorsion Rˣ n) // φ.domRestrict H = φ₀.domRestrict H},
-      ((φ.1 g : Rˣ) : R)) =
+      ((φ.val g : Rˣ) : R)) =
       ((H ⊔ Subgroup.exponentResidual G n).index : R) * ((φ₀ g : Rˣ) : R) := by
   classical
   rw [finsum_fiber_domRestrictHom_nTorsion_aux, ite_eq_left_iff.mpr fun h ↦ absurd hg h, mul_comm]
@@ -739,7 +742,7 @@ theorem finsum_fiber_domRestrictHom_nTorsion_of_notMem (H : Subgroup G) (n : ℕ
     [HasEnoughRootsOfUnity R n] (φ₀ : G →* ↥(Subgroup.nTorsion Rˣ n)) {g : G}
     (hg : g ∉ H ⊔ Subgroup.exponentResidual G n) :
     (∑ᶠ φ : {φ : G →* ↥(Subgroup.nTorsion Rˣ n) // φ.domRestrict H = φ₀.domRestrict H},
-      ((φ.1 g : Rˣ) : R)) = 0 := by
+      ((φ.val g : Rˣ) : R)) = 0 := by
   classical
   rw [finsum_fiber_domRestrictHom_nTorsion_aux, ite_eq_right_iff.mpr fun h ↦ absurd h hg,
     mul_zero]
@@ -750,7 +753,7 @@ theorem sum_fiber_domRestrictHom_nTorsion_eq_ite (H : Subgroup G) (n : ℕ) [NeZ
     [Decidable (g ∈ H ⊔ Subgroup.exponentResidual G n)]
     [Fintype {φ : G →* ↥(Subgroup.nTorsion Rˣ n) // φ.domRestrict H = φ₀.domRestrict H}] :
     (∑ φ : {φ : G →* ↥(Subgroup.nTorsion Rˣ n) // φ.domRestrict H = φ₀.domRestrict H},
-      ((φ.1 g : Rˣ) : R)) =
+      ((φ.val g : Rˣ) : R)) =
       if g ∈ H ⊔ Subgroup.exponentResidual G n then
         ((H ⊔ Subgroup.exponentResidual G n).index : R) * ((φ₀ g : Rˣ) : R)
       else 0 := by
@@ -768,19 +771,19 @@ theorem sum_fiber_domRestrictHom_nTorsion_of_mul (H : Subgroup G) (n : ℕ) [NeZ
     (h : H) {r : G} (hr : r ∈ Subgroup.exponentResidual G n)
     [Fintype {φ : G →* ↥(Subgroup.nTorsion Rˣ n) // φ.domRestrict H = ψ}] :
     (∑ φ : {φ : G →* ↥(Subgroup.nTorsion Rˣ n) // φ.domRestrict H = ψ},
-      ((φ.1 ((h : G) * r) : Rˣ) : R)) =
+      ((φ.val ((h : G) * r) : Rˣ) : R)) =
       ((H ⊔ Subgroup.exponentResidual G n).index : R) * ((ψ h : Rˣ) : R) := by
   obtain ⟨φ₀, rfl⟩ := hψ
   have hmem : (h : G) * r ∈ H ⊔ Subgroup.exponentResidual G n :=
-    mul_mem (Subgroup.mem_sup_left h.2) (Subgroup.mem_sup_right hr)
+    mul_mem (Subgroup.mem_sup_left h.property) (Subgroup.mem_sup_right hr)
   rw [← finsum_eq_sum_of_fintype]
   change (∑ᶠ φ : {φ : G →* ↥(Subgroup.nTorsion Rˣ n) // φ.domRestrict H = φ₀.domRestrict H},
-      ((φ.1 ((h : G) * r) : Rˣ) : R)) = _
+      ((φ.val ((h : G) * r) : Rˣ) : R)) = _
   rw [finsum_fiber_domRestrictHom_nTorsion_of_mem H n φ₀ hmem]
   have hφ₀r : (φ₀ r : Rˣ) = 1 := by
     have hker : Subgroup.exponentResidual G n ≤ φ₀.ker :=
       (Subgroup.exponentResidual_le_ker_iff φ₀).mpr fun x ↦
-        Subtype.ext (Subgroup.mem_nTorsion_iff.mp (φ₀ x).2)
+        Subtype.ext (Subgroup.mem_nTorsion_iff.mp (φ₀ x).property)
     exact congrArg Subtype.val (mem_ker.mp (hker hr))
   simp [map_mul, hφ₀r]
 
@@ -791,7 +794,7 @@ theorem sum_fiber_domRestrictHom_nTorsion_eq_zero_of_notMem (H : Subgroup G) (n 
     (hg : g ∉ H ⊔ Subgroup.exponentResidual G n)
     [Fintype {φ : G →* ↥(Subgroup.nTorsion Rˣ n) // φ.domRestrict H = ψ}] :
     (∑ φ : {φ : G →* ↥(Subgroup.nTorsion Rˣ n) // φ.domRestrict H = ψ},
-      ((φ.1 g : Rˣ) : R)) = 0 := by
+      ((φ.val g : Rˣ) : R)) = 0 := by
   by_cases hne : Nonempty {φ : G →* ↥(Subgroup.nTorsion Rˣ n) // φ.domRestrict H = ψ}
   · obtain ⟨φ₀, rfl⟩ := hne
     rw [← finsum_eq_sum_of_fintype]

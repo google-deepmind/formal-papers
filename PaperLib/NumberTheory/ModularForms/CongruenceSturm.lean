@@ -16,6 +16,7 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Algebra.Module.ZLattice.Level
 import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 import TauCeti.NumberTheory.ModularForms.ThetaSeries.Cubic
 import TauCeti.NumberTheory.ModularForms.ThetaSeries.GeneralLevel
@@ -64,6 +65,11 @@ rational-coefficient Eisenstein polynomial representations of level-one modular 
 ## Formalization notes
 
 None.
+
+## References
+
+* Masato Kobayashi, *Applications of Ramanujan's work on Eisenstein series*, arXiv:2304.13978
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -492,13 +498,7 @@ def sqrtTwoFourThetaForm : ModularForm ((Gamma0 4).map (mapGL ℝ)) 2 where
     have hsq : IsSquare (ZLattice.signedDiscr L) := by
       rw [ZLattice.signedDiscr_of_finrank_eq L hk, hcard]; exact ⟨4, by norm_num⟩
     have hA' : A ∈ Gamma0 (ZLattice.level L) := by rw [hlev]; exact hA
-    have hunit : IsUnit ((A 1 1 : ℤ) : ZMod (ZLattice.level L)) := IsUnit.of_mul_eq_one _ (by
-      rw [mul_comm]
-      exact CongruenceSubgroup.intCast_apply_zero_zero_mul_apply_one_one_of_mem_Gamma0 hA')
-    have hslash := hL.thetaSeries_slash_of_mem_Gamma0 hk hA'
-    rw [hL.thetaCharacter_eq_one_of_isSquare ⟨2, by simp⟩ hsq, MulChar.one_apply hunit, one_smul]
-      at hslash
-    exact hslash
+    exact hL.thetaSeries_slash_of_mem_Gamma0_of_isSquare hk hsq hA'
   holo' := ZLattice.mdifferentiable_thetaSeries _
   bdd_at_cusps' hc := by
     let b := EuclideanSpace.basisFun (Fin 4) ℝ
@@ -561,12 +561,12 @@ private lemma qExpansion_coeff_thetaTwo (k : ℕ) :
   classical
   have hana := UpperHalfPlane.analyticAt_cuspFunction_zero one_pos thetaTwo_periodic
     thetaTwo_mdiff thetaTwo_bdd
-  refine (TauCeti.UpperHalfPlane.qExpansion_coeff_unique one_pos hana (fun τ ↦ ?_) k).symm
+  refine (UpperHalfPlane.qExpansion_coeff_unique one_pos hana (fun τ ↦ ?_) k).symm
   have hnat := (hasSum_nat_jacobiTheta (τ := 2 * (τ : ℂ))
     (by simpa using mul_pos two_pos τ.im_pos)).mul_left 2
   have hq : ∀ n : ℕ, (2 : ℂ) * cexp ((Real.pi : ℂ) * Complex.I * ((n : ℂ) + 1) ^ 2 *
       (2 * (τ : ℂ))) = (2 : ℂ) * Function.Periodic.qParam 1 (τ : ℂ) ^ ((n + 1) ^ 2) := fun n ↦ by
-    simp only [Function.Periodic.qParam, Complex.ofReal_one, div_one, ← Complex.exp_nat_mul]
+    simp only [Function.Periodic.qParam, Complex.ofReal_one, div_one, ← Complex.exp_natCast_mul]
     congr 2; push_cast; ring
   simp_rw [hq] at hnat
   rw [show 2 * ((jacobiTheta (2 * (τ : ℂ)) - 1) / 2) = thetaTwo τ - 1 by simp [thetaTwo]; ring]
@@ -695,7 +695,7 @@ theorem qExpansion_sqrtTwoFourThetaHalfShiftForm :
     ModularFormClass.analyticAt_cuspFunction_zero sqrtTwoFourThetaHalfShiftForm one_pos hper4
   ext n
   let c : ℕ → ℂ := fun m ↦ ((qExpansion 1 sqrtTwoFourThetaForm).rescale (-1)).coeff m
-  refine (TauCeti.UpperHalfPlane.qExpansion_coeff_unique one_pos hana (c := c) (fun τ ↦ ?_) n).symm
+  refine (UpperHalfPlane.qExpansion_coeff_unique one_pos hana (c := c) (fun τ ↦ ?_) n).symm
   have hsum := ModularForm.hasSum_qExpansion sqrtTwoFourThetaForm one_pos hper4 ((1 / 2 : ℝ) +ᵥ τ)
   have hq : Function.Periodic.qParam 1 (((1 / 2 : ℝ) +ᵥ τ : ℍ) : ℂ) =
       -Function.Periodic.qParam 1 (τ : ℂ) := by
@@ -1170,7 +1170,7 @@ private lemma E₄_I_re_lt : (E₄ UpperHalfPlane.I).re < 9 / 4 := by
     mul_one, one_ne_zero, pow_one, ArithmeticFunction.sigma_one, Nat.cast_one] at htail
   set q : ℝ := Real.exp (-2 * Real.pi)
   have hexp6 : (387 : ℝ) < Real.exp 6 := by
-    rw [show Real.exp (6 : ℝ) = (Real.exp 1) ^ 6 by rw [← Real.exp_nat_mul]; norm_num]
+    rw [show Real.exp (6 : ℝ) = (Real.exp 1) ^ 6 by rw [← Real.exp_natCast_mul]; norm_num]
     have h2 : (2.7 : ℝ) ^ 6 < (Real.exp 1) ^ 6 :=
       pow_lt_pow_left₀ (by linarith [Real.exp_one_gt_d9]) (by norm_num) (by decide)
     linarith [show (387 : ℝ) < (2.7 : ℝ) ^ 6 by norm_num]

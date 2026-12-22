@@ -90,7 +90,7 @@ theorem isHomogeneous_of_mul {R : Type*} [CommRing R] [IsDomain R] {N : ℕ}
   let key : (Fin 3 →₀ ℕ) → ℕ := fun e ↦ (e 0 + e 1 + e 2) * M ^ 2 + e 0 * M + e 1
   have hkey_add : ∀ e₁ e₂ : Fin 3 →₀ ℕ, key (e₁ + e₂) = key e₁ + key e₂ :=
     fun e₁ e₂ ↦ by
-      simp only [key, Finsupp.add_apply]; ring
+      simp only [key, add_apply]; ring
   obtain ⟨pMin, hpMin_mem, hpMin_le⟩ := Finset.exists_min_image P.support key hPs
   obtain ⟨qMin, hqMin_mem, hqMin_le⟩ := Finset.exists_min_image Q.support key hQs
   obtain ⟨pMax, hpMax_mem, hpMax_ge⟩ := Finset.exists_max_image P.support key hPs
@@ -151,11 +151,11 @@ theorem isHomogeneous_of_mul {R : Type*} [CommRing R] [IsDomain R] {N : ℕ}
   have hmin_sum : (pMin 0 + pMin 1 + pMin 2) + (qMin 0 + qMin 1 + qMin 2) = N := by
     have := hPQ hmin_ne
     rw [fin3_deg_eq_sum] at this
-    simp only [Finsupp.add_apply] at this; omega
+    simp only [add_apply] at this; omega
   have hmax_sum : (pMax 0 + pMax 1 + pMax 2) + (qMax 0 + qMax 1 + qMax 2) = N := by
     have := hPQ hmax_ne
     rw [fin3_deg_eq_sum] at this
-    simp only [Finsupp.add_apply] at this; omega
+    simp only [add_apply] at this; omega
   have hp_le : pMin 0 + pMin 1 + pMin 2 ≤ pMax 0 + pMax 1 + pMax 2 :=
     hdeg_le (hM_P pMin hpMin_mem) (hM_P pMax hpMax_mem) (hpMin_le pMax hpMax_mem)
   have hq_le : qMin 0 + qMin 1 + qMin 2 ≤ qMax 0 + qMax 1 + qMax 2 :=
@@ -191,13 +191,13 @@ theorem symSwap_isHomogeneous_iff (P : SymPoly) (D : ℕ) :
     have hne' : (symSwap P).coeff eY ≠ 0 := by
       intro h0
       have := congrArg (fun p : Poly3 ↦ p.coeff eX) h0
-      rw [symSwap_coeff, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at this
+      rw [symSwap_coeff, AddMonoidAlgebra.coeff_zero, zero_apply] at this
       exact hne this
     exact h hne'
   · intro h eY hne
     have hex : ∃ eX : Fin 3 →₀ ℕ, ((symSwap P).coeff eY).coeff eX ≠ 0 := by
       by_contra hall; push Not at hall
-      apply hne; ext eX; rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]; exact hall eX
+      apply hne; ext eX; rw [AddMonoidAlgebra.coeff_zero, zero_apply]; exact hall eX
     rcases hex with ⟨eX, heX⟩
     rw [symSwap_coeff] at heX
     exact h eX heX
@@ -316,7 +316,7 @@ private lemma eulerDeriv_isHomogeneous {v : Fin 3 → Poly3} {k : ℕ} {P : SymP
     have hne : P.coeff (e + Finsupp.single r 1) ≠ 0 := left_ne_zero_of_mul he
     have hd := hP hne
     rw [fin3_deg_eq_sum] at hd ⊢
-    simp only [Finsupp.add_apply, Finsupp.single_apply] at hd
+    simp only [add_apply, Finsupp.single_apply] at hd
     fin_cases r <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.reduceEq,
       ↓reduceIte, add_zero] at hd <;> omega
   have hterm : ∀ r : Fin 3,
@@ -641,10 +641,10 @@ theorem framePoly_ne_zero {a : Fin 3 → ℂ} (F : LinearFrame a) {P : SymPoly} 
   have hQ : symSubst F.B P = 0 := by
     apply MvPolynomial.ext; intro e
     have := congrArg (fun R : SymPoly ↦ R.coeff e) h0
-    rw [framePoly_coeff, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at this
+    rw [framePoly_coeff, AddMonoidAlgebra.coeff_zero, zero_apply] at this
     have h1 := congrArg (linearSubst F.M) this
     rw [linearSubst_M_B, map_zero] at h1
-    rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+    rw [AddMonoidAlgebra.coeff_zero, zero_apply]
     exact h1
   rw [← symSubst_M_B F P, hQ, map_zero]
 
@@ -662,27 +662,27 @@ private lemma mem_biSupp_iff (R : SymPoly) (p : (Fin 3 →₀ ℕ) × (Fin 3 →
     exact heX
   · intro hne
     refine ⟨p.1, ?_, p.2, hne, rfl⟩
-    intro h0; apply hne; rw [h0, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+    intro h0; apply hne; rw [h0, AddMonoidAlgebra.coeff_zero, zero_apply]
 
 private lemma biSupp_nonempty_iff (R : SymPoly) : (biSupp R).Nonempty ↔ R ≠ 0 := by
   constructor
   · rintro ⟨p, hp⟩ h0
     have := (mem_biSupp_iff R p).mp hp
-    rw [h0, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, AddMonoidAlgebra.coeff_zero,
-      Finsupp.zero_apply] at this
+    rw [h0, AddMonoidAlgebra.coeff_zero, zero_apply, AddMonoidAlgebra.coeff_zero,
+      zero_apply] at this
     exact this rfl
   · intro hR
     have hex1 : ∃ eT : Fin 3 →₀ ℕ, R.coeff eT ≠ 0 := by
       by_contra h; push Not at h
       apply hR
       apply MvPolynomial.ext; intro eT
-      rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]; exact h eT
+      rw [AddMonoidAlgebra.coeff_zero, zero_apply]; exact h eT
     rcases hex1 with ⟨eT, heT⟩
     have hex2 : ∃ eX : Fin 3 →₀ ℕ, (R.coeff eT).coeff eX ≠ 0 := by
       by_contra h; push Not at h
       apply heT
       apply MvPolynomial.ext; intro eX
-      rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]; exact h eX
+      rw [AddMonoidAlgebra.coeff_zero, zero_apply]; exact h eX
     rcases hex2 with ⟨eX, heX⟩
     exact ⟨(eT, eX), (mem_biSupp_iff R (eT, eX)).mpr heX⟩
 
@@ -752,7 +752,7 @@ private lemma minBiWeight_mul (d : ℕ) {R₁ R₂ : SymPoly} (h1 : R₁ ≠ 0) 
         p.2 0) * M + p.2 1) * M + p.2 2
     have hkey_add : ∀ p q : (Fin 3 →₀ ℕ) × (Fin 3 →₀ ℕ),
         key (p + q) = key p + key q := by
-      intro p q; simp only [key, Prod.fst_add, Prod.snd_add, Finsupp.add_apply]; ring
+      intro p q; simp only [key, Prod.fst_add, Prod.snd_add, add_apply]; ring
     have hkey_inj : ∀ {p q : (Fin 3 →₀ ℕ) × (Fin 3 →₀ ℕ)},
         bound p < M → bound q < M → key p = key q → p = q := by
       intro p q hp hq heq
@@ -844,7 +844,7 @@ private lemma minBiWeight_mul (d : ℕ) {R₁ R₂ : SymPoly} (h1 : R₁ ≠ 0) 
       rw [minBiWeight_eq_inf' d hs12]; exact Finset.inf'_le _ hsum_mem
     have hadd_w : d * (p₁ + p₂).2 0 + 3 * (p₁ + p₂).1 0 =
         (d * p₁.2 0 + 3 * p₁.1 0) + (d * p₂.2 0 + 3 * p₂.1 0) := by
-      simp only [Prod.fst_add, Prod.snd_add, Finsupp.add_apply]; ring
+      simp only [Prod.fst_add, Prod.snd_add, add_apply]; ring
     omega
   omega
 
@@ -910,7 +910,7 @@ theorem frameWeight_C_eq {a : Fin 3 → ℂ} (F : LinearFrame a) (d : ℕ) {f : 
     · have hle := frameWeight_le_of_coeff_ne_zero F d 0 (P := MvPolynomial.C f) (eT := 0)
         (by rw [hC, MvPolynomial.coeff_C]; simpa using hf)
       rw [hC, MvPolynomial.coeff_C] at hle
-      simp only [↓reduceIte, Finsupp.zero_apply, Nat.cast_zero, mul_zero, add_zero, sub_zero,
+      simp only [↓reduceIte, zero_apply, Nat.cast_zero, mul_zero, add_zero, sub_zero,
         frameWeight_def] at hle
       exact_mod_cast hle
     · rw [minBiWeight_eq_inf' d hne, Finset.le_inf'_iff]
@@ -922,30 +922,30 @@ theorem frameWeight_C_eq {a : Fin 3 → ℂ} (F : LinearFrame a) (d : ℕ) {f : 
           exact Finset.inf'_le _ (MvPolynomial.mem_support_iff.mpr hp)
         have hmul : d * frameVal F f ≤ d * p.2 0 := Nat.mul_le_mul_left d heX
         omega
-      · rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hp; exact absurd rfl hp
+      · rw [AddMonoidAlgebra.coeff_zero, zero_apply] at hp; exact absurd rfl hp
   rw [frameWeight_def, hmin]; push_cast; ring
 
 theorem frameWeight_nonneg_of_mem_orbifoldSubmodule {d n : ℕ} (A : LineArrangementForms d)
     {k : ℤ} {ω : (E0 n).piece k} (hω : ω ∈ (orbifoldSubmodule A n).sub k)
     (hω0 : ω ≠ 0) (i : Fin d) :
-    0 ≤ frameWeight (linearFrameWithX2 (A.not_Z i)) d (2 * n) (toSymPoly ω.1) := by
+    0 ≤ frameWeight (linearFrameWithX2 (A.not_Z i)) d (2 * n) (toSymPoly ω.val) := by
   let F := linearFrameWithX2 (A.not_Z i)
-  have hW0 : toSymPoly ω.1 ≠ 0 := by
+  have hW0 : toSymPoly ω.val ≠ 0 := by
     intro h0; apply hω0; apply Subtype.ext; funext idx; apply Subtype.ext
     have := congrArg (fun P ↦ symCoeff n P idx) h0
-    rwa [symCoeff_toSymPoly, symCoeff_def, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply,
+    rwa [symCoeff_toSymPoly, symCoeff_def, AddMonoidAlgebra.coeff_zero, zero_apply,
       smul_zero] at this
-  have hne : (biSupp (framePoly F (toSymPoly ω.1))).Nonempty :=
+  have hne : (biSupp (framePoly F (toSymPoly ω.val))).Nonempty :=
     (biSupp_nonempty_iff _).mpr (framePoly_ne_zero F hW0)
   have hmem_i := (mem_lineFiltrationSubmodule_iff_frame (A.ne_zero i) F (2 * n) 3 d k ω).mp
     ((mem_orbifoldSubmodule_iff A n k ω).mp hω i)
-  have hge : 3 * (2 * n) ≤ minBiWeight d (framePoly F (toSymPoly ω.1)) := by
+  have hge : 3 * (2 * n) ≤ minBiWeight d (framePoly F (toSymPoly ω.val)) := by
     rw [minBiWeight_eq_inf' d hne, Finset.le_inf'_iff]
     intro p hp
     rw [mem_biSupp_iff, framePoly_coeff] at hp
-    have hcoeff_ne : (symSubst F.B (toSymPoly ω.1)).coeff p.1 ≠ 0 := fun h0 ↦
-      hp (by rw [h0, map_zero, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply])
-    have hdeg := symSubst_isHomogeneous F.B (toSymPoly_isHomogeneous ω.1) hcoeff_ne
+    have hcoeff_ne : (symSubst F.B (toSymPoly ω.val)).coeff p.1 ≠ 0 := fun h0 ↦
+      hp (by rw [h0, map_zero, AddMonoidAlgebra.coeff_zero, zero_apply])
+    have hdeg := symSubst_isHomogeneous F.B (toSymPoly_isHomogeneous ω.val) hcoeff_ne
     rw [fin3_deg_eq_sum] at hdeg
     let idx : TriIndex (2 * n) := mkTri (2 * n) (p.1 0) (p.1 1) (by omega)
     have hp1_eq : triExp (2 * n) idx = p.1 := by
@@ -955,32 +955,32 @@ theorem frameWeight_nonneg_of_mem_orbifoldSubmodule {d n : ℕ} (A : LineArrange
       · change triExp (2 * n) idx 2 = p.1 2; rw [triExp_two]
         change 2 * n - triA idx - triB idx = p.1 2; dsimp only [idx]
         rw [triA_mkTri, triB_mkTri]; omega
-    have hfc : (symSubst F.B (toSymPoly ω.1)).coeff p.1 =
+    have hfc : (symSubst F.B (toSymPoly ω.val)).coeff p.1 =
         (triMultinom (2 * n) idx : ℂ) • frameCoeff F ω idx := by
       rw [frameCoeff_def, symCoeff_def, hp1_eq, smul_smul,
         mul_inv_cancel₀ (Nat.cast_ne_zero.mpr (triMultinom_pos _ _).ne'), one_smul]
     let u : Fin (2 * n + 1) := ⟨triA idx, by have := triA_add_triB_add_triC idx; omega⟩
     have hdvd1 : F.form 0 ^ orbifoldExp (2 * n) 3 d u ∣ frameCoeff F ω idx := hmem_i idx
     have hdvd2 : F.form 0 ^ orbifoldExp (2 * n) 3 d u ∣
-        (symSubst F.B (toSymPoly ω.1)).coeff p.1 := by
+        (symSubst F.B (toSymPoly ω.val)).coeff p.1 := by
       rw [hfc, Algebra.smul_def]; exact dvd_mul_of_dvd_right hdvd1 _
     have hdvdX : MvPolynomial.X 0 ^ orbifoldExp (2 * n) 3 d u ∣
-        linearSubst F.B ((symSubst F.B (toSymPoly ω.1)).coeff p.1) :=
+        linearSubst F.B ((symSubst F.B (toSymPoly ω.val)).coeff p.1) :=
       (form0_pow_dvd_iff F _ _).mp hdvd2
     have hle_x : orbifoldExp (2 * n) 3 d u ≤ p.2 0 :=
       (X_pow_dvd_iff 0 _ _).mp hdvdX p.2 (MvPolynomial.mem_support_iff.mpr hp)
     have hd_pos : 0 < d := by have := A.hd; omega
-    have hdiv := Nat.div_add_mod (3 * (2 * n - u.1) + d - 1) d
-    have hmod : (3 * (2 * n - u.1) + d - 1) % d < d := Nat.mod_lt _ hd_pos
-    have hexp : orbifoldExp (2 * n) 3 d u = (3 * (2 * n - u.1) + d - 1) / d :=
+    have hdiv := Nat.div_add_mod (3 * (2 * n - u.val) + d - 1) d
+    have hmod : (3 * (2 * n - u.val) + d - 1) % d < d := Nat.mod_lt _ hd_pos
+    have hexp : orbifoldExp (2 * n) 3 d u = (3 * (2 * n - u.val) + d - 1) / d :=
       orbifoldExp_def (2 * n) 3 d u
-    have hu1 : u.1 = p.1 0 := triA_mkTri (2 * n) (p.1 0) (p.1 1) (by omega)
+    have hu1 : u.val = p.1 0 := triA_mkTri (2 * n) (p.1 0) (p.1 1) (by omega)
     have h3 : 3 * (2 * n - p.1 0) ≤ d * orbifoldExp (2 * n) 3 d u := by
       rw [← hu1, hexp]; omega
     have hdx : d * orbifoldExp (2 * n) 3 d u ≤ d * p.2 0 := Nat.mul_le_mul_left d hle_x
     omega
   rw [frameWeight_def]
-  have hgez : (3 * (2 * n) : ℤ) ≤ (minBiWeight d (framePoly F (toSymPoly ω.1)) : ℤ) := by
+  have hgez : (3 * (2 * n) : ℤ) ≤ (minBiWeight d (framePoly F (toSymPoly ω.val)) : ℤ) := by
     exact_mod_cast hge
   push_cast at hgez ⊢
   linarith
@@ -1122,23 +1122,23 @@ theorem exists_irreducible_neg_twist {d : ℕ} (A : LineArrangementForms d)
   obtain ⟨m, hm, ω, hω_mem, hω_ne⟩ := exists_nonzero_orbifoldSubmodule_neg_one A hlt
   let n : ℕ := m * d
   have hn_pos : 1 ≤ n := by have := A.hd; exact Nat.mul_pos hm (by omega)
-  let W : SymPoly := toSymPoly ω.1
+  let W : SymPoly := toSymPoly ω.val
   have hW_ne : W ≠ 0 := by
     intro h0; apply hω_ne; apply Subtype.ext; funext idx; apply Subtype.ext
     have := congrArg (fun P ↦ symCoeff n P idx) h0
-    rwa [symCoeff_toSymPoly, symCoeff_def, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply,
+    rwa [symCoeff_toSymPoly, symCoeff_def, AddMonoidAlgebra.coeff_zero, zero_apply,
       smul_zero] at this
   have hW_bi : IsBiHomog W (4 * n - 1) (2 * n) := by
-    refine ⟨toSymPoly_isHomogeneous ω.1, fun e ↦ ?_⟩
-    have hm' := toSymPoly_coeff_mem_homogSubmodule ω.1 e
+    refine ⟨toSymPoly_isHomogeneous ω.val, fun e ↦ ?_⟩
+    have hm' := toSymPoly_coeff_mem_homogSubmodule ω.val e
     have hdeg : (-1 : ℤ) + 4 * (n : ℤ) = ((4 * n - 1 : ℕ) : ℤ) := by omega
     rw [hdeg] at hm'
     exact mem_homogSubmodule_iff_isHomogeneous.mp hm'
   have hW_E : eulerDeriv MvPolynomial.X W = 0 := by
-    rw [eulerDeriv_eq_zero_iff n MvPolynomial.X (toSymPoly_isHomogeneous ω.1)]
+    rw [eulerDeriv_eq_zero_iff n MvPolynomial.X (toSymPoly_isHomogeneous ω.val)]
     intro a b c habc
     rw [symCoeff_toSymPoly, symCoeff_toSymPoly, symCoeff_toSymPoly]
-    exact ω.2 a b c habc
+    exact ω.property a b c habc
   have hW_twist : orbifoldTwist A (4 * n - 1) (2 * n) W < 0 := by
     rw [orbifoldTwist_def]
     have hsum_nn : 0 ≤ ∑ i : Fin d, frameWeight (linearFrameWithX2 (A.not_Z i)) d (2 * n) W :=

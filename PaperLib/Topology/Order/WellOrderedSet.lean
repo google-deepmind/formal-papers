@@ -71,6 +71,11 @@ well-ordered subsets (`Set.IsWF`) of linearly ordered spaces:
   `OrderTopology.not_isWF_posReciprocalSet`,
   `OrderTopology.posReciprocalSet_countable_isNowhereDense_not_isWF`: hypothesis-sharpness
   examples and counterexamples.
+
+## References
+
+* Ulvi Yurtsever, *Does the Hardin-Taylor Predictor Actually Predict the Future? Yes; but Only
+  in Retrospect*, arXiv:2608.13899 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -220,7 +225,7 @@ theorem IsWF.isNowhereDense {α : Type*} [LinearOrder α] [DenselyOrdered α] [N
   rw [IsNowhereDense]
   by_contra hne_int
   obtain ⟨a, b, hab, hIoo⟩ :=
-    isOpen_interior.exists_Ioo_subset (Set.nonempty_iff_ne_empty.mpr hne_int)
+    isOpen_interior.exists_Ioo_subset (Set.ne_empty_iff_nonempty.mp hne_int)
   have hcl : Set.Ioo a b ⊆ closure s := hIoo.trans interior_subset
   have hstep : ∀ u, a < u → u ≤ b → ∃ y ∈ s, a < y ∧ y < u := by
     intro u hau hub
@@ -230,15 +235,15 @@ theorem IsWF.isNowhereDense {α : Type*} [LinearOrder α] [DenselyOrdered α] [N
     exact ⟨y, hys, hay, hyu⟩
   obtain ⟨y₀, hy₀s, hay₀, hy₀b⟩ := hstep b hab le_rfl
   let step : {y : α // y ∈ s ∧ a < y ∧ y < b} → {y : α // y ∈ s ∧ a < y ∧ y < b} := fun y ↦
-    let h := hstep y.1 y.2.2.1 y.2.2.2.le
+    let h := hstep y.val y.property.2.1 y.property.2.2.le
     ⟨Classical.choose h,
       let hspec := Classical.choose_spec h
-      ⟨hspec.1, hspec.2.1, hspec.2.2.trans y.2.2.2⟩⟩
+      ⟨hspec.1, hspec.2.1, hspec.2.2.trans y.property.2.2⟩⟩
   let seq : ℕ → {y : α // y ∈ s ∧ a < y ∧ y < b} := Nat.rec ⟨y₀, hy₀s, hay₀, hy₀b⟩ fun _ y ↦ step y
-  have hanti : StrictAnti fun n ↦ (seq n).1 :=
+  have hanti : StrictAnti fun n ↦ (seq n).val :=
     strictAnti_nat_of_succ_lt fun n ↦ (Classical.choose_spec
-      (hstep (seq n).1 (seq n).2.2.1 (seq n).2.2.2.le)).2.2
-  exact Set.isWF_iff_no_descending_seq.mp hs (fun n ↦ (seq n).1) hanti fun n ↦ (seq n).2.1
+      (hstep (seq n).val (seq n).property.2.1 (seq n).property.2.2.le)).2.2
+  exact Set.isWF_iff_no_descending_seq.mp hs (fun n ↦ (seq n).val) hanti fun n ↦ (seq n).property.1
 
 /-- Dual version of `Set.IsWF.isNowhereDense`: in a nontrivial densely ordered linear order
 equipped with the order topology, every subset well-founded with respect to `>` (containing no

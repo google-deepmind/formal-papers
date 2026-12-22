@@ -55,6 +55,8 @@ Lemma, greedy residual coloring, and `Fin Δ × ZMod q` slope-cloning regulariza
 * N. Pippenger and J. Spencer, *Asymptotic behavior of the chromatic index for hypergraphs*,
   J. Combin. Theory Ser. A **51** (1989), 24–42.
 * J. Kahn, *Asymptotically good list-colorings*, J. Combin. Theory Ser. A **73** (1996), 1–59.
+* Yeow Meng Chee, *A $G$-Invariant Erdős--Hanani Theorem with Applications to Optical Orthogonal
+  and Constant-Weight Codes*, arXiv:2610.10973 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -111,10 +113,10 @@ theorem chromaticIndex_le_add_residualHypergraph (H : UniformHypergraph k V) {m 
   let H' := residualHypergraph H (Finset.univ.biUnion M)
   obtain ⟨c', hc'_lt, hc'_prop⟩ := H'.isEdgeColorable_chromaticIndex
   refine chromaticIndex_le_iff.mpr ⟨fun e ↦ if h : ∃ i : Fin m, e ∈ M i then
-      (Classical.choose h).1 else m + c' e, fun e he ↦ ?_, fun e₁ he₁ e₂ he₂ hne hnd ↦ ?_⟩
+      (Classical.choose h).val else m + c' e, fun e he ↦ ?_, fun e₁ he₁ e₂ he₂ hne hnd ↦ ?_⟩
   · dsimp only
     split_ifs with h
-    · exact (Classical.choose h).2.trans_le (Nat.le_add_right m _)
+    · exact (Classical.choose h).isLt.trans_le (Nat.le_add_right m _)
     · push Not at h
       have he' : e ∈ H'.edges :=
         Finset.mem_sdiff.mpr ⟨he, by simp [Finset.mem_biUnion, h]⟩
@@ -127,9 +129,9 @@ theorem chromaticIndex_le_add_residualHypergraph (H : UniformHypergraph k V) {m 
       have hm1 : e₁ ∈ M (Classical.choose h1) := Classical.choose_spec h1
       have hm2 : e₂ ∈ M (Classical.choose h1) := hi_eq ▸ Classical.choose_spec h2
       exact hnd (hM (Classical.choose h1) hm1 hm2 hne)
-    · have _hlt : (Classical.choose h1).1 < m := (Classical.choose h1).2
+    · have _hlt : (Classical.choose h1).val < m := (Classical.choose h1).isLt
       omega
-    · have _hlt : (Classical.choose h2).1 < m := (Classical.choose h2).2
+    · have _hlt : (Classical.choose h2).val < m := (Classical.choose h2).isLt
       omega
     · push Not at h1 h2
       have he₁' : e₁ ∈ H'.edges := Finset.mem_sdiff.mpr ⟨he₁, by simp [Finset.mem_biUnion, h1]⟩
@@ -409,7 +411,7 @@ theorem exists_pippengerSpencer_stage (k : ℕ) (hk : 2 ≤ k)
   let μ₀ : Measure SingleΩ := rodlNibbleMeasure H T q_seq
   let P_block : Measure BlockΩ := Measure.pi fun _ : Fin m ↦ μ₀
   let P_fine : Measure FineΩ :=
-    Measure.pi fun c : FineCoord ↦ (rodlNibbleCoinPMF (q_seq c.2.1.1)).toMeasure
+    Measure.pi fun c : FineCoord ↦ (rodlNibbleCoinPMF (q_seq c.2.1.val)).toMeasure
   let uncurryEquiv : BlockΩ ≃ FineΩ :=
     { toFun := fun w c ↦ w c.1 c.2
       invFun := fun ω i p ↦ ω (i, p)
@@ -568,7 +570,7 @@ theorem exists_pippengerSpencer_stage (k : ℕ) (hk : 2 ≤ k)
     linarith [show -2 * ((δ_next / 2) * (D * Real.exp (-β))) ^ 2 / (m : ℝ) =
       -(2 * ((δ_next / 2) * (D * Real.exp (-β))) ^ 2 / (m : ℝ)) by ring]
   let S_supp : V → Finset FineCoord := fun v ↦
-    Finset.univ.filter fun c : FineCoord ↦ ¬ Disjoint c.2.2.1 ((vertBall H)^[T + 2] {v})
+    Finset.univ.filter fun c : FineCoord ↦ ¬ Disjoint c.2.2.val ((vertBall H)^[T + 2] {v})
   have hBadFine_supp : ∀ v : V, ∀ ⦃ω₁ ω₂ : FineΩ⦄,
       (∀ c ∈ S_supp v, ω₁ c = ω₂ c) → (ω₁ ∈ BadFine v ↔ ω₂ ∈ BadFine v) := by
     intro v ω₁ ω₂ hEq
@@ -623,11 +625,11 @@ theorem exists_pippengerSpencer_stage (k : ℕ) (hk : 2 ≤ k)
     have hsub : Dep.outNeighborFinsetIn Finset.univ v ⊆ (vertBall H)^[R] {v} := fun u hu ↦ by
       obtain ⟨_, _, _, hnd⟩ := Digraph.mem_outNeighborFinsetIn.mp hu
       obtain ⟨c, hc_v, hc_u⟩ := Finset.not_disjoint_iff.mp hnd
-      have hnd_v : ¬ Disjoint ((vertBall H)^[T + 2] {v}) c.2.2.1 :=
+      have hnd_v : ¬ Disjoint ((vertBall H)^[T + 2] {v}) c.2.2.val :=
         fun hd ↦ (Finset.mem_filter.mp hc_v).2 hd.symm
-      have hc_sub : c.2.2.1 ⊆ (vertBall H)^[T + 3] {v} := by
+      have hc_sub : c.2.2.val ⊆ (vertBall H)^[T + 3] {v} := by
         rw [show T + 3 = (T + 2) + 1 by omega, Function.iterate_succ_apply']
-        exact subset_vertBall_of_not_disjoint c.2.2.2 hnd_v
+        exact subset_vertBall_of_not_disjoint c.2.2.property hnd_v
       have hnd_balls : ¬ Disjoint ((vertBall H)^[T + 3] {v}) ((vertBall H)^[T + 2] {u}) := by
         obtain ⟨z, hzc, hzu⟩ := Finset.not_disjoint_iff.mp (Finset.mem_filter.mp hc_u).2
         exact Finset.not_disjoint_iff.mpr ⟨z, hc_sub hzc, hzu⟩
@@ -663,7 +665,7 @@ theorem exists_pippengerSpencer_stage (k : ℕ) (hk : 2 ≤ k)
         calc y ^ (R + 1) ≤ (1 + y) ^ (R + 1) := pow_le_pow_left₀ hy0 (by linarith) (R + 1)
           _ ≤ (Real.exp y) ^ (R + 1) :=
               pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp y]) (R + 1)
-          _ = Real.exp (((R + 1 : ℕ) : ℝ) * y) := (Real.exp_nat_mul y (R + 1)).symm
+          _ = Real.exp (((R + 1 : ℕ) : ℝ) * y) := (Real.exp_natCast_mul (R + 1) y).symm
           _ = Real.exp (δ_next ^ 2 * D) := by
               congr 1
               dsimp only [y]
@@ -951,7 +953,7 @@ private def regCrossFun {k n : ℕ} (H : UniformHypergraph k (Fin n)) (Δ q : �
     (s : RegSlot H Δ) (r : Fin Δ) (x : ZMod q) :
     Option (Fin (k - 1)) → RegV H Δ q
   | none => Sum.inl (s.1, r, x)
-  | some j => Sum.inr (s, j, x + ((j.1 + 1 : ℕ) : ZMod q) * (r.1 : ZMod q))
+  | some j => Sum.inr (s, j, x + ((j.val + 1 : ℕ) : ZMod q) * (r.val : ZMod q))
 
 private lemma regCrossFun_injective {k n : ℕ} (H : UniformHypergraph k (Fin n)) (Δ q : ℕ)
     (s : RegSlot H Δ) (r : Fin Δ) (x : ZMod q) :
@@ -983,7 +985,7 @@ private lemma mem_regCrossEdge_inl {k n : ℕ} (H : UniformHypergraph k (Fin n))
 private lemma mem_regCrossEdge_inr {k n : ℕ} (H : UniformHypergraph k (Fin n)) (Δ q : ℕ)
     {s s' : RegSlot H Δ} {r : Fin Δ} {x y : ZMod q} {j : Fin (k - 1)} :
     Sum.inr (s', j, y) ∈ regCrossEdge H Δ q s r x ↔
-      s' = s ∧ y = x + ((j.1 + 1 : ℕ) : ZMod q) * (r.1 : ZMod q) := by
+      s' = s ∧ y = x + ((j.val + 1 : ℕ) : ZMod q) * (r.val : ZMod q) := by
   simp only [regCrossEdge, Finset.mem_map, Finset.mem_univ, true_and, Function.Embedding.coeFn_mk]
   constructor
   · rintro ⟨_ | j', hEq⟩
@@ -1001,7 +1003,7 @@ private lemma regCopyEdge_ne_regCrossEdge {k n : ℕ} (hk : 3 ≤ k)
     regCopyEdge H Δ q e r₁ x₁ ≠ regCrossEdge H Δ q s r₂ x₂ := by
   intro hEq
   let j₀ : Fin (k - 1) := ⟨0, by omega⟩
-  have hm : Sum.inr (s, j₀, x₂ + ((j₀.1 + 1 : ℕ) : ZMod q) * (r₂.1 : ZMod q)) ∈
+  have hm : Sum.inr (s, j₀, x₂ + ((j₀.val + 1 : ℕ) : ZMod q) * (r₂.val : ZMod q)) ∈
       regCopyEdge H Δ q e r₁ x₁ :=
     hEq ▸ (mem_regCrossEdge_inr H Δ q).mpr ⟨rfl, rfl⟩
   exact not_mem_regCopyEdge_inr H Δ q hm
@@ -1031,7 +1033,7 @@ private lemma regCrossEdge_eq {k n : ℕ} (hk : 3 ≤ k)
     hEq ▸ (mem_regCrossEdge_inl H Δ q).mpr ⟨rfl, rfl, rfl⟩
   obtain ⟨_, rfl, rfl⟩ := (mem_regCrossEdge_inl H Δ q).mp hinl
   let j₀ : Fin (k - 1) := ⟨0, by omega⟩
-  have hinr : Sum.inr (s₁, j₀, x₁ + ((j₀.1 + 1 : ℕ) : ZMod q) * (r₁.1 : ZMod q)) ∈
+  have hinr : Sum.inr (s₁, j₀, x₁ + ((j₀.val + 1 : ℕ) : ZMod q) * (r₁.val : ZMod q)) ∈
       regCrossEdge H Δ q s₂ r₁ x₁ :=
     hEq ▸ (mem_regCrossEdge_inr H Δ q).mpr ⟨rfl, rfl⟩
   obtain ⟨rfl, _⟩ := (mem_regCrossEdge_inr H Δ q).mp hinr
@@ -1106,7 +1108,7 @@ private lemma degree_regCloneHypergraph {k n Δ q : ℕ} (hk : 3 ≤ k) [NeZero 
       Finset.card_image_of_injective _ hinj₂, Finset.card_univ, Fintype.card_fin]
     exact Nat.add_sub_of_le (hdeg v)
   · let g : Fin Δ → Finset (RegV H Δ q) :=
-      fun r ↦ regCrossEdge H Δ q s₀ r (y - ((j₀.1 + 1 : ℕ) : ZMod q) * (r.1 : ZMod q))
+      fun r ↦ regCrossEdge H Δ q s₀ r (y - ((j₀.val + 1 : ℕ) : ZMod q) * (r.val : ZMod q))
     have hinc : (regCloneHypergraph hk H Δ q).incEdges (Sum.inr (s₀, j₀, y)) =
         (Finset.univ : Finset (Fin Δ)).image g := by
       ext e
@@ -1229,26 +1231,26 @@ private lemma codegree_regCloneHypergraph_le {k n Δ q : ℕ} (hk : 3 ≤ k) [Ne
         have hj_ne : j₁ ≠ j₂ := fun hj ↦ by
           subst hj
           exact hne (by rw [hy₁a, hy₂a])
-        have hj_zmod_ne : ((j₁.1 : ZMod q) - (j₂.1 : ZMod q)) ≠ 0 := by
+        have hj_zmod_ne : ((j₁.val : ZMod q) - (j₂.val : ZMod q)) ≠ 0 := by
           intro hzero
-          have heq_cast : (j₁.1 : ZMod q) = (j₂.1 : ZMod q) := sub_eq_zero.mp hzero
+          have heq_cast : (j₁.val : ZMod q) = (j₂.val : ZMod q) := sub_eq_zero.mp hzero
           have hval := congrArg ZMod.val heq_cast
-          rw [ZMod.val_natCast_of_lt (j₁.2.trans_le (by omega)),
-            ZMod.val_natCast_of_lt (j₂.2.trans_le (by omega))] at hval
+          rw [ZMod.val_natCast_of_lt (j₁.isLt.trans_le (by omega)),
+            ZMod.val_natCast_of_lt (j₂.isLt.trans_le (by omega))] at hval
           exact hj_ne (Fin.ext hval)
-        have hmul : (((j₁.1 : ZMod q) - (j₂.1 : ZMod q)) *
-            ((ra.1 : ZMod q) - (rb.1 : ZMod q))) = 0 := by
-          calc ((j₁.1 : ZMod q) - (j₂.1 : ZMod q)) * ((ra.1 : ZMod q) - (rb.1 : ZMod q))
-              = (xa + ((j₁.1 + 1 : ℕ) : ZMod q) * (ra.1 : ZMod q) -
-                  (xb + ((j₁.1 + 1 : ℕ) : ZMod q) * (rb.1 : ZMod q))) -
-                (xa + ((j₂.1 + 1 : ℕ) : ZMod q) * (ra.1 : ZMod q) -
-                  (xb + ((j₂.1 + 1 : ℕ) : ZMod q) * (rb.1 : ZMod q))) := by push_cast; ring
+        have hmul : (((j₁.val : ZMod q) - (j₂.val : ZMod q)) *
+            ((ra.val : ZMod q) - (rb.val : ZMod q))) = 0 := by
+          calc ((j₁.val : ZMod q) - (j₂.val : ZMod q)) * ((ra.val : ZMod q) - (rb.val : ZMod q))
+              = (xa + ((j₁.val + 1 : ℕ) : ZMod q) * (ra.val : ZMod q) -
+                  (xb + ((j₁.val + 1 : ℕ) : ZMod q) * (rb.val : ZMod q))) -
+                (xa + ((j₂.val + 1 : ℕ) : ZMod q) * (ra.val : ZMod q) -
+                  (xb + ((j₂.val + 1 : ℕ) : ZMod q) * (rb.val : ZMod q))) := by push_cast; ring
             _ = 0 := by rw [← hy₁a, ← hy₁b, ← hy₂a, ← hy₂b, sub_self, sub_self, sub_zero]
-        have hr_cast : (ra.1 : ZMod q) = (rb.1 : ZMod q) :=
+        have hr_cast : (ra.val : ZMod q) = (rb.val : ZMod q) :=
           sub_eq_zero.mp ((mul_eq_zero.mp hmul).resolve_left hj_zmod_ne)
         have hr_val := congrArg ZMod.val hr_cast
-        rw [ZMod.val_natCast_of_lt (ra.2.trans_le hΔq),
-          ZMod.val_natCast_of_lt (rb.2.trans_le hΔq)] at hr_val
+        rw [ZMod.val_natCast_of_lt (ra.isLt.trans_le hΔq),
+          ZMod.val_natCast_of_lt (rb.isLt.trans_le hΔq)] at hr_val
         have hra_eq : ra = rb := Fin.ext hr_val
         subst hra_eq
         have hxa_eq : xa = xb := add_right_cancel (hy₁a.symm.trans hy₁b)

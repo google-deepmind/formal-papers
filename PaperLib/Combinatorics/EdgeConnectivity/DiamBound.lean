@@ -47,6 +47,11 @@ connectivity of a finite simple graph equals its minimum degree:
   `SimpleGraph.chartrand_sharpness_twoTrianglesBridgeGraph`,
   `SimpleGraph.bipartiteDiamFourGraph`,
   `SimpleGraph.plesnikZnam_sharpness_bipartiteDiamFourGraph`.
+
+## References
+
+* Rupali S. Jain, B. Surendranath Reddy, Wajid M. Shaikh, *Construction of Linear Codes from the
+  Unit Graph $G(\mathbb{Z}_{n})$*, arXiv:2307.05169 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

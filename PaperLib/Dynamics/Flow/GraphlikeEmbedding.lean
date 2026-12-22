@@ -51,6 +51,12 @@ suspensions of flows on Euclidean spaces:
   `Dynamics.Flow.isLinearizingEmbedding_prodExpFlow`,
   `Dynamics.Flow.isGlobalSuperLinearizingEmbedding_prodExpFlow`,
   `Dynamics.Flow.fixed_prodExpFlow_iff`, `Dynamics.Flow.isolated_fixed_prodExpFlow`.
+
+## References
+
+* Philip Arathoon, Matthew D. Kvalheim, *Koopman Embedding and Super-Linearization
+  Counterexamples with Isolated Equilibria*, arXiv:2306.15126 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -73,7 +79,7 @@ def IsGraphlikeEmbedding {k n : ℕ} (U : TopologicalSpace.Opens (Fin k → ℝ)
     ∃ (L V : Submodule ℝ (Fin n → ℝ)), IsCompl L V ∧ Module.finrank ℝ L = k ∧
       ∃ (N : TopologicalSpace.Opens L) (φ : N → V),
         ContMDiff 𝓘(ℝ, L) 𝓘(ℝ, V) ∞ φ ∧
-          Set.range f = Set.range (fun x : N ↦ (x.1 : Fin n → ℝ) + (φ x : Fin n → ℝ))
+          Set.range f = Set.range (fun x : N ↦ (x.val : Fin n → ℝ) + (φ x : Fin n → ℝ))
 
 lemma isGraphlikeEmbedding_iff {k n : ℕ} (U : TopologicalSpace.Opens (Fin k → ℝ))
     (f : U → (Fin n → ℝ)) :
@@ -82,7 +88,7 @@ lemma isGraphlikeEmbedding_iff {k n : ℕ} (U : TopologicalSpace.Opens (Fin k �
         ∃ (L V : Submodule ℝ (Fin n → ℝ)), IsCompl L V ∧ Module.finrank ℝ L = k ∧
           ∃ (N : TopologicalSpace.Opens L) (φ : N → V),
             ContMDiff 𝓘(ℝ, L) 𝓘(ℝ, V) ∞ φ ∧
-              Set.range f = Set.range (fun x : N ↦ (x.1 : Fin n → ℝ) + (φ x : Fin n → ℝ)) :=
+              Set.range f = Set.range (fun x : N ↦ (x.val : Fin n → ℝ) + (φ x : Fin n → ℝ)) :=
   Iff.rfl
 
 /-- A global smooth embedding `f : (Fin k → ℝ) → (Fin n → ℝ)` is **globally graphlike** if its
@@ -218,15 +224,16 @@ theorem IsSuperLinearizingEmbedding.isGraphlikeEmbedding {k m : ℕ}
   refine ⟨hemb, L, V, hcompl, ?_, ?_⟩
   · rw [← eL.toLinearEquiv.finrank_eq, Module.finrank_pi, Fintype.card_fin]
   · let N : TopologicalSpace.Opens L :=
-      ⟨eL.symm ⁻¹' (U : Set (Fin k → ℝ)), U.2.preimage eL.symm.continuous⟩
+      ⟨eL.symm ⁻¹' (U : Set (Fin k → ℝ)), U.is_open'.preimage eL.symm.continuous⟩
     let φ : N → V :=
-      fun y ↦ ⟨finRightCLM k m (p ⟨eL.symm y.1, y.2⟩), ⟨p ⟨eL.symm y.1, y.2⟩, rfl⟩⟩
+      fun y ↦ ⟨finRightCLM k m
+          (p ⟨eL.symm y.val, y.property⟩), ⟨p ⟨eL.symm y.val, y.property⟩, rfl⟩⟩
     have hφ_diff : ContMDiff 𝓘(ℝ, L) 𝓘(ℝ, V) ∞ φ := by
       refine contMDiff_into_submodule_of_isCompl hcompl ?_
       have hsub : ContMDiff 𝓘(ℝ, L) 𝓘(ℝ, Fin k → ℝ) ∞
-          (fun y : N ↦ (⟨eL.symm y.1, y.2⟩ : U)) :=
+          (fun y : N ↦ (⟨eL.symm y.val, y.property⟩ : U)) :=
         contMDiff_into_opens U
-          (eL.symm.toContinuousLinearMap.contDiff.contMDiff.comp contMDiff_subtype_val)
+          (eL.symm.toContinuousLinearMap.contDiff.contMDiff.comp contMDiff_subtypeVal)
       exact (finRightCLM k m).contDiff.contMDiff.comp (hp.comp hsub)
     refine ⟨N, φ, hφ_diff, ?_⟩
     ext z
@@ -235,7 +242,7 @@ theorem IsSuperLinearizingEmbedding.isGraphlikeEmbedding {k m : ℕ}
       have hx_mem : eL x ∈ N := by
         change eL.symm (eL x) ∈ U
         rw [ContinuousLinearEquiv.symm_apply_apply]
-        exact x.2
+        exact x.property
       refine ⟨⟨eL x, hx_mem⟩, ?_⟩
       dsimp [φ]
       have harg : (⟨eL.symm (eL x), hx_mem⟩ : U) = x := by
@@ -244,10 +251,10 @@ theorem IsSuperLinearizingEmbedding.isGraphlikeEmbedding {k m : ℕ}
       have heL_val : (eL x : Fin (k + m) → ℝ) = finLeftCLM k m x := rfl
       rw [harg, heL_val, finLeft_add_finRight, ← hform x]
     · rintro ⟨y, rfl⟩
-      refine ⟨⟨eL.symm y.1, y.2⟩, ?_⟩
+      refine ⟨⟨eL.symm y.val, y.property⟩, ?_⟩
       dsimp [φ]
-      have hy1 : (y.1 : Fin (k + m) → ℝ) = finLeftCLM k m (eL.symm y.1) :=
-        (congr_arg Subtype.val (eL.apply_symm_apply y.1)).symm
+      have hy1 : (y.val : Fin (k + m) → ℝ) = finLeftCLM k m (eL.symm y.val) :=
+        (congr_arg Subtype.val (eL.apply_symm_apply y.val)).symm
       simp only [hy1, finLeft_add_finRight, hform]
 
 /-- Every global super-linearizing embedding on `Fin k → ℝ` is globally graphlike. -/
@@ -375,33 +382,33 @@ theorem isGraphlikeEmbedding_of_transverseLinearSlice {k n : ℕ}
   let hψ : Diffeomorph 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, Fin k → ℝ) U M' ∞ :=
     hψ_loc.diffeomorphOfBijective hψ_bij
   let N : TopologicalSpace.Opens L :=
-    ⟨eL.symm ⁻¹' (M' : Set (Fin k → ℝ)), M'.2.preimage eL.symm.continuous⟩
+    ⟨eL.symm ⁻¹' (M' : Set (Fin k → ℝ)), M'.is_open'.preimage eL.symm.continuous⟩
   let φ : N → V := fun y ↦
-    ⟨f (hψ.symm ⟨eL.symm y.1, y.2⟩) - (y.1 : Fin n → ℝ), by
-      change π (f (hψ.symm ⟨eL.symm y.1, y.2⟩) - (y.1 : Fin n → ℝ)) = 0
+    ⟨f (hψ.symm ⟨eL.symm y.val, y.property⟩) - (y.val : Fin n → ℝ), by
+      change π (f (hψ.symm ⟨eL.symm y.val, y.property⟩) - (y.val : Fin n → ℝ)) = 0
       rw [map_sub]
-      have h1 : π (f (hψ.symm ⟨eL.symm y.1, y.2⟩)) = eL.symm y.1 := by
-        have happly := congr_arg Subtype.val (hψ.apply_symm_apply ⟨eL.symm y.1, y.2⟩)
-        have hcoe : (hψ (hψ.symm ⟨eL.symm y.1, y.2⟩) : Fin k → ℝ) =
-            π (f (hψ.symm ⟨eL.symm y.1, y.2⟩)) := by
+      have h1 : π (f (hψ.symm ⟨eL.symm y.val, y.property⟩)) = eL.symm y.val := by
+        have happly := congr_arg Subtype.val (hψ.apply_symm_apply ⟨eL.symm y.val, y.property⟩)
+        have hcoe : (hψ (hψ.symm ⟨eL.symm y.val, y.property⟩) : Fin k → ℝ) =
+            π (f (hψ.symm ⟨eL.symm y.val, y.property⟩)) := by
           rw [hψ_loc.coe_diffeomorphOfBijective]
         rw [hcoe] at happly
         exact happly
-      have hy1 : (y.1 : Fin n → ℝ) = s (eL.symm y.1) :=
-        (congr_arg Subtype.val (eL.apply_symm_apply y.1)).symm
+      have hy1 : (y.val : Fin n → ℝ) = s (eL.symm y.val) :=
+        (congr_arg Subtype.val (eL.apply_symm_apply y.val)).symm
       rw [h1, hy1, hs, sub_self]⟩
   have hφ_diff : ContMDiff 𝓘(ℝ, L) 𝓘(ℝ, V) ∞ φ := by
     refine contMDiff_into_submodule_of_isCompl hcompl ?_
     have hsub : ContMDiff 𝓘(ℝ, L) 𝓘(ℝ, Fin k → ℝ) ∞
-        (fun y : N ↦ (⟨eL.symm y.1, y.2⟩ : M')) :=
+        (fun y : N ↦ (⟨eL.symm y.val, y.property⟩ : M')) :=
       contMDiff_into_opens M'
-        (eL.symm.toContinuousLinearMap.contDiff.contMDiff.comp contMDiff_subtype_val)
+        (eL.symm.toContinuousLinearMap.contDiff.contMDiff.comp contMDiff_subtypeVal)
     have hcomp : ContMDiff 𝓘(ℝ, L) 𝓘(ℝ, Fin n → ℝ) ∞
-        (fun y : N ↦ f (hψ.symm ⟨eL.symm y.1, y.2⟩)) :=
+        (fun y : N ↦ f (hψ.symm ⟨eL.symm y.val, y.property⟩)) :=
       hf.1.comp (hψ.symm.contMDiff.comp hsub)
-    have hval : ContMDiff 𝓘(ℝ, L) 𝓘(ℝ, Fin n → ℝ) ∞ (fun y : N ↦ (y.1 : Fin n → ℝ)) :=
-      (Submodule.subtypeL L).contDiff.contMDiff.comp contMDiff_subtype_val
-    have hneg_val : ContMDiff 𝓘(ℝ, L) 𝓘(ℝ, Fin n → ℝ) ∞ (fun y : N ↦ -(y.1 : Fin n → ℝ)) :=
+    have hval : ContMDiff 𝓘(ℝ, L) 𝓘(ℝ, Fin n → ℝ) ∞ (fun y : N ↦ (y.val : Fin n → ℝ)) :=
+      (Submodule.subtypeL L).contDiff.contMDiff.comp contMDiff_subtypeVal
+    have hneg_val : ContMDiff 𝓘(ℝ, L) 𝓘(ℝ, Fin n → ℝ) ∞ (fun y : N ↦ -(y.val : Fin n → ℝ)) :=
       (-ContinuousLinearMap.id ℝ (Fin n → ℝ)).contDiff.contMDiff.comp hval
     convert hcomp.add hneg_val using 1
   refine ⟨hf, L, V, hcompl, ?_, N, φ, hφ_diff, ?_⟩
@@ -424,8 +431,8 @@ theorem isGraphlikeEmbedding_of_transverseLinearSlice {k n : ℕ}
       rw [harg, hψ.symm_apply_apply, add_sub_cancel]
     · rintro ⟨y, rfl⟩
       dsimp [φ]
-      exact ⟨hψ.symm ⟨eL.symm y.1, y.2⟩,
-        (add_sub_cancel (y.1 : Fin n → ℝ) (f (hψ.symm ⟨eL.symm y.1, y.2⟩))).symm⟩
+      exact ⟨hψ.symm ⟨eL.symm y.val, y.property⟩,
+        (add_sub_cancel (y.val : Fin n → ℝ) (f (hψ.symm ⟨eL.symm y.val, y.property⟩))).symm⟩
 
 end SliceCharacterization
 
@@ -495,7 +502,7 @@ theorem exists_globalSmoothConjugacy_globalSuperLinearizing_of_transverseLinearS
           add_sub_cancel]
       right_inv := fun w ↦ by
         have hker : π (eV.symm (fun j ↦ w (Fin.natAdd k j)) : Fin (k + m) → ℝ) = 0 :=
-          (eV.symm (fun j ↦ w (Fin.natAdd k j))).2
+          (eV.symm (fun j ↦ w (Fin.natAdd k j))).property
         have hπ_sum : π (s (fun i ↦ w (Fin.castAdd m i)) +
             (eV.symm (fun j ↦ w (Fin.natAdd k j)) : Fin (k + m) → ℝ)) =
             fun i ↦ w (Fin.castAdd m i) := by
@@ -517,7 +524,7 @@ theorem exists_globalSmoothConjugacy_globalSuperLinearizing_of_transverseLinearS
               s (π (s (fun i ↦ w (Fin.castAdd m i)) +
               (eV.symm (fun j ↦ w (Fin.natAdd k j)) : Fin (k + m) → ℝ))) ∈ V := by
             rw [hsub]
-            exact (eV.symm (fun j ↦ w (Fin.natAdd k j))).2
+            exact (eV.symm (fun j ↦ w (Fin.natAdd k j))).property
           have hsub_sub : (⟨s (fun i ↦ w (Fin.castAdd m i)) +
               (eV.symm (fun j ↦ w (Fin.natAdd k j)) : Fin (k + m) → ℝ) -
               s (π (s (fun i ↦ w (Fin.castAdd m i)) +

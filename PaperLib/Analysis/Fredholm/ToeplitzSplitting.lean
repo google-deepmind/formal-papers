@@ -53,6 +53,11 @@ sections `blockFiniteSection A m`:
   `PaperLib.BlockToeplitz.tendsto_singularValues_rev_blockFiniteSection`,
   `PaperLib.BlockToeplitz.k_splitting_blockFiniteSection`,
   `PaperLib.BlockToeplitz.tendsto_norm_apply_rightSingularBasis_of_lt_splittingNullity`.
+
+## References
+
+* K. Monkman, J. Sirker, *Hidden zero modes and topology of multiband non-Hermitian systems*,
+  arXiv:2405.09728 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -182,10 +187,10 @@ private def kerBlockSplittingEquiv {n : ℕ}
         LinearMap.ker (continuousBlockToeplitz (reflectedSymbol A) :
           VecHardySpace (EuclideanSpace ℂ (Fin n)) →ₗ[ℂ]
             VecHardySpace (EuclideanSpace ℂ (Fin n))) where
-  toFun z := ⟨⟨z.1 0, (mem_ker_blockSplittingOp_iff A z.1).mp z.2 |>.1⟩,
-    ⟨z.1 1, (mem_ker_blockSplittingOp_iff A z.1).mp z.2 |>.2⟩⟩
-  invFun p := ⟨WithLp.toLp 2 ![p.1.1, p.2.1],
-    (mem_ker_blockSplittingOp_iff A _).mpr ⟨p.1.2, p.2.2⟩⟩
+  toFun z := ⟨⟨z.val 0, (mem_ker_blockSplittingOp_iff A z.val).mp z.property |>.1⟩,
+    ⟨z.val 1, (mem_ker_blockSplittingOp_iff A z.val).mp z.property |>.2⟩⟩
+  invFun p := ⟨WithLp.toLp 2 ![p.1.val, p.2.val],
+    (mem_ker_blockSplittingOp_iff A _).mpr ⟨p.1.property, p.2.property⟩⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv z := Subtype.ext (by apply PiLp.ext; intro i; fin_cases i <;> rfl)
@@ -672,17 +677,18 @@ theorem eventually_lowerSingularValue_blockFiniteSection_le {n : ℕ}
   let e0 := stdOrthonormalBasis ℂ V
   let e : OrthonormalBasis (Fin (r + 1)) ℂ V := e0.reindex (finCongr hV_dim)
   have hgram_norm : ∀ i j : Fin (r + 1),
-      Tendsto (fun m ↦ ‖⟪splittingEmbed n m (e i).1, splittingEmbed n m (e j).1⟫_ℂ -
-        ⟪(e i).1, (e j).1⟫_ℂ‖) atTop (𝓝 0) := fun i j ↦ by
+      Tendsto (fun m ↦ ‖⟪splittingEmbed n m (e i).val, splittingEmbed n m (e j).val⟫_ℂ -
+        ⟪(e i).val, (e j).val⟫_ℂ‖) atTop (𝓝 0) := fun i j ↦ by
     simpa [tendsto_zero_iff_norm_tendsto_zero] using
-      (tendsto_inner_splittingEmbed (e i).1 (e j).1).sub_const ⟪(e i).1, (e j).1⟫_ℂ
+      (tendsto_inner_splittingEmbed (e i).val (e j).val).sub_const ⟪(e i).val, (e j).val⟫_ℂ
   have him_norm : ∀ i j : Fin (r + 1),
-      Tendsto (fun m ↦ ‖⟪blockFiniteSection A m (splittingEmbed n m (e i).1),
-          blockFiniteSection A m (splittingEmbed n m (e j).1)⟫_ℂ -
-        ⟪blockSplittingOp A (e i).1, blockSplittingOp A (e j).1⟫_ℂ‖) atTop (𝓝 0) := fun i j ↦ by
-    simpa [tendsto_zero_iff_norm_tendsto_zero] using
-      (tendsto_inner_blockFiniteSection_splittingEmbed A (e i).1 (e j).1).sub_const
-        ⟪blockSplittingOp A (e i).1, blockSplittingOp A (e j).1⟫_ℂ
+      Tendsto (fun m ↦ ‖⟪blockFiniteSection A m (splittingEmbed n m (e i).val),
+          blockFiniteSection A m (splittingEmbed n m (e j).val)⟫_ℂ -
+        ⟪blockSplittingOp A (e i).val, blockSplittingOp A (e j).val⟫_ℂ‖) atTop (𝓝 0) :=
+    fun i j ↦ by
+      simpa [tendsto_zero_iff_norm_tendsto_zero] using
+        (tendsto_inner_blockFiniteSection_splittingEmbed A (e i).val (e j).val).sub_const
+          ⟪blockSplittingOp A (e i).val, blockSplittingOp A (e j).val⟫_ℂ
   let gap : ℝ := (μ + ε) ^ 2 - (μ + ε / 2) ^ 2
   have hgap_pos : 0 < gap := by
     have : μ + ε / 2 < μ + ε := by linarith
@@ -719,13 +725,14 @@ theorem eventually_lowerSingularValue_blockFiniteSection_le {n : ℕ}
         dsimp [gap]; ring
       linarith
   have hev1 : ∀ᶠ m in atTop, ∀ i j : Fin (r + 1),
-      ‖⟪splittingEmbed n m (e i).1, splittingEmbed n m (e j).1⟫_ℂ - ⟪(e i).1, (e j).1⟫_ℂ‖ ≤ δ :=
+      ‖⟪splittingEmbed n m (e i).val, splittingEmbed n m (e j).val⟫_ℂ -
+        ⟪(e i).val, (e j).val⟫_ℂ‖ ≤ δ :=
     eventually_all.mpr fun i ↦ eventually_all.mpr fun j ↦
       (hgram_norm i j).eventually (gt_mem_nhds hδ_pos) |>.mono fun _ h ↦ h.le
   have hev2 : ∀ᶠ m in atTop, ∀ i j : Fin (r + 1),
-      ‖⟪blockFiniteSection A m (splittingEmbed n m (e i).1),
-          blockFiniteSection A m (splittingEmbed n m (e j).1)⟫_ℂ -
-        ⟪blockSplittingOp A (e i).1, blockSplittingOp A (e j).1⟫_ℂ‖ ≤ δ :=
+      ‖⟪blockFiniteSection A m (splittingEmbed n m (e i).val),
+          blockFiniteSection A m (splittingEmbed n m (e j).val)⟫_ℂ -
+        ⟪blockSplittingOp A (e i).val, blockSplittingOp A (e j).val⟫_ℂ‖ ≤ δ :=
     eventually_all.mpr fun i ↦ eventually_all.mpr fun j ↦
       (him_norm i j).eventually (gt_mem_nhds hδ_pos) |>.mono fun _ h ↦ h.le
   refine (hev1.and hev2).mono fun m ⟨hm1, hm2⟩ ↦ ?_
@@ -761,15 +768,15 @@ theorem eventually_lowerSingularValue_blockFiniteSection_le {n : ℕ}
   obtain ⟨z, -, rfl⟩ := Submodule.mem_map.mp hw
   have hlow : (1 - (r + 1 : ℝ) * δ) * ‖z‖ ^ 2 ≤ ‖Φm z‖ ^ 2 := by
     linarith [(abs_le.mp (hnorm1 z)).1]
-  have hB : ‖blockSplittingOp A z.1‖ ≤ (μ + ε / 2) * ‖z‖ :=
-    (hV_bound z.1 z.2).trans (mul_le_mul_of_nonneg_right hc'_lt.le (norm_nonneg _))
-  have hBsq : ‖blockSplittingOp A z.1‖ ^ 2 ≤ (μ + ε / 2) ^ 2 * ‖z‖ ^ 2 := by
+  have hB : ‖blockSplittingOp A z.val‖ ≤ (μ + ε / 2) * ‖z‖ :=
+    (hV_bound z.val z.property).trans (mul_le_mul_of_nonneg_right hc'_lt.le (norm_nonneg _))
+  have hBsq : ‖blockSplittingOp A z.val‖ ^ 2 ≤ (μ + ε / 2) ^ 2 * ‖z‖ ^ 2 := by
     simpa [mul_pow] using pow_le_pow_left₀ (norm_nonneg _) hB 2
   have him_sq : ‖blockFiniteSection A m (Φm z)‖ ^ 2 ≤ (μ + ε) ^ 2 * ‖Φm z‖ ^ 2 := by
     have h2 : ‖blockFiniteSection A m (Φm z)‖ ^ 2 ≤
-        ‖blockSplittingOp A z.1‖ ^ 2 + (r + 1 : ℝ) * δ * ‖z‖ ^ 2 := by
+        ‖blockSplittingOp A z.val‖ ^ 2 + (r + 1 : ℝ) * δ * ‖z‖ ^ 2 := by
       have habs := (abs_le.mp (hnorm2 z)).2
-      change ‖blockFiniteSection A m (Φm z)‖ ^ 2 - ‖blockSplittingOp A z.1‖ ^ 2 ≤
+      change ‖blockFiniteSection A m (Φm z)‖ ^ 2 - ‖blockSplittingOp A z.val‖ ^ 2 ≤
           (r + 1 : ℝ) * δ * ‖z‖ ^ 2 at habs
       linarith
     calc ‖blockFiniteSection A m (Φm z)‖ ^ 2
@@ -1011,8 +1018,8 @@ private lemma exists_finrank_eq_euclideanSpace {n : ℕ} [NeZero n] {r m : ℕ} 
   let b := EuclideanSpace.basisFun (Fin (m + 1) × Fin n) ℂ
   let e := (Fintype.equivFin (Fin (m + 1) × Fin n)).symm
   let v : Fin (r + 1) → EuclideanSpace ℂ (Fin (m + 1) × Fin n) :=
-    fun k ↦ b (e ⟨k.1, k.2.trans_le hcard⟩)
-  have hv_inj : Function.Injective (fun k : Fin (r + 1) ↦ e ⟨k.1, k.2.trans_le hcard⟩) := by
+    fun k ↦ b (e ⟨k.val, k.isLt.trans_le hcard⟩)
+  have hv_inj : Function.Injective (fun k : Fin (r + 1) ↦ e ⟨k.val, k.isLt.trans_le hcard⟩) := by
     intro i j hij
     have hfin := congrArg Fin.val (e.injective hij)
     exact Fin.ext hfin
@@ -1194,12 +1201,12 @@ private lemma exists_k_splitting_blockFiniteSection_witness :
           EuclideanSpace ℂ (Fin (m + 1) × Fin 1) →ₗ[ℂ]
             EuclideanSpace ℂ (Fin (m + 1) × Fin 1)).singularValues (m - 1)) atTop (𝓝 μ) := by
   let A : C(UnitAddCircle, Matrix (Fin 1) (Fin 1) ℂ) :=
-    ofMatrixContinuousMap (Matrix.of ![![fourier (T := 1) (-1)]])
+    ofMatrixContinuousMap (Matrix.of ![![AddCircle.fourier (T := 1) (-1)]])
   have hAne (t : UnitAddCircle) : (A t).det ≠ 0 := by
-    have hdet : (A t).det = fourier (T := 1) (-1) t := by simp [A]
+    have hdet : (A t).det = AddCircle.fourier (T := 1) (-1) t := by simp [A]
     rw [hdet]
     exact fourier_apply_ne_zero (-1) t
-  have hdet_eq : detContinuousMap A = fourier (T := 1) (-1) := by ext t; simp [A]
+  have hdet_eq : detContinuousMap A = AddCircle.fourier (T := 1) (-1) := by ext t; simp [A]
   have hsplit : splittingNullity A = 1 := by
     rw [splittingNullity_def, (coburn_alternative_finOne hAne).2, hdet_eq,
       circleWindingNumber_fourier]

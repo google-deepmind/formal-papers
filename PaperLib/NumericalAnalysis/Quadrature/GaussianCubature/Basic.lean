@@ -98,6 +98,9 @@ This module develops foundational Euclidean Gaussian cubature infrastructure:
   Numer. Math. **10** (1967), 327–344, DOI `10.1007/bf02162032`.
 * R. Cools, *Constructing cubature formulae: the science behind the art*, Acta Numerica **6**
   (1997), 1–54, DOI `10.1017/s0962492900002701`.
+* Martin Bubel, Jochen Schmid, Maximilian Carmesin, Volodymyr Kozachynskyi, Erik Esche, et al.,
+  *Cubature-based uncertainty estimation for nonlinear regression models*, arXiv:2409.08756
+  (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -414,7 +417,7 @@ private lemma prod_pow_eq_multiset_prod {ι : Type*} [Fintype ι]
       Multiset.prod_nsmul, Multiset.prod_singleton, ← ih]
     have hmul : (∏ i, x i ^ (Finsupp.single a n + f) i) =
         (∏ i, x i ^ Finsupp.single a n i) * ∏ i, x i ^ f i := by
-      simp_rw [Finsupp.add_apply, pow_add, Finset.prod_mul_distrib]
+      simp_rw [add_apply, pow_add, Finset.prod_mul_distrib]
     rw [hmul]
     congr 1
     rw [Finset.prod_eq_single (f := fun i ↦ x.ofLp i ^ (Finsupp.single a n) i) a

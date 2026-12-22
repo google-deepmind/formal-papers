@@ -84,6 +84,9 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
   Press, Princeton, NJ, 1970, ISBN 0-691-08069-0.
 - R. T. Rockafellar and R. J.-B. Wets, *Variational Analysis*, Grundlehren der mathematischen
   Wissenschaften **317**, Springer-Verlag, Berlin, 1998, ISBN 3-540-62772-3.
+* Gulcin Dinc Yalcin, Refail Kasimbeyli, *On radially epidifferentiable functions and regularity
+  conditions in nonconvex optimization*, arXiv:2209.02118 (2022) (source licensed under CC BY
+  4.0).
 
 ## Tags
 

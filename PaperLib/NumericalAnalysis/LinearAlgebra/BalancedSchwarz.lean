@@ -75,6 +75,12 @@ pre-scaling with energy-norm isometry under standard Lean axioms:
   `Matrix.isUnit_diagPreScale`, `Matrix.posDef_diagPreScale_congr`,
   `Matrix.diagPreScale_mul_apply_same`, `Matrix.diagPreScale_congr_apply_same`,
   `Matrix.exists_balancedSchwarz_richardson_witness_fin_two`.
+
+## References
+
+* Michael Griebel, Marc Alexander Schweitzer, Lukas Troska, *A Dimension-Oblivious Domain
+  Decomposition Method Based on Space-Filling Curves*, arXiv:2110.11211 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

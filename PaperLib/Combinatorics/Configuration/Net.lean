@@ -35,9 +35,14 @@ theorem for binary relations in `4`-nets of order `n ≡ 2 (mod 4)`.
   `Configuration.IsNet.exists_eq_type_of_isBinaryRelation_four`.
 - `Configuration.zmodThreeMOLS`, `Configuration.isNet_zmodThreeMOLS`,
   `Configuration.rank_incidenceMatrix_zmodThreeMOLS_le`, `Configuration.not_isNet_finset_four_one`.
+
+## References
+
+* Curtis Bright, Amadou Keita, Brett Stevens, *Orthogonal Latin Squares of Order Ten with Two
+  Relations: A SAT Investigation*, arXiv:2509.09633 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Matrix
 
@@ -101,10 +106,11 @@ theorem IsNet.partialLinear [IsNet P L k n] : PartialLinear P L := by
 
 /-- Every `k`-net of order `n` is `(k, n)`-tactical. -/
 theorem IsNet.isTactical [IsNet P L k n] : IsTactical P L k n :=
-  { finite_linesThrough := (IsNet.point_regular (P := P) (L := L) (k := k) (n := n)).1
-    lineCount_eq := (IsNet.point_regular (P := P) (L := L) (k := k) (n := n)).2
-    finite_pointsOn := (IsNet.line_regular (P := P) (L := L) (k := k) (n := n)).1
-    pointCount_eq := (IsNet.line_regular (P := P) (L := L) (k := k) (n := n)).2 }
+  { finite_linesThrough := (IsNet.point_regular (P := P) (L := L) (k := k) (n :=
+      n)).finite_linesThrough
+    lineCount_eq := (IsNet.point_regular (P := P) (L := L) (k := k) (n := n)).lineCount_eq
+    finite_pointsOn := (IsNet.line_regular (P := P) (L := L) (k := k) (n := n)).finite_pointsOn
+    pointCount_eq := (IsNet.line_regular (P := P) (L := L) (k := k) (n := n)).pointCount_eq }
 
 /-- Distinct lines in a point-line configuration are parallel if and only if they are disjoint. -/
 theorem parallel_iff_disjoint_of_ne {l₁ l₂ : L} (hne : l₁ ≠ l₂) :
@@ -161,9 +167,10 @@ theorem IsNet.existsUnique_mem_of_class (P L : Type*) [Membership P L] (k n : �
   have hfl : Finite L := IsNet.finite_lines (P := P) (k := k) (n := n)
   have hpr : IsPointRegular P L k := IsNet.point_regular (n := n)
   cases nonempty_fintype L
-  let φ : {l : L // p ∈ l} → Fin k := fun l ↦ IsNet.parallelClass P L k n l.1
+  let φ : {l : L // p ∈ l} → Fin k := fun l ↦ IsNet.parallelClass P L k n l.val
   have hinj : Function.Injective φ := fun l₁ l₂ h ↦ Subtype.ext <|
-    ((IsNet.parallelClass_eq_iff (P := P) (L := L) (k := k) (n := n)).mp h).eq_of_mem l₁.2 l₂.2
+    ((IsNet.parallelClass_eq_iff (P := P) (L := L) (k := k) (n :=
+        n)).mp h).eq_of_mem l₁.property l₂.property
   have hcard : Fintype.card {l : L // p ∈ l} = Fintype.card (Fin k) := by
     rw [Fintype.card_fin, ← Nat.card_eq_fintype_card, ← lineCount, hpr.lineCount_eq p]
   obtain ⟨⟨l, hpl⟩, rfl⟩ := ((Fintype.bijective_iff_injective_and_card φ).mpr ⟨hinj, hcard⟩).2 c
@@ -172,16 +179,17 @@ theorem IsNet.existsUnique_mem_of_class (P L : Type*) [Membership P L] (k n : �
   exact congrArg Subtype.val heq
 
 /-- Bijection between the pencil of lines through `p : P` and the parallel classes `Fin k`. -/
-noncomputable def IsNet.linesThroughEquivFin (P L : Type*) [Membership P L] (k n : ℕ)
+@[expose] noncomputable def IsNet.linesThroughEquivFin (P L : Type*) [Membership P L] (k n : ℕ)
     [IsNet P L k n] (p : P) : {l : L // p ∈ l} ≃ Fin k :=
-  Equiv.ofBijective (fun l ↦ IsNet.parallelClass P L k n l.1)
+  Equiv.ofBijective (fun l ↦ IsNet.parallelClass P L k n l.val)
     ⟨fun l₁ l₂ h ↦ Subtype.ext
-      (((IsNet.parallelClass_eq_iff (P := P) (L := L) (k := k) (n := n)).mp h).eq_of_mem l₁.2 l₂.2),
+      (((IsNet.parallelClass_eq_iff (P := P) (L := L) (k := k) (n :=
+          n)).mp h).eq_of_mem l₁.property l₂.property),
      fun c ↦ let ⟨l, ⟨hcl, hpl⟩, _⟩ := IsNet.existsUnique_mem_of_class P L k n p c; ⟨⟨l, hpl⟩, hcl⟩⟩
 
 @[simp, grind =] lemma IsNet.linesThroughEquivFin_apply (P L : Type*) [Membership P L] (k n : ℕ)
     [IsNet P L k n] (p : P) (l : {l : L // p ∈ l}) :
-    IsNet.linesThroughEquivFin P L k n p l = IsNet.parallelClass P L k n l.1 := rfl
+    IsNet.linesThroughEquivFin P L k n p l = IsNet.parallelClass P L k n l.val := rfl
 
 /-- Unique line of parallel class `c : Fin k` passing through `p : P`. -/
 noncomputable def IsNet.lineOfClass (P L : Type*) [Membership P L] (k n : ℕ) [IsNet P L k n]
@@ -224,9 +232,10 @@ theorem Iso.isNet {P₁ L₁ P₂ L₂ : Type*} [Membership P₁ L₁] [Membersh
         fun l₁ l₂ ↦ (hcls _ _).trans (e.symm.parallel_iff (l₁ := l₁) (l₂ := l₂)), fun c ↦ ?_⟩
       existsUnique_inter_of_not_parallel := fun {l₁ l₂} hnp ↦ ?_ }
   · let ec : {l : L₂ // cls (e.lineEquiv.symm l) = c} ≃ {l : L₁ // cls l = c} :=
-      ⟨fun l ↦ ⟨e.lineEquiv.symm l.1, l.2⟩, fun l ↦ ⟨e.lineEquiv l.1, by simpa using l.2⟩,
-        fun l ↦ Subtype.ext (e.lineEquiv.apply_symm_apply l.1),
-        fun l ↦ Subtype.ext (e.lineEquiv.symm_apply_apply l.1)⟩
+      ⟨fun l ↦ ⟨e.lineEquiv.symm l.val, l.property⟩, fun l ↦ ⟨e.lineEquiv l.val, by simpa using
+          l.property⟩,
+        fun l ↦ Subtype.ext (e.lineEquiv.apply_symm_apply l.val),
+        fun l ↦ Subtype.ext (e.lineEquiv.symm_apply_apply l.val)⟩
     exact (Nat.card_congr ec).trans (hcard c)
   · obtain ⟨p, hp, huniq⟩ := IsNet.existsUnique_inter_of_not_parallel (k := k) (n := n)
       (mt (e.symm.parallel_iff (l₁ := l₁) (l₂ := l₂)).mp hnp)
@@ -261,7 +270,8 @@ theorem AffinePlane.isNet {P L : Type*} [Membership P L] [Finite P] [Finite L] [
   have heq : ∀ l : L, eD (directionOf P l) = c ↔ Parallel P l l₀ := fun l ↦ by
     rw [← eD.eq_symm_apply, ← hl₀, directionOf_eq_iff]
   let ec : {l : L // eD (directionOf P l) = c} ≃ {l : L // Parallel P l l₀} :=
-    ⟨fun l ↦ ⟨l.1, (heq l.1).mp l.2⟩, fun l ↦ ⟨l.1, (heq l.1).mpr l.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun l ↦ ⟨l.val, (heq l.val).mp l.property⟩, fun l ↦ ⟨l.val,
+        (heq l.val).mpr l.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   exact (Nat.card_congr ec).trans (AffinePlane.card_parallelClass_eq l₀)
 
 end NetBasic
@@ -345,7 +355,7 @@ theorem MOLSLine.isNet {α ι : Type*} [Fintype α] [Fintype ι] {F : ι → Lat
   have hpr : IsPointRegular (α × α) (MOLSLine F) (Fintype.card ι + 2) := by
     refine { lineCount_eq := fun ⟨x, y⟩ ↦ ?_ }
     let ep : {l : MOLSLine F // (x, y) ∈ l} ≃ Bool ⊕ ι :=
-      { toFun := fun l ↦ molsLineClass l.1
+      { toFun := fun l ↦ molsLineClass l.val
         invFun := fun
           | Sum.inl false => ⟨.vertical x, rfl⟩
           | Sum.inl true => ⟨.horizontal y, rfl⟩
@@ -359,15 +369,15 @@ theorem MOLSLine.isNet {α ι : Type*} [Fintype α] [Fintype ι] {F : ι → Lat
     rw [pointCount]
     cases l with
     | vertical x =>
-      exact (Nat.card_congr ⟨fun p ↦ p.1.2, fun y ↦ ⟨(x, y), rfl⟩,
+      exact (Nat.card_congr ⟨fun p ↦ p.val.2, fun y ↦ ⟨(x, y), rfl⟩,
         fun ⟨⟨_, _⟩, hx⟩ ↦ Subtype.ext (Prod.ext hx.symm rfl), fun _ ↦ rfl⟩).trans
         Nat.card_eq_fintype_card
     | horizontal y =>
-      exact (Nat.card_congr ⟨fun p ↦ p.1.1, fun x ↦ ⟨(x, y), rfl⟩,
+      exact (Nat.card_congr ⟨fun p ↦ p.val.1, fun x ↦ ⟨(x, y), rfl⟩,
         fun ⟨⟨_, _⟩, hy⟩ ↦ Subtype.ext (Prod.ext rfl hy.symm), fun _ ↦ rfl⟩).trans
         Nat.card_eq_fintype_card
     | symbol k c =>
-      exact (Nat.card_congr ⟨fun p ↦ p.1.1, fun x ↦ ⟨(x, (F k).ldiv x c), (F k).apply_ldiv x c⟩,
+      exact (Nat.card_congr ⟨fun p ↦ p.val.1, fun x ↦ ⟨(x, (F k).ldiv x c), (F k).apply_ldiv x c⟩,
         fun ⟨⟨_, _⟩, hxy⟩ ↦ Subtype.ext (Prod.ext rfl ((F k).ldiv_eq_iff.mpr hxy)),
         fun _ ↦ rfl⟩).trans Nat.card_eq_fintype_card
   let eC : Bool ⊕ ι ≃ Fin (Fintype.card ι + 2) :=
@@ -395,8 +405,8 @@ theorem MOLSLine.isNet {α ι : Type*} [Fintype α] [Fintype ι] {F : ι → Lat
         fun _ ↦ rfl⟩).trans Nat.card_eq_fintype_card
   let ec : {l : MOLSLine F // eC (molsLineClass l) = c} ≃
       {l : MOLSLine F // molsLineClass l = eC.symm c} :=
-    ⟨fun l ↦ ⟨l.1, (eC.symm_apply_eq.mpr l.2.symm).symm⟩,
-      fun l ↦ ⟨l.1, by rw [l.2, eC.apply_symm_apply]⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun l ↦ ⟨l.val, (eC.symm_apply_eq.mpr l.property.symm).symm⟩,
+      fun l ↦ ⟨l.val, by rw [l.property, eC.apply_symm_apply]⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   exact (Nat.card_congr ec).trans (hfib (eC.symm c))
 
 section NetToMOLS
@@ -411,8 +421,9 @@ private noncomputable def netPointEquivClassProd (P L : Type*) [Membership P L] 
     (⟨IsNet.lineOfClass P L k n p c₁, IsNet.parallelClass_lineOfClass P L k n p c₁⟩,
       ⟨IsNet.lineOfClass P L k n p c₂, IsNet.parallelClass_lineOfClass P L k n p c₂⟩)
   invFun q :=
-    have hnp : ¬ Parallel P q.1.1 q.2.1 := fun hpar ↦ hc (q.1.2.symm.trans
-      (((IsNet.parallelClass_eq_iff (P := P) (L := L) (k := k) (n := n)).mpr hpar).trans q.2.2))
+    have hnp : ¬ Parallel P q.1.val q.2.val := fun hpar ↦ hc (q.1.property.symm.trans
+      (((IsNet.parallelClass_eq_iff (P := P) (L := L) (k := k) (n :=
+          n)).mpr hpar).trans q.2.property))
     (IsNet.existsUnique_inter_of_not_parallel (k := k) (n := n) hnp).choose
   left_inv p := by
     dsimp only
@@ -424,12 +435,13 @@ private noncomputable def netPointEquivClassProd (P L : Type*) [Membership P L] 
       ⟨IsNet.mem_lineOfClass P L k n p c₁, IsNet.mem_lineOfClass P L k n p c₂⟩).symm
   right_inv := fun ⟨q₁, q₂⟩ ↦ by
     dsimp only
-    have hnp : ¬ Parallel P q₁.1 q₂.1 := fun hpar ↦ hc (q₁.2.symm.trans
-      (((IsNet.parallelClass_eq_iff (P := P) (L := L) (k := k) (n := n)).mpr hpar).trans q₂.2))
+    have hnp : ¬ Parallel P q₁.val q₂.val := fun hpar ↦ hc (q₁.property.symm.trans
+      (((IsNet.parallelClass_eq_iff (P := P) (L := L) (k := k) (n :=
+          n)).mpr hpar).trans q₂.property))
     have hp := (IsNet.existsUnique_inter_of_not_parallel (k := k) (n := n) hnp).choose_spec.1
     exact Prod.ext
-      (Subtype.ext ((IsNet.eq_lineOfClass_iff P L k n).mpr ⟨q₁.2, hp.1⟩).symm)
-      (Subtype.ext ((IsNet.eq_lineOfClass_iff P L k n).mpr ⟨q₂.2, hp.2⟩).symm)
+      (Subtype.ext ((IsNet.eq_lineOfClass_iff P L k n).mpr ⟨q₁.property, hp.1⟩).symm)
+      (Subtype.ext ((IsNet.eq_lineOfClass_iff P L k n).mpr ⟨q₂.property, hp.2⟩).symm)
 
 /-- Construct a family of `k - 2` mutually orthogonal Latin squares of order `n` on `Fin n` from
 any `k`-net of order `n` with `2 ≤ k`. -/
@@ -449,14 +461,14 @@ theorem IsNet.exists_mutuallyOrthogonal (P L : Type*) [Membership P L] {k n : �
     ((eClass c₀).symm.prodCongr (eClass c₁).symm).trans
       (netPointEquivClassProd P L k n hc₀₁).symm
   have hgrid_c₀ : ∀ i j : Fin n,
-      IsNet.lineOfClass P L k n (grid (i, j)) c₀ = ((eClass c₀).symm i).1 := fun i j ↦
-    congrArg (·.1.1) ((netPointEquivClassProd P L k n hc₀₁).apply_symm_apply
+      IsNet.lineOfClass P L k n (grid (i, j)) c₀ = ((eClass c₀).symm i).val := fun i j ↦
+    congrArg (·.1.val) ((netPointEquivClassProd P L k n hc₀₁).apply_symm_apply
       ((eClass c₀).symm i, (eClass c₁).symm j))
   have hgrid_c₁ : ∀ i j : Fin n,
-      IsNet.lineOfClass P L k n (grid (i, j)) c₁ = ((eClass c₁).symm j).1 := fun i j ↦
-    congrArg (·.2.1) ((netPointEquivClassProd P L k n hc₀₁).apply_symm_apply
+      IsNet.lineOfClass P L k n (grid (i, j)) c₁ = ((eClass c₁).symm j).val := fun i j ↦
+    congrArg (·.2.val) ((netPointEquivClassProd P L k n hc₀₁).apply_symm_apply
       ((eClass c₀).symm i, (eClass c₁).symm j))
-  let idx : Fin (k - 2) → Fin k := fun m ↦ ⟨m.1 + 2, by omega⟩
+  let idx : Fin (k - 2) → Fin k := fun m ↦ ⟨m.val + 2, by omega⟩
   have heq_pt : ∀ (p q : P) {a b : Fin k}, a ≠ b →
       IsNet.lineOfClass P L k n p a = IsNet.lineOfClass P L k n q a →
       IsNet.lineOfClass P L k n p b = IsNet.lineOfClass P L k n q b → p = q := by
@@ -498,7 +510,7 @@ theorem IsNet.exists_mutuallyOrthogonal (P L : Type*) [Membership P L] {k n : �
 end NetToMOLS
 
 /-- Existence of a combinatorial `k`-net of order `n`. -/
-def ExistsNet (k n : ℕ) : Prop :=
+@[expose] def ExistsNet (k n : ℕ) : Prop :=
   ∃ (P L : Type) (_ : Membership P L), IsNet P L k n
 
 /-- Definitional unfolding of `Configuration.ExistsNet`. -/
@@ -509,7 +521,7 @@ lemma existsNet_def (k n : ℕ) :
     ExistsNet k n ↔ ∃ (P L : Type) (_ : Membership P L), IsNet P L k n := Iff.rfl
 
 /-- Existence of a family of `m` mutually orthogonal Latin squares of order `n` on `Fin n`. -/
-def ExistsMOLS (m n : ℕ) : Prop :=
+@[expose] def ExistsMOLS (m n : ℕ) : Prop :=
   ∃ F : Fin m → LatinSquare (Fin n), LatinSquare.AreMutuallyOrthogonal F
 
 /-- Definitional unfolding of `Configuration.ExistsMOLS`. -/
@@ -611,7 +623,7 @@ section BinaryRelations
 
 /-- A subset of lines `R : Set L` is a *binary relation* on `(P, L)` if every point `p : P` is
 incident to an even number of lines in `R`. -/
-def IsBinaryRelation (P L : Type*) [Membership P L] (R : Set L) : Prop :=
+@[expose] def IsBinaryRelation (P L : Type*) [Membership P L] (R : Set L) : Prop :=
   ∀ p : P, Even (Nat.card {l : L // l ∈ R ∧ p ∈ l})
 
 lemma isBinaryRelation_def (P L : Type*) [Membership P L] (R : Set L) :
@@ -625,7 +637,8 @@ lemma isBinaryRelation_empty (P L : Type*) [Membership P L] :
 
 /-- Characteristic vector `L → ZMod 2` of a set of lines `R : Set L`, defined as
 `R.indicator (fun _ ↦ 1)`. -/
-noncomputable def lineIndicator {L : Type*} (R : Set L) : L → ZMod 2 := R.indicator (fun _ ↦ 1)
+@[expose] noncomputable def lineIndicator {L : Type*} (R : Set L) : L → ZMod 2 :=
+  R.indicator (fun _ ↦ 1)
 
 lemma lineIndicator_def {L : Type*} (R : Set L) : lineIndicator R = R.indicator (fun _ ↦ 1) := rfl
 
@@ -639,7 +652,7 @@ lemma lineIndicator_def {L : Type*} (R : Set L) : lineIndicator R = R.indicator 
   ext l; simp
 
 /-- Support set `{l : L | v l ≠ 0}` of a `ZMod 2` vector on `L`. -/
-def lineSupport {L : Type*} (v : L → ZMod 2) : Set L := {l : L | v l ≠ 0}
+@[expose] def lineSupport {L : Type*} (v : L → ZMod 2) : Set L := {l : L | v l ≠ 0}
 
 lemma lineSupport_def {L : Type*} (v : L → ZMod 2) : lineSupport v = {l : L | v l ≠ 0} := rfl
 
@@ -668,7 +681,7 @@ lemma mem_lineSupport_iff_eq_one {L : Type*} {v : L → ZMod 2} {l : L} :
 
 lemma lineSupport_nonempty_iff {L : Type*} {v : L → ZMod 2} :
     (lineSupport v).Nonempty ↔ v ≠ 0 :=
-  Set.nonempty_iff_ne_empty.trans ⟨fun h hv ↦ h (hv ▸ lineSupport_zero L),
+  Set.ne_empty_iff_nonempty.symm.trans ⟨fun h hv ↦ h (hv ▸ lineSupport_zero L),
     fun hv h ↦ hv (by rw [← lineIndicator_lineSupport v, h, lineIndicator_empty])⟩
 
 /-- Entrywise formula for `(incidenceMatrix (ZMod 2) P L *ᵥ R.indicator (fun _ ↦ 1)) p` as the
@@ -707,8 +720,8 @@ theorem mem_ker_incidenceMatrix_zmodTwo_iff (P L : Type*) [Membership P L] [Fint
 section TrivialRelationsAndRank
 
 /-- Characteristic vector of parallel class `c : Fin k` in `[IsNet P L k n]`. -/
-noncomputable def parallelClassVec (P L : Type*) [Membership P L] (k n : ℕ) [IsNet P L k n]
-    (c : Fin k) : L → ZMod 2 :=
+@[expose] noncomputable def parallelClassVec (P L : Type*) [Membership P L] (k n : ℕ)
+    [IsNet P L k n] (c : Fin k) : L → ZMod 2 :=
   lineIndicator {l : L | IsNet.parallelClass P L k n l = c}
 
 @[simp, grind =] lemma parallelClassVec_apply_of_eq {P L : Type*} [Membership P L] (k n : ℕ)
@@ -735,14 +748,14 @@ lemma mulVec_parallelClassVec (P L : Type*) [Membership P L] (k n : ℕ) [IsNet 
 /-- Subspace of *trivial binary relations* of a `k`-net `(P, L)`, defined as the `ZMod 2`-span of
 pairwise sums `parallelClassVec c₁ + parallelClassVec c₂` (characteristic vectors of unions of two
 distinct parallel classes). -/
-noncomputable def trivialRelationSubmodule (P L : Type*) [Membership P L] (k n : ℕ)
+@[expose] noncomputable def trivialRelationSubmodule (P L : Type*) [Membership P L] (k n : ℕ)
     [IsNet P L k n] : Submodule (ZMod 2) (L → ZMod 2) :=
   Submodule.span (ZMod 2)
     {v : L → ZMod 2 | ∃ c₁ c₂ : Fin k, v = parallelClassVec P L k n c₁ +
       parallelClassVec P L k n c₂}
 
 /-- Subspace of parallel-class-constant vectors with even class support in `[IsNet P L k n]`. -/
-noncomputable def classConstantEvenSubmodule (P L : Type*) [Membership P L] (k n : ℕ)
+@[expose] noncomputable def classConstantEvenSubmodule (P L : Type*) [Membership P L] (k n : ℕ)
     [IsNet P L k n] : Submodule (ZMod 2) (L → ZMod 2) where
   carrier := {v : L → ZMod 2 | ∃ u : Fin k → ZMod 2, (∑ c : Fin k, u c = 0) ∧
     ∀ l : L, v l = u (IsNet.parallelClass P L k n l)}
@@ -845,7 +858,8 @@ theorem IsNet.mem_trivialRelationSubmodule_iff (P L : Type*) [Membership P L] (k
 
 /-- A subset of lines `R : Set L` of a `k`-net is a *trivial relation* if its `ZMod 2` indicator
 vector lies in `trivialRelationSubmodule P L k n`. -/
-def IsTrivialRelation (P L : Type*) [Membership P L] (k n : ℕ) [IsNet P L k n] (R : Set L) : Prop :=
+@[expose] def IsTrivialRelation (P L : Type*) [Membership P L] (k n : ℕ) [IsNet P L k n]
+    (R : Set L) : Prop :=
   lineIndicator R ∈ trivialRelationSubmodule P L k n
 
 lemma isTrivialRelation_def (P L : Type*) [Membership P L] (k n : ℕ) [IsNet P L k n] (R : Set L) :
@@ -857,7 +871,7 @@ lemma isTrivialRelation_def (P L : Type*) [Membership P L] (k n : ℕ) [IsNet P 
 
 /-- A subset of lines `R : Set L` of a `k`-net is a *nontrivial binary relation* if it is a binary
 relation that is not trivial. -/
-def IsNontrivialRelation (P L : Type*) [Membership P L] (k n : ℕ) [IsNet P L k n]
+@[expose] def IsNontrivialRelation (P L : Type*) [Membership P L] (k n : ℕ) [IsNet P L k n]
     (R : Set L) : Prop :=
   IsBinaryRelation P L R ∧ ¬ IsTrivialRelation P L k n R
 
@@ -874,7 +888,7 @@ lemma isNontrivialRelation_def (P L : Type*) [Membership P L] (k n : ℕ) [IsNet
 /-- Every nontrivial binary relation is nonempty. -/
 theorem IsNontrivialRelation.nonempty {P L : Type*} [Membership P L] {k n : ℕ} [IsNet P L k n]
     {R : Set L} (h : IsNontrivialRelation P L k n R) : R.Nonempty := by
-  rw [Set.nonempty_iff_ne_empty]
+  rw [← Set.ne_empty_iff_nonempty]
   rintro rfl
   exact h.2 (by rw [isTrivialRelation_iff, lineIndicator_empty]; exact Submodule.zero_mem _)
 
@@ -887,13 +901,13 @@ theorem IsNet.le_finrank_trivialRelationSubmodule (P L : Type*) [Membership P L]
   · omega
   · let c₀ : Fin k := ⟨0, by omega⟩
     let fam : Fin (k - 1) → trivialRelationSubmodule P L k n := fun i ↦
-      ⟨parallelClassVec P L k n ⟨i.1 + 1, by omega⟩ + parallelClassVec P L k n c₀,
-        Submodule.subset_span ⟨⟨i.1 + 1, by omega⟩, c₀, rfl⟩⟩
+      ⟨parallelClassVec P L k n ⟨i.val + 1, by omega⟩ + parallelClassVec P L k n c₀,
+        Submodule.subset_span ⟨⟨i.val + 1, by omega⟩, c₀, rfl⟩⟩
     have hli : LinearIndependent (ZMod 2) fam := by
       rw [Fintype.linearIndependent_iff]
       intro g hg i
       have hcard_cls : 0 < Nat.card {l : L //
-          IsNet.parallelClass P L k n l = ⟨i.1 + 1, by omega⟩} := by
+          IsNet.parallelClass P L k n l = ⟨i.val + 1, by omega⟩} := by
         rw [IsNet.card_parallelClass_eq P L k n]; omega
       obtain ⟨⟨l, hl⟩⟩ := (Nat.card_pos_iff.mp hcard_cls).1
       have hval := congrArg (fun x : trivialRelationSubmodule P L k n ↦ (x : L → ZMod 2) l) hg
@@ -905,7 +919,7 @@ theorem IsNet.le_finrank_trivialRelationSubmodule (P L : Type*) [Membership P L]
       · simpa [fam, parallelClassVec_apply_of_eq k n hl,
           parallelClassVec_apply_of_ne k n hne₀] using hval
       · intro j _ hji
-        have hnej : IsNet.parallelClass P L k n l ≠ ⟨j.1 + 1, by omega⟩ := by
+        have hnej : IsNet.parallelClass P L k n l ≠ ⟨j.val + 1, by omega⟩ := by
           rw [hl]; intro h; apply hji; ext; have hv := congrArg Fin.val h; dsimp at hv; omega
         simp [fam, parallelClassVec_apply_of_ne k n hnej, parallelClassVec_apply_of_ne k n hne₀]
       · intro hmem; exact absurd (Finset.mem_univ i) hmem
@@ -915,8 +929,10 @@ theorem IsNet.le_finrank_trivialRelationSubmodule (P L : Type*) [Membership P L]
 /-- **Sharp `ZMod 2` rank upper bound for `k`-nets**: for any `k`-net `(P, L)` of order `n` with
 `1 ≤ k` and `1 ≤ n`, `(incidenceMatrix (ZMod 2) P L).rank ≤ k * n - k + 1`. -/
 theorem IsNet.rank_incidenceMatrix_zmodTwo_le (P L : Type*) [Membership P L] {k n : ℕ}
-    [IsNet P L k n] [Fintype L] (hk : 1 ≤ k) (hn : 1 ≤ n) :
+    [IsNet P L k n] (hk : 1 ≤ k) (hn : 1 ≤ n) :
     (incidenceMatrix (ZMod 2) P L).rank ≤ k * n - k + 1 := by
+  have : Finite L := IsNet.finite_lines (P := P) (k := k) (n := n)
+  cases nonempty_fintype L
   have hker_le : k - 1 ≤
       Module.finrank (ZMod 2) (LinearMap.ker (incidenceMatrix (ZMod 2) P L).mulVecLin) :=
     (IsNet.le_finrank_trivialRelationSubmodule P L hn).trans
@@ -926,8 +942,7 @@ theorem IsNet.rank_incidenceMatrix_zmodTwo_le (P L : Type*) [Membership P L] {k 
   have hcardL : Fintype.card L = k * n :=
     Nat.card_eq_fintype_card.symm.trans (IsNet.card_lines (P := P) (L := L) (k := k) (n := n))
   have hkn : k ≤ k * n := Nat.le_mul_of_pos_right k (by omega)
-  change Module.finrank (ZMod 2) (LinearMap.range (incidenceMatrix (ZMod 2) P L).mulVecLin) ≤
-    k * n - k + 1
+  rw [← (incidenceMatrix (ZMod 2) P L).finrank_range_mulVecLin]
   omega
 
 /-- **Parallel-class complementation lemma**: every `ZMod 2` vector `v : L → ZMod 2` can be
@@ -979,17 +994,17 @@ theorem IsNet.exists_add_mem_trivialRelationSubmodule_card_gt_half_le_one
     intro c
     split_ifs with hc
     · have hiff : ∀ l : {l : L // IsNet.parallelClass P L k n l = c},
-          l.1 ∈ lineSupport (v + t) ↔ l.1 ∉ lineSupport v := by
+          l.val ∈ lineSupport (v + t) ↔ l.val ∉ lineSupport v := by
         intro ⟨l, hl⟩
         have htl : t l = 1 := by simpa [hc] using ht_on_class c l hl
         simp only [mem_lineSupport_iff, Pi.add_apply, htl, not_not]
         rcases zmod_two_eq_zero_or_one (v l) with hv0 | hv1 <;> [simp [hv0]; (rw [hv1]; decide)]
       let e1 : {l : L // l ∈ lineSupport (v + t) ∧ IsNet.parallelClass P L k n l = c} ≃
-          {x : {l : L // IsNet.parallelClass P L k n l = c} // x.1 ∉ lineSupport v} :=
+          {x : {l : L // IsNet.parallelClass P L k n l = c} // x.val ∉ lineSupport v} :=
         ⟨fun ⟨l, h1, h2⟩ ↦ ⟨⟨l, h2⟩, (hiff ⟨l, h2⟩).mp h1⟩,
           fun ⟨⟨l, h2⟩, h1⟩ ↦ ⟨l, (hiff ⟨l, h2⟩).mpr h1, h2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
       let e2 : {l : L // l ∈ lineSupport v ∧ IsNet.parallelClass P L k n l = c} ≃
-          {x : {l : L // IsNet.parallelClass P L k n l = c} // x.1 ∈ lineSupport v} :=
+          {x : {l : L // IsNet.parallelClass P L k n l = c} // x.val ∈ lineSupport v} :=
         ⟨fun ⟨l, h1, h2⟩ ↦ ⟨⟨l, h2⟩, h1⟩, fun ⟨⟨l, h2⟩, h1⟩ ↦ ⟨l, h1, h2⟩,
           fun _ ↦ rfl, fun _ ↦ rfl⟩
       rw [Nat.card_congr e1, Nat.card_congr e2, Nat.card_eq_fintype_card,
@@ -1417,7 +1432,7 @@ section Witnesses
 
 /-- Explicit pair of mutually orthogonal Latin squares over `ZMod 3` built from
 `LatinSquare.linearField` at units `1` and `2`. -/
-def zmodThreeMOLS : Fin 2 → LatinSquare (ZMod 3) :=
+@[expose] def zmodThreeMOLS : Fin 2 → LatinSquare (ZMod 3) :=
   ![LatinSquare.linearField (Units.mk0 1 (by decide)),
     LatinSquare.linearField (Units.mk0 2 (by decide))]
 
@@ -1441,7 +1456,7 @@ theorem isNet_zmodThreeMOLS :
   simpa [ZMod.card] using MOLSLine.isNet areMutuallyOrthogonal_zmodThreeMOLS
 
 /-- Canonical `Fintype` instance on `MOLSLine zmodThreeMOLS` for matrix rank evaluation. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def fintypeMOLSLineZModThree : Fintype (MOLSLine zmodThreeMOLS) :=
   Fintype.ofEquiv _ (MOLSLine.equivSumProd zmodThreeMOLS).symm
 
@@ -1449,9 +1464,7 @@ def fintypeMOLSLineZModThree : Fintype (MOLSLine zmodThreeMOLS) :=
 `(incidenceMatrix (ZMod 2) (ZMod 3 × ZMod 3) (MOLSLine zmodThreeMOLS)).rank ≤ 9`
 (`4 * 3 - 4 + 1 = 9`). -/
 theorem rank_incidenceMatrix_zmodThreeMOLS_le :
-    @Matrix.rank _ _ _ fintypeMOLSLineZModThree _
-      (incidenceMatrix (ZMod 2) (ZMod 3 × ZMod 3) (MOLSLine zmodThreeMOLS)) ≤ 9 := by
-  let _ : Fintype (MOLSLine zmodThreeMOLS) := fintypeMOLSLineZModThree
+    (incidenceMatrix (ZMod 2) (ZMod 3 × ZMod 3) (MOLSLine zmodThreeMOLS)).rank ≤ 9 := by
   have : IsNet (ZMod 3 × ZMod 3) (MOLSLine zmodThreeMOLS) 4 3 := isNet_zmodThreeMOLS
   exact IsNet.rank_incidenceMatrix_zmodTwo_le (ZMod 3 × ZMod 3) (MOLSLine zmodThreeMOLS)
     (by decide : 1 ≤ 4) (by decide : 1 ≤ 3)

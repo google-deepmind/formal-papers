@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Data.Nat.Choose.Basic
+public import Mathlib.Topology.Algebra.InfiniteSum.DiscreteConvolution
 public import TauCeti.Analysis.Complex.Laurent.Series
 public import TauCeti.Analysis.Contour.Residue.Basic
 
@@ -23,6 +24,7 @@ concrete witnesses.
 ## Main declarations
 
 * `Complex.unitImpulse`, `Complex.unitStep`, `Complex.causalExt`, `Complex.causalConv`
+* `Complex.causalConv_eq_addRingConvolution`
 * `Complex.HasBilateralZTransformOn`, `Complex.HasUnilateralZTransformOn`
 * `Complex.hasBilateralZTransformOn_iff_hasLaurentSeriesOnAnnulus`,
   `Complex.hasUnilateralZTransformOn_iff_bilateral`,
@@ -38,6 +40,7 @@ concrete witnesses.
 * `Complex.HasUnilateralZTransformOn.summable_norm`,
   `Complex.HasUnilateralZTransformOn.shift_one`,
   `Complex.HasUnilateralZTransformOn.shift_one_of_zero`,
+  `Complex.HasUnilateralZTransformOn.addRingConvolution`,
   `Complex.HasUnilateralZTransformOn.causalConv`
 * `Complex.hasBilateralZTransformOn_unitImpulse_add`,
   `Complex.hasUnilateralZTransformOn_unitImpulse_sub`,
@@ -47,12 +50,17 @@ concrete witnesses.
   `Complex.hasUnilateralZTransformOn_mul_inv_sub_pow`,
   `Complex.hasUnilateralZTransformOn_inv_sub`,
   `Complex.hasUnilateralZTransformOn_mul_inv_sub`
+
+## References
+
+* MohammadJavad Vaez, Alireza Hosseini, Kamal Jamshidi, *An Alternative Approach to Inverse
+  Z-Transform of Rational Functions*, arXiv:2310.09808 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 open Filter Metric Set Topology
-open scoped ENNReal Real
+open scoped ENNReal Real DiscreteConvolution
 
 namespace Complex
 
@@ -132,15 +140,23 @@ theorem causalExt_negSucc (x : ℕ → ℂ) (k : ℕ) :
     causalExt x (Int.negSucc k) = 0 := by
   rw [causalExt_def, ite_eq_right (Int.negSucc_lt_zero k).not_ge]
 
-/-- The causal (one-sided discrete) convolution of `x, y : ℕ → ℂ`, given at `n : ℕ` by
-`∑ m ∈ Finset.range (n + 1), x m * y (n - m)`. -/
-def causalConv (x y : ℕ → ℂ) (n : ℕ) : ℂ :=
-  ∑ m ∈ Finset.range (n + 1), x m * y (n - m)
+/-- The causal (one-sided discrete) convolution of `x, y : ℕ → ℂ`, defined via Mathlib's
+`DiscreteConvolution.addRingConvolution` (`x ⋆ᵣ₊ y`). -/
+@[expose]
+noncomputable def causalConv (x y : ℕ → ℂ) (n : ℕ) : ℂ :=
+  (x ⋆ᵣ₊ y) n
+
+/-- Equivalence between `Complex.causalConv` and `DiscreteConvolution.addRingConvolution`. -/
+theorem causalConv_eq_addRingConvolution (x y : ℕ → ℂ) :
+    causalConv x y = x ⋆ᵣ₊ y :=
+  rfl
 
 /-- Defining formula for `Complex.causalConv`. -/
 theorem causalConv_def (x y : ℕ → ℂ) (n : ℕ) :
     causalConv x y n = ∑ m ∈ Finset.range (n + 1), x m * y (n - m) := by
-  rfl
+  rw [causalConv_eq_addRingConvolution,
+    DiscreteConvolution.addRingConvolution_eq_sum_antidiagonal,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j ↦ x i * y j)]
 
 /-- Evaluation of `Complex.causalConv` at `0`. -/
 @[simp]
@@ -151,36 +167,29 @@ theorem causalConv_zero (x y : ℕ → ℂ) :
 /-- Commutativity of causal convolution. -/
 theorem causalConv_comm (x y : ℕ → ℂ) :
     causalConv x y = causalConv y x := by
-  funext n
-  rw [causalConv_def, causalConv_def,
-    ← Finset.sum_range_reflect (fun m ↦ x m * y (n - m)) (n + 1)]
-  refine Finset.sum_congr rfl fun m hm ↦ ?_
-  have hmn : m ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)
-  simp [Nat.sub_sub_self hmn, mul_comm]
+  rw [causalConv_eq_addRingConvolution, causalConv_eq_addRingConvolution,
+    DiscreteConvolution.addRingConvolution_comm]
 
 /-- Left absorption of the zero sequence under causal convolution. -/
 @[simp]
 theorem causalConv_zero_left (y : ℕ → ℂ) :
     causalConv 0 y = 0 := by
-  funext n
-  simp [causalConv_def]
+  rw [causalConv_eq_addRingConvolution, DiscreteConvolution.zero_addRingConvolution]
 
 /-- Right absorption of the zero sequence under causal convolution. -/
 @[simp]
 theorem causalConv_zero_right (x : ℕ → ℂ) :
     causalConv x 0 = 0 := by
-  rw [causalConv_comm, causalConv_zero_left]
+  rw [causalConv_eq_addRingConvolution, DiscreteConvolution.addRingConvolution_zero]
 
 /-- The restricted unit impulse is a left identity for causal convolution. -/
 @[simp]
 theorem causalConv_unitImpulse_left (y : ℕ → ℂ) :
     causalConv (fun n : ℕ ↦ unitImpulse (n : ℤ)) y = y := by
-  funext n
-  rw [causalConv_def, Finset.sum_eq_single 0]
-  · simp
-  · intro m _ hm0
-    simp [hm0]
-  · simp
+  have hpi : (fun n : ℕ ↦ unitImpulse (n : ℤ)) = Pi.single 0 (1 : ℂ) := by
+    ext n
+    by_cases hn : n = 0 <;> simp [hn]
+  rw [causalConv_eq_addRingConvolution, hpi, DiscreteConvolution.single_addRingConvolution]
 
 /-- The restricted unit impulse is a right identity for causal convolution. -/
 @[simp]
@@ -631,12 +640,12 @@ theorem HasUnilateralZTransformOn.shift_one_of_zero {x : ℕ → ℂ} {X : ℂ �
     HasUnilateralZTransformOn (fun n ↦ x (n + 1)) (fun z ↦ z * X z) r := by
   simpa only [hx0, mul_zero, sub_zero] using h.shift_one
 
-/-- **Causal convolution theorem**: if `x` and `y` have unilateral Z-transforms `X` on `r₁ < ‖z‖`
-and `Y` on `r₂ < ‖z‖`, then `causalConv x y` has unilateral Z-transform `z ↦ X z * Y z` on
-`max r₁ r₂ < ‖z‖`. -/
-theorem HasUnilateralZTransformOn.causalConv {x y : ℕ → ℂ} {X Y : ℂ → ℂ} {r₁ r₂ : ℝ}
+/-- **Causal convolution theorem** in terms of `DiscreteConvolution.addRingConvolution`: if `x`
+and `y` have unilateral Z-transforms `X` on `r₁ < ‖z‖` and `Y` on `r₂ < ‖z‖`, then `x ⋆ᵣ₊ y`
+has unilateral Z-transform `z ↦ X z * Y z` on `max r₁ r₂ < ‖z‖`. -/
+theorem HasUnilateralZTransformOn.addRingConvolution {x y : ℕ → ℂ} {X Y : ℂ → ℂ} {r₁ r₂ : ℝ}
     (hx : HasUnilateralZTransformOn x X r₁) (hy : HasUnilateralZTransformOn y Y r₂) :
-    HasUnilateralZTransformOn (causalConv x y) (fun z ↦ X z * Y z) (max r₁ r₂) := by
+    HasUnilateralZTransformOn (x ⋆ᵣ₊ y) (fun z ↦ X z * Y z) (max r₁ r₂) := by
   refine ⟨le_max_of_le_left hx.r_nonneg, fun z hz ↦ ?_⟩
   have hz₁ : r₁ < ‖z‖ := (le_max_left r₁ r₂).trans_lt hz
   have hz₂ : r₂ < ‖z‖ := (le_max_right r₁ r₂).trans_lt hz
@@ -645,7 +654,8 @@ theorem HasUnilateralZTransformOn.causalConv {x y : ℕ → ℂ} {X Y : ℂ → 
     (hy.summable_norm hz₂)
   rw [(hx.hasSum hz₁).tsum_eq, (hy.hasSum hz₂).tsum_eq] at hprod
   refine hprod.congr_fun fun n ↦ ?_
-  rw [causalConv_def, Finset.sum_mul]
+  rw [DiscreteConvolution.addRingConvolution_eq_sum_antidiagonal,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j ↦ x i * y j), Finset.sum_mul]
   refine Finset.sum_congr rfl fun m hm ↦ ?_
   have hmn : m ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)
   have hexp : -(m : ℤ) + -((n - m : ℕ) : ℤ) = -(n : ℤ) := by omega
@@ -654,6 +664,14 @@ theorem HasUnilateralZTransformOn.causalConv {x y : ℕ → ℂ} {X Y : ℂ → 
       = (x m * y (n - m)) * (z ^ (-(m : ℤ)) * z ^ (-((n - m : ℕ) : ℤ))) := by
           rw [← zpow_add₀ hzne, hexp]
     _ = x m * z ^ (-(m : ℤ)) * (y (n - m) * z ^ (-((n - m : ℕ) : ℤ))) := by ring
+
+/-- **Causal convolution theorem**: if `x` and `y` have unilateral Z-transforms `X` on `r₁ < ‖z‖`
+and `Y` on `r₂ < ‖z‖`, then `causalConv x y` has unilateral Z-transform `z ↦ X z * Y z` on
+`max r₁ r₂ < ‖z‖`. -/
+theorem HasUnilateralZTransformOn.causalConv {x y : ℕ → ℂ} {X Y : ℂ → ℂ} {r₁ r₂ : ℝ}
+    (hx : HasUnilateralZTransformOn x X r₁) (hy : HasUnilateralZTransformOn y Y r₂) :
+    HasUnilateralZTransformOn (causalConv x y) (fun z ↦ X z * Y z) (max r₁ r₂) :=
+  hx.addRingConvolution hy
 
 end Operational
 

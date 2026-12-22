@@ -975,7 +975,7 @@ theorem martingale_sum_range_of_condExp_eq_zero
   have hint : ∀ n, Integrable (M n) μ := fun n ↦ by
     rw [hM_eq n]
     exact integrable_finsetSum' _ fun k _ ↦ hd_int k
-  refine ⟨hadp, fun s t hst ↦ ?_⟩
+  refine ⟨hadp, fun {s t} hst ↦ ?_⟩
   induction t, hst using Nat.le_induction with
   | base => exact (condExp_of_stronglyMeasurable (ℱ.le s) (hadp s) (hint s)).eventuallyEq
   | succ k hsk ih =>
@@ -1140,7 +1140,7 @@ private lemma martingale_fairCoinHilbertWalk :
   let L : ℝ →L[ℝ] l2Nat := ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) l2UnitBasis0
   have hadp : StronglyAdapted fairCoinFiltration fairCoinHilbertWalk := fun n ↦
     (martingale_fairCoinWalk.stronglyAdapted n).smul stronglyMeasurable_const
-  refine ⟨hadp, fun s t hst ↦ ?_⟩
+  refine ⟨hadp, fun {s t} hst ↦ ?_⟩
   have hcomm := (L.comp_condExp_comm (martingale_fairCoinWalk.integrable t)
     (m := fairCoinFiltration s)).symm
   filter_upwards [hcomm, martingale_fairCoinWalk.condExp_ae_eq hst] with ω hc hmg

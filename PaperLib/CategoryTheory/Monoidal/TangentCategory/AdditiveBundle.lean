@@ -170,22 +170,25 @@ noncomputable def fiberAddCommMonoid {W : C} (b : W ⟶ B.base) :
   let z : { f : W ⟶ B.total // f ≫ B.proj = b } := ⟨b ≫ B.zero, by simp⟩
   let add (f g : { f : W ⟶ B.total // f ≫ B.proj = b }) :
       { f : W ⟶ B.total // f ≫ B.proj = b } :=
-    ⟨B.fiberAdd f.1 g.1 (f.2.trans g.2.symm), by simp [f.2]⟩
+    ⟨B.fiberAdd f.val g.val (f.property.trans g.property.symm), by simp [f.property]⟩
   { zero := z, add := add, nsmul := @nsmulRec _ ⟨z⟩ ⟨add⟩, nsmul_zero := fun _ ↦ rfl
     nsmul_succ := fun _ _ ↦ rfl, add_assoc := fun _ _ _ ↦ Subtype.ext (B.fiberAdd_assoc _ _ _ _ _)
     zero_add := fun f ↦ Subtype.ext <| (B.fiberAdd_congr_left
-      (by rw [← Category.assoc, f.2]; rfl) _ _).trans (B.zero_fiberAdd f.1 (by simp [f.2]))
+      (by rw [← Category.assoc,
+        f.property]; rfl) _ _).trans (B.zero_fiberAdd f.val (by simp [f.property]))
     add_zero := fun f ↦ Subtype.ext <| (B.fiberAdd_congr_right
-      (by rw [← Category.assoc, f.2]; rfl) _ _).trans (B.fiberAdd_zero f.1 (by simp [f.2]))
+      (by rw [← Category.assoc,
+        f.property]; rfl) _ _).trans (B.fiberAdd_zero f.val (by simp [f.property]))
     add_comm := fun _ _ ↦ Subtype.ext (B.fiberAdd_comm _ _ _) }
 
 theorem fiberAddCommMonoid_zero {W : C} (b : W ⟶ B.base) :
-    (let _ := B.fiberAddCommMonoid b; (0 : { f : W ⟶ B.total // f ≫ B.proj = b }).1) =
+    (let _ := B.fiberAddCommMonoid b; (0 : { f : W ⟶ B.total // f ≫ B.proj = b }).val) =
       b ≫ B.zero := by rfl
 
 theorem fiberAddCommMonoid_add {W : C} (b : W ⟶ B.base)
     (f g : { f : W ⟶ B.total // f ≫ B.proj = b }) :
-    (let _ := B.fiberAddCommMonoid b; (f + g).1) = B.fiberAdd f.1 g.1 (f.2.trans g.2.symm) := by
+    (let _ := B.fiberAddCommMonoid b; (f + g).val) =
+      B.fiberAdd f.val g.val (f.property.trans g.property.symm) := by
   rfl
 end AdditiveBundleAPI
 

@@ -72,6 +72,11 @@ This single geometric mechanism simultaneously yields:
   `PaperLib.Submodule.exists_isLinearCovering_fin_two_zmod_five`,
   `PaperLib.Submodule.linearCoveringNumber_fin_two_zmod_five`: concrete finite- and
   infinite-dimensional witnesses over `ZMod 3` and `ZMod 5`.
+
+## References
+
+* Bhawesh Mishra, *Polynomials with factors of the form $(x^q-a)$ with roots modulo every
+  integer*, arXiv:2408.05872 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

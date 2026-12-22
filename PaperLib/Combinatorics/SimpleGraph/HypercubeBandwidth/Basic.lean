@@ -57,6 +57,8 @@ bandwidth-versus-vertex-boundary inequality
   (1966), 385–393. DOI: `10.1016/s0021-9800(66)80059-5`.
 * L. H. Harper, *Global Methods for Combinatorial Isoperimetric Problems*, Cambridge University
   Press, 2004. DOI: `10.1017/cbo9780511616679`.
+* Simone Costa, Stefano Della Fiore, *A bandwidth refinement of the Erdős distinct subset sums
+  bound*, arXiv:2609.27941 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,7 +76,7 @@ the maximum of `|η u - η v|` over all edges `{u, v}` of `G` (and `0` when `G` 
 noncomputable def numberingBandwidth (η : V ≃ Fin (Fintype.card V)) : ℕ := by
   classical
   exact G.edgeFinset.sup
-    (Sym2.lift ⟨fun u v ↦ Nat.dist (η u).1 (η v).1, fun _ _ ↦ Nat.dist_comm _ _⟩)
+    (Sym2.lift ⟨fun u v ↦ Nat.dist (η u).val (η v).val, fun _ _ ↦ Nat.dist_comm _ _⟩)
 
 /-- Definitional unfolding of `PaperLib.SimpleGraph.numberingBandwidth`. -/
 theorem numberingBandwidth_def (η : V ≃ Fin (Fintype.card V)) :
@@ -82,23 +84,23 @@ theorem numberingBandwidth_def (η : V ≃ Fin (Fintype.card V)) :
       (by
         classical
         exact G.edgeFinset.sup
-          (Sym2.lift ⟨fun u v ↦ Nat.dist (η u).1 (η v).1, fun _ _ ↦ Nat.dist_comm _ _⟩)) := by
+          (Sym2.lift ⟨fun u v ↦ Nat.dist (η u).val (η v).val, fun _ _ ↦ Nat.dist_comm _ _⟩)) := by
   rfl
 
-/-- Along any edge `G.Adj u v`, the label distance `Nat.dist (η u).1 (η v).1` is bounded by
+/-- Along any edge `G.Adj u v`, the label distance `Nat.dist (η u).val (η v).val` is bounded by
 `numberingBandwidth G η`. -/
 theorem dist_le_numberingBandwidth {η : V ≃ Fin (Fintype.card V)} {u v : V} (hadj : G.Adj u v) :
-    Nat.dist (η u).1 (η v).1 ≤ numberingBandwidth G η := by
+    Nat.dist (η u).val (η v).val ≤ numberingBandwidth G η := by
   classical
   have he : s(u, v) ∈ G.edgeFinset := G.mem_edgeFinset.mpr hadj
   simpa [numberingBandwidth_def] using Finset.le_sup
-    (f := Sym2.lift ⟨fun a b ↦ Nat.dist (η a).1 (η b).1, fun _ _ ↦ Nat.dist_comm _ _⟩) he
+    (f := Sym2.lift ⟨fun a b ↦ Nat.dist (η a).val (η b).val, fun _ _ ↦ Nat.dist_comm _ _⟩) he
 
 /-- Upper-bound characterization of `PaperLib.SimpleGraph.numberingBandwidth`:
-`numberingBandwidth G η ≤ k` if and only if `Nat.dist (η u).1 (η v).1 ≤ k` for every edge
+`numberingBandwidth G η ≤ k` if and only if `Nat.dist (η u).val (η v).val ≤ k` for every edge
 `G.Adj u v`. -/
 theorem numberingBandwidth_le_iff {η : V ≃ Fin (Fintype.card V)} {k : ℕ} :
-    numberingBandwidth G η ≤ k ↔ ∀ u v : V, G.Adj u v → Nat.dist (η u).1 (η v).1 ≤ k := by
+    numberingBandwidth G η ≤ k ↔ ∀ u v : V, G.Adj u v → Nat.dist (η u).val (η v).val ≤ k := by
   classical
   rw [numberingBandwidth_def, Finset.sup_le_iff]
   constructor
@@ -121,7 +123,7 @@ theorem numberingBandwidth_bot (η : V ≃ Fin (Fintype.card V)) :
 noncomputable def numberingBandwidthIcc (η : V ≃ Set.Icc 1 (Fintype.card V)) : ℕ := by
   classical
   exact G.edgeFinset.sup
-    (Sym2.lift ⟨fun u v ↦ Nat.dist (η u).1 (η v).1, fun _ _ ↦ Nat.dist_comm _ _⟩)
+    (Sym2.lift ⟨fun u v ↦ Nat.dist (η u).val (η v).val, fun _ _ ↦ Nat.dist_comm _ _⟩)
 
 /-- Definitional unfolding of `PaperLib.SimpleGraph.numberingBandwidthIcc`. -/
 theorem numberingBandwidthIcc_def (η : V ≃ Set.Icc 1 (Fintype.card V)) :
@@ -129,18 +131,18 @@ theorem numberingBandwidthIcc_def (η : V ≃ Set.Icc 1 (Fintype.card V)) :
       (by
         classical
         exact G.edgeFinset.sup
-          (Sym2.lift ⟨fun u v ↦ Nat.dist (η u).1 (η v).1, fun _ _ ↦ Nat.dist_comm _ _⟩)) := by
+          (Sym2.lift ⟨fun u v ↦ Nat.dist (η u).val (η v).val, fun _ _ ↦ Nat.dist_comm _ _⟩)) := by
   rfl
 
 /-- Shifting between `0`-based `Fin m` and `1`-based `Set.Icc 1 m` preserves numbering bandwidth. -/
 theorem numberingBandwidthIcc_eq (η : V ≃ Set.Icc 1 (Fintype.card V)) :
     let e : Set.Icc 1 (Fintype.card V) ≃ Fin (Fintype.card V) :=
-      { toFun := fun k ↦ ⟨k.1 - 1, by
-            have hk1 : 1 ≤ k.1 := k.2.1
-            have hk2 : k.1 ≤ Fintype.card V := k.2.2
+      { toFun := fun k ↦ ⟨k.val - 1, by
+            have hk1 : 1 ≤ k.val := k.property.1
+            have hk2 : k.val ≤ Fintype.card V := k.property.2
             omega⟩
-        invFun := fun k ↦ ⟨k.1 + 1, ⟨by omega, by omega⟩⟩
-        left_inv := fun k ↦ Subtype.ext (by have hk1 : 1 ≤ k.1 := k.2.1; dsimp; omega)
+        invFun := fun k ↦ ⟨k.val + 1, ⟨by omega, by omega⟩⟩
+        left_inv := fun k ↦ Subtype.ext (by have hk1 : 1 ≤ k.val := k.property.1; dsimp; omega)
         right_inv := fun k ↦ Fin.ext (by simp) }
     numberingBandwidthIcc G η = numberingBandwidth G (η.trans e) := by
   classical
@@ -149,8 +151,8 @@ theorem numberingBandwidthIcc_eq (η : V ≃ Set.Icc 1 (Fintype.card V)) :
   refine Finset.sup_congr rfl fun x _ ↦ ?_
   induction x using Sym2.ind with | _ u v =>
   simp only [Sym2.lift_mk, Equiv.trans_apply, e, Equiv.coe_fn_mk]
-  have hu := (η u).2.1
-  have hv := (η v).2.1
+  have hu := (η u).property.1
+  have hv := (η v).property.1
   rw [Nat.dist_eq_max_sub_min, Nat.dist_eq_max_sub_min]
   omega
 
@@ -224,8 +226,8 @@ theorem numberingBandwidth_congr {V W : Type*} [Fintype V] [Fintype W]
   refine le_antisymm ?_ ?_
   · rw [numberingBandwidth_le_iff]
     intro u v huv
-    have heq : Nat.dist ((e.toEquiv.trans η).trans e' u).1
-        ((e.toEquiv.trans η).trans e' v).1 = Nat.dist (η (e u)).1 (η (e v)).1 := rfl
+    have heq : Nat.dist ((e.toEquiv.trans η).trans e' u).val
+        ((e.toEquiv.trans η).trans e' v).val = Nat.dist (η (e u)).val (η (e v)).val := rfl
     rw [heq]
     exact dist_le_numberingBandwidth G₂ ((e.map_rel_iff).mpr huv)
   · rw [numberingBandwidth_le_iff]
@@ -342,31 +344,31 @@ theorem setVertexBoundaryFinset_univ : setVertexBoundaryFinset G Finset.univ = �
   simp
 
 /-- **Fundamental bandwidth lower bound**: for any numbering `η : V ≃ Fin (Fintype.card V)` and any
-prefix threshold `k : ℕ`, the exterior vertex boundary of `S = {v | (η v).1 < k}` has cardinality
+prefix threshold `k : ℕ`, the exterior vertex boundary of `S = {v | (η v).val < k}` has cardinality
 at most `numberingBandwidth G η`. -/
 theorem card_setVertexBoundaryFinset_le_numberingBandwidth
     (η : V ≃ Fin (Fintype.card V)) (k : ℕ) :
-    #(setVertexBoundaryFinset G (Finset.univ.filter (fun v ↦ (η v).1 < k))) ≤
+    #(setVertexBoundaryFinset G (Finset.univ.filter (fun v ↦ (η v).val < k))) ≤
       numberingBandwidth G η := by
   rw [← Finset.card_range (numberingBandwidth G η)]
-  refine Finset.card_le_card_of_injOn (fun u ↦ (η u).1 - k) ?_ ?_
+  refine Finset.card_le_card_of_injOn (fun u ↦ (η u).val - k) ?_ ?_
   · intro u hu
     rw [Finset.mem_coe, mem_setVertexBoundaryFinset] at hu
     rcases hu with ⟨huS, v, hvS, hvu⟩
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at huS hvS
-    have : k ≤ (η u).1 := Nat.le_of_not_lt huS
+    have : k ≤ (η u).val := Nat.le_of_not_lt huS
     have hdist := dist_le_numberingBandwidth G (η := η) hvu
-    have hlt : (η u).1 - k < Nat.dist (η v).1 (η u).1 := by
+    have hlt : (η u).val - k < Nat.dist (η v).val (η u).val := by
       rw [Nat.dist_eq_max_sub_min]
       omega
     exact Finset.mem_coe.mpr (Finset.mem_range.mpr (lt_of_lt_of_le hlt hdist))
   · intro u₁ hu₁ u₂ hu₂ heq
     rw [Finset.mem_coe, mem_setVertexBoundaryFinset] at hu₁ hu₂
-    have hk₁ : k ≤ (η u₁).1 := by
+    have hk₁ : k ≤ (η u₁).val := by
       have h1 := hu₁.1
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h1
       omega
-    have hk₂ : k ≤ (η u₂).1 := by
+    have hk₂ : k ≤ (η u₂).val := by
       have h2 := hu₂.1
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h2
       omega
@@ -379,10 +381,10 @@ theorem card_setVertexBoundaryFinset_le_bandwidth {k b : ℕ} (hk : k ≤ Fintyp
     b ≤ G.bandwidth := by
   rw [le_bandwidth_iff_forall_numberingBandwidth G]
   intro η
-  let S : Finset V := Finset.univ.filter (fun v ↦ (η v).1 < k)
+  let S : Finset V := Finset.univ.filter (fun v ↦ (η v).val < k)
   have hScard : S.card = k := by
     rw [← Finset.card_range k]
-    refine Finset.card_bij (fun v _ ↦ (η v).1) ?_ ?_ ?_
+    refine Finset.card_bij (fun v _ ↦ (η v).val) ?_ ?_ ?_
     · intro v hv
       exact Finset.mem_range.mpr (Finset.mem_filter.mp hv).2
     · intro v₁ _ v₂ _ h
@@ -534,10 +536,13 @@ def hypercubeGraphIsoSubsetIcc (n : ℕ) :
     hypercubeGraph n ≃g subsetHypercubeGraph (Finset.Icc 1 n) :=
   (hypercubeGraphIsoSubsetHypercubeGraph n).trans
     (subsetHypercubeGraphCongr
-      { toFun := fun i ↦ ⟨i.1 + 1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩
-        invFun := fun j ↦ ⟨j.1 - 1, by have hj := Finset.mem_Icc.mp j.2; omega⟩
+      { toFun := fun i ↦ ⟨i.val + 1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩
+        invFun := fun j ↦ ⟨j.val - 1, by have hj := Finset.mem_Icc.mp j.property; omega⟩
         left_inv := fun i ↦ Fin.ext (by simp)
-        right_inv := fun j ↦ Subtype.ext (by have hj := Finset.mem_Icc.mp j.2; dsimp; omega) })
+        right_inv := fun j ↦ Subtype.ext (by
+          have hj := Finset.mem_Icc.mp j.property
+          dsimp
+          omega) })
 
 /-- The Boolean hypercube `hypercubeGraph n` and subset hypercube `subsetHypercubeGraph (Fin n)`
 have equal bandwidth. -/
@@ -583,7 +588,8 @@ theorem bandwidth_hypercubeGraph_two : (hypercubeGraph 2).bandwidth = 2 := by
   · let η : (Fin 2 → Bool) ≃ Fin (Fintype.card (Fin 2 → Bool)) :=
       { toFun := fun x ↦ ⟨(x 0).toNat + 2 * (x 1).toNat, by
           cases x 0 <;> cases x 1 <;> simp⟩
-        invFun := fun k i ↦ if i.1 = 0 then decide (k.1 % 2 = 1) else decide (k.1 / 2 = 1)
+        invFun := fun k i ↦
+          if i.val = 0 then decide (k.val % 2 = 1) else decide (k.val / 2 = 1)
         left_inv := fun x ↦ by
           ext i
           fin_cases i <;> cases hx0 : x 0 <;> cases hx1 : x 1 <;> simp [hx0, hx1]
@@ -633,9 +639,9 @@ theorem bandwidth_hypercubeGraph_two : (hypercubeGraph 2).bandwidth = 2 := by
         have hxv' : (hypercubeGraph 2).Adj v x := (mem_neighborFinset _ _ _).mp hyv
         have hbip := isBipartite_hypercubeGraph 2
         obtain ⟨c⟩ := hbip
-        have h1 : (c u).1 ≠ (c x).1 := Fin.val_ne_of_ne (c.valid hxu')
-        have h2 : (c v).1 ≠ (c x).1 := Fin.val_ne_of_ne (c.valid hxv')
-        have h3 : (c u).1 ≠ (c v).1 := Fin.val_ne_of_ne (c.valid hadj)
+        have h1 : (c u).val ≠ (c x).val := Fin.val_ne_of_ne (c.valid hxu')
+        have h2 : (c v).val ≠ (c x).val := Fin.val_ne_of_ne (c.valid hxv')
+        have h3 : (c u).val ≠ (c v).val := Fin.val_ne_of_ne (c.valid hadj)
         omega
       have hx_bd : x ∈ setVertexBoundaryFinset (hypercubeGraph 2) S :=
         (mem_setVertexBoundaryFinset (hypercubeGraph 2)).mpr

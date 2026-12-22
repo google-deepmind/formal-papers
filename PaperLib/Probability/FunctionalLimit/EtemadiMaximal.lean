@@ -46,6 +46,11 @@ non-vacuity and sharpness of the leading factor and independence hypothesis.
 * `ProbabilityTheory.exists_iid_rademacher_etemadi_and_sharpness`,
   `ProbabilityTheory.exists_nonindep_etemadi_failure`,
   `ProbabilityTheory.exists_cadlag_step_process_etemadi`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Viktor Khamzin, Mikhail Lifshits, *Estimates of $mm$-entropy of a stable Lévy process*,
+  arXiv:2605.28204 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -686,14 +691,14 @@ private noncomputable def radProb : Measure (ℕ → ℝ) :=
 private def radSign (b : Bool) : ℤ := if b then 1 else -1
 
 private def radCyl {m : ℕ} (c : Fin m → Bool) : Set (ℕ → ℝ) :=
-  {ω | ∀ j : Fin m, ω j.1 = (radSign (c j) : ℝ)}
+  {ω | ∀ j : Fin m, ω j.val = (radSign (c j) : ℝ)}
 
 private lemma radCyl_measurable {m : ℕ} (c : Fin m → Bool) : MeasurableSet (radCyl c) := by
   have heq : radCyl c =
-      ⋂ j : Fin m, (fun ω : ℕ → ℝ ↦ ω j.1) ⁻¹' {(radSign (c j) : ℝ)} := by
+      ⋂ j : Fin m, (fun ω : ℕ → ℝ ↦ ω j.val) ⁻¹' {(radSign (c j) : ℝ)} := by
     ext ω; simp [radCyl]
   rw [heq]
-  exact MeasurableSet.iInter fun j ↦ (measurable_pi_apply j.1) (MeasurableSet.singleton _)
+  exact MeasurableSet.iInter fun j ↦ (measurable_pi_apply j.val) (MeasurableSet.singleton _)
 
 private lemma radCyl_disjoint {m : ℕ} :
     PairwiseDisjoint (Set.univ : Set (Fin m → Bool)) radCyl := by
@@ -709,20 +714,20 @@ private lemma radCyl_disjoint {m : ℕ} :
 
 private lemma measure_radCyl {m : ℕ} (c : Fin m → Bool) :
     radProb (radCyl c) = (1 / 2 : ℝ≥0∞) ^ m := by
-  have hind : iIndepFun (fun (j : Fin m) (ω : ℕ → ℝ) ↦ ω j.1) radProb :=
+  have hind : iIndepFun (fun (j : Fin m) (ω : ℕ → ℝ) ↦ ω j.val) radProb :=
     (TauCeti.Probability.iIndepFun_eval_infinitePi
       (fun _ : ℕ ↦ TauCeti.Probability.rademacherMeasure)).precomp Fin.val_injective
   have heq : radCyl c =
-      ⋂ j : Fin m, (fun ω : ℕ → ℝ ↦ ω j.1) ⁻¹' {(radSign (c j) : ℝ)} := by
+      ⋂ j : Fin m, (fun ω : ℕ → ℝ ↦ ω j.val) ⁻¹' {(radSign (c j) : ℝ)} := by
     ext ω; simp [radCyl]
   rw [heq, hind.meas_iInter]
   · calc
-      ∏ j : Fin m, radProb ((fun ω : ℕ → ℝ ↦ ω j.1) ⁻¹' {(radSign (c j) : ℝ)})
+      ∏ j : Fin m, radProb ((fun ω : ℕ → ℝ ↦ ω j.val) ⁻¹' {(radSign (c j) : ℝ)})
           = ∏ _ : Fin m, (1 / 2 : ℝ≥0∞) := by
               refine Finset.prod_congr rfl fun j _ ↦ ?_
-              rw [← Measure.map_apply (measurable_pi_apply j.1) (MeasurableSet.singleton _),
+              rw [← Measure.map_apply (measurable_pi_apply j.val) (MeasurableSet.singleton _),
                 radProb, (measurePreserving_eval_infinitePi
-                  (fun _ : ℕ ↦ TauCeti.Probability.rademacherMeasure) j.1).map_eq]
+                  (fun _ : ℕ ↦ TauCeti.Probability.rademacherMeasure) j.val).map_eq]
               cases c j <;> simp [radSign]
       _ = (1 / 2 : ℝ≥0∞) ^ m := by simp
   · intro j
@@ -731,14 +736,14 @@ private lemma measure_radCyl {m : ℕ} (c : Fin m → Bool) :
 private lemma ae_mem_radCyl (m : ℕ) :
     ∀ᵐ ω ∂radProb, ∃ c : Fin m → Bool, ω ∈ radCyl c := by
   have hae (j : Fin m) :
-      ∀ᵐ ω ∂radProb, ω j.1 = 1 ∨ ω j.1 = -1 :=
+      ∀ᵐ ω ∂radProb, ω j.val = 1 ∨ ω j.val = -1 :=
     TauCeti.Probability.ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure
       (measurePreserving_eval_infinitePi
-        (fun _ : ℕ ↦ TauCeti.Probability.rademacherMeasure) j.1).map_eq
+        (fun _ : ℕ ↦ TauCeti.Probability.rademacherMeasure) j.val).map_eq
   rw [← ae_all_iff] at hae
   filter_upwards [hae] with ω hω
   classical
-  let c (j : Fin m) : Bool := decide (ω j.1 = 1)
+  let c (j : Fin m) : Bool := decide (ω j.val = 1)
   refine ⟨c, fun j ↦ ?_⟩
   rcases hω j with h1 | hm1
   · simp [c, h1, radSign]
@@ -989,7 +994,7 @@ theorem exists_iid_rademacher_etemadi_and_sharpness :
     rw [hcard, ← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
     norm_num
   let zq (c : Fin 4 → Bool) (k : Fin 2) : ℤ :=
-    (radSign (c ⟨2 * k.1, by omega⟩) + radSign (c ⟨2 * k.1 + 1, by omega⟩)) / 2
+    (radSign (c ⟨2 * k.val, by omega⟩) + radSign (c ⟨2 * k.val + 1, by omega⟩)) / 2
   have hZ_max2 : P {ω | ∃ k ≤ 2, 3 * (1 / 3 : ℝ) ≤ ‖∑ j ∈ Finset.range k, Z j ω‖} = 3 / 4 := by
     have hcalc := measure_eq_card_radCyl (m := 4)
       (A := {ω | ∃ k ≤ 2, 3 * (1 / 3 : ℝ) ≤ ‖∑ j ∈ Finset.range k, Z j ω‖})
@@ -1320,7 +1325,7 @@ theorem exists_cadlag_step_process_etemadi :
       rw [← h2]
       exact le_csSup hbdd ⟨2, ⟨by norm_num, by norm_num⟩, rfl⟩
   let zq (c : Fin 4 → Bool) (k : Fin 2) : ℤ :=
-    (radSign (c ⟨2 * k.1, by omega⟩) + radSign (c ⟨2 * k.1 + 1, by omega⟩)) / 2
+    (radSign (c ⟨2 * k.val, by omega⟩) + radSign (c ⟨2 * k.val + 1, by omega⟩)) / 2
   have hsSup_prob :
       P {ω | 3 * (1 / 4 : ℝ) < sSup ((fun t ↦ ‖Y t ω‖) '' Set.Icc 0 2)} = 3 / 4 := by
     simp_rw [hsSup_eq]

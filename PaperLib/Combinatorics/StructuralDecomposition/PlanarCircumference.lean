@@ -40,6 +40,11 @@ universes, planarity models, and inverse $O(\ell^{\log_2 3})$ order bounds.
   `exists_chenYu_planar_circumference_const`, `exists_chenYu_planar_circumference_const_univ`,
   `le_four_rpow_sub_of_forall_isTopologicallyPlanar`, circumference bounds across topological,
   Wagner, Kuratowski, and straight-line planarity, and inverse $O(\ell^{\log_2 3})$ order bounds.
+
+## References
+
+* Daniel W. Cranston, Bernard Lidický, Xiaonan Liu, Abhinav Shantanam, *Planar Tur\'{a}n Numbers
+  of Cycles: A Counterexample*, arXiv:2110.02043 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -216,7 +221,7 @@ theorem circumference_eq_zero_of_isAcyclic {G : SimpleGraph V} (h : G.IsAcyclic)
     G.circumference = 0 := by
   have hempty : {m : ℕ | G.HasCycleOfLength m} = ∅ :=
     Set.eq_empty_iff_forall_notMem.mpr fun _ hm ↦ hm.not_isAcyclic h
-  rw [circumference_def, hempty, csSup_empty, Nat.bot_eq_zero]
+  rw [circumference_def, hempty, sSup_empty, Nat.bot_eq_zero]
 
 private lemma bddAbove_hasCycleOfLength [Finite V] (G : SimpleGraph V) :
     BddAbove {m : ℕ | G.HasCycleOfLength m} :=
@@ -417,13 +422,13 @@ theorem isVertexConnected_three_wheelFiveGraph : wheelFiveGraph.IsVertexConnecte
   · push Not at h0
     have hverts : ∀ x : Fin 6, x ≠ 0 ↔ x ∈ wheelFiveRimCycle.toSubgraph.verts := fun x ↦ by
       rw [Walk.mem_verts_toSubgraph]; fin_cases x <;> simp [wheelFiveRimCycle]
-    let sRim : Set wheelFiveRimCycle.toSubgraph.verts := {v | v.1 ∈ S}
+    let sRim : Set wheelFiveRimCycle.toSubgraph.verts := {v | v.val ∈ S}
     have hsRim_sub : sRim.Subsingleton := fun x hx y hy ↦ by
       by_contra hxy
-      have hne_val : x.1 ≠ y.1 := fun h ↦ hxy (Subtype.ext h)
-      have hx0 : x.1 ≠ 0 := (hverts x.1).mpr x.2
-      have hy0 : y.1 ≠ 0 := (hverts y.1).mpr y.2
-      have hsub : ({0, x.1, y.1} : Finset (Fin 6)) ⊆ S := fun z hz ↦ by
+      have hne_val : x.val ≠ y.val := fun h ↦ hxy (Subtype.ext h)
+      have hx0 : x.val ≠ 0 := (hverts x.val).mpr x.property
+      have hy0 : y.val ≠ 0 := (hverts y.val).mpr y.property
+      have hsub : ({0, x.val, y.val} : Finset (Fin 6)) ⊆ S := fun z hz ↦ by
         simp only [Finset.mem_insert, Finset.mem_singleton] at hz
         rcases hz with rfl | rfl | rfl; exacts [h0, hx, hy]
       have hle := Finset.card_le_card hsub
@@ -435,7 +440,7 @@ theorem isVertexConnected_three_wheelFiveGraph : wheelFiveGraph.IsVertexConnecte
       ((Set.encard_le_one_iff_subsingleton.mpr hsRim_sub).trans_lt (by norm_num))
     let lift : wheelFiveRimCycle.toSubgraph.coe.induce sRimᶜ →g
         wheelFiveGraph.induce (S : Set (Fin 6))ᶜ :=
-      { toFun := fun v ↦ ⟨v.1.1, v.2⟩
+      { toFun := fun v ↦ ⟨v.val.val, v.property⟩
         map_rel' := fun h ↦ wheelFiveRimCycle.toSubgraph.adj_sub h }
     exact (hconn2 ⟨⟨a, (hverts a).mp (fun h ↦ ha (h ▸ h0))⟩, ha⟩
       ⟨⟨b, (hverts b).mp (fun h ↦ hb (h ▸ h0))⟩, hb⟩).map lift

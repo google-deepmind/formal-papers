@@ -40,6 +40,11 @@ closure of `Complex.blaschkeElementZeros`.
   `Complex.IsBlaschkeElement.extendsAnalyticallyAcross_compl_closure_zeros`,
   `Complex.IsBlaschkeElement.exists_hasUnrestrictedDiskLimitAt_iff_notMem_closure`,
   `Complex.IsBlaschkeElement.extendsAnalyticallyAcross_singleton_iff_notMem_closure`.
+
+## References
+
+* Arthur Danielyan, Spyros Pasias, *On a boundary property of Blaschke products*,
+  arXiv:2110.10297 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,7 +134,7 @@ $H^\infty_b(B(0, 1))$ elements and `Complex.HasFiniteRadialLimitAt` on the unit 
 theorem hasRadialBoundaryLimitAt_iff_hasFiniteRadialLimitAt
     {f : HInftyBanachAlg (ball (0 : ℂ) 1)} {t : UnitAddCircle} {L : ℂ} :
     HasRadialBoundaryLimitAt f t L ↔
-      HasFiniteRadialLimitAt (bcfZeroExtend f.1) (AddCircle.toCircle t : ℂ) L := by
+      HasFiniteRadialLimitAt (bcfZeroExtend f.val) (AddCircle.toCircle t : ℂ) L := by
   rw [hasRadialBoundaryLimitAt_iff, hasFiniteRadialLimitAt_iff]
 
 /-! ### Unrestricted boundary limits from the open unit disk -/
@@ -401,16 +406,16 @@ theorem ExtendsAnalyticallyAcross.mul {f g : ℂ → ℂ} {A : Set ℂ}
 /-- The interior zero set $\{z \in B(0, 1) \mid B(z) = 0\} \subset \mathbb{C}$ of an element
 $B \in H^\infty_b(B(0, 1))$. -/
 def blaschkeElementZeros (B : HInftyBanachAlg (ball (0 : ℂ) 1)) : Set ℂ :=
-  {z : ℂ | ∃ hz : z ∈ ball (0 : ℂ) 1, B.1 ⟨z, hz⟩ = 0}
+  {z : ℂ | ∃ hz : z ∈ ball (0 : ℂ) 1, B.val ⟨z, hz⟩ = 0}
 
 /-- Explicit set-builder formula for `Complex.blaschkeElementZeros`. -/
 theorem blaschkeElementZeros_def (B : HInftyBanachAlg (ball (0 : ℂ) 1)) :
-    blaschkeElementZeros B = {z : ℂ | ∃ hz : z ∈ ball (0 : ℂ) 1, B.1 ⟨z, hz⟩ = 0} := by rfl
+    blaschkeElementZeros B = {z : ℂ | ∃ hz : z ∈ ball (0 : ℂ) 1, B.val ⟨z, hz⟩ = 0} := by rfl
 
 /-- Membership characterization for `Complex.blaschkeElementZeros`. -/
 @[simp, grind =] theorem mem_blaschkeElementZeros_iff {B : HInftyBanachAlg (ball (0 : ℂ) 1)}
     {z : ℂ} :
-    z ∈ blaschkeElementZeros B ↔ ∃ hz : z ∈ ball (0 : ℂ) 1, B.1 ⟨z, hz⟩ = 0 := by rfl
+    z ∈ blaschkeElementZeros B ↔ ∃ hz : z ∈ ball (0 : ℂ) 1, B.val ⟨z, hz⟩ = 0 := by rfl
 
 /-- Every point of `Complex.blaschkeElementZeros` lies in the open unit disk $B(0, 1)$. -/
 theorem blaschkeElementZeros_subset_ball (B : HInftyBanachAlg (ball (0 : ℂ) 1)) :
@@ -426,8 +431,8 @@ theorem closure_blaschkeElementZeros_subset_closedBall
 /-- `Complex.bcfZeroExtend` vanishes at every point of `Complex.blaschkeElementZeros`. -/
 theorem bcfZeroExtend_eq_zero_of_mem_blaschkeElementZeros
     {B : HInftyBanachAlg (ball (0 : ℂ) 1)} {z : ℂ} (hz : z ∈ blaschkeElementZeros B) :
-    bcfZeroExtend B.1 z = 0 := by
-  rcases hz with ⟨hzB, h0⟩; rw [bcfZeroExtend_of_mem B.1 hzB, h0]
+    bcfZeroExtend B.val z = 0 := by
+  rcases hz with ⟨hzB, h0⟩; rw [bcfZeroExtend_of_mem B.val hzB, h0]
 
 /-- Zero set of a bundled finite Blaschke product `Complex.finiteBlaschkeHInfty`. -/
 theorem blaschkeElementZeros_finiteBlaschkeHInfty (u : Circle) {A : Multiset ℂ}
@@ -457,18 +462,18 @@ $B \in H^\infty_b(B(0, 1))$ at a boundary point $\zeta \in S(0, 1)$ satisfies $\
 theorem IsInnerElement.norm_eq_one_of_hasUnrestrictedDiskLimitAt
     {B : HInftyBanachAlg (ball (0 : ℂ) 1)} (hB : IsInnerElement B) {ζ d : ℂ}
     (hζ : ζ ∈ sphere (0 : ℂ) 1)
-    (hlim : HasUnrestrictedDiskLimitAt (bcfZeroExtend B.1) ζ d) : ‖d‖ = 1 := by
+    (hlim : HasUnrestrictedDiskLimitAt (bcfZeroExtend B.val) ζ d) : ‖d‖ = 1 := by
   apply eq_of_forall_dist_le
   intro ε hε
   obtain ⟨δ, hδ, hclose⟩ := Metric.tendsto_nhdsWithin_nhds.mp hlim (ε / 2) (half_pos hε)
   have hae : ∀ᵐ w ∂unitCircleMeasure, w ∈ unitCircleSet ∧
-      Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend B.1 ((r : ℂ) * w)‖) (𝓝[<] (1 : ℝ)) (𝓝 1) :=
+      Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend B.val ((r : ℂ) * w)‖) (𝓝[<] (1 : ℝ)) (𝓝 1) :=
     ae_mem_unitCircleSet.and (ae_unitCircleMeasure_iff_ae_unitAddCircle.mpr
       hB.ae_tendsto_norm_radial_one)
   have hpos : 0 < unitCircleMeasure (ball ζ (δ / 2)) :=
     unitCircleMeasure_ball_pos (unitCircleSet_def.symm ▸ hζ) (half_pos hδ)
   have hne : (ball ζ (δ / 2) ∩ {w : ℂ | w ∈ unitCircleSet ∧
-      Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend B.1 ((r : ℂ) * w)‖)
+      Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend B.val ((r : ℂ) * w)‖)
         (𝓝[<] (1 : ℝ)) (𝓝 1)}).Nonempty := by
     by_contra hemp
     rw [Set.not_nonempty_iff_eq_empty] at hemp
@@ -478,7 +483,7 @@ theorem IsInnerElement.norm_eq_one_of_hasUnrestrictedDiskLimitAt
   have hw_norm : ‖w‖ = 1 := mem_sphere_zero_iff_norm.mp (unitCircleSet_def ▸ hw_unit)
   have hlt1 : max (0 : ℝ) (1 - δ / 2) < 1 := max_lt zero_lt_one (by linarith)
   have hev : ∀ᶠ r : ℝ in 𝓝[<] (1 : ℝ),
-      |‖bcfZeroExtend B.1 ((r : ℂ) * w)‖ - ‖d‖| ≤ ε / 2 := by
+      |‖bcfZeroExtend B.val ((r : ℂ) * w)‖ - ‖d‖| ≤ ε / 2 := by
     filter_upwards [Ioo_mem_nhdsLT hlt1] with r hr
     have hr0 : 0 < r := (le_max_left 0 _).trans_lt hr.1
     have hr_sub : 1 - r < δ / 2 := by linarith [(le_max_right 0 (1 - δ / 2)).trans_lt hr.1]
@@ -505,7 +510,7 @@ H^\infty_b(B(0, 1))$ at $\zeta \in S(0, 1)$ satisfies $\|d\| = 1$. -/
 theorem IsBlaschkeElement.norm_eq_one_of_hasUnrestrictedDiskLimitAt
     {B : HInftyBanachAlg (ball (0 : ℂ) 1)} (hB : IsBlaschkeElement B) {ζ d : ℂ}
     (hζ : ζ ∈ sphere (0 : ℂ) 1)
-    (hlim : HasUnrestrictedDiskLimitAt (bcfZeroExtend B.1) ζ d) : ‖d‖ = 1 :=
+    (hlim : HasUnrestrictedDiskLimitAt (bcfZeroExtend B.val) ζ d) : ‖d‖ = 1 :=
   hB.isInnerElement.norm_eq_one_of_hasUnrestrictedDiskLimitAt hζ hlim
 
 /-- If an inner element $B \in H^\infty_b(B(0, 1))$ admits an unrestricted disk limit at
@@ -514,13 +519,13 @@ $\zeta \in S(0, 1)$, then $\zeta$ cannot lie in the closure of
 theorem IsInnerElement.notMem_closure_blaschkeElementZeros_of_hasUnrestrictedDiskLimitAt
     {B : HInftyBanachAlg (ball (0 : ℂ) 1)} (hB : IsInnerElement B) {ζ d : ℂ}
     (hζ : ζ ∈ sphere (0 : ℂ) 1)
-    (hlim : HasUnrestrictedDiskLimitAt (bcfZeroExtend B.1) ζ d) :
+    (hlim : HasUnrestrictedDiskLimitAt (bcfZeroExtend B.val) ζ d) :
     ζ ∉ closure (blaschkeElementZeros B) := by
   intro hmem
   have hne : (𝓝[blaschkeElementZeros B] ζ).NeBot := mem_closure_iff_nhdsWithin_neBot.mp hmem
-  have hlim_d : Tendsto (bcfZeroExtend B.1) (𝓝[blaschkeElementZeros B] ζ) (𝓝 d) :=
+  have hlim_d : Tendsto (bcfZeroExtend B.val) (𝓝[blaschkeElementZeros B] ζ) (𝓝 d) :=
     hlim.mono_left (nhdsWithin_mono ζ (blaschkeElementZeros_subset_ball B))
-  have hlim_0 : Tendsto (bcfZeroExtend B.1) (𝓝[blaschkeElementZeros B] ζ) (𝓝 0) :=
+  have hlim_0 : Tendsto (bcfZeroExtend B.val) (𝓝[blaschkeElementZeros B] ζ) (𝓝 0) :=
     tendsto_const_nhds.congr' (eventuallyEq_nhdsWithin_iff.mpr (Filter.Eventually.of_forall
       fun _ hz ↦ (bcfZeroExtend_eq_zero_of_mem_blaschkeElementZeros hz).symm))
   have hd0 : d = 0 := tendsto_nhds_unique hlim_d hlim_0
@@ -532,7 +537,7 @@ $\zeta \in S(0, 1)$, then $\zeta \notin \overline{Z(B)}$. -/
 theorem IsBlaschkeElement.notMem_closure_blaschkeElementZeros_of_hasUnrestrictedDiskLimitAt
     {B : HInftyBanachAlg (ball (0 : ℂ) 1)} (hB : IsBlaschkeElement B) {ζ d : ℂ}
     (hζ : ζ ∈ sphere (0 : ℂ) 1)
-    (hlim : HasUnrestrictedDiskLimitAt (bcfZeroExtend B.1) ζ d) :
+    (hlim : HasUnrestrictedDiskLimitAt (bcfZeroExtend B.val) ζ d) :
     ζ ∉ closure (blaschkeElementZeros B) :=
   hB.isInnerElement.notMem_closure_blaschkeElementZeros_of_hasUnrestrictedDiskLimitAt hζ hlim
 
@@ -658,7 +663,7 @@ theorem IsBlaschkeElement.extendsAnalyticallyAcross_of_disjoint_closure_zeros
     {B : HInftyBanachAlg (ball (0 : ℂ) 1)} (hB : IsBlaschkeElement B) {A : Set ℂ}
     (hA : A ⊆ sphere (0 : ℂ) 1)
     (hdisj : Disjoint A (closure (blaschkeElementZeros B))) :
-    ExtendsAnalyticallyAcross (bcfZeroExtend B.1) A := by
+    ExtendsAnalyticallyAcross (bcfZeroExtend B.val) A := by
   rcases hB with ⟨u, M, hM, rfl⟩ | ⟨u, z, hz, rfl⟩
   · have hM' : IsUnitDiscBlaschkeZeros M := isUnitDiscBlaschkeZeros_iff.mpr hM
     refine ⟨{w : ℂ | ∀ a ∈ M, starRingEnd ℂ a * w ≠ 1}, blaschkeProduct u M,
@@ -697,7 +702,7 @@ theorem IsBlaschkeElement.extendsAnalyticallyAcross_of_disjoint_closure_zeros
 $S(0, 1) \setminus \overline{Z(B)}$ of the closure of its interior zero set. -/
 theorem IsBlaschkeElement.extendsAnalyticallyAcross_compl_closure_zeros
     {B : HInftyBanachAlg (ball (0 : ℂ) 1)} (hB : IsBlaschkeElement B) :
-    ExtendsAnalyticallyAcross (bcfZeroExtend B.1)
+    ExtendsAnalyticallyAcross (bcfZeroExtend B.val)
       (sphere (0 : ℂ) 1 \ closure (blaschkeElementZeros B)) :=
   hB.extendsAnalyticallyAcross_of_disjoint_closure_zeros sdiff_subset disjoint_sdiff_left
 
@@ -706,7 +711,7 @@ $B$ admits an unrestricted disk limit at $\zeta$ if and only if $\zeta \notin \o
 theorem IsBlaschkeElement.exists_hasUnrestrictedDiskLimitAt_iff_notMem_closure
     {B : HInftyBanachAlg (ball (0 : ℂ) 1)} (hB : IsBlaschkeElement B) {ζ : ℂ}
     (hζ : ζ ∈ sphere (0 : ℂ) 1) :
-    (∃ d : ℂ, HasUnrestrictedDiskLimitAt (bcfZeroExtend B.1) ζ d) ↔
+    (∃ d : ℂ, HasUnrestrictedDiskLimitAt (bcfZeroExtend B.val) ζ d) ↔
       ζ ∉ closure (blaschkeElementZeros B) :=
   ⟨fun ⟨_, hd⟩ ↦ hB.notMem_closure_blaschkeElementZeros_of_hasUnrestrictedDiskLimitAt hζ hd,
     fun hnot ↦ hB.extendsAnalyticallyAcross_compl_closure_zeros.exists_hasUnrestrictedDiskLimitAt
@@ -717,7 +722,7 @@ $B$ extends analytically across $\{\zeta\}$ if and only if $\zeta \notin \overli
 theorem IsBlaschkeElement.extendsAnalyticallyAcross_singleton_iff_notMem_closure
     {B : HInftyBanachAlg (ball (0 : ℂ) 1)} (hB : IsBlaschkeElement B) {ζ : ℂ}
     (hζ : ζ ∈ sphere (0 : ℂ) 1) :
-    ExtendsAnalyticallyAcross (bcfZeroExtend B.1) {ζ} ↔
+    ExtendsAnalyticallyAcross (bcfZeroExtend B.val) {ζ} ↔
       ζ ∉ closure (blaschkeElementZeros B) := by
   refine ⟨fun hext ↦ ?_, fun hnot ↦
     hB.extendsAnalyticallyAcross_compl_closure_zeros.mono

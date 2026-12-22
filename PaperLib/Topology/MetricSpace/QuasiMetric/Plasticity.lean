@@ -54,6 +54,11 @@ $\mathbb{R}$, $\mathbb{Z}$, and asymmetric normed real vector spaces.
   `Metric.not_isQRigid_upperQuasiMetricInt`, `Metric.AsymmetricNorm.not_isQPlastic`,
   `Metric.not_isQPlastic_upperQuasiMetric`: positive and negative plasticity, $c$-crowdedness, and
   dense-rigidity witnesses.
+
+## References
+
+* Collins Amburo Agyingi, *Nonexpansive Bijections in $T_0$-Quasi-Metric Spaces and Their
+  $q$-Hyperconvex Hulls*, arXiv:2610.10077 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -448,9 +453,9 @@ theorem dist_eq_of_surjective_nonexpansive_of_totallyBounded {X : Type*} [Pseudo
   let c : ℕ → ↥s × ↥s := fun n ↦
     (⟨Classical.choose (hmem (xseq n)), (Classical.choose_spec (hmem (xseq n))).1⟩,
      ⟨Classical.choose (hmem (yseq n)), (Classical.choose_spec (hmem (yseq n))).1⟩)
-  have hcx : ∀ n : ℕ, dist (xseq n) (c n).1.1 < ε / 4 := fun n ↦
+  have hcx : ∀ n : ℕ, dist (xseq n) (c n).1.val < ε / 4 := fun n ↦
     (Classical.choose_spec (hmem (xseq n))).2
-  have hcy : ∀ n : ℕ, dist (yseq n) (c n).2.1 < ε / 4 := fun n ↦
+  have hcy : ∀ n : ℕ, dist (yseq n) (c n).2.val < ε / 4 := fun n ↦
     (Classical.choose_spec (hmem (yseq n))).2
   have _ : Finite ↥s := hsfin
   have _ : Finite (↥s × ↥s) := inferInstance
@@ -458,13 +463,13 @@ theorem dist_eq_of_surjective_nonexpansive_of_totallyBounded {X : Type*} [Pseudo
   have hcm1 : (c m).1 = (c n).1 := congrArg Prod.fst hcmn
   have hcm2 : (c m).2 = (c n).2 := congrArg Prod.snd hcmn
   have hclose_x : dist (xseq m) (xseq n) < ε / 2 := by
-    have h1 : dist (xseq m) (c n).1.1 < ε / 4 := by rw [← hcm1]; exact hcx m
-    have h2 : dist (c n).1.1 (xseq n) < ε / 4 := by rw [dist_comm]; exact hcx n
-    linarith [dist_triangle (xseq m) (c n).1.1 (xseq n)]
+    have h1 : dist (xseq m) (c n).1.val < ε / 4 := by rw [← hcm1]; exact hcx m
+    have h2 : dist (c n).1.val (xseq n) < ε / 4 := by rw [dist_comm]; exact hcx n
+    linarith [dist_triangle (xseq m) (c n).1.val (xseq n)]
   have hclose_y : dist (yseq m) (yseq n) < ε / 2 := by
-    have h1 : dist (yseq m) (c n).2.1 < ε / 4 := by rw [← hcm2]; exact hcy m
-    have h2 : dist (c n).2.1 (yseq n) < ε / 4 := by rw [dist_comm]; exact hcy n
-    linarith [dist_triangle (yseq m) (c n).2.1 (yseq n)]
+    have h1 : dist (yseq m) (c n).2.val < ε / 4 := by rw [← hcm2]; exact hcy m
+    have h2 : dist (c n).2.val (yseq n) < ε / 4 := by rw [dist_comm]; exact hcy n
+    linarith [dist_triangle (yseq m) (c n).2.val (yseq n)]
   have hclose : dist (xseq m, yseq m) (xseq n, yseq n) < ε / 2 := by
     rw [Prod.dist_eq]
     exact max_lt hclose_x hclose_y
@@ -612,7 +617,7 @@ private lemma mk_completion_le_continuum (X : Type u) [MetricSpace X] [Separable
   have hdense : Dense (((↑) : X → UniformSpace.Completion X) '' D₀) :=
     dense_coe_image_of_dense hD₀_dense
   let dMap : UniformSpace.Completion X → (↥D₀ → ULift.{u, 0} ℝ) :=
-    fun z d ↦ ⟨dist z (d.1 : UniformSpace.Completion X)⟩
+    fun z d ↦ ⟨dist z (d.val : UniformSpace.Completion X)⟩
   have hinj : Function.Injective dMap := by
     intro z₁ z₂ hz
     let S : Set (UniformSpace.Completion X) := {w | dist z₁ w = dist z₂ w}
@@ -646,11 +651,11 @@ private lemma mk_lipschitz_completion_ne_id_le_continuum (X : Type u) [MetricSpa
     dense_coe_image_of_dense hD₀_dense
   let res : {g : UniformSpace.Completion X → UniformSpace.Completion X //
       LipschitzWith 1 g ∧ g ≠ id} → (↥D₀ → UniformSpace.Completion X) :=
-    fun g d ↦ g.1 (d.1 : UniformSpace.Completion X)
+    fun g d ↦ g.val (d.val : UniformSpace.Completion X)
   have hinj : Function.Injective res := by
     intro g₁ g₂ hres
     apply Subtype.ext
-    refine g₁.2.1.continuous.ext_on hdense g₂.2.1.continuous ?_
+    refine g₁.property.1.continuous.ext_on hdense g₂.property.1.continuous ?_
     rintro _ ⟨d, hd, rfl⟩
     exact congrFun hres ⟨d, hd⟩
   calc
@@ -675,31 +680,33 @@ private lemma dense_rigidity_stage_step {X : Type u} [MetricSpace X] [SeparableS
     {g : UniformSpace.Completion X → UniformSpace.Completion X}
     (hg_lip : LipschitzWith 1 g) (hg_ne : g ≠ id) :
     ∃ p : DenseRigidityStep X,
-      (∀ z ∈ p.1.1, (z : UniformSpace.Completion X) ∉ ⋃ j : Set.Iio i, (prev j.1 j.2).1.2) ∧
-      (∀ w ∈ p.1.2, w ∉ ((↑) : X → UniformSpace.Completion X) ''
-        (D₀ ∪ ⋃ j : Set.Iio i, (prev j.1 j.2).1.1)) ∧
-      Disjoint (((↑) : X → UniformSpace.Completion X) '' p.1.1) p.1.2 ∧
-      ((∃ x ∈ p.1.1, g (x : UniformSpace.Completion X) ∈ p.1.2) ∨
-        (∃ x₁ ∈ p.1.1, ∃ x₂ ∈ p.1.1, x₁ ≠ x₂ ∧
+      (∀ z ∈ p.val.1, (z : UniformSpace.Completion X) ∉ ⋃ j : Set.Iio i,
+          (prev j.val j.property).val.2) ∧
+      (∀ w ∈ p.val.2, w ∉ ((↑) : X → UniformSpace.Completion X) ''
+        (D₀ ∪ ⋃ j : Set.Iio i, (prev j.val j.property).val.1)) ∧
+      Disjoint (((↑) : X → UniformSpace.Completion X) '' p.val.1) p.val.2 ∧
+      ((∃ x ∈ p.val.1, g (x : UniformSpace.Completion X) ∈ p.val.2) ∨
+        (∃ x₁ ∈ p.val.1, ∃ x₂ ∈ p.val.1, x₁ ≠ x₂ ∧
           g (x₁ : UniformSpace.Completion X) = g (x₂ : UniformSpace.Completion X))) := by
-  let A_prev : Set X := D₀ ∪ ⋃ j : Set.Iio i, (prev j.1 j.2).1.1
-  let B_prev : Set (UniformSpace.Completion X) := ⋃ j : Set.Iio i, (prev j.1 j.2).1.2
+  let A_prev : Set X := D₀ ∪ ⋃ j : Set.Iio i, (prev j.val j.property).val.1
+  let B_prev : Set (UniformSpace.Completion X) := ⋃ j : Set.Iio i, (prev j.val j.property).val.2
   have hIio : #(Set.Iio i) < (Cardinal.continuum : Cardinal.{u}) := hI_lt i
   have hA_lt : #↥A_prev < (Cardinal.continuum : Cardinal.{u}) := by
     have hD₀_lt : #↥D₀ < (Cardinal.continuum : Cardinal.{u}) :=
       (Cardinal.le_aleph0_iff_set_countable.mpr hD₀_cnt).trans_lt Cardinal.aleph0_lt_continuum
-    have hU_le : #↥(⋃ j : Set.Iio i, (prev j.1 j.2).1.1) ≤ #(Set.Iio i) * 2 :=
-      (Cardinal.mk_iUnion_le (fun j : Set.Iio i ↦ (prev j.1 j.2).1.1)).trans
-        (_root_.mul_le_mul' le_rfl (ciSup_le' fun j ↦ (prev j.1 j.2).2.1))
-    have hU_lt : #↥(⋃ j : Set.Iio i, (prev j.1 j.2).1.1) < (Cardinal.continuum : Cardinal.{u}) :=
+    have hU_le : #↥(⋃ j : Set.Iio i, (prev j.val j.property).val.1) ≤ #(Set.Iio i) * 2 :=
+      (Cardinal.mk_iUnion_le (fun j : Set.Iio i ↦ (prev j.val j.property).val.1)).trans
+        (_root_.mul_le_mul' le_rfl (ciSup_le' fun j ↦ (prev j.val j.property).property.1))
+    have hU_lt : #↥(⋃ j : Set.Iio i, (prev j.val j.property).val.1) <
+        (Cardinal.continuum : Cardinal.{u}) :=
       hU_le.trans_lt (Cardinal.mul_lt_of_lt Cardinal.aleph0_le_continuum hIio
         (Cardinal.nat_lt_continuum 2))
     exact (Cardinal.mk_union_le D₀ _).trans_lt
       (Cardinal.add_lt_of_lt Cardinal.aleph0_le_continuum hD₀_lt hU_lt)
   have hB_lt : #↥B_prev < (Cardinal.continuum : Cardinal.{u}) := by
     have hU_le : #↥B_prev ≤ #(Set.Iio i) * 1 :=
-      (Cardinal.mk_iUnion_le (fun j : Set.Iio i ↦ (prev j.1 j.2).1.2)).trans
-        (_root_.mul_le_mul' le_rfl (ciSup_le' fun j ↦ (prev j.1 j.2).2.2))
+      (Cardinal.mk_iUnion_le (fun j : Set.Iio i ↦ (prev j.val j.property).val.2)).trans
+        (_root_.mul_le_mul' le_rfl (ciSup_le' fun j ↦ (prev j.val j.property).property.2))
     rw [mul_one] at hU_le
     exact hU_le.trans_lt hIio
   obtain ⟨z₀, hz₀⟩ := Function.ne_iff.mp hg_ne
@@ -732,7 +739,7 @@ private lemma dense_rigidity_stage_step {X : Type u} [MetricSpace X] [SeparableS
     by_contra! hK'_lt
     let K_bad : Set X := K ∩ (((↑) : X → UniformSpace.Completion X) ⁻¹' B_prev)
     have hK_bad_inj : Function.Injective
-        (fun x : ↥K_bad ↦ (⟨(x.1 : UniformSpace.Completion X), x.2.2⟩ : ↥B_prev)) :=
+        (fun x : ↥K_bad ↦ (⟨(x.val : UniformSpace.Completion X), x.property.2⟩ : ↥B_prev)) :=
       fun _ _ h ↦ Subtype.ext (UniformSpace.Completion.coe_injective X (congrArg Subtype.val h))
     have hK_bad_lt : #↥K_bad < (Cardinal.continuum : Cardinal.{u}) :=
       (Cardinal.mk_le_of_injective hK_bad_inj).trans_lt hB_lt
@@ -747,30 +754,30 @@ private lemma dense_rigidity_stage_step {X : Type u} [MetricSpace X] [SeparableS
     exact not_le_of_gt hK_lt hK_ge
   let Im : Set (UniformSpace.Completion X) := g '' (((↑) : X → UniformSpace.Completion X) '' K')
   rcases lt_or_ge #↥Im (Cardinal.continuum : Cardinal.{u}) with hIm_lt | hIm_ge
-  · let φ : ↥K' → ↥Im := fun x ↦ ⟨g (x.1 : UniformSpace.Completion X),
-      ⟨(x.1 : UniformSpace.Completion X), Set.mem_image_of_mem _ x.2, rfl⟩⟩
+  · let φ : ↥K' → ↥Im := fun x ↦ ⟨g (x.val : UniformSpace.Completion X),
+      ⟨(x.val : UniformSpace.Completion X), Set.mem_image_of_mem _ x.property, rfl⟩⟩
     have hnot_inj : ¬ Function.Injective φ := fun hinj ↦
       not_le_of_gt ((Cardinal.mk_le_of_injective hinj).trans_lt hIm_lt) hK'_ge
     rw [Function.Injective] at hnot_inj
     push Not at hnot_inj
     obtain ⟨x₁, x₂, heq, hne⟩ := hnot_inj
-    have hne_val : x₁.1 ≠ x₂.1 := fun h ↦ hne (Subtype.ext h)
-    have hA_card : #↥({x₁.1, x₂.1} : Set X) ≤ 2 := by
-      have h1 : #↥({x₁.1} : Set X) = 1 := Cardinal.mk_singleton x₁.1
-      have h2 : #↥({x₂.1} : Set X) = 1 := Cardinal.mk_singleton x₂.1
+    have hne_val : x₁.val ≠ x₂.val := fun h ↦ hne (Subtype.ext h)
+    have hA_card : #↥({x₁.val, x₂.val} : Set X) ≤ 2 := by
+      have h1 : #↥({x₁.val} : Set X) = 1 := Cardinal.mk_singleton x₁.val
+      have h2 : #↥({x₂.val} : Set X) = 1 := Cardinal.mk_singleton x₂.val
       calc
-        #↥({x₁.1, x₂.1} : Set X) ≤ #↥({x₁.1} : Set X) + #↥({x₂.1} : Set X) :=
-          Cardinal.mk_union_le {x₁.1} {x₂.1}
+        #↥({x₁.val, x₂.val} : Set X) ≤ #↥({x₁.val} : Set X) + #↥({x₂.val} : Set X) :=
+          Cardinal.mk_union_le {x₁.val} {x₂.val}
         _ = 1 + 1 := by rw [h1, h2]
         _ = 2 := by norm_num
-    refine ⟨⟨({x₁.1, x₂.1}, ∅), hA_card, by simp⟩, ?_, ?_, ?_, ?_⟩
+    refine ⟨⟨({x₁.val, x₂.val}, ∅), hA_card, by simp⟩, ?_, ?_, ?_, ?_⟩
     · intro z hz
       rcases Set.mem_insert_iff.mp hz with rfl | hz'
-      · exact x₁.2.2
-      · rw [Set.mem_singleton_iff.mp hz']; exact x₂.2.2
+      · exact x₁.property.2
+      · rw [Set.mem_singleton_iff.mp hz']; exact x₂.property.2
     · intro w hw; exact False.elim hw
     · exact disjoint_empty _
-    · exact Or.inr ⟨x₁.1, Set.mem_insert _ _, x₂.1, Set.mem_insert_of_mem _ rfl, hne_val,
+    · exact Or.inr ⟨x₁.val, Set.mem_insert _ _, x₂.val, Set.mem_insert_of_mem _ rfl, hne_val,
         congrArg Subtype.val heq⟩
   · have hA_img_lt : #↥(((↑) : X → UniformSpace.Completion X) '' A_prev) <
         (Cardinal.continuum : Cardinal.{u}) :=
@@ -807,24 +814,26 @@ theorem exists_dense_isRigid_of_isCCrowded {X : Type u} [MetricSpace X] [Separab
         (heq_card.symm ▸ mk_lipschitz_completion_ne_id_le_continuum X)
     let step : ∀ i : I, (∀ j : I, j < i → DenseRigidityStep X) → DenseRigidityStep X :=
       fun i prev ↦ Classical.choose
-        (dense_rigidity_stage_step hc hI_lt hD₀_cnt i prev (e i).2.1 (e i).2.2)
+        (dense_rigidity_stage_step hc hI_lt hD₀_cnt i prev (e i).property.1 (e i).property.2)
     let F : I → DenseRigidityStep X := WellFoundedLT.fix step
     have hF_spec : ∀ i : I,
-        (∀ z ∈ (F i).1.1, (z : UniformSpace.Completion X) ∉ ⋃ j : Set.Iio i, (F j.1).1.2) ∧
-        (∀ w ∈ (F i).1.2, w ∉ ((↑) : X → UniformSpace.Completion X) ''
-          (D₀ ∪ ⋃ j : Set.Iio i, (F j.1).1.1)) ∧
-        Disjoint (((↑) : X → UniformSpace.Completion X) '' (F i).1.1) (F i).1.2 ∧
-        ((∃ x ∈ (F i).1.1, (e i).1 (x : UniformSpace.Completion X) ∈ (F i).1.2) ∨
-          (∃ x₁ ∈ (F i).1.1, ∃ x₂ ∈ (F i).1.1, x₁ ≠ x₂ ∧
-            (e i).1 (x₁ : UniformSpace.Completion X) = (e i).1 (x₂ : UniformSpace.Completion X))) :=
+        (∀ z ∈ (F i).val.1, (z : UniformSpace.Completion X) ∉ ⋃ j : Set.Iio i, (F j.val).val.2) ∧
+        (∀ w ∈ (F i).val.2, w ∉ ((↑) : X → UniformSpace.Completion X) ''
+          (D₀ ∪ ⋃ j : Set.Iio i, (F j.val).val.1)) ∧
+        Disjoint (((↑) : X → UniformSpace.Completion X) '' (F i).val.1) (F i).val.2 ∧
+        ((∃ x ∈ (F i).val.1, (e i).val (x : UniformSpace.Completion X) ∈ (F i).val.2) ∨
+          (∃ x₁ ∈ (F i).val.1, ∃ x₂ ∈ (F i).val.1, x₁ ≠ x₂ ∧
+            (e i).val (x₁ : UniformSpace.Completion X) =
+                (e i).val (x₂ : UniformSpace.Completion X))) :=
       fun i ↦ by
         have hF_eq : F i = step i (fun j _ ↦ F j) := WellFoundedLT.fix_eq step i
         dsimp only [step] at hF_eq
         have hspec := Classical.choose_spec
-          (dense_rigidity_stage_step hc hI_lt hD₀_cnt i (fun j _ ↦ F j) (e i).2.1 (e i).2.2)
+          (dense_rigidity_stage_step hc hI_lt hD₀_cnt i (fun j _ ↦ F j) (e i).property.1
+              (e i).property.2)
         rwa [hF_eq]
-    let A : Set X := D₀ ∪ ⋃ i : I, (F i).1.1
-    let B : Set (UniformSpace.Completion X) := ⋃ i : I, (F i).1.2
+    let A : Set X := D₀ ∪ ⋃ i : I, (F i).val.1
+    let B : Set (UniformSpace.Completion X) := ⋃ i : I, (F i).val.2
     have hAB : Disjoint (((↑) : X → UniformSpace.Completion X) '' A) B := by
       rw [Set.disjoint_left]
       rintro _ ⟨a, haA, rfl⟩ haB
@@ -842,15 +851,15 @@ theorem exists_dense_isRigid_of_isCCrowded {X : Type u} [MetricSpace X] [Separab
     have hAdense : Dense A := hD₀_dense.mono Set.subset_union_left
     refine ⟨A, hAdense, fun f hfbij hfne a ↦ ?_⟩
     by_contra! hfa
-    let eA : ↥A → UniformSpace.Completion X := fun u ↦ (u.1 : UniformSpace.Completion X)
-    have heA_isom : Isometry eA := UniformSpace.Completion.coe_isometry.comp isometry_subtype_coe
+    let eA : ↥A → UniformSpace.Completion X := fun u ↦ (u.val : UniformSpace.Completion X)
+    have heA_isom : Isometry eA := UniformSpace.Completion.coe_isometry.comp isometry_subtypeVal
     have hui : IsUniformInducing eA := heA_isom.isUniformInducing
     have hdense_eA : DenseRange eA := by
       have hrng : Set.range eA = ((↑) : X → UniformSpace.Completion X) '' A := by
         ext z; simp [eA]
       rw [DenseRange, hrng]
       exact dense_coe_image_of_dense hAdense
-    let f' : ↥A → UniformSpace.Completion X := fun u ↦ ((f u).1 : UniformSpace.Completion X)
+    let f' : ↥A → UniformSpace.Completion X := fun u ↦ ((f u).val : UniformSpace.Completion X)
     have hf'_lip : LipschitzWith 1 f' := LipschitzWith.of_dist_le_mul fun u v ↦ by
       simpa only [f', NNReal.coe_one, one_mul, UniformSpace.Completion.dist_eq, Subtype.dist_eq]
         using hfne u v
@@ -858,8 +867,8 @@ theorem exists_dense_isRigid_of_isCCrowded {X : Type u} [MetricSpace X] [Separab
       (hui.isDenseInducing hdense_eA).extend f'
     have hg_cont : Continuous g :=
       (uniformContinuous_uniformly_extend hui hdense_eA hf'_lip.uniformContinuous).continuous
-    have hg_eq : ∀ u : ↥A, g (u.1 : UniformSpace.Completion X) =
-        ((f u).1 : UniformSpace.Completion X) :=
+    have hg_eq : ∀ u : ↥A, g (u.val : UniformSpace.Completion X) =
+        ((f u).val : UniformSpace.Completion X) :=
       uniformly_extend_of_ind hui hdense_eA hf'_lip.uniformContinuous
     have hg_lip : LipschitzWith 1 g := LipschitzWith.of_dist_le_mul fun p q ↦ by
       rw [NNReal.coe_one, one_mul]
@@ -872,9 +881,9 @@ theorem exists_dense_isRigid_of_isCCrowded {X : Type u} [MetricSpace X] [Separab
         rintro ⟨p₁, p₂⟩ ⟨⟨u, hu⟩, ⟨v, hv⟩⟩
         dsimp only at hu hv
         rw [← hu, ← hv]
-        change dist (g (u.1 : UniformSpace.Completion X))
-            (g (v.1 : UniformSpace.Completion X)) ≤
-          dist (u.1 : UniformSpace.Completion X) (v.1 : UniformSpace.Completion X)
+        change dist (g (u.val : UniformSpace.Completion X))
+            (g (v.val : UniformSpace.Completion X)) ≤
+          dist (u.val : UniformSpace.Completion X) (v.val : UniformSpace.Completion X)
         rw [hg_eq u, hg_eq v, UniformSpace.Completion.dist_eq, UniformSpace.Completion.dist_eq]
         exact hfne u v
       have hrange_dense : Dense (Set.range eA) := dense_iff_closure_eq.mpr hdense_eA.closure_range
@@ -882,17 +891,17 @@ theorem exists_dense_isRigid_of_isCCrowded {X : Type u} [MetricSpace X] [Separab
         hrange_dense.prod hrange_dense
       exact (hS_dense.closure_eq ▸ closure_minimal hS_sub hS_closed) (Set.mem_univ (p, q))
     have hg_ne : g ≠ id := fun hgid ↦ by
-      have heq : ((f a).1 : UniformSpace.Completion X) = (a.1 : UniformSpace.Completion X) := by
+      have heq : ((f a).val : UniformSpace.Completion X) = (a.val : UniformSpace.Completion X) := by
         rw [← hg_eq a, hgid, id_eq]
       exact hfa (Subtype.ext (UniformSpace.Completion.coe_injective X heq))
     obtain ⟨i, hi⟩ := e.surjective ⟨g, hg_lip, hg_ne⟩
-    have hei : (e i).1 = g := congrArg Subtype.val hi
+    have hei : (e i).val = g := congrArg Subtype.val hi
     rcases (hF_spec i).2.2.2 with ⟨x, hxF, hgx⟩ | ⟨x₁, hx₁, x₂, hx₂, hne_x, hgx⟩
     · have hxA : x ∈ A := Or.inr (Set.mem_iUnion.mpr ⟨i, hxF⟩)
-      have hmemA : ((f ⟨x, hxA⟩).1 : UniformSpace.Completion X) ∈
+      have hmemA : ((f ⟨x, hxA⟩).val : UniformSpace.Completion X) ∈
           ((↑) : X → UniformSpace.Completion X) '' A :=
-        Set.mem_image_of_mem _ (f ⟨x, hxA⟩).2
-      have hmemB : ((f ⟨x, hxA⟩).1 : UniformSpace.Completion X) ∈ B := by
+        Set.mem_image_of_mem _ (f ⟨x, hxA⟩).property
+      have hmemB : ((f ⟨x, hxA⟩).val : UniformSpace.Completion X) ∈ B := by
         refine Set.mem_iUnion.mpr ⟨i, ?_⟩
         rw [← hg_eq ⟨x, hxA⟩, ← hei]
         exact hgx

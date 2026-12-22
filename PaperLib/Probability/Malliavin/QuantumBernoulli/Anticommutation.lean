@@ -34,6 +34,11 @@ equal-time number operators `N_k = ∂_k^* ∂_k`.
   `ProbabilityTheory.isStarProjection_one_sub_bernoulliNumber`,
   `ProbabilityTheory.bernoulliNumber_bernoulliChaosLp`,
   `ProbabilityTheory.bernoulliNumber_mul_comm`: complementary orthogonal number projections.
+
+## References
+
+* Ce Wang, *The uniform measure for quantum walk on hypercube: A quantum Bernoulli noises
+  approach*, arXiv:2211.07948 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -11,7 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.ExpDecay
 import TauCeti.Analysis.Semigroups.Resolvent.Identity
-import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 
 /-!
 # Operator Logarithm of a Positive-Type Bounded Operator
@@ -66,6 +66,9 @@ $$(\log G) u = \int_0^\infty \frac{1}{1 + s} (G + s I)^{-1} (G - I) u\,\mathrm{d
   Springer, 1983.
 * K.-J. Engel and R. Nagel, *One-Parameter Semigroups for Linear Evolution Equations*,
   Graduate Texts in Mathematics, vol. 194, Springer, 2000.
+* Bernd Hofmann, Chantal Klinkhammer, Robert Plato, *New results for variational regularization
+  with oversmoothing penalty term in Banach spaces*, arXiv:2305.00232 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -130,20 +133,20 @@ theorem mem_posTypeLogDomain_iff {G : E →L[ℝ] E} {u : E} :
 def posTypeLog (G : E →L[ℝ] E) : E →ₗ.[ℝ] E where
   domain := G.posTypeLogDomain
   toFun :=
-    { toFun := fun u ↦ Classical.choose (mem_posTypeLogDomain_iff.mp u.2)
+    { toFun := fun u ↦ Classical.choose (mem_posTypeLogDomain_iff.mp u.property)
       map_add' := fun u₁ u₂ ↦ by
         have h := tendsto_posTypeLogQuot_add
-          (Classical.choose_spec (mem_posTypeLogDomain_iff.mp u₁.2))
-          (Classical.choose_spec (mem_posTypeLogDomain_iff.mp u₂.2))
+          (Classical.choose_spec (mem_posTypeLogDomain_iff.mp u₁.property))
+          (Classical.choose_spec (mem_posTypeLogDomain_iff.mp u₂.property))
         rw [← Submodule.coe_add] at h
         exact tendsto_nhds_unique
-          (Classical.choose_spec (mem_posTypeLogDomain_iff.mp (u₁ + u₂).2)) h
+          (Classical.choose_spec (mem_posTypeLogDomain_iff.mp (u₁ + u₂).property)) h
       map_smul' := fun c u ↦ by
         have h := tendsto_posTypeLogQuot_smul c
-          (Classical.choose_spec (mem_posTypeLogDomain_iff.mp u.2))
+          (Classical.choose_spec (mem_posTypeLogDomain_iff.mp u.property))
         rw [← Submodule.coe_smul] at h
         exact tendsto_nhds_unique
-          (Classical.choose_spec (mem_posTypeLogDomain_iff.mp (c • u).2)) h }
+          (Classical.choose_spec (mem_posTypeLogDomain_iff.mp (c • u).property)) h }
 
 /-- The domain of `G.posTypeLog` is `G.posTypeLogDomain`. -/
 @[simp, grind =]
@@ -188,8 +191,8 @@ theorem posTypeLog_apply_mem_closure_range [CompleteSpace E] {G : E →L[ℝ] E}
     (hG : G.IsPositiveType κ) (u : G.posTypeLogDomain) :
     G.posTypeLog u ∈ closure (G.range : Set E) := by
   have hu_cl : (u : E) ∈ G.range.topologicalClosure :=
-    posTypeLogDomain_subset_closure_range hG u.2
-  refine isClosed_closure.mem_of_tendsto (tendsto_posTypeLog u.2) ?_
+    posTypeLogDomain_subset_closure_range hG u.property
+  refine isClosed_closure.mem_of_tendsto (tendsto_posTypeLog u.property) ?_
   filter_upwards [self_mem_nhdsWithin] with p (hp : 0 < p)
   have hp_cl : G.posTypePow p (u : E) ∈ G.range.topologicalClosure :=
     posTypePow_apply_mem_closure_range hG hp (u : E)
@@ -239,10 +242,10 @@ theorem posTypeLog_eq_semigroup_generator [CompleteSpace E] {G : E →L[ℝ] E} 
     G.posTypeLog ⟨u, hu⟩ = ((G.posTypePowSemigroup hG).generator x : E) := by
   let S := G.posTypePowSemigroup hG
   let x₀ : S.domain := ⟨(x : ↥G.range.topologicalClosure), by
-    rw [← S.generator_domain]; exact x.2⟩
+    rw [← S.generator_domain]; exact x.property⟩
   have hlim := (tendsto_semigroupQuot_iff hG x₀ _).mp (S.generator_tendsto x₀)
   have hx_eq : (⟨(x₀ : ↥G.range.topologicalClosure), by
-      rw [S.generator_domain]; exact x₀.2⟩ : S.generator.domain) = x :=
+      rw [S.generator_domain]; exact x₀.property⟩ : S.generator.domain) = x :=
     Subtype.ext rfl
   rw [hx_eq] at hlim
   have hlim' : Tendsto (fun p : ℝ ↦ p⁻¹ • (G.posTypePow p u - u))
@@ -262,7 +265,7 @@ private theorem continuousOn_posTypePow_apply [CompleteSpace E] {G : E →L[ℝ]
   let x₀ : ↥G.range.topologicalClosure :=
     ⟨G.posTypePow q₀ w, posTypePow_apply_mem_closure_range hG hq₀ w⟩
   have hcont : ContinuousAt (fun p : ℝ ↦ ((S.realOperator (p - q₀) x₀) : E)) q :=
-    (continuous_subtype_val.comp
+    (continuous_subtypeVal.comp
       ((S.continuous_realOperator_apply x₀).comp (continuous_id.sub continuous_const))).continuousAt
   refine hcont.congr ?_
   filter_upwards [Ici_mem_nhds hq₀_lt] with p (hp : q₀ ≤ p)
@@ -330,9 +333,9 @@ theorem exists_laplace_repr_of_mem_posTypeLogDomain [CompleteSpace E] {G : E →
   let x : S.domain :=
     ⟨⟨u, hu_cl⟩, (mem_posTypeLogDomain_iff_mem_semigroup_domain hG hu_cl).mp hu⟩
   let xg : S.generator.domain := ⟨(x : ↥G.range.topologicalClosure), by
-    rw [S.generator_domain]; exact x.2⟩
+    rw [S.generator_domain]; exact x.property⟩
   let y : ↥G.range.topologicalClosure := lambda • (x : ↥G.range.topologicalClosure) - S.generator xg
-  refine ⟨(y : E), y.2, ?_, ?_⟩
+  refine ⟨(y : E), y.property, ?_, ?_⟩
   · have hgen : G.posTypeLog ⟨u, hu⟩ = (S.generator xg : E) :=
       posTypeLog_eq_semigroup_generator hG hu rfl
     change lambda • u - (S.generator xg : E) = lambda • u - G.posTypeLog ⟨u, hu⟩
@@ -363,7 +366,7 @@ theorem laplace_mem_posTypeLogDomain_and_norm_le [CompleteSpace E] {G : E →L[�
   have hz_dom : z ∈ S.domain := S.resolvent_mem_domain hb lambda hlambda y
   have hu_dom : u ∈ G.posTypeLogDomain := by
     rw [← hz_eq]
-    exact (mem_posTypeLogDomain_iff_mem_semigroup_domain hG z.2).mpr hz_dom
+    exact (mem_posTypeLogDomain_iff_mem_semigroup_domain hG z.property).mpr hz_dom
   refine ⟨hu_dom, ?_, ?_⟩
   · let zg : S.generator.domain := ⟨z, by rw [S.generator_domain]; exact hz_dom⟩
     have hright : lambda • z - S.generator zg = y :=

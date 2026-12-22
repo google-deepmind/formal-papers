@@ -31,6 +31,11 @@ consistency via the `(n - m) × m` block matrix `C = B * K_m`, where
   `Matrix.isTotallyPositive_penaBlockMatrix_witness_finThree_finTwo`,
   `Matrix.exists_isTotallyPositive_penaBlockMatrix_finThree_finTwo`: concrete `Fin 3 × Fin 2`
   Vandermonde-transpose witness with Peña block matrix `(2, 1) ∈ TP`.
+
+## References
+
+* Maya V. Marmary, Christian Grussler, *Tractable Downfall of Basis Pursuit in Structured Sparse
+  Optimization*, arXiv:2503.19126 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -63,17 +68,17 @@ theorem leadingSquareBlock_apply (hmn : m ≤ n) (X : Matrix (Fin n) (Fin m) R) 
 (`m ≤ n`). -/
 def trailingRowsBlock (hmn : m ≤ n) (X : Matrix (Fin n) (Fin m) R) :
     Matrix (Fin (n - m)) (Fin m) R :=
-  X.submatrix (fun i ↦ ⟨m + i.1, by omega⟩) id
+  X.submatrix (fun i ↦ ⟨m + i.val, by omega⟩) id
 
 /-- Definitional unfolding of `Matrix.trailingRowsBlock`. -/
 theorem trailingRowsBlock_def (hmn : m ≤ n) (X : Matrix (Fin n) (Fin m) R) :
-    trailingRowsBlock hmn X = X.submatrix (fun i ↦ ⟨m + i.1, by omega⟩) id := rfl
+    trailingRowsBlock hmn X = X.submatrix (fun i ↦ ⟨m + i.val, by omega⟩) id := rfl
 
 /-- Entrywise evaluation of `Matrix.trailingRowsBlock`. -/
 @[simp, grind =]
 theorem trailingRowsBlock_apply (hmn : m ≤ n) (X : Matrix (Fin n) (Fin m) R)
     (i : Fin (n - m)) (j : Fin m) :
-    trailingRowsBlock hmn X i j = X ⟨m + i.1, by omega⟩ j := rfl
+    trailingRowsBlock hmn X i j = X ⟨m + i.val, by omega⟩ j := rfl
 
 /-- Peña's `(n - m) × m` block matrix `C = B * K_m`, where `B = trailingRowsBlock hmn X *
 (leadingSquareBlock hmn X)⁻¹` and `K_m = signedAntidiag R m`. -/
@@ -92,7 +97,7 @@ entry `(i, j.rev)` of `trailingRowsBlock hmn X * (leadingSquareBlock hmn X)⁻¹
 theorem penaBlockMatrix_apply [CommRing R] (hmn : m ≤ n) (X : Matrix (Fin n) (Fin m) R)
     (i : Fin (n - m)) (j : Fin m) :
     penaBlockMatrix hmn X i j =
-      (trailingRowsBlock hmn X * (leadingSquareBlock hmn X)⁻¹) i j.rev * (-1 : R) ^ j.1 := by
+      (trailingRowsBlock hmn X * (leadingSquareBlock hmn X)⁻¹) i j.rev * (-1 : R) ^ j.val := by
   rw [penaBlockMatrix_def, Matrix.mul_apply, Finset.sum_eq_single j.rev]
   · congr 1
     rw [signedAntidiag_apply_eq_ite_rev]
@@ -123,7 +128,7 @@ theorem mul_leadingSquareBlock_inv_submatrix_leading [CommRing R] {hmn : m ≤ n
 `trailingRowsBlock hmn X * (leadingSquareBlock hmn X)⁻¹`. -/
 theorem mul_leadingSquareBlock_inv_submatrix_trailing [CommRing R] (hmn : m ≤ n)
     (X : Matrix (Fin n) (Fin m) R) :
-    (X * (leadingSquareBlock hmn X)⁻¹).submatrix (fun i : Fin (n - m) ↦ ⟨m + i.1, by omega⟩) id =
+    (X * (leadingSquareBlock hmn X)⁻¹).submatrix (fun i : Fin (n - m) ↦ ⟨m + i.val, by omega⟩) id =
       trailingRowsBlock hmn X * (leadingSquareBlock hmn X)⁻¹ := by
   rw [submatrix_mul_id, ← trailingRowsBlock_def]
 
@@ -140,7 +145,7 @@ equals `penaBlockMatrix hmn X`. -/
 theorem mul_leadingSquareBlock_inv_mul_signedAntidiag_submatrix_trailing [CommRing R]
     (hmn : m ≤ n) (X : Matrix (Fin n) (Fin m) R) :
     (X * (leadingSquareBlock hmn X)⁻¹ * signedAntidiag R m).submatrix
-        (fun i : Fin (n - m) ↦ ⟨m + i.1, by omega⟩) id =
+        (fun i : Fin (n - m) ↦ ⟨m + i.val, by omega⟩) id =
       penaBlockMatrix hmn X := by
   rw [submatrix_mul_id, mul_leadingSquareBlock_inv_submatrix_trailing, ← penaBlockMatrix_def]
 
@@ -153,17 +158,17 @@ section MinorIndexEquiv
 /-- The trailing shifted row indices `{z : Fin (n - m) | m + z ∈ im γ}` of an order embedding
 `γ : Fin m ↪o Fin n`. -/
 def penaTrailingFinset {m n : ℕ} (hmn : m ≤ n) (γ : Fin m ↪o Fin n) : Finset (Fin (n - m)) :=
-  Finset.univ.filter fun z ↦ ∃ i : Fin m, γ i = ⟨m + z.1, by omega⟩
+  Finset.univ.filter fun z ↦ ∃ i : Fin m, γ i = ⟨m + z.val, by omega⟩
 
 /-- Definitional unfolding of `Matrix.penaTrailingFinset`. -/
 theorem penaTrailingFinset_def {m n : ℕ} (hmn : m ≤ n) (γ : Fin m ↪o Fin n) :
     penaTrailingFinset hmn γ =
-      Finset.univ.filter fun z ↦ ∃ i : Fin m, γ i = ⟨m + z.1, by omega⟩ := rfl
+      Finset.univ.filter fun z ↦ ∃ i : Fin m, γ i = ⟨m + z.val, by omega⟩ := rfl
 
 /-- Membership characterization for `Matrix.penaTrailingFinset`. -/
 @[simp, grind =]
 theorem mem_penaTrailingFinset {m n : ℕ} (hmn : m ≤ n) (γ : Fin m ↪o Fin n) (z : Fin (n - m)) :
-    z ∈ penaTrailingFinset hmn γ ↔ (⟨m + z.1, by omega⟩ : Fin n) ∈ Set.range γ := by
+    z ∈ penaTrailingFinset hmn γ ↔ (⟨m + z.val, by omega⟩ : Fin n) ∈ Set.range γ := by
   simp [penaTrailingFinset_def, eq_comm]
 
 /-- The omitted leading row indices `{x : Fin m | castLE x ∉ im γ}` of an order embedding
@@ -197,12 +202,12 @@ theorem penaLeadingEmb_apply {m n : ℕ} (hmn : m ≤ n) (x : Fin m) :
 
 /-- Embedding of `Fin (n - m)` into the trailing `n - m` rows of `Fin n` (`m ≤ n`). -/
 def penaTrailingEmb {m n : ℕ} (hmn : m ≤ n) : Fin (n - m) ↪ Fin n where
-  toFun z := ⟨m + z.1, by omega⟩
+  toFun z := ⟨m + z.val, by omega⟩
   inj' a b hab := Fin.ext (by simp only [Fin.ext_iff] at hab; omega)
 
 @[simp, grind =]
 theorem penaTrailingEmb_apply {m n : ℕ} (hmn : m ≤ n) (z : Fin (n - m)) :
-    penaTrailingEmb hmn z = ⟨m + z.1, by omega⟩ := rfl
+    penaTrailingEmb hmn z = ⟨m + z.val, by omega⟩ := rfl
 
 private lemma pena_split_finset_eq_map {m n : ℕ} (hmn : m ≤ n) (γ : Fin m ↪o Fin n) :
     ((penaOmittedFinset hmn γ)ᶜ.map (penaLeadingEmb hmn)) ∪
@@ -216,11 +221,11 @@ private lemma pena_split_finset_eq_map {m n : ℕ} (hmn : m ≤ n) (γ : Fin m �
     · exact ⟨i, hi⟩
     · exact ⟨i, hi⟩
   · rintro ⟨i, rfl⟩
-    by_cases hy : (γ i).1 < m
+    by_cases hy : (γ i).val < m
     · left
-      refine ⟨⟨(γ i).1, hy⟩, ⟨i, Fin.ext rfl⟩, Fin.ext rfl⟩
+      refine ⟨⟨(γ i).val, hy⟩, ⟨i, Fin.ext rfl⟩, Fin.ext rfl⟩
     · right
-      refine ⟨⟨(γ i).1 - m, by omega⟩, ⟨i, Fin.ext (by simp; omega)⟩, Fin.ext (by simp; omega)⟩
+      refine ⟨⟨(γ i).val - m, by omega⟩, ⟨i, Fin.ext (by simp; omega)⟩, Fin.ext (by simp; omega)⟩
 
 private lemma pena_split_disjoint {m n : ℕ} (hmn : m ≤ n)
     (S : Finset (Fin m)) (A : Finset (Fin (n - m))) :
@@ -258,9 +263,9 @@ private lemma penaTrailingFinset_card_pos_of_ne {m n : ℕ} (hmn : m ≤ n)
     ext y
     constructor
     · rintro ⟨i, rfl⟩
-      by_cases hy : (γ i).1 < m
-      · exact ⟨⟨(γ i).1, hy⟩, Fin.ext rfl⟩
-      · have hz : (⟨(γ i).1 - m, by omega⟩ : Fin (n - m)) ∈ penaTrailingFinset hmn γ := by
+      by_cases hy : (γ i).val < m
+      · exact ⟨⟨(γ i).val, hy⟩, Fin.ext rfl⟩
+      · have hz : (⟨(γ i).val - m, by omega⟩ : Fin (n - m)) ∈ penaTrailingFinset hmn γ := by
           rw [mem_penaTrailingFinset]; exact ⟨i, Fin.ext (by dsimp; omega)⟩
         rw [Finset.card_eq_zero.mp hzero] at hz
         exact (Finset.notMem_empty _ hz).elim
@@ -340,12 +345,12 @@ theorem penaReconstruct_ne_castLE {m n r : ℕ} (hmn : m ≤ n) (hr1 : 1 ≤ r) 
   omega
 
 private lemma sigma_eq_of_range_eq {m n : ℕ}
-    {k₁ k₂ : Finset.Icc 1 (min m (n - m))} (hk : k₁.1 = k₂.1)
-    {α₁ : Fin k₁.1 ↪o Fin (n - m)} {β₁ : Fin k₁.1 ↪o Fin m}
-    {α₂ : Fin k₂.1 ↪o Fin (n - m)} {β₂ : Fin k₂.1 ↪o Fin m}
+    {k₁ k₂ : Finset.Icc 1 (min m (n - m))} (hk : k₁.val = k₂.val)
+    {α₁ : Fin k₁.val ↪o Fin (n - m)} {β₁ : Fin k₁.val ↪o Fin m}
+    {α₂ : Fin k₂.val ↪o Fin (n - m)} {β₂ : Fin k₂.val ↪o Fin m}
     (hα : Set.range α₁ = Set.range α₂) (hβ : Set.range β₁ = Set.range β₂) :
     (⟨k₁, α₁, β₁⟩ :
-      Σ r : Finset.Icc 1 (min m (n - m)), (Fin r.1 ↪o Fin (n - m)) × (Fin r.1 ↪o Fin m)) =
+      Σ r : Finset.Icc 1 (min m (n - m)), (Fin r.val ↪o Fin (n - m)) × (Fin r.val ↪o Fin m)) =
       ⟨k₂, α₂, β₂⟩ := by
   have hk' : k₁ = k₂ := Subtype.ext hk
   cases hk'
@@ -371,14 +376,14 @@ private lemma mem_range_penaRevOrderEmb_iff {r m : ℕ} (uEmb : Fin r ↪o Fin m
 `u₀ < ... < u_{r-1}` are the elements of `{0, ..., m - 1} \ im γ`. -/
 def penaMinorIndexEquiv {m n : ℕ} (_hm : 1 ≤ m) (hmn : m < n) :
     {γ : Fin m ↪o Fin n // γ ≠ Fin.castLEOrderEmb hmn.le} ≃
-      Σ r : Finset.Icc 1 (min m (n - m)), (Fin r.1 ↪o Fin (n - m)) × (Fin r.1 ↪o Fin m) where
+      Σ r : Finset.Icc 1 (min m (n - m)), (Fin r.val ↪o Fin (n - m)) × (Fin r.val ↪o Fin m) where
   toFun γ :=
-    ⟨⟨(penaTrailingFinset hmn.le γ.1).card, penaTrailingFinset_card_mem_Icc hmn.le γ.2⟩,
-      (penaTrailingFinset hmn.le γ.1).orderEmbOfFin rfl,
-      penaRevOrderEmb (penaOmittedOrderEmb hmn.le γ.1)⟩
+    ⟨⟨(penaTrailingFinset hmn.le γ.val).card, penaTrailingFinset_card_mem_Icc hmn.le γ.property⟩,
+      (penaTrailingFinset hmn.le γ.val).orderEmbOfFin rfl,
+      penaRevOrderEmb (penaOmittedOrderEmb hmn.le γ.val)⟩
   invFun p :=
-    have hr1 : 1 ≤ p.1.1 := (Finset.mem_Icc.mp p.1.2).1
-    have hrm : p.1.1 ≤ m := le_trans (Finset.mem_Icc.mp p.1.2).2 (min_le_left _ _)
+    have hr1 : 1 ≤ p.1.val := (Finset.mem_Icc.mp p.1.property).1
+    have hrm : p.1.val ≤ m := le_trans (Finset.mem_Icc.mp p.1.property).2 (min_le_left _ _)
     ⟨(penaReconstructFinset hmn.le p.2.1 p.2.2).orderEmbOfFin
         (penaReconstructFinset_card hmn.le hrm p.2.1 p.2.2),
       penaReconstruct_ne_castLE hmn.le hr1 hrm p.2.1 p.2.2⟩
@@ -386,19 +391,19 @@ def penaMinorIndexEquiv {m n : ℕ} (_hm : 1 ≤ m) (hmn : m < n) :
     ext : 1
     apply (OrderEmbedding.range_inj_of_wellFoundedLT).mp
     rw [Finset.range_orderEmbOfFin]
-    have hα : Finset.univ.map ((penaTrailingFinset hmn.le γ.1).orderEmbOfFin rfl).toEmbedding =
-        penaTrailingFinset hmn.le γ.1 :=
+    have hα : Finset.univ.map ((penaTrailingFinset hmn.le γ.val).orderEmbOfFin rfl).toEmbedding =
+        penaTrailingFinset hmn.le γ.val :=
       Finset.map_orderEmbOfFin_univ _ rfl
     have hβ : Finset.univ.map
-        (penaRevOrderEmb (penaRevOrderEmb (penaOmittedOrderEmb hmn.le γ.1))).toEmbedding =
-        penaOmittedFinset hmn.le γ.1 := by
+        (penaRevOrderEmb (penaRevOrderEmb (penaOmittedOrderEmb hmn.le γ.val))).toEmbedding =
+        penaOmittedFinset hmn.le γ.val := by
       rw [penaRevOrderEmb_involutive]
-      exact Finset.map_orderEmbOfFin_univ _ (penaOmittedFinset_card_eq hmn.le γ.1)
+      exact Finset.map_orderEmbOfFin_univ _ (penaOmittedFinset_card_eq hmn.le γ.val)
     have hset : penaReconstructFinset hmn.le
-        ((penaTrailingFinset hmn.le γ.1).orderEmbOfFin rfl)
-        (penaRevOrderEmb (penaOmittedOrderEmb hmn.le γ.1)) =
-        Finset.univ.map γ.1.toEmbedding := by
-      rw [penaReconstructFinset, hα, hβ, pena_split_finset_eq_map hmn.le γ.1]
+        ((penaTrailingFinset hmn.le γ.val).orderEmbOfFin rfl)
+        (penaRevOrderEmb (penaOmittedOrderEmb hmn.le γ.val)) =
+        Finset.univ.map γ.val.toEmbedding := by
+      rw [penaReconstructFinset, hα, hβ, pena_split_finset_eq_map hmn.le γ.val]
     rw [hset, Finset.coe_map, Finset.coe_univ, Set.image_univ, RelEmbedding.coe_toEmbedding]
   right_inv p := by
     rcases p with ⟨⟨r, hr⟩, α, β⟩
@@ -464,25 +469,25 @@ def penaMinorIndexEquiv {m n : ℕ} (_hm : 1 ≤ m) (hmn : m < n) :
 theorem mem_range_penaMinorIndexEquiv_fst {m n : ℕ} (hm : 1 ≤ m) (hmn : m < n)
     (γ : {γ : Fin m ↪o Fin n // γ ≠ Fin.castLEOrderEmb hmn.le}) (z : Fin (n - m)) :
     z ∈ Set.range (penaMinorIndexEquiv hm hmn γ).2.1 ↔
-      (⟨m + z.1, by omega⟩ : Fin n) ∈ Set.range γ.1 := by
-  change z ∈ Set.range ((penaTrailingFinset hmn.le γ.1).orderEmbOfFin rfl) ↔ _
+      (⟨m + z.val, by omega⟩ : Fin n) ∈ Set.range γ.val := by
+  change z ∈ Set.range ((penaTrailingFinset hmn.le γ.val).orderEmbOfFin rfl) ↔ _
   rw [Finset.range_orderEmbOfFin, Finset.mem_coe, mem_penaTrailingFinset]
 
 /-- Range characterization of the second component `β` of `penaMinorIndexEquiv`. -/
 theorem mem_range_penaMinorIndexEquiv_snd {m n : ℕ} (hm : 1 ≤ m) (hmn : m < n)
     (γ : {γ : Fin m ↪o Fin n // γ ≠ Fin.castLEOrderEmb hmn.le}) (x : Fin m) :
     x ∈ Set.range (penaMinorIndexEquiv hm hmn γ).2.2 ↔
-      Fin.castLE hmn.le x.rev ∉ Set.range γ.1 := by
-  change x ∈ Set.range (penaRevOrderEmb (penaOmittedOrderEmb hmn.le γ.1)) ↔ _
+      Fin.castLE hmn.le x.rev ∉ Set.range γ.val := by
+  change x ∈ Set.range (penaRevOrderEmb (penaOmittedOrderEmb hmn.le γ.val)) ↔ _
   rw [mem_range_penaRevOrderEmb_iff]
-  change x.rev ∈ Set.range ((penaOmittedFinset hmn.le γ.1).orderEmbOfFin _) ↔ _
+  change x.rev ∈ Set.range ((penaOmittedFinset hmn.le γ.val).orderEmbOfFin _) ↔ _
   rw [Finset.range_orderEmbOfFin, Finset.mem_coe, mem_penaOmittedFinset]
 
 /-- Leading-row range characterization of `(penaMinorIndexEquiv hm hmn).symm`. -/
 theorem mem_range_penaMinorIndexEquiv_symm_castLE {m n : ℕ} (hm : 1 ≤ m) (hmn : m < n)
-    (p : Σ r : Finset.Icc 1 (min m (n - m)), (Fin r.1 ↪o Fin (n - m)) × (Fin r.1 ↪o Fin m))
+    (p : Σ r : Finset.Icc 1 (min m (n - m)), (Fin r.val ↪o Fin (n - m)) × (Fin r.val ↪o Fin m))
     (x : Fin m) :
-    Fin.castLE hmn.le x ∈ Set.range ((penaMinorIndexEquiv hm hmn).symm p).1 ↔
+    Fin.castLE hmn.le x ∈ Set.range ((penaMinorIndexEquiv hm hmn).symm p).val ↔
       x.rev ∉ Set.range p.2.2 := by
   have h := mem_range_penaMinorIndexEquiv_snd hm hmn ((penaMinorIndexEquiv hm hmn).symm p) x.rev
   rw [Equiv.apply_symm_apply, Fin.rev_rev] at h
@@ -490,9 +495,9 @@ theorem mem_range_penaMinorIndexEquiv_symm_castLE {m n : ℕ} (hm : 1 ≤ m) (hm
 
 /-- Trailing-row range characterization of `(penaMinorIndexEquiv hm hmn).symm`. -/
 theorem mem_range_penaMinorIndexEquiv_symm_add {m n : ℕ} (hm : 1 ≤ m) (hmn : m < n)
-    (p : Σ r : Finset.Icc 1 (min m (n - m)), (Fin r.1 ↪o Fin (n - m)) × (Fin r.1 ↪o Fin m))
+    (p : Σ r : Finset.Icc 1 (min m (n - m)), (Fin r.val ↪o Fin (n - m)) × (Fin r.val ↪o Fin m))
     (z : Fin (n - m)) :
-    (⟨m + z.1, by omega⟩ : Fin n) ∈ Set.range ((penaMinorIndexEquiv hm hmn).symm p).1 ↔
+    (⟨m + z.val, by omega⟩ : Fin n) ∈ Set.range ((penaMinorIndexEquiv hm hmn).symm p).val ↔
       z ∈ Set.range p.2.1 := by
   have h := mem_range_penaMinorIndexEquiv_fst hm hmn ((penaMinorIndexEquiv hm hmn).symm p) z
   rw [Equiv.apply_symm_apply] at h
@@ -505,8 +510,8 @@ end MinorIndexEquiv
 section DeterminantIdentity
 
 private lemma strictMono_le_val {a b : ℕ} (f : Fin a → Fin b) (hf : StrictMono f) (i : Fin a) :
-    i.1 ≤ (f i).1 := by
-  suffices h : ∀ k (hk : k < a), k ≤ (f ⟨k, hk⟩).1 from h i.1 i.isLt
+    i.val ≤ (f i).val := by
+  suffices h : ∀ k (hk : k < a), k ≤ (f ⟨k, hk⟩).val from h i.val i.isLt
   intro k
   induction k with
   | zero => intro _; exact Nat.zero_le _
@@ -528,9 +533,9 @@ private lemma det_submatrix_id_rev {R : Type*} [CommRing R] :
   | r + 1, N => by
     rw [Matrix.det_succ_row_zero]
     have hstep : ∀ j : Fin (r + 1),
-        (-1 : R) ^ j.1 * (N.submatrix id Fin.rev) 0 j *
+        (-1 : R) ^ j.val * (N.submatrix id Fin.rev) 0 j *
             ((N.submatrix id Fin.rev).submatrix Fin.succ j.succAbove).det =
-          (-1 : R) ^ (j.1 + r * (r - 1) / 2) * N 0 j.rev *
+          (-1 : R) ^ (j.val + r * (r - 1) / 2) * N 0 j.rev *
             (N.submatrix Fin.succ j.rev.succAbove).det := by
       intro j
       have hsub : (N.submatrix id Fin.rev).submatrix Fin.succ j.succAbove =
@@ -543,14 +548,14 @@ private lemma det_submatrix_id_rev {R : Type*} [CommRing R] :
     simp_rw [hstep]
     rw [← Equiv.sum_comp Fin.revPerm]
     have hreidx : ∀ k : Fin (r + 1),
-        (-1 : R) ^ ((Fin.revPerm k).1 + r * (r - 1) / 2) * N 0 (Fin.revPerm k).rev *
+        (-1 : R) ^ ((Fin.revPerm k).val + r * (r - 1) / 2) * N 0 (Fin.revPerm k).rev *
             (N.submatrix Fin.succ (Fin.revPerm k).rev.succAbove).det =
           (-1 : R) ^ ((r + 1) * r / 2) *
-            ((-1 : R) ^ k.1 * N 0 k * (N.submatrix Fin.succ k.succAbove).det) := by
+            ((-1 : R) ^ k.val * N 0 k * (N.submatrix Fin.succ k.succAbove).det) := by
       intro k
       simp only [Fin.revPerm_apply, Fin.rev_rev]
-      have hpow : (-1 : R) ^ (k.rev.1 + r * (r - 1) / 2) =
-          (-1 : R) ^ ((r + 1) * r / 2 + k.1) := by
+      have hpow : (-1 : R) ^ (k.rev.val + r * (r - 1) / 2) =
+          (-1 : R) ^ ((r + 1) * r / 2 + k.val) := by
         have hsum : (r + 1) * r / 2 = r + r * (r - 1) / 2 := by
           rcases r with _ | r'
           · simp
@@ -565,10 +570,10 @@ private lemma det_submatrix_id_rev {R : Type*} [CommRing R] :
               rw [h2, mul_add 2 (r' + 1), h1]
               ring
             exact Nat.eq_of_mul_eq_mul_left zero_lt_two hmul
-        have hrev : k.rev.1 = r - k.1 := by simp [Fin.val_rev]
-        have hk : k.1 ≤ r := Nat.le_of_lt_succ k.isLt
-        have heq : k.rev.1 + r * (r - 1) / 2 + 2 * k.1 = (r + 1) * r / 2 + k.1 := by omega
-        rw [← neg_one_pow_add_two_mul (k.rev.1 + r * (r - 1) / 2) k.1, heq]
+        have hrev : k.rev.val = r - k.val := by simp [Fin.val_rev]
+        have hk : k.val ≤ r := Nat.le_of_lt_succ k.isLt
+        have heq : k.rev.val + r * (r - 1) / 2 + 2 * k.val = (r + 1) * r / 2 + k.val := by omega
+        rw [← neg_one_pow_add_two_mul (k.rev.val + r * (r - 1) / 2) k.val, heq]
       rw [hpow, pow_add]
       ring
     simp_rw [hreidx, ← Finset.mul_sum, ← Matrix.det_succ_row_zero]
@@ -581,7 +586,7 @@ private lemma det_topUnitRows_mul {R : Type*} [CommRing R] :
         (∀ t : Fin k, ∀ j : Fin (k + r),
           N (Fin.castAdd r t) j = if j = sEmb t then 1 else 0) →
         (∀ a : Fin r, ∀ j : Fin (k + r), N (Fin.natAdd k a) j = B a j) →
-        N.det = (-1 : R) ^ (∑ t : Fin k, ((sEmb t).1 - t.1)) * (B.submatrix id uEmb).det
+        N.det = (-1 : R) ^ (∑ t : Fin k, ((sEmb t).val - t.val)) * (B.submatrix id uEmb).det
   | 0, r, sEmb, uEmb, hu, N, B, _, hBot => by
     let e0 : Fin r ≃ Fin (0 + r) := finCongr (Nat.zero_add r).symm
     have hsm_e0 : StrictMono (e0 : Fin r → Fin (0 + r)) := fun a b h ↦ h
@@ -617,8 +622,8 @@ private lemma det_topUnitRows_mul {R : Type*} [CommRing R] :
       rw [he0, hTop 0 (e c)]
       simp only [p₀, ← e.eq_symm_apply]
     have hsum : ∑ c : Fin ((k + r) + 1),
-        (-1 : R) ^ c.1 * N' 0 c * (N'.submatrix Fin.succ c.succAbove).det =
-        (-1 : R) ^ p₀.1 * (N'.submatrix Fin.succ p₀.succAbove).det := by
+        (-1 : R) ^ c.val * N' 0 c * (N'.submatrix Fin.succ c.succAbove).det =
+        (-1 : R) ^ p₀.val * (N'.submatrix Fin.succ p₀.succAbove).det := by
       rw [Finset.sum_eq_single p₀]
       · simp [hrow0 p₀]
       · intro c _ hc
@@ -628,21 +633,21 @@ private lemma det_topUnitRows_mul {R : Type*} [CommRing R] :
     rw [hsum]
     have hlt_s : ∀ t : Fin k, p₀ < e.symm (sEmb t.succ) := by
       intro t
-      change (e.symm (sEmb 0)).1 < (e.symm (sEmb t.succ)).1
+      change (e.symm (sEmb 0)).val < (e.symm (sEmb t.succ)).val
       simp [e]
     have hne0_s : ∀ t : Fin k, e.symm (sEmb t.succ) ≠ 0 := fun t ↦
       Fin.ne_zero_of_lt (lt_of_le_of_lt (Fin.zero_le p₀) (hlt_s t))
     let sEmbFun : Fin k → Fin (k + r) := fun t ↦ (e.symm (sEmb t.succ)).pred (hne0_s t)
     have hsEmbFun : StrictMono sEmbFun := by
       intro t₁ t₂ ht
-      change (sEmbFun t₁).1 < (sEmbFun t₂).1
-      have h1 : (e.symm (sEmb t₁.succ)).1 < (e.symm (sEmb t₂.succ)).1 := by
+      change (sEmbFun t₁).val < (sEmbFun t₂).val
+      have h1 : (e.symm (sEmb t₁.succ)).val < (e.symm (sEmb t₂.succ)).val := by
         simp only [e, finCongr_symm_apply, Fin.val_cast]
         exact sEmb.strictMono (show t₁.succ < t₂.succ from Nat.succ_lt_succ ht)
-      have hpos : 0 < (e.symm (sEmb t₁.succ)).1 :=
+      have hpos : 0 < (e.symm (sEmb t₁.succ)).val :=
         lt_of_le_of_lt (Nat.zero_le _) (hlt_s t₁)
-      have hv1 : (sEmbFun t₁).1 = (e.symm (sEmb t₁.succ)).1 - 1 := by simp [sEmbFun]
-      have hv2 : (sEmbFun t₂).1 = (e.symm (sEmb t₂.succ)).1 - 1 := by simp [sEmbFun]
+      have hv1 : (sEmbFun t₁).val = (e.symm (sEmb t₁.succ)).val - 1 := by simp [sEmbFun]
+      have hv2 : (sEmbFun t₂).val = (e.symm (sEmb t₂.succ)).val - 1 := by simp [sEmbFun]
       omega
     let sEmb' : Fin k ↪o Fin (k + r) := OrderEmbedding.ofStrictMono sEmbFun hsEmbFun
     have hsEmb'_succAbove : ∀ t : Fin k, p₀.succAbove (sEmb' t) = e.symm (sEmb t.succ) := by
@@ -678,7 +683,7 @@ private lemma det_topUnitRows_mul {R : Type*} [CommRing R] :
       have hsm1 : StrictMono (p₀.succAbove ∘ uEmb') :=
         (Fin.strictMono_succAbove p₀).comp uEmb'.strictMono
       have hsm2 : StrictMono (fun w : Fin r ↦ e.symm (uEmb w)) := fun a b hab ↦ by
-        change (e.symm (uEmb a)).1 < (e.symm (uEmb b)).1
+        change (e.symm (uEmb a)).val < (e.symm (uEmb b)).val
         simp only [e, finCongr_symm_apply, Fin.val_cast]
         exact uEmb.strictMono hab
       have hrng : Set.range (p₀.succAbove ∘ uEmb') =
@@ -726,17 +731,17 @@ private lemma det_topUnitRows_mul {R : Type*} [CommRing R] :
     rw [hIH, ← mul_assoc, ← pow_add]
     congr 2
     rw [Fin.sum_univ_succ]
-    have hp0_val : p₀.1 = (sEmb 0).1 - (0 : Fin (k + 1)).1 := by simp [p₀, e]
-    have hsucc_val : ∀ t : Fin k, (sEmb' t).1 - t.1 = (sEmb t.succ).1 - (t.succ).1 := by
+    have hp0_val : p₀.val = (sEmb 0).val - (0 : Fin (k + 1)).val := by simp [p₀, e]
+    have hsucc_val : ∀ t : Fin k, (sEmb' t).val - t.val = (sEmb t.succ).val - (t.succ).val := by
       intro t
       have hge := strictMono_le_val sEmb sEmb.strictMono t.succ
-      have hs' : (sEmb' t).1 = (sEmb t.succ).1 - 1 := by simp [sEmb', sEmbFun, e]
+      have hs' : (sEmb' t).val = (sEmb t.succ).val - 1 := by simp [sEmb', sEmbFun, e]
       rw [hs', Fin.val_succ]
       omega
     rw [hp0_val]
     simp_rw [hsucc_val]
 
-private lemma sum_fin_val_mul_two : ∀ k : ℕ, 2 * ∑ i : Fin k, i.1 = k * (k - 1)
+private lemma sum_fin_val_mul_two : ∀ k : ℕ, 2 * ∑ i : Fin k, i.val = k * (k - 1)
   | 0 => by simp
   | k + 1 => by
     rw [Fin.sum_univ_castSucc]
@@ -751,23 +756,23 @@ private lemma pena_sign_exponent_identity {m r : ℕ} (hr1 : 1 ≤ r) (hrm : r �
     (S : Finset (Fin m)) (sEmb : Fin (m - r) ↪o Fin m) (uEmb : Fin r ↪o Fin m)
     (hs_map : Finset.univ.map sEmb.toEmbedding = S)
     (hu_map : Finset.univ.map uEmb.toEmbedding = Sᶜ) :
-    ∑ t : Fin (m - r), ((sEmb t).1 - t.1) + r * (r - 1) / 2 =
-      ∑ w : Fin r, (m - 1 - (uEmb w).1) := by
+    ∑ t : Fin (m - r), ((sEmb t).val - t.val) + r * (r - 1) / 2 =
+      ∑ w : Fin r, (m - 1 - (uEmb w).val) := by
   let a := m - r
-  have hS_sum : ∑ t : Fin a, ((sEmb t).1 - t.1) + ∑ t : Fin a, t.1 = ∑ x ∈ S, x.1 := by
+  have hS_sum : ∑ t : Fin a, ((sEmb t).val - t.val) + ∑ t : Fin a, t.val = ∑ x ∈ S, x.val := by
     rw [← Finset.sum_add_distrib]
-    have hterm : ∀ t : Fin a, (sEmb t).1 - t.1 + t.1 = (sEmb t).1 := fun t ↦
+    have hterm : ∀ t : Fin a, (sEmb t).val - t.val + t.val = (sEmb t).val := fun t ↦
       Nat.sub_add_cancel (strictMono_le_val sEmb sEmb.strictMono t)
     simp_rw [hterm]
     rw [← hs_map, Finset.sum_map]
     rfl
-  have hU_sum : ∑ w : Fin r, (m - 1 - (uEmb w).1) + ∑ w : Fin r, (uEmb w).1 = r * (m - 1) := by
+  have hU_sum : ∑ w : Fin r, (m - 1 - (uEmb w).val) + ∑ w : Fin r, (uEmb w).val = r * (m - 1) := by
     rw [← Finset.sum_add_distrib]
-    have hterm : ∀ w : Fin r, m - 1 - (uEmb w).1 + (uEmb w).1 = m - 1 := fun w ↦
+    have hterm : ∀ w : Fin r, m - 1 - (uEmb w).val + (uEmb w).val = m - 1 := fun w ↦
       Nat.sub_add_cancel (Nat.le_sub_one_of_lt (uEmb w).isLt)
     simp_rw [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
-  have hcompl : ∑ x ∈ S, x.1 + ∑ w : Fin r, (uEmb w).1 = ∑ x : Fin m, x.1 := by
-    have hu_sum : ∑ w : Fin r, (uEmb w).1 = ∑ x ∈ Sᶜ, x.1 := by
+  have hcompl : ∑ x ∈ S, x.val + ∑ w : Fin r, (uEmb w).val = ∑ x : Fin m, x.val := by
+    have hu_sum : ∑ w : Fin r, (uEmb w).val = ∑ x ∈ Sᶜ, x.val := by
       rw [← hu_map, Finset.sum_map]
       rfl
     rw [hu_sum, Finset.sum_add_sum_compl]
@@ -775,29 +780,29 @@ private lemma pena_sign_exponent_identity {m r : ℕ} (hr1 : 1 ≤ r) (hrm : r �
     Nat.mul_div_cancel' (even_iff_two_dvd.mp (Nat.even_mul_pred_self r))
   have h2_a := sum_fin_val_mul_two a
   have h2_m := sum_fin_val_mul_two m
-  have hlin : 2 * (∑ t : Fin a, ((sEmb t).1 - t.1) + r * (r - 1) / 2) +
-      2 * ∑ t : Fin a, t.1 + 2 * ∑ w : Fin r, (uEmb w).1 =
-      2 * ∑ w : Fin r, (m - 1 - (uEmb w).1) +
-      2 * ∑ t : Fin a, t.1 + 2 * ∑ w : Fin r, (uEmb w).1 := by
-    have hLHS : 2 * (∑ t : Fin a, ((sEmb t).1 - t.1) + r * (r - 1) / 2) +
-        2 * ∑ t : Fin a, t.1 + 2 * ∑ w : Fin r, (uEmb w).1 =
+  have hlin : 2 * (∑ t : Fin a, ((sEmb t).val - t.val) + r * (r - 1) / 2) +
+      2 * ∑ t : Fin a, t.val + 2 * ∑ w : Fin r, (uEmb w).val =
+      2 * ∑ w : Fin r, (m - 1 - (uEmb w).val) +
+      2 * ∑ t : Fin a, t.val + 2 * ∑ w : Fin r, (uEmb w).val := by
+    have hLHS : 2 * (∑ t : Fin a, ((sEmb t).val - t.val) + r * (r - 1) / 2) +
+        2 * ∑ t : Fin a, t.val + 2 * ∑ w : Fin r, (uEmb w).val =
         m * (m - 1) + r * (r - 1) := by
-      calc 2 * (∑ t : Fin a, ((sEmb t).1 - t.1) + r * (r - 1) / 2) +
-            2 * ∑ t : Fin a, t.1 + 2 * ∑ w : Fin r, (uEmb w).1
-          = 2 * (∑ t : Fin a, ((sEmb t).1 - t.1) + ∑ t : Fin a, t.1) +
-            2 * (r * (r - 1) / 2) + 2 * ∑ w : Fin r, (uEmb w).1 := by ring
-        _ = 2 * ∑ x ∈ S, x.1 + r * (r - 1) + 2 * ∑ w : Fin r, (uEmb w).1 := by
+      calc 2 * (∑ t : Fin a, ((sEmb t).val - t.val) + r * (r - 1) / 2) +
+            2 * ∑ t : Fin a, t.val + 2 * ∑ w : Fin r, (uEmb w).val
+          = 2 * (∑ t : Fin a, ((sEmb t).val - t.val) + ∑ t : Fin a, t.val) +
+            2 * (r * (r - 1) / 2) + 2 * ∑ w : Fin r, (uEmb w).val := by ring
+        _ = 2 * ∑ x ∈ S, x.val + r * (r - 1) + 2 * ∑ w : Fin r, (uEmb w).val := by
             rw [hS_sum, hhalf_r]
-        _ = 2 * (∑ x ∈ S, x.1 + ∑ w : Fin r, (uEmb w).1) + r * (r - 1) := by ring
-        _ = 2 * ∑ x : Fin m, x.1 + r * (r - 1) := by rw [hcompl]
+        _ = 2 * (∑ x ∈ S, x.val + ∑ w : Fin r, (uEmb w).val) + r * (r - 1) := by ring
+        _ = 2 * ∑ x : Fin m, x.val + r * (r - 1) := by rw [hcompl]
         _ = m * (m - 1) + r * (r - 1) := by rw [h2_m]
-    have hRHS : 2 * ∑ w : Fin r, (m - 1 - (uEmb w).1) +
-        2 * ∑ t : Fin a, t.1 + 2 * ∑ w : Fin r, (uEmb w).1 =
+    have hRHS : 2 * ∑ w : Fin r, (m - 1 - (uEmb w).val) +
+        2 * ∑ t : Fin a, t.val + 2 * ∑ w : Fin r, (uEmb w).val =
         2 * r * (m - 1) + a * (a - 1) := by
-      calc 2 * ∑ w : Fin r, (m - 1 - (uEmb w).1) +
-            2 * ∑ t : Fin a, t.1 + 2 * ∑ w : Fin r, (uEmb w).1
-          = 2 * (∑ w : Fin r, (m - 1 - (uEmb w).1) + ∑ w : Fin r, (uEmb w).1) +
-            2 * ∑ t : Fin a, t.1 := by ring
+      calc 2 * ∑ w : Fin r, (m - 1 - (uEmb w).val) +
+            2 * ∑ t : Fin a, t.val + 2 * ∑ w : Fin r, (uEmb w).val
+          = 2 * (∑ w : Fin r, (m - 1 - (uEmb w).val) + ∑ w : Fin r, (uEmb w).val) +
+            2 * ∑ t : Fin a, t.val := by ring
         _ = 2 * (r * (m - 1)) + a * (a - 1) := by rw [hU_sum, h2_a]
         _ = 2 * r * (m - 1) + a * (a - 1) := by ring
     rw [hLHS, hRHS]
@@ -815,8 +820,8 @@ private lemma pena_sign_exponent_identity {m r : ℕ} (hr1 : 1 ≤ r) (hrm : r �
         have hsub3 : a' + 1 - 1 = a' := by omega
         rw [hsub1, hsub2, hsub3]
         ring
-  have hcancel : 2 * (∑ t : Fin a, ((sEmb t).1 - t.1) + r * (r - 1) / 2) =
-      2 * ∑ w : Fin r, (m - 1 - (uEmb w).1) :=
+  have hcancel : 2 * (∑ t : Fin a, ((sEmb t).val - t.val) + r * (r - 1) / 2) =
+      2 * ∑ w : Fin r, (m - 1 - (uEmb w).val) :=
     Nat.add_right_cancel (Nat.add_right_cancel hlin)
   exact Nat.eq_of_mul_eq_mul_left zero_lt_two hcancel
 
@@ -829,7 +834,7 @@ theorem det_submatrix_eq_det_leadingSquareBlock_mul_penaBlockMatrix {m n : ℕ} 
     [CommRing R] (hm : 1 ≤ m) (hmn : m < n) (X : Matrix (Fin n) (Fin m) R)
     (hX₀ : IsUnit (leadingSquareBlock hmn.le X))
     (γ : {γ : Fin m ↪o Fin n // γ ≠ Fin.castLEOrderEmb hmn.le}) :
-    (X.submatrix γ.1 id).det =
+    (X.submatrix γ.val id).det =
       (leadingSquareBlock hmn.le X).det *
         ((penaBlockMatrix hmn.le X).submatrix
           (penaMinorIndexEquiv hm hmn γ).2.1
@@ -838,24 +843,24 @@ theorem det_submatrix_eq_det_leadingSquareBlock_mul_penaBlockMatrix {m n : ℕ} 
   let B := trailingRowsBlock hmn.le X * X₀⁻¹
   let M := X * X₀⁻¹
   have hdetX₀ : IsUnit X₀.det := (Matrix.isUnit_iff_isUnit_det X₀).mp hX₀
-  have hX_fac : X.submatrix γ.1 id = (M.submatrix γ.1 id) * X₀ := by
-    rw [← submatrix_mul_id M X₀ γ.1]
+  have hX_fac : X.submatrix γ.val id = (M.submatrix γ.val id) * X₀ := by
+    rw [← submatrix_mul_id M X₀ γ.val]
     simp only [M, Matrix.mul_assoc, Matrix.nonsing_inv_mul X₀ hdetX₀, Matrix.mul_one]
   rw [hX_fac, Matrix.det_mul, mul_comm _ X₀.det]
   congr 1
   -- Decompose indices into leading `k = m - r` and trailing `r`
-  let r := (penaTrailingFinset hmn.le γ.1).card
+  let r := (penaTrailingFinset hmn.le γ.val).card
   let k := m - r
   let α : Fin r ↪o Fin (n - m) := (penaMinorIndexEquiv hm hmn γ).2.1
   let β : Fin r ↪o Fin m := (penaMinorIndexEquiv hm hmn γ).2.2
-  let uEmb : Fin r ↪o Fin m := penaOmittedOrderEmb hmn.le γ.1
-  have hr1 : 1 ≤ r := (Finset.mem_Icc.mp (penaMinorIndexEquiv hm hmn γ).1.2).1
+  let uEmb : Fin r ↪o Fin m := penaOmittedOrderEmb hmn.le γ.val
+  have hr1 : 1 ≤ r := (Finset.mem_Icc.mp (penaMinorIndexEquiv hm hmn γ).1.property).1
   have hrm : r ≤ m :=
-    le_trans (Finset.mem_Icc.mp (penaMinorIndexEquiv hm hmn γ).1.2).2 (min_le_left _ _)
+    le_trans (Finset.mem_Icc.mp (penaMinorIndexEquiv hm hmn γ).1.property).2 (min_le_left _ _)
   have hkr : k + r = m := Nat.sub_add_cancel hrm
-  let S : Finset (Fin m) := (penaOmittedFinset hmn.le γ.1)ᶜ
+  let S : Finset (Fin m) := (penaOmittedFinset hmn.le γ.val)ᶜ
   have hS_card : S.card = k := by
-    rw [Finset.card_compl, Fintype.card_fin, penaOmittedFinset_card_eq hmn.le γ.1]
+    rw [Finset.card_compl, Fintype.card_fin, penaOmittedFinset_card_eq hmn.le γ.val]
   let sEmb : Fin k ↪o Fin m := S.orderEmbOfFin hS_card
   let eIso : Fin (k + r) ≃o Fin m := Fin.castOrderIso hkr
   let e : Fin (k + r) ≃ Fin m := eIso.toEquiv
@@ -877,11 +882,11 @@ theorem det_submatrix_eq_det_leadingSquareBlock_mul_penaBlockMatrix {m n : ℕ} 
     simp only [uEmb, penaOmittedOrderEmb, sEmb, Finset.range_orderEmbOfFin, Finset.mem_coe, S,
       Finset.mem_compl, not_not]
   -- Identify `γ.1 ∘ e` with `Fin.append (castLE ∘ sEmb) (trail ∘ α)`
-  have hγ_split : (γ.1 ∘ e : Fin (k + r) → Fin n) =
-      Fin.append (fun t ↦ Fin.castLE hmn.le (sEmb t)) (fun a ↦ ⟨m + (α a).1, by omega⟩) := by
-    have hsm1 : StrictMono (γ.1 ∘ e) := γ.1.strictMono.comp eIso.strictMono
+  have hγ_split : (γ.val ∘ e : Fin (k + r) → Fin n) =
+      Fin.append (fun t ↦ Fin.castLE hmn.le (sEmb t)) (fun a ↦ ⟨m + (α a).val, by omega⟩) := by
+    have hsm1 : StrictMono (γ.val ∘ e) := γ.val.strictMono.comp eIso.strictMono
     have hsm2 : StrictMono
-        (Fin.append (fun t ↦ Fin.castLE hmn.le (sEmb t)) (fun a ↦ ⟨m + (α a).1, by omega⟩)) := by
+        (Fin.append (fun t ↦ Fin.castLE hmn.le (sEmb t)) (fun a ↦ ⟨m + (α a).val, by omega⟩)) := by
       intro i j hij
       revert hij
       refine Fin.addCases (fun ti ↦ ?_) (fun ai ↦ ?_) i <;>
@@ -889,35 +894,35 @@ theorem det_submatrix_eq_det_leadingSquareBlock_mul_penaBlockMatrix {m n : ℕ} 
       · intro hij
         simp only [Fin.append_left]
         have ht : ti < tj := Fin.lt_def.mpr (by
-          change (Fin.castAdd r ti).1 < (Fin.castAdd r tj).1 at hij
+          change (Fin.castAdd r ti).val < (Fin.castAdd r tj).val at hij
           simpa only [Fin.val_castAdd] using hij)
-        change (sEmb ti).1 < (sEmb tj).1
+        change (sEmb ti).val < (sEmb tj).val
         exact sEmb.strictMono ht
       · intro _
         simp only [Fin.append_left, Fin.append_right]
-        change (sEmb ti).1 < m + (α aj).1
+        change (sEmb ti).val < m + (α aj).val
         have := (sEmb ti).isLt
         omega
       · intro hij
         exfalso
-        have : (Fin.natAdd k ai).1 < (Fin.castAdd r tj).1 := hij
+        have : (Fin.natAdd k ai).val < (Fin.castAdd r tj).val := hij
         simp only [Fin.val_natAdd, Fin.val_castAdd] at this
         omega
       · intro hij
         simp only [Fin.append_right]
         have ha : ai < aj := by
-          change ai.1 < aj.1
-          change (Fin.natAdd k ai).1 < (Fin.natAdd k aj).1 at hij
+          change ai.val < aj.val
+          change (Fin.natAdd k ai).val < (Fin.natAdd k aj).val at hij
           simp only [Fin.val_natAdd] at hij
           omega
-        change m + (α ai).1 < m + (α aj).1
+        change m + (α ai).val < m + (α aj).val
         exact Nat.add_lt_add_left (α.strictMono ha) m
-    have hrng1 : Set.range (γ.1 ∘ e) = Set.range γ.1 := by
+    have hrng1 : Set.range (γ.val ∘ e) = Set.range γ.val := by
       ext y
       simp only [Set.mem_range, Function.comp_apply]
       exact ⟨fun ⟨i, hi⟩ ↦ ⟨e i, hi⟩, fun ⟨i, hi⟩ ↦ ⟨e.symm i, by simpa using hi⟩⟩
     have hrng2 : Set.range (Fin.append (fun t ↦ Fin.castLE hmn.le (sEmb t))
-        (fun a ↦ ⟨m + (α a).1, by omega⟩)) = Set.range γ.1 := by
+        (fun a ↦ ⟨m + (α a).val, by omega⟩)) = Set.range γ.val := by
       ext y
       simp only [Set.mem_range]
       constructor
@@ -928,43 +933,44 @@ theorem det_submatrix_eq_det_leadingSquareBlock_mul_penaBlockMatrix {m n : ℕ} 
           simp only [S, Finset.mem_compl, mem_penaOmittedFinset, not_not] at ht
           exact ht
         · simp only [Fin.append_right]
-          have ha : α a ∈ penaTrailingFinset hmn.le γ.1 :=
-            Finset.orderEmbOfFin_mem (penaTrailingFinset hmn.le γ.1) rfl a
+          have ha : α a ∈ penaTrailingFinset hmn.le γ.val :=
+            Finset.orderEmbOfFin_mem (penaTrailingFinset hmn.le γ.val) rfl a
           rwa [mem_penaTrailingFinset] at ha
       · intro hy
         rcases hy with ⟨i, rfl⟩
-        by_cases hlt : (γ.1 i).1 < m
-        · have hxS : (⟨(γ.1 i).1, hlt⟩ : Fin m) ∈ S := by
+        by_cases hlt : (γ.val i).val < m
+        · have hxS : (⟨(γ.val i).val, hlt⟩ : Fin m) ∈ S := by
             simp only [S, Finset.mem_compl, mem_penaOmittedFinset, not_not]
             exact ⟨i, Fin.ext rfl⟩
-          have hmem : (⟨(γ.1 i).1, hlt⟩ : Fin m) ∈ Set.range sEmb := by
+          have hmem : (⟨(γ.val i).val, hlt⟩ : Fin m) ∈ Set.range sEmb := by
             rw [Finset.range_orderEmbOfFin]; exact hxS
           rcases hmem with ⟨t, ht⟩
           refine ⟨Fin.castAdd r t, ?_⟩
           simp only [Fin.append_left, ht]
           exact Fin.ext rfl
-        · have hz : (⟨(γ.1 i).1 - m, by omega⟩ : Fin (n - m)) ∈ penaTrailingFinset hmn.le γ.1 := by
+        · have hz : (⟨(γ.val i).val - m, by omega⟩ : Fin (n -
+            m)) ∈ penaTrailingFinset hmn.le γ.val := by
             rw [mem_penaTrailingFinset]
             exact ⟨i, Fin.ext (by dsimp; omega)⟩
-          have hmem : (⟨(γ.1 i).1 - m, by omega⟩ : Fin (n - m)) ∈ Set.range α := by
-            change _ ∈ Set.range ((penaTrailingFinset hmn.le γ.1).orderEmbOfFin rfl)
+          have hmem : (⟨(γ.val i).val - m, by omega⟩ : Fin (n - m)) ∈ Set.range α := by
+            change _ ∈ Set.range ((penaTrailingFinset hmn.le γ.val).orderEmbOfFin rfl)
             rw [Finset.range_orderEmbOfFin]; exact hz
           rcases hmem with ⟨a, ha⟩
           refine ⟨Fin.natAdd k a, ?_⟩
           simp only [Fin.append_right, ha]
           exact Fin.ext (by dsimp; omega)
     exact StrictMono.eq_of_range_eq hsm1 hsm2 (hrng1.trans hrng2.symm)
-  have hγ_castAdd : ∀ t : Fin k, γ.1 (e (Fin.castAdd r t)) = Fin.castLE hmn.le (sEmb t) := fun t ↦
+  have hγ_castAdd : ∀ t : Fin k, γ.val (e (Fin.castAdd r t)) = Fin.castLE hmn.le (sEmb t) := fun t ↦
     by simpa only [Function.comp_apply, Fin.append_left] using congrFun hγ_split (Fin.castAdd r t)
-  have hγ_natAdd : ∀ a : Fin r, γ.1 (e (Fin.natAdd k a)) = ⟨m + (α a).1, by omega⟩ := fun a ↦
+  have hγ_natAdd : ∀ a : Fin r, γ.val (e (Fin.natAdd k a)) = ⟨m + (α a).val, by omega⟩ := fun a ↦
     by simpa only [Function.comp_apply, Fin.append_right] using congrFun hγ_split (Fin.natAdd k a)
-  let N := (M.submatrix γ.1 id).submatrix e e
+  let N := (M.submatrix γ.val id).submatrix e e
   let Bmat : Matrix (Fin r) (Fin (k + r)) R := B.submatrix α e
-  have hN_det : (M.submatrix γ.1 id).det = N.det := (Matrix.det_submatrix_equiv_self e _).symm
+  have hN_det : (M.submatrix γ.val id).det = N.det := (Matrix.det_submatrix_equiv_self e _).symm
   have hTop : ∀ t : Fin k, ∀ j : Fin (k + r),
       N (Fin.castAdd r t) j = if j = sEmb_kr t then 1 else 0 := by
     intro t j
-    change M (γ.1 (e (Fin.castAdd r t))) (e j) = _
+    change M (γ.val (e (Fin.castAdd r t))) (e j) = _
     rw [hγ_castAdd t]
     have hlead :=
       congrFun (congrFun (mul_leadingSquareBlock_inv_submatrix_leading hX₀) (sEmb t)) (e j)
@@ -979,7 +985,7 @@ theorem det_submatrix_eq_det_leadingSquareBlock_mul_penaBlockMatrix {m n : ℕ} 
       rw [← h]; exact (eIso.apply_symm_apply _).symm
     simp only [hij]
   have hBot : ∀ a : Fin r, ∀ j : Fin (k + r), N (Fin.natAdd k a) j = Bmat a j := by
-    intro a j; change M (γ.1 (e (Fin.natAdd k a))) (e j) = B (α a) (e j); rw [hγ_natAdd a]
+    intro a j; change M (γ.val (e (Fin.natAdd k a))) (e j) = B (α a) (e j); rw [hγ_natAdd a]
     have htr :=
       congrFun (congrFun (mul_leadingSquareBlock_inv_submatrix_trailing hmn.le X) (α a)) (e j)
     simpa [B, M] using htr
@@ -993,7 +999,7 @@ theorem det_submatrix_eq_det_leadingSquareBlock_mul_penaBlockMatrix {m n : ℕ} 
   -- Evaluate `((penaBlockMatrix hmn.le X).submatrix α β).det`
   have hC_mat : (penaBlockMatrix hmn.le X).submatrix α β =
       ((B.submatrix α uEmb).submatrix id Fin.rev) *
-        Matrix.diagonal (fun v : Fin r ↦ (-1 : R) ^ (β v).1) := by
+        Matrix.diagonal (fun v : Fin r ↦ (-1 : R) ^ (β v).val) := by
     ext i v
     rw [Matrix.submatrix_apply, penaBlockMatrix_apply, Matrix.mul_diagonal]
     simp only [Matrix.submatrix_apply, id_eq, B]
@@ -1001,28 +1007,28 @@ theorem det_submatrix_eq_det_leadingSquareBlock_mul_penaBlockMatrix {m n : ℕ} 
       change ((uEmb v.rev).rev).rev = uEmb v.rev; exact Fin.rev_rev _
     rw [hv]
   have hC_det : ((penaBlockMatrix hmn.le X).submatrix α β).det =
-      (-1 : R) ^ (r * (r - 1) / 2 + ∑ v : Fin r, (β v).1) * (B.submatrix α uEmb).det := by
+      (-1 : R) ^ (r * (r - 1) / 2 + ∑ v : Fin r, (β v).val) * (B.submatrix α uEmb).det := by
     rw [hC_mat, Matrix.det_mul, det_submatrix_id_rev, Matrix.det_diagonal,
       Finset.prod_pow_eq_pow_sum, pow_add]; ring
   change _ = ((penaBlockMatrix hmn.le X).submatrix α β).det; rw [hC_det]
   have hs_map : Finset.univ.map sEmb.toEmbedding = S := Finset.map_orderEmbOfFin_univ S hS_card
   have hu_map : Finset.univ.map uEmb.toEmbedding = Sᶜ := by
-    change Finset.univ.map (penaOmittedOrderEmb hmn.le γ.1).toEmbedding =
-      (penaOmittedFinset hmn.le γ.1)ᶜᶜ
-    rw [compl_compl]; exact Finset.map_orderEmbOfFin_univ _ (penaOmittedFinset_card_eq hmn.le γ.1)
-  have hexp_s : ∑ t : Fin k, ((sEmb_kr t).1 - t.1) = ∑ t : Fin k, ((sEmb t).1 - t.1) :=
+    change Finset.univ.map (penaOmittedOrderEmb hmn.le γ.val).toEmbedding =
+      (penaOmittedFinset hmn.le γ.val)ᶜᶜ
+    rw [compl_compl]; exact Finset.map_orderEmbOfFin_univ _ (penaOmittedFinset_card_eq hmn.le γ.val)
+  have hexp_s : ∑ t : Fin k, ((sEmb_kr t).val - t.val) = ∑ t : Fin k, ((sEmb t).val - t.val) :=
     Finset.sum_congr rfl fun t _ ↦ by simp [sEmb_kr, eIso]
-  have hexp_b : ∑ v : Fin r, (β v).1 = ∑ w : Fin r, (m - 1 - (uEmb w).1) := by
+  have hexp_b : ∑ v : Fin r, (β v).val = ∑ w : Fin r, (m - 1 - (uEmb w).val) := by
     rw [← Equiv.sum_comp Fin.revPerm]; refine Finset.sum_congr rfl fun w _ ↦ ?_
     have hbw : β (Fin.revPerm w) = (uEmb w).rev := by
       change (uEmb (w.rev).rev).rev = (uEmb w).rev; rw [Fin.rev_rev]
     rw [hbw, Fin.val_rev]; omega
   have hpar := pena_sign_exponent_identity hr1 hrm S sEmb uEmb hs_map hu_map
-  have hpow_eq : (-1 : R) ^ ∑ t : Fin k, ((sEmb_kr t).1 - t.1) =
-      (-1 : R) ^ (r * (r - 1) / 2 + ∑ v : Fin r, (β v).1) := by
+  have hpow_eq : (-1 : R) ^ ∑ t : Fin k, ((sEmb_kr t).val - t.val) =
+      (-1 : R) ^ (r * (r - 1) / 2 + ∑ v : Fin r, (β v).val) := by
     rw [hexp_s, hexp_b, ← hpar]
-    have h2 : ∑ t : Fin k, ((sEmb t).1 - t.1) + 2 * (r * (r - 1) / 2) =
-        r * (r - 1) / 2 + (∑ t : Fin k, ((sEmb t).1 - t.1) + r * (r - 1) / 2) := by ring
+    have h2 : ∑ t : Fin k, ((sEmb t).val - t.val) + 2 * (r * (r - 1) / 2) =
+        r * (r - 1) / 2 + (∑ t : Fin k, ((sEmb t).val - t.val) + r * (r - 1) / 2) := by ring
     rw [← neg_one_pow_add_two_mul _ (r * (r - 1) / 2), h2]
   rw [hpow_eq]
 
@@ -1032,7 +1038,7 @@ theorem det_submatrix_eq_det_leadingSquareBlock_mul_penaBlockMatrix_of_det_ne_ze
     {m n : ℕ} {𝔽 : Type*} [Field 𝔽] (hm : 1 ≤ m) (hmn : m < n)
     (X : Matrix (Fin n) (Fin m) 𝔽) (hX₀ : (leadingSquareBlock hmn.le X).det ≠ 0)
     (γ : {γ : Fin m ↪o Fin n // γ ≠ Fin.castLEOrderEmb hmn.le}) :
-    (X.submatrix γ.1 id).det =
+    (X.submatrix γ.val id).det =
       (leadingSquareBlock hmn.le X).det *
         ((penaBlockMatrix hmn.le X).submatrix
           (penaMinorIndexEquiv hm hmn γ).2.1
@@ -1064,14 +1070,14 @@ private lemma exists_minor_eq_of_strictMono {m n k : ℕ} {R : Type*} [CommRing 
     simpa [Fintype.card_fin] using Fintype.card_le_of_injective rows hrows.injective
   have hkm : k ≤ m := by
     simpa [Fintype.card_fin] using Fintype.card_le_of_injective cols hcols.injective
-  let p : Σ r : Finset.Icc 1 (min m (n - m)), (Fin r.1 ↪o Fin (n - m)) × (Fin r.1 ↪o Fin m) :=
+  let p : Σ r : Finset.Icc 1 (min m (n - m)), (Fin r.val ↪o Fin (n - m)) × (Fin r.val ↪o Fin m) :=
     ⟨⟨k, Finset.mem_Icc.mpr ⟨hk1, le_min hkm hknm⟩⟩,
       OrderEmbedding.ofStrictMono rows hrows, OrderEmbedding.ofStrictMono cols hcols⟩
   let γ := (penaMinorIndexEquiv hm hmn).symm p
   let f : (Σ r : Finset.Icc 1 (min m (n - m)),
-      (Fin r.1 ↪o Fin (n - m)) × (Fin r.1 ↪o Fin m)) → R :=
+      (Fin r.val ↪o Fin (n - m)) × (Fin r.val ↪o Fin m)) → R :=
     fun q ↦ ((penaBlockMatrix hmn.le X).submatrix q.2.1 q.2.2).det
-  exact ⟨γ.1, (det_submatrix_eq_det_leadingSquareBlock_mul_penaBlockMatrix hm hmn X hX₀ γ).trans
+  exact ⟨γ.val, (det_submatrix_eq_det_leadingSquareBlock_mul_penaBlockMatrix hm hmn X hX₀ γ).trans
     (congrArg ((leadingSquareBlock hmn.le X).det * f ·)
       ((penaMinorIndexEquiv hm hmn).apply_symm_apply p))⟩
 
@@ -1085,7 +1091,7 @@ private lemma exists_penaMinor_factor_of_orderEmb {m n : ℕ} {R : Type*} [CommR
   by_cases hγ : γ = Fin.castLEOrderEmb hmn.le
   · subst hγ; exact Or.inl rfl
   · let q := penaMinorIndexEquiv hm hmn ⟨γ, hγ⟩
-    exact Or.inr ⟨q.1.1, q.2.1, q.2.2,
+    exact Or.inr ⟨q.1.val, q.2.1, q.2.2,
       det_submatrix_eq_det_leadingSquareBlock_mul_penaBlockMatrix hm hmn X hX₀ ⟨γ, hγ⟩⟩
 
 /-- Peña's block criterion for `m`-sign consistency: over any linearly strictly ordered
@@ -1208,13 +1214,13 @@ section Witnesses
 transpose `((1, 1); (1, 2); (1, 3))`. -/
 theorem penaBlockMatrix_witness_finThree_finTwo :
     penaBlockMatrix (by decide : 2 ≤ 3)
-      (Matrix.of fun (i : Fin 3) (j : Fin 2) ↦ if j.1 = 0 then 1 else (i.1 : ℝ) + 1) =
-    Matrix.of fun _ j ↦ if j.1 = 0 then 2 else 1 := by
+      (Matrix.of fun (i : Fin 3) (j : Fin 2) ↦ if j.val = 0 then 1 else (i.val : ℝ) + 1) =
+    Matrix.of fun _ j ↦ if j.val = 0 then 2 else 1 := by
   let X : Matrix (Fin 3) (Fin 2) ℝ :=
-    Matrix.of fun i j ↦ if j.1 = 0 then 1 else (i.1 : ℝ) + 1
+    Matrix.of fun i j ↦ if j.val = 0 then 1 else (i.val : ℝ) + 1
   let X₀ : Matrix (Fin 2) (Fin 2) ℝ := leadingSquareBlock (by decide : 2 ≤ 3) X
   let M : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of fun i j ↦
-    match i.1, j.1 with
+    match i.val, j.val with
     | 0, 0 => 2 | 0, _ => -1
     | _, 0 => -1 | _, _ => 1
   have hdet : IsUnit X₀.det := by rw [Matrix.det_fin_two]; norm_num [X₀, X]
@@ -1228,7 +1234,7 @@ theorem penaBlockMatrix_witness_finThree_finTwo :
   change penaBlockMatrix (by decide : 2 ≤ 3) X = _
   ext i j
   rw [penaBlockMatrix_apply]
-  change (trailingRowsBlock (by decide : 2 ≤ 3) X * X₀⁻¹) i j.rev * (-1 : ℝ) ^ j.1 = _
+  change (trailingRowsBlock (by decide : 2 ≤ 3) X * X₀⁻¹) i j.rev * (-1 : ℝ) ^ j.val = _
   rw [hinv, Matrix.mul_apply, Fin.sum_univ_two]
   fin_cases i; fin_cases j <;> norm_num [X, M, Fin.val_rev]
 
@@ -1237,7 +1243,7 @@ transpose `((1, 1); (1, 2); (1, 3))`. -/
 theorem isTotallyPositive_penaBlockMatrix_witness_finThree_finTwo :
     (penaBlockMatrix (by decide : 2 ≤ 3)
       (Matrix.of fun (i : Fin 3) (j : Fin 2) ↦
-        if j.1 = 0 then 1 else (i.1 : ℝ) + 1)).IsTotallyPositive := by
+        if j.val = 0 then 1 else (i.val : ℝ) + 1)).IsTotallyPositive := by
   rw [penaBlockMatrix_witness_finThree_finTwo, isTotallyPositive_def]
   intro k rows cols hrows _
   have hk : k ≤ 1 := by
@@ -1256,7 +1262,7 @@ theorem exists_isTotallyPositive_penaBlockMatrix_finThree_finTwo :
       X.IsStrictlySignConsistent 2 ∧
       (penaBlockMatrix (by decide : 2 ≤ 3) X).IsTotallyPositive := by
   let X : Matrix (Fin 3) (Fin 2) ℝ :=
-    Matrix.of fun i j ↦ if j.1 = 0 then 1 else (i.1 : ℝ) + 1
+    Matrix.of fun i j ↦ if j.val = 0 then 1 else (i.val : ℝ) + 1
   have hdet : (leadingSquareBlock (by decide : 2 ≤ 3) X).det ≠ 0 := by
     rw [Matrix.det_fin_two]; norm_num [X]
   have hTP : (penaBlockMatrix (by decide : 2 ≤ 3) X).IsTotallyPositive :=

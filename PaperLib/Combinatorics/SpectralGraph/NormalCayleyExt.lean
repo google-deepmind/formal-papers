@@ -4,10 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import PaperLib.Combinatorics.SpectralGraph.BridgeSpectrum
-public import PaperLib.Combinatorics.SpectralGraph.SpectralRadius
-public import PaperLib.Combinatorics.WeightedSpectrum.MatrixEnergy
 public import Mathlib.Combinatorics.SimpleGraph.Cayley
+public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
+public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 public import TauCeti.RepresentationTheory.CharacterTable.Table
 
 import PaperLib.Combinatorics.SimpleGraph.CayleyHamiltonian
@@ -23,7 +22,7 @@ nontrivial graph witnesses:
 1. **Ordered distinct adjacency eigenvalues (`SimpleGraph.distinctEigenvalues`)**: the strictly
    decreasing duplicate-free list of distinct real adjacency eigenvalues of a finite simple graph,
    its uniqueness, isomorphism invariance, rank characterization via the count of strictly larger
-   distinct eigenvalues, and agreement of its `0`-th entry with `SimpleGraph.adjSpectralRadius`.
+   distinct eigenvalues, and agreement of its `0`-th entry with `SimpleGraph.largestEigenvalue`.
 2. **Undirected normal Cayley connection sets (`SimpleGraph.IsNormalCayleySet`) and basic Cayley
    graph structure**: simplified adjacency `u⁻¹ * v ∈ S` (and `v * u⁻¹ ∈ S` under normality),
    exact neighborhoods, `|S|`-regularity, and `2`-colorability induced by a sign-type homomorphism
@@ -34,12 +33,13 @@ nontrivial graph witnesses:
    real, the monic adjacency characteristic polynomial of `SimpleGraph.mulCayley S` over both `ℂ`
    and `ℝ` factors as `∏ i, (X - λ_i) ^ (d_i ^ 2)` across any complete irredundant family of simple
    `FDRep ℂ G` modules (and across `TauCeti.irreducibleCharacter ℂ` / `TauCeti.characterDegree ℂ`),
-   each eigenvalue multiplicity equals `∑_{j : λ_j = θ} d_j ^ 2`, and `SimpleGraph.mulCayley S` is
-   integral whenever all character ratios lie in `ℤ`.
+   each eigenvalue multiplicity `(mulCayley S).adjSpectrum.count θ` equals
+   `∑_{j : λ_j = θ} d_j ^ 2`, and every adjacency eigenvalue of `SimpleGraph.mulCayley S` lies in
+   `ℤ` whenever all character ratios lie in `ℤ`.
 4. **Concrete `[Nontrivial]` witnesses**: `(⊤ : SimpleGraph (Fin 3)).distinctEigenvalues = [2, -1]`,
    and on the non-abelian symmetric group `Equiv.Perm (Fin 3)` with transposition set
    `{σ : Equiv.Perm (Fin 3) | σ.IsSwap}`, normality, connectedness, `3`-regularity,
-   `2`-colorability, integrality, eigenvalue multiplicities `1, 4, 1` at `3, 0, -3`, and
+   `2`-colorability, integer spectrum, eigenvalue multiplicities `1, 4, 1` at `3, 0, -3`, and
    `distinctEigenvalues = [3, 0, -3]`.
 
 ## Main declarations
@@ -52,11 +52,7 @@ nontrivial graph witnesses:
   `SimpleGraph.length_distinctEigenvalues_pos`,
   `SimpleGraph.distinctEigenvalues_getElem?_eq_some_iff`,
   `SimpleGraph.distinctEigenvalues_getElem?_zero`.
-- **Cayley regularity, sign-coloring & normal Cayley sets (`SimpleGraph`)**:
-  `SimpleGraph.mulCayley_adj_of_inv_eq_self_of_notMem_one`,
-  `SimpleGraph.neighborFinset_mulCayley_of_inv_eq_self_of_notMem_one`,
-  `SimpleGraph.degree_mulCayley_of_inv_eq_self_of_notMem_one`,
-  `SimpleGraph.isRegularOfDegree_mulCayley_of_inv_eq_self_of_notMem_one`,
+- **Sign-coloring & normal Cayley sets (`SimpleGraph`)**:
   `SimpleGraph.mulCayleySignColoringBool`, `SimpleGraph.coe_mulCayleySignColoringBool`,
   `SimpleGraph.mulCayleySignColoringBool_apply`,
   `SimpleGraph.colorable_two_mulCayley_of_forall_mem_eq_neg_one`,
@@ -78,28 +74,33 @@ nontrivial graph witnesses:
   `SimpleGraph.IsNormalCayleySet.coe_re_normalCayleyCharEigenvalue_irreducibleCharacter`,
   `SimpleGraph.IsNormalCayleySet.charpoly_adjMatrix_complex_eq_prod`,
   `SimpleGraph.IsNormalCayleySet.charpoly_adjMatrix_real_eq_prod`,
-  `SimpleGraph.IsNormalCayleySet.spectrumMultiset_eq_sum`,
-  `SimpleGraph.IsNormalCayleySet.mem_spectrumMultiset_iff_exists`,
-  `SimpleGraph.IsNormalCayleySet.eigenvalueMultiplicity_eq_sum`,
-  `SimpleGraph.IsNormalCayleySet.isIntegral_mulCayley_of_complete_family`,
+  `SimpleGraph.IsNormalCayleySet.adjSpectrum_eq_sum`,
+  `SimpleGraph.IsNormalCayleySet.mem_adjSpectrum_iff_exists`,
+  `SimpleGraph.IsNormalCayleySet.count_adjSpectrum_eq_sum`,
+  `SimpleGraph.IsNormalCayleySet.exists_int_of_mem_adjSpectrum_of_complete_family`,
   `SimpleGraph.IsNormalCayleySet.charpoly_adjMatrix_complex_eq_prod_irreducibleCharacter`,
   `SimpleGraph.IsNormalCayleySet.charpoly_adjMatrix_real_eq_prod_irreducibleCharacter`,
-  `SimpleGraph.IsNormalCayleySet.spectrumMultiset_eq_sum_irreducibleCharacter`,
-  `SimpleGraph.IsNormalCayleySet.mem_spectrumMultiset_iff_exists_irreducibleCharacter`,
-  `SimpleGraph.IsNormalCayleySet.eigenvalueMultiplicity_eq_sum_characterDegree_sq`,
-  `SimpleGraph.IsNormalCayleySet.coe_eigenvalueMultiplicity_eq_sum_irreducibleCharacter_one_sq`,
-  `SimpleGraph.IsNormalCayleySet.isIntegral_mulCayley_of_forall_exists_int`.
+  `SimpleGraph.IsNormalCayleySet.adjSpectrum_eq_sum_irreducibleCharacter`,
+  `SimpleGraph.IsNormalCayleySet.mem_adjSpectrum_iff_exists_irreducibleCharacter`,
+  `SimpleGraph.IsNormalCayleySet.count_adjSpectrum_eq_sum_characterDegree_sq`,
+  `SimpleGraph.IsNormalCayleySet.coe_count_adjSpectrum_eq_sum_irreducibleCharacter_one_sq`,
+  `SimpleGraph.IsNormalCayleySet.exists_int_of_mem_adjSpectrum_of_forall_exists_int`.
 - **Concrete `[Nontrivial]` witnesses (`SimpleGraph`)**:
   `SimpleGraph.distinctEigenvalues_top_fin_three`,
   `SimpleGraph.isNormalCayleySet_isSwap_fin_three`,
   `SimpleGraph.connected_mulCayley_isSwap_fin_three`,
   `SimpleGraph.isRegularOfDegree_mulCayley_isSwap_fin_three`,
   `SimpleGraph.colorable_two_mulCayley_isSwap_fin_three`,
-  `SimpleGraph.eigenvalueMultiplicity_mulCayley_isSwap_fin_three_three`,
-  `SimpleGraph.eigenvalueMultiplicity_mulCayley_isSwap_fin_three_zero`,
-  `SimpleGraph.eigenvalueMultiplicity_mulCayley_isSwap_fin_three_neg_three`,
-  `SimpleGraph.isIntegral_mulCayley_isSwap_fin_three`,
+  `SimpleGraph.count_adjSpectrum_mulCayley_isSwap_fin_three_three`,
+  `SimpleGraph.count_adjSpectrum_mulCayley_isSwap_fin_three_zero`,
+  `SimpleGraph.count_adjSpectrum_mulCayley_isSwap_fin_three_neg_three`,
+  `SimpleGraph.exists_int_of_mem_adjSpectrum_mulCayley_isSwap_fin_three`,
   `SimpleGraph.distinctEigenvalues_mulCayley_isSwap_fin_three`.
+
+## References
+
+* Elena V. Konstantinova, Artem Kravchuk, *Spectrum of the Transposition graph*,
+  arXiv:2204.03153 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -116,45 +117,45 @@ section DistinctEigenvalues
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
 /-- The strictly decreasing duplicate-free list of distinct real adjacency eigenvalues of a finite
-simple graph `G`, obtained by sorting `G.spectrumMultiset.toFinset` under `(· ≥ ·)`. -/
+simple graph `G`, obtained by sorting `G.adjSpectrum.toFinset` under `(· ≥ ·)`. -/
 noncomputable def distinctEigenvalues (G : SimpleGraph V) [DecidableRel G.Adj] : List ℝ :=
-  G.spectrumMultiset.toFinset.sort (· ≥ ·)
+  G.adjSpectrum.toFinset.sort (· ≥ ·)
 
 /-- Definitional expansion of `SimpleGraph.distinctEigenvalues`. -/
 theorem distinctEigenvalues_def (G : SimpleGraph V) [DecidableRel G.Adj] :
-    G.distinctEigenvalues = G.spectrumMultiset.toFinset.sort (· ≥ ·) := by
+    G.distinctEigenvalues = G.adjSpectrum.toFinset.sort (· ≥ ·) := by
   rfl
 
 /-- `G.distinctEigenvalues` contains no duplicate entries. -/
 theorem nodup_distinctEigenvalues (G : SimpleGraph V) [DecidableRel G.Adj] :
     G.distinctEigenvalues.Nodup :=
-  G.spectrumMultiset.toFinset.sort_nodup (· ≥ ·)
+  G.adjSpectrum.toFinset.sort_nodup (· ≥ ·)
 
 /-- `G.distinctEigenvalues` is strictly decreasing (`List.Pairwise (· > ·)`). -/
 theorem pairwise_gt_distinctEigenvalues (G : SimpleGraph V) [DecidableRel G.Adj] :
     G.distinctEigenvalues.Pairwise (· > ·) :=
-  G.spectrumMultiset.toFinset.sortedGT_sort.pairwise
+  G.adjSpectrum.toFinset.sortedGT_sort.pairwise
 
-/-- Membership in `G.distinctEigenvalues` coincides with membership in `G.spectrumMultiset`. -/
+/-- Membership in `G.distinctEigenvalues` coincides with membership in `G.adjSpectrum`. -/
 @[simp, grind =]
 theorem mem_distinctEigenvalues_iff (G : SimpleGraph V) [DecidableRel G.Adj] (θ : ℝ) :
-    θ ∈ G.distinctEigenvalues ↔ θ ∈ G.spectrumMultiset := by
+    θ ∈ G.distinctEigenvalues ↔ θ ∈ G.adjSpectrum := by
   rw [distinctEigenvalues_def, Finset.mem_sort, Multiset.mem_toFinset]
 
-/-- The underlying `Finset` of `G.distinctEigenvalues` is `G.spectrumMultiset.toFinset`. -/
+/-- The underlying `Finset` of `G.distinctEigenvalues` is `G.adjSpectrum.toFinset`. -/
 @[simp, grind =]
 theorem toFinset_distinctEigenvalues (G : SimpleGraph V) [DecidableRel G.Adj] :
-    G.distinctEigenvalues.toFinset = G.spectrumMultiset.toFinset :=
-  G.spectrumMultiset.toFinset.sort_toFinset (· ≥ ·)
+    G.distinctEigenvalues.toFinset = G.adjSpectrum.toFinset :=
+  G.adjSpectrum.toFinset.sort_toFinset (· ≥ ·)
 
 /-- Any strictly decreasing list of real numbers whose entries have the same membership as
-`G.spectrumMultiset` equals `G.distinctEigenvalues`. -/
+`G.adjSpectrum` equals `G.distinctEigenvalues`. -/
 theorem distinctEigenvalues_eq_of_pairwise_gt (G : SimpleGraph V) [DecidableRel G.Adj]
-    {l : List ℝ} (hl : l.Pairwise (· > ·)) (hmem : ∀ θ, θ ∈ l ↔ θ ∈ G.spectrumMultiset) :
+    {l : List ℝ} (hl : l.Pairwise (· > ·)) (hmem : ∀ θ, θ ∈ l ↔ θ ∈ G.adjSpectrum) :
     G.distinctEigenvalues = l := by
   have hnodup : l.Nodup := hl.imp ne_of_gt
   have hge : l.Pairwise (· ≥ ·) := hl.imp le_of_lt
-  have hfin : G.spectrumMultiset.toFinset = l.toFinset := by
+  have hfin : G.adjSpectrum.toFinset = l.toFinset := by
     ext θ
     simp [hmem]
   rw [distinctEigenvalues_def, hfin]
@@ -165,13 +166,13 @@ theorem Iso.distinctEigenvalues_eq {W : Type*} [Fintype W] [DecidableEq W]
     {G : SimpleGraph V} {H : SimpleGraph W} [DecidableRel G.Adj] [DecidableRel H.Adj]
     (e : G ≃g H) :
     G.distinctEigenvalues = H.distinctEigenvalues := by
-  rw [distinctEigenvalues_def, distinctEigenvalues_def, e.spectrumMultiset_eq]
+  rw [distinctEigenvalues_def, distinctEigenvalues_def, e.adjSpectrum_eq]
 
 /-- On a nonempty finite vertex type, `G.distinctEigenvalues` has positive length. -/
 theorem length_distinctEigenvalues_pos [Nonempty V] (G : SimpleGraph V) [DecidableRel G.Adj] :
     0 < G.distinctEigenvalues.length := by
-  have hcard : 0 < Multiset.card G.spectrumMultiset := by
-    rw [G.card_spectrumMultiset]
+  have hcard : 0 < Multiset.card G.adjSpectrum := by
+    rw [G.card_adjSpectrum]
     exact Fintype.card_pos
   obtain ⟨θ, hθ⟩ := Multiset.card_pos_iff_exists_mem.mp hcard
   exact List.length_pos_of_mem ((G.mem_distinctEigenvalues_iff θ).mpr hθ)
@@ -183,12 +184,12 @@ theorem distinctEigenvalues_ne_nil [Nonempty V] (G : SimpleGraph V) [DecidableRe
 
 private lemma card_filter_gt_of_pairwise_gt {l : List ℝ} (hl : l.Pairwise (· > ·))
     (i : Fin l.length) :
-    (l.toFinset.filter (· > l[i.1])).card = i.1 := by
+    (l.toFinset.filter (· > l[i.val])).card = i.val := by
   have hnodup : l.Nodup := hl.imp ne_of_gt
   have hfilter :
-      l.toFinset.filter (· > l[i.1]) =
-        (Finset.univ : Finset (Fin i.1)).map
-          ⟨fun j ↦ l.get ⟨j.1, lt_trans j.2 i.2⟩,
+      l.toFinset.filter (· > l[i.val]) =
+        (Finset.univ : Finset (Fin i.val)).map
+          ⟨fun j ↦ l.get ⟨j.val, lt_trans j.isLt i.isLt⟩,
             fun j₁ j₂ h ↦ Fin.ext ((hnodup.getElem_inj_iff).mp (by simpa using h))⟩ := by
     ext μ
     simp only [Finset.mem_filter, List.mem_toFinset, gt_iff_lt, Finset.mem_map, Finset.mem_univ,
@@ -196,24 +197,24 @@ private lemma card_filter_gt_of_pairwise_gt {l : List ℝ} (hl : l.Pairwise (· 
     constructor
     · rintro ⟨hμ, hlt⟩
       obtain ⟨m, hm_len, rfl⟩ := List.mem_iff_getElem.mp hμ
-      have hmi : m < i.1 := by
+      have hmi : m < i.val := by
         by_contra hnot
         rcases eq_or_lt_of_le (Nat.le_of_not_lt hnot) with rfl | him
         · exact lt_irrefl _ hlt
-        · exact lt_asymm hlt (List.pairwise_iff_getElem.mp hl i.1 m i.2 hm_len him)
+        · exact lt_asymm hlt (List.pairwise_iff_getElem.mp hl i.val m i.isLt hm_len him)
       exact ⟨⟨m, hmi⟩, rfl⟩
     · rintro ⟨j, rfl⟩
       exact ⟨List.getElem_mem _,
-        List.pairwise_iff_getElem.mp hl j.1 i.1 (lt_trans j.2 i.2) i.2 j.2⟩
+        List.pairwise_iff_getElem.mp hl j.val i.val (lt_trans j.isLt i.isLt) i.isLt j.isLt⟩
   rw [hfilter, Finset.card_map, Finset.card_univ, Fintype.card_fin]
 
 /-- Rank characterization of `G.distinctEigenvalues`: `G.distinctEigenvalues[k]? = some θ` if and
-only if `θ` lies in `G.spectrumMultiset` and exactly `k` distinct eigenvalues of `G` are strictly
+only if `θ` lies in `G.adjSpectrum` and exactly `k` distinct eigenvalues of `G` are strictly
 greater than `θ`. -/
 theorem distinctEigenvalues_getElem?_eq_some_iff (G : SimpleGraph V) [DecidableRel G.Adj]
     (k : ℕ) (θ : ℝ) :
     G.distinctEigenvalues[k]? = some θ ↔
-      θ ∈ G.spectrumMultiset ∧ (G.spectrumMultiset.toFinset.filter (· > θ)).card = k := by
+      θ ∈ G.adjSpectrum ∧ (G.adjSpectrum.toFinset.filter (· > θ)).card = k := by
   rw [List.getElem?_eq_some_iff, ← G.toFinset_distinctEigenvalues]
   constructor
   · rintro ⟨hk, rfl⟩
@@ -227,66 +228,20 @@ theorem distinctEigenvalues_getElem?_eq_some_iff (G : SimpleGraph V) [DecidableR
     exact ⟨hi, rfl⟩
 
 /-- On a nonempty finite vertex type, the leading (`0`-th) entry of `G.distinctEigenvalues` is the
-adjacency spectral radius `G.adjSpectralRadius`. -/
+largest adjacency eigenvalue `G.largestEigenvalue`. -/
 theorem distinctEigenvalues_getElem?_zero [Nonempty V] (G : SimpleGraph V) [DecidableRel G.Adj] :
-    G.distinctEigenvalues[0]? = some G.adjSpectralRadius := by
+    G.distinctEigenvalues[0]? = some G.largestEigenvalue := by
   rw [distinctEigenvalues_getElem?_eq_some_iff]
-  refine ⟨?_, Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr fun μ hμ ↦ ?_)⟩
-  · rw [G.adjSpectralRadius_eq_adjEigenvalues_zero, G.spectrumMultiset_eq_map_adjEigenvalues]
-    exact Multiset.mem_map.mpr ⟨⟨0, Fintype.card_pos⟩, Finset.mem_univ_val _, rfl⟩
-  · rw [Multiset.mem_toFinset, G.spectrumMultiset_eq_map_adjEigenvalues, Multiset.mem_map] at hμ
-    obtain ⟨i, -, rfl⟩ := hμ
-    rw [gt_iff_lt, not_lt, G.adjSpectralRadius_eq_adjEigenvalues_zero]
-    exact G.adjEigenvalues_antitone (Fin.zero_le i)
+  refine ⟨G.largestEigenvalue_mem_adjSpectrum,
+    Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr fun μ hμ ↦ ?_)⟩
+  rw [gt_iff_lt, not_lt]
+  exact G.le_largestEigenvalue_of_mem_adjSpectrum (Multiset.mem_toFinset.mp hμ)
 
 end DistinctEigenvalues
 
 /-! ### 2. Normal Cayley Connection Sets and Basic Cayley Graph Structure -/
 
 section NormalCayleyBasic
-
-/-- When `S⁻¹ = S` and `(1 : G) ∉ S`, adjacency in `SimpleGraph.mulCayley S` simplifies to
-`u⁻¹ * v ∈ S`. -/
-theorem mulCayley_adj_of_inv_eq_self_of_notMem_one {G : Type*} [Group G] {S : Set G}
-    (hinv : S⁻¹ = S) (h1 : (1 : G) ∉ S) (u v : G) :
-    (mulCayley S).Adj u v ↔ u⁻¹ * v ∈ S := by
-  rw [mulCayley_adj]
-  have hsymm : v⁻¹ * u ∈ S ↔ u⁻¹ * v ∈ S := by
-    conv_lhs => rw [← hinv]
-    rw [Set.mem_inv, mul_inv_rev, inv_inv]
-  rw [hsymm, or_self]
-  refine ⟨And.right, fun hmem ↦ ⟨?_, hmem⟩⟩
-  rintro rfl
-  exact h1 (by simpa using hmem)
-
-/-- For a finite group `G` and `S : Set G` with `S⁻¹ = S` and `1 ∉ S`, the neighborhood of `u` in
-`SimpleGraph.mulCayley S` is the left translate `u · S`. -/
-theorem neighborFinset_mulCayley_of_inv_eq_self_of_notMem_one
-    {G : Type*} [Group G] [Fintype G] {S : Set G} [DecidablePred (· ∈ S)]
-    [DecidableRel (mulCayley S).Adj] (hinv : S⁻¹ = S) (h1 : (1 : G) ∉ S) (u : G) :
-    (mulCayley S).neighborFinset u = S.toFinset.map ⟨fun s ↦ u * s, mul_right_injective u⟩ := by
-  ext v
-  simp only [mem_neighborFinset, mulCayley_adj_of_inv_eq_self_of_notMem_one hinv h1,
-    Finset.mem_map, Set.mem_toFinset, Function.Embedding.coeFn_mk]
-  exact ⟨fun hv ↦ ⟨u⁻¹ * v, hv, mul_inv_cancel_left u v⟩,
-    fun ⟨s, hs, hus⟩ ↦ hus ▸ (inv_mul_cancel_left u s).symm ▸ hs⟩
-
-/-- For a finite group `G` and `S : Set G` with `S⁻¹ = S` and `1 ∉ S`, every vertex of
-`SimpleGraph.mulCayley S` has degree `S.toFinset.card`. -/
-theorem degree_mulCayley_of_inv_eq_self_of_notMem_one
-    {G : Type*} [Group G] [Fintype G] {S : Set G} [DecidablePred (· ∈ S)]
-    [DecidableRel (mulCayley S).Adj] (hinv : S⁻¹ = S) (h1 : (1 : G) ∉ S) (u : G) :
-    (mulCayley S).degree u = S.toFinset.card := by
-  rw [← card_neighborFinset_eq_degree,
-    neighborFinset_mulCayley_of_inv_eq_self_of_notMem_one hinv h1 u, Finset.card_map]
-
-/-- For a finite group `G` and `S : Set G` with `S⁻¹ = S` and `1 ∉ S`, `SimpleGraph.mulCayley S`
-is regular of degree `S.toFinset.card`. -/
-theorem isRegularOfDegree_mulCayley_of_inv_eq_self_of_notMem_one
-    {G : Type*} [Group G] [Fintype G] {S : Set G} [DecidablePred (· ∈ S)]
-    [DecidableRel (mulCayley S).Adj] (hinv : S⁻¹ = S) (h1 : (1 : G) ∉ S) :
-    (mulCayley S).IsRegularOfDegree S.toFinset.card :=
-  degree_mulCayley_of_inv_eq_self_of_notMem_one hinv h1
 
 /-- Proper `Bool`-coloring of `SimpleGraph.mulCayley S` induced by a homomorphism `ε : G →* ℤˣ`
 satisfying `ε s = -1` for every `s ∈ S`, sending `g` to `decide (ε g = 1)`. -/
@@ -370,8 +325,15 @@ theorem conj_mem (hS : IsNormalCayleySet S) (g : G) {s : G} (hs : s ∈ S) :
 /-- In `SimpleGraph.mulCayley S` for a normal Cayley connection set `S`, `u` and `v` are adjacent
 if and only if `u⁻¹ * v ∈ S`. -/
 theorem adj_iff (hS : IsNormalCayleySet S) (u v : G) :
-    (mulCayley S).Adj u v ↔ u⁻¹ * v ∈ S :=
-  mulCayley_adj_of_inv_eq_self_of_notMem_one hS.inv_eq_self hS.notMem_one u v
+    (mulCayley S).Adj u v ↔ u⁻¹ * v ∈ S := by
+  rw [mulCayley_adj]
+  have hsymm : v⁻¹ * u ∈ S ↔ u⁻¹ * v ∈ S := by
+    conv_lhs => rw [← hS.inv_eq_self]
+    rw [Set.mem_inv, mul_inv_rev, inv_inv]
+  rw [hsymm, or_self]
+  refine ⟨And.right, fun hmem ↦ ⟨?_, hmem⟩⟩
+  rintro rfl
+  exact hS.notMem_one (by simpa using hmem)
 
 /-- In `SimpleGraph.mulCayley S` for a normal Cayley connection set `S`, `u` and `v` are adjacent
 if and only if `v * u⁻¹ ∈ S`. -/
@@ -386,22 +348,26 @@ theorem adj_iff_mul_inv (hS : IsNormalCayleySet S) (u v : G) :
 in a finite group `G`. -/
 theorem neighborFinset_mulCayley [Fintype G] [DecidablePred (· ∈ S)]
     [DecidableRel (mulCayley S).Adj] (hS : IsNormalCayleySet S) (u : G) :
-    (mulCayley S).neighborFinset u = S.toFinset.map ⟨fun s ↦ u * s, mul_right_injective u⟩ :=
-  neighborFinset_mulCayley_of_inv_eq_self_of_notMem_one hS.inv_eq_self hS.notMem_one u
+    (mulCayley S).neighborFinset u = S.toFinset.map ⟨fun s ↦ u * s, mul_right_injective u⟩ := by
+  ext v
+  simp only [mem_neighborFinset, hS.adj_iff, Finset.mem_map, Set.mem_toFinset,
+    Function.Embedding.coeFn_mk]
+  exact ⟨fun hv ↦ ⟨u⁻¹ * v, hv, mul_inv_cancel_left u v⟩,
+    fun ⟨s, hs, hus⟩ ↦ hus ▸ (inv_mul_cancel_left u s).symm ▸ hs⟩
 
 /-- Vertex degree in `SimpleGraph.mulCayley S` for a normal Cayley connection set `S` in a finite
 group `G`. -/
 theorem degree_mulCayley [Fintype G] [DecidablePred (· ∈ S)]
     [DecidableRel (mulCayley S).Adj] (hS : IsNormalCayleySet S) (u : G) :
-    (mulCayley S).degree u = S.toFinset.card :=
-  degree_mulCayley_of_inv_eq_self_of_notMem_one hS.inv_eq_self hS.notMem_one u
+    (mulCayley S).degree u = S.toFinset.card := by
+  rw [← card_neighborFinset_eq_degree, hS.neighborFinset_mulCayley u, Finset.card_map]
 
 /-- Regularity of `SimpleGraph.mulCayley S` of degree `S.toFinset.card` for a normal Cayley
 connection set `S` in a finite group `G`. -/
 theorem isRegularOfDegree_mulCayley [Fintype G] [DecidablePred (· ∈ S)]
     [DecidableRel (mulCayley S).Adj] (hS : IsNormalCayleySet S) :
     (mulCayley S).IsRegularOfDegree S.toFinset.card :=
-  isRegularOfDegree_mulCayley_of_inv_eq_self_of_notMem_one hS.inv_eq_self hS.notMem_one
+  hS.degree_mulCayley
 
 end IsNormalCayleySet
 
@@ -575,7 +541,7 @@ private lemma toMatrix_mulLeft_cayleySumAlgElem {G : Type*} [Group G] [Fintype G
   rw [hcoeff]
   have hsingle : ∀ a : G,
       (MonoidAlgebra.single a (1 : ℂ)).coeff v = if a = v then 1 else 0 :=
-    fun a ↦ Finsupp.single_apply
+    fun a ↦ (Finsupp.single_apply (a := a) (a' := v)).trans (if_congr eq_comm rfl rfl)
   simp_rw [hsingle]
   have hiff : ∀ s : G, (s * u = v ↔ s = v * u⁻¹) := fun s ↦ eq_mul_inv_iff_mul_eq.symm
   simp_rw [hiff]
@@ -651,7 +617,7 @@ theorem charpoly_adjMatrix_complex_eq_prod (hS : IsNormalCayleySet S)
     e.toLinearEquiv.trans (piMatrixLinearEquivFun d)
   have hconj :
       E.conj (LinearMap.mulLeft ℂ (cayleySumAlgElem S.toFinset)) =
-        (Matrix.diagonal fun p : Σ k : Fin n, Fin (d k) × Fin (d k) ↦ c p.1).toLin' := by
+        (Matrix.diagonal fun p : Σ k : Fin n, Fin (d k) × Fin (d k) ↦ c p.1).mulVecLin := by
     refine LinearMap.ext fun f ↦ funext fun p ↦ ?_
     have hmul :
         e (cayleySumAlgElem S.toFinset * e.symm ((piMatrixLinearEquivFun d).symm f)) p.1 =
@@ -661,7 +627,7 @@ theorem charpoly_adjMatrix_complex_eq_prod (hS : IsNormalCayleySet S)
         Algebra.algebraMap_eq_smul_one, Matrix.smul_mul, Matrix.one_mul]
     have hentry := congrFun (congrFun hmul p.2.1) p.2.2
     rw [Matrix.smul_apply, smul_eq_mul] at hentry
-    rw [Matrix.toLin'_apply, Matrix.mulVec_diagonal]
+    rw [Matrix.mulVecLin_apply, Matrix.mulVec_diagonal]
     exact hentry
   have hmat := toMatrix_mulLeft_cayleySumAlgElem hS (fun g ↦ Set.mem_toFinset)
   have hcp_blocks :
@@ -669,7 +635,7 @@ theorem charpoly_adjMatrix_complex_eq_prod (hS : IsNormalCayleySet S)
         ∏ k : Fin n, (Polynomial.X - Polynomial.C (c k)) ^ (d k ^ 2) := by
     rw [← hmat, LinearMap.charpoly_toMatrix,
       ← E.charpoly_conj (LinearMap.mulLeft ℂ (cayleySumAlgElem S.toFinset)), hconj,
-      Matrix.charpoly_toLin', Matrix.charpoly_diagonal, Fintype.prod_sigma]
+      Matrix.charpoly_mulVecLin, Matrix.charpoly_diagonal, Fintype.prod_sigma]
     refine Finset.prod_congr rfl fun k _ ↦ ?_
     dsimp only
     rw [Finset.prod_const, Finset.card_univ, Fintype.card_prod, Fintype.card_fin, sq]
@@ -733,63 +699,61 @@ theorem charpoly_adjMatrix_real_eq_prod (hS : IsNormalCayleySet S)
   exact (hS.coe_re_normalCayleyCharEigenvalue_character (V i)).symm
 
 /-- **Zieschang's Normal Cayley Graph Spectrum Theorem (spectrum multiset)**: for any complete
-irredundant finite family `V : ι → FDRep ℂ G` of simple `ℂ[G]`-modules, the spectrum multiset
-`(mulCayley S).spectrumMultiset` is the sum over `i : ι` of `Module.finrank ℂ (V i) ^ 2` copies of
+irredundant finite family `V : ι → FDRep ℂ G` of simple `ℂ[G]`-modules, the adjacency spectrum
+`(mulCayley S).adjSpectrum` is the sum over `i : ι` of `Module.finrank ℂ (V i) ^ 2` copies of
 `(normalCayleyCharEigenvalue S (V i).character).re`. -/
-theorem spectrumMultiset_eq_sum (hS : IsNormalCayleySet S)
+theorem adjSpectrum_eq_sum (hS : IsNormalCayleySet S)
     {ι : Type*} [Fintype ι] (V : ι → FDRep ℂ G) [∀ i, Simple (V i)]
     (hpair : Pairwise fun i j ↦ IsEmpty (V i ≅ V j))
     (hcard : Fintype.card ι = Nat.card (ConjClasses G)) :
-    (mulCayley S).spectrumMultiset =
+    (mulCayley S).adjSpectrum =
       ∑ i : ι,
         Multiset.replicate (Module.finrank ℂ (V i) ^ 2)
           (normalCayleyCharEigenvalue S (V i).character).re := by
-  rw [spectrumMultiset_def, hS.charpoly_adjMatrix_real_eq_prod V hpair hcard,
+  rw [adjSpectrum_eq_roots_charpoly, hS.charpoly_adjMatrix_real_eq_prod V hpair hcard,
     roots_prod_X_sub_C_pow]
 
 /-- **Zieschang's Normal Cayley Graph Spectrum Theorem (spectral membership)**: a real number `θ`
-belongs to `(mulCayley S).spectrumMultiset` if and only if
+belongs to `(mulCayley S).adjSpectrum` if and only if
 `θ = (normalCayleyCharEigenvalue S (V i).character).re` for some `i : ι` in a complete irredundant
 simple family `V`. -/
-theorem mem_spectrumMultiset_iff_exists (hS : IsNormalCayleySet S)
+theorem mem_adjSpectrum_iff_exists (hS : IsNormalCayleySet S)
     {ι : Type*} [Fintype ι] (V : ι → FDRep ℂ G) [∀ i, Simple (V i)]
     (hpair : Pairwise fun i j ↦ IsEmpty (V i ≅ V j))
     (hcard : Fintype.card ι = Nat.card (ConjClasses G)) (θ : ℝ) :
-    θ ∈ (mulCayley S).spectrumMultiset ↔
+    θ ∈ (mulCayley S).adjSpectrum ↔
       ∃ i : ι, (normalCayleyCharEigenvalue S (V i).character).re = θ := by
-  rw [hS.spectrumMultiset_eq_sum V hpair hcard, Multiset.mem_sum]
+  rw [hS.adjSpectrum_eq_sum V hpair hcard, Multiset.mem_sum]
   refine ⟨fun ⟨i, _, hi⟩ ↦ ⟨i, (Multiset.mem_replicate.mp hi).2.symm⟩, fun ⟨i, hi⟩ ↦ ?_⟩
   have hpos : 0 < Module.finrank ℂ (V i) := (FDRep.isIrreducible_of_simple (V i)).finrank_pos
   exact ⟨i, Finset.mem_univ i, Multiset.mem_replicate.mpr ⟨pow_ne_zero 2 hpos.ne', hi.symm⟩⟩
 
 /-- **Zieschang's Normal Cayley Graph Spectrum Theorem (eigenvalue multiplicity)**: for every
-`θ : ℝ`, `(mulCayley S).eigenvalueMultiplicity θ` equals the sum of `Module.finrank ℂ (V i) ^ 2`
+`θ : ℝ`, `(mulCayley S).adjSpectrum.count θ` equals the sum of `Module.finrank ℂ (V i) ^ 2`
 over those simple constituents `V i` whose character eigenvalue ratio equals `θ`. -/
-theorem eigenvalueMultiplicity_eq_sum (hS : IsNormalCayleySet S)
+theorem count_adjSpectrum_eq_sum (hS : IsNormalCayleySet S)
     {ι : Type*} [Fintype ι] (V : ι → FDRep ℂ G) [∀ i, Simple (V i)]
     (hpair : Pairwise fun i j ↦ IsEmpty (V i ≅ V j))
     (hcard : Fintype.card ι = Nat.card (ConjClasses G)) (θ : ℝ) :
-    (mulCayley S).eigenvalueMultiplicity θ =
+    (mulCayley S).adjSpectrum.count θ =
       ∑ i ∈ Finset.univ.filter
           (fun i : ι ↦ (normalCayleyCharEigenvalue S (V i).character).re = θ),
         Module.finrank ℂ (V i) ^ 2 := by
-  rw [eigenvalueMultiplicity_def, hS.spectrumMultiset_eq_sum V hpair hcard, Multiset.count_sum',
-    Finset.sum_filter]
+  rw [hS.adjSpectrum_eq_sum V hpair hcard, Multiset.count_sum', Finset.sum_filter]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Multiset.count_replicate]
 
 /-- Integrality criterion for `SimpleGraph.mulCayley S` from a complete irredundant simple family
 `V : ι → FDRep ℂ G`: if every character ratio `normalCayleyCharEigenvalue S (V i).character` is an
-integer cast in `ℂ`, then `SimpleGraph.mulCayley S` is an integral graph. -/
-theorem isIntegral_mulCayley_of_complete_family (hS : IsNormalCayleySet S)
+integer cast in `ℂ`, then every adjacency eigenvalue of `SimpleGraph.mulCayley S` is an integer. -/
+theorem exists_int_of_mem_adjSpectrum_of_complete_family (hS : IsNormalCayleySet S)
     {ι : Type*} [Fintype ι] (V : ι → FDRep ℂ G) [∀ i, Simple (V i)]
     (hpair : Pairwise fun i j ↦ IsEmpty (V i ≅ V j))
     (hcard : Fintype.card ι = Nat.card (ConjClasses G))
-    (hint : ∀ i : ι, ∃ k : ℤ, normalCayleyCharEigenvalue S (V i).character = (k : ℂ)) :
-    (mulCayley S).IsIntegral := by
-  rw [isIntegral_iff, ← spectrumMultiset_def]
-  intro θ hθ
-  obtain ⟨i, rfl⟩ := (hS.mem_spectrumMultiset_iff_exists V hpair hcard θ).mp hθ
+    (hint : ∀ i : ι, ∃ k : ℤ, normalCayleyCharEigenvalue S (V i).character = (k : ℂ))
+    {θ : ℝ} (hθ : θ ∈ (mulCayley S).adjSpectrum) :
+    ∃ k : ℤ, θ = (k : ℝ) := by
+  obtain ⟨i, rfl⟩ := (hS.mem_adjSpectrum_iff_exists V hpair hcard θ).mp hθ
   obtain ⟨k, hk⟩ := hint i
   exact ⟨k, by rw [hk, Complex.intCast_re]⟩
 
@@ -860,67 +824,68 @@ theorem charpoly_adjMatrix_real_eq_prod_irreducibleCharacter (hS : IsNormalCayle
       pairwise_isEmpty_iso_canonicalIrreducibleFDRep (Fintype.card_fin _)
 
 /-- **Zieschang's Normal Cayley Graph Spectrum Theorem (spectrum multiset via
-`TauCeti.irreducibleCharacter`)**: `(mulCayley S).spectrumMultiset` is the sum over
+`TauCeti.irreducibleCharacter`)**: `(mulCayley S).adjSpectrum` is the sum over
 `i : Fin (Nat.card (ConjClasses G))` of `TauCeti.characterDegree ℂ i ^ 2` copies of
 `(normalCayleyCharEigenvalue S (TauCeti.irreducibleCharacter ℂ i)).re`. -/
-theorem spectrumMultiset_eq_sum_irreducibleCharacter (hS : IsNormalCayleySet S) :
-    (mulCayley S).spectrumMultiset =
+theorem adjSpectrum_eq_sum_irreducibleCharacter (hS : IsNormalCayleySet S) :
+    (mulCayley S).adjSpectrum =
       ∑ i : Fin (Nat.card (ConjClasses G)),
         Multiset.replicate (TauCeti.characterDegree ℂ (G := G) i ^ 2)
           (normalCayleyCharEigenvalue S (TauCeti.irreducibleCharacter ℂ (G := G) i)).re := by
   simpa only [character_canonicalIrreducibleFDRep, finrank_canonicalIrreducibleFDRep] using
-    hS.spectrumMultiset_eq_sum (canonicalIrreducibleFDRep (G := G))
+    hS.adjSpectrum_eq_sum (canonicalIrreducibleFDRep (G := G))
       pairwise_isEmpty_iso_canonicalIrreducibleFDRep (Fintype.card_fin _)
 
 /-- **Zieschang's Normal Cayley Graph Spectrum Theorem (spectral membership via
-`TauCeti.irreducibleCharacter`)**: `θ ∈ (mulCayley S).spectrumMultiset` if and only if
+`TauCeti.irreducibleCharacter`)**: `θ ∈ (mulCayley S).adjSpectrum` if and only if
 `θ = (normalCayleyCharEigenvalue S (TauCeti.irreducibleCharacter ℂ i)).re` for some
 `i : Fin (Nat.card (ConjClasses G))`. -/
-theorem mem_spectrumMultiset_iff_exists_irreducibleCharacter (hS : IsNormalCayleySet S) (θ : ℝ) :
-    θ ∈ (mulCayley S).spectrumMultiset ↔
+theorem mem_adjSpectrum_iff_exists_irreducibleCharacter (hS : IsNormalCayleySet S) (θ : ℝ) :
+    θ ∈ (mulCayley S).adjSpectrum ↔
       ∃ i : Fin (Nat.card (ConjClasses G)),
         (normalCayleyCharEigenvalue S (TauCeti.irreducibleCharacter ℂ (G := G) i)).re = θ := by
   simpa only [character_canonicalIrreducibleFDRep] using
-    hS.mem_spectrumMultiset_iff_exists (canonicalIrreducibleFDRep (G := G))
+    hS.mem_adjSpectrum_iff_exists (canonicalIrreducibleFDRep (G := G))
       pairwise_isEmpty_iso_canonicalIrreducibleFDRep (Fintype.card_fin _) θ
 
 /-- **Zieschang's Normal Cayley Graph Spectrum Theorem (natural-number multiplicity via
-`TauCeti.characterDegree`)**: for every `θ : ℝ`, `(mulCayley S).eigenvalueMultiplicity θ` equals
+`TauCeti.characterDegree`)**: for every `θ : ℝ`, `(mulCayley S).adjSpectrum.count θ` equals
 `∑ j ∈ {j | λ_j = θ}, TauCeti.characterDegree ℂ j ^ 2`. -/
-theorem eigenvalueMultiplicity_eq_sum_characterDegree_sq (hS : IsNormalCayleySet S) (θ : ℝ) :
-    (mulCayley S).eigenvalueMultiplicity θ =
+theorem count_adjSpectrum_eq_sum_characterDegree_sq (hS : IsNormalCayleySet S) (θ : ℝ) :
+    (mulCayley S).adjSpectrum.count θ =
       ∑ j ∈ Finset.univ.filter
           (fun j : Fin (Nat.card (ConjClasses G)) ↦
             (normalCayleyCharEigenvalue S (TauCeti.irreducibleCharacter ℂ (G := G) j)).re = θ),
         TauCeti.characterDegree ℂ (G := G) j ^ 2 := by
   simpa only [character_canonicalIrreducibleFDRep, finrank_canonicalIrreducibleFDRep] using
-    hS.eigenvalueMultiplicity_eq_sum (canonicalIrreducibleFDRep (G := G))
+    hS.count_adjSpectrum_eq_sum (canonicalIrreducibleFDRep (G := G))
       pairwise_isEmpty_iso_canonicalIrreducibleFDRep (Fintype.card_fin _) θ
 
 /-- **Zieschang's Normal Cayley Graph Spectrum Theorem (complex-cast multiplicity via
-`(χ_j 1) ^ 2`)**: casting `(mulCayley S).eigenvalueMultiplicity θ` to `ℂ` yields
+`(χ_j 1) ^ 2`)**: casting `(mulCayley S).adjSpectrum.count θ` to `ℂ` yields
 `∑ j ∈ {j | λ_j = θ}, (TauCeti.irreducibleCharacter ℂ j 1) ^ 2`. -/
-theorem coe_eigenvalueMultiplicity_eq_sum_irreducibleCharacter_one_sq (hS : IsNormalCayleySet S)
+theorem coe_count_adjSpectrum_eq_sum_irreducibleCharacter_one_sq (hS : IsNormalCayleySet S)
     (θ : ℝ) :
-    ((mulCayley S).eigenvalueMultiplicity θ : ℂ) =
+    (((mulCayley S).adjSpectrum.count θ : ℕ) : ℂ) =
       ∑ j ∈ Finset.univ.filter
           (fun j : Fin (Nat.card (ConjClasses G)) ↦
             (normalCayleyCharEigenvalue S (TauCeti.irreducibleCharacter ℂ (G := G) j)).re = θ),
         (TauCeti.irreducibleCharacter ℂ (G := G) j 1) ^ 2 := by
-  rw [hS.eigenvalueMultiplicity_eq_sum_characterDegree_sq θ, Nat.cast_sum]
+  rw [hS.count_adjSpectrum_eq_sum_characterDegree_sq θ, Nat.cast_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [TauCeti.irreducibleCharacter_one, Nat.cast_pow]
 
 /-- **Integrality criterion for normal Cayley graphs**: if every irreducible complex character of
-`G` has integer `normalCayleyCharEigenvalue` on a normal Cayley connection set `S`, then
-`SimpleGraph.mulCayley S` is an integral graph. -/
-theorem isIntegral_mulCayley_of_forall_exists_int (hS : IsNormalCayleySet S)
+`G` has integer `normalCayleyCharEigenvalue` on a normal Cayley connection set `S`, then every
+adjacency eigenvalue of `SimpleGraph.mulCayley S` is an integer. -/
+theorem exists_int_of_mem_adjSpectrum_of_forall_exists_int (hS : IsNormalCayleySet S)
     (hint : ∀ i : Fin (Nat.card (ConjClasses G)),
       ∃ k : ℤ,
-        normalCayleyCharEigenvalue S (TauCeti.irreducibleCharacter ℂ (G := G) i) = (k : ℂ)) :
-    (mulCayley S).IsIntegral := by
-  refine hS.isIntegral_mulCayley_of_complete_family (canonicalIrreducibleFDRep (G := G))
-    pairwise_isEmpty_iso_canonicalIrreducibleFDRep (Fintype.card_fin _) fun i ↦ ?_
+        normalCayleyCharEigenvalue S (TauCeti.irreducibleCharacter ℂ (G := G) i) = (k : ℂ))
+    {θ : ℝ} (hθ : θ ∈ (mulCayley S).adjSpectrum) :
+    ∃ k : ℤ, θ = (k : ℝ) := by
+  refine hS.exists_int_of_mem_adjSpectrum_of_complete_family (canonicalIrreducibleFDRep (G := G))
+    pairwise_isEmpty_iso_canonicalIrreducibleFDRep (Fintype.card_fin _) (fun i ↦ ?_) hθ
   simpa only [character_canonicalIrreducibleFDRep] using hint i
 
 end IrreducibleCharacter
@@ -943,17 +908,24 @@ local instance instDecidablePredIsSwapNormalCayley {α : Type*} [Fintype α] [De
 theorem distinctEigenvalues_top_fin_three :
     (⊤ : SimpleGraph (Fin 3)).distinctEigenvalues = [2, -1] := by
   refine distinctEigenvalues_eq_of_pairwise_gt _ (by simp; norm_num) fun θ ↦ ?_
-  rw [mem_spectrumMultiset_iff_eval_charpoly_eq_zero, charpoly_adjMatrix_top_fin_three]
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Polynomial.eval_mul, Polynomial.eval_pow,
-    Polynomial.eval_sub, Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_ofNat,
-    Polynomial.eval_one, mul_eq_zero, sq_eq_zero_iff]
+  have h0 : (⊤ : SimpleGraph (Fin 3)).adjEigenvalues ⟨0, Fintype.card_pos⟩ = 2 := by
+    rw [← largestEigenvalue_def, largestEigenvalue_top]
+    norm_num
+  have h1 : (⊤ : SimpleGraph (Fin 3)).adjEigenvalues ⟨1, by decide⟩ = -1 :=
+    adjEigenvalues_top_of_ne_zero (by decide)
+  have h2 : (⊤ : SimpleGraph (Fin 3)).adjEigenvalues ⟨2, by decide⟩ = -1 :=
+    adjEigenvalues_top_of_ne_zero (by decide)
+  rw [adjSpectrum_def, Multiset.mem_map]
+  simp only [List.mem_cons, List.not_mem_nil, or_false, Finset.mem_val, Finset.mem_univ, true_and]
   constructor
   · rintro (rfl | rfl)
-    · left; norm_num
-    · right; norm_num
-  · rintro (h | h)
-    · left; linarith
-    · right; linarith
+    · exact ⟨⟨0, Fintype.card_pos⟩, h0⟩
+    · exact ⟨⟨1, by decide⟩, h1⟩
+  · rintro ⟨i, rfl⟩
+    fin_cases i
+    · left; simpa using h0
+    · right; simpa using h1
+    · right; simpa using h2
 
 /-- The set of transpositions `{σ : Equiv.Perm (Fin 3) | σ.IsSwap}` is a normal Cayley connection
 set in the non-abelian symmetric group `Equiv.Perm (Fin 3)`. -/
@@ -1051,7 +1023,7 @@ private lemma char_ofMulAction_perm_fin_three_swap {x y : Fin 3} (hxy : x ≠ y)
     intro z
     rw [LinearMap.toMatrix_apply, MonoidAlgebra.basis_apply, Representation.ofMulAction_single,
       MonoidAlgebra.basis_repr, Equiv.Perm.smul_def]
-    exact Finsupp.single_apply
+    exact (Finsupp.single_apply (a := Equiv.swap x y z) (a' := z)).trans (if_congr eq_comm rfl rfl)
   simp_rw [Matrix.diag_apply, hdiag]
   rw [Finset.sum_boole, hcard_fix, Nat.cast_one]
 
@@ -1146,11 +1118,11 @@ private lemma card_conjClasses_perm_fin_three :
   rw [Fintype.card_fin]
   omega
 
-private lemma spectrumMultiset_mulCayley_isSwap_fin_three :
-    (mulCayley {σ : Equiv.Perm (Fin 3) | σ.IsSwap}).spectrumMultiset =
+private lemma adjSpectrum_mulCayley_isSwap_fin_three :
+    (mulCayley {σ : Equiv.Perm (Fin 3) | σ.IsSwap}).adjSpectrum =
       Multiset.replicate 1 (3 : ℝ) + Multiset.replicate 1 (-3 : ℝ) +
         Multiset.replicate 4 (0 : ℝ) := by
-  rw [isNormalCayleySet_isSwap_fin_three.spectrumMultiset_eq_sum permThreeIrrepFamily
+  rw [isNormalCayleySet_isSwap_fin_three.adjSpectrum_eq_sum permThreeIrrepFamily
     pairwise_isEmpty_iso_permThreeIrrepFamily card_conjClasses_perm_fin_three,
     Fin.sum_univ_three]
   obtain ⟨hf0, hf1, hf2⟩ := finrank_permThreeIrrepFamily
@@ -1159,33 +1131,35 @@ private lemma spectrumMultiset_mulCayley_isSwap_fin_three :
   norm_num
 
 /-- `3` is a simple eigenvalue of the transposition Cayley graph of `Equiv.Perm (Fin 3)`. -/
-theorem eigenvalueMultiplicity_mulCayley_isSwap_fin_three_three :
-    (mulCayley {σ : Equiv.Perm (Fin 3) | σ.IsSwap}).eigenvalueMultiplicity 3 = 1 := by
-  rw [eigenvalueMultiplicity_def, spectrumMultiset_mulCayley_isSwap_fin_three]
+theorem count_adjSpectrum_mulCayley_isSwap_fin_three_three :
+    (mulCayley {σ : Equiv.Perm (Fin 3) | σ.IsSwap}).adjSpectrum.count 3 = 1 := by
+  rw [adjSpectrum_mulCayley_isSwap_fin_three]
   simp
   norm_num
 
 /-- `0` has multiplicity `4 = 2 ^ 2` in the transposition Cayley graph of `Equiv.Perm (Fin 3)`,
 witnessing the `d_i ^ 2` multiplicity contribution of the `2`-dimensional standard representation.
 -/
-theorem eigenvalueMultiplicity_mulCayley_isSwap_fin_three_zero :
-    (mulCayley {σ : Equiv.Perm (Fin 3) | σ.IsSwap}).eigenvalueMultiplicity 0 = 4 := by
-  rw [eigenvalueMultiplicity_def, spectrumMultiset_mulCayley_isSwap_fin_three]
+theorem count_adjSpectrum_mulCayley_isSwap_fin_three_zero :
+    (mulCayley {σ : Equiv.Perm (Fin 3) | σ.IsSwap}).adjSpectrum.count 0 = 4 := by
+  rw [adjSpectrum_mulCayley_isSwap_fin_three]
   simp
 
 /-- `-3` is a simple eigenvalue of the transposition Cayley graph of `Equiv.Perm (Fin 3)`. -/
-theorem eigenvalueMultiplicity_mulCayley_isSwap_fin_three_neg_three :
-    (mulCayley {σ : Equiv.Perm (Fin 3) | σ.IsSwap}).eigenvalueMultiplicity (-3) = 1 := by
-  rw [eigenvalueMultiplicity_def, spectrumMultiset_mulCayley_isSwap_fin_three]
+theorem count_adjSpectrum_mulCayley_isSwap_fin_three_neg_three :
+    (mulCayley {σ : Equiv.Perm (Fin 3) | σ.IsSwap}).adjSpectrum.count (-3) = 1 := by
+  rw [adjSpectrum_mulCayley_isSwap_fin_three]
   simp
   norm_num
 
-/-- The transposition Cayley graph of `Equiv.Perm (Fin 3)` is an integral graph. -/
-theorem isIntegral_mulCayley_isSwap_fin_three :
-    (mulCayley {σ : Equiv.Perm (Fin 3) | σ.IsSwap}).IsIntegral := by
-  refine isNormalCayleySet_isSwap_fin_three.isIntegral_mulCayley_of_complete_family
+/-- Every adjacency eigenvalue of the transposition Cayley graph of `Equiv.Perm (Fin 3)` is an
+integer. -/
+theorem exists_int_of_mem_adjSpectrum_mulCayley_isSwap_fin_three {θ : ℝ}
+    (hθ : θ ∈ (mulCayley {σ : Equiv.Perm (Fin 3) | σ.IsSwap}).adjSpectrum) :
+    ∃ k : ℤ, θ = (k : ℝ) := by
+  refine isNormalCayleySet_isSwap_fin_three.exists_int_of_mem_adjSpectrum_of_complete_family
     permThreeIrrepFamily pairwise_isEmpty_iso_permThreeIrrepFamily
-    card_conjClasses_perm_fin_three fun i ↦ ?_
+    card_conjClasses_perm_fin_three (fun i ↦ ?_) hθ
   obtain ⟨hev0, hev1, hev2⟩ := normalCayleyCharEigenvalue_permThreeIrrepFamily
   fin_cases i
   · exact ⟨3, by simpa using hev0⟩
@@ -1197,7 +1171,7 @@ eigenvalues `[3, 0, -3]`. -/
 theorem distinctEigenvalues_mulCayley_isSwap_fin_three :
     (mulCayley {σ : Equiv.Perm (Fin 3) | σ.IsSwap}).distinctEigenvalues = [3, 0, -3] := by
   refine distinctEigenvalues_eq_of_pairwise_gt _ (by simp) fun θ ↦ ?_
-  rw [spectrumMultiset_mulCayley_isSwap_fin_three]
+  rw [adjSpectrum_mulCayley_isSwap_fin_three]
   simp only [List.mem_cons, List.not_mem_nil, or_false, Multiset.mem_add, Multiset.mem_replicate,
     ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, one_ne_zero, true_and]
   rw [← or_assoc, or_right_comm]

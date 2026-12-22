@@ -71,6 +71,12 @@ bipartite list coloring under standard Lean axioms:
   `SimpleGraph.IsAcyclic.hasIndepTransversal_of_isListCoverGraph`,
   `SimpleGraph.alonKrivelevich_witness_cycleGraph_four`,
   `SimpleGraph.two_le_of_alonKrivelevichConjectureWith`.
+
+## References
+
+* Stijn Cambie, Penny Haxell, Ross J. Kang, Ronen Wdowinski, *A precise condition for
+  independent transversals in bipartite covers*, arXiv:2308.14778 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -101,7 +107,7 @@ theorem isChoosable_iff_forall_card_eq (G : SimpleGraph V) (k : ℕ) :
 
 private lemma degree_induce_le {G : SimpleGraph V} [Fintype V] [DecidableRel G.Adj]
     (S : Set V) [Fintype S] [DecidableRel (G.induce S).Adj] (v : S) :
-    (G.induce S).degree v ≤ G.degree v.1 := by
+    (G.induce S).degree v ≤ G.degree v.val := by
   classical
   rw [← (G.induce S).ncard_neighborSet, ← G.ncard_neighborSet]
   refine (Set.ncard_image_of_injective ((G.induce S).neighborSet v)
@@ -124,7 +130,7 @@ private lemma isChoosable_succ_of_forall_degree_le_aux :
         Nat.card_eq_fintype_card, hn] at hadd
       omega
     have hsub : ∀ x : ({v₀}ᶜ : Set V), (G.induce ({v₀}ᶜ : Set V)).degree x ≤ d :=
-      fun x ↦ (degree_induce_le ({v₀}ᶜ : Set V) x).trans (hdeg x.1)
+      fun x ↦ (degree_induce_le ({v₀}ᶜ : Set V) x).trans (hdeg x.val)
     exact isChoosable_succ_of_degree_le (hdeg v₀)
       (isChoosable_succ_of_forall_degree_le_aux m (G.induce ({v₀}ᶜ : Set V)) d hcard hsub)
 
@@ -165,11 +171,11 @@ theorem ncard_listCoverPartition (L₀ : V → Finset ℕ) (v : V) :
     (listCoverPartition L₀ v).ncard = (L₀ v).card := by
   let e : L₀ v ≃ listCoverPartition L₀ v :=
     { toFun := fun x ↦ ⟨⟨v, x⟩, mem_listCoverPartition.mpr rfl⟩
-      invFun := fun p ↦ ⟨(p.1.2 : ℕ), by
+      invFun := fun p ↦ ⟨(p.val.2 : ℕ), by
         rcases p with ⟨⟨u, x⟩, hu⟩
         have huv : u = v := mem_listCoverPartition.mp hu
         subst huv
-        exact x.2⟩
+        exact x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun p ↦ by
         rcases p with ⟨⟨u, x⟩, hu⟩
@@ -190,7 +196,7 @@ theorem maximalListCoverGraph_hasIndepTransversal_iff_isListColorable {G : Simpl
   · rintro ⟨f, hf_mem, hf_indep⟩
     refine ⟨fun v ↦ ((f v).2 : ℕ), fun v ↦ ?_, fun u v huv heq ↦ ?_⟩
     · have hv : (f v).1 = v := mem_listCoverPartition.mp (hf_mem v)
-      exact (congrArg (fun u ↦ ((f v).2 : ℕ) ∈ L₀ u) hv).mp (f v).2.2
+      exact (congrArg (fun u ↦ ((f v).2 : ℕ) ∈ L₀ u) hv).mp (f v).2.property
     · have hu : (f u).1 = u := mem_listCoverPartition.mp (hf_mem u)
       have hv : (f v).1 = v := mem_listCoverPartition.mp (hf_mem v)
       have huv' : G.Adj (f u).1 (f v).1 := by rwa [hu, hv]

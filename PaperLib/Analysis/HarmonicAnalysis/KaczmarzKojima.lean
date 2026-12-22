@@ -27,6 +27,11 @@ under the Weyl–Kaczmarz–Kojima logarithmic multiplier condition
   `AddCircle.kaczmarz_kojima_ae_tendsto_circlePartialSum`,
   `AddCircle.kaczmarz_kojima_ae_tendsto_rectPartialSum_of_finset_sum`: one-dimensional
   specializations and unconditional trigonometric-polynomial convergence corollary.
+
+## References
+
+* Ushangi Goginava, *A Critical-Scale Extension of Zhizhiashvili's Theorem for Rectangular
+  Fourier Series*, arXiv:2606.21637 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,7 +157,7 @@ private lemma tsum_norm_bPiece_sq_le (k : ℤ) :
 
 private lemma iSup_pow_two_of_monotone {f : ℕ → ℝ≥0∞} (hf : Monotone f) :
     (⨆ m : ℕ, f m) ^ 2 = ⨆ m : ℕ, f m ^ 2 := by
-  refine le_antisymm ?_ (iSup_le fun m ↦ pow_le_pow_left' (le_iSup f m) 2)
+  refine le_antisymm ?_ (iSup_le fun m ↦ pow_le_pow_left (le_iSup f m) 2)
   rw [sq, ENNReal.iSup_mul]; refine iSup_le fun m₁ ↦ ?_; rw [ENNReal.mul_iSup]
   exact iSup_le fun m₂ ↦ (mul_le_mul' (hf (le_max_left m₁ m₂)) (hf (le_max_right m₁ m₂))).trans_eq
     (sq _).symm |>.trans (le_iSup (fun m ↦ f m ^ 2) (max m₁ m₂))
@@ -315,7 +320,7 @@ private lemma exists_lintegral_iSup_fejerConv_sq_le :
     simp_rw [h1]; exact iSup_comm
   simp_rw [hS_eq, fun w ↦ iSup_pow_two_of_monotone fun _ _ hm ↦ hS_mono hm w]
   rw [lintegral_iSup (fun m ↦ (hS_meas m).pow_const 2)
-    (fun _ _ hm w ↦ pow_le_pow_left' (hS_mono hm w) 2)]
+    (fun _ _ hm w ↦ pow_le_pow_left (hS_mono hm w) 2)]
   refine iSup_le fun m ↦ (hbdd (hGm_meas m) (fun _ ↦ min_le_right _ _)).trans ?_
   gcongr with z; exact min_le_left _ _
 
@@ -408,9 +413,9 @@ private lemma sliceCesaro_finset_sum {T : ℝ} [Fact (0 < T)] {ι : Type*} [Fint
   have hcoeff (r : ℤ) :
       fourierCoeff (fun z : AddCircle T ↦ ∑ k ∈ s, d k * mFourier k (Function.update x ℓ z)) r =
         ∑ k ∈ s, α k * (if r = k ℓ then (1 : ℂ) else 0) := by
-    rw [hfun, congr_fun (fourierCoeff.sum s _ hint) r, Finset.sum_apply]
+    rw [hfun, congr_fun (fourierCoeff_sum s _ hint) r, Finset.sum_apply]
     exact Finset.sum_congr rfl fun k _ ↦
-      by rw [fourierCoeff.const_mul, fourierCoeff_fourier, Pi.single_apply]
+      by rw [fourierCoeff_const_mul, fourierCoeff_fourier, Pi.single_apply]
   simp_rw [hcoeff, smul_eq_mul, Finset.mul_sum]; rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   have hcongr : (∑ r ∈ Finset.Ioo (-((2 ^ m : ℕ) : ℤ)) (2 ^ m : ℕ),
@@ -593,14 +598,14 @@ private lemma ofReal_prod_nonneg {α : Type*} (s : Finset α) (f : α → ℝ) (
 
 private def coeffJK {ι : Type*} (J K : Finset ι) (c : (ι → ℤ) → ℂ)
     (s_J : {j // j ∈ J} → ℕ) (s_K : {j // j ∈ K} → ℕ) (k : ι → ℤ) : ℂ :=
-  (∏ j : {j // j ∈ J}, dyadShell (s_J j) (k j.1)) *
-    (∏ j : {j // j ∈ K}, bPiece (s_K j) (k j.1)) * c k
+  (∏ j : {j // j ∈ J}, dyadShell (s_J j) (k j.val)) *
+    (∏ j : {j // j ∈ K}, bPiece (s_K j) (k j.val)) * c k
 
 private def innerTrig {T : ℝ} {ι : Type*} [Fintype ι] (J K : Finset ι) (s : Finset (ι → ℤ))
     (c : (ι → ℤ) → ℂ) (s_J : {j // j ∈ J} → ℕ) (s_K : {j // j ∈ K} → ℕ)
     (n_J : {j // j ∈ J} → ℕ) (y : ι → AddCircle T) : ℂ :=
-  ∑ k ∈ s, (∏ j : {j // j ∈ J}, rPiece (s_J j) (n_J j) (k j.1)) *
-    (∏ j : {j // j ∈ K}, bPiece (s_K j) (k j.1)) * c k * mFourier k y
+  ∑ k ∈ s, (∏ j : {j // j ∈ J}, rPiece (s_J j) (n_J j) (k j.val)) *
+    (∏ j : {j // j ∈ K}, bPiece (s_K j) (k j.val)) * c k * mFourier k y
 
 private def innerTrigMax {T : ℝ} {ι : Type*} [Fintype ι] (J K : Finset ι) (s : Finset (ι → ℤ))
     (c : (ι → ℤ) → ℂ) (s_J : {j // j ∈ J} → ℕ) (s_K : {j // j ∈ K} → ℕ)
@@ -615,8 +620,8 @@ private lemma measurable_innerTrigMax {T : ℝ} {ι : Type*} [Fintype ι]
   classical
   refine Measurable.biSup _ (rectNatBox _).countable_toSet fun n_J _ ↦ ?_
   rw [show innerTrig (T := T) J K s c s_J s_K n_J = fun y ↦
-      ∑ k ∈ s, (∏ j : {j // j ∈ J}, rPiece (s_J j) (n_J j) (k j.1)) *
-        (∏ j : {j // j ∈ K}, bPiece (s_K j) (k j.1)) * c k * mFourier k y from rfl]
+      ∑ k ∈ s, (∏ j : {j // j ∈ J}, rPiece (s_J j) (n_J j) (k j.val)) *
+        (∏ j : {j // j ∈ K}, bPiece (s_K j) (k j.val)) * c k * mFourier k y from rfl]
   exact (by fun_prop : Continuous _).measurable.eNorm
 
 private lemma lintegral_iSup_sq_le_tsum {T : ℝ} [Fact (0 < T)] {ι α : Type*} [Fintype ι]
@@ -631,22 +636,22 @@ private lemma mFourier_piEquivPiSubtypeProd {T : ℝ} {ι : Type*} [Fintype ι] 
     (y_rest : {j // j ∉ J} → AddCircle T) :
     mFourier (T := T) k ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι ↦ AddCircle T)
         (· ∈ J)).symm (z_J, y_rest)) =
-      (∏ j : {j // j ∉ J}, fourier (k j.1) (y_rest j)) *
-        mFourier (T := T) (ι := {j // j ∈ J}) (fun j ↦ k j.1) z_J := by
+      (∏ j : {j // j ∉ J}, fourier (k j.val) (y_rest j)) *
+        mFourier (T := T) (ι := {j // j ∈ J}) (fun j ↦ k j.val) z_J := by
   let eJ := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι ↦ AddCircle T) (fun j ↦ j ∈ J)
   have heJ_symm (i : ι) :
       eJ.symm (z_J, y_rest) i = if h : i ∈ J then z_J ⟨i, h⟩ else y_rest ⟨i, h⟩ := rfl
   rw [mFourier_apply, mFourier_apply, ← Finset.prod_filter_mul_prod_filter_not (p := fun j ↦ j ∈ J),
     show (∏ i ∈ Finset.univ.filter (fun j ↦ j ∈ J), fourier (k i) (eJ.symm (z_J, y_rest) i)) =
-      ∏ j : {j // j ∈ J}, fourier (k j.1) (z_J j) from by
+      ∏ j : {j // j ∈ J}, fourier (k j.val) (z_J j) from by
         rw [← Finset.prod_coe_sort (Finset.univ.filter (fun j ↦ j ∈ J))]
         exact Finset.prod_equiv (Equiv.subtypeEquivRight fun i ↦ by simp) (fun _ ↦ by simp)
-          fun i _ ↦ by simp [heJ_symm, (Finset.mem_filter.mp i.2).2]; rfl,
+          fun i _ ↦ by simp [heJ_symm, (Finset.mem_filter.mp i.property).2]; rfl,
     show (∏ i ∈ Finset.univ.filter (fun j ↦ j ∉ J), fourier (k i) (eJ.symm (z_J, y_rest) i)) =
-      ∏ j : {j // j ∉ J}, fourier (k j.1) (y_rest j) from by
+      ∏ j : {j // j ∉ J}, fourier (k j.val) (y_rest j) from by
         rw [← Finset.prod_coe_sort (Finset.univ.filter (fun j ↦ j ∉ J))]
         exact Finset.prod_equiv (Equiv.subtypeEquivRight fun i ↦ by simp) (fun _ ↦ by simp)
-          fun i _ ↦ by simp [heJ_symm, (Finset.mem_filter.mp i.2).2]; rfl, mul_comm]
+          fun i _ ↦ by simp [heJ_symm, (Finset.mem_filter.mp i.property).2]; rfl, mul_comm]
 
 private lemma rectPartialSum_innerTrig_eq {T : ℝ} [Fact (0 < T)] {ι : Type*} [Fintype ι]
     [DecidableEq ι] (J K : Finset ι) (s : Finset (ι → ℤ)) (c : (ι → ℤ) → ℂ)
@@ -661,38 +666,38 @@ private lemma rectPartialSum_innerTrig_eq {T : ℝ} [Fact (0 < T)] {ι : Type*} 
   have hfun_eq : (fun w : {j // j ∈ J} → AddCircle T ↦
         trigSum (T := T) s (coeffJK J K c s_J s_K) (eJ.symm (w, y_rest))) =
       fun w ↦ ∑ k ∈ s, (coeffJK J K c s_J s_K k *
-          ∏ j : {j // j ∉ J}, fourier (k j.1) (y_rest j)) *
-        mFourier (T := T) (ι := {j // j ∈ J}) (fun j ↦ k j.1) w := by
+          ∏ j : {j // j ∉ J}, fourier (k j.val) (y_rest j)) *
+        mFourier (T := T) (ι := {j // j ∈ J}) (fun j ↦ k j.val) w := by
     ext w; dsimp only [trigSum]
     exact Finset.sum_congr rfl fun k _ ↦ by rw [mFourier_piEquivPiSubtypeProd]; ring
   rw [rectPartialSum_apply, hfun_eq]
   simp_rw [mFourierCoeff_finset_sum, smul_eq_mul, Finset.mul_sum]; rw [Finset.sum_comm]
   dsimp only [innerTrig]; refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [show (∑ m ∈ rectBox n_J, mFourier m z_J * ((coeffJK J K c s_J s_K k *
-        ∏ j : {j // j ∉ J}, fourier (k j.1) (y_rest j)) *
-        if m = (fun j : {j // j ∈ J} ↦ k j.1) then (1 : ℂ) else 0)) =
-      ∑ m ∈ rectBox n_J, if m = (fun j : {j // j ∈ J} ↦ k j.1) then
-        (coeffJK J K c s_J s_K k * ∏ j : {j // j ∉ J}, fourier (k j.1) (y_rest j)) *
+        ∏ j : {j // j ∉ J}, fourier (k j.val) (y_rest j)) *
+        if m = (fun j : {j // j ∈ J} ↦ k j.val) then (1 : ℂ) else 0)) =
+      ∑ m ∈ rectBox n_J, if m = (fun j : {j // j ∈ J} ↦ k j.val) then
+        (coeffJK J K c s_J s_K k * ∏ j : {j // j ∉ J}, fourier (k j.val) (y_rest j)) *
           mFourier m z_J else 0 from Finset.sum_congr rfl fun m _ ↦ by split_ifs <;> ring,
     Finset.sum_ite_eq']
   have hnj (j : {j // j ∈ J}) : n_J j < 2 ^ (s_J j + 1) - 1 := by
     have := (mem_rectNatBox_iff _ n_J).mp hn_J j
     have := Nat.pow_le_pow_right Nat.zero_lt_two (Nat.succ_pos (s_J j)); omega
-  by_cases hmem : (fun j : {j // j ∈ J} ↦ k j.1) ∈ rectBox n_J
+  by_cases hmem : (fun j : {j // j ∈ J} ↦ k j.val) ∈ rectBox n_J
   · rw [ite_eq_left_iff.mpr fun h ↦ absurd hmem h, mFourier_piEquivPiSubtypeProd]
     dsimp only [coeffJK]
-    rw [show (∏ j : {j // j ∈ J}, dyadShell (s_J j) (k j.1)) =
-        ∏ j : {j // j ∈ J}, rPiece (s_J j) (n_J j) (k j.1) from
+    rw [show (∏ j : {j // j ∈ J}, dyadShell (s_J j) (k j.val)) =
+        ∏ j : {j // j ∈ J}, rPiece (s_J j) (n_J j) (k j.val) from
       Finset.prod_congr rfl fun j _ ↦ by
-        have hkj : (k j.1).natAbs ≤ n_J j := by have := (mem_rectBox_iff n_J _).mp hmem j; omega
+        have hkj : (k j.val).natAbs ≤ n_J j := by have := (mem_rectBox_iff n_J _).mp hmem j; omega
         rw [rPiece_eq_ite_mul_dyadShell (hnj j), ite_eq_left_iff.mpr fun h ↦ absurd hkj h, one_mul]]
     ring
   · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hmem]
-    have hex : ∃ j : {j // j ∈ J}, ¬ (k j.1).natAbs ≤ n_J j := by
+    have hex : ∃ j : {j // j ∈ J}, ¬ (k j.val).natAbs ≤ n_J j := by
       by_contra hall; push Not at hall
       exact hmem ((mem_rectBox_iff n_J _).mpr fun j ↦ by have := hall j; omega)
     obtain ⟨j, hj⟩ := hex
-    rw [Finset.prod_eq_zero (f := fun i : {i // i ∈ J} ↦ rPiece (s_J i) (n_J i) (k i.1))
+    rw [Finset.prod_eq_zero (f := fun i : {i // i ∈ J} ↦ rPiece (s_J i) (n_J i) (k i.val))
       (Finset.mem_univ j) (by rw [rPiece_eq_ite_mul_dyadShell (hnj j),
         ite_eq_right_iff.mpr fun h ↦ absurd h hj, zero_mul])]; simp
 
@@ -709,8 +714,8 @@ private lemma lintegral_innerTrigMax_sq_le {T : ℝ} [Fact (0 < T)] {ι : Type u
       (cKSP : ℝ≥0∞) ^ Fintype.card ι *
         ∑ k ∈ s, ENNReal.ofReal (‖c k‖ ^ 2) *
           (∏ j : {j // j ∈ J}, ENNReal.ofReal
-            (Real.log ((2 ^ (s_J j + 1) : ℝ) + 2) * ‖dyadShell (s_J j) (k j.1)‖ ^ 2)) *
-          (∏ j : {j // j ∈ K}, ENNReal.ofReal (‖bPiece (s_K j) (k j.1)‖ ^ 2)) := by
+            (Real.log ((2 ^ (s_J j + 1) : ℝ) + 2) * ‖dyadShell (s_J j) (k j.val)‖ ^ 2)) *
+          (∏ j : {j // j ∈ K}, ENNReal.ofReal (‖bPiece (s_K j) (k j.val)‖ ^ 2)) := by
   classical
   let κ := {j // j ∈ J}; let κ' := {j // j ∈ K}
   let eJ := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι ↦ AddCircle T) (fun j ↦ j ∈ J)
@@ -751,7 +756,7 @@ private lemma lintegral_innerTrigMax_sq_le {T : ℝ} [Fact (0 < T)] {ι : Type u
         innerTrigMax (T := T) J K s c s_J s_K (eJ.symm (z_J, y_rest)) ^ 2 ≤
           ENNReal.ofReal L_J * (⨆ n_J ∈ rectNatBox M_J, ‖rectPartialSum n_J Fy z_J‖ₑ /
             ENNReal.ofReal (∏ j : κ, Real.sqrt (Real.log ((n_J j : ℝ) + 2)))) ^ 2 := by
-      rw [← hW_sq, ← mul_pow]; refine pow_le_pow_left' ?_ 2
+      rw [← hW_sq, ← mul_pow]; refine pow_le_pow_left ?_ 2
       dsimp only [innerTrigMax]; simp_rw [ENNReal.mul_iSup]
       refine iSup₂_le fun n_J hn_J ↦ le_iSup₂_of_le n_J hn_J ?_
       have hrect_eq := rectPartialSum_innerTrig_eq (T := T) J K s c s_J s_K hn_J z_J y_rest
@@ -783,14 +788,14 @@ private lemma lintegral_innerTrigMax_sq_le {T : ℝ} [Fact (0 < T)] {ι : Type u
       ENNReal.ofReal (L_J * ∑ k ∈ s, ‖coeffJK J K c s_J s_K k‖ ^ 2) =
         ∑ k ∈ s, ENNReal.ofReal (‖c k‖ ^ 2) *
           (∏ j : κ, ENNReal.ofReal
-            (Real.log ((2 ^ (s_J j + 1) : ℝ) + 2) * ‖dyadShell (s_J j) (k j.1)‖ ^ 2)) *
-          (∏ j : κ', ENNReal.ofReal (‖bPiece (s_K j) (k j.1)‖ ^ 2)) := by
+            (Real.log ((2 ^ (s_J j + 1) : ℝ) + 2) * ‖dyadShell (s_J j) (k j.val)‖ ^ 2)) *
+          (∏ j : κ', ENNReal.ofReal (‖bPiece (s_K j) (k j.val)‖ ^ 2)) := by
     rw [Finset.mul_sum, ENNReal.ofReal_sum_of_nonneg fun k _ ↦
       mul_nonneg (Finset.prod_nonneg fun j _ ↦ hlog_j j) (sq_nonneg _)]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     have hcoeff_sq : L_J * ‖coeffJK J K c s_J s_K k‖ ^ 2 =
-        (∏ j : κ, Real.log ((2 ^ (s_J j + 1) : ℝ) + 2) * ‖dyadShell (s_J j) (k j.1)‖ ^ 2) *
-          (∏ j : κ', ‖bPiece (s_K j) (k j.1)‖ ^ 2) * ‖c k‖ ^ 2 := by
+        (∏ j : κ, Real.log ((2 ^ (s_J j + 1) : ℝ) + 2) * ‖dyadShell (s_J j) (k j.val)‖ ^ 2) *
+          (∏ j : κ', ‖bPiece (s_K j) (k j.val)‖ ^ 2) * ‖c k‖ ^ 2 := by
       dsimp only [L_J, coeffJK]
       rw [norm_mul, norm_mul, norm_prod, norm_prod, mul_pow, mul_pow, ← Finset.prod_pow,
         ← Finset.prod_pow, ← mul_assoc (∏ j : κ, _), ← mul_assoc (∏ j : κ, _),
@@ -862,8 +867,8 @@ private lemma tsum_dyadShell_bPiece_le {ι : Type*} [Fintype ι] (J K : Finset �
     (c : (ι → ℤ) → ℂ) (k : ι → ℤ) :
     (∑' p : ({j // j ∈ J} → ℕ) × ({j // j ∈ K} → ℕ), ENNReal.ofReal (‖c k‖ ^ 2) *
         (∏ j : {j // j ∈ J}, ENNReal.ofReal
-          (Real.log ((2 ^ (p.1 j + 1) : ℝ) + 2) * ‖dyadShell (p.1 j) (k j.1)‖ ^ 2)) *
-        (∏ j : {j // j ∈ K}, ENNReal.ofReal (‖bPiece (p.2 j) (k j.1)‖ ^ 2))) ≤
+          (Real.log ((2 ^ (p.1 j + 1) : ℝ) + 2) * ‖dyadShell (p.1 j) (k j.val)‖ ^ 2)) *
+        (∏ j : {j // j ∈ K}, ENNReal.ofReal (‖bPiece (p.2 j) (k j.val)‖ ^ 2))) ≤
       ((2 : ℝ≥0∞) * cLog2Inv * (4 / 3 : ℝ≥0∞)) ^ Fintype.card ι *
         ENNReal.ofReal (‖c k‖ ^ 2 * ∏ j : ι, Real.log (|(k j : ℝ)| + 2)) := by
   classical
@@ -872,41 +877,41 @@ private lemma tsum_dyadShell_bPiece_le {ι : Type*} [Fintype ι] (J K : Finset �
   have hfactor :
       (∑' p : (κ → ℕ) × (κ' → ℕ), ENNReal.ofReal (‖c k‖ ^ 2) *
           (∏ j : κ, ENNReal.ofReal
-            (Real.log ((2 ^ (p.1 j + 1) : ℝ) + 2) * ‖dyadShell (p.1 j) (k j.1)‖ ^ 2)) *
-          (∏ j : κ', ENNReal.ofReal (‖bPiece (p.2 j) (k j.1)‖ ^ 2))) =
+            (Real.log ((2 ^ (p.1 j + 1) : ℝ) + 2) * ‖dyadShell (p.1 j) (k j.val)‖ ^ 2)) *
+          (∏ j : κ', ENNReal.ofReal (‖bPiece (p.2 j) (k j.val)‖ ^ 2))) =
         ENNReal.ofReal (‖c k‖ ^ 2) *
           (∑' s_J : κ → ℕ, ∏ j : κ, ENNReal.ofReal
-            (Real.log ((2 ^ (s_J j + 1) : ℝ) + 2) * ‖dyadShell (s_J j) (k j.1)‖ ^ 2)) *
-          (∑' s_K : κ' → ℕ, ∏ j : κ', ENNReal.ofReal (‖bPiece (s_K j) (k j.1)‖ ^ 2)) := by
+            (Real.log ((2 ^ (s_J j + 1) : ℝ) + 2) * ‖dyadShell (s_J j) (k j.val)‖ ^ 2)) *
+          (∑' s_K : κ' → ℕ, ∏ j : κ', ENNReal.ofReal (‖bPiece (s_K j) (k j.val)‖ ^ 2)) := by
     rw [tsum_prod']; simp_rw [ENNReal.tsum_mul_left, ENNReal.tsum_mul_right, ENNReal.tsum_mul_left]
-  have hK_tsum : (∑' s_K : κ' → ℕ, ∏ j : κ', ENNReal.ofReal (‖bPiece (s_K j) (k j.1)‖ ^ 2)) ≤
+  have hK_tsum : (∑' s_K : κ' → ℕ, ∏ j : κ', ENNReal.ofReal (‖bPiece (s_K j) (k j.val)‖ ^ 2)) ≤
       (4 / 3 : ℝ≥0∞) ^ Fintype.card ι := by
     have h143 : (1 : ℝ≥0∞) ≤ 4 / 3 := by
       rw [ENNReal.le_div_iff_mul_le (by norm_num) (by norm_num)]; norm_num
-    calc _ ≤ ∏ j : κ', ∑' m : ℕ, ENNReal.ofReal (‖bPiece m (k j.1)‖ ^ 2) :=
-          tsum_prod_le_prod_tsum fun (j : κ') (m : ℕ) ↦ ENNReal.ofReal (‖bPiece m (k j.1)‖ ^ 2)
+    calc _ ≤ ∏ j : κ', ∑' m : ℕ, ENNReal.ofReal (‖bPiece m (k j.val)‖ ^ 2) :=
+          tsum_prod_le_prod_tsum fun (j : κ') (m : ℕ) ↦ ENNReal.ofReal (‖bPiece m (k j.val)‖ ^ 2)
       _ ≤ ∏ _j : κ', (4 / 3 : ℝ≥0∞) :=
-          Finset.prod_le_prod₀ (fun _ _ ↦ zero_le) fun j _ ↦ tsum_norm_bPiece_sq_le (k j.1)
+          Finset.prod_le_prod₀ (fun _ _ ↦ zero_le) fun j _ ↦ tsum_norm_bPiece_sq_le (k j.val)
       _ ≤ (4 / 3 : ℝ≥0∞) ^ Fintype.card ι := by
           rw [Finset.prod_const, Finset.card_univ]
           exact pow_le_pow_right₀ h143 (Fintype.card_subtype_le _)
-  let s_J0 : κ → ℕ := fun j ↦ Nat.log 2 (k j.1).natAbs
+  let s_J0 : κ → ℕ := fun j ↦ Nat.log 2 (k j.val).natAbs
   have hc1 : (1 : ℝ≥0∞) ≤ cLog2Inv := by exact_mod_cast (le_max_left 1 _ : (1 : ℝ≥0) ≤ cLog2Inv)
   have hsingle : (∑' s_J : κ → ℕ, ∏ j : κ, ENNReal.ofReal
-        (Real.log ((2 ^ (s_J j + 1) : ℝ) + 2) * ‖dyadShell (s_J j) (k j.1)‖ ^ 2)) =
+        (Real.log ((2 ^ (s_J j + 1) : ℝ) + 2) * ‖dyadShell (s_J j) (k j.val)‖ ^ 2)) =
       ∏ j : κ, ENNReal.ofReal
-        (Real.log ((2 ^ (s_J0 j + 1) : ℝ) + 2) * ‖dyadShell (s_J0 j) (k j.1)‖ ^ 2) := by
+        (Real.log ((2 ^ (s_J0 j + 1) : ℝ) + 2) * ‖dyadShell (s_J0 j) (k j.val)‖ ^ 2) := by
     refine tsum_eq_single s_J0 fun s_J hs_J ↦ ?_; obtain ⟨j, hj⟩ := Function.ne_iff.mp hs_J
     exact Finset.prod_eq_zero (Finset.mem_univ j) (by rw [dyadShell_eq_zero_of_ne_log hj]; simp)
   have hfac_le (j : κ) : ENNReal.ofReal
-      (Real.log ((2 ^ (s_J0 j + 1) : ℝ) + 2) * ‖dyadShell (s_J0 j) (k j.1)‖ ^ 2) ≤
-      (2 : ℝ≥0∞) * L j.1 := by
+      (Real.log ((2 ^ (s_J0 j + 1) : ℝ) + 2) * ‖dyadShell (s_J0 j) (k j.val)‖ ^ 2) ≤
+      (2 : ℝ≥0∞) * L j.val := by
     rw [← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_mul (by norm_num)]
     refine ENNReal.ofReal_le_ofReal ?_; dsimp only [dyadShell]; split_ifs with h
     · simpa using log_two_pow_succ_add_two_le h.1
     · rw [norm_zero, zero_pow two_ne_zero, mul_zero]
       exact mul_nonneg (by norm_num) (log_abs_add_two_nonneg _)
-  have hJ_compl : (∏ j : κ, L j.1) ≤ (cLog2Inv : ℝ≥0∞) ^ Fintype.card ι * ∏ j : ι, L j :=
+  have hJ_compl : (∏ j : κ, L j.val) ≤ (cLog2Inv : ℝ≥0∞) ^ Fintype.card ι * ∏ j : ι, L j :=
     calc _ = ∏ j ∈ J, L j := Finset.prod_coe_sort J _
       _ ≤ (∏ j ∈ J, (cLog2Inv : ℝ≥0∞) * L j) * (∏ j ∈ Jᶜ, (cLog2Inv : ℝ≥0∞) * L j) :=
           (mul_one _).symm.trans_le (mul_le_mul'
@@ -915,12 +920,12 @@ private lemma tsum_dyadShell_bPiece_le {ι : Type*} [Fintype ι] (J K : Finset �
       _ = ∏ j : ι, (cLog2Inv : ℝ≥0∞) * L j := Finset.prod_mul_prod_compl J _
       _ = _ := by rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]
   have hJ_tsum : (∑' s_J : κ → ℕ, ∏ j : κ, ENNReal.ofReal
-        (Real.log ((2 ^ (s_J j + 1) : ℝ) + 2) * ‖dyadShell (s_J j) (k j.1)‖ ^ 2)) ≤
+        (Real.log ((2 ^ (s_J j + 1) : ℝ) + 2) * ‖dyadShell (s_J j) (k j.val)‖ ^ 2)) ≤
       ((2 : ℝ≥0∞) * cLog2Inv) ^ Fintype.card ι * ∏ j : ι, L j :=
     calc _ = ∏ j : κ, ENNReal.ofReal
-            (Real.log ((2 ^ (s_J0 j + 1) : ℝ) + 2) * ‖dyadShell (s_J0 j) (k j.1)‖ ^ 2) := hsingle
-      _ ≤ ∏ j : κ, (2 : ℝ≥0∞) * L j.1 := by gcongr with j _; exact hfac_le j
-      _ = (2 : ℝ≥0∞) ^ Fintype.card κ * ∏ j : κ, L j.1 := by
+            (Real.log ((2 ^ (s_J0 j + 1) : ℝ) + 2) * ‖dyadShell (s_J0 j) (k j.val)‖ ^ 2) := hsingle
+      _ ≤ ∏ j : κ, (2 : ℝ≥0∞) * L j.val := by gcongr with j _; exact hfac_le j
+      _ = (2 : ℝ≥0∞) ^ Fintype.card κ * ∏ j : κ, L j.val := by
           rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]
       _ ≤ (2 : ℝ≥0∞) ^ Fintype.card ι * ((cLog2Inv : ℝ≥0∞) ^ Fintype.card ι * ∏ j : ι, L j) :=
           mul_le_mul' (pow_le_pow_right₀ (by norm_num) (Fintype.card_subtype_le _)) hJ_compl
@@ -938,8 +943,8 @@ private def phiTermWeight {ι : Type*} (J K : Finset ι) (c : (ι → ℤ) → �
     (k : ι → ℤ) (p : ({j // j ∈ J} → ℕ) × ({j // j ∈ K} → ℕ)) : ℝ≥0∞ :=
   ENNReal.ofReal (‖c k‖ ^ 2) *
     (∏ j : {j // j ∈ J}, ENNReal.ofReal
-      (Real.log ((2 ^ (p.1 j + 1) : ℝ) + 2) * ‖dyadShell (p.1 j) (k j.1)‖ ^ 2)) *
-    (∏ j : {j // j ∈ K}, ENNReal.ofReal (‖bPiece (p.2 j) (k j.1)‖ ^ 2))
+      (Real.log ((2 ^ (p.1 j + 1) : ℝ) + 2) * ‖dyadShell (p.1 j) (k j.val)‖ ^ 2)) *
+    (∏ j : {j // j ∈ K}, ENNReal.ofReal (‖bPiece (p.2 j) (k j.val)‖ ^ 2))
 
 private lemma phiTerm_le_foldr_fejerMaxCoord {T : ℝ} [Fact (0 < T)] {ι : Type*} [Fintype ι]
     [DecidableEq ι] (φ : ι → Fin 3) (s : Finset (ι → ℤ)) (c : (ι → ℤ) → ℂ)
@@ -954,14 +959,14 @@ private lemma phiTerm_le_foldr_fejerMaxCoord {T : ℝ} [Fact (0 < T)] {ι : Type
           innerTrigMax (T := T) J K s c p.1 p.2 y) x := by
   intro L K J; let κ := {j // j ∈ J}; let κ' := {j // j ∈ K}
   let σ := fun j ↦ Nat.log 2 (n j + 1)
-  let s_J : κ → ℕ := fun j ↦ σ j.1; let s_K : κ' → ℕ := fun j ↦ σ j.1
-  let n_J : κ → ℕ := fun j ↦ n j.1
+  let s_J : κ → ℕ := fun j ↦ σ j.val; let s_K : κ' → ℕ := fun j ↦ σ j.val
+  let n_J : κ → ℕ := fun j ↦ n j.val
   have hn_J : n_J ∈ rectNatBox (fun j : κ ↦ 2 ^ (s_J j + 1) - 2) := by
     rw [mem_rectNatBox_iff]; intro j
-    have := Nat.lt_pow_succ_log_self one_lt_two (n j.1 + 1)
-    change n j.1 ≤ 2 ^ (Nat.log 2 (n j.1 + 1) + 1) - 2; omega
+    have := Nat.lt_pow_succ_log_self one_lt_two (n j.val + 1)
+    change n j.val ≤ 2 ^ (Nat.log 2 (n j.val + 1) + 1) - 2; omega
   let d : (ι → ℤ) → ℂ := fun k ↦
-    (∏ j : κ, rPiece (s_J j) (n_J j) (k j.1)) * (∏ j : κ', bPiece (s_K j) (k j.1)) * c k
+    (∏ j : κ, rPiece (s_J j) (n_J j) (k j.val)) * (∏ j : κ', bPiece (s_K j) (k j.val)) * c k
   have hphi_eq :
       (∑ k ∈ s, (∏ j : ι, piece (φ j) (σ j) (n j) (k j)) * c k * mFourier k x) =
         iterSliceCesaro (T := T) L.toList σ (fun y ↦ ∑ k ∈ s, d k * mFourier k y) x := by
@@ -1048,7 +1053,7 @@ private lemma exists_lintegral_iSup_phiTerm_sq_le (ι : Type*) [Fintype ι] :
     lintegral_iSup_sq_le_tsum (fun p : (κ → ℕ) × (κ' → ℕ) ↦ innerTrigMax (T := T) J K s c p.1 p.2)
       fun p ↦ measurable_innerTrigMax J K s c p.1 p.2
   have hFej_le : (cFej : ℝ≥0∞) ^ L.card ≤ (max 1 cFej : ℝ≥0∞) ^ Fintype.card ι :=
-    (pow_le_pow_left' (by exact_mod_cast le_max_right 1 cFej) L.card).trans
+    (pow_le_pow_left (by exact_mod_cast le_max_right 1 cFej) L.card).trans
       (pow_le_pow_right₀ (by exact_mod_cast le_max_left 1 cFej) (Finset.card_le_univ L))
   have hKSP_tsum := phiTerm_ksp_tsum_le (T := T) J K s c cKSP hcKSP1 hcKSP
   calc ∫⁻ x : ι → AddCircle T,
@@ -1056,7 +1061,7 @@ private lemma exists_lintegral_iSup_phiTerm_sq_le (ι : Type*) [Fintype ι] :
             (∏ j : ι, piece (φ j) (Nat.log 2 (n j + 1)) (n j) (k j)) *
               c k * mFourier k x‖ₑ) ^ 2 ∂(haarTorus T ι)
       ≤ ∫⁻ x, (L.toList.foldr fejerMaxCoord g x) ^ 2 ∂(haarTorus T ι) :=
-          lintegral_mono fun x ↦ pow_le_pow_left'
+          lintegral_mono fun x ↦ pow_le_pow_left
             (iSup_le fun n ↦ phiTerm_le_foldr_fejerMaxCoord φ s c n x) 2
     _ ≤ (cFej : ℝ≥0∞) ^ L.card * ∫⁻ y, g y ^ 2 ∂(haarTorus T ι) := hfold_bd
     _ ≤ (max 1 cFej : ℝ≥0∞) ^ Fintype.card ι * ∑' p : (κ → ℕ) × (κ' → ℕ),
@@ -1115,7 +1120,7 @@ private lemma exists_lintegral_iSup_trigSum_sq_le (ι : Type*) [Fintype ι] :
         ∑ φ : ι → Fin 3, ⨆ n : ι → ℕ, ‖phiSum φ n x‖ₑ := iSup_le fun n ↦ by
       rw [hdecomp n x]; exact (eNorm_sum_le _ _).trans
         (Finset.sum_le_sum fun φ _ ↦ le_iSup (fun m ↦ ‖phiSum φ m x‖ₑ) n)
-    calc _ ≤ (∑ φ : ι → Fin 3, ⨆ n : ι → ℕ, ‖phiSum φ n x‖ₑ) ^ 2 := pow_le_pow_left' h1 2
+    calc _ ≤ (∑ φ : ι → Fin 3, ⨆ n : ι → ℕ, ‖phiSum φ n x‖ₑ) ^ 2 := pow_le_pow_left h1 2
       _ ≤ ((Finset.univ : Finset (ι → Fin 3)).card : ℝ≥0∞) *
             ∑ φ : ι → Fin 3, (⨆ n : ι → ℕ, ‖phiSum φ n x‖ₑ) ^ 2 :=
             finset_sum_sq_le_card_mul_sum_sq _ _
@@ -1188,7 +1193,7 @@ theorem exists_lintegral_iSup_rectPartialSum_sq_le_tsum_prod_log
     have hP_eq : P_R = rectPartialSum (fun _ : ι ↦ R) f := by
       ext x; simp [P_R, trigSum, rectPartialSum_apply, smul_eq_mul, mul_comm]
     have hpt (x : ι → AddCircle T) : S R x ^ 2 ≤ (⨆ n : ι → ℕ, ‖rectPartialSum n P_R x‖ₑ) ^ 2 := by
-      refine pow_le_pow_left' (iSup₂_le fun n hn ↦ ?_) 2
+      refine pow_le_pow_left (iSup₂_le fun n hn ↦ ?_) 2
       have hrect_eq : rectPartialSum n P_R x = rectPartialSum n f x := by
         rw [hP_eq, rectPartialSum_rectPartialSum]
         congr 1; ext j; exact min_eq_left ((mem_rectNatBox_iff _ _).mp hn j)
@@ -1198,7 +1203,7 @@ theorem exists_lintegral_iSup_rectPartialSum_sq_le_tsum_prod_log
     exact (lintegral_mono hpt).trans
       ((hC (T := T) (rectBox fun _ : ι ↦ R) (mFourierCoeff f)).trans (by gcongr))
   simp_rw [hiSup_eq]
-  rw [lintegral_iSup hS_meas fun _ _ hR x ↦ pow_le_pow_left' (hS_base hR x) 2]; exact iSup_le hR_bd
+  rw [lintegral_iSup hS_meas fun _ _ hR x ↦ pow_le_pow_left (hS_base hR x) 2]; exact iSup_le hR_bd
 
 /-- **Kaczmarz–Kojima almost-everywhere Pringsheim convergence theorem**: if
 `f ∈ L²(haarTorus T ι)` satisfies the logarithmic Fourier weight summability condition
@@ -1310,7 +1315,7 @@ theorem kaczmarz_kojima_ae_tendsto_rectPartialSum
         _ ≤ ∫⁻ x in {x | (t : ℝ≥0∞) < M_R R x}, M_R R x ^ 2 ∂(haarTorus T ι) := by
               rw [← setLIntegral_const]
               exact setLIntegral_mono' (measurableSet_lt measurable_const (hM_meas R))
-                fun x hx ↦ pow_le_pow_left' (le_of_lt hx) 2
+                fun x hx ↦ pow_le_pow_left (le_of_lt hx) 2
         _ ≤ ∫⁻ x, M_R R x ^ 2 ∂(haarTorus T ι) := setLIntegral_le_lintegral _ _
         _ ≤ ∫⁻ x, 2 * ((⨆ n : ι → ℕ, ‖rectPartialSum n (f₀ - P R) x‖ₑ) ^ 2 +
               ‖f₀ x - P R x‖ₑ ^ 2) ∂(haarTorus T ι) := lintegral_mono hM_sq

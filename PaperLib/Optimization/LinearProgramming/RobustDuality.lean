@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Vec
 public import PaperLib.Optimization.IntegerProgramming.Basic
 
 /-!

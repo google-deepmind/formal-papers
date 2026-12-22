@@ -34,6 +34,11 @@ witnesses separating ordinary cusps from regular curves.
 * `Dynamics.isOrdinaryCuspAt_semiCubical`, `Dynamics.isProjectiveOrdinaryCuspAt_semiCubical`,
   `Dynamics.not_isOrdinaryCuspAt_of_deriv_ne_zero`, `Dynamics.not_isOrdinaryCuspAt_line`,
   `Dynamics.not_isProjectiveOrdinaryCuspAt_line`.
+
+## References
+
+* Gil Bor, Mark Spivakovsky, Serge Tabachnikov, *Cusps of caustics by reflection in ellipses*,
+  arXiv:2406.11074 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -85,6 +85,8 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   **10**, Heldermann Verlag, Lemgo, 1995, ISBN 3-88538-010-2.
 - H. Federer, *Geometric Measure Theory*, Springer-Verlag, Berlin, 1996,
   doi:10.1007/978-3-642-62010-2.
+* Enhui Shi, Hui Xu, *A dynamical argument for a Ramsey property*, arXiv:2104.02358 (2021)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -257,7 +259,7 @@ theorem hasLargeInductiveDimensionLT_of_hausdorffMeasure_univ_eq_zero {X : Type*
       rw [hV_open.frontier_eq] at hyfr
       exact mem_singleton_iff.mpr (le_antisymm (hclV_le hyfr.1) (not_lt.mp hyfr.2))
     have hfr_null : μH[(k : ℝ)] (univ : Set (frontier V)) = 0 := by
-      rw [← isometry_subtype_coe.hausdorffMeasure_image (Or.inl (Nat.cast_nonneg k)) univ,
+      rw [← isometry_subtypeVal.hausdorffMeasure_image (Or.inl (Nat.cast_nonneg k)) univ,
         image_univ, Subtype.range_coe]
       exact le_antisymm ((measure_mono hfr_sub).trans_eq ht_null) zero_le
     exact ⟨V, hV_open, hAV, hclV_W, ih hfr_null⟩
@@ -409,22 +411,22 @@ section InfiniteCubesAndTori
 /-- Canonical homeomorphism between the coordinatewise unit cube `Fin k → Icc (0 : ℝ) 1` and the
 order-interval unit cube `Icc (0 : Fin k → ℝ) 1`. -/
 @[expose] def finPiIccHomeomorph (k : ℕ) : (Fin k → Icc (0 : ℝ) 1) ≃ₜ Icc (0 : Fin k → ℝ) 1 where
-  toFun x := ⟨fun j ↦ (x j).1, fun j ↦ (x j).2.1, fun j ↦ (x j).2.2⟩
-  invFun y j := ⟨y.1 j, y.2.1 j, y.2.2 j⟩
+  toFun x := ⟨fun j ↦ (x j).val, fun j ↦ (x j).property.1, fun j ↦ (x j).property.2⟩
+  invFun y j := ⟨y.val j, y.property.1 j, y.property.2 j⟩
   left_inv _ := rfl
   right_inv _ := rfl
   continuous_toFun :=
-    (continuous_pi fun j ↦ continuous_subtype_val.comp (continuous_apply j)).subtype_mk _
+    (continuous_pi fun j ↦ continuous_subtypeVal.comp (continuous_apply j)).subtype_mk _
   continuous_invFun :=
-    continuous_pi fun j ↦ ((continuous_apply j).comp continuous_subtype_val).subtype_mk _
+    continuous_pi fun j ↦ ((continuous_apply j).comp continuous_subtypeVal).subtype_mk _
 
 /-- Coordinate projection of `finPiIccHomeomorph`. -/
 @[simp, grind =] theorem finPiIccHomeomorph_apply (k : ℕ) (x : Fin k → Icc (0 : ℝ) 1) (j : Fin k) :
-    (finPiIccHomeomorph k x).1 j = (x j).1 := rfl
+    (finPiIccHomeomorph k x).val j = (x j).val := rfl
 
 /-- Coordinate projection of `(finPiIccHomeomorph k).symm`. -/
 @[simp, grind =] theorem finPiIccHomeomorph_symm_apply (k : ℕ) (y : Icc (0 : Fin k → ℝ) 1)
-    (j : Fin k) : ((finPiIccHomeomorph k).symm y j).1 = y.1 j := rfl
+    (j : Fin k) : ((finPiIccHomeomorph k).symm y j).val = y.val j := rfl
 
 /-- The coordinatewise finite unit cube `Fin k → Icc (0 : ℝ) 1` does not satisfy
 `HasCoveringDimLT` at $k$. -/
@@ -441,29 +443,30 @@ $\dim([0, 1]^k) = k$. -/
 /-- Half-period embedding $\psi : [0, 1] \to \mathbb{R}/\mathbb{Z}$ sending $t \in [0, 1]$ to
 $\overline{t / 2} \in \mathrm{UnitAddCircle}$. -/
 @[expose] noncomputable def unitIntervalToAddCircle (t : Icc (0 : ℝ) 1) : UnitAddCircle :=
-  ((t.1 / 2 : ℝ) : UnitAddCircle)
+  ((t.val / 2 : ℝ) : UnitAddCircle)
 
 /-- Definitional formula for `unitIntervalToAddCircle`. -/
 theorem unitIntervalToAddCircle_def (t : Icc (0 : ℝ) 1) :
-    unitIntervalToAddCircle t = ((t.1 / 2 : ℝ) : UnitAddCircle) := rfl
+    unitIntervalToAddCircle t = ((t.val / 2 : ℝ) : UnitAddCircle) := rfl
 
 /-- Evaluation formula for `unitIntervalToAddCircle`. -/
 @[grind =] theorem unitIntervalToAddCircle_apply (t : Icc (0 : ℝ) 1) :
-    unitIntervalToAddCircle t = ((t.1 / 2 : ℝ) : UnitAddCircle) := rfl
+    unitIntervalToAddCircle t = ((t.val / 2 : ℝ) : UnitAddCircle) := rfl
 
 /-- Continuity of `unitIntervalToAddCircle`. -/
 @[continuity, fun_prop] theorem continuous_unitIntervalToAddCircle :
     Continuous unitIntervalToAddCircle :=
-  continuous_quotient_mk'.comp (continuous_subtype_val.div_const 2)
+  continuous_quotient_mk'.comp (continuous_subtypeVal.div_const 2)
 
 /-- Injectivity of `unitIntervalToAddCircle` on $[0, 1]$. -/
 theorem injective_unitIntervalToAddCircle : Function.Injective unitIntervalToAddCircle := by
   intro t₁ t₂ h
-  have hsub : (((t₁.1 / 2 - t₂.1 / 2 : ℝ) : UnitAddCircle)) = 0 := by
+  have hsub : (((t₁.val / 2 - t₂.val / 2 : ℝ) : UnitAddCircle)) = 0 := by
     rw [QuotientAddGroup.mk_sub, sub_eq_zero]; exact h
-  have habs_le : |t₁.1 / 2 - t₂.1 / 2| ≤ |(1 : ℝ)| / 2 := by
-    rw [abs_one, abs_le]; constructor <;> linarith [t₁.2.1, t₁.2.2, t₂.2.1, t₂.2.2]
-  have hnorm : ‖((t₁.1 / 2 - t₂.1 / 2 : ℝ) : UnitAddCircle)‖ = |t₁.1 / 2 - t₂.1 / 2| :=
+  have habs_le : |t₁.val / 2 - t₂.val / 2| ≤ |(1 : ℝ)| / 2 := by
+    rw [abs_one, abs_le]; constructor <;> linarith [t₁.property.1, t₁.property.2, t₂.property.1,
+        t₂.property.2]
+  have hnorm : ‖((t₁.val / 2 - t₂.val / 2 : ℝ) : UnitAddCircle)‖ = |t₁.val / 2 - t₂.val / 2| :=
     (AddCircle.norm_coe_eq_abs_iff 1 one_ne_zero).mpr habs_le
   rw [hsub, norm_zero] at hnorm
   exact Subtype.ext (by linarith [abs_eq_zero.mp hnorm.symm])
@@ -616,14 +619,14 @@ private instance instNonemptyRatUnitInterval : Nonempty ↥ratUnitInterval :=
 /-- Intrinsic Hausdorff dimension of the metric subspace `↥ratUnitInterval`:
 $\dim_{\mathrm{H}}(\mathbb{Q} \cap [0, 1]) = 0$. -/
 @[simp] theorem dimH_univ_ratUnitInterval : dimH (univ : Set ↥ratUnitInterval) = 0 := by
-  rw [← isometry_subtype_coe.dimH_image univ, image_univ, Subtype.range_coe, dimH_ratUnitInterval]
+  rw [← isometry_subtypeVal.dimH_image univ, image_univ, Subtype.range_coe, dimH_ratUnitInterval]
 
 /-- Intrinsic lower box-counting dimension of the metric subspace `↥ratUnitInterval`:
 $\underline{\dim}_{\mathrm{B}}(\mathbb{Q} \cap [0, 1]) = 1$. -/
 @[simp] theorem lowerBoxDim_univ_ratUnitInterval :
     Metric.lowerBoxDim (univ : Set ↥ratUnitInterval) = 1 := by
   have hbi : BiLipschitzOnWith 1 1 (Subtype.val : ↥ratUnitInterval → ℝ) univ :=
-    isometry_subtype_coe.biLipschitzWith.biLipschitzOnWith
+    isometry_subtypeVal.biLipschitzWith.biLipschitzOnWith
   rw [← hbi.lowerBoxDim_image, image_univ, Subtype.range_coe, lowerBoxDim_ratUnitInterval]
 
 /-- Intrinsic upper box-counting dimension of the metric subspace `↥ratUnitInterval`:
@@ -631,7 +634,7 @@ $\overline{\dim}_{\mathrm{B}}(\mathbb{Q} \cap [0, 1]) = 1$. -/
 @[simp] theorem upperBoxDim_univ_ratUnitInterval :
     Metric.upperBoxDim (univ : Set ↥ratUnitInterval) = 1 := by
   have hbi : BiLipschitzOnWith 1 1 (Subtype.val : ↥ratUnitInterval → ℝ) univ :=
-    isometry_subtype_coe.biLipschitzWith.biLipschitzOnWith
+    isometry_subtypeVal.biLipschitzWith.biLipschitzOnWith
   rw [← hbi.upperBoxDim_image, image_univ, Subtype.range_coe, upperBoxDim_ratUnitInterval]
 
 /-- Exact large inductive dimension of `↥ratUnitInterval`:

@@ -70,6 +70,12 @@ and covariance kernel, and realizes canonical coordinate pre-Brownian motion on 
   `ProbabilityTheory.BrownianReal.map_restrict_canonicalLaw`,
   `ProbabilityTheory.BrownianReal.isPreBrownianReal_eval`,
   `ProbabilityTheory.BrownianReal.exists_nontrivial_isPreBrownianReal`.
+
+## References
+
+* Daniel Henrik Nevermann, Claudius Gros, *Mapping dynamical systems with distributed time
+  delays to sets of ordinary differential equations*, arXiv:2303.14815 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -130,8 +136,8 @@ theorem sq_le_mul_diag {K : T → T → ℝ} (hK : IsCovarianceKernel K) (s t : 
       simp only [dotProduct, Matrix.mulVec, Matrix.of_apply, Pi.star_apply, star_trivial,
         hpair, Finset.sum_pair hist, v, ite_true,
         ite_eq_right_iff.mpr (fun h ↦ (hist.symm h).elim)] at hv
-      have hsymm : K it.1 is.1 = K s t := hK.symm t s
-      change 0 ≤ a * (K s s * a + K s t * b) + b * (K it.1 is.1 * a + K t t * b) at hv
+      have hsymm : K it.val is.val = K s t := hK.symm t s
+      change 0 ≤ a * (K s s * a + K s t * b) + b * (K it.val is.val * a + K t t * b) at hv
       rw [hsymm] at hv; nlinarith
     rcases eq_or_lt_of_le (hK.diag_nonneg t) with htt0 | htt_pos
     · have h0 : ∀ b : ℝ, 0 ≤ K s s + 2 * b * K s t := fun b ↦ by
@@ -171,7 +177,7 @@ on `S`. -/
 theorem comp {K : T → T → ℝ} (hK : IsCovarianceKernel K) (f : S → T) :
     IsCovarianceKernel (fun s₁ s₂ ↦ K (f s₁) (f s₂)) := fun I ↦ by
   classical
-  exact (hK (I.image f)).submatrix fun i : I ↦ ⟨f i, Finset.mem_image_of_mem f i.2⟩
+  exact (hK (I.image f)).submatrix fun i : I ↦ ⟨f i, Finset.mem_image_of_mem f i.property⟩
 
 end IsCovarianceKernel
 
@@ -212,9 +218,9 @@ theorem isCovarianceKernel_covariance {Ω : Type*} {mΩ : MeasurableSpace Ω} (P
   refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
     (Matrix.IsHermitian.ext fun i j ↦ by
       simpa using covariance_comm (X j) (X i) (μ := P)) fun c ↦ ?_
-  have hvar : Var[∑ i : I, c i • X i.1; P] =
+  have hvar : Var[∑ i : I, c i • X i.val; P] =
       star c ⬝ᵥ ((Matrix.of fun i j : I ↦ cov[X i, X j; P]) *ᵥ c) := by
-    rw [variance_sum (X := fun i : I ↦ c i • X i.1) (fun i ↦ (hX i.1).const_smul (c i))]
+    rw [variance_sum (X := fun i : I ↦ c i • X i.val) (fun i ↦ (hX i.val).const_smul (c i))]
     simp only [dotProduct, Matrix.mulVec, Matrix.of_apply, Pi.star_apply, star_trivial,
       Finset.mul_sum]
     exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
@@ -498,7 +504,7 @@ theorem map_eq_gaussianProcessLaw_of_isGaussianProcess {Ω : Type*} {mΩ : Measu
     simp only [eLp, PiLp.continuousLinearEquiv_symm_apply]
     congr 1; ext i
     rw [eval_integral (f := fun ω ↦ I.restrict (X · ω))
-      (fun j : I ↦ (hX.hasGaussianLaw_eval j.1).integrable)]
+      (fun j : I ↦ (hX.hasGaussianLaw_eval j.val).integrable)]
     exact hm i
   · rw [← ContinuousLinearMap.toBilinForm_inj]
     refine LinearMap.BilinForm.ext_basis (EuclideanSpace.basisFun I ℝ).toBasis fun i j ↦ ?_

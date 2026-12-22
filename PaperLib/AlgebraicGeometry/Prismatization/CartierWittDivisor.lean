@@ -1,9 +1,8 @@
 module
 
 public import Mathlib.RingTheory.PicardGroup
+public import TauCeti.RingTheory.WittVector.Frobenius.Basic
 public import TauCeti.RingTheory.WittVector.Primitive.Basic
-
-import Mathlib.RingTheory.WittVector.MulP
 
 /-!
 # Cartier–Witt Divisors and the Hodge–Tate Locus
@@ -15,9 +14,9 @@ locus together with the automorphism group of the de Rham point in characteristi
 
 ## Main declarations
 
-- `WittVector.frobenius_teichmuller_eq_pow`, `WittVector.verschiebung_mul_verschiebung`,
-  `WittVector.verschiebung_pow_p`, `WittVector.natCast_p_coeff_zero`,
-  `WittVector.natCast_p_coeff_one`, `WittVector.isUnit_iff_isUnit_coeff_zero_of_mem_jacobson`,
+- `WittVector.frobenius_teichmuller_eq_pow`, `WittVector.verschiebung_pow_p`,
+  `WittVector.natCast_p_coeff_zero`, `WittVector.natCast_p_coeff_one`,
+  `WittVector.isUnit_iff_isUnit_coeff_zero_of_mem_jacobson`,
   `WittVector.isUnit_iff_isUnit_coeff_zero_of_isNilpotent`
 - `AlgebraicGeometry.GeneralizedCartierDivisor`, `AlgebraicGeometry.GeneralizedCartierDivisor.Equiv`
 - `AlgebraicGeometry.GeneralizedCartierDivisor.baseChange`,
@@ -30,6 +29,11 @@ locus together with the automorphism group of the de Rham point in characteristi
   `AlgebraicGeometry.CartierWittDivisor.deRhamQuotientEquiv`,
   `AlgebraicGeometry.CartierWittDivisor.autDeRhamEquiv`,
   `AlgebraicGeometry.CartierWittDivisor.autDeRhamMulEquiv`
+
+## References
+
+* Maximilian Hauck, *A stacky comparison of the Hodge and Nygaard filtrations*, arXiv:2505.03546
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -43,13 +47,6 @@ section UniversalIdentities
 variable {p : ℕ} [hp : Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
 
 local notation "𝕎" => WittVector p
-
-/-- `WittVector.map` commutes with `WittVector.frobenius` for any ring homomorphism. -/
-@[simp, grind =] theorem map_frobenius (f : R →+* S) (x : 𝕎 R) :
-    map f (frobenius x) = frobenius (map f x) := by
-  ext n; simp only [map_coeff, coeff_frobenius, MvPolynomial.aeval_eq_eval₂Hom,
-    MvPolynomial.map_eval₂Hom]
-  exact MvPolynomial.eval₂Hom_congr (RingHom.ext_int _ _) (by ext k; simp) rfl
 
 private theorem frobenius_teichmuller_punit_int (x : MvPolynomial PUnit.{1} ℤ) :
     frobenius (teichmuller p x) = teichmuller p x ^ p := by
@@ -67,49 +64,10 @@ private theorem frobenius_teichmuller_punit_int (x : MvPolynomial PUnit.{1} ℤ)
   have hr : φ (MvPolynomial.X PUnit.unit) = r := MvPolynomial.aeval_X _ PUnit.unit
   rw [← hr, ← map_teichmuller p φ, ← map_frobenius, frobenius_teichmuller_punit_int, map_pow]
 
-/-- Over any commutative ring, `V x * V y = V (x * y * p)`. -/
-@[grind =] theorem verschiebung_mul_verschiebung (x y : 𝕎 R) :
-    verschiebung x * verschiebung y = verschiebung (x * y * (p : 𝕎 R)) := by
-  have : IsPoly₂ p fun {R} [CommRing R] (x y : 𝕎 R) ↦ verschiebung x * verschiebung y :=
-    IsPoly₂.comp (hh := mulIsPoly₂) (hf := verschiebung_isPoly) (hg := verschiebung_isPoly)
-  have hmulP : IsPoly p fun {R} [CommRing R] (z : 𝕎 R) ↦ z * (p : 𝕎 R) := mulN_isPoly p p
-  have : IsPoly₂ p fun {R} [CommRing R] (x y : 𝕎 R) ↦ verschiebung (x * y * (p : 𝕎 R)) :=
-    IsPoly.comp₂ (hg := verschiebung_isPoly) (hf := IsPoly.comp₂ (hg := hmulP) (hf := mulIsPoly₂))
-  ghost_calc x y; rintro (_ | n)
-  · simp [ghostComponent_zero_verschiebung]
-  · simp only [map_mul, map_natCast, ghostComponent_verschiebung]; ring
-
-private instance powIsPoly : ∀ m : ℕ, IsPoly p fun {R} [CommRing R] (x : 𝕎 R) ↦ x ^ m
-  | 0 => by simpa [pow_zero] using oneIsPoly (p := p)
-  | m + 1 => by
-    have ih := powIsPoly m
-    simpa [pow_succ] using IsPoly₂.diag
-      (hf := IsPoly₂.comp (hh := mulIsPoly₂) (hf := ih) (hg := idIsPolyI' p))
-
-private theorem mulPowP_isPoly :
-    ∀ m : ℕ, IsPoly p fun {R} [CommRing R] (x : 𝕎 R) ↦ (p : 𝕎 R) ^ m * x
-  | 0 => by simpa using idIsPolyI' p
-  | m + 1 => by
-    have ih := mulPowP_isPoly m
-    have hmulP : IsPoly p fun {R} [CommRing R] (z : 𝕎 R) ↦ z * (p : 𝕎 R) := mulN_isPoly p p
-    have hfn : (fun {R} [CommRing R] (x : 𝕎 R) ↦ (p : 𝕎 R) ^ (m + 1) * x) =
-        fun {R} [CommRing R] (x : 𝕎 R) ↦ ((p : 𝕎 R) ^ m * x) * (p : 𝕎 R) := by
-      funext R _ x; rw [pow_succ]; ring
-    exact hfn ▸ IsPoly.comp (hg := hmulP) (hf := ih)
-
 /-- Over any commutative ring, `(V u) ^ p = p ^ (p - 1) * V (u ^ p)`. -/
 @[grind =] theorem verschiebung_pow_p (u : 𝕎 R) :
     verschiebung u ^ p = (p : 𝕎 R) ^ (p - 1) * verschiebung (u ^ p) := by
-  have : IsPoly p fun {R} [CommRing R] (u : 𝕎 R) ↦ verschiebung u ^ p :=
-    IsPoly.comp (hg := powIsPoly p) (hf := verschiebung_isPoly)
-  have hmul : IsPoly p fun {R} [CommRing R] (z : 𝕎 R) ↦ (p : 𝕎 R) ^ (p - 1) * z :=
-    mulPowP_isPoly (p - 1)
-  have : IsPoly p fun {R} [CommRing R] (u : 𝕎 R) ↦ (p : 𝕎 R) ^ (p - 1) * verschiebung (u ^ p) :=
-    IsPoly.comp (hg := hmul) (hf := IsPoly.comp (hg := verschiebung_isPoly) (hf := powIsPoly p))
-  ghost_calc u; rintro (_ | n)
-  · simp [ghostComponent_zero_verschiebung, zero_pow hp.out.ne_zero]
-  · simp only [map_pow, map_mul, map_natCast, ghostComponent_verschiebung, mul_pow]
-    rw [← mul_assoc ((p : R) ^ (p - 1)), ← pow_succ, Nat.sub_add_cancel hp.out.pos]
+  simpa only [Nat.sub_add_cancel hp.out.pos] using verschiebung_pow_succ u (p - 1)
 
 variable (R) in
 /-- Over any commutative ring `R`, `(p : WittVector p R).coeff 0 = (p : R)`. -/
@@ -273,7 +231,7 @@ theorem ofInvertibleIdeal_def (I : Ideal R) [Module.Invertible R I] :
 
 /-- The structural map of `ofInvertibleIdeal I` is the subtype inclusion into `R`. -/
 @[simp, grind =] theorem ofInvertibleIdeal_map_apply (I : Ideal R) [Module.Invertible R I] (x : I) :
-    (ofInvertibleIdeal I).map x = x.1 := rfl
+    (ofInvertibleIdeal I).map x = x.val := rfl
 
 /-- The image ideal `LinearMap.range D.map ≤ R` cut out by `D`. -/
 def ideal (D : GeneralizedCartierDivisor R) : Ideal R := LinearMap.range D.map
@@ -297,7 +255,7 @@ theorem map_mem_ideal (D : GeneralizedCartierDivisor R) (x : D.carrier) : D.map 
 /-- The ideal cut out by `ofInvertibleIdeal I` is `I` itself. -/
 @[simp, grind =] theorem ideal_ofInvertibleIdeal (I : Ideal R) [Module.Invertible R I] :
     (ofInvertibleIdeal I).ideal = I :=
-  Ideal.ext fun r ↦ ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.2, fun hr ↦ ⟨⟨r, hr⟩, rfl⟩⟩
+  Ideal.ext fun r ↦ ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.property, fun hr ↦ ⟨⟨r, hr⟩, rfl⟩⟩
 
 /-- The quotient ring `R ⧸ D.ideal` cut out by `D`. -/
 abbrev quotientRing (D : GeneralizedCartierDivisor R) : Type u := R ⧸ D.ideal
@@ -821,18 +779,19 @@ theorem isNilpotent_natCast_p_quotientRing (hpN : IsNilpotent (p : R))
     (D : CartierWittDivisor p R) : IsNilpotent (p : D.quotientRing) := by
   let mk : WittVector p R →+* D.quotientRing := Ideal.Quotient.mk D.ideal
   rw [← map_natCast mk p]
-  obtain ⟨v, hv⟩ := WittVector.exists_eq_teichmuller_add_verschiebung (p : WittVector p R)
-  rw [WittVector.natCast_p_coeff_zero] at hv
+  let v : WittVector p R := (p : WittVector p R).shift 1
+  have hv : (p : WittVector p R) =
+      WittVector.teichmuller p (p : R) + WittVector.verschiebung v := by
+    simpa only [WittVector.natCast_p_coeff_zero] using
+      WittVector.eq_teichmuller_add_verschiebung_shift (p : WittVector p R)
   obtain ⟨s, hs⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp
     (D.span_coeff_one_eq_top ▸ Submodule.mem_top : (1 : R) ∈ _)
-  let u : D.carrier → WittVector p R := fun x ↦
-    (WittVector.exists_eq_teichmuller_add_verschiebung (D.map x)).choose
+  let u : D.carrier → WittVector p R := fun x ↦ (D.map x).shift 1
   have hu (x : D.carrier) :
       D.map x = WittVector.teichmuller p ((D.map x).coeff 0) + WittVector.verschiebung (u x) :=
-    (WittVector.exists_eq_teichmuller_add_verschiebung (D.map x)).choose_spec
+    WittVector.eq_teichmuller_add_verschiebung_shift (D.map x)
   have hu0 (x : D.carrier) : (u x).coeff 0 = (D.map x).coeff 1 := by
-    have h1 := congrArg (fun z : WittVector p R ↦ z.coeff 1) (hu x)
-    rwa [WittVector.teichmuller_add_verschiebung_coeff_succ, eq_comm] at h1
+    simp [u, WittVector.shift_coeff]
   let w : WittVector p R := s.sum fun x r ↦ WittVector.teichmuller p r * u x
   have hw0 : w.coeff 0 = 1 := by
     change (WittVector.constantCoeff (p := p) (R := R)) (∑ x ∈ s.support,
@@ -848,17 +807,13 @@ theorem isNilpotent_natCast_p_quotientRing (hpN : IsNilpotent (p : R))
       (s.sum fun x r ↦ WittVector.verschiebung (v * winv * WittVector.teichmuller p r) *
           WittVector.verschiebung (u x)) =
         (p : WittVector p R) * ((p : WittVector p R) - WittVector.teichmuller p (p : R)) := by
-    have hv_lin (a : WittVector p R) : WittVector.verschiebung (a * (p : WittVector p R)) =
-        (p : WittVector p R) * WittVector.verschiebung a := by
-      have hp_eq (z : WittVector p R) : (p : WittVector p R) * z = p • z := by simp
-      rw [hp_eq, mul_comm, hp_eq, ← WittVector.verschiebung.map_nsmul]
     calc
       (s.sum fun x r ↦ WittVector.verschiebung (v * winv * WittVector.teichmuller p r) *
           WittVector.verschiebung (u x))
         = s.sum fun x r ↦ (p : WittVector p R) *
             WittVector.verschiebung (v * winv * (WittVector.teichmuller p r * u x)) :=
           Finsupp.sum_congr fun x _ ↦ by
-            rw [WittVector.verschiebung_mul_verschiebung, hv_lin, mul_assoc]
+            rw [WittVector.verschiebung_mul_verschiebung, mul_assoc]
       _ = (p : WittVector p R) * WittVector.verschiebung (v * winv * w) := by
           dsimp only [w, Finsupp.sum]
           rw [← Finset.mul_sum, ← map_sum WittVector.verschiebung, Finset.mul_sum]
@@ -1000,33 +955,33 @@ noncomputable def autDeRhamEquiv [CharP R p] :
         linear_combination hm
       simpa using WittVector.verschiebung_injective p R hvf⟩
   invFun u :=
-    { linearEquiv := LinearEquiv.ofLinearMap ((u.1 : WittVector p R) • LinearMap.id)
-        ((↑u.1⁻¹ : WittVector p R) • LinearMap.id)
+    { linearEquiv := LinearEquiv.ofLinearMap ((u.val : WittVector p R) • LinearMap.id)
+        ((↑u.val⁻¹ : WittVector p R) • LinearMap.id)
         (LinearMap.ext fun w ↦ by simp [smul_smul]) (LinearMap.ext fun w ↦ by simp [smul_smul])
       map_comp := LinearMap.ext fun w ↦ by
         let w' : WittVector p R := w
-        have hup : (u.1 : WittVector p R) * (p : WittVector p R) = (p : WittVector p R) := by
-          rw [← WittVector.verschiebung_frobenius, u.2, ← map_one WittVector.frobenius,
+        have hup : (u.val : WittVector p R) * (p : WittVector p R) = (p : WittVector p R) := by
+          rw [← WittVector.verschiebung_frobenius, u.property, ← map_one WittVector.frobenius,
             WittVector.verschiebung_frobenius, one_mul]
-        change (p : WittVector p R) * ((u.1 : WittVector p R) * w') = (p : WittVector p R) * w'
+        change (p : WittVector p R) * ((u.val : WittVector p R) * w') = (p : WittVector p R) * w'
         rw [← mul_assoc, mul_comm (p : WittVector p R), hup] }
   left_inv e := by
     ext w; let e' : WittVector p R ≃ₗ[WittVector p R] WittVector p R := e.linearEquiv
     let w' : WittVector p R := w; change e' 1 * w' = e' w'
     rw [mul_comm, ← smul_eq_mul, ← e'.map_smul, smul_eq_mul, mul_one]
-  right_inv u := Subtype.ext (Units.ext (mul_one (u.1 : WittVector p R)))
+  right_inv u := Subtype.ext (Units.ext (mul_one (u.val : WittVector p R)))
 
 /-- The underlying Witt vector of `autDeRhamEquiv e` is the image of `1` under `e.linearEquiv`. -/
 @[simp, grind =] theorem autDeRhamEquiv_apply_coe [CharP R p]
     (e : (deRham p R ⟨1, by simp⟩).Equiv (deRham p R ⟨1, by simp⟩)) :
-    ((autDeRhamEquiv e).1 : WittVector p R) = e.linearEquiv (1 : WittVector p R) := rfl
+    ((autDeRhamEquiv e).val : WittVector p R) = e.linearEquiv (1 : WittVector p R) := rfl
 
 /-- The inverse of `autDeRhamEquiv` acts by multiplication by the Frobenius-invariant unit `u`. -/
 @[simp, grind =] theorem autDeRhamEquiv_symm_linearEquiv_apply [CharP R p]
     (u : { u : (WittVector p R)ˣ // WittVector.frobenius (u : WittVector p R) = 1 })
     (w : WittVector p R) :
-    (autDeRhamEquiv.symm u).linearEquiv w = (u.1 : WittVector p R) * w :=
-  smul_eq_mul (u.1 : WittVector p R) w
+    (autDeRhamEquiv.symm u).linearEquiv w = (u.val : WittVector p R) * w :=
+  smul_eq_mul (u.val : WittVector p R) w
 
 variable (p R) in
 /-- Frobenius-invariant units `{ u : (WittVector p R)ˣ // F(u) = 1 }` as a subgroup of `(𝕎 R)ˣ`. -/
@@ -1047,10 +1002,10 @@ theorem frobeniusFixedUnits_def :
 characteristic `p` and `Wˣ[F](R) = frobeniusFixedUnits p R`. -/
 noncomputable def autDeRhamMulEquiv [CharP R p] :
     ((deRham p R ⟨1, by simp⟩).Equiv (deRham p R ⟨1, by simp⟩)) ≃* frobeniusFixedUnits p R where
-  toFun e := ⟨(autDeRhamEquiv e).1, Units.ext (autDeRhamEquiv e).2⟩
-  invFun u := autDeRhamEquiv.symm ⟨u.1, congrArg Units.val u.2⟩
+  toFun e := ⟨(autDeRhamEquiv e).val, Units.ext (autDeRhamEquiv e).property⟩
+  invFun u := autDeRhamEquiv.symm ⟨u.val, congrArg Units.val u.property⟩
   left_inv e := autDeRhamEquiv.left_inv e
-  right_inv u := Subtype.ext <| Units.ext <| mul_one (u.1 : WittVector p R)
+  right_inv u := Subtype.ext <| Units.ext <| mul_one (u.val : WittVector p R)
   map_mul' e₁ e₂ := Subtype.ext <| Units.ext <| by
     let f₁ : WittVector p R ≃ₗ[WittVector p R] WittVector p R := e₁.linearEquiv
     let f₂ : WittVector p R ≃ₗ[WittVector p R] WittVector p R := e₂.linearEquiv

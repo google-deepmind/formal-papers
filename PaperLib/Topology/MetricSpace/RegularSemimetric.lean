@@ -49,6 +49,12 @@ positive and sharpness witnesses on `ℝ` (`Metric.sqSemimetric`, `Metric.hubSem
   `Metric.not_lowerSemicontinuous_uncurry_jumpSemimetric`,
   `Metric.not_continuous_uncurry_jumpSemimetric`: positive, non-regular, and discontinuous
   sharpness witnesses on `ℝ`.
+
+## References
+
+* Ricardo Quinteiro, Francisco S. Melo, Pedro A. Santos, *Limited depth bandit-based strategy
+  for Monte Carlo planning in continuous action spaces*, arXiv:2106.15594 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -534,14 +540,14 @@ private noncomputable def regularScaleAux {c : X → X → ℝ} (hc : IsRegularS
   | 0 => ⟨1, zero_lt_one⟩
   | n + 1 =>
       let prev := regularScaleAux hc n
-      ⟨min (hc.exists_lt prev.2).choose (prev.1 / 2),
-        lt_min (hc.exists_lt prev.2).choose_spec.1 (half_pos prev.2)⟩
+      ⟨min (hc.exists_lt prev.property).choose (prev.val / 2),
+        lt_min (hc.exists_lt prev.property).choose_spec.1 (half_pos prev.property)⟩
 
 private noncomputable def regularScale {c : X → X → ℝ} (hc : IsRegularSemimetric c) (n : ℕ) : ℝ :=
-  (regularScaleAux hc n).1
+  (regularScaleAux hc n).val
 
 private lemma regularScale_pos {c : X → X → ℝ} (hc : IsRegularSemimetric c) (n : ℕ) :
-    0 < regularScale hc n := (regularScaleAux hc n).2
+    0 < regularScale hc n := (regularScaleAux hc n).property
 
 private lemma regularScale_succ_le_half {c : X → X → ℝ} (hc : IsRegularSemimetric c) (n : ℕ) :
     regularScale hc (n + 1) ≤ regularScale hc n / 2 := min_le_right _ _
@@ -563,9 +569,9 @@ private lemma regularScale_le_pow_half {c : X → X → ℝ} (hc : IsRegularSemi
 private lemma regularScale_tri {c : X → X → ℝ} (hc : IsRegularSemimetric c) (n : ℕ)
     {x y z : X} (hxy : c x y < regularScale hc (n + 1))
     (hyz : c y z < regularScale hc (n + 1)) : c x z < regularScale hc n := by
-  have hle : regularScale hc (n + 1) ≤ (hc.exists_lt (regularScaleAux hc n).2).choose :=
+  have hle : regularScale hc (n + 1) ≤ (hc.exists_lt (regularScaleAux hc n).property).choose :=
     min_le_left _ _
-  exact (hc.exists_lt (regularScaleAux hc n).2).choose_spec.2 x y z
+  exact (hc.exists_lt (regularScaleAux hc n).property).choose_spec.2 x y z
     (hxy.trans_le hle) (hyz.trans_le hle)
 
 private lemma exists_regularScale_le {c : X → X → ℝ} (hc : IsRegularSemimetric c) {r : ℝ}

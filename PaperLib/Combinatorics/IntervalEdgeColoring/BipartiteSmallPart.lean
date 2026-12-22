@@ -17,6 +17,11 @@ cardinality at most `3` admits an interval edge coloring
 - `SimpleGraph.isIntervalColorable_of_isBipartiteWith_card_le_three`:
   interval colorability of every nonempty finite bipartite graph with one part of cardinality at
   most `3`.
+
+## References
+
+* Maria Axenovich, Michael Zheng, *Interval colorings of graphs -- coordinated and unstable
+  no-wait schedules*, arXiv:2205.05947 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -33,7 +38,7 @@ variable {V : Type*}
 
 private def fin3Mask {V : Type*} (G : SimpleGraph V) (A : Set V) [Fintype A]
     [DecidableRel G.Adj] (φ : A ↪ Fin 3) (b : V) : Finset (Fin 3) :=
-  Finset.univ.filter fun c : Fin 3 ↦ ∃ a : A, φ a = c ∧ G.Adj b a.1
+  Finset.univ.filter fun c : Fin 3 ↦ ∃ a : A, φ a = c ∧ G.Adj b a.val
 
 private lemma card_fin3Mask_eq_degree {V : Type*} [Fintype V] {G : SimpleGraph V}
     [DecidableRel G.Adj] {A B : Set V} (hbip : G.IsBipartiteWith A B) [Fintype A]
@@ -50,7 +55,7 @@ private lemma card_fin3Mask_eq_degree {V : Type*} [Fintype V] {G : SimpleGraph V
     (fun w₁ _ w₂ _ heq ↦ congrArg Subtype.val (φ.injective heq))
     (fun c hc ↦ ?_)
   obtain ⟨a, ha, hadj⟩ := (Finset.mem_filter.mp hc).2
-  exact ⟨a.1, (mem_neighborFinset G b a.1).mpr hadj, by simp [ha]⟩
+  exact ⟨a.val, (mem_neighborFinset G b a.val).mpr hadj, by simp [ha]⟩
 
 private lemma fin3Mask_card_two_cases (S : Finset (Fin 3)) (h : S.card = 2) :
     S = {0, 1} ∨ S = {0, 2} ∨ S = {1, 2} := by
@@ -307,12 +312,12 @@ private lemma isIntervalColorable_of_fin3_tag_counts [Finite V] {G : SimpleGraph
     else if hb : b ∈ S₀₁₂ then some (.b012 (e₀₁₂ ⟨b, hb⟩))
     else none
   let untag : BipartiteThreeTag m₁ k m₃ m₂ → V
-    | .b01Lo i => (e₀₁.symm ⟨i.val, by omega⟩).1
-    | .b01Hi i => (e₀₁.symm ⟨m₁ + i.val, by omega⟩).1
-    | .b02 i => (e₀₂.symm i).1
-    | .b12Hi i => (e₁₂.symm ⟨i.val, by omega⟩).1
-    | .b012 j => (e₀₁₂.symm j).1
-    | .b12Lo r => (e₁₂.symm ⟨k + r.val, by omega⟩).1
+    | .b01Lo i => (e₀₁.symm ⟨i.val, by omega⟩).val
+    | .b01Hi i => (e₀₁.symm ⟨m₁ + i.val, by omega⟩).val
+    | .b02 i => (e₀₂.symm i).val
+    | .b12Hi i => (e₁₂.symm ⟨i.val, by omega⟩).val
+    | .b012 j => (e₀₁₂.symm j).val
+    | .b12Lo r => (e₁₂.symm ⟨k + r.val, by omega⟩).val
   have htag_left_inv : ∀ {b : V} {t : BipartiteThreeTag m₁ k m₃ m₂},
       tag b = some t → untag t = b := by
     intro b t ht
@@ -347,28 +352,28 @@ private lemma isIntervalColorable_of_fin3_tag_counts [Finite V] {G : SimpleGraph
     intro t
     cases t with
     | b01Lo i =>
-      have hb : untag (.b01Lo i) ∈ S₀₁ := (e₀₁.symm ⟨i.val, by omega⟩).2
+      have hb : untag (.b01Lo i) ∈ S₀₁ := (e₀₁.symm ⟨i.val, by omega⟩).property
       have he : (e₀₁ ⟨_, hb⟩).val = i.val := by simp [untag]
       refine ⟨hS_sub _ (Or.inl hb), ?_⟩
       dsimp only [tag]
       rw [dite_eq_left hb, dite_eq_left (by omega : (e₀₁ ⟨_, hb⟩).val < m₁)]
       congr 2; exact Fin.ext he
     | b01Hi i =>
-      have hb : untag (.b01Hi i) ∈ S₀₁ := (e₀₁.symm ⟨m₁ + i.val, by omega⟩).2
+      have hb : untag (.b01Hi i) ∈ S₀₁ := (e₀₁.symm ⟨m₁ + i.val, by omega⟩).property
       have he : (e₀₁ ⟨_, hb⟩).val = m₁ + i.val := by simp [untag]
       refine ⟨hS_sub _ (Or.inl hb), ?_⟩
       dsimp only [tag]
       rw [dite_eq_left hb, dite_eq_right (by omega : ¬ (e₀₁ ⟨_, hb⟩).val < m₁)]
       congr 2; ext; simp [he]
     | b02 i =>
-      have hb : untag (.b02 i) ∈ S₀₂ := (e₀₂.symm i).2
+      have hb : untag (.b02 i) ∈ S₀₂ := (e₀₂.symm i).property
       have hn1 : untag (.b02 i) ∉ S₀₁ := fun h ↦ (hS_disj _).1 h |>.1 hb
       have he : e₀₂ ⟨_, hb⟩ = i := e₀₂.apply_symm_apply i
       refine ⟨hS_sub _ (Or.inr (Or.inl hb)), ?_⟩
       dsimp only [tag]
       rw [dite_eq_right hn1, dite_eq_left hb, he]
     | b12Hi i =>
-      have hb : untag (.b12Hi i) ∈ S₁₂ := (e₁₂.symm ⟨i.val, by omega⟩).2
+      have hb : untag (.b12Hi i) ∈ S₁₂ := (e₁₂.symm ⟨i.val, by omega⟩).property
       have hn1 : untag (.b12Hi i) ∉ S₀₁ := fun h ↦ (hS_disj _).1 h |>.2.1 hb
       have hn2 : untag (.b12Hi i) ∉ S₀₂ := fun h ↦ (hS_disj _).2.1 h |>.1 hb
       have he : (e₁₂ ⟨_, hb⟩).val = i.val := by simp [untag]
@@ -378,7 +383,7 @@ private lemma isIntervalColorable_of_fin3_tag_counts [Finite V] {G : SimpleGraph
         dite_eq_left (by omega : (e₁₂ ⟨_, hb⟩).val < k)]
       congr 2; exact Fin.ext he
     | b012 j =>
-      have hb : untag (.b012 j) ∈ S₀₁₂ := (e₀₁₂.symm j).2
+      have hb : untag (.b012 j) ∈ S₀₁₂ := (e₀₁₂.symm j).property
       have hn1 : untag (.b012 j) ∉ S₀₁ := fun h ↦ (hS_disj _).1 h |>.2.2 hb
       have hn2 : untag (.b012 j) ∉ S₀₂ := fun h ↦ (hS_disj _).2.1 h |>.2 hb
       have hn3 : untag (.b012 j) ∉ S₁₂ := fun h ↦ (hS_disj _).2.2 h hb
@@ -387,7 +392,7 @@ private lemma isIntervalColorable_of_fin3_tag_counts [Finite V] {G : SimpleGraph
       dsimp only [tag]
       rw [dite_eq_right hn1, dite_eq_right hn2, dite_eq_right hn3, dite_eq_left hb, he]
     | b12Lo r =>
-      have hb : untag (.b12Lo r) ∈ S₁₂ := (e₁₂.symm ⟨k + r.val, by omega⟩).2
+      have hb : untag (.b12Lo r) ∈ S₁₂ := (e₁₂.symm ⟨k + r.val, by omega⟩).property
       have hn1 : untag (.b12Lo r) ∉ S₀₁ := fun h ↦ (hS_disj _).1 h |>.2.1 hb
       have hn2 : untag (.b12Lo r) ∉ S₀₂ := fun h ↦ (hS_disj _).2.1 h |>.1 hb
       have he : (e₁₂ ⟨_, hb⟩).val = k + r.val := by simp [untag]
@@ -401,7 +406,7 @@ private lemma isIntervalColorable_of_fin3_tag_counts [Finite V] {G : SimpleGraph
     fun h₁ h₂ ↦ (htag_left_inv h₁).symm.trans (htag_left_inv h₂)
   have htag_surj : ∀ t : BipartiteThreeTag m₁ k m₃ m₂, ∃ b ∈ B, tag b = some t :=
     fun t ↦ ⟨untag t, htag_right_inv t⟩
-  have hadj_iff_mask : ∀ {b : V} {a : A}, G.Adj b a.1 ↔ φ a ∈ fin3Mask G A φ b := by
+  have hadj_iff_mask : ∀ {b : V} {a : A}, G.Adj b a.val ↔ φ a ∈ fin3Mask G A φ b := by
     intro b a
     simp only [fin3Mask, Finset.mem_filter, Finset.mem_univ, true_and]
     exact ⟨fun hadj ↦ ⟨a, rfl, hadj⟩, fun ⟨a', ha', hadj⟩ ↦ (φ.injective ha') ▸ hadj⟩
@@ -431,7 +436,7 @@ private lemma isIntervalColorable_of_fin3_tag_counts [Finite V] {G : SimpleGraph
       rcases hfin3 c with rfl | rfl | rfl <;>
         simp [BipartiteThreeTag.has0, BipartiteThreeTag.has1, BipartiteThreeTag.has2]
   have htag_adj : ∀ {b : V} {t : BipartiteThreeTag m₁ k m₃ m₂} (ht : tag b = some t) {a : A},
-      G.Adj b a.1 ↔
+      G.Adj b a.val ↔
         (φ a = 0 ∧ t.has0) ∨ (φ a = 1 ∧ t.has1) ∨ (φ a = 2 ∧ t.has2) :=
     fun ht a ↦ hadj_iff_mask.trans (htag_mask ht (φ a))
   have htag_of_adj : ∀ {b : V} (hb : b ∈ B) (hnot : ¬ G.IsIsolated b),
@@ -479,8 +484,8 @@ private lemma isIntervalColorable_of_fin3_tag_counts [Finite V] {G : SimpleGraph
     · refine ⟨fun w₁ _ h₁ _ _ ↦ (hiso w₁ h₁).elim, ?_⟩
       rw [(C.incidentColorSet_eq_empty_iff b).mpr hiso]; exact Set.ordConnected_empty
     · obtain ⟨t, ht⟩ := htag_of_adj hb hiso
-      have hcol_b : ∀ {a : A} (hadj : G.Adj b a.1), C.get b a.1 hadj = colorTag t (φ a) :=
-        fun {a} hadj ↦ by rw [hC_get_BA hb a.2 hadj]; simp [colorBC, ht]
+      have hcol_b : ∀ {a : A} (hadj : G.Adj b a.val), C.get b a.val hadj = colorTag t (φ a) :=
+        fun {a} hadj ↦ by rw [hC_get_BA hb a.property hadj]; simp [colorBC, ht]
       refine ⟨fun w₁ w₂ h₁ h₂ heq ↦ ?_, ?_⟩
       · have hw₁A : w₁ ∈ A := hbip.mem_of_mem_adj' hb h₁.symm
         have hw₂A : w₂ ∈ A := hbip.mem_of_mem_adj' hb h₂.symm
@@ -497,25 +502,25 @@ private lemma isIntervalColorable_of_fin3_tag_counts [Finite V] {G : SimpleGraph
             exact ⟨φ ⟨w, hwA⟩, (htag_adj ht).mp hw, (hcol_b (a := ⟨w, hwA⟩) hw).symm⟩
           · rintro ⟨c, hc, rfl⟩
             obtain ⟨a, ha, hadj⟩ := (Finset.mem_filter.mp ((htag_mask ht c).mpr hc)).2
-            exact ⟨a.1, hadj, by rw [hcol_b hadj, ha]⟩
+            exact ⟨a.val, hadj, by rw [hcol_b hadj, ha]⟩
         rw [hinc]
         exact Set.ordConnected_Icc
-  have hadj_tag_of_A : ∀ {a : A} {w : V}, G.Adj a.1 w →
+  have hadj_tag_of_A : ∀ {a : A} {w : V}, G.Adj a.val w →
       ∃ t, tag w = some t ∧
         ((φ a = 0 ∧ t.has0) ∨ (φ a = 1 ∧ t.has1) ∨ (φ a = 2 ∧ t.has2)) := by
     intro a w haw
-    obtain ⟨t, ht⟩ := htag_of_adj (hbip.mem_of_mem_adj a.2 haw) haw.symm.not_isIsolated_left
+    obtain ⟨t, ht⟩ := htag_of_adj (hbip.mem_of_mem_adj a.property haw) haw.symm.not_isIsolated_left
     exact ⟨t, ht, (htag_adj ht).mp haw.symm⟩
-  have hA_prop : ∀ a : A, (∀ w₁ w₂ (h₁ : G.Adj a.1 w₁) (h₂ : G.Adj a.1 w₂),
-      C.get a.1 w₁ h₁ = C.get a.1 w₂ h₂ → w₁ = w₂) ∧
-      ((φ a = 0 → C.incidentColorSet a.1 = Set.Ico 1 (1 + m₁ + 2 * k + m₃)) ∧
-       (φ a = 1 → C.incidentColorSet a.1 = Set.Ico 2 (2 + m₁ + 2 * k + m₃ + m₂)) ∧
-       (φ a = 2 → C.incidentColorSet a.1 = Set.Ico (m₁ + 3) (m₁ + 3 + 2 * k + m₃ + m₂))) := by
+  have hA_prop : ∀ a : A, (∀ w₁ w₂ (h₁ : G.Adj a.val w₁) (h₂ : G.Adj a.val w₂),
+      C.get a.val w₁ h₁ = C.get a.val w₂ h₂ → w₁ = w₂) ∧
+      ((φ a = 0 → C.incidentColorSet a.val = Set.Ico 1 (1 + m₁ + 2 * k + m₃)) ∧
+       (φ a = 1 → C.incidentColorSet a.val = Set.Ico 2 (2 + m₁ + 2 * k + m₃ + m₂)) ∧
+       (φ a = 2 → C.incidentColorSet a.val = Set.Ico (m₁ + 3) (m₁ + 3 + 2 * k + m₃ + m₂))) := by
     intro a
     have hfin : ∀ c : Fin 3, φ a = c →
-        (∀ w₁ w₂ (h₁ : G.Adj a.1 w₁) (h₂ : G.Adj a.1 w₂),
-          C.get a.1 w₁ h₁ = C.get a.1 w₂ h₂ → w₁ = w₂) ∧
-        (C.incidentColorSet a.1 =
+        (∀ w₁ w₂ (h₁ : G.Adj a.val w₁) (h₂ : G.Adj a.val w₂),
+          C.get a.val w₁ h₁ = C.get a.val w₂ h₂ → w₁ = w₂) ∧
+        (C.incidentColorSet a.val =
           if c.val = 0 then Set.Ico 1 (1 + m₁ + 2 * k + m₃)
           else if c.val = 1 then Set.Ico 2 (2 + m₁ + 2 * k + m₃ + m₂)
           else Set.Ico (m₁ + 3) (m₁ + 3 + 2 * k + m₃ + m₂)) := by
@@ -524,8 +529,8 @@ private lemma isIntervalColorable_of_fin3_tag_counts [Finite V] {G : SimpleGraph
       · refine ⟨fun w₁ w₂ h₁ h₂ heq ↦ ?_, ?_⟩
         · obtain ⟨t₁, ht₁, hm₁⟩ := hadj_tag_of_A h₁
           obtain ⟨t₂, ht₂, hm₂⟩ := hadj_tag_of_A h₂
-          rw [hC_get_AB a.2 (hbip.mem_of_mem_adj a.2 h₁) h₁,
-            hC_get_AB a.2 (hbip.mem_of_mem_adj a.2 h₂) h₂, hc] at heq
+          rw [hC_get_AB a.property (hbip.mem_of_mem_adj a.property h₁) h₁,
+            hC_get_AB a.property (hbip.mem_of_mem_adj a.property h₂) h₂, hc] at heq
           simp only [colorBC, ht₁, ht₂] at heq
           exact htag_inj ht₁
             (colorTag_zero_inj (by simpa [hc] using hm₁) (by simpa [hc] using hm₂) heq ▸ ht₂)
@@ -533,20 +538,20 @@ private lemma isIntervalColorable_of_fin3_tag_counts [Finite V] {G : SimpleGraph
           constructor
           · rintro ⟨w, hw, rfl⟩
             obtain ⟨t, ht, hm⟩ := hadj_tag_of_A hw
-            rw [hC_get_AB a.2 (hbip.mem_of_mem_adj a.2 hw) hw, hc]
+            rw [hC_get_AB a.property (hbip.mem_of_mem_adj a.property hw) hw, hc]
             simpa [colorBC, ht] using colorTag_zero_mem (by simpa [hc] using hm)
           · intro hz
             obtain ⟨t, ht0, hcol⟩ := colorTag_zero_surj hz
             obtain ⟨b, _, hb⟩ := htag_surj t
-            have hadj : G.Adj a.1 b := ((htag_adj hb).mpr (Or.inl ⟨hc, ht0⟩)).symm
+            have hadj : G.Adj a.val b := ((htag_adj hb).mpr (Or.inl ⟨hc, ht0⟩)).symm
             exact ⟨b, hadj, (by
-              rw [hC_get_AB a.2 (hbip.mem_of_mem_adj a.2 hadj) hadj, hc]
+              rw [hC_get_AB a.property (hbip.mem_of_mem_adj a.property hadj) hadj, hc]
               simpa [colorBC, hb] using hcol)⟩
       · refine ⟨fun w₁ w₂ h₁ h₂ heq ↦ ?_, ?_⟩
         · obtain ⟨t₁, ht₁, hm₁⟩ := hadj_tag_of_A h₁
           obtain ⟨t₂, ht₂, hm₂⟩ := hadj_tag_of_A h₂
-          rw [hC_get_AB a.2 (hbip.mem_of_mem_adj a.2 h₁) h₁,
-            hC_get_AB a.2 (hbip.mem_of_mem_adj a.2 h₂) h₂, hc] at heq
+          rw [hC_get_AB a.property (hbip.mem_of_mem_adj a.property h₁) h₁,
+            hC_get_AB a.property (hbip.mem_of_mem_adj a.property h₂) h₂, hc] at heq
           simp only [colorBC, ht₁, ht₂] at heq
           exact htag_inj ht₁
             (colorTag_one_inj (by simpa [hc] using hm₁) (by simpa [hc] using hm₂) heq ▸ ht₂)
@@ -555,20 +560,20 @@ private lemma isIntervalColorable_of_fin3_tag_counts [Finite V] {G : SimpleGraph
           constructor
           · rintro ⟨w, hw, rfl⟩
             obtain ⟨t, ht, hm⟩ := hadj_tag_of_A hw
-            rw [hC_get_AB a.2 (hbip.mem_of_mem_adj a.2 hw) hw, hc]
+            rw [hC_get_AB a.property (hbip.mem_of_mem_adj a.property hw) hw, hc]
             simpa [colorBC, ht] using colorTag_one_mem (by simpa [hc] using hm)
           · intro hz
             obtain ⟨t, ht1, hcol⟩ := colorTag_one_surj hz
             obtain ⟨b, _, hb⟩ := htag_surj t
-            have hadj : G.Adj a.1 b := ((htag_adj hb).mpr (Or.inr (Or.inl ⟨hc, ht1⟩))).symm
+            have hadj : G.Adj a.val b := ((htag_adj hb).mpr (Or.inr (Or.inl ⟨hc, ht1⟩))).symm
             exact ⟨b, hadj, (by
-              rw [hC_get_AB a.2 (hbip.mem_of_mem_adj a.2 hadj) hadj, hc]
+              rw [hC_get_AB a.property (hbip.mem_of_mem_adj a.property hadj) hadj, hc]
               simpa [colorBC, hb] using hcol)⟩
       · refine ⟨fun w₁ w₂ h₁ h₂ heq ↦ ?_, ?_⟩
         · obtain ⟨t₁, ht₁, hm₁⟩ := hadj_tag_of_A h₁
           obtain ⟨t₂, ht₂, hm₂⟩ := hadj_tag_of_A h₂
-          rw [hC_get_AB a.2 (hbip.mem_of_mem_adj a.2 h₁) h₁,
-            hC_get_AB a.2 (hbip.mem_of_mem_adj a.2 h₂) h₂, hc] at heq
+          rw [hC_get_AB a.property (hbip.mem_of_mem_adj a.property h₁) h₁,
+            hC_get_AB a.property (hbip.mem_of_mem_adj a.property h₂) h₂, hc] at heq
           simp only [colorBC, ht₁, ht₂] at heq
           exact htag_inj ht₁
             (colorTag_two_inj (by simpa [hc] using hm₁) (by simpa [hc] using hm₂) heq ▸ ht₂)
@@ -577,14 +582,14 @@ private lemma isIntervalColorable_of_fin3_tag_counts [Finite V] {G : SimpleGraph
           constructor
           · rintro ⟨w, hw, rfl⟩
             obtain ⟨t, ht, hm⟩ := hadj_tag_of_A hw
-            rw [hC_get_AB a.2 (hbip.mem_of_mem_adj a.2 hw) hw, hc]
+            rw [hC_get_AB a.property (hbip.mem_of_mem_adj a.property hw) hw, hc]
             simpa [colorBC, ht] using colorTag_two_mem (by simpa [hc] using hm)
           · intro hz
             obtain ⟨t, ht2, hcol⟩ := colorTag_two_surj hz
             obtain ⟨b, _, hb⟩ := htag_surj t
-            have hadj : G.Adj a.1 b := ((htag_adj hb).mpr (Or.inr (Or.inr ⟨hc, ht2⟩))).symm
+            have hadj : G.Adj a.val b := ((htag_adj hb).mpr (Or.inr (Or.inr ⟨hc, ht2⟩))).symm
             exact ⟨b, hadj, (by
-              rw [hC_get_AB a.2 (hbip.mem_of_mem_adj a.2 hadj) hadj, hc]
+              rw [hC_get_AB a.property (hbip.mem_of_mem_adj a.property hadj) hadj, hc]
               simpa [colorBC, hb] using hcol)⟩
     refine ⟨(hfin (φ a) rfl).1, fun h0 ↦ ?_, fun h1 ↦ ?_, fun h2 ↦ ?_⟩
     · simpa [h0] using (hfin 0 h0).2
@@ -629,7 +634,7 @@ private lemma isIntervalColorable_of_fin3_tag_counts [Finite V] {G : SimpleGraph
     rintro _ ⟨⟨e, he⟩, rfl⟩
     induction e using Sym2.ind with | _ u v =>
     have huv : G.Adj u v := he
-    obtain ⟨a, ha⟩ : ∃ a : A, C ⟨s(u, v), he⟩ ∈ C.incidentColorSet a.1 := by
+    obtain ⟨a, ha⟩ : ∃ a : A, C ⟨s(u, v), he⟩ ∈ C.incidentColorSet a.val := by
       rcases hbip.mem_of_adj huv with ⟨huA, _⟩ | ⟨_, hvA⟩
       · exact ⟨⟨u, huA⟩, ⟨v, huv, rfl⟩⟩
       · exact ⟨⟨v, hvA⟩, ⟨u, huv.symm, by simp [EdgeLabeling.get_eq, Sym2.eq_swap]⟩⟩
@@ -683,9 +688,9 @@ private lemma isIntervalColorable_of_fin3_tag_counts [Finite V] {G : SimpleGraph
     · intro z hz
       rw [Set.mem_Ico] at hz
       by_cases hzm : z < 2 + m₂
-      · refine hinc_sub_range a₁.1 ?_
+      · refine hinc_sub_range a₁.val ?_
         rw [(hA_prop a₁).2.2.1 ha₁, Set.mem_Ico]; omega
-      · refine hinc_sub_range a₂.1 ?_
+      · refine hinc_sub_range a₂.val ?_
         rw [(hA_prop a₂).2.2.2 ha₂, Set.mem_Ico]; omega
   · by_cases hcase2 : k + m₃ + m₂ = 0
     · have hk0 : k = 0 := by omega
@@ -703,9 +708,9 @@ private lemma isIntervalColorable_of_fin3_tag_counts [Finite V] {G : SimpleGraph
       · intro z hz
         rw [Set.mem_Ico] at hz
         by_cases hzm : z < 1 + m₁
-        · refine hinc_sub_range a₀.1 ?_
+        · refine hinc_sub_range a₀.val ?_
           rw [(hA_prop a₀).2.1 ha₀, Set.mem_Ico]; omega
-        · refine hinc_sub_range a₁.1 ?_
+        · refine hinc_sub_range a₁.val ?_
           rw [(hA_prop a₁).2.2.1 ha₁, Set.mem_Ico]; omega
     · obtain ⟨a₀, ha₀⟩ := hwitness_0 (by omega)
       obtain ⟨a₁, ha₁⟩ := hwitness_1 (by omega)
@@ -718,12 +723,12 @@ private lemma isIntervalColorable_of_fin3_tag_counts [Finite V] {G : SimpleGraph
       · intro z hz
         rw [Set.mem_Ico] at hz
         by_cases hz0 : z < 1 + m₁ + 2 * k + m₃
-        · refine hinc_sub_range a₀.1 ?_
+        · refine hinc_sub_range a₀.val ?_
           rw [(hA_prop a₀).2.1 ha₀, Set.mem_Ico]; omega
         · by_cases hz1 : z < 2 + m₁ + 2 * k + m₃ + m₂
-          · refine hinc_sub_range a₁.1 ?_
+          · refine hinc_sub_range a₁.val ?_
             rw [(hA_prop a₁).2.2.1 ha₁, Set.mem_Ico]; omega
-          · refine hinc_sub_range a₂.1 ?_
+          · refine hinc_sub_range a₂.val ?_
             rw [(hA_prop a₂).2.2.2 ha₂, Set.mem_Ico]; omega
 
 private lemma isIntervalColorable_of_isBipartiteWith_card_le_three_no_deg_one [Fintype V]
@@ -734,7 +739,7 @@ private lemma isIntervalColorable_of_isBipartiteWith_card_le_three_no_deg_one [F
   have hcardA : Fintype.card A ≤ 3 := by
     rwa [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
   let φ₀ : A ↪ Fin 3 :=
-    ⟨fun a ↦ ⟨(Fintype.equivFin A a).1, (Fintype.equivFin A a).2.trans_le hcardA⟩,
+    ⟨fun a ↦ ⟨(Fintype.equivFin A a).val, (Fintype.equivFin A a).isLt.trans_le hcardA⟩,
       fun _ _ h ↦ (Fintype.equivFin A).injective (Fin.ext (by simpa using congrArg Fin.val h))⟩
   let P₀₁ : Finset (Fin 3) := {0, 1}
   let P₀₂ : Finset (Fin 3) := {0, 2}

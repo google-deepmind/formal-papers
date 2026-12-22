@@ -32,7 +32,7 @@ $\partial_t u + H(\nabla_x u) = 0$ under standard Lean axioms:
 3. Uniform coercive minimizer attainment (`exists_isMinOn_hopfLax`), temporal Lipschitz regularity,
    and joint Lipschitz continuity (`lipschitzOnWith_hopfLaxEvo`, `continuousOn_hopfLaxEvo`).
 4. Fenchel–Moreau biconjugate duality (`fenchelMoreau_eq_iSup_sub`) and viscosity solution theorem
-   (`isEvolutiveHJSolutionOn_hopfLaxEvo`).
+   (`isEvolutiveHJSolutionOn_hopfLaxEvo`) over `TauCeti.legendreTransformToReal`.
 
 ## Main declarations
 
@@ -41,15 +41,18 @@ $\partial_t u + H(\nabla_x u) = 0$ under standard Lean axioms:
   `add_mul_le_hopfLaxEvo`, `bddBelow_range_hopfLax`, `bddBelow_range_hopfLaxEvo`,
   `hopfLaxEvo_mono`, `hopfLaxEvo_add_add_smul_le`, `hopfLax_dynamicProgramming`,
   `hopfLaxEvo_dynamicProgramming`, `lipschitzWith_hopfLax`, `lipschitzWith_hopfLaxEvo`.
-* `TauCeti.PDE.exists_linear_le_of_continuous_of_superlinear`,
-  `bddBelow_of_continuous_of_superlinear`, `exists_isMinOn_hopfLax`,
-  `hopfLax_dynamicProgramming_of_lipschitz`, `hopfLaxEvo_dynamicProgramming_of_lipschitz`,
+* `TauCeti.PDE.exists_isMinOn_hopfLax`, `hopfLaxEvo_dynamicProgramming_of_lipschitz`,
   `hopfLaxEvo_add_add_smul_le_of_lipschitz`, `abs_hopfLax_sub_le`,
   `abs_hopfLaxEvo_sub_hopfLaxEvo_le`, `lipschitzOnWith_hopfLaxEvo`, `continuousOn_hopfLaxEvo`.
 * `TauCeti.PDE.convexOn_fenchelConjugate_toReal`, `continuous_fenchelConjugate_toReal`,
-  `bddBelow_fenchelConjugate_toReal`, `superlinear_fenchelConjugate_toReal`,
-  `fenchelMoreau_eq_iSup_sub`, `isEvolutiveHJSubsolutionOn_hopfLaxEvo`,
-  `isEvolutiveHJSupersolutionOn_hopfLaxEvo`, `isEvolutiveHJSolutionOn_hopfLaxEvo`.
+  `superlinear_fenchelConjugate_toReal`, `fenchelMoreau_eq_iSup_sub`,
+  `isEvolutiveHJSubsolutionOn_hopfLaxEvo`, `isEvolutiveHJSupersolutionOn_hopfLaxEvo`,
+  `isEvolutiveHJSolutionOn_hopfLaxEvo`.
+
+## References
+
+* Wei Kang, Lucas C. Wilcox, *Solving 1D Conservation Laws Using Pontryagin's Minimum
+  Principle*, arXiv:1605.04473 (2017) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -92,14 +95,16 @@ when `φ` and `L` are bounded below. -/
 theorem hopfLaxEvo_le_of_pos {L φ : E → ℝ} (hφ : BddBelow (Set.range φ))
     (hL : BddBelow (Set.range L)) {t : ℝ} (ht : 0 < t) (x y : E) :
     hopfLaxEvo L φ t x ≤ φ y + t * L (t⁻¹ • (x - y)) :=
-  (hopfLaxEvo_of_pos ht x).trans_le (TauCeti.hopfLax_le hφ hL ht.le x y)
+  (hopfLaxEvo_of_pos ht x).trans_le
+    (TauCeti.hopfLax_le (TauCeti.bddBelow_range_hopfLax_penalty hφ hL ht.le x) y)
 
 /-- For `0 ≤ t`, `hopfLaxEvo L φ t x` lies below `φ x + t * L 0`. -/
 theorem hopfLaxEvo_le_add_mul {L φ : E → ℝ} (hφ : BddBelow (Set.range φ))
     (hL : BddBelow (Set.range L)) {t : ℝ} (ht : 0 ≤ t) (x : E) :
     hopfLaxEvo L φ t x ≤ φ x + t * L 0 :=
   ht.eq_or_lt.elim (fun h ↦ by subst h; simp) fun ht_pos ↦
-    (hopfLaxEvo_of_pos ht_pos x).trans_le (TauCeti.hopfLax_le_add_mul hφ hL ht_pos.le x)
+    (hopfLaxEvo_of_pos ht_pos x).trans_le
+      (TauCeti.hopfLax_le_add_mul (TauCeti.bddBelow_range_hopfLax_penalty hφ hL ht_pos.le x))
 
 /-- Lower bound for `hopfLaxEvo L φ t x` from lower bounds `m` of `φ` and `l` of `L`. -/
 theorem add_mul_le_hopfLaxEvo {L φ : E → ℝ} {m l : ℝ} (hm : ∀ y, m ≤ φ y)
@@ -130,9 +135,10 @@ theorem bddBelow_range_hopfLaxEvo {L φ : E → ℝ} (hφ : BddBelow (Set.range 
 theorem hopfLaxEvo_mono {L K φ ψ : E → ℝ} (hφ : BddBelow (Set.range φ))
     (hL : BddBelow (Set.range L)) {t : ℝ} (ht : 0 ≤ t) (hLK : L ≤ K) (hφψ : φ ≤ ψ) (x : E) :
     hopfLaxEvo L φ t x ≤ hopfLaxEvo K ψ t x :=
-  ht.eq_or_lt.elim (fun h ↦ by subst h; simpa using hφψ x) fun ht_pos ↦ (hopfLaxEvo_of_pos
-    ht_pos x).trans_le ((TauCeti.hopfLax_mono hφ hL ht_pos.le hLK hφψ x).trans_eq
-    (hopfLaxEvo_of_pos ht_pos x).symm)
+  ht.eq_or_lt.elim (fun h ↦ by subst h; simpa using hφψ x) fun ht_pos ↦
+    (hopfLaxEvo_of_pos ht_pos x).trans_le
+      ((TauCeti.hopfLax_mono (TauCeti.bddBelow_range_hopfLax_penalty hφ hL ht_pos.le x)
+        ht_pos.le hLK hφψ).trans_eq (hopfLaxEvo_of_pos ht_pos x).symm)
 
 /-- Subsolution inequality for `hopfLaxEvo` at all `t ≥ 0` and `h ≥ 0`: moving at velocity `w`
 for time `h` increases `hopfLaxEvo` by at most `h * L w`. -/
@@ -146,25 +152,9 @@ theorem hopfLaxEvo_add_add_smul_le {L φ : E → ℝ} (hφ : BddBelow (Set.range
       have hle := hopfLaxEvo_le_of_pos hφ hL hh_pos (x + h • w) x
       rwa [add_sub_cancel_left, smul_smul, inv_mul_cancel₀ hh_pos.ne', one_smul] at hle
     · rw [hopfLaxEvo_of_pos (add_pos ht_pos hh_pos), hopfLaxEvo_of_pos ht_pos]
-      exact TauCeti.hopfLax_add_add_smul_le hφ hL hLc ht_pos hh_pos.le x w
-
-private lemma hopfLax_add_add_smul_le_of_bddBelow {L : E → ℝ} (φ : E → ℝ)
-    (hLc : ConvexOn ℝ Set.univ L) {t h : ℝ} (ht : 0 < t) (hh : 0 ≤ h) (x w : E)
-    (hbdd : BddBelow (Set.range fun y ↦ φ y + (t + h) * L ((t + h)⁻¹ • (x + h • w - y)))) :
-    TauCeti.hopfLax L φ (t + h) (x + h • w) ≤ TauCeti.hopfLax L φ t x + h * L w := by
-  have hth : 0 < t + h := add_pos_of_pos_of_nonneg ht hh; rw [← sub_le_iff_le_add]
-  refine TauCeti.le_hopfLax fun y ↦ ?_
-  have hcomb : (t + h)⁻¹ • (x + h • w - y) =
-      (t / (t + h)) • (t⁻¹ • (x - y)) + (h / (t + h)) • w := by match_scalars <;> field_simp
-  have hconv := hLc.2 (Set.mem_univ (t⁻¹ • (x - y))) (Set.mem_univ w)
-    (div_nonneg ht.le hth.le) (div_nonneg hh hth.le) (by rw [← add_div, div_self hth.ne'])
-  rw [← hcomb] at hconv; simp only [smul_eq_mul] at hconv
-  have hmul : (t + h) * L ((t + h)⁻¹ • (x + h • w - y)) ≤ t * L (t⁻¹ • (x - y)) + h * L w :=
-    (mul_le_mul_of_nonneg_left hconv hth.le).trans_eq (by field_simp)
-  have hinf : TauCeti.hopfLax L φ (t + h) (x + h • w) ≤
-      φ y + (t + h) * L ((t + h)⁻¹ • (x + h • w - y)) := by
-    rw [TauCeti.hopfLax_def]; exact ciInf_le hbdd y
-  linarith
+      exact TauCeti.hopfLax_add_add_smul_le
+        (TauCeti.bddBelow_range_hopfLax_penalty hφ hL (add_pos ht_pos hh_pos).le (x + h • w))
+        hLc ht_pos hh_pos.le
 
 private lemma hopfLax_dynamicProgramming_of_bddBelow {L φ : E → ℝ}
     (hLc : ConvexOn ℝ Set.univ L) {s h : ℝ} (hs : 0 < s) (hh : 0 < h)
@@ -176,8 +166,8 @@ private lemma hopfLax_dynamicProgramming_of_bddBelow {L φ : E → ℝ}
   · refine TauCeti.le_hopfLax fun z ↦ ?_
     have hzx : z + h • (h⁻¹ • (x - z)) = x := by
       rw [smul_smul, mul_inv_cancel₀ hh.ne', one_smul, add_sub_cancel]
-    simpa [hzx] using hopfLax_add_add_smul_le_of_bddBelow φ hLc hs hh.le z (h⁻¹ • (x - z))
-      (by convert hbdd₁ (s + h) x hsh using 2; ext y; rw [hzx])
+    simpa [hzx] using TauCeti.hopfLax_add_add_smul_le (L := L) (φ := φ) (x := z)
+      (w := h⁻¹ • (x - z)) (by convert hbdd₁ (s + h) x hsh using 2; ext y; rw [hzx]) hLc hs hh.le
   · refine TauCeti.le_hopfLax fun y ↦ ?_; let w : E := (s + h)⁻¹ • (x - y); let z : E := y + s • w
     have hzy : s⁻¹ • (z - y) = w := by
       simp only [z, add_sub_cancel_left, smul_smul, inv_mul_cancel₀ hs.ne', one_smul]
@@ -294,37 +284,6 @@ section CoerciveMinimizerAndTemporal
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E]
 
-omit [NormedSpace ℝ E] in
-/-- A continuous superlinear function on a proper real normed space dominates any linear function
-`w ↦ A * ‖w‖ - C` for a suitable constant `C ≥ 0`. -/
-theorem exists_linear_le_of_continuous_of_superlinear {L : E → ℝ} (hLc : Continuous L)
-    (hL_sup : Tendsto (fun w : E ↦ L w / ‖w‖) (cocompact E) atTop) (A : ℝ) :
-    ∃ C ≥ 0, ∀ w : E, A * ‖w‖ - C ≤ L w := by
-  obtain ⟨K, hK_comp, hK_sub⟩ := Filter.mem_cocompact.mp
-    ((hL_sup.eventually_ge_atTop A).and (tendsto_norm_cocompact_atTop.eventually_ge_atTop 1))
-  obtain ⟨r, hr⟩ := hK_comp.isBounded.subset_closedBall 0; set R : ℝ := max r 0
-  obtain ⟨w₀, _, hw₀_min⟩ := (isCompact_closedBall (0 : E) R).exists_isMinOn
-    ⟨0, Metric.mem_closedBall_self (le_max_right r 0)⟩ hLc.continuousOn
-  refine ⟨max (|A| * R - L w₀) 0, le_max_right _ _, fun w ↦ (le_or_gt ‖w‖ R).elim (fun hwR ↦ ?_)
-    fun hwR ↦ ?_⟩
-  · have hw0 : L w₀ ≤ L w := hw₀_min (by simpa [Metric.mem_closedBall] using hwR)
-    have h1 : A * ‖w‖ ≤ |A| * R := (mul_le_mul_of_nonneg_right (le_abs_self A)
-      (norm_nonneg w)).trans (mul_le_mul_of_nonneg_left hwR (abs_nonneg A))
-    linarith [le_max_left (|A| * R - L w₀) 0]
-  · obtain ⟨hdiv, hnorm⟩ := hK_sub fun hwK ↦ by
-      have hdist : dist w 0 ≤ r := by simpa [Metric.mem_closedBall] using hr hwK
-      rw [dist_zero_right] at hdist; linarith [le_max_left r 0]
-    linarith [(le_div_iff₀ (lt_of_lt_of_le zero_lt_one hnorm)).mp hdiv,
-      le_max_right (|A| * R - L w₀) 0]
-
-omit [NormedSpace ℝ E] in
-/-- Every continuous superlinear function on a proper real normed space is bounded below. -/
-theorem bddBelow_of_continuous_of_superlinear {L : E → ℝ} (hLc : Continuous L)
-    (hL_sup : Tendsto (fun w : E ↦ L w / ‖w‖) (cocompact E) atTop) :
-    BddBelow (Set.range L) :=
-  let ⟨C, _, hC⟩ := exists_linear_le_of_continuous_of_superlinear hLc hL_sup 0
-  ⟨-C, Set.forall_mem_range.2 fun w ↦ by simpa using hC w⟩
-
 omit [ProperSpace E] in
 private lemma coercive_penalty_lower_bound {L φ : E → ℝ} {M : NNReal} {C t : ℝ}
     (hφ : LipschitzWith M φ) (hL : ∀ w : E, ((M : ℝ) + 1) * ‖w‖ - C ≤ L w)
@@ -344,7 +303,8 @@ theorem exists_isMinOn_hopfLax {L : E → ℝ} (hLc : Continuous L)
     ∃ R₀ ≥ 0, ∀ {φ : E → ℝ}, LipschitzWith M φ → ∀ {t : ℝ}, 0 < t → ∀ x : E,
       ∃ y : E, IsMinOn (fun z ↦ φ z + t * L (t⁻¹ • (x - z))) Set.univ y ∧
         TauCeti.hopfLax L φ t x = φ y + t * L (t⁻¹ • (x - y)) ∧ ‖x - y‖ ≤ R₀ * t := by
-  obtain ⟨C, _, hC⟩ := exists_linear_le_of_continuous_of_superlinear hLc hL_sup ((M : ℝ) + 1)
+  obtain ⟨C, hC⟩ :=
+    hLc.lowerSemicontinuous.exists_forall_mul_norm_sub_le_of_superlinear hL_sup ((M : ℝ) + 1)
   refine ⟨max (L 0 + C) 0, le_max_right _ _, fun {φ} hφ {t} ht x ↦ ?_⟩
   let R₀ : ℝ := max (L 0 + C) 0; let G : E → ℝ := fun z ↦ φ z + t * L (t⁻¹ • (x - z))
   have hG_cont : Continuous G := hφ.continuous.add
@@ -367,30 +327,25 @@ theorem exists_isMinOn_hopfLax {L : E → ℝ} (hLc : Continuous L)
     by have hcz := hcoerc z; dsimp only [G] at hcz; linarith [norm_nonneg (x - z)]⟩ y)
     (le_ciInf fun z ↦ hy_glob (Set.mem_univ z))
 
-/-- Dynamic programming principle for `TauCeti.hopfLax` when `φ` is `M`-Lipschitz (without
-requiring `φ` to be bounded below) and `L` is continuous, convex, and superlinear. -/
-theorem hopfLax_dynamicProgramming_of_lipschitz {L φ : E → ℝ} {M : NNReal} {s h : ℝ}
-    (hφ : LipschitzWith M φ) (hLc : Continuous L) (hL_conv : ConvexOn ℝ Set.univ L)
-    (hL_sup : Tendsto (fun w : E ↦ L w / ‖w‖) (cocompact E) atTop)
-    (hs : 0 < s) (hh : 0 < h) (x : E) :
-    TauCeti.hopfLax L φ (s + h) x = TauCeti.hopfLax L (TauCeti.hopfLax L φ s) h x := by
-  obtain ⟨C, _, hC⟩ := exists_linear_le_of_continuous_of_superlinear hLc hL_sup ((M : ℝ) + 1)
-  have hUs_lip := lipschitzWith_hopfLax hφ (bddBelow_of_continuous_of_superlinear hLc hL_sup) hs
-  refine hopfLax_dynamicProgramming_of_bddBelow hL_conv hs hh
-    (fun t z ht ↦ ⟨φ z - C * t, Set.forall_mem_range.2 fun y ↦ by
-      linarith [coercive_penalty_lower_bound hφ hC ht z y, norm_nonneg (z - y)]⟩)
-    (fun z ↦ ⟨TauCeti.hopfLax L φ s z - C * h, Set.forall_mem_range.2 fun y ↦ by
-      linarith [coercive_penalty_lower_bound hUs_lip hC hh z y, norm_nonneg (z - y)]⟩) x
-
 /-- Semigroup dynamic programming principle for `hopfLaxEvo` when `φ` is `M`-Lipschitz and `L`
 is continuous, convex, and superlinear. -/
 theorem hopfLaxEvo_dynamicProgramming_of_lipschitz {L φ : E → ℝ} {M : NNReal} {s h : ℝ}
     (hφ : LipschitzWith M φ) (hLc : Continuous L) (hL_conv : ConvexOn ℝ Set.univ L)
     (hL_sup : Tendsto (fun w : E ↦ L w / ‖w‖) (cocompact E) atTop)
     (hs : 0 ≤ s) (hh : 0 ≤ h) (x : E) :
-    hopfLaxEvo L φ (s + h) x = hopfLaxEvo L (hopfLaxEvo L φ s) h x :=
-  hopfLaxEvo_dynamicProgramming_of_hopfLax (fun hs' hh' y ↦
-    hopfLax_dynamicProgramming_of_lipschitz hφ hLc hL_conv hL_sup hs' hh' y) hs hh x
+    hopfLaxEvo L φ (s + h) x = hopfLaxEvo L (hopfLaxEvo L φ s) h x := by
+  obtain ⟨C, hC⟩ :=
+    hLc.lowerSemicontinuous.exists_forall_mul_norm_sub_le_of_superlinear hL_sup ((M : ℝ) + 1)
+  obtain ⟨C₀, hC₀⟩ := hLc.lowerSemicontinuous.exists_forall_mul_norm_sub_le_of_superlinear hL_sup 0
+  have hL_bdd : BddBelow (Set.range L) :=
+    ⟨-C₀, Set.forall_mem_range.2 fun w ↦ by simpa using hC₀ w⟩
+  refine hopfLaxEvo_dynamicProgramming_of_hopfLax (fun {s' h'} hs' hh' y ↦ ?_) hs hh x
+  have hUs_lip := lipschitzWith_hopfLax hφ hL_bdd hs'
+  exact hopfLax_dynamicProgramming_of_bddBelow hL_conv hs' hh'
+    (fun t z ht ↦ ⟨φ z - C * t, Set.forall_mem_range.2 fun w ↦ by
+      linarith [coercive_penalty_lower_bound hφ hC ht z w, norm_nonneg (z - w)]⟩)
+    (fun z ↦ ⟨TauCeti.hopfLax L φ s' z - C * h', Set.forall_mem_range.2 fun w ↦ by
+      linarith [coercive_penalty_lower_bound hUs_lip hC hh' z w, norm_nonneg (z - w)]⟩) y
 
 /-- Subsolution inequality for `hopfLaxEvo` when `φ` is `M`-Lipschitz and `L` is continuous,
 convex, and superlinear. -/
@@ -399,18 +354,19 @@ theorem hopfLaxEvo_add_add_smul_le_of_lipschitz {L φ : E → ℝ} {M : NNReal}
     (hL_sup : Tendsto (fun w : E ↦ L w / ‖w‖) (cocompact E) atTop)
     {t h : ℝ} (ht : 0 ≤ t) (hh : 0 ≤ h) (x w : E) :
     hopfLaxEvo L φ (t + h) (x + h • w) ≤ hopfLaxEvo L φ t x + h * L w := by
-  obtain ⟨C, _, hC⟩ := exists_linear_le_of_continuous_of_superlinear hLc hL_sup ((M : ℝ) + 1)
+  obtain ⟨C, hC⟩ :=
+    hLc.lowerSemicontinuous.exists_forall_mul_norm_sub_le_of_superlinear hL_sup ((M : ℝ) + 1)
   have hbdd : ∀ (τ : ℝ) (z : E), 0 < τ → BddBelow (Set.range fun y ↦
       φ y + τ * L (τ⁻¹ • (z - y))) := fun τ z hτ ↦ ⟨φ z - C * τ, Set.forall_mem_range.2 fun y ↦
     by linarith [coercive_penalty_lower_bound hφ hC hτ z y, norm_nonneg (z - y)]⟩
   rcases eq_or_lt_of_le hh with rfl | hh_pos; · simp
   · rcases eq_or_lt_of_le ht with rfl | ht_pos
-    · rw [zero_add, hopfLaxEvo_zero, hopfLaxEvo_of_pos hh_pos, TauCeti.hopfLax_def]
-      have hle := ciInf_le (hbdd h (x + h • w) hh_pos) x
+    · rw [zero_add, hopfLaxEvo_zero, hopfLaxEvo_of_pos hh_pos]
+      have hle := TauCeti.hopfLax_le (hbdd h (x + h • w) hh_pos) x
       rwa [add_sub_cancel_left, smul_smul, inv_mul_cancel₀ hh_pos.ne', one_smul] at hle
     · rw [hopfLaxEvo_of_pos (add_pos ht_pos hh_pos), hopfLaxEvo_of_pos ht_pos]
-      exact hopfLax_add_add_smul_le_of_bddBelow φ hL_conv ht_pos hh_pos.le x w
-        (hbdd (t + h) (x + h • w) (add_pos ht_pos hh_pos))
+      exact TauCeti.hopfLax_add_add_smul_le
+        (hbdd (t + h) (x + h • w) (add_pos ht_pos hh_pos)) hL_conv ht_pos hh_pos.le
 
 /-- **Initial-time deviation estimate**: there exists `C₀ ≥ 0` depending only on `M` and `L` such
 that `|hopfLaxEvo L φ t x - φ x| ≤ C₀ * t` for all `M`-Lipschitz `φ`, `t ≥ 0`, and `x : E`. -/
@@ -418,22 +374,22 @@ theorem abs_hopfLax_sub_le {L : E → ℝ} (hLc : Continuous L)
     (hL_sup : Tendsto (fun w : E ↦ L w / ‖w‖) (cocompact E) atTop) (M : NNReal) :
     ∃ C₀ ≥ 0, ∀ {φ : E → ℝ}, LipschitzWith M φ → ∀ {t : ℝ}, 0 ≤ t → ∀ x : E,
       |hopfLaxEvo L φ t x - φ x| ≤ C₀ * t := by
-  obtain ⟨C, hC_nonneg, hC⟩ :=
-    exists_linear_le_of_continuous_of_superlinear hLc hL_sup ((M : ℝ) + 1)
-  refine ⟨max |L 0| C, le_trans hC_nonneg (le_max_right _ _), fun {φ} hφ {t} ht x ↦ ?_⟩
+  obtain ⟨C, hC⟩ :=
+    hLc.lowerSemicontinuous.exists_forall_mul_norm_sub_le_of_superlinear hL_sup ((M : ℝ) + 1)
+  have hC0 : 0 ≤ max C (L 0) := by
+    have h0 := hC 0; rw [norm_zero, mul_zero, zero_sub] at h0
+    linarith [le_max_left C (L 0), le_max_right C (L 0)]
+  refine ⟨max C (L 0), hC0, fun {φ} hφ {t} ht x ↦ ?_⟩
   rcases eq_or_lt_of_le ht with rfl | ht_pos; · simp
-  · rw [hopfLaxEvo_of_pos ht_pos, TauCeti.hopfLax_def]
+  · rw [hopfLaxEvo_of_pos ht_pos]
     have hbdd : BddBelow (Set.range fun y ↦ φ y + t * L (t⁻¹ • (x - y))) :=
       ⟨φ x - C * t, Set.forall_mem_range.2 fun y ↦
         by linarith [coercive_penalty_lower_bound hφ hC ht_pos x y, norm_nonneg (x - y)]⟩
-    have hup : (⨅ y, φ y + t * L (t⁻¹ • (x - y))) ≤ φ x + t * L 0 := by simpa using ciInf_le hbdd x
-    have hlo : φ x - C * t ≤ ⨅ y, φ y + t * L (t⁻¹ • (x - y)) := le_ciInf fun y ↦
+    have hup := TauCeti.hopfLax_le_add_mul hbdd
+    have hlo : φ x - C * t ≤ TauCeti.hopfLax L φ t x := TauCeti.le_hopfLax fun y ↦
       by linarith [coercive_penalty_lower_bound hφ hC ht_pos x y, norm_nonneg (x - y)]
-    rw [abs_sub_le_iff]; exact ⟨(by linarith :
-      (⨅ y, φ y + t * L (t⁻¹ • (x - y))) - φ x ≤ L 0 * t).trans ((mul_le_mul_of_nonneg_right
-        (le_abs_self _) ht_pos.le).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) ht_pos.le)),
-      (by linarith : φ x - (⨅ y, φ y + t * L (t⁻¹ • (x - y))) ≤ C * t).trans
-        (mul_le_mul_of_nonneg_right (le_max_right _ _) ht_pos.le)⟩
+    rw [abs_sub_le_iff]
+    exact ⟨by nlinarith [le_max_right C (L 0)], by nlinarith [le_max_left C (L 0)]⟩
 
 /-- **Uniform temporal Lipschitz estimate**: there exists `C₀ ≥ 0` depending only on `M` and `L`
 such that `|hopfLaxEvo L φ (t + h) x - hopfLaxEvo L φ t x| ≤ C₀ * h` for all `M`-Lipschitz `φ`,
@@ -444,7 +400,8 @@ theorem abs_hopfLaxEvo_sub_hopfLaxEvo_le {L : E → ℝ} (hLc : Continuous L)
     ∃ C₀ ≥ 0, ∀ {φ : E → ℝ}, LipschitzWith M φ → ∀ {t h : ℝ}, 0 ≤ t → 0 ≤ h → ∀ x : E,
       |hopfLaxEvo L φ (t + h) x - hopfLaxEvo L φ t x| ≤ C₀ * h :=
   let ⟨C₀, hC₀_nonneg, hbound⟩ := abs_hopfLax_sub_le hLc hL_sup M
-  let hL_bdd := bddBelow_of_continuous_of_superlinear hLc hL_sup
+  let ⟨C, hC⟩ := hLc.lowerSemicontinuous.exists_forall_mul_norm_sub_le_of_superlinear hL_sup 0
+  let hL_bdd : BddBelow (Set.range L) := ⟨-C, Set.forall_mem_range.2 fun w ↦ by simpa using hC w⟩
   ⟨C₀, hC₀_nonneg, fun {φ} hφ {t h} ht hh x ↦ by
     rw [hopfLaxEvo_dynamicProgramming_of_lipschitz hφ hLc hL_conv hL_sup ht hh x]
     exact hbound (lipschitzWith_hopfLaxEvo hφ hL_bdd ht) hh x⟩
@@ -457,7 +414,8 @@ theorem lipschitzOnWith_hopfLaxEvo {L φ : E → ℝ} {M : NNReal} (hφ : Lipsch
     ∃ K : NNReal, LipschitzOnWith K (Function.uncurry (hopfLaxEvo L φ))
       (Set.Ici (0 : ℝ) ×ˢ Set.univ) := by
   obtain ⟨C₀, hC₀_nonneg, htime⟩ := abs_hopfLaxEvo_sub_hopfLaxEvo_le hLc hL_conv hL_sup M
-  have hL_bdd := bddBelow_of_continuous_of_superlinear hLc hL_sup
+  obtain ⟨C, hC⟩ := hLc.lowerSemicontinuous.exists_forall_mul_norm_sub_le_of_superlinear hL_sup 0
+  have hL_bdd : BddBelow (Set.range L) := ⟨-C, Set.forall_mem_range.2 fun w ↦ by simpa using hC w⟩
   refine ⟨⟨C₀, hC₀_nonneg⟩ + M, LipschitzOnWith.of_dist_le_mul fun p hp q hq ↦ ?_⟩
   have htime_pq : |hopfLaxEvo L φ p.1 p.2 - hopfLaxEvo L φ q.1 p.2| ≤ C₀ * |p.1 - q.1| :=
     (le_total p.1 q.1).elim (fun hpq ↦ by
@@ -493,66 +451,38 @@ end CoerciveMinimizerAndTemporal
 
 section ViscositySolution
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-private lemma fenchelConjugate_coe_ne_bot (H : E → ℝ) (w : E) :
-    TauCeti.fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) w ≠ ⊥ :=
-  TauCeti.fenchelConjugate_ne_bot (innerₗ E) (x := 0) (EReal.coe_ne_top (H 0)) w
-
-variable [FiniteDimensional ℝ E]
-
-private lemma fenchelConjugate_coe_ne_top {H : E → ℝ} (hHc : Continuous H)
-    (hH_sup : Tendsto (fun p : E ↦ H p / ‖p‖) (cocompact E) atTop) (w : E) :
-    TauCeti.fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) w ≠ ⊤ :=
-  let ⟨_, hp⟩ := TauCeti.exists_fenchelConjugate_eq_of_superlinear hHc hH_sup w
-  hp ▸ EReal.coe_ne_top _
-
-private lemma coe_toReal_fenchelConjugate {H : E → ℝ} (hHc : Continuous H)
-    (hH_sup : Tendsto (fun p : E ↦ H p / ‖p‖) (cocompact E) atTop) (w : E) :
-    (((TauCeti.fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) w).toReal : ℝ) : EReal) =
-      TauCeti.fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) w :=
-  EReal.coe_toReal (fenchelConjugate_coe_ne_top hHc hH_sup w) (fenchelConjugate_coe_ne_bot H w)
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
 /-- Convexity of the real-valued Legendre–Fenchel conjugate of a continuous superlinear Hamiltonian.
 -/
 theorem convexOn_fenchelConjugate_toReal {H : E → ℝ} (hHc : Continuous H)
     (hH_sup : Tendsto (fun p : E ↦ H p / ‖p‖) (cocompact E) atTop) :
-    ConvexOn ℝ Set.univ (fun w : E ↦
-      (TauCeti.fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) w).toReal) := by
+    ConvexOn ℝ Set.univ (TauCeti.legendreTransformToReal H) := by
   have hconv := TauCeti.convexOn_toReal
     (TauCeti.convex_epigraph_fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)))
-    (fenchelConjugate_coe_ne_bot H)
+    (fun w ↦ TauCeti.fenchelConjugate_ne_bot (innerₗ E) (x := 0) (EReal.coe_ne_top (H 0)) w)
   have huniv : {w : E | TauCeti.fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) w ≠ ⊤} =
-      Set.univ := Set.eq_univ_of_forall (fenchelConjugate_coe_ne_top hHc hH_sup)
+      Set.univ :=
+    Set.eq_univ_of_forall
+      (hHc.lowerSemicontinuous.fenchelConjugate_coe_ne_top_of_superlinear hH_sup)
+  rw [show TauCeti.legendreTransformToReal H =
+      fun x ↦ (TauCeti.fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) x).toReal from
+    funext (TauCeti.legendreTransformToReal_apply H)]
   rwa [huniv] at hconv
 
 /-- Continuity of the real-valued Legendre–Fenchel conjugate of a continuous superlinear
 Hamiltonian on a finite-dimensional real inner product space. -/
 theorem continuous_fenchelConjugate_toReal {H : E → ℝ} (hHc : Continuous H)
     (hH_sup : Tendsto (fun p : E ↦ H p / ‖p‖) (cocompact E) atTop) :
-    Continuous (fun w : E ↦
-      (TauCeti.fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) w).toReal) :=
+    Continuous (TauCeti.legendreTransformToReal H) :=
   continuousOn_univ.mp ((convexOn_fenchelConjugate_toReal hHc hH_sup).continuousOn isOpen_univ)
-
-/-- Boundedness below of the real-valued Legendre–Fenchel conjugate of a continuous superlinear
-Hamiltonian. -/
-theorem bddBelow_fenchelConjugate_toReal {H : E → ℝ} (hHc : Continuous H)
-    (hH_sup : Tendsto (fun p : E ↦ H p / ‖p‖) (cocompact E) atTop) :
-    BddBelow (Set.range fun w : E ↦
-      (TauCeti.fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) w).toReal) :=
-  ⟨-H 0, Set.forall_mem_range.2 fun w ↦ by
-    have hsub := TauCeti.sub_le_fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) 0 w
-    rw [← coe_toReal_fenchelConjugate hHc hH_sup w] at hsub
-    simpa [innerₗ_apply_apply, ← EReal.coe_neg] using hsub⟩
 
 /-- Superlinearity of the real-valued Legendre–Fenchel conjugate of a continuous superlinear
 Hamiltonian. -/
 theorem superlinear_fenchelConjugate_toReal {H : E → ℝ} (hHc : Continuous H)
     (hH_sup : Tendsto (fun p : E ↦ H p / ‖p‖) (cocompact E) atTop) :
-    Tendsto (fun w : E ↦
-      (TauCeti.fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) w).toReal / ‖w‖)
-      (cocompact E) atTop := by
-  let L : E → ℝ := fun w ↦ (TauCeti.fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) w).toReal
+    Tendsto (fun w : E ↦ TauCeti.legendreTransformToReal H w / ‖w‖) (cocompact E) atTop := by
+  have hfin := hHc.lowerSemicontinuous.fenchelConjugate_coe_ne_top_of_superlinear hH_sup
   rw [Filter.tendsto_atTop]; intro M_bound
   let R : ℝ := max M_bound 0 + 1; have hR_pos : 0 < R := by positivity
   obtain ⟨B, hB⟩ := (isCompact_closedBall (0 : E) R).bddAbove_image hHc.continuousOn
@@ -563,15 +493,15 @@ theorem superlinear_fenchelConjugate_toReal {H : E → ℝ} (hHc : Continuous H)
   have hp_mem : p ∈ Metric.closedBall (0 : E) R := by
     rw [Metric.mem_closedBall, dist_zero_right, norm_smul, Real.norm_of_nonneg (by positivity),
       div_mul_cancel₀ _ hw_pos.ne']
-  have hfy := TauCeti.sub_le_fenchelConjugate (innerₗ E) (fun q ↦ (H q : EReal)) p w
-  rw [← coe_toReal_fenchelConjugate hHc hH_sup w, innerₗ_apply_apply, ← EReal.coe_sub,
-    EReal.coe_le_coe_iff] at hfy
+  have hfy := TauCeti.inner_le_add_legendreTransformToReal (hfin w) p
   have hinner : ⟪p, w⟫_ℝ = R * ‖w‖ := by
     dsimp only [p]; rw [real_inner_smul_left, real_inner_self_eq_norm_sq]; field_simp [hw_pos.ne']
-  have hLw : R * ‖w‖ - B ≤ L w := by linarith [hB (Set.mem_image_of_mem H hp_mem)]
+  have hLw : R * ‖w‖ - B ≤ TauCeti.legendreTransformToReal H w := by
+    linarith [hB (Set.mem_image_of_mem H hp_mem)]
   have hBdiv : B / ‖w‖ ≤ 1 :=
-    (div_le_one hw_pos).mpr (by linarith [le_abs_self B, (le_max_right 1 (|B| + 1)).trans hw_norm])
-  have hdiv : R - B / ‖w‖ ≤ L w / ‖w‖ :=
+    (div_le_one hw_pos).mpr
+      (by linarith [le_abs_self B, (le_max_right 1 (|B| + 1)).trans hw_norm])
+  have hdiv : R - B / ‖w‖ ≤ TauCeti.legendreTransformToReal H w / ‖w‖ :=
     (by rw [sub_div, mul_div_cancel_right₀ _ hw_pos.ne'] :
       R - B / ‖w‖ = (R * ‖w‖ - B) / ‖w‖).trans_le (div_le_div_of_nonneg_right hLw hw_pos.le)
   linarith [show M_bound ≤ R - 1 by dsimp only [R]; linarith [le_max_left M_bound 0]]
@@ -584,25 +514,14 @@ theorem fenchelMoreau_eq_iSup_sub {H : E → ℝ} (hHc : Continuous H)
     (hH_sup : Tendsto (fun p : E ↦ H p / ‖p‖) (cocompact E) atTop) (p : E) :
     H p = ⨆ w : E, ⟪p, w⟫_ℝ -
       (TauCeti.fenchelConjugate (innerₗ E) (fun q ↦ (H q : EReal)) w).toReal := by
-  let L : E → ℝ := fun w ↦ (TauCeti.fenchelConjugate (innerₗ E) (fun q ↦ (H q : EReal)) w).toReal
-  have hbiconj := TauCeti.fenchelConjugate_innerₗ_fenchelConjugate_innerₗ
-    (by simpa [EReal.coe_le_coe_iff] using convexOn_iff_convex_epigraph.mp hH_conv :
-      Convex ℝ {q : E × ℝ | ((H q.1 : EReal)) ≤ (q.2 : EReal)})
-    (continuous_coe_real_ereal.comp hHc).lowerSemicontinuous (fun q ↦ EReal.coe_ne_bot (H q))
-  have hsup_eq : (⨆ w : E, ((⟪p, w⟫_ℝ - L w : ℝ) : EReal)) = (H p : EReal) := by
-    have hp_eq := congrFun hbiconj p; rw [TauCeti.fenchelConjugate_apply] at hp_eq
-    refine (iSup_congr fun w ↦ ?_).trans hp_eq
-    dsimp only [L]
-    rw [show (Real.toEReal ∘ H) = fun q ↦ (H q : EReal) from rfl,
-      ← coe_toReal_fenchelConjugate hHc hH_sup w, EReal.toReal_coe, ← EReal.coe_sub,
-      innerₗ_apply_apply, real_inner_comm p w]
-  have hle_H : ∀ w : E, ⟪p, w⟫_ℝ - L w ≤ H p := fun w ↦ by
-    rw [← EReal.coe_le_coe_iff, ← hsup_eq]
-    exact le_iSup (fun v : E ↦ ((⟪p, v⟫_ℝ - L v : ℝ) : EReal)) w
-  refine le_antisymm (le_of_forall_pos_le_add fun ε hε ↦ ?_) (ciSup_le hle_H)
-  obtain ⟨w, hw⟩ := lt_iSup_iff.mp (by rw [hsup_eq, EReal.coe_lt_coe_iff]; linarith :
-    ((H p - ε : ℝ) : EReal) < ⨆ w : E, ((⟪p, w⟫_ℝ - L w : ℝ) : EReal))
-  rw [EReal.coe_lt_coe_iff] at hw; linarith [le_ciSup ⟨H p, Set.forall_mem_range.2 hle_H⟩ w]
+  have hfin := hHc.lowerSemicontinuous.fenchelConjugate_coe_ne_top_of_superlinear hH_sup
+  have hL_cont := continuous_fenchelConjugate_toReal hHc hH_sup
+  have hL_sup := superlinear_fenchelConjugate_toReal hHc hH_sup
+  have hgreatest := hL_cont.lowerSemicontinuous.isGreatest_legendreTransformToReal hL_sup p
+  have hbiconj := congrFun (hH_conv.legendreTransformToReal_legendreTransformToReal
+    hHc.lowerSemicontinuous hfin) p
+  rw [← hbiconj, ← hgreatest.csSup_eq]
+  exact iSup_congr fun w ↦ by rw [real_inner_comm, TauCeti.legendreTransformToReal_apply]
 
 omit [FiniteDimensional ℝ E] in
 private lemma fderiv_uncurry_pair [CompleteSpace E] {φ : ℝ → E → ℝ} {t₀ : ℝ} {x₀ : E}
@@ -648,9 +567,8 @@ theorem isEvolutiveHJSubsolutionOn_hopfLaxEvo {H G : E → ℝ} {M : NNReal}
     (hHc : Continuous H) (hH_conv : ConvexOn ℝ Set.univ H)
     (hH_sup : Tendsto (fun p : E ↦ H p / ‖p‖) (cocompact E) atTop) (hG : LipschitzWith M G) :
     IsEvolutiveHJSubsolutionOn (fun _ p ↦ H p) (Set.Ioi 0) Set.univ
-      (hopfLaxEvo (fun w : E ↦
-        (TauCeti.fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) w).toReal) G) := by
-  let L : E → ℝ := fun w ↦ (TauCeti.fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) w).toReal
+      (hopfLaxEvo (TauCeti.legendreTransformToReal H) G) := by
+  let L : E → ℝ := TauCeti.legendreTransformToReal H
   let u : ℝ → E → ℝ := hopfLaxEvo L G
   have hLc := continuous_fenchelConjugate_toReal hHc hH_sup
   have hL_conv := convexOn_fenchelConjugate_toReal hHc hH_sup
@@ -688,6 +606,7 @@ theorem isEvolutiveHJSubsolutionOn_hopfLaxEvo {H G : E → ℝ} {M : NNReal}
       field_simp [hh.ne']; ring
     exact le_of_tendsto hslope_lim hbound
   rw [fenchelMoreau_eq_iSup_sub hHc hH_conv hH_sup]
+  simp_rw [← TauCeti.legendreTransformToReal_apply]
   have hsup_le : (⨆ w : E, ⟪gradient (φ t₀) x₀, w⟫_ℝ - L w) ≤ -deriv (fun t ↦ φ t x₀) t₀ :=
     ciSup_le fun w ↦ by linarith [h_le_L w]
   linarith
@@ -699,14 +618,16 @@ theorem isEvolutiveHJSupersolutionOn_hopfLaxEvo {H G : E → ℝ} {M : NNReal}
     (hHc : Continuous H) (hH_sup : Tendsto (fun p : E ↦ H p / ‖p‖) (cocompact E) atTop)
     (hG : LipschitzWith M G) :
     IsEvolutiveHJSupersolutionOn (fun _ p ↦ H p) (Set.Ioi 0) Set.univ
-      (hopfLaxEvo (fun w : E ↦
-        (TauCeti.fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) w).toReal) G) := by
-  let L : E → ℝ := fun w ↦ (TauCeti.fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) w).toReal
+      (hopfLaxEvo (TauCeti.legendreTransformToReal H) G) := by
+  let L : E → ℝ := TauCeti.legendreTransformToReal H
   let u : ℝ → E → ℝ := hopfLaxEvo L G
+  have hfin := hHc.lowerSemicontinuous.fenchelConjugate_coe_ne_top_of_superlinear hH_sup
   have hLc := continuous_fenchelConjugate_toReal hHc hH_sup
   have hL_conv := convexOn_fenchelConjugate_toReal hHc hH_sup
   have hL_sup := superlinear_fenchelConjugate_toReal hHc hH_sup
-  have hL_bdd := bddBelow_fenchelConjugate_toReal hHc hH_sup
+  have hL_bdd : BddBelow (Set.range L) :=
+    ⟨-H 0, Set.forall_mem_range.2 fun w ↦
+      TauCeti.neg_apply_zero_le_legendreTransformToReal (hfin w)⟩
   obtain ⟨R₀, _, hmin⟩ := exists_isMinOn_hopfLax hLc hL_sup M
   rw [isEvolutiveHJSupersolutionOn_iff]; intro t₀ x₀ φ hφ htouch
   rw [touchesEvoFromBelowOn_iff] at htouch; rcases htouch with ⟨ht₀, _, heq, hle⟩
@@ -762,11 +683,8 @@ theorem isEvolutiveHJSupersolutionOn_hopfLaxEvo {H G : E → ℝ} {M : NNReal}
     change Φ (t₀, x₀) - Φ (s, y) ≤ _; linarith [htay.1]
   have hdiv_h : L w ≤ deriv (fun t ↦ φ t x₀) t₀ + ⟪gradient (φ t₀) x₀, w⟫_ℝ + ε * K₀ :=
     le_of_mul_le_mul_left (by change h * L (h⁻¹ • (x₀ - y)) ≤ _; linarith) hh
-  have hfy := TauCeti.sub_le_fenchelConjugate (innerₗ E) (fun q ↦ (H q : EReal))
-    (gradient (φ t₀) x₀) w
-  rw [← coe_toReal_fenchelConjugate hHc hH_sup w, innerₗ_apply_apply, ← EReal.coe_sub,
-    EReal.coe_le_coe_iff] at hfy
-  change ⟪gradient (φ t₀) x₀, w⟫_ℝ - H (gradient (φ t₀) x₀) ≤ L w at hfy
+  have hfy : ⟪gradient (φ t₀) x₀, w⟫_ℝ ≤ H (gradient (φ t₀) x₀) + L w :=
+    TauCeti.inner_le_add_legendreTransformToReal (hfin w) (gradient (φ t₀) x₀)
   linarith [show ε * K₀ = gap / 2 by dsimp only [ε]; field_simp [hK₀.ne']]
 
 /-- **Evolutionary Hamilton–Jacobi viscosity solution theorem**: for a continuous, convex,
@@ -777,8 +695,7 @@ theorem isEvolutiveHJSolutionOn_hopfLaxEvo {H G : E → ℝ} {M : NNReal}
     (hHc : Continuous H) (hH_conv : ConvexOn ℝ Set.univ H)
     (hH_sup : Tendsto (fun p : E ↦ H p / ‖p‖) (cocompact E) atTop) (hG : LipschitzWith M G) :
     IsEvolutiveHJSolutionOn (fun _ p ↦ H p) (Set.Ioi 0) Set.univ
-      (hopfLaxEvo (fun w : E ↦
-        (TauCeti.fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) w).toReal) G) :=
+      (hopfLaxEvo (TauCeti.legendreTransformToReal H) G) :=
   isEvolutiveHJSolutionOn_iff.mpr ⟨isEvolutiveHJSubsolutionOn_hopfLaxEvo hHc hH_conv hH_sup hG,
     isEvolutiveHJSupersolutionOn_hopfLaxEvo hHc hH_sup hG⟩
 

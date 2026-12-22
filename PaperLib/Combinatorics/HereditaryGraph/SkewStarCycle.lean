@@ -36,14 +36,14 @@ variable {V : Type*}
 section LongEvenCycle
 
 private def evenIdx {k : ℕ} (i : Fin k) : Fin (2 * k) :=
-  ⟨2 * i.1, by omega⟩
+  ⟨2 * i.val, by omega⟩
 
 private def oddIdx {k : ℕ} (i : Fin k) : Fin (2 * k) :=
-  ⟨2 * i.1 + 1, by omega⟩
+  ⟨2 * i.val + 1, by omega⟩
 
-private lemma evenIdx_val {k : ℕ} (i : Fin k) : (evenIdx i).1 = 2 * i.1 := rfl
+private lemma evenIdx_val {k : ℕ} (i : Fin k) : (evenIdx i).val = 2 * i.val := rfl
 
-private lemma oddIdx_val {k : ℕ} (i : Fin k) : (oddIdx i).1 = 2 * i.1 + 1 := rfl
+private lemma oddIdx_val {k : ℕ} (i : Fin k) : (oddIdx i).val = 2 * i.val + 1 := rfl
 
 private lemma oddIdx_injective {k : ℕ} : Function.Injective (oddIdx (k := k)) := by
   intro i j h
@@ -58,16 +58,16 @@ private lemma evenIdx_injective {k : ℕ} : Function.Injective (evenIdx (k := k)
   exact Fin.ext (by omega)
 
 private lemma fin_add_one_val {m : ℕ} (hm : 2 ≤ m) (a : Fin m) :
-    (a + ⟨1, by omega⟩).1 = if a.1 + 1 = m then 0 else a.1 + 1 := by
-  change (a.1 + 1) % m = _
+    (a + ⟨1, by omega⟩).val = if a.val + 1 = m then 0 else a.val + 1 := by
+  change (a.val + 1) % m = _
   split_ifs with h
   · rw [h, Nat.mod_self]
   · exact Nat.mod_eq_of_lt (by omega)
 
 private lemma cycleGraph_adj_iff_val {k : ℕ} (hk : 4 ≤ k) (a b : Fin (2 * k)) :
     (cycleGraph (2 * k)).Adj a b ↔
-      a.1 + 1 = b.1 ∨ b.1 + 1 = a.1 ∨
-        (a.1 = 2 * k - 1 ∧ b.1 = 0) ∨ (b.1 = 2 * k - 1 ∧ a.1 = 0) := by
+      a.val + 1 = b.val ∨ b.val + 1 = a.val ∨
+        (a.val = 2 * k - 1 ∧ b.val = 0) ∨ (b.val = 2 * k - 1 ∧ a.val = 0) := by
   have : NeZero (2 * k) := ⟨by omega⟩
   have h1 : (1 : Fin (2 * k)) = ⟨1, by omega⟩ := by
     apply Fin.ext
@@ -83,7 +83,7 @@ private lemma cycleGraph_adj_iff_val {k : ℕ} (hk : 4 ≤ k) (a b : Fin (2 * k)
       rw [h1, fin_add_one_val (by omega)] at hv
       split_ifs at hv with htop <;> omega
   · intro h
-    have hsucc : ∀ u v : Fin (2 * k), (u.1 + 1 = v.1 ∨ (u.1 = 2 * k - 1 ∧ v.1 = 0)) →
+    have hsucc : ∀ u v : Fin (2 * k), (u.val + 1 = v.val ∨ (u.val = 2 * k - 1 ∧ v.val = 0)) →
         v = u + 1 := fun u v huv ↦ by
       apply Fin.ext
       rw [h1, fin_add_one_val (by omega)]
@@ -119,13 +119,13 @@ private def cycleRotate {k : ℕ} (hk : 4 ≤ k) (s : Fin (2 * k)) :
 private lemma evenIdx_add_evenIdx {k : ℕ} (i s : Fin k) :
     evenIdx i + evenIdx s = evenIdx (i + s) := by
   apply Fin.ext
-  change (2 * i.1 + 2 * s.1) % (2 * k) = 2 * ((i.1 + s.1) % k)
+  change (2 * i.val + 2 * s.val) % (2 * k) = 2 * ((i.val + s.val) % k)
   rw [← Nat.mul_add, Nat.mul_mod_mul_left]
 
 private lemma evenIdx_add_one {k : ℕ} (hk : 4 ≤ k) (i : Fin k) :
     evenIdx i + ⟨1, by omega⟩ = oddIdx i := by
   apply Fin.ext
-  change (2 * i.1 + 1) % (2 * k) = 2 * i.1 + 1
+  change (2 * i.val + 1) % (2 * k) = 2 * i.val + 1
   exact Nat.mod_eq_of_lt (by omega)
 
 private lemma emb_mem_of_parity {G : SimpleGraph V} {A B : Set V}
@@ -155,13 +155,13 @@ private lemma emb_even_mem {G : SimpleGraph V} {A B : Set V}
     (hbip : G.IsBipartiteWith A B) {k : ℕ} (hk : 4 ≤ k)
     (emb : cycleGraph (2 * k) ↪g G) (h0 : emb ⟨0, by omega⟩ ∈ A) (i : Fin k) :
     emb (evenIdx i) ∈ A :=
-  (emb_mem_of_parity hbip hk emb h0 (2 * i.1) (by omega)).1 (by omega)
+  (emb_mem_of_parity hbip hk emb h0 (2 * i.val) (by omega)).1 (by omega)
 
 private lemma emb_odd_mem {G : SimpleGraph V} {A B : Set V}
     (hbip : G.IsBipartiteWith A B) {k : ℕ} (hk : 4 ≤ k)
     (emb : cycleGraph (2 * k) ↪g G) (h0 : emb ⟨0, by omega⟩ ∈ A) (i : Fin k) :
     emb (oddIdx i) ∈ B :=
-  (emb_mem_of_parity hbip hk emb h0 (2 * i.1 + 1) (by omega)).2 (by omega)
+  (emb_mem_of_parity hbip hk emb h0 (2 * i.val + 1) (by omega)).2 (by omega)
 
 private lemma emb_val_mem_left {G : SimpleGraph V} {A B : Set V}
     (hbip : G.IsBipartiteWith A B) {k : ℕ} (hk : 4 ≤ k)
@@ -288,28 +288,28 @@ private lemma exists_transition_fin {k : ℕ} (hk : 2 ≤ k) (P : Fin k → Prop
   push Not at hno h1 h2
   obtain ⟨i₀, hi₀⟩ := h1
   obtain ⟨j, hj⟩ := h2
-  have hstep : ∀ n : ℕ, P ⟨(i₀.1 + n) % k, Nat.mod_lt _ (by omega)⟩ := by
+  have hstep : ∀ n : ℕ, P ⟨(i₀.val + n) % k, Nat.mod_lt _ (by omega)⟩ := by
     intro n
     induction n with
     | zero =>
-      have heq : (⟨(i₀.1 + 0) % k, Nat.mod_lt _ (by omega)⟩ : Fin k) = i₀ :=
-        Fin.ext (by simp [Nat.mod_eq_of_lt i₀.2])
+      have heq : (⟨(i₀.val + 0) % k, Nat.mod_lt _ (by omega)⟩ : Fin k) = i₀ :=
+        Fin.ext (by simp [Nat.mod_eq_of_lt i₀.isLt])
       rwa [heq]
     | succ n ih =>
-      have hsucc : (⟨(i₀.1 + (n + 1)) % k, Nat.mod_lt _ (by omega)⟩ : Fin k) =
-          ⟨(i₀.1 + n) % k, Nat.mod_lt _ (by omega)⟩ + ⟨1, by omega⟩ := by
+      have hsucc : (⟨(i₀.val + (n + 1)) % k, Nat.mod_lt _ (by omega)⟩ : Fin k) =
+          ⟨(i₀.val + n) % k, Nat.mod_lt _ (by omega)⟩ + ⟨1, by omega⟩ := by
         apply Fin.ext
-        change (i₀.1 + (n + 1)) % k = ((i₀.1 + n) % k + 1) % k
+        change (i₀.val + (n + 1)) % k = ((i₀.val + n) % k + 1) % k
         rw [Nat.mod_add_mod, add_assoc]
       rw [hsucc]
       exact hno _ ih
-  let d : ℕ := (j.1 + k - i₀.1) % k
-  have heq : (⟨(i₀.1 + d) % k, Nat.mod_lt _ (by omega)⟩ : Fin k) = j := by
+  let d : ℕ := (j.val + k - i₀.val) % k
+  have heq : (⟨(i₀.val + d) % k, Nat.mod_lt _ (by omega)⟩ : Fin k) = j := by
     apply Fin.ext
-    change (i₀.1 + (j.1 + k - i₀.1) % k) % k = j.1
+    change (i₀.val + (j.val + k - i₀.val) % k) % k = j.val
     rw [Nat.add_mod, Nat.mod_mod_of_dvd _ (dvd_refl k), ← Nat.add_mod]
-    have hsum : i₀.1 + (j.1 + k - i₀.1) = j.1 + k := by omega
-    rw [hsum, Nat.add_mod_right, Nat.mod_eq_of_lt j.2]
+    have hsum : i₀.val + (j.val + k - i₀.val) = j.val + k := by omega
+    rw [hsum, Nat.add_mod_right, Nat.mod_eq_of_lt j.isLt]
   exact hj (heq ▸ hstep d)
 
 /-- Normalized Step 1: assuming `v 0 ~ x` and `v 2 ≁ x`, the even-index neighborhood of `x` on
@@ -334,15 +334,15 @@ private lemma evenCycle_attachment_normalized {G : SimpleGraph V} {A B : Set V}
             Fin.ext (by simp only [evenIdx_val]; omega)
           exact hnadj (heq' ▸ hprev)
         · exact hnadj h_adj0
-    have hj1 : j.1 ≠ 1 := by
+    have hj1 : j.val ≠ 1 := by
       intro h1
       have heq' : evenIdx j = ⟨2, by omega⟩ := Fin.ext (by simp only [evenIdx_val]; omega)
       exact h_nadj2 (heq' ▸ hj_adj.1)
-    have hj_ge2 : 2 ≤ j.1 := by
-      have h0' : j.1 ≠ 0 := fun h ↦ hj_adj.2.2 (Fin.ext h)
+    have hj_ge2 : 2 ≤ j.val := by
+      have h0' : j.val ≠ 0 := fun h ↦ hj_adj.2.2 (Fin.ext h)
       omega
-    have hj_le : j.1 ≤ k - 2 := by
-      have hk' : j.1 ≠ k - 1 := fun h ↦ hj_adj.2.1 (Fin.ext h)
+    have hj_le : j.val ≤ k - 2 := by
+      have hk' : j.val ≠ k - 1 := fun h ↦ hj_adj.2.1 (Fin.ext h)
       omega
     by_cases h2 : G.Adj (emb ⟨4, by omega⟩) x
     · by_cases hk4 : k = 4
@@ -376,7 +376,7 @@ private lemma evenCycle_attachment_normalized {G : SimpleGraph V} {A B : Set V}
             change ¬ G.Adj (emb ((cycleRotate hk ⟨4, by omega⟩) ⟨2 * k - 2, by omega⟩)) x
             rwa [heq']
           exact hno (hasSkewStar_of_isolated_even hbip hk emb' h0' hx ha0' ha2' haP')
-    · have hj_ge3 : 3 ≤ j.1 := by
+    · have hj_ge3 : 3 ≤ j.val := by
         by_contra hlt
         have heq' : evenIdx j = ⟨4, by omega⟩ := Fin.ext (by simp only [evenIdx_val]; omega)
         exact h2 (heq' ▸ hj_adj.1)
@@ -412,7 +412,7 @@ private lemma evenCycle_attachment {G : SimpleGraph V} {A B : Set V}
     have heq : (⟨0, by omega⟩ : Fin (2 * k)) = evenIdx ⟨0, by omega⟩ := Fin.ext rfl
     rw [heq, hrot]
     have hzero : (⟨0, by omega⟩ : Fin k) + i₀ = i₀ := by
-      apply Fin.ext; change (0 + i₀.1) % k = i₀.1; simp [Nat.mod_eq_of_lt i₀.2]
+      apply Fin.ext; change (0 + i₀.val) % k = i₀.val; simp [Nat.mod_eq_of_lt i₀.isLt]
     rwa [hzero]
   have hnadj2' : ¬ G.Adj (emb' ⟨2, by omega⟩) x := by
     have heq : (⟨2, by omega⟩ : Fin (2 * k)) = evenIdx ⟨1, by omega⟩ := Fin.ext rfl
@@ -428,10 +428,10 @@ private lemma evenCycle_attachment {G : SimpleGraph V} {A B : Set V}
   rw [hj_adj, hnorm (j - i₀)]
   have hprev_succ : (⟨k - 1, by omega⟩ : Fin k) + i₀ + ⟨1, by omega⟩ = i₀ := by
     apply Fin.ext
-    change ((k - 1 + i₀.1) % k + 1) % k = i₀.1
+    change ((k - 1 + i₀.val) % k + 1) % k = i₀.val
     rw [Nat.add_mod, Nat.mod_mod_of_dvd _ (dvd_refl k), ← Nat.add_mod]
-    have : k - 1 + i₀.1 + 1 = i₀.1 + k := by omega
-    rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt i₀.2]
+    have : k - 1 + i₀.val + 1 = i₀.val + k := by omega
+    rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt i₀.isLt]
   rw [hprev_succ]
   constructor
   · rintro (h | h)
@@ -467,7 +467,7 @@ private lemma replaceCycleEmb_injective {G : SimpleGraph V} {k : ℕ} (hk : 4 �
           have hsum : i + (⟨4, by omega⟩ : Fin (2 * k)) = i := by
             have h4def : (⟨4, by omega⟩ : Fin (2 * k)) = 1 + 1 + 1 + 1 := by
               apply Fin.ext
-              have h1v : (1 : Fin (2 * k)).1 = 1 := by
+              have h1v : (1 : Fin (2 * k)).val = 1 := by
                 change 1 % (2 * k) = 1
                 exact Nat.mod_eq_of_lt (by omega)
               simp only [Fin.val_add, h1v]
@@ -527,12 +527,12 @@ private lemma oddTwin_cycle_adj {G : SimpleGraph V} {A B : Set V}
     (hy_even : ∀ m : Fin k, G.Adj (emb (evenIdx m)) y ↔ m = r ∨ m = r + ⟨1, by omega⟩) :
     ∀ j : Fin (2 * k), G.Adj y (emb j) ↔ (cycleGraph (2 * k)).Adj (oddIdx r) j := by
   intro j
-  by_cases hj : j.1 % 2 = 0
-  · let m : Fin k := ⟨j.1 / 2, by omega⟩
+  by_cases hj : j.val % 2 = 0
+  · let m : Fin k := ⟨j.val / 2, by omega⟩
     have hjm : j = evenIdx m := Fin.ext (by simp only [evenIdx_val, m]; omega)
     rw [hjm, G.adj_comm, hy_even m, cycleGraph_adj_oddIdx_evenIdx hk r m]
-  · have hodd : j.1 % 2 = 1 := by omega
-    have hjB : emb j ∈ B := emb_val_mem_right hbip hk emb h0 j.1 j.2 hodd
+  · have hodd : j.val % 2 = 1 := by omega
+    have hjB : emb j ∈ B := emb_val_mem_right hbip hk emb h0 j.val j.isLt hodd
     have hnotG : ¬ G.Adj y (emb j) := hbip.not_adj_of_mem_right hy hjB
     have hnotC : ¬ (cycleGraph (2 * k)).Adj (oddIdx r) j := by
       rw [cycleGraph_adj_iff_val hk]

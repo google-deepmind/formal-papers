@@ -48,6 +48,11 @@ the induced Galton–Watson plane-tree measure `ProbabilityTheory.gwPlaneTreeMea
   `ProbabilityTheory.tsum_gwTreeWeight_eq_gwExtinctionProb`: Galton–Watson plane-tree measure,
   exact finite-tree weights, zero point mass on infinite trees for non-Dirac offspring laws, and
   the extinction-probability identity.
+
+## References
+
+* Víctor J. Maciá, *Galton-Watson processes, simple varieties of trees and Khinchin families*,
+  arXiv:2506.18370 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -852,69 +857,69 @@ theorem ulamHarrisAliveSet_treeOffspringCount {V : Finset (List ℕ)}
 trees (`ProbabilityTheory.IsRootedOrderedTree`). -/
 noncomputable def finitePlaneTreeEquiv :
     {t : PlaneTree // t.IsFinite} ≃ {V : Finset (List ℕ) // IsRootedOrderedTree V} where
-  toFun t := ⟨t.1.toFinset t.2, PlaneTree.isRootedOrderedTree_toFinset t.2⟩
+  toFun t := ⟨t.val.toFinset t.property, PlaneTree.isRootedOrderedTree_toFinset t.property⟩
   invFun V :=
-    ⟨{ toFun := treeOffspringCount V.1
+    ⟨{ toFun := treeOffspringCount V.val
        zero_of_not_alive := fun u hu ↦ by
-         rw [ulamHarrisAliveSet_treeOffspringCount V.2, Finset.mem_coe] at hu
-         exact treeOffspringCount_eq_zero_of_notMem V.2 hu },
+         rw [ulamHarrisAliveSet_treeOffspringCount V.property, Finset.mem_coe] at hu
+         exact treeOffspringCount_eq_zero_of_notMem V.property hu },
      by
-       rw [PlaneTree.isFinite_iff, ulamHarrisAliveSet_treeOffspringCount V.2]
-       exact V.1.finite_toSet⟩
+       rw [PlaneTree.isFinite_iff, ulamHarrisAliveSet_treeOffspringCount V.property]
+       exact V.val.finite_toSet⟩
   left_inv t := by
     apply Subtype.ext
     ext u
     dsimp only
-    have hV := PlaneTree.isRootedOrderedTree_toFinset t.2
-    by_cases hu : u ∈ t.1.toFinset t.2
-    · have hmatch := (hV.ulamHarrisAliveSet_eq_coe_iff t.1.toFun).mp
-        (PlaneTree.coe_toFinset t.2).symm
+    have hV := PlaneTree.isRootedOrderedTree_toFinset t.property
+    by_cases hu : u ∈ t.val.toFinset t.property
+    · have hmatch := (hV.ulamHarrisAliveSet_eq_coe_iff t.val.toFun).mp
+        (PlaneTree.coe_toFinset t.property).symm
       exact (hmatch u hu).symm
     · rw [treeOffspringCount_eq_zero_of_notMem hV hu]
       rw [PlaneTree.mem_toFinset] at hu
-      exact (t.1.zero_of_not_alive u hu).symm
+      exact (t.val.zero_of_not_alive u hu).symm
   right_inv V := by
     apply Subtype.ext
     ext u
     dsimp only
-    rw [PlaneTree.mem_toFinset, ulamHarrisAliveSet_treeOffspringCount V.2, Finset.mem_coe]
+    rw [PlaneTree.mem_toFinset, ulamHarrisAliveSet_treeOffspringCount V.property, Finset.mem_coe]
 
 /-- Alive-set correspondence under `ProbabilityTheory.finitePlaneTreeEquiv`. -/
 theorem ulamHarrisAliveSet_eq_finitePlaneTreeEquiv (t : {t : PlaneTree // t.IsFinite}) :
-    ulamHarrisAliveSet t.1.toFun = ((finitePlaneTreeEquiv t).1 : Set (List ℕ)) :=
-  (PlaneTree.coe_toFinset t.2).symm
+    ulamHarrisAliveSet t.val.toFun = ((finitePlaneTreeEquiv t).val : Set (List ℕ)) :=
+  (PlaneTree.coe_toFinset t.property).symm
 
 /-- `ProbabilityTheory.finitePlaneTreeEquiv` preserves vertex offspring counts everywhere on
 $\mathrm{List}\;\mathbb{N}$. -/
 theorem treeOffspringCount_finitePlaneTreeEquiv (t : {t : PlaneTree // t.IsFinite})
     (u : List ℕ) :
-    treeOffspringCount (finitePlaneTreeEquiv t).1 u = t.1.toFun u := by
-  have hV := (finitePlaneTreeEquiv t).2
-  by_cases hu : u ∈ (finitePlaneTreeEquiv t).1
-  · exact ((hV.ulamHarrisAliveSet_eq_coe_iff t.1.toFun).mp
+    treeOffspringCount (finitePlaneTreeEquiv t).val u = t.val.toFun u := by
+  have hV := (finitePlaneTreeEquiv t).property
+  by_cases hu : u ∈ (finitePlaneTreeEquiv t).val
+  · exact ((hV.ulamHarrisAliveSet_eq_coe_iff t.val.toFun).mp
       (ulamHarrisAliveSet_eq_finitePlaneTreeEquiv t) u hu).symm
   · rw [treeOffspringCount_eq_zero_of_notMem hV hu]
-    have hu' : u ∉ ulamHarrisAliveSet t.1.toFun := by
+    have hu' : u ∉ ulamHarrisAliveSet t.val.toFun := by
       rwa [ulamHarrisAliveSet_eq_finitePlaneTreeEquiv t, Finset.mem_coe]
-    exact (t.1.zero_of_not_alive u hu').symm
+    exact (t.val.zero_of_not_alive u hu').symm
 
 /-- `ProbabilityTheory.finitePlaneTreeEquiv` preserves vertex cardinality (tree size). -/
 theorem card_finitePlaneTreeEquiv (t : {t : PlaneTree // t.IsFinite}) :
-    (finitePlaneTreeEquiv t).1.card = (ulamHarrisAliveSet t.1.toFun).ncard := by
+    (finitePlaneTreeEquiv t).val.card = (ulamHarrisAliveSet t.val.toFun).ncard := by
   rw [ulamHarrisAliveSet_eq_finitePlaneTreeEquiv t, Set.ncard_coe_finset]
 
 /-- Inverse-map evaluation of `ProbabilityTheory.finitePlaneTreeEquiv`. -/
 @[simp]
 theorem finitePlaneTreeEquiv_symm_toFun (V : {V : Finset (List ℕ) // IsRootedOrderedTree V})
     (u : List ℕ) :
-    (finitePlaneTreeEquiv.symm V).1.toFun u = treeOffspringCount V.1 u := rfl
+    (finitePlaneTreeEquiv.symm V).val.toFun u = treeOffspringCount V.val u := rfl
 
 /-- Alive set of `finitePlaneTreeEquiv.symm V`. -/
 @[simp]
 theorem ulamHarrisAliveSet_finitePlaneTreeEquiv_symm
     (V : {V : Finset (List ℕ) // IsRootedOrderedTree V}) :
-    ulamHarrisAliveSet (finitePlaneTreeEquiv.symm V).1.toFun = (V.1 : Set (List ℕ)) :=
-  ulamHarrisAliveSet_treeOffspringCount V.2
+    ulamHarrisAliveSet (finitePlaneTreeEquiv.symm V).val.toFun = (V.val : Set (List ℕ)) :=
+  ulamHarrisAliveSet_treeOffspringCount V.property
 
 /-- The subtype of finite `ProbabilityTheory.PlaneTree`s is countable. -/
 instance instCountableSubtypeIsFinite : Countable {t : PlaneTree // t.IsFinite} :=
@@ -927,7 +932,8 @@ theorem countable_isFinite : ({t : PlaneTree | t.IsFinite}).Countable :=
 /-- The set of finite `ProbabilityTheory.PlaneTree`s is Borel measurable (as a countable union
 of singletons). -/
 theorem measurableSet_isFinite : MeasurableSet {t : PlaneTree | t.IsFinite} := by
-  have hEq : {t : PlaneTree | t.IsFinite} = ⋃ t : {t : PlaneTree // t.IsFinite}, ({t.1} : Set _) :=
+  have hEq : {t : PlaneTree | t.IsFinite} =
+      ⋃ t : {t : PlaneTree // t.IsFinite}, ({t.val} : Set _) :=
     by ext x; simp
   rw [hEq]
   exact MeasurableSet.iUnion fun _ ↦ measurableSet_singleton _
@@ -1002,8 +1008,8 @@ tree. -/
 theorem gwPlaneTreeMeasure_real_singleton_of_isFinite (μ : Measure ℕ) [IsProbabilityMeasure μ]
     {t : PlaneTree} (ht : t.IsFinite) :
     (gwPlaneTreeMeasure μ).real {t} =
-      gwTreeWeight μ (finitePlaneTreeEquiv ⟨t, ht⟩).1 := by
-  have hV := (finitePlaneTreeEquiv ⟨t, ht⟩).2
+      gwTreeWeight μ (finitePlaneTreeEquiv ⟨t, ht⟩).val := by
+  have hV := (finitePlaneTreeEquiv ⟨t, ht⟩).property
   have htV := ulamHarrisAliveSet_eq_finitePlaneTreeEquiv ⟨t, ht⟩
   rw [Measure.real, gwPlaneTreeMeasure_singleton_of_isRootedOrderedTree μ hV htV,
     ENNReal.toReal_prod, gwTreeWeight_apply]
@@ -1013,8 +1019,8 @@ theorem gwPlaneTreeMeasure_real_singleton_of_isFinite (μ : Measure ℕ) [IsProb
 @[simp]
 theorem gwPlaneTreeMeasure_real_singleton_finitePlaneTreeEquiv_symm (μ : Measure ℕ)
     [IsProbabilityMeasure μ] (V : {V : Finset (List ℕ) // IsRootedOrderedTree V}) :
-    (gwPlaneTreeMeasure μ).real {(finitePlaneTreeEquiv.symm V).1} = gwTreeWeight μ V.1 := by
-  rw [gwPlaneTreeMeasure_real_singleton_of_isFinite μ (finitePlaneTreeEquiv.symm V).2,
+    (gwPlaneTreeMeasure μ).real {(finitePlaneTreeEquiv.symm V).val} = gwTreeWeight μ V.val := by
+  rw [gwPlaneTreeMeasure_real_singleton_of_isFinite μ (finitePlaneTreeEquiv.symm V).property,
     Equiv.apply_symm_apply]
 
 /-- Fiberwise grouping of `ProbabilityTheory.gwTreeWeight` over any finset containing all
@@ -1082,8 +1088,8 @@ theorem gwPlaneTreeMeasure_real_singleton_eq_prod_offspring (μ : Measure ℕ)
     (gwPlaneTreeMeasure μ).real {t} =
       ∏' j : ℕ,
         (μ.real {j}) ^
-          ((finitePlaneTreeEquiv ⟨t, ht⟩).1.filter fun u ↦
-            treeOffspringCount (finitePlaneTreeEquiv ⟨t, ht⟩).1 u = j).card := by
+          ((finitePlaneTreeEquiv ⟨t, ht⟩).val.filter fun u ↦
+            treeOffspringCount (finitePlaneTreeEquiv ⟨t, ht⟩).val u = j).card := by
   rw [gwPlaneTreeMeasure_real_singleton_of_isFinite μ ht, gwTreeWeight_eq_tprod]
 
 private lemma exists_le_lt_one_of_forall_lt_one (μ : Measure ℕ) [IsProbabilityMeasure μ]
@@ -1225,22 +1231,22 @@ theorem gwPlaneTreeMeasure_real_isInfinite (μ : Measure ℕ) [IsProbabilityMeas
 /-- Sum of Galton–Watson tree weights over all finite rooted ordered trees equals the
 extinction probability: $\sum_{V} W_\mu(V) = q_{\mathrm{ext}}(\mu)$. -/
 theorem tsum_gwTreeWeight_eq_gwExtinctionProb (μ : Measure ℕ) [IsProbabilityMeasure μ] :
-    (∑' V : {V : Finset (List ℕ) // IsRootedOrderedTree V}, gwTreeWeight μ V.1) =
+    (∑' V : {V : Finset (List ℕ) // IsRootedOrderedTree V}, gwTreeWeight μ V.val) =
       gwExtinctionProb μ := by
   have hEq : {t : PlaneTree | t.IsFinite} =
-      ⋃ t : {t : PlaneTree // t.IsFinite}, ({t.1} : Set PlaneTree) := by ext x; simp
+      ⋃ t : {t : PlaneTree // t.IsFinite}, ({t.val} : Set PlaneTree) := by ext x; simp
   have hmeas : gwPlaneTreeMeasure μ {t : PlaneTree | t.IsFinite} =
-      ∑' t : {t : PlaneTree // t.IsFinite}, gwPlaneTreeMeasure μ {t.1} := by
+      ∑' t : {t : PlaneTree // t.IsFinite}, gwPlaneTreeMeasure μ {t.val} := by
     rw [hEq]
     exact measure_iUnion (fun _ _ hne ↦ Set.disjoint_singleton.mpr (Subtype.coe_ne_coe.mpr hne))
       fun _ ↦ measurableSet_singleton _
   have hreal : ∀ a : {t : PlaneTree // t.IsFinite},
-      ((gwPlaneTreeMeasure μ) {a.1}).toReal = (gwPlaneTreeMeasure μ).real {a.1} := fun _ ↦ rfl
+      ((gwPlaneTreeMeasure μ) {a.val}).toReal = (gwPlaneTreeMeasure μ).real {a.val} := fun _ ↦ rfl
   rw [← gwPlaneTreeMeasure_real_isFinite μ, Measure.real, hmeas,
     ENNReal.tsum_toReal_eq fun _ ↦ measure_ne_top _ _]
   simp_rw [hreal]
   rw [← finitePlaneTreeEquiv.symm.tsum_eq
-      (fun t : {t : PlaneTree // t.IsFinite} ↦ (gwPlaneTreeMeasure μ).real {t.1})]
+      (fun t : {t : PlaneTree // t.IsFinite} ↦ (gwPlaneTreeMeasure μ).real {t.val})]
   exact tsum_congr fun V ↦ (gwPlaneTreeMeasure_real_singleton_finitePlaneTreeEquiv_symm μ V).symm
 
 end GWPlaneTreeMeasure
@@ -1341,7 +1347,7 @@ theorem gwPlaneTreeMeasure_real_binaryHalf_single :
   have hprob : IsProbabilityMeasure (binaryOffspringMeasure (1 / 2) 0 (1 / 2)) :=
     isProbabilityMeasure_binaryOffspringMeasure (by norm_num) le_rfl (by norm_num) (by norm_num)
   rw [gwPlaneTreeMeasure_real_singleton_of_isFinite _ isFinite_planeTree_single]
-  have hV_eq : (finitePlaneTreeEquiv ⟨PlaneTree.single, isFinite_planeTree_single⟩).1 = {[]} := by
+  have hV_eq : (finitePlaneTreeEquiv ⟨PlaneTree.single, isFinite_planeTree_single⟩).val = {[]} := by
     ext u
     rw [← Finset.mem_coe, ← ulamHarrisAliveSet_eq_finitePlaneTreeEquiv]
     cases u with
@@ -1363,7 +1369,7 @@ theorem gwPlaneTreeMeasure_real_binaryHalf_cherry :
     isProbabilityMeasure_binaryOffspringMeasure (by norm_num) le_rfl (by norm_num) (by norm_num)
   rw [gwPlaneTreeMeasure_real_singleton_of_isFinite _ isFinite_planeTree_cherry]
   have hV_eq :
-      (finitePlaneTreeEquiv ⟨PlaneTree.cherry, isFinite_planeTree_cherry⟩).1 =
+      (finitePlaneTreeEquiv ⟨PlaneTree.cherry, isFinite_planeTree_cherry⟩).val =
         {[], [0], [1]} := by
     ext u
     rw [← Finset.mem_coe, ← ulamHarrisAliveSet_eq_finitePlaneTreeEquiv]

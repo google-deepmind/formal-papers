@@ -50,6 +50,8 @@ Zariski-irreducible varieties.
 
 * M. Laurent, *Équations diophantiennes exponentielles*, Invent. Math. **78**(2) (1984),
   299–327.
+* Vahagn Aslanyan, *Complex solutions of polynomial equations on the unit circle*,
+  arXiv:2409.12867 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -161,7 +163,7 @@ public theorem exists_mem_latticeOrthogonalTorus_laurentEval_ne_one {idx : Type*
       (∏ k : idx, (h k : ℂ) ^ a k)
           = ∏ k : idx, Complex.exp ((a k : ℂ) * ((φ (Pi.single k (1 : ℚ)) : ℝ) : ℂ)) := by
             refine Finset.prod_congr rfl fun k _ ↦ ?_
-            simp only [h, Units.val_mk0, ← Complex.exp_int_mul]
+            simp only [h, Units.val_mk0, ← exp_intCast_mul]
       _ = Complex.exp (∑ k : idx, (a k : ℂ) * ((φ (Pi.single k (1 : ℚ)) : ℝ) : ℂ)) := by
             rw [Complex.exp_sum]
       _ = Complex.exp (((φ (ιℚ a) : ℝ) : ℂ)) := by
@@ -231,11 +233,11 @@ private lemma monomial_sub_C_laurentEval_monomial {idx : Type*} [Fintype idx]
       simp [ha, hsub]
   have hinf_pos : m ⊓ m' + (m - m') = m := by
     ext k
-    simp only [Finsupp.coe_add, Finsupp.inf_apply, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply]
+    simp only [FunLike.coe_add, Finsupp.inf_apply, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply]
     omega
   have hinf_neg : m ⊓ m' + (m' - m) = m' := by
     ext k
-    simp only [Finsupp.coe_add, Finsupp.inf_apply, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply]
+    simp only [FunLike.coe_add, Finsupp.inf_apply, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply]
     omega
   change MvPolynomial.monomial m 1 - MvPolynomial.C ζ * MvPolynomial.monomial m' 1 =
     MvPolynomial.monomial (m ⊓ m') 1 * clearedBinomial a ζ
@@ -268,14 +270,14 @@ public theorem mem_binomialSpan_of_eval_mul_torus_eq_zero {idx : Type*} [Fintype
   let π : (idx → ℤ) →+ (idx → ℤ) ⧸ L := QuotientAddGroup.mk' L
   let πm : (idx →₀ ℕ) → (idx → ℤ) ⧸ L := fun m ↦ π (natToIntExp m)
   let G : Finset ((idx → ℤ) ⧸ L) := p.support.image πm
-  let rep : ↥G → (idx →₀ ℕ) := fun g ↦ (Finset.mem_image.mp g.2).choose
-  have hrep_eq (g : ↥G) : πm (rep g) = g.1 := (Finset.mem_image.mp g.2).choose_spec.2
+  let rep : ↥G → (idx →₀ ℕ) := fun g ↦ (Finset.mem_image.mp g.property).choose
+  have hrep_eq (g : ↥G) : πm (rep g) = g.val := (Finset.mem_image.mp g.property).choose_spec.2
   let c : ↥G → ℂ := fun g ↦
-    ∑ m ∈ p.support with πm m = g.1,
+    ∑ m ∈ p.support with πm m = g.val,
       p.coeff m * laurentEval z₀ (natToIntExp m - natToIntExp (rep g))
   let q : MvPolynomial idx ℂ := ∑ g : ↥G, MvPolynomial.C (c g) * MvPolynomial.monomial (rep g) 1
   have hp_decomp :
-      p = ∑ g : ↥G, ∑ m ∈ p.support with πm m = g.1,
+      p = ∑ g : ↥G, ∑ m ∈ p.support with πm m = g.val,
         MvPolynomial.C (p.coeff m) * MvPolynomial.monomial m 1 := by
     have hpart : p.support = G.biUnion (fun g ↦ p.support.filter (fun m ↦ πm m = g)) := by
       ext m
@@ -299,7 +301,7 @@ public theorem mem_binomialSpan_of_eval_mul_torus_eq_zero {idx : Type*} [Fintype
     rw [MvPolynomial.C_mul_monomial, mul_one]
   have hp_sub_q_mem : p - q ∈ I := by
     have hdiff :
-        p - q = ∑ g : ↥G, ∑ m ∈ p.support with πm m = g.1,
+        p - q = ∑ g : ↥G, ∑ m ∈ p.support with πm m = g.val,
           MvPolynomial.C (p.coeff m) *
             (MvPolynomial.monomial m 1 -
               MvPolynomial.C (laurentEval z₀ (natToIntExp m - natToIntExp (rep g))) *
@@ -309,7 +311,7 @@ public theorem mem_binomialSpan_of_eval_mul_torus_eq_zero {idx : Type*} [Fintype
       rw [← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun g _ ↦ ?_
       have hc_eq : MvPolynomial.C (c g) * MvPolynomial.monomial (rep g) 1 =
-          ∑ m ∈ p.support with πm m = g.1,
+          ∑ m ∈ p.support with πm m = g.val,
             MvPolynomial.C (p.coeff m) *
               (MvPolynomial.C (laurentEval z₀ (natToIntExp m - natToIntExp (rep g))) *
                 MvPolynomial.monomial (rep g) 1) := by
@@ -322,7 +324,7 @@ public theorem mem_binomialSpan_of_eval_mul_torus_eq_zero {idx : Type*} [Fintype
       rw [mul_sub]
     rw [hdiff]
     refine Ideal.sum_mem I fun g _ ↦ Ideal.sum_mem I fun m hm ↦ ?_
-    have hm_eq : πm m = g.1 := (Finset.mem_filter.mp hm).2
+    have hm_eq : πm m = g.val := (Finset.mem_filter.mp hm).2
     have haL : natToIntExp m - natToIntExp (rep g) ∈ L := by
       have hker : π (natToIntExp m - natToIntExp (rep g)) = 0 := by
         rw [map_sub]
@@ -357,7 +359,7 @@ public theorem mem_binomialSpan_of_eval_mul_torus_eq_zero {idx : Type*} [Fintype
     exact hdiff0
   let H := ↥(latticeOrthogonalTorus L)
   let χ : ↥G → (H →* ℂ) := fun g ↦
-    { toFun := fun h ↦ laurentEval (fun k ↦ (h.1 k : ℂ)) (natToIntExp (rep g))
+    { toFun := fun h ↦ laurentEval (fun k ↦ (h.val k : ℂ)) (natToIntExp (rep g))
       map_one' := by
         change laurentEval (fun k ↦ ((1 : idx → ℂˣ) k : ℂ)) (natToIntExp (rep g)) = 1
         simp [laurentEval_def]
@@ -365,7 +367,7 @@ public theorem mem_binomialSpan_of_eval_mul_torus_eq_zero {idx : Type*} [Fintype
   have hχ_inj : Function.Injective χ := by
     intro g₁ g₂ h12
     by_contra hne
-    have hne_val : g₁.1 ≠ g₂.1 := fun h ↦ hne (Subtype.ext h)
+    have hne_val : g₁.val ≠ g₂.val := fun h ↦ hne (Subtype.ext h)
     have ha_nmem : natToIntExp (rep g₁) - natToIntExp (rep g₂) ∉ L := by
       intro haL
       have ha_ker :
@@ -396,16 +398,16 @@ public theorem mem_binomialSpan_of_eval_mul_torus_eq_zero {idx : Type*} [Fintype
         (c g * laurentEval z₀ (natToIntExp (rep g))) • (χ g : H → ℂ) = 0 := by
     ext h
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
-    have hq_h := hq_eval_zero h.1 h.2
+    have hq_h := hq_eval_zero h.val h.property
     dsimp only [q] at hq_h
     rw [map_sum] at hq_h
     calc
       ∑ g : ↥G, (c g * laurentEval z₀ (natToIntExp (rep g))) * χ g h
           = ∑ g : ↥G, c g * (laurentEval z₀ (natToIntExp (rep g)) *
-              laurentEval (fun k ↦ (h.1 k : ℂ)) (natToIntExp (rep g))) := by
+              laurentEval (fun k ↦ (h.val k : ℂ)) (natToIntExp (rep g))) := by
             refine Finset.sum_congr rfl fun g _ ↦ ?_
             rw [mul_assoc]; rfl
-      _ = ∑ g : ↥G, MvPolynomial.eval (fun k ↦ z₀ k * (h.1 k : ℂ))
+      _ = ∑ g : ↥G, MvPolynomial.eval (fun k ↦ z₀ k * (h.val k : ℂ))
             (MvPolynomial.C (c g) * MvPolynomial.monomial (rep g) 1) := by
             refine Finset.sum_congr rfl fun g _ ↦ ?_
             rw [map_mul, MvPolynomial.eval_C, eval_monomial_one, laurentEval_mul]
@@ -449,7 +451,7 @@ public theorem exists_fin_clearedBinomial_span_eq {idx : Type*} [Fintype idx]
     rw [hI] at hqI
     exact Submodule.mem_span_finite_of_mem_span hqI
   let T : Finset (MvPolynomial idx ℂ) :=
-    s.attach.biUnion fun q ↦ (hmem_fin q.1 q.2).choose
+    s.attach.biUnion fun q ↦ (hmem_fin q.val q.property).choose
   have hTS : (T : Set (MvPolynomial idx ℂ)) ⊆ S := by
     intro q hq
     obtain ⟨⟨p, hp⟩, _, hqp⟩ := Finset.mem_biUnion.mp (Finset.mem_coe.mp hq)
@@ -467,8 +469,8 @@ public theorem exists_fin_clearedBinomial_span_eq {idx : Type*} [Fintype idx]
       exact Ideal.span_mono hTS
   let eT : Fin T.card ≃ ↥T := T.equivFin.symm
   have ha_ex (i : Fin T.card) :
-      ∃ a ∈ L, (eT i).1 = clearedBinomial a (laurentEval z₀ a) :=
-    hTS (eT i).2
+      ∃ a ∈ L, (eT i).val = clearedBinomial a (laurentEval z₀ a) :=
+    hTS (eT i).property
   let a : Fin T.card → (idx → ℤ) := fun i ↦ (ha_ex i).choose
   refine ⟨T.card, a, fun i ↦ (ha_ex i).choose_spec.1, ?_⟩
   have hrange : (Set.range fun i ↦ clearedBinomial (a i) (laurentEval z₀ (a i))) = (T : Set _) := by
@@ -477,7 +479,7 @@ public theorem exists_fin_clearedBinomial_span_eq {idx : Type*} [Fintype idx]
     constructor
     · rintro ⟨i, rfl⟩
       rw [← (ha_ex i).choose_spec.2]
-      exact (eT i).2
+      exact (eT i).property
     · intro hq
       refine ⟨T.equivFin ⟨q, hq⟩, ?_⟩
       rw [← (ha_ex (T.equivFin ⟨q, hq⟩)).choose_spec.2]

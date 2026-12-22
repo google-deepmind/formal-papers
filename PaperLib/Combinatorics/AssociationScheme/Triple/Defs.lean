@@ -55,6 +55,11 @@ pointed index reindexing and vertex-bijection invariance, and positive and negat
   `AssociationScheme.Triple.isTripleAssociationScheme_trivialSchemeRel`,
   `AssociationScheme.Triple.exists_isTripleAssociationScheme`,
   `AssociationScheme.Triple.exists_not_isTripleAssociationScheme`: positive and negative witnesses.
+
+## References
+
+* Jose Maria P. Balmaceda, Dom Vito A. Briones, Joris N. Buloron, *Association Scheme on Triples
+  from the Unitary Group*, arXiv:2511.01604 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -236,16 +241,16 @@ private lemma natCard_subtype_congr_equiv {Ω Ω' : Type*} (e : Ω ≃ Ω')
     {p : Ω → Prop} {q : Ω' → Prop} (hpq : ∀ w, p w ↔ q (e w)) :
     Nat.card {w : Ω // p w} = Nat.card {w' : Ω' // q w'} :=
   Nat.card_congr
-    { toFun := fun w ↦ ⟨e w.1, (hpq w.1).mp w.2⟩
-      invFun := fun w' ↦ ⟨e.symm w'.1, (hpq (e.symm w'.1)).mpr (by simpa using w'.2)⟩
-      left_inv := fun w ↦ Subtype.ext (e.symm_apply_apply w.1)
-      right_inv := fun w' ↦ Subtype.ext (e.apply_symm_apply w'.1) }
+    { toFun := fun w ↦ ⟨e w.val, (hpq w.val).mp w.property⟩
+      invFun := fun w' ↦ ⟨e.symm w'.val, (hpq (e.symm w'.val)).mpr (by simpa using w'.property)⟩
+      left_inv := fun w ↦ Subtype.ext (e.symm_apply_apply w.val)
+      right_inv := fun w' ↦ Subtype.ext (e.apply_symm_apply w'.val) }
 
 private lemma natCard_ne_single {Ω : Type*} [Finite Ω] (x : Ω) :
     Nat.card {w : Ω // w ≠ x} = Nat.card Ω - 1 := by
   classical
   let e : {w : Ω // w ≠ x} ⊕ PUnit ≃ Ω :=
-    { toFun := fun u ↦ match u with | Sum.inl w => w.1 | Sum.inr _ => x
+    { toFun := fun u ↦ match u with | Sum.inl w => w.val | Sum.inr _ => x
       invFun := fun w ↦ if h : w = x then Sum.inr () else Sum.inl ⟨w, h⟩
       left_inv := fun u ↦ by rcases u with ⟨w, hw⟩ | ⟨⟩ <;> simp [*]
       right_inv := fun w ↦ by dsimp only; by_cases h : w = x <;> simp [h] }
@@ -255,7 +260,7 @@ private lemma natCard_ne_pair {Ω : Type*} [Finite Ω] {x y : Ω} (hxy : x ≠ y
     Nat.card {w : Ω // w ≠ x ∧ w ≠ y} = Nat.card Ω - 2 := by
   classical
   let e : {w : Ω // w ≠ x ∧ w ≠ y} ⊕ Bool ≃ Ω :=
-    { toFun := fun u ↦ match u with | Sum.inl w => w.1 | Sum.inr false => x | Sum.inr true => y
+    { toFun := fun u ↦ match u with | Sum.inl w => w.val | Sum.inr false => x | Sum.inr true => y
       invFun := fun w ↦ if hx : w = x then Sum.inr false
         else if hy : w = y then Sum.inr true else Sum.inl ⟨w, hx, hy⟩
       left_inv := fun u ↦ by rcases u with ⟨w, hwx, hwy⟩ | (_ | _) <;> simp [*, hxy.symm]
@@ -456,7 +461,7 @@ lemma sum_valency (hR : IsTripleAssociationScheme R) :
   have : Finite Ω := hR.finite
   obtain ⟨x, y, hxy⟩ := hR.exists_pair_ne
   let e : (i : Fin (m + 1)) × {w : Ω // (x, y, w) ∈ R i} ≃ Ω :=
-    { toFun := fun p ↦ p.2.1
+    { toFun := fun p ↦ p.2.val
       invFun := fun w ↦ ⟨(hR.existsUnique x y w).choose, ⟨w, (hR.existsUnique x y w).choose_spec.1⟩⟩
       left_inv := fun ⟨i, ⟨w, hw⟩⟩ ↦ by
         have hi : (hR.existsUnique x y w).choose = i :=

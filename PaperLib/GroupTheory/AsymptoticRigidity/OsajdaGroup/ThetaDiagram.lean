@@ -102,7 +102,7 @@ theorem faceLen_pos (D : ThetaDiagram P) (f : Quotient (orbitSetoid D.M.φ)) :
 
 /-- Boundary word read along `D.fExt` starting at `D.dStart`. -/
 noncomputable def boundaryWord (D : ThetaDiagram P) : List (S × Bool) :=
-  (List.finRange (cycleLen D.M.φ D.dStart)).map fun i ↦ D.lbl ((D.M.φ ^ i.1) D.dStart)
+  (List.finRange (cycleLen D.M.φ D.dStart)).map fun i ↦ D.lbl ((D.M.φ ^ i.val) D.dStart)
 
 /-- Length of `boundaryWord D` equals `cycleLen D.M.φ D.dStart`. -/
 @[simp] theorem boundaryWord_length (D : ThetaDiagram P) :
@@ -135,7 +135,7 @@ theorem numInteriorFaces_eq_card_erase (D : ThetaDiagram P)
 /-- Walk of length `L` in `P.V (D.rel f hf)` induced by iterating `D.M.φ` from `d₀ ∈ f`. -/
 def faceWalk (D : ThetaDiagram P) (f : Quotient (orbitSetoid D.M.φ)) (hf : f ≠ D.fExt)
     (d₀ : D.M.Dart) (hd₀ : faceOf D.M d₀ = f) (L : ℕ) : Fin (L + 1) → P.V (D.rel f hf) :=
-  fun i ↦ D.vMap f hf ((D.M.φ ^ i.1) d₀) ((faceOf_pow_φ D.M i.1 d₀).trans hd₀)
+  fun i ↦ D.vMap f hf ((D.M.φ ^ i.val) d₀) ((faceOf_pow_φ D.M i.val d₀).trans hd₀)
 
 /-- `faceWalk` is a valid graph walk in `P.V (D.rel f hf)`. -/
 theorem isGraphWalk_faceWalk (D : ThetaDiagram P) (f : Quotient (orbitSetoid D.M.φ))
@@ -143,11 +143,11 @@ theorem isGraphWalk_faceWalk (D : ThetaDiagram P) (f : Quotient (orbitSetoid D.M
     IsGraphWalk (P.adj (D.rel f hf)) (D.faceWalk f hf d₀ hd₀ L) := by
   rw [isGraphWalk_def]
   intro i
-  have hstep := D.vMap_adj f hf ((D.M.φ ^ i.1) d₀) ((faceOf_pow_φ D.M i.1 d₀).trans hd₀)
-  have hpow : D.M.φ ((D.M.φ ^ i.1) d₀) = (D.M.φ ^ (i.1 + 1)) d₀ := by
+  have hstep := D.vMap_adj f hf ((D.M.φ ^ i.val) d₀) ((faceOf_pow_φ D.M i.val d₀).trans hd₀)
+  have hpow : D.M.φ ((D.M.φ ^ i.val) d₀) = (D.M.φ ^ (i.val + 1)) d₀ := by
     rw [pow_succ', Equiv.Perm.mul_apply]
-  have hnext : D.vMap f hf (D.M.φ ((D.M.φ ^ i.1) d₀))
-      ((faceOf_φ D.M _).trans ((faceOf_pow_φ D.M i.1 d₀).trans hd₀)) =
+  have hnext : D.vMap f hf (D.M.φ ((D.M.φ ^ i.val) d₀))
+      ((faceOf_φ D.M _).trans ((faceOf_pow_φ D.M i.val d₀).trans hd₀)) =
       D.faceWalk f hf d₀ hd₀ L i.succ := by
     dsimp only [faceWalk, Fin.val_succ]; congr 1
   rw [← hnext]; exact hstep
@@ -156,14 +156,14 @@ theorem isGraphWalk_faceWalk (D : ThetaDiagram P) (f : Quotient (orbitSetoid D.M
 theorem walkWord_faceWalk (D : ThetaDiagram P) (f : Quotient (orbitSetoid D.M.φ))
     (hf : f ≠ D.fExt) (d₀ : D.M.Dart) (hd₀ : faceOf D.M d₀ = f) (L : ℕ) :
     walkWord (P.lbl (D.rel f hf)) (D.faceWalk f hf d₀ hd₀ L) =
-      (List.finRange L).map fun i ↦ D.lbl ((D.M.φ ^ i.1) d₀) := by
+      (List.finRange L).map fun i ↦ D.lbl ((D.M.φ ^ i.val) d₀) := by
   rw [walkWord_def]
   congr 1; funext i
-  have hlbl := D.vMap_lbl f hf ((D.M.φ ^ i.1) d₀) ((faceOf_pow_φ D.M i.1 d₀).trans hd₀)
-  have hpow : D.M.φ ((D.M.φ ^ i.1) d₀) = (D.M.φ ^ (i.1 + 1)) d₀ := by
+  have hlbl := D.vMap_lbl f hf ((D.M.φ ^ i.val) d₀) ((faceOf_pow_φ D.M i.val d₀).trans hd₀)
+  have hpow : D.M.φ ((D.M.φ ^ i.val) d₀) = (D.M.φ ^ (i.val + 1)) d₀ := by
     rw [pow_succ', Equiv.Perm.mul_apply]
-  have hnext : D.vMap f hf (D.M.φ ((D.M.φ ^ i.1) d₀))
-      ((faceOf_φ D.M _).trans ((faceOf_pow_φ D.M i.1 d₀).trans hd₀)) =
+  have hnext : D.vMap f hf (D.M.φ ((D.M.φ ^ i.val) d₀))
+      ((faceOf_φ D.M _).trans ((faceOf_pow_φ D.M i.val d₀).trans hd₀)) =
       D.faceWalk f hf d₀ hd₀ L i.succ := by
     dsimp only [faceWalk, Fin.val_succ]; congr 1
   rw [← hnext]; exact hlbl
@@ -390,20 +390,20 @@ def ThetaDiagram.singleFace (r : P.Rel) (m : ℕ) (hm : 0 < m) (p : Fin (m + 1) 
   let inv := CombMap.polygon_invariants m hm
   have hp_symm : ∀ i : Fin m, p ((nextFin hm).symm i).succ = p i.castSucc := by
     intro i
-    let j : Fin m := ⟨(i.1 + m - 1) % m, Nat.mod_lt _ hm⟩
+    let j : Fin m := ⟨(i.val + m - 1) % m, Nat.mod_lt _ hm⟩
     have hj_next : nextFin hm j = i := by
       apply Fin.ext
       have h1 := nextFin_pow hm 1 j
       rw [pow_one] at h1
       rw [h1]
       dsimp only [j]
-      have hmod : ((i.1 + m - 1) % m + 1) % m = (i.1 + m) % m := by
-        rw [Nat.mod_add_mod, show i.1 + m - 1 + 1 = i.1 + m by omega]
-      rw [hmod, Nat.add_mod_right, Nat.mod_eq_of_lt i.2]
+      have hmod : ((i.val + m - 1) % m + 1) % m = (i.val + m) % m := by
+        rw [Nat.mod_add_mod, show i.val + m - 1 + 1 = i.val + m by omega]
+      rw [hmod, Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
     have hsymm : (nextFin hm).symm i = j := by
       rw [← hj_next, Equiv.symm_apply_apply]
     rw [hsymm]
-    rcases Nat.eq_zero_or_pos i.1 with h0 | hpos
+    rcases Nat.eq_zero_or_pos i.val with h0 | hpos
     · have h1 : j.succ = Fin.last m := by
         apply Fin.ext
         simp only [Fin.val_succ, Fin.val_last, j, h0, Nat.zero_add]
@@ -412,8 +412,8 @@ def ThetaDiagram.singleFace (r : P.Rel) (m : ℕ) (hm : 0 < m) (p : Fin (m + 1) 
       rw [h1, show i.castSucc = 0 from Fin.ext (by simp [h0]), hclosed]
     · congr 1; apply Fin.ext
       simp only [Fin.val_succ, Fin.val_castSucc, j]
-      rw [show i.1 + m - 1 = (i.1 - 1) + m by omega, Nat.add_mod_right,
-        Nat.mod_eq_of_lt (show i.1 - 1 < m by omega)]
+      rw [show i.val + m - 1 = (i.val - 1) + m by omega, Nat.add_mod_right,
+        Nat.mod_eq_of_lt (show i.val - 1 < m by omega)]
       omega
   have hfalse : ∀ (f : Quotient (orbitSetoid M.φ)), f ≠ faceOf M (⟨0, hm⟩, true) →
       ∀ (d : Fin m × Bool), faceOf M d = f → d.2 = false := fun f hf d hd ↦ by
@@ -585,7 +585,7 @@ noncomputable def ThetaDiagram.wedge {P : GraphicalPresentation S}
     change some (Option.get (clsFace f) _) = clsDart d
     rw [Option.some_get, ← hd]; rfl
   let relOf : IntF → P.Rel := fun s ↦
-    match s with | Sum.inl g₁ => D₁.rel g₁.1 g₁.2 | Sum.inr g₂ => D₂.rel g₂.1 g₂.2
+    match s with | Sum.inl g₁ => D₁.rel g₁.val g₁.property | Sum.inr g₂ => D₂.rel g₂.val g₂.property
   have hφ_inl : ∀ u : D₁.M.Dart, faceOf D₁.M u ≠ D₁.fExt →
       M.φ (Sum.inl u) = Sum.inl (D₁.M.φ u) := by
     intro u hu
@@ -606,14 +606,14 @@ noncomputable def ThetaDiagram.wedge {P : GraphicalPresentation S}
     fun s d hs ↦
       match s, d with
       | Sum.inl g₁, Sum.inl u =>
-        D₁.vMap g₁.1 g₁.2 u (by
+        D₁.vMap g₁.val g₁.property u (by
           dsimp only [clsDart] at hs
           by_cases h' : faceOf D₁.M u = D₁.fExt
           · simp [h'] at hs
           · simp only [h', ↓reduceDIte] at hs
             exact congrArg Subtype.val (Sum.inl.inj (Option.some.inj hs)).symm)
       | Sum.inr g₂, Sum.inr v =>
-        D₂.vMap g₂.1 g₂.2 v (by
+        D₂.vMap g₂.val g₂.property v (by
           dsimp only [clsDart] at hs
           by_cases h' : faceOf D₂.M v = D₂.fExt
           · simp [h'] at hs
@@ -635,7 +635,7 @@ noncomputable def ThetaDiagram.wedge {P : GraphicalPresentation S}
       cases d with
       | inl u =>
         have hu0 : faceOf D₁.M u ≠ D₁.fExt := fun h' ↦ by simp [clsDart, h'] at hs1
-        have hu : faceOf D₁.M u = g₁.1 := by
+        have hu : faceOf D₁.M u = g₁.val := by
           dsimp only [clsDart] at hs1; simp only [hu0, ↓reduceDIte] at hs1
           exact congrArg Subtype.val (Sum.inl.inj (Option.some.inj hs1)).symm
         have hφu := hφ_inl u hu0
@@ -644,14 +644,14 @@ noncomputable def ThetaDiagram.wedge {P : GraphicalPresentation S}
             vOf (Sum.inl g₁) (Sum.inl (D₁.M.φ u)) hs2' := by
           revert hs2; rw [hφu]; intro _; rfl
         rw [hv2]
-        exact ⟨D₁.vMap_adj g₁.1 g₁.2 u hu, D₁.vMap_lbl g₁.1 g₁.2 u hu⟩
+        exact ⟨D₁.vMap_adj g₁.val g₁.property u hu, D₁.vMap_lbl g₁.val g₁.property u hu⟩
       | inr v => exfalso; dsimp only [clsDart] at hs1; split_ifs at hs1; cases hs1
     | inr g₂ =>
       cases d with
       | inl u => exfalso; dsimp only [clsDart] at hs1; split_ifs at hs1; cases hs1
       | inr v =>
         have hv0 : faceOf D₂.M v ≠ D₂.fExt := fun h' ↦ by simp [clsDart, h'] at hs1
-        have hv : faceOf D₂.M v = g₂.1 := by
+        have hv : faceOf D₂.M v = g₂.val := by
           dsimp only [clsDart] at hs1; simp only [hv0, ↓reduceDIte] at hs1
           exact congrArg Subtype.val (Sum.inr.inj (Option.some.inj hs1)).symm
         have hφv := hφ_inr v hv0
@@ -660,7 +660,7 @@ noncomputable def ThetaDiagram.wedge {P : GraphicalPresentation S}
             vOf (Sum.inr g₂) (Sum.inr (D₂.M.φ v)) hs2' := by
           revert hs2; rw [hφv]; intro _; rfl
         rw [hv2]
-        exact ⟨D₂.vMap_adj g₂.1 g₂.2 v hv, D₂.vMap_lbl g₂.1 g₂.2 v hv⟩
+        exact ⟨D₂.vMap_adj g₂.val g₂.property v hv, D₂.vMap_lbl g₂.val g₂.property v hv⟩
   exact
     { M := M
       hiso := CombMap.wedgeMap_isEmpty_iso D₁.M D₂.M D₁.dStart D₂.dStart

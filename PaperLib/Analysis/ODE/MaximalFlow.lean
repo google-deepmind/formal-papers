@@ -45,6 +45,11 @@ differ strictly in the presence of finite-time blowup (witnessed on `v(x) = x ^ 
 - **Active and sharpness witnesses**:
   damped linear completeness (`flowOf_neg_id`), quadratic finite-time escape
   (`sq_flowPreimage_opposite_sign_strict`), and opposite-sign non-commutativity of `flowPreimage`.
+
+## References
+
+* Pietro Lorenzetti, George Weiss, *The strong stability of the Perron-Frobenius semigroup and
+  almost global attractivity*, arXiv:2607.07331 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -254,7 +259,7 @@ all of `M`. -/
 theorem flowSlice_zero {v : (x : M) → TangentSpace I x}
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) :
     flowSlice v 0 = univ :=
-  eq_univ_of_forall fun x ↦ mem_flowDomain_zero hv x
+  eq_univ_of_forall fun x ↦ mem_flowDomain_zero (hv x)
 
 omit [T2Space M] in
 /-- The shrinking positive-time slices `D_{1/(k+1)}` cover `M`. -/
@@ -264,7 +269,7 @@ theorem iUnion_flowSlice_inv_nat_eq_univ {v : (x : M) → TangentSpace I x}
   refine eq_univ_of_forall fun x ↦ ?_
   have hopen := isOpen_maximalIntegralCurveInterval (v := v) (x := x)
   have h0 : (0 : ℝ) ∈ maximalIntegralCurveInterval v x :=
-    mem_flowDomain.mp (mem_flowDomain_zero hv x)
+    mem_flowDomain.mp (mem_flowDomain_zero (hv x))
   obtain ⟨r, hr_pos, hr⟩ := Metric.isOpen_iff.mp hopen 0 h0
   obtain ⟨k, hk⟩ := exists_nat_one_div_lt hr_pos
   refine mem_iUnion.mpr ⟨k, ?_⟩
@@ -280,7 +285,7 @@ theorem flowPreimage_zero {v : (x : M) → TangentSpace I x}
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (A : Set M) :
     flowPreimage v 0 A = A := by
   ext x
-  simp [mem_flowDomain_zero hv x]
+  simp [mem_flowDomain_zero (hv x)]
 
 /-- For a `C¹` vector field on a complete-model manifold, each domain slice `D_t` is open. -/
 theorem isOpen_flowSlice {v : (x : M) → TangentSpace I x}
@@ -296,7 +301,7 @@ theorem flowPreimage_add_eq_of_mul_nonneg {v : (x : M) → TangentSpace I x}
   refine Subset.antisymm ?_ (flowPreimage_comp_subset hv t τ A)
   intro x ⟨hst, hA⟩
   have h0 : (0 : ℝ) ∈ maximalIntegralCurveInterval v x :=
-    mem_flowDomain.mp (mem_flowDomain_zero hv x)
+    mem_flowDomain.mp (mem_flowDomain_zero (hv x))
   have hst' : τ + t ∈ maximalIntegralCurveInterval v x := by
     rw [add_comm]
     exact mem_flowDomain.mp hst
@@ -319,7 +324,7 @@ theorem exists_pos_Icc_prod_subset_flowDomain {v : (x : M) → TangentSpace I x}
     generalized_tube_lemma isCompact_singleton hK (isOpen_flowDomain hv) (by
       rintro ⟨t, x⟩ ⟨ht, _⟩
       rcases mem_singleton_iff.mp ht with rfl
-      exact mem_flowDomain_zero hv x)
+      exact mem_flowDomain_zero (hv x))
   obtain ⟨r, hr_pos, hr⟩ := Metric.isOpen_iff.mp hUo 0 (h0U rfl)
   refine ⟨r / 2, half_pos hr_pos, fun t ht x hx ↦ hUV ⟨hr ?_, hKV hx⟩⟩
   rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_lt]
@@ -450,7 +455,7 @@ theorem bddAbove_flowInterval_iff_not_Ici_subset {v : E → E} (hv : ContDiff �
   have hv_m : CMDiff 1 (fun y : E ↦ (⟨y, v y⟩ : TangentBundle 𝓘(ℝ, E) E)) :=
     contMDiff_vectorSpace_iff_contDiff.mpr hv
   have h0 : (0 : ℝ) ∈ maximalIntegralCurveInterval (I := 𝓘(ℝ, E)) v x :=
-    mem_flowDomain.mp (mem_flowDomain_zero hv_m x)
+    mem_flowDomain.mp (mem_flowDomain_zero (hv_m x))
   have hdom : {t : ℝ | (t, x) ∈ flowDomain (I := 𝓘(ℝ, E)) v} =
       maximalIntegralCurveInterval (I := 𝓘(ℝ, E)) v x := by
     ext t
@@ -477,7 +482,7 @@ theorem exists_isLUB_flowInterval_lt_iff {v : E → E} (hv : ContDiff ℝ 1 v) (
   have hv_m : CMDiff 1 (fun y : E ↦ (⟨y, v y⟩ : TangentBundle 𝓘(ℝ, E) E)) :=
     contMDiff_vectorSpace_iff_contDiff.mpr hv
   have h0 : (0 : ℝ) ∈ maximalIntegralCurveInterval (I := 𝓘(ℝ, E)) v x :=
-    mem_flowDomain.mp (mem_flowDomain_zero hv_m x)
+    mem_flowDomain.mp (mem_flowDomain_zero (hv_m x))
   have hdom : {t : ℝ | (t, x) ∈ flowDomain (I := 𝓘(ℝ, E)) v} =
       maximalIntegralCurveInterval (I := 𝓘(ℝ, E)) v x := by
     ext t
@@ -518,7 +523,7 @@ theorem bddAbove_flowInterval_iff_exists_isLUB_lt {v : E → E} (hv : ContDiff �
         IsLUB {t : ℝ | (t, x) ∈ flowDomain (I := 𝓘(ℝ, E)) v} b ∧ b < (k : ℝ) := by
   have hv_m : CMDiff 1 (fun y : E ↦ (⟨y, v y⟩ : TangentBundle 𝓘(ℝ, E) E)) :=
     contMDiff_vectorSpace_iff_contDiff.mpr hv
-  have h0 : ((0 : ℝ), x) ∈ flowDomain (I := 𝓘(ℝ, E)) v := mem_flowDomain_zero hv_m x
+  have h0 : ((0 : ℝ), x) ∈ flowDomain (I := 𝓘(ℝ, E)) v := mem_flowDomain_zero (hv_m x)
   constructor
   · intro hbdd
     obtain ⟨k, hk⟩ := exists_nat_gt (sSup {t : ℝ | (t, x) ∈ flowDomain (I := 𝓘(ℝ, E)) v})
@@ -609,7 +614,7 @@ theorem det_fderiv_flowOf_pos {v : E → E} (hv : ContDiff ℝ 1 v) {t : ℝ} {x
   have hv_m : CMDiff 1 (fun y : E ↦ (⟨y, v y⟩ : TangentBundle 𝓘(ℝ, E) E)) :=
     contMDiff_vectorSpace_iff_contDiff.mpr hv
   have h0 : (0 : ℝ) ∈ maximalIntegralCurveInterval (I := 𝓘(ℝ, E)) v x :=
-    mem_flowDomain.mp (mem_flowDomain_zero hv_m x)
+    mem_flowDomain.mp (mem_flowDomain_zero (hv_m x))
   have ht : t ∈ maximalIntegralCurveInterval (I := 𝓘(ℝ, E)) v x := mem_flowDomain.mp hx
   have hseg : uIcc 0 t ⊆ {s : ℝ | (s, x) ∈ flowDomain (I := 𝓘(ℝ, E)) v} := fun s hs ↦
     mem_flowDomain.mpr (ordConnected_maximalIntegralCurveInterval.uIcc_subset h0 ht hs)
@@ -878,7 +883,7 @@ theorem sq_flowPreimage_opposite_sign_strict :
       exact hnot2
     rw [hinter, image_empty]
   rw [neg_add_cancel, flowPreimage_zero hv_m, hempty, flowPreimage_empty]
-  exact singleton_ne_empty 1
+  exact (singleton_nonempty 1).ne_empty
 
 end Witnesses
 

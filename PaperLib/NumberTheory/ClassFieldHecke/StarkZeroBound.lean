@@ -19,7 +19,8 @@ import TauCeti.Analysis.Meromorphic.Divisor
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Estimates
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Analytic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Trivial
-import TauCeti.NumberTheory.LSeries.RiemannZeta
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
+import Mathlib.NumberTheory.LSeries.RiemannZeta
 
 /-!
 # Uniqueness and Simplicity of Real Zeros of Dedekind Zeta Functions Near `s = 1`
@@ -871,7 +872,7 @@ theorem atMostOne_real_zero_of_disk_bound {K : Type*} [Field K] [NumberField K]
         have h2e : (2 : ℝ) < Real.exp 1 := Real.exp_one_gt_two
         have hpow : (2 : ℝ) ^ 8 < (Real.exp 1) ^ 8 :=
           pow_lt_pow_left₀ h2e (by norm_num) (by norm_num)
-        rw [← Real.exp_nat_mul] at hpow
+        rw [← Real.exp_natCast_mul] at hpow
         norm_num at hpow
         linarith
       have hlogx : Real.log x ≤ x - 1 := Real.log_le_sub_one_of_pos hx_pos

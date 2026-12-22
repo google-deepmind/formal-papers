@@ -66,6 +66,8 @@ $$E_{\mathrm{Q}}(q, Z) \le E_{\mathrm{HF}}(q, Z).$$
   457–459.
 * V. Bach, *Accuracy of mean field approximations for atoms and molecules*, Comm. Math. Phys.
   **155** (1993), 295–310.
+* Heinz Siedentop, *On Csanyi's and Arias' Functional for Ground States Energy of Multi-Particle
+  Fermion Systems: Asymptotics*, arXiv:2603.15301 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -551,10 +553,10 @@ private lemma coulomb_exchange_le_direct {q : ℕ}
 
 private lemma sum_equivFin_eq_sum_ite_smul {M : ℕ} {E : Type*} [AddCommMonoid E] [Module ℂ E]
     (S : Finset (Fin M)) (f : Fin M → E) :
-    (∑ i : Fin S.card, f (S.equivFin.symm i).1) =
+    (∑ i : Fin S.card, f (S.equivFin.symm i).val) =
       ∑ i : Fin M, ((if i ∈ S then (1 : ℝ) else 0 : ℝ) : ℂ) • f i := by
-  have h1 : (∑ i : Fin S.card, f (S.equivFin.symm i).1) = ∑ s ∈ S, f s :=
-    (Fintype.sum_equiv S.equivFin.symm (fun i ↦ f (S.equivFin.symm i).1) (fun s ↦ f s.1)
+  have h1 : (∑ i : Fin S.card, f (S.equivFin.symm i).val) = ∑ s ∈ S, f s :=
+    (Fintype.sum_equiv S.equivFin.symm (fun i ↦ f (S.equivFin.symm i).val) (fun s ↦ f s.val)
       fun _ ↦ rfl).trans (Finset.sum_coe_sort S f)
   have h2 : (∑ i : Fin M, ((if i ∈ S then (1 : ℝ) else 0 : ℝ) : ℂ) • f i) =
       ∑ i : Fin M, if i ∈ S then f i else 0 :=
@@ -570,7 +572,7 @@ private lemma projection_subset_energy_le {M q Z : ℕ}
     (hsum : (∑ i : Fin M, a i) ≤ (Z : ℝ)) :
     ∃ S : Finset (Fin M), S.card ≤ Z ∧
       hartreeFockEnergy (Z : ℝ) (∑ i : Fin S.card,
-        rankOne ℂ (φ (S.equivFin.symm i).1) (φ (S.equivFin.symm i).1)) ≤
+        rankOne ℂ (φ (S.equivFin.symm i).val) (φ (S.equivFin.symm i).val)) ≤
       hartreeFockEnergy (Z : ℝ) (∑ i : Fin M, (a i : ℂ) • rankOne ℂ (φ i) (φ i)) := by
   let μq := spinMeasure R3 q
   let ν := μq.prod μq
@@ -639,7 +641,7 @@ private lemma projection_subset_energy_le {M q Z : ℕ}
     rw [hlin, hquad]; ring
   have hex := exists_finset_quadratic_le L Q hQ_symm hQ_diag hQ_nn a ha0 ha1 hsum
   have hS_eq : hartreeFockEnergy (Z : ℝ) (∑ i : Fin hex.choose.card,
-        rankOne ℂ (φ (hex.choose.equivFin.symm i).1) (φ (hex.choose.equivFin.symm i).1)) =
+        rankOne ℂ (φ (hex.choose.equivFin.symm i).val) (φ (hex.choose.equivFin.symm i).val)) =
       hfQuad L Q (fun i ↦ if i ∈ hex.choose then (1 : ℝ) else 0) :=
     (congrArg (hartreeFockEnergy (Z : ℝ))
       (sum_equivFin_eq_sum_ite_smul hex.choose (fun i ↦ rankOne ℂ (φ i) (φ i)))).trans
@@ -652,17 +654,6 @@ end ConcavityReduction
 /-! ### 2. Finite-Rank Spectral Truncation of Admissible Density Matrices -/
 
 section SpectralTruncation
-
-private lemma nuclearENorm_sum_le {ι : Type*} {H : Type*}
-    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-    (s : Finset ι) (f : ι → H →L[ℂ] H) :
-    (∑ i ∈ s, f i).nuclearENorm ≤ ∑ i ∈ s, (f i).nuclearENorm := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert i t hi ih =>
-    rw [Finset.sum_insert hi, Finset.sum_insert hi]
-    exact (nuclearENorm_add_le _ _).trans (add_le_add le_rfl ih)
 
 private lemma iSup_range_double_sum_ennreal (f : ℕ → ℕ → ℝ≥0∞) :
     (⨆ M : ℕ, ∑ m ∈ Finset.range M, ∑ n ∈ Finset.range M, f m n) =
@@ -820,13 +811,13 @@ private lemma exists_finiteRank_approx_hartreeFockEnergy {q Z : ℕ}
       (1 / 2 : ℝ) * ∑' n : ℕ, lam n * ∑ σ : Fin q, dirichletEnergy (u n σ) :=
     hw_ex.choose_spec.2.2
   let s (M : ℕ) : Finset ℕ := (Finset.range M).filter fun n ↦ lam n ≠ 0
-  let φM (M : ℕ) : Fin (s M).card → Lp ℂ 2 μq := fun i ↦ ξ ((s M).equivFin.symm i).1
-  let wM (M : ℕ) : Fin (s M).card → Fin q → W12 := fun i σ ↦ u ((s M).equivFin.symm i).1 σ
-  let aM (M : ℕ) : Fin (s M).card → ℝ := fun i ↦ lam ((s M).equivFin.symm i).1
+  let φM (M : ℕ) : Fin (s M).card → Lp ℂ 2 μq := fun i ↦ ξ ((s M).equivFin.symm i).val
+  let wM (M : ℕ) : Fin (s M).card → Fin q → W12 := fun i σ ↦ u ((s M).equivFin.symm i).val σ
+  let aM (M : ℕ) : Fin (s M).card → ℝ := fun i ↦ lam ((s M).equivFin.symm i).val
   let γM (M : ℕ) : Lp ℂ 2 μq →L[ℂ] Lp ℂ 2 μq :=
     ∑ i : Fin (s M).card, (aM M i : ℂ) • rankOne ℂ (φM M i) (φM M i)
   have hφM_orth (M : ℕ) : Orthonormal ℂ (φM M) :=
-    ⟨fun i ↦ hξ_norm _ (Finset.mem_filter.mp ((s M).equivFin.symm i).2).2,
+    ⟨fun i ↦ hξ_norm _ (Finset.mem_filter.mp ((s M).equivFin.symm i).property).2,
       fun {i j} hij ↦ hξ_orth _ _ fun h ↦
         hij ((s M).equivFin.symm.injective (Subtype.ext h))⟩
   have hwM (M : ℕ) (i : Fin (s M).card) (σ : Fin q) :
@@ -834,10 +825,10 @@ private lemma exists_finiteRank_approx_hartreeFockEnergy {q Z : ℕ}
   have haM_bounds (M : ℕ) (i : Fin (s M).card) : 0 ≤ aM M i ∧ aM M i ≤ 1 :=
     ⟨hlam_nn _, hlam_le1 _⟩
   have hsum_sM (M : ℕ) (f : ℕ → ℝ) (hf0 : ∀ n, lam n = 0 → f n = 0) :
-      (∑ i : Fin (s M).card, f ((s M).equivFin.symm i).1) = ∑ n ∈ Finset.range M, f n := by
-    have h1 : (∑ i : Fin (s M).card, f ((s M).equivFin.symm i).1) = ∑ n ∈ s M, f n :=
-      (Fintype.sum_equiv (s M).equivFin.symm (fun i ↦ f ((s M).equivFin.symm i).1)
-        (fun x ↦ f x.1) fun _ ↦ rfl).trans (Finset.sum_coe_sort (s M) f)
+      (∑ i : Fin (s M).card, f ((s M).equivFin.symm i).val) = ∑ n ∈ Finset.range M, f n := by
+    have h1 : (∑ i : Fin (s M).card, f ((s M).equivFin.symm i).val) = ∑ n ∈ s M, f n :=
+      (Fintype.sum_equiv (s M).equivFin.symm (fun i ↦ f ((s M).equivFin.symm i).val)
+        (fun x ↦ f x.val) fun _ ↦ rfl).trans (Finset.sum_coe_sort (s M) f)
     rw [h1]
     refine Finset.sum_subset (Finset.filter_subset _ _) fun n hn hns ↦ ?_
     have h0 : lam n = 0 := by
@@ -881,7 +872,7 @@ private lemma exists_finiteRank_approx_hartreeFockEnergy {q Z : ℕ}
       have h1 : (∑ i : Fin (s M).card, ((aM M i : ℂ) • rankOne ℂ (φM M i) (φM M i)) ψ) =
           ∑ n ∈ s M, ((lam n : ℂ) * ⟪ξ n, ψ⟫_ℂ) • ξ n := by
         refine (Fintype.sum_equiv (s M).equivFin.symm _
-          (fun x : s M ↦ ((lam x.1 : ℂ) * ⟪ξ x.1, ψ⟫_ℂ) • ξ x.1) fun i ↦ ?_).trans
+          (fun x : s M ↦ ((lam x.val : ℂ) * ⟪ξ x.val, ψ⟫_ℂ) • ξ x.val) fun i ↦ ?_).trans
           (Finset.sum_coe_sort (s M) (fun n ↦ ((lam n : ℂ) * ⟪ξ n, ψ⟫_ℂ) • ξ n))
         simp only [smul_apply, rankOne_apply, smul_smul, aM, φM]
       rw [h1]
@@ -1185,13 +1176,13 @@ private lemma atomicGroundStateEnergy_le_hartreeFockEnergy_add {q Z : ℕ} (hq :
     projection_subset_energy_le hφ_orth hw (fun i ↦ (ha_bounds i).1) (fun i ↦ (ha_bounds i).2)
       ha_sum
   let e : Fin S.card ≃ S := S.equivFin.symm
-  let ψ0 : Fin S.card → Lp ℂ 2 (spinMeasure R3 q) := fun i ↦ φ (e i).1
-  let w0 : Fin S.card → Fin q → W12 := fun i σ ↦ w (e i).1 σ
+  let ψ0 : Fin S.card → Lp ℂ 2 (spinMeasure R3 q) := fun i ↦ φ (e i).val
+  let w0 : Fin S.card → Fin q → W12 := fun i σ ↦ w (e i).val σ
   have hψ0_orth : Orthonormal ℂ ψ0 :=
-    ⟨fun i ↦ hφ_orth.1 (e i).1, fun {i j} hij ↦
+    ⟨fun i ↦ hφ_orth.1 (e i).val, fun {i j} hij ↦
       hφ_orth.2 (fun h ↦ hij (e.injective (Subtype.ext h)))⟩
   have hw0 (i : Fin S.card) (σ : Fin q) : w12ToL2 (w0 i σ) = spinSliceCLM σ (ψ0 i) :=
-    hw (e i).1 σ
+    hw (e i).val σ
   obtain ⟨u1, ψ1, hu1_cd, hu1_cpt, hψ1_ae, hψ1_orth, hstep3⟩ :=
     exists_smooth_orthonormal_approx_hartreeFockEnergy (Z : ℝ) hψ0_orth hw0 hε3
   obtain ⟨v2, ψ2, hv2_cd, hv2_cpt, hψ2_ae, hψ2_orth, hstep4⟩ :=

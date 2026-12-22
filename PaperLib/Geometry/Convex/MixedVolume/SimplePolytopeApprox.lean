@@ -54,7 +54,7 @@ private lemma exists_polytope_dist_lt {E : Type*} [NormedAddCommGroup E] [Normed
   have hS_sub : (S : Set E) ⊆ (K : Set E) := fun y hy ↦ by
     rcases Finset.mem_insert.mp (Finset.mem_coe.mp hy) with rfl | hy'
     · exact hx₀
-    · obtain ⟨z, _, rfl⟩ := Finset.mem_image.mp hy'; exact z.2
+    · obtain ⟨z, _, rfl⟩ := Finset.mem_image.mp hy'; exact z.property
   have hS_ne : (S : Set E).Nonempty := ⟨x₀, Finset.mem_coe.mpr (Finset.mem_insert_self x₀ _)⟩
   have hpoly : IsPolytope (convexHull ℝ (S : Set E)) := ⟨S, rfl⟩
   refine ⟨⟨convexHull ℝ (S : Set E), convex_convexHull ℝ _, hpoly.isCompact, hS_ne.convexHull⟩,
@@ -63,7 +63,7 @@ private lemma exists_polytope_dist_lt {E : Type*} [NormedAddCommGroup E] [Normed
   refine lt_of_le_of_lt (Metric.hausdorffDist_le_of_mem_dist (half_pos hε).le ?_
     fun y hy ↦ ⟨y, convexHull_min hS_sub K.convex hy, by simp [(half_pos hε).le]⟩) (half_lt_self hε)
   intro x hx; obtain ⟨y, hy_t, hxy⟩ := Set.mem_iUnion₂.mp (ht_cov hx)
-  exact ⟨y.1, subset_convexHull ℝ _ (Finset.mem_coe.mpr (Finset.mem_insert_of_mem
+  exact ⟨y.val, subset_convexHull ℝ _ (Finset.mem_coe.mpr (Finset.mem_insert_of_mem
     (Finset.mem_image_of_mem Subtype.val hy_t))), (Metric.mem_ball.mp hxy).le⟩
 
 private def crossPolytopeBody {n : ℕ} (hn : 1 ≤ n) : ConvexBody (En n) :=
@@ -292,7 +292,8 @@ private lemma affineDim_lt_of_mem_properFacesFinset {n : ℕ} {Q : ConvexBody (E
     affineDim_lt_of_proper_face hQ hface hne hneq
 
 private def faceOfIdx {n : ℕ} {Q : ConvexBody (En n)} (hQ : IsPolytope (Q : Set (En n)))
-    (i : Fin (properFacesFinset hQ).card) : Set (En n) := ((properFacesFinset hQ).equivFin.symm i).1
+    (i : Fin (properFacesFinset hQ).card) : Set (En n) :=
+  ((properFacesFinset hQ).equivFin.symm i).val
 
 private lemma faceOfIdx_injective {n : ℕ} {Q : ConvexBody (En n)}
     (hQ : IsPolytope (Q : Set (En n))) : Function.Injective (faceOfIdx hQ) :=
@@ -301,7 +302,7 @@ private lemma faceOfIdx_injective {n : ℕ} {Q : ConvexBody (En n)}
 private lemma faceOfIdx_mem {n : ℕ} {Q : ConvexBody (En n)} (hQ : IsPolytope (Q : Set (En n)))
     (i : Fin (properFacesFinset hQ).card) : IsFace (Q : Set (En n)) (faceOfIdx hQ i) ∧
       (faceOfIdx hQ i).Nonempty ∧ faceOfIdx hQ i ≠ (Q : Set (En n)) :=
-  (mem_properFacesFinset_iff hQ).mp ((properFacesFinset hQ).equivFin.symm i).2
+  (mem_properFacesFinset_iff hQ).mp ((properFacesFinset hQ).equivFin.symm i).property
 
 private lemma exists_idx_of_properFace {n : ℕ} {Q : ConvexBody (En n)}
     (hQ : IsPolytope (Q : Set (En n))) {F : Set (En n)} (hF : IsFace (Q : Set (En n)) F)
@@ -346,7 +347,7 @@ private lemma affineDim_strictMono_of_ssubset {n : ℕ} {Q : ConvexBody (En n)}
 private lemma affineDim_faceOfIdx_lt {n : ℕ} {Q : ConvexBody (En n)}
     (hQ : IsPolytope (Q : Set (En n))) (hint : (interior (Q : Set (En n))).Nonempty)
     (i : Fin (properFacesFinset hQ).card) : affineDim (faceOfIdx hQ i) < n :=
-  affineDim_lt_of_mem_properFacesFinset hQ hint ((properFacesFinset hQ).equivFin.symm i).2
+  affineDim_lt_of_mem_properFacesFinset hQ hint ((properFacesFinset hQ).equivFin.symm i).property
 
 private lemma inj_affineDim_of_chain {n : ℕ} {Q : ConvexBody (En n)}
     (hQ : IsPolytope (Q : Set (En n))) {I : Finset (Fin (properFacesFinset hQ).card)}
@@ -364,16 +365,16 @@ private lemma exists_idx_of_flag_dim {n : ℕ} {Q : ConvexBody (En n)}
     (hQ : IsPolytope (Q : Set (En n))) (hint : (interior (Q : Set (En n))).Nonempty)
     {I : Finset (Fin (properFacesFinset hQ).card)} (hI : I ∈ flagVerticesFinset hQ) :
     (∀ i ∈ I, ∀ j ∈ I, affineDim (faceOfIdx hQ i) = affineDim (faceOfIdx hQ j) → i = j) ∧
-      (∀ k : Fin n, ∃ i ∈ I, affineDim (faceOfIdx hQ i) = k.1) ∧
+      (∀ k : Fin n, ∃ i ∈ I, affineDim (faceOfIdx hQ i) = k.val) ∧
       (∀ i ∈ I, ∀ j ∈ I, affineDim (faceOfIdx hQ i) ≤ affineDim (faceOfIdx hQ j) ↔
         faceOfIdx hQ i ⊆ faceOfIdx hQ j) := by
   classical
   obtain ⟨hcard, hchain⟩ := (mem_flagVerticesFinset_iff hQ).mp hI
   have hinj := inj_affineDim_of_chain hQ hchain
   let dimMap : I → Fin n :=
-    fun x ↦ ⟨affineDim (faceOfIdx hQ x.1), affineDim_faceOfIdx_lt hQ hint x.1⟩
+    fun x ↦ ⟨affineDim (faceOfIdx hQ x.val), affineDim_faceOfIdx_lt hQ hint x.val⟩
   have hbij : Function.Bijective dimMap := (Fintype.bijective_iff_injective_and_card dimMap).mpr
-    ⟨fun x y hxy ↦ Subtype.ext (hinj x.1 x.2 y.1 y.2 (congrArg Fin.val hxy)),
+    ⟨fun x y hxy ↦ Subtype.ext (hinj x.val x.property y.val y.property (congrArg Fin.val hxy)),
      by rw [Fintype.card_coe, Fintype.card_fin, hcard]⟩
   refine ⟨hinj, fun k ↦ let ⟨⟨i, hi⟩, hik⟩ := hbij.2 k; ⟨i, hi, congrArg Fin.val hik⟩,
     fun i hi j hj ↦ ⟨fun hle ↦ ?_, affineDim_mono⟩⟩
@@ -387,63 +388,65 @@ private lemma exists_idx_of_flag_dim {n : ℕ} {Q : ConvexBody (En n)}
 private lemma linIndep_faceNormal_of_flag {n : ℕ} {Q : ConvexBody (En n)}
     (hQ : IsPolytope (Q : Set (En n))) (hint : (interior (Q : Set (En n))).Nonempty)
     {I : Finset (Fin (properFacesFinset hQ).card)} (hI : I ∈ flagVerticesFinset hQ) :
-    LinearIndependent ℝ (fun i : I ↦ faceNormal hQ i.1) := by
+    LinearIndependent ℝ (fun i : I ↦ faceNormal hQ i.val) := by
   obtain ⟨hinj_dim, hex_k, hmono⟩ := exists_idx_of_flag_dim hQ hint hI
   choose idx hidxI hidx_dim using hex_k
   have hex_pt : ∀ k : Fin n, ∃ y : En n,
-      (if h : k.1 + 1 < n then y ∈ faceOfIdx hQ (idx ⟨k.1 + 1, h⟩) else y ∈ (Q : Set (En n))) ∧
+      (if h : k.val + 1 < n then y ∈ faceOfIdx hQ (idx ⟨k.val + 1, h⟩) else y ∈ (Q : Set (En n))) ∧
       y ∉ faceOfIdx hQ (idx k) := fun k ↦ by
-    by_cases hk : k.1 + 1 < n
+    by_cases hk : k.val + 1 < n
     · simp only [hk, ↓reduceDIte]
-      have hsub : faceOfIdx hQ (idx k) ⊆ faceOfIdx hQ (idx ⟨k.1 + 1, hk⟩) :=
-        (hmono _ (hidxI k) _ (hidxI ⟨k.1 + 1, hk⟩)).mp
-          (by rw [hidx_dim k, hidx_dim ⟨k.1 + 1, hk⟩]; exact Nat.le_succ _)
+      have hsub : faceOfIdx hQ (idx k) ⊆ faceOfIdx hQ (idx ⟨k.val + 1, hk⟩) :=
+        (hmono _ (hidxI k) _ (hidxI ⟨k.val + 1, hk⟩)).mp
+          (by rw [hidx_dim k, hidx_dim ⟨k.val + 1, hk⟩]; exact Nat.le_succ _)
       refine Set.exists_of_ssubset (hsub.ssubset_of_ne fun heq ↦ ?_)
-      have h1 := congrArg affineDim heq; rw [hidx_dim k, hidx_dim ⟨k.1 + 1, hk⟩] at h1
-      change k.1 = k.1 + 1 at h1; omega
+      have h1 := congrArg affineDim heq; rw [hidx_dim k, hidx_dim ⟨k.val + 1, hk⟩] at h1
+      change k.val = k.val + 1 at h1; omega
     · simp only [hk, ↓reduceDIte]
       exact Set.exists_of_ssubset ((faceOfIdx_mem hQ (idx k)).1.subset.ssubset_of_ne
         (faceOfIdx_mem hQ (idx k)).2.2)
   choose y hy_in hy_not using hex_pt
   choose z hz_mem using fun k : Fin n ↦ (faceOfIdx_mem hQ (idx k)).2.1
   rw [Fintype.linearIndependent_iff]; intro g hsum
-  suffices h0 : ∀ d < n, ∀ x : I, affineDim (faceOfIdx hQ x.1) = d → g x = 0 from
-    fun x ↦ h0 _ (affineDim_faceOfIdx_lt hQ hint x.1) x rfl
+  suffices h0 : ∀ d < n, ∀ x : I, affineDim (faceOfIdx hQ x.val) = d → g x = 0 from
+    fun x ↦ h0 _ (affineDim_faceOfIdx_lt hQ hint x.val) x rfl
   intro d; induction d using Nat.strongRecOn with
   | ind d ih =>
     intro hd x hx_dim
     let k : Fin n := ⟨d, hd⟩
-    have hxk : x.1 = idx k := hinj_dim x.1 x.2 (idx k) (hidxI k) (by rw [hx_dim, hidx_dim k])
+    have hxk : x.val = idx k :=
+      hinj_dim x.val x.property (idx k) (hidxI k) (by rw [hx_dim, hidx_dim k])
     have hy_Q : y k ∈ (Q : Set (En n)) := by
-      have hyk := hy_in k; by_cases hk : k.1 + 1 < n
+      have hyk := hy_in k; by_cases hk : k.val + 1 < n
       · simp only [hk, ↓reduceDIte] at hyk
-        exact (faceOfIdx_mem hQ (idx ⟨k.1 + 1, hk⟩)).1.subset hyk
+        exact (faceOfIdx_mem hQ (idx ⟨k.val + 1, hk⟩)).1.subset hyk
       · simpa [hk] using hyk
-    have hpair : ∑ j : I, g j * ⟪y k - z k, faceNormal hQ j.1⟫ = 0 := by
+    have hpair : ∑ j : I, g j * ⟪y k - z k, faceNormal hQ j.val⟫ = 0 := by
       simpa [inner_sum, real_inner_smul_right] using congrArg (fun v : En n ↦ ⟪y k - z k, v⟫) hsum
     rw [Finset.sum_eq_single x] at hpair
-    · have hzx : z k ∈ supportFaceDir Q (faceNormal hQ x.1) := by
-        rw [← faceOfIdx_eq_supportFaceDir hQ x.1, hxk]; exact hz_mem k
-      have hyx_not : y k ∉ supportFaceDir Q (faceNormal hQ x.1) := by
-        rw [← faceOfIdx_eq_supportFaceDir hQ x.1, hxk]; exact hy_not k
+    · have hzx : z k ∈ supportFaceDir Q (faceNormal hQ x.val) := by
+        rw [← faceOfIdx_eq_supportFaceDir hQ x.val, hxk]; exact hz_mem k
+      have hyx_not : y k ∉ supportFaceDir Q (faceNormal hQ x.val) := by
+        rw [← faceOfIdx_eq_supportFaceDir hQ x.val, hxk]; exact hy_not k
       have hy_lt := lt_of_le_of_ne (Q.inner_le_innerSupportFun _ hy_Q) fun heq ↦ hyx_not ⟨hy_Q, heq⟩
       exact (mul_eq_zero.mp hpair).resolve_right (by rw [inner_sub_left, hzx.2]; linarith)
     · intro j _ hjx
-      have hne_dim : affineDim (faceOfIdx hQ j.1) ≠ d := fun heq ↦
-        hjx (Subtype.ext (hinj_dim j.1 j.2 x.1 x.2 (heq.trans hx_dim.symm)))
-      by_cases hlt : affineDim (faceOfIdx hQ j.1) < d
+      have hne_dim : affineDim (faceOfIdx hQ j.val) ≠ d := fun heq ↦
+        hjx (Subtype.ext (hinj_dim j.val j.property x.val x.property (heq.trans hx_dim.symm)))
+      by_cases hlt : affineDim (faceOfIdx hQ j.val) < d
       · rw [ih _ hlt (by omega) j rfl, zero_mul]
-      · have hgt : d + 1 ≤ affineDim (faceOfIdx hQ j.1) := by omega
-        have hj_lt_n := affineDim_faceOfIdx_lt hQ hint j.1
-        have hk : k.1 + 1 < n := by change d + 1 < n; omega
-        have hyj : y k ∈ supportFaceDir Q (faceNormal hQ j.1) := by
-          rw [← faceOfIdx_eq_supportFaceDir hQ j.1]
+      · have hgt : d + 1 ≤ affineDim (faceOfIdx hQ j.val) := by omega
+        have hj_lt_n := affineDim_faceOfIdx_lt hQ hint j.val
+        have hk : k.val + 1 < n := by change d + 1 < n; omega
+        have hyj : y k ∈ supportFaceDir Q (faceNormal hQ j.val) := by
+          rw [← faceOfIdx_eq_supportFaceDir hQ j.val]
           have hyk := hy_in k; simp only [hk, ↓reduceDIte] at hyk
-          exact (hmono _ (hidxI ⟨k.1 + 1, hk⟩) _ j.2).mp
-            (by rw [hidx_dim ⟨k.1 + 1, hk⟩]; exact hgt) hyk
-        have hzj : z k ∈ supportFaceDir Q (faceNormal hQ j.1) := by
-          rw [← faceOfIdx_eq_supportFaceDir hQ j.1]
-          exact (hmono _ (hidxI k) _ j.2).mp (by rw [hidx_dim k]; change d ≤ _; omega) (hz_mem k)
+          exact (hmono _ (hidxI ⟨k.val + 1, hk⟩) _ j.property).mp
+            (by rw [hidx_dim ⟨k.val + 1, hk⟩]; exact hgt) hyk
+        have hzj : z k ∈ supportFaceDir Q (faceNormal hQ j.val) := by
+          rw [← faceOfIdx_eq_supportFaceDir hQ j.val]
+          exact (hmono _ (hidxI k) _ j.property).mp
+            (by rw [hidx_dim k]; change d ≤ _; omega) (hz_mem k)
         rw [inner_sub_left, hyj.2, hzj.2, sub_self, mul_zero]
     · exact fun h ↦ absurd (Finset.mem_univ x) h
 
@@ -508,21 +511,21 @@ private lemma exists_flag_containing_idx {n : ℕ} {Q : ConvexBody (En n)}
   obtain ⟨C, hC_top, hC_k, hC_mono⟩ := exists_downward_chain hQ d F hFk
   obtain ⟨U, hU_bot, hU_k, hU_mono⟩ :=
     exists_upward_chain hQ hint (n - 1 - d) d F (by omega) hd_lt hFk
-  let Ch : Fin n → Set (En n) := fun k ↦ if k.1 ≤ d then C k.1 else U (k.1 - d)
-  have hCh_k : ∀ k : Fin n, IsKFace (Q : Set (En n)) k.1 (Ch k) := fun k ↦ by
-    dsimp only [Ch]; split_ifs with hk; · exact hC_k k.1 hk
-    · simpa [show d + (k.1 - d) = k.1 by omega] using hU_k (k.1 - d) (by omega)
+  let Ch : Fin n → Set (En n) := fun k ↦ if k.val ≤ d then C k.val else U (k.val - d)
+  have hCh_k : ∀ k : Fin n, IsKFace (Q : Set (En n)) k.val (Ch k) := fun k ↦ by
+    dsimp only [Ch]; split_ifs with hk; · exact hC_k k.val hk
+    · simpa [show d + (k.val - d) = k.val by omega] using hU_k (k.val - d) (by omega)
   have hCh_mono : ∀ a b : Fin n, a ≤ b → Ch a ⊆ Ch b := fun a b hab ↦ by
     dsimp only [Ch]; split_ifs with ha hb hb
-    · exact hC_mono a.1 b.1 hab hb
-    · exact ((hC_mono a.1 d ha le_rfl).trans hC_top.subset).trans
-        (hU_bot ▸ hU_mono 0 (b.1 - d) (Nat.zero_le _) (by omega))
+    · exact hC_mono a.val b.val hab hb
+    · exact ((hC_mono a.val d ha le_rfl).trans hC_top.subset).trans
+        (hU_bot ▸ hU_mono 0 (b.val - d) (Nat.zero_le _) (by omega))
     · omega
-    · exact hU_mono (a.1 - d) (b.1 - d) (by omega) (by omega)
+    · exact hU_mono (a.val - d) (b.val - d) (by omega) (by omega)
   have hCh_prop : ∀ k : Fin n, ∃ j, faceOfIdx hQ j = Ch k := fun k ↦
     exists_idx_of_properFace hQ (hCh_k k).1 (hCh_k k).2.1 fun heq ↦ by
       have h := (hCh_k k).2.2; rw [heq, affineDim_eq_finrank_of_interior_nonempty hint] at h
-      exact k.2.ne h.symm
+      exact k.isLt.ne h.symm
   choose jOf hjOf using hCh_prop
   have hjOf_inj : Function.Injective jOf := fun a b hab ↦ by
     have ha := (hCh_k a).2.2; have hb := (hCh_k b).2.2
@@ -787,8 +790,11 @@ private lemma eventually_mem_intrinsicInterior_of_facet_step {n : ℕ} {F G : Se
   have hev : ∀ᶠ w in 𝓝 z, ∀ j ∈ Finset.univ.filter (fun j ↦ g j z < 0), g j w < 0 :=
     (Filter.eventually_all_finset _).mpr fun j hj ↦
       (g j).continuous.continuousAt.eventually_lt continuousAt_const (Finset.mem_filter.mp hj).2
+  have hG_rel : G = {x | x ∈ affineSpan ℝ G ∧ ∀ j, g j x ≤ 0} :=
+    Set.ext fun x ↦ ⟨fun hx ↦ ⟨subset_affineSpan ℝ G hx, by rwa [hG_pres] at hx⟩,
+      fun ⟨_, h⟩ ↦ hG_pres.symm ▸ h⟩
   filter_upwards [hev] with w hw hwA hwu_lt
-  rw [TauCeti.mem_intrinsicInterior_iff_forall_lt g hG_pres]
+  rw [TauCeti.mem_intrinsicInterior_iff_forall_lt g hG_rel]
   have hlt_ex (j : Fin m) (hj_ex : ∃ p ∈ G, g j p < 0) : g j w < 0 :=
     if hj_in : g j z < 0 then hw j (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj_in⟩)
     else hact_neg j hj_ex (le_antisymm (by rw [hG_pres] at hzG; exact hzG j) (not_lt.mp hj_in))
@@ -1172,8 +1178,8 @@ private lemma exists_omnitruncation_depths {n : ℕ} (hn : 1 ≤ n)
       hd₀_zero hI (hd₀_vtx I hI).1 (hd₀_vtx I hI).2
     classical
     choose tI htI_pos htI_spec using hex_vtx
-    let t_vtx : ℝ := T.vertices.attach.inf' T.vertices_nonempty.attach fun I ↦ tI I.1 I.2
-    have ht_vtx_pos : 0 < t_vtx := (Finset.lt_inf'_iff _).mpr fun I _ ↦ htI_pos I.1 I.2
+    let t_vtx : ℝ := T.vertices.attach.inf' T.vertices_nonempty.attach fun I ↦ tI I.val I.property
+    have ht_vtx_pos : 0 < t_vtx := (Finset.lt_inf'_iff _).mpr fun I _ ↦ htI_pos I.val I.property
     let prevMin : ℝ := if 0 < k then d₀ (k - 1) else δCap
     have hprev_pos : 0 < prevMin := by
       dsimp only [prevMin]; split_ifs with hk0
@@ -1194,7 +1200,8 @@ private lemma exists_omnitruncation_depths {n : ℕ} (hn : 1 ≤ n)
       simp [dUpd, show m ≠ k by omega, hd₀_zero m (by omega)], fun a b hab ↦ ?_,
       fun x hxP hx_le i₁ i₂ hi1_lt hi12 hn12 hn21 ↦ ?_, fun I hI ↦ htI_spec I hI tk htk_pos
         (lt_of_lt_of_le htk_vtx (Finset.inf'_le
-          (f := fun J : {J // J ∈ T.vertices} ↦ tI J.1 J.2) (Finset.mem_attach _ ⟨I, hI⟩)))⟩
+          (f := fun J : {J // J ∈ T.vertices} ↦ tI J.val J.property)
+          (Finset.mem_attach _ ⟨I, hI⟩)))⟩
     · by_cases hmk : m = k
       · subst hmk; simp [dUpd, htk_pos, htk_cap]
       · simp only [dUpd, Function.update_of_ne hmk]; exact hd₀_pos m (by omega)
@@ -1277,9 +1284,10 @@ private lemma halfspacePolytope_eq_convexHull_flagVertices {n : ℕ} (hn : 1 ≤
           ⟨hxP, by simpa [h, omnitruncationVec, hj_eq, hd_zero (n - 1) le_rfl] using hxj⟩
     have hAct_le : Act.card ≤ n := by
       let dimOnAct : Act → Fin n :=
-        fun a ↦ ⟨affineDim (faceOfIdx hQpoly a.1), affineDim_faceOfIdx_lt hQpoly hintQ a.1⟩
+        fun a ↦ ⟨affineDim (faceOfIdx hQpoly a.val), affineDim_faceOfIdx_lt hQpoly hintQ a.val⟩
       simpa using Fintype.card_le_of_injective dimOnAct fun a b hab ↦ Subtype.ext
-        (inj_affineDim_of_chain hQpoly hAct_chain a.1 a.2 b.1 b.2 (congrArg Fin.val hab))
+        (inj_affineDim_of_chain hQpoly hAct_chain a.val a.property b.val b.property
+          (congrArg Fin.val hab))
     have hAct_ge : n ≤ Act.card := by
       let S_span := Submodule.span ℝ (T.normals '' (Act : Set _))
       have htop : S_span = ⊤ := by_contra fun hnot_top ↦ by
@@ -1293,14 +1301,14 @@ private lemma halfspacePolytope_eq_convexHull_flagVertices {n : ℕ} (hn : 1 ≤
           (Submodule.subset_span ⟨i, Finset.mem_coe.mpr
             (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩), rfl⟩)
       let combMap : (Act → ℝ) →ₗ[ℝ] En n :=
-        { toFun := fun c ↦ ∑ a : Act, c a • T.normals a.1
+        { toFun := fun c ↦ ∑ a : Act, c a • T.normals a.val
           map_add' := fun _ _ ↦ by simp [add_smul, Finset.sum_add_distrib]
           map_smul' := fun _ _ ↦ by simp [mul_smul, Finset.smul_sum] }
       have hle_rng : S_span ≤ LinearMap.range combMap := by
         rw [Submodule.span_le]; rintro _ ⟨i, hiA, rfl⟩
         let a₀ : Act := ⟨i, Finset.mem_coe.mp hiA⟩
         refine ⟨fun a ↦ if a = a₀ then 1 else 0, ?_⟩
-        change (∑ a : Act, (if a = a₀ then (1 : ℝ) else 0) • T.normals a.1) = T.normals i
+        change (∑ a : Act, (if a = a₀ then (1 : ℝ) else 0) • T.normals a.val) = T.normals i
         rw [Finset.sum_eq_single a₀]; · simp [a₀]
         · intro b _ hba; simp [hba]
         · exact fun ha ↦ absurd (Finset.mem_univ a₀) ha

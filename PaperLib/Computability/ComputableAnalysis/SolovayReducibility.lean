@@ -79,6 +79,8 @@ All results are proved unconditionally under standard Lean axioms.
   `doi:10.1007/978-3-540-27798-9_39`.
 * R. G. Downey and D. R. Hirschfeldt, *Algorithmic Randomness and Complexity*, Theory and
   Applications of Computability, Springer, New York, 2010, ISBN 978-0-387-95567-4.
+* Ivan Titov, *Solovay reducibility implies S2a-reducibility*, arXiv:2408.04074 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -164,18 +166,19 @@ theorem exists_not_isComputablyApproximableReal_Ico :
   classical
   let S : Set ℝ := {x : ℝ | IsComputablyApproximableReal x}
   let codeOf : S → {f : ℕ → ℕ // Computable f} := fun x ↦
-    ⟨fun n ↦ encodeRat (Classical.choose x.2 n),
-      Computable.encode.comp (Classical.choose_spec x.2).1⟩
+    ⟨fun n ↦ encodeRat (Classical.choose x.property n),
+      Computable.encode.comp (Classical.choose_spec x.property).1⟩
   have hinj : Function.Injective codeOf := fun x y hxy ↦ by
-    have hseq : (fun n ↦ (Classical.choose x.2 n : ℝ)) =
-        fun n ↦ (Classical.choose y.2 n : ℝ) := funext fun n ↦ by
-      have hn : encodeRat (Classical.choose x.2 n) = encodeRat (Classical.choose y.2 n) :=
+    have hseq : (fun n ↦ (Classical.choose x.property n : ℝ)) =
+        fun n ↦ (Classical.choose y.property n : ℝ) := funext fun n ↦ by
+      have hn : encodeRat (Classical.choose x.property n) =
+          encodeRat (Classical.choose y.property n) :=
         congr_fun (congrArg Subtype.val hxy) n
       have hq := congrArg (Denumerable.ofNat ℚ) hn
       rw [ofNat_encodeRat, ofNat_encodeRat] at hq
       exact congrArg Rat.cast hq
-    have htx := (Classical.choose_spec x.2).2
-    have hty := (Classical.choose_spec y.2).2
+    have htx := (Classical.choose_spec x.property).2
+    have hty := (Classical.choose_spec y.property).2
     rw [hseq] at htx
     exact Subtype.ext (tendsto_nhds_unique htx hty)
   have hcount_S : S.Countable := Set.countable_coe_iff.mp (hinj.countable)
@@ -773,7 +776,7 @@ private lemma exists_solovayGoodStage {c α β : ℝ} {b₀ c₀ : ℕ → ℚ} 
       exact mul_le_mul_of_nonneg_right (by exact_mod_cast hle) (by positivity)
     exact hleR.trans_lt hj_lt
   choose y hy_mem hy_pos hy_lt using fun t (ht : t < lenK) ↦ hg_spec (pt t) (hpt_lt t ht)
-  choose T hT using fun t : Fin lenK ↦ evalRatOfCode_complete hcode (hy_mem t.1 t.2)
+  choose T hT using fun t : Fin lenK ↦ evalRatOfCode_complete hcode (hy_mem t.val t.isLt)
   let S_eval : ℕ := Finset.univ.sup T
   have h_strict : ∀ t (ht : t < lenK),
       ((y (lenK - 1) (by omega) : ℝ) - (y t ht : ℝ)) <
@@ -801,18 +804,18 @@ private lemma exists_solovayGoodStage {c α β : ℝ} {b₀ c₀ : ℕ → ℚ} 
         _ ≤ c * (2 : ℝ) ^ (-((n + 2 : ℕ) : ℤ)) :=
           mul_le_mul_of_nonneg_left hβ_le hc_pos.le
   have hc_wait : ∀ t : Fin lenK, ∃ M : ℕ, ∀ s ≥ M,
-      ((y (lenK - 1) (by omega) : ℝ) - (y t.1 t.2 : ℝ)) <
-        (c₀ s : ℝ) * ((rj : ℝ) - (pt t.1 : ℝ) + (2 : ℝ) ^ (-((n + 2 : ℕ) : ℤ))) ∧
-      ((y t.1 t.2 : ℝ) - (y (lenK - 1) (by omega) : ℝ)) <
+      ((y (lenK - 1) (by omega) : ℝ) - (y t.val t.isLt : ℝ)) <
+        (c₀ s : ℝ) * ((rj : ℝ) - (pt t.val : ℝ) + (2 : ℝ) ^ (-((n + 2 : ℕ) : ℤ))) ∧
+      ((y t.val t.isLt : ℝ) - (y (lenK - 1) (by omega) : ℝ)) <
         (c₀ s : ℝ) * (2 : ℝ) ^ (-((n + 2 : ℕ) : ℤ)) := by
     intro t
     have ht1 := hc₀_tend.mul
-      (tendsto_const_nhds (x := (rj : ℝ) - (pt t.1 : ℝ) + (2 : ℝ) ^ (-((n + 2 : ℕ) : ℤ))))
+      (tendsto_const_nhds (x := (rj : ℝ) - (pt t.val : ℝ) + (2 : ℝ) ^ (-((n + 2 : ℕ) : ℤ))))
     have ht2 := hc₀_tend.mul (tendsto_const_nhds (x := (2 : ℝ) ^ (-((n + 2 : ℕ) : ℤ))))
     obtain ⟨M₁, hM₁⟩ := Filter.eventually_atTop.mp
-      (ht1.eventually (lt_mem_nhds (h_strict t.1 t.2).1))
+      (ht1.eventually (lt_mem_nhds (h_strict t.val t.isLt).1))
     obtain ⟨M₂, hM₂⟩ := Filter.eventually_atTop.mp
-      (ht2.eventually (lt_mem_nhds (h_strict t.1 t.2).2))
+      (ht2.eventually (lt_mem_nhds (h_strict t.val t.isLt).2))
     exact ⟨max M₁ M₂, fun s hs ↦
       ⟨hM₁ s ((le_max_left _ _).trans hs), hM₂ s ((le_max_right _ _).trans hs)⟩⟩
   choose Tc hTc using hc_wait

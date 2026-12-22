@@ -89,7 +89,7 @@ structure AlmostDisjointCond (A : Set (Set ℕ)) where
 `p.side`, and adds no new elements of `ℕ` belonging to any `a ∈ p.side`. -/
 instance AlmostDisjointCond.instPreorder (A : Set (Set ℕ)) : Preorder (AlmostDisjointCond A) where
   le q p := p.stem ⊆ q.stem ∧ p.side ⊆ q.side ∧
-    ∀ a ∈ p.side, ∀ n ∈ q.stem, n ∉ p.stem → n ∉ a.1
+    ∀ a ∈ p.side, ∀ n ∈ q.stem, n ∉ p.stem → n ∉ a.val
   le_refl p := ⟨Finset.Subset.refl _, Finset.Subset.refl _, fun _ _ _ hn hnot ↦ (hnot hn).elim⟩
   le_trans r q p hrq hqp :=
     ⟨hqp.1.trans hrq.1, hqp.2.1.trans hrq.2.1, fun a ha n hnr hnp ↦ by
@@ -104,9 +104,8 @@ instance AlmostDisjointCond.instNonempty (A : Set (Set ℕ)) : Nonempty (AlmostD
 /-- `AlmostDisjointCond A` is nontrivial for every family `A`, witnessed by `⟨∅, ∅⟩ ≠ ⟨{0}, ∅⟩`. -/
 instance AlmostDisjointCond.instNontrivial (A : Set (Set ℕ)) :
     Nontrivial (AlmostDisjointCond A) :=
-  ⟨⟨∅, ∅⟩, ⟨{0}, ∅⟩, fun h ↦ by
-    have := congrArg AlmostDisjointCond.stem h
-    simp at this⟩
+  ⟨⟨∅, ∅⟩, ⟨{0}, ∅⟩, fun h ↦
+    (Finset.singleton_nonempty 0).ne_empty (congrArg AlmostDisjointCond.stem h).symm⟩
 
 /-- Two conditions with the same finite stem are always compatible in `AlmostDisjointCond A`. -/
 theorem AlmostDisjointCond.compatible_of_stem_eq {A : Set (Set ℕ)}
@@ -136,7 +135,7 @@ almost-disjoint family `A : Set (Set ℕ)` with `#A ≤ κ` and any subset `X �
 theorem exists_almostDisjoint_coding_of_martinsAxiom {κ : Cardinal.{u}}
     (hMA : Cardinal.MartinsAxiom.{u} κ) {A : Set (Set ℕ)} (hAD : IsAlmostDisjointFamily A)
     (hcard : Cardinal.lift.{u, 0} #A ≤ κ) (X : Set A) :
-    ∃ S : Set ℕ, ∀ a : A, (S ∩ a.1).Finite ↔ a ∈ X := by
+    ∃ S : Set ℕ, ∀ a : A, (S ∩ a.val).Finite ↔ a ∈ X := by
   classical
   by_cases hκ : ℵ₀ ≤ κ
   · let Xset : Set (Set ℕ) := Subtype.val '' X
@@ -157,9 +156,9 @@ theorem exists_almostDisjoint_coding_of_martinsAxiom {κ : Cardinal.{u}}
         (AlmostDisjointCond.hasCountableChainCondition Xset).countable_of_isForcingAntichain himg
       exact Set.countable_of_injective_of_countable_image ULift.down_injective.injOn hcnt
     let D_restr (x : Xset) : Set P := {p | x ∈ p.down.side}
-    let D_meet (a : A) (n : ℕ) : Set P := {p | ∃ m ≥ n, m ∈ p.down.stem ∧ m ∈ a.1}
+    let D_meet (a : A) (n : ℕ) : Set P := {p | ∃ m ≥ n, m ∈ p.down.stem ∧ m ∈ a.val}
     let 𝒟 : Set (Set P) :=
-      Set.range D_restr ∪ Set.range (fun z : {a : A // a ∉ X} × ℕ ↦ D_meet z.1.1 z.2)
+      Set.range D_restr ∪ Set.range (fun z : {a : A // a ∉ X} × ℕ ↦ D_meet z.1.val z.2)
     have hdense : ∀ D ∈ 𝒟, Order.IsDenseSet D := by
       rintro D (⟨x, rfl⟩ | ⟨⟨⟨a, haX⟩, n⟩, rfl⟩)
       · rw [Order.isDenseSet_iff]
@@ -169,17 +168,18 @@ theorem exists_almostDisjoint_coding_of_martinsAxiom {κ : Cardinal.{u}}
           fun _ _ _ hm hnot ↦ (hnot hm).elim⟩
       · rw [Order.isDenseSet_iff]
         intro p
-        have hfin : (⋃ x ∈ p.down.side, a.1 ∩ x.1).Finite :=
+        have hfin : (⋃ x ∈ p.down.side, a.val ∩ x.val).Finite :=
           p.down.side.finite_toSet.biUnion fun x _ ↦ by
-            obtain ⟨b, hbX, hbx⟩ := x.2
-            exact hAD.2 a.2 (hbx ▸ b.2) fun hEq ↦ haX (Subtype.ext (hEq.trans hbx.symm) ▸ hbX)
-        have hfin' : ((Finset.range n : Set ℕ) ∪ ⋃ x ∈ p.down.side, a.1 ∩ x.1).Finite :=
+            obtain ⟨b, hbX, hbx⟩ := x.property
+            exact hAD.2 a.property (hbx ▸ b.property) fun hEq ↦ haX (Subtype.ext
+                (hEq.trans hbx.symm) ▸ hbX)
+        have hfin' : ((Finset.range n : Set ℕ) ∪ ⋃ x ∈ p.down.side, a.val ∩ x.val).Finite :=
           (Finset.finite_toSet _).union hfin
-        obtain ⟨m, hma, hmnot⟩ := ((hAD.1 a.1 a.2).sdiff hfin').nonempty
+        obtain ⟨m, hma, hmnot⟩ := ((hAD.1 a.val a.property).sdiff hfin').nonempty
         have hmn : n ≤ m := by
           by_contra hlt
           exact hmnot (.inl (Finset.mem_range.mpr (not_le.mp hlt)))
-        have hm_notin : ∀ x ∈ p.down.side, m ∉ x.1 := fun x hx hmx ↦
+        have hm_notin : ∀ x ∈ p.down.side, m ∉ x.val := fun x hx hmx ↦
           hmnot (.inr (Set.mem_biUnion hx ⟨hma, hmx⟩))
         refine ⟨ULift.up ⟨insert m p.down.stem, p.down.side⟩,
           ⟨m, hmn, Finset.mem_insert_self m _, hma⟩, ?_⟩
@@ -192,17 +192,17 @@ theorem exists_almostDisjoint_coding_of_martinsAxiom {κ : Cardinal.{u}}
         calc Cardinal.lift.{u, 0} #Xset
             ≤ Cardinal.lift.{u, 0} #A :=
               Cardinal.lift_le.mpr (Cardinal.mk_le_mk_of_subset
-                (by rintro _ ⟨b, _, rfl⟩; exact b.2))
+                (by rintro _ ⟨b, _, rfl⟩; exact b.property))
           _ ≤ κ := hcard
       have h1 : #(Set.range D_restr) ≤ κ := by
         simpa [Cardinal.lift_id] using
           (Cardinal.mk_range_le_lift (f := D_restr)).trans hXset_le
-      have h2 : #(Set.range (fun z : {a : A // a ∉ X} × ℕ ↦ D_meet z.1.1 z.2)) ≤ κ := by
+      have h2 : #(Set.range (fun z : {a : A // a ∉ X} × ℕ ↦ D_meet z.1.val z.2)) ≤ κ := by
         have hsub : #({a : A // a ∉ X}) ≤ #A := Cardinal.mk_subtype_le _
-        calc #(Set.range (fun z : {a : A // a ∉ X} × ℕ ↦ D_meet z.1.1 z.2))
+        calc #(Set.range (fun z : {a : A // a ∉ X} × ℕ ↦ D_meet z.1.val z.2))
             ≤ Cardinal.lift.{u, 0} #({a : A // a ∉ X} × ℕ) := by
               simpa [Cardinal.lift_id] using
-                (Cardinal.mk_range_le_lift (f := fun z : {a : A // a ∉ X} × ℕ ↦ D_meet z.1.1 z.2))
+                (Cardinal.mk_range_le_lift (f := fun z : {a : A // a ∉ X} × ℕ ↦ D_meet z.1.val z.2))
           _ = Cardinal.lift.{u, 0} #({a : A // a ∉ X}) * ℵ₀ := by
               rw [Cardinal.mk_prod, Cardinal.mk_nat, Cardinal.lift_mul, Cardinal.lift_id,
                 Cardinal.lift_id, Cardinal.lift_aleph0]
@@ -215,13 +215,13 @@ theorem exists_almostDisjoint_coding_of_martinsAxiom {κ : Cardinal.{u}}
     let S : Set ℕ := ⋃ p ∈ (G : Set P), (p.down.stem : Set ℕ)
     refine ⟨S, fun a ↦ ⟨fun hfin ↦ ?_, fun haX ↦ ?_⟩⟩
     · by_contra haNotX
-      have hinf : (S ∩ a.1).Infinite := by
+      have hinf : (S ∩ a.val).Infinite := by
         refine Set.infinite_of_forall_exists_gt fun n ↦ ?_
         obtain ⟨p, ⟨m, hmn, hmstem, hma⟩, hpG⟩ :=
           hG (D_meet a (n + 1)) (.inr ⟨⟨⟨a, haNotX⟩, n + 1⟩, rfl⟩)
         exact ⟨m, ⟨Set.mem_biUnion hpG hmstem, hma⟩, Nat.lt_of_succ_le hmn⟩
       exact hinf hfin
-    · let ax : Xset := ⟨a.1, ⟨a, haX, rfl⟩⟩
+    · let ax : Xset := ⟨a.val, ⟨a, haX, rfl⟩⟩
       obtain ⟨p, hp_side, hpG⟩ := hG (D_restr ax) (.inl ⟨ax, rfl⟩)
       refine p.down.stem.finite_toSet.subset fun m ⟨hmS, hma⟩ ↦ ?_
       obtain ⟨q, hqG, hmq⟩ := Set.mem_iUnion₂.mp hmS
@@ -229,23 +229,24 @@ theorem exists_almostDisjoint_coding_of_martinsAxiom {κ : Cardinal.{u}}
       by_contra hmp
       exact hrp.2.2 ax hp_side m (hrq.1 hmq) hmp hma
   · have hfinA : A.Finite := by
-      rw [← Cardinal.lt_aleph0_iff_set_finite]
+      rw [← mk_set_lt_aleph0_iff]
       have hlt : Cardinal.lift.{u, 0} #A < Cardinal.lift.{u, 0} ℵ₀ := by
         rw [Cardinal.lift_aleph0]
         exact hcard.trans_lt (not_le.mp hκ)
       exact Cardinal.lift_lt.mp hlt
     have : Finite A := hfinA.to_subtype
-    let S : Set ℕ := ⋃ a ∈ Xᶜ, a.1 \ ⋃ b ∈ X, b.1
+    let S : Set ℕ := ⋃ a ∈ Xᶜ, a.val \ ⋃ b ∈ X, b.val
     refine ⟨S, fun a ↦ ⟨fun hfin ↦ ?_, fun haX ↦ ?_⟩⟩
     · by_contra haNotX
-      have hsub : a.1 \ (⋃ b ∈ X, a.1 ∩ b.1) ⊆ S ∩ a.1 := fun n ⟨hna, hnnot⟩ ↦
+      have hsub : a.val \ (⋃ b ∈ X, a.val ∩ b.val) ⊆ S ∩ a.val := fun n ⟨hna, hnnot⟩ ↦
         ⟨Set.mem_biUnion haNotX ⟨hna, fun hnb ↦ by
           obtain ⟨b, hbX, hnb'⟩ := Set.mem_iUnion₂.mp hnb
           exact hnnot (Set.mem_biUnion hbX ⟨hna, hnb'⟩)⟩, hna⟩
-      have hfinInter : (⋃ b ∈ X, a.1 ∩ b.1).Finite :=
-        (Set.toFinite X).biUnion fun b hbX ↦ hAD.2 a.2 b.2 fun hEq ↦ haNotX (Subtype.ext hEq ▸ hbX)
-      exact ((hAD.1 a.1 a.2).sdiff hfinInter).mono hsub hfin
-    · have hemp : S ∩ a.1 = ∅ := by
+      have hfinInter : (⋃ b ∈ X, a.val ∩ b.val).Finite :=
+        (Set.toFinite X).biUnion fun b hbX ↦ hAD.2 a.property b.property fun hEq ↦ haNotX
+            (Subtype.ext hEq ▸ hbX)
+      exact ((hAD.1 a.val a.property).sdiff hfinInter).mono hsub hfin
+    · have hemp : S ∩ a.val = ∅ := by
         ext n
         simp only [Set.mem_inter_iff, Set.mem_empty_iff_false, iff_false, not_and]
         intro hnS hna
@@ -314,17 +315,17 @@ theorem MartinsAxiom.two_power_eq_continuum {κ : Cardinal.{u}}
       rw [Cardinal.mk_univ, Cardinal.mk_uLift, h𝒜card, Cardinal.lift_continuum]
       exact hlam_lt.le
     obtain ⟨B, _, hBcard⟩ := Cardinal.le_mk_iff_exists_subset.mp hlam_le
-    let A : Set (Set ℕ) := (fun x : ULift.{u} 𝒜 ↦ x.down.1) '' B
-    have hinj : Function.Injective (fun x : ULift.{u} 𝒜 ↦ x.down.1) :=
+    let A : Set (Set ℕ) := (fun x : ULift.{u} 𝒜 ↦ x.down.val) '' B
+    have hinj : Function.Injective (fun x : ULift.{u} 𝒜 ↦ x.down.val) :=
       fun _ _ h ↦ ULift.down_injective (Subtype.ext h)
     have hA_sub : A ⊆ 𝒜 := by
-      rintro _ ⟨x, _, rfl⟩; exact x.down.2
+      rintro _ ⟨x, _, rfl⟩; exact x.down.property
     have hA_ad : Forcing.IsAlmostDisjointFamily A :=
       ⟨fun a ha ↦ hAD.1 a (hA_sub ha), hAD.2.mono hA_sub⟩
     have hA_card : Cardinal.lift.{u, 0} #A = lam := by
       rw [← hBcard]
       exact (Cardinal.lift_mk_eq'.mpr ⟨(Equiv.Set.image _ B hinj).symm⟩).trans (by simp)
-    have hMA_A : ∀ X : Set A, ∃ S : Set ℕ, ∀ a : A, (S ∩ a.1).Finite ↔ a ∈ X :=
+    have hMA_A : ∀ X : Set A, ∃ S : Set ℕ, ∀ a : A, (S ∩ a.val).Finite ↔ a ∈ X :=
       fun X ↦ Forcing.exists_almostDisjoint_coding_of_martinsAxiom hMA hA_ad
         (hA_card.le.trans hlam) X
     choose code hcode using hMA_A
@@ -378,20 +379,20 @@ section SuslinTrees
 /-- A partial order `(T, ≤)` is a *set-theoretic tree* if the set of strict predecessors
 `Set.Iio t = {s : T | s < t}` of every node `t : T` is well-ordered by `<`. -/
 def IsSetTheoreticTree (T : Type u) [PartialOrder T] : Prop :=
-  ∀ t : T, IsWellOrder (Set.Iio t) (fun x y ↦ x.1 < y.1)
+  ∀ t : T, IsWellOrder (Set.Iio t) (fun x y ↦ x.val < y.val)
 
 theorem isSetTheoreticTree_def (T : Type u) [PartialOrder T] :
-    IsSetTheoreticTree T = ∀ t : T, IsWellOrder (Set.Iio t) (fun x y ↦ x.1 < y.1) := rfl
+    IsSetTheoreticTree T = ∀ t : T, IsWellOrder (Set.Iio t) (fun x y ↦ x.val < y.val) := rfl
 
 @[simp, grind =]
 theorem isSetTheoreticTree_iff {T : Type u} [PartialOrder T] :
-    IsSetTheoreticTree T ↔ ∀ t : T, IsWellOrder (Set.Iio t) (fun x y ↦ x.1 < y.1) := Iff.rfl
+    IsSetTheoreticTree T ↔ ∀ t : T, IsWellOrder (Set.Iio t) (fun x y ↦ x.val < y.val) := Iff.rfl
 
 /-- The height `ht(t)` of a node `t` in a set-theoretic tree `T`, defined as the order type of its
 strict predecessors `Set.Iio t`. -/
 noncomputable def treeHeight {T : Type u} [PartialOrder T] (hT : IsSetTheoreticTree T) (t : T) :
     Ordinal.{u} :=
-  @Ordinal.type (Set.Iio t) (fun x y ↦ x.1 < y.1) (hT t)
+  @Ordinal.type (Set.Iio t) (fun x y ↦ x.val < y.val) (hT t)
 
 /-- In a set-theoretic tree, any two elements with a common upper bound are comparable. -/
 theorem IsSetTheoreticTree.comparable_of_le_common {T : Type u} [PartialOrder T]
@@ -400,8 +401,8 @@ theorem IsSetTheoreticTree.comparable_of_le_common {T : Type u} [PartialOrder T]
   · exact .inr hyz
   · rcases eq_or_lt_of_le hyz with rfl | hyz'
     · exact .inl hxz
-    · have : IsWellOrder (Set.Iio z) (fun a b ↦ a.1 < b.1) := hT z
-      rcases trichotomous_of (fun a b : Set.Iio z ↦ a.1 < b.1) ⟨x, hxz'⟩ ⟨y, hyz'⟩ with
+    · have : IsWellOrder (Set.Iio z) (fun a b ↦ a.val < b.val) := hT z
+      rcases trichotomous_of (fun a b : Set.Iio z ↦ a.val < b.val) ⟨x, hxz'⟩ ⟨y, hyz'⟩ with
         hlt | hEq | hgt
       · exact .inl hlt.le
       · exact .inl (congrArg Subtype.val hEq).le
@@ -411,15 +412,16 @@ theorem IsSetTheoreticTree.comparable_of_le_common {T : Type u} [PartialOrder T]
 theorem IsSetTheoreticTree.treeHeight_lt_of_lt {T : Type u} [PartialOrder T]
     (hT : IsSetTheoreticTree T) {s t : T} (hst : s < t) :
     treeHeight hT s < treeHeight hT t := by
-  have : IsWellOrder (Set.Iio s) (fun x y ↦ x.1 < y.1) := hT s
-  have : IsWellOrder (Set.Iio t) (fun x y ↦ x.1 < y.1) := hT t
-  let f : PrincipalSeg (fun x y : Set.Iio s ↦ x.1 < y.1) (fun x y : Set.Iio t ↦ x.1 < y.1) :=
-    { toFun := fun x ↦ ⟨x.1, x.2.trans hst⟩
+  have : IsWellOrder (Set.Iio s) (fun x y ↦ x.val < y.val) := hT s
+  have : IsWellOrder (Set.Iio t) (fun x y ↦ x.val < y.val) := hT t
+  let f : PrincipalSeg (fun x y : Set.Iio s ↦ x.val < y.val)
+      (fun x y : Set.Iio t ↦ x.val < y.val) :=
+    { toFun := fun x ↦ ⟨x.val, x.property.trans hst⟩
       inj' := fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
       map_rel_iff' := Iff.rfl
       top := ⟨s, hst⟩
       mem_range_iff_rel' := fun b ↦
-        ⟨fun ⟨a, ha⟩ ↦ ha ▸ a.2, fun hb ↦ ⟨⟨b.1, hb⟩, rfl⟩⟩ }
+        ⟨fun ⟨a, ha⟩ ↦ ha ▸ a.property, fun hb ↦ ⟨⟨b.val, hb⟩, rfl⟩⟩ }
   exact f.ordinal_type_lt
 
 /-- A subset `A : Set T` of a partial order is a *tree antichain* if distinct elements of `A` are
@@ -496,14 +498,14 @@ theorem IsSetTheoreticTree.exists_minimal_le {T : Type u} [PartialOrder T]
   by_cases hmin : ∀ v ∈ S, ¬ v < u
   · exact ⟨u, hu, le_rfl, hmin⟩
   · push Not at hmin
-    have hwo : IsWellOrder (Set.Iio u) (fun x y ↦ x.1 < y.1) := hT u
-    let S' : Set (Set.Iio u) := {x | x.1 ∈ S}
+    have hwo : IsWellOrder (Set.Iio u) (fun x y ↦ x.val < y.val) := hT u
+    let S' : Set (Set.Iio u) := {x | x.val ∈ S}
     obtain ⟨v₀, hv₀S, hv₀u⟩ := hmin
     have hne : S'.Nonempty := ⟨⟨v₀, hv₀u⟩, hv₀S⟩
     let m := WellFounded.min hwo.wf S' hne
-    have hm_mem : m.1 ∈ S := WellFounded.min_mem hwo.wf S' hne
-    refine ⟨m.1, hm_mem, m.2.le, fun v hv hvm ↦ ?_⟩
-    exact WellFounded.not_lt_min hwo.wf S' (x := ⟨v, hvm.trans m.2⟩) hv hvm
+    have hm_mem : m.val ∈ S := WellFounded.min_mem hwo.wf S' hne
+    refine ⟨m.val, hm_mem, m.property.le, fun v hv hvm ↦ ?_⟩
+    exact WellFounded.not_lt_min hwo.wf S' (x := ⟨v, hvm.trans m.property⟩) hv hvm
 
 /-- **Martin's Axiom `MA(ℵ₁)` implies Suslin's Hypothesis** (Solovay–Tennenbaum, in Lean with
 standard axioms). -/
@@ -535,34 +537,34 @@ theorem suslinHypothesis_of_martinsAxiom_aleph_one
   have : Nonempty P := ⟨OrderDual.toDual ⟨hPruned_ne.some, hPruned_ne.some_mem⟩⟩
   have hccc : HasCountableChainCondition P := by
     refine ⟨fun A hA ↦ ?_⟩
-    let img : Set T := (fun p : P ↦ (OrderDual.ofDual p).1) '' A
-    have hinj : Function.Injective (fun p : P ↦ (OrderDual.ofDual p).1) :=
+    let img : Set T := (fun p : P ↦ (OrderDual.ofDual p).val) '' A
+    have hinj : Function.Injective (fun p : P ↦ (OrderDual.ofDual p).val) :=
       fun p q h ↦ OrderDual.ofDual.injective (Subtype.ext h)
     have himg_anti : IsTreeAntichain img := by
       rintro _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩ hne hle
-      have hpq : p ≠ q := fun h ↦ hne (congrArg (fun z : P ↦ (OrderDual.ofDual z).1) h)
+      have hpq : p ≠ q := fun h ↦ hne (congrArg (fun z : P ↦ (OrderDual.ofDual z).val) h)
       have hcomp : Compatible p q := compatible_iff.mpr ⟨q, hle, le_rfl⟩
       exact incompatible_iff.mp (isForcingAntichain_iff.mp hA hp hq hpq) hcomp
     exact Set.countable_of_injective_of_countable_image hinj.injOn (hanti img himg_anti)
   -- Index dense sets by `(Cardinal.aleph 1 : Cardinal.{u}).ord.ToType : Type u`.
   let toOrd (i : (Cardinal.aleph 1 : Cardinal.{u}).ord.ToType) : Ordinal.{u} :=
-    ((Ordinal.ToType.mk (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm i).1
+    ((Ordinal.ToType.mk (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm i).val
   have htoOrd_lt (i : (Cardinal.aleph 1 : Cardinal.{u}).ord.ToType) :
       toOrd i < Ordinal.omega 1 := by
     simpa [Ordinal.omega] using
-      ((Ordinal.ToType.mk (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm i).2
+      ((Ordinal.ToType.mk (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm i).property
   let D (i : (Cardinal.aleph 1 : Cardinal.{u}).ord.ToType) : Set P :=
-    {p | toOrd i ≤ treeHeight hT (OrderDual.ofDual p).1}
+    {p | toOrd i ≤ treeHeight hT (OrderDual.ofDual p).val}
   have hdense : ∀ i : (Cardinal.aleph 1 : Cardinal.{u}).ord.ToType, IsDenseSet (D i) := by
     intro i
     rw [isDenseSet_iff]
     intro p
-    let t : T := (OrderDual.ofDual p).1
-    have ht_unc : ¬ {s : T | t ≤ s}.Countable := (OrderDual.ofDual p).2
+    let t : T := (OrderDual.ofDual p).val
+    have ht_unc : ¬ {s : T | t ≤ s}.Countable := (OrderDual.ofDual p).property
     have hlow_cnt : {s : T | treeHeight hT s < toOrd i}.Countable := by
       have hsub : {s : T | treeHeight hT s < toOrd i} ⊆
           ⋃ β : (toOrd i).ToType,
-            {s : T | treeHeight hT s = ((Ordinal.ToType.mk (o := toOrd i)).symm β).1} :=
+            {s : T | treeHeight hT s = ((Ordinal.ToType.mk (o := toOrd i)).symm β).val} :=
         fun s hs ↦ Set.mem_iUnion.mpr
           ⟨Ordinal.ToType.mk ⟨treeHeight hT s, hs⟩, by simp⟩
       have hα_cnt : Countable (toOrd i).ToType := by
@@ -596,7 +598,7 @@ theorem suslinHypothesis_of_martinsAxiom_aleph_one
       _ = Cardinal.aleph 1 := by rw [Cardinal.mk_ord_toType]
   obtain ⟨G, hG⟩ := (Cardinal.martinsAxiom_iff.mp hMA) P hccc 𝒟
     (by rintro _ ⟨i, rfl⟩; exact hdense i) h𝒟_card
-  let C : Set T := (fun p : P ↦ (OrderDual.ofDual p).1) '' (G : Set P)
+  let C : Set T := (fun p : P ↦ (OrderDual.ofDual p).val) '' (G : Set P)
   have hC_chain : IsTreeChain C := by
     rintro _ ⟨p, hpG, rfl⟩ _ ⟨q, hqG, rfl⟩ _
     obtain ⟨r, _, hrp, hrq⟩ := G.directed p hpG q hqG
@@ -611,22 +613,22 @@ theorem suslinHypothesis_of_martinsAxiom_aleph_one
     have hmk_le : #(Set.Iio x) ≤ ℵ₀ :=
       Cardinal.le_aleph0_iff_set_countable.mpr hIio_cnt
     have hmk_eq : #(Set.Iio x) = (treeHeight hT x).card := by
-      have : IsWellOrder (Set.Iio x) (fun a b ↦ a.1 < b.1) := hT x
+      have : IsWellOrder (Set.Iio x) (fun a b ↦ a.val < b.val) := hT x
       simp [treeHeight]
     have haleph1_le : Cardinal.aleph 1 ≤ #(Set.Iio x) := by
       rw [hmk_eq]
       calc Cardinal.aleph 1 = (Ordinal.omega 1).card := by rw [Ordinal.card_omega]
         _ ≤ (treeHeight hT x).card := Ordinal.card_le_card hle
     exact not_lt_of_ge (haleph1_le.trans hmk_le) Cardinal.aleph0_lt_aleph_one
-  let heights : C → Ordinal.{u} := fun x ↦ treeHeight hT x.1 + 1
+  let heights : C → Ordinal.{u} := fun x ↦ treeHeight hT x.val + 1
   have hC_ne : Nonempty C :=
     let ⟨p, hpG⟩ := G.nonempty
-    ⟨⟨(OrderDual.ofDual p).1, p, hpG, rfl⟩⟩
+    ⟨⟨(OrderDual.ofDual p).val, p, hpG, rfl⟩⟩
   have hbound : (⨆ x : C, heights x) < Ordinal.omega 1 := by
     rw [← Cardinal.ord_aleph]
     have hlt_all : ∀ x : C, heights x < (Cardinal.aleph 1 : Cardinal.{u}).ord := fun x ↦
       (Cardinal.isSuccLimit_ord (Cardinal.aleph0_le_aleph 1)).add_one_lt
-        (by simpa [Cardinal.ord_aleph] using hht_lt x.1 x.2)
+        (by simpa [Cardinal.ord_aleph] using hht_lt x.val x.property)
     by_contra hge
     have hle : (Cardinal.aleph 1 : Cardinal.{u}).ord ≤ ⨆ x : C, heights x := not_lt.mp hge
     let S : Set (Cardinal.aleph 1 : Cardinal.{u}).ord.ToType :=
@@ -647,11 +649,11 @@ theorem suslinHypothesis_of_martinsAxiom_aleph_one
   let i₀ : (Cardinal.aleph 1 : Cardinal.{u}).ord.ToType :=
     Ordinal.ToType.mk ⟨⨆ x : C, heights x, by simpa [Cardinal.ord_aleph] using hbound⟩
   obtain ⟨p, hp_ht, hpG⟩ := hG (D i₀) ⟨i₀, rfl⟩
-  have hxC : (OrderDual.ofDual p).1 ∈ C := ⟨p, hpG, rfl⟩
-  have hp_ht' : (⨆ x : C, heights x) ≤ treeHeight hT (OrderDual.ofDual p).1 := by
+  have hxC : (OrderDual.ofDual p).val ∈ C := ⟨p, hpG, rfl⟩
+  have hp_ht' : (⨆ x : C, heights x) ≤ treeHeight hT (OrderDual.ofDual p).val := by
     simpa [D, i₀, toOrd] using hp_ht
-  have hle_sup : treeHeight hT (OrderDual.ofDual p).1 + 1 ≤ ⨆ x : C, heights x :=
-    le_ciSup (f := heights) Ordinal.bddAbove_of_small ⟨(OrderDual.ofDual p).1, hxC⟩
+  have hle_sup : treeHeight hT (OrderDual.ofDual p).val + 1 ≤ ⨆ x : C, heights x :=
+    le_ciSup (f := heights) Ordinal.bddAbove_of_small ⟨(OrderDual.ofDual p).val, hxC⟩
   exact not_lt_of_ge (hle_sup.trans hp_ht') (lt_add_one _)
 
 /-- Under `PFA`, Suslin's Hypothesis holds (under standard Lean axioms). -/

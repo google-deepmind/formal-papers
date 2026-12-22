@@ -27,6 +27,11 @@ slice bound, `(d + 1)`-term AM--GM, complex splitting, and `IsQSidonSystemWith.o
   `MeasureTheory.rademacherChaos_isQSidonSystem_cube`,
   `MeasureTheory.rademacherChaos_isQSidonSystem_unitInterval`,
   `MeasureTheory.rademacherChaos_d2_unitInterval_witness`
+
+## References
+
+* Anna Kazakova, *Sidon-type inequalities for $p$-adic analogues of Rademacher chaos*,
+  arXiv:2604.27181 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,10 +67,10 @@ theorem bleiChaosConst_pos (d : ℕ) : 0 < bleiChaosConst d := by
 
 /-- Homogeneous degree-`d` tetrahedral multilinear polynomial on `Fin (N + 1) → ℝ`. -/
 @[expose] def chaosPoly {d N : ℕ} (c : {k : Fin d → Fin (N + 1) // StrictMono k} → ℝ)
-    (x : Fin (N + 1) → ℝ) : ℝ := ∑ k, c k * ∏ i : Fin d, x (k.1 i)
+    (x : Fin (N + 1) → ℝ) : ℝ := ∑ k, c k * ∏ i : Fin d, x (k.val i)
 
 theorem chaosPoly_def {d N : ℕ} (c : {k : Fin d → Fin (N + 1) // StrictMono k} → ℝ)
-    (x : Fin (N + 1) → ℝ) : chaosPoly c x = ∑ k, c k * ∏ i : Fin d, x (k.1 i) := rfl
+    (x : Fin (N + 1) → ℝ) : chaosPoly c x = ∑ k, c k * ∏ i : Fin d, x (k.val i) := rfl
 
 @[simp] theorem chaosPoly_zero {d N : ℕ} (x : Fin (N + 1) → ℝ) :
     chaosPoly (d := d) (N := N) 0 x = 0 := by simp [chaosPoly_def]
@@ -114,31 +119,32 @@ private lemma chaosPoly_update_convex {d N : ℕ}
   have htc : ((1 + t) / 2) * 1 + ((1 - t) / 2) * (-1) = t := by ring
   simp_rw [chaosPoly_def, mul_sum, ← sum_add_distrib]
   refine sum_congr rfl fun k _ ↦ ?_
-  have hprod : ∏ i : Fin d, x (k.1 i) =
-      ((1 + t) / 2) * (∏ i : Fin d, Function.update x j₀ 1 (k.1 i)) +
-        ((1 - t) / 2) * (∏ i : Fin d, Function.update x j₀ (-1) (k.1 i)) := by
-    by_cases hex : ∃ i₀ : Fin d, k.1 i₀ = j₀
+  have hprod : ∏ i : Fin d, x (k.val i) =
+      ((1 + t) / 2) * (∏ i : Fin d, Function.update x j₀ 1 (k.val i)) +
+        ((1 - t) / 2) * (∏ i : Fin d, Function.update x j₀ (-1) (k.val i)) := by
+    by_cases hex : ∃ i₀ : Fin d, k.val i₀ = j₀
     · obtain ⟨i₀, hi₀⟩ := hex
-      have hne : ∀ i ∈ univ.erase i₀, k.1 i ≠ j₀ := fun i hi hEq ↦
-        (mem_erase.1 hi).1 (k.2.injective (hEq.trans hi₀.symm))
-      have hupd (v : ℝ) : ∏ i : Fin d, Function.update x j₀ v (k.1 i) =
-          v * ∏ i ∈ univ.erase i₀, x (k.1 i) := by
-        rw [← mul_prod_erase univ (fun i ↦ Function.update x j₀ v (k.1 i)) (mem_univ i₀)]
+      have hne : ∀ i ∈ univ.erase i₀, k.val i ≠ j₀ := fun i hi hEq ↦
+        (mem_erase.1 hi).1 (k.property.injective (hEq.trans hi₀.symm))
+      have hupd (v : ℝ) : ∏ i : Fin d, Function.update x j₀ v (k.val i) =
+          v * ∏ i ∈ univ.erase i₀, x (k.val i) := by
+        rw [← mul_prod_erase univ (fun i ↦ Function.update x j₀ v (k.val i)) (mem_univ i₀)]
         exact congrArg₂ (· * ·) (by simp [hi₀])
           (prod_congr rfl fun i hi ↦ Function.update_of_ne (hne i hi) v x)
-      rw [← mul_prod_erase univ (fun i ↦ x (k.1 i)) (mem_univ i₀), hi₀, hupd 1, hupd (-1)]
-      linear_combination (∏ i ∈ univ.erase i₀, x (k.1 i)) * htc
+      rw [← mul_prod_erase univ (fun i ↦ x (k.val i)) (mem_univ i₀), hi₀, hupd 1, hupd (-1)]
+      linear_combination (∏ i ∈ univ.erase i₀, x (k.val i)) * htc
     · push Not at hex
-      have hupd (v : ℝ) : ∏ i : Fin d, Function.update x j₀ v (k.1 i) = ∏ i : Fin d, x (k.1 i) :=
+      have hupd (v : ℝ) : ∏ i : Fin d, Function.update x j₀ v (k.val i) =
+          ∏ i : Fin d, x (k.val i) :=
         prod_congr rfl fun i _ ↦ Function.update_of_ne (hex i) v x
-      rw [hupd 1, hupd (-1)]; linear_combination (∏ i : Fin d, x (k.1 i)) * h12
+      rw [hupd 1, hupd (-1)]; linear_combination (∏ i : Fin d, x (k.val i)) * h12
   rw [hprod]; ring
 
 private lemma abs_chaosPoly_le_aux {d N : ℕ}
     (c : {k : Fin d → Fin (N + 1) // StrictMono k} → ℝ) {M : ℝ}
     (hbound : ∀ ε : Fin (N + 1) → ℤˣ, |chaosPoly c (fun j ↦ ((ε j : ℤ) : ℝ))| ≤ M) :
     ∀ m : ℕ, m ≤ N + 1 → ∀ x : Fin (N + 1) → ℝ,
-      (∀ j, |x j| ≤ 1) → (∀ j : Fin (N + 1), m ≤ j.1 → x j = 1 ∨ x j = -1) →
+      (∀ j, |x j| ≤ 1) → (∀ j : Fin (N + 1), m ≤ j.val → x j = 1 ∨ x j = -1) →
       |chaosPoly c x| ≤ M
   | 0, _, x, _, hsign => by
     classical
@@ -152,11 +158,11 @@ private lemma abs_chaosPoly_le_aux {d N : ℕ}
     have hc₂ : 0 ≤ (1 - x j₀) / 2 := by linarith [(abs_le.1 (hx_le j₀)).2]
     have hle_upd (v : ℝ) (hv : |v| ≤ 1) (j : Fin (N + 1)) : |Function.update x j₀ v j| ≤ 1 := by
       by_cases hj : j = j₀ <;> simp [hj, Function.update_of_ne, hv, hx_le j]
-    have hsign_upd (v : ℝ) (hv : v = 1 ∨ v = -1) (j : Fin (N + 1)) (hj : m ≤ j.1) :
+    have hsign_upd (v : ℝ) (hv : v = 1 ∨ v = -1) (j : Fin (N + 1)) (hj : m ≤ j.val) :
         Function.update x j₀ v j = 1 ∨ Function.update x j₀ v j = -1 := by
       by_cases hjj₀ : j = j₀
       · subst hjj₀; simpa using hv
-      · have hjgt : m + 1 ≤ j.1 := by have hv' : j.1 ≠ m := fun e ↦ hjj₀ (Fin.ext e); omega
+      · have hjgt : m + 1 ≤ j.val := by have hv' : j.val ≠ m := fun e ↦ hjj₀ (Fin.ext e); omega
         simpa [Function.update_of_ne hjj₀] using hsign j hjgt
     rw [chaosPoly_update_convex c x j₀]
     refine (abs_add_le _ _).trans ?_
@@ -173,7 +179,7 @@ theorem abs_chaosPoly_le {d N : ℕ}
     (c : {k : Fin d → Fin (N + 1) // StrictMono k} → ℝ) {M : ℝ}
     (hbound : ∀ ε : Fin (N + 1) → ℤˣ, |chaosPoly c (fun j ↦ ((ε j : ℤ) : ℝ))| ≤ M)
     {x : Fin (N + 1) → ℝ} (hx : ∀ j, |x j| ≤ 1) : |chaosPoly c x| ≤ M :=
-  abs_chaosPoly_le_aux c hbound (N + 1) le_rfl x hx fun j hj ↦ absurd j.2 (not_lt.2 hj)
+  abs_chaosPoly_le_aux c hbound (N + 1) le_rfl x hx fun j hj ↦ absurd j.isLt (not_lt.2 hj)
 
 private lemma chaosPoly_smul_arg {d N : ℕ}
     (c : {k : Fin d → Fin (N + 1) // StrictMono k} → ℝ) (r : ℝ) (x : Fin (N + 1) → ℝ) :
@@ -185,25 +191,25 @@ private lemma sum_injective_eq_sum_strictMono_perm {d N : ℕ}
     (f : (Fin d → Fin (N + 1)) → ℝ) (hf : ∀ α, ¬ Function.Injective α → f α = 0) :
     ∑ α : Fin d → Fin (N + 1), f α =
       ∑ k : {k : Fin d → Fin (N + 1) // StrictMono k},
-        ∑ σ : Equiv.Perm (Fin d), f (k.1 ∘ σ) := by
+        ∑ σ : Equiv.Perm (Fin d), f (k.val ∘ σ) := by
   classical
   rw [← sum_filter_add_sum_filter_not (univ : Finset (Fin d → Fin (N + 1))) Function.Injective,
     sum_eq_zero (fun α hα ↦ hf α (mem_filter.1 hα).2), add_zero, ← sum_product']
   refine (sum_bij (fun (p : {k : Fin d → Fin (N + 1) // StrictMono k} × Equiv.Perm (Fin d)) _ ↦
-      p.1.1 ∘ ⇑p.2)
-    (fun p _ ↦ mem_filter.2 ⟨mem_univ _, p.1.2.injective.comp p.2.injective⟩) ?_ ?_
+      p.1.val ∘ ⇑p.2)
+    (fun p _ ↦ mem_filter.2 ⟨mem_univ _, p.1.property.injective.comp p.2.injective⟩) ?_ ?_
     (fun _ _ ↦ rfl)).symm
   · rintro ⟨k₁, σ₁⟩ _ ⟨k₂, σ₂⟩ _ hEq
-    have hEq' : k₁.1 ∘ ⇑σ₁ = k₂.1 ∘ ⇑σ₂ := hEq
-    have hk : k₁.1 = k₂.1 := calc
-      k₁.1 = (k₁.1 ∘ ⇑σ₁) ∘ ⇑σ₁⁻¹ := by ext i; simp
-      _ = (k₁.1 ∘ ⇑σ₁) ∘ ⇑σ₂⁻¹ := Tuple.unique_monotone
-          (by simpa [Function.comp_assoc] using k₁.2.monotone)
-          (by rw [hEq']; simpa [Function.comp_assoc] using k₂.2.monotone)
-      _ = (k₂.1 ∘ ⇑σ₂) ∘ ⇑σ₂⁻¹ := by rw [hEq']
-      _ = k₂.1 := by ext i; simp
+    have hEq' : k₁.val ∘ ⇑σ₁ = k₂.val ∘ ⇑σ₂ := hEq
+    have hk : k₁.val = k₂.val := calc
+      k₁.val = (k₁.val ∘ ⇑σ₁) ∘ ⇑σ₁⁻¹ := by ext i; simp
+      _ = (k₁.val ∘ ⇑σ₁) ∘ ⇑σ₂⁻¹ := Tuple.unique_monotone
+          (by simpa [Function.comp_assoc] using k₁.property.monotone)
+          (by rw [hEq']; simpa [Function.comp_assoc] using k₂.property.monotone)
+      _ = (k₂.val ∘ ⇑σ₂) ∘ ⇑σ₂⁻¹ := by rw [hEq']
+      _ = k₂.val := by ext i; simp
     have hk' : k₁ = k₂ := Subtype.ext hk; subst hk'
-    exact Prod.ext rfl (Equiv.Perm.ext fun i ↦ k₁.2.injective (congr_fun hEq' i))
+    exact Prod.ext rfl (Equiv.Perm.ext fun i ↦ k₁.property.injective (congr_fun hEq' i))
   · intro α hα
     have hinj : Function.Injective α := (mem_filter.1 hα).2
     let k : {k : Fin d → Fin (N + 1) // StrictMono k} := ⟨α ∘ ⇑(Tuple.sort α),
@@ -231,11 +237,11 @@ private lemma chaosSymmTensor_perm {d N : ℕ}
 private lemma chaosSymmTensor_strictMono_comp {d N : ℕ}
     (c : {k : Fin d → Fin (N + 1) // StrictMono k} → ℝ)
     (k : {k : Fin d → Fin (N + 1) // StrictMono k}) (σ : Equiv.Perm (Fin d)) :
-    chaosSymmTensor c (k.1 ∘ σ) = c k / (d.factorial : ℝ) := by
-  rw [chaosSymmTensor_perm, chaosSymmTensor_def]; simp only [k.2.injective, ↓reduceDIte]
-  have hm2 : Monotone (k.1 ∘ ⇑(Equiv.refl (Fin d))) := k.2.monotone
-  have hsort : k.1 ∘ ⇑(Tuple.sort k.1) = k.1 := by
-    simpa using Tuple.unique_monotone (Tuple.monotone_sort k.1) hm2
+    chaosSymmTensor c (k.val ∘ σ) = c k / (d.factorial : ℝ) := by
+  rw [chaosSymmTensor_perm, chaosSymmTensor_def]; simp only [k.property.injective, ↓reduceDIte]
+  have hm2 : Monotone (k.val ∘ ⇑(Equiv.refl (Fin d))) := k.property.monotone
+  have hsort : k.val ∘ ⇑(Tuple.sort k.val) = k.val := by
+    simpa using Tuple.unique_monotone (Tuple.monotone_sort k.val) hm2
   congr 2; exact Subtype.ext hsort
 
 @[simp]
@@ -246,10 +252,10 @@ theorem symmForm_diag {d N : ℕ}
     simp [chaosSymmTensor_def, hα]]
   refine sum_congr rfl fun k _ ↦ ?_
   have hterm (σ : Equiv.Perm (Fin d)) :
-      chaosSymmTensor c (k.1 ∘ ⇑σ) * ∏ m : Fin d, x ((k.1 ∘ ⇑σ) m) =
-      (c k / (d.factorial : ℝ)) * ∏ i : Fin d, x (k.1 i) := by
+      chaosSymmTensor c (k.val ∘ ⇑σ) * ∏ m : Fin d, x ((k.val ∘ ⇑σ) m) =
+      (c k / (d.factorial : ℝ)) * ∏ i : Fin d, x (k.val i) := by
     rw [chaosSymmTensor_strictMono_comp, Function.comp_def,
-      Equiv.prod_comp σ (fun i ↦ x (k.1 i))]
+      Equiv.prod_comp σ (fun i ↦ x (k.val i))]
   simp_rw [hterm, sum_const, card_univ, Fintype.card_perm, Fintype.card_fin, nsmul_eq_mul]
   have hfac_ne : (d.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero d)
   field_simp
@@ -663,9 +669,9 @@ private lemma blei_rademacherChaos_real_cube_succ {n N : ℕ}
       rw [sum_injective_eq_sum_strictMono_perm _ fun α hα ↦ by
         simp [chaosSymmTensor_def, hα, Real.zero_rpow hq_pos.ne']]
       simp_rw [show ∀ k : {k : Fin d → Fin (N + 1) // StrictMono k},
-          ∑ σ : Equiv.Perm (Fin d), |chaosSymmTensor c (k.1 ∘ ⇑σ)| ^ q =
+          ∑ σ : Equiv.Perm (Fin d), |chaosSymmTensor c (k.val ∘ ⇑σ)| ^ q =
             (d.factorial : ℝ) ^ (1 - q) * |c k| ^ q from fun k ↦ by
-        simp_rw [show ∀ σ : Equiv.Perm (Fin d), |chaosSymmTensor c (k.1 ∘ ⇑σ)| ^ q =
+        simp_rw [show ∀ σ : Equiv.Perm (Fin d), |chaosSymmTensor c (k.val ∘ ⇑σ)| ^ q =
             (d.factorial : ℝ) ^ (-q) * |c k| ^ q from fun σ ↦ by
           rw [chaosSymmTensor_strictMono_comp, abs_div, abs_of_nonneg hfac_pos.le,
             Real.div_rpow (abs_nonneg _) hfac_pos.le, div_eq_mul_inv,
@@ -698,7 +704,7 @@ private lemma blei_rademacherChaos_real_cube_succ {n N : ℕ}
 `(∑ k, |c k| ^ (2d / (d + 1))) ^ ((d + 1) / (2d)) ≤ (bleiChaosConst d / 2) * M`. -/
 theorem blei_rademacherChaos_real_cube {d N : ℕ} (hd : 1 ≤ d)
     (c : {k : Fin d → Fin (N + 1) // StrictMono k} → ℝ) {M : ℝ} (hM : 0 ≤ M)
-    (hbound : ∀ ε : Fin (N + 1) → ℤˣ, |∑ k, c k * ∏ i : Fin d, ((ε (k.1 i) : ℤ) : ℝ)| ≤ M) :
+    (hbound : ∀ ε : Fin (N + 1) → ℤˣ, |∑ k, c k * ∏ i : Fin d, ((ε (k.val i) : ℤ) : ℝ)| ≤ M) :
     (∑ k, |c k| ^ (2 * (d : ℝ) / ((d : ℝ) + 1))) ^ (((d : ℝ) + 1) / (2 * (d : ℝ))) ≤
       (bleiChaosConst d / 2) * M := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : d ≠ 0)
@@ -710,7 +716,7 @@ theorem blei_rademacherChaos_real_cube {d N : ℕ} (hd : 1 ≤ d)
 `(∑ k, ‖c k‖ ^ (2d / (d + 1))) ^ ((d + 1) / (2d)) ≤ bleiChaosConst d * M`. -/
 theorem blei_rademacherChaos_complex_cube {d N : ℕ} (hd : 1 ≤ d)
     (c : {k : Fin d → Fin (N + 1) // StrictMono k} → ℂ) {M : ℝ} (hM : 0 ≤ M)
-    (hbound : ∀ ε : Fin (N + 1) → ℤˣ, ‖∑ k, c k * ∏ i : Fin d, ((ε (k.1 i) : ℤ) : ℂ)‖ ≤ M) :
+    (hbound : ∀ ε : Fin (N + 1) → ℤˣ, ‖∑ k, c k * ∏ i : Fin d, ((ε (k.val i) : ℤ) : ℂ)‖ ≤ M) :
     (∑ k, ‖c k‖ ^ (2 * (d : ℝ) / ((d : ℝ) + 1))) ^ (((d : ℝ) + 1) / (2 * (d : ℝ))) ≤
       bleiChaosConst d * M := by
   let q : ℝ := 2 * (d : ℝ) / ((d : ℝ) + 1)
@@ -719,19 +725,20 @@ theorem blei_rademacherChaos_complex_cube {d N : ℕ} (hd : 1 ≤ d)
     dsimp [q]; rw [le_div_iff₀ (by positivity)]; linarith
   have hq_pos : 0 < q := zero_lt_one.trans_le hq_ge
   have hprod_re (ε : Fin (N + 1) → ℤˣ) (k : {k : Fin d → Fin (N + 1) // StrictMono k}) :
-      (∏ i : Fin d, ((ε (k.1 i) : ℤ) : ℂ)) = ((∏ i : Fin d, ((ε (k.1 i) : ℤ) : ℝ) : ℝ) : ℂ) := by
+      (∏ i : Fin d, ((ε (k.val i) : ℤ) : ℂ)) =
+          ((∏ i : Fin d, ((ε (k.val i) : ℤ) : ℝ) : ℝ) : ℂ) := by
     push_cast; rfl
   have hre_bd (ε : Fin (N + 1) → ℤˣ) :
-      |∑ k, (c k).re * ∏ i : Fin d, ((ε (k.1 i) : ℤ) : ℝ)| ≤ M :=
-    (show ∑ k, (c k).re * ∏ i : Fin d, ((ε (k.1 i) : ℤ) : ℝ) =
-        (∑ k, c k * ∏ i : Fin d, ((ε (k.1 i) : ℤ) : ℂ)).re by
+      |∑ k, (c k).re * ∏ i : Fin d, ((ε (k.val i) : ℤ) : ℝ)| ≤ M :=
+    (show ∑ k, (c k).re * ∏ i : Fin d, ((ε (k.val i) : ℤ) : ℝ) =
+        (∑ k, c k * ∏ i : Fin d, ((ε (k.val i) : ℤ) : ℂ)).re by
       rw [Complex.re_sum]; exact sum_congr rfl fun k _ ↦ by
         rw [hprod_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero,
           sub_zero]) ▸ (Complex.abs_re_le_norm _).trans (hbound ε)
   have him_bd (ε : Fin (N + 1) → ℤˣ) :
-      |∑ k, (c k).im * ∏ i : Fin d, ((ε (k.1 i) : ℤ) : ℝ)| ≤ M :=
-    (show ∑ k, (c k).im * ∏ i : Fin d, ((ε (k.1 i) : ℤ) : ℝ) =
-        (∑ k, c k * ∏ i : Fin d, ((ε (k.1 i) : ℤ) : ℂ)).im by
+      |∑ k, (c k).im * ∏ i : Fin d, ((ε (k.val i) : ℤ) : ℝ)| ≤ M :=
+    (show ∑ k, (c k).im * ∏ i : Fin d, ((ε (k.val i) : ℤ) : ℝ) =
+        (∑ k, c k * ∏ i : Fin d, ((ε (k.val i) : ℤ) : ℂ)).im by
       rw [Complex.im_sum]; exact sum_congr rfl fun k _ ↦ by
         rw [hprod_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, mul_zero,
           zero_add]) ▸ (Complex.abs_im_le_norm _).trans (hbound ε)
@@ -764,10 +771,10 @@ private lemma exists_mem_of_measure_pos_of_ae {Ω : Type*} [MeasurableSpace Ω] 
     fun ω hω hp ↦ hnone ω hω hp)).trans (ae_iff.1 hP).le)
 
 private lemma sum_lift_strictMono {d N : ℕ} {M : Type*} [AddCommMonoid M]
-    (s : Finset {k : Fin d → ℕ // StrictMono k}) (hs : ∀ k ∈ s, ∀ i : Fin d, k.1 i ≤ N)
+    (s : Finset {k : Fin d → ℕ // StrictMono k}) (hs : ∀ k ∈ s, ∀ i : Fin d, k.val i ≤ N)
     (g : {k : Fin d → ℕ // StrictMono k} → M) :
     let lift : {k : Fin d → Fin (N + 1) // StrictMono k} → {k : Fin d → ℕ // StrictMono k} :=
-      fun k ↦ ⟨fun i ↦ (k.1 i).1, fun _ _ h ↦ k.2 h⟩
+      fun k ↦ ⟨fun i ↦ (k.val i).val, fun _ _ h ↦ k.property h⟩
     (∑ k, if lift k ∈ s then g (lift k) else 0) = ∑ k ∈ s, g k := by
   classical
   intro lift
@@ -777,38 +784,38 @@ private lemma sum_lift_strictMono {d N : ℕ} {M : Type*} [AddCommMonoid M]
       0 := sum_eq_zero fun k hk ↦ by simp [(mem_filter.1 hk).2]
   rw [← sum_filter_add_sum_filter_not univ (fun k ↦ lift k ∈ s), hzero, add_zero]
   exact sum_bij (fun k _ ↦ lift k) (fun _ hk ↦ (mem_filter.1 hk).2) (fun _ _ _ _ h ↦ hinj h)
-    (fun k hk ↦ ⟨⟨fun i ↦ ⟨k.1 i, Nat.lt_succ_of_le (hs k hk i)⟩, fun _ _ h ↦ k.2 h⟩,
+    (fun k hk ↦ ⟨⟨fun i ↦ ⟨k.val i, Nat.lt_succ_of_le (hs k hk i)⟩, fun _ _ h ↦ k.property h⟩,
       by simp [lift, hk], by ext i; rfl⟩) (fun k hk ↦ by simp [(mem_filter.1 hk).2])
 
 private lemma rademacherChaos_isQSidonSystemWith_of_realize {d : ℕ} (hd : 1 ≤ d)
     {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) (f : ℕ → Ω → ℂ)
     (hrealize : ∀ (N : ℕ) (s : Finset {k : Fin d → ℕ // StrictMono k})
       (a : {k : Fin d → ℕ // StrictMono k} → ℂ) (M : ℝ),
-      (∀ᵐ ω ∂μ, ‖∑ k ∈ s, a k * ∏ i : Fin d, f (k.1 i) ω‖ ≤ M) →
-      ∀ ε : Fin (N + 1) → ℤˣ, ∃ ω : Ω, (∀ j : Fin (N + 1), f j.1 ω = ((ε j : ℤ) : ℂ)) ∧
-        ‖∑ k ∈ s, a k * ∏ i : Fin d, f (k.1 i) ω‖ ≤ M) :
+      (∀ᵐ ω ∂μ, ‖∑ k ∈ s, a k * ∏ i : Fin d, f (k.val i) ω‖ ≤ M) →
+      ∀ ε : Fin (N + 1) → ℤˣ, ∃ ω : Ω, (∀ j : Fin (N + 1), f j.val ω = ((ε j : ℤ) : ℂ)) ∧
+        ‖∑ k ∈ s, a k * ∏ i : Fin d, f (k.val i) ω‖ ≤ M) :
     IsQSidonSystemWith (2 * (d : ℝ) / ((d : ℝ) + 1)) (bleiChaosConst d)
-      (fun (k : {k : Fin d → ℕ // StrictMono k}) (ω : Ω) ↦ ∏ i : Fin d, f (k.1 i) ω) μ := by
+      (fun (k : {k : Fin d → ℕ // StrictMono k}) (ω : Ω) ↦ ∏ i : Fin d, f (k.val i) ω) μ := by
   classical
   refine IsQSidonSystemWith.of_sup_le (bleiChaosConst_pos d) fun s a M hM hae ↦ ?_
   let q : ℝ := 2 * (d : ℝ) / ((d : ℝ) + 1)
   have hq_pos : 0 < q := by dsimp [q]; positivity
-  let N : ℕ := s.sup fun k ↦ univ.sup k.1
-  have hs : ∀ k ∈ s, ∀ i : Fin d, k.1 i ≤ N := fun k hk i ↦
-    le_trans (le_sup (f := k.1) (mem_univ i)) (le_sup (f := fun k ↦ univ.sup k.1) hk)
+  let N : ℕ := s.sup fun k ↦ univ.sup k.val
+  have hs : ∀ k ∈ s, ∀ i : Fin d, k.val i ≤ N := fun k hk i ↦
+    le_trans (le_sup (f := k.val) (mem_univ i)) (le_sup (f := fun k ↦ univ.sup k.val) hk)
   let lift : {k : Fin d → Fin (N + 1) // StrictMono k} → {k : Fin d → ℕ // StrictMono k} :=
-    fun k ↦ ⟨fun i ↦ (k.1 i).1, fun _ _ h ↦ k.2 h⟩
+    fun k ↦ ⟨fun i ↦ (k.val i).val, fun _ _ h ↦ k.property h⟩
   let c : {k : Fin d → Fin (N + 1) // StrictMono k} → ℂ :=
     fun k ↦ if lift k ∈ s then a (lift k) else 0
-  have hc_bound (ε : Fin (N + 1) → ℤˣ) : ‖∑ k, c k * ∏ i : Fin d, ((ε (k.1 i) : ℤ) : ℂ)‖ ≤ M := by
+  have hc_bound (ε : Fin (N + 1) → ℤˣ) : ‖∑ k, c k * ∏ i : Fin d, ((ε (k.val i) : ℤ) : ℂ)‖ ≤ M := by
     obtain ⟨ω, hω_eq, hω_bd⟩ := hrealize N s a M hae ε
-    rw [show (∑ k, c k * ∏ i : Fin d, ((ε (k.1 i) : ℤ) : ℂ)) =
-        ∑ k, if lift k ∈ s then a (lift k) * ∏ i : Fin d, f ((lift k).1 i) ω else 0 from
+    rw [show (∑ k, c k * ∏ i : Fin d, ((ε (k.val i) : ℤ) : ℂ)) =
+        ∑ k, if lift k ∈ s then a (lift k) * ∏ i : Fin d, f ((lift k).val i) ω else 0 from
       sum_congr rfl fun k _ ↦ by
         dsimp only [c]
         split_ifs with hk <;>
-          [exact congrArg (a (lift k) * ·) (prod_congr rfl fun i _ ↦ (hω_eq (k.1 i)).symm); simp],
-      sum_lift_strictMono s hs fun k ↦ a k * ∏ i : Fin d, f (k.1 i) ω]
+          [exact congrArg (a (lift k) * ·) (prod_congr rfl fun i _ ↦ (hω_eq (k.val i)).symm); simp],
+      sum_lift_strictMono s hs fun k ↦ a k * ∏ i : Fin d, f (k.val i) ω]
     exact hω_bd
   have hsum_c : (∑ k, ‖c k‖ ^ q) = ∑ k ∈ s, ‖a k‖ ^ q := by
     rw [show (∑ k, ‖c k‖ ^ q) = ∑ k, if lift k ∈ s then ‖a (lift k)‖ ^ q else 0 from
@@ -823,7 +830,7 @@ classical $d$-th order Rademacher chaos `k ↦ (ω ↦ ∏ i, (ω (k i) : ℂ))`
 theorem rademacherChaos_isQSidonSystemWith_cube {d : ℕ} (hd : 1 ≤ d) :
     IsQSidonSystemWith (2 * (d : ℝ) / ((d : ℝ) + 1)) (bleiChaosConst d)
       (fun (k : {k : Fin d → ℕ // StrictMono k}) (ω : ℕ → ℤˣ) ↦
-        ∏ i : Fin d, ((ω (k.1 i) : ℤ) : ℂ)) (ProbabilityTheory.rademacherCubeMeasure ℕ) := by
+        ∏ i : Fin d, ((ω (k.val i) : ℤ) : ℂ)) (ProbabilityTheory.rademacherCubeMeasure ℕ) := by
   refine rademacherChaos_isQSidonSystemWith_of_realize hd
     (ProbabilityTheory.rademacherCubeMeasure ℕ) (fun j ω ↦ ((ω j : ℤ) : ℂ))
     fun N s a M hae ε ↦ ?_
@@ -839,7 +846,7 @@ theorem rademacherChaos_isQSidonSystemWith_cube {d : ℕ} (hd : 1 ≤ d) :
       exact ProbabilityTheory.measurableSet_unitsInt _
   obtain ⟨ω, hω_mem, hω_bd⟩ := exists_mem_of_measure_pos_of_ae hcyl_pos hae
   refine ⟨ω, fun j ↦ ?_, hω_bd⟩
-  rw [show ω j.1 = ε j by simpa [j.2] using hω_mem j.1 (mem_range.2 j.2)]
+  rw [show ω j.val = ε j by simpa [j.isLt] using hω_mem j.val (mem_range.2 j.isLt)]
 
 private lemma walshRoot_two : QMC.walshRoot 2 = -1 := by
   rw [QMC.walshRoot_def, show 2 * (Real.pi : ℂ) * Complex.I / ((2 : ℕ) : ℂ) =
@@ -851,7 +858,7 @@ order Walsh--Rademacher chaos `k ↦ (x ↦ ∏ i, QMC.walsh 2 (2 ^ k i) x)` is 
 theorem rademacherChaos_isQSidonSystemWith_unitInterval {d : ℕ} (hd : 1 ≤ d) :
     IsQSidonSystemWith (2 * (d : ℝ) / ((d : ℝ) + 1)) (bleiChaosConst d)
       (fun (k : {k : Fin d → ℕ // StrictMono k}) (x : ℝ) ↦
-        ∏ i : Fin d, QMC.walsh 2 (2 ^ (k.1 i)) x) (volume.restrict (Set.Ico (0 : ℝ) 1)) := by
+        ∏ i : Fin d, QMC.walsh 2 (2 ^ (k.val i)) x) (volume.restrict (Set.Ico (0 : ℝ) 1)) := by
   refine rademacherChaos_isQSidonSystemWith_of_realize hd
     (volume.restrict (Set.Ico (0 : ℝ) 1)) (fun j x ↦ QMC.walsh 2 (2 ^ j) x)
     fun N s a M hae ε ↦ ?_
@@ -872,14 +879,16 @@ theorem rademacherChaos_isQSidonSystemWith_unitInterval {d : ℕ} (hd : 1 ≤ d)
       (by positivity)))
   obtain ⟨x, hx_mem, hx_bd⟩ := exists_mem_of_measure_pos_of_ae hcell_pos hae
   refine ⟨x, fun j ↦ ?_, hx_bd⟩
-  have hfin : (⟨N - (N - j.1), by omega⟩ : Fin (N + 1)) = j := by ext; dsimp; have := j.2; omega
-  rw [show QMC.walsh 2 (2 ^ j.1) x = QMC.walshRoot 2 ^ QMC.realDigit 2 x j.1 by
-      simpa using QMC.walsh_single_digit (b := 2) (κ := 1) (d := j.1) one_lt_two one_lt_two x,
-    walshRoot_two, show QMC.realDigit 2 x j.1 = QMC.digit 2 cNat (N - j.1) by
+  have hfin : (⟨N - (N - j.val), by omega⟩ : Fin (N + 1)) = j := by
+      ext; dsimp; have := j.isLt; omega
+  rw [show QMC.walsh 2 (2 ^ j.val) x = QMC.walshRoot 2 ^ QMC.realDigit 2 x j.val by
+      simpa using QMC.walsh_single_digit (b := 2) (κ := 1) (d := j.val) one_lt_two one_lt_two x,
+    walshRoot_two, show QMC.realDigit 2 x j.val = QMC.digit 2 cNat (N - j.val) by
       simpa [Nat.add_sub_cancel] using QMC.realDigit_of_mem_cell (b := 2) (M := N + 1)
-        (c := cNat) (a := j.1) one_lt_two j.2 (by simpa using hx_mem.1) (by simpa using hx_mem.2),
+        (c := cNat) (a :=
+            j.val) one_lt_two j.isLt (by simpa using hx_mem.1) (by simpa using hx_mem.2),
     QMC.digit_sum_mul_pow two_pos hξ_lt (by omega)]
-  dsimp only [ξ]; simp only [show N - j.1 < N + 1 by omega, ↓reduceDIte, hfin]
+  dsimp only [ξ]; simp only [show N - j.val < N + 1 by omega, ↓reduceDIte, hfin]
   rcases Int.units_eq_one_or (ε j) with h | h <;> simp [h]
 
 /-- **Global $\ell_{2d/(d+1)}$-Sidon property on the infinite sign cube.** For `d ≥ 1`, the
@@ -888,7 +897,7 @@ classical $d$-th order Rademacher chaos is an $\ell_{2d/(d+1)}$-Sidon system on
 theorem rademacherChaos_isQSidonSystem_cube {d : ℕ} (hd : 1 ≤ d) :
     IsQSidonSystem (2 * (d : ℝ) / ((d : ℝ) + 1))
       (fun (k : {k : Fin d → ℕ // StrictMono k}) (ω : ℕ → ℤˣ) ↦
-        ∏ i : Fin d, ((ω (k.1 i) : ℤ) : ℂ)) (ProbabilityTheory.rademacherCubeMeasure ℕ) :=
+        ∏ i : Fin d, ((ω (k.val i) : ℤ) : ℂ)) (ProbabilityTheory.rademacherCubeMeasure ℕ) :=
   (rademacherChaos_isQSidonSystemWith_cube hd).isQSidonSystem (bleiChaosConst_pos d)
 
 /-- **Global $\ell_{2d/(d+1)}$-Sidon property on `[0, 1)`.** For `d ≥ 1`, the classical $d$-th
@@ -897,7 +906,7 @@ order Walsh--Rademacher chaos is an $\ell_{2d/(d+1)}$-Sidon system on
 theorem rademacherChaos_isQSidonSystem_unitInterval {d : ℕ} (hd : 1 ≤ d) :
     IsQSidonSystem (2 * (d : ℝ) / ((d : ℝ) + 1))
       (fun (k : {k : Fin d → ℕ // StrictMono k}) (x : ℝ) ↦
-        ∏ i : Fin d, QMC.walsh 2 (2 ^ (k.1 i)) x) (volume.restrict (Set.Ico (0 : ℝ) 1)) :=
+        ∏ i : Fin d, QMC.walsh 2 (2 ^ (k.val i)) x) (volume.restrict (Set.Ico (0 : ℝ) 1)) :=
   (rademacherChaos_isQSidonSystemWith_unitInterval hd).isQSidonSystem (bleiChaosConst_pos d)
 
 /-- **Non-vacuity witness at `d = 2` on `[0, 1)`.** For `d = 2` (`q = 4/3`), the bilinear
@@ -905,7 +914,7 @@ Walsh--Rademacher chaos system satisfies `(4/3, bleiChaosConst 2)`-Sidonicity, a
 `x = 1/16` on `(0, 1) + (0, 2)`, and satisfies `(2 : ℝ) ^ (3 / 4) ≤ bleiChaosConst 2 * 2`. -/
 theorem rademacherChaos_d2_unitInterval_witness :
     let γ : {k : Fin 2 → ℕ // StrictMono k} → ℝ → ℂ :=
-      fun k x ↦ ∏ i : Fin 2, QMC.walsh 2 (2 ^ (k.1 i)) x
+      fun k x ↦ ∏ i : Fin 2, QMC.walsh 2 (2 ^ (k.val i)) x
     let k₀ : {k : Fin 2 → ℕ // StrictMono k} := ⟨![0, 1], by decide⟩
     let k₁ : {k : Fin 2 → ℕ // StrictMono k} := ⟨![0, 2], by decide⟩
     IsQSidonSystemWith (4 / 3 : ℝ) (bleiChaosConst 2) γ (volume.restrict (Set.Ico (0 : ℝ) 1)) ∧
@@ -913,12 +922,12 @@ theorem rademacherChaos_d2_unitInterval_witness :
       (2 : ℝ) ^ (3 / 4 : ℝ) ≤ bleiChaosConst 2 * 2 := by
   have hsidon : IsQSidonSystemWith (4 / 3 : ℝ) (bleiChaosConst 2)
       (fun (k : {k : Fin 2 → ℕ // StrictMono k}) (x : ℝ) ↦
-        ∏ i : Fin 2, QMC.walsh 2 (2 ^ (k.1 i)) x) (volume.restrict (Set.Ico (0 : ℝ) 1)) :=
+        ∏ i : Fin 2, QMC.walsh 2 (2 ^ (k.val i)) x) (volume.restrict (Set.Ico (0 : ℝ) 1)) :=
     (show (2 * ((2 : ℕ) : ℝ) / (((2 : ℕ) : ℝ) + 1)) = (4 / 3 : ℝ) by norm_num) ▸
       rademacherChaos_isQSidonSystemWith_unitInterval (d := 2) (by decide)
   let k₀ : {k : Fin 2 → ℕ // StrictMono k} := ⟨![0, 1], by decide⟩
   let k₁ : {k : Fin 2 → ℕ // StrictMono k} := ⟨![0, 2], by decide⟩
-  have hne : k₀ ≠ k₁ := fun h ↦ by have := congr_arg (fun k ↦ k.1 1) h; simp [k₀, k₁] at this
+  have hne : k₀ ≠ k₁ := fun h ↦ by have := congr_arg (fun k ↦ k.val 1) h; simp [k₀, k₁] at this
   have hwalsh_zero (j : ℕ) (hj : j ≤ 2) : QMC.walsh 2 (2 ^ j) (1 / 16 : ℝ) = 1 := by
     have hpow : (2 : ℝ) ^ (j + 1) ≤ (2 : ℝ) ^ 3 := pow_le_pow_right₀ (by norm_num) (by omega)
     rw [show QMC.walsh 2 (2 ^ j) (1 / 16 : ℝ) = QMC.walshRoot 2 ^ QMC.realDigit 2 (1 / 16 : ℝ) j
@@ -931,7 +940,7 @@ theorem rademacherChaos_d2_unitInterval_witness :
       hwalsh_zero 1 (by omega), hwalsh_zero 2 (by omega), mul_one, one_add_one_eq_two]; norm_num
   · let a : {k : Fin 2 → ℕ // StrictMono k} → ℂ := fun k ↦ if k = k₀ ∨ k = k₁ then 1 else 0
     have hle_ess : eLpNormEssSup (fun x ↦ ∑ k ∈ ({k₀, k₁} : Finset _),
-        a k * ∏ i : Fin 2, QMC.walsh 2 (2 ^ (k.1 i)) x)
+        a k * ∏ i : Fin 2, QMC.walsh 2 (2 ^ (k.val i)) x)
         (volume.restrict (Set.Ico (0 : ℝ) 1)) ≤ 2 :=
       eLpNormEssSup_le_of_ae_eNorm_bound (ae_of_all _ fun x ↦ by
         rw [Finset.sum_pair hne, ← ofReal_norm, show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by norm_num]

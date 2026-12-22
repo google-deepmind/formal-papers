@@ -33,6 +33,12 @@ with finite quasi-equational completeness of MV-chains under standard Lean axiom
   `MVAlgebra.ChangChain.exists_lukasiewiczChain_partial_embedding_eps`: finite quasi-equational and
   equational completeness of `LukasiewiczChain m` (`1 ≤ m`) and non-vacuity on Chang's
   non-Archimedean MV-chain.
+
+## References
+
+* Diego Castaño, José Patricio Díaz Varela, Gabriel Savoy, *Strong standard completeness
+  theorems for S5-modal Lukasiewicz logics*, arXiv:2408.04757 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -51,12 +57,12 @@ theorem mvNSMul_succ_self_lukasiewiczChain (m : ℕ) (x : LukasiewiczChain m) :
     mvNSMul (m + 1) x = mvNSMul m x := by
   ext
   rw [LukasiewiczChain.coe_mvNSMul, LukasiewiczChain.coe_mvNSMul]
-  have hx0 : 0 ≤ x.1 := x.2.1
+  have hx0 : 0 ≤ x.val := x.property.1
   rcases eq_or_lt_of_le hx0 with hx | hx
   · rw [← hx, mul_zero, mul_zero]
-  · have hx1 : 1 ≤ x.1 := by omega
-    have hm1 : (m : ℤ) ≤ (m : ℤ) * x.1 := le_mul_of_one_le_right (Int.natCast_nonneg m) hx1
-    have hm2 : (m : ℤ) ≤ ((m + 1 : ℕ) : ℤ) * x.1 := by
+  · have hx1 : 1 ≤ x.val := by omega
+    have hm1 : (m : ℤ) ≤ (m : ℤ) * x.val := le_mul_of_one_le_right (Int.natCast_nonneg m) hx1
+    have hm2 : (m : ℤ) ≤ ((m + 1 : ℕ) : ℤ) * x.val := by
       have hpos : (m : ℤ) ≤ ((m + 1 : ℕ) : ℤ) := by omega
       exact le_trans hpos (le_mul_of_one_le_right (by omega) hx1)
     rw [inf_eq_right.mpr hm2, inf_eq_right.mpr hm1]
@@ -71,8 +77,8 @@ namespace LukasiewiczChain
 /-- Definitional formula for `LukasiewiczChain.toUnitIntervalHom` in `[0, 1]`. -/
 theorem toUnitIntervalHom_def {m : ℕ} [NeZero m] (x : LukasiewiczChain m) :
     toUnitIntervalHom m x =
-      ⟨(x.1 : ℝ) / (m : ℝ), by
-        rw [← coe_toUnitIntervalHom_apply m x]; exact (toUnitIntervalHom m x).2⟩ := by
+      ⟨(x.val : ℝ) / (m : ℝ), by
+        rw [← coe_toUnitIntervalHom_apply m x]; exact (toUnitIntervalHom m x).property⟩ := by
   ext; exact coe_toUnitIntervalHom_apply m x
 
 /-- By Hölder uniqueness, `LukasiewiczChain.toUnitIntervalHom m` agrees with the canonical simple
@@ -293,15 +299,15 @@ private lemma exists_icc_finset_rat_unit {G : Type*}
     (hu : 0 < u) (K : Finset (Set.Icc (0 : G) u)) :
     ∃ ρ : K → ℚ,
       (∀ x : K, 0 ≤ ρ x ∧ ρ x ≤ 1) ∧
-      (∀ x y : K, (x.1 : G) < (y.1 : G) → ρ x < ρ y) ∧
-      (∀ x : K, x.1 = mvZero → ρ x = 0) ∧
-      (∀ x : K, x.1 = mvOne → ρ x = 1) ∧
-      (∀ x y : K, y.1 = mvNeg x.1 → ρ y = 1 - ρ x) ∧
-      (∀ x y w : K, w.1 = mvAdd x.1 y.1 → ρ w = (ρ x + ρ y) ⊓ 1) := by
+      (∀ x y : K, (x.val : G) < (y.val : G) → ρ x < ρ y) ∧
+      (∀ x : K, x.val = mvZero → ρ x = 0) ∧
+      (∀ x : K, x.val = mvOne → ρ x = 1) ∧
+      (∀ x y : K, y.val = mvNeg x.val → ρ y = 1 - ρ x) ∧
+      (∀ x y w : K, w.val = mvAdd x.val y.val → ρ w = (ρ x + ρ y) ⊓ 1) := by
   classical
   let n : ℕ := K.card
   let eK : Fin n ≃ K := K.equivFin.symm
-  let v : Fin n → G := fun i ↦ ((eK i).1 : G)
+  let v : Fin n → G := fun i ↦ ((eK i).val : G)
   let xG : Fin (n + 1) → G := Fin.cases u v
   let idxs : List (Fin n) := List.finRange n
   let pairs : List (Fin n × Fin n) := idxs.flatMap fun i ↦ idxs.map fun j ↦ (i, j)
@@ -350,11 +356,11 @@ private lemma exists_icc_finset_rat_unit {G : Type*}
   have hges : ∀ b ∈ gesLo ++ (gesHi ++ (gesAddLe ++ gesAddGe)), 0 ≤ ∑ r, b r • xG r := by
     intro b hb; rcases List.mem_append.mp hb with hb | hb
     · obtain ⟨i, _, rfl⟩ := List.mem_map.mp hb
-      rw [sum_stdBasisInt_zsmul]; exact (eK i).1.2.1
+      rw [sum_stdBasisInt_zsmul]; exact (eK i).val.property.1
     rcases List.mem_append.mp hb with hb | hb
     · obtain ⟨i, _, rfl⟩ := List.mem_map.mp hb
       rw [sum_sub_zsmul, sum_stdBasisInt_zsmul, sum_stdBasisInt_zsmul]
-      exact sub_nonneg.mpr (eK i).1.2.2
+      exact sub_nonneg.mpr (eK i).val.property.2
     rcases List.mem_append.mp hb with hb | hb
     · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hb
       rw [sum_sub_zsmul, sum_sub_zsmul, sum_stdBasisInt_zsmul, sum_stdBasisInt_zsmul,
@@ -373,7 +379,7 @@ private lemma exists_icc_finset_rat_unit {G : Type*}
     Order.exists_rat_unit_solution_le_of_linearOrderedAddCommGroup
       (eqs0 ++ (eqs1 ++ (eqsNeg ++ eqsAdd)))
       (gesLo ++ (gesHi ++ (gesAddLe ++ gesAddGe))) gts ⟨xG, hu, heqs, hges, hgts⟩
-  have hv_symm (x : K) : v (eK.symm x) = (x.1 : G) := by simp [v]
+  have hv_symm (x : K) : v (eK.symm x) = (x.val : G) := by simp [v]
   refine ⟨fun x ↦ q (eK.symm x).succ, fun x ↦ ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
   · have h := hq_ge _ (List.mem_append_left _
       (List.mem_map.mpr ⟨eK.symm x, hmem_idxs _, rfl⟩))
@@ -403,9 +409,9 @@ private lemma exists_icc_finset_rat_unit {G : Type*}
       hq0] at h
     linarith
   · intro x y w hxyw
-    have hw_val : (w.1 : G) = ((x.1 : G) + (y.1 : G)) ⊓ u := by rw [hxyw, coe_mvAdd_icc]
-    rcases le_total ((x.1 : G) + (y.1 : G)) u with hle | hge
-    · have hw_add : (w.1 : G) = (x.1 : G) + (y.1 : G) := hw_val.trans (inf_eq_left.mpr hle)
+    have hw_val : (w.val : G) = ((x.val : G) + (y.val : G)) ⊓ u := by rw [hxyw, coe_mvAdd_icc]
+    rcases le_total ((x.val : G) + (y.val : G)) u with hle | hge
+    · have hw_add : (w.val : G) = (x.val : G) + (y.val : G) := hw_val.trans (inf_eq_left.mpr hle)
       have h1 := hq_eq _ (List.mem_append_right _ (List.mem_append_right _
         (List.mem_append_right _ (List.mem_map.mpr ⟨(eK.symm x, eK.symm y, eK.symm w),
           List.mem_filter.mpr ⟨hmem_triples _,
@@ -417,7 +423,7 @@ private lemma exists_icc_finset_rat_unit {G : Type*}
         sum_stdBasisInt_rat] at h1 h2
       rw [hq0] at h2
       rw [inf_eq_left.mpr (by linarith)]; linarith
-    · have hw_u : (w.1 : G) = u := hw_val.trans (inf_eq_right.mpr hge)
+    · have hw_u : (w.val : G) = u := hw_val.trans (inf_eq_right.mpr hge)
       have h1 := hq_eq _ (List.mem_append_right _ (List.mem_append_left _
         (List.mem_map.mpr ⟨eK.symm w, List.mem_filter.mpr ⟨hmem_idxs _,
           decide_eq_true (by rw [hv_symm, hw_u])⟩, rfl⟩)))
@@ -433,11 +439,11 @@ private lemma exists_icc_finset_lukasiewiczChain {G : Type*}
     [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G] {u : G} [Fact (0 ≤ u)]
     (hu : 0 < u) (K : Finset (Set.Icc (0 : G) u)) :
     ∃ (m : ℕ) (_ : 1 ≤ m) (φ : K → LukasiewiczChain m),
-      (∀ x y : K, (x.1 : G) < (y.1 : G) → (φ x : ℤ) < (φ y : ℤ)) ∧
-      (∀ x : K, x.1 = mvZero → φ x = mvZero) ∧
-      (∀ x : K, x.1 = mvOne → φ x = mvOne) ∧
-      (∀ x y : K, y.1 = mvNeg x.1 → φ y = mvNeg (φ x)) ∧
-      (∀ x y z : K, z.1 = mvAdd x.1 y.1 → φ z = mvAdd (φ x) (φ y)) := by
+      (∀ x y : K, (x.val : G) < (y.val : G) → (φ x : ℤ) < (φ y : ℤ)) ∧
+      (∀ x : K, x.val = mvZero → φ x = mvZero) ∧
+      (∀ x : K, x.val = mvOne → φ x = mvOne) ∧
+      (∀ x y : K, y.val = mvNeg x.val → φ y = mvNeg (φ x)) ∧
+      (∀ x y z : K, z.val = mvAdd x.val y.val → φ z = mvAdd (φ x) (φ y)) := by
   classical
   obtain ⟨ρ, hρ_bnd, hρ_lt, hρ0, hρ1, hρNeg, hρAdd⟩ := exists_icc_finset_rat_unit hu K
   let eK : Fin K.card ≃ K := K.equivFin.symm
@@ -526,10 +532,10 @@ theorem IsMVChain.exists_isPartialMVEmbedding_lukasiewiczChain {C : Type*} [MVAl
   let K : Finset (Set.Icc (0 : G) u) := U₂.map e.toEmbedding
   obtain ⟨m, hm, φ, hmono, hφ0, hφ1, hφNeg, hφAdd⟩ := exists_icc_finset_lukasiewiczChain hu K
   let F : U₂ → LukasiewiczChain m := fun x ↦
-    φ ⟨e x.1, Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩⟩
-  have hF_lt {x y : U₂} (hlt : (e x.1 : G) < (e y.1 : G)) : (F x : ℤ) < (F y : ℤ) :=
+    φ ⟨e x.val, Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩⟩
+  have hF_lt {x y : U₂} (hlt : (e x.val : G) < (e y.val : G)) : (F x : ℤ) < (F y : ℤ) :=
     hmono _ _ hlt
-  have hF_le_iff (x y : U₂) : mvLe (F x) (F y) ↔ mvLe x.1 y.1 := by
+  have hF_le_iff (x y : U₂) : mvLe (F x) (F y) ↔ mvLe x.val y.val := by
     rw [mvLe_icc_iff, Subtype.mk_le_mk, he_le]
     refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
     · by_contra hnot
@@ -539,13 +545,13 @@ theorem IsMVChain.exists_isPartialMVEmbedding_lukasiewiczChain {C : Type*} [MVAl
         rw [hx_eq]
       · exact (hF_lt hlt).le
   have hF_inj : Function.Injective F := fun x y hxy ↦ by
-    have hle1 : mvLe x.1 y.1 := (hF_le_iff x y).mp (hxy ▸ mvLe_refl _)
-    have hle2 : mvLe y.1 x.1 := (hF_le_iff y x).mp (hxy ▸ mvLe_refl _)
+    have hle1 : mvLe x.val y.val := (hF_le_iff x y).mp (hxy ▸ mvLe_refl _)
+    have hle2 : mvLe y.val x.val := (hF_le_iff y x).mp (hxy ▸ mvLe_refl _)
     exact Subtype.ext (mvLe_antisymm hle1 hle2)
-  have hF_neg {x y : U₂} (h : y.1 = mvNeg x.1) : F y = mvNeg (F x) :=
-    hφNeg _ _ (by dsimp only; rw [h]; exact heNeg x.1)
-  have hF_add {x y w : U₂} (h : w.1 = mvAdd x.1 y.1) : F w = mvAdd (F x) (F y) :=
-    hφAdd _ _ _ (by dsimp only; rw [h]; exact heAdd x.1 y.1)
+  have hF_neg {x y : U₂} (h : y.val = mvNeg x.val) : F y = mvNeg (F x) :=
+    hφNeg _ _ (by dsimp only; rw [h]; exact heNeg x.val)
+  have hF_add {x y w : U₂} (h : w.val = mvAdd x.val y.val) : F w = mvAdd (F x) (F y) :=
+    hφAdd _ _ _ (by dsimp only; rw [h]; exact heAdd x.val y.val)
   let f : C → LukasiewiczChain m := fun x ↦ if hx : x ∈ S then F ⟨x, hS_U₂ hx⟩ else mvZero
   have hf_on {x : C} (hx : x ∈ S) : f x = F ⟨x, hS_U₂ hx⟩ := by simp [f, hx]
   refine ⟨m, hm, f, (isPartialMVEmbedding_iff).mpr ?_, fun x hx ↦ by simp [f, hx]⟩
@@ -643,8 +649,8 @@ theorem IsMVChain.exists_lukasiewiczChain_partial_embedding {C : Type*} [MVAlgeb
       (∀ (a b : C) (ha : a ∈ S) (hb : b ∈ S) (hab : mvImp a b ∈ S),
         f ⟨mvImp a b, hab⟩ = mvImp (f ⟨a, ha⟩) (f ⟨b, hb⟩)) := by
   obtain ⟨m, hm, f, hf, _⟩ := hC.exists_isPartialMVEmbedding_lukasiewiczChain hS
-  refine ⟨m, hm, fun x ↦ f x.1,
-    fun x y hxy ↦ Subtype.ext (hf.injOn x.2 y.2 hxy),
+  refine ⟨m, hm, fun x ↦ f x.val,
+    fun x y hxy ↦ Subtype.ext (hf.injOn x.property y.property hxy),
     fun h0 ↦ hf.map_mvZero h0,
     fun h1 ↦ hf.map_mvOne h1,
     fun _ ha hna ↦ hf.map_mvNeg ha hna,

@@ -47,6 +47,11 @@ binomial median rounding (under standard Lean axioms):
   `ProbabilityTheory.measureReal_relative_concentricClosedBalls_gt_le`,
   `ProbabilityTheory.measureReal_relative_closedLeftHalfRays_gt_le`,
   `ProbabilityTheory.exists_nontrivial_relative_vc_witness`.
+
+## References
+
+* Xiaoyi Gu, Leman Akoglu, Alessandro Rinaldo, *Statistical Analysis of Nearest Neighbor Methods
+  for Anomaly Detection*, arXiv:1907.03813 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -936,7 +941,7 @@ theorem exists_nontrivial_relative_vc_witness :
   have hnum_lt : 4 * (2 * (176 : ℝ) + 1) * Real.exp (-(176 : ℝ) * ε ^ 2 / 4) < 1 := by
     have hexp_gt : (2 : ℝ) ^ (11 : ℕ) < Real.exp ((11 : ℕ) : ℝ) :=
       (pow_lt_pow_left₀ (lt_trans (by norm_num) Real.exp_one_gt_d9) zero_le_two
-        (by norm_num)).trans_eq (by rw [← Real.exp_nat_mul, mul_one])
+        (by norm_num)).trans_eq (by rw [← exp_natCast_mul, mul_one])
     have hinv_lt := inv_strictAnti₀ (by positivity : (0 : ℝ) < (2 : ℝ) ^ (11 : ℕ)) hexp_gt
     rw [show -(176 : ℝ) * ε ^ 2 / 4 = -((11 : ℕ) : ℝ) by norm_num [ε], Real.exp_neg]; nlinarith
   have hbox_sub : Set.pi Set.univ (fun _ : Fin 176 ↦ Set.Icc (3 / 4 : ℝ) 1) ⊆ bad := by

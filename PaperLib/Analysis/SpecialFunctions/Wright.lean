@@ -90,7 +90,7 @@ theorem hasFPowerSeriesOnBall_of_summable_norm_pow {f : ℝ → ℝ} {a : ℕ �
   let p := FormalMultilinearSeries.ofScalars ℝ a
   have hrad : p.radius = ⊤ := by
     refine FormalMultilinearSeries.radius_eq_top_of_summable_norm _ fun r ↦ ?_
-    refine (ha r.1 r.2).congr fun j ↦ ?_
+    refine (ha r.val r.val_nonneg).congr fun j ↦ ?_
     simp [p]
   refine ⟨hrad ▸ le_rfl, WithTop.top_pos, fun {y} _ ↦ ?_⟩
   have hs : Summable fun j : ℕ ↦ a j * y ^ j := by

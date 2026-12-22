@@ -574,18 +574,19 @@ variable {X : Type*} [PseudoMetricSpace X]
 
 private lemma tsum_snd_image_le_mdim {α β : Type*} {I : Set (α × ℕ)} (g : α × ℕ → β × ℕ)
     (hg : ∀ p ∈ I, (g p).2 = p.2) (s : ℝ) :
-    (∑' q : g '' I, ENNReal.ofReal (Real.exp (-s * (q.1.2 : ℝ)))) ≤
-      ∑' p : I, ENNReal.ofReal (Real.exp (-s * (p.1.2 : ℝ))) := by
+    (∑' q : g '' I, ENNReal.ofReal (Real.exp (-s * (q.val.2 : ℝ)))) ≤
+      ∑' p : I, ENNReal.ofReal (Real.exp (-s * (p.val.2 : ℝ))) := by
   classical
-  have hinv : ∀ q : g '' I, ∃ p : I, g p.1 = q.1 := by rintro ⟨q, p, hp, rfl⟩; exact ⟨⟨p, hp⟩, rfl⟩
+  have hinv : ∀ q : g '' I, ∃ p : I, g p.val = q.val := by
+      rintro ⟨q, p, hp, rfl⟩; exact ⟨⟨p, hp⟩, rfl⟩
   choose sec hsec using hinv
   have hinj : Function.Injective sec := fun _ _ h ↦ Subtype.ext (by rw [← hsec _, ← hsec _, h])
-  have heq : ∀ q : g '' I, ENNReal.ofReal (Real.exp (-s * (q.1.2 : ℝ))) =
-      ENNReal.ofReal (Real.exp (-s * ((sec q).1.2 : ℝ))) := fun q ↦ by
-    rw [← congrArg Prod.snd (hsec q), hg (sec q).1 (sec q).2]
+  have heq : ∀ q : g '' I, ENNReal.ofReal (Real.exp (-s * (q.val.2 : ℝ))) =
+      ENNReal.ofReal (Real.exp (-s * ((sec q).val.2 : ℝ))) := fun q ↦ by
+    rw [← congrArg Prod.snd (hsec q), hg (sec q).val (sec q).property]
   simp_rw [heq]
   exact tsum_comp_le_tsum_of_injective hinj
-    (fun p : I ↦ ENNReal.ofReal (Real.exp (-s * (p.1.2 : ℝ))))
+    (fun p : I ↦ ENNReal.ofReal (Real.exp (-s * (p.val.2 : ℝ))))
 
 private lemma threshold_mono_mdim {g₁ g₂ : ℝ≥0 → ℝ≥0∞} (h : ∀ s : ℝ≥0, g₁ s ≤ g₂ s) :
     (⨅ (s : ℝ≥0) (_ : g₁ s = 0), (s : ℝ≥0∞)) ≤ ⨅ (s : ℝ≥0) (_ : g₂ s = 0), (s : ℝ≥0∞) :=
@@ -614,17 +615,17 @@ private lemma bowenCarathScaleEntropy_restrict_le {f : X → X} {Z : Set X} (hf_
     have hg2 : ∀ p, (g p).2 = p.2 := fun p ↦ by dsimp only [g]; split_ifs <;> rfl
     have hgN : ∀ q ∈ g '' I', N ≤ q.2 := by rintro _ ⟨p, hp, rfl⟩; rw [hg2]; exact hN p hp.1
     have hgcov : Set.univ ⊆ ⋃ q ∈ g '' I', bowenBall fZ q.2 q.1 (2 * r) := fun z _ ↦ by
-      obtain ⟨p, hpI, hzp⟩ := mem_iUnion₂.mp (hcov z.2)
-      have hne : (bowenBall f p.2 p.1 r ∩ Z).Nonempty := ⟨z.1, hzp, z.2⟩
+      obtain ⟨p, hpI, hzp⟩ := mem_iUnion₂.mp (hcov z.property)
+      have hne : (bowenBall f p.2 p.1 r ∩ Z).Nonempty := ⟨z.val, hzp, z.property⟩
       refine mem_iUnion₂.mpr ⟨g p, ⟨p, ⟨hpI, hne⟩, rfl⟩, fun k hk ↦ ?_⟩
       have hk' : k < p.2 := by rwa [hg2] at hk
       simp only [g, dite_eq_left hne, Subtype.dist_eq, hfZ_iter]
-      linarith [dist_triangle_right (f^[k] z.1) (f^[k] hne.some) (f^[k] p.1),
+      linarith [dist_triangle_right (f^[k] z.val) (f^[k] hne.some) (f^[k] p.1),
         hzp k hk', hne.some_mem.1 k hk']
     exact (bowenCarathPremeasure_le_tsum ((hI.mono hI'sub).image g) hgN hgcov).trans <|
       (tsum_snd_image_le_mdim g (fun p _ ↦ hg2 p) (s : ℝ)).trans
         (tsum_comp_le_tsum_of_injective (Set.inclusion_injective hI'sub)
-          (fun p : I ↦ ENNReal.ofReal (Real.exp (-(s : ℝ) * (p.1.2 : ℝ)))))
+          (fun p : I ↦ ENNReal.ofReal (Real.exp (-(s : ℝ) * (p.val.2 : ℝ)))))
 
 private lemma capCarathPremeasure_le_restrict {f : X → X} {Z : Set X} (hf_inv : MapsTo f Z Z)
     (s : ℝ) (N : ℕ) (r : ℝ) :
@@ -642,7 +643,7 @@ private lemma capCarathPremeasure_le_restrict {f : X → X} {Z : Set X} (hf_inv 
   classical
   have hspan : IsMetricSpanning f Z N r (t.image Subtype.val : Set X) := fun y hy ↦ by
     obtain ⟨z, hzt, hyz⟩ := ht ⟨y, hy⟩ (mem_univ _)
-    refine ⟨z.1, Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hzt), fun k hk ↦ ?_⟩
+    refine ⟨z.val, Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hzt), fun k hk ↦ ?_⟩
     have hlt := hyz k hk; rw [Subtype.dist_eq, hfZ_iter, hfZ_iter] at hlt; exact hlt
   exact (iInf₂_le (t.image Subtype.val) hspan).trans (Nat.cast_le.mpr Finset.card_image_le)
 
@@ -652,7 +653,7 @@ private lemma upperCapScaleEntropy_le_bowen_compact_invariant {f : X → X} (hf_
     upperCapScaleEntropy f Z (2 * ε) ≤ bowenCarathScaleEntropy f Z (ε / 8) := by
   let fZ : Z → Z := hf_inv.restrict f Z Z
   have hfZ_cont : Continuous fZ :=
-    Continuous.subtype_mk (hf_cont.comp continuous_subtype_val) (fun z ↦ hf_inv z.2)
+    Continuous.subtype_mk (hf_cont.comp continuous_subtypeVal) (fun z ↦ hf_inv z.property)
   have : CompactSpace Z := isCompact_iff_compactSpace.mp hZ_comp
   have : Nonempty Z := hZ_ne.to_subtype
   obtain ⟨𝒰, h𝒰_cov, h𝒰_diam, h𝒰_leb⟩ :=
@@ -1084,11 +1085,11 @@ private lemma upperMetricMeanDim_twoSidedShift_weighted_ge (K : Type*) [PseudoMe
     have hcard_sep : ∀ n : ℕ, 1 ≤ n →
         ((G.card ^ n : ℕ) : ℕ∞) ≤ metricSepMaxcard (twoSidedShift K) Set.univ n ε := fun n _ ↦ by
       let embed : (Fin n → G) → (ℤ → K) := fun w i ↦
-        if hi : 0 ≤ i ∧ i < (n : ℤ) then (w ⟨i.toNat, by omega⟩).1 else k₀
+        if hi : 0 ≤ i ∧ i < (n : ℤ) then (w ⟨i.toNat, by omega⟩).val else k₀
       have hinj : Function.Injective embed := fun w₁ w₂ heq ↦ by
         funext j
-        have h := congrFun heq (j.1 : ℤ)
-        have hcond : (0 : ℤ) ≤ (j.1 : ℤ) ∧ (j.1 : ℤ) < (n : ℤ) := ⟨by omega, by omega⟩
+        have h := congrFun heq (j.val : ℤ)
+        have hcond : (0 : ℤ) ≤ (j.val : ℤ) ∧ (j.val : ℤ) < (n : ℤ) := ⟨by omega, by omega⟩
         simp only [embed, dite_eq_left hcond] at h
         exact Subtype.ext (by simpa using h)
       let S : Finset (ℤ → K) := (Finset.univ : Finset (Fin n → G)).image embed
@@ -1097,18 +1098,18 @@ private lemma upperMetricMeanDim_twoSidedShift_weighted_ge (K : Type*) [PseudoMe
         obtain ⟨w₁, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hx)
         obtain ⟨w₂, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hy)
         obtain ⟨j, hj⟩ := Function.ne_iff.mp (fun h ↦ hxy (congrArg embed h))
-        refine ⟨j.1, j.2, ?_⟩
+        refine ⟨j.val, j.isLt, ?_⟩
         have hcoord := div_two_pow_le_shiftWeightedDist
-          ((twoSidedShift K)^[j.1] (embed w₁)) ((twoSidedShift K)^[j.1] (embed w₂)) 0
-        have hcond : (0 : ℤ) ≤ (j.1 : ℤ) ∧ (j.1 : ℤ) < (n : ℤ) := ⟨by omega, by omega⟩
-        have he1 : ((twoSidedShift K)^[j.1] (embed w₁)) 0 = (w₁ j).1 := by
+          ((twoSidedShift K)^[j.val] (embed w₁)) ((twoSidedShift K)^[j.val] (embed w₂)) 0
+        have hcond : (0 : ℤ) ≤ (j.val : ℤ) ∧ (j.val : ℤ) < (n : ℤ) := ⟨by omega, by omega⟩
+        have he1 : ((twoSidedShift K)^[j.val] (embed w₁)) 0 = (w₁ j).val := by
           rw [twoSidedShift_iterate_apply, zero_add]; simp [embed, hcond]
-        have he2 : ((twoSidedShift K)^[j.1] (embed w₂)) 0 = (w₂ j).1 := by
+        have he2 : ((twoSidedShift K)^[j.val] (embed w₂)) 0 = (w₂ j).val := by
           rw [twoSidedShift_iterate_apply, zero_add]; simp [embed, hcond]
         rw [he1, he2, Int.natAbs_zero, pow_zero, div_one] at hcoord
-        have hdist_gt : ε < dist (w₁ j).1 (w₂ j).1 := by
-          have hed : (ε.toNNReal : ℝ≥0∞) < edist (w₁ j).1 (w₂ j).1 :=
-            hG_sep (w₁ j).2 (w₂ j).2 (fun h ↦ hj (Subtype.ext h))
+        have hdist_gt : ε < dist (w₁ j).val (w₂ j).val := by
+          have hed : (ε.toNNReal : ℝ≥0∞) < edist (w₁ j).val (w₂ j).val :=
+            hG_sep (w₁ j).property (w₂ j).property (fun h ↦ hj (Subtype.ext h))
           rw [edist_dist, ← ENNReal.ofReal_coe_nnreal, Real.coe_toNNReal ε hε.le] at hed
           exact (ENNReal.ofReal_lt_ofReal_iff_of_nonneg hε.le).mp hed
         exact hdist_gt.le.trans hcoord
@@ -1176,13 +1177,13 @@ private lemma upperMetricMeanDim_twoSidedShift_weighted_le (K : Type*) [PseudoMe
           ((F.card ^ (n + 2 * m) : ℕ) : ℕ∞) := fun n _ ↦ by
       let W : Finset ℤ := Finset.Icc (-(m : ℤ)) ((n : ℤ) - 1 + (m : ℤ))
       have hW_card : W.card = n + 2 * m := by dsimp only [W]; rw [Int.card_Icc]; omega
-      let build : (W → F) → (ℤ → K) := fun w i ↦ if hi : i ∈ W then (w ⟨i, hi⟩).1 else k₀
+      let build : (W → F) → (ℤ → K) := fun w i ↦ if hi : i ∈ W then (w ⟨i, hi⟩).val else k₀
       let S : Finset (ℤ → K) := (Finset.univ : Finset (W → F)).image build
       have hS_span : IsMetricSpanning (twoSidedShift K) Set.univ n ε (S : Set (ℤ → K)) := by
         intro x _
-        have hpick : ∀ i : W, ∃ c : F, dist (x i.1) c.1 ≤ ε / 12 := fun i ↦ by
+        have hpick : ∀ i : W, ∃ c : F, dist (x i.val) c.val ≤ ε / 12 := fun i ↦ by
           obtain ⟨c, hcC, hxc⟩ :=
-            mem_iUnion₂.mp (hC_cov.subset_iUnion_closedBall (mem_univ (x i.1)))
+            mem_iUnion₂.mp (hC_cov.subset_iUnion_closedBall (mem_univ (x i.val)))
           refine ⟨⟨c, hC_fin.mem_toFinset.mpr hcC⟩, ?_⟩
           simpa [Metric.mem_closedBall, Real.coe_toNNReal _ (by positivity : (0 : ℝ) ≤ ε / 12)]
             using hxc
@@ -1203,7 +1204,7 @@ private lemma upperMetricMeanDim_twoSidedShift_weighted_le (K : Type*) [PseudoMe
                 rw [twoSidedShift_iterate_apply, twoSidedShift_iterate_apply]
                 have hjW : j + (k : ℤ) ∈ W := by
                   rw [Finset.mem_Icc] at hj; dsimp only [W]; rw [Finset.mem_Icc]; omega
-                rw [show build w (j + (k : ℤ)) = (w ⟨j + (k : ℤ), hjW⟩).1 from dite_eq_left hjW,
+                rw [show build w (j + (k : ℤ)) = (w ⟨j + (k : ℤ), hjW⟩).val from dite_eq_left hjW,
                   mul_one_div]
                 exact div_le_div_of_nonneg_right (hw ⟨j + (k : ℤ), hjW⟩) (by positivity)
             _ = (ε / 12) * ∑ j ∈ Finset.Icc (-(m : ℤ)) (m : ℤ), (1 : ℝ) / (2 : ℝ) ^ j.natAbs := by

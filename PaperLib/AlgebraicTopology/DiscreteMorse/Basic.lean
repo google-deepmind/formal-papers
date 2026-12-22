@@ -5,11 +5,11 @@ public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Finset.Erase
 public import Mathlib.Data.Finset.Insert
 public import Mathlib.Data.Fintype.Fin
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Basic
 
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.Nat.Find
 import Mathlib.Tactic.FinCases
-import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Basic
 
 /-!
 # Discrete Vector Fields, Gradient Paths, and Acyclicity Criteria
@@ -24,14 +24,22 @@ non-gradient witnesses on the boundary of a `2`-simplex.
 ## Main declarations
 
 - `PreAbstractSimplicialComplex.MemAug`: augmented membership `σ = ∅ ∨ σ ∈ K`.
-- `PreAbstractSimplicialComplex.DiscreteVectorField`: discrete vector fields (partial matchings of
-  codimension-one face pairs in `K ∪ {∅}` with disjoint pair endpoints).
+- `PreAbstractSimplicialComplex.DiscreteVectorField`,
+  `PreAbstractSimplicialComplex.DiscreteVectorField.ofPairs`,
+  `PreAbstractSimplicialComplex.DiscreteVectorField.ofCovBy`,
+  `PreAbstractSimplicialComplex.DiscreteVectorField.covBy_of_mem`,
+  `PreAbstractSimplicialComplex.DiscreteVectorField.disjoint_pairs`: discrete vector fields
+  (partial matchings of codimension-one face pairs in `K ∪ {∅}` with disjoint pair endpoints).
 - `PreAbstractSimplicialComplex.DiscreteVectorField.IsTail`,
   `PreAbstractSimplicialComplex.DiscreteVectorField.IsHead`,
   `PreAbstractSimplicialComplex.DiscreteVectorField.IsPaired`,
-  `PreAbstractSimplicialComplex.DiscreteVectorField.IsCritical`.
+  `PreAbstractSimplicialComplex.DiscreteVectorField.IsCritical`,
+  `PreAbstractSimplicialComplex.DiscreteVectorField.isCritical_iff_forall_ne`,
+  `PreAbstractSimplicialComplex.DiscreteVectorField.isCritical_iff_forall_mem`.
 - `PreAbstractSimplicialComplex.DiscreteVectorField.restrictNonempty`,
   `PreAbstractSimplicialComplex.DiscreteVectorField.empty`,
+  `PreAbstractSimplicialComplex.DiscreteVectorField.restrict`,
+  `PreAbstractSimplicialComplex.DiscreteVectorField.sdiffSingleton`,
   `PreAbstractSimplicialComplex.DiscreteVectorField.isCritical_restrictNonempty_iff`,
   `PreAbstractSimplicialComplex.DiscreteVectorField.isGradient_restrictNonempty_iff`.
 - `PreAbstractSimplicialComplex.DiscreteVectorField.VPath`,
@@ -50,6 +58,12 @@ non-gradient witnesses on the boundary of a `2`-simplex.
   `PreAbstractSimplicialComplex.DiscreteVectorField.isCritical_triangleGradient_iff`,
   `PreAbstractSimplicialComplex.DiscreteVectorField.triangleCyclic`,
   `PreAbstractSimplicialComplex.DiscreteVectorField.not_isGradient_triangleCyclic`.
+
+## References
+
+* Anupam Mondal, Pritam Chandra Pramanik, *A note on an application of discrete Morse theoretic
+  techniques on the complex of disconnected graphs*, arXiv:2305.08086 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -168,6 +182,94 @@ theorem fst_ne_snd_of_mem {V : DiscreteVectorField K} {α₁ β₁ α₂ β₂ :
   obtain ⟨rfl, rfl⟩ := V.unique_mem h₁ h₂ (Or.inr (Or.inl heq))
   exact (V.ssubset_of_mem h₁).ne heq
 
+/-- The two components of every pair in `V` are distinct. -/
+theorem ne_of_mem {V : DiscreteVectorField K} {α β : Finset ι} (h : (α, β) ∈ V) : α ≠ β :=
+  (V.ssubset_of_mem h).ne
+
+/-- Every pair `(α, β)` in `V` is a covering relation `α ⋖ β` in the face poset. -/
+theorem covBy_of_mem {V : DiscreteVectorField K} {α β : Finset ι} (h : (α, β) ∈ V) :
+    α ⋖ β := by
+  refine ⟨V.ssubset_of_mem h, fun c hac hcb ↦ ?_⟩
+  have h1 := Finset.card_lt_card hac
+  have h2 := Finset.card_lt_card hcb
+  have h3 := V.card_eq_succ h
+  omega
+
+/-- Distinct pairs in `V` share no simplex in any position. -/
+theorem disjoint_pairs {V : DiscreteVectorField K} {α₁ β₁ α₂ β₂ : Finset ι}
+    (h₁ : (α₁, β₁) ∈ V) (h₂ : (α₂, β₂) ∈ V) (hne : (α₁, β₁) ≠ (α₂, β₂)) :
+    α₁ ≠ α₂ ∧ α₁ ≠ β₂ ∧ β₁ ≠ α₂ ∧ β₁ ≠ β₂ :=
+  ⟨fun h ↦ hne (Prod.ext_iff.mpr (V.unique_mem h₁ h₂ (Or.inl h))),
+   fun h ↦ hne (Prod.ext_iff.mpr (V.unique_mem h₁ h₂ (Or.inr (Or.inl h)))),
+   fun h ↦ hne (Prod.ext_iff.mpr (V.unique_mem h₁ h₂ (Or.inr (Or.inr (Or.inl h))))),
+   fun h ↦ hne (Prod.ext_iff.mpr (V.unique_mem h₁ h₂ (Or.inr (Or.inr (Or.inr h)))))⟩
+
+/-- Construct a `DiscreteVectorField` on `K` from a set of codimension-one pairs in `K ∪ {∅}`
+satisfying endpoint disjointness. -/
+@[expose] def ofPairs (pairs : Set (Finset ι × Finset ι))
+    (mem : ∀ p ∈ pairs, p.2 ∈ K ∧ p.1 ⊆ p.2 ∧ p.2.card = p.1.card + 1)
+    (uniq : ∀ p₁ ∈ pairs, ∀ p₂ ∈ pairs,
+      (p₁.1 = p₂.1 ∨ p₁.1 = p₂.2 ∨ p₁.2 = p₂.1 ∨ p₁.2 = p₂.2) → p₁ = p₂) :
+    DiscreteVectorField K where
+  pairs := pairs
+  fst_memAug _ _ h := memAug_of_subset (memAug_of_mem (mem _ h).1) (mem _ h).2.1
+  snd_memAug _ _ h := memAug_of_mem (mem _ h).1
+  ssubset_of_mem α β h := Finset.ssubset_iff_subset_ne.mpr
+    ⟨(mem (α, β) h).2.1, fun heq ↦ by
+      have hc := (mem (α, β) h).2.2; dsimp at hc; rw [heq] at hc; omega⟩
+  card_eq_succ _ _ h := (mem _ h).2.2
+  unique_mem _ _ _ _ h₁ h₂ h := Prod.ext_iff.mp (uniq _ h₁ _ h₂ h)
+
+/-- Definitional equation for `(DiscreteVectorField.ofPairs ...).pairs`. -/
+@[simp]
+theorem ofPairs_pairs {pairs : Set (Finset ι × Finset ι)}
+    {mem : ∀ p ∈ pairs, p.2 ∈ K ∧ p.1 ⊆ p.2 ∧ p.2.card = p.1.card + 1}
+    {uniq : ∀ p₁ ∈ pairs, ∀ p₂ ∈ pairs,
+      (p₁.1 = p₂.1 ∨ p₁.1 = p₂.2 ∨ p₁.2 = p₂.1 ∨ p₁.2 = p₂.2) → p₁ = p₂} :
+    (ofPairs (K := K) pairs mem uniq).pairs = pairs := rfl
+
+/-- Construct a `DiscreteVectorField` on `K` from a set of covering pairs `α ⋖ β` with `β ∈ K`,
+`α ∈ K ∪ {∅}`, and pairwise endpoint disjointness. -/
+@[expose] def ofCovBy (pairs : Set (Finset ι × Finset ι))
+    (upper_mem : ∀ ⦃α β⦄, (α, β) ∈ pairs → β ∈ K)
+    (lower_memAug : ∀ ⦃α β⦄, (α, β) ∈ pairs → K.MemAug α)
+    (covBy : ∀ ⦃α β⦄, (α, β) ∈ pairs → α ⋖ β)
+    (disj : ∀ ⦃α₁ β₁ α₂ β₂⦄, (α₁, β₁) ∈ pairs → (α₂, β₂) ∈ pairs →
+      (α₁, β₁) ≠ (α₂, β₂) → α₁ ≠ α₂ ∧ α₁ ≠ β₂ ∧ β₁ ≠ α₂ ∧ β₁ ≠ β₂) :
+    DiscreteVectorField K where
+  pairs := pairs
+  fst_memAug _ _ h := lower_memAug h
+  snd_memAug _ _ h := memAug_of_mem (upper_mem h)
+  ssubset_of_mem _ _ h := (covBy h).lt
+  card_eq_succ α β h := by
+    classical
+    have hlt := (covBy h).lt
+    obtain ⟨x, hxβ, hxα⟩ := Finset.exists_of_ssubset hlt
+    have heq : insert x α = β := by
+      by_contra hne
+      exact (covBy h).2 (Finset.ssubset_insert hxα)
+        (lt_of_le_of_ne (Finset.insert_subset_iff.mpr ⟨hxβ, hlt.subset⟩) hne)
+    rw [← heq, Finset.card_insert_of_notMem hxα]
+  unique_mem α₁ β₁ α₂ β₂ h₁ h₂ hor := by
+    by_contra hne
+    have hne' : (α₁, β₁) ≠ (α₂, β₂) := fun heq ↦ hne (Prod.ext_iff.mp heq)
+    have hdis := disj h₁ h₂ hne'
+    rcases hor with h | h | h | h
+    · exact hdis.1 h
+    · exact hdis.2.1 h
+    · exact hdis.2.2.1 h
+    · exact hdis.2.2.2 h
+
+/-- Definitional equation for `(DiscreteVectorField.ofCovBy ...).pairs`. -/
+@[simp]
+theorem ofCovBy_pairs {pairs : Set (Finset ι × Finset ι)}
+    {upper_mem : ∀ ⦃α β⦄, (α, β) ∈ pairs → β ∈ K}
+    {lower_memAug : ∀ ⦃α β⦄, (α, β) ∈ pairs → K.MemAug α}
+    {covBy : ∀ ⦃α β⦄, (α, β) ∈ pairs → α ⋖ β}
+    {disj : ∀ ⦃α₁ β₁ α₂ β₂⦄, (α₁, β₁) ∈ pairs → (α₂, β₂) ∈ pairs →
+      (α₁, β₁) ≠ (α₂, β₂) → α₁ ≠ α₂ ∧ α₁ ≠ β₂ ∧ β₁ ≠ α₂ ∧ β₁ ≠ β₂} :
+    (ofCovBy (K := K) pairs upper_mem lower_memAug covBy disj).pairs = pairs := rfl
+
 /-- A simplex `σ` is a tail of `V` if `(σ, β) ∈ V` for some `β`. -/
 def IsTail (V : DiscreteVectorField K) (σ : Finset ι) : Prop :=
   ∃ β, (σ, β) ∈ V
@@ -230,6 +332,39 @@ theorem isCritical_of_not_isPaired {V : DiscreteVectorField K} {σ : Finset ι}
 theorem isCritical_of_empty_mem {V : DiscreteVectorField K} {σ : Finset ι}
     (h : (∅, σ) ∈ V) : V.IsCritical σ :=
   ⟨snd_mem h, Or.inr ⟨by rw [V.card_eq_succ h]; simp, h⟩⟩
+
+/-- Characterization of `V.IsCritical σ` via explicit quantification over pairs `(α, β) ∈ V`. -/
+theorem isCritical_iff_forall_ne {V : DiscreteVectorField K} {σ : Finset ι} :
+    V.IsCritical σ ↔ σ ∈ K ∧ ((∀ α β, (α, β) ∈ V → σ ≠ α ∧ σ ≠ β) ∨ (∅, σ) ∈ V) := by
+  rw [isCritical_def]
+  refine and_congr_right fun _ ↦ ?_
+  have hpair : ¬ V.IsPaired σ ↔ ∀ α β, (α, β) ∈ V → σ ≠ α ∧ σ ≠ β := by
+    simp only [isPaired_def, isTail_def, isHead_def, not_or, not_exists]
+    exact ⟨fun ⟨h1, h2⟩ α β h ↦ ⟨fun heq ↦ h1 β (heq ▸ h), fun heq ↦ h2 α (heq ▸ h)⟩,
+      fun h ↦ ⟨fun β hmem ↦ (h σ β hmem).1 rfl, fun α hmem ↦ (h α σ hmem).2 rfl⟩⟩
+  rw [hpair]
+  refine ⟨fun h ↦ h.imp_right And.right, fun h ↦ h.imp_right fun h0 ↦ ?_⟩
+  exact ⟨by simpa using V.card_eq_succ h0, h0⟩
+
+/-- Characterization of `V.IsCritical σ` via non-pairing with any face `τ ∈ K`. -/
+theorem isCritical_iff_forall_mem {V : DiscreteVectorField K} {σ : Finset ι} :
+    V.IsCritical σ ↔ σ ∈ K ∧ ∀ τ ∈ K, (σ, τ) ∉ V ∧ (τ, σ) ∉ V := by
+  rw [isCritical_iff_forall_ne]
+  refine and_congr_right fun _ ↦ ⟨fun h τ hτ ↦ ?_, fun h ↦ ?_⟩
+  · rcases h with hnone | hempty
+    · exact ⟨fun hστ ↦ (hnone σ τ hστ).1 rfl, fun hτσ ↦ (hnone τ σ hτσ).2 rfl⟩
+    · refine ⟨fun hστ ↦ fst_ne_snd_of_mem hστ hempty rfl, fun hτσ ↦ ?_⟩
+      have hτ0 : τ = ∅ := fst_unique hτσ hempty
+      exact (K.isRelLowerSet_faces hτ).1.ne_empty hτ0
+  · by_cases hempty : (∅, σ) ∈ V
+    · exact Or.inr hempty
+    · refine Or.inl fun α β hmem ↦ ⟨?_, ?_⟩
+      · rintro rfl
+        exact (h β (snd_mem hmem)).1 hmem
+      · rintro rfl
+        rcases V.fst_memAug hmem with (rfl : α = ∅) | (hαK : α ∈ K)
+        · exact hempty hmem
+        · exact (h α hαK).2 hmem
 
 /-- Every pair `(α, β) ∈ V` has a unique vertex `x ∉ α` such that `β = insert x α`. -/
 theorem exists_unique_insert_of_mem [DecidableEq ι] {V : DiscreteVectorField K}
@@ -322,7 +457,7 @@ theorem isCritical_restrictNonempty_iff {V : DiscreteVectorField K} {σ : Finset
         exact hα_ne.ne_empty hα_eq
 
 /-- The empty discrete vector field on `K`, having no pairs. -/
-def empty (K : PreAbstractSimplicialComplex ι) : DiscreteVectorField K where
+@[expose] def empty (K : PreAbstractSimplicialComplex ι) : DiscreteVectorField K where
   pairs := ∅
   fst_memAug _ _ h := h.elim
   snd_memAug _ _ h := h.elim
@@ -358,6 +493,68 @@ theorem not_isPaired_empty (K : PreAbstractSimplicialComplex ι) (σ : Finset ι
 theorem isCritical_empty_iff (K : PreAbstractSimplicialComplex ι) {σ : Finset ι} :
     (DiscreteVectorField.empty K).IsCritical σ ↔ σ ∈ K := by
   simp only [isCritical_def, not_isPaired_empty, not_false_eq_true, true_or, and_true]
+
+/-- Bottom element of `DiscreteVectorField K` is `DiscreteVectorField.empty K`. -/
+instance : Bot (DiscreteVectorField K) := ⟨DiscreteVectorField.empty K⟩
+
+/-- Definitional equality `(⊥ : DiscreteVectorField K) = DiscreteVectorField.empty K`. -/
+@[grind =]
+theorem bot_eq_empty (K : PreAbstractSimplicialComplex ι) :
+    (⊥ : DiscreteVectorField K) = DiscreteVectorField.empty K := rfl
+
+/-- The bottom discrete vector field has no pairs. -/
+@[simp, grind =]
+theorem bot_pairs (K : PreAbstractSimplicialComplex ι) :
+    (⊥ : DiscreteVectorField K).pairs = ∅ := rfl
+
+/-- Sub-field order on discrete vector fields: `W ≤ V` iff `W.pairs ⊆ V.pairs`. -/
+instance : LE (DiscreteVectorField K) where
+  le W V := W.pairs ⊆ V.pairs
+
+/-- Partial order on discrete vector fields via inclusion of `pairs`. -/
+instance : PartialOrder (DiscreteVectorField K) :=
+  PartialOrder.lift (fun V ↦ V.pairs) (fun _ _ h ↦ DiscreteVectorField.ext h)
+
+/-- Definitional characterization of `W ≤ V` on discrete vector fields. -/
+@[simp, grind =]
+theorem le_iff {W V : DiscreteVectorField K} : W ≤ V ↔ W.pairs ⊆ V.pairs := Iff.rfl
+
+/-- Restrict a discrete vector field on `K` to any precomplex `L` by keeping pairs whose head
+simplex lies in `L`. -/
+@[expose] def restrict (V : DiscreteVectorField K) (L : PreAbstractSimplicialComplex ι) :
+    DiscreteVectorField L where
+  pairs := {p ∈ V.pairs | p.2 ∈ L}
+  fst_memAug _ _ h := memAug_of_subset (memAug_of_mem h.2) (V.ssubset_of_mem h.1).subset
+  snd_memAug _ _ h := memAug_of_mem h.2
+  ssubset_of_mem _ _ h := V.ssubset_of_mem h.1
+  card_eq_succ _ _ h := V.card_eq_succ h.1
+  unique_mem _ _ _ _ h₁ h₂ hor := V.unique_mem h₁.1 h₂.1 hor
+
+/-- Membership characterization for `V.restrict L`. -/
+@[simp, grind =]
+theorem mem_restrict_iff {V : DiscreteVectorField K} {L : PreAbstractSimplicialComplex ι}
+    {p : Finset ι × Finset ι} :
+    p ∈ (V.restrict L).pairs ↔ p ∈ V.pairs ∧ p.2 ∈ L := Iff.rfl
+
+/-- Remove a single pair `(α, β)` from a discrete vector field. -/
+@[expose] def sdiffSingleton (V : DiscreteVectorField K) (α β : Finset ι) :
+    DiscreteVectorField K where
+  pairs := V.pairs \ {(α, β)}
+  fst_memAug _ _ h := V.fst_memAug h.1
+  snd_memAug _ _ h := V.snd_memAug h.1
+  ssubset_of_mem _ _ h := V.ssubset_of_mem h.1
+  card_eq_succ _ _ h := V.card_eq_succ h.1
+  unique_mem _ _ _ _ h₁ h₂ hor := V.unique_mem h₁.1 h₂.1 hor
+
+/-- Membership characterization for `V.sdiffSingleton α β`. -/
+@[simp, grind =]
+theorem mem_sdiffSingleton_iff {V : DiscreteVectorField K} {α β : Finset ι}
+    {p : Finset ι × Finset ι} :
+    p ∈ (V.sdiffSingleton α β).pairs ↔ p ∈ V.pairs ∧ p ≠ (α, β) := Iff.rfl
+
+/-- Removing a pair yields a smaller discrete vector field. -/
+theorem sdiffSingleton_le (V : DiscreteVectorField K) (α β : Finset ι) :
+    V.sdiffSingleton α β ≤ V := Set.sdiff_subset
 
 /-! ### 3. `V`-paths and gradient discrete vector fields -/
 

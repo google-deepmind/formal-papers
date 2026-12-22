@@ -52,6 +52,12 @@ for real-valued random variables and Borel probability laws on `ℝ`:
 * `PaperLib.ProbabilityTheory.lawGiniMeanDiff_restrict_volume_Ioo_zero_one`,
   `PaperLib.ProbabilityTheory.lawGiniIndex_restrict_volume_Ioo_zero_one`: uniform `(0, 1)`
   benchmarks.
+
+## References
+
+* Roberto Vila, Narayanaswamy Balakrishnan, Helton Saulo, *An upper bound and a characterization
+  for Gini's mean difference based on correlated random variables*, arXiv:2301.07229 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

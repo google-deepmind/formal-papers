@@ -37,6 +37,11 @@ Rényi divergence bounds to $(\varepsilon, \delta)$-approximate indistinguishabi
   `InformationTheory.not_isApproxIndistinguishable_gaussianReal_zero_delta`: positive and negative
   Gaussian witnesses showing that $\delta = 0$ fails even when all finite-order Rényi divergences
   are bounded.
+
+## References
+
+* Egor Shulgin, Sarit Khirirat, Peter Richtárik, *Smoothed Normalization for Efficient
+  Distributed Private Optimization*, arXiv:2502.13482 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

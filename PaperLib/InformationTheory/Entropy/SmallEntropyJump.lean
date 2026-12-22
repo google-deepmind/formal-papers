@@ -46,6 +46,9 @@ The proof splits into two regimes according to whether at least half of the rela
   doi:10.1002/047174882x.
 - T. Tao, *Sumset and inverse sumset theory for Shannon entropy*, Combin. Probab. Comput. **19**
   (2010), 603–639, doi:10.1017/s0963548309990642.
+* Sharang M. Sriramu, Lampros Gavalakis, Ioannis Kontoyiannis, Aaron B. Wagner, *Polarization on
+  Bounded Euclidean Spaces and More General Compact Groups*, arXiv:2610.32760 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,7 +101,7 @@ private lemma klFun_le_twelve_mul_sq_sqrt_sub_one {u : ℝ} (hu0 : 0 ≤ u) (hu 
     have hr_le : r ≤ Real.exp 5 := by
       rw [← Real.sqrt_sq (Real.exp_pos 5).le]
       refine Real.sqrt_le_sqrt ?_
-      have hexp : Real.exp 5 ^ 2 = Real.exp 10 := by rw [← Real.exp_nat_mul]; norm_num
+      have hexp : Real.exp 5 ^ 2 = Real.exp 10 := by rw [← Real.exp_natCast_mul]; norm_num
       rwa [hexp]
     let h : ℝ → ℝ := fun x ↦ 12 * (x - 1) ^ 2 - (2 * x ^ 2 * Real.log x - x ^ 2 + 1)
     let h' : ℝ → ℝ := fun x ↦ 24 * (x - 1) - 4 * x * Real.log x
@@ -252,7 +255,7 @@ private lemma mul_log_inv_le_one_fifth {r : ℝ} (hr0 : 0 < r) (hr : r ≤ 1 / 3
   have hexp4 : (30 : ℝ) < Real.exp 4 := by
     have h1 : (5 / 4 : ℝ) ≤ Real.exp (1 / 4) := by linarith [Real.add_one_le_exp (1 / 4 : ℝ)]
     have h2 : (5 / 4 : ℝ) ^ 16 ≤ Real.exp (1 / 4) ^ 16 := pow_le_pow_left₀ (by norm_num) h1 16
-    have h3 : Real.exp (1 / 4) ^ 16 = Real.exp 4 := by rw [← Real.exp_nat_mul]; norm_num
+    have h3 : Real.exp (1 / 4) ^ 16 = Real.exp 4 := by rw [← Real.exp_natCast_mul]; norm_num
     rw [h3] at h2
     have h4 : (30 : ℝ) < (5 / 4 : ℝ) ^ 16 := by norm_num
     linarith

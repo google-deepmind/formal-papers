@@ -44,6 +44,11 @@ hyperplane direction-bound foundations underlying Storme and Sziklai (2001) and 
    Closed `0`-binder producers on `Fin 3 → ZMod 3` and `Fin 3 → ZMod 5` together with four
    sharpness counterexamples showing necessity of the strict direction inequality, the missing
    hyperplane direction, the slice size `q ^ (n - 2)`, and the ambient size `q ^ (n - 1)`.
+
+## References
+
+* Olga Polverino, Paolo Santonastaso, John Sheekey, Ferdinando Zullo, *Divisible linear rank
+  metric codes*, arXiv:2211.08180 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -241,7 +246,7 @@ theorem existsUnique_graph_of_notMem_affineDirectionSet {F V : Type*} [Field F] 
       Submodule.mem_span_singleton.mpr ⟨t₁ - t₂, rfl⟩
     have hmem_W : (t₁ - t₂) • u₀ ∈ W := by
       rw [hdiff]
-      exact W.sub_mem w₂.2 w₁.2
+      exact W.sub_mem w₂.property w₁.property
     have hzero : (t₁ - t₂) • u₀ = 0 := Submodule.disjoint_def.mp hW.disjoint _ hmem_span hmem_W
     have ht_eq : t₁ = t₂ :=
       sub_eq_zero.mp ((smul_eq_zero.mp hzero).resolve_right hu₀)
@@ -305,7 +310,7 @@ theorem graph_zero_eq_zero_iff_zero_mem {F V : Type*} [Field F] [AddCommGroup V]
       exact neg_eq_iff_add_eq_zero.mpr (by rwa [add_comm])
     have hw_mem : (-g w) • u₀ ∈ W := by
       rw [hweq]
-      exact w.2
+      exact w.property
     have h0 : (-g w) • u₀ = 0 := Submodule.disjoint_def.mp hW.disjoint _ hspan hw_mem
     have hw0 : w = 0 := by
       apply Subtype.ext
@@ -339,7 +344,7 @@ theorem coe_add_smul_ne_zero {F V : Type*} [Field F] [AddCommGroup V] [Module F 
     Submodule.mem_span_singleton.mpr ⟨-m, rfl⟩
   have hw : (-m) • u₀ ∈ W := by
     rw [hveq]
-    exact v.2
+    exact v.property
   have hz : (-m) • u₀ = 0 := Submodule.disjoint_def.mp hW.disjoint _ hspan hw
   exact hv (Subtype.ext (hveq.symm.trans hz))
 
@@ -367,7 +372,7 @@ theorem mk_coe_add_smul_injective {F V : Type*} [Field F] [AddCommGroup V] [Modu
     Submodule.mem_span_singleton.mpr ⟨m₁ - (c : F) * m₂, rfl⟩
   have hw : (m₁ - (c : F) * m₂) • u₀ ∈ W := by
     rw [hrel]
-    exact W.smul_mem ((c : F) - 1) v.2
+    exact W.smul_mem ((c : F) - 1) v.property
   have hzero : (m₁ - (c : F) * m₂) • u₀ = 0 :=
     Submodule.disjoint_def.mp hW.disjoint _ hspan hw
   have hv_ne : (v : V) ≠ 0 := fun h0 ↦ hv (Subtype.ext h0)
@@ -512,7 +517,7 @@ theorem lineIntersectionCount_sliceFn {F V : Type*} [Field F] [AddCommGroup V] [
       Submodule.mem_span_singleton.mpr ⟨g w' - (c + m * t), rfl⟩
     have hw_mem : (g w' - (c + m * t)) • u₀ ∈ W := by
       rw [hcomb]
-      exact W.sub_mem (w₀ + t • v).2 w'.2
+      exact W.sub_mem (w₀ + t • v).property w'.property
     have h0 : (g w' - (c + m * t)) • u₀ = 0 :=
       Submodule.disjoint_def.mp hW.disjoint _ hspan hw_mem
     have hw'_eq : w' = w₀ + t • v := by
@@ -578,7 +583,7 @@ theorem ncard_inter_hyperplane_coset_eq {F V : Type*} [Field F] [Finite F] [AddC
   let instFV : Fintype V := Fintype.ofFinite V
   let Cfin : Finset V := (S ∩ {x : V | x - v ∈ H₀}).toFinset
   let φ : {x : V // x ∈ Cfin} → H₀ ⧸ L₀ := fun x ↦
-    L₀.mkQ ⟨x.1 - v, (Set.mem_toFinset.mp x.2).2⟩
+    L₀.mkQ ⟨x.val - v, (Set.mem_toFinset.mp x.property).2⟩
   let fibQ : H₀ ⧸ L₀ → Finset {x : V // x ∈ Cfin} :=
     fun q ↦ Finset.univ.filter (fun x ↦ φ x = q)
   have hfib_one : ∀ q : H₀ ⧸ L₀, (fibQ q).card = 1 := by
@@ -588,24 +593,24 @@ theorem ncard_inter_hyperplane_coset_eq {F V : Type*} [Field F] [Finite F] [AddC
         (S ∩ {x : V | x - (v + (h : V)) ∈ P.submodule}).ncard := by
       rw [← Set.ncard_coe_finset]
       refine Set.ncard_congr
-        (fun x _ ↦ x.1)
+        (fun x _ ↦ x.val)
         (fun x hx ↦ ?_)
         (fun x₁ x₂ _ _ heq ↦ Subtype.ext heq)
         (fun y hy ↦ ?_)
-      · have hxC : x.1 ∈ S ∩ {z : V | z - v ∈ H₀} := Set.mem_toFinset.mp x.2
-        have hφx : L₀.mkQ ⟨x.1 - v, hxC.2⟩ = L₀.mkQ h :=
+      · have hxC : x.val ∈ S ∩ {z : V | z - v ∈ H₀} := Set.mem_toFinset.mp x.property
+        have hφx : L₀.mkQ ⟨x.val - v, hxC.2⟩ = L₀.mkQ h :=
           (Finset.mem_filter.mp (Finset.mem_coe.mp hx)).2
-        have hker : (⟨x.1 - v, hxC.2⟩ : H₀) - h ∈ L₀ := by
+        have hker : (⟨x.val - v, hxC.2⟩ : H₀) - h ∈ L₀ := by
           rw [← Submodule.ker_mkQ L₀, LinearMap.mem_ker, map_sub, sub_eq_zero]
           exact hφx
-        have hPmem : (x.1 - v) - (h : V) ∈ P.submodule := hker
+        have hPmem : (x.val - v) - (h : V) ∈ P.submodule := hker
         refine ⟨hxC.1, ?_⟩
         rw [Set.mem_ofPred_eq, sub_add_eq_sub_sub]
         exact hPmem
       · rcases hy with ⟨hyS, hyP⟩
         have hyH : y - v ∈ H₀ := by
           have h1 : y - (v + (h : V)) ∈ H₀ := hPH₀ hyP
-          have h2 := H₀.add_mem h1 h.2
+          have h2 := H₀.add_mem h1 h.property
           have heq : (y - (v + (h : V))) + (h : V) = y - v := by abel
           rwa [heq] at h2
         have hyC : y ∈ Cfin := Set.mem_toFinset.mpr ⟨hyS, hyH⟩
@@ -644,17 +649,17 @@ theorem qSum_le_ncard_affineDirectionSet_of_ncard_eq_pow {F U : Type*} [Field F]
     by_contra hemp
     rw [Set.not_nonempty_iff_eq_empty] at hemp
     let π : U →ₗ[F] U ⧸ L.submodule := L.submodule.mkQ
-    have hinj : Function.Injective (fun x : T ↦ π x.1) := by
+    have hinj : Function.Injective (fun x : T ↦ π x.val) := by
       intro x y hxy
       by_contra hne
-      have hval_ne : x.1 - y.1 ≠ 0 := sub_ne_zero.mpr fun hv ↦ hne (Subtype.ext hv)
-      have hker : x.1 - y.1 ∈ L.submodule := by
+      have hval_ne : x.val - y.val ≠ 0 := sub_ne_zero.mpr fun hv ↦ hne (Subtype.ext hv)
+      have hker : x.val - y.val ∈ L.submodule := by
         rw [← Submodule.ker_mkQ L.submodule, LinearMap.mem_ker, map_sub, sub_eq_zero]
         exact hxy
-      let p : ℙ F U := Projectivization.mk F (x.1 - y.1) hval_ne
+      let p : ℙ F U := Projectivization.mk F (x.val - y.val) hval_ne
       have hpL : p ∈ L := (Projectivization.Subspace.mem_submodule_iff L hval_ne).mp hker
       have hpD : p ∈ Projectivization.affineDirectionSet F T :=
-        ⟨x.1, x.2, y.1, y.2, hval_ne, rfl⟩
+        ⟨x.val, x.property, y.val, y.property, hval_ne, rfl⟩
       have hp_inter : p ∈ (L : Set (ℙ F U)) ∩ Projectivization.affineDirectionSet F T :=
         ⟨hpL, hpD⟩
       rw [hemp] at hp_inter
@@ -727,7 +732,7 @@ theorem qSum_le_ncard_affineDirectionSet_inter_hyperplane {F V : Type*} [Field F
     rw [hmap]
     refine ⟨⟨(h₁ : V), hh₁, (h₂ : V), hh₂, hv_ne, rfl⟩, ?_⟩
     rw [Set.mem_ofPred_eq, Projectivization.submodule_mk, Submodule.span_singleton_le_iff_mem]
-    exact H₀.sub_mem h₁.2 h₂.2
+    exact H₀.sub_mem h₁.property h₂.property
   calc Projectivization.qSum (Nat.card F) (Module.finrank F V - 2)
       ≤ (Projectivization.affineDirectionSet F T₀).ncard := hlow
     _ = (ι '' Projectivization.affineDirectionSet F T₀).ncard :=
@@ -794,7 +799,7 @@ theorem ncard_parabolicSetZMod3 : Set.ncard parabolicSetZMod3 = 9 := by
 /-- Concrete `0`-binder univariate slice of `parabolicSetZMod3` over `coordPlaneZMod3` constructed
 via `sliceFn`. -/
 def parabolicSliceZMod3 : ZMod 3 → ZMod 3 :=
-  sliceFn (fun w : coordPlaneZMod3 ↦ (w.1 0) ^ 2) 0
+  sliceFn (fun w : coordPlaneZMod3 ↦ (w.val 0) ^ 2) 0
     ⟨![1, 0, 0], by simp [coordPlaneZMod3]⟩
 
 /-- The parabolic `1`D slice `parabolicSliceZMod3` determines every slope in `ZMod 3`. -/
@@ -850,7 +855,7 @@ theorem ncard_hyperplaneSetZMod5 : Set.ncard hyperplaneSetZMod5 = 25 := by
 def linearSliceZMod5 : ZMod 5 → ZMod 5 :=
   sliceFn
     (fun w : LinearMap.ker (LinearMap.proj (2 : Fin 3) : (Fin 3 → ZMod 5) →ₗ[ZMod 5] ZMod 5) ↦
-      2 * w.1 0 + w.1 1)
+      2 * w.val 0 + w.val 1)
     0
     ⟨![1, 1, 0], by simp⟩
 

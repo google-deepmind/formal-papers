@@ -37,6 +37,11 @@ over an arbitrary unital ring `R`.
   `HomologicalComplex₂.twoRow_exact_H1`, `HomologicalComplex₂.twoRow_surjective_edgeH1ToE210`,
   `HomologicalComplex₂.twoRow_columnZero_comp_edgeE201ToH1`: exactness, surjectivity, and column-0
   compatibility of the five-term sequence.
+
+## References
+
+* Nicholas Wawrykow, *Homology Generators and Relations for the Ordered Configuration Space of a
+  Star Graph*, arXiv:2401.13821 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -392,13 +397,13 @@ private lemma homology_eq_zero_of_isZero {M : ChainComplex (ModuleCat.{v} R) ℕ
 private def descChainHomology {M : ChainComplex (ModuleCat.{v} R) ℕ} {A : ModuleCat.{v} R} (n : ℕ)
     (k : M.cycles n ⟶ A) (hk : M.toCycles (n + 1) n ≫ k = 0) : M.homology n ⟶ A :=
   (CokernelCofork.IsColimit.desc'
-    (M.homologyIsCokernel (i := n + 1) (j := n) (ChainComplex.prev ℕ n)) k hk).1
+    (M.homologyIsCokernel (i := n + 1) (j := n) (ChainComplex.prev ℕ n)) k hk).val
 
 private lemma π_descChainHomology {M : ChainComplex (ModuleCat.{v} R) ℕ} {A : ModuleCat.{v} R}
     (n : ℕ) (k : M.cycles n ⟶ A) (hk : M.toCycles (n + 1) n ≫ k = 0) :
     M.homologyπ n ≫ descChainHomology n k hk = k :=
   (CokernelCofork.IsColimit.desc'
-    (M.homologyIsCokernel (i := n + 1) (j := n) (ChainComplex.prev ℕ n)) k hk).2
+    (M.homologyIsCokernel (i := n + 1) (j := n) (ChainComplex.prev ℕ n)) k hk).property
 
 private lemma total_cycles2_rowZero_d (z : (K.total (down ℕ)).cycles 2) :
     (rowHomologyComplex K 0).d 2 1

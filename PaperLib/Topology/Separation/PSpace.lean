@@ -16,7 +16,7 @@ This module develops real zero sets (`ContinuousMap.zeroSet`, `TopologicalSpace.
 $P$-points (`TopologicalSpace.IsPPoint`), $P$-spaces (`TopologicalSpace.IsPSpace`), and
 pseudocompact spaces (`TopologicalSpace.IsPseudocompact`), establishes isolation criteria,
 metrizable discreteness, Fort space witnesses (`OnePoint`), and the one-point Lindelöfication
-(`TopologicalSpace.OnePointLindelof`), develops von Neumann regular rings
+(`TopologicalSpace.OnePointLindelof`), develops von Neumann regular semirings and rings
 (`Ring.IsVonNeumannRegular`) with ring and zero-set $z$-ideals (`Ideal.IsZIdeal`,
 `ContinuousMap.IsZeroSetZIdeal`), and proves Gillman--Jerison's eight-way theorem on completely
 regular $P$-spaces and the finiteness of pseudocompact Tychonoff $P$-spaces and Tychonoff spaces
@@ -33,15 +33,21 @@ with von Neumann regular `X →ᵇ ℝ`.
   `TopologicalSpace.IsPseudocompact`: discreteness, Fort spaces, $L(D)$, and pseudocompactness.
 - `Ring.IsVonNeumannRegular`, `Ideal.IsZIdeal`, `ContinuousMap.IsZeroSetZIdeal`,
   `Ring.isVonNeumannRegular_comm_tfae`, `ContinuousMap.instIsReduced`,
-  `ContinuousMap.isZIdeal_iff_isZeroSetZIdeal`: von Neumann regular rings and $z$-ideal duality.
+  `ContinuousMap.isZIdeal_iff_isZeroSetZIdeal`: von Neumann regular semirings/rings and $z$-ideal
+  duality.
 - `TopologicalSpace.isPSpace_tfae_of_completelyRegularSpace`,
   `TopologicalSpace.IsPSpace.finite_of_isPseudocompact`,
   `BoundedContinuousFunction.stoneCechContinuousMapRingEquiv`,
   `BoundedContinuousFunction.isVonNeumannRegular_iff_finite`: Gillman--Jerison's eight-way theorem,
   pseudocompact finiteness, Stone--Čech ring isomorphism, and bounded function ring finiteness.
+
+## References
+
+* Zhengmao He, Bin Zhao, *When do weakly first-countable spaces and the Scott topology of open
+  set lattice become sober?*, arXiv:2503.12766 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set Topology
 open scoped BoundedContinuousFunction OnePoint
@@ -51,7 +57,7 @@ namespace ContinuousMap
 variable {X : Type*} [TopologicalSpace X]
 
 /-- The zero set $Z(f) := f^{-1}(\{0\})$ of a continuous map $f \in C(X, \mathbb{R})$. -/
-def zeroSet (f : C(X, ℝ)) : Set X := f ⁻¹' {0}
+@[expose] def zeroSet (f : C(X, ℝ)) : Set X := f ⁻¹' {0}
 
 /-- Explicit preimage unfolding of `ContinuousMap.zeroSet`. -/
 lemma zeroSet_def (f : C(X, ℝ)) : f.zeroSet = f ⁻¹' {0} := rfl
@@ -86,7 +92,7 @@ variable {X : Type*} [TopologicalSpace X]
 
 variable (X) in
 /-- The family $\mathcal{Z}(X) := \{Z(f) \mid f \in C(X, \mathbb{R})\}$ of all zero sets in $X$. -/
-def zeroSets : Set (Set X) := Set.range (ContinuousMap.zeroSet (X := X))
+@[expose] def zeroSets : Set (Set X) := Set.range (ContinuousMap.zeroSet (X := X))
 
 variable (X) in
 /-- Explicit range unfolding of `TopologicalSpace.zeroSets`. -/
@@ -106,7 +112,8 @@ theorem isGδ_of_mem_zeroSets {Z : Set X} (hZ : Z ∈ zeroSets X) : IsGδ Z := b
 
 /-- A point $x \in X$ is a *$P$-point* if every countable intersection of neighborhoods of $x$
 belongs to `𝓝 x`. -/
-def IsPPoint (x : X) : Prop := ∀ S : ℕ → Set X, (∀ n, S n ∈ 𝓝 x) → (⋂ n, S n) ∈ 𝓝 x
+@[expose] def IsPPoint (x : X) : Prop :=
+  ∀ S : ℕ → Set X, (∀ n, S n ∈ 𝓝 x) → (⋂ n, S n) ∈ 𝓝 x
 
 /-- Explicit definitional unfolding of `TopologicalSpace.IsPPoint`. -/
 lemma isPPoint_def (x : X) :
@@ -123,7 +130,7 @@ theorem isPPoint_iff_countableInterFilter {x : X} : IsPPoint x ↔ CountableInte
   rcases S.eq_empty_or_nonempty with rfl | hne
   · simp
   · obtain ⟨f, hf⟩ := hSc.exists_surjective hne
-    refine Filter.mem_of_superset (hx (fun n ↦ (f n).1) fun n ↦ hS (f n).1 (f n).2)
+    refine Filter.mem_of_superset (hx (fun n ↦ (f n).val) fun n ↦ hS (f n).val (f n).property)
       fun y hy t ht ↦ ?_
     obtain ⟨n, hn⟩ := hf ⟨t, ht⟩
     have hyn := Set.mem_iInter.mp hy n
@@ -151,9 +158,9 @@ theorem isPPoint_of_forall_zeroSet_mem_nhds [CompletelyRegularSpace X] {x : X}
   rw [isPPoint_iff_forall_isOpen_iInter_mem_nhds]; intro U hU
   choose g hg_cont hgx hg_compl using fun n ↦
     CompletelyRegularSpace.completely_regular_isOpen x (U n) (hU n).1 (hU n).2
-  let φ : ℕ → C(X, ℝ) := fun n ↦ ⟨fun y ↦ (g n y : ℝ), continuous_subtype_val.comp (hg_cont n)⟩
-  have hφ0 : ∀ n y, 0 ≤ φ n y := fun n y ↦ (g n y).2.1
-  have hφ1 : ∀ n y, φ n y ≤ 1 := fun n y ↦ (g n y).2.2
+  let φ : ℕ → C(X, ℝ) := fun n ↦ ⟨fun y ↦ (g n y : ℝ), continuous_subtypeVal.comp (hg_cont n)⟩
+  have hφ0 : ∀ n y, 0 ≤ φ n y := fun n y ↦ (g n y).property.1
+  have hφ1 : ∀ n y, φ n y ≤ 1 := fun n y ↦ (g n y).property.2
   have hbound : ∀ n y, ‖φ n y * (1 / 2 / 2 ^ n : ℝ)‖ ≤ 1 / 2 / 2 ^ n := fun n y ↦ by
     rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (hφ0 n y) (by positivity))]
     exact mul_le_of_le_one_left (by positivity) (hφ1 n y)
@@ -332,20 +339,20 @@ private lemma continuous_piecewise_of_isClopen {X Y : Type*} [TopologicalSpace X
 
 /-- The *one-point Lindelöfication* $L(D)$ of a type $D$, underlyingly `Option D`, in which points
 `some d` are isolated and open neighborhoods of `infty` have countable complement in $D$. -/
-def OnePointLindelof (D : Type*) : Type _ := Option D
+@[expose] def OnePointLindelof (D : Type*) : Type _ := Option D
 
 namespace OnePointLindelof
 
 variable {D : Type*}
 
 /-- The adjoined point at infinity $\infty$ in `OnePointLindelof D`. -/
-def infty : OnePointLindelof D := Option.none
+@[expose] def infty : OnePointLindelof D := Option.none
 
 /-- Explicit constructor unfolding of `OnePointLindelof.infty`. -/
 lemma infty_def : (infty : OnePointLindelof D) = Option.none := rfl
 
 /-- Inclusion of an isolated point $d \in D$ into `OnePointLindelof D`. -/
-def some (d : D) : OnePointLindelof D := Option.some d
+@[expose] def some (d : D) : OnePointLindelof D := Option.some d
 
 /-- Explicit constructor unfolding of `OnePointLindelof.some`. -/
 lemma some_def (d : D) : (some d : OnePointLindelof D) = Option.some d := rfl
@@ -428,7 +435,7 @@ instance instLindelofSpace : LindelofSpace (OnePointLindelof D) := by
       by_contra! hall; have hmem := Set.mem_iInter.mpr hall; rw [hFempty] at hmem; exact hmem
     have hcount_D : {d : D | some d ∈ F i₀}.Countable := by
       simpa using (isOpen_iff.mp (hFc i₀).isOpen_compl) hi₀
-    have hfor : ∀ d : {d : D // some d ∈ F i₀}, ∃ i : ι, some d.1 ∉ F i := fun d ↦ by
+    have hfor : ∀ d : {d : D // some d ∈ F i₀}, ∃ i : ι, some d.val ∉ F i := fun d ↦ by
       by_contra! hall; have hmem := Set.mem_iInter.mpr hall; rw [hFempty] at hmem; exact hmem
     choose g hg using hfor
     have : Countable {d : D // some d ∈ F i₀} := hcount_D.to_subtype
@@ -506,20 +513,20 @@ theorem Real.not_isPseudocompact : ¬ TopologicalSpace.IsPseudocompact ℝ := by
 
 section VonNeumannRegularAndZIdeals
 
-/-- A ring $R$ is *von Neumann regular* if for every $a \in R$ there exists $x \in R$ with
-$a x a = a$. -/
-class Ring.IsVonNeumannRegular (R : Type*) [Ring R] : Prop where
+/-- A semiring (in particular, a ring) $R$ is *von Neumann regular* if for every $a \in R$ there
+exists $x \in R$ with $a x a = a$. -/
+class Ring.IsVonNeumannRegular (R : Type*) [Semiring R] : Prop where
   /-- Every element $a \in R$ admits $x \in R$ satisfying $a x a = a$. -/
   exists_mul_self : ∀ a : R, ∃ x : R, a * x * a = a
 
 /-- Equivalence characterization of `Ring.IsVonNeumannRegular`. -/
 @[grind =]
-theorem Ring.isVonNeumannRegular_iff {R : Type*} [Ring R] :
+theorem Ring.isVonNeumannRegular_iff {R : Type*} [Semiring R] :
     Ring.IsVonNeumannRegular R ↔ ∀ a : R, ∃ x : R, a * x * a = a :=
   ⟨fun h ↦ h.exists_mul_self, fun h ↦ ⟨h⟩⟩
 
-/-- Ring isomorphisms preserve von Neumann regularity. -/
-theorem RingEquiv.isVonNeumannRegular_iff {R S : Type*} [Ring R] [Ring S] (e : R ≃+* S) :
+/-- Semiring (and ring) isomorphisms preserve von Neumann regularity. -/
+theorem RingEquiv.isVonNeumannRegular_iff {R S : Type*} [Semiring R] [Semiring S] (e : R ≃+* S) :
     Ring.IsVonNeumannRegular R ↔ Ring.IsVonNeumannRegular S := by
   rw [Ring.isVonNeumannRegular_iff, Ring.isVonNeumannRegular_iff]
   refine ⟨fun h b ↦ ?_, fun h a ↦ ?_⟩
@@ -544,7 +551,7 @@ theorem Int.not_isVonNeumannRegular : ¬ Ring.IsVonNeumannRegular ℤ := by
 
 /-- An ideal $I$ of a commutative semiring $R$ is a *ring $z$-ideal* if whenever $a \in I$ and
 every maximal ideal containing $a$ also contains $b$, one has $b \in I$. -/
-def Ideal.IsZIdeal {R : Type*} [CommSemiring R] (I : Ideal R) : Prop :=
+@[expose] def Ideal.IsZIdeal {R : Type*} [CommSemiring R] (I : Ideal R) : Prop :=
   ∀ ⦃a b : R⦄, a ∈ I → (∀ ⦃𝔪 : Ideal R⦄, 𝔪.IsMaximal → a ∈ 𝔪 → b ∈ 𝔪) → b ∈ I
 
 /-- Explicit definitional unfolding of `Ideal.IsZIdeal`. -/
@@ -573,7 +580,8 @@ theorem Int.not_isZIdeal_span_four : ¬ (Ideal.span {(4 : ℤ)}).IsZIdeal := by
 
 /-- An ideal $I$ of $C(X, \mathbb{R})$ is a *zero-set $z$-ideal* if $Z(f) \subseteq Z(g)$ and
 $f \in I$ imply $g \in I$. -/
-def ContinuousMap.IsZeroSetZIdeal {X : Type*} [TopologicalSpace X] (I : Ideal C(X, ℝ)) : Prop :=
+@[expose] def ContinuousMap.IsZeroSetZIdeal {X : Type*} [TopologicalSpace X]
+    (I : Ideal C(X, ℝ)) : Prop :=
   ∀ ⦃f g : C(X, ℝ)⦄, f.zeroSet ⊆ g.zeroSet → f ∈ I → g ∈ I
 
 /-- Explicit definitional unfolding of `ContinuousMap.IsZeroSetZIdeal`. -/
@@ -715,7 +723,7 @@ theorem ContinuousMap.isZIdeal_iff_isZeroSetZIdeal {X : Type*} [TopologicalSpace
       by_cases hfx : f x = 0
       · have hgx : g x = 0 := hsub hfx
         have hx := DFunLike.congr_fun h_eq x
-        simp only [ContinuousMap.add_apply, ContinuousMap.mul_apply, ContinuousMap.one_apply,
+        simp only [add_apply, mul_apply, one_apply,
           hgx, mul_zero, zero_add] at hx
         rw [hx, hfx]; norm_num
       · exact (add_pos_of_nonneg_of_pos (sq_nonneg (m x)) (sq_pos_of_ne_zero hfx)).ne'
@@ -750,7 +758,7 @@ theorem ContinuousMap.isVonNeumannRegular_of_forall_zeroSets_isClopen
   refine ⟨⟨fun x ↦ if x ∈ f.zeroSet then 0 else (f x)⁻¹,
     TopologicalSpace.continuous_piecewise_of_isClopen (hclopen f.zeroSet ⟨f, rfl⟩)
       continuousOn_const hinv_cont⟩, ?_⟩
-  ext x; simp only [ContinuousMap.mul_apply, ContinuousMap.coe_mk, ContinuousMap.mem_zeroSet_iff]
+  ext x; simp only [mul_apply, ContinuousMap.coe_mk, ContinuousMap.mem_zeroSet_iff]
   split_ifs with hfx; · simp [hfx]
   · rw [mul_inv_cancel₀ hfx, one_mul]
 
@@ -763,17 +771,17 @@ theorem TopologicalSpace.isOpen_of_mem_zeroSets_of_isVonNeumannRegular
   let e : C(X, ℝ) := f * g
   have he_idemp : ∀ x : X, e x * e x = e x := fun x ↦ by
     have hx := DFunLike.congr_fun hfgf x
-    simp only [ContinuousMap.mul_apply, e] at hx ⊢
+    simp only [mul_apply, e] at hx ⊢
     calc (f x * g x) * (f x * g x) = (f x * g x * f x) * g x := by ring
       _ = f x * g x := by rw [hx]
   have hZe : f.zeroSet = {x : X | e x < (1 / 2 : ℝ)} := by
     ext x; rw [ContinuousMap.mem_zeroSet_iff]; change f x = 0 ↔ e x < 1 / 2
-    refine ⟨fun hfx ↦ by simp only [e, ContinuousMap.mul_apply, hfx, zero_mul]; norm_num,
+    refine ⟨fun hfx ↦ by simp only [e, mul_apply, hfx, zero_mul]; norm_num,
       fun hlt ↦ ?_⟩
     have hmul : e x * (e x - 1) = 0 := by linear_combination he_idemp x
     rcases mul_eq_zero.mp hmul with he0 | he1
     · have hx := DFunLike.congr_fun hfgf x
-      simp only [ContinuousMap.mul_apply] at hx
+      simp only [mul_apply] at hx
       have he0' : f x * g x = 0 := he0
       rw [he0', zero_mul] at hx; exact hx.symm
     · linarith [sub_eq_zero.mp he1]
@@ -828,7 +836,7 @@ private lemma exists_clopen_split_infinite [T35Space X] [IsPSpace X] {S : Set X}
   obtain ⟨g, hg_cont, hgx₁, hg_compl⟩ :=
     CompletelyRegularSpace.completely_regular_isOpen x₁ (S ∩ U₁)
       (hS_clopen.2.inter hU₁o) ⟨hx₁S, hx₁U₁⟩
-  let φ : C(X, ℝ) := ⟨fun y ↦ (g y : ℝ), continuous_subtype_val.comp hg_cont⟩
+  let φ : C(X, ℝ) := ⟨fun y ↦ (g y : ℝ), continuous_subtypeVal.comp hg_cont⟩
   let Z : Set X := φ.zeroSet
   have hZ_clopen : IsClopen Z := IsPSpace.isClopen_of_mem_zeroSets ⟨φ, rfl⟩
   have hx₁Z : x₁ ∈ Z := congrArg Subtype.val hgx₁
@@ -857,21 +865,22 @@ theorem TopologicalSpace.IsPSpace.finite_of_isPseudocompact [T35Space X] [IsPSpa
   have : Infinite X := not_finite_iff_infinite.mp hinf
   let State : Type _ := {S : Set X // IsClopen S ∧ S.Infinite}
   let step (st : State) :
-      {W : Set X // IsClopen W ∧ W.Nonempty ∧ W ⊆ st.1 ∧ (st.1 \ W).Infinite} :=
-    let h := exists_clopen_split_infinite st.2.1 st.2.2
+      {W : Set X // IsClopen W ∧ W.Nonempty ∧ W ⊆ st.val ∧ (st.val \ W).Infinite} :=
+    let h := exists_clopen_split_infinite st.property.1 st.property.2
     ⟨Classical.choose h, Classical.choose_spec h⟩
   let recState : ℕ → State :=
     Nat.rec ⟨Set.univ, isClopen_univ, Set.infinite_univ⟩ fun _ st ↦
-      ⟨st.1 \ (step st).1, IsClopen.diff st.2.1 (step st).2.1, (step st).2.2.2.2⟩
-  let W : ℕ → Set X := fun n ↦ (step (recState n)).1
-  have hW_clopen : ∀ n, IsClopen (W n) := fun n ↦ (step (recState n)).2.1
-  have hW_ne : ∀ n, (W n).Nonempty := fun n ↦ (step (recState n)).2.2.1
-  have hrec_anti : Antitone (fun n ↦ (recState n).1) :=
+      ⟨st.val \ (step st).val, IsClopen.diff st.property.1 (step st).property.1,
+        (step st).property.2.2.2⟩
+  let W : ℕ → Set X := fun n ↦ (step (recState n)).val
+  have hW_clopen : ∀ n, IsClopen (W n) := fun n ↦ (step (recState n)).property.1
+  have hW_ne : ∀ n, (W n).Nonempty := fun n ↦ (step (recState n)).property.2.1
+  have hrec_anti : Antitone (fun n ↦ (recState n).val) :=
     antitone_nat_of_succ_le fun _ ↦ Set.sdiff_subset
   have hW_disj : Pairwise (fun m n ↦ Disjoint (W m) (W n)) := by
     have hlt : ∀ {m n : ℕ}, m < n → Disjoint (W m) (W n) := fun {m n} hmn ↦
       Set.disjoint_left.mpr fun y hym hyn ↦
-        (hrec_anti (Nat.succ_le_of_lt hmn) ((step (recState n)).2.2.2.1 hyn)).2 hym
+        (hrec_anti (Nat.succ_le_of_lt hmn) ((step (recState n)).property.2.2.1 hyn)).2 hym
     exact fun m n hmn ↦ (lt_or_gt_of_ne hmn).elim hlt fun h ↦ (hlt h).symm
   have hUnion_closed : IsClosed (⋃ n : ℕ, W n) :=
     (isPSpace_iff_forall_isClosed_iUnion.mp ‹_›) W fun n ↦ (hW_clopen n).1
@@ -911,14 +920,14 @@ namespace BoundedContinuousFunction
 
 /-- Canonical ring isomorphism $C_b(Y, \mathbb{R}) \simeq+* C(\beta Y, \mathbb{R})$ induced by
 Stone--Čech extension along `stoneCechUnit : Y → StoneCech Y`. -/
-noncomputable def stoneCechContinuousMapRingEquiv (Y : Type*) [TopologicalSpace Y] :
+@[expose] noncomputable def stoneCechContinuousMapRingEquiv (Y : Type*) [TopologicalSpace Y] :
     (Y →ᵇ ℝ) ≃+* C(StoneCech Y, ℝ) :=
   let extMap (f : Y →ᵇ ℝ) : C(StoneCech Y, ℝ) :=
     let g : Y → Set.Icc (-‖f‖) ‖f‖ := fun y ↦
       ⟨f y, abs_le.mp (Real.norm_eq_abs (f y) ▸ f.norm_coe_le_norm y)⟩
     have hg : Continuous g := f.continuous.subtype_mk _
-    ⟨fun z ↦ (stoneCechExtend (β := Set.Icc (-‖f‖) ‖f‖) hg z).1,
-      continuous_subtype_val.comp (continuous_stoneCechExtend (β := Set.Icc (-‖f‖) ‖f‖) hg)⟩
+    ⟨fun z ↦ (stoneCechExtend (β := Set.Icc (-‖f‖) ‖f‖) hg z).val,
+      continuous_subtypeVal.comp (continuous_stoneCechExtend (β := Set.Icc (-‖f‖) ‖f‖) hg)⟩
   have hext (f : Y →ᵇ ℝ) (y : Y) : extMap f (stoneCechUnit y) = f y :=
     congrArg Subtype.val (stoneCechExtend_stoneCechUnit _ y)
   { toFun := extMap
@@ -929,11 +938,11 @@ noncomputable def stoneCechContinuousMapRingEquiv (Y : Type*) [TopologicalSpace 
     map_mul' := fun f g ↦ DFunLike.coe_injective <|
       stoneCech_hom_ext (extMap (f * g)).continuous ((extMap f * extMap g).continuous) <|
         funext fun y ↦ by
-          simp only [Function.comp_apply, ContinuousMap.mul_apply, hext, mul_apply]
+          simp only [Function.comp_apply, mul_apply, hext]
     map_add' := fun f g ↦ DFunLike.coe_injective <|
       stoneCech_hom_ext (extMap (f + g)).continuous ((extMap f + extMap g).continuous) <|
         funext fun y ↦ by
-          simp only [Function.comp_apply, ContinuousMap.add_apply, hext, add_apply] }
+          simp only [Function.comp_apply, add_apply, hext] }
 
 /-- Evaluating the Stone--Čech extension `stoneCechContinuousMapRingEquiv Y f` at
 `stoneCechUnit y` recovers `f y`. -/

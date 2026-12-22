@@ -45,6 +45,12 @@ non-vacuity and sharpness witnesses for symmetric two-step conic ADMM (`ProperCo
   `ProperCone.exists_symAdmm_divergent_gamma_two_fin2`,
   `ProperCone.exists_not_isConicAdmmKKT_fin2`,
   `ProperCone.exists_not_isSPD_comp_adjoint_fin2`.
+
+## References
+
+* Heng Yang, Ling Liang, Luca Carlone, Kim-Chuan Toh, *An inexact projected gradient method with
+  rounding and lifting by nonlinear programming for solving rank-one semidefinite relaxation of
+  polynomial optimization*, arXiv:2105.14033 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -429,7 +435,7 @@ theorem tendsto_symAdmmIter_proj_X_sub_X_zero {K : ProperCone ℝ X} {A : X →L
   refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun k ↦ ?_) hsh
   have hinf := K.norm_sub_proj_eq_iInf (K.symAdmmIter A b c σ γ s₀ k).1
   have hbdd : BddBelow (Set.range fun w : ↥(K : Set X) ↦
-      ‖(K.symAdmmIter A b c σ γ s₀ k).1 - w.1‖) := ⟨0, fun _ ⟨_, hw⟩ ↦ hw ▸ norm_nonneg _⟩
+      ‖(K.symAdmmIter A b c σ γ s₀ k).1 - w.val‖) := ⟨0, fun _ ⟨_, hw⟩ ↦ hw ▸ norm_nonneg _⟩
   have hle := hinf ▸ ciInf_le hbdd
     ⟨K.symAdmmShadowXIter A b c σ γ s₀ k, K.symAdmmShadowX_mem A c σ _ _⟩
   rwa [norm_sub_rev, norm_sub_rev (K.symAdmmIter A b c σ γ s₀ k).1] at hle

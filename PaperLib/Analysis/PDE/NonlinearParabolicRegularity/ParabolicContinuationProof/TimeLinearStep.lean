@@ -13,6 +13,7 @@ import PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicLocalization
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Calculus.Gradient
 
 /-!
 # Inductive Time-Difference-Quotient Uniqueness for Parabolic `C^{2, α}` Linear Steps
@@ -149,17 +150,19 @@ private abbrev TlsPack (n : ℕ) := (Fin n → Fin n → ℝ) × (Fin n → ℝ)
 
 private def tlsQ {α : ℝ≥0} {τ₁ : ℝ} (hτ₁ : 0 < τ₁) {m : ℕ}
     (w_seq : Fin (m + 1) → ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ₁)
-    (i : Fin m) (y : EuclideanSpace ℝ (Fin n)) (s : ℝ) : BootJetSpace n :=
-  if i.1 = 0 then bootJetOf (w_seq 0) y (projIcc 0 τ₁ hτ₁.le s)
-  else (0, jet4Of (w_seq ⟨i.1, by omega⟩) y (projIcc 0 τ₁ hτ₁.le s))
+    (i : Fin m) (y : EuclideanSpace ℝ (Fin n)) (s : ℝ) :
+    EuclideanSpace ℝ (Fin n) × BootJet4 n :=
+  if i.val = 0 then bootJetOf (w_seq 0) y (projIcc 0 τ₁ hτ₁.le s)
+  else (0, jet4Of (w_seq ⟨i.val, by omega⟩) y (projIcc 0 τ₁ hτ₁.le s))
 
 private def tlsQ' {α : ℝ≥0} {τ₁ : ℝ} (hτ₁ : 0 < τ₁) {m : ℕ}
     (w_seq : Fin (m + 1) → ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ₁)
-    (i : Fin m) (y : EuclideanSpace ℝ (Fin n)) (s : ℝ) : BootJetSpace n :=
-  (0, jet4Of (w_seq ⟨i.1 + 1, by omega⟩) y (projIcc 0 τ₁ hτ₁.le s))
+    (i : Fin m) (y : EuclideanSpace ℝ (Fin n)) (s : ℝ) :
+    EuclideanSpace ℝ (Fin n) × BootJet4 n :=
+  (0, jet4Of (w_seq ⟨i.val + 1, by omega⟩) y (projIcc 0 τ₁ hτ₁.le s))
 
-private def tlsG {α : ℝ≥0} (F_ext : BootJetSpace n → ℝ) {τ₁ : ℝ} (hτ₁ : 0 < τ₁) {m : ℕ}
-    (hm : 1 ≤ m)
+private def tlsG {α : ℝ≥0} (F_ext : EuclideanSpace ℝ (Fin n) × BootJet4 n → ℝ)
+    {τ₁ : ℝ} (hτ₁ : 0 < τ₁) {m : ℕ} (hm : 1 ≤ m)
     (w_seq : Fin (m + 1) → ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ₁)
     (y : EuclideanSpace ℝ (Fin n)) (s : ℝ) : TlsPack n :=
   let i0 : Fin m := ⟨0, hm⟩
@@ -168,8 +171,8 @@ private def tlsG {α : ℝ≥0} (F_ext : BootJetSpace n → ℝ) {τ₁ : ℝ} (
    fderiv ℝ F_ext (tlsQ hτ₁ w_seq i0 y s) (0, 1, 0, 0),
    ΦStep F_ext m (fun i ↦ tlsQ hτ₁ w_seq i y s))
 
-private def tlsG' {α : ℝ≥0} (F_ext : BootJetSpace n → ℝ) {τ₁ : ℝ} (hτ₁ : 0 < τ₁) {m : ℕ}
-    (hm : 1 ≤ m)
+private def tlsG' {α : ℝ≥0} (F_ext : EuclideanSpace ℝ (Fin n) × BootJet4 n → ℝ)
+    {τ₁ : ℝ} (hτ₁ : 0 < τ₁) {m : ℕ} (hm : 1 ≤ m)
     (w_seq : Fin (m + 1) → ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ₁)
     (y : EuclideanSpace ℝ (Fin n)) (s : ℝ) : TlsPack n :=
   let i0 : Fin m := ⟨0, hm⟩
@@ -233,7 +236,7 @@ private lemma timeLinearStep_res_alg {n : ℕ} (h : ℝ)
 
 private lemma timeLinearStep_hstep_bd {α : ℝ≥0} (hα1 : α ≤ 1)
     {Q : Set (EuclideanSpace ℝ (Fin n))} (hQ : IsSmoothBoundedDomain Q)
-    {F_ext : BootJetSpace n → ℝ} (hF_cd : ContDiff ℝ ∞ F_ext)
+    {F_ext : EuclideanSpace ℝ (Fin n) × BootJet4 n → ℝ} (hF_cd : ContDiff ℝ ∞ F_ext)
     {τ₁ : ℝ} (hτ₁ : 0 < τ₁) {m : ℕ} (hm : 1 ≤ m)
     (w_seq : Fin (m + 1) → ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ₁)
     (w_next : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ₁)
@@ -255,8 +258,8 @@ private lemma timeLinearStep_hstep_bd {α : ℝ≥0} (hα1 : α ≤ 1)
           fderiv ℝ F_ext (bootJetOf (w_seq 0) x t) (0, 1, 0, 0) *
             w_seq (Fin.last m) (slabMk x t)) =
         ΦStep F_ext m (fun i : Fin m ↦
-          if i.1 = 0 then bootJetOf (w_seq 0) x t
-          else (0, jet4Of (w_seq ⟨i.1, by omega⟩) x t)))
+          if i.val = 0 then bootJetOf (w_seq 0) x t
+          else (0, jet4Of (w_seq ⟨i.val, by omega⟩) x t)))
     (hw_init0 : ∀ x ∈ closure Q,
       w_next (slabMk x ⟨0, left_mem_Icc.mpr hτ₁.le⟩) =
         timeDerivL (w_seq (Fin.last m)) (slabMk x ⟨0, left_mem_Icc.mpr hτ₁.le⟩))
@@ -272,11 +275,11 @@ private lemma timeLinearStep_hstep_bd {α : ℝ≥0} (hα1 : α ≤ 1)
               spatialFDerivL w_next (slabMk x t) (EuclideanSpace.single i 1) +
           fderiv ℝ F_ext (bootJetOf (w_seq 0) x t) (0, 1, 0, 0) * w_next (slabMk x t)) =
         ΦStep F_ext (m + 1) (fun i : Fin (m + 1) ↦
-          if i.1 = 0 then bootJetOf (w_seq 0) x t
-          else (0, jet4Of (w_seq ⟨i.1, by omega⟩) x t)))
+          if i.val = 0 then bootJetOf (w_seq 0) x t
+          else (0, jet4Of (w_seq ⟨i.val, by omega⟩) x t)))
     {M₁ M₂ : ℝ} (hM₁ : 0 ≤ M₁) (hM₂ : 0 ≤ M₂)
-    (hF_bd1 : ∀ q : BootJetSpace n, |fderiv ℝ F_ext q (0, 1, 0, 0)| ≤ M₁)
-    (hf2_bd_pt : ∀ q v₁ v₂ : BootJetSpace n,
+    (hF_bd1 : ∀ q : EuclideanSpace ℝ (Fin n) × BootJet4 n, |fderiv ℝ F_ext q (0, 1, 0, 0)| ≤ M₁)
+    (hf2_bd_pt : ∀ q v₁ v₂ : EuclideanSpace ℝ (Fin n) × BootJet4 n,
       |fderiv ℝ (fderiv ℝ F_ext) q v₁ v₂| ≤ M₂ * ‖v₁‖ * ‖v₂‖)
     {x : EuclideanSpace ℝ (Fin n)} (hx : x ∈ closure Q)
     {t₀ τ' : ℝ} (hτ'_pos : 0 < τ') (hτ'_lt : τ' < τ₁) (ht₀_mem : t₀ ∈ Icc 0 τ')
@@ -545,8 +548,8 @@ private lemma timeLinearStep_hstep_bd {α : ℝ≥0} (hα1 : α ≤ 1)
       simp_rw [hgrad_wn, hhess_wn] at hwn_s
       have hφ_next_decomp :
           ΦStep F_ext (m + 1) (fun i : Fin (m + 1) ↦
-            if i.1 = 0 then bootJetOf (w_seq 0) y ⟨s, hs_mem⟩
-            else (0, jet4Of (w_seq ⟨i.1, by omega⟩) y ⟨s, hs_mem⟩)) =
+            if i.val = 0 then bootJetOf (w_seq 0) y ⟨s, hs_mem⟩
+            else (0, jet4Of (w_seq ⟨i.val, by omega⟩) y ⟨s, hs_mem⟩)) =
           (∑ i : Fin n, ∑ j : Fin n,
             a_fn' i j y s * hessianMatrix (fun z ↦ w_m (slabMk z ⟨s, hs_mem⟩)) y i j) +
           (∑ i : Fin n,
@@ -554,28 +557,29 @@ private lemma timeLinearStep_hstep_bd {α : ℝ≥0} (hα1 : α ≤ 1)
           c_fn' y s * w_m (slabMk y ⟨s, hs_mem⟩) + φ_fn' y s := by
         rcases m with _ | m'
         · omega
-        · have hq0_eq : (if (0 : Fin (m' + 2)).1 = 0 then bootJetOf (w_seq 0) y ⟨s, hs_mem⟩
-              else (0, jet4Of (w_seq ⟨(0 : Fin (m' + 2)).1, by omega⟩) y ⟨s, hs_mem⟩)) =
+        · have hq0_eq : (if (0 : Fin (m' + 2)).val = 0 then bootJetOf (w_seq 0) y ⟨s, hs_mem⟩
+              else (0, jet4Of (w_seq ⟨(0 : Fin (m' + 2)).val, by omega⟩) y ⟨s, hs_mem⟩)) =
               q_arg i0 y s := by
             simp only [q_arg, tlsQ, i0, Fin.val_zero, ↓reduceIte, hts_s]
-          have hq1_eq : (if (⟨1, by omega⟩ : Fin (m' + 2)).1 = 0 then
+          have hq1_eq : (if (⟨1, by omega⟩ : Fin (m' + 2)).val = 0 then
                 bootJetOf (w_seq 0) y ⟨s, hs_mem⟩
-              else (0, jet4Of (w_seq ⟨(⟨1, by omega⟩ : Fin (m' + 2)).1, by omega⟩) y
+              else (0, jet4Of (w_seq ⟨(⟨1, by omega⟩ : Fin (m' + 2)).val, by omega⟩) y
                 ⟨s, hs_mem⟩)) = q_arg' i0 y s := by
             simp only [q_arg', tlsQ', i0, hts_s]; rfl
-          have hqm_eq : (if (⟨m' + 1, by omega⟩ : Fin (m' + 2)).1 = 0 then
+          have hqm_eq : (if (⟨m' + 1, by omega⟩ : Fin (m' + 2)).val = 0 then
                 bootJetOf (w_seq 0) y ⟨s, hs_mem⟩
-              else (0, jet4Of (w_seq ⟨(⟨m' + 1, by omega⟩ : Fin (m' + 2)).1, by omega⟩) y
+              else (0, jet4Of (w_seq ⟨(⟨m' + 1, by omega⟩ : Fin (m' + 2)).val, by omega⟩) y
                 ⟨s, hs_mem⟩)) = (0, jet4Of w_m y ⟨s, hs_mem⟩) := rfl
           have hcast_eq : (fun i : Fin (m' + 1) ↦
-              if (⟨i.1, by omega⟩ : Fin (m' + 2)).1 = 0 then bootJetOf (w_seq 0) y ⟨s, hs_mem⟩
-              else (0, jet4Of (w_seq ⟨(⟨i.1, by omega⟩ : Fin (m' + 2)).1, by omega⟩) y
+              if (⟨i.val, by omega⟩ : Fin (m' + 2)).val = 0 then
+                bootJetOf (w_seq 0) y ⟨s, hs_mem⟩
+              else (0, jet4Of (w_seq ⟨(⟨i.val, by omega⟩ : Fin (m' + 2)).val, by omega⟩) y
                 ⟨s, hs_mem⟩)) = fun i : Fin (m' + 1) ↦ q_arg i y s := by
             funext i; simp only [q_arg, tlsQ, hts_s]
           have hsucc_eq : (fun i : Fin (m' + 1) ↦
-              if (⟨i.1 + 1, by omega⟩ : Fin (m' + 2)).1 = 0 then
+              if (⟨i.val + 1, by omega⟩ : Fin (m' + 2)).val = 0 then
                 bootJetOf (w_seq 0) y ⟨s, hs_mem⟩
-              else (0, jet4Of (w_seq ⟨(⟨i.1 + 1, by omega⟩ : Fin (m' + 2)).1, by omega⟩) y
+              else (0, jet4Of (w_seq ⟨(⟨i.val + 1, by omega⟩ : Fin (m' + 2)).val, by omega⟩) y
                 ⟨s, hs_mem⟩)) = fun i : Fin (m' + 1) ↦ q_arg' i y s := by
             funext i; simp only [q_arg', tlsQ', hts_s]; rfl
           have hclm := clm_bootJet_decomp
@@ -688,7 +692,7 @@ private lemma timeLinearStep_hstep_bd {α : ℝ≥0} (hα1 : α ≤ 1)
       have hq1_bd : ‖q_arg' i0 y s‖ ≤ K_w1 := by
         have h1 := norm_jet4Of_le_of_holder (w_seq ⟨1, by omega⟩) y (projIcc 0 τ₁ hτ₁.le s)
         simpa [q_arg', tlsQ', i0, Prod.norm_def, K_w1] using h1
-      have hf2_bd : ∀ v : BootJetSpace n, ‖v‖ ≤ 1 →
+      have hf2_bd : ∀ v : EuclideanSpace ℝ (Fin n) × BootJet4 n, ‖v‖ ≤ 1 →
           |fderiv ℝ (fderiv ℝ F_ext) (q_arg i0 y s) (q_arg' i0 y s) v| ≤ M₂ * K_w1 := fun v hv ↦ by
         calc |fderiv ℝ (fderiv ℝ F_ext) (q_arg i0 y s) (q_arg' i0 y s) v|
             ≤ M₂ * ‖q_arg' i0 y s‖ * ‖v‖ := hf2_bd_pt _ _ _
@@ -872,10 +876,11 @@ identifies `w_next = timeDerivL (w_seq (Fin.last m))` on `closure Q × [0, τ₁
 public theorem timeDerivL_eq_of_linear_step {α : ℝ≥0} (hα₀ : 0 < α) (hα₁ : α ≤ 1)
     {Q V_init : Set (EuclideanSpace ℝ (Fin n))} (hQ : IsSmoothBoundedDomain Q)
     (hcl_V : closure Q ⊆ V_init)
-    {Ω_jet V_jet : Set (BootJetSpace n)} (hΩ : IsOpen Ω_jet)
+    {Ω_jet V_jet : Set (EuclideanSpace ℝ (Fin n) × BootJet4 n)} (hΩ : IsOpen Ω_jet)
     {F : EuclideanSpace ℝ (Fin n) → ℝ → EuclideanSpace ℝ (Fin n) → Matrix (Fin n) (Fin n) ℝ → ℝ}
     (hF_sm : ContDiffOn ℝ ∞ (fun q : _ × _ × _ × _ ↦ F q.1 q.2.1 q.2.2.1 q.2.2.2) Ω_jet)
-    {F_ext : BootJetSpace n → ℝ} (hF_cd : ContDiff ℝ ∞ F_ext) (hF_cs : HasCompactSupport F_ext)
+    {F_ext : EuclideanSpace ℝ (Fin n) × BootJet4 n → ℝ}
+    (hF_cd : ContDiff ℝ ∞ F_ext) (hF_cs : HasCompactSupport F_ext)
     (hV_sub : V_jet ⊆ Ω_jet) (hF_eq : ∀ q ∈ V_jet, F_ext q = F q.1 q.2.1 q.2.2.1 q.2.2.2)
     (hV_open_jet : IsOpen V_jet)
     {u₀ : EuclideanSpace ℝ (Fin n) → ℝ}
@@ -890,7 +895,7 @@ public theorem timeDerivL_eq_of_linear_step {α : ℝ≥0} (hα₀ : 0 < α) (h�
         gradient (fun y ↦ (w_seq 0) (slabMk y t)) x, R))
         (hessianMatrix (fun y ↦ (w_seq 0) (slabMk y t)) x)))
     (hw_init : ∀ j : Fin (m + 1), ∀ x ∈ closure Q,
-      w_seq j (slabMk x ⟨0, left_mem_Icc.mpr hτ₁.le⟩) = uCoeff F u₀ j.1 x)
+      w_seq j (slabMk x ⟨0, left_mem_Icc.mpr hτ₁.le⟩) = uCoeff F u₀ j.val x)
     (hw_succ : ∀ j : Fin m, ∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ₁,
       w_seq j.succ (slabMk x t) = timeDerivL (w_seq j.castSucc) (slabMk x t))
     (hw_m_bc : ∀ x ∈ frontier Q, ∀ t : Icc (0 : ℝ) τ₁,
@@ -907,8 +912,8 @@ public theorem timeDerivL_eq_of_linear_step {α : ℝ≥0} (hα₀ : 0 < α) (h�
           fderiv ℝ F_ext (bootJetOf (w_seq 0) x t) (0, 1, 0, 0) *
             w_seq (Fin.last m) (slabMk x t)) =
         ΦStep F_ext m (fun i : Fin m ↦
-          if i.1 = 0 then bootJetOf (w_seq 0) x t
-          else (0, jet4Of (w_seq ⟨i.1, by omega⟩) x t)))
+          if i.val = 0 then bootJetOf (w_seq 0) x t
+          else (0, jet4Of (w_seq ⟨i.val, by omega⟩) x t)))
     (hw_next_init : ∀ x ∈ closure Q,
       w_next (slabMk x ⟨0, left_mem_Icc.mpr hτ₁.le⟩) = uCoeff F u₀ (m + 1) x)
     (hw_next_bc : ∀ x ∈ frontier Q, ∀ t : Icc (0 : ℝ) τ₁, w_next (slabMk x t) = 0)
@@ -923,8 +928,8 @@ public theorem timeDerivL_eq_of_linear_step {α : ℝ≥0} (hα₀ : 0 < α) (h�
               spatialFDerivL w_next (slabMk x t) (EuclideanSpace.single i 1) +
           fderiv ℝ F_ext (bootJetOf (w_seq 0) x t) (0, 1, 0, 0) * w_next (slabMk x t)) =
         ΦStep F_ext (m + 1) (fun i : Fin (m + 1) ↦
-          if i.1 = 0 then bootJetOf (w_seq 0) x t
-          else (0, jet4Of (w_seq ⟨i.1, by omega⟩) x t))) :
+          if i.val = 0 then bootJetOf (w_seq 0) x t
+          else (0, jet4Of (w_seq ⟨i.val, by omega⟩) x t))) :
     ∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ₁,
       w_next (slabMk x t) = timeDerivL (w_seq (Fin.last m)) (slabMk x t) := by
   obtain ⟨_, M₁, M₂, _, hM₁, hM₂, _, hF_bd1, hF_bd2⟩ := exists_fderiv_global_bounds' hF_cd hF_cs
@@ -935,12 +940,13 @@ public theorem timeDerivL_eq_of_linear_step {α : ℝ≥0} (hα₀ : 0 < α) (h�
         uCoeff F u₀ (m + 1) x := fun x hx ↦ by
     let t0 : Icc (0 : ℝ) τ₁ := ⟨0, left_mem_Icc.mpr hτ₁.le⟩
     have hgrad_hess_j : ∀ j : Fin (m + 1),
-        gradient (fun y ↦ w_seq j (slabMk y t0)) x = gradient (uCoeff F u₀ j.1) x ∧
-        hessianMatrix (fun y ↦ w_seq j (slabMk y t0)) x = hessianMatrix (uCoeff F u₀ j.1) x :=
+        gradient (fun y ↦ w_seq j (slabMk y t0)) x = gradient (uCoeff F u₀ j.val) x ∧
+        hessianMatrix (fun y ↦ w_seq j (slabMk y t0)) x = hessianMatrix (uCoeff F u₀ j.val) x :=
       fun j ↦ by
         have h1 := eqOn_grad_hess_of_eqOn_closure hQ.isOpen
           (fun y _ ↦ (w_seq j |>.contDiff_spatialSlice t0).contDiffAt.of_le (by simp))
-          (fun y hy ↦ (contDiffAt_uCoeff hΩ hF_sm hu₀_sm hmem_Ω j.1 (hcl_V hy)).of_le (by simp))
+          (fun y hy ↦
+            (contDiffAt_uCoeff hΩ hF_sm hu₀_sm hmem_Ω j.val (hcl_V hy)).of_le (by simp))
           (fun y hy ↦ hw_init j y hy)
         exact ⟨h1.1 x hx, h1.2 x hx⟩
     have hFeq_x : F_ext =ᶠ[𝓝 (x, u₀ x, gradient u₀ x, hessianMatrix u₀ x)]
@@ -954,17 +960,17 @@ public theorem timeDerivL_eq_of_linear_step {α : ℝ≥0} (hα₀ : 0 < α) (h�
       rw [bootJetOf_apply, jet4Of_apply, hw_init 0 x hx, (hgrad_hess_j 0).1, (hgrad_hess_j 0).2]
       rfl
     have hvec_eq : (fun i : Fin m ↦
-        if i.1 = 0 then bootJetOf (w_seq 0) x t0
-        else (0, jet4Of (w_seq ⟨i.1, by omega⟩) x t0)) =
-        fun i : Fin m ↦ if i.1 = 0 then (x, u₀ x, gradient u₀ x, hessianMatrix u₀ x)
-          else (0, uCoeff F u₀ i.1 x, gradient (uCoeff F u₀ i.1) x,
-            hessianMatrix (uCoeff F u₀ i.1) x) := by
+        if i.val = 0 then bootJetOf (w_seq 0) x t0
+        else (0, jet4Of (w_seq ⟨i.val, by omega⟩) x t0)) =
+        fun i : Fin m ↦ if i.val = 0 then (x, u₀ x, gradient u₀ x, hessianMatrix u₀ x)
+          else (0, uCoeff F u₀ i.val x, gradient (uCoeff F u₀ i.val) x,
+            hessianMatrix (uCoeff F u₀ i.val) x) := by
       funext i
-      by_cases hi0 : i.1 = 0
+      by_cases hi0 : i.val = 0
       · simp only [hi0, ↓reduceIte, hJ0]
       · simp only [hi0, ↓reduceIte, jet4Of_apply]
-        rw [hw_init ⟨i.1, by omega⟩ x hx, (hgrad_hess_j ⟨i.1, by omega⟩).1,
-          (hgrad_hess_j ⟨i.1, by omega⟩).2]
+        rw [hw_init ⟨i.val, by omega⟩ x hx, (hgrad_hess_j ⟨i.val, by omega⟩).1,
+          (hgrad_hess_j ⟨i.val, by omega⟩).2]
     have hlin_eq : (∑ i : Fin n, ∑ j : Fin n,
           fderiv ℝ F_ext (bootJetOf (w_seq 0) x t0) (0, 0, 0, Matrix.single i j 1) *
             spatialSecondFDerivL (w_seq (Fin.last m)) (slabMk x t0)
@@ -1008,35 +1014,36 @@ public theorem timeDerivL_eq_of_linear_step {α : ℝ≥0} (hα₀ : 0 < α) (h�
   let q_arg := tlsQ hτ₁ w_seq
   let q_arg' := tlsQ' hτ₁ w_seq
   have hq_cont : ∀ i : Fin m, Continuous (uncurry (q_arg i)) := fun i ↦ by
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · have heq : uncurry (q_arg i) = fun p : EuclideanSpace ℝ (Fin n) × ℝ ↦
           (p.1, jet4Of (w_seq 0) p.1 (ts p.2)) := funext fun ⟨y, s⟩ ↦ by
         simp only [uncurry, q_arg, tlsQ, ts, hi0, ↓reduceIte, bootJetOf_apply]
       rw [heq]
       exact continuous_fst.prodMk (continuous_jet4Of_projIcc hτ₁ (w_seq 0))
     · have heq : uncurry (q_arg i) = fun p : EuclideanSpace ℝ (Fin n) × ℝ ↦
-          ((0 : EuclideanSpace ℝ (Fin n)), jet4Of (w_seq ⟨i.1, by omega⟩) p.1 (ts p.2)) :=
+          ((0 : EuclideanSpace ℝ (Fin n)), jet4Of (w_seq ⟨i.val, by omega⟩) p.1 (ts p.2)) :=
         funext fun ⟨y, s⟩ ↦ by
           simp only [uncurry, q_arg, tlsQ, ts, hi0, ↓reduceIte]
       rw [heq]
-      exact continuous_const.prodMk (continuous_jet4Of_projIcc hτ₁ (w_seq ⟨i.1, by omega⟩))
+      exact continuous_const.prodMk (continuous_jet4Of_projIcc hτ₁ (w_seq ⟨i.val, by omega⟩))
   have hq'_cont : ∀ i : Fin m, Continuous (uncurry (q_arg' i)) := fun i ↦ by
     have heq : uncurry (q_arg' i) = fun p : EuclideanSpace ℝ (Fin n) × ℝ ↦
-        ((0 : EuclideanSpace ℝ (Fin n)), jet4Of (w_seq ⟨i.1 + 1, by omega⟩) p.1 (ts p.2)) :=
+        ((0 : EuclideanSpace ℝ (Fin n)), jet4Of (w_seq ⟨i.val + 1, by omega⟩) p.1 (ts p.2)) :=
       funext fun ⟨y, s⟩ ↦ by
         simp only [uncurry, q_arg', tlsQ', ts]
     rw [heq]
-    exact continuous_const.prodMk (continuous_jet4Of_projIcc hτ₁ (w_seq ⟨i.1 + 1, by omega⟩))
-  have h_to_metric : ∀ f : EuclideanSpace ℝ (Fin n) × ℝ → BootJetSpace n,
+    exact continuous_const.prodMk (continuous_jet4Of_projIcc hτ₁ (w_seq ⟨i.val + 1, by omega⟩))
+  have h_to_metric : ∀ f : EuclideanSpace ℝ (Fin n) × ℝ → EuclideanSpace ℝ (Fin n) × BootJet4 n,
       Continuous f →
-      @Continuous (EuclideanSpace ℝ (Fin n) × ℝ) (BootJetSpace n) _
+      @Continuous (EuclideanSpace ℝ (Fin n) × ℝ) (EuclideanSpace ℝ (Fin n) × BootJet4 n) _
         PseudoMetricSpace.toUniformSpace.toTopologicalSpace f := fun f hf ↦ by
     rw [continuous_iff_continuousAt]
     intro p₀
-    change Filter.Tendsto f (𝓝 p₀) (@nhds (BootJetSpace n)
+    change Filter.Tendsto f (𝓝 p₀) (@nhds (EuclideanSpace ℝ (Fin n) × BootJet4 n)
       PseudoMetricSpace.toUniformSpace.toTopologicalSpace (f p₀))
-    rw [@Metric.tendsto_nhds (BootJetSpace n) (EuclideanSpace ℝ (Fin n) × ℝ)
-      (inferInstance : PseudoMetricSpace (BootJetSpace n))]
+    rw [@Metric.tendsto_nhds (EuclideanSpace ℝ (Fin n) × BootJet4 n)
+      (EuclideanSpace ℝ (Fin n) × ℝ)
+      (inferInstance : PseudoMetricSpace (EuclideanSpace ℝ (Fin n) × BootJet4 n))]
     intro ε hε
     have h1 : ∀ᶠ p in 𝓝 p₀, dist (f p).1 (f p₀).1 < ε :=
       (Metric.tendsto_nhds.mp (continuous_fst.comp hf).continuousAt) ε hε
@@ -1059,11 +1066,13 @@ public theorem timeDerivL_eq_of_linear_step {α : ℝ≥0} (hα₀ : 0 < α) (h�
     exact (Matrix.norm_lt_iff hε).mpr fun i j ↦ by
       change |(f p).2.2.2 i j - (f p₀).2.2.2 i j| < ε
       exact hp4 i j
-  have hq_cont_m : ∀ i : Fin m, @Continuous (EuclideanSpace ℝ (Fin n) × ℝ) (BootJetSpace n) _
-      PseudoMetricSpace.toUniformSpace.toTopologicalSpace (uncurry (q_arg i)) := fun i ↦
+  have hq_cont_m : ∀ i : Fin m,
+      @Continuous (EuclideanSpace ℝ (Fin n) × ℝ) (EuclideanSpace ℝ (Fin n) × BootJet4 n) _
+        PseudoMetricSpace.toUniformSpace.toTopologicalSpace (uncurry (q_arg i)) := fun i ↦
     h_to_metric _ (hq_cont i)
-  have hq'_cont_m : ∀ i : Fin m, @Continuous (EuclideanSpace ℝ (Fin n) × ℝ) (BootJetSpace n) _
-      PseudoMetricSpace.toUniformSpace.toTopologicalSpace (uncurry (q_arg' i)) := fun i ↦
+  have hq'_cont_m : ∀ i : Fin m,
+      @Continuous (EuclideanSpace ℝ (Fin n) × ℝ) (EuclideanSpace ℝ (Fin n) × BootJet4 n) _
+        PseudoMetricSpace.toUniformSpace.toTopologicalSpace (uncurry (q_arg' i)) := fun i ↦
     h_to_metric _ (hq'_cont i)
   have hq_deriv : ∀ i : Fin m, ∀ y ∈ closure Q, ∀ s ∈ Icc (0 : ℝ) τ₁,
       HasDerivWithinAt (q_arg i y) (q_arg' i y s) (Icc 0 τ₁) s := fun i y hy s hs ↦ by
@@ -1072,17 +1081,17 @@ public theorem timeDerivL_eq_of_linear_step {α : ℝ≥0} (hα₀ : 0 < α) (h�
         (jet4Of (w_seq i.succ) y ⟨s, hs⟩) (Icc 0 τ₁) s :=
       hasDerivWithinAt_jet4Of_of_timeDerivL_eq hα₀ hQ hτ₁ (hw_succ i) hy s hs
     have hts_s : ts s = ⟨s, hs⟩ := projIcc_of_mem hτ₁.le hs
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · have h0_eq : i.castSucc = 0 := Fin.ext hi0
-      have h1_eq : i.succ = ⟨i.1 + 1, by omega⟩ := rfl
+      have h1_eq : i.succ = ⟨i.val + 1, by omega⟩ := rfl
       have hfn : q_arg i y = fun r ↦ (y, jet4Of (w_seq i.castSucc) y (ts r)) := funext fun r ↦ by
         simp only [q_arg, tlsQ, ts, hi0, ↓reduceIte, h0_eq, bootJetOf_apply]
       have hrhs : q_arg' i y s = (0, jet4Of (w_seq i.succ) y ⟨s, hs⟩) := by
         simp only [q_arg', tlsQ', ts, hts_s, h1_eq]
       rw [hfn, hrhs]
       exact (hasDerivWithinAt_const s (Icc 0 τ₁) y).prodMk hd_jet
-    · have hcast_eq : i.castSucc = ⟨i.1, by omega⟩ := rfl
-      have h1_eq : i.succ = ⟨i.1 + 1, by omega⟩ := rfl
+    · have hcast_eq : i.castSucc = ⟨i.val, by omega⟩ := rfl
+      have h1_eq : i.succ = ⟨i.val + 1, by omega⟩ := rfl
       have hfn : q_arg i y = fun r ↦
           ((0 : EuclideanSpace ℝ (Fin n)), jet4Of (w_seq i.castSucc) y (ts r)) :=
         funext fun r ↦ by
@@ -1098,14 +1107,14 @@ public theorem timeDerivL_eq_of_linear_step {α : ℝ≥0} (hα₀ : 0 < α) (h�
     have ha'_c : Continuous (fun p : EuclideanSpace ℝ (Fin n) × ℝ ↦ (G' p.1 p.2).1) :=
       continuous_pi fun i ↦ continuous_pi fun j ↦
         continuous_fderiv2_eval hF_cd (hq_cont_m i0) (hq'_cont_m i0)
-          ((0, 0, 0, Matrix.single i j (1 : ℝ)) : BootJetSpace n)
+          ((0, 0, 0, Matrix.single i j (1 : ℝ)) : EuclideanSpace ℝ (Fin n) × BootJet4 n)
     have hb'_c : Continuous (fun p : EuclideanSpace ℝ (Fin n) × ℝ ↦ (G' p.1 p.2).2.1) :=
       continuous_pi fun i ↦
         continuous_fderiv2_eval hF_cd (hq_cont_m i0) (hq'_cont_m i0)
-          ((0, 0, EuclideanSpace.single i (1 : ℝ), 0) : BootJetSpace n)
+          ((0, 0, EuclideanSpace.single i (1 : ℝ), 0) : EuclideanSpace ℝ (Fin n) × BootJet4 n)
     have hc'_c : Continuous (fun p : EuclideanSpace ℝ (Fin n) × ℝ ↦ (G' p.1 p.2).2.2.1) :=
       continuous_fderiv2_eval hF_cd (hq_cont_m i0) (hq'_cont_m i0)
-        ((0, (1 : ℝ), 0, 0) : BootJetSpace n)
+        ((0, (1 : ℝ), 0, 0) : EuclideanSpace ℝ (Fin n) × BootJet4 n)
     have hφ'_c : Continuous (fun p : EuclideanSpace ℝ (Fin n) × ℝ ↦ (G' p.1 p.2).2.2.2) :=
       continuous_fderiv_eval_pi (contDiff_ΦStep hF_cd m)
         (fun i ↦ hq_cont_m i) (fun i ↦ hq'_cont_m i)
@@ -1116,25 +1125,27 @@ public theorem timeDerivL_eq_of_linear_step {α : ℝ≥0} (hα₀ : 0 < α) (h�
         (Icc 0 τ₁) s := by
       rw [hasDerivWithinAt_pi]; intro i; rw [hasDerivWithinAt_pi]; intro j
       exact hasDerivWithinAt_fderiv_eval_const hF_cd (hq_deriv i0 y hy s hs)
-        ((0, 0, 0, Matrix.single i j (1 : ℝ)) : BootJetSpace n)
+        ((0, 0, 0, Matrix.single i j (1 : ℝ)) : EuclideanSpace ℝ (Fin n) × BootJet4 n)
     have hb_d : HasDerivWithinAt (fun r i ↦ (G y r).2.1 i) (fun i ↦ (G' y s).2.1 i)
         (Icc 0 τ₁) s := by
       rw [hasDerivWithinAt_pi]; intro i
       exact hasDerivWithinAt_fderiv_eval_const hF_cd (hq_deriv i0 y hy s hs)
-        ((0, 0, EuclideanSpace.single i (1 : ℝ), 0) : BootJetSpace n)
+        ((0, 0, EuclideanSpace.single i (1 : ℝ), 0) : EuclideanSpace ℝ (Fin n) × BootJet4 n)
     have hc_d : HasDerivWithinAt (fun r ↦ (G y r).2.2.1) (G' y s).2.2.1 (Icc 0 τ₁) s :=
       hasDerivWithinAt_fderiv_eval_const hF_cd (hq_deriv i0 y hy s hs)
-        ((0, (1 : ℝ), 0, 0) : BootJetSpace n)
+        ((0, (1 : ℝ), 0, 0) : EuclideanSpace ℝ (Fin n) × BootJet4 n)
     have hφ_d : HasDerivWithinAt (fun r ↦ (G y r).2.2.2) (G' y s).2.2.2 (Icc 0 τ₁) s :=
       ((contDiff_ΦStep hF_cd m).differentiable (by simp) _).hasFDerivAt.comp_hasDerivWithinAt s
         (hasDerivWithinAt_pi.mpr fun i ↦ hq_deriv i y hy s hs)
     exact ha_d.prodMk (hb_d.prodMk (hc_d.prodMk hφ_d))
-  have hF_bd1_pt : ∀ q : BootJetSpace n, |fderiv ℝ F_ext q (0, 1, 0, 0)| ≤ M₁ := fun q ↦ by
-    have h10 : ‖((0, (1 : ℝ), 0, 0) : BootJetSpace n)‖ ≤ 1 := by simp [Prod.norm_def]
+  have hF_bd1_pt : ∀ q : EuclideanSpace ℝ (Fin n) × BootJet4 n,
+      |fderiv ℝ F_ext q (0, 1, 0, 0)| ≤ M₁ := fun q ↦ by
+    have h10 : ‖((0, (1 : ℝ), 0, 0) : EuclideanSpace ℝ (Fin n) × BootJet4 n)‖ ≤ 1 := by
+      simp [Prod.norm_def]
     rw [← Real.norm_eq_abs]
     exact ((fderiv ℝ F_ext q).le_opNorm _).trans
       ((mul_le_mul (hF_bd1 q) h10 (norm_nonneg _) hM₁).trans_eq (mul_one _))
-  have hf2_bd_pt : ∀ q v₁ v₂ : BootJetSpace n,
+  have hf2_bd_pt : ∀ q v₁ v₂ : EuclideanSpace ℝ (Fin n) × BootJet4 n,
       |fderiv ℝ (fderiv ℝ F_ext) q v₁ v₂| ≤ M₂ * ‖v₁‖ * ‖v₂‖ :=
     fderiv2_norm_le hF_bd2
   have hIco : ∀ x ∈ closure Q, ∀ t₀ : ℝ, ∀ ht₀ : t₀ ∈ Ico (0 : ℝ) τ₁,
@@ -1252,17 +1263,17 @@ public theorem timeDerivL_eq_of_linear_step {α : ℝ≥0} (hα₀ : 0 < α) (h�
       le_of_tendsto (hd_lim.sub tendsto_const_nhds).abs h_ev_bd
     linarith
   intro x hx t
-  rcases lt_or_eq_of_le t.2.2 with hlt | heq
-  · exact hIco x hx t.1 ⟨t.2.1, hlt⟩
-  · have hcl : t.1 ∈ closure (Ico (0 : ℝ) τ₁) := by
-      rw [closure_Ico hτ₁.ne]; exact ⟨t.2.1, t.2.2⟩
+  rcases lt_or_eq_of_le t.property.2 with hlt | heq
+  · exact hIco x hx t.val ⟨t.property.1, hlt⟩
+  · have hcl : t.val ∈ closure (Ico (0 : ℝ) τ₁) := by
+      rw [closure_Ico hτ₁.ne]; exact ⟨t.property.1, t.property.2⟩
     have hc1 : ContinuousWithinAt (fun s : ℝ ↦ w_next (slabMk x (projIcc 0 τ₁ hτ₁.le s)))
-        (Ico 0 τ₁) t.1 := by
+        (Ico 0 τ₁) t.val := by
       simpa only [Function.comp_def, id_eq, timeExtension_def] using
         ((continuous_timeExtension hτ₁.le (valueL w_next).continuous).comp
           (continuous_id.prodMk continuous_const)).continuousWithinAt
     have hc2 : ContinuousWithinAt (fun s : ℝ ↦ timeDerivL w_m (slabMk x (projIcc 0 τ₁ hτ₁.le s)))
-        (Ico 0 τ₁) t.1 := by
+        (Ico 0 τ₁) t.val := by
       simpa only [Function.comp_def, id_eq, timeExtension_def] using
         ((continuous_timeExtension hτ₁.le (timeDerivL w_m).continuous).comp
           (continuous_id.prodMk continuous_const)).continuousWithinAt
@@ -1274,10 +1285,10 @@ public theorem timeDerivL_eq_of_linear_step {α : ℝ≥0} (hα₀ : 0 < α) (h�
       have hpr : projIcc 0 τ₁ hτ₁.le s = ⟨s, Ico_subset_Icc_self hs⟩ :=
         projIcc_of_mem hτ₁.le (Ico_subset_Icc_self hs)
       rw [hpr]; exact hIco x hx s hs
-    have hne : (𝓝[Ico 0 τ₁] t.1).NeBot := mem_closure_iff_nhdsWithin_neBot.mp hcl
+    have hne : (𝓝[Ico 0 τ₁] t.val).NeBot := mem_closure_iff_nhdsWithin_neBot.mp hcl
     have hres := tendsto_nhds_unique hc1 (hc2.congr' (eventually_mem_nhdsWithin.mono fun s hs ↦
       (heq_on hs).symm))
-    have hpr_t : projIcc 0 τ₁ hτ₁.le t.1 = t := projIcc_of_mem hτ₁.le t.2
+    have hpr_t : projIcc 0 τ₁ hτ₁.le t.val = t := projIcc_of_mem hτ₁.le t.property
     simpa only [hpr_t] using hres
 
 end LinearTimeQuotient

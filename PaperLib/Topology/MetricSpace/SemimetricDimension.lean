@@ -286,7 +286,7 @@ private lemma boundedBy_extend_apply (P : Set X → Prop) (hP_empty : P ∅)
     · push Not at hP
       obtain ⟨n₀, hn₀⟩ := hP
       have hne₀ : (t n₀).Nonempty := by
-        rw [nonempty_iff_ne_empty]
+        rw [← ne_empty_iff_nonempty]
         intro h_empty
         rw [h_empty] at hn₀
         exact hn₀ hP_empty
@@ -902,7 +902,7 @@ theorem semimetricHausdorffDim_le_semimetricLowerMinkowskiDim (c : X → X → �
       simp [semimetricLowerMinkowskiDim, hcov0]
     rw [hH0, hM0]
     rfl
-  obtain ⟨x₀, hx₀A⟩ := nonempty_iff_ne_empty.mpr hA_empty
+  obtain ⟨x₀, hx₀A⟩ := ne_empty_iff_nonempty.mp hA_empty
   have hcov_pos : ∀ ε : ℝ,
       1 ≤ (semimetricCoveringNumber c A ε).toNat ∨ semimetricCoveringNumber c A ε = ⊤ := by
     intro ε
@@ -981,7 +981,7 @@ theorem semimetricHausdorffDim_le_semimetricLowerMinkowskiDim (c : X → X → �
         let t : ℕ → Set X := fun k ↦ if hk : k < n then U ⟨k, hk⟩ else ∅
         have ht_cov : A ⊆ ⋃ k, t k := fun x hx ↦ by
           obtain ⟨i, hxi⟩ := mem_iUnion.mp (hU_cov hx)
-          exact mem_iUnion.mpr ⟨i.1, by simp [t, i.2, hxi]⟩
+          exact mem_iUnion.mpr ⟨i.val, by simp [t, i.isLt, hxi]⟩
         have ht_diam : ∀ k, semimetricDiam c (t k) ≤ δ := fun k ↦ by
           dsimp [t]; split_ifs with hk
           · exact (hU_diam ⟨k, hk⟩).le.trans

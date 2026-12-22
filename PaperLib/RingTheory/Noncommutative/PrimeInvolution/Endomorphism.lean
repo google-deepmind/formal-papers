@@ -86,6 +86,9 @@ witnesses over `ℂ` and `ZMod 2`:
   ISBN `978-0-8218-1037-8`.
 * T. Y. Lam, *Lectures on Modules and Rings*, Graduate Texts in Mathematics **189**, Springer
   (1999), DOI `10.1007/978-1-4612-0525-8`.
+* Gurninder Singh Sandhu, Geetika Gudwani, Mohammadi El Hamdoui, *Commutativity criteria for
+  prime rings with involution via pairs of endomorphisms*, arXiv:2601.06576 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

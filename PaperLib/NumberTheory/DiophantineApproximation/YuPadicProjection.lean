@@ -7,6 +7,7 @@ module
 
 public import PaperLib.NumberTheory.DiophantineApproximation.YuPadicSlice
 
+import Mathlib.LinearAlgebra.FreeModule.PID
 import PaperLib.LinearAlgebra.IntegralLattice.KorkineZolotarev
 import PaperLib.LinearAlgebra.IntegralLattice.SublatticeProjection
 import PaperLib.NumberTheory.GeometryOfNumbers.OrthogonalityDefect
@@ -106,14 +107,15 @@ private theorem span_embedSub {n : ℕ} {h : Fin n → ℝ} (hh : ∀ j, 0 < h j
     Submodule.span ℝ (embedSub h Λ : Set (EuclideanSpace ℝ (Fin n))) = latSpan h Λ := by
   refine le_antisymm (Submodule.span_le.mpr fun _ ⟨x, hx, hx'⟩ ↦
       hx' ▸ mem_latSpan_of_mem hx) ?_
-  rw [← latSpan_eq_span_basis hh Λ (Module.Free.chooseBasis ℤ Λ)]
+  let b := (Submodule.basisOfPid (Pi.basisFun ℤ (Fin n)) Λ).2
+  rw [← latSpan_eq_span_basis hh Λ b]
   exact Submodule.span_mono (Set.range_subset_iff.mpr fun i ↦
-    Submodule.mem_map_of_mem (Module.Free.chooseBasis ℤ Λ i).2)
+    Submodule.mem_map_of_mem (b i).property)
 
 private theorem sublatticeCovolume_embedSub {n : ℕ} {h : Fin n → ℝ} (hh : ∀ j, 0 < h j)
     (Λ : Submodule ℤ (Fin n → ℤ)) [DiscreteTopology (embedSub h Λ)] :
     PaperLib.ZLattice.sublatticeCovolume (embedSub h Λ) = latCovolume h Λ := by
-  let b := Module.Free.chooseBasis ℤ Λ
+  let b := (Submodule.basisOfPid (Pi.basisFun ℤ (Fin n)) Λ).2
   let b' := b.map (embedEquiv hh Λ)
   have hcoe : (fun i ↦ (b' i : EuclideanSpace ℝ (Fin n))) =
       fun i ↦ weightedEmbed h (b i : Fin n → ℤ) := by
@@ -165,12 +167,12 @@ theorem exists_orth_proj_lattice {n : ℕ} {h : Fin n → ℝ} (hh : ∀ j, 0 < 
     let W₁ := latSpan h Λ₁
     ∃ (projΛ₀ : Λ₀ →ₗ[ℤ] EuclideanSpace ℝ (Fin r'))
       (bPerp : Module.Basis (Fin r') ℝ (EuclideanSpace ℝ (Fin r'))),
-      (∀ x : Λ₀, projΛ₀ x = 0 ↔ x.1 ∈ Λ₁) ∧
+      (∀ x : Λ₀, projΛ₀ x = 0 ↔ x.val ∈ Λ₁) ∧
       (∀ x : Λ₀, ‖projΛ₀ x‖ =
-        ‖weightedEmbed h x.1 - W₁.starProjection (weightedEmbed h x.1)‖) ∧
+        ‖weightedEmbed h x.val - W₁.starProjection (weightedEmbed h x.val)‖) ∧
       (∀ x y : Λ₀, inner ℝ (projΛ₀ x) (projΛ₀ y) =
-        inner ℝ (weightedEmbed h x.1 - W₁.starProjection (weightedEmbed h x.1))
-          (weightedEmbed h y.1 - W₁.starProjection (weightedEmbed h y.1))) ∧
+        inner ℝ (weightedEmbed h x.val - W₁.starProjection (weightedEmbed h x.val))
+          (weightedEmbed h y.val - W₁.starProjection (weightedEmbed h y.val))) ∧
       LinearMap.range projΛ₀ = Submodule.span ℤ (Set.range bPerp) ∧
       ZLattice.covolume (Submodule.span ℤ (Set.range bPerp)) volume =
         latCovolume h Λ₀ / latCovolume h Λ₁ := by
@@ -201,7 +203,7 @@ theorem exists_orth_proj_lattice {n : ℕ} {h : Fin n → ℝ} (hh : ∀ j, 0 < 
       change iso (proj' (embedEquiv hh Λ₀ x)) = 0 ↔ _
       exact iso.map_eq_zero_iff
     rw [h1, hker']
-    change weightedEmbed h x.1 ∈ embedSub h Λ₁ ↔ x.1 ∈ Λ₁
+    change weightedEmbed h x.val ∈ embedSub h Λ₁ ↔ x.val ∈ Λ₁
     exact ⟨fun ⟨y, hy, hyx⟩ ↦ (weightedEmbed_injective hh hyx) ▸ hy, Submodule.mem_map_of_mem⟩
   · intro x
     change ‖iso (proj' (embedEquiv hh Λ₀ x))‖ = _
@@ -262,7 +264,7 @@ theorem exists_kz_basis_of_optimal_sublattice {n : ℕ} {h : Fin n → ℝ} (hh 
           (latSpan h Λ₁).starProjection (weightedEmbed h (v i : Fin n → ℤ))‖ ≤ (r' : ℝ) / A) ∧
       (∀ I : Finset (Fin r'),
         let N : Submodule ℤ (Fin n → ℤ) :=
-          Λ₁ ⊔ Submodule.span ℤ (Set.range fun i : I ↦ (v i.1 : Fin n → ℤ))
+          Λ₁ ⊔ Submodule.span ℤ (Set.range fun i : I ↦ (v i.val : Fin n → ℤ))
         Λ₁ ≤ N ∧ N ≤ Λ₀ ∧
         (∀ x ∈ Λ₀, ∀ m : ℤ, m ≠ 0 → m • x ∈ N → x ∈ N) ∧
         Module.finrank ℤ N = Module.finrank ℤ Λ₁ + I.card ∧
@@ -313,7 +315,7 @@ theorem exists_kz_basis_of_optimal_sublattice {n : ℕ} {h : Fin n → ℝ} (hh 
     fun i ↦ congrArg Subtype.val ((embedEquiv hh Λ₀).apply_symm_apply _)
   refine ⟨v, ?_, ?_, fun I ↦ ?_⟩
   · refine le_antisymm (fun x hx ↦ ?_) (sup_le hle (Submodule.span_le.mpr fun _ ⟨i, hi⟩ ↦
-        hi ▸ (v i).2))
+        hi ▸ (v i).property))
     have hx' : weightedEmbed h x ∈ embedSub h Λ₀ := Submodule.mem_map_of_mem hx
     rw [hspan'] at hx'
     rcases Submodule.mem_sup.mp hx' with ⟨a, ha, b, hb, hab⟩
@@ -321,7 +323,7 @@ theorem exists_kz_basis_of_optimal_sublattice {n : ℕ} {h : Fin n → ℝ} (hh 
     have hb_mem : b ∈ (Submodule.span ℤ (Set.range fun i : Fin r' ↦ (v i : Fin n → ℤ))).map
         (weightedEmbed h) := by
       refine Submodule.span_induction
-        (fun _ ⟨j, hj⟩ ↦ ⟨(v (finCongr hr_eq j)).1,
+        (fun _ ⟨j, hj⟩ ↦ ⟨(v (finCongr hr_eq j)).val,
           Submodule.subset_span ⟨finCongr hr_eq j, rfl⟩,
           by rw [hv_coe]; simpa using hj⟩)
         ⟨0, Submodule.zero_mem _, map_zero _⟩
@@ -339,9 +341,9 @@ theorem exists_kz_basis_of_optimal_sublattice {n : ℕ} {h : Fin n → ℝ} (hh 
   · let I' : Finset (Fin (Module.finrank ℤ (embedSub h Λ₀) - Module.finrank ℤ (embedSub h Λ₁))) :=
       I.map (finCongr hr_eq).symm.toEmbedding
     let N : Submodule ℤ (Fin n → ℤ) :=
-      Λ₁ ⊔ Submodule.span ℤ (Set.range fun i : I ↦ (v i.1 : Fin n → ℤ))
+      Λ₁ ⊔ Submodule.span ℤ (Set.range fun i : I ↦ (v i.val : Fin n → ℤ))
     have hN_map : embedSub h N = embedSub h Λ₁ ⊔
-        Submodule.span ℤ (Set.range fun i : I' ↦ (v' i.1 : EuclideanSpace ℝ (Fin n))) := by
+        Submodule.span ℤ (Set.range fun i : I' ↦ (v' i.val : EuclideanSpace ℝ (Fin n))) := by
       ext z
       constructor
       · rintro ⟨x, hx, rfl⟩
@@ -350,21 +352,21 @@ theorem exists_kz_basis_of_optimal_sublattice {n : ℕ} {h : Fin n → ℝ} (hh 
         refine Submodule.add_mem_sup (Submodule.mem_map_of_mem ha) ?_
         refine Submodule.span_induction
           (fun _ ⟨i, hi⟩ ↦ Submodule.subset_span
-            ⟨⟨(finCongr hr_eq).symm i.1, Finset.mem_map.mpr ⟨i.1, i.2, rfl⟩⟩,
-              by simpa [← hi] using (hv_coe i.1).symm⟩)
+            ⟨⟨(finCongr hr_eq).symm i.val, Finset.mem_map.mpr ⟨i.val, i.property, rfl⟩⟩,
+              by simpa [← hi] using (hv_coe i.val).symm⟩)
           (by rw [map_zero]; exact Submodule.zero_mem _)
           (fun _ _ _ _ h1 h2 ↦ by rw [map_add]; exact Submodule.add_mem _ h1 h2)
           (fun c _ _ h1 ↦ by rw [map_zsmul]; exact Submodule.smul_mem _ c h1) hb
       · intro hz
         rcases Submodule.mem_sup.mp hz with ⟨a, ha, b, hb, rfl⟩
         rcases Submodule.mem_map.mp ha with ⟨a₀, ha₀, rfl⟩
-        have hb' : b ∈ (Submodule.span ℤ (Set.range fun i : I ↦ (v i.1 : Fin n → ℤ))).map
+        have hb' : b ∈ (Submodule.span ℤ (Set.range fun i : I ↦ (v i.val : Fin n → ℤ))).map
             (weightedEmbed h) := by
           refine Submodule.span_induction
             (fun _ ⟨j, hj⟩ ↦ by
-              rcases Finset.mem_map.mp j.2 with ⟨i, hi, hij⟩
-              refine ⟨(v i).1, Submodule.subset_span ⟨⟨i, hi⟩, rfl⟩, ?_⟩
-              have hij' : (finCongr hr_eq).symm i = j.1 := hij
+              rcases Finset.mem_map.mp j.property with ⟨i, hi, hij⟩
+              refine ⟨(v i).val, Submodule.subset_span ⟨⟨i, hi⟩, rfl⟩, ?_⟩
+              have hij' : (finCongr hr_eq).symm i = j.val := hij
               rw [hv_coe, hij']; exact hj)
             ⟨0, Submodule.zero_mem _, map_zero _⟩
             (fun _ _ _ _ ⟨y₁, hy₁, h₁⟩ ⟨y₂, hy₂, h₂⟩ ↦
@@ -376,7 +378,7 @@ theorem exists_kz_basis_of_optimal_sublattice {n : ℕ} {h : Fin n → ℝ} (hh 
     obtain ⟨hΛ₁N', hNΛ₀', hsatN', hrkN', hcovN'⟩ := hN' I'
     rw [← hN_map] at hΛ₁N' hNΛ₀' hsatN' hrkN' hcovN'
     have hΛ₁N : Λ₁ ≤ N := le_sup_left
-    have hNΛ₀ : N ≤ Λ₀ := sup_le hle (Submodule.span_le.mpr fun _ ⟨i, hi⟩ ↦ hi ▸ (v i.1).2)
+    have hNΛ₀ : N ≤ Λ₀ := sup_le hle (Submodule.span_le.mpr fun _ ⟨i, hi⟩ ↦ hi ▸ (v i.val).property)
     have hsatN : ∀ x ∈ Λ₀, ∀ m : ℤ, m ≠ 0 → m • x ∈ N → x ∈ N := fun x hx m hm hmx ↦ by
       have hmx' : m • (⟨weightedEmbed h x, Submodule.mem_map_of_mem hx⟩ : embedSub h Λ₀) ∈
           (embedSub h N).comap (embedSub h Λ₀).subtype := by

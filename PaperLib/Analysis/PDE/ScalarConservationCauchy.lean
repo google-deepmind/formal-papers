@@ -1,16 +1,5 @@
 module
 
-/- Source paper attribution (adapted work):
-   Adapted (AI-generated Lean 4 formalization) from: Fabio Ancona, Mohamed Bentaibi, Francesco
-   Rossi, "On the continuum limit of the Follow-the-Leader model and its stability",
-   arXiv:2403.11526, https://arxiv.org/abs/2403.11526, DOI:
-   https://doi.org/10.3934/dcds.2024132. Original paper copyright (c) 2025 the author(s),
-   licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), provided without
-   warranties (see https://creativecommons.org/licenses/by/4.0/legalcode). Modifications:
-   mathematical statements and proofs translated and formalized in Lean 4; no endorsement by the
-   original authors is implied.
--/
-
 public import PaperLib.Analysis.PDE.ScalarLaxOleinik.KruzkovBridge
 
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
@@ -50,6 +39,12 @@ the initial line $\{t = 0\}$, proved under standard Lean axioms.
   $[a, b]$.
 * `ScalarConservation.isWeakCauchySolution_const`,
   `ScalarConservation.isBoundaryEntropySolution_const`: constant-state solutions.
+
+## References
+
+* Fabio Ancona, Mohamed Bentaibi, Francesco Rossi, *On the continuum limit of the
+  Follow-the-Leader model and its stability*, arXiv:2403.11526 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

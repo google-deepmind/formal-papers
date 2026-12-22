@@ -49,6 +49,12 @@ characteristic $2$:
   `Polynomial.williamsPoly_eval_add_inv`
 * `FiniteField.add_inv_eq_add_inv_iff`, `FiniteField.charTwo_sq_ne_one`,
   `FiniteField.exists_cubic_split_algClosure`
+
+## References
+
+* Kirpa Garg, Sartaj Ul Hasan, Pantelimon Stanica, *The differential properties of certain
+  permutation polynomials over finite fields*, arXiv:2310.20205 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

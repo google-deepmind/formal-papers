@@ -46,6 +46,11 @@ space construction `RKHS.OfKernel`, and concrete radial basis kernels on real in
   `RKHS.isStrictPdKernel_inverseMultiquadric`: the inverse multiquadric kernel as a Laplace scale
   mixture of Gaussian kernels, proved positive semidefinite and strictly positive definite for
   `σ > 0`.
+
+## References
+
+* Thomas de Jong, Siep Weiland, Mircea Lazar, *A Kernelized Operator Approach to Nonlinear
+  Data-Enabled Predictive Control*, arXiv:2501.17500 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -285,8 +290,8 @@ theorem IsStrictPdKernel.prod {k₁ : Z₁ → Z₁ → ℝ} {k₂ : Z₂ → Z�
   have hφ_inj : Function.Injective φ := fun i j hij ↦ by
     apply hz
     apply Prod.ext
-    · exact congrArg (fun p : S₁ × S₂ ↦ p.1.1) hij
-    · exact congrArg (fun p : S₁ × S₂ ↦ p.2.1) hij
+    · exact congrArg (fun p : S₁ × S₂ ↦ p.1.val) hij
+    · exact congrArg (fun p : S₁ × S₂ ↦ p.2.val) hij
   have hsub : gramMatrix (prodKernel k₁ k₂) z =
       (gramMatrix (prodKernel k₁ k₂) (fun p : S₁ × S₂ ↦ (u p.1, x p.2))).submatrix φ φ := by
     ext i j
@@ -329,7 +334,7 @@ theorem IsPsdKernel.posSemidef_toOpKernel {k : Z → Z → ℝ} (hk : IsPsdKerne
       ContinuousLinearMap.adjoint_id, hk.symm x y]
   · let S : Finset Z := vv.support
     let z : S → Z := Subtype.val
-    let c : S → ℝ := fun i ↦ vv i.1
+    let c : S → ℝ := fun i ↦ vv i.val
     have hpsd := (hk.posSemidef_gramMatrix z).dotProduct_mulVec_nonneg c
     have hsum : vv.sum (fun x w ↦ vv.sum fun x' w' ↦ ⟪toOpKernel k x' x w, w'⟫_ℝ) =
         star c ⬝ᵥ gramMatrix k z *ᵥ c := by
@@ -341,7 +346,7 @@ theorem IsPsdKernel.posSemidef_toOpKernel {k : Z → Z → ℝ} (hk : IsPsdKerne
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [← Finset.sum_attach vv.support, Finset.mul_sum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [hk.symm j.1 i.1]
+      rw [hk.symm j.val i.val]
       ring
     rw [RCLike.re_to_real, hsum]
     exact hpsd
@@ -635,8 +640,8 @@ theorem isStrictPdKernel_gaussianKernel {σ : ℝ} (hσ : 0 < σ) :
     exact norm_eq_zero.mp (sq_eq_zero_iff.mp hy)
   let P := {p : Fin T × Fin T // p.1 ≠ p.2}
   obtain ⟨v, hv⟩ := exists_forall_inner_ne_zero (V := W) (I := P)
-    (u := fun p ↦ t p.1.1 - t p.1.2) fun p ↦ by
-      refine sub_ne_zero.mpr fun h ↦ p.2 ?_
+    (u := fun p ↦ t p.val.1 - t p.val.2) fun p ↦ by
+      refine sub_ne_zero.mpr fun h ↦ p.property ?_
       exact hw_inj (smul_right_injective W hs_pos.ne' h)
   let α : Fin T → ℂ := fun i ↦ (⟪v, t i⟫_ℝ : ℂ) * I
   have hα_inj : Function.Injective α := fun i j hij ↦ by

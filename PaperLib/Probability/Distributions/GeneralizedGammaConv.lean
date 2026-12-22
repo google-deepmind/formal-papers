@@ -464,14 +464,14 @@ private lemma isTightMeasureSet_of_tendsto_laplace {σ : ℕ → Measure ℝ≥0
       (hR₀.trans (Metric.closedBall_subset_closedBall (le_max_left _ _))))).trans (hK_le _ rfl)⟩
   choose R_fin _ hR_fin_le using hfin_ball
   let R : ℝ := max t⁻¹ ((Finset.univ.sup' ⟨⟨0, Nat.zero_lt_succ _⟩, Finset.mem_univ _⟩
-    (fun k : Fin (N + 1) ↦ if h : k.1 < N then R_fin ⟨k.1, h⟩ else 1)))
+    (fun k : Fin (N + 1) ↦ if h : k.val < N then R_fin ⟨k.val, h⟩ else 1)))
   have hR_pos : 0 < R := lt_of_lt_of_le (inv_pos.mpr ht_pos) (le_max_left _ _)
   refine ⟨Metric.closedBall (0 : ℝ≥0) R, isCompact_closedBall 0 R, ?_⟩
   rintro _ ⟨n, rfl⟩
   by_cases hn : n < N
   · have hRn_le : R_fin ⟨n, hn⟩ ≤ R := le_trans (by
       simpa [hn] using Finset.le_sup' (f := fun k : Fin (N + 1) ↦
-        if h : k.1 < N then R_fin ⟨k.1, h⟩ else 1)
+        if h : k.val < N then R_fin ⟨k.val, h⟩ else 1)
         (Finset.mem_univ (⟨n, Nat.lt_succ_of_lt hn⟩))) (le_max_right _ _)
     exact (measure_mono (compl_subset_compl.mpr
       (Metric.closedBall_subset_closedBall hRn_le))).trans (hR_fin_le ⟨n, hn⟩)

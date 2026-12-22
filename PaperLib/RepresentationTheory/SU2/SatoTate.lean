@@ -63,6 +63,12 @@ This module establishes:
   `TauCeti.SU2.one_div_two_pi_mul_integral_pow_two_mul_sqrt_four_sub_sq`,
   `TauCeti.SU2.two_div_pi_mul_integral_pow_two_mul_sqrt_one_sub_sq`:
   Catalan Haar trace moments of `SU(2)` and semicircular moments on `[-2, 2]` and `[-1, 1]`.
+
+## References
+
+* Julia Liebert, Federico Castillo, Jean-Philippe Labbé, Tomasz Maciazek, Christian Schilling,
+  *Solving one-body ensemble N-representability problems with spin*, arXiv:2412.01805 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -254,7 +260,7 @@ namespace SU2
 
 private theorem continuous_trace_re :
     Continuous fun g : SU2 ↦ (Matrix.trace (g : Matrix (Fin 2) (Fin 2) ℂ)).re :=
-  Complex.continuous_re.comp (Continuous.matrix_trace continuous_subtype_val)
+  Complex.continuous_re.comp (Continuous.matrix_trace continuous_subtypeVal)
 
 private theorem trace_eq_ofReal_re (g : SU2) :
     Matrix.trace (g : Matrix (Fin 2) (Fin 2) ℂ) =

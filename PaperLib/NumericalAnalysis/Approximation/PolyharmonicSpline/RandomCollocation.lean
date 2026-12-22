@@ -71,6 +71,12 @@ collocation matrices and general random matrices of locally real-analytic functi
 * `RadialBasis.sharpness_dim_one_witness`,
   `RadialBasis.sharpness_singular_line_witness`,
   `RadialBasis.sharpness_singular_discrete_witness`.
+
+## References
+
+* Maryam Mohammadi, Alvise Sommariva, Marco Vianello, *Unisolvence of Kansa collocation for
+  elliptic equations by polyharmonic splines with random fictitious centers*, arXiv:2410.03279
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -30,6 +30,12 @@ subset restrictions of Kolmogorov processes (`IsKolmogorovProcess`, `IsAEKolmogo
   `ProbabilityTheory.IsKolmogorovProcess.restrict`,
   `ProbabilityTheory.IsAEKolmogorovProcess.restrict`: Lipschitz pullbacks and subset restrictions
   of Kolmogorov and a.e. Kolmogorov processes.
+
+## References
+
+* Aurelien Lucchi, Frank Proske, Antonio Orvieto, Francis Bach, Hans Kersting, *On the
+  Theoretical Properties of Noise Correlation in Stochastic Optimization*, arXiv:2209.09162
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -119,15 +125,15 @@ theorem MemHolderLocally.memHolderOn_of_isCompact {r : ℝ≥0} {f : T → E}
   obtain ⟨δ₀, hδ₀, hδ₀K⟩ := lebesgue_number_lemma_of_metric hK
     (c := fun z : t ↦ Metric.ball (z : T) (ρ z)) (fun _ ↦ Metric.isOpen_ball) fun y hy ↦
       let ⟨z, hzt, hyz⟩ := mem_iUnion₂.1 (hcover hy); mem_iUnion.2 ⟨⟨z, hzt⟩, hyz⟩
-  let g : T → ℝ≥0 := fun z ↦ nndist (f z) (f z₀) + L z * (ρ z).toNNReal ^ (r : ℝ)
-  have hbound (u : T) (hu : u ∈ K) : nndist (f u) (f z₀) ≤ ∑ z ∈ t, g z := by
+  let g : T → ℝ≥0 := fun z ↦ nnDist (f z) (f z₀) + L z * (ρ z).toNNReal ^ (r : ℝ)
+  have hbound (u : T) (hu : u ∈ K) : nnDist (f u) (f z₀) ≤ ∑ z ∈ t, g z := by
     obtain ⟨z, hzt, huz⟩ := mem_iUnion₂.1 (hcover hu)
     have hdist : dist (f u) (f z₀) ≤ (g z : ℝ) := by
-      simp only [g, NNReal.coe_add, coe_nndist, NNReal.coe_mul, NNReal.coe_rpow,
+      simp only [g, NNReal.coe_add, NNReal.coe_mul, NNReal.coe_rpow, coe_nnDist,
         Real.coe_toNNReal _ (hρ z (htK z hzt)).le]
       linarith [dist_triangle (f u) (f z) (f z₀),
         (hL z (htK z hzt)).dist_le_mul_rpow_of_mem_ball huz]
-    exact (show nndist (f u) (f z₀) ≤ g z by exact_mod_cast hdist).trans
+    exact (show nnDist (f u) (f z₀) ≤ g z by exact_mod_cast hdist).trans
       (Finset.single_le_sum (f := g) (fun _ _ ↦ zero_le) hzt)
   set D : ℝ≥0 := 2 * ∑ z ∈ t, g z
   refine ⟨(∑ z ∈ t, L z) + D * δ₀.toNNReal ^ (-(r : ℝ)),
@@ -137,8 +143,8 @@ theorem MemHolderLocally.memHolderOn_of_isCompact {r : ℝ≥0} {f : T → E}
     refine ((hL z (htK z hzt)).dist_le (hz (Metric.mem_ball_self hδ₀))
       (hz (Metric.mem_ball'.mpr hxy))).trans ?_
     gcongr; exact_mod_cast Finset.single_le_sum (f := L) (fun _ _ ↦ zero_le) hzt
-  · have hxy : nndist (f x) (f y) ≤ D :=
-      (nndist_comm (f z₀) (f y) ▸ nndist_triangle (f x) (f z₀) (f y)).trans
+  · have hxy : nnDist (f x) (f y) ≤ D :=
+      (nnDist_comm (f z₀) (f y) ▸ nnDist_triangle (f x) (f z₀) (f y)).trans
         ((add_le_add (hbound x hx) (hbound y hy)).trans_eq (two_mul (∑ z ∈ t, g z)).symm)
     exact_mod_cast hxy
 
@@ -226,12 +232,12 @@ private lemma IsAEKolmogorovProcess.comp_isometry {X : T → Ω → E}
 /-- Restricting `IsKolmogorovProcess` to `A : Set T` preserves `(p, q, M)`. -/
 theorem IsKolmogorovProcess.restrict {X : T → Ω → E}
     (hX : IsKolmogorovProcess X P p q M) (A : Set T) :
-    IsKolmogorovProcess (fun s : A ↦ X s) P p q M := hX.comp_isometry isometry_subtype_coe
+    IsKolmogorovProcess (fun s : A ↦ X s) P p q M := hX.comp_isometry isometry_subtypeVal
 
 /-- Restricting `IsAEKolmogorovProcess` to `A : Set T` preserves `(p, q, M)`. -/
 theorem IsAEKolmogorovProcess.restrict {X : T → Ω → E}
     (hX : IsAEKolmogorovProcess X P p q M) (A : Set T) :
-    IsAEKolmogorovProcess (fun s : A ↦ X s) P p q M := hX.comp_isometry isometry_subtype_coe
+    IsAEKolmogorovProcess (fun s : A ↦ X s) P p q M := hX.comp_isometry isometry_subtypeVal
 end KolmogorovRestriction
 
 end ProbabilityTheory

@@ -22,6 +22,7 @@ public import TauCeti.Topology.Algebra.Algebra.Norm
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 public import TauCeti.Topology.Algebra.RestrictedProduct.ContinuousRng
 public import PaperLib.NumberTheory.ClassFieldHecke.FunctionFieldLocal
+import TauCeti.Algebra.GroupWithZero.Range
 
 /-!
 # Semilocal Decomposition, Adele Extensions, and Galois Descent for Function Fields
@@ -81,7 +82,7 @@ valuative uniform space. -/
 private noncomputable def nontriviallyNormedFieldCompletion (P : Place k F) :
     NontriviallyNormedField P.Completion :=
   let _ : Nontrivial (Valued.v : Valuation P.Completion ℤᵐ⁰).valueGroup :=
-    Valuation.nontrivial_valueGroup_of_surjective _ (valuation_surjective_completion P)
+    MonoidWithZeroHom.nontrivial_valueGroup_of_surjective _ (valuation_surjective_completion P)
   let _ : (Valued.v : Valuation P.Completion ℤᵐ⁰).IsRankOneDiscrete :=
     Valuation.IsRankOneDiscrete.mk' _
   let _ : (Valued.v : Valuation P.Completion ℤᵐ⁰).RankOne :=
@@ -150,7 +151,7 @@ theorem isScalarTower_field_completionExtension [Algebra.IsIntegral F L]
 at places `Q` of `L` lying over `P`. -/
 theorem ffWeakApprox_denseRange [FiniteDimensional F L] (P : Place k F) :
     DenseRange fun (x : L) (Q : {Q : Place k L // Q.restrict k F = P}) ↦
-      Q.1.completionEmbedding x := by
+      Q.val.completionEmbedding x := by
   classical
   let _ : Fintype {Q : Place k L // Q.restrict k F = P} := Fintype.ofFinite _
   rw [denseRange_iff_closure_range, Set.eq_univ_iff_forall]
@@ -160,82 +161,83 @@ theorem ffWeakApprox_denseRange [FiniteDimensional F L] (P : Place k F) :
   rw [nhds_pi, Filter.mem_pi'] at hU
   rcases hU with ⟨I, t, ht, htU⟩
   have hbasis : ∀ Q : {Q : Place k L // Q.restrict k F = P},
-      ∃ b : ℤ, ∀ z : Q.1.Completion,
-        z - y Q ∈ Q.1.completionPlace.filtration b → z ∈ t Q := by
+      ∃ b : ℤ, ∀ z : Q.val.Completion,
+        z - y Q ∈ Q.val.completionPlace.filtration b → z ∈ t Q := by
     intro Q
     obtain ⟨γ, hγ⟩ := Valued.mem_nhds.mp (ht Q)
     obtain ⟨n, hn⟩ := WithZero.exists_exp_neg_natCast_lt
       (MonoidWithZeroHom.ValueGroup₀.embedding_unit_ne_zero γ)
     refine ⟨n, fun z hz ↦ hγ ?_⟩
     rw [Set.mem_ofPred_eq, Valuation.restrict_lt_iff_lt_embedding]
-    have hval := Q.1.completionPlace.mem_filtration_iff.mp hz
+    have hval := Q.val.completionPlace.mem_filtration_iff.mp hz
     rw [Place.completionPlace_valuation] at hval
     exact hval.trans_lt hn
   choose b hb using hbasis
   have happrox : ∀ Q : {Q : Place k L // Q.restrict k F = P},
-      ∃ f : L, y Q - Q.1.completionEmbedding f ∈ Q.1.completionPlace.filtration (b Q) :=
-    fun Q ↦ Q.1.exists_sub_completionEmbedding_mem_filtration (y Q) (b Q)
+      ∃ f : L, y Q - Q.val.completionEmbedding f ∈ Q.val.completionPlace.filtration (b Q) :=
+    fun Q ↦ Q.val.exists_sub_completionEmbedding_mem_filtration (y Q) (b Q)
   choose f hf using happrox
   obtain ⟨g, hg⟩ := Place.exists_forall_ord_sub_eq
-    (P := fun Q : {Q : Place k L // Q.restrict k F = P} ↦ Q.1)
+    (P := fun Q : {Q : Place k L // Q.restrict k F = P} ↦ Q.val)
     Subtype.val_injective f b
-  refine ⟨fun Q ↦ Q.1.completionEmbedding g, htU ?_, ⟨g, rfl⟩⟩
+  refine ⟨fun Q ↦ Q.val.completionEmbedding g, htU ?_, ⟨g, rfl⟩⟩
   intro Q _
   refine hb Q _ ?_
-  have h1 : Q.1.completionEmbedding g - Q.1.completionEmbedding (f Q) ∈
-      Q.1.completionPlace.filtration (b Q) := by
+  have h1 : Q.val.completionEmbedding g - Q.val.completionEmbedding (f Q) ∈
+      Q.val.completionPlace.filtration (b Q) := by
     rw [← map_sub, Place.completionEmbedding_mem_filtration_iff]
     by_cases hgf : g - f Q = 0
     · rw [hgf]
-      exact (Q.1.filtration (b Q)).zero_mem
-    · exact (Q.1.mem_filtration_iff_le_ord hgf).mpr (le_of_eq (hg Q).symm)
-  have h2 : Q.1.completionEmbedding (f Q) - y Q ∈ Q.1.completionPlace.filtration (b Q) := by
-    simpa [neg_sub] using (Q.1.completionPlace.filtration (b Q)).neg_mem (hf Q)
-  have hsum := (Q.1.completionPlace.filtration (b Q)).add_mem h1 h2
+      exact (Q.val.filtration (b Q)).zero_mem
+    · exact (Q.val.mem_filtration_iff_le_ord hgf).mpr (le_of_eq (hg Q).symm)
+  have h2 : Q.val.completionEmbedding (f Q) - y Q ∈ Q.val.completionPlace.filtration (b Q) := by
+    simpa [neg_sub] using (Q.val.completionPlace.filtration (b Q)).neg_mem (hf Q)
+  have hsum := (Q.val.completionPlace.filtration (b Q)).add_mem h1 h2
   simpa [sub_add_sub_cancel] using hsum
 
 /-- The semilocal `P.Completion`-algebra map `P.Completion ⊗[F] L → ∏_{Q ∣ P} Q.Completion`. -/
 noncomputable def ffSemilocalHom [Algebra.IsIntegral F L] (P : Place k F) :
-    let _ : ∀ Q : {Q : Place k L // Q.restrict k F = P}, Algebra P.Completion Q.1.Completion :=
-      fun Q ↦ P.completionExtensionAlgebra Q.1 Q.2
+    let _ : ∀ Q : {Q : Place k L // Q.restrict k F = P}, Algebra P.Completion Q.val.Completion :=
+      fun Q ↦ P.completionExtensionAlgebra Q.val Q.property
     P.Completion ⊗[F] L →ₐ[P.Completion]
-      ((Q : {Q : Place k L // Q.restrict k F = P}) → Q.1.Completion) := by
-  let _ : ∀ Q : {Q : Place k L // Q.restrict k F = P}, Algebra P.Completion Q.1.Completion :=
-    fun Q ↦ P.completionExtensionAlgebra Q.1 Q.2
-  let _ : ∀ Q : {Q : Place k L // Q.restrict k F = P}, Algebra F Q.1.Completion :=
-    fun Q ↦ completionBaseAlgebra F Q.1
+      ((Q : {Q : Place k L // Q.restrict k F = P}) → Q.val.Completion) := by
+  let _ : ∀ Q : {Q : Place k L // Q.restrict k F = P}, Algebra P.Completion Q.val.Completion :=
+    fun Q ↦ P.completionExtensionAlgebra Q.val Q.property
+  let _ : ∀ Q : {Q : Place k L // Q.restrict k F = P}, Algebra F Q.val.Completion :=
+    fun Q ↦ completionBaseAlgebra F Q.val
   have _ : ∀ Q : {Q : Place k L // Q.restrict k F = P},
-      IsScalarTower F P.Completion Q.1.Completion :=
-    fun Q ↦ isScalarTower_field_completionExtension P Q.1 Q.2
+      IsScalarTower F P.Completion Q.val.Completion :=
+    fun Q ↦ isScalarTower_field_completionExtension P Q.val Q.property
   have _ : IsScalarTower F P.Completion
-      ((Q : {Q : Place k L // Q.restrict k F = P}) → Q.1.Completion) :=
+      ((Q : {Q : Place k L // Q.restrict k F = P}) → Q.val.Completion) :=
     IsScalarTower.of_algebraMap_eq (R := F) (S := P.Completion)
-      (A := (Q : {Q : Place k L // Q.restrict k F = P}) → Q.1.Completion) fun x ↦
-      funext fun Q ↦ IsScalarTower.algebraMap_apply F P.Completion Q.1.Completion x
+      (A := (Q : {Q : Place k L // Q.restrict k F = P}) → Q.val.Completion) fun x ↦
+      funext fun Q ↦ IsScalarTower.algebraMap_apply F P.Completion Q.val.Completion x
   exact Algebra.TensorProduct.lift (Algebra.ofId _ _)
     (AlgHom.pi fun Q ↦
-      { toRingHom := Q.1.completionEmbedding.toRingHom
-        commutes' := fun x ↦ Q.1.completionEmbedding_apply (algebraMap F L x) })
+      { toRingHom := Q.val.completionEmbedding.toRingHom
+        commutes' := fun x ↦ Q.val.completionEmbedding_apply (algebraMap F L x) })
     fun _ _ ↦ .all _ _
 
 @[simp]
 theorem ffSemilocalHom_tmul [Algebra.IsIntegral F L] (P : Place k F)
     (a : P.Completion) (x : L) (Q : {Q : Place k L // Q.restrict k F = P}) :
-    let _ : ∀ Q' : {Q' : Place k L // Q'.restrict k F = P}, Algebra P.Completion Q'.1.Completion :=
-      fun Q' ↦ P.completionExtensionAlgebra Q'.1 Q'.2
+    let _ : ∀ Q' : {Q' : Place k L // Q'.restrict k F =
+        P}, Algebra P.Completion Q'.val.Completion :=
+      fun Q' ↦ P.completionExtensionAlgebra Q'.val Q'.property
     ffSemilocalHom P (a ⊗ₜ[F] x) Q =
-      P.completionExtension Q.1 Q.2 a * Q.1.completionEmbedding x := by
-  let _ : ∀ Q' : {Q' : Place k L // Q'.restrict k F = P}, Algebra P.Completion Q'.1.Completion :=
-    fun Q' ↦ P.completionExtensionAlgebra Q'.1 Q'.2
-  simp [ffSemilocalHom, P.algebraMap_completionExtensionAlgebra Q.1 Q.2]
+      P.completionExtension Q.val Q.property a * Q.val.completionEmbedding x := by
+  let _ : ∀ Q' : {Q' : Place k L // Q'.restrict k F = P}, Algebra P.Completion Q'.val.Completion :=
+    fun Q' ↦ P.completionExtensionAlgebra Q'.val Q'.property
+  simp [ffSemilocalHom, P.algebraMap_completionExtensionAlgebra Q.val Q.property]
 
 /-- The local degrees above `P` sum to `[L : F]` for any finite extension of function fields. -/
 theorem sum_finrank_completion_eq_finrank [FiniteDimensional F L] (hF : IsFunctionField k F)
     (P : Place k F) :
     let _ : Fintype {Q : Place k L // Q.restrict k F = P} := Fintype.ofFinite _
     ∑ Q : {Q : Place k L // Q.restrict k F = P},
-      (let _ := P.completionExtensionAlgebra Q.1 Q.2
-       Module.finrank P.Completion Q.1.Completion) = Module.finrank F L := by
+      (let _ := P.completionExtensionAlgebra Q.val Q.property
+       Module.finrank P.Completion Q.val.Completion) = Module.finrank F L := by
   classical
   let _ : Fintype {Q : Place k L // Q.restrict k F = P} := Fintype.ofFinite _
   let hfin := Place.finite_setOf_restrict_eq (k' := k) (F' := L) k F P
@@ -245,26 +247,26 @@ theorem sum_finrank_completion_eq_finrank [FiniteDimensional F L] (hF : IsFuncti
   let e : {Q : Place k L // Q.restrict k F = P} ≃ hfin.toFinset :=
     Equiv.subtypeEquivRight fun Q ↦ hfin.mem_toFinset.symm
   let g : Place k L → ℕ := fun Q ↦ Place.ramificationIdx F Q * Place.relativeDegree k F Q
-  refine (Fintype.sum_equiv e _ (fun Q ↦ g Q.1) fun Q ↦ ?_).trans
+  refine (Fintype.sum_equiv e _ (fun Q ↦ g Q.val) fun Q ↦ ?_).trans
     (Finset.sum_coe_sort hfin.toFinset g)
-  exact P.finrank_completion Q.1 Q.2
+  exact P.finrank_completion Q.val Q.property
 
 /-- The semilocal map is surjective: its image is a finite-dimensional (hence closed)
 `P.Completion`-subspace containing the dense diagonal image of `L`. -/
 theorem ffSemilocalHom_surjective [FiniteDimensional F L] (P : Place k F) :
-    let _ : ∀ Q : {Q : Place k L // Q.restrict k F = P}, Algebra P.Completion Q.1.Completion :=
-      fun Q ↦ P.completionExtensionAlgebra Q.1 Q.2
+    let _ : ∀ Q : {Q : Place k L // Q.restrict k F = P}, Algebra P.Completion Q.val.Completion :=
+      fun Q ↦ P.completionExtensionAlgebra Q.val Q.property
     Function.Surjective (ffSemilocalHom (L := L) P) := by
-  let _ : ∀ Q : {Q : Place k L // Q.restrict k F = P}, Algebra P.Completion Q.1.Completion :=
-    fun Q ↦ P.completionExtensionAlgebra Q.1 Q.2
+  let _ : ∀ Q : {Q : Place k L // Q.restrict k F = P}, Algebra P.Completion Q.val.Completion :=
+    fun Q ↦ P.completionExtensionAlgebra Q.val Q.property
   dsimp only
   let _ : NontriviallyNormedField P.Completion := nontriviallyNormedFieldCompletion P
   have _ : ∀ Q : {Q : Place k L // Q.restrict k F = P},
-      ContinuousSMul P.Completion Q.1.Completion :=
-    fun Q ↦ continuousSMul_completionExtension P Q.1 Q.2
+      ContinuousSMul P.Completion Q.val.Completion :=
+    fun Q ↦ continuousSMul_completionExtension P Q.val Q.property
   let s := LinearMap.range (ffSemilocalHom (L := L) P).toLinearMap
   have hs : Set.range (fun (x : L) (Q : {Q : Place k L // Q.restrict k F = P}) ↦
-      Q.1.completionEmbedding x) ⊆ (s : Set _) := by
+      Q.val.completionEmbedding x) ⊆ (s : Set _) := by
     rintro _ ⟨x, rfl⟩
     refine ⟨1 ⊗ₜ[F] x, funext fun Q ↦ ?_⟩
     simp [ffSemilocalHom_tmul]
@@ -275,18 +277,18 @@ theorem ffSemilocalHom_surjective [FiniteDimensional F L] (P : Place k F) :
 /-- The semilocal map is injective by comparison of `P.Completion`-dimensions. -/
 theorem ffSemilocalHom_injective [FiniteDimensional F L] (hF : IsFunctionField k F)
     (P : Place k F) :
-    let _ : ∀ Q : {Q : Place k L // Q.restrict k F = P}, Algebra P.Completion Q.1.Completion :=
-      fun Q ↦ P.completionExtensionAlgebra Q.1 Q.2
+    let _ : ∀ Q : {Q : Place k L // Q.restrict k F = P}, Algebra P.Completion Q.val.Completion :=
+      fun Q ↦ P.completionExtensionAlgebra Q.val Q.property
     Function.Injective (ffSemilocalHom (L := L) P) := by
   let _ : Fintype {Q : Place k L // Q.restrict k F = P} := Fintype.ofFinite _
-  let _ : ∀ Q : {Q : Place k L // Q.restrict k F = P}, Algebra P.Completion Q.1.Completion :=
-    fun Q ↦ P.completionExtensionAlgebra Q.1 Q.2
+  let _ : ∀ Q : {Q : Place k L // Q.restrict k F = P}, Algebra P.Completion Q.val.Completion :=
+    fun Q ↦ P.completionExtensionAlgebra Q.val Q.property
   have _ : ∀ Q : {Q : Place k L // Q.restrict k F = P},
-      FiniteDimensional P.Completion Q.1.Completion :=
-    fun Q ↦ P.finiteDimensional_completion Q.1 Q.2
+      FiniteDimensional P.Completion Q.val.Completion :=
+    fun Q ↦ P.finiteDimensional_completion Q.val Q.property
   have hdim : Module.finrank P.Completion (P.Completion ⊗[F] L) =
       Module.finrank P.Completion
-        ((Q : {Q : Place k L // Q.restrict k F = P}) → Q.1.Completion) := by
+        ((Q : {Q : Place k L // Q.restrict k F = P}) → Q.val.Completion) := by
     rw [Module.finrank_pi_fintype, Module.finrank_baseChange,
       sum_finrank_completion_eq_finrank hF P]
   exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim
@@ -296,12 +298,12 @@ theorem ffSemilocalHom_injective [FiniteDimensional F L] (hF : IsFunctionField k
 for any finite extension of function fields. -/
 noncomputable def ffSemilocalEquiv [FiniteDimensional F L] (hF : IsFunctionField k F)
     (P : Place k F) :
-    let _ : ∀ Q : {Q : Place k L // Q.restrict k F = P}, Algebra P.Completion Q.1.Completion :=
-      fun Q ↦ P.completionExtensionAlgebra Q.1 Q.2
+    let _ : ∀ Q : {Q : Place k L // Q.restrict k F = P}, Algebra P.Completion Q.val.Completion :=
+      fun Q ↦ P.completionExtensionAlgebra Q.val Q.property
     P.Completion ⊗[F] L ≃ₐ[P.Completion]
-      ((Q : {Q : Place k L // Q.restrict k F = P}) → Q.1.Completion) := by
-  let _ : ∀ Q : {Q : Place k L // Q.restrict k F = P}, Algebra P.Completion Q.1.Completion :=
-    fun Q ↦ P.completionExtensionAlgebra Q.1 Q.2
+      ((Q : {Q : Place k L // Q.restrict k F = P}) → Q.val.Completion) := by
+  let _ : ∀ Q : {Q : Place k L // Q.restrict k F = P}, Algebra P.Completion Q.val.Completion :=
+    fun Q ↦ P.completionExtensionAlgebra Q.val Q.property
   exact AlgEquiv.ofBijective (ffSemilocalHom (L := L) P)
     (show Function.Bijective (ffSemilocalHom (L := L) P) from
       ⟨ffSemilocalHom_injective hF P, ffSemilocalHom_surjective P⟩)
@@ -310,23 +312,25 @@ noncomputable def ffSemilocalEquiv [FiniteDimensional F L] (hF : IsFunctionField
 theorem ffSemilocalEquiv_tmul [FiniteDimensional F L] (hF : IsFunctionField k F)
     (P : Place k F) (a : P.Completion) (x : L)
     (Q : {Q : Place k L // Q.restrict k F = P}) :
-    let _ : ∀ Q' : {Q' : Place k L // Q'.restrict k F = P}, Algebra P.Completion Q'.1.Completion :=
-      fun Q' ↦ P.completionExtensionAlgebra Q'.1 Q'.2
+    let _ : ∀ Q' : {Q' : Place k L // Q'.restrict k F =
+        P}, Algebra P.Completion Q'.val.Completion :=
+      fun Q' ↦ P.completionExtensionAlgebra Q'.val Q'.property
     ffSemilocalEquiv (L := L) hF P (a ⊗ₜ[F] x) Q =
-      P.completionExtension Q.1 Q.2 a * Q.1.completionEmbedding x := by
-  let _ : ∀ Q' : {Q' : Place k L // Q'.restrict k F = P}, Algebra P.Completion Q'.1.Completion :=
-    fun Q' ↦ P.completionExtensionAlgebra Q'.1 Q'.2
+      P.completionExtension Q.val Q.property a * Q.val.completionEmbedding x := by
+  let _ : ∀ Q' : {Q' : Place k L // Q'.restrict k F = P}, Algebra P.Completion Q'.val.Completion :=
+    fun Q' ↦ P.completionExtensionAlgebra Q'.val Q'.property
   rw [ffSemilocalEquiv, AlgEquiv.ofBijective_apply]
   exact ffSemilocalHom_tmul P a x Q
 
 @[simp]
 theorem ffSemilocalEquiv_symm_completionEmbedding [FiniteDimensional F L]
     (hF : IsFunctionField k F) (P : Place k F) (x : L) :
-    let _ : ∀ Q' : {Q' : Place k L // Q'.restrict k F = P}, Algebra P.Completion Q'.1.Completion :=
-      fun Q' ↦ P.completionExtensionAlgebra Q'.1 Q'.2
-    (ffSemilocalEquiv (L := L) hF P).symm (fun Q ↦ Q.1.completionEmbedding x) = 1 ⊗ₜ[F] x := by
-  let _ : ∀ Q' : {Q' : Place k L // Q'.restrict k F = P}, Algebra P.Completion Q'.1.Completion :=
-    fun Q' ↦ P.completionExtensionAlgebra Q'.1 Q'.2
+    let _ : ∀ Q' : {Q' : Place k L // Q'.restrict k F =
+        P}, Algebra P.Completion Q'.val.Completion :=
+      fun Q' ↦ P.completionExtensionAlgebra Q'.val Q'.property
+    (ffSemilocalEquiv (L := L) hF P).symm (fun Q ↦ Q.val.completionEmbedding x) = 1 ⊗ₜ[F] x := by
+  let _ : ∀ Q' : {Q' : Place k L // Q'.restrict k F = P}, Algebra P.Completion Q'.val.Completion :=
+    fun Q' ↦ P.completionExtensionAlgebra Q'.val Q'.property
   apply (ffSemilocalEquiv (L := L) hF P).symm_apply_eq.mpr
   funext Q
   rw [ffSemilocalEquiv_tmul, map_one, one_mul]
@@ -338,14 +342,14 @@ theorem ffAlgebraMap_norm_eq_prod_norm [FiniteDimensional F L] (hF : IsFunctionF
     let _ : Fintype {Q : Place k L // Q.restrict k F = P} := Fintype.ofFinite _
     P.completionEmbedding (Algebra.norm F x) =
       ∏ Q : {Q : Place k L // Q.restrict k F = P},
-        (let _ := P.completionExtensionAlgebra Q.1 Q.2
-         Algebra.norm P.Completion (Q.1.completionEmbedding x)) := by
+        (let _ := P.completionExtensionAlgebra Q.val Q.property
+         Algebra.norm P.Completion (Q.val.completionEmbedding x)) := by
   let _ : Fintype {Q : Place k L // Q.restrict k F = P} := Fintype.ofFinite _
-  let _ : ∀ Q : {Q : Place k L // Q.restrict k F = P}, Algebra P.Completion Q.1.Completion :=
-    fun Q ↦ P.completionExtensionAlgebra Q.1 Q.2
+  let _ : ∀ Q : {Q : Place k L // Q.restrict k F = P}, Algebra P.Completion Q.val.Completion :=
+    fun Q ↦ P.completionExtensionAlgebra Q.val Q.property
   have _ : ∀ Q : {Q : Place k L // Q.restrict k F = P},
-      FiniteDimensional P.Completion Q.1.Completion :=
-    fun Q ↦ P.finiteDimensional_completion Q.1 Q.2
+      FiniteDimensional P.Completion Q.val.Completion :=
+    fun Q ↦ P.finiteDimensional_completion Q.val Q.property
   calc P.completionEmbedding (Algebra.norm F x)
       = Algebra.norm P.Completion ((1 : P.Completion) ⊗ₜ[F] x) := by
         rw [Algebra.norm_baseChange_tmul (A := P.Completion) (B := L) x,
@@ -358,7 +362,7 @@ theorem ffAlgebraMap_norm_eq_prod_norm [FiniteDimensional F L] (hF : IsFunctionF
             (ffSemilocalEquiv (L := L) hF P ((1 : P.Completion) ⊗ₜ[F] x) Q) :=
         Algebra.norm_pi _
     _ = ∏ Q : {Q : Place k L // Q.restrict k F = P},
-          Algebra.norm P.Completion (Q.1.completionEmbedding x) := by
+          Algebra.norm P.Completion (Q.val.completionEmbedding x) := by
         refine Finset.prod_congr rfl fun Q _ ↦ ?_
         rw [ffSemilocalEquiv_tmul, map_one, one_mul]
 
@@ -427,7 +431,7 @@ noncomputable def ffAdeleExtension [FiniteDimensional F L] :
   toFun a := ⟨fun Q ↦ (Q.restrict k F).completionExtension Q rfl (a (Q.restrict k F)), by
     rw [Filter.eventually_cofinite]
     have hS : {P : Place k F | a P ∉ P.completionPlace.integers}.Finite :=
-      Filter.eventually_cofinite.mp a.2
+      Filter.eventually_cofinite.mp a.property
     refine (hS.biUnion fun P _ ↦ Place.finite_setOf_restrict_eq (k' := k) (F' := L) k F P).subset
       fun Q hQ ↦ ?_
     rw [Set.mem_iUnion₂]
@@ -496,7 +500,7 @@ theorem continuous_ffAdeleExtension [FiniteDimensional F L] :
   refine (TauCeti.continuous_restrictedProduct_iff_of_forall_mem hT ?_).mpr ?_
   · intro x Q hQ
     exact Place.completionExtension_mem_integers _ Q rfl
-      (Filter.eventually_principal.mp x.2 (Q.restrict k F) hQ)
+      (Filter.eventually_principal.mp x.property (Q.restrict k F) hQ)
   · refine continuous_pi fun Q ↦ ?_
     exact ((Q.restrict k F).continuous_completionExtension Q rfl).comp
       (RestrictedProduct.continuous_eval (Q.restrict k F))
@@ -567,7 +571,7 @@ noncomputable def ffAdeleEquivHom (e : E ≃ₐ[k] E') :
     ⟨fun Q ↦ Place.completionCongr (Q.map e.symm) Q e (fun x ↦ by simp) (a (Q.map e.symm)), by
       rw [Filter.eventually_cofinite]
       have hS : {P : Place k E | a P ∉ P.completionPlace.integers}.Finite :=
-        Filter.eventually_cofinite.mp a.2
+        Filter.eventually_cofinite.mp a.property
       refine (hS.image (Place.map e)).subset fun Q hQ ↦ ?_
       refine ⟨Q.map e.symm, ?_, Place.map_map_symm e Q⟩
       intro hmem
@@ -664,7 +668,7 @@ theorem continuous_ffAdeleEquiv (e : E ≃ₐ[k] E') : Continuous (ffAdeleEquiv 
   refine (TauCeti.continuous_restrictedProduct_iff_of_forall_mem hT ?_).mpr ?_
   · intro x Q hQ
     exact (Place.completionCongr_mem_integers_iff (P := Q.map e.symm) (Q := Q)
-      (σ := e) (fun x ↦ by simp)).mpr (Filter.eventually_principal.mp x.2 (Q.map e.symm) hQ)
+      (σ := e) (fun x ↦ by simp)).mpr (Filter.eventually_principal.mp x.property (Q.map e.symm) hQ)
   · refine continuous_pi fun Q ↦ ?_
     exact (Place.continuous_completionCongr (P := Q.map e.symm) (Q := Q)
       (σ := e) (fun x ↦ by simp)).comp (RestrictedProduct.continuous_eval (Q.map e.symm))
@@ -731,10 +735,10 @@ noncomputable def ffIdeleGaloisAction :
     (L ≃ₐ[F] L) →* MulAut (FunctionFieldIdeleGroup k L) where
   toFun σ := ffIdeleEquiv k (σ.restrictScalars k)
   map_one' := MulEquiv.ext fun x ↦ Units.ext <|
-    congrArg (fun f : FunctionFieldAdeleRing k L ≃+* FunctionFieldAdeleRing k L ↦ f x.1)
+    congrArg (fun f : FunctionFieldAdeleRing k L ≃+* FunctionFieldAdeleRing k L ↦ f x.val)
       (ffAdeleGaloisAction k F L).map_one
   map_mul' σ τ := MulEquiv.ext fun x ↦ Units.ext <|
-    congrArg (fun f : FunctionFieldAdeleRing k L ≃+* FunctionFieldAdeleRing k L ↦ f x.1)
+    congrArg (fun f : FunctionFieldAdeleRing k L ≃+* FunctionFieldAdeleRing k L ↦ f x.val)
       ((ffAdeleGaloisAction k F L).map_mul σ τ)
 
 variable {k F L} in
@@ -795,7 +799,7 @@ theorem mem_range_ffIdeleExtension_iff [FiniteDimensional F L] [IsGalois F L]
         obtain ⟨g, rfl⟩ := completionDecompositionHom_surjective P (Q P) (hQ P) τ
         have hstab : (g : L ≃ₐ[F] L) • Q P = Q P := by
           rw [← MulAction.mem_stabilizer_iff, Place.stabilizer_eq_decompositionSubgroup]
-          exact g.2
+          exact g.property
         have hsymm : (Q P).map ((g : L ≃ₐ[F] L).restrictScalars k).symm = Q P := by
           have h1 : ((g : L ≃ₐ[F] L) • Q P).map ((g : L ≃ₐ[F] L).restrictScalars k).symm = Q P :=
             Place.map_symm_map ((g : L ≃ₐ[F] L).restrictScalars k) (Q P)
@@ -823,37 +827,37 @@ theorem mem_range_ffIdeleExtension_iff [FiniteDimensional F L] [IsGalois F L]
       rw [IsGalois.fixedField_top, IntermediateField.mem_bot] at hmem
       rcases hmem with ⟨y, hy⟩
       exact ⟨y, by rwa [P.algebraMap_completionExtensionAlgebra (Q P) (hQ P)] at hy⟩
-    have hinv_a : ∀ σ : L ≃ₐ[F] L, ffAdeleGaloisAction k F L σ a.1 = a.1 :=
+    have hinv_a : ∀ σ : L ≃ₐ[F] L, ffAdeleGaloisAction k F L σ a.val = a.val :=
       fun σ ↦ congrArg Units.val (hinv σ)
-    have hinv_ainv : ∀ σ : L ≃ₐ[F] L, ffAdeleGaloisAction k F L σ (a⁻¹).1 = (a⁻¹).1 := by
+    have hinv_ainv : ∀ σ : L ≃ₐ[F] L, ffAdeleGaloisAction k F L σ (a⁻¹).val = (a⁻¹).val := by
       intro σ
       have h1 : ffIdeleGaloisAction k F L σ a⁻¹ = a⁻¹ := by
         rw [map_inv, hinv σ]
       exact congrArg Units.val h1
-    choose b hb using hex_coord a.1 hinv_a
-    choose c hc using hex_coord (a⁻¹).1 hinv_ainv
+    choose b hb using hex_coord a.val hinv_a
+    choose c hc using hex_coord (a⁻¹).val hinv_ainv
     have hQ_inj : Function.Injective Q := fun P₁ P₂ h ↦ by rw [← hQ P₁, h, hQ P₂]
     have hb_mem : ∀ᶠ P in Filter.cofinite, b P ∈ P.completionPlace.integers := by
       rw [Filter.eventually_cofinite]
-      have hfin : {R : Place k L | a.1 R ∉ R.completionPlace.integers}.Finite :=
-        Filter.eventually_cofinite.mp a.1.2
+      have hfin : {R : Place k L | a.val R ∉ R.completionPlace.integers}.Finite :=
+        Filter.eventually_cofinite.mp a.val.property
       refine (hfin.preimage hQ_inj.injOn).subset fun P hP ↦ ?_
       intro hmem
       apply hP
       rw [Place.mem_integers_iff, Place.completionPlace_valuation]
-      have hv : Valued.v (a.1 (Q P)) ≤ 1 := by
+      have hv : Valued.v (a.val (Q P)) ≤ 1 := by
         simpa [Place.mem_integers_iff, Place.completionPlace_valuation] using hmem
       rw [← hb P, Place.valuation_completionExtension] at hv
       exact (pow_le_one_iff (Place.ramificationIdx_pos F (Q P)).ne').mp hv
     have hc_mem : ∀ᶠ P in Filter.cofinite, c P ∈ P.completionPlace.integers := by
       rw [Filter.eventually_cofinite]
-      have hfin : {R : Place k L | (a⁻¹).1 R ∉ R.completionPlace.integers}.Finite :=
-        Filter.eventually_cofinite.mp (a⁻¹).1.2
+      have hfin : {R : Place k L | (a⁻¹).val R ∉ R.completionPlace.integers}.Finite :=
+        Filter.eventually_cofinite.mp (a⁻¹).val.property
       refine (hfin.preimage hQ_inj.injOn).subset fun P hP ↦ ?_
       intro hmem
       apply hP
       rw [Place.mem_integers_iff, Place.completionPlace_valuation]
-      have hv : Valued.v ((a⁻¹).1 (Q P)) ≤ 1 := by
+      have hv : Valued.v ((a⁻¹).val (Q P)) ≤ 1 := by
         simpa [Place.mem_integers_iff, Place.completionPlace_valuation] using hmem
       rw [← hc P, Place.valuation_completionExtension] at hv
       exact (pow_le_one_iff (Place.ramificationIdx_pos F (Q P)).ne').mp hv
@@ -870,7 +874,7 @@ theorem mem_range_ffIdeleExtension_iff [FiniteDimensional F L] [IsGalois F L]
     let u : FunctionFieldIdeleGroup k F := ⟨bAd, cAd, hbc, mul_comm bAd cAd ▸ hbc⟩
     refine ⟨u, Units.ext ?_⟩
     ext R
-    change (ffAdeleExtension k F L bAd) R = a.1 R
+    change (ffAdeleExtension k F L bAd) R = a.val R
     rw [ffAdeleExtension_apply]
     set P := R.restrict k F
     obtain ⟨σ, hσ⟩ := Place.exists_smul_eq_of_restrict_eq (F := F) (P := Q P) (Q := R) (hQ P)
@@ -891,10 +895,10 @@ theorem mem_range_ffIdeleExtension_iff [FiniteDimensional F L] [IsGalois F L]
     have heval := congrArg (fun z : FunctionFieldAdeleRing k L ↦ z R) (hinv_a σ)
     simp only [ffAdeleGaloisAction, MonoidHom.coe_mk, OneHom.coe_mk, ffAdeleEquiv_apply] at heval
     have htr : Place.completionCongr (R.map (σ.restrictScalars k).symm) R (σ.restrictScalars k)
-        (fun x ↦ by simp) (a.1 (R.map (σ.restrictScalars k).symm)) =
-        Place.completionCongr (Q P) R (σ.restrictScalars k) hvalR (a.1 (Q P)) :=
+        (fun x ↦ by simp) (a.val (R.map (σ.restrictScalars k).symm)) =
+        Place.completionCongr (Q P) R (σ.restrictScalars k) hvalR (a.val (Q P)) :=
       completionCongr_congr_left hRmap R (σ.restrictScalars k)
-        (fun x ↦ by simp) hvalR a.1
+        (fun x ↦ by simp) hvalR a.val
     rw [htr, ← hb P] at heval
     exact (RingHom.congr_fun hcomp (b P)).symm.trans heval
 

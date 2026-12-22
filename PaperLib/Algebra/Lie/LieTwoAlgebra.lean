@@ -61,6 +61,11 @@ classification by Chevalley--Eilenberg 3-cocycles, and concrete `[Nontrivial R]`
   `LieAlgebra.endLieTwo_fst_adjointRep_f1_ne_zero`, `LieAlgebra.not_isStrict_heisenbergSkeletal`,
   `LieAlgebra.heisenbergSkeletal_l20_ne_zero`,
   `LieAlgebra.heisenbergSkeletal_adjointRep_f2_ne_zero`.
+
+## References
+
+* Jun Jiang, Yunhe Sheng, *Representations and cohomologies of relative Rota-Baxter Lie algebras
+  and applications*, arXiv:2108.08294 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -500,18 +505,18 @@ def ofThreeCocycle
   l21 := LinearMap.mk₂ R (fun (x : g0) (α : g1) ↦ ⁅x, α⁆)
     (fun _ _ _ ↦ add_lie _ _ _) (fun _ _ _ ↦ smul_lie _ _ _)
     (fun _ _ _ ↦ lie_add _ _ _) (fun _ _ _ ↦ lie_smul _ _ _)
-  l3 := ω.1
+  l3 := ω.val
   d_l21 _ _ := (lie_zero _).symm
   l21_d_skew _ _ := by simp
   d_l3 x y z := by simpa using (lie_jacobi (x := x) (y := y) (z := z)).symm
   l3_d x y α := by
-    have h0 : ω.1 ![x, y, (0 : g0)] = 0 := ω.1.map_coord_zero 2 (by simp)
-    change ω.1 ![x, y, (0 : g0)] = ⁅x, ⁅y, α⁆⁆ - ⁅y, ⁅x, α⁆⁆ - ⁅⁅x, y⁆, α⁆
+    have h0 : ω.val ![x, y, (0 : g0)] = 0 := ω.val.map_coord_zero 2 (by simp)
+    change ω.val ![x, y, (0 : g0)] = ⁅x, ⁅y, α⁆⁆ - ⁅y, ⁅x, α⁆⁆ - ⁅⁅x, y⁆, α⁆
     rw [h0, leibniz_lie x y α]
     abel
   jacobiator v := by
-    have hd : TauCeti.LieModule.Cohomology.d R g0 g1 3 ω.1 v = 0 := by
-      rw [LinearMap.mem_ker.mp ω.2, zero_apply]
+    have hd : TauCeti.LieModule.Cohomology.d R g0 g1 3 ω.val v = 0 := by
+      rw [LinearMap.mem_ker.mp ω.property, zero_apply]
     rw [d_succ_apply] at hd
     exact hd
 
@@ -534,7 +539,7 @@ theorem ofThreeCocycle_l21 (ω : LinearMap.ker (TauCeti.LieModule.Cohomology.d R
 
 @[simp]
 theorem ofThreeCocycle_l3 (ω : LinearMap.ker (TauCeti.LieModule.Cohomology.d R g0 g1 3)) :
-    (ofThreeCocycle ω).l3 = ω.1 := rfl
+    (ofThreeCocycle ω).l3 = ω.val := rfl
 
 /-- Fiberwise bijection classifying skeletal Lie 2-algebras over a fixed Lie algebra `g0` and
 Lie module `g1` by Chevalley--Eilenberg 3-cocycles `ker (d R g0 g1 3)`. -/
@@ -542,20 +547,20 @@ def skeletalFiberEquivThreeCocycle :
     { G : LieTwoAlgebra R g0 g1 //
         G.d = 0 ∧ (∀ x y : g0, G.l20 x y = ⁅x, y⁆) ∧ (∀ (x : g0) (α : g1), G.l21 x α = ⁅x, α⁆) } ≃
       LinearMap.ker (TauCeti.LieModule.Cohomology.d R g0 g1 3) where
-  toFun G := ⟨G.1.l3, by
+  toFun G := ⟨G.val.l3, by
     rw [LinearMap.mem_ker]
     ext v
     rw [d_succ_apply]
-    have hjac := G.1.jacobiator v
-    simp only [G.2.2.1, G.2.2.2] at hjac
+    have hjac := G.val.jacobiator v
+    simp only [G.property.2.1, G.property.2.2] at hjac
     exact hjac⟩
   invFun ω := ⟨ofThreeCocycle ω, rfl, fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩
   left_inv G := by
     apply Subtype.ext
     ext α
-    · simp [G.2.1]
-    · exact (G.2.2.1 _ _).symm
-    · exact (G.2.2.2 _ _).symm
+    · simp [G.property.1]
+    · exact (G.property.2.1 _ _).symm
+    · exact (G.property.2.2 _ _).symm
     · rfl
   right_inv _ := Subtype.ext rfl
 
@@ -563,12 +568,12 @@ def skeletalFiberEquivThreeCocycle :
 theorem skeletalFiberEquivThreeCocycle_apply
     (G : { G : LieTwoAlgebra R g0 g1 //
       G.d = 0 ∧ (∀ x y : g0, G.l20 x y = ⁅x, y⁆) ∧ (∀ (x : g0) (α : g1), G.l21 x α = ⁅x, α⁆) }) :
-    (skeletalFiberEquivThreeCocycle G : g0 [⋀^Fin 3]→ₗ[R] g1) = G.1.l3 := rfl
+    (skeletalFiberEquivThreeCocycle G : g0 [⋀^Fin 3]→ₗ[R] g1) = G.val.l3 := rfl
 
 @[simp]
 theorem skeletalFiberEquivThreeCocycle_symm_apply
     (ω : LinearMap.ker (TauCeti.LieModule.Cohomology.d R g0 g1 3)) :
-    (skeletalFiberEquivThreeCocycle.symm ω).1 = ofThreeCocycle ω := rfl
+    (skeletalFiberEquivThreeCocycle.symm ω).val = ofThreeCocycle ω := rfl
 
 end Classification
 
@@ -826,22 +831,22 @@ def endLieTwo (tau : V1 →ₗ[R] V0) : LieTwoAlgebra R (EndZero tau) (V0 →ₗ
   l20_self := lie_self
   l21 :=
     { toFun A :=
-        { toFun φ := A.1.2 ∘ₗ φ - φ ∘ₗ A.1.1
+        { toFun φ := A.val.2 ∘ₗ φ - φ ∘ₗ A.val.1
           map_add' φ ψ := by ext x; simp; abel
           map_smul' r φ := by ext x; simp [smul_sub] }
       map_add' A B := by ext φ x; simp; abel
       map_smul' r A := by ext φ x; simp [smul_sub] }
   l3 := 0
   d_l21 A φ := by
-    have hA : A.1.1 ∘ₗ tau = tau ∘ₗ A.1.2 := A.2
+    have hA : A.val.1 ∘ₗ tau = tau ∘ₗ A.val.2 := A.property
     apply Subtype.ext
     ext1
-    · change tau ∘ₗ (A.1.2 ∘ₗ φ - φ ∘ₗ A.1.1) = A.1.1 ∘ₗ (tau ∘ₗ φ) - (tau ∘ₗ φ) ∘ₗ A.1.1
+    · change tau ∘ₗ (A.val.2 ∘ₗ φ - φ ∘ₗ A.val.1) = A.val.1 ∘ₗ (tau ∘ₗ φ) - (tau ∘ₗ φ) ∘ₗ A.val.1
       rw [LinearMap.comp_sub, ← LinearMap.comp_assoc, ← hA, LinearMap.comp_assoc,
         LinearMap.comp_assoc]
     · ext x
-      have hx : A.1.1 (tau x) = tau (A.1.2 x) := LinearMap.congr_fun hA x
-      change A.1.2 (φ (tau x)) - φ (A.1.1 (tau x)) = A.1.2 (φ (tau x)) - φ (tau (A.1.2 x))
+      have hx : A.val.1 (tau x) = tau (A.val.2 x) := LinearMap.congr_fun hA x
+      change A.val.2 (φ (tau x)) - φ (A.val.1 (tau x)) = A.val.2 (φ (tau x)) - φ (tau (A.val.2 x))
       rw [hx]
   l21_d_skew φ ψ := by
     ext x
@@ -853,10 +858,12 @@ def endLieTwo (tau : V1 →ₗ[R] V0) : LieTwoAlgebra R (EndZero tau) (V0 →ₗ
   l3_d A B φ := by
     ext x
     change (0 : V1) =
-      (A.1.2 (B.1.2 (φ x) - φ (B.1.1 x)) - (B.1.2 (φ (A.1.1 x)) - φ (B.1.1 (A.1.1 x)))) -
-        (B.1.2 (A.1.2 (φ x) - φ (A.1.1 x)) - (A.1.2 (φ (B.1.1 x)) - φ (A.1.1 (B.1.1 x)))) -
-        ((A.1.2 (B.1.2 (φ x)) - B.1.2 (A.1.2 (φ x))) -
-          φ (A.1.1 (B.1.1 x) - B.1.1 (A.1.1 x)))
+      (A.val.2 (B.val.2 (φ x) - φ (B.val.1 x)) - (B.val.2 (φ (A.val.1 x)) -
+        φ (B.val.1 (A.val.1 x)))) -
+        (B.val.2 (A.val.2 (φ x) - φ (A.val.1 x)) - (A.val.2 (φ (B.val.1 x)) -
+          φ (A.val.1 (B.val.1 x)))) -
+        ((A.val.2 (B.val.2 (φ x)) - B.val.2 (A.val.2 (φ x))) -
+          φ (A.val.1 (B.val.1 x) - B.val.1 (A.val.1 x)))
     simp only [map_sub]
     abel
   jacobiator v := by simp
@@ -870,7 +877,7 @@ theorem endLieTwo_l20_apply (tau : V1 →ₗ[R] V0) (A B : EndZero tau) :
 
 @[simp]
 theorem endLieTwo_l21_apply (tau : V1 →ₗ[R] V0) (A : EndZero tau) (φ : V0 →ₗ[R] V1) :
-    (endLieTwo tau).l21 A φ = A.1.2 ∘ₗ φ - φ ∘ₗ A.1.1 := rfl
+    (endLieTwo tau).l21 A φ = A.val.2 ∘ₗ φ - φ ∘ₗ A.val.1 := rfl
 
 @[simp]
 theorem endLieTwo_l3 (tau : V1 →ₗ[R] V0) : (endLieTwo tau).l3 = 0 := rfl

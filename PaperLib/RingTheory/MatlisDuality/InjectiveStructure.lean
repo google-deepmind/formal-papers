@@ -422,7 +422,7 @@ private lemma idealOfVars_le_radical_colon_sharpSubmodule (x : sharpSubmodule) :
   rw [MvPolynomial.idealOfVars, Ideal.span_le]; rintro f ⟨v, rfl⟩
   cases v with
   | none =>
-    have hx' : x.1 ∈
+    have hx' : x.val ∈
         (Ideal.span (({(MvPolynomial.X (none : Option ℕ) : PolyOpt)} : Finset PolyOpt) :
           Set PolyOpt)).primaryComponent (PolyOpt ⧸ sharpIdeal) := by simp
     obtain ⟨k, hk⟩ := (Ideal.mem_primaryComponent_span_iff _).mp hx'
@@ -431,8 +431,8 @@ private lemma idealOfVars_le_radical_colon_sharpSubmodule (x : sharpSubmodule) :
   | some n =>
     refine ⟨2, ?_⟩
     rw [Submodule.mem_colon_singleton, Submodule.mem_bot]; apply Subtype.ext
-    obtain ⟨g, hg⟩ := Ideal.Quotient.mk_surjective x.1
-    change (MvPolynomial.X (some n) : PolyOpt) ^ 2 • x.1 = 0; rw [← hg]
+    obtain ⟨g, hg⟩ := Ideal.Quotient.mk_surjective x.val
+    change (MvPolynomial.X (some n) : PolyOpt) ^ 2 • x.val = 0; rw [← hg]
     exact Ideal.Quotient.eq_zero_iff_mem.mpr
       (sharpIdeal.mul_mem_right g (Ideal.subset_span (Or.inr ⟨n, rfl⟩)))
 
@@ -610,7 +610,7 @@ theorem Injective.exists_isInternal_isIndecomposableModule :
     (sSupIndep_iff S).mp hmax.prop.1
   let M : Submodule R I := ⨆ P : S, (P : Submodule R I)
   have hM_eq_sSup : M = sSup S := iSup_subtype.trans sSup_eq_iSup.symm
-  have : ∀ P : S, Injective R P := fun P ↦ (hmax.prop.2 P.1 P.2).1
+  have : ∀ P : S, Injective R P := fun P ↦ (hmax.prop.2 P.val P.property).1
   have hInjM : Injective R M := hS_indep.moduleInjective_iSup
   obtain ⟨r, hr⟩ := hInjM.out M.subtype M.injective_subtype LinearMap.id
   simp only [LinearMap.id_apply] at hr
@@ -623,7 +623,7 @@ theorem Injective.exists_isInternal_isIndecomposableModule :
     let retK : I →ₗ[R] K := (LinearMap.id - M.subtype ∘ₗ r).codRestrict K fun x ↦ by
       rw [LinearMap.mem_ker]; change r (x - M.subtype (r x)) = 0; rw [map_sub, hr, sub_self]
     have : Injective R K := Injective.of_leftInverse inferInstance K.subtype retK fun k ↦ by
-      ext; have hk0 : r k.1 = 0 := k.2; simp [retK, hk0]
+      ext; have hk0 : r k.val = 0 := k.property; simp [retK, hk0]
     obtain ⟨p, hpAssoc⟩ := associatedPrimes.nonempty R K
     obtain ⟨hp, j, hj_inj⟩ := (isAssociatedPrime_iff_exists_injective_linearMap p K).mp hpAssoc
     obtain ⟨P₀, _, hP₀_env⟩ := j.exists_isInjectiveEnvelope_submodule hj_inj
@@ -643,7 +643,7 @@ theorem Injective.exists_isInternal_isIndecomposableModule :
     exact hPS (hmax.eq_of_subset hins_fam (Set.subset_insert P S) ▸ Set.mem_insert P S)
   refine ⟨S, (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).mpr
     ⟨hS_indep, hM_top⟩, fun P ↦ ?_⟩
-  obtain ⟨hInj_P, hUni_P⟩ := hmax.prop.2 P.1 P.2
+  obtain ⟨hInj_P, hUni_P⟩ := hmax.prop.2 P.val P.property
   exact ⟨hInj_P, @IsUniform.isIndecomposableModule R P _ _ _ hUni_P,
     @Injective.exists_isInjectiveEnvelope_quotient_prime_of_isUniform R _ _ P _ _ hInj_P hUni_P⟩
 
@@ -782,7 +782,7 @@ private lemma pruferGen_one_ne_zero : pruferGen 1 ≠ 0 := fun h ↦ by
 
 private lemma eq_zsmul_pruferGen_of_two_pow_smul_eq_zero {n : ℕ} {x : PruferTwo}
     (hx : ((2 : ℤ) ^ n) • x = 0) : ∃ m : ℤ, x = m • pruferGen n := by
-  obtain ⟨q, hq⟩ := Submodule.Quotient.mk_surjective _ x.1
+  obtain ⟨q, hq⟩ := Submodule.Quotient.mk_surjective _ x.val
   have hqn : ((2 : ℤ) ^ n) • (Submodule.Quotient.mk q : QModZ) = 0 :=
     hq ▸ congrArg Subtype.val hx
   rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at hqn
@@ -792,12 +792,12 @@ private lemma eq_zsmul_pruferGen_of_two_pow_smul_eq_zero {n : ℕ} {x : PruferTw
     have hm' : (m : ℚ) = ((2 : ℚ) ^ n) * q := by simpa [zsmul_eq_mul] using hm
     field_simp [h2] at hm' ⊢; linarith
   refine ⟨m, Subtype.ext ?_⟩
-  change x.1 = m • Submodule.Quotient.mk ((1 : ℚ) / (2 : ℚ) ^ n)
+  change x.val = m • Submodule.Quotient.mk ((1 : ℚ) / (2 : ℚ) ^ n)
   rw [← hq, ← Submodule.Quotient.mk_smul, hq_eq, zsmul_eq_mul]
 
 private lemma exists_zsmul_pruferGen (x : PruferTwo) :
     ∃ (n : ℕ) (k : ℤ), x = k • pruferGen n := by
-  have hx' : x.1 ∈ Ideal.primaryComponent QModZ (Ideal.span (({2} : Finset ℤ) : Set ℤ)) := by simp
+  have hx' : x.val ∈ Ideal.primaryComponent QModZ (Ideal.span (({2} : Finset ℤ) : Set ℤ)) := by simp
   obtain ⟨n, hn⟩ := (Ideal.mem_primaryComponent_span_iff {(2 : ℤ)}).mp hx' 2 (by simp)
   exact ⟨n, eq_zsmul_pruferGen_of_two_pow_smul_eq_zero (Subtype.ext hn)⟩
 

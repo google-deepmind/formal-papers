@@ -100,7 +100,7 @@ theorem integral_Icc_pointConfig_toMeasure
     (ω : ProbabilityTheory.PointConfig ℝ) {a b : ℝ} {f : ℝ → ℝ}
     (hf : ContinuousOn f (Set.Icc a b)) :
     (∫ x in Set.Icc a b, f x ∂ω.toMeasure) =
-      ∑' x : (ω.window (Set.Icc a b)).pts, f x.1 := by
+      ∑' x : (ω.window (Set.Icc a b)).pts, f x.val := by
   let W : Set ℝ := Set.Icc a b
   have hWMeas : MeasurableSet W := measurableSet_Icc
   have hIndInt : Integrable (W.indicator f) (ω.window W).toMeasure :=
@@ -112,7 +112,7 @@ theorem integral_Icc_pointConfig_toMeasure
     refine setIntegral_congr_fun hWMeas fun x hx ↦ (Set.indicator_of_mem hx f).symm
   rw [hPtEq, ProbabilityTheory.PointConfig.integral_toMeasure (ω.window W) hMeas hIndInt]
   refine tsum_congr fun x ↦ ?_
-  have hxPts : x.1 ∈ (ω.window W).pts := x.2
+  have hxPts : x.val ∈ (ω.window W).pts := x.property
   simp only [ProbabilityTheory.PointConfig.window_def, Set.mem_inter_iff] at hxPts
   exact Set.indicator_of_mem hxPts.2 f
 
@@ -123,7 +123,7 @@ theorem integral_Icc_prod_pointConfig_toMeasure
     (ω : ProbabilityTheory.PointConfig (ℝ × ℝ)) {a₁ b₁ a₂ b₂ : ℝ} {f : ℝ × ℝ → ℝ}
     (hf : ContinuousOn f (Set.Icc a₁ b₁ ×ˢ Set.Icc a₂ b₂)) :
     (∫ x in Set.Icc a₁ b₁ ×ˢ Set.Icc a₂ b₂, f x ∂ω.toMeasure) =
-      ∑' x : (ω.window (Set.Icc a₁ b₁ ×ˢ Set.Icc a₂ b₂)).pts, f x.1 := by
+      ∑' x : (ω.window (Set.Icc a₁ b₁ ×ˢ Set.Icc a₂ b₂)).pts, f x.val := by
   let W : Set (ℝ × ℝ) := Set.Icc a₁ b₁ ×ˢ Set.Icc a₂ b₂
   have hWMeas : MeasurableSet W := measurableSet_Icc.prod measurableSet_Icc
   have hIndInt : Integrable (W.indicator f) (ω.window W).toMeasure :=
@@ -135,7 +135,7 @@ theorem integral_Icc_prod_pointConfig_toMeasure
     refine setIntegral_congr_fun hWMeas fun x hx ↦ (Set.indicator_of_mem hx f).symm
   rw [hPtEq, ProbabilityTheory.PointConfig.integral_toMeasure (ω.window W) hMeas hIndInt]
   refine tsum_congr fun x ↦ ?_
-  have hxPts : x.1 ∈ (ω.window W).pts := x.2
+  have hxPts : x.val ∈ (ω.window W).pts := x.property
   simp only [ProbabilityTheory.PointConfig.window_def, Set.mem_inter_iff] at hxPts
   exact Set.indicator_of_mem hxPts.2 f
 
@@ -350,13 +350,13 @@ theorem campbell_Icc_pointConfig {Ω : Type*} [MeasurableSpace Ω] {P : Measure 
     (hp : TauCeti.Probability.IsPoissonRandomMeasure P (fun ω ↦ (Φ ω).toMeasure)
       ((ρ : ℝ≥0∞) • volume))
     {a b : ℝ} (hab : a ≤ b) {f : ℝ → ℝ} (hf : ContinuousOn f (Set.Icc a b)) :
-    (∫ ω, (∑' x : ((Φ ω).window (Set.Icc a b)).pts, f x.1) ∂P) =
+    (∫ ω, (∑' x : ((Φ ω).window (Set.Icc a b)).pts, f x.val) ∂P) =
       (ρ : ℝ) * ∫ x in a..b, f x := by
   have hp' : TauCeti.Probability.IsPoissonRandomMeasure P (fun ω ↦ (Φ ω).toMeasure)
       ((ENNReal.ofReal (ρ : ℝ)) • (volume : Measure ℝ)) := by
     rwa [ENNReal.ofReal_coe_nnreal]
   have hEq :
-      (fun ω : Ω ↦ ∑' x : ((Φ ω).window (Set.Icc a b)).pts, f x.1) =
+      (fun ω : Ω ↦ ∑' x : ((Φ ω).window (Set.Icc a b)).pts, f x.val) =
         fun ω : Ω ↦ ∫ x in Set.Icc a b, f x ∂(Φ ω).toMeasure :=
     funext fun ω ↦ (MeasureTheory.integral_Icc_pointConfig_toMeasure (Φ ω) hf).symm
   rw [hEq]
@@ -370,13 +370,13 @@ theorem campbell_Icc_prod_pointConfig {Ω : Type*} [MeasurableSpace Ω] {P : Mea
       ((β : ℝ≥0∞) • volume))
     {a₁ b₁ a₂ b₂ : ℝ} (ha₁ : a₁ ≤ b₁) (ha₂ : a₂ ≤ b₂) {f : ℝ × ℝ → ℝ}
     (hf : ContinuousOn f (Set.Icc a₁ b₁ ×ˢ Set.Icc a₂ b₂)) :
-    (∫ ω, (∑' x : ((Φ ω).window (Set.Icc a₁ b₁ ×ˢ Set.Icc a₂ b₂)).pts, f x.1) ∂P) =
+    (∫ ω, (∑' x : ((Φ ω).window (Set.Icc a₁ b₁ ×ˢ Set.Icc a₂ b₂)).pts, f x.val) ∂P) =
       (β : ℝ) * ∫ y in a₂..b₂, ∫ x in a₁..b₁, f (x, y) := by
   have hp' : TauCeti.Probability.IsPoissonRandomMeasure P (fun ω ↦ (Φ ω).toMeasure)
       ((ENNReal.ofReal (β : ℝ)) • (volume : Measure (ℝ × ℝ))) := by
     rwa [ENNReal.ofReal_coe_nnreal]
   have hEq :
-      (fun ω : Ω ↦ ∑' x : ((Φ ω).window (Set.Icc a₁ b₁ ×ˢ Set.Icc a₂ b₂)).pts, f x.1) =
+      (fun ω : Ω ↦ ∑' x : ((Φ ω).window (Set.Icc a₁ b₁ ×ˢ Set.Icc a₂ b₂)).pts, f x.val) =
         fun ω : Ω ↦ ∫ x in Set.Icc a₁ b₁ ×ˢ Set.Icc a₂ b₂, f x ∂(Φ ω).toMeasure :=
     funext fun ω ↦ (MeasureTheory.integral_Icc_prod_pointConfig_toMeasure (Φ ω) hf).symm
   rw [hEq]

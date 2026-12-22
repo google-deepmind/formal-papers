@@ -34,6 +34,11 @@ concrete witnesses on `Equiv.Perm (Fin 3)`, `Multiplicative (ZMod 12)`,
   `Subgroup.coprime_index_exponentResidual_relIndex_commutator`,
   `Subgroup.coprime_index_exponentResidual_relIndex_commutator_of_le`: prime-power element
   orders, coprimality of `[H : H^{[n]}]` and `[H^{[n]} : [H, H]]`, and witnesses.
+
+## References
+
+* Benjamín García, Alberto G. Raggi-Cárdenas, *On fibered Burnside rings, fiber change maps and
+  cyclic fiber groups*, arXiv:2406.14513 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -447,20 +452,20 @@ variable (G A : Type*) [Group G] [CommGroup A] (n : ℕ)
 /-- Canonical group isomorphism $\mathrm{Hom}(G, A)_n \simeq^* \mathrm{Hom}(G, A_n)$. -/
 def nTorsionEquivMonoidHomNTorsion :
     ↥(Subgroup.nTorsion (G →* A) n) ≃* (G →* ↥(Subgroup.nTorsion A n)) where
-  toFun φ := φ.1.codRestrict (Subgroup.nTorsion A n) fun g ↦ DFunLike.congr_fun φ.2 g
+  toFun φ := φ.val.codRestrict (Subgroup.nTorsion A n) fun g ↦ DFunLike.congr_fun φ.property g
   invFun ψ := ⟨(Subgroup.nTorsion A n).subtype.comp ψ,
-    MonoidHom.ext fun g ↦ Subgroup.mem_nTorsion_iff.mp (ψ g).2⟩
+    MonoidHom.ext fun g ↦ Subgroup.mem_nTorsion_iff.mp (ψ g).property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
 
 /-- Definitional expansion of `MonoidHom.nTorsionEquivMonoidHomNTorsion`. -/
 theorem nTorsionEquivMonoidHomNTorsion_def (φ : ↥(Subgroup.nTorsion (G →* A) n)) (g : G) :
-    ((nTorsionEquivMonoidHomNTorsion G A n φ g : Subgroup.nTorsion A n) : A) = φ.1 g := rfl
+    ((nTorsionEquivMonoidHomNTorsion G A n φ g : Subgroup.nTorsion A n) : A) = φ.val g := rfl
 
 @[simp, grind =]
 theorem coe_nTorsionEquivMonoidHomNTorsion_apply (φ : ↥(Subgroup.nTorsion (G →* A) n)) (g : G) :
-    ((nTorsionEquivMonoidHomNTorsion G A n φ g : Subgroup.nTorsion A n) : A) = φ.1 g := rfl
+    ((nTorsionEquivMonoidHomNTorsion G A n φ g : Subgroup.nTorsion A n) : A) = φ.val g := rfl
 
 @[simp, grind =]
 theorem coe_nTorsionEquivMonoidHomNTorsion_symm_apply (ψ : G →* ↥(Subgroup.nTorsion A n))
@@ -470,7 +475,7 @@ theorem coe_nTorsionEquivMonoidHomNTorsion_symm_apply (ψ : G →* ↥(Subgroup.
 def monoidHomNTorsionEquivQuotient :
     (G →* ↥(Subgroup.nTorsion A n)) ≃*
       (G ⧸ Subgroup.exponentResidual G n →* ↥(Subgroup.nTorsion A n)) where
-  toFun ψ := QuotientGroup.exponentResidualLift ψ fun g ↦ Subtype.ext (ψ g).2
+  toFun ψ := QuotientGroup.exponentResidualLift ψ fun g ↦ Subtype.ext (ψ g).property
   invFun θ := θ.comp (QuotientGroup.mk' (Subgroup.exponentResidual G n))
   left_inv _ := rfl
   right_inv _ := QuotientGroup.hom_ext_exponentResidual fun _ ↦ rfl
@@ -533,7 +538,7 @@ theorem nTorsionEquivQuotient_def :
 
 @[simp, grind =]
 theorem nTorsionEquivQuotient_apply_mk (φ : ↥(Subgroup.nTorsion (G →* A) n)) (g : G) :
-    nTorsionEquivQuotient G A n φ (g : G ⧸ Subgroup.exponentResidual G n) = φ.1 g := rfl
+    nTorsionEquivQuotient G A n φ (g : G ⧸ Subgroup.exponentResidual G n) = φ.val g := rfl
 
 @[simp, grind =]
 theorem coe_nTorsionEquivQuotient_symm_apply (η : G ⧸ Subgroup.exponentResidual G n →* A)

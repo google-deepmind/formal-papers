@@ -68,6 +68,12 @@ extending `PaperLib.Combinatorics.SpectralGraph.DirichletPLaplacian`:
   `SimpleGraph.IsDirichletPEigenpair.eq_smul_of_first`.
 - `SimpleGraph.dirichletPEigenvalue_one_eq_dirichletCheeger`,
   `SimpleGraph.tendsto_dirichletPEigenvalue_one_right`.
+
+## References
+
+* Wankai He, Chengjie Yu, *Faber-Krahn inequalities for first Dirichlet eigenvalues of
+  combinatorial $p$-Laplacian on graphs with boundary*, arXiv:2603.20814 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -149,7 +155,7 @@ theorem Connected.exists_walk_mem_dirichletInterior {G : SimpleGraph V}
     ∃ w : G.Walk x y, ∀ z ∈ w.support, z ∈ G.dirichletInterior := by
   classical
   let p := (hConn x y).some.toPath
-  exact ⟨p.1, isPath_mem_dirichletInterior p.1 p.2 hx hy⟩
+  exact ⟨p.val, isPath_mem_dirichletInterior p.val p.property hx hy⟩
 
 /-- The induced subgraph of a connected finite graph on its nonempty Dirichlet interior
 `G.dirichletInterior` is connected. -/
@@ -159,7 +165,7 @@ theorem Connected.induce_dirichletInterior {G : SimpleGraph V} [DecidableRel G.A
   obtain ⟨x₀, hx₀⟩ := hInt
   let : Nonempty (G.dirichletInterior : Set V) := ⟨⟨x₀, hx₀⟩⟩
   refine ⟨fun x y ↦ ?_⟩
-  obtain ⟨w, hw⟩ := hConn.exists_walk_mem_dirichletInterior x.2 y.2
+  obtain ⟨w, hw⟩ := hConn.exists_walk_mem_dirichletInterior x.property y.property
   exact ⟨w.induce (G.dirichletInterior : Set V) hw⟩
 
 end InteriorConnectivity

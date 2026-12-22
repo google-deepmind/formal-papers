@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.Analysis.Normed.Module.WeakDual
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.Data.List.TFAE
+public import TauCeti.Analysis.Normed.Operator.MetricMaps
 public import TauCeti.Analysis.Normed.Operator.WeaklyCompact.Basic
 
 import Mathlib.Analysis.LocallyConvex.Separation
@@ -32,6 +33,8 @@ duality with Banach–Schauder lifting.
 * R. E. Megginson, *An Introduction to Banach Space Theory*, Springer, 1998, §§2.7, 3.1, 3.4, 3.5.
 * J. M. Kim, *On compact operators from dual Banach spaces*, 2013, Prop. 3.1.
 * A. Pietsch, *Operator Ideals*, North-Holland, 1980, §B.3.9.
+* A. Jiménez-Vargas, D. Ruiz-Casternado, *Compact Bloch mappings on the complex unit disc*,
+  arXiv:2308.02461 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -43,7 +46,7 @@ private lemma isCompact_image_closedBall_of_continuous {𝕜 E Z : Type*} [Nontr
     [ProperSpace 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace Z]
     {φ : StrongDual 𝕜 E → Z} {r : ℝ}
     (hφ : Continuous (fun x : {f : WeakDual 𝕜 E // ‖WeakDual.toStrongDual f‖ ≤ r} ↦
-      φ (WeakDual.toStrongDual x.1))) : IsCompact (φ '' closedBall 0 r) := by
+      φ (WeakDual.toStrongDual x.val))) : IsCompact (φ '' closedBall 0 r) := by
   have hCpt := WeakDual.isCompact_closedBall (𝕜 := 𝕜) (E := E) 0 r
   rw [show WeakDual.toStrongDual ⁻¹' closedBall (0 : StrongDual 𝕜 E) r =
       {f : WeakDual 𝕜 E | ‖WeakDual.toStrongDual f‖ ≤ r} from by ext f; simp] at hCpt
@@ -137,14 +140,16 @@ instance instInhabited : Inhabited (BoundedWeakStar 𝕜 E) := ⟨ofStrongDual 0
 
 instance instZero : Zero (BoundedWeakStar 𝕜 E) := ⟨ofStrongDual 0⟩
 
-instance instAdd : Add (BoundedWeakStar 𝕜 E) := ⟨fun x y ↦ ofStrongDual (x.1 + y.1)⟩
+instance instAdd : Add (BoundedWeakStar 𝕜 E) :=
+    ⟨fun x y ↦ ofStrongDual (x.toStrongDual + y.toStrongDual)⟩
 
-instance instNeg : Neg (BoundedWeakStar 𝕜 E) := ⟨fun x ↦ ofStrongDual (-x.1)⟩
+instance instNeg : Neg (BoundedWeakStar 𝕜 E) := ⟨fun x ↦ ofStrongDual (-x.toStrongDual)⟩
 
-instance instSub : Sub (BoundedWeakStar 𝕜 E) := ⟨fun x y ↦ ofStrongDual (x.1 - y.1)⟩
+instance instSub : Sub (BoundedWeakStar 𝕜 E) :=
+    ⟨fun x y ↦ ofStrongDual (x.toStrongDual - y.toStrongDual)⟩
 
 instance instSMul {R : Type*} [SMul R (StrongDual 𝕜 E)] : SMul R (BoundedWeakStar 𝕜 E) :=
-  ⟨fun c x ↦ ofStrongDual (c • x.1)⟩
+  ⟨fun c x ↦ ofStrongDual (c • x.toStrongDual)⟩
 
 @[simp, grind =] theorem toStrongDual_zero : (0 : BoundedWeakStar 𝕜 E).toStrongDual = 0 := by rfl
 
@@ -205,19 +210,19 @@ theorem toStrongDualLinearEquiv_def :
 
 instance instTopologicalSpace : TopologicalSpace (BoundedWeakStar 𝕜 E) :=
   ⨆ r : {r : ℝ // 0 < r}, TopologicalSpace.coinduced
-    (fun x : {f : WeakDual 𝕜 E // ‖WeakDual.toStrongDual f‖ ≤ r.1} ↦
-      ofStrongDual (WeakDual.toStrongDual x.1)) inferInstance
+    (fun x : {f : WeakDual 𝕜 E // ‖WeakDual.toStrongDual f‖ ≤ r.val} ↦
+      ofStrongDual (WeakDual.toStrongDual x.val)) inferInstance
 
 theorem topologicalSpace_def : (instTopologicalSpace : TopologicalSpace (BoundedWeakStar 𝕜 E)) =
     ⨆ r : {r : ℝ // 0 < r}, TopologicalSpace.coinduced
-      (fun x : {f : WeakDual 𝕜 E // ‖WeakDual.toStrongDual f‖ ≤ r.1} ↦
-        ofStrongDual (WeakDual.toStrongDual x.1)) instTopologicalSpaceSubtype := by rfl
+      (fun x : {f : WeakDual 𝕜 E // ‖WeakDual.toStrongDual f‖ ≤ r.val} ↦
+        ofStrongDual (WeakDual.toStrongDual x.val)) instTopologicalSpaceSubtype := by rfl
 
 /-- `g : BoundedWeakStar 𝕜 E → Y` is continuous iff it is `w*`-continuous on closed balls. -/
 theorem continuous_iff_forall_closedBall {Y : Type*} [TopologicalSpace Y]
     {g : BoundedWeakStar 𝕜 E → Y} : Continuous g ↔ ∀ r : ℝ, 0 < r →
       Continuous (fun x : {f : WeakDual 𝕜 E // ‖WeakDual.toStrongDual f‖ ≤ r} ↦
-        g (ofStrongDual (WeakDual.toStrongDual x.1))) := by
+        g (ofStrongDual (WeakDual.toStrongDual x.val))) := by
   rw [topologicalSpace_def, continuous_iSup_dom]; simp only [continuous_coinduced_dom]
   exact ⟨fun h r hr ↦ h ⟨r, hr⟩, fun h ⟨r, hr⟩ ↦ h r hr⟩
 
@@ -225,7 +230,7 @@ theorem continuous_iff_forall_closedBall {Y : Type*} [TopologicalSpace Y]
 theorem continuous_toWeakDual : Continuous (toWeakDual : BoundedWeakStar 𝕜 E → WeakDual 𝕜 E) :=
   continuous_iff_forall_closedBall.mpr fun _ _ ↦ by
     simpa only [toWeakDual_ofStrongDual, WeakDual.toWeakDual_toStrongDual] using
-      continuous_subtype_val
+      continuous_subtypeVal
 
 /-- Any weak-star continuous map out of `WeakDual 𝕜 E` pulls back to a `bw*`-continuous map. -/
 theorem continuous_of_continuous_weakDual {Y : Type*} [TopologicalSpace Y] {g : WeakDual 𝕜 E → Y}
@@ -239,9 +244,9 @@ theorem continuous_ofStrongDual :
   have hsub := continuous_iff_forall_closedBall.mp
     (continuous_id : Continuous (id : BoundedWeakStar 𝕜 E → _)) (‖f₀‖ + 1) (by positivity)
   have hψ : Continuous (fun x : closedBall (0 : StrongDual 𝕜 E) (‖f₀‖ + 1) ↦
-      (⟨StrongDual.toWeakDual x.1, mem_closedBall_zero_iff.mp x.2⟩ :
+      (⟨StrongDual.toWeakDual x.val, mem_closedBall_zero_iff.mp x.property⟩ :
         {f : WeakDual 𝕜 E // ‖WeakDual.toStrongDual f‖ ≤ ‖f₀‖ + 1})) :=
-    (NormedSpace.Dual.toWeakDual_continuous.comp continuous_subtype_val).subtype_mk _
+    (NormedSpace.Dual.toWeakDual_continuous.comp continuous_subtypeVal).subtype_mk _
   refine (continuousOn_iff_continuous_domRestrict.mpr (hsub.comp hψ)).continuousAt
     (mem_nhds_iff.mpr ⟨ball f₀ 1, fun f hf ↦ ?_, isOpen_ball, mem_ball_self one_pos⟩)
   rw [mem_closedBall_zero_iff, ← sub_add_cancel f f₀]; rw [mem_ball, dist_eq_norm] at hf
@@ -255,7 +260,7 @@ private lemma continuous_unitBall_of_bw {𝕜 E Y : Type*} [NontriviallyNormedFi
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace Y] {g : StrongDual 𝕜 E → Y}
     (hg : Continuous (fun x : BoundedWeakStar 𝕜 E ↦ g x.toStrongDual)) :
     Continuous (fun x : {f : WeakDual 𝕜 E // ‖WeakDual.toStrongDual f‖ ≤ 1} ↦
-      g (WeakDual.toStrongDual x.1)) := by
+      g (WeakDual.toStrongDual x.val)) := by
   simpa only [toStrongDual_ofStrongDual] using continuous_iff_forall_closedBall.mp hg 1 one_pos
 
 /-! ### 2. Banach–Dieudonné / Krein–Šmulian characterization -/
@@ -274,11 +279,11 @@ theorem LinearMap.continuous_weakDual_iff_continuous_boundedWeakStar
     convert WeakDual.isCompact_closedBall (𝕜 := 𝕜) (E := E) 0 1 using 1; ext f; simp
   have : CompactSpace {f : WeakDual 𝕜 E // ‖WeakDual.toStrongDual f‖ ≤ 1} :=
     isCompact_iff_compactSpace.mp hCpt
-  have hZ : IsCompact {x : {f : WeakDual 𝕜 E // ‖WeakDual.toStrongDual f‖ ≤ 1} | ψ x.1 = 0} :=
+  have hZ : IsCompact {x : {f : WeakDual 𝕜 E // ‖WeakDual.toStrongDual f‖ ≤ 1} | ψ x.val = 0} :=
     (isClosed_eq (continuous_unitBall_of_bw (g := Φ) hbw) continuous_const).isCompact
   refine LinearMap.continuous_of_isClosed_ker ψ
     ((Submodule.isClosed_iff_isClosed_inter_closedBall_zero_one (LinearMap.ker ψ)).mpr ?_)
-  convert (hZ.image continuous_subtype_val).isClosed; ext f
+  convert (hZ.image continuous_subtypeVal).isClosed; ext f
   simp only [mem_inter_iff, SetLike.mem_coe, LinearMap.mem_ker, mem_preimage,
     mem_closedBall_zero_iff, mem_image, mem_ofPred_eq, Subtype.exists]
   exact ⟨fun ⟨h0, h1⟩ ↦ ⟨f, h1, h0, rfl⟩, fun ⟨g, hg1, hg0, hgf⟩ ↦ hgf ▸ ⟨hg0, hg1⟩⟩
@@ -297,7 +302,8 @@ theorem mem_range_inclusionInDoubleDual_iff_continuous_boundedWeakStar
     Φ ∈ Set.range (NormedSpace.inclusionInDoubleDual 𝕜 E) ↔
       Continuous (fun x : BoundedWeakStar 𝕜 E ↦ Φ x.toStrongDual) := by
   refine ⟨fun ⟨x, hx⟩ ↦ hx ▸ continuous_of_continuous_weakDual
-      (g := fun f : WeakDual 𝕜 E ↦ f x) (WeakDual.eval_continuous (𝕜 := 𝕜) x), fun hbw ↦ ?_⟩
+      (g := fun f : WeakDual 𝕜 E ↦ f x) (WeakDual.continuous_eval (𝕜 := 𝕜) continuous_id x),
+    fun hbw ↦ ?_⟩
   obtain ⟨x, hx⟩ := WeakDual.exists_forall_apply_eq_apply
     ({ toLinearMap := Φ.toLinearMap.comp WeakDual.toStrongDual.toLinearMap,
        cont := (continuous_weakDual_iff_continuous_boundedWeakStar Φ).mpr hbw } :
@@ -317,7 +323,8 @@ theorem continuous_weakDual_precomp {𝕜 E F : Type*} [NontriviallyNormedField 
       StrongDual.toWeakDual (precomp 𝕜 S (WeakDual.toStrongDual yStar))) :=
   WeakDual.continuous_of_continuous_eval fun x ↦ by
     simpa only [StrongDual.toWeakDual_apply, precomp_apply, comp_apply,
-      WeakDual.toStrongDual_apply] using WeakDual.eval_continuous (𝕜 := 𝕜) (S x)
+      WeakDual.toStrongDual_apply, id_eq] using
+      WeakDual.continuous_eval (𝕜 := 𝕜) continuous_id (S x)
 
 /-- Any `w*`-to-`w*` continuous `T : StrongDual 𝕜 F →ₗ[𝕜] StrongDual 𝕜 E` is `precomp 𝕜 S`. -/
 theorem existsUnique_eq_precomp_of_continuous_weakDual {𝕜 E F : Type*} [RCLike 𝕜]
@@ -330,7 +337,7 @@ theorem existsUnique_eq_precomp_of_continuous_weakDual {𝕜 E F : Type*} [RCLik
     obtain ⟨y, hy⟩ := WeakDual.exists_forall_apply_eq_apply
       ({ toFun := fun yStar ↦ T (WeakDual.toStrongDual yStar) x, map_add' := fun _ _ ↦ by simp,
          map_smul' := fun _ _ ↦ by simp,
-         cont := (WeakDual.eval_continuous (𝕜 := 𝕜) x).comp hT } : StrongDual 𝕜 (WeakDual 𝕜 F))
+         cont := WeakDual.continuous_eval hT x } : StrongDual 𝕜 (WeakDual 𝕜 F))
     exact ⟨y, fun φ ↦ hy (StrongDual.toWeakDual φ)⟩
   choose s hs using hex
   have hsep : ∀ {y₁ y₂ : F}, (∀ φ : StrongDual 𝕜 F, φ y₁ = φ y₂) → y₁ = y₂ := fun {y₁ y₂} h ↦ by
@@ -368,7 +375,7 @@ theorem existsUnique_eq_precomp_of_continuous_boundedWeakStar_weakDual {𝕜 E F
   let Φ : StrongDual 𝕜 F →ₗ[𝕜] 𝕜 :=
     ⟨⟨fun yStar ↦ T yStar x, fun _ _ ↦ by simp⟩, fun _ _ ↦ by simp⟩
   exact (LinearMap.continuous_weakDual_iff_continuous_boundedWeakStar Φ).mpr
-    ((WeakDual.eval_continuous (𝕜 := 𝕜) x).comp hT)
+    (WeakDual.continuous_eval hT x)
 
 /-! ### 4. Schauder bw*-to-norm compactness criterion -/
 
@@ -389,9 +396,10 @@ theorem isCompactOperator_iff_continuous_boundedWeakStar_precomp {𝕜 E F : Typ
   obtain ⟨t, ht, hcover⟩ := totallyBounded_iff.mp
     (hS.totallyBounded_image_closedBall (σ₁₂ := RingHom.id 𝕜) 1) δ (by positivity)
   have hU : IsOpen (⋂ y ∈ ht.toFinset,
-      {f : {f : WeakDual 𝕜 F // ‖WeakDual.toStrongDual f‖ ≤ r} | ‖f.1 y - f₀.1 y‖ < ε / 4}) :=
-    isOpen_biInter_finset fun y _ ↦ isOpen_lt ((WeakDual.eval_continuous (𝕜 := 𝕜) y).comp
-      continuous_subtype_val |>.sub continuous_const).norm continuous_const
+      {f : {f : WeakDual 𝕜 F // ‖WeakDual.toStrongDual f‖ ≤ r} | ‖f.val y - f₀.val y‖ < ε / 4}) :=
+    isOpen_biInter_finset fun y _ ↦ isOpen_lt
+      ((WeakDual.continuous_eval continuous_subtypeVal y).sub continuous_const).norm
+      continuous_const
   refine eventually_of_mem (hU.mem_nhds <| mem_iInter₂.mpr fun y _ ↦ by
       dsimp; rw [sub_self, norm_zero]; positivity) fun f hf ↦ ?_
   dsimp only
@@ -401,13 +409,13 @@ theorem isCompactOperator_iff_continuous_boundedWeakStar_precomp {𝕜 E F : Typ
     (by linarith)
   obtain ⟨y, hyt, hy_ball⟩ := mem_iUnion₂.mp (hcover ⟨x, mem_closedBall_zero_iff.mpr hx1.le, rfl⟩)
   rw [mem_ball, dist_eq_norm] at hy_ball
-  have hf_sub : ‖WeakDual.toStrongDual (f.1 - f₀.1)‖ ≤ 2 * r := by
-    rw [map_sub]; exact (norm_sub_le _ _).trans (by linarith [f.2, f₀.2])
-  have h1 : ‖(f.1 - f₀.1) (S x - y)‖ ≤ 2 * r * δ :=
-    ((WeakDual.toStrongDual (f.1 - f₀.1)).le_opNorm _).trans
+  have hf_sub : ‖WeakDual.toStrongDual (f.val - f₀.val)‖ ≤ 2 * r := by
+    rw [map_sub]; exact (norm_sub_le _ _).trans (by linarith [f.property, f₀.property])
+  have h1 : ‖(f.val - f₀.val) (S x - y)‖ ≤ 2 * r * δ :=
+    ((WeakDual.toStrongDual (f.val - f₀.val)).le_opNorm _).trans
       (mul_le_mul hf_sub hy_ball.le (norm_nonneg _) (by positivity))
-  rw [show precomp 𝕜 S (WeakDual.toStrongDual (f.1 - f₀.1)) x = (f.1 - f₀.1) (S x - y) +
-    (f.1 - f₀.1) y from by simp only [precomp_apply, comp_apply, WeakDual.toStrongDual_apply,
+  rw [show precomp 𝕜 S (WeakDual.toStrongDual (f.val - f₀.val)) x = (f.val - f₀.val) (S x - y) +
+    (f.val - f₀.val) y from by simp only [precomp_apply, comp_apply, WeakDual.toStrongDual_apply,
       ← map_add, sub_add_cancel]]
   refine (norm_add_le _ _).trans ((add_le_add h1 (mem_iInter₂.mp hf y
     (ht.mem_toFinset.mpr hyt)).le).trans_eq (by dsimp [δ]; field_simp; ring))
@@ -422,22 +430,24 @@ theorem isWeaklyCompact_iff_continuous_weakDual_toWeakSpace_precomp {𝕜 E F : 
     S.IsWeaklyCompact ↔ Continuous (fun yStar : WeakDual 𝕜 F ↦
       toWeakSpace 𝕜 (StrongDual 𝕜 E) (precomp 𝕜 S (WeakDual.toStrongDual yStar))) := by
   rw [isWeaklyCompact_iff_range_subset]
-  refine ⟨fun hsub ↦ WeakBilin.continuous_of_continuous_eval _ fun Φ ↦ ?_, fun hcont ↦ ?_⟩
+  refine ⟨fun hsub ↦ WeakSpace.continuous_of_continuous_eval fun Φ ↦ ?_, fun hcont ↦ ?_⟩
   · obtain ⟨y, hy⟩ := hsub ⟨Φ, rfl⟩
-    rw [show (fun yStar : WeakDual 𝕜 F ↦ (topDualPairing 𝕜 (StrongDual 𝕜 E)).flip
+    rw [show (fun yStar : WeakDual 𝕜 F ↦ WeakSpace.pairing 𝕜 (StrongDual 𝕜 E)
         (toWeakSpace 𝕜 (StrongDual 𝕜 E) (precomp 𝕜 S (WeakDual.toStrongDual yStar))) Φ) =
         fun yStar : WeakDual 𝕜 F ↦ yStar y from funext fun yStar ↦ by
-      change Φ (precomp 𝕜 S (WeakDual.toStrongDual yStar)) = yStar y
+      rw [WeakSpace.pairing_apply_toWeakSpace_apply]
       simpa only [precomp_apply, comp_apply, NormedSpace.dual_def, WeakDual.toStrongDual_apply]
         using (congrArg (fun Ψ : StrongDual 𝕜 (StrongDual 𝕜 F) ↦
           Ψ (WeakDual.toStrongDual yStar)) hy).symm]
-    exact WeakDual.eval_continuous (𝕜 := 𝕜) y
+    exact WeakDual.continuous_eval (𝕜 := 𝕜) continuous_id y
   · rintro _ ⟨Φ, rfl⟩
     obtain ⟨y, hy⟩ := WeakDual.exists_forall_apply_eq_apply
       ({ toFun := fun yStar ↦ Φ (precomp 𝕜 S (WeakDual.toStrongDual yStar)),
          map_add' := fun _ _ ↦ by simp, map_smul' := fun _ _ ↦ by simp,
-         cont := (WeakBilin.eval_continuous (topDualPairing 𝕜 (StrongDual 𝕜 E)).flip Φ).comp
-           hcont } : StrongDual 𝕜 (WeakDual 𝕜 F))
+         cont := by
+           simpa only [Function.comp_def, WeakSpace.pairing_apply_toWeakSpace_apply] using
+             (LinearMap.IsWeak.continuous_eval (WeakSpace.pairing 𝕜 (StrongDual 𝕜 E)) Φ).comp
+               hcont } : StrongDual 𝕜 (WeakDual 𝕜 F))
     exact ⟨y, ContinuousLinearMap.ext fun φ ↦ (hy (StrongDual.toWeakDual φ)).symm⟩
 
 /-! ### 6. Compactness and bw*-continuity on dual Banach spaces -/
@@ -502,22 +512,25 @@ theorem tfae_continuous_boundedWeakStar_compact {𝕜 E F : Type*} [RCLike 𝕜]
           isCompact_image_closedBall_of_continuous (continuous_unitBall_of_bw hbw), Subset.rfl⟩,
       (toWeakSpaceCLM 𝕜 F).continuous.comp hbw⟩
   tfae_have 2 → 3 := fun ⟨hcomp, hbw⟩ ↦
-    ⟨hcomp, WeakBilin.continuous_of_continuous_eval _ fun g ↦
-      (continuous_weakDual_iff_continuous_boundedWeakStar (g.comp T)).mpr
-        ((WeakBilin.eval_continuous (topDualPairing 𝕜 F).flip g).comp hbw)⟩
+    ⟨hcomp, WeakSpace.continuous_of_continuous_eval fun g ↦ by
+      simpa only [WeakSpace.pairing_apply_toWeakSpace_apply, comp_apply] using
+        (continuous_weakDual_iff_continuous_boundedWeakStar (g.comp T)).mpr (by
+          simpa only [Function.comp_def, WeakSpace.pairing_apply_toWeakSpace_apply,
+            comp_apply] using
+            (LinearMap.IsWeak.continuous_eval (WeakSpace.pairing 𝕜 F) g).comp hbw)⟩
   tfae_have 3 → 1 := fun ⟨hcomp, hw⟩ ↦ continuous_iff_forall_closedBall.mpr fun r _ ↦ by
     obtain ⟨C, hC_cpt, hC_sub⟩ := hcomp.image_closedBall_subset_compact (σ₁₂ := RingHom.id 𝕜) r
     have : CompactSpace C := isCompact_iff_compactSpace.mp hC_cpt
-    let ι : C → WeakSpace 𝕜 F := fun y ↦ toWeakSpace 𝕜 F y.1
+    let ι : C → WeakSpace 𝕜 F := fun y ↦ toWeakSpace 𝕜 F y.val
     have hι_ind : IsInducing ι := ((toWeakSpaceCLM 𝕜 F).continuous.comp
-      continuous_subtype_val).isClosedEmbedding
+      continuous_subtypeVal).isClosedEmbedding
       ((toWeakSpace 𝕜 F).injective.comp Subtype.val_injective) |>.isInducing
     let φC : {f : WeakDual 𝕜 E // ‖WeakDual.toStrongDual f‖ ≤ r} → C := fun x ↦
-      ⟨T (WeakDual.toStrongDual x.1), hC_sub ⟨_, mem_closedBall_zero_iff.mpr x.2, rfl⟩⟩
+      ⟨T (WeakDual.toStrongDual x.val), hC_sub ⟨_, mem_closedBall_zero_iff.mpr x.property, rfl⟩⟩
     have hcomp_eq : ι ∘ φC = (fun x ↦ toWeakSpace 𝕜 F (T (WeakDual.toStrongDual x))) ∘
         Subtype.val := rfl
-    exact continuous_subtype_val.comp
-      (hι_ind.continuous_iff.mpr (by rw [hcomp_eq]; exact hw.comp continuous_subtype_val))
+    exact continuous_subtypeVal.comp
+      (hι_ind.continuous_iff.mpr (by rw [hcomp_eq]; exact hw.comp continuous_subtypeVal))
   tfae_finish
 
 /-! ### 7. Metric injection/surjection duality and open mapping -/
@@ -547,41 +560,37 @@ private lemma mul_div_add_one_le {a ε : ℝ} (ha : 0 ≤ a) (hε : 0 < ε) :
 section MetricBasic
 variable {𝕜 E F : Type*} [Semiring 𝕜] [SeminormedAddCommGroup E] [Module 𝕜 E]
   [SeminormedAddCommGroup F] [Module 𝕜 F]
-/-- `T : E →L[𝕜] F` is a **metric injection** if `‖T x‖ = ‖x‖` for all `x`. -/
-def IsMetricInjection (T : E →L[𝕜] F) : Prop := ∀ x : E, ‖T x‖ = ‖x‖
-
-theorem isMetricInjection_def (T : E →L[𝕜] F) :
-    T.IsMetricInjection ↔ ∀ x : E, ‖T x‖ = ‖x‖ := Iff.rfl
-
-@[simp] theorem IsMetricInjection.norm_map {T : E →L[𝕜] F} (hT : T.IsMetricInjection) (x : E) :
-    ‖T x‖ = ‖x‖ := hT x
 
 /-- A bounded linear operator is a metric injection iff it is an isometry. -/
 theorem isMetricInjection_iff_isometry (T : E →L[𝕜] F) : T.IsMetricInjection ↔ Isometry T :=
-  ⟨AddMonoidHomClass.isometry_of_norm T, fun h x ↦ by simpa [dist_zero_right] using h.dist_eq x 0⟩
-
-/-- `T : E →L[𝕜] F` is a **metric surjection** if it is surjective and
-`‖T x‖ = inf {‖y‖ | T y = T x}` for all `x`. -/
-def IsMetricSurjection (T : E →L[𝕜] F) : Prop :=
-  Function.Surjective T ∧ ∀ x : E, ‖T x‖ = sInf {r : ℝ | ∃ y : E, T y = T x ∧ r = ‖y‖}
-
-theorem isMetricSurjection_def (T : E →L[𝕜] F) : T.IsMetricSurjection ↔
-    Function.Surjective T ∧ ∀ x : E, ‖T x‖ = sInf {r : ℝ | ∃ y : E, T y = T x ∧ r = ‖y‖} :=
-  Iff.rfl
+  ⟨fun h ↦ AddMonoidHomClass.isometry_of_norm T h.norm_map,
+    fun h ↦ ⟨fun x ↦ by simpa [dist_zero_right] using h.dist_eq x 0⟩⟩
 
 /-- A metric surjection is surjective. -/
 theorem IsMetricSurjection.surjective {T : E →L[𝕜] F} (hT : T.IsMetricSurjection) :
-    Function.Surjective T := hT.1
+    Function.Surjective T := fun y ↦
+  let ⟨x, hx, _⟩ := hT.norm_lift y one_pos; ⟨x, hx⟩
+
+/-- A bounded linear operator is a metric surjection iff it is surjective and
+`‖T x‖ = inf {‖y‖ | T y = T x}` for all `x`. -/
+theorem isMetricSurjection_iff_surjective_and_norm_eq_sInf (T : E →L[𝕜] F) :
+    T.IsMetricSurjection ↔
+      Function.Surjective T ∧ ∀ x : E, ‖T x‖ = sInf {r : ℝ | ∃ y : E, T y = T x ∧ r = ‖y‖} := by
+  refine ⟨fun hT ↦ ⟨hT.surjective, fun x ↦ le_antisymm
+      (le_csInf ⟨‖x‖, x, rfl, rfl⟩ fun _ ⟨y, hy, hr⟩ ↦ hr ▸ hy ▸ hT.norm_le y)
+      (le_of_forall_pos_le_add fun ε hε ↦ ?_)⟩,
+    fun ⟨hsurj, hinf⟩ ↦ ⟨fun x ↦ ?_, fun y ε hε ↦ ?_⟩⟩
+  · obtain ⟨y, hy, hyn⟩ := hT.norm_lift (T x) hε
+    exact (csInf_le (s := {r : ℝ | ∃ z : E, T z = T x ∧ r = ‖z‖})
+      ⟨0, fun _ ⟨_, _, hz⟩ ↦ hz ▸ norm_nonneg _⟩ ⟨y, hy, rfl⟩).trans hyn.le
+  · rw [hinf x]
+    exact csInf_le ⟨0, fun _ ⟨_, _, hz⟩ ↦ hz ▸ norm_nonneg _⟩ (a := ‖x‖) ⟨x, rfl, rfl⟩
+  · obtain ⟨x₀, rfl⟩ := hsurj y
+    obtain ⟨_, ⟨x, hx, rfl⟩, hrx⟩ := exists_lt_of_csInf_lt
+      (s := {r : ℝ | ∃ z : E, T z = T x₀ ∧ r = ‖z‖}) (b := ‖T x₀‖ + ε) ⟨‖x₀‖, x₀, rfl, rfl⟩
+      (by rw [← hinf x₀]; linarith)
+    exact ⟨x, hx, hrx⟩
 end MetricBasic
-
-@[simp] theorem isMetricInjection_id (𝕜 E : Type*) [Semiring 𝕜] [SeminormedAddCommGroup E]
-    [Module 𝕜 E] : (ContinuousLinearMap.id 𝕜 E).IsMetricInjection := fun _ ↦ rfl
-
-@[simp] theorem isMetricSurjection_id (𝕜 E : Type*) [Semiring 𝕜] [SeminormedAddCommGroup E]
-    [Module 𝕜 E] : (ContinuousLinearMap.id 𝕜 E).IsMetricSurjection :=
-  ⟨Function.surjective_id, fun x ↦ le_antisymm (le_csInf ⟨‖x‖, x, rfl, rfl⟩ fun _ ⟨_, hy, hr⟩ ↦ by
-      rw [id_apply] at hy; rw [hr, hy, id_apply])
-    (csInf_le ⟨0, fun _ ⟨_, _, hz⟩ ↦ hz ▸ norm_nonneg _⟩ (a := ‖x‖) ⟨x, rfl, rfl⟩)⟩
 
 /-- A metric injection from a normed space is injective. -/
 theorem IsMetricInjection.injective {𝕜 E F : Type*} [Semiring 𝕜] [NormedAddCommGroup E]
@@ -598,26 +607,17 @@ theorem IsMetricInjection.opNorm_le_one {T : E →L[𝕜] F} (hT : T.IsMetricInj
 
 /-- Every metric surjection has operator norm at most `1`. -/
 theorem IsMetricSurjection.opNorm_le_one {T : E →L[𝕜] F} (hT : T.IsMetricSurjection) : ‖T‖ ≤ 1 :=
-  opNorm_le_bound T zero_le_one fun x ↦ by
-    rw [one_mul, hT.2 x]
-    exact csInf_le ⟨0, fun _ ⟨_, _, hz⟩ ↦ hz ▸ norm_nonneg _⟩ (a := ‖x‖) ⟨x, rfl, rfl⟩
+  opNorm_le_bound T zero_le_one fun x ↦ by rw [one_mul]; exact hT.norm_le x
 
 /-- Characterization of `IsMetricSurjection` via `‖T‖ ≤ 1` and approximate lifts. -/
 theorem isMetricSurjection_iff_norm_le_one_and_forall (T : E →L[𝕜] F) :
     T.IsMetricSurjection ↔ ‖T‖ ≤ 1 ∧ ∀ y : F, ∀ ε > 0, ∃ x : E, T x = y ∧ ‖x‖ ≤ ‖y‖ + ε := by
-  refine ⟨fun hT ↦ ⟨hT.opNorm_le_one, fun y ε hε ↦ ?_⟩, fun ⟨hnorm, hex⟩ ↦ ?_⟩
-  · obtain ⟨x₀, rfl⟩ := hT.1 y
-    obtain ⟨_, ⟨x, hx, rfl⟩, hrx⟩ := exists_lt_of_csInf_lt
-      (s := {r : ℝ | ∃ z : E, T z = T x₀ ∧ r = ‖z‖}) (b := ‖T x₀‖ + ε) ⟨‖x₀‖, x₀, rfl, rfl⟩
-      (by rw [← hT.2 x₀]; linarith)
-    exact ⟨x, hx, hrx.le⟩
-  · refine ⟨fun y ↦ (hex y 1 one_pos).imp fun _ h ↦ h.1, fun x ↦ le_antisymm
-      (le_csInf ⟨‖x‖, x, rfl, rfl⟩ fun _ ⟨y, hy, hr⟩ ↦
-        hr ▸ hy ▸ (T.le_opNorm y).trans (mul_le_of_le_one_left (norm_nonneg y) hnorm))
-      (le_of_forall_pos_le_add fun ε hε ↦ ?_)⟩
-    obtain ⟨y, hy, hyn⟩ := hex (T x) ε hε
-    refine le_trans (csInf_le (s := {r : ℝ | ∃ z : E, T z = T x ∧ r = ‖z‖})
-      ⟨0, fun _ ⟨_, _, hz⟩ ↦ hz ▸ norm_nonneg _⟩ ⟨y, hy, rfl⟩) hyn
+  refine ⟨fun hT ↦ ⟨hT.opNorm_le_one, fun y ε hε ↦
+      let ⟨x, hx, hxn⟩ := hT.norm_lift y hε; ⟨x, hx, hxn.le⟩⟩,
+    fun ⟨hnorm, hex⟩ ↦ ⟨fun x ↦ (T.le_opNorm x).trans
+        (mul_le_of_le_one_left (norm_nonneg x) hnorm),
+      fun y ε hε ↦ let ⟨x, hx, hxn⟩ := hex y (ε / 2) (half_pos hε)
+        ⟨x, hx, hxn.trans_lt (by linarith)⟩⟩⟩
 end
 
 section
@@ -715,7 +715,7 @@ theorem isMetricSurjection_iff_isMetricInjection_precomp {𝕜 E F : Type*} [RCL
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] (T : E →L[𝕜] F) :
     T.IsMetricSurjection ↔
       (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).IsMetricInjection := by
-  refine ⟨fun hT g ↦ ?_, fun hpre ↦ ?_⟩
+  refine ⟨fun hT ↦ ⟨fun g ↦ ?_⟩, fun hpre ↦ ?_⟩
   · rw [isMetricSurjection_iff_norm_le_one_and_forall] at hT
     refine le_antisymm (norm_precomp_le_of_opNorm_le_one hT.1 g)
       (opNorm_le_bound g (norm_nonneg _) fun y ↦ le_of_forall_pos_le_add fun ε hε ↦ ?_)
@@ -763,14 +763,15 @@ theorem isMetricInjection_iff_isMetricSurjection_precomp {𝕜 E F : Type*} [RCL
     (T : E →L[𝕜] F) :
     T.IsMetricInjection ↔
       (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).IsMetricSurjection := by
-  refine ⟨fun hT ↦ (isMetricSurjection_iff_norm_le_one_and_forall _).mpr ?_, fun hpre x ↦ ?_⟩
+  refine ⟨fun hT ↦ (isMetricSurjection_iff_norm_le_one_and_forall _).mpr ?_,
+    fun hpre ↦ ⟨fun x ↦ ?_⟩⟩
   · refine ⟨opNorm_le_bound _ zero_le_one fun g ↦
         (norm_precomp_le_of_opNorm_le_one hT.opNorm_le_one g).trans_eq (one_mul _).symm,
       fun f ε hε ↦ ?_⟩
     let e := LinearEquiv.ofInjective (T : E →ₗ[𝕜] F) hT.injective
     let f₀ : LinearMap.range (T : E →ₗ[𝕜] F) →ₗ[𝕜] 𝕜 := f.toLinearMap.comp e.symm.toLinearMap
     have hf₀ : ∀ y : LinearMap.range (T : E →ₗ[𝕜] F), ‖f₀ y‖ ≤ ‖f‖ * ‖y‖ := fun y ↦ by
-      have hTy : T (e.symm y) = y.1 := congrArg Subtype.val (e.apply_symm_apply y)
+      have hTy : T (e.symm y) = y.val := congrArg Subtype.val (e.apply_symm_apply y)
       exact (f.le_opNorm (e.symm y)).trans_eq (by rw [← hT.norm_map, hTy]; rfl)
     obtain ⟨g, hg_ext, hg_norm⟩ := exists_extension_norm_eq _ (f₀.mkContinuous ‖f‖ hf₀)
     refine ⟨g, ContinuousLinearMap.ext fun x ↦ (hg_ext (e x)).trans ?_,

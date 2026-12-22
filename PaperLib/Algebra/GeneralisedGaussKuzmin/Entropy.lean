@@ -61,6 +61,11 @@ Lean axioms:
   `GenContFract.nakadaMap_iterate_entropy_witness`,
   `GenContFract.not_isOneSidedGenerator_gaussMap_of_card_le_seven`: numerical brackets, Abramov
   iterate witnesses, and small-alphabet generator obstruction.
+
+## References
+
+* Slade Sanderson, *Superoptimal continued fractions*, arXiv:2508.19743 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -600,13 +605,13 @@ private lemma mapsTo_nakadaMap_nakadaSquare {z : ℝ × ℝ} (hz : z ∈ nakadaS
       ⟨inv_nonneg.mpr (by linarith [hz.2.1]), inv_le_one_of_one_le₀ (by linarith [hz.2.1])⟩⟩
 
 private noncomputable def nakadaSquareMap (p : nakadaSquare) : nakadaSquare :=
-  ⟨nakadaMap p.1, mapsTo_nakadaMap_nakadaSquare p.2⟩
+  ⟨nakadaMap p.val, mapsTo_nakadaMap_nakadaSquare p.property⟩
 
 private noncomputable def nakadaSquareMeasure : Measure nakadaSquare :=
   nakadaMeasure.comap Subtype.val
 
 private lemma iterate_nakadaSquareMap_val (k : ℕ) (p : nakadaSquare) :
-    ((nakadaSquareMap^[k] p) : ℝ × ℝ) = nakadaMap^[k] p.1 := by
+    ((nakadaSquareMap^[k] p) : ℝ × ℝ) = nakadaMap^[k] p.val := by
   induction k with
   | zero => rfl
   | succ k ih =>
@@ -615,7 +620,7 @@ private lemma iterate_nakadaSquareMap_val (k : ℕ) (p : nakadaSquare) :
 
 private lemma nakadaSquareMeasure_apply (A : Set nakadaSquare) :
     nakadaSquareMeasure A = nakadaMeasure (Subtype.val '' A) :=
-  (MeasurableEmbedding.subtype_coe measurableSet_nakadaSquare).comap_apply nakadaMeasure A
+  (MeasurableEmbedding.subtypeVal measurableSet_nakadaSquare).comap_apply nakadaMeasure A
 
 private lemma nakadaMeasure_inter_nakadaSquare (E : Set (ℝ × ℝ)) :
     nakadaMeasure (nakadaSquare ∩ E) = nakadaMeasure E := by
@@ -632,9 +637,9 @@ private lemma isProbabilityMeasure_nakadaSquareMeasure :
     nakadaMeasure_inter_nakadaSquare, measure_univ]⟩
 
 private lemma ergodic_nakadaSquareMap : Ergodic nakadaSquareMap nakadaSquareMeasure := by
-  have hemb := MeasurableEmbedding.subtype_coe measurableSet_nakadaSquare
+  have hemb := MeasurableEmbedding.subtypeVal measurableSet_nakadaSquare
   have hmeas : Measurable nakadaSquareMap :=
-    (measurable_nakadaMap.comp measurable_subtype_coe).subtype_mk
+    (measurable_nakadaMap.comp measurable_subtypeVal).subtype_mk
   have hmp : MeasurePreserving nakadaSquareMap nakadaSquareMeasure nakadaSquareMeasure := by
     refine ⟨hmeas, Measure.ext fun A hA ↦ ?_⟩
     rw [Measure.map_apply hmeas hA, nakadaSquareMeasure_apply, nakadaSquareMeasure_apply]
@@ -642,7 +647,7 @@ private lemma ergodic_nakadaSquareMap : Ergodic nakadaSquareMap nakadaSquareMeas
     have himg : Subtype.val '' (nakadaSquareMap ⁻¹' A) =
         nakadaSquare ∩ nakadaMap ⁻¹' (Subtype.val '' A) := by
       ext z
-      refine ⟨fun ⟨p, hp, hpz⟩ ↦ hpz ▸ ⟨p.2, nakadaSquareMap p, hp, rfl⟩,
+      refine ⟨fun ⟨p, hp, hpz⟩ ↦ hpz ▸ ⟨p.property, nakadaSquareMap p, hp, rfl⟩,
         fun ⟨hzS, q, hq, hqz⟩ ↦ ⟨⟨z, hzS⟩, ?_, rfl⟩⟩
       have hEq : nakadaSquareMap ⟨z, hzS⟩ = q := Subtype.ext hqz.symm
       rwa [Set.mem_preimage, hEq]
@@ -779,8 +784,8 @@ private lemma abs_inv_add_sub_le {b u v : ℝ} (hb : 1 ≤ b) (hu : 0 ≤ u) (hv
 
 private lemma snd_iterate_nakadaMap_sub_le {a : ℕ → ℕ} {n m : ℕ} (hm : 1 ≤ m)
     (ha : ∀ j, 1 ≤ j → j ≤ n + m → 1 ≤ a j) {p q : nakadaSquare}
-    (hp : p.1.1 ∈ openCylinder a (n + m)) (hq : q.1.1 ∈ openCylinder a (n + m)) :
-    ∀ k ≤ n, |(nakadaMap^[k] p.1).2 - (nakadaMap^[k] q.1).2| ≤ |p.1.2 - q.1.2| := by
+    (hp : p.val.1 ∈ openCylinder a (n + m)) (hq : q.val.1 ∈ openCylinder a (n + m)) :
+    ∀ k ≤ n, |(nakadaMap^[k] p.val).2 - (nakadaMap^[k] q.val).2| ≤ |p.val.2 - q.val.2| := by
   intro k hk
   induction k with
   | zero => simp
@@ -791,23 +796,23 @@ private lemma snd_iterate_nakadaMap_sub_le {a : ℕ → ℕ} {n m : ℕ} (hm : 1
     have ha_sh : ∀ j, 1 ≤ j → j ≤ m → 1 ≤ a (k + j) := fun j _ _ ↦ ha (k + j) (by omega) (by omega)
     have hp_Ioo := openCylinder_subset_Ioo_zero_one ha_sh hp_cyl
     have hq_Ioo := openCylinder_subset_Ioo_zero_one ha_sh hq_cyl
-    have hp01 : p.1.1 ∈ Set.Ico (0 : ℝ) 1 :=
+    have hp01 : p.val.1 ∈ Set.Ico (0 : ℝ) 1 :=
       Ioo_subset_Ico_self (openCylinder_subset_Ioo_zero_one ha hp)
-    have hq01 : q.1.1 ∈ Set.Ico (0 : ℝ) 1 :=
+    have hq01 : q.val.1 ∈ Set.Ico (0 : ℝ) 1 :=
       Ioo_subset_Ico_self (openCylinder_subset_Ioo_zero_one ha hq)
-    have hp_gd : (gaussDigit ((nakadaMap^[k] p.1).1) : ℝ) = (a (k + 1) : ℝ) := by
+    have hp_gd : (gaussDigit ((nakadaMap^[k] p.val).1) : ℝ) = (a (k + 1) : ℝ) := by
       rw [iterate_nakadaMap_fst, ← cfDigit_succ_cast_real hp01 k, hp_dig]
-    have hq_gd : (gaussDigit ((nakadaMap^[k] q.1).1) : ℝ) = (a (k + 1) : ℝ) := by
+    have hq_gd : (gaussDigit ((nakadaMap^[k] q.val).1) : ℝ) = (a (k + 1) : ℝ) := by
       rw [iterate_nakadaMap_fst, ← cfDigit_succ_cast_real hq01 k, hq_dig]
-    have hp_ne : (nakadaMap^[k] p.1).1 ≠ 0 := by rw [iterate_nakadaMap_fst]; exact hp_Ioo.1.ne'
-    have hq_ne : (nakadaMap^[k] q.1).1 ≠ 0 := by rw [iterate_nakadaMap_fst]; exact hq_Ioo.1.ne'
-    have hp_nn : 0 ≤ (nakadaMap^[k] p.1).2 := by
-      rw [← iterate_nakadaSquareMap_val]; exact (nakadaSquareMap^[k] p).2.2.1
-    have hq_nn : 0 ≤ (nakadaMap^[k] q.1).2 := by
-      rw [← iterate_nakadaSquareMap_val]; exact (nakadaSquareMap^[k] q).2.2.1
+    have hp_ne : (nakadaMap^[k] p.val).1 ≠ 0 := by rw [iterate_nakadaMap_fst]; exact hp_Ioo.1.ne'
+    have hq_ne : (nakadaMap^[k] q.val).1 ≠ 0 := by rw [iterate_nakadaMap_fst]; exact hq_Ioo.1.ne'
+    have hp_nn : 0 ≤ (nakadaMap^[k] p.val).2 := by
+      rw [← iterate_nakadaSquareMap_val]; exact (nakadaSquareMap^[k] p).property.2.1
+    have hq_nn : 0 ≤ (nakadaMap^[k] q.val).2 := by
+      rw [← iterate_nakadaSquareMap_val]; exact (nakadaSquareMap^[k] q).property.2.1
     have ha_k1 : (1 : ℝ) ≤ a (k + 1) := Nat.one_le_cast.mpr (ha (k + 1) (by omega) (by omega))
     rw [Function.iterate_succ_apply', Function.iterate_succ_apply',
-      nakadaMap_def (nakadaMap^[k] p.1), nakadaMap_def (nakadaMap^[k] q.1)]
+      nakadaMap_def (nakadaMap^[k] p.val), nakadaMap_def (nakadaMap^[k] q.val)]
     simp only [hp_ne, hq_ne, ↓reduceIte, hp_gd, hq_gd]
     exact (abs_inv_add_sub_le ha_k1 hp_nn hq_nn).trans (ih hk_le)
 
@@ -843,9 +848,9 @@ private lemma card_goodWords_le_two_mul_exp {N B_N : ℕ} {E : Set ℝ} {α : �
     have hex : ∃ i : Fin N, w₁ i ≠ w₂ i := by
       by_contra hall; push Not at hall; exact hne (funext hall)
     obtain ⟨i, hi⟩ := hex
-    have hi_lt : i.1 < N := i.2
+    have hi_lt : i.val < N := i.isLt
     refine disjoint_openCylinder_of_exists_ne (wordExtend_pos_of_mem (hW_sub w₁ hw₁).1)
-      (wordExtend_pos_of_mem (hW_sub w₂ hw₂).1) ⟨i.1 + 1, by omega, by omega, ?_⟩
+      (wordExtend_pos_of_mem (hW_sub w₂ hw₂).1) ⟨i.val + 1, by omega, by omega, ?_⟩
     rw [wordExtend_apply w₁ (by omega) (by omega), wordExtend_apply w₂ (by omega) (by omega)]
     simpa [Nat.add_sub_cancel] using hi
   have hvol_sum : ∑ w ∈ W_N, (volume (openCylinder (wordExtend w) N)).toReal ≤ 1 := by
@@ -956,11 +961,12 @@ private lemma katokUpperScaleEntropy_nakadaSquareMap_le {ε η : ℝ} (hε : 0 <
       rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ (by norm_num)]; norm_num
     rw [hhalf_eq, ← ENNReal.ofReal_toReal (measure_ne_top gaussMeasure E)]
     exact (ENNReal.ofReal_lt_ofReal_iff (by linarith [hE_real_ge])).mpr (by linarith [hE_real_ge])
-  let E_S : Set nakadaSquare := {p : nakadaSquare | p.1.1 ∈ E}
+  let E_S : Set nakadaSquare := {p : nakadaSquare | p.val.1 ∈ E}
   have hES_meas_eq : nakadaSquareMeasure E_S = gaussMeasure E := by
     rw [nakadaSquareMeasure_apply]
     have himg : Subtype.val '' E_S = nakadaSquare ∩ Prod.fst ⁻¹' E := by
-      ext z; exact ⟨fun ⟨p, hp, hpz⟩ ↦ hpz ▸ ⟨p.2, hp⟩, fun ⟨hzS, hzE⟩ ↦ ⟨⟨z, hzS⟩, hzE, rfl⟩⟩
+      ext z; exact ⟨fun ⟨p, hp, hpz⟩ ↦ hpz ▸ ⟨p.property, hp⟩, fun ⟨hzS, hzE⟩ ↦ ⟨⟨z, hzS⟩, hzE,
+          rfl⟩⟩
     rw [himg, nakadaMeasure_inter_nakadaSquare,
       measurePreserving_fst_nakadaMeasure.measure_preimage hE_meas.nullMeasurableSet]
   have hq_bound_E : ∀ {N : ℕ}, max N₀ 1 ≤ N → ∀ x ∈ E,
@@ -999,8 +1005,8 @@ private lemma katokUpperScaleEntropy_nakadaSquareMap_le {ε η : ℝ} (hε : 0 <
   have hW_card : (W_N.card : ℝ) ≤ 2 * Real.exp ((h + η / 2) * N) :=
     card_goodWords_le_two_mul_exp (hq_bound_E hN_ge) W_N fun _ hw ↦ Finset.mem_filter.mp hw
   let piece : (Fin N → ℕ) × ℕ → Set nakadaSquare := fun wj ↦
-    {p : nakadaSquare | p.1.1 ∈ openCylinder (wordExtend wj.1) N ∧
-      p.1.2 ∈ Set.Icc ((wj.2 : ℝ) / K) (((wj.2 : ℝ) + 1) / K)}
+    {p : nakadaSquare | p.val.1 ∈ openCylinder (wordExtend wj.1) N ∧
+      p.val.2 ∈ Set.Icc ((wj.2 : ℝ) / K) (((wj.2 : ℝ) + 1) / K)}
   let 𝒜 : Finset (Set nakadaSquare) := (W_N ×ˢ Finset.range K).image piece
   have hdiam_𝒜 : ∀ A ∈ 𝒜, ∀ p ∈ A, ∀ q ∈ A, bowenDist nakadaSquareMap n p q ≤ ε / 2 := by
     intro A hA p hp q hq
@@ -1019,46 +1025,46 @@ private lemma katokUpperScaleEntropy_nakadaSquareMap_le {ε η : ℝ} (hε : 0 <
         (fun i hi1 hi2 ↦ hw_pos (k + i) (by omega) (by dsimp only [N]; omega)) _ hp_sh _ hq_sh
     · rw [Real.dist_eq]
       have hsnd := snd_iterate_nakadaMap_sub_le hm_pos hw_pos hp.1 hq.1 k hk_le
-      have hy_diff : |p.1.2 - q.1.2| ≤ 1 / (K : ℝ) :=
+      have hy_diff : |p.val.2 - q.val.2| ≤ 1 / (K : ℝ) :=
         abs_sub_le_iff.mpr
           ⟨by linarith [hp.2.2, hq.2.1, show ((j : ℝ) + 1) / K - (j : ℝ) / K = 1 / K by ring],
             by linarith [hq.2.2, hp.2.1, show ((j : ℝ) + 1) / K - (j : ℝ) / K = 1 / K by ring]⟩
       exact hsnd.trans (hy_diff.trans hK_inv_le)
   have hcov_𝒜 : E_S ⊆ ⋃ A ∈ 𝒜, A := fun p hpE ↦ by
-    have hxE : p.1.1 ∈ E := hpE
-    have hx01 : p.1.1 ∈ Set.Ico (0 : ℝ) 1 := Ioo_subset_Ico_self hxE.2.1
-    have hd_all : ∀ k, 1 ≤ k → 1 ≤ cfDigit p.1.1 k :=
+    have hxE : p.val.1 ∈ E := hpE
+    have hx01 : p.val.1 ∈ Set.Ico (0 : ℝ) 1 := Ioo_subset_Ico_self hxE.2.1
+    have hd_all : ∀ k, 1 ≤ k → 1 ≤ cfDigit p.val.1 k :=
       (irrational_iff_forall_one_le_cfDigit hx01).mp hxE.2.2
-    let w : Fin N → ℕ := fun i ↦ cfDigit p.1.1 (i.1 + 1)
-    have hw_ext : ∀ k, 1 ≤ k → k ≤ N → cfDigit p.1.1 k = wordExtend w k := fun k hk1 hk2 ↦ by
+    let w : Fin N → ℕ := fun i ↦ cfDigit p.val.1 (i.val + 1)
+    have hw_ext : ∀ k, 1 ≤ k → k ≤ N → cfDigit p.val.1 k = wordExtend w k := fun k hk1 hk2 ↦ by
       dsimp only [wordExtend, w]; split_ifs with hcond
-      · exact congrArg (cfDigit p.1.1) (Nat.sub_add_cancel hk1).symm
+      · exact congrArg (cfDigit p.val.1) (Nat.sub_add_cancel hk1).symm
       · exact absurd ⟨hk1, hk2⟩ hcond
-    have hx_cyl : p.1.1 ∈ openCylinder (wordExtend w) N :=
+    have hx_cyl : p.val.1 ∈ openCylinder (wordExtend w) N :=
       (mem_openCylinder_iff_of_irrational hx01 hxE.2.2
         (fun k hk1 hk2 ↦ hw_ext k hk1 hk2 ▸ hd_all k hk1)).mpr hw_ext
     have hw_mem : w ∈ W_N := by
       refine Finset.mem_filter.mpr ⟨Fintype.mem_piFinset.mpr fun i ↦ Finset.mem_Icc.mpr ⟨?_, ?_⟩,
-        ⟨p.1.1, hxE, hx_cyl⟩⟩
-      · exact hd_all (i.1 + 1) (by omega)
-      · have hi_lt : i.1 < N := i.2
+        ⟨p.val.1, hxE, hx_cyl⟩⟩
+      · exact hd_all (i.val + 1) (by omega)
+      · have hi_lt : i.val < N := i.isLt
         exact le_trans (le_cfDenSeq_of_mem (fun k hk1 _ ↦ hd_all k hk1) (by omega) (by omega))
-          (Nat.le_floor (hq_bound_E hN_ge p.1.1 hxE))
-    let j : ℕ := min (Nat.floor (p.1.2 * K)) (K - 1)
+          (Nat.le_floor (hq_bound_E hN_ge p.val.1 hxE))
+    let j : ℕ := min (Nat.floor (p.val.2 * K)) (K - 1)
     have hj_lt : j < K := by dsimp only [j, K]; omega
-    have hy_mem : p.1.2 ∈ Set.Icc ((j : ℝ) / K) (((j : ℝ) + 1) / K) := by
-      have hy0 : 0 ≤ p.1.2 := p.2.2.1
-      have hy1 : p.1.2 ≤ 1 := p.2.2.2
-      by_cases hfl : Nat.floor (p.1.2 * K) ≤ K - 1
-      · rw [show j = Nat.floor (p.1.2 * K) from min_eq_left hfl]
+    have hy_mem : p.val.2 ∈ Set.Icc ((j : ℝ) / K) (((j : ℝ) + 1) / K) := by
+      have hy0 : 0 ≤ p.val.2 := p.property.2.1
+      have hy1 : p.val.2 ≤ 1 := p.property.2.2
+      by_cases hfl : Nat.floor (p.val.2 * K) ≤ K - 1
+      · rw [show j = Nat.floor (p.val.2 * K) from min_eq_left hfl]
         exact ⟨(div_le_iff₀ hK_pos).mpr (Nat.floor_le (by positivity)),
-          (le_div_iff₀ hK_pos).mpr (Nat.lt_floor_add_one (p.1.2 * K)).le⟩
+          (le_div_iff₀ hK_pos).mpr (Nat.lt_floor_add_one (p.val.2 * K)).le⟩
       · push Not at hfl
         have hj_eq : j = K - 1 := min_eq_right hfl.le
-        have hge_K : (K : ℝ) ≤ p.1.2 * K :=
-          le_trans (by exact_mod_cast (by omega : K ≤ Nat.floor (p.1.2 * K)))
+        have hge_K : (K : ℝ) ≤ p.val.2 * K :=
+          le_trans (by exact_mod_cast (by omega : K ≤ Nat.floor (p.val.2 * K)))
             (Nat.floor_le (by positivity))
-        have hy_eq1 : p.1.2 = 1 :=
+        have hy_eq1 : p.val.2 = 1 :=
           le_antisymm hy1 ((le_mul_iff_one_le_left hK_pos).mp (by linarith))
         have hj1_eq : (j : ℝ) + 1 = K := by
           rw [hj_eq, Nat.cast_sub (by dsimp only [K]; omega), Nat.cast_one, sub_add_cancel]

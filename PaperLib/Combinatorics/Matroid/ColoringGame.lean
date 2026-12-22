@@ -43,6 +43,11 @@ This module develops two-player sequential coloring games on heterogeneous matro
   `Matroid.HasCooperativeGameColoring.hasCooperativeIndicatedColoring`,
   `Matroid.hasCooperativeGameColoring_of_two_cover`,
   `Matroid.exists_hasCooperativeColoring_not_hasCooperativeGameColoring`.
+
+## References
+
+* Tomasz Bartnicki, Sebastian Czerwiński, Jarosław Grytczuk, Zofia Miechowicz, *Cooperative
+  coloring of matroids*, arXiv:2303.08776 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -181,7 +186,7 @@ private lemma hasCooperativeColoring_of_cov {M : C → Matroid α} {E : Set α} 
     (hcov : E ⊆ playColoredSet h) (hind : ∀ c : C, (M c).Indep (playColorClass h c)) :
     HasCooperativeColoring M E := by
   simp only [hasCooperativeColoring_iff, isCooperativeColoring_iff]
-  let f : E → C := fun x ↦ Classical.choose (mem_playColoredSet_iff.mp (hcov x.2))
+  let f : E → C := fun x ↦ Classical.choose (mem_playColoredSet_iff.mp (hcov x.property))
   refine ⟨f, fun c ↦ (hind c).subset fun e ⟨heE, hfe⟩ ↦ ?_⟩
   have hspec : (e, f ⟨e, heE⟩) ∈ h := Classical.choose_spec (mem_playColoredSet_iff.mp (hcov heE))
   rwa [hfe] at hspec
@@ -556,7 +561,7 @@ private lemma indicatedColoringWins_of_finUnion_residual {t : ℕ} (M : Fin t �
         have hmono_j : (N j).rk X ≤ (N j).rk (insert e X) := (N j).rk_mono (subset_insert e X)
         by_contra hlt
         push Not at hlt
-        have hXne : X.Nonempty := nonempty_iff_ne_empty.mpr (by rintro rfl; simp at hlt)
+        have hXne : X.Nonempty := ne_empty_iff_nonempty.mp (by rintro rfl; simp at hlt)
         have hX_base := hle_rk X hXU
         have hX_tight_eq : ∑ i : Fin t, (N i).rk X = X.ncard := by omega
         have hrk_ins_eq : (N j).rk (insert e X) = (N j).rk X := by omega
@@ -1183,7 +1188,7 @@ theorem exists_hasCooperativeColoring_not_hasCooperativeGameColoring :
         fin_cases j <;> [exact hind₁_02; exact hind₁_13], hunion_02_13⟩
   have hcoop : HasCooperativeColoring M Set.univ := by
     simp only [hasCooperativeColoring_iff, isCooperativeColoring_iff]
-    refine ⟨fun x ↦ if x.1 = 0 ∨ x.1 = 2 then 0 else 1, fun i ↦ ?_⟩
+    refine ⟨fun x ↦ if x.val = 0 ∨ x.val = 2 then 0 else 1, fun i ↦ ?_⟩
     fin_cases i
     · exact hind₀_02.subset fun x ⟨_, hx⟩ ↦ by fin_cases x <;> simp_all
     · exact hind₁_13.subset fun x ⟨_, hx⟩ ↦ by fin_cases x <;> simp_all

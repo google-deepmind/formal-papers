@@ -3,7 +3,7 @@ module
 public import PaperLib.NumericalAnalysis.ModelReduction.PortHamiltonian
 public import PaperLib.NumericalAnalysis.ModelReduction.WeightedProj
 
-import PaperLib.LinearAlgebra.Matrix.SchurComplement
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
 # Discrete Empirical Interpolation Method (DEIM), Greedy Selection, and Separable Compression
@@ -433,12 +433,11 @@ private lemma det_deimPrefix_succ [Fintype n] [DecidableEq n] [Nonempty n] {k j 
         transpose_deimSelectionMatrix_mul, submatrix_apply, id_eq, deimPrefixMatrix_apply,
         fromBlocks_apply₂₂, finSumFinEquiv_apply_right, hlast, deimIndicesPrefix_succ,
         deimGreedyStep_def, Fin.snoc_last, of_apply]; rfl
-  have hC : C * A⁻¹ * A = C := by
-    rw [Matrix.mul_assoc, Matrix.nonsing_inv_mul A ((Matrix.isUnit_iff_isUnit_det A).mp hInv),
-      Matrix.mul_one]
+  have hdetA : IsUnit A.det := (Matrix.isUnit_iff_isUnit_det A).mp hInv
+  let _ : Invertible A := ⟨A⁻¹, Matrix.nonsing_inv_mul A hdetA, Matrix.mul_nonsing_inv A hdetA⟩
   have hdet : M_next.det = A.det * (D - C * A⁻¹ * B).det := by
     rw [← det_submatrix_equiv_self finSumFinEquiv M_next, hsub]
-    exact det_fromBlocks_of_mul_eq_left B D hC
+    exact det_fromBlocks₁₁ A B C D
   have hschur : (D - C * A⁻¹ * B).det = r p_last := by
     rw [det_unique]
     change u p_last - (C * A⁻¹ * B) 0 0 =

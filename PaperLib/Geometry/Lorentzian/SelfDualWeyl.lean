@@ -42,6 +42,11 @@ self-dual Weyl invariants, and conformal rescaling laws:
 - `Lorentzian.selfDualWeyl_conformalScale`, `Lorentzian.weylScalarA_conformalScale`,
   `Lorentzian.weylScalarB_conformalScale`, `Lorentzian.weylScalarW_conformalScale`,
   `Lorentzian.petrovTensorD_conformalScale`.
+
+## References
+
+* A. García-Parrado, *An ideal conformally covariant characterization of the Kerr conformal
+  structure*, arXiv:2308.04783 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -470,20 +475,20 @@ theorem exists_oriented_lorentzBasis
   let Sneg : Finset (Fin 4) := Finset.univ.filter (fun i ↦ ε₁ i < 0)
   let Spos : Finset (Fin 4) := Finset.univ.filter (fun i ↦ 0 < ε₁ i)
   have hcard_neg : Sneg.card ≤ 1 := by
-    have hortho : (g x).toBilinForm.iIsOrtho (fun i : Sneg ↦ b₁ i.1) := by
+    have hortho : (g x).toBilinForm.iIsOrtho (fun i : Sneg ↦ b₁ i.val) := by
       rw [LinearMap.BilinForm.iIsOrtho_def]; intro i j hij
-      simpa [show i.1 ≠ j.1 from fun h ↦ hij (Subtype.ext h)] using hb₁ i.1 j.1
+      simpa [show i.val ≠ j.val from fun h ↦ hij (Subtype.ext h)] using hb₁ i.val j.val
     have hc := LinearMap.BilinForm.card_le_sigNeg_toQuadraticMap_of_iIsOrtho (g x).toBilinForm
-      hortho fun i ↦ by simpa [hb₁] using (Finset.mem_filter.mp i.2).2
+      hortho fun i ↦ by simpa [hb₁] using (Finset.mem_filter.mp i.property).2
     have hsig : sigNeg (g x).toBilinForm.toQuadraticMap = 1 := by
       rw [← ContMDiffNondegenerateMetric.signature_snd g x, hgx]
     simpa [hsig] using hc
   have hcard_pos : Spos.card ≤ 3 := by
-    have hortho : (g x).toBilinForm.iIsOrtho (fun i : Spos ↦ b₁ i.1) := by
+    have hortho : (g x).toBilinForm.iIsOrtho (fun i : Spos ↦ b₁ i.val) := by
       rw [LinearMap.BilinForm.iIsOrtho_def]; intro i j hij
-      simpa [show i.1 ≠ j.1 from fun h ↦ hij (Subtype.ext h)] using hb₁ i.1 j.1
+      simpa [show i.val ≠ j.val from fun h ↦ hij (Subtype.ext h)] using hb₁ i.val j.val
     have hc := LinearMap.BilinForm.card_le_sigPos_toQuadraticMap_of_iIsOrtho (g x).toBilinForm
-      hortho fun i ↦ by simpa [hb₁] using (Finset.mem_filter.mp i.2).2
+      hortho fun i ↦ by simpa [hb₁] using (Finset.mem_filter.mp i.property).2
     have hsig : sigPos (g x).toBilinForm.toQuadraticMap = 3 := by
       rw [← ContMDiffNondegenerateMetric.signature_fst g x, hgx]
     simpa [hsig] using hc

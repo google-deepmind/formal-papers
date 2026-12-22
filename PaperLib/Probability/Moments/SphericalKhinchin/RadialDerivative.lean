@@ -40,6 +40,11 @@ $\Psi_{p,\delta}(x) = (\|x\|^2 + \delta)^{p/2}$.
   `ProbabilityTheory.biharmonic_regRadialPow_nonpos`,
   `ProbabilityTheory.laplacian_regRadialPow_nonneg`:
   smooth regularized radial powers and their exact Laplacian/biharmonic bounds.
+
+## References
+
+* Jacek Jakimiuk, Colin Tang, Tomasz Tkocz, *Khinchin inequalities for uniforms on spheres with
+  a deficit*, arXiv:2506.22040 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -114,7 +119,7 @@ private lemma integral_toSphere_fderiv_self_eq_ball_laplacian {Φ : E → ℝ}
           ⟪F y, ‖y - 0‖⁻¹ • (y - 0)⟫ ∂μHE[n - 1] =
         ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
           fderiv ℝ Φ (e u) (e u) ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere := by
-      rw [hrestr, integral_map measurable_subtype_coe.aemeasurable]
+      rw [hrestr, integral_map measurable_subtypeVal.aemeasurable]
       · refine integral_congr_ae (ae_of_all _ fun u ↦ ?_)
         dsimp only
         have hu1 : ‖(u : EuclideanSpace ℝ (Fin n))‖ = 1 := norm_eq_of_mem_sphere u
@@ -142,8 +147,8 @@ private lemma integral_toSphere_fderiv_self_eq_ball_laplacian {Φ : E → ℝ}
         e.map_toSphere (volume : Measure (EuclideanSpace ℝ (Fin n)))
     rw [← hmap_sph, integral_map hg.aemeasurable]
     · rfl
-    · exact ((hΦ.continuous_fderiv (by norm_num)).comp continuous_subtype_val |>.clm_apply
-        continuous_subtype_val).aestronglyMeasurable
+    · exact ((hΦ.continuous_fderiv (by norm_num)).comp continuous_subtypeVal |>.clm_apply
+        continuous_subtypeVal).aestronglyMeasurable
   linarith
 
 /-- **First radial derivative of an unnormalized shifted spherical integral** (global $C^2$). -/
@@ -184,17 +189,17 @@ theorem hasDerivAt_integral_toSphere_shift_sqrt {Ψ : E → ℝ} (hΨ : ContDiff
     (bound := fun _ ↦ B)
     (Ioo_mem_nhds (by linarith) (by linarith))
     (Eventually.of_forall fun s ↦
-      (hΨ.continuous.comp (continuous_const.add (continuous_const.smul continuous_subtype_val)))
+      (hΨ.continuous.comp (continuous_const.add (continuous_const.smul continuous_subtypeVal)))
         |>.aestronglyMeasurable)
     (Integrable.of_bound
-      ((hΨ.continuous.comp (continuous_const.add (continuous_const.smul continuous_subtype_val)))
+      ((hΨ.continuous.comp (continuous_const.add (continuous_const.smul continuous_subtypeVal)))
         |>.aestronglyMeasurable)
       M₀
       (ae_of_all _ fun u ↦ hM₀ _ (hmemK t ⟨by linarith, by linarith⟩ u)))
     (((continuous_const.mul
       (((hΨ.continuous_fderiv (by norm_num)).comp
-        (continuous_const.add (continuous_const.smul continuous_subtype_val))).clm_apply
-          continuous_subtype_val))).aestronglyMeasurable)
+        (continuous_const.add (continuous_const.smul continuous_subtypeVal))).clm_apply
+          continuous_subtypeVal))).aestronglyMeasurable)
     (ae_of_all _ fun u s hs ↦ by
       have hs_pos : 0 < s := ht2.trans hs.1
       rw [Real.norm_eq_abs, abs_mul, abs_of_pos (by positivity)]
@@ -265,7 +270,7 @@ private lemma continuous_integral_toSphere_shift_sqrt {g : E → ℝ} (hg : Cont
     |>.exists_bound_of_continuousOn hg.continuousOn
   refine continuousAt_of_dominated (bound := fun _ ↦ C₀)
     (Eventually.of_forall fun w ↦
-      (hg.comp (continuous_const.add (continuous_const.smul continuous_subtype_val)))
+      (hg.comp (continuous_const.add (continuous_const.smul continuous_subtypeVal)))
         |>.aestronglyMeasurable)
     (eventually_nhds_iff_ball.mpr ⟨1, one_pos, fun w hw ↦ ae_of_all _ fun u ↦ hC₀ _ (by
       rw [mem_closedBall, dist_self_add_left, norm_smul, norm_eq_of_mem_sphere u, mul_one,

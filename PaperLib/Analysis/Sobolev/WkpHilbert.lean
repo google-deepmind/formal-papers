@@ -7,7 +7,13 @@ public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import TauCeti.Analysis.Sobolev.Wkp.Classical
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 
 /-!
 # Canonical Hilbert Structure on Higher-Order Sobolev Spaces `H^k(Ω)`
@@ -31,6 +37,9 @@ with its basis-invariant Hilbert–Schmidt weak-jet inner product.
 
 * L. C. Evans, *Partial Differential Equations*, 2nd ed., §5.2.2.
 * R. A. Adams and J. J. F. Fournier, *Sobolev Spaces*, 2nd ed., §3.1.
+* M. V. Klibanov, V. A. Khoa, A. V. Smirnov, Loc H. Nguyen, G. W. Bidney, et al.,
+  *Convexification inversion method for nonlinear SAR imaging with experimentally collected
+  data*, arXiv:2103.10431 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

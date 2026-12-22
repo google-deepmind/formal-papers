@@ -17,6 +17,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Metric
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Pullback
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Translate
 
 /-!
@@ -348,12 +349,11 @@ end AsymptoticRay
 namespace Manifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-omit [T2Space M] in
 /-- **Second derivative along a geodesic equals the Riemannian Hessian.** If `f : M → ℝ` is `C²`
 at `p` and `γ : ℝ → M` is an all-time geodesic with `γ 0 = p`, then the second derivative of
 `f ∘ γ` at `0` equals `hessian I f p w w` where `w` is the initial velocity of `γ`. -/
@@ -419,7 +419,7 @@ theorem hasDerivAt_deriv_comp_geodesic_eq_hessian {f : M → ℝ} {p : M}
     rw [← acceleration_def]
     exact (isGeodesicCurve_iff.mp hγ).2 0
   refine (hprod.congr_of_eventuallyEq hderiv_ev).congr_deriv ?_
-  rw [hpull, hacc, inner_zero_right, add_zero, hessian_def]
+  rw [hpull, hacc, inner_zero_right, add_zero, I.hessian_eq_inner_leviCivitaConnection_mgradient]
 
 end Manifold
 
@@ -441,7 +441,7 @@ private theorem contDiff_intervalIntegral_of_contDiff {V : Type*} [NormedAddComm
     ContDiff ℝ ∞ (fun v : V ↦ ∫ t in (0 : ℝ)..r, G (v, t)) := by
   let μ : Measure (Icc (0 : ℝ) r) := Measure.comap Subtype.val volume
   have hmeas_emb : MeasurableEmbedding (Subtype.val : Icc (0 : ℝ) r → ℝ) :=
-    MeasurableEmbedding.subtype_coe measurableSet_Icc
+    MeasurableEmbedding.subtypeVal measurableSet_Icc
   have hμ_fin : IsFiniteMeasure μ := by
     refine ⟨?_⟩
     rw [Measure.comap_apply Subtype.val Subtype.val_injective
@@ -451,7 +451,7 @@ private theorem contDiff_intervalIntegral_of_contDiff {V : Type*} [NormedAddComm
   have h1_int : Integrable (fun _ : Icc (0 : ℝ) r ↦ (1 : ℝ)) μ := integrable_const 1
   have hsm := TauCeti.contDiffOn_integral_smul_of_contDiffOn (μ := μ)
     (g := fun _ : Icc (0 : ℝ) r ↦ (1 : ℝ)) (ι := Subtype.val) (W := univ) (U := univ)
-    (n := (⊤ : ℕ∞)) h1_int continuous_subtype_val isOpen_univ hG.contDiffOn
+    (n := (⊤ : ℕ∞)) h1_int continuous_subtypeVal isOpen_univ hG.contDiffOn
     (fun _ _ _ ↦ mem_univ _)
   have hsm' : ContDiffOn ℝ ∞ (fun v : V ↦ ∫ t in (0 : ℝ)..r, G (v, t)) univ :=
     hsm.congr fun v _ ↦ by
@@ -587,11 +587,11 @@ private theorem exists_smooth_variationEnergy_of_parallelFrame [CompleteSpace M]
     exact hχ_sm.smul_totalSpace hP_sm
   have hF_sm : ContMDiff (𝓘(ℝ, TangentSpace I p × ℝ)) I ∞ F := by
     have hexp_all : ContMDiff I.tangent I ∞
-        (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.2) := by
-      have huniv : {z : TangentBundle I M | z.2 ∈ expDomain I M z.proj} = univ := by
+        (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.snd) := by
+      have huniv : {z : TangentBundle I M | z.snd ∈ expDomain I M z.proj} = univ := by
         ext z
         simp only [mem_ofPred_eq, mem_univ, iff_true]
-        exact hcomp_all z.proj ▸ mem_univ z.2
+        exact hcomp_all z.proj ▸ mem_univ z.snd
       simpa only [huniv, contMDiffOn_univ] using
         contMDiffOn_riemannianExp_tangentBundle (I := I) (M := M)
     exact hexp_all.comp hV_sm

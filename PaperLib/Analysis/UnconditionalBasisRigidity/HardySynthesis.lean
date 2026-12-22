@@ -384,27 +384,27 @@ theorem torusDist_halfCenter_le_of_contains {I J : DyadicInterval} (h : J.contai
   have hs_pos : 0 < s := by positivity
   have hpow : 2 ^ J.level * s = 2 ^ I.level := by
     dsimp only [s]; rw [← pow_add, Nat.add_sub_of_le h.1]
-  have hlo_nat : J.pos.1 * s ≤ I.pos.1 := by
-    rw [← h.2]; exact Nat.div_mul_le_self I.pos.1 s
-  have hhi_nat : I.pos.1 + 1 ≤ (J.pos.1 + 1) * s := by
-    have hlt := Nat.lt_div_mul_add hs_pos (a := I.pos.1)
+  have hlo_nat : J.pos.val * s ≤ I.pos.val := by
+    rw [← h.2]; exact Nat.div_mul_le_self I.pos.val s
+  have hhi_nat : I.pos.val + 1 ≤ (J.pos.val + 1) * s := by
+    have hlt := Nat.lt_div_mul_add hs_pos (a := I.pos.val)
     rw [h.2] at hlt
     nlinarith
   have habs : |halfCenter I - halfCenter J| ≤ J.len / 4 := by
-    change |((I.pos.1 : ℝ) + 1 / 2) / (2 ^ (I.level + 1) : ℝ) -
-        ((J.pos.1 : ℝ) + 1 / 2) / (2 ^ (J.level + 1) : ℝ)| ≤ J.len / 4
+    change |((I.pos.val : ℝ) + 1 / 2) / (2 ^ (I.level + 1) : ℝ) -
+        ((J.pos.val : ℝ) + 1 / 2) / (2 ^ (J.level + 1) : ℝ)| ≤ J.len / 4
     rw [DyadicInterval.len_def]
     have hpowR : (2 ^ (I.level + 1) : ℝ) = (2 ^ (J.level + 1) : ℝ) * (s : ℝ) := by
       rw [pow_succ, pow_succ]
       have : (2 ^ I.level : ℝ) = (2 ^ J.level : ℝ) * (s : ℝ) := by exact_mod_cast hpow.symm
       rw [this]; ring
-    have hloR : (J.pos.1 : ℝ) * (s : ℝ) ≤ (I.pos.1 : ℝ) := by exact_mod_cast hlo_nat
-    have hhiR : (I.pos.1 : ℝ) + 1 ≤ ((J.pos.1 : ℝ) + 1) * (s : ℝ) := by exact_mod_cast hhi_nat
+    have hloR : (J.pos.val : ℝ) * (s : ℝ) ≤ (I.pos.val : ℝ) := by exact_mod_cast hlo_nat
+    have hhiR : (I.pos.val : ℝ) + 1 ≤ ((J.pos.val : ℝ) + 1) * (s : ℝ) := by exact_mod_cast hhi_nat
     have hden_pos : (0 : ℝ) < (2 ^ (J.level + 1) : ℝ) * (s : ℝ) := by positivity
     rw [hpowR, abs_le]
-    have hdiff : ((I.pos.1 : ℝ) + 1 / 2) / ((2 ^ (J.level + 1) : ℝ) * (s : ℝ)) -
-        ((J.pos.1 : ℝ) + 1 / 2) / (2 ^ (J.level + 1) : ℝ) =
-        ((I.pos.1 : ℝ) + 1 / 2 - ((J.pos.1 : ℝ) + 1 / 2) * (s : ℝ)) /
+    have hdiff : ((I.pos.val : ℝ) + 1 / 2) / ((2 ^ (J.level + 1) : ℝ) * (s : ℝ)) -
+        ((J.pos.val : ℝ) + 1 / 2) / (2 ^ (J.level + 1) : ℝ) =
+        ((I.pos.val : ℝ) + 1 / 2 - ((J.pos.val : ℝ) + 1 / 2) * (s : ℝ)) /
           ((2 ^ (J.level + 1) : ℝ) * (s : ℝ)) := by
       field_simp [hden_pos.ne']
     have hlen4 : ((2 : ℝ) ^ J.level)⁻¹ / 4 =

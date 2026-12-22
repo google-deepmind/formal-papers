@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Probability.Distributions.Exponential
 
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Exponential.Basic
 
 /-!
@@ -59,6 +61,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 * O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Probability Theory and Stochastic
   Modelling **99**, Springer Nature Switzerland, 2021, Ch. 3 & Ch. 5,
   doi:10.1007/978-3-030-61871-1, ISBN 978-3-030-61871-1.
+* Van Sy Mai, Richard J. La, Abdella Battou, Abderrahim Amlou, Cory Nunn, *On the Swapping
+  Capacity of a Quantum Repeater*, arXiv:2608.11429 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -317,7 +321,7 @@ theorem integrable_truncExpPDFReal {r W : ℝ} (hr : 0 < r) (hW : 0 < W) :
     Integrable (truncExpPDFReal r W) := by
   have : IsProbabilityMeasure (truncExpMeasure r W) :=
     isProbabilityMeasure_truncExpMeasure hr hW
-  exact TauCeti.Probability.integrable_of_eq_withDensity
+  exact TauCeti.MeasureTheory.integrable_of_eq_withDensity
     (truncExpMeasure_eq_withDensity hr hW)
     (measurable_truncExpPDFReal r W).aemeasurable
     (ae_of_all _ (truncExpPDFReal_nonneg hr))
@@ -402,7 +406,7 @@ theorem integrable_id_truncExpMeasure {r W : ℝ} (hr : 0 < r) (hW : 0 < W) :
     Integrable (fun x : ℝ ↦ x) (truncExpMeasure r W) := by
   have hpdf : truncExpPDF r W = fun x ↦ ENNReal.ofReal (truncExpPDFReal r W x) := rfl
   rw [truncExpMeasure_eq_withDensity hr hW, hpdf,
-    TauCeti.Probability.integrable_withDensity_ofReal_iff
+    TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
       (measurable_truncExpPDFReal r W).aemeasurable
       (ae_of_all _ (truncExpPDFReal_nonneg hr))]
   simpa only [smul_eq_mul, mul_comm] using integrable_mul_truncExpPDFReal hr hW
@@ -414,7 +418,7 @@ theorem integral_id_truncExpMeasure {r W : ℝ} (hr : 0 < r) (hW : 0 < W) :
       1 / r - W * Real.exp (-(r * W)) / (1 - Real.exp (-(r * W))) := by
   have hpdf : truncExpPDF r W = fun x ↦ ENNReal.ofReal (truncExpPDFReal r W x) := rfl
   rw [truncExpMeasure_eq_withDensity hr hW, hpdf,
-    TauCeti.Probability.integral_withDensity_ofReal
+    TauCeti.MeasureTheory.integral_withDensity_ofReal
       (measurable_truncExpPDFReal r W).aemeasurable
       (ae_of_all _ (truncExpPDFReal_nonneg hr))]
   simpa only [smul_eq_mul, mul_comm] using integral_mul_truncExpPDFReal hr hW

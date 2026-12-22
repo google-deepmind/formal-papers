@@ -237,7 +237,7 @@ private lemma periodic_integral_decomp {f : ℝ → ℝ} {P : ℝ} (hf : Continu
         have hterm : ∀ t : ℝ, h (t + (m : ℝ) * P) = q ^ m * h t := fun t ↦ by
           simp only [h, hfP.nat_mul m t, show Complex.exp (-(Complex.I * (ω : ℂ) *
             ((t + (m : ℝ) * P : ℝ) : ℂ))) = q ^ m * Complex.exp (-(Complex.I * (ω : ℂ) * (t : ℂ)))
-            by rw [← Complex.exp_nat_mul, ← Complex.exp_add]; congr 1; push_cast; ring]; ring
+            by rw [← Complex.exp_natCast_mul, ← Complex.exp_add]; congr 1; push_cast; ring]; ring
         simp_rw [hterm, intervalIntegral.integral_const_mul]
       rw [← intervalIntegral.integral_add_adjacent_intervals
         (hh.intervalIntegrable _ _) (hh.intervalIntegrable _ _), ih, hshift,
@@ -487,7 +487,7 @@ private lemma integral_log_one_add_exp_mul {r : ℝ} (hr : |r| < 1) (k : ℤ) (h
           simpa [norm_mul, Complex.norm_real, Real.norm_eq_abs, hnorm_e k u] using hr
         refine ((Complex.hasSum_taylorSeries_log hz).mul_right
           (Complex.exp (-(Complex.I * (u : ℂ))))).congr_fun fun n ↦ ?_
-        rw [mul_pow, ← Complex.exp_nat_mul]; simp only [F]
+        rw [mul_pow, ← Complex.exp_natCast_mul]; simp only [F]
         have hexp : Complex.exp ((n : ℂ) * ((k : ℂ) * Complex.I * (u : ℂ))) *
             Complex.exp (-(Complex.I * (u : ℂ))) =
             Complex.exp (((k * (n : ℤ) - 1 : ℤ) : ℂ) * Complex.I * (u : ℂ)) := by

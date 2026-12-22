@@ -843,16 +843,16 @@ bijection between three-valued valuations `P → Kleene3` and maximal consistent
 @[expose] noncomputable def valuationEquivMCS [Nonempty P] :
     (P → Kleene3) ≃ {Δ : Set (WeakKleeneFormula P) // IsMCS Δ} where
   toFun V := ⟨truthSetOfValuation V, isMCS_truthSetOfValuation V⟩
-  invFun Δ := canonicalValuation Δ.1
+  invFun Δ := canonicalValuation Δ.val
   left_inv := canonicalValuation_truthSetOfValuation
-  right_inv Δ := Subtype.ext Δ.2.truthSetOfValuation_canonicalValuation
+  right_inv Δ := Subtype.ext Δ.property.truthSetOfValuation_canonicalValuation
 
 /-- Definitional unfolding of `WeakKleeneFormula.valuationEquivMCS`. -/
 lemma valuationEquivMCS_def [Nonempty P] :
     (valuationEquivMCS : (P → Kleene3) ≃ {Δ : Set (WeakKleeneFormula P) // IsMCS Δ}) =
       ⟨fun V ↦ ⟨truthSetOfValuation V, isMCS_truthSetOfValuation V⟩,
-        fun Δ ↦ canonicalValuation Δ.1, canonicalValuation_truthSetOfValuation,
-        fun Δ ↦ Subtype.ext Δ.2.truthSetOfValuation_canonicalValuation⟩ := rfl
+        fun Δ ↦ canonicalValuation Δ.val, canonicalValuation_truthSetOfValuation,
+        fun Δ ↦ Subtype.ext Δ.property.truthSetOfValuation_canonicalValuation⟩ := rfl
 
 /-- Underlying set image of `valuationEquivMCS V` is `truthSetOfValuation V`. -/
 @[simp, grind =] theorem valuationEquivMCS_apply [Nonempty P] (V : P → Kleene3) :
@@ -861,7 +861,7 @@ lemma valuationEquivMCS_def [Nonempty P] :
 /-- Inverse image `valuationEquivMCS.symm Δ` is `canonicalValuation Δ.1`. -/
 @[simp, grind =] theorem valuationEquivMCS_symm_apply [Nonempty P]
     (Δ : {Δ : Set (WeakKleeneFormula P) // IsMCS Δ}) :
-    valuationEquivMCS.symm Δ = canonicalValuation Δ.1 := rfl
+    valuationEquivMCS.symm Δ = canonicalValuation Δ.val := rfl
 
 /-- The truth set of the constant `undef` valuation is the empty set `∅`. -/
 @[simp, grind =] theorem truthSetOfValuation_const_undef :

@@ -59,6 +59,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   Publications Mathématiques de l'IHÉS 51, 137-173, Theorem I.1, doi:10.1007/bf02684777.
 * P. Walters, *An Introduction to Ergodic Theory* (1982), Graduate Texts in Mathematics 79, Chapters
   4 and 7, ISBN 0-387-90599-5.
+* C. A. Morales, *A measure-theoretic expansion exponent*, arXiv:2504.16456 (2025) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -272,7 +274,7 @@ private lemma twoPtUniform_singleton (a : twoPtSet) : twoPtUniform {a} = (2 : �
   have hx01 : (⟨0, Or.inl rfl⟩ : twoPtSet) ≠ ⟨1, Or.inr rfl⟩ := fun h ↦ by
     have := congrArg Subtype.val h
     norm_num at this
-  rcases a.2 with ha | ha
+  rcases a.property with ha | ha
   · have ha0 : a = ⟨0, Or.inl rfl⟩ := Subtype.ext ha
     subst ha0
     simp [twoPtUniform, Measure.dirac_apply' _ (measurableSet_singleton _), hx01.symm]
@@ -325,7 +327,7 @@ theorem exists_katokNonStrictBallMincard_lt_katokBallMincard :
             (mem_bowenBall_iff.mp hyx) 0 Nat.zero_lt_one
         rw [Subtype.dist_eq, Real.dist_eq] at hd
         refine Set.mem_singleton_iff.mpr (Subtype.ext ?_)
-        rcases y.2 with hy' | hy' <;> rcases x.2 with hx' | hx'
+        rcases y.property with hy' | hy' <;> rcases x.property with hx' | hx'
         · rw [hy', hx']
         · rw [hy', Set.mem_singleton_iff.mp hx'] at hd; norm_num at hd
         · rw [Set.mem_singleton_iff.mp hy', hx'] at hd; norm_num at hd

@@ -34,18 +34,18 @@ kernels `curveCapKernel` and convolution multipliers `curveCapOp`.
 
 ## Source correspondence
 
-* `\label{subsec:nkd-planar-curve-l6-decoupling}`:
+*
   `MeasureTheory.curveBaseSymbol`, `MeasureTheory.curveBaseKernel`,
   `MeasureTheory.curveCapKernel`, `MeasureTheory.curveCapOp`,
   `MeasureTheory.eLpNorm_sum_curveCapOp_two_le`,
   `MeasureTheory.eLpNorm_sum_curveCapOp_six_le`
-* `\label{def:nkd-kadic-curve-decoupling}`:
+*
   `MeasureTheory.curveBaseBump`, `MeasureTheory.curveBaseScaleCLE`,
   `MeasureTheory.curveBaseSymbol`, `MeasureTheory.curveBaseKernel`,
   `MeasureTheory.curveBaseL1Norm`, `MeasureTheory.curveCapKernel`,
   `MeasureTheory.curveCapOp`, `MeasureTheory.eLpNorm_curveCapKernel_one`,
   `MeasureTheory.fourier_curveCapKernel`
-* `\label{thm:nkd-planar-curve-l6-decoupling}`:
+*
   `MeasureTheory.eLpNorm_curveCapOp_le`, `MeasureTheory.isCurvePacket_curveCapOp`,
   `MeasureTheory.curveCapOp_eq_self`, `MeasureTheory.eLpNorm_sum_curveCapOp_two_le`,
   `MeasureTheory.curveCapOverlap`, `MeasureTheory.eLpNorm_sum_curveCapOp_six_le`
@@ -374,7 +374,8 @@ theorem eLpNorm_curveCapKernel_one (M : ℝ) (η : ℝ → ℝ) (K n : ℕ) (hK 
 $\mathbb{R}^2$. -/
 lemma integrable_curveCapKernel (M : ℝ) (η : ℝ → ℝ) (K n : ℕ) (hK : 1 ≤ K) (j : Fin (K ^ n)) :
     Integrable (curveCapKernel M η K n hK j) volume := by
-  rw [← memLp_one_iff_integrable, memLp_iff, eLpNorm_curveCapKernel_one]
+  rw [← memLp_one_iff_integrable, memLp_iff_eLpNorm_of_ne_zero one_ne_zero,
+    eLpNorm_curveCapKernel_one]
   exact curveBaseL1Norm_lt_top M
 
 /-- Exact Fourier transform of `curveCapKernel` in parabolic frequency coordinates around
@@ -654,8 +655,8 @@ theorem eLpNorm_sum_curveCapOp_two_le {c_eta M : ℝ} {η : ℝ → ℝ} (hη : 
                 eLpNorm (g i : EuclideanSpace ℝ (Fin 2) → ℂ) 2 volume ^ (2 : ℝ))
                 (fun _ _ ↦ zero_le) (Finset.mem_univ j)) (by positivity)
       exact lt_of_le_of_lt hle (lt_top_iff_ne_top.mpr htop)
-    exact (SimpleFunc.memLp_iff_integrable two_ne_zero ENNReal.ofNat_ne_top).mp
-      (memLp_iff.mpr hj_lt)
+    exact (SimpleFunc.memLp_iff_integrable ENNReal.ofNat_ne_top).mp
+      ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr hj_lt)
   let I : Fin (K ^ n) → Set ℝ := fun j ↦
     Icc (kAdicMid K n j - 3 / (K : ℝ) ^ n) (kAdicMid K n j + 3 / (K : ℝ) ^ n)
   let S : Fin (K ^ n) → Set (EuclideanSpace ℝ (Fin 2)) := fun j ↦
@@ -665,11 +666,11 @@ theorem eLpNorm_sum_curveCapOp_two_le {c_eta M : ℝ} {η : ℝ → ℝ} (hη : 
   have hop_pkt : ∀ j, IsCurvePacket (S j) (curveCapOp M η K n hK j (g j)) := fun j ↦
     isCurvePacket_curveCapOp hη hc.le hM hK j (hg_int j)
   let cls : Fin 4 → Finset (Fin (K ^ n)) := fun r ↦
-    Finset.univ.filter fun j : Fin (K ^ n) ↦ j.1 % 4 = r.1
+    Finset.univ.filter fun j : Fin (K ^ n) ↦ j.val % 4 = r.val
   have hpart : (Finset.univ : Finset (Fin 4)).biUnion cls = Finset.univ := by
     ext j
     simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, cls, Finset.mem_filter]
-    exact ⟨fun _ ↦ trivial, fun _ ↦ ⟨⟨j.1 % 4, Nat.mod_lt _ (by norm_num)⟩, rfl⟩⟩
+    exact ⟨fun _ ↦ trivial, fun _ ↦ ⟨⟨j.val % 4, Nat.mod_lt _ (by norm_num)⟩, rfl⟩⟩
   have hdisj_cls : Set.PairwiseDisjoint (Finset.univ : Finset (Fin 4)) cls := by
     intro r₁ _ r₂ _ hne
     change Disjoint (cls r₁) (cls r₂)
@@ -704,12 +705,13 @@ theorem eLpNorm_sum_curveCapOp_two_le {c_eta M : ℝ} {η : ℝ → ℝ} (hη : 
               _ ≤ |ξ 0 - kAdicMid K n j₂| + |ξ 0 - kAdicMid K n j₁| := abs_sub _ _
               _ ≤ 3 / (K : ℝ) ^ n + 3 / (K : ℝ) ^ n := add_le_add hm₂ hm₁
               _ = 6 / (K : ℝ) ^ n := by ring
-          have hgap_nat : 4 ≤ Int.natAbs ((j₁.1 : ℤ) - (j₂.1 : ℤ)) := by
-            have hne_val : j₁.1 ≠ j₂.1 := fun h ↦ hne (Fin.ext h)
+          have hgap_nat : 4 ≤ Int.natAbs ((j₁.val : ℤ) - (j₂.val : ℤ)) := by
+            have hne_val : j₁.val ≠ j₂.val := fun h ↦ hne (Fin.ext h)
             omega
           have hgap_real : (4 : ℝ) ≤ |(j₁ : ℝ) - (j₂ : ℝ)| := by
-            have hcast : |(j₁ : ℝ) - (j₂ : ℝ)| = (Int.natAbs ((j₁.1 : ℤ) - (j₂.1 : ℤ)) : ℝ) := by
-              have hsub_z : ((j₁ : ℝ) - (j₂ : ℝ)) = (((j₁.1 : ℤ) - (j₂.1 : ℤ) : ℤ) : ℝ) := by
+            have hcast :
+                |(j₁ : ℝ) - (j₂ : ℝ)| = (Int.natAbs ((j₁.val : ℤ) - (j₂.val : ℤ)) : ℝ) := by
+              have hsub_z : ((j₁ : ℝ) - (j₂ : ℝ)) = (((j₁.val : ℤ) - (j₂.val : ℤ) : ℤ) : ℝ) := by
                 push_cast; rfl
               rw [hsub_z, ← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
             rw [hcast]
@@ -806,8 +808,8 @@ theorem eLpNorm_sum_curveCapOp_six_le {c_eta M : ℝ} {η : ℝ → ℝ} (hη : 
                 eLpNorm (g i : EuclideanSpace ℝ (Fin 2) → ℂ) 6 volume ^ (2 : ℝ))
                 (fun _ _ ↦ zero_le) (Finset.mem_univ j)) (by positivity)
       exact lt_of_le_of_lt hle (lt_top_iff_ne_top.mpr htop)
-    exact (SimpleFunc.memLp_iff_integrable (by norm_num : (6 : ℝ≥0∞) ≠ 0)
-      ENNReal.ofNat_ne_top).mp (memLp_iff.mpr hj_lt)
+    exact (SimpleFunc.memLp_iff_integrable ENNReal.ofNat_ne_top).mp
+      ((memLp_iff_eLpNorm_of_ne_zero (by norm_num : (6 : ℝ≥0∞) ≠ 0)).mpr hj_lt)
   let R : ℝ := max 6 (Real.sqrt (6 * M + 3))
   have hR6 : 6 ≤ R := le_max_left 6 _
   have hR_pos : 0 < R := by linarith
@@ -851,11 +853,11 @@ theorem eLpNorm_sum_curveCapOp_six_le {c_eta M : ℝ} {η : ℝ → ℝ} (hη : 
       · simp
       · let jmin : Fin (K ^ n) := t.min' hne
         have hjmin_mem : jmin ∈ t := Finset.min'_mem t hne
-        have hsub : t.image Fin.val ⊆ Finset.Icc jmin.1 (jmin.1 + ⌊R⌋₊) := by
+        have hsub : t.image Fin.val ⊆ Finset.Icc jmin.val (jmin.val + ⌊R⌋₊) := by
           intro x hx
           rcases Finset.mem_image.mp hx with ⟨j, hj, rfl⟩
           rw [Finset.mem_Icc]
-          have hge : jmin.1 ≤ j.1 := Finset.min'_le t j hj
+          have hge : jmin.val ≤ j.val := Finset.min'_le t j hj
           have hmid_min : kAdicMid K n jmin ∈ Icc m (m + 2 * R / (K : ℝ) ^ n) :=
             ht jmin hjmin_mem ⟨by linarith [show (0 : ℝ) ≤ 3 / (K : ℝ) ^ n by positivity],
               by linarith [show (0 : ℝ) ≤ 3 / (K : ℝ) ^ n by positivity]⟩
@@ -870,7 +872,7 @@ theorem eLpNorm_sum_curveCapOp_six_le {c_eta M : ℝ} {η : ℝ → ℝ} (hη : 
               linarith [hdiff, hmid_min.1, hmid_j.2]
             have h2 := (div_le_div_iff_of_pos_right hKn).mp h1
             linarith
-          have hnat_le : j.1 - jmin.1 ≤ ⌊R⌋₊ := by
+          have hnat_le : j.val - jmin.val ≤ ⌊R⌋₊ := by
             refine Nat.le_floor ?_
             rw [Nat.cast_sub hge]
             exact hle_R
@@ -878,7 +880,7 @@ theorem eLpNorm_sum_curveCapOp_six_le {c_eta M : ℝ} {η : ℝ → ℝ} (hη : 
         have hcard_eq : (t.image Fin.val).card = t.card :=
           Finset.card_image_of_injective t Fin.val_injective
         calc t.card = (t.image Fin.val).card := hcard_eq.symm
-          _ ≤ (Finset.Icc jmin.1 (jmin.1 + ⌊R⌋₊)).card := Finset.card_le_card hsub
+          _ ≤ (Finset.Icc jmin.val (jmin.val + ⌊R⌋₊)).card := Finset.card_le_card hsub
           _ = ⌊R⌋₊ + 1 := by rw [Nat.card_Icc]; omega
           _ = curveCapOverlap M := rfl)
   have hB_rpow : (curveCapOverlap M : ℝ≥0∞) ^ (1 / (2 : ℝ)) ≤ (curveCapOverlap M : ℝ≥0∞) := by

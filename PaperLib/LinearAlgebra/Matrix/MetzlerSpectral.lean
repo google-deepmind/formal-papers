@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.Matrix.TransientGrowth.Basic
 public import PaperLib.LinearAlgebra.Matrix.MMatrix
 public import PaperLib.LinearAlgebra.Matrix.Metzler
 public import Mathlib.Analysis.Complex.Basic
@@ -22,9 +23,9 @@ import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Primitive
 /-!
 # Spectral Bound and Metzler Perron–Frobenius Theory
 
-This module develops the spectral abscissa (spectral bound) `Matrix.spectralBound`, scalar-shift
-spectral invariance, and the Metzler (essentially nonnegative) Perron–Frobenius theorem in both
-the general and block-irreducible cases.
+This module develops the spectral abscissa (spectral bound) `Matrix.spectralBound` (bridged to
+`Matrix.spectralAbscissa`), scalar-shift spectral invariance, and the Metzler (essentially
+nonnegative) Perron–Frobenius theorem in both the general and block-irreducible cases.
 
 ## Main declarations
 
@@ -47,9 +48,14 @@ the general and block-irreducible cases.
   `Matrix.IsMetzler.re_lt_spectralBound_of_isBlockIrreducible`,
   `Matrix.IsMetzler.rootMultiplicity_spectralBound_eq_one_of_isBlockIrreducible`,
   `Matrix.IsMetzler.exists_pos_eq_smul_of_mulVec_eq_smul_of_isBlockIrreducible`.
+
+## References
+
+* Amartya Goswami, *Multidimensional population modeling with transition structures*,
+  arXiv:2209.12514 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Matrix BigOperators
 
@@ -61,26 +67,24 @@ section SpectralBoundDefs
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The **spectral bound** (spectral abscissa) `s(A)` of a real square matrix `A`: the supremum
-`sSup ((fun z : ℂ ↦ z.re) '' spectrum ℂ (A.map Complex.ofReal))` of the real parts of its
-complex eigenvalues (which is `0` when `ι` is empty). -/
-noncomputable def spectralBound (A : Matrix ι ι ℝ) : ℝ :=
-  sSup ((fun z : ℂ ↦ z.re) '' spectrum ℂ (A.map Complex.ofReal))
+/-- The **spectral bound** (spectral abscissa) `s(A)` of a real square matrix `A`, bridged to
+`Matrix.spectralAbscissa`. -/
+noncomputable abbrev spectralBound (A : Matrix ι ι ℝ) : ℝ :=
+  A.spectralAbscissa
 
 /-- Definitional expansion of `Matrix.spectralBound`. -/
 theorem spectralBound_def (A : Matrix ι ι ℝ) :
-    spectralBound A = sSup ((fun z : ℂ ↦ z.re) '' spectrum ℂ (A.map Complex.ofReal)) := rfl
+    spectralBound A = sSup ((fun z : ℂ ↦ z.re) '' spectrum ℂ (A.map Complex.ofReal)) := by
+  rw [spectralBound, ← Matrix.spectralAbscissa_toComplex, Matrix.spectralAbscissa_complex_eq,
+    Matrix.toComplex_real]
 
 /-- When the index set `ι` is empty, `Matrix.spectralBound A = 0`. -/
-@[simp]
-theorem spectralBound_of_isEmpty [IsEmpty ι] (A : Matrix ι ι ℝ) : spectralBound A = 0 := by
-  have hspec : spectrum ℂ (A.map Complex.ofReal) = ∅ := by
-    ext z
-    simp
-  rw [spectralBound_def, hspec, Set.image_empty, Real.sSup_empty]
+theorem spectralBound_of_isEmpty [IsEmpty ι] (A : Matrix ι ι ℝ) : spectralBound A = 0 :=
+  Matrix.spectralAbscissa_of_isEmpty A
 
 /-- An eigenvalue `μ : ℂ` is **simple** for `A : Matrix ι ι ℝ` if its algebraic multiplicity as a
 root of the complex characteristic polynomial `(A.map Complex.ofReal).charpoly` is `1`. -/
+@[expose]
 def IsSimpleEigenvalue (A : Matrix ι ι ℝ) (μ : ℂ) : Prop :=
   (A.map Complex.ofReal).charpoly.rootMultiplicity μ = 1
 
@@ -95,6 +99,7 @@ theorem isSimpleEigenvalue_iff {A : Matrix ι ι ℝ} {μ : ℂ} :
 
 /-- A real scalar `r : ℝ` is a **strictly dominant eigenvalue** of `A` if `↑r` lies in the complex
 spectrum of `A` and every other complex eigenvalue `μ ≠ ↑r` satisfies `μ.re < r`. -/
+@[expose]
 def IsDominantEigenvalue (A : Matrix ι ι ℝ) (r : ℝ) : Prop :=
   (r : ℂ) ∈ spectrum ℂ (A.map Complex.ofReal) ∧
     ∀ μ ∈ spectrum ℂ (A.map Complex.ofReal), μ ≠ (r : ℂ) → μ.re < r
@@ -114,6 +119,7 @@ theorem isDominantEigenvalue_iff {A : Matrix ι ι ℝ} {r : ℝ} :
 
 /-- A real scalar `r : ℝ` is a **weakly dominant eigenvalue** of `A` if `↑r` lies in the complex
 spectrum of `A` and every complex eigenvalue `μ` satisfies `μ.re ≤ r`. -/
+@[expose]
 def IsWeaklyDominantEigenvalue (A : Matrix ι ι ℝ) (r : ℝ) : Prop :=
   (r : ℂ) ∈ spectrum ℂ (A.map Complex.ofReal) ∧
     ∀ μ ∈ spectrum ℂ (A.map Complex.ofReal), μ.re ≤ r
@@ -159,42 +165,17 @@ theorem rootMultiplicity_charpoly_ofReal (A : Matrix ι ι ℝ) (r : ℝ) :
   rw [charpoly_map_ofReal]
   exact (Polynomial.eq_rootMultiplicity_map Complex.ofReal_injective r).symm
 
-/-- For a nonempty finite index set `ι`, the complex spectrum of `A.map Complex.ofReal` is
-nonempty. -/
-private theorem spectrum_map_ofReal_nonempty [Nonempty ι] (A : Matrix ι ι ℝ) :
-    (spectrum ℂ (A.map Complex.ofReal)).Nonempty := by
-  obtain ⟨z, hz⟩ := IsAlgClosed.exists_root (A.map Complex.ofReal).charpoly
-    (by simp [Fintype.card_ne_zero])
-  exact ⟨z, Matrix.mem_spectrum_iff_isRoot_charpoly.mpr hz⟩
-
-/-- The complex spectrum of `A.map Complex.ofReal` is finite. -/
-private theorem finite_spectrum_map_ofReal (A : Matrix ι ι ℝ) :
-    (spectrum ℂ (A.map Complex.ofReal)).Finite := by
-  have hsub : spectrum ℂ (A.map Complex.ofReal) ⊆
-      ((A.map Complex.ofReal).charpoly.roots.toFinset : Set ℂ) := by
-    intro z hz
-    rw [Finset.mem_coe, Multiset.mem_toFinset,
-      Polynomial.mem_roots (Matrix.charpoly_monic _).ne_zero]
-    exact Matrix.mem_spectrum_iff_isRoot_charpoly.mp hz
-  exact ((A.map Complex.ofReal).charpoly.roots.toFinset.finite_toSet).subset hsub
-
 /-- Every complex eigenvalue `μ` of `A` satisfies `μ.re ≤ spectralBound A`. -/
 theorem re_le_spectralBound {A : Matrix ι ι ℝ} {μ : ℂ}
-    (hμ : μ ∈ spectrum ℂ (A.map Complex.ofReal)) : μ.re ≤ spectralBound A := by
-  have hfin : ((fun z : ℂ ↦ z.re) '' spectrum ℂ (A.map Complex.ofReal)).Finite :=
-    (finite_spectrum_map_ofReal A).image _
-  exact le_csSup hfin.bddAbove ⟨μ, hμ, rfl⟩
+    (hμ : μ ∈ spectrum ℂ (A.map Complex.ofReal)) : μ.re ≤ spectralBound A :=
+  Matrix.re_le_spectralAbscissa ((Matrix.toComplex_real A).symm ▸ hμ)
 
 /-- When `ι` is nonempty, `spectralBound A` is attained as the real part of some complex
 eigenvalue of `A`. -/
 theorem exists_mem_spectrum_re_eq_spectralBound [Nonempty ι] (A : Matrix ι ι ℝ) :
     ∃ μ ∈ spectrum ℂ (A.map Complex.ofReal), μ.re = spectralBound A := by
-  have hne : ((fun z : ℂ ↦ z.re) '' spectrum ℂ (A.map Complex.ofReal)).Nonempty :=
-    (spectrum_map_ofReal_nonempty A).image _
-  have hfin : ((fun z : ℂ ↦ z.re) '' spectrum ℂ (A.map Complex.ofReal)).Finite :=
-    (finite_spectrum_map_ofReal A).image _
-  obtain ⟨μ, hμ, hre⟩ := hne.csSup_mem hfin
-  exact ⟨μ, hμ, hre⟩
+  obtain ⟨μ, hμ, hre⟩ := Matrix.exists_mem_spectrum_re_eq_spectralAbscissa A
+  exact ⟨μ, by rw [← Matrix.toComplex_real]; exact hμ, hre⟩
 
 /-- If `r : ℝ` is weakly dominant for `A`, then `spectralBound A = r`. -/
 theorem IsWeaklyDominantEigenvalue.spectralBound_eq {A : Matrix ι ι ℝ} {r : ℝ}
@@ -202,7 +183,8 @@ theorem IsWeaklyDominantEigenvalue.spectralBound_eq {A : Matrix ι ι ℝ} {r : 
   have hne : ((fun z : ℂ ↦ z.re) '' spectrum ℂ (A.map Complex.ofReal)).Nonempty :=
     ⟨r, ⟨(r : ℂ), h.1, Complex.ofReal_re r⟩⟩
   refine le_antisymm ?_ ?_
-  · refine csSup_le hne ?_
+  · rw [spectralBound_def]
+    refine csSup_le hne ?_
     rintro _ ⟨μ, hμ, rfl⟩
     exact h.2 μ hμ
   · simpa using re_le_spectralBound h.1
@@ -277,20 +259,7 @@ theorem rootMultiplicity_charpoly_add_smul_one {R : Type*} [CommRing R] (A : Mat
 nonempty. -/
 theorem spectralBound_add_smul_one [Nonempty ι] (A : Matrix ι ι ℝ) (c : ℝ) :
     spectralBound (A + c • (1 : Matrix ι ι ℝ)) = spectralBound A + c := by
-  obtain ⟨μ, hμ, hre⟩ := exists_mem_spectrum_re_eq_spectralBound A
-  have hmem_shift : μ + (c : ℂ) ∈ spectrum ℂ ((A + c • (1 : Matrix ι ι ℝ)).map Complex.ofReal) := by
-    rw [spectrum_add_smul_one_eq]
-    exact ⟨μ, hμ, rfl⟩
-  have hle : spectralBound A + c ≤ spectralBound (A + c • (1 : Matrix ι ι ℝ)) := by
-    have hre_shift := re_le_spectralBound hmem_shift
-    simpa [Complex.add_re, Complex.ofReal_re, hre] using hre_shift
-  have hge : spectralBound (A + c • (1 : Matrix ι ι ℝ)) ≤ spectralBound A + c := by
-    obtain ⟨ν, hν, hνre⟩ := exists_mem_spectrum_re_eq_spectralBound (A + c • (1 : Matrix ι ι ℝ))
-    rw [spectrum_add_smul_one_eq] at hν
-    rcases hν with ⟨z, hz, rfl⟩
-    rw [← hνre]
-    simpa [Complex.add_re, Complex.ofReal_re] using add_le_add_right (re_le_spectralBound hz) c
-  exact le_antisymm hge hle
+  simpa using Matrix.spectralAbscissa_add_ofReal_smul_one A c
 
 /-- Transposition preserves the spectral bound. -/
 theorem spectralBound_transpose (A : Matrix ι ι ℝ) : spectralBound Aᵀ = spectralBound A := by
@@ -583,14 +552,16 @@ theorem IsMetzler.re_lt_spectralBound_of_isBlockIrreducible {A : Matrix ι ι �
     (hA : A.IsMetzler) (hirr : A.IsBlockIrreducible) {μ : ℂ}
     (hμ : μ ∈ spectrum ℂ (A.map Complex.ofReal)) (hne : μ ≠ (spectralBound A : ℂ)) :
     μ.re < spectralBound A :=
-  (hA.exists_pos_mulVec_eq_smul_spectralBound_of_isBlockIrreducible hirr).1.2 μ hμ hne
+  ((_root_.Matrix.IsMetzler.exists_pos_mulVec_eq_smul_spectralBound_of_isBlockIrreducible hA)
+    hirr).1.2 μ hμ hne
 
 /-- `spectralBound A` is a simple root of `A.charpoly` (and `(A.map Complex.ofReal).charpoly`)
 for every block-irreducible Metzler matrix `A`. -/
 theorem IsMetzler.rootMultiplicity_spectralBound_eq_one_of_isBlockIrreducible
     {A : Matrix ι ι ℝ} (hA : A.IsMetzler) (hirr : A.IsBlockIrreducible) :
     A.charpoly.rootMultiplicity (spectralBound A) = 1 := by
-  have h := (hA.exists_pos_mulVec_eq_smul_spectralBound_of_isBlockIrreducible hirr).2.1
+  have h := ((_root_.Matrix.IsMetzler.exists_pos_mulVec_eq_smul_spectralBound_of_isBlockIrreducible
+    hA) hirr).2.1
   rwa [isSimpleEigenvalue_iff, rootMultiplicity_charpoly_ofReal] at h
 
 /-- The `spectralBound A`-eigenspace of a block-irreducible Metzler matrix is spanned by its
@@ -626,7 +597,7 @@ theorem IsMetzler.isDominantEigenvalue_spectralBound [Nonempty ι] {A : Matrix �
   have hsb_eq : spectralBound A + c = perronRoot B := by
     rw [← spectralBound_add_smul_one A c, hsbB]
   have hmemA : (spectralBound A : ℂ) ∈ spectrum ℂ (A.map Complex.ofReal) :=
-    hA.exists_mulVec_eq_smul_spectralBound.1.1
+    (_root_.Matrix.IsMetzler.exists_mulVec_eq_smul_spectralBound hA).1.1
   refine ⟨hmemA, fun μ hμ hne ↦ ?_⟩
   have hμB : μ + (c : ℂ) ∈ spectrum ℂ (B.map Complex.ofReal) := by
     rw [spectrum_add_smul_one_eq]; exact ⟨μ, hμ, rfl⟩

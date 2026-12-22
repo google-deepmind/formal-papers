@@ -48,6 +48,11 @@ This module establishes four foundational results in differential algebra:
   `Derivation.extendOfIsAlgebraic_eq_zero`, `Derivation.extendOfIsAlgebraic_add`,
   `Derivation.extendOfIsAlgebraic_smul`, `Derivation.extendOfIsAlgebraic_lie`,
   `Derivation.extendOfIsAlgebraicLieHom`, `Derivation.extendOfIsAlgebraicLieHom_apply`
+
+## References
+
+* Partha Kumbhakar, Varadharaj Ravi Srinivasan, *A note on internality of certain differential
+  systems*, arXiv:2509.02439 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -125,14 +130,14 @@ theorem exists_mvPolynomial_constantSubfield_aeval_eq_zero
       · simp only [↓reduceIte]
         rfl
       · intro b _ hbm
-        simp [hbm]
+        simp [hbm.symm]
       · intro hm'
         exact (hm' hm).elim
     · rw [Finset.sum_eq_zero]
       · simp [MvPolynomial.notMem_support_iff.mp hm]
       · intro b hb
         have hbm : b ≠ m := fun h ↦ hm (h ▸ hb)
-        simp [hbm]
+        simp [hbm.symm]
   refine ⟨Q, fun hQ0 ↦ hP₁_ne (by rw [← hQ_map, hQ0, map_zero]), ?_⟩
   rwa [hQ_map]
 
@@ -152,7 +157,7 @@ theorem exists_transcendental_constantSubfield_of_aeval_constants_eq_zero
   by_contra! hall
   let M_alg := integralClosure M L
   have halg : ∀ m : σ →₀ ℕ, IsAlgebraic M ((Q.coeff m : D_L.constantSubfield) : L) :=
-    fun m ↦ not_not.mp (hall (Q.coeff m))
+    fun m ↦ hall (Q.coeff m)
   let Q' : MvPolynomial σ M_alg :=
     ∑ m ∈ Q.support, MvPolynomial.monomial m
       ⟨(Q.coeff m : L), (halg m).isIntegral⟩
@@ -165,14 +170,14 @@ theorem exists_transcendental_constantSubfield_of_aeval_constants_eq_zero
       · simp only [↓reduceIte]
         rfl
       · intro b _ hbm
-        simp [hbm]
+        simp [hbm.symm]
       · intro hm'
         exact (hm' hm).elim
     · rw [Finset.sum_eq_zero]
       · simp [MvPolynomial.notMem_support_iff.mp hm]
       · intro b hb
         have hbm : b ≠ m := fun h ↦ hm (h ▸ hb)
-        simp [hbm]
+        simp [hbm.symm]
   have hind' : AlgebraicIndependent M_alg c := hind.extendScalars_of_isIntegral M_alg
   have hQ'_zero : Q' = 0 := by
     refine (algebraicIndependent_iff_injective_aeval.mp hind') ?_
@@ -329,10 +334,10 @@ theorem adjoin_constantSubfield_eq_top_of_le_adjoin_constants
     have hcoeff_L : ∀ j ∈ s, ∃ c₀ : D_L.constantSubfield, ((c₀ : L) : E) = (g j : E) :=
       fun j _ ↦ by
         have hjL : ((g j : D_E.constantSubfield) : E) ∈ L :=
-          IntermediateField.subset_adjoin M _ (g j).2
+          IntermediateField.subset_adjoin M _ (g j).property
         refine ⟨⟨⟨((g j : D_E.constantSubfield) : E), hjL⟩, mem_constantSubfield_iff.mpr ?_⟩, rfl⟩
         apply Subtype.ext
-        exact mem_constantSubfield_iff.mp (g j).2
+        exact mem_constantSubfield_iff.mp (g j).property
     choose g₀ hg₀ using hcoeff_L
     let g' : T → D_L.constantSubfield := fun j ↦ if hj : j ∈ s then g₀ j hj else 0
     have hg' : ∑ j ∈ s, g' j • (j : D_F.constantSubring) = 0 := by
@@ -341,8 +346,8 @@ theorem adjoin_constantSubfield_eq_top_of_le_adjoin_constants
       push_cast at hval ⊢
       refine (Finset.sum_congr rfl fun j hj ↦ ?_).trans hval
       simp only [g', hj, ↓reduceDIte]
-      change (constantRingHom hLF (g₀ j hj) * (j : D_F.constantSubring) : D_F.constantSubring).1 =
-        (constantRingHom hEF (g j) * (j : D_F.constantSubring) : D_F.constantSubring).1
+      change (constantRingHom hLF (g₀ j hj) * (j : D_F.constantSubring) : D_F.constantSubring).val =
+        (constantRingHom hEF (g j) * (j : D_F.constantSubring) : D_F.constantSubring).val
       rw [Subring.coe_mul, Subring.coe_mul, coe_constantRingHom_apply, coe_constantRingHom_apply,
         IsScalarTower.algebraMap_apply L E F (g₀ j hj : L)]
       congr 2
@@ -376,21 +381,21 @@ theorem adjoin_constantSubfield_eq_top_of_le_adjoin_constants
       rw [Subring.coe_mul, coe_constantRingHom_apply]
     · intro t; exact zero_smul _ _
   choose γ hγ using hex_coord
-  let A : T → L := fun t ↦ ∑ w ∈ S.attach, α w.1 * (γ w.1 w.2 t : L)
-  let B : T → L := fun t ↦ ∑ w ∈ S.attach, β w.1 * (γ w.1 w.2 t : L)
+  let A : T → L := fun t ↦ ∑ w ∈ S.attach, α w.val * (γ w.val w.property t : L)
+  let B : T → L := fun t ↦ ∑ w ∈ S.attach, β w.val * (γ w.val w.property t : L)
   have ha_T : a = ∑ t : T, algebraMap L F (A t) * ((t : D_F.constantSubring) : F) := by
     rw [ha_S, ← Finset.sum_attach]
     simp only [A, map_sum, map_mul, Finset.sum_mul]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun w _ ↦ ?_
-    rw [hγ w.1 w.2, Finset.mul_sum]
+    rw [hγ w.val w.property, Finset.mul_sum]
     refine Finset.sum_congr rfl fun t _ ↦ by ring
   have hb_T : b = ∑ t : T, algebraMap L F (B t) * ((t : D_F.constantSubring) : F) := by
     rw [hb_S, ← Finset.sum_attach]
     simp only [B, map_sum, map_mul, Finset.sum_mul]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun w _ ↦ ?_
-    rw [hγ w.1 w.2, Finset.mul_sum]
+    rw [hγ w.val w.property, Finset.mul_sum]
     refine Finset.sum_congr rfl fun t _ ↦ by ring
   have hrel : ∑ t : T, (z * (B t : E) - (A t : E)) • ((t : D_F.constantSubring) : F) = 0 := by
     have hmul : algebraMap E F z * b = a := by rw [hab, div_mul_cancel₀ _ hb0]
@@ -414,7 +419,7 @@ theorem adjoin_constantSubfield_eq_top_of_le_adjoin_constants
     apply eq_div_of_mul_eq (Subtype.coe_ne_coe.mpr ht₀)
     exact hzt₀
   rw [hz_eq]
-  exact (A t₀ / B t₀).2
+  exact (A t₀ / B t₀).property
 
 end ConstantGenerationDescent
 
@@ -447,7 +452,7 @@ theorem isAlgClosed_iInf_constantSubfield {k M ι : Type*} [CommSemiring k] [Fie
       simp only [coeff_polyMapCoeffs, Polynomial.coeff_zero]
       change D i ((P.map (algebraMap C M)).coeff n) = 0
       rw [Polynomial.coeff_map]
-      exact mem_constantSubfield_iff.mp (Subfield.mem_iInf.mp (P.coeff n).2 i)
+      exact mem_constantSubfield_iff.mp (Subfield.mem_iInf.mp (P.coeff n).property i)
     have h1 := congrArg D' hQ_eval
     rw [map_zero, apply_aeval_eq_polyMapCoeffs D' D' (fun _ ↦ rfl) θ Q,
       hQ_coeffs, map_zero, zero_add] at h1
@@ -517,7 +522,7 @@ private lemma poly_deriv_rel_of_aeval_eq_zero (D_K : Derivation k K K) {θ : L}
 private noncomputable def adjoinSimpleToPoly {θ : L} (hθ : IsAlgebraic K θ) :
     K⟮θ⟯ →ₗ[K] K[X] :=
   let pb := IntermediateField.adjoin.powerBasis hθ.isIntegral
-  ∑ i : Fin pb.dim, (Polynomial.monomial i.1).comp (pb.basis.coord i)
+  ∑ i : Fin pb.dim, (Polynomial.monomial i.val).comp (pb.basis.coord i)
 
 omit [CharZero K] in
 private lemma aeval_adjoinSimpleToPoly {θ : L} (hθ : IsAlgebraic K θ) (u : K⟮θ⟯) :

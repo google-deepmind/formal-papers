@@ -55,6 +55,9 @@ proved unconditionally under standard Lean axioms.
 * [B. A. Davey and H. A. Priestley, *Introduction to Lattices and Order*][davey_priestley]
   (2002), 2nd ed., Cambridge University Press, doi:10.1017/cbo9780511809088, ISBN 0-521-78451-4,
   MR1902334.
+* Asier Estevan, Juan-José Minãna, Oscar Valero, *On fixed point theory in partially ordered
+  sets and an application to asymptotic complexity of algorithms*, arXiv:2401.13400 (2024)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

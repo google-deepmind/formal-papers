@@ -58,6 +58,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Bull. Austral. Math. Soc. 8(2), 161–179, DOI `10.1017/s0004972700042404`.
 - G. Grätzer (2011), *Lattice Theory: Foundation*, Springer/Birkhäuser,
   DOI `10.1007/978-3-0348-0018-1`, ISBN `978-3-0348-0018-1`.
+* Ivan Chajda, Helmut Länger, *Implications in pseudocomplemented and Stone lattices*,
+  arXiv:2401.05541 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

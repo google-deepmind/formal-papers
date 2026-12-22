@@ -365,10 +365,10 @@ private lemma not_neighborSet_eq_empty_of_isTwinFreeGraph_card_four [Fintype V]
     refine Subtype.ext (hG (Set.ext fun x ↦ ?_))
     by_cases hx : x = v
     · subst hx
-      have hn₁ : x ∉ G.neighborSet w₁.1 := fun hadj ↦
-        Set.eq_empty_iff_forall_notMem.mp hv w₁.1 hadj.symm
-      have hn₂ : x ∉ G.neighborSet w₂.1 := fun hadj ↦
-        Set.eq_empty_iff_forall_notMem.mp hv w₂.1 hadj.symm
+      have hn₁ : x ∉ G.neighborSet w₁.val := fun hadj ↦
+        Set.eq_empty_iff_forall_notMem.mp hv w₁.val hadj.symm
+      have hn₂ : x ∉ G.neighborSet w₂.val := fun hadj ↦
+        Set.eq_empty_iff_forall_notMem.mp hv w₂.val hadj.symm
       simp [hn₁, hn₂]
     · simpa [Subtype.ext_iff] using Set.ext_iff.mp hdiff ⟨x, hx⟩
   exact not_isTwinFreeGraph_of_card_eq_three hWcard htf

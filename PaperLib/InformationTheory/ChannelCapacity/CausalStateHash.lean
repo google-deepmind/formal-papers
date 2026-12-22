@@ -33,6 +33,11 @@ entropy bounds (`pmfRenyiTwo_le_entropyBits`, `exists_linearHash_condEntropy_ge`
   `InformationTheory.exists_linearHash_condEntropy_ge_of_le_one`: base-2 Rényi-2 lower bound on
   Shannon entropy and leftover conditional entropy lower bounds under 2-universal linear hashing.
 - `InformationTheory.exists_causalStateHash_witness`: non-vacuity and sharpness witness on `Bool`.
+
+## References
+
+* Omur Ozel, Aylin Yener, Sennur Ulukus, *State Amplification and Masking While Timely
+  Updating*, arXiv:2202.11682 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -125,7 +130,7 @@ theorem exists_detCausalEncoder_of_causalState
         · rfl
       · intro hmem; exact False.elim (hmem (Finset.mem_univ _))
     have hprod_split : ∀ f : S → X, (∏ s' : S, pX u s' (f s')) =
-        pX u s (f s) * ∏ s' : {s' : S // s' ≠ s}, pX u s'.1 (f s'.1) := by
+        pX u s (f s) * ∏ s' : {s' : S // s' ≠ s}, pX u s'.val (f s'.val) := by
       intro f
       rw [← Finset.mul_prod_erase Finset.univ (fun s' ↦ pX u s' (f s')) (Finset.mem_univ s)]
       congr 1
@@ -136,18 +141,18 @@ theorem exists_detCausalEncoder_of_causalState
         (if eqv (x', g) s = x then
           pS s * (pU u * ∏ s' : S, pX u s' (eqv (x', g) s')) * 1 * pY x s y else 0) =
         (if x' = x then (pS s * pU u * pX u s x * pY x s y) *
-          ∏ s' : {s' : S // s' ≠ s}, pX u s'.1 (g s') else 0) := by
+          ∏ s' : {s' : S // s' ≠ s}, pX u s'.val (g s') else 0) := by
       intro x' g
       have hs0 : eqv (x', g) s = x' := by simp [eqv]
       rw [hs0]
       split_ifs with hx'
       · subst hx'
         have hpr : (∏ s' : S, pX u s' (eqv (x', g) s')) =
-            pX u s x' * ∏ s' : {s' : S // s' ≠ s}, pX u s'.1 (g s') := by
+            pX u s x' * ∏ s' : {s' : S // s' ≠ s}, pX u s'.val (g s') := by
           rw [hprod_split, hs0]
           congr 1
           refine Finset.prod_congr rfl fun s' _ ↦ ?_
-          simp [eqv, s'.2]
+          simp [eqv, s'.property]
         rw [hpr]
         ring
       · rfl
@@ -155,9 +160,9 @@ theorem exists_detCausalEncoder_of_causalState
     rw [Finset.sum_eq_single x]
     · simp only [↓reduceIte, ← Finset.mul_sum]
       have hsum_rest : (∑ g : {s' : S // s' ≠ s} → X,
-          ∏ s' : {s' : S // s' ≠ s}, pX u s'.1 (g s')) = 1 := by
-        rw [← Fintype.prod_sum (fun (s' : {s' : S // s' ≠ s}) (x' : X) ↦ pX u s'.1 x')]
-        exact Finset.prod_eq_one fun s' _ ↦ by rw [← tsum_fintype_uncond, (pX u s'.1).tsum_coe]
+          ∏ s' : {s' : S // s' ≠ s}, pX u s'.val (g s')) = 1 := by
+        rw [← Fintype.prod_sum (fun (s' : {s' : S // s' ≠ s}) (x' : X) ↦ pX u s'.val x')]
+        exact Finset.prod_eq_one fun s' _ ↦ by rw [← tsum_fintype_uncond, (pX u s'.val).tsum_coe]
       rw [hsum_rest, mul_one]
     · intro x' _ hx'
       exact Finset.sum_eq_zero fun g _ ↦ ite_eq_right_iff.mpr fun h ↦ absurd h hx'
@@ -244,7 +249,7 @@ section LinearHash
 /-- Injective binary encoding `S ↪ (Fin m → ZMod 2)` whenever `Fintype.card S ≤ 2 ^ m`. -/
 def bitVecEmbed {S : Type*} [Fintype S] (m : ℕ) (hm : Fintype.card S ≤ 2 ^ m) :
     S ↪ (Fin m → ZMod 2) :=
-  { toFun := fun s i ↦ if ((Fintype.equivFin S s).1.testBit i.1) then 1 else 0
+  { toFun := fun s i ↦ if ((Fintype.equivFin S s).val.testBit i.val) then 1 else 0
     inj' := fun s₁ s₂ h ↦ by
       apply (Fintype.equivFin S).injective
       ext1
@@ -253,16 +258,16 @@ def bitVecEmbed {S : Type*} [Fintype S] (m : ℕ) (hm : Fintype.card S ≤ 2 ^ m
       by_cases hi : i < m
       · have hhi := congrFun h ⟨i, hi⟩
         dsimp only at hhi
-        cases hb₁ : (Fintype.equivFin S s₁).1.testBit i <;>
-          cases hb₂ : (Fintype.equivFin S s₂).1.testBit i <;>
+        cases hb₁ : (Fintype.equivFin S s₁).val.testBit i <;>
+          cases hb₂ : (Fintype.equivFin S s₂).val.testBit i <;>
           simp [hb₁, hb₂] at hhi ⊢
-      · have hlt₁ : (Fintype.equivFin S s₁).1 < 2 ^ m :=
-          lt_of_lt_of_le (Fintype.equivFin S s₁).2 hm
-        have hlt₂ : (Fintype.equivFin S s₂).1 < 2 ^ m :=
-          lt_of_lt_of_le (Fintype.equivFin S s₂).2 hm
-        have hp₁ : (Fintype.equivFin S s₁).1 < 2 ^ i :=
+      · have hlt₁ : (Fintype.equivFin S s₁).val < 2 ^ m :=
+          lt_of_lt_of_le (Fintype.equivFin S s₁).isLt hm
+        have hlt₂ : (Fintype.equivFin S s₂).val < 2 ^ m :=
+          lt_of_lt_of_le (Fintype.equivFin S s₂).isLt hm
+        have hp₁ : (Fintype.equivFin S s₁).val < 2 ^ i :=
           lt_of_lt_of_le hlt₁ (Nat.pow_le_pow_right (by norm_num) (not_lt.mp hi))
-        have hp₂ : (Fintype.equivFin S s₂).1 < 2 ^ i :=
+        have hp₂ : (Fintype.equivFin S s₂).val < 2 ^ i :=
           lt_of_lt_of_le hlt₂ (Nat.pow_le_pow_right (by norm_num) (not_lt.mp hi))
         rw [Nat.testBit_lt_two_pow hp₁, Nat.testBit_lt_two_pow hp₂] }
 

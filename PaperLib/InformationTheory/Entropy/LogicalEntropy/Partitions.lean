@@ -76,6 +76,8 @@ logical entropy:
 - D. Ellerman, *New Foundations for Information Theory: Logical Entropy and Shannon Entropy*,
   SpringerBriefs in Philosophy, Springer, Cham, 2021, Chapter 1,
   doi:10.1007/978-3-030-86552-8, ISBN 978-3-030-86552-8.
+* David Ellerman, *Introduction to Logical Entropy and its Relationship to Shannon Entropy*,
+  arXiv:2112.01966 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -471,7 +473,7 @@ theorem ditset_eq_empty_iff {π : _root_.Finpartition (Finset.univ : Finset U)} 
 /-- A partition of `Finset.univ` has nonempty ditset iff it is not the indiscrete partition `⊤`. -/
 theorem ditset_nonempty_iff {π : _root_.Finpartition (Finset.univ : Finset U)} :
     (ditset π).Nonempty ↔ π ≠ ⊤ := by
-  rw [Finset.nonempty_iff_ne_empty, ne_eq, ditset_eq_empty_iff]
+  rw [← Finset.ne_empty_iff_nonempty, ne_eq, ditset_eq_empty_iff]
 
 end Lattice
 

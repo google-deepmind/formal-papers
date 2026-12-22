@@ -20,6 +20,11 @@ almost-sure cographon functional limits of the biased Brownian separable cograph
    1 - p` and `cographSplitDensity (n + 1) (brownianSeparableGraphonClass e S) → 0`.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Valentin Féray, Kelvin Rivera-Lopez, *The permuton limit of random recursive separable
+  permutations*, arXiv:2306.04278 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -279,14 +284,14 @@ theorem ae_cographDescentDensity_brownianSeparableGraphonClass (p : unitInterval
     rw [cographDescentDensity_of_one_lt hn1,
       sum_mul_indHomDensityOnSpace_brownianSeparableGraphonClass]; congr 1
     have hcoem : Measurable (fun x : Fin (m + 1) → I ↦ fun i ↦ (x i : ℝ)) :=
-      measurable_pi_iff.mpr fun i ↦ measurable_subtype_coe.comp (measurable_pi_apply i)
+      measurable_pi_iff.mpr fun i ↦ measurable_subtypeVal.comp (measurable_pi_apply i)
     have hcoe_map : (Measure.pi fun _ : Fin (m + 1) ↦ (volume : Measure I)).map
         (fun x : Fin (m + 1) → I ↦ fun i ↦ (x i : ℝ)) =
         Measure.pi fun _ : Fin (m + 1) ↦ unitUniformMeasure := by
       have h1 : (volume : Measure I).map (Subtype.val : I → ℝ) = unitUniformMeasure :=
-        unitInterval.measurePreserving_coe.map_eq.trans unitUniformMeasure_def.symm
+        unitInterval.measurePreserving_subtypeVal.map_eq.trans unitUniformMeasure_def.symm
       simpa only [h1] using Measure.pi_map_pi (μ := fun _ : Fin (m + 1) ↦ (volume : Measure I))
-        (fun _ ↦ measurable_subtype_coe.aemeasurable)
+        (fun _ ↦ measurable_subtypeVal.aemeasurable)
     have htu : Measurable (fun y : Fin (m + 1) → ℝ ↦ fun i ↦ (y i, φ (y i))) :=
       measurable_pi_iff.mpr fun i ↦ (measurable_pi_apply i).prodMk
         (hφ_meas.comp (measurable_pi_apply i))
@@ -401,7 +406,8 @@ theorem ae_tendsto_cographDescentDensity_brownianSeparable (p : unitInterval) :
         rw [Real.norm_eq_abs, abs_pow]
         have := cographDescentDensity_nonneg (k + 2) (brownianSeparableGraphonClass ω.1 ω.2)
         have := cographDescentDensity_le_one (k + 2) (brownianSeparableGraphonClass ω.1 ω.2)
-        have : 0 ≤ r := sub_nonneg.mpr p.2.2; have : r ≤ 1 := by dsimp [r]; linarith [p.2.1]
+        have : 0 ≤ r := sub_nonneg.mpr p.property.2; have : r ≤ 1 := by
+            dsimp [r]; linarith [p.property.1]
         exact pow_le_pow_left₀ (abs_nonneg _)
           (abs_le.mpr ⟨by dsimp [D]; linarith, by dsimp [D]; linarith⟩) 4)
   have hbound_k : ∀ k : ℕ, ∫ ω, (D k ω - r) ^ 4 ∂μ ≤ 3 * (((k + 1 : ℕ) : ℝ) ^ 2)⁻¹ := fun k ↦ by
@@ -526,7 +532,7 @@ private lemma integrable_and_integral_miss_Ioo (k : ℕ) {a b : ℝ} (ha : 0 ≤
       (k : ℝ) * (1 - (b - a)) ^ k := by
   let S_ab : Set (Fin k → I) := Set.univ.pi fun _ ↦ {u : I | (u : ℝ) ∉ Set.Ioo a b}
   have hS : MeasurableSet S_ab :=
-    MeasurableSet.univ_pi fun _ ↦ (measurableSet_Ioo.preimage measurable_subtype_coe).compl
+    MeasurableSet.univ_pi fun _ ↦ (measurableSet_Ioo.preimage measurable_subtypeVal).compl
   rw [show (fun x : Fin k → I ↦ if ∀ i, (x i : ℝ) ∉ Set.Ioo a b then (k : ℝ) else 0) =
       S_ab.indicator (fun _ ↦ (k : ℝ)) from funext fun x ↦ by
     by_cases hx : ∀ i, (x i : ℝ) ∉ Set.Ioo a b
@@ -545,7 +551,7 @@ private lemma integrable_and_integral_tail_Ioo {k : ℕ} {δ : ℝ} (hδ₀ : 0 
     ∫ x : Fin k → I, (if (x i : ℝ) ∈ Set.Ioo δ (1 - δ) then (0 : ℝ) else 1) ∂μIk = 2 * δ := by
   let T_i : Set (Fin k → I) := {x | (x i : ℝ) ∉ Set.Ioo δ (1 - δ)}
   have hTi : MeasurableSet T_i :=
-    (measurableSet_Ioo.preimage (measurable_subtype_coe.comp (measurable_pi_apply i))).compl
+    (measurableSet_Ioo.preimage (measurable_subtypeVal.comp (measurable_pi_apply i))).compl
   rw [show (fun x : Fin k → I ↦ if (x i : ℝ) ∈ Set.Ioo δ (1 - δ) then (0 : ℝ) else 1) =
       T_i.indicator (fun _ ↦ (1 : ℝ)) from funext fun x ↦ by
     by_cases hx : (x i : ℝ) ∈ Set.Ioo δ (1 - δ)
@@ -557,7 +563,7 @@ private lemma integrable_and_integral_tail_Ioo {k : ℕ} {δ : ℝ} (hδ₀ : 0 
       (volume : Measure I).real {u : I | (u : ℝ) ∉ Set.Ioo δ (1 - δ)} := by
     rw [show T_i = (fun x : Fin k → I ↦ x i) ⁻¹' (Subtype.val ⁻¹' Set.Ioo δ (1 - δ))ᶜ from rfl,
       ← map_measureReal_apply hmp.measurable
-        (measurableSet_Ioo.preimage measurable_subtype_coe).compl, hmp.map_eq]; rfl
+        (measurableSet_Ioo.preimage measurable_subtypeVal).compl, hmp.map_eq]; rfl
   rw [integral_indicator_const (1 : ℝ) hTi, smul_eq_mul, mul_one, hT_pre,
     unitInterval_real_compl_Ioo hδ₀ (by linarith) (by linarith)]; ring
 

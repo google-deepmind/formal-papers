@@ -75,6 +75,9 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 - A. W. Marshall, I. Olkin, and B. C. Arnold, *Inequalities: Theory of Majorization and Its
   Applications*, 2nd ed., Springer Series in Statistics, Springer, New York, 2010,
   `doi:10.1007/978-0-387-68276-1`.
+* Volodymyr Braiman, Anatoliy Malyarenko, Yuliya Mishura, Yevheniia Anastasiia Rudyk,
+  *Properties of Shannon and R\'{e}nyi entropies of the Poisson distribution as the functions of
+  intensity parameter*, arXiv:2403.08805 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

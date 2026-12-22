@@ -40,6 +40,11 @@ and clustered convergence bounds, and a concrete `Fin 3` speedup witness on `dia
   `Matrix.matrixEnergyNorm_cgMatrixIterate_sub_le_clustered`,
   `Matrix.matrixEnergyNorm_cgMatrixIterate_sub_le_clustered_ordered`,
   `Matrix.exists_clustered_cg_speedup_fin_three`.
+
+## References
+
+* Sanghyun Lee, Zhengqi Liu, Jonathan Valyou, Ludmil Zikatanov, *A Conjugate Gradient
+  Formulation of the EnKF Algorithm*, arXiv:2606.19224 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -458,13 +463,15 @@ private lemma energyNorm_aeval_le {A : Matrix I I 𝕜} (hA : A.PosSemidef) (p :
         Matrix.mul_smul, Matrix.smul_mul, (hcommA.pow_right n).eq]
   have hop : ‖aeval A p‖ ≤ M := by
     let U := hA.isHermitian.eigenvectorUnitary
-    have hU_inv : (U : Matrix I I 𝕜)⁻¹ = ((star U : unitaryGroup I 𝕜) : Matrix I I 𝕜) :=
-      Matrix.inv_eq_right_inv (Unitary.coe_mul_star_self U)
-    have hspec : A = (U : Matrix I I 𝕜) *
-        diagonal (fun i ↦ (hA.isHermitian.eigenvalues i : 𝕜)) * (U : Matrix I I 𝕜)⁻¹ := by
-      rw [hU_inv]; exact hA.isHermitian.spectral_theorem.trans rfl
-    rw [aeval_conj_diagonal Unitary.isUnit_coe _ hspec p, hU_inv,
-      CStarRing.norm_mul_coe_unitary _ (star U), CStarRing.norm_coe_unitary_mul U,
+    have hspec : A = ((Unitary.toUnits U : (Matrix I I 𝕜)ˣ) : Matrix I I 𝕜) *
+        diagonal (fun i ↦ (hA.isHermitian.eigenvalues i : 𝕜)) *
+        (((Unitary.toUnits U)⁻¹ : (Matrix I I 𝕜)ˣ) : Matrix I I 𝕜) :=
+      hA.isHermitian.spectral_theorem
+    rw [hspec, aeval_conj_diagonal (Unitary.toUnits U) p,
+      Unitary.val_toUnits_apply, Unitary.val_inv_toUnits_apply]
+    change ‖(U : Matrix I I 𝕜) * diagonal (fun i ↦ p.eval (hA.isHermitian.eigenvalues i : 𝕜)) *
+      ((star U : unitaryGroup I 𝕜) : Matrix I I 𝕜)‖ ≤ M
+    rw [CStarRing.norm_mul_coe_unitary _ (star U), CStarRing.norm_coe_unitary_mul U,
       l2_opNorm_diagonal]
     exact (pi_norm_le_iff_of_nonneg hM0).mpr hM
   rw [aeval_toEuclideanLin_eq, hinner_sqrt, hinner_sqrt]
@@ -836,9 +843,7 @@ theorem exists_clustered_cg_speedup_fin_three :
         ext i; fin_cases i <;> simp
     have hne : (Pi.single (0 : Fin 3) (1 : ℝ) : Fin 3 → ℝ) ≠ 0 := fun h ↦ by
       have h0 := congrFun h 0; simp at h0
-    change Module.finrank ℝ
-      (LinearMap.range (Matrix.diagonal (![99, 0, 0] : Fin 3 → ℝ)).mulVecLin) = 1
-    rw [hrange, finrank_span_singleton hne]
+    rw [← finrank_range_mulVecLin, hrange, finrank_span_singleton hne]
   have hA_inv : A⁻¹ = Matrix.diagonal (fun i ↦ (d i)⁻¹) := by
     apply Matrix.inv_eq_right_inv
     rw [diagonal_mul_diagonal]

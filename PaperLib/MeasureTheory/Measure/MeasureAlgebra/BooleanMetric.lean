@@ -74,6 +74,12 @@ theories for measure algebras `MeasureTheory.MeasureAlgebra μ`:
 - `MeasureTheory.MeasureAlgebra.exists_separable_nontrivial_complete_finite`,
   `MeasureTheory.MeasureAlgebra.exists_nonSeparable_probabilityMeasure`:
   positive and separation witnesses.
+
+## References
+
+* Pietro Ursino, *Comparing the Automorphism Group of the Measure Algebra with Some Groups
+  Related to the Infinite Permutation Group of the Natural Numbers*, arXiv:math/0312472 (2003)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -114,22 +120,22 @@ theorem exists_countable_subset_isLUB {μ : Measure X} [HasCountableChainConditi
     HasCountableChainCondition.countable_of_pairwise_disjoint
       (fun d hd ↦ (h𝒟_mem.1 d hd).1) h𝒟_mem.2
   have : Countable 𝒟 := h𝒟_cnt.to_subtype
-  let chooseS : 𝒟 → MeasureAlgebra μ := fun x ↦ Classical.choose (h𝒟_mem.1 x.1 x.2).2
+  let chooseS : 𝒟 → MeasureAlgebra μ := fun x ↦ Classical.choose (h𝒟_mem.1 x.val x.property).2
   have hchooseS_mem : ∀ x : 𝒟, chooseS x ∈ S := fun x ↦
-    (Classical.choose_spec (h𝒟_mem.1 x.1 x.2).2).1
-  have hchooseS_le : ∀ x : 𝒟, x.1 ≤ chooseS x := fun x ↦
-    (Classical.choose_spec (h𝒟_mem.1 x.1 x.2).2).2
+    (Classical.choose_spec (h𝒟_mem.1 x.val x.property).2).1
+  have hchooseS_le : ∀ x : 𝒟, x.val ≤ chooseS x := fun x ↦
+    (Classical.choose_spec (h𝒟_mem.1 x.val x.property).2).2
   let C : Set (MeasureAlgebra μ) := Set.range chooseS
   have hCS : C ⊆ S := by rintro _ ⟨x, rfl⟩; exact hchooseS_mem x
   have hC_cnt : C.Countable := Set.countable_range chooseS
-  let u : MeasureAlgebra μ := MeasureAlgebra.cSup (fun x : 𝒟 ↦ x.1)
+  let u : MeasureAlgebra μ := MeasureAlgebra.cSup (fun x : 𝒟 ↦ x.val)
   have hu_S : IsLUB S u := by
     refine ⟨fun s hs ↦ ?_, fun b hb ↦ MeasureAlgebra.cSup_le_iff.mpr fun x ↦
       (hchooseS_le x).trans (hb (hchooseS_mem x))⟩
     by_contra hnotle
     have hdiff_ne : s \ u ≠ ⊥ := sdiff_eq_bot_iff.not.mpr hnotle
     have hdisj : ∀ d ∈ 𝒟, Disjoint (s \ u) d := fun d hd ↦
-      disjoint_sdiff_self_left.mono_right (MeasureAlgebra.le_cSup (fun x : 𝒟 ↦ x.1) ⟨d, hd⟩)
+      disjoint_sdiff_self_left.mono_right (MeasureAlgebra.le_cSup (fun x : 𝒟 ↦ x.val) ⟨d, hd⟩)
     have hins : (∀ x ∈ insert (s \ u) 𝒟, x ≠ ⊥ ∧ ∃ t ∈ S, x ≤ t) ∧
         (insert (s \ u) 𝒟).Pairwise Disjoint :=
       ⟨fun x hx ↦ (mem_insert_iff.mp hx).elim (fun h ↦ h ▸ ⟨hdiff_ne, s, hs, sdiff_le⟩)
@@ -414,8 +420,8 @@ sequence `f : ℕ → MeasureAlgebra μ` converges in the Fréchet–Nikodym met
 theorem tendsto_cSup_of_monotone {μ : Measure X} [IsFiniteMeasure μ]
     {f : ℕ → MeasureAlgebra μ} (hf : Monotone f) :
     Tendsto f atTop (𝓝 (MeasureAlgebra.cSup f)) := by
-  let A : ℕ → Set X := fun n ↦ (Quotient.out (f n)).1
-  have hA : ∀ n, MeasurableSet (A n) := fun n ↦ (Quotient.out (f n)).2
+  let A : ℕ → Set X := fun n ↦ (Quotient.out (f n)).val
+  have hA : ∀ n, MeasurableSet (A n) := fun n ↦ (Quotient.out (f n)).property
   have hf_eq : ∀ n, f n = MeasureAlgebra.mk μ (A n) (hA n) := fun n ↦ (Quotient.out_eq (f n)).symm
   let B : ℕ → Set X := fun n ↦ ⋃ k ≤ n, A k
   have hB : ∀ n, MeasurableSet (B n) := fun n ↦
@@ -537,8 +543,8 @@ private lemma cSup_symmDiff_le_sum {μ : Measure X}
     exact sdiff_le_iff.mp (hstep k)
   refine (MeasureAlgebra.measure_mono hle).trans ?_
   let g : ℕ → MeasureAlgebra μ := fun j ↦ f (N + j) ∆ f (N + j + 1)
-  let A : ℕ → Set X := fun j ↦ (Quotient.out (g j)).1
-  have hA : ∀ j, MeasurableSet (A j) := fun j ↦ (Quotient.out (g j)).2
+  let A : ℕ → Set X := fun j ↦ (Quotient.out (g j)).val
+  have hA : ∀ j, MeasurableSet (A j) := fun j ↦ (Quotient.out (g j)).property
   have hg_eq : ∀ j, g j = MeasureAlgebra.mk μ (A j) (hA j) := fun j ↦ (Quotient.out_eq (g j)).symm
   have h1 : MeasureAlgebra.cSup g =
       MeasureAlgebra.mk μ (⋃ j, A j) (.iUnion hA) := by
@@ -631,18 +637,20 @@ theorem separableSpace_iff_isSeparable {μ : Measure X} [IsFiniteMeasure μ] :
   constructor
   · intro _
     obtain ⟨D, hD_cnt, hD_dense⟩ := exists_countable_dense (MeasureAlgebra μ)
-    let 𝒜 : Set (Set X) := (fun a : MeasureAlgebra μ ↦ (Quotient.out a).1) '' D
+    let 𝒜 : Set (Set X) := (fun a : MeasureAlgebra μ ↦ (Quotient.out a).val) '' D
     refine ⟨⟨𝒜, hD_cnt.image _, fun s hs ↦ ?_, fun s hs _ ε hε ↦ ?_⟩⟩
-    · obtain ⟨a, _, rfl⟩ := hs; exact (Quotient.out a).2
+    · obtain ⟨a, _, rfl⟩ := hs; exact (Quotient.out a).property
     · obtain ⟨a, haD, ha_dist⟩ := Metric.mem_closure_iff.mp (hD_dense (MeasureAlgebra.mk μ s hs))
         ε hε
-      refine ⟨(Quotient.out a).1, ⟨a, haD, rfl⟩, ?_⟩
-      have hmk : MeasureAlgebra.mk μ (Quotient.out a).1 (Quotient.out a).2 = a := Quotient.out_eq a
+      refine ⟨(Quotient.out a).val, ⟨a, haD, rfl⟩, ?_⟩
+      have hmk : MeasureAlgebra.mk μ (Quotient.out a).val (Quotient.out a).property = a :=
+          Quotient.out_eq a
       rw [← hmk, MeasureAlgebra.dist_mk_mk, measureReal_def] at ha_dist
       exact (ENNReal.lt_ofReal_iff_toReal_lt (MeasureTheory.measure_ne_top μ _)).mpr ha_dist
   · intro hsep
     obtain ⟨𝒜, h𝒜_cnt, h𝒜⟩ := exists_countable_measureDense μ
-    let f : 𝒜 → MeasureAlgebra μ := fun s ↦ MeasureAlgebra.mk μ s.1 (h𝒜.measurable s.1 s.2)
+    let f : 𝒜 → MeasureAlgebra μ :=
+        fun s ↦ MeasureAlgebra.mk μ s.val (h𝒜.measurable s.val s.property)
     have : Countable 𝒜 := h𝒜_cnt.to_subtype
     refine ⟨⟨Set.range f, Set.countable_range f, fun a ↦ ?_⟩⟩
     induction a using MeasureAlgebra.ind with | _ A hA =>
@@ -672,11 +680,11 @@ theorem separableSpace_iff_exists_countablyGenerated {μ : Measure X} [IsFiniteM
   constructor
   · intro _
     obtain ⟨D, hD_cnt, hD_dense⟩ := exists_countable_dense (MeasureAlgebra μ)
-    let 𝒜 : Set (Set X) := (fun a : MeasureAlgebra μ ↦ (Quotient.out a).1) '' D
+    let 𝒜 : Set (Set X) := (fun a : MeasureAlgebra μ ↦ (Quotient.out a).val) '' D
     have h𝒜_cnt : 𝒜.Countable := hD_cnt.image _
     have h𝒜_le : MeasurableSpace.generateFrom 𝒜 ≤ m :=
       MeasurableSpace.generateFrom_le fun s hs ↦ by
-        obtain ⟨a, _, rfl⟩ := hs; exact (Quotient.out a).2
+        obtain ⟨a, _, rfl⟩ := hs; exact (Quotient.out a).property
     have h𝒜_cg : @MeasurableSpace.CountablyGenerated X (MeasurableSpace.generateFrom 𝒜) :=
       @MeasurableSpace.CountablyGenerated.mk X (MeasurableSpace.generateFrom 𝒜)
         ⟨𝒜, h𝒜_cnt, rfl⟩
@@ -691,7 +699,7 @@ theorem separableSpace_iff_exists_countablyGenerated {μ : Measure X} [IsFiniteM
       have haseq_mem : ∀ n, aseq n ∈ D := fun n ↦ (Classical.choose_spec (happrox n)).1
       have haseq_dist : ∀ n, dist (MeasureAlgebra.mk μ A hA) (aseq n) < (1 / 2 : ℝ) ^ (n + 1) :=
         fun n ↦ (Classical.choose_spec (happrox n)).2
-      let Bseq : ℕ → Set X := fun n ↦ (Quotient.out (aseq n)).1
+      let Bseq : ℕ → Set X := fun n ↦ (Quotient.out (aseq n)).val
       have hBseq_m₀ : ∀ n, MeasurableSet[MeasurableSpace.generateFrom 𝒜] (Bseq n) := fun n ↦
         MeasurableSpace.measurableSet_generateFrom ⟨aseq n, haseq_mem n, rfl⟩
       have hBseq_m : ∀ n, MeasurableSet[m] (Bseq n) := fun n ↦ h𝒜_le _ (hBseq_m₀ n)
@@ -750,13 +758,14 @@ theorem separableSpace_iff_separableSpace_Lp {μ : Measure X} [IsFiniteMeasure �
     have hp_pos : (0 : ℝ≥0∞) < p := lt_of_lt_of_le zero_lt_one hp.elim
     have hp_ne0 : p ≠ 0 := hp_pos.ne'
     let ind : MeasureAlgebra μ → Lp ℝ p μ :=
-      Quotient.lift (fun A ↦ indicatorConstLp p A.2 (MeasureTheory.measure_ne_top μ A.1) (1 : ℝ))
+      Quotient.lift (fun A ↦ indicatorConstLp p A.property (MeasureTheory.measure_ne_top μ A.val)
+          (1 : ℝ))
         fun A B h ↦ by
           refine Lp.ext ?_
-          have hae : (A.1 : Set X) =ᵐ[μ] B.1 := measure_symmDiff_eq_zero_iff.mp h
+          have hae : (A.val : Set X) =ᵐ[μ] B.val := measure_symmDiff_eq_zero_iff.mp h
           filter_upwards [indicatorConstLp_coeFn (E := ℝ), indicatorConstLp_coeFn (E := ℝ),
             hae] with x hxA hxB hAB
-          rw [hxA, hxB]; by_cases hx : x ∈ B.1 <;> simp [hx, hAB]
+          rw [hxA, hxB]; by_cases hx : x ∈ B.val <;> simp [hx, hAB]
     have hdist_ind : ∀ a b : MeasureAlgebra μ, dist (ind a) (ind b) = (dist a b) ^ (1 / p.toReal) :=
       fun a b ↦ by
         induction a using MeasureAlgebra.ind with | _ A hA =>

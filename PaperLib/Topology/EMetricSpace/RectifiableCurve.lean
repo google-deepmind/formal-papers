@@ -108,7 +108,7 @@ theorem ediscreteChainDiam_le_ediscreteChainLength {m : ℕ} (γ : I → X) (t :
 
 private lemma sum_range_edist_eq_ediscreteChainLength (γ : I → X) (m : ℕ) (u : ℕ → I) :
     (∑ i ∈ Finset.range m, edist (γ (u (i + 1))) (γ (u i))) =
-      ediscreteChainLength γ (fun i : Fin (m + 1) ↦ u i.1) := by
+      ediscreteChainLength γ (fun i : Fin (m + 1) ↦ u i.val) := by
   rw [ediscreteChainLength_apply, ← Fin.sum_univ_eq_sum_range]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [edist_comm]; rfl
@@ -156,7 +156,7 @@ theorem ediscreteChainLength_le_curveLength {m : ℕ} {γ : I → X} {t : Fin (m
     · omega
     · exact le_rfl
   have hsum := eVariationOn.sum_le (f := γ) (n := m) hu fun _ ↦ mem_univ _
-  have hu_eq : (fun i : Fin (m + 1) ↦ u i.1) = t := by
+  have hu_eq : (fun i : Fin (m + 1) ↦ u i.val) = t := by
     ext i; simp only [u, i.isLt, ↓reduceDIte]
   rw [sum_range_edist_eq_ediscreteChainLength, hu_eq] at hsum
   exact hsum
@@ -165,23 +165,23 @@ theorem ediscreteChainLength_le_curveLength {m : ℕ} {γ : I → X} {t : Fin (m
 chains. When $I$ is empty, both sides equal $0$. -/
 theorem curveLength_eq_iSup_monotone (γ : I → X) :
     curveLength γ =
-      ⨆ (m : ℕ) (t : {t : Fin (m + 1) → I // Monotone t}), ediscreteChainLength γ t.1 := by
-  refine le_antisymm ?_ (iSup₂_le fun _ t ↦ ediscreteChainLength_le_curveLength t.2)
+      ⨆ (m : ℕ) (t : {t : Fin (m + 1) → I // Monotone t}), ediscreteChainLength γ t.val := by
+  refine le_antisymm ?_ (iSup₂_le fun _ t ↦ ediscreteChainLength_le_curveLength t.property)
   rw [curveLength_def, eVariationOn]
   refine iSup_le fun ⟨m, u, hu, _⟩ ↦ ?_
   rw [sum_range_edist_eq_ediscreteChainLength]
-  exact le_iSup₂_of_le m ⟨fun i ↦ u i.1, fun _ _ hij ↦ hu hij⟩ le_rfl
+  exact le_iSup₂_of_le m ⟨fun i ↦ u i.val, fun _ _ hij ↦ hu hij⟩ le_rfl
 
 /-- Unconditional supremum characterization of `curveLength` over all finite strictly monotone
 parameter chains. When $I$ is empty or a singleton, both sides equal $0$. -/
 theorem curveLength_eq_iSup_strictMono (γ : I → X) :
     curveLength γ =
-      ⨆ (m : ℕ) (t : {t : Fin (m + 1) → I // StrictMono t}), ediscreteChainLength γ t.1 := by
-  refine le_antisymm ?_ (iSup₂_le fun _ t ↦ ediscreteChainLength_le_curveLength t.2.monotone)
+      ⨆ (m : ℕ) (t : {t : Fin (m + 1) → I // StrictMono t}), ediscreteChainLength γ t.val := by
+  refine le_antisymm ?_ (iSup₂_le fun _ t ↦ ediscreteChainLength_le_curveLength t.property.monotone)
   rw [curveLength_def, eVariationOn.eVariationOn_eq_strictMonoOn]
   refine iSup_le fun ⟨m, u, hu, _⟩ ↦ ?_
   rw [sum_range_edist_eq_ediscreteChainLength]
-  refine le_iSup₂_of_le m ⟨fun i ↦ u i.1, fun i j hij ↦ ?_⟩ le_rfl
+  refine le_iSup₂_of_le m ⟨fun i ↦ u i.val, fun i j hij ↦ ?_⟩ le_rfl
   exact hu (Nat.le_of_lt_succ i.isLt) (Nat.le_of_lt_succ j.isLt) hij
 
 /-- Every constant curve has zero total length. -/
@@ -255,7 +255,7 @@ theorem curveLength_le_of_ediscreteChainLength_le {γ : I → X} {K : ℝ≥0∞
       ediscreteChainLength γ t ≤ K * ediscreteChainDiam γ t) :
     curveLength γ ≤ K * Metric.ediam (range γ) := by
   rw [curveLength_eq_iSup_strictMono]
-  refine iSup₂_le fun m t ↦ (hchain m t.1 t.2).trans ?_
+  refine iSup₂_le fun m t ↦ (hchain m t.val t.property).trans ?_
   gcongr
   exact Metric.edist_le_ediam_of_mem (mem_range_self _) (mem_range_self _)
 
@@ -487,17 +487,17 @@ theorem isRectifiableCurve_restrict_Icc_iff_hausdorffMeasure_lt_top {a b : ℝ} 
 injective on $\{s \in [a, b] \mid a < s \land s < b\}$, `curveLength γ` equals the one-dimensional
 Hausdorff measure $\mathcal{H}^1(\mathrm{range}\,\gamma)$. -/
 theorem curveLength_Icc_eq_hausdorffMeasure {a b : ℝ} {γ : Icc a b → X} (hγ : Continuous γ)
-    (hinj : InjOn γ {s : Icc a b | a < s.1 ∧ s.1 < b}) :
+    (hinj : InjOn γ {s : Icc a b | a < s.val ∧ s.val < b}) :
     curveLength γ = MeasureTheory.Measure.hausdorffMeasure 1 (range γ) := by
   rcases lt_or_ge b a with hba | hab
   · have hr : range γ = ∅ :=
-      eq_empty_of_forall_notMem fun _ ⟨s, _⟩ ↦ hba.not_ge (s.2.1.trans s.2.2)
+      eq_empty_of_forall_notMem fun _ ⟨s, _⟩ ↦ hba.not_ge (s.property.1.trans s.property.2)
     rw [hr, MeasureTheory.measure_empty, curveLength_eq_iSup_monotone]
     exact ENNReal.iSup_eq_zero.mpr fun _ ↦ ENNReal.iSup_eq_zero.mpr fun t ↦
-      False.elim (hba.not_ge ((t.1 0).2.1.trans (t.1 0).2.2))
+      False.elim (hba.not_ge ((t.val 0).property.1.trans (t.val 0).property.2))
   · let γ' : ℝ → X := IccExtend hab γ
     have hdom : (Icc a b).domRestrict γ' = γ := by
-      ext s; exact IccExtend_of_mem hab γ s.2
+      ext s; exact IccExtend_of_mem hab γ s.property
     have hcont : ContinuousOn γ' (Icc a b) := by
       rw [continuousOn_iff_continuous_domRestrict]
       exact hdom.symm ▸ hγ
@@ -511,7 +511,7 @@ theorem curveLength_Icc_eq_hausdorffMeasure {a b : ℝ} {γ : Icc a b → X} (h�
     have himg : γ' '' Icc a b = range γ := by
       ext y; constructor
       · rintro ⟨x, hx, rfl⟩; exact ⟨⟨x, hx⟩, (IccExtend_of_mem hab γ hx).symm⟩
-      · rintro ⟨s, rfl⟩; exact ⟨s.1, s.2, IccExtend_of_mem hab γ s.2⟩
+      · rintro ⟨s, rfl⟩; exact ⟨s.val, s.property, IccExtend_of_mem hab γ s.property⟩
     rw [← himg, ← hdom]
     exact curveLength_restrict_Icc_eq_hausdorffMeasure hcont hinj'
 
@@ -519,7 +519,7 @@ theorem curveLength_Icc_eq_hausdorffMeasure {a b : ℝ} {γ : Icc a b → X} (h�
 on $\{s \in [a, b] \mid a < s \land s < b\}$ is rectifiable if and only if its trace has finite
 one-dimensional Hausdorff measure. -/
 theorem isRectifiableCurve_Icc_iff_hausdorffMeasure_range_lt_top {a b : ℝ} {γ : Icc a b → X}
-    (hγ : Continuous γ) (hinj : InjOn γ {s : Icc a b | a < s.1 ∧ s.1 < b}) :
+    (hγ : Continuous γ) (hinj : InjOn γ {s : Icc a b | a < s.val ∧ s.val < b}) :
     IsRectifiableCurve γ ↔ MeasureTheory.Measure.hausdorffMeasure 1 (range γ) < ⊤ := by
   rw [isRectifiableCurve_iff, curveLength_Icc_eq_hausdorffMeasure hγ hinj]
 
@@ -542,7 +542,7 @@ theorem isRectifiableCurve_unitInterval_val :
 /-- The global identity map $\mathrm{id} : \mathbb{R} \to \mathbb{R}$ is not rectifiable. -/
 theorem not_isRectifiableCurve_id_real : ¬ IsRectifiableCurve (id : ℝ → ℝ) := by
   refine not_isRectifiableCurve_of_forall_exists_monotone_discreteChainLength_gt fun C ↦ ?_
-  refine ⟨1, fun i : Fin 2 ↦ (i.1 : ℝ) * (max C 0 + 1), fun i j hij ↦ ?_, ?_⟩
+  refine ⟨1, fun i : Fin 2 ↦ (i.val : ℝ) * (max C 0 + 1), fun i j hij ↦ ?_, ?_⟩
   · exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hij) (by positivity)
   · simp only [discreteChainLength_apply, Fin.sum_univ_one, Fin.castSucc_zero, Fin.val_zero,
       Nat.cast_zero, zero_mul, Fin.succ_zero_eq_one, Fin.val_one, Nat.cast_one, one_mul, id_eq,
@@ -629,12 +629,12 @@ private lemma dist_harmonicSpikeCurve_harmonicNode_succ (n : ℕ) :
 theorem not_isRectifiableCurve_harmonicSpikeCurve : ¬ IsRectifiableCurve harmonicSpikeCurve := by
   refine not_isRectifiableCurve_of_forall_exists_monotone_discreteChainLength_gt fun C ↦ ?_
   obtain ⟨m, hm⟩ := exists_nat_gt C
-  refine ⟨m, fun i ↦ harmonicNode (m - i.1), fun _ _ hij ↦
+  refine ⟨m, fun i ↦ harmonicNode (m - i.val), fun _ _ hij ↦
     harmonicNode_antitone (Nat.sub_le_sub_left hij m), ?_⟩
   have hstep (i : Fin m) :
-      dist (harmonicSpikeCurve (harmonicNode (m - i.castSucc.1)))
-        (harmonicSpikeCurve (harmonicNode (m - i.succ.1))) = 1 := by
-    have hsub : m - i.castSucc.1 = (m - i.succ.1) + 1 := by
+      dist (harmonicSpikeCurve (harmonicNode (m - i.castSucc.val)))
+        (harmonicSpikeCurve (harmonicNode (m - i.succ.val))) = 1 := by
+    have hsub : m - i.castSucc.val = (m - i.succ.val) + 1 := by
       rw [Fin.val_castSucc, Fin.val_succ]; omega
     rw [hsub, dist_harmonicSpikeCurve_harmonicNode_succ]
   rw [discreteChainLength_apply, Finset.sum_congr rfl fun i _ ↦ hstep i]

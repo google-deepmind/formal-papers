@@ -52,6 +52,11 @@ sample mean, and non-degenerate two-point sharpness and counterexample witnesses
   `ProbabilityTheory.exists_bool_variance_avg_ne_div`:
   non-degenerate uniform two-point `Bool` sharpness, cancellation, and independence counterexample
   witnesses.
+
+## References
+
+* Jiayun Li, Yilin Mo, *Markov Parameter Identification via Chebyshev Approximation*,
+  arXiv:2304.03024 (2023) (source licensed under CC BY 4.0).
 -/
 
 open MeasureTheory Finset

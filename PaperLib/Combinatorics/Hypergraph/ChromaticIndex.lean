@@ -1,7 +1,6 @@
 module
 
 public import PaperLib.Combinatorics.Hypergraph.MultiHypergraph
-public import PaperLib.Meta.Megatheorem
 public import Mathlib.Basic.Real.Basic
 
 import PaperLib.Combinatorics.Hypergraph.PippengerSpencer
@@ -28,15 +27,15 @@ hypothesis-sharpness counterexamples, and **Kahn's asymptotic chromatic index th
      (`MultiHypergraph.exists_isMatchingPartition_card_le_of_card_inc_le_one`),
      yielding an exact `D`-matching partition at small `D` when distinct-vertex codegrees vanish.
 3. **Hypothesis-sharpness counterexamples**:
-   - `MultiHypergraph.emptyEdgeWitness` (`not_kahn_conclusion_without_nonempty_edges`): shows
-     nonemptiness of every hyperedge cannot be omitted when `D = 0`.
+   - `MultiHypergraph.not_kahn_conclusion_without_nonempty_edges`: shows nonemptiness of every
+     hyperedge cannot be omitted when `D = 0`.
    - `MultiHypergraph.regularCycleWitness` (`regularCycleWitness_no_small_matchingPartition`): shows
      the small-codegree `δ` hypothesis cannot be dropped, since $K_3$ has maximum degree `2`,
      pairwise codegree `1`, matching number `1`, and requires `3` matchings.
 4. **Kahn's chromatic index theorem and matching corollaries**:
    - `MultiHypergraph.kahn_chromaticIndex`: universe-polymorphic theorem for multi-hypergraphs
-     with nonempty edges of size `≤ s`, vertex degrees `≤ D`, and distinct-vertex codegrees `≤ δ D`,
-     proved via uniformization/de-parallelization and Pippenger–Spencer edge coloring.
+     with nonempty edges of size `≤ s`, vertex degrees `≤ D`, and distinct-vertex codegrees
+     `≤ δ D`, proved via uniformization/de-parallelization and Pippenger–Spencer edge coloring.
    - Consequences `MultiHypergraph.kahn_matching_mul_le` (valid for all `0 ≤ D`) and
      `MultiHypergraph.kahn_matching_card_ge` (for `0 < D`).
 
@@ -46,16 +45,20 @@ hypothesis-sharpness counterexamples, and **Kahn's asymptotic chromatic index th
 * `MultiHypergraph.isMatching_edges_of_degree_le_one`,
   `MultiHypergraph.exists_isMatchingPartition_card_le_one_of_degree_le_one`,
   `MultiHypergraph.exists_isMatchingPartition_card_le_of_card_inc_le_one`
-* `MultiHypergraph.emptyEdgeWitness`,
-  `MultiHypergraph.not_kahn_conclusion_without_nonempty_edges`,
+* `MultiHypergraph.not_kahn_conclusion_without_nonempty_edges`,
   `MultiHypergraph.regularCycleWitness_isMatching_card_le_one`,
   `MultiHypergraph.regularCycleWitness_card_ge_three_of_isMatchingPartition`,
   `MultiHypergraph.regularCycleWitness_no_small_matchingPartition`
 * `MultiHypergraph.kahn_chromaticIndex`, `MultiHypergraph.kahn_matching_mul_le`,
   `MultiHypergraph.kahn_matching_card_ge`
+
+## References
+
+* Yeow Meng Chee, *A $G$-Invariant Erdős--Hanani Theorem with Applications to Optical Orthogonal
+  and Constant-Weight Codes*, arXiv:2610.10973 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Finset
 
@@ -69,7 +72,7 @@ variable {V E : Type*}
 
 /-- The pair codegree of `u` and `v` in `H`: the number of hyperedge indices `e ∈ H.edges`
 incident to both `u` and `v`, counted with multiplicity across parallel hyperedges. -/
-noncomputable def codegree (H : MultiHypergraph V E) (u v : V) : ℕ :=
+@[expose] noncomputable def codegree (H : MultiHypergraph V E) (u v : V) : ℕ :=
   @Finset.card E
     (@Finset.filter E (fun e ↦ u ∈ H.inc e ∧ v ∈ H.inc e) (Classical.decPred _) H.edges)
 
@@ -77,7 +80,8 @@ noncomputable def codegree (H : MultiHypergraph V E) (u v : V) : ℕ :=
 lemma codegree_def (H : MultiHypergraph V E) (u v : V) :
     H.codegree u v =
       @Finset.card E
-        (@Finset.filter E (fun e ↦ u ∈ H.inc e ∧ v ∈ H.inc e) (Classical.decPred _) H.edges) :=
+        (@Finset.filter E (fun e ↦ u ∈ H.inc e ∧ v ∈ H.inc e)
+          (Classical.decPred _) H.edges) :=
   rfl
 
 /-- Characterization of `H.codegree u v` as the cardinality of `H.incEdges u ∩ H.incEdges v`. -/
@@ -149,7 +153,7 @@ lemma codegree_le_card_edges (H : MultiHypergraph V E) (u v : V) :
 
 /-- A finite set `M : Finset E` of hyperedge indices is a *matching* in `H` if `M ⊆ H.edges`
 and the vertex incidence sets `H.inc e` (`e ∈ M`) are pairwise disjoint. -/
-def IsMatching (H : MultiHypergraph V E) (M : Finset E) : Prop :=
+@[expose] def IsMatching (H : MultiHypergraph V E) (M : Finset E) : Prop :=
   M ⊆ H.edges ∧ (M : Set E).PairwiseDisjoint H.inc
 
 /-- Definitional unfolding of `MultiHypergraph.IsMatching`. -/
@@ -158,8 +162,10 @@ lemma isMatching_def (H : MultiHypergraph V E) (M : Finset E) :
 
 /-- Elementwise characterization of `MultiHypergraph.IsMatching`. -/
 lemma isMatching_iff {H : MultiHypergraph V E} {M : Finset E} :
-    H.IsMatching M ↔ M ⊆ H.edges ∧ ∀ ⦃e₁⦄, e₁ ∈ M → ∀ ⦃e₂⦄, e₂ ∈ M → e₁ ≠ e₂ →
-      Disjoint (H.inc e₁) (H.inc e₂) :=
+    H.IsMatching M ↔
+      M ⊆ H.edges ∧
+        ∀ ⦃e₁⦄, e₁ ∈ M → ∀ ⦃e₂⦄, e₂ ∈ M → e₁ ≠ e₂ →
+          Disjoint (H.inc e₁) (H.inc e₂) :=
   Iff.rfl
 
 /-- The empty edge set is always a matching. -/
@@ -188,22 +194,24 @@ lemma IsMatching.subset {H : MultiHypergraph V E} {M N : Finset E} (hM : H.IsMat
 lemma IsMatching.card_le_card_verts {H : MultiHypergraph V E} {M : Finset E} (hM : H.IsMatching M)
     (hne : ∀ e ∈ M, (H.inc e).Nonempty) : #M ≤ #H.verts := by
   classical
-  let f : {e : E // e ∈ M} → V := fun e ↦ (hne e.1 e.2).choose
+  let f : {e : E // e ∈ M} → V := fun e ↦ (hne e.val e.property).choose
   refine M.card_attach.symm.trans_le
     (Finset.card_le_card_of_injOn f (fun e _ ↦ ?_) (fun e₁ _ e₂ _ heq ↦ ?_))
-  · exact H.inc_subset_verts (hM.1 e.2) (hne e.1 e.2).choose_spec
+  · exact H.inc_subset_verts (hM.1 e.property) (hne e.val e.property).choose_spec
   · by_contra hne_e
-    have hne12 : e₁.1 ≠ e₂.1 := fun h ↦ hne_e (Subtype.ext h)
+    have hne12 : e₁.val ≠ e₂.val := fun h ↦ hne_e (Subtype.ext h)
     dsimp only [f] at heq
-    have hv1 : (hne e₁.1 e₁.2).choose ∈ H.inc e₁.1 := (hne e₁.1 e₁.2).choose_spec
-    have hv2 : (hne e₂.1 e₂.2).choose ∈ H.inc e₂.1 := (hne e₂.1 e₂.2).choose_spec
+    have hv1 : (hne e₁.val e₁.property).choose ∈ H.inc e₁.val :=
+      (hne e₁.val e₁.property).choose_spec
+    have hv2 : (hne e₂.val e₂.property).choose ∈ H.inc e₂.val :=
+      (hne e₂.val e₂.property).choose_spec
     rw [← heq] at hv2
-    exact Finset.disjoint_left.mp (hM.2 e₁.2 e₂.2 hne12) hv1 hv2
+    exact Finset.disjoint_left.mp (hM.2 e₁.property e₂.property hne12) hv1 hv2
 
 /-- A finite family `P : Finset (Finset E)` is a *matching partition* of `H` if every part
 `M ∈ P` is a matching in `H`, parts of `P` are pairwise disjoint, and every hyperedge index
 `e ∈ H.edges` belongs to some `M ∈ P`. -/
-def IsMatchingPartition (H : MultiHypergraph V E) (P : Finset (Finset E)) : Prop :=
+@[expose] def IsMatchingPartition (H : MultiHypergraph V E) (P : Finset (Finset E)) : Prop :=
   (∀ M ∈ P, H.IsMatching M) ∧ (P : Set (Finset E)).PairwiseDisjoint id ∧
     ∀ e ∈ H.edges, ∃ M ∈ P, e ∈ M
 
@@ -233,7 +241,8 @@ lemma isMatchingPartition_empty :
 /-- A single matching equal to `H.edges` yields a singleton matching partition `{H.edges}`. -/
 lemma isMatchingPartition_singleton {H : MultiHypergraph V E} (hM : H.IsMatching H.edges) :
     H.IsMatchingPartition {H.edges} :=
-  ⟨fun M hMem ↦ (Finset.mem_singleton.mp hMem) ▸ hM, by simp, fun e he ↦ ⟨H.edges, by simp, he⟩⟩
+  ⟨fun M hMem ↦ (Finset.mem_singleton.mp hMem) ▸ hM, by simp,
+    fun e he ↦ ⟨H.edges, by simp, he⟩⟩
 
 /-- Every matching partition covers `H.edges` exactly as its disjoint biUnion. -/
 lemma IsMatchingPartition.biUnion_eq_edges [DecidableEq E] {H : MultiHypergraph V E}
@@ -242,7 +251,8 @@ lemma IsMatchingPartition.biUnion_eq_edges [DecidableEq E] {H : MultiHypergraph 
   simp only [Finset.mem_biUnion, id_eq]
   exact ⟨fun ⟨M, hMP, heM⟩ ↦ (hP.1 M hMP).1 heM, fun he ↦ hP.2.2 e he⟩
 
-/-- In any matching partition `P` of `H`, `#H.edges` equals the sum of part sizes `∑ M ∈ P, #M`. -/
+/-- In any matching partition `P` of `H`, `#H.edges` equals the sum of part sizes
+`∑ M ∈ P, #M`. -/
 lemma IsMatchingPartition.card_edges_eq_sum_card {H : MultiHypergraph V E}
     {P : Finset (Finset E)} (hP : H.IsMatchingPartition P) : #H.edges = ∑ M ∈ P, #M := by
   classical
@@ -276,7 +286,8 @@ theorem isMatching_edges_of_degree_le_one (H : MultiHypergraph V E)
     (hdeg : ∀ v ∈ H.verts, H.degree v ≤ 1) : H.IsMatching H.edges := by
   classical
   refine isMatching_iff.mpr
-    ⟨Finset.Subset.rfl, fun e₁ he₁ e₂ he₂ hne ↦ Finset.disjoint_left.mpr fun v hv1 hv2 ↦ ?_⟩
+    ⟨Finset.Subset.rfl,
+      fun e₁ he₁ e₂ he₂ hne ↦ Finset.disjoint_left.mpr fun v hv1 hv2 ↦ ?_⟩
   have hvverts : v ∈ H.verts := H.inc_subset_verts he₁ hv1
   have hvdeg := hdeg v hvverts
   have hsub : {e₁, e₂} ⊆ H.incEdges v := by
@@ -285,7 +296,8 @@ theorem isMatching_edges_of_degree_le_one (H : MultiHypergraph V E)
     · exact mem_incEdges_iff.mpr ⟨he₁, hv1⟩
     · rw [Finset.mem_singleton.mp he']
       exact mem_incEdges_iff.mpr ⟨he₂, hv2⟩
-  have h2 : #{e₁, e₂} ≤ H.degree v := (Finset.card_le_card hsub).trans_eq (H.degree_def v).symm
+  have h2 : #{e₁, e₂} ≤ H.degree v :=
+    (Finset.card_le_card hsub).trans_eq (H.degree_def v).symm
   rw [Finset.card_pair hne] at h2
   omega
 
@@ -300,8 +312,8 @@ theorem exists_isMatchingPartition_card_le_one_of_degree_le_one (H : MultiHyperg
       by simp⟩
 
 /-- Exact edge coloring of rank-`1` multi-hypergraphs: if every hyperedge `e ∈ H.edges` is a
-singleton (`1 ≤ #(H.inc e) ≤ 1`) and every vertex `v ∈ H.verts` has `H.degree v ≤ D`, then `H`
-admits a matching partition of cardinality at most `D` (including `D = 0`). -/
+singleton (`1 ≤ #(H.inc e) ≤ 1`) and every vertex `v ∈ H.verts` has `H.degree v ≤ D`, then
+`H` admits a matching partition of cardinality at most `D` (including `D = 0`). -/
 theorem exists_isMatchingPartition_card_le_of_card_inc_le_one (H : MultiHypergraph V E) (D : ℕ)
     (hunit : ∀ e ∈ H.edges, (H.inc e).Nonempty ∧ #(H.inc e) ≤ 1)
     (hdeg : ∀ v ∈ H.verts, H.degree v ≤ D) :
@@ -313,32 +325,34 @@ theorem exists_isMatchingPartition_card_le_of_card_inc_le_one (H : MultiHypergra
     (Finset.card_eq_one.mp (hcard1 e he)).choose
   have hvertOf : ∀ (e : E) (he : e ∈ H.edges), H.inc e = {vertOf e he} := fun e he ↦
     (Finset.card_eq_one.mp (hcard1 e he)).choose_spec
-  have hmem_incEdges : ∀ (e : E) (he : e ∈ H.edges), e ∈ H.incEdges (vertOf e he) := fun e he ↦
-    mem_incEdges_iff.mpr ⟨he, by rw [hvertOf e he]; exact Finset.mem_singleton_self _⟩
+  have hmem_incEdges : ∀ (e : E) (he : e ∈ H.edges), e ∈ H.incEdges (vertOf e he) :=
+    fun e he ↦
+      mem_incEdges_iff.mpr ⟨he, by rw [hvertOf e he]; exact Finset.mem_singleton_self _⟩
   let colorOf : E → ℕ := fun e ↦
     if he : e ∈ H.edges then
-      ((H.incEdges (vertOf e he)).equivFin ⟨e, hmem_incEdges e he⟩).1
+      ((H.incEdges (vertOf e he)).equivFin ⟨e, hmem_incEdges e he⟩).val
     else 0
   have hcolorOf : ∀ (e : E) (he : e ∈ H.edges),
-      colorOf e = ((H.incEdges (vertOf e he)).equivFin ⟨e, hmem_incEdges e he⟩).1 :=
+      colorOf e = ((H.incEdges (vertOf e he)).equivFin ⟨e, hmem_incEdges e he⟩).val :=
     fun e he ↦ by
       dsimp only [colorOf]
       simp only [he, ↓reduceDIte]
   have hcolor_lt : ∀ (e : E), e ∈ H.edges → colorOf e < D := fun e he ↦ by
     rw [hcolorOf e he]
-    have hlt : ((H.incEdges (vertOf e he)).equivFin ⟨e, hmem_incEdges e he⟩).1 <
+    have hlt : ((H.incEdges (vertOf e he)).equivFin ⟨e, hmem_incEdges e he⟩).val <
         #(H.incEdges (vertOf e he)) :=
-      ((H.incEdges (vertOf e he)).equivFin ⟨e, hmem_incEdges e he⟩).2
+      ((H.incEdges (vertOf e he)).equivFin ⟨e, hmem_incEdges e he⟩).isLt
     have hvv : vertOf e he ∈ H.verts :=
       H.inc_subset_verts he (by rw [hvertOf e he]; exact Finset.mem_singleton_self _)
     exact hlt.trans_le (H.degree_def (vertOf e he) ▸ hdeg (vertOf e he) hvv)
   have hfin_eq : ∀ {v₁ v₂ : V}, v₁ = v₂ → ∀ {e₁ e₂ : E}
       (hm1 : e₁ ∈ H.incEdges v₁) (hm2 : e₂ ∈ H.incEdges v₂),
-      ((H.incEdges v₁).equivFin ⟨e₁, hm1⟩).1 = ((H.incEdges v₂).equivFin ⟨e₂, hm2⟩).1 →
+      ((H.incEdges v₁).equivFin ⟨e₁, hm1⟩).val =
+        ((H.incEdges v₂).equivFin ⟨e₂, hm2⟩).val →
       e₁ = e₂ := by
     rintro v _ rfl e₁ e₂ hm1 hm2 hfin
     exact congrArg Subtype.val ((H.incEdges v).equivFin.injective (Fin.ext hfin))
-  let bucket : Fin D → Finset E := fun c ↦ H.edges.filter (fun e ↦ colorOf e = c.1)
+  let bucket : Fin D → Finset E := fun c ↦ H.edges.filter (fun e ↦ colorOf e = c.val)
   let P : Finset (Finset E) := (Finset.univ : Finset (Fin D)).image bucket
   refine ⟨P, ⟨?_, ?_, ?_⟩, Finset.card_image_le.trans (by simp)⟩
   · intro M hMP
@@ -373,49 +387,36 @@ end BaseCases
 section SharpnessWitnesses
 
 /-- Concrete multi-hypergraph on `Fin 1` with one empty hyperedge (`inc 0 = ∅`). -/
-def emptyEdgeWitness : MultiHypergraph (Fin 1) (Fin 1) where
+private def emptyEdgeWitness : MultiHypergraph (Fin 1) (Fin 1) where
   verts := Finset.univ
   edges := Finset.univ
   inc _ := ∅
   inc_subset_verts _ _ := Finset.empty_subset _
   inc_eq_empty_of_notMem _ _ := rfl
 
-/-- Definitional unfolding of `MultiHypergraph.emptyEdgeWitness`. -/
-lemma emptyEdgeWitness_def :
-    emptyEdgeWitness =
-      ⟨Finset.univ, Finset.univ, fun _ ↦ ∅, fun _ _ ↦ Finset.empty_subset _, fun _ _ ↦ rfl⟩ :=
-  rfl
+private lemma emptyEdgeWitness_inc (e : Fin 1) : emptyEdgeWitness.inc e = ∅ := rfl
 
-/-- `emptyEdgeWitness` has vertex set `Finset.univ`. -/
-@[simp, grind =] lemma emptyEdgeWitness_verts : emptyEdgeWitness.verts = Finset.univ := rfl
-
-/-- `emptyEdgeWitness` has edge set `Finset.univ`. -/
-@[simp, grind =] lemma emptyEdgeWitness_edges : emptyEdgeWitness.edges = Finset.univ := rfl
-
-/-- Every edge of `emptyEdgeWitness` has empty incidence set. -/
-@[simp, grind =] lemma emptyEdgeWitness_inc (e : Fin 1) : emptyEdgeWitness.inc e = ∅ := rfl
-
-/-- Every vertex in `emptyEdgeWitness` has degree `0`. -/
-lemma emptyEdgeWitness_degree_zero (v : Fin 1) : emptyEdgeWitness.degree v = 0 := by
+private lemma emptyEdgeWitness_degree_zero (v : Fin 1) : emptyEdgeWitness.degree v = 0 := by
   rw [degree_def, incEdges_def]
-  simp
+  simp [emptyEdgeWitness_inc]
 
-/-- Every vertex pair in `emptyEdgeWitness` has codegree `0`. -/
-lemma emptyEdgeWitness_codegree_zero (u v : Fin 1) : emptyEdgeWitness.codegree u v = 0 := by
+private lemma emptyEdgeWitness_codegree_zero (u v : Fin 1) :
+    emptyEdgeWitness.codegree u v = 0 := by
   rw [codegree_def]
-  simp
+  simp [emptyEdgeWitness_inc]
 
-/-- Sharpness witness for nonempty edges: `emptyEdgeWitness` satisfies the degree and codegree
-bounds of Kahn's theorem at `D = 0`, yet admits no matching partition of cardinality `≤ (1 + ε) * 0`
-for any `ε`. -/
+/-- Sharpness witness for nonempty edges: there exists a finite multi-hypergraph `H` on `Fin 1`
+satisfying the degree and codegree bounds of Kahn's theorem at `D = 0`, yet admitting no matching
+partition of cardinality `≤ (1 + ε) * 0` for any `ε`. -/
 theorem not_kahn_conclusion_without_nonempty_edges (s : ℕ) (ε : ℝ) :
-    (∀ e ∈ emptyEdgeWitness.edges, #(emptyEdgeWitness.inc e) ≤ s) ∧
-      (∀ v ∈ emptyEdgeWitness.verts, (emptyEdgeWitness.degree v : ℝ) ≤ 0) ∧
-      (∀ u ∈ emptyEdgeWitness.verts, ∀ v ∈ emptyEdgeWitness.verts, u ≠ v →
-        (emptyEdgeWitness.codegree u v : ℝ) ≤ 0) ∧
+    ∃ H : MultiHypergraph (Fin 1) (Fin 1),
+      (∀ e ∈ H.edges, #(H.inc e) ≤ s) ∧
+      (∀ v ∈ H.verts, (H.degree v : ℝ) ≤ 0) ∧
+      (∀ u ∈ H.verts, ∀ v ∈ H.verts, u ≠ v → (H.codegree u v : ℝ) ≤ 0) ∧
       ¬ ∃ P : Finset (Finset (Fin 1)),
-        emptyEdgeWitness.IsMatchingPartition P ∧ (#P : ℝ) ≤ (1 + ε) * 0 := by
-  refine ⟨fun e _ ↦ by simp, fun v _ ↦ by simp [emptyEdgeWitness_degree_zero],
+        H.IsMatchingPartition P ∧ (#P : ℝ) ≤ (1 + ε) * 0 := by
+  refine ⟨emptyEdgeWitness, fun e _ ↦ by simp [emptyEdgeWitness_inc],
+    fun v _ ↦ by simp [emptyEdgeWitness_degree_zero],
     fun u _ v _ _ ↦ by simp [emptyEdgeWitness_codegree_zero], ?_⟩
   rintro ⟨P, hP, hcard⟩
   have h1 : 1 ≤ #P := by
@@ -483,9 +484,9 @@ private lemma regularCycleWitness_codegree_le_one (u v : Fin 3) (huv : u ≠ v) 
   · decide
   · exact absurd rfl huv
 
-/-- Sharpness witness for small codegrees: `regularCycleWitness` ($K_3$ on `Fin 3`) satisfies edge
-size `2 ≤ 2`, degree `2 ≤ 2`, and distinct-vertex codegree `≤ 1`, yet admits no matching partition
-of size `≤ (1 + ε) * 2` when `ε < 1 / 2`. -/
+/-- Sharpness witness for small codegrees: `regularCycleWitness` ($K_3$ on `Fin 3`) satisfies
+edge size `2 ≤ 2`, degree `2 ≤ 2`, and distinct-vertex codegree `≤ 1`, yet admits no matching
+partition of size `≤ (1 + ε) * 2` when `ε < 1 / 2`. -/
 theorem regularCycleWitness_no_small_matchingPartition {ε : ℝ} (hε : ε < 1 / 2) :
     (∀ e ∈ regularCycleWitness.edges,
         (regularCycleWitness.inc e).Nonempty ∧ #(regularCycleWitness.inc e) ≤ 2) ∧
@@ -520,40 +521,40 @@ private noncomputable def kahnOrigSet {V E : Type*} (H : MultiHypergraph V E)
     (φV : ↥H.verts ≃ Fin #H.verts) (φE : ↥H.edges ≃ Fin #H.edges)
     (i : Fin #H.edges) : Finset (Fin #H.verts) :=
   @Finset.filter (Fin #H.verts)
-    (fun a ↦ (φV.symm a).1 ∈ H.inc (φE.symm i).1) (Classical.decPred _) Finset.univ
+    (fun a ↦ (φV.symm a).val ∈ H.inc (φE.symm i).val) (Classical.decPred _) Finset.univ
 
 private lemma mem_kahnOrigSet {V E : Type*} (H : MultiHypergraph V E)
     (φV : ↥H.verts ≃ Fin #H.verts) (φE : ↥H.edges ≃ Fin #H.edges)
     (i : Fin #H.edges) (a : Fin #H.verts) :
-    a ∈ kahnOrigSet H φV φE i ↔ (φV.symm a).1 ∈ H.inc (φE.symm i).1 := by
+    a ∈ kahnOrigSet H φV φE i ↔ (φV.symm a).val ∈ H.inc (φE.symm i).val := by
   rw [kahnOrigSet, @Finset.mem_filter _ _ (Classical.decPred _)]
   simp
 
 private lemma card_kahnOrigSet {V E : Type*} (H : MultiHypergraph V E)
     (φV : ↥H.verts ≃ Fin #H.verts) (φE : ↥H.edges ≃ Fin #H.edges)
     (i : Fin #H.edges) :
-    #(kahnOrigSet H φV φE i) = #(H.inc (φE.symm i).1) := by
-  refine Finset.card_bij (fun a _ ↦ (φV.symm a).1)
+    #(kahnOrigSet H φV φE i) = #(H.inc (φE.symm i).val) := by
+  refine Finset.card_bij (fun a _ ↦ (φV.symm a).val)
     (fun a ha ↦ (mem_kahnOrigSet H φV φE i a).mp ha)
     (fun _ _ _ _ hEq ↦ φV.symm.injective (Subtype.ext hEq))
     (fun x hx ↦ ?_)
-  have hxV : x ∈ H.verts := H.inc_subset_verts (φE.symm i).2 hx
+  have hxV : x ∈ H.verts := H.inc_subset_verts (φE.symm i).property hx
   refine ⟨φV ⟨x, hxV⟩, (mem_kahnOrigSet H φV φE i _).mpr ?_, ?_⟩
   · simp [hx]
   · simp
 
-private noncomputable def kahnPadEdge {V E : Type*} (s : ℕ)
-    (H : MultiHypergraph V E) (φV : ↥H.verts ≃ Fin #H.verts) (φE : ↥H.edges ≃ Fin #H.edges)
+private noncomputable def kahnPadEdge {V E : Type*} (s : ℕ) (H : MultiHypergraph V E)
+    (φV : ↥H.verts ≃ Fin #H.verts) (φE : ↥H.edges ≃ Fin #H.edges)
     (i : Fin #H.edges) : Finset (KahnPadV #H.verts #H.edges (s + 1)) :=
   (kahnOrigSet H φV φE i).map ⟨Sum.inl, fun _ _ h ↦ Sum.inl.inj h⟩ ∪
     ((Finset.univ : Finset (Fin (s + 1))).filter
-      (fun j ↦ j.1 < (s + 1) - #(kahnOrigSet H φV φE i))).map
+      (fun j ↦ j.val < (s + 1) - #(kahnOrigSet H φV φE i))).map
       ⟨fun j ↦ Sum.inr (i, j), fun _ _ h ↦ (Prod.mk.inj (Sum.inr.inj h)).2⟩
 
-private lemma mem_kahnPadEdge_inl {V E : Type*} (s : ℕ)
-    (H : MultiHypergraph V E) (φV : ↥H.verts ≃ Fin #H.verts) (φE : ↥H.edges ≃ Fin #H.edges)
+private lemma mem_kahnPadEdge_inl {V E : Type*} (s : ℕ) (H : MultiHypergraph V E)
+    (φV : ↥H.verts ≃ Fin #H.verts) (φE : ↥H.edges ≃ Fin #H.edges)
     (i : Fin #H.edges) (a : Fin #H.verts) :
-    Sum.inl a ∈ kahnPadEdge s H φV φE i ↔ (φV.symm a).1 ∈ H.inc (φE.symm i).1 := by
+    Sum.inl a ∈ kahnPadEdge s H φV φE i ↔ (φV.symm a).val ∈ H.inc (φE.symm i).val := by
   simp only [kahnPadEdge, Finset.mem_union, Finset.mem_map, Finset.mem_filter, Finset.mem_univ,
     true_and, mem_kahnOrigSet]
   constructor
@@ -562,11 +563,11 @@ private lemma mem_kahnPadEdge_inl {V E : Type*} (s : ℕ)
     · cases hEq
   · exact fun ha ↦ Or.inl ⟨a, ha, rfl⟩
 
-private lemma mem_kahnPadEdge_inr {V E : Type*} (s : ℕ)
-    (H : MultiHypergraph V E) (φV : ↥H.verts ≃ Fin #H.verts) (φE : ↥H.edges ≃ Fin #H.edges)
+private lemma mem_kahnPadEdge_inr {V E : Type*} (s : ℕ) (H : MultiHypergraph V E)
+    (φV : ↥H.verts ≃ Fin #H.verts) (φE : ↥H.edges ≃ Fin #H.edges)
     (i i' : Fin #H.edges) (j : Fin (s + 1)) :
     Sum.inr (i', j) ∈ kahnPadEdge s H φV φE i ↔
-      i = i' ∧ j.1 < (s + 1) - #(kahnOrigSet H φV φE i) := by
+      i = i' ∧ j.val < (s + 1) - #(kahnOrigSet H φV φE i) := by
   simp only [kahnPadEdge, Finset.mem_union, Finset.mem_map, Finset.mem_filter, Finset.mem_univ,
     true_and]
   constructor
@@ -577,16 +578,16 @@ private lemma mem_kahnPadEdge_inr {V E : Type*} (s : ℕ)
   · rintro ⟨rfl, hj⟩
     exact Or.inr ⟨j, hj, rfl⟩
 
-private lemma card_kahnPadEdge {V E : Type*} (s : ℕ)
-    (H : MultiHypergraph V E) (φV : ↥H.verts ≃ Fin #H.verts) (φE : ↥H.edges ≃ Fin #H.edges)
-    (i : Fin #H.edges) (hs_le : #(H.inc (φE.symm i).1) ≤ s) :
+private lemma card_kahnPadEdge {V E : Type*} (s : ℕ) (H : MultiHypergraph V E)
+    (φV : ↥H.verts ≃ Fin #H.verts) (φE : ↥H.edges ≃ Fin #H.edges)
+    (i : Fin #H.edges) (hs_le : #(H.inc (φE.symm i).val) ≤ s) :
     #(kahnPadEdge s H φV φE i) = s + 1 := by
   have horig_le : #(kahnOrigSet H φV φE i) ≤ s :=
     (card_kahnOrigSet H φV φE i).trans_le hs_le
   have hdisj : Disjoint
       ((kahnOrigSet H φV φE i).map ⟨Sum.inl, fun _ _ h ↦ Sum.inl.inj h⟩)
       (((Finset.univ : Finset (Fin (s + 1))).filter
-        (fun j ↦ j.1 < (s + 1) - #(kahnOrigSet H φV φE i))).map
+        (fun j ↦ j.val < (s + 1) - #(kahnOrigSet H φV φE i))).map
         ⟨fun j ↦ Sum.inr (i, j), fun _ _ h ↦ (Prod.mk.inj (Sum.inr.inj h)).2⟩) := by
     refine Finset.disjoint_left.mpr fun w hw₁ hw₂ ↦ ?_
     rcases Finset.mem_map.mp hw₁ with ⟨_, _, rfl⟩
@@ -594,9 +595,9 @@ private lemma card_kahnPadEdge {V E : Type*} (s : ℕ)
     cases hEq
   rw [kahnPadEdge, Finset.card_union_of_disjoint hdisj, Finset.card_map, Finset.card_map]
   have hcard_filt : #((Finset.univ : Finset (Fin (s + 1))).filter
-      (fun j ↦ j.1 < (s + 1) - #(kahnOrigSet H φV φE i))) =
+      (fun j ↦ j.val < (s + 1) - #(kahnOrigSet H φV φE i))) =
       (s + 1) - #(kahnOrigSet H φV φE i) := by
-    refine (Finset.card_bij (fun (j : Fin (s + 1)) _ ↦ j.1)
+    refine (Finset.card_bij (fun (j : Fin (s + 1)) _ ↦ j.val)
       (fun j hj ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hj).2)
       (fun _ _ _ _ h ↦ Fin.ext h)
       (fun b hb ↦ ?_)).trans (Finset.card_range _)
@@ -605,30 +606,30 @@ private lemma card_kahnPadEdge {V E : Type*} (s : ℕ)
   rw [hcard_filt]
   omega
 
-private lemma kahnPadEdge_injective {V E : Type*} (s : ℕ)
-    (H : MultiHypergraph V E) (φV : ↥H.verts ≃ Fin #H.verts) (φE : ↥H.edges ≃ Fin #H.edges)
+private lemma kahnPadEdge_injective {V E : Type*} (s : ℕ) (H : MultiHypergraph V E)
+    (φV : ↥H.verts ≃ Fin #H.verts) (φE : ↥H.edges ≃ Fin #H.edges)
     (hedge : ∀ e ∈ H.edges, #(H.inc e) ≤ s) :
     Function.Injective (kahnPadEdge s H φV φE) := by
   intro i₁ i₂ hEq
   have hle : #(kahnOrigSet H φV φE i₁) ≤ s :=
-    (card_kahnOrigSet H φV φE i₁).trans_le (hedge (φE.symm i₁).1 (φE.symm i₁).2)
+    (card_kahnOrigSet H φV φE i₁).trans_le (hedge (φE.symm i₁).val (φE.symm i₁).property)
   let j₀ : Fin (s + 1) := ⟨0, by omega⟩
   have hm : Sum.inr (i₁, j₀) ∈ kahnPadEdge s H φV φE i₂ := by
     rw [← hEq, mem_kahnPadEdge_inr]
     exact ⟨rfl, by dsimp only [j₀]; omega⟩
   exact ((mem_kahnPadEdge_inr s H φV φE i₂ i₁ j₀).mp hm).1.symm
 
-private noncomputable def kahnPadHypergraph {V E : Type*} (s : ℕ)
-    (H : MultiHypergraph V E) (φV : ↥H.verts ≃ Fin #H.verts) (φE : ↥H.edges ≃ Fin #H.edges)
+private noncomputable def kahnPadHypergraph {V E : Type*} (s : ℕ) (H : MultiHypergraph V E)
+    (φV : ↥H.verts ≃ Fin #H.verts) (φE : ↥H.edges ≃ Fin #H.edges)
     (hedge : ∀ e ∈ H.edges, #(H.inc e) ≤ s) :
     TauCeti.UniformHypergraph (s + 1) (KahnPadV #H.verts #H.edges (s + 1)) where
   edges := Finset.univ.map ⟨kahnPadEdge s H φV φE, kahnPadEdge_injective s H φV φE hedge⟩
   edge_card _ hf := by
     rcases Finset.mem_map.mp hf with ⟨i, _, rfl⟩
-    exact card_kahnPadEdge s H φV φE i (hedge (φE.symm i).1 (φE.symm i).2)
+    exact card_kahnPadEdge s H φV φE i (hedge (φE.symm i).val (φE.symm i).property)
 
-private lemma degree_kahnPadHypergraph_le {V E : Type*} (s : ℕ)
-    (H : MultiHypergraph V E) (φV : ↥H.verts ≃ Fin #H.verts) (φE : ↥H.edges ≃ Fin #H.edges)
+private lemma degree_kahnPadHypergraph_le {V E : Type*} (s : ℕ) (H : MultiHypergraph V E)
+    (φV : ↥H.verts ≃ Fin #H.verts) (φE : ↥H.edges ≃ Fin #H.edges)
     (hedge : ∀ e ∈ H.edges, #(H.inc e) ≤ s)
     {Δ : ℕ} (hΔ1 : 1 ≤ Δ) (hdeg : ∀ v ∈ H.verts, H.degree v ≤ Δ)
     (w : KahnPadV #H.verts #H.edges (s + 1)) :
@@ -636,32 +637,33 @@ private lemma degree_kahnPadHypergraph_le {V E : Type*} (s : ℕ)
   let G := kahnPadHypergraph s H φV φE hedge
   rcases w with a | ⟨i₀, j₀⟩
   · have hsub : G.incEdges (Sum.inl a) ⊆
-        (H.incEdges (φV.symm a).1).attach.image
-          (fun e ↦ kahnPadEdge s H φV φE (φE ⟨e.1, (mem_incEdges_iff.mp e.2).1⟩)) := by
+        (H.incEdges (φV.symm a).val).attach.image
+          (fun e ↦ kahnPadEdge s H φV φE (φE ⟨e.val, (mem_incEdges_iff.mp e.property).1⟩)) := by
       intro f hf
       rcases TauCeti.UniformHypergraph.mem_incEdges_iff.mp hf with ⟨hfE, hmem⟩
       rcases Finset.mem_map.mp hfE with ⟨i, _, rfl⟩
-      have hv : (φV.symm a).1 ∈ H.inc (φE.symm i).1 :=
+      have hv : (φV.symm a).val ∈ H.inc (φE.symm i).val :=
         (mem_kahnPadEdge_inl s H φV φE i a).mp hmem
-      have he_inc : (φE.symm i).1 ∈ H.incEdges (φV.symm a).1 :=
-        mem_incEdges_iff.mpr ⟨(φE.symm i).2, hv⟩
-      have hφ : φE ⟨(φE.symm i).1, (mem_incEdges_iff.mp he_inc).1⟩ = i := by simp
-      exact Finset.mem_image.mpr ⟨⟨(φE.symm i).1, he_inc⟩, Finset.mem_attach _ _,
+      have he_inc : (φE.symm i).val ∈ H.incEdges (φV.symm a).val :=
+        mem_incEdges_iff.mpr ⟨(φE.symm i).property, hv⟩
+      have hφ : φE ⟨(φE.symm i).val, (mem_incEdges_iff.mp he_inc).1⟩ = i := by simp
+      exact Finset.mem_image.mpr ⟨⟨(φE.symm i).val, he_inc⟩, Finset.mem_attach _ _,
         congrArg (kahnPadEdge s H φV φE) hφ⟩
-    have hle : G.degree (Sum.inl a) ≤ H.degree (φV.symm a).1 := by
+    have hle : G.degree (Sum.inl a) ≤ H.degree (φV.symm a).val := by
       rw [TauCeti.UniformHypergraph.degree_def, degree_def]
       exact ((Finset.card_le_card hsub).trans Finset.card_image_le).trans_eq Finset.card_attach
-    exact hle.trans (hdeg (φV.symm a).1 (φV.symm a).2)
-  · have hsub : G.incEdges (Sum.inr (i₀, j₀)) ⊆ {kahnPadEdge s H φV φE i₀} := fun f hf ↦ by
-      rcases TauCeti.UniformHypergraph.mem_incEdges_iff.mp hf with ⟨hfE, hmem⟩
-      rcases Finset.mem_map.mp hfE with ⟨i, _, rfl⟩
-      obtain ⟨rfl, _⟩ := (mem_kahnPadEdge_inr s H φV φE i i₀ j₀).mp hmem
-      exact Finset.mem_singleton_self _
+    exact hle.trans (hdeg (φV.symm a).val (φV.symm a).property)
+  · have hsub : G.incEdges (Sum.inr (i₀, j₀)) ⊆ {kahnPadEdge s H φV φE i₀} :=
+      fun f hf ↦ by
+        rcases TauCeti.UniformHypergraph.mem_incEdges_iff.mp hf with ⟨hfE, hmem⟩
+        rcases Finset.mem_map.mp hfE with ⟨i, _, rfl⟩
+        obtain ⟨rfl, _⟩ := (mem_kahnPadEdge_inr s H φV φE i i₀ j₀).mp hmem
+        exact Finset.mem_singleton_self _
     exact (TauCeti.UniformHypergraph.degree_def G _ ▸
       (Finset.card_le_card hsub).trans_eq (Finset.card_singleton _)).trans hΔ1
 
-private lemma codegree_kahnPadHypergraph_le {V E : Type*} (s : ℕ)
-    (H : MultiHypergraph V E) (φV : ↥H.verts ≃ Fin #H.verts) (φE : ↥H.edges ≃ Fin #H.edges)
+private lemma codegree_kahnPadHypergraph_le {V E : Type*} (s : ℕ) (H : MultiHypergraph V E)
+    (φV : ↥H.verts ≃ Fin #H.verts) (φE : ↥H.edges ≃ Fin #H.edges)
     (hedge : ∀ e ∈ H.edges, #(H.inc e) ≤ s) {B : ℝ} (hB1 : 1 ≤ B)
     (hcod : ∀ u ∈ H.verts, ∀ v ∈ H.verts, u ≠ v → (H.codegree u v : ℝ) ≤ B)
     (w₁ w₂ : KahnPadV #H.verts #H.edges (s + 1)) (hne : w₁ ≠ w₂) :
@@ -670,34 +672,35 @@ private lemma codegree_kahnPadHypergraph_le {V E : Type*} (s : ℕ)
   rcases w₁ with a₁ | ⟨i₀, j₀⟩
   · rcases w₂ with a₂ | ⟨i₀, j₀⟩
     · have ha : a₁ ≠ a₂ := fun h ↦ hne (congrArg Sum.inl h)
-      let u : V := (φV.symm a₁).1
-      let v : V := (φV.symm a₂).1
+      let u : V := (φV.symm a₁).val
+      let v : V := (φV.symm a₂).val
       have huv : u ≠ v := fun h ↦ ha (φV.symm.injective (Subtype.ext h))
       let S : Finset E :=
         @Finset.filter E (fun e ↦ u ∈ H.inc e ∧ v ∈ H.inc e) (Classical.decPred _) H.edges
       have hsub : G.edges.filter ({Sum.inl a₁, Sum.inl a₂} ⊆ ·) ⊆
-          S.attach.image (fun e ↦ kahnPadEdge s H φV φE
-            (φE ⟨e.1, ((@Finset.mem_filter E _ (Classical.decPred _) H.edges e.1).mp e.2).1⟩)) := by
+          S.attach.image (fun e ↦ kahnPadEdge s H φV φE (φE ⟨e.val,
+            ((@Finset.mem_filter E _ (Classical.decPred _) H.edges e.val).mp
+              e.property).1⟩)) := by
         intro f hf
         rcases Finset.mem_filter.mp hf with ⟨hfG, hpair⟩
         rcases Finset.mem_map.mp hfG with ⟨i, _, rfl⟩
-        have hu_inc : u ∈ H.inc (φE.symm i).1 :=
+        have hu_inc : u ∈ H.inc (φE.symm i).val :=
           (mem_kahnPadEdge_inl s H φV φE i a₁).mp (hpair (Finset.mem_insert_self _ _))
-        have hv_inc : v ∈ H.inc (φE.symm i).1 :=
+        have hv_inc : v ∈ H.inc (φE.symm i).val :=
           (mem_kahnPadEdge_inl s H φV φE i a₂).mp
             (hpair (Finset.mem_insert_of_mem (Finset.mem_singleton_self _)))
-        have heS : (φE.symm i).1 ∈ S :=
+        have heS : (φE.symm i).val ∈ S :=
           (@Finset.mem_filter E _ (Classical.decPred _) H.edges _).mpr
-            ⟨(φE.symm i).2, hu_inc, hv_inc⟩
-        have hφ : φE ⟨(φE.symm i).1,
+            ⟨(φE.symm i).property, hu_inc, hv_inc⟩
+        have hφ : φE ⟨(φE.symm i).val,
             ((@Finset.mem_filter E _ (Classical.decPred _) H.edges _).mp heS).1⟩ = i := by simp
-        exact Finset.mem_image.mpr ⟨⟨(φE.symm i).1, heS⟩, Finset.mem_attach _ _,
+        exact Finset.mem_image.mpr ⟨⟨(φE.symm i).val, heS⟩, Finset.mem_attach _ _,
           congrArg (kahnPadEdge s H φV φE) hφ⟩
       have hcard : G.codegree {Sum.inl a₁, Sum.inl a₂} ≤ H.codegree u v := by
         rw [TauCeti.UniformHypergraph.codegree_def, codegree_def]
         exact ((Finset.card_le_card hsub).trans Finset.card_image_le).trans_eq S.card_attach
       exact (show (G.codegree {Sum.inl a₁, Sum.inl a₂} : ℝ) ≤ (H.codegree u v : ℝ) by
-        exact_mod_cast hcard).trans (hcod u (φV.symm a₁).2 v (φV.symm a₂).2 huv)
+        exact_mod_cast hcard).trans (hcod u (φV.symm a₁).property v (φV.symm a₂).property huv)
     · have hsub : G.edges.filter ({Sum.inl a₁, Sum.inr (i₀, j₀)} ⊆ ·) ⊆
           {kahnPadEdge s H φV φE i₀} := fun f hf ↦ by
         rcases Finset.mem_filter.mp hf with ⟨hfG, hpair⟩
@@ -743,7 +746,7 @@ private lemma exists_isMatchingPartition_le_kahnPadHypergraph {V E : Type*}
   have hcolor_lt : ∀ e, e ∈ H.edges → colorOf e < ℓ := fun e he ↦ by
     rw [hcolorOf e he]
     exact hc_lt _ (hpad_mem e he)
-  let bucket : Fin ℓ → Finset E := fun c ↦ H.edges.filter (fun e ↦ colorOf e = c.1)
+  let bucket : Fin ℓ → Finset E := fun c ↦ H.edges.filter (fun e ↦ colorOf e = c.val)
   let P : Finset (Finset E) := (Finset.univ : Finset (Fin ℓ)).image bucket
   refine ⟨P, ⟨?_, ?_, ?_⟩, Finset.card_image_le.trans (by simp [ℓ, G])⟩
   · intro M hMP
@@ -760,7 +763,7 @@ private lemma exists_isMatchingPartition_le_kahnPadHypergraph {V E : Type*}
         (φE.injective (kahnPadEdge_injective s H φV φE hedge hEq)))
     have hvV : v ∈ H.verts := H.inc_subset_verts h1.1 hv₁
     let a : Fin #H.verts := φV ⟨v, hvV⟩
-    have ha_symm : (φV.symm a).1 = v := by simp [a]
+    have ha_symm : (φV.symm a).val = v := by simp [a]
     have ha₁ : Sum.inl a ∈ padOf e₁ h1.1 := by
       dsimp only [padOf]
       rw [mem_kahnPadEdge_inl, ha_symm]
@@ -804,7 +807,8 @@ theorem kahn_chromaticIndex.{u, v} (s : ℕ) (hs : 2 ≤ s) (ε : ℝ) (hε : 0 
   have hδ_le_half : δ ≤ δ_ps / 2 := min_le_left _ _
   have hδ_le_inv : δ ≤ 1 / ((Δ₀ : ℝ) + 1) := min_le_right _ _
   refine ⟨δ, hδ_pos, fun {V} {E} H {D} hD hedge hdeg hcodeg ↦ ?_⟩
-  have hdeg_nat : ∀ v ∈ H.verts, H.degree v ≤ ⌊D⌋₊ := fun v hv ↦ Nat.le_floor (hdeg v hv)
+  have hdeg_nat : ∀ v ∈ H.verts, H.degree v ≤ ⌊D⌋₊ :=
+    fun v hv ↦ Nat.le_floor (hdeg v hv)
   by_cases hsmall : δ * D < 1
   · have hunit : ∀ e ∈ H.edges, (H.inc e).Nonempty ∧ #(H.inc e) ≤ 1 := by
       intro e he
@@ -862,7 +866,8 @@ theorem kahn_chromaticIndex.{u, v} (s : ℕ) (hs : 2 ≤ s) (ε : ℝ) (hε : 0 
       hG_chi.trans (mul_le_mul_of_nonneg_left hfl_le (by positivity))
     obtain ⟨P, hP, hP_le⟩ :=
       exists_isMatchingPartition_le_kahnPadHypergraph s H φV φE hedge_le
-    exact ⟨P, hP, (show (#P : ℝ) ≤ (G.chromaticIndex : ℝ) by exact_mod_cast hP_le).trans hG_chi_D⟩
+    exact ⟨P, hP,
+      (show (#P : ℝ) ≤ (G.chromaticIndex : ℝ) by exact_mod_cast hP_le).trans hG_chi_D⟩
 
 /-- Existence of a large matching via Kahn's chromatic index theorem (`0 ≤ D` form): under the
 hypotheses of `MultiHypergraph.kahn_chromaticIndex`, `H` contains a matching `M` satisfying

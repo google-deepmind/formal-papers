@@ -929,7 +929,7 @@ theorem integral_re_quadForm_sub_trace_pow_four_le_isotropic {M : ℕ}
   set μ : Measure (Fin M → ℂ) := properComplexGaussianMeasure (0 : Fin M → ℂ) 1
   let U : Matrix (Fin M) (Fin M) ℂ := (hA.eigenvectorUnitary : Matrix (Fin M) (Fin M) ℂ)
   let lam : Fin M → ℝ := hA.eigenvalues
-  have hU_mul : Uᴴ * U = 1 := Matrix.mem_unitaryGroup_iff'.mp hA.eigenvectorUnitary.2
+  have hU_mul : Uᴴ * U = 1 := Matrix.mem_unitaryGroup_iff'.mp hA.eigenvectorUnitary.property
   have hA_eq : A = U * Matrix.diagonal (fun j ↦ (lam j : ℂ)) * Uᴴ := by
     simpa [U, lam, Unitary.conjStarAlgAut_apply, Function.comp_def,
       Matrix.star_eq_conjTranspose] using hA.spectral_theorem

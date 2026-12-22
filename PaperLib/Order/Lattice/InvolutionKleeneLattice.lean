@@ -44,6 +44,12 @@ together with orthomodular lattices and the Bruns–Harding theorem, re-exportin
 - `OrthomodularLattice.latticeCon_inv`, `OrthomodularLattice.invLatticeConOfLatticeCon`,
   `OrthomodularLattice.invLatticeConOrderIso`: Bruns–Harding theorem and canonical order isomorphism
   $\mathrm{Con}_{\mathbb{I}}(L) \simeq_o \mathrm{Con}(L)$.
+
+## References
+
+* Ivan Chajda, Davide Fazio, Helmut Länger, Antonio Ledda, Jan Paseka, *Implication in sharply
+  paraorthomodular and relatively paraorthomodular posets*, arXiv:2301.09529 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

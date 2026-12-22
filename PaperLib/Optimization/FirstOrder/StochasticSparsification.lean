@@ -48,6 +48,12 @@ Foundational probability and encoding theory for coordinatewise unbiased stochas
   `Optimization.sparseDecode_def`, `Optimization.sparseDecode_apply`,
   `Optimization.sparseDecode_sparseEncode`, `Optimization.card_sparseEncode_eq_l0Norm`,
   `Optimization.integral_card_sparseEncode_stochasticSparsify`.
+
+## References
+
+* Maojun Zhang, Yang Li, Dongzhu Liu, Richeng Jin, Guangxu Zhu, et al., *Joint Compression and
+  Deadline Optimization for Wireless Federated Learning*, arXiv:2305.03969 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

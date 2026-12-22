@@ -65,6 +65,11 @@ tropical patchworking, and sharpness of the Kouchnirenko bound on $\mathbb{R}^n$
 * `TropicalPolynomial.exists_mem_hypersurface_not_mem_posHypersurface`,
   `TropicalPolynomial.exists_mem_posHypersurface`,
   `TropicalPolynomial.exists_nondegenerateSolution_and_not_transverse_two`
+
+## References
+
+* Ayan Banerjee, Rimika Jaiswal, Madhusudan Manjunath, Awadhesh Narayan, *A Tropical Geometric
+  Approach To Exceptional Points*, arXiv:2301.13485 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -438,24 +443,25 @@ bijection `nondegenerateSolutions f ≃ achievedMixedSegmentCells f`. -/
 noncomputable def nondegenerateSolutionEquivMixedCells (f : Fin n → TropicalPolynomial n) :
     nondegenerateSolutions f ≃ achievedMixedSegmentCells f :=
   Equiv.ofBijective
-    (fun x ↦ ⟨fun i ↦ (f i).activeMonomials x.1, ⟨x.2.1, x.2.2, ⟨x.1, fun _ ↦ rfl⟩⟩⟩)
+    (fun x ↦ ⟨fun i ↦ (f i).activeMonomials x.val, ⟨x.property.1, x.property.2, ⟨x.val, fun _ ↦
+        rfl⟩⟩⟩)
     ⟨fun x y hxy ↦ by
-      have hA_eq : ∀ i, (f i).activeMonomials x.1 = (f i).activeMonomials y.1 :=
+      have hA_eq : ∀ i, (f i).activeMonomials x.val = (f i).activeMonomials y.val :=
         congrFun (Subtype.ext_iff.mp hxy)
-      let A : Fin n → Finset (Fin n → ℝ) := fun i ↦ (f i).activeMonomials x.1
-      have hA_sub : ∀ i, A i ⊆ (f i).support := fun i ↦ (f i).activeMonomials_subset_support x.1
-      have hx_mem : x.1 ∈ intersectionCell f A := fun i ↦
+      let A : Fin n → Finset (Fin n → ℝ) := fun i ↦ (f i).activeMonomials x.val
+      have hA_sub : ∀ i, A i ⊆ (f i).support := fun i ↦ (f i).activeMonomials_subset_support x.val
+      have hx_mem : x.val ∈ intersectionCell f A := fun i ↦
         (f i).openStratum_subset_closedCell (A i) rfl
-      have hy_mem : y.1 ∈ intersectionCell f A := fun i ↦
+      have hy_mem : y.val ∈ intersectionCell f A := fun i ↦
         (f i).openStratum_subset_closedCell (A i) (hA_eq i).symm
       exact Subtype.ext
-        (subsingleton_intersectionCell_of_polytopeDim_eq hA_sub x.2.2 hx_mem hy_mem),
+        (subsingleton_intersectionCell_of_polytopeDim_eq hA_sub x.property.2 hx_mem hy_mem),
      fun A ↦ by
-      rcases A.2 with ⟨hcard, hdim, ⟨x, hx⟩⟩
+      rcases A.property with ⟨hcard, hdim, ⟨x, hx⟩⟩
       have hx_sol : x ∈ nondegenerateSolutions f := by
         refine ⟨fun i ↦ ?_, ?_⟩
         · rw [hx i]; exact hcard i
-        · have hfun : (fun i ↦ (f i).activeMonomials x) = A.1 := funext hx
+        · have hfun : (fun i ↦ (f i).activeMonomials x) = A.val := funext hx
           rwa [hfun]
       exact ⟨⟨x, hx_sol⟩, Subtype.ext (funext hx)⟩⟩
 
@@ -463,13 +469,13 @@ noncomputable def nondegenerateSolutionEquivMixedCells (f : Fin n → TropicalPo
 @[simp] theorem nondegenerateSolutionEquivMixedCells_apply (f : Fin n → TropicalPolynomial n)
     (x : nondegenerateSolutions f) (i : Fin n) :
     (nondegenerateSolutionEquivMixedCells f x : Fin n → Finset (Fin n → ℝ)) i =
-      (f i).activeMonomials x.1 := rfl
+      (f i).activeMonomials x.val := rfl
 
 /-- Evaluating `(nondegenerateSolutionEquivMixedCells f).symm A` recovers the unique point whose
 active monomials equal `A i` in every coordinate. -/
 theorem activeMonomials_nondegenerateSolutionEquivMixedCells_symm
     (f : Fin n → TropicalPolynomial n) (A : achievedMixedSegmentCells f) (i : Fin n) :
-    (f i).activeMonomials ((nondegenerateSolutionEquivMixedCells f).symm A).1 = A.1 i := by
+    (f i).activeMonomials ((nondegenerateSolutionEquivMixedCells f).symm A).val = A.val i := by
   have h := (nondegenerateSolutionEquivMixedCells f).apply_symm_apply A
   exact congrFun (Subtype.ext_iff.mp h) i
 
@@ -628,29 +634,29 @@ noncomputable def posNondegenerateSolutionEquiv (f : Fin n → TropicalPolynomia
     (s : Fin n → (Fin n → ℝ) → Bool) :
     posNondegenerateSolutions f s ≃ posAchievedMixedSegmentCells f s where
   toFun x :=
-    ⟨(nondegenerateSolutionEquivMixedCells f ⟨x.1, x.2.1⟩).1,
-      ⟨(nondegenerateSolutionEquivMixedCells f ⟨x.1, x.2.1⟩).2,
-        (mem_posNondegenerateSolutions_iff.mp x.2).2⟩⟩
+    ⟨(nondegenerateSolutionEquivMixedCells f ⟨x.val, x.property.1⟩).val,
+      ⟨(nondegenerateSolutionEquivMixedCells f ⟨x.val, x.property.1⟩).property,
+        (mem_posNondegenerateSolutions_iff.mp x.property).2⟩⟩
   invFun A :=
-    let x := (nondegenerateSolutionEquivMixedCells f).symm ⟨A.1, A.2.1⟩
-    ⟨x.1, mem_posNondegenerateSolutions_iff.mpr ⟨x.2, fun i ↦ by
+    let x := (nondegenerateSolutionEquivMixedCells f).symm ⟨A.val, A.property.1⟩
+    ⟨x.val, mem_posNondegenerateSolutions_iff.mpr ⟨x.property, fun i ↦ by
       rw [mem_posHypersurface_iff,
-        activeMonomials_nondegenerateSolutionEquivMixedCells_symm f ⟨A.1, A.2.1⟩ i]
-      exact A.2.2 i⟩⟩
+        activeMonomials_nondegenerateSolutionEquivMixedCells_symm f ⟨A.val, A.property.1⟩ i]
+      exact A.property.2 i⟩⟩
   left_inv x := by
     ext1; dsimp only
     exact congrArg Subtype.val
-      ((nondegenerateSolutionEquivMixedCells f).symm_apply_apply ⟨x.1, x.2.1⟩)
+      ((nondegenerateSolutionEquivMixedCells f).symm_apply_apply ⟨x.val, x.property.1⟩)
   right_inv A := by
     ext1; dsimp only
     exact congrArg Subtype.val
-      ((nondegenerateSolutionEquivMixedCells f).apply_symm_apply ⟨A.1, A.2.1⟩)
+      ((nondegenerateSolutionEquivMixedCells f).apply_symm_apply ⟨A.val, A.property.1⟩)
 
 /-- Evaluation formula for `TropicalPolynomial.posNondegenerateSolutionEquiv`. -/
 @[simp] theorem posNondegenerateSolutionEquiv_apply (f : Fin n → TropicalPolynomial n)
     (s : Fin n → (Fin n → ℝ) → Bool) (x : posNondegenerateSolutions f s) (i : Fin n) :
     (posNondegenerateSolutionEquiv f s x : Fin n → Finset (Fin n → ℝ)) i =
-      (f i).activeMonomials x.1 := rfl
+      (f i).activeMonomials x.val := rfl
 
 /-- Exact cardinality identity `|\mathcal{S}_+(f, s)| = |\mathcal{C}_+(f, s)|`. -/
 theorem ncard_posNondegenerateSolutions_eq (f : Fin n → TropicalPolynomial n)
@@ -798,18 +804,19 @@ $g_i^{\mathrm{axis}}(x) = \sum_{j=0}^{k_i - 1} (-1)^j t^{j^2} x^{j e_i} \in
 noncomputable def axisHahnFamily (k : Fin n → ℕ) (i : Fin n) :
     AddMonoidAlgebra (HahnSeries ℝ ℝ) (Fin n → ℝ) :=
   ∑ j : Fin (k i),
-    AddMonoidAlgebra.single (axisVec i j.1) (HahnSeries.single ((j.1 : ℝ) ^ 2) ((-1 : ℝ) ^ j.1))
+    AddMonoidAlgebra.single (axisVec i j.val) (HahnSeries.single ((j.val : ℝ) ^ 2)
+        ((-1 : ℝ) ^ j.val))
 
 /-- Coefficient of `axisHahnFamily k i` at `axisVec i j` for `j < k i`. -/
 theorem axisHahnFamily_coeff_axisVec {k : Fin n → ℕ} {i : Fin n} {j : ℕ} (hj : j < k i) :
     (axisHahnFamily k i).coeff (axisVec i j) =
       HahnSeries.single ((j : ℝ) ^ 2) ((-1 : ℝ) ^ j) := by
   classical
-  rw [axisHahnFamily, AddMonoidAlgebra.coeff_sum, Finset.sum_apply',
+  rw [axisHahnFamily, AddMonoidAlgebra.coeff_sum, sum_apply,
     Finset.sum_eq_single (⟨j, hj⟩ : Fin (k i))]
   · simp [AddMonoidAlgebra.coeff_single]
   · intro m _ hm
-    have hmj : m.1 ≠ j := fun h ↦ hm (Fin.ext h)
+    have hmj : m.val ≠ j := fun h ↦ hm (Fin.ext h)
     simp [AddMonoidAlgebra.coeff_single, axisVec_inj.not.mpr hmj]
   · intro hnot; exact absurd (Finset.mem_univ (⟨j, hj⟩ : Fin (k i))) hnot
 
@@ -818,9 +825,9 @@ theorem axisHahnFamily_coeff_of_notMem {k : Fin n → ℕ} {i : Fin n} {w : Fin 
     (hw : w ∉ axisSupport k i) :
     (axisHahnFamily k i).coeff w = 0 := by
   classical
-  rw [axisHahnFamily, AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+  rw [axisHahnFamily, AddMonoidAlgebra.coeff_sum, sum_apply]
   refine Finset.sum_eq_zero fun m _ ↦ ?_
-  have hne : axisVec i m.1 ≠ w := fun h ↦ hw (mem_axisSupport_iff.mpr ⟨m.1, m.2, h⟩)
+  have hne : axisVec i m.val ≠ w := fun h ↦ hw (mem_axisSupport_iff.mpr ⟨m.val, m.isLt, h⟩)
   simp [AddMonoidAlgebra.coeff_single, hne]
 
 /-- Exact support identity `supp(Trop(g_i^axis(k))) = W_i(k)`. -/
@@ -1025,16 +1032,16 @@ noncomputable def nondegenerateSolutionsAxisEquiv (k : Fin n → ℕ) :
     nondegenerateSolutions (fun i ↦ ofHahnPoly (axisHahnFamily k i)) ≃
       ∀ i : Fin n, Fin (k i - 1) where
   toFun x i := by
-    have hex := exists_odd_coord_of_card_active_axis_eq_two (x.2.1 i)
+    have hex := exists_odd_coord_of_card_active_axis_eq_two (x.property.1 i)
     let m := Classical.choose hex
     have hm := (Classical.choose_spec hex).1
     exact ⟨m, by omega⟩
   invFun m :=
-    ⟨fun i ↦ 2 * ((m i).1 : ℝ) + 1, by
-      have hm_lt : ∀ i : Fin n, (m i).1 + 1 < k i := fun i ↦ by have := (m i).2; omega
+    ⟨fun i ↦ 2 * ((m i).val : ℝ) + 1, by
+      have hm_lt : ∀ i : Fin n, (m i).val + 1 < k i := fun i ↦ by have := (m i).isLt; omega
       have hact : ∀ i : Fin n,
-          (ofHahnPoly (axisHahnFamily k i)).activeMonomials (fun r ↦ 2 * ((m r).1 : ℝ) + 1) =
-            {axisVec i (m i).1, axisVec i ((m i).1 + 1)} :=
+          (ofHahnPoly (axisHahnFamily k i)).activeMonomials (fun r ↦ 2 * ((m r).val : ℝ) + 1) =
+            {axisVec i (m i).val, axisVec i ((m i).val + 1)} :=
         fun i ↦ activeMonomials_axisHahnFamily_at_odd (hm_lt i) rfl
       refine ⟨fun i ↦ ?_, ?_⟩
       · rw [hact i]
@@ -1043,14 +1050,15 @@ noncomputable def nondegenerateSolutionsAxisEquiv (k : Fin n → ℕ) :
         exact axis_pair_minkowski_dim_eq⟩
   left_inv x := by
     ext i
-    have hspec := Classical.choose_spec (exists_odd_coord_of_card_active_axis_eq_two (x.2.1 i))
+    have hspec := Classical.choose_spec (exists_odd_coord_of_card_active_axis_eq_two
+        (x.property.1 i))
     exact hspec.2.symm
   right_inv m := by
     ext i
-    have hm_lt : (m i).1 + 1 < k i := by have := (m i).2; omega
+    have hm_lt : (m i).val + 1 < k i := by have := (m i).isLt; omega
     have hcard :
         ((ofHahnPoly (axisHahnFamily k i)).activeMonomials
-          (fun r : Fin n ↦ 2 * ((m r).1 : ℝ) + 1)).card = 2 := by
+          (fun r : Fin n ↦ 2 * ((m r).val : ℝ) + 1)).card = 2 := by
       rw [activeMonomials_axisHahnFamily_at_odd hm_lt rfl]
       exact Finset.card_pair (mt axisVec_inj.mp (Nat.ne_of_lt (Nat.lt_succ_self _)))
     have hspec := Classical.choose_spec (exists_odd_coord_of_card_active_axis_eq_two hcard)
@@ -1058,7 +1066,7 @@ noncomputable def nondegenerateSolutionsAxisEquiv (k : Fin n → ℕ) :
     dsimp only
     exact Nat.cast_injective (by linarith :
       ((Classical.choose (exists_odd_coord_of_card_active_axis_eq_two hcard) : ℕ) : ℝ) =
-        ((m i).1 : ℝ))
+        ((m i).val : ℝ))
 
 /-- Exact cardinality formula `|\mathcal{S}(Trop(g^axis(k)))| = K(W(k)) = ∏ i, (k i - 1)`. -/
 theorem ncard_nondegenerateSolutions_axisHahnFamily (k : Fin n → ℕ) :
@@ -1120,9 +1128,9 @@ theorem exists_mem_posHypersurface :
   let s : Fin 1 → (Fin 1 → ℝ) → Bool := fun i ↦ hahnSignDist (axisHahnFamily ![2] i)
   let idx : ∀ i : Fin 1, Fin ((![2] : Fin 1 → ℕ) i - 1) :=
     fun i ↦ ⟨0, by fin_cases i; decide⟩
-  let x : Fin 1 → ℝ := ((nondegenerateSolutionsAxisEquiv ![2]).symm idx).1
+  let x : Fin 1 → ℝ := ((nondegenerateSolutionsAxisEquiv ![2]).symm idx).val
   have hx_sol : x ∈ nondegenerateSolutions f :=
-    ((nondegenerateSolutionsAxisEquiv ![2]).symm idx).2
+    ((nondegenerateSolutionsAxisEquiv ![2]).symm idx).property
   have hx_pos : x ∈ posNondegenerateSolutions f s := by
     rwa [posNondegenerateSolutions_axisHahnFamily_eq]
   exact ⟨f, s, x, hx_pos, (mem_posNondegenerateSolutions_iff.mp hx_pos).2 0⟩

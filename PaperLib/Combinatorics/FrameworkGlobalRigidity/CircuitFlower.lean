@@ -64,23 +64,23 @@ theorem IsTwoSep.not_isVertexConnected_three [Fintype V] [DecidableEq V] {G : Si
     exact hbA (Finset.mem_inter.mp this).1
   obtain ⟨w⟩ := hpre ⟨a, ha_ns⟩ ⟨b, hb_ns⟩
   have hstay : ∀ {u v : ↑(s : Set V)ᶜ},
-      (G.induce (s : Set V)ᶜ).Walk u v → u.1 ∈ A → v.1 ∈ A := by
+      (G.induce (s : Set V)ᶜ).Walk u v → u.val ∈ A → v.val ∈ A := by
     intro u v walk
     induction walk with
     | nil => exact id
     | @cons x y z hxy _ ih =>
       intro hxA
       apply ih
-      have hxB : x.1 ∉ B := fun hxB ↦
-        x.2 (Finset.mem_coe.mpr (by
-          change x.1 ∈ ({p, q} : Finset V)
+      have hxB : x.val ∉ B := fun hxB ↦
+        x.property (Finset.mem_coe.mpr (by
+          change x.val ∈ ({p, q} : Finset V)
           rw [← h.2.1]; exact Finset.mem_inter.mpr ⟨hxA, hxB⟩))
       by_contra hyA
-      have hyB : y.1 ∈ B := by
-        rcases Finset.mem_union.mp (h.1.symm ▸ Finset.mem_univ y.1) with hyA' | hyB'
+      have hyB : y.val ∈ B := by
+        rcases Finset.mem_union.mp (h.1.symm ▸ Finset.mem_univ y.val) with hyA' | hyB'
         · exact (hyA hyA').elim
         · exact hyB'
-      exact h.2.2.2.2.2 x.1 hxA hxB y.1 hyB hyA hxy
+      exact h.2.2.2.2.2 x.val hxA hxB y.val hyB hyA hxy
   exact hbA (hstay w haA)
 
 end TwoSepHelpers
@@ -130,15 +130,15 @@ theorem exists_isTwoSep_of_not_isVertexConnected_three [Fintype V] [DecidableEq 
   let B₀ : Finset V := Finset.univ.filter fun x ↦
     ∃ hx : x ∉ s, (G.induce (s : Set V)ᶜ).Reachable v₀ ⟨x, hx⟩
   let A₀ : Finset V := (s ∪ B₀)ᶜ
-  have huA : u₀.1 ∈ A₀ := by
+  have huA : u₀.val ∈ A₀ := by
     simp only [A₀, B₀, Finset.mem_compl, Finset.mem_union, Finset.mem_filter, Finset.mem_univ,
       true_and]
     rintro (h1 | ⟨_, hr⟩)
-    · exact u₀.2 h1
+    · exact u₀.property h1
     · exact huv hr.symm
-  have hvB : v₀.1 ∈ B₀ := by
+  have hvB : v₀.val ∈ B₀ := by
     simp only [B₀, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact ⟨v₀.2, .rfl⟩
+    exact ⟨v₀.property, .rfl⟩
   have hdisj_AB : Disjoint A₀ B₀ := by
     rw [Finset.disjoint_left]; intro x hxA hxB
     exact (Finset.mem_compl.mp hxA) (Finset.mem_union_right _ hxB)
@@ -160,9 +160,9 @@ theorem exists_isTwoSep_of_not_isVertexConnected_three [Fintype V] [DecidableEq 
       · exact hxs
     · intro hxs; exact ⟨Or.inr hxs, Or.inr hxs⟩
   · rw [Finset.card_union_of_disjoint hdisj_sA.symm, hs_eq2]
-    have := Finset.Nonempty.card_pos ⟨u₀.1, huA⟩; omega
+    have := Finset.Nonempty.card_pos ⟨u₀.val, huA⟩; omega
   · rw [Finset.card_union_of_disjoint hdisj_sB.symm, hs_eq2]
-    have := Finset.Nonempty.card_pos ⟨v₀.1, hvB⟩; omega
+    have := Finset.Nonempty.card_pos ⟨v₀.val, hvB⟩; omega
   · intro a ha haB b hb hbA hadj
     have haA₀ : a ∈ A₀ := by
       rcases Finset.mem_union.mp ha with h | h
@@ -187,13 +187,13 @@ theorem natCard_edgeSet_induce_induce (G : SimpleGraph V) (A : Finset V)
         ((S'.map ⟨Subtype.val, Subtype.val_injective⟩ : Finset V) : Set V)).edgeSet := by
   let S : Finset V := S'.map ⟨Subtype.val, Subtype.val_injective⟩
   let e : (G.induce (A : Set V)).induce (S' : Set ↥(A : Set V)) ≃g G.induce (S : Set V) :=
-    { toFun := fun x ↦ ⟨x.1.1, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩)⟩
+    { toFun := fun x ↦ ⟨x.val.val, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩)⟩
       invFun := fun y ↦
-        have hy : ∃ a ∈ S', a.1 = y.1 := Finset.mem_map.mp (Finset.mem_coe.mp y.2)
-        have hyA : y.1 ∈ (A : Set V) := by obtain ⟨a, _, ha⟩ := hy; exact ha ▸ a.2
-        ⟨⟨y.1, hyA⟩, Finset.mem_coe.mpr (by
+        have hy : ∃ a ∈ S', a.val = y.val := Finset.mem_map.mp (Finset.mem_coe.mp y.property)
+        have hyA : y.val ∈ (A : Set V) := by obtain ⟨a, _, ha⟩ := hy; exact ha ▸ a.property
+        ⟨⟨y.val, hyA⟩, Finset.mem_coe.mpr (by
           obtain ⟨a, ha, haeq⟩ := hy
-          have heq : (⟨y.1, hyA⟩ : ↥(A : Set V)) = a := Subtype.ext haeq.symm
+          have heq : (⟨y.val, hyA⟩ : ↥(A : Set V)) = a := Subtype.ext haeq.symm
           exact heq ▸ ha)⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun _ ↦ Subtype.ext rfl
@@ -246,12 +246,12 @@ private lemma cleave_side_isPlanarCircuit {G : SimpleGraph V}
   · intro S' hS'_ne hS'2
     let S : Finset V := S'.map ⟨Subtype.val, Subtype.val_injective⟩
     have hSA : S ⊆ A := fun x hx ↦ by
-      obtain ⟨a, _, rfl⟩ := Finset.mem_map.mp hx; exact a.2
+      obtain ⟨a, _, rfl⟩ := Finset.mem_map.mp hx; exact a.property
     have hScard : S.card = S'.card := Finset.card_map _
     have hSneA : S ≠ A := fun h ↦ hS'_ne <| by
       ext a
       simp only [Finset.mem_univ, iff_true]
-      have haS : a.1 ∈ S := h.symm ▸ Finset.mem_coe.mp a.2
+      have haS : a.val ∈ S := h.symm ▸ Finset.mem_coe.mp a.property
       obtain ⟨b, hb, hba⟩ := Finset.mem_map.mp haS
       dsimp only [Function.Embedding.coeFn_mk] at hba
       exact Subtype.ext hba ▸ hb
@@ -452,9 +452,9 @@ theorem IsPlanarCircuit.isCircuitAdmAt_iff_no_critical {G : SimpleGraph V} [Deci
   have hxU : x ∈ U := by simpa [U] using hvx.ne'
   have hyU : y ∈ U := by simpa [U] using hvy.ne'
   let eU : G.oneReduce v x y ≃g (G.addEdge x y).induce (U : Set V) :=
-    { toFun := fun a ↦ ⟨a.1, Finset.mem_coe.mpr (by simpa [U] using a.2)⟩
-      invFun := fun a ↦ ⟨a.1, fun heq ↦
-        (Finset.mem_compl.mp (Finset.mem_coe.mp a.2)) (Finset.mem_singleton.mpr heq)⟩
+    { toFun := fun a ↦ ⟨a.val, Finset.mem_coe.mpr (by simpa [U] using a.property)⟩
+      invFun := fun a ↦ ⟨a.val, fun heq ↦
+        (Finset.mem_compl.mp (Finset.mem_coe.mp a.property)) (Finset.mem_singleton.mpr heq)⟩
       left_inv := fun _ ↦ Subtype.ext rfl
       right_inv := fun _ ↦ Subtype.ext rfl
       map_rel_iff' := Iff.rfl }
@@ -467,7 +467,7 @@ theorem IsPlanarCircuit.isCircuitAdmAt_iff_no_critical {G : SimpleGraph V} [Deci
   constructor
   · intro hadm X hX hvX hXne hxyX
     have hred := hadm.2.2.2.2.2
-    let S' : Finset {u : V // u ≠ v} := Finset.univ.filter fun a ↦ a.1 ∈ X
+    let S' : Finset {u : V // u ≠ v} := Finset.univ.filter fun a ↦ a.val ∈ X
     have hmap : S'.map ⟨Subtype.val, Subtype.val_injective⟩ = X := by
       ext u
       simp only [S', Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
@@ -487,9 +487,10 @@ theorem IsPlanarCircuit.isCircuitAdmAt_iff_no_critical {G : SimpleGraph V} [Deci
     have hle := hred.2.2 S' hS'ne (by have := hX.2.1; omega)
     let eS : (G.oneReduce v x y).induce (S' : Set {u : V // u ≠ v}) ≃g
         (G.addEdge x y).induce (X : Set V) :=
-      { toFun := fun a ↦ ⟨a.1.1, Finset.mem_coe.mpr (Finset.mem_filter.mp a.2).2⟩
-        invFun := fun a ↦ ⟨⟨a.1, fun h ↦ hvX (h ▸ Finset.mem_coe.mp a.2)⟩,
-          Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_coe.mp a.2⟩)⟩
+      { toFun := fun a ↦ ⟨a.val.val, Finset.mem_coe.mpr (Finset.mem_filter.mp a.property).2⟩
+        invFun := fun a ↦ ⟨⟨a.val, fun h ↦ hvX (h ▸ Finset.mem_coe.mp a.property)⟩,
+          Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_coe.mp
+              a.property⟩)⟩
         left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
         right_inv := fun _ ↦ Subtype.ext rfl
         map_rel_iff' := Iff.rfl }
@@ -504,25 +505,26 @@ theorem IsPlanarCircuit.isCircuitAdmAt_iff_no_critical {G : SimpleGraph V} [Deci
     refine ⟨by omega, by rw [hE_red, hcard_red], fun S' hS'ne hS'2 ↦ ?_⟩
     let S : Finset V := S'.map ⟨Subtype.val, Subtype.val_injective⟩
     have hvS : v ∉ S := fun h ↦ by
-      obtain ⟨a, _, ha⟩ := Finset.mem_map.mp h; exact a.2 ha
+      obtain ⟨a, _, ha⟩ := Finset.mem_map.mp h; exact a.property ha
     have hScard : S.card = S'.card := Finset.card_map _
     have hSneU : S ≠ U := fun h ↦ hS'ne <| by
       ext a
       simp only [Finset.mem_univ, iff_true]
-      have haU : a.1 ∈ U := by simpa [U] using a.2
+      have haU : a.val ∈ U := by simpa [U] using a.property
       obtain ⟨b, hb, hba⟩ := Finset.mem_map.mp (h.symm ▸ haU)
       dsimp only [Function.Embedding.coeFn_mk] at hba
       exact Subtype.ext hba ▸ hb
     have hSne : S ≠ Finset.univ := fun h ↦ hvS (h.symm ▸ Finset.mem_univ v)
     let eS : (G.oneReduce v x y).induce (S' : Set {u : V // u ≠ v}) ≃g
         (G.addEdge x y).induce (S : Set V) :=
-      { toFun := fun a ↦ ⟨a.1.1, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨a.1, a.2, rfl⟩)⟩
+      { toFun := fun a ↦ ⟨a.val.val, Finset.mem_coe.mpr
+          (Finset.mem_map.mpr ⟨a.val, a.property, rfl⟩)⟩
         invFun := fun a ↦
-          have ha : ∃ b ∈ S', b.1 = a.1 := Finset.mem_map.mp (Finset.mem_coe.mp a.2)
-          have hav : a.1 ≠ v := fun h ↦ hvS (h ▸ Finset.mem_coe.mp a.2)
-          ⟨⟨a.1, hav⟩, Finset.mem_coe.mpr (by
+          have ha : ∃ b ∈ S', b.val = a.val := Finset.mem_map.mp (Finset.mem_coe.mp a.property)
+          have hav : a.val ≠ v := fun h ↦ hvS (h ▸ Finset.mem_coe.mp a.property)
+          ⟨⟨a.val, hav⟩, Finset.mem_coe.mpr (by
             obtain ⟨b, hb, hba⟩ := ha
-            have heq : (⟨a.1, hav⟩ : {u : V // u ≠ v}) = b := Subtype.ext hba.symm
+            have heq : (⟨a.val, hav⟩ : {u : V // u ≠ v}) = b := Subtype.ext hba.symm
             exact heq ▸ hb)⟩
         left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
         right_inv := fun _ ↦ Subtype.ext rfl

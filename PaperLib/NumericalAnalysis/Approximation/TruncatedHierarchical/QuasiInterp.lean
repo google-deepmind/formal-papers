@@ -29,6 +29,12 @@ mass-preserving quasi-interpolation, and concrete non-vacuity and sharpness witn
 * `BSpline.exists_thb_two_level_linear_witness`,
   `BSpline.exists_thb_untruncated_not_partition_witness`,
   `BSpline.exists_thb_non_nested_not_partition_witness`
+
+## References
+
+* S. C. Divi, C. V. Verhoosel, F. Auricchio, A. Reali, E. H. van Brummelen, *Topology-preserving
+  Scan-based Immersed Isogeometric Analysis*, arXiv:2106.12347 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -475,7 +481,7 @@ theorem linearIndependent_truncBasis
     {a b : Fin n → ℝ} (hk₀ : ∀ i, IsSimpleOpenKnot (k₀ i) (p i) (m₀ i) (a i) (b i))
     (L : ℕ) (hΩ_nested : ∀ r < L, Ω (r + 1) ⊆ Ω r) (hΩ_closed : ∀ r ≤ L, IsClosed (Ω r)) :
     LinearIndependent ℝ (fun (s : THBIndex Ω k₀ p m₀ L) (x : openBox a b) ↦
-      truncBasis Ω k₀ p m₀ L s.1.1.val (fun i ↦ (s.1.2 i).val) x.1) := by
+      truncBasis Ω k₀ p m₀ L s.val.1.val (fun i ↦ (s.val.2 i).val) x.val) := by
   have : Fintype (THBIndex Ω k₀ p m₀ L) := Fintype.ofFinite _
   rw [Fintype.linearIndependent_iff]
   intro c hc s_target
@@ -497,23 +503,23 @@ theorem linearIndependent_truncBasis
         simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at h0
         refine Eq.trans ?_ h0
         have hsplit : (∑ s : THBIndex Ω k₀ p m₀ L,
-            c s * truncBasis Ω k₀ p m₀ L s.1.1.val (fun i ↦ (s.1.2 i).val) x) =
+            c s * truncBasis Ω k₀ p m₀ L s.val.1.val (fun i ↦ (s.val.2 i).val) x) =
             ∑ r : Fin (L + 1), ∑ j : TensorIndex p (dyadicLastIdx p m₀ r.val),
               (if h : IsTHBSelected Ω k₀ p m₀ L r.val j then
                 c ⟨⟨r, j⟩, h⟩ * truncBasis Ω k₀ p m₀ L r.val (fun i ↦ (j i).val) x
               else 0) := by
           have h1 : (∑ s : THBIndex Ω k₀ p m₀ L,
-              c s * truncBasis Ω k₀ p m₀ L s.1.1.val (fun i ↦ (s.1.2 i).val) x) =
+              c s * truncBasis Ω k₀ p m₀ L s.val.1.val (fun i ↦ (s.val.2 i).val) x) =
               ∑ t ∈ (Finset.univ : Finset (Σ r : Fin (L + 1),
                   TensorIndex p (dyadicLastIdx p m₀ r.val))).filter
                   (fun t ↦ IsTHBSelected Ω k₀ p m₀ L t.1.val t.2),
                 if h : IsTHBSelected Ω k₀ p m₀ L t.1.val t.2 then
                   c ⟨t, h⟩ * truncBasis Ω k₀ p m₀ L t.1.val (fun i ↦ (t.2 i).val) x else 0 := by
-            refine Finset.sum_bij (fun s _ ↦ s.1)
-              (fun s _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, s.2⟩)
+            refine Finset.sum_bij (fun s _ ↦ s.val)
+              (fun s _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, s.property⟩)
               (fun _ _ _ _ h ↦ Subtype.ext h)
               (fun t ht ↦ ⟨⟨t, (Finset.mem_filter.mp ht).2⟩, Finset.mem_univ _, rfl⟩)
-              (fun s _ ↦ by rw [dite_eq_left s.2])
+              (fun s _ ↦ by rw [dite_eq_left s.property])
           rw [h1, Finset.sum_filter, Fintype.sum_sigma]
           refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
           split_ifs <;> rfl
@@ -686,7 +692,7 @@ theorem linearIndependent_truncBasis
         have hmesh_zero : ∀ x : meshElement (dyadicKnot k₀ p m₀ ℓ) p (dyadicLastIdx p m₀ ℓ) e,
             ∑ r : LocalIndex p, c_loc r *
               tensorBasisOn (dyadicKnot k₀ p m₀ ℓ) p
-                (fun i ↦ (e i).val + (r i).val) x.1 = 0 := by
+                (fun i ↦ (e i).val + (r i).val) x.val = 0 := by
           intro ⟨x, hx⟩
           rw [← hpoly_all x]
           refine Finset.sum_congr rfl fun r _ ↦ congrArg (c_loc r * ·) ?_
@@ -726,8 +732,8 @@ theorem linearIndependent_truncBasis
         dsimp only [c_loc] at hli
         rw [hj_eq, dite_eq_left hsel₀] at hli
         exact hli
-  exact hvanish_level s_target.1.1.val (Nat.lt_succ_iff.mp s_target.1.1.isLt)
-    s_target.1.2 s_target.2
+  exact hvanish_level s_target.val.1.val (Nat.lt_succ_iff.mp s_target.val.1.isLt)
+    s_target.val.2 s_target.property
 
 /-! ### 3. Integral Positivity and Mass-Preserving Quasi-Interpolation -/
 
@@ -1042,9 +1048,9 @@ theorem exists_thb_two_level_linear_witness :
         if IsTHBSelected Ω k₀ p m₀ 1 ℓ.val j then
           truncBasis Ω k₀ p m₀ 1 ℓ.val (fun i ↦ (j i).val) x₀ else 0) = 1 ∧
       LinearIndependent ℝ (fun (s : THBIndex Ω k₀ p m₀ 1) (x : openBox a b) ↦
-        truncBasis Ω k₀ p m₀ 1 s.1.1.val (fun i ↦ (s.1.2 i).val) x.1) ∧
+        truncBasis Ω k₀ p m₀ 1 s.val.1.val (fun i ↦ (s.val.2 i).val) x.val) ∧
       (∀ s : THBIndex Ω k₀ p m₀ 1,
-        0 < ∫ x in openBox a b, truncBasis Ω k₀ p m₀ 1 s.1.1.val (fun i ↦ (s.1.2 i).val) x) ∧
+        0 < ∫ x in openBox a b, truncBasis Ω k₀ p m₀ 1 s.val.1.val (fun i ↦ (s.val.2 i).val) x) ∧
       thbQuasiInterp Ω k₀ p m₀ 1 a b (fun _ ↦ (3 : ℝ)) x₀ = 3 ∧
       (∫ x in openBox a b, thbQuasiInterp Ω k₀ p m₀ 1 a b (fun x ↦ x 0) x) =
         ∫ x in openBox a b, (x 0) := by
@@ -1185,7 +1191,7 @@ theorem exists_thb_two_level_linear_witness :
     hx₀_Ω1, htrunc_zero, hcoarse_val, by linarith,
     sum_truncBasis_eq_one hk₀ 1 hΩ_nested hΩ₀ hx₀_half,
     linearIndependent_truncBasis hk₀ 1 hΩ_nested hΩ_closed,
-    fun s ↦ integral_truncBasis_pos hk₀ hΩ_nested hΩ_closed s.2,
+    fun s ↦ integral_truncBasis_pos hk₀ hΩ_nested hΩ_closed s.property,
     thbQuasiInterp_const hk₀ 1 hΩ_nested hΩ_closed hΩ₀ 3 hx₀_half,
     integral_thbQuasiInterp_eq hk₀ 1 hΩ_nested hΩ_closed hΩ₀ hg_int⟩
 

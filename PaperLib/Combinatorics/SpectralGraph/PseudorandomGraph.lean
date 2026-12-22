@@ -73,6 +73,8 @@ thresholds for complete equipartite graphs, complete graphs, and disjoint unions
   `doi:10.1007/978-1-4612-0619-4`.
 - L. Lovász, *Large Networks and Graph Limits*, Colloquium Publications 60, AMS, 2012,
   `doi:10.1090/coll/060`.
+* Michael Krivelevich, *Crowns in pseudo-random graphs and Hamilton cycles in their squares*,
+  arXiv:2305.08442 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -663,7 +665,7 @@ theorem isNDLambdaGraph_completeEquipartiteGraph_iff {r m : ℕ} (hr : 2 ≤ r) 
   · refine ⟨hcard, hpos, (Nat.cast_nonneg m).trans hle,
       isRegularOfDegree_completeEquipartiteGraph r m, fun i hi ↦ ?_⟩
     rw [adjEigenvalues_completeEquipartiteGraph hr hm i]
-    have hne0 : i.1 ≠ 0 := hi.ne'
+    have hne0 : i.val ≠ 0 := hi.ne'
     simp only [hne0, ↓reduceIte]
     split_ifs
     · simpa using (Nat.cast_nonneg m).trans hle

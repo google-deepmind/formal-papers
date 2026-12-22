@@ -260,10 +260,11 @@ variable (G : Type*) [Group G] [Finite G]
 finite group `G`, computed from a fixed bijection `{x : G // x ≠ 1} ≃ Fin (Nat.card {x // x ≠ 1})`
 evaluated at `g⁻¹ * h`. -/
 noncomputable def fruchtColor (e : {p : G × G // p.1 ≠ p.2}) : ℕ :=
-  (Finite.equivFin {x : G // x ≠ 1} ⟨e.1.1⁻¹ * e.1.2, fun h ↦ e.2 (inv_mul_eq_one.mp h)⟩).val + 1
+  (Finite.equivFin {x : G // x ≠ 1} ⟨e.val.1⁻¹ * e.val.2, fun h ↦ e.property
+      (inv_mul_eq_one.mp h)⟩).val + 1
 
 private lemma fruchtColor_eq_iff (e₁ e₂ : {p : G × G // p.1 ≠ p.2}) :
-    fruchtColor G e₁ = fruchtColor G e₂ ↔ e₁.1.1⁻¹ * e₁.1.2 = e₂.1.1⁻¹ * e₂.1.2 := by
+    fruchtColor G e₁ = fruchtColor G e₂ ↔ e₁.val.1⁻¹ * e₁.val.2 = e₂.val.1⁻¹ * e₂.val.2 := by
   unfold fruchtColor; constructor
   · intro h
     exact congrArg Subtype.val ((Finite.equivFin {x : G // x ≠ 1}).injective
@@ -319,9 +320,9 @@ noncomputable instance instFintypeFruchtGadgetVert (N : ℕ) : Fintype (FruchtGa
 /-- Directed-edge relation whose symmetrization defines `fruchtGadget G N`. -/
 def fruchtHalfAdj (N : ℕ) : FruchtGadgetVert G N → FruchtGadgetVert G N → Prop
   | .orig g, .leaf g' => g = g'
-  | .orig g, .mid false e => g = e.1.1
+  | .orig g, .mid false e => g = e.val.1
   | .mid false e, .mid true e' => e = e'
-  | .mid true e, .orig g => g = e.1.2
+  | .mid true e, .orig g => g = e.val.2
   | .mid b e, .tail b' e' j => b = b' ∧ e = e' ∧ j.val = 0
   | .tail b e j, .tail b' e' j' => b = b' ∧ e = e' ∧ j'.val = j.val + 1
   | _, _ => False
@@ -376,8 +377,8 @@ theorem connected_fruchtGadget (N : ℕ) : (fruchtGadget G N).Connected := by
   have hmidReach : ∀ (b : Bool) (e : {p : G × G // p.1 ≠ p.2}),
       (fruchtGadget G N).Reachable (.orig (1 : G)) (.mid b e) := fun b e ↦ by
     cases b
-    · exact (horig 1 e.1.1).trans (Adj.reachable (.inl rfl))
-    · exact (horig 1 e.1.2).trans (Adj.reachable (.inr rfl))
+    · exact (horig 1 e.val.1).trans (Adj.reachable (.inl rfl))
+    · exact (horig 1 e.val.2).trans (Adj.reachable (.inr rfl))
   have hreach1 : ∀ v : FruchtGadgetVert G N, (fruchtGadget G N).Reachable (.orig (1 : G)) v :=
     fun v ↦ by
       cases v with
@@ -399,7 +400,7 @@ theorem card_fruchtGadgetVert_ge [Nontrivial G] (N : ℕ) :
 
 /-- Left-multiplication action of `a : G` on ordered pairs of distinct elements of `G`. -/
 def fruchtPairMul (a : G) (e : {p : G × G // p.1 ≠ p.2}) : {p : G × G // p.1 ≠ p.2} :=
-  ⟨(a * e.1.1, a * e.1.2), fun h ↦ e.2 (mul_left_cancel h)⟩
+  ⟨(a * e.val.1, a * e.val.2), fun h ↦ e.property (mul_left_cancel h)⟩
 
 lemma fruchtLen_pairMul (N : ℕ) (b : Bool) (a : G) (e : {p : G × G // p.1 ≠ p.2}) :
     fruchtLen G N b (fruchtPairMul G a e) = fruchtLen G N b e := by
@@ -573,8 +574,8 @@ private lemma isOrig_iff_hasThreeNeighbors_and_adj_leaf [Nontrivial G] (N : ℕ)
         cases hw1 (.leaf g) (.mid false ⟨(g, h'), hne.symm⟩) (.inl rfl) (.inl rfl)
       | mid b' e' =>
         cases b'
-        · cases hw1 (.orig e'.1.1) (.mid true e') (.inr rfl) (.inl rfl)
-        · cases hw1 (.mid false e') (.orig e'.1.2) (.inr rfl) (.inl rfl)
+        · cases hw1 (.orig e'.val.1) (.mid true e') (.inr rfl) (.inl rfl)
+        · cases hw1 (.mid false e') (.orig e'.val.2) (.inr rfl) (.inl rfl)
       | tail b' e' j =>
         simp only [fruchtGadget_adj, fruchtHalfAdj, or_false] at hvw
         have h4 := four_le_fruchtLen G N b' e'
@@ -636,7 +637,7 @@ private lemma frucht_tail_len_eq {N : ℕ} (φ : (fruchtGadget G N).Aut)
 private lemma frucht_tail_zero_map {N : ℕ} (φ : (fruchtGadget G N).Aut)
     (b b' : Bool) (e e' : {p : G × G // p.1 ≠ p.2})
     (hmid : φ (.mid b e) = .mid b' e')
-    (horig : φ (.orig (if b then e.1.2 else e.1.1)) = .orig (if b' then e'.1.2 else e'.1.1))
+    (horig : φ (.orig (if b then e.val.2 else e.val.1)) = .orig (if b' then e'.val.2 else e'.val.1))
     (hpart : φ (.mid (!b) e) = .mid (!b') e') :
     φ (.tail b e ⟨0, by have := four_le_fruchtLen G N b e; omega⟩) =
       .tail b' e' ⟨0, by have := four_le_fruchtLen G N b' e'; omega⟩ := by
@@ -690,26 +691,26 @@ theorem fruchtLeftMulHom_bijective [Nontrivial G] (N : ℕ) :
         rw [hw] at hadj; simp only [fruchtGadget_adj, fruchtHalfAdj, or_false] at hadj; rw [hadj]
       | mid b' e' =>
         rw [hw] at h1; cases b'
-        · cases h1 (.orig e'.1.1) (.mid true e') (.inr rfl) (.inl rfl)
-        · cases h1 (.mid false e') (.orig e'.1.2) (.inr rfl) (.inl rfl)
+        · cases h1 (.orig e'.val.1) (.mid true e') (.inr rfl) (.inl rfl)
+        · cases h1 (.mid false e') (.orig e'.val.2) (.inr rfl) (.inl rfl)
       | _ => rw [hw] at hadj; simp [fruchtGadget_adj, fruchtHalfAdj] at hadj
     have hmid : ∀ e : {p : G × G // p.1 ≠ p.2},
-        let e' : {p : G × G // p.1 ≠ p.2} := ⟨(τ e.1.1, τ e.1.2), hτ_inj.ne e.2⟩
+        let e' : {p : G × G // p.1 ≠ p.2} := ⟨(τ e.val.1, τ e.val.2), hτ_inj.ne e.property⟩
         φ (.mid false e) = .mid false e' ∧ φ (.mid true e) = .mid true e' ∧
           fruchtColor G e' = fruchtColor G e := by
       intro e
-      let e' : {p : G × G // p.1 ≠ p.2} := ⟨(τ e.1.1, τ e.1.2), hτ_inj.ne e.2⟩
-      have hadjU : (fruchtGadget G N).Adj (.orig (τ e.1.1)) (φ (.mid false e)) := by
-        rw [← hτ e.1.1]; exact φ.map_rel_iff.mpr (.inl rfl)
-      have hadjV : (fruchtGadget G N).Adj (.orig (τ e.1.2)) (φ (.mid true e)) := by
-        rw [← hτ e.1.2]; exact φ.map_rel_iff.mpr (.inr rfl)
+      let e' : {p : G × G // p.1 ≠ p.2} := ⟨(τ e.val.1, τ e.val.2), hτ_inj.ne e.property⟩
+      have hadjU : (fruchtGadget G N).Adj (.orig (τ e.val.1)) (φ (.mid false e)) := by
+        rw [← hτ e.val.1]; exact φ.map_rel_iff.mpr (.inl rfl)
+      have hadjV : (fruchtGadget G N).Adj (.orig (τ e.val.2)) (φ (.mid true e)) := by
+        rw [← hτ e.val.2]; exact φ.map_rel_iff.mpr (.inr rfl)
       have hadjUV : (fruchtGadget G N).Adj (φ (.mid false e)) (φ (.mid true e)) :=
         φ.map_rel_iff.mpr (.inl rfl)
       cases hU : φ (.mid false e) with
       | leaf _ =>
         rw [hU] at hadjU; simp only [fruchtGadget_adj, fruchtHalfAdj, or_false] at hadjU
         exact (φ.injective.ne (by simp)
-          (hU.trans ((congrArg _ hadjU.symm).trans (hleaf e.1.1).symm))).elim
+          (hU.trans ((congrArg _ hadjU.symm).trans (hleaf e.val.1).symm))).elim
       | mid b₁ e₁ =>
         rw [hU] at hadjU hadjUV
         cases hV : φ (.mid true e) with
@@ -724,7 +725,7 @@ theorem fruchtLeftMulHom_bijective [Nontrivial G] (N : ℕ) :
           exfalso; have h4 := four_le_fruchtLen G N true e
           refine not_hasThreeNeighbors_tail G N b₂ e₂ j₂ (hV ▸
             (hasThreeNeighbors_map_iff φ (.mid true e)).mpr
-              ⟨.orig e.1.2, .mid false e, .tail true e ⟨0, by omega⟩,
+              ⟨.orig e.val.2, .mid false e, .tail true e ⟨0, by omega⟩,
                 by simp, by simp, by simp, .inl rfl, .inr rfl, .inl ⟨rfl, rfl, rfl⟩⟩)
         | mid b₂ e₂ =>
           rw [hV] at hadjV hadjUV
@@ -736,7 +737,7 @@ theorem fruchtLeftMulHom_bijective [Nontrivial G] (N : ℕ) :
             have hU' := hU.trans (congrArg (FruchtGadgetVert.mid false) he₁eq)
             have hV' := hV.trans (congrArg (FruchtGadgetVert.mid true) he₁eq)
             have hlen := frucht_tail_len_eq G φ false false e e' hU'
-              (frucht_tail_zero_map G φ false false e e' hU' (hτ e.1.1) hV')
+              (frucht_tail_zero_map G φ false false e e' hU' (hτ e.val.1) hV')
             have hcol : fruchtColor G e' = fruchtColor G e := by
               simp only [fruchtLen] at hlen; omega
             exact ⟨congrArg (FruchtGadgetVert.mid false) he₁eq,
@@ -746,7 +747,7 @@ theorem fruchtLeftMulHom_bijective [Nontrivial G] (N : ℕ) :
             subst hadjUV
             have hlen := frucht_tail_len_eq G φ false true e e₂ hU
               (frucht_tail_zero_map G φ false true e e₂ hU
-                ((hτ e.1.1).trans (congrArg FruchtGadgetVert.orig hadjU)) hV)
+                ((hτ e.val.1).trans (congrArg FruchtGadgetVert.orig hadjU)) hV)
             dsimp only [fruchtLen] at hlen; omega
           · simp [fruchtGadget_adj, fruchtHalfAdj] at hadjUV
         | leaf _ => rw [hV] at hadjUV; cases b₁ <;> simp [fruchtGadget_adj, fruchtHalfAdj] at hadjUV
@@ -761,8 +762,8 @@ theorem fruchtLeftMulHom_bijective [Nontrivial G] (N : ℕ) :
         calc τ g = a * (a⁻¹ * τ g) := by group
           _ = a * g := by rw [hmul]
     have hmid_a : ∀ b e, φ (.mid b e) = .mid b (fruchtPairMul G a e) := fun b e ↦ by
-      have heq : (⟨(τ e.1.1, τ e.1.2), hτ_inj.ne e.2⟩ : {p : G × G // p.1 ≠ p.2}) =
-          fruchtPairMul G a e := Subtype.ext (Prod.ext (hτ_eq e.1.1) (hτ_eq e.1.2))
+      have heq : (⟨(τ e.val.1, τ e.val.2), hτ_inj.ne e.property⟩ : {p : G × G // p.1 ≠ p.2}) =
+          fruchtPairMul G a e := Subtype.ext (Prod.ext (hτ_eq e.val.1) (hτ_eq e.val.2))
       cases b
       · exact (hmid e).1.trans (congrArg _ heq)
       · exact (hmid e).2.1.trans (congrArg _ heq)
@@ -773,8 +774,8 @@ theorem fruchtLeftMulHom_bijective [Nontrivial G] (N : ℕ) :
     | leaf g => rw [fruchtLeftMul, hleaf g, hτ_eq g]
     | mid b e => rw [hmid_a b e, fruchtLeftMul]
     | tail b e j =>
-      have horig_b : φ (.orig (if b then e.1.2 else e.1.1)) =
-          .orig (if b then (fruchtPairMul G a e).1.2 else (fruchtPairMul G a e).1.1) := by
+      have horig_b : φ (.orig (if b then e.val.2 else e.val.1)) =
+          .orig (if b then (fruchtPairMul G a e).val.2 else (fruchtPairMul G a e).val.1) := by
         cases b <;> simp [hτ, hτ_eq, fruchtPairMul]
       have ht0 := frucht_tail_zero_map G φ b b e (fruchtPairMul G a e)
         (hmid_a b e) horig_b (hmid_a (!b) e)

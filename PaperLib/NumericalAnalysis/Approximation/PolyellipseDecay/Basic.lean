@@ -40,6 +40,11 @@ approximation on $[-1, 1]^d$ and arbitrary nondegenerate Cartesian boxes $\prod_
   `Polynomial.Chebyshev.norm_sub_mvBernsteinChebyshevPartialSum_le`,
   `Polynomial.Chebyshev.abs_sub_mvBernsteinChebyshevPartialSum_re_box_le`,
   `Polynomial.Chebyshev.exists_mvChebyshev_box_approx_le`.
+
+## References
+
+* Jiale Linghu, Yangshuai Wang, *Residual-Christoffel Sampling for Random Feature Collocation of
+  Linear PDEs*, arXiv:2607.13382 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

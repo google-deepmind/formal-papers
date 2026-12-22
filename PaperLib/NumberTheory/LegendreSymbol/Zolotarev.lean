@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Data.ZMod.Units
 public import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
 
 /-!
@@ -52,6 +53,11 @@ symbol without appealing to quadratic reciprocity:
   `ZMod.zolotarevHom_four_neg_one`, `ZMod.coe_zolotarevHom_four_sharpness`,
   `ZMod.zolotarevHom_fifteen_two`, `ZMod.zolotarevHom_fifteen_two_sharpness`: concrete
   composite-modulus and even-modulus sharpness witnesses.
+
+## References
+
+* Matthew Baker, *Zolotarev's Magical Proof of Quadratic Reciprocity*, arXiv:2603.00278 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,9 +76,9 @@ finite additive group `A` has support cardinality dividing `Fintype.card A`. -/
 theorem support_card_dvd_card_of_mem_cycleFactorsFinset_addRight
     {A : Type*} [AddGroup A] [Fintype A] [DecidableEq A] (b : A)
     {c : Equiv.Perm A} (hc : c ∈ (Equiv.addRight b).cycleFactorsFinset) :
-    c.support.card ∣ Fintype.card A := by
-  obtain ⟨x, hx⟩ := (mem_cycleFactorsFinset_iff.mp hc).1.nonempty_support
-  refine ((isCycleOn_support_of_mem_cycleFactorsFinset hc).pow_apply_eq hx).mp ?_
+    c.supportFinset.card ∣ Fintype.card A := by
+  obtain ⟨x, hx⟩ := (mem_cycleFactorsFinset_iff.mp hc).1.nonempty_supportFinset
+  refine ((isCycleOn_supportFinset_of_mem_cycleFactorsFinset hc).pow_apply_eq hx).mp ?_
   rw [perm_addRight_pow_apply, card_nsmul_eq_zero, add_zero]
 
 /-- On a finite additive group `A` of odd cardinality, right translation `Equiv.addRight b` is an
@@ -88,7 +94,7 @@ theorem sign_addRight_of_odd_card
     (fun σ τ hσ hτ ↦ by rw [sign_mul, hσ, hτ, one_mul]) sign_one ?_
   intro c hc
   have hc_cyc : c.IsCycle := (mem_cycleFactorsFinset_iff.mp hc).1
-  have hodd : Odd c.support.card :=
+  have hodd : Odd c.supportFinset.card :=
     hA.of_dvd_nat (support_card_dvd_card_of_mem_cycleFactorsFinset_addRight b hc)
   rw [id_eq, hc_cyc.sign, hodd.neg_one_pow, neg_neg]
 
@@ -115,7 +121,7 @@ cardinality dividing `m`. -/
 theorem support_card_dvd_of_mem_cycleFactorsFinset_addRight
     {m : ℕ} [NeZero m] (b : ZMod m) {c : Equiv.Perm (ZMod m)}
     (hc : c ∈ (Equiv.addRight b).cycleFactorsFinset) :
-    c.support.card ∣ m := by
+    c.supportFinset.card ∣ m := by
   simpa only [ZMod.card] using
     Equiv.Perm.support_card_dvd_card_of_mem_cycleFactorsFinset_addRight b hc
 
@@ -173,7 +179,7 @@ theorem mulLeftNeZeroPerm_def (n : ℕ) (u : (ZMod n)ˣ) :
 
 @[simp, grind =]
 theorem coe_mulLeftNeZeroPerm_apply (n : ℕ) (u : (ZMod n)ˣ) (x : {x : ZMod n // x ≠ 0}) :
-    (mulLeftNeZeroPerm n u x : ZMod n) = (u : ZMod n) * x.1 := by
+    (mulLeftNeZeroPerm n u x : ZMod n) = (u : ZMod n) * x.val := by
   rfl
 
 /-- **Zolotarev's sign homomorphism** `ζ_n : (ZMod n)ˣ →* ℤˣ`, mapping each unit `u : (ZMod n)ˣ`
@@ -251,7 +257,7 @@ theorem isCycle_mulLeftPerm_of_orderOf_eq {p : ℕ} [Fact p.Prime] (hp : p ≠ 2
 `ZMod.mulLeftPerm p g` has cardinality `p - 1`. -/
 theorem card_support_mulLeftPerm_of_orderOf_eq {p : ℕ} [Fact p.Prime] (hp : p ≠ 2)
     {g : (ZMod p)ˣ} (hg : orderOf g = p - 1) :
-    (mulLeftPerm p g).support.card = p - 1 := by
+    (mulLeftPerm p g).supportFinset.card = p - 1 := by
   rw [← (isCycle_mulLeftPerm_of_orderOf_eq hp hg).orderOf,
     orderOf_injective (mulLeftPerm p) (mulLeftPerm_injective p) g, hg]
 

@@ -53,6 +53,11 @@ sharpness witnesses on `Fin 3`, `Fin 5`, and the `6`-vertex wheel `K₁ ∨ C₅
   `SimpleGraph.exists_not_connected_disjointUnion_isInducedVertexRamsey_separation`:
   complete-host obstruction, separation between `IsVertexRamsey` and `IsInducedVertexRamsey`,
   positive wheel witness for `(P₃, P₃)`, and sharpness of target connectivity.
+
+## References
+
+* Maria Axenovich, Patrick Schmitteckert, *Non-isomorphic graphs have distinct vertex-Ramsey
+  classes*, arXiv:2610.03704 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,7 +100,7 @@ theorem isInducedVertexRamsey_iff_exists_isIndContained_induce {V κ : Type*} {W
     exact ⟨⟨⟨fun w ↦ ⟨f w, hf w⟩, fun _ _ h ↦ f.injective (congrArg Subtype.val h)⟩,
       f.map_adj_iff⟩⟩
   · rintro ⟨g⟩
-    exact ⟨(Embedding.induce {v | c v = i}).comp g, fun w ↦ (g w).2⟩
+    exact ⟨(Embedding.induce {v | c v = i}).comp g, fun w ↦ (g w).property⟩
 
 /-- Upward monotonicity of `SimpleGraph.IsInducedVertexRamsey` in the host graph under
 `G ⊴ G'`. -/

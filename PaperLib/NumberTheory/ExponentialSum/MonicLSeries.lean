@@ -36,6 +36,11 @@ $\chi \ne 1$ and $A$ is nonempty, and the Vieta reciprocal-root bound on $\mathb
 - `ZMod.nonvacuity_coeff_mixedLSeries_mod_five`, `ZMod.coeff_mixedLSeries_one_singleton_ne_zero`,
   `ZMod.coeff_mixedLSeries_empty_zero_ne_zero`: concrete non-vacuity and hypothesis-necessity
   witnesses for `ZMod.coeff_mixedLSeries_eq_zero`.
+
+## References
+
+* A. Grebennikov, A. Sagdeev, A. Semchankau, A. Vasilevskii, *On the sequence $n! \bmod p$*,
+  arXiv:2204.01153 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -57,12 +62,12 @@ private lemma coeff_mkMonic {n : ℕ} (c : Fin n → ZMod p) (k : ℕ) :
   simp only [mkMonic, coeff_add, coeff_X_pow, finsetSum_coeff, coeff_C_mul_X_pow]
   rcases lt_trichotomy k n with hlt | rfl | hgt
   · simp only [hlt, ↓reduceDIte, hlt.ne, ↓reduceIte, zero_add]
-    rw [sum_eq_single ⟨k, hlt⟩ (fun i _ hi ↦ by simp [show k ≠ i.1 from fun h ↦
+    rw [sum_eq_single ⟨k, hlt⟩ (fun i _ hi ↦ by simp [show k ≠ i.val from fun h ↦
       hi (Fin.ext h.symm)]) (fun h ↦ absurd (mem_univ _) h)]; simp
   · simp only [lt_irrefl, ↓reduceDIte, ↓reduceIte]
     rw [sum_eq_zero fun i _ ↦ by simp [i.isLt.ne'], add_zero]
   · simp only [not_lt.mpr hgt.le, ↓reduceDIte, hgt.ne', ↓reduceIte, zero_add]
-    exact sum_eq_zero fun i _ ↦ by simp [show k ≠ i.1 by omega]
+    exact sum_eq_zero fun i _ ↦ by simp [show k ≠ i.val by omega]
 
 private lemma mkMonic_natDegree {n : ℕ} (c : Fin n → ZMod p) : (mkMonic n c).natDegree = n :=
   le_antisymm (natDegree_le_iff_coeff_eq_zero.mpr fun k hk ↦ by
@@ -77,7 +82,7 @@ private lemma mkMonic_injective (n : ℕ) : Function.Injective (mkMonic (p := p)
     simpa only [coeff_mkMonic, hk, ↓reduceDIte] using congrArg (fun g : (ZMod p)[X] ↦ g.coeff k) h
 
 private lemma mkMonic_coeff_eq_self {g : (ZMod p)[X]} {n : ℕ} (hm : g.Monic)
-    (hd : g.natDegree = n) : mkMonic n (fun i : Fin n ↦ g.coeff i.1) = g := by
+    (hd : g.natDegree = n) : mkMonic n (fun i : Fin n ↦ g.coeff i.val) = g := by
   ext k; rw [coeff_mkMonic]; split_ifs with hlt heq
   · rfl
   · rw [heq, ← hd, hm.coeff_natDegree]
@@ -495,7 +500,7 @@ theorem mixedLSeries_eq_seqZeta (χ : MulChar (ZMod p) ℂ) (A : Finset (ZMod p)
 private noncomputable def evalLowEquiv (A : Finset (ZMod p)) :
     (Fin A.card → ZMod p) ≃ (A → ZMod p) := by
   let f : (Fin A.card → ZMod p) → (A → ZMod p) :=
-    fun c a ↦ (∑ i : Fin A.card, C (c i) * X ^ (i : ℕ)).eval a.1
+    fun c a ↦ (∑ i : Fin A.card, C (c i) * X ^ (i : ℕ)).eval a.val
   have hinj : Function.Injective f := fun c₁ c₂ h ↦ by
     set P : (ZMod p)[X] := ∑ i : Fin A.card, C (c₁ i - c₂ i) * X ^ (i : ℕ)
     have hPsub : P = (∑ i : Fin A.card, C (c₁ i) * X ^ (i : ℕ)) -
@@ -508,11 +513,11 @@ private noncomputable def evalLowEquiv (A : Finset (ZMod p)) :
         exact congrFun h ⟨a, ha⟩).trans ((Multiset.toFinset_card_le _).trans (card_roots' P))
       have hhi : ∀ k, A.card ≤ k → P.coeff k = 0 := fun k hk ↦ by
         simp only [P, finsetSum_coeff, coeff_C_mul_X_pow]
-        exact sum_eq_zero fun j _ ↦ by simp [show k ≠ j.1 by omega]
+        exact sum_eq_zero fun j _ ↦ by simp [show k ≠ j.val by omega]
       exact leadingCoeff_ne_zero.mpr hne (hhi P.natDegree hle)
-    ext i; have hi := congrArg (fun g : (ZMod p)[X] ↦ g.coeff i.1) hP0
+    ext i; have hi := congrArg (fun g : (ZMod p)[X] ↦ g.coeff i.val) hP0
     simp only [P, finsetSum_coeff, coeff_C_mul_X_pow, coeff_zero] at hi
-    rw [sum_eq_single i (fun j _ hj ↦ by simp [show i.1 ≠ j.1 from fun e ↦ hj (Fin.ext e.symm)])
+    rw [sum_eq_single i (fun j _ hj ↦ by simp [show i.val ≠ j.val from fun e ↦ hj (Fin.ext e.symm)])
       (fun hm ↦ absurd (mem_univ _) hm)] at hi; simpa [sub_eq_zero] using hi
   exact Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).mpr ⟨hinj, by simp⟩)
 
@@ -528,23 +533,24 @@ theorem coeff_mixedLSeries_eq_zero {χ : MulChar (ZMod p) ℂ} (hχ : χ ≠ 1)
     sum_image (fun _ _ _ _ h ↦ mkMonic_injective n h)]
   set r := A.card
   let splitEquiv : (Fin r → ZMod p) × (Fin (n - r) → ZMod p) ≃ (Fin n → ZMod p) :=
-    { toFun := fun ⟨c₁, c₂⟩ i ↦ if hi : i.1 < r then c₁ ⟨i.1, hi⟩ else c₂ ⟨i.1 - r, by omega⟩
-      invFun := fun c ↦ (fun i ↦ c ⟨i.1, by omega⟩, fun j ↦ c ⟨r + j.1, by omega⟩)
+    { toFun := fun ⟨c₁, c₂⟩ i ↦ if hi : i.val < r then c₁ ⟨i.val, hi⟩ else c₂ ⟨i.val - r, by omega⟩
+      invFun := fun c ↦ (fun i ↦ c ⟨i.val, by omega⟩, fun j ↦ c ⟨r + j.val, by omega⟩)
       left_inv := fun ⟨_, _⟩ ↦ Prod.ext (funext fun i ↦ by simp [i.isLt])
-        (funext fun j ↦ by simp [show ¬ r + j.1 < r by omega])
+        (funext fun j ↦ by simp [show ¬ r + j.val < r by omega])
       right_inv := fun c ↦ funext fun i ↦ by
         dsimp only; split_ifs with hi
         · rfl
-        · exact congrArg c (Fin.ext (by change r + (i.1 - r) = i.1; omega)) }
+        · exact congrArg c (Fin.ext (by change r + (i.val - r) = i.val; omega)) }
   rw [← Equiv.sum_comp splitEquiv, Fintype.sum_prod_type_right]; refine sum_eq_zero fun c₂ _ ↦ ?_
-  set polyHi : (ZMod p)[X] := X ^ n + ∑ j : Fin (n - r), C (c₂ j) * X ^ (r + j.1)
+  set polyHi : (ZMod p)[X] := X ^ n + ∑ j : Fin (n - r), C (c₂ j) * X ^ (r + j.val)
   have hdecomp : ∀ c₁, mkMonic n (splitEquiv (c₁, c₂)) =
       polyHi + ∑ i : Fin r, C (c₁ i) * X ^ (i : ℕ) := fun c₁ ↦ by
     have hsplit : ∑ i : Fin n, C (splitEquiv (c₁, c₂) i) * X ^ (i : ℕ) =
-        (∑ i : Fin r, C (c₁ i) * X ^ (i : ℕ)) + ∑ j : Fin (n - r), C (c₂ j) * X ^ (r + j.1) := by
+        (∑ i : Fin r, C (c₁ i) * X ^ (i : ℕ)) + ∑ j : Fin (n - r), C (c₂ j) * X ^ (r + j.val) := by
       rw [← Equiv.sum_comp (finCongr (Nat.add_sub_of_le hrle)), Fin.sum_univ_add]; congr 1
       · exact sum_congr rfl fun i _ ↦ by simp [splitEquiv, Fin.castAdd, i.isLt]
-      · exact sum_congr rfl fun j _ ↦ by simp [splitEquiv, Fin.natAdd, show ¬ r + j.1 < r by omega]
+      · exact sum_congr rfl fun j _ ↦ by simp [splitEquiv, Fin.natAdd, show ¬ r +
+          j.val < r by omega]
     rw [mkMonic, hsplit]; simp only [polyHi]; ring
   have hadd_const : ∃ t : ℂ, ∀ c₁ : Fin r → ZMod p,
       (stdAddChar (b * (-(mkMonic n (splitEquiv (c₁, c₂))).nextCoeff)) : ℂ) = t := by
@@ -557,18 +563,18 @@ theorem coeff_mixedLSeries_eq_zero {χ : MulChar (ZMod p) ℂ} (hχ : χ ≠ 1)
   obtain ⟨t, ht⟩ := hadd_const
   have hfac : ∑ c₁, mixedWeight χ A b (mkMonic n (splitEquiv (c₁, c₂))) =
       χ ((-1 : ZMod p) ^ (r * n)) * t *
-        ∑ c₁, χ (∏ a : A, (polyHi.eval a.1 + evalLowEquiv A c₁ a)) := by
+        ∑ c₁, χ (∏ a : A, (polyHi.eval a.val + evalLowEquiv A c₁ a)) := by
     rw [mul_sum]; refine sum_congr rfl fun c₁ _ ↦ ?_
     rw [mixedWeight_def, mkMonic_natDegree, ht c₁, map_mul,
       show ∏ a ∈ A, (mkMonic n (splitEquiv (c₁, c₂))).eval a =
-        ∏ a : A, (polyHi.eval a.1 + evalLowEquiv A c₁ a) by
+        ∏ a : A, (polyHi.eval a.val + evalLowEquiv A c₁ a) by
         rw [← prod_coe_sort A]; exact prod_congr rfl fun a _ ↦ by rw [hdecomp c₁, eval_add]; rfl]
     ring
-  have hshift : ∑ v : A → ZMod p, χ (∏ a : A, (polyHi.eval a.1 + v a)) =
+  have hshift : ∑ v : A → ZMod p, χ (∏ a : A, (polyHi.eval a.val + v a)) =
       ∑ v : A → ZMod p, χ (∏ a : A, v a) :=
-    Equiv.sum_comp (Equiv.addLeft fun a : A ↦ polyHi.eval a.1) (fun v ↦ χ (∏ a : A, v a))
+    Equiv.sum_comp (Equiv.addLeft fun a : A ↦ polyHi.eval a.val) (fun v ↦ χ (∏ a : A, v a))
   rw [hfac, Equiv.sum_comp (evalLowEquiv A)
-    (fun v : A → ZMod p ↦ χ (∏ a : A, (polyHi.eval a.1 + v a))), hshift]
+    (fun v : A → ZMod p ↦ χ (∏ a : A, (polyHi.eval a.val + v a))), hshift]
   simp_rw [map_prod, ← Fintype.prod_sum]; obtain ⟨a₀, ha₀⟩ := hA
   rw [prod_eq_zero (mem_univ (⟨a₀, ha₀⟩ : A)) (MulChar.sum_eq_zero_of_ne_one hχ), mul_zero]
 
@@ -586,7 +592,7 @@ lemma mixedLPoly_def (χ : MulChar (ZMod p) ℂ) (A : Finset (ZMod p))
 theorem coeff_mixedLPoly (χ : MulChar (ZMod p) ℂ) (A : Finset (ZMod p)) (b : ZMod p)
     (degBound k : ℕ) : (mixedLPoly χ A b degBound).coeff k =
       if k ≤ degBound then PowerSeries.coeff k (mixedLSeries χ A b) else 0 := by
-  simp only [mixedLPoly_def, finsetSum_coeff, coeff_monomial_apply, sum_ite_eq', mem_range,
+  simp only [mixedLPoly_def, finsetSum_coeff, coeff_monomial_apply, sum_ite_eq, mem_range,
     Nat.lt_succ_iff]
 
 /-- Degree bound `(mixedLPoly χ A b degBound).natDegree ≤ degBound`. -/

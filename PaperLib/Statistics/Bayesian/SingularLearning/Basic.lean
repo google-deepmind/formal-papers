@@ -941,7 +941,7 @@ theorem HasLocalRLCTAt.comp_contDiffAt {K : (ι → ℝ) → ℝ} {φ : (ι → 
     have hpre_meas : MeasurableSet (V.domRestrict φ ⁻¹' {x : ι → ℝ | K x < ε}) :=
       hA_meas.preimage hφV_cont.measurable
     have himg_meas :=
-      (MeasurableEmbedding.subtype_coe hVopen.measurableSet).measurableSet_image.mpr hpre_meas
+      (MeasurableEmbedding.subtypeVal hVopen.measurableSet).measurableSet_image.mpr hpre_meas
     have heq_s : ((↑) '' (V.domRestrict φ ⁻¹' {x : ι → ℝ | K x < ε})) = s := by
       ext y
       simp only [s, mem_image, mem_preimage, mem_ofPred_eq, Subtype.exists,
@@ -1036,7 +1036,7 @@ theorem HasLocalRLCTAt.of_comp_contDiffAt {K : (ι → ℝ) → ℝ} {φ : (ι �
       (measurableSet_lt hKm measurable_const).preimage hφ_cont.measurable
     have himg : MeasurableSet (((↑) : e.source → ι → ℝ) ''
         (e.source.domRestrict φ ⁻¹' {x | K x < a})) :=
-      (MeasurableEmbedding.subtype_coe e.open_source.measurableSet).measurableSet_image.mpr hpre
+      (MeasurableEmbedding.subtypeVal e.open_source.measurableSet).measurableSet_image.mpr hpre
     have himg_eq : (((↑) : e.source → ι → ℝ) ''
         (e.source.domRestrict φ ⁻¹' {x | K x < a})) = {y ∈ e.source | K (φ y) < a} := by
       ext y

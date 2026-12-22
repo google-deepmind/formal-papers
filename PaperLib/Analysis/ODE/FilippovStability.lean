@@ -68,6 +68,12 @@ separating and sharpness witnesses, building on `PaperLib.Analysis.ODE.FilippovS
   non-Lipschitz square-root witness separating finite-time stability from fixed-time stability.
 - `ODE.exists_discrete_comparison_nonmonotone_counterexample`: non-monotone counterexample showing
   monotonicity in `ODE.discrete_comparison_le` is sharp.
+
+## References
+
+* Esteban Jiménez-Rodríguez, Rodrigo Aldana-López, Juan D. Sánchez-Torres, David
+  Gómez-Gutiérrez, Alexander G. Loukianov, *Consistent Discretization of a Class of
+  Predefined-Time Stable Systems*, arXiv:2001.08318 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

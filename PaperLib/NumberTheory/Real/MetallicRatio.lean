@@ -52,6 +52,11 @@ in the rational quadratic subfield `Real.IsRatSqrt (m ^ 2 + 4)`, and sharp irrat
   `Real.irrational_inv_metallicRatio`, `Real.not_irrational_metallicRatio_zero`:
   non-square discriminants, `ℚ(√(m ^ 2 + 4))` membership, Galois conjugation, and sharp
   irrationality.
+
+## References
+
+* Dmitry Mekhontsev, *The aspect ratio of the Twin Dragon is $1/ϕ$*, arXiv:2604.05010 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

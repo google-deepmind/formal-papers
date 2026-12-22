@@ -66,6 +66,11 @@ W. Chen (2015, Lemma 2.2 and Corollary 2.14).
 - `Int.isCompatible_id`, `DualNumber.isUnit_one_add_C_eps_mul_X_iff`,
   `DualNumber.isCompatible_negEpsAlgHom`, `Prod.not_isCompatible_swap_int`,
   `Prod.not_isReduced_oreExtension_swap_int`, `Prod.not_isTwoPrimal_oreExtension_swap_int`.
+
+## References
+
+* Arash Javan, Ahmad Moussavi, Peter Danchev, *Generalizing Semi-$n$-Potent Rings*,
+  arXiv:2501.14632 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,13 +91,13 @@ class IsCompatible (R : Type*) [Mul R] [Zero R] (α : R → R) : Prop where
 /-- Definitional characterization of `Ring.IsCompatible`. -/
 theorem isCompatible_def {R : Type*} [Mul R] [Zero R] (α : R → R) :
     IsCompatible R α ↔ ∀ ⦃a b : R⦄, a * b = 0 ↔ a * α b = 0 :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.mul_map_eq_zero_iff, fun h ↦ ⟨h⟩⟩
 
 /-- Characterization of `Ring.IsCompatible R α`: `a * b = 0 ↔ a * α b = 0` for all `a, b : R`. -/
 @[grind =]
 theorem isCompatible_iff {R : Type*} [Mul R] [Zero R] {α : R → R} :
     IsCompatible R α ↔ ∀ ⦃a b : R⦄, a * b = 0 ↔ a * α b = 0 :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.mul_map_eq_zero_iff, fun h ↦ ⟨h⟩⟩
 
 /-- Every magma with zero is compatible with the identity map `id`. -/
 instance IsCompatible.id {R : Type*} [Mul R] [Zero R] : IsCompatible R id :=
@@ -385,9 +390,9 @@ private def twistedPrimeEscapeSeq {Q : Ideal (OreExtension σ 0)}
   | 0 => ⟨[(0, a)], by simpa using ha⟩
   | n + 1 =>
       let cur := twistedPrimeEscapeSeq hstep a ha n
-      let b := (cur.1.map fun p ↦ (σ : R → R)^[p.1] p.2).prod
-      let rk := Classical.choose (hstep b cur.2)
-      let L' := cur.1 ++ (0, rk.1) :: cur.1.map fun p ↦ (rk.2 + p.1, p.2)
+      let b := (cur.val.map fun p ↦ (σ : R → R)^[p.1] p.2).prod
+      let rk := Classical.choose (hstep b cur.property)
+      let L' := cur.val ++ (0, rk.1) :: cur.val.map fun p ↦ (rk.2 + p.1, p.2)
       ⟨L', by
         have hprod : (L'.map fun p ↦ (σ : R → R)^[p.1] p.2).prod =
             b * rk.1 * (σ : R → R)^[rk.2] b := by
@@ -396,7 +401,7 @@ private def twistedPrimeEscapeSeq {Q : Ideal (OreExtension σ 0)}
             list_prod_map_iterate_shift, mul_assoc]
           rfl
         rw [hprod]
-        exact Classical.choose_spec (hstep b cur.2)⟩
+        exact Classical.choose_spec (hstep b cur.property)⟩
 
 variable [Ring.IsCompatible R (σ : R →+* R)]
 
@@ -419,21 +424,21 @@ theorem C_mem_primeRadical_of_mem_primeRadical {a : R} (ha : a ∈ Ring.primeRad
     exact Q.sum_mem fun i _ ↦
       @Ideal.mul_mem_right _ _ (X ^ i) _ Q hQ.toIsTwoSided (hall (coeff h i, i))
   let seq := twistedPrimeEscapeSeq hstep a haQ
-  let f : ℕ → R := fun n ↦ ((seq n).1.map Prod.snd).prod
+  let f : ℕ → R := fun n ↦ ((seq n).val.map Prod.snd).prod
   have hf0 : f 0 = a := by simp [f, seq, twistedPrimeEscapeSeq]
   have hfM : Ring.IsMSequence f := by
     intro n
     let cur := seq n
-    let b := (cur.1.map fun p ↦ (σ : R → R)^[p.1] p.2).prod
-    refine ⟨(Classical.choose (hstep b cur.2)).1, ?_⟩
+    let b := (cur.val.map fun p ↦ (σ : R → R)^[p.1] p.2).prod
+    refine ⟨(Classical.choose (hstep b cur.property)).1, ?_⟩
     simp only [f, seq, twistedPrimeEscapeSeq, List.map_append, List.prod_append, List.map_cons,
       List.prod_cons, List.map_map, Function.comp_def, mul_assoc]
   obtain ⟨n, hn⟩ :=
     (Ring.mem_primeRadical_iff_isStronglyNilpotent.mp ha) f hf0 hfM
-  have hb0 : ((seq n).1.map fun p ↦ (σ : R → R)^[p.1] p.2).prod = 0 :=
+  have hb0 : ((seq n).val.map fun p ↦ (σ : R → R)^[p.1] p.2).prod = 0 :=
     (Ring.IsCompatible.list_prod_map_iterate_eq_zero_iff (R := R) (α := (σ : R →+* R))
-      (seq n).1).mpr hn
-  exact (seq n).2 (by rw [hb0, map_zero]; exact Q.zero_mem)
+      (seq n).val).mpr hn
+  exact (seq n).property (by rw [hb0, map_zero]; exact Q.zero_mem)
 
 /-- Any skew polynomial whose coefficients all belong to `Ring.primeRadical R` belongs to
 `Ring.primeRadical (OreExtension σ 0)` when `R` is `σ`-compatible. -/

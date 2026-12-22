@@ -53,6 +53,12 @@ real unit-interval sharpness and sumset witnesses
   `TauCeti.interior_sub_ofReal_Icc_zero_one_eq_empty`
 * `TauCeti.ofReal_Icc_zero_one_add_self`,
   `TauCeti.interior_add_ofReal_Icc_zero_one_eq_empty`
+
+## References
+
+* Ljiljana Arambašić, Alexander Guterman, Bojan Kuzma, Rajna Rajić, Svetlana Zhilina, *What does
+  Birkhoff-James orthogonality know about the norm?*, arXiv:2109.09414 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -352,8 +358,8 @@ private lemma fourSideHomotopy_ne_center {n : ℕ} (γ : Path (0 : ℂ) (n : ℂ
   have hα_im : α.im = (n : ℝ) / 2 := by simp [α]
   change fourSideHomotopy γ p = α at hEq
   let u : ℝ := projIcc 0 1 zero_le_one p.1
-  have hu₀ : 0 ≤ u := (projIcc 0 1 zero_le_one p.1).2.1
-  have hu₁ : u ≤ 1 := (projIcc 0 1 zero_le_one p.1).2.2
+  have hu₀ : 0 ≤ u := (projIcc 0 1 zero_le_one p.1).property.1
+  have hu₁ : u ≤ 1 := (projIcc 0 1 zero_le_one p.1).property.2
   have h1u : 0 ≤ 1 - u := sub_nonneg.mpr hu₁
   by_cases ht1 : p.2 ≤ 1
   · have him := congrArg Complex.im hEq

@@ -45,6 +45,12 @@ local consistency on normed and Banach spaces.
   `NumericalAnalysis.norm_localTruncationDefect_rkcStageIter_le`: uniform-in-`s` stage ball
   radius bound, `O(h²)` Euler comparison, local closed-ball flow invariance, and `O(h²)` local
   truncation defect relative to the exact autonomous ODE flow.
+
+## References
+
+* Giacomo Rosilho de Souza, Marcus J. Grote, Simone Pezzuto, Rolf Krause, *Explicit stabilized
+  multirate methods for the monodomain model in cardiac electrophysiology*, arXiv:2401.01745
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

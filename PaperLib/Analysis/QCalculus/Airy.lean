@@ -47,6 +47,11 @@ All results are proved under standard Lean axioms.
   `PaperLib.QCalculus.hasDerivAt_ramanujanAq_zero`, `PaperLib.QCalculus.ramanujanAq_shift_relation`,
   `PaperLib.QCalculus.qDeriv_ramanujanAq`, `PaperLib.QCalculus.qDerivInv_ramanujanAq`,
   `PaperLib.QCalculus.ramanujanAq_qDiffEq`, `PaperLib.QCalculus.isQDiffSolutionI_ramanujanAq`.
+
+## References
+
+* G. E. Heragy, Z. S. I. Mansour, K. M. Oraby, *Indefinite $q$-integrals from a method using
+  $q$-Ricatti equations*, arXiv:2203.01739 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,20 +66,13 @@ section Helpers
 
 /-- Nonvanishing $(a; q)_n \ne 0$ for `‖a‖ < 1` and `‖q‖ < 1` in any normed field `𝕜`. -/
 theorem qPochhammer_ne_zero_of_norm_lt_one {𝕜 : Type*} [NormedField 𝕜] {a q : 𝕜}
-    (ha : ‖a‖ < 1) (hq : ‖q‖ < 1) (n : ℕ) : TauCeti.qPochhammer a q n ≠ 0 := by
-  rw [TauCeti.qPochhammer_ne_zero_iff]
-  intro k _ h
-  have hlt : ‖a * q ^ k‖ < 1 := by
-    rw [norm_mul, norm_pow]
-    exact (mul_le_of_le_one_right (norm_nonneg a)
-      (pow_le_one₀ (norm_nonneg q) hq.le)).trans_lt ha
-  rw [h, norm_one] at hlt
-  exact lt_irrefl 1 hlt
+    (ha : ‖a‖ < 1) (hq : ‖q‖ < 1) (n : ℕ) : TauCeti.qPochhammer a q n ≠ 0 :=
+  TauCeti.qPochhammer_ne_zero_of_norm_lt_one ha hq.le n
 
 /-- Nonvanishing $(-q; q)_n \ne 0$ for `‖q‖ < 1` in any normed field `𝕜`. -/
 theorem qPochhammer_neg_self_ne_zero_of_norm_lt_one {𝕜 : Type*} [NormedField 𝕜] {q : 𝕜}
     (hq : ‖q‖ < 1) (n : ℕ) : TauCeti.qPochhammer (-q) q n ≠ 0 :=
-  qPochhammer_ne_zero_of_norm_lt_one (by simpa using hq) hq n
+  TauCeti.qPochhammer_ne_zero_of_norm_lt_one (by simpa using hq) hq.le n
 
 private theorem norm_inv_qPochhammer_le {𝕜 : Type*} [NormedField 𝕜] [CompleteSpace 𝕜]
     {a q : 𝕜} (ha : ‖a‖ < 1) (hq : ‖q‖ < 1) (n : ℕ) :
@@ -83,7 +81,8 @@ private theorem norm_inv_qPochhammer_le {𝕜 : Type*} [NormedField 𝕜] [Compl
   have hinf : TauCeti.qPochhammerInf a q ≠ 0 :=
     TauCeti.qPochhammerInf_ne_zero_of_norm_lt_one hq ha
   have hfac := TauCeti.qPochhammerInf_eq_qPochhammer_mul hq a n
-  have hne : TauCeti.qPochhammer a q n ≠ 0 := qPochhammer_ne_zero_of_norm_lt_one ha hq n
+  have hne : TauCeti.qPochhammer a q n ≠ 0 :=
+    TauCeti.qPochhammer_ne_zero_of_norm_lt_one ha hq.le n
   have hinv : (TauCeti.qPochhammer a q n)⁻¹ =
       TauCeti.qPochhammerInf (a * q ^ n) q / TauCeti.qPochhammerInf a q := by
     rw [eq_div_iff hinf, hfac, inv_mul_cancel_left₀ hne]
@@ -405,10 +404,10 @@ theorem qDeriv_qAiry {q : 𝕜} (hq : ‖q‖ < 1) (x : 𝕜) :
       have hnq2 : ‖-(q ^ 2)‖ < 1 := by
         rw [norm_neg, norm_pow]; exact pow_lt_one₀ (norm_nonneg q) hq two_ne_zero
       have hden1 : TauCeti.qPochhammer (-(q ^ 2)) q m ≠ 0 :=
-        qPochhammer_ne_zero_of_norm_lt_one hnq2 hq m
+        TauCeti.qPochhammer_ne_zero_of_norm_lt_one hnq2 hq.le m
       have hden2 : TauCeti.qPochhammer q q m ≠ 0 :=
         qPochhammer_self_ne_zero_of_norm_lt_one hq m
-      rw [TauCeti.qPochhammer_succ_left (-q) q m, TauCeti.qPochhammer_succ q q m,
+      rw [TauCeti.qPochhammer_succ' (-q) q m, TauCeti.qPochhammer_succ q q m,
         TauCeti.qPochhammer_zero_left, hch, pow_add,
         show 1 - (-q) = 1 + q by ring, show -q * q = -(q ^ 2) by ring,
         show 1 - q * q ^ m = 1 - q ^ (m + 1) by rw [pow_succ'],

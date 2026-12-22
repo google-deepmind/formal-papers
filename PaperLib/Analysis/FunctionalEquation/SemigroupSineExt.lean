@@ -1,9 +1,9 @@
 module
 
 public import Mathlib.Algebra.Field.ZMod
-public import Mathlib.Basic.Complex.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
+public import PaperLib.Analysis.FunctionalEquation.SemigroupCharacter
 
 /-!
 # Semigroup Characters, Additive Maps, and Sine Addition Laws
@@ -30,9 +30,7 @@ taking values in a field or domain `K` (typically `K = ℂ`), without requiring 
    `F (x * y) = F x * G y - F y * G x`.
 4. **General semigroup sine addition and odd sine subtraction laws**:
    complete two-way classifications (`FunctionalEquation.sineAddition_classification` and
-   `FunctionalEquation.odd_sineSubtraction_classification`), abelianness of nonzero solutions, and
-   sharpness witnesses showing that zero characters cannot be ruled out in general semigroups
-   (`FunctionalEquation.odd_sineSubtraction_zero_char_witness`).
+   `FunctionalEquation.odd_sineSubtraction_classification`) and abelianness of nonzero solutions.
 
 ## Main declarations
 
@@ -51,11 +49,15 @@ taking values in a field or domain `K` (typically `K = ℂ`), without requiring 
   `FunctionalEquation.not_linearIndependent_pair_of_apply_mul_eq_sub`
 - `FunctionalEquation.sineAddition_classification`, `FunctionalEquation.sineAddition_abelian`,
   `FunctionalEquation.odd_sineSubtraction_classification`,
-  `FunctionalEquation.odd_sineSubtraction_abelian`,
-  `FunctionalEquation.odd_sineSubtraction_zero_char_witness`
+  `FunctionalEquation.odd_sineSubtraction_abelian`
+
+## References
+
+* Youssef Aserrar, Elhoucien Elqorachi, *Kannappan-Wilson and Van Vleck-Wilson functional
+  equations on semigroups*, arXiv:2405.03835 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace MulHom
 
@@ -72,56 +74,8 @@ variable {S L : Type*} [Mul S] [CommRing L] [IsDomain L]
 multiplicative homomorphisms `S →ₙ* L` into an integral domain `L` is `L`-linearly independent
 inside `S → L`. -/
 theorem linearIndepOn_ne_zero :
-    LinearIndepOn L (fun f : S →ₙ* L ↦ (f : S → L)) { f : S →ₙ* L | ∃ x : S, f x ≠ 0 } := by
-  classical
-  rw [linearIndepOn_iff']
-  intro s g hs hgsum i his
-  induction s using Finset.induction_on generalizing g i with
-  | empty => simp at his
-  | @insert a s has ih =>
-    have ha_ne : ∃ x : S, a x ≠ 0 := hs (Finset.mem_insert_self a s)
-    have hs_ne : ↑s ⊆ { f : S →ₙ* L | ∃ x : S, f x ≠ 0 } :=
-      fun _ hf ↦ hs (Finset.mem_insert_of_mem hf)
-    have h1 (j : S →ₙ* L) (hjs : j ∈ s) : (g j • (j : S → L)) = g j • (a : S → L) := by
-      ext x
-      rw [← sub_eq_zero]
-      refine ih (fun k ↦ g k * k x - g k * a x) hs_ne ?_ j hjs
-      ext y
-      calc
-        (∑ k ∈ s, (g k * k x - g k * a x) • (k : S → L)) y
-            = (∑ k ∈ s, g k * k x * k y) - ∑ k ∈ s, g k * a x * k y := by
-                simp [sub_mul, Finset.sum_sub_distrib]
-        _ = (∑ k ∈ insert a s, g k * k x * k y) -
-              ∑ k ∈ insert a s, g k * a x * k y := by
-                simp [Finset.sum_insert has]
-        _ = (∑ k ∈ insert a s, g k * (k x * k y)) -
-              ∑ k ∈ insert a s, a x * (g k * k y) := by
-                congrm ∑ k ∈ insert a s, ?_ - ∑ k ∈ insert a s, ?_
-                · rw [mul_assoc]
-                · rw [mul_assoc, mul_left_comm]
-        _ = (∑ k ∈ insert a s, g k • (k : S → L)) (x * y) -
-              a x * (∑ k ∈ insert a s, g k • (k : S → L)) y := by
-                simp [Finset.mul_sum]
-        _ = 0 := by rw [hgsum]; simp
-    have hgj : ∀ j ∈ s, g j = 0 := fun j hjs ↦ by
-      have hne : ∃ y : S, j y ≠ a y := by
-        by_contra! hja
-        exact has (MulHom.ext hja ▸ hjs)
-      obtain ⟨y, hy⟩ := hne
-      have heq := congrFun (h1 j hjs) y
-      simp only [Pi.smul_apply, smul_eq_mul] at heq
-      have hmul : g j * (j y - a y) = 0 := by rw [mul_sub, sub_eq_zero]; exact heq
-      exact (mul_eq_zero.mp hmul).resolve_right (sub_ne_zero.mpr hy)
-    have hga : g a = 0 := by
-      obtain ⟨x₀, hx₀⟩ := ha_ne
-      have hsum' := congrFun hgsum x₀
-      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hsum'
-      rw [Finset.sum_insert has, Finset.sum_eq_zero (fun j hjs ↦ by simp [hgj j hjs]),
-        add_zero] at hsum'
-      exact (mul_eq_zero.mp hsum').resolve_right hx₀
-    rcases Finset.mem_insert.mp his with rfl | hmem
-    · exact hga
-    · exact hgj i hmem
+    LinearIndepOn L (fun f : S →ₙ* L ↦ (f : S → L)) { f : S →ₙ* L | ∃ x : S, f x ≠ 0 } :=
+  linearIndependent_of_ne_zero Subtype.val_injective fun f ↦ Function.ne_iff.mpr f.property
 
 /-- Over an integral domain `L`, two `L`-weighted sums over a finite set `s` of nonzero
 multiplicative homomorphisms `S →ₙ* L` agree pointwise if and only if their coefficients agree on
@@ -151,24 +105,10 @@ theorem sum_smul_apply_eq_zero_iff {s : Finset (S →ₙ* L)} {c : (S →ₙ* L)
 `∀ x, a * χ₁ x + b * χ₂ x = 0` if and only if `a = 0` and `b = 0`. -/
 theorem smul_add_smul_eq_zero_iff {χ₁ χ₂ : S →ₙ* L} (hne : χ₁ ≠ χ₂)
     (h₁ : ∃ x, χ₁ x ≠ 0) (h₂ : ∃ x, χ₂ x ≠ 0) {a b : L} :
-    (∀ x, a * χ₁ x + b * χ₂ x = 0) ↔ a = 0 ∧ b = 0 := by
-  classical
-  refine ⟨fun h ↦ ?_, fun ⟨ha, hb⟩ x ↦ by simp [ha, hb]⟩
-  let c : (S →ₙ* L) → L := fun f ↦ if f = χ₁ then a else if f = χ₂ then b else 0
-  have hmem : ∀ f ∈ ({χ₁, χ₂} : Finset (S →ₙ* L)), ∃ x, f x ≠ 0 := by
-    intro f hf
-    rcases Finset.mem_insert.mp hf with rfl | hf2
-    · exact h₁
-    · rw [Finset.mem_singleton] at hf2
-      exact hf2 ▸ h₂
-  have hsum := (sum_smul_apply_eq_zero_iff (S := S) (L := L) (s := {χ₁, χ₂}) (c := c) hmem).mp
-    fun x ↦ by
-      rw [Finset.sum_pair hne]
-      simpa [c, hne, hne.symm] using h x
-  have ha0 := hsum χ₁ (Finset.mem_insert_self _ _)
-  have hb0 := hsum χ₂ (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
-  simp only [c, ↓reduceIte, hne.symm] at ha0 hb0
-  exact ⟨ha0, hb0⟩
+    (∀ x, a * χ₁ x + b * χ₂ x = 0) ↔ a = 0 ∧ b = 0 :=
+  ⟨fun h ↦ MulHom.eq_zero_of_add_mul_eq_zero (Function.ne_iff.mpr h₁) (Function.ne_iff.mpr h₂)
+      hne h,
+    fun ⟨ha, hb⟩ x ↦ by simp [ha, hb]⟩
 
 /-- Two distinct nonzero multiplicative homomorphisms `χ₁, χ₂ : S →ₙ* L` into a domain `L` satisfy
 `∀ x, a₁ * χ₁ x + b₁ * χ₂ x = a₂ * χ₁ x + b₂ * χ₂ x` if and only if `a₁ = a₂` and `b₁ = b₂`. -/
@@ -220,8 +160,8 @@ namespace FunctionalEquation
 section Predicates
 
 /-- A function `f : S → K` is **multiplicative** if `f (x * y) = f x * f y` for all `x, y : S`. -/
-def IsMultiplicative {S K : Type*} [Mul S] [Mul K] (f : S → K) : Prop :=
-  ∀ x y : S, f (x * y) = f x * f y
+@[expose] def IsMultiplicative {S K : Type*} [Mul S] [Mul K] (f : S → K) : Prop :=
+  Semigroup.IsMultiplicative f
 
 /-- Definitional unfolding of `FunctionalEquation.IsMultiplicative`. -/
 theorem isMultiplicative_def {S K : Type*} [Mul S] [Mul K] (f : S → K) :
@@ -235,10 +175,9 @@ theorem isMultiplicative_iff {S K : Type*} [Mul S] [Mul K] (f : S → K) :
   Iff.rfl
 
 /-- Bundles a multiplicative function `f : S → K` as a `MulHom` (`S →ₙ* K`). -/
-def IsMultiplicative.toMulHom {S K : Type*} [Mul S] [Mul K] {f : S → K}
-    (hf : IsMultiplicative f) : S →ₙ* K where
-  toFun := f
-  map_mul' := hf
+@[expose] def IsMultiplicative.toMulHom {S K : Type*} [Mul S] [Mul K] {f : S → K}
+    (hf : IsMultiplicative f) : S →ₙ* K :=
+  Semigroup.IsMultiplicative.toMulHom hf
 
 @[simp, grind =]
 theorem IsMultiplicative.toMulHom_apply {S K : Type*} [Mul S] [Mul K] {f : S → K}
@@ -248,27 +187,27 @@ theorem IsMultiplicative.toMulHom_apply {S K : Type*} [Mul S] [Mul K] {f : S →
 /-- Any `χ : S →ₙ* K` is multiplicative in the sense of `FunctionalEquation.IsMultiplicative`. -/
 theorem isMultiplicative_mulHom {S K : Type*} [Mul S] [Mul K] (χ : S →ₙ* K) :
     IsMultiplicative χ :=
-  fun x y ↦ map_mul χ x y
+  Semigroup.isMultiplicative_mulHom χ
 
 /-- The zero function is multiplicative when `0 * 0 = 0`. -/
 theorem isMultiplicative_zero {S K : Type*} [Mul S] [MulZeroClass K] :
     IsMultiplicative (fun _ : S ↦ (0 : K)) :=
-  fun _ _ ↦ (zero_mul 0).symm
+  Semigroup.isMultiplicative_zero S K
 
 /-- The constant function `1` is multiplicative when `1 * 1 = 1`. -/
 theorem isMultiplicative_one {S K : Type*} [Mul S] [MulOneClass K] :
     IsMultiplicative (fun _ : S ↦ (1 : K)) :=
-  fun _ _ ↦ (one_mul 1).symm
+  Semigroup.isMultiplicative_one S K
 
 /-- Precomposing a multiplicative map with a magma homomorphism yields a multiplicative map. -/
 theorem IsMultiplicative.comp_mulHom {S T K : Type*} [Mul S] [Mul T] [Mul K]
     {f : T → K} (hf : IsMultiplicative f) (σ : S →ₙ* T) :
     IsMultiplicative (fun x ↦ f (σ x)) :=
-  fun x y ↦ by dsimp only; rw [map_mul, hf]
+  Semigroup.IsMultiplicative.comp_mulHom hf σ
 
 /-- A function `f : S → K` is **additive** if `f (x * y) = f x + f y` for all `x, y : S`. -/
-def IsAdditive {S K : Type*} [Mul S] [Add K] (f : S → K) : Prop :=
-  ∀ x y : S, f (x * y) = f x + f y
+@[expose] def IsAdditive {S K : Type*} [Mul S] [Add K] (f : S → K) : Prop :=
+  Semigroup.IsAdditive f
 
 /-- Definitional unfolding of `FunctionalEquation.IsAdditive`. -/
 theorem isAdditive_def {S K : Type*} [Mul S] [Add K] (f : S → K) :
@@ -284,7 +223,7 @@ theorem isAdditive_iff {S K : Type*} [Mul S] [Add K] (f : S → K) :
 /-- The identically zero function is additive. -/
 theorem isAdditive_zero {S K : Type*} [Mul S] [AddZeroClass K] :
     IsAdditive (fun _ : S ↦ (0 : K)) :=
-  fun _ _ ↦ (zero_add 0).symm
+  Semigroup.isAdditive_zero
 
 /-- Scalar multiples of additive maps are additive. -/
 theorem IsAdditive.smul {S K : Type*} [Mul S] [NonUnitalNonAssocSemiring K]
@@ -295,11 +234,11 @@ theorem IsAdditive.smul {S K : Type*} [Mul S] [NonUnitalNonAssocSemiring K]
 theorem IsAdditive.comp_mulHom {S T K : Type*} [Mul S] [Mul T] [Add K]
     {f : T → K} (hf : IsAdditive f) (σ : S →ₙ* T) :
     IsAdditive (fun x ↦ f (σ x)) :=
-  fun x y ↦ by dsimp only; rw [map_mul, hf]
+  Semigroup.IsAdditive.comp_mulHom hf σ
 
 /-- A function `f : S → K` is **central** if `f (x * y) = f (y * x)` for all `x, y : S`. -/
-def IsCentral {S K : Type*} [Mul S] (f : S → K) : Prop :=
-  ∀ x y : S, f (x * y) = f (y * x)
+@[expose] def IsCentral {S K : Type*} [Mul S] (f : S → K) : Prop :=
+  Semigroup.IsCentral f
 
 /-- Definitional unfolding of `FunctionalEquation.IsCentral`. -/
 theorem isCentral_def {S K : Type*} [Mul S] (f : S → K) :
@@ -314,37 +253,37 @@ theorem isCentral_iff {S K : Type*} [Mul S] (f : S → K) :
 
 /-- Constant functions are central. -/
 theorem isCentral_const {S K : Type*} [Mul S] (c : K) : IsCentral (fun _ : S ↦ c) :=
-  fun _ _ ↦ rfl
+  Semigroup.isCentral_const c
 
 /-- Multiplicative functions into a commutative magma are central. -/
 theorem IsCentral.of_isMultiplicative {S K : Type*} [Mul S] [CommMagma K]
     {f : S → K} (hf : IsMultiplicative f) : IsCentral f :=
-  fun x y ↦ by rw [hf, hf, mul_comm]
+  Semigroup.IsMultiplicative.isCentral hf
 
 /-- Additive functions into an additive commutative magma are central. -/
 theorem IsCentral.of_isAdditive {S K : Type*} [Mul S] [AddCommMagma K]
     {f : S → K} (hf : IsAdditive f) : IsCentral f :=
-  fun x y ↦ by rw [hf, hf, add_comm]
+  Semigroup.IsAdditive.isCentral hf
 
 /-- Sums of central functions are central. -/
 theorem IsCentral.add {S K : Type*} [Mul S] [Add K] {f g : S → K}
     (hf : IsCentral f) (hg : IsCentral g) : IsCentral (fun x ↦ f x + g x) :=
-  fun x y ↦ by dsimp only; rw [hf, hg]
+  Semigroup.IsCentral.add hf hg
 
 /-- Scalar multiples of central functions are central. -/
 theorem IsCentral.smul {α S K : Type*} [Mul S] [SMul α K] {f : S → K}
     (hf : IsCentral f) (c : α) : IsCentral (fun x ↦ c • f x) :=
-  fun x y ↦ by dsimp only; rw [hf]
+  Semigroup.IsCentral.smul c hf
 
 /-- Precomposing a central map with a magma homomorphism yields a central map. -/
 theorem IsCentral.comp_mulHom {S T K : Type*} [Mul S] [Mul T] {f : T → K}
     (hf : IsCentral f) (σ : S →ₙ* T) : IsCentral (fun x ↦ f (σ x)) :=
-  fun x y ↦ by dsimp only; rw [map_mul, map_mul, hf]
+  Semigroup.IsCentral.comp_mulHom hf σ
 
 /-- A function `f : S → K` is **abelian** if it is central and satisfies Kannappan's condition
 `f (x * y * z) = f (x * z * y)` for all `x, y, z : S`. -/
-def IsAbelian {S K : Type*} [Mul S] (f : S → K) : Prop :=
-  IsCentral f ∧ ∀ x y z : S, f (x * y * z) = f (x * z * y)
+@[expose] def IsAbelian {S K : Type*} [Mul S] (f : S → K) : Prop :=
+  Semigroup.IsAbelian f
 
 /-- Definitional unfolding of `FunctionalEquation.IsAbelian`. -/
 theorem isAbelian_def {S K : Type*} [Mul S] (f : S → K) :
@@ -359,42 +298,42 @@ theorem isAbelian_iff {S K : Type*} [Mul S] (f : S → K) :
 
 /-- Constant functions are abelian. -/
 theorem isAbelian_const {S K : Type*} [Mul S] (c : K) : IsAbelian (fun _ : S ↦ c) :=
-  ⟨isCentral_const c, fun _ _ _ ↦ rfl⟩
+  Semigroup.isAbelian_const c
 
 /-- Multiplicative functions into a commutative semigroup are abelian. -/
 theorem IsAbelian.of_isMultiplicative {S K : Type*} [Mul S] [CommSemigroup K]
     {f : S → K} (hf : IsMultiplicative f) : IsAbelian f :=
-  ⟨IsCentral.of_isMultiplicative hf, fun x y z ↦ by rw [hf, hf, hf, hf]; ac_rfl⟩
+  Semigroup.IsMultiplicative.isAbelian hf
 
 /-- Additive functions into an additive commutative semigroup are abelian. -/
 theorem IsAbelian.of_isAdditive {S K : Type*} [Mul S] [AddCommSemigroup K]
     {f : S → K} (hf : IsAdditive f) : IsAbelian f :=
-  ⟨IsCentral.of_isAdditive hf, fun x y z ↦ by rw [hf, hf, hf, hf]; ac_rfl⟩
+  Semigroup.IsAdditive.isAbelian hf
 
 /-- Sums of abelian functions are abelian. -/
 theorem IsAbelian.add {S K : Type*} [Mul S] [Add K] {f g : S → K}
     (hf : IsAbelian f) (hg : IsAbelian g) : IsAbelian (fun x ↦ f x + g x) :=
-  ⟨hf.1.add hg.1, fun x y z ↦ by dsimp only; rw [hf.2, hg.2]⟩
+  Semigroup.IsAbelian.add hf hg
 
 /-- Differences of abelian functions are abelian. -/
 theorem IsAbelian.sub {S K : Type*} [Mul S] [Sub K] {f g : S → K}
     (hf : IsAbelian f) (hg : IsAbelian g) : IsAbelian (fun x ↦ f x - g x) :=
-  ⟨fun x y ↦ by dsimp only; rw [hf.1, hg.1], fun x y z ↦ by dsimp only; rw [hf.2, hg.2]⟩
+  Semigroup.IsAbelian.sub hf hg
 
 /-- Negatives of abelian functions are abelian. -/
 theorem IsAbelian.neg {S K : Type*} [Mul S] [Neg K] {f : S → K}
     (hf : IsAbelian f) : IsAbelian (fun x ↦ -f x) :=
-  ⟨fun x y ↦ by dsimp only; rw [hf.1], fun x y z ↦ by dsimp only; rw [hf.2]⟩
+  Semigroup.IsAbelian.neg hf
 
 /-- Scalar multiples of abelian functions are abelian. -/
 theorem IsAbelian.smul {α S K : Type*} [Mul S] [SMul α K] {f : S → K}
     (hf : IsAbelian f) (c : α) : IsAbelian (fun x ↦ c • f x) :=
-  ⟨hf.1.smul c, fun x y z ↦ by dsimp only; rw [hf.2]⟩
+  Semigroup.IsAbelian.smul c hf
 
 /-- Precomposing an abelian map with a magma homomorphism yields an abelian map. -/
 theorem IsAbelian.comp_mulHom {S T K : Type*} [Mul S] [Mul T] {f : T → K}
     (hf : IsAbelian f) (σ : S →ₙ* T) : IsAbelian (fun x ↦ f (σ x)) :=
-  ⟨hf.1.comp_mulHom σ, fun x y z ↦ by simp only [map_mul]; exact hf.2 _ _ _⟩
+  Semigroup.IsAbelian.comp_mulHom hf σ
 
 /-- Pointwise post-composition preserves abelianness. -/
 theorem IsAbelian.comp {S K L : Type*} [Mul S] {f : S → K} (hf : IsAbelian f) (h : K → L) :
@@ -403,8 +342,8 @@ theorem IsAbelian.comp {S K L : Type*} [Mul S] {f : S → K} (hf : IsAbelian f) 
 
 /-- A pair `(φ, χ)` satisfies the **special sine addition law** if
 `φ (x * y) = φ x * χ y + φ y * χ x` for all `x, y : S`. -/
-def IsSpecialSineAddition {S K : Type*} [Mul S] [Add K] [Mul K] (φ χ : S → K) : Prop :=
-  ∀ x y : S, φ (x * y) = φ x * χ y + φ y * χ x
+@[expose] def IsSpecialSineAddition {S K : Type*} [Mul S] [Add K] [Mul K] (φ χ : S → K) : Prop :=
+  Semigroup.IsSineAddition φ χ
 
 /-- Definitional unfolding of `FunctionalEquation.IsSpecialSineAddition`. -/
 theorem isSpecialSineAddition_def {S K : Type*} [Mul S] [Add K] [Mul K] (φ χ : S → K) :
@@ -435,8 +374,9 @@ theorem IsSpecialSineAddition.isAbelian {S K : Type*} [Semigroup S] [CommSemirin
 
 /-- The **even part** of `f : S → K` relative to `σ : S → S`, defined by
 `(f x + f (σ x)) / 2`. -/
-def evenPart {S K : Type*} [Add K] [Div K] [OfNat K 2] (f : S → K) (σ : S → S) (x : S) : K :=
-  (f x + f (σ x)) / 2
+@[expose] def evenPart {S K : Type*} [Add K] [Div K] [OfNat K 2] (f : S → K) (σ : S → S)
+    (x : S) : K :=
+  Semigroup.involutionEvenPart σ f x
 
 /-- Definitional unfolding of `FunctionalEquation.evenPart`. -/
 theorem evenPart_def {S K : Type*} [Add K] [Div K] [OfNat K 2] (f : S → K) (σ : S → S) :
@@ -451,8 +391,9 @@ theorem evenPart_apply {S K : Type*} [Add K] [Div K] [OfNat K 2] (f : S → K) (
 
 /-- The **odd part** of `f : S → K` relative to `σ : S → S`, defined by
 `(f x - f (σ x)) / 2`. -/
-def oddPart {S K : Type*} [Sub K] [Div K] [OfNat K 2] (f : S → K) (σ : S → S) (x : S) : K :=
-  (f x - f (σ x)) / 2
+@[expose] def oddPart {S K : Type*} [Sub K] [Div K] [OfNat K 2] (f : S → K) (σ : S → S)
+    (x : S) : K :=
+  Semigroup.involutionOddPart σ f x
 
 /-- Definitional unfolding of `FunctionalEquation.oddPart`. -/
 theorem oddPart_def {S K : Type*} [Sub K] [Div K] [OfNat K 2] (f : S → K) (σ : S → S) :
@@ -467,30 +408,28 @@ theorem oddPart_apply {S K : Type*} [Sub K] [Div K] [OfNat K 2] (f : S → K) (�
 
 /-- Reconstruction of `f` from its even and odd parts: `evenPart f σ x + oddPart f σ x = f x`. -/
 theorem evenPart_add_oddPart {S K : Type*} [Field K] (h2 : (2 : K) ≠ 0) (f : S → K) (σ : S → S)
-    (x : S) : evenPart f σ x + oddPart f σ x = f x := by
-  simp only [evenPart_apply, oddPart_apply]
-  field_simp [h2]
-  ring
+    (x : S) : evenPart f σ x + oddPart f σ x = f x :=
+  haveI : NeZero (2 : K) := ⟨h2⟩
+  Semigroup.involutionEvenPart_add_involutionOddPart σ f x
 
 /-- Involution evaluation from even and odd parts:
 `evenPart f σ x - oddPart f σ x = f (σ x)`. -/
 theorem evenPart_sub_oddPart {S K : Type*} [Field K] (h2 : (2 : K) ≠ 0) (f : S → K) (σ : S → S)
-    (x : S) : evenPart f σ x - oddPart f σ x = f (σ x) := by
-  simp only [evenPart_apply, oddPart_apply]
-  field_simp [h2]
-  ring
+    (x : S) : evenPart f σ x - oddPart f σ x = f (σ x) :=
+  haveI : NeZero (2 : K) := ⟨h2⟩
+  Semigroup.involutionEvenPart_sub_involutionOddPart σ f x
 
 /-- When `σ` is an involution, `evenPart f σ` is invariant under `σ`. -/
 theorem evenPart_comp_involutive {S K : Type*} [AddCommMonoid K] [Div K] [OfNat K 2]
     (f : S → K) {σ : S → S} (hσ : Function.Involutive σ) (x : S) :
-    evenPart f σ (σ x) = evenPart f σ x := by
-  simp only [evenPart_apply, hσ x, add_comm]
+    evenPart f σ (σ x) = evenPart f σ x :=
+  Semigroup.isInvolutionEven_involutionEvenPart hσ f x
 
 /-- When `σ` is an involution, `oddPart f σ` changes sign under `σ`. -/
 theorem oddPart_comp_involutive {S K : Type*} [DivisionRing K]
     (f : S → K) {σ : S → S} (hσ : Function.Involutive σ) (x : S) :
-    oddPart f σ (σ x) = -oddPart f σ x := by
-  simp only [oddPart_apply, hσ x, ← neg_div, neg_sub]
+    oddPart f σ (σ x) = -oddPart f σ x :=
+  Semigroup.isInvolutionOdd_involutionOddPart hσ f x
 
 /-- If an even function equals an odd function relative to `σ` in a field with `(2 : K) ≠ 0`,
 both functions are identically zero. -/
@@ -514,19 +453,8 @@ section SeparationAndLV
 if `f x * g y + f y * g x = 0` for all `x, y : α`, then `f = 0 ∨ g = 0`. -/
 theorem eq_zero_or_eq_zero_of_mul_add_mul_comm_eq_zero {α K : Type*} [CommRing K] [IsDomain K]
     (h2 : (2 : K) ≠ 0) {f g : α → K} (h : ∀ x y : α, f x * g y + f y * g x = 0) :
-    f = 0 ∨ g = 0 := by
-  by_cases hf : f = 0
-  · exact Or.inl hf
-  · refine Or.inr (funext fun y ↦ ?_)
-    obtain ⟨x₀, hx₀⟩ : ∃ x₀ : α, f x₀ ≠ 0 := Function.ne_iff.mp hf
-    have hdiag : (2 : K) * (f x₀ * g x₀) = 0 := by
-      have := h x₀ x₀
-      simpa [two_mul, mul_assoc] using this
-    have hfx₀gx₀ : f x₀ * g x₀ = 0 := (mul_eq_zero.mp hdiag).resolve_left h2
-    have hgx₀ : g x₀ = 0 := (mul_eq_zero.mp hfx₀gx₀).resolve_left hx₀
-    have hxy := h x₀ y
-    rw [hgx₀, mul_zero, add_zero] at hxy
-    exact (mul_eq_zero.mp hxy).resolve_left hx₀
+    f = 0 ∨ g = 0 :=
+  Semigroup.eq_zero_or_eq_zero_of_mul_add_mul_comm_eq_zero h2 h
 
 /-- Bilinear proportionality lemma: if `f x * v y = g y * u x` for all `x : α`, `y : β` over a
 field `K` and `g ≠ 0`, then `u` is a constant multiple of `f`. -/
@@ -826,7 +754,7 @@ of `FunctionalEquation.odd_sineSubtraction_classification` on general semigroups
 zero semigroup (`Option Bool` with constant product `none`) and the involutive automorphism swapping
 `some true ↔ some false`, `g = (none ↦ 0, some true ↦ 1, some false ↦ -1)` and `k = 0` satisfy
 `g (x * σ y) = g x * k y - g y * k x` only with the identically zero character `χ = 0`. -/
-theorem odd_sineSubtraction_zero_char_witness :
+private theorem odd_sineSubtraction_zero_char_witness :
     ¬ ∀ (S : Type) [Semigroup S] (σ : S →ₙ* S) (g k : S → ℂ),
         Function.Involutive σ → g ≠ 0 → (∀ x, g (σ x) = -g x) →
         (∀ x y : S, g (x * σ y) = g x * k y - g y * k x) →

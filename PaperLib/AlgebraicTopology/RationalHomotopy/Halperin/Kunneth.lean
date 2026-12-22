@@ -106,15 +106,15 @@ private theorem decompose_d_eq {K A : Type*} [Field K] [Ring A] [Algebra K A]
   induction y using DirectSum.Decomposition.inductionOn 𝒜 with
   | zero => simp
   | @homogeneous q a =>
-    have hda : d a.1 ∈ 𝒜 (q + 1) := h.map_mem a.2
+    have hda : d a.val ∈ 𝒜 (q + 1) := h.map_mem a.property
     by_cases hqp : q + 1 = p
     · have hq : q = p - 1 := by omega
       subst hq
       rw [DirectSum.decompose_of_mem_same 𝒜 (by simpa [sub_add_cancel] using hda),
-        DirectSum.decompose_of_mem_same 𝒜 a.2]
+        DirectSum.decompose_of_mem_same 𝒜 a.property]
     · have hq : q ≠ p - 1 := by omega
       rw [DirectSum.decompose_of_mem_ne 𝒜 hda hqp,
-        DirectSum.decompose_of_mem_ne 𝒜 a.2 hq]
+        DirectSum.decompose_of_mem_ne 𝒜 a.property hq]
       simp
   | add u v hu hv =>
     rw [map_add, DirectSum.decompose_add, DirectSum.decompose_add, DirectSum.add_apply,
@@ -125,7 +125,7 @@ private theorem exists_preimage_deg_of_mem_range {K A : Type*} [Field K] [Ring A
     {p : ℤ} {x : A} (hx : x ∈ 𝒜 p) (hr : x ∈ LinearMap.range d) :
     ∃ a ∈ 𝒜 (p - 1), d a = x := by
   obtain ⟨y, hy⟩ := hr
-  refine ⟨(DirectSum.decompose 𝒜 y (p - 1) : A), (DirectSum.decompose 𝒜 y (p - 1)).2, ?_⟩
+  refine ⟨(DirectSum.decompose 𝒜 y (p - 1) : A), (DirectSum.decompose 𝒜 y (p - 1)).property, ?_⟩
   rw [← decompose_d_eq h p y, hy, DirectSum.decompose_of_mem_same 𝒜 hx]
 
 private noncomputable def dgContraction {K A : Type*} [Field K] [Ring A] [Algebra K A]
@@ -135,8 +135,8 @@ private noncomputable def dgContraction {K A : Type*} [Field K] [Ring A] [Algebr
   let B : ∀ p : ℤ, Submodule K (𝒜 p) := fun p ↦ (LinearMap.range d).comap (𝒜 p).subtype
   have hBZ : ∀ p : ℤ, B p ≤ Z p := fun p x hx ↦ by
     obtain ⟨a, ha⟩ := hx
-    change d x.1 = 0
-    have hax : d a = x.1 := ha
+    change d x.val = 0
+    have hax : d a = x.val := ha
     rw [← hax, h.sq_zero]
   let Hsub : ∀ p : ℤ, Submodule K (Z p) :=
     fun p ↦ Classical.choose (Submodule.exists_isCompl ((B p).comap (Z p).subtype))
@@ -144,7 +144,7 @@ private noncomputable def dgContraction {K A : Type*} [Field K] [Ring A] [Algebr
     fun p ↦ Classical.choose_spec (Submodule.exists_isCompl ((B p).comap (Z p).subtype))
   let H : ∀ p : ℤ, Submodule K (𝒜 p) := fun p ↦ (Hsub p).map (Z p).subtype
   have hHZ : ∀ p : ℤ, H p ≤ Z p := fun p ↦ by
-    rintro x ⟨z, _, rfl⟩; exact z.2
+    rintro x ⟨z, _, rfl⟩; exact z.property
   have hBH_inf : ∀ p : ℤ, B p ⊓ H p = ⊥ := fun p ↦ by
     rw [eq_bot_iff]
     rintro x ⟨hxB, ⟨z, hzH, rfl⟩⟩
@@ -160,7 +160,7 @@ private noncomputable def dgContraction {K A : Type*} [Field K] [Ring A] [Algebr
     rw [Submodule.mem_sup] at htop
     obtain ⟨b, hb, u, hu, hbu⟩ := htop
     rw [Submodule.mem_sup]
-    exact ⟨b.1, hb, u.1, ⟨u, hu, rfl⟩, congrArg Subtype.val hbu⟩
+    exact ⟨b.val, hb, u.val, ⟨u, hu, rfl⟩, congrArg Subtype.val hbu⟩
   let C : ∀ p : ℤ, Submodule K (𝒜 p) :=
     fun p ↦ Classical.choose (Submodule.exists_isCompl (Z p))
   have hZC : ∀ p : ℤ, IsCompl (Z p) (C p) :=
@@ -173,20 +173,20 @@ private noncomputable def dgContraction {K A : Type*} [Field K] [Ring A] [Algebr
     fun p ↦ (H p).subtype.comp (Submodule.projectionOnto (H p) (B p ⊔ C p) (hHcompl p))
   let dC : ∀ p : ℤ, C (p - 1) →ₗ[K] B p := fun p ↦
     { toFun := fun c ↦
-        ⟨⟨d c.1.1, by simpa only [sub_add_cancel] using h.map_mem c.1.2⟩,
-          LinearMap.mem_range_self d c.1.1⟩
+        ⟨⟨d c.val.val, by simpa only [sub_add_cancel] using h.map_mem c.val.property⟩,
+          LinearMap.mem_range_self d c.val.val⟩
       map_add' := fun _ _ ↦ by ext; exact map_add d _ _
       map_smul' := fun r _ ↦ by ext; exact map_smul d r _ }
   have hdC_bij : ∀ p : ℤ, Function.Bijective (dC p) := fun p ↦ by
     constructor
     · intro c₁ c₂ hEq
-      have hd0 : d (c₁.1.1 - c₂.1.1) = 0 := by
+      have hd0 : d (c₁.val.val - c₂.val.val) = 0 := by
         rw [map_sub, sub_eq_zero]
-        exact congrArg (fun b : B p ↦ b.1.1) hEq
-      have hmemZ : c₁.1 - c₂.1 ∈ Z (p - 1) := hd0
-      have hmemC : c₁.1 - c₂.1 ∈ C (p - 1) := sub_mem c₁.2 c₂.2
-      have hsub0 : c₁.1 - c₂.1 = 0 := by
-        have hbot : c₁.1 - c₂.1 ∈ (⊥ : Submodule K (𝒜 (p - 1))) :=
+        exact congrArg (fun b : B p ↦ b.val.val) hEq
+      have hmemZ : c₁.val - c₂.val ∈ Z (p - 1) := hd0
+      have hmemC : c₁.val - c₂.val ∈ C (p - 1) := sub_mem c₁.property c₂.property
+      have hsub0 : c₁.val - c₂.val = 0 := by
+        have hbot : c₁.val - c₂.val ∈ (⊥ : Submodule K (𝒜 (p - 1))) :=
           (hZC (p - 1)).disjoint.le_bot ⟨hmemZ, hmemC⟩
         simpa using hbot
       exact Subtype.ext (sub_eq_zero.mp hsub0)
@@ -197,9 +197,9 @@ private noncomputable def dgContraction {K A : Type*} [Field K] [Ring A] [Algebr
       rw [Submodule.mem_sup] at htop
       obtain ⟨z, hzZ, c, hcC, hzc⟩ := htop
       refine ⟨⟨c, hcC⟩, Subtype.ext (Subtype.ext ?_)⟩
-      change d c.1 = x
-      have hdz : d z.1 = 0 := hzZ
-      have ha_eq : z.1 + c.1 = a := congrArg Subtype.val hzc
+      change d c.val = x
+      have hdz : d z.val = 0 := hzZ
+      have ha_eq : z.val + c.val = a := congrArg Subtype.val hzc
       rw [← hda, ← ha_eq, map_add, hdz, zero_add]
   let sdeg : ∀ p : ℤ, 𝒜 p →ₗ[K] 𝒜 (p - 1) := fun p ↦
     (C (p - 1)).subtype.comp
@@ -211,38 +211,39 @@ private noncomputable def dgContraction {K A : Type*} [Field K] [Ring A] [Algebr
   let homotopy : A →ₗ[K] A :=
     (DirectSum.toModule K ℤ A fun p ↦ (𝒜 (p - 1)).subtype.comp (sdeg p)).comp
       (DirectSum.decomposeLinearEquiv 𝒜).toLinearMap
-  have hproj_hom : ∀ (p : ℤ) (a : 𝒜 p), proj a.1 = (πdeg p a).1 := fun p a ↦ by
+  have hproj_hom : ∀ (p : ℤ) (a : 𝒜 p), proj a.val = (πdeg p a).val := fun p a ↦ by
     change DirectSum.toModule K ℤ A (fun q ↦ (𝒜 q).subtype.comp (πdeg q))
-        (DirectSum.decompose 𝒜 a.1) = (πdeg p a).1
+        (DirectSum.decompose 𝒜 a.val) = (πdeg p a).val
     rw [DirectSum.decompose_coe 𝒜 a, ← DirectSum.lof_eq_of K, DirectSum.toModule_lof]
     rfl
-  have hhom_hom : ∀ (p : ℤ) (a : 𝒜 p), homotopy a.1 = (sdeg p a).1 := fun p a ↦ by
+  have hhom_hom : ∀ (p : ℤ) (a : 𝒜 p), homotopy a.val = (sdeg p a).val := fun p a ↦ by
     change DirectSum.toModule K ℤ A (fun q ↦ (𝒜 (q - 1)).subtype.comp (sdeg q))
-        (DirectSum.decompose 𝒜 a.1) = (sdeg p a).1
+        (DirectSum.decompose 𝒜 a.val) = (sdeg p a).val
     rw [DirectSum.decompose_coe 𝒜 a, ← DirectSum.lof_eq_of K, DirectSum.toModule_lof]
     rfl
-  have hd_proj_hom : ∀ (p : ℤ) (a : 𝒜 p), d (proj a.1) = 0 := fun p a ↦ by
+  have hd_proj_hom : ∀ (p : ℤ) (a : 𝒜 p), d (proj a.val) = 0 := fun p a ↦ by
     rw [hproj_hom p a]
-    exact hHZ p (Submodule.projectionOnto (H p) (B p ⊔ C p) (hHcompl p) a).2
-  have hproj_d_hom : ∀ (p : ℤ) (a : 𝒜 p), proj (d a.1) = 0 := fun p a ↦ by
-    have hda : d a.1 ∈ 𝒜 (p + 1) := h.map_mem a.2
-    rw [hproj_hom (p + 1) ⟨d a.1, hda⟩]
-    have hmemB : (⟨d a.1, hda⟩ : 𝒜 (p + 1)) ∈ B (p + 1) := LinearMap.mem_range_self d a.1
-    have hmemBC : (⟨d a.1, hda⟩ : 𝒜 (p + 1)) ∈ B (p + 1) ⊔ C (p + 1) :=
+    exact hHZ p (Submodule.projectionOnto (H p) (B p ⊔ C p) (hHcompl p) a).property
+  have hproj_d_hom : ∀ (p : ℤ) (a : 𝒜 p), proj (d a.val) = 0 := fun p a ↦ by
+    have hda : d a.val ∈ 𝒜 (p + 1) := h.map_mem a.property
+    rw [hproj_hom (p + 1) ⟨d a.val, hda⟩]
+    have hmemB : (⟨d a.val, hda⟩ : 𝒜 (p + 1)) ∈ B (p + 1) := LinearMap.mem_range_self d a.val
+    have hmemBC : (⟨d a.val, hda⟩ : 𝒜 (p + 1)) ∈ B (p + 1) ⊔ C (p + 1) :=
       Submodule.mem_sup_left hmemB
     have hzero := Submodule.projectionOnto_apply_right (hHcompl (p + 1)) ⟨_, hmemBC⟩
     change ((Submodule.projectionOnto (H (p + 1)) (B (p + 1) ⊔ C (p + 1))
-      (hHcompl (p + 1)) ⟨d a.1, hda⟩ : H (p + 1)) : 𝒜 (p + 1)).1 = 0
+      (hHcompl (p + 1)) ⟨d a.val, hda⟩ : H (p + 1)) : 𝒜 (p + 1)).val = 0
     rw [hzero]; rfl
-  have hproj_proj_hom : ∀ (p : ℤ) (a : 𝒜 p), proj (proj a.1) = proj a.1 := fun p a ↦ by
+  have hproj_proj_hom : ∀ (p : ℤ) (a : 𝒜 p), proj (proj a.val) = proj a.val := fun p a ↦ by
     rw [hproj_hom p a, hproj_hom p (πdeg p a)]
     have hmemH : πdeg p a ∈ H p :=
-      (Submodule.projectionOnto (H p) (B p ⊔ C p) (hHcompl p) a).2
+      (Submodule.projectionOnto (H p) (B p ⊔ C p) (hHcompl p) a).property
     have hfix := Submodule.projectionOnto_apply_left (hHcompl p) ⟨πdeg p a, hmemH⟩
-    change ((Submodule.projectionOnto (H p) (B p ⊔ C p) (hHcompl p) (πdeg p a) : H p) : 𝒜 p).1 =
-      (πdeg p a).1
+    change ((Submodule.projectionOnto (H p) (B p ⊔ C p) (hHcompl p) (πdeg p a) : H p) : 𝒜 p).val =
+      (πdeg p a).val
     rw [hfix]
-  have hd_hom_add_hom : ∀ (p : ℤ) (a : 𝒜 p), d (homotopy a.1) + homotopy (d a.1) = a.1 - proj a.1 :=
+  have hd_hom_add_hom : ∀ (p : ℤ) (a : 𝒜 p), d (homotopy a.val) + homotopy (d a.val) =
+      a.val - proj a.val :=
     fun p a ↦ by
       have htop1 : a ∈ Z p ⊔ C p := by rw [(hZC p).codisjoint.eq_top]; trivial
       rw [Submodule.mem_sup] at htop1
@@ -251,8 +252,8 @@ private noncomputable def dgContraction {K A : Type*} [Field K] [Ring A] [Algebr
       obtain ⟨b, hbB, u, huH, rfl⟩ := hzZ
       have ha_eq : a = b + u + c := hzc.symm
       subst ha_eq
-      have hb_d : d b.1 = 0 := hBZ p hbB
-      have hu_d : d u.1 = 0 := hHZ p huH
+      have hb_d : d b.val = 0 := hBZ p hbB
+      have hu_d : d u.val = 0 := hHZ p huH
       have hproj_b : πdeg p b = 0 := by
         have h0 := Submodule.projectionOnto_apply_right (hHcompl p) ⟨b, Submodule.mem_sup_left hbB⟩
         change ((Submodule.projectionOnto (H p) (B p ⊔ C p) (hHcompl p) b : H p) : 𝒜 p) = 0
@@ -266,13 +267,13 @@ private noncomputable def dgContraction {K A : Type*} [Field K] [Ring A] [Algebr
           ⟨c, Submodule.mem_sup_right hcC⟩
         change ((Submodule.projectionOnto (H p) (B p ⊔ C p) (hHcompl p) c : H p) : 𝒜 p) = 0
         rw [h0]; rfl
-      have hs_b : d (sdeg p b).1 = b.1 := by
+      have hs_b : d (sdeg p b).val = b.val := by
         have hpr : Submodule.projectionOnto (B p) (H p ⊔ C p) (hBcompl p) b = ⟨b, hbB⟩ :=
           Submodule.projectionOnto_apply_left (hBcompl p) ⟨b, hbB⟩
         have happly := (LinearEquiv.ofBijective (dC p) (hdC_bij p)).apply_symm_apply ⟨b, hbB⟩
-        have hval := congrArg (fun q : B p ↦ q.1.1) happly
+        have hval := congrArg (fun q : B p ↦ q.val.val) happly
         change d ((LinearEquiv.ofBijective (dC p) (hdC_bij p)).symm
-          (Submodule.projectionOnto (B p) (H p ⊔ C p) (hBcompl p) b)).1.1 = b.1
+          (Submodule.projectionOnto (B p) (H p ⊔ C p) (hBcompl p) b)).val.val = b.val
         rw [hpr]
         exact hval
       have hs_u : sdeg p u = 0 := by
@@ -286,35 +287,35 @@ private noncomputable def dgContraction {K A : Type*} [Field K] [Ring A] [Algebr
         change ((LinearEquiv.ofBijective (dC p) (hdC_bij p)).symm
           (Submodule.projectionOnto (B p) (H p ⊔ C p) (hBcompl p) c) : 𝒜 (p - 1)) = 0
         rw [h0, map_zero]; rfl
-      have hs_dc : homotopy (d c.1) = c.1 := by
-        have hdc_mem : d c.1 ∈ 𝒜 (p + 1) := h.map_mem c.2
-        rw [hhom_hom (p + 1) ⟨d c.1, hdc_mem⟩]
-        have hdcB : (⟨d c.1, hdc_mem⟩ : 𝒜 (p + 1)) ∈ B (p + 1) := LinearMap.mem_range_self d c.1
+      have hs_dc : homotopy (d c.val) = c.val := by
+        have hdc_mem : d c.val ∈ 𝒜 (p + 1) := h.map_mem c.property
+        rw [hhom_hom (p + 1) ⟨d c.val, hdc_mem⟩]
+        have hdcB : (⟨d c.val, hdc_mem⟩ : 𝒜 (p + 1)) ∈ B (p + 1) := LinearMap.mem_range_self d c.val
         have hpr : Submodule.projectionOnto (B (p + 1)) (H (p + 1) ⊔ C (p + 1))
-            (hBcompl (p + 1)) ⟨d c.1, hdc_mem⟩ = ⟨⟨d c.1, hdc_mem⟩, hdcB⟩ :=
+            (hBcompl (p + 1)) ⟨d c.val, hdc_mem⟩ = ⟨⟨d c.val, hdc_mem⟩, hdcB⟩ :=
           Submodule.projectionOnto_apply_left (hBcompl (p + 1)) ⟨_, hdcB⟩
-        have hc' : c.1 ∈ 𝒜 (p + 1 - 1) := by rw [add_sub_cancel_right]; exact c.2
+        have hc' : c.val ∈ 𝒜 (p + 1 - 1) := by rw [add_sub_cancel_right]; exact c.property
         have hcast : ∀ (q : ℤ) (hq : p = q) (x : 𝒜 p), x ∈ C p →
-            (⟨x.1, hq ▸ x.2⟩ : 𝒜 q) ∈ C q := by
+            (⟨x.val, hq ▸ x.property⟩ : 𝒜 q) ∈ C q := by
           rintro q rfl x hx; exact hx
         let c' : C (p + 1 - 1) :=
-          ⟨⟨c.1, hc'⟩, hcast (p + 1 - 1) (add_sub_cancel_right p 1).symm c hcC⟩
-        have harg : (⟨⟨d c.1, hdc_mem⟩, hdcB⟩ : B (p + 1)) = dC (p + 1) c' := by
+          ⟨⟨c.val, hc'⟩, hcast (p + 1 - 1) (add_sub_cancel_right p 1).symm c hcC⟩
+        have harg : (⟨⟨d c.val, hdc_mem⟩, hdcB⟩ : B (p + 1)) = dC (p + 1) c' := by
           ext; rfl
         have hsymm := (LinearEquiv.ofBijective (dC (p + 1)) (hdC_bij (p + 1))).symm_apply_apply c'
-        have hval := congrArg (fun q : C (p + 1 - 1) ↦ q.1.1) hsymm
+        have hval := congrArg (fun q : C (p + 1 - 1) ↦ q.val.val) hsymm
         change ((LinearEquiv.ofBijective (dC (p + 1)) (hdC_bij (p + 1))).symm
           (Submodule.projectionOnto (B (p + 1)) (H (p + 1) ⊔ C (p + 1))
-            (hBcompl (p + 1)) ⟨d c.1, hdc_mem⟩)).1.1 = c.1
+            (hBcompl (p + 1)) ⟨d c.val, hdc_mem⟩)).val.val = c.val
         rw [hpr, harg]
         exact hval
-      have hproj_sum : proj (b + u + c : 𝒜 p).1 = u.1 := by
+      have hproj_sum : proj (b + u + c : 𝒜 p).val = u.val := by
         rw [hproj_hom p (b + u + c)]
         simp [map_add, hproj_b, hproj_u, hproj_c]
-      have hd_hom_sum : d (homotopy (b + u + c : 𝒜 p).1) = b.1 := by
+      have hd_hom_sum : d (homotopy (b + u + c : 𝒜 p).val) = b.val := by
         rw [hhom_hom p (b + u + c)]
         simp [map_add, hs_b, hs_u, hs_c]
-      have hhom_d_sum : homotopy (d (b + u + c : 𝒜 p).1) = c.1 := by
+      have hhom_d_sum : homotopy (d (b + u + c : 𝒜 p).val) = c.val := by
         simp only [Submodule.coe_add, map_add, hb_d, hu_d, zero_add, hs_dc]
       rw [hd_hom_sum, hhom_d_sum, hproj_sum]
       simp only [Submodule.coe_add]
@@ -322,8 +323,8 @@ private noncomputable def dgContraction {K A : Type*} [Field K] [Ring A] [Algebr
   refine
     { proj := proj
       homotopy := homotopy
-      proj_mem := fun {p a} ha ↦ by rw [hproj_hom p ⟨a, ha⟩]; exact (πdeg p ⟨a, ha⟩).2
-      homotopy_mem := fun {p a} ha ↦ by rw [hhom_hom p ⟨a, ha⟩]; exact (sdeg p ⟨a, ha⟩).2
+      proj_mem := fun {p a} ha ↦ by rw [hproj_hom p ⟨a, ha⟩]; exact (πdeg p ⟨a, ha⟩).property
+      homotopy_mem := fun {p a} ha ↦ by rw [hhom_hom p ⟨a, ha⟩]; exact (sdeg p ⟨a, ha⟩).property
       d_proj := fun a ↦ by
         induction a using DirectSum.Decomposition.inductionOn 𝒜 with
         | zero => simp
@@ -375,7 +376,7 @@ private noncomputable def liftCohomLinear {K A M : Type*} [CommRing K] [Ring A] 
     QuotientAddGroup.lift h.boundaries.asIdeal.toAddSubgroup
       (f.comp h.cycles.toSubmodule.subtype).toAddMonoidHom fun z hz ↦ by
         obtain ⟨a, ha⟩ := h.mem_boundaries.mp (TwoSidedIdeal.mem_asIdeal.mp hz)
-        change f z.1 = 0
+        change f z.val = 0
         rw [← ha, hf]
   { toFun := g
     map_add' := g.map_add
@@ -385,13 +386,13 @@ private noncomputable def liftCohomLinear {K A M : Type*} [CommRing K] [Ring A] 
           Ideal.Quotient.mk h.boundaries.asIdeal (r • z) :=
         (map_smul (Ideal.Quotient.mkₐ K h.boundaries.asIdeal) r z).symm
       rw [hsm, RingHom.id_apply]
-      change f (r • z.1) = r • f z.1
-      exact map_smul f r z.1 }
+      change f (r • z.val) = r • f z.val
+      exact map_smul f r z.val }
 
 private theorem liftCohomLinear_mk {K A M : Type*} [CommRing K] [Ring A] [Algebra K A]
     [AddCommGroup M] [Module K M] {𝒜 : ℤ → Submodule K A} [GradedAlgebra 𝒜] {d : A →ₗ[K] A}
     (h : IsDGAlgebra 𝒜 d) (f : A →ₗ[K] M) (hf : ∀ a : A, f (d a) = 0) (z : h.cycles) :
-    liftCohomLinear h f hf (Ideal.Quotient.mk h.boundaries.asIdeal z) = f z.1 :=
+    liftCohomLinear h f hf (Ideal.Quotient.mk h.boundaries.asIdeal z) = f z.val :=
   rfl
 
 private noncomputable def DGContraction.ofCohom {K A : Type*} [Field K] [Ring A] [Algebra K A]
@@ -402,7 +403,7 @@ private noncomputable def DGContraction.ofCohom {K A : Type*} [Field K] [Ring A]
 private theorem DGContraction.ofCohom_mk {K A : Type*} [Field K] [Ring A] [Algebra K A]
     {𝒜 : ℤ → Submodule K A} [GradedAlgebra 𝒜] {d : A →ₗ[K] A} {h : IsDGAlgebra 𝒜 d}
     (c : DGContraction h) (z : h.cycles) :
-    c.ofCohom (Ideal.Quotient.mk h.boundaries.asIdeal z) = c.proj z.1 :=
+    c.ofCohom (Ideal.Quotient.mk h.boundaries.asIdeal z) = c.proj z.val :=
   rfl
 
 private theorem DGContraction.toCohom_ofCohom {K A : Type*} [Field K] [Ring A] [Algebra K A]
@@ -411,12 +412,12 @@ private theorem DGContraction.toCohom_ofCohom {K A : Type*} [Field K] [Ring A] [
   obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective x
   rw [c.ofCohom_mk]
   change Ideal.Quotient.mk h.boundaries.asIdeal
-      ⟨c.proj (c.proj z.1), h.mem_cycles.mpr (c.d_proj _)⟩ =
+      ⟨c.proj (c.proj z.val), h.mem_cycles.mpr (c.d_proj _)⟩ =
     Ideal.Quotient.mk h.boundaries.asIdeal z
   rw [← sub_eq_zero, ← map_sub, h.quotientMk_eq_zero_iff, h.mem_boundaries]
-  refine ⟨-c.homotopy z.1, ?_⟩
-  have hdz : d z.1 = 0 := h.mem_cycles.mp z.2
-  have hsub := c.d_homotopy_add z.1
+  refine ⟨-c.homotopy z.val, ?_⟩
+  have hdz : d z.val = 0 := h.mem_cycles.mp z.property
+  have hsub := c.d_homotopy_add z.val
   rw [hdz, map_zero, add_zero] at hsub
   simp only [Subalgebra.coe_sub, c.proj_proj, map_neg, hsub, neg_sub]
 
@@ -438,7 +439,7 @@ private theorem DGContraction.d_ofCohom {K A : Type*} [Field K] [Ring A] [Algebr
     (c : DGContraction h) (x : h.Cohomology) : d (c.ofCohom x) = 0 := by
   obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective x
   rw [c.ofCohom_mk]
-  exact c.d_proj z.1
+  exact c.d_proj z.val
 
 private theorem DGContraction.toCohom_mem {K A : Type*} [Field K] [Ring A] [Algebra K A]
     {𝒜 : ℤ → Submodule K A} [GradedAlgebra 𝒜] {d : A →ₗ[K] A} {h : IsDGAlgebra 𝒜 d}
@@ -556,7 +557,7 @@ private theorem dgTensorKunnethFwd_comp_bwd {K A B : Type*} [Field K] [Ring A] [
       S (a ᵍ⊗ₜ[K] b) = cA.homotopy a ᵍ⊗ₜ[K] b +
         p.negOnePow • (cA.proj a ᵍ⊗ₜ[K] cB.homotopy b : 𝒜 ᵍ⊗[K] ℬ) := by
     intro p a ha b
-    simp only [S, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.add_apply,
+    simp only [S, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.add_apply,
       GradedTensorProduct.tmul, LinearEquiv.symm_apply_apply, map_add, TensorProduct.map_tmul,
       LinearMap.id_apply]
     congr 1
@@ -612,14 +613,14 @@ private theorem dgTensorKunnethFwd_comp_bwd {K A B : Type*} [Field K] [Ring A] [
   obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective y
   rw [LinearMap.comp_apply, LinearMap.id_apply]
   change Ideal.Quotient.mk hT.boundaries.asIdeal
-      ⟨dgTensorIncBase hA hB (dgTensorProjBase hA hB z.1), _⟩ =
+      ⟨dgTensorIncBase hA hB (dgTensorProjBase hA hB z.val), _⟩ =
     Ideal.Quotient.mk hT.boundaries.asIdeal z
   rw [← sub_eq_zero, ← map_sub, hT.quotientMk_eq_zero_iff, hT.mem_boundaries]
-  refine ⟨-S z.1, ?_⟩
-  have hdz : dT z.1 = 0 := hT.mem_cycles.mp z.2
-  have hsub := hhomotopy z.1
+  refine ⟨-S z.val, ?_⟩
+  have hdz : dT z.val = 0 := hT.mem_cycles.mp z.property
+  have hsub := hhomotopy z.val
   rw [hdz, map_zero, add_zero] at hsub
-  change dT (-S z.1) = dgTensorIncBase hA hB (dgTensorProjBase hA hB z.1) - z.1
+  change dT (-S z.val) = dgTensorIncBase hA hB (dgTensorProjBase hA hB z.val) - z.val
   rw [map_neg, hsub, neg_sub]
 
 private theorem dgTensorKunnethBwd_comp_fwd {K A B : Type*} [Field K] [Ring A] [Ring B]
@@ -681,7 +682,7 @@ private theorem dgTensorKunnethEquiv_symm_map_mem {K A B : Type*} [Field K] [Rin
     (dgTensorKunnethEquiv hA hB).symm y ∈
       gradedTensorGrading hA.cohomologyGrading hB.cohomologyGrading n := by
   obtain ⟨z, hz, rfl⟩ := (isDGAlgebra_gradedTensorGrading hA hB).mem_cohomologyGrading.mp hy
-  change dgTensorProjBase hA hB z.1 ∈
+  change dgTensorProjBase hA hB z.val ∈
     gradedTensorGrading hA.cohomologyGrading hB.cohomologyGrading n
   refine gradedTensorGrading_le_of_add_eq 𝒜 ℬ
     (C := (gradedTensorGrading hA.cohomologyGrading hB.cohomologyGrading n).comap
@@ -702,11 +703,11 @@ noncomputable def cohomologyGradingGradedTensorLinearEquiv {K A B : Type*} [Fiel
       (isDGAlgebra_gradedTensorGrading hA hB).cohomologyGrading n :=
   LinearEquiv.ofLinearMap
     (((dgTensorKunnethEquiv hA hB).toLinearMap.comp (Submodule.subtype _)).codRestrict _
-      fun x ↦ dgTensorKunnethEquiv_map_mem hA hB x.2)
+      fun x ↦ dgTensorKunnethEquiv_map_mem hA hB x.property)
     (((dgTensorKunnethEquiv hA hB).symm.toLinearMap.comp (Submodule.subtype _)).codRestrict _
-      fun y ↦ dgTensorKunnethEquiv_symm_map_mem hA hB y.2)
-    (by ext y; exact (dgTensorKunnethEquiv hA hB).apply_symm_apply y.1)
-    (by ext x; exact (dgTensorKunnethEquiv hA hB).symm_apply_apply x.1)
+      fun y ↦ dgTensorKunnethEquiv_symm_map_mem hA hB y.property)
+    (by ext y; exact (dgTensorKunnethEquiv hA hB).apply_symm_apply y.val)
+    (by ext x; exact (dgTensorKunnethEquiv hA hB).symm_apply_apply x.val)
 
 /-- If two `ℤ`-graded algebras vanish in negative degrees, then the degree-`n` piece of their
 graded tensor product is `K`-linearly equivalent to `GradedTensor K (fun p ↦ 𝒞 p) (fun q ↦ 𝒟 q) n`.
@@ -717,16 +718,16 @@ noncomputable def gradedTensorGradingNatLinearEquiv {K C D : Type*} [Field K]
     (hCneg : ∀ p : ℤ, p < 0 → 𝒞 p = ⊥) (hDneg : ∀ q : ℤ, q < 0 → 𝒟 q = ⊥) (n : ℕ) :
     GradedTensor K (fun p : ℕ ↦ 𝒞 (p : ℤ)) (fun q : ℕ ↦ 𝒟 (q : ℤ)) n ≃ₗ[K]
       gradedTensorGrading 𝒞 𝒟 (n : ℤ) := by
-  let V : Fin (n + 1) → Type _ := fun i ↦ 𝒞 (i.1 : ℤ) ⊗[K] 𝒟 ((n - i.1 : ℕ) : ℤ)
+  let V : Fin (n + 1) → Type _ := fun i ↦ 𝒞 (i.val : ℤ) ⊗[K] 𝒟 ((n - i.val : ℕ) : ℤ)
   let fwd : (⨁ p : Fin (n + 1), V p) →ₗ[K] gradedTensorGrading 𝒞 𝒟 (n : ℤ) :=
     DirectSum.toModule K (Fin (n + 1)) (gradedTensorGrading 𝒞 𝒟 (n : ℤ)) fun p ↦
       (TensorProduct.lift
         { toFun := fun x ↦
             { toFun := fun y ↦
                 ⟨(x : C) ᵍ⊗ₜ[K] (y : D), by
-                  have hdeg : (p.1 : ℤ) + ((n - p.1 : ℕ) : ℤ) = (n : ℤ) := by omega
+                  have hdeg : (p.val : ℤ) + ((n - p.val : ℕ) : ℤ) = (n : ℤ) := by omega
                   rw [← hdeg]
-                  exact tmul_mem_gradedTensorGrading 𝒞 𝒟 x.2 y.2⟩
+                  exact tmul_mem_gradedTensorGrading 𝒞 𝒟 x.property y.property⟩
               map_add' := fun y₁ y₂ ↦ Subtype.ext (gradedTensor_tmul_add _ _ _ _ _)
               map_smul' := fun r y ↦ Subtype.ext (gradedTensor_tmul_smul _ _ r _ _) }
           map_add' := fun x₁ x₂ ↦ LinearMap.ext fun y ↦
@@ -735,9 +736,9 @@ noncomputable def gradedTensorGradingNatLinearEquiv {K C D : Type*} [Field K]
             Subtype.ext (gradedTensor_smul_tmul _ _ r _ _) })
   let bwdPiece (p : Fin (n + 1)) : (𝒞 ᵍ⊗[K] 𝒟) →ₗ[K] V p :=
     (TensorProduct.map
-      ((DirectSum.component K ℤ (fun i ↦ 𝒞 i) (p.1 : ℤ)).comp
+      ((DirectSum.component K ℤ (fun i ↦ 𝒞 i) (p.val : ℤ)).comp
         (DirectSum.decomposeLinearEquiv 𝒞).toLinearMap)
-      ((DirectSum.component K ℤ (fun j ↦ 𝒟 j) ((n - p.1 : ℕ) : ℤ)).comp
+      ((DirectSum.component K ℤ (fun j ↦ 𝒟 j) ((n - p.val : ℕ) : ℤ)).comp
         (DirectSum.decomposeLinearEquiv 𝒟).toLinearMap)).comp
       (GradedTensorProduct.of K 𝒞 𝒟).symm.toLinearMap
   let bwdAll : (𝒞 ᵍ⊗[K] 𝒟) →ₗ[K] (⨁ p : Fin (n + 1), V p) :=
@@ -764,41 +765,41 @@ noncomputable def gradedTensorGradingNatLinearEquiv {K C D : Type*} [Field K]
           subst hd0; rw [gradedTensor_tmul_zero, map_zero]
         · have hp_nat : p.toNat < n + 1 := by omega
           let idx : Fin (n + 1) := ⟨p.toNat, hp_nat⟩
-          have hp_eq : (idx.1 : ℤ) = p := Int.toNat_of_nonneg (not_lt.mp hp0)
-          have hq_eq : ((n - idx.1 : ℕ) : ℤ) = q := by omega
+          have hp_eq : (idx.val : ℤ) = p := Int.toNat_of_nonneg (not_lt.mp hp0)
+          have hq_eq : ((n - idx.val : ℕ) : ℤ) = q := by omega
           have hF : F (c ᵍ⊗ₜ[K] d) = ∑ i : Fin (n + 1),
               (fwd (DirectSum.lof K (Fin (n + 1)) V i (bwdPiece i (c ᵍ⊗ₜ[K] d))) : 𝒞 ᵍ⊗[K] 𝒟) := by
             simp only [F, bwdAll, LinearMap.comp_apply, LinearMap.sum_apply, map_sum,
               Submodule.subtype_apply]
           rw [hF, Finset.sum_eq_single idx]
-          · have hdecC : DirectSum.decompose 𝒞 c (idx.1 : ℤ) = ⟨c, hp_eq.symm ▸ hc⟩ :=
+          · have hdecC : DirectSum.decompose 𝒞 c (idx.val : ℤ) = ⟨c, hp_eq.symm ▸ hc⟩ :=
               Subtype.ext (DirectSum.decompose_of_mem_same 𝒞 (hp_eq.symm ▸ hc))
-            have hdecD : DirectSum.decompose 𝒟 d ((n - idx.1 : ℕ) : ℤ) =
+            have hdecD : DirectSum.decompose 𝒟 d ((n - idx.val : ℕ) : ℤ) =
                 ⟨d, hq_eq.symm ▸ hd⟩ :=
               Subtype.ext (DirectSum.decompose_of_mem_same 𝒟 (hq_eq.symm ▸ hd))
             have hbwd : bwdPiece idx (c ᵍ⊗ₜ[K] d) =
-                (⟨c, hp_eq.symm ▸ hc⟩ : 𝒞 (idx.1 : ℤ)) ⊗ₜ[K]
-                  (⟨d, hq_eq.symm ▸ hd⟩ : 𝒟 ((n - idx.1 : ℕ) : ℤ)) := by
-              simp only [bwdPiece, LinearMap.comp_apply, LinearEquiv.coe_coe,
+                (⟨c, hp_eq.symm ▸ hc⟩ : 𝒞 (idx.val : ℤ)) ⊗ₜ[K]
+                  (⟨d, hq_eq.symm ▸ hd⟩ : 𝒟 ((n - idx.val : ℕ) : ℤ)) := by
+              simp only [bwdPiece, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
                 GradedTensorProduct.tmul, LinearEquiv.symm_apply_apply, TensorProduct.map_tmul,
                 DirectSum.decomposeLinearEquiv_apply]
-              change DirectSum.decompose 𝒞 c (idx.1 : ℤ) ⊗ₜ[K]
-                  DirectSum.decompose 𝒟 d ((n - idx.1 : ℕ) : ℤ) = _
+              change DirectSum.decompose 𝒞 c (idx.val : ℤ) ⊗ₜ[K]
+                  DirectSum.decompose 𝒟 d ((n - idx.val : ℕ) : ℤ) = _
               rw [hdecC, hdecD]
             rw [hbwd]
             simp only [fwd, DirectSum.toModule_lof]
             rw [TensorProduct.lift.tmul]
             rfl
           · intro i _ hi
-            have hine : (i.1 : ℤ) ≠ p := by intro h; apply hi; ext; omega
-            have hdecC : DirectSum.decompose 𝒞 c (i.1 : ℤ) = 0 :=
+            have hine : (i.val : ℤ) ≠ p := by intro h; apply hi; ext; omega
+            have hdecC : DirectSum.decompose 𝒞 c (i.val : ℤ) = 0 :=
               Subtype.ext (DirectSum.decompose_of_mem_ne 𝒞 hc hine.symm)
             have hbwd0 : bwdPiece i (c ᵍ⊗ₜ[K] d) = 0 := by
-              simp only [bwdPiece, LinearMap.comp_apply, LinearEquiv.coe_coe,
+              simp only [bwdPiece, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
                 GradedTensorProduct.tmul, LinearEquiv.symm_apply_apply, TensorProduct.map_tmul,
                 DirectSum.decomposeLinearEquiv_apply]
-              change DirectSum.decompose 𝒞 c (i.1 : ℤ) ⊗ₜ[K]
-                  DirectSum.decompose 𝒟 d ((n - i.1 : ℕ) : ℤ) = 0
+              change DirectSum.decompose 𝒞 c (i.val : ℤ) ⊗ₜ[K]
+                  DirectSum.decompose 𝒟 d ((n - i.val : ℕ) : ℤ) = 0
               rw [hdecC, TensorProduct.zero_tmul]
             rw [hbwd0, map_zero, map_zero, ZeroMemClass.coe_zero]
           · intro h; exact absurd (Finset.mem_univ idx) h
@@ -809,36 +810,36 @@ noncomputable def gradedTensorGradingNatLinearEquiv {K C D : Type*} [Field K]
       DirectSum.lof K (Fin (n + 1)) V p (x ⊗ₜ[K] y)
     have hfwd : fwd (DirectSum.lof K (Fin (n + 1)) V p (x ⊗ₜ[K] y)) =
         ⟨(x : C) ᵍ⊗ₜ[K] (y : D), by
-          have hdeg : (p.1 : ℤ) + ((n - p.1 : ℕ) : ℤ) = (n : ℤ) := by omega
-          rw [← hdeg]; exact tmul_mem_gradedTensorGrading 𝒞 𝒟 x.2 y.2⟩ := by
+          have hdeg : (p.val : ℤ) + ((n - p.val : ℕ) : ℤ) = (n : ℤ) := by omega
+          rw [← hdeg]; exact tmul_mem_gradedTensorGrading 𝒞 𝒟 x.property y.property⟩ := by
       simp only [fwd, DirectSum.toModule_lof]
       rw [TensorProduct.lift.tmul]
       rfl
     rw [hfwd]
     simp only [bwd, bwdAll, LinearMap.comp_apply, LinearMap.sum_apply, Submodule.subtype_apply]
     rw [Finset.sum_eq_single p]
-    · have hdecC : DirectSum.decompose 𝒞 x.1 (p.1 : ℤ) = x :=
-        Subtype.ext (DirectSum.decompose_of_mem_same 𝒞 x.2)
-      have hdecD : DirectSum.decompose 𝒟 y.1 ((n - p.1 : ℕ) : ℤ) = y :=
-        Subtype.ext (DirectSum.decompose_of_mem_same 𝒟 y.2)
+    · have hdecC : DirectSum.decompose 𝒞 x.val (p.val : ℤ) = x :=
+        Subtype.ext (DirectSum.decompose_of_mem_same 𝒞 x.property)
+      have hdecD : DirectSum.decompose 𝒟 y.val ((n - p.val : ℕ) : ℤ) = y :=
+        Subtype.ext (DirectSum.decompose_of_mem_same 𝒟 y.property)
       have hbwd : bwdPiece p ((x : C) ᵍ⊗ₜ[K] (y : D)) = x ⊗ₜ[K] y := by
-        simp only [bwdPiece, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        simp only [bwdPiece, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           GradedTensorProduct.tmul, LinearEquiv.symm_apply_apply, TensorProduct.map_tmul,
           DirectSum.decomposeLinearEquiv_apply]
-        change DirectSum.decompose 𝒞 x.1 (p.1 : ℤ) ⊗ₜ[K]
-            DirectSum.decompose 𝒟 y.1 ((n - p.1 : ℕ) : ℤ) = x ⊗ₜ[K] y
+        change DirectSum.decompose 𝒞 x.val (p.val : ℤ) ⊗ₜ[K]
+            DirectSum.decompose 𝒟 y.val ((n - p.val : ℕ) : ℤ) = x ⊗ₜ[K] y
         rw [hdecC, hdecD]
       rw [hbwd]
     · intro i _ hip
-      have hine : (p.1 : ℤ) ≠ (i.1 : ℤ) := by intro h; apply hip; ext; omega
-      have hdecC : DirectSum.decompose 𝒞 x.1 (i.1 : ℤ) = 0 :=
-        Subtype.ext (DirectSum.decompose_of_mem_ne 𝒞 x.2 hine)
+      have hine : (p.val : ℤ) ≠ (i.val : ℤ) := by intro h; apply hip; ext; omega
+      have hdecC : DirectSum.decompose 𝒞 x.val (i.val : ℤ) = 0 :=
+        Subtype.ext (DirectSum.decompose_of_mem_ne 𝒞 x.property hine)
       have hbwd0 : bwdPiece i ((x : C) ᵍ⊗ₜ[K] (y : D)) = 0 := by
-        simp only [bwdPiece, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        simp only [bwdPiece, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           GradedTensorProduct.tmul, LinearEquiv.symm_apply_apply, TensorProduct.map_tmul,
           DirectSum.decomposeLinearEquiv_apply]
-        change DirectSum.decompose 𝒞 x.1 (i.1 : ℤ) ⊗ₜ[K]
-            DirectSum.decompose 𝒟 y.1 ((n - i.1 : ℕ) : ℤ) = 0
+        change DirectSum.decompose 𝒞 x.val (i.val : ℤ) ⊗ₜ[K]
+            DirectSum.decompose 𝒟 y.val ((n - i.val : ℕ) : ℤ) = 0
         rw [hdecC, TensorProduct.zero_tmul]
       rw [hbwd0, map_zero]
     · intro h; exact absurd (Finset.mem_univ p) h
@@ -872,8 +873,8 @@ theorem cohomologyGrading_gradedTensor_eq_bot_of_neg {K A B : Type*} [Field K]
   let hx := (cohomologyGradingGradedTensorLinearEquiv hA hB n).symm ⟨y, hy⟩
   have hx0 : hx = 0 := by
     apply Subtype.ext
-    have hbot : hx.1 ∈ (⊥ : Submodule K (hA.cohomologyGrading ᵍ⊗[K] hB.cohomologyGrading)) :=
-      hgt ▸ hx.2
+    have hbot : hx.val ∈ (⊥ : Submodule K (hA.cohomologyGrading ᵍ⊗[K] hB.cohomologyGrading)) :=
+      hgt ▸ hx.property
     simpa using hbot
   have hy0 : (⟨y, hy⟩ : (isDGAlgebra_gradedTensorGrading hA hB).cohomologyGrading n) = 0 := by
     have happ := (cohomologyGradingGradedTensorLinearEquiv hA hB n).apply_symm_apply ⟨y, hy⟩
@@ -950,18 +951,18 @@ noncomputable def cohomologyGradingLinearEquivOfDGAlgEquiv {K A B : Type*} [Comm
     hA.cohomologyGrading p ≃ₗ[K] hB.cohomologyGrading p :=
   LinearEquiv.ofLinearMap
     ((f.cohomologyMap.toAlgHom.toLinearMap.comp (Submodule.subtype _)).codRestrict _
-      fun x ↦ f.cohomologyMap.map_mem x.2)
+      fun x ↦ f.cohomologyMap.map_mem x.property)
     ((g.cohomologyMap.toAlgHom.toLinearMap.comp (Submodule.subtype _)).codRestrict _
-      fun y ↦ g.cohomologyMap.map_mem y.2)
+      fun y ↦ g.cohomologyMap.map_mem y.property)
     (by
       ext y
-      have hcomp := congrArg (fun m ↦ m y.1)
+      have hcomp := congrArg (fun m ↦ m y.val)
         ((DGAlgHom.cohomologyMap_comp f g).symm.trans
           (congrArg DGAlgHom.cohomologyMap hfg |>.trans (DGAlgHom.cohomologyMap_id hB)))
       exact hcomp)
     (by
       ext x
-      have hcomp := congrArg (fun m ↦ m x.1)
+      have hcomp := congrArg (fun m ↦ m x.val)
         ((DGAlgHom.cohomologyMap_comp g f).symm.trans
           (congrArg DGAlgHom.cohomologyMap hgf |>.trans (DGAlgHom.cohomologyMap_id hA)))
       exact hcomp)
@@ -985,7 +986,7 @@ private theorem eq_bot_of_linearEquiv_eq_bot {K M N : Type*} [Ring K]
     {P : Submodule K M} {Q : Submodule K N} (e : P ≃ₗ[K] Q) (hQ : Q = ⊥) : P = ⊥ := by
   rw [Submodule.eq_bot_iff] at hQ ⊢
   intro x hx
-  have hex : e ⟨x, hx⟩ = 0 := Subtype.ext (hQ _ (e ⟨x, hx⟩).2)
+  have hex : e ⟨x, hx⟩ = 0 := Subtype.ext (hQ _ (e ⟨x, hx⟩).property)
   exact congrArg Subtype.val (e.injective (hex.trans (map_zero e).symm))
 
 /-- Preservation of non-negative cohomology concentration under `SignedSym.prodDifferential`. -/
@@ -1072,24 +1073,24 @@ theorem hasFiniteGradedDim_left_of_gradedTensor {K : Type*} [Field K]
     simpa [LinearMap.toSpanSingleton_apply] using h1
   have hretract : ∀ n : ℕ, ∃ (i : V n →ₗ[K] GradedTensor K V W n)
       (r : GradedTensor K V W n →ₗ[K] V n), r.comp i = LinearMap.id := fun n ↦ by
-    have hsub : 0 = n - (Fin.last n).1 := (Nat.sub_self n).symm
-    let w : W (n - (Fin.last n).1) := hsub ▸ w₀
-    let ψ : W (n - (Fin.last n).1) →ₗ[K] K := hsub ▸ φ
+    have hsub : 0 = n - (Fin.last n).val := (Nat.sub_self n).symm
+    let w : W (n - (Fin.last n).val) := hsub ▸ w₀
+    let ψ : W (n - (Fin.last n).val) →ₗ[K] K := hsub ▸ φ
     have hψw : ψ w = 1 := by
       have aux : ∀ {m : ℕ} (hm : 0 = m), (hm ▸ φ : W m →ₗ[K] K) (hm ▸ w₀ : W m) = 1 := by
         rintro _ rfl; exact hφ
       exact aux hsub
     let i : V n →ₗ[K] GradedTensor K V W n :=
-      (DirectSum.lof K (Fin (n + 1)) (fun p ↦ V p.1 ⊗[K] W (n - p.1)) (Fin.last n)).comp
-        (TensorProduct.mk K (V n) (W (n - (Fin.last n).1)) |>.flip w)
+      (DirectSum.lof K (Fin (n + 1)) (fun p ↦ V p.val ⊗[K] W (n - p.val)) (Fin.last n)).comp
+        (TensorProduct.mk K (V n) (W (n - (Fin.last n).val)) |>.flip w)
     let r : GradedTensor K V W n →ₗ[K] V n :=
       ((TensorProduct.rid K (V n)).toLinearMap.comp (TensorProduct.map LinearMap.id ψ)).comp
-        (DirectSum.component K (Fin (n + 1)) (fun p ↦ V p.1 ⊗[K] W (n - p.1)) (Fin.last n))
+        (DirectSum.component K (Fin (n + 1)) (fun p ↦ V p.val ⊗[K] W (n - p.val)) (Fin.last n))
     refine ⟨i, r, LinearMap.ext fun v ↦ ?_⟩
     simp only [LinearMap.id_apply, i, r]
     change (TensorProduct.rid K (V n))
       ((TensorProduct.map LinearMap.id ψ)
-        (DirectSum.lof K (Fin (n + 1)) (fun p ↦ V p.1 ⊗[K] W (n - p.1)) (Fin.last n)
+        (DirectSum.lof K (Fin (n + 1)) (fun p ↦ V p.val ⊗[K] W (n - p.val)) (Fin.last n)
           (v ⊗ₜ[K] w) (Fin.last n))) = v
     rw [DirectSum.lof_eq_of, DirectSum.of_eq_same, TensorProduct.map_tmul, LinearMap.id_apply,
       hψw, TensorProduct.rid_tmul, one_smul]

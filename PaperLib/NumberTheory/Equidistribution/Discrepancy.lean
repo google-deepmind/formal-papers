@@ -35,6 +35,11 @@ and well-distribution modulo one for sequences $s : \mathbb{N} \to \mathbb{R}$:
   `Real.tfae_isEquidistributedModOne`, `Real.tfae_isWellDistributedModOne`.
 - `Real.dyadicBlock`, `Real.dyadicBlockSet`, `Real.dyadicSeparationSeq`,
   `Real.exists_isEquidistributedModOne_and_not_isWellDistributedModOne`.
+
+## References
+
+* Manuel Hauke, Agamemnon Zafeiropoulos, *Weak Poissonian Correlations*, arXiv:2112.11813 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

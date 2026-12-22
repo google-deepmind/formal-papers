@@ -30,6 +30,11 @@ hypergeometric PDE system theorem translating polynomial difference relations in
 5. **Non-vacuity and sharpness witnesses**:
    `negPartialEulerOp_exp_neg_witness`, `evalNegPartialEuler_gamma_pde_witness`,
    `exists_negPartialEulerOp_mul_coord_ne`.
+
+## References
+
+* Wayne Lawton, *An Explanation of Mellin's 1921 Paper*, arXiv:2110.00281 (2021) (source
+  licensed under CC BY 4.0).
 -/
 public section
 open Filter Set Real Complex Metric
@@ -759,7 +764,7 @@ theorem evalNegPartialEuler_smul {p : ℕ} (c : ℂ) (P : MvPolynomial (Fin p) �
   simp only [evalNegPartialEuler_apply, Finset.smul_sum]
   rw [Finset.sum_subset MvPolynomial.support_smul fun α _ hna ↦ by
     rw [MvPolynomial.notMem_support_iff.mp hna, zero_smul]]
-  exact Finset.sum_congr rfl fun α _ ↦ by rw [MvPolynomial.coeff_smul, smul_eq_mul, mul_smul]
+  exact Finset.sum_congr rfl fun α _ ↦ by rw [AddMonoidAlgebra.coeff_smul]; simp [mul_smul]
 
 private lemma evalNegPartialEuler_monomial {p : ℕ} (α : Fin p →₀ ℕ) (c : ℂ)
     (y : (Fin p → ℝ) → E) (x : Fin p → ℝ) :

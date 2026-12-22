@@ -89,6 +89,8 @@ projection onto `C`, characterized by `⟪x - z, y - z⟫_ℝ ≤ 0` and nonexpa
   1990.
 * R. E. Showalter, *Monotone Operators in Banach Space and Nonlinear Partial Differential
   Equations*, Mathematical Surveys and Monographs, vol. 49, AMS, 2013.
+* Markjoe O. Uba, *A viscosity-Halpern hybrid scheme for countable families of equilibrium and
+  variational inequality problems*, arXiv:2606.03088 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

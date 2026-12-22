@@ -46,6 +46,11 @@ unconditional theorems (under standard Lean axioms):
   hypothesis-sharpness counterexample showing dropping `hnerve` refutes existence of any
   equivariant map $\mathcal{Z}_{\Delta^2 \times \Delta^2} \to
   \mathcal{Z}_{\Delta^1 \times \Delta^3}$ (standard Lean axioms).
+
+## References
+
+* Nikolai Erokhovets, Elena Erokhovets, *On uniqueness of the equivariant smooth structure on a
+  real moment-angle manifold*, arXiv:2503.00446 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -164,19 +169,19 @@ noncomputable def rescaleQuadricComplexDiffeomorph (P : GeomHPolytope F n)
       (P.rescale lam).QuadricComplexMomentAngle := by
   have hPlam : Fact (P.rescale lam).IsCompactSimpleHPolytope := ⟨hP.out.rescale hlam⟩
   let toF : P.QuadricComplexMomentAngle → (P.rescale lam).QuadricComplexMomentAngle := fun z ↦
-    ⟨fun f ↦ (Real.sqrt (lam f) : ℂ) * z.1 f, by
-      obtain ⟨x, hx, hzx⟩ := mem_quadricComplexMomentAngleSet_iff.mp z.2
+    ⟨fun f ↦ (Real.sqrt (lam f) : ℂ) * z.val f, by
+      obtain ⟨x, hx, hzx⟩ := mem_quadricComplexMomentAngleSet_iff.mp z.property
       refine mem_quadricComplexMomentAngleSet_iff.mpr ⟨x, ?_, fun f ↦ ?_⟩
       · rwa [rescale_carrier_eq hlam]
       · rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _),
           mul_pow, Real.sq_sqrt (hlam f).le, hzx f, slack_rescale]⟩
   let invF : (P.rescale lam).QuadricComplexMomentAngle → P.QuadricComplexMomentAngle := fun w ↦
-    ⟨fun f ↦ (((Real.sqrt (lam f))⁻¹ : ℝ) : ℂ) * w.1 f, by
-      obtain ⟨x, hx, hwx⟩ := mem_quadricComplexMomentAngleSet_iff.mp w.2
+    ⟨fun f ↦ (((Real.sqrt (lam f))⁻¹ : ℝ) : ℂ) * w.val f, by
+      obtain ⟨x, hx, hwx⟩ := mem_quadricComplexMomentAngleSet_iff.mp w.property
       rw [rescale_carrier_eq hlam] at hx
       refine mem_quadricComplexMomentAngleSet_iff.mpr ⟨x, hx, fun f ↦ ?_⟩
       have hsq_pos : 0 < Real.sqrt (lam f) := Real.sqrt_pos.mpr (hlam f)
-      have hnorm_w : ‖w.1 f‖ ^ 2 = lam f * P.slack x f := (hwx f).trans (slack_rescale _ _ _ _)
+      have hnorm_w : ‖w.val f‖ ^ 2 = lam f * P.slack x f := (hwx f).trans (slack_rescale _ _ _ _)
       rw [norm_mul, Complex.norm_real, Real.norm_eq_abs,
         abs_of_nonneg (inv_nonneg.mpr hsq_pos.le), mul_pow, inv_pow,
         Real.sq_sqrt (hlam f).le, hnorm_w, inv_mul_cancel_left₀ (hlam f).ne']⟩
@@ -220,8 +225,8 @@ noncomputable def rescaleQuadricComplexDiffeomorph (P : GeomHPolytope F n)
 lemma rescaleQuadricComplexDiffeomorph_apply (P : GeomHPolytope F n)
     [hP : Fact P.IsCompactSimpleHPolytope]
     (lam : F → ℝ) (hlam : ∀ f, 0 < lam f) (z : P.QuadricComplexMomentAngle) (f : F) :
-    (rescaleQuadricComplexDiffeomorph P lam hlam z).1 f =
-      (Real.sqrt (lam f) : ℂ) * z.1 f := by rfl
+    (rescaleQuadricComplexDiffeomorph P lam hlam z).val f =
+      (Real.sqrt (lam f) : ℂ) * z.val f := by rfl
 
 /-- Unconditional $(S^1)^F$-equivariant $C^\infty$ diffeomorphism under positive facet rescaling,
 proved strictly under standard Lean axioms. -/
@@ -380,19 +385,19 @@ lemma IsCompactSimpleHPolytope.affineMap {P : GeomHPolytope F n}
         intro c hc
         refine hli c ?_
         ext i
-        have hdot : ∀ u : Fin n → ℝ, (∑ f : σ, c f • P.normal f.1) ⬝ᵥ u = 0 := fun u ↦ by
-          have h1 : (∑ f : σ, c f • (PaperLib.GeomHPolytope.affineMap P A b).normal f.1) ⬝ᵥ A u =
+        have hdot : ∀ u : Fin n → ℝ, (∑ f : σ, c f • P.normal f.val) ⬝ᵥ u = 0 := fun u ↦ by
+          have h1 : (∑ f : σ, c f • (PaperLib.GeomHPolytope.affineMap P A b).normal f.val) ⬝ᵥ A u =
               0 := by
             rw [hc, zero_dotProduct]
-          calc (∑ f : σ, c f • P.normal f.1) ⬝ᵥ u
-              = ∑ f : σ, c f * (P.normal f.1 ⬝ᵥ A.symm (A u)) := by
+          calc (∑ f : σ, c f • P.normal f.val) ⬝ᵥ u
+              = ∑ f : σ, c f * (P.normal f.val ⬝ᵥ A.symm (A u)) := by
                   rw [sum_dotProduct]
                   refine Finset.sum_congr rfl fun f _ ↦ ?_
                   rw [smul_dotProduct, smul_eq_mul, LinearEquiv.symm_apply_apply]
-            _ = ∑ f : σ, c f * ((PaperLib.GeomHPolytope.affineMap P A b).normal f.1 ⬝ᵥ A u) := by
+            _ = ∑ f : σ, c f * ((PaperLib.GeomHPolytope.affineMap P A b).normal f.val ⬝ᵥ A u) := by
                   refine Finset.sum_congr rfl fun f _ ↦ ?_
                   rw [dotProduct_affineMap_normal]
-            _ = (∑ f : σ, c f • (PaperLib.GeomHPolytope.affineMap P A b).normal f.1) ⬝ᵥ A u := by
+            _ = (∑ f : σ, c f • (PaperLib.GeomHPolytope.affineMap P A b).normal f.val) ⬝ᵥ A u := by
                   rw [sum_dotProduct]
                   refine Finset.sum_congr rfl fun f _ ↦ by rw [smul_dotProduct, smul_eq_mul]
             _ = 0 := h1
@@ -413,9 +418,9 @@ theorem exists_equivariant_diffeomorph_affineMap (P : GeomHPolytope F n)
   have : Fact (affineMap P A b).IsCompactSimpleHPolytope :=
     ⟨IsCompactSimpleHPolytope.affineMap hP.out A b⟩
   let toF : P.QuadricComplexMomentAngle → (affineMap P A b).QuadricComplexMomentAngle := fun z ↦
-    ⟨z.1, (quadricComplexMomentAngleSet_affineMap P A b).symm ▸ z.2⟩
+    ⟨z.val, (quadricComplexMomentAngleSet_affineMap P A b).symm ▸ z.property⟩
   let invF : (affineMap P A b).QuadricComplexMomentAngle → P.QuadricComplexMomentAngle := fun z ↦
-    ⟨z.1, (quadricComplexMomentAngleSet_affineMap P A b) ▸ z.2⟩
+    ⟨z.val, (quadricComplexMomentAngleSet_affineMap P A b) ▸ z.property⟩
   have hto : ContMDiff (𝓡 (Fintype.card F + n)) (𝓡 (Fintype.card F + n)) ∞ toF := by
     rw [contMDiff_quadricComplex_iff (affineMap P A b) le_rfl]
     exact (isSmoothEmbedding_quadricComplex_val P).contMDiff
@@ -481,12 +486,12 @@ theorem not_exists_equivariant_map_prodSimplex_two_two_to_one_three :
   obtain ⟨x, hx⟩ := mem_geomNerve_iff.mp hnerve_pair
   obtain ⟨hxP, hxf⟩ := mem_faceSet_iff.mp hx
   let z : P.QuadricComplexMomentAngle := P.realToComplexQuadric (P.canonicalSection ⟨x, hxP⟩)
-  have hza₀ : z.1 a₀ = 0 := by
+  have hza₀ : z.val a₀ = 0 := by
     have hfa₀ : x ∈ P.facet a₀ := mem_facet_iff.mpr ⟨hxP, hxf a₀ (by simp)⟩
     have hslack : P.slack x a₀ = 0 := (slack_eq_zero_iff_mem_facet hxP).mpr hfa₀
     change (P.realToComplexQuadric (P.canonicalSection ⟨x, hxP⟩) : _ → ℂ) a₀ = 0
     rw [realToComplexQuadric_val, canonicalSection_val, hslack, Real.sqrt_zero, Complex.ofReal_zero]
-  have hza₁ : z.1 a₁ = 0 := by
+  have hza₁ : z.val a₁ = 0 := by
     have hfa₁ : x ∈ P.facet a₁ := mem_facet_iff.mpr ⟨hxP, hxf a₁ (by simp)⟩
     have hslack : P.slack x a₁ = 0 := (slack_eq_zero_iff_mem_facet hxP).mpr hfa₁
     change (P.realToComplexQuadric (P.canonicalSection ⟨x, hxP⟩) : _ → ℂ) a₁ = 0
@@ -505,23 +510,23 @@ theorem not_exists_equivariant_map_prodSimplex_two_two_to_one_three :
     intro h
     have hval := congr_arg (fun c : Circle ↦ (c : ℂ)) h
     norm_num at hval
-  have hΦ0 : (Φ z).1 f₀ = 0 := by
+  have hΦ0 : (Φ z).val f₀ = 0 := by
     by_contra hne
-    have h1 := congr_arg (fun w : Q.QuadricComplexMomentAngle ↦ w.1 f₀) hfix
+    have h1 := congr_arg (fun w : Q.QuadricComplexMomentAngle ↦ w.val f₀) hfix
     rw [smul_quadricComplex_val] at h1
     have ht0 : t (σ.symm f₀) = -1 := by simp [t, a₀]
     rw [ht0] at h1
     have hcoef : ((-1 : Circle) : ℂ) = 1 := mul_right_cancel₀ hne (by simpa using h1)
     exact hneg_ne_one (Subtype.ext hcoef)
-  have hΦ1 : (Φ z).1 f₁ = 0 := by
+  have hΦ1 : (Φ z).val f₁ = 0 := by
     by_contra hne
-    have h1 := congr_arg (fun w : Q.QuadricComplexMomentAngle ↦ w.1 f₁) hfix
+    have h1 := congr_arg (fun w : Q.QuadricComplexMomentAngle ↦ w.val f₁) hfix
     rw [smul_quadricComplex_val] at h1
     have ht1 : t (σ.symm f₁) = -1 := by simp [t, a₁]
     rw [ht1] at h1
     have hcoef : ((-1 : Circle) : ℂ) = 1 := mul_right_cancel₀ hne (by simpa using h1)
     exact hneg_ne_one (Subtype.ext hcoef)
-  obtain ⟨y, hyQ, hyΦ⟩ := mem_quadricComplexMomentAngleSet_iff.mp (Φ z).2
+  obtain ⟨y, hyQ, hyΦ⟩ := mem_quadricComplexMomentAngleSet_iff.mp (Φ z).property
   have hf₀y : y ∈ Q.facet f₀ := (slack_eq_zero_iff_mem_facet hyQ).mp (by
     rw [← hyΦ f₀, hΦ0, norm_zero, zero_pow two_ne_zero])
   have hf₁y : y ∈ Q.facet f₁ := (slack_eq_zero_iff_mem_facet hyQ).mp (by

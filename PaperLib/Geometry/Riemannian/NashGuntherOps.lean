@@ -867,11 +867,11 @@ private theorem sqrt_sum_sq_le {ι : Type*} [Fintype ι] {x y : ι → ℝ}
 
 @[simp] theorem topNorm_zero {n : ℕ} (b : OrthonormalBasis (Fin n) ℝ E) (k : ℕ) :
     topNorm b k (0 : H^{(k : ℝ)}(E, ℂ)) = 0 := by
-  simp [topNorm, topNormSq, copy_zero']
+  simp [topNorm, topNormSq]
 
 @[simp] theorem topNorm_neg {n : ℕ} (b : OrthonormalBasis (Fin n) ℝ E) (k : ℕ)
     (w : H^{(k : ℝ)}(E, ℂ)) : topNorm b k (-w) = topNorm b k w := by
-  simp [topNorm, topNormSq, copy_neg']
+  simp [topNorm, topNormSq]
 
 @[simp] theorem topNorm_smul {n : ℕ} (b : OrthonormalBasis (Fin n) ℝ E) (k : ℕ)
     (c : ℂ) (w : H^{(k : ℝ)}(E, ℂ)) :

@@ -26,7 +26,7 @@ of normed and Banach perturbation classes, and the associated finite-dimensional
 groups `GL(n)` and their inductive limit `GL(∞)`.
 
 1. **Inductive limit topology on a countable union** (`Topology.InductiveLimitUnion`): given a
-   family `S : ℕ+ → Set X` of subsets of a topological space `X`, equips `⋃ n : ℕ+, S n` with the
+   family `S: ℕ+ → Set X` of subsets of a topological space `X`, equips `⋃ n: ℕ+, S n` with the
    final (inductive limit) topology coinduced by the step inclusions `S n → ⋃ k, S k`, characterized
    by the universal property `Continuous f ↔ ∀ n, Continuous (f ∘ ofStep S n)`.
 2. **Flag filtrations** (`ContinuousLinearMap.DeltaFlag`, `ContinuousLinearMap.NatFlag`,
@@ -72,25 +72,30 @@ Standard theory of Banach flags, direct-limit topologies, and finite-dimensional
 Fredholm groups following K. K. Mukherjea, *Cohomology theory for Banach manifolds*, J. Math.
 Mech. 19 (1970), 731–744, and K. D. Elworthy and A. J. Tromba, *Differential structures and
 Fredholm maps on Banach manifolds*, Proc. Sympos. Pure Math. XV, AMS (1970), pp. 45–94. Exposition:
-* `\label{def:ff-inductive-limit-union}`, `\label{prop:ff-inductive-limit-universal}`:
+*:
   `Topology.InductiveLimitUnion`, `Topology.InductiveLimitUnion.continuous_iff`,
   `Topology.InductiveLimitUnion.valContinuousMap`, `Topology.InductiveLimitUnion.continuous_lift`.
-* `\label{def:ff-delta-flag}`, `\label{prop:ff-flag-projections}`,
-  `\label{prop:ff-flag-infdim-separable}`: `DeltaFlag`, `NatFlag`, `DeltaFlag.proj`,
+*
+: `DeltaFlag`, `NatFlag`, `DeltaFlag.proj`,
   `DeltaFlag.proj_comp_proj`, `DeltaFlag.not_finiteDimensional`, `DeltaFlag.separableSpace`.
-* `\label{prop:ff-schauder-hilbert-flags}`: `schauderNatFlag`, `hilbertBasisNatFlag`,
+* `schauderNatFlag`, `hilbertBasisNatFlag`,
   `schauderNatFlag_proj`, `hilbertBasisNatFlag_compl_eq_orthogonal`.
-* `\label{def:ff-matrix-filtration}`, `\label{thm:ff-matrix-submodule-equiv}`,
-  `\label{def:ff-matricial}`, `\label{prop:ff-matricial-dense}`: `DeltaFlag.matrixProj`,
+*
+: `DeltaFlag.matrixProj`,
   `DeltaFlag.matrixSubmodule`, `DeltaFlag.matrixCompl`, `DeltaFlag.matrixSubmoduleEquiv`,
   `DeltaFlag.finrank_matrixSubmodule`, `DeltaFlag.matrixDeltaFlag`,
   `BanachPerturbationClass.IsMatricial`, `BanachPerturbationClass.isMatricial_iff_dense`,
   `BanachPerturbationClass.isMatricial_of_tendsto_matrixProj`.
-* `\label{def:ff-finite-gl}`, `\label{prop:ff-finite-gl-char}`,
-  `\label{def:ff-gl-inf}`: `DeltaFlag.finiteGLSubgroup`,
+*
+: `DeltaFlag.finiteGLSubgroup`,
   `DeltaFlag.mem_finiteGLSubgroup_iff_mapsTo_and_eq_on_compl`, `DeltaFlag.finiteGLInf`,
   `DeltaFlag.finiteGLInfIncl`, `DeltaFlag.finiteGLInfIncl_injective`,
   `DeltaFlag.range_finiteGLInfIncl`.
+
+## References
+
+* Ahmad Reza Haj Saeedi Sadegh, Jody Trout, *Fredholm $Δ$-Filtrations of Fredholm Groups*,
+  arXiv:2608.15823 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -124,10 +129,10 @@ theorem ext {S : ℕ+ → Set X} {x y : InductiveLimitUnion S} (h : x.val = y.va
 
 /-- Canonical inclusion of the `n`-th step `S n` into the inductive limit union. -/
 def ofStep (S : ℕ+ → Set X) (n : ℕ+) (x : S n) : InductiveLimitUnion S :=
-  ⟨x.1, Set.mem_iUnion.2 ⟨n, x.2⟩⟩
+  ⟨x.val, Set.mem_iUnion.2 ⟨n, x.property⟩⟩
 
 @[simp]
-theorem ofStep_val {S : ℕ+ → Set X} (n : ℕ+) (x : S n) : (ofStep S n x).val = x.1 := by rfl
+theorem ofStep_val {S : ℕ+ → Set X} (n : ℕ+) (x : S n) : (ofStep S n x).val = x.val := by rfl
 
 theorem ofStep_injective (S : ℕ+ → Set X) (n : ℕ+) : Function.Injective (ofStep S n) := by
   intro x y h
@@ -177,7 +182,7 @@ theorem continuous_ofStep [TopologicalSpace X] (S : ℕ+ → Set X) (n : ℕ+) :
 
 theorem continuous_val [TopologicalSpace X] (S : ℕ+ → Set X) :
     Continuous (val : InductiveLimitUnion S → X) :=
-  continuous_iff.2 fun _ ↦ continuous_subtype_val
+  continuous_iff.2 fun _ ↦ continuous_subtypeVal
 
 /-- The canonical continuous inclusion `InductiveLimitUnion S → X` into the ambient space. -/
 def valContinuousMap [TopologicalSpace X] (S : ℕ+ → Set X) : C(InductiveLimitUnion S, X) :=
@@ -392,7 +397,7 @@ theorem separableSpace (F : DeltaFlag 𝕜 E Δ) : TopologicalSpace.SeparableSpa
     obtain ⟨S, hSc, hSd⟩ := TopologicalSpace.exists_countable_dense (F.subspace n)
     refine ⟨Subtype.val '' S, hSc.image _, fun x hx ↦ ?_⟩
     have hmem : (⟨x, hx⟩ : F.subspace n) ∈ closure S := hSd ⟨x, hx⟩
-    exact image_closure_subset_closure_image continuous_subtype_val ⟨⟨x, hx⟩, hmem, rfl⟩
+    exact image_closure_subset_closure_image continuous_subtypeVal ⟨⟨x, hx⟩, hmem, rfl⟩
   choose D hDc hDsub using hstep
   refine ⟨⟨⋃ n : ℕ+, D n, Set.countable_iUnion hDc, fun x ↦ ?_⟩⟩
   have hsub : (⋃ n : ℕ+, (F.subspace n : Set E)) ⊆ closure (⋃ n : ℕ+, D n) := by
@@ -667,7 +672,7 @@ private lemma matrixSubmoduleInvOp_mem (F : DeltaFlag 𝕜 E Δ) (P : NormedPert
   rw [LinearMap.hasFiniteRange_iff_range]
   have hle : (matrixSubmoduleInvOp F n A).toLinearMap.range ≤ F.subspace n := by
     rintro _ ⟨v, rfl⟩
-    exact (A ((F.subspace n).projectionOntoL (F.compl n) (F.isTopCompl n) v)).2
+    exact (A ((F.subspace n).projectionOntoL (F.compl n) (F.isTopCompl n) v)).property
   have hfin : FiniteDimensional 𝕜 (matrixSubmoduleInvOp F n A).toLinearMap.range :=
     FiniteDimensional.of_injective (Submodule.inclusion hle) (Submodule.inclusion_injective hle)
   exact (Module.Finite.iff_fg).1 hfin
@@ -677,9 +682,10 @@ private lemma matrixSubmoduleInvOp_mem (F : DeltaFlag 𝕜 E Δ) (P : NormedPert
 def matrixSubmoduleEquiv (F : DeltaFlag 𝕜 E Δ) (P : NormedPerturbationClass 𝕜 E) (n : ℕ+) :
     F.matrixSubmodule P n ≃ₗ[𝕜] (F.subspace n →ₗ[𝕜] F.subspace n) where
   toFun K :=
-    { toFun := fun x ↦ ⟨K.1.toCLM x, ((F.mem_matrixSubmodule_iff P n).1 K.2).1 x x.2⟩
-      map_add' := fun x y ↦ Subtype.ext (map_add K.1.toCLM x.1 y.1)
-      map_smul' := fun c x ↦ Subtype.ext (map_smul K.1.toCLM c x.1) }
+    { toFun := fun x ↦ ⟨K.val.toCLM x,
+        ((F.mem_matrixSubmodule_iff P n).1 K.property).1 x x.property⟩
+      map_add' := fun x y ↦ Subtype.ext (map_add K.val.toCLM x.val y.val)
+      map_smul' := fun c x ↦ Subtype.ext (map_smul K.val.toCLM c x.val) }
   map_add' K₁ K₂ := by
     ext x
     rfl
@@ -690,7 +696,7 @@ def matrixSubmoduleEquiv (F : DeltaFlag 𝕜 E Δ) (P : NormedPerturbationClass 
     ⟨⟨matrixSubmoduleInvOp F n A, matrixSubmoduleInvOp_mem F P n A⟩, by
       rw [F.mem_matrixSubmodule_iff P n]
       refine ⟨fun x _ ↦ ?_, fun y hy ↦ ?_⟩
-      · exact (A ((F.subspace n).projectionOntoL (F.compl n) (F.isTopCompl n) x)).2
+      · exact (A ((F.subspace n).projectionOntoL (F.compl n) (F.isTopCompl n) x)).property
       · change ((A ((F.subspace n).projectionOntoL (F.compl n) (F.isTopCompl n) y) :
           F.subspace n) : E) = 0
         rw [Submodule.projectionOntoL_apply_right (F.isTopCompl n) ⟨y, hy⟩,
@@ -699,10 +705,10 @@ def matrixSubmoduleEquiv (F : DeltaFlag 𝕜 E Δ) (P : NormedPerturbationClass 
     apply Subtype.ext
     apply NormedPerturbationClass.Carrier.ext
     ext v
-    change K.1.toCLM ((F.subspace n).projectionOntoL (F.compl n) (F.isTopCompl n) v : E) =
-      K.1.toCLM v
+    change K.val.toCLM ((F.subspace n).projectionOntoL (F.compl n) (F.isTopCompl n) v : E) =
+      K.val.toCLM v
     rw [Submodule.coe_projectionOntoL_apply]
-    have hcomp := ((F.mem_matrixSubmodule_iff P n).1 K.2).2 _ (F.sub_proj_mem_compl n v)
+    have hcomp := ((F.mem_matrixSubmodule_iff P n).1 K.property).2 _ (F.sub_proj_mem_compl n v)
     rw [map_sub, sub_eq_zero] at hcomp
     exact hcomp.symm
   right_inv A := by
@@ -714,7 +720,7 @@ def matrixSubmoduleEquiv (F : DeltaFlag 𝕜 E Δ) (P : NormedPerturbationClass 
 @[simp]
 theorem matrixSubmoduleEquiv_apply (F : DeltaFlag 𝕜 E Δ) (P : NormedPerturbationClass 𝕜 E)
     (n : ℕ+) (K : F.matrixSubmodule P n) (x : F.subspace n) :
-    (F.matrixSubmoduleEquiv P n K x : E) = K.1.toCLM x := by rfl
+    (F.matrixSubmoduleEquiv P n K x : E) = K.val.toCLM x := by rfl
 
 theorem finiteDimensional_matrixSubmodule (F : DeltaFlag 𝕜 E Δ) (P : NormedPerturbationClass 𝕜 E)
     (n : ℕ+) :
@@ -857,12 +863,12 @@ def finiteGLSubgroup (F : DeltaFlag 𝕜 E Δ) (P : NormedPerturbationClass 𝕜
         simpa using hT'.2 y hy
       exact sub_eq_zero.1 h0
     let f : F.subspace n →ₗ[𝕜] F.subspace n :=
-      { toFun := fun z ↦ ⟨(T.toUnit : E →L[𝕜] E) z.1, hmaps z.1 z.2⟩
-        map_add' := fun z₁ z₂ ↦ Subtype.ext (map_add _ z₁.1 z₂.1)
-        map_smul' := fun c z ↦ Subtype.ext (map_smul _ c z.1) }
+      { toFun := fun z ↦ ⟨(T.toUnit : E →L[𝕜] E) z.val, hmaps z.val z.property⟩
+        map_add' := fun z₁ z₂ ↦ Subtype.ext (map_add _ z₁.val z₂.val)
+        map_smul' := fun c z ↦ Subtype.ext (map_smul _ c z.val) }
     have hfinj : Function.Injective f := by
       intro z₁ z₂ hz
-      have hval : (T.toUnit : E →L[𝕜] E) z₁.1 = (T.toUnit : E →L[𝕜] E) z₂.1 :=
+      have hval : (T.toUnit : E →L[𝕜] E) z₁.val = (T.toUnit : E →L[𝕜] E) z₂.val :=
         congrArg Subtype.val hz
       have hinv := congrArg (fun v ↦ ((T.toUnit⁻¹ : (E →L[𝕜] E)ˣ) : E →L[𝕜] E) v) hval
       have hleft : ∀ v : E,
@@ -874,13 +880,13 @@ def finiteGLSubgroup (F : DeltaFlag 𝕜 E Δ) (P : NormedPerturbationClass 𝕜
     rw [F.mem_matrixSubmodule_iff P n]
     refine ⟨fun x hx ↦ ?_, fun y hy ↦ ?_⟩
     · obtain ⟨z, hz⟩ := hfsurj ⟨x, hx⟩
-      have hzx : (T.toUnit : E →L[𝕜] E) z.1 = x := congrArg Subtype.val hz
-      have hinvx : ((T.toUnit⁻¹ : (E →L[𝕜] E)ˣ) : E →L[𝕜] E) x = z.1 := by
+      have hzx : (T.toUnit : E →L[𝕜] E) z.val = x := congrArg Subtype.val hz
+      have hinvx : ((T.toUnit⁻¹ : (E →L[𝕜] E)ˣ) : E →L[𝕜] E) x = z.val := by
         rw [← hzx]
-        exact congrArg (fun u : E →L[𝕜] E ↦ u z.1) T.toUnit.inv_mul
+        exact congrArg (fun u : E →L[𝕜] E ↦ u z.val) T.toUnit.inv_mul
       have hsub : ((T.toUnit⁻¹ : (E →L[𝕜] E)ˣ) : E →L[𝕜] E) x - x ∈ F.subspace n := by
         rw [hinvx]
-        exact (F.subspace n).sub_mem z.2 hx
+        exact (F.subspace n).sub_mem z.property hx
       simpa using hsub
     · have hinvy : ((T.toUnit⁻¹ : (E →L[𝕜] E)ˣ) : E →L[𝕜] E) y = y := by
         conv_lhs => rw [← hfix y hy]

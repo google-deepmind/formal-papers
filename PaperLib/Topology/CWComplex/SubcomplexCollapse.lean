@@ -31,6 +31,11 @@ connected CW complex to a homotopy-equivalent finite CW complex with a single `0
   is contractible.
 - `Topology.CWComplex.exists_finite_cwComplex_unique_zeroCell`: every finite connected Hausdorff CW
   complex is homotopy equivalent to a finite Hausdorff CW complex with a single `0`-cell.
+
+## References
+
+* Oren Ben-Bassat, *On a Conjecture of Fiedorowicz*, arXiv:2610.38760 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -79,7 +84,7 @@ private def collapseAdjHomeomorph (E : Subcomplex C) (hE : (E : Set X).Nonempty)
       TopCat.ofHom a ≫
         TopCat.ofHom (ContinuousMap.const PUnit.{u + 1} (SubspaceCollapse.mk A e₀)) := by
     ext e
-    exact SubspaceCollapse.mk_eq_mk_of_mem e.2 he₀
+    exact SubspaceCollapse.mk_eq_mk_of_mem e.property he₀
   let toFunHom : collapseAdjSpace E ⟶ TopCat.of (SubspaceCollapse A) :=
     pushout.desc
       (TopCat.ofHom ⟨SubspaceCollapse.mk A, SubspaceCollapse.continuous_mk A⟩)
@@ -89,10 +94,10 @@ private def collapseAdjHomeomorph (E : Subcomplex C) (hE : (E : Set X).Nonempty)
     SubspaceCollapse.lift A (⇑(pushout.inl i (TopCat.ofHom a))) fun x hx y hy ↦ by
       have hx' : (pushout.inl i (TopCat.ofHom a)) x =
           (pushout.inr i (TopCat.ofHom a)) PUnit.unit :=
-        ConcreteCategory.congr_hom (pushout.condition (f := i) (g := TopCat.ofHom a)) ⟨x.1, hx⟩
+        ConcreteCategory.congr_hom (pushout.condition (f := i) (g := TopCat.ofHom a)) ⟨x.val, hx⟩
       have hy' : (pushout.inl i (TopCat.ofHom a)) y =
           (pushout.inr i (TopCat.ofHom a)) PUnit.unit :=
-        ConcreteCategory.congr_hom (pushout.condition (f := i) (g := TopCat.ofHom a)) ⟨y.1, hy⟩
+        ConcreteCategory.congr_hom (pushout.condition (f := i) (g := TopCat.ofHom a)) ⟨y.val, hy⟩
       exact hx'.trans hy'.symm
   have hinv_cont : Continuous invFun :=
     SubspaceCollapse.continuous_lift _ (pushout.inl i (TopCat.ofHom a)).hom.continuous
@@ -282,12 +287,12 @@ def collapseHomotopyEquiv (E : Subcomplex C) [ContractibleSpace (E : Set X)] :
     C ≃ₕ SubspaceCollapse (Subtype.val ⁻¹' (E : Set X) : Set C) := by
   have hE_sub : (E : Set X) ⊆ C := E.subset_complex
   have hE_homeo : (E : Set X) ≃ₜ (Subtype.val ⁻¹' (E : Set X) : Set C) :=
-    { toFun := fun x ↦ ⟨⟨x.1, hE_sub x.2⟩, x.2⟩
-      invFun := fun x ↦ ⟨x.1.1, x.2⟩
+    { toFun := fun x ↦ ⟨⟨x.val, hE_sub x.property⟩, x.property⟩
+      invFun := fun x ↦ ⟨x.val.val, x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
-      continuous_toFun := (continuous_subtype_val.subtype_mk _).subtype_mk _
-      continuous_invFun := (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _ }
+      continuous_toFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _
+      continuous_invFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _ }
   let _ : ContractibleSpace (Subtype.val ⁻¹' (E : Set X) : Set C) :=
     hE_homeo.contractibleSpace_iff.1 inferInstance
   let _ := E.relCWComplex
@@ -300,12 +305,12 @@ def collapseHomotopyEquiv (E : Subcomplex C) [ContractibleSpace (E : Set X)] :
 lemma collapseHomotopyEquiv_apply (E : Subcomplex C) [ContractibleSpace (E : Set X)] (x : C) :
     collapseHomotopyEquiv E x = SubspaceCollapse.mk (Subtype.val ⁻¹' (E : Set X) : Set C) x := by
   have hE_homeo : (E : Set X) ≃ₜ (Subtype.val ⁻¹' (E : Set X) : Set C) :=
-    { toFun := fun y ↦ ⟨⟨y.1, E.subset_complex y.2⟩, y.2⟩
-      invFun := fun y ↦ ⟨y.1.1, y.2⟩
+    { toFun := fun y ↦ ⟨⟨y.val, E.subset_complex y.property⟩, y.property⟩
+      invFun := fun y ↦ ⟨y.val.val, y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
-      continuous_toFun := (continuous_subtype_val.subtype_mk _).subtype_mk _
-      continuous_invFun := (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _ }
+      continuous_toFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _
+      continuous_invFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _ }
   have : ContractibleSpace (Subtype.val ⁻¹' (E : Set X) : Set C) :=
     hE_homeo.contractibleSpace_iff.1 inferInstance
   exact SubspaceCollapse.homotopyEquiv_apply _ x
@@ -358,16 +363,16 @@ private lemma coe_closedCellOneSubcomplex {C : Set X} [CWComplex C] (e : cell C 
   · refine iUnion_subset fun n ↦ iUnion_subset fun j ↦ ?_
     match n with
     | 0 =>
-      rcases j.2 with hj | hj
+      rcases j.property with hj | hj
       · rw [hj, openCell_zero_eq_singleton, ← closedCell_zero_eq_singleton]
         exact (subset_union_left.trans hxy.symm.le).trans (cellFrontier_subset_closedCell 1 e)
       · rw [hj, openCell_zero_eq_singleton, ← closedCell_zero_eq_singleton]
         exact (subset_union_right.trans hxy.symm.le).trans (cellFrontier_subset_closedCell 1 e)
     | 1 =>
-      have hj : j.1 = e := mem_singleton_iff.1 j.2
+      have hj : j.val = e := mem_singleton_iff.1 j.property
       rw [hj]
       exact openCell_subset_closedCell 1 e
-    | _ + 2 => exact j.2.elim
+    | _ + 2 => exact j.property.elim
   · rw [← cellFrontier_union_openCell_eq_closedCell 1 e, hxy]
     refine union_subset (union_subset ?_ ?_) ?_
     · rw [closedCell_zero_eq_singleton, ← openCell_zero_eq_singleton]
@@ -387,7 +392,7 @@ private lemma contractibleSpace_closedCell_one_of_ne {C : Set X} [CWComplex C] (
       closedCell (C := C) 0 y) (hne : x ≠ y) :
     ContractibleSpace (closedCell (C := C) 1 e) := by
   let f : closedBall (0 : Fin 1 → ℝ) 1 → closedCell (C := C) 1 e :=
-    fun t ↦ ⟨map 1 e t, ⟨t, t.2, rfl⟩⟩
+    fun t ↦ ⟨map 1 e t, ⟨t, t.property, rfl⟩⟩
   have hf_cont : Continuous f :=
     ((RelCWComplex.continuousOn 1 e).domRestrict).subtype_mk _
   have hf_surj : Function.Surjective f := by
@@ -427,13 +432,13 @@ private lemma contractibleSpace_closedCell_one_of_ne {C : Set X} [CWComplex C] (
     exact hne ((RelCWComplex.map_zero_eq_self_iff C).1 h0eq)
   have hf_inj : Function.Injective f := by
     intro a b hab
-    have hval : map 1 e a.1 = map 1 e b.1 := congrArg Subtype.val hab
-    have ha : a.1 ∈ ball (0 : Fin 1 → ℝ) 1 ∨ a.1 ∈ sphere (0 : Fin 1 → ℝ) 1 := by
-      rcases lt_or_eq_of_le (mem_closedBall_zero_iff.1 a.2) with h | h
+    have hval : map 1 e a.val = map 1 e b.val := congrArg Subtype.val hab
+    have ha : a.val ∈ ball (0 : Fin 1 → ℝ) 1 ∨ a.val ∈ sphere (0 : Fin 1 → ℝ) 1 := by
+      rcases lt_or_eq_of_le (mem_closedBall_zero_iff.1 a.property) with h | h
       · exact Or.inl (mem_ball_zero_iff.2 h)
       · exact Or.inr (mem_sphere_zero_iff_norm.2 h)
-    have hb : b.1 ∈ ball (0 : Fin 1 → ℝ) 1 ∨ b.1 ∈ sphere (0 : Fin 1 → ℝ) 1 := by
-      rcases lt_or_eq_of_le (mem_closedBall_zero_iff.1 b.2) with h | h
+    have hb : b.val ∈ ball (0 : Fin 1 → ℝ) 1 ∨ b.val ∈ sphere (0 : Fin 1 → ℝ) 1 := by
+      rcases lt_or_eq_of_le (mem_closedBall_zero_iff.1 b.property) with h | h
       · exact Or.inl (mem_ball_zero_iff.2 h)
       · exact Or.inr (mem_sphere_zero_iff_norm.2 h)
     have hdisj : Disjoint (openCell (C := C) 1 e) (cellFrontier (C := C) 1 e) := by
@@ -445,9 +450,9 @@ private lemma contractibleSpace_closedCell_one_of_ne {C : Set X} [CWComplex C] (
         exact disjoint_openCell_of_ne (by simp)
     rcases ha with ha | ha <;> rcases hb with hb | hb
     · exact Subtype.ext ((map 1 e).injOn (by rwa [source_eq]) (by rwa [source_eq]) hval)
-    · exact False.elim (hdisj.notMem_of_mem_left ⟨a.1, ha, rfl⟩ ⟨b.1, hb, hval.symm⟩)
-    · exact False.elim (hdisj.notMem_of_mem_left ⟨b.1, hb, rfl⟩ ⟨a.1, ha, hval⟩)
-    · rcases hsphere a.1 ha with ha1 | ham1 <;> rcases hsphere b.1 hb with hb1 | hbm1
+    · exact False.elim (hdisj.notMem_of_mem_left ⟨a.val, ha, rfl⟩ ⟨b.val, hb, hval.symm⟩)
+    · exact False.elim (hdisj.notMem_of_mem_left ⟨b.val, hb, rfl⟩ ⟨a.val, ha, hval⟩)
+    · rcases hsphere a.val ha with ha1 | ham1 <;> rcases hsphere b.val hb with hb1 | hbm1
       · exact Subtype.ext (ha1.trans hb1.symm)
       · exact False.elim (hne_pts (by rw [← ha1, ← hbm1, hval]))
       · exact False.elim (hne_pts (by rw [← hb1, ← ham1, hval]))
@@ -472,7 +477,7 @@ private lemma exists_oneCell_ne_endpoints {C : Set X} [CWComplex C] [ConnectedSp
   | cons hadj _ =>
     rename_i y _
     obtain ⟨hne, e, he⟩ := Graph.toSimpleGraph_adj .. ▸ hadj
-    exact ⟨e, u, y.1, fun h ↦ hne (Subtype.ext h), he⟩
+    exact ⟨e, u, y.val, fun h ↦ hne (Subtype.ext h), he⟩
 
 /-- **Zero-cell reduction for finite connected CW complexes.** Every finite connected Hausdorff CW
 complex `C` in an ambient space `X : Type u` is homotopy equivalent to a finite Hausdorff CW
@@ -496,7 +501,7 @@ theorem exists_finite_cwComplex_unique_zeroCell {C : Set X} [CWComplex C]
     have : _root_.Finite (cell D 0) := RelCWComplex.FiniteType.finite_cell 0
     have hconn : (OneSkeletonGraph D).toSimpleGraph.Connected :=
       isConnected_iff_oneSkeletonGraph_connected.1 (isConnected_iff_connectedSpace.2 inferInstance)
-    have hnonempty0 : Nonempty (cell D 0) := ⟨hconn.nonempty.some.1⟩
+    have hnonempty0 : Nonempty (cell D 0) := ⟨hconn.nonempty.some.val⟩
     have hk_pos : 0 < k := hk ▸ Nat.card_pos
     by_cases hk1 : k = 1
     · obtain ⟨hsub0, _⟩ := Nat.card_eq_one_iff_unique.1 (hk.trans hk1)

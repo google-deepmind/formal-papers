@@ -29,6 +29,12 @@ factored small-base, small-degree cases `(q, n)` below the Cohen--Huczynska asym
   existence of a simultaneously `(|E| - 1)`-free and `(X^[E:F] - 1)`-free element for all
   `Nat.card F ≤ 24`, `3 ≤ Module.finrank F E < nCut(Nat.card F)`, excluding
   `(4, 3)`, `(3, 4)`, and `(5, 4)`.
+
+## References
+
+* Shikhamoni Nath, Arpan Chandra Mazumder, Dhiren Kumar Basnet, *Primitive normal pairs with
+  prescribed traces over finite fields*, arXiv:2405.19068 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

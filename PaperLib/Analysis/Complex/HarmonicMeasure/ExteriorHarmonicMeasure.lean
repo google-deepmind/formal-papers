@@ -42,6 +42,11 @@ extensions via monotone Perron exhaustion and Kelvin inversion at infinity, harm
 $\omega_K^\infty$ at infinity via the Riesz--Markov--Kakutani theorem, a Wiener-type criterion
 showing every $s$-Ahlfors regular compact set ($s > 0$) is Dirichlet-regular, and the equilibrium
 measure identification theorem. All results are proved under standard Lean axioms.
+
+## References
+
+* Yingying Cai, Cole Jeznach, Xavier Tolsa, *Failure of dimension drop for harmonic measure on
+  Ahlfors regular flat boundaries*, arXiv:2610.15805 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -364,8 +369,8 @@ private lemma exists_bounded_exteriorDirichlet_nonneg {K : Set ℂ}
   classical
   have hK := hreg.isCompact; have hfr_sub := frontier_compl_subset hK
   obtain ⟨g, hg_mem, hg_res⟩ := ContinuousMap.exists_restrict_eq_forall_mem_of_closed
-    ⟨f ∘ Subtype.val, hf.comp_continuous continuous_subtype_val Subtype.coe_prop⟩
-    (t := Icc (0 : ℝ) M) (fun x ↦ hf_mem x.1 x.2) ⟨0, left_mem_Icc.mpr hM_nn⟩ hK.isClosed
+    ⟨f ∘ Subtype.val, hf.comp_continuous continuous_subtypeVal Subtype.coe_prop⟩
+    (t := Icc (0 : ℝ) M) (fun x ↦ hf_mem x.val x.property) ⟨0, left_mem_Icc.mpr hM_nn⟩ hK.isClosed
   obtain ⟨R₀, hR₀_pos, hKR₀⟩ := hK.isBounded.subset_ball_lt 0 0
   let bump : ContDiffBump (0 : ℂ) := ⟨R₀, R₀ + 1, hR₀_pos, by linarith⟩
   let G : ℂ → ℝ := fun z ↦ bump z * g z
@@ -663,13 +668,13 @@ theorem isProbabilityMeasure_exteriorHarmonicMeasureInf (K : Set ℂ)
     (hreg : IsDirichletRegularCompact K) (hKne : K.Nonempty) :
     IsProbabilityMeasure (exteriorHarmonicMeasureInf K hreg hKne) :=
   have := (Classical.choose_spec (exists_exteriorHarmonicMeasureOnSubtype K hreg hKne)).1
-  ⟨by rw [exteriorHarmonicMeasureInf, Measure.map_apply continuous_subtype_val.measurable
+  ⟨by rw [exteriorHarmonicMeasureInf, Measure.map_apply continuous_subtypeVal.measurable
         MeasurableSet.univ, preimage_univ, measure_univ]⟩
 
 /-- `exteriorHarmonicMeasureInf` is supported on `K`, i.e., assigns zero measure to `Kᶜ`. -/
 theorem exteriorHarmonicMeasureInf_compl_eq_zero (K : Set ℂ) (hreg : IsDirichletRegularCompact K)
     (hKne : K.Nonempty) : exteriorHarmonicMeasureInf K hreg hKne Kᶜ = 0 := by
-  rw [exteriorHarmonicMeasureInf, Measure.map_apply continuous_subtype_val.measurable
+  rw [exteriorHarmonicMeasureInf, Measure.map_apply continuous_subtypeVal.measurable
     hreg.isCompact.isClosed.measurableSet.compl,
     show (Subtype.val : K → ℂ) ⁻¹' Kᶜ = ∅ by ext ⟨x, hx⟩; simp, measure_empty]
 
@@ -682,13 +687,13 @@ theorem integral_exteriorHarmonicMeasureInf_eq {K : Set ℂ} (hreg : IsDirichlet
     (hub : Bornology.IsBounded (u '' Kᶜ)) (heq : EqOn u f (frontier Kᶜ))
     {c : ℝ} (hc : Tendsto u (cocompact ℂ) (𝓝 c)) :
     ∫ y, f y ∂exteriorHarmonicMeasureInf K hreg hKne = c := by
-  let fK : C(K, ℝ) := ⟨f ∘ Subtype.val, hf.comp_continuous continuous_subtype_val Subtype.coe_prop⟩
+  let fK : C(K, ℝ) := ⟨f ∘ Subtype.val, hf.comp_continuous continuous_subtypeVal Subtype.coe_prop⟩
   have hf_aesm : AEStronglyMeasurable f (exteriorHarmonicMeasureInf K hreg hKne) := by
     have h1 := hf.aestronglyMeasurable hreg.isCompact.isClosed.measurableSet
       (μ := exteriorHarmonicMeasureInf K hreg hKne)
     rwa [Measure.restrict_eq_self_of_ae_mem
       (mem_ae_iff.mpr (exteriorHarmonicMeasureInf_compl_eq_zero K hreg hKne))] at h1
-  rw [exteriorHarmonicMeasureInf, integral_map continuous_subtype_val.aemeasurable hf_aesm]
+  rw [exteriorHarmonicMeasureInf, integral_map continuous_subtypeVal.aemeasurable hf_aesm]
   exact ((Classical.choose_spec (exists_exteriorHarmonicMeasureOnSubtype K hreg hKne)).2 fK).trans
     (exteriorDirichletLim_eq_of_solution hreg hKne fK hu huc hub (fun z hz ↦ heq hz) hc).symm
 
@@ -1073,9 +1078,9 @@ private lemma integral_mul_laplacian_eq_of_hasCompactSupport {f₁ f₂ : ℂ �
       fun hz ↦ by simp [notMem_tsupport_iff_eventuallyEq.mp
         (fun h ↦ hz (hsub (TauCeti.tsupport_laplacian_subset f₁ h))) |>.eq_of_nhds])
   have := TauCeti.integral_inner_gradient_eq_neg_integral_mul_laplacian (μ := volume)
-    hg_cd (hf₁.of_le one_le_two) hfc
+    (fun _ _ ↦ hg_cd.contDiffAt) (hf₁.of_le one_le_two) hfc
   have := TauCeti.integral_inner_gradient_eq_neg_integral_mul_laplacian (μ := volume)
-    hf₁ (hg_cd.of_le one_le_two) η.hasCompactSupport.mul_right
+    (fun _ _ ↦ hf₁.contDiffAt) (hg_cd.of_le one_le_two) η.hasCompactSupport.mul_right
   have := integral_congr_ae (μ := volume)
     (Eventually.of_forall fun z ↦ real_inner_comm (gradient f₁ z) (gradient g z))
   rw [h1, ← h2]; linarith
@@ -1210,7 +1215,7 @@ private lemma integral_eq_exteriorHarmonicMeasureInf_of_contDiff {K : Set ℂ}
   have hh_cd : ContDiff ℝ 2 hεf :=
     hcd hh_ev0 fun z hz ↦ hψ_cd.contDiffAt.comp z (hg_harm z (hg_Kc z (by linarith))).1
   have hΔh_nn : ∀ z : ℂ, 0 ≤ Δ hεf z := fun z ↦ (em (g z < ε / 2)).elim
-    (fun hz ↦ by simp [(laplacian_congr_nhds (hh_ev0 z hz)).eq_of_nhds, laplacian_const])
+    (fun hz ↦ by simp [(laplacian_congr_nhds (hh_ev0 z hz)).eq_of_nhds])
     fun hz ↦ by
       have hz_Kc := hg_Kc z (by linarith [not_lt.mp hz]); change 0 ≤ Δ (smoothHinge ε ∘ g) z
       rw [(hψ_cd.contDiffAt (x := g z)).laplacian_comp (hg_harm z hz_Kc).1,
@@ -1218,7 +1223,7 @@ private lemma integral_eq_exteriorHarmonicMeasureInf_of_contDiff {K : Set ℂ}
       exact mul_nonneg (hψ_dd (g z)) (sq_nonneg _)
   have hΔh_supp : ∀ z : ℂ, Δ hεf z ≠ 0 → ε / 2 ≤ g z ∧ g z ≤ 3 * ε / 2 := fun z hz ↦
     ⟨by by_contra hlt; exact hz (by
-        simp [(laplacian_congr_nhds (hh_ev0 z (not_le.mp hlt))).eq_of_nhds, laplacian_const]),
+        simp [(laplacian_congr_nhds (hh_ev0 z (not_le.mp hlt))).eq_of_nhds]),
      by by_contra hgt; exact hz ((laplacian_congr_nhds (Eventually.mono
         ((isOpen_lt continuous_const hg_cont).mem_nhds (not_le.mp hgt)) fun w hw ↦
           hψ_aff (g w) hw.le)).eq_of_nhds.trans
@@ -1321,8 +1326,10 @@ private lemma integral_eq_exteriorHarmonicMeasureInf_of_contDiff {K : Set ℂ}
           zero_mul, abs_zero]; exact hdom_nn
       by_cases hz_out : 2 * R < ‖z‖
       · change |Δ wR z * hεf z| ≤ dom z
-        simp [(laplacian_congr_nhds ((hχ0 z hz_out).mono fun _ hy ↦ by
-          simp [wR, hy] : wR =ᶠ[𝓝 z] fun _ ↦ (0 : ℝ))).eq_of_nhds, laplacian_const, hdom_nn]
+        simp [(laplacian_congr_nhds
+                ((hχ0 z hz_out).mono fun _ hy ↦ by simp [wR, hy] :
+                  wR =ᶠ[𝓝 z] fun _ ↦ (0 : ℝ))).eq_of_nhds,
+          hdom_nn]
       have hR_le_z := not_lt.mp hz_in; have hz_le_2R := not_lt.mp hz_out
       have hz_Kc := hg_Kc z (by linarith)
       rw [show dom z = M_ann from indicator_of_mem (mem_closedBall_zero_iff.mpr hz_le_2R) _]

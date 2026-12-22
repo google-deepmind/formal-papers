@@ -25,6 +25,12 @@ standard Lean axioms:
    identities `R U = F`, `F* R = U`, `R* R = I`, and `R R* = I`.
 4. **Dual Frames & Biorthogonal Expansion**: `adjoint_dualFrame_eq` and
    `eq_sum_inner_smul_of_biorthogonal` over finite index types.
+
+## References
+
+* Alastair L Gregory, Anurag Agarwal, Joan Lasenby, *Using geometric algebra to represent
+  curvature in shell theory with applications to Starling resistors*, arXiv:1710.11542 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -112,7 +118,7 @@ theorem deformationGradient_apply_fderiv {V : Type*} {E : Type*} [NormedAddCommG
   classical
   rw [deformationGradient]
   split_ifs
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, immersionTangentEquiv_symm_fderiv]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, immersionTangentEquiv_symm_fderiv]
   rfl
 
 /-- Injectivity of the deformation gradient when both `X` and `x` are immersions at `u`. -/
@@ -122,8 +128,8 @@ theorem deformationGradient_injective {V : Type*} {E : Type*} [NormedAddCommGrou
     (hX : Function.Injective (fderiv ℝ X u)) (hx : Function.Injective (fderiv ℝ x u)) :
     Function.Injective (deformationGradient X x u) := by
   intro a b hab
-  obtain ⟨va, hva⟩ := a.2
-  obtain ⟨vb, hvb⟩ := b.2
+  obtain ⟨va, hva⟩ := a.property
+  obtain ⟨vb, hvb⟩ := b.property
   have ha : a = ⟨fderiv ℝ X u va, LinearMap.mem_range_self _ va⟩ := Subtype.ext hva.symm
   have hb : b = ⟨fderiv ℝ X u vb, LinearMap.mem_range_self _ vb⟩ := Subtype.ext hvb.symm
   have hval := congrArg Subtype.val hab
@@ -180,7 +186,7 @@ theorem surfaceShapeOperator_apply_fderiv {V : Type*} {E : Type*} [NormedAddComm
   classical
   rw [surfaceShapeOperator]
   split_ifs
-  simp only [LinearEquiv.conj_apply, LinearEquiv.coe_coe, LinearMap.comp_apply,
+  simp only [LinearEquiv.conj_apply, LinearEquiv.coe_toLinearMap, LinearMap.comp_apply,
     immersionTangentEquiv_symm_fderiv, coe_immersionTangentEquiv_apply]
 
 /-- In codimension one, a vector orthogonal to a unit normal of an injective linear map lies in
@@ -274,7 +280,7 @@ theorem weingarten_surfaceShapeOperator {V : Type*} {E : Type*} [NormedAddCommGr
     (surfaceShapeOperator X u (N u) ⟨fderiv ℝ X u v, LinearMap.mem_range_self _ v⟩ : E) -
       (-fderiv ℝ N u v)
   have hz_mem : z ∈ (fderiv ℝ X u).range :=
-    Submodule.sub_mem _ (surfaceShapeOperator X u (N u) ⟨fderiv ℝ X u v, _⟩).2 hmem
+    Submodule.sub_mem _ (surfaceShapeOperator X u (N u) ⟨fderiv ℝ X u v, _⟩).property hmem
   obtain ⟨t, ht⟩ := hz_mem
   have hz_sq : ⟪z, z⟫ = 0 := by
     have hfz : ⟪fderiv ℝ X u t, z⟫ = 0 := by
@@ -299,8 +305,8 @@ theorem isSymmetric_surfaceShapeOperator {V : Type*} {E : Type*} [NormedAddCommG
   classical
   by_cases hX : Function.Injective (fderiv ℝ X u)
   · intro a b
-    obtain ⟨va, hva⟩ := a.2
-    obtain ⟨vb, hvb⟩ := b.2
+    obtain ⟨va, hva⟩ := a.property
+    obtain ⟨vb, hvb⟩ := b.property
     have ha : a = ⟨fderiv ℝ X u va, LinearMap.mem_range_self _ va⟩ := Subtype.ext hva.symm
     have hb : b = ⟨fderiv ℝ X u vb, LinearMap.mem_range_self _ vb⟩ := Subtype.ext hvb.symm
     rw [ha, hb]

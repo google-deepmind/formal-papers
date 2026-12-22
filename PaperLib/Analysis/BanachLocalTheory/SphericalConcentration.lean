@@ -58,6 +58,11 @@ extension:
 * Literature: Y. Benyamini and J. Lindenstrauss, *Geometric Nonlinear Functional Analysis*, Vol. 1,
   AMS Colloquium Publications 48, 2000; V. D. Milman, *Funkcional. Anal. i Priložen.* 5 (1971),
   28–37.
+
+## References
+
+* Matias Raja, *Covering $B_X$ by finitely many convex sets*, arXiv:2406.17373 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -316,10 +321,10 @@ private lemma chiSquared_lower_tail_quarter {N : ℕ} (hN : 2 ≤ N) :
       show ((2 : ℕ) : ℝ) * -((N : ℝ) / 2) = -(N : ℝ) by norm_num; ring,
       Real.rpow_neg (by norm_num : (0 : ℝ) ≤ 2), Real.rpow_natCast, one_div, inv_pow]
   have hexp_eq : Real.exp (-(-2 : ℝ) * ((1 / 4) * (N : ℝ))) = Real.exp (1 / 2) ^ N := by
-    rw [show -(-2 : ℝ) * ((1 / 4) * (N : ℝ)) = (N : ℝ) * (1 / 2 : ℝ) by ring, Real.exp_nat_mul]
+    rw [show -(-2 : ℝ) * ((1 / 4) * (N : ℝ)) = (N : ℝ) * (1 / 2 : ℝ) by ring, exp_natCast_mul]
   have hbase_sq : (Real.exp (1 / 2) / 2) ^ 2 ≤ 17 / 25 := by
     have hsq : (Real.exp (1 / 2) / 2) ^ 2 = Real.exp 1 / 4 := by
-      rw [div_pow, ← Real.exp_nat_mul]
+      rw [div_pow, ← exp_natCast_mul]
       norm_num
     linarith [Real.exp_one_lt_d9]
   have hbase_le_one : Real.exp (1 / 2) / 2 ≤ 1 := by
@@ -834,7 +839,7 @@ theorem exists_subspace_abs_sub_le_of_lipschitz_sphere
       (|Real.log (ε / (τ : ℝ))| * (τ : ℝ) ^ 2)) :
     ∃ (F : Submodule ℝ (EuclideanSpace ℝ (Fin N))) (c₀ : ℝ),
       Module.finrank ℝ F = n ∧
-        ∀ x : Metric.sphere (0 : EuclideanSpace ℝ (Fin N)) 1, x.1 ∈ F → |f x - c₀| ≤ ε := by
+        ∀ x : Metric.sphere (0 : EuclideanSpace ℝ (Fin N)) 1, x.val ∈ F → |f x - c₀| ≤ ε := by
   classical
   let s := Metric.sphere (0 : EuclideanSpace ℝ (Fin N)) 1
   let f₀ : EuclideanSpace ℝ (Fin N) → ℝ := fun x ↦ if hx : x ∈ s then f ⟨x, hx⟩ else 0
@@ -846,13 +851,13 @@ theorem exists_subspace_abs_sub_le_of_lipschitz_sphere
   obtain ⟨F, c₀, hF_dim, hF_conc⟩ :=
     exists_subspace_abs_sub_le_of_lipschitzOn_sphere hN hτ hg_lip.lipschitzOnWith hε₀ hετ hn
   refine ⟨F, c₀, hF_dim, fun x hxF ↦ ?_⟩
-  have hgx : g x.1 = f x := by
-    have hx_mem : x.1 ∈ s := x.2
+  have hgx : g x.val = f x := by
+    have hx_mem : x.val ∈ s := x.property
     have h := hg_eq hx_mem
     simp only [f₀, hx_mem, ↓reduceDIte, Subtype.coe_eta] at h
     exact h.symm
   rw [← hgx]
-  exact hF_conc x.1 hxF x.2
+  exact hF_conc x.val hxF x.property
 
 end EuclideanSpace
 

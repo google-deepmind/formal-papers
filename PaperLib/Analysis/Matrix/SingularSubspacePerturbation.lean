@@ -9,7 +9,8 @@ public import TauCeti.Analysis.Matrix.Frobenius
 
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Analysis.Matrix.Spectrum
-import TauCeti.Analysis.InnerProductSpace.Projection.Gap
+import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Distance
 import TauCeti.Analysis.Matrix.SingularValues
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 
@@ -272,7 +273,7 @@ theorem singularValue_min_mul_norm_le_norm_apply {r : ℕ} (hr : 1 ≤ r)
     A.singularValue (r - 1) * ‖x‖ ≤ ‖A.toEuclideanLin x‖ := by
   refine A.toEuclideanLin.singularValues_mul_norm_le_norm_apply
     (A.toEuclideanLin.rightSingularBasis.mem_spanIndices_iff.mpr fun i hi ↦ False.elim ?_)
-  have hi' : (i : ℕ) < r := by simpa [finrank_euclideanSpace] using i.2
+  have hi' : (i : ℕ) < r := by simpa [finrank_euclideanSpace] using i.isLt
   exact hi (by simp only [Set.mem_ofPred_eq]; omega)
 
 end SpectralAndSingularValue
@@ -469,15 +470,27 @@ theorem frobenius_norm_mul_le_mul_spectralNorm [DecidableEq p]
   simpa only [Matrix.frobenius_norm_transpose, spectralNorm_transpose] using
     frobenius_norm_mul_le_spectralNorm_mul Bᵀ Aᵀ
 
+omit [Fintype n] in
 /-- Left multiplication by an orthonormal-column matrix preserves matrix rank. -/
 theorem IsOrthonormalCols.rank_mul_left [DecidableEq r] {V : Matrix m r ℝ}
     (hV : V.IsOrthonormalCols) (M : Matrix r n ℝ) : (V * M).rank = M.rank := by
-  classical
-  have hlt : ∀ k : ℕ, k < (V * M).rank ↔ k < M.rank := fun k ↦ by
-    rw [← singularValue_pos_iff, ← singularValue_pos_iff, hV.singularValue_mul_left]
-  exact le_antisymm (not_lt.mp fun h ↦ (lt_irrefl M.rank) ((hlt M.rank).mp h))
-    (not_lt.mp fun h ↦ (lt_irrefl (V * M).rank) ((hlt (V * M).rank).mpr h))
+  have hinj : Function.Injective V.mulVecLin := fun x y h ↦ by
+    have h' := congrArg Vᵀ.mulVecLin h
+    simpa only [Matrix.mulVecLin_apply, Matrix.mulVec_mulVec, isOrthonormalCols_iff.mp hV,
+      Matrix.one_mulVec] using h'
+  have hrange : Set.range (V * M).col = V.mulVecLin '' Set.range M.col := by
+    ext v
+    simp only [Set.mem_range, Set.mem_image, exists_exists_eq_and]
+    refine exists_congr fun j ↦ ?_
+    have hcol : (V * M).col j = V.mulVecLin (M.col j) := by
+      ext i
+      simp [Matrix.mulVec, dotProduct, Matrix.mul_apply, Matrix.col_apply]
+    rw [hcol]
+  rw [← Matrix.finrank_span_range_col, ← Matrix.finrank_span_range_col, hrange,
+    ← Submodule.map_span]
+  exact (Submodule.equivMapOfInjective V.mulVecLin hinj _).symm.finrank_eq
 
+omit [Fintype n] in
 /-- Projection-compression rank identity: `(V * Vᵀ * M).rank = (Vᵀ * M).rank`. -/
 theorem IsOrthonormalCols.rank_mul_transpose_mul [DecidableEq r] {V : Matrix m r ℝ}
     (hV : V.IsOrthonormalCols) (M : Matrix m n ℝ) : (V * Vᵀ * M).rank = (Vᵀ * M).rank := by
@@ -518,13 +531,13 @@ theorem exists_isOrthonormalCols_compl_of_fintype [DecidableEq m] [DecidableEq r
       simp only [U_perp, Matrix.mul_apply, transpose_apply, of_apply, PiLp.inner_apply,
         RCLike.inner_apply, conj_trivial, hUcol]; exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
     exact hinner.trans <| Submodule.inner_right_of_mem_orthogonal
-      (⟨EuclideanSpace.single j 1, rfl⟩ : U.toEuclideanLin _ ∈ S) (b k).2
+      (⟨EuclideanSpace.single j 1, rfl⟩ : U.toEuclideanLin _ ∈ S) (b k).property
   have hrange : LinearMap.range U_perp.toEuclideanLin = Sᗮ := Submodule.eq_of_le_of_finrank_eq
     (by rintro _ ⟨y, rfl⟩
         rw [show y = ∑ j, y.ofLp j • EuclideanSpace.single j (1 : ℝ) by
           ext k; simp [Finset.sum_apply, Pi.single_apply], map_sum]
         exact Submodule.sum_mem _ fun j _ ↦ by
-          rw [map_smul, hUp_apply j]; exact Submodule.smul_mem _ _ (b j).2)
+          rw [map_smul, hUp_apply j]; exact Submodule.smul_mem _ _ (b j).property)
     (by rw [← Matrix.rank_eq_finrank_range_toEuclideanLin, hUp_orth.rank_eq_card,
       Fintype.card_fin, hSperp])
   have hsum : U * Uᵀ + U_perp * U_perpᵀ = 1 := by
@@ -619,13 +632,14 @@ theorem rank_and_singularValue_of_proj_approx {r : ℕ} (hr : 1 ≤ r)
     · rw [show Bᵀ = Aᵀ * (U * Uᵀ) by simp only [B, transpose_mul, transpose_transpose,
         Matrix.mul_assoc], Matrix.mulVecLin_mul]
       exact LinearMap.range_comp_le_range _ _
-    · change Bᵀ.rank = Aᵀ.rank
-      rw [Matrix.rank_transpose, Matrix.rank_transpose, hB_rank, hArank]
+    · rw [Matrix.finrank_range_mulVecLin, Matrix.finrank_range_mulVecLin,
+        Matrix.rank_transpose, Matrix.rank_transpose, hB_rank, hArank]
   have hcol : LinearMap.range B.mulVecLin = LinearMap.range U.mulVecLin := by
     refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
     · rw [show B = U * (Uᵀ * A) by simp only [B, Matrix.mul_assoc], Matrix.mulVecLin_mul]
       exact LinearMap.range_comp_le_range _ _
-    · change B.rank = U.rank; rw [hB_rank, hU.rank_eq_card, Fintype.card_fin]
+    · rw [Matrix.finrank_range_mulVecLin, Matrix.finrank_range_mulVecLin,
+        hB_rank, hU.rank_eq_card, Fintype.card_fin]
   exact ⟨hB_rank, by rw [← hU.rank_mul_transpose_mul A, hB_rank], hrow,
     (hU.singularValue_mul_transpose_mul A (r - 1)).symm, hB_sv_gt.le, hcol⟩
 
@@ -682,7 +696,7 @@ theorem exists_isTopLeftSingularBasis (A : Matrix m n ℝ) {r : ℕ} (hr : r ≤
   let b := Aᵀ.toEuclideanLin.rightSingularBasis
   have hdim : Module.finrank ℝ (EuclideanSpace ℝ m) = Fintype.card m := finrank_euclideanSpace
   let idx : Fin r → Fin (Module.finrank ℝ (EuclideanSpace ℝ m)) :=
-    fun j ↦ ⟨j.1, lt_of_lt_of_le j.2 (hdim ▸ hr)⟩
+    fun j ↦ ⟨j.val, lt_of_lt_of_le j.isLt (hdim ▸ hr)⟩
   let U : Matrix m (Fin r) ℝ := Matrix.of fun i j ↦ (b (idx j)).ofLp i
   have hUcol : ∀ j : Fin r,
       U.toEuclideanLin (EuclideanSpace.single j 1) = b (idx j) := fun j ↦ by
@@ -701,9 +715,9 @@ theorem exists_isTopLeftSingularBasis (A : Matrix m n ℝ) {r : ℕ} (hr : r ≤
       rw [show y = ∑ j, y.ofLp j • EuclideanSpace.single j (1 : ℝ) by
         ext k; simp [Finset.sum_apply, Pi.single_apply], map_sum]
       exact Submodule.sum_mem _ fun j _ ↦ by
-        rw [map_smul, hUcol j]; exact Submodule.smul_mem _ _ (b.mem_spanIndices_of_mem j.2)
+        rw [map_smul, hUcol j]; exact Submodule.smul_mem _ _ (b.mem_spanIndices_of_mem j.isLt)
     · rw [b.spanIndices_eq_span, Submodule.span_le]
-      rintro _ ⟨i, hi, rfl⟩; exact ⟨EuclideanSpace.single ⟨i.1, hi⟩ 1, hUcol ⟨i.1, hi⟩⟩
+      rintro _ ⟨i, hi, rfl⟩; exact ⟨EuclideanSpace.single ⟨i.val, hi⟩ 1, hUcol ⟨i.val, hi⟩⟩
   have hgram_eq :
       (A * Aᵀ).toEuclideanLin = Aᵀ.toEuclideanLin.adjoint ∘ₗ Aᵀ.toEuclideanLin := by
     have hconj : Aᵀ = Aᴴ := by ext i j; simp [Matrix.conjTranspose_apply]

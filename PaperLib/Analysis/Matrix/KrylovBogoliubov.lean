@@ -172,9 +172,9 @@ omit [DecidableEq n] in
 private lemma finrank_span_orthonormalBasis_range
     (b : OrthonormalBasis n 𝕜 (EuclideanSpace 𝕜 n)) (e : Fin (Fintype.card n) ≃ n)
     (S : Finset (Fin (Fintype.card n))) :
-    Module.finrank 𝕜 (Submodule.span 𝕜 (Set.range fun s : S ↦ b (e s.1))) = S.card := by
-  have hli : LinearIndependent 𝕜 (fun s : S ↦ b (e s.1)) :=
-    b.orthonormal.linearIndependent.comp (fun s : S ↦ e s.1)
+    Module.finrank 𝕜 (Submodule.span 𝕜 (Set.range fun s : S ↦ b (e s.val))) = S.card := by
+  have hli : LinearIndependent 𝕜 (fun s : S ↦ b (e s.val)) :=
+    b.orthonormal.linearIndependent.comp (fun s : S ↦ e s.val)
       (fun _ _ h ↦ Subtype.ext (e.injective h))
   rw [finrank_span_eq_card hli, Fintype.card_coe]
 
@@ -206,7 +206,7 @@ theorem card_eigenvaluesInc_abs_sub_lt_le_of_subspace_gap {A : Matrix n n 𝕜} 
     Finset.univ.filter fun i : Fin (Fintype.card n) ↦ |hA.eigenvaluesInc i - μ₀| < r with hS_def
   let b := hA.eigenvectorBasis
   set V : Submodule 𝕜 (EuclideanSpace 𝕜 n) :=
-    Submodule.span 𝕜 (Set.range fun s : S ↦ b (e s.1)) with hV_def
+    Submodule.span 𝕜 (Set.range fun s : S ↦ b (e s.val)) with hV_def
   have hV_dim : Module.finrank 𝕜 V = S.card :=
     finrank_span_orthonormalBasis_range b e S
   have heig_eq : ∀ j : n, hA.eigenvaluesInc (e.symm j) = hA.eigenvalues j := by
@@ -231,9 +231,9 @@ theorem card_eigenvaluesInc_abs_sub_lt_le_of_subspace_gap {A : Matrix n n 𝕜} 
         (fun a _ _ hx ↦ by rw [inner_smul_right, hx, mul_zero]) hzV
       rintro _ ⟨s, rfl⟩
       exact b.inner_eq_zero fun h_eq ↦ hj (by
-        have hs : e.symm (e s.1) = s.1 := e.symm_apply_apply s.1
+        have hs : e.symm (e s.val) = s.val := e.symm_apply_apply s.val
         rw [← h_eq] at hs
-        exact hs ▸ s.2)
+        exact hs ▸ s.property)
     have hres_high : ‖A.toEuclideanLin z - (μ₀ : 𝕜) • z‖ ^ 2 < r ^ 2 * ‖z‖ ^ 2 := by
       rw [norm_toEuclideanLin_sub_smul_sq hA μ₀ z, ← sum_eigenvectorBasis_repr_sq hA z,
         Finset.mul_sum]
@@ -291,7 +291,7 @@ private lemma minMaxSubspaceFunctional_rayleigh_le {A : Matrix n n ℝ} (hA : A.
   obtain ⟨v, hv⟩ := exists_linearIndependent_of_le_finrank hkW
   have hv' := hv.map' W.subtype (Submodule.ker_subtype _)
   let F : Submodule ℝ (n → ℝ) := Submodule.span ℝ (Set.range (W.subtype ∘ v))
-  have hFW : F ≤ W := Submodule.span_le.mpr (by rintro _ ⟨j, rfl⟩; exact (v j).2)
+  have hFW : F ≤ W := Submodule.span_le.mpr (by rintro _ ⟨j, rfl⟩; exact (v j).property)
   have hFk : Module.finrank ℝ F = k := by
     rw [finrank_span_eq_card hv', Fintype.card_fin]
   have hmem_F_ne : ∃ x ∈ F, x ≠ 0 :=
@@ -322,16 +322,16 @@ theorem card_eigenvaluesInc_lt_ge_of_subspace_le {A : Matrix n n ℝ} (hA : A.Is
     (W : Submodule ℝ (n → ℝ)) {m : ℕ} (hm1 : 1 ≤ m) (hmn : m ≤ Fintype.card n)
     (hW : Module.finrank ℝ W = m) {M : ℝ}
     (hbound : ∀ x ∈ W, x ⬝ᵥ (A *ᵥ x) ≤ M * (x ⬝ᵥ x)) :
-    (∀ i : Fin m, hA.eigenvaluesInc ⟨i.1, Nat.lt_of_lt_of_le i.2 hmn⟩ ≤ M) ∧
+    (∀ i : Fin m, hA.eigenvaluesInc ⟨i.val, Nat.lt_of_lt_of_le i.isLt hmn⟩ ≤ M) ∧
       (Finset.univ.filter fun i : Fin (Fintype.card n) ↦ M < hA.eigenvaluesInc i).card ≤
         Fintype.card n - m := by
-  have hfirst : ∀ i : Fin m, hA.eigenvaluesInc ⟨i.1, Nat.lt_of_lt_of_le i.2 hmn⟩ ≤ M := by
+  have hfirst : ∀ i : Fin m, hA.eigenvaluesInc ⟨i.val, Nat.lt_of_lt_of_le i.isLt hmn⟩ ≤ M := by
     intro i
-    have hi_le : i.1 + 1 ≤ m := Nat.succ_le_of_lt i.2
-    calc hA.eigenvaluesInc ⟨i.1, Nat.lt_of_lt_of_le i.2 hmn⟩
-        = Matrix.minMaxFunctional A.rayleighQuotient (i.1 + 1) :=
-          hA.eigenvaluesInc_eq_minMaxFunctional ⟨i.1, Nat.lt_of_lt_of_le i.2 hmn⟩
-      _ ≤ Matrix.minMaxSubspaceFunctional A.rayleighQuotient W (i.1 + 1) :=
+    have hi_le : i.val + 1 ≤ m := Nat.succ_le_of_lt i.isLt
+    calc hA.eigenvaluesInc ⟨i.val, Nat.lt_of_lt_of_le i.isLt hmn⟩
+        = Matrix.minMaxFunctional A.rayleighQuotient (i.val + 1) :=
+          hA.eigenvaluesInc_eq_minMaxFunctional ⟨i.val, Nat.lt_of_lt_of_le i.isLt hmn⟩
+      _ ≤ Matrix.minMaxSubspaceFunctional A.rayleighQuotient W (i.val + 1) :=
           Matrix.minMaxFunctional_le_minMaxSubspaceFunctional W (Nat.succ_pos _)
             (hW ▸ hi_le) (bddBelow_rayleigh_top hA)
       _ ≤ M := minMaxSubspaceFunctional_rayleigh_le hA (Nat.succ_pos _) hi_le hW hbound
@@ -340,15 +340,15 @@ theorem card_eigenvaluesInc_lt_ge_of_subspace_le {A : Matrix n n ℝ} (hA : A.Is
   let S : Finset (Fin (Fintype.card n)) :=
     Finset.univ.filter fun i : Fin (Fintype.card n) ↦ M < hA.eigenvaluesInc i
   have hsub : S ⊆ (Finset.Ico m (Fintype.card n)).attach.map
-      ⟨fun j ↦ ⟨j.1, (Finset.mem_Ico.mp j.2).2⟩, fun a b h ↦ by
+      ⟨fun j ↦ ⟨j.val, (Finset.mem_Ico.mp j.property).2⟩, fun a b h ↦ by
         ext; simpa using congrArg Fin.val h⟩ := by
     intro i hi
     have hi_gt : M < hA.eigenvaluesInc i := (Finset.mem_filter.mp hi).2
-    have him : m ≤ i.1 := by
+    have him : m ≤ i.val := by
       by_contra hlt
-      have hlt' : i.1 < m := lt_of_not_ge hlt
-      exact (not_le_of_gt hi_gt) (hfirst ⟨i.1, hlt'⟩)
-    exact Finset.mem_map.mpr ⟨⟨i.1, Finset.mem_Ico.mpr ⟨him, i.2⟩⟩,
+      have hlt' : i.val < m := lt_of_not_ge hlt
+      exact (not_le_of_gt hi_gt) (hfirst ⟨i.val, hlt'⟩)
+    exact Finset.mem_map.mpr ⟨⟨i.val, Finset.mem_Ico.mpr ⟨him, i.isLt⟩⟩,
       Finset.mem_attach _ _, Fin.ext rfl⟩
   calc S.card
       ≤ ((Finset.Ico m (Fintype.card n)).attach.map _).card := Finset.card_le_card hsub
@@ -363,7 +363,7 @@ theorem card_eigenvaluesInc_ge_of_subspace_ge {A : Matrix n n ℝ} (hA : A.IsHer
     (W : Submodule ℝ (n → ℝ)) {m : ℕ} (hm1 : 1 ≤ m) (hmn : m ≤ Fintype.card n)
     (hW : Module.finrank ℝ W = m) {L : ℝ}
     (hbound : ∀ x ∈ W, L * (x ⬝ᵥ x) ≤ x ⬝ᵥ (A *ᵥ x)) :
-    (∀ i : Fin m, L ≤ hA.eigenvaluesInc ⟨Fintype.card n - m + i.1, by omega⟩) ∧
+    (∀ i : Fin m, L ≤ hA.eigenvaluesInc ⟨Fintype.card n - m + i.val, by omega⟩) ∧
       (Finset.univ.filter fun i : Fin (Fintype.card n) ↦ hA.eigenvaluesInc i < L).card ≤
         Fintype.card n - m := by
   have hneg_bound : ∀ x ∈ W, x ⬝ᵥ ((-A) *ᵥ x) ≤ (-L) * (x ⬝ᵥ x) := by
@@ -372,13 +372,13 @@ theorem card_eigenvaluesInc_ge_of_subspace_ge {A : Matrix n n ℝ} (hA : A.IsHer
     linarith [hbound x hx]
   obtain ⟨hneg_first, _⟩ :=
     hA.neg.card_eigenvaluesInc_lt_ge_of_subspace_le W hm1 hmn hW hneg_bound
-  have hlast : ∀ i : Fin m, L ≤ hA.eigenvaluesInc ⟨Fintype.card n - m + i.1, by omega⟩ := by
+  have hlast : ∀ i : Fin m, L ≤ hA.eigenvaluesInc ⟨Fintype.card n - m + i.val, by omega⟩ := by
     intro i
-    let irev : Fin m := ⟨m - 1 - i.1, by omega⟩
+    let irev : Fin m := ⟨m - 1 - i.val, by omega⟩
     have hneg_i := hneg_first irev
     rw [hA.eigenvaluesInc_neg] at hneg_i
-    have hrev_eq : (⟨irev.1, Nat.lt_of_lt_of_le irev.2 hmn⟩ : Fin (Fintype.card n)).rev =
-        ⟨Fintype.card n - m + i.1, by omega⟩ := by
+    have hrev_eq : (⟨irev.val, Nat.lt_of_lt_of_le irev.isLt hmn⟩ : Fin (Fintype.card n)).rev =
+        ⟨Fintype.card n - m + i.val, by omega⟩ := by
       ext
       simp only [Fin.val_rev, irev]
       omega
@@ -389,21 +389,21 @@ theorem card_eigenvaluesInc_ge_of_subspace_ge {A : Matrix n n ℝ} (hA : A.IsHer
   let S : Finset (Fin (Fintype.card n)) :=
     Finset.univ.filter fun i : Fin (Fintype.card n) ↦ hA.eigenvaluesInc i < L
   have hsub : S ⊆ (Finset.range (Fintype.card n - m)).attach.map
-      ⟨fun j ↦ ⟨j.1, by have := Finset.mem_range.mp j.2; omega⟩, fun a b h ↦ by
+      ⟨fun j ↦ ⟨j.val, by have := Finset.mem_range.mp j.property; omega⟩, fun a b h ↦ by
         ext; simpa using congrArg Fin.val h⟩ := by
     intro i hi
     have hi_lt : hA.eigenvaluesInc i < L := (Finset.mem_filter.mp hi).2
-    have hlt : i.1 < Fintype.card n - m := by
+    have hlt : i.val < Fintype.card n - m := by
       by_contra hge
-      have hge' : Fintype.card n - m ≤ i.1 := le_of_not_gt hge
-      have hdiff : i.1 - (Fintype.card n - m) < m := by omega
-      have hle := hlast ⟨i.1 - (Fintype.card n - m), hdiff⟩
-      have hval : Fintype.card n - m + (i.1 - (Fintype.card n - m)) = i.1 := by omega
-      have heq : (⟨Fintype.card n - m + (i.1 - (Fintype.card n - m)), by omega⟩ :
+      have hge' : Fintype.card n - m ≤ i.val := le_of_not_gt hge
+      have hdiff : i.val - (Fintype.card n - m) < m := by omega
+      have hle := hlast ⟨i.val - (Fintype.card n - m), hdiff⟩
+      have hval : Fintype.card n - m + (i.val - (Fintype.card n - m)) = i.val := by omega
+      have heq : (⟨Fintype.card n - m + (i.val - (Fintype.card n - m)), by omega⟩ :
           Fin (Fintype.card n)) = i := Fin.ext hval
       rw [heq] at hle
       exact (not_le_of_gt hi_lt) hle
-    exact Finset.mem_map.mpr ⟨⟨i.1, Finset.mem_range.mpr hlt⟩,
+    exact Finset.mem_map.mpr ⟨⟨i.val, Finset.mem_range.mpr hlt⟩,
       Finset.mem_attach _ _, Fin.ext rfl⟩
   calc S.card
       ≤ ((Finset.range (Fintype.card n - m)).attach.map _).card := Finset.card_le_card hsub
@@ -425,11 +425,11 @@ theorem eigenvaluesInc_in_gap_of_two_subspaces {A : Matrix n n ℝ} (hA : A.IsHe
     (hN : m_lo + m_hi + g = Fintype.card n) {M_lo L_hi : ℝ}
     (hbound_lo : ∀ x ∈ W_lo, x ⬝ᵥ (A *ᵥ x) ≤ M_lo * (x ⬝ᵥ x))
     (hbound_hi : ∀ x ∈ W_hi, L_hi * (x ⬝ᵥ x) ≤ x ⬝ᵥ (A *ᵥ x)) :
-    (∀ i : Fin (Fintype.card n), i.1 < m_lo → hA.eigenvaluesInc i ≤ M_lo) ∧
-    (∀ i : Fin (Fintype.card n), m_lo + g ≤ i.1 → L_hi ≤ hA.eigenvaluesInc i) ∧
+    (∀ i : Fin (Fintype.card n), i.val < m_lo → hA.eigenvaluesInc i ≤ M_lo) ∧
+    (∀ i : Fin (Fintype.card n), m_lo + g ≤ i.val → L_hi ≤ hA.eigenvaluesInc i) ∧
     (∀ i : Fin (Fintype.card n),
       M_lo < hA.eigenvaluesInc i → hA.eigenvaluesInc i < L_hi →
-        m_lo ≤ i.1 ∧ i.1 < m_lo + g) ∧
+        m_lo ≤ i.val ∧ i.val < m_lo + g) ∧
     (Finset.univ.filter fun i : Fin (Fintype.card n) ↦
       M_lo < hA.eigenvaluesInc i ∧ hA.eigenvaluesInc i < L_hi).card ≤ g := by
   have hm_lo_le : m_lo ≤ Fintype.card n := by omega
@@ -438,20 +438,20 @@ theorem eigenvaluesInc_in_gap_of_two_subspaces {A : Matrix n n ℝ} (hA : A.IsHe
     hA.card_eigenvaluesInc_lt_ge_of_subspace_le W_lo hm_lo hm_lo_le hW_lo hbound_lo
   obtain ⟨hhi_last, _⟩ :=
     hA.card_eigenvaluesInc_ge_of_subspace_ge W_hi hm_hi hm_hi_le hW_hi hbound_hi
-  have h1 : ∀ i : Fin (Fintype.card n), i.1 < m_lo → hA.eigenvaluesInc i ≤ M_lo := fun i hi ↦ by
-    have := hlo_first ⟨i.1, hi⟩
+  have h1 : ∀ i : Fin (Fintype.card n), i.val < m_lo → hA.eigenvaluesInc i ≤ M_lo := fun i hi ↦ by
+    have := hlo_first ⟨i.val, hi⟩
     simpa only [Fin.eta] using this
-  have h2 : ∀ i : Fin (Fintype.card n), m_lo + g ≤ i.1 → L_hi ≤ hA.eigenvaluesInc i := by
+  have h2 : ∀ i : Fin (Fintype.card n), m_lo + g ≤ i.val → L_hi ≤ hA.eigenvaluesInc i := by
     intro i hi
-    have hidx : i.1 - (m_lo + g) < m_hi := by omega
-    have hhi_i := hhi_last ⟨i.1 - (m_lo + g), hidx⟩
-    have hval : Fintype.card n - m_hi + (i.1 - (m_lo + g)) = i.1 := by omega
-    have heq : (⟨Fintype.card n - m_hi + (i.1 - (m_lo + g)), by omega⟩ :
+    have hidx : i.val - (m_lo + g) < m_hi := by omega
+    have hhi_i := hhi_last ⟨i.val - (m_lo + g), hidx⟩
+    have hval : Fintype.card n - m_hi + (i.val - (m_lo + g)) = i.val := by omega
+    have heq : (⟨Fintype.card n - m_hi + (i.val - (m_lo + g)), by omega⟩ :
         Fin (Fintype.card n)) = i := Fin.ext hval
     rwa [heq] at hhi_i
   have h3 : ∀ i : Fin (Fintype.card n),
       M_lo < hA.eigenvaluesInc i → hA.eigenvaluesInc i < L_hi →
-        m_lo ≤ i.1 ∧ i.1 < m_lo + g := fun i hM hL ↦ by
+        m_lo ≤ i.val ∧ i.val < m_lo + g := fun i hM hL ↦ by
     constructor
     · by_contra hlt
       exact (not_le_of_gt hM) (h1 i (lt_of_not_ge hlt))
@@ -463,12 +463,12 @@ theorem eigenvaluesInc_in_gap_of_two_subspaces {A : Matrix n n ℝ} (hA : A.IsHe
     Finset.univ.filter fun i : Fin (Fintype.card n) ↦
       M_lo < hA.eigenvaluesInc i ∧ hA.eigenvaluesInc i < L_hi
   have hsub : S ⊆ (Finset.Ico m_lo (m_lo + g)).attach.map
-      ⟨fun j ↦ ⟨j.1, by have := (Finset.mem_Ico.mp j.2).2; omega⟩, fun a b h ↦ by
+      ⟨fun j ↦ ⟨j.val, by have := (Finset.mem_Ico.mp j.property).2; omega⟩, fun a b h ↦ by
         ext; simpa using congrArg Fin.val h⟩ := by
     intro i hi
     obtain ⟨hM, hL⟩ := (Finset.mem_filter.mp hi).2
     obtain ⟨hlo_i, hhi_i⟩ := h3 i hM hL
-    exact Finset.mem_map.mpr ⟨⟨i.1, Finset.mem_Ico.mpr ⟨hlo_i, hhi_i⟩⟩,
+    exact Finset.mem_map.mpr ⟨⟨i.val, Finset.mem_Ico.mpr ⟨hlo_i, hhi_i⟩⟩,
       Finset.mem_attach _ _, Fin.ext rfl⟩
   calc S.card
       ≤ ((Finset.Ico m_lo (m_lo + g)).attach.map _).card := Finset.card_le_card hsub

@@ -57,6 +57,9 @@ pushforward `kaufmanMeasure ℓ` along infinite continued-fraction evaluation `k
   262–267. DOI: `10.1112/s0025579300010147`.
 - W. M. Schmidt, *Diophantine Approximations and Diophantine Equations*, Lecture Notes in Math.
   **1467**, Springer, 1991. DOI: `10.1007/bfb0098246`.
+* Eduard Stefanescu, *The dispersion of dilated lacunary sequences, with applications in
+  multiplicative Diophantine approximation*, arXiv:2406.19802 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -73,9 +76,9 @@ namespace PaperLib.DiophantineApproximation
 @[expose]
 def CFBlock (ℓ : ℕ) : Type :=
   { b : Fin (2 * ℓ) → Fin (max 2 (4 * ℓ) + 1) //
-      (∀ i : Fin (2 * ℓ), 1 ≤ (b i).1) ∧
-      (∀ i : Fin (2 * ℓ), i.1 = 0 → (b i).1 = 2) ∧
-      (∀ i : Fin (2 * ℓ), i.1 + 1 = 2 * ℓ → (b i).1 = 2) }
+      (∀ i : Fin (2 * ℓ), 1 ≤ (b i).val) ∧
+      (∀ i : Fin (2 * ℓ), i.val = 0 → (b i).val = 2) ∧
+      (∀ i : Fin (2 * ℓ), i.val + 1 = 2 * ℓ → (b i).val = 2) }
 
 /-- Finite-type instance on `CFBlock ℓ`. -/
 instance instFintypeCFBlock (ℓ : ℕ) : Fintype (CFBlock ℓ) :=
@@ -108,10 +111,10 @@ instance instBorelSpaceCFBlock (ℓ : ℕ) : BorelSpace (CFBlock ℓ) :=
 
 /-- `i`-th partial quotient digit (`0`-indexed within `Fin (2 * ℓ)`) of `b : CFBlock ℓ`. -/
 def CFBlock.digit {ℓ : ℕ} (b : CFBlock ℓ) (i : Fin (2 * ℓ)) : ℕ :=
-  (b.1 i).1
+  (b.val i).val
 
 theorem CFBlock.digit_def {ℓ : ℕ} (b : CFBlock ℓ) (i : Fin (2 * ℓ)) :
-    b.digit i = (b.1 i).1 := by rfl
+    b.digit i = (b.val i).val := by rfl
 
 @[ext]
 theorem CFBlock.ext {ℓ : ℕ} {b₁ b₂ : CFBlock ℓ} (h : ∀ i : Fin (2 * ℓ), b₁.digit i = b₂.digit i) :
@@ -119,11 +122,11 @@ theorem CFBlock.ext {ℓ : ℕ} {b₁ b₂ : CFBlock ℓ} (h : ∀ i : Fin (2 * 
   exact Subtype.ext (funext fun i ↦ Fin.ext (h i))
 
 theorem CFBlock.one_le_digit {ℓ : ℕ} (b : CFBlock ℓ) (i : Fin (2 * ℓ)) : 1 ≤ b.digit i := by
-  exact b.2.1 i
+  exact b.property.1 i
 
 theorem CFBlock.digit_le_max {ℓ : ℕ} (b : CFBlock ℓ) (i : Fin (2 * ℓ)) :
     b.digit i ≤ max 2 (4 * ℓ) := by
-  exact Nat.lt_succ_iff.mp (b.1 i).2
+  exact Nat.lt_succ_iff.mp (b.val i).isLt
 
 theorem CFBlock.digit_le {ℓ : ℕ} (hℓ : 1 ≤ ℓ) (b : CFBlock ℓ) (i : Fin (2 * ℓ)) :
     b.digit i ≤ 4 * ℓ := by
@@ -131,18 +134,18 @@ theorem CFBlock.digit_le {ℓ : ℕ} (hℓ : 1 ≤ ℓ) (b : CFBlock ℓ) (i : F
   exact hmax ▸ b.digit_le_max i
 
 theorem CFBlock.digit_eq_two_of_val_zero {ℓ : ℕ} (b : CFBlock ℓ) {i : Fin (2 * ℓ)}
-    (hi : i.1 = 0) : b.digit i = 2 := by
-  exact b.2.2.1 i hi
+    (hi : i.val = 0) : b.digit i = 2 := by
+  exact b.property.2.1 i hi
 
 theorem CFBlock.digit_eq_two_of_succ_eq {ℓ : ℕ} (b : CFBlock ℓ) {i : Fin (2 * ℓ)}
-    (hi : i.1 + 1 = 2 * ℓ) : b.digit i = 2 := by
-  exact b.2.2.2 i hi
+    (hi : i.val + 1 = 2 * ℓ) : b.digit i = 2 := by
+  exact b.property.2.2 i hi
 
 /-- For `ℓ ≥ 2`, `CFBlock ℓ` contains at least two distinct blocks (differing at index `1`). -/
 theorem nontrivial_cfBlock {ℓ : ℕ} (hℓ : 2 ≤ ℓ) : Nontrivial (CFBlock ℓ) := by
   have hmax : max 2 (4 * ℓ) = 4 * ℓ := max_eq_right (by omega)
   let b₁ : CFBlock ℓ := default
-  let b₂ : CFBlock ℓ := ⟨fun i ↦ ⟨if i.1 = 1 then 1 else 2, by split_ifs <;> rw [hmax] <;> omega⟩,
+  let b₂ : CFBlock ℓ := ⟨fun i ↦ ⟨if i.val = 1 then 1 else 2, by split_ifs <;> rw [hmax] <;> omega⟩,
     ⟨fun i ↦ by dsimp only; split_ifs <;> decide,
      fun i hi ↦ by dsimp only; rw [ite_eq_right (by omega)],
      fun i hi ↦ by dsimp only; rw [ite_eq_right (by omega)]⟩⟩
@@ -434,7 +437,7 @@ private lemma pow_ratio_ge_one_third {L : ℕ} (hL : 2 ≤ L) :
         ≤ (Real.exp (1 / (L : ℝ))) ^ (L - 2) := by
           gcongr
           linarith [Real.add_one_le_exp (1 / (L : ℝ))]
-      _ = Real.exp (((L - 2 : ℕ) : ℝ) * (1 / (L : ℝ))) := by rw [← Real.exp_nat_mul]
+      _ = Real.exp (((L - 2 : ℕ) : ℝ) * (1 / (L : ℝ))) := by rw [← Real.exp_natCast_mul]
       _ ≤ Real.exp 1 := by
           refine Real.exp_le_exp.mpr ?_
           rw [mul_one_div, div_le_one hLpos]
@@ -458,17 +461,17 @@ theorem one_div_162_le_kaufmanPartitionFn {ℓ : ℕ} (hℓ : 2 ≤ ℓ) :
     have : 2 ≤ 4 * ℓ := by omega
     exact max_eq_right this
   let toBlock : (l : List ℕ) → l ∈ prefixListSet M (L - 2) → CFBlock ℓ := fun l hl ↦
-    ⟨fun i ↦ ⟨if i.1 + 1 = L then 2 else listSeq l (i.1 + 1), by
-        have hiL : i.1 < L := i.2
+    ⟨fun i ↦ ⟨if i.val + 1 = L then 2 else listSeq l (i.val + 1), by
+        have hiL : i.val < L := i.isLt
         split_ifs with hi
         · rw [hmaxM]; omega
-        · have hb := (prefixListSet_prop hM (L - 2) l hl).2.2 (i.1 + 1) (by omega) (by omega)
+        · have hb := (prefixListSet_prop hM (L - 2) l hl).2.2 (i.val + 1) (by omega) (by omega)
           rw [hmaxM]; omega⟩,
      ⟨fun i ↦ by
-        have hiL : i.1 < L := i.2
+        have hiL : i.val < L := i.isLt
         dsimp only; split_ifs with hi
         · decide
-        · exact ((prefixListSet_prop hM (L - 2) l hl).2.2 (i.1 + 1) (by omega) (by omega)).1,
+        · exact ((prefixListSet_prop hM (L - 2) l hl).2.2 (i.val + 1) (by omega) (by omega)).1,
       fun i hi ↦ by
         dsimp only
         rw [ite_eq_right (by omega), hi]
@@ -477,7 +480,7 @@ theorem one_div_162_le_kaufmanPartitionFn {ℓ : ℕ} (hℓ : 2 ≤ ℓ) :
         dsimp only
         rw [ite_eq_left hi]⟩⟩
   have htoBlock_digit : ∀ l (hl : l ∈ prefixListSet M (L - 2)) (i : Fin L),
-      (toBlock l hl).digit i = if i.1 + 1 = L then 2 else listSeq l (i.1 + 1) :=
+      (toBlock l hl).digit i = if i.val + 1 = L then 2 else listSeq l (i.val + 1) :=
     fun _ _ _ ↦ rfl
   have htoBlock_inj : ∀ l₁ (hl₁ : l₁ ∈ prefixListSet M (L - 2))
       l₂ (hl₂ : l₂ ∈ prefixListSet M (L - 2)),
@@ -549,14 +552,16 @@ theorem one_div_162_le_kaufmanPartitionFn {ℓ : ℕ} (hℓ : 2 ≤ ℓ) :
     _ = ∑ l ∈ prefixListSet M (L - 2),
           (1 / 9 : ℝ) * (volume (GenContFract.cylinder (listSeq l) (L - 1))).toReal :=
         Finset.mul_sum _ _ _
-    _ ≤ ∑ l ∈ (prefixListSet M (L - 2)).attach, kaufmanBlockWeight (toBlock l.1 l.2) := by
+    _ ≤ ∑ l ∈ (prefixListSet M (L - 2)).attach, kaufmanBlockWeight (toBlock l.val l.property) := by
         rw [← Finset.sum_attach (prefixListSet M (L - 2))]
-        exact Finset.sum_le_sum fun l _ ↦ hchild_le l.1 l.2
+        exact Finset.sum_le_sum fun l _ ↦ hchild_le l.val l.property
     _ ≤ kaufmanPartitionFn ℓ := by
         rw [kaufmanPartitionFn_def]
         let emb : {l // l ∈ prefixListSet M (L - 2)} ↪ CFBlock ℓ :=
-          ⟨fun l ↦ toBlock l.1 l.2, fun l₁ l₂ h ↦ Subtype.ext (htoBlock_inj l₁.1 l₁.2 l₂.1 l₂.2 h)⟩
-        have hmap : ∑ l ∈ (prefixListSet M (L - 2)).attach, kaufmanBlockWeight (toBlock l.1 l.2) =
+          ⟨fun l ↦ toBlock l.val l.property, fun l₁ l₂ h ↦ Subtype.ext
+              (htoBlock_inj l₁.val l₁.property l₂.val l₂.property h)⟩
+        have hmap : ∑ l ∈ (prefixListSet M (L -
+            2)).attach, kaufmanBlockWeight (toBlock l.val l.property) =
             ∑ b ∈ (prefixListSet M (L - 2)).attach.map emb, kaufmanBlockWeight b :=
           (Finset.sum_map (prefixListSet M (L - 2)).attach emb kaufmanBlockWeight).symm
         rw [hmap]

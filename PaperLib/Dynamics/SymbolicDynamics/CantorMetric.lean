@@ -38,6 +38,11 @@ configuration spaces `ι → A`, corresponding.
   `neg_mem_intStandard_iff` and `ball_intStandard_eq_cylinder`.
 * Concrete positive and negative witnesses on `ℕ → Bool` and `ℤ → Bool`: distance values, strict
   ultrametric triangle, reversal isometry, non-contractive `shift 1`, and constant post-composition.
+
+## References
+
+* Alonso Castillo-Ramirez, Luguis De Los Santos Baños, *Topological Dynamics of Pullback Maps on
+  Full Shifts*, arXiv:2607.06423 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -46,7 +51,7 @@ open Set
 
 namespace SymbolicDynamics.FullShift
 
-/-! ### 1. Finite Exhaustions of Index Types (`\label{def:symdyn-exhaustion}`) -/
+/-! ### 1. Finite Exhaustions of Index Types -/
 
 /-- An exhaustion of an index type `ι` by a monotone sequence of finite subsets starting at `∅`
 and eventually covering every coordinate `i : ι`. -/
@@ -132,7 +137,7 @@ theorem nonempty_of_countable [Countable ι] : Nonempty (Exhaustion ι) := by
 
 end Basic
 
-/-! ### 2. Agreement Sets and Agreement Levels (`\label{lem:symdyn-exhaustion-agree}`) -/
+/-! ### 2. Agreement Sets and Agreement Levels -/
 
 section AgreeLevel
 
@@ -222,7 +227,7 @@ theorem agreeLevel_comm (E : Exhaustion ι) (x y : ι → A) :
 
 end AgreeLevel
 
-/-! ### 3. Generalized Cantor Distance and Ultrametric Space (`\label{thm:symdyn-cantor-metric}`) -/
+/-! ### 3. Generalized Cantor Distance and Ultrametric Space -/
 
 section CantorDist
 
@@ -477,7 +482,7 @@ theorem closedBall_cantorMetricSpace_eq_cylinder (E : Exhaustion ι) [Topologica
 
 end CantorDist
 
-/-! ### 4. Contraction and Isometry Bridges (`\label{prop:symdyn-cantor-bridges}`) -/
+/-! ### 4. Contraction and Isometry Bridges -/
 
 section Bridges
 
@@ -548,7 +553,7 @@ theorem isometry_post_comp_of_injective (E : Exhaustion ι) [TopologicalSpace A]
 
 end Bridges
 
-/-! ### 5. Standard Exhaustions on `ℤ` and `ℕ` (`\label{def:symdyn-int-standard}`) -/
+/-! ### 5. Standard Exhaustions on `ℤ` and `ℕ` -/
 
 section StandardExhaustions
 
@@ -612,7 +617,7 @@ end StandardExhaustions
 
 end Exhaustion
 
-/-! ### 6. Concrete Positive and Negative Witnesses (`\label{prop:symdyn-cantor-witnesses}`) -/
+/-! ### 6. Concrete Positive and Negative Witnesses -/
 
 section Witnesses
 

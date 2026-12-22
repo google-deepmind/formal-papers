@@ -36,6 +36,8 @@ $p / (p - \beta)$.
 
 * J. Lehrbäck, "Weighted Hardy inequalities beyond Lipschitz domains",
   *Proc. Amer. Math. Soc.* **142** (2014), no. 5, 1705–1715.
+* H. Abbas, A. Azzouz, *Rectifiability of the straight visible boundary and the limits of
+  segment-based Hardy criteria*, arXiv:2609.22407 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

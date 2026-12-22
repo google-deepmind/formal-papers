@@ -22,6 +22,11 @@ cochains to arbitrary `ℕ`-graded `R`-modules `(cochain : ℕ → Type v)`.
 - `hochschildComplex`, `hochschildCohomology`, `cyclicComplex`, `cyclicCohomology`,
   `cyclicComplexι`, `toHochschild`, `ExtraDegeneracy.connesBMap`, `constComplex`,
   `constExtraDegeneracy`: cohomology, SBI maps `I` and `B`, and constant-module witness.
+
+## References
+
+* Kylie Bennett, Elizabeth Heil, Jacob Laubacher, *Secondary Hochschild cohomology and
+  derivations*, arXiv:2302.11620 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -765,8 +770,8 @@ theorem toHochschild_def (n : ℕ) :
 
 @[simp] theorem toHochschild_mk {n : ℕ} (x : C.cyclicCocycles n) :
     C.toHochschild n (cyclicCohomology.mk C n x) =
-      hochschildCohomology.mk C n ⟨x, mem_hochschildCocycles_of_mem_cyclicCocycles x.2⟩ := by
-  have hx := (C.mem_cyclicCocycles_iff_complex n x.1).1 x.2
+      hochschildCohomology.mk C n ⟨x, mem_hochschildCocycles_of_mem_cyclicCocycles x.property⟩ := by
+  have hx := (C.mem_cyclicCocycles_iff_complex n x.val).1 x.property
   rw [toHochschild, cyclicCohomology.mk_eq_homologyπ x
     (C.cyclicComplex.moduleCatCyclesMk _ (n + 1) (CochainComplex.next ℕ n) hx)
     (by rw [HomologicalComplex.iCycles_moduleCatCyclesMk, Iso.inv_hom_id_apply])]
@@ -786,7 +791,7 @@ instance isIso_toHochschild_zero : IsIso (C.toHochschild 0) := by
     exact Subtype.ext hxy
   · obtain ⟨x, rfl⟩ := hochschildCohomology.mk_surjective C 0 x
     refine ⟨cyclicCohomology.mk C 0 ⟨⟨x, by simp⟩,
-      mem_cyclicCocycles_iff.2 (mem_hochschildCocycles_iff.1 x.2)⟩, by rw [toHochschild_mk]⟩
+      mem_cyclicCocycles_iff.2 (mem_hochschildCocycles_iff.1 x.property)⟩, by rw [toHochschild_mk]⟩
 
 /-- In degree one, `toHochschild` is injective. -/
 theorem injective_toHochschild_one : Function.Injective (C.toHochschild 1) := by
@@ -805,7 +810,7 @@ private def connesBCocycles (s : C.ExtraDegeneracy) (n : ℕ) :
   LinearMap.codRestrict _
     (LinearMap.codRestrict _ (s.connesB n) s.connesB_mem_cyclicCochains ∘ₗ
       (C.hochschildCocycles (n + 1)).subtype)
-    fun x ↦ s.connesB_mem_cyclicCocycles x.2
+    fun x ↦ s.connesB_mem_cyclicCocycles x.property
 
 /-- The map `B : HHⁿ⁺¹(C) → HCⁿ(C)` induced on cohomology by Connes' operator `B`. -/
 def connesBMap (s : C.ExtraDegeneracy) (n : ℕ) :
@@ -817,7 +822,8 @@ def connesBMap (s : C.ExtraDegeneracy) (n : ℕ) :
 @[simp] theorem connesBMap_mk (s : C.ExtraDegeneracy) {n : ℕ} (x : C.hochschildCocycles (n + 1)) :
     s.connesBMap n (hochschildCohomology.mk C (n + 1) x) =
       cyclicCohomology.mk C n
-        ⟨⟨s.connesB n x, s.connesB_mem_cyclicCochains _⟩, s.connesB_mem_cyclicCocycles x.2⟩ := by
+        ⟨⟨s.connesB n x, s.connesB_mem_cyclicCochains _⟩,
+          s.connesB_mem_cyclicCocycles x.property⟩ := by
   rw [connesBMap]
   exact hochschildCohomology.desc_mk (n + 1) _
     (fun _ hx ↦ (cyclicCohomology.mk_eq_zero_iff n _).2 (s.connesB_mem_cyclicCoboundaries hx)) x
@@ -829,7 +835,7 @@ def connesBMap (s : C.ExtraDegeneracy) (n : ℕ) :
   obtain ⟨x, rfl⟩ := cyclicCohomology.mk_surjective C (n + 1) z
   rw [ModuleCat.hom_comp, LinearMap.comp_apply, toHochschild_mk, connesBMap_mk,
     ModuleCat.hom_zero, LinearMap.zero_apply, cyclicCohomology.mk_eq_zero_iff]
-  convert Submodule.zero_mem _; ext1; exact s.connesB_eq_zero_of_mem_cyclicCochains x.1.2
+  convert Submodule.zero_mem _; ext1; exact s.connesB_eq_zero_of_mem_cyclicCochains x.val.property
 end ExtraDegeneracy
 end Ring
 

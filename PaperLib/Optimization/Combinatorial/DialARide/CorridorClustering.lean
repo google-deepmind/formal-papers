@@ -67,6 +67,9 @@ Dial-a-Ride routing:
 - G. Berbeglia, J.-F. Cordeau, I. Gribkovskaia, and G. Laporte, *Static pickup and delivery
   problems: a classification scheme and survey*, TOP 15 (2007), 1–31.
   DOI: `10.1007/s11750-007-0009-0`.
+* Maikel W. M. C. Bertens, Martijn J. H. Anthonissen, Jan H. M. ten Thije Boonkkamp, Wilbert L.
+  IJzerman, *An Iterative Least-Squares Method for the Hyperbolic Monge–Ampère Equation with
+  Transport Boundary Condition*, arXiv:2303.15459 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

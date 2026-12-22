@@ -55,6 +55,8 @@ $\varphi^{[k]}(n)$ (`Nat.totient^[k] n`), proved unconditionally under standard 
 * G. Tenenbaum, *Introduction to Analytic and Probabilistic Number Theory* (1995), Cambridge
   Studies in Advanced Mathematics 46, Cambridge University Press, Chapter I.1,
   ISBN 0-521-41261-7.
+* Pei Gao, Qiyu Yang, *An improved upper bound for the distribution of iterated Euler totient
+  functions*, arXiv:2506.23882 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

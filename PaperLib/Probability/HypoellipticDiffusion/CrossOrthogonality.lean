@@ -429,7 +429,7 @@ theorem martingale_itoIntegral_mul_of_ne {k₁ k₂ : κ} (hne : k₁ ≠ k₂)
   let I₁ := hW₁.itoIntegral H₁
   let I₂ := hW₂.itoIntegral H₂
   refine ⟨fun t ↦ ((hW₁.martingale_itoIntegral hc₁ hH₁).stronglyAdapted t).mul
-      ((hW₂.martingale_itoIntegral hc₂ hH₂).stronglyAdapted t), fun s t hst ↦ ?_⟩
+      ((hW₂.martingale_itoIntegral hc₂ hH₂).stronglyAdapted t), fun {s t} hst ↦ ?_⟩
   have hI_int (u : ℝ≥0) : Integrable (fun ω ↦ I₁ u ω * I₂ u ω) P :=
     (hW₁.memLp_itoIntegral hc₁ hH₁ u).integrable_mul (hW₂.memLp_itoIntegral hc₂ hH₂ u)
   refine (ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le s) (hI_int t)

@@ -64,6 +64,11 @@ negative benchmark witnesses.
 ## Formalization Notes
 
 None.
+
+## References
+
+* A. Aguilera, C. Cabrelli, D. Carbajal, V. Paternostro, *Frames by orbits of two operators that
+  commute*, arXiv:2206.11660 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -181,7 +186,8 @@ theorem isStarProjection_opValuedMul_iff {F : UnitAddCircle → (K →L[ℂ] K)}
     rw [IsIdempotentElem, ContinuousLinearMap.mul_def, ← opValuedMul_comp hF hF,
       opValuedMul_eq_iff_ae (hF.comp hF) hF]; rfl
   rw [isStarProjection_iff, hidem, isSelfAdjoint_opValuedMul_iff hF, ← eventually_and]
-  exact ⟨fun h ↦ h.mono fun t ht ↦ ⟨ht.1, ht.2⟩, fun h ↦ h.mono fun t ht ↦ ⟨ht.1, ht.2⟩⟩
+  exact ⟨fun h ↦ h.mono fun t ht ↦ ⟨ht.1, ht.2⟩, fun h ↦ h.mono fun t ht ↦ ⟨ht.isIdempotentElem,
+      ht.isSelfAdjoint⟩⟩
 
 /-- **Radjavi–Rosenthal isometry criterion**: `opValuedMul F` is an isometry if and
 only if `F t` is an isometry almost everywhere. -/
@@ -254,16 +260,17 @@ private lemma coeFn_scalarIncl (v : K) (ψ : Lp ℂ 2 μT) :
 
 omit [CompleteSpace K] in
 private lemma scalarIncl_fourierLp (v : K) (k : ℤ) :
-    scalarIncl v (fourierLp (T := 1) 2 k) = bilateralShiftPow k (constCircleLp v) := by
+    scalarIncl v (AddCircle.fourierLp (T := 1) 2 k) = bilateralShiftPow k (constCircleLp v) := by
   apply Lp.ext
-  filter_upwards [coeFn_scalarIncl v (fourierLp (T := 1) 2 k), coeFn_fourierLp (T := 1) 2 k,
+  filter_upwards [coeFn_scalarIncl v (AddCircle.fourierLp (T :=
+      1) 2 k), AddCircle.coeFn_fourierLp (T := 1) 2 k,
     bilateralShiftPow_ae (K := K) k (constCircleLp v), coeFn_constCircleLp v] with t h1 h2 h3 h4
   rw [h1, h2, h3, h4]
 
 private lemma apply_scalarIncl_ae_of_commute {W : Lp K 2 μT →L[ℂ] Lp K 2 μT}
     (hW : Commute W (bilateralShift (K := K))) (v : K) (ψ : Lp ℂ 2 μT) :
     (W (scalarIncl v ψ) : UnitAddCircle → K) =ᵐ[μT] fun t ↦ ψ t • W (constCircleLp v) t := by
-  have hspan : ∀ q ∈ Submodule.span ℂ (Set.range (fourierLp (T := 1) 2)),
+  have hspan : ∀ q ∈ Submodule.span ℂ (Set.range (AddCircle.fourierLp (T := 1) 2)),
       (W (scalarIncl v q) : UnitAddCircle → K) =ᵐ[μT] fun t ↦ q t • W (constCircleLp v) t := by
     intro q hq
     induction hq using Submodule.span_induction with
@@ -271,7 +278,7 @@ private lemma apply_scalarIncl_ae_of_commute {W : Lp K 2 μT →L[ℂ] Lp K 2 μ
         obtain ⟨k, rfl⟩ := hx
         rw [scalarIncl_fourierLp, commute_apply (commute_bilateralShiftPow_of_commute hW k)]
         filter_upwards [bilateralShiftPow_ae k (W (constCircleLp v)),
-          coeFn_fourierLp (T := 1) 2 k] with t ht hk
+          AddCircle.coeFn_fourierLp (T := 1) 2 k] with t ht hk
         rw [ht, hk]
     | zero =>
         rw [map_zero, map_zero]
@@ -287,9 +294,11 @@ private lemma apply_scalarIncl_ae_of_commute {W : Lp K 2 μT →L[ℂ] Lp K 2 μ
         filter_upwards [Lp.coeFn_smul c (W (scalarIncl v f)), Lp.coeFn_smul c f, hf]
           with t h1 h2 h3
         rw [h1, Pi.smul_apply, h2, Pi.smul_apply, h3, smul_assoc]
-  have hdense : Dense (Submodule.span ℂ (Set.range (fourierLp (T := 1) 2)) : Set (Lp ℂ 2 μT)) :=
-    Submodule.dense_iff_topologicalClosure_eq_top.mpr (span_fourierLp_closure_eq_top (by simp))
-  have hseq : ∀ n : ℕ, ∃ q ∈ Submodule.span ℂ (Set.range (fourierLp (T := 1) 2)),
+  have hdense : Dense (Submodule.span ℂ (Set.range (AddCircle.fourierLp (T :=
+      1) 2)) : Set (Lp ℂ 2 μT)) :=
+    Submodule.dense_iff_topologicalClosure_eq_top.mpr (AddCircle.span_fourierLp_closure_eq_top
+        (by simp))
+  have hseq : ∀ n : ℕ, ∃ q ∈ Submodule.span ℂ (Set.range (AddCircle.fourierLp (T := 1) 2)),
       dist (q : Lp ℂ 2 μT) ψ < 1 / ((n : ℝ) + 1) := fun n ↦
     Metric.mem_closure_iff.mp (hdense ψ) (1 / ((n : ℝ) + 1)) (by positivity) |>.imp
       fun _ h ↦ ⟨h.1, dist_comm ψ _ ▸ h.2⟩
@@ -506,11 +515,11 @@ private lemma exists_commutantCLM
         (∀ t ∈ G, ∀ a, F t (toKOfList a) = w a t) ∧
         (∀ t ∉ G, F t = 0) := by
   classical
-  let f₀ : UnitAddCircle → Set.range (toKOfList (D₀ := D₀)) → K := fun t y ↦ w y.2.choose t
+  let f₀ : UnitAddCircle → Set.range (toKOfList (D₀ := D₀)) → K := fun t y ↦ w y.property.choose t
   have hf₀_eq : ∀ t ∈ G, ∀ a, f₀ t ⟨toKOfList a, ⟨a, rfl⟩⟩ = w a t := fun t ht a ↦ by
-    let b := (⟨toKOfList a, ⟨a, rfl⟩⟩ : Set.range (toKOfList (D₀ := D₀))).2.choose
+    let b := (⟨toKOfList a, ⟨a, rfl⟩⟩ : Set.range (toKOfList (D₀ := D₀))).property.choose
     have hb : toKOfList b = toKOfList a :=
-      (⟨toKOfList a, ⟨a, rfl⟩⟩ : Set.range (toKOfList (D₀ := D₀))).2.choose_spec
+      (⟨toKOfList a, ⟨a, rfl⟩⟩ : Set.range (toKOfList (D₀ := D₀))).property.choose_spec
     have hle := hG_lip t ht b a
     rw [hb, sub_self, norm_zero, mul_zero] at hle
     exact sub_eq_zero.mp (norm_eq_zero.mp (le_antisymm hle (norm_nonneg _)))
@@ -638,7 +647,7 @@ theorem exists_isOperatorValuedSymbol_opValuedMul_eq_and_norm_le [SeparableSpace
         ‖W‖, norm_nonneg W, Eventually.of_forall hF₀_norm⟩
   refine ⟨F₀, hF₀_sym, hF₀_norm, ?_⟩
   have hconst_eq : ∀ v : K, W (constCircleLp v) = opValuedMul F₀ (constCircleLp v) := fun v ↦
-    congrFun (hdense.denseRange_val.equalizer (W.continuous.comp constCircleLp.continuous)
+    congrFun (hdense.denseRange_subtypeVal.equalizer (W.continuous.comp constCircleLp.continuous)
       ((opValuedMul F₀).continuous.comp constCircleLp.continuous) (funext fun ⟨_, ⟨a, ha⟩⟩ ↦ by
         subst ha; dsimp only [Function.comp_def]; apply Lp.ext
         filter_upwards [ae_eq_commRep W a, opValuedMul_ae hF₀_sym (constCircleLp (toKOfList a)),
@@ -871,11 +880,12 @@ theorem rangeFunctionSubmodule_span_closure_eq_of_bilateralShift_span {ι : Type
   have hae_orth_i : ∀ i : ι, ∀ᵐ t ∂μT, ⟪A i t, g t⟫_ℂ = 0 := fun i ↦ by
     have hint : Integrable (fun t ↦ ⟪A i t, g t⟫_ℂ) μT := L2.integrable_inner (A i) g
     refine hint.ae_eq_zero_of_forall_fourierCoeff_eq_zero fun k ↦ ?_
-    have hcoeff : fourierCoeff (fun t ↦ ⟪A i t, g t⟫_ℂ) k = ⟪bilateralShiftPow k (A i), g⟫_ℂ := by
-      rw [L2.inner_def, fourierCoeff]
+    have hcoeff : AddCircle.fourierCoeff (fun t ↦ ⟪A i t, g t⟫_ℂ) k =
+        ⟪bilateralShiftPow k (A i), g⟫_ℂ := by
+      rw [L2.inner_def, AddCircle.fourierCoeff]
       refine integral_congr_ae ?_
       filter_upwards [bilateralShiftPow_ae (K := K) k (A i)] with t ht
-      rw [ht, inner_smul_left, smul_eq_mul, fourier_neg]
+      rw [ht, inner_smul_left, smul_eq_mul, AddCircle.fourier_neg]
     rw [hcoeff, hinner_zero i k]
   have hae_orth : ∀ᵐ t ∂μT, ∀ i : ι, ⟪A i t, g t⟫_ℂ = 0 := ae_all_iff.mpr hae_orth_i
   rw [L2.inner_def]
@@ -978,8 +988,8 @@ theorem ae_exists_continuousLinearEquiv_of_opValuedMul_equiv
     rw [mul_apply_eq_comp, mul_apply_eq_comp]
     let p := N.toSubmodule.orthogonalProjectionOnto g
     let q := Ψ.symm p
-    have hMq : bilateralShift (q : Lp K 2 μT) ∈ M := hM_red.mem_invtSubmodule q.2
-    have hNp : bilateralShift (p : Lp K 2 μT) ∈ N := hN_red.mem_invtSubmodule p.2
+    have hMq : bilateralShift (q : Lp K 2 μT) ∈ M := hM_red.mem_invtSubmodule q.property
+    have hNp : bilateralShift (p : Lp K 2 μT) ∈ N := hN_red.mem_invtSubmodule p.property
     have hN_comm : Commute N.toSubmodule.starProjection (bilateralShift (K := K)) :=
       (Submodule.isReducing_coe_iff_commute_starProjection (U := N.toSubmodule)).mp hN_red
     have hproj_b : N.toSubmodule.orthogonalProjectionOnto (bilateralShift g) =
@@ -1001,10 +1011,10 @@ theorem ae_exists_continuousLinearEquiv_of_opValuedMul_equiv
   obtain ⟨G, hG, hWG⟩ := (commute_bilateralShift_iff_exists_opValuedMul W).mp hW_comm
   have h1 : ∀ᵐ t ∂μT, ∀ x ∈ J_M t, F t x ∈ J_N t :=
     ae_mem_range_of_opValuedMul_mapsTo hM hJ_M hN hJ_N hF fun f hf ↦ by
-      rw [← hΨ ⟨f, hf⟩]; exact (Ψ ⟨f, hf⟩).2
+      rw [← hΨ ⟨f, hf⟩]; exact (Ψ ⟨f, hf⟩).property
   have h2 : ∀ᵐ t ∂μT, ∀ y ∈ J_N t, G t y ∈ J_M t :=
     ae_mem_range_of_opValuedMul_mapsTo hN hJ_N hM hJ_M hG fun g hg ↦ by
-      rw [← hWG]; exact (Ψ.symm _).2
+      rw [← hWG]; exact (Ψ.symm _).property
   have hGF : ∀ f ∈ M, opValuedMul (fun t ↦ G t ∘L F t - 1) f = 0 := fun f hf ↦ by
     change opValuedMul ((fun t ↦ G t ∘L F t) - (1 : UnitAddCircle → (K →L[ℂ] K))) f = 0
     rw [opValuedMul_sub (hG.comp hF) isOperatorValuedSymbol_one, opValuedMul_comp hG hF,
@@ -1029,12 +1039,15 @@ theorem ae_exists_continuousLinearEquiv_of_opValuedMul_equiv
     isOperatorValuedSymbol_one) hFG
   filter_upwards [h1, h2, h3, h4] with t ht1 ht2 ht3 ht4
   let toCLM : J_M t →L[ℂ] J_N t :=
-    (F t ∘L (J_M t).toSubmodule.subtypeL).codRestrict (J_N t).toSubmodule fun x ↦ ht1 x.1 x.2
+    (F t ∘L (J_M t).toSubmodule.subtypeL).codRestrict
+        (J_N t).toSubmodule fun x ↦ ht1 x.val x.property
   let invCLM : J_N t →L[ℂ] J_M t :=
-    (G t ∘L (J_N t).toSubmodule.subtypeL).codRestrict (J_M t).toSubmodule fun y ↦ ht2 y.1 y.2
-  refine ⟨ContinuousLinearEquiv.equivOfInverse toCLM invCLM
-    (fun x ↦ Subtype.ext (sub_eq_zero.mp (ht3 x.1 x.2)))
-    (fun y ↦ Subtype.ext (sub_eq_zero.mp (ht4 y.1 y.2))), fun _ ↦ rfl⟩
+    (G t ∘L (J_N t).toSubmodule.subtypeL).codRestrict
+        (J_M t).toSubmodule fun y ↦ ht2 y.val y.property
+  refine ⟨ContinuousLinearEquiv.ofContinuousLinearMap toCLM invCLM
+    (ContinuousLinearMap.ext fun y ↦ Subtype.ext (sub_eq_zero.mp (ht4 y.val y.property)))
+    (ContinuousLinearMap.ext fun x ↦ Subtype.ext (sub_eq_zero.mp (ht3 x.val x.property))),
+    fun _ ↦ rfl⟩
 
 end BownikIverson
 
@@ -1069,11 +1082,11 @@ theorem rangeFunctionSubmodule_const_bot {K : Type*} [NormedAddCommGroup K]
     exact (Lp.coeFn_zero K 2 μT).mono fun _ h ↦ by rw [h, Pi.zero_apply]; exact zero_mem _
 
 private def halfCircleSet : Set UnitAddCircle :=
-  {t | 0 < (fourier (T := (1 : ℝ)) 1 t).re}
+  {t | 0 < (AddCircle.fourier (T := (1 : ℝ)) 1 t).re}
 
 private lemma measurableSet_halfCircleSet : MeasurableSet halfCircleSet :=
   (isOpen_lt continuous_const
-    (Complex.continuous_re.comp (fourier (T := (1 : ℝ)) 1).continuous)).measurableSet
+    (Complex.continuous_re.comp (AddCircle.fourier (T := (1 : ℝ)) 1).continuous)).measurableSet
 
 /-- Concrete two-valued range function on `EuclideanSpace ℂ (Fin 2)` selecting the first
 coordinate line on the right half-circle and the second coordinate line elsewhere. -/
@@ -1111,15 +1124,17 @@ theorem not_exists_const_rangeFunctionSubmodule_halfCircleSplit :
     (isMeasurableRangeFunction_const V)] at hV
   have hpos1 : 0 < μT halfCircleSet := by
     refine IsOpen.measure_pos μT (isOpen_lt continuous_const
-      (Complex.continuous_re.comp (fourier (T := (1 : ℝ)) 1).continuous)) ⟨0, ?_⟩
+      (Complex.continuous_re.comp (AddCircle.fourier (T := (1 : ℝ)) 1).continuous)) ⟨0, ?_⟩
     simp [halfCircleSet]
-  let oppSet : Set UnitAddCircle := {t | (fourier (T := (1 : ℝ)) 1 t).re < 0}
+  let oppSet : Set UnitAddCircle := {t | (AddCircle.fourier (T := (1 : ℝ)) 1 t).re < 0}
   have hpos2 : 0 < μT oppSet := by
     refine IsOpen.measure_pos μT (isOpen_lt
-      (Complex.continuous_re.comp (fourier (T := (1 : ℝ)) 1).continuous) continuous_const)
+      (Complex.continuous_re.comp (AddCircle.fourier (T := (1 : ℝ)) 1).continuous) continuous_const)
       ⟨((1 / 2 : ℝ) : UnitAddCircle), ?_⟩
-    change (fourier (T := (1 : ℝ)) 1 ((1 / 2 : ℝ) : UnitAddCircle)).re < 0
-    rw [fourier_one_coe_apply, show 2 * Real.pi * (1 / 2 : ℝ) / 1 = Real.pi by ring]
+    change (AddCircle.fourier (T := (1 : ℝ)) 1 ((1 / 2 : ℝ) : UnitAddCircle)).re < 0
+    rw [AddCircle.fourier_coe_apply,
+      show (2 * Real.pi * Complex.I * (1 : ℤ) * (1 / 2 : ℝ) / (1 : ℝ) : ℂ) =
+        Real.pi * Complex.I by push_cast; ring]
     simp
   obtain ⟨t₁, ht₁, hV₁⟩ : ∃ t ∈ halfCircleSet, halfCircleSplit t = V := by
     by_contra hnone; push Not at hnone
@@ -1130,8 +1145,8 @@ theorem not_exists_const_rangeFunctionSubmodule_halfCircleSplit :
     have hsub : oppSet ⊆ {t | ¬ halfCircleSplit t = V} := fun t ht hmem ↦ hnone t ht hmem
     exact hpos2.ne' (measure_mono_null hsub (ae_iff.mp hV))
   have hnot : t₂ ∉ halfCircleSet := fun h ↦ by
-    have h1 : (0 : ℝ) < (fourier (T := (1 : ℝ)) 1 t₂).re := h
-    have h2 : (fourier (T := (1 : ℝ)) 1 t₂).re < 0 := ht₂
+    have h1 : (0 : ℝ) < (AddCircle.fourier (T := (1 : ℝ)) 1 t₂).re := h
+    have h2 : (AddCircle.fourier (T := (1 : ℝ)) 1 t₂).re < 0 := ht₂
     linarith
   have hlines : (Submodule.span ℂ {EuclideanSpace.single (0 : Fin 2) (1 : ℂ)}).closure =
       (Submodule.span ℂ {EuclideanSpace.single (1 : Fin 2) (1 : ℂ)}).closure := by
@@ -1177,19 +1192,21 @@ theorem rangeFunctionSubmodule_halfCircleSplit_ne_top :
 theorem not_isReducing_bilateralShift_hardySubmodule :
     ¬ hardySubmodule.IsReducing (bilateralShift (K := ℂ) : Module.End ℂ _) := by
   intro hred
-  have hinv : (bilateralShift (K := ℂ)).adjoint (fourierBasis (T := 1) 0) ∈ hardySubmodule := by
+  have hinv : (bilateralShift (K := ℂ)).adjoint (AddCircle.fourierBasis (T :=
+      1) 0) ∈ hardySubmodule := by
     rw [ContinuousLinearMap.isReducing_iff_mem_invtSubmodule_adjoint] at hred
     exact hred.2 (fourierBasis_mem_hardySubmodule 0)
   rw [adjoint_bilateralShift, mem_hardySubmodule_iff] at hinv
   have hneg1 := hinv (-1) (by omega)
-  have hbf : bilateralShiftPow (K := ℂ) (-1) (fourierBasis (T := 1) 0) =
-      fourierBasis (T := 1) (-1) := by
+  have hbf : bilateralShiftPow (K := ℂ) (-1) (AddCircle.fourierBasis (T := 1) 0) =
+      AddCircle.fourierBasis (T := 1) (-1) := by
     apply Lp.ext
-    filter_upwards [bilateralShiftPow_ae (K := ℂ) (-1) (fourierBasis (T := 1) 0),
-      coeFn_fourierLp (T := 1) 2 0, coeFn_fourierLp (T := 1) 2 (-1)] with t h1 h0 hm1
-    rw [← coe_fourierBasis] at h0 hm1
-    rw [h1, h0, fourier_zero, smul_eq_mul, mul_one, hm1]
-  rw [hbf, coe_fourierBasis, fourierCoeff_fourierLp] at hneg1
+    filter_upwards [bilateralShiftPow_ae (K := ℂ) (-1) (AddCircle.fourierBasis (T := 1) 0),
+      AddCircle.coeFn_fourierLp (T := 1) 2 0, AddCircle.coeFn_fourierLp (T :=
+          1) 2 (-1)] with t h1 h0 hm1
+    rw [← AddCircle.coe_fourierBasis] at h0 hm1
+    rw [h1, h0, AddCircle.fourier_zero, smul_eq_mul, mul_one, hm1]
+  rw [hbf, AddCircle.coe_fourierBasis, fourierCoeff_fourierLp] at hneg1
   simp at hneg1
 
 /-- Negative witness: `TauCeti.hardySubmodule` is not a range-function subspace. -/

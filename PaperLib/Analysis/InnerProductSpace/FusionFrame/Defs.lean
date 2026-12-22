@@ -44,7 +44,8 @@ Consolidated foundations of discrete and finite fusion frames over an `RCLike` s
   Mem. Amer. Math. Soc. **147** (2000), `doi:10.1090/memo/0697`.
 * S. F. D. Waldron, *An Introduction to Finite Tight Frames*, Springer New York, 2018,
   `doi:10.1007/978-0-8176-4815-2`.
--/
+* Lukas Köhldorfer, Peter Balazs, *On the relation of the frame-related operators of fusion
+  frame systems*, arXiv:2303.15129 (2023) (CC BY 4.0). -/
 
 public section
 
@@ -135,7 +136,8 @@ private lemma sum_sigmaFamily_coe_mem (hW : Pairwise (Function.onFun Submodule.I
     ∑ p : Σ j, κ j, ‖⟪sigmaFamily Φ p, (u : E)⟫_𝕜‖ ^ 2 = ∑ k, ‖⟪Φ i k, u⟫_𝕜‖ ^ 2 := by
   rw [sum_sigmaFamily_norm_inner_sq]
   refine (Finset.sum_eq_single_of_mem i (Finset.mem_univ i) fun j _ hij ↦ ?_).trans (by simp)
-  have h0 := Submodule.orthogonalProjectionOnto_apply_of_mem_orthogonal ((hW hij.symm).le u.2)
+  have h0 := Submodule.orthogonalProjectionOnto_apply_of_mem_orthogonal
+      ((hW hij.symm).le u.property)
   simp [h0]
 
 /-- Quantitative frame bounds `(inf' univ A, sup' univ B)` for `sigmaFamily Φ` across an orthogonal
@@ -221,9 +223,9 @@ theorem linearIndependent_sigmaFamily_iff (hW : Pairwise (Function.onFun Submodu
     refine linearIndependent_iUnion_finite
       (fun j ↦ (LinearMap.linearIndependent_iff (W j).subtype (Submodule.ker_subtype (W j))).mpr
         (h j)) fun i t _ hit ↦ ?_
-    exact (hindep i).mono (Submodule.span_le.mpr (by rintro _ ⟨k, rfl⟩; exact (Φ i k).2))
+    exact (hindep i).mono (Submodule.span_le.mpr (by rintro _ ⟨k, rfl⟩; exact (Φ i k).property))
       (iSup₂_le fun j hjt ↦ le_iSup₂_of_le j (fun (hji : j = i) ↦ hit (hji ▸ hjt))
-        (Submodule.span_le.mpr (by rintro _ ⟨k, rfl⟩; exact (Φ j k).2)))
+        (Submodule.span_le.mpr (by rintro _ ⟨k, rfl⟩; exact (Φ j k).property)))
 
 private lemma span_range_sigmaFamily_eq (Φ : ∀ i, κ i → W i) :
     Submodule.span 𝕜 (Set.range (sigmaFamily Φ)) =
@@ -254,7 +256,7 @@ theorem top_le_span_sigmaFamily_iff (hW : Pairwise (Function.onFun Submodule.IsO
     eq_sub_of_add_eq' ((Finset.add_sum_erase s f (Finset.mem_insert_self i _)).trans hs_eq)
   have hself : ⟪(u : E) - f i, (u : E) - f i⟫_𝕜 = 0 := by
     nth_rw 2 [← herase]; rw [inner_sum]; exact Finset.sum_eq_zero fun j hj ↦
-      (hW (Finset.ne_of_mem_erase hj).symm).inner_eq ((W i).sub_mem u.2 (hfW i)) (hfW j)
+      (hW (Finset.ne_of_mem_erase hj).symm).inner_eq ((W i).sub_mem u.property (hfW i)) (hfW j)
   rcases Submodule.mem_map.mp ((sub_eq_zero.mp (inner_self_eq_zero.mp hself)) ▸ hfM i) with
     ⟨v, hv, hveq⟩; exact Subtype.ext hveq ▸ hv
 
@@ -469,9 +471,8 @@ theorem isFusionFrameWithBounds_one_fintype_iff [Fintype ι] :
     zero_lt_one, implies_true, true_and]
 
 /-- Positivity of the weights `v i` of a fusion frame. -/
-theorem IsFusionFrameWithBounds.weight_pos (hV : IsFusionFrameWithBounds V v A B) (i : ι)
-    : 0 < v i :=
-  hV.1 i
+theorem IsFusionFrameWithBounds.weight_pos (hV : IsFusionFrameWithBounds V v A B) (i : ι) :
+    0 < v i := hV.1 i
 
 /-- Positivity of the lower fusion frame bound `A`. -/
 theorem IsFusionFrameWithBounds.lower_pos (hV : IsFusionFrameWithBounds V v A B) : 0 < A := hV.2.1
@@ -525,9 +526,8 @@ theorem isFusionFrame_def (V : ι → Submodule 𝕜 H) [∀ i, (V i).HasOrthogo
     IsFusionFrame V v ↔ ∃ A B, IsFusionFrameWithBounds V v A B := by rfl
 
 /-- Every `(A, B)`-fusion frame is a fusion frame. -/
-theorem IsFusionFrameWithBounds.isFusionFrame (hV : IsFusionFrameWithBounds V v A B)
-    : IsFusionFrame V v :=
-  ⟨A, B, hV⟩
+theorem IsFusionFrameWithBounds.isFusionFrame (hV : IsFusionFrameWithBounds V v A B) :
+    IsFusionFrame V v := ⟨A, B, hV⟩
 
 /-- Positivity of the weights of a fusion frame. -/
 theorem IsFusionFrame.weight_pos (hV : IsFusionFrame V v) (i : ι) : 0 < v i :=
@@ -600,9 +600,8 @@ theorem isTightFusionFrame_def (V : ι → Submodule 𝕜 H) [∀ i, (V i).HasOr
     IsTightFusionFrame V v ↔ ∃ A, IsTightFusionFrameWithBound V v A := by rfl
 
 /-- Every `A`-tight fusion frame is a tight fusion frame. -/
-theorem IsTightFusionFrameWithBound.isTightFusionFrame (hV : IsTightFusionFrameWithBound V v A)
-    : IsTightFusionFrame V v :=
-  ⟨A, hV⟩
+theorem IsTightFusionFrameWithBound.isTightFusionFrame (hV : IsTightFusionFrameWithBound V v A) :
+    IsTightFusionFrame V v := ⟨A, hV⟩
 
 /-- Every tight fusion frame is a fusion frame. -/
 theorem IsTightFusionFrame.isFusionFrame (hV : IsTightFusionFrame V v) : IsFusionFrame V v :=
@@ -648,19 +647,16 @@ theorem IsParsevalFusionFrame.tsum_eq (hV : IsParsevalFusionFrame V v) (f : H) :
   simpa using IsTightFusionFrameWithBound.tsum_eq hV f
 
 /-- Every Parseval fusion frame has fusion frame bounds `(1, 1)`. -/
-theorem IsParsevalFusionFrame.isFusionFrameWithBounds (hV : IsParsevalFusionFrame V v)
-    : IsFusionFrameWithBounds V v 1 1 :=
-  hV
+theorem IsParsevalFusionFrame.isFusionFrameWithBounds (hV : IsParsevalFusionFrame V v) :
+    IsFusionFrameWithBounds V v 1 1 := hV
 
 /-- Every Parseval fusion frame is a `1`-tight fusion frame. -/
-theorem IsParsevalFusionFrame.isTightFusionFrameWithBound (hV : IsParsevalFusionFrame V v)
-    : IsTightFusionFrameWithBound V v 1 :=
-  hV
+theorem IsParsevalFusionFrame.isTightFusionFrameWithBound (hV : IsParsevalFusionFrame V v) :
+    IsTightFusionFrameWithBound V v 1 := hV
 
 /-- Every Parseval fusion frame is a tight fusion frame. -/
-theorem IsParsevalFusionFrame.isTightFusionFrame (hV : IsParsevalFusionFrame V v)
-    : IsTightFusionFrame V v :=
-  ⟨1, hV⟩
+theorem IsParsevalFusionFrame.isTightFusionFrame (hV : IsParsevalFusionFrame V v) :
+    IsTightFusionFrame V v := ⟨1, hV⟩
 
 /-- Every Parseval fusion frame is a fusion frame. -/
 theorem IsParsevalFusionFrame.isFusionFrame (hV : IsParsevalFusionFrame V v) : IsFusionFrame V v :=
@@ -774,7 +770,7 @@ theorem IsOrthonormalFusionBasis.isFusionRieszBasisWithBounds (hV : IsOrthonorma
     rw [← inner_self_eq_norm_sq (𝕜 := 𝕜), sum_inner]; simp_rw [inner_sum]
     have hdiag : ∀ i ∈ s, ∑ j ∈ s, ⟪(f i : H), (f j : H)⟫_𝕜 = ⟪(f i : H), (f i : H)⟫_𝕜 := by
       intro i hi; rw [Finset.sum_eq_single i]
-      · intro j _ hji; exact (hV.1 hji.symm).inner_eq (f i).2 (f j).2
+      · intro j _ hji; exact (hV.1 hji.symm).inner_eq (f i).property (f j).property
       · intro hni; exact (hni hi).elim
     rw [Finset.sum_congr rfl hdiag, map_sum]; simp_rw [inner_self_eq_norm_sq]
   simpa using ⟨hpyth.ge, hpyth.le⟩
@@ -903,7 +899,7 @@ theorem isOrthonormalFusionBasis_iff_isGOrthonormalBasis_one :
   · refine ⟨fun i x y ↦ ?_, fun i j hij x y ↦ ?_, fun f ↦ ?_⟩
     · simp [adjoint_fusionGFamily_apply]
     · simp only [adjoint_fusionGFamily_apply, RCLike.ofReal_one, one_smul]
-      exact (hV.1 hij).inner_eq x.2 y.2
+      exact (hV.1 hij).inner_eq x.property y.property
     · have hp : IsParsevalGFrame (fusionGFamily V (fun _ ↦ 1)) :=
         (isParsevalFusionFrame_iff_isParsevalGFrame.mp hV.isParsevalFusionFrame).2
       have hs := (hp.isGFrame.isGBessel.summable f).hasSum; rwa [hp.tsum_eq f] at hs
@@ -1181,7 +1177,7 @@ theorem mem_erasedSubspace_of_mem {i : ι} {k : κ i} (hk : k ∈ S i) :
 
 /-- Every retained subspace `erasedSubspace Φ S i` is contained in `W i`. -/
 theorem erasedSubspace_le (i : ι) : erasedSubspace Φ S i ≤ W i :=
-  Submodule.span_le.mpr (by rintro _ ⟨k, _, rfl⟩; exact (Φ i k).2)
+  Submodule.span_le.mpr (by rintro _ ⟨k, _, rfl⟩; exact (Φ i k).property)
 
 /-- Each retained subspace `erasedSubspace Φ S i` is finite-dimensional over `𝕜`. -/
 instance instFiniteDimensionalErasedSubspace (i : ι) : FiniteDimensional 𝕜 ↥(erasedSubspace Φ S i)

@@ -7,6 +7,7 @@ module
 public import PaperLib.Combinatorics.Optimization.IncidenceMatrix
 public import PaperLib.Combinatorics.SpectralGraph.BoxProduct
 public import Mathlib.Analysis.Matrix.Spectrum
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
@@ -15,38 +16,32 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 This module develops spectral Rayleigh bounds and matrix-algebraic infrastructure for combinatorial
 graph Laplacians `SimpleGraph.lapMatrix` on finite simple graphs, building on
-`Mathlib.Combinatorics.SimpleGraph.LapMatrix`, `PaperLib.Combinatorics.SpectralGraph.BoxProduct`,
-and `PaperLib.Combinatorics.Optimization.IncidenceMatrix`:
+`Mathlib.Combinatorics.SimpleGraph.LapMatrix`,
+`TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues` (`SimpleGraph.lapEigenvalues`,
+`SimpleGraph.largestLapEigenvalue`, `SimpleGraph.algebraicConnectivity`),
+`PaperLib.Combinatorics.SpectralGraph.BoxProduct`, and
+`PaperLib.Combinatorics.Optimization.IncidenceMatrix`:
 
-1. **Maximum & ascending Laplacian spectrum**: `SimpleGraph.maxLapEigenvalue` (guarded with `0`
-   on empty vertex types), `SimpleGraph.ascLapEigenvalue` ($0 = \lambda_1 \le \dots \le \lambda_n$
-   identifying $\lambda_2 = a(G)$ and $\lambda_n = \lambda_{\max}(G)$), degree bound
-   $\lambda_{\max}(G) \le 2 d$, Rayleigh sandwich, and spectral norm bounds for $L$ and $a I + b L$.
+1. **Laplacian spectral bounds**: eigenvector upper bound, $a(G) \le \nu_1(G)$, degree bound
+   $\nu_1(G) \le 2 d$, Rayleigh sandwich, and spectral norm bounds for $L$ and $a I + b L$ over
+   `TauCeti`'s canonical `SimpleGraph.largestLapEigenvalue` and `SimpleGraph.algebraicConnectivity`.
 2. **Centering projection**: `Matrix.centeringProj V` ($M = I - \frac{1}{|V|} J$), symmetry,
    idempotence, zero-sum projection, compatibility with `G.lapMatrix ℝ` and `D.incMatrix ℝ`
    (reusing `SimpleGraph.exists_isOrientationOf`), and quadratic/Euclidean contractions.
 3. **Vector Laplacian & pathwise bounds**: `SimpleGraph.vecLap`, coordinate identification with
    `G.lapMatrix ℝ`, Kronecker-lifted Rayleigh bounds on `EuclideanSpace ℝ ι`, and connected
    pathwise pair-difference and mean-zero inner-product bounds.
-4. **Cycle graph Laplacian spectrum (`m ≥ 3`)**: connectivity of `cycleGraph m`, real Fourier
-   eigenbasis, $a(C_m) = 2 - 2\cos(2\pi / m)$, $\lambda_{\max}(C_m) \le 4$ (equality for even $m$),
+4. **Cycle graph Laplacian spectrum (`m ≥ 3`)**: real Fourier eigenbasis,
+   $a(C_m) = 2 - 2\cos(2\pi / m)$, $\nu_1(C_m) \le 4$ (equality for even $m$),
    $C_{10}$ evaluation, and `[Nontrivial]` witnesses on `Fin 2`.
 
 ## Main declarations
 
-- **Maximum & ascending Laplacian spectrum**: `SimpleGraph.maxLapEigenvalue`,
-  `SimpleGraph.maxLapEigenvalue_def`, `SimpleGraph.maxLapEigenvalue_isEmpty`,
-  `SimpleGraph.maxLapEigenvalue_nonneg`,
-  `SimpleGraph.dotProduct_lapMatrix_mulVec_le_maxLapEigenvalue`,
-  `SimpleGraph.algebraicConnectivity_le_maxLapEigenvalue`,
-  `SimpleGraph.le_maxLapEigenvalue_of_eigenvector`,
-  `SimpleGraph.maxLapEigenvalue_le_two_mul_of_forall_degree_le`,
-  `SimpleGraph.ascLapEigenvalue`, `SimpleGraph.ascLapEigenvalue_def`,
-  `SimpleGraph.ascLapEigenvalue_apply`, `SimpleGraph.ascLapEigenvalue_mono`,
-  `SimpleGraph.ascLapEigenvalue_nonneg`, `SimpleGraph.ascLapEigenvalue_zero`,
-  `SimpleGraph.ascLapEigenvalue_one_eq_algebraicConnectivity`,
-  `SimpleGraph.ascLapEigenvalue_last_eq_maxLapEigenvalue`,
-  `SimpleGraph.Connected.ascLapEigenvalue_one_pos`, `SimpleGraph.lapMatrix_rayleigh_sandwich`,
+- **Laplacian spectral bounds**:
+  `SimpleGraph.le_largestLapEigenvalue_of_eigenvector`,
+  `SimpleGraph.algebraicConnectivity_le_largestLapEigenvalue`,
+  `SimpleGraph.largestLapEigenvalue_le_two_mul_of_forall_degree_le`,
+  `SimpleGraph.lapMatrix_rayleigh_sandwich`,
   `SimpleGraph.Connected.lapMatrix_rayleigh_sandwich`,
   `SimpleGraph.sum_sq_lapMatrix_mulVec_le_mul_dotProduct`,
   `SimpleGraph.sum_sq_lapMatrix_mulVec_le`,
@@ -63,49 +58,31 @@ and `PaperLib.Combinatorics.Optimization.IncidenceMatrix`:
   `SimpleGraph.vecLap_apply`, `SimpleGraph.vecLap_apply_coord`, `SimpleGraph.sum_vecLap_eq_zero`,
   `SimpleGraph.vecLap_sub_const`, `SimpleGraph.vecLap_sub_mean`,
   `SimpleGraph.sum_inner_vecLap_ge_algebraicConnectivity`,
-  `SimpleGraph.sum_inner_vecLap_le_maxLapEigenvalue`,
+  `SimpleGraph.sum_inner_vecLap_le_largestLapEigenvalue`,
   `SimpleGraph.Connected.sum_norm_sub_le_neighbor_sum`,
   `SimpleGraph.Connected.abs_sum_inner_le_neighbor_sum`.
-- **Cycle Laplacian spectrum & witnesses**: `SimpleGraph.connected_cycleGraph_of_ge_three`,
-  `SimpleGraph.algebraicConnectivity_cycleGraph`, `SimpleGraph.maxLapEigenvalue_cycleGraph_le`,
-  `SimpleGraph.maxLapEigenvalue_cycleGraph_of_even`,
-  `SimpleGraph.algebraicConnectivity_cycleGraph_ten`, `SimpleGraph.maxLapEigenvalue_cycleGraph_ten`,
-  `SimpleGraph.maxLapEigenvalue_top_fin_two`, `SimpleGraph.maxLapEigenvalue_bot_fin_two`,
-  `SimpleGraph.ascLapEigenvalue_top_fin_two_zero`, `SimpleGraph.ascLapEigenvalue_top_fin_two_one`,
-  `SimpleGraph.ascLapEigenvalue_bot_fin_two_one`, `Matrix.centeringProj_fin_two_ne_zero`,
+- **Cycle Laplacian spectrum & witnesses**:
+  `SimpleGraph.algebraicConnectivity_cycleGraph`, `SimpleGraph.largestLapEigenvalue_cycleGraph_le`,
+  `SimpleGraph.largestLapEigenvalue_cycleGraph_of_even`,
+  `SimpleGraph.algebraicConnectivity_cycleGraph_ten`,
+  `SimpleGraph.largestLapEigenvalue_cycleGraph_ten`,
+  `SimpleGraph.largestLapEigenvalue_top_fin_two`, `SimpleGraph.largestLapEigenvalue_bot_fin_two`,
+  `SimpleGraph.lapEigenvalues_top_fin_two_one`, `SimpleGraph.lapEigenvalues_top_fin_two_zero`,
+  `SimpleGraph.lapEigenvalues_bot_fin_two_zero`, `Matrix.centeringProj_fin_two_ne_zero`,
   `Matrix.centeringProj_fin_two_ne_one`.
 -/
 
 @[expose] public section
 
-open scoped Matrix InnerProductSpace Polynomial
+open scoped Matrix InnerProductSpace
 
-/-! ### 1. Maximum and Ascending Laplacian Eigenvalues and Spectral Norm Bounds -/
+/-! ### 1. Laplacian Eigenvalue and Spectral Norm Bounds -/
 
 namespace SimpleGraph
 
-section MaxAndAscLapEigenvalue
+section LargestLapEigenvalue
 
 variable {V : Type*} [Fintype V]
-
-/-- The maximum eigenvalue of the combinatorial graph Laplacian `G.lapMatrix ℝ` on a finite vertex
-type `V` (evaluating to `0` when `V` is empty). -/
-noncomputable def maxLapEigenvalue (G : SimpleGraph V) : ℝ :=
-  let _ := Classical.decEq V
-  let _ := Classical.decRel G.Adj
-  if h : 0 < Fintype.card V then (G.isHermitian_lapMatrix ℝ).eigenvalues₀ ⟨0, h⟩ else 0
-
-/-- Definitional unfolding of `SimpleGraph.maxLapEigenvalue`. -/
-lemma maxLapEigenvalue_def [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] :
-    G.maxLapEigenvalue =
-      if h : 0 < Fintype.card V then (G.isHermitian_lapMatrix ℝ).eigenvalues₀ ⟨0, h⟩ else 0 := by
-  unfold maxLapEigenvalue; congr!
-
-/-- On an empty vertex type, `SimpleGraph.maxLapEigenvalue` equals `0`. -/
-theorem maxLapEigenvalue_isEmpty [IsEmpty V] (G : SimpleGraph V) : G.maxLapEigenvalue = 0 := by
-  classical
-  rw [maxLapEigenvalue_def]
-  simp [Fintype.card_eq_zero]
 
 private lemma spectral_affine_lapMatrix_expansion [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (a b : ℝ) (y : V → ℝ) :
@@ -150,403 +127,113 @@ private lemma spectral_affine_lapMatrix_expansion [DecidableEq V] (G : SimpleGra
     exact Finset.sum_congr rfl fun _ _ ↦ by ring
   exact ⟨hnorm_x, hquad, haff⟩
 
-private lemma eigenvalues_lapMatrix_mem_Icc [DecidableEq V] (G : SimpleGraph V)
+private lemma eigenvalues_lapMatrix_mem_Icc [DecidableEq V] [Nonempty V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (i : V) :
     0 ≤ (G.isHermitian_lapMatrix ℝ).eigenvalues i ∧
-      (G.isHermitian_lapMatrix ℝ).eigenvalues i ≤ G.maxLapEigenvalue := by
+      (G.isHermitian_lapMatrix ℝ).eigenvalues i ≤ G.largestLapEigenvalue := by
   let hH := G.isHermitian_lapMatrix ℝ
-  have hpos : 0 < Fintype.card V := Fintype.card_pos_iff.mpr ⟨i⟩
-  have hnn : 0 ≤ hH.eigenvalues i := by
-    rw [hH.eigenvalues_eq]
-    simpa only [RCLike.re_to_real, star_trivial] using
-      (G.posSemidef_lapMatrix ℝ).dotProduct_mulVec_nonneg ⇑(hH.eigenvectorBasis i)
-  have hle : hH.eigenvalues i ≤ G.maxLapEigenvalue := by
-    rw [maxLapEigenvalue_def]; simp only [hpos, ↓reduceDIte]
-    exact hH.eigenvalues₀_antitone (Nat.zero_le _)
-  exact ⟨hnn, hle⟩
-
-/-- The maximum Laplacian eigenvalue of every finite simple graph is nonnegative. -/
-theorem maxLapEigenvalue_nonneg (G : SimpleGraph V) : 0 ≤ G.maxLapEigenvalue := by
-  classical
-  by_cases hne : Nonempty V
-  · obtain ⟨v₀⟩ := hne
-    exact (eigenvalues_lapMatrix_mem_Icc G v₀).1.trans (eigenvalues_lapMatrix_mem_Icc G v₀).2
-  · have : IsEmpty V := not_nonempty_iff.mp hne
-    rw [maxLapEigenvalue_isEmpty]
-
-/-- Rayleigh upper bound for the combinatorial graph Laplacian: for every `y : V → ℝ`,
-`y ⬝ᵥ (G.lapMatrix ℝ *ᵥ y) ≤ G.maxLapEigenvalue * (y ⬝ᵥ y)`. -/
-theorem dotProduct_lapMatrix_mulVec_le_maxLapEigenvalue [DecidableEq V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] (y : V → ℝ) :
-    y ⬝ᵥ (G.lapMatrix ℝ *ᵥ y) ≤ G.maxLapEigenvalue * (y ⬝ᵥ y) := by
-  have ⟨hnorm, hquad, _⟩ := spectral_affine_lapMatrix_expansion G 0 1 y
-  have hdot : y ⬝ᵥ y = ∑ v : V, y v ^ 2 := by simp [dotProduct, sq]
-  rw [hquad, hdot, hnorm, Finset.mul_sum]
-  exact Finset.sum_le_sum fun i _ ↦
-    mul_le_mul_of_nonneg_right (eigenvalues_lapMatrix_mem_Icc G i).2 (sq_nonneg _)
+  let j : Fin (Fintype.card V) :=
+    (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card V))).symm i
+  have hEq : hH.eigenvalues i = G.lapEigenvalues j := by
+    simp [Matrix.IsHermitian.eigenvalues, lapEigenvalues_def, j]
+  rw [hEq]
+  exact ⟨G.lapEigenvalues_nonneg j, G.lapEigenvalues_le_largestLapEigenvalue j⟩
 
 /-- Any eigenvalue `μ` of `G.lapMatrix ℝ` with a nonzero eigenvector is bounded above by
-`G.maxLapEigenvalue`. -/
-theorem le_maxLapEigenvalue_of_eigenvector [DecidableEq V] (G : SimpleGraph V)
+`G.largestLapEigenvalue`. -/
+theorem le_largestLapEigenvalue_of_eigenvector [DecidableEq V] [Nonempty V] (G : SimpleGraph V)
     [DecidableRel G.Adj] {u : V → ℝ} {μ : ℝ} (hu : u ≠ 0) (heig : G.lapMatrix ℝ *ᵥ u = μ • u) :
-    μ ≤ G.maxLapEigenvalue := by
+    μ ≤ G.largestLapEigenvalue := by
   have hpos : 0 < u ⬝ᵥ u := by
     obtain ⟨v₀, hv₀⟩ := Function.ne_iff.mp hu
     have hsum : 0 < ∑ v : V, u v ^ 2 :=
       Finset.sum_pos' (fun _ _ ↦ sq_nonneg _) ⟨v₀, Finset.mem_univ v₀, sq_pos_of_ne_zero hv₀⟩
     simpa [dotProduct, sq] using hsum
-  have hle := dotProduct_lapMatrix_mulVec_le_maxLapEigenvalue G u
+  have hle := G.dotProduct_mulVec_lapMatrix_le u
   rw [heig, dotProduct_smul, smul_eq_mul] at hle
   exact le_of_mul_le_mul_right hle hpos
 
-/-- On any nontrivial finite vertex set, the algebraic connectivity is at most the maximum
+/-- On any nontrivial finite vertex set, the algebraic connectivity is at most the largest
 Laplacian eigenvalue. -/
-theorem algebraicConnectivity_le_maxLapEigenvalue [Nontrivial V] (G : SimpleGraph V) :
-    G.algebraicConnectivity ≤ G.maxLapEigenvalue := by
-  classical
-  obtain ⟨u, hu1, _, heig⟩ := exists_unit_eigenvector_algebraicConnectivity G
-  exact le_maxLapEigenvalue_of_eigenvector G (fun h0 ↦ by simp [h0] at hu1) heig
+theorem algebraicConnectivity_le_largestLapEigenvalue [Nontrivial V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] :
+    G.algebraicConnectivity ≤ G.largestLapEigenvalue := by
+  rw [G.algebraicConnectivity_of_two_le Fintype.one_lt_card]
+  exact G.lapEigenvalues_le_largestLapEigenvalue _
 
 /-- Maximum-degree upper bound: if every vertex of `G` has degree at most `d`, then
-`G.maxLapEigenvalue ≤ 2 * d`. -/
-theorem maxLapEigenvalue_le_two_mul_of_forall_degree_le (G : SimpleGraph V) [DecidableRel G.Adj]
-    {d : ℕ} (hd : ∀ v : V, G.degree v ≤ d) :
-    G.maxLapEigenvalue ≤ 2 * (d : ℝ) := by
-  classical
-  by_cases hne : Nonempty V
-  · have hpos : 0 < Fintype.card V := Fintype.card_pos
-    let hH := G.isHermitian_lapMatrix ℝ
-    let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card V))
-    let i₀ : V := e ⟨0, hpos⟩
-    let y : V → ℝ := ⇑(hH.eigenvectorBasis i₀)
-    have hy1 : y ⬝ᵥ y = 1 := by
-      have hnorm : ‖hH.eigenvectorBasis i₀‖ ^ 2 = 1 := by
-        rw [hH.eigenvectorBasis.orthonormal.1 i₀, one_pow]
-      rw [EuclideanSpace.norm_sq_eq] at hnorm
-      simpa [dotProduct, sq, y, Real.norm_eq_abs, sq_abs] using hnorm
-    have hymax : y ⬝ᵥ (G.lapMatrix ℝ *ᵥ y) = G.maxLapEigenvalue := by
-      rw [hH.mulVec_eigenvectorBasis i₀, dotProduct_smul, smul_eq_mul, hy1, mul_one,
-        maxLapEigenvalue_def]
-      simp [hpos, Matrix.IsHermitian.eigenvalues, i₀, e]
-    have hquad : y ⬝ᵥ (G.lapMatrix ℝ *ᵥ y) =
-        (∑ u : V, ∑ v : V, if G.Adj u v then (y u - y v) ^ 2 else 0) / 2 := by
-      rw [← Matrix.toLinearMap₂'_apply', G.lapMatrix_toLinearMap₂' ℝ y]
-    have hpair :
-        ∑ u : V, ∑ v : V, (if G.Adj u v then (y u - y v) ^ 2 else 0) ≤
-          ∑ u : V, ∑ v : V, (if G.Adj u v then 2 * (y u ^ 2 + y v ^ 2) else 0) :=
-      Finset.sum_le_sum fun u _ ↦ Finset.sum_le_sum fun v _ ↦ by
-        split_ifs
-        · nlinarith [sq_nonneg (y u + y v)]
-        · exact le_rfl
-    have hsplit :
-        (∑ u : V, ∑ v : V, if G.Adj u v then 2 * (y u ^ 2 + y v ^ 2) else 0) =
-          4 * ∑ u : V, (G.degree u : ℝ) * y u ^ 2 := by
-      have h1 : ∀ u v : V,
-          (if G.Adj u v then 2 * (y u ^ 2 + y v ^ 2) else 0) =
-            2 * (if G.Adj u v then y u ^ 2 else 0) + 2 * (if G.Adj u v then y v ^ 2 else 0) :=
-        fun u v ↦ by split_ifs <;> ring
-      simp_rw [h1, Finset.sum_add_distrib, ← Finset.mul_sum]
-      have hsymm :
-          (∑ u : V, ∑ v : V, if G.Adj u v then y v ^ 2 else 0) =
-            ∑ u : V, ∑ v : V, if G.Adj u v then y u ^ 2 else 0 := by
-        rw [Finset.sum_comm]
-        exact Finset.sum_congr rfl fun u _ ↦ Finset.sum_congr rfl fun v _ ↦
-          if_congr (G.adj_comm v u) rfl rfl
-      have hdeg :
-          (∑ u : V, ∑ v : V, if G.Adj u v then y u ^ 2 else 0) =
-            ∑ u : V, (G.degree u : ℝ) * y u ^ 2 := by
-        refine Finset.sum_congr rfl fun u _ ↦ ?_
-        rw [G.degree_eq_sum_if_adj (R := ℝ) u, Finset.sum_mul]
-        exact Finset.sum_congr rfl fun v _ ↦ by split_ifs <;> ring
-      rw [hsymm, hdeg]; ring
-    have hdeg_le : ∑ u : V, (G.degree u : ℝ) * y u ^ 2 ≤ (d : ℝ) := by
-      calc ∑ u : V, (G.degree u : ℝ) * y u ^ 2
-            ≤ ∑ u : V, (d : ℝ) * y u ^ 2 :=
-              Finset.sum_le_sum fun u _ ↦
-                mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (hd u)) (sq_nonneg _)
-        _ = (d : ℝ) * (y ⬝ᵥ y) := by rw [← Finset.mul_sum]; simp [dotProduct, sq]
-        _ = (d : ℝ) := by rw [hy1, mul_one]
-    linarith
-  · have : IsEmpty V := not_nonempty_iff.mp hne
-    rw [maxLapEigenvalue_isEmpty]; positivity
+`G.largestLapEigenvalue ≤ 2 * d`. -/
+theorem largestLapEigenvalue_le_two_mul_of_forall_degree_le [DecidableEq V] [Nonempty V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] {d : ℕ} (hd : ∀ v : V, G.degree v ≤ d) :
+    G.largestLapEigenvalue ≤ 2 * (d : ℝ) := by
+  rw [G.largestLapEigenvalue_def]
+  refine (G.lapEigenvalues_le_two_mul_maxDegree _).trans ?_
+  gcongr
+  exact_mod_cast G.maxDegree_le_of_forall_degree_le d hd
 
-/-- The ascending eigenvalues $0 = \lambda_1 \le \lambda_2 \le \dots \le \lambda_n$ of the
-combinatorial graph Laplacian `G.lapMatrix ℝ`, indexed by `Fin (Fintype.card V)`. -/
-noncomputable def ascLapEigenvalue (G : SimpleGraph V) : Fin (Fintype.card V) → ℝ :=
-  let _ := Classical.decEq V
-  let _ := Classical.decRel G.Adj
-  fun i ↦ (G.isHermitian_lapMatrix ℝ).eigenvalues₀ i.rev
-
-/-- Definitional unfolding of `SimpleGraph.ascLapEigenvalue`. -/
-lemma ascLapEigenvalue_def [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] :
-    G.ascLapEigenvalue = fun i ↦ (G.isHermitian_lapMatrix ℝ).eigenvalues₀ i.rev := by
-  unfold ascLapEigenvalue; congr!
-
-/-- Pointwise evaluation of `SimpleGraph.ascLapEigenvalue`. -/
-@[simp, grind =]
-lemma ascLapEigenvalue_apply [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (i : Fin (Fintype.card V)) :
-    G.ascLapEigenvalue i = (G.isHermitian_lapMatrix ℝ).eigenvalues₀ i.rev :=
-  congr_fun (ascLapEigenvalue_def G) i
-
-/-- The ascending Laplacian eigenvalues `SimpleGraph.ascLapEigenvalue` are monotone. -/
-theorem ascLapEigenvalue_mono (G : SimpleGraph V) : Monotone G.ascLapEigenvalue := by
-  classical
-  intro i j hij
-  rw [ascLapEigenvalue_apply, ascLapEigenvalue_apply]
-  exact (G.isHermitian_lapMatrix ℝ).eigenvalues₀_antitone (Fin.rev_le_rev.mpr hij)
-
-/-- Every ascending Laplacian eigenvalue of a finite simple graph is nonnegative. -/
-theorem ascLapEigenvalue_nonneg (G : SimpleGraph V) (i : Fin (Fintype.card V)) :
-    0 ≤ G.ascLapEigenvalue i := by
-  classical
-  let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card V))
-  have hmem : G.ascLapEigenvalue i = (G.isHermitian_lapMatrix ℝ).eigenvalues (e i.rev) := by
-    simp [ascLapEigenvalue_apply, Matrix.IsHermitian.eigenvalues, e]
-  rw [hmem]
-  exact (eigenvalues_lapMatrix_mem_Icc G (e i.rev)).1
-
-/-- On any nonempty finite vertex set, the smallest ascending Laplacian eigenvalue is `0`. -/
-theorem ascLapEigenvalue_zero [Nonempty V] (G : SimpleGraph V) :
-    G.ascLapEigenvalue ⟨0, Fintype.card_pos⟩ = 0 := by
-  classical
-  let hH := G.isHermitian_lapMatrix ℝ
-  have hge := ascLapEigenvalue_nonneg G ⟨0, Fintype.card_pos⟩
-  have h0_mem : (0 : ℝ) ∈ Set.range hH.eigenvalues := by
-    rw [← hH.spectrum_real_eq_range_eigenvalues]
-    exact G.zero_mem_spectrum_lapMatrix ℝ
-  obtain ⟨v, hv⟩ := h0_mem
-  let j := (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card V))).symm v
-  have hle : G.ascLapEigenvalue ⟨0, Fintype.card_pos⟩ ≤ hH.eigenvalues₀ j := by
-    rw [ascLapEigenvalue_apply]
-    exact hH.eigenvalues₀_antitone (by simp only [Fin.le_def, Fin.val_rev]; omega)
-  have hj : hH.eigenvalues₀ j = 0 := hv
-  linarith
-
-/-- On any nonempty finite vertex set, the largest ascending Laplacian eigenvalue equals
-`SimpleGraph.maxLapEigenvalue`. -/
-theorem ascLapEigenvalue_last_eq_maxLapEigenvalue [Nonempty V] (G : SimpleGraph V) :
-    G.ascLapEigenvalue ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ =
-      G.maxLapEigenvalue := by
-  classical
-  have hpos : 0 < Fintype.card V := Fintype.card_pos
-  rw [ascLapEigenvalue_apply, maxLapEigenvalue_def]; simp only [hpos, ↓reduceDIte]
-  congr 1; ext; simp; omega
-
-private lemma eigenvalues₀_eq_of_orthonormalBasis_antitone [DecidableEq V] {A : Matrix V V ℝ}
-    (hA : A.IsHermitian) (B : OrthonormalBasis (Fin (Fintype.card V)) ℝ (EuclideanSpace ℝ V))
-    (lam : Fin (Fintype.card V) → ℝ) (hlam : Antitone lam)
-    (hBeig : ∀ k, A *ᵥ ⇑(B k) = lam k • ⇑(B k)) :
-    hA.eigenvalues₀ = lam := by
-  let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card V))
-  let B' := B.reindex e
-  let T : Module.End ℝ (EuclideanSpace ℝ V) := Matrix.toEuclideanLin A
-  have hT_std :
-      LinearMap.toMatrix (EuclideanSpace.basisFun V ℝ).toBasis
-        (EuclideanSpace.basisFun V ℝ).toBasis T = A := by
-    ext i j
-    simp [LinearMap.toMatrix_apply, T, Matrix.toLpLin_apply, EuclideanSpace.basisFun_repr,
-      EuclideanSpace.basisFun_apply]
-  have hT_B' : LinearMap.toMatrix B'.toBasis B'.toBasis T = Matrix.diagonal (lam ∘ e.symm) := by
-    ext i j
-    rw [LinearMap.toMatrix_apply, OrthonormalBasis.coe_toBasis,
-      OrthonormalBasis.coe_toBasis_repr_apply, B'.repr_apply_apply]
-    have hTj : T (B' j) = lam (e.symm j) • B' j := by
-      apply PiLp.ext; intro x
-      simp only [B', OrthonormalBasis.reindex_apply, T, Matrix.toLpLin_apply, PiLp.smul_apply,
-        smul_eq_mul, WithLp.ofLp_toLp]
-      exact congr_fun (hBeig (e.symm j)) x
-    rw [hTj, inner_smul_right, orthonormal_iff_ite.mp B'.orthonormal i j]
-    by_cases hij : i = j <;> simp [hij]
-  have hchar : A.charpoly = ∏ k : Fin (Fintype.card V), (Polynomial.X - Polynomial.C (lam k)) := by
-    have h1 : A.charpoly = T.charpoly := by rw [← hT_std, LinearMap.charpoly_toMatrix]
-    have h2 : (Matrix.diagonal (lam ∘ e.symm)).charpoly = T.charpoly := by
-      rw [← hT_B', LinearMap.charpoly_toMatrix]
-    rw [h1, ← h2, Matrix.charpoly_diagonal]
-    exact Fintype.prod_equiv e.symm _ _ fun _ ↦ rfl
-  have hroots : A.charpoly.roots = Multiset.map lam Finset.univ.val := by
-    rw [hchar, Polynomial.roots_prod]
-    · simp
-    · simp [Finset.prod_ne_zero_iff, Polynomial.X_sub_C_ne_zero]
-  have hsort : (A.charpoly.roots.map RCLike.re).sort (· ≥ ·) = List.ofFn lam := by
-    rw [hroots]
-    simp only [Fin.univ_val_map, Multiset.map_coe, List.map_ofFn, Function.comp_def,
-      RCLike.re_to_real, Multiset.coe_sort]
-    apply List.mergeSort_of_pairwise
-    simp_rw [decide_eq_true_eq, ← List.sortedGE_iff_pairwise]
-    exact hlam.sortedGE_ofFn
-  exact List.ofFn_inj.mp (hA.sort_roots_charpoly_eq_eigenvalues₀.symm.trans hsort)
-
-/-- On any nontrivial finite vertex set, the second ascending Laplacian eigenvalue
-`G.ascLapEigenvalue ⟨1, Fintype.one_lt_card⟩` equals `SimpleGraph.algebraicConnectivity`. -/
-theorem ascLapEigenvalue_one_eq_algebraicConnectivity [Nontrivial V] (G : SimpleGraph V) :
-    G.ascLapEigenvalue ⟨1, Fintype.one_lt_card⟩ = G.algebraicConnectivity := by
-  classical
-  set n : ℕ := Fintype.card V
-  have hn2 : 2 ≤ n := Fintype.one_lt_card
-  have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
-  let ones : EuclideanSpace ℝ V := WithLp.toLp 2 (fun _ : V ↦ (1 : ℝ))
-  let W : Submodule ℝ (EuclideanSpace ℝ V) := (ℝ ∙ ones)ᗮ
-  let L : EuclideanSpace ℝ V →ₗ[ℝ] EuclideanSpace ℝ V := Matrix.toEuclideanLin (G.lapMatrix ℝ)
-  have hL_symm : L.IsSymmetric :=
-    Matrix.isSymmetric_toEuclideanLin_iff.mpr (G.isHermitian_lapMatrix ℝ)
-  have hL_ones : L ones = 0 := PiLp.ext fun x ↦ by
-    simpa [L, Matrix.toLpLin_apply, ones, Pi.one_def] using
-      congr_fun (G.lapMatrix_mulVec_one_eq_zero ℝ) x
-  have hW_inv : ∀ v ∈ W, L v ∈ W := fun v hv ↦ by
-    rw [Submodule.mem_orthogonal_singleton_iff_inner_left] at hv ⊢
-    rw [hL_symm v ones, hL_ones, inner_zero_right]
-  let LW : W →ₗ[ℝ] W := L.restrict hW_inv
-  have hLW_symm : LW.IsSymmetric := hL_symm.restrict_invariant hW_inv
-  have hones_ne : ones ≠ 0 := fun h0 ↦ by
-    obtain ⟨v₀⟩ := (inferInstance : Nonempty V)
-    have hv₀ := congr_fun (congrArg WithLp.ofLp h0) v₀; simp [ones] at hv₀
-  have hm : Module.finrank ℝ W = n - 1 := by
-    have hadd := Submodule.finrank_add_finrank_orthogonal (ℝ ∙ ones)
-    rw [finrank_span_singleton hones_ne, finrank_euclideanSpace] at hadd
-    change 1 + Module.finrank ℝ W = n at hadd; omega
-  let bW : OrthonormalBasis (Fin (n - 1)) ℝ W := hLW_symm.eigenvectorBasis hm
-  let lamW : Fin (n - 1) → ℝ := hLW_symm.eigenvalues hm
-  let c : ℝ := 1 / Real.sqrt (n : ℝ)
-  let Bvec : Fin n → EuclideanSpace ℝ V := fun k ↦
-    if hk : k.val < n - 1 then (bW ⟨k.val, hk⟩ : EuclideanSpace ℝ V) else c • ones
-  let lam : Fin n → ℝ := fun k ↦ if hk : k.val < n - 1 then lamW ⟨k.val, hk⟩ else 0
-  have hones_sq : ⟪ones, ones⟫_ℝ = (n : ℝ) := by rw [PiLp.inner_apply]; simp [ones, n]
-  have hB_orth : Orthonormal ℝ Bvec := by
-    rw [orthonormal_iff_ite]; intro i j
-    by_cases hi : i.val < n - 1 <;> by_cases hj : j.val < n - 1
-    · simp only [Bvec, hi, hj, ↓reduceDIte]
-      have hij : (⟨i.val, hi⟩ : Fin (n - 1)) = ⟨j.val, hj⟩ ↔ i = j := by simp [Fin.ext_iff]
-      simpa [hij] using orthonormal_iff_ite.mp bW.orthonormal ⟨i.val, hi⟩ ⟨j.val, hj⟩
-    · have hne : i ≠ j := fun h ↦ hj (h ▸ hi)
-      simp only [Bvec, hi, hj, ↓reduceDIte, hne, ↓reduceIte, inner_smul_right,
-        Submodule.mem_orthogonal_singleton_iff_inner_left.mp (bW ⟨i.val, hi⟩).2, mul_zero]
-    · have hne : i ≠ j := fun h ↦ hi (h.symm ▸ hj)
-      have horth : ⟪ones, (bW ⟨j.val, hj⟩ : EuclideanSpace ℝ V)⟫_ℝ = 0 := by
-        rw [real_inner_comm]
-        exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp (bW ⟨j.val, hj⟩).2
-      simp only [Bvec, hi, hj, ↓reduceDIte, hne, ↓reduceIte, inner_smul_left, starRingEnd_apply,
-        star_trivial, horth, mul_zero]
-    · have heq : i = j := Fin.ext (by omega)
-      simp only [Bvec, hj, ↓reduceDIte, heq, ↓reduceIte, inner_smul_left, inner_smul_right,
-        starRingEnd_apply, star_trivial, hones_sq, c]
-      have hne0 : (n : ℝ) ≠ 0 := hn_pos.ne'
-      field_simp; rw [Real.sq_sqrt hn_pos.le]
-  let B : OrthonormalBasis (Fin n) ℝ (EuclideanSpace ℝ V) :=
-    OrthonormalBasis.mk hB_orth
-      (hB_orth.linearIndependent.span_eq_top_of_card_eq_finrank' (by simp [n])).ge
-  have hBk : ∀ k : Fin n, B k = Bvec k := fun k ↦ by
-    dsimp [B]; rw [OrthonormalBasis.coe_mk]
-  have hBeig : ∀ k : Fin n, G.lapMatrix ℝ *ᵥ ⇑(B k) = lam k • ⇑(B k) := fun k ↦ by
-    rw [hBk k]
-    by_cases hk : k.val < n - 1
-    · simp only [Bvec, lam, hk, ↓reduceDIte]
-      exact congrArg WithLp.ofLp (congrArg Subtype.val
-        (hLW_symm.apply_eigenvectorBasis hm ⟨k.val, hk⟩))
-    · simp only [Bvec, lam, hk, ↓reduceDIte, zero_smul]
-      exact congrArg WithLp.ofLp (show L (c • ones) = 0 by rw [map_smul, hL_ones, smul_zero])
-  have hlamW_nn : ∀ j : Fin (n - 1), 0 ≤ lamW j := fun j ↦ by
-    let u : V → ℝ := ⇑(bW j : EuclideanSpace ℝ V)
-    have hpsd := (G.posSemidef_lapMatrix ℝ).dotProduct_mulVec_nonneg u
-    have heig : G.lapMatrix ℝ *ᵥ u = lamW j • u :=
-      congrArg WithLp.ofLp (congrArg Subtype.val (hLW_symm.apply_eigenvectorBasis hm j))
-    have hu1 : u ⬝ᵥ u = 1 := by
-      have hnorm : ‖(bW j : EuclideanSpace ℝ V)‖ ^ 2 = 1 := by
-        change ‖(bW j : W)‖ ^ 2 = 1; rw [bW.orthonormal.1 j, one_pow]
-      rw [EuclideanSpace.norm_sq_eq] at hnorm
-      simpa [dotProduct, sq, u, Real.norm_eq_abs, sq_abs] using hnorm
-    simpa only [star_trivial, heig, dotProduct_smul, smul_eq_mul, hu1, mul_one] using hpsd
-  have hlam_anti : Antitone lam := fun i j hij ↦ by
-    by_cases hj : j.val < n - 1
-    · have hi : i.val < n - 1 := lt_of_le_of_lt hij hj
-      simp only [lam, hi, hj, ↓reduceDIte]
-      exact hLW_symm.eigenvalues_antitone hm (by exact hij)
-    · by_cases hi : i.val < n - 1
-      · simp only [lam, hi, hj, ↓reduceDIte]; exact hlamW_nn ⟨i.val, hi⟩
-      · simp only [lam, hi, hj, ↓reduceDIte, le_rfl]
-  have heig0 : (G.isHermitian_lapMatrix ℝ).eigenvalues₀ = lam :=
-    eigenvalues₀_eq_of_orthonormalBasis_antitone (G.isHermitian_lapMatrix ℝ) B lam hlam_anti hBeig
-  let i₀ : Fin n := ⟨n - 1, by omega⟩
-  let i₁ : Fin n := ⟨n - 2, by omega⟩
-  have ha : G.algebraicConnectivity = lam i₁ :=
-    algebraicConnectivity_eq_of_orthonormalBasis G B lam i₀ (c := c) (lam i₁) hBeig
-      (fun x ↦ by simp [hBk i₀, Bvec, i₀, ones])
-      (fun k hk ↦ hlam_anti (by
-        have hlt := k.isLt; have hne : k.val ≠ n - 1 := fun h ↦ hk (Fin.ext h)
-        change k.val ≤ n - 2; omega))
-      ⟨i₁, by simp [i₁, i₀, Fin.ext_iff]; omega, rfl⟩
-  rw [ascLapEigenvalue_apply, heig0, ha]
-  congr 1
-
-/-- On any nontrivial finite vertex set, a connected graph has strictly positive second ascending
-Laplacian eigenvalue. -/
-theorem Connected.ascLapEigenvalue_one_pos [Nontrivial V] {G : SimpleGraph V} (hG : G.Connected) :
-    0 < G.ascLapEigenvalue ⟨1, Fintype.one_lt_card⟩ := by
-  rw [ascLapEigenvalue_one_eq_algebraicConnectivity]
-  exact (algebraicConnectivity_pos_iff_connected G).mpr hG
-
-/-- Mean-zero Laplacian Rayleigh sandwich: for any finite simple graph `G` and any mean-zero vector
-`y : V → ℝ` (`∑ v, y v = 0`),
-`G.algebraicConnectivity * (y ⬝ᵥ y) ≤ y ⬝ᵥ (G.lapMatrix ℝ *ᵥ y) ≤ G.maxLapEigenvalue * (y ⬝ᵥ y)`.
--/
-theorem lapMatrix_rayleigh_sandwich [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    {y : V → ℝ} (hy : ∑ v : V, y v = 0) :
+/-- Mean-zero Laplacian Rayleigh sandwich: for any finite simple graph `G` on a nonempty vertex
+type and any mean-zero vector `y : V → ℝ` (`∑ v, y v = 0`),
+`G.algebraicConnectivity * (y ⬝ᵥ y) ≤ y ⬝ᵥ (G.lapMatrix ℝ *ᵥ y)` and
+`y ⬝ᵥ (G.lapMatrix ℝ *ᵥ y) ≤ G.largestLapEigenvalue * (y ⬝ᵥ y)`. -/
+theorem lapMatrix_rayleigh_sandwich [DecidableEq V] [Nonempty V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] {y : V → ℝ} (hy : ∑ v : V, y v = 0) :
     G.algebraicConnectivity * (y ⬝ᵥ y) ≤ y ⬝ᵥ (G.lapMatrix ℝ *ᵥ y) ∧
-      y ⬝ᵥ (G.lapMatrix ℝ *ᵥ y) ≤ G.maxLapEigenvalue * (y ⬝ᵥ y) := by
-  refine ⟨?_, dotProduct_lapMatrix_mulVec_le_maxLapEigenvalue G y⟩
+      y ⬝ᵥ (G.lapMatrix ℝ *ᵥ y) ≤ G.largestLapEigenvalue * (y ⬝ᵥ y) := by
+  refine ⟨?_, G.dotProduct_mulVec_lapMatrix_le y⟩
   have hsq : y ⬝ᵥ y = ∑ v : V, y v ^ 2 := by simp [dotProduct, sq]
   rw [hsq]
   exact algebraicConnectivity_mul_sum_sq_le_lapMatrix G hy
 
 /-- Connected mean-zero Laplacian Rayleigh sandwich on a nontrivial finite vertex set:
 `G.algebraicConnectivity` is strictly positive and sandwiches the Rayleigh quotient of every
-mean-zero vector `y : V → ℝ` together with `G.maxLapEigenvalue`. -/
+mean-zero vector `y : V → ℝ` together with `G.largestLapEigenvalue`. -/
 theorem Connected.lapMatrix_rayleigh_sandwich [Nontrivial V] [DecidableEq V] {G : SimpleGraph V}
     [DecidableRel G.Adj] (hG : G.Connected) {y : V → ℝ} (hy : ∑ v : V, y v = 0) :
     0 < G.algebraicConnectivity ∧
       G.algebraicConnectivity * (y ⬝ᵥ y) ≤ y ⬝ᵥ (G.lapMatrix ℝ *ᵥ y) ∧
-      y ⬝ᵥ (G.lapMatrix ℝ *ᵥ y) ≤ G.maxLapEigenvalue * (y ⬝ᵥ y) :=
-  ⟨(algebraicConnectivity_pos_iff_connected G).mpr hG, SimpleGraph.lapMatrix_rayleigh_sandwich G hy⟩
+      y ⬝ᵥ (G.lapMatrix ℝ *ᵥ y) ≤ G.largestLapEigenvalue * (y ⬝ᵥ y) :=
+  ⟨(algebraicConnectivity_pos_iff_connected G Fintype.one_lt_card).mpr hG,
+    SimpleGraph.lapMatrix_rayleigh_sandwich G hy⟩
 
 /-- Spectral quadratic norm bound for the combinatorial Laplacian:
-`∑ v, ((G.lapMatrix ℝ *ᵥ y) v) ^ 2 ≤ G.maxLapEigenvalue * (y ⬝ᵥ (G.lapMatrix ℝ *ᵥ y))`. -/
-theorem sum_sq_lapMatrix_mulVec_le_mul_dotProduct [DecidableEq V] (G : SimpleGraph V)
+`∑ v, ((G.lapMatrix ℝ *ᵥ y) v) ^ 2 ≤ G.largestLapEigenvalue * (y ⬝ᵥ (G.lapMatrix ℝ *ᵥ y))`. -/
+theorem sum_sq_lapMatrix_mulVec_le_mul_dotProduct [DecidableEq V] [Nonempty V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (y : V → ℝ) :
     ∑ v : V, ((G.lapMatrix ℝ *ᵥ y) v) ^ 2 ≤
-      G.maxLapEigenvalue * (y ⬝ᵥ (G.lapMatrix ℝ *ᵥ y)) := by
+      G.largestLapEigenvalue * (y ⬝ᵥ (G.lapMatrix ℝ *ᵥ y)) := by
   have ⟨_, hquad, haff⟩ := spectral_affine_lapMatrix_expansion G 0 1 y
   simp only [zero_mul, one_mul, zero_add] at haff
   rw [haff, hquad, Finset.mul_sum]
   refine Finset.sum_le_sum fun i _ ↦ ?_
   have ⟨h0, hmax⟩ := eigenvalues_lapMatrix_mem_Icc G i
   have hsq : (G.isHermitian_lapMatrix ℝ).eigenvalues i ^ 2 ≤
-      G.maxLapEigenvalue * (G.isHermitian_lapMatrix ℝ).eigenvalues i := by nlinarith
+      G.largestLapEigenvalue * (G.isHermitian_lapMatrix ℝ).eigenvalues i := by nlinarith
   rw [← mul_assoc]
   exact mul_le_mul_of_nonneg_right hsq (sq_nonneg _)
 
 /-- Spectral operator-norm bound for the combinatorial Laplacian:
-`∑ v, ((G.lapMatrix ℝ *ᵥ y) v) ^ 2 ≤ G.maxLapEigenvalue ^ 2 * ∑ v, (y v) ^ 2`. -/
-theorem sum_sq_lapMatrix_mulVec_le [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (y : V → ℝ) :
-    ∑ v : V, ((G.lapMatrix ℝ *ᵥ y) v) ^ 2 ≤ G.maxLapEigenvalue ^ 2 * ∑ v : V, y v ^ 2 := by
+`∑ v, ((G.lapMatrix ℝ *ᵥ y) v) ^ 2 ≤ G.largestLapEigenvalue ^ 2 * ∑ v, (y v) ^ 2`. -/
+theorem sum_sq_lapMatrix_mulVec_le [DecidableEq V] [Nonempty V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] (y : V → ℝ) :
+    ∑ v : V, ((G.lapMatrix ℝ *ᵥ y) v) ^ 2 ≤ G.largestLapEigenvalue ^ 2 * ∑ v : V, y v ^ 2 := by
   have h1 := sum_sq_lapMatrix_mulVec_le_mul_dotProduct G y
-  have h2 := dotProduct_lapMatrix_mulVec_le_maxLapEigenvalue G y
+  have h2 := G.dotProduct_mulVec_lapMatrix_le y
   have hsq : y ⬝ᵥ y = ∑ v : V, y v ^ 2 := by simp [dotProduct, sq]
   rw [hsq] at h2
-  have hnn : 0 ≤ G.maxLapEigenvalue := maxLapEigenvalue_nonneg G
+  have hnn : 0 ≤ G.largestLapEigenvalue := G.largestLapEigenvalue_nonneg
   nlinarith
 
 /-- Spectral norm bound for opposite-sign affine combinations `a • I + b • L` (`a * b ≤ 0`):
-`∑ v, (a * y v + b * (L *ᵥ y) v) ^ 2 ≤ (a ^ 2 + b ^ 2 * λ_max(G) ^ 2) * ∑ v, y v ^ 2`. -/
-theorem sum_sq_affine_lapMatrix_le_of_mul_nonpos [DecidableEq V] (G : SimpleGraph V)
+`∑ v, (a * y v + b * (L *ᵥ y) v) ^ 2 ≤ (a ^ 2 + b ^ 2 * ν₁(G) ^ 2) * ∑ v, y v ^ 2`. -/
+theorem sum_sq_affine_lapMatrix_le_of_mul_nonpos [DecidableEq V] [Nonempty V] (G : SimpleGraph V)
     [DecidableRel G.Adj] {a b : ℝ} (hab : a * b ≤ 0) (y : V → ℝ) :
     ∑ v : V, (a * y v + b * (G.lapMatrix ℝ *ᵥ y) v) ^ 2 ≤
-      (a ^ 2 + b ^ 2 * G.maxLapEigenvalue ^ 2) * ∑ v : V, y v ^ 2 := by
+      (a ^ 2 + b ^ 2 * G.largestLapEigenvalue ^ 2) * ∑ v : V, y v ^ 2 := by
   have ⟨hnorm, _, haff⟩ := spectral_affine_lapMatrix_expansion G a b y
   rw [haff, hnorm, Finset.mul_sum]
   refine Finset.sum_le_sum fun i _ ↦ ?_
   have ⟨h0, hmax⟩ := eigenvalues_lapMatrix_mem_Icc G i
-  have hlam_sq : (G.isHermitian_lapMatrix ℝ).eigenvalues i ^ 2 ≤ G.maxLapEigenvalue ^ 2 :=
+  have hlam_sq : (G.isHermitian_lapMatrix ℝ).eigenvalues i ^ 2 ≤ G.largestLapEigenvalue ^ 2 :=
     pow_le_pow_left₀ h0 hmax 2
   have hcross : 2 * a * b * (G.isHermitian_lapMatrix ℝ).eigenvalues i ≤ 0 := by
     have : 2 * (a * b) * (G.isHermitian_lapMatrix ℝ).eigenvalues i ≤ 0 :=
@@ -555,30 +242,30 @@ theorem sum_sq_affine_lapMatrix_le_of_mul_nonpos [DecidableEq V] (G : SimpleGrap
   exact mul_le_mul_of_nonneg_right (by nlinarith [sq_nonneg b]) (sq_nonneg _)
 
 /-- General spectral norm bound for affine combinations `a • I + b • L`:
-`∑ v, (a * y v + b * (L *ᵥ y) v) ^ 2 ≤ (|a| + |b| * λ_max(G)) ^ 2 * ∑ v, y v ^ 2`. -/
-theorem sum_sq_affine_lapMatrix_le [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (a b : ℝ) (y : V → ℝ) :
+`∑ v, (a * y v + b * (L *ᵥ y) v) ^ 2 ≤ (|a| + |b| * ν₁(G)) ^ 2 * ∑ v, y v ^ 2`. -/
+theorem sum_sq_affine_lapMatrix_le [DecidableEq V] [Nonempty V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] (a b : ℝ) (y : V → ℝ) :
     ∑ v : V, (a * y v + b * (G.lapMatrix ℝ *ᵥ y) v) ^ 2 ≤
-      (|a| + |b| * G.maxLapEigenvalue) ^ 2 * ∑ v : V, y v ^ 2 := by
+      (|a| + |b| * G.largestLapEigenvalue) ^ 2 * ∑ v : V, y v ^ 2 := by
   have ⟨hnorm, _, haff⟩ := spectral_affine_lapMatrix_expansion G a b y
   rw [haff, hnorm, Finset.mul_sum]
   refine Finset.sum_le_sum fun i _ ↦ ?_
   have ⟨h0, hmax⟩ := eigenvalues_lapMatrix_mem_Icc G i
   have habs :
-      |a + b * (G.isHermitian_lapMatrix ℝ).eigenvalues i| ≤ |a| + |b| * G.maxLapEigenvalue := by
+      |a + b * (G.isHermitian_lapMatrix ℝ).eigenvalues i| ≤ |a| + |b| * G.largestLapEigenvalue := by
     calc |a + b * (G.isHermitian_lapMatrix ℝ).eigenvalues i|
           ≤ |a| + |b * (G.isHermitian_lapMatrix ℝ).eigenvalues i| := abs_add_le _ _
       _ = |a| + |b| * (G.isHermitian_lapMatrix ℝ).eigenvalues i := by
             rw [abs_mul, abs_of_nonneg h0]
-      _ ≤ |a| + |b| * G.maxLapEigenvalue := by gcongr
+      _ ≤ |a| + |b| * G.largestLapEigenvalue := by gcongr
   have hcoef :
       (a + b * (G.isHermitian_lapMatrix ℝ).eigenvalues i) ^ 2 ≤
-        (|a| + |b| * G.maxLapEigenvalue) ^ 2 := by
+        (|a| + |b| * G.largestLapEigenvalue) ^ 2 := by
     rw [← sq_abs (a + b * (G.isHermitian_lapMatrix ℝ).eigenvalues i)]
     exact pow_le_pow_left₀ (abs_nonneg _) habs 2
   exact mul_le_mul_of_nonneg_right hcoef (sq_nonneg _)
 
-end MaxAndAscLapEigenvalue
+end LargestLapEigenvalue
 
 end SimpleGraph
 
@@ -841,10 +528,10 @@ private lemma sum_norm_sq_eq_sum_coord {ι : Type*} [Fintype ι] (z : V → Eucl
 /-- Kronecker-lifted Rayleigh lower bound: for any mean-zero vector field
 `z : V → EuclideanSpace ℝ ι` (`∑ v, z v = 0`),
 `G.algebraicConnectivity * ∑ v, ‖z v‖ ^ 2 ≤ ∑ v, inner ℝ (z v) (G.vecLap z v)`. -/
-theorem sum_inner_vecLap_ge_algebraicConnectivity {ι : Type*} [Fintype ι] (G : SimpleGraph V)
-    [DecidableRel G.Adj] {z : V → EuclideanSpace ℝ ι} (hz : ∑ v : V, z v = 0) :
+theorem sum_inner_vecLap_ge_algebraicConnectivity {ι : Type*} [Fintype ι] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] {z : V → EuclideanSpace ℝ ι}
+    (hz : ∑ v : V, z v = 0) :
     G.algebraicConnectivity * ∑ v : V, ‖z v‖ ^ 2 ≤ ∑ v : V, inner ℝ (z v) (G.vecLap z v) := by
-  classical
   rw [sum_inner_vecLap_eq_sum_coord, sum_norm_sq_eq_sum_coord, Finset.mul_sum]
   refine Finset.sum_le_sum fun k _ ↦ ?_
   have hzk : ∑ v : V, z v k = 0 := by
@@ -852,13 +539,12 @@ theorem sum_inner_vecLap_ge_algebraicConnectivity {ι : Type*} [Fintype ι] (G :
   simpa [dotProduct, sq] using algebraicConnectivity_mul_sum_sq_le_lapMatrix G hzk
 
 /-- Kronecker-lifted Rayleigh upper bound: for any vector field `z : V → EuclideanSpace ℝ ι`,
-`∑ v, inner ℝ (z v) (G.vecLap z v) ≤ G.maxLapEigenvalue * ∑ v, ‖z v‖ ^ 2`. -/
-theorem sum_inner_vecLap_le_maxLapEigenvalue {ι : Type*} [Fintype ι] (G : SimpleGraph V)
-    [DecidableRel G.Adj] (z : V → EuclideanSpace ℝ ι) :
-    ∑ v : V, inner ℝ (z v) (G.vecLap z v) ≤ G.maxLapEigenvalue * ∑ v : V, ‖z v‖ ^ 2 := by
-  classical
+`∑ v, inner ℝ (z v) (G.vecLap z v) ≤ G.largestLapEigenvalue * ∑ v, ‖z v‖ ^ 2`. -/
+theorem sum_inner_vecLap_le_largestLapEigenvalue {ι : Type*} [Fintype ι] [DecidableEq V]
+    [Nonempty V] (G : SimpleGraph V) [DecidableRel G.Adj] (z : V → EuclideanSpace ℝ ι) :
+    ∑ v : V, inner ℝ (z v) (G.vecLap z v) ≤ G.largestLapEigenvalue * ∑ v : V, ‖z v‖ ^ 2 := by
   rw [sum_inner_vecLap_eq_sum_coord, sum_norm_sq_eq_sum_coord, Finset.mul_sum]
-  exact Finset.sum_le_sum fun k _ ↦ dotProduct_lapMatrix_mulVec_le_maxLapEigenvalue G _
+  exact Finset.sum_le_sum fun k _ ↦ G.dotProduct_mulVec_lapMatrix_le _
 
 private lemma two_mul_sum_edgeFinset_eq_sum_neighborFinset (G : SimpleGraph V)
     [DecidableRel G.Adj] (f : V → V → ℝ) (hf : ∀ x y, f x y = f y x) :
@@ -896,7 +582,7 @@ private lemma two_mul_sum_edgeFinset_eq_sum_neighborFinset (G : SimpleGraph V)
   rw [Finset.sum_const, nsmul_eq_mul]
   have hcard : (Finset.univ.filter fun u : V ↦ u ∈ e).card = 2 := by
     induction e with
-    | h a b =>
+    | mk a b =>
       have hab : a ≠ b := G.ne_of_adj (G.mem_edgeFinset.mp he)
       rw [show (Finset.univ.filter fun u : V ↦ u ∈ s(a, b)) = {a, b} by ext u; simp [Sym2.mem_iff],
         Finset.card_pair hab]
@@ -914,14 +600,16 @@ theorem Connected.sum_norm_sub_le_neighbor_sum [SeminormedAddCommGroup E] {G : S
   classical
   let g : Sym2 V → ℝ := Sym2.lift ⟨fun x y ↦ ‖z x - z y‖, fun x y ↦ norm_sub_rev (z x) (z y)⟩
   have hg_nn : ∀ e : Sym2 V, 0 ≤ g e := fun e ↦ by
-    induction e with | h x y => exact norm_nonneg (z x - z y)
+    induction e with | mk x y => exact norm_nonneg (z x - z y)
   have hpair : ∀ u v : V, ‖z u - z v‖ ≤ ∑ e ∈ G.edgeFinset, g e := fun u v ↦ by
     let p : G.Path u v := (Classical.choice (hG u v)).toPath
-    calc ‖z u - z v‖ ≤ (p.1.edges.map g).sum := norm_sub_le_walk_edges_sum z p.1
-      _ = ∑ e ∈ p.1.edges.toFinset, g e := (List.sum_toFinset g p.2.isTrail.edges_nodup).symm
+    calc ‖z u - z v‖ ≤ (p.val.edges.map g).sum := norm_sub_le_walk_edges_sum z p.val
+      _ = ∑ e ∈ p.val.edges.toFinset, g e :=
+          (List.sum_toFinset g p.property.isTrail.edges_nodup).symm
       _ ≤ ∑ e ∈ G.edgeFinset, g e :=
             Finset.sum_le_sum_of_subset_of_nonneg
-              (fun e he ↦ G.mem_edgeFinset.mpr (p.1.edges_subset_edgeSet (List.mem_toFinset.mp he)))
+              (fun e he ↦ G.mem_edgeFinset.mpr (p.val.edges_subset_edgeSet
+                  (List.mem_toFinset.mp he)))
               fun e _ _ ↦ hg_nn e
   have hdouble :
       2 * ∑ e ∈ G.edgeFinset, g e = ∑ u : V, ∑ v ∈ G.neighborFinset u, ‖z u - z v‖ :=
@@ -1012,11 +700,6 @@ end VecLap
 
 section CycleGraphSpectrum
 
-/-- Every cycle graph `cycleGraph m` with `3 ≤ m` is connected. -/
-theorem connected_cycleGraph_of_ge_three {m : ℕ} (hm : 3 ≤ m) : (cycleGraph m).Connected := by
-  obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
-  exact connected_cycleGraph_add_one
-
 private lemma sum_cos_sin_root_of_unity {m : ℕ} (hm : 0 < m) (r : ℤ) :
     (∑ x ∈ Finset.range m, Real.cos (2 * Real.pi * (r : ℝ) * (x : ℝ) / (m : ℝ)) =
       if (m : ℤ) ∣ r then (m : ℝ) else 0) ∧
@@ -1055,7 +738,7 @@ private lemma sum_cos_sin_root_of_unity {m : ℕ} (hm : 0 < m) (r : ℤ) :
       have hr_int : r = (m : ℤ) * q := by exact_mod_cast mul_left_cancel₀ h2pi hθ'
       exact hdvd ⟨q, hr_int⟩
     have hζ_pow : ζ ^ m = 1 := by
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have harg : (m : ℂ) * ((θ : ℂ) * Complex.I) = (r : ℂ) * (2 * Real.pi * Complex.I) := by
         have hmC : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
         dsimp [θ]; push_cast; field_simp [hmC]
@@ -1065,7 +748,7 @@ private lemma sum_cos_sin_root_of_unity {m : ℕ} (hm : 0 < m) (r : ℤ) :
     have hpow : ∀ x : ℕ,
         (ζ ^ x).re = Real.cos (2 * Real.pi * (r : ℝ) * (x : ℝ) / (m : ℝ)) ∧
         (ζ ^ x).im = Real.sin (2 * Real.pi * (r : ℝ) * (x : ℝ) / (m : ℝ)) := fun x ↦ by
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       set φ : ℝ := 2 * Real.pi * (r : ℝ) * (x : ℝ) / (m : ℝ)
       have harg : (x : ℂ) * ((θ : ℂ) * Complex.I) = (φ : ℂ) * Complex.I := by
         dsimp [θ, φ]; push_cast; ring
@@ -1333,18 +1016,18 @@ theorem algebraicConnectivity_cycleGraph {m : ℕ} (hm : 3 ≤ m) :
     (fun k hk ↦ by dsimp [lam]; linarith [hcos_le k hk])
     ⟨⟨1, by omega⟩, by simp, by simp [lam]⟩
 
-/-- For every cycle graph $C_m$ ($m \ge 3$), the maximum Laplacian eigenvalue is at most `4`. -/
-theorem maxLapEigenvalue_cycleGraph_le {m : ℕ} (hm : 3 ≤ m) :
-    (cycleGraph m).maxLapEigenvalue ≤ 4 := by
+/-- For every cycle graph $C_m$ ($m \ge 3$), the largest Laplacian eigenvalue is at most `4`. -/
+theorem largestLapEigenvalue_cycleGraph_le {m : ℕ} [NeZero m] (hm : 3 ≤ m) :
+    (cycleGraph m).largestLapEigenvalue ≤ 4 := by
   obtain ⟨n, rfl⟩ : ∃ n, m = n + 3 := ⟨m - 3, by omega⟩
-  have h := maxLapEigenvalue_le_two_mul_of_forall_degree_le (cycleGraph (n + 3))
+  have h := largestLapEigenvalue_le_two_mul_of_forall_degree_le (cycleGraph (n + 3))
     (fun v ↦ by rw [cycleGraph_degree_three_le])
   norm_num at h; exact h
 
-/-- For every even cycle graph $C_m$ ($m \ge 3$), the maximum Laplacian eigenvalue equals `4`. -/
-theorem maxLapEigenvalue_cycleGraph_of_even {m : ℕ} (hm : 3 ≤ m) (heven : Even m) :
-    (cycleGraph m).maxLapEigenvalue = 4 := by
-  refine le_antisymm (maxLapEigenvalue_cycleGraph_le hm) ?_
+/-- For every even cycle graph $C_m$ ($m \ge 3$), the largest Laplacian eigenvalue equals `4`. -/
+theorem largestLapEigenvalue_cycleGraph_of_even {m : ℕ} [NeZero m] (hm : 3 ≤ m) (heven : Even m) :
+    (cycleGraph m).largestLapEigenvalue = 4 := by
+  refine le_antisymm (largestLapEigenvalue_cycleGraph_le hm) ?_
   obtain ⟨n, rfl⟩ : ∃ n, m = n + 3 := ⟨m - 3, by omega⟩
   obtain ⟨t, ht⟩ := heven
   let u : Fin (n + 3) → ℝ := fun x ↦ (-1 : ℝ) ^ x.val
@@ -1371,7 +1054,7 @@ theorem maxLapEigenvalue_cycleGraph_of_even {m : ℕ} (hm : 3 ≤ m) (heven : Ev
         simp [Odd.neg_one_pow (⟨t - 1, by omega⟩ : Odd (n + 2))]
       · have hxlt := x.isLt; rw [Nat.mod_eq_of_lt (by omega), pow_succ]; ring
     rw [hsub, hadd]; ring
-  exact le_maxLapEigenvalue_of_eigenvector (cycleGraph (n + 3)) hu_ne hu_eig
+  exact le_largestLapEigenvalue_of_eigenvector (cycleGraph (n + 3)) hu_ne hu_eig
 
 /-- Exact algebraic connectivity of the $10$-cycle $C_{10}$: `(3 - Real.sqrt 5) / 2`. -/
 theorem algebraicConnectivity_cycleGraph_ten :
@@ -1380,9 +1063,9 @@ theorem algebraicConnectivity_cycleGraph_ten :
   rw [show 2 * Real.pi / ((10 : ℕ) : ℝ) = Real.pi / 5 by norm_num; ring, Real.cos_pi_div_five]
   ring
 
-/-- The maximum Laplacian eigenvalue of the $10$-cycle $C_{10}$ equals `4`. -/
-theorem maxLapEigenvalue_cycleGraph_ten : (cycleGraph 10).maxLapEigenvalue = 4 :=
-  maxLapEigenvalue_cycleGraph_of_even (by norm_num) ⟨5, rfl⟩
+/-- The largest Laplacian eigenvalue of the $10$-cycle $C_{10}$ equals `4`. -/
+theorem largestLapEigenvalue_cycleGraph_ten : (cycleGraph 10).largestLapEigenvalue = 4 :=
+  largestLapEigenvalue_cycleGraph_of_even (by norm_num) ⟨5, rfl⟩
 
 end CycleGraphSpectrum
 
@@ -1390,40 +1073,38 @@ end CycleGraphSpectrum
 
 section Witnesses
 
-/-- Concrete `[Nontrivial]` positive witness: `K₂` has maximum Laplacian eigenvalue `2`. -/
-theorem maxLapEigenvalue_top_fin_two : (⊤ : SimpleGraph (Fin 2)).maxLapEigenvalue = 2 := by
+/-- Concrete `[Nontrivial]` positive witness: `K₂` has largest Laplacian eigenvalue `2`. -/
+theorem largestLapEigenvalue_top_fin_two : (⊤ : SimpleGraph (Fin 2)).largestLapEigenvalue = 2 := by
   refine le_antisymm ?_ ?_
-  · have h := maxLapEigenvalue_le_two_mul_of_forall_degree_le (⊤ : SimpleGraph (Fin 2))
+  · have h := largestLapEigenvalue_le_two_mul_of_forall_degree_le (⊤ : SimpleGraph (Fin 2))
       (fun v ↦ by fin_cases v <;> decide : ∀ v : Fin 2, (⊤ : SimpleGraph (Fin 2)).degree v ≤ 1)
     norm_num at h; exact h
   · rw [← algebraicConnectivity_top_fin_two]
-    exact algebraicConnectivity_le_maxLapEigenvalue (⊤ : SimpleGraph (Fin 2))
+    exact algebraicConnectivity_le_largestLapEigenvalue (⊤ : SimpleGraph (Fin 2))
 
-/-- Concrete `[Nontrivial]` zero witness: the edgeless graph on `Fin 2` has maximum Laplacian
+/-- Concrete `[Nontrivial]` zero witness: the edgeless graph on `Fin 2` has largest Laplacian
 eigenvalue `0`. -/
-theorem maxLapEigenvalue_bot_fin_two : (⊥ : SimpleGraph (Fin 2)).maxLapEigenvalue = 0 := by
-  refine le_antisymm ?_ (maxLapEigenvalue_nonneg _)
-  have h := maxLapEigenvalue_le_two_mul_of_forall_degree_le (⊥ : SimpleGraph (Fin 2))
+theorem largestLapEigenvalue_bot_fin_two : (⊥ : SimpleGraph (Fin 2)).largestLapEigenvalue = 0 := by
+  refine le_antisymm ?_ (largestLapEigenvalue_nonneg _)
+  have h := largestLapEigenvalue_le_two_mul_of_forall_degree_le (⊥ : SimpleGraph (Fin 2))
     (fun _ ↦ by simp : ∀ v : Fin 2, (⊥ : SimpleGraph (Fin 2)).degree v ≤ 0)
   norm_num at h; exact h
 
-/-- Concrete `[Nontrivial]` witness: the smallest ascending Laplacian eigenvalue of `K₂` is `0`. -/
-theorem ascLapEigenvalue_top_fin_two_zero :
-    (⊤ : SimpleGraph (Fin 2)).ascLapEigenvalue ⟨0, by decide⟩ = 0 :=
-  ascLapEigenvalue_zero (⊤ : SimpleGraph (Fin 2))
+/-- Concrete `[Nontrivial]` witness: the smallest Laplacian eigenvalue of `K₂` is `0`. -/
+theorem lapEigenvalues_top_fin_two_one :
+    (⊤ : SimpleGraph (Fin 2)).lapEigenvalues ⟨1, by decide⟩ = 0 :=
+  (⊤ : SimpleGraph (Fin 2)).lapEigenvalues_eq_zero_of_add_one_eq (by decide)
 
-/-- Concrete `[Nontrivial]` witness: the largest ascending Laplacian eigenvalue of `K₂` is `2`. -/
-theorem ascLapEigenvalue_top_fin_two_one :
-    (⊤ : SimpleGraph (Fin 2)).ascLapEigenvalue ⟨1, by decide⟩ = 2 := by
-  simpa [maxLapEigenvalue_top_fin_two] using
-    ascLapEigenvalue_last_eq_maxLapEigenvalue (⊤ : SimpleGraph (Fin 2))
+/-- Concrete `[Nontrivial]` witness: the largest Laplacian eigenvalue of `K₂` is `2`. -/
+theorem lapEigenvalues_top_fin_two_zero :
+    (⊤ : SimpleGraph (Fin 2)).lapEigenvalues ⟨0, by decide⟩ = 2 := by
+  simpa [largestLapEigenvalue_def] using largestLapEigenvalue_top_fin_two
 
-/-- Concrete `[Nontrivial]` non-connected witness: the second ascending Laplacian eigenvalue of the
+/-- Concrete `[Nontrivial]` non-connected witness: the largest Laplacian eigenvalue of the
 edgeless graph on `Fin 2` is `0`. -/
-theorem ascLapEigenvalue_bot_fin_two_one :
-    (⊥ : SimpleGraph (Fin 2)).ascLapEigenvalue ⟨1, by decide⟩ = 0 := by
-  simpa [algebraicConnectivity_bot_fin_two] using
-    ascLapEigenvalue_one_eq_algebraicConnectivity (⊥ : SimpleGraph (Fin 2))
+theorem lapEigenvalues_bot_fin_two_zero :
+    (⊥ : SimpleGraph (Fin 2)).lapEigenvalues ⟨0, by decide⟩ = 0 := by
+  simpa [largestLapEigenvalue_def] using largestLapEigenvalue_bot_fin_two
 
 end Witnesses
 

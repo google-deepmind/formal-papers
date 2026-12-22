@@ -6,7 +6,8 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.VariableLebesgue.Basic
-public import Mathlib.Analysis.Convex.Uniform
+public import Mathlib.Analysis.Convex.Uniform.Function
+public import Mathlib.Analysis.Convex.Uniform.Space
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 
@@ -43,6 +44,11 @@ homogeneity, faithfulness, Fatou's lemma, and the unit-ball modular equivalence.
   `MeasureTheory.VariableLebesgue.domLpNorm_eq_zero_iff`,
   `MeasureTheory.VariableLebesgue.domModularENNReal_liminf_le`,
   `MeasureTheory.VariableLebesgue.domLpNorm_le_one_iff_domModular_le_one`.
+
+## References
+
+* David Cruz-Uribe, Michael Penrod, Scott Rodney, *Poincaré Inequalities and Neumann Problems
+  for the Variable Exponent Setting*, arXiv:2108.09514 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

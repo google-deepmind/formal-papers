@@ -54,6 +54,11 @@ and linear operators on open balls around `0` as `SignType.sign (LinearMap.det L
   `PaperLib.Dynamics.brouwerDegree_continuousLinearEquiv_ball`: admissibility and determinant-sign
   Brouwer degree formulas for invertible matrices and linear operators on
   `EuclideanSpace ℝ (Fin d)`.
+
+## References
+
+* Grzegorz Gabor, Krzysztof Rykaczewski, *Fixed Points of Cone Mapping with the Application to
+  Neural Networks*, arXiv:2207.09947 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

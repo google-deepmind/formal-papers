@@ -41,6 +41,11 @@ inequalities and two-inequality Fortet conjunction linearizations over `ℝ`.
 - **Non-vacuity and sharpness witnesses**: exact Big-$M$ satisfaction across all four regimes,
   fractional Fortet relaxation gap, lower/upper strip infeasibility, `ε = 0` dual-solution
   ambiguity at both endpoints, and positive/negative `MayOverlap` and `MustContain` witnesses.
+
+## References
+
+* Zahed Shahmoradi, Taewoo Lee, *Quantile Inverse Optimization: Improving Stability in Inverse
+  Linear Programming*, arXiv:1908.02376 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

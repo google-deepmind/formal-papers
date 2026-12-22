@@ -64,6 +64,11 @@ nonnegativity of the objective function $f : \alpha \to \mathbb{R}$.
   `Finset.exists_dyadicShell_int_witness_unit_gap`,
   `Finset.exists_dyadicShell_int_witness_unit_gap_low_threshold`,
   `Finset.exists_dyadicShell_int_witness_signed_f`.
+
+## References
+
+* Ali Mohammadi, Thang Pham, Yiting Wang, *An energy decomposition theorem for matrices and
+  related questions*, arXiv:2106.07328 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -362,7 +367,7 @@ theorem exists_dyadicShell_two_pow_sum_mul_ge_of_cutoff {Ω : Finset α} {w f : 
     have hm_cast : (m : ℝ) = (k : ℝ) + 1 := by exact_mod_cast rfl
     linarith
   have hne : (dyadicShell Ω f (τ₀ * 2 ^ j)).Nonempty := by
-    rw [nonempty_iff_ne_empty]
+    rw [← ne_empty_iff_nonempty]
     intro hemp
     rw [hemp, sum_empty] at hj_sum
     have : 0 < K / (2 * (m : ℝ)) := by positivity

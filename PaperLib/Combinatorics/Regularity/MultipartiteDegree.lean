@@ -63,6 +63,11 @@ simple-graph carriers:
   `SimpleGraph.card_completePartite_orderedSets_ge_of_isUniform`.
 * `SimpleGraph.slicing_completeBipartite_two_two_witness`, `SimpleGraph.key_lemma_k4_edge_witness`,
   `SimpleGraph.multipartiteReducedGraph_completeBipartite_two_two_witness`.
+
+## References
+
+* Andrea Freschi, Andrew Treglown, *Dirac-type results for tilings and coverings in ordered
+  graphs*, arXiv:2112.02909 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -413,7 +418,8 @@ private lemma exists_fin_inj_into_finset {β : Type*} {s : Finset β} {ℓ : ℕ
   classical
   obtain ⟨u, hus, huc⟩ := exists_subset_card_eq hℓ
   let e : Fin ℓ ≃ u := (Fintype.equivFinOfCardEq (by simp [huc])).symm
-  exact ⟨fun j ↦ (e j).1, fun a b hab ↦ e.injective (Subtype.ext hab), fun j ↦ hus (e j).2⟩
+  exact ⟨fun j ↦ (e j).val, fun a b hab ↦ e.injective (Subtype.ext hab),
+    fun j ↦ hus (e j).property⟩
 
 private lemma multipartite_exceptional_bound {t q ℓ m m₀ n M₀ : ℕ} {ε ε_eff ε₁ : ℝ}
     (ht_pos : 0 < t) (hε_eff_pos : 0 < ε_eff) (hε_eff_le : ε_eff ≤ ε) (hε₁_pos : 0 < ε₁)
@@ -1200,9 +1206,11 @@ theorem card_image_sets_ge_of_key_lemma (hε : 0 < ε) (hεd : ε < d)
     rw [← hcard_emb, ← card_univ, ← card_attach]
     refine card_le_card_of_injOn
       (fun f : {f // f ∈ E.filter fun f ↦ Finset.univ.image f = X} ↦
-        ⟨fun w ↦ ⟨f.1 w, by simpa [(mem_filter.1 f.2).2] using mem_image_of_mem f.1 (mem_univ w)⟩,
-          fun a b hab ↦ ((mem_partiteEmbeddings H G V φ f.1).1 (mem_filter.1 f.2).1).2.1
-            (congrArg Subtype.val hab)⟩) (fun _ _ ↦ mem_univ _) fun f₁ _ f₂ _ heq ↦
+        ⟨fun w ↦ ⟨f.val w, by
+            simpa [(mem_filter.1 f.property).2] using mem_image_of_mem f.val (mem_univ w)⟩,
+          fun a b hab ↦
+            ((mem_partiteEmbeddings H G V φ f.val).1 (mem_filter.1 f.property).1).2.1
+              (congrArg Subtype.val hab)⟩) (fun _ _ ↦ mem_univ _) fun f₁ _ f₂ _ heq ↦
         Subtype.ext (funext fun w ↦ congrArg Subtype.val (DFunLike.congr_fun heq w))
   have hcount : #E ≤ #S * h.factorial := by
     rw [Finset.card_eq_sum_card_fiberwise (f := fun f : Fin h → α ↦ Finset.univ.image f) hmaps]

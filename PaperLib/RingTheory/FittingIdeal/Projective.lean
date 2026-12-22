@@ -191,7 +191,7 @@ theorem local_free_rank_tfae (r : ℕ) :
       IsLocalRing.span_eq_top_of_tmul_eq_basis v b hv
     let w : Fin r → M := fun j ↦ if hj : (j : ℕ) < μ then v ⟨j, hj⟩ else 0
     have hw_range : Set.range v ⊆ Set.range w := by
-      rintro _ ⟨i, rfl⟩; exact ⟨⟨i.1, i.2.trans_le hμ_le_r⟩, by simp [w, i.2]⟩
+      rintro _ ⟨i, rfl⟩; exact ⟨⟨i.val, i.isLt.trans_le hμ_le_r⟩, by simp [w, i.isLt]⟩
     let ψ : (Fin r → R) →ₗ[R] M := Fintype.linearCombination R w
     have hψ : Surjective ψ := by
       rw [← LinearMap.range_eq_top, Fintype.range_linearCombination]
@@ -282,13 +282,13 @@ private lemma ker_fg_of_localizationSpan_baseChange {R M : Type*} [CommRing R]
     (hπ : Surjective π) {s : Set R} (hs : Ideal.span s = ⊤)
     (hloc : ∀ Δ ∈ s, (LinearMap.ker (π.baseChange (Localization.Away Δ))).FG) :
     (LinearMap.ker π).FG := by
-  refine (LinearMap.ker π).of_localizationSpan' s hs (Rₚ := fun g ↦ Localization.Away g.1)
-    (fun g ↦ TensorProduct.mk R (Localization.Away g.1) (Fin n → R) 1) fun g ↦ ?_
-  have hker : LinearMap.ker (π.baseChange (Localization.Away g.1)) =
-      (LinearMap.ker π).baseChange (Localization.Away g.1) :=
-    LinearMap.exact_iff.1 (lTensor_exact (Localization.Away g.1) π.exact_subtype_ker_map hπ)
+  refine (LinearMap.ker π).of_localizationSpan' s hs (Rₚ := fun g ↦ Localization.Away g.val)
+    (fun g ↦ TensorProduct.mk R (Localization.Away g.val) (Fin n → R) 1) fun g ↦ ?_
+  have hker : LinearMap.ker (π.baseChange (Localization.Away g.val)) =
+      (LinearMap.ker π).baseChange (Localization.Away g.val) :=
+    LinearMap.exact_iff.1 (lTensor_exact (Localization.Away g.val) π.exact_subtype_ker_map hπ)
   rw [Submodule.localized'_eq_span, ← Submodule.map_coe, ← Submodule.baseChange_eq_span, ← hker]
-  exact hloc g.1 g.2
+  exact hloc g.val g.property
 
 section ConstantRank
 
@@ -316,7 +316,7 @@ theorem fittingIdeal_eq_bot_of_forall_lt_rankAtStalk [Module.Flat R M] {k : ℕ}
   have hmap0 : algebraMap R Rₘ x = 0 :=
     Ideal.mem_bot.mp (hfitt ▸ Ideal.mem_map_of_mem (algebraMap R Rₘ) hx)
   obtain ⟨s, hs⟩ := (IsLocalization.map_eq_zero_iff 𝔪.primeCompl Rₘ x).mp hmap0
-  exact s.2 (hle (by simpa [Submodule.mem_colon_singleton, smul_eq_mul] using hs))
+  exact s.property (hle (by simpa [Submodule.mem_colon_singleton, smul_eq_mul] using hs))
 
 /-- If a finite flat $R$-module $M$ (in particular, any finite projective $R$-module) has stalk
 rank at most $k$ at every prime ideal of $R$, then $\mathrm{Fitt}_k(M) = R$. -/
@@ -409,7 +409,7 @@ private lemma ker_baseChange_fg_of_det_isUnit {A : Type*} [CommRing A] [Algebra 
       rw [LinearMap.mem_ker]; ext b
       have hnot : c b ∉ Sc := by simp [Sc]
       simp [P₀, ιr, LinearMap.funLeft_apply, hnot]
-    · refine ⟨fun j ↦ w (eCompl j).1, ?_⟩
+    · refine ⟨fun j ↦ w (eCompl j).val, ?_⟩
       ext i
       by_cases hi : i ∈ Sc
       · simp [ιr, hi]
@@ -714,24 +714,25 @@ theorem projective_fittingIdeal_tfae :
         hspan k ▸ hspan l ▸ TauCeti.fittingIdeal_monotone R M hkl
       obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.mp (hle (Ideal.mem_span_singleton_self (e k)))
       rw [hc, mul_right_comm (e l) c (e l), (he l).eq, ← hc]
-    let f : Fin (n + 1) → R := Fin.cases (e 0) (fun j : Fin n ↦ e (j.1 + 1) - e j.1)
+    let f : Fin (n + 1) → R := Fin.cases (e 0) (fun j : Fin n ↦ e (j.val + 1) - e j.val)
     have hf_sum : ∑ i : Fin (n + 1), f i = 1 := by
       rw [Fin.sum_univ_succ]
-      change e 0 + ∑ j : Fin n, (e (j.1 + 1) - e j.1) = 1
+      change e 0 + ∑ j : Fin n, (e (j.val + 1) - e j.val) = 1
       rw [Fin.sum_univ_eq_sum_range (fun r ↦ e (r + 1) - e r) n,
         Finset.sum_range_sub (fun r ↦ e r) n, add_sub_cancel]
       simp [e]
     have hf_span : Ideal.span (Set.range f) = ⊤ :=
       (Ideal.eq_top_iff_one _).mpr (hf_sum ▸ sum_mem fun i _ ↦ Ideal.subset_span ⟨i, rfl⟩)
-    have he_mul_lt (i : Fin (n + 1)) {k : ℕ} (hk : k < i.1) : e k * f i = 0 := by
+    have he_mul_lt (i : Fin (n + 1)) {k : ℕ} (hk : k < i.val) : e k * f i = 0 := by
       refine Fin.cases (fun h0 : k < 0 ↦ (Nat.not_lt_zero k h0).elim) (fun j hj ↦ ?_) i hk
-      change e k * (e (j.1 + 1) - e j.1) = 0
-      have hkj : k ≤ j.1 := Nat.lt_succ_iff.mp hj
-      rw [mul_sub, hmul (hkj.trans (Nat.le_succ j.1)), hmul hkj, sub_self]
-    have he_mul_eq (i : Fin (n + 1)) : e i.1 * f i = f i := by
+      change e k * (e (j.val + 1) - e j.val) = 0
+      have hkj : k ≤ j.val := Nat.lt_succ_iff.mp hj
+      rw [mul_sub, hmul (hkj.trans (Nat.le_succ j.val)), hmul hkj, sub_self]
+    have he_mul_eq (i : Fin (n + 1)) : e i.val * f i = f i := by
       refine Fin.cases (he 0).eq (fun j ↦ ?_) i
-      change e (j.1 + 1) * (e (j.1 + 1) - e j.1) = e (j.1 + 1) - e j.1
-      rw [mul_sub, (he (j.1 + 1)).eq, mul_comm (e (j.1 + 1)) (e j.1), hmul (Nat.le_succ j.1)]
+      change e (j.val + 1) * (e (j.val + 1) - e j.val) = e (j.val + 1) - e j.val
+      rw [mul_sub, (he (j.val + 1)).eq, mul_comm (e (j.val +
+        1)) (e j.val), hmul (Nat.le_succ j.val)]
     have hfp : Module.FinitePresentation R M := by
       refine Module.finitePresentation_of_surjective π hπ
         (ker_fg_of_localizationSpan_baseChange hπ hf_span ?_)
@@ -740,14 +741,14 @@ theorem projective_fittingIdeal_tfae :
       have hu : IsUnit (algebraMap R A (f i)) := IsLocalization.Away.algebraMap_isUnit (f i)
       have hfpA : Module.FinitePresentation A (A ⊗[R] M) := by
         refine (finitePresentation_and_projective_and_rankAtStalk_eq_of_fittingIdeal
-          (R := A) (M := A ⊗[R] M) (r := i.1) ?_ ?_).1
+          (R := A) (M := A ⊗[R] M) (r := i.val) ?_ ?_).1
         · intro k hk
           rw [TauCeti.fittingIdeal_baseChange, hspan k, Ideal.map_span, Set.image_singleton]
           have h0 : algebraMap R A (e k) = 0 := hu.mul_right_cancel <| by
             rw [zero_mul, ← map_mul, he_mul_lt i hk, map_zero]
           rw [h0, Ideal.span_singleton_eq_bot]
-        · rw [TauCeti.fittingIdeal_baseChange, hspan i.1, Ideal.map_span, Set.image_singleton]
-          have h1 : algebraMap R A (e i.1) = 1 := hu.mul_right_cancel <| by
+        · rw [TauCeti.fittingIdeal_baseChange, hspan i.val, Ideal.map_span, Set.image_singleton]
+          have h1 : algebraMap R A (e i.val) = 1 := hu.mul_right_cancel <| by
             rw [one_mul, ← map_mul, he_mul_eq i]
           rw [h1, Ideal.span_singleton_one]
       exact Module.FinitePresentation.fg_ker (π.baseChange A)

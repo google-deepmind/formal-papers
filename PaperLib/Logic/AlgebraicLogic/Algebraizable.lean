@@ -37,6 +37,11 @@ benchmark algebraizability witness on implicative meet-semilattices.
 - `MatrixLogic.impSemilatticeVariety`, `MatrixLogic.isAlgebraizableWith_impSemilattice`,
   `MatrixLogic.exists_nontrivial_isAlgebraizableWith`: nontrivial benchmark witness of
   `IsAlgebraizableWith` over implicative meet-semilattices under standard Lean axioms.
+
+## References
+
+* Wesley Fussner, Andrew Tedder, *Revisiting Interpolation in Relevant Logics*, arXiv:2511.22495
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -716,7 +721,7 @@ structure IsAlgebraizableWith.{u', v', w'} {L : Language.{u', v'}} (V : L.Variet
   iff_varietyEntails : ∀ (Γ : Set (L.Term P)) (φ : L.Term P),
     R Γ φ ↔ VarietyEntails.{u', v', w'} V E Γ φ
   /-- Mutual interderivability in `R` between `φ` and its translated defining equations `Δ(E(φ))`.
-  -/
+-/
   fmla_iff_defEqs : ∀ φ : L.Term P,
     (∀ δ ∈ Δ, ∀ e ∈ E, R {φ} (δ.applyBin (e.1.applyUnary φ) (e.2.applyUnary φ))) ∧
       R {ψ | ∃ δ ∈ Δ, ∃ e ∈ E, ψ = δ.applyBin (e.1.applyUnary φ) (e.2.applyUnary φ)} φ
@@ -735,7 +740,8 @@ theorem isAlgebraizableWith_iff {V : L.Variety} {Δ : Finset (L.Term (Fin 2))}
           R {ψ | ∃ δ ∈ Δ, ∃ e ∈ E, ψ = δ.applyBin (e.1.applyUnary φ) (e.2.applyUnary φ)} φ) ∧
       (∀ (M : Type w) [L.Structure M] [Nonempty M], V.Models M →
         ∀ a b : M, a = b ↔ ∀ δ ∈ Δ, SatisfiesDefEqs E (δ.realize ![a, b])) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+  ⟨fun h ↦ ⟨h.iff_varietyEntails, h.fmla_iff_defEqs, h.eq_iff_satisfiesDefEqs⟩, fun ⟨h1, h2, h3⟩ ↦
+      ⟨h1, h2, h3⟩⟩
 
 /-- Propositional equality expansion of `MatrixLogic.IsAlgebraizableWith`. -/
 theorem isAlgebraizableWith_def (V : L.Variety) (Δ : Finset (L.Term (Fin 2)))
@@ -962,9 +968,9 @@ theorem mem_presentationCong_empty_iff_exists_finset {V : L.Variety}
   classical
   let I := {Γ₀ : Finset (L.Term P) // (↑Γ₀ : Set (L.Term P)) ⊆ Γ}
   have hneI : Nonempty I := ⟨⟨∅, by simp⟩⟩
-  let fam : I → L.Congruence (L.Term P) := fun i ↦ presentationCong V E (↑i.1) ∅
+  let fam : I → L.Congruence (L.Term P) := fun i ↦ presentationCong V E (↑i.val) ∅
   have hdir : Directed (· ≤ ·) fam := fun i j ↦
-    ⟨⟨i.1 ∪ j.1, by simp [i.2, j.2]⟩,
+    ⟨⟨i.val ∪ j.val, by simp [i.property, j.property]⟩,
       presentationCong_mono (Finset.coe_subset.mpr Finset.subset_union_left) Set.Subset.rfl,
       presentationCong_mono (Finset.coe_subset.mpr Finset.subset_union_right) Set.Subset.rfl⟩
   have hle : presentationCong V E Γ ∅ ≤ ⨆ i : I, fam i := by
@@ -993,7 +999,7 @@ instance isSetFmlaLogic_varietyEntails (V : L.Variety)
     classical
     rw [varietyEntails_iff_satisfiesDefEqs_presentationQuotient, satisfiesDefEqs_quotMk_iff] at h
     choose f hf_sub hf_rel using fun e : {e // e ∈ E} ↦
-      mem_presentationCong_empty_iff_exists_finset.mp (h e.1 e.2)
+      mem_presentationCong_empty_iff_exists_finset.mp (h e.val e.property)
     let Γ₀ : Finset (L.Term P) := E.attach.biUnion f
     have hΓ₀ : (↑Γ₀ : Set (L.Term P)) ⊆ Γ := by
       intro γ hγ

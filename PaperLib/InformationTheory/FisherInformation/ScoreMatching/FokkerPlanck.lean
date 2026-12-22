@@ -46,6 +46,12 @@ finite-dimensional real inner product spaces `E`, together with matrix specializ
   `PaperLib.InformationTheory.bmGaussian2D_solves_scorePDE`,
   `PaperLib.InformationTheory.wrongSignScore2D_fails_llOperator`,
   `PaperLib.InformationTheory.wrongSignScore2D_fails_scorePDE`.
+
+## References
+
+* Zheyuan Hu, Zhongqiang Zhang, George Em Karniadakis, Kenji Kawaguchi, *Score-Based
+  Physics-Informed Neural Networks for High-Dimensional Fokker-Planck Equations*,
+  arXiv:2402.07465 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -671,7 +677,7 @@ theorem opDiv_toEuclideanCLM_apply {A : EuclideanSpace ℝ ι → Matrix ι ι �
     change fderiv ℝ (⇑toCLM ∘ A) x = toCLM.comp (fderiv ℝ A x)
     exact (toCLM.hasFDerivAt.comp x hA.hasFDerivAt).fderiv
   rw [hcomp, hcomp_clm]
-  simp [toCLM, eval_ij, Matrix.mulVec, dotProduct, Pi.single_apply]
+  simp [toCLM, eval_ij, Matrix.mulVec, dotProduct]
   rfl
 
 /-- Coordinate formula for `driftCorrectedMat`:

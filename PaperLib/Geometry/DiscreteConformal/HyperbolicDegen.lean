@@ -100,7 +100,7 @@ private lemma exp_hyperUOfF_one {ε f : ℝ} (hε : ε ≠ 0) :
     Real.exp (hyperUOfF ε f) = Real.exp f / (Real.sqrt (1 + Real.exp (2 * f)) + 1) := by
   have h1 := one_lt_sqrt_one_add_exp_two f
   refine (sq_eq_sq₀ (Real.exp_pos _).le (by positivity)).mp ?_
-  rw [← Real.exp_nat_mul, Nat.cast_ofNat, exp_two_hyperUOfF_one hε]
+  rw [← Real.exp_natCast_mul, Nat.cast_ofNat, exp_two_hyperUOfF_one hε]
   have hsqrt_sq := Real.sq_sqrt (by positivity : 0 ≤ 1 + Real.exp (2 * f))
   have hexp2 : Real.exp (2 * f) = Real.exp f ^ 2 := by rw [two_mul, Real.exp_add, sq]
   have hd : Real.sqrt (1 + Real.exp (2 * f)) + 1 ≠ 0 := by linarith
@@ -887,12 +887,12 @@ theorem isClosed_within_hyperParamValid_hyperDegenRegion {ε η : Fin 3 → ℝ}
     IsClosed ((Subtype.val : {u : Fin 3 → ℝ | HyperParamValid ε u} → Fin 3 → ℝ) ⁻¹'
       hyperDegenRegion ε η q) := by
   have hcont_l : ∀ k, Continuous (fun u : {v : Fin 3 → ℝ | HyperParamValid ε v} ↦
-      hyperEdgeLen ε η u.1 k) :=
-    fun k ↦ (continuousOn_hyperEdgeLen h k).comp_continuous continuous_subtype_val fun u ↦ u.2
+      hyperEdgeLen ε η u.val k) :=
+    fun k ↦ (continuousOn_hyperEdgeLen h k).comp_continuous continuous_subtypeVal fun u ↦ u.property
   rw [show (Subtype.val : {u : Fin 3 → ℝ | HyperParamValid ε u} → Fin 3 → ℝ) ⁻¹'
       hyperDegenRegion ε η q = {u : {v : Fin 3 → ℝ | HyperParamValid ε v} |
-        hyperEdgeLen ε η u.1 (triNext q) + hyperEdgeLen ε η u.1 (triPrev q) ≤
-          hyperEdgeLen ε η u.1 q} by ext ⟨u, hu⟩; exact ⟨fun hm ↦ hm.2, fun hm ↦ ⟨hu, hm⟩⟩]
+        hyperEdgeLen ε η u.val (triNext q) + hyperEdgeLen ε η u.val (triPrev q) ≤
+          hyperEdgeLen ε η u.val q} by ext ⟨u, hu⟩; exact ⟨fun hm ↦ hm.2, fun hm ↦ ⟨hu, hm⟩⟩]
   exact isClosed_le ((hcont_l (triNext q)).add (hcont_l (triPrev q))) (hcont_l q)
 
 /-! ### Implicit-function threshold hypersurfaces -/
@@ -1250,14 +1250,14 @@ coordinate diffeomorphisms `hyperUOfF (ε a)` and `hyperFOfU (ε a)`. -/
 noncomputable def hyperUOfFHomeomorph {ε : Fin 3 → ℝ} (hε : ∀ a, ε a = 0 ∨ ε a = 1) :
     (Fin 3 → ℝ) ≃ₜ {u : Fin 3 → ℝ | HyperParamValid ε u} where
   toFun f := ⟨fun a ↦ hyperUOfF (ε a) (f a), hyperParamValid_hyperUOfF ε f⟩
-  invFun u a := hyperFOfU (ε a) (u.1 a)
+  invFun u a := hyperFOfU (ε a) (u.val a)
   left_inv f := funext fun a ↦ hyperFOfU_hyperUOfF (hε a) (f a)
-  right_inv u := Subtype.ext <| funext fun a ↦ hyperUOfF_hyperFOfU (hε a) (u.2 a)
+  right_inv u := Subtype.ext <| funext fun a ↦ hyperUOfF_hyperFOfU (hε a) (u.property a)
   continuous_toFun := Continuous.subtype_mk
     (continuous_pi fun a ↦ (contDiff_hyperUOfF (ε a)).continuous.comp (continuous_apply a)) _
   continuous_invFun := continuous_pi fun a ↦
     (contDiffOn_hyperFOfU (hε a)).continuousOn.comp_continuous
-      ((continuous_apply a).comp continuous_subtype_val) fun u ↦ u.2 a
+      ((continuous_apply a).comp continuous_subtypeVal) fun u ↦ u.property a
 
 @[simp]
 lemma hyperUOfFHomeomorph_apply {ε : Fin 3 → ℝ} (hε : ∀ a, ε a = 0 ∨ ε a = 1)
@@ -1268,7 +1268,7 @@ lemma hyperUOfFHomeomorph_apply {ε : Fin 3 → ℝ} (hε : ∀ a, ε a = 0 ∨ 
 @[simp]
 lemma hyperUOfFHomeomorph_symm_apply {ε : Fin 3 → ℝ} (hε : ∀ a, ε a = 0 ∨ ε a = 1)
     (u : {u : Fin 3 → ℝ | HyperParamValid ε u}) (a : Fin 3) :
-    (hyperUOfFHomeomorph hε).symm u a = hyperFOfU (ε a) (u.1 a) := rfl
+    (hyperUOfFHomeomorph hε).symm u a = hyperFOfU (ε a) (u.val a) := rfl
 
 /-- Under `HyperTriStructCond ε η`, the $f$-coordinate admissible domain equals the hypograph
 complement `TauCeti.hypographComplement (hyperDegenIdx ε η) ...`. -/

@@ -11,6 +11,7 @@ public import TauCeti.FieldTheory.FunctionField.RiemannRoch.RatFunc
 
 import TauCeti.FieldTheory.FunctionField.Differential.Independence
 import TauCeti.FieldTheory.FunctionField.Place.Expansion.Laurent.Derivative
+import TauCeti.FieldTheory.RatFunc.Kaehler
 import TauCeti.FieldTheory.RatFunc.NumDenom
 import TauCeti.FieldTheory.Separable.SimpleRoot
 
@@ -72,7 +73,7 @@ theorem Algebra.IsSeparatingElement.pow {u : F} {n : ℕ} (hn : 1 ≤ n) (hnchar
       have hsub : k⟮u⟯ ≤ k⟮u₀⟯.map (IntermediateField.val k⟮u⟯) :=
         IntermediateField.adjoin_simple_le_iff.mpr
           ⟨u₀, IntermediateField.mem_adjoin_simple_self k u₀, rfl⟩
-      obtain ⟨y, hy, hyx⟩ := hsub x.2; exact Subtype.ext hyx ▸ hy
+      obtain ⟨y, hy, hyx⟩ := hsub x.property; exact Subtype.ext hyx ▸ hy
   have hp_eval : aeval u₀ p = 0 := Subtype.ext <| by
     simp only [p, map_sub, map_pow, aeval_X, aeval_C]; exact sub_self (u ^ n)
   have hp_deriv : aeval u₀ (derivative p) ≠ 0 := by
@@ -82,7 +83,7 @@ theorem Algebra.IsSeparatingElement.pow {u : F} {n : ℕ} (hn : 1 ≤ n) (hnchar
       (pow_ne_zero _ fun h0 ↦ hu.transcendental.ne_zero (congrArg Subtype.val h0))
     rw [map_zero, map_natCast]; exact congrArg Subtype.val hn0
   have : Algebra.IsSeparable k⟮u ^ n⟯ k⟮u⟯ :=
-    (TauCeti.finiteDimensional_and_isSeparable_of_aeval_derivative_ne_zero hgen hp_eval hp_deriv).2
+    TauCeti.algebra_isSeparable_of_aeval_derivative_ne_zero hgen hp_eval hp_deriv
   have : Algebra.IsSeparable k⟮u⟯ F := hu.isSeparable_adjoin
   exact Algebra.IsSeparable.trans k⟮u ^ n⟯ k⟮u⟯ F
 
@@ -390,7 +391,7 @@ noncomputable def weilDifferentialDivisorOfSeparating (hF : IsFunctionField k F)
     (hex : IsIntegrallyClosedIn k F) {u : F} (hu : Algebra.IsSeparatingElement k u) :
     Divisor k F :=
   have := hu.isSeparable_adjoin
-  weilDifferentialDivisor hF hex (weilDifferentialOfSeparating hF hu.transcendental).2
+  weilDifferentialDivisor hF hex (weilDifferentialOfSeparating hF hu.transcendental).property
     (coe_weilDifferentialOfSeparating_ne_zero hF hu.transcendental)
 
 /-- Definitional unfolding of `weilDifferentialDivisorOfSeparating`. -/
@@ -398,7 +399,7 @@ theorem weilDifferentialDivisorOfSeparating_def (hF : IsFunctionField k F)
     (hex : IsIntegrallyClosedIn k F) {u : F} (hu : Algebra.IsSeparatingElement k u) :
     weilDifferentialDivisorOfSeparating hF hex hu =
       (have := hu.isSeparable_adjoin
-      weilDifferentialDivisor hF hex (weilDifferentialOfSeparating hF hu.transcendental).2
+      weilDifferentialDivisor hF hex (weilDifferentialOfSeparating hF hu.transcendental).property
         (coe_weilDifferentialOfSeparating_ne_zero hF hu.transcendental)) := rfl
 
 /-- For separating `u` over an exact constant field `k`, `deg(div(du)) = 2g - 2`. -/
@@ -828,7 +829,7 @@ private theorem isSeparatingElement_ratFunc_div_of_sum_eq_zero {k : Type*} [Fiel
     rw [← hmul, hDz0, smul_zero, add_zero, hDpoly A, hDpoly C, smul_smul] at hleib
     have heq_poly : derivative A * C = A * derivative C :=
       IsFractionRing.injective k[X] (RatFunc k) <| by
-        rw [map_mul, map_mul, smul_left_injective (RatFunc k) (RatFunc.D_X_ne_zero k) hleib,
+        rw [map_mul, map_mul, smul_left_injective (RatFunc k) (TauCeti.RatFunc.D_X_ne_zero k) hleib,
           div_mul_eq_mul_div, div_mul_cancel₀ _ hC_rf]
     have hzero_of_dvd {P : k[X]} (hdvd : P ∣ derivative P) : derivative P = 0 := by
       by_contra hP'0

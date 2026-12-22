@@ -96,6 +96,9 @@ ellipsoids, Cholesky whitening representations, epigraph-cone convexity, and exa
   2013, DOI `10.1017/cbo9781139003858`.
 
 All results are proved under standard Lean axioms.
+* Barbara Giunti, Sean Hill, Felix X. -F. Ye, *Minimal intersection radius for $n$ growing,
+  non-homogeneous ellipsoids in $\mathbb{R}^d$*, arXiv:2606.01548 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

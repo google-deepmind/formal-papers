@@ -43,6 +43,11 @@ establishes:
   `Group.conjClasses_mem_reidemeisterSpectrum`,
   `Group.hasPropertyRInfty_iff_reidemeisterSpectrum_eq_singleton`,
   `Group.reidemeisterSpectrum_multiplicative_zmod_three`
+
+## References
+
+* Marius Tărnăuceanu, *The Reidemeister spectrum of ZM-groups*, arXiv:2511.09982 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,13 +100,13 @@ private def twistedConjOrbitQuotientEquiv {G : Type*} [Group G] (F : G →* G) :
 
 private def twistedConjFixedByEquiv {G : Type*} [Group G] (F : G →* G) (g : G) :
     MulAction.fixedBy (TwistedConjCarrier F) g ≃ {x : G // g * x * (F g)⁻¹ = x} where
-  toFun x := ⟨x.1.val, by
-    have hx : MonoidHom.twistedConj F g x.1.val = x.1.val :=
-      congrArg TwistedConjCarrier.val x.2
+  toFun x := ⟨x.val.val, by
+    have hx : MonoidHom.twistedConj F g x.val.val = x.val.val :=
+      congrArg TwistedConjCarrier.val x.property
     simpa [MonoidHom.twistedConj_def] using hx⟩
-  invFun x := ⟨⟨x.1⟩, by
-    change TwistedConjCarrier.mk (MonoidHom.twistedConj F g x.1) = ⟨x.1⟩
-    exact congrArg TwistedConjCarrier.mk (by simpa [MonoidHom.twistedConj_def] using x.2)⟩
+  invFun x := ⟨⟨x.val⟩, by
+    change TwistedConjCarrier.mk (MonoidHom.twistedConj F g x.val) = ⟨x.val⟩
+    exact congrArg TwistedConjCarrier.mk (by simpa [MonoidHom.twistedConj_def] using x.property)⟩
   left_inv x := by cases x with | mk v hv => cases v; rfl
   right_inv x := by cases x; rfl
 

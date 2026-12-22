@@ -27,6 +27,11 @@ Eulerian sphere complexes, simplex boundary `h`-vectors, the two-edge path `twoE
   `PreAbstractSimplicialComplex.not_isEulerianSphere_twoEdgePath`,
   `PreAbstractSimplicialComplex.exists_isEulerianSphere_fin_three`,
   `PreAbstractSimplicialComplex.exists_not_isEulerianSphere_fin_three`.
+
+## References
+
+* Jan Dymara, *Old recurrence formulae for growth series of Coxeter groups*, arXiv:2012.10808
+  (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

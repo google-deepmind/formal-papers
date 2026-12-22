@@ -33,6 +33,11 @@ difference identities, proved under standard Lean axioms (`propext`, `Classical.
 - **Concrete `[Nontrivial]` and sharpness witnesses (`SimpleGraph`)**:
   `SimpleGraph.signlessLapSpectralRadius_pathGraph_three_witness`,
   `SimpleGraph.exists_distinct_unit_nonneg_eigenvectors_bot_fin_two`.
+
+## References
+
+* Peng-Li Zhang, Lihua Feng, Weijun Liu, Xiao-Dong Zhang, *The Q-index and connectivity of
+  graphs*, arXiv:2109.07656 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -131,7 +136,8 @@ theorem signlessLapMatrix_mulVec_eq_smul_sub_degree_apply [DecidableEq V] (G : S
     [DecidableRel G.Adj] {r : ℝ} {z : V → ℝ} (hz : G.signlessLapMatrix ℝ *ᵥ z = r • z) (i : V) :
     (r - (G.degree i : ℝ)) * z i = ∑ u ∈ G.neighborFinset i, z u := by
   have hrow := congrFun hz i
-  rw [signlessLapMatrix_mulVec_apply, Pi.smul_apply, smul_eq_mul] at hrow
+  rw [signlessLapMatrix_mulVec_apply, Finset.sum_add_distrib, Finset.sum_const,
+    card_neighborFinset_eq_degree, nsmul_eq_mul, Pi.smul_apply, smul_eq_mul] at hrow
   linarith
 
 /-- Two-vertex eigenvector difference identity for `G.signlessLapMatrix ℝ *ᵥ z = r • z`:
@@ -180,23 +186,17 @@ theorem signlessLapSpectralRadius_pathGraph_three_witness :
     ext i
     fin_cases i <;> dsimp only <;>
       simp only [signlessLapMatrix_mulVec_apply, Pi.smul_apply, smul_eq_mul]
-    · change ((pathGraph 3).degree 0 : ℝ) * x 0 +
-          ∑ u ∈ (pathGraph 3).neighborFinset 0, x u = 3 * x 0
+    · change ∑ u ∈ (pathGraph 3).neighborFinset 0, (x 0 + x u) = 3 * x 0
       have hnb : (pathGraph 3).neighborFinset 0 = {1} := by decide
-      have hdeg : (pathGraph 3).degree 0 = 1 := by decide
-      rw [hnb, hdeg, Finset.sum_singleton]
+      rw [hnb, Finset.sum_singleton]
       norm_num [x]
-    · change ((pathGraph 3).degree 1 : ℝ) * x 1 +
-          ∑ u ∈ (pathGraph 3).neighborFinset 1, x u = 3 * x 1
+    · change ∑ u ∈ (pathGraph 3).neighborFinset 1, (x 1 + x u) = 3 * x 1
       have hnb : (pathGraph 3).neighborFinset 1 = {0, 2} := by decide
-      have hdeg : (pathGraph 3).degree 1 = 2 := by decide
-      rw [hnb, hdeg, Finset.sum_pair (by decide)]
+      rw [hnb, Finset.sum_pair (by decide)]
       norm_num [x]
-    · change ((pathGraph 3).degree 2 : ℝ) * x 2 +
-          ∑ u ∈ (pathGraph 3).neighborFinset 2, x u = 3 * x 2
+    · change ∑ u ∈ (pathGraph 3).neighborFinset 2, (x 2 + x u) = 3 * x 2
       have hnb : (pathGraph 3).neighborFinset 2 = {1} := by decide
-      have hdeg : (pathGraph 3).degree 2 = 1 := by decide
-      rw [hnb, hdeg, Finset.sum_singleton]
+      rw [hnb, Finset.sum_singleton]
       norm_num [x]
   have hq : (pathGraph 3).signlessLapSpectralRadius = 3 :=
     ((connected_pathGraph_add_one 2).eq_signlessLapSpectralRadius_of_nonneg_mulVec_eq_smul

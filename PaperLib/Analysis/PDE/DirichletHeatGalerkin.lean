@@ -42,6 +42,11 @@ approximation.
   finite-eigenmode Galerkin approximation converging to `f` in `L²((0, T); L²(Ω))`, to `u`
   uniformly on `[0, T]` in `L²(Ω)`, and to `dirichletHeatLift Ω u` uniformly on `[t₀, T]` for
   every `t₀ ∈ (0, T]` as well as in `L²((0, T); W^{1,2}_0(Ω))`.
+
+## References
+
+* Can Zhang, *Quantitative unique continuation for the heat equation with Coulomb potentials*,
+  arXiv:1707.07744 (2017) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -80,7 +85,7 @@ private lemma continuous_memLp_Ioo {F : Type*} [NormedAddCommGroup F] (a b : ℝ
 
 private def w1p0GradientL (Ω : Opens E) :
     TauCeti.W1p0 volume Ω 2 →L[ℝ] Lp E 2 (volume.restrict (Ω : Set E)) :=
-  (TauCeti.W1p.gradientL (mu := volume) (Omega := Ω) (p := 2)).comp
+  (TauCeti.W1p.gradient (mu := volume) (Omega := Ω) (p := 2)).comp
     (TauCeti.w1p0Submodule volume Ω 2).toSubmodule.subtypeL
 
 private lemma w1p0GradientL_apply (Ω : Opens E) (w : TauCeti.W1p0 volume Ω 2) :
@@ -238,14 +243,14 @@ private lemma mul_modalDuhamel_sq_le {κ y₀ t₀ T : ℝ} (hκ : 0 ≤ κ) (ht
           mul_le_mul_of_nonneg_right (by nlinarith [ht₀t, hκ]) (Real.exp_pos _).le
         _ ≤ 1 := hexp
     rw [show κ * A ^ 2 = (κ * Real.exp (-2 * κ * t)) * y₀ ^ 2 by
-      simp only [A, mul_pow, ← Real.exp_nat_mul]; ring_nf]
+      simp only [A, mul_pow, ← Real.exp_natCast_mul]; ring_nf]
     exact mul_le_mul_of_nonneg_right hle (sq_nonneg _)
   have hB : κ * B ^ 2 ≤ (1 / 2 : ℝ) * ∫ τ in Ioo 0 T, ψ τ ^ 2 := by
     have hexp_c : Continuous fun τ ↦ Real.exp (-κ * (t - τ)) :=
       Real.continuous_exp.comp (continuous_const.mul (continuous_const.sub continuous_id))
     have hcs := sq_intervalIntegral_mul_le ht0 hexp_c hψ
     simp_rw [show ∀ τ, Real.exp (-κ * (t - τ)) ^ 2 = Real.exp (-2 * κ * (t - τ))
-      from fun τ ↦ by rw [← Real.exp_nat_mul]; ring_nf] at hcs
+      from fun τ ↦ by rw [← Real.exp_natCast_mul]; ring_nf] at hcs
     have hk_int : κ * ∫ τ in (0 : ℝ)..t, Real.exp (-2 * κ * (t - τ)) ≤ 1 / 2 := by
       rcases hκ.eq_or_lt with rfl | hκpos
       · simp

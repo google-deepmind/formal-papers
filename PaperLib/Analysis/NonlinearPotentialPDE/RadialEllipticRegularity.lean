@@ -6,7 +6,17 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.PDE.DirichletProblem
-import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundaryData
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundedDomain
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.CurvedBoundary
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.FlatBoundary
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Global
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Interval
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Line
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Morrey
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Scaled
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.ZeroOrder
 import TauCeti.Analysis.PDE.Regularity.HolderContinuity
 import TauCeti.Analysis.Sobolev.DifferenceQuotient
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
@@ -358,14 +368,14 @@ private lemma exists_testFunction_dist_lt_L2 {E : Type*} [MeasurableSpace E]
   have hdense := W1p0.denseRange_valueL_two (mu := m) (Omega := V)
   obtain ⟨_, ⟨u, rfl⟩, hu⟩ := Metric.mem_closure_iff.mp (hdense f) (ε / 2) (half_pos hε)
   have hu_mem : (u : W1p m V 2) ∈ closure (Set.range (W1p.ofTestFunctionₗ m V 2)) := by
-    have h : (u : W1p m V 2) ∈ w1p0Submodule m V 2 := u.2
+    have h : (u : W1p m V 2) ∈ w1p0Submodule m V 2 := u.property
     rw [← SetLike.mem_coe, coe_w1p0Submodule] at h
     exact h
   obtain ⟨_, ⟨ψ, rfl⟩, hψ⟩ := Metric.mem_closure_iff.mp hu_mem (ε / 2) (half_pos hε)
   refine ⟨ψ, ?_⟩
   rw [dist_eq_norm, norm_sub_rev] at hψ hu
   have h1 : ‖W1p.value (W1p.ofTestFunctionₗ m V 2 ψ) - W1p0.valueL u‖ < ε / 2 := by
-    rw [W1p0.valueL_apply, ← W1p.valueL_apply, ← W1p.valueL_apply, ← map_sub, W1p.valueL_apply]
+    rw [W1p0.valueL_apply, ← map_sub]
     exact (W1p.norm_value_le _).trans_lt hψ
   rw [← W1p.value_ofTestFunctionₗ (mu := m) (Omega := V) (p := 2) ψ]
   have htr := norm_add_le (W1p.value (W1p.ofTestFunctionₗ m V 2 ψ) - W1p0.valueL u)
@@ -464,7 +474,7 @@ private lemma integral_inner_fluxDeriv_eq_zero_of_isWeakSol {E ι : Type*} [Fint
   have htr_L2 : Tendsto (fun k : ℕ ↦
       eLpNorm (fun x ↦ (Ω : Set E).indicator (W1p.gradient h) (x + (r / (k + 2 : ℝ)) • e) -
         (Ω : Set E).indicator (W1p.gradient h) x) 2 m) atTop (𝓝 0) :=
-    (hG_ext.tendsto_eLpNorm_comp_add_sub (by norm_num) (by simp)).comp
+    (hG_ext.tendsto_eLpNorm_comp_add_sub (by simp)).comp
       (by simpa [zero_smul] using hts.smul_const e)
   have htr_meas : TendstoInMeasure m
       (fun (k : ℕ) x ↦ (Ω : Set E).indicator (W1p.gradient h) (x + (r / (k + 2 : ℝ)) • e))
@@ -722,7 +732,8 @@ private lemma integral_inner_fluxDeriv_eq_zero_of_isWeakSol {E ι : Type*} [Fint
         ∫ x in (V : Set E), ⟪Qm k x, Ψ x⟫_ℝ ∂m| < ε / 3 := by
     have hlim := Metric.tendsto_atTop.mp hΨ_lim (ε / 3) (by positivity)
     filter_upwards [Filter.eventually_atTop.mpr hlim] with k hk
-    simpa [Real.dist_eq, abs_sub_comm] using hk
+    rw [Real.dist_eq, abs_sub_comm] at hk
+    exact hk
   obtain ⟨k, hk1, hk2⟩ := (hBm_ev.and hΨ_ev).exists
   have hdecomp : ∫ x in (V : Set E), ⟪W1p.gradient d x, B0 x⟫_ℝ ∂m =
       (∫ x in (V : Set E), ⟪W1p.gradient d x, B0 x - Ψ x⟫_ℝ ∂m) +
@@ -1049,7 +1060,8 @@ private lemma exists_holderOnWith_grad_ae_eq (w : RadialEllipticWeight)
     have hsum : G x = ∑ k : Fin (n + 1), ⟪W1p.gradient h x, b k⟫_ℝ • b k :=
       Finset.sum_congr rfl fun k _ ↦ by rw [hx k]
     rw [hsum]
-    simpa [real_inner_comm] using (b.sum_repr' (W1p.gradient h x)).symm
+    simp_rw [real_inner_comm]
+    exact (b.sum_repr' (W1p.gradient h x)).symm
   exact ⟨β, KG, G, hβ_pos, hβ_lt1, hG_hol, hG_ae⟩
 
 /-- From continuity of the precise representative of `∇dk` on `S ⊆ V`, extract a `C¹(S)`

@@ -60,6 +60,11 @@ following Shannon's *Communication Theory of Secrecy Systems* (1949):
   `InformationTheory.exists_bool_xor_hasPerfectSecrecy`,
   `InformationTheory.not_hasPerfectSecrecy_unit_key`,
   `InformationTheory.exists_bool_not_hasPerfectSecrecy`.
+
+## References
+
+* Michael Stephen Fiske, *Dynamic Level Sets*, arXiv:2602.22530 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

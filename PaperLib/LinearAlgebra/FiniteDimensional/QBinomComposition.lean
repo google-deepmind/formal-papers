@@ -51,6 +51,8 @@ proved entirely under standard Lean axioms:
   für die reine und angewandte Mathematik 111, 87–88, doi:10.1515/crll.1893.111.87.
 * [R. P. Stanley, *Enumerative Combinatorics, Volume 1*][stanley2012] (2012), Cambridge Studies in
   Advanced Mathematics 49, Ch. 1, Sections 1.2 and 1.7 (Proposition 1.7.3), ISBN 978-1-107-60262-5.
+* Sumana Hatui, *On Projective representations of direct product of groups*, arXiv:2311.11049
+  (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -110,11 +112,11 @@ $j : \mathrm{Fin}\, r \to \mathbb{N}$ in the weighted composition expansion of $
 -/
 @[expose]
 def qBinomWCompWeight {r : ℕ} (j : Fin r → ℕ) : ℕ :=
-  ∑ i : Fin r, (i.1 + 1) * j i
+  ∑ i : Fin r, (i.val + 1) * j i
 
 /-- Definitional unfolding of `qBinomWCompWeight`. -/
 theorem qBinomWCompWeight_def {r : ℕ} (j : Fin r → ℕ) :
-    qBinomWCompWeight j = ∑ i : Fin r, (i.1 + 1) * j i := rfl
+    qBinomWCompWeight j = ∑ i : Fin r, (i.val + 1) * j i := rfl
 
 /-- The zero tuple has `qBinomWCompWeight` equal to $0$. -/
 @[simp, grind =]
@@ -137,7 +139,7 @@ theorem qBinomWCompWeight_snoc {r : ℕ} (j : Fin r → ℕ) (a : ℕ) :
 $(i + 1) c$. -/
 @[simp, grind =]
 theorem qBinomWCompWeight_single {r : ℕ} (i : Fin r) (c : ℕ) :
-    qBinomWCompWeight (Pi.single i c) = (i.1 + 1) * c := by
+    qBinomWCompWeight (Pi.single i c) = (i.val + 1) * c := by
   rw [qBinomWCompWeight_def]
   refine (Finset.sum_eq_single i (fun k _ hki ↦ ?_) (fun hi ↦ absurd (Finset.mem_univ i) hi)).trans
     (by simp)
@@ -258,7 +260,7 @@ for all $q \in R$ and $r, k \in \mathbb{N}$,
 $\binom{r + k}{r}_q = \sum_{j \in \mathrm{qBinomWComp}(r, k)} q^{\sum_{i=0}^{r-1} (i + 1) j_i}$. -/
 theorem qBinom_add_eq_sum_wComp {R : Type*} [Semiring R] (q : R) (r k : ℕ) :
     qBinom q (r + k) r =
-      ∑ j ∈ qBinomWComp r k, q ^ (∑ i : Fin r, (i.1 + 1) * j i) := by
+      ∑ j ∈ qBinomWComp r k, q ^ (∑ i : Fin r, (i.val + 1) * j i) := by
   simpa only [qBinomWCompWeight_def] using qBinom_add_eq_sum_wCompWeight q r k
 
 /-- Guarded weighted composition expansion for $\binom{m}{r}_q$: over any semiring $R$, whenever
@@ -268,7 +270,7 @@ The hypothesis $r \le m$ is essential because truncated natural-number subtracti
 when $m < r$. -/
 theorem qBinom_eq_sum_wComp_of_le {R : Type*} [Semiring R] (q : R) {m r : ℕ} (hr : r ≤ m) :
     qBinom q m r =
-      ∑ j ∈ qBinomWComp r (m - r), q ^ (∑ i : Fin r, (i.1 + 1) * j i) := by
+      ∑ j ∈ qBinomWComp r (m - r), q ^ (∑ i : Fin r, (i.val + 1) * j i) := by
   have hm : r + (m - r) = m := Nat.add_sub_of_le hr
   conv_lhs => rw [← hm]
   exact qBinom_add_eq_sum_wComp q r (m - r)
@@ -278,7 +280,7 @@ $R$: equal to the weighted composition sum over `qBinomWComp r (m - r)` when $r 
 $m < r$. -/
 theorem qBinom_eq_ite_sum_wComp {R : Type*} [Semiring R] (q : R) (m r : ℕ) :
     qBinom q m r =
-      if r ≤ m then ∑ j ∈ qBinomWComp r (m - r), q ^ (∑ i : Fin r, (i.1 + 1) * j i) else 0 := by
+      if r ≤ m then ∑ j ∈ qBinomWComp r (m - r), q ^ (∑ i : Fin r, (i.val + 1) * j i) else 0 := by
   split_ifs with hr
   · exact qBinom_eq_sum_wComp_of_le q hr
   · exact qBinom_eq_zero_of_lt q (Nat.lt_of_not_ge hr)
@@ -315,7 +317,7 @@ $\mathrm{rankCount}(q, m, n, r) =
 theorem rankCount_eq_prod_mul_sum_wComp (q m n r : ℕ) (hrm : r ≤ m) :
     rankCount q m n r =
       (∏ j ∈ Finset.range r, (q ^ n - q ^ j)) *
-        ∑ j ∈ qBinomWComp r (m - r), q ^ (∑ i : Fin r, (i.1 + 1) * j i) := by
+        ∑ j ∈ qBinomWComp r (m - r), q ^ (∑ i : Fin r, (i.val + 1) * j i) := by
   rw [rankCount_eq_qBinom_mul_prod, mul_comm, qBinom_eq_sum_wComp_of_le q hrm]
 
 /-- Unconditional piecewise weighted composition formula for `Matrix.rankCount`: equal to the
@@ -324,7 +326,7 @@ theorem rankCount_eq_ite_prod_mul_sum_wComp (q m n r : ℕ) :
     rankCount q m n r =
       if r ≤ m then
         (∏ j ∈ Finset.range r, (q ^ n - q ^ j)) *
-          ∑ j ∈ qBinomWComp r (m - r), q ^ (∑ i : Fin r, (i.1 + 1) * j i)
+          ∑ j ∈ qBinomWComp r (m - r), q ^ (∑ i : Fin r, (i.val + 1) * j i)
       else 0 := by
   split_ifs with hrm
   · exact rankCount_eq_prod_mul_sum_wComp q m n r hrm
@@ -337,7 +339,7 @@ theorem natCard_rank_eq_prod_mul_sum_wComp {F α β : Type*} [Field F] [Fintype 
     Nat.card { X : Matrix α β F // X.rank = r } =
       (∏ j ∈ Finset.range r, (Fintype.card F ^ Fintype.card β - Fintype.card F ^ j)) *
         ∑ j ∈ qBinomWComp r (Fintype.card α - r),
-          Fintype.card F ^ (∑ i : Fin r, (i.1 + 1) * j i) := by
+          Fintype.card F ^ (∑ i : Fin r, (i.val + 1) * j i) := by
   rw [natCard_rank_eq, rankCount_eq_prod_mul_sum_wComp _ _ _ _ hr]
 
 /-- Specialization of `Matrix.natCard_rank_eq_prod_mul_sum_wComp` to
@@ -347,7 +349,7 @@ theorem natCard_fin_rank_eq_prod_mul_sum_wComp {F : Type*} [Field F] [Fintype F]
     Nat.card { X : Matrix (Fin m) (Fin n) F // X.rank = r } =
       (∏ j ∈ Finset.range r, (Fintype.card F ^ n - Fintype.card F ^ j)) *
         ∑ j ∈ qBinomWComp r (m - r),
-          Fintype.card F ^ (∑ i : Fin r, (i.1 + 1) * j i) := by
+          Fintype.card F ^ (∑ i : Fin r, (i.val + 1) * j i) := by
   rw [natCard_fin_rank_eq, rankCount_eq_prod_mul_sum_wComp _ _ _ _ hrm]
 
 /-- Prime-field specialization of the weighted composition matrix-rank formula over
@@ -356,7 +358,7 @@ theorem natCard_fin_rank_zmod_eq_prod_mul_sum_wComp (p : ℕ) [Fact p.Prime]
     (m n r : ℕ) (hrm : r ≤ m) :
     Nat.card { X : Matrix (Fin m) (Fin n) (ZMod p) // X.rank = r } =
       (∏ j ∈ Finset.range r, (p ^ n - p ^ j)) *
-        ∑ j ∈ qBinomWComp r (m - r), p ^ (∑ i : Fin r, (i.1 + 1) * j i) := by
+        ∑ j ∈ qBinomWComp r (m - r), p ^ (∑ i : Fin r, (i.val + 1) * j i) := by
   simpa only [ZMod.card] using natCard_fin_rank_eq_prod_mul_sum_wComp (F := ZMod p) m n r hrm
 
 end MatrixRankComposition
@@ -367,7 +369,7 @@ section Witnesses
 over $\mathbb{F}_2$, yielding $9$. -/
 theorem prod_mul_sum_wComp_two_two_one :
     (∏ j ∈ Finset.range 1, ((2 : ℕ) ^ 2 - 2 ^ j)) *
-        ∑ j ∈ qBinomWComp 1 (2 - 1), (2 : ℕ) ^ (∑ i : Fin 1, (i.1 + 1) * j i) = 9 := by
+        ∑ j ∈ qBinomWComp 1 (2 - 1), (2 : ℕ) ^ (∑ i : Fin 1, (i.val + 1) * j i) = 9 := by
   rw [← rankCount_eq_prod_mul_sum_wComp 2 2 2 1 (by decide)]
   decide
 
@@ -382,7 +384,7 @@ theorem natCard_fin_two_two_rank_one_zmod_two_wComp :
 over $\mathbb{F}_2$, yielding $42$. -/
 theorem prod_mul_sum_wComp_two_three_two :
     (∏ j ∈ Finset.range 2, ((2 : ℕ) ^ 3 - 2 ^ j)) *
-        ∑ j ∈ qBinomWComp 2 (2 - 2), (2 : ℕ) ^ (∑ i : Fin 2, (i.1 + 1) * j i) = 42 := by
+        ∑ j ∈ qBinomWComp 2 (2 - 2), (2 : ℕ) ^ (∑ i : Fin 2, (i.val + 1) * j i) = 42 := by
   rw [show 2 - 2 = 0 by decide, qBinomWComp_zero_right, Finset.sum_singleton]
   decide
 
@@ -405,7 +407,7 @@ theorem qBinom_two_one_two_eq_zero : qBinom (2 : ℕ) 1 2 = 0 := by decide
 /-- With truncated natural-number subtraction at $m = 1 < 2 = r$, the unguarded weighted
 composition sum over `qBinomWComp 2 (1 - 2)` evaluates to $1$. -/
 theorem sum_wComp_two_one_sub_two :
-    ∑ j ∈ qBinomWComp 2 (1 - 2), (2 : ℕ) ^ (∑ i : Fin 2, (i.1 + 1) * j i) = 1 := by
+    ∑ j ∈ qBinomWComp 2 (1 - 2), (2 : ℕ) ^ (∑ i : Fin 2, (i.val + 1) * j i) = 1 := by
   simp [qBinomWComp_zero_right]
 
 /-- Boundary sharpness witness showing that $r \le m$ is necessary in `qBinom_eq_sum_wComp_of_le`:
@@ -413,7 +415,7 @@ at $m = 1 < 2 = r$, $\binom{1}{2}_2 = 0 \ne 1 =
 \sum_{j \in \mathrm{qBinomWComp}(2, 1 - 2)} 2^{\sum_{i=0}^{1} (i + 1) j_i}$. -/
 theorem qBinom_two_one_two_ne_sum_wComp :
     qBinom (2 : ℕ) 1 2 ≠
-      ∑ j ∈ qBinomWComp 2 (1 - 2), (2 : ℕ) ^ (∑ i : Fin 2, (i.1 + 1) * j i) := by
+      ∑ j ∈ qBinomWComp 2 (1 - 2), (2 : ℕ) ^ (∑ i : Fin 2, (i.val + 1) * j i) := by
   rw [qBinom_two_one_two_eq_zero, sum_wComp_two_one_sub_two]
   decide
 

@@ -718,7 +718,7 @@ public theorem IsAcylindrical.perfectSpace_limitSet [IsAcylindrical G X] {o : X}
     rw [nhds_subtype, mem_comap] at hU
     obtain ⟨V, hV, hVU⟩ := hU
     obtain ⟨y, ⟨hyV, hyLim⟩, hyne⟩ :=
-      preperfect_iff_nhds.mp (IsAcylindrical.preperfect_limitSet hG) x.1 x.2 V hV
+      preperfect_iff_nhds.mp (IsAcylindrical.preperfect_limitSet hG) x.val x.property V hV
     exact ⟨⟨y, hyLim⟩, ⟨hVU hyV, Set.mem_univ _⟩, fun h ↦ hyne (congrArg Subtype.val h)⟩⟩
 
 /-- For a non-elementary acylindrical isometric action on a Gromov hyperbolic geodesic space,
@@ -831,8 +831,8 @@ public theorem IsAcylindrical.finite_of_forall_smul_eq_three [IsAcylindrical G X
   classical
   let P := pairStabilizer G o p₁ p₂
   let φ : H →* P :=
-    { toFun := fun h ↦ ⟨h.1, mem_pairStabilizer_iff_or.mpr
-        (Or.inl ⟨(hH h.1 h.2).1, (hH h.1 h.2).2.1⟩)⟩
+    { toFun := fun h ↦ ⟨h.val, mem_pairStabilizer_iff_or.mpr
+        (Or.inl ⟨(hH h.val h.property).1, (hH h.val h.property).2.1⟩)⟩
       map_one' := rfl
       map_mul' := fun _ _ ↦ rfl }
   have hφ : Function.Injective φ :=
@@ -840,7 +840,7 @@ public theorem IsAcylindrical.finite_of_forall_smul_eq_three [IsAcylindrical G X
   rcases IsAcylindrical.pairStabilizer_virtuallyCyclic_or_finite (G := G) hp12 with
     ⟨_, ⟨g, hg⟩⟩ | hfin
   · obtain ⟨C, ⟨q, hq⟩, hC⟩ := Group.IsVirtuallyCyclic.exists_isCyclic_and_finiteIndex P
-    have hq_gen : ∀ z : P, z ∈ C → ∃ k : ℤ, q.1 ^ k = z := fun z hz ↦ by
+    have hq_gen : ∀ z : P, z ∈ C → ∃ k : ℤ, q.val ^ k = z := fun z hz ↦ by
       obtain ⟨k, hk⟩ := hq ⟨z, hz⟩
       exact ⟨k, by simpa only [Subgroup.coe_zpow] using congrArg Subtype.val hk⟩
     have hpowC : ∃ d : ℕ, 0 < d ∧ g ^ d ∈ C := by
@@ -859,13 +859,13 @@ public theorem IsAcylindrical.finite_of_forall_smul_eq_three [IsAcylindrical G X
       rw [h0, zpow_zero] at hn₀
       exact hg.not_isOfFinOrder
         (isOfFinOrder_iff_pow_eq_one.mpr ⟨d, hd, congrArg Subtype.val hn₀.symm⟩)
-    have hfix_g : boundaryFixSet o g.1 = {p₁, p₂} := by
-      have hg2_lox : IsLoxodromic X (g.1 ^ 2) := by
+    have hfix_g : boundaryFixSet o g.val = {p₁, p₂} := by
+      have hg2_lox : IsLoxodromic X (g.val ^ 2) := by
         rw [← zpow_natCast]; exact hg.zpow (by norm_num)
-      have hp12_g2 : p₁ ∈ boundaryFixSet o (g.1 ^ 2) ∧ p₂ ∈ boundaryFixSet o (g.1 ^ 2) := by
+      have hp12_g2 : p₁ ∈ boundaryFixSet o (g.val ^ 2) ∧ p₂ ∈ boundaryFixSet o (g.val ^ 2) := by
         rw [mem_boundaryFixSet_iff, mem_boundaryFixSet_iff, sq, mul_smul, mul_smul]
-        rcases mem_pairStabilizer_iff_or.mp g.2 with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp [h1, h2]
-      have hfix2 : boundaryFixSet o (g.1 ^ 2) = {p₁, p₂} := by
+        rcases mem_pairStabilizer_iff_or.mp g.property with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp [h1, h2]
+      have hfix2 : boundaryFixSet o (g.val ^ 2) = {p₁, p₂} := by
         ext z
         have h1 := (hg2_lox.boundaryFixSet_eq_pair o).subset hp12_g2.1
         have h2 := (hg2_lox.boundaryFixSet_eq_pair o).subset hp12_g2.2
@@ -884,22 +884,22 @@ public theorem IsAcylindrical.finite_of_forall_smul_eq_three [IsAcylindrical G X
       · subst hm0; rw [zpow_zero] at hm
         exact hφ hm.symm
       · exfalso
-        have hpow_eq : (x.1 : G) ^ n₀ = g.1 ^ ((d : ℤ) * m) := by
-          have h1 : (q.1.1 : G) ^ m = (x.1 : G) := congrArg (fun u : P ↦ u.1) hm
-          have h2 : (q.1.1 : G) ^ n₀ = g.1 ^ d := congrArg (fun u : P ↦ u.1) hn₀
-          calc (x.1 : G) ^ n₀ = ((q.1.1 : G) ^ m) ^ n₀ := by rw [h1]
-            _ = (q.1.1 : G) ^ (m * n₀) := (zpow_mul _ _ _).symm
-            _ = (q.1.1 : G) ^ (n₀ * m) := by rw [mul_comm]
-            _ = ((q.1.1 : G) ^ n₀) ^ m := zpow_mul _ _ _
-            _ = (g.1 ^ d) ^ m := by rw [h2]
-            _ = g.1 ^ ((d : ℤ) * m) := by rw [← zpow_natCast, ← zpow_mul]
+        have hpow_eq : (x.val : G) ^ n₀ = g.val ^ ((d : ℤ) * m) := by
+          have h1 : (q.val.val : G) ^ m = (x.val : G) := congrArg (fun u : P ↦ u.val) hm
+          have h2 : (q.val.val : G) ^ n₀ = g.val ^ d := congrArg (fun u : P ↦ u.val) hn₀
+          calc (x.val : G) ^ n₀ = ((q.val.val : G) ^ m) ^ n₀ := by rw [h1]
+            _ = (q.val.val : G) ^ (m * n₀) := (zpow_mul _ _ _).symm
+            _ = (q.val.val : G) ^ (n₀ * m) := by rw [mul_comm]
+            _ = ((q.val.val : G) ^ n₀) ^ m := zpow_mul _ _ _
+            _ = (g.val ^ d) ^ m := by rw [h2]
+            _ = g.val ^ ((d : ℤ) * m) := by rw [← zpow_natCast, ← zpow_mul]
         have hdm_ne : (d : ℤ) * m ≠ 0 := mul_ne_zero (Int.natCast_ne_zero.mpr (by omega)) hm0
-        have hx_lox : IsLoxodromic X (x.1 : G) :=
+        have hx_lox : IsLoxodromic X (x.val : G) :=
           isLoxodromic_of_zpow hn0_ne (hpow_eq ▸ hg.zpow hdm_ne)
-        have hfix_x : boundaryFixSet o (x.1 : G) = {p₁, p₂} := by
+        have hfix_x : boundaryFixSet o (x.val : G) = {p₁, p₂} := by
           rw [← boundaryFixSet_zpow_of_ne_zero hx_lox o hn0_ne, hpow_eq,
             boundaryFixSet_zpow_of_ne_zero hg o hdm_ne, hfix_g]
-        have hp3_mem : p₃ ∈ boundaryFixSet o (x.1 : G) := (hH x.1 x.2).2.2
+        have hp3_mem : p₃ ∈ boundaryFixSet o (x.val : G) := (hH x.val x.property).2.2
         rw [hfix_x] at hp3_mem
         rcases hp3_mem with h31 | h32
         · exact hp13 h31.symm

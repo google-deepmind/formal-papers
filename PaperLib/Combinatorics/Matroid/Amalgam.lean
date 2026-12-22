@@ -173,7 +173,7 @@ theorem exists_not_isAmalgam_disagree (α : Type*) [Nontrivial α] :
   have hagree := congrArg (fun N : Matroid α ↦ N.Indep {a}) hM.restrict_inter_eq
   simp only [freeOn_ground, loopyOn_ground, inter_self, restrict_indep_iff, freeOn_indep_iff,
     loopyOn_indep_iff, singleton_subset_iff, mem_insert_iff, true_or, and_self,
-    singleton_ne_empty, false_and, eq_iff_iff, true_iff] at hagree
+    (singleton_nonempty a).ne_empty, false_and, eq_iff_iff, true_iff] at hagree
 
 end IsAmalgam
 

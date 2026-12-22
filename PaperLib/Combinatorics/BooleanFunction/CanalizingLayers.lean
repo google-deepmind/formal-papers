@@ -63,6 +63,8 @@ This module develops the canonical layer stratification of Boolean functions on 
   Bull. Math. Biol. **74** (2012).
 - Y. Li, J. O. Adeyeye, D. Murrugarra, B. Aguilar, and R. Laubenbacher, *Boolean nested
   canalizing functions: A comprehensive analysis*, Theor. Comput. Sci. **481** (2013).
+* Claus Kadelka, *On the number of non-degenerate canalizing Boolean functions*,
+  arXiv:2510.26556 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -197,7 +199,7 @@ theorem isCanalizingVar_peelLayerSubset [DecidableEq ι] {f : (ι → Bool) → 
   refine ⟨fun y hy ↦ hj_var.1 _ ?_, ?_⟩
   · simp [hjS, hy]
   · obtain ⟨_, x₀, hx₀j, hx₀f⟩ := hj_var
-    refine ⟨fun u : {u : ι // u ∉ S} ↦ x₀ u.1, ?_, ?_⟩
+    refine ⟨fun u : {u : ι // u ∉ S} ↦ x₀ u.val, ?_, ?_⟩
     · simpa using hx₀j
     · have hx₀_eq :
           (fun j ↦ if _ : j ∈ S then !(layerInput f j) else x₀ j) = x₀ := by
@@ -237,13 +239,13 @@ theorem canalizingDepth_peelLayerSubset_add_card [DecidableEq ι] {f : (ι → B
     have hi_var := isCanalizingVar_peelLayerSubset hsub hi_sdiff
     let e : {u : ι // u ∉ insert i S} ≃ {v : {u : ι // u ∉ S} // v ≠ ⟨i, hiS⟩} :=
       { toFun := fun u ↦
-          ⟨⟨u.1, fun h ↦ u.2 (Finset.mem_insert_of_mem h)⟩,
-            fun h ↦ u.2 (Finset.mem_insert.mpr (Or.inl (congrArg Subtype.val h)))⟩
+          ⟨⟨u.val, fun h ↦ u.property (Finset.mem_insert_of_mem h)⟩,
+            fun h ↦ u.property (Finset.mem_insert.mpr (Or.inl (congrArg Subtype.val h)))⟩
         invFun := fun v ↦
-          ⟨v.1.1, fun h ↦ by
+          ⟨v.val.val, fun h ↦ by
             rcases Finset.mem_insert.mp h with hv_eq | hvS
-            · exact v.2 (Subtype.ext hv_eq)
-            · exact v.1.2 hvS⟩
+            · exact v.property (Subtype.ext hv_eq)
+            · exact v.val.property hvS⟩
         left_inv := fun u ↦ by ext; rfl
         right_inv := fun v ↦ by ext; rfl }
     have hcomm : peelLayerSubset f (insert i S) =
@@ -409,16 +411,16 @@ theorem numCanalizingLayers_relabelVars :
       let eSub : {u : κ // u ∉ canalizingLayerSet (relabelVars e f)} ≃
           {v : ι // v ∉ canalizingLayerSet f} :=
         { toFun := fun u ↦
-            ⟨e u.1, fun hv ↦ u.2 (hmem_of_map u.1
-              (Finset.mem_map.mpr ⟨e u.1, hv, e.symm_apply_apply u.1⟩))⟩
+            ⟨e u.val, fun hv ↦ u.property (hmem_of_map u.val
+              (Finset.mem_map.mpr ⟨e u.val, hv, e.symm_apply_apply u.val⟩))⟩
           invFun := fun v ↦
-            ⟨e.symm v.1, fun hu ↦ v.2 (by
+            ⟨e.symm v.val, fun hu ↦ v.property (by
               rw [hset] at hu
               obtain ⟨i, hi, hei⟩ := Finset.mem_map.mp hu
-              have hiv : i = v.1 := e.symm.injective hei
+              have hiv : i = v.val := e.symm.injective hei
               rwa [← hiv])⟩
-          left_inv := fun u ↦ by ext; exact e.symm_apply_apply u.1
-          right_inv := fun v ↦ by ext; exact e.apply_symm_apply v.1 }
+          left_inv := fun u ↦ by ext; exact e.symm_apply_apply u.val
+          right_inv := fun v ↦ by ext; exact e.apply_symm_apply v.val }
       have hpeel : peelFirstLayer (relabelVars e f) = relabelVars eSub (peelFirstLayer f) := by
         ext y
         simp only [peelFirstLayer_def, peelLayerSubset_def]
@@ -447,22 +449,22 @@ theorem numCanalizingLayers_relabelVars :
 omit [Fintype ι] in
 private lemma isCanalizingVar_embedSubcube_coe_iff (s : Finset ι) (g : (s → Bool) → Bool)
     (i : s) (a b : Bool) :
-    IsCanalizingVar (embedSubcube s g) i.1 a b ↔ IsCanalizingVar g i a b := by
+    IsCanalizingVar (embedSubcube s g) i.val a b ↔ IsCanalizingVar g i a b := by
   classical
   constructor
   · intro hi
     refine ⟨fun y hy ↦ ?_, ?_⟩
-    · have h1 := hi.1 (fun k ↦ if hk : k ∈ s then y ⟨k, hk⟩ else false) (by simp [i.2, hy])
+    · have h1 := hi.1 (fun k ↦ if hk : k ∈ s then y ⟨k, hk⟩ else false) (by simp [i.property, hy])
       simp only [embedSubcube_apply] at h1
       convert h1 using 2
       ext ⟨k, hk⟩
       simp [hk]
     · obtain ⟨x, hxi, hxf⟩ := hi.2
-      exact ⟨fun u ↦ x u.1, hxi, hxf⟩
+      exact ⟨fun u ↦ x u.val, hxi, hxf⟩
   · intro hi
     refine ⟨fun x hx ↦ hi.1 _ (by simpa using hx), ?_⟩
     obtain ⟨y, hyi, hyg⟩ := hi.2
-    refine ⟨fun k ↦ if hk : k ∈ s then y ⟨k, hk⟩ else false, by simpa [i.2] using hyi, ?_⟩
+    refine ⟨fun k ↦ if hk : k ∈ s then y ⟨k, hk⟩ else false, by simpa [i.property] using hyi, ?_⟩
     simp only [embedSubcube_apply]
     convert hyg using 2
     ext ⟨k, hk⟩
@@ -510,7 +512,7 @@ lemma layerOutput_embedSubcube (s : Finset ι) (g : (s → Bool) → Bool) :
 
 /-- Subcube lifting preserves `BooleanFunction.layerInput` on coordinates in $s$. -/
 lemma layerInput_embedSubcube (s : Finset ι) (g : (s → Bool) → Bool) (i : s) :
-    layerInput (embedSubcube s g) i.1 = layerInput g i := by
+    layerInput (embedSubcube s g) i.val = layerInput g i := by
   classical
   unfold layerInput
   rw [layerOutput_embedSubcube]
@@ -544,19 +546,20 @@ theorem numCanalizingLayers_embedSubcube :
         exact fun _ h ↦ h
       -- Step 2: Commute `peelFirstLayer` with `embedSubcube` up to coordinate relabeling `e`.
       let s' : Finset {j : ι // j ∉ canalizingLayerSet (embedSubcube s g)} :=
-        Finset.univ.filter (fun u ↦ u.1 ∈ s)
+        Finset.univ.filter (fun u ↦ u.val ∈ s)
       let e : {x : {j : ι // j ∉ canalizingLayerSet (embedSubcube s g)} // x ∈ s'} ≃
           {u : s // u ∉ canalizingLayerSet g} :=
         { toFun := fun u ↦
-            ⟨⟨u.1.1, (Finset.mem_filter.mp u.2).2⟩, fun hmem ↦ u.1.2 (hmem_of_map u.1.1
-              (Finset.mem_map.mpr ⟨⟨u.1.1, (Finset.mem_filter.mp u.2).2⟩, hmem, rfl⟩))⟩
+            ⟨⟨u.val.val, (Finset.mem_filter.mp u.property).2⟩, fun hmem ↦ u.val.property
+                (hmem_of_map u.val.val
+              (Finset.mem_map.mpr ⟨⟨u.val.val, (Finset.mem_filter.mp u.property).2⟩, hmem, rfl⟩))⟩
           invFun := fun u ↦
-            ⟨⟨u.1.1, fun hmem ↦ u.2 (by
+            ⟨⟨u.val.val, fun hmem ↦ u.property (by
               rw [hset] at hmem
               obtain ⟨v, hv, hvi⟩ := Finset.mem_map.mp hmem
-              have huv : v = u.1 := Subtype.ext hvi
+              have huv : v = u.val := Subtype.ext hvi
               rwa [← huv])⟩,
-              Finset.mem_filter.mpr ⟨Finset.mem_univ _, u.1.2⟩⟩
+              Finset.mem_filter.mpr ⟨Finset.mem_univ _, u.val.property⟩⟩
           left_inv := fun u ↦ by ext; rfl
           right_inv := fun u ↦ by ext; rfl }
       have hpeel : peelFirstLayer (embedSubcube s g) =
@@ -581,12 +584,13 @@ theorem numCanalizingLayers_embedSubcube :
       have hcard_lt : s'.card < m := by
         have hbij : s'.card = (s \ (canalizingLayerSet g).map
             ⟨Subtype.val, Subtype.val_injective⟩).card := by
-          refine Finset.card_bij (fun u _ ↦ u.1) ?_ ?_ ?_
+          refine Finset.card_bij (fun u _ ↦ u.val) ?_ ?_ ?_
           · intro u hu
-            have hks : u.1 ∈ s := (Finset.mem_filter.mp hu).2
-            have hnot : u.1 ∉ (canalizingLayerSet g).map ⟨Subtype.val, Subtype.val_injective⟩ := by
+            have hks : u.val ∈ s := (Finset.mem_filter.mp hu).2
+            have hnot : u.val ∉ (canalizingLayerSet g).map ⟨Subtype.val, Subtype.val_injective⟩ :=
+                by
               rw [← hset]
-              exact u.2
+              exact u.property
             exact Finset.mem_sdiff.mpr ⟨hks, hnot⟩
           · intro u₁ _ u₂ _ h
             exact Subtype.ext h
@@ -599,7 +603,7 @@ theorem numCanalizingLayers_embedSubcube :
         have hsub : (canalizingLayerSet g).map ⟨Subtype.val, Subtype.val_injective⟩ ⊆ s := by
           intro k hk
           obtain ⟨u, _, rfl⟩ := Finset.mem_map.mp hk
-          exact u.2
+          exact u.property
         have hdiff := Finset.card_sdiff_add_card_eq_card hsub
         have hpos : 1 ≤ (canalizingLayerSet g).card :=
           Finset.one_le_card.mpr (canalizingLayerSet_nonempty_iff.mpr hcan)
@@ -622,8 +626,8 @@ private lemma card_canalizingLayerSet_eq_two_of_card_two [DecidableEq ι]
   obtain ⟨i, a, b, hiab, hrest⟩ := hk2
   rw [isKCanalizing_one] at hrest
   obtain ⟨u, c, d, hucd⟩ := hrest
-  have hui : u.1 ≠ i := u.2
-  have hu_can : u.1 ∈ canalizingLayerSet f := by
+  have hui : u.val ≠ i := u.property
+  have hu_can : u.val ∈ canalizingLayerSet f := by
     rw [mem_canalizingLayerSet_iff]
     by_cases hbd : b = d
     · subst hbd
@@ -631,8 +635,8 @@ private lemma card_canalizingLayerSet_eq_two_of_card_two [DecidableEq ι]
       · by_cases hxi : x i = a
         · exact hiab.1 x hxi
         · have hxia : x i = !a := Bool.eq_not_of_ne hxi
-          have h1 := hucd.1 (fun w : {j : ι // j ≠ i} ↦ x w.1) hx
-          have hxeq : extendVar i (!a) (fun w : {j : ι // j ≠ i} ↦ x w.1) = x := by
+          have h1 := hucd.1 (fun w : {j : ι // j ≠ i} ↦ x w.val) hx
+          have hxeq : extendVar i (!a) (fun w : {j : ι // j ≠ i} ↦ x w.val) = x := by
             rw [← hxia, extendVar_restrict]
           simpa [restrictVar_apply, hxeq] using h1
       · obtain ⟨_, y, hyu, hyd⟩ := hucd
@@ -642,10 +646,10 @@ private lemma card_canalizingLayerSet_eq_two_of_card_two [DecidableEq ι]
       · by_cases hxi : x i = a
         · exact (hiab.1 x hxi).trans hbd'
         · have hxia : x i = !a := Bool.eq_not_of_ne hxi
-          have hxeq : extendVar i (!a) (fun w : {j : ι // j ≠ i} ↦ x w.1) = x := by
+          have hxeq : extendVar i (!a) (fun w : {j : ι // j ≠ i} ↦ x w.val) = x := by
             rw [← hxia, extendVar_restrict]
           obtain ⟨_, y₀, hy₀u, hy₀d⟩ := hucd
-          have hy_eq : (fun w : {j : ι // j ≠ i} ↦ x w.1) = y₀ := by
+          have hy_eq : (fun w : {j : ι // j ≠ i} ↦ x w.val) = y₀ := by
             ext w
             have hcard1 : Fintype.card {j : ι // j ≠ i} = 1 := by
               rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq, hcard]
@@ -653,8 +657,8 @@ private lemma card_canalizingLayerSet_eq_two_of_card_two [DecidableEq ι]
             obtain ⟨w₀, hw₀⟩ := hcard1
             obtain rfl := hw₀ w
             obtain rfl := hw₀ u
-            cases hc : c <;> cases hxu : x u.1 <;> cases hyu' : y₀ u <;> simp_all
-          have hres : restrictVar i (!a) f (fun w : {j : ι // j ≠ i} ↦ x w.1) ≠ d := by
+            cases hc : c <;> cases hxu : x u.val <;> cases hyu' : y₀ u <;> simp_all
+          have hres : restrictVar i (!a) f (fun w : {j : ι // j ≠ i} ↦ x w.val) ≠ d := by
             rw [hy_eq]
             exact hy₀d
           simp only [restrictVar_apply, hxeq] at hres
@@ -665,14 +669,14 @@ private lemma card_canalizingLayerSet_eq_two_of_card_two [DecidableEq ι]
         rw [h1]
         cases d <;> decide
   have hi_can : i ∈ canalizingLayerSet f := mem_canalizingLayerSet_iff.mpr ⟨a, b, hiab⟩
-  have hsub : ({i, u.1} : Finset ι) ⊆ canalizingLayerSet f := by
+  have hsub : ({i, u.val} : Finset ι) ⊆ canalizingLayerSet f := by
     intro v hv
     rcases Finset.mem_insert.mp hv with rfl | hv'
     · exact hi_can
     · rw [Finset.mem_singleton.mp hv']
       exact hu_can
   have hle2 : 2 ≤ (canalizingLayerSet f).card := by
-    have hcard_pair : ({i, u.1} : Finset ι).card = 2 := Finset.card_pair (Ne.symm hui)
+    have hcard_pair : ({i, u.val} : Finset ι).card = 2 := Finset.card_pair (Ne.symm hui)
     exact hcard_pair ▸ Finset.card_le_card hsub
   have hle_univ : (canalizingLayerSet f).card ≤ 2 :=
     hcard ▸ (canalizingLayerSet f).card_le_univ

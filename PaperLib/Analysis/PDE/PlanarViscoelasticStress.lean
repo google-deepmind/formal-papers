@@ -3,15 +3,8 @@ module
 public import PaperLib.Analysis.CalculusOfVariations.ShapeDerivative
 public import Mathlib.Analysis.FunctionalSpaces.SobolevInequality
 
-import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import Mathlib.Analysis.Calculus.FDeriv.Pow
-import Mathlib.MeasureTheory.Function.L2Space
-import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
-import TauCeti.Analysis.FunctionalSpaces.SobolevInequality
-import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
-
 /-!
-# Planar Viscoelastic Stress Algebra, Interface Jump Relations, and 2D Ladyzhenskaya Bounds
+# Planar Viscoelastic Stress Algebra and Interface Jump Relations
 
 Domain-agnostic infrastructure on `EuclideanSpace ℝ (Fin 2)` and `Matrix (Fin 2) (Fin 2) ℝ`:
 1. **Planar symmetric strain & isotropic stress**: `symmStrainMat`, `matDiv2`, `matCurl2`
@@ -20,10 +13,11 @@ Domain-agnostic infrastructure on `EuclideanSpace ℝ (Fin 2)` and `Matrix (Fin 
    decomposition with `EuclideanSpace.rotQuarterFinTwoₗᵢ`, rank-one jump identities, exact jump
    formulas for `effectiveViscousFlux` and `μ * matCurl2 A`, isolated divergence/curl jumps, and
    the pointwise Frobenius norm bound `norm_sub_le_of_normalStress_eq`.
-3. **2D whole-space Ladyzhenskaya & Gagliardo–Nirenberg $W^{1,2} \to L^p$ bounds**: $L^4$, $L^6$,
-   and $L^3$ inequalities via $W^{1,1}(\mathbb{R}^2) \hookrightarrow L^2(\mathbb{R}^2)$.
-4. **Witnesses (under standard Lean axioms)**: continuous-viscosity continuity, viscosity-jump
-   witnesses, bump witness.
+3. **Witnesses (under standard Lean axioms)**: continuous-viscosity continuity and viscosity-jump
+   witnesses.
+
+(2D whole-space Ladyzhenskaya and Gagliardo–Nirenberg $W^{1,2} \to L^p$ bounds live upstream in
+`TauCeti.Analysis.Sobolev.Ladyzhenskaya` and `TauCeti.Analysis.Sobolev.GagliardoNirenberg.Planar`.)
 
 ## Main declarations
 * `TauCeti.PDE.symmStrainMat`, `TauCeti.PDE.matDiv2`, `TauCeti.PDE.matCurl2`,
@@ -35,21 +29,21 @@ Domain-agnostic infrastructure on `EuclideanSpace ℝ (Fin 2)` and `Matrix (Fin 
   `TauCeti.PDE.mul_matCurl2_jump_of_normalStress_eq`,
   `TauCeti.PDE.matDiv2_jump_eq_of_normalStress_eq`,
   `TauCeti.PDE.matCurl2_jump_eq_of_normalStress_eq`, `TauCeti.PDE.norm_sub_le_of_normalStress_eq`.
-* `TauCeti.PDE.eLpNorm_four_le_two_mul_fderiv_planar`,
-  `TauCeti.PDE.eLpNorm_six_le_two_mul_fderiv_planar`,
-  `TauCeti.PDE.eLpNorm_three_le_two_mul_fderiv_planar`,
-  `TauCeti.PDE.effectiveViscousFlux_eq_and_matCurl2_eq_of_eq_viscosity`,
+* `TauCeti.PDE.effectiveViscousFlux_eq_and_matCurl2_eq_of_eq_viscosity`,
   `TauCeti.PDE.exists_effectiveViscousFlux_jump_ne_zero_of_eq_pressure`,
-  `TauCeti.PDE.exists_matCurl2_jump_ne_zero_of_eq_pressure`,
-  `TauCeti.PDE.exists_planar_ladyzhenskaya_witness`.
+  `TauCeti.PDE.exists_matCurl2_jump_ne_zero_of_eq_pressure`.
+
+## References
+
+* Sagbo Marcel Zodji, *Discontinuous solutions for the Navier-Stokes equations with
+  density-dependent viscosity*, arXiv:2312.07578 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
 noncomputable section
 namespace TauCeti.PDE
 
-open MeasureTheory
-open scoped ContDiff ENNReal InnerProductSpace Matrix Matrix.Norms.Frobenius NNReal
+open scoped InnerProductSpace Matrix Matrix.Norms.Frobenius
 
 /-! ### Section 1: Planar Symmetric Strain and Isotropic Stress Matrix Algebra -/
 section PlanarStressAlgebra
@@ -593,212 +587,7 @@ theorem norm_sub_le_of_normalStress_eq
   linarith
 end InterfaceJumpAlgebra
 
-/-! ### Section 3: 2D Whole-Space Ladyzhenskaya and Gagliardo–Nirenberg `W^{1,2} → L^p` Bounds -/
-section PlanarLadyzhenskaya
-
-private lemma holderConjugate_finrank_planar :
-    NNReal.HolderConjugate (Module.finrank ℝ (EuclideanSpace ℝ (Fin 2))) (2 : ℝ≥0) := by
-  have hfin : (Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) : ℝ≥0) = 2 := by simp
-  rw [hfin]; exact NNReal.HolderConjugate.two_two
-
-private lemma eLpNorm_pow_succ_eq (u : EuclideanSpace ℝ (Fin 2) → ℝ)
-    (hu : AEStronglyMeasurable u volume) (k : ℕ) :
-    eLpNorm (fun x ↦ u x ^ (k + 1)) 2 volume =
-      eLpNorm u ((2 * (k + 1) : ℕ) : ℝ≥0∞) volume ^ ((k + 1 : ℕ) : ℝ) := by
-  rw [← eLpNorm_eNorm (fun x ↦ u x ^ (k + 1)) (hu.pow (k + 1))]
-  have hfun : (fun x ↦ ‖u x ^ (k + 1)‖ₑ) = fun x ↦ ‖u x‖ₑ ^ ((k + 1 : ℕ) : ℝ) := by
-    ext x; rw [eNorm_pow]; norm_cast
-  rw [hfun, eLpNorm_eNorm_rpow u hu (by positivity), ENNReal.ofReal_natCast]; push_cast; rfl
-
-private lemma eLpNorm_fderiv_pow_succ_le
-    {u : EuclideanSpace ℝ (Fin 2) → ℝ} (hu : ContDiff ℝ 1 u) (k : ℕ) :
-    eLpNorm (fderiv ℝ (fun x ↦ u x ^ (k + 1))) 1 volume ≤
-      ((k + 1 : ℕ) : ℝ≥0∞) * eLpNorm (fun x ↦ u x ^ k) 2 volume *
-        eLpNorm (fderiv ℝ u) 2 volume := by
-  have huk_meas : AEStronglyMeasurable (fun x ↦ u x ^ k) volume :=
-    hu.continuous.aestronglyMeasurable.pow k
-  have hdu_meas : AEStronglyMeasurable (fderiv ℝ u) volume :=
-    (hu.continuous_fderiv one_ne_zero).aestronglyMeasurable
-  have hmono : eLpNorm (fderiv ℝ (fun x ↦ u x ^ (k + 1))) 1 volume ≤
-      eLpNorm (fun x ↦ ((k + 1 : ℕ) : ℝ) • (u x ^ k • fderiv ℝ u x)) 1 volume :=
-    eLpNorm_mono_eNorm_ae
-      ((hu.pow (k + 1)).continuous_fderiv one_ne_zero).aestronglyMeasurable (.of_forall fun x ↦ by
-        have hhas : HasFDerivAt (fun y ↦ u y ^ (k + 1))
-            (((k + 1 : ℕ) : ℝ) • (u x ^ k • fderiv ℝ u x)) x := by
-          simpa [nsmul_eq_mul, smul_smul] using
-            (hu.differentiable one_ne_zero x).hasFDerivAt.pow (k + 1)
-        rw [hhas.fderiv])
-  have htr : ENNReal.HolderTriple (2 : ℝ≥0∞) 2 1 := ⟨by simp [ENNReal.inv_two_add_inv_two]⟩
-  have hhold : eLpNorm (fun x ↦ u x ^ k • fderiv ℝ u x) 1 volume ≤
-      eLpNorm (fun x ↦ u x ^ k) 2 volume * eLpNorm (fderiv ℝ u) 2 volume := by
-    simpa using eLpNorm_le_eLpNorm_mul_eLpNorm_of_norm (fun c L ↦ c • L) 1 continuous_smul
-      huk_meas hdu_meas (.of_forall fun x ↦ by simp [norm_smul])
-  have hconst : eLpNorm (fun x ↦ ((k + 1 : ℕ) : ℝ) • (u x ^ k • fderiv ℝ u x)) 1 volume =
-      ((k + 1 : ℕ) : ℝ≥0∞) * eLpNorm (fun x ↦ u x ^ k • fderiv ℝ u x) 1 volume := by
-    change eLpNorm (((k + 1 : ℕ) : ℝ) • fun x ↦ u x ^ k • fderiv ℝ u x) 1 volume = _
-    rw [eLpNorm_const_smul, Real.eNorm_eq_ofReal (Nat.cast_nonneg (k + 1)), ENNReal.ofReal_natCast]
-  exact (hmono.trans_eq hconst).trans (by
-    simpa [mul_assoc] using mul_le_mul_right hhold ((k + 1 : ℕ) : ℝ≥0∞))
-
-private lemma eLpNorm_four_sq_le_planar
-    {u : EuclideanSpace ℝ (Fin 2) → ℝ} (hu : ContDiff ℝ 1 u) (hu2 : MemLp u 2 volume) :
-    eLpNorm u 4 volume ^ (2 : ℝ) ≤
-      (2 * (eLpNormLESNormFDerivOneConst
-          (volume : Measure (EuclideanSpace ℝ (Fin 2))) 2 : ℝ≥0∞)) *
-        eLpNorm u 2 volume * eLpNorm (fderiv ℝ u) 2 volume := by
-  set C : ℝ≥0∞ :=
-    (eLpNormLESNormFDerivOneConst (volume : Measure (EuclideanSpace ℝ (Fin 2))) 2 : ℝ≥0∞)
-  have hp2 := eLpNorm_pow_succ_eq u hu.continuous.aestronglyMeasurable 1
-  simp only [Nat.reduceAdd, Nat.reduceMul, Nat.cast_ofNat] at hp2; rw [← hp2]
-  have hgns := TauCeti.eLpNorm_le_eLpNorm_fderiv_one_of_integrable
-    (volume : Measure (EuclideanSpace ℝ (Fin 2))) (hu.pow 2) hu2.integrable_sq
-    holderConjugate_finrank_planar
-  have hfd := eLpNorm_fderiv_pow_succ_le hu 1
-  simp only [pow_one, Nat.reduceAdd, Nat.cast_ofNat] at hfd
-  exact (hgns.trans (mul_le_mul_right hfd C)).trans_eq (by ring)
-
-/-- **2D whole-space Ladyzhenskaya $L^4$ inequality**: for $u \in C^1(\mathbb{R}^2) \cap L^2$,
-$\|u\|_{L^4} \le (2 C_{\mathrm{GNS}})^{1/2} \|u\|_{L^2}^{1/2} \|D u\|_{L^2}^{1/2}$. -/
-theorem eLpNorm_four_le_two_mul_fderiv_planar
-    {u : EuclideanSpace ℝ (Fin 2) → ℝ} (hu : ContDiff ℝ 1 u) (hu2 : MemLp u 2 volume) :
-    eLpNorm u 4 volume ≤
-      (2 * (eLpNormLESNormFDerivOneConst
-          (volume : Measure (EuclideanSpace ℝ (Fin 2))) 2 : ℝ≥0∞)) ^ (1 / 2 : ℝ) *
-        eLpNorm u 2 volume ^ (1 / 2 : ℝ) * eLpNorm (fderiv ℝ u) 2 volume ^ (1 / 2 : ℝ) := by
-  have hroot :=
-    ENNReal.rpow_le_rpow (eLpNorm_four_sq_le_planar hu hu2) (by norm_num : (0 : ℝ) ≤ 1 / 2)
-  rwa [← ENNReal.rpow_mul, show (2 : ℝ) * (1 / 2 : ℝ) = 1 by norm_num, ENNReal.rpow_one,
-    ENNReal.mul_rpow_of_nonneg _ _ (by norm_num),
-    ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)] at hroot
-
-/-- `MemLp` consequence of the 2D Ladyzhenskaya inequality:
-$C^1 \cap W^{1,2}(\mathbb{R}^2) \subset L^4(\mathbb{R}^2)$. -/
-theorem memLp_four_of_memLp_two_fderiv_planar
-    {u : EuclideanSpace ℝ (Fin 2) → ℝ} (hu : ContDiff ℝ 1 u)
-    (hu2 : MemLp u 2 volume) (hdu2 : MemLp (fderiv ℝ u) 2 volume) : MemLp u 4 volume :=
-  (eLpNorm_four_le_two_mul_fderiv_planar hu hu2).trans_lt <|
-    ENNReal.mul_lt_top (ENNReal.mul_lt_top
-      (ENNReal.rpow_lt_top_of_nonneg (by norm_num)
-        (ENNReal.mul_ne_top (by norm_num) ENNReal.coe_ne_top))
-      (ENNReal.rpow_lt_top_of_nonneg (by norm_num) hu2.eLpNorm_ne_top))
-      (ENNReal.rpow_lt_top_of_nonneg (by norm_num) hdu2.eLpNorm_ne_top)
-
-/-- **2D whole-space Gagliardo–Nirenberg $L^3$ inequality**: for $u \in C^1(\mathbb{R}^2) \cap L^2$,
-$\|u\|_{L^3} \le (2 C_{\mathrm{GNS}})^{1/3} \|u\|_{L^2}^{2/3} \|D u\|_{L^2}^{1/3}$. -/
-theorem eLpNorm_three_le_two_mul_fderiv_planar
-    {u : EuclideanSpace ℝ (Fin 2) → ℝ} (hu : ContDiff ℝ 1 u) (hu2 : MemLp u 2 volume) :
-    eLpNorm u 3 volume ≤
-      (2 * (eLpNormLESNormFDerivOneConst
-          (volume : Measure (EuclideanSpace ℝ (Fin 2))) 2 : ℝ≥0∞)) ^ (1 / 3 : ℝ) *
-        eLpNorm u 2 volume ^ (2 / 3 : ℝ) * eLpNorm (fderiv ℝ u) 2 volume ^ (1 / 3 : ℝ) := by
-  set C : ℝ≥0∞ :=
-    (eLpNormLESNormFDerivOneConst (volume : Measure (EuclideanSpace ℝ (Fin 2))) 2 : ℝ≥0∞)
-  have hexp : (3 : ℝ≥0∞)⁻¹ =
-      ENNReal.ofReal (1 - 2 / 3) * (2 : ℝ≥0∞)⁻¹ + ENNReal.ofReal (2 / 3) * (4 : ℝ≥0∞)⁻¹ := by
-    rw [show (1 : ℝ) - 2 / 3 = ((3⁻¹ : ℝ≥0) : ℝ) by norm_num,
-      show (2 / 3 : ℝ) = ((2 / 3 : ℝ≥0) : ℝ) by norm_num,
-      ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_coe_nnreal]
-    simpa [ENNReal.coe_add, ENNReal.coe_mul] using
-      congrArg ((↑) : ℝ≥0 → ℝ≥0∞) (by norm_num : (3 : ℝ≥0)⁻¹ = 3⁻¹ * 2⁻¹ + 2 / 3 * 4⁻¹)
-  have h4 := eLpNorm_four_le_two_mul_fderiv_planar hu hu2
-  calc eLpNorm u 3 volume
-      ≤ eLpNorm u 2 volume ^ (1 - 2 / 3 : ℝ) * eLpNorm u 4 volume ^ (2 / 3 : ℝ) :=
-          eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow (f := u) (μ := volume)
-            ⟨by norm_num, by norm_num⟩ hexp
-    _ ≤ eLpNorm u 2 volume ^ (1 - 2 / 3 : ℝ) *
-          (((2 * C) ^ (1 / 2 : ℝ) * eLpNorm u 2 volume ^ (1 / 2 : ℝ) *
-            eLpNorm (fderiv ℝ u) 2 volume ^ (1 / 2 : ℝ)) ^ (2 / 3 : ℝ)) := by gcongr
-    _ = (2 * C) ^ (1 / 3 : ℝ) * eLpNorm u 2 volume ^ (2 / 3 : ℝ) *
-          eLpNorm (fderiv ℝ u) 2 volume ^ (1 / 3 : ℝ) := by
-          rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num),
-            ENNReal.mul_rpow_of_nonneg _ _ (by norm_num),
-            ← ENNReal.rpow_mul, ← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
-            show (1 / 2 : ℝ) * (2 / 3 : ℝ) = 1 / 3 by norm_num,
-            show (1 : ℝ) - 2 / 3 = 1 / 3 by norm_num,
-            show eLpNorm u 2 volume ^ (1 / 3 : ℝ) *
-                ((2 * C) ^ (1 / 3 : ℝ) * eLpNorm u 2 volume ^ (1 / 3 : ℝ) *
-                  eLpNorm (fderiv ℝ u) 2 volume ^ (1 / 3 : ℝ)) =
-              (2 * C) ^ (1 / 3 : ℝ) *
-                (eLpNorm u 2 volume ^ (1 / 3 : ℝ) * eLpNorm u 2 volume ^ (1 / 3 : ℝ)) *
-                eLpNorm (fderiv ℝ u) 2 volume ^ (1 / 3 : ℝ) by ring,
-            ← ENNReal.rpow_add_of_nonneg _ _ (by norm_num) (by norm_num),
-            show (1 / 3 : ℝ) + 1 / 3 = 2 / 3 by norm_num]
-
-/-- `MemLp` consequence of the 2D Gagliardo–Nirenberg $L^3$ inequality:
-$C^1 \cap W^{1,2}(\mathbb{R}^2) \subset L^3(\mathbb{R}^2)$. -/
-theorem memLp_three_of_memLp_two_fderiv_planar
-    {u : EuclideanSpace ℝ (Fin 2) → ℝ} (hu : ContDiff ℝ 1 u)
-    (hu2 : MemLp u 2 volume) (hdu2 : MemLp (fderiv ℝ u) 2 volume) : MemLp u 3 volume :=
-  hu2.of_le_of_le (memLp_four_of_memLp_two_fderiv_planar hu hu2 hdu2)
-    (by norm_num) (by norm_num) (by norm_num)
-
-/-- **2D whole-space Gagliardo–Nirenberg $L^6$ inequality**: for $u \in C^1(\mathbb{R}^2) \cap L^2$,
-$\|u\|_{L^6} \le (6 C_{\mathrm{GNS}}^2)^{1/3} \|u\|_{L^2}^{1/3} \|D u\|_{L^2}^{2/3}$. -/
-theorem eLpNorm_six_le_two_mul_fderiv_planar
-    {u : EuclideanSpace ℝ (Fin 2) → ℝ} (hu : ContDiff ℝ 1 u) (hu2 : MemLp u 2 volume) :
-    eLpNorm u 6 volume ≤
-      (6 * (eLpNormLESNormFDerivOneConst
-          (volume : Measure (EuclideanSpace ℝ (Fin 2))) 2 : ℝ≥0∞) ^ (2 : ℕ)) ^ (1 / 3 : ℝ) *
-        eLpNorm u 2 volume ^ (1 / 3 : ℝ) * eLpNorm (fderiv ℝ u) 2 volume ^ (2 / 3 : ℝ) := by
-  set C : ℝ≥0∞ :=
-    (eLpNormLESNormFDerivOneConst (volume : Measure (EuclideanSpace ℝ (Fin 2))) 2 : ℝ≥0∞)
-  have hCpos : 0 < C := ENNReal.coe_pos.mpr
-    (TauCeti.eLpNormLESNormFDerivOneConst_pos _ holderConjugate_finrank_planar)
-  rcases eq_or_ne (eLpNorm (fderiv ℝ u) 2 volume) ⊤ with htop | hfin
-  · by_cases hu0 : eLpNorm u 2 volume = 0
-    · rw [eLpNorm_congr_ae ((eLpNorm_eq_zero_iff (by norm_num : (2 : ℝ≥0∞) ≠ 0)).mp hu0),
-        eLpNorm_zero]; exact bot_le
-    · rw [htop, ENNReal.top_rpow_of_pos (by norm_num : (0 : ℝ) < 2 / 3), ENNReal.mul_top]
-      · exact le_top
-      · exact mul_ne_zero
-          (ENNReal.rpow_pos_of_nonneg
-            (ENNReal.mul_pos (by norm_num) (pow_ne_zero 2 hCpos.ne')) (by norm_num)).ne'
-          (ENNReal.rpow_pos (pos_iff_ne_zero.mpr hu0) hu2.eLpNorm_ne_top).ne'
-  · have hu3 := memLp_three_of_memLp_two_fderiv_planar hu hu2 (lt_top_iff_ne_top.mpr hfin)
-    have hu3_int : Integrable (fun x ↦ u x ^ 3) volume :=
-      (hu3.integrable_norm_pow (by norm_num)).mono' (hu.continuous.pow 3).aestronglyMeasurable
-        (.of_forall fun x ↦ by simp [norm_pow])
-    have h4sq : eLpNorm u 4 volume ^ (2 : ℝ) ≤
-        2 * C * eLpNorm u 2 volume * eLpNorm (fderiv ℝ u) 2 volume :=
-      eLpNorm_four_sq_le_planar hu hu2
-    have hfd := eLpNorm_fderiv_pow_succ_le hu 2
-    have hp2 := eLpNorm_pow_succ_eq u hu.continuous.aestronglyMeasurable 1
-    simp only [Nat.reduceAdd, Nat.reduceMul, Nat.cast_ofNat] at hp2 hfd; rw [hp2] at hfd
-    have hcube : eLpNorm u 6 volume ^ (3 : ℝ) ≤
-        (6 * C ^ (2 : ℕ)) * eLpNorm u 2 volume * eLpNorm (fderiv ℝ u) 2 volume ^ (2 : ℝ) := by
-      have hp3 := eLpNorm_pow_succ_eq u hu.continuous.aestronglyMeasurable 2
-      simp only [Nat.reduceAdd, Nat.reduceMul, Nat.cast_ofNat] at hp3; rw [← hp3]
-      have hgns := TauCeti.eLpNorm_le_eLpNorm_fderiv_one_of_integrable
-        (volume : Measure (EuclideanSpace ℝ (Fin 2))) (hu.pow 3) hu3_int
-        holderConjugate_finrank_planar
-      calc eLpNorm (fun x ↦ u x ^ 3) 2 volume
-          ≤ C * (3 * eLpNorm u 4 volume ^ (2 : ℝ) * eLpNorm (fderiv ℝ u) 2 volume) :=
-            hgns.trans (mul_le_mul_right hfd C)
-        _ ≤ C * (3 * (2 * C * eLpNorm u 2 volume * eLpNorm (fderiv ℝ u) 2 volume) *
-              eLpNorm (fderiv ℝ u) 2 volume) := by gcongr
-        _ = (6 * C ^ (2 : ℕ)) * eLpNorm u 2 volume *
-              (eLpNorm (fderiv ℝ u) 2 volume * eLpNorm (fderiv ℝ u) 2 volume) := by ring
-        _ = (6 * C ^ (2 : ℕ)) * eLpNorm u 2 volume * eLpNorm (fderiv ℝ u) 2 volume ^ (2 : ℝ) := by
-            rw [← sq, ENNReal.rpow_two]
-    have hroot := ENNReal.rpow_le_rpow hcube (by norm_num : (0 : ℝ) ≤ 1 / 3)
-    rwa [← ENNReal.rpow_mul, show (3 : ℝ) * (1 / 3 : ℝ) = 1 by norm_num, ENNReal.rpow_one,
-      ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ENNReal.mul_rpow_of_nonneg _ _ (by norm_num),
-      ← ENNReal.rpow_mul, show (2 : ℝ) * (1 / 3 : ℝ) = 2 / 3 by norm_num] at hroot
-
-/-- `MemLp` consequence of the 2D Gagliardo–Nirenberg $L^6$ inequality:
-$C^1 \cap W^{1,2}(\mathbb{R}^2) \subset L^6(\mathbb{R}^2)$. -/
-theorem memLp_six_of_memLp_two_fderiv_planar
-    {u : EuclideanSpace ℝ (Fin 2) → ℝ} (hu : ContDiff ℝ 1 u)
-    (hu2 : MemLp u 2 volume) (hdu2 : MemLp (fderiv ℝ u) 2 volume) : MemLp u 6 volume :=
-  (eLpNorm_six_le_two_mul_fderiv_planar hu hu2).trans_lt <|
-    ENNReal.mul_lt_top (ENNReal.mul_lt_top
-      (ENNReal.rpow_lt_top_of_nonneg (by norm_num)
-        (ENNReal.mul_ne_top (by norm_num) (ENNReal.pow_ne_top ENNReal.coe_ne_top)))
-      (ENNReal.rpow_lt_top_of_nonneg (by norm_num) hu2.eLpNorm_ne_top))
-      (ENNReal.rpow_lt_top_of_nonneg (by norm_num) hdu2.eLpNorm_ne_top)
-end PlanarLadyzhenskaya
-
-/-! ### Section 4: Witnesses and Sharpness (under standard Lean axioms) -/
+/-! ### Section 3: Witnesses and Sharpness (under standard Lean axioms) -/
 section Witnesses
 
 /-- **Continuous viscosity forces continuity of effective flux and scalar curl**: if
@@ -854,25 +643,6 @@ theorem exists_matCurl2_jump_ne_zero_of_eq_pressure :
   · ext i j; fin_cases i <;> fin_cases j <;> simp; norm_num
   · ext i; fin_cases i <;> simp [Matrix.mulVec, dotProduct]
   · simp [matCurl2_def]
-
-/-- **Active non-vacuity witness for the 2D Ladyzhenskaya / Gagliardo–Nirenberg inequalities**:
-there exists $u \in C^1(\mathbb{R}^2) \cap W^{1,2}(\mathbb{R}^2)$ with strictly positive finite
-$L^4$, $L^6$, and $L^3$ seminorms. -/
-theorem exists_planar_ladyzhenskaya_witness :
-    ∃ u : EuclideanSpace ℝ (Fin 2) → ℝ,
-      ContDiff ℝ 1 u ∧ MemLp u 2 volume ∧ MemLp (fderiv ℝ u) 2 volume ∧
-      0 < eLpNorm u 4 volume ∧ 0 < eLpNorm u 6 volume ∧ 0 < eLpNorm u 3 volume := by
-  let χ : ContDiffBump (0 : EuclideanSpace ℝ (Fin 2)) := ⟨1, 2, one_pos, one_lt_two⟩
-  have hcd : ContDiff ℝ 1 (χ : EuclideanSpace ℝ (Fin 2) → ℝ) := χ.contDiff (n := 1)
-  have hpos : ∀ q : ℝ≥0∞, q ≠ 0 → 0 < eLpNorm (χ : EuclideanSpace ℝ (Fin 2) → ℝ) q volume :=
-    fun q hq ↦ pos_iff_ne_zero.mpr fun h0 ↦
-      (Metric.measure_ball_pos (volume : Measure (EuclideanSpace ℝ (Fin 2)))
-        (0 : EuclideanSpace ℝ (Fin 2)) two_pos).ne'
-        (by rw [← χ.support_eq]; exact ae_iff.mp ((eLpNorm_eq_zero_iff hq).mp h0))
-  exact ⟨χ, hcd, hcd.continuous.memLp_of_hasCompactSupport χ.hasCompactSupport,
-    (hcd.continuous_fderiv one_ne_zero).memLp_of_hasCompactSupport
-      (χ.hasCompactSupport.fderiv (𝕜 := ℝ)),
-    hpos 4 (by norm_num), hpos 6 (by norm_num), hpos 3 (by norm_num)⟩
 end Witnesses
 
 end TauCeti.PDE

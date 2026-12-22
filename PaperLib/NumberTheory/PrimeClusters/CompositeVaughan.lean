@@ -20,6 +20,11 @@ C_{\mathrm{BV}} (\log Z)^6 (Z / D_1 + Z^{5/6} + D_2 \sqrt{Z})$.
 
 - `Chebyshev.exists_sum_composite_primitive_psiTwist_le`: composite-modulus Vaughan mean-value
   bound for primitive `Chebyshev.psiTwist` sums.
+
+## References
+
+* Yong-Gao Chen, Yuchen Ding, *Quantitative results of the Romanov type representation
+  functions*, arXiv:2204.12287 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

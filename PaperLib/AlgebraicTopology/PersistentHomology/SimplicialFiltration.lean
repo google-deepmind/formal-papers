@@ -48,6 +48,11 @@ persistent simplicial homology diagrams over arbitrary preordered parameter sets
   `PreAbstractSimplicialComplex.vertexThresholdDiagram`: face-monotone simplex weights into any
   preorder `P`, sublevel precomplexes, filtration functors, persistent simplicial homology diagrams,
   and single-vertex threshold diagrams.
+
+## References
+
+* Saugata Basu, Nathanael Cox, *Harmonic Persistent Homology*, arXiv:2105.15170 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -100,34 +105,34 @@ abbrev Simplex (K : PreAbstractSimplicialComplex V) (k : ℕ) : Type u :=
 
 /-- Every `k`-simplex `σ : K.Simplex k` is a face of `K`. -/
 lemma Simplex.mem {K : PreAbstractSimplicialComplex V} {k : ℕ} (σ : K.Simplex k) :
-    σ.1 ∈ K := σ.2.1
+    σ.val ∈ K := σ.property.1
 
 /-- Every `k`-simplex `σ : K.Simplex k` has vertex cardinality `k + 1`. -/
 lemma Simplex.card_eq {K : PreAbstractSimplicialComplex V} {k : ℕ} (σ : K.Simplex k) :
-    σ.1.card = k + 1 := σ.2.2
+    σ.val.card = k + 1 := σ.property.2
 
 /-- Functorial inclusion `L.Simplex k → K.Simplex k` induced by a subcomplex inclusion `L ≤ K`. -/
 def Simplex.mapOfLE {L K : PreAbstractSimplicialComplex V} (h : L ≤ K) {k : ℕ}
     (σ : L.Simplex k) : K.Simplex k :=
-  ⟨σ.1, h σ.2.1, σ.2.2⟩
+  ⟨σ.val, h σ.property.1, σ.property.2⟩
 
 /-- Definitional unfolding of `PreAbstractSimplicialComplex.Simplex.mapOfLE`. -/
 lemma Simplex.mapOfLE_def {L K : PreAbstractSimplicialComplex V} (h : L ≤ K) {k : ℕ}
     (σ : L.Simplex k) :
-    Simplex.mapOfLE h σ = ⟨σ.1, h σ.2.1, σ.2.2⟩ := rfl
+    Simplex.mapOfLE h σ = ⟨σ.val, h σ.property.1, σ.property.2⟩ := rfl
 
 /-- Underlying finite vertex set of `Simplex.mapOfLE h σ`. -/
 @[simp, grind =]
 lemma Simplex.coe_mapOfLE {L K : PreAbstractSimplicialComplex V} (h : L ≤ K) {k : ℕ}
     (σ : L.Simplex k) :
-    (Simplex.mapOfLE h σ).1 = σ.1 := rfl
+    (Simplex.mapOfLE h σ).val = σ.val := rfl
 
 /-- For any subcomplex inclusion `h : L ≤ K`, the induced map `Simplex.mapOfLE h` on `k`-simplices
 is injective. -/
 theorem Simplex.mapOfLE_injective {L K : PreAbstractSimplicialComplex V} (h : L ≤ K) {k : ℕ} :
     Function.Injective (Simplex.mapOfLE h (k := k)) := by
   intro σ τ hστ
-  exact Subtype.ext (congrArg (fun x : K.Simplex k ↦ x.1) hστ)
+  exact Subtype.ext (congrArg (fun x : K.Simplex k ↦ x.val) hστ)
 
 /-- `Simplex.mapOfLE` on the reflexive inclusion `le_rfl` is the identity map. -/
 @[simp, grind =]
@@ -143,31 +148,32 @@ lemma Simplex.mapOfLE_refl (K : PreAbstractSimplicialComplex V) {k : ℕ} (σ : 
 /-- Deleting a vertex `v ∈ σ.1` from a `(k + 1)`-simplex `σ : K.Simplex (k + 1)` yields a
 codimension-one face in `K.Simplex k`. -/
 def Simplex.eraseVertex [DecidableEq V] {K : PreAbstractSimplicialComplex V} {k : ℕ}
-    (σ : K.Simplex (k + 1)) {v : V} (hv : v ∈ σ.1) : K.Simplex k :=
-  ⟨σ.1.erase v, by
-    have hcard : (σ.1.erase v).card = k + 1 := by
-      rw [Finset.card_erase_of_mem hv, σ.2.2, Nat.add_sub_cancel]
-    refine ⟨(K.isRelLowerSet_faces σ.2.1).2 (Finset.erase_subset v σ.1) ?_, hcard⟩
+    (σ : K.Simplex (k + 1)) {v : V} (hv : v ∈ σ.val) : K.Simplex k :=
+  ⟨σ.val.erase v, by
+    have hcard : (σ.val.erase v).card = k + 1 := by
+      rw [Finset.card_erase_of_mem hv, σ.property.2, Nat.add_sub_cancel]
+    refine ⟨(K.isRelLowerSet_faces σ.property.1).2 (Finset.erase_subset v σ.val) ?_, hcard⟩
     exact Finset.card_pos.mp (by omega)⟩
 
 /-- Definitional unfolding of `PreAbstractSimplicialComplex.Simplex.eraseVertex`. -/
 lemma Simplex.eraseVertex_def [DecidableEq V] {K : PreAbstractSimplicialComplex V} {k : ℕ}
-    (σ : K.Simplex (k + 1)) {v : V} (hv : v ∈ σ.1) :
-    Simplex.eraseVertex σ hv = ⟨σ.1.erase v, (Simplex.eraseVertex σ hv).2⟩ := rfl
+    (σ : K.Simplex (k + 1)) {v : V} (hv : v ∈ σ.val) :
+    Simplex.eraseVertex σ hv = ⟨σ.val.erase v, (Simplex.eraseVertex σ hv).property⟩ := rfl
 
 /-- Underlying finite vertex set of `Simplex.eraseVertex σ hv`. -/
 @[simp, grind =]
 lemma Simplex.coe_eraseVertex [DecidableEq V] {K : PreAbstractSimplicialComplex V} {k : ℕ}
-    (σ : K.Simplex (k + 1)) {v : V} (hv : v ∈ σ.1) :
-    (Simplex.eraseVertex σ hv).1 = σ.1.erase v := rfl
+    (σ : K.Simplex (k + 1)) {v : V} (hv : v ∈ σ.val) :
+    (Simplex.eraseVertex σ hv).val = σ.val.erase v := rfl
 
 /-- If an abstract simplicial precomplex `K` has finitely many faces, then its type of
 `k`-simplices `K.Simplex k` is finite in every degree `k`. -/
 theorem finite_simplex_of_finite {K : PreAbstractSimplicialComplex V} (hK : K.faces.Finite)
     (k : ℕ) : Finite (K.Simplex k) := by
   have : Finite K.faces := hK.to_subtype
-  refine Finite.of_injective (fun σ : K.Simplex k ↦ (⟨σ.1, σ.2.1⟩ : K.faces)) fun σ τ h ↦ ?_
-  exact Subtype.ext (congrArg (fun x : K.faces ↦ x.1) h)
+  refine Finite.of_injective (fun σ : K.Simplex k ↦ (⟨σ.val,
+    σ.property.1⟩ : K.faces)) fun σ τ h ↦ ?_
+  exact Subtype.ext (congrArg (fun x : K.faces ↦ x.val) h)
 
 /-- Cover nerve precomplex `Nrv(s, U)` of an indexed family `U : ι → Set α` over an active index
 subset `s : Set ι`, whose faces are the nonempty finite subsets `σ` of `s` with nonempty common
@@ -249,14 +255,14 @@ the sum of its codimension-one faces `σ \ {v}` over `v ∈ σ`. -/
 noncomputable def zmodTwoBoundaryCell (K : PreAbstractSimplicialComplex V) {k : ℕ}
     (σ : K.Simplex (k + 1)) : K.ZModTwoChain k := by
   classical
-  exact ∑ v ∈ σ.1.attach, Finsupp.single (Simplex.eraseVertex σ v.2) 1
+  exact ∑ v ∈ σ.val.attach, Finsupp.single (Simplex.eraseVertex σ v.property) 1
 
 /-- Explicit sum presentation of `PreAbstractSimplicialComplex.zmodTwoBoundaryCell` under a
 decidable equality on `V`. -/
 lemma zmodTwoBoundaryCell_def [DecidableEq V] (K : PreAbstractSimplicialComplex V) {k : ℕ}
     (σ : K.Simplex (k + 1)) :
     K.zmodTwoBoundaryCell σ =
-      ∑ v ∈ σ.1.attach, Finsupp.single (Simplex.eraseVertex σ v.2) 1 := by
+      ∑ v ∈ σ.val.attach, Finsupp.single (Simplex.eraseVertex σ v.property) 1 := by
   classical
   rw [zmodTwoBoundaryCell]
   refine Finset.sum_congr rfl fun v _ ↦ ?_
@@ -265,15 +271,15 @@ lemma zmodTwoBoundaryCell_def [DecidableEq V] (K : PreAbstractSimplicialComplex 
 
 /-- Coefficient of a `k`-simplex `τ` in `K.zmodTwoBoundaryCell σ` when `τ.1 ⊆ σ.1` equals `1`. -/
 theorem zmodTwoBoundaryCell_apply_of_subset {K : PreAbstractSimplicialComplex V} {k : ℕ}
-    {σ : K.Simplex (k + 1)} {τ : K.Simplex k} (h : τ.1 ⊆ σ.1) :
+    {σ : K.Simplex (k + 1)} {τ : K.Simplex k} (h : τ.val ⊆ σ.val) :
     K.zmodTwoBoundaryCell σ τ = 1 := by
   classical
-  rw [zmodTwoBoundaryCell_def, Finsupp.finsetSum_apply]
-  have hcard : (σ.1 \ τ.1).card = 1 := by
-    rw [Finset.card_sdiff, Finset.inter_eq_left.mpr h, σ.2.2, τ.2.2]
+  rw [zmodTwoBoundaryCell_def, sum_apply]
+  have hcard : (σ.val \ τ.val).card = 1 := by
+    rw [Finset.card_sdiff, Finset.inter_eq_left.mpr h, σ.property.2, τ.property.2]
     omega
   obtain ⟨v₀, hv₀⟩ := Finset.card_eq_one.mp hcard
-  have hv₀_mem : v₀ ∈ σ.1 \ τ.1 := hv₀ ▸ Finset.mem_singleton_self v₀
+  have hv₀_mem : v₀ ∈ σ.val \ τ.val := hv₀ ▸ Finset.mem_singleton_self v₀
   rcases Finset.mem_sdiff.mp hv₀_mem with ⟨hv₀_σ, hv₀_not_τ⟩
   have hτ_eq : Simplex.eraseVertex σ hv₀_σ = τ := by
     apply Subtype.ext
@@ -290,9 +296,9 @@ theorem zmodTwoBoundaryCell_apply_of_subset {K : PreAbstractSimplicialComplex V}
       intro h_eq
       apply hne
       apply Subtype.ext
-      have hnot : v ∉ τ.1 := by
+      have hnot : v ∉ τ.val := by
         rw [← h_eq, Simplex.coe_eraseVertex]
-        exact Finset.notMem_erase v σ.1
+        exact Finset.notMem_erase v σ.val
       have hv_single : v ∈ ({v₀} : Finset V) := hv₀ ▸ Finset.mem_sdiff.mpr ⟨hv, hnot⟩
       exact Finset.mem_singleton.mp hv_single
     exact Finsupp.single_eq_of_ne (Ne.symm hface_ne)
@@ -301,16 +307,16 @@ theorem zmodTwoBoundaryCell_apply_of_subset {K : PreAbstractSimplicialComplex V}
 
 /-- Coefficient of a `k`-simplex `τ` in `K.zmodTwoBoundaryCell σ` when `¬ τ.1 ⊆ σ.1` equals `0`. -/
 theorem zmodTwoBoundaryCell_apply_of_not_subset {K : PreAbstractSimplicialComplex V} {k : ℕ}
-    {σ : K.Simplex (k + 1)} {τ : K.Simplex k} (h : ¬ τ.1 ⊆ σ.1) :
+    {σ : K.Simplex (k + 1)} {τ : K.Simplex k} (h : ¬ τ.val ⊆ σ.val) :
     K.zmodTwoBoundaryCell σ τ = 0 := by
   classical
-  rw [zmodTwoBoundaryCell_def, Finsupp.finsetSum_apply]
+  rw [zmodTwoBoundaryCell_def, sum_apply]
   refine Finset.sum_eq_zero fun v _ ↦ ?_
-  have hne : Simplex.eraseVertex σ v.2 ≠ τ := by
+  have hne : Simplex.eraseVertex σ v.property ≠ τ := by
     intro h_eq
     apply h
     rw [← h_eq, Simplex.coe_eraseVertex]
-    exact Finset.erase_subset v.1 σ.1
+    exact Finset.erase_subset v.val σ.val
   exact Finsupp.single_eq_of_ne (Ne.symm hne)
 
 /-- Unoriented degree-`k` simplicial boundary map
@@ -338,29 +344,29 @@ theorem zmodTwoBoundary_comp_zmodTwoBoundary (K : PreAbstractSimplicialComplex V
   refine Finsupp.lhom_ext' fun σ ↦ LinearMap.ext_ring ?_
   ext ρ
   simp only [LinearMap.coe_comp, Function.comp_apply, Finsupp.lsingle_apply, LinearMap.zero_apply,
-    Finsupp.coe_zero, Pi.zero_apply, zmodTwoBoundary_single, one_smul]
-  rw [zmodTwoBoundaryCell_def, map_sum, Finsupp.finsetSum_apply]
+    FunLike.coe_zero, Pi.zero_apply, zmodTwoBoundary_single, one_smul]
+  rw [zmodTwoBoundaryCell_def, map_sum, sum_apply]
   simp only [zmodTwoBoundary_single, one_smul]
-  by_cases hsub : ρ.1 ⊆ σ.1
-  · have hsdiff : (σ.1 \ ρ.1).card = 2 := by
-      rw [Finset.card_sdiff, Finset.inter_eq_left.mpr hsub, σ.2.2, ρ.2.2]
+  by_cases hsub : ρ.val ⊆ σ.val
+  · have hsdiff : (σ.val \ ρ.val).card = 2 := by
+      rw [Finset.card_sdiff, Finset.inter_eq_left.mpr hsub, σ.property.2, ρ.property.2]
       omega
     obtain ⟨u, w, huw_ne, huw⟩ := Finset.card_eq_two.mp hsdiff
-    have hu : u ∈ σ.1 \ ρ.1 := huw ▸ Finset.mem_insert_self u {w}
-    have hw : w ∈ σ.1 \ ρ.1 := huw ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self w)
+    have hu : u ∈ σ.val \ ρ.val := huw ▸ Finset.mem_insert_self u {w}
+    have hw : w ∈ σ.val \ ρ.val := huw ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self w)
     rcases Finset.mem_sdiff.mp hu with ⟨huσ, huρ⟩
     rcases Finset.mem_sdiff.mp hw with ⟨hwσ, hwρ⟩
     have hfilter :
-        (∑ v ∈ σ.1.attach, K.zmodTwoBoundaryCell (Simplex.eraseVertex σ v.2) ρ) =
-          ∑ v ∈ σ.1.attach,
-            if ρ.1 ⊆ (Simplex.eraseVertex σ v.2).1 then (1 : ZMod 2) else 0 := by
+        (∑ v ∈ σ.val.attach, K.zmodTwoBoundaryCell (Simplex.eraseVertex σ v.property) ρ) =
+          ∑ v ∈ σ.val.attach,
+            if ρ.val ⊆ (Simplex.eraseVertex σ v.property).val then (1 : ZMod 2) else 0 := by
       refine Finset.sum_congr rfl fun v _ ↦ ?_
-      by_cases hv : ρ.1 ⊆ (Simplex.eraseVertex σ v.2).1
+      by_cases hv : ρ.val ⊆ (Simplex.eraseVertex σ v.property).val
       · rw [ite_eq_left hv, zmodTwoBoundaryCell_apply_of_subset hv]
       · rw [ite_eq_right hv, zmodTwoBoundaryCell_apply_of_not_subset hv]
     rw [hfilter, ← Finset.sum_filter]
     have hset :
-        σ.1.attach.filter (fun v ↦ ρ.1 ⊆ (Simplex.eraseVertex σ v.2).1) =
+        σ.val.attach.filter (fun v ↦ ρ.val ⊆ (Simplex.eraseVertex σ v.property).val) =
           {⟨u, huσ⟩, ⟨w, hwσ⟩} := by
       ext ⟨x, hxσ⟩
       simp only [Finset.mem_filter, Finset.mem_attach, true_and, Simplex.coe_eraseVertex,
@@ -372,13 +378,13 @@ theorem zmodTwoBoundary_comp_zmodTwoBoundary (K : PreAbstractSimplicialComplex V
       · rintro (rfl | rfl)
         · exact huρ
         · exact hwρ
-    have hpair_ne : (⟨u, huσ⟩ : {x // x ∈ σ.1}) ≠ ⟨w, hwσ⟩ :=
+    have hpair_ne : (⟨u, huσ⟩ : {x // x ∈ σ.val}) ≠ ⟨w, hwσ⟩ :=
       fun h ↦ huw_ne (congrArg Subtype.val h)
     rw [hset, Finset.sum_pair hpair_ne]
     decide
   · refine Finset.sum_eq_zero fun v _ ↦ ?_
     refine zmodTwoBoundaryCell_apply_of_not_subset fun hρ ↦ hsub ?_
-    exact hρ.trans (Finset.erase_subset v.1 σ.1)
+    exact hρ.trans (Finset.erase_subset v.val σ.val)
 
 /-- Induced `ZMod 2`-linear map on degree-`k` chains associated to a subcomplex inclusion
 `h : L ≤ K`. -/
@@ -420,9 +426,9 @@ theorem zmodTwoBoundary_comp_zmodTwoChainMap {L K : PreAbstractSimplicialComplex
   simp only [LinearMap.coe_comp, Function.comp_apply, Finsupp.lsingle_apply, zmodTwoChainMap_single,
     zmodTwoBoundary_single, one_smul]
   rw [zmodTwoBoundaryCell_def, zmodTwoBoundaryCell_def, map_sum]
-  change (∑ v ∈ (Simplex.mapOfLE h σ).1.attach,
-      Finsupp.single (Simplex.eraseVertex (Simplex.mapOfLE h σ) v.2) (1 : ZMod 2)) =
-    ∑ v ∈ σ.1.attach, zmodTwoChainMap h k (Finsupp.single (Simplex.eraseVertex σ v.2) 1)
+  change (∑ v ∈ (Simplex.mapOfLE h σ).val.attach,
+      Finsupp.single (Simplex.eraseVertex (Simplex.mapOfLE h σ) v.property) (1 : ZMod 2)) =
+    ∑ v ∈ σ.val.attach, zmodTwoChainMap h k (Finsupp.single (Simplex.eraseVertex σ v.property) 1)
   refine Finset.sum_congr rfl fun v _ ↦ ?_
   rw [zmodTwoChainMap_single]
   rfl
@@ -546,7 +552,7 @@ lemma zmodTwoHomologyFunctor_map {L K : PreAbstractSimplicialComplex V} (k : ℕ
 subsingleton. -/
 theorem subsingleton_zmodTwoHomology_bot (V : Type u) (k : ℕ) :
     Subsingleton ((zmodTwoHomologyFunctor V k).obj ⊥) := by
-  have : IsEmpty ((⊥ : PreAbstractSimplicialComplex V).Simplex k) := ⟨fun σ ↦ σ.2.1⟩
+  have : IsEmpty ((⊥ : PreAbstractSimplicialComplex V).Simplex k) := ⟨fun σ ↦ σ.property.1⟩
   let S := (⊥ : PreAbstractSimplicialComplex V).zmodTwoChainComplex.sc k
   have : Subsingleton S.X₂ := by
     change Subsingleton ((⊥ : PreAbstractSimplicialComplex V).ZModTwoChain k)

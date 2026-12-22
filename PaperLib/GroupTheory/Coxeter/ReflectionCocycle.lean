@@ -60,6 +60,8 @@ results are proved unconditionally under standard Lean axioms (`propext`, `Class
   `ISBN 3-540-42650-7`, Chapter IV, §1.4–1.7.
 * J. E. Humphreys, *Reflection Groups and Coxeter Groups*, Cambridge University Press, 1990,
   `doi:10.1017/cbo9780511623646`, §5.6.
+* Harrison Gimenez, *On the Weak Right Order of a Right-Angled Coxeter System*, arXiv:2606.21104
+  (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -249,7 +251,7 @@ theorem isReflectionGeneratingSet_of_simple_eq {S : Set W} {M : CoxeterMatrix S}
   have hrange : Set.range cs.simple = S := by
     ext x
     simp only [Set.mem_range, hs]
-    exact ⟨fun ⟨s, hx⟩ ↦ hx ▸ s.2, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
+    exact ⟨fun ⟨s, hx⟩ ↦ hx ▸ s.property, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
   exact hrange ▸ cs.isReflectionGeneratingSet_range_simple
 
 /-- If `cs.simple s = s` for all `s : S`, then `reflectionSet S = {t : W | cs.IsReflection t}`. -/
@@ -260,7 +262,7 @@ theorem reflectionSet_eq_of_simple_eq {S : Set W} {M : CoxeterMatrix S}
   change t ∈ reflectionSet S ↔ cs.IsReflection t
   rw [mem_reflectionSet, IsReflection]
   exact ⟨fun ⟨g, r, hr, heq⟩ ↦ ⟨g, ⟨r, hr⟩, by rw [hs]; exact heq.symm⟩,
-    fun ⟨g, s, heq⟩ ↦ ⟨g, s.1, s.2, by rw [← hs]; exact heq.symm⟩⟩
+    fun ⟨g, s, heq⟩ ↦ ⟨g, s.val, s.property, by rw [← hs]; exact heq.symm⟩⟩
 
 /-- If `cs.simple s = s` for all `s : S`, then `cs.leftInversions` is a reflection cocycle for
 `(W, S)`. -/
@@ -293,7 +295,7 @@ section DyerConverse
 variable {W : Type*} [Group W] {S : Set W}
 
 private lemma gen_mul_self (hS : IsReflectionGeneratingSet S) (s : S) : (s : W) * (s : W) = 1 := by
-  simpa [pow_two] using (hS.1 s.1 s.2).2
+  simpa [pow_two] using (hS.1 s.val s.property).2
 
 private lemma gen_inv (hS : IsReflectionGeneratingSet S) (s : S) : (s : W)⁻¹ = (s : W) :=
   inv_eq_of_mul_eq_one_right (gen_mul_self hS s)
@@ -353,20 +355,20 @@ private lemma finite_cocycle (hS : IsReflectionGeneratingSet S) {N : W → Set W
   | nil => simp [hN.map_one]
   | append_singleton ω s ih =>
     rw [List.map_append, List.prod_append, List.map_singleton, List.prod_singleton,
-      hN.map_mul_generator _ s.2]
+      hN.map_mul_generator _ s.property]
     exact (ih.union (Set.finite_singleton _)).subset
       fun _ hx ↦ hx.elim (fun h ↦ Or.inl h.1) (fun h ↦ Or.inr h.1)
 
 private lemma ncard_cocycle_mul_generator (hS : IsReflectionGeneratingSet S) {N : W → Set W}
     (hN : IsReflectionCocycle S N) (w : W) (s : S) :
-    (w * s.1 * w⁻¹ ∈ N w ∧ (N (w * s.1)).ncard + 1 = (N w).ncard) ∨
-      (w * s.1 * w⁻¹ ∉ N w ∧ (N (w * s.1)).ncard = (N w).ncard + 1) := by
-  have hstep := hN.map_mul_generator w s.2
+    (w * s.val * w⁻¹ ∈ N w ∧ (N (w * s.val)).ncard + 1 = (N w).ncard) ∨
+      (w * s.val * w⁻¹ ∉ N w ∧ (N (w * s.val)).ncard = (N w).ncard + 1) := by
+  have hstep := hN.map_mul_generator w s.property
   have hfin := finite_cocycle hS hN w
-  by_cases hmem : w * s.1 * w⁻¹ ∈ N w
+  by_cases hmem : w * s.val * w⁻¹ ∈ N w
   · left
     refine ⟨hmem, ?_⟩
-    have hdiff : symmDiff (N w) {w * s.1 * w⁻¹} = N w \ {w * s.1 * w⁻¹} := by
+    have hdiff : symmDiff (N w) {w * s.val * w⁻¹} = N w \ {w * s.val * w⁻¹} := by
       ext x
       simp only [Set.mem_symmDiff, Set.mem_singleton_iff, Set.mem_sdiff]
       exact ⟨fun h ↦ h.elim id fun ⟨heq, hnot⟩ ↦ absurd (heq ▸ hmem) hnot, Or.inl⟩
@@ -374,7 +376,7 @@ private lemma ncard_cocycle_mul_generator (hS : IsReflectionGeneratingSet S) {N 
     exact Set.ncard_sdiff_singleton_add_one hmem hfin
   · right
     refine ⟨hmem, ?_⟩
-    have hdisj : Disjoint (N w) {w * s.1 * w⁻¹} := Set.disjoint_singleton_right.mpr hmem
+    have hdisj : Disjoint (N w) {w * s.val * w⁻¹} := Set.disjoint_singleton_right.mpr hmem
     rw [hstep, hdisj.symmDiff_eq_sup, Set.union_comm, Set.singleton_union,
       Set.ncard_insert_of_notMem hmem hfin]
 
@@ -397,7 +399,7 @@ private lemma exists_eraseIdx_of_mem_cocycle (hS : IsReflectionGeneratingSet S) 
   | nil => simp [hN.map_one] at ht
   | cons s ω ih =>
     have hs2 := gen_mul_self hS s
-    rw [List.map_cons, List.prod_cons, hN.2.2 s.1, hN.2.1 s.1 s.2, gen_inv hS s] at ht
+    rw [List.map_cons, List.prod_cons, hN.2.2 s.val, hN.2.1 s.val s.property, gen_inv hS s] at ht
     rcases ht with ⟨ht1, -⟩ | ⟨⟨x, hx, rfl⟩, -⟩
     · rw [Set.mem_singleton_iff] at ht1
       subst ht1
@@ -406,9 +408,10 @@ private lemma exists_eraseIdx_of_mem_cocycle (hS : IsReflectionGeneratingSet S) 
       refine ⟨j + 1, Nat.succ_lt_succ hj, ?_⟩
       simp only [List.eraseIdx_cons_succ, List.map_cons, List.prod_cons, heq]
       calc
-        s.1 * (x * (ω.map Subtype.val).prod)
-            = s.1 * x * (s.1 * s.1) * (ω.map Subtype.val).prod := by rw [hs2, mul_one, mul_assoc]
-        _ = (s.1 * x * s.1) * (s.1 * (ω.map Subtype.val).prod) := by group
+        s.val * (x * (ω.map Subtype.val).prod)
+            = s.val * x * (s.val * s.val) * (ω.map Subtype.val).prod := by
+                rw [hs2, mul_one, mul_assoc]
+        _ = (s.val * x * s.val) * (s.val * (ω.map Subtype.val).prod) := by group
 
 private lemma exists_reduced_word_cocycle (hS : IsReflectionGeneratingSet S) {N : W → Set W}
     (hN : IsReflectionCocycle S N) (ω : List S) :

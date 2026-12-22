@@ -44,6 +44,12 @@ covariances under conditional independence:
 - `ProbabilityTheory.CondIndepFun.condExp_mulVec_ae_eq`,
   `ProbabilityTheory.CondIndepFun.condExp_toEuclideanCLM_ae_eq`.
 - `ProbabilityTheory.exists_condIndepFun_condExp_mul_eq_and_ne`.
+
+## References
+
+* Nikhil Nayak, Julia White, Urchade Zaratiana, Kelton Zhang, Henrijs Princis, et al.,
+  *Correcting Stochastic Update Bias in Preconditioned Language Model Optimizers*,
+  arXiv:2605.20756 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

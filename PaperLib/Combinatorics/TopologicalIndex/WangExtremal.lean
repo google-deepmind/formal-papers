@@ -40,6 +40,12 @@ full degree sequence:
 - `SimpleGraph.wang_extremal_edgeDegreeSum_of_neg`,
   `SimpleGraph.IsStrictCrossingKernel.wang_extremal_edgeDegreeSum_of_neg`
 - `SimpleGraph.wangWitnessTreeEight`, `SimpleGraph.wang_witness_strict_sandwich`
+
+## References
+
+* Ivan Damnjanović, Marko Milošević, Dragan Stevanović, *A note on extremal Sombor indices of
+  trees with a given degree sequence*, arXiv:2211.11920 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

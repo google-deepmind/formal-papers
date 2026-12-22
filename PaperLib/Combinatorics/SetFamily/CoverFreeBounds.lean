@@ -39,6 +39,11 @@ $t(n, w, r)$ (`Finset.coverFreeLength n w r`):
 - `PaperLib.Finset.not_coverFreeLength_two_two_le_choose_two`,
   `PaperLib.Finset.coverFreeLength_three_two_one`,
   `PaperLib.Finset.coverFreeLength_three_one_two`.
+
+## References
+
+* Lukas Michel, Alex Scott, *Lower bounds for graph reconstruction with maximal independent set
+  queries*, arXiv:2404.03472 (2024) (source licensed under CC BY 4.0).
 -/
 
 open Finset
@@ -69,8 +74,8 @@ private lemma sum_Iic_choose_le {d N : ℕ} (hd : 1 ≤ d) (hdN : d ≤ N) :
           rw [add_pow]; exact sum_congr rfl fun _ _ ↦ by rw [one_pow, mul_one, mul_comm]
     _ ≤ (Real.exp x) ^ N := pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp x) N
     _ = Real.exp 1 ^ d := by
-          rw [← Real.exp_nat_mul, show (N : ℝ) * x = d by simp only [x]; field_simp,
-            ← Real.exp_nat_mul, mul_one]
+          rw [← Real.exp_natCast_mul, show (N : ℝ) * x = d by simp only [x]; field_simp,
+            ← Real.exp_natCast_mul, mul_one]
   exact ((le_div_iff₀' (pow_pos hx_pos d)).mpr h1).trans_eq
     (by rw [← div_pow]; congr 1; simp only [x]; field_simp)
 
@@ -88,7 +93,7 @@ private lemma exists_chunk_cover {α : Type*} [DecidableEq α] :
     · subst hEmpty; exact ⟨∅, Nat.zero_le _, rfl, fun _ hC ↦ absurd hC (Finset.notMem_empty _)⟩
     · by_cases hFk : F.card ≤ k
       · exact ⟨{F}, by simp, by simp, fun C hC ↦ (Finset.mem_singleton.mp hC) ▸
-          ⟨Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hEmpty), hFk⟩⟩
+          ⟨Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hEmpty), hFk⟩⟩
       · obtain ⟨C, hCF, hCcard⟩ := Finset.exists_subset_card_eq (by omega : k ≤ F.card)
         have hmul : (r' + 1) * k = r' * k + k := by ring
         obtain ⟨P', hP'c, hP'u, hP'm⟩ :=
@@ -107,7 +112,7 @@ private lemma card_le_sum_Icc_choose_of_forall_card_le {t r₀ k : ℕ}
     · obtain ⟨P, hPc, hPu, hPm⟩ := exists_chunk_cover r₀ hk (hcard G hG)
       have hcov : ∃ C ∈ P, ∀ H ∈ 𝒢.erase G, ¬ C ⊆ H := by
         by_contra! hall; choose H hHmem hCH using hall
-        let ℬ : Finset (Finset (Fin t)) := P.attach.image fun C ↦ H C.1 C.2
+        let ℬ : Finset (Finset (Fin t)) := P.attach.image fun C ↦ H C.val C.property
         obtain ⟨x, hxG, hxB⟩ := (isGenCoverFree_def 1 r₀ 𝒢).mp h𝒢 {G}
           (fun A hA ↦ (Finset.mem_singleton.mp hA) ▸ hG) (Finset.card_singleton G) ℬ
           (fun B hB ↦ by
@@ -441,7 +446,7 @@ public theorem coverFreeLength_two_le_choose_two (n r : ℕ) (hn : n ≠ 2) :
     let E : Finset (Finset (Fin n)) := (Finset.univ : Finset (Fin n)).powersetCard 2
     have hE_card : E.card = n.choose 2 := by
       rw [Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]
-    let inc : Fin n → Finset E := fun i ↦ Finset.univ.filter fun e : E ↦ i ∈ e.1
+    let inc : Fin n → Finset E := fun i ↦ Finset.univ.filter fun e : E ↦ i ∈ e.val
     have hinc_inj : Function.Injective inc := by
       intro i j hij; by_contra hne
       obtain ⟨k, _, hk⟩ := Finset.exists_mem_notMem_of_card_lt_card
@@ -666,7 +671,7 @@ public theorem coverFreeLength_le_prob {n w r : ℕ} (hw : 1 ≤ w) (hr : 1 ≤ 
         linarith [Real.add_one_le_exp (-(p ^ w * q ^ r))]
       calc (1 - p ^ w * q ^ r) ^ t ≤ (Real.exp (-(p ^ w * q ^ r))) ^ t :=
             pow_le_pow_left₀ h1_sub hexp1 t
-        _ = Real.exp (-((t : ℝ) * (p ^ w * q ^ r))) := by rw [← Real.exp_nat_mul]; congr 1; ring
+        _ = Real.exp (-((t : ℝ) * (p ^ w * q ^ r))) := by rw [← Real.exp_natCast_mul]; congr 1; ring
     have hn_choose_le : pairs.card ≤ n ^ (w + r) := by
       rw [hpairs_card, pow_add]; exact Nat.mul_le_mul (Nat.choose_le_pow n w)
         ((Nat.choose_le_pow (n - w) r).trans (Nat.pow_le_pow_left (Nat.sub_le n w) r))
@@ -683,7 +688,7 @@ public theorem coverFreeLength_le_prob {n w r : ℕ} (hw : 1 ≤ w) (hr : 1 ≤ 
     have hnpow_eq : ((n : ℝ) ^ (w + r)) = Real.exp ((w + r : ℝ) * Real.log n) := by
       calc ((n : ℝ) ^ (w + r)) = (Real.exp (Real.log n)) ^ (w + r) := by
             rw [Real.exp_log (Nat.cast_pos.mpr (by omega))]
-        _ = Real.exp (((w + r : ℕ) : ℝ) * Real.log n) := (Real.exp_nat_mul _ _).symm
+        _ = Real.exp (((w + r : ℕ) : ℝ) * Real.log n) := (Real.exp_natCast_mul _ _).symm
         _ = Real.exp ((w + r : ℝ) * Real.log n) := by push_cast; ring
     calc (pairs.card : ℝ) * (1 - p ^ w * q ^ r) ^ t
         ≤ ((n : ℝ) ^ (w + r)) * Real.exp (-((t : ℝ) * (p ^ w * q ^ r))) :=
@@ -757,7 +762,7 @@ public theorem coverFreeLength_two_le {n r : ℕ} (hn : 2 ≤ n) (hr : 1 ≤ r) 
         rw [show (2 + (r : ℝ)) / (r : ℝ) = 2 / (r : ℝ) + 1 by field_simp]
         have h1 := pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp (2 / (r : ℝ))) r
         have h2 : (Real.exp (2 / (r : ℝ))) ^ r = Real.exp 2 := by
-          rw [← Real.exp_nat_mul]; congr 1; field_simp
+          rw [← Real.exp_natCast_mul]; congr 1; field_simp
         have h3 : Real.exp 2 ≤ 9 := by
           rw [show (2 : ℝ) = 1 + 1 by norm_num, Real.exp_add]
           nlinarith [Real.exp_one_lt_three, Real.exp_pos 1]
@@ -869,7 +874,7 @@ public theorem coverFreeLength_three_one_two : coverFreeLength 3 1 2 = 3 := by
         (fun _ hb ↦ absurd hb (Finset.notMem_empty _)) (Nat.zero_le 2)
       exact Finset.notMem_empty x (hx ∅ (Finset.mem_singleton_self ∅))
     have hm : ∀ S : Finset (Fin 2), S.Nonempty → S ∈ ℱ := fun S hS ↦
-      hℱ_eq ▸ Finset.mem_erase.mpr ⟨Finset.nonempty_iff_ne_empty.mp hS, Finset.mem_univ _⟩
+      hℱ_eq ▸ Finset.mem_erase.mpr ⟨Finset.ne_empty_iff_nonempty.mpr hS, Finset.mem_univ _⟩
     obtain ⟨x, hx2, hx01⟩ := (isGenCoverFree_def 1 2 ℱ).mp hcf {{0, 1}}
       (fun A hA ↦ (Finset.mem_singleton.mp hA) ▸ hm {0, 1} (by decide))
       (Finset.card_singleton _) {{0}, {1}}

@@ -39,6 +39,11 @@ over finite fields $F$ of prime order $|F| = p$ in which $-1$ is not a square ($
   table and general prime-order extension theorems for $r > 188 / 53$.
 * `FiniteFieldRestriction.exists_paraboloidExt_zmod3_seventyone_twentieths`: nontrivial `ZMod 3`
   witness at $r = 71 / 20$.
+
+## References
+
+* Doowon Koh, *Restriction estimates for the flat disks over finite fields*, arXiv:2208.07784
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

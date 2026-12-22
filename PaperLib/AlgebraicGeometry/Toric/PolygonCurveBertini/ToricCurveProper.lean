@@ -123,7 +123,7 @@ noncomputable def botChartQuotEquiv
     chartQuotRing Φ f ⟨⊥, hbot_mem⟩ ≃ₐ[ℂ]
       (AddMonoidAlgebra ℂ (Fin 2 → ℤ) ⧸ Ideal.span {f}) := by
   let σbot : Φ.cones := ⟨⊥, hbot_mem⟩
-  have hface_id : faceToLaurentAlgHom Φ.lattice (Φ.isToricCone σbot.2).salient.bot_isFaceOf =
+  have hface_id : faceToLaurentAlgHom Φ.lattice (Φ.isToricCone σbot.property).salient.bot_isFaceOf =
       (laurentToBotCoordRing Φ.lattice).symm.toAlgHom := by
     apply AlgHom.ext
     intro x
@@ -144,8 +144,7 @@ noncomputable def botChartQuotEquiv
   refine (Ideal.quotientEquivAlgOfEq ℂ (by
     rw [hface_id]
     ext x
-    simp only [Ideal.mem_comap, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-      AlgEquiv.coe_toAlgHom])).trans
+    rfl)).trans
     (Ideal.quotientEquivAlg _ _ (laurentToBotCoordRing Φ.lattice).symm
       (Ideal.map_comap_of_surjective _ (laurentToBotCoordRing Φ.lattice).symm.surjective _).symm)
 
@@ -178,7 +177,7 @@ private lemma exists_mem_dualSemigroup_apply_lt_zero {N : Type} {V : Type*}
     have hmem : (x none : ℝ) • i n₀ ∈ PointedCone.hull ℝ (i '' (s : Set N)) := by
       rw [heq]
       exact Submodule.sum_mem _ fun a _ ↦ PointedCone.smul_mem _ (Nat.cast_nonneg _)
-        (PointedCone.subset_hull (Set.mem_image_of_mem i a.2))
+        (PointedCone.subset_hull (Set.mem_image_of_mem i a.property))
     exact hn₀ ((PointedCone.smul_mem_iff _ hp).mp hmem)
   refine ⟨μ, (mem_dualSemigroup_hull_image hi s μ).mpr hμs, ?_⟩
   have hp : 0 < -μ n₀ := by simpa [hx0] using hpos none
@@ -187,39 +186,39 @@ private lemma exists_mem_dualSemigroup_apply_lt_zero {N : Type} {V : Type*}
 private lemma exists_cone_of_isComplete_forall_combination_mem
     {N : Type} {V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V] {i : N →+ V}
     {Φ : Fan i} (hΦ : Φ.IsComplete) (ρ : Φ.cones)
-    [Fintype {σ : Φ.cones // ρ.1 ≤ σ.1}]
-    (P : ∀ σ : Φ.cones, ρ.1 ≤ σ.1 → dualSemigroup Φ.lattice σ.1 → Prop)
-    (hP_perp : ∀ (σ : Φ.cones) (hρσ : ρ.1 ≤ σ.1)
-      (m : dualSemigroup Φ.lattice σ.1), ¬ P σ hρσ m →
-        (m : N →+ ℤ) ∈ conePerpSubgroup Φ.lattice ρ.1)
-    (hP_no_comb : ∀ (mS : ∀ s : {σ : Φ.cones // ρ.1 ≤ σ.1},
-        dualSemigroup Φ.lattice s.1.1),
-      (∀ s, ¬ P s.1 s.2 (mS s)) →
-      ∀ c : {σ : Φ.cones // ρ.1 ≤ σ.1} → ℕ,
+    [Fintype {σ : Φ.cones // ρ.val ≤ σ.val}]
+    (P : ∀ σ : Φ.cones, ρ.val ≤ σ.val → dualSemigroup Φ.lattice σ.val → Prop)
+    (hP_perp : ∀ (σ : Φ.cones) (hρσ : ρ.val ≤ σ.val)
+      (m : dualSemigroup Φ.lattice σ.val), ¬ P σ hρσ m →
+        (m : N →+ ℤ) ∈ conePerpSubgroup Φ.lattice ρ.val)
+    (hP_no_comb : ∀ (mS : ∀ s : {σ : Φ.cones // ρ.val ≤ σ.val},
+        dualSemigroup Φ.lattice s.val.val),
+      (∀ s, ¬ P s.val s.property (mS s)) →
+      ∀ c : {σ : Φ.cones // ρ.val ≤ σ.val} → ℕ,
         ∑ s, c s • (mS s : N →+ ℤ) = 0 → c = 0) :
-    ∃ (σ : Φ.cones) (hρσ : ρ.1 ≤ σ.1),
-      ∀ m : dualSemigroup Φ.lattice σ.1, P σ hρσ m := by
+    ∃ (σ : Φ.cones) (hρσ : ρ.val ≤ σ.val),
+      ∀ m : dualSemigroup Φ.lattice σ.val, P σ hρσ m := by
   classical
   by_contra! hbad
-  let S := {σ : Φ.cones // ρ.1 ≤ σ.1}
-  choose mS hmS using fun s : S ↦ hbad s.1 s.2
-  have hm_perp : ∀ s : S, (mS s : N →+ ℤ) ∈ conePerpSubgroup Φ.lattice ρ.1 :=
-    fun s ↦ hP_perp s.1 s.2 (mS s) (hmS s)
-  obtain ⟨sρ, hsρ⟩ := isLatticeRational_iff.mp (Φ.isToricCone ρ.2).rational
+  let S := {σ : Φ.cones // ρ.val ≤ σ.val}
+  choose mS hmS using fun s : S ↦ hbad s.val s.property
+  have hm_perp : ∀ s : S, (mS s : N →+ ℤ) ∈ conePerpSubgroup Φ.lattice ρ.val :=
+    fun s ↦ hP_perp s.val s.property (mS s) (hmS s)
+  obtain ⟨sρ, hsρ⟩ := isLatticeRational_iff.mp (Φ.isToricCone ρ.property).rational
   let n₀ : N := ∑ a ∈ sρ, a
-  have hn₀_mem : i n₀ ∈ ρ.1 := by
+  have hn₀_mem : i n₀ ∈ ρ.val := by
     rw [hsρ]; change i (∑ a ∈ sρ, a) ∈ PointedCone.hull ℝ (i '' (sρ : Set N)); rw [map_sum]
     exact Submodule.sum_mem _ fun a ha ↦ PointedCone.subset_hull (Set.mem_image_of_mem i ha)
-  have hn₀_le : ∀ σ' : Φ.cones, i n₀ ∈ σ'.1 → ρ.1 ≤ σ'.1 := by
+  have hn₀_le : ∀ σ' : Φ.cones, i n₀ ∈ σ'.val → ρ.val ≤ σ'.val := by
     intro σ' hn₀'
-    have hface : (ρ.1 ⊓ σ'.1).IsFaceOf ρ.1 := Φ.inf_isFaceOf_left ρ.2 σ'.2
-    have hsum_mem : ∑ a : sρ, (1 : ℝ) • i (a : N) ∈ ρ.1 ⊓ σ'.1 := by
+    have hface : (ρ.val ⊓ σ'.val).IsFaceOf ρ.val := Φ.inf_isFaceOf_left ρ.property σ'.property
+    have hsum_mem : ∑ a : sρ, (1 : ℝ) • i (a : N) ∈ ρ.val ⊓ σ'.val := by
       have heq : ∑ a : sρ, (1 : ℝ) • i (a : N) = i n₀ := by
         simpa [n₀, map_sum] using Finset.sum_attach sρ fun a ↦ i a
       exact heq ▸ ⟨hn₀_mem, hn₀'⟩
     rw [hsρ, PointedCone.hull, Submodule.span_le]; rintro _ ⟨a, ha, rfl⟩
     exact (hface.mem_of_sum_smul_mem
-      (fun b : sρ ↦ hsρ ▸ PointedCone.subset_hull (Set.mem_image_of_mem i b.2))
+      (fun b : sρ ↦ hsρ ▸ PointedCone.subset_hull (Set.mem_image_of_mem i b.property))
       (fun _ ↦ zero_le_one) hsum_mem ⟨a, ha⟩ zero_lt_one).2
   have := Φ.lattice.free
   have := Φ.lattice.finite
@@ -266,14 +265,14 @@ private lemma exists_cone_of_isComplete_forall_combination_mem
       refine Finset.sum_congr rfl fun b _ ↦ ?_
       rw [map_zsmul, smul_eq_mul]
     omega
-  let Bad := {σ' : Φ.cones // ¬ ρ.1 ≤ σ'.1}
+  let Bad := {σ' : Φ.cones // ¬ ρ.val ≤ σ'.val}
   have : Fintype Bad := Fintype.ofFinite Bad
   choose μB hμB_mem hμB_neg using fun b : Bad ↦
-    exists_mem_dualSemigroup_apply_lt_zero Φ.lattice (Φ.isToricCone b.1.2).rational
-      (fun hn ↦ b.2 (hn₀_le b.1 hn))
+    exists_mem_dualSemigroup_apply_lt_zero Φ.lattice (Φ.isToricCone b.val.property).rational
+      (fun hn ↦ b.property (hn₀_le b.val hn))
   let M : ℕ := ∑ b : Bad, ((μB b z).natAbs + 1)
   obtain ⟨σ, hσ_mem, hp_σ⟩ := Φ.isComplete_iff.1 hΦ (i (M • n₀ + z))
-  have hρσ : ρ.1 ≤ σ := by
+  have hρσ : ρ.val ≤ σ := by
     by_contra hnot
     let b : Bad := ⟨⟨σ, hσ_mem⟩, hnot⟩
     have hle_M : (μB b z).natAbs + 1 ≤ M :=
@@ -289,7 +288,7 @@ private lemma exists_cone_of_isComplete_forall_combination_mem
       have : (0 : ℤ) ≤ M := Nat.cast_nonneg M; nlinarith
     omega
   let s₀ : S := ⟨⟨σ, hσ_mem⟩, hρσ⟩
-  have hval_nonneg := (mem_dualSemigroup Φ.lattice (mS s₀ : N →+ ℤ)).mp (mS s₀).2 hp_σ
+  have hval_nonneg := (mem_dualSemigroup Φ.lattice (mS s₀ : N →+ ℤ)).mp (mS s₀).property hp_σ
   rw [Φ.lattice.realCharacter_apply] at hval_nonneg
   have hint_nonneg : 0 ≤ (mS s₀ : N →+ ℤ) (M • n₀ + z) := by exact_mod_cast hval_nonneg
   have hm_n0 : (mS s₀ : N →+ ℤ) n₀ = 0 := by
@@ -309,38 +308,38 @@ theorem exists_cone_monoidAlgebra_factor_valuationRing
     [Algebra k R] [Algebra k K]
     {N : Type} {V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V] {i : N →+ V}
     {Φ : Fan i} (hΦ : Φ.IsComplete) (ρ : Φ.cones)
-    (φK : MonoidAlgebra k (Multiplicative (dualSemigroup Φ.lattice ρ.1)) →ₐ[k] K)
-    (hφK_perp : ∀ m : dualSemigroup Φ.lattice ρ.1,
+    (φK : MonoidAlgebra k (Multiplicative (dualSemigroup Φ.lattice ρ.val)) →ₐ[k] K)
+    (hφK_perp : ∀ m : dualSemigroup Φ.lattice ρ.val,
       φK (MonoidAlgebra.single (ofAdd m) 1) ≠ 0 →
-        (m : N →+ ℤ) ∈ conePerpSubgroup Φ.lattice ρ.1) :
-    ∃ (σ : Φ.cones) (hρσ : ρ.1 ≤ σ.1)
-      (ψR : MonoidAlgebra k (Multiplicative (dualSemigroup Φ.lattice σ.1)) →ₐ[k] R),
-      ∀ m : dualSemigroup Φ.lattice σ.1,
+        (m : N →+ ℤ) ∈ conePerpSubgroup Φ.lattice ρ.val) :
+    ∃ (σ : Φ.cones) (hρσ : ρ.val ≤ σ.val)
+      (ψR : MonoidAlgebra k (Multiplicative (dualSemigroup Φ.lattice σ.val)) →ₐ[k] R),
+      ∀ m : dualSemigroup Φ.lattice σ.val,
         algebraMap R K (ψR (MonoidAlgebra.single (ofAdd m) 1)) =
           φK (MonoidAlgebra.single (ofAdd ⟨(m : N →+ ℤ),
-            dualSemigroup_anti Φ.lattice hρσ m.2⟩) 1) := by
+            dualSemigroup_anti Φ.lattice hρσ m.property⟩) 1) := by
   classical
   let _ : Fintype Φ.cones := Fintype.ofFinite Φ.cones
-  let P : ∀ σ : Φ.cones, ρ.1 ≤ σ.1 → dualSemigroup Φ.lattice σ.1 → Prop :=
+  let P : ∀ σ : Φ.cones, ρ.val ≤ σ.val → dualSemigroup Φ.lattice σ.val → Prop :=
     fun σ hρσ m ↦
       φK (MonoidAlgebra.single (ofAdd ⟨(m : N →+ ℤ),
-        dualSemigroup_anti Φ.lattice hρσ m.2⟩) 1) ∈ Set.range (algebraMap R K)
-  have hP_perp : ∀ (σ : Φ.cones) (hρσ : ρ.1 ≤ σ.1)
-      (m : dualSemigroup Φ.lattice σ.1), ¬ P σ hρσ m →
-        (m : N →+ ℤ) ∈ conePerpSubgroup Φ.lattice ρ.1 :=
-    fun σ hρσ m hnot ↦ hφK_perp ⟨(m : N →+ ℤ), dualSemigroup_anti Φ.lattice hρσ m.2⟩
+        dualSemigroup_anti Φ.lattice hρσ m.property⟩) 1) ∈ Set.range (algebraMap R K)
+  have hP_perp : ∀ (σ : Φ.cones) (hρσ : ρ.val ≤ σ.val)
+      (m : dualSemigroup Φ.lattice σ.val), ¬ P σ hρσ m →
+        (m : N →+ ℤ) ∈ conePerpSubgroup Φ.lattice ρ.val :=
+    fun σ hρσ m hnot ↦ hφK_perp ⟨(m : N →+ ℤ), dualSemigroup_anti Φ.lattice hρσ m.property⟩
       fun h0 ↦ hnot ⟨0, by simp [h0]⟩
-  let Idx := {σ : Φ.cones // ρ.1 ≤ σ.1}
+  let Idx := {σ : Φ.cones // ρ.val ≤ σ.val}
   let _ : Fintype Idx := Fintype.ofFinite Idx
-  have hP_no_comb : ∀ (mS : ∀ s : Idx, dualSemigroup Φ.lattice s.1.1),
-      (∀ s, ¬ P s.1 s.2 (mS s)) →
+  have hP_no_comb : ∀ (mS : ∀ s : Idx, dualSemigroup Φ.lattice s.val.val),
+      (∀ s, ¬ P s.val s.property (mS s)) →
       ∀ c : Idx → ℕ, ∑ s, c s • (mS s : N →+ ℤ) = 0 → c = 0 := by
     intro mS hmS c hcomb; by_contra hc_ne
     have hex : ∃ s₀ : Idx, 0 < c s₀ := by
       by_contra! hall; exact hc_ne (funext fun s ↦ Nat.eq_zero_of_le_zero (hall s))
     obtain ⟨s₀, hs₀⟩ := hex
     let u : Idx → K := fun s ↦ φK (MonoidAlgebra.single (ofAdd ⟨(mS s : N →+ ℤ),
-      dualSemigroup_anti Φ.lattice s.2 (mS s).2⟩) 1)
+      dualSemigroup_anti Φ.lattice s.property (mS s).property⟩) 1)
     have hu_notMem : ∀ s : Idx, u s ∉ Set.range (algebraMap R K) := hmS
     have hu_inv_mem : ∀ s : Idx, ∃ r : R, algebraMap R K r = (u s)⁻¹ ∧ ¬ IsUnit r := by
       intro s
@@ -365,27 +364,29 @@ theorem exists_cone_monoidAlgebra_factor_valuationRing
     have hprod_u : ∏ s : Idx, u s ^ c s = 1 := by
       have hsingle_prod : (∏ s : Idx,
           (MonoidAlgebra.single (ofAdd (⟨(mS s : N →+ ℤ),
-            dualSemigroup_anti Φ.lattice s.2 (mS s).2⟩ : dualSemigroup Φ.lattice ρ.1))
+            dualSemigroup_anti Φ.lattice s.property
+                (mS s).property⟩ : dualSemigroup Φ.lattice ρ.val))
               (1 : k)) ^ c s) = 1 := by
         have hpow : ∀ s : Idx,
             (MonoidAlgebra.single (ofAdd (⟨(mS s : N →+ ℤ),
-              dualSemigroup_anti Φ.lattice s.2 (mS s).2⟩ : dualSemigroup Φ.lattice ρ.1))
+              dualSemigroup_anti Φ.lattice s.property
+                  (mS s).property⟩ : dualSemigroup Φ.lattice ρ.val))
                 (1 : k)) ^ c s =
             MonoidAlgebra.single (ofAdd (c s • (⟨(mS s : N →+ ℤ),
-              dualSemigroup_anti Φ.lattice s.2 (mS s).2⟩ :
-                dualSemigroup Φ.lattice ρ.1))) 1 :=
+              dualSemigroup_anti Φ.lattice s.property (mS s).property⟩ :
+                dualSemigroup Φ.lattice ρ.val))) 1 :=
           fun s ↦ by rw [MonoidAlgebra.single_pow, one_pow, ofAdd_nsmul]
         simp_rw [hpow, MonoidAlgebra.prod_single, Finset.prod_const_one, ← ofAdd_sum]
         have hsum0 : (∑ s : Idx, c s • (⟨(mS s : N →+ ℤ),
-            dualSemigroup_anti Φ.lattice s.2 (mS s).2⟩ :
-              dualSemigroup Φ.lattice ρ.1)) = 0 := by
+            dualSemigroup_anti Φ.lattice s.property (mS s).property⟩ :
+              dualSemigroup Φ.lattice ρ.val)) = 0 := by
           apply Subtype.ext
           simpa using hcomb
         rw [hsum0, ofAdd_zero]
         rfl
       have hmp := map_prod φK (fun s : Idx ↦
         (MonoidAlgebra.single (ofAdd (⟨(mS s : N →+ ℤ),
-          dualSemigroup_anti Φ.lattice s.2 (mS s).2⟩ : dualSemigroup Φ.lattice ρ.1))
+          dualSemigroup_anti Φ.lattice s.property (mS s).property⟩ : dualSemigroup Φ.lattice ρ.val))
             (1 : k)) ^ c s) Finset.univ
       simpa only [map_pow, hsingle_prod, map_one] using hmp.symm
     have hu_ne : ∀ s : Idx, u s ≠ 0 := fun s h0 ↦ hu_notMem s ⟨0, by simp [h0]⟩
@@ -405,24 +406,25 @@ theorem exists_cone_monoidAlgebra_factor_valuationRing
   obtain ⟨σ, hρσ, hσ_memR⟩ :=
     exists_cone_of_isComplete_forall_combination_mem hΦ ρ P hP_perp hP_no_comb
   have hinj : Function.Injective (algebraMap R K) := FaithfulSMul.algebraMap_injective R K
-  choose gFun hgFun using fun m : dualSemigroup Φ.lattice σ.1 ↦
+  choose gFun hgFun using fun m : dualSemigroup Φ.lattice σ.val ↦
     (hσ_memR m : ∃ r : R, algebraMap R K r =
-      φK (MonoidAlgebra.single (ofAdd ⟨(m : N →+ ℤ), dualSemigroup_anti Φ.lattice hρσ m.2⟩) 1))
-  let gMon : Multiplicative (dualSemigroup Φ.lattice σ.1) →* R :=
+      φK (MonoidAlgebra.single
+          (ofAdd ⟨(m : N →+ ℤ), dualSemigroup_anti Φ.lattice hρσ m.property⟩) 1))
+  let gMon : Multiplicative (dualSemigroup Φ.lattice σ.val) →* R :=
     { toFun u := gFun (toAdd u)
       map_one' := hinj <| by
         rw [hgFun (toAdd 1), toAdd_one]
-        have h1 : (MonoidAlgebra.single (ofAdd (0 : dualSemigroup Φ.lattice ρ.1)) (1 : k) :
-            MonoidAlgebra k (Multiplicative (dualSemigroup Φ.lattice ρ.1))) = 1 := rfl
-        rw [show (⟨((0 : dualSemigroup Φ.lattice σ.1) : N →+ ℤ),
-            dualSemigroup_anti Φ.lattice hρσ (0 : dualSemigroup Φ.lattice σ.1).2⟩ :
-            dualSemigroup Φ.lattice ρ.1) = 0 from rfl, h1, map_one, map_one]
+        have h1 : (MonoidAlgebra.single (ofAdd (0 : dualSemigroup Φ.lattice ρ.val)) (1 : k) :
+            MonoidAlgebra k (Multiplicative (dualSemigroup Φ.lattice ρ.val))) = 1 := rfl
+        rw [show (⟨((0 : dualSemigroup Φ.lattice σ.val) : N →+ ℤ),
+            dualSemigroup_anti Φ.lattice hρσ (0 : dualSemigroup Φ.lattice σ.val).property⟩ :
+            dualSemigroup Φ.lattice ρ.val) = 0 from rfl, h1, map_one, map_one]
       map_mul' u v := hinj <| by
         rw [(algebraMap R K).map_mul, toAdd_mul, hgFun (toAdd u + toAdd v), hgFun (toAdd u),
           hgFun (toAdd v), ← map_mul φK, MonoidAlgebra.single_mul_single, one_mul, ← ofAdd_add]
         congr 3 }
-  let ψR : MonoidAlgebra k (Multiplicative (dualSemigroup Φ.lattice σ.1)) →ₐ[k] R :=
-    MonoidAlgebra.lift k R (Multiplicative (dualSemigroup Φ.lattice σ.1)) gMon
+  let ψR : MonoidAlgebra k (Multiplicative (dualSemigroup Φ.lattice σ.val)) →ₐ[k] R :=
+    MonoidAlgebra.lift k R (Multiplicative (dualSemigroup Φ.lattice σ.val)) gMon
   refine ⟨σ, hρσ, ψR, fun m ↦ ?_⟩
   simp only [ψR, MonoidAlgebra.lift_single, one_smul, gMon, MonoidHom.coe_mk, OneHom.coe_mk,
     toAdd_ofAdd]
@@ -484,17 +486,17 @@ theorem valuativeCriterion_existence_completeFan
       ← Spec.map_comp, ← Spec.map_comp] at h1
     exact congrArg (fun φ : CommRingCat.of ℂ ⟶ CommRingCat.of S.K ↦ φ.hom z)
       (Spec.map_injective h1)
-  let φK : affineCoordinateRing Φ.lattice ρ.1 →ₐ[ℂ] S.K :=
+  let φK : affineCoordinateRing Φ.lattice ρ.val →ₐ[ℂ] S.K :=
     { toRingHom := φK_cat.hom, commutes' := hφK_alg }
-  have hφK_perp : ∀ m : dualSemigroup Φ.lattice ρ.1,
+  have hφK_perp : ∀ m : dualSemigroup Φ.lattice ρ.val,
       φK (MonoidAlgebra.single (ofAdd m) 1) ≠ 0 →
-        (m : N →+ ℤ) ∈ conePerpSubgroup Φ.lattice ρ.1 := by
+        (m : N →+ ℤ) ∈ conePerpSubgroup Φ.lattice ρ.val := by
     intro m hm_ne
-    have hface_m := PointedCone.isFaceOf_inf_ker ((mem_dualSemigroup Φ.lattice m).mp m.2)
-    let ρ' : Φ.cones := ⟨_, Φ.mem_of_isFaceOf ρ.2 hface_m⟩
+    have hface_m := PointedCone.isFaceOf_inf_ker ((mem_dualSemigroup Φ.lattice m).mp m.property)
+    let ρ' : Φ.cones := ⟨_, Φ.mem_of_isFaceOf ρ.property hface_m⟩
     have hpt_basic : (Spec.map φK_cat) ptK ∈
         Set.range (faceAffineToricSchemeMap Φ.lattice hface_m) := by
-      rw [range_faceAffineToricSchemeMap Φ.lattice (Φ.isToricCone ρ.2).fg m]
+      rw [range_faceAffineToricSchemeMap Φ.lattice (Φ.isToricCone ρ.property).fg m]
       let ptK' : PrimeSpectrum S.K := ptK
       change MonoidAlgebra.single (ofAdd m) (1 : ℂ) ∉ ((Spec.map φK_cat) ptK).asIdeal
       rw [Spec.map_apply]
@@ -513,38 +515,40 @@ theorem valuativeCriterion_existence_completeFan
     have hρ_in : ρ ∈ (Set.Iic ρ').toFinset := by
       rw [heq_iic, Set.mem_toFinset]; exact Set.mem_Iic.mpr le_rfl
     rw [Set.mem_toFinset] at hρ_in
-    have hρ_eq : ρ.1 = ρ'.1 := le_antisymm hρ_in hface_m.le
+    have hρ_eq : ρ.val = ρ'.val := le_antisymm hρ_in hface_m.le
     exact mem_conePerpSubgroup_iff.mpr fun x hx ↦
-      LinearMap.mem_ker.mp ((hρ_eq ▸ hx : x ∈ ρ'.1).2)
+      LinearMap.mem_ker.mp ((hρ_eq ▸ hx : x ∈ ρ'.val).2)
   obtain ⟨σ, hρσ, ψR, hψR⟩ :=
     exists_cone_monoidAlgebra_factor_valuationRing (k := ℂ) (R := S.R) hΦ ρ φK hφK_perp
   have hψR_comp : (algebraMap S.R S.K).comp ψR.toRingHom =
       φK.toRingHom.comp
-        (faceAffineCoordinateRingMap Φ.lattice (Φ.isFaceOf_of_le σ.2 ρ.2 hρσ)).toRingHom := by
+        (faceAffineCoordinateRingMap Φ.lattice
+            (Φ.isFaceOf_of_le σ.property ρ.property hρσ)).toRingHom := by
     apply MonoidAlgebra.ringHom_ext
     · intro z
       rw [RingHom.comp_apply, RingHom.comp_apply]
       change algebraMap S.R S.K (ψR (MonoidAlgebra.single 1 z)) =
-        φK ((faceAffineCoordinateRingMap Φ.lattice (Φ.isFaceOf_of_le σ.2 ρ.2 hρσ))
+        φK ((faceAffineCoordinateRingMap Φ.lattice (Φ.isFaceOf_of_le σ.property ρ.property hρσ))
           (MonoidAlgebra.single 1 z))
-      have h1 : (MonoidAlgebra.single 1 z : affineCoordinateRing Φ.lattice σ.1) =
+      have h1 : (MonoidAlgebra.single 1 z : affineCoordinateRing Φ.lattice σ.val) =
           algebraMap ℂ _ z := by
         simp [Algebra.algebraMap_eq_smul_one, MonoidAlgebra.one_def]
       rw [h1, ψR.commutes, ← IsScalarTower.algebraMap_apply ℂ S.R S.K,
-        (faceAffineCoordinateRingMap Φ.lattice (Φ.isFaceOf_of_le σ.2 ρ.2 hρσ)).commutes,
+        (faceAffineCoordinateRingMap Φ.lattice
+            (Φ.isFaceOf_of_le σ.property ρ.property hρσ)).commutes,
         φK.commutes]
     · intro u
       obtain ⟨m, rfl⟩ := ofAdd.surjective u
       rw [RingHom.comp_apply, RingHom.comp_apply]
       change algebraMap S.R S.K (ψR (MonoidAlgebra.single (ofAdd m) 1)) =
-        φK (faceAffineCoordinateRingMap Φ.lattice (Φ.isFaceOf_of_le σ.2 ρ.2 hρσ)
+        φK (faceAffineCoordinateRingMap Φ.lattice (Φ.isFaceOf_of_le σ.property ρ.property hρσ)
           (MonoidAlgebra.single (ofAdd m) 1))
       rw [faceAffineCoordinateRingMap_single]
       exact hψR m
   refine ⟨⟨Spec.map (CommRingCat.ofHom ψR.toRingHom) ≫ Φ.affineToricChartι σ, ?_, ?_⟩⟩
   · have htop : spRK ≫ Spec.map (CommRingCat.ofHom ψR.toRingHom) =
         Spec.map φK_cat ≫
-          faceAffineToricSchemeMap Φ.lattice (Φ.isFaceOf_of_le σ.2 ρ.2 hρσ) := by
+          faceAffineToricSchemeMap Φ.lattice (Φ.isFaceOf_of_le σ.property ρ.property hρσ) := by
       rw [faceAffineToricSchemeMap_def, ← Spec.map_comp, ← Spec.map_comp,
         ← CommRingCat.ofHom_comp, hψR_comp, CommRingCat.ofHom_comp]
       rfl

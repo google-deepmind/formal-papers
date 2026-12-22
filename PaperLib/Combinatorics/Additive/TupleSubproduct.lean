@@ -30,6 +30,11 @@ chain-singleton absorption proof of the DeVos–Goddyn–Mohar theorem in
   and intermediate-subgroup scaling identities for `mulTuplePsi` and `addTuplePsi`.
 - `Finset.exists_list_sum_tight_nontrivial_stabilizer`: concrete non-vacuity and sharpness witness
   in `ZMod 6` for iterated Kneser and `tupleSum` with nontrivial stabilizer of cardinality `2`.
+
+## References
+
+* Bela Bajnok, Peter Pal Pach, *On sumsets of nonbases of maximum size*, arXiv:2211.13678 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

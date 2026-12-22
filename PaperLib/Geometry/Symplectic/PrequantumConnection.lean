@@ -80,6 +80,9 @@ and the gauge-shift characterization of leafwise flatness:
 * N. M. J. Woodhouse, *Geometric Quantization*, 2nd ed., Oxford University Press, 1992,
   Chapters 4 and 8.
 * I. Vaisman, *Lectures on Symplectic and Poisson Geometry*, Birkhäuser, 1994.
+* Prosper Rosaire Mama Assandje, Frédéric Barbaresco, Romain Nimpa Pefoukeu, Michel Bertrand
+  Djiadeu Ngaha, Nozah Mba Frankel, *Geometric Dissipation Structures and the Koszul Form*,
+  arXiv:2609.30976 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -492,51 +495,39 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)]
   [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousConstSMul ℂ (V x)]
-  [FiberBundle F V] [VectorBundle ℝ F V]
+  [FiberBundle F V]
 
 /-- The real endomorphism-valued one-form `(s, v) ↦ (c * β_x(v)) • (i • s)` associated to a real
 parameter `c` and a smooth real one-form `β`. -/
 def hermitianGaugeOneForm (c : ℝ) (β : SmoothForm I M ℝ 1) (x : M) :
     V x →L[ℝ] TangentSpace I x →L[ℝ] V x :=
-  let : IsNormableSpace ℝ (TangentSpace I x) :=
-    (VectorBundle.continuousLinearEquivAt ℝ E (TangentSpace I : M → Type _) x).isNormableSpace
-  let : IsNormableSpace ℝ (V x) :=
-    (VectorBundle.continuousLinearEquivAt ℝ F V x).isNormableSpace
-  (ContinuousLinearMap.smulRightL ℝ (TangentSpace I x) (V x)
+  (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (TangentSpace I x) (V x)
     (c • SmoothForm.degreeOneEquiv β x)).comp (Complex.smulIEquiv (V x) : V x →L[ℝ] V x)
 
 /-- Definitional unfolding of `SymplecticGeometry.hermitianGaugeOneForm`. -/
 theorem hermitianGaugeOneForm_def (c : ℝ) (β : SmoothForm I M ℝ 1) (x : M) :
-    hermitianGaugeOneForm (F := F) (V := V) c β x =
-      let : IsNormableSpace ℝ (TangentSpace I x) :=
-        (VectorBundle.continuousLinearEquivAt ℝ E
-          (TangentSpace I : M → Type _) x).isNormableSpace
-      let : IsNormableSpace ℝ (V x) :=
-        (VectorBundle.continuousLinearEquivAt ℝ F V x).isNormableSpace
-      (ContinuousLinearMap.smulRightL ℝ (TangentSpace I x) (V x)
-        (c • SmoothForm.degreeOneEquiv β x)).comp (Complex.smulIEquiv (V x) : V x →L[ℝ] V x) := by
+    hermitianGaugeOneForm (V := V) c β x =
+      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (TangentSpace I x) (V x)
+        (c • SmoothForm.degreeOneEquiv β x)).comp
+          (Complex.smulIEquiv (V x) : V x →L[ℝ] V x) := by
   rfl
 
 /-- Pointwise evaluation of `SymplecticGeometry.hermitianGaugeOneForm`. -/
 @[simp, grind =]
 theorem hermitianGaugeOneForm_apply (c : ℝ) (β : SmoothForm I M ℝ 1) (x : M) (s : V x)
     (v : TangentSpace I x) :
-    hermitianGaugeOneForm (F := F) (V := V) c β x s v = (c * β.1 x ![v]) • (Complex.I • s) := by
-  let : IsNormableSpace ℝ (TangentSpace I x) :=
-    (VectorBundle.continuousLinearEquivAt ℝ E (TangentSpace I : M → Type _) x).isNormableSpace
-  let : IsNormableSpace ℝ (V x) :=
-    (VectorBundle.continuousLinearEquivAt ℝ F V x).isNormableSpace
+    hermitianGaugeOneForm (V := V) c β x s v = (c * β.val x ![v]) • (Complex.I • s) := by
   simp [hermitianGaugeOneForm, smul_smul]
 
 /-- The gauge-shifted covariant derivative `∇ + i c β` induced by `c : ℝ` and `β : Ω¹(M, ℝ)`. -/
 def hermitianGaugeConnection (cov : _root_.CovariantDerivative I F V) (c : ℝ)
     (β : SmoothForm I M ℝ 1) : _root_.CovariantDerivative I F V :=
-  cov.addOneForm (hermitianGaugeOneForm (F := F) c β)
+  cov.addOneForm (hermitianGaugeOneForm c β)
 
 /-- Definitional unfolding of `SymplecticGeometry.hermitianGaugeConnection`. -/
 theorem hermitianGaugeConnection_def (cov : _root_.CovariantDerivative I F V) (c : ℝ)
     (β : SmoothForm I M ℝ 1) :
-    hermitianGaugeConnection cov c β = cov.addOneForm (hermitianGaugeOneForm (F := F) c β) := by
+    hermitianGaugeConnection cov c β = cov.addOneForm (hermitianGaugeOneForm c β) := by
   rfl
 
 /-- Pointwise evaluation of `SymplecticGeometry.hermitianGaugeConnection`. -/
@@ -544,7 +535,7 @@ theorem hermitianGaugeConnection_def (cov : _root_.CovariantDerivative I F V) (c
 theorem hermitianGaugeConnection_apply (cov : _root_.CovariantDerivative I F V) (c : ℝ)
     (β : SmoothForm I M ℝ 1) (σ : Π x : M, V x) (x : M) (v : TangentSpace I x) :
     hermitianGaugeConnection cov c β σ x v =
-      cov σ x v + (c * β.1 x ![v]) • (Complex.I • σ x) := by
+      cov σ x v + (c * β.val x ![v]) • (Complex.I • σ x) := by
   rw [hermitianGaugeConnection, CovariantDerivative.addOneForm_apply, add_apply,
     hermitianGaugeOneForm_apply]
 
@@ -555,24 +546,24 @@ theorem isComplexCovariantDerivative_hermitianGaugeConnection
     IsComplexCovariantDerivative (hermitianGaugeConnection cov c β) := by
   intro σ x v hσ
   rw [hermitianGaugeConnection_apply, hermitianGaugeConnection_apply,
-    hcov.complex_I_smul hσ v, smul_add, smul_comm Complex.I (c * β.1 x ![v])]
+    hcov.complex_I_smul hσ v, smul_add, smul_comm Complex.I (c * β.val x ![v])]
 
 private theorem mdifferentiableAt_smoothForm_apply
     {β : SmoothForm I M ℝ 1} {X : Π x : M, TangentSpace I x} {x : M}
     (hX : MDiffAt (T% X) x) :
-    MDifferentiableAt I 𝓘(ℝ) (fun y : M ↦ β.1 y ![X y]) x := by
+    MDifferentiableAt I 𝓘(ℝ) (fun y : M ↦ β.val y ![X y]) x := by
   have h := (((SmoothForm.degreeOneEquiv β).contMDiff x).mdifferentiableAt
     (by simp)).clm_bundle_apply hX
-  rw [mdifferentiableAt_section] at h
+  rw [mdifferentiableAt_section_iff] at h
   simpa only [Trivial.fiberBundle_trivializationAt', Trivial.trivialization_apply,
     SmoothForm.degreeOneEquiv_apply_apply_vec] using h
 
 private theorem mdifferentiableAt_hermitianGaugeOneForm [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
-    [VectorBundle ℂ F V] {c : ℝ} {β : SmoothForm I M ℝ 1}
+    [VectorBundle ℝ F V] [VectorBundle ℂ F V] {c : ℝ} {β : SmoothForm I M ℝ 1}
     {X : Π x : M, TangentSpace I x} {s : Π x : M, V x} {x : M}
     (hX : MDiffAt (T% X) x) (hs : MDiffAt (T% s) x) :
-    MDiffAt (T% (fun y ↦ hermitianGaugeOneForm (F := F) (V := V) c β y (s y) (X y))) x := by
-  have hf : MDifferentiableAt I 𝓘(ℝ) (fun y : M ↦ c * β.1 y ![X y]) x :=
+    MDiffAt (T% (fun y ↦ hermitianGaugeOneForm (V := V) c β y (s y) (X y))) x := by
+  have hf : MDifferentiableAt I 𝓘(ℝ) (fun y : M ↦ c * β.val y ![X y]) x :=
     (mdifferentiableAt_const (c := c)).mul (mdifferentiableAt_smoothForm_apply hX)
   have hIs : MDiffAt (T% (fun y ↦ Complex.I • s y)) x := hs.const_smul_section Complex.I
   exact (hf.smul_section hIs).congr_of_eventuallyEq <|
@@ -582,23 +573,15 @@ private theorem mdifferentiableAt_hermitianGaugeOneForm [NormedSpace ℂ F] [IsS
 private theorem mvfderiv_const_mul_smoothForm {c : ℝ} {β : SmoothForm I M ℝ 1}
     {X : Π x : M, TangentSpace I x} {x : M} (hX : MDiffAt (T% X) x)
     (v : TangentSpace I x) :
-    mvfderiv I (fun y ↦ c * (β.1 y ![X y] : ℝ)) x v =
-      c * mvfderiv I (fun y ↦ (β.1 y ![X y] : ℝ)) x v := by
+    mvfderiv I (fun y ↦ c * (β.val y ![X y] : ℝ)) x v =
+      c * mvfderiv I (fun y ↦ (β.val y ![X y] : ℝ)) x v := by
   have hg := mdifferentiableAt_smoothForm_apply (β := β) hX
-  have hsmul : HasMFDerivAt I 𝓘(ℝ) (fun y ↦ c * (β.1 y ![X y] : ℝ)) x
-      (c • mvfderiv I (fun y ↦ (β.1 y ![X y] : ℝ)) x) :=
-    hg.hasMFDerivAt.const_smul c
-  have hm : mvfderiv I (fun y ↦ c * (β.1 y ![X y] : ℝ)) x =
-      c • mvfderiv I (fun y ↦ (β.1 y ![X y] : ℝ)) x := by
-    ext w
-    rw [mvfderiv_apply_eq_mfderiv_apply, hsmul.mfderiv, smul_apply, smul_eq_mul]
-    rfl
-  rw [hm, smul_apply, smul_eq_mul]
+  exact (c • ContinuousLinearMap.id ℝ ℝ).mvfderiv_comp_apply hg v
 
 /-- **Curvature of a Hermitian gauge-shifted connection.** Under `IsComplexCovariantDerivative cov`,
 `R^(∇ + i c β)(X, Y) s = R^∇(X, Y) s + (c * dβ(X, Y)) • (i • s)`. -/
 theorem curvatureOperator_hermitianGaugeConnection [IsManifold I 2 M]
-    [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [VectorBundle ℂ F V]
+    [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
     {cov : _root_.CovariantDerivative I F V} (hcov : IsComplexCovariantDerivative cov)
     (c : ℝ) (β : SmoothForm I M ℝ 1)
     {X Y : Π x : M, TangentSpace I x} {s : Π x : M, V x} {x : M}
@@ -613,42 +596,48 @@ theorem curvatureOperator_hermitianGaugeConnection [IsManifold I 2 M]
   have hAY := mdifferentiableAt_hermitianGaugeOneForm (F := F) (V := V) (c := c) (β := β) hY hs
   have hIs : MDiffAt (T% (fun y ↦ Complex.I • s y)) x := hs.const_smul_section Complex.I
   have hcovY :
-      cov (fun y ↦ hermitianGaugeOneForm (F := F) (V := V) c β y (s y) (Y y)) x (X x) =
-        (c * β.1 x ![Y x]) • (Complex.I • cov s x (X x)) +
-          (c * mvfderiv I (fun y ↦ (β.1 y ![Y y] : ℝ)) x (X x)) • (Complex.I • s x) := by
-    have heq : (fun y ↦ hermitianGaugeOneForm (F := F) (V := V) c β y (s y) (Y y)) =
-        (fun y : M ↦ c * (β.1 y ![Y y] : ℝ)) • (fun y ↦ Complex.I • s y) :=
+      cov (fun y ↦ hermitianGaugeOneForm (V := V) c β y (s y) (Y y)) x (X x) =
+        (c * β.val x ![Y x]) • (Complex.I • cov s x (X x)) +
+          (c * mvfderiv I (fun y ↦ (β.val y ![Y y] : ℝ)) x (X x)) • (Complex.I • s x) := by
+    have heq : (fun y ↦ hermitianGaugeOneForm (V := V) c β y (s y) (Y y)) =
+        (fun y : M ↦ c * (β.val y ![Y y] : ℝ)) • (fun y ↦ Complex.I • s y) :=
       funext fun y ↦ hermitianGaugeOneForm_apply c β y (s y) (Y y)
-    have hfY : MDiffAt (fun y : M ↦ c * (β.1 y ![Y y] : ℝ)) x :=
+    have hfY : MDiffAt (fun y : M ↦ c * (β.val y ![Y y] : ℝ)) x :=
       (mdifferentiableAt_const (c := c)).mul (mdifferentiableAt_smoothForm_apply hY)
-    rw [heq, cov.covariantDerivative_smul_section_apply hfY hIs (X x),
-      hcov.complex_I_smul hs (X x), mvfderiv_const_mul_smoothForm hY (X x)]
+    have hleib := cov.isCovariantDerivativeOnUniv.leibniz hIs hfY
+    have hpt := congrArg (fun L : TangentSpace I x →L[ℝ] V x ↦ L (X x)) hleib
+    rw [heq]
+    simpa only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply,
+      hcov.complex_I_smul hs (X x), mvfderiv_const_mul_smoothForm hY (X x)] using hpt
   have hcovX :
-      cov (fun y ↦ hermitianGaugeOneForm (F := F) (V := V) c β y (s y) (X y)) x (Y x) =
-        (c * β.1 x ![X x]) • (Complex.I • cov s x (Y x)) +
-          (c * mvfderiv I (fun y ↦ (β.1 y ![X y] : ℝ)) x (Y x)) • (Complex.I • s x) := by
-    have heq : (fun y ↦ hermitianGaugeOneForm (F := F) (V := V) c β y (s y) (X y)) =
-        (fun y : M ↦ c * (β.1 y ![X y] : ℝ)) • (fun y ↦ Complex.I • s y) :=
+      cov (fun y ↦ hermitianGaugeOneForm (V := V) c β y (s y) (X y)) x (Y x) =
+        (c * β.val x ![X x]) • (Complex.I • cov s x (Y x)) +
+          (c * mvfderiv I (fun y ↦ (β.val y ![X y] : ℝ)) x (Y x)) • (Complex.I • s x) := by
+    have heq : (fun y ↦ hermitianGaugeOneForm (V := V) c β y (s y) (X y)) =
+        (fun y : M ↦ c * (β.val y ![X y] : ℝ)) • (fun y ↦ Complex.I • s y) :=
       funext fun y ↦ hermitianGaugeOneForm_apply c β y (s y) (X y)
-    have hfX : MDiffAt (fun y : M ↦ c * (β.1 y ![X y] : ℝ)) x :=
+    have hfX : MDiffAt (fun y : M ↦ c * (β.val y ![X y] : ℝ)) x :=
       (mdifferentiableAt_const (c := c)).mul (mdifferentiableAt_smoothForm_apply hX)
-    rw [heq, cov.covariantDerivative_smul_section_apply hfX hIs (Y x),
-      hcov.complex_I_smul hs (Y x), mvfderiv_const_mul_smoothForm hX (Y x)]
+    have hleib := cov.isCovariantDerivativeOnUniv.leibniz hIs hfX
+    have hpt := congrArg (fun L : TangentSpace I x →L[ℝ] V x ↦ L (Y x)) hleib
+    rw [heq]
+    simpa only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply,
+      hcov.complex_I_smul hs (Y x), mvfderiv_const_mul_smoothForm hX (Y x)] using hpt
   have hAA :
-      hermitianGaugeOneForm (F := F) (V := V) c β x
-          (hermitianGaugeOneForm (F := F) (V := V) c β x (s x) (Y x)) (X x) -
-        hermitianGaugeOneForm (F := F) (V := V) c β x
-          (hermitianGaugeOneForm (F := F) (V := V) c β x (s x) (X x)) (Y x) = 0 := by
+      hermitianGaugeOneForm (V := V) c β x
+          (hermitianGaugeOneForm (V := V) c β x (s x) (Y x)) (X x) -
+        hermitianGaugeOneForm (V := V) c β x
+          (hermitianGaugeOneForm (V := V) c β x (s x) (X x)) (Y x) = 0 := by
     simp only [hermitianGaugeOneForm_apply, smul_comm Complex.I, ← mul_smul]
-    rw [mul_comm (c * β.1 x ![X x]) (c * β.1 x ![Y x]), sub_self]
+    rw [mul_comm (c * β.val x ![X x]) (c * β.val x ![Y x]), sub_self]
   have hdβ : SmoothBundleForm.eval₂ (mextDerivₗ I 1 β) x (X x) (Y x) =
-      mvfderiv I (fun y ↦ (β.1 y ![Y y] : ℝ)) x (X x) -
-        mvfderiv I (fun y ↦ (β.1 y ![X y] : ℝ)) x (Y x) -
-        β.1 x ![mlieBracket I X Y x] := by
+      mvfderiv I (fun y ↦ (β.val y ![Y y] : ℝ)) x (X x) -
+        mvfderiv I (fun y ↦ (β.val y ![X y] : ℝ)) x (Y x) -
+        β.val x ![mlieBracket I X Y x] := by
     rw [SmoothBundleForm.eval₂_apply, mextDerivₗ_apply]
     exact TauCeti.mextDeriv_apply_one ((β.contMDiff x).mdifferentiableAt (by simp)) hX hY
   rw [hermitianGaugeConnection_def,
-    CovariantDerivative.curvatureOperator_addOneForm cov (hermitianGaugeOneForm (F := F) c β)
+    CovariantDerivative.curvatureOperator_addOneForm cov (hermitianGaugeOneForm c β)
       hXσ hYσ hAX hAY,
     hcovY, hcovX, hAA, add_zero, hermitianGaugeOneForm_apply, hermitianGaugeOneForm_apply,
     hermitianGaugeOneForm_apply, hdβ]
@@ -665,7 +654,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℂ (V x)]
-  [FiberBundle F V] [VectorBundle ℝ F V]
+  [FiberBundle F V]
 
 /-- Shifting a Hermitian-compatible connection by `i c β` preserves Hermitian compatibility. -/
 theorem isHermitianCompatible_hermitianGaugeConnection
@@ -675,7 +664,7 @@ theorem isHermitianCompatible_hermitianGaugeConnection
   intro σ τ x v hσ hτ
   rw [hermitianGaugeConnection_apply, hermitianGaugeConnection_apply,
     hcov σ τ x v hσ hτ, inner_add_left, inner_add_right]
-  set r : ℝ := c * β.1 x ![v]
+  set r : ℝ := c * β.val x ![v]
   have hskew : inner ℂ (r • (Complex.I • σ x)) (τ x) +
       inner ℂ (σ x) (r • (Complex.I • τ x)) = 0 := by
     rw [← algebraMap_smul ℂ r (Complex.I • σ x), ← algebraMap_smul ℂ r (Complex.I • τ x),
@@ -824,7 +813,7 @@ private def modelOneForm {E₀ : Type*} [NormedAddCommGroup E₀] [NormedSpace �
 private theorem modelOneForm_apply {E₀ : Type*} [NormedAddCommGroup E₀] [NormedSpace ℝ E₀]
     (α : E₀ → E₀ →L[ℝ] ℝ) (hα : ContDiff ℝ ∞ α) (x : E₀)
     (v : TangentSpace 𝓘(ℝ, E₀) x) :
-    (modelOneForm α hα).1 x ![v] = α x v := by
+    (modelOneForm α hα).val x ![v] = α x v := by
   rw [modelOneForm, SmoothForm.degreeOneEquiv_symm_apply_apply]
   rfl
 
@@ -848,23 +837,23 @@ private theorem eval₂_mextDerivₗ_modelOneForm {E₀ : Type*} [NormedAddCommG
   have hX : MDiffAt (T% X) p := mdifferentiableAt_const_tangent v₀ p
   have hY : MDiffAt (T% Y) p := mdifferentiableAt_const_tangent w₀ p
   rw [SmoothBundleForm.eval₂_apply, mextDerivₗ_apply]
-  change mextDeriv (modelOneForm α hα).1 p ![X p, Y p] = _
+  change mextDeriv (modelOneForm α hα).val p ![X p, Y p] = _
   have hform : MDifferentiableAt 𝓘(ℝ, E₀) (𝓘(ℝ, E₀).prod 𝓘(ℝ, E₀ [⋀^Fin 1]→L[ℝ] ℝ))
-      (fun y ↦ TotalSpace.mk' (E₀ [⋀^Fin 1]→L[ℝ] ℝ) y ((modelOneForm α hα).1 y)) p :=
+      (fun y ↦ TotalSpace.mk' (E₀ [⋀^Fin 1]→L[ℝ] ℝ) y ((modelOneForm α hα).val y)) p :=
     ((modelOneForm α hα).contMDiff p).mdifferentiableAt (by simp)
   rw [TauCeti.mextDeriv_apply_one hform hX hY,
     mlieBracket_const_model_space (𝕜 := ℝ) (F := E₀) v₀ w₀ p]
-  have h1 : (fun q : E₀ ↦ ((modelOneForm α hα).1 q ![Y q] : ℝ)) = fun q ↦ α q w₀ :=
+  have h1 : (fun q : E₀ ↦ ((modelOneForm α hα).val q ![Y q] : ℝ)) = fun q ↦ α q w₀ :=
     funext fun q ↦ modelOneForm_apply α hα q w₀
-  have h2 : (fun q : E₀ ↦ ((modelOneForm α hα).1 q ![X q] : ℝ)) = fun q ↦ α q v₀ :=
+  have h2 : (fun q : E₀ ↦ ((modelOneForm α hα).val q ![X q] : ℝ)) = fun q ↦ α q v₀ :=
     funext fun q ↦ modelOneForm_apply α hα q v₀
-  have h0 : (modelOneForm α hα).1 p ![(0 : TangentSpace 𝓘(ℝ, E₀) p)] = 0 := by
+  have h0 : (modelOneForm α hα).val p ![(0 : TangentSpace 𝓘(ℝ, E₀) p)] = 0 := by
     rw [modelOneForm_apply]
     change α p (0 : E₀) = 0
     exact map_zero (α p)
-  change mvfderiv 𝓘(ℝ, E₀) (fun q ↦ ((modelOneForm α hα).1 q ![Y q] : ℝ)) p v₀ -
-      mvfderiv 𝓘(ℝ, E₀) (fun q ↦ ((modelOneForm α hα).1 q ![X q] : ℝ)) p w₀ -
-      (modelOneForm α hα).1 p ![(0 : TangentSpace 𝓘(ℝ, E₀) p)] = _
+  change mvfderiv 𝓘(ℝ, E₀) (fun q ↦ ((modelOneForm α hα).val q ![Y q] : ℝ)) p v₀ -
+      mvfderiv 𝓘(ℝ, E₀) (fun q ↦ ((modelOneForm α hα).val q ![X q] : ℝ)) p w₀ -
+      (modelOneForm α hα).val p ![(0 : TangentSpace 𝓘(ℝ, E₀) p)] = _
   rw [h1, h2, h0, sub_zero, mvfderiv_eq_fderiv_apply, mvfderiv_eq_fderiv_apply]
 
 private theorem isComplexCovariantDerivative_trivial {E₀ : Type*} [NormedAddCommGroup E₀]
@@ -873,7 +862,7 @@ private theorem isComplexCovariantDerivative_trivial {E₀ : Type*} [NormedAddCo
       (_root_.CovariantDerivative.trivial (I := 𝓘(ℝ, E₀)) (M := E₀) ℂ) := by
   intro σ x v hσ
   have hσ' : MDifferentiableAt 𝓘(ℝ, E₀) 𝓘(ℝ, ℂ) σ x := by
-    simpa only [mdifferentiableAt_section, Trivial.fiberBundle_trivializationAt',
+    simpa only [mdifferentiableAt_section_iff, Trivial.fiberBundle_trivializationAt',
       Trivial.trivialization_apply] using hσ
   have hclm : (fun y ↦ Complex.I • σ y) =
       ((LinearMap.lsmul ℂ ℂ Complex.I).toContinuousLinearMap.restrictScalars ℝ) ∘ σ := rfl
@@ -887,10 +876,10 @@ private theorem isHermitianCompatible_trivial {E₀ : Type*} [NormedAddCommGroup
       (_root_.CovariantDerivative.trivial (I := 𝓘(ℝ, E₀)) (M := E₀) ℂ) := by
   intro σ τ x v hσ hτ
   have hσ' : MDifferentiableAt 𝓘(ℝ, E₀) 𝓘(ℝ, ℂ) σ x := by
-    simpa only [mdifferentiableAt_section, Trivial.fiberBundle_trivializationAt',
+    simpa only [mdifferentiableAt_section_iff, Trivial.fiberBundle_trivializationAt',
       Trivial.trivialization_apply] using hσ
   have hτ' : MDifferentiableAt 𝓘(ℝ, E₀) 𝓘(ℝ, ℂ) τ x := by
-    simpa only [mdifferentiableAt_section, Trivial.fiberBundle_trivializationAt',
+    simpa only [mdifferentiableAt_section_iff, Trivial.fiberBundle_trivializationAt',
       Trivial.trivialization_apply] using hτ
   rw [_root_.CovariantDerivative.trivial_apply, _root_.CovariantDerivative.trivial_apply]
   exact TauCeti.mvfderiv_inner_apply hσ' hτ' v
@@ -945,13 +934,13 @@ private theorem contMDiffCovariantDerivative_hermitianGaugeConnection_trivial {E
           Trivial.trivialization_apply] using hsect x
       exact hsect'.contDiff
     let Φ : E₀ → (E₀ →L[ℝ] ℂ) := fun x ↦
-      hermitianGaugeOneForm (F := ℂ) (V := Bundle.Trivial E₀ ℂ) c β x (σ x)
+      hermitianGaugeOneForm (V := Bundle.Trivial E₀ ℂ) c β x (σ x)
     have hΦ : ContDiff ℝ ∞ Φ := contDiff_clm_apply_iff.mpr fun v ↦ by
       have hv : (fun x : E₀ ↦ Φ x v) =
           fun x : E₀ ↦ (c * SmoothForm.degreeOneEquiv β x v) • (Complex.I • σ x) :=
         funext fun x ↦ by
           let vₜ : TangentSpace 𝓘(ℝ, E₀) x := v
-          change hermitianGaugeOneForm (F := ℂ) (V := Bundle.Trivial E₀ ℂ) c β x (σ x) vₜ =
+          change hermitianGaugeOneForm (V := Bundle.Trivial E₀ ℂ) c β x (σ x) vₜ =
             (c * SmoothForm.degreeOneEquiv β x vₜ) • (Complex.I • σ x)
           rw [hermitianGaugeOneForm_apply, SmoothForm.degreeOneEquiv_apply_apply_vec]
       rw [hv]
@@ -1012,7 +1001,7 @@ def darbouxGaugeForm : SmoothForm 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ) ℝ 1 :=
 /-- Evaluation of `SymplecticGeometry.darbouxGaugeForm` on a tangent vector. -/
 @[simp, grind =]
 theorem darbouxGaugeForm_apply (p : ℝ × ℝ) (v : TangentSpace 𝓘(ℝ, ℝ × ℝ) p) :
-    darbouxGaugeForm.1 p ![v] = p.2 * v.1 := by
+    darbouxGaugeForm.val p ![v] = p.2 * v.1 := by
   rw [darbouxGaugeForm, modelOneForm_apply]
   rfl
 
@@ -1081,7 +1070,7 @@ def darbouxClosedGaugeOneForm : SmoothForm 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ) �
 /-- Evaluation of `SymplecticGeometry.darbouxClosedGaugeOneForm`. -/
 @[simp, grind =]
 theorem darbouxClosedGaugeOneForm_apply (p : ℝ × ℝ) (v : TangentSpace 𝓘(ℝ, ℝ × ℝ) p) :
-    darbouxClosedGaugeOneForm.1 p ![v] = p.1 * v.1 := by
+    darbouxClosedGaugeOneForm.val p ![v] = p.1 * v.1 := by
   rw [darbouxClosedGaugeOneForm, modelOneForm_apply]
   rfl
 
@@ -1135,7 +1124,7 @@ def darbouxNonClosedGaugeOneForm : SmoothForm 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ)
 /-- Evaluation of `SymplecticGeometry.darbouxNonClosedGaugeOneForm`. -/
 @[simp, grind =]
 theorem darbouxNonClosedGaugeOneForm_apply (p : ℝ × ℝ) (v : TangentSpace 𝓘(ℝ, ℝ × ℝ) p) :
-    darbouxNonClosedGaugeOneForm.1 p ![v] = -(p.1 * v.2) := by
+    darbouxNonClosedGaugeOneForm.val p ![v] = -(p.1 * v.2) := by
   rw [darbouxNonClosedGaugeOneForm, modelOneForm_apply]
   exact neg_mul p.1 (v : ℝ × ℝ).2
 
@@ -1167,7 +1156,7 @@ theorem not_isLeafwiseFlatAlong_darbouxNonClosed_top :
       change darbouxPrequantumConnection (fun _ ↦ (1 : ℂ)) y (X y) = _
       rw [darbouxPrequantumConnection_apply, mvfderiv_const, zero_apply, zero_add]
       simp [X, Complex.real_smul]
-    rw [mdifferentiableAt_section]
+    rw [mdifferentiableAt_section_iff]
     simp only [Trivial.fiberBundle_trivializationAt', Trivial.trivialization_apply, heq]
     have hsnd_cd : ContDiff ℝ 1 (fun y : ℝ × ℝ ↦ (y.2 : ℂ) * Complex.I) :=
       ((Complex.ofRealCLM.contDiff (n := 1)).comp contDiff_snd).mul contDiff_const
@@ -1180,7 +1169,7 @@ theorem not_isLeafwiseFlatAlong_darbouxNonClosed_top :
       change darbouxPrequantumConnection (fun _ ↦ (1 : ℂ)) y (Y y) = 0
       rw [darbouxPrequantumConnection_apply, mvfderiv_const, zero_apply, zero_add]
       simp [Y]
-    rw [mdifferentiableAt_section]
+    rw [mdifferentiableAt_section_iff]
     simp only [Trivial.fiberBundle_trivializationAt', Trivial.trivialization_apply, heq]
     exact mdifferentiableAt_const
   have hAX := mdifferentiableAt_hermitianGaugeOneForm
@@ -1272,7 +1261,7 @@ def prodDarbouxGaugeForm : SmoothForm 𝓘(ℝ, (ℝ × ℝ) × (ℝ × ℝ)) ((
 @[simp, grind =]
 theorem prodDarbouxGaugeForm_apply (p : (ℝ × ℝ) × (ℝ × ℝ))
     (v : TangentSpace 𝓘(ℝ, (ℝ × ℝ) × (ℝ × ℝ)) p) :
-    prodDarbouxGaugeForm.1 p ![v] = p.1.2 * v.1.1 + p.2.2 * v.2.1 := by
+    prodDarbouxGaugeForm.val p ![v] = p.1.2 * v.1.1 + p.2.2 * v.2.1 := by
   rw [prodDarbouxGaugeForm, modelOneForm_apply]
   rfl
 
@@ -1341,7 +1330,7 @@ def prodCrossGaugeOneForm : SmoothForm 𝓘(ℝ, (ℝ × ℝ) × (ℝ × ℝ)) (
 @[simp, grind =]
 theorem prodCrossGaugeOneForm_apply (p : (ℝ × ℝ) × (ℝ × ℝ))
     (v : TangentSpace 𝓘(ℝ, (ℝ × ℝ) × (ℝ × ℝ)) p) :
-    prodCrossGaugeOneForm.1 p ![v] = p.1.1 * v.2.1 := by
+    prodCrossGaugeOneForm.val p ![v] = p.1.1 * v.2.1 := by
   rw [prodCrossGaugeOneForm, modelOneForm_apply]
   rfl
 

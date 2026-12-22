@@ -60,23 +60,23 @@ private lemma ne_zero_of_sphere_unit {E : Type*} [NormedAddCommGroup E] (u : sph
   simp [h0] at h1
 
 private lemma inner_sphere_self_eq_one {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    (u : sphere (0 : E) 1) : ⟪u.1, u.1⟫ = 1 := by
+    (u : sphere (0 : E) 1) : ⟪u.val, u.val⟫ = 1 := by
   rw [real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere u, one_pow]
 
 private lemma innerSupportFun_pos_of_zero_mem_int {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] (K : ConvexBody E) (h0 : (0 : E) ∈ interior (K : Set E))
-    (u : sphere (0 : E) 1) : 0 < K.innerSupportFun u.1 := by
+    (u : sphere (0 : E) 1) : 0 < K.innerSupportFun u.val := by
   obtain ⟨r, hr, hrK⟩ := Metric.nhds_basis_closedBall.mem_iff.mp (mem_interior_iff_mem_nhds.mp h0)
-  have hmem : r • u.1 ∈ (K : Set E) := hrK <| by
+  have hmem : r • u.val ∈ (K : Set E) := hrK <| by
     rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg hr.le,
       norm_eq_of_mem_sphere u, mul_one]
-  have hle := K.inner_le_innerSupportFun u.1 hmem
+  have hle := K.inner_le_innerSupportFun u.val hmem
   rw [real_inner_smul_left, inner_sphere_self_eq_one u, mul_one] at hle
   exact hr.trans_le hle
 
 private lemma continuous_innerSupportFun_sphere_rpow_aux {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] (K : ConvexBody E) (h0 : (0 : E) ∈ interior (K : Set E)) (a : ℝ) :
-    Continuous (fun u : sphere (0 : E) 1 ↦ K.innerSupportFun u.1 ^ a) :=
+    Continuous (fun u : sphere (0 : E) 1 ↦ K.innerSupportFun u.val ^ a) :=
   (continuous_innerSupportFun_sphere K).rpow_const fun u ↦
     Or.inl (innerSupportFun_pos_of_zero_mem_int K h0 u).ne'
 
@@ -101,8 +101,8 @@ with `δ ≤ ⟪u.1, v.1⟫`, minimizing `f w / ⟪u.1, w.1⟫` over all `w` wit
 theorem exists_pos_forall_exists_inner_ge_and_radialFun_wulffShape_eq
     {f : sphere (0 : E) 1 → ℝ} (hf_cont : Continuous f) (hf_pos : ∀ v, 0 < f v) :
     ∃ δ > 0, ∀ u : sphere (0 : E) 1, ∃ v : sphere (0 : E) 1,
-      δ ≤ ⟪u.1, v.1⟫ ∧ radialFun (wulffShape f) u.1 = f v / ⟪u.1, v.1⟫ ∧
-      ∀ w : sphere (0 : E) 1, 0 < ⟪u.1, w.1⟫ → f v / ⟪u.1, v.1⟫ ≤ f w / ⟪u.1, w.1⟫ := by
+      δ ≤ ⟪u.val, v.val⟫ ∧ radialFun (wulffShape f) u.val = f v / ⟪u.val, v.val⟫ ∧
+      ∀ w : sphere (0 : E) 1, 0 < ⟪u.val, w.val⟫ → f v / ⟪u.val, v.val⟫ ≤ f w / ⟪u.val, w.val⟫ := by
   rcases isEmpty_or_nonempty (sphere (0 : E) 1) with hemp | hne
   · exact ⟨1, zero_lt_one, fun u ↦ hemp.elim u⟩
   · have : CompactSpace (sphere (0 : E) 1) := isCompact_iff_compactSpace.mp (isCompact_sphere 0 1)
@@ -118,44 +118,44 @@ theorem exists_pos_forall_exists_inner_ge_and_radialFun_wulffShape_eq
     have hδ_pos : 0 < δ := div_pos hr_pos hR_pos
     have hδ_le_one : δ ≤ 1 := (div_le_one hR_pos).mpr (hr_le v_max)
     refine ⟨δ, hδ_pos, fun u ↦ ?_⟩
-    let C : Set (sphere (0 : E) 1) := {w | δ ≤ ⟪u.1, w.1⟫}
+    let C : Set (sphere (0 : E) 1) := {w | δ ≤ ⟪u.val, w.val⟫}
     have huC : u ∈ C := by
-      change δ ≤ ⟪u.1, u.1⟫
+      change δ ≤ ⟪u.val, u.val⟫
       rw [inner_sphere_self_eq_one]
       exact hδ_le_one
     have hC_cl : IsClosed C :=
-      isClosed_le continuous_const (continuous_const.inner continuous_subtype_val)
-    have hq_cont : ContinuousOn (fun w : sphere (0 : E) 1 ↦ f w / ⟪u.1, w.1⟫) C :=
-      hf_cont.continuousOn.div (continuous_const.inner continuous_subtype_val).continuousOn
+      isClosed_le continuous_const (continuous_const.inner continuous_subtypeVal)
+    have hq_cont : ContinuousOn (fun w : sphere (0 : E) 1 ↦ f w / ⟪u.val, w.val⟫) C :=
+      hf_cont.continuousOn.div (continuous_const.inner continuous_subtypeVal).continuousOn
         fun w hw ↦ (hδ_pos.trans_le hw).ne'
     obtain ⟨v, hvC, hv_minC⟩ := hC_cl.isCompact.exists_isMinOn ⟨u, huC⟩ hq_cont
-    have hv_inner_pos : 0 < ⟪u.1, v.1⟫ := hδ_pos.trans_le hvC
-    have hv_le_all : ∀ w : sphere (0 : E) 1, 0 < ⟪u.1, w.1⟫ →
-        f v / ⟪u.1, v.1⟫ ≤ f w / ⟪u.1, w.1⟫ := fun w hw ↦ by
-      by_cases hwC : δ ≤ ⟪u.1, w.1⟫
+    have hv_inner_pos : 0 < ⟪u.val, v.val⟫ := hδ_pos.trans_le hvC
+    have hv_le_all : ∀ w : sphere (0 : E) 1, 0 < ⟪u.val, w.val⟫ →
+        f v / ⟪u.val, v.val⟫ ≤ f w / ⟪u.val, w.val⟫ := fun w hw ↦ by
+      by_cases hwC : δ ≤ ⟪u.val, w.val⟫
       · exact hv_minC hwC
       · push Not at hwC
-        have hvu : f v / ⟪u.1, v.1⟫ ≤ R := by
+        have hvu : f v / ⟪u.val, v.val⟫ ≤ R := by
           have := hv_minC huC
-          change f v / ⟪u.1, v.1⟫ ≤ f u / ⟪u.1, u.1⟫ at this
+          change f v / ⟪u.val, v.val⟫ ≤ f u / ⟪u.val, u.val⟫ at this
           rw [inner_sphere_self_eq_one u, div_one] at this
           exact this.trans (hR_ge u)
-        have hR_lt : R < f w / ⟪u.1, w.1⟫ := by
-          have h1 : R * ⟪u.1, w.1⟫ < r := by
-            have := (lt_div_iff₀ hR_pos).mp (hwC : ⟪u.1, w.1⟫ < r / R)
-            linarith [mul_comm ⟪u.1, w.1⟫ R]
+        have hR_lt : R < f w / ⟪u.val, w.val⟫ := by
+          have h1 : R * ⟪u.val, w.val⟫ < r := by
+            have := (lt_div_iff₀ hR_pos).mp (hwC : ⟪u.val, w.val⟫ < r / R)
+            linarith [mul_comm ⟪u.val, w.val⟫ R]
           exact (lt_div_iff₀ hw).mpr (h1.trans_le (hr_le w))
         exact hvu.trans hR_lt.le
-    set t₀ := f v / ⟪u.1, v.1⟫
+    set t₀ := f v / ⟪u.val, v.val⟫
     have ht₀_pos : 0 < t₀ := div_pos (hf_pos v) hv_inner_pos
-    have ht₀_mem : t₀ • u.1 ∈ wulffShape f := by
+    have ht₀_mem : t₀ • u.val ∈ wulffShape f := by
       rw [mem_wulffShape_iff]
       intro w
       rw [real_inner_smul_left]
-      rcases le_or_gt ⟪u.1, w.1⟫ 0 with hle | hgt
+      rcases le_or_gt ⟪u.val, w.val⟫ 0 with hle | hgt
       · exact (mul_nonpos_of_nonneg_of_nonpos ht₀_pos.le hle).trans (hf_pos w).le
       · exact (le_div_iff₀ hgt).mp (hv_le_all w hgt)
-    have hrad_eq : radialFun (wulffShape f) u.1 = t₀ := by
+    have hrad_eq : radialFun (wulffShape f) u.val = t₀ := by
       have hW_cpt : IsCompact (wulffShape f) := isCompact_wulffShape hf_cont
       have hW_star : StarConvex ℝ (0 : E) (wulffShape f) :=
         (convex_wulffShape f).starConvex
@@ -175,16 +175,16 @@ theorem exists_pos_forall_exists_inner_ge_and_radialFun_wulffShape_eq
 `radialFun (wulffShape f) u.1 = sInf ((fun v ↦ f v / ⟪u.1, v.1⟫) '' {w | 0 < ⟪u.1, w.1⟫})`. -/
 theorem radialFun_wulffShape_eq_sInf {f : sphere (0 : E) 1 → ℝ} (hf_cont : Continuous f)
     (hf_pos : ∀ v, 0 < f v) (u : sphere (0 : E) 1) :
-    radialFun (wulffShape f) u.1 =
-      sInf ((fun v : sphere (0 : E) 1 ↦ f v / ⟪u.1, v.1⟫) ''
-        {w : sphere (0 : E) 1 | 0 < ⟪u.1, w.1⟫}) := by
+    radialFun (wulffShape f) u.val =
+      sInf ((fun v : sphere (0 : E) 1 ↦ f v / ⟪u.val, v.val⟫) ''
+        {w : sphere (0 : E) 1 | 0 < ⟪u.val, w.val⟫}) := by
   obtain ⟨δ, hδ_pos, h_att⟩ :=
     exists_pos_forall_exists_inner_ge_and_radialFun_wulffShape_eq hf_cont hf_pos
   obtain ⟨v, hv_ge, hrad, hv_min⟩ := h_att u
-  have hv_pos : 0 < ⟪u.1, v.1⟫ := hδ_pos.trans_le hv_ge
+  have hv_pos : 0 < ⟪u.val, v.val⟫ := hδ_pos.trans_le hv_ge
   rw [hrad]
   refine le_antisymm ?_ ?_
-  · exact le_csInf ⟨f v / ⟪u.1, v.1⟫, ⟨v, hv_pos, rfl⟩⟩ fun _ ⟨w, hw, hw_eq⟩ ↦
+  · exact le_csInf ⟨f v / ⟪u.val, v.val⟫, ⟨v, hv_pos, rfl⟩⟩ fun _ ⟨w, hw, hw_eq⟩ ↦
       hw_eq ▸ hv_min w hw
   · exact csInf_le ⟨0, fun _ ⟨w, hw, hw_eq⟩ ↦ hw_eq ▸ div_nonneg (hf_pos w).le hw.out.le⟩
       ⟨v, hv_pos, rfl⟩
@@ -194,8 +194,8 @@ theorem radialFun_wulffShape_eq_sInf {f : sphere (0 : E) 1 → ℝ} (hf_cont : C
   ⨅ v : {w : sphere (0 : E) 1 // 0 < ⟪u.1, w.1⟫}, f v.1 / ⟪u.1, v.1.1⟫`. -/
 theorem radialFun_wulffShape_eq_ciInf {f : sphere (0 : E) 1 → ℝ} (hf_cont : Continuous f)
     (hf_pos : ∀ v, 0 < f v) (u : sphere (0 : E) 1) :
-    radialFun (wulffShape f) u.1 =
-      ⨅ v : {w : sphere (0 : E) 1 // 0 < ⟪u.1, w.1⟫}, f v.1 / ⟪u.1, v.1.1⟫ := by
+    radialFun (wulffShape f) u.val =
+      ⨅ v : {w : sphere (0 : E) 1 // 0 < ⟪u.val, w.val⟫}, f v.val / ⟪u.val, v.val.val⟫ := by
   rw [radialFun_wulffShape_eq_sInf hf_cont hf_pos u, iInf]
   congr 1
   ext r
@@ -228,7 +228,7 @@ $$\left.\frac{d}{dt}\right|_{t=0} \mathrm{vol}([h_K + t g]) = \int_{S_E} g(u)\, 
 theorem hasDerivAt_volumeReal_wulffShape (K : ConvexBody E)
     (h0 : (0 : E) ∈ interior (K : Set E)) {g : sphere (0 : E) 1 → ℝ} (hg : Continuous g) :
     HasDerivAt
-      (fun t : ℝ ↦ volume.real (wulffShape (fun u ↦ K.innerSupportFun u.1 + t * g u)))
+      (fun t : ℝ ↦ volume.real (wulffShape (fun u ↦ K.innerSupportFun u.val + t * g u)))
       (∫ u, g u ∂lpSurfaceAreaMeasure 1 K) 0 := by
   by_cases hnt : Nontrivial E
   · set n := Module.finrank ℝ E
@@ -237,19 +237,19 @@ theorem hasDerivAt_volumeReal_wulffShape (K : ConvexBody E)
     have hderiv_dmv := hasDerivAt_dualMixedVolume_wulffPerturb K h0 hB_star hg (n : ℝ)
     have hev_eq : (fun t : ℝ ↦ dualMixedVolume (n : ℝ) (wulffPerturb (K : Set E) g t)
         (closedBall (0 : E) 1)) =ᶠ[𝓝 0]
-        fun t : ℝ ↦ volume.real (wulffShape (fun u ↦ K.innerSupportFun u.1 + t * g u)) := by
+        fun t : ℝ ↦ volume.real (wulffShape (fun u ↦ K.innerSupportFun u.val + t * g u)) := by
       filter_upwards [eventually_isOriginConvexBody_wulffPerturb hK_orig hg] with t ht_orig
       rw [dualMixedVolume_finrank_eq_volumeReal ht_orig.isStarBody]
       congr 1
       rw [wulffPerturb_def]
       congr 1; ext u; rw [supportFun_eq_innerSupportFun]
-    have hderiv_eq : ((n : ℝ) * ∫ v, g v / K.innerSupportFun v.1
+    have hderiv_eq : ((n : ℝ) * ∫ v, g v / K.innerSupportFun v.val
         ∂dualCurvatureMeasure (n : ℝ) K (closedBall (0 : E) 1)) =
         ∫ u, g u ∂lpSurfaceAreaMeasure 1 K := by
       rw [lpSurfaceAreaMeasure_def, integral_smul_measure, ENNReal.toReal_natCast, smul_eq_mul,
         lpDualCurvatureMeasure_def]
       have hd_meas : Measurable (fun v : sphere (0 : E) 1 ↦
-          ENNReal.ofReal (K.innerSupportFun v.1 ^ (-(1 : ℝ)))) :=
+          ENNReal.ofReal (K.innerSupportFun v.val ^ (-(1 : ℝ)))) :=
         (continuous_innerSupportFun_sphere_rpow_aux K h0 (-1)).measurable.ennreal_ofReal
       rw [integral_withDensity_eq_integral_toReal_smul hd_meas
         (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
@@ -265,9 +265,9 @@ theorem hasDerivAt_volumeReal_wulffShape (K : ConvexBody E)
       rw [not_nontrivial_iff_subsingleton] at hnt
       exact ⟨fun u ↦ by
         have h1 := norm_eq_of_mem_sphere u
-        rw [Subsingleton.elim u.1 0, norm_zero] at h1
+        rw [Subsingleton.elim u.val 0, norm_zero] at h1
         norm_num at h1⟩
-    have hfun : (fun t : ℝ ↦ volume.real (wulffShape (fun u ↦ K.innerSupportFun u.1 + t * g u))) =
+    have hfun : (fun t : ℝ ↦ volume.real (wulffShape (fun u ↦ K.innerSupportFun u.val + t * g u))) =
         fun _ : ℝ ↦ volume.real (univ : Set E) := by
       ext t; congr 1; ext x; simp only [mem_wulffShape_iff, mem_univ, iff_true]
       exact fun u ↦ hemp.elim u
@@ -294,12 +294,12 @@ theorem lpSurfaceAreaMeasure_eq_withDensity_one (p : ℝ) (K : ConvexBody E)
     (h0 : (0 : E) ∈ interior (K : Set E)) :
     lpSurfaceAreaMeasure p K =
       (lpSurfaceAreaMeasure 1 K).withDensity
-        (fun u ↦ ENNReal.ofReal (K.innerSupportFun u.1 ^ (1 - p))) := by
+        (fun u ↦ ENNReal.ofReal (K.innerSupportFun u.val ^ (1 - p))) := by
   have hm1 : Measurable (fun v : sphere (0 : E) 1 ↦
-      ENNReal.ofReal (K.innerSupportFun v.1 ^ (-(1 : ℝ)))) :=
+      ENNReal.ofReal (K.innerSupportFun v.val ^ (-(1 : ℝ)))) :=
     (continuous_innerSupportFun_sphere_rpow_aux K h0 (-1)).measurable.ennreal_ofReal
   have hm2 : Measurable (fun u : sphere (0 : E) 1 ↦
-      ENNReal.ofReal (K.innerSupportFun u.1 ^ (1 - p))) :=
+      ENNReal.ofReal (K.innerSupportFun u.val ^ (1 - p))) :=
     (continuous_innerSupportFun_sphere_rpow_aux K h0 (1 - p)).measurable.ennreal_ofReal
   rw [lpSurfaceAreaMeasure_def, lpSurfaceAreaMeasure_def, withDensity_smul_measure,
     lpDualCurvatureMeasure_def, lpDualCurvatureMeasure_def,
@@ -315,7 +315,7 @@ theorem lpSurfaceAreaMeasure_eq_withDensity_one (p : ℝ) (K : ConvexBody E)
 theorem integral_lpSurfaceAreaMeasure_eq_integral_one (p : ℝ) (K : ConvexBody E)
     (h0 : (0 : E) ∈ interior (K : Set E)) (φ : sphere (0 : E) 1 → ℝ) :
     ∫ u, φ u ∂lpSurfaceAreaMeasure p K =
-      ∫ u, φ u * K.innerSupportFun u.1 ^ (1 - p) ∂lpSurfaceAreaMeasure 1 K := by
+      ∫ u, φ u * K.innerSupportFun u.val ^ (1 - p) ∂lpSurfaceAreaMeasure 1 K := by
   rw [lpSurfaceAreaMeasure_eq_withDensity_one p K h0,
     integral_withDensity_eq_integral_toReal_smul
       (continuous_innerSupportFun_sphere_rpow_aux K h0 (1 - p)).measurable.ennreal_ofReal
@@ -329,7 +329,7 @@ $\frac{1}{\dim E} \int_{S_E} h_K(u)^p \, dS_p(K, u) = \mathrm{vol}(K)$ when `E` 
 `0 ∈ interior K`. -/
 theorem inv_finrank_mul_integral_rpow_lpSurfaceAreaMeasure_self [Nontrivial E] (p : ℝ)
     (K : ConvexBody E) (h0 : (0 : E) ∈ interior (K : Set E)) :
-    (Module.finrank ℝ E : ℝ)⁻¹ * ∫ u, K.innerSupportFun u.1 ^ p ∂lpSurfaceAreaMeasure p K =
+    (Module.finrank ℝ E : ℝ)⁻¹ * ∫ u, K.innerSupportFun u.val ^ p ∂lpSurfaceAreaMeasure p K =
       volume.real (K : Set E) := by
   set n := Module.finrank ℝ E
   have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr Module.finrank_pos
@@ -337,18 +337,18 @@ theorem inv_finrank_mul_integral_rpow_lpSurfaceAreaMeasure_self [Nontrivial E] (
   have hK_star : IsStarBody (K : Set E) :=
     ((isOriginConvexBody_toConvexBody_iff K).mpr h0).isStarBody
   have hsupp_meas : AEStronglyMeasurable
-      (fun v : sphere (0 : E) 1 ↦ K.innerSupportFun v.1 ^ p)
+      (fun v : sphere (0 : E) 1 ↦ K.innerSupportFun v.val ^ p)
       (lpDualCurvatureMeasure p (n : ℝ) K (closedBall (0 : E) 1)) :=
     (continuous_innerSupportFun_sphere_rpow_aux K h0 p).aestronglyMeasurable
   rw [lpSurfaceAreaMeasure_def, integral_smul_measure, ENNReal.toReal_natCast, smul_eq_mul,
     ← mul_assoc, inv_mul_cancel₀ hn_pos.ne', one_mul,
     integral_lpDualCurvatureMeasure p (n : ℝ) K h0 hB hsupp_meas]
   have hintegrand : (fun u : sphere (0 : E) 1 ↦
-      K.innerSupportFun (radialGaussMap K u).1 ^ p *
-        K.innerSupportFun (radialGaussMap K u).1 ^ (-p) *
-        (radialFun (K : Set E) u.1 ^ (n : ℝ) *
-          radialFun (closedBall (0 : E) 1) u.1 ^ ((n : ℝ) - (n : ℝ)))) =
-      fun u ↦ radialFun (K : Set E) u.1 ^ (n : ℝ) := funext fun u ↦ by
+      K.innerSupportFun (radialGaussMap K u).val ^ p *
+        K.innerSupportFun (radialGaussMap K u).val ^ (-p) *
+        (radialFun (K : Set E) u.val ^ (n : ℝ) *
+          radialFun (closedBall (0 : E) 1) u.val ^ ((n : ℝ) - (n : ℝ)))) =
+      fun u ↦ radialFun (K : Set E) u.val ^ (n : ℝ) := funext fun u ↦ by
     have hpos := innerSupportFun_pos_of_zero_mem_int K h0 (radialGaussMap K u)
     rw [← rpow_add hpos, add_neg_cancel, rpow_zero, one_mul, sub_self, rpow_zero, mul_one]
   rw [hintegrand]
@@ -401,16 +401,16 @@ theorem lpSurfaceAreaMeasure_one_eq_areaMeasure {n : ℕ} (hn : 1 ≤ n)
   refine ConvexBody.measure_eq_of_integral_innerSupportFun_eq fun L ↦ ?_
   have hd_wulff : HasDerivWithinAt
       (fun t : ℝ ↦
-        volume.real (wulffShape (fun u ↦ K.innerSupportFun u.1 + t * L.innerSupportFun u.1)))
-      (∫ u, L.innerSupportFun u.1 ∂lpSurfaceAreaMeasure 1 K) (Ici 0) 0 :=
+        volume.real (wulffShape (fun u ↦ K.innerSupportFun u.val + t * L.innerSupportFun u.val)))
+      (∫ u, L.innerSupportFun u.val ∂lpSurfaceAreaMeasure 1 K) (Ici 0) 0 :=
     (hasDerivAt_volumeReal_wulffShape K h0 (continuous_innerSupportFun_sphere L)).hasDerivWithinAt
   have heq_Ici : ∀ t ∈ Ici (0 : ℝ),
-      volume.real (wulffShape (fun u ↦ K.innerSupportFun u.1 + t * L.innerSupportFun u.1)) =
+      volume.real (wulffShape (fun u ↦ K.innerSupportFun u.val + t * L.innerSupportFun u.val)) =
         ∑ k ∈ Finset.range (n + 1),
           (n.choose k : ℝ) * mixedVolumePair k (L : Set E) (K : Set E) * t ^ k := by
     intro t (ht : 0 ≤ t)
     have hw : wulffShape (fun u : sphere (0 : E) 1 ↦
-        K.innerSupportFun u.1 + t * L.innerSupportFun u.1) =
+        K.innerSupportFun u.val + t * L.innerSupportFun u.val) =
         (((t • L + (1 : ℝ) • K : ConvexBody E) : Set E)) := by
       rw [← wulffShape_innerSupportFun_eq (t • L + (1 : ℝ) • K)]
       congr 1; ext u
@@ -446,7 +446,7 @@ theorem lpSurfaceAreaMeasure_one_eq_areaMeasure {n : ℕ} (hn : 1 ≤ n)
   rw [hsum_eval] at hpoly_deriv
   have hd_poly : HasDerivWithinAt
       (fun t : ℝ ↦
-        volume.real (wulffShape (fun u ↦ K.innerSupportFun u.1 + t * L.innerSupportFun u.1)))
+        volume.real (wulffShape (fun u ↦ K.innerSupportFun u.val + t * L.innerSupportFun u.val)))
       ((n : ℝ) * mixedVolumePair 1 (L : Set E) (K : Set E)) (Ici 0) 0 :=
     hpoly_deriv.hasDerivWithinAt.congr heq_Ici (heq_Ici 0 self_mem_Ici)
   have heq_deriv := (uniqueDiffWithinAt_Ici (0 : ℝ)).eq_deriv (Ici 0) hd_wulff hd_poly
@@ -455,7 +455,7 @@ theorem lpSurfaceAreaMeasure_one_eq_areaMeasure {n : ℕ} (hn : 1 ≤ n)
     rw [mixedVolumePair_def, ConvexBody.mixedQuermassintegral_def]
     let σ := Equiv.swap (⟨0, hn⟩ : Fin n) ⟨n - 1, by omega⟩
     let B : Fin n → ConvexBody E := fun r ↦
-      if r.1 + 0 + 1 < n then K else if r.1 + 0 + 1 = n then L else ConvexBody.unitBall n
+      if r.val + 0 + 1 < n then K else if r.val + 0 + 1 = n then L else ConvexBody.closedUnitBall E
     have hperm : (fun r : Fin n ↦ if (r : ℕ) < 1 then (L : Set E) else (K : Set E)) =
         fun r : Fin n ↦ ((B (σ r) : ConvexBody E) : Set E) := by
       funext r
@@ -464,8 +464,8 @@ theorem lpSurfaceAreaMeasure_one_eq_areaMeasure {n : ℕ} (hn : 1 ≤ n)
         rw [show σ ⟨0, hn⟩ = ⟨n - 1, by omega⟩ from Equiv.swap_apply_left _ _]
         have h2 : (n - 1) + 0 + 1 = n := by omega
         simp [B, h2]
-      · have hr_ne0 : r.1 ≠ 0 := fun h ↦ hr0 (Fin.ext h)
-        have hval0 : ¬ (r.1 < 1) := by omega
+      · have hr_ne0 : r.val ≠ 0 := fun h ↦ hr0 (Fin.ext h)
+        have hval0 : ¬ (r.val < 1) := by omega
         by_cases hrn : r = ⟨n - 1, by omega⟩
         · rw [hrn, show σ ⟨n - 1, by omega⟩ = ⟨0, hn⟩ from Equiv.swap_apply_right _ _]
           by_cases hn1 : n = 1
@@ -473,10 +473,10 @@ theorem lpSurfaceAreaMeasure_one_eq_areaMeasure {n : ℕ} (hn : 1 ≤ n)
           · have hlt : 0 + 0 + 1 < n := by omega
             have hrn_lt : ¬ ((n - 1) < 1) := by omega
             simp [B, hrn_lt, hlt]
-        · have hr_ne_last : r.1 ≠ n - 1 := fun h ↦ hrn (Fin.ext h)
-          have hr_lt : r.1 < n := r.2
+        · have hr_ne_last : r.val ≠ n - 1 := fun h ↦ hrn (Fin.ext h)
+          have hr_lt : r.val < n := r.isLt
           rw [show σ r = r from Equiv.swap_apply_of_ne_of_ne hr0 hrn]
-          simp [B, hval0, show r.1 + 0 + 1 < n from by omega]
+          simp [B, hval0, show r.val + 0 + 1 < n from by omega]
     rw [hperm, ← ConvexBody.mixedVolume_eq_convex_mixedVolume (fun r ↦ B (σ r))]
     exact ConvexBody.mixedVolume_comp_perm B σ
   have harea := ConvexBody.mixedQuermassintegral_eq_inv_mul_integral_areaMeasure (i := n)
@@ -546,27 +546,27 @@ theorem exists_pos_smul_euclidean_transport :
       let sΦ_homeo : sphere (0 : E) 1 ≃ₜ sphere (0 : F) 1 :=
         { toFun := sΦ
           invFun := Subtype.map Φ.symm fun y hy ↦ by simpa using hy
-          left_inv := fun u ↦ Subtype.ext (Φ.symm_apply_apply u.1)
-          right_inv := fun v ↦ Subtype.ext (Φ.apply_symm_apply v.1)
+          left_inv := fun u ↦ Subtype.ext (Φ.symm_apply_apply u.val)
+          right_inv := fun v ↦ Subtype.ext (Φ.apply_symm_apply v.val)
           continuous_toFun := Φ.continuous.subtype_map _
           continuous_invFun := Φ.symm.continuous.subtype_map _ }
       exact sΦ_homeo.measurableEmbedding
     have hdcm : (dualCurvatureMeasure (n : ℝ) K (closedBall (0 : E) 1)).map sΦ =
         (c : ℝ≥0∞) • dualCurvatureMeasure (n : ℝ) K' (closedBall (0 : F) 1) := by
       let wE : sphere (0 : E) 1 → ℝ≥0∞ := fun u ↦ ENNReal.ofReal ((n : ℝ)⁻¹ *
-        (radialFun (K : Set E) u.1 ^ (n : ℝ) *
-          radialFun (closedBall (0 : E) 1) u.1 ^ ((n : ℝ) - (n : ℝ))))
+        (radialFun (K : Set E) u.val ^ (n : ℝ) *
+          radialFun (closedBall (0 : E) 1) u.val ^ ((n : ℝ) - (n : ℝ))))
       let wF : sphere (0 : F) 1 → ℝ≥0∞ := fun u ↦ ENNReal.ofReal ((Module.finrank ℝ F : ℝ)⁻¹ *
-        (radialFun (K' : Set F) u.1 ^ (n : ℝ) *
-          radialFun (closedBall (0 : F) 1) u.1 ^ ((Module.finrank ℝ F : ℝ) - (n : ℝ))))
+        (radialFun (K' : Set F) u.val ^ (n : ℝ) *
+          radialFun (closedBall (0 : F) 1) u.val ^ ((Module.finrank ℝ F : ℝ) - (n : ℝ))))
       have hw_comp : wF ∘ sΦ = wE := by
         ext u; simp only [Function.comp_apply, wF, wE, hdim, sub_self, rpow_zero, mul_one]
-        have hrad : radialFun (K' : Set F) (Φ u.1) = radialFun (K : Set E) u.1 := by
+        have hrad : radialFun (K' : Set F) (Φ u.val) = radialFun (K : Set E) u.val := by
           rw [ConvexBody.coe_map]
-          change radialFun (Φ '' (K : Set E)) (Φ u.1) = radialFun (K : Set E) u.1
+          change radialFun (Φ '' (K : Set E)) (Φ u.val) = radialFun (K : Set E) u.val
           rw [radialFun_def, radialFun_def]
           congr 1; ext t; simp [← map_smul, Φ.injective.eq_iff]
-        rw [show (sΦ u).1 = Φ u.1 from rfl, hrad]
+        rw [show (sΦ u).val = Φ u.val from rfl, hrad]
       have hwd_map : (((volume : Measure E).toSphere).withDensity wE).map sΦ =
           (c : ℝ≥0∞) • ((volume : Measure F).toSphere).withDensity wF := by
         ext η hη
@@ -581,16 +581,16 @@ theorem exists_pos_smul_euclidean_transport :
       have hae_rgm : ∀ᵐ u ∂(volume : Measure E).toSphere,
           sΦ (radialGaussMap K u) = radialGaussMap K' (sΦ u) := by
         filter_upwards [ae_differentiableAt_radialExt_of_finiteDimensional K h0] with u hu
-        have hnor_E : K.IsOuterNormal (radialBoundaryMap (K : Set E) u) (radialGaussMap K u).1 :=
+        have hnor_E : K.IsOuterNormal (radialBoundaryMap (K : Set E) u) (radialGaussMap K u).val :=
           isOuterNormal_radialGaussMap K h0 u
         have hnor_F : K'.IsOuterNormal (radialBoundaryMap (K' : Set F) (sΦ u))
-            (sΦ (radialGaussMap K u)).1 := by
+            (sΦ (radialGaussMap K u)).val := by
           rw [ConvexBody.isOuterNormal_iff] at hnor_E ⊢
           have hrb : radialBoundaryMap (K' : Set F) (sΦ u) =
               Φ (radialBoundaryMap (K : Set E) u) := by
             rw [radialBoundaryMap_def, radialBoundaryMap_def, ConvexBody.coe_map]
-            change radialFun (Φ '' (K : Set E)) (Φ u.1) • Φ u.1 = _
-            have hrad : radialFun (Φ '' (K : Set E)) (Φ u.1) = radialFun (K : Set E) u.1 := by
+            change radialFun (Φ '' (K : Set E)) (Φ u.val) • Φ u.val = _
+            have hrad : radialFun (Φ '' (K : Set E)) (Φ u.val) = radialFun (K : Set E) u.val := by
               rw [radialFun_def, radialFun_def]; congr 1; ext t
               simp [← map_smul, Φ.injective.eq_iff]
             rw [hrad, map_smul]
@@ -602,11 +602,11 @@ theorem exists_pos_smul_euclidean_transport :
           · rw [ConvexBody.coe_map] at hy
             obtain ⟨x, hx, rfl⟩ := hy
             rw [hrb]
-            change ⟪Φ (radialGaussMap K u).1, Φ x⟫ ≤
-              ⟪Φ (radialGaussMap K u).1, Φ (radialBoundaryMap (K : Set E) u)⟫
+            change ⟪Φ (radialGaussMap K u).val, Φ x⟫ ≤
+              ⟪Φ (radialGaussMap K u).val, Φ (radialBoundaryMap (K : Set E) u)⟫
             rw [Φ.inner_map_map, Φ.inner_map_map]
             exact hnor_E.2.2 x hx
-        have hdiff_F : DifferentiableAt ℝ (radialExt (K' : Set F)) (sΦ u).1 := by
+        have hdiff_F : DifferentiableAt ℝ (radialExt (K' : Set F)) (sΦ u).val := by
           have hfun : radialExt (K' : Set F) = radialExt (K : Set E) ∘ Φ.symm := funext fun y ↦ by
             rw [Function.comp_apply, radialExt_def, radialExt_def, radialFun_def, radialFun_def,
               ConvexBody.coe_map]
@@ -619,8 +619,8 @@ theorem exists_pos_smul_euclidean_transport :
             exact ⟨fun ⟨ht, ⟨z, hz, hzy⟩⟩ ↦ ⟨ht, by simpa [← hzy] using hz⟩,
               fun ⟨ht, hz⟩ ↦ ⟨ht, _, hz, Φ.apply_symm_apply _⟩⟩
           rw [hfun]
-          change DifferentiableAt ℝ (radialExt (K : Set E) ∘ Φ.symm) (Φ u.1)
-          exact (Φ.symm_apply_apply u.1 ▸ hu).comp (Φ u.1)
+          change DifferentiableAt ℝ (radialExt (K : Set E) ∘ Φ.symm) (Φ u.val)
+          exact (Φ.symm_apply_apply u.val ▸ hu).comp (Φ u.val)
             Φ.symm.toLinearEquiv.toContinuousLinearEquiv.differentiableAt
         exact (radialGaussMap_eq_of_isOuterNormal K' h0' hdiff_F hnor_F).symm
       have hm_E := aemeasurable_radialGaussMap K h0
@@ -655,11 +655,11 @@ theorem exists_pos_smul_euclidean_transport :
       withDensity_apply _ hη, ← lintegral_indicator (hsΦ_meas hη), ← lintegral_indicator hη,
       ← lintegral_smul_measure, ← hdcm, hsΦ_emb.lintegral_map]
     refine lintegral_congr fun v ↦ ?_
-    have hsupp : K'.innerSupportFun (sΦ v).1 = K.innerSupportFun v.1 := by
+    have hsupp : K'.innerSupportFun (sΦ v).val = K.innerSupportFun v.val := by
       rw [← supportFun_eq_innerSupportFun, ← supportFun_eq_innerSupportFun, ConvexBody.coe_map,
         supportFun_def, supportFun_def]
-      change sSup ((fun x ↦ ⟪x, Φ v.1⟫) '' (Φ '' (K : Set E))) =
-        sSup ((fun x ↦ ⟪x, v.1⟫) '' (K : Set E))
+      change sSup ((fun x ↦ ⟪x, Φ v.val⟫) '' (Φ '' (K : Set E))) =
+        sSup ((fun x ↦ ⟪x, v.val⟫) '' (K : Set E))
       congr 1; ext r; simp only [mem_image, exists_exists_and_eq_and]
       exact ⟨fun ⟨x, hx, hr⟩ ↦ ⟨x, hx, by simpa [Φ.inner_map_map] using hr⟩,
         fun ⟨x, hx, hr⟩ ↦ ⟨x, hx, by simpa [Φ.inner_map_map] using hr⟩⟩
@@ -698,11 +698,11 @@ theorem integral_coe_lpSurfaceAreaMeasure_one_eq_zero (K : ConvexBody E) :
             (lpSurfaceAreaMeasure 1 K) := by
           have : CompactSpace (sphere (0 : E) 1) :=
             isCompact_iff_compactSpace.mp (isCompact_sphere 0 1)
-          exact (continuous_subtype_val : Continuous (fun u : sphere (0 : E) 1 ↦
+          exact (continuous_subtypeVal : Continuous (fun u : sphere (0 : E) 1 ↦
             (u : E))).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
         simpa [sΦ] using (Φ.toContinuousLinearMap.integral_comp_comm hcomp_int).symm
       rw [hlin, ← integral_map hsΦ_meas.aemeasurable
-        (continuous_subtype_val : Continuous (fun w : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
+        (continuous_subtypeVal : Continuous (fun w : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
           (w : EuclideanSpace ℝ (Fin n)))).aestronglyMeasurable,
         hmap1, integral_smul_measure, ConvexBody.integral_coe_areaMeasure_eq_zero, smul_zero]
     · have hzero : lpSurfaceAreaMeasure 1 K = 0 := by
@@ -718,8 +718,8 @@ every unit direction `v : sphere (0 : E) 1`, `lpSurfaceAreaMeasure p K` assigns 
 complement `{u | ⟪u.1, v.1⟫ ≠ 0}` of the great subsphere orthogonal to `v`. -/
 theorem lpSurfaceAreaMeasure_inner_ne_zero_ne_zero (p : ℝ) {K : ConvexBody E}
     (h0 : (0 : E) ∈ interior (K : Set E)) (v : sphere (0 : E) 1) :
-    lpSurfaceAreaMeasure p K {u : sphere (0 : E) 1 | ⟪u.1, v.1⟫ ≠ 0} ≠ 0 := by
-  have : Nontrivial E := ⟨⟨v.1, 0, ne_zero_of_sphere_unit v⟩⟩
+    lpSurfaceAreaMeasure p K {u : sphere (0 : E) 1 | ⟪u.val, v.val⟫ ≠ 0} ≠ 0 := by
+  have : Nontrivial E := ⟨⟨v.val, 0, ne_zero_of_sphere_unit v⟩⟩
   set n := Module.finrank ℝ E
   have hn : 1 ≤ n := Module.finrank_pos
   let Φ : E ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n) := (stdOrthonormalBasis ℝ E).repr
@@ -733,11 +733,11 @@ theorem lpSurfaceAreaMeasure_inner_ne_zero_ne_zero (p : ℝ) {K : ConvexBody E}
     rw [ConvexBody.coe_map]
     exact zero_mem_interior_homeomorph_image_aux Φ.toHomeomorph (map_zero Φ) h0
   rw [lpSurfaceAreaMeasure_one_eq_areaMeasure hn _ h0'] at hmap1
-  let sE : Set (sphere (0 : E) 1) := {u | ⟪u.1, v.1⟫ ≠ 0}
+  let sE : Set (sphere (0 : E) 1) := {u | ⟪u.val, v.val⟫ ≠ 0}
   let vF : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 := sΦ v
-  let sF : Set (sphere (0 : EuclideanSpace ℝ (Fin n)) 1) := {w | ⟪w.1, vF.1⟫ ≠ 0}
+  let sF : Set (sphere (0 : EuclideanSpace ℝ (Fin n)) 1) := {w | ⟪w.val, vF.val⟫ ≠ 0}
   have hsF_meas : MeasurableSet sF :=
-    (isOpen_ne_fun (continuous_subtype_val.inner continuous_const) continuous_const).measurableSet
+    (isOpen_ne_fun (continuous_subtypeVal.inner continuous_const) continuous_const).measurableSet
   have hpre : sΦ ⁻¹' sF = sE := by
     ext u
     simp only [mem_preimage, sF, sE, mem_ofPred_eq, vF, sΦ, Subtype.map, Φ.inner_map_map]

@@ -46,6 +46,11 @@ This module develops univariate and bivariate probability distortion functions o
   `ProbabilityTheory.Copula.survivalBivariateDistortion_cdf`,
   `ProbabilityTheory.hasDerivAt_deriv_distorted_joint_survival`,
   `ProbabilityTheory.hasDerivAt_deriv_distorted_joint_cdf`.
+
+## References
+
+* Pierre Pinson, *Distributionally robust trading strategies for renewable energy producers*,
+  arXiv:2209.08639 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -259,12 +264,12 @@ theorem IsDistortionFun.strictMonoOn_unitQuantile {d : ℝ → ℝ} (hd : IsDist
 univariate distortion function `d`, with inverse `ProbabilityTheory.distortionQuantile d`. -/
 noncomputable def IsDistortionFun.orderIsoIcc {d : ℝ → ℝ} (hd : IsDistortionFun d)
     (hstrict : StrictMonoOn d (Set.Icc 0 1)) : Set.Icc (0 : ℝ) 1 ≃o Set.Icc (0 : ℝ) 1 where
-  toFun u := ⟨d u, hd.mem_Icc u.2⟩
-  invFun v := ⟨distortionQuantile d v, hd.unitQuantile_mem_Icc v.2.2⟩
-  left_inv u := Subtype.ext (hd.unitQuantile_apply_of_strictMonoOn hstrict u.2)
-  right_inv v := Subtype.ext (hd.apply_unitQuantile v.2)
-  map_rel_iff' {u₁ u₂} := ⟨fun h ↦ (hstrict.le_iff_le u₁.2 u₂.2).mp h,
-    fun h ↦ hd.monotoneOn u₁.2 u₂.2 h⟩
+  toFun u := ⟨d u, hd.mem_Icc u.property⟩
+  invFun v := ⟨distortionQuantile d v, hd.unitQuantile_mem_Icc v.property.2⟩
+  left_inv u := Subtype.ext (hd.unitQuantile_apply_of_strictMonoOn hstrict u.property)
+  right_inv v := Subtype.ext (hd.apply_unitQuantile v.property)
+  map_rel_iff' {u₁ u₂} := ⟨fun h ↦ (hstrict.le_iff_le u₁.property u₂.property).mp h,
+    fun h ↦ hd.monotoneOn u₁.property u₂.property h⟩
 
 /-- Coercion of the forward map of `IsDistortionFun.orderIsoIcc`. -/
 @[simp, grind =] theorem IsDistortionFun.coe_orderIsoIcc_apply {d : ℝ → ℝ} (hd : IsDistortionFun d)
@@ -281,7 +286,7 @@ noncomputable def IsDistortionFun.orderIsoIcc {d : ℝ → ℝ} (hd : IsDistorti
 theorem IsDistortionFun.isDistortionFun_unitQuantile {d : ℝ → ℝ} (hd : IsDistortionFun d)
     (hstrict : StrictMonoOn d (Set.Icc 0 1)) : IsDistortionFun (distortionQuantile d) :=
   ⟨continuousOn_iff_continuous_domRestrict.mpr
-      (continuous_subtype_val.comp (hd.orderIsoIcc hstrict).symm.continuous),
+      (continuous_subtypeVal.comp (hd.orderIsoIcc hstrict).symm.continuous),
     hd.strictMonoOn_unitQuantile.monotoneOn,
     by simpa [hd.map_zero] using
         hd.unitQuantile_apply_of_strictMonoOn hstrict ⟨le_rfl, zero_le_one⟩,
@@ -565,9 +570,10 @@ theorem isCopula_restrict_iff_isBivariateDistortion {D : ℝ → ℝ → ℝ} :
     exact ⟨hD, fun u hu ↦ hC.2.2.1 ⟨u, hu⟩, fun v hv ↦ hC.2.2.2.1 ⟨v, hv⟩⟩
   · rintro ⟨hD, hu1, hv1⟩
     rw [isCopula_iff]
-    refine ⟨fun u ↦ hD.zero_right u u.2, fun v ↦ hD.zero_left v v.2,
-      fun u ↦ hu1 u u.2, fun v ↦ hv1 v v.2, fun u₁ u₂ v₁ v₂ hu hv ↦ ?_⟩
-    simpa only [bivariateRectVol_apply] using hD.rectVol_nonneg u₁.2 u₂.2 v₁.2 v₂.2 hu hv
+    refine ⟨fun u ↦ hD.zero_right u u.property, fun v ↦ hD.zero_left v v.property,
+      fun u ↦ hu1 u u.property, fun v ↦ hv1 v v.property, fun u₁ u₂ v₁ v₂ hu hv ↦ ?_⟩
+    simpa only [bivariateRectVol_apply] using hD.rectVol_nonneg u₁.property u₂.property
+        v₁.property v₂.property hu hv
 
 /-- Precomposing coordinates of `IsBivariateDistortion D` with univariate distortions `d₁, d₂`
 yields a bivariate distortion function `(u, v) ↦ D (d₁ u) (d₂ v)`. -/

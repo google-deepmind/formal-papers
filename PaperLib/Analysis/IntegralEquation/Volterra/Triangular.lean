@@ -29,8 +29,13 @@ on the closed simplex `MeasureTheory.triangleIcc a b = {(x, y) | a ≤ y ∧ y �
 ## Main declarations
 
 * `MeasureTheory.triangleIcc`, `MeasureTheory.triangleIcc_def`, `MeasureTheory.mem_triangleIcc`,
-  `MeasureTheory.triangleIcc_subset_prod`, `MeasureTheory.convex_triangleIcc`,
-  `MeasureTheory.isCompact_triangleIcc`, `MeasureTheory.uniqueDiffOn_triangleIcc`.
+  `MeasureTheory.triangleIcc_eq_empty_of_lt`, `MeasureTheory.triangleIcc_self`,
+  `MeasureTheory.triangleIcc_mono`, `MeasureTheory.triangleIcc_subset_prod`,
+  `MeasureTheory.diagonal_mem_triangleIcc`, `MeasureTheory.fst_mem_Icc_of_mem_triangleIcc`,
+  `MeasureTheory.snd_mem_Icc_of_mem_triangleIcc`,
+  `MeasureTheory.snd_mem_Icc_left_of_mem_triangleIcc`, `MeasureTheory.convex_triangleIcc`,
+  `MeasureTheory.isClosed_triangleIcc`, `MeasureTheory.isCompact_triangleIcc`,
+  `MeasureTheory.measurableSet_triangleIcc`, `MeasureTheory.uniqueDiffOn_triangleIcc`.
 * `MeasureTheory.scalarVolterraResolvent`, `MeasureTheory.scalarVolterraResolvent_def`,
   `MeasureTheory.scalarVolterraResolvent_apply`, `MeasureTheory.volterraLowerIntegral`,
   `MeasureTheory.volterraLowerIntegral_def`, `MeasureTheory.volterraLowerIntegral_apply`,
@@ -45,6 +50,12 @@ on the closed simplex `MeasureTheory.triangleIcc a b = {(x, y) | a ≤ y ∧ y �
   `MeasureTheory.continuousOn_volterraUpperIntegral_of_integrableOn`,
   `MeasureTheory.continuousOn_volterraUpperIntegral`,
   `MeasureTheory.scalarVolterraResolvent_const`.
+
+## References
+
+* Luke Bhan, Yuanyuan Shi, Iasson Karafyllis, Miroslav Krstic, James B. Rawlings,
+  *Moving-Horizon Estimators for Hyperbolic and Parabolic PDEs in 1-D*, arXiv:2401.02516 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,7 +72,7 @@ namespace MeasureTheory
 section TriangularDomain
 
 /-- The closed triangular domain `{(x, y) : a ≤ y ≤ x ≤ b}` in `ℝ × ℝ`. -/
-def triangleIcc (a b : ℝ) : Set (ℝ × ℝ) :=
+@[expose] def triangleIcc (a b : ℝ) : Set (ℝ × ℝ) :=
   {p | a ≤ p.2 ∧ p.2 ≤ p.1 ∧ p.1 ≤ b}
 
 /-- Definitional expansion of `MeasureTheory.triangleIcc`. -/
@@ -74,11 +85,55 @@ theorem mem_triangleIcc {a b : ℝ} {p : ℝ × ℝ} :
     p ∈ triangleIcc a b ↔ a ≤ p.2 ∧ p.2 ≤ p.1 ∧ p.1 ≤ b := by
   rw [triangleIcc_def]; rfl
 
+/-- When `b < a`, `triangleIcc a b` is empty. -/
+theorem triangleIcc_eq_empty_of_lt {a b : ℝ} (hba : b < a) :
+    triangleIcc a b = ∅ := by
+  ext p
+  simp only [mem_triangleIcc, mem_empty_iff_false, iff_false, not_and]
+  intro has hst htb
+  linarith
+
+/-- On a singleton interval `[a, a]`, `triangleIcc a a = {(a, a)}`. -/
+theorem triangleIcc_self (a : ℝ) :
+    triangleIcc a a = {(a, a)} := by
+  ext ⟨t, s⟩
+  simp only [mem_triangleIcc, mem_singleton_iff, Prod.mk.injEq]
+  constructor
+  · rintro ⟨has, hst, hta⟩
+    exact ⟨by linarith, by linarith⟩
+  · rintro ⟨rfl, rfl⟩
+    exact ⟨le_rfl, le_rfl, le_rfl⟩
+
+/-- Monotonicity of `triangleIcc a b` under widening `[a₁, b₁] ⊆ [a₂, b₂]`. -/
+theorem triangleIcc_mono {a₁ a₂ b₁ b₂ : ℝ} (ha : a₂ ≤ a₁) (hb : b₁ ≤ b₂) :
+    triangleIcc a₁ b₁ ⊆ triangleIcc a₂ b₂ :=
+  fun _ ⟨h1, h2, h3⟩ ↦ ⟨ha.trans h1, h2, h3.trans hb⟩
+
 /-- `triangleIcc a b` is contained in the square `[a, b] × [a, b]`. -/
 theorem triangleIcc_subset_prod (a b : ℝ) : triangleIcc a b ⊆ Icc a b ×ˢ Icc a b := by
   rintro ⟨x, y⟩ hxy
   rw [mem_triangleIcc] at hxy
   exact ⟨⟨hxy.1.trans hxy.2.1, hxy.2.2⟩, ⟨hxy.1, hxy.2.1.trans hxy.2.2⟩⟩
+
+/-- Every `(t, t)` with `t ∈ Icc a b` belongs to `triangleIcc a b`. -/
+theorem diagonal_mem_triangleIcc {a b t : ℝ} (ht : t ∈ Icc a b) :
+    (t, t) ∈ triangleIcc a b :=
+  ⟨ht.1, le_rfl, ht.2⟩
+
+/-- First-coordinate interval membership for points in `triangleIcc a b`. -/
+theorem fst_mem_Icc_of_mem_triangleIcc {a b t s : ℝ}
+    (h : (t, s) ∈ triangleIcc a b) : t ∈ Icc a b :=
+  (triangleIcc_subset_prod a b h).1
+
+/-- Second-coordinate interval membership for points in `triangleIcc a b`. -/
+theorem snd_mem_Icc_of_mem_triangleIcc {a b t s : ℝ}
+    (h : (t, s) ∈ triangleIcc a b) : s ∈ Icc a b :=
+  (triangleIcc_subset_prod a b h).2
+
+/-- Slice interval membership `s ∈ Icc a t` for `(t, s) ∈ triangleIcc a b`. -/
+theorem snd_mem_Icc_left_of_mem_triangleIcc {a b t s : ℝ}
+    (h : (t, s) ∈ triangleIcc a b) : s ∈ Icc a t :=
+  ⟨h.1, h.2.1⟩
 
 /-- `triangleIcc a b` is convex in `ℝ × ℝ`. -/
 theorem convex_triangleIcc (a b : ℝ) : Convex ℝ (triangleIcc a b) := by
@@ -92,7 +147,8 @@ theorem convex_triangleIcc (a b : ℝ) : Convex ℝ (triangleIcc a b) := by
   · have hb : b = r * b + s * b := by linear_combination -b * hrs
     nlinarith [mul_le_mul_of_nonneg_left hp.2.2 hr, mul_le_mul_of_nonneg_left hq.2.2 hs]
 
-private lemma isClosed_triangleIcc (a b : ℝ) : IsClosed (triangleIcc a b) := by
+/-- `triangleIcc a b` is closed in `ℝ × ℝ`. -/
+theorem isClosed_triangleIcc (a b : ℝ) : IsClosed (triangleIcc a b) := by
   have heq : triangleIcc a b =
       {p : ℝ × ℝ | a ≤ p.2} ∩ ({p : ℝ × ℝ | p.2 ≤ p.1} ∩ {p : ℝ × ℝ | p.1 ≤ b}) := by
     ext p; simp [mem_triangleIcc]
@@ -105,6 +161,10 @@ private lemma isClosed_triangleIcc (a b : ℝ) : IsClosed (triangleIcc a b) := b
 theorem isCompact_triangleIcc (a b : ℝ) : IsCompact (triangleIcc a b) :=
   (isCompact_Icc.prod isCompact_Icc).of_isClosed_subset
     (isClosed_triangleIcc a b) (triangleIcc_subset_prod a b)
+
+/-- `triangleIcc a b` is Borel measurable in `ℝ × ℝ`. -/
+theorem measurableSet_triangleIcc (a b : ℝ) : MeasurableSet (triangleIcc a b) :=
+  (isClosed_triangleIcc a b).measurableSet
 
 /-- For `a < b`, `triangleIcc a b` has the unique differentiability property. -/
 theorem uniqueDiffOn_triangleIcc {a b : ℝ} (hab : a < b) :

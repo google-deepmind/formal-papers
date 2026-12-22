@@ -37,6 +37,12 @@ weight, continuous inclusions, and disk monomials.
 * `Complex.WeightedAnalytic.WeightedDiskZero`, `WeightedDiskZero.mkOfDifferentiableOn`,
   `WeightedDiskZero.toInftyCLM`, `WeightedDiskZero.inclusionCLM`, `diskMonomialZero`,
   `diskMonomial`.
+
+## References
+
+* Gerhard Schindl, *The differentiation and integration operator on weighted spaces of analytic
+  functions in the weight sequence setting*, arXiv:2610.11902 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -212,7 +218,7 @@ structure WeightedDiskInfty (v : ℝ → ℝ) (hv : IsDiskWeight v) where
   /-- Holomorphicity on `Metric.ball (0 : ℂ) 1`. -/
   differentiableOn' : DifferentiableOn ℂ toFun (Metric.ball (0 : ℂ) 1)
   /-- Uniform boundedness of `‖toFun z‖ * v ‖z‖` on `Metric.ball (0 : ℂ) 1`. -/
-  bddAbove' : BddAbove (Set.range fun z : Metric.ball (0 : ℂ) 1 ↦ ‖toFun z.1‖ * v ‖z.1‖)
+  bddAbove' : BddAbove (Set.range fun z : Metric.ball (0 : ℂ) 1 ↦ ‖toFun z.val‖ * v ‖z.val‖)
   /-- Normalization to `0` outside `Metric.ball (0 : ℂ) 1`. -/
   eq_zero_of_notMem' : ∀ z, z ∉ Metric.ball (0 : ℂ) 1 → toFun z = 0
 
@@ -233,7 +239,7 @@ theorem continuousOn (f : WeightedDiskInfty v hv) :
     ContinuousOn f (Metric.ball (0 : ℂ) 1) := f.differentiableOn.continuousOn
 
 theorem bddAbove (f : WeightedDiskInfty v hv) :
-    BddAbove (Set.range fun z : Metric.ball (0 : ℂ) 1 ↦ ‖f z.1‖ * v ‖z.1‖) := f.bddAbove'
+    BddAbove (Set.range fun z : Metric.ball (0 : ℂ) 1 ↦ ‖f z.val‖ * v ‖z.val‖) := f.bddAbove'
 
 theorem eq_zero_of_notMem (f : WeightedDiskInfty v hv) {z : ℂ}
     (hz : z ∉ Metric.ball (0 : ℂ) 1) : f z = 0 := f.eq_zero_of_notMem' z hz
@@ -249,35 +255,35 @@ theorem eq_zero_of_notMem (f : WeightedDiskInfty v hv) {z : ℂ}
 function on `Metric.ball 0 1`, extended by `0` outside the unit disc. -/
 def mkOfDifferentiableOn (f : ℂ → ℂ)
     (hf : DifferentiableOn ℂ f (Metric.ball (0 : ℂ) 1))
-    (hb : BddAbove (Set.range fun z : Metric.ball (0 : ℂ) 1 ↦ ‖f z.1‖ * v ‖z.1‖)) :
+    (hb : BddAbove (Set.range fun z : Metric.ball (0 : ℂ) 1 ↦ ‖f z.val‖ * v ‖z.val‖)) :
     WeightedDiskInfty v hv where
   toFun := (Metric.ball (0 : ℂ) 1).indicator f
   differentiableOn' := hf.congr fun _ hz ↦ indicator_of_mem hz f
   bddAbove' := by
     rcases hb with ⟨M, hM⟩
-    exact ⟨M, by rintro _ ⟨z, rfl⟩; dsimp only; rw [indicator_of_mem z.2]; exact hM ⟨z, rfl⟩⟩
+    exact ⟨M, by rintro _ ⟨z, rfl⟩; dsimp only; rw [indicator_of_mem z.property]; exact hM ⟨z, rfl⟩⟩
   eq_zero_of_notMem' _ hz := indicator_of_notMem hz f
 
 @[simp, grind =] theorem mkOfDifferentiableOn_apply_of_mem {f : ℂ → ℂ}
     (hf : DifferentiableOn ℂ f (Metric.ball (0 : ℂ) 1))
-    (hb : BddAbove (Set.range fun z : Metric.ball (0 : ℂ) 1 ↦ ‖f z.1‖ * v ‖z.1‖))
+    (hb : BddAbove (Set.range fun z : Metric.ball (0 : ℂ) 1 ↦ ‖f z.val‖ * v ‖z.val‖))
     {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) 1) :
     mkOfDifferentiableOn (hv := hv) f hf hb z = f z := indicator_of_mem hz f
 
 @[simp, grind =] theorem mkOfDifferentiableOn_apply_of_notMem {f : ℂ → ℂ}
     (hf : DifferentiableOn ℂ f (Metric.ball (0 : ℂ) 1))
-    (hb : BddAbove (Set.range fun z : Metric.ball (0 : ℂ) 1 ↦ ‖f z.1‖ * v ‖z.1‖))
+    (hb : BddAbove (Set.range fun z : Metric.ball (0 : ℂ) 1 ↦ ‖f z.val‖ * v ‖z.val‖))
     {z : ℂ} (hz : z ∉ Metric.ball (0 : ℂ) 1) :
     mkOfDifferentiableOn (hv := hv) f hf hb z = 0 := indicator_of_notMem hz f
 
 private lemma bddAbove_add_or_sub {f g : WeightedDiskInfty v hv} {op : ℂ → ℂ → ℂ}
     (hop : ∀ x y, ‖op x y‖ ≤ ‖x‖ + ‖y‖) :
-    BddAbove (Set.range fun z : Metric.ball (0 : ℂ) 1 ↦ ‖op (f z.1) (g z.1)‖ * v ‖z.1‖) := by
+    BddAbove (Set.range fun z : Metric.ball (0 : ℂ) 1 ↦ ‖op (f z.val) (g z.val)‖ * v ‖z.val‖) := by
   rcases f.bddAbove with ⟨M₁, hM₁⟩; rcases g.bddAbove with ⟨M₂, hM₂⟩
   refine ⟨M₁ + M₂, ?_⟩; rintro _ ⟨z, rfl⟩; dsimp only
-  calc ‖op (f z.1) (g z.1)‖ * v ‖z.1‖ ≤ (‖f z.1‖ + ‖g z.1‖) * v ‖z.1‖ :=
-        mul_le_mul_of_nonneg_right (hop _ _) (hv.nonneg (norm_mem_Ico z.2))
-    _ = ‖f z.1‖ * v ‖z.1‖ + ‖g z.1‖ * v ‖z.1‖ := add_mul _ _ _
+  calc ‖op (f z.val) (g z.val)‖ * v ‖z.val‖ ≤ (‖f z.val‖ + ‖g z.val‖) * v ‖z.val‖ :=
+        mul_le_mul_of_nonneg_right (hop _ _) (hv.nonneg (norm_mem_Ico z.property))
+    _ = ‖f z.val‖ * v ‖z.val‖ + ‖g z.val‖ * v ‖z.val‖ := add_mul _ _ _
     _ ≤ M₁ + M₂ := add_le_add (hM₁ ⟨z, rfl⟩) (hM₂ ⟨z, rfl⟩)
 
 instance instZero : Zero (WeightedDiskInfty v hv) where
@@ -331,10 +337,10 @@ instance instModuleComplex : Module ℂ (WeightedDiskInfty v hv) where
   add_smul _ _ _ := ext fun _ _ ↦ add_mul _ _ _; zero_smul _ := ext fun _ _ ↦ zero_mul _
 
 noncomputable instance instNorm : Norm (WeightedDiskInfty v hv) where
-  norm f := ⨆ z : Metric.ball (0 : ℂ) 1, ‖f z.1‖ * v ‖z.1‖
+  norm f := ⨆ z : Metric.ball (0 : ℂ) 1, ‖f z.val‖ * v ‖z.val‖
 
 theorem norm_eq_iSup (f : WeightedDiskInfty v hv) :
-    ‖f‖ = ⨆ z : Metric.ball (0 : ℂ) 1, ‖f z.1‖ * v ‖z.1‖ := rfl
+    ‖f‖ = ⨆ z : Metric.ball (0 : ℂ) 1, ‖f z.val‖ * v ‖z.val‖ := rfl
 
 theorem norm_apply_mul_le (f : WeightedDiskInfty v hv) {z : ℂ}
     (hz : z ∈ Metric.ball (0 : ℂ) 1) : ‖f z‖ * v ‖z‖ ≤ ‖f‖ :=
@@ -343,7 +349,7 @@ theorem norm_apply_mul_le (f : WeightedDiskInfty v hv) {z : ℂ}
 theorem norm_le_of_forall_mul_le (f : WeightedDiskInfty v hv) {C : ℝ}
     (h : ∀ z ∈ Metric.ball (0 : ℂ) 1, ‖f z‖ * v ‖z‖ ≤ C) : ‖f‖ ≤ C :=
   have : Nonempty (Metric.ball (0 : ℂ) 1) := ⟨⟨0, mem_ball_self zero_lt_one⟩⟩
-  ciSup_le fun z ↦ h z.1 z.2
+  ciSup_le fun z ↦ h z.val z.property
 
 theorem norm_apply_le (f : WeightedDiskInfty v hv) {z : ℂ}
     (hz : z ∈ Metric.ball (0 : ℂ) 1) : ‖f z‖ ≤ ‖f‖ / v ‖z‖ :=
@@ -431,13 +437,14 @@ instance instCompleteSpace : CompleteSpace (WeightedDiskInfty v hv) := by
     rw [dist_comm, dist_eq_norm]
     exact (le_of_mul_le_mul_right ((mul_le_mul_of_nonneg_left hvle (norm_nonneg _)).trans
       (hN m hm z hzB)) (hv.pos hR)).trans_lt (half_lt_self hε)
-  have hg_bdd : BddAbove (Set.range fun z : Metric.ball (0 : ℂ) 1 ↦ ‖g z.1‖ * v ‖z.1‖) := by
+  have hg_bdd : BddAbove (Set.range fun z : Metric.ball (0 : ℂ) 1 ↦ ‖g z.val‖ * v ‖z.val‖) := by
     obtain ⟨N, hN⟩ := htail 1 zero_lt_one; refine ⟨‖u N‖ + 1, ?_⟩; rintro _ ⟨z, rfl⟩; dsimp only
     have htri := mul_le_mul_of_nonneg_right
-      (by simpa [sub_sub_cancel] using norm_sub_le (u N z.1) (u N z.1 - g z.1))
-      (hv.nonneg (norm_mem_Ico z.2))
+      (by simpa [sub_sub_cancel] using norm_sub_le (u N z.val) (u N z.val - g z.val))
+      (hv.nonneg (norm_mem_Ico z.property))
     rw [add_mul] at htri
-    exact htri.trans (add_le_add ((u N).norm_apply_mul_le z.2) (hN N le_rfl z.1 z.2))
+    exact htri.trans (add_le_add ((u N).norm_apply_mul_le z.property)
+      (hN N le_rfl z.val z.property))
   let G : WeightedDiskInfty v hv :=
     ⟨g, hloc.differentiableOn (Eventually.of_forall fun n ↦ (u n).differentiableOn) isOpen_ball,
       hg_bdd, fun _ hz ↦ indicator_of_notMem hz _⟩
@@ -456,16 +463,16 @@ structure WeightedDiskZero (v : ℝ → ℝ) (hv : IsDiskWeight v) where
   toInfty : WeightedDiskInfty v hv
   /-- Vanishing of `‖toInfty z‖ * v ‖z‖` as `‖z‖ → 1⁻`. -/
   tendsto_zero' :
-    Tendsto (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖toInfty z.1‖ * v ‖z.1‖)
-      (Filter.comap (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖z.1‖) (𝓝[<] 1)) (𝓝 0)
+    Tendsto (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖toInfty z.val‖ * v ‖z.val‖)
+      (Filter.comap (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖z.val‖) (𝓝[<] 1)) (𝓝 0)
 
 namespace WeightedDiskZero
 section Core
 variable {v : ℝ → ℝ} {hv : IsDiskWeight v}
 
 theorem tendsto_zero_iff_forall_exists (hv : IsDiskWeight v) (f : ℂ → ℂ) :
-    Tendsto (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖f z.1‖ * v ‖z.1‖)
-        (Filter.comap (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖z.1‖) (𝓝[<] 1)) (𝓝 0) ↔
+    Tendsto (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖f z.val‖ * v ‖z.val‖)
+        (Filter.comap (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖z.val‖) (𝓝[<] 1)) (𝓝 0) ↔
       ∀ ε > (0 : ℝ), ∃ r < (1 : ℝ),
         ∀ z ∈ Metric.ball (0 : ℂ) 1, r ≤ ‖z‖ → ‖f z‖ * v ‖z‖ < ε := by
   rw [Metric.tendsto_nhds]; refine ⟨fun h ε hε ↦ ?_, fun h ε hε ↦ ?_⟩
@@ -481,16 +488,16 @@ theorem tendsto_zero_iff_forall_exists (hv : IsDiskWeight v) (f : ℂ → ℂ) :
       abs_of_nonneg (mul_nonneg (norm_nonneg _) (hv.nonneg (norm_mem_Ico hz)))] at hlt
   · obtain ⟨r, hr, hrf⟩ := h ε hε
     refine Filter.mem_comap.mpr ⟨Set.Ioo r 1, Ioo_mem_nhdsLT hr, fun z hz ↦ ?_⟩
-    change dist (‖f z.1‖ * v ‖z.1‖) 0 < ε
+    change dist (‖f z.val‖ * v ‖z.val‖) 0 < ε
     rw [Real.dist_eq, sub_zero,
-      abs_of_nonneg (mul_nonneg (norm_nonneg _) (hv.nonneg (norm_mem_Ico z.2)))]
-    exact hrf z.1 z.2 hz.1.le
+      abs_of_nonneg (mul_nonneg (norm_nonneg _) (hv.nonneg (norm_mem_Ico z.property)))]
+    exact hrf z.val z.property hz.1.le
 
 theorem bddAbove_of_tendsto_zero (hv : IsDiskWeight v) {f : ℂ → ℂ}
     (hf : DifferentiableOn ℂ f (Metric.ball (0 : ℂ) 1))
-    (ht : Tendsto (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖f z.1‖ * v ‖z.1‖)
-      (Filter.comap (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖z.1‖) (𝓝[<] 1)) (𝓝 0)) :
-    BddAbove (Set.range fun z : Metric.ball (0 : ℂ) 1 ↦ ‖f z.1‖ * v ‖z.1‖) := by
+    (ht : Tendsto (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖f z.val‖ * v ‖z.val‖)
+      (Filter.comap (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖z.val‖) (𝓝[<] 1)) (𝓝 0)) :
+    BddAbove (Set.range fun z : Metric.ball (0 : ℂ) 1 ↦ ‖f z.val‖ * v ‖z.val‖) := by
   obtain ⟨r, hr, hrf⟩ := (tendsto_zero_iff_forall_exists hv f).mp ht 1 zero_lt_one
   have hK : Metric.closedBall (0 : ℂ) (max r 0) ⊆ Metric.ball (0 : ℂ) 1 :=
     closedBall_subset_ball (max_lt hr zero_lt_one)
@@ -498,11 +505,12 @@ theorem bddAbove_of_tendsto_zero (hv : IsDiskWeight v) {f : ℂ → ℂ}
     ((hf.continuousOn.mono hK).norm.mul (hv.continuousOn.comp continuous_norm.continuousOn
       fun _ hz ↦ norm_mem_Ico (hK hz)))
   refine ⟨max M 1, ?_⟩; rintro _ ⟨z, rfl⟩; dsimp only
-  by_cases hzr : r ≤ ‖z.1‖
-  · exact (hrf z.1 z.2 hzr).le.trans (le_max_right M 1)
-  · have hle : ‖f z.1‖ * v ‖z.1‖ ≤ M := by
-      simpa [Real.norm_of_nonneg (mul_nonneg (norm_nonneg _) (hv.nonneg (norm_mem_Ico z.2)))] using
-        hM z.1 (mem_closedBall_zero_iff.mpr ((le_of_not_ge hzr).trans (le_max_left r 0)))
+  by_cases hzr : r ≤ ‖z.val‖
+  · exact (hrf z.val z.property hzr).le.trans (le_max_right M 1)
+  · have hle : ‖f z.val‖ * v ‖z.val‖ ≤ M := by
+      simpa [Real.norm_of_nonneg (mul_nonneg (norm_nonneg _) (hv.nonneg
+        (norm_mem_Ico z.property)))] using
+        hM z.val (mem_closedBall_zero_iff.mpr ((le_of_not_ge hzr).trans (le_max_left r 0)))
     exact hle.trans (le_max_left M 1)
 
 theorem toInfty_injective : Function.Injective (toInfty (v := v) (hv := hv)) := by
@@ -526,40 +534,40 @@ theorem eq_zero_of_notMem (f : WeightedDiskZero v hv) {z : ℂ}
     (hz : z ∉ Metric.ball (0 : ℂ) 1) : f z = 0 := f.toInfty.eq_zero_of_notMem hz
 
 theorem tendsto_zero (f : WeightedDiskZero v hv) :
-    Tendsto (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖f z.1‖ * v ‖z.1‖)
-      (Filter.comap (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖z.1‖) (𝓝[<] 1)) (𝓝 0) := f.tendsto_zero'
+    Tendsto (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖f z.val‖ * v ‖z.val‖)
+      (Filter.comap (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖z.val‖) (𝓝[<] 1)) (𝓝 0) := f.tendsto_zero'
 
 /-- Constructs an element of `WeightedDiskZero v hv` from a holomorphic function on
 `Metric.ball 0 1` whose weighted modulus vanishes as `‖z‖ → 1⁻`, extended by `0` outside. -/
 def mkOfDifferentiableOn (f : ℂ → ℂ)
     (hf : DifferentiableOn ℂ f (Metric.ball (0 : ℂ) 1))
-    (ht : Tendsto (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖f z.1‖ * v ‖z.1‖)
-      (Filter.comap (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖z.1‖) (𝓝[<] 1)) (𝓝 0)) :
+    (ht : Tendsto (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖f z.val‖ * v ‖z.val‖)
+      (Filter.comap (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖z.val‖) (𝓝[<] 1)) (𝓝 0)) :
     WeightedDiskZero v hv where
   toInfty := WeightedDiskInfty.mkOfDifferentiableOn f hf (bddAbove_of_tendsto_zero hv hf ht)
   tendsto_zero' := ht.congr fun z ↦ by
-    rw [WeightedDiskInfty.mkOfDifferentiableOn_apply_of_mem hf _ z.2]
+    rw [WeightedDiskInfty.mkOfDifferentiableOn_apply_of_mem hf _ z.property]
 
 @[simp, grind =] theorem mkOfDifferentiableOn_apply_of_mem {f : ℂ → ℂ}
     (hf : DifferentiableOn ℂ f (Metric.ball (0 : ℂ) 1))
-    (ht : Tendsto (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖f z.1‖ * v ‖z.1‖)
-      (Filter.comap (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖z.1‖) (𝓝[<] 1)) (𝓝 0))
+    (ht : Tendsto (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖f z.val‖ * v ‖z.val‖)
+      (Filter.comap (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖z.val‖) (𝓝[<] 1)) (𝓝 0))
     {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) 1) :
     mkOfDifferentiableOn (hv := hv) f hf ht z = f z :=
   WeightedDiskInfty.mkOfDifferentiableOn_apply_of_mem hf (bddAbove_of_tendsto_zero hv hf ht) hz
 
 @[simp, grind =] theorem mkOfDifferentiableOn_apply_of_notMem {f : ℂ → ℂ}
     (hf : DifferentiableOn ℂ f (Metric.ball (0 : ℂ) 1))
-    (ht : Tendsto (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖f z.1‖ * v ‖z.1‖)
-      (Filter.comap (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖z.1‖) (𝓝[<] 1)) (𝓝 0))
+    (ht : Tendsto (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖f z.val‖ * v ‖z.val‖)
+      (Filter.comap (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖z.val‖) (𝓝[<] 1)) (𝓝 0))
     {z : ℂ} (hz : z ∉ Metric.ball (0 : ℂ) 1) :
     mkOfDifferentiableOn (hv := hv) f hf ht z = 0 :=
   WeightedDiskInfty.mkOfDifferentiableOn_apply_of_notMem hf (bddAbove_of_tendsto_zero hv hf ht) hz
 
 private lemma tendsto_zero_add_or_sub {f g : WeightedDiskZero v hv} {op : ℂ → ℂ → ℂ}
     (hop : ∀ x y, ‖op x y‖ ≤ ‖x‖ + ‖y‖) :
-    Tendsto (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖op (f z.1) (g z.1)‖ * v ‖z.1‖)
-      (Filter.comap (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖z.1‖) (𝓝[<] 1)) (𝓝 0) :=
+    Tendsto (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖op (f z.val) (g z.val)‖ * v ‖z.val‖)
+      (Filter.comap (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖z.val‖) (𝓝[<] 1)) (𝓝 0) :=
   (tendsto_zero_iff_forall_exists hv _).mpr fun ε hε ↦ by
     obtain ⟨r₁, hr₁, h₁⟩ := (tendsto_zero_iff_forall_exists hv _).mp f.tendsto_zero
       (ε / 2) (half_pos hε)
@@ -649,8 +657,8 @@ instance instCompleteSpace : CompleteSpace (WeightedDiskZero v hv) := by
     (Metric.cauchySeq_iff.mp hu ε hε).imp fun _ hN m hm n hn ↦ by
       simpa [dist_eq_norm, norm_eq_toInfty] using hN m hm n hn
   obtain ⟨G, hG⟩ := cauchySeq_tendsto_of_complete hu'
-  have hG0 : Tendsto (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖G z.1‖ * v ‖z.1‖)
-      (Filter.comap (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖z.1‖) (𝓝[<] 1)) (𝓝 0) :=
+  have hG0 : Tendsto (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖G z.val‖ * v ‖z.val‖)
+      (Filter.comap (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖z.val‖) (𝓝[<] 1)) (𝓝 0) :=
     (tendsto_zero_iff_forall_exists hv _).mpr fun ε hε ↦ by
       obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp hG (ε / 2) (half_pos hε)
       obtain ⟨r, hr, hNr⟩ := (tendsto_zero_iff_forall_exists hv _).mp
@@ -729,7 +737,8 @@ def WeightedDiskInfty.inclusionCLM {v₁ v₂ : ℝ → ℝ}
   LinearMap.mkContinuous
     { toFun := fun f ↦ ⟨f, f.differentiableOn, ⟨h.choose * ‖f‖, by
         rintro _ ⟨z, rfl⟩
-        exact norm_disk_inclusion_bound (by linarith [h.choose_spec.1]) h.choose_spec.2 f z.2⟩,
+        exact norm_disk_inclusion_bound (by linarith
+          [h.choose_spec.1]) h.choose_spec.2 f z.property⟩,
         fun z hz ↦ f.eq_zero_of_notMem hz⟩
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
     h.choose fun f ↦ by exact WeightedDiskInfty.norm_le_of_forall_mul_le _ fun _ hz ↦

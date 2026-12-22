@@ -15,6 +15,11 @@ maximal operator `Vilenkin.fejerMaximal` on bounded Vilenkin groups
 
 - `Vilenkin.fejerMaximal_weakLp_half_le`: Weisz's $(H_{1/2}, \mathrm{weak}\text{-}L_{1/2})$ theorem
   for all martingales $f \in H_{1/2}(G_m)$ on bounded Vilenkin groups.
+
+## References
+
+* G. Tutberidze, *Maximal operators of $T$ means with respect to the Vilenkin system*,
+  arXiv:2509.19321 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

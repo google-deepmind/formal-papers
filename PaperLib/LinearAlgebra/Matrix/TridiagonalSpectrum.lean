@@ -85,6 +85,8 @@ matrices. All definitions and results are proved unconditionally under standard 
   `ISBN 978-0-387-94846-1`, `doi:10.1007/978-1-4612-0653-8`.
 * G. Meurant, *Hessenberg and Tridiagonal Matrices*, Proposition 2.21.
 * M. E. H. Ismail, *Classical and Quantum Orthogonal Polynomials in One Variable*, Theorem 2.2.3.
+* Jang Soo Kim, Victor Reiner, Laura Schoenzeit, *Note on adjacency spectra for twice punctured
+  hypercubes*, arXiv:2608.27887 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

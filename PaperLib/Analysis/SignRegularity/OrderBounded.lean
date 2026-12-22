@@ -51,6 +51,11 @@ matrices over ordered commutative rings:
   `Matrix.dense_isStrictlySignRegular`,
   `Matrix.exists_isSignRegularOfOrder_two_not_isSignRegular_finThree_finFour`,
   `Matrix.exists_isSignRegularOfOrder_two_not_isSignRegular_finFour`.
+
+## References
+
+* Projesh Nath Choudhury, Shivangi Yadav, *Sign regularity preserving linear operators*,
+  arXiv:2408.02428 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -229,7 +234,7 @@ end Predicates
 section SquareTopOrder
 
 private lemma strictMono_fin_id_le {n : ℕ} {f : Fin n → Fin n} (hf : StrictMono f) :
-    ∀ i : Fin n, i.1 ≤ (f i).1
+    ∀ i : Fin n, i.val ≤ (f i).val
   | ⟨0, _⟩ => Nat.zero_le _
   | ⟨i + 1, hi⟩ => Nat.succ_le_of_lt (lt_of_le_of_lt
       (strictMono_fin_id_le hf ⟨i, Nat.lt_of_succ_lt hi⟩)
@@ -239,7 +244,7 @@ private lemma strictMono_fin_eq_id {n : ℕ} (f : Fin n → Fin n) (hf : StrictM
   have hrev : StrictMono (Fin.rev ∘ f ∘ Fin.rev) := fun _ _ hab ↦
     Fin.rev_lt_rev.mpr (hf (Fin.rev_lt_rev.mpr hab))
   ext i
-  have h1 : i.1 ≤ (f i).1 := strictMono_fin_id_le hf i
+  have h1 : i.val ≤ (f i).val := strictMono_fin_id_le hf i
   have h2 := strictMono_fin_id_le hrev (Fin.rev i)
   simp only [Function.comp_apply, Fin.rev_rev, Fin.val_rev, id_eq] at h2 ⊢
   omega
@@ -625,10 +630,10 @@ theorem isSignRegularOfOrderWith_padZero_iff (r : ℕ) (ε : ℕ → ℤˣ) (p q
     have hsub := hA.submatrix (Fin.strictMono_castAdd p) (Fin.strictMono_castAdd q)
     rwa [padZero_submatrix_castAdd] at hsub
   · intro hA k hk1 hkr rows cols hrows hcols
-    by_cases hm : ∀ a, (rows a).1 < m
-    · by_cases hn : ∀ b, (cols b).1 < n
-      · let rows' : Fin k → Fin m := fun a ↦ ⟨(rows a).1, hm a⟩
-        let cols' : Fin k → Fin n := fun b ↦ ⟨(cols b).1, hn b⟩
+    by_cases hm : ∀ a, (rows a).val < m
+    · by_cases hn : ∀ b, (cols b).val < n
+      · let rows' : Fin k → Fin m := fun a ↦ ⟨(rows a).val, hm a⟩
+        let cols' : Fin k → Fin n := fun b ↦ ⟨(cols b).val, hn b⟩
         have hsub : (A.padZero p q).submatrix rows cols = A.submatrix rows' cols' := by
           ext a b; simp [rows', cols', hm a, hn b]
         rw [hsub]
@@ -659,12 +664,12 @@ section OrderDensity
 
 private lemma dense_subtype_of_closure_eq {X : Type*} [TopologicalSpace X] {P Q : X → Prop}
     (hPQ : ∀ x, P x → Q x) (hclos : closure {x | P x} = {x | Q x}) :
-    Dense {y : {x : X | Q x} | P y.1} := by
+    Dense {y : {x : X | Q x} | P y.val} := by
   rw [dense_iff_closure_eq]
   ext ⟨x, hx⟩
   simp only [Set.mem_univ, iff_true]
   rw [Topology.IsInducing.subtypeVal.closure_eq_preimage_closure_image, Set.mem_preimage]
-  have himg : Subtype.val '' {y : {x : X | Q x} | P y.1} = {x : X | P x} := by
+  have himg : Subtype.val '' {y : {x : X | Q x} | P y.val} = {x : X | P x} := by
     ext y
     simp only [Set.mem_image, Set.mem_ofPred_eq, Subtype.exists, exists_and_right,
       exists_eq_right]
@@ -684,7 +689,7 @@ private lemma setOf_isSignRegularOfOrder_eq_iUnion (m n r : ℕ) :
         {A : Matrix (Fin m) (Fin n) ℝ | A.IsSignRegularOfOrderWith r (extendFinPattern p)} := by
   ext A
   simp only [Set.mem_ofPred_eq, Set.mem_iUnion]
-  refine ⟨fun ⟨ε, hε⟩ ↦ ⟨fun i ↦ ε (i.1 + 1), hε.congr_pattern fun k hk1 hkr ↦ ?_⟩,
+  refine ⟨fun ⟨ε, hε⟩ ↦ ⟨fun i ↦ ε (i.val + 1), hε.congr_pattern fun k hk1 hkr ↦ ?_⟩,
     fun ⟨_, h⟩ ↦ h.isSignRegularOfOrder⟩
   have hk : 1 ≤ k ∧ k ≤ r := ⟨hk1, hkr⟩
   simp only [extendFinPattern, hk]
@@ -734,13 +739,13 @@ theorem closure_isStrictlySignRegular (m n : ℕ) :
 `IsSignRegularOfOrder r`. -/
 theorem dense_isStrictlySignRegularOfOrder (m n r : ℕ) :
     Dense {B : {A : Matrix (Fin m) (Fin n) ℝ | A.IsSignRegularOfOrder r} |
-      B.1.IsStrictlySignRegularOfOrder r} :=
+      B.val.IsStrictlySignRegularOfOrder r} :=
   dense_subtype_of_closure_eq (fun _ h ↦ h.isSignRegularOfOrder)
     (closure_isStrictlySignRegularOfOrder m n r)
 
 /-- Pattern-free topological density of `IsStrictlySignRegular` inside `IsSignRegular`. -/
 theorem dense_isStrictlySignRegular (m n : ℕ) :
-    Dense {B : {A : Matrix (Fin m) (Fin n) ℝ | A.IsSignRegular} | B.1.IsStrictlySignRegular} :=
+    Dense {B : {A : Matrix (Fin m) (Fin n) ℝ | A.IsSignRegular} | B.val.IsStrictlySignRegular} :=
   dense_subtype_of_closure_eq (fun _ h ↦ h.isSignRegular) (closure_isStrictlySignRegular m n)
 
 end OrderDensity
@@ -749,17 +754,17 @@ section SeparationWitnesses
 
 private lemma strictMono_finThree_pair (f : Fin 2 → Fin 3) (hf : StrictMono f) :
     (f 0 = 0 ∧ f 1 = 1) ∨ (f 0 = 0 ∧ f 1 = 2) ∨ (f 0 = 1 ∧ f 1 = 2) := by
-  have hlt : (f 0).1 < (f 1).1 := hf (by decide)
-  have h0 : (f 0).1 < 3 := (f 0).2
-  have h1 : (f 1).1 < 3 := (f 1).2
+  have hlt : (f 0).val < (f 1).val := hf (by decide)
+  have h0 : (f 0).val < 3 := (f 0).isLt
+  have h1 : (f 1).val < 3 := (f 1).isLt
   omega
 
 private lemma strictMono_finFour_pair (f : Fin 2 → Fin 4) (hf : StrictMono f) :
     (f 0 = 0 ∧ f 1 = 1) ∨ (f 0 = 0 ∧ f 1 = 2) ∨ (f 0 = 0 ∧ f 1 = 3) ∨
       (f 0 = 1 ∧ f 1 = 2) ∨ (f 0 = 1 ∧ f 1 = 3) ∨ (f 0 = 2 ∧ f 1 = 3) := by
-  have hlt : (f 0).1 < (f 1).1 := hf (by decide)
-  have h0 : (f 0).1 < 4 := (f 0).2
-  have h1 : (f 1).1 < 4 := (f 1).2
+  have hlt : (f 0).val < (f 1).val := hf (by decide)
+  have h0 : (f 0).val < 4 := (f 0).isLt
+  have h1 : (f 1).val < 4 := (f 1).isLt
   omega
 
 /-- Separation witness on `Fin 3 × Fin 4`: a concrete real matrix that is sign-regular of order `2`
@@ -768,7 +773,7 @@ have strictly opposite signs (`-1` and `+1`). -/
 theorem exists_isSignRegularOfOrder_two_not_isSignRegular_finThree_finFour :
     ∃ W : Matrix (Fin 3) (Fin 4) ℝ, W.IsSignRegularOfOrder 2 ∧ ¬ W.IsSignRegular := by
   let W : Matrix (Fin 3) (Fin 4) ℝ := Matrix.of fun i j ↦
-    match i.1, j.1 with
+    match i.val, j.val with
     | 0, 0 => 1 | 0, 1 => 1 | 0, 2 => 0 | 0, _ => 0
     | 1, 0 => 1 | 1, 1 => 1 | 1, 2 => 1 | 1, _ => 1
     | _, 0 => 0 | _, 1 => 1 | _, 2 => 1 | _, _ => 2
@@ -776,9 +781,9 @@ theorem exists_isSignRegularOfOrder_two_not_isSignRegular_finThree_finFour :
     intro k hk1 hkr rows cols hrows hcols
     interval_cases k
     · rw [det_fin_one]
-      have hi : (rows 0).1 < 3 := (rows 0).2
-      have hj : (cols 0).1 < 4 := (cols 0).2
-      interval_cases hri : (rows 0).1 <;> interval_cases hcj : (cols 0).1 <;>
+      have hi : (rows 0).val < 3 := (rows 0).isLt
+      have hj : (cols 0).val < 4 := (cols 0).isLt
+      interval_cases hri : (rows 0).val <;> interval_cases hcj : (cols 0).val <;>
         norm_num [W, hri, hcj]
     · rw [det_fin_two]
       rcases strictMono_finThree_pair rows hrows with ⟨r0, r1⟩ | ⟨r0, r1⟩ | ⟨r0, r1⟩ <;>
@@ -788,7 +793,7 @@ theorem exists_isSignRegularOfOrder_two_not_isSignRegular_finThree_finFour :
   refine ⟨W, hSR2.isSignRegularOfOrder, fun ⟨ε, hε⟩ ↦ ?_⟩
   let cols₁ : Fin 3 → Fin 4 := Fin.castSucc
   let cols₂ : Fin 3 → Fin 4 := fun j ↦
-    match j.1 with
+    match j.val with
     | 0 => 0
     | 1 => 2
     | _ => 3

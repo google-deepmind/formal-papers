@@ -6,6 +6,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Moments.ComplexMGF
 
 import Mathlib.Analysis.Analytic.Basic
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
@@ -35,6 +36,11 @@ This module develops two foundational results in characteristic-function probabi
   function.
 * `ProbabilityTheory.eq_gaussianReal_of_charFun_eventuallyEq`: local-to-global identification of
   `gaussianReal m v` from agreement of characteristic functions on `𝓝 0`.
+
+## References
+
+* G. M. Feldman, *On a characterization theorem in the space $\mathbb{R}^n$*, arXiv:2307.01132
+  (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -189,7 +195,7 @@ private lemma sin_half_pow_eq_centralDiff (k : ℕ) (t x : ℝ) :
       Complex.exp (I * ((t : ℂ) * (x : ℂ) / 2)) ^ (2 * k - j) *
         (-Complex.exp (-(I * ((t : ℂ) * (x : ℂ) / 2)))) ^ j =
       (-1 : ℂ) ^ j * Complex.exp (I * (((k - (j : ℤ)) : ℝ) * t) * x) := by
-    rw [neg_eq_neg_one_mul, mul_pow, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul,
+    rw [neg_eq_neg_one_mul, mul_pow, ← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul,
       ← mul_assoc, mul_comm _ ((-1 : ℂ) ^ j), mul_assoc, ← Complex.exp_add]
     congr 2
     have hsub : ((2 * k - j : ℕ) : ℂ) = (2 * (k : ℂ) - (j : ℂ)) := by
@@ -314,7 +320,7 @@ private lemma tendsto_centralDiff_div_pow_of_hasFPowerSeriesAt {g : ℝ → ℂ}
       ∑' m : ℕ, w (2 * k + m) * ((t : ℝ) : ℂ) ^ m) := by
     refine continuous_tsum (u := fun m ↦ ‖w (2 * k + m)‖ * (δ / 2) ^ m)
       (fun m ↦ by fun_prop) hs_half fun m t ↦ ?_
-    have ht := t.2
+    have ht := t.property
     rw [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs] at ht
     rw [norm_mul, Complex.norm_pow, Complex.norm_real, Real.norm_eq_abs]
     gcongr
@@ -732,7 +738,8 @@ theorem MeasureTheory.exists_integrable_exp_mul_abs_of_entire_charFun {μ : Meas
     refine hofReal.frequently (Eventually.of_forall fun t ↦ ?_).frequently
     dsimp [G]
     rw [hFeq t, complexMGF_id_mul_I]
-  exact (Complex.analyticOnNhd_univ_iff_differentiable.mpr hF).eqOn_of_preconnected_of_frequently_eq
+  exact AnalyticOnNhd.eqOn_of_preconnected_of_frequently_eq
+    (Complex.analyticOnNhd_univ_iff_differentiable.mpr hF)
     (Complex.analyticOnNhd_univ_iff_differentiable.mpr hG_diff)
     isPreconnected_univ (Set.mem_univ (0 : ℂ)) hfreq (Set.mem_univ z)
 
@@ -766,7 +773,8 @@ theorem ProbabilityTheory.eq_gaussianReal_of_charFun_eventuallyEq {μ : Measure 
     dsimp [G, F]
     rw [complexMGF_id_mul_I, ht]
   have hGF : ∀ z : ℂ, G z = F z := fun z ↦
-    (Complex.analyticOnNhd_univ_iff_differentiable.mpr hG).eqOn_of_preconnected_of_frequently_eq
+    AnalyticOnNhd.eqOn_of_preconnected_of_frequently_eq
+      (Complex.analyticOnNhd_univ_iff_differentiable.mpr hG)
       (Complex.analyticOnNhd_univ_iff_differentiable.mpr hF)
       isPreconnected_univ (Set.mem_univ (0 : ℂ)) hfreq (Set.mem_univ z)
   apply Measure.ext_of_charFun

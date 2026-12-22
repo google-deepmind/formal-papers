@@ -76,7 +76,7 @@ theorem toSet_def {M : Matroid α} (B : BasisSet M) : B.toSet = B.val := by rfl
 @[simp] theorem toSet_eq_val {M : Matroid α} (B : BasisSet M) : B.toSet = B.val := by rfl
 
 /-- Every `B : BasisSet M` is a base of `M`. -/
-theorem isBase {M : Matroid α} (B : BasisSet M) : M.IsBase B.val := B.2
+theorem isBase {M : Matroid α} (B : BasisSet M) : M.IsBase B.val := B.property
 
 /-- Every `B : BasisSet M` is contained in the ground set `M.E`. -/
 theorem subset_ground {M : Matroid α} (B : BasisSet M) : B.val ⊆ M.E := B.isBase.subset_ground
@@ -627,7 +627,7 @@ theorem basisExchangeWalk_pow_apply_pos_iff (M : Matroid α) [M.Finite] (hrk : 0
       exact ⟨fun h ↦ (lt_irrefl 0 h).elim, fun h ↦ (hpos_ncard.ne' h).elim⟩
   | succ n ih =>
     rw [show n + 1 = 1 + n by omega,
-      ProbabilityTheory.Kernel.pow_add_apply_singleton (M.basisExchangeWalk hrk) 1 n S T,
+      ProbabilityTheory.Kernel.pow_add_apply_eq_tsum (M.basisExchangeWalk hrk) 1 n S {T},
       pow_one, tsum_fintype]
     refine ⟨fun hpos ↦ ?_, fun hle ↦ ?_⟩
     · obtain ⟨U, _, hU_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hpos.ne'

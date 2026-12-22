@@ -236,7 +236,7 @@ private lemma iSup_ball_div_eq_rat (μ : Measure X) (α : ℝ) (x : X) (δ : ℝ
       ⨆ q : {q : ℚ // 0 < (q : ℝ) ∧ (q : ℝ) < δ},
         μ (Metric.ball x (q : ℝ)) / ENNReal.ofReal (q : ℝ) ^ α := by
   refine le_antisymm (iSup₂_le fun r hr ↦ ?_)
-    (iSup_le fun q ↦ le_iSup₂_of_le (q : ℝ) q.2 le_rfl)
+    (iSup_le fun q ↦ le_iSup₂_of_le (q : ℝ) q.property le_rfl)
   obtain ⟨q, hdiv⟩ := exists_rat_seq_tendsto_ball_div μ α x hr
   exact le_of_tendsto' hdiv fun n ↦
     le_iSup (f := fun s : {q : ℚ // 0 < (q : ℝ) ∧ (q : ℝ) < δ} ↦
@@ -246,7 +246,7 @@ private lemma iInf_ball_div_eq_rat (μ : Measure X) (α : ℝ) (x : X) (δ : ℝ
     (⨅ r ∈ Set.Ioo (0 : ℝ) δ, μ (Metric.ball x r) / ENNReal.ofReal r ^ α) =
       ⨅ q : {q : ℚ // 0 < (q : ℝ) ∧ (q : ℝ) < δ},
         μ (Metric.ball x (q : ℝ)) / ENNReal.ofReal (q : ℝ) ^ α := by
-  refine le_antisymm (le_iInf fun q ↦ iInf₂_le (q : ℝ) q.2) (le_iInf₂ fun r hr ↦ ?_)
+  refine le_antisymm (le_iInf fun q ↦ iInf₂_le (q : ℝ) q.property) (le_iInf₂ fun r hr ↦ ?_)
   obtain ⟨q, hdiv⟩ := exists_rat_seq_tendsto_ball_div μ α x hr
   exact ge_of_tendsto' hdiv fun n ↦
     iInf_le (f := fun s : {q : ℚ // 0 < (q : ℝ) ∧ (q : ℝ) < δ} ↦

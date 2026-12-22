@@ -58,6 +58,11 @@ together with exact evaluations on `P₅` and `K₄` and the `K₂₀` sharpness
   `SimpleGraph.strongMatchingNum_top_fin_four_one`,
   `SimpleGraph.strongMatchingNum_top_fin_twenty_one`,
   `SimpleGraph.k20_sharpness_witness`.
+
+## References
+
+* Ghurumuruhan Ganesan, *Strong and Weighted Matchings in Inhomogenous Random Graphs*,
+  arXiv:2108.07650 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -124,7 +129,7 @@ noncomputable local instance instLocallyFiniteLineGraph {V : Type*} (G : SimpleG
     G.lineGraph.LocallyFinite := fun e ↦ by
   classical
   have hfin : (G.lineGraph.neighborSet e).Finite := by
-    induction h : e.1 using Sym2.ind with
+    induction h : e.val using Sym2.ind with
     | _ a b =>
       have hinc : (G.incidenceSet a ∪ G.incidenceSet b).Finite :=
         (G.incidenceSet a).toFinite.union (G.incidenceSet b).toFinite
@@ -132,8 +137,8 @@ noncomputable local instance instLocallyFiniteLineGraph {V : Type*} (G : SimpleG
       obtain ⟨_, w, hw, hw'⟩ := lineGraph_adj_iff_exists.mp ((mem_neighborSet _ _ _).mp he')
       rw [h, Sym2.mem_iff] at hw
       rcases hw with rfl | rfl
-      · exact Set.mem_union_left _ ⟨e'.2, hw'⟩
-      · exact Set.mem_union_right _ ⟨e'.2, hw'⟩
+      · exact Set.mem_union_left _ ⟨e'.property, hw'⟩
+      · exact Set.mem_union_right _ ⟨e'.property, hw'⟩
   exact hfin.fintype
 
 section MaxDegreeBound
@@ -263,7 +268,7 @@ private lemma card_nbWalkFinset_le [Fintype V] {G : SimpleGraph V} [DecidableRel
 private lemma exists_nbWalkFinset_of_lineGraph_edist_eq [Fintype V]
     {G : SimpleGraph V} {e e' : G.edgeSet} {t : ℕ} (ht : 1 ≤ t)
     (hed : G.lineGraph.edist e e' = t) :
-    ∃ w ∈ nbWalkFinset G e.1 t, s(w ⟨t, by omega⟩, w (Fin.last (t + 1))) = e'.1 := by
+    ∃ w ∈ nbWalkFinset G e.val t, s(w ⟨t, by omega⟩, w (Fin.last (t + 1))) = e'.val := by
   obtain ⟨p, hp⟩ := exists_walk_of_edist_eq_coe hed
   let f : Fin (t + 1) → G.edgeSet := fun i ↦ p.getVert i.val
   have hf_walk : G.lineGraph.IsWalkTuple f := fun i ↦ by
@@ -273,15 +278,16 @@ private lemma exists_nbWalkFinset_of_lineGraph_edist_eq [Fintype V]
   have hflast : f (Fin.last t) = e' := by
     dsimp only [f]
     rw [Fin.val_last, ← hp, p.getVert_length]
-  have hmid : ∀ i : Fin t, ∃ u : V, u ∈ (f i.castSucc).1 ∧ u ∈ (f i.succ).1 := fun i ↦ by
+  have hmid : ∀ i : Fin t, ∃ u : V, u ∈ (f i.castSucc).val ∧ u ∈ (f i.succ).val := fun i ↦ by
     obtain ⟨_, u, hu1, hu2⟩ := lineGraph_adj_iff_exists.mp (hf_walk i)
     exact ⟨u, hu1, hu2⟩
   let mid : Fin t → V := fun i ↦ Classical.choose (hmid i)
-  have hmid1 : ∀ i : Fin t, mid i ∈ (f i.castSucc).1 := fun i ↦ (Classical.choose_spec (hmid i)).1
-  have hmid2 : ∀ i : Fin t, mid i ∈ (f i.succ).1 := fun i ↦ (Classical.choose_spec (hmid i)).2
-  have hm0 : mid ⟨0, ht⟩ ∈ e.1 := hf0 ▸ hmid1 ⟨0, ht⟩
+  have hmid1 : ∀ i : Fin t, mid i ∈ (f i.castSucc).val := fun i ↦
+    (Classical.choose_spec (hmid i)).1
+  have hmid2 : ∀ i : Fin t, mid i ∈ (f i.succ).val := fun i ↦ (Classical.choose_spec (hmid i)).2
+  have hm0 : mid ⟨0, ht⟩ ∈ e.val := hf0 ▸ hmid1 ⟨0, ht⟩
   obtain ⟨w0, hw0⟩ := Sym2.mem_iff_exists.mp hm0
-  have hmt : mid ⟨t - 1, by omega⟩ ∈ e'.1 := by
+  have hmt : mid ⟨t - 1, by omega⟩ ∈ e'.val := by
     have hlast_eq : (⟨t - 1, by omega⟩ : Fin t).succ = Fin.last t := by
       ext; dsimp; omega
     simpa [hflast, hlast_eq] using hmid2 ⟨t - 1, by omega⟩
@@ -304,10 +310,10 @@ private lemma exists_nbWalkFinset_of_lineGraph_edist_eq [Fintype V]
       subst hi0'
       rw [show (⟨0, by omega⟩ : Fin (t + 2)) = 0 from rfl, hw_zero, hw_mid ⟨0, ht⟩]
       intro heq
-      have hdiag : e.1.IsDiag := by
+      have hdiag : e.val.IsDiag := by
         rw [hw0, Sym2.mk_isDiag_iff]
         exact heq.symm
-      exact G.not_isDiag_of_mem_edgeSet e.2 hdiag
+      exact G.not_isDiag_of_mem_edgeSet e.property hdiag
     · have hprev : i.val - 1 < t := by omega
       have h1 : w ⟨i.val, by omega⟩ = mid ⟨i.val - 1, hprev⟩ := by
         have hidx : (⟨i.val, by omega⟩ : Fin (t + 2)) = ⟨(i.val - 1) + 1, by omega⟩ := by
@@ -316,9 +322,9 @@ private lemma exists_nbWalkFinset_of_lineGraph_edist_eq [Fintype V]
       have h2 : w ⟨i.val + 1, by omega⟩ = mid i := hw_mid i
       rw [h1, h2]
       intro heq
-      have hmem1 : mid ⟨i.val - 1, hprev⟩ ∈ (f ⟨i.val - 1, by omega⟩).1 :=
+      have hmem1 : mid ⟨i.val - 1, hprev⟩ ∈ (f ⟨i.val - 1, by omega⟩).val :=
         hmid1 ⟨i.val - 1, hprev⟩
-      have hmem2 : mid ⟨i.val - 1, hprev⟩ ∈ (f i.succ).1 := by
+      have hmem2 : mid ⟨i.val - 1, hprev⟩ ∈ (f i.succ).val := by
         rw [heq]
         exact hmid2 i
       have hed1 : G.lineGraph.edist (f ⟨i.val - 1, by omega⟩) (f i.succ) ≤ 1 :=
@@ -351,11 +357,11 @@ private lemma exists_nbWalkFinset_of_lineGraph_edist_eq [Fintype V]
       ext; dsimp; omega
     rw [hidx, hw_mid ⟨t - 1, by omega⟩, hw_last]
     intro heq
-    have hdiag : e'.1.IsDiag := by
+    have hdiag : e'.val.IsDiag := by
       rw [hwt1, Sym2.mk_isDiag_iff]
       exact heq
-    exact G.not_isDiag_of_mem_edgeSet e'.2 hdiag
-  have hf_eq : ∀ m : Fin (t + 1), (f m).1 = s(w m.castSucc, w m.succ) := by
+    exact G.not_isDiag_of_mem_edgeSet e'.property hdiag
+  have hf_eq : ∀ m : Fin (t + 1), (f m).val = s(w m.castSucc, w m.succ) := by
     intro m
     by_cases hm_last : m.val = t
     · have hm' : m = Fin.last t := Fin.ext hm_last
@@ -378,13 +384,13 @@ private lemma exists_nbWalkFinset_of_lineGraph_edist_eq [Fintype V]
             show m = 0 from Fin.ext hm0, hf0, hw0]
           exact Sym2.mem_mk_right _ _
         · have hm_prev : m.val - 1 < t := by omega
-          have hmem : mid ⟨m.val - 1, hm_prev⟩ ∈ (f m).1 := by
+          have hmem : mid ⟨m.val - 1, hm_prev⟩ ∈ (f m).val := by
             have hsuc : (⟨m.val - 1, hm_prev⟩ : Fin t).succ = m := by ext; dsimp; omega
             simpa [hsuc] using hmid2 ⟨m.val - 1, hm_prev⟩
           have hidx : (m.castSucc : Fin (t + 2)) = ⟨(m.val - 1) + 1, by omega⟩ := by
             ext; dsimp; omega
           rwa [hidx, hw_mid ⟨m.val - 1, hm_prev⟩]
-      · have hmem : mid m' ∈ (f m).1 := hmid1 m'
+      · have hmem : mid m' ∈ (f m).val := hmid1 m'
         have hidx : (m.succ : Fin (t + 2)) = ⟨m'.val + 1, by omega⟩ := rfl
         rwa [hidx, hw_mid m']
   refine ⟨w, mem_nbWalkFinset.mpr ⟨?_, ?_, ?_⟩, ?_⟩
@@ -392,17 +398,17 @@ private lemma exists_nbWalkFinset_of_lineGraph_edist_eq [Fintype V]
   · intro m
     have hmem_e : s(w m.castSucc, w m.succ) ∈ G.edgeSet := by
       rw [← hf_eq m]
-      exact (f m).2
+      exact (f m).property
     exact hmem_e
   · intro i heq
-    have h1 : (f i.castSucc).1 = (f i.succ).1 := by
+    have h1 : (f i.castSucc).val = (f i.succ).val := by
       rw [hf_eq i.castSucc, hf_eq i.succ]
       have h1a : w (i.castSucc).castSucc = w ⟨i.val, by omega⟩ := rfl
       have h1b : w (i.castSucc).succ = w (i.succ).castSucc := rfl
       have h1c : w (i.succ).succ = w ⟨i.val + 2, by omega⟩ := rfl
       rw [h1a, h1b, h1c, heq, Sym2.eq_swap]
     exact (hf_walk i).ne (Subtype.ext h1)
-  · have hflast' : (f (Fin.last t)).1 = e'.1 := congrArg Subtype.val hflast
+  · have hflast' : (f (Fin.last t)).val = e'.val := congrArg Subtype.val hflast
     rw [← hflast', hf_eq (Fin.last t)]
     rfl
 
@@ -474,7 +480,7 @@ theorem degree_lineGraph_graphPower_add_one_le [Fintype V] {G : SimpleGraph V}
     have ht1 : 1 ≤ t := (Finset.mem_Icc.mp ht).1
     let phi : (Fin (t + 2) → V) → Sym2 V := fun w ↦ s(w ⟨t, by omega⟩, w (Fin.last (t + 1)))
     have himg : (shell t).image (Subtype.val : G.edgeSet → Sym2 V) ⊆
-        (nbWalkFinset G e.1 t).image phi := by
+        (nbWalkFinset G e.val t).image phi := by
       intro x hx
       rcases Finset.mem_image.mp hx with ⟨e', he', rfl⟩
       have hed : G.lineGraph.edist e e' = t := (Finset.mem_filter.mp he').2
@@ -482,9 +488,9 @@ theorem degree_lineGraph_graphPower_add_one_le [Fintype V] {G : SimpleGraph V}
       exact Finset.mem_image.mpr ⟨w, hw_mem, hw_eq⟩
     calc (shell t).card = ((shell t).image (Subtype.val : G.edgeSet → Sym2 V)).card :=
           (Finset.card_image_of_injective _ Subtype.val_injective).symm
-      _ ≤ ((nbWalkFinset G e.1 t).image phi).card := Finset.card_le_card himg
-      _ ≤ (nbWalkFinset G e.1 t).card := Finset.card_image_le
-      _ ≤ 2 * (G.maxDegree - 1) ^ t := card_nbWalkFinset_le (G := G) e.1 t
+      _ ≤ ((nbWalkFinset G e.val t).image phi).card := Finset.card_le_card himg
+      _ ≤ (nbWalkFinset G e.val t).card := Finset.card_image_le
+      _ ≤ 2 * (G.maxDegree - 1) ^ t := card_nbWalkFinset_le (G := G) e.val t
   have hN_le : N.card + 1 ≤ 1 + 2 * ∑ t ∈ Finset.Icc 1 (k + 1), (G.maxDegree - 1) ^ t := by
     calc N.card + 1 ≤ ((Finset.Icc 1 (k + 1)).biUnion shell).card + 1 :=
           Nat.add_le_add_right (Finset.card_le_card hsub_shell) 1
@@ -494,7 +500,7 @@ theorem degree_lineGraph_graphPower_add_one_le [Fintype V] {G : SimpleGraph V}
           Nat.add_le_add_right (Finset.sum_le_sum hshell_le) 1
       _ = 1 + 2 * ∑ t ∈ Finset.Icc 1 (k + 1), (G.maxDegree - 1) ^ t := by
           rw [← Finset.mul_sum, add_comm]
-  have hΔ : 1 ≤ G.maxDegree := one_le_maxDegree_of_edgeSet_nonempty ⟨e.1, e.2⟩
+  have hΔ : 1 ≤ G.maxDegree := one_le_maxDegree_of_edgeSet_nonempty ⟨e.val, e.property⟩
   refine hN_le.trans ?_
   rcases Nat.lt_trichotomy G.maxDegree 2 with hlt2 | heq2 | hgt2
   · have hΔ1 : G.maxDegree = 1 := by omega
@@ -586,7 +592,7 @@ variable {V : Type*}
 theorem one_le_degree_lineGraph_graphPower_of_noIsolatedEdges {G : SimpleGraph V}
     [G.LocallyFinite] (hno : G.NoIsolatedEdges) (k : ℕ) (e : G.edgeSet) :
     1 ≤ (G.lineGraph.graphPower (k + 1)).degree e := by
-  obtain ⟨e', he', hne, v, hv1, hv2⟩ := hno.exists_ne_not_disjoint e.2
+  obtain ⟨e', he', hne, v, hv1, hv2⟩ := hno.exists_ne_not_disjoint e.property
   let e'' : G.edgeSet := ⟨e', he'⟩
   have hne'' : e ≠ e'' := fun h ↦ hne (congrArg Subtype.val h).symm
   have hadj : (G.lineGraph.graphPower (k + 1)).Adj e e'' :=
@@ -604,14 +610,14 @@ private lemma one_pair_mem_simplePathTupleFinset [Fintype V]
 
 private lemma exists_simplePathTuple_lastEdge_of_edist_le [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {w w' : V} {k : ℕ}
-    {e e' : G.edgeSet} (he : e.1 = s(w, w')) (hne : e' ≠ e)
-    {y' : V} (hy' : y' ∈ e'.1) (hed : G.edist w y' ≤ k) :
+    {e e' : G.edgeSet} (he : e.val = s(w, w')) (hne : e' ≠ e)
+    {y' : V} (hy' : y' ∈ e'.val) (hed : G.edist w y' ≤ k) :
     ∃ p ∈ (G.simplePathTupleFinset w (k + 1)).erase ⟨1, ![w, w']⟩,
-      lastEdgeSym2 p = e'.1 := by
+      lastEdgeSym2 p = e'.val := by
   obtain ⟨z0, hz0⟩ := Sym2.mem_iff_exists.mp hy'
-  have h_aux : ∀ {a b : V}, e'.1 = s(a, b) → G.edist w a ≤ k → G.edist w a ≤ G.edist w b →
+  have h_aux : ∀ {a b : V}, e'.val = s(a, b) → G.edist w a ≤ k → G.edist w a ≤ G.edist w b →
       ∃ p ∈ (G.simplePathTupleFinset w (k + 1)).erase ⟨1, ![w, w']⟩,
-        lastEdgeSym2 p = e'.1 := by
+        lastEdgeSym2 p = e'.val := by
     intro a b hab hed_a hed_ab
     have hne_top : G.edist w a ≠ ⊤ := ne_top_of_le_ne_top (ENat.natCast_ne_top k) hed_a
     let j : ℕ := (G.edist w a).toNat
@@ -621,7 +627,7 @@ private lemma exists_simplePathTuple_lastEdge_of_edist_le [Fintype V] [Decidable
       exact_mod_cast this
     obtain ⟨z, hz_path, hz0', hzlast, hzed⟩ := exists_simplePathTuple_of_edist_eq hj_eq
     have hadj_ab : G.Adj a b := by
-      have hmem : s(a, b) ∈ G.edgeSet := hab ▸ e'.2
+      have hmem : s(a, b) ∈ G.edgeSet := hab ▸ e'.property
       exact hmem
     have hb_not_mem : b ∉ Set.range z := by
       rintro ⟨i, rfl⟩
@@ -646,7 +652,7 @@ private lemma exists_simplePathTuple_lastEdge_of_edist_le [Fintype V] [Decidable
       rw [mem_simplePathTupleFinset]
       refine ⟨Nat.le_add_left 1 j, Nat.add_le_add_right hj_le 1, ?_, hsnoc_path⟩
       simpa [p, Fin.snoc] using hz0'
-    have hp_last : lastEdgeSym2 p = e'.1 := by
+    have hp_last : lastEdgeSym2 p = e'.val := by
       dsimp only [p, lastEdgeSym2]
       have hidx : (⟨(j + 1) - 1, Nat.lt_succ_of_le (Nat.sub_le (j + 1) 1)⟩ : Fin (j + 2)) =
           (Fin.last j).castSucc := by
@@ -699,11 +705,11 @@ theorem degree_lineGraph_graphPower_le_simplePathCount [Fintype V] {G : SimpleGr
     rcases hy_uv with hyu | hyv
     · rw [hyu] at hed
       obtain ⟨p, hp_mem, hp_eq⟩ := exists_simplePathTuple_lastEdge_of_edist_le
-        (rfl : e.1 = s(u, v)) hne.symm hy' hed
+        (rfl : e.val = s(u, v)) hne.symm hy' hed
       exact Finset.mem_union_left _ (Finset.mem_image.mpr ⟨p, hp_mem, hp_eq⟩)
     · rw [hyv] at hed
       obtain ⟨p, hp_mem, hp_eq⟩ := exists_simplePathTuple_lastEdge_of_edist_le
-        (Sym2.eq_swap : e.1 = s(v, u)) hne.symm hy' hed
+        (Sym2.eq_swap : e.val = s(v, u)) hne.symm hy' hed
       exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨p, hp_mem, hp_eq⟩)
   have hAu_card : Au.card = G.simplePathCount u (k + 1) - 1 := by
     rw [simplePathCount_def, Finset.card_erase_of_mem (one_pair_mem_simplePathTupleFinset huv k)]
@@ -728,7 +734,7 @@ theorem sum_degree_lineGraph_graphPower_le_sum_degree_mul_simplePathCount_sub_on
   let f : V → ℕ := fun u ↦ G.simplePathCount u (k + 1) - 1
   let S : Finset (Σ _ : V, V) := Finset.univ.sigma fun u : V ↦ G.neighborFinset u
   have hedge_le : ∀ e : G.edgeSet, (G.lineGraph.graphPower (k + 1)).degree e ≤
-      ∑ p ∈ S.filter (fun p : Σ _ : V, V ↦ s(p.1, p.2) = e.1), f p.1 := by
+      ∑ p ∈ S.filter (fun p : Σ _ : V, V ↦ s(p.1, p.2) = e.val), f p.1 := by
     intro e
     rcases e with ⟨s, hs⟩
     induction s using Sym2.ind with
@@ -771,13 +777,14 @@ theorem sum_degree_lineGraph_graphPower_le_sum_degree_mul_simplePathCount_sub_on
       ∑ e ∈ G.edgeFinset, ∑ p ∈ S.filter (fun p : Σ _ : V, V ↦ s(p.1, p.2) = e), f p.1 := by
     have hbij : ∑ e : G.edgeSet, (G.lineGraph.graphPower (k + 1)).degree e =
         ∑ e ∈ G.edgeFinset.attach,
-          (G.lineGraph.graphPower (k + 1)).degree ⟨e.1, G.mem_edgeFinset.mp e.2⟩ := by
-      refine Finset.sum_bij (fun e _ ↦ ⟨e.1, G.mem_edgeFinset.mpr e.2⟩)
+          (G.lineGraph.graphPower (k + 1)).degree ⟨e.val, G.mem_edgeFinset.mp e.property⟩ := by
+      refine Finset.sum_bij (fun e _ ↦ ⟨e.val, G.mem_edgeFinset.mpr e.property⟩)
         (fun _ _ ↦ Finset.mem_attach _ _)
         (fun _ _ _ _ h ↦ Subtype.ext (congrArg (Subtype.val : G.edgeFinset → Sym2 V) h))
-        (fun e _ ↦ ⟨⟨e.1, G.mem_edgeFinset.mp e.2⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
+        (fun e _ ↦ ⟨⟨e.val, G.mem_edgeFinset.mp e.property⟩, Finset.mem_univ _, rfl⟩)
+        (fun _ _ ↦ rfl)
     rw [hbij, ← Finset.sum_coe_sort G.edgeFinset]
-    exact Finset.sum_le_sum fun e _ ↦ hedge_le ⟨e.1, G.mem_edgeFinset.mp e.2⟩
+    exact Finset.sum_le_sum fun e _ ↦ hedge_le ⟨e.val, G.mem_edgeFinset.mp e.property⟩
   exact hsum_coe.trans (hsum_eq.trans hsum_vert).le
 
 /-- Under `E(G) ≠ ∅` and no isolated edges, `∑ u : V, d_G(u) * (p_{k+1}(u) - 1) > 0`. -/

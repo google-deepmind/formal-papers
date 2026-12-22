@@ -6,6 +6,8 @@ public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Balanced
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Gauss
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Terminating Gauss Contiguous Relations and Gamma-Weighted Bridges
@@ -16,8 +18,8 @@ Gamma form, and the pole-free Gamma-weighted convolution polynomial
 `Hypergeometric.gammaConvolutionPoly`.
 
 1. **Finite-sum evaluation**: over any topological field `K`, `ordinaryHypergeometric (-n) b c z`
-   collapses to a finite sum over `Finset.range (n + 1)` in coefficient, explicit Pochhammer
-   quotient, and (under `[CharZero K]`) signed binomial forms.
+   collapses to a finite sum over `Finset.range (n + 1)` in coefficient and (under `[CharZero K]`)
+   signed binomial forms.
 2. **Gauss contiguous relation**: over any characteristic-zero topological field `K`, assuming
    `(c)_n ≠ 0` and `(c - 1)_n ≠ 0`,
    `(c + n - 1) * ₂F₁(-n, b + 1; c; z) - n * (1 - z) * ₂F₁(1 - n, b + 1; c; z) =`
@@ -36,7 +38,6 @@ Gamma form, and the pole-free Gamma-weighted convolution polynomial
 ## Main declarations
 
 * `Hypergeometric.ordinaryHypergeometric_neg_natCast_eq_sum`,
-  `Hypergeometric.ordinaryHypergeometric_neg_natCast_eq_sum_ascPochhammer`,
   `Hypergeometric.ordinaryHypergeometric_neg_natCast_eq_sum_choose`,
   `Hypergeometric.ordinaryHypergeometric_neg_natCast_contiguous`.
 * `Hypergeometric.ascPochhammer_eval_pos_eq_Gamma_div`,
@@ -85,16 +86,6 @@ theorem ordinaryHypergeometric_neg_natCast_eq_sum (n : ℕ) (b c z : K) :
     have hlt : n < k := by rw [mem_range, not_lt] at hk; omega
     simp [ascPochhammer_eval_neg_natCast_of_lt hlt]
 
-/-- Explicit rising-Pochhammer quotient sum for terminating `₂F₁(-n, b; c; z)`. -/
-theorem ordinaryHypergeometric_neg_natCast_eq_sum_ascPochhammer (n : ℕ) (b c z : K) :
-    ordinaryHypergeometric (-(n : K)) b c z =
-      ∑ k ∈ range (n + 1),
-        ((ascPochhammer K k).eval (-(n : K)) * (ascPochhammer K k).eval b) /
-          ((k ! : K) * (ascPochhammer K k).eval c) * z ^ k := by
-  rw [ordinaryHypergeometric_neg_natCast_eq_sum]
-  exact sum_congr rfl fun k _ ↦ by
-    simp only [ordinaryHypergeometricCoefficient, div_eq_mul_inv, mul_inv]; ring
-
 /-- Signed binomial finite-sum representation of terminating `₂F₁(-n, b; c; z)` in characteristic
 zero. -/
 theorem ordinaryHypergeometric_neg_natCast_eq_sum_choose [CharZero K] (n : ℕ) (b c z : K) :
@@ -123,10 +114,12 @@ private lemma contiguous_coeff_step {K : Type*} [Field K] (m j : ℕ) (b c : K) 
         ((ascPochhammer K j).eval (b + 1) / (ascPochhammer K j).eval c)) =
       (c - 1) * ((-1 : K) ^ (j + 1) * ((m + 1).choose (j + 1) : K) *
         ((ascPochhammer K (j + 1)).eval b / (ascPochhammer K (j + 1)).eval (c - 1))) := by
-  have hcj : (ascPochhammer K j).eval c ≠ 0 := ascPochhammer_eval_ne_zero_of_le (by omega) hc
-  have hcj1 : (ascPochhammer K (j + 1)).eval c ≠ 0 := ascPochhammer_eval_ne_zero_of_le (by omega) hc
+  have hcj : (ascPochhammer K j).eval c ≠ 0 :=
+    TauCeti.ascPochhammer_eval_ne_zero_of_le (by omega) hc
+  have hcj1 : (ascPochhammer K (j + 1)).eval c ≠ 0 :=
+    TauCeti.ascPochhammer_eval_ne_zero_of_le (by omega) hc
   have hc1j1 : (ascPochhammer K (j + 1)).eval (c - 1) ≠ 0 :=
-    ascPochhammer_eval_ne_zero_of_le (by omega) hc1
+    TauCeti.ascPochhammer_eval_ne_zero_of_le (by omega) hc1
   have hcs : (ascPochhammer K (j + 1)).eval c = (ascPochhammer K j).eval c * (c + j) :=
     ascPochhammer_succ_eval j c
   have hbin1 : ((m + 1 : ℕ) : K) * (m.choose j : K) =
@@ -142,7 +135,7 @@ private lemma contiguous_coeff_step {K : Type*} [Field K] (m j : ℕ) (b c : K) 
   have hratio : (c + j) / (ascPochhammer K (j + 1)).eval c =
       (c - 1) / (ascPochhammer K (j + 1)).eval (c - 1) := by
     rw [div_eq_div_iff hcj1 hc1j1]
-    have hL := ascPochhammer_eval_succ_left (R := K) (j + 1) (c - 1)
+    have hL := TauCeti.ascPochhammer_succ_eval_left (R := K) (j + 1) (c - 1)
     have hR : (ascPochhammer K (j + 2)).eval (c - 1) =
         (ascPochhammer K (j + 1)).eval (c - 1) * (c + j) := by
       rw [ascPochhammer_succ_eval]; push_cast; ring
@@ -168,7 +161,7 @@ private lemma contiguous_coeff_step {K : Type*} [Field K] (m j : ℕ) (b c : K) 
             (b * (ascPochhammer K j).eval (b + 1)) *
             ((c + j) / (ascPochhammer K (j + 1)).eval c) := by
           rw [pow_succ (-1 : K) j]; push_cast; ring
-    _ = _ := by rw [hratio, ← ascPochhammer_eval_succ_left j b]; ring
+    _ = _ := by rw [hratio, ← TauCeti.ascPochhammer_succ_eval_left j b]; ring
 
 /-- **Gauss contiguous relation for terminating `₂F₁(-n, b; c; z)`**: over any topological field
 `K` of characteristic zero, assuming `(c)_n ≠ 0` and `(c - 1)_n ≠ 0`,
@@ -253,8 +246,8 @@ theorem ascPochhammer_eval_one_sub_nat_sub_eq_Gamma_div {t : ℝ} (ht : 0 < t) {
     (ascPochhammer ℝ k).eval (1 - (n : ℝ) - t) =
       (-1 : ℝ) ^ k * Real.Gamma (n + t) / Real.Gamma ((n : ℝ) - k + t) := by
   have hpos : 0 < (n : ℝ) - k + t := by have : (k : ℝ) ≤ n := Nat.cast_le.mpr hkn; linarith
-  have href := ascPochhammer_eval_one_sub_sub_nat (R := ℝ) k ((n : ℝ) - k + t)
-  rw [show 1 - ((n : ℝ) - k + t) - k = 1 - (n : ℝ) - t by ring,
+  have href := TauCeti.ascPochhammer_eval_neg_sub_add_one ((n : ℝ) - k + t) k
+  rw [show -((n : ℝ) - k + t) - k + 1 = 1 - (n : ℝ) - t by ring,
     ascPochhammer_eval_pos_eq_Gamma_div hpos k,
     show (n : ℝ) - k + t + k = n + t by ring, ← mul_div_assoc] at href
   exact href
@@ -351,11 +344,12 @@ theorem gammaConvolutionPoly_eq_ordinaryHypergeometric {s t : ℝ} (hs : 0 < s) 
     gammaConvolutionPoly s t n z =
       (Real.Gamma s * Real.Gamma (n + t) / Real.Gamma (n + 1)) *
         ordinaryHypergeometric (-(n : ℝ)) s (1 - (n : ℝ) - t) z := by
-  rw [gammaConvolutionPoly_def, ordinaryHypergeometric_neg_natCast_eq_sum_ascPochhammer, mul_sum]
+  rw [gammaConvolutionPoly_def, TauCeti.ordinaryHypergeometric_neg_nat_eq_sum, mul_sum]
   refine sum_congr rfl fun k hk ↦ ?_
   have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
   have hkn' : (k : ℝ) ≤ n := Nat.cast_le.mpr hkn
-  rw [ascPochhammer_eval_neg_natCast_eq_Gamma_div hkn, ascPochhammer_eval_pos_eq_Gamma_div hs k,
+  rw [smul_eq_mul, ascPochhammer_eval_neg_natCast_eq_Gamma_div hkn,
+    ascPochhammer_eval_pos_eq_Gamma_div hs k,
     ascPochhammer_eval_one_sub_nat_sub_eq_Gamma_div ht hkn,
     (Real.Gamma_nat_eq_factorial k).symm, show s + (k : ℝ) = k + s by ring]
   field_simp [(Real.Gamma_pos_of_pos hs).ne',

@@ -31,6 +31,8 @@ configuration space `ManyBodySpinConfig N q`.
 - Elliott H. Lieb and Robert Seiringer, *The Stability of Matter in Quantum Mechanics*,
   Cambridge University Press, Cambridge, 2010, Chapter 3. ISBN: 978-0-521-19118-0.
   DOI: `10.1017/CBO9780511819681`.
+* Heinz Siedentop, *On Csanyi's and Arias' Functional for Ground States Energy of Multi-Particle
+  Fermion Systems: Asymptotics*, arXiv:2603.15301 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -111,7 +113,7 @@ private lemma measurePreserving_ofLp_config : ∀ N : ℕ,
   | N + 1 => by
     let ih := measurePreserving_ofLp_config N
     let eIdx : {i : Fin (N + 1) // i ≠ 0} ≃ Fin N :=
-      { toFun := fun i ↦ i.1.pred i.2
+      { toFun := fun i ↦ i.val.pred i.property
         invFun := fun j ↦ ⟨j.succ, Fin.succ_ne_zero j⟩
         left_inv := fun i ↦ by ext; simp
         right_inv := fun j ↦ by simp }
@@ -204,8 +206,8 @@ theorem integral_manyBody_prod {N q : ℕ}
 
 private def splitTwoSubEquiv {N : ℕ} {m n : Fin N} (hmn : m ≠ n) :
     {r : {r : Fin N // r ≠ m} // r ≠ ⟨n, hmn.symm⟩} ≃ {r : Fin N // r ≠ m ∧ r ≠ n} where
-  toFun r := ⟨r.1.1, r.1.2, fun h ↦ r.2 (Subtype.ext h)⟩
-  invFun r := ⟨⟨r.1, r.2.1⟩, fun h ↦ r.2.2 (congrArg Subtype.val h)⟩
+  toFun r := ⟨r.val.val, r.val.property, fun h ↦ r.property (Subtype.ext h)⟩
+  invFun r := ⟨⟨r.val, r.property.1⟩, fun h ↦ r.property.2 (congrArg Subtype.val h)⟩
   left_inv r := by ext; rfl
   right_inv r := by ext; rfl
 
@@ -292,9 +294,9 @@ theorem integral_config_twoBody_prod {N : ℕ} {m n : Fin N} (hmn : m ≠ n)
     {f : {r : Fin N // r ≠ m ∧ r ≠ n} → EuclideanSpace ℝ (Fin 3) → ℂ}
     (hf : ∀ r, Integrable (f r) volume) :
     Integrable (fun x : CoulombEigenfunction.Config N ↦
-        G (x m, x n) * ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, f r (x r.1)) volume ∧
+        G (x m, x n) * ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, f r (x r.val)) volume ∧
       (∫ x : CoulombEigenfunction.Config N,
-          G (x m, x n) * ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, f r (x r.1)) =
+          G (x m, x n) * ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, f r (x r.val)) =
         (∫ p : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3),
             G p ∂((volume : Measure (EuclideanSpace ℝ (Fin 3))).prod volume)) *
           ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, ∫ y : EuclideanSpace ℝ (Fin 3), f r y := by
@@ -304,7 +306,7 @@ theorem integral_config_twoBody_prod {N : ℕ} {m n : Fin N} (hmn : m ≠ n)
   have hcomp_eq : ∀ x : CoulombEigenfunction.Config N,
       (fun q : (R3 × R3) × ({r : Fin N // r ≠ m ∧ r ≠ n} → R3) ↦
         G q.1 * ∏ r, f r (q.2 r)) (e x) =
-        G (x m, x n) * ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, f r (x r.1) := fun _ ↦ rfl
+        G (x m, x n) * ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, f r (x r.val) := fun _ ↦ rfl
   refine ⟨?_, ?_⟩
   · have h := (hmp.integrable_comp_emb e.measurableEmbedding).mpr hprod_int
     exact h.congr (ae_of_all _ hcomp_eq)
@@ -328,7 +330,7 @@ theorem integral_manyBody_twoBody_prod {N q : ℕ} {m n : Fin N} (hmn : m ≠ n)
     (hF : ∀ r σ, Integrable (fun y : EuclideanSpace ℝ (Fin 3) ↦ F r (y, σ)) volume) :
     ∫ p : ManyBodySpinConfig N q,
         G (p.1 m, p.2 m) (p.1 n, p.2 n) *
-          ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, F r (p.1 r.1, p.2 r.1) ∂manyBodyMeasure N q =
+          ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, F r (p.1 r.val, p.2 r.val) ∂manyBodyMeasure N q =
       (∑ σ : Fin q, ∑ τ : Fin q,
           ∫ xy : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3), G (xy.1, σ) (xy.2, τ)
             ∂((volume : Measure (EuclideanSpace ℝ (Fin 3))).prod volume)) *
@@ -337,31 +339,31 @@ theorem integral_manyBody_twoBody_prod {N q : ℕ} {m n : Fin N} (hmn : m ≠ n)
             F r z ∂spinMeasure (EuclideanSpace ℝ (Fin 3)) q := by
   have hint : Integrable (fun p : ManyBodySpinConfig N q ↦
       G (p.1 m, p.2 m) (p.1 n, p.2 n) *
-        ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, F r (p.1 r.1, p.2 r.1)) (manyBodyMeasure N q) :=
+        ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, F r (p.1 r.val, p.2 r.val)) (manyBodyMeasure N q) :=
     integrable_manyBodyMeasure_of_forall fun s ↦
-      (integral_config_twoBody_prod hmn (hG (s m) (s n)) (fun r ↦ hF r (s r.1))).1
+      (integral_config_twoBody_prod hmn (hG (s m) (s n)) (fun r ↦ hF r (s r.val))).1
   rw [integral_manyBodyMeasure hint]
   have hstep : ∀ s : Fin N → Fin q,
       (∫ x : CoulombEigenfunction.Config N,
           G (x m, s m) (x n, s n) *
-            ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, F r (x r.1, s r.1)) =
+            ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, F r (x r.val, s r.val)) =
         (∫ xy : R3 × R3, G (xy.1, s m) (xy.2, s n) ∂((volume : Measure R3).prod volume)) *
-          ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, ∫ y : R3, F r (y, s r.1) := fun s ↦
-    (integral_config_twoBody_prod hmn (hG (s m) (s n)) (fun r ↦ hF r (s r.1))).2
+          ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, ∫ y : R3, F r (y, s r.val) := fun s ↦
+    (integral_config_twoBody_prod hmn (hG (s m) (s n)) (fun r ↦ hF r (s r.val))).2
   simp_rw [hstep]
   let eSpin := splitTwoEquiv (α := Fin q) hmn
   rw [← Equiv.sum_comp eSpin.symm]
   have hev (p : (Fin q × Fin q) × ({r : Fin N // r ≠ m ∧ r ≠ n} → Fin q)) :
       (∫ xy : R3 × R3, G (xy.1, eSpin.symm p m) (xy.2, eSpin.symm p n)
           ∂((volume : Measure R3).prod volume)) *
-        ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, ∫ y : R3, F r (y, eSpin.symm p r.1) =
+        ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, ∫ y : R3, F r (y, eSpin.symm p r.val) =
       (∫ xy : R3 × R3, G (xy.1, p.1.1) (xy.2, p.1.2)
           ∂((volume : Measure R3).prod volume)) *
         ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, ∫ y : R3, F r (y, p.2 r) := by
     have hm_eq : eSpin.symm p m = p.1.1 := by simp [eSpin, splitTwoEquiv]
     have hn_eq : eSpin.symm p n = p.1.2 := by simp [eSpin, splitTwoEquiv, hmn.symm]
-    have hr_eq (r : {r : Fin N // r ≠ m ∧ r ≠ n}) : eSpin.symm p r.1 = p.2 r := by
-      simp [eSpin, splitTwoEquiv, r.2.1, r.2.2, splitTwoSubEquiv]
+    have hr_eq (r : {r : Fin N // r ≠ m ∧ r ≠ n}) : eSpin.symm p r.val = p.2 r := by
+      simp [eSpin, splitTwoEquiv, r.property.1, r.property.2, splitTwoSubEquiv]
     rw [hm_eq, hn_eq]
     exact congrArg _ (Finset.prod_congr rfl fun r _ ↦ by rw [hr_eq r])
   simp_rw [hev]

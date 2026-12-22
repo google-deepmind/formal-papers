@@ -50,6 +50,11 @@ over arbitrary semirings and the Apostol–Wang–Wang geometric power-sum formu
   `Polynomial.eval_mirimanoff_pred_eq_apostolBernoulli`,
   `Polynomial.eval_mirimanoff_pred_of_pow_eq_one`: Mirimanoff polynomials and the
   Apostol–Wang–Wang geometric power-sum formula
+
+## References
+
+* Gennadiy Ilyuta, *Numerical semigroups, Dedekind sums and Alexander polynomials of torus
+  knots*, arXiv:2112.14098 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

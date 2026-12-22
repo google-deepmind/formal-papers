@@ -42,6 +42,11 @@ vanishing on `Polynomial.algebraicKernel K`, integrality of conjugate norms, and
   `Polynomial.dvd_of_irreducible_of_aeval_eq_zero`,
   `Polynomial.conjugateClosedIntegers_subset_algebraicKernel`: integrality of conjugate norms and
   Fekete's inclusion `J(K, ℤ) ⊆ J_0(K, ℤ)`.
+
+## References
+
+* John M. Campbell, *Pinch's conjecture on $a$-convexity*, arXiv:2609.30771 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -383,7 +388,7 @@ theorem mem_closure_intPolyFunctions_iff_forall_near {K : Set ℝ} (hK : IsCompa
       mem_intPolyFunctions_iff.mpr ⟨P, fun x ↦ by simp [aeval_def, eval₂_eq_eval_map]⟩,
       fun x ↦ ?_⟩
     have h1 : |f x - (P.map (Int.castRingHom ℝ)).eval (x : ℝ)| < ε := by
-      simpa [aeval_def, eval₂_eq_eval_map, abs_sub_comm] using hP x.1 x.2
+      simpa [aeval_def, eval₂_eq_eval_map, abs_sub_comm] using hP x.val x.property
     simpa [SetRel.ball, Real.dist_eq] using h1
 
 private lemma mem_closure_intPolyFunctions_of_tendstoUniformlyOn {K : Set ℝ} (hK : IsCompact K)
@@ -399,10 +404,10 @@ private lemma mem_closure_intPolyFunctions_of_tendstoUniformlyOn {K : Set ℝ} (
     intro ε hε
     obtain ⟨N, hN⟩ := eventually_atTop.mp (Metric.tendstoUniformlyOn_iff.mp hP ε hε)
     refine eventually_atTop.mpr ⟨N, fun n hn x ↦ ?_⟩
-    have hx := hN n hn x.1 x.2
+    have hx := hN n hn x.val x.property
     have hF_eq : F n x = Polynomial.aeval (x : ℝ) (P n) := by
       simp [F, aeval_def, eval₂_eq_eval_map]
-    rw [hg x.1 x.2, ← hF_eq] at hx
+    rw [hg x.val x.property, ← hF_eq] at hx
     exact hx
   exact mem_closure_of_tendsto (ContinuousMap.tendsto_iff_tendstoUniformly.mpr hF_unif)
     (Eventually.of_forall hF_mem)
@@ -527,7 +532,7 @@ theorem mem_closure_intPolyFunctions_of_vanish_unitInterval
         dsimp [Set.domRestrict_apply, extg]
         split_ifs with h
         · rfl
-        · exact absurd y.2 h)
+        · exact absurd y.property h)
   have hext0 : extg 0 = 0 := by simpa [extg, left_mem_Icc.mpr zero_le_one] using hg0
   have hext1 : extg 1 = 0 := by simpa [extg, right_mem_Icc.mpr zero_le_one] using hg1
   obtain ⟨_, hP⟩ := exists_intPoly_tendsto_of_vanish_unitInterval hextg hext0 hext1
@@ -549,7 +554,7 @@ private lemma approxByInt_add {K : Set ℝ} {g h : C(K, ℝ)}
   obtain ⟨P, hP⟩ := hg (ε / 2) (half_pos hε)
   obtain ⟨Q, hQ⟩ := hh (ε / 2) (half_pos hε)
   refine ⟨P + Q, fun x ↦ ?_⟩
-  rw [map_add, ContinuousMap.add_apply]
+  rw [map_add, add_apply]
   calc |Polynomial.aeval (x : ℝ) P + Polynomial.aeval (x : ℝ) Q - (g x + h x)|
       = |(Polynomial.aeval (x : ℝ) P - g x) + (Polynomial.aeval (x : ℝ) Q - h x)| := by ring_nf
     _ ≤ |Polynomial.aeval (x : ℝ) P - g x| + |Polynomial.aeval (x : ℝ) Q - h x| := abs_add_le _ _
@@ -559,7 +564,7 @@ private lemma approxByInt_add {K : Set ℝ} {g h : C(K, ℝ)}
 private lemma approxByInt_mul {K : Set ℝ} (hK : IsCompact K) {g h : C(K, ℝ)}
     (hg : approxByInt g) (hh : approxByInt h) : approxByInt (g * h) := fun ε hε ↦ by
   rcases K.eq_empty_or_nonempty with rfl | hne
-  · exact ⟨0, fun x ↦ False.elim x.2⟩
+  · exact ⟨0, fun x ↦ False.elim x.property⟩
   · let : CompactSpace K := isCompact_iff_compactSpace.mp hK
     let M : ℝ := max (‖g‖ + 1) (‖h‖ + 1)
     have hM_pos : 0 < M := lt_of_lt_of_le (by positivity) (le_max_left _ _)
@@ -588,7 +593,7 @@ private lemma approxByInt_mul {K : Set ℝ} (hK : IsCompact K) {g h : C(K, ℝ)}
     have hsplit : Polynomial.aeval (x : ℝ) (P * Q) - (g * h) x =
         (Polynomial.aeval (x : ℝ) P - g x) * Polynomial.aeval (x : ℝ) Q +
           g x * (Polynomial.aeval (x : ℝ) Q - h x) := by
-      simp only [map_mul, ContinuousMap.mul_apply]
+      simp only [map_mul, mul_apply]
       ring
     have h2' : |g x| * |Polynomial.aeval (x : ℝ) Q - h x| < M * δ := by
       by_cases hg0 : g x = 0
@@ -611,11 +616,11 @@ private lemma approxByInt_const_mul_sq_smallInt {K : Set ℝ} (hK : IsCompact K)
     {P : ℤ[X]} (hP : P ∈ smallIntPolys K) (c : ℝ) :
     approxByInt
       (⟨fun x : K ↦ c * (Polynomial.aeval (x : ℝ) P) ^ 2,
-        continuous_const.mul (((continuous_aeval_int P).comp continuous_subtype_val).pow 2)⟩ :
+        continuous_const.mul (((continuous_aeval_int P).comp continuous_subtypeVal).pow 2)⟩ :
         C(K, ℝ)) := by
   intro ε hε
   rcases K.eq_empty_or_nonempty with rfl | hne
-  · exact ⟨0, fun x ↦ False.elim x.2⟩
+  · exact ⟨0, fun x ↦ False.elim x.property⟩
   · let nP : ℝ := weightedSupNorm (fun _ ↦ 1) K (P.map (Int.castRingHom ℝ))
     have hnP_lt : nP < 1 := mem_smallIntPolys_iff.mp hP
     let r : ℝ := nP ^ 2
@@ -638,7 +643,7 @@ private lemma approxByInt_const_mul_sq_smallInt {K : Set ℝ} (hK : IsCompact K)
     refine ⟨S.comp (P ^ 2), fun x ↦ ?_⟩
     have hpx_le : |Polynomial.aeval (x : ℝ) P| ≤ nP := by
       have h1 := le_weightedSupNorm_of_continuousOn (w := fun _ ↦ 1) hK continuousOn_const
-        (P.map (Int.castRingHom ℝ)) x.2
+        (P.map (Int.castRingHom ℝ)) x.property
       simpa [nP, aeval_def, eval₂_eq_eval_map] using h1
     have hy_nn : 0 ≤ (Polynomial.aeval (x : ℝ) P) ^ 2 := sq_nonneg _
     have hy_le : (Polynomial.aeval (x : ℝ) P) ^ 2 ≤ r := by
@@ -658,13 +663,13 @@ private lemma approxByInt_const_mul_sq_smallInt {K : Set ℝ} (hK : IsCompact K)
 
 private noncomputable def hzGen (K : Set ℝ) (P : ℤ[X]) (m : ℕ) : C(K, ℝ) :=
   ⟨fun x : K ↦ (Polynomial.aeval (x : ℝ) P) ^ 2 * (x : ℝ) ^ m,
-    (((continuous_aeval_int P).comp continuous_subtype_val).pow 2).mul
-      (continuous_subtype_val.pow m)⟩
+    (((continuous_aeval_int P).comp continuous_subtypeVal).pow 2).mul
+      (continuous_subtypeVal.pow m)⟩
 
 private lemma hzGen_mul (K : Set ℝ) (P Q : ℤ[X]) (m n : ℕ) :
     hzGen K P m * hzGen K Q n = hzGen K (P * Q) (m + n) := by
   ext x
-  simp only [ContinuousMap.mul_apply, hzGen, ContinuousMap.coe_mk, map_mul, pow_add]
+  simp only [mul_apply, hzGen, ContinuousMap.coe_mk, map_mul, pow_add]
   ring
 
 private lemma hzGen_vanish {K : Set ℝ} (P : ℤ[X]) (hP : P ∈ smallIntPolys K) (m : ℕ)
@@ -678,7 +683,7 @@ private lemma approxByInt_smul_hzGen {K : Set ℝ} (hK : IsCompact K)
   have h2 := approxByInt_X_pow (K := K) m
   have heq : c • hzGen K P m =
       (⟨fun x : K ↦ c * (Polynomial.aeval (x : ℝ) P) ^ 2,
-        continuous_const.mul (((continuous_aeval_int P).comp continuous_subtype_val).pow 2)⟩ :
+        continuous_const.mul (((continuous_aeval_int P).comp continuous_subtypeVal).pow 2)⟩ :
         C(K, ℝ)) *
       (⟨fun x : K ↦ (x : ℝ) ^ m, by fun_prop⟩ : C(K, ℝ)) := by
     ext x
@@ -751,7 +756,7 @@ theorem exists_intPoly_near_of_vanish_algebraicKernel {K : Set ℝ} (hK : IsComp
         rintro _ _ ⟨b₁, hb₁, c₁, rfl⟩ ⟨b₂, hb₂, c₂, rfl⟩
         refine ⟨b₁ + b₂, B₀.add_mem hb₁ hb₂, c₁ + c₂, ?_⟩
         ext x
-        simp only [ContinuousMap.add_apply, ContinuousMap.const_apply]
+        simp only [add_apply, ContinuousMap.const_apply]
         ring
       one_mem' := ⟨0, B₀.zero_mem, 1, by ext x; simp⟩
       mul_mem' := by
@@ -761,7 +766,7 @@ theorem exists_intPoly_near_of_vanish_algebraicKernel {K : Set ℝ} (hK : IsComp
             (B₀.smul_mem c₁ hb₂),
           c₁ * c₂, ?_⟩
         ext x
-        simp only [ContinuousMap.add_apply, ContinuousMap.mul_apply, ContinuousMap.smul_apply,
+        simp only [add_apply, mul_apply, smul_apply,
           ContinuousMap.const_apply, smul_eq_mul]
         ring
       algebraMap_mem' := fun r ↦
@@ -773,7 +778,7 @@ theorem exists_intPoly_near_of_vanish_algebraicKernel {K : Set ℝ} (hK : IsComp
     have hx_ex : ∃ P ∈ smallIntPolys K, Polynomial.aeval (x : ℝ) P ≠ 0 := by
       by_contra h
       push Not at h
-      exact hx_not ⟨x.2, h⟩
+      exact hx_not ⟨x.property, h⟩
     obtain ⟨P, hP, hPx⟩ := hx_ex
     by_cases hsq : (Polynomial.aeval (x : ℝ) P) ^ 2 = (Polynomial.aeval (y : ℝ) P) ^ 2
     · refine ⟨hzGen K P 1, Submodule.subset_span ⟨P, hP, 1, rfl⟩, ?_⟩
@@ -881,14 +886,14 @@ theorem exists_intPoly_near_of_vanish_algebraicKernel {K : Set ℝ} (hK : IsComp
       have hx_not : (x : ℝ) ∉ algebraicKernel K := by simp [hJ0]
       by_contra h
       push Not at h
-      refine hx_not ⟨x.2, fun P hP ↦ ?_⟩
+      refine hx_not ⟨x.property, fun P hP ↦ ?_⟩
       have hle := h P hP
       have hsq0 : (Polynomial.aeval (x : ℝ) P) ^ 2 = 0 := le_antisymm hle (sq_nonneg _)
       exact sq_eq_zero_iff.mp hsq0
     choose Px hPx_mem hPx_pos using hcover
     let U : K → Set K := fun x ↦ { y : K | 0 < (Polynomial.aeval (y : ℝ) (Px x)) ^ 2 }
     have hU_open : ∀ x : K, IsOpen (U x) := fun x ↦
-      isOpen_lt continuous_const (((continuous_aeval_int (Px x)).comp continuous_subtype_val).pow 2)
+      isOpen_lt continuous_const (((continuous_aeval_int (Px x)).comp continuous_subtypeVal).pow 2)
     have hU_cover : (⋃ x : K, U x) = Set.univ := by
       ext y
       simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
@@ -957,8 +962,8 @@ theorem exists_intPoly_near_of_vanish_algebraicKernel {K : Set ℝ} (hK : IsComp
               have heq : h₀ * (⟨fun y : K ↦ (monomial m a).eval (h₀ y), by fun_prop⟩ : C(K, ℝ)) =
                   a • (h₀ * h₀ ^ m) := by
                 ext y
-                simp only [ContinuousMap.mul_apply, ContinuousMap.coe_mk, eval_monomial,
-                  ContinuousMap.smul_apply, ContinuousMap.pow_apply, smul_eq_mul]
+                simp only [mul_apply, ContinuousMap.coe_mk, eval_monomial,
+                  smul_apply, pow_apply, smul_eq_mul]
                 ring
               rw [heq]
               exact B₀.smul_mem a (hpow m)
@@ -971,7 +976,7 @@ theorem exists_intPoly_near_of_vanish_algebraicKernel {K : Set ℝ} (hK : IsComp
           have hWy := hW (h₀ y) hy_mem
           have hdiff : gW y - ContinuousMap.const K c y =
               c * h₀ y * (W.eval (h₀ y) - (h₀ y)⁻¹) := by
-            simp only [gW, ContinuousMap.smul_apply, ContinuousMap.mul_apply, ContinuousMap.coe_mk,
+            simp only [gW, smul_apply, mul_apply, ContinuousMap.coe_mk,
               ContinuousMap.const_apply, smul_eq_mul]
             field_simp [hy_pos.ne']
           rw [hdiff, abs_mul, abs_mul, abs_of_pos hy_pos]
@@ -1019,7 +1024,7 @@ theorem mem_closure_intPolys_of_vanish_algebraicKernel {K : Set ℝ} (hK : IsCom
   let extf : ℝ → ℝ := fun x ↦ if h : x ∈ K then f ⟨x, h⟩ else 0
   have hextf : ContinuousOn extf K :=
     continuousOn_iff_continuous_domRestrict.mpr
-      (f.continuous.congr fun x ↦ by simp [Set.domRestrict_apply, extf, x.2])
+      (f.continuous.congr fun x ↦ by simp [Set.domRestrict_apply, extf, x.property])
   have hextf0 : ∀ x ∈ algebraicKernel K, extf x = 0 := fun x hx ↦ by
     have hxK : x ∈ K := algebraicKernel_subset K hx
     simpa [extf, hxK] using hf0 ⟨x, hxK⟩ hx

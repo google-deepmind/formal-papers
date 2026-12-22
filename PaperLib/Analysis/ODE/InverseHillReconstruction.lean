@@ -38,6 +38,11 @@ sharpness witnesses separating `C³` continuity from `C⁴` differentiability ac
   `ODE.exists_smooth_even_inverseHillPotential_one`, `ODE.inverseHillC3SharpWitness`,
   `ODE.inverseHillC3SharpGlobalWitness`, and
   `ODE.exists_c3_continuous_not_differentiableAt_zero_inverseHillPotential`.
+
+## References
+
+* Bogdan Mielnik, Jesús Fuentes, *Conceptual Problems in Quantum Squeezing*, arXiv:2406.06529
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

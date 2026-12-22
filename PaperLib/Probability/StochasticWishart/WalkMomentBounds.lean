@@ -26,6 +26,11 @@ stability in `Truncation`.
 - `ProbabilityTheory.walk_family_euler_shifted_bound`,
   `ProbabilityTheory.sum_walkFamily_le_of_bound`: shifted bipartite graph Euler vertex/excess
   bounds and fiberwise walk-family summation bounds.
+
+## References
+
+* Jeffrey Kuan, Zhengye Zhou, *Three-dimensional Gaussian fluctuations of spectra of overlapping
+  stochastic Wishart matrices*, arXiv:2112.13728 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -107,18 +112,18 @@ theorem wishartTraceStat_submatrixArray_eq_walk_sum {m n : ℕ} {Ω 𝔽 : Type*
     wishartTraceStat L (submatrixArray A ρ γ ω) p =
       L⁻¹ ^ p * ∑ w : BipartiteClosedWalk (Fin m) (Fin n) p,
         dysonRe (List.ofFn fun k : Fin (2 * p) ↦
-          walkStep (decide (k.1 % 2 = 0))
+          walkStep (decide (k.val % 2 = 0))
             (A (ρ (w.edgeAt k).1) (γ (w.edgeAt k).2) ω)).prod := by
   rw [wishartTraceStat_def, dysonRe_trace_wishartMatrix_pow_walk L (submatrixArray A ρ γ ω) hp]
   congr 1
   rw [← Fintype.sum_prod_type']
   refine (Fintype.sum_equiv (bipartiteClosedWalkEquivProd (Fin m) (Fin n) p) _ _ fun w ↦ ?_).symm
   congr 1; apply congrArg List.prod; apply List.ofFn_inj.mpr; ext k
-  have hk : k.1 / 2 < p := Nat.div_lt_of_lt_mul k.2
-  by_cases hpar : k.1 % 2 = 0
+  have hk : k.val / 2 < p := Nat.div_lt_of_lt_mul k.isLt
+  by_cases hpar : k.val % 2 = 0
   · simp [walkStep, hpar, BipartiteClosedWalk.edgeAt_def, BipartiteClosedWalk.evenEdge_apply,
       submatrixArray_apply]
-  · have hnext : (⟨(k.1 / 2 + 1) % p, Nat.mod_lt _ hp⟩ : Fin p) = nextIdx ⟨k.1 / 2, hk⟩ := by
+  · have hnext : (⟨(k.val / 2 + 1) % p, Nat.mod_lt _ hp⟩ : Fin p) = nextIdx ⟨k.val / 2, hk⟩ := by
       ext; rfl
     simp [walkStep, hpar, BipartiteClosedWalk.edgeAt_def, BipartiteClosedWalk.oddEdge_apply,
       hnext, submatrixArray_apply]
@@ -235,21 +240,21 @@ private lemma integral_prod_dysonBasis_repr_eq_zero {q N : ℕ} {Ω 𝔽 : Type*
   let idxSet := Finset.univ.sigma U
   let E_all := idxSet.image fun x ↦ e x.1 x.2
   let f : E_all → 𝔽 → ℝ := fun ab y ↦
-    ∏ x ∈ idxSet.filter (fun x ↦ e x.1 x.2 = ab.1), dysonBasis.repr y (u x.1 x.2)
+    ∏ x ∈ idxSet.filter (fun x ↦ e x.1 x.2 = ab.val), dysonBasis.repr y (u x.1 x.2)
   have hterm_eq : (fun ω ↦ ∏ i : Fin q, ∏ k ∈ U i, dysonBasis.repr (X (e i k) ω) (u i k)) =
-      fun ω ↦ ∏ ab : E_all, f ab (X ab.1 ω) := by
+      fun ω ↦ ∏ ab : E_all, f ab (X ab.val ω) := by
     ext1 ω
     rw [prod_sigma_fiberwise_e U e (fun ab x ↦ dysonBasis.repr (X ab ω) (u x.1 x.2)),
       ← Finset.prod_coe_sort E_all]
   have hf_meas (ab : E_all) : Measurable (f ab) :=
     Finset.measurable_prod _ fun x _ ↦
       ((PiLp.continuous_apply 2 _ (u x.1 x.2)).comp dysonBasis.repr.continuous).measurable
-  have hind_sub : iIndepFun (fun (ab : E_all) ω ↦ X ab.1 ω) P :=
-    hX_ind.2.2.precomp (g := fun (ab : E_all) ↦ ab.1) (fun _ _ h ↦ Subtype.ext h)
+  have hind_sub : iIndepFun (fun (ab : E_all) ω ↦ X ab.val ω) P :=
+    hX_ind.2.2.precomp (g := fun (ab : E_all) ↦ ab.val) (fun _ _ h ↦ Subtype.ext h)
   have hmem_E : e i₀ k₀ ∈ E_all :=
     Finset.mem_image.mpr ⟨⟨i₀, k₀⟩, Finset.mem_sigma.mpr ⟨Finset.mem_univ _, hk₀U⟩, rfl⟩
   rw [hterm_eq, hind_sub.integral_fun_prod_comp (f := f)
-    (fun ab ↦ (hX_ind.2.1 ab.1.1 ab.1.2).aemeasurable)
+    (fun ab ↦ (hX_ind.2.1 ab.val.1 ab.val.2).aemeasurable)
     (fun ab ↦ (hf_meas ab).aestronglyMeasurable)]
   refine Finset.prod_eq_zero (Finset.mem_univ (⟨e i₀ k₀, hmem_E⟩ : E_all)) ?_
   have hfilt : idxSet.filter (fun x ↦ e x.1 x.2 = e i₀ k₀) = {⟨i₀, k₀⟩} := by
@@ -393,8 +398,8 @@ theorem abs_integral_prod_dysonRe_le {q N : ℕ} {Ω 𝔽 : Type*}
       dysonRe (List.ofFn fun k : Fin N ↦ walkStep (s i k) (z i ω k)).prod) P :=
     (hint_rhs.const_mul _).mono' hmeas_F.aestronglyMeasurable
       (Filter.Eventually.of_forall fun ω ↦ by rw [Real.norm_eq_abs]; exact hpt ω)
-  have hind_sub : iIndepFun (fun (ab : E_all) ω ↦ X ab.1 ω) P :=
-    hX_ind.2.2.precomp (g := fun (ab : E_all) ↦ ab.1) (fun _ _ h ↦ Subtype.ext h)
+  have hind_sub : iIndepFun (fun (ab : E_all) ω ↦ X ab.val ω) P :=
+    hX_ind.2.2.precomp (g := fun (ab : E_all) ↦ ab.val) (fun _ _ h ↦ Subtype.ext h)
   calc
     |∫ ω, ∏ i : Fin q, dysonRe (List.ofFn fun k : Fin N ↦ walkStep (s i k) (z i ω k)).prod ∂P|
         ≤ ∫ ω, |∏ i : Fin q,
@@ -403,14 +408,14 @@ theorem abs_integral_prod_dysonRe_le {q N : ℕ} {Ω 𝔽 : Type*}
     _ ≤ ∫ ω, (∏ i : Fin q, ∏ k ∈ (U i)ᶜ, ‖c i k‖) * ∏ ab ∈ E_all, ‖X ab ω‖ ^ mult ab ∂P :=
         integral_mono hint_lhs.abs (hint_rhs.const_mul _) hpt
     _ = (∏ i : Fin q, ∏ k ∈ (U i)ᶜ, ‖c i k‖) *
-          ∫ ω, ∏ ab : E_all, (fun (ab : E_all) (y : 𝔽) ↦ ‖y‖ ^ mult ab.1) ab (X ab.1 ω) ∂P := by
+          ∫ ω, ∏ ab : E_all, (fun (ab : E_all) (y : 𝔽) ↦ ‖y‖ ^ mult ab.val) ab (X ab.val ω) ∂P := by
         rw [integral_const_mul]; congr 1
         refine integral_congr_ae (Filter.Eventually.of_forall fun ω ↦ ?_)
         exact (Finset.prod_coe_sort E_all _).symm
     _ = (∏ i : Fin q, ∏ k ∈ (U i)ᶜ, ‖c i k‖) * ∏ ab ∈ E_all, ∫ ω, ‖X ab ω‖ ^ mult ab ∂P := by
-        rw [hind_sub.integral_fun_prod_comp (f := fun (ab : E_all) (y : 𝔽) ↦ ‖y‖ ^ mult ab.1)
-          (fun ab ↦ (hX_ind.2.1 ab.1.1 ab.1.2).aemeasurable)
-          (fun ab ↦ (continuous_norm.pow (mult ab.1)).measurable.aestronglyMeasurable),
+        rw [hind_sub.integral_fun_prod_comp (f := fun (ab : E_all) (y : 𝔽) ↦ ‖y‖ ^ mult ab.val)
+          (fun ab ↦ (hX_ind.2.1 ab.val.1 ab.val.2).aemeasurable)
+          (fun ab ↦ (continuous_norm.pow (mult ab.val)).measurable.aestronglyMeasurable),
           Finset.prod_coe_sort E_all (fun ab ↦ ∫ ω, ‖X ab ω‖ ^ mult ab ∂P)]
 
 private lemma reachable_insert_edge_bipartite {R C : Type*} [DecidableEq R] [DecidableEq C]
@@ -504,36 +509,36 @@ private lemma card_le_card_add_of_reachable_bipartiteEdgeGraph {R C : Type*}
 
 private def walkVert {R C : Type*} {p : ℕ} (w : BipartiteClosedWalk R C p)
     (j : Fin (2 * p)) : R ⊕ C :=
-  let t : Fin p := ⟨j.1 / 2, Nat.div_lt_of_lt_mul j.2⟩
-  if j.1 % 2 = 0 then Sum.inr (w.col t) else Sum.inl (w.row t)
+  let t : Fin p := ⟨j.val / 2, Nat.div_lt_of_lt_mul j.isLt⟩
+  if j.val % 2 = 0 then Sum.inr (w.col t) else Sum.inl (w.row t)
 
 private lemma adj_walkVert_edgeAt {R C : Type*} {p : ℕ} (hp : 0 < p)
     (w : BipartiteClosedWalk R C p) (E : Finset (R × C)) (k : Fin (2 * p))
     (hk : w.edgeAt k ∈ E) :
     (bipartiteEdgeGraph E).Adj (walkVert w k)
-      (walkVert w ⟨(k.1 + 1) % (2 * p), Nat.mod_lt _ (by omega)⟩) := by
-  let t : Fin p := ⟨k.1 / 2, Nat.div_lt_of_lt_mul k.2⟩
-  by_cases hpar : k.1 % 2 = 0
-  · have hpar1 : (k.1 + 1) % (2 * p) % 2 = 1 := by
+      (walkVert w ⟨(k.val + 1) % (2 * p), Nat.mod_lt _ (by omega)⟩) := by
+  let t : Fin p := ⟨k.val / 2, Nat.div_lt_of_lt_mul k.isLt⟩
+  by_cases hpar : k.val % 2 = 0
+  · have hpar1 : (k.val + 1) % (2 * p) % 2 = 1 := by
       rw [Nat.mod_mod_of_dvd _ ⟨p, rfl⟩]; omega
-    have hdiv1 : (k.1 + 1) % (2 * p) / 2 = t.1 := by
-      rw [Nat.mod_eq_of_lt (by omega : k.1 + 1 < 2 * p)]; dsimp [t]; omega
+    have hdiv1 : (k.val + 1) % (2 * p) / 2 = t.val := by
+      rw [Nat.mod_eq_of_lt (by omega : k.val + 1 < 2 * p)]; dsimp [t]; omega
     have hv1 : walkVert w k = Sum.inr (w.col t) := by simp [walkVert, hpar, t]
-    have hv2 : walkVert w ⟨(k.1 + 1) % (2 * p), Nat.mod_lt _ (by omega)⟩ = Sum.inl (w.row t) := by
-      have ht : (⟨(k.1 + 1) % (2 * p) / 2, Nat.div_lt_of_lt_mul (Nat.mod_lt _ (by omega))⟩ :
+    have hv2 : walkVert w ⟨(k.val + 1) % (2 * p), Nat.mod_lt _ (by omega)⟩ = Sum.inl (w.row t) := by
+      have ht : (⟨(k.val + 1) % (2 * p) / 2, Nat.div_lt_of_lt_mul (Nat.mod_lt _ (by omega))⟩ :
           Fin p) = t := Fin.ext hdiv1
       simp [walkVert, hpar1, ht]
     rw [hv1, hv2, bipartiteEdgeGraph_adj_inr_inl]
     simpa [BipartiteClosedWalk.edgeAt_def, hpar, BipartiteClosedWalk.evenEdge_apply, t] using hk
-  · have hpar1 : (k.1 + 1) % (2 * p) % 2 = 0 := by
+  · have hpar1 : (k.val + 1) % (2 * p) % 2 = 0 := by
       rw [Nat.mod_mod_of_dvd _ ⟨p, rfl⟩]; omega
-    have hdiv1 : (k.1 + 1) % (2 * p) / 2 = (nextIdx t).1 := by
+    have hdiv1 : (k.val + 1) % (2 * p) / 2 = (nextIdx t).val := by
       rw [Nat.mod_mul_right_div_self, val_nextIdx]
-      rw [show k.1 + 1 = 2 * (k.1 / 2 + 1) by omega, Nat.mul_div_right _ zero_lt_two]
+      rw [show k.val + 1 = 2 * (k.val / 2 + 1) by omega, Nat.mul_div_right _ zero_lt_two]
     have hv1 : walkVert w k = Sum.inl (w.row t) := by simp [walkVert, hpar, t]
-    have hv2 : walkVert w ⟨(k.1 + 1) % (2 * p), Nat.mod_lt _ (by omega)⟩ =
+    have hv2 : walkVert w ⟨(k.val + 1) % (2 * p), Nat.mod_lt _ (by omega)⟩ =
         Sum.inr (w.col (nextIdx t)) := by
-      have ht : (⟨(k.1 + 1) % (2 * p) / 2, Nat.div_lt_of_lt_mul (Nat.mod_lt _ (by omega))⟩ :
+      have ht : (⟨(k.val + 1) % (2 * p) / 2, Nat.div_lt_of_lt_mul (Nat.mod_lt _ (by omega))⟩ :
           Fin p) = nextIdx t := Fin.ext hdiv1
       simp [walkVert, hpar1, ht]
     rw [hv1, hv2, bipartiteEdgeGraph_adj_inl_inr]
@@ -543,43 +548,43 @@ private lemma reachable_walkVert_of_nonempty_shift {R C : Type*} [DecidableEq R]
     {p : ℕ} (hp : 0 < p) (w : BipartiteClosedWalk R C p) {S : Finset (Fin (2 * p))}
     (hS : S.Nonempty) {E : Finset (R × C)} (hE : Sᶜ.image w.edgeAt ⊆ E) :
     let A := S.image fun k : Fin (2 * p) ↦
-      walkVert w ⟨(k.1 + 1) % (2 * p), Nat.mod_lt _ (by omega)⟩
+      walkVert w ⟨(k.val + 1) % (2 * p), Nat.mod_lt _ (by omega)⟩
     ∀ v ∈ w.vertexFinset, ∃ a ∈ A, (bipartiteEdgeGraph E).Reachable a v := by
   intro A v hv
   have hvj : ∃ j : Fin (2 * p), walkVert w j = v := by
     rw [BipartiteClosedWalk.mem_vertexFinset] at hv
     rcases hv with ⟨t, rfl⟩ | ⟨t, rfl⟩
-    · refine ⟨⟨2 * t.1 + 1, by omega⟩, ?_⟩
-      simp [walkVert, show (⟨(2 * t.1 + 1) / 2, by omega⟩ : Fin p) = t by ext; dsimp; omega]
-    · refine ⟨⟨2 * t.1, by omega⟩, ?_⟩
+    · refine ⟨⟨2 * t.val + 1, by omega⟩, ?_⟩
+      simp [walkVert, show (⟨(2 * t.val + 1) / 2, by omega⟩ : Fin p) = t by ext; dsimp; omega]
+    · refine ⟨⟨2 * t.val, by omega⟩, ?_⟩
       simp [walkVert]
   rcases hvj with ⟨j, rfl⟩
   rcases hS with ⟨k₀, hk₀⟩
-  let s₀ : ℕ := (k₀.1 + 1) % (2 * p)
-  have hreach : ∀ d : ℕ, ∀ j : Fin (2 * p), (j.1 + (2 * p - s₀)) % (2 * p) = d →
+  let s₀ : ℕ := (k₀.val + 1) % (2 * p)
+  have hreach : ∀ d : ℕ, ∀ j : Fin (2 * p), (j.val + (2 * p - s₀)) % (2 * p) = d →
       ∃ a ∈ A, (bipartiteEdgeGraph E).Reachable a (walkVert w j) := by
     intro d
     induction d with
     | zero =>
       intro j hd
       have hs : s₀ < 2 * p := Nat.mod_lt _ (by omega)
-      have hpos : 0 < j.1 + (2 * p - s₀) := by omega
-      have hsub : j.1 + (2 * p - s₀) < 4 * p := by omega
+      have hpos : 0 < j.val + (2 * p - s₀) := by omega
+      have hsub : j.val + (2 * p - s₀) < 4 * p := by omega
       rcases Nat.dvd_of_mod_eq_zero hd with ⟨q, hq⟩
       have hq_pos : 0 < q := Nat.pos_of_ne_zero (by rintro rfl; omega)
       have hq_lt : q < 2 := by nlinarith
       have hq1 : q = 1 := by omega
       rw [hq1, mul_one] at hq
-      have hjeq : j.1 = s₀ := by omega
+      have hjeq : j.val = s₀ := by omega
       refine ⟨walkVert w j, Finset.mem_image.mpr ⟨k₀, hk₀, ?_⟩, SimpleGraph.Reachable.rfl⟩
       congr 1; exact Fin.ext hjeq.symm
     | succ d ih =>
       intro j hd
-      let pj : Fin (2 * p) := ⟨(j.1 + (2 * p - 1)) % (2 * p), Nat.mod_lt _ (by omega)⟩
-      have hsucc : (⟨(pj.1 + 1) % (2 * p), Nat.mod_lt _ (by omega)⟩ : Fin (2 * p)) = j := by
+      let pj : Fin (2 * p) := ⟨(j.val + (2 * p - 1)) % (2 * p), Nat.mod_lt _ (by omega)⟩
+      have hsucc : (⟨(pj.val + 1) % (2 * p), Nat.mod_lt _ (by omega)⟩ : Fin (2 * p)) = j := by
         ext; dsimp [pj]; rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-          show j.1 + (2 * p - 1) + 1 = j.1 + 2 * p by omega, Nat.add_mod_right,
-          Nat.mod_eq_of_lt j.2]
+          show j.val + (2 * p - 1) + 1 = j.val + 2 * p by omega, Nat.add_mod_right,
+          Nat.mod_eq_of_lt j.isLt]
       by_cases hpj : pj ∈ S
       · refine ⟨walkVert w j, Finset.mem_image.mpr ⟨pj, hpj, ?_⟩, SimpleGraph.Reachable.rfl⟩
         rw [hsucc]
@@ -587,13 +592,13 @@ private lemma reachable_walkVert_of_nonempty_shift {R C : Type*} [DecidableEq R]
           hE (Finset.mem_image_of_mem _ (Finset.mem_compl.mpr hpj))
         have hadj := adj_walkVert_edgeAt hp w E pj heE
         rw [hsucc] at hadj
-        have hdist : (pj.1 + (2 * p - s₀)) % (2 * p) = d := by
-          have hpj_eq : (pj.1 + 1) % (2 * p) = j.1 := congrArg Fin.val hsucc
-          have h1 : ((pj.1 + (2 * p - s₀)) % (2 * p) + 1) % (2 * p) = d + 1 := by
+        have hdist : (pj.val + (2 * p - s₀)) % (2 * p) = d := by
+          have hpj_eq : (pj.val + 1) % (2 * p) = j.val := congrArg Fin.val hsucc
+          have h1 : ((pj.val + (2 * p - s₀)) % (2 * p) + 1) % (2 * p) = d + 1 := by
             rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-              show pj.1 + (2 * p - s₀) + 1 = (pj.1 + 1) + (2 * p - s₀) by omega,
-              Nat.add_mod (pj.1 + 1), hpj_eq, Nat.add_mod_mod, hd]
-          set x := (pj.1 + (2 * p - s₀)) % (2 * p)
+              show pj.val + (2 * p - s₀) + 1 = (pj.val + 1) + (2 * p - s₀) by omega,
+              Nat.add_mod (pj.val + 1), hpj_eq, Nat.add_mod_mod, hd]
+          set x := (pj.val + (2 * p - s₀)) % (2 * p)
           have hlt : d + 1 < 2 * p := hd ▸ Nat.mod_lt _ (by omega)
           have hx : x < 2 * p := Nat.mod_lt _ (by omega)
           by_cases hx1 : x + 1 < 2 * p
@@ -602,7 +607,7 @@ private lemma reachable_walkVert_of_nonempty_shift {R C : Type*} [DecidableEq R]
             rw [this, Nat.mod_self] at h1; omega
         rcases ih pj hdist with ⟨a, haA, hreach⟩
         exact ⟨a, haA, hreach.trans hadj.reachable⟩
-  exact hreach ((j.1 + (2 * p - s₀)) % (2 * p)) j rfl
+  exact hreach ((j.val + (2 * p - s₀)) % (2 * p)) j rfl
 
 theorem walk_family_euler_shifted_bound {q R C : Type*} [Fintype q]
     [DecidableEq R] [DecidableEq C] {p_val : ℕ} (hp : 0 < p_val)
@@ -620,7 +625,7 @@ theorem walk_family_euler_shifted_bound {q R C : Type*} [Fintype q]
   classical
   intro V E_U K m_U
   let A_i : q → Finset (R ⊕ C) := fun i ↦
-    (S i).image fun k ↦ walkVert (w i) ⟨(k.1 + 1) % (2 * p_val), Nat.mod_lt _ (by omega)⟩
+    (S i).image fun k ↦ walkVert (w i) ⟨(k.val + 1) % (2 * p_val), Nat.mod_lt _ (by omega)⟩
   let A := Finset.univ.biUnion A_i
   have hA_card : A.card ≤ K :=
     (Finset.card_biUnion_le).trans (Finset.sum_le_sum fun i _ ↦ Finset.card_image_le)
@@ -668,15 +673,15 @@ theorem walk_family_euler_shifted_bound {q R C : Type*} [Fintype q]
 
 private lemma card_walkFamily_fiber_le (q p m n : ℕ) (rv cv : Fin (q * p + 1)) :
     (Finset.univ.filter fun w : Fin q → BipartiteClosedWalk (Fin m) (Fin n) p ↦
-      (Finset.univ.biUnion fun i ↦ (w i).rowFinset).card = rv.1 ∧
-      (Finset.univ.biUnion fun i ↦ (w i).colFinset).card = cv.1).card ≤
-      (q * p) ^ (2 * q * p) * m ^ rv.1 * n ^ cv.1 := by
+      (Finset.univ.biUnion fun i ↦ (w i).rowFinset).card = rv.val ∧
+      (Finset.univ.biUnion fun i ↦ (w i).colFinset).card = cv.val).card ≤
+      (q * p) ^ (2 * q * p) * m ^ rv.val * n ^ cv.val := by
   classical
   let F := Finset.univ.filter fun w : Fin q → BipartiteClosedWalk (Fin m) (Fin n) p ↦
-    (Finset.univ.biUnion fun i ↦ (w i).rowFinset).card = rv.1 ∧
-    (Finset.univ.biUnion fun i ↦ (w i).colFinset).card = cv.1
-  let T := (Fin q → Fin p → Fin rv.1) × (Fin q → Fin p → Fin cv.1) ×
-    (Fin rv.1 → Fin m) × (Fin cv.1 → Fin n)
+    (Finset.univ.biUnion fun i ↦ (w i).rowFinset).card = rv.val ∧
+    (Finset.univ.biUnion fun i ↦ (w i).colFinset).card = cv.val
+  let T := (Fin q → Fin p → Fin rv.val) × (Fin q → Fin p → Fin cv.val) ×
+    (Fin rv.val → Fin m) × (Fin cv.val → Fin n)
   let φ : F → T := fun ⟨w, hw⟩ ↦
     let eR := (Finset.univ.biUnion fun i ↦ (w i).rowFinset).orderIsoOfFin
       (Finset.mem_filter.mp hw).2.1
@@ -686,7 +691,7 @@ private lemma card_walkFamily_fiber_le (q p m n : ℕ) (rv cv : Fin (q * p + 1))
       (BipartiteClosedWalk.mem_rowFinset _ _).mpr ⟨t, rfl⟩⟩⟩,
      fun i t ↦ eC.symm ⟨(w i).col t, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _,
       (BipartiteClosedWalk.mem_colFinset _ _).mpr ⟨t, rfl⟩⟩⟩,
-     fun a ↦ (eR a).1, fun b ↦ (eC b).1)
+     fun a ↦ (eR a).val, fun b ↦ (eC b).val)
   have hφ_inj : Function.Injective φ := by
     rintro ⟨w₁, hw₁⟩ ⟨w₂, hw₂⟩ heq
     have h1 := congrArg Prod.fst heq
@@ -703,14 +708,14 @@ private lemma card_walkFamily_fiber_le (q p m n : ℕ) (rv cv : Fin (q * p + 1))
           eR₂.symm ⟨(w₂ i).row t, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _,
           (BipartiteClosedWalk.mem_rowFinset _ _).mpr ⟨t, rfl⟩⟩⟩ :=
         congrFun (congrFun h1 i) t
-      have ha3 : ∀ a, (eR₁ a).1 = (eR₂ a).1 := congrFun h3
+      have ha3 : ∀ a, (eR₁ a).val = (eR₂ a).val := congrFun h3
       have hrt₁ : (w₁ i).row t = (eR₁ (eR₁.symm ⟨(w₁ i).row t, Finset.mem_biUnion.mpr
-          ⟨i, Finset.mem_univ _, (BipartiteClosedWalk.mem_rowFinset _ _).mpr ⟨t, rfl⟩⟩⟩)).1 := by
+          ⟨i, Finset.mem_univ _, (BipartiteClosedWalk.mem_rowFinset _ _).mpr ⟨t, rfl⟩⟩⟩)).val := by
         simp
       have hrt₂ : (w₂ i).row t = (eR₂ (eR₂.symm ⟨(w₂ i).row t, Finset.mem_biUnion.mpr
-          ⟨i, Finset.mem_univ _, (BipartiteClosedWalk.mem_rowFinset _ _).mpr ⟨t, rfl⟩⟩⟩)).1 := by
+          ⟨i, Finset.mem_univ _, (BipartiteClosedWalk.mem_rowFinset _ _).mpr ⟨t, rfl⟩⟩⟩)).val := by
         simp
-      rw [hrt₁, congrArg (fun a ↦ (eR₁ a).1) ha1, ha3 _, ← hrt₂]
+      rw [hrt₁, congrArg (fun a ↦ (eR₁ a).val) ha1, ha3 _, ← hrt₂]
     · let eC₁ := (Finset.univ.biUnion fun i ↦ (w₁ i).colFinset).orderIsoOfFin
         (Finset.mem_filter.mp hw₁).2.2
       let eC₂ := (Finset.univ.biUnion fun i ↦ (w₂ i).colFinset).orderIsoOfFin
@@ -720,27 +725,28 @@ private lemma card_walkFamily_fiber_le (q p m n : ℕ) (rv cv : Fin (q * p + 1))
           eC₂.symm ⟨(w₂ i).col t, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _,
           (BipartiteClosedWalk.mem_colFinset _ _).mpr ⟨t, rfl⟩⟩⟩ :=
         congrFun (congrFun h2 i) t
-      have hb4 : ∀ b, (eC₁ b).1 = (eC₂ b).1 := congrFun h4
+      have hb4 : ∀ b, (eC₁ b).val = (eC₂ b).val := congrFun h4
       have hct₁ : (w₁ i).col t = (eC₁ (eC₁.symm ⟨(w₁ i).col t, Finset.mem_biUnion.mpr
-          ⟨i, Finset.mem_univ _, (BipartiteClosedWalk.mem_colFinset _ _).mpr ⟨t, rfl⟩⟩⟩)).1 := by
+          ⟨i, Finset.mem_univ _, (BipartiteClosedWalk.mem_colFinset _ _).mpr ⟨t, rfl⟩⟩⟩)).val := by
         simp
       have hct₂ : (w₂ i).col t = (eC₂ (eC₂.symm ⟨(w₂ i).col t, Finset.mem_biUnion.mpr
-          ⟨i, Finset.mem_univ _, (BipartiteClosedWalk.mem_colFinset _ _).mpr ⟨t, rfl⟩⟩⟩)).1 := by
+          ⟨i, Finset.mem_univ _, (BipartiteClosedWalk.mem_colFinset _ _).mpr ⟨t, rfl⟩⟩⟩)).val := by
         simp
-      rw [hct₁, congrArg (fun b ↦ (eC₁ b).1) hb1, hb4 _, ← hct₂]
-  have hT_card : Fintype.card T = rv.1 ^ (q * p) * cv.1 ^ (q * p) * m ^ rv.1 * n ^ cv.1 := by
+      rw [hct₁, congrArg (fun b ↦ (eC₁ b).val) hb1, hb4 _, ← hct₂]
+  have hT_card :
+      Fintype.card T = rv.val ^ (q * p) * cv.val ^ (q * p) * m ^ rv.val * n ^ cv.val := by
     simp only [T, Fintype.card_prod, Fintype.card_pi, Fintype.card_fin, Finset.prod_const,
       Finset.card_univ]
     ring
-  have hrp : rv.1 ^ (q * p) * cv.1 ^ (q * p) ≤ (q * p) ^ (2 * q * p) := by
+  have hrp : rv.val ^ (q * p) * cv.val ^ (q * p) ≤ (q * p) ^ (2 * q * p) := by
     rw [show 2 * q * p = q * p + q * p by ring, pow_add]
-    exact Nat.mul_le_mul (Nat.pow_le_pow_left (Nat.lt_succ_iff.mp rv.2) _)
-      (Nat.pow_le_pow_left (Nat.lt_succ_iff.mp cv.2) _)
+    exact Nat.mul_le_mul (Nat.pow_le_pow_left (Nat.lt_succ_iff.mp rv.isLt) _)
+      (Nat.pow_le_pow_left (Nat.lt_succ_iff.mp cv.isLt) _)
   calc
     F.card ≤ Fintype.card T := by
         rw [← Fintype.card_coe F]; exact Fintype.card_le_of_injective φ hφ_inj
-    _ = rv.1 ^ (q * p) * cv.1 ^ (q * p) * m ^ rv.1 * n ^ cv.1 := hT_card
-    _ ≤ (q * p) ^ (2 * q * p) * m ^ rv.1 * n ^ cv.1 :=
+    _ = rv.val ^ (q * p) * cv.val ^ (q * p) * m ^ rv.val * n ^ cv.val := hT_card
+    _ ≤ (q * p) ^ (2 * q * p) * m ^ rv.val * n ^ cv.val :=
         Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ hrp)
 
 private lemma card_vertUnion_eq_row_add_col {q p m n : ℕ}
@@ -776,13 +782,14 @@ theorem sum_walkFamily_le_of_bound {q p m n : ℕ}
     (hB : ∀ w, f w ≤ B (Finset.univ.biUnion fun i ↦ (w i).vertexFinset).card) :
     ∑ w : Fin q → BipartiteClosedWalk (Fin m) (Fin n) p, f w ≤
       ∑ rv : Fin (q * p + 1), ∑ cv : Fin (q * p + 1),
-        ((q * p : ℝ) ^ (2 * q * p) * (m : ℝ) ^ rv.1 * (n : ℝ) ^ cv.1) * B (rv.1 + cv.1) := by
+        ((q * p : ℝ) ^ (2 * q * p) * (m : ℝ) ^ rv.val * (n : ℝ) ^ cv.val) *
+          B (rv.val + cv.val) := by
   classical
   let fiber : Fin (q * p + 1) × Fin (q * p + 1) →
       Finset (Fin q → BipartiteClosedWalk (Fin m) (Fin n) p) := fun rc ↦
     Finset.univ.filter fun w ↦
-      (Finset.univ.biUnion fun i ↦ (w i).rowFinset).card = rc.1.1 ∧
-      (Finset.univ.biUnion fun i ↦ (w i).colFinset).card = rc.2.1
+      (Finset.univ.biUnion fun i ↦ (w i).rowFinset).card = rc.1.val ∧
+      (Finset.univ.biUnion fun i ↦ (w i).colFinset).card = rc.2.val
   have hpart : (Finset.univ : Finset (Fin q → BipartiteClosedWalk (Fin m) (Fin n) p)) =
       Finset.univ.biUnion fiber := by
     ext w
@@ -808,14 +815,15 @@ theorem sum_walkFamily_le_of_bound {q p m n : ℕ}
     exact hne (Prod.ext (Fin.ext (hw1.1.symm.trans hw2.1)) (Fin.ext (hw1.2.symm.trans hw2.2)))
   rw [hpart, Finset.sum_biUnion hdisj, Fintype.sum_prod_type]
   refine Finset.sum_le_sum fun rv _ ↦ Finset.sum_le_sum fun cv _ ↦ ?_
-  have hfib_le : ∑ w ∈ fiber (rv, cv), f w ≤ ((fiber (rv, cv)).card : ℝ) * B (rv.1 + cv.1) := by
+  have hfib_le :
+      ∑ w ∈ fiber (rv, cv), f w ≤ ((fiber (rv, cv)).card : ℝ) * B (rv.val + cv.val) := by
     calc
-      ∑ w ∈ fiber (rv, cv), f w ≤ (fiber (rv, cv)).card • B (rv.1 + cv.1) := by
+      ∑ w ∈ fiber (rv, cv), f w ≤ (fiber (rv, cv)).card • B (rv.val + cv.val) := by
           refine Finset.sum_le_card_nsmul _ _ _ fun w hw ↦ ?_
           have hv := hB w
           rwa [card_vertUnion_eq_row_add_col, (Finset.mem_filter.mp hw).2.1,
             (Finset.mem_filter.mp hw).2.2] at hv
-      _ = ((fiber (rv, cv)).card : ℝ) * B (rv.1 + cv.1) := nsmul_eq_mul _ _
+      _ = ((fiber (rv, cv)).card : ℝ) * B (rv.val + cv.val) := nsmul_eq_mul _ _
   refine hfib_le.trans (mul_le_mul_of_nonneg_right ?_ (hB0 _))
   exact_mod_cast card_walkFamily_fiber_le q p m n rv cv
 

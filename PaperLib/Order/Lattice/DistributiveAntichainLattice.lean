@@ -169,44 +169,52 @@ $\{O \in L \mid \inf A \lessdot O\}$ of $\inf A$, sending $P \mapsto O_P(A)$. -/
 noncomputable def antichainEquivCovByInf {A : Finset L} (hA_irr : ∀ Q ∈ A, InfIrred Q)
     (hA_anti : IsAntichain (· ≤ ·) (A : Set L)) :
     {P : L // P ∈ A} ≃ {O : L // A.inf id ⋖ O} where
-  toFun P := ⟨(hA_irr P.1 P.2).antichainCover A, covBy_antichainCover hA_anti P.2 (hA_irr P.1 P.2)⟩
+  toFun P := ⟨(hA_irr P.val P.property).antichainCover A, covBy_antichainCover hA_anti P.property
+      (hA_irr P.val P.property)⟩
   invFun O :=
-    ⟨(existsUnique_mem_antichain_inf_eq_of_covBy hA_irr hA_anti O.2).choose,
-      (existsUnique_mem_antichain_inf_eq_of_covBy hA_irr hA_anti O.2).choose_spec.1.1⟩
+    ⟨(existsUnique_mem_antichain_inf_eq_of_covBy hA_irr hA_anti O.property).choose,
+      (existsUnique_mem_antichain_inf_eq_of_covBy hA_irr hA_anti O.property).choose_spec.1.1⟩
   left_inv P :=
     Subtype.ext <|
       ((existsUnique_mem_antichain_inf_eq_of_covBy hA_irr hA_anti
-        (covBy_antichainCover hA_anti P.2 (hA_irr P.1 P.2))).choose_spec.2 P.1
-          ⟨P.2, inf_antichainCover_eq_inf hA_anti P.2 (hA_irr P.1 P.2)⟩).symm
+        (covBy_antichainCover hA_anti P.property (hA_irr P.val P.property))).choose_spec.2 P.val
+          ⟨P.property, inf_antichainCover_eq_inf hA_anti P.property (hA_irr P.val P.property)⟩).symm
   right_inv O := by
     apply Subtype.ext
-    have hspec := (existsUnique_mem_antichain_inf_eq_of_covBy hA_irr hA_anti O.2).choose_spec.1
-    have hOP : ¬ O.1 ≤ (existsUnique_mem_antichain_inf_eq_of_covBy hA_irr hA_anti O.2).choose :=
-      fun hle ↦ O.2.ne' ((inf_eq_right.mpr hle).symm.trans hspec.2)
-    exact antichainCover_eq_of_covBy_of_not_le hA_anti hspec.1 (hA_irr _ hspec.1) O.2 hOP
+    have hspec := (existsUnique_mem_antichain_inf_eq_of_covBy hA_irr hA_anti
+        O.property).choose_spec.1
+    have hOP : ¬ O.val ≤
+        (existsUnique_mem_antichain_inf_eq_of_covBy hA_irr hA_anti O.property).choose :=
+      fun hle ↦ O.property.ne' ((inf_eq_right.mpr hle).symm.trans hspec.2)
+    exact antichainCover_eq_of_covBy_of_not_le hA_anti hspec.1 (hA_irr _ hspec.1) O.property hOP
 
 /-- Definitional unfolding of `antichainEquivCovByInf`. -/
 lemma antichainEquivCovByInf_def {A : Finset L} (hA_irr : ∀ Q ∈ A, InfIrred Q)
     (hA_anti : IsAntichain (· ≤ ·) (A : Set L)) :
     (antichainEquivCovByInf hA_irr hA_anti : {P : L // P ∈ A} ≃ {O : L // A.inf id ⋖ O}) =
       { toFun := fun P ↦
-          ⟨(hA_irr P.1 P.2).antichainCover A, covBy_antichainCover hA_anti P.2 (hA_irr P.1 P.2)⟩
+          ⟨(hA_irr P.val P.property).antichainCover A, covBy_antichainCover hA_anti P.property
+              (hA_irr P.val P.property)⟩
         invFun := fun O ↦
-          ⟨(existsUnique_mem_antichain_inf_eq_of_covBy hA_irr hA_anti O.2).choose,
-            (existsUnique_mem_antichain_inf_eq_of_covBy hA_irr hA_anti O.2).choose_spec.1.1⟩
+          ⟨(existsUnique_mem_antichain_inf_eq_of_covBy hA_irr hA_anti O.property).choose,
+            (existsUnique_mem_antichain_inf_eq_of_covBy hA_irr hA_anti O.property).choose_spec.1.1⟩
         left_inv := fun P ↦
           Subtype.ext <|
             ((existsUnique_mem_antichain_inf_eq_of_covBy hA_irr hA_anti
-              (covBy_antichainCover hA_anti P.2 (hA_irr P.1 P.2))).choose_spec.2 P.1
-                ⟨P.2, inf_antichainCover_eq_inf hA_anti P.2 (hA_irr P.1 P.2)⟩).symm
+              (covBy_antichainCover hA_anti P.property
+                  (hA_irr P.val P.property))).choose_spec.2 P.val
+                ⟨P.property, inf_antichainCover_eq_inf hA_anti P.property
+                    (hA_irr P.val P.property)⟩).symm
         right_inv := fun O ↦ by
           apply Subtype.ext
           have hspec :=
-            (existsUnique_mem_antichain_inf_eq_of_covBy hA_irr hA_anti O.2).choose_spec.1
+            (existsUnique_mem_antichain_inf_eq_of_covBy hA_irr hA_anti O.property).choose_spec.1
           have hOP :
-              ¬ O.1 ≤ (existsUnique_mem_antichain_inf_eq_of_covBy hA_irr hA_anti O.2).choose :=
-            fun hle ↦ O.2.ne' ((inf_eq_right.mpr hle).symm.trans hspec.2)
-          exact antichainCover_eq_of_covBy_of_not_le hA_anti hspec.1 (hA_irr _ hspec.1) O.2 hOP } :=
+              ¬ O.val ≤ (existsUnique_mem_antichain_inf_eq_of_covBy hA_irr hA_anti
+                  O.property).choose :=
+            fun hle ↦ O.property.ne' ((inf_eq_right.mpr hle).symm.trans hspec.2)
+          exact antichainCover_eq_of_covBy_of_not_le hA_anti hspec.1
+              (hA_irr _ hspec.1) O.property hOP } :=
   rfl
 
 /-- Forward evaluation of `antichainEquivCovByInf` at $P \in A$ in a finite distributive lattice
@@ -214,7 +222,7 @@ $L$ with greatest element $\top$. -/
 @[simp, grind =]
 theorem coe_antichainEquivCovByInf_apply {A : Finset L} (hA_irr : ∀ Q ∈ A, InfIrred Q)
     (hA_anti : IsAntichain (· ≤ ·) (A : Set L)) (P : {P : L // P ∈ A}) :
-    (antichainEquivCovByInf hA_irr hA_anti P : L) = (hA_irr P.1 P.2).antichainCover A :=
+    (antichainEquivCovByInf hA_irr hA_anti P : L) = (hA_irr P.val P.property).antichainCover A :=
   rfl
 
 /-- Inverse characterization of `antichainEquivCovByInf` in a finite distributive lattice $L$ with
@@ -223,8 +231,8 @@ $P \in A$ satisfies $P \sqcap O = \inf A$. -/
 @[simp, grind =]
 theorem inf_antichainEquivCovByInf_symm_apply {A : Finset L} (hA_irr : ∀ Q ∈ A, InfIrred Q)
     (hA_anti : IsAntichain (· ≤ ·) (A : Set L)) (O : {O : L // A.inf id ⋖ O}) :
-    ((antichainEquivCovByInf hA_irr hA_anti).symm O : L) ⊓ O.1 = A.inf id :=
-  (existsUnique_mem_antichain_inf_eq_of_covBy hA_irr hA_anti O.2).choose_spec.1.2
+    ((antichainEquivCovByInf hA_irr hA_anti).symm O : L) ⊓ O.val = A.inf id :=
+  (existsUnique_mem_antichain_inf_eq_of_covBy hA_irr hA_anti O.property).choose_spec.1.2
 
 /-- Uniqueness characterization of the inverse of `antichainEquivCovByInf` in a finite distributive
 lattice $L$ with greatest element $\top$: for any upper cover $O$ of $\inf A$ and any $Q \in L$,
@@ -232,12 +240,13 @@ the inverse sends $O$ to $Q$ if and only if $Q \in A$ and $Q \sqcap O = \inf A$.
 theorem antichainEquivCovByInf_symm_apply_coe_eq_iff {A : Finset L}
     (hA_irr : ∀ Q ∈ A, InfIrred Q) (hA_anti : IsAntichain (· ≤ ·) (A : Set L))
     (O : {O : L // A.inf id ⋖ O}) {Q : L} :
-    ((antichainEquivCovByInf hA_irr hA_anti).symm O : L) = Q ↔ Q ∈ A ∧ Q ⊓ O.1 = A.inf id := by
+    ((antichainEquivCovByInf hA_irr hA_anti).symm O : L) = Q ↔ Q ∈ A ∧ Q ⊓ O.val = A.inf id := by
   refine ⟨?_, fun hQ ↦ ?_⟩
   · rintro rfl
-    exact ⟨((antichainEquivCovByInf hA_irr hA_anti).symm O).2,
+    exact ⟨((antichainEquivCovByInf hA_irr hA_anti).symm O).property,
       inf_antichainEquivCovByInf_symm_apply hA_irr hA_anti O⟩
-  · exact ((existsUnique_mem_antichain_inf_eq_of_covBy hA_irr hA_anti O.2).choose_spec.2 Q hQ).symm
+  · exact ((existsUnique_mem_antichain_inf_eq_of_covBy hA_irr hA_anti O.property).choose_spec.2 Q
+      hQ).symm
 
 /-- For an antichain $A \subseteq \mathcal{M}(L)$ of meet-irreducible elements in a finite
 distributive lattice $L$ with greatest element $\top$, the number of upper covers of $\inf A$

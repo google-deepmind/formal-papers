@@ -1,11 +1,9 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.NumberTheory.Real.GoldenRatio
 public import Mathlib.RingTheory.Polynomial.GaussLemma
 
-import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Data.Nat.GCD.BigOperators
 import Mathlib.Data.Nat.Log
 import Mathlib.Data.ZMod.Basic
@@ -26,17 +24,14 @@ theory under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
    lower bounds `euclidSteps a b ≤ log_φ(b) + 1` and
    `log_φ(F_{k+1}) ≤ euclidSteps F_{k+2} F_{k+1}`.
 3. **Unrestricted extended Euclidean algorithm** (`PaperLib.Computability.unrestrictedExtGcd`):
-   lifts any restricted Bézout subroutine accepting only `0 ≤ b ≤ a` to all signed integer pairs
-   `(a, b)`.
+   lifts any restricted Bézout subroutine accepting only `0 ≤ b ≤ a` to all signed integer
+   pairs `(a, b)`.
 4. **Incremental Chinese Remainder Theorem** (`PaperLib.Computability.incrementalCRT`,
    `PaperLib.Computability.listIncrementalCRT`): iterative pairwise and multi-modulus CRT
    reconstruction in `[0, ∏ nᵢ)` with uniqueness modulo `∏ nᵢ`.
 5. **Gauss's lemma polynomial GCD** (`PaperLib.Computability.intPolyGcdFromRat`,
    `PaperLib.Computability.intPolyGcd_spec_of_ratGcd`): lifts any rational polynomial GCD over
    `ℚ[X]` and the integer content GCD to an exact GCD over `ℤ[X]`.
-6. **Rational approximation of `π`**
-   (`PaperLib.Computability.exists_pi_rational_approx_lt_inv_million`): witnessed by the
-   convergent `355 / 113` within `10⁻⁶`.
 
 ## Main definitions
 
@@ -64,8 +59,6 @@ theory under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   `PaperLib.Computability.listIncrementalCRT_spec`.
 * `PaperLib.Computability.intPolyGcd_spec_of_ratGcd`,
   `PaperLib.Computability.intPolyGcdFromRat_spec`.
-* `PaperLib.Computability.abs_pi_sub_355_div_113_lt`,
-  `PaperLib.Computability.exists_pi_rational_approx_lt_inv_million`.
 
 ## References
 
@@ -75,6 +68,8 @@ theory under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   Press, 2013, DOI `10.1017/cbo9781139856065`.
 * V. Shoup, *A Computational Introduction to Number Theory and Algebra*, 2nd ed., Cambridge
   University Press, 2008, DOI `10.1017/cbo9780511814549`.
+* Andres M. Salazar, *Exact Formulas for Coprime Representations of Even Integers Avoiding a
+  Prime*, arXiv:2604.02386 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -132,6 +127,7 @@ theorem rtlBinaryPowAux_eq {M : Type*} [Monoid M] (acc base : M) (e : ℕ) :
       rw [rtlBinaryPowAux, pow_zero, mul_one]
     | succ k =>
       rw [rtlBinaryPowAux]
+      dsimp only
       have hlt : (k + 1) / 2 < k + 1 := by omega
       have _hdiv : 2 * ((k + 1) / 2) + (k + 1) % 2 = k + 1 := Nat.div_add_mod (k + 1) 2
       split_ifs with hodd
@@ -154,7 +150,8 @@ theorem rtlBinaryPow_eq_pow {M : Type*} [Monoid M] (a : M) (e : ℕ) :
     rtlBinaryPow a e = a ^ e := by
   rw [rtlBinaryPow_def, rtlBinaryPowAux_eq, one_mul]
 
-/-- For every positive exponent `e`, `rtlBinaryPow` performs exactly `⌊log₂ e⌋ + 1` iterations. -/
+/-- For every positive exponent `e`, `rtlBinaryPow` performs exactly `⌊log₂ e⌋ + 1`
+iterations. -/
 theorem rtlBinaryPowSteps_eq_log_add_one {e : ℕ} (he : 0 < e) :
     rtlBinaryPowSteps e = Nat.log 2 e + 1 := by
   induction e using Nat.strong_induction_on with
@@ -281,8 +278,8 @@ theorem fib_le_goldenRatio_pow (k : ℕ) : (Nat.fib (k + 1) : ℝ) ≤ Real.gold
       have h2 := ih m (by omega)
       linarith
 
-/-- **Lamé's logarithmic upper bound**: for all `0 < b ≤ a`, the Euclidean algorithm takes at most
-`log b / log φ + 1` division steps. -/
+/-- **Lamé's logarithmic upper bound**: for all `0 < b ≤ a`, the Euclidean algorithm takes at
+most `log b / log φ + 1` division steps. -/
 theorem euclidSteps_le_log_goldenRatio {a b : ℕ} (hb : 0 < b) (hba : b ≤ a) :
     (euclidSteps a b : ℝ) ≤ Real.log b / Real.log Real.goldenRatio + 1 := by
   have hkpos : 1 ≤ euclidSteps a b := by
@@ -339,7 +336,8 @@ lemma isRestrictedExtGcd_def (f : ∀ a b : ℕ, b ≤ a → ℕ × ℤ × ℤ) 
 
 /-- Lifts a restricted extended Euclidean subroutine `f` (accepting only `b ≤ a`) to all integer
 pairs `(a, b)`. -/
-def unrestrictedExtGcd (f : ∀ a b : ℕ, b ≤ a → ℕ × ℤ × ℤ) (a b : ℤ) : ℕ × ℤ × ℤ :=
+def unrestrictedExtGcd (f : ∀ a b : ℕ, b ≤ a → ℕ × ℤ × ℤ) (a b : ℤ) :
+    ℕ × ℤ × ℤ :=
   if h : b.natAbs ≤ a.natAbs then
     let res := f a.natAbs b.natAbs h
     (res.1, a.sign * res.2.1, b.sign * res.2.2)
@@ -429,7 +427,8 @@ def incrementalCRT (n₁ n₂ : ℕ) (r₁ r₂ : ℤ) : ℤ :=
   r₁ + (n₁ : ℤ) * (((r₂ - r₁) * Nat.gcdA n₁ n₂) % (n₂ : ℤ))
 
 lemma incrementalCRT_def (n₁ n₂ : ℕ) (r₁ r₂ : ℤ) :
-    incrementalCRT n₁ n₂ r₁ r₂ = r₁ + (n₁ : ℤ) * (((r₂ - r₁) * Nat.gcdA n₁ n₂) % (n₂ : ℤ)) := by
+    incrementalCRT n₁ n₂ r₁ r₂ =
+      r₁ + (n₁ : ℤ) * (((r₂ - r₁) * Nat.gcdA n₁ n₂) % (n₂ : ℤ)) := by
   rw [incrementalCRT]
 
 /-- The incremental CRT output is congruent to `r₁` modulo `n₁`. -/
@@ -438,15 +437,19 @@ theorem incrementalCRT_modEq_left (n₁ n₂ : ℕ) (r₁ r₂ : ℤ) :
   rw [incrementalCRT_def, Int.modEq_iff_dvd]
   exact ⟨-(((r₂ - r₁) * Nat.gcdA n₁ n₂) % (n₂ : ℤ)), by ring⟩
 
-/-- When `n₁` and `n₂` are coprime, the incremental CRT output is congruent to `r₂` modulo `n₂`. -/
-theorem incrementalCRT_modEq_right {n₁ n₂ : ℕ} (hcop : Nat.Coprime n₁ n₂) (r₁ r₂ : ℤ) :
+/-- When `n₁` and `n₂` are coprime, the incremental CRT output is congruent to `r₂`
+modulo `n₂`. -/
+theorem incrementalCRT_modEq_right {n₁ n₂ : ℕ} (hcop : Nat.Coprime n₁ n₂)
+    (r₁ r₂ : ℤ) :
     incrementalCRT n₁ n₂ r₁ r₂ ≡ r₂ [ZMOD n₂] := by
   rw [incrementalCRT_def]
   have hbez : (n₁ : ℤ) * Nat.gcdA n₁ n₂ + (n₂ : ℤ) * Nat.gcdB n₁ n₂ = 1 := by
     have h := (Nat.gcd_eq_gcd_ab n₁ n₂).symm
     rw [hcop.gcd_eq_one] at h
     simpa using h
-  have hmod1 : ((r₂ - r₁) * Nat.gcdA n₁ n₂) % (n₂ : ℤ) ≡ (r₂ - r₁) * Nat.gcdA n₁ n₂ [ZMOD n₂] :=
+  have hmod1 :
+      ((r₂ - r₁) * Nat.gcdA n₁ n₂) % (n₂ : ℤ) ≡
+        (r₂ - r₁) * Nat.gcdA n₁ n₂ [ZMOD n₂] :=
     Int.mod_modEq _ _
   have hmod2 :
       r₁ + (n₁ : ℤ) * (((r₂ - r₁) * Nat.gcdA n₁ n₂) % (n₂ : ℤ)) ≡
@@ -466,7 +469,8 @@ theorem incrementalCRT_modEq_right {n₁ n₂ : ℕ} (hcop : Nat.Coprime n₁ n�
 `0 ≤ incrementalCRT n₁ n₂ r₁ r₂ < n₁ * n₂`. -/
 theorem incrementalCRT_mem_Ico {n₁ n₂ : ℕ} (hn₂ : 0 < n₂) {r₁ : ℤ}
     (hr₁0 : 0 ≤ r₁) (hr₁ : r₁ < n₁) (r₂ : ℤ) :
-    0 ≤ incrementalCRT n₁ n₂ r₁ r₂ ∧ incrementalCRT n₁ n₂ r₁ r₂ < (n₁ * n₂ : ℕ) := by
+    0 ≤ incrementalCRT n₁ n₂ r₁ r₂ ∧
+      incrementalCRT n₁ n₂ r₁ r₂ < (n₁ * n₂ : ℕ) := by
   rw [incrementalCRT_def, Nat.cast_mul]
   have hmod0 : 0 ≤ ((r₂ - r₁) * Nat.gcdA n₁ n₂) % (n₂ : ℤ) :=
     Int.emod_nonneg _ (by positivity)
@@ -571,7 +575,8 @@ theorem intPolyGcd_spec_of_ratGcd (f g d₀ : ℤ[X]) (hd₀ : d₀.IsPrimitive)
     (IsPrimitive.Int.dvd_iff_map_cast_dvd_map_cast d₀ f hd₀).mpr hdiv_f
   have hd₀_g : d₀ ∣ g :=
     (IsPrimitive.Int.dvd_iff_map_cast_dvd_map_cast d₀ g hd₀).mpr hdiv_g
-  have hd_dvd : ∀ p : ℤ[X], (Int.gcd f.content g.content : ℤ) ∣ p.content → d₀ ∣ p → d ∣ p := by
+  have hd_dvd : ∀ p : ℤ[X],
+      (Int.gcd f.content g.content : ℤ) ∣ p.content → d₀ ∣ p → d ∣ p := by
     intro p hcp hdp
     by_cases hp0 : p = 0
     · subst hp0; exact dvd_zero d
@@ -660,7 +665,8 @@ theorem intPolyGcdFromRat_spec (f g : ℤ[X]) :
     have hnorm_ne : dInt ≠ 0 :=
       mt (IsLocalization.integerNormalization_eq_zero_iff (le_refl (nonZeroDivisors ℤ)) dQ).mp
         hdQ_ne
-    obtain ⟨c, hc_mem, hc_eq⟩ := IsLocalization.integerNormalization_spec (nonZeroDivisors ℤ) dQ
+    obtain ⟨c, hc_mem, hc_eq⟩ :=
+      IsLocalization.integerNormalization_spec (nonZeroDivisors ℤ) dQ
     have hassoc : Associated (d₀.map (Int.castRingHom ℚ)) dQ := by
       have h1 : dInt.map (Int.castRingHom ℚ) = C (c : ℚ) * dQ := by
         simpa [dInt, Algebra.smul_def, map_C] using hc_eq
@@ -679,7 +685,8 @@ theorem intPolyGcdFromRat_spec (f g : ℤ[X]) :
             C (c : ℚ) * dQ := h2.symm.trans h1
         calc
           d₀.map (Int.castRingHom ℚ) * C (((dInt.content : ℤ) : ℚ) * (c : ℚ)⁻¹)
-              = C ((c : ℚ)⁻¹) * (C ((dInt.content : ℤ) : ℚ) * d₀.map (Int.castRingHom ℚ)) := by
+              = C ((c : ℚ)⁻¹) *
+                  (C ((dInt.content : ℤ) : ℚ) * d₀.map (Int.castRingHom ℚ)) := by
                 rw [map_mul]; ring
           _ = C ((c : ℚ)⁻¹) * (C (c : ℚ) * dQ) := by rw [h3]
           _ = C ((c : ℚ)⁻¹ * (c : ℚ)) * dQ := by rw [← mul_assoc, ← map_mul]
@@ -697,18 +704,5 @@ theorem intPolyGcdFromRat_spec (f g : ℤ[X]) :
       hassoc.dvd_iff_dvd_right.mpr (EuclideanDomain.dvd_gcd hqf hqg)
     simpa [intPolyGcdFromRat_def, dQ, dInt, d₀] using
       intPolyGcd_spec_of_ratGcd f g d₀ (isPrimitive_primPart _) hdiv_f hdiv_g hmax
-
-/-! ### Rational Approximation of π -/
-
-/-- Zu Chongzhi's convergent `355 / 113` approximates `π` to better than `10⁻⁶`. -/
-theorem abs_pi_sub_355_div_113_lt : |Real.pi - (355 : ℝ) / 113| < 1 / (10 : ℝ) ^ 6 := by
-  rw [abs_lt]
-  constructor <;> linarith [Real.pi_gt_d6, Real.pi_lt_d6]
-
-/-- There exists a rational approximation `p / q` of `π` with denominator `1 ≤ q ≤ 1000` and error
-strictly less than `10⁻⁶`. -/
-theorem exists_pi_rational_approx_lt_inv_million :
-    ∃ p q : ℕ, 0 < q ∧ q ≤ 1000 ∧ |Real.pi - (p : ℝ) / q| < 1 / (10 : ℝ) ^ 6 :=
-  ⟨355, 113, by omega, by omega, by simpa using abs_pi_sub_355_div_113_lt⟩
 
 end PaperLib.Computability

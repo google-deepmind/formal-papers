@@ -36,6 +36,11 @@ R-matrix towers.
   `CategoryTheory.MonoidalCategory.moduleRMatrixBraidRep`,
   `CategoryTheory.MonoidalCategory.finTwoTransvectionEquiv`,
   `CategoryTheory.MonoidalCategory.intTwoTransvectionEquiv`
+
+## References
+
+* Willie Aboumrad, *Quantum computing with anyons: an $F$-matrix and braid calculator*,
+  arXiv:2212.00831 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

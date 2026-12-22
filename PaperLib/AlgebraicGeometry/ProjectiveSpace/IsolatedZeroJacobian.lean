@@ -56,8 +56,6 @@ proved unconditionally under standard Lean axioms:
   positive-dimensional complex irreducible affine variety is a Euclidean accumulation point.
 * `PaperLib.AlgebraicGeometry.det_jacobiMatrix_ne_zero_of_isIsolatedZero`: every square complex
   polynomial system admitting an isolated complex zero has `(jacobiMatrix F).det ≠ 0`.
-* `PaperLib.AlgebraicGeometry.exists_mem_open_eval_ne_zero`: a nonzero complex polynomial cannot
-  vanish identically on a nonempty open subset of `Fin R → ℂ`.
 
 ## References
 
@@ -66,6 +64,9 @@ proved unconditionally under standard Lean axioms:
 * H. Matsumura, *Commutative Ring Theory*, Cambridge Studies in Advanced Mathematics **8**,
   Cambridge University Press, 1986, Theorem 14.5.
 * I. R. Shafarevich, *Basic Algebraic Geometry 1*, 3rd ed., Springer, 2013, Chapter 1–2.
+* Karthik Sheshadri, *A short proof of a quadratic lower bound on the border determinantal
+  complexity of $x_1^n+\cdots+x_n^n$ over $\mathbb{C}$: A simple human exposition*,
+  arXiv:2606.11090 (2026) (CC BY 4.0).
 -/
 
 public section
@@ -110,17 +111,17 @@ private lemma coeff_truncBelow {K : Type*} [CommRing K] {σ : Type*} (k : ℕ)
     · rw [Finset.sum_eq_single m]
       · simp
       · intro s _ hsm
-        simp [coeff_monomial, hsm]
+        simp [coeff_monomial, hsm.symm]
       · intro h
         exact (h (Finset.mem_filter.mpr ⟨hms, hmk⟩)).elim
     · rw [notMem_support_iff.mp hms]
       refine Finset.sum_eq_zero fun s hs ↦ ?_
       have hne : s ≠ m := fun heq ↦ hms (heq ▸ (Finset.mem_filter.mp hs).1)
-      simp [coeff_monomial, hne]
+      simp [coeff_monomial, hne.symm]
   · simp only [hmk, ↓reduceIte]
     refine Finset.sum_eq_zero fun s hs ↦ ?_
     have hne : s ≠ m := fun heq ↦ hmk (heq ▸ (Finset.mem_filter.mp hs).2)
-    simp [coeff_monomial, hne]
+    simp [coeff_monomial, hne.symm]
 
 private lemma sub_truncBelow_eq_sum {K : Type*} [CommRing K] {σ : Type*}
     (k : ℕ) (P : MvPolynomial σ K) :
@@ -128,7 +129,7 @@ private lemma sub_truncBelow_eq_sum {K : Type*} [CommRing K] {σ : Type*}
       ∑ m ∈ P.support.filter (fun m ↦ k ≤ m.degree), monomial m (P.coeff m) := by
   classical
   ext m
-  rw [coeff_sub, coeff_truncBelow, coeff_sum]
+  rw [AddMonoidAlgebra.coeff_sub, FunLike.coe_sub, Pi.sub_apply, coeff_truncBelow, coeff_sum]
   by_cases hmk : m.degree < k
   · simp only [hmk, ↓reduceIte, sub_self]
     symm
@@ -137,20 +138,20 @@ private lemma sub_truncBelow_eq_sum {K : Type*} [CommRing K] {σ : Type*}
       have := (Finset.mem_filter.mp hs).2
       subst heq
       omega
-    simp [coeff_monomial, hne]
+    simp [coeff_monomial, hne.symm]
   · simp only [hmk, ↓reduceIte, sub_zero]
     by_cases hms : m ∈ P.support
     · rw [Finset.sum_eq_single m]
       · simp
       · intro s _ hsm
-        simp [coeff_monomial, hsm]
+        simp [coeff_monomial, hsm.symm]
       · intro h
         exact (h (Finset.mem_filter.mpr ⟨hms, by omega⟩)).elim
     · rw [notMem_support_iff.mp hms]
       symm
       refine Finset.sum_eq_zero fun s hs ↦ ?_
       have hne : s ≠ m := fun heq ↦ hms (heq ▸ (Finset.mem_filter.mp hs).1)
-      simp [coeff_monomial, hne]
+      simp [coeff_monomial, hne.symm]
 
 private lemma truncBelow_mem_restrictTotalDegree {K : Type*} [CommRing K] {σ : Type*}
     {k : ℕ} (hk : 1 ≤ k) (P : MvPolynomial σ K) :
@@ -199,12 +200,12 @@ private lemma aeval_sub_truncBelow_mem_pow_ideal {K : Type*} [Field K] {σ : Typ
     have htr : truncBelow 1 p = 0 := by
       ext m
       rw [coeff_truncBelow]
-      simp only [AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+      simp only [AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
       split_ifs with hlt
       · have hm0 : m = 0 := by
           rw [Finsupp.degree_apply] at hlt
           ext i
-          simp only [Finsupp.coe_zero, Pi.zero_apply]
+          simp only [FunLike.coe_zero, Pi.zero_apply]
           have hle : m i ≤ ∑ s ∈ m.support, m s := by
             by_cases hi : i ∈ m.support
             · exact Finset.single_le_sum (fun s _ ↦ Nat.zero_le _) hi
@@ -425,19 +426,19 @@ private lemma not_exists_smul_vanishingIdeal_pow_le {K : Type*} [Field K] {R : �
   have hfin_eN : Finite {e : Fin R →₀ ℕ // e.degree ≤ N - 1} := by
     refine Finite.of_injective
       (fun e : {e : Fin R →₀ ℕ // e.degree ≤ N - 1} ↦
-        (fun i : Fin R ↦ (⟨e.1 i, by
-          have hle : e.1 i ≤ e.1.degree := by
-            by_cases hi : i ∈ e.1.support
+        (fun i : Fin R ↦ (⟨e.val i, by
+          have hle : e.val i ≤ e.val.degree := by
+            by_cases hi : i ∈ e.val.support
             · exact Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hi
             · simp [Finsupp.notMem_support_iff.mp hi]
-          have := e.2
+          have := e.property
           omega⟩ : Fin N))) ?_
     intro a b hab
     ext i
     exact congrArg Fin.val (congrFun hab i)
   let _ : Fintype {e : Fin R →₀ ℕ // e.degree ≤ N - 1} := Fintype.ofFinite _
   let spanMap : ({e : Fin R →₀ ℕ // e.degree ≤ N - 1} → U) →ₗ[K] W :=
-    { toFun := fun f ↦ ∑ e, Ideal.Quotient.mk J (bV e).1 * (f e).1
+    { toFun := fun f ↦ ∑ e, Ideal.Quotient.mk J (bV e).val * (f e).val
       map_add' := fun f g ↦ by
         simp only [Pi.add_apply, Submodule.coe_add, mul_add, Finset.sum_add_distrib]
       map_smul' := fun a f ↦ by
@@ -446,7 +447,7 @@ private lemma not_exists_smul_vanishingIdeal_pow_le {K : Type*} [Field K] {R : �
   have hspan_surj : Function.Surjective spanMap := by
     have hI_pow_span : ∀ r : ℕ,
         I ^ r = Ideal.span (Set.range fun α : {α : Fin R →₀ ℕ // α.degree = r} ↦
-          α.1.prod (fun i d ↦ F i ^ d)) := by
+          α.val.prod (fun i d ↦ F i ^ d)) := by
       intro r
       induction r with
       | zero =>
@@ -506,7 +507,7 @@ private lemma not_exists_smul_vanishingIdeal_pow_le {K : Type*} [Field K] {R : �
         rw [Ideal.add_eq_sup, Submodule.mem_sup] at hrem
         rcases hrem with ⟨a, ha, b, hb, rfl⟩
         let Fpow : {α : Fin R →₀ ℕ // α.degree = r} → MvPolynomial (Fin R) K :=
-          fun α ↦ α.1.prod (fun i d ↦ F i ^ d)
+          fun α ↦ α.val.prod (fun i d ↦ F i ^ d)
         have hterm : ∀ (α : {α : Fin R →₀ ℕ // α.degree = r}) (c : MvPolynomial (Fin R) K),
             ∃ (g : {e : Fin R →₀ ℕ // e.degree ≤ N - 1} → U)
               (rem' : MvPolynomial (Fin R) K),
@@ -529,16 +530,16 @@ private lemma not_exists_smul_vanishingIdeal_pow_le {K : Type*} [Field K] {R : �
               exact Ideal.mul_mem_mul hwI hFα_mem
             · exact Ideal.mul_mem_right _ _ hwm
           have hv_repr : v = ∑ e : {e : Fin R →₀ ℕ // e.degree ≤ N - 1},
-              C (bV.repr ⟨v, hvV⟩ e) * (bV e).1 := by
+              C (bV.repr ⟨v, hvV⟩ e) * (bV e).val := by
             have hrp : (⟨v, hvV⟩ : V) = ∑ e, bV.repr ⟨v, hvV⟩ e • bV e :=
               (bV.sum_repr ⟨v, hvV⟩).symm
             have hval := congrArg Subtype.val hrp
             rw [Submodule.coe_sum] at hval
             exact hval.trans (Finset.sum_congr rfl fun e _ ↦ by simp [smul_eq_C_mul])
           let monα : {e : Fin R →₀ ℕ // e.degree ≤ N - 1} → MvPolynomial (Fin R) K :=
-            fun e ↦ monomial α.1 (bV.repr ⟨v, hvV⟩ e)
+            fun e ↦ monomial α.val (bV.repr ⟨v, hvV⟩ e)
           have hmonα_k : ∀ e, monα e ∈ restrictTotalDegree (Fin R) K (k - 1) := fun e ↦
-            monomial_mem_restrictTotalDegree (by have := α.2; omega) _
+            monomial_mem_restrictTotalDegree (by have := α.property; omega) _
           let g : {e : Fin R →₀ ℕ // e.degree ≤ N - 1} → U := fun e ↦
             ⟨mkJ (MvPolynomial.aeval (R := K) F (monα e)), ⟨⟨monα e, hmonα_k e⟩, rfl⟩⟩
           refine ⟨g, (wI + wm) * Fpow α, hrem'_mem, ?_⟩
@@ -552,8 +553,8 @@ private lemma not_exists_smul_vanishingIdeal_pow_le {K : Type*} [Field K] {R : �
               C (bV.repr ⟨v, hvV⟩ e) * Fpow α := by
             rw [aeval_monomial, algebraMap_eq]
           rw [hmon_ev]
-          change Ideal.Quotient.mk J (C (bV.repr ⟨v, hvV⟩ e) * (bV e).1 * Fpow α) =
-            Ideal.Quotient.mk J (bV e).1 *
+          change Ideal.Quotient.mk J (C (bV.repr ⟨v, hvV⟩ e) * (bV e).val * Fpow α) =
+            Ideal.Quotient.mk J (bV e).val *
               Ideal.Quotient.mk J (C (bV.repr ⟨v, hvV⟩ e) * Fpow α)
           rw [← map_mul]
           congr 1
@@ -583,12 +584,12 @@ private lemma not_exists_smul_vanishingIdeal_pow_le {K : Type*} [Field K] {R : �
     have hfin_ek : Finite {e : Fin R →₀ ℕ // e.degree ≤ k - 1} := by
       refine Finite.of_injective
         (fun e : {e : Fin R →₀ ℕ // e.degree ≤ k - 1} ↦
-          (fun i : Fin R ↦ (⟨e.1 i, by
-            have hle : e.1 i ≤ e.1.degree := by
-              by_cases hi : i ∈ e.1.support
+          (fun i : Fin R ↦ (⟨e.val i, by
+            have hle : e.val i ≤ e.val.degree := by
+              by_cases hi : i ∈ e.val.support
               · exact Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hi
               · simp [Finsupp.notMem_support_iff.mp hi]
-            have := e.2
+            have := e.property
             omega⟩ : Fin k))) ?_
       intro a b hab
       ext i
@@ -603,7 +604,7 @@ private lemma not_exists_smul_vanishingIdeal_pow_le {K : Type*} [Field K] {R : �
     rintro ⟨p, hp⟩ hp0
     have hpm : p ∈ m₀ ^ k := hJ_le_m₀k ((Ideal.Quotient.eq_zero_iff_mem).mp hp0)
     apply Subtype.ext; ext e
-    simp only [ZeroMemClass.coe_zero, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+    simp only [ZeroMemClass.coe_zero, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
     by_cases he : e.degree < k
     · exact coeff_eq_zero_of_mem_pow_vanishingIdeal_zero hpm he
     · exact coeff_eq_zero_of_mem_restrictTotalDegree hp (by omega)
@@ -626,34 +627,31 @@ private lemma not_exists_smul_vanishingIdeal_pow_le {K : Type*} [Field K] {R : �
   -- Upper bound on `finrank U` by embedding `restrictTotalDegree (k - m - 1)` into `ker ΦU`.
   let Ψ : restrictTotalDegree (Fin R) K (k - m - 1) →ₗ[K] LinearMap.ker ΦU :=
     { toFun := fun Q ↦
-        ⟨⟨truncBelow k (P * Q.1), truncBelow_mem_restrictTotalDegree hk1 (P * Q.1)⟩, by
+        ⟨⟨truncBelow k (P * Q.val), truncBelow_mem_restrictTotalDegree hk1 (P * Q.val)⟩, by
           rw [LinearMap.mem_ker]
-          change Ideal.Quotient.mk J (MvPolynomial.aeval (R := K) F (truncBelow k (P * Q.1))) = 0
+          change Ideal.Quotient.mk J (MvPolynomial.aeval (R := K) F (truncBelow k (P * Q.val))) = 0
           rw [Ideal.Quotient.eq_zero_iff_mem]
-          have hsub : MvPolynomial.aeval (R := K) F (truncBelow k (P * Q.1)) =
-              -MvPolynomial.aeval (R := K) F (P * Q.1 - truncBelow k (P * Q.1)) := by
+          have hsub : MvPolynomial.aeval (R := K) F (truncBelow k (P * Q.val)) =
+              -MvPolynomial.aeval (R := K) F (P * Q.val - truncBelow k (P * Q.val)) := by
             rw [map_sub, map_mul, hPF, zero_mul, zero_sub, neg_neg]
           rw [hsub]
           exact Submodule.neg_mem _ (Ideal.mem_sup_left (aeval_sub_truncBelow_mem_pow_ideal F k _))⟩
       map_add' := fun Q₁ Q₂ ↦ by
-        apply Subtype.ext
-        apply Subtype.ext
-        ext e
+        apply Subtype.ext; apply Subtype.ext; ext e
         simp only [Submodule.coe_add, mul_add, coeff_truncBelow, AddMonoidAlgebra.coeff_add,
-          Finsupp.coe_add, Pi.add_apply]
+          FunLike.coe_add, Pi.add_apply]
         split_ifs <;> simp
       map_smul' := fun c Q ↦ by
-        apply Subtype.ext
-        apply Subtype.ext
-        ext e
-        simp only [SetLike.val_smul, RingHom.id_apply, mul_smul_comm, coeff_truncBelow, coeff_smul]
+        apply Subtype.ext; apply Subtype.ext; ext e
+        simp only [SetLike.val_smul, RingHom.id_apply, mul_smul_comm, coeff_truncBelow,
+          AddMonoidAlgebra.coeff_smul, FunLike.coe_smul, Pi.smul_apply]
         split_ifs <;> simp }
   have hΨ_inj : Function.Injective Ψ := by
     rw [injective_iff_map_eq_zero]
     rintro ⟨Q, hQdeg⟩ hQ0
     by_contra hQne
     have hQne' : Q ≠ 0 := fun h ↦ hQne (Subtype.ext h)
-    have htr0 : truncBelow k (P * Q) = 0 := congrArg (fun x ↦ x.1.1) hQ0
+    have htr0 : truncBelow k (P * Q) = 0 := congrArg (fun x ↦ x.val.val) hQ0
     obtain ⟨s, hs, hs_deg⟩ := minDegree_mul_ne_zero hPne hQne'
     have hmQ_le : Q.support.inf' (support_nonempty.mpr hQne') Finsupp.degree ≤ k - m - 1 := by
       obtain ⟨b, hb⟩ := support_nonempty.mpr hQne'
@@ -670,7 +668,7 @@ private lemma not_exists_smul_vanishingIdeal_pow_le {K : Type*} [Field K] {R : �
       rw [coeff_truncBelow]
       simp only [hs_lt, ↓reduceIte]
     rw [htr0] at hcs
-    simp only [AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] at hcs
+    simp only [AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply] at hcs
     exact (mem_support_iff.mp hs) hcs.symm
   have hker_ge : (k - m - 1 + R).choose R ≤ Module.finrank K (LinearMap.ker ΦU) := by
     have hle := LinearMap.finrank_le_finrank_of_injective hΨ_inj
@@ -771,15 +769,15 @@ theorem exists_prime_lt_vanishingIdeal_zero_of_not_injective {K : Type*} [Field 
     rw [← map_pow] at hn_i
     obtain ⟨⟨⟨a, haI⟩, s_i⟩, hs_eq⟩ :=
       (IsLocalization.mem_map_algebraMap_iff m₀.primeCompl S).mp hn_i
-    have hs_eq' : algebraMap (MvPolynomial (Fin R) K) S (X i ^ n_i * s_i.1) =
+    have hs_eq' : algebraMap (MvPolynomial (Fin R) K) S (X i ^ n_i * s_i.val) =
         algebraMap (MvPolynomial (Fin R) K) S a := by
       simpa only [map_mul] using hs_eq
     obtain ⟨t, ht⟩ := (IsLocalization.eq_iff_exists m₀.primeCompl S).mp hs_eq'
     refine ⟨(t : MvPolynomial (Fin R) K) * (s_i : MvPolynomial (Fin R) K), n_i, ?_, ?_⟩
     · have ht0 : eval 0 (t : MvPolynomial (Fin R) K) ≠ 0 := fun h0 ↦
-        t.2 ((mem_vanishingIdeal_singleton_eval_iff 0 _).mpr h0)
+        t.property ((mem_vanishingIdeal_singleton_eval_iff 0 _).mpr h0)
       have hs0 : eval 0 (s_i : MvPolynomial (Fin R) K) ≠ 0 := fun h0 ↦
-        s_i.2 ((mem_vanishingIdeal_singleton_eval_iff 0 _).mpr h0)
+        s_i.property ((mem_vanishingIdeal_singleton_eval_iff 0 _).mpr h0)
       rw [map_mul]
       exact mul_ne_zero ht0 hs0
     · have hmul : (t : MvPolynomial (Fin R) K) * (s_i : MvPolynomial (Fin R) K) * X i ^ n_i =
@@ -1211,7 +1209,8 @@ private lemma exists_mem_ball_ne_zeroLocus_of_prime_lt_zero {R : ℕ}
       (Polynomial.aeval (Ideal.Quotient.mk P h)).range
     let φ : Polynomial (MvPolynomial (Fin s) ℂ) →+* Rh :=
       (Polynomial.aeval (Ideal.Quotient.mk P h)).rangeRestrict.toRingHom
-    have hφ_surj : Function.Surjective φ := fun z ↦ ⟨z.2.choose, Subtype.ext z.2.choose_spec⟩
+    have hφ_surj : Function.Surjective φ :=
+        fun z ↦ ⟨z.property.choose, Subtype.ext z.property.choose_spec⟩
     have hφ_ker : RingHom.ker φ = Ideal.span {Q} := by
       rw [← hQ_ker]; ext p; simp [φ, Subtype.ext_iff]
     let ψ : Polynomial (MvPolynomial (Fin s) ℂ) →+* ℂ := Polynomial.eval₂RingHom (eval t₀) w₀
@@ -1225,9 +1224,7 @@ private lemma exists_mem_ball_ne_zeroLocus_of_prime_lt_zero {R : ℕ}
     have hψ_bar_φ : ∀ p : Polynomial (MvPolynomial (Fin s) ℂ), ψ_bar (φ p) = ψ p := fun p ↦ by
       have he : eQ.symm (φ p) = Ideal.Quotient.mk (RingHom.ker φ) p :=
         eQ.injective (by rw [eQ.apply_symm_apply]; rfl)
-      dsimp only [ψ_bar, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
-      rw [he]
-      exact Ideal.Quotient.lift_mk (RingHom.ker φ) ψ (fun p hp ↦ RingHom.mem_ker.mp (hker_le hp))
+      simp only [ψ_bar, RingHom.comp_apply, RingEquiv.coe_toRingHom, he, Ideal.Quotient.lift_mk]
     have hψ_bar_surj : Function.Surjective ψ_bar := fun z ↦
       ⟨φ (Polynomial.C (C z)), by rw [hψ_bar_φ]; simp [ψ]⟩
     let mh : Ideal Rh := RingHom.ker ψ_bar
@@ -1411,82 +1408,6 @@ theorem det_jacobiMatrix_ne_zero_of_isIsolatedZero {R : ℕ}
     apply hF₀_inj
     rw [hcomp, AlgHom.comp_apply, AlgHom.comp_apply, hpq]
   exact det_jacobiMatrix_ne_zero_of_algIndependent F hF_inj
-
-/-- A nonzero multivariate complex polynomial cannot vanish identically on any nonempty open subset
-of `Fin R → ℂ`. -/
-theorem exists_mem_open_eval_ne_zero : ∀ {R : ℕ} {P : MvPolynomial (Fin R) ℂ}
-    (_hP : P ≠ 0) {U : Set (Fin R → ℂ)} (_hU : IsOpen U) (_hne : U.Nonempty),
-    ∃ x ∈ U, eval x P ≠ 0
-  | 0, P, hP, U, _, ⟨x, hx⟩ => by
-    refine ⟨x, hx, ?_⟩
-    have hC : P = C (P.coeff 0) := eq_C_of_isEmpty P
-    rw [hC, eval_C]
-    intro hc0
-    exact hP (by rw [hC, hc0, map_zero])
-  | R + 1, P, hP, U, hU, ⟨x₀, hx₀⟩ => by
-    classical
-    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hU x₀ hx₀
-    let Q : Polynomial (MvPolynomial (Fin R) ℂ) := finSuccEquiv ℂ R P
-    have hQne : Q ≠ 0 := by
-      intro h0
-      exact hP ((finSuccEquiv ℂ R).injective (h0.trans (map_zero _).symm))
-    have hlc_ne : Q.leadingCoeff ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hQne
-    let U' : Set (Fin R → ℂ) := Metric.ball (fun j : Fin R ↦ x₀ j.succ) ε
-    have hU'_open : IsOpen U' := Metric.isOpen_ball
-    have hU'_ne : U'.Nonempty := ⟨fun j ↦ x₀ j.succ, Metric.mem_ball_self hε⟩
-    obtain ⟨y, hyU', hy_ne⟩ := exists_mem_open_eval_ne_zero hlc_ne hU'_open hU'_ne
-    let q : Polynomial ℂ := Q.map (eval y)
-    have hq_ne : q ≠ 0 := by
-      intro hq0
-      have hc : q.coeff Q.natDegree = 0 := by rw [hq0]; simp
-      rw [Polynomial.coeff_map, ← Polynomial.leadingCoeff] at hc
-      exact hy_ne hc
-    have hball_inf : (Metric.ball (x₀ 0) ε).Infinite := by
-      refine Set.infinite_of_injective_forall_mem
-        (f := fun n : ℕ ↦ x₀ 0 + (ε / (n + 2) : ℝ)) ?_ ?_
-      · intro a b hab
-        have h1 : ((ε / (a + 2) : ℝ) : ℂ) = ((ε / (b + 2) : ℝ) : ℂ) := by
-          simpa using congrArg (· - x₀ 0) hab
-        have h2 : ε / ((a : ℝ) + 2) = ε / ((b : ℝ) + 2) := Complex.ofReal_injective h1
-        have h3 : ((a : ℝ) + 2) = ((b : ℝ) + 2) := by
-          have ha : (0 : ℝ) < (a : ℝ) + 2 := by positivity
-          have hb : (0 : ℝ) < (b : ℝ) + 2 := by positivity
-          field_simp [ne_of_gt ha, ne_of_gt hb] at h2
-          linarith
-        exact_mod_cast (by linarith : (a : ℝ) = (b : ℝ))
-      · intro n
-        rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, Complex.norm_real,
-          Real.norm_of_nonneg (by positivity)]
-        have hgt : (1 : ℝ) < (n : ℝ) + 2 := by linarith [Nat.cast_nonneg (α := ℝ) n]
-        exact div_lt_self hε hgt
-    obtain ⟨z, hz_ball, hz_not_root⟩ := (hball_inf.sdiff q.roots.toFinset.finite_toSet).nonempty
-    let x : Fin (R + 1) → ℂ := Fin.cons z y
-    have hx_ball : x ∈ Metric.ball x₀ ε := by
-      rw [Metric.mem_ball, dist_pi_lt_iff hε]
-      intro i
-      refine Fin.cases ?_ ?_ i
-      · simpa [x] using Metric.mem_ball.mp hz_ball
-      · intro j
-        have hy_dist : dist y (fun k : Fin R ↦ x₀ k.succ) < ε := Metric.mem_ball.mp hyU'
-        simpa [x] using (dist_pi_lt_iff hε).mp hy_dist j
-    refine ⟨x, hball hx_ball, ?_⟩
-    have hev_eq : ∀ P₀ : MvPolynomial (Fin (R + 1)) ℂ,
-        eval x P₀ = ((finSuccEquiv ℂ R P₀).map (eval y)).eval z := fun P₀ ↦ by
-      induction P₀ using MvPolynomial.induction_on with
-      | C c =>
-        have hc : finSuccEquiv ℂ R (C c) = Polynomial.C (C c) := by
-          rw [← algebraMap_eq, AlgEquiv.commutes]
-          rfl
-        simp [hc]
-      | add p₁ p₂ h₁ h₂ => simp [h₁, h₂]
-      | mul_X p₁ i h₁ =>
-        refine Fin.cases ?_ ?_ i
-        · simp [x, h₁, finSuccEquiv_X_zero]
-        · intro j
-          simp [x, h₁, finSuccEquiv_X_succ]
-    rw [hev_eq P]
-    intro h0
-    exact hz_not_root (Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hq_ne).mpr h0))
 
 end EuclideanNonIsolation
 

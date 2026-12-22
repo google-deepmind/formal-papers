@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Optimization.Control.Controllability.Basic
 public import PaperLib.Optimization.Control.DiscreteLyapunov.Stein
 public import PaperLib.Optimization.Control.InvariantSet
 public import Mathlib.Analysis.Convex.Basic
@@ -8,35 +9,48 @@ public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.Topology.MetricSpace.Bounded
 
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.SpecificLimits.Normed
+import Mathlib.LinearAlgebra.Eigenspace.Charpoly
+import Mathlib.LinearAlgebra.Eigenspace.Matrix
 
 /-!
 # Maximal Output Admissible Sets, Finite Determination, and Schur Stability Algebra
 
-This module develops algebraic closure properties of discrete-time Schur-stable matrices and the
-finite-determination theory of maximal robust positive invariant (output admissible) sets for
-discrete-time linear systems subject to persistent disturbances:
+This module develops algebraic closure properties of discrete-time Schur-stable matrices, planar
+Jury stability, polyhedral output constraint geometry, and the finite-determination theory of
+maximal robust positive invariant (output admissible) sets for discrete-time linear systems subject
+to persistent disturbances:
 
-1. **Schur stability algebra and block compositions (`namespace Matrix`)**: invertibility of
-   `1 - A` and unique steady-state equilibria $x = A x + B r$ with explicit formula
-   $\bar{x} = (I - A)^{-1} B r$, explicit block upper-triangular power expansion and Schur stability
-   preservation for block upper-triangular matrices, block diagonal matrices, dependently typed
-   `Matrix.blockDiagonal'`, and Kronecker products `A ⊗ₖ B`.
-2. **Linear output admissible sets and finite determination (`namespace Dynamics`)**: the
-   $t$-step output admissible horizon `Dynamics.linearOutputAdmissibleHorizon` and maximal output
-   admissible set `Dynamics.linearOutputAdmissibleSet`, exact unwinding characterizations via
+1. **Schur stability algebra, block compositions, and Jury criterion (`namespace Matrix`)**:
+   invertibility of `1 - A` and unique steady-state equilibria $x = A x + B r$ with explicit
+   formula $\bar{x} = (I - A)^{-1} B r$, explicit block upper-triangular power expansion and Schur
+   stability equivalences for upper and lower block-triangular matrices, uniform and dependent
+   block-diagonal matrices, augmented systems, Kronecker products `A ⊗ₖ B`, and Jury's planar
+   Schur stability criterion `Matrix.isSchurStable_fin_two_abs_trace_iff`.
+2. **Polyhedral output sets and linear output admissible sets (`namespace Matrix`,
+   `namespace Dynamics`)**: polyhedral output sets `Matrix.polyOutputSet` (closedness, convexity,
+   origin in interior, automatic observability from boundedness), the $t$-step output admissible
+   horizon `Dynamics.linearOutputAdmissibleHorizon` and maximal output admissible set
+   `Dynamics.linearOutputAdmissibleSet`, exact unwinding characterizations via
    `Matrix.disturbanceTrajectory`, closedness, convexity, compactness from bounded horizons, the
    Gilbert–Tan / Gilbert–Kolmanovsky finite determination theorem under uniform disturbance margins,
-   its zero-disturbance specialization, an explicit `Fin 2 → ℝ` example, and a compact polyhedral
-   `Fin 3 → ℝ` counterexample showing sharpness of strict positive margin (`ε > 0`).
+   its zero-disturbance specialization, and a compact polyhedral `Fin 3 → ℝ` counterexample showing
+   sharpness of strict positive margin (`ε > 0`).
 
 ## Main declarations
 
 - `Matrix.isUnit_one_sub_of_isSchurStable`, `Matrix.mulVec_add_eq_self_iff_eq_one_sub_inv_mulVec`,
   `Matrix.existsUnique_eq_mulVec_add_of_isSchurStable`, `Matrix.fromBlocks_upper_pow`,
   `Matrix.IsSchurStable.fromBlocks_upper`, `Matrix.IsSchurStable.fromBlocks_diag`,
-  `Matrix.IsSchurStable.blockDiagonal'`, `Matrix.kronecker_pow`, `Matrix.IsSchurStable.kronecker`.
+  `Matrix.IsSchurStable.blockDiagonal'`, `Matrix.isSchurStable_fromBlocks_zero₂₁_iff`,
+  `Matrix.isSchurStable_fromBlocks_zero₁₂_iff`, `Matrix.isSchurStable_blockDiagonal_iff`,
+  `Matrix.isSchurStable_blockDiagonal'_iff`, `Matrix.isSchurStable_augSystem`,
+  `Matrix.isSchurStable_fin_two_abs_trace_iff`, `Matrix.kronecker_pow`,
+  `Matrix.IsSchurStable.kronecker`.
+- `Matrix.polyOutputSet`, `Matrix.isClosed_polyOutputSet`, `Matrix.convex_polyOutputSet`,
+  `Matrix.zero_mem_interior_polyOutputSet`, `Matrix.isObservable_of_isBounded_polyOutputSet`.
 - `Dynamics.linearOutputAdmissibleHorizon`, `Dynamics.linearOutputAdmissibleSet`,
   `Dynamics.mem_linearOutputAdmissibleHorizon_iff`, `Dynamics.mem_linearOutputAdmissibleSet_iff`,
   `Dynamics.isRobustPositiveInvariantSet_linearOutputAdmissibleSet`,
@@ -48,8 +62,13 @@ discrete-time linear systems subject to persistent disturbances:
   `Dynamics.exists_linearOutputAdmissibleHorizon_succ_eq`,
   `Dynamics.exists_linearOutputAdmissibleHorizon_succ_eq_of_isBounded`,
   `Dynamics.exists_linearOutputAdmissibleHorizon_succ_eq_zero_disturbance`,
-  `Dynamics.exists_linearOutputAdmissibleSet_nontrivial_witness`,
   `Dynamics.exists_not_finitelyDetermined_linearOutputAdmissibleHorizon`.
+
+## References
+
+* Rick Schieni, Chengwei Zhao, Michael Malisoff, Laurent Burlion, *Reference Governor Design in
+  the Presence of Uncertain Polynomial Constraints*, arXiv:2211.06310 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -268,6 +287,268 @@ theorem IsSchurStable.kronecker {m n : Type*} [Fintype m] [DecidableEq m] [Finty
 
 end BlockAndKronecker
 
+section BlockSchurEquivalencesAndJury
+
+/-- An upper block-triangular real matrix `Matrix.fromBlocks A B 0 D` is Schur stable if and only
+if both diagonal blocks `A` and `D` are Schur stable. -/
+theorem isSchurStable_fromBlocks_zero₂₁_iff {n m : Type*} [Fintype n] [DecidableEq n]
+    [Fintype m] [DecidableEq m] (A : Matrix n n ℝ) (B : Matrix n m ℝ) (D : Matrix m m ℝ) :
+    (Matrix.fromBlocks A B 0 D).IsSchurStable ↔ A.IsSchurStable ∧ D.IsSchurStable := by
+  refine ⟨fun hM ↦ ?_, fun ⟨hA, hD⟩ ↦ hA.fromBlocks_upper hD⟩
+  have hlim := tendsto_matrix_iff.mp (isSchurStable_iff.mp hM)
+  simp_rw [fromBlocks_upper_pow] at hlim
+  refine ⟨isSchurStable_iff.mpr (tendsto_matrix_iff.mpr fun i j ↦ ?_),
+    isSchurStable_iff.mpr (tendsto_matrix_iff.mpr fun i j ↦ ?_)⟩
+  · simpa using hlim (Sum.inl i) (Sum.inl j)
+  · simpa using hlim (Sum.inr i) (Sum.inr j)
+
+/-- A lower block-triangular real matrix `Matrix.fromBlocks A 0 C D` is Schur stable if and only
+if both diagonal blocks `A` and `D` are Schur stable. -/
+theorem isSchurStable_fromBlocks_zero₁₂_iff {n m : Type*} [Fintype n] [DecidableEq n]
+    [Fintype m] [DecidableEq m] (A : Matrix n n ℝ) (C : Matrix m n ℝ) (D : Matrix m m ℝ) :
+    (Matrix.fromBlocks A 0 C D).IsSchurStable ↔ A.IsSchurStable ∧ D.IsSchurStable := by
+  rw [← isSchurStable_transpose_iff, Matrix.fromBlocks_transpose, Matrix.transpose_zero,
+    isSchurStable_fromBlocks_zero₂₁_iff, isSchurStable_transpose_iff, isSchurStable_transpose_iff]
+
+/-- A uniformly sized block-diagonal real matrix `Matrix.blockDiagonal B` is Schur stable if and
+only if every diagonal block `B i` is Schur stable. -/
+theorem isSchurStable_blockDiagonal_iff {o m : Type*} [Fintype o] [DecidableEq o]
+    [Fintype m] [DecidableEq m] (B : o → Matrix m m ℝ) :
+    (Matrix.blockDiagonal B).IsSchurStable ↔ ∀ i, (B i).IsSchurStable := by
+  simp_rw [isSchurStable_iff, tendsto_matrix_iff]
+  constructor
+  · intro h l i j
+    refine (h (i, l) (j, l)).congr fun k ↦ ?_
+    rw [← Matrix.blockDiagonal_pow]
+    change Matrix.blockDiagonal (fun x ↦ B x ^ k) (i, l) (j, l) = (B l ^ k) i j
+    rw [Matrix.blockDiagonal_apply_eq]
+  · rintro h ⟨i, o₁⟩ ⟨j, o₂⟩
+    rcases eq_or_ne o₁ o₂ with rfl | hne
+    · refine (h o₁ i j).congr fun k ↦ ?_
+      rw [← Matrix.blockDiagonal_pow]
+      change (B o₁ ^ k) i j = Matrix.blockDiagonal (fun x ↦ B x ^ k) (i, o₁) (j, o₁)
+      rw [Matrix.blockDiagonal_apply_eq]
+    · refine tendsto_const_nhds.congr fun k ↦ ?_
+      rw [← Matrix.blockDiagonal_pow, Matrix.blockDiagonal_apply_ne _ _ _ hne]
+      rfl
+
+/-- A dependently sized block-diagonal real matrix `Matrix.blockDiagonal' B` is Schur stable if
+and only if every diagonal block `B i` is Schur stable. -/
+theorem isSchurStable_blockDiagonal'_iff {o : Type*} {m : o → Type*} [Fintype o]
+    [DecidableEq o] [∀ i, Fintype (m i)] [∀ i, DecidableEq (m i)]
+    (B : ∀ i, Matrix (m i) (m i) ℝ) :
+    (Matrix.blockDiagonal' B).IsSchurStable ↔ ∀ i, (B i).IsSchurStable := by
+  refine ⟨fun h l ↦ ?_, IsSchurStable.blockDiagonal'⟩
+  have hlim := tendsto_matrix_iff.mp (isSchurStable_iff.mp h)
+  refine isSchurStable_iff.mpr (tendsto_matrix_iff.mpr fun i j ↦ ?_)
+  refine (hlim ⟨l, i⟩ ⟨l, j⟩).congr fun k ↦ ?_
+  rw [← Matrix.blockDiagonal'_pow]
+  change Matrix.blockDiagonal' (fun x ↦ B x ^ k) ⟨l, i⟩ ⟨l, j⟩ = (B l ^ k) i j
+  rw [Matrix.blockDiagonal'_apply_eq]
+
+/-- An upper block-triangular reference-augmented system `Matrix.fromBlocks A B 0 (lam • 1)` is
+Schur stable whenever `A` is Schur stable and `|lam| < 1`. -/
+theorem isSchurStable_augSystem {n m : Type*} [Fintype n] [DecidableEq n]
+    [Fintype m] [DecidableEq m] {A : Matrix n n ℝ} {B : Matrix n m ℝ} {lam : ℝ}
+    (hA : A.IsSchurStable) (hlam : |lam| < 1) :
+    (Matrix.fromBlocks A B 0 (lam • (1 : Matrix m m ℝ))).IsSchurStable :=
+  hA.fromBlocks_upper (isSchurStable_smul_one hlam)
+
+private lemma twoD_charpoly_eq (A : Matrix (Fin 2) (Fin 2) ℝ) :
+    A.charpoly =
+      Polynomial.X ^ 2 - Polynomial.C A.trace * Polynomial.X + Polynomial.C A.det := by
+  refine Polynomial.funext fun t ↦ ?_
+  rw [Matrix.eval_charpoly, Matrix.det_fin_two, Matrix.trace_fin_two]
+  simp only [Polynomial.eval_add, Polynomial.eval_sub, Polynomial.eval_mul,
+    Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C,
+    Matrix.sub_apply, Matrix.scalar_apply, Matrix.diagonal_apply_eq,
+    Matrix.diagonal_apply_ne _ (by decide : (0 : Fin 2) ≠ 1),
+    Matrix.diagonal_apply_ne _ (by decide : (1 : Fin 2) ≠ 0), zero_sub]
+  rw [Matrix.det_fin_two]
+  ring
+
+private lemma abs_lt_one_and_abs_lt_one_iff (r₁ r₂ : ℝ) :
+    |r₁| < 1 ∧ |r₂| < 1 ↔ |r₁ + r₂| < 1 + r₁ * r₂ ∧ r₁ * r₂ < 1 := by
+  rw [abs_lt, abs_lt, abs_lt]
+  constructor
+  · rintro ⟨⟨h1l, h1u⟩, ⟨h2l, h2u⟩⟩
+    exact ⟨⟨by nlinarith, by nlinarith⟩, by nlinarith⟩
+  · rintro ⟨⟨htl, htu⟩, hdet⟩
+    have hpos_sub : 0 < (1 - r₁) * (1 - r₂) := by linarith
+    have hpos_add : 0 < (1 + r₁) * (1 + r₂) := by linarith
+    have hr1u : r₁ < 1 := by
+      by_contra! hle
+      have hr2gt : 1 < r₂ := by nlinarith
+      nlinarith
+    have hr2u : r₂ < 1 := by
+      by_contra! hle
+      have hr1gt : 1 < r₁ := by nlinarith
+      nlinarith
+    have hr1l : -1 < r₁ := by
+      by_contra! hle
+      have hr2lt : r₂ < -1 := by nlinarith
+      nlinarith
+    have hr2l : -1 < r₂ := by
+      by_contra! hle
+      have hr1lt : r₁ < -1 := by nlinarith
+      nlinarith
+    exact ⟨⟨hr1l, hr1u⟩, ⟨hr2l, hr2u⟩⟩
+
+/-- **Jury's 2D Schur stability criterion**: a real $2 \times 2$ matrix `A` is Schur stable if
+and only if $|\mathrm{tr}(A)| < 1 + \det(A)$ and $\det(A) < 1$. -/
+theorem isSchurStable_fin_two_abs_trace_iff (A : Matrix (Fin 2) (Fin 2) ℝ) :
+    A.IsSchurStable ↔ |A.trace| < 1 + A.det ∧ A.det < 1 := by
+  let w : ℂ := (A.trace : ℂ) ^ 2 - 4 * (A.det : ℂ)
+  have hdeg : 0 < (Polynomial.X ^ 2 - Polynomial.C w).degree := by
+    rw [Polynomial.degree_X_pow_sub_C (by norm_num) w]
+    norm_num
+  obtain ⟨s, hs⟩ := Complex.exists_root hdeg
+  rw [Polynomial.IsRoot.def, Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
+    Polynomial.eval_C, sub_eq_zero] at hs
+  let z₁ : ℂ := ((A.trace : ℂ) + s) / 2
+  let z₂ : ℂ := ((A.trace : ℂ) - s) / 2
+  have hspec : ∀ z : ℂ, z ∈ spectrum ℂ (A.map Complex.ofRealHom) ↔ z = z₁ ∨ z = z₂ := by
+    intro z
+    rw [← Matrix.spectrum_mulVecLin,
+      Module.End.mem_spectrum_iff_isRoot_charpoly (A.map Complex.ofRealHom).mulVecLin z,
+      Matrix.charpoly_mulVecLin, Matrix.charpoly_map, Polynomial.IsRoot.def, Polynomial.eval_map]
+    have haeval :
+        Polynomial.eval₂ Complex.ofRealHom z A.charpoly = Polynomial.aeval z A.charpoly := rfl
+    rw [haeval, twoD_charpoly_eq A]
+    simp only [map_add, map_sub, map_mul, map_pow, Polynomial.aeval_X, Polynomial.aeval_C,
+      Complex.coe_algebraMap]
+    have hfact : z ^ 2 - (A.trace : ℂ) * z + (A.det : ℂ) = (z - z₁) * (z - z₂) := by
+      dsimp only [z₁, z₂]
+      linear_combination (1 / 4 : ℂ) * hs
+    rw [hfact, mul_eq_zero, sub_eq_zero, sub_eq_zero]
+  rw [isSchurStable_iff_forall_mem_spectrum_norm_lt_one]
+  have hnorm_iff :
+      (∀ μ ∈ spectrum ℂ (A.map Complex.ofRealHom), ‖μ‖ < 1) ↔ ‖z₁‖ < 1 ∧ ‖z₂‖ < 1 := by
+    simp_rw [hspec]
+    exact ⟨fun h ↦ ⟨h z₁ (Or.inl rfl), h z₂ (Or.inr rfl)⟩,
+      fun ⟨h1, h2⟩ _ hμ ↦ hμ.elim (fun heq ↦ heq ▸ h1) (fun heq ↦ heq ▸ h2)⟩
+  rw [hnorm_iff]
+  have hsum : z₁ + z₂ = (A.trace : ℂ) := by dsimp only [z₁, z₂]; ring
+  have hprod : z₁ * z₂ = (A.det : ℂ) := by
+    dsimp only [z₁, z₂]
+    linear_combination -(1 / 4 : ℂ) * hs
+  have him1 : z₁.im + z₂.im = 0 := by simpa using congrArg Complex.im hsum
+  have him2 : z₁.re * z₂.im + z₁.im * z₂.re = 0 := by simpa using congrArg Complex.im hprod
+  have hz2im : z₂.im = -z₁.im := eq_neg_of_add_eq_zero_right him1
+  have him_mul : z₁.im * (z₂.re - z₁.re) = 0 := by rw [hz2im] at him2; linarith
+  rcases mul_eq_zero.mp him_mul with hz1im | hzre
+  · have hz2im0 : z₂.im = 0 := by linarith
+    let r₁ : ℝ := z₁.re
+    let r₂ : ℝ := z₂.re
+    have hz1_eq : z₁ = (r₁ : ℂ) := Complex.ext rfl hz1im
+    have hz2_eq : z₂ = (r₂ : ℂ) := Complex.ext rfl hz2im0
+    have htr : A.trace = r₁ + r₂ := by
+      have hre := congrArg Complex.re hsum
+      simpa [r₁, r₂] using hre.symm
+    have hdet : A.det = r₁ * r₂ := by
+      have hre := congrArg Complex.re hprod
+      simpa [r₁, r₂, hz1im, hz2im0] using hre.symm
+    rw [hz1_eq, hz2_eq, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs,
+      htr, hdet]
+    exact abs_lt_one_and_abs_lt_one_iff r₁ r₂
+  · have hz2_eq : z₂ = star z₁ := Complex.ext (sub_eq_zero.mp hzre) hz2im
+    have htr : A.trace = 2 * z₁.re := by
+      have hre := congrArg Complex.re hsum
+      have hz2re : z₂.re = z₁.re := sub_eq_zero.mp hzre
+      simp only [Complex.add_re, Complex.ofReal_re, hz2re] at hre
+      linarith
+    have hdet : A.det = ‖z₁‖ ^ 2 := by
+      have hconj : z₁ * star z₁ = ((‖z₁‖ ^ 2 : ℝ) : ℂ) := by
+        change z₁ * starRingEnd ℂ z₁ = _
+        rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, Complex.ofReal_pow]
+      rw [hz2_eq, hconj] at hprod
+      exact (Complex.ofReal_inj.mp hprod).symm
+    rw [hz2_eq, norm_star, and_self, htr, hdet]
+    constructor
+    · intro hn
+      have hre : |2 * z₁.re| ≤ 2 * ‖z₁‖ := by
+        rw [abs_mul, abs_of_pos (by norm_num)]
+        exact mul_le_mul_of_nonneg_left (Complex.abs_re_le_norm z₁) (by norm_num)
+      have hsq : ‖z₁‖ ^ 2 < 1 := by nlinarith [norm_nonneg z₁]
+      have hquad : 2 * ‖z₁‖ < 1 + ‖z₁‖ ^ 2 := by nlinarith [sq_nonneg (1 - ‖z₁‖)]
+      exact ⟨lt_of_le_of_lt hre hquad, hsq⟩
+    · rintro ⟨_, hdet_lt⟩
+      nlinarith [norm_nonneg z₁]
+
+end BlockSchurEquivalencesAndJury
+
+section PolyhedralOutputSets
+
+/-- Polyhedral output constraint set $\{y \in \mathbb{R}^m : \forall i,\ y_i \le h_i\}$. -/
+@[expose] def polyOutputSet {m : Type*} (h : m → ℝ) : Set (m → ℝ) :=
+  {y : m → ℝ | ∀ i, y i ≤ h i}
+
+/-- Definitional characterization of `Matrix.polyOutputSet`. -/
+theorem polyOutputSet_def {m : Type*} (h : m → ℝ) :
+    polyOutputSet h = {y : m → ℝ | ∀ i, y i ≤ h i} := by rfl
+
+/-- Membership characterization of `Matrix.polyOutputSet`. -/
+@[grind =]
+lemma mem_polyOutputSet_iff {m : Type*} {h : m → ℝ} {y : m → ℝ} :
+    y ∈ polyOutputSet h ↔ ∀ i, y i ≤ h i := by rfl
+
+/-- Closedness of the polyhedral output set `Matrix.polyOutputSet h`. -/
+theorem isClosed_polyOutputSet {m : Type*} (h : m → ℝ) : IsClosed (polyOutputSet h) := by
+  have heq : polyOutputSet h = ⋂ i : m, (fun y : m → ℝ ↦ y i) ⁻¹' Set.Iic (h i) := by
+    ext y
+    simp only [mem_polyOutputSet_iff, Set.mem_iInter, Set.mem_preimage, Set.mem_Iic]
+  rw [heq]
+  exact isClosed_iInter fun i ↦ isClosed_Iic.preimage (continuous_apply i)
+
+/-- Convexity of the polyhedral output set `Matrix.polyOutputSet h`. -/
+theorem convex_polyOutputSet {m : Type*} (h : m → ℝ) : Convex ℝ (polyOutputSet h) := by
+  refine convex_iff_forall_pos.mpr fun y₁ hy₁ y₂ hy₂ a b ha hb hab i ↦ ?_
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  calc a * y₁ i + b * y₂ i
+      ≤ a * h i + b * h i :=
+        add_le_add (mul_le_mul_of_nonneg_left (hy₁ i) ha.le)
+          (mul_le_mul_of_nonneg_left (hy₂ i) hb.le)
+    _ = (a + b) * h i := (add_mul a b (h i)).symm
+    _ = h i := by rw [hab, one_mul]
+
+/-- When `∀ i, 0 < h i`, the origin `0 : m → ℝ` lies in the interior of
+`Matrix.polyOutputSet h`. -/
+theorem zero_mem_interior_polyOutputSet {m : Type*} [Finite m] {h : m → ℝ}
+    (hh : ∀ i, 0 < h i) :
+    (0 : m → ℝ) ∈ interior (polyOutputSet h) := by
+  let U : Set (m → ℝ) := Set.pi Set.univ fun i ↦ Set.Iio (h i)
+  have hU_open : IsOpen U := isOpen_set_pi Set.finite_univ fun i _ ↦ isOpen_Iio
+  have hU_sub : U ⊆ polyOutputSet h := fun y hy i ↦ (hy i (Set.mem_univ i)).le
+  have h0U : (0 : m → ℝ) ∈ U := fun i _ ↦ hh i
+  exact interior_maximal hU_sub hU_open h0U
+
+/-- Automatic observability from bounded polyhedral constraints: if `∀ i, 0 ≤ h i` and the
+polyhedral state constraint set $\{z \in \mathbb{R}^n : \forall i,\ (C z)_i \le h_i\}$ is
+bounded, then `(A, C)` is observable for every `A : Matrix n n ℝ`. -/
+theorem isObservable_of_isBounded_polyOutputSet {n m : Type*} [Fintype n] [DecidableEq n]
+    (A : Matrix n n ℝ) {C : Matrix m n ℝ} {h : m → ℝ} (hh : ∀ i, 0 ≤ h i)
+    (hbdd : Bornology.IsBounded {z : n → ℝ | ∀ i, (C *ᵥ z) i ≤ h i}) :
+    Matrix.IsObservable A C := by
+  rw [isObservable_iff_forall_eq_zero]
+  intro x hx
+  have hCx : C *ᵥ x = 0 := by simpa using hx 0
+  obtain ⟨R, hR⟩ := hbdd.exists_norm_le
+  by_contra hx_ne
+  have hx_pos : 0 < ‖x‖ := norm_pos_iff.mpr hx_ne
+  let t : ℝ := (|R| + 1) / ‖x‖
+  have ht_pos : 0 < t := div_pos (by positivity) hx_pos
+  have hmem : t • x ∈ {z : n → ℝ | ∀ i, (C *ᵥ z) i ≤ h i} := fun i ↦ by
+    rw [mulVec_smul, Pi.smul_apply, hCx, Pi.zero_apply, smul_zero]
+    exact hh i
+  have hle : ‖t • x‖ ≤ R := hR (t • x) hmem
+  rw [norm_smul, Real.norm_eq_abs, abs_of_pos ht_pos] at hle
+  have hcalc : t * ‖x‖ = |R| + 1 := by
+    dsimp only [t]
+    field_simp [hx_pos.ne']
+  linarith [le_abs_self R]
+
+end PolyhedralOutputSets
+
 end Matrix
 
 /-! ## Part 2: Linear Output Admissible Sets and Finite Determination -/
@@ -447,11 +728,11 @@ theorem isClosed_linearOutputAdmissibleHorizon (A : Matrix n_x n_x ℝ) (E : Mat
     refine IsClosed.inter ?_ ih
     have hpre : robustPrecursorAut (fun x w ↦ A *ᵥ x + E *ᵥ w) 𝕎
           (linearOutputAdmissibleHorizon A E 𝕏 𝕎 t) =
-        ⋂ w : 𝕎, (fun x ↦ A *ᵥ x + E *ᵥ w.1) ⁻¹'
+        ⋂ w : 𝕎, (fun x ↦ A *ᵥ x + E *ᵥ w.val) ⁻¹'
           (linearOutputAdmissibleHorizon A E 𝕏 𝕎 t) := by
       ext x; simp [mem_robustPrecursorAut_iff]
     rw [hpre]
-    exact isClosed_iInter fun w ↦ ih.preimage (continuous_mulVec_add A (E *ᵥ w.1))
+    exact isClosed_iInter fun w ↦ ih.preimage (continuous_mulVec_add A (E *ᵥ w.val))
 
 /-- Closedness of `𝕏` implies closedness of the maximal output admissible set. -/
 theorem isClosed_linearOutputAdmissibleSet (A : Matrix n_x n_x ℝ) (E : Matrix n_x n_w ℝ)
@@ -471,7 +752,7 @@ theorem convex_linearOutputAdmissibleHorizon (A : Matrix n_x n_x ℝ) (E : Matri
     refine Convex.inter ?_ ih
     have hpre : robustPrecursorAut (fun x w ↦ A *ᵥ x + E *ᵥ w) 𝕎
           (linearOutputAdmissibleHorizon A E 𝕏 𝕎 t) =
-        ⋂ w : 𝕎, ((AffineMap.mk (fun x ↦ A *ᵥ x + E *ᵥ w.1) (Matrix.mulVecLin A)
+        ⋂ w : 𝕎, ((AffineMap.mk (fun x ↦ A *ᵥ x + E *ᵥ w.val) (Matrix.mulVecLin A)
           fun x y ↦ by simp only [vadd_eq_add, Matrix.mulVec_add, Matrix.mulVecLin_apply]; abel) ⁻¹'
           (linearOutputAdmissibleHorizon A E 𝕏 𝕎 t)) := by
       ext x; simp [mem_robustPrecursorAut_iff]
@@ -723,7 +1004,7 @@ private lemma witnessC_mulVec (x : Fin 2 → ℝ) :
 
 /-- Explicit example on `Fin 2 → ℝ` satisfying every hypothesis of the Gilbert–Tan theorem
 with nonzero disturbance set `𝕎 = [-1/4, 1/4]²` and uniform margin `ε = 1/2`. -/
-theorem exists_linearOutputAdmissibleSet_nontrivial_witness :
+private theorem exists_linearOutputAdmissibleSet_nontrivial_witness :
     ∃ (A : Matrix (Fin 2) (Fin 2) ℝ) (E : Matrix (Fin 2) (Fin 2) ℝ)
       (C : Matrix (Fin 4) (Fin 2) ℝ) (h : Fin 4 → ℝ) (𝕎 : Set (Fin 2 → ℝ)),
       let 𝕏 := {x : Fin 2 → ℝ | ∀ r : Fin 4, (C *ᵥ x) r ≤ h r}

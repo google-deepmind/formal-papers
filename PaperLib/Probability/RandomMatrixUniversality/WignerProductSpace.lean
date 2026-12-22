@@ -145,11 +145,11 @@ theorem norm_hermOfUpper_apply_of_ne (x : UpperIdx N → ℂ) {i j : Fin N} (hij
 
 /-- Projection of a matrix-valued random variable onto its upper-triangular entries. -/
 def upperProj {Ω : Type*} (H : Ω → Matrix (Fin N) (Fin N) ℂ) (ω : Ω) (p : UpperIdx N) : ℂ :=
-  H ω p.1.1 p.1.2
+  H ω p.val.1 p.val.2
 
 /-- Definitional expansion of `ProbabilityTheory.upperProj`. -/
 theorem upperProj_def {Ω : Type*} (H : Ω → Matrix (Fin N) (Fin N) ℂ) (ω : Ω) (p : UpperIdx N) :
-    upperProj H ω p = H ω p.1.1 p.1.2 := (rfl)
+    upperProj H ω p = H ω p.val.1 p.val.2 := (rfl)
 
 /-- For any Hermitian matrix `H ω`, `hermOfUpper (upperProj H ω) = H ω`. -/
 theorem hermOfUpper_upperProj_eq {Ω : Type*} {H : Ω → Matrix (Fin N) (Fin N) ℂ} {ω : Ω}
@@ -170,12 +170,13 @@ theorem hermOfUpper_upperProj_eq {Ω : Type*} {H : Ω → Matrix (Fin N) (Fin N)
 /-- Product measure on `UpperIdx N → ℂ` formed from the marginals of `H` under `P`. -/
 def wignerProdMeasure {Ω : Type*} [MeasurableSpace Ω]
     (H : Ω → Matrix (Fin N) (Fin N) ℂ) (P : Measure Ω) : Measure (UpperIdx N → ℂ) :=
-  Measure.pi fun p : UpperIdx N ↦ P.map fun ω ↦ H ω p.1.1 p.1.2
+  Measure.pi fun p : UpperIdx N ↦ P.map fun ω ↦ H ω p.val.1 p.val.2
 
 /-- Definitional expansion of `ProbabilityTheory.wignerProdMeasure`. -/
 theorem wignerProdMeasure_def {Ω : Type*} [MeasurableSpace Ω]
     (H : Ω → Matrix (Fin N) (Fin N) ℂ) (P : Measure Ω) :
-    wignerProdMeasure H P = Measure.pi fun p : UpperIdx N ↦ P.map fun ω ↦ H ω p.1.1 p.1.2 := (rfl)
+    wignerProdMeasure H P = Measure.pi fun p : UpperIdx N ↦ P.map fun ω ↦ H ω p.val.1 p.val.2 :=
+        (rfl)
 
 /-- The pushforward of `P` along `upperProj H` equals `wignerProdMeasure H P`. -/
 theorem map_upperProj_eq_wignerProdMeasure {Ω : Type*} [MeasurableSpace Ω]
@@ -185,7 +186,7 @@ theorem map_upperProj_eq_wignerProdMeasure {Ω : Type*} [MeasurableSpace Ω]
   have ⟨_, _, _, _, hmeas, hindep, _, _, _, _, _⟩ :=
     (isAsymptoticWignerMatrix_def H P c₁ c₂ c₃).mp hW
   rw [wignerProdMeasure_def]
-  exact hindep.map_fun_eq_pi_map fun p ↦ (hmeas p.1.1 p.1.2).aemeasurable
+  exact hindep.map_fun_eq_pi_map fun p ↦ (hmeas p.val.1 p.val.2).aemeasurable
 
 /-- `wignerProdMeasure H P` is a probability measure whenever `P` is. -/
 theorem isProbabilityMeasure_wignerProdMeasure {Ω : Type*} [MeasurableSpace Ω]
@@ -193,8 +194,8 @@ theorem isProbabilityMeasure_wignerProdMeasure {Ω : Type*} [MeasurableSpace Ω]
     (hW : IsAsymptoticWignerMatrix H P c₁ c₂ c₃) :
     IsProbabilityMeasure (wignerProdMeasure H P) := by
   have ⟨_, _, _, _, hmeas, _, _, _, _, _, _⟩ := (isAsymptoticWignerMatrix_def H P c₁ c₂ c₃).mp hW
-  let _ : ∀ p : UpperIdx N, IsProbabilityMeasure (P.map fun ω ↦ H ω p.1.1 p.1.2) := fun p ↦
-    (Measure.isProbabilityMeasure_map_iff (hmeas p.1.1 p.1.2).aemeasurable).mpr inferInstance
+  let _ : ∀ p : UpperIdx N, IsProbabilityMeasure (P.map fun ω ↦ H ω p.val.1 p.val.2) := fun p ↦
+    (Measure.isProbabilityMeasure_map_iff (hmeas p.val.1 p.val.2).aemeasurable).mpr inferInstance
   rw [wignerProdMeasure_def]
   infer_instance
 
@@ -205,7 +206,7 @@ theorem wignerProdMeasure_marginal_stats {Ω : Type*} [MeasurableSpace Ω]
     {c₁ c₂ c₃ ϑ B : ℝ} (hN : 1 ≤ N)
     (hW : IsAsymptoticWignerMatrix H P c₁ c₂ c₃)
     (htail : ∀ i j : Fin N, HasSubexpTail (fun ω ↦ ((Real.sqrt N : ℝ) : ℂ) * H ω i j) P ϑ B) :
-    let μ : UpperIdx N → Measure ℂ := fun p ↦ P.map fun ω ↦ H ω p.1.1 p.1.2
+    let μ : UpperIdx N → Measure ℂ := fun p ↦ P.map fun ω ↦ H ω p.val.1 p.val.2
     (∀ p, IsProbabilityMeasure (μ p)) ∧
     (∀ p, ∫ z : ℂ, z ∂μ p = 0) ∧
     (∀ p (k : ℕ), MemLp (id : ℂ → ℂ) k (μ p)) ∧
@@ -217,10 +218,10 @@ theorem wignerProdMeasure_marginal_stats {Ω : Type*} [MeasurableSpace Ω]
     (isAsymptoticWignerMatrix_def H P c₁ c₂ c₃).mp hW
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr (by omega)
   have hprob : ∀ p, IsProbabilityMeasure (μ p) := fun p ↦
-    (Measure.isProbabilityMeasure_map_iff (hmeas p.1.1 p.1.2).aemeasurable).mpr inferInstance
+    (Measure.isProbabilityMeasure_map_iff (hmeas p.val.1 p.val.2).aemeasurable).mpr inferInstance
   have hmean_μ : ∀ p, ∫ z : ℂ, z ∂μ p = 0 := fun p ↦ by
-    have h := integral_map (hmeas p.1.1 p.1.2).aemeasurable (aestronglyMeasurable_id (μ := μ p))
-    simpa only [id_eq] using h.trans (hmean p.1.1 p.1.2)
+    have h := integral_map (hmeas p.val.1 p.val.2).aemeasurable (aestronglyMeasurable_id (μ := μ p))
+    simpa only [id_eq] using h.trans (hmean p.val.1 p.val.2)
   have hlp_H (i j : Fin N) (k : ℕ) : MemLp (fun ω ↦ H ω i j) k P := by
     have hscaled : MemLp (fun ω ↦ ((Real.sqrt N : ℝ) : ℂ) * H ω i j) k P :=
       (htail i j).memLp_of_nat (measurable_const.mul (hmeas i j)).aemeasurable k
@@ -232,18 +233,18 @@ theorem wignerProdMeasure_marginal_stats {Ω : Type*} [MeasurableSpace Ω]
       rw [← mul_assoc, inv_mul_cancel₀ hsq_ne, one_mul]
     rwa [heq] at hinv
   have hlp_μ : ∀ p (k : ℕ), MemLp (id : ℂ → ℂ) k (μ p) := fun p k ↦
-    (memLp_map_measure_iff aestronglyMeasurable_id (hmeas p.1.1 p.1.2).aemeasurable).mpr
-      (hlp_H p.1.1 p.1.2 k)
+    (memLp_map_measure_iff aestronglyMeasurable_id (hmeas p.val.1 p.val.2).aemeasurable).mpr
+      (hlp_H p.val.1 p.val.2 k)
   have hmom_μ : ∀ p (k : ℕ), ∫ z : ℂ, ‖z‖ ^ (2 * k) ∂μ p ≤
       (B * Real.Gamma (((2 * k : ℕ) : ℝ) / ϑ + 1)) * (N : ℝ)⁻¹ ^ k := fun p k ↦ by
-    have hpush : ∫ z : ℂ, ‖z‖ ^ (2 * k) ∂μ p = ∫ ω, ‖H ω p.1.1 p.1.2‖ ^ (2 * k) ∂P :=
-      integral_map (hmeas p.1.1 p.1.2).aemeasurable
+    have hpush : ∫ z : ℂ, ‖z‖ ^ (2 * k) ∂μ p = ∫ ω, ‖H ω p.val.1 p.val.2‖ ^ (2 * k) ∂P :=
+      integral_map (hmeas p.val.1 p.val.2).aemeasurable
         ((continuous_norm.pow (2 * k)).aestronglyMeasurable (μ := μ p))
     rw [hpush]
-    have hraw := (htail p.1.1 p.1.2).integral_norm_pow_le
-      (measurable_const.mul (hmeas p.1.1 p.1.2)).aemeasurable (2 * k)
-    have hscale : ∀ ω, ‖((Real.sqrt N : ℝ) : ℂ) * H ω p.1.1 p.1.2‖ ^ (2 * k) =
-        (N : ℝ) ^ k * ‖H ω p.1.1 p.1.2‖ ^ (2 * k) := fun ω ↦ by
+    have hraw := (htail p.val.1 p.val.2).integral_norm_pow_le
+      (measurable_const.mul (hmeas p.val.1 p.val.2)).aemeasurable (2 * k)
+    have hscale : ∀ ω, ‖((Real.sqrt N : ℝ) : ℂ) * H ω p.val.1 p.val.2‖ ^ (2 * k) =
+        (N : ℝ) ^ k * ‖H ω p.val.1 p.val.2‖ ^ (2 * k) := fun ω ↦ by
       rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _),
         mul_pow, pow_mul, Real.sq_sqrt hNpos.le]
     simp_rw [hscale] at hraw
@@ -254,7 +255,7 @@ theorem wignerProdMeasure_marginal_stats {Ω : Type*} [MeasurableSpace Ω]
   have hvar_μ : ∀ i j : Fin N, ∫ z : ℂ, ‖z‖ ^ 2 ∂μ (upperPair i j) =
       ∫ ω, ‖H ω i j‖ ^ 2 ∂P := fun i j ↦ by
     have hpush : ∫ z : ℂ, ‖z‖ ^ 2 ∂μ (upperPair i j) =
-        ∫ ω, ‖H ω (upperPair i j).1.1 (upperPair i j).1.2‖ ^ 2 ∂P :=
+        ∫ ω, ‖H ω (upperPair i j).val.1 (upperPair i j).val.2‖ ^ 2 ∂P :=
       integral_map (hmeas _ _).aemeasurable
         ((continuous_norm.pow 2).aestronglyMeasurable (μ := μ (upperPair i j)))
     rw [hpush]
@@ -275,14 +276,14 @@ section RowColDecomposition
 variable {N : ℕ}
 
 /-- Predicate selecting upper-triangular indices lying in row or column `i`. -/
-def rowColPred (i : Fin N) (p : UpperIdx N) : Prop := p.1.1 = i ∨ p.1.2 = i
+def rowColPred (i : Fin N) (p : UpperIdx N) : Prop := p.val.1 = i ∨ p.val.2 = i
 
 /-- Definitional expansion of `ProbabilityTheory.rowColPred`. -/
 theorem rowColPred_def (i : Fin N) (p : UpperIdx N) :
-    rowColPred i p ↔ p.1.1 = i ∨ p.1.2 = i := Iff.rfl
+    rowColPred i p ↔ p.val.1 = i ∨ p.val.2 = i := Iff.rfl
 
 instance instDecidablePredRowColPred (i : Fin N) : DecidablePred (rowColPred i) := fun p ↦
-  show Decidable (p.1.1 = i ∨ p.1.2 = i) from inferInstance
+  show Decidable (p.val.1 = i ∨ p.val.2 = i) from inferInstance
 
 /-- Measurable equivalence splitting `UpperIdx N → ℂ` into row/column `i` and its complement. -/
 def rowColEquiv (N : ℕ) (i : Fin N) :
@@ -293,21 +294,21 @@ def rowColEquiv (N : ℕ) (i : Fin N) :
 /-- Product measure on the coordinates belonging to row/column `i`. -/
 def rowColInMeasure (μ : UpperIdx N → Measure ℂ) (i : Fin N) :
     Measure ({p : UpperIdx N // rowColPred i p} → ℂ) :=
-  Measure.pi fun p : {p : UpperIdx N // rowColPred i p} ↦ μ p.1
+  Measure.pi fun p : {p : UpperIdx N // rowColPred i p} ↦ μ p.val
 
 /-- Definitional expansion of `ProbabilityTheory.rowColInMeasure`. -/
 theorem rowColInMeasure_def (μ : UpperIdx N → Measure ℂ) (i : Fin N) :
-    rowColInMeasure μ i = Measure.pi fun p : {p : UpperIdx N // rowColPred i p} ↦ μ p.1 := (rfl)
+    rowColInMeasure μ i = Measure.pi fun p : {p : UpperIdx N // rowColPred i p} ↦ μ p.val := (rfl)
 
 /-- Product measure on the coordinates outside row/column `i`. -/
 def rowColOutMeasure (μ : UpperIdx N → Measure ℂ) (i : Fin N) :
     Measure ({p : UpperIdx N // ¬ rowColPred i p} → ℂ) :=
-  Measure.pi fun p : {p : UpperIdx N // ¬ rowColPred i p} ↦ μ p.1
+  Measure.pi fun p : {p : UpperIdx N // ¬ rowColPred i p} ↦ μ p.val
 
 /-- Definitional expansion of `ProbabilityTheory.rowColOutMeasure`. -/
 theorem rowColOutMeasure_def (μ : UpperIdx N → Measure ℂ) (i : Fin N) :
     rowColOutMeasure μ i =
-      Measure.pi fun p : {p : UpperIdx N // ¬ rowColPred i p} ↦ μ p.1 := (rfl)
+      Measure.pi fun p : {p : UpperIdx N // ¬ rowColPred i p} ↦ μ p.val := (rfl)
 
 instance instSigmaFiniteRowColInMeasure (μ : UpperIdx N → Measure ℂ)
     [∀ p, SigmaFinite (μ p)] (i : Fin N) : SigmaFinite (rowColInMeasure μ i) := by
@@ -380,7 +381,7 @@ theorem rowColEquiv_symm_apply_of_pred (i : Fin N)
 /-- Evaluation of the second projection `(rowColEquiv N i x).2`. -/
 theorem rowColEquiv_snd_apply (i : Fin N) (x : UpperIdx N → ℂ)
     (p : {p : UpperIdx N // ¬ rowColPred i p}) :
-    (rowColEquiv N i x).2 p = x p.1 := (rfl)
+    (rowColEquiv N i x).2 p = x p.val := (rfl)
 
 /-- A function independent of row/column `i` is invariant under resampling row/column `i`. -/
 theorem indepOfRowCol_eq_of_snd_eq {α : Type*} {i : Fin N}
@@ -397,16 +398,16 @@ theorem indepOfRowCol_minorResEntry (z : ℂ) {T : Finset (Fin N)} {i : Fin N} (
   have hmat : minorMatrix (hermOfUpper x) T = minorMatrix (hermOfUpper y) T := by
     ext u v
     rw [minorMatrix_apply, minorMatrix_apply]
-    have hu : u.1 ≠ i := fun h ↦ u.2 (h ▸ hi)
-    have hv : v.1 ≠ i := fun h ↦ v.2 (h ▸ hi)
-    rcases lt_trichotomy u.1 v.1 with h | heq | h
+    have hu : u.val ≠ i := fun h ↦ u.property (h ▸ hi)
+    have hv : v.val ≠ i := fun h ↦ v.property (h ▸ hi)
+    rcases lt_trichotomy u.val v.val with h | heq | h
     · rw [hermOfUpper_apply_lt _ h, hermOfUpper_apply_lt _ h]
-      exact hxy ⟨(u.1, v.1), h.le⟩ (by simp [rowColPred_def, hu, hv])
+      exact hxy ⟨(u.val, v.val), h.le⟩ (by simp [rowColPred_def, hu, hv])
     · rw [heq, hermOfUpper_apply_self, hermOfUpper_apply_self]
-      have heq' := hxy ⟨(v.1, v.1), le_rfl⟩ (by simp [rowColPred_def, hv])
+      have heq' := hxy ⟨(v.val, v.val), le_rfl⟩ (by simp [rowColPred_def, hv])
       rw [heq']
     · rw [hermOfUpper_apply_gt _ h, hermOfUpper_apply_gt _ h]
-      exact congrArg star (hxy ⟨(v.1, u.1), h.le⟩ (by simp [rowColPred_def, hu, hv]))
+      exact congrArg star (hxy ⟨(v.val, u.val), h.le⟩ (by simp [rowColPred_def, hu, hv]))
   simp only [minorResEntry_def, minorRes_def, hmat]
 
 /-- `E_i f` is always independent of row/column `i`. -/
@@ -414,7 +415,7 @@ theorem indepOfRowCol_rowColExp (μ : UpperIdx N → Measure ℂ) (i : Fin N)
     (f : (UpperIdx N → ℂ) → ℂ) : IndepOfRowCol i (rowColExp μ i f) := by
   intro x y hxy
   have hsnd : (rowColEquiv N i x).2 = (rowColEquiv N i y).2 := by
-    funext p; exact hxy p.1 p.2
+    funext p; exact hxy p.val p.property
   simp only [rowColExp_def, hsnd]
 
 /-- `E_i` preserves independence from any other row/column `j`. -/
@@ -746,10 +747,10 @@ theorem measurable_minorResEntry_hermOfUpper (z : ℂ) (T : Finset (Fin N)) (a b
     rw [heq]
     refine measurable_matrix_inv_apply (m := {y : Fin N // y ∉ T}) (fun u v ↦ ?_) ⟨a, h.1⟩ ⟨b, h.2⟩
     have hsub : (fun x : UpperIdx N → ℂ ↦ (minorMatrix (hermOfUpper x) T - z • 1) u v) =
-        fun x ↦ hermOfUpper x u.1 v.1 - z * (1 : Matrix {y : Fin N // y ∉ T} _ ℂ) u v :=
+        fun x ↦ hermOfUpper x u.val v.val - z * (1 : Matrix {y : Fin N // y ∉ T} _ ℂ) u v :=
       funext fun x ↦ by simp [minorMatrix_apply]
     rw [hsub]
-    exact (measurable_hermOfUpper_apply u.1 v.1).sub measurable_const
+    exact (measurable_hermOfUpper_apply u.val v.val).sub measurable_const
   · have heq : (fun x : UpperIdx N → ℂ ↦ minorResEntry (hermOfUpper x) z T a b) = fun _ ↦ 0 :=
       funext fun x ↦ by simp [minorResEntry_def, h]
     rw [heq]; exact measurable_const

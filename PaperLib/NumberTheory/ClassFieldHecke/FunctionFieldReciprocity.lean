@@ -340,9 +340,8 @@ private noncomputable def frobGF9 : gf9 ≃ₐ[ZMod 3] gf9 :=
   FiniteField.frobeniusAlgEquivOfAlgebraic (ZMod 3) gf9
 
 private noncomputable def quadConstAut : RatFunc gf9 ≃ₐ[RatFunc (ZMod 3)] RatFunc gf9 :=
-  { TauCeti.RatFunc.mapRingEquiv frobGF9.toRingEquiv with
-    commutes' := fun w ↦
-      RatFunc.mapRingEquiv_algebraMap_ratFunc algebraMap_ratFuncGF9_X frobGF9.commutes w }
+  AlgEquiv.ofCommutes (TauCeti.RatFunc.mapRingEquiv frobGF9.toRingEquiv) fun w ↦
+    RatFunc.mapRingEquiv_algebraMap_ratFunc algebraMap_ratFuncGF9_X frobGF9.commutes w
 
 private lemma frobGF9_orderOf : orderOf frobGF9 = 2 := by
   rw [frobGF9, FiniteField.orderOf_frobeniusAlgEquivOfAlgebraic,
@@ -378,7 +377,7 @@ private lemma card_gal_ratFuncGF9 :
       _ = 2 := finrank_ratFuncGF9
   have hge : 2 ≤ Nat.card (RatFunc gf9 ≃ₐ[RatFunc (ZMod 3)] RatFunc gf9) := by
     simpa using Nat.card_le_card_of_injective
-      (fun i : Fin 2 ↦ if i.1 = 0 then (1 : RatFunc gf9 ≃ₐ[RatFunc (ZMod 3)] RatFunc gf9)
+      (fun i : Fin 2 ↦ if i.val = 0 then (1 : RatFunc gf9 ≃ₐ[RatFunc (ZMod 3)] RatFunc gf9)
         else quadConstAut) fun a b hab ↦ by
       fin_cases a <;> fin_cases b <;> simp_all [quadConstAut_ne_one, quadConstAut_ne_one.symm]
   omega
@@ -418,7 +417,8 @@ private lemma finrank_algebraicClosure_ratFuncGF9 :
         rw [IsScalarTower.algebraMap_apply (ZMod 3) gf9 (RatFunc gf9), RatFunc.algebraMap_eq_C] }
   have hbij : Function.Bijective f :=
     ⟨fun _ _ h ↦ RatFunc.C_injective (congrArg Subtype.val h), fun x ↦ by
-      obtain ⟨c, hc⟩ := mem_algebraicClosure_ratFuncGF9_iff.mp x.2; exact ⟨c, Subtype.ext hc⟩⟩
+      obtain ⟨c, hc⟩ :=
+          mem_algebraicClosure_ratFuncGF9_iff.mp x.property; exact ⟨c, Subtype.ext hc⟩⟩
   rw [← (AlgEquiv.ofBijective f hbij).toLinearEquiv.finrank_eq,
     GaloisField.finrank 3 (by decide : 2 ≠ 0)]
 
@@ -426,7 +426,7 @@ private lemma galRestrictConstantField_quadConstAut :
     galRestrictConstantField (ZMod 3) (RatFunc (ZMod 3)) (RatFunc gf9) quadConstAut =
       constantFieldFrobenius (ZMod 3) (RatFunc gf9) := by
   ext x
-  obtain ⟨c, hc⟩ := mem_algebraicClosure_ratFuncGF9_iff.mp x.2
+  obtain ⟨c, hc⟩ := mem_algebraicClosure_ratFuncGF9_iff.mp x.property
   rw [galRestrictConstantField_apply_coe, constantFieldFrobenius_apply, SubmonoidClass.coe_pow,
     ← hc, show quadConstAut (RatFunc.C c) = RatFunc.C (frobGF9 c) from
       TauCeti.RatFunc.mapRingEquiv_C frobGF9.toRingEquiv c, ← map_pow]; rfl

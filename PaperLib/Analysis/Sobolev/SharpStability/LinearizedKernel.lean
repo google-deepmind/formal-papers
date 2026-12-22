@@ -20,6 +20,11 @@ Characterizes the weak kernel of the linearized critical Yamabe operator
   `Sobolev.isLinearizedTalentiKernel_smul`, `Sobolev.isLinearizedTalentiKernel_sub`,
   `Sobolev.isLinearizedTalentiKernel_iff_mem_span`:
   weak linearized Yamabe kernel predicate, subspace closure, and Bianchi–Egnell classification.
+
+## References
+
+* Antonio J. Fernández, María Medina, Angela Pistoia, *Blowing-up solutions to competitive
+  critical systems in dimension 3*, arXiv:2411.07951 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

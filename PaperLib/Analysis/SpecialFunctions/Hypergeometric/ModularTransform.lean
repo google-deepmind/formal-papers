@@ -6,6 +6,7 @@ public import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Gauss
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Transform
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
@@ -40,6 +41,11 @@ open-rectangle tube lemma (`Complex.exists_complexRect_subset_of_isOpen`):
 * `Real.ordinaryHypergeometric_modular_zero_witnesses`,
   `Real.ordinaryHypergeometric_modular_rational_witnesses`,
   `Complex.ordinaryHypergeometric_quarter_three_quarters_I_div_two_witness`.
+
+## References
+
+* Cetin Hakimoglu-Brown, *On a $_2F_1\big(\frac{1}{4}\big)$-identity due to Gosper*,
+  arXiv:2604.04799 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

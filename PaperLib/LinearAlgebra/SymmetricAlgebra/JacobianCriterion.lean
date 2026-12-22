@@ -44,6 +44,11 @@ linearly independent evaluated differentials, and concrete witnesses.
   `SymmetricAlgebra.det_pderiv_depPair_finTwo_rat_eq_zero`,
   `SymmetricAlgebra.algebraicIndependent_sq_finOne_zmodTwo`,
   `SymmetricAlgebra.det_pderiv_sq_finOne_zmodTwo_eq_zero`
+
+## References
+
+* I. K. Kozlov, *A note on Jordan-Kronecker invariants of semi-direct sums of sl(n) with a
+  commutative ideal*, arXiv:2409.04454 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,34 +127,35 @@ theorem exists_pderiv_coord_matrix_det_ne_zero_of_algebraicIndependent
   have hX_inj : Function.Injective (MvPolynomial.X (R := K) (σ := ι)) := MvPolynomial.X_injective
   let he_n : n ≃ s := Equiv.ofInjective g hg.injective
   let he_J : ↥J ≃ ↥(u \ s) :=
-    { toFun := fun j ↦ ⟨MvPolynomial.X j.1, (Finset.mem_filter.mp j.2).2⟩
+    { toFun := fun j ↦ ⟨MvPolynomial.X j.val, (Finset.mem_filter.mp j.property).2⟩
       invFun := fun x ↦
-        let hx_X : x.1 ∈ Set.range (MvPolynomial.X (R := K) (σ := ι)) :=
-          (hut x.2.1).resolve_left x.2.2
+        let hx_X : x.val ∈ Set.range (MvPolynomial.X (R := K) (σ := ι)) :=
+          (hut x.property.1).resolve_left x.property.2
         ⟨Classical.choose hx_X,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Classical.choose_spec hx_X).symm ▸ x.2⟩⟩
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Classical.choose_spec hx_X).symm ▸ x.property⟩⟩
       left_inv := fun j ↦ Subtype.ext <| hX_inj <|
-        Classical.choose_spec ((hut (Finset.mem_filter.mp j.2).2.1).resolve_left
-          (Finset.mem_filter.mp j.2).2.2)
-      right_inv := fun x ↦ Subtype.ext <| Classical.choose_spec ((hut x.2.1).resolve_left x.2.2) }
+        Classical.choose_spec ((hut (Finset.mem_filter.mp j.property).2.1).resolve_left
+          (Finset.mem_filter.mp j.property).2.2)
+      right_inv := fun x ↦ Subtype.ext <|
+        Classical.choose_spec ((hut x.property.1).resolve_left x.property.2) }
   let he_u : n ⊕ ↥J ≃ u :=
-    { toFun := Sum.elim (fun i ↦ ⟨g i, hsu ⟨i, rfl⟩⟩) fun j ↦ ⟨(he_J j).1, (he_J j).2.1⟩
+    { toFun := Sum.elim (fun i ↦ ⟨g i, hsu ⟨i, rfl⟩⟩) fun j ↦ ⟨(he_J j).val, (he_J j).property.1⟩
       invFun := fun x ↦
-        if hx : x.1 ∈ s then Sum.inl (he_n.symm ⟨x.1, hx⟩)
-        else Sum.inr (he_J.symm ⟨x.1, x.2, hx⟩)
+        if hx : x.val ∈ s then Sum.inl (he_n.symm ⟨x.val, hx⟩)
+        else Sum.inr (he_J.symm ⟨x.val, x.property, hx⟩)
       left_inv := fun x ↦ by
         cases x with
         | inl i =>
           simp only [Sum.elim_inl, show g i ∈ s from ⟨i, rfl⟩, ↓reduceDIte]
           exact congrArg Sum.inl (he_n.symm_apply_apply i)
         | inr j =>
-          simp only [Sum.elim_inr, (he_J j).2.2, ↓reduceDIte]
+          simp only [Sum.elim_inr, (he_J j).property.2, ↓reduceDIte]
           exact congrArg Sum.inr (he_J.symm_apply_apply j)
       right_inv := fun x ↦ by
-        by_cases hx : x.1 ∈ s
+        by_cases hx : x.val ∈ s
         · apply Subtype.ext
           simp only [hx, ↓reduceDIte, Sum.elim_inl]
-          exact congrArg Subtype.val (he_n.apply_symm_apply ⟨x.1, hx⟩)
+          exact congrArg Subtype.val (he_n.apply_symm_apply ⟨x.val, hx⟩)
         · exact Subtype.ext <| by simp [hx] }
   let : Fintype u := Fintype.ofEquiv (n ⊕ ↥J) he_u
   have hcard_u : Fintype.card u = Fintype.card ι := by
@@ -159,23 +165,23 @@ theorem exists_pderiv_coord_matrix_det_ne_zero_of_algebraicIndependent
     rw [← Fintype.card_coe J, ← Fintype.card_sum, Fintype.card_congr he_u, hcard_u]
   let e_compl : n ≃ ↥(Jᶜ) := Fintype.equivOfCardEq <| by
     rw [Fintype.card_coe, Finset.card_compl]; omega
-  let τ : n ↪ ι := ⟨fun i ↦ (e_compl i).1, fun _ _ h ↦ e_compl.injective (Subtype.ext h)⟩
-  have hτ_mem : ∀ i, τ i ∉ J := fun i ↦ Finset.mem_compl.mp (e_compl i).2
+  let τ : n ↪ ι := ⟨fun i ↦ (e_compl i).val, fun _ _ h ↦ e_compl.injective (Subtype.ext h)⟩
+  have hτ_mem : ∀ i, τ i ∉ J := fun i ↦ Finset.mem_compl.mp (e_compl i).property
   have hσ_inj : Function.Injective (Sum.elim τ (Subtype.val : ↥J → ι)) := by
     rintro (i₁ | j₁) (i₂ | j₂) h
     · exact congrArg Sum.inl (τ.injective h)
-    · dsimp only [Sum.elim_inl, Sum.elim_inr] at h; exact absurd (h ▸ j₂.2) (hτ_mem i₁)
-    · dsimp only [Sum.elim_inl, Sum.elim_inr] at h; exact absurd (h.symm ▸ j₁.2) (hτ_mem i₂)
+    · dsimp only [Sum.elim_inl, Sum.elim_inr] at h; exact absurd (h ▸ j₂.property) (hτ_mem i₁)
+    · dsimp only [Sum.elim_inl, Sum.elim_inr] at h; exact absurd (h.symm ▸ j₁.property) (hτ_mem i₂)
     · exact congrArg Sum.inr (Subtype.ext h)
   let σ : n ⊕ ↥J ≃ ι := Equiv.ofBijective _ <|
     (Fintype.bijective_iff_injective_and_card _).2
       ⟨hσ_inj, by rw [Fintype.card_sum, Fintype.card_coe, hcard_sum]⟩
-  let h_fam : n ⊕ ↥J → SymmetricAlgebra K M := Sum.elim f fun j ↦ SymmetricAlgebra.ι K M (b j.1)
-  have h_fam_eq : ∀ x, (e ∘ h_fam) x = (he_u x).1 := fun x ↦ by
+  let h_fam : n ⊕ ↥J → SymmetricAlgebra K M := Sum.elim f fun j ↦ SymmetricAlgebra.ι K M (b j.val)
+  have h_fam_eq : ∀ x, (e ∘ h_fam) x = (he_u x).val := fun x ↦ by
     cases x with | inl i => rfl | inr j => simp [h_fam, e, he_u, he_J]
   have h_range : Set.range (e ∘ h_fam) = Set.range ((↑) : u → MvPolynomial ι K) := by
     rw [Subtype.range_coe]
-    exact Set.ext fun y ↦ ⟨fun ⟨x, hx⟩ ↦ hx ▸ h_fam_eq x ▸ (he_u x).2,
+    exact Set.ext fun y ↦ ⟨fun ⟨x, hx⟩ ↦ hx ▸ h_fam_eq x ▸ (he_u x).property,
       fun hy ↦ ⟨he_u.symm ⟨y, hy⟩, by rw [h_fam_eq, he_u.apply_symm_apply]⟩⟩
   have halg_S : ∀ k : ι,
       IsAlgebraic (Algebra.adjoin K (Set.range h_fam)) (SymmetricAlgebra.ι K M (b k)) := by
@@ -186,7 +192,7 @@ theorem exists_pderiv_coord_matrix_det_ne_zero_of_algebraicIndependent
       congr 1
       ext x
       simp [Function.comp_apply]
-    have hmem : ∀ x : S₂, e.symm x.1 ∈ S₁ := fun x ↦ hmap ▸ ⟨x.1, x.2, rfl⟩
+    have hmem : ∀ x : S₂, e.symm x.val ∈ S₁ := fun x ↦ hmap ▸ ⟨x.val, x.property, rfl⟩
     let ψ : S₂ →ₐ[K] S₁ := (e.symm.toAlgHom.comp S₂.val).codRestrict S₁ fun x ↦ hmem x
     have hψ_inj : Function.Injective ψ := fun x y hxy ↦
       Subtype.ext (e.symm.injective (congrArg Subtype.val hxy))
@@ -195,7 +201,7 @@ theorem exists_pderiv_coord_matrix_det_ne_zero_of_algebraicIndependent
       have : Algebra.IsAlgebraic S₂ (MvPolynomial ι K) := by
         change Algebra.IsAlgebraic (Algebra.adjoin K (Set.range (e ∘ h_fam))) (MvPolynomial ι K)
         rw [h_range]; exact hu.isAlgebraic
-      exact this.1 (MvPolynomial.X k)
+      exact this.isAlgebraic (MvPolynomial.X k)
     simpa [e] using hk2.ringHom_of_comp_eq ψ.toRingHom e.symm.toRingHom hψ_inj rfl
   have hjac : jacobian (b.reindex σ.symm) h_fam ≠ 0 :=
     jacobian_ne_zero (b.reindex σ.symm) fun x ↦ by
@@ -203,20 +209,20 @@ theorem exists_pderiv_coord_matrix_det_ne_zero_of_algebraicIndependent
   have hcoord : ∀ y, (b.reindex σ.symm).coord y = b.coord (σ y) := fun y ↦ by ext x; simp
   have hmat : jacobianMatrix (b.reindex σ.symm) h_fam =
       Matrix.fromBlocks (Matrix.of fun i j ↦ pderiv (b.coord (τ j)) (f i))
-        (Matrix.of fun i (j : ↥J) ↦ pderiv (b.coord j.1) (f i)) 0
+        (Matrix.of fun i (j : ↥J) ↦ pderiv (b.coord j.val) (f i)) 0
         (1 : Matrix ↥J ↥J (SymmetricAlgebra K M)) := by
     ext row col
     rcases row with i | i <;> rcases col with j | j
     · rw [jacobianMatrix_apply, hcoord]; rfl
     · rw [jacobianMatrix_apply, hcoord]; rfl
-    · have hne : τ j ≠ i.1 := fun h ↦ hτ_mem j (h.symm ▸ i.2)
+    · have hne : τ j ≠ i.val := fun h ↦ hτ_mem j (h.symm ▸ i.property)
       rw [jacobianMatrix_apply, hcoord]; dsimp [h_fam, σ]
       rw [pderiv_ι, b.coord_apply, b.repr_self, Finsupp.single_eq_of_ne hne, map_zero]
     · rw [jacobianMatrix_apply, hcoord]; dsimp [h_fam, σ]
       rw [pderiv_ι, b.coord_apply, b.repr_self]
       by_cases hij : i = j
       · subst hij; simp
-      · have hne : j.1 ≠ i.1 := fun h ↦ hij (Subtype.ext h.symm)
+      · have hne : j.val ≠ i.val := fun h ↦ hij (Subtype.ext h.symm)
         simp [Finsupp.single_eq_of_ne hne, hij]
   rw [jacobian_def, hmat, Matrix.det_fromBlocks_zero₂₁, Matrix.det_one, mul_one] at hjac
   exact ⟨τ, hjac⟩

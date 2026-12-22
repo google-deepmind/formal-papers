@@ -1,19 +1,18 @@
 module
 
-public import PaperLib.Analysis.Matrix.Keldysh
+public import PaperLib.Analysis.Matrix.JordanBlock
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.Nilpotent.Exp
-public import TauCeti.LinearAlgebra.GeneralLinearGroup.Unipotent
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent
 
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
-import TauCeti.LinearAlgebra.Eigenspace.Unipotent
-import TauCeti.LinearAlgebra.End.Exponential
 import TauCeti.LinearAlgebra.End.JordanChain.Basic
 import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.RingTheory.Nilpotent.Exp.Basic
 
 /-!
 # Complex Jordan Normal Form and Conjugacy of Jordan Blocks
@@ -21,7 +20,7 @@ import TauCeti.LinearAlgebra.Matrix.Triangular
 This module establishes the complex Jordan normal form for arbitrary square matrices
 $A \in M_n(\mathbb{C})$ and unipotent matrices $A \in \mathrm{GL}_n(\mathbb{C})$ unconditionally
 under standard Lean axioms, reusing `Matrix.jordanBlock` and `Matrix.jordanMatrix` from
-`PaperLib.Analysis.Matrix.Keldysh`. It also provides determinants, invertibility, block
+`PaperLib.Analysis.Matrix.JordanBlock`. It also provides determinants, invertibility, block
 reindexing, nilpotent kernel-power conjugacy, matrix exponentials of nilpotent Jordan blocks,
 star-inverses, scalar rescalings, and explicit `2 × 2` and `3 × 3` witnesses.
 
@@ -37,7 +36,6 @@ star-inverses, scalar rescalings, and explicit `2 × 2` and `3 × 3` witnesses.
 - **Complex Jordan Normal Form**:
   `Matrix.exists_isConj_jordanMatrix`.
 - **Unipotent Jordan Normal Form**:
-  `Matrix.isUnipotent_toLin_iff_isNilpotent_sub_one`,
   `Matrix.exists_isConj_unipotent_jordanNormalForm`,
   `Matrix.exists_isConj_unipotent_jordanMatrix`,
   `Matrix.exists_isConj_jordanNormalForm_of_isNilpotent_sub_one`.
@@ -50,6 +48,11 @@ star-inverses, scalar rescalings, and explicit `2 × 2` and `3 × 3` witnesses.
   `Matrix.not_exists_isConj_diagonal_jordanBlock_one_two`,
   `Matrix.jordanNormalForm_witness_fin_two`,
   `Matrix.unipotent_jordanNormalForm_witness_fin_three`.
+
+## References
+
+* Sandipan Dutta, Krishnendu Gongopadhyay, Rahul Mondal, *On the Product of Coninvolutory Affine
+  Transformations*, arXiv:2603.10719 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -62,8 +65,8 @@ section ConjBridge
 
 private theorem exists_gl_conj_of_linearEquiv_conj {n : ℕ} {A B : Matrix (Fin n) (Fin n) ℂ}
     (e : (Fin n → ℂ) ≃ₗ[ℂ] (Fin n → ℂ))
-    (he : e.conj (Matrix.toLin' A) = Matrix.toLin' B) :
-    ∃ P : GeneralLinearGroup (Fin n) ℂ, P.1 * A * P⁻¹.1 = B := by
+    (he : e.conj A.mulVecLin = B.mulVecLin) :
+    ∃ P : GeneralLinearGroup (Fin n) ℂ, P.val * A * P⁻¹.val = B := by
   let Pmat : Matrix (Fin n) (Fin n) ℂ := LinearMap.toMatrix' e.toLinearMap
   let Qmat : Matrix (Fin n) (Fin n) ℂ := LinearMap.toMatrix' e.symm.toLinearMap
   have hPQ : Pmat * Qmat = 1 := by
@@ -75,35 +78,34 @@ private theorem exists_gl_conj_of_linearEquiv_conj {n : ℕ} {A B : Matrix (Fin 
   refine ⟨⟨Pmat, Qmat, hPQ, hQP⟩, ?_⟩
   have hconj : Pmat * A * Qmat = B := by
     calc Pmat * A * Qmat
-        = Pmat * LinearMap.toMatrix' (Matrix.toLin' A) * Qmat := by
-          rw [LinearMap.toMatrix'_toLin']
-      _ = LinearMap.toMatrix' (e.toLinearMap ∘ₗ Matrix.toLin' A ∘ₗ e.symm.toLinearMap) := by
+        = Pmat * LinearMap.toMatrix' A.mulVecLin * Qmat := by
+          rw [Matrix.toMatrix'_mulVecLin]
+      _ = LinearMap.toMatrix' (e.toLinearMap ∘ₗ A.mulVecLin ∘ₗ e.symm.toLinearMap) := by
           rw [← LinearMap.toMatrix'_comp, ← LinearMap.toMatrix'_comp, LinearMap.comp_assoc]
-      _ = LinearMap.toMatrix' (e.conj (Matrix.toLin' A)) := rfl
-      _ = B := by rw [he, LinearMap.toMatrix'_toLin']
+      _ = LinearMap.toMatrix' (e.conj A.mulVecLin) := rfl
+      _ = B := by rw [he, Matrix.toMatrix'_mulVecLin]
   exact hconj
 
 private theorem toLin'_eq_of_toMatrix_eq {n : ℕ} {A B : Matrix (Fin n) (Fin n) ℂ}
     (b : Module.Basis (Fin n) ℂ (Fin n → ℂ))
-    (hb : LinearMap.toMatrix b b (Matrix.toLin' A) = B) :
-    b.equivFun.conj (Matrix.toLin' A) = Matrix.toLin' B := by
-  have hlin : LinearMap.toMatrix' (b.equivFun.conj (Matrix.toLin' A)) =
-      LinearMap.toMatrix b b (Matrix.toLin' A) := by
+    (hb : LinearMap.toMatrix b b A.mulVecLin = B) :
+    b.equivFun.conj A.mulVecLin = B.mulVecLin := by
+  have hlin : LinearMap.toMatrix' (b.equivFun.conj A.mulVecLin) =
+      LinearMap.toMatrix b b A.mulVecLin := by
     ext i j
     rw [LinearMap.toMatrix'_apply, LinearEquiv.conj_apply_apply, LinearMap.toMatrix_apply,
       Module.Basis.equivFun_apply]
     have hsymm : b.equivFun.symm (Pi.single j 1) = b j := b.equivFun.symm_apply_eq.mpr (by
       ext k
       rw [Module.Basis.equivFun_apply, Module.Basis.repr_self, Finsupp.single_apply,
-        Pi.single_apply]
-      exact if_congr eq_comm rfl rfl)
+        Pi.single_apply])
     rw [hsymm]
-  rw [← Matrix.toLin'_toMatrix' (b.equivFun.conj (Matrix.toLin' A)), hlin, hb]
+  rw [← LinearMap.mulVecLin_toMatrix' (b.equivFun.conj A.mulVecLin), hlin, hb]
 
 private theorem exists_gl_conj_of_toMatrix_eq {n : ℕ} {A B : Matrix (Fin n) (Fin n) ℂ}
     (b : Module.Basis (Fin n) ℂ (Fin n → ℂ))
-    (hb : LinearMap.toMatrix b b (Matrix.toLin' A) = B) :
-    ∃ P : GeneralLinearGroup (Fin n) ℂ, P.1 * A * P⁻¹.1 = B :=
+    (hb : LinearMap.toMatrix b b A.mulVecLin = B) :
+    ∃ P : GeneralLinearGroup (Fin n) ℂ, P.val * A * P⁻¹.val = B :=
   exists_gl_conj_of_linearEquiv_conj b.equivFun (toLin'_eq_of_toMatrix_eq b hb)
 
 end ConjBridge
@@ -117,7 +119,7 @@ theorem isUpperTriangular_jordanBlock (lam : ℂ) (m : ℕ) :
     (jordanBlock lam m).IsUpperTriangular := by
   intro i j hij
   have hne : i ≠ j := fun h ↦ by subst h; exact lt_irrefl _ hij
-  have hsup : i.1 + 1 ≠ j.1 := by have hlt : j.1 < i.1 := hij; omega
+  have hsup : i.val + 1 ≠ j.val := by have hlt : j.val < i.val := hij; omega
   simp [jordanBlock_apply, hne, hsup]
 
 /-- The determinant of a Jordan block `jordanBlock lam m` equals `lam ^ m`. -/
@@ -153,24 +155,24 @@ theorem jordanBlock_map_star (lam : ℂ) (m : ℕ) :
   split_ifs <;> simp
 
 private lemma jordanBlock_zero_pow_entry (m k : ℕ) (i j : Fin m) :
-    (jordanBlock 0 m ^ k) i j = if i.1 + k = j.1 then 1 else 0 := by
+    (jordanBlock 0 m ^ k) i j = if i.val + k = j.val then 1 else 0 := by
   induction k generalizing i j with
   | zero =>
     simp only [pow_zero, add_zero, Matrix.one_apply, Fin.ext_iff]
   | succ k ih =>
     rw [pow_succ, Matrix.mul_apply]
-    by_cases hij : i.1 + (k + 1) = j.1
+    by_cases hij : i.val + (k + 1) = j.val
     · rw [ite_eq_left hij]
-      have hl_lt : i.1 + k < m := by omega
-      let l₀ : Fin m := ⟨i.1 + k, hl_lt⟩
+      have hl_lt : i.val + k < m := by omega
+      let l₀ : Fin m := ⟨i.val + k, hl_lt⟩
       rw [Finset.sum_eq_single l₀]
       · have hne : l₀ ≠ j := fun h ↦ by
           have hv := congrArg Fin.val h
           simp only [l₀] at hv
           omega
-        simp [l₀, ih, jordanBlock_apply, hne, show l₀.1 + 1 = j.1 by omega]
+        simp [l₀, ih, jordanBlock_apply, hne, show l₀.val + 1 = j.val by omega]
       · intro l _ hll₀
-        have hl_ne : i.1 + k ≠ l.1 := fun h ↦ hll₀ (Fin.ext h.symm)
+        have hl_ne : i.val + k ≠ l.val := fun h ↦ hll₀ (Fin.ext h.symm)
         simp [ih, hl_ne]
       · intro hl₀
         exact (hl₀ (Finset.mem_univ l₀)).elim
@@ -178,11 +180,11 @@ private lemma jordanBlock_zero_pow_entry (m k : ℕ) (i j : Fin m) :
       refine Finset.sum_eq_zero fun l _ ↦ ?_
       rw [ih]
       split_ifs with hl
-      · have hne : l ≠ j ∨ l.1 + 1 ≠ j.1 := by omega
+      · have hne : l ≠ j ∨ l.val + 1 ≠ j.val := by omega
         by_cases hlj : l = j
         · subst hlj
           simp [jordanBlock_apply]
-        · have hsup : l.1 + 1 ≠ j.1 := by omega
+        · have hsup : l.val + 1 ≠ j.val := by omega
           simp [jordanBlock_apply, hlj, hsup]
       · rw [zero_mul]
 
@@ -245,10 +247,10 @@ theorem jordanMatrix_eq_reindex_blockDiagonal' {r m : ℕ} (μ : Fin r → ℂ) 
   refine Finset.prod_congr rfl fun b _ ↦ ?_
   let eb : Fin (s b) ≃ {i : Fin m // (e.symm i).1 = b} :=
     { toFun := fun p ↦ ⟨e ⟨b, p⟩, by simp⟩
-      invFun := fun i ↦ Fin.cast (congrArg s i.2) (e.symm i.1).2
+      invFun := fun i ↦ Fin.cast (congrArg s i.property) (e.symm i.val).2
       left_inv := fun p ↦ Fin.ext (by
-        have hv : (e.symm (e ⟨b, p⟩)).2.1 = p.1 :=
-          congrArg (fun y : Σ c : Fin r, Fin (s c) ↦ y.2.1) (e.symm_apply_apply _)
+        have hv : (e.symm (e ⟨b, p⟩)).2.val = p.val :=
+          congrArg (fun y : Σ c : Fin r, Fin (s c) ↦ y.2.val) (e.symm_apply_apply _)
         simpa using hv)
       right_inv := fun i ↦ Subtype.ext (by
         have hpair : ∀ (z : Σ c : Fin r, Fin (s c)) (hz : z.1 = b),
@@ -256,7 +258,7 @@ theorem jordanMatrix_eq_reindex_blockDiagonal' {r m : ℕ} (μ : Fin r → ℂ) 
           rintro ⟨c, q⟩ rfl
           rfl
         dsimp only
-        rw [hpair (e.symm i.1) i.2, e.apply_symm_apply]) }
+        rw [hpair (e.symm i.val) i.property, e.apply_symm_apply]) }
   have hsub : ((jordanMatrix μ s e).toSquareBlock (fun i ↦ (e.symm i).1) b).reindex
       eb.symm eb.symm = jordanBlock (μ b) (s b) := by
     ext p q
@@ -300,14 +302,14 @@ with all block sizes `s b ≥ 1`. -/
 theorem exists_isConj_jordanMatrix {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) :
     ∃ (r : ℕ) (μ : Fin r → ℂ) (s : Fin r → ℕ) (e : (Σ b : Fin r, Fin (s b)) ≃ Fin n)
       (P : GeneralLinearGroup (Fin n) ℂ),
-      (∀ b, 1 ≤ s b) ∧ P.1 * A * P⁻¹.1 = jordanMatrix μ s e := by
-  let f : Module.End ℂ (Fin n → ℂ) := Matrix.toLin' A
+      (∀ b, 1 ≤ s b) ∧ P.val * A * P⁻¹.val = jordanMatrix μ s e := by
+  let f : Module.End ℂ (Fin n → ℂ) := A.mulVecLin
   have htop : ⨆ μ : ℂ, f.maxGenEigenspace μ = ⊤ := Module.End.iSup_maxGenEigenspace_eq_top f
   have hind : iSupIndep f.maxGenEigenspace := Module.End.independent_maxGenEigenspace f
   have hIntAll : DirectSum.IsInternal f.maxGenEigenspace :=
     DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top hind htop
   let Λ := {μ : ℂ // f.maxGenEigenspace μ ≠ ⊥}
-  have hInt : DirectSum.IsInternal (fun μ : Λ ↦ f.maxGenEigenspace μ.1) :=
+  have hInt : DirectSum.IsInternal (fun μ : Λ ↦ f.maxGenEigenspace μ.val) :=
     DirectSum.isInternal_ne_bot_iff.mpr hIntAll
   have hfin_set : {μ : ℂ | f.maxGenEigenspace μ ≠ ⊥}.Finite := by
     have hset : {μ : ℂ | f.maxGenEigenspace μ ≠ ⊥} = {μ : ℂ | f.HasEigenvalue μ} := by
@@ -316,24 +318,24 @@ theorem exists_isConj_jordanMatrix {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) :
     rw [hset]
     exact f.finite_hasEigenvalue
   let _instFinΛ : Fintype Λ := hfin_set.fintype
-  let hmaps (μ : Λ) : Set.MapsTo (f - μ.1 • (1 : Module.End ℂ (Fin n → ℂ)))
-      (f.maxGenEigenspace μ.1) (f.maxGenEigenspace μ.1) :=
-    Module.End.mapsTo_genEigenspace_of_comm (Algebra.mul_sub_algebraMap_commutes f μ.1) μ.1 ⊤
-  let N (μ : Λ) : Module.End ℂ (f.maxGenEigenspace μ.1) :=
-    (f - μ.1 • (1 : Module.End ℂ (Fin n → ℂ))).restrict (hmaps μ)
+  let hmaps (μ : Λ) : Set.MapsTo (f - μ.val • (1 : Module.End ℂ (Fin n → ℂ)))
+      (f.maxGenEigenspace μ.val) (f.maxGenEigenspace μ.val) :=
+    Module.End.mapsTo_genEigenspace_of_comm (Algebra.mul_sub_algebraMap_commutes f μ.val) μ.val ⊤
+  let N (μ : Λ) : Module.End ℂ (f.maxGenEigenspace μ.val) :=
+    (f - μ.val • (1 : Module.End ℂ (Fin n → ℂ))).restrict (hmaps μ)
   have hN (μ : Λ) : IsNilpotent (N μ) :=
-    Module.End.isNilpotent_restrict_genEigenspace_top f μ.1 (hmaps μ)
+    Module.End.isNilpotent_restrict_genEigenspace_top f μ.val (hmaps μ)
   choose ι instFinι hc using fun μ : Λ ↦ Module.End.exists_jordanChainBasis (hN μ)
   let c (μ : Λ) : (N μ).JordanChainBasis (ι μ) := Classical.choice (hc μ)
   let revEquiv (k : ℕ) : Fin k ≃ Fin k := ⟨Fin.rev, Fin.rev, Fin.rev_rev, Fin.rev_rev⟩
-  let v (μ : Λ) : Module.Basis (Σ i : ι μ, Fin ((c μ).len i)) ℂ (f.maxGenEigenspace μ.1) :=
+  let v (μ : Λ) : Module.Basis (Σ i : ι μ, Fin ((c μ).len i)) ℂ (f.maxGenEigenspace μ.val) :=
     (c μ).basis.reindex (Equiv.sigmaCongrRight fun _ ↦ revEquiv _)
   let Bcoll := hInt.collectedBasis v
   let B := Σ μ : Λ, ι μ
   let _instFinB : Fintype B := inferInstance
   let r : ℕ := Fintype.card B
   let eB : Fin r ≃ B := (Fintype.equivFin B).symm
-  let μblk (b : Fin r) : ℂ := (eB b).1.1
+  let μblk (b : Fin r) : ℂ := (eB b).1.val
   let sblk (b : Fin r) : ℕ := (c (eB b).1).len (eB b).2
   let eSigma : (Σ b : Fin r, Fin (sblk b)) ≃ (Σ μ : Λ, Σ i : ι μ, Fin ((c μ).len i)) :=
     (Equiv.sigmaCongrLeft eB).trans (Equiv.sigmaAssoc fun μ i ↦ Fin ((c μ).len i))
@@ -350,49 +352,49 @@ theorem exists_isConj_jordanMatrix {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) :
       DirectSum.IsInternal.collectedBasis_coe]
   have hf_bBlk (b : Fin r) (q : Fin (sblk b)) :
       f (bBlk ⟨b, q⟩) = μblk b • bBlk ⟨b, q⟩ +
-        if h : 0 < q.1 then bBlk ⟨b, ⟨q.1 - 1, by omega⟩⟩ else 0 := by
+        if h : 0 < q.val then bBlk ⟨b, ⟨q.val - 1, by omega⟩⟩ else 0 := by
     rw [hbBlk_apply]
     let μ := (eB b).1
     let i := (eB b).2
-    let x : f.maxGenEigenspace μ.1 := v μ ⟨i, q⟩
-    have hq_lt : q.1 < (c μ).len i := q.isLt
-    have hNx : ((N μ x : f.maxGenEigenspace μ.1) : Fin n → ℂ) = f (x : Fin n → ℂ) -
-        μ.1 • (x : Fin n → ℂ) := by
-      change ((f - μ.1 • (1 : Module.End ℂ (Fin n → ℂ))) (x : Fin n → ℂ)) = _
+    let x : f.maxGenEigenspace μ.val := v μ ⟨i, q⟩
+    have hq_lt : q.val < (c μ).len i := q.isLt
+    have hNx : ((N μ x : f.maxGenEigenspace μ.val) : Fin n → ℂ) = f (x : Fin n → ℂ) -
+        μ.val • (x : Fin n → ℂ) := by
+      change ((f - μ.val • (1 : Module.End ℂ (Fin n → ℂ))) (x : Fin n → ℂ)) = _
       simp
-    have hfx : f (x : Fin n → ℂ) = μ.1 • (x : Fin n → ℂ) +
-        ((N μ x : f.maxGenEigenspace μ.1) : Fin n → ℂ) := by
+    have hfx : f (x : Fin n → ℂ) = μ.val • (x : Fin n → ℂ) +
+        ((N μ x : f.maxGenEigenspace μ.val) : Fin n → ℂ) := by
       rw [hNx, add_sub_cancel]
     have hx_rev : x = (c μ).basis ⟨i, q.rev⟩ := by
       simp [x, v, Module.Basis.reindex_apply, revEquiv]
-    have hNx_val : N μ x = if h : 0 < q.1 then
-        v μ ⟨i, ⟨q.1 - 1, by have := hq_lt; omega⟩⟩ else 0 := by
+    have hNx_val : N μ x = if h : 0 < q.val then
+        v μ ⟨i, ⟨q.val - 1, by have := hq_lt; omega⟩⟩ else 0 := by
       rw [hx_rev, (c μ).apply_basis]
-      have hrev_val : q.rev.1 = (c μ).len i - (q.1 + 1) := Fin.val_rev q
-      by_cases hq : 0 < q.1
-      · have hlt : q.rev.1 + 1 < (c μ).len i := by omega
+      have hrev_val : q.rev.val = (c μ).len i - (q.val + 1) := Fin.val_rev q
+      by_cases hq : 0 < q.val
+      · have hlt : q.rev.val + 1 < (c μ).len i := by omega
         rw [dite_eq_left hq, dite_eq_left hlt]
-        have hidx : (⟨q.rev.1 + 1, hlt⟩ : Fin ((c μ).len i)) =
-            (⟨q.1 - 1, by have := hq_lt; omega⟩ : Fin ((c μ).len i)).rev :=
+        have hidx : (⟨q.rev.val + 1, hlt⟩ : Fin ((c μ).len i)) =
+            (⟨q.val - 1, by have := hq_lt; omega⟩ : Fin ((c μ).len i)).rev :=
           Fin.ext (by
-            have h1 : (⟨q.1 - 1, by have := hq_lt; omega⟩ : Fin ((c μ).len i)).rev.1 =
-                (c μ).len i - (q.1 - 1 + 1) := Fin.val_rev _
+            have h1 : (⟨q.val - 1, by have := hq_lt; omega⟩ : Fin ((c μ).len i)).rev.val =
+                (c μ).len i - (q.val - 1 + 1) := Fin.val_rev _
             dsimp only
             omega)
-        have hv_eq : v μ ⟨i, ⟨q.1 - 1, by have := hq_lt; omega⟩⟩ =
-            (c μ).basis ⟨i, ⟨q.rev.1 + 1, hlt⟩⟩ := by
+        have hv_eq : v μ ⟨i, ⟨q.val - 1, by have := hq_lt; omega⟩⟩ =
+            (c μ).basis ⟨i, ⟨q.rev.val + 1, hlt⟩⟩ := by
           simp only [v, Module.Basis.reindex_apply, Equiv.sigmaCongrRight_symm,
             Equiv.sigmaCongrRight_apply]
           change (c μ).basis ⟨i, (revEquiv ((c μ).len i)).symm
-              ⟨q.1 - 1, by have := hq_lt; omega⟩⟩ = _
-          rw [show (revEquiv ((c μ).len i)).symm ⟨q.1 - 1, by have := hq_lt; omega⟩ =
-              ⟨q.rev.1 + 1, hlt⟩ from hidx.symm]
+              ⟨q.val - 1, by have := hq_lt; omega⟩⟩ = _
+          rw [show (revEquiv ((c μ).len i)).symm ⟨q.val - 1, by have := hq_lt; omega⟩ =
+              ⟨q.rev.val + 1, hlt⟩ from hidx.symm]
         exact hv_eq.symm
-      · have hge : ¬ q.rev.1 + 1 < (c μ).len i := by omega
+      · have hge : ¬ q.rev.val + 1 < (c μ).len i := by omega
         rw [dite_eq_right hq, dite_eq_right hge]
     rw [hfx, hNx_val]
     split_ifs with hq
-    · rw [← hbBlk_apply b ⟨q.1 - 1, by omega⟩, ← hbBlk_apply b q]
+    · rw [← hbBlk_apply b ⟨q.val - 1, by omega⟩, ← hbBlk_apply b q]
     · rw [Submodule.coe_zero, ← hbBlk_apply b q]
   have hmat : LinearMap.toMatrix bFin bFin f = jordanMatrix μblk sblk e := by
     ext p_fin q_fin
@@ -400,28 +402,28 @@ theorem exists_isConj_jordanMatrix {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) :
     obtain ⟨⟨b₂, q⟩, rfl⟩ := e.surjective q_fin
     rw [LinearMap.toMatrix_apply, Module.Basis.reindex_apply, Equiv.symm_apply_apply,
       Module.Basis.repr_reindex_apply, Equiv.symm_apply_apply, hf_bBlk b₂ q, map_add, map_smul,
-      Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, Module.Basis.repr_self,
+      add_apply, smul_apply, smul_eq_mul, Module.Basis.repr_self,
       Finsupp.single_apply]
     rcases eq_or_ne b₁ b₂ with rfl | hb
     · rw [jordanMatrix_apply_equiv]
-      have hdiag : (if (⟨b₁, q⟩ : Σ b : Fin r, Fin (sblk b)) = ⟨b₁, p⟩ then (1 : ℂ) else 0) =
+      have hdiag : (if (⟨b₁, p⟩ : Σ b : Fin r, Fin (sblk b)) = ⟨b₁, q⟩ then (1 : ℂ) else 0) =
           if p = q then 1 else 0 := by
         split_ifs with h1 h2 h2
         · rfl
-        · exfalso; apply h2; exact (eq_of_heq (Sigma.mk.inj h1).2).symm
+        · exfalso; apply h2; exact eq_of_heq (Sigma.mk.inj h1).2
         · exfalso; apply h1; subst h2; rfl
         · rfl
       rw [hdiag]
-      by_cases hq : 0 < q.1
+      by_cases hq : 0 < q.val
       · rw [dite_eq_left hq, Module.Basis.repr_self, Finsupp.single_apply]
-        have hsup : (if (⟨b₁, ⟨q.1 - 1, by omega⟩⟩ : Σ b : Fin r, Fin (sblk b)) = ⟨b₁, p⟩ then
-            (1 : ℂ) else 0) = if p.1 + 1 = q.1 then 1 else 0 := by
+        have hsup : (if (⟨b₁, p⟩ : Σ b : Fin r, Fin (sblk b)) = ⟨b₁, ⟨q.val - 1, by omega⟩⟩ then
+            (1 : ℂ) else 0) = if p.val + 1 = q.val then 1 else 0 := by
           split_ifs with h1 h2 h2
           · rfl
           · exfalso; apply h2
-            have hqp : (⟨q.1 - 1, by omega⟩ : Fin (sblk b₁)) = p :=
+            have hpq : p = (⟨q.val - 1, by omega⟩ : Fin (sblk b₁)) :=
               eq_of_heq (Sigma.mk.inj h1).2
-            have hv : q.1 - 1 = p.1 := congrArg Fin.val hqp
+            have hv : p.val = q.val - 1 := congrArg Fin.val hpq
             omega
           · exfalso; apply h1
             exact Sigma.ext rfl (heq_of_eq (Fin.ext (by dsimp only; omega)))
@@ -430,18 +432,18 @@ theorem exists_isConj_jordanMatrix {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) :
         by_cases hpq : p = q
         · subst hpq
           simp
-        · by_cases h1 : p.1 + 1 = q.1 <;> simp [hpq, h1]
-      · rw [dite_eq_right hq, map_zero, Finsupp.zero_apply, add_zero, jordanBlock_apply]
-        have hsup : ¬ p.1 + 1 = q.1 := by omega
+        · by_cases h1 : p.val + 1 = q.val <;> simp [hpq, h1]
+      · rw [dite_eq_right hq, map_zero, zero_apply, add_zero, jordanBlock_apply]
+        have hsup : ¬ p.val + 1 = q.val := by omega
         by_cases hpq : p = q <;> simp [hpq, hsup]
     · rw [jordanMatrix_apply_equiv_of_ne μblk sblk e hb]
-      have hne1 : (⟨b₂, q⟩ : Σ b : Fin r, Fin (sblk b)) ≠ ⟨b₁, p⟩ := fun h ↦
-        hb (congrArg Sigma.fst h).symm
+      have hne1 : (⟨b₁, p⟩ : Σ b : Fin r, Fin (sblk b)) ≠ ⟨b₂, q⟩ := fun h ↦
+        hb (congrArg Sigma.fst h)
       rw [ite_eq_right hne1, mul_zero, zero_add]
       split_ifs with hq
       · rw [Module.Basis.repr_self, Finsupp.single_apply, ite_eq_right]
         intro h
-        exact hb (congrArg Sigma.fst h).symm
+        exact hb (congrArg Sigma.fst h)
       · simp
   obtain ⟨P, hP⟩ := exists_gl_conj_of_toMatrix_eq bFin hmat
   exact ⟨r, μblk, sblk, e, P, fun b ↦ (c (eB b).1).len_pos (eB b).2, hP⟩
@@ -452,35 +454,19 @@ end JordanNormalForm
 
 section UnipotentJordanNormalForm
 
-/-- A matrix `A ∈ GL n ℂ` induces a unipotent linear automorphism iff `A.1 - 1` is nilpotent. -/
-theorem isUnipotent_toLin_iff_isNilpotent_sub_one {n : ℕ} (A : GeneralLinearGroup (Fin n) ℂ) :
-    LinearMap.GeneralLinearGroup.IsUnipotent (GeneralLinearGroup.toLin A) ↔
-      IsNilpotent (A.1 - 1) := by
-  rw [LinearMap.GeneralLinearGroup.isUnipotent_def]
-  have hval : ((GeneralLinearGroup.toLin A : LinearMap.GeneralLinearGroup ℂ (Fin n → ℂ)) :
-      Module.End ℂ (Fin n → ℂ)) - 1 = Matrix.toLinAlgEquiv' (A.1 - 1) := by
-    rw [map_sub, map_one]
-    rfl
-  rw [hval]
-  exact IsNilpotent.map_iff Matrix.toLinAlgEquiv'.injective
-
-/-- **Unipotent Jordan Normal Form** (block-diagonal form on `Fin m₀ ⊕ Σ i, Fin (m i)`):
-every unipotent matrix `A : GL n ℂ` is conjugate in `GL n ℂ` to a block-diagonal matrix
-consisting of `m₀` identity blocks of size `1` and `k` unipotent Jordan blocks `jordanBlock 1 (m i)`
-of sizes `m i ≥ 2`. -/
 theorem exists_isConj_unipotent_jordanNormalForm {n : ℕ} (A : GeneralLinearGroup (Fin n) ℂ)
     (hA : LinearMap.GeneralLinearGroup.IsUnipotent (GeneralLinearGroup.toLin A)) :
     ∃ (m₀ k : ℕ) (m : Fin k → ℕ)
       (e : (Fin m₀ ⊕ Σ i : Fin k, Fin (m i)) ≃ Fin n)
       (S : GeneralLinearGroup (Fin n) ℂ),
       (∀ i, 2 ≤ m i) ∧
-      S.1 * A.1 * S⁻¹.1 =
+      S.val * A.val * S⁻¹.val =
         (Matrix.fromBlocks (1 : Matrix (Fin m₀) (Fin m₀) ℂ) 0 0
           (Matrix.blockDiagonal' fun i : Fin k ↦ jordanBlock 1 (m i))).reindex e e := by
-  have hnil_end : IsNilpotent (Matrix.toLin' (A.1 - 1)) := by
-    have hnil := (isUnipotent_toLin_iff_isNilpotent_sub_one A).mp hA
+  have hnil_end : IsNilpotent (A.val - 1).mulVecLin := by
+    have hnil := (LinearMap.GeneralLinearGroup.isUnipotent_toLin_iff (Fin n) ℂ A).mp hA
     exact hnil.map Matrix.toLinAlgEquiv'
-  let N : Module.End ℂ (Fin n → ℂ) := Matrix.toLin' (A.1 - 1)
+  let N : Module.End ℂ (Fin n → ℂ) := (A.val - 1).mulVecLin
   obtain ⟨ι, _instFinι, ⟨c⟩⟩ := Module.End.exists_jordanChainBasis hnil_end
   classical
   let ι₀ := {i : ι // c.len i = 1}
@@ -489,16 +475,17 @@ theorem exists_isConj_unipotent_jordanNormalForm {n : ℕ} (A : GeneralLinearGro
   let k : ℕ := Fintype.card ι₁
   let e₀ : Fin m₀ ≃ ι₀ := (Fintype.equivFin ι₀).symm
   let e₁ : Fin k ≃ ι₁ := (Fintype.equivFin ι₁).symm
-  let m : Fin k → ℕ := fun i ↦ c.len (e₁ i).1
-  have hm : ∀ i, 2 ≤ m i := fun i ↦ (e₁ i).2
+  let m : Fin k → ℕ := fun i ↦ c.len (e₁ i).val
+  have hm : ∀ i, 2 ≤ m i := fun i ↦ (e₁ i).property
   let revEquiv (r : ℕ) : Fin r ≃ Fin r := ⟨Fin.rev, Fin.rev, Fin.rev_rev, Fin.rev_rev⟩
-  let eIdx0 : (Fin m₀ ⊕ Σ j : ι₁, Fin (c.len j.1)) ≃ (Σ i : ι, Fin (c.len i)) :=
-    { toFun := Sum.elim (fun a ↦ ⟨(e₀ a).1, Fin.cast (e₀ a).2.symm 0⟩) (fun p ↦ ⟨p.1.1, p.2⟩)
+  let eIdx0 : (Fin m₀ ⊕ Σ j : ι₁, Fin (c.len j.val)) ≃ (Σ i : ι, Fin (c.len i)) :=
+    { toFun := Sum.elim (fun a ↦ ⟨(e₀ a).val, Fin.cast (e₀ a).property.symm 0⟩)
+        (fun p ↦ ⟨p.1.val, p.2⟩)
       invFun := fun p ↦ if h : c.len p.1 = 1 then Sum.inl (e₀.symm ⟨p.1, h⟩)
         else Sum.inr ⟨⟨p.1, by have := c.len_pos p.1; omega⟩, p.2⟩
       left_inv := fun x ↦ by
         rcases x with a | ⟨⟨j, hj⟩, q⟩
-        · have h1 : c.len (e₀ a).1 = 1 := (e₀ a).2
+        · have h1 : c.len (e₀ a).val = 1 := (e₀ a).property
           rw [Sum.elim_inl]
           dsimp only
           rw [dite_eq_left h1]
@@ -511,18 +498,19 @@ theorem exists_isConj_unipotent_jordanNormalForm {n : ℕ} (A : GeneralLinearGro
         by_cases h1 : c.len i = 1
         · dsimp only
           rw [dite_eq_left h1, Sum.elim_inl]
-          have hpair : ∀ (u : ι₀) (hu : u.1 = i),
-              (⟨u.1, Fin.cast u.2.symm (0 : Fin 1)⟩ : Σ t : ι, Fin (c.len t)) = ⟨i, q⟩ := by
+          have hpair : ∀ (u : ι₀) (hu : u.val = i),
+              (⟨u.val, Fin.cast u.property.symm (0 : Fin 1)⟩ : Σ t : ι, Fin (c.len t)) =
+                  ⟨i, q⟩ := by
             rintro ⟨u, hu⟩ rfl
             congr 1
             exact Fin.ext (by simp; omega)
           exact hpair (e₀ (e₀.symm ⟨i, h1⟩)) (congrArg Subtype.val (e₀.apply_symm_apply _))
         · dsimp only
           rw [dite_eq_right h1, Sum.elim_inr] }
-  let eIdx1 : (Fin m₀ ⊕ Σ i : Fin k, Fin (m i)) ≃ (Fin m₀ ⊕ Σ j : ι₁, Fin (c.len j.1)) :=
+  let eIdx1 : (Fin m₀ ⊕ Σ i : Fin k, Fin (m i)) ≃ (Fin m₀ ⊕ Σ j : ι₁, Fin (c.len j.val)) :=
     (Equiv.refl (Fin m₀)).sumCongr
       ((Equiv.sigmaCongrRight fun i ↦ revEquiv (m i)).trans
-        (Equiv.sigmaCongrLeft (β := fun j : ι₁ ↦ Fin (c.len j.1)) e₁))
+        (Equiv.sigmaCongrLeft (β := fun j : ι₁ ↦ Fin (c.len j.val)) e₁))
   let eIdx : (Fin m₀ ⊕ Σ i : Fin k, Fin (m i)) ≃ (Σ i : ι, Fin (c.len i)) :=
     eIdx1.trans eIdx0
   let bSum : Module.Basis (Fin m₀ ⊕ Σ i : Fin k, Fin (m i)) ℂ (Fin n → ℂ) :=
@@ -531,60 +519,61 @@ theorem exists_isConj_unipotent_jordanNormalForm {n : ℕ} (A : GeneralLinearGro
     rw [← Module.finrank_eq_card_basis bSum, Module.finrank_fin_fun, Fintype.card_fin]
   let e : (Fin m₀ ⊕ Σ i : Fin k, Fin (m i)) ≃ Fin n := Fintype.equivOfCardEq hcard
   let bFin : Module.Basis (Fin n) ℂ (Fin n → ℂ) := bSum.reindex e
-  have hA_eq : Matrix.toLin' A.1 = (1 : Module.End ℂ (Fin n → ℂ)) + N := by
-    change Matrix.toLin' A.1 = LinearMap.id + Matrix.toLin' (A.1 - 1)
-    rw [← Matrix.toLin'_one, ← map_add]
+  have hA_eq : A.val.mulVecLin = (1 : Module.End ℂ (Fin n → ℂ)) + N := by
+    change A.val.mulVecLin = LinearMap.id + (A.val - 1).mulVecLin
+    rw [← Matrix.mulVecLin_one, ← map_add]
     congr 1
     abel
-  have hbSum_inl (a : Fin m₀) : Matrix.toLin' A.1 (bSum (Sum.inl a)) = bSum (Sum.inl a) := by
-    have hb : bSum (Sum.inl a) = c.basis ⟨(e₀ a).1, Fin.cast (e₀ a).2.symm 0⟩ := by
+  have hbSum_inl (a : Fin m₀) : A.val.mulVecLin (bSum (Sum.inl a)) = bSum (Sum.inl a) := by
+    have hb : bSum (Sum.inl a) = c.basis ⟨(e₀ a).val, Fin.cast (e₀ a).property.symm 0⟩ := by
       simp [bSum, Module.Basis.reindex_apply, eIdx, eIdx1, eIdx0]
     rw [hA_eq, LinearMap.add_apply, one_apply_eq_self, hb, c.apply_basis]
-    have hnot : ¬ (Fin.cast (e₀ a).2.symm (0 : Fin 1)).1 + 1 < c.len (e₀ a).1 := by
-      have := (e₀ a).2
+    have hnot : ¬ (Fin.cast (e₀ a).property.symm (0 : Fin 1)).val + 1 < c.len (e₀ a).val := by
+      have := (e₀ a).property
       simp only [Fin.val_cast, Fin.val_zero]
       omega
     rw [dite_eq_right hnot, add_zero]
   have hbSum_inr (i : Fin k) (q : Fin (m i)) :
-      Matrix.toLin' A.1 (bSum (Sum.inr ⟨i, q⟩)) = bSum (Sum.inr ⟨i, q⟩) +
-        if h : 0 < q.1 then bSum (Sum.inr ⟨i, ⟨q.1 - 1, by omega⟩⟩) else 0 := by
-    have hb : bSum (Sum.inr ⟨i, q⟩) = c.basis ⟨(e₁ i).1, q.rev⟩ := by
+      A.val.mulVecLin (bSum (Sum.inr ⟨i, q⟩)) = bSum (Sum.inr ⟨i, q⟩) +
+        if h : 0 < q.val then bSum (Sum.inr ⟨i, ⟨q.val - 1, by omega⟩⟩) else 0 := by
+    have hb : bSum (Sum.inr ⟨i, q⟩) = c.basis ⟨(e₁ i).val, q.rev⟩ := by
       simp [bSum, Module.Basis.reindex_apply, eIdx, eIdx1, eIdx0, revEquiv]
     rw [hA_eq, LinearMap.add_apply, one_apply_eq_self, hb, c.apply_basis]
-    have hrev_val : q.rev.1 = m i - (q.1 + 1) := Fin.val_rev q
-    by_cases hq : 0 < q.1
-    · have hlt : q.rev.1 + 1 < c.len (e₁ i).1 := by change q.rev.1 + 1 < m i; omega
+    have hrev_val : q.rev.val = m i - (q.val + 1) := Fin.val_rev q
+    by_cases hq : 0 < q.val
+    · have hlt : q.rev.val + 1 < c.len (e₁ i).val := by change q.rev.val + 1 < m i; omega
       rw [dite_eq_left hq, dite_eq_left hlt]
       congr 1
-      have hidx : (⟨q.rev.1 + 1, hlt⟩ : Fin (c.len (e₁ i).1)) =
-          (⟨q.1 - 1, by omega⟩ : Fin (m i)).rev :=
+      have hidx : (⟨q.rev.val + 1, hlt⟩ : Fin (c.len (e₁ i).val)) =
+          (⟨q.val - 1, by omega⟩ : Fin (m i)).rev :=
         Fin.ext (by
-          have h1 : (⟨q.1 - 1, by omega⟩ : Fin (m i)).rev.1 = m i - (q.1 - 1 + 1) := Fin.val_rev _
+          have h1 : (⟨q.val - 1, by omega⟩ : Fin (m i)).rev.val = m i - (q.val - 1 + 1) :=
+              Fin.val_rev _
           dsimp only
-          change q.rev.1 + 1 = (⟨q.1 - 1, _⟩ : Fin (m i)).rev.1
+          change q.rev.val + 1 = (⟨q.val - 1, _⟩ : Fin (m i)).rev.val
           omega)
-      have hb_prev : bSum (Sum.inr ⟨i, ⟨q.1 - 1, by omega⟩⟩) =
-          c.basis ⟨(e₁ i).1, ⟨q.rev.1 + 1, hlt⟩⟩ := by
+      have hb_prev : bSum (Sum.inr ⟨i, ⟨q.val - 1, by omega⟩⟩) =
+          c.basis ⟨(e₁ i).val, ⟨q.rev.val + 1, hlt⟩⟩ := by
         simp only [bSum, Module.Basis.reindex_apply, Equiv.symm_symm, eIdx, Equiv.trans_apply,
           eIdx1, Equiv.sumCongr_apply, Sum.map_inr, Equiv.sigmaCongrRight_apply, revEquiv,
           Equiv.coe_fn_mk, eIdx0, Sum.elim_inr]
         rw [← hidx]
         rfl
       exact hb_prev.symm
-    · have hge : ¬ q.rev.1 + 1 < c.len (e₁ i).1 := by change ¬ q.rev.1 + 1 < m i; omega
+    · have hge : ¬ q.rev.val + 1 < c.len (e₁ i).val := by change ¬ q.rev.val + 1 < m i; omega
       rw [dite_eq_right hq, dite_eq_right hge]
   let tgt : Matrix (Fin m₀ ⊕ Σ i : Fin k, Fin (m i)) (Fin m₀ ⊕ Σ i : Fin k, Fin (m i)) ℂ :=
     Matrix.fromBlocks (1 : Matrix (Fin m₀) (Fin m₀) ℂ) 0 0
       (Matrix.blockDiagonal' fun i : Fin k ↦ jordanBlock 1 (m i))
-  have hmatSum : LinearMap.toMatrix bSum bSum (Matrix.toLin' A.1) = tgt := by
+  have hmatSum : LinearMap.toMatrix bSum bSum A.val.mulVecLin = tgt := by
     ext x y
     rcases x with a₁ | ⟨i₁, p⟩ <;> rcases y with a₂ | ⟨i₂, q⟩
     · rw [LinearMap.toMatrix_apply, hbSum_inl, Module.Basis.repr_self, Finsupp.single_apply]
       simp only [tgt, Matrix.fromBlocks_apply₁₁, Matrix.one_apply]
-      by_cases ha : a₂ = a₁
+      by_cases ha : a₁ = a₂
       · subst ha; simp
-      · simp [ha, Ne.symm ha]
-    · rw [LinearMap.toMatrix_apply, hbSum_inr, map_add, Finsupp.add_apply,
+      · simp [ha]
+    · rw [LinearMap.toMatrix_apply, hbSum_inr, map_add, add_apply,
         Module.Basis.repr_self, Finsupp.single_apply, ite_eq_right (by simp)]
       simp only [tgt, Matrix.fromBlocks_apply₁₂, Matrix.zero_apply, zero_add]
       split_ifs with hq
@@ -593,31 +582,31 @@ theorem exists_isConj_unipotent_jordanNormalForm {n : ℕ} (A : GeneralLinearGro
     · rw [LinearMap.toMatrix_apply, hbSum_inl, Module.Basis.repr_self, Finsupp.single_apply,
         ite_eq_right (by simp)]
       simp only [tgt, Matrix.fromBlocks_apply₂₁, Matrix.zero_apply]
-    · rw [LinearMap.toMatrix_apply, hbSum_inr, map_add, Finsupp.add_apply,
+    · rw [LinearMap.toMatrix_apply, hbSum_inr, map_add, add_apply,
         Module.Basis.repr_self, Finsupp.single_apply]
       simp only [tgt, Matrix.fromBlocks_apply₂₂]
       rcases eq_or_ne i₁ i₂ with rfl | hi
       · rw [Matrix.blockDiagonal'_apply_eq, jordanBlock_apply]
-        have hdiag : (if (Sum.inr ⟨i₁, q⟩ : Fin m₀ ⊕ Σ i : Fin k, Fin (m i)) = Sum.inr ⟨i₁, p⟩
+        have hdiag : (if (Sum.inr ⟨i₁, p⟩ : Fin m₀ ⊕ Σ i : Fin k, Fin (m i)) = Sum.inr ⟨i₁, q⟩
             then (1 : ℂ) else 0) = if p = q then 1 else 0 := by
           split_ifs with h1 h2 h2
           · rfl
           · exfalso; apply h2
-            exact (eq_of_heq (Sigma.mk.inj (Sum.inr.inj h1)).2).symm
+            exact eq_of_heq (Sigma.mk.inj (Sum.inr.inj h1)).2
           · exfalso; apply h1; subst h2; rfl
           · rfl
         rw [hdiag]
-        by_cases hq : 0 < q.1
+        by_cases hq : 0 < q.val
         · rw [dite_eq_left hq, Module.Basis.repr_self, Finsupp.single_apply]
-          have hsup : (if (Sum.inr ⟨i₁, ⟨q.1 - 1, by omega⟩⟩ :
-              Fin m₀ ⊕ Σ i : Fin k, Fin (m i)) = Sum.inr ⟨i₁, p⟩ then (1 : ℂ) else 0) =
-              if p.1 + 1 = q.1 then 1 else 0 := by
+          have hsup : (if (Sum.inr ⟨i₁, p⟩ : Fin m₀ ⊕ Σ i : Fin k, Fin (m i)) =
+              Sum.inr ⟨i₁, ⟨q.val - 1, by omega⟩⟩ then (1 : ℂ) else 0) =
+              if p.val + 1 = q.val then 1 else 0 := by
             split_ifs with h1 h2 h2
             · rfl
             · exfalso; apply h2
-              have hqp : (⟨q.1 - 1, by omega⟩ : Fin (m i₁)) = p :=
+              have hpq : p = (⟨q.val - 1, by omega⟩ : Fin (m i₁)) :=
                 eq_of_heq (Sigma.mk.inj (Sum.inr.inj h1)).2
-              have hv : q.1 - 1 = p.1 := congrArg Fin.val hqp
+              have hv : p.val = q.val - 1 := congrArg Fin.val hpq
               omega
             · exfalso; apply h1
               exact congrArg Sum.inr (Sigma.ext rfl (heq_of_eq (Fin.ext (by dsimp only; omega))))
@@ -625,20 +614,20 @@ theorem exists_isConj_unipotent_jordanNormalForm {n : ℕ} (A : GeneralLinearGro
           rw [hsup]
           by_cases hpq : p = q
           · subst hpq; simp
-          · by_cases h1 : p.1 + 1 = q.1 <;> simp [hpq, h1]
-        · rw [dite_eq_right hq, map_zero, Finsupp.zero_apply, add_zero]
-          have hsup : ¬ p.1 + 1 = q.1 := by omega
+          · by_cases h1 : p.val + 1 = q.val <;> simp [hpq, h1]
+        · rw [dite_eq_right hq, map_zero, zero_apply, add_zero]
+          have hsup : ¬ p.val + 1 = q.val := by omega
           by_cases hpq : p = q <;> simp [hpq, hsup]
       · rw [Matrix.blockDiagonal'_apply_ne _ _ _ hi]
-        have hne1 : (Sum.inr ⟨i₂, q⟩ : Fin m₀ ⊕ Σ i : Fin k, Fin (m i)) ≠ Sum.inr ⟨i₁, p⟩ :=
-          fun h ↦ hi (congrArg Sigma.fst (Sum.inr.inj h)).symm
+        have hne1 : (Sum.inr ⟨i₁, p⟩ : Fin m₀ ⊕ Σ i : Fin k, Fin (m i)) ≠ Sum.inr ⟨i₂, q⟩ :=
+          fun h ↦ hi (congrArg Sigma.fst (Sum.inr.inj h))
         rw [ite_eq_right hne1, zero_add]
         split_ifs with hq
         · rw [Module.Basis.repr_self, Finsupp.single_apply, ite_eq_right]
           intro h
-          exact hi (congrArg Sigma.fst (Sum.inr.inj h)).symm
+          exact hi (congrArg Sigma.fst (Sum.inr.inj h))
         · simp
-  have hmatFin : LinearMap.toMatrix bFin bFin (Matrix.toLin' A.1) = tgt.reindex e e := by
+  have hmatFin : LinearMap.toMatrix bFin bFin A.val.mulVecLin = tgt.reindex e e := by
     ext i j
     rw [LinearMap.toMatrix_apply, Module.Basis.reindex_apply, Module.Basis.repr_reindex_apply,
       Matrix.reindex_apply, Matrix.submatrix_apply, ← hmatSum, LinearMap.toMatrix_apply]
@@ -653,7 +642,7 @@ theorem exists_isConj_unipotent_jordanMatrix {n : ℕ} (A : GeneralLinearGroup (
     ∃ (m₀ k M : ℕ) (m : Fin k → ℕ) (e₁ : (Σ i : Fin k, Fin (m i)) ≃ Fin M)
       (e : (Fin m₀ ⊕ Fin M) ≃ Fin n) (S : GeneralLinearGroup (Fin n) ℂ),
       (∀ i, 2 ≤ m i) ∧
-      S.1 * A.1 * S⁻¹.1 =
+      S.val * A.val * S⁻¹.val =
         (Matrix.fromBlocks (1 : Matrix (Fin m₀) (Fin m₀) ℂ) 0 0
           (jordanMatrix (fun _ ↦ 1) m e₁)).reindex e e := by
   obtain ⟨m₀, k, m, e, S, hm, hS⟩ := exists_isConj_unipotent_jordanNormalForm A hA
@@ -685,16 +674,16 @@ theorem exists_isConj_unipotent_jordanMatrix {n : ℕ} (A : GeneralLinearGroup (
 
 /-- Corollary of `exists_isConj_unipotent_jordanNormalForm` assuming `IsNilpotent (A.1 - 1)`. -/
 theorem exists_isConj_jordanNormalForm_of_isNilpotent_sub_one {n : ℕ}
-    (A : GeneralLinearGroup (Fin n) ℂ) (hA : IsNilpotent (A.1 - 1)) :
+    (A : GeneralLinearGroup (Fin n) ℂ) (hA : IsNilpotent (A.val - 1)) :
     ∃ (m₀ k : ℕ) (m : Fin k → ℕ)
       (e : (Fin m₀ ⊕ Σ i : Fin k, Fin (m i)) ≃ Fin n)
       (S : GeneralLinearGroup (Fin n) ℂ),
       (∀ i, 2 ≤ m i) ∧
-      S.1 * A.1 * S⁻¹.1 =
+      S.val * A.val * S⁻¹.val =
         (Matrix.fromBlocks (1 : Matrix (Fin m₀) (Fin m₀) ℂ) 0 0
           (Matrix.blockDiagonal' fun i : Fin k ↦ jordanBlock 1 (m i))).reindex e e :=
   exists_isConj_unipotent_jordanNormalForm A
-    ((isUnipotent_toLin_iff_isNilpotent_sub_one A).mpr hA)
+    ((LinearMap.GeneralLinearGroup.isUnipotent_toLin_iff (Fin n) ℂ A).mpr hA)
 
 end UnipotentJordanNormalForm
 
@@ -708,9 +697,9 @@ theorem exists_isConj_of_finrank_ker_pow_eq {n : ℕ} {N₁ N₂ : Matrix (Fin n
     (h₁ : IsNilpotent N₁) (h₂ : IsNilpotent N₂)
     (hker : ∀ k : ℕ, Module.finrank ℂ (LinearMap.ker (Matrix.toLin' N₁ ^ k)) =
       Module.finrank ℂ (LinearMap.ker (Matrix.toLin' N₂ ^ k))) :
-    ∃ P : GeneralLinearGroup (Fin n) ℂ, P.1 * N₁ * P⁻¹.1 = N₂ := by
-  have h₁' : IsNilpotent (Matrix.toLin' N₁) := h₁.map Matrix.toLinAlgEquiv'
-  have h₂' : IsNilpotent (Matrix.toLin' N₂) := h₂.map Matrix.toLinAlgEquiv'
+    ∃ P : GeneralLinearGroup (Fin n) ℂ, P.val * N₁ * P⁻¹.val = N₂ := by
+  have h₁' : IsNilpotent N₁.mulVecLin := h₁.map Matrix.toLinAlgEquiv'
+  have h₂' : IsNilpotent N₂.mulVecLin := h₂.map Matrix.toLinAlgEquiv'
   obtain ⟨e, he⟩ := (Module.End.exists_linearEquiv_conj_eq_iff h₁' h₂').mpr hker
   exact exists_gl_conj_of_linearEquiv_conj e he
 
@@ -718,19 +707,20 @@ theorem exists_isConj_of_finrank_ker_pow_eq {n : ℕ} {N₁ N₂ : Matrix (Fin n
 @[simp] theorem finrank_ker_pow_jordanBlock_zero (m k : ℕ) :
     Module.finrank ℂ (LinearMap.ker (Matrix.toLin' (jordanBlock 0 m) ^ k)) = min k m := by
   have hmem (v : Fin m → ℂ) : v ∈ LinearMap.ker (Matrix.toLin' (jordanBlock 0 m) ^ k) ↔
-      ∀ j : Fin m, k ≤ j.1 → v j = 0 := by
-    rw [LinearMap.mem_ker, ← Matrix.toLin'_pow, Matrix.toLin'_apply]
+      ∀ j : Fin m, k ≤ j.val → v j = 0 := by
+    change v ∈ LinearMap.ker ((jordanBlock 0 m).mulVecLin ^ k) ↔ _
+    rw [LinearMap.mem_ker, ← Matrix.mulVecLin_pow, Matrix.mulVecLin_apply]
     constructor
     · intro hv j hj
-      have hj_lt : j.1 - k + k = j.1 := by omega
-      let i : Fin m := ⟨j.1 - k, by omega⟩
+      have hj_lt : j.val - k + k = j.val := by omega
+      let i : Fin m := ⟨j.val - k, by omega⟩
       have hi := congrFun hv i
       rw [Matrix.mulVec, dotProduct, Pi.zero_apply] at hi
       have hterm : ∑ r : Fin m, (jordanBlock 0 m ^ k) i r * v r = v j := by
         rw [Finset.sum_eq_single j]
         · rw [jordanBlock_zero_pow_entry, ite_eq_left (by dsimp only [i]; omega), one_mul]
         · intro r _ hrj
-          have hne : i.1 + k ≠ r.1 := fun h ↦ hrj (Fin.ext (by dsimp only [i] at h; omega))
+          have hne : i.val + k ≠ r.val := fun h ↦ hrj (Fin.ext (by dsimp only [i] at h; omega))
           rw [jordanBlock_zero_pow_entry, ite_eq_right hne, zero_mul]
         · intro hj_mem
           exact (hj_mem (Finset.mem_univ j)).elim
@@ -744,17 +734,17 @@ theorem exists_isConj_of_finrank_ker_pow_eq {n : ℕ} {N₁ N₂ : Matrix (Fin n
       · rw [one_mul, hv j (by omega)]
       · rw [zero_mul]
   let φ : LinearMap.ker (Matrix.toLin' (jordanBlock 0 m) ^ k) ≃ₗ[ℂ] (Fin (min k m) → ℂ) :=
-    { toFun := fun v i ↦ v.1 ⟨i.1, lt_of_lt_of_le i.isLt (min_le_right k m)⟩
-      invFun := fun w ↦ ⟨fun j ↦ if h : j.1 < min k m then w ⟨j.1, h⟩ else 0,
+    { toFun := fun v i ↦ v.val ⟨i.val, lt_of_lt_of_le i.isLt (min_le_right k m)⟩
+      invFun := fun w ↦ ⟨fun j ↦ if h : j.val < min k m then w ⟨j.val, h⟩ else 0,
         (hmem _).mpr fun j hj ↦ dite_eq_right (by omega)⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       left_inv := fun v ↦ Subtype.ext (funext fun j ↦ by
-        by_cases hj : j.1 < min k m
+        by_cases hj : j.val < min k m
         · simp [hj]
-        · have h1 : (if h : j.1 < min k m then v.1 ⟨j.1, lt_of_lt_of_le h (min_le_right k m)⟩
+        · have h1 : (if h : j.val < min k m then v.val ⟨j.val, lt_of_lt_of_le h (min_le_right k m)⟩
               else 0) = 0 := dite_eq_right hj
-          exact h1.trans ((hmem v.1).mp v.2 j (by have := j.isLt; omega)).symm)
+          exact h1.trans ((hmem v.val).mp v.property j (by have := j.isLt; omega)).symm)
       right_inv := fun w ↦ funext fun i ↦ by simp [i.isLt] }
   rw [φ.finrank_eq, Module.finrank_fin_fun]
 
@@ -771,19 +761,30 @@ theorem exp_jordanBlock_zero_eq_nilpotentExp (m : ℕ) :
 unipotent Jordan block `jordanBlock 1 m`. -/
 theorem exists_isConj_exp_jordanBlock_zero (m : ℕ) :
     ∃ P : GeneralLinearGroup (Fin m) ℂ,
-      P.1 * NormedSpace.exp (jordanBlock 0 m) * P⁻¹.1 = jordanBlock 1 m := by
+      P.val * NormedSpace.exp (jordanBlock 0 m) * P⁻¹.val = jordanBlock 1 m := by
   let J := jordanBlock 0 m
-  let f : Module.End ℂ (Fin m → ℂ) := Matrix.toLin' J
-  have hf : IsNilpotent f := ⟨m, by rw [← Matrix.toLin'_pow, jordanBlock_zero_pow_self, map_zero]⟩
-  obtain ⟨e, he⟩ := Module.End.exists_linearEquiv_conj_exp_sub_one f hf
-  have hmap_exp : Matrix.toLin' (IsNilpotent.exp J) = IsNilpotent.exp f :=
+  let f : Module.End ℂ (Fin m → ℂ) := J.mulVecLin
+  have hf_pow : f ^ m = 0 := by
+    rw [← Matrix.mulVecLin_pow, jordanBlock_zero_pow_self, Matrix.mulVecLin_zero]
+  have hf : IsNilpotent f := ⟨m, hf_pow⟩
+  have hker (k : ℕ) :
+      Module.finrank ℂ (LinearMap.ker (f ^ k)) =
+        Module.finrank ℂ (LinearMap.ker ((IsNilpotent.exp f - 1) ^ k)) := by
+    obtain ⟨u, hu, heq⟩ := hf.exists_commute_mul_eq_exp_sub_one
+    rw [← heq, hu.mul_pow, (hu.pow_pow k k).eq, Module.End.mul_eq_comp,
+      LinearMap.ker_comp_of_ker_eq_bot _
+        (LinearMap.ker_eq_bot_of_injective ((Module.End.isUnit_iff _).1 (u.isUnit.pow k)).1)]
+  obtain ⟨e, he⟩ := (Module.End.exists_linearEquiv_conj_eq_iff hf
+    ⟨m, IsNilpotent.pow_exp_sub_one_eq_zero hf_pow⟩).2 hker
+  have hmap_exp : (IsNilpotent.exp J).mulVecLin = IsNilpotent.exp f :=
     (isNilpotent_jordanBlock_zero_aux m).map_exp Matrix.toLinAlgEquiv'
-  have hconj : e.symm.conj (Matrix.toLin' (NormedSpace.exp J)) =
-      Matrix.toLin' (jordanBlock 1 m) := by
+  have hconj : e.symm.conj (NormedSpace.exp J).mulVecLin =
+      (jordanBlock 1 m).mulVecLin := by
     rw [exp_jordanBlock_zero_eq_nilpotentExp, hmap_exp]
-    have h1 : Matrix.toLin' (jordanBlock 1 m) = f + 1 := by
-      change Matrix.toLin' (jordanBlock 1 m) = f + LinearMap.id
-      rw [← jordanBlock_zero_add_smul_one 1 m, one_smul, map_add, Matrix.toLin'_one]
+    have h1 : (jordanBlock 1 m).mulVecLin = f + 1 := by
+      change (jordanBlock 1 m).mulVecLin = f + LinearMap.id
+      rw [← jordanBlock_zero_add_smul_one 1 m, one_smul, Matrix.mulVecLin_add,
+        Matrix.mulVecLin_one]
     rw [h1]
     have hexp : IsNilpotent.exp f = e.conj f + 1 := by
       rw [he, sub_add_cancel]
@@ -799,7 +800,7 @@ theorem exists_isConj_exp_jordanBlock_zero (m : ℕ) :
 /-- For `lam ≠ 0`, `(jordanBlock lam m)⁻¹` is conjugate in `GL m ℂ` to `jordanBlock lam⁻¹ m`. -/
 theorem exists_isConj_inv_jordanBlock {lam : ℂ} (hlam : lam ≠ 0) (m : ℕ) :
     ∃ P : GeneralLinearGroup (Fin m) ℂ,
-      P.1 * (jordanBlock lam m)⁻¹ * P⁻¹.1 = jordanBlock lam⁻¹ m := by
+      P.val * (jordanBlock lam m)⁻¹ * P⁻¹.val = jordanBlock lam⁻¹ m := by
   let J := jordanBlock lam m
   have hJ_det : IsUnit J.det := by
     rw [det_jordanBlock, isUnit_iff_ne_zero]
@@ -854,27 +855,29 @@ theorem exists_isConj_inv_jordanBlock {lam : ℂ} (hlam : lam ≠ 0) (m : ℕ) :
   have hker (k : ℕ) :
       Module.finrank ℂ (LinearMap.ker (Matrix.toLin' N₁ ^ k)) =
         Module.finrank ℂ (LinearMap.ker (Matrix.toLin' N₂ ^ k)) := by
-    rw [← Matrix.toLin'_pow, hN₁_fac, hcomm.mul_pow, Matrix.toLin'_mul]
-    have hUk : Function.Injective (Matrix.toLin' (U ^ k)) := by
-      have hUk_unit : IsUnit (Matrix.toLin' (U ^ k)) :=
-        ((Matrix.isUnit_toLin'_iff).mpr (hU_unit.pow k))
+    change Module.finrank ℂ (LinearMap.ker (N₁.mulVecLin ^ k)) =
+      Module.finrank ℂ (LinearMap.ker (N₂.mulVecLin ^ k))
+    rw [← Matrix.mulVecLin_pow, hN₁_fac, hcomm.mul_pow, Matrix.mulVecLin_mul]
+    have hUk : Function.Injective (U ^ k).mulVecLin := by
+      have hUk_unit : IsUnit (U ^ k).mulVecLin :=
+        (Matrix.isUnit_mulVecLin_iff).mpr (hU_unit.pow k)
       exact (Module.End.isUnit_iff _).mp hUk_unit |>.1
-    rw [LinearMap.ker_comp_of_ker_eq_bot _ (LinearMap.ker_eq_bot.mpr hUk), ← Matrix.toLin'_pow]
+    rw [LinearMap.ker_comp_of_ker_eq_bot _ (LinearMap.ker_eq_bot.mpr hUk), ← Matrix.mulVecLin_pow]
   obtain ⟨P, hP⟩ := exists_isConj_of_finrank_ker_pow_eq hN₁_nil hN₂_nil hker
   refine ⟨P, ?_⟩
-  have hshift : P.1 * N₁ * P⁻¹.1 = P.1 * J⁻¹ * P⁻¹.1 - lam⁻¹ • 1 := by
+  have hshift : P.val * N₁ * P⁻¹.val = P.val * J⁻¹ * P⁻¹.val - lam⁻¹ • 1 := by
     simp only [N₁, mul_sub, sub_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one,
       Units.mul_inv]
   rw [hshift] at hP
   rw [← jordanBlock_zero_add_smul_one lam⁻¹ m]
-  change P.1 * J⁻¹ * P⁻¹.1 = N₂ + lam⁻¹ • 1
+  change P.val * J⁻¹ * P⁻¹.val = N₂ + lam⁻¹ • 1
   rw [← hP, sub_add_cancel]
 
 /-- For `lam ≠ 0`, `(jordanBlock lam m)⁻¹.map star` is conjugate in `GL m ℂ` to
 `jordanBlock (star lam)⁻¹ m`. -/
 theorem exists_isConj_inv_map_star_jordanBlock {lam : ℂ} (hlam : lam ≠ 0) (m : ℕ) :
     ∃ P : GeneralLinearGroup (Fin m) ℂ,
-      P.1 * (jordanBlock lam m)⁻¹.map star * P⁻¹.1 = jordanBlock (star lam)⁻¹ m := by
+      P.val * (jordanBlock lam m)⁻¹.map star * P⁻¹.val = jordanBlock (star lam)⁻¹ m := by
   have hJ_det : IsUnit (jordanBlock lam m).det := by
     rw [det_jordanBlock, isUnit_iff_ne_zero]
     exact pow_ne_zero m hlam
@@ -899,10 +902,10 @@ theorem exists_isConj_inv_map_star_jordanBlock {lam : ℂ} (hlam : lam ≠ 0) (m
 the diagonal scaling matrix `diagonal (fun i : Fin m ↦ lam ^ i.1)`. -/
 theorem exists_isConj_smul_jordanBlock {lam : ℂ} (hlam : lam ≠ 0) (m : ℕ) :
     ∃ P : GeneralLinearGroup (Fin m) ℂ,
-      P.1 * (lam • jordanBlock 1 m) * P⁻¹.1 = jordanBlock lam m := by
-  let D : Matrix (Fin m) (Fin m) ℂ := Matrix.diagonal fun i : Fin m ↦ lam ^ i.1
-  let Dinv : Matrix (Fin m) (Fin m) ℂ := Matrix.diagonal fun i : Fin m ↦ (lam ^ i.1)⁻¹
-  have hpow (i : Fin m) : lam ^ i.1 ≠ 0 := pow_ne_zero i.1 hlam
+      P.val * (lam • jordanBlock 1 m) * P⁻¹.val = jordanBlock lam m := by
+  let D : Matrix (Fin m) (Fin m) ℂ := Matrix.diagonal fun i : Fin m ↦ lam ^ i.val
+  let Dinv : Matrix (Fin m) (Fin m) ℂ := Matrix.diagonal fun i : Fin m ↦ (lam ^ i.val)⁻¹
+  have hpow (i : Fin m) : lam ^ i.val ≠ 0 := pow_ne_zero i.val hlam
   have hDD : D * Dinv = 1 := by
     ext i j
     simp only [D, Dinv, Matrix.diagonal_mul_diagonal, Matrix.diagonal_apply, Matrix.one_apply]
@@ -924,7 +927,7 @@ theorem exists_isConj_smul_jordanBlock {lam : ℂ} (hlam : lam ≠ 0) (m : ℕ) 
   · subst heq
     simp only [ite_true, mul_one]
     rw [mul_right_comm, mul_inv_cancel₀ (hpow i), one_mul]
-  · by_cases hsup : i.1 + 1 = j.1
+  · by_cases hsup : i.val + 1 = j.val
     · rw [ite_eq_right heq, ite_eq_right heq, ite_eq_left hsup, mul_one, ← pow_succ, hsup,
         mul_inv_cancel₀ (hpow j)]
     · simp [heq, hsup]
@@ -939,13 +942,13 @@ section Witnesses
 matrix `Matrix.diagonal d`. -/
 theorem not_exists_isConj_diagonal_jordanBlock_one_two :
     ¬ ∃ (P : GeneralLinearGroup (Fin 2) ℂ) (d : Fin 2 → ℂ),
-      P.1 * jordanBlock 1 2 * P⁻¹.1 = Matrix.diagonal d := by
+      P.val * jordanBlock 1 2 * P⁻¹.val = Matrix.diagonal d := by
   rintro ⟨P, d, hPd⟩
-  have hsub : P.1 * jordanBlock 0 2 * P⁻¹.1 = Matrix.diagonal (fun i ↦ d i - 1) := by
-    calc P.1 * jordanBlock 0 2 * P⁻¹.1
-        = P.1 * (jordanBlock 1 2 - 1) * P⁻¹.1 := by
+  have hsub : P.val * jordanBlock 0 2 * P⁻¹.val = Matrix.diagonal (fun i ↦ d i - 1) := by
+    calc P.val * jordanBlock 0 2 * P⁻¹.val
+        = P.val * (jordanBlock 1 2 - 1) * P⁻¹.val := by
           rw [← jordanBlock_sub_smul_one 1 2, one_smul]
-      _ = P.1 * jordanBlock 1 2 * P⁻¹.1 - 1 := by
+      _ = P.val * jordanBlock 1 2 * P⁻¹.val - 1 := by
           simp [mul_sub, sub_mul]
       _ = Matrix.diagonal d - 1 := by rw [hPd]
       _ = Matrix.diagonal (fun i ↦ d i - 1) := by
@@ -957,24 +960,24 @@ theorem not_exists_isConj_diagonal_jordanBlock_one_two :
       rw [sq, Matrix.diagonal_mul_diagonal]
       simp [sq]
     rw [hdiag_sq, ← hsub, sq]
-    calc (P.1 * jordanBlock 0 2 * P⁻¹.1) * (P.1 * jordanBlock 0 2 * P⁻¹.1)
-        = P.1 * jordanBlock 0 2 * (P⁻¹.1 * P.1) * jordanBlock 0 2 * P⁻¹.1 := by
+    calc (P.val * jordanBlock 0 2 * P⁻¹.val) * (P.val * jordanBlock 0 2 * P⁻¹.val)
+        = P.val * jordanBlock 0 2 * (P⁻¹.val * P.val) * jordanBlock 0 2 * P⁻¹.val := by
           simp only [Matrix.mul_assoc]
-      _ = P.1 * (jordanBlock 0 2 ^ 2) * P⁻¹.1 := by
+      _ = P.val * (jordanBlock 0 2 ^ 2) * P⁻¹.val := by
           simp [sq, Matrix.mul_assoc]
       _ = 0 := by rw [jordanBlock_zero_pow_self 2, mul_zero, zero_mul]
   have hd_one (i : Fin 2) : d i - 1 = 0 := by
     have hii := congrFun (congrFun hsq i) i
     simp only [Matrix.diagonal_apply_eq, Matrix.zero_apply, sq_eq_zero_iff] at hii
     exact hii
-  have hJ0 : P.1 * jordanBlock 0 2 * P⁻¹.1 = 0 := by
+  have hJ0 : P.val * jordanBlock 0 2 * P⁻¹.val = 0 := by
     rw [hsub]
     ext i j
     by_cases hij : i = j <;> simp [hij, hd_one]
   have hzero : jordanBlock 0 2 = 0 := by
     calc jordanBlock 0 2
-        = P⁻¹.1 * (P.1 * jordanBlock 0 2 * P⁻¹.1) * P.1 := by
-          simp only [Matrix.mul_assoc, Matrix.mul_one, ← Matrix.mul_assoc P⁻¹.1,
+        = P⁻¹.val * (P.val * jordanBlock 0 2 * P⁻¹.val) * P.val := by
+          simp only [Matrix.mul_assoc, Matrix.mul_one, ← Matrix.mul_assoc P⁻¹.val,
             Units.inv_mul, Matrix.one_mul]
       _ = 0 := by rw [hJ0, mul_zero, zero_mul]
   have h01 := congrFun (congrFun hzero 0) 1
@@ -986,8 +989,8 @@ conjugate in `GL 2 ℂ` to `jordanBlock 1 2` (equivalently `jordanMatrix (fun _ 
 theorem jordanNormalForm_witness_fin_two :
     let A : Matrix (Fin 2) (Fin 2) ℂ := !![2, 1; -1, 0]
     ∃ (P : GeneralLinearGroup (Fin 2) ℂ) (e : (Σ _ : Fin 1, Fin 2) ≃ Fin 2),
-      P.1 * A * P⁻¹.1 = jordanMatrix (fun _ ↦ 1) (fun _ ↦ 2) e ∧
-        P.1 * A * P⁻¹.1 = jordanBlock 1 2 := by
+      P.val * A * P⁻¹.val = jordanMatrix (fun _ ↦ 1) (fun _ ↦ 2) e ∧
+        P.val * A * P⁻¹.val = jordanBlock 1 2 := by
   intro A
   let Pmat : Matrix (Fin 2) (Fin 2) ℂ := !![0, -1; 1, 1]
   let Qmat : Matrix (Fin 2) (Fin 2) ℂ := !![1, 1; -1, 0]
@@ -1003,7 +1006,7 @@ theorem jordanNormalForm_witness_fin_two :
       invFun := fun i ↦ ⟨0, i⟩
       left_inv := fun ⟨a, i⟩ ↦ by fin_cases a; rfl
       right_inv := fun _ ↦ rfl }
-  have hconj : P.1 * A * P⁻¹.1 = jordanBlock 1 2 := by
+  have hconj : P.val * A * P⁻¹.val = jordanBlock 1 2 := by
     ext i j
     fin_cases i <;> fin_cases j <;>
       simp [P, Pmat, Qmat, A, Matrix.mul_apply, Fin.sum_univ_two, jordanBlock_apply] <;> ring
@@ -1018,10 +1021,10 @@ theorem unipotent_jordanNormalForm_witness_fin_three :
       (Matrix.fromBlocks (1 : Matrix (Fin 1) (Fin 1) ℂ) 0 0 !![2, 1; -1, 0]).reindex
         finSumFinEquiv finSumFinEquiv
     ∃ (U : GeneralLinearGroup (Fin 3) ℂ),
-      U.1 = A ∧
+      U.val = A ∧
       LinearMap.GeneralLinearGroup.IsUnipotent (GeneralLinearGroup.toLin U) ∧
       ∃ (e : (Fin 1 ⊕ Σ _ : Fin 1, Fin 2) ≃ Fin 3) (S : GeneralLinearGroup (Fin 3) ℂ),
-        S.1 * U.1 * S⁻¹.1 =
+        S.val * U.val * S⁻¹.val =
           (Matrix.fromBlocks (1 : Matrix (Fin 1) (Fin 1) ℂ) 0 0
             (Matrix.blockDiagonal' fun _ : Fin 1 ↦ jordanBlock 1 2)).reindex e e := by
   intro A
@@ -1047,10 +1050,10 @@ theorem unipotent_jordanNormalForm_witness_fin_three :
     have h := hnilA.isUnit_one_add
     rwa [add_sub_cancel] at h
   let U : GeneralLinearGroup (Fin 3) ℂ := hAunit.unit
-  have hUnil : IsNilpotent (U.1 - 1) := hnilA
+  have hUnil : IsNilpotent (U.val - 1) := hnilA
   have hUunip : LinearMap.GeneralLinearGroup.IsUnipotent (GeneralLinearGroup.toLin U) :=
-    (isUnipotent_toLin_iff_isNilpotent_sub_one U).mpr hUnil
-  have hP_ex : ∃ P : GeneralLinearGroup (Fin 2) ℂ, P.1 * B * P⁻¹.1 = jordanBlock 1 2 := by
+    (LinearMap.GeneralLinearGroup.isUnipotent_toLin_iff (Fin 3) ℂ U).mpr hUnil
+  have hP_ex : ∃ P : GeneralLinearGroup (Fin 2) ℂ, P.val * B * P⁻¹.val = jordanBlock 1 2 := by
     let Pmat : Matrix (Fin 2) (Fin 2) ℂ := !![0, -1; 1, 1]
     let Qmat : Matrix (Fin 2) (Fin 2) ℂ := !![1, 1; -1, 0]
     have hPQ : Pmat * Qmat = 1 := by
@@ -1065,9 +1068,9 @@ theorem unipotent_jordanNormalForm_witness_fin_three :
       simp [Pmat, Qmat, B, Matrix.mul_apply, Fin.sum_univ_two, jordanBlock_apply] <;> ring
   obtain ⟨P, hP⟩ := hP_ex
   let Smat : Matrix (Fin 3) (Fin 3) ℂ :=
-    reidx (Matrix.fromBlocks (1 : Matrix (Fin 1) (Fin 1) ℂ) 0 0 P.1)
+    reidx (Matrix.fromBlocks (1 : Matrix (Fin 1) (Fin 1) ℂ) 0 0 P.val)
   let Tmat : Matrix (Fin 3) (Fin 3) ℂ :=
-    reidx (Matrix.fromBlocks (1 : Matrix (Fin 1) (Fin 1) ℂ) 0 0 P⁻¹.1)
+    reidx (Matrix.fromBlocks (1 : Matrix (Fin 1) (Fin 1) ℂ) 0 0 P⁻¹.val)
   have hST : Smat * Tmat = 1 := by
     dsimp only [Smat, Tmat]
     rw [← map_mul, Matrix.fromBlocks_multiply]
@@ -1081,7 +1084,7 @@ theorem unipotent_jordanNormalForm_witness_fin_three :
     (Equiv.refl (Fin 1)).sumCongr (Equiv.uniqueSigma fun _ : Fin 1 ↦ Fin 2)
   let e : (Fin 1 ⊕ Σ _ : Fin 1, Fin 2) ≃ Fin 3 := eBlk.trans finSumFinEquiv
   refine ⟨U, rfl, hUunip, e, S, ?_⟩
-  have hconj1 : S.1 * U.1 * S⁻¹.1 =
+  have hconj1 : S.val * U.val * S⁻¹.val =
       reidx (Matrix.fromBlocks (1 : Matrix (Fin 1) (Fin 1) ℂ) 0 0 (jordanBlock 1 2)) := by
     change Smat * A * Tmat = _
     dsimp only [Smat, Tmat]

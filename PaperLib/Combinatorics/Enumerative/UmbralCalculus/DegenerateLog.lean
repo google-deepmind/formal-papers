@@ -4,7 +4,8 @@ public import PaperLib.Combinatorics.Enumerative.DegenerateStirlingSecond
 public import Mathlib.RingTheory.PowerSeries.Binomial
 public import Mathlib.RingTheory.PowerSeries.Derivative
 
-import TauCeti.RingTheory.PowerSeries.SubstInv
+import TauCeti.RingTheory.PowerSeries.Binomial
+import TauCeti.RingTheory.PowerSeries.Subst.Inv
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -40,6 +41,12 @@ series of the canonical inverse degenerate Stirling numbers of the first kind
   $\frac{1}{k!} (\log_\lambda(1 + t))^k =
   \sum_{n=0}^{\infty} S_{1, \lambda}(n, k) \frac{t^n}{n!}$ for
   `Combinatorics.degenerateStirlingFirstInv`.
+
+## References
+
+* Yuankui Ma, Taekyun Kim, Hyunseok Lee, Dae San Kim, *Some identities of fully degenerate
+  Dowling and fully degenerate Bell polynomials arising from lambda-umbral calculus*,
+  arXiv:2108.11090 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -337,7 +344,8 @@ theorem subst_degExp_compDegLog_eq_binomialSeries [BinomialRing R] (lam x : R) :
     rw [derivative_subst hsub, ← mul_assoc, mul_comm (1 + X), mul_assoc,
       derivative_compDegLog lam, mul_comm]
     exact hode
-  have hb_deriv : (1 + X) * d⁄dX b = C (-x) * b := derivative_binomialSeries (-x)
+  have hb_deriv : (1 + X) * d⁄dX b = C (-x) * b := by
+    rw [one_add_X_mul_derivative_binomialSeries, smul_eq_C_mul]
   have hprod_deriv : d⁄dX (f * b) = 0 := by
     have hmul : d⁄dX (f * b) * (1 + X) = 0 := by
       calc

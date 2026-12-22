@@ -36,6 +36,12 @@ function expansions (`TruncatedExpansion`):
   `ProbabilityTheory.tendstoInDistribution_sum_iid_array_self_iff`.
 * `ProbabilityTheory.tendsto_bernoulliPoissonArray_infDivMeasure`,
   `ProbabilityTheory.not_tendsto_iid_array_infDivMeasure_of_const_rowLength`.
+
+## References
+
+* Stefano Favaro, Sandra Fortini, Stefano Peluchetti, *Large-width asymptotics for ReLU neural
+  networks with $\alpha$-Stable initializations*, arXiv:2206.08065 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

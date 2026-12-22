@@ -6,6 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Order.Frame.GeneratorPresentation
+public import PaperLib.Order.Frame.PartialFrame.Congruence
 public import PaperLib.Order.Frame.Regular
 
 /-!
@@ -43,13 +44,16 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   `Order.FreeBoundedDistrib`, `Order.FreeSupFrame`, and `Order.PresentedSupFrame`.
 - `Order.FreeSupFrame.mem_sSup_of_directedOn`: characterization of nonempty directed joins in
   `Order.Ideal D` as set-theoretic unions.
+- `Order.PreframeCongruence.exists_frame_ker_eq`: kernel realization of every preframe congruence
+  on a frame via saturated Scott-closed lower sets.
 - `Order.PresentedSupFrame.equivGenPresentedFrame`: order isomorphism between
   `Order.PresentedSupFrame S R` and `Order.GenPresentedFrame S (supPresentationRel R)`.
 - `Order.PresentedSupFrame.preframeClosure_eq_frameClosure`: Johnstone–Vickers preframe coverage
   theorem identifying preframe congruence closure with frame congruence closure under
   generator-join stability.
-- `Order.PresentedSupFrame.liftPreframe_of`, `Order.PresentedSupFrame.liftPreframe_unique`:
-  universal preframe extension out of `Order.PresentedSupFrame S R`.
+- `Order.FreeSupFrame.preframeMorphism_ext`, `Order.PresentedSupFrame.liftPreframe_of`,
+  `Order.PresentedSupFrame.liftPreframe_unique`: generator extensionality and universal preframe
+  extension out of `Order.PresentedSupFrame S R`.
 
 ## References
 
@@ -733,7 +737,179 @@ def ker {M : Type v} [CompleteLattice M] (f : PreframeMorphism L M) : PreframeCo
 @[simp] lemma mem_ker {M : Type v} [CompleteLattice M] {f : PreframeMorphism L M} {a b : L} :
     (a, b) ∈ ker f ↔ f a = f b := Iff.rfl
 
+private structure SatScottLower (θ : PreframeCongruence L) : Type u where
+  toLowerSet : LowerSet L
+  scottClosed' : ∀ {D : Set L}, D.Nonempty → DirectedOn (· ≤ ·) D →
+    D ⊆ (toLowerSet : Set L) → sSup D ∈ toLowerSet
+  saturated' : ∀ {a b : L}, (a, b) ∈ θ → a ∈ toLowerSet → b ∈ toLowerSet
+
+private lemma SatScottLower.ext {θ : PreframeCongruence L} {U V : SatScottLower θ}
+    (h : (U.toLowerSet : Set L) = V.toLowerSet) : U = V := by
+  cases U; cases V; congr 1; exact SetLike.coe_injective h
+
+private instance instPartialOrderSatScottLower (θ : PreframeCongruence L) :
+    PartialOrder (SatScottLower θ) :=
+  PartialOrder.lift (fun I : SatScottLower θ ↦ I.toLowerSet)
+    fun _ _ h ↦ SatScottLower.ext (congrArg SetLike.coe h)
+
+private noncomputable instance instCompleteLatticeSatScottLower (θ : PreframeCongruence L) :
+    CompleteLattice (SatScottLower θ) :=
+  let _ : InfSet (SatScottLower θ) :=
+    ⟨fun 𝒮 ↦
+      { toLowerSet := sInf (SatScottLower.toLowerSet '' 𝒮)
+        scottClosed' := fun {D} hne hdir hD ↦ by
+          rw [LowerSet.mem_sInf_iff]
+          rintro _ ⟨I, hI, rfl⟩
+          exact I.scottClosed' hne hdir fun d hd ↦
+            (LowerSet.mem_sInf_iff.mp (hD hd)) I.toLowerSet ⟨I, hI, rfl⟩
+        saturated' := fun {a b} hab ha ↦ by
+          rw [LowerSet.mem_sInf_iff] at ha ⊢
+          rintro _ ⟨I, hI, rfl⟩
+          exact I.saturated' hab (ha I.toLowerSet ⟨I, hI, rfl⟩) }⟩
+  completeLatticeOfInf (SatScottLower θ) fun 𝒮 ↦
+    ⟨fun I hI x hx ↦ (LowerSet.mem_sInf_iff.mp hx) I.toLowerSet ⟨I, hI, rfl⟩,
+     fun J hJ x hx ↦ LowerSet.mem_sInf_iff.mpr fun _ ⟨I, hI, hEq⟩ ↦ hEq ▸ hJ hI hx⟩
+
+private lemma SatScottLower.mem_inf_iff {θ : PreframeCongruence L}
+    {U V : SatScottLower θ} {x : L} :
+    x ∈ (U ⊓ V).toLowerSet ↔ x ∈ U.toLowerSet ∧ x ∈ V.toLowerSet := by
+  change x ∈ (sInf {U, V} : SatScottLower θ).toLowerSet ↔ _
+  change x ∈ (sInf (SatScottLower.toLowerSet '' {U, V}) : LowerSet L) ↔ _
+  rw [LowerSet.mem_sInf_iff]
+  exact ⟨fun h ↦ ⟨h U.toLowerSet ⟨U, Or.inl rfl, rfl⟩, h V.toLowerSet ⟨V, Or.inr rfl, rfl⟩⟩,
+    fun ⟨hU, hV⟩ _ ⟨W, hW, hEq⟩ ↦ hEq ▸ hW.elim (· ▸ hU) (· ▸ hV)⟩
+
+/-- Every preframe congruence `θ` on a frame `L` is the kernel of a preframe morphism from `L`
+into a frame `M` in the same universe `Type u`. -/
+theorem exists_frame_ker_eq {L : Type u} [Order.Frame L] (θ : PreframeCongruence L) :
+    ∃ (M : Type u) (_ : Order.Frame M) (q : PreframeMorphism L M), ker q = θ := by
+  let _ : Order.Frame (SatScottLower θ) := Order.Frame.ofMinimalAxioms
+    { inf_sSup_le_iSup_inf := fun U 𝒮 ↦ by
+        let M := ⨆ W ∈ 𝒮, U ⊓ W
+        let res : SatScottLower θ :=
+          { toLowerSet :=
+              ⟨{q : L | ∀ u ∈ U.toLowerSet, u ⊓ q ∈ M.toLowerSet},
+               fun _ _ hq'q hq u hu ↦ M.toLowerSet.lower (inf_le_inf_left u hq'q) (hq u hu)⟩
+            scottClosed' := fun {D} hne hdir hD u hu ↦ by
+              rw [inf_sSup_eq, ← sSup_image]
+              exact M.scottClosed' (hne.image _)
+                (hdir.mono_comp fun _ _ h ↦ inf_le_inf_left u h)
+                (by rintro _ ⟨d, hd, rfl⟩; exact hD hd u hu)
+            saturated' := fun {a b} hab ha u hu ↦
+              M.saturated' (θ.inf_mem (θ.refl u) hab) (ha u hu) }
+        have hres : sSup 𝒮 ≤ res := sSup_le fun W hW w hw u hu ↦
+          (le_biSup (fun X : SatScottLower θ ↦ U ⊓ X) hW)
+            (SatScottLower.mem_inf_iff.mpr
+              ⟨U.toLowerSet.lower inf_le_left hu, W.toLowerSet.lower inf_le_right hw⟩)
+        intro x hx
+        obtain ⟨hxU, hxS⟩ := SatScottLower.mem_inf_iff.mp hx
+        exact (by simpa only [inf_idem] using hres hxS x hxU : x ∈ M.toLowerSet) }
+  let sat : L → SatScottLower θ := fun x ↦
+    { toLowerSet :=
+        ⟨{y : L | (y, y ⊓ x) ∈ θ},
+         fun {a b} hab ha ↦ by
+           have h := θ.inf_mem (θ.refl b) ha
+           have h1 : b ⊓ a = b := inf_eq_left.mpr hab
+           have h2 : b ⊓ (a ⊓ x) = b ⊓ x := by rw [← inf_assoc, h1]
+           rwa [h1, h2] at h⟩
+      scottClosed' := fun {D} hne hdir hD ↦ by
+        let A : Set (L × L) := (fun d ↦ (d, d ⊓ x)) '' D
+        have hA : A ⊆ θ := by rintro _ ⟨d, hd, rfl⟩; exact hD hd
+        have hfst : Prod.fst '' A = D := by ext z; simp [A]
+        have hsnd : Prod.snd '' A = (· ⊓ x) '' D := by ext z; simp [A]
+        have hm := θ.directed_sSup_mem hA (hfst ▸ hne) (hfst ▸ hdir)
+          (hsnd ▸ hne.image _) (hsnd ▸ hdir.mono_comp fun _ _ h ↦ inf_le_inf_right x h)
+        rw [hfst, hsnd] at hm
+        have hzx : sSup ((· ⊓ x) '' D) ≤ x := sSup_le fun _ ⟨_, _, hEq⟩ ↦ hEq ▸ inf_le_right
+        have hinf := θ.inf_mem hm (θ.refl x)
+        rw [inf_eq_left.mpr hzx] at hinf
+        exact θ.trans hm (θ.symm hinf)
+      saturated' := fun {a b} hab ha ↦
+        θ.trans (θ.symm hab) (θ.trans ha (θ.inf_mem hab (θ.refl x))) }
+  have hsat_mono : Monotone sat := fun x₁ x₂ hx y hy ↦ by
+    have hinf := θ.inf_mem (θ.symm hy) (θ.refl x₂)
+    rw [inf_assoc, inf_eq_left.mpr hx] at hinf
+    exact θ.trans hy hinf
+  let q : PreframeMorphism L (SatScottLower θ) :=
+    { toFun := sat
+      map_inf' := fun x₁ x₂ ↦ le_antisymm
+        (le_inf (hsat_mono inf_le_left) (hsat_mono inf_le_right))
+        (fun y hy ↦ by
+          obtain ⟨h₁, h₂⟩ := SatScottLower.mem_inf_iff.mp hy
+          have h := θ.inf_mem h₁ h₂
+          change (y, y ⊓ (x₁ ⊓ x₂)) ∈ θ
+          have heq : (y ⊓ x₁) ⊓ (y ⊓ x₂) = (y ⊓ y) ⊓ (x₁ ⊓ x₂) := by ac_rfl
+          rwa [heq, inf_idem] at h)
+      map_top' := eq_top_iff.mpr fun y _ ↦ by
+        change (y, y ⊓ ⊤) ∈ θ; rw [inf_top_eq]; exact θ.refl y
+      map_directed_sSup' := fun {D} hne hdir ↦ by
+        refine le_antisymm ?_ (sSup_le fun _ ⟨d, hd, hEq⟩ ↦ hEq ▸ hsat_mono (le_sSup hd))
+        let u := sSup (sat '' D)
+        have hDu : D ⊆ (u.toLowerSet : Set L) := fun d hd ↦
+          (le_sSup ⟨d, hd, rfl⟩ : sat d ≤ u)
+            (by change (d, d ⊓ d) ∈ θ; rw [inf_idem]; exact θ.refl d)
+        have hsu : sSup D ∈ u.toLowerSet := u.scottClosed' hne hdir hDu
+        intro y hy
+        exact u.saturated' (θ.symm hy) (u.toLowerSet.lower inf_le_right hsu) }
+  refine ⟨SatScottLower θ, inferInstance, q,
+    PreframeCongruence.ext fun a b ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩⟩
+  · have ha : a ∈ (q a).toLowerSet := by change (a, a ⊓ a) ∈ θ; rw [inf_idem]; exact θ.refl a
+    have hb : b ∈ (q b).toLowerSet := by change (b, b ⊓ b) ∈ θ; rw [inf_idem]; exact θ.refl b
+    rw [h] at ha
+    rw [← h] at hb
+    exact θ.trans ha (by rw [inf_comm]; exact θ.symm hb)
+  · refine le_antisymm ?_ ?_
+    · intro y hy; exact θ.trans hy (θ.inf_mem (θ.refl y) h)
+    · intro y hy; exact θ.trans hy (θ.inf_mem (θ.refl y) (θ.symm h))
+
 end PreframeCongruence
+
+namespace FreeSupFrame
+
+/-- Two preframe morphisms out of `Order.FreeSupFrame S` that agree on all generators
+`FreeSupFrame.of s` are equal. -/
+theorem preframeMorphism_ext {S : Type u} [SemilatticeSup S] [OrderBot S]
+    {M : Type v} [Order.Frame M] {h₁ h₂ : PreframeMorphism (FreeSupFrame S) M}
+    (hh : ∀ s, h₁ (of s) = h₂ (of s)) : h₁ = h₂ := by
+  have hprinc : ∀ d : FreeBoundedDistrib S,
+      h₁ (Order.Ideal.principal d) = h₂ (Order.Ideal.principal d) := by
+    intro d
+    induction d using FreeBoundedDistrib.ind with
+    | h K =>
+      rw [principal_mkFinset_eq_finset_inf, map_finset_inf, map_finset_inf]
+      exact Finset.inf_congr rfl fun s _ ↦ hh s
+  ext I
+  let D : Set (FreeSupFrame S) :=
+    (Order.Ideal.principal : FreeBoundedDistrib S → FreeSupFrame S) ''
+      (I : Set (FreeBoundedDistrib S))
+  have hD_ne : D.Nonempty := nonempty_principal_image I
+  have hD_dir : DirectedOn (· ≤ ·) D := directedOn_principal_image I
+  have hI_sup : sSup D = I := sSup_principal_image I
+  calc h₁ I = h₁ (sSup D) := by rw [hI_sup]
+    _ = sSup (h₁ '' D) := h₁.map_directed_sSup hD_ne hD_dir
+    _ = sSup (h₂ '' D) := by
+      congr 1; ext m; simp only [Set.mem_image, D]
+      exact ⟨by rintro ⟨_, ⟨d, hd, rfl⟩, rfl⟩; exact ⟨_, ⟨d, hd, rfl⟩, (hprinc d).symm⟩,
+        by rintro ⟨_, ⟨d, hd, rfl⟩, rfl⟩; exact ⟨_, ⟨d, hd, rfl⟩, hprinc d⟩⟩
+    _ = h₂ (sSup D) := (h₂.map_directed_sSup hD_ne hD_dir).symm
+    _ = h₂ I := by rw [hI_sup]
+
+end FreeSupFrame
+
+/-- Binary join distributes on the right over nonempty suprema in a complete lattice. -/
+theorem sSup_sup_of_nonempty {M : Type*} [CompleteLattice M] {B : Set M}
+    (hB : B.Nonempty) (c : M) : sSup B ⊔ c = sSup ((· ⊔ c) '' B) := by
+  obtain ⟨b₀, hb₀⟩ := hB
+  refine le_antisymm (sup_le (sSup_le fun b hb ↦ le_sup_left.trans (le_sSup ⟨b, hb, rfl⟩))
+    (le_sup_right.trans (le_sSup ⟨b₀, hb₀, rfl⟩))) (sSup_le ?_)
+  rintro _ ⟨b, hb, rfl⟩
+  exact sup_le_sup_right (le_sSup hb) c
+
+/-- Binary join distributes on the left over nonempty suprema in a complete lattice. -/
+theorem sup_sSup_of_nonempty {M : Type*} [CompleteLattice M] (a : M) {B : Set M}
+    (hB : B.Nonempty) : a ⊔ sSup B = sSup ((a ⊔ ·) '' B) := by
+  rw [sup_comm, sSup_sup_of_nonempty hB a]
+  congr 1; ext x; simp only [Set.mem_image, sup_comm]
 
 /-! ### Presented join-semilattice frames and the preframe coverage theorem -/
 
@@ -988,14 +1164,6 @@ noncomputable def equivGenPresentedFrame (R : Set (FreeSupFrame S × FreeSupFram
         _ ≤ g (f b) := OrderHomClass.mono g hab
         _ = b := DFunLike.congr_fun hgf b,
        fun hab ↦ OrderHomClass.mono f hab⟩ }
-
-private lemma sSup_sup_of_nonempty {M : Type*} [CompleteLattice M] {B : Set M}
-    (hB : B.Nonempty) (c : M) : sSup B ⊔ c = sSup ((· ⊔ c) '' B) := by
-  obtain ⟨b₀, hb₀⟩ := hB
-  refine le_antisymm (sup_le (sSup_le fun b hb ↦ le_sup_left.trans (le_sSup ⟨b, hb, rfl⟩))
-    (le_sup_right.trans (le_sSup ⟨b₀, hb₀, rfl⟩))) (sSup_le ?_)
-  rintro _ ⟨b, hb, rfl⟩
-  exact sup_le_sup_right (le_sSup hb) c
 
 private lemma fst_image_prodMap {α β : Type*} (f g : α → β) (A : Set (α × α)) :
     Prod.fst '' (Prod.map f g '' A) = f '' (Prod.fst '' A) := by
@@ -1292,44 +1460,12 @@ theorem liftPreframe_unique (R : Set (FreeSupFrame S × FreeSupFrame S))
     (hf_rel : ∀ p ∈ R, liftFreePreframe f₀ hf₀ p.1 = liftFreePreframe f₀ hf₀ p.2)
     (h : PreframeMorphism (PresentedSupFrame S R) M) (hh : ∀ s, h (of R s) = f₀ s) :
     h = liftPreframe R hstable f₀ hf₀ hf_rel := by
-  let k : PreframeMorphism (FreeSupFrame S) M := h.comp (mkHom R).toPreframeMorphism
-  -- Step 1: Agreement on principal ideals via finite meets of generators.
-  have hk_princ : ∀ d : FreeBoundedDistrib S,
-      k (Order.Ideal.principal d) = FreeBoundedDistrib.liftInf f₀ hf₀ d := by
-    intro d
-    induction d using FreeBoundedDistrib.ind with
-    | h K =>
-      rw [FreeSupFrame.principal_mkFinset_eq_finset_inf]
-      change h (mkHom R (K.inf FreeSupFrame.of)) = K.inf f₀
-      rw [map_finset_inf, map_finset_inf]
-      exact Finset.inf_congr rfl fun s _ ↦ hh s
-  -- Step 2: Extension to arbitrary ideals via nonempty directed joins of principal ideals.
-  have hk_eq : ∀ I : FreeSupFrame S, k I = liftFreePreframe f₀ hf₀ I := by
-    intro I
-    let D : Set (FreeSupFrame S) :=
-      (Order.Ideal.principal : FreeBoundedDistrib S → FreeSupFrame S) ''
-        (I : Set (FreeBoundedDistrib S))
-    have hD_ne : D.Nonempty := FreeSupFrame.nonempty_principal_image I
-    have hD_dir : DirectedOn (· ≤ ·) D := FreeSupFrame.directedOn_principal_image I
-    have hI_sup : sSup D = I := FreeSupFrame.sSup_principal_image I
-    calc k I = k (sSup D) := by rw [hI_sup]
-      _ = sSup (k '' D) := k.map_directed_sSup hD_ne hD_dir
-      _ = sSup ((liftFreePreframe f₀ hf₀) '' D) := by
-        congr 1; ext m; simp only [Set.mem_image, D]
-        constructor
-        · rintro ⟨_, ⟨d, hd, rfl⟩, rfl⟩
-          exact ⟨Order.Ideal.principal d, ⟨d, hd, rfl⟩,
-            by rw [hk_princ, liftFreePreframe_principal]⟩
-        · rintro ⟨_, ⟨d, hd, rfl⟩, rfl⟩
-          exact ⟨Order.Ideal.principal d, ⟨d, hd, rfl⟩,
-            by rw [hk_princ, liftFreePreframe_principal]⟩
-      _ = liftFreePreframe f₀ hf₀ (sSup D) :=
-        ((liftFreePreframe f₀ hf₀).map_directed_sSup hD_ne hD_dir).symm
-      _ = liftFreePreframe f₀ hf₀ I := by rw [hI_sup]
-  -- Step 3: Surjectivity of `mkHom R` transfers agreement to `PresentedSupFrame S R`.
+  have hk_eq := FreeSupFrame.preframeMorphism_ext
+    (h₁ := h.comp (mkHom R).toPreframeMorphism) (h₂ := liftFreePreframe f₀ hf₀)
+    fun s ↦ (hh s).trans (liftFreePreframe_of f₀ hf₀ s).symm
   ext q
   obtain ⟨x, rfl⟩ := mkHom_surjective R q
-  exact hk_eq x
+  exact DFunLike.congr_fun hk_eq x
 
 end PresentedSupFrame
 

@@ -13,7 +13,10 @@ import TauCeti.Combinatorics.Young.HookLength.Basic
 import TauCeti.Combinatorics.Young.HookLength.Erase
 import TauCeti.Combinatorics.Young.HookLength.Formula
 import TauCeti.Combinatorics.Young.Partitions
-import TauCeti.Combinatorics.Young.StandardTableau.Corner
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Basic
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Fun
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Path
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Skew
 import TauCeti.Combinatorics.Young.StandardTableau.Reading
 import TauCeti.GroupTheory.Perm.Partition
 import TauCeti.RepresentationTheory.Symmetric.Specht.MurnaghanNakayama
@@ -313,7 +316,7 @@ theorem abs_spechtChar_le_rimHookWeight {n : ℕ} (μ : n.Partition) (σ : Equiv
   rw [TauCeti.spechtChar_eq_value]
   apply abs_spechtCharValue_le_rimHookWeight rs μ
   rw [TauCeti.parts_partitionEquivConjClasses_symm_mk, Equiv.Perm.parts_partition, Fintype.card_fin]
-  have hsum : rs.sum = σ.support.card := by
+  have hsum : rs.sum = σ.supportFinset.card := by
     have := congrArg Multiset.sum hrs
     simpa [Equiv.Perm.sum_cycleType] using this
   rw [hrs, hsum]
@@ -324,61 +327,63 @@ theorem abs_spechtChar_le_rimHookWeight {n : ℕ} (μ : n.Partition) (σ : Equiv
 private noncomputable def skewSYTCornerToFun {D E : YoungDiagram} (hle : E ≤ D)
     (hlt : E.card < D.card) (T : TauCeti.SkewStandardYoungTableau E D) :
     Σ c : {c : ℕ × ℕ // D.IsCorner c ∧ c ∉ E},
-      TauCeti.SkewStandardYoungTableau E (D.erase c.1) := by
+      TauCeti.SkewStandardYoungTableau E (D.erase c.val) := by
   have hdiff_pos : 0 < D.card - E.card := by omega
   let lastIdx : Fin (D.card - E.card) := ⟨D.card - E.card - 1, by omega⟩
   let cSub := T.labeling.symm lastIdx
-  have hc_mem : cSub.1 ∈ D ∧ cSub.1 ∉ E := Finset.mem_sdiff.mp cSub.2
+  have hc_mem : cSub.val ∈ D ∧ cSub.val ∉ E := Finset.mem_sdiff.mp cSub.property
   have hc_val : (T cSub).val = D.card - E.card - 1 := by
     have := T.labeling.apply_symm_apply lastIdx
     exact congrArg Fin.val this
-  have hc_corner : D.IsCorner cSub.1 := by
+  have hc_corner : D.IsCorner cSub.val := by
     rw [isCorner_def]
     refine ⟨hc_mem.1, fun hright => ?_, fun hbelow => ?_⟩
-    · have hr_notE : (cSub.1.1, cSub.1.2 + 1) ∉ E := fun h =>
+    · have hr_notE : (cSub.val.1, cSub.val.2 + 1) ∉ E := fun h =>
         hc_mem.2 (E.up_left_mem le_rfl (Nat.le_succ _) h)
       have hlt_val := T.row_strict cSub ⟨_, Finset.mem_sdiff.mpr ⟨hright, hr_notE⟩⟩
         rfl (Nat.lt_succ_self _)
-      have := (T ⟨(cSub.1.1, cSub.1.2 + 1), Finset.mem_sdiff.mpr ⟨hright, hr_notE⟩⟩).isLt
+      have := (T ⟨(cSub.val.1, cSub.val.2 + 1), Finset.mem_sdiff.mpr ⟨hright, hr_notE⟩⟩).isLt
       omega
-    · have hb_notE : (cSub.1.1 + 1, cSub.1.2) ∉ E := fun h =>
+    · have hb_notE : (cSub.val.1 + 1, cSub.val.2) ∉ E := fun h =>
         hc_mem.2 (E.up_left_mem (Nat.le_succ _) le_rfl h)
       have hlt_val := T.col_strict cSub ⟨_, Finset.mem_sdiff.mpr ⟨hbelow, hb_notE⟩⟩
         rfl (Nat.lt_succ_self _)
-      have := (T ⟨(cSub.1.1 + 1, cSub.1.2), Finset.mem_sdiff.mpr ⟨hbelow, hb_notE⟩⟩).isLt
+      have := (T ⟨(cSub.val.1 + 1, cSub.val.2), Finset.mem_sdiff.mpr ⟨hbelow, hb_notE⟩⟩).isLt
       omega
-  have hE_le : E ≤ D.erase cSub.1 := by
+  have hE_le : E ≤ D.erase cSub.val := by
     intro x hx
     rw [hc_corner.mem_erase_iff]
     exact ⟨hle hx, fun heq => hc_mem.2 (heq ▸ hx)⟩
-  have hcard_er : (D.erase cSub.1).card - E.card = D.card - E.card - 1 := by
+  have hcard_er : (D.erase cSub.val).card - E.card = D.card - E.card - 1 := by
     have := hc_corner.card_erase; omega
-  let f : ↥((D.erase cSub.1).cells \ E.cells) → Fin ((D.erase cSub.1).card - E.card) := fun x =>
-    let hxD : x.1 ∈ D.cells \ E.cells := by
-      have hx := Finset.mem_sdiff.mp x.2
+  let f : ↥((D.erase cSub.val).cells \ E.cells) → Fin ((D.erase cSub.val).card - E.card) := fun x =>
+    let hxD : x.val ∈ D.cells \ E.cells := by
+      have hx := Finset.mem_sdiff.mp x.property
       exact Finset.mem_sdiff.mpr ⟨mem_of_mem_erase hx.1, hx.2⟩
-    ⟨(T ⟨x.1, hxD⟩).val, by
-      have hlt_tot := (T ⟨x.1, hxD⟩).isLt
-      have hne : (⟨x.1, hxD⟩ : ↥(D.cells \ E.cells)) ≠ cSub := by
+    ⟨(T ⟨x.val, hxD⟩).val, by
+      have hlt_tot := (T ⟨x.val, hxD⟩).isLt
+      have hne : (⟨x.val, hxD⟩ : ↥(D.cells \ E.cells)) ≠ cSub := by
         intro heq
-        have hx1 := (hc_corner.mem_erase_iff.mp (Finset.mem_sdiff.mp x.2).1).2
+        have hx1 := (hc_corner.mem_erase_iff.mp (Finset.mem_sdiff.mp x.property).1).2
         exact hx1 (congrArg Subtype.val heq)
-      have hval_ne : (T ⟨x.1, hxD⟩).val ≠ D.card - E.card - 1 := fun h =>
+      have hval_ne : (T ⟨x.val, hxD⟩).val ≠ D.card - E.card - 1 := fun h =>
         hne (T.labeling.injective (Fin.ext (h.trans hc_val.symm)))
       omega⟩
   have hf_bij : Function.Bijective f := by
     refine (Fintype.bijective_iff_injective_and_card f).mpr ⟨fun x y hxy => ?_, ?_⟩
     · have hv0 : (f x).val = (f y).val := congrArg Fin.val hxy
-      have hv : (T ⟨x.1, Finset.mem_sdiff.mpr
-          ⟨mem_of_mem_erase (Finset.mem_sdiff.mp x.2).1, (Finset.mem_sdiff.mp x.2).2⟩⟩).val =
-          (T ⟨y.1, Finset.mem_sdiff.mpr
-            ⟨mem_of_mem_erase (Finset.mem_sdiff.mp y.2).1, (Finset.mem_sdiff.mp y.2).2⟩⟩).val :=
+      have hv : (T ⟨x.val, Finset.mem_sdiff.mpr
+          ⟨mem_of_mem_erase (Finset.mem_sdiff.mp x.property).1,
+            (Finset.mem_sdiff.mp x.property).2⟩⟩).val =
+          (T ⟨y.val, Finset.mem_sdiff.mpr
+            ⟨mem_of_mem_erase (Finset.mem_sdiff.mp y.property).1,
+              (Finset.mem_sdiff.mp y.property).2⟩⟩).val :=
         hv0
       have heq := T.labeling.injective (Fin.ext hv)
-      exact Subtype.ext (congrArg (fun z : ↥(D.cells \ E.cells) => z.1) heq)
+      exact Subtype.ext (congrArg (fun z : ↥(D.cells \ E.cells) => z.val) heq)
     · rw [Fintype.card_coe, Fintype.card_fin,
-        Finset.card_sdiff_of_subset (show E.cells ⊆ (D.erase cSub.1).cells from hE_le)]
-  exact ⟨⟨cSub.1, hc_corner, hc_mem.2⟩,
+        Finset.card_sdiff_of_subset (show E.cells ⊆ (D.erase cSub.val).cells from hE_le)]
+  exact ⟨⟨cSub.val, hc_corner, hc_mem.2⟩,
     { le := hE_le
       labeling := Equiv.ofBijective f hf_bij
       row_strict' := fun a b hr hc => by
@@ -390,21 +395,22 @@ private noncomputable def skewSYTCornerToFun {D E : YoungDiagram} (hle : E ≤ D
 
 private theorem skewSYTCornerToFun_fst_val {D E : YoungDiagram} (hle : E ≤ D)
     (hlt : E.card < D.card) (T : TauCeti.SkewStandardYoungTableau E D) :
-    (skewSYTCornerToFun hle hlt T).1.1 =
-      (T.labeling.symm ⟨D.card - E.card - 1, by omega⟩).1 := rfl
+    (skewSYTCornerToFun hle hlt T).1.val =
+      (T.labeling.symm ⟨D.card - E.card - 1, by omega⟩).val := rfl
 
 private theorem skewSYTCornerToFun_snd_val {D E : YoungDiagram} (hle : E ≤ D)
     (hlt : E.card < D.card) (T : TauCeti.SkewStandardYoungTableau E D)
-    (x : ↥((D.erase (skewSYTCornerToFun hle hlt T).1.1).cells \ E.cells)) :
+    (x : ↥((D.erase (skewSYTCornerToFun hle hlt T).1.val).cells \ E.cells)) :
     ((skewSYTCornerToFun hle hlt T).2 x).val =
-      (T ⟨x.1, Finset.mem_sdiff.mpr
-        ⟨mem_of_mem_erase (Finset.mem_sdiff.mp x.2).1, (Finset.mem_sdiff.mp x.2).2⟩⟩).val := rfl
+      (T ⟨x.val, Finset.mem_sdiff.mpr
+        ⟨mem_of_mem_erase (Finset.mem_sdiff.mp x.property).1,
+          (Finset.mem_sdiff.mp x.property).2⟩⟩).val := rfl
 
 /-- Inverse map of `skewSYTCornerEquiv`: place the maximum label at corner `c`. -/
 private noncomputable def skewSYTCornerInvFun {D E : YoungDiagram} (hle : E ≤ D)
     (hlt : E.card < D.card)
     (p : Σ c : {c : ℕ × ℕ // D.IsCorner c ∧ c ∉ E},
-      TauCeti.SkewStandardYoungTableau E (D.erase c.1)) :
+      TauCeti.SkewStandardYoungTableau E (D.erase c.val)) :
     TauCeti.SkewStandardYoungTableau E D := by
   classical
   rcases p with ⟨⟨c, hc, hcE⟩, U⟩
@@ -414,18 +420,18 @@ private noncomputable def skewSYTCornerInvFun {D E : YoungDiagram} (hle : E ≤ 
       Finset.card_le_card (show E.cells ⊆ (D.erase c).cells from U.le)
     omega
   let g : ↥(D.cells \ E.cells) → Fin (D.card - E.card) := fun x =>
-    if hx : x.1 = c then ⟨D.card - E.card - 1, by omega⟩
+    if hx : x.val = c then ⟨D.card - E.card - 1, by omega⟩
     else
-      have hx' : x.1 ∈ (D.erase c).cells \ E.cells := by
-        have hxDE := Finset.mem_sdiff.mp x.2
+      have hx' : x.val ∈ (D.erase c).cells \ E.cells := by
+        have hxDE := Finset.mem_sdiff.mp x.property
         exact Finset.mem_sdiff.mpr ⟨hc.mem_erase_iff.mpr ⟨hxDE.1, hx⟩, hxDE.2⟩
-      ⟨(U ⟨x.1, hx'⟩).val, by
-        have hltU : (U ⟨x.1, hx'⟩).val < (D.erase c).card - E.card := (U ⟨x.1, hx'⟩).isLt
+      ⟨(U ⟨x.val, hx'⟩).val, by
+        have hltU : (U ⟨x.val, hx'⟩).val < (D.erase c).card - E.card := (U ⟨x.val, hx'⟩).isLt
         omega⟩
   have hg_bij : Function.Bijective g := by
     refine (Fintype.bijective_iff_injective_and_card g).mpr ⟨fun x y hxy => ?_, ?_⟩
     · have hv := congrArg Fin.val hxy
-      by_cases hx : x.1 = c <;> by_cases hy : y.1 = c
+      by_cases hx : x.val = c <;> by_cases hy : y.val = c
       · exact Subtype.ext (hx.trans hy.symm)
       · have hgx : (g x).val = D.card - E.card - 1 := by simp [g, hx]
         have hgy : (g y).val < (D.erase c).card - E.card := by
@@ -435,14 +441,14 @@ private noncomputable def skewSYTCornerInvFun {D E : YoungDiagram} (hle : E ≤ 
         have hgx : (g x).val < (D.erase c).card - E.card := by
           simp only [g, dite_eq_right hx]; exact (U _).isLt
         omega
-      · have hgx : (g x).val = (U ⟨x.1, Finset.mem_sdiff.mpr
-            ⟨hc.mem_erase_iff.mpr ⟨(Finset.mem_sdiff.mp x.2).1, hx⟩,
-             (Finset.mem_sdiff.mp x.2).2⟩⟩).val := by simp [g, hx]
-        have hgy : (g y).val = (U ⟨y.1, Finset.mem_sdiff.mpr
-            ⟨hc.mem_erase_iff.mpr ⟨(Finset.mem_sdiff.mp y.2).1, hy⟩,
-             (Finset.mem_sdiff.mp y.2).2⟩⟩).val := by simp [g, hy]
+      · have hgx : (g x).val = (U ⟨x.val, Finset.mem_sdiff.mpr
+            ⟨hc.mem_erase_iff.mpr ⟨(Finset.mem_sdiff.mp x.property).1, hx⟩,
+             (Finset.mem_sdiff.mp x.property).2⟩⟩).val := by simp [g, hx]
+        have hgy : (g y).val = (U ⟨y.val, Finset.mem_sdiff.mpr
+            ⟨hc.mem_erase_iff.mpr ⟨(Finset.mem_sdiff.mp y.property).1, hy⟩,
+             (Finset.mem_sdiff.mp y.property).2⟩⟩).val := by simp [g, hy]
         have heq := U.labeling.injective (Fin.ext (hgx.symm.trans (hv.trans hgy)))
-        exact Subtype.ext (congrArg (fun z : ↥((D.erase c).cells \ E.cells) => z.1) heq)
+        exact Subtype.ext (congrArg (fun z : ↥((D.erase c).cells \ E.cells) => z.val) heq)
     · rw [Fintype.card_coe, Fintype.card_fin,
         Finset.card_sdiff_of_subset (show E.cells ⊆ D.cells from hle)]
   exact
@@ -450,15 +456,15 @@ private noncomputable def skewSYTCornerInvFun {D E : YoungDiagram} (hle : E ≤ 
       labeling := Equiv.ofBijective g hg_bij
       row_strict' := fun a b hr hc_lt => by
         change (g a).val < (g b).val
-        by_cases ha : a.1 = c
+        by_cases ha : a.val = c
         · exfalso
-          have hbD := (Finset.mem_sdiff.mp b.2).1
-          have h1 : c.1 ≤ b.1.1 := by rw [← ha, hr]
-          have h2 : c.2 + 1 ≤ b.1.2 := by
-            have : a.1.2 = c.2 := congrArg Prod.snd ha
+          have hbD := (Finset.mem_sdiff.mp b.property).1
+          have h1 : c.1 ≤ b.val.1 := by rw [← ha, hr]
+          have h2 : c.2 + 1 ≤ b.val.2 := by
+            have : a.val.2 = c.2 := congrArg Prod.snd ha
             omega
           exact hc.right_notMem (D.up_left_mem h1 h2 hbD)
-        · by_cases hb : b.1 = c
+        · by_cases hb : b.val = c
           · have hga : (g a).val < (D.erase c).card - E.card := by
               simp only [g, dite_eq_right ha]; exact (U _).isLt
             have hgb : (g b).val = D.card - E.card - 1 := by simp [g, hb]
@@ -467,15 +473,15 @@ private noncomputable def skewSYTCornerInvFun {D E : YoungDiagram} (hle : E ≤ 
             exact U.row_strict _ _ hr hc_lt
       col_strict' := fun a b hc_eq hr_lt => by
         change (g a).val < (g b).val
-        by_cases ha : a.1 = c
+        by_cases ha : a.val = c
         · exfalso
-          have hbD := (Finset.mem_sdiff.mp b.2).1
-          have h1 : c.1 + 1 ≤ b.1.1 := by
-            have : a.1.1 = c.1 := congrArg Prod.fst ha
+          have hbD := (Finset.mem_sdiff.mp b.property).1
+          have h1 : c.1 + 1 ≤ b.val.1 := by
+            have : a.val.1 = c.1 := congrArg Prod.fst ha
             omega
-          have h2 : c.2 ≤ b.1.2 := by rw [← ha, hc_eq]
+          have h2 : c.2 ≤ b.val.2 := by rw [← ha, hc_eq]
           exact hc.below_notMem (D.up_left_mem h1 h2 hbD)
-        · by_cases hb : b.1 = c
+        · by_cases hb : b.val = c
           · have hga : (g a).val < (D.erase c).card - E.card := by
               simp only [g, dite_eq_right ha]; exact (U _).isLt
             have hgb : (g b).val = D.card - E.card - 1 := by simp [g, hb]
@@ -485,23 +491,23 @@ private noncomputable def skewSYTCornerInvFun {D E : YoungDiagram} (hle : E ≤ 
 
 private theorem skewSYTCornerInvFun_val_of_eq {D E : YoungDiagram} (hle : E ≤ D)
     (hlt : E.card < D.card) (c : {c : ℕ × ℕ // D.IsCorner c ∧ c ∉ E})
-    (U : TauCeti.SkewStandardYoungTableau E (D.erase c.1))
-    (x : ↥(D.cells \ E.cells)) (hx : x.1 = c.1) :
+    (U : TauCeti.SkewStandardYoungTableau E (D.erase c.val))
+    (x : ↥(D.cells \ E.cells)) (hx : x.val = c.val) :
     (skewSYTCornerInvFun hle hlt ⟨c, U⟩ x).val = D.card - E.card - 1 := by
   rcases c with ⟨c, hc, hcE⟩
-  change (if hx' : x.1 = c then _ else _ : Fin (D.card - E.card)).val = _
+  change (if hx' : x.val = c then _ else _ : Fin (D.card - E.card)).val = _
   rw [dite_eq_left hx]
 
 private theorem skewSYTCornerInvFun_val_of_ne {D E : YoungDiagram} (hle : E ≤ D)
     (hlt : E.card < D.card) (c : {c : ℕ × ℕ // D.IsCorner c ∧ c ∉ E})
-    (U : TauCeti.SkewStandardYoungTableau E (D.erase c.1))
-    (x : ↥(D.cells \ E.cells)) (hx : x.1 ≠ c.1) :
+    (U : TauCeti.SkewStandardYoungTableau E (D.erase c.val))
+    (x : ↥(D.cells \ E.cells)) (hx : x.val ≠ c.val) :
     (skewSYTCornerInvFun hle hlt ⟨c, U⟩ x).val =
-      (U ⟨x.1, Finset.mem_sdiff.mpr
-        ⟨c.2.1.mem_erase_iff.mpr ⟨(Finset.mem_sdiff.mp x.2).1, hx⟩,
-         (Finset.mem_sdiff.mp x.2).2⟩⟩).val := by
+      (U ⟨x.val, Finset.mem_sdiff.mpr
+        ⟨c.property.1.mem_erase_iff.mpr ⟨(Finset.mem_sdiff.mp x.property).1, hx⟩,
+         (Finset.mem_sdiff.mp x.property).2⟩⟩).val := by
   rcases c with ⟨c, hc, hcE⟩
-  change (if hx' : x.1 = c then _ else _ : Fin (D.card - E.card)).val = _
+  change (if hx' : x.val = c then _ else _ : Fin (D.card - E.card)).val = _
   rw [dite_eq_right hx]
 
 /-- Equivalence between skew standard Young tableaux of `D / E` (when `E < D`) and pairs of a
@@ -510,14 +516,14 @@ private noncomputable def skewSYTCornerEquiv {D E : YoungDiagram} (hle : E ≤ D
     (hlt : E.card < D.card) :
     TauCeti.SkewStandardYoungTableau E D ≃
       Σ c : {c : ℕ × ℕ // D.IsCorner c ∧ c ∉ E},
-        TauCeti.SkewStandardYoungTableau E (D.erase c.1) where
+        TauCeti.SkewStandardYoungTableau E (D.erase c.val) where
   toFun := skewSYTCornerToFun hle hlt
   invFun := skewSYTCornerInvFun hle hlt
   left_inv T := by
     apply TauCeti.SkewStandardYoungTableau.ext
     intro x
     apply Fin.ext
-    by_cases hx : x.1 = (skewSYTCornerToFun hle hlt T).1.1
+    by_cases hx : x.val = (skewSYTCornerToFun hle hlt T).1.val
     · rw [skewSYTCornerInvFun_val_of_eq hle hlt _ _ x hx]
       rw [skewSYTCornerToFun_fst_val] at hx
       have hsub : x = T.labeling.symm ⟨D.card - E.card - 1, by omega⟩ := Subtype.ext hx
@@ -540,11 +546,11 @@ private noncomputable def skewSYTCornerEquiv {D E : YoungDiagram} (hle : E ≤ D
       Subtype.ext (by rw [skewSYTCornerToFun_fst_val]; exact congrArg Subtype.val hlast)
     refine Sigma.ext hfst ?_
     have hval_eq : ∀ (p : {c : ℕ × ℕ // D.IsCorner c ∧ c ∉ E})
-        (T₁ : TauCeti.SkewStandardYoungTableau E (D.erase p.1))
+        (T₁ : TauCeti.SkewStandardYoungTableau E (D.erase p.val))
         (T₂ : TauCeti.SkewStandardYoungTableau E (D.erase c))
         (hp : p = ⟨c, hc, hcE⟩),
         (∀ x : ↥((D.erase c).cells \ E.cells),
-          (T₁ ⟨x.1, by rw [congrArg Subtype.val hp]; exact x.2⟩).val = (T₂ x).val) →
+          (T₁ ⟨x.val, by rw [congrArg Subtype.val hp]; exact x.property⟩).val = (T₂ x).val) →
         HEq T₁ T₂ := by
       rintro p T₁ T₂ rfl hvals
       rw [heq_eq_eq]
@@ -552,7 +558,7 @@ private noncomputable def skewSYTCornerEquiv {D E : YoungDiagram} (hle : E ≤ D
       intro x
       exact Fin.ext (hvals x)
     refine hval_eq _ _ _ hfst fun x => ?_
-    have hne : x.1 ≠ c := (hc.mem_erase_iff.mp (Finset.mem_sdiff.mp x.2).1).2
+    have hne : x.val ≠ c := (hc.mem_erase_iff.mp (Finset.mem_sdiff.mp x.property).1).2
     rw [skewSYTCornerToFun_snd_val, skewSYTCornerInvFun_val_of_ne hle hlt ⟨c, hc, hcE⟩ U _ hne]
 
 /-- Corner recurrence for the number of skew standard Young tableaux. -/
@@ -563,17 +569,18 @@ theorem card_skewSYT_eq_sum_corners {D E : YoungDiagram} (hle : E ≤ D) (hlt : 
   classical
   let eIdx :
       (Σ c : {c : ℕ × ℕ // D.IsCorner c ∧ c ∉ E},
-        TauCeti.SkewStandardYoungTableau E (D.erase c.1)) ≃
+        TauCeti.SkewStandardYoungTableau E (D.erase c.val)) ≃
       (Σ c : ↥(D.corners.filter (· ∉ E)),
-        TauCeti.SkewStandardYoungTableau E (D.erase c.1)) :=
-    { toFun := fun ⟨c, T⟩ => ⟨⟨c.1, Finset.mem_filter.mpr ⟨mem_corners.mpr c.2.1, c.2.2⟩⟩, T⟩
-      invFun := fun ⟨c, T⟩ => ⟨⟨c.1, mem_corners.mp (Finset.mem_filter.mp c.2).1,
-        (Finset.mem_filter.mp c.2).2⟩, T⟩
+        TauCeti.SkewStandardYoungTableau E (D.erase c.val)) :=
+    { toFun := fun ⟨c, T⟩ => ⟨⟨c.val, Finset.mem_filter.mpr ⟨mem_corners.mpr c.property.1,
+      c.property.2⟩⟩, T⟩
+      invFun := fun ⟨c, T⟩ => ⟨⟨c.val, mem_corners.mp (Finset.mem_filter.mp c.property).1,
+        (Finset.mem_filter.mp c.property).2⟩, T⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
   have e : TauCeti.SkewStandardYoungTableau E D ≃
       Σ c : ↥(D.corners.filter (· ∉ E)),
-        TauCeti.SkewStandardYoungTableau E (D.erase c.1) :=
+        TauCeti.SkewStandardYoungTableau E (D.erase c.val) :=
     (skewSYTCornerEquiv hle hlt).trans eIdx
   rw [Fintype.card_congr e, Fintype.card_sigma, Finset.univ_eq_attach]
   exact Finset.sum_attach (D.corners.filter (· ∉ E))
@@ -583,7 +590,7 @@ theorem card_skewSYT_eq_sum_corners {D E : YoungDiagram} (hle : E ≤ D) (hlt : 
 theorem card_skewSYT_self (D : YoungDiagram) :
     Fintype.card (TauCeti.SkewStandardYoungTableau D D) = 1 := by
   have he1 : IsEmpty ↥(D.cells \ D.cells) :=
-    ⟨fun a => Finset.notMem_empty a.1 (by simpa using a.2)⟩
+    ⟨fun a => Finset.notMem_empty a.val (by simpa using a.property)⟩
   have he2 : IsEmpty (Fin (D.card - D.card)) := ⟨fun a => by have := a.isLt; omega⟩
   have huniq : Unique (TauCeti.SkewStandardYoungTableau D D) :=
     { default :=
@@ -808,51 +815,51 @@ theorem choose_le_card_skewSYT_of_split {D E : YoungDiagram} (hle : E ≤ D)
       let o₁ : Fin A₁.card ↪o Fin m := S.orderEmbOfFin hS
       let o₂ : Fin A₂.card ↪o Fin m := Sᶜ.orderEmbOfFin hSc
       let lbl : ↥(D.cells \ E.cells) → Fin (D.card - E.card) := fun c =>
-        if hc1 : c.1 ∈ A₁ then
-          let idx := e₁.symm ⟨toKey c.1, Finset.mem_map.mpr ⟨c.1, hc1, rfl⟩⟩
+        if hc1 : c.val ∈ A₁ then
+          let idx := e₁.symm ⟨toKey c.val, Finset.mem_map.mpr ⟨c.val, hc1, rfl⟩⟩
           ⟨(o₁ idx).val, by have := (o₁ idx).isLt; omega⟩
-        else if hc2 : c.1 ∈ A₂ then
-          let idx := e₂.symm ⟨toKey c.1, Finset.mem_map.mpr ⟨c.1, hc2, rfl⟩⟩
+        else if hc2 : c.val ∈ A₂ then
+          let idx := e₂.symm ⟨toKey c.val, Finset.mem_map.mpr ⟨c.val, hc2, rfl⟩⟩
           ⟨(o₂ idx).val, by have := (o₂ idx).isLt; omega⟩
         else
           ⟨m, by omega⟩
       have hlbl_bij : Function.Bijective lbl := by
         refine (Fintype.bijective_iff_injective_and_card lbl).mpr ⟨fun a b hab => ?_, ?_⟩
         · have hv := congrArg Fin.val hab
-          have ha_mem := hmem_part a.1 a.2
-          have hb_mem := hmem_part b.1 b.2
-          by_cases ha1 : a.1 ∈ A₁ <;> by_cases hb1 : b.1 ∈ A₁
+          have ha_mem := hmem_part a.val a.property
+          have hb_mem := hmem_part b.val b.property
+          by_cases ha1 : a.val ∈ A₁ <;> by_cases hb1 : b.val ∈ A₁
           · simp only [lbl, dite_eq_left ha1, dite_eq_left hb1] at hv
             have hidx := o₁.injective (Fin.ext hv)
             have hkey := congrArg Subtype.val (e₁.symm.injective hidx)
             exact Subtype.ext (toKey.injective hkey)
-          · by_cases hb2 : b.1 ∈ A₂
+          · by_cases hb2 : b.val ∈ A₂
             · exfalso
               simp only [lbl, dite_eq_left ha1, dite_eq_right hb1, dite_eq_left hb2] at hv
-              have hm1 : o₁ (e₁.symm ⟨toKey a.1, Finset.mem_map.mpr ⟨a.1, ha1, rfl⟩⟩) ∈ S :=
+              have hm1 : o₁ (e₁.symm ⟨toKey a.val, Finset.mem_map.mpr ⟨a.val, ha1, rfl⟩⟩) ∈ S :=
                 Finset.orderEmbOfFin_mem S hS _
-              have hm2 : o₂ (e₂.symm ⟨toKey b.1, Finset.mem_map.mpr ⟨b.1, hb2, rfl⟩⟩) ∈ Sᶜ :=
+              have hm2 : o₂ (e₂.symm ⟨toKey b.val, Finset.mem_map.mpr ⟨b.val, hb2, rfl⟩⟩) ∈ Sᶜ :=
                 Finset.orderEmbOfFin_mem Sᶜ hSc _
               rw [Finset.mem_compl] at hm2
               exact hm2 (by rwa [Fin.ext hv] at hm1)
             · exfalso
               simp only [lbl, dite_eq_left ha1, dite_eq_right hb1, dite_eq_right hb2] at hv
-              have := (o₁ (e₁.symm ⟨toKey a.1, Finset.mem_map.mpr ⟨a.1, ha1, rfl⟩⟩)).isLt
+              have := (o₁ (e₁.symm ⟨toKey a.val, Finset.mem_map.mpr ⟨a.val, ha1, rfl⟩⟩)).isLt
               omega
-          · by_cases ha2 : a.1 ∈ A₂
+          · by_cases ha2 : a.val ∈ A₂
             · exfalso
               simp only [lbl, dite_eq_right ha1, dite_eq_left ha2, dite_eq_left hb1] at hv
-              have hm1 : o₁ (e₁.symm ⟨toKey b.1, Finset.mem_map.mpr ⟨b.1, hb1, rfl⟩⟩) ∈ S :=
+              have hm1 : o₁ (e₁.symm ⟨toKey b.val, Finset.mem_map.mpr ⟨b.val, hb1, rfl⟩⟩) ∈ S :=
                 Finset.orderEmbOfFin_mem S hS _
-              have hm2 : o₂ (e₂.symm ⟨toKey a.1, Finset.mem_map.mpr ⟨a.1, ha2, rfl⟩⟩) ∈ Sᶜ :=
+              have hm2 : o₂ (e₂.symm ⟨toKey a.val, Finset.mem_map.mpr ⟨a.val, ha2, rfl⟩⟩) ∈ Sᶜ :=
                 Finset.orderEmbOfFin_mem Sᶜ hSc _
               rw [Finset.mem_compl] at hm2
               exact hm2 (by rwa [← Fin.ext hv] at hm1)
             · exfalso
               simp only [lbl, dite_eq_right ha1, dite_eq_right ha2, dite_eq_left hb1] at hv
-              have := (o₁ (e₁.symm ⟨toKey b.1, Finset.mem_map.mpr ⟨b.1, hb1, rfl⟩⟩)).isLt
+              have := (o₁ (e₁.symm ⟨toKey b.val, Finset.mem_map.mpr ⟨b.val, hb1, rfl⟩⟩)).isLt
               omega
-          · by_cases ha2 : a.1 ∈ A₂ <;> by_cases hb2 : b.1 ∈ A₂
+          · by_cases ha2 : a.val ∈ A₂ <;> by_cases hb2 : b.val ∈ A₂
             · simp only [lbl, dite_eq_right ha1, dite_eq_left ha2, dite_eq_right hb1,
                 dite_eq_left hb2] at hv
               have hidx := o₂.injective (Fin.ext hv)
@@ -861,15 +868,15 @@ theorem choose_le_card_skewSYT_of_split {D E : YoungDiagram} (hle : E ≤ D)
             · exfalso
               simp only [lbl, dite_eq_right ha1, dite_eq_left ha2, dite_eq_right hb1,
                 dite_eq_right hb2] at hv
-              have := (o₂ (e₂.symm ⟨toKey a.1, Finset.mem_map.mpr ⟨a.1, ha2, rfl⟩⟩)).isLt
+              have := (o₂ (e₂.symm ⟨toKey a.val, Finset.mem_map.mpr ⟨a.val, ha2, rfl⟩⟩)).isLt
               omega
             · exfalso
               simp only [lbl, dite_eq_right ha1, dite_eq_right ha2, dite_eq_right hb1,
                 dite_eq_left hb2] at hv
-              have := (o₂ (e₂.symm ⟨toKey b.1, Finset.mem_map.mpr ⟨b.1, hb2, rfl⟩⟩)).isLt
+              have := (o₂ (e₂.symm ⟨toKey b.val, Finset.mem_map.mpr ⟨b.val, hb2, rfl⟩⟩)).isLt
               omega
-            · have hax : a.1 = x := by tauto
-              have hbx : b.1 = x := by tauto
+            · have hax : a.val = x := by tauto
+              have hbx : b.val = x := by tauto
               exact Subtype.ext (hax.trans hbx.symm)
         · rw [Fintype.card_coe, Fintype.card_fin,
             Finset.card_sdiff_of_subset (show E.cells ⊆ D.cells from hle)]
@@ -877,84 +884,85 @@ theorem choose_le_card_skewSYT_of_split {D E : YoungDiagram} (hle : E ≤ D)
         labeling := Equiv.ofBijective lbl hlbl_bij
         row_strict' := fun a b hr hc => by
           change (lbl a).val < (lbl b).val
-          have ha_mem := hmem_part a.1 a.2
-          have hb_mem := hmem_part b.1 b.2
-          by_cases ha1 : a.1 ∈ A₁
-          · by_cases hb1 : b.1 ∈ A₁
+          have ha_mem := hmem_part a.val a.property
+          have hb_mem := hmem_part b.val b.property
+          by_cases ha1 : a.val ∈ A₁
+          · by_cases hb1 : b.val ∈ A₁
             · simp only [lbl, dite_eq_left ha1, dite_eq_left hb1]
-              have hlt_key : toKey a.1 < toKey b.1 := hkey_lt_row a.1 b.1 hr hc
-              have hlt_idx : e₁.symm ⟨toKey a.1, Finset.mem_map.mpr ⟨a.1, ha1, rfl⟩⟩ <
-                  e₁.symm ⟨toKey b.1, Finset.mem_map.mpr ⟨b.1, hb1, rfl⟩⟩ :=
+              have hlt_key : toKey a.val < toKey b.val := hkey_lt_row a.val b.val hr hc
+              have hlt_idx : e₁.symm ⟨toKey a.val, Finset.mem_map.mpr ⟨a.val, ha1, rfl⟩⟩ <
+                  e₁.symm ⟨toKey b.val, Finset.mem_map.mpr ⟨b.val, hb1, rfl⟩⟩ :=
                 e₁.symm.strictMono hlt_key
               exact Fin.lt_def.mp (o₁.strictMono hlt_idx)
-            · by_cases hb2 : b.1 ∈ A₂
-              · exact ((hincomp a.1 ha1 b.1 hb2).1 hr).elim
+            · by_cases hb2 : b.val ∈ A₂
+              · exact ((hincomp a.val ha1 b.val hb2).1 hr).elim
               · simp only [lbl, dite_eq_left ha1, dite_eq_right hb1, dite_eq_right hb2]
                 exact (o₁ _).isLt
-          · by_cases ha2 : a.1 ∈ A₂
-            · by_cases hb1 : b.1 ∈ A₁
-              · exact ((hincomp b.1 hb1 a.1 ha2).1 hr.symm).elim
-              · by_cases hb2 : b.1 ∈ A₂
+          · by_cases ha2 : a.val ∈ A₂
+            · by_cases hb1 : b.val ∈ A₁
+              · exact ((hincomp b.val hb1 a.val ha2).1 hr.symm).elim
+              · by_cases hb2 : b.val ∈ A₂
                 · simp only [lbl, dite_eq_right ha1, dite_eq_left ha2, dite_eq_right hb1,
                     dite_eq_left hb2]
-                  have hlt_key : toKey a.1 < toKey b.1 := hkey_lt_row a.1 b.1 hr hc
-                  have hlt_idx : e₂.symm ⟨toKey a.1, Finset.mem_map.mpr ⟨a.1, ha2, rfl⟩⟩ <
-                      e₂.symm ⟨toKey b.1, Finset.mem_map.mpr ⟨b.1, hb2, rfl⟩⟩ :=
+                  have hlt_key : toKey a.val < toKey b.val := hkey_lt_row a.val b.val hr hc
+                  have hlt_idx : e₂.symm ⟨toKey a.val, Finset.mem_map.mpr ⟨a.val, ha2, rfl⟩⟩ <
+                      e₂.symm ⟨toKey b.val, Finset.mem_map.mpr ⟨b.val, hb2, rfl⟩⟩ :=
                     e₂.symm.strictMono hlt_key
                   exact Fin.lt_def.mp (o₂.strictMono hlt_idx)
                 · simp only [lbl, dite_eq_right ha1, dite_eq_left ha2, dite_eq_right hb1,
                     dite_eq_right hb2]
                   exact (o₂ _).isLt
-            · have hax : a.1 = x := by tauto
+            · have hax : a.val = x := by tauto
               rcases hb_mem with hbx | hb1 | hb2
-              · have : a.1.2 = b.1.2 := by rw [hax, hbx]
+              · have : a.val.2 = b.val.2 := by rw [hax, hbx]
                 omega
-              · exact (hx_max b.1 (Finset.mem_union_left _ hb1)
+              · exact (hx_max b.val (Finset.mem_union_left _ hb1)
                   ⟨by rw [← hax, hr], by rw [← hax]; exact hc.le⟩).elim
-              · exact (hx_max b.1 (Finset.mem_union_right _ hb2)
+              · exact (hx_max b.val (Finset.mem_union_right _ hb2)
                   ⟨by rw [← hax, hr], by rw [← hax]; exact hc.le⟩).elim
         col_strict' := fun a b hc hr => by
           change (lbl a).val < (lbl b).val
-          have ha_mem := hmem_part a.1 a.2
-          have hb_mem := hmem_part b.1 b.2
-          by_cases ha1 : a.1 ∈ A₁
-          · by_cases hb1 : b.1 ∈ A₁
+          have ha_mem := hmem_part a.val a.property
+          have hb_mem := hmem_part b.val b.property
+          by_cases ha1 : a.val ∈ A₁
+          · by_cases hb1 : b.val ∈ A₁
             · simp only [lbl, dite_eq_left ha1, dite_eq_left hb1]
-              have hlt_key : toKey a.1 < toKey b.1 := hkey_lt_col a.1 b.1 hc hr
-              have hlt_idx : e₁.symm ⟨toKey a.1, Finset.mem_map.mpr ⟨a.1, ha1, rfl⟩⟩ <
-                  e₁.symm ⟨toKey b.1, Finset.mem_map.mpr ⟨b.1, hb1, rfl⟩⟩ :=
+              have hlt_key : toKey a.val < toKey b.val := hkey_lt_col a.val b.val hc hr
+              have hlt_idx : e₁.symm ⟨toKey a.val, Finset.mem_map.mpr ⟨a.val, ha1, rfl⟩⟩ <
+                  e₁.symm ⟨toKey b.val, Finset.mem_map.mpr ⟨b.val, hb1, rfl⟩⟩ :=
                 e₁.symm.strictMono hlt_key
               exact Fin.lt_def.mp (o₁.strictMono hlt_idx)
-            · by_cases hb2 : b.1 ∈ A₂
-              · exact ((hincomp a.1 ha1 b.1 hb2).2 hc).elim
+            · by_cases hb2 : b.val ∈ A₂
+              · exact ((hincomp a.val ha1 b.val hb2).2 hc).elim
               · simp only [lbl, dite_eq_left ha1, dite_eq_right hb1, dite_eq_right hb2]
                 exact (o₁ _).isLt
-          · by_cases ha2 : a.1 ∈ A₂
-            · by_cases hb1 : b.1 ∈ A₁
-              · exact ((hincomp b.1 hb1 a.1 ha2).2 hc.symm).elim
-              · by_cases hb2 : b.1 ∈ A₂
+          · by_cases ha2 : a.val ∈ A₂
+            · by_cases hb1 : b.val ∈ A₁
+              · exact ((hincomp b.val hb1 a.val ha2).2 hc.symm).elim
+              · by_cases hb2 : b.val ∈ A₂
                 · simp only [lbl, dite_eq_right ha1, dite_eq_left ha2, dite_eq_right hb1,
                     dite_eq_left hb2]
-                  have hlt_key : toKey a.1 < toKey b.1 := hkey_lt_col a.1 b.1 hc hr
-                  have hlt_idx : e₂.symm ⟨toKey a.1, Finset.mem_map.mpr ⟨a.1, ha2, rfl⟩⟩ <
-                      e₂.symm ⟨toKey b.1, Finset.mem_map.mpr ⟨b.1, hb2, rfl⟩⟩ :=
+                  have hlt_key : toKey a.val < toKey b.val := hkey_lt_col a.val b.val hc hr
+                  have hlt_idx : e₂.symm ⟨toKey a.val, Finset.mem_map.mpr ⟨a.val, ha2, rfl⟩⟩ <
+                      e₂.symm ⟨toKey b.val, Finset.mem_map.mpr ⟨b.val, hb2, rfl⟩⟩ :=
                     e₂.symm.strictMono hlt_key
                   exact Fin.lt_def.mp (o₂.strictMono hlt_idx)
                 · simp only [lbl, dite_eq_right ha1, dite_eq_left ha2, dite_eq_right hb1,
                     dite_eq_right hb2]
                   exact (o₂ _).isLt
-            · have hax : a.1 = x := by tauto
+            · have hax : a.val = x := by tauto
               rcases hb_mem with hbx | hb1 | hb2
-              · have : a.1.1 = b.1.1 := by rw [hax, hbx]
+              · have : a.val.1 = b.val.1 := by rw [hax, hbx]
                 omega
-              · exact (hx_max b.1 (Finset.mem_union_left _ hb1)
+              · exact (hx_max b.val (Finset.mem_union_left _ hb1)
                   ⟨by rw [← hax]; exact hr.le, by rw [← hax, hc]⟩).elim
-              · exact (hx_max b.1 (Finset.mem_union_right _ hb2)
+              · exact (hx_max b.val (Finset.mem_union_right _ hb2)
                   ⟨by rw [← hax]; exact hr.le, by rw [← hax, hc]⟩).elim }
   have hbuild_left : ∀ (S : {S : Finset (Fin m) // S.card = A₁.card}) (c : ℕ × ℕ) (hc1 : c ∈ A₁)
       (hcDE : c ∈ D.cells \ E.cells),
       (build S ⟨c, hcDE⟩).val =
-        (S.1.orderEmbOfFin S.2 (e₁.symm ⟨toKey c, Finset.mem_map.mpr ⟨c, hc1, rfl⟩⟩)).val := by
+        (S.val.orderEmbOfFin S.property (e₁.symm ⟨toKey c, Finset.mem_map.mpr ⟨c, hc1,
+          rfl⟩⟩)).val := by
     rintro ⟨S, hS⟩ c hc1 hcDE
     change (if hc : c ∈ A₁ then _ else _ : Fin (D.card - E.card)).val = _
     rw [dite_eq_left hc1]
@@ -969,7 +977,7 @@ theorem choose_le_card_skewSYT_of_split {D E : YoungDiagram} (hle : E ≤ D)
         have hrange := Finset.range_orderEmbOfFin S₁ hS₁
         have : k ∈ Set.range o₁ := by rw [hrange]; exact hk
         exact this
-      obtain ⟨c, hc1, hc_eq⟩ := Finset.mem_map.mp (e₁ idx).2
+      obtain ⟨c, hc1, hc_eq⟩ := Finset.mem_map.mp (e₁ idx).property
       have hcDE : c ∈ D.cells \ E.cells := by
         rw [hpart]; exact Finset.mem_insert_of_mem (Finset.mem_union_left _ hc1)
       have hval := congrArg (fun T : TauCeti.SkewStandardYoungTableau E D => (T ⟨c, hcDE⟩).val) heq
@@ -987,7 +995,7 @@ theorem choose_le_card_skewSYT_of_split {D E : YoungDiagram} (hle : E ≤ D)
         have hrange := Finset.range_orderEmbOfFin S₂ hS₂
         have : k ∈ Set.range o₂ := by rw [hrange]; exact hk
         exact this
-      obtain ⟨c, hc1, hc_eq⟩ := Finset.mem_map.mp (e₁ idx).2
+      obtain ⟨c, hc1, hc_eq⟩ := Finset.mem_map.mp (e₁ idx).property
       have hcDE : c ∈ D.cells \ E.cells := by
         rw [hpart]; exact Finset.mem_insert_of_mem (Finset.mem_union_left _ hc1)
       have hval := congrArg (fun T : TauCeti.SkewStandardYoungTableau E D => (T ⟨c, hcDE⟩).val) heq

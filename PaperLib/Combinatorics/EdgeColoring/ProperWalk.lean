@@ -51,6 +51,11 @@ and edge labelings (`SimpleGraph.EdgeLabeling`), built on `SimpleGraph.Walk.edge
 - `SimpleGraph.exists_isProperlyColoredCycle_top_fin3`,
   `SimpleGraph.exists_isProperlyColoredCycle_not_isRainbow_cycleGraph_four`,
   `SimpleGraph.not_exists_isProperlyColoredCycle_top_fin3_fin2`
+
+## References
+
+* Leyou Xu, Bo Zhou, *On $k$-connected vertex-pancyclic graphs without pancyclic edges*,
+  arXiv:2605.21165 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

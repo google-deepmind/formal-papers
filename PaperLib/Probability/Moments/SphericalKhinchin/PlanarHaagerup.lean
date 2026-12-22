@@ -51,6 +51,8 @@ standard Lean axioms.
 * Fedor L. Nazarov and Anatoliy N. Podkorytov, *Ball, Haagerup, and Distribution Functions*, in
   *Complex Analysis, Operators, and Related Topics*, Operator Theory: Advances and Applications,
   vol. 113, Birkhäuser, 2000, pp. 247--267, `DOI: 10.1007/978-3-0348-8378-8_21`.
+* Jacek Jakimiuk, Colin Tang, Tomasz Tkocz, *Khinchin inequalities for uniforms on spheres with
+  a deficit*, arXiv:2506.22040 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

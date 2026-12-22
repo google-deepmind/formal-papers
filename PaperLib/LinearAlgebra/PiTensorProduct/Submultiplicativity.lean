@@ -41,6 +41,11 @@ operator-norm, scalar-pairing, and supremum-norm submultiplicativity inequalitie
   `PiTensorProduct.norm_piTensorFunBilin_le`, `PiTensorProduct.norm_piFunEquiv_tprod`,
   `TensorProduct.abs_dualDistrib_map_le`, `LinearMap.BilinForm.abs_tmul_le`: operator-norm,
   bilinear-pairing, and supremum-norm submultiplicativity on indexed and binary tensor products.
+
+## References
+
+* Terry Lyons, Andrew D. McLeod, *Higher Order Lipschitz Sandwich Theorems*, arXiv:2404.06849
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -137,6 +142,7 @@ theorem isSymm_piTensorBilin [Finite ι] {L : ∀ i, BilinForm R (V i)} (hL : �
     (piTensorBilin L).IsSymm := by
   cases nonempty_fintype ι
   rw [LinearMap.BilinForm.isSymm_iff_flip]
+  refine PiTensorProduct.ext ?_
   ext v w
   simp only [LinearMap.compMultilinearMap_apply, LinearMap.BilinForm.flip_apply,
     piTensorBilin_tprod_tprod]
@@ -488,6 +494,7 @@ private lemma piTensorBilin_eq_zero_of_self_eq_zero [Finite ι]
     {L : ∀ i, BilinForm ℝ (V i)} (hL : ∀ i, (L i).IsPosSemidef)
     (i₀ : ι) (hL0 : ∀ v, L i₀ v v = 0) : piTensorBilin L = 0 := by
   cases nonempty_fintype ι
+  refine PiTensorProduct.ext ?_
   ext v w
   simp only [LinearMap.compMultilinearMap_apply, piTensorBilin_tprod_tprod, LinearMap.zero_apply]
   exact Finset.prod_eq_zero (Finset.mem_univ i₀)

@@ -5,6 +5,7 @@ public import PaperLib.Computability.EffectiveAlgebra.Basic
 public import Mathlib.Computability.RE
 public import Mathlib.Data.Finsupp.Indicator
 
+import Mathlib.Data.PNat.Basic
 import Mathlib.Data.ZMod.QuotientGroup
 import Mathlib.Topology.Compactness.Compact
 import TauCeti.Computability.Primrec.Bitwise
@@ -53,6 +54,11 @@ and negative benchmarks on $\mathbb{Z}^2$. All declarations hold under standard 
 ## Formalization notes
 
 None.
+
+## References
+
+* Rachel Greenfeld, Terence Tao, *Some variants of the periodic tiling conjecture*,
+  arXiv:2505.06757 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -134,7 +140,7 @@ private lemma evalFinsuppList_apply (L : List ((ℤ × ℤ) × ℤ)) (z : ℤ ×
   | nil => simp [evalFinsuppList]
   | cons p L ih =>
       simp only [evalFinsuppList, List.foldr_cons] at ih ⊢
-      rw [Finsupp.coe_add, Pi.add_apply, ih, List.filter_cons]
+      rw [FunLike.coe_add, Pi.add_apply, ih, List.filter_cons]
       by_cases hp : p.1 = z
       · simp [hp, add_comm]
       · simp [hp]
@@ -262,7 +268,7 @@ private lemma evalFinsuppList_map_support (f : (ℤ × ℤ) →₀ ℤ) :
         rw [List.nodup_cons] at hl
         rw [List.map_cons, evalFinsuppList, List.foldr_cons]
         change (evalFinsuppList (l.map fun u ↦ (u, f u)) + Finsupp.single y (f y)) z = _
-        rw [Finsupp.coe_add, Pi.add_apply, ih hl.2]
+        rw [FunLike.coe_add, Pi.add_apply, ih hl.2]
         by_cases hzy : z = y
         · subst hzy
           simp [hl.1]
@@ -418,21 +424,21 @@ theorem exists_indicator_conv_eq_iff_forall_ball (f : (ℤ × ℤ) →₀ ℤ) (
     have htcl : ∀ R : ℕ, IsClosed (K R) := fun R ↦ by
       have heq : K R = ⋂ x : {x : ℤ × ℤ // x.1.natAbs ≤ R ∧ x.2.natAbs ≤ R},
           {B : (ℤ × ℤ) → Bool |
-            (∑ y ∈ f.support, f y * if B (x.1 - y) then (1 : ℤ) else 0) = g x.1} := by
+            (∑ y ∈ f.support, f y * if B (x.val - y) then (1 : ℤ) else 0) = g x.val} := by
         ext B
         simp [K]
       rw [heq]
       refine isClosed_iInter fun x ↦ ?_
-      let ev : ((ℤ × ℤ) → Bool) → (f.support → Bool) := fun B y ↦ B (x.1 - y.1)
-      have hev : Continuous ev := continuous_pi fun y ↦ continuous_apply (x.1 - y.1)
+      let ev : ((ℤ × ℤ) → Bool) → (f.support → Bool) := fun B y ↦ B (x.val - y.val)
+      have hev : Continuous ev := continuous_pi fun y ↦ continuous_apply (x.val - y.val)
       let U : Set (f.support → Bool) :=
-        {v | (∑ y : f.support, f y.1 * if v y then (1 : ℤ) else 0) = g x.1}
+        {v | (∑ y : f.support, f y.val * if v y then (1 : ℤ) else 0) = g x.val}
       have hU : IsClosed U := isClosed_discrete U
       have hpre : ev ⁻¹' U = {B : (ℤ × ℤ) → Bool |
-          (∑ y ∈ f.support, f y * if B (x.1 - y) then (1 : ℤ) else 0) = g x.1} := by
+          (∑ y ∈ f.support, f y * if B (x.val - y) then (1 : ℤ) else 0) = g x.val} := by
         ext B
         simp only [Set.mem_preimage, U, Set.mem_ofPred_eq, ev]
-        rw [Finset.sum_coe_sort f.support fun y ↦ f y * if B (x.1 - y) then (1 : ℤ) else 0]
+        rw [Finset.sum_coe_sort f.support fun y ↦ f y * if B (x.val - y) then (1 : ℤ) else 0]
       exact hpre ▸ hU.preimage hev
     have ht0 : IsCompact (K 0) := (htcl 0).isCompact
     obtain ⟨B, hB⟩ :=
@@ -1063,7 +1069,7 @@ theorem rePred_exists_periodic_indicator_conv_eq :
   have hcomp : ComputablePred fun q : PlanarConvolutionInput × (ℕ × ℕ) ↦
       q.2.2 < 2 ^ (Pfn q * Pfn q) ∧ periodicBallEquationHolds q.1 (Pfn q) q.2.2 :=
     hlt.and computablePred_periodicBallEquationHolds
-  exact (PaperLib.REPred.exists_primcodable hcomp.to_re).of_eq fun inp ↦
+  exact (REPred.exists hcomp.to_re).of_eq fun inp ↦
     (hasPeriodicPlanarIndicatorConvEq_iff_exists_mask inp).symm
 
 /-- **Wang's periodicity-implies-decidability theorem**: if every solvable planar

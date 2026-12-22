@@ -183,31 +183,31 @@ private lemma paley_zygmund_finset_indicator_sq {k : ℕ} (A : Finset ℕ) (P : 
   exact le_of_mul_le_mul_right (h1.trans h2) hsum_pos
 
 private lemma h_tuple_coord_mem_factorialBlock {M : ℕ}
-    (b : Fin M) (i : Fin (blockSize b.1)) :
-    factorialShift (blockCoordIndex M b i).1 ∈ factorialBlock blockSize b.1 := by
+    (b : Fin M) (i : Fin (blockSize b.val)) :
+    factorialShift (blockCoordIndex M b i).val ∈ factorialBlock blockSize b.val := by
   rw [factorialBlock_def, blockCoordIndex_val]
   exact Finset.mem_image.mpr
-    ⟨factorialBlockStart blockSize b.1 + i.1, Finset.mem_Ico.mpr ⟨by omega, by omega⟩, rfl⟩
+    ⟨factorialBlockStart blockSize b.val + i.val, Finset.mem_Ico.mpr ⟨by omega, by omega⟩, rfl⟩
 
 private lemma h_tuple_mem_biUnion {M : ℕ} (hM : 1 ≤ M) (l : Fin (blockDim M + 1)) :
-    factorialShift l.1 ∈ (Finset.range M).biUnion (factorialBlock blockSize) := by
+    factorialShift l.val ∈ (Finset.range M).biUnion (factorialBlock blockSize) := by
   rcases hp : (blockCoordEquiv hM).symm l with ⟨b, i⟩
   have hl : l = blockCoordIndex M b i := by
     have := congrArg (blockCoordEquiv hM) hp
     simpa only [blockCoordEquiv_apply, Equiv.apply_symm_apply] using this
   rw [hl]
   exact Finset.mem_biUnion.mpr
-    ⟨b.1, Finset.mem_range.mpr b.2, h_tuple_coord_mem_factorialBlock b i⟩
+    ⟨b.val, Finset.mem_range.mpr b.isLt, h_tuple_coord_mem_factorialBlock b i⟩
 
 private lemma h_tuple_injective (M : ℕ) :
-    Function.Injective (fun l : Fin (blockDim M + 1) ↦ factorialShift l.1) := fun _ _ heq ↦
+    Function.Injective (fun l : Fin (blockDim M + 1) ↦ factorialShift l.val) := fun _ _ heq ↦
   Fin.ext (factorialShift_strictMono.injective heq)
 
 private lemma h_tuple_two_le_and_le (M : ℕ) (l : Fin (blockDim M + 1)) :
-    2 ≤ factorialShift l.1 ∧ factorialShift l.1 ≤ factorialShift (blockDim M) := by
+    2 ≤ factorialShift l.val ∧ factorialShift l.val ≤ factorialShift (blockDim M) := by
   refine ⟨?_, factorialShift_strictMono.monotone (Nat.lt_succ_iff.mp l.isLt)⟩
   rw [factorialShift_def]
-  exact (by omega : 2 ≤ l.1 + 2).trans (Nat.self_le_factorial _)
+  exact (by omega : 2 ≤ l.val + 2).trans (Nat.self_le_factorial _)
 
 private lemma choose_large_R_base {M W B₀ N₀ R_req : ℕ} (hM : 1 ≤ M) (hW : 2 ≤ W)
     {B_BV C_BV c_vol : ℝ} (hC_BV_pos : 0 < C_BV) (hc_pos : 0 < c_vol) :
@@ -408,13 +408,14 @@ private lemma choose_large_R_base {M W B₀ N₀ R_req : ℕ} (hM : 1 ≤ M) (hW
 private lemma single_coord_prime_sum_ge {M B₀ W R_base N ν₀ : ℕ} {B_BV C_BV c_vol : ℝ}
     (hM : 1 ≤ M) (hB₀_9 : 9 ≤ B₀) (hW : 2 ≤ W)
     (hW_primes : ∀ p : ℕ, p.Prime → p ≤ B₀ → p ∣ W)
-    (h_lt : ∀ l : Fin (blockDim M + 1), factorialShift l.1 < B₀)
-    (hν_cop : ∀ l : Fin (blockDim M + 1), (ν₀ + factorialShift l.1).Coprime W)
+    (h_lt : ∀ l : Fin (blockDim M + 1), factorialShift l.val < B₀)
+    (hν_cop : ∀ l : Fin (blockDim M + 1), (ν₀ + factorialShift l.val).Coprime W)
     (hR_all_5 : 5 ≤ blockCutoffProd M R_base)
     (hB₀N : B₀ + 4 ≤ N) (hRN : blockCutoffProd M R_base ≤ N)
     (hR4N : (blockCutoffProd M R_base) ^ 4 ≤ N - 1)
-    (hN_le : ∀ l : Fin (blockDim M + 1), (N : ℝ) ≤ ((N + factorialShift l.1 - 1 : ℕ) : ℝ))
-    (h4N_le : ∀ l : Fin (blockDim M + 1), ((4 * N + factorialShift l.1 - 1 : ℕ) : ℝ) ≤ 5 * (N : ℝ))
+    (hN_le : ∀ l : Fin (blockDim M + 1), (N : ℝ) ≤ ((N + factorialShift l.val - 1 : ℕ) : ℝ))
+    (h4N_le : ∀ l : Fin (blockDim M + 1), ((4 * N + factorialShift l.val - 1 : ℕ) : ℝ) ≤
+      5 * (N : ℝ))
     (hWR_x : ∀ x : ℝ, (N : ℝ) ≤ x → x ≤ 5 * (N : ℝ) →
       ((W * (blockCutoffProd M R_base) ^ 2 : ℕ) : ℝ) ≤ Real.sqrt x / (Real.log x) ^ B_BV)
     (hC_BV_nn : 0 ≤ C_BV)
@@ -426,8 +427,8 @@ private lemma single_coord_prime_sum_ge {M B₀ W R_base N ν₀ : ℕ} {B_BV C_
             Chebyshev.maxThetaModError x (W * ∏ i : Fin (blockDim M), Nat.lcm (v₁' i) (v₂' i))
           else 0) ≤ C_BV * x / (Real.log x) ^ (((4 * (blockDim M + 1) : ℕ) : ℝ)))
     (htheta : ∀ l : Fin (blockDim M + 1), Real.log 2 * (N : ℝ) ≤
-      Chebyshev.theta ((4 * N + factorialShift l.1 - 1 : ℕ) : ℝ) -
-        Chebyshev.theta ((N + factorialShift l.1 - 1 : ℕ) : ℝ))
+      Chebyshev.theta ((4 * N + factorialShift l.val - 1 : ℕ) : ℝ) -
+        Chebyshev.theta ((N + factorialShift l.val - 1 : ℕ) : ℝ))
     (hlog5N : Real.log (5 * (N : ℝ)) ≤ 9 * Real.log (blockCutoffProd M R_base : ℝ))
     (hc_pos : 0 < c_vol)
     (herr_dom : 10 * (2 : ℝ) ^ (4 * (blockDim M + 1)) * C_BV * (N : ℝ) ≤
@@ -467,14 +468,14 @@ private lemma single_coord_prime_sum_ge {M B₀ W R_base N ν₀ : ℕ} {B_BV C_
         (blockSimplexWeight M W (blockCutoff M R_base) u) ^ 2 /
           ∏ l : Fin (blockDim M + 1), ((u l).totient : ℝ))
     (hL_1 : 1 ≤ (W.totient : ℝ) / (W : ℝ) * Real.log (blockCutoffProd M R_base : ℝ))
-    (b₀ : Fin M) (i₀ : Fin (blockSize b₀.1))
+    (b₀ : Fin M) (i₀ : Fin (blockSize b₀.val))
     (hdiag : ((1 / 6000 : ℝ) *
         ((W.totient : ℝ) / (W : ℝ) * Real.log (blockCutoffProd M R_base : ℝ))) *
         (∑ u ∈ Fintype.piFinset
           (fun _ : Fin (blockDim M + 1) ↦ sqfreeCoprimeFinset W (blockCutoffProd M R_base)),
           (blockSimplexWeight M W (blockCutoff M R_base) u) ^ 2 /
             ∏ l : Fin (blockDim M + 1), ((u l).totient : ℝ)) ≤
-      (blockSize b₀.1 : ℝ) *
+      (blockSize b₀.val : ℝ) *
         ∑ u' ∈ Fintype.piFinset
           (fun _ : Fin (blockDim M) ↦ sqfreeCoprimeFinset W (blockCutoffProd M R_base)),
           (1 / ∏ i : Fin (blockDim M), ((u' i).totient : ℝ)) *
@@ -483,26 +484,26 @@ private lemma single_coord_prime_sum_ge {M B₀ W R_base N ν₀ : ℕ} {B_BV C_
                 ((blockCoordIndex M b₀ i₀).insertNth r₀ u') / (r₀.totient : ℝ)) ^ 2) :
     let R_all := blockCutoffProd M R_base
     let y := blockSimplexWeight M W (blockCutoff M R_base)
-    let h := fun l : Fin (blockDim M + 1) ↦ factorialShift l.1
+    let h := fun l : Fin (blockDim M + 1) ↦ factorialShift l.val
     let D_blk := ∑ u ∈ Fintype.piFinset
       (fun _ : Fin (blockDim M + 1) ↦ sqfreeCoprimeFinset W R_all),
       (y u) ^ 2 / ∏ l : Fin (blockDim M + 1), ((u l).totient : ℝ)
-    (1 / 432000 : ℝ) / (blockSize b₀.1 : ℝ) * ((N : ℝ) / (W : ℝ)) * D_blk ≤
+    (1 / 432000 : ℝ) / (blockSize b₀.val : ℝ) * ((N : ℝ) / (W : ℝ)) * D_blk ≤
       ∑ n ∈ (progressionAPWindow N W ν₀).filter
         (fun n ↦ (n + h (blockCoordIndex M b₀ i₀)).Prime),
         progressionSieveWeight (blockDim M) W R_all y h n := by
   intro R_all y h D_blk
   let j := blockCoordIndex M b₀ i₀
   let L_all : ℝ := (W.totient : ℝ) / (W : ℝ) * Real.log (R_all : ℝ)
-  let k₀ : ℕ := blockSize b₀.1
+  let k₀ : ℕ := blockSize b₀.val
   have hk₀_pos : (0 : ℝ) < (k₀ : ℝ) := by
-    have := eight_le_blockSize b₀.1; positivity
+    have := eight_le_blockSize b₀.val; positivity
   have hk₀_le_K : (k₀ : ℝ) ≤ ((blockDim M + 1 : ℕ) : ℝ) := by
     exact_mod_cast (by
       rw [blockDim_add_one hM, factorialBlockStart_eq_sum_range]
-      exact Finset.single_le_sum (f := fun b : Fin M ↦ blockSize b.1)
+      exact Finset.single_le_sum (f := fun b : Fin M ↦ blockSize b.val)
         (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ b₀) :
-        blockSize b₀.1 ≤ blockDim M + 1)
+        blockSize b₀.val ≤ blockDim M + 1)
   have hD_nn : 0 ≤ D_blk := Finset.sum_nonneg fun _ _ ↦ by positivity
   have hD_ge_cvol : c_vol ≤ D_blk := by
     have hL_1' : 1 ≤ L_all := hL_1
@@ -550,7 +551,7 @@ private lemma single_coord_prime_sum_ge {M B₀ W R_base N ν₀ : ℕ} {B_BV C_
     have hs2 := hS2_bound hy_supp hy_bounds j
     dsimp only [R_all] at hdiag_div herr_k0 ⊢
     linarith [hdiag_div, herr_k0, hs2]
-  have hhj_val : h j = factorialShift j.1 := rfl
+  have hhj_val : h j = factorialShift j.val := rfl
   have hx1 : ((W * R_all ^ 2 : ℕ) : ℝ) ≤
       Real.sqrt (((N + h j - 1 : ℕ) : ℝ)) / (Real.log (((N + h j - 1 : ℕ) : ℝ))) ^ B_BV :=
     hWR_x _ (hN_le j) ((Nat.cast_le.mpr (by rw [hhj_val]; omega)).trans (h4N_le j))
@@ -601,7 +602,7 @@ private lemma single_coord_prime_sum_ge {M B₀ W R_base N ν₀ : ℕ} {B_BV C_
       exact_mod_cast (by omega : n + h j ≤ 5 * N)
     have hnh_pos : (0 : ℝ) < ((n + h j : ℕ) : ℝ) := by
       have h2 := (h_tuple_two_le_and_le M j).1
-      have hhj_val : h j = factorialShift j.1 := rfl
+      have hhj_val : h j = factorialShift j.val := rfl
       exact_mod_cast (by rw [hhj_val]; omega : 0 < n + h j)
     have hlog_nh : Real.log ((n + h j : ℕ) : ℝ) ≤ 9 * Real.log (R_all : ℝ) :=
       (Real.log_le_log hnh_pos hnh_le).trans hlog5N
@@ -629,7 +630,7 @@ private lemma single_coord_prime_sum_ge {M B₀ W R_base N ν₀ : ℕ} {B_BV C_
 private lemma pair_coord_prime_sum_le {M B₀ W R_base N ν₀ : ℕ} {c_vol : ℝ}
     (hM : 1 ≤ M) (hB₀ : 129 ≤ B₀) (hW : 2 ≤ W)
     (hW_primes : ∀ p : ℕ, p.Prime → p ≤ B₀ → p ∣ W)
-    (h_lt : ∀ l : Fin (blockDim M + 1), factorialShift l.1 < B₀)
+    (h_lt : ∀ l : Fin (blockDim M + 1), factorialShift l.val < B₀)
     (hR_all_1 : 1 ≤ blockCutoffProd M R_base)
     (hRN : blockCutoffProd M R_base ≤ N)
     (hR3N : (blockCutoffProd M R_base) * (blockCutoffProd M R_base) ^ 2 ≤ N)
@@ -680,21 +681,21 @@ private lemma pair_coord_prime_sum_le {M B₀ W R_base N ν₀ : ℕ} {c_vol : �
           (fun _ : Fin (blockDim M + 1) ↦ sqfreeCoprimeFinset W (blockCutoffProd M R_base)),
           (blockSimplexWeight M W (blockCutoff M R_base) u) ^ 2 /
             ∏ l : Fin (blockDim M + 1), ((u l).totient : ℝ)))
-    (b₀ : Fin M) {i₁ i₂ : Fin (blockSize b₀.1)} (hi : i₁ ≠ i₂)
+    (b₀ : Fin M) {i₁ i₂ : Fin (blockSize b₀.val)} (hi : i₁ ≠ i₂)
     (hpair : ∑ r ∈ selbergSupportFinset (blockDim M + 1) W
         (blockCutoffProd M R_base * (blockCutoffProd M R_base) ^ 2),
         (pairUpperSieveWeight W (blockCutoffProd M R_base) (blockCutoffProd M R_base)
           (blockCoordIndex M b₀ i₁) (blockCoordIndex M b₀ i₂)
           (blockSimplexWeight M W (blockCutoff M R_base)) r) ^ 2 /
           ∏ l : Fin (blockDim M + 1), ((r l).totient : ℝ) ≤
-      (5 / (blockSize b₀.1 : ℝ) ^ 2) *
+      (5 / (blockSize b₀.val : ℝ) ^ 2) *
         (∑ u ∈ Fintype.piFinset
           (fun _ : Fin (blockDim M + 1) ↦ sqfreeCoprimeFinset W (blockCutoffProd M R_base)),
           (blockSimplexWeight M W (blockCutoff M R_base) u) ^ 2 /
             ∏ l : Fin (blockDim M + 1), ((u l).totient : ℝ))) :
     let R_all := blockCutoffProd M R_base
     let y := blockSimplexWeight M W (blockCutoff M R_base)
-    let h := fun l : Fin (blockDim M + 1) ↦ factorialShift l.1
+    let h := fun l : Fin (blockDim M + 1) ↦ factorialShift l.val
     let D_blk := ∑ u ∈ Fintype.piFinset
       (fun _ : Fin (blockDim M + 1) ↦ sqfreeCoprimeFinset W R_all),
       (y u) ^ 2 / ∏ l : Fin (blockDim M + 1), ((u l).totient : ℝ)
@@ -702,15 +703,15 @@ private lemma pair_coord_prime_sum_le {M B₀ W R_base N ν₀ : ℕ} {c_vol : �
       (fun n ↦ (n + h (blockCoordIndex M b₀ i₁)).Prime ∧
         (n + h (blockCoordIndex M b₀ i₂)).Prime),
       progressionSieveWeight (blockDim M) W R_all y h n ≤
-      (384 / (blockSize b₀.1 : ℝ) ^ 2) * ((N : ℝ) / (W : ℝ)) * D_blk := by
+      (384 / (blockSize b₀.val : ℝ) ^ 2) * ((N : ℝ) / (W : ℝ)) * D_blk := by
   intro R_all y h D_blk
   let ι₁ := blockCoordIndex M b₀ i₁
   let ι₂ := blockCoordIndex M b₀ i₂
   let R_pair : ℕ := R_all * R_all ^ 2
   let y_pair := pairUpperSieveWeight W R_all R_all ι₁ ι₂ y
-  let k₀ : ℕ := blockSize b₀.1
+  let k₀ : ℕ := blockSize b₀.val
   have hι : ι₁ ≠ ι₂ := fun heq ↦ by
-    have hp : (⟨b₀, i₁⟩ : Σ b : Fin M, Fin (blockSize b.1)) = ⟨b₀, i₂⟩ :=
+    have hp : (⟨b₀, i₁⟩ : Σ b : Fin M, Fin (blockSize b.val)) = ⟨b₀, i₂⟩ :=
       blockCoordIndex_injective M heq
     exact hi (eq_of_heq (Sigma.ext_iff.mp hp).2)
   have hy_pair_spec : ∀ r, y r ≠ 0 →
@@ -737,10 +738,10 @@ private lemma pair_coord_prime_sum_le {M B₀ W R_base N ν₀ : ℕ} {c_vol : �
   have hk₀_le_K : (k₀ : ℝ) ≤ ((blockDim M + 1 : ℕ) : ℝ) := by
     exact_mod_cast (by
       rw [blockDim_add_one hM, factorialBlockStart_eq_sum_range]
-      exact Finset.single_le_sum (f := fun b : Fin M ↦ blockSize b.1)
+      exact Finset.single_le_sum (f := fun b : Fin M ↦ blockSize b.val)
         (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ b₀) :
-        blockSize b₀.1 ≤ blockDim M + 1)
-  have hk₀_pos : (0 : ℝ) < (k₀ : ℝ) := by have := eight_le_blockSize b₀.1; positivity
+        blockSize b₀.val ≤ blockDim M + 1)
+  have hk₀_pos : (0 : ℝ) < (k₀ : ℝ) := by have := eight_le_blockSize b₀.val; positivity
   have hD_nn : 0 ≤ D_blk := Finset.sum_nonneg fun _ _ ↦ by positivity
   have hpi_eq : (∑ u ∈ Fintype.piFinset (fun _ : Fin (blockDim M + 1) ↦
         sqfreeCoprimeFinset W R_pair),
@@ -820,8 +821,8 @@ theorem exists_block_sieve_positive_density :
   obtain ⟨C₂, hC₂_pos, hS2_bound⟩ := asymmSelbergS2QuadForm_ge hd
   obtain ⟨hc_vol_pos, hconc⟩ := exists_blockSimplexWeight_concentration hM
   let c_vol : ℝ := (1 / 2 : ℝ) * ∏ b : Fin M,
-    (1 / (5 * ((40 * blockSize b.1 * ⌈Real.log (blockSize b.1 : ℝ)⌉₊ : ℕ) : ℝ) *
-      ((2 ^ (b.1 + 1) : ℕ) : ℝ))) ^ (blockSize b.1)
+    (1 / (5 * ((40 * blockSize b.val * ⌈Real.log (blockSize b.val : ℝ)⌉₊ : ℕ) : ℝ) *
+      ((2 ^ (b.val + 1) : ℕ) : ℝ))) ^ (blockSize b.val)
   have hc_pos : 0 < c_vol := hc_vol_pos
   obtain ⟨B₀, hB₀_conc, hB₀_6400, hB₀_9, hB₀_129, hB₀_shift, hB₀_S1_raw, hB₀_S2_raw⟩ :
       ∃ B₀ : ℕ, max (100 * K ^ 2) (1600 * K) ≤ B₀ ∧ 6400 ≤ B₀ ∧ 9 ≤ B₀ ∧ 129 ≤ B₀ ∧
@@ -850,7 +851,7 @@ theorem exists_block_sieve_positive_density :
   obtain ⟨W, ν₀, hW, _, hW_primes, _, hν₀_cop⟩ :=
     exists_wtrick_modulus_and_residue hadm (W₀ := 1) (b₀ := 0) (B₀ := B₀)
       (by norm_num) (fun _ _ ↦ Nat.coprime_one_right _) hB₀_9 (by omega)
-  let h : Fin K → ℕ := fun l ↦ factorialShift l.1
+  let h : Fin K → ℕ := fun l ↦ factorialShift l.val
   have h_lt : ∀ l : Fin K, h l < B₀ := fun l ↦
     lt_of_le_of_lt (h_tuple_two_le_and_le M l).2 hB₀_shift
   have hν_cop : ∀ l : Fin K, (ν₀ + h l).Coprime W :=
@@ -1070,11 +1071,11 @@ theorem exists_block_sieve_positive_density :
   have hblock_hit : ∀ b₀ : Fin M,
       let T := ((N : ℝ) / (W : ℝ)) * D_blk
       ((1 / 432000 : ℝ) * T) ^ 2 ≤
-        (∑ n ∈ A.filter (fun n ↦ ∃ x ∈ factorialBlock blockSize b₀.1, Nat.Prime (n + x)), w n) *
+        (∑ n ∈ A.filter (fun n ↦ ∃ x ∈ factorialBlock blockSize b₀.val, Nat.Prime (n + x)), w n) *
           (385 * T) := by
     intro b₀ T
-    let k₀ : ℕ := blockSize b₀.1
-    have hk₀_pos : (0 : ℝ) < (k₀ : ℝ) := by have := eight_le_blockSize b₀.1; positivity
+    let k₀ : ℕ := blockSize b₀.val
+    have hk₀_pos : (0 : ℝ) < (k₀ : ℝ) := by have := eight_le_blockSize b₀.val; positivity
     let P : ℕ → Fin k₀ → Prop := fun n i₀ ↦ (n + h (blockCoordIndex M b₀ i₀)).Prime
     have hS₁_ge : (1 / 432000 : ℝ) * T ≤
         ∑ i₀ : Fin k₀, ∑ n ∈ A.filter (fun n ↦ P n i₀), w n := by
@@ -1128,13 +1129,13 @@ theorem exists_block_sieve_positive_density :
       (mul_pos (by norm_num) hT_pos) (mul_pos (by norm_num) hT_pos).le
       hS₁_ge hSoff_le
     have hsub : A.filter (fun n ↦ ∃ i₀ : Fin k₀, P n i₀) ⊆
-        A.filter (fun n ↦ ∃ x ∈ factorialBlock blockSize b₀.1, Nat.Prime (n + x)) := by
+        A.filter (fun n ↦ ∃ x ∈ factorialBlock blockSize b₀.val, Nat.Prime (n + x)) := by
       intro n hn
       rcases Finset.mem_filter.mp hn with ⟨hnA, i₀, hi₀⟩
       exact Finset.mem_filter.mpr
         ⟨hnA, h (blockCoordIndex M b₀ i₀), h_tuple_coord_mem_factorialBlock b₀ i₀, hi₀⟩
     have hhit_le : ∑ n ∈ A.filter (fun n ↦ ∃ i₀ : Fin k₀, P n i₀), w n ≤
-        ∑ n ∈ A.filter (fun n ↦ ∃ x ∈ factorialBlock blockSize b₀.1, Nat.Prime (n + x)), w n :=
+        ∑ n ∈ A.filter (fun n ↦ ∃ x ∈ factorialBlock blockSize b₀.val, Nat.Prime (n + x)), w n :=
       Finset.sum_le_sum_of_subset_of_nonneg hsub fun n hn _ ↦
         hw_nn n (Finset.mem_filter.mp hn).1
     have hlin : (1 / 432000 : ℝ) * T + 384 * T ≤ 385 * T := by
@@ -1143,7 +1144,7 @@ theorem exists_block_sieve_positive_density :
     calc ((1 / 432000 : ℝ) * T) ^ 2
         ≤ (∑ n ∈ A.filter (fun n ↦ ∃ i₀ : Fin k₀, P n i₀), w n) *
             ((1 / 432000 : ℝ) * T + 384 * T) := hPZ
-      _ ≤ (∑ n ∈ A.filter (fun n ↦ ∃ x ∈ factorialBlock blockSize b₀.1, Nat.Prime (n + x)), w n) *
+      _ ≤ (∑ n ∈ A.filter (fun n ↦ ∃ x ∈ factorialBlock blockSize b₀.val, Nat.Prime (n + x)), w n) *
             (385 * T) :=
           mul_le_mul hhit_le hlin (add_pos (mul_pos (by norm_num) hT_pos)
             (mul_pos (by norm_num) hT_pos)).le
